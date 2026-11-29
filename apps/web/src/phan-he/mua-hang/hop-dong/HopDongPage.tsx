@@ -12,9 +12,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Copy, Info, Layers, Paperclip, Plus, Tag, X } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Copy, Info, Layers, Paperclip, Plus, Tag, X } from 'lucide-react';
 import { scopeBranches } from '@bizcity/mua-hang-domain';
-import { XemNhom, type DongXem } from '@/components/XemNhom';
+import { XemCot, XemNhom, type DongXem } from '@/components/XemNhom';
 import { ruleText } from '../chinh-sach/quyTac';
 import { NutTao } from '@/components/NutTao';
 import { PageHeader } from '@/components/PageHeader';
@@ -400,12 +400,21 @@ function XemThongTin({ c, v, laMua, coDoiTra }: { c: ContractRow; v: ContractInp
         [['Ngày ký', dmy(c.signedDate ?? undefined)], ['Hiệu lực từ', dmy(c.startDate ?? undefined)], ['Hiệu lực đến', dmy(c.endDate ?? undefined) || 'Không thời hạn'],
           ['Giá trị hợp đồng (chưa thuế)', c.value ? `${vnd(c.value)} đ${c.valueMode === 'cap' ? ' · hạn mức cứng' : ''}` : null], ['Giá ghi trên hợp đồng', c.pricesIncludeVat ? `Gồm thuế GTGT${c.vatRate ? ` ${c.vatRate}%` : ''}` : 'Chưa thuế GTGT']],
       ]} />
+      {/* [2026-11-30 05:00 AM Nguyễn Văn Thủy] trạng thái + quy trình phê duyệt hiện ngay ở chế độ xem (đóng góp) */}
+      <XemNhom icon={<CheckCircle2 size={16} />} tieuDe="Trạng thái và phê duyệt" cot={[
+        [['Trạng thái', <span key="t" className={`badge ${c.status === 'active' ? 'badge-ok' : c.status === 'pending' ? 'badge-warn' : c.status === 'draft' ? 'badge-gray' : 'badge-bad'}`}>{c.statusText}</span>],
+          ['Người lập', c.createdBy ? `${c.createdBy}${c.createdAt ? ` · ${new Date(c.createdAt).toLocaleString('vi-VN', { hour12: false })}` : ''}` : null],
+          ['Gửi duyệt', c.submittedBy ? `${c.submittedBy}${c.submittedAt ? ` · ${new Date(c.submittedAt).toLocaleString('vi-VN', { hour12: false })}` : ''}` : null]],
+        [['Phê duyệt', c.approvedBy ? `${c.approvedBy}${c.approvedAt ? ` · ${new Date(c.approvedAt).toLocaleString('vi-VN', { hour12: false })}` : ''}` : c.status === 'pending' ? 'Đang chờ phê duyệt' : c.status === 'draft' ? 'Chưa gửi duyệt' : null],
+          ['Lý do từ chối', c.rejectReason || null], ['Lý do huỷ', c.cancelReason || null], ['Sửa lần cuối', c.updatedBy ? `${c.updatedBy}${c.updatedAt ? ` · ${new Date(c.updatedAt).toLocaleString('vi-VN', { hour12: false })}` : ''}` : null]],
+      ]} />
       <XemNhom icon={<Layers size={16} />} tieuDe="Điều khoản hợp đồng" cot={coDk.length > 3 ? [coDk.slice(0, giua), coDk.slice(giua)] : [coDk]}>
         {!coDk.length && <div className="muted" style={{ fontSize: 12.5 }}>Chưa thiết lập — bấm Điều chỉnh để thiết lập thời hạn thanh toán, hạn mức công nợ.</div>}
       </XemNhom>
       <div className="xem-hang">
         <XemNhom icon={<Tag size={16} />} tieuDe="Điều khoản bổ sung">
-          {bs.length ? <div>{bs.map((t) => <span key={t.title} className="xem-chip" title={t.content}>{t.title}</span>)}</div> : <div className="muted" style={{ fontSize: 12.5 }}>Không có.</div>}
+          {/* [2026-11-30 05:00 AM Nguyễn Văn Thủy] chế độ xem hiện luôn nội dung từng điều khoản (không phải bấm Điều chỉnh mới đọc được) (đóng góp) */}
+          {bs.length ? <XemCot dong={bs.map((t) => [t.title, <span key={t.title} style={{ whiteSpace: 'pre-wrap' }}>{t.content}</span>] as DongXem)} /> : <div className="muted" style={{ fontSize: 12.5 }}>Không có.</div>}
         </XemNhom>
         <XemNhom icon={<Paperclip size={16} />} tieuDe="Hồ sơ đính kèm"><TepDinhKem ownerType="contract" ownerId={c.code} defaultKind="hop_dong" simple /></XemNhom>
       </div>
@@ -425,7 +434,7 @@ function HangHoaTomTat({ v, set, editing }: { v: ContractInput; set: (p: Partial
       <span>{v.skus.length ? <><b>{v.skus.length.toLocaleString('vi-VN')}</b> mã</> : v.brandCodes.length ? 'mọi mã của nhãn đã chọn' : 'mọi hàng của nhà cung cấp'}</span>
       <button type="button" className="btn btn-sm" onClick={() => setMo(true)}>Danh sách hàng hoá</button>
       {mo && <Modal wide title="Hàng hoá theo hợp đồng" onClose={() => setMo(false)} footer={<><span className="muted" style={{ marginRight: 'auto', fontSize: 12 }}>{editing ? 'Thay đổi được ghi khi bấm Ghi trên hợp đồng' : 'Chế độ xem — bấm Điều chỉnh / Sửa trên hợp đồng để thay đổi'}</span><button type="button" className="btn" onClick={() => setMo(false)}>Đóng</button></>}>
-        <fieldset disabled={!editing} className="hd-hang-modal" style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}><HangTheoHopDong v={v} set={set} /></fieldset>
+        <fieldset disabled={!editing} className="hd-hang-modal" style={{ border: 0, padding: 0, margin: 0, minWidth: 0, gridColumn: '1 / -1', width: '100%' }}><HangTheoHopDong v={v} set={set} /></fieldset>
       </Modal>}
     </div>
   );
@@ -471,7 +480,7 @@ function HangTheoHopDong({ v, set }: { v: ContractInput; set: (p: Partial<Contra
             <table className="mh-mini">
               <thead><tr><th>STT</th><th>Mã hàng</th><th>Tên hàng</th><th title="Nhãn của mặt hàng theo danh mục (cây nhóm hàng)">Nhãn hàng</th><th /></tr></thead>
               <tbody>{dsMa.slice(0, gioiHan).map((s, i) => { const p = prod.get(s); return (
-                <tr key={s}><td>{i + 1}</td><td className="mono">{s}</td><td>{p?.name ?? ''}</td><td>{p?.brandCode ? `${brandName(p.brandCode)} (${p.brandCode})` : <span className="muted">chưa có nhãn</span>}{p && v.brandCodes.length > 0 && !v.brandCodes.includes(p.brandCode ?? '') && <span className="mh-bad" style={{ marginLeft: 6 }}>không thuộc nhãn đã chọn — bỏ mã hoặc thêm nhãn</span>}</td>
+                <tr key={s}><td>{i + 1}</td><td className="mono">{s}</td><td>{p?.name ?? ''}</td><td>{p?.brandCode ? `${brandName(p.brandCode)} (${p.brandCode})` : <span className="muted">chưa có nhãn</span>}{p && v.brandCodes.length > 0 && !v.brandCodes.includes(p.brandCode ?? '') && <span className="badge badge-bad" style={{ marginLeft: 6, whiteSpace: 'nowrap' }} title="Mặt hàng không thuộc nhãn đã chọn của hợp đồng — bỏ mã hoặc thêm nhãn">Khác nhãn</span>}</td>
                   <td><button type="button" className="btn btn-xs btn-ghost" title="Bỏ mã này" onClick={() => set({ skus: v.skus.filter((x) => x !== s) })}><X size={11} /></button></td></tr>); })}</tbody>
             </table>
             {dsMa.length > gioiHan && <button type="button" className="btn btn-sm" style={{ margin: 6 }} onClick={() => setGioiHan((n) => n + 500)}>Hiện thêm ({(dsMa.length - gioiHan).toLocaleString('vi-VN')} mã)</button>}

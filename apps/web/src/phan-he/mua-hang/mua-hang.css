@@ -418,3 +418,10 @@ tr.mh-me td { font-weight: 600; }
 .ad-ok::first-letter { color: var(--ok); font-weight: 700; }
 .ad-thieu { color: var(--bad); }
 @media (max-width: 1200px) { .ad-luoi { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* [2026-11-30 05:00 AM Nguyễn Văn Thủy] hộp thoại Hàng hoá theo hợp đồng dùng hết bề rộng (đóng góp) */
+.hd-hang-modal > .fgroup { display: block; width: 100%; max-width: none; margin: 0; }
+.hd-hang-modal .field { max-width: none; }
+.hd-hang-modal .scroll-box { width: 100%; }
+.hd-hang-modal .mh-mini { width: 100%; table-layout: auto; }
+.hd-hang-modal .mh-mini td, .hd-hang-modal .mh-mini th { white-space: nowrap; }
+.hd-hang-modal .mh-mini td:nth-child(3) { white-space: normal; }
