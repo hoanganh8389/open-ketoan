@@ -36,5 +36,7 @@ export const CO_LOAI: [keyof ContractTypeFlags, string, string][] = [
   ['hasDeposit', 'Đặt cọc', 'Có tiền đặt cọc'],
   ['hasRenewal', 'Gia hạn', 'Có điều khoản gia hạn, cảnh báo sắp hết hạn'],
   ['hasApplications', 'Đơn vị đăng ký áp dụng', 'Chi nhánh đăng ký phần thực hiện của mình (giá trị phân bổ, hạn mức công nợ, chính sách trong khung HO)'],
+  ['hasAcceptance', 'Nghiệm thu từng kỳ', 'Kỳ phải nghiệm thu mới lập yêu cầu thanh toán (dịch vụ, vận chuyển, trưng bày…)'],
+  ['hasReconcile', 'Đối soát từng kỳ', 'Kỳ có đối soát doanh thu, phí, khấu trừ, số còn thu (sàn TMĐT, hợp tác)'],
   ['isRecord', 'Hồ sơ nội bộ', 'Không phải hợp đồng ký giữa các bên (vd mua lẻ) — dùng làm căn cứ nội bộ'],
 ];

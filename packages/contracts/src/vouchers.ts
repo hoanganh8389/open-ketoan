@@ -151,6 +151,10 @@ export interface ContractTypeFlags {
   hasApplications: boolean;
   /** Hồ sơ nội bộ (mua lẻ), không phải hợp đồng ký giữa các bên. */
   isRecord?: boolean;
+  /** [2026-11-29 09:00 PM Nguyễn Văn Thủy] HD — GĐ9: kỳ phải nghiệm thu mới lập yêu cầu thanh toán (đóng góp) */
+  hasAcceptance?: boolean;
+  /** [2026-11-29 09:00 PM Nguyễn Văn Thủy] HD — GĐ9: kỳ có đối soát doanh thu / phí (sàn TMĐT, hợp tác) (đóng góp) */
+  hasReconcile?: boolean;
   /** Chứng từ được sinh từ hợp đồng loại này (nhãn hiển thị). */
   docs: string[];
   /** Trường riêng gợi ý (nhãn) — hiện ở khối "Thông tin riêng" của form. */
@@ -162,15 +166,15 @@ const F = (ma: string, group: ContractTypeFlags['group'], partnerKind: ContractT
 export const CONTRACT_TYPE_DEFAULTS: { code: string; name: string; flags: ContractTypeFlags }[] = [
   { code: 'goods_supplier', name: 'Mua hàng hoá', flags: F('HD01', 'purchase', 'supplier', { hasItems: true, hasPrices: true, hasApplications: true, docs: ['Đơn mua', 'Nhập kho', 'Trả hàng', 'Hoá đơn', 'Thanh toán'], fields: [] }) },
   { code: 'sale', name: 'Bán hàng hoá', flags: F('HD02', 'sale', 'customer', { hasItems: true, hasPrices: true, hasApplications: true, docs: ['Đơn bán', 'Xuất kho', 'Hoá đơn', 'Thu tiền'], fields: ['Doanh số cam kết'] }) },
-  { code: 'service', name: 'Mua dịch vụ', flags: F('HD03', 'expense', 'supplier', { hasSchedule: true, hasApplications: true, docs: ['Nghiệm thu', 'Hoá đơn', 'Thanh toán'], fields: ['Nội dung dịch vụ', 'Khối lượng'] }) },
+  { code: 'service', name: 'Mua dịch vụ', flags: F('HD03', 'expense', 'supplier', { hasSchedule: true, hasApplications: true, hasAcceptance: true, docs: ['Nghiệm thu', 'Hoá đơn', 'Thanh toán'], fields: ['Nội dung dịch vụ', 'Khối lượng'] }) },
   { code: 'rent', name: 'Thuê nhà, mặt bằng', flags: F('HD04', 'expense', 'landlord', { hasSchedule: true, hasDeposit: true, hasRenewal: true, docs: ['Đặt cọc', 'Chi phí thuê', 'Thanh toán', 'Hoàn cọc'], fields: ['Địa điểm thuê', 'Diện tích (m²)'] }) },
-  { code: 'transport', name: 'Vận chuyển', flags: F('HD05', 'expense', 'supplier', { hasSchedule: true, hasApplications: true, docs: ['Xác nhận vận chuyển', 'Chi phí', 'Thanh toán'], fields: ['Tuyến', 'Đơn giá', 'Bên chịu phí'] }) },
-  { code: 'display', name: 'Trưng bày', flags: F('HD06', 'expense', 'supplier', { hasApplications: true, docs: ['Xác nhận thực hiện', 'Đối soát', 'Thu / chi tiền'], fields: ['Nhãn hàng', 'Vị trí', 'Mức hỗ trợ'] }) },
-  { code: 'marketing', name: 'Truyền thông, marketing', flags: F('HD07', 'expense', 'supplier', { hasSchedule: true, docs: ['Nghiệm thu', 'Hoá đơn', 'Thanh toán'], fields: ['Kênh', 'KPI', 'Ngân sách'] }) },
-  { code: 'ecommerce', name: 'Sàn TMĐT, Ecom, livestream', flags: F('HD08', 'sale', 'platform', { hasSchedule: true, hasApplications: true, docs: ['Đối soát doanh thu', 'Phí sàn', 'Thu tiền sàn'], fields: ['Nền tảng', 'Gian hàng', 'Phí / hoa hồng (%)', 'Kỳ đối soát'] }) },
+  { code: 'transport', name: 'Vận chuyển', flags: F('HD05', 'expense', 'supplier', { hasSchedule: true, hasApplications: true, hasAcceptance: true, docs: ['Xác nhận vận chuyển', 'Chi phí', 'Thanh toán'], fields: ['Tuyến', 'Đơn giá', 'Bên chịu phí'] }) },
+  { code: 'display', name: 'Trưng bày', flags: F('HD06', 'expense', 'supplier', { hasAcceptance: true, hasSchedule: true, hasApplications: true, docs: ['Xác nhận thực hiện', 'Đối soát', 'Thu / chi tiền'], fields: ['Nhãn hàng', 'Vị trí', 'Mức hỗ trợ'] }) },
+  { code: 'marketing', name: 'Truyền thông, marketing', flags: F('HD07', 'expense', 'supplier', { hasAcceptance: true, hasSchedule: true, docs: ['Nghiệm thu', 'Hoá đơn', 'Thanh toán'], fields: ['Kênh', 'KPI', 'Ngân sách'] }) },
+  { code: 'ecommerce', name: 'Sàn TMĐT, Ecom, livestream', flags: F('HD08', 'sale', 'platform', { hasSchedule: true, hasApplications: true, hasReconcile: true, docs: ['Đối soát doanh thu', 'Phí sàn', 'Thu tiền sàn'], fields: ['Nền tảng', 'Gian hàng', 'Phí / hoa hồng (%)', 'Kỳ đối soát'] }) },
   { code: 'asset_service', name: 'Mua tài sản, công cụ dụng cụ', flags: F('HD09', 'expense', 'supplier', { hasItems: true, docs: ['Nhập tài sản', 'Bàn giao', 'Thanh toán'], fields: ['Bảo hành (tháng)'] }) },
   { code: 'retail', name: 'Mua lẻ, phát sinh', flags: F('HD10', 'purchase', 'supplier', { isRecord: true, hasApplications: true, docs: ['Nhập mua', 'Chi phí', 'Thanh toán'], fields: ['Căn cứ giao dịch'] }) },
-  { code: 'partnership', name: 'Hợp tác kinh doanh', flags: F('HD11', 'internal', 'any', { hasSchedule: true, hasApplications: true, docs: ['Đối soát', 'Quyết toán', 'Thu / chi tiền'], fields: ['Tỷ lệ phân chia (%)'] }) },
+  { code: 'partnership', name: 'Hợp tác kinh doanh', flags: F('HD11', 'internal', 'any', { hasSchedule: true, hasApplications: true, hasReconcile: true, docs: ['Đối soát', 'Quyết toán', 'Thu / chi tiền'], fields: ['Tỷ lệ phân chia (%)'] }) },
   { code: 'credit', name: 'Tín dụng, vay', flags: F('HD12', 'finance', 'any', { hasSchedule: true, docs: ['Giải ngân', 'Trả lãi', 'Trả gốc'], fields: ['Hạn mức', 'Lãi suất (%/năm)'] }) },
   { code: 'other', name: 'Khác', flags: F('HD99', 'internal', 'any', { docs: [], fields: [] }) },
 ];

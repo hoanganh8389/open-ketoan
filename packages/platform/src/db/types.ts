@@ -1610,6 +1610,10 @@ export interface ContractSchedulesTable {
   status: Generated<string>;
   paid_date: ColumnType<string | null, string | null | undefined, string | null>;
   paid_ref: Generated<string>;
+  accepted_at: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
+  accepted_by: Generated<string>;
+  acceptance_note: Generated<string>;
+  recon: ColumnType<unknown, string | null | undefined, string | null>;
   updated_by: Generated<string>;
   updated_at: TimestampDefault;
 }

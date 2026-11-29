@@ -198,7 +198,8 @@ Giữ khung ERP: thanh trái, thẻ, mã màn, màu, Inter 13px. Nguyên tắc: 
 - [ ] Tải PDF / Word / ảnh → gửi dịch vụ AI (`CONTRACT_AI_URL`, chưa cấu hình thì ẩn nút, nhập tay vẫn đủ) → điền sẵn kèm trích dẫn nguồn; người dùng xác nhận từng trường; tệp gốc lưu `document_attachments`
 
 ### GĐ9 — Loại hợp đồng khác chạy thật
-- [ ] Thuê mặt bằng (kỳ trả, cọc, đề nghị thanh toán từ lịch) · Dịch vụ (nghiệm thu) · **Sàn TMĐT** (đối soát doanh thu / phí sàn theo kỳ)
+- [x] Bước *Kỳ thanh toán* của hợp đồng chạy thật cho mọi loại có kỳ (0192): nút **Lập yêu cầu TT** từng kỳ (dùng hộp yêu cầu thanh toán CN05 sẵn có, hiện số yêu cầu đã lập) · **Kỳ đặt cọc** (thuê: thêm một kỳ đúng tiền cọc) · **Nghiệm thu** từng kỳ (cờ DM19 *Nghiệm thu từng kỳ*: dịch vụ, vận chuyển, trưng bày, marketing — cần biên bản; chưa nghiệm thu thì không lập yêu cầu thanh toán, có yêu cầu rồi không bỏ nghiệm thu) · **Đối soát** từng kỳ (cờ *Đối soát từng kỳ*: sàn TMĐT, hợp tác — doanh thu, phí gợi ý theo % phí của hợp đồng, khấu trừ khác → còn thu). Lưu lại lịch giữ nghiệm thu / đối soát theo số kỳ
+- [ ] **Cần KTT chốt**: đối soát sàn hiện chỉ ghi nhận số (chưa tự ghi sổ). Hạch toán phí sàn / doanh thu sàn (TK nào, ghi lúc đối soát hay lúc nhận tiền) và hoàn cọc thuê (phiếu thu) — chốt rồi mới tự sinh bút toán
 
 ### GĐ10 — Chuyển đổi và nghiệm thu
 - [ ] Rà hợp đồng trùng, gắn chứng từ lịch sử, đối chiếu tồn kho / công nợ / sổ trước – sau

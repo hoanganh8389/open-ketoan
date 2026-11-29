@@ -26,6 +26,7 @@ import { idSchema } from '../../../core/http.js';
 import { defineAction, mountActions, type ActionContext, type ActionDef, type ActionSideEffect, type AnyActionDef } from '../../../core/actions.js';
 import { loadWorkflow, type WorkflowStep } from '../../../core/workflow.js';
 import { documentNumbers, voucherService } from '../../../kernel/public.js';
+import { CONTRACT_TYPE_DEFAULTS } from '@ketoan/contracts';
 
 const tags = ['Yêu cầu thanh toán'];
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -57,6 +58,16 @@ async function nextNo(trx: Db, tenantId: string, year: number): Promise<string> 
 }
 
 /** Kiểm nội dung yêu cầu và dựng các trường lưu. */
+
+/** [2026-11-29 09:00 PM Nguyễn Văn Thủy] HD — GĐ9: loại hợp đồng của kỳ có bắt nghiệm thu không (DM19 ghép bộ mặc định; đọc danh mục, không import phân hệ hợp đồng) (đóng góp) */
+async function canNghiemThu(trx: Db, tenantId: string, contractCode: string): Promise<boolean> {
+  const c = await trx.selectFrom('dimensions').select('extra').where('tenant_id', '=', tenantId).where('kind', '=', 'contract').where('code', '=', contractCode).executeTakeFirst();
+  const type = String((c?.extra as { type?: string } | undefined)?.type ?? '');
+  const t = await trx.selectFrom('dimensions').select('extra').where('tenant_id', '=', tenantId).where('kind', '=', 'contract_type').where('code', '=', type).executeTakeFirst();
+  const x = { ...(CONTRACT_TYPE_DEFAULTS.find((d) => d.code === type)?.flags ?? {}), ...((t?.extra ?? {}) as Record<string, unknown>) } as { hasAcceptance?: boolean };
+  return Boolean(x.hasAcceptance);
+}
+
 async function resolve(trx: Db, tenantId: string, b: Body, selfId?: string) {
   const partner = await trx.selectFrom('partners').select(['id', 'is_active']).where('tenant_id', '=', tenantId).where('code', '=', b.partnerCode).executeTakeFirst();
   if (!partner) throw Errors.validation(`Mã đối tượng này không tồn tại: ${b.partnerCode}`);
@@ -83,9 +94,11 @@ async function resolve(trx: Db, tenantId: string, b: Body, selfId?: string) {
     if (!acc?.is_posting) throw Errors.validation(`Tài khoản ${b.debitAccount} chưa có hoặc không phải tài khoản chi tiết`);
   }
   if (b.contractScheduleId) {
-    const s = await trx.selectFrom('contract_schedules').select(['id', 'status']).where('tenant_id', '=', tenantId).where('id', '=', b.contractScheduleId).executeTakeFirst();
+    const s = await trx.selectFrom('contract_schedules').select(['id', 'status', 'contract_code', 'seq', 'accepted_at']).where('tenant_id', '=', tenantId).where('id', '=', b.contractScheduleId).executeTakeFirst();
     if (!s) throw Errors.validation('Kỳ thanh toán hợp đồng không tồn tại');
     if (s.status !== 'pending') throw Errors.conflict('Kỳ hợp đồng này không còn ở trạng thái chưa trả');
+    // [2026-11-29 09:00 PM Nguyễn Văn Thủy] HD — GĐ9 tài liệu 30: loại hợp đồng có nghiệm thu từng kỳ → nghiệm thu xong mới lập yêu cầu thanh toán (đóng góp)
+    if (!s.accepted_at && (await canNghiemThu(trx, tenantId, s.contract_code))) throw Errors.validation(`Kỳ ${s.seq} của hợp đồng ${s.contract_code} chưa nghiệm thu — nghiệm thu kỳ ở bước Kỳ thanh toán của hợp đồng rồi lập yêu cầu thanh toán`);
     // Một kỳ hợp đồng chỉ một yêu cầu thanh toán đang hiệu lực.
     let dup = trx.selectFrom('payment_requests').select('request_no').where('tenant_id', '=', tenantId).where('contract_schedule_id', '=', b.contractScheduleId).where('status', 'not in', ['rejected', 'cancelled']);
     if (selfId) dup = dup.where('id', '<>', selfId);

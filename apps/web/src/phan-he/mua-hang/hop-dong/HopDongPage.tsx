@@ -275,7 +275,7 @@ function ChiTietHopDong() {
               </section>)}
           {buoc === 'dieu-khoan' && <h4 className="mh-h4" style={{ marginTop: 6 }}>{laMua ? 'Giao nhận, đổi trả, phạt' : 'Điều khoản'}</h4>}
           {form ? (
-            <fieldset disabled={!editing} className={editing ? '' : 'view-plain'} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }} onDoubleClick={() => !editing && tt.sua && setEditing(true)}>
+            <fieldset disabled={!editing} title={editing ? undefined : 'Đang xem — bấm Sửa (hoặc nhấp đúp) để sửa'} className={editing ? '' : 'view-plain'} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }} onDoubleClick={() => !editing && tt.sua && setEditing(true)}>
               {buoc === 'thong-tin' && <ThongTinHopDong v={v} set={set} isNew={isNew} khoaNcc={Boolean(params.get('ncc'))} branchList={branchList} khoaLoai={base === MH_BASE} coDuyet={tt.duyet} />}
               {buoc === 'hang-hoa' && <HangTheoHopDong v={v} set={set} />}
               {buoc === 'dieu-khoan' && <div className="hd-grid">
@@ -314,7 +314,7 @@ function ChiTietHopDong() {
           ) : buoc === 'gia' && c ? (
             <GiaVaChinhSach partnerCode={c.partnerCode} contractCode={code} gomThue={c.pricesIncludeVat} brands={c.brandCodes} skus={c.skus} start={c.startDate ?? undefined} end={c.endDate ?? undefined} readOnly={c.status === 'liquidated'} />
           ) : buoc === 'ky-tt' && c ? (
-            <KyThanhToan code={code} value={c.value} readOnly={c.status === 'liquidated' || !tt.sua} />
+            <KyThanhToan code={code} value={c.value} readOnly={c.status === 'liquidated' || !tt.sua} co={{ hasAcceptance: co?.hasAcceptance, hasReconcile: co?.hasReconcile, hasDeposit: co?.hasDeposit, group: co?.group }} hd={{ partnerCode: c.partnerCode, partnerName: c.partnerName, deposit: c.deposit, startDate: c.startDate, custom: c.custom }} />
           ) : buoc === 'dang-ky' && c ? (
             <DangKyApDung contract={c} coSua={Boolean(tt.sua)} coDuyet={Boolean(tt.duyet)} />
           ) : buoc === 'phu-luc' && c ? (
@@ -434,7 +434,7 @@ export function ThongTinHopDong({ v, set, isNew, khoaNcc, branchList, khoaLoai, 
           : <div className="input" style={{ background: 'var(--surface-2, #f4f6f9)' }}>{loaiV ? `${loaiV.flags.ma} · ${loaiV.name}` : v.type}</div>}
       </Field>
       <Field label="Số hợp đồng (*)" tip="Số in trên hợp đồng / phụ lục, vd 05/2026/HĐMB-VC — là mã hợp đồng trên đơn đặt, phiếu nhập, bút toán; không đổi sau khi ghi">
-        <input className="input mono" value={v.code} disabled={!isNew} autoFocus={isNew} placeholder="vd 05/2026/HĐMB-VC" onChange={(e) => set({ code: e.target.value.replace(/\s+/g, '') })} />
+        <input className="input mono" value={v.code} disabled={!isNew} title={isNew ? undefined : "Số hợp đồng đã lưu không đổi được — cần số khác thì Nhân bản"} autoFocus={isNew} placeholder="vd 05/2026/HĐMB-VC" onChange={(e) => set({ code: e.target.value.replace(/\s+/g, '') })} />
       </Field>
       <Field label="Tên hợp đồng" tip="Trống = tự đặt theo loại + tên đối tác"><input className="input" value={v.name} placeholder={v.partnerCode ? `${loaiV?.name ?? 'Hợp đồng'} ${names.partnerName(v.partnerCode)}` : ''} onChange={(e) => set({ name: e.target.value })} /></Field>
       <Field label={`${nhanDoiTac}${doiTac === 'any' ? '' : ' (*)'}`}>
