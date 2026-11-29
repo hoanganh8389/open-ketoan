@@ -88,4 +88,12 @@ Cửa hàng CN01, CN02, CN03 cùng MST; CN04 khác MST. Đơn mẫu ở CN01: SU
 | `bash scripts/kiem-chuan.sh` | ĐẠT |
 | `npm run typecheck` | 4 lỗi có sẵn trên `dev` (TraChinhSachPage, nt-bh-054, nt-bh-057, xuat-dieu-chinh), không lỗi mới |
 
-Thử bằng giao diện (docker local): báo cáo `docs123/docs/module-pos/104-KET-QUA-THU-070.md`.
+Thử bằng giao diện (docker local, máy bán shop2 = CN02 / shop3 = CN03): báo cáo `docs123/docs/module-pos/104-KET-QUA-THU-070.md` — 9/9 nhóm đạt.
+
+| Ca | Phần mềm |
+|---|---|
+| Mặc định, shop3 hoàn đơn CN02BT10079 | Hoàn được, phiếu CN03.B00001 50.000 |
+| BH17 Bật + CN03 không nhận; shop3 mở đơn CN02 | Khung đỏ "Đơn mua ở CN02 — cửa hàng này không nhận trả / đổi hàng của cửa hàng khác, mời khách ra CN02", nút Đổi hàng / Xác nhận hoàn khoá |
+| BH17 Bật + CN02 không nhận; shop3 mở đơn CN02 | Nhận được (danh sách tính theo shop nhận) |
+| BH17 Tắt; shop3 / shop2 | shop3 bị chặn như trên; shop2 hoàn đơn của chính mình được; đổi hàng ở CN03 → 409 `CROSS_SHOP_OFF`; BH11 lập + duyệt phiếu trả được |
+| BH14 / BH13 | Cột Shop nhận trả / Shop bán gốc / Trả khác shop, lọc shop bán gốc, thẻ Theo shop bán gốc (CN02→CN03 Có 1 phiếu 50.000); BH13 Đã hoàn 50.000, Trả ở shop CN03, "Trong đó trả ở shop khác" 50.000 |
