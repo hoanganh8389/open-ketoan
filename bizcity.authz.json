@@ -329,6 +329,18 @@
       "module": "he-thong"
     },
     {
+      "key": "hoa-don-dien-tu:cai-dat-sua",
+      "label": "Hoá đơn điện tử — sửa cài đặt, đặt mật khẩu Viettel, thử kết nối",
+      "risk": "high",
+      "module": "hoa-don-dien-tu"
+    },
+    {
+      "key": "hoa-don-dien-tu:cai-dat-xem",
+      "label": "Hoá đơn điện tử — xem cài đặt, nhật ký",
+      "risk": "low",
+      "module": "hoa-don-dien-tu"
+    },
+    {
       "key": "ke-toan:but-toan-huy",
       "label": "Huỷ bút toán tổng hợp",
       "risk": "low",
@@ -871,6 +883,12 @@
     {
       "key": "mua-hang:hoa-don-ncc-xem",
       "label": "Xem hoá đơn đầu vào của NCC",
+      "risk": "low",
+      "module": "mua-hang"
+    },
+    {
+      "key": "mua-hang:hop-dong-duyet",
+      "label": "Duyệt / từ chối hợp đồng",
       "risk": "low",
       "module": "mua-hang"
     },
@@ -1473,6 +1491,24 @@
       "label": "Lập / sửa / ngừng đợt phát voucher, sinh / nạp mã gắn khách, thu hồi mã",
       "risk": "low",
       "module": "voucher"
+    },
+    {
+      "key": "xuat-dieu-chinh:phieu-huy",
+      "label": "Phiếu xuất điều chỉnh — huỷ (bút toán đảo)",
+      "risk": "high",
+      "module": "xuat-dieu-chinh"
+    },
+    {
+      "key": "xuat-dieu-chinh:phieu-lap",
+      "label": "Phiếu xuất điều chỉnh — lập, lưu nháp, ghi sổ",
+      "risk": "low",
+      "module": "xuat-dieu-chinh"
+    },
+    {
+      "key": "xuat-dieu-chinh:phieu-xem",
+      "label": "Phiếu xuất điều chỉnh — xem, in",
+      "risk": "low",
+      "module": "xuat-dieu-chinh"
     }
   ],
   "roles": [
@@ -1538,6 +1574,7 @@
         "he-thong:tai-khoan-xoa",
         "he-thong:tk-ngan-hang-sua",
         "he-thong:tk-ngan-hang-xoa",
+        "hoa-don-dien-tu:cai-dat-xem",
         "ke-toan:but-toan-huy",
         "ke-toan:but-toan-lap",
         "ke-toan:but-toan-xem",
@@ -1625,6 +1662,7 @@
         "mua-hang:hoa-don-ncc-lap",
         "mua-hang:hoa-don-ncc-sua",
         "mua-hang:hoa-don-ncc-xem",
+        "mua-hang:hop-dong-duyet",
         "mua-hang:hop-dong-sua",
         "mua-hang:hop-dong-xem",
         "mua-hang:khoi-dau-nhap",
@@ -1719,7 +1757,10 @@
         "thue:to-khai-gtgt-xoa",
         "voucher:read",
         "voucher:use",
-        "voucher:write"
+        "voucher:write",
+        "xuat-dieu-chinh:phieu-huy",
+        "xuat-dieu-chinh:phieu-lap",
+        "xuat-dieu-chinh:phieu-xem"
       ]
     },
     {
@@ -1857,6 +1898,8 @@
         "he-thong:tai-khoan-xoa",
         "he-thong:tk-ngan-hang-sua",
         "he-thong:tk-ngan-hang-xoa",
+        "hoa-don-dien-tu:cai-dat-sua",
+        "hoa-don-dien-tu:cai-dat-xem",
         "ke-toan:but-toan-huy",
         "ke-toan:but-toan-lap",
         "ke-toan:but-toan-xem",
@@ -1949,6 +1992,7 @@
         "mua-hang:hoa-don-ncc-lap",
         "mua-hang:hoa-don-ncc-sua",
         "mua-hang:hoa-don-ncc-xem",
+        "mua-hang:hop-dong-duyet",
         "mua-hang:hop-dong-sua",
         "mua-hang:hop-dong-xem",
         "mua-hang:khoi-dau-nhap",
@@ -2050,7 +2094,10 @@
         "thue:to-khai-gtgt-xoa",
         "voucher:read",
         "voucher:use",
-        "voucher:write"
+        "voucher:write",
+        "xuat-dieu-chinh:phieu-huy",
+        "xuat-dieu-chinh:phieu-lap",
+        "xuat-dieu-chinh:phieu-xem"
       ]
     },
     {
@@ -2128,7 +2175,9 @@
       "label": "Nhân viên (theo chi nhánh)",
       "admin": false,
       "permissions": [
-        "catalog:read"
+        "catalog:read",
+        "xuat-dieu-chinh:phieu-lap",
+        "xuat-dieu-chinh:phieu-xem"
       ]
     },
     {
@@ -2349,6 +2398,7 @@
       "mua-hang:hoa-don-ncc-lap",
       "mua-hang:hoa-don-ncc-sua",
       "mua-hang:hoa-don-ncc-xem",
+      "mua-hang:hop-dong-duyet",
       "mua-hang:hop-dong-sua",
       "mua-hang:hop-dong-xem",
       "mua-hang:khoi-dau-nhap",
@@ -2519,6 +2569,14 @@
     {
       "key": "bizcity.item.auto_create",
       "label": "bizcity.item.auto_create",
+      "scopes": [
+        "tenant"
+      ],
+      "permission": "settings:write"
+    },
+    {
+      "key": "bizcity.kho.negative_stock",
+      "label": "bizcity.kho.negative_stock",
       "scopes": [
         "tenant"
       ],

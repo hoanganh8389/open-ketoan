@@ -200,7 +200,7 @@ export const purchaseService = {
         const hd = (pol?.scope as { contractCode?: string } | undefined)?.contractCode;
         if (hd) doc.contractCode = hd;
       }
-      if (doc.contractCode) await checkContract(trx, auth.tenantId, doc.contractCode, doc.partnerCode, cur?.contractCode === doc.contractCode);
+      if (doc.contractCode) await checkContract(trx, auth.tenantId, doc.contractCode, doc.partnerCode, cur?.contractCode === doc.contractCode, doc.docDate);
       // Phiếu hàng (trừ đơn đặt): mọi dòng thuộc một phân kho của chi nhánh — trống thì kho mặc định, sai chi nhánh thì báo lỗi.
       // [2026-11-26 04:40 PM Nguyễn Văn Thủy] MH — HT19 'Phân kho SH001-KHH không thuộc chi nhánh VPT': phiếu nhập lập từ đơn "Giao tại kho" của chi nhánh con
       // → phiếu ghi ở chi nhánh con chủ kho (nơi hàng thực nhận, như đơn giao nhiều chi nhánh) thay vì báo lỗi (đóng góp)

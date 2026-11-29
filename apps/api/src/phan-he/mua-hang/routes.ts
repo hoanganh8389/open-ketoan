@@ -34,7 +34,7 @@ import { deletePolicy, listDocs, listPolicies, policyInputSchema, policyVersions
 import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/platform/core/actions';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — chứng từ mua hàng gác theo thao tác màn MH11 (xem / them / sua / gửi duyệt / duyệt / bỏ duyệt / huỷ), báo cáo theo xem của màn; documents:read / write kéo theo (đóng góp)
 import { quyenThaoTac } from '../../modules/access/man-hinh.js';
-import { contractDebts, contractDetail, contractInput, listContracts, saveContract } from './hop-dong.js';
+import { contractDebts, contractDetail, contractInput, listContracts, saveContract, transitionContract } from './hop-dong.js';
 import { writeAudit } from '../../core/audit.js';
 import { today } from './reports.js';
 import { traChinhSachTheoMa } from './tra-chinh-sach.js';
@@ -429,7 +429,7 @@ export const routesTsWriteActions: AnyActionDef[] = [
       const trx = ctx.data.tx;
       const a = ctx.legacyAuth;
       const out = await sameTx(trx, async (trx) => {
-        const r = await saveContract(trx, a.tenantId, a.actorName, input.code, input.isNew, input.contract);
+        const r = await saveContract(trx, a.tenantId, a.actorName, input.code, input.isNew, input.contract, { canApprove: (a.permissions as ReadonlySet<string>).has('mua-hang:hop-dong-duyet') });
         await writeAudit(trx, { tenantId: a.tenantId, actor: a.actor, action: 'dimension.save', objectType: 'dimension:contract', objectId: input.code, before: r.before, after: r.after });
         return r;
       });
@@ -437,6 +437,25 @@ export const routesTsWriteActions: AnyActionDef[] = [
       return { code: out.code };
     },
   }),
+  // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ3 tài liệu 30: Gửi duyệt · Duyệt · Từ chối · Huỷ hợp đồng (đóng góp)
+  ...(['submit', 'approve', 'reject', 'cancel'] as const).map((act) => defineAction({
+    id: `mua-hang.purchase.contract-${act}`, title: { submit: 'Gửi duyệt hợp đồng', approve: 'Duyệt hợp đồng', reject: 'Từ chối hợp đồng (trả về Nháp)', cancel: 'Huỷ hợp đồng (nháp / chờ duyệt)' }[act], tags,
+    get permission() { return quyenThaoTac('mua-hang.hop-dong', act === 'approve' || act === 'reject' ? 'duyet' : 'sua'); }, effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
+    input: z.object({ code: z.string().trim().min(1).max(64), reason: z.string().trim().max(500).default('') }), output: anyOut,
+    expose: { http: { method: 'POST', path: `/api/v1/purchase/contracts/${act}` }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'contract', objectId: (i) => String(i.code) },
+    handler: async (ctx, input) => {
+      const trx = ctx.data.tx;
+      const a = ctx.legacyAuth;
+      const out = await sameTx(trx, async (trx) => {
+        const r = await transitionContract(trx, a.tenantId, { id: a.actor, name: a.actorName, isOwner: a.role === 'owner' }, input.code, act, input.reason);
+        await writeAudit(trx, { tenantId: a.tenantId, actor: a.actor, action: `contract.${act}`, objectType: 'dimension:contract', objectId: input.code, before: { status: r.from }, after: { status: r.to, reason: input.reason || undefined } });
+        return r;
+      });
+      await logEvents(a.tenantId, [{ event: `contract_${act}`, docNo: input.code, user: a.actorName, data: { contractCode: input.code, partnerCode: out.partnerCode, from: out.from, to: out.to, reason: input.reason || undefined } }]);
+      return out;
+    },
+  })),
 ];
 
 // [2026-11-03 04:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 3 (SC-ACT-1): route ghi qua defineAction — quyền, kiểm input, idempotency, giao dịch, bằng chứng do runtime; đường dẫn / thân yêu cầu / mã 201 như cũ.

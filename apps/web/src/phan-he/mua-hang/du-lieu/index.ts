@@ -159,6 +159,8 @@ export const purchaseApi = {
   contracts: (partnerCode?: string, type?: string) => api.get<ContractRow[]>(`${P}/contracts`, { ...(partnerCode ? { partnerCode } : {}), ...(type ? { type } : {}) }),
   contract: (code: string) => api.get<ContractDetail>(`${P}/contracts/detail`, { code }),
   saveContract: (code: string, isNew: boolean, contract: ContractInput) => api.put<{ code: string }>(`${P}/contracts`, { code, isNew, contract }),
+  // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ3 tài liệu 30: Gửi duyệt · Duyệt · Từ chối · Huỷ hợp đồng (đóng góp)
+  contractAction: (code: string, act: 'submit' | 'approve' | 'reject' | 'cancel', reason = '') => api.post<{ code: string; to: string }>(`${P}/contracts/${act}`, { code, reason }),
   contractDebts: (q: { from: string; to: string; partnerCode?: string; contractCode?: string; detail?: boolean }) => api.get<{ rows: ContractDebtRow[]; lines: ContractDebtLine[] }>(`${P}/contract-debts`, { ...q, detail: q.detail ? 1 : undefined }),
   units: (skus: string[]) => api.get<Record<string, ProductUnit[]>>(`${P}/units`, { skus: skus.join(',') }),
   saveSupplierProducts: (rows: Partial<SupplierProduct>[]) => api.post<{ added: number; updated: number }>(`${P}/supplier-products`, { rows }),
@@ -170,11 +172,12 @@ export const purchaseApi = {
 export type OwnerType = 'partner' | 'document' | 'policy' | 'invoice' | 'contract';
 
 // [2026-11-18 Nguyễn Văn Thủy] Hợp đồng mua hàng (Danh mục hợp đồng, 0163) (đóng góp)
-export type ContractStatus = 'draft' | 'active' | 'liquidated';
-export const CONTRACT_STATUS_LABEL: Record<ContractStatus, string> = { draft: 'Nháp', active: 'Đang hiệu lực', liquidated: 'Đã thanh lý' };
+export type ContractStatus = 'draft' | 'pending' | 'active' | 'liquidated' | 'cancelled';
+export const CONTRACT_STATUS_LABEL: Record<ContractStatus, string> = { draft: 'Nháp', pending: 'Chờ duyệt', active: 'Đang hiệu lực', liquidated: 'Đã thanh lý', cancelled: 'Đã huỷ' };
 export interface ContractRow {
   /** Loại hợp đồng (mã khoá ở Danh mục › Loại hợp đồng). */
   type: string;
+  submittedBy: string; submittedAt: string | null; approvedBy: string; approvedAt: string | null; rejectReason: string; cancelReason: string;
   signingUnit: string; owner: string; valueMode: 'estimate' | 'cap'; otherTerms: { title: string; content: string }[]; returnPct: number | null; returnDays: number | null;
   deposit: number | null; autoRenew: boolean; renewNoticeDays: number | null; custom: Record<string, string>;
   code: string; name: string; partnerCode: string; partnerName: string; signedDate: string | null; startDate: string | null; endDate: string | null;
