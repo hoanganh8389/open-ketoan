@@ -12,7 +12,7 @@
  */
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { POLICY_LABEL, scopeBranches, type Policy } from '@bizcity/mua-hang-domain';
 import { PageHeader } from '@/components/PageHeader';
 import { DataGrid, type Column } from '@/components/DataGrid';
@@ -313,13 +313,37 @@ export function ThucHienHopDongPage() {
 // mở phiếu; chỉ xem (không sửa dữ liệu lịch sử). Thứ tự: rà soát → chuẩn hoá dữ liệu → Cảnh báo → Chặn (đóng góp)
 interface RsRule { rule: string; label: string; level: string; count: number }
 interface RsRow { rule: string; id: string; docNo: string; kind: string; docDate: string; branchCode: string; partnerCode: string; contractCode: string; status: string; total: number; reason: string }
+interface RsNcc { partnerCode: string; partnerName: string; docs: number; total: number; from: string; to: string; contracts: { code: string; type: string; status: string }[] }
+const TT_HD: Record<string, string> = { draft: 'Nháp', pending: 'Chờ duyệt', active: 'Đang hiệu lực', liquidated: 'Đã thanh lý' };
 const MUC: Record<string, [string, string]> = { off: ['Không kiểm', 'badge-gray'], warn: ['Cảnh báo', 'badge-warn'], block: ['Chặn duyệt', 'badge-bad'] };
 export function RaSoatHopDongPage() {
   const navigate = useNavigate();
   const names = useNames();
   const f = useBoLoc();
   const [rule, setRule] = useState('');
-  const q = useQuery({ queryKey: ['mua-hang', 'contract-audit', f.thamSo], queryFn: () => api.get<{ rules: RsRule[]; rows: RsRow[]; total: number }>(`${P}/contract-audit`, f.thamSo) });
+  const q = useQuery({ queryKey: ['mua-hang', 'contract-audit', f.thamSo], queryFn: () => api.get<{ rules: RsRule[]; rows: RsRow[]; total: number; internal?: number; byPartner?: RsNcc[] }>(`${P}/contract-audit`, f.thamSo) });
+  // [2026-11-29 11:30 PM Nguyễn Văn Thủy] HD — GĐ10 tài liệu 30: chuẩn hoá — NCC chưa có hợp đồng gom một dòng, lập hợp đồng / hồ sơ mua lẻ cho phiếu MỚI (phiếu cũ giữ nguyên) (đóng góp)
+  const [xem, setXem] = useState<'phieu' | 'ncc'>('phieu');
+  const qc = useQueryClient();
+  const [bao, setBao] = useState('');
+  const muaLe = useMutation({
+    mutationFn: (ncc: string) => purchaseApi.retailRecord(ncc, today(), undefined),
+    onSuccess: (r, ncc) => { setBao(`${names.partnerName(ncc)}: hồ sơ mua lẻ ${r.code} — ${r.status === 'active' ? 'đã duyệt, phiếu mới chọn được' : r.created ? 'đã lập, chờ HO duyệt' : 'đang chờ duyệt'}`); void qc.invalidateQueries({ queryKey: ['mua-hang', 'contract-audit'] }); void qc.invalidateQueries({ queryKey: ['mua-hang', 'contracts'] }); },
+    onError: (e) => setBao(errorText(e)),
+  });
+  const colsNcc: Column<RsNcc>[] = [
+    { key: 'partnerCode', header: 'Mã NCC', type: 'code', width: 110 },
+    { key: 'partnerName', header: 'Nhà cung cấp', width: 260 },
+    { key: 'docs', header: 'Số phiếu', type: 'number', width: 80, sum: true, title: 'Số phiếu mua không có hợp đồng trong kỳ' },
+    { key: 'total', header: 'Tổng tiền', type: 'money', width: 130, sum: true },
+    { key: 'from', header: 'Từ ngày', width: 90, value: (r) => dmy(r.from) },
+    { key: 'to', header: 'Đến ngày', width: 90, value: (r) => dmy(r.to) },
+    { key: 'contracts', header: 'Hợp đồng NCC đang có', width: 260, title: 'Hợp đồng / hồ sơ mua lẻ đã lập cho NCC (trừ đã huỷ) — có rồi thì phiếu mới chọn hợp đồng đó; phiếu cũ giữ nguyên', value: (r) => r.contracts.map((c) => `${c.type === 'retail' ? 'Mua lẻ ' : ''}${c.code} (${TT_HD[c.status] ?? c.status})`).join(', ') || 'chưa có' ,
+      render: (r) => (r.contracts.length ? <span>{r.contracts.map((c) => `${c.type === 'retail' ? 'Mua lẻ ' : ''}${c.code} (${TT_HD[c.status] ?? c.status})`).join(', ')}</span> : <span className="mh-warn">chưa có</span>) },
+    { key: 'act', header: 'Chuẩn hoá', width: 230, value: () => '', render: (r) => (<span className="row" style={{ gap: 4 }}>
+      <button type="button" className="btn btn-xs" title="Lập hợp đồng khung với NCC này (điền sẵn NCC) — áp cho phiếu mới" onClick={() => navigate(`/mua-hang/hop-dong/chi-tiet?moi=1&ncc=${encodeURIComponent(r.partnerCode)}`)}>Lập hợp đồng</button>
+      <button type="button" className="btn btn-xs" disabled={muaLe.isPending || r.contracts.some((c) => c.type === 'retail')} title={r.contracts.some((c) => c.type === 'retail') ? 'NCC đã có hồ sơ mua lẻ' : 'NCC mua lẻ, không ký hợp đồng khung: lập hồ sơ mua lẻ trong năm (người có quyền duyệt thì duyệt luôn, còn lại chờ HO duyệt)'} onClick={() => muaLe.mutate(r.partnerCode)}>Lập hồ sơ mua lẻ</button></span>) },
+  ];
   const rows = (q.data?.rows ?? []).filter((r) => !rule || r.rule === rule);
   const nhan = Object.fromEntries((q.data?.rules ?? []).map((r) => [r.rule, r.label]));
   const cols: Column<RsRow>[] = [
@@ -347,8 +371,16 @@ export function RaSoatHopDongPage() {
                 <span className={`badge ${MUC[r.level]?.[1] ?? ''}`}>{MUC[r.level]?.[0] ?? r.level}</span>
               </button>))}
           </div>
-          <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>Đã rà {q.data?.total.toLocaleString('vi-VN')} phiếu mua (chưa huỷ) trong kỳ{rule ? ` · đang lọc: ${nhan[rule]}` : ''}</div>
-          <DataGrid storageKey="mh36" rows={rows} rowKey={(r, i) => `${r.rule}-${r.id}-${i}`} columns={cols} footerLabel="Cộng" exportName="ra-soat-phieu-mua-theo-hop-dong" exportTitle="RÀ SOÁT PHIẾU MUA THEO HỢP ĐỒNG" emptyText="Không có phiếu vi phạm trong kỳ" />
+          <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>Đã rà {q.data?.total.toLocaleString('vi-VN')} phiếu mua (chưa huỷ) trong kỳ{q.data?.internal ? ` · bỏ qua ${q.data.internal.toLocaleString('vi-VN')} phiếu nội bộ (NCC là chi nhánh / đơn vị cùng công ty, không cần hợp đồng)` : ''}{rule ? ` · đang lọc: ${nhan[rule]}` : ''}</div>
+          <div className="tabs" role="tablist" style={{ marginBottom: 6 }}>
+            <button type="button" role="tab" className={`tab ${xem === 'phieu' ? 'active' : ''}`} title="Từng phiếu vi phạm và nguyên nhân" onClick={() => setXem('phieu')}>Theo phiếu <span className="muted">{rows.length}</span></button>
+            <button type="button" role="tab" className={`tab ${xem === 'ncc' ? 'active' : ''}`} title="Phiếu không có hợp đồng gom theo nhà cung cấp — lập hợp đồng / hồ sơ mua lẻ để chuẩn hoá" onClick={() => setXem('ncc')}>NCC chưa có hợp đồng <span className="muted">{q.data?.byPartner?.length ?? 0}</span></button>
+          </div>
+          {xem === 'ncc' && <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>Lập hợp đồng hoặc hồ sơ mua lẻ chỉ áp cho phiếu <b>mới</b>; phiếu đã lập giữ nguyên và vẫn hiện ở đây (lịch sử). Xong hết NCC chính mới nên chuyển "Phiếu mua không có hợp đồng" từ Không kiểm → Cảnh báo ở MH12.</div>}
+          {bao && <div className="alert alert-info" style={{ marginBottom: 6 }}>{bao}</div>}
+          {xem === 'phieu'
+            ? <DataGrid storageKey="mh36" rows={rows} rowKey={(r, i) => `${r.rule}-${r.id}-${i}`} columns={cols} footerLabel="Cộng" exportName="ra-soat-phieu-mua-theo-hop-dong" exportTitle="RÀ SOÁT PHIẾU MUA THEO HỢP ĐỒNG" emptyText="Không có phiếu vi phạm trong kỳ" />
+            : <DataGrid storageKey="mh36-ncc" rows={q.data?.byPartner ?? []} rowKey={(r) => r.partnerCode} columns={colsNcc} footerLabel="Cộng" exportName="ncc-chua-co-hop-dong" exportTitle="NHÀ CUNG CẤP CHƯA CÓ HỢP ĐỒNG" emptyText="Mọi phiếu mua trong kỳ đều có hợp đồng" />}
         </>}
       </div>)}
     </>

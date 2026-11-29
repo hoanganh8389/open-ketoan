@@ -202,6 +202,10 @@ Giữ khung ERP: thanh trái, thẻ, mã màn, màu, Inter 13px. Nguyên tắc: 
 - [ ] **Cần KTT chốt**: đối soát sàn hiện chỉ ghi nhận số (chưa tự ghi sổ). Hạch toán phí sàn / doanh thu sàn (TK nào, ghi lúc đối soát hay lúc nhận tiền) và hoàn cọc thuê (phiếu thu) — chốt rồi mới tự sinh bút toán
 
 ### GĐ10 — Chuyển đổi và nghiệm thu
+<!-- [2026-11-29 11:30 PM Nguyễn Văn Thủy] HD — GĐ10 đợt 1 theo kết quả MH36 trên dev 29/11 (48 phiếu: 16 thiếu hợp đồng, 3 lệch giá, còn lại 0) (đóng góp) -->
+- [x] Phiếu **nội bộ** không cần hợp đồng: NCC loại Nội bộ hoặc MST cùng 10 số gốc với công ty → không báo `hd.thieu`, MH36 bỏ qua (đếm riêng), ô hợp đồng trên phiếu không bắt chọn (`internalPartners`, GET `/purchase/internal-partner/:code`)
+- [x] MH36 thẻ **NCC chưa có hợp đồng**: gom phiếu thiếu hợp đồng theo NCC + hợp đồng NCC đang có; nút Lập hợp đồng / Lập hồ sơ mua lẻ — chỉ áp phiếu mới, phiếu cũ giữ nguyên
+- [ ] Lộ trình mức: `hd.chi-nhanh`, `doi-tra` (0 vi phạm) → Chặn duyệt; `hd.thieu` Không kiểm → Cảnh báo khi NCC chính có hợp đồng → Chặn; `gia.lech` giữ Cảnh báo. **Chạy lại MH36 trên dữ liệu thật + KTT chốt trước khi đổi**
 - [ ] Rà hợp đồng trùng, gắn chứng từ lịch sử, đối chiếu tồn kho / công nợ / sổ trước – sau
 - [ ] Checklist: tạo là có nháp + nhật ký · đã duyệt không sửa đè · chứng từ mới có hồ sơ nguồn · truy được phiên bản giá · không ghi sổ trùng · đúng phạm vi chi nhánh · Copy không mang công nợ / chứng từ · không lệch sau chuyển đổi
 

@@ -22,7 +22,9 @@ export function ChonHopDong({ partnerCode, value, onChange, disabled, style, doc
   /** Ngày phiếu — chọn năm của hồ sơ mua lẻ. */ docDate?: string; /** Phiếu đã lưu trước đây không có hợp đồng (hiện nhãn Lịch sử). */ legacy?: boolean; /** Chi nhánh lập phiếu — chọn hồ sơ mua lẻ đúng phạm vi. */ branchCode?: string;
 }) {
   const hds = useQuery({ queryKey: ['mua-hang', 'contracts', partnerCode, 'purchase'], enabled: Boolean(partnerCode), staleTime: 60_000, queryFn: () => purchaseApi.contracts(partnerCode, 'purchase') }).data ?? [];
-  const batBuoc = Boolean(useQuery({ queryKey: ['mua-hang', 'settings'], queryFn: () => api.get<{ controls?: Record<string, string> }>(`${P}/settings`), staleTime: 300_000 }).data?.controls?.['hd.thieu'] === 'block');
+  // [2026-11-29 11:30 PM Nguyễn Văn Thủy] HD — GĐ10: NCC nội bộ (chi nhánh cùng công ty) không bắt chọn hợp đồng (đóng góp)
+  const noiBo = useQuery({ queryKey: ['mua-hang', 'internal-partner', partnerCode], enabled: Boolean(partnerCode), staleTime: 300_000, queryFn: () => api.get<{ internal: boolean }>(`${P}/internal-partner/${encodeURIComponent(partnerCode)}`) }).data?.internal ?? false;
+  const batBuoc = !noiBo && Boolean(useQuery({ queryKey: ['mua-hang', 'settings'], queryFn: () => api.get<{ controls?: Record<string, string> }>(`${P}/settings`), staleTime: 300_000 }).data?.controls?.['hd.thieu'] === 'block');
   const qc = useQueryClient();
   const [ml, setMl] = useState(false);
   const muaLe = async () => {
@@ -41,7 +43,7 @@ export function ChonHopDong({ partnerCode, value, onChange, disabled, style, doc
   return (
     <div style={{ display: 'flex', gap: 4, ...style }}>
       <select className="select input" style={{ flex: 1, minWidth: 0 }} value={value} disabled={disabled} title={disabled ? 'Phiếu đang xem hoặc đã duyệt — bấm Sửa để đổi hợp đồng' : undefined} onChange={(e) => onChange(e.target.value)}>
-        {(!batBuoc || !value) && <option value="">{legacy && !value ? 'Lịch sử (trước chuyển đổi) — không hợp đồng' : batBuoc ? '— chọn hợp đồng —' : hds.length ? '— không theo hợp đồng —' : 'NCC chưa có hợp đồng mua'}</option>}
+        {(!batBuoc || !value) && <option value="">{legacy && !value ? 'Lịch sử (trước chuyển đổi) — không hợp đồng' : noiBo && !hds.length ? 'Nội bộ — không cần hợp đồng' : batBuoc ? '— chọn hợp đồng —' : hds.length ? '— không theo hợp đồng —' : 'NCC chưa có hợp đồng mua'}</option>}
         {hds.filter((c) => c.status === 'active' || c.code === value).map((c) => <option key={c.code} value={c.code}>{c.type === 'retail' ? 'Mua lẻ · ' : ''}{c.code} · {c.statusText}{c.endDate ? ` · đến ${dmy(c.endDate)}` : ''}</option>)}
         {value && !hd && <option value={value}>{value}</option>}
       </select>

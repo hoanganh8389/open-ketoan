@@ -40,7 +40,7 @@ import { PURCHASE_PERIODS, applicationInput, generateApplications, listApplicati
 import { writeAudit } from '../../core/audit.js';
 import { today } from './reports.js';
 import { traChinhSachTheoMa } from './tra-chinh-sach.js';
-import { CONTROL_LEVELS, CONTROL_RULES, contractAudit, controlsOf, type ControlRule } from './kiem-soat-hop-dong.js';
+import { CONTROL_LEVELS, CONTROL_RULES, contractAudit, controlsOf, internalPartners, type ControlRule } from './kiem-soat-hop-dong.js';
 import type { PurchaseSettings } from './analysis.js';
 import './man-hinh-mua-hang.js'; // đăng ký màn Mua hàng trước khi lệnh đọc quyền
 
@@ -121,6 +121,9 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
   r.get('/api/v1/purchase/contract-audit', { preHandler: requirePermission(quyenThaoTac('mua-hang.ra-soat-hop-dong', 'xem')), schema: { tags, summary: 'Rà soát trước chuyển đổi: số phiếu mua vi phạm từng quy tắc kiểm soát hợp đồng (thiếu hợp đồng, phạm vi chi nhánh, đăng ký áp dụng, lệch giá, vượt hạn mức, đổi trả) + danh sách phiếu và nguyên nhân', querystring: kyBc },
     handler: async (req) => { const a = authOf(req); return ok(await contractAudit(db, a.tenantId, (await ctxOf(a.tenantId)).docs, (await loadSettings(db, a.tenantId)).controls ?? controlsOf({}), req.query)); } });
   // [2026-11-29 08:30 PM Nguyễn Văn Thủy] HD — GĐ7 tài liệu 30: thực hiện theo đơn vị đăng ký + danh sách chờ duyệt (đóng góp)
+  // [2026-11-29 11:30 PM Nguyễn Văn Thủy] HD — GĐ10: NCC nội bộ không bắt chọn hợp đồng trên phiếu (đóng góp)
+  r.get('/api/v1/purchase/internal-partner/:code', { preHandler: read, schema: { tags, summary: 'NCC có phải nội bộ (chi nhánh / đơn vị cùng công ty: loại Nội bộ hoặc MST cùng gốc) — phiếu nội bộ không cần hợp đồng', params: z.object({ code: z.string().min(1) }) },
+    handler: async (req) => { const a = authOf(req); return ok({ internal: (await internalPartners(db, a.tenantId, [req.params.code])).has(req.params.code) }); } });
   r.get('/api/v1/purchase/contract-execution-units', { preHandler: requirePermission(quyenThaoTac('mua-hang.thuc-hien-hop-dong', 'xem')), schema: { tags, summary: 'Thực hiện hợp đồng theo đơn vị đăng ký: khung đăng ký (phân bổ, hạn mức, hạn TT, chính sách) và số thực hiện (đã đặt / nhận / trả, còn nợ) — so sánh giữa chi nhánh', querystring: kyBc },
     handler: async (req) => { const a = authOf(req); return ok(await contractExecutionByUnit(db, a.tenantId, await ctxOf(a.tenantId), req.query)); } });
   r.get('/api/v1/purchase/contract-pending', { preHandler: requirePermission(quyenThaoTac('mua-hang.thuc-hien-hop-dong', 'xem')), schema: { tags, summary: 'Hợp đồng, phụ lục, đăng ký áp dụng đang chờ duyệt' },

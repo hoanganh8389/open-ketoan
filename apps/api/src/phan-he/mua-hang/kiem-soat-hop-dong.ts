@@ -73,6 +73,17 @@ export async function contractScopeIssues(trx: Db, tenantId: string, doc: { cont
   return out;
 }
 
+// [2026-11-29 11:30 PM Nguyễn Văn Thủy] HD — GĐ10 tài liệu 30: giao dịch NỘI BỘ (chi nhánh / đơn vị cùng công ty) không cần hợp đồng — không báo thiếu, không rà (đóng góp)
+const mstGoc = (x?: string | null) => (x ?? '').replace(/\s/g, '').match(/^(\d{10})/)?.[1] ?? '';
+/** NCC nội bộ: loại Nội bộ (kind / also_kinds) hoặc MST cùng 10 số gốc với công ty (chi nhánh 0106…-001). */
+export async function internalPartners(trx: Db, tenantId: string, codes: string[]): Promise<Set<string>> {
+  const ds = [...new Set(codes.filter(Boolean))];
+  if (!ds.length) return new Set();
+  const goc = mstGoc((await trx.selectFrom('tenants').select('tax_code').where('id', '=', tenantId).executeTakeFirst())?.tax_code);
+  const ps = await trx.selectFrom('partners').select(['code', 'kind', 'also_kinds', 'tax_code']).where('tenant_id', '=', tenantId).where('code', 'in', ds).execute();
+  return new Set(ps.filter((p) => p.kind === 'internal' || (p.also_kinds ?? []).includes('internal') || (goc !== '' && mstGoc(p.tax_code) === goc)).map((p) => p.code));
+}
+
 const CODE: Record<ControlRule, string> = { 'hd.thieu': 'hd_missing', 'hd.chi-nhanh': 'hd_branch', 'hd.dang-ky': 'hd_application', 'gia.lech': 'price', 'han-muc': 'credit', 'doi-tra': 'return_ratio' };
 const MUC = (lv: ControlLevel): Pick<Check, 'level' | 'blocking'> => (lv === 'block' ? { level: 'error', blocking: true } : { level: 'warn', blocking: false });
 
@@ -101,8 +112,10 @@ export const CONTROL_CHECK_CODES = new Set(['hd_missing', 'hd_branch', 'hd_appli
 // kèm nguyên nhân; chỉ đọc, không sửa dữ liệu lịch sử. Phạm vi / đăng ký tính lại từ dữ liệu hiện tại; lệch giá, vượt hạn mức, đổi trả lấy từ
 // kiểm tra đã lưu trên phiếu (lần ghi gần nhất) (đóng góp)
 export async function contractAudit(trx: Db, tenantId: string, docs: StoredDoc[], ctl: Record<ControlRule, ControlLevel>, f: { from: string; to: string; partnerCode?: string; branchCodes?: string[] }) {
-  const ds = docs.filter((d) => d.status !== 'cancelled' && d.partnerCode && d.kind !== 'gift_out' && d.docDate >= f.from && d.docDate <= f.to
+  const tatCa = docs.filter((d) => d.status !== 'cancelled' && d.partnerCode && d.kind !== 'gift_out' && d.docDate >= f.from && d.docDate <= f.to
     && (!f.partnerCode || d.partnerCode === f.partnerCode) && (!f.branchCodes?.length || f.branchCodes.includes(d.workBranchCode ?? d.branchCode)));
+  const noiBo = await internalPartners(trx, tenantId, tatCa.map((d) => d.partnerCode));
+  const ds = tatCa.filter((d) => !noiBo.has(d.partnerCode));
   const codes = [...new Set(ds.map((d) => d.contractCode).filter((c): c is string => Boolean(c)))];
   const hd = new Map((codes.length ? await trx.selectFrom('dimensions').select(['code', 'extra']).where('tenant_id', '=', tenantId).where('kind', '=', 'contract').where('code', 'in', codes).execute() : [])
     .map((r) => [r.code, (r.extra ?? {}) as Record<string, unknown>]));
@@ -136,5 +149,16 @@ export async function contractAudit(trx: Db, tenantId: string, docs: StoredDoc[]
     }
   }
   const rules = (Object.entries(CONTROL_RULES) as [ControlRule, { label: string }][]).map(([rule, r]) => ({ rule, label: r.label, level: ctl[rule], count: rows.filter((x) => x.rule === rule).length }));
-  return { rules, rows, total: ds.length };
+  // GĐ10 chuẩn hoá: phiếu thiếu hợp đồng gom theo NCC + hợp đồng NCC đang có (lập hợp đồng / hồ sơ mua lẻ cho phiếu MỚI; phiếu cũ giữ nguyên)
+  const thieu = rows.filter((x) => x.rule === 'hd.thieu');
+  const nccs = [...new Set(thieu.map((x) => x.partnerCode))];
+  const tenNcc = new Map((nccs.length ? await trx.selectFrom('partners').select(['code', 'name']).where('tenant_id', '=', tenantId).where('code', 'in', nccs).execute() : []).map((p) => [p.code, p.name]));
+  const hdNcc = nccs.length ? (await trx.selectFrom('dimensions').select(['code', 'extra']).where('tenant_id', '=', tenantId).where('kind', '=', 'contract').execute())
+    .map((r) => ({ code: r.code, x: (r.extra ?? {}) as Record<string, unknown> })).filter((r) => nccs.includes(String(r.x.partnerCode ?? '')) && r.x.status !== 'cancelled') : [];
+  const byPartner = nccs.map((p) => {
+    const cua = thieu.filter((x) => x.partnerCode === p);
+    return { partnerCode: p, partnerName: tenNcc.get(p) ?? '', docs: cua.length, total: cua.reduce((t, x) => t + x.total, 0), from: cua.reduce((m, x) => (x.docDate < m ? x.docDate : m), cua[0]!.docDate), to: cua.reduce((m, x) => (x.docDate > m ? x.docDate : m), cua[0]!.docDate),
+      contracts: hdNcc.filter((h) => h.x.partnerCode === p).map((h) => ({ code: h.code, type: String(h.x.type ?? ''), status: String(h.x.status ?? '') })) };
+  }).sort((a, b) => b.total - a.total);
+  return { rules, rows, total: ds.length, internal: tatCa.length - ds.length, byPartner };
 }
