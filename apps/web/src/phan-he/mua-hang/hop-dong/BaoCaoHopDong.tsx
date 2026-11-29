@@ -268,10 +268,16 @@ export function ThucHienHopDongPage() {
   const navigate = useNavigate();
   const names = useNames();
   const f = useBoLoc();
+  // [2026-11-29 08:30 PM Nguyễn Văn Thủy] HD — GĐ7 tài liệu 30: ba góc nhìn một màn — theo hợp đồng · theo đơn vị đăng ký (so sánh khung giữa chi nhánh) · chờ duyệt (đóng góp)
+  const [sp, setSp] = useSearchParams();
+  const xem = (sp.get('xem') ?? 'hop-dong') as 'hop-dong' | 'don-vi' | 'cho-duyet';
+  const doiXem = (x: string) => { const n = new URLSearchParams(sp); if (x === 'hop-dong') n.delete('xem'); else n.set('xem', x); setSp(n, { replace: true }); };
   const q = useQuery({ queryKey: ['mua-hang', 'contract-execution', f.thamSo], queryFn: () => api.get<HdRow[]>(`${P}/contract-execution`, f.thamSo) });
   const ten = (r: HdRow) => f.contracts.find((c) => c.code === r.code)?.statusText ?? '';
   const cols: Column<HdRow>[] = [
-    { key: 'code', header: 'Hợp đồng', width: 160, value: (r) => hdText(r.code), render: (r) => (r.code ? <a href="#" className="mono" onClick={(e) => { e.preventDefault(); navigate(`/mua-hang/hop-dong/chi-tiet?so=${encodeURIComponent(r.code)}`); }}>{r.code}</a> : <span className="muted">không theo HĐ</span>) },
+    { key: 'code', header: 'Hợp đồng', width: 160, value: (r) => hdText(r.code), render: (r) => (r.code ? <a href="#" className="mono" title="Mở hợp đồng ở bước Chứng từ và công nợ" onClick={(e) => { e.preventDefault(); navigate(`/mua-hang/hop-dong/chi-tiet?so=${encodeURIComponent(r.code)}&buoc=chung-tu`); }}>{r.code}</a> : <span className="muted">không theo HĐ</span>) },
+    { key: 'due', header: 'Hết hạn', width: 90, title: 'Còn bao nhiêu ngày đến ngày hết hiệu lực', value: (r) => { if (!r.endDate) return ''; const n = Math.round((Date.parse(r.endDate) - Date.parse(today())) / 86400000); return n < 0 ? `quá ${-n} ngày` : `còn ${n} ngày`; },
+      render: (r) => { if (!r.endDate) return null; const n = Math.round((Date.parse(r.endDate) - Date.parse(today())) / 86400000); return <span className={n < 0 ? 'mh-bad' : n <= 30 ? 'mh-warn' : 'muted'}>{n < 0 ? `quá ${-n} ngày` : `còn ${n} ngày`}</span>; } },
     { key: 'name', header: 'Tên hợp đồng', width: 200 },
     { key: 'partnerCode', header: 'Nhà cung cấp', width: 200, value: (r) => names.partnerName(r.partnerCode) },
     { key: 'term', header: 'Hiệu lực', width: 170, value: (r) => (r.code ? `${dmy(r.startDate) || '—'} → ${dmy(r.endDate) || '…'}` : ''), hidden: true },
@@ -292,8 +298,11 @@ export function ThucHienHopDongPage() {
       <PageHeader title="Tình hình thực hiện hợp đồng mua hàng" code="MH35" helpKey="mua-hang-bao-cao-hop-dong" subtitle="Giá trị hợp đồng · đã đặt (đơn) · đã nhận (phiếu nhập) · đã nhận hoá đơn — tiền hàng chưa thuế; đã thanh toán · còn phải trả (sổ công nợ) — tiền thực trả — kèm phần không theo hợp đồng của từng NCC" />
       {f.khung({}, <div className="card">
         {f.bar()}
+        <div className="tabs" style={{ marginBottom: 8 }}>{([['hop-dong', 'Theo hợp đồng'], ['don-vi', 'Theo đơn vị đăng ký'], ['cho-duyet', 'Chờ duyệt']] as const).map(([k, l]) => <button key={k} type="button" className={`tab ${xem === k ? 'active' : ''}`} onClick={() => doiXem(k)}>{l}</button>)}</div>
+        {xem === 'don-vi' ? <TheoDonVi thamSo={f.thamSo} /> : xem === 'cho-duyet' ? <ChoDuyetHopDong /> : <>
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : <DataGrid storageKey="mh35" rows={q.data ?? []} rowKey={(r) => `${r.code}|${r.partnerCode}`} columns={cols} footerLabel="Cộng" exportName="thuc-hien-hop-dong-mua" exportTitle="TÌNH HÌNH THỰC HIỆN HỢP ĐỒNG MUA HÀNG" emptyText="Chưa có hợp đồng / chứng từ khớp bộ lọc trong kỳ" />}
+        </>}
       </div>)}
     </>
   );
@@ -344,4 +353,55 @@ export function RaSoatHopDongPage() {
       </div>)}
     </>
   );
+}
+
+// [2026-11-29 08:30 PM Nguyễn Văn Thủy] HD — GĐ7: theo đơn vị đăng ký — khung đăng ký cạnh số thực hiện, so sánh giữa chi nhánh (đóng góp)
+interface UnitRow { code: string; name: string; partnerCode: string; branchCode: string; registered: boolean; status: string; allocated: number | null; creditLimit: number | null; purchaseLimit: number | null; purchasePeriod: string; orderLimit: number | null; paymentTermDays: number | null; policyCodes: string[]; ordered: number; received: number; paid: number; debt: number; usedPct: number | null; receipts: number }
+const KY_HM: Record<string, string> = { week: 'tuần', month: 'tháng', quarter: 'quý' };
+const TT_DK: Record<string, string> = { draft: 'Nháp', pending: 'Chờ duyệt', approved: 'Đã duyệt' };
+function TheoDonVi({ thamSo }: { thamSo: Record<string, string | undefined> }) {
+  const navigate = useNavigate();
+  const names = useNames();
+  const q = useQuery({ queryKey: ['mua-hang', 'contract-execution-units', thamSo], queryFn: () => api.get<UnitRow[]>(`${P}/contract-execution-units`, thamSo) });
+  const cols: Column<UnitRow>[] = [
+    { key: 'code', header: 'Hợp đồng', width: 140, render: (r) => <a href="#" className="mono" title="Mở bước Đăng ký áp dụng của hợp đồng" onClick={(e) => { e.preventDefault(); navigate(`/mua-hang/hop-dong/chi-tiet?so=${encodeURIComponent(r.code)}&buoc=dang-ky`); }}>{r.code}</a> },
+    { key: 'partnerCode', header: 'Nhà cung cấp', width: 180, value: (r) => names.partnerName(r.partnerCode) },
+    { key: 'branchCode', header: 'Đơn vị', width: 90 },
+    { key: 'status', header: 'Đăng ký', width: 90, title: 'Tình trạng đăng ký áp dụng của đơn vị; "chưa đăng ký" = có phiếu nhưng chưa đăng ký', value: (r) => (r.registered ? TT_DK[r.status] ?? r.status : 'chưa đăng ký'), render: (r) => (r.registered ? <span>{TT_DK[r.status] ?? r.status}</span> : <span className="mh-warn">chưa đăng ký</span>) },
+    { key: 'allocated', header: 'Phân bổ', type: 'money', width: 120, sum: true, title: 'Giá trị hợp đồng phân bổ cho đơn vị (chưa thuế)', value: (r) => r.allocated ?? '' },
+    { key: 'received', header: 'Đã nhận', type: 'money', width: 120, sum: true, title: 'Phiếu nhập − trả hàng đã duyệt trong kỳ (chưa thuế)' },
+    { key: 'usedPct', header: 'Đã dùng', width: 75, title: 'Đã nhận / phân bổ', value: (r) => (r.usedPct === null ? '' : `${r.usedPct.toLocaleString('vi-VN')}%`), render: (r) => (r.usedPct === null ? null : <span className={r.usedPct > 100 ? 'mh-bad' : r.usedPct >= 90 ? 'mh-warn' : ''}>{r.usedPct.toLocaleString('vi-VN')}%</span>) },
+    { key: 'ordered', header: 'Đã đặt', type: 'money', width: 115, sum: true, hidden: true },
+    { key: 'paid', header: 'Đã trả', type: 'money', width: 115, sum: true },
+    { key: 'debt', header: 'Còn nợ', type: 'money', width: 115, sum: true, title: 'Nợ còn mở của phiếu đơn vị theo hợp đồng đến cuối kỳ' },
+    { key: 'creditLimit', header: 'HM công nợ', type: 'money', width: 115, value: (r) => r.creditLimit ?? '', render: (r) => (r.creditLimit ? <span className={r.debt > r.creditLimit ? 'mh-bad' : ''}>{vnd(r.creditLimit)}</span> : null) },
+    { key: 'purchaseLimit', header: 'HM mua / kỳ', width: 130, value: (r) => (r.purchaseLimit ? `${vnd(r.purchaseLimit)} / ${KY_HM[r.purchasePeriod] ?? r.purchasePeriod}` : '') },
+    { key: 'orderLimit', header: 'HM đặt hàng', type: 'money', width: 115, value: (r) => r.orderLimit ?? '' },
+    { key: 'paymentTermDays', header: 'Hạn TT', type: 'number', width: 70, value: (r) => r.paymentTermDays ?? '' },
+    { key: 'policyCodes', header: 'Chính sách', width: 160, value: (r) => r.policyCodes.join(', ') },
+  ];
+  return (<>
+    <ErrorBox error={q.error ? errorText(q.error) : null} />
+    {q.isLoading ? <Loading /> : <DataGrid storageKey="mh35-don-vi" rows={q.data ?? []} rowKey={(r) => `${r.code}|${r.branchCode}`} columns={cols} footerLabel="Cộng" exportName="thuc-hien-hop-dong-theo-don-vi" exportTitle="THỰC HIỆN HỢP ĐỒNG THEO ĐƠN VỊ ĐĂNG KÝ" emptyText="Chưa có đơn vị đăng ký / phiếu theo hợp đồng trong kỳ" />}
+  </>);
+}
+
+// [2026-11-29 08:30 PM Nguyễn Văn Thủy] HD — GĐ7: chờ duyệt — hợp đồng, phụ lục, đăng ký áp dụng; bấm mở đúng bước để duyệt (đóng góp)
+interface ChoRow { kind: 'contract' | 'appendix' | 'application'; contractCode: string; ref: string; title: string; by: string; at: string }
+const LOAI_CHO: Record<ChoRow['kind'], [string, string]> = { contract: ['Hợp đồng', 'thong-tin'], appendix: ['Phụ lục', 'phu-luc'], application: ['Đăng ký áp dụng', 'dang-ky'] };
+function ChoDuyetHopDong() {
+  const navigate = useNavigate();
+  const q = useQuery({ queryKey: ['mua-hang', 'contract-pending'], queryFn: () => api.get<ChoRow[]>(`${P}/contract-pending`) });
+  const cols: Column<ChoRow>[] = [
+    { key: 'kind', header: 'Loại', width: 130, value: (r) => LOAI_CHO[r.kind][0] },
+    { key: 'contractCode', header: 'Hợp đồng', width: 140, render: (r) => <a href="#" className="mono" title="Mở để duyệt / từ chối" onClick={(e) => { e.preventDefault(); navigate(`/mua-hang/hop-dong/chi-tiet?so=${encodeURIComponent(r.contractCode)}&buoc=${LOAI_CHO[r.kind][1]}`); }}>{r.contractCode}</a> },
+    { key: 'ref', header: 'Số / đơn vị', width: 110 },
+    { key: 'title', header: 'Nội dung', width: 320 },
+    { key: 'by', header: 'Người gửi', width: 140 },
+    { key: 'at', header: 'Lúc gửi', width: 140, value: (r) => (r.at ? new Date(r.at).toLocaleString('vi-VN', { hour12: false }) : '') },
+  ];
+  return (<>
+    <ErrorBox error={q.error ? errorText(q.error) : null} />
+    {q.isLoading ? <Loading /> : <DataGrid storageKey="mh35-cho-duyet" rows={q.data ?? []} rowKey={(r) => `${r.kind}|${r.contractCode}|${r.ref}`} columns={cols} exportName="hop-dong-cho-duyet" exportTitle="HỢP ĐỒNG CHỜ DUYỆT" emptyText="Không có hợp đồng / phụ lục / đăng ký chờ duyệt" />}
+  </>);
 }

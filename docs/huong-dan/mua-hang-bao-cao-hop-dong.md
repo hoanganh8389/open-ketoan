@@ -62,3 +62,11 @@ Hợp đồng nào có chính sách gì: nội dung, kèm **điều kiện kích
 - Cột hiệu lực, trạng thái, còn lại theo giá trị, số phiếu nhập, số hoá đơn ẩn sẵn, bật ở nút **Cột**.
 - Phần không theo hợp đồng của từng NCC là một dòng riêng.
 - Bấm số hợp đồng để mở hợp đồng.
+
+## MH35 — Theo đơn vị đăng ký, Chờ duyệt
+
+<!-- [2026-11-29 08:30 PM Nguyễn Văn Thủy] HD — tài liệu 30 GĐ7 (đóng góp) -->
+
+- **Theo đơn vị đăng ký**: mỗi dòng là một hợp đồng × đơn vị: phân bổ, đã nhận, % đã dùng (đỏ khi vượt), còn nợ, các hạn mức và chính sách đã đăng ký — so sánh nhanh giữa các chi nhánh. Đơn vị có phiếu mà chưa đăng ký hiện *chưa đăng ký*.
+- **Chờ duyệt**: hợp đồng, phụ lục, đăng ký áp dụng đang chờ — bấm số hợp đồng mở đúng bước để Duyệt / Từ chối.
+- Cột **Hết hạn** ở thẻ Theo hợp đồng: còn / quá bao nhiêu ngày.

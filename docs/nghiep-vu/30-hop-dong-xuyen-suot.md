@@ -191,8 +191,8 @@ Giữ khung ERP: thanh trái, thẻ, mã màn, màu, Inter 13px. Nguyên tắc: 
 - [ ] Ngưỡng duyệt theo giá trị, sinh đăng ký từ HO: **đã có, để mặc định tắt** — dữ liệu mở rộng được (khung duyệt nhiều cấp của lõi)
 
 ### GĐ7 — Theo dõi thực hiện
-- [ ] Dashboard hợp đồng: giá trị · đã đặt · đã nhận (sau trả) · đã thanh toán · còn phải trả; theo đơn vị; bấm xuống chứng từ
-- [ ] Cảnh báo sắp hết hạn / đến kỳ thanh toán; báo cáo so sánh chính sách giữa các chi nhánh
+- [x] MH35 ba thẻ một màn: **Theo hợp đồng** (giá trị · đã đặt · đã nhận sau trả · hoá đơn · đã trả · còn nợ, cột Hết hạn, bấm số hợp đồng mở bước Chứng từ và công nợ) · **Theo đơn vị đăng ký** (`GET /purchase/contract-execution-units`: phân bổ, % đã dùng, ba hạn mức, hạn TT, chính sách cạnh số thực hiện từng đơn vị — so sánh giữa chi nhánh; đơn vị có phiếu chưa đăng ký hiện "chưa đăng ký") · **Chờ duyệt** (`GET /purchase/contract-pending`: hợp đồng, phụ lục, đăng ký — bấm mở đúng bước để duyệt)
+- [x] Việc cần làm (Bàn làm việc): đã có hết hạn / sắp hết hạn; thêm kỳ thanh toán hợp đồng quá hạn / đến hạn trong N ngày (MH12) và số hợp đồng / phụ lục / đăng ký chờ duyệt
 
 ### GĐ8 — AI đọc hợp đồng
 - [ ] Tải PDF / Word / ảnh → gửi dịch vụ AI (`CONTRACT_AI_URL`, chưa cấu hình thì ẩn nút, nhập tay vẫn đủ) → điền sẵn kèm trích dẫn nguồn; người dùng xác nhận từng trường; tệp gốc lưu `document_attachments`

@@ -568,6 +568,20 @@ export async function purchaseTodo(trx: Db, tenantId: string, ctx: Ctx, asOf = t
   const expiring = activeC.filter((c) => endOf(c) && endOf(c) >= asOf && endOf(c) <= in30);
   if (expired.length) items.push({ key: 'contract_expired', level: 'warn', text: 'Hợp đồng đã hết hạn chưa thanh lý', count: expired.length, path: '/mua-hang/hop-dong' });
   if (expiring.length) items.push({ key: 'contract_expiring', level: 'info', text: 'Hợp đồng hết hạn trong 30 ngày tới', count: expiring.length, path: '/mua-hang/hop-dong' });
+  // [2026-11-29 08:30 PM Nguyễn Văn Thủy] HD — GĐ7 tài liệu 30: kỳ thanh toán hợp đồng đến / quá hạn; hợp đồng, phụ lục, đăng ký áp dụng chờ duyệt (đóng góp)
+  {
+    const soonTo = new Date(Date.parse(asOf) + ctx.settings.warnDays * 86400000).toISOString().slice(0, 10);
+    const ky = await trx.selectFrom('contract_schedules').select(['contract_code', 'due_date', 'amount']).where('tenant_id', '=', tenantId).where('status', '=', 'pending')
+      .where('due_date', '<=', soonTo).execute();
+    const qua = ky.filter((k) => String(k.due_date).slice(0, 10) < asOf), sap = ky.filter((k) => String(k.due_date).slice(0, 10) >= asOf);
+    const sum = (xs: typeof ky) => Math.round(xs.reduce((t, k) => t + Number(k.amount ?? 0), 0));
+    if (qua.length) items.push({ key: 'contract_period_overdue', level: 'error', text: 'Kỳ thanh toán hợp đồng quá hạn chưa trả', count: qua.length, amount: sum(qua), path: '/mua-hang/thuc-hien-hop-dong' });
+    if (sap.length) items.push({ key: 'contract_period_due', level: 'warn', text: `Kỳ thanh toán hợp đồng đến hạn trong ${ctx.settings.warnDays} ngày`, count: sap.length, amount: sum(sap), path: '/mua-hang/thuc-hien-hop-dong' });
+    const choHd = contracts.filter((c) => c.x.status === 'pending').length;
+    const choPl = Number((await trx.selectFrom('contract_appendices').select((eb) => eb.fn.countAll<string>().as('n')).where('tenant_id', '=', tenantId).where('status', '=', 'pending').executeTakeFirst())?.n ?? 0);
+    const choDk = Number((await trx.selectFrom('contract_applications').select((eb) => eb.fn.countAll<string>().as('n')).where('tenant_id', '=', tenantId).where('status', '=', 'pending').executeTakeFirst())?.n ?? 0);
+    if (choHd + choPl + choDk) items.push({ key: 'contract_pending', level: 'warn', text: `Chờ duyệt: ${[choHd && `${choHd} hợp đồng`, choPl && `${choPl} phụ lục`, choDk && `${choDk} đăng ký áp dụng`].filter(Boolean).join(', ')}`, count: choHd + choPl + choDk, path: '/mua-hang/thuc-hien-hop-dong?xem=cho-duyet' });
+  }
   if (activeC.length) {
     const priced = new Set((await trx.selectFrom('supplier_products').select('contract_code').where('tenant_id', '=', tenantId).where('is_active', '=', true)
       .where('contract_code', 'in', activeC.map((c) => c.code)).execute()).map((r) => r.contract_code));
@@ -868,4 +882,56 @@ export async function contractExecution(trx: Db, tenantId: string, ctx: Ctx, f: 
     }
   }
   return out;
+}
+
+// [2026-11-29 08:30 PM Nguyễn Văn Thủy] HD — GĐ7 tài liệu 30: THỰC HIỆN THEO ĐƠN VỊ ĐĂNG KÝ — mỗi dòng (hợp đồng × đơn vị): khung đăng ký (phân bổ, hạn mức
+// công nợ / mua theo kỳ / đặt hàng, hạn TT, chính sách) đặt cạnh số thực hiện (đã đặt, đã nhận, đã trả, còn nợ) — so sánh giữa các chi nhánh (đóng góp)
+export interface ContractUnitRow {
+  code: string; name: string; partnerCode: string; branchCode: string; registered: boolean; status: string; allocated: number | null; creditLimit: number | null;
+  purchaseLimit: number | null; purchasePeriod: string; orderLimit: number | null; paymentTermDays: number | null; policyCodes: string[];
+  ordered: number; received: number; paid: number; debt: number; usedPct: number | null; receipts: number;
+}
+export async function contractExecutionByUnit(trx: Db, tenantId: string, ctx: Ctx, f: KyBc): Promise<ContractUnitRow[]> {
+  const hds = (await trx.selectFrom('dimensions').select(['code', 'name', 'extra']).where('tenant_id', '=', tenantId).where('kind', '=', 'contract')
+    .where(sql<boolean>`extra->>'type' = ANY(${(await purchaseContractTypes(trx, tenantId)).all}::text[])`).execute())
+    .filter((c) => (!f.partnerCode || (c.extra as Record<string, unknown>).partnerCode === f.partnerCode) && (!f.contractCode || c.code === f.contractCode));
+  if (!hds.length) return [];
+  const codes = hds.map((c) => c.code);
+  const dks = await trx.selectFrom('contract_applications').selectAll().where('tenant_id', '=', tenantId).where('contract_code', 'in', codes).where('status', '<>', 'cancelled').execute();
+  const cnOf = (d: StoredDoc) => d.workBranchCode ?? d.branchCode;
+  const inK = (d: StoredDoc) => d.status === 'approved' && d.docDate >= f.from && d.docDate <= f.to;
+  const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
+  const out: ContractUnitRow[] = [];
+  for (const c of hds) {
+    const x = (c.extra ?? {}) as Record<string, unknown>;
+    const cua = ctx.docs.filter((d) => d.contractCode === c.code);
+    const units = new Set<string>([...dks.filter((r) => r.contract_code === c.code).map((r) => r.branch_code), ...cua.filter(inK).map(cnOf)]);
+    for (const cn of units) {
+      if (f.branchCodes?.length && !f.branchCodes.includes(cn)) continue;
+      const r = dks.find((y) => y.contract_code === c.code && y.branch_code === cn);
+      const ds = cua.filter((d) => cnOf(d) === cn && inK(d));
+      const t = (k: string[]) => ds.filter((d) => k.includes(d.kind)).reduce((s, d) => s + d.totals.beforeTax, 0);
+      const received = Math.round(t(['receipt', 'exchange']) - t(['return']));
+      const debt = Math.round(await openOf(trx, tenantId, cua.filter((d) => cnOf(d) === cn && d.status === 'approved' && d.docDate <= f.to).flatMap((d) => d.links.map((l) => l.eventId).filter(Boolean))));
+      const allocated = num(r?.allocated_value);
+      out.push({ code: c.code, name: c.name, partnerCode: String(x.partnerCode ?? ''), branchCode: cn, registered: Boolean(r), status: r?.status ?? '',
+        allocated, creditLimit: num(r?.credit_limit), purchaseLimit: num(r?.purchase_limit), purchasePeriod: r?.purchase_period ?? '', orderLimit: num(r?.order_limit),
+        paymentTermDays: r?.payment_term_days ?? null, policyCodes: Array.isArray(r?.policy_codes) ? (r!.policy_codes as string[]) : [],
+        ordered: Math.round(t(['order'])), received, paid: Math.round(ds.filter((d) => d.kind === 'payment' || d.kind === 'prepayment').reduce((s, d) => s + (d.amount ?? 0) + (d.ckttAmount ?? 0), 0)),
+        debt, usedPct: allocated ? Math.round((received / allocated) * 1000) / 10 : null, receipts: ds.filter((d) => d.kind === 'receipt').length });
+    }
+  }
+  return out.sort((a, b) => a.code.localeCompare(b.code) || a.branchCode.localeCompare(b.branchCode));
+}
+
+// [2026-11-29 08:30 PM Nguyễn Văn Thủy] HD — GĐ7: hợp đồng / phụ lục / đăng ký áp dụng đang chờ duyệt — một danh sách cho người duyệt (đóng góp)
+export async function contractPendingList(trx: Db, tenantId: string) {
+  const hd = (await trx.selectFrom('dimensions').select(['code', 'name', 'extra']).where('tenant_id', '=', tenantId).where('kind', '=', 'contract')
+    .where(sql<boolean>`extra->>'status' = 'pending'`).execute()).map((c) => { const x = (c.extra ?? {}) as Record<string, unknown>;
+    return { kind: 'contract', contractCode: c.code, ref: c.code, title: c.name, by: String(x.submittedBy ?? ''), at: String(x.submittedAt ?? '') }; });
+  const pl = (await trx.selectFrom('contract_appendices').select(['id', 'contract_code', 'appendix_no', 'reason', 'submitted_by', 'submitted_at']).where('tenant_id', '=', tenantId).where('status', '=', 'pending').execute())
+    .map((r) => ({ kind: 'appendix', contractCode: r.contract_code, ref: r.appendix_no, title: r.reason, by: r.submitted_by, at: r.submitted_at ? new Date(r.submitted_at as unknown as string).toISOString() : '' }));
+  const dk = (await trx.selectFrom('contract_applications').select(['id', 'contract_code', 'branch_code', 'submitted_by', 'submitted_at']).where('tenant_id', '=', tenantId).where('status', '=', 'pending').execute())
+    .map((r) => ({ kind: 'application', contractCode: r.contract_code, ref: r.branch_code, title: `Đăng ký áp dụng — ${r.branch_code}`, by: r.submitted_by, at: r.submitted_at ? new Date(r.submitted_at as unknown as string).toISOString() : '' }));
+  return [...hd, ...pl, ...dk].sort((a, b) => a.at.localeCompare(b.at));
 }
