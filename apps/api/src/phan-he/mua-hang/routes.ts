@@ -34,9 +34,9 @@ import { deletePolicy, listDocs, listPolicies, policyInputSchema, policyVersions
 import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/platform/core/actions';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — chứng từ mua hàng gác theo thao tác màn MH11 (xem / them / sua / gửi duyệt / duyệt / bỏ duyệt / huỷ), báo cáo theo xem của màn; documents:read / write kéo theo (đóng góp)
 import { quyenThaoTac } from '../../modules/access/man-hinh.js';
-import { PURCHASE_CONTRACT_TYPES, contractDebts, contractDetail, contractInput, ensureRetailRecord, listContracts, saveContract, transitionContract } from './hop-dong.js';
+import { purchaseContractTypes, contractDebts, contractDetail, contractInput, ensureRetailRecord, listContracts, saveContract, transitionContract } from './hop-dong.js';
 import { APPENDIX_FIELDS, APPENDIX_KINDS, appendixInput, listAppendices, saveAppendix, transitionAppendix } from './phu-luc-hop-dong.js';
-import { CREDIT_PERIODS, applicationInput, listApplications, saveApplication, transitionApplication } from './dang-ky-ap-dung.js';
+import { PURCHASE_PERIODS, applicationInput, generateApplications, listApplications, saveApplication, transitionApplication } from './dang-ky-ap-dung.js';
 import { writeAudit } from '../../core/audit.js';
 import { today } from './reports.js';
 import { traChinhSachTheoMa } from './tra-chinh-sach.js';
@@ -170,7 +170,7 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
   // [2026-11-18 Nguyễn Văn Thủy] Hợp đồng mua hàng (0163): danh sách, chi tiết (giá, chính sách, chứng từ), công nợ theo hợp đồng (đóng góp)
   r.get('/api/v1/purchase/contracts', { preHandler: read, schema: { tags, summary: 'Hợp đồng mua hàng (Danh mục hợp đồng loại NCC hàng hoá): trạng thái, số giá / chính sách / chứng từ thuộc hợp đồng, đã mua, nợ còn lại', querystring: z.object({ partnerCode: z.string().max(64).optional(), asOf: day.optional(), type: z.string().max(64).optional() }) },
     // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ2 tài liệu 30: type=all mọi loại hợp đồng, type=<mã loại> một loại; không truyền = hợp đồng mua (như cũ) (đóng góp)
-    handler: async (req) => { const a = authOf(req); const ctx = await ctxOf(a.tenantId); const t = req.query.type; return ok(await listContracts(db, a.tenantId, { partnerCode: req.query.partnerCode, types: t === 'all' ? ['*'] : t === 'purchase' ? PURCHASE_CONTRACT_TYPES : t ? [t] : undefined, asOf: req.query.asOf ?? today(), docs: ctx.docs, policies: ctx.policies })); } });
+    handler: async (req) => { const a = authOf(req); const ctx = await ctxOf(a.tenantId); const t = req.query.type; return ok(await listContracts(db, a.tenantId, { partnerCode: req.query.partnerCode, types: t === 'all' ? ['*'] : t === 'purchase' ? (await purchaseContractTypes(db, a.tenantId)).all : t ? [t] : undefined, asOf: req.query.asOf ?? today(), docs: ctx.docs, policies: ctx.policies })); } });
   r.get('/api/v1/purchase/contracts/detail', { preHandler: read, schema: { tags, summary: 'Một hợp đồng mua + bảng giá mua, chính sách, chứng từ thuộc hợp đồng', querystring: z.object({ code: z.string().min(1).max(64) }) },
     handler: async (req) => { const a = authOf(req); const ctx = await ctxOf(a.tenantId); return ok(await contractDetail(db, a.tenantId, req.query.code, { asOf: today(), docs: ctx.docs, policies: ctx.policies })); } });
   // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ4 tài liệu 30: phụ lục của một hợp đồng + danh sách trường điều chỉnh được (đóng góp)
@@ -180,7 +180,7 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
       const a = authOf(req);
       const scope = (a as { branchScope?: readonly string[] | null }).branchScope ?? null;
       const branches = req.query.branchCode ? [req.query.branchCode].filter((c) => !scope || scope.includes(c)) : scope;
-      return ok({ rows: await listApplications(db, a.tenantId, { contractCode: req.query.contractCode, branchCodes: branches, status: req.query.status }), periods: CREDIT_PERIODS });
+      return ok({ rows: await listApplications(db, a.tenantId, { contractCode: req.query.contractCode, branchCodes: branches, status: req.query.status }), periods: PURCHASE_PERIODS });
     } });
   r.get('/api/v1/purchase/contracts/appendices', { preHandler: read, schema: { tags, summary: 'Phụ lục / điều chỉnh của một hợp đồng (mới nhất trước) + trường điều chỉnh được', querystring: z.object({ code: z.string().min(1).max(64) }) },
     handler: async (req) => ok({ rows: await listAppendices(db, authOf(req).tenantId, req.query.code), fields: APPENDIX_FIELDS, kinds: APPENDIX_KINDS }) });
@@ -361,7 +361,7 @@ export const routesTsWriteActions: AnyActionDef[] = [
   defineAction({
     id: 'mua-hang.purchase.settings', title: 'Lưu cài đặt mua hàng', tags,
     permission: 'settings:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
-    input: z.object({ holidays: z.array(day).default([]), brandOpening: z.record(z.record(z.number())).default({}), warnDays: z.number().int().min(0).max(60).default(3), priceWarnPct: z.number().min(0).max(100).default(2), requireOrder: z.boolean().default(false), blockOverOrder: z.boolean().default(false), requireContract: z.boolean().default(false) }), output: anyOut,
+    input: z.object({ holidays: z.array(day).default([]), brandOpening: z.record(z.record(z.number())).default({}), warnDays: z.number().int().min(0).max(60).default(3), priceWarnPct: z.number().min(0).max(100).default(2), requireOrder: z.boolean().default(false), blockOverOrder: z.boolean().default(false), requireContract: z.boolean().default(false), contractOwnerApproveFrom: z.number().min(0).default(0) }), output: anyOut,
     expose: { http: { method: 'PUT', path: '/api/v1/purchase/settings' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'purchase' },
     handler: async (ctx, input) => {
@@ -454,13 +454,14 @@ export const routesTsWriteActions: AnyActionDef[] = [
   defineAction({
     id: 'mua-hang.purchase.contract-retail', title: 'Lấy / lập hồ sơ mua lẻ của nhà cung cấp (HD10)', tags,
     permission: 'mua-hang:phieu-mua-lap', effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
-    input: z.object({ partnerCode: z.string().trim().min(1).max(64), docDate: day }), output: anyOut,
+    input: z.object({ partnerCode: z.string().trim().min(1).max(64), docDate: day, branchCode: z.string().trim().max(64).default('') }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/contracts/retail' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'contract', objectId: (i) => `ML-${i.partnerCode}` },
     handler: async (ctx, input) => {
       const a = ctx.legacyAuth;
-      const out = await sameTx(ctx.data.tx, (trx) => ensureRetailRecord(trx, a.tenantId, a.actorName, input.partnerCode, input.docDate));
-      if (out.created) await logEvents(a.tenantId, [{ event: 'contract_retail_created', docNo: out.code, user: a.actorName, data: input }]);
+      const canApprove = (a.permissions as ReadonlySet<string>).has('mua-hang:hop-dong-duyet');
+      const out = await sameTx(ctx.data.tx, (trx) => ensureRetailRecord(trx, a.tenantId, { id: a.actor, name: a.actorName, canApprove }, input.partnerCode, input.docDate, input.branchCode || undefined));
+      if (out.created) await logEvents(a.tenantId, [{ event: 'contract_retail_created', docNo: out.code, user: a.actorName, data: { ...input, status: out.status } }]);
       return out;
     },
   }),
@@ -475,6 +476,19 @@ export const routesTsWriteActions: AnyActionDef[] = [
       const a = ctx.legacyAuth;
       const out = await sameTx(ctx.data.tx, (trx) => saveApplication(trx, a.tenantId, { id: a.actor, name: a.actorName }, input));
       await logEvents(a.tenantId, [{ event: 'contract_application_saved', docNo: input.contractCode, user: a.actorName, data: { ...input, id: out.id, warnings: out.warnings.length ? out.warnings : undefined } }]);
+      return out;
+    },
+  }),
+  defineAction({
+    id: 'mua-hang.purchase.contract-application-generate', title: 'Sinh đăng ký áp dụng (nháp) cho các chi nhánh áp dụng của hợp đồng', tags,
+    get permission() { return quyenThaoTac('mua-hang.hop-dong', 'sua'); }, effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
+    input: z.object({ contractCode: z.string().trim().min(1).max(64) }), output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/contract-applications/generate' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'contract_application', objectId: (i) => i.contractCode },
+    handler: async (ctx, input) => {
+      const a = ctx.legacyAuth;
+      const out = await sameTx(ctx.data.tx, (trx) => generateApplications(trx, a.tenantId, { id: a.actor, name: a.actorName }, input.contractCode));
+      await logEvents(a.tenantId, [{ event: 'contract_application_generated', docNo: input.contractCode, user: a.actorName, data: out }]);
       return out;
     },
   }),
@@ -538,7 +552,7 @@ export const routesTsWriteActions: AnyActionDef[] = [
       const trx = ctx.data.tx;
       const a = ctx.legacyAuth;
       const out = await sameTx(trx, async (trx) => {
-        const r = await transitionContract(trx, a.tenantId, { id: a.actor, name: a.actorName, isOwner: a.role === 'owner' }, input.code, act, input.reason);
+        const r = await transitionContract(trx, a.tenantId, { id: a.actor, name: a.actorName, isOwner: a.role === 'owner' }, input.code, act, input.reason, { ownerApproveFrom: (await loadSettings(trx, a.tenantId)).contractOwnerApproveFrom ?? 0 });
         await writeAudit(trx, { tenantId: a.tenantId, actor: a.actor, action: `contract.${act}`, objectType: 'dimension:contract', objectId: input.code, before: { status: r.from }, after: { status: r.to, reason: input.reason || undefined } });
         return r;
       });

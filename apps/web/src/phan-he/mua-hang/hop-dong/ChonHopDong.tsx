@@ -17,9 +17,9 @@ import { ThongTinHopDong, hopDongPath, hopDongTrong } from './HopDongPage';
 
 // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6 tài liệu 30: danh sách gồm hồ sơ mua lẻ; nút "Mua lẻ" lấy / tự lập hồ sơ mua lẻ của NCC trong năm;
 // bật Bắt buộc theo hợp đồng thì bỏ dòng "không theo hợp đồng" (phiếu cũ không hợp đồng hiện nhãn Lịch sử) (đóng góp)
-export function ChonHopDong({ partnerCode, value, onChange, disabled, style, docDate, legacy }: {
+export function ChonHopDong({ partnerCode, value, onChange, disabled, style, docDate, legacy, branchCode }: {
   partnerCode: string; value: string; onChange: (code: string) => void; disabled?: boolean; style?: CSSProperties;
-  /** Ngày phiếu — chọn năm của hồ sơ mua lẻ. */ docDate?: string; /** Phiếu đã lưu trước đây không có hợp đồng (hiện nhãn Lịch sử). */ legacy?: boolean;
+  /** Ngày phiếu — chọn năm của hồ sơ mua lẻ. */ docDate?: string; /** Phiếu đã lưu trước đây không có hợp đồng (hiện nhãn Lịch sử). */ legacy?: boolean; /** Chi nhánh lập phiếu — chọn hồ sơ mua lẻ đúng phạm vi. */ branchCode?: string;
 }) {
   const hds = useQuery({ queryKey: ['mua-hang', 'contracts', partnerCode, 'purchase'], enabled: Boolean(partnerCode), staleTime: 60_000, queryFn: () => purchaseApi.contracts(partnerCode, 'purchase') }).data ?? [];
   const batBuoc = Boolean(useQuery({ queryKey: ['mua-hang', 'settings'], queryFn: () => api.get<{ requireContract?: boolean }>(`${P}/settings`), staleTime: 300_000 }).data?.requireContract);
@@ -27,7 +27,13 @@ export function ChonHopDong({ partnerCode, value, onChange, disabled, style, doc
   const [ml, setMl] = useState(false);
   const muaLe = async () => {
     setMl(true);
-    try { const r = await purchaseApi.retailRecord(partnerCode, docDate || today()); await qc.invalidateQueries({ queryKey: ['mua-hang', 'contracts'] }); onChange(r.code); }
+    try {
+      const r = await purchaseApi.retailRecord(partnerCode, docDate || today(), branchCode);
+      await qc.invalidateQueries({ queryKey: ['mua-hang', 'contracts'] });
+      // GĐ6.1: hồ sơ mua lẻ không bỏ duyệt — người không có quyền duyệt chờ duyệt rồi mới lập phiếu
+      if (r.status === 'pending') window.alert(`Đã lập hồ sơ mua lẻ ${r.code} và gửi duyệt. Khi được duyệt, chọn lại hồ sơ này để lập phiếu.`);
+      else onChange(r.code);
+    }
     catch (e) { window.alert(errorText(e)); } finally { setMl(false); }
   };
   const [them, setThem] = useState(false);

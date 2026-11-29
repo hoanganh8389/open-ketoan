@@ -161,7 +161,7 @@ export const purchaseApi = {
   saveContract: (code: string, isNew: boolean, contract: ContractInput) => api.put<{ code: string }>(`${P}/contracts`, { code, isNew, contract }),
   // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ3 tài liệu 30: Gửi duyệt · Duyệt · Từ chối · Huỷ hợp đồng (đóng góp)
   // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6: hồ sơ mua lẻ của NCC trong năm (tự lập lần đầu) (đóng góp)
-  retailRecord: (partnerCode: string, docDate: string) => api.post<{ code: string; created: boolean }>(`${P}/contracts/retail`, { partnerCode, docDate }),
+  retailRecord: (partnerCode: string, docDate: string, branchCode = '') => api.post<{ code: string; created: boolean; status: string }>(`${P}/contracts/retail`, { partnerCode, docDate, branchCode }),
   contractAction: (code: string, act: 'submit' | 'approve' | 'reject' | 'cancel', reason = '') => api.post<{ code: string; to: string }>(`${P}/contracts/${act}`, { code, reason }),
   contractDebts: (q: { from: string; to: string; partnerCode?: string; contractCode?: string; detail?: boolean }) => api.get<{ rows: ContractDebtRow[]; lines: ContractDebtLine[] }>(`${P}/contract-debts`, { ...q, detail: q.detail ? 1 : undefined }),
   units: (skus: string[]) => api.get<Record<string, ProductUnit[]>>(`${P}/units`, { skus: skus.join(',') }),

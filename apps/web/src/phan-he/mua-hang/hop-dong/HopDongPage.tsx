@@ -32,6 +32,7 @@ import { KyThanhToan } from './KyThanhToan';
 import { PhuLucHopDong } from './PhuLucHopDong';
 import { DangKyApDung } from './DangKyApDung';
 import '../mua-hang.css';
+import { ghiLoiForm } from '@/lib/kiemForm';
 
 const badge = (c: ContractRow) => <span className={`badge ${c.statusText === 'Đang hiệu lực' ? 'badge-ok' : c.statusText === 'Hết hạn' || c.status === 'pending' ? 'badge-warn' : c.status === 'cancelled' ? 'badge-bad' : 'badge-gray'}`}>{c.statusText}</span>;
 
@@ -177,11 +178,12 @@ function ChiTietHopDong() {
   const c = det.data?.contract;
   const loaiV = loaiHd.byCode.get(v.type);
   const co = loaiV?.flags;
-  const laMua = v.type === 'goods_supplier';
+  // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.1: theo nhóm nghiệp vụ của loại (Mua, có hàng hoá), không cứng mã loại (đóng góp)
+  const laMua = co?.group === 'purchase' && Boolean(co?.hasItems);
   const doiTac = co?.partnerKind ?? 'supplier';
   const tenDoiTac = doiTac === 'any' ? 'đối tác' : DOI_TAC_LOAI[doiTac].toLowerCase();
   // Bước hiện theo cờ loại: hàng hoá (dòng mặt hàng), giá và chính sách + chứng từ mua (hợp đồng mua hàng hoá), kỳ thanh toán.
-  const buocHien = BUOC.filter(([k]) => k === 'hang-hoa' ? Boolean(co?.hasItems) : k === 'gia' || k === 'chung-tu' ? laMua : k === 'ky-tt' ? Boolean(co?.hasSchedule) : k === 'dang-ky' ? Boolean(co?.hasApplications) : true);
+  const buocHien = BUOC.filter(([k]) => k === 'hang-hoa' ? Boolean(co?.hasItems) : k === 'gia' ? laMua : k === 'chung-tu' ? co?.group === 'purchase' : k === 'ky-tt' ? Boolean(co?.hasSchedule) : k === 'dang-ky' ? Boolean(co?.hasApplications) : true);
   const tieuDe = loaiV ? `Hợp đồng ${loaiV.name.charAt(0).toLowerCase()}${loaiV.name.slice(1)}` : 'Hợp đồng';
   const phatLoi = (v.penaltyPct ?? 0) > 8 ? 'Phạt vi phạm tối đa 8% giá trị phần nghĩa vụ bị vi phạm (Điều 301 Luật Thương mại)' : null;
   const lechNhan = v.brandCodes.length > 0 && (skuInfo.data ?? []).some((i) => v.skus.includes(i.sku) && !v.brandCodes.includes(i.brandCode ?? ''));
@@ -196,7 +198,7 @@ function ChiTietHopDong() {
       await qc.invalidateQueries({ queryKey: ['mua-hang', 'contract'] });
       setEditing(false);
       if (isNew) navigate(hopDongPath(so.trim(), co?.hasItems ? 'hang-hoa' : 'dieu-khoan', base), { replace: true });
-    } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
+    } catch (e) { setErr(errorText(e)); ghiLoiForm('purchase/contracts', [errorText(e)], { key: v.code.trim(), code: 'HD-GHI' }); } finally { setBusy(false); }
   };
   const cancel = () => { setErr(''); if (isNew) navigate(-1); else { setEditing(false); if (c) setV(fromRow(c)); } };
   // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ3 tài liệu 30: Gửi duyệt · Duyệt · Từ chối · Huỷ (đóng góp)

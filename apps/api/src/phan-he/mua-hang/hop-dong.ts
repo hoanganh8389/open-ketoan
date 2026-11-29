@@ -189,12 +189,23 @@ export async function contractDetail(trx: Db, tenantId: string, code: string, ct
 
 /** Chứng từ mua mang hợp đồng: phải là hợp đồng mua của đúng NCC; hợp đồng đã thanh lý thì không lập phiếu mới theo nó (phiếu cũ giữ nguyên). */
 // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ3 tài liệu 30: chứng từ mới chỉ theo hợp đồng ĐÃ DUYỆT, còn hiệu lực ở ngày phiếu (quyết định #7 — hết hạn chặn) (đóng góp)
+// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.1 tài liệu 30: loại hợp đồng mua lấy theo NHÓM NGHIỆP VỤ của Loại hợp đồng (DM19, group 'purchase'),
+// không cứng mã — thêm loại mua mới ở DM19 là phiếu mua chọn được ngay. records = loại ghi nhận (hồ sơ mua lẻ) (đóng góp)
+export async function purchaseContractTypes(trx: Db, tenantId: string): Promise<{ all: string[]; framework: string[]; records: string[] }> {
+  const rows = await trx.selectFrom('dimensions').select(['code', 'extra']).where('tenant_id', '=', tenantId).where('kind', '=', 'contract_type').execute();
+  const m = new Map<string, { group?: string; isRecord?: boolean }>(CONTRACT_TYPE_DEFAULTS.map((t) => [t.code, { group: t.flags.group, isRecord: t.flags.isRecord }]));
+  for (const r of rows) m.set(r.code, { ...m.get(r.code), ...((r.extra ?? {}) as { group?: string; isRecord?: boolean }) });
+  const all = [...m].filter(([, f]) => f.group === 'purchase').map(([c]) => c);
+  return { all, framework: all.filter((c) => !m.get(c)!.isRecord), records: all.filter((c) => m.get(c)!.isRecord) };
+}
+/** Chứng từ thực hiện NGHĨA VỤ ĐÃ CÓ (không phải cam kết mới): trả tiền, trả hàng, thưởng / chiết khấu, chi phí, nhập theo đơn đã đặt. */
+export const isObligationDoc = (kind: string, refIds?: readonly string[]) => ['payment', 'return', 'rebate', 'cost'].includes(kind) || (['receipt', 'exchange'].includes(kind) && Boolean(refIds?.length));
 // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6 tài liệu 30: nhận cả hồ sơ mua lẻ (HD10); đơn vị lập phiếu phải thuộc chi nhánh áp dụng / đã đăng ký áp dụng được duyệt (đóng góp)
-export const PURCHASE_CONTRACT_TYPES = ['goods_supplier', 'retail'];
-export async function checkContract(trx: Db, tenantId: string, code: string, partnerCode: string, unchanged = false, docDate?: string, branchCode?: string) {
+// GĐ6.1: hợp đồng HẾT HẠN chỉ chặn cam kết mới (đơn đặt, nhập không theo đơn, ứng trước) — trả tiền, trả hàng, thưởng, chi phí, nhập theo đơn đã đặt vẫn lập được.
+export async function checkContract(trx: Db, tenantId: string, code: string, partnerCode: string, unchanged = false, docDate?: string, branchCode?: string, doc?: { kind: string; refIds?: readonly string[] }) {
   const c = await trx.selectFrom('dimensions').select(['extra']).where('tenant_id', '=', tenantId).where('kind', '=', 'contract').where('code', '=', code).executeTakeFirst();
   const x = (c?.extra ?? {}) as Record<string, unknown>;
-  if (!c || !PURCHASE_CONTRACT_TYPES.includes(String(x.type ?? ''))) throw Errors.validation(`Hợp đồng ${code} không có trong danh sách hợp đồng mua`);
+  if (!c || !(await purchaseContractTypes(trx, tenantId)).all.includes(String(x.type ?? ''))) throw Errors.validation(`Hợp đồng ${code} không có trong danh sách hợp đồng mua`);
   if (x.partnerCode && x.partnerCode !== partnerCode) throw Errors.validation(`Hợp đồng ${code} là của nhà cung cấp ${String(x.partnerCode)}, không phải ${partnerCode}`);
   if (unchanged) return;
   if (x.status === 'liquidated') throw Errors.validation(`Hợp đồng ${code} đã thanh lý — không lập chứng từ mới theo hợp đồng này`);
@@ -202,7 +213,8 @@ export async function checkContract(trx: Db, tenantId: string, code: string, par
   if (x.status === 'draft' || x.status === 'pending') throw Errors.validation(`Hợp đồng ${code} ${x.status === 'pending' ? 'đang chờ duyệt' : 'còn là nháp'} — chỉ lập chứng từ theo hợp đồng đã duyệt (mở hợp đồng, Gửi duyệt / Duyệt)`);
   const d = docDate?.slice(0, 10);
   if (d && iso(x.startDate) && d < iso(x.startDate)!) throw Errors.validation(`Hợp đồng ${code} có hiệu lực từ ${iso(x.startDate)!.split('-').reverse().join('/')} — ngày phiếu ${d.split('-').reverse().join('/')} chưa tới`);
-  if (d && iso(x.endDate) && d > iso(x.endDate)!) throw Errors.validation(`Hợp đồng ${code} đã hết hạn ngày ${iso(x.endDate)!.split('-').reverse().join('/')} — gia hạn bằng phụ lục hoặc dùng hợp đồng khác`);
+  const nghiaVu = doc ? isObligationDoc(doc.kind, doc.refIds) : false;
+  if (d && iso(x.endDate) && d > iso(x.endDate)! && !nghiaVu) throw Errors.validation(`Hợp đồng ${code} đã hết hạn ngày ${iso(x.endDate)!.split('-').reverse().join('/')} — gia hạn bằng phụ lục hoặc dùng hợp đồng khác (trả tiền, trả hàng, nhập theo đơn đã đặt vẫn lập được)`);
   if (!branchCode) return;
   const dsCn = Array.isArray(x.branchCodes) ? (x.branchCodes as string[]) : [];
   if (dsCn.length && !dsCn.includes(branchCode)) throw Errors.validation(`Hợp đồng ${code} chỉ áp dụng cho ${dsCn.join(', ')} — chi nhánh ${branchCode} không lập phiếu theo hợp đồng này`);
@@ -212,26 +224,41 @@ export async function checkContract(trx: Db, tenantId: string, code: string, par
   const cua = dk.find((r) => r.branch_code === branchCode);
   if (!cua) throw Errors.validation(`Chi nhánh ${branchCode} chưa đăng ký áp dụng hợp đồng ${code} (hoặc chưa được duyệt) — đăng ký ở bước Đăng ký áp dụng của hợp đồng`);
   const tu = iso(cua.valid_from), den = iso(cua.valid_to);
-  if (d && ((tu && d < tu) || (den && d > den))) throw Errors.validation(`Chi nhánh ${branchCode} áp dụng hợp đồng ${code} từ ${tu ? tu.split('-').reverse().join('/') : '…'} đến ${den ? den.split('-').reverse().join('/') : '…'} — ngày phiếu ngoài khoảng này`);
+  if (d && ((tu && d < tu) || (den && d > den && !nghiaVu))) throw Errors.validation(`Chi nhánh ${branchCode} áp dụng hợp đồng ${code} từ ${tu ? tu.split('-').reverse().join('/') : '…'} đến ${den ? den.split('-').reverse().join('/') : '…'} — ngày phiếu ngoài khoảng này`);
 }
 
-// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6 tài liệu 30: HỒ SƠ MUA LẺ (HD10) — giao dịch phát sinh không có hợp đồng khung vẫn có "hợp đồng" làm gốc: mỗi NCC một hồ sơ / năm,
-// tự lập Đang hiệu lực (loại ghi nhận, không duyệt), số ML-<NCC>-<năm>. Đã có thì dùng lại (đóng góp)
-export async function ensureRetailRecord(trx: Db, tenantId: string, actorName: string, partnerCode: string, docDate: string) {
+// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6 tài liệu 30: HỒ SƠ MUA LẺ (HD10) — giao dịch không có hợp đồng khung vẫn có "hợp đồng" làm gốc (đóng góp)
+// GĐ6.1: KHÔNG bỏ qua duyệt. Dùng lại hồ sơ mua lẻ ĐÃ DUYỆT bất kỳ của NCC còn hiệu lực ở ngày phiếu, đúng chi nhánh (HO có thể lập sẵn: phạm vi
+// chi nhánh, thời hạn, giá trị hạn mức cứng → dùng nhiều lần). Chưa có: lập ML-<NCC>-<năm> và Gửi duyệt — người có quyền duyệt thì duyệt luôn
+// (vẫn ghi người gửi / người duyệt); người khác chờ hồ sơ được duyệt mới lập phiếu.
+export async function ensureRetailRecord(trx: Db, tenantId: string, actor: { id: string; name: string; canApprove: boolean }, partnerCode: string, docDate: string, branchCode?: string) {
   const nam = docDate.slice(0, 4);
   const p = await trx.selectFrom('partners').select(['code', 'name']).where('tenant_id', '=', tenantId).where('code', '=', partnerCode).executeTakeFirst();
   if (!p) throw Errors.validation(`Đối tác ${partnerCode} không có trong danh mục`);
+  const { records } = await purchaseContractTypes(trx, tenantId);
+  const co = await trx.selectFrom('dimensions').select(['code', 'extra']).where('tenant_id', '=', tenantId).where('kind', '=', 'contract')
+    .where(sql<boolean>`extra->>'partnerCode' = ${partnerCode}`).where(sql<boolean>`extra->>'type' = ANY(${records}::text[])`).orderBy('code').execute();
+  const dung = co.find((c) => {
+    const x = c.extra as Record<string, unknown>;
+    const cn = Array.isArray(x.branchCodes) ? (x.branchCodes as string[]) : [];
+    return x.status === 'active' && (!x.startDate || String(x.startDate) <= docDate) && (!x.endDate || String(x.endDate) >= docDate) && (!branchCode || !cn.length || cn.includes(branchCode));
+  });
+  if (dung) return { code: dung.code, created: false, status: 'active' };
   const code = `ML-${partnerCode}-${nam}`.replace(/\s+/g, '');
-  const cur = await trx.selectFrom('dimensions').select(['extra']).where('tenant_id', '=', tenantId).where('kind', '=', 'contract').where('code', '=', code).executeTakeFirst();
+  const cur = co.find((c) => c.code === code);
   if (cur) {
-    const x = cur.extra as Record<string, unknown>;
-    if (x.type !== 'retail') throw Errors.conflict(`Số ${code} đã dùng cho hợp đồng khác — lập hợp đồng bằng tay`);
-    if (x.status !== 'active') throw Errors.conflict(`Hồ sơ mua lẻ ${code} không còn hiệu lực (${String(x.status)})`);
-    return { code, created: false };
+    const st = String((cur.extra as Record<string, unknown>).status ?? '');
+    if (st === 'pending') throw Errors.conflict(`Hồ sơ mua lẻ ${code} đang chờ duyệt — người có quyền duyệt mở hợp đồng ${code} để duyệt rồi lập phiếu`);
+    throw Errors.conflict(`Hồ sơ mua lẻ ${code} không dùng được (${st === 'draft' ? 'còn là nháp — mở để Gửi duyệt' : st}) — mở hồ sơ để xử lý`);
   }
-  await saveContract(trx, tenantId, actorName, code, true, contractInput.parse({ type: 'retail', partnerCode, status: 'active', name: `Hồ sơ mua lẻ ${p.name} ${nam}`,
-    signedDate: `${nam}-01-01`, startDate: `${nam}-01-01`, endDate: `${nam}-12-31`, note: 'Tự lập khi lập phiếu không có hợp đồng khung' }), { canApprove: true });
-  return { code, created: true };
+  if (await trx.selectFrom('dimensions').select('code').where('tenant_id', '=', tenantId).where('kind', '=', 'contract').where('code', '=', code).executeTakeFirst())
+    throw Errors.conflict(`Số ${code} đã dùng cho hợp đồng khác — lập hồ sơ mua lẻ bằng tay ở Danh mục hợp đồng`);
+  await saveContract(trx, tenantId, actor.name, code, true, contractInput.parse({ type: records[0] ?? 'retail', partnerCode, status: 'draft', name: `Hồ sơ mua lẻ ${p.name} ${nam}`,
+    signedDate: `${nam}-01-01`, startDate: `${nam}-01-01`, endDate: `${nam}-12-31`, note: 'Lập khi lập phiếu không có hợp đồng khung' }), { canApprove: actor.canApprove });
+  await transitionContract(trx, tenantId, { id: actor.id, name: actor.name, isOwner: false }, code, 'submit');
+  if (!actor.canApprove) return { code, created: true, status: 'pending' };
+  await transitionContract(trx, tenantId, { id: actor.id, name: actor.name, isOwner: true }, code, 'approve', '', { selfRetail: true });
+  return { code, created: true, status: 'active' };
 }
 
 /** Ghi hợp đồng mua vào Danh mục hợp đồng (thêm mới: mã chưa có; sửa: giữ người tạo, loại). */
@@ -324,7 +351,7 @@ export function contractChanges(before: Record<string, unknown>, after: Record<s
  */
 export async function contractDebts(trx: Db, tenantId: string, a: { from: string; to: string; partnerCode?: string; contractCode?: string; detail: boolean }) {
   const cs = await trx.selectFrom('dimensions').select(['code', 'name', 'extra']).where('tenant_id', '=', tenantId).where('kind', '=', 'contract')
-    .where(sql<boolean>`extra->>'type' = 'goods_supplier'`)
+    .where(sql<boolean>`extra->>'type' = ANY(${(await purchaseContractTypes(trx, tenantId)).all}::text[])`)
     .$if(Boolean(a.partnerCode), (q) => q.where(sql<boolean>`extra->>'partnerCode' = ${a.partnerCode!}`))
     .$if(Boolean(a.contractCode), (q) => q.where('code', '=', a.contractCode!)).execute();
   const codes = cs.map((c) => c.code);
@@ -369,7 +396,7 @@ export async function contractDebts(trx: Db, tenantId: string, a: { from: string
 export type ContractTransition = 'submit' | 'approve' | 'reject' | 'cancel';
 const TRANSITION_FROM: Record<ContractTransition, string[]> = { submit: ['draft'], approve: ['pending'], reject: ['pending'], cancel: ['draft', 'pending'] };
 const TRANSITION_TO: Record<ContractTransition, (typeof CONTRACT_STATUS)[number]> = { submit: 'pending', approve: 'active', reject: 'draft', cancel: 'cancelled' };
-export async function transitionContract(trx: Db, tenantId: string, actor: { id: string; name: string; isOwner: boolean }, code: string, action: ContractTransition, reason = '') {
+export async function transitionContract(trx: Db, tenantId: string, actor: { id: string; name: string; isOwner: boolean }, code: string, action: ContractTransition, reason = '', opts: { selfRetail?: boolean; ownerApproveFrom?: number } = {}) {
   const cur = await trx.selectFrom('dimensions').select(['extra', 'name', 'is_active']).where('tenant_id', '=', tenantId).where('kind', '=', 'contract').where('code', '=', code).executeTakeFirst();
   if (!cur) throw Errors.notFound(`hợp đồng ${code}`);
   const x = (cur.extra ?? {}) as Record<string, unknown>;
@@ -381,9 +408,13 @@ export async function transitionContract(trx: Db, tenantId: string, actor: { id:
   }
   if ((action === 'reject' || action === 'cancel') && !reason.trim()) throw Errors.validation(action === 'reject' ? 'Nhập lý do từ chối' : 'Nhập lý do huỷ');
   if (action === 'approve' && !actor.isOwner && x.submittedById && x.submittedById === actor.id) throw Errors.validation('Không tự duyệt hợp đồng mình gửi — nhờ người có quyền duyệt khác');
+  // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.1: ngưỡng duyệt theo giá trị (MH12) — hợp đồng từ ngưỡng trở lên chỉ chủ đơn vị duyệt (đóng góp)
+  const nguong = opts.ownerApproveFrom ?? 0;
+  if (action === 'approve' && !opts.selfRetail && nguong > 0 && !actor.isOwner && Number(x.value ?? 0) >= nguong)
+    throw Errors.forbidden(`Hợp đồng giá trị ${Number(x.value).toLocaleString('vi-VN')} đ từ ngưỡng ${nguong.toLocaleString('vi-VN')} đ — chỉ chủ đơn vị duyệt (Cài đặt mua hàng)`);
   const now = new Date().toISOString();
   const add: Record<string, unknown> = action === 'submit' ? { submittedBy: actor.name, submittedById: actor.id, submittedAt: now, rejectReason: undefined }
-    : action === 'approve' ? { approvedBy: actor.name, approvedById: actor.id, approvedAt: now }
+    : action === 'approve' ? { approvedBy: actor.name, approvedById: actor.id, approvedAt: now, version: 1 }
     : action === 'reject' ? { rejectedBy: actor.name, rejectedAt: now, rejectReason: reason.trim() }
     : { cancelledBy: actor.name, cancelledAt: now, cancelReason: reason.trim() };
   const extra = Object.fromEntries(Object.entries({ ...x, ...add, status: TRANSITION_TO[action], updatedAt: now, updatedBy: actor.name }).filter(([, v]) => v !== undefined));

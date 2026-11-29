@@ -1240,7 +1240,7 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                 {v.kind !== 'gift_out' && v.partnerCode && (
                   <div className="field span2"><label title="Hợp đồng mua ký với NCC: giá, chiết khấu, hạn thanh toán lấy theo hợp đồng; bút toán, công nợ mang số hợp đồng (xem Công nợ theo hợp đồng MH30). Đơn / phiếu mới tự gợi ý hợp đồng đang hiệu lực; phiếu lập từ đơn theo hợp đồng của đơn">Hợp đồng</label>
                     {/* [2026-11-25 Nguyễn Văn Thủy] ô chọn hợp đồng dùng chung, có nút + thêm hợp đồng ngay tại phiếu (đóng góp) */}
-                    <ChonHopDong partnerCode={v.partnerCode} value={v.contractCode ?? ''} docDate={v.docDate} legacy={!v.id.startsWith('new-') && !v.contractCode} disabled={readOnly} onChange={(c) => { hdTouched.current = true; set({ contractCode: c || undefined }); }} />
+                    <ChonHopDong partnerCode={v.partnerCode} value={v.contractCode ?? ''} docDate={v.docDate} branchCode={v.branchCode} legacy={!v.id.startsWith('new-') && !v.contractCode} disabled={readOnly} onChange={(c) => { hdTouched.current = true; set({ contractCode: c || undefined }); }} />
                     {/* [2026-11-25 Nguyễn Văn Thủy] bỏ dòng Hạn thanh toán dưới ô hợp đồng (hạn thanh toán ở khối Tổng tiền, Trợ lý); nút Lấy từ hợp đồng ở thanh công cụ bảng hàng (đóng góp) */}
                     {hd && hd.statusText !== 'Đang hiệu lực' && !readOnly && <span className="mh-warn" style={{ fontSize: 11 }}>Hợp đồng {hd.statusText.toLowerCase()}{hd.endDate ? ` (đến ${dmy(hd.endDate)})` : ''}</span>}
                     {/* [2026-11-25 Nguyễn Văn Thủy] hợp đồng áp cho chi nhánh khai hoặc chi nhánh con của nó; đơn đặt xét các chi nhánh NHẬN (không xét chi nhánh lập chứng từ) (đóng góp) */}

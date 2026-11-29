@@ -91,6 +91,9 @@ Loại hợp đồng có *đăng ký áp dụng* (mua hàng hoá, bán, dịch v
 <!-- [2026-11-29 Nguyễn Văn Thủy] HD — tài liệu 30 GĐ6 (đóng góp) -->
 
 - Bật ở **Cài đặt mua hàng (MH12)**: *Mọi phiếu mua phải theo hợp đồng*. Phiếu mới phải chọn hợp đồng; phiếu cũ không hợp đồng giữ nguyên, hiện *Lịch sử (trước chuyển đổi)*.
-- Mua không có hợp đồng khung: bấm **Mua lẻ** cạnh ô hợp đồng — dùng hồ sơ mua lẻ của NCC trong năm (`ML-<mã NCC>-<năm>`), lần đầu tự lập.
+- Mua không có hợp đồng khung: bấm **Mua lẻ** cạnh ô hợp đồng — dùng hồ sơ mua lẻ đã duyệt của NCC (HO có thể lập sẵn theo chi nhánh, thời hạn, giá trị). Chưa có thì lập `ML-<mã NCC>-<năm>` và gửi duyệt; người không có quyền duyệt chờ duyệt xong mới lập phiếu.
+- Hợp đồng hết hạn: không lập đơn đặt / nhập mới, nhưng vẫn trả tiền, trả hàng, nhập theo đơn đã đặt.
+- Phiếu ghi **phiên bản hợp đồng** lúc lập (1 + số phụ lục đã duyệt).
 - Hợp đồng ghi chi nhánh áp dụng / có đơn vị đăng ký: chỉ các đơn vị đó lập phiếu theo hợp đồng, trong thời gian đăng ký.
-- Hạn mức công nợ đơn vị đăng ký (số dư / tuần / tháng) hiện ở phần hạn mức của phiếu, vượt thì xử lý như hạn mức hiện có.
+- Hạn mức của đơn vị đăng ký hiện ở phần hạn mức của phiếu: **công nợ** (dư nợ), **mua hàng / kỳ** (tuần, tháng, quý), **đặt hàng**; hợp đồng *Hạn mức cứng* thêm **giá trị hợp đồng**. Vượt thì xử lý như hạn mức hiện có.
+- MH12 có ngưỡng: hợp đồng từ X đ trở lên chỉ chủ đơn vị duyệt (0 = không áp).

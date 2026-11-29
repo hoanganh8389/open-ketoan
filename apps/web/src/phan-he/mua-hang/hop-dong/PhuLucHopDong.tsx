@@ -6,6 +6,7 @@ import { Plus, X } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
 import { ErrorBox, Field, Loading, Modal, NumInput } from '@/components/ui';
 import { P, today, vnd, type ContractRow } from '../du-lieu';
+import { ghiLoiForm } from '@/lib/kiemForm';
 
 interface Truong { label: string; kieu: 'date' | 'number' | 'int' | 'pct' | 'text' | 'bool' | 'enum'; max?: number; options?: Record<string, string> }
 interface PhuLuc {
@@ -90,6 +91,7 @@ function PhuLucForm({ contract, fields, kinds, value, onClose }: { contract: Con
   const ghi = useMutation({
     mutationFn: () => api.put(`${P}/contracts/appendices`, { ...(value ? { id: value.id } : {}), contractCode: contract.code, kind, effectiveDate: hieuLuc, reason: lyDo, changes: dong }),
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ['mua-hang', 'contract-appendices'] }); onClose(); },
+    onError: (e) => ghiLoiForm('purchase/contracts/appendices', [errorText(e)], { key: contract.code, code: 'HD-PL-GHI' }),
   });
   const set = (i: number, p: Partial<{ field: string; value: unknown }>) => setDong(dong.map((x, k) => (k === i ? { ...x, ...p } : x)));
   const oNhap = (i: number) => {

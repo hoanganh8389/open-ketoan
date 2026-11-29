@@ -22,6 +22,7 @@ import { listSupplierProducts, unitsForOrders, unitsOf } from './gia-mua.js';
 import { noDueDate, type StoredDoc } from './store.js';
 // [2026-11-05 01:50 PM Nguyễn Văn Thủy] PHASE-026 — S026-21: sổ kho theo mã hiện hành (đóng góp)
 import { theoMa } from './ma-hien-hanh.js';
+import { purchaseContractTypes } from './hop-dong.js';
 
 const evs = (ds: StoredDoc[]) => ds.flatMap((d) => d.links.map((l) => l.eventId)).filter(Boolean);
 export const today = () => new Date().toISOString().slice(0, 10);
@@ -559,7 +560,7 @@ export async function purchaseTodo(trx: Db, tenantId: string, ctx: Ctx, asOf = t
     if (dupTax) items.push({ key: 'ncc_dup_tax', level: 'error', text: 'Mã số thuế trùng giữa các NCC', count: dupTax, path: '/mua-hang/nha-cung-cap' });
   }
   const contracts = (await trx.selectFrom('dimensions').select(['code', 'extra']).where('tenant_id', '=', tenantId).where('kind', '=', 'contract')
-    .where(sql<boolean>`extra->>'type' = 'goods_supplier'`).execute()).map((c) => ({ code: c.code, x: (c.extra ?? {}) as Record<string, unknown> }));
+    .where(sql<boolean>`extra->>'type' = ANY(${(await purchaseContractTypes(trx, tenantId)).all}::text[])`).execute()).map((c) => ({ code: c.code, x: (c.extra ?? {}) as Record<string, unknown> }));
   const endOf = (c: { x: Record<string, unknown> }) => (typeof c.x.endDate === 'string' ? c.x.endDate.slice(0, 10) : '');
   const activeC = contracts.filter((c) => c.x.status !== 'liquidated' && c.x.status !== 'draft');
   const in30 = new Date(Date.parse(asOf) + 30 * 86400000).toISOString().slice(0, 10);
@@ -831,7 +832,7 @@ async function invoiceTotalsOfReceipts(trx: Db, tenantId: string, receiptIds: st
 export async function contractExecution(trx: Db, tenantId: string, ctx: Ctx, f: KyBc): Promise<ContractExecRow[]> {
   const hds = (await sql<{ code: string; name: string; partner: string; start: string | null; end: string | null; status: string | null; value: string | null }>`
     SELECT code, name, extra->>'partnerCode' AS partner, NULLIF(extra->>'startDate', '') AS start, NULLIF(extra->>'endDate', '') AS "end", extra->>'status' AS status, NULLIF(extra->>'value', '') AS value
-      FROM dimensions WHERE tenant_id = ${tenantId} AND kind = 'contract' AND extra->>'type' = 'goods_supplier'`.execute(trx)).rows
+      FROM dimensions WHERE tenant_id = ${tenantId} AND kind = 'contract' AND extra->>'type' = ANY(${(await purchaseContractTypes(trx, tenantId)).all}::text[])`.execute(trx)).rows
     .filter((c) => (!f.partnerCode || c.partner === f.partnerCode) && (!f.contractCode || c.code === f.contractCode));
   const pham = await docScope(trx, tenantId, f);
   const inK = (d: StoredDoc) => d.status === 'approved' && d.docDate >= f.from && d.docDate <= f.to && (!pham || pham(d));

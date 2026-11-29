@@ -30,6 +30,8 @@ export interface PurchaseSettings { holidays: string[]; brandOpening: Record<str
   requireOrder: boolean;
   /** [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6 tài liệu 30: mọi phiếu mua mới phải theo hợp đồng (hợp đồng khung hoặc hồ sơ mua lẻ); phiếu cũ không hợp đồng giữ nguyên (đóng góp) */
   requireContract?: boolean;
+  /** [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.1: hợp đồng giá trị từ ngưỡng này trở lên chỉ chủ đơn vị duyệt (0 = không áp) (đóng góp) */
+  contractOwnerApproveFrom?: number;
   /** [2026-11-13 Nguyễn Văn Thủy] Chặn duyệt phiếu nhập nhận nhiều hơn phần còn lại của đơn đặt / mã ngoài đơn (tắt: chỉ cảnh báo) (đóng góp) */
   blockOverOrder?: boolean;
   /** Đuôi mã biến thể tách riêng khi phân tích đặt hàng (MH26) — lưu riêng qua /purchase/variants, MH12 lưu giữ nguyên. */
@@ -40,7 +42,7 @@ export interface PurchaseSettings { holidays: string[]; brandOpening: Record<str
 export async function loadSettings(trx: Db, tenantId: string): Promise<PurchaseSettings> {
   const t = await trx.selectFrom('tenants').select('settings').where('id', '=', tenantId).executeTakeFirst();
   const p = ((t?.settings ?? {}) as Record<string, any>).purchase ?? {};
-  return { holidays: p.holidays ?? [], brandOpening: p.brandOpening ?? {}, warnDays: Number(p.warnDays ?? 3), priceWarnPct: Number(p.priceWarnPct ?? 2), requireOrder: Boolean(p.requireOrder), blockOverOrder: Boolean(p.blockOverOrder), requireContract: Boolean(p.requireContract), ...(Array.isArray(p.variantSeparate) ? { variantSeparate: p.variantSeparate } : {}),
+  return { holidays: p.holidays ?? [], brandOpening: p.brandOpening ?? {}, warnDays: Number(p.warnDays ?? 3), priceWarnPct: Number(p.priceWarnPct ?? 2), requireOrder: Boolean(p.requireOrder), blockOverOrder: Boolean(p.blockOverOrder), requireContract: Boolean(p.requireContract), contractOwnerApproveFrom: Number(p.contractOwnerApproveFrom ?? 0) || 0, ...(Array.isArray(p.variantSeparate) ? { variantSeparate: p.variantSeparate } : {}),
     ...(Array.isArray(p.invoiceBuyerTaxCodes) ? { invoiceBuyerTaxCodes: p.invoiceBuyerTaxCodes.map(String) } : {}) };
 }
 
@@ -340,28 +342,44 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
         const cs = creditStatus(pp, u.current, u.pending, calc.payable);
         if (cs) credit.push({ ...cs, scope: `Hợp đồng ${doc.contractCode}` });
       }
-      // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6 tài liệu 30: hạn mức đăng ký áp dụng của đơn vị lập phiếu (theo số dư / tuần / tháng) (đóng góp)
+      // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6 / GĐ6.1 tài liệu 30: hạn mức theo ĐĂNG KÝ ÁP DỤNG của đơn vị lập phiếu, tách 3 loại (đóng góp):
+      //   công nợ (dư nợ của đơn vị theo hợp đồng) · mua hàng theo kỳ (tuần / tháng / quý, tổng nhập) · đặt hàng (đơn chưa nhận + chờ duyệt).
+      // + hạn mức THỰC HIỆN HỢP ĐỒNG: hợp đồng "Hạn mức cứng" — đã mua cả hợp đồng (trước thuế) không vượt giá trị.
       const cn = doc.workBranchCode ?? doc.branchCode;
-      const dk = await trx.selectFrom('contract_applications').select(['id', 'credit_limit', 'credit_period']).where('tenant_id', '=', tenantId)
+      const dk = await trx.selectFrom('contract_applications').select(['id', 'credit_limit', 'purchase_limit', 'purchase_period', 'order_limit']).where('tenant_id', '=', tenantId)
         .where('contract_code', '=', doc.contractCode).where('branch_code', '=', cn).where('status', '=', 'approved').executeTakeFirst();
-      const lim = dk?.credit_limit ? toNumber(dk.credit_limit) : 0;
-      if (dk && lim > 0) {
-        const pol: Policy = { id: `dk-${dk.id}`, code: `DK-${cn}`, kind: 'credit_limit', name: 'Hạn mức đăng ký áp dụng của đơn vị', scope: { partnerCode: doc.partnerCode, contractCode: doc.contractCode }, isActive: true, rule: { limit: lim, warnPct: 90 } };
-        const cua = (d: StoredDoc) => (d.contractCode ?? '') === doc.contractCode && (d.workBranchCode ?? d.branchCode) === cn;
-        let cs: CreditStatus | undefined;
-        if (dk.credit_period === 'week' || dk.credit_period === 'month') {
-          const ngay = new Date(`${doc.docDate.slice(0, 10)}T00:00:00Z`);
-          const tu = dk.credit_period === 'month' ? `${doc.docDate.slice(0, 7)}-01` : new Date(ngay.getTime() - ((ngay.getUTCDay() + 6) % 7) * 86_400_000).toISOString().slice(0, 10);
-          const trong = (d: StoredDoc) => cua(d) && d.id !== doc.id && d.docDate >= tu && d.docDate <= doc.docDate && ['receipt', 'exchange'].includes(d.kind) && d.status !== 'cancelled';
-          const daMua = docs.filter((d) => trong(d) && d.status === 'approved').reduce((t, d) => t + (d.totals?.total ?? 0), 0);
-          const choDuyet = docs.filter((d) => trong(d) && d.status !== 'approved').reduce((t, d) => t + (d.totals?.total ?? 0), 0);
-          cs = creditStatus(pol, Math.round(daMua), Math.round(choDuyet), calc.payable);
-          if (cs) credit.push({ ...cs, scope: `Đơn vị ${cn} — hợp đồng ${doc.contractCode}, ${dk.credit_period === 'month' ? 'tháng' : 'tuần'} từ ${tu.split('-').reverse().join('/')}` });
-        } else {
-          const cur = await openOf(trx, tenantId, docs.filter((d) => cua(d) && d.status === 'approved' && d.id !== doc.id && d.docDate <= doc.docDate).flatMap(evKeys));
-          cs = creditStatus(pol, Math.round(cur), pendingOf(docs, cua, doc.docDate, doc), calc.payable);
-          if (cs) credit.push({ ...cs, scope: `Đơn vị ${cn} — hợp đồng ${doc.contractCode}` });
-        }
+      const pol = (code: string, name: string, limit: number): Policy => ({ id: `dk-${code}`, code, kind: 'credit_limit', name, scope: { partnerCode: doc.partnerCode, contractCode: doc.contractCode }, isActive: true, rule: { limit, warnPct: 90 } });
+      const cua = (d: StoredDoc) => (d.contractCode ?? '') === doc.contractCode && (d.workBranchCode ?? d.branchCode) === cn && d.id !== doc.id;
+      const hm = (v: unknown) => (v === null || v === undefined ? 0 : toNumber(v as string));
+      if (dk && hm(dk.credit_limit) > 0 && doc.kind !== 'order') {
+        const cur = await openOf(trx, tenantId, docs.filter((d) => cua(d) && d.status === 'approved' && d.docDate <= doc.docDate).flatMap(evKeys));
+        const cs = creditStatus(pol(`DK-CN-${cn}`, 'Hạn mức công nợ của đơn vị', hm(dk.credit_limit)), Math.round(cur), pendingOf(docs, cua, doc.docDate, doc), calc.payable);
+        if (cs) credit.push({ ...cs, scope: `Công nợ đơn vị ${cn} — hợp đồng ${doc.contractCode}` });
+      }
+      if (dk && hm(dk.purchase_limit) > 0 && doc.kind !== 'order') {
+        const ky = dk.purchase_period;
+        const ngay = new Date(`${doc.docDate.slice(0, 10)}T00:00:00Z`);
+        const tu = ky === 'month' ? `${doc.docDate.slice(0, 7)}-01`
+          : ky === 'quarter' ? `${doc.docDate.slice(0, 4)}-${String(Math.floor(ngay.getUTCMonth() / 3) * 3 + 1).padStart(2, '0')}-01`
+          : new Date(ngay.getTime() - ((ngay.getUTCDay() + 6) % 7) * 86_400_000).toISOString().slice(0, 10);
+        const trong = (d: StoredDoc) => cua(d) && d.docDate >= tu && d.docDate <= doc.docDate && ['receipt', 'exchange'].includes(d.kind) && d.status !== 'cancelled';
+        const daMua = docs.filter((d) => trong(d) && d.status === 'approved').reduce((t, d) => t + (d.totals?.total ?? 0), 0);
+        const choDuyet = docs.filter((d) => trong(d) && d.status !== 'approved').reduce((t, d) => t + (d.totals?.total ?? 0), 0);
+        const cs = creditStatus(pol(`DK-MH-${cn}`, 'Hạn mức mua hàng theo kỳ của đơn vị', hm(dk.purchase_limit)), Math.round(daMua), Math.round(choDuyet), calc.payable);
+        if (cs) credit.push({ ...cs, scope: `Mua hàng đơn vị ${cn} — hợp đồng ${doc.contractCode}, ${ky === 'month' ? 'tháng' : ky === 'quarter' ? 'quý' : 'tuần'} từ ${tu.split('-').reverse().join('/')}` });
+      }
+      if (dk && hm(dk.order_limit) > 0 && doc.kind === 'order') {
+        const cs = creditStatus(pol(`DK-DH-${cn}`, 'Hạn mức đặt hàng của đơn vị', hm(dk.order_limit)), 0, pendingOf(docs, (d) => cua(d) && d.kind === 'order', doc.docDate, doc), calc.payable);
+        if (cs) credit.push({ ...cs, scope: `Đặt hàng đơn vị ${cn} — hợp đồng ${doc.contractCode}` });
+      }
+      const hdx = (await trx.selectFrom('dimensions').select('extra').where('tenant_id', '=', tenantId).where('kind', '=', 'contract').where('code', '=', doc.contractCode).executeTakeFirst())?.extra as Record<string, unknown> | undefined;
+      if (hdx?.valueMode === 'cap' && Number(hdx.value) > 0 && (doc.kind === 'order' || doc.kind === 'receipt' || doc.kind === 'exchange')) {
+        // Đã thực hiện = phiếu nhập (trước thuế) đã duyệt + đơn đặt / phiếu nhập đang treo của cả hợp đồng.
+        const cuaHd = (d: StoredDoc) => (d.contractCode ?? '') === doc.contractCode && d.id !== doc.id;
+        const daNhap = docs.filter((d) => cuaHd(d) && d.status === 'approved' && ['receipt', 'exchange'].includes(d.kind)).reduce((t, d) => t + (d.totals?.beforeTax ?? 0), 0);
+        const treo = pendingOf(docs, cuaHd, '9999-12-31', doc);
+        const cs = creditStatus(pol('HD-GT', 'Giá trị hợp đồng (hạn mức cứng)', Number(hdx.value)), Math.round(daNhap), treo, calc.beforeTax);
+        if (cs) credit.push({ ...cs, scope: `Giá trị hợp đồng ${doc.contractCode} (hạn mức cứng)` });
       }
     } else {
       const pool = pp && pp.scope.partnerCode !== doc.partnerCode ? [pp.scope.partnerCode!, ...(pp.familyCodes ?? [])] : [doc.partnerCode];

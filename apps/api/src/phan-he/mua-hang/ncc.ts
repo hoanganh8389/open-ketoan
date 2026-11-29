@@ -16,6 +16,7 @@ import { Errors } from '../../core/errors.js';
 import { documents } from '../../core/documents.js';
 import { openDueOf, type Ctx } from './analysis.js';
 import { readLog } from './log.js';
+import { purchaseContractTypes } from './hop-dong.js';
 
 const today = () => new Date().toISOString().slice(0, 10);
 const plus = (d: string, n: number) => { const x = new Date(`${d}T00:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
@@ -71,7 +72,7 @@ export async function supplierList(trx: Db, tenantId: string, ctx: Ctx, scope: '
   const contractOf = new Map<string, { code: string; endDate: string | null }>();
   for (const c of (await sql<{ code: string; partner: string; end_date: string | null }>`
       SELECT code, extra->>'partnerCode' AS partner, NULLIF(extra->>'endDate', '') AS end_date FROM dimensions
-       WHERE tenant_id = ${tenantId} AND kind = 'contract' AND extra->>'type' = 'goods_supplier' AND COALESCE(extra->>'status', 'active') = 'active'
+       WHERE tenant_id = ${tenantId} AND kind = 'contract' AND extra->>'type' = ANY(${(await purchaseContractTypes(trx, tenantId)).framework}::text[]) AND COALESCE(extra->>'status', 'active') = 'active'
        ORDER BY COALESCE(NULLIF(extra->>'endDate', ''), '9999-12-31') DESC, code`.execute(trx)).rows) if (c.partner && !contractOf.has(c.partner)) contractOf.set(c.partner, { code: c.code, endDate: c.end_date });
   // [2026-11-21 Nguyễn Văn Thủy] nợ còn mở của các phiếu THEO hợp đồng, theo NCC — hạn mức ngoài hợp đồng không tính phần này (đóng góp)
   const evHd = new Map<string, string>();

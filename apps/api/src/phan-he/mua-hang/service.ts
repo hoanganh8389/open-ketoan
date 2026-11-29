@@ -200,10 +200,17 @@ export const purchaseService = {
         const hd = (pol?.scope as { contractCode?: string } | undefined)?.contractCode;
         if (hd) doc.contractCode = hd;
       }
-      if (doc.contractCode) await checkContract(trx, auth.tenantId, doc.contractCode, doc.partnerCode, cur?.contractCode === doc.contractCode, doc.docDate, doc.workBranchCode ?? cur?.workBranchCode ?? doc.branchCode);
+      if (doc.contractCode) {
+        await checkContract(trx, auth.tenantId, doc.contractCode, doc.partnerCode, cur?.contractCode === doc.contractCode, doc.docDate, doc.workBranchCode ?? cur?.workBranchCode ?? doc.branchCode, doc);
+        // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.1: phiếu lưu PHIÊN BẢN hợp đồng đã áp dụng (1 + số phụ lục đã duyệt lúc lập); phiếu cũ giữ phiên bản cũ (đóng góp)
+        if (cur?.contractCode === doc.contractCode && cur?.contractVersion) doc.contractVersion = cur.contractVersion;
+        else doc.contractVersion = Number(((await trx.selectFrom('dimensions').select('extra').where('tenant_id', '=', auth.tenantId).where('kind', '=', 'contract').where('code', '=', doc.contractCode).executeTakeFirst())?.extra as { version?: number } | undefined)?.version ?? 1);
+      } else {
+        delete doc.contractVersion;
       // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6 tài liệu 30: bật "Bắt buộc theo hợp đồng" → phiếu mới phải có hợp đồng (trừ xuất quà); phiếu cũ không hợp đồng sửa được, giữ nhãn Lịch sử (đóng góp)
-      else if (doc.partnerCode && doc.kind !== 'gift_out' && (!cur || cur.contractCode) && (await loadSettings(trx, auth.tenantId)).requireContract)
-        throw Errors.validation('Phiếu mua phải theo hợp đồng — chọn hợp đồng của nhà cung cấp, hoặc bấm "Hồ sơ mua lẻ" nếu giao dịch không có hợp đồng khung');
+        if (doc.partnerCode && doc.kind !== 'gift_out' && (!cur || cur.contractCode) && (await loadSettings(trx, auth.tenantId)).requireContract)
+          throw Errors.validation('Phiếu mua phải theo hợp đồng — chọn hợp đồng của nhà cung cấp, hoặc bấm "Hồ sơ mua lẻ" nếu giao dịch không có hợp đồng khung');
+      }
       // Phiếu hàng (trừ đơn đặt): mọi dòng thuộc một phân kho của chi nhánh — trống thì kho mặc định, sai chi nhánh thì báo lỗi.
       // [2026-11-26 04:40 PM Nguyễn Văn Thủy] MH — HT19 'Phân kho SH001-KHH không thuộc chi nhánh VPT': phiếu nhập lập từ đơn "Giao tại kho" của chi nhánh con
       // → phiếu ghi ở chi nhánh con chủ kho (nơi hàng thực nhận, như đơn giao nhiều chi nhánh) thay vì báo lỗi (đóng góp)

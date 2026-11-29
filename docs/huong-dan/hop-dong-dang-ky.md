@@ -5,7 +5,8 @@
 HO lập hợp đồng khung (giá trị, chi nhánh áp dụng, chính sách, **Hạn mức công nợ tối đa mỗi đơn vị**). Từng chi nhánh / shop đăng ký phần của mình.
 
 1. Mở hợp đồng → bước **Đăng ký áp dụng của đơn vị** → **Đăng ký đơn vị**.
-2. Chọn đơn vị, nhập giá trị phân bổ, hạn mức công nợ và kỳ (theo số dư / tuần / tháng), hạn thanh toán, thời gian áp dụng, tích chính sách trong khung.
+2. Chọn đơn vị, nhập giá trị phân bổ, ba hạn mức (công nợ · mua hàng / kỳ · đặt hàng), hạn thanh toán, thời gian áp dụng, tích chính sách trong khung.
+   **Sinh từ khung HO** lập sẵn nháp cho mọi chi nhánh áp dụng của hợp đồng.
 3. **Ghi nháp** → **Gửi duyệt** → HO **Duyệt** (hợp đồng phải đang hiệu lực).
 4. **Sao chép**: lập đăng ký cho đơn vị khác với cùng cấu hình — không chép chứng từ, công nợ, lịch sử.
 

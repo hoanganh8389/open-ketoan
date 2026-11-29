@@ -141,6 +141,8 @@ export interface PDoc {
   rebate?: { policyCode: string; period: string; base: number; rate: number; detail: string[] };
   /** [2026-11-18 Nguyễn Văn Thủy] Thuộc hợp đồng mua (mã trong Danh mục hợp đồng): đơn đặt chọn / tự gợi ý, phiếu lập từ đơn kế thừa; bút toán mang mã hợp đồng (đóng góp). */
   contractCode?: string;
+  /** [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.1: phiên bản hợp đồng đã áp dụng khi lập phiếu (đóng góp) */
+  contractVersion?: number;
   /** [2026-11-20 Nguyễn Văn Thủy] Kế hoạch hoá đơn đầu vào, khai từ đơn đặt, phiếu nhập kế thừa: nhận cùng hàng / nhận sau N ngày (tính từ ngày nhận hàng) / không lấy hoá đơn (đóng góp). */
   invoicePlan?: InvoicePlan;
   /** Chi phí / thưởng: phần phân bổ theo mã hàng (máy chủ tính lúc lưu). */

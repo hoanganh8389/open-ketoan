@@ -1623,6 +1623,9 @@ export interface ContractApplicationsTable {
   allocated_value: ColumnType<string | null, string | number | null | undefined, string | number | null>;
   credit_limit: ColumnType<string | null, string | number | null | undefined, string | number | null>;
   credit_period: Generated<string>;
+  purchase_limit: ColumnType<string | null, string | number | null | undefined, string | number | null>;
+  purchase_period: Generated<string>;
+  order_limit: ColumnType<string | null, string | number | null | undefined, string | number | null>;
   payment_term_days: ColumnType<number | null, number | null | undefined, number | null>;
   policy_codes: ColumnType<unknown, string | undefined, string>;
   valid_from: ColumnType<string | null, string | null | undefined, string | null>;

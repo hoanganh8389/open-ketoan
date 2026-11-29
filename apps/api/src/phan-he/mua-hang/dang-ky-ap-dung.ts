@@ -14,15 +14,21 @@ import type { Db } from '../../db/client.js';
 import { Errors } from '../../core/errors.js';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
-export const CREDIT_PERIODS = { none: 'Theo số dư', week: 'Theo tuần', month: 'Theo tháng' } as const;
+// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.1: tách hạn mức — công nợ (dư nợ) · mua hàng theo kỳ · đặt hàng; thực hiện hợp đồng = giá trị hạn mức cứng của hợp đồng (đóng góp)
+export const PURCHASE_PERIODS = { week: 'Tuần', month: 'Tháng', quarter: 'Quý' } as const;
 
 export const applicationInput = z.object({
   id: z.string().regex(/^\d+$/).optional(),
   contractCode: z.string().trim().min(1).max(64),
   branchCode: z.string().trim().min(1, 'Chọn đơn vị đăng ký').max(64),
   allocatedValue: z.number().min(0).nullish(),
+  /** Hạn mức công nợ: dư nợ phải trả của đơn vị theo hợp đồng. */
   creditLimit: z.number().min(0).nullish(),
-  creditPeriod: z.enum(['none', 'week', 'month']).default('none'),
+  /** Hạn mức mua hàng theo kỳ: tổng giá trị nhập trong kỳ. */
+  purchaseLimit: z.number().min(0).nullish(),
+  purchasePeriod: z.enum(['week', 'month', 'quarter']).default('month'),
+  /** Hạn mức đặt hàng: đơn đặt chưa nhận + chờ duyệt. */
+  orderLimit: z.number().min(0).nullish(),
   paymentTermDays: z.number().int().min(0).max(3650).nullish(),
   policyCodes: z.array(z.string().trim().min(1).max(64)).max(200).default([]),
   validFrom: day.nullish(),
@@ -34,7 +40,7 @@ export const applicationInput = z.object({
 export type ApplicationInput = z.infer<typeof applicationInput>;
 
 export interface ApplicationRow {
-  id: string; contractCode: string; branchCode: string; branchName: string; allocatedValue: number | null; creditLimit: number | null; creditPeriod: string;
+  id: string; contractCode: string; branchCode: string; branchName: string; allocatedValue: number | null; creditLimit: number | null; purchaseLimit: number | null; purchasePeriod: string; orderLimit: number | null;
   paymentTermDays: number | null; policyCodes: string[]; validFrom: string | null; validTo: string | null; note: string; copiedFrom: string; status: string;
   createdBy: string; createdAt: string; submittedBy: string; approvedBy: string; approvedAt: string | null; rejectReason: string; cancelReason: string;
 }
@@ -43,7 +49,7 @@ const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
 const d10 = (v: unknown) => (v ? String(v).slice(0, 10) : null);
 const toRow = (r: Record<string, unknown>, names: Map<string, string>): ApplicationRow => ({
   id: String(r.id), contractCode: String(r.contract_code), branchCode: String(r.branch_code), branchName: names.get(String(r.branch_code)) ?? '',
-  allocatedValue: num(r.allocated_value), creditLimit: num(r.credit_limit), creditPeriod: String(r.credit_period), paymentTermDays: num(r.payment_term_days),
+  allocatedValue: num(r.allocated_value), creditLimit: num(r.credit_limit), purchaseLimit: num(r.purchase_limit), purchasePeriod: String(r.purchase_period ?? 'month'), orderLimit: num(r.order_limit), paymentTermDays: num(r.payment_term_days),
   policyCodes: Array.isArray(r.policy_codes) ? (r.policy_codes as string[]) : [], validFrom: d10(r.valid_from), validTo: d10(r.valid_to), note: String(r.note ?? ''),
   copiedFrom: String(r.copied_from ?? ''), status: String(r.status), createdBy: String(r.created_by_name || r.created_by || ''), createdAt: new Date(r.created_at as string).toISOString(),
   submittedBy: String(r.submitted_by ?? ''), approvedBy: String(r.approved_by ?? ''), approvedAt: r.approved_at ? new Date(r.approved_at as string).toISOString() : null,
@@ -107,7 +113,7 @@ export async function saveApplication(trx: Db, tenantId: string, actor: { id: st
     }
   }
   const vals = {
-    allocated_value: b.allocatedValue ?? null, credit_limit: b.creditLimit ?? null, credit_period: b.creditPeriod, payment_term_days: b.paymentTermDays ?? null,
+    allocated_value: b.allocatedValue ?? null, credit_limit: b.creditLimit ?? null, purchase_limit: b.purchaseLimit ?? null, purchase_period: b.purchasePeriod, order_limit: b.orderLimit ?? null, payment_term_days: b.paymentTermDays ?? null,
     policy_codes: JSON.stringify([...new Set(b.policyCodes)]), valid_from: b.validFrom ?? null, valid_to: b.validTo ?? null, note: b.note,
   };
   const now = new Date().toISOString();
@@ -125,6 +131,25 @@ export async function saveApplication(trx: Db, tenantId: string, actor: { id: st
   const r = await trx.insertInto('contract_applications').values({ tenant_id: tenantId, contract_code: b.contractCode, branch_code: b.branchCode, ...vals,
     copied_from: b.copiedFrom, created_by: actor.id, created_by_name: actor.name }).returning('id').executeTakeFirstOrThrow();
   return { id: String(r.id), warnings };
+}
+
+// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.1 tài liệu 30: TỰ SINH đăng ký từ khung HO — mỗi chi nhánh áp dụng của hợp đồng chưa có đăng ký → lập Nháp
+// kế thừa hạn thanh toán, hiệu lực, hạn mức tối đa của HO (giảm thao tác; đơn vị sửa rồi gửi duyệt) (đóng góp)
+export async function generateApplications(trx: Db, tenantId: string, actor: { id: string; name: string }, contractCode: string) {
+  const { x, co } = await hopDong(trx, tenantId, contractCode);
+  if (!co) throw Errors.validation(`Loại của hợp đồng ${contractCode} không có đăng ký áp dụng theo đơn vị`);
+  const dsCn = Array.isArray(x.branchCodes) ? (x.branchCodes as string[]) : [];
+  if (!dsCn.length) throw Errors.validation('Hợp đồng chưa ghi Chi nhánh áp dụng — chọn chi nhánh ở bước Thông tin hợp đồng rồi sinh đăng ký');
+  const da = new Set((await trx.selectFrom('contract_applications').select('branch_code').where('tenant_id', '=', tenantId).where('contract_code', '=', contractCode)
+    .where('status', '<>', 'cancelled').execute()).map((r) => r.branch_code));
+  const created: string[] = [];
+  for (const cn of dsCn.filter((c) => !da.has(c))) {
+    await saveApplication(trx, tenantId, actor, applicationInput.parse({ contractCode, branchCode: cn, paymentTermDays: typeof x.paymentTermDays === 'number' ? x.paymentTermDays : null,
+      creditLimit: typeof x.branchCreditMax === 'number' ? x.branchCreditMax : null, validFrom: typeof x.startDate === 'string' ? x.startDate : null,
+      validTo: typeof x.endDate === 'string' ? x.endDate : null, note: 'Sinh từ khung HO', copiedFrom: 'HO' }));
+    created.push(cn);
+  }
+  return { created, skipped: dsCn.filter((c) => da.has(c)) };
 }
 
 export type ApplicationTransition = 'submit' | 'approve' | 'reject' | 'cancel';

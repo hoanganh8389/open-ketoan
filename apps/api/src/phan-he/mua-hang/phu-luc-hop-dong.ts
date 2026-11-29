@@ -146,6 +146,8 @@ export async function transitionAppendix(trx: Db, tenantId: string, actor: { id:
     for (const c of changes) { if (c.new === null || c.new === '' || c.new === false) delete next[c.field]; else next[c.field] = c.new; }
     const hist = Array.isArray(x.appendices) ? (x.appendices as unknown[]) : [];
     next.appendices = [...hist, { id, no: a.appendix_no, effectiveDate: String(a.effective_date).slice(0, 10), approvedAt: now, approvedBy: actor.name, fields: changes.map((c) => c.field) }];
+    // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.1: mỗi phụ lục duyệt = một phiên bản hợp đồng mới; phiếu lưu phiên bản đã áp dụng (đóng góp)
+    next.version = Number(x.version ?? 1) + 1;
     next.updatedAt = now; next.updatedBy = actor.name;
     await trx.updateTable('dimensions').set({ extra: JSON.stringify(next) }).where('tenant_id', '=', tenantId).where('kind', '=', 'contract').where('code', '=', a.contract_code).execute();
   }

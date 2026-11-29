@@ -116,6 +116,41 @@ Ký hiệu: `[ ]` chưa · `[~]` đang · `[x]` xong (ghi commit).
 - [~] Bỏ "Không theo hợp đồng": khi bật công tắc, ô chọn bỏ dòng này, phiếu cũ hiện *Lịch sử (trước chuyển đổi)*. Thẻ / bộ lọc "không theo HĐ" ở MH01, MH11, chính sách, MH05 **giữ lại** để xem dữ liệu cũ — gỡ ở GĐ10 sau khi chuyển đổi xong
 - [x] Hạn mức công nợ theo đăng ký áp dụng của đơn vị lập phiếu (số dư: nợ các phiếu của đơn vị theo hợp đồng; tuần / tháng: tổng mua trong kỳ) — thêm một dòng hạn mức ở phân tích phiếu, cùng mức chặn / duyệt ngoại lệ như hạn mức cũ
 
+### GĐ6.1 — Rà soát, chuẩn hoá kiến trúc (29/11/2026)
+
+<!-- [2026-11-29 Nguyễn Văn Thủy] HD — rà theo góp ý rà soát độc lập; giữ phần đã làm, chỉ sửa chỗ chưa đạt (đóng góp) -->
+
+Ký hiệu: **Đạt** · **Chưa đạt → đã sửa** · **Cần KTT chốt** (chưa đổi nghiệp vụ đang chạy).
+
+| # | Hạng mục | Hiện trạng trước rà | Kết quả |
+|---|---|---|---|
+| 1 | Hồ sơ mua lẻ HD10 không bỏ duyệt | GĐ6 tự lập Đang hiệu lực, không qua duyệt | **Chưa đạt → đã sửa**: lập hồ sơ luôn Gửi duyệt; người có quyền duyệt thì duyệt luôn (vẫn ghi người gửi + người duyệt), người khác hồ sơ Chờ duyệt, phiếu chưa lập được. Dùng lại **bất kỳ** hồ sơ mua lẻ đã duyệt của NCC còn hiệu lực, đúng phạm vi chi nhánh → HO lập sẵn hồ sơ (phạm vi, thời hạn, giá trị hạn mức cứng) dùng nhiều lần |
+| 2 | Phiên bản hợp đồng; chứng từ lưu phiên bản đã áp dụng | Hợp đồng có lịch sử ở `document_versions`; phiếu chỉ lưu số hợp đồng | **Chưa đạt → đã sửa**: hợp đồng có `version` (1 khi duyệt, +1 mỗi phụ lục duyệt); phiếu ghi `contractVersion` lúc lập, sửa phiếu giữ phiên bản cũ. Không sửa đè lịch sử (phụ lục là chứng từ riêng, hợp đồng chụp phiên bản ở sổ chứng từ) |
+| 2b | Giá / chính sách theo ngày hiệu lực | Giá mua, chính sách đã có `validFrom/validTo`; phụ lục áp **lúc duyệt** | **Cần KTT chốt**: phụ lục có hiệu lực sau ngày duyệt (vd duyệt 10/12, hiệu lực 01/01) — giữ giá trị cũ đến ngày hiệu lực hay áp ngay? Phiếu lập lùi ngày trước ngày hiệu lực xử lý thế nào? |
+| 3 | Hợp đồng → Đăng ký áp dụng → Chứng từ | GĐ5–6 có quan hệ, kiểm chi nhánh khi lập phiếu | **Đạt** + thêm **Sinh từ khung HO**: mỗi chi nhánh áp dụng chưa đăng ký → một nháp kế thừa hạn TT, hiệu lực, hạn mức tối đa (`POST /contract-applications/generate`) |
+| 4 | Tách hạn mức | Đăng ký có 1 hạn mức + kỳ (tuần/tháng thực chất là mua theo kỳ) | **Chưa đạt → đã sửa** (0190): **công nợ** (dư nợ của đơn vị theo hợp đồng) · **mua hàng / kỳ** (tuần, tháng, quý) · **đặt hàng** (đơn chưa nhận + chờ duyệt) · **thực hiện hợp đồng** (giá trị khi Hạn mức cứng, cả hợp đồng, trước thuế). Dữ liệu GĐ5 tuần/tháng chuyển sang mua / kỳ. Cả 4 hiện ở phần hạn mức của phiếu, vượt thì chặn / duyệt ngoại lệ như cũ |
+| 5 | Loại hợp đồng không cứng mã | `goods_supplier` cứng ở kiểm phiếu, công nợ, báo cáo, giao diện | **Chưa đạt → đã sửa**: loại hợp đồng mua = nhóm nghiệp vụ **Mua** ở DM19 (`purchaseContractTypes`); hồ sơ ghi nhận = cờ *isRecord*; bước giá / hàng theo cờ *hasItems*. Còn mã mặc định khi tạo mới (`goods_supplier` ở MH29) — chỉ là giá trị mặc định |
+| 6 | Quyền duyệt, ngưỡng giá trị, vượt hạn mức, kiểm ở API | Quyền `mua-hang:hop-dong-duyet`, không tự duyệt, vượt hạn mức = duyệt ngoại lệ có lý do; mọi lệnh kiểm quyền ở API | **Đạt** + thêm **ngưỡng duyệt theo giá trị** (MH12: hợp đồng từ X đ chỉ chủ đơn vị duyệt, mặc định 0 = tắt). **Cần KTT chốt**: mức X và có cần nhiều cấp (trưởng phòng → KTT → giám đốc) không — khung duyệt nhiều cấp đã có ở lõi |
+| 7 | Document Kernel | Tạo mới = Nháp; sổ chứng từ, phiên bản, liên kết (adjusts, applies); JSONL mọi chuyển trạng thái; không có nút Xoá | **Đạt** + lỗi máy chủ khi ghi hợp đồng / phụ lục / đăng ký nay vào **nhật ký kiểm (Validation Log)** |
+| 8 | Hết hạn nhưng còn nghĩa vụ | Hết hạn chặn **mọi** chứng từ (cả trả tiền, trả hàng) | **Chưa đạt → đã sửa**: chỉ chặn cam kết mới (đơn đặt, nhập ngoài đơn, ứng trước). Trả tiền, trả hàng, thưởng, chi phí, nhập theo đơn đã đặt vẫn lập được — cả khi ngoài thời gian đăng ký của đơn vị. **Cần KTT chốt**: hợp đồng **đã thanh lý** có cho trả tiền / trả hàng còn tồn không (hiện vẫn chặn) |
+
+### GĐ6.2 — Chuẩn hoá UX luồng hợp đồng (rà 29/11/2026)
+
+Giữ khung ERP: thanh trái, thẻ, mã màn, màu, Inter 13px. Nguyên tắc: ít chữ / ít nút, một khuôn, chỉ trường đúng nghiệp vụ, tìm + lọc, thêm nhanh, xem trước khi sửa, lỗi đỏ tại ô.
+
+| Màn | Đạt | Chưa đạt / việc tiếp |
+|---|---|---|
+| Danh sách hợp đồng (ACC25 / MH29) | Một màn mọi loại, lọc loại + tình trạng, tìm, cột lưu cấu hình, Nhân bản | Gom thẻ tình trạng 8 → 5 (gộp Sắp hết hạn / Hết hạn vào bộ lọc) — **chờ người dùng xem** |
+| Loại hợp đồng (DM19) | Lưới + hộp thoại xem trước, cờ nghiệp vụ | — |
+| Chi tiết hợp đồng (bước) | Bước hiện theo cờ loại; Ghi / Gửi duyệt / Duyệt / Từ chối / Huỷ; xem → Sửa | Lỗi đỏ tại ô ở bước Thông tin chỉ có số / ngày / phạt; ô bắt buộc khác báo ở dòng lỗi chung |
+| Đăng ký áp dụng | Bảng + hộp thoại, Sao chép, **Sinh từ khung HO**, lỗi đỏ tại ô (đơn vị, hạn mức, ngày) | — |
+| Giá và chính sách | Dùng chung màn giá NCC / chính sách (một nguồn, lọc theo hợp đồng) | — |
+| Phụ lục, điều chỉnh | Bảng + hộp thoại cũ → mới | Lý do từ chối / huỷ đang dùng hộp nhắc của trình duyệt — đổi sang hộp thoại chung khi làm GĐ7 |
+| Đơn mua, phiếu nhập | Ô hợp đồng tự chọn, **Mua lẻ**, + thêm nhanh, nhãn Lịch sử | — |
+| Theo dõi thực hiện | Báo cáo MH (thực hiện hợp đồng, công nợ theo hợp đồng) | Làm lại theo GĐ7 |
+| Hồ sơ NCC / mặt hàng | Đọc cùng dữ liệu hợp đồng, giá mua (`supplier_products`), chính sách — không nguồn khai riêng | — |
+
+
 ### GĐ7 — Theo dõi thực hiện
 - [ ] Dashboard hợp đồng: giá trị · đã đặt · đã nhận (sau trả) · đã thanh toán · còn phải trả; theo đơn vị; bấm xuống chứng từ
 - [ ] Cảnh báo sắp hết hạn / đến kỳ thanh toán; báo cáo so sánh chính sách giữa các chi nhánh

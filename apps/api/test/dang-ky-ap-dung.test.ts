@@ -13,7 +13,7 @@ let ctx: TestCtx;
 let ktToken = '';
 let tid = '';
 const as = (token: string, method: 'GET' | 'POST' | 'PUT', url: string, payload?: unknown) => ctx.app.inject({ method, url, payload: payload as never, headers: { authorization: `Bearer ${token}` } }).then((r) => ({ status: r.statusCode, body: r.json() }));
-const dk = (over: Record<string, unknown> = {}) => ({ contractCode: 'HD-DK-01', branchCode: 'CNDK1', allocatedValue: 300_000_000, creditLimit: 50_000_000, creditPeriod: 'week', paymentTermDays: 30, validFrom: '2026-02-01', validTo: '2026-11-30', ...over });
+const dk = (over: Record<string, unknown> = {}) => ({ contractCode: 'HD-DK-01', branchCode: 'CNDK1', allocatedValue: 300_000_000, creditLimit: 50_000_000, purchaseLimit: 20_000_000, purchasePeriod: 'week', paymentTermDays: 30, validFrom: '2026-02-01', validTo: '2026-11-30', ...over });
 
 beforeAll(async () => {
   ctx = await setupTenant();
@@ -38,7 +38,7 @@ describe('Đăng ký áp dụng hợp đồng của đơn vị', () => {
     expect((await as(ktToken, 'POST', `/api/v1/purchase/contract-applications/${id}/approve`, {})).status).toBe(400);
     expect((await call(ctx, 'POST', `/api/v1/purchase/contract-applications/${id}/approve`, {})).status).toBeLessThan(300);
     const rows = (await call(ctx, 'GET', '/api/v1/purchase/contract-applications?contractCode=HD-DK-01')).body.data.rows;
-    expect(rows[0]).toMatchObject({ branchCode: 'CNDK1', status: 'approved', creditLimit: 50_000_000, creditPeriod: 'week', validFrom: '2026-02-01' });
+    expect(rows[0]).toMatchObject({ branchCode: 'CNDK1', status: 'approved', creditLimit: 50_000_000, purchaseLimit: 20_000_000, purchasePeriod: 'week', validFrom: '2026-02-01' });
     const doc = (await sql<{ doc_type: string; status: string }>`SELECT doc_type, status FROM business_documents WHERE tenant_id = ${tid} AND doc_ref = ${'hop-dong.application:' + id}`.execute(db)).rows[0];
     expect(doc).toMatchObject({ doc_type: 'contract.application', status: 'done' });
     const link = (await sql<{ n: string }>`SELECT count(*) AS n FROM document_links WHERE tenant_id = ${tid} AND role = 'applies' AND to_ref = 'hop-dong.contract:HD-DK-01'`.execute(db)).rows[0];
