@@ -12,11 +12,14 @@ Menu trái → **Phần riêng** → **Bán lẻ máy POS**. Cần quyền *Xem 
 - Bấm **Tìm kiếm** để áp. **Lưu bộ tham số** để lần sau chọn lại một lần bấm.
 
 - Ô riêng: **Mã phiếu / đơn gốc** (TH…, HD…, hoặc dạng shop `08022.B00269`, `08022BT12346`).
+- **Shop bán gốc**: mã cửa hàng đã bán đơn gốc (nhiều mã cách nhau dấu phẩy) — lọc phiếu trả theo shop bán thay vì shop nhận. **Chỉ phiếu trả khác shop**: chỉ phiếu lập ở cửa hàng khác cửa hàng đã bán. <!-- [2026-11-29 03:50 PM Võ Hoàng] NGHIEM-THU — NT-BH-070 T4 (đóng góp) -->
 
 ## Đọc màn
 - **Loại**: Trả hàng (hoàn tiền) hay Đổi hàng (tiền hàng trả đối trừ vào đơn mới).
 - **Hoàn bằng**: tiền mặt / chuyển khoản; **Người duyệt** chỉ có khi trả quá hạn (hạn đặt ở *Cài đặt bán hàng*) — là người đã duyệt yêu cầu trả quá hạn (từ NT-BH-030, không còn gõ tay).
-- **Chi nhánh** là cửa hàng nhận trả; **Cửa hàng bán** là cửa hàng của đơn gốc. Hai cột khác nhau khi khách trả ở cửa hàng khác **cùng mã số thuế chi nhánh** (NT-BH-030): phiếu trả, hàng nhập kho, tiền chi két và giảm doanh thu ghi ở cửa hàng nhận.
+- **Shop nhận trả** là cửa hàng lập phiếu trả; **Shop bán gốc** là cửa hàng của đơn gốc; **Trả khác shop** = *Có* khi hai cột khác nhau (khách trả ở cửa hàng khác **cùng mã số thuế chi nhánh**, NT-BH-030). Sổ ghi ở cửa hàng nhận: phiếu trả, hàng nhập kho, tiền chi két và giảm doanh thu.
+- Thẻ chỉ số **Trả khác shop**: tiền hoàn của các phiếu trả khác shop trong kết quả lọc.
+- Thẻ **Theo shop bán gốc** (NT-BH-070): gom phiếu trả theo *Shop bán gốc × Shop nhận trả* (số phiếu, tiền hoàn, thuế giảm) — dùng để **chấm doanh số theo shop bán**: doanh số thuần của shop bán = doanh thu của shop − tiền hoàn của dòng có Shop bán gốc là shop đó (kể cả trả ở shop khác). Cùng bảng tham số với thẻ Phiếu trả; Xuất Excel được.
 - Bấm một phiếu: nửa dưới hiện dòng hàng đã trả và tiền hoàn từng dòng.
 
 ## Số phiếu hoàn

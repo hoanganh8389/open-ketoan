@@ -1,6 +1,6 @@
 {
   "contract": "bizcity_settings@1",
-  "note": "Khoá cấu hình của module pos (Cài đặt bán hàng BH17, phiếu NT-BH-008 §7; chênh lệch két NT-BH-014; kho hàng trả lỗi NT-BH-024; hạn trả riêng từng shop NT-BH-030). Gộp vào registry lúc nạp module (registerModuleSettings); đọc ctx.settings.get, ghi PUT /api/v1/settings/values/:key.",
+  "note": "Khoá cấu hình của module pos (Cài đặt bán hàng BH17, phiếu NT-BH-008 §7; chênh lệch két NT-BH-014; kho hàng trả lỗi NT-BH-024; hạn trả riêng từng shop NT-BH-030; công tắc trả / đổi khác shop NT-BH-070). Gộp vào registry lúc nạp module (registerModuleSettings); đọc ctx.settings.get, ghi PUT /api/v1/settings/values/:key.",
   "settings": [
     {
       "key": "bizcity.pos.return_days",
@@ -147,6 +147,36 @@
       "valueType": "string[]",
       "default": "[]",
       "readBy": "modules/pos/api/settings.ts (phiếu trả / đổi hàng, yêu cầu trả quá hạn, còn trả được, bootstrap)",
+      "writeBy": "màn BH17 Cài đặt bán hàng → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": false
+    },
+    {
+      "key": "bizcity.pos.return_cross_shop",
+      "class": "B",
+      "owner": "pos",
+      "scopes": ["tenant"],
+      "storage": "tenants.settings.pos.return_cross_shop",
+      "schema": "cho trả / đổi hàng của cửa hàng khác cùng MST chi nhánh ở máy bán (NT-BH-070 T1, T2): true = cho (như NT-BH-030), false = không cửa hàng nào nhận; khác MST luôn chặn",
+      "valueType": "boolean",
+      "default": "true",
+      "readBy": "modules/pos/api/settings.ts (phiếu trả / đổi hàng, yêu cầu trả quá hạn, còn trả được, bootstrap returnPolicy.crossShop)",
+      "writeBy": "màn BH17 Cài đặt bán hàng → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": false
+    },
+    {
+      "key": "bizcity.pos.return_cross_shop_off_shops",
+      "class": "B",
+      "owner": "pos",
+      "scopes": ["tenant"],
+      "storage": "tenants.settings.pos.return_cross_shop_off_shops",
+      "schema": "mã các cửa hàng KHÔNG nhận trả / đổi hàng của cửa hàng khác khi bizcity.pos.return_cross_shop bật (NT-BH-070 T1); cửa hàng khác vẫn nhận; phiếu trả lập tay BH11 không bị chặn",
+      "valueType": "string[]",
+      "default": "[]",
+      "readBy": "modules/pos/api/settings.ts (phiếu trả / đổi hàng, yêu cầu trả quá hạn, còn trả được, bootstrap returnPolicy.crossShop)",
       "writeBy": "màn BH17 Cài đặt bán hàng → PUT /api/v1/settings/values/:key",
       "permission": "settings:write",
       "audit": "có",

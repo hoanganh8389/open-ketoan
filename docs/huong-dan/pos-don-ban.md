@@ -15,7 +15,8 @@ Menu trái → **Phần riêng** → **Bán lẻ máy POS**. Cần quyền *Xem 
 - **Kênh bán**: chọn một kênh của danh mục [Kênh bán hàng](pos-kenh-ban.md) (kênh đã ngừng ghi *(ngừng)*); đơn không mang kênh tính là *Gần shop*. Cột **Kênh** hiện tên kênh lúc bán. <!-- [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-031: lọc / cột kênh bán (đóng góp) -->
 
 ## Đọc màn
-- **Thẻ chỉ số** tính trên cả kết quả lọc: Số đơn, Doanh thu, Đã hoàn (tiền trả lại khách của các đơn này), Thuần = Doanh thu − Đã hoàn.
+- **Thẻ chỉ số** tính trên cả kết quả lọc: Số đơn, Doanh thu, Đã hoàn (tiền trả lại khách của các đơn này — **theo shop bán gốc**, gồm cả phiếu trả lập ở shop khác), Thuần = Doanh thu − Đã hoàn, **Trong đó trả ở shop khác**. <!-- [2026-11-29 03:50 PM Võ Hoàng] NGHIEM-THU — NT-BH-070 T4 (đóng góp) -->
+- Cột **Đã hoàn**: tiền đã trả lại khách của từng đơn; **Trả ở shop**: các cửa hàng đã nhận trả hàng của đơn (khác cột Chi nhánh = trả khác shop). Sổ ghi giảm doanh thu ở cửa hàng nhận trả; muốn xem theo shop nhận dùng BH14.
 - **Bấm một lần** vào đơn: nửa dưới hiện dòng hàng (mã, tên, ĐVT, số lượng, đơn giá, thành tiền, thuế).
 - Cột **Chứng từ sổ**: trạng thái chứng từ bán lúc máy gửi (Đã ghi sổ / Chờ duyệt…). Chứng từ chờ duyệt xử lý ở màn Chứng từ kế toán.
 - Lọc / sắp xếp / ẩn cột ngay trên tiêu đề cột; **Xuất Excel** theo định dạng chuẩn.

@@ -10,7 +10,7 @@ import { buyerTaxCodeOf, computeReturn, daysOf, sameReturnLines, type ReturnCond
 import { lockKey, raise } from './order-service.js';
 import { activePaymentMethods, branchTaxCodeOf, resolveBranch, todayVn } from './read.js';
 import { badWarehouseOf, findOrder, returnedOf, soldLinesOf } from './return-service.js';
-import { returnBadWarehouses, returnDaysPolicy } from './settings.js';
+import { crossShopPolicy, returnBadWarehouses, returnDaysPolicy } from './settings.js';
 
 type Tx = Parameters<Parameters<ActionContext['data']['module']>[0]>[0];
 
@@ -91,6 +91,8 @@ const logRow = (l: Omit<LogDb, 'approval_id'>) => ({ action: l.action, actor: l.
 export async function submitApproval(ctx: ActionContext, input: ApprovalRequest): Promise<Approval> {
   const policy = await returnDaysPolicy(ctx);
   const badMap = await returnBadWarehouses(ctx);
+  // [2026-11-29 03:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-070 T3: shop không nhận trả hàng shop khác thì không gửi được yêu cầu trả quá hạn (chặn hẳn) (đóng góp)
+  const cross = await crossShopPolicy(ctx);
   return ctx.data.module(async (tx) => {
     await lockKey(tx, `pos:return-approval:${input.id}`);
     const old = await rowOf(tx, input.id);
@@ -110,7 +112,7 @@ export async function submitApproval(ctx: ActionContext, input: ApprovalRequest)
     const days = daysOf(policy, branch.code);
     const bad = input.lines.some((l) => l.condition === 'bad') ? await badWarehouseOf(tx, badMap, branch.code) : { code: null };
     const computed = computeReturn({
-      draft: input, lines, done: await returnedOf(tx, order.order_id), branchCode: branch.code, branchTaxCode: branch.taxCode, today, days, approved: true,
+      draft: input, lines, done: await returnedOf(tx, order.order_id), branchCode: branch.code, branchTaxCode: branch.taxCode, crossShop: cross, today, days, approved: true,
       order: { status: order.status, branchCode: order.branch_code, businessDate: order.business_date, buyerTaxCode: buyerTaxCodeOf(order.snapshot),
         branchTaxCode: order.branch_code === branch.code ? branch.taxCode : await branchTaxCodeOf(tx, order.branch_code) },
       paymentMethods: await activePaymentMethods(tx), exchange: isOffsetMethod(input.refundMethod),

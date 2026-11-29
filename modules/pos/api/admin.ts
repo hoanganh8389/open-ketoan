@@ -26,9 +26,12 @@ export async function adminOrders(tx: Tx, f: Range & Page & { q?: string; status
     ${f.saleSource ? sql`AND ${orderChannelSql('o.snapshot')} = ${channelKey(f.saleSource)}` : sql``}
     ${f.stockShort ? sql`AND (o.snapshot ? 'stockShortOffline' OR o.snapshot ? 'priceChangedOffline')` : sql``}
     ${q ? sql`AND (o.code ILIKE ${`%${q}%`} OR o.snapshot->'customer'->>'phone' ILIKE ${`%${q}%`} OR o.snapshot->'customer'->>'name' ILIKE ${`%${q}%`})` : sql``}`;
-  const agg = (await sql<{ n: string; total: string | null; returned: string | null }>`
+  // [2026-11-29 03:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-070 T4: "Đã hoàn" theo shop bán gốc (gồm phiếu trả ở shop khác) + phần trả ở shop khác (đóng góp)
+  const agg = (await sql<{ n: string; total: string | null; returned: string | null; returned_other: string | null }>`
     SELECT count(*) AS n, sum(o.total) FILTER (WHERE o.status = 'completed') AS total,
-           (SELECT sum(r.refund_total) FROM mod_pos.returns r WHERE r.order_id IN (SELECT o.order_id FROM mod_pos.orders o WHERE ${where})) AS returned
+           (SELECT sum(r.refund_total) FROM mod_pos.returns r WHERE r.order_id IN (SELECT o.order_id FROM mod_pos.orders o WHERE ${where})) AS returned,
+           (SELECT sum(r.refund_total) FROM mod_pos.returns r JOIN mod_pos.orders o2 ON o2.order_id = r.order_id
+             WHERE r.branch_code <> o2.branch_code AND r.order_id IN (SELECT o.order_id FROM mod_pos.orders o WHERE ${where})) AS returned_other
       FROM mod_pos.orders o WHERE ${where}`.execute(tx)).rows[0]!;
   const rows = (await sql<{
     order_id: string; code: string; branch_code: string; business_date: string; created_at: Date; status: string; total: string; tax_total: string;
@@ -41,6 +44,11 @@ export async function adminOrders(tx: Tx, f: Range & Page & { q?: string; status
   const { cashCode, methodNames } = await methodsOf(tx);
   const total = Number(agg.total ?? 0);
   const returned = Number(agg.returned ?? 0);
+  // NT-BH-070: tiền đã hoàn của từng đơn và các cửa hàng đã nhận trả (đơn trả ở shop khác hiện mã shop nhận).
+  const ids = rows.map((r) => r.order_id);
+  const backOf = new Map((ids.length ? (await sql<{ order_id: string; refund: string; shops: string[] }>`
+    SELECT order_id, sum(refund_total) AS refund, array_agg(DISTINCT branch_code ORDER BY branch_code) AS shops
+      FROM mod_pos.returns WHERE order_id IN (${sql.join(ids)}) GROUP BY order_id`.execute(tx)).rows : []).map((r) => [r.order_id, r]));
   return {
     items: rows.map((r) => {
       const snap = r.snapshot as OrderSnap & { customer?: { name?: string; phone?: string }; lines?: unknown[]; zBill?: { lines?: unknown[] }; stockShortOffline?: unknown[]; priceChangedOffline?: unknown[]; saleSourceName?: string };
@@ -48,6 +56,7 @@ export async function adminOrders(tx: Tx, f: Range & Page & { q?: string; status
       return {
         id: r.order_id, code: r.code, branchCode: r.branch_code, businessDate: r.business_date, createdAt: r.created_at.toISOString(), status: r.status,
         total: Number(r.total), taxTotal: Number(r.tax_total), docKey: r.doc_key, docStatus: r.doc_status, cashier: r.cashier_name ?? '',
+        returned: Number(backOf.get(r.order_id)?.refund ?? 0), returnedAt: backOf.get(r.order_id)?.shops ?? [],
         // Kênh lưu trên đơn: tên lúc bán (đơn cũ vẫn hiện tên khi kênh đã ngừng); đơn không có tên → tên trong danh mục.
         saleSource, saleSourceName: snap.saleSourceName ?? f.channelNames?.[saleSource] ?? saleSource,
         shiftId: r.draft?.shiftId ?? '', customerName: snap.customer?.name ?? '', customerPhone: snap.customer?.phone ?? '',
@@ -56,16 +65,29 @@ export async function adminOrders(tx: Tx, f: Range & Page & { q?: string; status
         priceChangedOffline: snap.priceChangedOffline ?? [],
       };
     }),
-    meta: { page: f.page, pageSize: f.pageSize, total: Number(agg.n), sums: { orders: Number(agg.n), total, returned, net: total - returned } },
+    meta: { page: f.page, pageSize: f.pageSize, total: Number(agg.n), sums: { orders: Number(agg.n), total, returned, net: total - returned, returnedOtherShop: Number(agg.returned_other ?? 0) } },
   };
 }
 
-export async function adminReturns(tx: Tx, f: Range & Page & { q?: string }) {
+// [2026-11-29 03:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-070 T4: BH14 lọc theo shop bán gốc, chỉ phiếu trả khác shop, gom theo shop bán gốc × shop nhận (đóng góp)
+/**
+ * BH14: `branches` = cửa hàng nhận trả (nơi ghi sổ); `orderBranches` = shop bán gốc của đơn; `crossOnly` = chỉ phiếu trả ở shop khác shop bán.
+ * meta.sums.crossShop = tiền hoàn của phiếu trả khác shop; meta.byOrigin = gom theo shop bán gốc × shop nhận (chấm doanh số theo shop bán, T4).
+ */
+export async function adminReturns(tx: Tx, f: Range & Page & { q?: string; orderBranches?: string[]; crossOnly?: boolean }) {
   const q = f.q?.trim();
   const where = sql`r.business_date BETWEEN ${f.from} AND ${f.to} ${inBranches('r.branch_code', f.branches)}
+    ${inBranches('o.branch_code', f.orderBranches ?? [])}
+    ${f.crossOnly ? sql`AND r.branch_code <> o.branch_code` : sql``}
     ${q ? sql`AND (r.code ILIKE ${`%${q}%`} OR o.code ILIKE ${`%${q}%`})` : sql``}`;
-  const agg = (await sql<{ n: string; total: string | null }>`
-    SELECT count(*) AS n, sum(r.refund_total) AS total FROM mod_pos.returns r JOIN mod_pos.orders o ON o.order_id = r.order_id WHERE ${where}`.execute(tx)).rows[0]!;
+  const agg = (await sql<{ n: string; total: string | null; cross_total: string | null; cross_n: string }>`
+    SELECT count(*) AS n, sum(r.refund_total) AS total, sum(r.refund_total) FILTER (WHERE r.branch_code <> o.branch_code) AS cross_total,
+           count(*) FILTER (WHERE r.branch_code <> o.branch_code) AS cross_n
+      FROM mod_pos.returns r JOIN mod_pos.orders o ON o.order_id = r.order_id WHERE ${where}`.execute(tx)).rows[0]!;
+  const byOrigin = (await sql<{ order_branch_code: string; branch_code: string; n: string; refund: string; tax: string }>`
+    SELECT o.branch_code AS order_branch_code, r.branch_code, count(*) AS n, sum(r.refund_total) AS refund, sum(r.refund_tax) AS tax
+      FROM mod_pos.returns r JOIN mod_pos.orders o ON o.order_id = r.order_id WHERE ${where}
+     GROUP BY o.branch_code, r.branch_code ORDER BY o.branch_code, r.branch_code`.execute(tx)).rows;
   const rows = (await sql<{
     return_id: string; code: string; order_code: string; order_id: string; branch_code: string; business_date: string; created_at: Date; refund_method: string;
     refund_total: string; refund_net: string; refund_tax: string; reason: string; approved_by: string | null; approval_note: string | null;
@@ -85,7 +107,14 @@ export async function adminReturns(tx: Tx, f: Range & Page & { q?: string }) {
       approvedBy: r.approved_by ?? '', approvalNote: r.approval_note ?? '', exchange: r.exchange_order_id !== null, docStatus: r.doc_status,
       cashier: r.cashier_name ?? '', lines: r.snapshot?.lines ?? [],
     })),
-    meta: { page: f.page, pageSize: f.pageSize, total: Number(agg.n), sums: { returns: Number(agg.n), refundTotal: Number(agg.total ?? 0) } },
+    meta: {
+      page: f.page, pageSize: f.pageSize, total: Number(agg.n),
+      sums: { returns: Number(agg.n), refundTotal: Number(agg.total ?? 0), crossShop: Number(agg.cross_total ?? 0), crossShopReturns: Number(agg.cross_n) },
+      byOrigin: byOrigin.map((b) => ({
+        orderBranchCode: b.order_branch_code, branchCode: b.branch_code, crossShop: b.order_branch_code !== b.branch_code,
+        returns: Number(b.n), refundTotal: Number(b.refund), refundTax: Number(b.tax),
+      })),
+    },
   };
 }
 

@@ -199,12 +199,43 @@ export function parseWarehouseMap(v: unknown): Map<string, string> {
   return m;
 }
 
+// [2026-11-29 02:50 PM Võ Hoàng] NGHIEM-THU — NT-BH-070: công tắc trả / đổi hàng khác shop (BH17) + danh sách shop không nhận (đóng góp)
+/** Luật trả / đổi hàng khác shop ở BH17 (NT-BH-070 T1): công tắc chung + mã các cửa hàng không nhận. */
+export type CrossShopPolicy = { enabled: boolean; offShops: readonly string[] };
+
+/** Cửa hàng `branchCode` có nhận trả / đổi hàng của shop khác không. Không truyền luật → nhận (như NT-BH-030). */
+export const acceptsOtherShop = (policy: CrossShopPolicy | undefined, branchCode: string): boolean =>
+  !policy || (policy.enabled && !policy.offShops.includes(branchCode));
+
+/** Câu báo khi cửa hàng nhận không nhận trả / đổi hàng shop khác (NT-BH-070 T3, câu Hoàng chốt 29/11). */
+export const crossShopOffMessage = (orderBranch: string) =>
+  `Đơn mua ở ${orderBranch} — cửa hàng này không nhận trả / đổi hàng của cửa hàng khác, mời khách ra ${orderBranch}`;
+
+/** Khoá `bizcity.pos.return_cross_shop_off_shops`: mảng mã cửa hàng → bỏ phần tử lạ / trùng, xếp theo mã. */
+export function parseShopList(v: unknown): string[] {
+  if (!Array.isArray(v)) return [];
+  const out = new Set<string>();
+  for (const x of v) {
+    if (typeof x !== 'string') continue;
+    const c = x.trim();
+    if (/^[A-Za-z0-9_.-]{1,32}$/.test(c)) out.add(c);
+  }
+  return [...out].sort((a, b) => a.localeCompare(b));
+}
+
 /**
  * Trả ở cửa hàng khác (NT-BH-030 Q1): cùng cửa hàng → được; khác cửa hàng thì cả hai phải khai MST chi nhánh và trùng MST.
  * Không được → problem POS_RETURN_OTHER_SHOP kèm cause TAX_CODE_MISSING (chưa khai) / TAX_CODE_DIFFERENT (khác MST).
+ * NT-BH-070: `cross` = luật BH17 — công tắc tắt / cửa hàng nhận nằm trong danh sách không nhận → cause CROSS_SHOP_OFF (xét trước MST).
  */
-export function otherShopProblem(orderBranch: string, orderTax: string | undefined, hereBranch: string, hereTax: string | undefined): OrderProblem | null {
+export function otherShopProblem(
+  orderBranch: string, orderTax: string | undefined, hereBranch: string, hereTax: string | undefined, cross?: CrossShopPolicy,
+): OrderProblem | null {
   if (orderBranch === hereBranch) return null;
+  if (!acceptsOtherShop(cross, hereBranch)) {
+    return { kind: 'conflict', reason: 'POS_RETURN_OTHER_SHOP', message: crossShopOffMessage(orderBranch),
+      details: { orderBranch, cause: 'CROSS_SHOP_OFF', branch: hereBranch, scope: cross?.enabled ? 'shop' : 'all' } };
+  }
   const a = (orderTax ?? '').trim();
   const b = (hereTax ?? '').trim();
   const missing = [...(a ? [] : [orderBranch]), ...(b ? [] : [hereBranch])];
@@ -267,6 +298,8 @@ export type ReturnInput = {
   branchCode: string;
   /** MST chi nhánh nhận trả (NT-BH-030 Q1). */
   branchTaxCode?: string;
+  /** NT-BH-070: luật trả / đổi hàng khác shop ở BH17; không truyền = nhận (như NT-BH-030). */
+  crossShop?: CrossShopPolicy;
   today: string;
   /** Hạn trả không cần duyệt của cửa hàng nhận (NT-BH-030 Q3: mặc định công ty, khai riêng từng shop). */
   days: number;
@@ -309,7 +342,7 @@ const fail = (kind: OrderProblem['kind'], reason: string, message: string, detai
 export function computeReturn(input: ReturnInput): ComputedReturn | { problem: OrderProblem } {
   const { draft, order, lines, done } = input;
   if (order.status !== 'completed') return fail('conflict', 'POS_ORDER_NOT_RETURNABLE', 'Chỉ trả hàng của đơn đã hoàn tất');
-  const other = otherShopProblem(order.branchCode, order.branchTaxCode, input.branchCode, input.branchTaxCode);
+  const other = otherShopProblem(order.branchCode, order.branchTaxCode, input.branchCode, input.branchTaxCode, input.crossShop);
   if (other) return { problem: other };
   // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-024 Q1: đơn có người mua hoá đơn kèm MST coi là đã xuất hoá đơn → máy bán không trả / đổi (đóng góp)
   const taxCode = order.buyerTaxCode?.trim() ?? '';

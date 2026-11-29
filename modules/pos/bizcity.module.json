@@ -265,6 +265,8 @@
     "bizcity.pos.cash_over_reason",
     "bizcity.pos.return_bad_warehouses",
     "bizcity.pos.gift_warehouses",
-    "bizcity.pos.return_days_by_shop"
+    "bizcity.pos.return_days_by_shop",
+    "bizcity.pos.return_cross_shop",
+    "bizcity.pos.return_cross_shop_off_shops"
   ]
 }
