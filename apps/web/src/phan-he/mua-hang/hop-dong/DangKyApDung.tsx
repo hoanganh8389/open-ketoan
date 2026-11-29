@@ -10,6 +10,9 @@ import type { Policy } from '@bizcity/mua-hang-domain';
 import { P, vnd, type ContractRow } from '../du-lieu';
 import { ghiLoiForm } from '@/lib/kiemForm';
 import { useHoiLyDo } from '@/components/HopLyDo';
+import { ChonDonViCay } from '@/components/ChonDonViCay';
+import { useCayDonVi } from '@/lib/cayDonVi';
+import { useWorkBranch } from '@/lib/workBranch';
 
 interface DangKy {
   id: string; contractCode: string; branchCode: string; branchName: string; allocatedValue: number | null; creditLimit: number | null; purchaseLimit: number | null; purchasePeriod: string; orderLimit: number | null;
@@ -24,6 +27,8 @@ export type DangKyFormValue = Omit<DangKy, 'id' | 'branchName' | 'status' | 'cre
 
 export function DangKyApDung({ contract, coSua, coDuyet }: { contract: ContractRow; coSua: boolean; coDuyet: boolean }) {
   const qc = useQueryClient();
+  const work = useWorkBranch();
+  const cay = useCayDonVi();
   const q = useQuery({ queryKey: ['mua-hang', 'contract-applications', contract.code], queryFn: () => api.get<{ rows: DangKy[] }>(`${P}/contract-applications`, { contractCode: contract.code }) });
   const [mo, setMo] = useState<DangKyFormValue | null>(null);
   const [err, setErr] = useState('');
@@ -46,9 +51,12 @@ export function DangKyApDung({ contract, coSua, coDuyet }: { contract: ContractR
   const rows = q.data.rows;
   const song = rows.filter((r) => r.status !== 'cancelled');
   const tongPb = song.reduce((t, r) => t + (r.allocatedValue ?? 0), 0);
+  // GĐ14 tài liệu 31 §2.4: điền sẵn đơn vị đang làm việc (nếu thuộc phạm vi, chưa đăng ký) và áp dụng từ hôm nay.
+  const hn = new Date().toISOString().slice(0, 10);
+  const trongPv = (c: string) => Boolean(c) && (!contract.branchCodes.length || contract.branchCodes.some((p) => p === c || cay.conCua(p).includes(c)));
   const moiTu = (src?: DangKy): DangKyFormValue => ({
-    contractCode: contract.code, branchCode: '', allocatedValue: src?.allocatedValue ?? null, creditLimit: src?.creditLimit ?? null, purchaseLimit: src?.purchaseLimit ?? null, purchasePeriod: src?.purchasePeriod ?? 'month', orderLimit: src?.orderLimit ?? null,
-    paymentTermDays: src?.paymentTermDays ?? null, policyCodes: src?.policyCodes ?? [], validFrom: src?.validFrom ?? contract.startDate ?? null,
+    contractCode: contract.code, branchCode: !src && trongPv(work) && !song.some((r) => r.branchCode === work) ? work : '', allocatedValue: src?.allocatedValue ?? null, creditLimit: src?.creditLimit ?? null, purchaseLimit: src?.purchaseLimit ?? null, purchasePeriod: src?.purchasePeriod ?? 'month', orderLimit: src?.orderLimit ?? null,
+    paymentTermDays: src?.paymentTermDays ?? null, policyCodes: src?.policyCodes ?? [], validFrom: src?.validFrom ?? (contract.startDate && contract.startDate > hn ? contract.startDate : hn),
     validTo: src?.validTo ?? contract.endDate ?? null, note: '', copiedFrom: src ? src.branchCode : '',
   });
   const choLap = contract.status === 'active' || contract.status === 'draft';
@@ -114,7 +122,10 @@ export function DangKyForm({ contract, value, daCo, onClose, khoaDonVi }: { cont
     onSuccess: (r) => { void qc.invalidateQueries({ queryKey: ['mua-hang', 'contract-applications'] }); if (r.warnings?.length) setCanh(r.warnings); else onClose(); },
     onError: (e) => ghiLoiForm('purchase/contract-applications', [errorText(e)], { key: `${contract.code}/${v.branchCode}`, code: 'HD-DK-GHI' }),
   });
-  const chon = branches.filter((b) => (!contract.branchCodes.length || contract.branchCodes.includes(b.code)) && (b.code === v.branchCode || !daCo.includes(b.code)));
+  const cay = useCayDonVi();
+  // Đơn vị được đăng ký: trong phạm vi hợp đồng (gồm đơn vị con của đơn vị ghi trong phạm vi), chưa có đăng ký.
+  const chon = contract.branchCodes.length ? [...new Set(contract.branchCodes.flatMap((p) => [p, ...cay.conCua(p)]))] : branches.map((b) => b.code);
+  const duoc = chon.filter((c) => c === v.branchCode || !daCo.includes(c));
   const vuotKhung = Boolean(capHm && (v.creditLimit ?? 0) > capHm);
   const [daBam, setDaBam] = useState(false);
   const loiDv = daBam && !v.branchCode ? 'Chọn đơn vị' : null;
@@ -127,13 +138,11 @@ export function DangKyForm({ contract, value, daCo, onClose, khoaDonVi }: { cont
         {!canh.length && <button className="btn btn-primary" disabled={ghi.isPending} onClick={() => { setDaBam(true); if (!thieu) ghi.mutate(); }}>Lưu nháp</button>}<button className="btn" onClick={onClose}>{canh.length ? 'Đóng' : 'Thoát'}</button></>}>
       <ErrorBox error={ghi.error ? errorText(ghi.error) : null} />
       <Field label="Đơn vị (*)" error={loiDv} tip="Chi nhánh / shop đăng ký; chỉ hiện đơn vị trong danh sách chi nhánh của hợp đồng và chưa đăng ký">
-        <select className="select input" value={v.branchCode} disabled={Boolean(v.id) || khoaDonVi} title={v.id ? "Không đổi đơn vị của đăng ký đã lập — huỷ rồi đăng ký cho đơn vị khác" : khoaDonVi ? "Đăng ký cho chi nhánh đang xem" : undefined} onChange={(e) => set({ branchCode: e.target.value })}>
-          <option value="">— chọn đơn vị —</option>{chon.map((b) => <option key={b.code} value={b.code}>{b.code} — {b.name}</option>)}
-        </select>
+        <ChonDonViCay value={v.branchCode} allowed={duoc} width={420} disabled={Boolean(v.id) || khoaDonVi} title={v.id ? 'Không đổi đơn vị của đăng ký đã lập — huỷ rồi đăng ký cho đơn vị khác' : khoaDonVi ? 'Đăng ký cho đơn vị đang xem' : undefined} onChange={(c) => set({ branchCode: c })} />
       </Field>
       <Field label="Giá trị phân bổ (chưa thuế)" tip="Phần giá trị hợp đồng giao cho đơn vị; tổng các đơn vị không vượt giá trị hợp đồng khi hợp đồng là hạn mức cứng"><NumInput value={v.allocatedValue ?? 0} decimals={0} onChange={(n) => set({ allocatedValue: n || null })} /></Field>
-      <Field label="Hạn mức công nợ" error={loiHm} tip={`Dư nợ phải trả tối đa của đơn vị theo hợp đồng (bỏ trống = không đặt)${capHm ? ` — không vượt ${vnd(capHm)} đ` : ''}`}><NumInput value={v.creditLimit ?? 0} decimals={0} onChange={(n) => set({ creditLimit: n || null })} /></Field>
-      <Field label="Hạn thanh toán (ngày)" tip="Trống = theo điều khoản thanh toán của hợp đồng; nhập khi đơn vị này được hạn khác"><NumInput value={v.paymentTermDays ?? 0} decimals={0} onChange={(n) => set({ paymentTermDays: n || null })} /></Field>
+      <Field label="Hạn mức công nợ" error={loiHm} tip={`Dư nợ phải trả tối đa của đơn vị theo hợp đồng (bỏ trống = không đặt)${capHm ? ` — không vượt ${vnd(capHm)} đ` : ''}`}><NumInput value={v.creditLimit || null} placeholder={capHm ? `Tối đa ${vnd(capHm)}` : 'Không giới hạn'} decimals={0} onChange={(n) => set({ creditLimit: n || null })} /></Field>
+      <Field label="Thời hạn thanh toán (ngày)" tip="Trống = theo điều khoản thanh toán của hợp đồng; nhập khi đơn vị này được hạn khác"><NumInput value={v.paymentTermDays || null} placeholder={contract.paymentTermDays ? `Theo hợp đồng: ${contract.paymentTermDays} ngày` : 'Theo hợp đồng'} decimals={0} onChange={(n) => set({ paymentTermDays: n || null })} /></Field>
       {themHm ? <>
         <Field label="Hạn mức mua hàng / kỳ" tip="Tổng giá trị nhập tối đa trong một kỳ (bỏ trống = không đặt)">
           <div style={{ display: 'flex', gap: 4 }}><NumInput value={v.purchaseLimit ?? 0} decimals={0} onChange={(n) => set({ purchaseLimit: n || null })} />

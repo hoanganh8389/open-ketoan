@@ -296,7 +296,7 @@ function ChiTietHopDong() {
               <h4 className="mh-h4">Thông tin chung</h4>
               <ThongTinHopDong v={v} set={set} isNew={isNew} khoaNcc={Boolean(params.get('ncc'))} branchList={branchList} khoaLoai={base === MH_BASE} coDuyet={tt.duyet} loi={daKiem ? loiO : undefined} trang khoaSauDuyet={dieuChinh} />
             </>}
-            {the === 'gia' && co?.hasItems && <><h4 className="mh-h4">Hàng hoá theo hợp đồng</h4><HangTheoHopDong v={v} set={set} /></>}
+            {the === 'gia' && co?.hasItems && !laMua && <><h4 className="mh-h4">Hàng hoá theo hợp đồng</h4><HangTheoHopDong v={v} set={set} /></>}
             {the === 'chi-nhanh' && <>
               <h4 className="mh-h4">Phạm vi áp dụng</h4>
               <div className="hd-grid"><BranchMultiSelect label="Đơn vị được thực hiện hợp đồng" value={v.branchCodes.join(',')} onChange={(x) => set({ branchCodes: x ? x.split(',') : [] })} branches={branchList} /></div>
@@ -335,7 +335,7 @@ function ChiTietHopDong() {
             </details>
           </fieldset>}
           {the === 'hop-dong' && !isNew && <div style={{ marginTop: 14 }}><h4 className="mh-h4">Hồ sơ đính kèm</h4><TepDinhKem ownerType="contract" ownerId={code} defaultKind="hop_dong" simple /></div>}
-          {the === 'gia' && c && laMua && <div style={{ marginTop: 14 }}><GiaVaChinhSach partnerCode={c.partnerCode} contractCode={code} gomThue={c.pricesIncludeVat} brands={c.brandCodes} skus={c.skus} start={c.startDate ?? undefined} end={c.endDate ?? undefined} readOnly={c.status === 'liquidated'} /></div>}
+          {the === 'gia' && c && laMua && <div style={{ marginTop: 14 }}><GiaVaChinhSach soGia={c.prices} dau={co?.hasItems ? <HangHoaTomTat v={v} set={set} editing={editing} /> : undefined} partnerCode={c.partnerCode} contractCode={code} gomThue={c.pricesIncludeVat} brands={c.brandCodes} skus={c.skus} start={c.startDate ?? undefined} end={c.endDate ?? undefined} readOnly={c.status === 'liquidated'} /></div>}
           {the === 'gia' && c && co?.hasSchedule && <div style={{ marginTop: 14 }}><KyThanhToan code={code} value={c.value} readOnly={c.status === 'liquidated' || !tt.sua} co={{ hasAcceptance: co?.hasAcceptance, hasReconcile: co?.hasReconcile, hasDeposit: co?.hasDeposit, group: co?.group }} hd={{ partnerCode: c.partnerCode, partnerName: c.partnerName, deposit: c.deposit, startDate: c.startDate, custom: c.custom }} /></div>}
           {the === 'chi-nhanh' && c && (co?.hasApplications
             ? <div style={{ marginTop: 14 }}><h4 className="mh-h4">Đăng ký thực hiện hợp đồng</h4><DangKyApDung contract={c} coSua={Boolean(tt.sua)} coDuyet={Boolean(tt.duyet)} /></div>
@@ -359,6 +359,24 @@ function ChiTietHopDong() {
 }
 
 /** Nhãn hàng + mặt hàng ghi trong hợp đồng (trống cả hai = mọi hàng của NCC). Mã hàng hiện kèm nhãn của mã. */
+// [2026-11-30 03:00 AM Nguyễn Văn Thủy] GĐ14 tài liệu 31 §2.1: hàng hoá của hợp đồng mua gọn thành MỘT dòng tóm tắt; danh sách nhãn / mã mở trong hộp thoại (đóng góp)
+function HangHoaTomTat({ v, set, editing }: { v: ContractInput; set: (p: Partial<ContractInput>) => void; editing: boolean }) {
+  const brands = useBrands();
+  const [mo, setMo] = useState(false);
+  const ten = (b: string) => brands.find((x) => x.code === b)?.name ?? b;
+  return (
+    <div className="row" style={{ gap: 6, alignItems: 'center', flexWrap: 'wrap', padding: '6px 10px', border: '1px solid var(--line)', borderRadius: 6 }}>
+      <b>Hàng hoá:</b>
+      {v.brandCodes.slice(0, 4).map((b) => <span key={b} className="mh-brand-chip" title={b}>{ten(b)}</span>)}{v.brandCodes.length > 4 && <span className="muted">+{v.brandCodes.length - 4} nhãn</span>}
+      <span>{v.skus.length ? <><b>{v.skus.length.toLocaleString('vi-VN')}</b> mã</> : v.brandCodes.length ? 'mọi mã của nhãn đã chọn' : 'mọi hàng của nhà cung cấp'}</span>
+      <button type="button" className="btn btn-sm" onClick={() => setMo(true)}>Danh sách hàng hoá</button>
+      {mo && <Modal wide title="Hàng hoá theo hợp đồng" onClose={() => setMo(false)} footer={<><span className="muted" style={{ marginRight: 'auto', fontSize: 12 }}>{editing ? 'Thay đổi được ghi khi bấm Ghi trên hợp đồng' : 'Chế độ xem — bấm Điều chỉnh / Sửa trên hợp đồng để thay đổi'}</span><button type="button" className="btn" onClick={() => setMo(false)}>Đóng</button></>}>
+        <fieldset disabled={!editing} className="hd-hang-modal" style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}><HangTheoHopDong v={v} set={set} /></fieldset>
+      </Modal>}
+    </div>
+  );
+}
+
 function HangTheoHopDong({ v, set }: { v: ContractInput; set: (p: Partial<ContractInput>) => void }) {
   const brands = useBrands();
   const nccBrands = useSupplierBrands(v.partnerCode || undefined);
@@ -366,6 +384,9 @@ function HangTheoHopDong({ v, set }: { v: ContractInput; set: (p: Partial<Contra
   const info = useQuery({ queryKey: ['mua-hang', 'lookup', v.skus.join(',')], enabled: v.skus.length > 0, staleTime: 60_000, queryFn: () => purchaseApi.lookupProducts(v.skus) });
   const prod = new Map((info.data ?? []).map((p) => [p.sku, p]));
   const [busy, setBusy] = useState('');
+  const [timMa, setTimMa] = useState('');
+  const [gioiHan, setGioiHan] = useState(200);
+  const dsMa = v.skus.filter((s) => !timMa || `${s} ${prod.get(s)?.name ?? ''}`.toLowerCase().includes(timMa.toLowerCase()));
   const addBrandItems = async () => {
     setBusy('Đang lấy mã…');
     try {
@@ -390,14 +411,16 @@ function HangTheoHopDong({ v, set }: { v: ContractInput; set: (p: Partial<Contra
       <div className="field full">
         <label>Mặt hàng ({v.skus.length})</label>
         <div style={{ width: 380, marginBottom: 6 }}><ItemPicker key={v.skus.length} brands={v.brandCodes} value="" onChange={(s) => s && !v.skus.includes(s) && set({ skus: [...v.skus, s] })} placeholder={v.brandCodes.length ? 'Thêm mã thuộc nhãn đã chọn: gõ mã hoặc tên' : 'Thêm mã: gõ mã hoặc tên mặt hàng'} /></div>
+        {v.skus.length > 20 && <div className="row" style={{ gap: 6, marginBottom: 6, alignItems: 'center' }}><input className="input" style={{ width: 260 }} placeholder="Tìm mã / tên trong danh sách" value={timMa} onChange={(e) => { setTimMa(e.target.value); setGioiHan(200); }} /><span className="muted" style={{ fontSize: 12 }}>{dsMa.length.toLocaleString('vi-VN')} / {v.skus.length.toLocaleString('vi-VN')} mã</span></div>}
         {v.skus.length > 0 && (
-          <div className="scroll-box" style={{ maxHeight: 220 }}>
+          <div className="scroll-box" style={{ maxHeight: 420 }}>
             <table className="mh-mini">
               <thead><tr><th>STT</th><th>Mã hàng</th><th>Tên hàng</th><th title="Nhãn của mặt hàng theo danh mục (cây nhóm hàng)">Nhãn hàng</th><th /></tr></thead>
-              <tbody>{v.skus.map((s, i) => { const p = prod.get(s); return (
+              <tbody>{dsMa.slice(0, gioiHan).map((s, i) => { const p = prod.get(s); return (
                 <tr key={s}><td>{i + 1}</td><td className="mono">{s}</td><td>{p?.name ?? ''}</td><td>{p?.brandCode ? `${brandName(p.brandCode)} (${p.brandCode})` : <span className="muted">chưa có nhãn</span>}{p && v.brandCodes.length > 0 && !v.brandCodes.includes(p.brandCode ?? '') && <span className="mh-bad" style={{ marginLeft: 6 }}>không thuộc nhãn đã chọn — bỏ mã hoặc thêm nhãn</span>}</td>
                   <td><button type="button" className="btn btn-xs btn-ghost" title="Bỏ mã này" onClick={() => set({ skus: v.skus.filter((x) => x !== s) })}><X size={11} /></button></td></tr>); })}</tbody>
             </table>
+            {dsMa.length > gioiHan && <button type="button" className="btn btn-sm" style={{ margin: 6 }} onClick={() => setGioiHan((n) => n + 500)}>Hiện thêm ({(dsMa.length - gioiHan).toLocaleString('vi-VN')} mã)</button>}
           </div>
         )}
       </div>

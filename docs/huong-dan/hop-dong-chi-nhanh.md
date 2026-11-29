@@ -1,19 +1,23 @@
 # Hợp đồng theo đơn vị (MH37)
 
-<!-- [2026-11-30 01:30 AM Nguyễn Văn Thủy] HD — tài liệu 30 GĐ12 (đóng góp) -->
+<!-- [2026-11-30 01:30 AM Nguyễn Văn Thủy] HD — tài liệu 30 GĐ12; [2026-11-30 03:00 AM] tài liệu 31 GĐ14: chọn đơn vị theo cây, sơ đồ 5 bước, thừa hưởng (đóng góp) -->
 
-Hai luồng:
-- **HO** lập hợp đồng ở *Hợp đồng mua hàng (MH29)*: thông tin, hàng hoá & giá, điều khoản → duyệt. Xem / duyệt đăng ký của mọi chi nhánh ở bước *Đăng ký thực hiện* của hợp đồng.
-- **Chi nhánh** dùng màn này: chọn chi nhánh (người chỉ làm ở một chi nhánh thì đã chọn sẵn) → danh sách hợp đồng HO đã duyệt áp cho chi nhánh.
+**Công ty** lập và phê duyệt hợp đồng ở *Hợp đồng mua hàng (MH29)*. **Đơn vị** dùng màn này.
 
-Mỗi dòng: tình trạng **Đăng ký thực hiện của đơn vị** (Chưa đăng ký · Nháp — chưa gửi · Chờ HO duyệt · Đang áp dụng), hạn mức của chi nhánh, đã nhận trong năm, còn nợ, số chính sách.
+1. **Đơn vị**: chọn trên cây cơ cấu (gõ mã / tên để tìm). Người chỉ làm ở một đơn vị thì đã chọn sẵn.
+2. Bảng: hợp đồng đã phê duyệt có đơn vị trong phạm vi áp dụng (kể cả khi phạm vi ghi đơn vị cấp trên).
+3. Chọn một hợp đồng → **sơ đồ thực hiện**:
 
-Bấm một dòng:
-1. **Đăng ký** → khai hạn mức công nợ, hạn thanh toán (trống = theo hợp đồng), thời gian áp dụng → **Ghi nháp** → **Gửi duyệt**. HO duyệt xong mới dùng được.
-2. **Chính sách của chi nhánh**: chiết khấu, khuyến mại, thưởng thực tế của chi nhánh (chỉ áp cho chi nhánh này).
-3. **Chi nhánh khác đã khai**: chính sách chi nhánh khác đã có trong hợp đồng.
-   - **Áp dụng chính sách chung**: dùng chung một bản (thêm chi nhánh mình vào phạm vi) — sửa một nơi, mọi chi nhánh đang dùng đều theo.
-   - **Sao chép chính sách**: thành bản của chi nhánh mình, sửa không ảnh hưởng chi nhánh khác.
-4. **Xem khung HO**: mở hợp đồng (chỉ xem nếu không có quyền sửa).
+| Bước | Ý nghĩa | Nút |
+|---|---|---|
+| ① Công ty thiết lập | Số mã có giá, số chính sách | Xem hợp đồng |
+| ② Phạm vi áp dụng | Đơn vị thuộc phạm vi (trực tiếp hoặc theo cấp trên) | — |
+| ③ Đăng ký thực hiện | Chưa đăng ký · Nháp · Chờ duyệt · Đã duyệt · Thừa hưởng | Đăng ký thực hiện · Gửi duyệt · Phê duyệt / Từ chối |
+| ④ Chính sách của đơn vị | Chung · Cấp trên · Riêng · Đơn vị khác | Thiết lập |
+| ⑤ Thực hiện | Đã thực hiện, công nợ, hạn mức còn lại | Lập đơn đặt hàng |
 
-Chi nhánh **không thấy** hạn mức, công nợ, đăng ký của chi nhánh khác — chỉ thấy nội dung chính sách để dùng lại. Hạn mức công nợ / hạn thanh toán không dùng lại của chi nhánh khác.
+Màu thanh trên mỗi bước: xanh = xong, vàng = đang chờ, xám = chưa làm. Nút chỉ hiện khi người dùng có quyền.
+
+**Thừa hưởng**: đơn vị cấp trên (vd chi nhánh) đã được phê duyệt đăng ký thì các đơn vị con (cửa hàng) dùng luôn đăng ký đó; hạn mức tính chung cả nhánh. Đơn vị con cần hạn mức / thời hạn thanh toán khác thì bấm **Đăng ký riêng**.
+
+**Chính sách của đơn vị khác**: **Áp dụng chung** (dùng chung một bản) hoặc **Sao chép** (thành bản riêng). Không thấy hạn mức, công nợ, đăng ký của đơn vị khác.

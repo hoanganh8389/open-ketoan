@@ -21,6 +21,7 @@ import { invoiceCheck, invoiceQtyForReceipt } from './hoa-don.js';
 // [2026-11-05 01:50 PM Nguyễn Văn Thủy] PHASE-026 — S026-21: sổ kho theo mã hiện hành (đóng góp)
 import { theoMa } from './ma-hien-hanh.js';
 import { checkWarehouseFor } from '../../modules/warehouses/warehouse-types.js';
+import { branchTree, ownerOf } from './cay-don-vi.js';
 import { applyControls, contractScopeIssues, contractTermsAt, controlsOf, internalPartners, withApplicationTerms, type ControlLevel, type ControlRule } from './kiem-soat-hop-dong.js';
 import { isObligationDoc } from './hop-dong.js';
 
@@ -355,15 +356,20 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
       //   công nợ (dư nợ của đơn vị theo hợp đồng) · mua hàng theo kỳ (tuần / tháng / quý, tổng nhập) · đặt hàng (đơn chưa nhận + chờ duyệt).
       // + hạn mức THỰC HIỆN HỢP ĐỒNG: hợp đồng "Hạn mức cứng" — đã mua cả hợp đồng (trước thuế) không vượt giá trị.
       const cn = doc.workBranchCode ?? doc.branchCode;
-      const dk = await trx.selectFrom('contract_applications').select(['id', 'credit_limit', 'purchase_limit', 'purchase_period', 'order_limit']).where('tenant_id', '=', tenantId)
-        .where('contract_code', '=', doc.contractCode).where('branch_code', '=', cn).where('status', '=', 'approved').executeTakeFirst();
+      // GĐ14 tài liệu 31 §2.3: đơn vị con chưa có đăng ký riêng dùng đăng ký cấp trên; hạn mức tính chung cho các đơn vị cùng dùng đăng ký đó.
+      const dsDk = await trx.selectFrom('contract_applications').select(['id', 'branch_code', 'credit_limit', 'purchase_limit', 'purchase_period', 'order_limit']).where('tenant_id', '=', tenantId)
+        .where('contract_code', '=', doc.contractCode).where('status', '=', 'approved').execute();
+      const cay = await branchTree(trx, tenantId);
+      const chu = ownerOf(cay, dsDk, cn);
+      const dk = chu?.app;
+      const nhom = new Set(chu ? cay.down(chu.owner).filter((b) => ownerOf(cay, dsDk, b)?.app === dk) : [cn]);
       const pol = (code: string, name: string, limit: number): Policy => ({ id: `dk-${code}`, code, kind: 'credit_limit', name, scope: { partnerCode: doc.partnerCode, contractCode: doc.contractCode }, isActive: true, rule: { limit, warnPct: 90 } });
-      const cua = (d: StoredDoc) => (d.contractCode ?? '') === doc.contractCode && (d.workBranchCode ?? d.branchCode) === cn && d.id !== doc.id;
+      const cua = (d: StoredDoc) => (d.contractCode ?? '') === doc.contractCode && nhom.has(d.workBranchCode ?? d.branchCode) && d.id !== doc.id;
       const hm = (v: unknown) => (v === null || v === undefined ? 0 : toNumber(v as string));
       if (dk && hm(dk.credit_limit) > 0 && doc.kind !== 'order') {
         const cur = await openOf(trx, tenantId, docs.filter((d) => cua(d) && d.status === 'approved' && d.docDate <= doc.docDate).flatMap(evKeys));
-        const cs = creditStatus(pol(`DK-CN-${cn}`, 'Hạn mức công nợ của đơn vị', hm(dk.credit_limit)), Math.round(cur), pendingOf(docs, cua, doc.docDate, doc), calc.payable);
-        if (cs) credit.push({ ...cs, scope: `Công nợ đơn vị ${cn} — hợp đồng ${doc.contractCode}` });
+        const cs = creditStatus(pol(`DK-CN-${chu?.owner ?? cn}`, 'Hạn mức công nợ của đơn vị', hm(dk.credit_limit)), Math.round(cur), pendingOf(docs, cua, doc.docDate, doc), calc.payable);
+        if (cs) credit.push({ ...cs, scope: `Công nợ đơn vị ${chu?.owner ?? cn}${chu?.inherited ? ` (thừa hưởng, gồm ${cn})` : ''} — hợp đồng ${doc.contractCode}` });
       }
       if (dk && hm(dk.purchase_limit) > 0 && doc.kind !== 'order') {
         const ky = dk.purchase_period;
@@ -374,12 +380,12 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
         const trong = (d: StoredDoc) => cua(d) && d.docDate >= tu && d.docDate <= doc.docDate && ['receipt', 'exchange'].includes(d.kind) && d.status !== 'cancelled';
         const daMua = docs.filter((d) => trong(d) && d.status === 'approved').reduce((t, d) => t + (d.totals?.total ?? 0), 0);
         const choDuyet = docs.filter((d) => trong(d) && d.status !== 'approved').reduce((t, d) => t + (d.totals?.total ?? 0), 0);
-        const cs = creditStatus(pol(`DK-MH-${cn}`, 'Hạn mức mua hàng theo kỳ của đơn vị', hm(dk.purchase_limit)), Math.round(daMua), Math.round(choDuyet), calc.payable);
-        if (cs) credit.push({ ...cs, scope: `Mua hàng đơn vị ${cn} — hợp đồng ${doc.contractCode}, ${ky === 'month' ? 'tháng' : ky === 'quarter' ? 'quý' : 'tuần'} từ ${tu.split('-').reverse().join('/')}` });
+        const cs = creditStatus(pol(`DK-MH-${chu?.owner ?? cn}`, 'Hạn mức mua hàng theo kỳ của đơn vị', hm(dk.purchase_limit)), Math.round(daMua), Math.round(choDuyet), calc.payable);
+        if (cs) credit.push({ ...cs, scope: `Mua hàng đơn vị ${chu?.owner ?? cn} — hợp đồng ${doc.contractCode}, ${ky === 'month' ? 'tháng' : ky === 'quarter' ? 'quý' : 'tuần'} từ ${tu.split('-').reverse().join('/')}` });
       }
       if (dk && hm(dk.order_limit) > 0 && doc.kind === 'order') {
-        const cs = creditStatus(pol(`DK-DH-${cn}`, 'Hạn mức đặt hàng của đơn vị', hm(dk.order_limit)), 0, pendingOf(docs, (d) => cua(d) && d.kind === 'order', doc.docDate, doc), calc.payable);
-        if (cs) credit.push({ ...cs, scope: `Đặt hàng đơn vị ${cn} — hợp đồng ${doc.contractCode}` });
+        const cs = creditStatus(pol(`DK-DH-${chu?.owner ?? cn}`, 'Hạn mức đặt hàng của đơn vị', hm(dk.order_limit)), 0, pendingOf(docs, (d) => cua(d) && d.kind === 'order', doc.docDate, doc), calc.payable);
+        if (cs) credit.push({ ...cs, scope: `Đặt hàng đơn vị ${chu?.owner ?? cn} — hợp đồng ${doc.contractCode}` });
       }
       // GĐ6.3: điều khoản theo NGÀY PHIẾU (phụ lục hiệu lực sau ngày phiếu chưa tính).
       const hdx = (await contractTermsAt(trx, tenantId, doc.contractCode, doc.docDate.slice(0, 10))).terms;

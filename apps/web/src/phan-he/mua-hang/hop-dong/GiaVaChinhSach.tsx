@@ -5,7 +5,7 @@
  * Phải: mọi chính sách (PolicyBlock + PolicyForm khoá NCC, khoá hợp đồng; hiệu lực mặc định theo hợp đồng).
  * Không viết lại bảng hay form: chỉ ghép các thành phần có sẵn.
  */
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import type { Policy, PolicyKind } from '@bizcity/mua-hang-domain';
@@ -41,7 +41,9 @@ export function DuaGiaVaoHd({ partnerCode, contractCode, onDone }: { partnerCode
   );
 }
 
-export function GiaVaChinhSach({ partnerCode, contractCode, brands, skus, start, end, readOnly, gomThue }: {
+export function GiaVaChinhSach({ partnerCode, contractCode, brands, skus, start, end, readOnly, gomThue, soGia, dau }: {
+  /** Số dòng giá đã có (hiện trên nút chuyển). */ soGia?: number;
+  /** Dải tóm tắt hàng hoá (trang hợp đồng). */ dau?: ReactNode;
   partnerCode: string; contractCode: string; /** Hợp đồng ghi giá gồm thuế. */ gomThue?: boolean; brands?: string[]; start?: string; end?: string;
   /** Hàng hoá của hợp đồng: bảng giá / chính sách chỉ chọn được các mã này. */
   skus?: string[];
@@ -51,10 +53,28 @@ export function GiaVaChinhSach({ partnerCode, contractCode, brands, skus, start,
   const qc = useQueryClient();
   const { data: mh, refresh } = useMuaHang();
   const [pol, setPol] = useState<Policy | null>(null);
+  // [2026-11-30 03:00 AM Nguyễn Văn Thủy] GĐ14 tài liệu 31 §2.1: một bảng một lúc — Giá mua | Chính sách (đóng góp)
+  const [xem, setXem] = useState<'gia' | 'cs'>('gia');
   const reload = () => { void qc.invalidateQueries({ queryKey: ['mua-hang', 'contracts'] }); void qc.invalidateQueries({ queryKey: ['mua-hang', 'contract'] }); void refresh(); };
   if (!mh) return <Loading />;
   const policies = mh.policies.filter((p) => p.scope.partnerCode === partnerCode && (p.scope.contractCode ?? '') === contractCode);
   const add = (k: PolicyKind) => setPol({ ...newPolicy(k, { partnerCode, ...(contractCode ? { contractCode } : {}) }), ...(start ? { validFrom: start } : {}), ...(end ? { validTo: end } : {}) });
+  if (contractCode) return (
+    <div>
+      {dau}
+      <div className="row" style={{ gap: 4, margin: '8px 0', alignItems: 'center' }}>
+        <button type="button" className={`btn btn-sm ${xem === 'gia' ? 'btn-primary' : ''}`} onClick={() => setXem('gia')}>Giá mua{soGia !== undefined ? ` (${soGia.toLocaleString('vi-VN')})` : ''}</button>
+        <button type="button" className={`btn btn-sm ${xem === 'cs' ? 'btn-primary' : ''}`} onClick={() => setXem('cs')}>Chính sách ({policies.filter((p) => KINDS.includes(p.kind)).length})</button>
+        <span className="muted" style={{ fontSize: 12, marginLeft: 6 }}>{xem === 'gia' ? 'Đơn giá chưa thuế theo mã × ĐVT, tự điền vào đơn đặt hàng' : 'Chiết khấu, khuyến mại, thưởng, lô / hạn dùng — tự áp trên chứng từ'}</span>
+      </div>
+      {!readOnly && xem === 'gia' && <DuaGiaVaoHd partnerCode={partnerCode} contractCode={contractCode} onDone={reload} />}
+      <fieldset disabled={readOnly} title={readOnly ? 'Hợp đồng đã thanh lý — chỉ xem' : undefined} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+        {xem === 'gia' ? <BangGiaMua partnerCode={partnerCode} contractCode={contractCode} gomThue={gomThue} brands={brands} skus={skus} data={mh} onChanged={reload} />
+          : <PolicyBlock policies={policies} kinds={KINDS} onAdd={(k) => add(k)} onEdit={(p) => setPol(p)} />}
+      </fieldset>
+      {pol && <PolicyForm value={pol} all={mh.policies} kinds={KINDS} lockPartner lockContract onClose={() => setPol(null)} onSaved={(_c, stay) => { if (!stay) setPol(null); reload(); }} />}
+    </div>
+  );
   return (
     <div className="hd-gia-cs">
       {/* Ngoài hợp đồng: công nợ + điều khoản thanh toán chung của NCC đứng riêng, trên giá mua (hợp đồng khai ở bước Điều khoản). */}
