@@ -7,9 +7,9 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { POLICY_LABEL, termFromRule, termText, type CreditStatus, type Policy, type PolicyKind } from '@bizcity/mua-hang-domain';
-import { api } from '@/lib/api';
-import { Loading } from '@/components/ui';
-import { P, today, useMuaHang, vnd } from '../du-lieu';
+import { api, errorText } from '@/lib/api';
+import { Loading, NumInput } from '@/components/ui';
+import { P, purchaseApi, today, useMuaHang, useNames, vnd } from '../du-lieu';
 import { PolicyForm, newPolicy } from '../chinh-sach/PolicyForm';
 import { ruleText } from '../chinh-sach/quyTac';
 import { UsageBar, dmy } from '../chung';
@@ -22,6 +22,10 @@ export function CongNoDieuKhoan({ partnerCode, contractCode, start, end, readOnl
   const qc = useQueryClient();
   const { data: mh, refresh } = useMuaHang();
   const [pol, setPol] = useState<Policy | null>(null);
+  const names = useNames();
+  const [hmNhap, setHmNhap] = useState<number | null>(null);
+  const [hmBusy, setHmBusy] = useState(false);
+  const [hmLoi, setHmLoi] = useState('');
   const credit = useQuery({ queryKey: ['mua-hang', 'credit', today()], queryFn: () => api.get<{ partners: (CreditStatus & { partnerCode: string; contractCode?: string })[] }>(`${P}/credit`, { asOf: today() }) });
   if (!mh) return <Loading />;
   const now = today();
@@ -30,7 +34,45 @@ export function CongNoDieuKhoan({ partnerCode, contractCode, start, end, readOnl
     .sort((a, b) => Number(dangAp(b)) - Number(dangAp(a)) || (b.validFrom ?? '').localeCompare(a.validFrom ?? ''));
   const reload = () => { void qc.invalidateQueries({ queryKey: ['mua-hang'] }); void refresh(); };
   const them = (k: PolicyKind) => setPol({ ...newPolicy(k, { partnerCode, ...(contractCode ? { contractCode } : {}) }), ...(start ? { validFrom: start } : {}), ...(end ? { validTo: end } : {}) });
+  // [2026-11-30 12:30 AM Nguyễn Văn Thủy] HD — GĐ11: hạn mức công nợ của HỢP ĐỒNG là một ô nhập thẳng (cả hợp đồng); chia cho chi nhánh ở bước Đăng ký áp dụng —
+  // không mở hộp chính sách. Bản ghi vẫn là chính sách credit_limit (hạn mức cũ, phân bổ cũ giữ nguyên) (đóng góp)
+  const hm = contractCode ? cua('credit_limit', contractCode).find(dangAp) : undefined;
+  const hmCu = hm ? Number((hm.rule as { limit?: number }).limit ?? 0) : 0;
+  const ghiHm = async () => {
+    if (hmNhap === null || hmNhap === hmCu) return;
+    setHmBusy(true); setHmLoi('');
+    try {
+      if (hm) { const { versions: _v, ...body } = hm as Policy & { versions?: unknown }; await purchaseApi.savePolicy({ ...body, rule: { ...hm.rule, limit: hmNhap }, reason: 'Sửa hạn mức ở điều khoản hợp đồng' } as Policy); }
+      else {
+        const base = `${partnerCode}-HM-${contractCode.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(-12)}`;
+        const used = new Set(mh.policies.map((x) => x.code));
+        let code = base; for (let n = 2; used.has(code); n++) code = `${base}-${n}`;
+        await purchaseApi.savePolicy({ id: `new-${Date.now()}`, code, kind: 'credit_limit', name: `${names.partnerName(partnerCode)}: Hạn mức công nợ ${vnd(hmNhap)} (HĐ ${contractCode})`, scope: { partnerCode, contractCode }, isActive: true, validFrom: start, validTo: end, rule: { limit: hmNhap, warnPct: 90 } } as Policy);
+      }
+      setHmNhap(null); reload();
+    } catch (e) { setHmLoi(errorText(e)); } finally { setHmBusy(false); }
+  };
   const dong = (k: PolicyKind) => {
+    if (k === 'credit_limit' && contractCode && !readOnly) {
+      const dung = credit.data?.partners.find((x) => x.partnerCode === partnerCode && (x.contractCode ?? '') === contractCode);
+      const doi = hmNhap !== null && hmNhap !== hmCu;
+      return (
+        <tr key={k}>
+          <td style={{ fontWeight: 600, whiteSpace: 'nowrap' }} title="Tổng nợ + đơn đang mở của các phiếu thuộc hợp đồng không vượt số này (vượt thì chặn duyệt, cần duyệt ngoại lệ). Bỏ trống / 0 = không giới hạn. Chia cho từng chi nhánh ở bước Đăng ký áp dụng">Hạn mức công nợ (cả hợp đồng)</td>
+          <td>
+            <span className="row" style={{ gap: 6, alignItems: 'center' }}>
+              <span style={{ width: 180 }}><NumInput value={hmNhap ?? hmCu} decimals={0} onChange={(n) => setHmNhap(n ?? 0)} /></span> đ
+              {doi && <button type="button" className="btn btn-xs btn-primary" disabled={hmBusy} title={hmBusy ? 'Đang ghi…' : 'Ghi hạn mức'} onClick={() => void ghiHm()}>Ghi</button>}
+              {doi && <button type="button" className="btn btn-xs" onClick={() => setHmNhap(null)}>Huỷ</button>}
+              {!hmCu && !doi && <span className="muted" style={{ fontSize: 12 }}>không giới hạn</span>}
+            </span>
+            {hmLoi && <div className="o-loi-chu">{hmLoi}</div>}
+            {dung && hmCu > 0 && <div style={{ maxWidth: 520, marginTop: 4 }}><UsageBar s={{ ...dung, scope: `Đang dùng ${vnd(dung.current + dung.openOrders)} · còn ${vnd(dung.remaining)}` }} /></div>}
+          </td>
+          <td style={{ width: 90 }} />
+        </tr>
+      );
+    }
     const ds = cua(k, contractCode);
     const chung = contractCode ? cua(k, '').find(dangAp) : undefined;
     const dung = credit.data?.partners.find((x) => x.partnerCode === partnerCode && (x.contractCode ?? '') === contractCode);

@@ -565,9 +565,11 @@ export async function purchaseTodo(trx: Db, tenantId: string, ctx: Ctx, asOf = t
   const activeC = contracts.filter((c) => c.x.status !== 'liquidated' && c.x.status !== 'draft');
   const in30 = new Date(Date.parse(asOf) + 30 * 86400000).toISOString().slice(0, 10);
   const expired = activeC.filter((c) => endOf(c) && endOf(c) < asOf);
-  const expiring = activeC.filter((c) => endOf(c) && endOf(c) >= asOf && endOf(c) <= in30);
+  // [2026-11-30 12:30 AM Nguyễn Văn Thủy] HD — GĐ11: hợp đồng khai "Báo trước (ngày)" thì nhắc theo số ngày đó, không thì 30 ngày (đóng góp)
+  const hanNhac = (c: { x: Record<string, unknown> }) => { const n = Number(c.x.renewNoticeDays ?? 0); return n > 0 ? new Date(Date.parse(asOf) + n * 86400000).toISOString().slice(0, 10) : in30; };
+  const expiring = activeC.filter((c) => endOf(c) && endOf(c) >= asOf && endOf(c) <= hanNhac(c));
   if (expired.length) items.push({ key: 'contract_expired', level: 'warn', text: 'Hợp đồng đã hết hạn chưa thanh lý', count: expired.length, path: '/mua-hang/hop-dong' });
-  if (expiring.length) items.push({ key: 'contract_expiring', level: 'info', text: 'Hợp đồng hết hạn trong 30 ngày tới', count: expiring.length, path: '/mua-hang/hop-dong' });
+  if (expiring.length) items.push({ key: 'contract_expiring', level: 'info', text: 'Hợp đồng sắp hết hạn (trong số ngày báo trước, mặc định 30)', count: expiring.length, path: '/mua-hang/hop-dong' });
   // [2026-11-29 08:30 PM Nguyễn Văn Thủy] HD — GĐ7 tài liệu 30: kỳ thanh toán hợp đồng đến / quá hạn; hợp đồng, phụ lục, đăng ký áp dụng chờ duyệt (đóng góp)
   {
     const soonTo = new Date(Date.parse(asOf) + ctx.settings.warnDays * 86400000).toISOString().slice(0, 10);

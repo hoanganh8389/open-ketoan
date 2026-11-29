@@ -148,7 +148,7 @@ function TongQuan({ code, credit, months, docs, allDocs, units, onOpen, onReceip
           </tbody></table>
         ) : <div className="muted" style={{ fontSize: 12 }}>Không có đơn đang chờ giao.</div>}
         <h4 className="mh-h4" style={{ marginTop: 14 }}>Hạn mức công nợ</h4>
-        {credit ? <UsageBar s={credit} /> : <div className="muted" style={{ fontSize: 12 }}>Chưa khai hạn mức — mở hợp đồng › Giá mua và chính sách (hoặc thẻ "Không theo hợp đồng") › + Thêm chính sách › Hạn mức công nợ.</div>}
+        {credit ? <UsageBar s={credit} /> : <div className="muted" style={{ fontSize: 12 }}>Chưa khai hạn mức — mở hợp đồng › bước Điều khoản hợp đồng › ô Hạn mức công nợ (NCC chưa có hợp đồng: thẻ "Không theo hợp đồng").</div>}
         <h4 className="mh-h4" style={{ marginTop: 14 }}>Mua theo tháng (trước thuế)</h4>
         {months.length ? <div className="mh-bars">{months.map((m) => <div key={m.month} title={`${m.month}: ${vnd(m.amount)}`}><span style={{ height: `${(m.amount / max) * 100}%` }} /><small>{m.month.slice(5)}/{m.month.slice(2, 4)}</small></div>)}</div> : <div className="muted" style={{ fontSize: 12 }}>Chưa có phiếu nhập đã duyệt.</div>}
       </div>

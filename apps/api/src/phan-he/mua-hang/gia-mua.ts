@@ -63,6 +63,18 @@ const descOf = (x: { contractCode?: string; unit: string; price?: number | null;
   x.validFrom || x.validTo ? `hiệu lực ${dmyOf(x.validFrom) || '…'} → ${dmyOf(x.validTo) || '…'}` : '',
   x.contractCode ? `hợp đồng ${x.contractCode}` : '', x.nccSku ? `mã NCC ${x.nccSku}` : '', x.nccName ? `tên NCC ${x.nccName}` : '', x.note ? `ghi chú: ${x.note}` : '', x.isActive === false ? 'ngừng áp' : '',
 ].filter(Boolean).join(', ');
+// [2026-11-30 12:30 AM Nguyễn Văn Thủy] HD — GĐ11: giá mua MỘT NGUỒN — giá đã khai ngoài hợp đồng của NCC đưa vào hợp đồng (gắn số hợp đồng cho chính dòng đó,
+// không khai lại); hợp đồng có danh sách mã thì mã tự thêm vào hàng hoá hợp đồng (đóng góp)
+export async function adoptPricesToContract(trx: Db, tenantId: string, actor: string, code: string, partnerCode: string): Promise<{ moved: number; skus: string[] }> {
+  const rows = await trx.selectFrom('supplier_products').select(['id', 'sku']).where('tenant_id', '=', tenantId).where('partner_code', '=', partnerCode).where('is_active', '=', true)
+    .where((eb) => eb.or([eb('contract_code', '=', ''), eb('contract_code', 'is', null)])).execute();
+  if (!rows.length) return { moved: 0, skus: [] };
+  const skus = [...new Set(rows.map((r) => r.sku))];
+  await ensureContractItems(trx, tenantId, code, skus, 'Đưa giá vào hợp đồng');
+  await trx.updateTable('supplier_products').set({ contract_code: code, updated_by: actor, updated_at: new Date() }).where('tenant_id', '=', tenantId).where('id', 'in', rows.map((r) => r.id)).execute();
+  return { moved: rows.length, skus };
+}
+
 export async function saveSupplierProducts(trx: Db, tenantId: string, actor: string, items: SupplierProductInput[], isDemo = false): Promise<{ added: number; updated: number; changes: SupplierChange[] }> {
   // Hai dòng cùng NCC × mã × ĐVT × hiệu lực trong một lần lưu: báo ngay (không âm thầm ghi đè nhau).
   const seen = new Map<string, number>();

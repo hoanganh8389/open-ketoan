@@ -201,6 +201,14 @@ Giữ khung ERP: thanh trái, thẻ, mã màn, màu, Inter 13px. Nguyên tắc: 
 - [x] Bước *Kỳ thanh toán* của hợp đồng chạy thật cho mọi loại có kỳ (0192): nút **Lập yêu cầu TT** từng kỳ (dùng hộp yêu cầu thanh toán CN05 sẵn có, hiện số yêu cầu đã lập) · **Kỳ đặt cọc** (thuê: thêm một kỳ đúng tiền cọc) · **Nghiệm thu** từng kỳ (cờ DM19 *Nghiệm thu từng kỳ*: dịch vụ, vận chuyển, trưng bày, marketing — cần biên bản; chưa nghiệm thu thì không lập yêu cầu thanh toán, có yêu cầu rồi không bỏ nghiệm thu) · **Đối soát** từng kỳ (cờ *Đối soát từng kỳ*: sàn TMĐT, hợp tác — doanh thu, phí gợi ý theo % phí của hợp đồng, khấu trừ khác → còn thu). Lưu lại lịch giữ nghiệm thu / đối soát theo số kỳ
 - [ ] **Cần KTT chốt**: đối soát sàn hiện chỉ ghi nhận số (chưa tự ghi sổ). Hạch toán phí sàn / doanh thu sàn (TK nào, ghi lúc đối soát hay lúc nhận tiền) và hoàn cọc thuê (phiếu thu) — chốt rồi mới tự sinh bút toán
 
+### GĐ11 — Khai là dùng (30/11/2026, theo góp ý demo)
+<!-- [2026-11-30 12:30 AM Nguyễn Văn Thủy] HD — demo: giá khai ở mặt hàng "lòi ra không hợp đồng", hạn mức 3 chỗ, nhiều ô chỉ ghi chú (đóng góp) -->
+- [x] Giá mua một nguồn: Thêm mặt hàng bước 3 có cột Hợp đồng (tự chọn hợp đồng đang hiệu lực của NCC, mã tự vào hàng hoá); bước Giá mua của hợp đồng có **Đưa N mã vào hợp đồng** (POST `/purchase/contracts/adopt-prices` gắn số hợp đồng cho chính dòng giá — khoá `supplier_products_uniq` không phân biệt hợp đồng nên không trùng)
+- [x] Hạn mức công nợ một ô "cả hợp đồng" (nhập thẳng, vẫn là chính sách credit_limit); bỏ ô "tối đa mỗi đơn vị"; hạn mức đơn vị ở Đăng ký ≤ hạn mức cả hợp đồng (máy chủ chặn)
+- [x] Ô chỉ ghi chú (giao hàng, vận chuyển, phạt, lãi chậm, ghi chú đổi trả, người ký, đơn vị ký, người phụ trách) bỏ khỏi form → dòng Điều khoản khác (dữ liệu cũ tự chuyển khi lưu)
+- [x] Làm cho có tác dụng: Đổi trả trong N ngày (kiểm tra `doi-tra`), Báo trước (ngày) (việc cần làm sắp hết hạn); Hạn mức mỗi giao dịch chỉ hiện ở hồ sơ mua lẻ
+- [x] Dấu ✓ bước đúng (Kỳ TT / Đăng ký / Phụ lục không còn ✓ theo số chứng từ); Đăng ký đơn vị gọn (hạn mức mua / đặt hàng sau nút, chính sách công nợ không hiện như chính sách chọn)
+
 ### GĐ10 — Chuyển đổi và nghiệm thu
 <!-- [2026-11-29 11:30 PM Nguyễn Văn Thủy] HD — GĐ10 đợt 1 theo kết quả MH36 trên dev 29/11 (48 phiếu: 16 thiếu hợp đồng, 3 lệch giá, còn lại 0) (đóng góp) -->
 - [x] Phiếu **nội bộ** không cần hợp đồng: NCC loại Nội bộ hoặc MST cùng 10 số gốc với công ty → không báo `hd.thieu`, MH36 bỏ qua (đếm riêng), ô hợp đồng trên phiếu không bắt chọn (`internalPartners`, GET `/purchase/internal-partner/:code`)

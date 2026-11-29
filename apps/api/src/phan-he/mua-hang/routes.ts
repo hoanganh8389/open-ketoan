@@ -25,7 +25,7 @@ import { readLog, logEvents } from './log.js';
 import { contractExecutionByUnit, contractPendingList, brandBranchUsage, costAllocation, creditOverview, dueList, giftLedger, lotStock, orderReconcileReport, purchaseSummary, purchaseTodo, realCost, rebateOverview, rebatePreview, contractExecution, contractPriceCheck, policyExecution } from './reports.js';
 import { ATTACHMENT_KINDS, addAttachment, deleteAttachment, listAttachments, readAttachment, supplierBrandList, supplierList, supplierProfile } from './ncc.js';
 import { purchaseSchema } from './csdl.js';
-import { deleteSupplierProduct, listSupplierProducts, productCost, saveSupplierProducts, supplierProductSchema, unitsOf } from './gia-mua.js';
+import { adoptPricesToContract, deleteSupplierProduct, listSupplierProducts, productCost, saveSupplierProducts, supplierProductSchema, unitsOf } from './gia-mua.js';
 import { purchaseService } from './service.js';
 import { stockLedgerBySku, stockOnHandBySku } from './bao-cao-kho.js';
 import { saveVariantSeparate, variantOverview, variantSeparate } from './bien-the.js';
@@ -355,6 +355,28 @@ export const routesTsWriteActions: AnyActionDef[] = [
       const partners = [...new Set(input.rows.map((r) => r.partnerCode ?? ''))];
       await logEvents(a.tenantId, partners.map((pc) => ({ event: 'supplier_products', docNo: '', user: a.actorName, data: { partnerCode: pc || undefined, added: out.added, updated: out.updated, skus: [...new Set(input.rows.filter((r) => (r.partnerCode ?? '') === pc).map((r) => r.sku))], rows: input.rows.filter((r) => (r.partnerCode ?? '') === pc).slice(0, 30).map((r) => `${r.sku} ${r.unit}${r.price !== null && r.price !== undefined ? ` ${r.price.toLocaleString('vi-VN')}đ` : ''}${r.isActive ? '' : ' (bỏ)'}`), changes: out.changes.filter((c) => (c.partnerCode ?? '') === pc).slice(0, 100), contractCodes: [...new Set(input.rows.filter((r) => (r.partnerCode ?? '') === pc).map((r) => r.contractCode ?? '').filter(Boolean))] } })));
       return { added: out.added, updated: out.updated };
+    },
+  }),
+  // [2026-11-30 12:30 AM Nguyễn Văn Thủy] HD — GĐ11: đưa giá ngoài hợp đồng của NCC vào hợp đồng (một nguồn giá, không khai lại) (đóng góp)
+  defineAction({
+    id: 'mua-hang.purchase.contract-adopt-prices', title: 'Đưa giá mua đã khai ngoài hợp đồng của NCC vào hợp đồng (gắn số hợp đồng cho các dòng giá đó; mã tự thêm vào hàng hoá hợp đồng nếu hợp đồng có danh sách mã)', tags,
+    permission: 'catalog:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    input: z.object({ code: z.string().min(1) }), output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/contracts/adopt-prices' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'contract', objectId: (i) => i.code },
+    handler: async (ctx, input) => {
+      const a = ctx.legacyAuth;
+      const out = await sameTx(ctx.data.tx, async (trx) => {
+        const hd = await trx.selectFrom('dimensions').select(['extra']).where('tenant_id', '=', a.tenantId).where('kind', '=', 'contract').where('code', '=', input.code).executeTakeFirst();
+        const x = (hd?.extra ?? {}) as Record<string, unknown>;
+        if (!hd) throw Errors.notFound(`hợp đồng ${input.code}`);
+        if (x.status === 'cancelled' || x.status === 'liquidated') throw Errors.validation(`Hợp đồng ${input.code} đã huỷ / thanh lý — không đưa giá vào`);
+        const ncc = String(x.partnerCode ?? '');
+        if (!ncc) throw Errors.validation(`Hợp đồng ${input.code} chưa có nhà cung cấp`);
+        return adoptPricesToContract(trx, a.tenantId, a.actorName, input.code, ncc);
+      });
+      if (out.moved) await logEvents(a.tenantId, [{ event: 'supplier_products', docNo: input.code, user: a.actorName, data: { contractCode: input.code, adopted: out.moved, skus: out.skus } }]);
+      return out;
     },
   }),
   defineAction({

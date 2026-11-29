@@ -102,7 +102,12 @@ function DangKyForm({ contract, value, daCo, onClose }: { contract: ContractRow;
   const set = (p: Partial<Form>) => setV({ ...v, ...p });
   const branches = useBranches().data ?? [];
   const pol = useQuery({ queryKey: ['mua-hang', 'policies-raw'], queryFn: () => api.get<Policy[]>(`${P}/policies`) });
-  const khung = (pol.data ?? []).filter((p) => p.scope.contractCode === contract.code);
+  // [2026-11-30 12:30 AM Nguyễn Văn Thủy] HD — GĐ11: form gọn — hạn mức đơn vị ≤ hạn mức cả hợp đồng; hạn mức mua / đặt hàng ẩn sau nút; hạn TT trống = theo hợp đồng (đóng góp)
+  const cuaHd = (pol.data ?? []).filter((p) => p.scope.contractCode === contract.code && p.isActive);
+  const khung = cuaHd.filter((p) => p.kind !== 'credit_limit' && p.kind !== 'payment_term');
+  const hmHd = cuaHd.filter((p) => p.kind === 'credit_limit').map((p) => Number((p.rule as { limit?: number }).limit ?? 0)).filter((n) => n > 0).sort((a, z) => z - a)[0] ?? null;
+  const capHm = contract.branchCreditMax ?? hmHd;
+  const [themHm, setThemHm] = useState(Boolean(value.purchaseLimit || value.orderLimit));
   const [canh, setCanh] = useState<string[]>([]);
   const ghi = useMutation({
     mutationFn: () => api.put<{ id: string; warnings: string[] }>(`${P}/contract-applications`, { ...v, allocatedValue: v.allocatedValue || null, creditLimit: v.creditLimit || null, purchaseLimit: v.purchaseLimit || null, orderLimit: v.orderLimit || null }),
@@ -110,10 +115,10 @@ function DangKyForm({ contract, value, daCo, onClose }: { contract: ContractRow;
     onError: (e) => ghiLoiForm('purchase/contract-applications', [errorText(e)], { key: `${contract.code}/${v.branchCode}`, code: 'HD-DK-GHI' }),
   });
   const chon = branches.filter((b) => (!contract.branchCodes.length || contract.branchCodes.includes(b.code)) && (b.code === v.branchCode || !daCo.includes(b.code)));
-  const vuotKhung = Boolean(contract.branchCreditMax && (v.creditLimit ?? 0) > contract.branchCreditMax);
+  const vuotKhung = Boolean(capHm && (v.creditLimit ?? 0) > capHm);
   const [daBam, setDaBam] = useState(false);
   const loiDv = daBam && !v.branchCode ? 'Chọn đơn vị' : null;
-  const loiHm = vuotKhung ? `Tối đa ${vnd(contract.branchCreditMax)} đ (khung HO)` : null;
+  const loiHm = vuotKhung ? `Tối đa ${vnd(capHm)} đ (${contract.branchCreditMax ? 'khung HO' : 'hạn mức cả hợp đồng'})` : null;
   const loiNgay = v.validFrom && v.validTo && v.validTo < v.validFrom ? 'Phải từ ngày áp dụng từ trở đi' : null;
   const thieu = !v.branchCode ? 'Chọn đơn vị' : loiHm || loiNgay ? 'Sửa ô báo đỏ' : '';
   return (
@@ -127,21 +132,23 @@ function DangKyForm({ contract, value, daCo, onClose }: { contract: ContractRow;
         </select>
       </Field>
       <Field label="Giá trị phân bổ (chưa thuế)" tip="Phần giá trị hợp đồng giao cho đơn vị; tổng các đơn vị không vượt giá trị hợp đồng khi hợp đồng là hạn mức cứng"><NumInput value={v.allocatedValue ?? 0} decimals={0} onChange={(n) => set({ allocatedValue: n || null })} /></Field>
-      <Field label="Hạn mức công nợ" error={loiHm} tip="Dư nợ phải trả tối đa của đơn vị theo hợp đồng (bỏ trống = không đặt)"><NumInput value={v.creditLimit ?? 0} decimals={0} onChange={(n) => set({ creditLimit: n || null })} /></Field>
-      <Field label="Hạn mức mua hàng / kỳ" tip="Tổng giá trị nhập tối đa trong một kỳ (bỏ trống = không đặt)">
-        <div style={{ display: 'flex', gap: 4 }}><NumInput value={v.purchaseLimit ?? 0} decimals={0} onChange={(n) => set({ purchaseLimit: n || null })} />
-          <select className="select input" style={{ width: 90 }} value={v.purchasePeriod} onChange={(e) => set({ purchasePeriod: e.target.value })}>{Object.entries(KY).map(([k, l]) => <option key={k} value={k}>/ {l}</option>)}</select></div>
-      </Field>
-      <Field label="Hạn mức đặt hàng" tip="Giá trị đơn đặt chưa nhận + đang chờ duyệt tối đa (bỏ trống = không đặt)"><NumInput value={v.orderLimit ?? 0} decimals={0} onChange={(n) => set({ orderLimit: n || null })} /></Field>
-      <Field label="Hạn thanh toán (ngày)"><NumInput value={v.paymentTermDays ?? 0} decimals={0} onChange={(n) => set({ paymentTermDays: n || null })} /></Field>
+      <Field label="Hạn mức công nợ" error={loiHm} tip={`Dư nợ phải trả tối đa của đơn vị theo hợp đồng (bỏ trống = không đặt)${capHm ? ` — không vượt ${vnd(capHm)} đ` : ''}`}><NumInput value={v.creditLimit ?? 0} decimals={0} onChange={(n) => set({ creditLimit: n || null })} /></Field>
+      <Field label="Hạn thanh toán (ngày)" tip="Trống = theo điều khoản thanh toán của hợp đồng; nhập khi đơn vị này được hạn khác"><NumInput value={v.paymentTermDays ?? 0} decimals={0} onChange={(n) => set({ paymentTermDays: n || null })} /></Field>
+      {themHm ? <>
+        <Field label="Hạn mức mua hàng / kỳ" tip="Tổng giá trị nhập tối đa trong một kỳ (bỏ trống = không đặt)">
+          <div style={{ display: 'flex', gap: 4 }}><NumInput value={v.purchaseLimit ?? 0} decimals={0} onChange={(n) => set({ purchaseLimit: n || null })} />
+            <select className="select input" style={{ width: 90 }} value={v.purchasePeriod} onChange={(e) => set({ purchasePeriod: e.target.value })}>{Object.entries(KY).map(([k, l]) => <option key={k} value={k}>/ {l}</option>)}</select></div>
+        </Field>
+        <Field label="Hạn mức đặt hàng" tip="Giá trị đơn đặt chưa nhận + đang chờ duyệt tối đa (bỏ trống = không đặt)"><NumInput value={v.orderLimit ?? 0} decimals={0} onChange={(n) => set({ orderLimit: n || null })} /></Field>
+      </> : <div className="field"><label>&nbsp;</label><button type="button" className="btn btn-sm" style={{ alignSelf: 'flex-start', width: 'auto' }} title="Giới hạn giá trị nhập trong tuần / tháng / quý, hoặc giá trị đơn đặt đang mở của đơn vị" onClick={() => setThemHm(true)}>+ Hạn mức mua / đặt hàng</button></div>}
       <Field label="Áp dụng từ"><input className="input" type="date" value={v.validFrom ?? ''} min={contract.startDate ?? undefined} max={contract.endDate ?? undefined} onChange={(e) => set({ validFrom: e.target.value || null })} /></Field>
       <Field label="Áp dụng đến" error={loiNgay}><input className="input" type="date" value={v.validTo ?? ''} min={contract.startDate ?? undefined} max={contract.endDate ?? undefined} onChange={(e) => set({ validTo: e.target.value || null })} /></Field>
-      <div className="field full">
+      {khung.length > 0 && <div className="field full">
         <label>Chính sách áp dụng (trong khung hợp đồng)</label>
-        {khung.length ? <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>{khung.map((p) => (
+        <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>{khung.map((p) => (
           <label key={p.code} className="checkbox" title={p.name}><input type="checkbox" checked={v.policyCodes.includes(p.code)} onChange={(e) => set({ policyCodes: e.target.checked ? [...v.policyCodes, p.code] : v.policyCodes.filter((c) => c !== p.code) })} /> {p.code} — {p.name}</label>
-        ))}</div> : <span className="muted" style={{ fontSize: 12 }}>Hợp đồng chưa có chính sách (khai ở bước Giá mua và chính sách).</span>}
-      </div>
+        ))}</div>
+      </div>}
       <Field label="Ghi chú" full><input className="input" value={v.note} onChange={(e) => set({ note: e.target.value })} /></Field>
     </Modal>
   );

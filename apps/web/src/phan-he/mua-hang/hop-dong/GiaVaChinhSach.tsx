@@ -6,10 +6,11 @@
  * Không viết lại bảng hay form: chỉ ghép các thành phần có sẵn.
  */
 import { useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api, errorText } from '@/lib/api';
 import type { Policy, PolicyKind } from '@bizcity/mua-hang-domain';
 import { Loading } from '@/components/ui';
-import { useMuaHang } from '../du-lieu';
+import { P, purchaseApi, useMuaHang } from '../du-lieu';
 import { PolicyForm, newPolicy } from '../chinh-sach/PolicyForm';
 import { CONTRACT_KINDS, PolicyBlock } from '../chinh-sach/PolicyBlock';
 import { BangGiaMua } from '../thanh-phan/BangGiaMua';
@@ -17,6 +18,28 @@ import { CongNoDieuKhoan, DIEU_KHOAN_TT } from './CongNoDieuKhoan';
 
 /** Chính sách mua của hợp đồng / ngoài hợp đồng: bỏ công nợ + điều khoản thanh toán (là điều khoản, khai ở khối riêng). */
 const KINDS = CONTRACT_KINDS.filter((k) => !DIEU_KHOAN_TT.includes(k));
+
+// [2026-11-30 12:30 AM Nguyễn Văn Thủy] HD — GĐ11: giá NCC đã khai ngoài hợp đồng (vd ở Thêm mặt hàng) — một nút đưa vào hợp đồng, không khai lại (đóng góp)
+function DuaGiaVaoHd({ partnerCode, contractCode, onDone }: { partnerCode: string; contractCode: string; onDone: () => void }) {
+  const qc = useQueryClient();
+  const [bao, setBao] = useState('');
+  const q = useQuery({ queryKey: ['mua-hang', 'supplier-products', partnerCode, ''], queryFn: () => purchaseApi.supplierProducts({ partnerCode, withGeneral: true }) });
+  const ngoai = (q.data?.rows ?? []).filter((x) => x.partnerCode === partnerCode && !x.contractCode && x.isActive !== false);
+  const ma = new Set(ngoai.map((x) => x.sku)).size;
+  const dua = useMutation({
+    mutationFn: () => api.post<{ moved: number; skus: string[] }>(`${P}/contracts/adopt-prices`, { code: contractCode }),
+    onSuccess: (r) => { setBao(`Đã đưa ${r.moved} dòng giá (${r.skus.length} mã) vào hợp đồng ${contractCode}.`); void qc.invalidateQueries({ queryKey: ['mua-hang'] }); onDone(); },
+    onError: (e) => setBao(errorText(e)),
+  });
+  if (!ngoai.length && !bao) return null;
+  return (
+    <div className="alert alert-info row" style={{ gap: 8, alignItems: 'center', marginBottom: 8, flexWrap: 'wrap' }}>
+      {ngoai.length ? <><span>NCC đã có giá <b>{ma} mã</b> khai ngoài hợp đồng (vd lúc thêm mặt hàng). Đưa vào hợp đồng này để phiếu theo hợp đồng dùng luôn, không phải khai lại.</span>
+        <button type="button" className="btn btn-sm btn-primary" disabled={dua.isPending} title={dua.isPending ? 'Đang đưa giá vào…' : `Gắn số hợp đồng ${contractCode} cho ${ngoai.length} dòng giá đó (giá giữ nguyên); hợp đồng có danh sách mã thì mã tự thêm vào bước Hàng hoá`} onClick={() => dua.mutate()}>Đưa {ma} mã vào hợp đồng</button></> : null}
+      {bao && <span>{bao}</span>}
+    </div>
+  );
+}
 
 export function GiaVaChinhSach({ partnerCode, contractCode, brands, skus, start, end, readOnly, gomThue }: {
   partnerCode: string; contractCode: string; /** Hợp đồng ghi giá gồm thuế. */ gomThue?: boolean; brands?: string[]; start?: string; end?: string;
@@ -38,13 +61,14 @@ export function GiaVaChinhSach({ partnerCode, contractCode, brands, skus, start,
       {!contractCode && <div style={{ gridColumn: '1 / -1' }}><CongNoDieuKhoan partnerCode={partnerCode} contractCode="" readOnly={readOnly} /></div>}
       <section className="hd-box">
         <h4 className="mh-h4">Giá mua <span className="muted" style={{ fontWeight: 400 }}>(NCC × mã × ĐVT{contractCode ? ', thuộc hợp đồng' : ''})</span></h4>
-        <fieldset disabled={readOnly} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+        {contractCode && !readOnly && <DuaGiaVaoHd partnerCode={partnerCode} contractCode={contractCode} onDone={reload} />}
+        <fieldset disabled={readOnly} title={readOnly ? 'Hợp đồng đã thanh lý — chỉ xem' : undefined} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
           <BangGiaMua partnerCode={partnerCode} contractCode={contractCode} gomThue={gomThue} brands={brands} skus={skus} data={mh} onChanged={reload} />
         </fieldset>
       </section>
       <section className="hd-box">
         <h4 className="mh-h4">Chính sách mua <span className="muted" style={{ fontWeight: 400 }}>(chiết khấu, khuyến mại, thưởng, lô / hạn dùng — phiếu tự áp; công nợ &amp; hạn thanh toán khai riêng)</span></h4>
-        <fieldset disabled={readOnly} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+        <fieldset disabled={readOnly} title={readOnly ? 'Hợp đồng đã thanh lý — chỉ xem' : undefined} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
           <PolicyBlock policies={policies} kinds={KINDS} onAdd={(k) => add(k)} onEdit={(p) => setPol(p)} />
         </fieldset>
       </section>

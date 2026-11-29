@@ -115,3 +115,15 @@ Loại hợp đồng có *đăng ký áp dụng* (mua hàng hoá, bán, dịch v
 - Loại có **nghiệm thu** (dịch vụ, vận chuyển, trưng bày, marketing): bấm **Nghiệm thu**, ghi số biên bản — chưa nghiệm thu thì không lập được yêu cầu thanh toán.
 - Loại có **đối soát** (sàn TMĐT, hợp tác): bấm **Đối soát**, nhập doanh thu, phí (gợi ý theo % phí trong Thông tin riêng của hợp đồng), khấu trừ khác → còn thu.
 - Thuê có cọc: khi sửa kỳ bấm **Kỳ đặt cọc** để thêm kỳ đúng tiền cọc.
+
+## Khai là dùng: giá, hạn mức, đổi trả
+
+<!-- [2026-11-30 12:30 AM Nguyễn Văn Thủy] HD — tài liệu 30 GĐ11 (đóng góp) -->
+
+Mỗi thứ khai **một nơi**, và ô nào trên hợp đồng cũng được phần mềm dùng.
+- **Giá mua:** khai ở Thêm mặt hàng (bước Khai báo giá mua) mà NCC có hợp đồng đang hiệu lực → cột **Hợp đồng** tự chọn hợp đồng đó, giá gắn hợp đồng, mã tự vào hàng hoá hợp đồng. NCC chưa có hợp đồng → giá "chưa theo hợp đồng"; lập hợp đồng sau thì ở bước **Giá mua và chính sách** bấm **Đưa N mã vào hợp đồng** (giá giữ nguyên, không khai lại).
+- **Hạn mức công nợ:** một ô **Hạn mức công nợ (cả hợp đồng)** ở bước Điều khoản — gõ số rồi Ghi. Chia cho chi nhánh ở bước **Đăng ký áp dụng**; hạn mức đơn vị không vượt số cả hợp đồng.
+- **Đổi trả:** *tối đa % giá trị* (vượt → cảnh báo / chặn) và *trong N ngày* (phiếu trả quá N ngày kể từ phiếu nhập gốc → cảnh báo / chặn). Mức ở Cài đặt mua hàng (MH12).
+- **Báo trước (ngày)** (hợp đồng có gia hạn): việc cần làm báo sắp hết hạn trước số ngày này (trống = 30).
+- **Điều khoản khác:** văn bản ghi trên hợp đồng (giao hàng, phạt, lãi chậm, người ký…), không tác động tính toán. Hợp đồng cũ có các ô này thì nội dung tự hiện thành dòng Điều khoản khác.
+- **Đăng ký đơn vị:** hạn thanh toán trống = theo hợp đồng; hạn mức mua / kỳ, đặt hàng ở nút **+ Hạn mức mua / đặt hàng**.

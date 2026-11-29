@@ -593,6 +593,13 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
         const tra = docs.filter((d) => cuaHd(d) && d.kind === 'return').reduce((t, d) => t + (d.totals?.beforeTax ?? 0), 0) + calc.beforeTax;
         if (nhap > 0 && (tra / nhap) * 100 > pct) issues.push({ rule: 'doi-tra', text: `Trả hàng theo hợp đồng ${doc.contractCode} lên ${((tra / nhap) * 100).toFixed(1)}% giá trị đã nhập — vượt tỷ lệ đổi trả ${pct}% của hợp đồng` });
       }
+      // [2026-11-30 12:30 AM Nguyễn Văn Thủy] HD — GĐ11 "khai là dùng": Đổi trả trong N ngày — phiếu trả quá N ngày kể từ phiếu nhập gốc (đóng góp)
+      const soNgay = Number(terms.returnDays ?? 0);
+      if (doc.kind === 'return' && soNgay > 0 && doc.refIds?.length) {
+        const goc = docs.filter((d) => doc.refIds!.includes(d.id) && (d.kind === 'receipt' || d.kind === 'exchange')).map((d) => d.docDate.slice(0, 10)).sort()[0];
+        const qua = goc ? Math.round((Date.parse(doc.docDate.slice(0, 10)) - Date.parse(goc)) / 86_400_000) : 0;
+        if (goc && qua > soNgay) issues.push({ rule: 'doi-tra', text: `Trả hàng sau ${qua} ngày kể từ phiếu nhập ${goc.split('-').reverse().join('/')} — hợp đồng ${doc.contractCode} chỉ cho đổi trả trong ${soNgay} ngày` });
+      }
     }
   }
   checks = applyControls(checks, settings.controls ?? controlsOf({}), issues);

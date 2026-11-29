@@ -123,10 +123,17 @@ export function HopDongMuaPage({ embedded, partner, allTypes }: { embedded?: boo
 const empty = (partnerCode = '', type = 'goods_supplier'): ContractInput & { code: string } => ({ code: '', type, signingUnit: '', owner: '', valueMode: 'estimate', otherTerms: [], autoRenew: false, custom: {}, returnPct: null, returnDays: null, deposit: null, branchCreditMax: null, txLimit: null, renewNoticeDays: null,
   name: '', partnerCode, status: 'active', branchCodes: [], brandCodes: [], skus: [], note: '', signedDate: today(), startDate: today(), endDate: null, value: null, pricesIncludeVat: false, vatRate: null,
   signerSeller: '', signerBuyer: '', deliveryPlace: '', freightBy: '', returnTerms: '', penaltyPct: null, lateInterestPct: null, liquidatedDate: null, liquidationNote: '' });
-const fromRow = (c: ContractRow): ContractInput & { code: string } => ({ code: c.code, type: c.type, signingUnit: c.signingUnit, owner: c.owner, valueMode: c.valueMode, otherTerms: c.otherTerms, autoRenew: c.autoRenew, custom: c.custom,
+// [2026-11-30 12:30 AM Nguyễn Văn Thủy] HD — GĐ11 "khai là dùng": ô chỉ để ghi chú (địa điểm giao, vận chuyển, phạt, lãi chậm, ghi chú đổi trả, người ký, đơn vị ký,
+// người phụ trách) phần mềm không dùng → bỏ khỏi form; nội dung cũ chuyển thành dòng Điều khoản khác (lưu lần sau), không mất (đóng góp)
+const ghiChuCu = (c: ContractRow): { title: string; content: string }[] => ([
+  ['Người ký bên bán', c.signerSeller], ['Người ký bên mua', c.signerBuyer], ['Đơn vị ký', c.signingUnit], ['Người phụ trách', c.owner], ['Địa điểm giao hàng', c.deliveryPlace],
+  ['Chi phí vận chuyển', c.freightBy === 'seller' ? 'Bên bán chịu' : c.freightBy === 'buyer' ? 'Bên mua chịu' : ''], ['Phạt vi phạm', c.penaltyPct ? `${c.penaltyPct}%` : ''],
+  ['Lãi chậm thanh toán', c.lateInterestPct ? `${c.lateInterestPct}%/năm` : ''], ['Đổi trả', c.returnTerms],
+] as [string, string][]).filter(([, x]) => x && x.trim()).filter(([t]) => !c.otherTerms.some((o) => o.title === t)).map(([title, content]) => ({ title, content }));
+const fromRow = (c: ContractRow): ContractInput & { code: string } => ({ code: c.code, type: c.type, signingUnit: '', owner: '', valueMode: c.valueMode, otherTerms: [...c.otherTerms, ...ghiChuCu(c)], autoRenew: c.autoRenew, custom: c.custom,
   returnPct: c.returnPct, returnDays: c.returnDays, deposit: c.deposit, branchCreditMax: c.branchCreditMax, txLimit: c.txLimit, renewNoticeDays: c.renewNoticeDays, name: c.name, partnerCode: c.partnerCode, status: c.status, branchCodes: c.branchCodes, brandCodes: c.brandCodes, skus: c.skus, note: c.note,
-  signedDate: c.signedDate, startDate: c.startDate, endDate: c.endDate, value: c.value, pricesIncludeVat: c.pricesIncludeVat, vatRate: c.vatRate, signerSeller: c.signerSeller, signerBuyer: c.signerBuyer, deliveryPlace: c.deliveryPlace, freightBy: c.freightBy as ContractInput['freightBy'],
-  returnTerms: c.returnTerms, penaltyPct: c.penaltyPct, lateInterestPct: c.lateInterestPct, liquidatedDate: c.liquidatedDate, liquidationNote: c.liquidationNote });
+  signedDate: c.signedDate, startDate: c.startDate, endDate: c.endDate, value: c.value, pricesIncludeVat: c.pricesIncludeVat, vatRate: c.vatRate, signerSeller: '', signerBuyer: '', deliveryPlace: '', freightBy: '',
+  returnTerms: '', penaltyPct: null, lateInterestPct: null, liquidatedDate: c.liquidatedDate, liquidationNote: c.liquidationNote });
 
 /** Đường dẫn trang một hợp đồng (số hợp đồng có "/" nên để ở tham số). */
 const MH_BASE = '/mua-hang/hop-dong';
@@ -239,7 +246,7 @@ function ChiTietHopDong() {
     : c.pricedItems === 0 ? 'Bước tiếp: khai giá mua (bước 4).'
     : c.status === 'active' ? 'Hợp đồng đã đủ thông tin, có thể lập đơn đặt hàng.' : 'Chuyển trạng thái "Đang hiệu lực" để đơn đặt hàng tự lấy hợp đồng này.';
   const giaText = c ? (c.skus.length ? `${c.pricedItems}/${c.skus.length}` : String(c.pricedItems)) : '';
-  const daXong = (b: Buoc) => !c ? false : b === 'thong-tin' ? true : b === 'hang-hoa' ? c.skus.length > 0 || c.brandCodes.length > 0 : b === 'dieu-khoan' ? Boolean(c.deliveryPlace || c.returnTerms || c.penaltyPct || c.freightBy) : b === 'gia' ? c.pricedItems > 0 : b === 'scan' ? c.status === 'liquidated' : c.documents > 0;
+  const daXong = (b: Buoc) => !c ? false : b === 'thong-tin' ? true : b === 'hang-hoa' ? c.skus.length > 0 || c.brandCodes.length > 0 : b === 'dieu-khoan' ? Boolean(c.returnPct || c.returnDays || c.deposit || c.otherTerms.length || ghiChuCu(c).length) : b === 'gia' ? c.pricedItems > 0 : b === 'scan' ? c.status === 'liquidated' : b === 'chung-tu' ? c.documents > 0 : false;
   const form = FORM_BUOC.includes(buoc);
   return (
     <>
@@ -293,30 +300,22 @@ function ChiTietHopDong() {
                   {['Điều khoản thanh toán', 'Hạn mức công nợ'].map((t) => <tr key={t}><td style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{t}</td><td className="muted" style={{ fontSize: 12.5 }}>Ghi hợp đồng xong thì khai tại đây</td></tr>)}
                 </tbody></table>
               </section>)}
-          {buoc === 'dieu-khoan' && <h4 className="mh-h4" style={{ marginTop: 6 }}>{laMua ? 'Giao nhận, đổi trả, phạt' : 'Điều khoản'}</h4>}
+          {buoc === 'dieu-khoan' && <h4 className="mh-h4" style={{ marginTop: 6 }}>{laMua ? 'Đổi trả' : 'Điều khoản'}</h4>}
           {form ? (
             <fieldset disabled={!editing} title={editing ? undefined : 'Đang xem — bấm Sửa (hoặc nhấp đúp) để sửa'} className={editing ? '' : 'view-plain'} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }} onDoubleClick={() => !editing && tt.sua && setEditing(true)}>
               {buoc === 'thong-tin' && <ThongTinHopDong v={v} set={set} isNew={isNew} khoaNcc={Boolean(params.get('ncc'))} branchList={branchList} khoaLoai={base === MH_BASE} coDuyet={tt.duyet} loi={daKiem ? loiO : undefined} />}
               {buoc === 'hang-hoa' && <HangTheoHopDong v={v} set={set} />}
               {buoc === 'dieu-khoan' && <div className="hd-grid">
-                <Field label="Địa điểm giao hàng"><input className="input" value={v.deliveryPlace} placeholder="vd Kho chi nhánh Nghệ An" onChange={(e) => set({ deliveryPlace: e.target.value })} /></Field>
-                <Field label="Chi phí vận chuyển">
-                  <select className="select input" value={v.freightBy} onChange={(e) => set({ freightBy: e.target.value as ContractInput['freightBy'] })}><option value="">— không ghi —</option><option value="seller">Bên bán chịu</option><option value="buyer">Bên mua chịu</option></select>
-                </Field>
-                <Field label="Phạt vi phạm (%)" tip="Tối đa 8% giá trị phần nghĩa vụ bị vi phạm (Điều 301 Luật Thương mại 2005)" error={phatLoi}><NumInput value={v.penaltyPct ?? 0} decimals={2} onChange={(n) => set({ penaltyPct: n || null })} /></Field>
-                <Field label="Lãi chậm thanh toán (%/năm)" tip="Lãi trên số tiền chậm trả (Điều 306 Luật Thương mại 2005)"><NumInput value={v.lateInterestPct ?? 0} decimals={2} onChange={(n) => set({ lateInterestPct: n || null })} /></Field>
-                <Field label="Đổi trả tối đa (% giá trị)" tip="Tỷ lệ tối đa giá trị hàng được đổi / trả trên giá trị đã mua — vd 20%"><NumInput value={v.returnPct ?? 0} decimals={2} onChange={(n) => set({ returnPct: n || null })} /></Field>
-                <Field label="Đổi trả trong (ngày)" tip="Số ngày kể từ ngày nhận hàng — vd 10 ngày"><NumInput value={v.returnDays ?? 0} decimals={0} onChange={(n) => set({ returnDays: n || null })} /></Field>
-                <Field label="Đổi trả" full><input className="input" value={v.returnTerms} placeholder="vd Đổi hàng lỗi, móp; trả hàng còn hạn dưới 60 ngày" onChange={(e) => set({ returnTerms: e.target.value })} /></Field>
-                {co?.group === 'purchase' && <Field label="Hạn mức mỗi giao dịch" tip="Đơn đặt / phiếu nhập (chưa thuế) vượt số này phải duyệt ngoại lệ — dùng cho hồ sơ mua lẻ HO khai sẵn (bỏ trống = không giới hạn)"><NumInput value={v.txLimit ?? 0} decimals={0} onChange={(n) => set({ txLimit: n || null })} /></Field>}
-                {co?.hasApplications && <Field label="Hạn mức công nợ tối đa mỗi đơn vị" tip="Khung HO: đơn vị đăng ký áp dụng không được khai hạn mức công nợ vượt số này (bỏ trống = không giới hạn)"><NumInput value={v.branchCreditMax ?? 0} decimals={0} onChange={(n) => set({ branchCreditMax: n || null })} /></Field>}
+                <Field label="Đổi trả tối đa (% giá trị)" tip="Phiếu trả hàng làm tổng trả vượt % này trên giá trị đã nhập theo hợp đồng → cảnh báo / chặn duyệt (mức ở Cài đặt mua hàng MH12)"><NumInput value={v.returnPct ?? 0} decimals={2} onChange={(n) => set({ returnPct: n || null })} /></Field>
+                <Field label="Đổi trả trong (ngày)" tip="Phiếu trả hàng lập quá số ngày này kể từ phiếu nhập gốc → cảnh báo / chặn duyệt"><NumInput value={v.returnDays ?? 0} decimals={0} onChange={(n) => set({ returnDays: n || null })} /></Field>
+                {v.type === 'retail' && <Field label="Hạn mức mỗi giao dịch" tip="Đơn đặt / phiếu nhập (chưa thuế) vượt số này phải duyệt ngoại lệ (bỏ trống = không giới hạn)"><NumInput value={v.txLimit ?? 0} decimals={0} onChange={(n) => set({ txLimit: n || null })} /></Field>}
                 {co?.hasDeposit && <Field label="Tiền đặt cọc" tip="Số tiền cọc theo hợp đồng"><NumInput value={v.deposit ?? 0} decimals={0} onChange={(n) => set({ deposit: n || null })} /></Field>}
                 {co?.hasRenewal && <>
                   <Field label="Gia hạn"><label className="checkbox"><input type="checkbox" checked={v.autoRenew} onChange={(e) => set({ autoRenew: e.target.checked })} /> Tự gia hạn khi hết hạn</label></Field>
-                  <Field label="Báo trước (ngày)" tip="Nhắc trước ngày hết hạn bao nhiêu ngày để gia hạn / thanh lý"><NumInput value={v.renewNoticeDays ?? 0} decimals={0} onChange={(n) => set({ renewNoticeDays: n || null })} /></Field>
+                  <Field label="Báo trước (ngày)" tip="Việc cần làm báo hợp đồng sắp hết hạn trước số ngày này (trống = 30 ngày)"><NumInput value={v.renewNoticeDays ?? 0} decimals={0} onChange={(n) => set({ renewNoticeDays: n || null })} /></Field>
                 </>}
                 <DieuKhoanKhac v={v} set={set} />
-                {laMua && <div className="muted full" style={{ fontSize: 12 }}>Chiết khấu, khuyến mại, thưởng: khai ở bước 4 Giá mua và chính sách.</div>}
+                {laMua && <div className="muted full" style={{ fontSize: 12 }}>Chiết khấu, khuyến mại, thưởng: bước 4. Điều khoản khác chỉ là văn bản ghi trên hợp đồng (giao hàng, phạt…), không tác động tính toán.</div>}
               </div>}
               {buoc === 'scan' && <>
                 <h4 className="mh-h4">Thanh lý hợp đồng <span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>(bấm Sửa để tích thanh lý)</span></h4>
@@ -465,8 +464,6 @@ export function ThongTinHopDong({ v, set, isNew, khoaNcc, branchList, khoaLoai, 
       <Field label="Hiệu lực từ (*)" error={loi.startDate}><input className="input" type="date" value={v.startDate ?? ''} onChange={(e) => set({ startDate: e.target.value || null })} /></Field>
       <Field label="Hiệu lực đến" tip="Trống = không thời hạn" error={loi.endDate}><input className="input" type="date" value={v.endDate ?? ''} onChange={(e) => set({ endDate: e.target.value || null })} /></Field>
       <BranchMultiSelect label="Chi nhánh áp dụng" value={v.branchCodes.join(',')} onChange={(x) => set({ branchCodes: x ? x.split(',') : [] })} branches={branchList} />
-      <Field label="Người ký bên bán" tip="Họ tên, chức vụ người đại diện ký của NCC"><input className="input" value={v.signerSeller} placeholder="vd Nguyễn Văn A — Giám đốc" onChange={(e) => set({ signerSeller: e.target.value })} /></Field>
-      <Field label="Người ký bên mua" tip="Họ tên, chức vụ người đại diện ký bên mình"><input className="input" value={v.signerBuyer} onChange={(e) => set({ signerBuyer: e.target.value })} /></Field>
       <Field label="Trạng thái" tip="Nháp: đang thương lượng — ghi xong bấm Gửi duyệt. Đang hiệu lực (đã duyệt): lập chứng từ theo hợp đồng được. Người có quyền duyệt ghi thẳng Đang hiệu lực được. Thanh lý ở bước Tệp, thanh lý">
         <select className="select input" value={v.status} disabled={v.status === 'liquidated' || v.status === 'pending' || v.status === 'cancelled' || (!coDuyet && v.status !== 'active')} title={v.status === 'pending' ? 'Đang chờ duyệt — dùng nút Duyệt / Từ chối' : v.status === 'cancelled' ? 'Hợp đồng đã huỷ' : v.status === 'liquidated' ? 'Hợp đồng đã thanh lý' : !coDuyet && v.status !== 'active' ? 'Hợp đồng mới ghi Nháp rồi bấm Gửi duyệt — người có quyền duyệt mới đặt Đang hiệu lực' : undefined} onChange={(e) => set({ status: e.target.value as ContractStatus })}>
           <option value="draft">Nháp</option>{(coDuyet || v.status === 'active') && <option value="active">Đang hiệu lực</option>}{v.status === 'liquidated' && <option value="liquidated">Đã thanh lý</option>}{v.status === 'pending' && <option value="pending">Chờ duyệt</option>}{v.status === 'cancelled' && <option value="cancelled">Đã huỷ</option>}
@@ -484,10 +481,6 @@ export function ThongTinHopDong({ v, set, isNew, khoaNcc, branchList, khoaLoai, 
       <Field label="Kiểu giá trị" tip="Dự kiến: chứng từ vượt giá trị chỉ cảnh báo. Hạn mức cứng: chặn chứng từ làm vượt giá trị hợp đồng">
         <select className="select input" value={v.valueMode} onChange={(e) => set({ valueMode: e.target.value as ContractInput['valueMode'] })}><option value="estimate">Dự kiến (cảnh báo khi vượt)</option><option value="cap">Hạn mức cứng (chặn khi vượt)</option></select>
       </Field>
-      <Field label="Đơn vị ký" tip="Đơn vị đứng tên ký hợp đồng (HO hoặc chi nhánh được uỷ quyền); trống = công ty">
-        <select className="select input" value={v.signingUnit} onChange={(e) => set({ signingUnit: e.target.value })}><option value="">Công ty</option>{(branchList ?? []).map((b) => <option key={b.code} value={b.code}>{b.code} · {b.name}</option>)}</select>
-      </Field>
-      <Field label="Người phụ trách" tip="Người theo dõi thực hiện hợp đồng"><input className="input" value={v.owner} placeholder="vd Kế toán mua hàng" onChange={(e) => set({ owner: e.target.value })} /></Field>
       <Field label="Ghi chú"><input className="input" value={v.note} placeholder="Phạm vi, hồ sơ kèm theo…" onChange={(e) => set({ note: e.target.value })} /></Field>
       {(loaiV?.flags.fields ?? []).length > 0 && <>
         <div className="field-title full">Thông tin riêng — {loaiV!.name}</div>

@@ -83,7 +83,7 @@ dangKyManHinh({
   thaoTac: {
     xem: xem('nha-cung-cap'),
     giaMua: { quyen: 'mua-hang:gia-mua-sua', nhan: 'Thêm / sửa / xoá mặt hàng & giá mua NCC', loai: 'ghi',
-      lenh: [L('POST', '/api/v1/purchase/supplier-products'), L('DELETE', '/api/v1/purchase/supplier-products/:id')] },
+      lenh: [L('POST', '/api/v1/purchase/supplier-products'), L('POST', '/api/v1/purchase/contracts/adopt-prices'), L('DELETE', '/api/v1/purchase/supplier-products/:id')] },
   },
 });
 dangKyManHinh({
