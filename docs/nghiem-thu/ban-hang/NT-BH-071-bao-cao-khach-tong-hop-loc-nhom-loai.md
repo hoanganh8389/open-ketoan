@@ -95,11 +95,22 @@ BH23 đã gộp đơn máy bán + phiếu BH10, voucher đã dùng, điểm, qu�
 | T3 | Dòng 0đ **không chương trình** (bill Z, hàng nội bộ, quà tặng tay nếu có) gom vào "Hàng 0đ khác"; quà có chương trình mà mã không gửi thuế (nằm ở bill Z) vẫn là **Quà KM** | (b) mọi dòng ở bill Z là "Hàng 0đ" | Quà KM quyết toán theo chương trình, không theo cách in bill |
 
 ## 7. Kết quả chạy
+<!-- [2026-11-30 12:23 AM Võ Hoàng] NGHIEM-THU — NT-BH-071: kết quả chạy (đóng góp) -->
 
-(điền sau khi chạy)
+| Lệnh / thử | Kết quả (30/11/2026, máy local) |
+|---|---|
+| `apps/api` `npx vitest run test/nt-bh-071-bao-cao-khach-tong-hop.test.ts` | **6/6** — khoá đúng các số §4 (quà 150.000 / 90.000 / 5.000; voucher 3 — 110.000, đã dùng 1 — 50.000, còn hạn 1 — 30.000, hết hạn 1 — 30.000; Mới / Cũ; lọc; khách × mặt hàng 4 lon, 3 lần, 250.000 / 300.000 / 287.500; kỳ 93 ngày → 400; BH22 thành viên + vãng lai = không lọc; 403) |
+| `apps/api` NT-BH-034, 031, 020 đổi điểm, 026, 050, 065, 067 | đạt; NT-BH-026 có một ca hỏng khi chạy chung lô, chạy riêng 10/10 — không liên quan (không đụng luồng bán) |
+| `modules/pos` `npx vitest run` | 210/210 (thêm `test/bao-cao-khach-tong-hop.test.ts` 13 ca) |
+| `modules/voucher`, `loyalty`, `phieu-ban` `npx vitest run` | 16/16, 35/35, 31/31 |
+| `bash scripts/kiem-chuan.sh` | ĐẠT |
+| `npm run typecheck` | chỉ các lỗi có sẵn (không ở tệp của phiếu này) |
+| `node scripts/moi-truong-dev.mjs --truoc-khi-day` | selfcheck đỏ mới do nhánh: **0**; còn R-FLOW-1 (dòng giữ chỗ) và R-FLOW-5 (đứng sau main) — việc của bước giữ chỗ / đẩy |
+| Thử giao diện (Docker local, bản gộp thử 068 + 070 + 071, Edge) | Số trên màn khớp số tính tay — xem `docs123/docs/module-pos/105-KET-QUA-THU-071.md` |
 
 ## 8. Lịch sử thay đổi
 
 | Ngày | Thay đổi |
 |---|---|
 | 29/11/2026 | Tạo phiếu theo chốt đề xuất 102 §7 (KH1–KH6, NK1–NK4 theo phương án đề xuất), phạm vi đợt 1 trong module |
+| 30/11/2026 | Code xong, test + thử giao diện; điền §7; chuyển **Chờ nghiệm thu** |
