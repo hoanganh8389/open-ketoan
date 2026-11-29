@@ -52,14 +52,17 @@
 | Form: hàng mua lọc HSD ⇄ `buy.items[].lotFilter`; quà theo đơn ⇄ `lotFilter` | mở lại đúng ô | `modules/pos/test/km-lo-hsd-form.test.ts` |
 
 ## 5. Chọn tạm, chờ Hoàng chốt
+<!-- [2026-11-29 01:45 PM Võ Hoàng] NGHIEM-THU — NT-BH-067 §5: Hoàng chốt 29/11 — T1–T5 giữ như đang làm (đóng góp) -->
+
+**Hoàng chốt 29/11/2026: T1–T5 giữ như đang làm** — T1 quà không xét lô; T2 lô hàng mua chỉ để đếm; T3 quà theo đơn chỉ cộng hàng thuộc lô khớp; T4 kênh sai → từ chối, báo ở ô Kênh bán; T5 BH20 trống kênh = Gần shop. T6 còn chờ chốt.
 
 | Mã | Chọn tạm | Phương án khác | Lý do chọn |
 |---|---|---|---|
-| T1 | **Quà Y** (Mua X tặng Y) và quà theo tổng đơn **không lọc lô** — quà xuất kho quà (KKM), Kernel tự phân lô hạn gần trước | (b) quà cũng có ô Lọc HSD, máy chủ dự phân lô ở kho quà và tặng đúng lô | Quà đi kho riêng (NT-BH-064 D1); lọc lô quà mà kho quà không đủ lô khớp thì không rõ tặng hay không — an toàn là giữ như cũ |
-| T2 | Dòng **hàng mua X** có lọc lô: chỉ dùng lô để **đếm** điều kiện mua, phiếu bán **không** tách / ghi lô cho dòng này (Kernel tự phân lô hạn gần trước — cùng thứ tự bộ tính đã dự) | (b) phiếu bán ghi lô cho dòng mua như dòng giảm giá (cần máy bán chép `plan` sang dòng — PR open-pos + sửa `order.ts`) | Không có tiền giảm trên dòng; tránh sửa `order.ts` đang có dòng giữ chỗ khác và máy bán. Rủi ro: lô cận date vừa bị đơn khác lấy hết giữa lúc tính và lúc ghi → quà vẫn tặng, kho xuất lô khác |
-| T3 | Quà theo tổng đơn: lọc lô áp cho **tiền hàng tính tổng đơn** (một ô cho cả chương trình) | (b) chỉ áp khi có phạm vi nhóm hàng | Một ô, dễ khai; không chọn thì như cũ |
-| T4 | Máy chủ thấy kênh không khớp → **không nhận** chứng từ (lỗi kiểm dữ liệu `field: saleChannel` — chưa thêm mã lỗi riêng vì SC-SIG-2 (Hoàng chốt 29/11), như hết lượt); đơn máy bán mất mạng gửi bù → nhận, đánh dấu `promoChannelOffline` | (b) tự bỏ khuyến mại rồi ghi (đổi tiền khách phải trả); (c) chỉ cảnh báo | Không tự đổi tiền đã báo khách; như cách làm hạn mức lượt (NT-BH-025) |
-| T5 | BH20 có ô Kênh bán; **trống = kênh mặc định Gần shop** (offline) như BH10 | (b) đơn đặt hàng mặc định là online; (c) đơn livestream tự là kênh Livestream | Giữ một quy ước với BH10 / máy bán (NT-BH-031) |
+| T1 · **Hoàng chốt 29/11: giữ như đang làm** | **Quà Y** (Mua X tặng Y) và quà theo tổng đơn **không lọc lô** — quà xuất kho quà (KKM), Kernel tự phân lô hạn gần trước | (b) quà cũng có ô Lọc HSD, máy chủ dự phân lô ở kho quà và tặng đúng lô | Quà đi kho riêng (NT-BH-064 D1); lọc lô quà mà kho quà không đủ lô khớp thì không rõ tặng hay không — an toàn là giữ như cũ |
+| T2 · **Hoàng chốt 29/11: giữ như đang làm** | Dòng **hàng mua X** có lọc lô: chỉ dùng lô để **đếm** điều kiện mua, phiếu bán **không** tách / ghi lô cho dòng này (Kernel tự phân lô hạn gần trước — cùng thứ tự bộ tính đã dự) | (b) phiếu bán ghi lô cho dòng mua như dòng giảm giá (cần máy bán chép `plan` sang dòng — PR open-pos + sửa `order.ts`) | Không có tiền giảm trên dòng; tránh sửa `order.ts` đang có dòng giữ chỗ khác và máy bán. Rủi ro: lô cận date vừa bị đơn khác lấy hết giữa lúc tính và lúc ghi → quà vẫn tặng, kho xuất lô khác |
+| T3 · **Hoàng chốt 29/11: giữ như đang làm** | Quà theo tổng đơn: lọc lô áp cho **tiền hàng tính tổng đơn** (một ô cho cả chương trình) | (b) chỉ áp khi có phạm vi nhóm hàng | Một ô, dễ khai; không chọn thì như cũ |
+| T4 · **Hoàng chốt 29/11: giữ như đang làm** | Máy chủ thấy kênh không khớp → **không nhận** chứng từ (lỗi kiểm dữ liệu `field: saleChannel` — chưa thêm mã lỗi riêng vì SC-SIG-2 (Hoàng chốt 29/11), như hết lượt); đơn máy bán mất mạng gửi bù → nhận, đánh dấu `promoChannelOffline` | (b) tự bỏ khuyến mại rồi ghi (đổi tiền khách phải trả); (c) chỉ cảnh báo | Không tự đổi tiền đã báo khách; như cách làm hạn mức lượt (NT-BH-025) |
+| T5 · **Hoàng chốt 29/11: giữ như đang làm** | BH20 có ô Kênh bán; **trống = kênh mặc định Gần shop** (offline) như BH10 | (b) đơn đặt hàng mặc định là online; (c) đơn livestream tự là kênh Livestream | Giữ một quy ước với BH10 / máy bán (NT-BH-031) |
 | T6 | Kiểm trùng: chương trình "theo loại kênh" so với "chọn kênh" — tra loại của từng kênh ở danh mục; kênh không tra được loại → vẫn coi là có thể trùng (nhắc thừa hơn bỏ sót) | — | Cảnh báo trùng chỉ là nhắc, không chặn |
 
 ## 6. Mặc định đã áp (rà khi nghiệm thu)

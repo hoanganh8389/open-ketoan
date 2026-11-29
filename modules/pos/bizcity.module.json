@@ -25,7 +25,8 @@
       "actions.call",
       "events.subscribe",
       "documents.versions",
-      "documents.links"
+      "documents.links",
+      "ledger.query"
     ]
   },
   "permissions": [
@@ -205,7 +206,9 @@
     "pos.report.sales-summary",
     "pos.report.collections",
     "pos.report.by-category",
-    "pos.report.daily"
+    "pos.report.daily",
+    "pos.report.promo-cost",
+    "pos.report.gift-settlement"
   ],
   "ledger": {
     "submits": [

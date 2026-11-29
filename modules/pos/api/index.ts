@@ -77,6 +77,9 @@ import reportSalesSummary from './actions/report-sales-summary.js';
 import reportCollections from './actions/report-collections.js';
 import reportByCategory from './actions/report-by-category.js';
 import reportDaily from './actions/report-daily.js';
+// [2026-11-29 01:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-068 / NT-BH-069: chi phí khuyến mại theo chương trình, quyết toán quà (đóng góp)
+import reportPromoCost from './actions/report-promo-cost.js';
+import reportGiftSettlement from './actions/report-gift-settlement.js';
 
 export default defineModule({
   manifest,
@@ -93,6 +96,7 @@ export default defineModule({
     channelList, channelCreate, channelUpdate, channelStop, channelResume, reportChannels, orderLines,
     reportCustomers, reportCustomerDetail,
     reportSalesLines, reportSalesSummary, reportCollections, reportByCategory, reportDaily,
+    reportPromoCost, reportGiftSettlement,
   ],
   subscribers: [phieuBanPromoUse],
 });
