@@ -7,6 +7,7 @@ import { api, errorText } from '@/lib/api';
 import { ErrorBox, Field, Loading, Modal, NumInput } from '@/components/ui';
 import { P, today, vnd, type ContractRow } from '../du-lieu';
 import { ghiLoiForm } from '@/lib/kiemForm';
+import { useHoiLyDo } from '@/components/HopLyDo';
 
 interface Truong { label: string; kieu: 'date' | 'number' | 'int' | 'pct' | 'text' | 'bool' | 'enum'; max?: number; options?: Record<string, string> }
 interface PhuLuc {
@@ -39,8 +40,9 @@ export function PhuLucHopDong({ contract, coSua, coDuyet }: { contract: Contract
     onSuccess: () => { setErr(''); void qc.invalidateQueries({ queryKey: ['mua-hang', 'contract-appendices'] }); void qc.invalidateQueries({ queryKey: ['mua-hang', 'contract'] }); void qc.invalidateQueries({ queryKey: ['mua-hang', 'contracts'] }); },
     onError: (e) => setErr(errorText(e)),
   });
-  const chuyen = (p: PhuLuc, act: 'submit' | 'approve' | 'reject' | 'cancel') => {
-    if (act === 'reject' || act === 'cancel') { const r = window.prompt(act === 'reject' ? 'Lý do từ chối phụ lục:' : 'Lý do huỷ phụ lục:'); if (r === null) return; lam.mutate({ id: p.id, act, reason: r }); return; }
+  const lyDo = useHoiLyDo();
+  const chuyen = async (p: PhuLuc, act: 'submit' | 'approve' | 'reject' | 'cancel') => {
+    if (act === 'reject' || act === 'cancel') { const r = await lyDo.hoi(act === 'reject' ? { title: `Từ chối phụ lục ${p.appendixNo}`, label: 'Lý do từ chối', placeholder: 'Người lập sẽ thấy để sửa' } : { title: `Huỷ phụ lục ${p.appendixNo}`, label: 'Lý do huỷ' }); if (r === null) return; lam.mutate({ id: p.id, act, reason: r }); return; }
     if (act === 'approve' && !window.confirm(`Duyệt phụ lục ${p.appendixNo}? Thay đổi áp vào hợp đồng ngay.`)) return;
     lam.mutate({ id: p.id, act });
   };
@@ -49,6 +51,7 @@ export function PhuLucHopDong({ contract, coSua, coDuyet }: { contract: Contract
   const choLap = contract.status === 'active';
   return (
     <div>
+      {lyDo.hop}
       <div className="row" style={{ gap: 8, alignItems: 'center', marginBottom: 8 }}>
         {coSua && <button className="btn btn-primary btn-sm" disabled={!choLap} title={choLap ? 'Điều chỉnh thời hạn, giá trị, thanh toán, điều khoản — có duyệt' : 'Chỉ lập phụ lục cho hợp đồng Đang hiệu lực (hợp đồng nháp thì sửa thẳng)'} onClick={() => setMo('moi')}><Plus size={13} /> Lập phụ lục</button>}
         <span className="muted" style={{ fontSize: 12 }}>Hợp đồng đã duyệt: thời hạn, giá trị, thanh toán, đổi trả, phạt, giao nhận chỉ điều chỉnh bằng phụ lục. Phụ lục được duyệt thì áp vào hợp đồng; chứng từ đã lập giữ nguyên.</span>
@@ -67,9 +70,9 @@ export function PhuLucHopDong({ contract, coSua, coDuyet }: { contract: Contract
               <td><span className={`badge ${TT[p.status]?.[1] ?? ''}`}>{TT[p.status]?.[0] ?? p.status}</span></td>
               <td className="muted" style={{ fontSize: 12 }}>{p.createdBy}{p.approvedBy ? ` · duyệt: ${p.approvedBy} ${dmy(p.approvedAt)}` : p.submittedBy ? ` · gửi: ${p.submittedBy}` : ''}</td>
               <td style={{ whiteSpace: 'nowrap' }}>
-                {p.status === 'draft' && coSua && <><button className="btn btn-xs" onClick={() => setMo(p)}>Sửa</button> <button className="btn btn-xs btn-primary" disabled={lam.isPending} onClick={() => chuyen(p, 'submit')}>Gửi duyệt</button> <button className="btn btn-xs" onClick={() => chuyen(p, 'cancel')}>Huỷ</button></>}
-                {p.status === 'pending' && coDuyet && <><button className="btn btn-xs btn-primary" disabled={lam.isPending} onClick={() => chuyen(p, 'approve')}>Duyệt</button> <button className="btn btn-xs" onClick={() => chuyen(p, 'reject')}>Từ chối</button></>}
-                {p.status === 'pending' && coSua && !coDuyet && <button className="btn btn-xs" onClick={() => chuyen(p, 'cancel')}>Huỷ</button>}
+                {p.status === 'draft' && coSua && <><button className="btn btn-xs" onClick={() => setMo(p)}>Sửa</button> <button className="btn btn-xs btn-primary" disabled={lam.isPending} onClick={() => void chuyen(p, 'submit')}>Gửi duyệt</button> <button className="btn btn-xs" onClick={() => void chuyen(p, 'cancel')}>Huỷ</button></>}
+                {p.status === 'pending' && coDuyet && <><button className="btn btn-xs btn-primary" disabled={lam.isPending} onClick={() => void chuyen(p, 'approve')}>Duyệt</button> <button className="btn btn-xs" onClick={() => void chuyen(p, 'reject')}>Từ chối</button></>}
+                {p.status === 'pending' && coSua && !coDuyet && <button className="btn btn-xs" onClick={() => void chuyen(p, 'cancel')}>Huỷ</button>}
               </td>
             </tr>
           ))}

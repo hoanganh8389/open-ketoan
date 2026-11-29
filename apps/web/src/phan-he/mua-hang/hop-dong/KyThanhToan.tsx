@@ -7,6 +7,7 @@ import { api, errorText } from '@/lib/api';
 import { ErrorBox, Field, Loading, Modal, NumInput } from '@/components/ui';
 import { vnd } from '../du-lieu';
 import { RequestDialog } from '@/features/catalog/ContractSchedulesPage';
+import { useHoiLyDo } from '@/components/HopLyDo';
 
 interface Recon { revenue: number; fee: number; other: number; net: number; note: string; by: string; at: string }
 interface Ky { id?: string; seq: number; dueDate: string; amount: number; taxAmount: number; description: string; status: 'pending' | 'paid' | 'cancelled'; paidDate: string | null; paidRef: string;
@@ -27,9 +28,10 @@ export function KyThanhToan({ code, value, readOnly, co = {}, hd }: { code: stri
     onSuccess: () => { setLoi(''); void qc.invalidateQueries({ queryKey: ['contract-schedules'] }); },
     onError: (e) => setLoi(errorText(e)),
   });
-  const nghiemThu = (k: Ky, accepted: boolean) => {
+  const lyDo = useHoiLyDo();
+  const nghiemThu = async (k: Ky, accepted: boolean) => {
     if (!k.id) return;
-    if (accepted) { const note = window.prompt(`Nghiệm thu kỳ ${k.seq} — số / nội dung biên bản nghiệm thu:`); if (!note) return; lam.mutate({ id: k.id, path: 'acceptance', body: { accepted: true, note } }); }
+    if (accepted) { const note = await lyDo.hoi({ title: `Nghiệm thu kỳ ${k.seq}`, label: 'Biên bản nghiệm thu', placeholder: 'Số / nội dung biên bản, vd BB nghiệm thu số 01/11', okText: 'Nghiệm thu' }); if (!note) return; lam.mutate({ id: k.id, path: 'acceptance', body: { accepted: true, note } }); }
     else if (window.confirm(`Bỏ nghiệm thu kỳ ${k.seq}?`)) lam.mutate({ id: k.id, path: 'acceptance', body: { accepted: false } });
   };
   const laBan = co.group === 'sale';
@@ -53,6 +55,7 @@ export function KyThanhToan({ code, value, readOnly, co = {}, hd }: { code: stri
   const tong = rows.filter((k) => k.status !== 'cancelled').reduce((t, k) => t + k.amount, 0);
   return (
     <div>
+      {lyDo.hop}
       <div className="row" style={{ gap: 8, alignItems: 'center', marginBottom: 8, flexWrap: 'wrap' }}>
         <span>Tổng các kỳ: <b>{vnd(tong)}</b>{value ? <> / giá trị hợp đồng <b>{vnd(value)}</b>{Math.abs(tong - value) >= 1 && <span className="mh-warn"> (lệch {vnd(tong - value)})</span>}</> : null}</span>
         <span style={{ flex: 1 }} />
@@ -83,8 +86,8 @@ export function KyThanhToan({ code, value, readOnly, co = {}, hd }: { code: stri
                 <td><span className={`badge ${k.status === 'paid' ? 'badge-ok' : k.status === 'cancelled' ? 'badge-gray' : k.dueDate < new Date().toISOString().slice(0, 10) ? 'badge-bad' : 'badge-warn'}`}>{k.status === 'pending' && k.dueDate < new Date().toISOString().slice(0, 10) ? 'Quá hạn' : TRANG_THAI[k.status]}</span></td>
                 <td className="muted" style={{ fontSize: 12 }}>{k.paidDate ? k.paidDate.split('-').reverse().join('/') : ''} {k.paidRef}</td>
                 {!sua && co.hasAcceptance && <td style={{ fontSize: 12 }}>{k.acceptedAt
-                  ? <><span className="badge badge-ok" title={`${k.acceptanceNote ?? ''} — ${k.acceptedBy ?? ''} ${new Date(k.acceptedAt).toLocaleDateString('vi-VN')}`}>Đã nghiệm thu</span>{!readOnly && k.status === 'pending' && !k.paymentRequestNo && <> <button className="btn btn-xs" onClick={() => nghiemThu(k, false)}>Bỏ</button></>}</>
-                  : k.status === 'pending' && !readOnly && k.id ? <button className="btn btn-xs btn-primary" disabled={lam.isPending} onClick={() => nghiemThu(k, true)}>Nghiệm thu</button> : <span className="muted">—</span>}</td>}
+                  ? <><span className="badge badge-ok" title={`${k.acceptanceNote ?? ''} — ${k.acceptedBy ?? ''} ${new Date(k.acceptedAt).toLocaleDateString('vi-VN')}`}>Đã nghiệm thu</span>{!readOnly && k.status === 'pending' && !k.paymentRequestNo && <> <button className="btn btn-xs" onClick={() => void nghiemThu(k, false)}>Bỏ</button></>}</>
+                  : k.status === 'pending' && !readOnly && k.id ? <button className="btn btn-xs btn-primary" disabled={lam.isPending} onClick={() => void nghiemThu(k, true)}>Nghiệm thu</button> : <span className="muted">—</span>}</td>}
                 {!sua && co.hasReconcile && <td className="num" style={{ fontSize: 12 }}>{k.recon ? <span title={`Doanh thu ${vnd(k.recon.revenue)} − phí ${vnd(k.recon.fee)} − khấu trừ ${vnd(k.recon.other)}${k.recon.note ? ` · ${k.recon.note}` : ''}`}>{vnd(k.recon.net)}</span> : <span className="muted">chưa</span>}
                   {!readOnly && k.status === 'pending' && k.id && <> <button className="btn btn-xs" onClick={() => setDsFor(k)}>{k.recon ? 'Sửa' : 'Đối soát'}</button></>}</td>}
                 {!sua && !laBan && <td style={{ fontSize: 12 }}>{k.paymentRequestNo ? <span className="mono" title={`Tình trạng: ${k.paymentRequestStatus}`}>{k.paymentRequestNo}</span>

@@ -140,12 +140,12 @@ Giữ khung ERP: thanh trái, thẻ, mã màn, màu, Inter 13px. Nguyên tắc: 
 
 | Màn | Đạt | Chưa đạt / việc tiếp |
 |---|---|---|
-| Danh sách hợp đồng (ACC25 / MH29) | Một màn mọi loại, lọc loại + tình trạng, tìm, cột lưu cấu hình, Nhân bản | Gom thẻ tình trạng 8 → 5 (gộp Sắp hết hạn / Hết hạn vào bộ lọc) — **chờ người dùng xem** |
+| Danh sách hợp đồng (ACC25 / MH29) | Một màn mọi loại, lọc loại + tình trạng, tìm, cột lưu cấu hình, Nhân bản; **5 thẻ** Tất cả · Chờ xử lý · Đang hiệu lực (kèm số sắp hết hạn + ô *Chỉ sắp hết hạn*) · Hết hạn · Đã đóng (29/11) | — |
 | Loại hợp đồng (DM19) | Lưới + hộp thoại xem trước, cờ nghiệp vụ | — |
-| Chi tiết hợp đồng (bước) | Bước hiện theo cờ loại; Ghi / Gửi duyệt / Duyệt / Từ chối / Huỷ; xem → Sửa | Lỗi đỏ tại ô ở bước Thông tin chỉ có số / ngày / phạt; ô bắt buộc khác báo ở dòng lỗi chung |
+| Chi tiết hợp đồng (bước) | Bước hiện theo cờ loại; Ghi / Gửi duyệt / Duyệt / Từ chối / Huỷ; xem → Sửa; **bấm Ghi mà thiếu / sai → đỏ đúng ô** (số, đối tác, ngày ký, hiệu lực từ, hiệu lực đến < từ), nhảy về bước có lỗi (phạt > 8% ở Điều khoản, mã lệch nhãn ở Hàng hoá) (29/11) | — |
 | Đăng ký áp dụng | Bảng + hộp thoại, Sao chép, **Sinh từ khung HO**, lỗi đỏ tại ô (đơn vị, hạn mức, ngày) | — |
 | Giá và chính sách | Dùng chung màn giá NCC / chính sách (một nguồn, lọc theo hợp đồng) | — |
-| Phụ lục, điều chỉnh | Bảng + hộp thoại cũ → mới | Lý do từ chối / huỷ đang dùng hộp nhắc của trình duyệt — đổi sang hộp thoại chung khi làm GĐ7 |
+| Phụ lục, điều chỉnh | Bảng + hộp thoại cũ → mới; lý do từ chối / huỷ (hợp đồng, phụ lục, đăng ký) và biên bản nghiệm thu nhập ở **hộp thoại chung** `useHoiLyDo`, ô trống đỏ tại ô (29/11) | — |
 | Đơn mua, phiếu nhập | Ô hợp đồng tự chọn, **Mua lẻ**, + thêm nhanh, nhãn Lịch sử | — |
 | Theo dõi thực hiện | Báo cáo MH (thực hiện hợp đồng, công nợ theo hợp đồng) | Làm lại theo GĐ7 |
 | Hồ sơ NCC / mặt hàng | Đọc cùng dữ liệu hợp đồng, giá mua (`supplier_products`), chính sách — không nguồn khai riêng | — |
