@@ -377,3 +377,7 @@ tr.mh-me td { font-weight: 600; }
 .mh02-tabs button.on { position: relative; z-index: 1; background: #fff; color: #1e3a8a; border-color: #1e3a8a; border-bottom-color: #fff; box-shadow: inset 0 2px 0 #1e3a8a; }
 .mh02-tabs button.on span { background: #1e3a8a; color: #fff; }
 .mh02-tabs button.none:not(.on) { color: #b45309; }
+
+/* [2026-11-30 02:30 AM Nguyễn Văn Thủy] HD — GĐ13: nhóm thu gọn trong thẻ Hợp đồng (Đổi trả, Thoả thuận bổ sung) (đóng góp) */
+.hd-nhom { margin-top: 8px; border-top: 1px solid var(--line, #e5e9f0); padding-top: 6px; }
+.hd-nhom > summary { cursor: pointer; }

@@ -177,6 +177,7 @@ export type OwnerType = 'partner' | 'document' | 'policy' | 'invoice' | 'contrac
 export type ContractStatus = 'draft' | 'pending' | 'active' | 'liquidated' | 'cancelled';
 export const CONTRACT_STATUS_LABEL: Record<ContractStatus, string> = { draft: 'Nháp', pending: 'Chờ duyệt', active: 'Đang hiệu lực', liquidated: 'Đã thanh lý', cancelled: 'Đã huỷ' };
 export interface ContractRow {
+  appApproved: number; appPending: number; appScope: number;
   /** Loại hợp đồng (mã khoá ở Danh mục › Loại hợp đồng). */
   type: string;
   submittedBy: string; submittedAt: string | null; approvedBy: string; approvedAt: string | null; rejectReason: string; cancelReason: string;

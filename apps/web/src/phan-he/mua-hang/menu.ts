@@ -48,7 +48,7 @@ export const muaHangMenu: MenuItem[] = [
       { key: 'mh-ncc', label: 'Nhà cung cấp mua hàng', path: '/mua-hang/nha-cung-cap', code: 'MH01' },
       { key: 'mh-hop-dong', label: 'Hợp đồng mua hàng', path: '/mua-hang/hop-dong', code: 'MH29' },
       // [2026-11-30 01:30 AM Nguyễn Văn Thủy] HD — GĐ12: luồng chi nhánh (đóng góp)
-      { key: 'mh-hop-dong-chi-nhanh', label: 'Hợp đồng của chi nhánh', path: '/mua-hang/hop-dong-chi-nhanh', code: 'MH37' },
+      { key: 'mh-hop-dong-chi-nhanh', label: 'Hợp đồng của tôi', path: '/mua-hang/hop-dong-chi-nhanh', code: 'MH37' },
       { key: 'mh-chinh-sach', label: 'Chính sách mua hàng', path: '/mua-hang/chinh-sach', code: 'MH04' },
       { key: 'mh-cai-dat', label: 'Cài đặt mua hàng', path: '/mua-hang/cai-dat', code: 'MH12' },
       { key: 'mh-bien-the', label: 'Tách / gộp mã con khi đặt hàng', path: '/mua-hang/bien-the', code: 'MH26' },

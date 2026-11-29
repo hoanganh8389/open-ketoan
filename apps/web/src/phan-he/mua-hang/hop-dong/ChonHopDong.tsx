@@ -4,7 +4,7 @@
  * cùng các ô như bước "Thông tin hợp đồng" của MH29, NCC khoá theo phiếu; ghi xong ô tự chọn hợp đồng mới. Khai hàng hoá, giá,
  * điều khoản tiếp ở MH29 (liên kết trong hộp). Dùng ở mọi chỗ cần chọn hợp đồng mua để khai báo đồng nhất.
  */
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
@@ -40,6 +40,14 @@ export function ChonHopDong({ partnerCode, value, onChange, disabled, style, doc
   };
   const [them, setThem] = useState(false);
   const hd = hds.find((c) => c.code === value);
+  // [2026-11-30 02:30 AM Nguyễn Văn Thủy] HD — GĐ13: NCC chỉ có MỘT hợp đồng đang hiệu lực áp cho chi nhánh lập phiếu → tự chọn (mỗi NCC một lần; người dùng đổi / bỏ thì thôi) (đóng góp)
+  const daTuChon = useRef('');
+  const hop = hds.filter((c) => c.status === 'active' && c.type !== 'retail' && (!c.branchCodes.length || !branchCode || c.branchCodes.includes(branchCode)) && (!c.endDate || !docDate || c.endDate >= docDate));
+  useEffect(() => {
+    if (disabled || legacy || value || !partnerCode || daTuChon.current === partnerCode || !hds.length) return;
+    daTuChon.current = partnerCode;
+    if (hop.length === 1) onChange(hop[0]!.code);
+  }, [partnerCode, hds.length, disabled, legacy, value]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div style={{ display: 'flex', gap: 4, ...style }}>
       <select className="select input" style={{ flex: 1, minWidth: 0 }} value={value} disabled={disabled} title={disabled ? 'Phiếu đang xem hoặc đã duyệt — bấm Sửa để đổi hợp đồng' : undefined} onChange={(e) => onChange(e.target.value)}>

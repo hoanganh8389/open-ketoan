@@ -16,8 +16,8 @@ import { UsageBar, dmy } from '../chung';
 
 export const DIEU_KHOAN_TT: PolicyKind[] = ['payment_term', 'credit_limit'];
 
-export function CongNoDieuKhoan({ partnerCode, contractCode, start, end, readOnly }: {
-  partnerCode: string; contractCode: string; start?: string; end?: string; readOnly?: boolean;
+export function CongNoDieuKhoan({ partnerCode, contractCode, start, end, readOnly, gon }: {
+  partnerCode: string; contractCode: string; start?: string; end?: string; readOnly?: boolean; /** Trang hợp đồng 3 thẻ: không khung, không tiêu đề (đã có tiêu đề nhóm). */ gon?: boolean;
 }) {
   const qc = useQueryClient();
   const { data: mh, refresh } = useMuaHang();
@@ -94,10 +94,10 @@ export function CongNoDieuKhoan({ partnerCode, contractCode, start, end, readOnl
     );
   };
   return (
-    <section className="hd-box" style={{ marginBottom: 10 }}>
-      <h4 className="mh-h4" title={contractCode ? 'Điều khoản thanh toán và hạn mức công nợ của hợp đồng: phiếu thuộc hợp đồng tự áp; hạn mức tính trên các phiếu thuộc hợp đồng' : 'Điều khoản thanh toán và hạn mức công nợ chung của NCC: áp cho phiếu ngoài hợp đồng (và hợp đồng chưa khai riêng); hạn mức chung tính trên toàn bộ nợ của NCC'}>
+    <section className={gon ? '' : 'hd-box'} style={{ marginBottom: 10 }}>
+      {!gon && <h4 className="mh-h4" title={contractCode ? 'Điều khoản thanh toán và hạn mức công nợ của hợp đồng: phiếu thuộc hợp đồng tự áp; hạn mức tính trên các phiếu thuộc hợp đồng' : 'Điều khoản thanh toán và hạn mức công nợ chung của NCC: áp cho phiếu ngoài hợp đồng (và hợp đồng chưa khai riêng); hạn mức chung tính trên toàn bộ nợ của NCC'}>
         Công nợ &amp; điều khoản thanh toán <span className="muted" style={{ fontWeight: 400 }}>{contractCode ? '(của hợp đồng — phiếu thuộc hợp đồng tự áp)' : '(ngoài hợp đồng — hạn mức chung của NCC)'}</span>
-      </h4>
+      </h4>}
       <table className="mh-mini" style={{ width: '100%' }}><tbody>{DIEU_KHOAN_TT.map(dong)}</tbody></table>
       {pol && <PolicyForm value={pol} all={mh.policies} kinds={DIEU_KHOAN_TT} lockPartner lockContract onClose={() => setPol(null)} onSaved={(_c, stay) => { if (!stay) setPol(null); reload(); }} />}
     </section>

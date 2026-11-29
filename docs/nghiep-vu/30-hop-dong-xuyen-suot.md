@@ -211,6 +211,18 @@ Giữ khung ERP: thanh trái, thẻ, mã màn, màu, Inter 13px. Nguyên tắc: 
 - [x] MH01: ô Giá mua đã khai báo mã chưa theo hợp đồng; thẻ Không theo hợp đồng có Đưa giá vào hợp đồng (hợp đồng đang hiệu lực đầu tiên); hạn mức chung NCC một ô
 - [x] Dấu ✓ bước đúng (Kỳ TT / Đăng ký / Phụ lục không còn ✓ theo số chứng từ); Đăng ký đơn vị gọn (hạn mức mua / đặt hàng sau nút, chính sách công nợ không hiện như chính sách chọn)
 
+### GĐ13 — Giai đoạn 2 UX: 3 thẻ, Điều chỉnh, danh sách gọn (30/11/2026)
+<!-- [2026-11-30 02:30 AM Nguyễn Văn Thủy] HD — theo bản phân tích UX (tách khai báo HO · áp dụng chi nhánh · theo dõi thực hiện) (đóng góp) -->
+- [x] Chi tiết hợp đồng 8 bước → **3 thẻ**: Hợp đồng (thông tin, thanh toán & công nợ, đổi trả, thoả thuận bổ sung, tệp) · Giá & chính sách (hàng hoá, giá, chính sách; loại dịch vụ / thuê: Kỳ thanh toán) · Chi nhánh (phạm vi + đăng ký). Đường dẫn cũ `?buoc=` mở đúng thẻ mới
+- [x] **Điều chỉnh** (hợp đồng đã duyệt): sửa trên form → Ghi → bảng Trước / Sau + Hiệu lực từ + Lý do → tự lập phụ lục (Lưu nháp / Gửi duyệt); phần không khoá (tên, ghi chú, phạm vi, hàng hoá, thoả thuận bổ sung) ghi thẳng
+- [x] **Xem thực hiện ›** (chứng từ & công nợ); menu **⋯**: Nhân bản · Lịch sử điều chỉnh · Nhật ký · Thanh lý · Huỷ
+- [x] "Điều khoản khác" → **Thoả thuận bổ sung** (thu gọn), nút điền nhanh: địa điểm giao, vận chuyển, lãi chậm, phạt, truyền thông, livestream, trưng bày (văn bản, không tự tính)
+- [x] Danh sách hợp đồng: Số · NCC · Hết hạn · **CN đăng ký** · Trạng thái (cột khác ẩn, bật ở Cột); thẻ Nháp · Chờ duyệt · Đang hiệu lực · Sắp / đã hết hạn
+- [x] MH37 → **Hợp đồng của tôi**: cột Việc cần làm (+ Đặt hàng / Đăng ký / Xem), ô Hạn mức nợ · Còn phải trả · Có thể dùng; chính sách Theo công ty · Áp chung · Khai riêng
+- [x] Đơn / phiếu: NCC chỉ có một hợp đồng đang hiệu lực áp cho chi nhánh → tự chọn
+- [x] Hồ sơ NCC: 1 nút **Lập chứng từ ▾**, bỏ 4 ô số (một dòng tóm tắt), 4 thẻ Hợp đồng · Giá & chính sách · Chứng từ · Công nợ; tệp, nhật ký, sửa thông tin ở ⋯
+- [ ] Kế toán trưởng chốt 7 câu (đăng ký bắt buộc hay tự áp khung, hạn mức tính trên số nào, chi nhánh sửa chính sách đến đâu, áp chung đổi phiên bản, tỷ lệ đổi trả, ngày chọn giá, kết hợp chính sách)
+
 ### GĐ12 — Hai luồng HO / chi nhánh (30/11/2026, theo biên bản họp 27/11)
 <!-- [2026-11-30 01:30 AM Nguyễn Văn Thủy] HD — HO khai khung 3 bước, chi nhánh đăng ký theo khuôn HO, dùng lại chính sách chi nhánh khác; không thấy số của nhau (đóng góp) -->
 - [x] MH37 *Hợp đồng của chi nhánh*: chọn chi nhánh (người giới hạn chi nhánh chỉ chọn được của mình) → hợp đồng HO đang hiệu lực áp cho chi nhánh, tình trạng đăng ký của chính chi nhánh, hạn mức, đã nhận / còn nợ trong năm (GET `/purchase/branch-contracts?branchCode=` — lọc theo phạm vi chi nhánh)

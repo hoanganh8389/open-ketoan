@@ -128,3 +128,13 @@ Mỗi thứ khai **một nơi**, và ô nào trên hợp đồng cũng được 
 - **Điều khoản khác:** văn bản ghi trên hợp đồng (giao hàng, phạt, lãi chậm, người ký…), không tác động tính toán. Hợp đồng cũ có các ô này thì nội dung tự hiện thành dòng Điều khoản khác.
 - **Đăng ký đơn vị:** **Hạn thanh toán (ngày)** của đăng ký đã duyệt là hạn trả của phiếu chi nhánh đó (cùng cách tính ngày như điều khoản hợp đồng, chỉ đổi số ngày); trống = theo hợp đồng. Hạn mức mua / kỳ, đặt hàng ở nút **+ Hạn mức mua / đặt hàng**.
 - **Hồ sơ NCC (MH01):** ô *Giá mua đã khai* báo số mã chưa theo hợp đồng (bấm để đưa vào); thẻ *Không theo hợp đồng* có nút **Đưa N mã vào hợp đồng** khi NCC có hợp đồng đang hiệu lực; *Hạn mức công nợ (chung của NCC)* là một ô nhập thẳng.
+
+## Trang hợp đồng: 3 thẻ
+
+<!-- [2026-11-30 02:30 AM Nguyễn Văn Thủy] HD — tài liệu 30 GĐ13 (đóng góp) -->
+
+- **Hợp đồng**: thông tin chung · thanh toán & công nợ · đổi trả · thoả thuận bổ sung · tệp hợp đồng.
+- **Giá & chính sách**: hàng hoá theo hợp đồng, bảng giá mua, chính sách (hợp đồng dịch vụ / thuê: *Kỳ thanh toán*).
+- **Chi nhánh**: chi nhánh được mua theo hợp đồng và đăng ký của từng chi nhánh (HO duyệt).
+- Nháp: **Sửa** → **Ghi** → **Gửi duyệt**. Đã duyệt: **Điều chỉnh** → sửa → **Ghi** → bảng *Trước / Sau*, chọn *Hiệu lực từ*, ghi *Lý do* → **Gửi duyệt** (thành phụ lục; duyệt xong mới áp, phiếu trước ngày hiệu lực giữ nội dung cũ).
+- **Xem thực hiện ›**: đơn, phiếu nhập, trả hàng, thanh toán theo hợp đồng và công nợ. Menu **⋯**: Nhân bản, Lịch sử điều chỉnh, Nhật ký, Thanh lý.

@@ -8,7 +8,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { POLICY_LABEL, type Policy, type PolicyKind } from '@bizcity/mua-hang-domain';
+import { POLICY_LABEL, scopeBranches, type Policy, type PolicyKind } from '@bizcity/mua-hang-domain';
 import { PageHeader } from '@/components/PageHeader';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { ErrorBox, Loading } from '@/components/ui';
@@ -31,6 +31,8 @@ const dmy = (d: string | null | undefined) => (d ? d.slice(0, 10).split('-').rev
 const TT: Record<string, [string, string]> = { draft: ['Nháp — chưa gửi', 'badge-gray'], pending: ['Chờ HO duyệt', 'badge-warn'], approved: ['Đang áp dụng', 'badge-ok'] };
 const ttDk = (r: Row): [string, string] => (r.application ? TT[r.application.status] ?? [r.application.status, ''] : r.needsRegistration ? ['Chưa đăng ký', 'badge-bad'] : ['Áp dụng theo HO', 'badge-info']);
 const asPolicy = (c: Cs) => c as unknown as Policy;
+/** Chi nhánh được dùng hợp đồng: đăng ký đã duyệt, hoặc loại hợp đồng không cần đăng ký. */
+const duocDung = (r: Row) => (r.application ? r.application.status === 'approved' : !r.needsRegistration);
 
 export function ChiNhanhHopDongPage() {
   const navigate = useNavigate();
@@ -53,18 +55,20 @@ export function ChiNhanhHopDongPage() {
     { key: 'hm', header: 'Hạn mức của tôi', type: 'money', width: 120, title: 'Hạn mức công nợ của chi nhánh trong hợp đồng (đăng ký áp dụng)', value: (r) => r.application?.creditLimit ?? '' },
     { key: 'received', header: 'Đã nhận (năm)', type: 'money', width: 120, sum: true, title: 'Phiếu nhập − trả đã duyệt của chi nhánh theo hợp đồng từ đầu năm (chưa thuế)' },
     { key: 'debt', header: 'Còn nợ', type: 'money', width: 120, sum: true, title: 'Nợ còn mở của phiếu chi nhánh theo hợp đồng' },
-    { key: 'cs', header: 'Chính sách', width: 220, title: 'Chung (HO) · của chi nhánh · chi nhánh khác đã khai (dùng lại được)', value: (r) => `${r.policies.chung.length} chung · ${r.policies.cuaToi.length} của tôi${r.policies.khac.length ? ` · ${r.policies.khac.length} CN khác` : ''}` },
+    { key: 'viec', header: 'Việc cần làm', width: 120, title: 'Đã được dùng hợp đồng → Đặt hàng; chưa đăng ký → Đăng ký; đang chờ → Xem', value: (r) => (duocDung(r) ? 'Đặt hàng' : !r.application ? 'Đăng ký' : 'Xem'),
+      render: (r) => <button type="button" className={`btn btn-xs ${duocDung(r) || !r.application ? 'btn-primary' : ''}`} onClick={(e) => { e.stopPropagation(); if (duocDung(r)) navigate(`/mua-hang/tong-hop?moi=order&ncc=${encodeURIComponent(r.partnerCode)}&hd=${encodeURIComponent(r.code)}`); else setSel(r.code); }}>{duocDung(r) ? '+ Đặt hàng' : !r.application ? 'Đăng ký' : 'Xem'}</button> },
+    { hidden: true, key: 'cs', header: 'Chính sách', width: 220, title: 'Chung (HO) · của chi nhánh · chi nhánh khác đã khai (dùng lại được)', value: (r) => `${r.policies.chung.length} chung · ${r.policies.cuaToi.length} của tôi${r.policies.khac.length ? ` · ${r.policies.khac.length} CN khác` : ''}` },
   ];
   return (
     <>
-      <PageHeader title="Hợp đồng của chi nhánh" code="MH37" helpKey="hop-dong-chi-nhanh" subtitle="Hợp đồng HO đã duyệt áp cho chi nhánh: đăng ký, chính sách của chi nhánh, dùng lại chính sách chi nhánh khác" />
+      <PageHeader title="Hợp đồng của tôi" code="MH37" helpKey="hop-dong-chi-nhanh" subtitle="Hợp đồng HO đã duyệt áp cho chi nhánh: đăng ký, chính sách của chi nhánh, dùng lại chính sách chi nhánh khác" />
       <div className="card">
         <div className="row" style={{ gap: 8, padding: '8px 12px', alignItems: 'center', flexWrap: 'wrap' }}>
           <label style={{ fontWeight: 600 }}>Chi nhánh</label>
           <select className="select input" style={{ width: 280 }} value={cn} disabled={branches.length <= 1} title={branches.length <= 1 ? 'Bạn chỉ làm việc ở chi nhánh này' : 'Chọn chi nhánh để xem'} onChange={(e) => { setCn(e.target.value); setSel(''); }}>
             {branches.map((b) => <option key={b.code} value={b.code}>{b.code} — {b.name}</option>)}
           </select>
-          <span className="muted" style={{ fontSize: 12 }}>Bấm một hợp đồng để đăng ký, khai chính sách của chi nhánh</span>
+          <span className="muted" style={{ fontSize: 12 }}>Hợp đồng công ty đã duyệt cho chi nhánh — bấm một dòng để xem đăng ký, chính sách</span>
         </div>
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : <DataGrid storageKey="mh37" rows={q.data ?? []} rowKey={(r) => r.code} columns={cols} footerLabel="Cộng" onSelect={(r) => setSel(r?.code ?? '')}
@@ -111,6 +115,11 @@ function ChiTiet({ row, cn, coSua, onOpen, onChanged }: { row: Row; cn: string; 
         <button type="button" className="btn btn-sm" title="Xem khung hợp đồng HO (thông tin, hàng hoá, giá, điều khoản)" onClick={onOpen}>Xem khung HO</button>
       </div>
       {bao && <div className="alert alert-info" style={{ marginBottom: 8 }}>{bao}</div>}
+      {a?.creditLimit ? <div className="kpis" style={{ marginBottom: 10 }}>
+        <div className="card kpi"><div className="label">Hạn mức nợ</div><div className="value">{vnd(a.creditLimit)}</div></div>
+        <div className="card kpi"><div className="label">Còn phải trả</div><div className="value">{vnd(row.debt)}</div></div>
+        <div className="card kpi" title="Hạn mức nợ − còn phải trả (chưa tính đơn đặt đang mở)"><div className="label">Có thể dùng</div><div className={`value ${a.creditLimit - row.debt < 0 ? 'mh-bad' : ''}`}>{vnd(a.creditLimit - row.debt)}</div></div>
+      </div> : null}
       <div className="mh-grid2">
         <section>
           <h4 className="mh-h4">Đăng ký của {cn}</h4>
@@ -125,13 +134,14 @@ function ChiTiet({ row, cn, coSua, onOpen, onChanged }: { row: Row; cn: string; 
           </div>}
         </section>
         <section>
-          {bang(row.policies.cuaToi, `Chính sách của ${cn}`)}
+          {bang(row.policies.cuaToi.filter((p) => scopeBranches(p.scope).length > 1), 'Áp chung với chi nhánh khác')}
+          {bang(row.policies.cuaToi.filter((p) => scopeBranches(p.scope).length <= 1), `Khai riêng của ${cn}`)}
           {coSua && mh && <select className="select input" style={{ width: 260, marginBottom: 10 }} value="" title="Chính sách thực tế của chi nhánh (chiết khấu, khuyến mại, thưởng…) — chỉ áp cho chi nhánh này" onChange={(e) => e.target.value && themCs(e.target.value as PolicyKind)}>
             <option value="">+ Thêm chính sách của chi nhánh…</option>{CONTRACT_KINDS.filter((k) => k !== 'credit_limit' && k !== 'payment_term').map((k) => <option key={k} value={k}>{POLICY_LABEL[k]}</option>)}
           </select>}
         </section>
       </div>
-      {bang(row.policies.chung, 'Chính sách chung (HO) — mọi chi nhánh đã áp')}
+      {bang(row.policies.chung, 'Theo công ty — mọi chi nhánh được hưởng')}
       {bang(row.policies.khac, 'Chi nhánh khác đã khai — dùng lại được', coSua ? (c) => <>
         <button type="button" className="btn btn-xs btn-primary" disabled={dung.isPending} title={`Thêm ${cn} vào phạm vi chính sách này — dùng chung một bản (sửa ở một nơi áp cho mọi chi nhánh dùng)`} onClick={() => dung.mutate({ id: c.id, mode: 'join' })}>Áp chung</button>{' '}
         <button type="button" className="btn btn-xs" disabled={dung.isPending} title={`Sao chép thành chính sách riêng của ${cn} (sửa không ảnh hưởng chi nhánh khác)`} onClick={() => dung.mutate({ id: c.id, mode: 'copy' })}>Sao chép riêng</button></> : undefined)}
