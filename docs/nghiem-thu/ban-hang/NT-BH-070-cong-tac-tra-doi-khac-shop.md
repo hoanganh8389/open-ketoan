@@ -98,9 +98,10 @@ Bản chọn tạm trước khi chốt (để tra lại):
 
 | Lệnh / thử | Kết quả |
 |---|---|
-| `apps/api` `npx vitest run test/nt-bh-070-tra-khac-shop.test.ts` | 5/5 |
+| `apps/api` `npx vitest run test/nt-bh-070-tra-khac-shop.test.ts` | 6/6 (thêm ca H2: gửi yêu cầu → chờ → duyệt → trả / đổi, một lần) |
 | `apps/api` trả hàng / quản trị / báo cáo POS / BH11 cũ: `nt-bh-005`, `008`, `019`, `024`, `030`, `038`, `043`, `046`, `055` | 66/66 |
-| `modules/pos` `npx vitest run` | 205/205 (thêm `tra-khac-shop.test.ts` 8 ca) |
+| `modules/pos` `npx vitest run` | 207/207 (thêm `tra-khac-shop.test.ts` 10 ca) |
+| open-pos `react` `npx vitest run` | 1022/1023 — ca hỏng `CategorySalesPage` "chọn nhóm cha…" quá 5 giây khi chạy cả bộ (chạy riêng 3/3), không liên quan; thêm ca hộp hoàn khác shop gửi yêu cầu → duyệt → hoàn |
 | `npx bizcity module check pos` | ĐẠT |
 | `bash scripts/kiem-chuan.sh` | ĐẠT |
 | `npm run typecheck` | 4 lỗi có sẵn trên `dev` (TraChinhSachPage, nt-bh-054, nt-bh-057, xuat-dieu-chinh), không lỗi mới |
@@ -113,4 +114,5 @@ Thử bằng giao diện (docker local, máy bán shop2 = CN02 / shop3 = CN03): 
 | BH17 Bật + CN03 không nhận; shop3 mở đơn CN02 | Khung đỏ "Đơn mua ở CN02 — cửa hàng này không nhận trả / đổi hàng của cửa hàng khác, mời khách ra CN02", nút Đổi hàng / Xác nhận hoàn khoá |
 | BH17 Bật + CN02 không nhận; shop3 mở đơn CN02 | Nhận được (danh sách tính theo shop nhận) |
 | BH17 Tắt; shop3 / shop2 | shop3 bị chặn như trên; shop2 hoàn đơn của chính mình được; đổi hàng ở CN03 → 409 `CROSS_SHOP_OFF`; BH11 lập + duyệt phiếu trả được |
+| H2: BH17 Bật + CN03 không nhận; shop3 mở đơn CN02BT10078 | Câu "Đơn mua ở CN02 (Shop 2 …) — … mời khách ra CN02 hoặc bấm "Gửi yêu cầu trả / đổi khác shop" …", chỉ có nút **Gửi yêu cầu trả / đổi khác shop**; gửi → "chờ kế toán trưởng duyệt"; BH14 thẻ Yêu cầu cần duyệt: Loại "Trả / đổi khác shop", tài khoản kế toán trưởng Duyệt; shop3 mở lại: "Đã duyệt trả / đổi khác shop", Xác nhận hoàn → phiếu CN03.B00002 100.000; mở lại lần nữa: đã hoàn hết, lại phải gửi yêu cầu |
 | BH14 / BH13 | Cột Shop nhận trả / Shop bán gốc / Trả khác shop, lọc shop bán gốc, thẻ Theo shop bán gốc (CN02→CN03 Có 1 phiếu 50.000); BH13 Đã hoàn 50.000, Trả ở shop CN03, "Trong đó trả ở shop khác" 50.000 |
