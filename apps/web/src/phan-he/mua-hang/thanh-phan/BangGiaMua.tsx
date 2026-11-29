@@ -44,7 +44,7 @@ const SPEC: ['sku' | 'unit' | 'price' | 'vat' | 'nccSku' | 'nccName' | 'from' | 
 const isoOf = (s: string) => { const m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/.exec(s.trim()); return m ? `${m[3]}-${m[2]!.padStart(2, '0')}-${m[1]!.padStart(2, '0')}` : /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : undefined; };
 
 // [2026-11-18 Nguyễn Văn Thủy] contractCode: chỉ dòng giá của hợp đồng đó ('' = ngoài hợp đồng); dòng thêm mới thuộc hợp đồng đó (đóng góp)
-export function BangGiaMua({ partnerCode, sku, skuName, data, onChanged, contractCode, brands, skus: maHd, gomThue }: { /** Hợp đồng ghi giá gồm thuế: Excel không có cột Gồm thuế thì hiểu là gồm thuế; lưu vẫn quy về chưa thuế. */ gomThue?: boolean; partnerCode?: string; sku?: string; skuName?: string; data: MhData; onChanged?: () => void; contractCode?: string; /** Chỉ thêm mã thuộc các nhãn này (hợp đồng có ghi nhãn). */ brands?: string[]; /** Chỉ thêm các mã này (hàng hoá của hợp đồng). */ skus?: string[] }) {
+export function BangGiaMua({ partnerCode, sku, skuName, data, onChanged, contractCode, brands, skus: maHd, gomThue, batDauSua, moExcel, timSan }: { /** Mở sẵn chế độ sửa / hộp nhập Excel; ô tìm điền sẵn (hộp thoại sửa giá từ bảng gọn). */ batDauSua?: boolean; moExcel?: boolean; timSan?: string; /** Hợp đồng ghi giá gồm thuế: Excel không có cột Gồm thuế thì hiểu là gồm thuế; lưu vẫn quy về chưa thuế. */ gomThue?: boolean; partnerCode?: string; sku?: string; skuName?: string; data: MhData; onChanged?: () => void; contractCode?: string; /** Chỉ thêm mã thuộc các nhãn này (hợp đồng có ghi nhãn). */ brands?: string[]; /** Chỉ thêm các mã này (hàng hoá của hợp đồng). */ skus?: string[] }) {
   const theoHd = contractCode !== undefined;
   const byPartner = Boolean(partnerCode);
   const names = useNames();
@@ -54,8 +54,8 @@ export function BangGiaMua({ partnerCode, sku, skuName, data, onChanged, contrac
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   // Mở ra là XEM; bấm "Sửa bảng" mới sửa / thêm / bỏ dòng, Lưu xong về lại chế độ xem.
-  const [edit, setEdit] = useState(false);
-  const [find, setFind] = useState('');
+  const [edit, setEdit] = useState(Boolean(batDauSua || moExcel));
+  const [find, setFind] = useState(timSan ?? '');
   const [nhan, setNhan] = useState('');
   const [dot, setDot] = useState<'hien' | 'tat'>('hien');
   const [gioiHan, setGioiHan] = useState(200);
@@ -68,7 +68,7 @@ export function BangGiaMua({ partnerCode, sku, skuName, data, onChanged, contrac
   // [2026-11-18 Nguyễn Văn Thủy] dòng giá thuộc hợp đồng mua nào (0163) (đóng góp)
   const hds = useQuery({ queryKey: ['mua-hang', 'contracts', partnerCode ?? ''], enabled: byPartner && !theoHd, staleTime: 60_000, queryFn: () => purchaseApi.contracts(partnerCode) }).data ?? [];
   const [paste, setPaste] = useState(false);
-  const [excel, setExcel] = useState(false);
+  const [excel, setExcel] = useState(Boolean(moExcel));
   const hist = useMemo(() => (byPartner ? supplierItemsOf(partnerCode!, q.data?.rows ?? [], data.docs) : []), [byPartner, partnerCode, q.data, data.docs]);
   useEffect(() => {
     if (!q.data) return;

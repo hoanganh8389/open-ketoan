@@ -396,3 +396,25 @@ tr.mh-me td { font-weight: 600; }
 .sd-xong .sd-so { background: var(--ok); }
 .sd-cho .sd-so { background: var(--warn); }
 .sd-cho small { color: var(--warn); font-weight: 600; }
+
+/* [2026-11-30 04:00 AM Nguyễn Văn Thủy] GĐ15 — khung bảng gọn (Giá mua / Chính sách) theo ảnh mẫu (đóng góp) */
+.hd-khung { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); padding: 0 0 8px; margin-top: 10px; overflow: hidden; }
+.hd-khung-dau { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--brand-50); border-bottom: 1px solid var(--line); font-size: 14px; flex-wrap: wrap; }
+.hd-khung-nut { margin-left: auto; display: flex; gap: 6px; }
+.hd-khung-dau > select.hd-them { margin-left: auto; width: 190px; background: var(--brand-600); color: #fff; border-color: var(--brand-600); font-weight: 600; }
+.hd-khung > .checkbox { margin: 6px 12px 0; display: inline-flex; }
+.hd-bang-gon { width: calc(100% - 24px); margin: 8px 12px 0; }
+.hd-bang-gon td, .hd-bang-gon th { padding: 6px 8px; }
+
+/* [2026-11-30 04:30 AM Nguyễn Văn Thủy] GĐ15 — MH37 Chi tiết áp dụng tại đơn vị: 4 ô theo ảnh mẫu (đóng góp) */
+.ad-luoi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.ad-o { display: flex; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 13px; }
+.ad-o.bam { cursor: pointer; }
+.ad-o.bam:hover { border-color: var(--brand-500); }
+.ad-o b { display: block; margin-bottom: 4px; }
+.ad-icon { flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--brand-50); color: var(--brand-600); display: inline-flex; align-items: center; justify-content: center; }
+.ad-mo-ta { margin-top: 6px; color: var(--ink-600); line-height: 1.5; }
+.ad-ok { color: var(--ink-700, #334155); }
+.ad-ok::first-letter { color: var(--ok); font-weight: 700; }
+.ad-thieu { color: var(--bad); }
+@media (max-width: 1200px) { .ad-luoi { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

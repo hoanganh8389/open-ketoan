@@ -56,7 +56,7 @@ export async function branchContracts(trx: Db, tenantId: string, ctx: Ctx, branc
     return {
       code: r.code, name: r.name, type: String(x.type ?? ''), partnerCode: String(x.partnerCode ?? ''), partnerName: ten.get(String(x.partnerCode ?? '')) ?? '',
       startDate: iso(x.startDate), endDate: iso(x.endDate), needsRegistration: coDangKy(String(x.type ?? '')),
-      scopeVia: r.via && r.via !== branchCode ? { code: r.via, name: cay.name(r.via) } : null,
+      scopeVia: r.via && r.via !== branchCode ? { code: r.via, name: cay.name(r.via) } : null, scopeAll: r.via === '',
       brandCount: Array.isArray(x.brandCodes) ? (x.brandCodes as unknown[]).length : 0, skuCount: Array.isArray(x.skus) ? (x.skus as unknown[]).length : 0,
       priceRows: gia.get(r.code)?.rows ?? 0, priceSkus: gia.get(r.code)?.skus ?? 0, policyCount: cs.length,
       application: dk ? dto(dk) : null,
