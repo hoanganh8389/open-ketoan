@@ -60,6 +60,7 @@ import { CashVouchersPage } from './features/vouchers/CashVouchersPage';
 import { TienTuChungTu } from './features/vouchers/TienTuChungTu';
 import { DimensionsPage } from './features/catalog/DimensionsPage';
 import { LoaiHopDongPage } from './features/catalog/hop-dong/LoaiHopDongPage';
+import { HopDongChiTietPage, HopDongMuaPage } from './phan-he/mua-hang/hop-dong/HopDongPage';
 import { UsersPage } from './features/access/UsersPage';
 import { ApiKeysPage } from './features/access/ApiKeysPage';
 import { AddInsPage } from './features/system/AddInsPage';
@@ -109,7 +110,9 @@ export const pageRoutes = (
     <Route path="nghiep-vu/phieu-bao-co" element={<VouchersPage key="bank_receipt" type="bank_receipt" />} />
     <Route path="nghiep-vu/phieu-ke-toan" element={<VouchersPage key="manual" type="manual" />} />
     <Route path="danh-muc/khoan-muc" element={<DimensionsPage key="cost_item" kind="cost_item" />} />
-    <Route path="danh-muc/hop-dong" element={<DimensionsPage key="contract" kind="contract" />} />
+    {/* [2026-11-29 Nguyễn Văn Thủy] HD — GĐ2 tài liệu 30: Danh mục › Hợp đồng = màn hợp đồng chung mọi loại (đóng góp) */}
+    <Route path="danh-muc/hop-dong" element={<HopDongMuaPage allTypes />} />
+    <Route path="danh-muc/hop-dong/chi-tiet" element={<HopDongChiTietPage />} />
     <Route path="danh-muc/loai-hop-dong" element={<LoaiHopDongPage />} />
     <Route path="danh-muc/bo-phan" element={<DimensionsPage key="department" kind="department" />} />
     <Route path="danh-muc/nhan-vien" element={<DimensionsPage key="employee" kind="employee" />} />

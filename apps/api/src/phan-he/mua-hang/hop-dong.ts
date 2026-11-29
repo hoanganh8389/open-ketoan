@@ -17,12 +17,18 @@ import { Errors } from '../../core/errors.js';
 import { listSupplierProducts } from './gia-mua.js';
 import type { Policy, SupplierProduct } from '@bizcity/mua-hang-domain';
 import type { StoredDoc } from './store.js';
+import { CONTRACT_TYPE_DEFAULTS } from '@ketoan/contracts';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
 export const CONTRACT_STATUS = ['draft', 'active', 'liquidated'] as const;
+// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ2 tài liệu 30: một màn hợp đồng cho mọi loại (theo Loại hợp đồng DM19); trường mới: đơn vị ký, người phụ trách,
+// kiểu giá trị (dự kiến / hạn mức cứng), điều khoản khác, đổi trả % + số ngày, cọc, gia hạn, thông tin riêng theo loại (đóng góp)
 export const contractInput = z.object({
+  /** Loại hợp đồng (mã khoá ở Danh mục › Loại hợp đồng); không truyền = hợp đồng mua hàng hoá. */
+  type: z.string().trim().min(1).max(64).default('goods_supplier'),
   name: z.string().trim().max(255).default(''),
-  partnerCode: z.string().trim().min(1, 'Chọn nhà cung cấp').max(64),
+  /** Đối tác (NCC / khách hàng / bên cho thuê / sàn); bắt buộc trừ loại có đối tác "Bất kỳ". */
+  partnerCode: z.string().trim().max(64).default(''),
   signedDate: day.nullish(),
   startDate: day.nullish(),
   endDate: day.nullish(),
@@ -55,10 +61,31 @@ export const contractInput = z.object({
   /** Thanh lý: ngày, ghi chú. */
   liquidatedDate: day.nullish(),
   liquidationNote: z.string().trim().max(1000).default(''),
+  /** Đơn vị ký (mã chi nhánh / HO); trống = công ty. */
+  signingUnit: z.string().trim().max(64).default(''),
+  /** Người phụ trách theo dõi hợp đồng. */
+  owner: z.string().trim().max(200).default(''),
+  /** Giá trị: dự kiến (cảnh báo khi vượt) hay hạn mức cứng (chặn chứng từ vượt). */
+  valueMode: z.enum(['estimate', 'cap']).default('estimate'),
+  /** Điều khoản khác ngoài điều khoản chuẩn (hợp tác truyền thông, Ecom, trưng bày…). */
+  otherTerms: z.array(z.object({ title: z.string().trim().min(1).max(200), content: z.string().trim().max(2000).default('') })).max(50).default([]),
+  /** Đổi trả: tối đa % giá trị hàng đã mua, trong số ngày kể từ ngày nhận. */
+  returnPct: z.number().min(0).max(100).nullish(),
+  returnDays: z.number().int().min(0).max(3650).nullish(),
+  /** Tiền đặt cọc (thuê, dịch vụ…). */
+  deposit: z.number().min(0).nullish(),
+  /** Gia hạn: tự gia hạn khi hết hạn; báo trước bao nhiêu ngày. */
+  autoRenew: z.boolean().default(false),
+  renewNoticeDays: z.number().int().min(0).max(3650).nullish(),
+  /** Thông tin riêng theo loại (nhãn trường riêng của Loại hợp đồng → giá trị). */
+  custom: z.record(z.string().max(500)).default({}),
 }).refine((x) => !x.startDate || !x.endDate || x.endDate >= x.startDate, { message: 'Ngày "Hiệu lực đến" phải từ ngày "Hiệu lực từ" trở đi', path: ['endDate'] });
 export type ContractInput = z.infer<typeof contractInput>;
 
 export interface ContractRow {
+  type: string;
+  signingUnit: string; owner: string; valueMode: 'estimate' | 'cap'; otherTerms: { title: string; content: string }[]; returnPct: number | null; returnDays: number | null;
+  deposit: number | null; autoRenew: boolean; renewNoticeDays: number | null; custom: Record<string, string>;
   code: string; name: string; partnerCode: string; partnerName: string; signedDate: string | null; startDate: string | null; endDate: string | null;
   status: (typeof CONTRACT_STATUS)[number]; statusText: string; branchCodes: string[]; brandCodes: string[]; skus: string[];
   value: number | null; paymentTermDays: number | null; note: string; createdBy: string;
@@ -82,9 +109,11 @@ export function statusText(status: string, endDate: string | null, asOf: string)
 }
 
 /** Hợp đồng mua (loại goods_supplier) — tuỳ chọn lọc NCC / một mã; kèm số giá, chính sách, chứng từ, nợ còn lại, đã mua. */
-export async function listContracts(trx: Db, tenantId: string, f: { partnerCode?: string; code?: string; asOf: string; docs: StoredDoc[]; policies: Policy[] }): Promise<ContractRow[]> {
-  let q = trx.selectFrom('dimensions').select(['code', 'name', 'note', 'is_active', 'extra']).where('tenant_id', '=', tenantId).where('kind', '=', 'contract')
-    .where(sql<boolean>`extra->>'type' = 'goods_supplier'`);
+/** types: không truyền = chỉ hợp đồng mua hàng hoá (như cũ); ['*'] = mọi loại; hoặc danh sách mã loại. */
+export async function listContracts(trx: Db, tenantId: string, f: { partnerCode?: string; code?: string; types?: string[]; asOf: string; docs: StoredDoc[]; policies: Policy[] }): Promise<ContractRow[]> {
+  const types = f.types ?? ['goods_supplier'];
+  let q = trx.selectFrom('dimensions').select(['code', 'name', 'note', 'is_active', 'extra']).where('tenant_id', '=', tenantId).where('kind', '=', 'contract');
+  if (!types.includes('*')) q = q.where(sql<boolean>`COALESCE(NULLIF(extra->>'type', ''), 'other') = ANY(${types}::text[])`);
   if (f.partnerCode) q = q.where(sql<boolean>`extra->>'partnerCode' = ${f.partnerCode}`);
   if (f.code) q = q.where('code', '=', f.code);
   const rows = await q.orderBy('code').execute();
@@ -109,7 +138,12 @@ export async function listContracts(trx: Db, tenantId: string, f: { partnerCode?
     const status = (CONTRACT_STATUS as readonly string[]).includes(String(x.status)) ? (x.status as ContractRow['status']) : r.is_active ? 'active' : 'liquidated';
     const endDate = iso(x.endDate);
     const docs = f.docs.filter((d) => d.contractCode === r.code && d.status !== 'cancelled');
+    const num = (k: string) => (typeof x[k] === 'number' ? (x[k] as number) : null);
     return {
+      type: String(x.type || 'other'), signingUnit: String(x.signingUnit ?? ''), owner: String(x.owner ?? ''), valueMode: x.valueMode === 'cap' ? 'cap' : 'estimate',
+      otherTerms: Array.isArray(x.otherTerms) ? (x.otherTerms as { title: string; content: string }[]) : [], returnPct: num('returnPct'), returnDays: num('returnDays'),
+      deposit: num('deposit'), autoRenew: x.autoRenew === true, renewNoticeDays: num('renewNoticeDays'),
+      custom: x.custom && typeof x.custom === 'object' && !Array.isArray(x.custom) ? (x.custom as Record<string, string>) : {},
       code: r.code, name: r.name, partnerCode: String(x.partnerCode ?? ''), partnerName: pName.get(String(x.partnerCode ?? '')) ?? '',
       signedDate: iso(x.signedDate), startDate: iso(x.startDate), endDate, status, statusText: statusText(status, endDate, f.asOf),
       branchCodes: arr(x.branchCodes), brandCodes: arr(x.brandCodes), skus: arr(x.skus),
@@ -129,8 +163,8 @@ export async function listContracts(trx: Db, tenantId: string, f: { partnerCode?
 
 /** Một hợp đồng + mọi thứ thuộc nó: bảng giá mua, chính sách, chứng từ. */
 export async function contractDetail(trx: Db, tenantId: string, code: string, ctx: { asOf: string; docs: StoredDoc[]; policies: Policy[] }) {
-  const [c] = await listContracts(trx, tenantId, { code, ...ctx });
-  if (!c) throw Errors.notFound(`hợp đồng mua ${code}`);
+  const [c] = await listContracts(trx, tenantId, { code, types: ['*'], ...ctx });
+  if (!c) throw Errors.notFound(`hợp đồng ${code}`);
   const prices: SupplierProduct[] = await listSupplierProducts(trx, tenantId, { contractCode: code, all: true });
   const skus = [...new Set([...prices.map((p) => p.sku), ...c.skus])];
   const names = skus.length ? new Map((await trx.selectFrom('products').select(['sku', 'name', 'brand_code']).where('tenant_id', '=', tenantId).where('sku', 'in', skus).execute()).map((p) => [p.sku, p])) : new Map();
@@ -159,9 +193,17 @@ export async function saveContract(trx: Db, tenantId: string, actorName: string,
   if (!isNew && !cur) throw Errors.notFound(`hợp đồng ${code}`);
   if (/\s/.test(code)) throw Errors.validation('Số hợp đồng không được có dấu cách (dùng - hoặc /)');
   const old = (cur?.extra ?? {}) as Record<string, unknown>;
-  if (cur && old.type && old.type !== 'goods_supplier') throw Errors.conflict(`Mã ${code} là hợp đồng loại khác (không phải hợp đồng mua hàng)`);
-  const partner = await trx.selectFrom('partners').select(['code', 'name']).where('tenant_id', '=', tenantId).where('code', '=', b.partnerCode).executeTakeFirst();
-  if (!partner) throw Errors.validation(`Nhà cung cấp ${b.partnerCode} không có trong danh mục`);
+  if (cur && old.type && old.type !== b.type) throw Errors.conflict(`Hợp đồng ${code} là loại khác — không đổi loại hợp đồng đã ghi (lập hợp đồng mới đúng loại)`);
+  const loai = await trx.selectFrom('dimensions').select(['name', 'is_active', 'extra']).where('tenant_id', '=', tenantId).where('kind', '=', 'contract_type').where('code', '=', b.type).executeTakeFirst();
+  const loaiMacDinh = CONTRACT_TYPE_DEFAULTS.find((t) => t.code === b.type);
+  if (!loai && !loaiMacDinh) throw Errors.validation(`Loại hợp đồng "${b.type}" không có trong Danh mục › Loại hợp đồng`);
+  if (loai && !loai.is_active && !cur) throw Errors.validation(`Loại hợp đồng "${loai.name}" đang ẩn — không lập hợp đồng mới loại này`);
+  const doiTac = ((loai?.extra as { partnerKind?: string } | undefined)?.partnerKind ?? loaiMacDinh?.flags.partnerKind ?? 'any');
+  const tenLoai = loai?.name ?? loaiMacDinh?.name ?? 'Hợp đồng';
+  if (!b.partnerCode && doiTac !== 'any') throw Errors.validation(doiTac === 'supplier' ? 'Chọn nhà cung cấp' : doiTac === 'customer' ? 'Chọn khách hàng' : doiTac === 'platform' ? 'Chọn sàn TMĐT (đối tác)' : 'Chọn bên cho thuê (đối tác)');
+  const partner = b.partnerCode ? await trx.selectFrom('partners').select(['code', 'name']).where('tenant_id', '=', tenantId).where('code', '=', b.partnerCode).executeTakeFirst() : undefined;
+  if (b.partnerCode && !partner) throw Errors.validation(`Đối tác ${b.partnerCode} không có trong danh mục`);
+  if (b.signingUnit && !(await trx.selectFrom('branches').select('id').where('tenant_id', '=', tenantId).where('code', '=', b.signingUnit).executeTakeFirst())) throw Errors.validation(`Đơn vị ký ${b.signingUnit} không có trong cơ cấu tổ chức`);
   // [2026-11-19 Nguyễn Văn Thủy] hợp đồng ghi nhãn: mặt hàng phải thuộc một trong các nhãn đó (đóng góp)
   if (b.brandCodes.length && b.skus.length) {
     const rows = await trx.selectFrom('products').select(['sku', 'brand_code']).where('tenant_id', '=', tenantId).where('sku', 'in', b.skus).execute();
@@ -169,16 +211,19 @@ export async function saveContract(trx: Db, tenantId: string, actorName: string,
     if (bad.length) throw Errors.validation(`Mặt hàng không thuộc nhãn của hợp đồng (${b.brandCodes.join(', ')}): ${bad.slice(0, 10).join(', ')}${bad.length > 10 ? '…' : ''}`);
   }
   const extra = Object.fromEntries(Object.entries({
-    ...old, type: 'goods_supplier', partnerCode: b.partnerCode, signedDate: b.signedDate ?? undefined, startDate: b.startDate ?? undefined, endDate: b.endDate ?? undefined,
+    ...old, type: b.type, partnerCode: b.partnerCode || undefined, signedDate: b.signedDate ?? undefined, startDate: b.startDate ?? undefined, endDate: b.endDate ?? undefined,
     status: b.status, branchCodes: b.branchCodes, brandCodes: b.brandCodes, skus: [...new Set(b.skus)], value: b.value ?? undefined, pricesIncludeVat: b.pricesIncludeVat || undefined, vatRate: b.pricesIncludeVat ? (b.vatRate ?? undefined) : undefined, paymentTermDays: b.paymentTermDays ?? undefined,
     signerSeller: b.signerSeller, signerBuyer: b.signerBuyer, deliveryPlace: b.deliveryPlace, freightBy: b.freightBy, returnTerms: b.returnTerms,
     penaltyPct: b.penaltyPct ?? undefined, lateInterestPct: b.lateInterestPct ?? undefined,
     liquidatedDate: b.status === 'liquidated' ? (b.liquidatedDate ?? undefined) : undefined, liquidationNote: b.status === 'liquidated' ? b.liquidationNote : undefined,
+    signingUnit: b.signingUnit, owner: b.owner, valueMode: b.valueMode === 'cap' ? 'cap' : undefined, otherTerms: b.otherTerms.length ? b.otherTerms : undefined,
+    returnPct: b.returnPct ?? undefined, returnDays: b.returnDays ?? undefined, deposit: b.deposit ?? undefined, autoRenew: b.autoRenew || undefined, renewNoticeDays: b.renewNoticeDays ?? undefined,
+    custom: Object.keys(b.custom).filter((k) => b.custom[k]?.trim()).length ? Object.fromEntries(Object.entries(b.custom).filter(([, v]) => v?.trim())) : undefined,
     createdBy: (old.createdBy as string | undefined) ?? actorName,
     // [2026-11-19 Nguyễn Văn Thủy] thời gian tạo / sửa, người sửa lần cuối (đóng góp)
     createdAt: (old.createdAt as string | undefined) ?? (cur ? undefined : new Date().toISOString()), updatedAt: new Date().toISOString(), updatedBy: actorName,
   }).filter(([, v]) => v !== undefined && v !== null && v !== ''));
-  const name = b.name || cur?.name || `Hợp đồng mua ${partner.name}`;
+  const name = b.name || cur?.name || (partner ? `${tenLoai} ${partner.name}` : `${tenLoai} ${code}`);
   const values = { name, note: b.note, is_active: b.status !== 'liquidated', extra: JSON.stringify(extra) };
   await trx.insertInto('dimensions').values({ tenant_id: tenantId, kind: 'contract', code, ...values })
     .onConflict((oc) => oc.columns(['tenant_id', 'kind', 'code']).doUpdateSet(values)).execute();
@@ -189,10 +234,14 @@ const LABEL: Record<string, string> = {
   name: 'Tên', note: 'Ghi chú', partnerCode: 'NCC', signedDate: 'Ngày ký', startDate: 'Hiệu lực từ', endDate: 'Hiệu lực đến', status: 'Trạng thái', branchCodes: 'Chi nhánh', brandCodes: 'Nhãn hàng',
   skus: 'Mặt hàng', value: 'Giá trị (chưa thuế)', pricesIncludeVat: 'Giá ghi gồm thuế', vatRate: 'Thuế suất quy đổi %', signerSeller: 'Người ký bên bán', signerBuyer: 'Người ký bên mua', deliveryPlace: 'Địa điểm giao', freightBy: 'Chi phí vận chuyển', returnTerms: 'Đổi trả',
   penaltyPct: 'Phạt vi phạm %', lateInterestPct: 'Lãi chậm trả %', liquidatedDate: 'Ngày thanh lý', liquidationNote: 'Ghi chú thanh lý',
+  signingUnit: 'Đơn vị ký', owner: 'Người phụ trách', valueMode: 'Kiểu giá trị', otherTerms: 'Điều khoản khác', returnPct: 'Đổi trả tối đa %', returnDays: 'Đổi trả trong (ngày)',
+  deposit: 'Tiền cọc', autoRenew: 'Tự gia hạn', renewNoticeDays: 'Báo trước gia hạn (ngày)', custom: 'Thông tin riêng',
 };
 const text = (k: string, v: unknown) => (v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length) ? '—'
   : k === 'status' ? statusText(v as ContractRow['status'], null, '9999-12-31') : k === 'pricesIncludeVat' ? (v ? 'Có' : 'Không') : k === 'freightBy' ? (v === 'seller' ? 'Bên bán chịu' : v === 'buyer' ? 'Bên mua chịu' : String(v))
-  : /Date$/.test(k) ? String(v).slice(0, 10).split('-').reverse().join('/') : Array.isArray(v) ? v.join(', ') : String(v));
+  : /Date$/.test(k) ? String(v).slice(0, 10).split('-').reverse().join('/')
+  : k === 'otherTerms' && Array.isArray(v) ? (v as { title: string }[]).map((t) => t.title).join('; ') : k === 'autoRenew' ? (v ? 'Có' : 'Không') : k === 'valueMode' ? (v === 'cap' ? 'Hạn mức cứng' : 'Dự kiến')
+  : Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? Object.entries(v as Record<string, unknown>).map(([a, b]) => a + ': ' + String(b)).join('; ') : String(v));
 /** Đổi gì của một lần ghi hợp đồng: "Hiệu lực đến: — → 31/12/2027", "Mặt hàng: thêm 100021001; bỏ 100046002". */
 export function contractChanges(before: Record<string, unknown>, after: Record<string, unknown>): string[] {
   const out: string[] = [];

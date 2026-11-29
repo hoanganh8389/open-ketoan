@@ -155,7 +155,8 @@ export const purchaseApi = {
   supplierProducts: (q: { partnerCode?: string; sku?: string; withGeneral?: boolean; all?: boolean }) => api.get<{ rows: SupplierProduct[]; units: Record<string, ProductUnit[]> }>(`${P}/supplier-products`, q),
   /** Giá vốn theo ĐVT nhỏ nhất: bình quân tháng gần nhất + tạm tính theo tồn hiện tại. */
   productCost: (sku: string) => api.get<{ monthly: { period: string; unitCost: number } | null; current: { qty: number; value: number; unitCost: number } | null }>(`${P}/product-cost/${encodeURIComponent(sku)}`),
-  contracts: (partnerCode?: string) => api.get<ContractRow[]>(`${P}/contracts`, partnerCode ? { partnerCode } : {}),
+  // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ2 tài liệu 30: type 'all' = mọi loại hợp đồng (Danh mục › Hợp đồng); không truyền = hợp đồng mua (đóng góp)
+  contracts: (partnerCode?: string, type?: string) => api.get<ContractRow[]>(`${P}/contracts`, { ...(partnerCode ? { partnerCode } : {}), ...(type ? { type } : {}) }),
   contract: (code: string) => api.get<ContractDetail>(`${P}/contracts/detail`, { code }),
   saveContract: (code: string, isNew: boolean, contract: ContractInput) => api.put<{ code: string }>(`${P}/contracts`, { code, isNew, contract }),
   contractDebts: (q: { from: string; to: string; partnerCode?: string; contractCode?: string; detail?: boolean }) => api.get<{ rows: ContractDebtRow[]; lines: ContractDebtLine[] }>(`${P}/contract-debts`, { ...q, detail: q.detail ? 1 : undefined }),
@@ -172,6 +173,10 @@ export type OwnerType = 'partner' | 'document' | 'policy' | 'invoice' | 'contrac
 export type ContractStatus = 'draft' | 'active' | 'liquidated';
 export const CONTRACT_STATUS_LABEL: Record<ContractStatus, string> = { draft: 'Nháp', active: 'Đang hiệu lực', liquidated: 'Đã thanh lý' };
 export interface ContractRow {
+  /** Loại hợp đồng (mã khoá ở Danh mục › Loại hợp đồng). */
+  type: string;
+  signingUnit: string; owner: string; valueMode: 'estimate' | 'cap'; otherTerms: { title: string; content: string }[]; returnPct: number | null; returnDays: number | null;
+  deposit: number | null; autoRenew: boolean; renewNoticeDays: number | null; custom: Record<string, string>;
   code: string; name: string; partnerCode: string; partnerName: string; signedDate: string | null; startDate: string | null; endDate: string | null;
   status: ContractStatus; statusText: string; branchCodes: string[]; brandCodes: string[]; skus: string[]; value: number | null; paymentTermDays: number | null;
   /** Giá ghi trên văn bản hợp đồng gồm thuế (chỉ để nhập / đối chiếu); giá trị + bảng giá lưu chưa thuế. */
@@ -180,7 +185,9 @@ export interface ContractRow {
   signerSeller: string; signerBuyer: string; deliveryPlace: string; freightBy: string; returnTerms: string;
   penaltyPct: number | null; lateInterestPct: number | null; liquidatedDate: string | null; liquidationNote: string;
 }
-export type ContractInput = Pick<ContractRow, 'name' | 'partnerCode' | 'status' | 'branchCodes' | 'brandCodes' | 'skus' | 'note' | 'signerSeller' | 'signerBuyer' | 'deliveryPlace' | 'returnTerms' | 'liquidationNote'> & {
+export type ContractInput = Pick<ContractRow, 'type' | 'name' | 'partnerCode' | 'status' | 'branchCodes' | 'brandCodes' | 'skus' | 'note' | 'signerSeller' | 'signerBuyer' | 'deliveryPlace' | 'returnTerms' | 'liquidationNote'
+  | 'signingUnit' | 'owner' | 'valueMode' | 'otherTerms' | 'autoRenew' | 'custom'> & {
+  returnPct?: number | null; returnDays?: number | null; deposit?: number | null; renewNoticeDays?: number | null;
   signedDate?: string | null; startDate?: string | null; endDate?: string | null; value?: number | null; paymentTermDays?: number | null; pricesIncludeVat?: boolean; vatRate?: number | null;
   freightBy: '' | 'seller' | 'buyer'; penaltyPct?: number | null; lateInterestPct?: number | null; liquidatedDate?: string | null;
 };
