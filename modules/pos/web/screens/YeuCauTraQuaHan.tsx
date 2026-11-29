@@ -87,7 +87,7 @@ export function YeuCauTraQuaHan() {
       {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : (
         <>
           <DataGrid rows={q.data?.data ?? []} columns={cols} rowKey={(x) => x.id} storageKey="pos.tra-qua-han" onRowClick={setPick}
-            rowClassName={(x) => (x.id === pick?.id ? 'selected' : '')} emptyText="Không có yêu cầu trả quá hạn" maxHeight="42vh"
+            rowClassName={(x) => (x.id === pick?.id ? 'selected' : '')} emptyText="Không có yêu cầu cần duyệt" maxHeight="42vh"
             exportName="yeu-cau-tra-qua-han" exportTitle="Yêu cầu trả hàng quá hạn" />
           <div className="card" style={{ marginTop: 8, padding: 8, display: 'grid', gap: 8 }}>
             <b>Chi tiết · {pick ? `${pick.orderCode} → ${pick.branchCode}${pick.note ? ` · ${pick.note}` : ''}` : 'bấm một yêu cầu ở trên'}</b>
@@ -102,13 +102,14 @@ export function YeuCauTraQuaHan() {
 }
 
 function DecideDialog({ row, kind, onClose, onDone, api }: { row: Row; kind: 'approve' | 'reject'; onClose: () => void; onDone: (m: string) => void; api: ReturnType<typeof useApi> }) {
+  const what = row.kind === 'cross_shop' ? 'trả / đổi khác shop' : 'trả quá hạn';
   const [text, setText] = useState('');
   const go = useMutation({
     mutationFn: () => api.post(`${M}/return-approvals/${row.id}/${kind}`, kind === 'approve' ? (text.trim() ? { note: text.trim() } : {}) : { reason: text.trim() }),
-    onSuccess: () => onDone(kind === 'approve' ? `Đã duyệt trả quá hạn đơn ${row.orderCode} — máy bán lập được phiếu trả.` : `Đã từ chối trả quá hạn đơn ${row.orderCode}.`),
+    onSuccess: () => onDone(kind === 'approve' ? `Đã duyệt ${what} đơn ${row.orderCode} — máy bán lập được phiếu trả.` : `Đã từ chối ${what} đơn ${row.orderCode}.`),
   });
   return (
-    <Modal title={`${kind === 'approve' ? 'Duyệt' : 'Từ chối'} trả quá hạn đơn ${row.orderCode}`} onClose={onClose} footer={<div className="row" style={{ gap: 8 }}>
+    <Modal title={`${kind === 'approve' ? 'Duyệt' : 'Từ chối'} ${what} đơn ${row.orderCode}`} onClose={onClose} footer={<div className="row" style={{ gap: 8 }}>
       <button type="button" className="btn btn-primary" disabled={go.isPending || (kind === 'reject' && !text.trim())} onClick={() => go.mutate()}>{kind === 'approve' ? 'Duyệt' : 'Từ chối'}</button>
       <button type="button" className="btn" onClick={onClose}>Đóng</button></div>}>
       <div style={{ gridColumn: '1 / -1', display: 'grid', gap: 8 }}>
