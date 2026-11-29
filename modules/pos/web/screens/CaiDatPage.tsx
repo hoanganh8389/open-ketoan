@@ -83,9 +83,13 @@ export function CaiDatPage() {
     for (const w of whsQ.data ?? []) m.set(w.branchCode, w.branchName);
     return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
   }, [whsQ.data]);
+  // NT-BH-070: bảng shop không nhận trả hàng shop khác lấy mọi cửa hàng đang dùng (danh mục chi nhánh), không chỉ cửa hàng đã có kho.
+  const brQ = useQuery({ queryKey: ['pos-admin', 'branches'], queryFn: () => api.get<{ code: string; name: string; isActive?: boolean }[]>('/api/v1/branches') });
   const [pbBlock, setPbBlock] = useState(false);
   useEffect(() => { if (pbQ.data) setPbBlock(pbQ.data.value === true); }, [pbQ.data]);
   const [v, setV] = useState<Values | null>(null);
+  const shops = useMemo(() => (brQ.data ?? []).filter((b) => b.isActive !== false || v?.returnCrossShopOffShops.includes(b.code))
+    .map((b) => [b.code, b.name] as const).sort((a, b) => a[0].localeCompare(b[0])), [brQ.data, v]);
   const [modes, setModes] = useState<Record<string, Mode>>({});
   const [err, setErr] = useState<Partial<Record<keyof Values, string>>>({});
   useEffect(() => { if (q.data) setV(q.data.values); }, [q.data]);
@@ -174,10 +178,10 @@ export function CaiDatPage() {
           </label>
         </Field>
         <Field label="Shop không nhận trả / đổi hàng của shop khác" hint={v.returnCrossShop ? 'Đánh dấu cửa hàng không nhận (vd shop nhỏ ít tiền két); cửa hàng khác vẫn nhận. Đơn bán ở chính cửa hàng đó vẫn trả bình thường.' : 'Công tắc đang Tắt: mọi cửa hàng đều không nhận — danh sách này chỉ có tác dụng khi bật lại.'}>
-          {whsQ.error ? <ErrorBox error={errorText(whsQ.error)} /> : !whsQ.data ? <Loading /> : (
+          {brQ.error ? <ErrorBox error={errorText(brQ.error)} /> : !brQ.data ? <Loading /> : (
             <table className="grid">
               <thead><tr><th title="Cửa hàng nhận trả">Cửa hàng</th><th title="Đánh dấu = cửa hàng không nhận trả / đổi hàng mua ở cửa hàng khác">Không nhận hàng shop khác</th></tr></thead>
-              <tbody>{branches.map(([code, name]) => {
+              <tbody>{shops.map(([code, name]) => {
                 const off = v.returnCrossShopOffShops.includes(code);
                 return (
                   <tr key={code}><td>{code} — {name}</td><td>
