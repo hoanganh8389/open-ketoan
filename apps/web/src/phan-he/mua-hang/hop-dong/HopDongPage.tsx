@@ -395,11 +395,13 @@ function XemThongTin({ c, v, laMua, coDoiTra }: { c: ContractRow; v: ContractInp
   return (
     <div style={{ marginTop: 4 }}>
       <XemNhom icon={<Info size={16} />} tieuDe="Thông tin chung" cot={[
-        [['Số hợp đồng', <b key="s" className="mono">{c.code}</b>], ['Loại hợp đồng', loaiV?.name ?? c.type], [laMua ? 'Nhà cung cấp' : 'Đối tác', c.partnerName || c.partnerCode], ['Tên hợp đồng', c.name && c.name !== c.partnerName ? c.name : null], ['Ghi chú', c.note || null],
+        [['Số hợp đồng', <b key="s" className="mono">{c.code}</b>], ['Loại hợp đồng', loaiV?.name ?? c.type], [laMua ? 'Nhà cung cấp' : 'Đối tác', c.partnerName || c.partnerCode], ['Tên hợp đồng', c.name && c.name !== c.partnerName ? c.name : null],
           ...(loaiV?.flags.fields ?? []).map((f) => [f, c.custom[f] || null] as DongXem)],
         [['Ngày ký', dmy(c.signedDate ?? undefined)], ['Hiệu lực từ', dmy(c.startDate ?? undefined)], ['Hiệu lực đến', dmy(c.endDate ?? undefined) || 'Không thời hạn'],
           ['Giá trị hợp đồng (chưa thuế)', c.value ? `${vnd(c.value)} đ${c.valueMode === 'cap' ? ' · hạn mức cứng' : ''}` : null], ['Giá ghi trên hợp đồng', c.pricesIncludeVat ? `Gồm thuế GTGT${c.vatRate ? ` ${c.vatRate}%` : ''}` : 'Chưa thuế GTGT']],
-      ]} />
+      ]}>
+        {c.note && <XemCot dong={[['Mô tả hợp đồng', <span key="m" style={{ whiteSpace: 'pre-wrap' }}>{c.note}</span>]]} />}
+      </XemNhom>
       {/* [2026-11-30 05:00 AM Nguyễn Văn Thủy] trạng thái + quy trình phê duyệt hiện ngay ở chế độ xem (đóng góp) */}
       <XemNhom icon={<CheckCircle2 size={16} />} tieuDe="Trạng thái và phê duyệt" cot={[
         [['Trạng thái', <span key="t" className={`badge ${c.status === 'active' ? 'badge-ok' : c.status === 'pending' ? 'badge-warn' : c.status === 'draft' ? 'badge-gray' : 'badge-bad'}`}>{c.statusText}</span>],
@@ -578,7 +580,8 @@ export function ThongTinHopDong({ v, set, isNew, khoaNcc, branchList, khoaLoai, 
       {(v.value ?? 0) > 0 && <Field label="Kiểu giá trị" tip="Dự kiến: chứng từ vượt giá trị chỉ cảnh báo. Hạn mức cứng: chặn chứng từ làm vượt giá trị hợp đồng">
         <select className="select input" value={v.valueMode} onChange={(e) => set({ valueMode: e.target.value as ContractInput['valueMode'] })}><option value="estimate">Dự kiến (cảnh báo khi vượt)</option><option value="cap">Hạn mức cứng (chặn khi vượt)</option></select>
       </Field>}
-      <Field label="Ghi chú"><input className="input" value={v.note} placeholder="Phạm vi, hồ sơ kèm theo…" onChange={(e) => set({ note: e.target.value })} /></Field>
+      {/* [2026-11-30 05:40 AM Nguyễn Văn Thủy] mô tả hợp đồng nhiều dòng (nội dung dài: phạm vi, đối tượng, cam kết…) — cùng trường note, tối đa 5.000 ký tự (đóng góp) */}
+      <Field label="Mô tả hợp đồng" full tip="Nội dung tóm tắt của hợp đồng: phạm vi, đối tượng, cam kết chính, hồ sơ kèm theo… (tối đa 5.000 ký tự)"><textarea className="input" rows={4} maxLength={5000} style={{ resize: 'vertical', minHeight: 80 }} value={v.note} placeholder="Phạm vi, đối tượng hợp đồng, cam kết chính, hồ sơ kèm theo…" onChange={(e) => set({ note: e.target.value })} /></Field>
       {(loaiV?.flags.fields ?? []).length > 0 && <>
         <div className="field-title full">Thông tin riêng — {loaiV!.name}</div>
         {loaiV!.flags.fields.map((f) => <Field key={f} label={f}><input className="input" value={v.custom[f] ?? ''} onChange={(e) => set({ custom: { ...v.custom, [f]: e.target.value } })} /></Field>)}

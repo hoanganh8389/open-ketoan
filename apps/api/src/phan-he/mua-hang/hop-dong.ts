@@ -47,7 +47,7 @@ export const contractInput = z.object({
   /** Thuế suất quy đổi giá trị hợp đồng gồm thuế ↔ chưa thuế (bảng giá dùng thuế suất từng mặt hàng). */
   vatRate: z.number().min(0).max(100).nullish(),
   paymentTermDays: z.number().int().min(0).max(3650).nullish(),
-  note: z.string().trim().max(1000).default(''),
+  note: z.string().trim().max(5000).default(''),
   // [2026-11-18 12:00 AM Nguyễn Văn Thủy] điều khoản hợp đồng mua bán hàng hoá (Luật Thương mại 2005) — ghi nhận để đối chiếu (đóng góp)
   /** Người ký bên bán / bên mua (họ tên, chức vụ). */
   signerSeller: z.string().trim().max(200).default(''),

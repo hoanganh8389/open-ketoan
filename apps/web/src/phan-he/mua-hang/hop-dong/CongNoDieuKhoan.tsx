@@ -86,10 +86,10 @@ export function CongNoDieuKhoan({ partnerCode, contractCode, start, end, readOnl
               <span className="muted" style={{ fontSize: 11 }}> · {dmy(p.validFrom) || '—'} → {dmy(p.validTo) || '…'}{dangAp(p) ? '' : ' · không áp'}</span>
               {!readOnly && <button type="button" className="btn btn-xs" style={{ marginLeft: 6 }} onClick={() => setPol(p)}>Sửa</button>}
             </div>
-          )) : <span className="muted" style={{ fontSize: 12.5 }}>Chưa khai{chung ? <> — phiếu {contractCode ? 'của hợp đồng' : ''} dùng bản chung của NCC: <b>{k === 'payment_term' ? termText(termFromRule(chung.rule)) : ruleText(chung)}</b></> : k === 'credit_limit' ? ' — không giới hạn' : ' — hạn theo danh mục đối tượng (nếu có)'}</span>}
+          )) : <span className="muted" style={{ fontSize: 12.5 }}>Chưa thiết lập{chung ? <> — phiếu {contractCode ? 'của hợp đồng' : ''} dùng bản chung của NCC: <b>{k === 'payment_term' ? termText(termFromRule(chung.rule)) : ruleText(chung)}</b></> : k === 'credit_limit' ? ' — không giới hạn' : ' — theo thời hạn thanh toán của nhà cung cấp (nếu có)'}</span>}
           {k === 'credit_limit' && dung && <div style={{ maxWidth: 520, marginTop: 4 }}><UsageBar s={{ ...dung, scope: `Đang dùng ${vnd(dung.current + dung.openOrders)} · còn ${vnd(dung.remaining)}` }} /></div>}
         </td>
-        <td style={{ width: 90, textAlign: 'right' }}>{!readOnly && !ds.some(dangAp) && <button type="button" className="btn btn-xs btn-primary" onClick={() => them(k)}>+ Khai</button>}</td>
+        <td style={{ width: 90, textAlign: 'right' }}>{!readOnly && !ds.some(dangAp) && <button type="button" className="btn btn-xs btn-primary" onClick={() => them(k)}>+ Thiết lập</button>}</td>
       </tr>
     );
   };
