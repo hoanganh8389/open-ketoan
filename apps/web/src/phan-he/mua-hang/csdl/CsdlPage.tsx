@@ -67,7 +67,7 @@ const TERMS: [string, string, string][] = [
   ['Hợp đồng mua hàng — danh mục hợp đồng, loại NCC hàng hoá (số HĐ, NCC, hàng hoá, kỳ thanh toán, tệp scan, thanh lý)', 'dimensions, contract_schedules', 'MH11 → thẻ Hợp đồng · MH29 Hợp đồng mua hàng'],
   ['Giá mua / chính sách / phiếu thuộc hợp đồng nào', 'supplier_products.contract_code, purchase_policies.scope, purchase_documents.data', 'Bước 3–4 của hợp đồng · cột Hợp đồng ở MH11'],
   ['Sổ chứng từ chung: đầu phiếu, trạng thái, phiên bản, liên kết', 'business_documents, document_versions, document_links', 'HT18 Sổ chứng từ'],
-  ['Nhà cung cấp, nhóm NCC', 'partners, partner_groups', 'MH01 Nhà cung cấp · DM08 Nhóm NCC'],
+  ['Nhà cung cấp, nhóm NCC', 'partners, partner_groups', 'DM13 Nhà cung cấp · DM08 Nhóm NCC'],
   ['Mặt hàng + cây Ngành → Nhãn → Nhóm (nhãn khai MỘT chỗ ở đây)', 'products (industry_code, brand_code, group_code), item_classes', 'DM10 Danh mục mặt hàng · DM11 Nhóm hàng (cây)'],
   ['Mã hàng: mã ngắn nhóm cấp 1 + 2 + 3 + số thứ tự 3 số; mã biến thể = mã cha + tối đa 2 chữ ở đầu / cuối', 'products.sku · products.parent_sku · item_classes.sku_code (mã ngắn của nhóm)', 'Quản lý mặt hàng → Thêm → Mã mới (chọn nhóm cấp 3) / Mã biến thể (chọn mã cha)'],
   ['Gửi lên thuế: căn cứ duy nhất để tách khỏi thuế (Nội bộ luôn tắt)', 'products.send_to_tax', 'DM10 → thẻ Thông tin, cột Gửi thuế'],

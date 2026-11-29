@@ -553,11 +553,11 @@ export async function purchaseTodo(trx: Db, tenantId: string, ctx: Ctx, asOf = t
   if (used.length) {
     const sups = await trx.selectFrom('partners').select(['code', 'tax_code']).where('tenant_id', '=', tenantId).where('code', 'in', used).execute();
     const noTax = sups.filter((x) => !String(x.tax_code ?? '').trim());
-    if (noTax.length) items.push({ key: 'ncc_no_tax', level: 'warn', text: 'NCC đã có chứng từ mà chưa khai mã số thuế', count: noTax.length, path: '/mua-hang/nha-cung-cap' });
+    if (noTax.length) items.push({ key: 'ncc_no_tax', level: 'warn', text: 'NCC đã có chứng từ mà chưa khai mã số thuế', count: noTax.length, path: '/danh-muc/nha-cung-cap' });
     const byTax = new Map<string, number>();
     for (const x of sups) { const t = String(x.tax_code ?? '').trim(); if (t) byTax.set(t, (byTax.get(t) ?? 0) + 1); }
     const dupTax = [...byTax.values()].filter((n) => n > 1).length;
-    if (dupTax) items.push({ key: 'ncc_dup_tax', level: 'error', text: 'Mã số thuế trùng giữa các NCC', count: dupTax, path: '/mua-hang/nha-cung-cap' });
+    if (dupTax) items.push({ key: 'ncc_dup_tax', level: 'error', text: 'Mã số thuế trùng giữa các NCC', count: dupTax, path: '/danh-muc/nha-cung-cap' });
   }
   const contracts = (await trx.selectFrom('dimensions').select(['code', 'extra']).where('tenant_id', '=', tenantId).where('kind', '=', 'contract')
     .where(sql<boolean>`extra->>'type' = ANY(${(await purchaseContractTypes(trx, tenantId)).all}::text[])`).execute()).map((c) => ({ code: c.code, x: (c.extra ?? {}) as Record<string, unknown> }));

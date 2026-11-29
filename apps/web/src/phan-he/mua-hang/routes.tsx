@@ -2,7 +2,7 @@
  * Màn hình của phân hệ Mua hàng. Đường dẫn là duy nhất trong cả phần mềm: menu phân hệ khác trỏ tới cũng mở đúng màn này.
  * Thêm màn: import + một <Route> ở đây, mục menu ở menu.ts cùng thư mục.
  */
-import { Navigate, Route, useLocation } from 'react-router-dom';
+import { Navigate, Route, useLocation, useParams } from 'react-router-dom';
 import { HieuNghiepVuPage } from './HieuNghiepVuPage';
 import { TongQuanMuaPage } from './tong-quan/TongQuanMuaPage';
 import { ChungTuPage } from './chung-tu/ChungTuPage';
@@ -20,8 +20,6 @@ import { DoiChieuDonPage } from './doi-chieu/DoiChieuDonPage';
 import { DoiChieuHoaDonPage } from './doi-chieu/DoiChieuHoaDonPage';
 import { CaiDatMuaPage } from './cai-dat/CaiDatMuaPage';
 import { BienTheMatHangPage } from './bien-the/BienTheMatHangPage';
-import { NhaCungCapPage } from './nha-cung-cap/NhaCungCapPage';
-import { HoSoNccPage } from './nha-cung-cap/HoSoNccPage';
 import { DatHangPage } from './dat-hang/DatHangPage';
 import { CsdlPage } from './csdl/CsdlPage';
 import { KhoiDauPage } from './khoi-dau/KhoiDauPage';
@@ -37,8 +35,9 @@ import { ChinhSachTheoHopDongPage, DoiChieuGiaHopDongPage, RaSoatHopDongPage, Th
 
 export const muaHangRoutes = (
   <>
-    <Route path="mua-hang/nha-cung-cap" element={<NhaCungCapPage />} />
-    <Route path="mua-hang/nha-cung-cap/:code" element={<HoSoNccPage />} />
+    {/* [2026-11-30 06:00 AM Nguyễn Văn Thủy] bỏ màn Hồ sơ nhà cung cấp (MH01) — trùng danh mục Nhà cung cấp (DM13) + báo cáo; đường dẫn cũ chuyển sang DM13 (đóng góp) */}
+    <Route path="mua-hang/nha-cung-cap" element={<Navigate to="/danh-muc/nha-cung-cap" replace />} />
+    <Route path="mua-hang/nha-cung-cap/:code" element={<HoSoNccCu />} />
     {/* [2026-11-19 12:00 AM Nguyễn Văn Thủy] Hợp đồng mua hàng = thẻ "Hợp đồng" của MH11 Chứng từ mua hàng (đóng góp) */}
     {/* [2026-11-20 12:00 AM Nguyễn Văn Thủy] mở thẳng màn Hợp đồng (MH29); chuyển hướng sang MH11 bị trắng trang khi mở trong thẻ (đóng góp) */}
     <Route path="mua-hang/hop-dong" element={<HopDongMuaPage />} />
@@ -94,4 +93,10 @@ export const muaHangRoutes = (
 function VeTongHop() {
   const { search } = useLocation();
   return <Navigate to={{ pathname: '/mua-hang/tong-hop', search }} replace />;
+}
+
+/** Đường dẫn cũ /mua-hang/nha-cung-cap/:code → danh mục Nhà cung cấp, mở sẵn hồ sơ của mã đó. */
+function HoSoNccCu() {
+  const { code = '' } = useParams();
+  return <Navigate to={`/danh-muc/nha-cung-cap?ma=${encodeURIComponent(code)}`} replace />;
 }

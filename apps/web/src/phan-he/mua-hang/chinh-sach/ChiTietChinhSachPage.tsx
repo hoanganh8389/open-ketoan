@@ -123,7 +123,7 @@ export function ChiTietChinhSachPage() {
 
   const columns: Column<Row>[] = [
     { key: 'stt', header: 'STT', type: 'number', width: 55 },
-    { key: 'partnerCode', header: 'Mã NCC', type: 'code', width: 100, value: (r) => r.p.scope.partnerCode ?? '', render: (r) => r.p.scope.partnerCode ? <Link to={`/mua-hang/nha-cung-cap/${encodeURIComponent(r.p.scope.partnerCode)}`}>{r.p.scope.partnerCode}</Link> : <span className="muted">Mọi NCC</span> },
+    { key: 'partnerCode', header: 'Mã NCC', type: 'code', width: 100, value: (r) => r.p.scope.partnerCode ?? '', render: (r) => r.p.scope.partnerCode ? <Link to={`/danh-muc/nha-cung-cap?ma=${encodeURIComponent(r.p.scope.partnerCode)}`}>{r.p.scope.partnerCode}</Link> : <span className="muted">Mọi NCC</span> },
     { key: 'partnerName', header: 'Tên NCC', width: 170, value: (r) => (r.p.scope.partnerCode ? names.partnerName(r.p.scope.partnerCode) : ''), render: (r) => (r.p.scope.partnerCode ? <span title={names.partnerName(r.p.scope.partnerCode)}>{names.partnerName(r.p.scope.partnerCode)}</span> : null) },
     { key: 'code', header: 'Mã chính sách', type: 'code', width: 150, value: (r) => r.p.code },
     { key: 'kind', header: 'Loại chính sách', width: 170, value: (r) => POLICY_LABEL[r.p.kind] },

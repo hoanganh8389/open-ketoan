@@ -64,7 +64,7 @@ export function ChinhSachPage() {
     { key: 'stt', header: 'STT', type: 'number', width: 50 },
     { key: 'apRieng', header: 'Áp riêng', width: 72, value: apRieng, render: (r) => <Tick v={apRieng(r)} on="Áp riêng" title={apRieng(r) === 'Áp riêng' ? 'Áp riêng: mã nhận chương trình này thì không nhận chương trình khác' : 'Áp đồng thời: cộng với các chương trình khác'} /> },
     { key: 'congDon', header: 'Cộng dồn', width: 76, value: congDon, render: (r) => <Tick v={congDon(r)} on="Cộng dồn" title={congDon(r) === 'Cộng dồn' ? 'Cộng dồn: đủ điều kiện mấy lần hưởng mấy lần' : 'Chỉ hưởng một lần'} /> },
-    { key: 'partnerCode', header: 'Mã NCC', type: 'code', width: 100, value: (r) => r.scope.partnerCode ?? '', render: (r) => r.scope.partnerCode ? <Link to={`/mua-hang/nha-cung-cap/${encodeURIComponent(r.scope.partnerCode)}`}>{r.scope.partnerCode}</Link> : <span className="muted">Mọi NCC</span> },
+    { key: 'partnerCode', header: 'Mã NCC', type: 'code', width: 100, value: (r) => r.scope.partnerCode ?? '', render: (r) => r.scope.partnerCode ? <Link to={`/danh-muc/nha-cung-cap?ma=${encodeURIComponent(r.scope.partnerCode)}`}>{r.scope.partnerCode}</Link> : <span className="muted">Mọi NCC</span> },
     { key: 'partnerName', header: 'Tên NCC', width: 230, value: (r) => (r.scope.partnerCode ? names.partnerName(r.scope.partnerCode) : ''), render: (r) => (r.scope.partnerCode ? <span title={names.partnerName(r.scope.partnerCode)}>{names.partnerName(r.scope.partnerCode)}</span> : null) },
     { key: 'partnerTax', header: 'MST NCC', type: 'code', width: 110, value: (r) => (r.scope.partnerCode ? names.partner(r.scope.partnerCode)?.taxCode ?? '' : '') },
     { key: 'partnerPhone', header: 'SĐT NCC', type: 'code', width: 110, value: (r) => (r.scope.partnerCode ? names.partner(r.scope.partnerCode)?.phone ?? '' : '') },
@@ -100,7 +100,6 @@ export function ChinhSachPage() {
           <select className="select input" style={{ width: 170 }} value={state} onChange={(e) => setState(e.target.value)}><option value="">Mọi trạng thái</option><option>Đang áp dụng</option><option>Hết hiệu lực</option><option>Chưa tới hiệu lực</option><option>Tắt</option></select>
           {tt.them && <button className="btn btn-sm btn-primary" onClick={() => setEditing(newPolicy(kind || 'trade_discount', partner ? { partnerCode: partner } : {}))}>+ Thêm chính sách</button>}
           <span className="muted" style={{ fontSize: 12 }}>{rows.length} chính sách · mới nhất ở trên · nhấp đúp để xem chi tiết</span>
-          {partner && <Link className="btn btn-sm" to={`/mua-hang/nha-cung-cap/${encodeURIComponent(partner)}`}>Mở hồ sơ NCC →</Link>}
           <Link className="btn btn-sm" to="/mua-hang/chi-tiet-chinh-sach" title="Trải từng dòng ưu đãi: từng mã hàng, từng bậc, từng chi nhánh">Xem chi tiết từng dòng (MH14) →</Link>
           <button type="button" className="btn btn-sm" onClick={() => setHint(!hint)}>{hint ? 'Ẩn' : 'Xem'} ý nghĩa các loại</button>
         </div>

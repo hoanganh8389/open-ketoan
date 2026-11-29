@@ -45,7 +45,7 @@ export function NccInfo({ code, showName = true }: { code: string; showName?: bo
               {row('Hợp đồng', s.contractNo ? `${s.contractNo}${s.contractTo ? ` · đến ${dmy(s.contractTo)}` : ''}` : '')}
               {row('Nhập gần nhất', dmy(s.lastReceipt))}
             </>}
-            <Link className="btn btn-xs btn-primary" style={{ marginTop: 6 }} to={`/mua-hang/nha-cung-cap/${encodeURIComponent(code)}`} onClick={() => setOpen(false)}>Mở hồ sơ NCC →</Link>
+            <Link className="btn btn-xs btn-primary" style={{ marginTop: 6 }} to={`/danh-muc/nha-cung-cap?ma=${encodeURIComponent(code)}`} onClick={() => setOpen(false)}>Mở hồ sơ nhà cung cấp →</Link>
           </>}
         </div>
       )}

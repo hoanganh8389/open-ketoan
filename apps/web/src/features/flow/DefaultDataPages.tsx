@@ -39,7 +39,6 @@ export const DEFAULT_DATA_SCREENS: Record<string, { key: string; title: string }
   DM12: { key: 'warehouses', title: 'Kho theo chi nhánh' },
   DM03: { key: 'partners', title: 'Đối tượng' },
   // Nhà cung cấp là một phần của Đối tượng: quay về dữ liệu gốc Đối tượng (NCC, khách buôn…) ngay từ màn NCC.
-  MH01: { key: 'partners', title: 'Đối tượng (gồm nhà cung cấp)' },
   DM13: { key: 'partners', title: 'Đối tượng (gồm nhà cung cấp)' },
   DM08: { key: 'partner_groups', title: 'Nhóm đối tượng' },
 };

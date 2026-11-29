@@ -45,7 +45,6 @@ export const muaHangMenu: MenuItem[] = [
     // [2026-11-21 kiennt] NT-MH-005 — Khai báo → Danh mục (đóng góp)
     label: 'Danh mục',
     children: [
-      { key: 'mh-ncc', label: 'Hồ sơ nhà cung cấp', path: '/mua-hang/nha-cung-cap', code: 'MH01' },
       { key: 'mh-hop-dong', label: 'Hợp đồng mua hàng', path: '/mua-hang/hop-dong', code: 'MH29' },
       // [2026-11-30 01:30 AM Nguyễn Văn Thủy] HD — GĐ12: luồng chi nhánh (đóng góp)
       { key: 'mh-hop-dong-chi-nhanh', label: 'Hợp đồng theo đơn vị', path: '/mua-hang/hop-dong-chi-nhanh', code: 'MH37' },

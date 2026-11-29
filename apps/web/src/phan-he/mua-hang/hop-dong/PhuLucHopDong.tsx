@@ -30,7 +30,7 @@ function hien(t: Truong | undefined, v: unknown): string {
   return String(v);
 }
 
-export function PhuLucHopDong({ contract, coSua, coDuyet }: { contract: ContractRow; coSua: boolean; coDuyet: boolean }) {
+export function PhuLucHopDong({ contract, coSua, coDuyet, gon }: { contract: ContractRow; coSua: boolean; coDuyet: boolean; /** Hiện ở trang Thông tin hợp đồng: chỉ danh sách (điều chỉnh tự lập phụ lục qua nút Điều chỉnh), không nút Lập phụ lục, không đoạn giải thích. */ gon?: boolean }) {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['mua-hang', 'contract-appendices', contract.code], queryFn: () => api.get<DuLieu>(`${P}/contracts/appendices`, { code: contract.code }) });
   const [mo, setMo] = useState<PhuLuc | 'moi' | null>(null);
@@ -53,8 +53,8 @@ export function PhuLucHopDong({ contract, coSua, coDuyet }: { contract: Contract
     <div>
       {lyDo.hop}
       <div className="row" style={{ gap: 8, alignItems: 'center', marginBottom: 8 }}>
-        {coSua && <button className="btn btn-primary btn-sm" disabled={!choLap} title={choLap ? 'Điều chỉnh thời hạn, giá trị, thanh toán, điều khoản — có duyệt' : 'Chỉ lập phụ lục cho hợp đồng Đang hiệu lực (hợp đồng nháp thì sửa thẳng)'} onClick={() => setMo('moi')}><Plus size={13} /> Lập phụ lục</button>}
-        <span className="muted" style={{ fontSize: 12 }}>Hợp đồng đã duyệt: thời hạn, giá trị, thanh toán, đổi trả, phạt, giao nhận chỉ điều chỉnh bằng phụ lục. Phụ lục được duyệt thì áp vào hợp đồng; chứng từ đã lập giữ nguyên.</span>
+        {coSua && !gon && <button className="btn btn-primary btn-sm" disabled={!choLap} title={choLap ? 'Điều chỉnh thời hạn, giá trị, thanh toán, điều khoản — có duyệt' : 'Chỉ lập phụ lục cho hợp đồng Đang hiệu lực (hợp đồng nháp thì sửa thẳng)'} onClick={() => setMo('moi')}><Plus size={13} /> Lập phụ lục</button>}
+        {!gon && <span className="muted" style={{ fontSize: 12 }}>Hợp đồng đã duyệt: thời hạn, giá trị, thanh toán, đổi trả, phạt, giao nhận chỉ điều chỉnh bằng phụ lục. Phụ lục được duyệt thì áp vào hợp đồng; chứng từ đã lập giữ nguyên.</span>}
       </div>
       <ErrorBox error={err || null} />
       <table className="mh-mini" style={{ width: '100%' }}>

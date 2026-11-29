@@ -78,14 +78,7 @@ dangKyManHinh({
 });
 
 // ---------------- Danh mục / cấu hình mua hàng (lệnh giữ catalog:write / settings:write, gác thêm qua lenh)
-dangKyManHinh({
-  key: 'mua-hang.nha-cung-cap', ma: 'MH01', nhom, nhan: 'Hồ sơ nhà cung cấp', duongDan: '/mua-hang/nha-cung-cap',
-  thaoTac: {
-    xem: xem('nha-cung-cap'),
-    giaMua: { quyen: 'mua-hang:gia-mua-sua', nhan: 'Thêm / sửa / xoá mặt hàng & giá mua NCC', loai: 'ghi',
-      lenh: [L('POST', '/api/v1/purchase/supplier-products'), L('POST', '/api/v1/purchase/contracts/adopt-prices'), L('DELETE', '/api/v1/purchase/supplier-products/:id')] },
-  },
-});
+// [2026-11-30 06:00 AM Nguyễn Văn Thủy] bỏ màn Hồ sơ nhà cung cấp (MH01); quyền sửa giá mua chuyển sang Hợp đồng mua hàng (MH29) (đóng góp)
 dangKyManHinh({
   key: 'mua-hang.chinh-sach', ma: 'MH04', nhom, nhan: 'Chính sách mua hàng', duongDan: '/mua-hang/chinh-sach',
   thaoTac: {
@@ -99,7 +92,9 @@ dangKyManHinh({
 // [2026-11-18 12:00 AM Nguyễn Văn Thủy] Hợp đồng mua hàng (MH29) + Công nợ theo hợp đồng (MH30) (đóng góp)
 dangKyManHinh({
   key: 'mua-hang.hop-dong', ma: 'MH29', nhom, nhan: 'Hợp đồng mua hàng', duongDan: '/mua-hang/hop-dong',
-  thaoTac: { xem: xem('hop-dong'), sua: { quyen: 'mua-hang:hop-dong-sua', nhan: 'Thêm / sửa / gửi duyệt / huỷ / thanh lý', loai: 'ghi', lenh: [L('PUT', '/api/v1/purchase/contracts'), L('POST', '/api/v1/purchase/contracts/submit'), L('POST', '/api/v1/purchase/contracts/cancel'), L('PUT', '/api/v1/purchase/contracts/appendices'), L('POST', '/api/v1/purchase/contracts/appendices/submit'), L('POST', '/api/v1/purchase/contracts/appendices/cancel'), L('PUT', '/api/v1/purchase/contract-applications'), L('POST', '/api/v1/purchase/contract-applications/:id/submit'), L('POST', '/api/v1/purchase/contract-applications/:id/cancel')] },
+  thaoTac: {
+    giaMua: { quyen: 'mua-hang:gia-mua-sua', nhan: 'Thêm / sửa / xoá mặt hàng & giá mua NCC', loai: 'ghi',
+      lenh: [L('POST', '/api/v1/purchase/supplier-products'), L('POST', '/api/v1/purchase/contracts/adopt-prices'), L('DELETE', '/api/v1/purchase/supplier-products/:id')] }, xem: xem('hop-dong'), sua: { quyen: 'mua-hang:hop-dong-sua', nhan: 'Thêm / sửa / gửi duyệt / huỷ / thanh lý', loai: 'ghi', lenh: [L('PUT', '/api/v1/purchase/contracts'), L('POST', '/api/v1/purchase/contracts/submit'), L('POST', '/api/v1/purchase/contracts/cancel'), L('PUT', '/api/v1/purchase/contracts/appendices'), L('POST', '/api/v1/purchase/contracts/appendices/submit'), L('POST', '/api/v1/purchase/contracts/appendices/cancel'), L('PUT', '/api/v1/purchase/contract-applications'), L('POST', '/api/v1/purchase/contract-applications/:id/submit'), L('POST', '/api/v1/purchase/contract-applications/:id/cancel')] },
     // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ3 tài liệu 30: duyệt / từ chối hợp đồng (đóng góp)
     duyet: { quyen: 'mua-hang:hop-dong-duyet', nhan: 'Duyệt / từ chối hợp đồng', loai: 'ghi', lenh: [L('POST', '/api/v1/purchase/contracts/approve'), L('POST', '/api/v1/purchase/contracts/reject'), L('POST', '/api/v1/purchase/contracts/appendices/approve'), L('POST', '/api/v1/purchase/contracts/appendices/reject'), L('POST', '/api/v1/purchase/contract-applications/:id/approve'), L('POST', '/api/v1/purchase/contract-applications/:id/reject')] } },
 });

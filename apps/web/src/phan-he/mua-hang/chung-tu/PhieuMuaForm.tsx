@@ -1734,7 +1734,7 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
               const due = a?.calc.dueDate ?? calc.dueDate;
               const termTrace = calc.trace.find((t) => t.kind === 'payment_term');
               const ckttPct = calc.ckttExpected && calc.payable ? Math.round((calc.ckttExpected / calc.payable) * 10000) / 100 : 0;
-              const nccLink = v.partnerCode ? `/mua-hang/nha-cung-cap/${encodeURIComponent(v.partnerCode)}?the=hop-dong` : '';
+              const nccLink = v.partnerCode ? '/mua-hang/hop-dong' : '';
               const sum = (v.schedule ?? []).reduce((x, y) => x + y.amount, 0);
               return (
               <fieldset disabled={readOnly} style={{ border: 0, padding: 0, margin: 0 }}>

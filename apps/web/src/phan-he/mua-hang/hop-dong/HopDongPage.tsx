@@ -12,7 +12,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CheckCircle2, Copy, Info, Layers, Paperclip, Plus, Tag, X } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Copy, History, Info, Layers, Paperclip, Plus, Tag, X } from 'lucide-react';
 import { scopeBranches } from '@bizcity/mua-hang-domain';
 import { XemCot, XemNhom, type DongXem } from '@/components/XemNhom';
 import { ruleText } from '../chinh-sach/quyTac';
@@ -319,7 +319,7 @@ function ChiTietHopDong() {
               {!editing && <div className="muted full" style={{ fontSize: 12 }}>Bấm Điều chỉnh để tích thanh lý.</div>}
             </div>}
           </fieldset>
-          {xem && c && <XemThongTin c={c} v={v} laMua={laMua} coDoiTra={laMua} />}
+          {xem && c && <XemThongTin c={c} v={v} laMua={laMua} coDoiTra={laMua} coSuaPl={Boolean(tt.sua)} coDuyetPl={Boolean(tt.duyet)} />}
           {the === 'hop-dong' && !xem && laMua && <>
             <h4 className="mh-h4" style={{ marginTop: 14 }}>Điều khoản hợp đồng</h4>
             {c && !isNew ? <CongNoDieuKhoan partnerCode={c.partnerCode} contractCode={code} start={c.startDate ?? undefined} end={c.endDate ?? undefined} readOnly={c.status === 'liquidated' || !tt.sua} gon />
@@ -372,7 +372,7 @@ function ChiTietHopDong() {
 /** Điều khoản chuẩn (khai ở một nơi): hiện ở nhóm Điều khoản hợp đồng, không lặp ở Điều khoản bổ sung. */
 const DK_CHUAN = ['Địa điểm giao hàng', 'Chi phí vận chuyển', 'Lãi chậm thanh toán', 'Phạt vi phạm'];
 /** Thẻ Thông tin hợp đồng — chế độ xem (ảnh mẫu): Thông tin chung · Điều khoản hợp đồng · Điều khoản bổ sung · Hồ sơ đính kèm. */
-function XemThongTin({ c, v, laMua, coDoiTra }: { c: ContractRow; v: ContractInput; laMua: boolean; coDoiTra: boolean }) {
+function XemThongTin({ c, v, laMua, coDoiTra, coSuaPl, coDuyetPl }: { c: ContractRow; v: ContractInput; laMua: boolean; coDoiTra: boolean; coSuaPl: boolean; coDuyetPl: boolean }) {
   const { data: mh } = useMuaHang();
   const loaiHd = useContractTypes();
   const loaiV = loaiHd.byCode.get(c.type);
@@ -400,7 +400,7 @@ function XemThongTin({ c, v, laMua, coDoiTra }: { c: ContractRow; v: ContractInp
         [['Ngày ký', dmy(c.signedDate ?? undefined)], ['Hiệu lực từ', dmy(c.startDate ?? undefined)], ['Hiệu lực đến', dmy(c.endDate ?? undefined) || 'Không thời hạn'],
           ['Giá trị hợp đồng (chưa thuế)', c.value ? `${vnd(c.value)} đ${c.valueMode === 'cap' ? ' · hạn mức cứng' : ''}` : null], ['Giá ghi trên hợp đồng', c.pricesIncludeVat ? `Gồm thuế GTGT${c.vatRate ? ` ${c.vatRate}%` : ''}` : 'Chưa thuế GTGT']],
       ]}>
-        {c.note && <XemCot dong={[['Mô tả hợp đồng', <span key="m" style={{ whiteSpace: 'pre-wrap' }}>{c.note}</span>]]} />}
+        <XemCot dong={[['Mô tả hợp đồng', c.note ? <span key="m" style={{ whiteSpace: 'pre-wrap' }}>{c.note}</span> : <span key="m" className="muted">Chưa có mô tả</span>]]} />
       </XemNhom>
       {/* [2026-11-30 05:00 AM Nguyễn Văn Thủy] trạng thái + quy trình phê duyệt hiện ngay ở chế độ xem (đóng góp) */}
       <XemNhom icon={<CheckCircle2 size={16} />} tieuDe="Trạng thái và phê duyệt" cot={[
@@ -412,6 +412,10 @@ function XemThongTin({ c, v, laMua, coDoiTra }: { c: ContractRow; v: ContractInp
       ]} />
       <XemNhom icon={<Layers size={16} />} tieuDe="Điều khoản hợp đồng" cot={coDk.length > 3 ? [coDk.slice(0, giua), coDk.slice(giua)] : [coDk]}>
         {!coDk.length && <div className="muted" style={{ fontSize: 12.5 }}>Chưa thiết lập — bấm Điều chỉnh để thiết lập thời hạn thanh toán, hạn mức công nợ.</div>}
+      </XemNhom>
+      {/* [2026-11-30 06:10 AM Nguyễn Văn Thủy] lịch sử điều chỉnh (phụ lục) hiện ngay ở trang thông tin — không giấu trong menu ⋯ (đóng góp) */}
+      <XemNhom icon={<History size={16} />} tieuDe="Lịch sử điều chỉnh" nut={<span className="muted" style={{ fontSize: 12 }} title="Bấm Điều chỉnh, sửa trực tiếp nội dung cần thay đổi rồi Ghi: hệ thống tự lập phụ lục, xin ngày áp dụng và lý do, gửi duyệt. Hợp đồng giữ nội dung đang áp dụng đến khi phụ lục được duyệt.">Bấm Điều chỉnh để lập phụ lục ⓘ</span>}>
+        <PhuLucHopDong contract={c} coSua={coSuaPl} coDuyet={coDuyetPl} gon />
       </XemNhom>
       <div className="xem-hang">
         <XemNhom icon={<Tag size={16} />} tieuDe="Điều khoản bổ sung">
