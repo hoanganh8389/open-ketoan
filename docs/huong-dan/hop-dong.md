@@ -63,3 +63,13 @@ Màn nhắc hạn, ở nhóm **Báo cáo công nợ**:
   - trường riêng của loại (vd Địa điểm thuê, Nền tảng sàn) ở khối *Thông tin riêng*.
 - Ô mới: **Đơn vị ký**, **Người phụ trách**, **Kiểu giá trị** (dự kiến: chỉ cảnh báo khi vượt · hạn mức cứng: chặn chứng từ vượt), **Đổi trả tối đa %** và **trong (ngày)**, **Điều khoản khác** (thêm từng dòng tiêu đề + nội dung).
 - Loại hợp đồng không đổi được sau khi ghi; cần loại khác thì lập hợp đồng mới.
+
+## Duyệt hợp đồng
+
+<!-- [2026-11-29 Nguyễn Văn Thủy] HD — tài liệu 30 GĐ3 (đóng góp) -->
+
+- Hợp đồng mới ghi ở **Nháp**. Ghi xong bấm **Gửi duyệt** → *Chờ duyệt* (không sửa được nữa).
+- Người có quyền duyệt (chủ đơn vị, kế toán trưởng) bấm **Duyệt** → *Đang hiệu lực*, hoặc **Từ chối** (ghi lý do) → về Nháp, người lập thấy lý do để sửa rồi gửi lại.
+- Không tự duyệt hợp đồng mình gửi (trừ chủ đơn vị). Người có quyền duyệt ghi thẳng *Đang hiệu lực* được khi thêm / sửa.
+- **Huỷ hợp đồng** (nháp hoặc chờ duyệt, ghi lý do). Hợp đồng đã duyệt không huỷ — dùng **Thanh lý**.
+- Đơn đặt, phiếu nhập… chỉ lập theo hợp đồng **đã duyệt**, **còn hiệu lực ở ngày phiếu** (chưa tới ngày hiệu lực hoặc đã hết hạn thì báo lỗi rõ).

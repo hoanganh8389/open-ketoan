@@ -94,11 +94,11 @@ Ký hiệu: `[ ]` chưa · `[~]` đang · `[x]` xong (ghi commit).
 - [x] Form hợp đồng khung theo loại (giữ bố cục bước bên trái của MH29; bước hiện theo cờ; thêm bước Kỳ thanh toán): **Khai báo** (Thông tin chung · Điều khoản · Giá và chính sách · Phạm vi áp dụng) + **Theo dõi** (Thực hiện · Tệp và nhật ký); trường hiện theo cờ loại
 - [x] Trường mới: đơn vị ký, người phụ trách, tổng giá trị (dự kiến / hạn mức cứng), phân bổ theo tháng / quý, điều khoản khác (danh sách mở), đổi trả % + số ngày, gia hạn / kỳ thanh toán, thông tin sàn (HD08)
 
-### GĐ3 — Vòng đời và duyệt
-- [ ] Trạng thái duyệt: Nháp → Chờ duyệt → Đã duyệt (Đang hiệu lực) → Hoàn tất (thanh lý) · Huỷ; từ chối trả về Nháp kèm lý do
-- [ ] Đã duyệt khoá nội dung; mỗi lần đổi chụp `document_versions`; nhật ký JSONL mọi chuyển trạng thái
-- [ ] Không tự duyệt phiếu mình lập (trừ người có quyền vượt); ngưỡng duyệt theo giá trị (cấu hình)
-- [ ] Chứng từ chỉ được lập theo hợp đồng **đã duyệt, còn hiệu lực** (quyết định #7)
+### GĐ3 — Vòng đời và duyệt ✅ (125e886e, 29/11)
+- [x] Trạng thái duyệt: Nháp → Chờ duyệt → Đã duyệt (Đang hiệu lực) → Hoàn tất (thanh lý) · Huỷ; từ chối trả về Nháp kèm lý do
+- [~] Chờ duyệt / đã huỷ khoá sửa; mỗi lần đổi chụp `document_versions` (trigger sổ chứng từ); nhật ký JSONL + audit mọi chuyển trạng thái. **Khoá hẳn hợp đồng đã duyệt → sửa bằng phụ lục: GĐ4**
+- [x] Không tự duyệt hợp đồng mình gửi (trừ chủ đơn vị); quyền `mua-hang:hop-dong-duyet` (chủ đơn vị, kế toán trưởng — lưu ý: vai trò kế toán hiện đang có mọi quyền duyệt theo cấu hình vai trò đơn vị). Ngưỡng duyệt theo giá trị: chưa làm (trừ người có quyền vượt); ngưỡng duyệt theo giá trị (cấu hình)
+- [x] Chứng từ chỉ được lập theo hợp đồng **đã duyệt, còn hiệu lực ở ngày phiếu** (quyết định #7); test `hop-dong-duyet.test.ts`
 
 ### GĐ4 — Phụ lục / điều chỉnh
 - [ ] Phụ lục là chứng từ con (`contract.appendix`, link `adjusts`): loại điều chỉnh, ngày hiệu lực, bảng cũ → mới, lý do, tệp
