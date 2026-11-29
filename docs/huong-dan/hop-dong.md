@@ -49,3 +49,17 @@ Màn nhắc hạn, ở nhóm **Báo cáo công nợ**:
 - Nút **Lập yêu cầu TT** (kỳ chưa trả, hợp đồng có đối tượng): lập **yêu cầu thanh toán** (CN05) điền sẵn đối tượng, số tiền (gồm thuế nộp thay), hạn chi, nội dung, số hợp đồng; chọn chi nhánh, hình thức, **TK ghi Nợ khi chi** (chi phí thuê, trả trước, phải trả, nợ vay…) rồi **Lưu nháp** hoặc **Gửi duyệt**. Cột *Yêu cầu thanh toán* hiện số yêu cầu đã lập. Mỗi kỳ chỉ một yêu cầu đang hiệu lực (bị từ chối hoặc huỷ thì lập lại được). Khi yêu cầu được duyệt và **lập phiếu chi / chi tiền gửi**, kỳ tự chuyển sang **đã trả** kèm số phiếu.
 
 Đánh dấu đã trả bằng tay chỉ là ghi nhận trên lịch. Không đi qua yêu cầu thanh toán thì việc chi tiền vẫn lập **phiếu chi / chi tiền gửi** như bình thường (chọn hợp đồng ở dòng phiếu để chi phí, công nợ theo được hợp đồng).
+
+## Một màn cho mọi loại hợp đồng
+
+<!-- [2026-11-29 Nguyễn Văn Thủy] HD — tài liệu 30 GĐ2 (đóng góp) -->
+
+- **Danh mục › Hợp đồng** liệt kê mọi loại (mua, bán, dịch vụ, thuê, trưng bày, sàn TMĐT…); **Mua hàng › Hợp đồng mua hàng (MH29)** mở cùng màn, chỉ loại Mua hàng hoá. Cùng một dữ liệu.
+- Thẻ trên danh sách: Tất cả · Nháp · Đang hiệu lực · Sắp hết hạn (30 ngày) · Hết hạn · Đã thanh lý; lọc theo loại, đối tác.
+- Thêm hợp đồng: chọn **Loại hợp đồng** trước — các bước, ô hiện theo loại (Danh mục › Loại hợp đồng):
+  - có dòng mặt hàng → bước *Hàng hoá theo hợp đồng*; hợp đồng mua hàng hoá → *Giá mua và chính sách*, *Chứng từ và công nợ*;
+  - có kỳ thanh toán → bước **Kỳ thanh toán** (chia đều nhanh theo số kỳ, kỳ đã trả giữ nguyên);
+  - có cọc / gia hạn → ô *Tiền đặt cọc*, *Tự gia hạn*, *Báo trước (ngày)* ở bước Điều khoản;
+  - trường riêng của loại (vd Địa điểm thuê, Nền tảng sàn) ở khối *Thông tin riêng*.
+- Ô mới: **Đơn vị ký**, **Người phụ trách**, **Kiểu giá trị** (dự kiến: chỉ cảnh báo khi vượt · hạn mức cứng: chặn chứng từ vượt), **Đổi trả tối đa %** và **trong (ngày)**, **Điều khoản khác** (thêm từng dòng tiêu đề + nội dung).
+- Loại hợp đồng không đổi được sau khi ghi; cần loại khác thì lập hợp đồng mới.

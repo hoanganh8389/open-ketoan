@@ -88,11 +88,11 @@ Ký hiệu: `[ ]` chưa · `[~]` đang · `[x]` xong (ghi commit).
 - [x] API đọc loại + cờ (đơn vị mới tự nạp bộ mặc định); trigger sổ chứng từ: `doc_type` theo loại (`purchase.contract` cho HD01, `contract.<mã>` loại khác)
 - [x] Màn **Loại hợp đồng** DM19 (Danh mục › Hợp đồng): bảng + hộp thoại cờ; form ACC25 chọn loại từ danh mục; test `loai-hop-dong.test.ts`
 
-### GĐ2 — Một màn hợp đồng chung
-- [ ] Menu: Danh mục › **Hợp đồng** (Quản lý hợp đồng · Đăng ký áp dụng · Loại hợp đồng); bỏ khỏi nhóm Chi phí; MH29 mở cùng màn, lọc loại HD01
-- [ ] Danh sách: thẻ Tất cả · Nháp · Chờ duyệt · Đang hiệu lực · Sắp hết hạn · Đã thanh lý; lọc loại, đối tác, đơn vị
-- [ ] Form hợp đồng khung theo loại: **Khai báo** (Thông tin chung · Điều khoản · Giá và chính sách · Phạm vi áp dụng) + **Theo dõi** (Thực hiện · Tệp và nhật ký); trường hiện theo cờ loại
-- [ ] Trường mới: đơn vị ký, người phụ trách, tổng giá trị (dự kiến / hạn mức cứng), phân bổ theo tháng / quý, điều khoản khác (danh sách mở), đổi trả % + số ngày, gia hạn / kỳ thanh toán, thông tin sàn (HD08)
+### GĐ2 — Một màn hợp đồng chung ✅ (536cf63a, 29/11)
+- [x] Menu: Danh mục › **Hợp đồng** (Quản lý hợp đồng · Đăng ký áp dụng · Loại hợp đồng); bỏ khỏi nhóm Chi phí; MH29 mở cùng màn, lọc loại HD01
+- [x] Danh sách: thẻ Tất cả · Nháp · (Chờ duyệt: GĐ3) · Đang hiệu lực · Sắp hết hạn · Đã thanh lý; lọc loại, đối tác, đơn vị
+- [x] Form hợp đồng khung theo loại (giữ bố cục bước bên trái của MH29; bước hiện theo cờ; thêm bước Kỳ thanh toán): **Khai báo** (Thông tin chung · Điều khoản · Giá và chính sách · Phạm vi áp dụng) + **Theo dõi** (Thực hiện · Tệp và nhật ký); trường hiện theo cờ loại
+- [x] Trường mới: đơn vị ký, người phụ trách, tổng giá trị (dự kiến / hạn mức cứng), phân bổ theo tháng / quý, điều khoản khác (danh sách mở), đổi trả % + số ngày, gia hạn / kỳ thanh toán, thông tin sàn (HD08)
 
 ### GĐ3 — Vòng đời và duyệt
 - [ ] Trạng thái duyệt: Nháp → Chờ duyệt → Đã duyệt (Đang hiệu lực) → Hoàn tất (thanh lý) · Huỷ; từ chối trả về Nháp kèm lý do
