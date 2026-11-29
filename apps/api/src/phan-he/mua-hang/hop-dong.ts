@@ -1,5 +1,5 @@
 // @bizcity-layer D modules/mua-hang
-// [2026-11-18 Nguyễn Văn Thủy] Hợp đồng mua hàng xuyên suốt (0163) (đóng góp)
+// [2026-11-18 12:00 AM Nguyễn Văn Thủy] Hợp đồng mua hàng xuyên suốt (0163) (đóng góp)
 /**
  * HỢP ĐỒNG MUA HÀNG — một dòng trong Danh mục hợp đồng (dimensions kind 'contract', loại goods_supplier), mã = số hợp đồng.
  * Hợp đồng là cái VỎ gom, không khai lại giá / %:
@@ -17,12 +17,21 @@ import { Errors } from '../../core/errors.js';
 import { listSupplierProducts } from './gia-mua.js';
 import type { Policy, SupplierProduct } from '@bizcity/mua-hang-domain';
 import type { StoredDoc } from './store.js';
+import { CONTRACT_TYPE_DEFAULTS } from '@ketoan/contracts';
+import { APPENDIX_FIELDS, LOCKED_AFTER_APPROVAL } from './phu-luc-hop-dong.js';
+import { contractTermsAt } from './kiem-soat-hop-dong.js';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
-export const CONTRACT_STATUS = ['draft', 'active', 'liquidated'] as const;
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ3 tài liệu 30: vòng đời Nháp → Chờ duyệt → Đang hiệu lực (đã duyệt) → Đã thanh lý · Đã huỷ (đóng góp)
+export const CONTRACT_STATUS = ['draft', 'pending', 'active', 'liquidated', 'cancelled'] as const;
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ2 tài liệu 30: một màn hợp đồng cho mọi loại (theo Loại hợp đồng DM19); trường mới: đơn vị ký, người phụ trách,
+// kiểu giá trị (dự kiến / hạn mức cứng), điều khoản khác, đổi trả % + số ngày, cọc, gia hạn, thông tin riêng theo loại (đóng góp)
 export const contractInput = z.object({
+  /** Loại hợp đồng (mã khoá ở Danh mục › Loại hợp đồng); không truyền = hợp đồng mua hàng hoá. */
+  type: z.string().trim().min(1).max(64).default('goods_supplier'),
   name: z.string().trim().max(255).default(''),
-  partnerCode: z.string().trim().min(1, 'Chọn nhà cung cấp').max(64),
+  /** Đối tác (NCC / khách hàng / bên cho thuê / sàn); bắt buộc trừ loại có đối tác "Bất kỳ". */
+  partnerCode: z.string().trim().max(64).default(''),
   signedDate: day.nullish(),
   startDate: day.nullish(),
   endDate: day.nullish(),
@@ -39,7 +48,7 @@ export const contractInput = z.object({
   vatRate: z.number().min(0).max(100).nullish(),
   paymentTermDays: z.number().int().min(0).max(3650).nullish(),
   note: z.string().trim().max(1000).default(''),
-  // [2026-11-18 Nguyễn Văn Thủy] điều khoản hợp đồng mua bán hàng hoá (Luật Thương mại 2005) — ghi nhận để đối chiếu (đóng góp)
+  // [2026-11-18 12:00 AM Nguyễn Văn Thủy] điều khoản hợp đồng mua bán hàng hoá (Luật Thương mại 2005) — ghi nhận để đối chiếu (đóng góp)
   /** Người ký bên bán / bên mua (họ tên, chức vụ). */
   signerSeller: z.string().trim().max(200).default(''),
   signerBuyer: z.string().trim().max(200).default(''),
@@ -55,10 +64,37 @@ export const contractInput = z.object({
   /** Thanh lý: ngày, ghi chú. */
   liquidatedDate: day.nullish(),
   liquidationNote: z.string().trim().max(1000).default(''),
+  /** Đơn vị ký (mã chi nhánh / HO); trống = công ty. */
+  signingUnit: z.string().trim().max(64).default(''),
+  /** Người phụ trách theo dõi hợp đồng. */
+  owner: z.string().trim().max(200).default(''),
+  /** Giá trị: dự kiến (cảnh báo khi vượt) hay hạn mức cứng (chặn chứng từ vượt). */
+  valueMode: z.enum(['estimate', 'cap']).default('estimate'),
+  /** Điều khoản khác ngoài điều khoản chuẩn (hợp tác truyền thông, Ecom, trưng bày…). */
+  otherTerms: z.array(z.object({ title: z.string().trim().min(1).max(200), content: z.string().trim().max(2000).default('') })).max(50).default([]),
+  /** Đổi trả: tối đa % giá trị hàng đã mua, trong số ngày kể từ ngày nhận. */
+  returnPct: z.number().min(0).max(100).nullish(),
+  returnDays: z.number().int().min(0).max(3650).nullish(),
+  /** Tiền đặt cọc (thuê, dịch vụ…). */
+  deposit: z.number().min(0).nullish(),
+  // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ5: khung HO — hạn mức công nợ tối đa một đơn vị được đăng ký (đóng góp)
+  branchCreditMax: z.number().min(0).nullish(),
+  // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.3: hạn mức MỖI GIAO DỊCH (đơn đặt / phiếu nhập, chưa thuế) — khung hồ sơ mua lẻ; vượt → duyệt ngoại lệ (đóng góp)
+  txLimit: z.number().min(0).nullish(),
+  /** Gia hạn: tự gia hạn khi hết hạn; báo trước bao nhiêu ngày. */
+  autoRenew: z.boolean().default(false),
+  renewNoticeDays: z.number().int().min(0).max(3650).nullish(),
+  /** Thông tin riêng theo loại (nhãn trường riêng của Loại hợp đồng → giá trị). */
+  custom: z.record(z.string().max(500)).default({}),
 }).refine((x) => !x.startDate || !x.endDate || x.endDate >= x.startDate, { message: 'Ngày "Hiệu lực đến" phải từ ngày "Hiệu lực từ" trở đi', path: ['endDate'] });
 export type ContractInput = z.infer<typeof contractInput>;
 
 export interface ContractRow {
+  type: string;
+  /** Duyệt: người gửi / duyệt / từ chối, lúc nào, lý do từ chối / huỷ. */
+  submittedBy: string; submittedAt: string | null; approvedBy: string; approvedAt: string | null; rejectReason: string; cancelReason: string;
+  signingUnit: string; owner: string; valueMode: 'estimate' | 'cap'; otherTerms: { title: string; content: string }[]; returnPct: number | null; returnDays: number | null;
+  deposit: number | null; branchCreditMax: number | null; txLimit: number | null; autoRenew: boolean; renewNoticeDays: number | null; custom: Record<string, string>;
   code: string; name: string; partnerCode: string; partnerName: string; signedDate: string | null; startDate: string | null; endDate: string | null;
   status: (typeof CONTRACT_STATUS)[number]; statusText: string; branchCodes: string[]; brandCodes: string[]; skus: string[];
   value: number | null; paymentTermDays: number | null; note: string; createdBy: string;
@@ -76,15 +112,19 @@ const iso = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(
 const arr = (v: unknown) => (Array.isArray(v) ? v.map(String).filter(Boolean) : []);
 export function statusText(status: string, endDate: string | null, asOf: string): string {
   if (status === 'draft') return 'Nháp';
+  if (status === 'pending') return 'Chờ duyệt';
+  if (status === 'cancelled') return 'Đã huỷ';
   if (status === 'liquidated') return 'Đã thanh lý';
   if (endDate && endDate < asOf) return 'Hết hạn';
   return 'Đang hiệu lực';
 }
 
 /** Hợp đồng mua (loại goods_supplier) — tuỳ chọn lọc NCC / một mã; kèm số giá, chính sách, chứng từ, nợ còn lại, đã mua. */
-export async function listContracts(trx: Db, tenantId: string, f: { partnerCode?: string; code?: string; asOf: string; docs: StoredDoc[]; policies: Policy[] }): Promise<ContractRow[]> {
-  let q = trx.selectFrom('dimensions').select(['code', 'name', 'note', 'is_active', 'extra']).where('tenant_id', '=', tenantId).where('kind', '=', 'contract')
-    .where(sql<boolean>`extra->>'type' = 'goods_supplier'`);
+/** types: không truyền = chỉ hợp đồng mua hàng hoá (như cũ); ['*'] = mọi loại; hoặc danh sách mã loại. */
+export async function listContracts(trx: Db, tenantId: string, f: { partnerCode?: string; code?: string; types?: string[]; asOf: string; docs: StoredDoc[]; policies: Policy[] }): Promise<ContractRow[]> {
+  const types = f.types ?? ['goods_supplier'];
+  let q = trx.selectFrom('dimensions').select(['code', 'name', 'note', 'is_active', 'extra']).where('tenant_id', '=', tenantId).where('kind', '=', 'contract');
+  if (!types.includes('*')) q = q.where(sql<boolean>`COALESCE(NULLIF(extra->>'type', ''), 'other') = ANY(${types}::text[])`);
   if (f.partnerCode) q = q.where(sql<boolean>`extra->>'partnerCode' = ${f.partnerCode}`);
   if (f.code) q = q.where('code', '=', f.code);
   const rows = await q.orderBy('code').execute();
@@ -109,7 +149,14 @@ export async function listContracts(trx: Db, tenantId: string, f: { partnerCode?
     const status = (CONTRACT_STATUS as readonly string[]).includes(String(x.status)) ? (x.status as ContractRow['status']) : r.is_active ? 'active' : 'liquidated';
     const endDate = iso(x.endDate);
     const docs = f.docs.filter((d) => d.contractCode === r.code && d.status !== 'cancelled');
+    const num = (k: string) => (typeof x[k] === 'number' ? (x[k] as number) : null);
     return {
+      submittedBy: String(x.submittedBy ?? ''), submittedAt: typeof x.submittedAt === 'string' ? x.submittedAt : null, approvedBy: String(x.approvedBy ?? ''), approvedAt: typeof x.approvedAt === 'string' ? x.approvedAt : null,
+      rejectReason: String(x.rejectReason ?? ''), cancelReason: String(x.cancelReason ?? ''),
+      type: String(x.type || 'other'), signingUnit: String(x.signingUnit ?? ''), owner: String(x.owner ?? ''), valueMode: x.valueMode === 'cap' ? 'cap' : 'estimate',
+      otherTerms: Array.isArray(x.otherTerms) ? (x.otherTerms as { title: string; content: string }[]) : [], returnPct: num('returnPct'), returnDays: num('returnDays'),
+      deposit: num('deposit'), branchCreditMax: num('branchCreditMax'), txLimit: num('txLimit'), autoRenew: x.autoRenew === true, renewNoticeDays: num('renewNoticeDays'),
+      custom: x.custom && typeof x.custom === 'object' && !Array.isArray(x.custom) ? (x.custom as Record<string, string>) : {},
       code: r.code, name: r.name, partnerCode: String(x.partnerCode ?? ''), partnerName: pName.get(String(x.partnerCode ?? '')) ?? '',
       signedDate: iso(x.signedDate), startDate: iso(x.startDate), endDate, status, statusText: statusText(status, endDate, f.asOf),
       branchCodes: arr(x.branchCodes), brandCodes: arr(x.brandCodes), skus: arr(x.skus),
@@ -129,8 +176,8 @@ export async function listContracts(trx: Db, tenantId: string, f: { partnerCode?
 
 /** Một hợp đồng + mọi thứ thuộc nó: bảng giá mua, chính sách, chứng từ. */
 export async function contractDetail(trx: Db, tenantId: string, code: string, ctx: { asOf: string; docs: StoredDoc[]; policies: Policy[] }) {
-  const [c] = await listContracts(trx, tenantId, { code, ...ctx });
-  if (!c) throw Errors.notFound(`hợp đồng mua ${code}`);
+  const [c] = await listContracts(trx, tenantId, { code, types: ['*'], ...ctx });
+  if (!c) throw Errors.notFound(`hợp đồng ${code}`);
   const prices: SupplierProduct[] = await listSupplierProducts(trx, tenantId, { contractCode: code, all: true });
   const skus = [...new Set([...prices.map((p) => p.sku), ...c.skus])];
   const names = skus.length ? new Map((await trx.selectFrom('products').select(['sku', 'name', 'brand_code']).where('tenant_id', '=', tenantId).where('sku', 'in', skus).execute()).map((p) => [p.sku, p])) : new Map();
@@ -144,41 +191,128 @@ export async function contractDetail(trx: Db, tenantId: string, code: string, ct
 }
 
 /** Chứng từ mua mang hợp đồng: phải là hợp đồng mua của đúng NCC; hợp đồng đã thanh lý thì không lập phiếu mới theo nó (phiếu cũ giữ nguyên). */
-export async function checkContract(trx: Db, tenantId: string, code: string, partnerCode: string, unchanged = false) {
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ3 tài liệu 30: chứng từ mới chỉ theo hợp đồng ĐÃ DUYỆT, còn hiệu lực ở ngày phiếu (quyết định #7 — hết hạn chặn) (đóng góp)
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.1 tài liệu 30: loại hợp đồng mua lấy theo NHÓM NGHIỆP VỤ của Loại hợp đồng (DM19, group 'purchase'),
+// không cứng mã — thêm loại mua mới ở DM19 là phiếu mua chọn được ngay. records = loại ghi nhận (hồ sơ mua lẻ) (đóng góp)
+export async function purchaseContractTypes(trx: Db, tenantId: string): Promise<{ all: string[]; framework: string[]; records: string[] }> {
+  const rows = await trx.selectFrom('dimensions').select(['code', 'extra']).where('tenant_id', '=', tenantId).where('kind', '=', 'contract_type').execute();
+  const m = new Map<string, { group?: string; isRecord?: boolean }>(CONTRACT_TYPE_DEFAULTS.map((t) => [t.code, { group: t.flags.group, isRecord: t.flags.isRecord }]));
+  for (const r of rows) m.set(r.code, { ...m.get(r.code), ...((r.extra ?? {}) as { group?: string; isRecord?: boolean }) });
+  const all = [...m].filter(([, f]) => f.group === 'purchase').map(([c]) => c);
+  return { all, framework: all.filter((c) => !m.get(c)!.isRecord), records: all.filter((c) => m.get(c)!.isRecord) };
+}
+/** Chứng từ thực hiện NGHĨA VỤ ĐÃ CÓ (không phải cam kết mới): trả tiền, trả hàng, thưởng / chiết khấu, chi phí, nhập theo đơn đã đặt. */
+export const isObligationDoc = (kind: string, refIds?: readonly string[]) => ['payment', 'return', 'rebate', 'cost'].includes(kind) || (['receipt', 'exchange'].includes(kind) && Boolean(refIds?.length));
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6 tài liệu 30: nhận cả hồ sơ mua lẻ (HD10); đơn vị lập phiếu phải thuộc chi nhánh áp dụng / đã đăng ký áp dụng được duyệt (đóng góp)
+// GĐ6.1: hợp đồng HẾT HẠN chỉ chặn cam kết mới (đơn đặt, nhập không theo đơn, ứng trước) — trả tiền, trả hàng, thưởng, chi phí, nhập theo đơn đã đặt vẫn lập được.
+export async function checkContract(trx: Db, tenantId: string, code: string, partnerCode: string, unchanged = false, docDate?: string, doc?: { kind: string; refIds?: readonly string[] }) {
   const c = await trx.selectFrom('dimensions').select(['extra']).where('tenant_id', '=', tenantId).where('kind', '=', 'contract').where('code', '=', code).executeTakeFirst();
   const x = (c?.extra ?? {}) as Record<string, unknown>;
-  if (!c || x.type !== 'goods_supplier') throw Errors.validation(`Hợp đồng ${code} không có trong danh sách hợp đồng mua`);
+  if (!c || !(await purchaseContractTypes(trx, tenantId)).all.includes(String(x.type ?? ''))) throw Errors.validation(`Hợp đồng ${code} không có trong danh sách hợp đồng mua`);
   if (x.partnerCode && x.partnerCode !== partnerCode) throw Errors.validation(`Hợp đồng ${code} là của nhà cung cấp ${String(x.partnerCode)}, không phải ${partnerCode}`);
-  if (!unchanged && x.status === 'liquidated') throw Errors.validation(`Hợp đồng ${code} đã thanh lý — không lập chứng từ mới theo hợp đồng này`);
+  if (unchanged) return;
+  if (x.status === 'liquidated') throw Errors.validation(`Hợp đồng ${code} đã thanh lý — không lập chứng từ mới theo hợp đồng này`);
+  if (x.status === 'cancelled') throw Errors.validation(`Hợp đồng ${code} đã huỷ — không lập chứng từ theo hợp đồng này`);
+  if (x.status === 'draft' || x.status === 'pending') throw Errors.validation(`Hợp đồng ${code} ${x.status === 'pending' ? 'đang chờ duyệt' : 'còn là nháp'} — chỉ lập chứng từ theo hợp đồng đã duyệt (mở hợp đồng, Gửi duyệt / Duyệt)`);
+  const d = docDate?.slice(0, 10);
+  // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.3: hiệu lực đọc theo ngày phiếu (phụ lục gia hạn chỉ tính từ ngày hiệu lực của nó). Phạm vi chi nhánh /
+  // đăng ký áp dụng chuyển thành quy tắc kiểm soát 3 mức (kiem-soat-hop-dong.ts) — không chặn lúc ghi nữa (đóng góp)
+  const t = d ? (await contractTermsAt(trx, tenantId, code, d, x)).terms : x;
+  if (d && iso(t.startDate) && d < iso(t.startDate)!) throw Errors.validation(`Hợp đồng ${code} có hiệu lực từ ${iso(t.startDate)!.split('-').reverse().join('/')} — ngày phiếu ${d.split('-').reverse().join('/')} chưa tới`);
+  const nghiaVu = doc ? isObligationDoc(doc.kind, doc.refIds) : false;
+  if (d && iso(t.endDate) && d > iso(t.endDate)! && !nghiaVu) throw Errors.validation(`Hợp đồng ${code} đã hết hạn ngày ${iso(t.endDate)!.split('-').reverse().join('/')} — gia hạn bằng phụ lục hoặc dùng hợp đồng khác (trả tiền, trả hàng, nhập theo đơn đã đặt vẫn lập được)`);
+}
+
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6 tài liệu 30: HỒ SƠ MUA LẺ (HD10) — giao dịch không có hợp đồng khung vẫn có "hợp đồng" làm gốc (đóng góp)
+// GĐ6.1: KHÔNG bỏ qua duyệt. Dùng lại hồ sơ mua lẻ ĐÃ DUYỆT bất kỳ của NCC còn hiệu lực ở ngày phiếu, đúng chi nhánh (HO có thể lập sẵn: phạm vi
+// chi nhánh, thời hạn, giá trị hạn mức cứng → dùng nhiều lần). Chưa có: lập ML-<NCC>-<năm> và Gửi duyệt — người có quyền duyệt thì duyệt luôn
+// (vẫn ghi người gửi / người duyệt); người khác chờ hồ sơ được duyệt mới lập phiếu.
+export async function ensureRetailRecord(trx: Db, tenantId: string, actor: { id: string; name: string; canApprove: boolean }, partnerCode: string, docDate: string, branchCode?: string) {
+  const nam = docDate.slice(0, 4);
+  const p = await trx.selectFrom('partners').select(['code', 'name']).where('tenant_id', '=', tenantId).where('code', '=', partnerCode).executeTakeFirst();
+  if (!p) throw Errors.validation(`Đối tác ${partnerCode} không có trong danh mục`);
+  const { records } = await purchaseContractTypes(trx, tenantId);
+  const co = await trx.selectFrom('dimensions').select(['code', 'extra']).where('tenant_id', '=', tenantId).where('kind', '=', 'contract')
+    .where(sql<boolean>`extra->>'partnerCode' = ${partnerCode}`).where(sql<boolean>`extra->>'type' = ANY(${records}::text[])`).orderBy('code').execute();
+  const dung = co.find((c) => {
+    const x = c.extra as Record<string, unknown>;
+    const cn = Array.isArray(x.branchCodes) ? (x.branchCodes as string[]) : [];
+    return x.status === 'active' && (!x.startDate || String(x.startDate) <= docDate) && (!x.endDate || String(x.endDate) >= docDate) && (!branchCode || !cn.length || cn.includes(branchCode));
+  });
+  if (dung) return { code: dung.code, created: false, status: 'active' };
+  const code = `ML-${partnerCode}-${nam}`.replace(/\s+/g, '');
+  const cur = co.find((c) => c.code === code);
+  if (cur) {
+    const st = String((cur.extra as Record<string, unknown>).status ?? '');
+    if (st === 'pending') throw Errors.conflict(`Hồ sơ mua lẻ ${code} đang chờ duyệt — người có quyền duyệt mở hợp đồng ${code} để duyệt rồi lập phiếu`);
+    throw Errors.conflict(`Hồ sơ mua lẻ ${code} không dùng được (${st === 'draft' ? 'còn là nháp — mở để Gửi duyệt' : st}) — mở hồ sơ để xử lý`);
+  }
+  if (await trx.selectFrom('dimensions').select('code').where('tenant_id', '=', tenantId).where('kind', '=', 'contract').where('code', '=', code).executeTakeFirst())
+    throw Errors.conflict(`Số ${code} đã dùng cho hợp đồng khác — lập hồ sơ mua lẻ bằng tay ở Danh mục hợp đồng`);
+  await saveContract(trx, tenantId, actor.name, code, true, contractInput.parse({ type: records[0] ?? 'retail', partnerCode, status: 'draft', name: `Hồ sơ mua lẻ ${p.name} ${nam}`,
+    signedDate: `${nam}-01-01`, startDate: `${nam}-01-01`, endDate: `${nam}-12-31`, note: 'Lập khi lập phiếu không có hợp đồng khung' }), { canApprove: actor.canApprove });
+  await transitionContract(trx, tenantId, { id: actor.id, name: actor.name, isOwner: false }, code, 'submit');
+  if (!actor.canApprove) return { code, created: true, status: 'pending' };
+  await transitionContract(trx, tenantId, { id: actor.id, name: actor.name, isOwner: true }, code, 'approve', '', { selfRetail: true });
+  return { code, created: true, status: 'active' };
+}
+
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ4: ghi điều khoản hợp đồng đã duyệt (phụ lục áp vào) — một nơi ghi hợp đồng là tệp này (đóng góp)
+export async function writeContractExtra(trx: Db, tenantId: string, code: string, extra: Record<string, unknown>) {
+  await trx.updateTable('dimensions').set({ extra: JSON.stringify(extra) }).where('tenant_id', '=', tenantId).where('kind', '=', 'contract').where('code', '=', code).execute();
 }
 
 /** Ghi hợp đồng mua vào Danh mục hợp đồng (thêm mới: mã chưa có; sửa: giữ người tạo, loại). */
-export async function saveContract(trx: Db, tenantId: string, actorName: string, code: string, isNew: boolean, b: ContractInput) {
+export async function saveContract(trx: Db, tenantId: string, actorName: string, code: string, isNew: boolean, b: ContractInput, opts: { canApprove?: boolean } = { canApprove: true }) {
   const cur = await trx.selectFrom('dimensions').select(['extra', 'name', 'note']).where('tenant_id', '=', tenantId).where('kind', '=', 'contract').where('code', '=', code).executeTakeFirst();
   if (isNew && cur) throw Errors.conflict(`Số hợp đồng ${code} đã có trong Danh mục hợp đồng — chọn số khác hoặc mở hợp đồng đó để sửa`);
   if (!isNew && !cur) throw Errors.notFound(`hợp đồng ${code}`);
   if (/\s/.test(code)) throw Errors.validation('Số hợp đồng không được có dấu cách (dùng - hoặc /)');
   const old = (cur?.extra ?? {}) as Record<string, unknown>;
-  if (cur && old.type && old.type !== 'goods_supplier') throw Errors.conflict(`Mã ${code} là hợp đồng loại khác (không phải hợp đồng mua hàng)`);
-  const partner = await trx.selectFrom('partners').select(['code', 'name']).where('tenant_id', '=', tenantId).where('code', '=', b.partnerCode).executeTakeFirst();
-  if (!partner) throw Errors.validation(`Nhà cung cấp ${b.partnerCode} không có trong danh mục`);
-  // [2026-11-19 Nguyễn Văn Thủy] hợp đồng ghi nhãn: mặt hàng phải thuộc một trong các nhãn đó (đóng góp)
+  // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ3: chờ duyệt / đã huỷ không sửa; trạng thái Đang hiệu lực chỉ do người có quyền duyệt đặt (còn lại: Gửi duyệt → Duyệt) (đóng góp)
+  if (old.status === 'pending') throw Errors.conflict(`Hợp đồng ${code} đang chờ duyệt — người duyệt bấm Từ chối (trả về Nháp) thì mới sửa được`);
+  if (old.status === 'cancelled') throw Errors.conflict(`Hợp đồng ${code} đã huỷ — không sửa`);
+  if (b.status === 'pending' || b.status === 'cancelled') throw Errors.validation('Gửi duyệt / huỷ hợp đồng bằng nút Gửi duyệt / Huỷ, không ghi trực tiếp trạng thái');
+  const wasActive = old.status === 'active' || (cur && !old.status);
+  if (b.status === 'active' && !wasActive && !opts.canApprove) throw Errors.validation('Hợp đồng mới / nháp cần được duyệt: ghi Nháp rồi bấm Gửi duyệt');
+  if (cur && old.type && old.type !== b.type) throw Errors.conflict(`Hợp đồng ${code} là loại khác — không đổi loại hợp đồng đã ghi (lập hợp đồng mới đúng loại)`);
+  const loai = await trx.selectFrom('dimensions').select(['name', 'is_active', 'extra']).where('tenant_id', '=', tenantId).where('kind', '=', 'contract_type').where('code', '=', b.type).executeTakeFirst();
+  const loaiMacDinh = CONTRACT_TYPE_DEFAULTS.find((t) => t.code === b.type);
+  if (!loai && !loaiMacDinh) throw Errors.validation(`Loại hợp đồng "${b.type}" không có trong Danh mục › Loại hợp đồng`);
+  if (loai && !loai.is_active && !cur) throw Errors.validation(`Loại hợp đồng "${loai.name}" đang ẩn — không lập hợp đồng mới loại này`);
+  const doiTac = ((loai?.extra as { partnerKind?: string } | undefined)?.partnerKind ?? loaiMacDinh?.flags.partnerKind ?? 'any');
+  const tenLoai = loai?.name ?? loaiMacDinh?.name ?? 'Hợp đồng';
+  if (!b.partnerCode && doiTac !== 'any') throw Errors.validation(doiTac === 'supplier' ? 'Chọn nhà cung cấp' : doiTac === 'customer' ? 'Chọn khách hàng' : doiTac === 'platform' ? 'Chọn sàn TMĐT (đối tác)' : 'Chọn bên cho thuê (đối tác)');
+  const partner = b.partnerCode ? await trx.selectFrom('partners').select(['code', 'name']).where('tenant_id', '=', tenantId).where('code', '=', b.partnerCode).executeTakeFirst() : undefined;
+  if (b.partnerCode && !partner) throw Errors.validation(`Đối tác ${b.partnerCode} không có trong danh mục`);
+  if (b.signingUnit && !(await trx.selectFrom('branches').select('id').where('tenant_id', '=', tenantId).where('code', '=', b.signingUnit).executeTakeFirst())) throw Errors.validation(`Đơn vị ký ${b.signingUnit} không có trong cơ cấu tổ chức`);
+  // [2026-11-19 12:00 AM Nguyễn Văn Thủy] hợp đồng ghi nhãn: mặt hàng phải thuộc một trong các nhãn đó (đóng góp)
   if (b.brandCodes.length && b.skus.length) {
     const rows = await trx.selectFrom('products').select(['sku', 'brand_code']).where('tenant_id', '=', tenantId).where('sku', 'in', b.skus).execute();
     const bad = b.skus.filter((s) => !b.brandCodes.includes(rows.find((r) => r.sku === s)?.brand_code ?? ''));
     if (bad.length) throw Errors.validation(`Mặt hàng không thuộc nhãn của hợp đồng (${b.brandCodes.join(', ')}): ${bad.slice(0, 10).join(', ')}${bad.length > 10 ? '…' : ''}`);
   }
   const extra = Object.fromEntries(Object.entries({
-    ...old, type: 'goods_supplier', partnerCode: b.partnerCode, signedDate: b.signedDate ?? undefined, startDate: b.startDate ?? undefined, endDate: b.endDate ?? undefined,
+    ...old, type: b.type, partnerCode: b.partnerCode || undefined, signedDate: b.signedDate ?? undefined, startDate: b.startDate ?? undefined, endDate: b.endDate ?? undefined,
     status: b.status, branchCodes: b.branchCodes, brandCodes: b.brandCodes, skus: [...new Set(b.skus)], value: b.value ?? undefined, pricesIncludeVat: b.pricesIncludeVat || undefined, vatRate: b.pricesIncludeVat ? (b.vatRate ?? undefined) : undefined, paymentTermDays: b.paymentTermDays ?? undefined,
     signerSeller: b.signerSeller, signerBuyer: b.signerBuyer, deliveryPlace: b.deliveryPlace, freightBy: b.freightBy, returnTerms: b.returnTerms,
     penaltyPct: b.penaltyPct ?? undefined, lateInterestPct: b.lateInterestPct ?? undefined,
     liquidatedDate: b.status === 'liquidated' ? (b.liquidatedDate ?? undefined) : undefined, liquidationNote: b.status === 'liquidated' ? b.liquidationNote : undefined,
+    signingUnit: b.signingUnit, owner: b.owner, valueMode: b.valueMode === 'cap' ? 'cap' : undefined, otherTerms: b.otherTerms.length ? b.otherTerms : undefined,
+    returnPct: b.returnPct ?? undefined, returnDays: b.returnDays ?? undefined, deposit: b.deposit ?? undefined, branchCreditMax: b.branchCreditMax ?? undefined, txLimit: b.txLimit ?? undefined, autoRenew: b.autoRenew || undefined, renewNoticeDays: b.renewNoticeDays ?? undefined,
+    custom: Object.keys(b.custom).filter((k) => b.custom[k]?.trim()).length ? Object.fromEntries(Object.entries(b.custom).filter(([, v]) => v?.trim())) : undefined,
     createdBy: (old.createdBy as string | undefined) ?? actorName,
-    // [2026-11-19 Nguyễn Văn Thủy] thời gian tạo / sửa, người sửa lần cuối (đóng góp)
+    // [2026-11-19 12:00 AM Nguyễn Văn Thủy] thời gian tạo / sửa, người sửa lần cuối (đóng góp)
     createdAt: (old.createdAt as string | undefined) ?? (cur ? undefined : new Date().toISOString()), updatedAt: new Date().toISOString(), updatedBy: actorName,
   }).filter(([, v]) => v !== undefined && v !== null && v !== ''));
-  const name = b.name || cur?.name || `Hợp đồng mua ${partner.name}`;
+  // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ4 tài liệu 30: hợp đồng đã duyệt qua quy trình (approvedAt) — các trường điều khoản / thời hạn / giá trị / đối tác
+  // không sửa thẳng, phải lập phụ lục (có duyệt). Thanh lý, hàng hoá, chi nhánh áp dụng, ghi chú vẫn sửa được (đóng góp)
+  if (cur && old.approvedAt && old.status === 'active') {
+    const norm = (v: unknown) => (v === undefined || v === null || v === '' || v === false ? null : v);
+    const doi = LOCKED_AFTER_APPROVAL.filter((k) => JSON.stringify(norm(old[k])) !== JSON.stringify(norm(extra[k])));
+    if (doi.length) throw Errors.conflict(`Hợp đồng ${code} đã duyệt — ${doi.map((k) => APPENDIX_FIELDS[k]?.label ?? LABEL[k] ?? k).join(', ')} chỉ điều chỉnh bằng Phụ lục (bước Phụ lục, điều chỉnh)`);
+  }
+  const name = b.name || cur?.name || (partner ? `${tenLoai} ${partner.name}` : `${tenLoai} ${code}`);
   const values = { name, note: b.note, is_active: b.status !== 'liquidated', extra: JSON.stringify(extra) };
   await trx.insertInto('dimensions').values({ tenant_id: tenantId, kind: 'contract', code, ...values })
     .onConflict((oc) => oc.columns(['tenant_id', 'kind', 'code']).doUpdateSet(values)).execute();
@@ -189,10 +323,14 @@ const LABEL: Record<string, string> = {
   name: 'Tên', note: 'Ghi chú', partnerCode: 'NCC', signedDate: 'Ngày ký', startDate: 'Hiệu lực từ', endDate: 'Hiệu lực đến', status: 'Trạng thái', branchCodes: 'Chi nhánh', brandCodes: 'Nhãn hàng',
   skus: 'Mặt hàng', value: 'Giá trị (chưa thuế)', pricesIncludeVat: 'Giá ghi gồm thuế', vatRate: 'Thuế suất quy đổi %', signerSeller: 'Người ký bên bán', signerBuyer: 'Người ký bên mua', deliveryPlace: 'Địa điểm giao', freightBy: 'Chi phí vận chuyển', returnTerms: 'Đổi trả',
   penaltyPct: 'Phạt vi phạm %', lateInterestPct: 'Lãi chậm trả %', liquidatedDate: 'Ngày thanh lý', liquidationNote: 'Ghi chú thanh lý',
+  signingUnit: 'Đơn vị ký', owner: 'Người phụ trách', valueMode: 'Kiểu giá trị', otherTerms: 'Điều khoản khác', returnPct: 'Đổi trả tối đa %', returnDays: 'Đổi trả trong (ngày)',
+  deposit: 'Tiền cọc', branchCreditMax: 'Hạn mức tối đa mỗi đơn vị', txLimit: 'Hạn mức mỗi giao dịch', autoRenew: 'Tự gia hạn', renewNoticeDays: 'Báo trước gia hạn (ngày)', custom: 'Thông tin riêng',
 };
 const text = (k: string, v: unknown) => (v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length) ? '—'
   : k === 'status' ? statusText(v as ContractRow['status'], null, '9999-12-31') : k === 'pricesIncludeVat' ? (v ? 'Có' : 'Không') : k === 'freightBy' ? (v === 'seller' ? 'Bên bán chịu' : v === 'buyer' ? 'Bên mua chịu' : String(v))
-  : /Date$/.test(k) ? String(v).slice(0, 10).split('-').reverse().join('/') : Array.isArray(v) ? v.join(', ') : String(v));
+  : /Date$/.test(k) ? String(v).slice(0, 10).split('-').reverse().join('/')
+  : k === 'otherTerms' && Array.isArray(v) ? (v as { title: string }[]).map((t) => t.title).join('; ') : k === 'autoRenew' ? (v ? 'Có' : 'Không') : k === 'valueMode' ? (v === 'cap' ? 'Hạn mức cứng' : 'Dự kiến')
+  : Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? Object.entries(v as Record<string, unknown>).map(([a, b]) => a + ': ' + String(b)).join('; ') : String(v));
 /** Đổi gì của một lần ghi hợp đồng: "Hiệu lực đến: — → 31/12/2027", "Mặt hàng: thêm 100021001; bỏ 100046002". */
 export function contractChanges(before: Record<string, unknown>, after: Record<string, unknown>): string[] {
   const out: string[] = [];
@@ -214,7 +352,7 @@ export function contractChanges(before: Record<string, unknown>, after: Record<s
  */
 export async function contractDebts(trx: Db, tenantId: string, a: { from: string; to: string; partnerCode?: string; contractCode?: string; detail: boolean }) {
   const cs = await trx.selectFrom('dimensions').select(['code', 'name', 'extra']).where('tenant_id', '=', tenantId).where('kind', '=', 'contract')
-    .where(sql<boolean>`extra->>'type' = 'goods_supplier'`)
+    .where(sql<boolean>`extra->>'type' = ANY(${(await purchaseContractTypes(trx, tenantId)).all}::text[])`)
     .$if(Boolean(a.partnerCode), (q) => q.where(sql<boolean>`extra->>'partnerCode' = ${a.partnerCode!}`))
     .$if(Boolean(a.contractCode), (q) => q.where('code', '=', a.contractCode!)).execute();
   const codes = cs.map((c) => c.code);
@@ -252,4 +390,35 @@ export async function contractDebts(trx: Db, tenantId: string, a: { from: string
     return { ...head(l.contract), date: l.posting_date, docNo: l.doc_no, docType: l.doc_type, description: l.description, account: l.account_code, debit, credit, balance: Math.round(bal) };
   });
   return { rows, lines };
+}
+
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ3 tài liệu 30: chuyển trạng thái hợp đồng — Gửi duyệt · Duyệt · Từ chối (bắt buộc lý do) · Huỷ (bắt buộc lý do).
+// Không tự duyệt hợp đồng mình gửi (trừ chủ đơn vị). Mỗi lần chuyển ghi vào extra (ai, lúc nào) + nhật ký JSONL ở chỗ gọi (đóng góp)
+export type ContractTransition = 'submit' | 'approve' | 'reject' | 'cancel';
+const TRANSITION_FROM: Record<ContractTransition, string[]> = { submit: ['draft'], approve: ['pending'], reject: ['pending'], cancel: ['draft', 'pending'] };
+const TRANSITION_TO: Record<ContractTransition, (typeof CONTRACT_STATUS)[number]> = { submit: 'pending', approve: 'active', reject: 'draft', cancel: 'cancelled' };
+export async function transitionContract(trx: Db, tenantId: string, actor: { id: string; name: string; isOwner: boolean }, code: string, action: ContractTransition, reason = '', opts: { selfRetail?: boolean; ownerApproveFrom?: number } = {}) {
+  const cur = await trx.selectFrom('dimensions').select(['extra', 'name', 'is_active']).where('tenant_id', '=', tenantId).where('kind', '=', 'contract').where('code', '=', code).executeTakeFirst();
+  if (!cur) throw Errors.notFound(`hợp đồng ${code}`);
+  const x = (cur.extra ?? {}) as Record<string, unknown>;
+  const from = String(x.status || (cur.is_active ? 'active' : 'liquidated'));
+  if (!TRANSITION_FROM[action].includes(from)) {
+    const nhan: Record<string, string> = { draft: 'Nháp', pending: 'Chờ duyệt', active: 'Đang hiệu lực', liquidated: 'Đã thanh lý', cancelled: 'Đã huỷ' };
+    const viec: Record<ContractTransition, string> = { submit: 'gửi duyệt', approve: 'duyệt', reject: 'từ chối', cancel: 'huỷ' };
+    throw Errors.conflict(`Hợp đồng ${code} đang ở trạng thái ${nhan[from] ?? from} — không ${viec[action]} được${action === 'cancel' && from === 'active' ? ' (hợp đồng đã duyệt: dùng Thanh lý)' : ''}`);
+  }
+  if ((action === 'reject' || action === 'cancel') && !reason.trim()) throw Errors.validation(action === 'reject' ? 'Nhập lý do từ chối' : 'Nhập lý do huỷ');
+  if (action === 'approve' && !actor.isOwner && x.submittedById && x.submittedById === actor.id) throw Errors.validation('Không tự duyệt hợp đồng mình gửi — nhờ người có quyền duyệt khác');
+  // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.1: ngưỡng duyệt theo giá trị (MH12) — hợp đồng từ ngưỡng trở lên chỉ chủ đơn vị duyệt (đóng góp)
+  const nguong = opts.ownerApproveFrom ?? 0;
+  if (action === 'approve' && !opts.selfRetail && nguong > 0 && !actor.isOwner && Number(x.value ?? 0) >= nguong)
+    throw Errors.forbidden(`Hợp đồng giá trị ${Number(x.value).toLocaleString('vi-VN')} đ từ ngưỡng ${nguong.toLocaleString('vi-VN')} đ — chỉ chủ đơn vị duyệt (Cài đặt mua hàng)`);
+  const now = new Date().toISOString();
+  const add: Record<string, unknown> = action === 'submit' ? { submittedBy: actor.name, submittedById: actor.id, submittedAt: now, rejectReason: undefined }
+    : action === 'approve' ? { approvedBy: actor.name, approvedById: actor.id, approvedAt: now, version: 1 }
+    : action === 'reject' ? { rejectedBy: actor.name, rejectedAt: now, rejectReason: reason.trim() }
+    : { cancelledBy: actor.name, cancelledAt: now, cancelReason: reason.trim() };
+  const extra = Object.fromEntries(Object.entries({ ...x, ...add, status: TRANSITION_TO[action], updatedAt: now, updatedBy: actor.name }).filter(([, v]) => v !== undefined));
+  await trx.updateTable('dimensions').set({ extra: JSON.stringify(extra), is_active: action !== 'cancel' }).where('tenant_id', '=', tenantId).where('kind', '=', 'contract').where('code', '=', code).execute();
+  return { code, from, to: TRANSITION_TO[action], partnerCode: String(x.partnerCode ?? '') };
 }

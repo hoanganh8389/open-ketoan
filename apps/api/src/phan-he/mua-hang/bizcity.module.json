@@ -511,6 +511,15 @@
       "risk": "low"
     },
     {
+      "key": "mua-hang:hop-dong-duyet",
+      "label": "Duyệt / từ chối hợp đồng",
+      "roles": [
+        "owner",
+        "chief_accountant"
+      ],
+      "risk": "low"
+    },
+    {
       "key": "mua-hang:cai-dat-sua",
       "label": "Lưu cài đặt mua hàng (còn cần quyền cấu hình)",
       "roles": [

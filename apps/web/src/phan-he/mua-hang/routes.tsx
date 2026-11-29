@@ -32,14 +32,14 @@ import { ChuyenShopPage } from './ton-max/ChuyenShopPage';
 import { HoaDonNccPage } from './hoa-don/HoaDonNccPage';
 import { HopDongChiTietPage, HopDongMuaPage } from './hop-dong/HopDongPage';
 import { CongNoHopDongPage } from './hop-dong/CongNoHopDongPage';
-import { ChinhSachTheoHopDongPage, DoiChieuGiaHopDongPage, ThucHienChinhSachPage, ThucHienHopDongPage } from './hop-dong/BaoCaoHopDong';
+import { ChinhSachTheoHopDongPage, DoiChieuGiaHopDongPage, RaSoatHopDongPage, ThucHienChinhSachPage, ThucHienHopDongPage } from './hop-dong/BaoCaoHopDong';
 
 export const muaHangRoutes = (
   <>
     <Route path="mua-hang/nha-cung-cap" element={<NhaCungCapPage />} />
     <Route path="mua-hang/nha-cung-cap/:code" element={<HoSoNccPage />} />
-    {/* [2026-11-19 Nguyễn Văn Thủy] Hợp đồng mua hàng = thẻ "Hợp đồng" của MH11 Chứng từ mua hàng (đóng góp) */}
-    {/* [2026-11-20 Nguyễn Văn Thủy] mở thẳng màn Hợp đồng (MH29); chuyển hướng sang MH11 bị trắng trang khi mở trong thẻ (đóng góp) */}
+    {/* [2026-11-19 12:00 AM Nguyễn Văn Thủy] Hợp đồng mua hàng = thẻ "Hợp đồng" của MH11 Chứng từ mua hàng (đóng góp) */}
+    {/* [2026-11-20 12:00 AM Nguyễn Văn Thủy] mở thẳng màn Hợp đồng (MH29); chuyển hướng sang MH11 bị trắng trang khi mở trong thẻ (đóng góp) */}
     <Route path="mua-hang/hop-dong" element={<HopDongMuaPage />} />
     <Route path="mua-hang/hop-dong/chi-tiet" element={<HopDongChiTietPage />} />
     <Route path="mua-hang/cong-no-hop-dong" element={<CongNoHopDongPage />} />
@@ -47,6 +47,7 @@ export const muaHangRoutes = (
     <Route path="mua-hang/chinh-sach-theo-hop-dong" element={<ChinhSachTheoHopDongPage />} />
     <Route path="mua-hang/doi-chieu-gia-hop-dong" element={<DoiChieuGiaHopDongPage />} />
     <Route path="mua-hang/thuc-hien-hop-dong" element={<ThucHienHopDongPage />} />
+    <Route path="mua-hang/ra-soat-hop-dong" element={<RaSoatHopDongPage />} />
     <Route path="mua-hang/dat-hang" element={<DatHangPage />} />
     <Route path="mua-hang/ton-max" element={<TonMaxPage />} />
     <Route path="mua-hang/dang-ky-max" element={<DangKyMaxPage />} />
@@ -78,7 +79,7 @@ export const muaHangRoutes = (
     <Route path="mua-hang/doi-chieu-hoa-don" element={<DoiChieuHoaDonPage />} />
     <Route path="mua-hang/cai-dat" element={<CaiDatMuaPage />} />
     <Route path="mua-hang/bien-the" element={<BienTheMatHangPage />} />
-    {/* [2026-11-15 Nguyễn Văn Thủy] bỏ MH27 ĐVT Thùng đặt hàng: mua theo thùng thì khai ĐVT ở Danh mục mặt hàng (đóng góp) */}
+    {/* [2026-11-15 12:00 AM Nguyễn Văn Thủy] bỏ MH27 ĐVT Thùng đặt hàng: mua theo thùng thì khai ĐVT ở Danh mục mặt hàng (đóng góp) */}
     <Route path="mua-hang/dvt-thung" element={<Navigate to="/danh-muc/mat-hang" replace />} />
     <Route path="mua-hang/csdl" element={<CsdlPage />} />
     <Route path="mua-hang/hieu-nghiep-vu" element={<HieuNghiepVuPage />} />

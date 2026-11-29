@@ -30,7 +30,7 @@ export const keToanMenu: MenuItem[] = [
       { key: 'gia-von', label: 'Tính giá vốn', path: '/nghiep-vu/tinh-gia-von', code: 'ACC49' },
       { key: 'cong-thuc-gia-von', label: 'Công thức giá vốn', path: '/nghiep-vu/cong-thuc-gia-von', code: 'ACC49A' },
       { key: 'ket-chuyen', label: 'Kết chuyển lãi/lỗ', path: '/nghiep-vu/ket-chuyen', code: 'ACC6' },
-      // [2026-11-11 Nguyễn Văn Thủy] lập BCTC theo kỳ: lưu bộ đã lập, người ký (đóng góp)
+      // [2026-11-11 12:00 AM Nguyễn Văn Thủy] lập BCTC theo kỳ: lưu bộ đã lập, người ký (đóng góp)
       { key: 'lap-bctc', label: 'Lập báo cáo tài chính', path: '/tong-hop/lap-bctc', code: 'ACC99' },
       { key: 'so-du', label: 'Số dư tài khoản', path: '/nghiep-vu/so-du-tai-khoan', code: 'ACC15' },
       { key: 'ky-khoa-so', label: 'Đóng / mở kỳ kế toán', path: '/cau-hinh/ky-ke-toan', code: 'ACC2' },
@@ -144,7 +144,7 @@ export const keToanMenu: MenuItem[] = [
       { key: 'hinh-thuc-tt', label: 'Hình thức thanh toán', path: '/cau-hinh/hinh-thuc-thanh-toan', code: 'DM05' },
       { key: 'ngan-hang', label: 'Tài khoản ngân hàng', path: '/danh-muc/ngan-hang', code: 'DM09' },
       // [2026-11-10 04:30 PM Nguyễn Văn Thủy] PHASE-026 — Lý do (ACC18), Mặt hàng - Tài khoản (ACC17) xuống mục "cũ": chỉ dùng khi bật lý do hạch toán; định khoản khai ở Tài khoản ngầm định ACC41 (đóng góp)
-      // [2026-11-13 Nguyễn Văn Thủy] bỏ hẳn Lý do (ACC18), Mặt hàng - Tài khoản (ACC17): định khoản theo Tài khoản ngầm định theo loại chứng từ (đóng góp)
+      // [2026-11-13 12:00 AM Nguyễn Văn Thủy] bỏ hẳn Lý do (ACC18), Mặt hàng - Tài khoản (ACC17): định khoản theo Tài khoản ngầm định theo loại chứng từ (đóng góp)
       sec('dm-doi-tuong', 'Đối tượng, tổ chức'),
       { key: 'khach-hang', label: 'Khách hàng', path: '/danh-muc/khach-hang', code: 'DM12' },
       { key: 'nha-cung-cap', label: 'Nhà cung cấp', path: '/danh-muc/nha-cung-cap', code: 'DM13' },
@@ -157,10 +157,13 @@ export const keToanMenu: MenuItem[] = [
       { key: 'don-vi-tinh', label: 'Danh mục đơn vị tính', path: '/danh-muc/don-vi-tinh', code: 'DM15' },
       { key: 'phan-loai-hang', label: 'Nhóm hàng', path: '/danh-muc/phan-loai-hang', code: 'DM11' },
       { key: 'bang-gia', label: 'Bảng giá bán', path: '/danh-muc/bang-gia', code: 'DM14' },
+      // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ1 tài liệu 30: nhóm Hợp đồng riêng ở Danh mục (hợp đồng rộng hơn chi phí), có Loại hợp đồng (đóng góp)
+      sec('dm-hop-dong', 'Hợp đồng'),
+      { key: 'hop-dong', label: 'Danh mục hợp đồng', path: '/danh-muc/hop-dong', code: 'ACC25' },
+      { key: 'loai-hop-dong', label: 'Loại hợp đồng', path: '/danh-muc/loai-hop-dong', code: 'DM19' },
       sec('dm-phan-tich', 'Phân tích chi phí'),
       { key: 'khoan-muc', label: 'Danh mục khoản mục', path: '/danh-muc/khoan-muc', code: 'ACC24' },
       { key: 'muc-thu-chi', label: 'Mục thu/chi', path: '/danh-muc/muc-thu-chi', code: 'DM17' },
-      { key: 'hop-dong', label: 'Danh mục hợp đồng', path: '/danh-muc/hop-dong', code: 'ACC25' },
       { key: 'vu-viec', label: 'Danh mục vụ việc', path: '/danh-muc/vu-viec', code: 'DM06' },
       { key: 'du-an', label: 'Danh mục dự án', path: '/danh-muc/du-an', code: 'DM07' },
       sec('dm-tai-san', 'Tài sản'),
@@ -180,7 +183,7 @@ export const keToanMenu: MenuItem[] = [
       { key: 'kien-truc', label: 'Kiến trúc & Nghiệp vụ', path: '/tien-ich/kien-truc', code: 'TI10' },
       { key: 'can-cu', label: 'Căn cứ pháp lý', path: '/tien-ich/can-cu', code: 'TI11' },
       sec('ti-he-thong', 'Hệ thống'),
-      // [2026-11-11 Nguyễn Văn Thủy] trình nhập Excel dùng chung (đóng góp)
+      // [2026-11-11 12:00 AM Nguyễn Văn Thủy] trình nhập Excel dùng chung (đóng góp)
       { key: 'nhap-excel', label: 'Nhập dữ liệu từ Excel', path: '/tien-ich/nhap-excel', code: 'TI14', permission: 'catalog:write' },
       { key: 'add-in', label: 'Add-in đang bật', path: '/tien-ich/add-in', code: 'TI00' },
       { key: 'du-lieu-goc', label: 'Dữ liệu gốc', path: '/tien-ich/du-lieu-goc', code: 'TI08' },

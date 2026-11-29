@@ -22,6 +22,7 @@ import { listSupplierProducts, unitsForOrders, unitsOf } from './gia-mua.js';
 import { noDueDate, type StoredDoc } from './store.js';
 // [2026-11-05 01:50 PM Nguyễn Văn Thủy] PHASE-026 — S026-21: sổ kho theo mã hiện hành (đóng góp)
 import { theoMa } from './ma-hien-hanh.js';
+import { purchaseContractTypes } from './hop-dong.js';
 
 const evs = (ds: StoredDoc[]) => ds.flatMap((d) => d.links.map((l) => l.eventId)).filter(Boolean);
 export const today = () => new Date().toISOString().slice(0, 10);
@@ -39,7 +40,7 @@ export async function creditOverview(trx: Db, tenantId: string, ctx: Ctx, asOf =
   const partners = [];
   for (const p of limits.filter((x) => x.scope.partnerCode && !x.scope.brandCode)) {
     const code = p.scope.partnerCode!;
-    // [2026-11-21 Nguyễn Văn Thủy] hạn mức của hợp đồng tính trên phiếu thuộc hợp đồng; không gắn hợp đồng = hạn mức chung / ngoài hợp đồng (đóng góp)
+    // [2026-11-21 12:00 AM Nguyễn Văn Thủy] hạn mức của hợp đồng tính trên phiếu thuộc hợp đồng; không gắn hợp đồng = hạn mức chung / ngoài hợp đồng (đóng góp)
     const cc = p.scope.contractCode;
     const cuaHd = (d: StoredDoc) => d.partnerCode === code && Boolean(d.contractCode);
     const u = cc ? await contractUsage(trx, tenantId, ctx.docs, cc, asOf)
@@ -222,7 +223,7 @@ async function partnerFamily(trx: Db, tenantId: string, code: string): Promise<s
 
 export async function rebatePreview(trx: Db, tenantId: string, ctx: Ctx, p: Policy, period: string, manualTotal?: number) {
   const [from, to] = periodRange(period);
-  // [2026-11-13 Nguyễn Văn Thủy] ký với công ty mẹ, tính trên cả nhóm: cộng phiếu của NCC ký và mọi đơn vị con (đóng góp)
+  // [2026-11-13 12:00 AM Nguyễn Văn Thủy] ký với công ty mẹ, tính trên cả nhóm: cộng phiếu của NCC ký và mọi đơn vị con (đóng góp)
   const partners = p.scope.partnerCode ? (p.rule.family ? await partnerFamily(trx, tenantId, p.scope.partnerCode) : [p.scope.partnerCode]) : null;
   const match = (d: StoredDoc) => d.status === 'approved' && d.docDate >= from && d.docDate <= to && (d.kind === 'receipt' || d.kind === 'return')
     && (!p.scope.brandCode || brandShare(d, p.scope.brandCode) > 0) && (!partners || partners.includes(d.partnerCode)) && (!scopeBranches(p.scope).length || scopeBranches(p.scope).includes(d.branchCode))
@@ -472,7 +473,7 @@ export async function orderReconcileReport(trx: Db, tenantId: string, ctx: Ctx, 
   // [2026-11-20 khanhtd] MUA-HANG — mỗi dòng mang tình trạng hoá đơn của đơn (gom phiếu nhập của đơn); phiếu ngoài đơn: hoá đơn của chính phiếu (đóng góp)
   type Inv = { state: 'chua_nhap' | 'chua_co' | 'mot_phan' | 'du'; text: string };
   const invOf = new Map(orders.map((o) => { const x = orderInvoice(o, ctx.docs)!; return [o.id, { state: x.state, text: x.text } as Inv]; }));
-  // [2026-11-21 Nguyễn Văn Thủy] đơn giao nhiều chi nhánh: mỗi dòng = đơn × CHI NHÁNH NHẬN × mã (phiếu nhập của chi nhánh đó) (đóng góp)
+  // [2026-11-21 12:00 AM Nguyễn Văn Thủy] đơn giao nhiều chi nhánh: mỗi dòng = đơn × CHI NHÁNH NHẬN × mã (phiếu nhập của chi nhánh đó) (đóng góp)
   const rows = orders.flatMap((o) => { const ns = deliveryBranches(o); const many = ns.length > 1 || Boolean(o.deliveryBranch);
     return (many ? ns : [undefined]).flatMap((b) => orderReconcile(o, ctx.docs, units, b).map((l) => ({ orderId: o.id, orderNo: o.docNo, orderDate: o.docDate, partnerCode: o.partnerCode, branchCode: b ?? o.branchCode, ...l, invoice: invOf.get(o.id)! })))
       .filter((r) => !f.branchCode || r.branchCode === f.branchCode || o.branchCode === f.branchCode); });
@@ -513,10 +514,10 @@ export async function purchaseTodo(trx: Db, tenantId: string, ctx: Ctx, asOf = t
   const items: Item[] = [];
   const pending = ctx.docs.filter((d) => d.status === 'pending_approval');
   if (pending.length) items.push({ key: 'pending', level: 'warn', text: 'Chứng từ chờ duyệt', count: pending.length, path: '/mua-hang/tong-hop?trang-thai=pending_approval' });
-  // [2026-11-21 Nguyễn Văn Thủy] phiếu vượt hạn mức công nợ chưa được duyệt ngoại lệ — người có quyền phải duyệt hoặc giảm đơn (đóng góp)
+  // [2026-11-21 12:00 AM Nguyễn Văn Thủy] phiếu vượt hạn mức công nợ chưa được duyệt ngoại lệ — người có quyền phải duyệt hoặc giảm đơn (đóng góp)
   const overLimit = ctx.docs.filter((d) => (d.status === 'draft' || d.status === 'pending_approval') && !d.override && (d.checks ?? []).some((c) => c.code === 'credit_exceeded'));
   if (overLimit.length) items.push({ key: 'credit_over', level: 'error', text: 'Vượt hạn mức công nợ NCC — chờ duyệt ngoại lệ', count: overLimit.length, amount: overLimit.reduce((s, d) => s + d.totals.total, 0), path: '/mua-hang/tong-hop?loi=1' });
-  // [2026-11-21 Nguyễn Văn Thủy] phiếu nhập lệch SL thực nhận ↔ hoá đơn (đóng góp)
+  // [2026-11-21 12:00 AM Nguyễn Văn Thủy] phiếu nhập lệch SL thực nhận ↔ hoá đơn (đóng góp)
   const invQty = ctx.docs.filter((d) => d.kind === 'receipt' && d.status !== 'cancelled' && !d.override && (d.checks ?? []).some((c) => c.code === 'inv_qty_diff'));
   if (invQty.length) items.push({ key: 'inv_qty_diff', level: 'error', text: 'Phiếu nhập lệch SL thực nhận ↔ hoá đơn', count: invQty.length, path: '/mua-hang/doi-chieu-hoa-don?trang=lech' });
   if (blocked.length) items.push({ key: 'blocked', level: 'error', text: 'Phiếu còn lỗi chặn duyệt (hạn mức, lô, trùng hoá đơn…)', count: blocked.length, path: '/mua-hang/tong-hop?loi=1' });
@@ -545,7 +546,7 @@ export async function purchaseTodo(trx: Db, tenantId: string, ctx: Ctx, asOf = t
   // [2026-11-23 11:20 AM Nguyễn Văn Thủy] MH22 — cầu nối hoá đơn quá 1 ngày không báo về: máy tải hoá đơn có thể đã tắt (đóng góp)
   const bridgeLost = (await bridgeStatus(tenantId)).filter((b) => b.stale);
   if (bridgeLost.length) items.push({ key: 'bridge_stale', level: 'warn', text: 'Cầu nối hoá đơn quá 1 ngày không báo về — kiểm tra máy chạy cầu nối', count: bridgeLost.length, path: '/mua-hang/hoa-don-ncc' });
-  // [2026-11-20 Nguyễn Văn Thủy] SOÁT THIẾU / LỆCH theo cột "Kiểm soát hệ thống" của 11 bước mua hàng (motamuahangsau): Bàn làm việc
+  // [2026-11-20 12:00 AM Nguyễn Văn Thủy] SOÁT THIẾU / LỆCH theo cột "Kiểm soát hệ thống" của 11 bước mua hàng (motamuahangsau): Bàn làm việc
   // gắn từng việc vào đúng bước (B1 hồ sơ NCC, B2–3 hợp đồng & giá, B5–6 đơn đặt, B8 nhập kho ↔ hoá đơn, B10 trả hàng, B11 thanh lý) (đóng góp)
   const live = ctx.docs.filter((d) => d.status !== 'cancelled');
   const used = [...new Set(live.map((d) => d.partnerCode).filter(Boolean))];
@@ -559,7 +560,7 @@ export async function purchaseTodo(trx: Db, tenantId: string, ctx: Ctx, asOf = t
     if (dupTax) items.push({ key: 'ncc_dup_tax', level: 'error', text: 'Mã số thuế trùng giữa các NCC', count: dupTax, path: '/mua-hang/nha-cung-cap' });
   }
   const contracts = (await trx.selectFrom('dimensions').select(['code', 'extra']).where('tenant_id', '=', tenantId).where('kind', '=', 'contract')
-    .where(sql<boolean>`extra->>'type' = 'goods_supplier'`).execute()).map((c) => ({ code: c.code, x: (c.extra ?? {}) as Record<string, unknown> }));
+    .where(sql<boolean>`extra->>'type' = ANY(${(await purchaseContractTypes(trx, tenantId)).all}::text[])`).execute()).map((c) => ({ code: c.code, x: (c.extra ?? {}) as Record<string, unknown> }));
   const endOf = (c: { x: Record<string, unknown> }) => (typeof c.x.endDate === 'string' ? c.x.endDate.slice(0, 10) : '');
   const activeC = contracts.filter((c) => c.x.status !== 'liquidated' && c.x.status !== 'draft');
   const in30 = new Date(Date.parse(asOf) + 30 * 86400000).toISOString().slice(0, 10);
@@ -598,7 +599,7 @@ export async function purchaseTodo(trx: Db, tenantId: string, ctx: Ctx, asOf = t
   return { asOf, byKind, items };
 }
 
-// [2026-11-21 Nguyễn Văn Thủy] TÌNH HÌNH THỰC HIỆN CHÍNH SÁCH MUA HÀNG (MH32): doanh số đủ điều kiện, được hưởng, đã nhận, còn phải nhận — theo NCC / hợp đồng → chính sách → chứng từ (đóng góp)
+// [2026-11-21 12:00 AM Nguyễn Văn Thủy] TÌNH HÌNH THỰC HIỆN CHÍNH SÁCH MUA HÀNG (MH32): doanh số đủ điều kiện, được hưởng, đã nhận, còn phải nhận — theo NCC / hợp đồng → chính sách → chứng từ (đóng góp)
 export interface PolicyExecDoc { docNo: string; docId: string; docDate: string; branchCode: string; kind: string; base: number; amount: number; note: string }
 export interface PolicyExecRow {
   policy: string; name: string; kind: string; partnerCode: string; contractCode: string; brandCode: string; validFrom: string; validTo: string;
@@ -623,7 +624,7 @@ function periodsIn(kind: string, from: string, to: string): string[] {
   return [...out];
 }
 
-// [2026-11-21 Nguyễn Văn Thủy] bốn báo cáo hợp đồng dùng bảng tham số chung: lọc chi nhánh (danh sách / cây) + mã kho (đóng góp)
+// [2026-11-21 12:00 AM Nguyễn Văn Thủy] bốn báo cáo hợp đồng dùng bảng tham số chung: lọc chi nhánh (danh sách / cây) + mã kho (đóng góp)
 export interface KyBc { from: string; to: string; partnerCode?: string; contractCode?: string; branchCodes?: string[]; warehouseCodes?: string[] }
 /**
  * Phạm vi chi nhánh / kho của chứng từ. null = không lọc. Kho của phiếu: ô kho đầu phiếu + kho từng dòng; trống = kho mặc định của chi nhánh.
@@ -715,14 +716,14 @@ export async function policyExecution(trx: Db, tenantId: string, ctx: Ctx, f: Ky
   return rows;
 }
 
-// [2026-11-21 Nguyễn Văn Thủy] ĐỐI CHIẾU GIÁ MUA THEO HỢP ĐỒNG (MH34): giá thoả thuận (hợp đồng / giá NCC ngoài hợp đồng) ↔ giá thực tế SAU CK, TRƯỚC VAT —
+// [2026-11-21 12:00 AM Nguyễn Văn Thủy] ĐỐI CHIẾU GIÁ MUA THEO HỢP ĐỒNG (MH34): giá thoả thuận (hợp đồng / giá NCC ngoài hợp đồng) ↔ giá thực tế SAU CK, TRƯỚC VAT —
 // chính thức theo HOÁ ĐƠN NCC (MH22, nối với phiếu nhập qua document_links attachesTo); chưa có hoá đơn thì tạm theo phiếu nhập; quy cùng ĐVT (đóng góp)
 export interface PriceCheckRow {
   docId: string; docNo: string; docDate: string; branchCode: string; partnerCode: string; contractCode: string; sku: string; name: string; unit: string; qty: number;
   agreed: number | null; actual: number; diff: number | null; diffPct: number | null; diffAmount: number | null; source: string;
   /** Giá thực tế lấy từ: hoá đơn NCC (chính thức) / phiếu nhập (tạm, chưa có hoá đơn). */
   actualFrom: 'hoa-don' | 'phieu-nhap'; invoiceNos: string;
-  // [2026-11-25 Nguyễn Văn Thủy] đối chiếu đủ 4 mức giá (chưa thuế, sau CK, theo ĐVT của dòng) để biết sửa ở đâu: hợp đồng · đơn đặt · phiếu nhập · hoá đơn (đóng góp)
+  // [2026-11-25 12:00 AM Nguyễn Văn Thủy] đối chiếu đủ 4 mức giá (chưa thuế, sau CK, theo ĐVT của dòng) để biết sửa ở đâu: hợp đồng · đơn đặt · phiếu nhập · hoá đơn (đóng góp)
   /** Giá trên đơn đặt hàng mà phiếu nhập lập theo (null = nhập ngoài đơn / không tìm được dòng đơn). */
   orderPrice: number | null; orderId: string; orderNo: string;
   /** Giá trên phiếu nhập (sau CK, trước VAT). */
@@ -813,7 +814,7 @@ export async function contractPriceCheck(trx: Db, tenantId: string, ctx: Ctx, f:
   return out;
 }
 
-// [2026-11-21 Nguyễn Văn Thủy] TÌNH HÌNH THỰC HIỆN HỢP ĐỒNG (MH35): đã đặt (đơn) · đã nhận (phiếu nhập − trả) · đã nhận hoá đơn (hoá đơn NCC đính vào phiếu, mỗi hoá đơn
+// [2026-11-21 12:00 AM Nguyễn Văn Thủy] TÌNH HÌNH THỰC HIỆN HỢP ĐỒNG (MH35): đã đặt (đơn) · đã nhận (phiếu nhập − trả) · đã nhận hoá đơn (hoá đơn NCC đính vào phiếu, mỗi hoá đơn
 // tính một lần) · đã thanh toán (phiếu trả / ứng tiền) · còn phải trả (sổ công nợ) — mỗi con số một nguồn chứng từ, không cộng trùng (đóng góp)
 export interface ContractExecRow { code: string; name: string; partnerCode: string; startDate: string; endDate: string; status: string; value: number | null;
   ordered: number; received: number; invoiced: number; paid: number; debt: number; progress: number | null; remainingValue: number | null; receipts: number; invoices: number }
@@ -831,7 +832,7 @@ async function invoiceTotalsOfReceipts(trx: Db, tenantId: string, receiptIds: st
 export async function contractExecution(trx: Db, tenantId: string, ctx: Ctx, f: KyBc): Promise<ContractExecRow[]> {
   const hds = (await sql<{ code: string; name: string; partner: string; start: string | null; end: string | null; status: string | null; value: string | null }>`
     SELECT code, name, extra->>'partnerCode' AS partner, NULLIF(extra->>'startDate', '') AS start, NULLIF(extra->>'endDate', '') AS "end", extra->>'status' AS status, NULLIF(extra->>'value', '') AS value
-      FROM dimensions WHERE tenant_id = ${tenantId} AND kind = 'contract' AND extra->>'type' = 'goods_supplier'`.execute(trx)).rows
+      FROM dimensions WHERE tenant_id = ${tenantId} AND kind = 'contract' AND extra->>'type' = ANY(${(await purchaseContractTypes(trx, tenantId)).all}::text[])`.execute(trx)).rows
     .filter((c) => (!f.partnerCode || c.partner === f.partnerCode) && (!f.contractCode || c.code === f.contractCode));
   const pham = await docScope(trx, tenantId, f);
   const inK = (d: StoredDoc) => d.status === 'approved' && d.docDate >= f.from && d.docDate <= f.to && (!pham || pham(d));

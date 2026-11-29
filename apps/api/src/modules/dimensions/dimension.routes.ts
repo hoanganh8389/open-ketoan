@@ -13,7 +13,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { DIMENSION_KINDS, DIMENSION_LABELS, dimensionInputSchema } from '@ketoan/contracts';
+import { CONTRACT_TYPE_DEFAULTS, DIMENSION_KINDS, DIMENSION_LABELS, dimensionInputSchema } from '@ketoan/contracts';
 import { db } from '../../db/client.js';
 import { authOf, requirePermission } from '../../core/auth.js';
 import { Errors } from '../../core/errors.js';
@@ -34,6 +34,14 @@ export async function dimensionRoutes(app: FastifyInstance): Promise<void> {
     schema: { tags, summary: 'Danh sách khoản mục / bộ phận / hợp đồng', params: kindParam },
     handler: async (req) => {
       const { tenantId } = authOf(req);
+      // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ1 tài liệu 30: đơn vị chưa có Loại hợp đồng (tạo sau migration 0187) thì nạp bộ mặc định (đóng góp)
+      if (req.params.kind === 'contract_type') {
+        const has = await db.selectFrom('dimensions').select('id').where('tenant_id', '=', tenantId).where('kind', '=', 'contract_type').limit(1).executeTakeFirst();
+        if (!has) {
+          await db.insertInto('dimensions').values(CONTRACT_TYPE_DEFAULTS.map((t) => ({ tenant_id: tenantId, kind: 'contract_type', code: t.code, name: t.name, note: '', is_active: true, extra: JSON.stringify(t.flags) })))
+            .onConflict((oc) => oc.columns(['tenant_id', 'kind', 'code']).doNothing()).execute();
+        }
+      }
       const rows = await db.selectFrom('dimensions').selectAll().where('tenant_id', '=', tenantId).where('kind', '=', req.params.kind).orderBy('code').execute();
       const partnerCodes = req.params.kind === 'contract' ? [...new Set(rows.map((d) => String((d.extra as { partnerCode?: string }).partnerCode ?? '')).filter(Boolean))] : [];
       const partners = partnerCodes.length ? new Map((await db.selectFrom('partners').select(['code', 'name']).where('tenant_id', '=', tenantId).where('code', 'in', partnerCodes).execute()).map((p) => [p.code, p.name])) : new Map<string, string>();
@@ -81,7 +89,7 @@ export const dimensionWriteActions: AnyActionDef[] = [
           .onConflict((oc) => oc.columns(['tenant_id', 'kind', 'code']).doUpdateSet(values))
           .execute();
         await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'dimension.save', objectType: `dimension:${kind}`, objectId: code,
-          // [2026-11-13 Nguyễn Văn Thủy] ghi đủ trước / sau để xem lịch sử thay đổi (Cơ cấu tổ chức) (đóng góp)
+          // [2026-11-13 12:00 AM Nguyễn Văn Thủy] DM16 — ghi đủ trước / sau để xem lịch sử thay đổi (Cơ cấu tổ chức) (đóng góp)
           before: cur ? { name: cur.name, note: cur.note, isActive: cur.is_active, parentCode: cur.parent_code, extra: cur.extra } : undefined,
           after: { name: b.name, note: b.note, isActive: b.isActive, parentCode: b.parentCode || null, extra: rest } });
       });

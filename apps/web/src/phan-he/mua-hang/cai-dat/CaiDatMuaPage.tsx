@@ -16,7 +16,7 @@ import { BrandInput, dmy } from '../chung';
 import { NhapExcelChung, docNgay, xuatExcel } from '../thanh-phan/NhapExcelChung';
 import '../mua-hang.css';
 
-interface Settings { holidays: string[]; warnDays: number; priceWarnPct?: number; requireOrder?: boolean; blockOverOrder?: boolean; brandOpening: Record<string, Record<string, number>>; resolvedAccounts: Record<string, string> }
+interface Settings { holidays: string[]; warnDays: number; priceWarnPct?: number; requireOrder?: boolean; blockOverOrder?: boolean; requireContract?: boolean; contractOwnerApproveFrom?: number; controls?: Record<string, string>; controlRules?: Record<string, string>; controlLevels?: Record<string, string>; brandOpening: Record<string, Record<string, number>>; resolvedAccounts: Record<string, string> }
 const ACC_LABEL: Record<string, string> = { stock: 'Hàng hoá (kho)', vatIn: 'Thuế GTGT đầu vào', payable: 'Phải trả nhà cung cấp', bank: 'Tiền gửi ngân hàng (trả chuyển khoản)', cash: 'Tiền mặt', giftIncome: 'Thu nhập từ quà tặng không hoá đơn', giftExpense: 'Chi phí xuất quà tặng khách', finIncome: 'Chiết khấu thanh toán được hưởng' };
 const THU = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
 const LE_CO_DINH: [string, string][] = [['01-01', 'Tết Dương lịch'], ['04-30', 'Giải phóng miền Nam'], ['05-01', 'Quốc tế Lao động'], ['09-02', 'Quốc khánh']];
@@ -42,7 +42,7 @@ export function CaiDatMuaPage() {
   const addDays = (list: string[]) => upd({ holidays: [...new Set([...s.holidays, ...list])].sort() });
   const save = async () => {
     setMsg(null);
-    try { await api.put(`${P}/settings`, { holidays: s.holidays, warnDays: s.warnDays, priceWarnPct: s.priceWarnPct ?? 2, requireOrder: Boolean(s.requireOrder), blockOverOrder: Boolean(s.blockOverOrder), brandOpening: s.brandOpening }); setMsg({ ok: true, text: 'Đã lưu cài đặt' }); void q.refetch(); }
+    try { await api.put(`${P}/settings`, { holidays: s.holidays, warnDays: s.warnDays, priceWarnPct: s.priceWarnPct ?? 2, requireOrder: Boolean(s.requireOrder), blockOverOrder: Boolean(s.blockOverOrder), controls: s.controls, contractOwnerApproveFrom: Number(s.contractOwnerApproveFrom ?? 0) || 0, brandOpening: s.brandOpening }); setMsg({ ok: true, text: 'Đã lưu cài đặt' }); void q.refetch(); }
     catch (e) { setMsg({ ok: false, text: errorText(e) }); }
   };
   const days = s.holidays.filter((h) => h.startsWith(year));
@@ -111,9 +111,17 @@ export function CaiDatMuaPage() {
             <div className="blk-body"><div className="row" style={{ gap: 6, alignItems: 'center' }}>Báo trước <input className="input num" style={{ width: 70 }} value={s.warnDays} onChange={(e) => upd({ warnDays: Number(e.target.value) || 0 })} /> ngày</div>
               <div className="row" style={{ gap: 6, alignItems: 'center', marginTop: 8 }} title="Áp cho mọi mặt hàng, mọi NCC — không phải khai từng dòng giá">Đơn giá trên phiếu lệch quá <input className="input num" style={{ width: 60 }} value={s.priceWarnPct ?? 2} onChange={(e) => upd({ priceWarnPct: Number(e.target.value.replace(',', '.')) || 0 })} /> % so với giá NCC (hoặc lần nhập trước) thì cảnh báo; lệch quá gấp đôi mức này thì báo đỏ</div>
               <label className="row" style={{ gap: 6, alignItems: 'center', marginTop: 8 }} title="Quy trình: khai mã + giá của NCC → đơn đặt (duyệt, giữ hạn mức) → phiếu nhập lập từ đơn"><input type="checkbox" checked={Boolean(s.requireOrder)} onChange={(e) => upd({ requireOrder: e.target.checked })} /> Phiếu nhập mua phải lập từ đơn đặt đã duyệt (bật: chặn duyệt phiếu nhập không theo đơn; tắt: chỉ cảnh báo vàng)</label>
-              <label className="row" style={{ gap: 6, alignItems: 'center', marginTop: 8 }} title="Phiếu nhập nhận nhiều hơn phần còn lại của đơn đặt, hoặc có mã không có trong đơn"><input type="checkbox" checked={Boolean(s.blockOverOrder)} onChange={(e) => upd({ blockOverOrder: e.target.checked })} /> Không cho nhập vượt số lượng đơn đặt (bật: chặn duyệt; tắt: chỉ cảnh báo vàng)</label></div>
+              <label className="row" style={{ gap: 6, alignItems: 'center', marginTop: 8 }} title="Phiếu nhập nhận nhiều hơn phần còn lại của đơn đặt, hoặc có mã không có trong đơn"><input type="checkbox" checked={Boolean(s.blockOverOrder)} onChange={(e) => upd({ blockOverOrder: e.target.checked })} /> Không cho nhập vượt số lượng đơn đặt (bật: chặn duyệt; tắt: chỉ cảnh báo vàng)</label>
+              {/* [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.3 tài liệu 30: kiểm soát 3 mức cho quy tắc nội bộ — một bảng thay các công tắc riêng (đóng góp) */}
+              <table className="mh-mini" style={{ marginTop: 10, width: '100%' }} title="Không kiểm: bỏ qua. Cảnh báo: hiện ở Kiểm tra của phiếu + ghi nhật ký kiểm. Chặn duyệt: phiếu vẫn lưu Nháp nhưng không duyệt được. Quyền, kho, bút toán, hiệu lực hợp đồng luôn kiểm — không tắt được">
+                <thead><tr><th>Quy tắc kiểm soát</th><th style={{ width: 130 }}>Mức</th></tr></thead>
+                <tbody>{Object.entries(s.controlRules ?? {}).map(([k, l]) => (
+                  <tr key={k}><td>{l}</td><td><select className="select input" value={s.controls?.[k] ?? 'warn'} onChange={(e) => upd({ controls: { ...(s.controls ?? {}), [k]: e.target.value } })}>
+                    {Object.entries(s.controlLevels ?? {}).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></td></tr>))}</tbody>
+              </table>
+              <div className="row" style={{ gap: 6, alignItems: 'center', marginTop: 8 }} title="Hợp đồng giá trị (chưa thuế) từ mức này trở lên chỉ chủ đơn vị duyệt; 0 = mọi người có quyền duyệt hợp đồng đều duyệt được">Hợp đồng từ <input className="input num" style={{ width: 140 }} value={(s.contractOwnerApproveFrom ?? 0).toLocaleString('vi-VN')} onChange={(e) => upd({ contractOwnerApproveFrom: Number(e.target.value.replace(/\D/g, '')) || 0 })} /> đ trở lên chỉ chủ đơn vị duyệt (0 = không áp)</div></div>
           </section>
-          {/* [2026-11-15 Nguyễn Văn Thủy] tài khoản chỉ khai ở Quy tắc hạch toán; ở đây chỉ xem (đóng góp) */}
+          {/* [2026-11-15 12:00 AM Nguyễn Văn Thủy] tài khoản chỉ khai ở Quy tắc hạch toán; ở đây chỉ xem (đóng góp) */}
           <section className="blk blk-green">
             <header><div><b>④ Tài khoản hạch toán</b><span>Theo <a href="/cau-hinh/quy-tac-hach-toan">Tài khoản ngầm định</a> (nghiệp vụ Mua hàng).</span></div></header>
             <div className="blk-body">

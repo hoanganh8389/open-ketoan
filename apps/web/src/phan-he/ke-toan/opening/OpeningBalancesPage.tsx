@@ -2,7 +2,7 @@
  * Số dư tài khoản đầu kỳ (ACC15): nhập một lần khi bắt đầu dùng phần mềm (hoặc khi đưa thêm chi nhánh vào).
  * Mỗi chi nhánh một phiếu "Số dư đầu kỳ"; sửa được, huỷ được như phiếu kế toán. Nhập tay, dán từ Excel, hoặc nhập tệp Excel.
  *
- * [2026-11-26 08:00 PM Nguyễn Văn Thủy] SO-DU — màn có quy trình 3 bước + giải thích đầu kỳ / cuối kỳ; thẻ theo nhóm (tiền mặt, tiền gửi,
+ * [2026-11-26 08:00 PM Nguyễn Văn Thủy] SO-DU — (quy trình 3 bước nay ở nút Hướng dẫn); thẻ theo nhóm (tiền mặt, tiền gửi,
  * công nợ KH / NCC, nhân viên, khác); bảng số dư theo tài khoản × đối tượng (thấy ngay đã nhập gì); ô Kiểm tra (cân Nợ – Có, cùng ngày
  * chốt, TK cân đối còn dư); dòng sai / đáng ngờ báo tại chỗ. Báo cáo luôn hiện phiếu số dư ở dòng "Số dư đầu kỳ" kể cả khi khoảng
  * ngày chứa ngày chốt (report.repository) (đóng góp)
@@ -10,9 +10,9 @@
 import { NutNhapExcel } from '@/components/NhapExcelWizard';
 import { nhapLoai } from '@/lib/nhapExcel';
 import { useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, ClipboardPaste, Plus, Trash2 } from 'lucide-react';
+import { AlertTriangle, ClipboardPaste, Plus, Trash2 } from 'lucide-react';
 import type { OpeningInput } from '@ketoan/contracts';
 import { api, errorText } from '@/lib/api';
 import { date, money } from '@/lib/format';
@@ -85,8 +85,6 @@ export function OpeningBalancesPage() {
   const chonNhom = (k: string) => { const n = new URLSearchParams(params); if (k) n.set('nhom', k); else n.delete('nhom'); setParams(n, { replace: true }); };
   const [xem, setXem] = useState<'tai-khoan' | 'phieu'>('tai-khoan');
   // Khung quy trình mặc định ĐÓNG, cần mới bấm mở; nhớ lựa chọn theo máy.
-  const [moQuyTrinh, setMoQuyTrinh] = useState(() => { try { return localStorage.getItem('acc15.quy-trinh.mo') === '1'; } catch { return false; } });
-  const doiQuyTrinh = () => setMoQuyTrinh((x) => { try { localStorage.setItem('acc15.quy-trinh.mo', x ? '0' : '1'); } catch { /* nuot-loi: chế độ riêng tư — chỉ không nhớ */ } return !x; });
   const [form, setForm] = useState<{ existing?: Existing; goiY?: string } | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -109,14 +107,6 @@ export function OpeningBalancesPage() {
   }))), [chiTiet.data]);
   // [2026-11-27 10:40 AM Nguyễn Văn Thủy] SO-DU — phần lệch Nợ / Có của phiếu tự vào TK trung gian 999; phiếu CŨ đã ghi phần lệch vào TK thật
   // (vd 1111 → tiền mặt bị dư Có) thì báo đỏ, mở phiếu bấm Sửa → Ghi lại là chuyển sang 999 (đóng góp)
-  const [moKiem, setMoKiem] = useState(false);
-  const phieuSai = useMemo(() => (chiTiet.data ?? []).filter((d) => {
-    const b = d.payload.balancingAccount?.trim();
-    const lech = d.payload.lines.reduce((t, l) => t + l.debit - l.credit, 0);
-    return Boolean(b) && !/^9/.test(b!) && Math.abs(lech) >= 0.005;
-  }), [chiTiet.data]);
-  const tongNo = dong.reduce((s, r) => s + r.debit, 0);
-  const tongCo = dong.reduce((s, r) => s + r.credit, 0);
   const ngayChot = [...new Set(hieuLuc.map((r) => r.docDate))].sort();
   const ngayChung = ngayChot.length === 1 ? ngayChot[0]! : '';
   const hienThi = dong.filter((r) => !nhom || r.nhom === nhom);
@@ -157,47 +147,7 @@ export function OpeningBalancesPage() {
       />
       {notice && <div className="alert alert-ok" style={{ marginBottom: 10 }}>{notice}</div>}
 
-      {/* Quy trình: ai mới vào cũng biết làm gì, theo thứ tự nào; đầu kỳ / cuối kỳ là gì. */}
-      <div className="card so-du-quy-trinh">
-        <button type="button" className="btn btn-ghost btn-sm so-du-quy-trinh-nut" onClick={doiQuyTrinh} title="Ẩn / hiện các bước nhập số dư">
-          {moQuyTrinh ? <ChevronDown size={15} /> : <ChevronRight size={15} />} Quy trình nhập số dư ban đầu (3 bước)
-        </button>
-        {moQuyTrinh && (
-          <div className="so-du-buoc">
-            <div><b>1. Chọn ngày chốt số dư</b><span>Ngày <b>cuối cùng trước</b> khi bắt đầu dùng phần mềm, thường là cuối tháng. Dùng từ 01/11/2026 → ngày chốt 31/10/2026. Mọi chi nhánh cùng một ngày chốt.</span></div>
-            <div><b>2. Nhập số dư từng chi nhánh</b><span>Mỗi chi nhánh một phiếu: nhập tay, dán từ Excel, hoặc <b>Nhập từ Excel</b> cả công ty. Tiền mặt, tiền gửi chỉ có Dư Nợ. Công nợ (131, 331, 141, 334…) mỗi đối tượng một dòng.</span></div>
-            <div><b>3. Kiểm tra</b><span>Ô Kiểm tra bên dưới: tổng Dư Nợ = tổng Dư Có. Mở <Link to="/bao-cao/can-doi-phat-sinh">Bảng cân đối số phát sinh (ACC10)</Link> từ ngày sau ngày chốt: cột Số dư đầu kỳ phải khớp bảng số dư của bạn.</span></div>
-            <div className="so-du-giai-thich"><b>Đầu kỳ hay cuối kỳ?</b><span>Số nhập ở đây là số dư <b>cuối ngày chốt</b> = số dư <b>đầu kỳ</b> của kỳ đầu tiên dùng phần mềm. Mọi sổ, báo cáo luôn hiện số này ở dòng <b>Số dư đầu kỳ</b>, kể cả khi khoảng ngày xem có chứa ngày chốt. Số dư cuối kỳ phần mềm tự tính = đầu kỳ + phát sinh Nợ − phát sinh Có. Chỉ nhập một lần, kỳ sau không phải chuyển số dư.</span></div>
-            <div className="so-du-giai-thich"><b>Không nhập ở đây</b><span>Doanh thu, chi phí (loại 5–8) và 911 không có số dư: lãi lỗ luỹ kế ghi 4211 / 4212. Tài khoản tổng hợp (vd 156 khi đã có 1561): nhập vào tài khoản chi tiết.</span></div>
-          </div>
-        )}
-      </div>
-
-      {/* Kiểm tra nhanh toàn công ty */}
-      {/* [2026-11-27 12:50 PM Nguyễn Văn Thủy] SO-DU — ô Kiểm tra mặc định thu gọn (một dòng), bấm mới mở; chỉ liệt kê mục cần cảnh báo, ổn thì chỉ một dấu ✓ (đóng góp) */}
-      {hieuLuc.length > 0 && (() => {
-        const lechSo = tongNo - tongCo;
-        const canhBao: { key: string; loi?: boolean; el: React.ReactNode }[] = [];
-        if (Math.abs(lechSo) >= 0.005) canhBao.push({ key: 'lech', el: <span title="Nhập riêng từng chi nhánh thì phần lệch tự ghi vào TK trung gian 999; nhập đủ mọi chi nhánh thì về 0">Tổng Dư Nợ <Money value={tongNo} /> ≠ Dư Có <Money value={tongCo} />: lệch {money(Math.abs(lechSo))} đang ở TK 999 — còn thiếu số dư bên {lechSo > 0 ? 'Có' : 'Nợ'}</span> });
-        if (!ngayChung) canhBao.push({ key: 'ngay', el: <span>Các phiếu khác ngày chốt: {ngayChot.map((d) => date(d)).join(', ')} — nên cùng một ngày</span> });
-        else if (!laCuoiThang(ngayChung)) canhBao.push({ key: 'cuoi-thang', el: <span>Ngày chốt {date(ngayChung)} không phải cuối tháng</span> });
-        for (const d of phieuSai) canhBao.push({ key: d.id, loi: true, el: <span title="Trước đây được chọn tài khoản cân đối là tài khoản thật — phần lệch bị ghi sai bên">Phiếu <a href="#" onClick={(e) => { e.preventDefault(); void open(d.id); }}>{d.docNo}</a> ghi phần lệch vào {d.payload.balancingAccount} (sai) — mở phiếu, bấm Sửa → Ghi lại</span> });
-        return (
-          <div className="card so-du-kiem" style={{ display: 'block' }}>
-            {canhBao.length === 0
-              ? <span className="so-du-ok" title={`${hieuLuc.length} phiếu · ${new Set(hieuLuc.map((r) => r.branchCode)).size} chi nhánh · Dư Nợ = Dư Có ${money(tongNo)}${ngayChung ? ` · ngày chốt ${date(ngayChung)}` : ''}`}><CheckCircle2 size={14} /> Kiểm tra: ổn</span>
-              : <button type="button" className="btn btn-sm" onClick={() => setMoKiem((v) => !v)} aria-expanded={moKiem} title="Bấm để xem / ẩn các mục cần xem">
-                  <AlertTriangle size={14} className={phieuSai.length ? 'so-du-loi' : 'so-du-canh-bao'} /> Kiểm tra: {canhBao.length} mục cần xem {moKiem ? '▾' : '▸'}
-                </button>}
-            {moKiem && canhBao.length > 0 && (
-              <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
-                {canhBao.map((c) => <li key={c.key} className={c.loi ? 'so-du-loi' : 'so-du-canh-bao'}>{c.el}</li>)}
-              </ul>
-            )}
-          </div>
-        );
-      })()}
-
+      {/* [2026-11-29 Nguyễn Văn Thủy] SO-DU — bỏ khung Quy trình (nội dung ở nút Hướng dẫn) và ô Kiểm tra cho màn gọn, ít chữ (đóng góp) */}
       <div className="card">
         <div className="row" style={{ gap: 4, flexWrap: 'wrap', alignItems: 'center', padding: '6px 0' }}>
           {NHOM.map((n) => (

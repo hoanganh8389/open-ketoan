@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import './styles/theme.css';
 import './styles/giao-dien-xanh.css';
+// [2026-11-29 Nguyễn Văn Thủy] UI — chuẩn chữ một font Inter (nạp sau cùng) (đóng góp)
+import './styles/font-chu.css';
 import { giaoDien } from './lib/giaoDien';
 import { setAdminUrl } from './lib/sourceDoc';
 import { installColumnResize } from './lib/colResize';

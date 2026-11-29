@@ -60,7 +60,7 @@ export interface PLine {
   nccName?: string;
   /** Mã vạch (in đơn gửi NCC). */
   barcode?: string;
-  /** [2026-11-13 Nguyễn Văn Thủy] Tài khoản riêng của dòng (trong lọc của Tài khoản ngầm định); trống = theo ngầm định (đóng góp) */
+  /** [2026-11-13 12:00 AM Nguyễn Văn Thủy] Tài khoản riêng của dòng (trong lọc của Tài khoản ngầm định); trống = theo ngầm định (đóng góp) */
   accounts?: { inventory?: string; payable?: string; tax?: string };
   /** Dòng hàng mới chưa có mã trong danh mục (đơn đặt): có mã thì gắn sku sau. */
   newItem?: boolean;
@@ -70,7 +70,7 @@ export interface PLine {
   /** Họ mã của dòng (lập từ phân tích đặt hàng): mã cha + mã con đuôi Z / Q / K / M / T / B… và số liệu từng mã lúc lập đơn. */
   family?: { sku: string; kind: string; tonKho: number; tonShop: number; banShop: number; dangDat: number; maxKho?: number; maxShop?: number; diDuong?: number; banThangTruoc?: number }[];
   stockInfo?: { need?: number; tonKho?: number; dangDat?: number; banThangTruoc?: number; banShop?: number; maxKho?: number; diDuong?: number; maxShop?: number; tonShop?: number };
-  /** [2026-11-21 Nguyễn Văn Thủy] Phân kho của dòng (trống = phân kho đầu phiếu / giao tại kho của đơn); phải thuộc chi nhánh nhận hàng của dòng (đóng góp). */
+  /** [2026-11-21 12:00 AM Nguyễn Văn Thủy] Phân kho của dòng (trống = phân kho đầu phiếu / giao tại kho của đơn); phải thuộc chi nhánh nhận hàng của dòng (đóng góp). */
   warehouseCode?: string;
   /** Đơn đặt giao nhiều nơi: chi nhánh nhận hàng của dòng (trống = chi nhánh đầu phiếu). Mỗi chi nhánh nhận lập phiếu nhập riêng của mình. */
   branchCode?: string;
@@ -96,7 +96,7 @@ export interface PDoc {
   docNo: string;
   docDate: string;
   branchCode: string;
-  /** [2026-11-21 Nguyễn Văn Thủy] Chi nhánh ĐANG LÀM VIỆC của người lập (đại diện nơi lập, không cần phân kho) — có thể khác chi nhánh của chứng từ (lập hộ / mua hộ) (đóng góp). */
+  /** [2026-11-21 12:00 AM Nguyễn Văn Thủy] Chi nhánh ĐANG LÀM VIỆC của người lập (đại diện nơi lập, không cần phân kho) — có thể khác chi nhánh của chứng từ (lập hộ / mua hộ) (đóng góp). */
   workBranchCode?: string;
   /** Bộ phận của chứng từ (thuộc chi nhánh; mặc định bộ phận mặc định của chi nhánh). */
   departmentCode?: string;
@@ -106,11 +106,11 @@ export interface PDoc {
   brandCode?: string;
   priceIncludesVat: boolean;
   invoice?: { no: string; serial?: string; date: string; total?: number };
-  /** [2026-11-21 Nguyễn Văn Thủy] Phiếu nhập NHIỀU hoá đơn (NCC tách hoá đơn, hoá đơn điều chỉnh). `invoice` = hoá đơn đầu (dữ liệu cũ, báo cáo cũ) (đóng góp). */
+  /** [2026-11-21 12:00 AM Nguyễn Văn Thủy] Phiếu nhập NHIỀU hoá đơn (NCC tách hoá đơn, hoá đơn điều chỉnh). `invoice` = hoá đơn đầu (dữ liệu cũ, báo cáo cũ) (đóng góp). */
   invoices?: DocInvoice[];
   /** Đơn đặt: các kho giao (tham chiếu, chọn nhiều) — phân kho thật lưu ở từng dòng. */
   deliveryWarehouses?: string[];
-  /** [2026-11-25 Nguyễn Văn Thủy] Đơn đặt: các chi nhánh nhận (chi nhánh lập chứng từ hoặc chi nhánh con), chọn nhiều — chi nhánh nhận của dòng phải thuộc danh sách này; trống = suy từ dòng (đóng góp) */
+  /** [2026-11-25 12:00 AM Nguyễn Văn Thủy] Đơn đặt: các chi nhánh nhận (chi nhánh lập chứng từ hoặc chi nhánh con), chọn nhiều — chi nhánh nhận của dòng phải thuộc danh sách này; trống = suy từ dòng (đóng góp) */
   receiveBranches?: string[];
   orderDiscount?: { pct?: number; amount?: number };
   /** CK trên đơn chỉ chia vào các dòng này (lineKey) — chốt lúc duyệt khi có mã đang áp riêng chương trình khác. Trống = mọi dòng mua. */
@@ -139,9 +139,11 @@ export interface PDoc {
   basis?: 'value' | 'qty';
   /** Thưởng: chính sách + kỳ đã tính (chặn tính trùng). */
   rebate?: { policyCode: string; period: string; base: number; rate: number; detail: string[] };
-  /** [2026-11-18 Nguyễn Văn Thủy] Thuộc hợp đồng mua (mã trong Danh mục hợp đồng): đơn đặt chọn / tự gợi ý, phiếu lập từ đơn kế thừa; bút toán mang mã hợp đồng (đóng góp). */
+  /** [2026-11-18 12:00 AM Nguyễn Văn Thủy] Thuộc hợp đồng mua (mã trong Danh mục hợp đồng): đơn đặt chọn / tự gợi ý, phiếu lập từ đơn kế thừa; bút toán mang mã hợp đồng (đóng góp). */
   contractCode?: string;
-  /** [2026-11-20 Nguyễn Văn Thủy] Kế hoạch hoá đơn đầu vào, khai từ đơn đặt, phiếu nhập kế thừa: nhận cùng hàng / nhận sau N ngày (tính từ ngày nhận hàng) / không lấy hoá đơn (đóng góp). */
+  /** [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.1: phiên bản hợp đồng đã áp dụng khi lập phiếu (đóng góp) */
+  contractVersion?: number;
+  /** [2026-11-20 12:00 AM Nguyễn Văn Thủy] Kế hoạch hoá đơn đầu vào, khai từ đơn đặt, phiếu nhập kế thừa: nhận cùng hàng / nhận sau N ngày (tính từ ngày nhận hàng) / không lấy hoá đơn (đóng góp). */
   invoicePlan?: InvoicePlan;
   /** Chi phí / thưởng: phần phân bổ theo mã hàng (máy chủ tính lúc lưu). */
   allocation?: { sku: string; name?: string; amount: number }[];
@@ -169,7 +171,7 @@ export interface PDoc {
   /** Đơn đặt: ngày giao, giao tại kho. */
   deliveryDate?: string;
   deliveryWarehouse?: string;
-  /** [2026-11-21 Nguyễn Văn Thủy] Đơn đặt: chi nhánh sở hữu "Giao tại kho" khi kho thuộc chi nhánh con (trống = chi nhánh của đơn) — phiếu nhập lập ở chi nhánh này (đóng góp). */
+  /** [2026-11-21 12:00 AM Nguyễn Văn Thủy] Đơn đặt: chi nhánh sở hữu "Giao tại kho" khi kho thuộc chi nhánh con (trống = chi nhánh của đơn) — phiếu nhập lập ở chi nhánh này (đóng góp). */
   deliveryBranch?: string;
   /** Phân kho của phiếu hàng (nhập, trả, đổi, quà): mọi dòng đi theo kho này; trống → kho mặc định của chi nhánh (máy chủ điền khi lưu). */
   warehouseCode?: string;

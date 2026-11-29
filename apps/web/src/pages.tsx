@@ -9,7 +9,7 @@ import { AccountingProfilePage } from './features/system/AccountingProfilePage';
 // [2026-11-03 11:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-024 — HT09 Quy định dữ liệu danh mục
 import { CatalogRulesPage } from './features/system/CatalogRulesPage';
 import { NhatKyKiemPage } from './features/system/NhatKyKiemPage';
-import { LoiHeThongPage } from './features/system/LoiHeThongPage'; // [2026-11-25 Nguyễn Văn Thủy] HT20 (đóng góp)
+import { LoiHeThongPage } from './features/system/LoiHeThongPage'; // [2026-11-25 12:00 AM Nguyễn Văn Thủy] HT20 (đóng góp)
 // [2026-11-04 02:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-026 — HT10 Trụ cột & mức đạt
 import { PillarsPage } from './features/system/PillarsPage';
 import { PolicyPage } from './features/policy/PolicyPage'; // PHASE-031 W4b
@@ -18,7 +18,7 @@ import { ConfigCenterPage } from './features/system/ConfigCenterPage';
 // [2026-11-02 10:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-022 — W4: Bàn đánh giá (HT08)
 import { ReviewBoardPage } from './features/system/ReviewBoardPage';
 import { PrintTemplatesPage } from './features/system/PrintTemplatesPage';
-// [2026-11-11 Nguyễn Văn Thủy] HT16 Báo cáo, chứng từ (đóng góp)
+// [2026-11-11 12:00 AM Nguyễn Văn Thủy] HT16 Báo cáo, chứng từ (đóng góp)
 import { PrintProfilePage } from './features/system/PrintProfilePage';
 import { DefaultDataPage } from './features/flow/DefaultDataPages';
 import { NhapExcelPage } from './features/system/NhapExcelPage';
@@ -29,7 +29,7 @@ import { ImageBlocksPage } from './features/system/ImageBlocksPage';
 import { DocumentsPage } from './features/documents/DocumentsPage';
 import { IntakeScorePage } from './features/documents/IntakeScorePage';
 import { CashTransfersPage } from './features/documents/CashTransfersPage';
-import { SoChungTuPage } from './features/documents/SoChungTuPage'; // [2026-11-18 Nguyễn Văn Thủy] HT18 sổ chứng từ chung (đóng góp)
+import { SoChungTuPage } from './features/documents/SoChungTuPage'; // [2026-11-18 12:00 AM Nguyễn Văn Thủy] HT18 sổ chứng từ chung (đóng góp)
 import { EntriesPage } from './features/ledger/EntriesPage';
 import { SuaDauButToanPage } from './phan-he/ke-toan/ledger/SuaDauButToanPage'; // [2026-11-10 12:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-004 — S004-16
 import { AccountingVouchersPage } from './features/ledger/AccountingVouchersPage';
@@ -38,7 +38,7 @@ import { BranchesPage } from './features/catalog/BranchesPage';
 import { WarehousesPage } from './features/catalog/WarehousesPage';
 import { WarehouseTypesPage } from './features/catalog/WarehouseTypesPage';
 // [2026-11-03 10:39 AM Nguyễn Văn Thủy] SDTC — màn Sơ đồ tổ chức (DM16)
-// [2026-11-13 Nguyễn Văn Thủy] DM16 thành màn Cơ cấu tổ chức hợp nhất (công ty, cơ cấu, cửa hàng, kho, phòng ban) (đóng góp)
+// [2026-11-13 12:00 AM Nguyễn Văn Thủy] DM16 thành màn Cơ cấu tổ chức hợp nhất (công ty, cơ cấu, cửa hàng, kho, phòng ban) (đóng góp)
 import { CoCauToChucPage } from './features/catalog/co-cau/CoCauToChucPage';
 import { UnitNamesPage } from './features/catalog/UnitNamesPage';
 import { PartnerGroupsPage, PartnersPage } from './features/catalog/PartnersPage';
@@ -59,6 +59,8 @@ import { CashVouchersPage } from './features/vouchers/CashVouchersPage';
 // [2026-11-28 Võ Hoàng] NGHIEM-THU — NT-BH-052: khung tiền từ chứng từ bán / trả dưới ACC51 / ACC54 (đóng góp)
 import { TienTuChungTu } from './features/vouchers/TienTuChungTu';
 import { DimensionsPage } from './features/catalog/DimensionsPage';
+import { LoaiHopDongPage } from './features/catalog/hop-dong/LoaiHopDongPage';
+import { HopDongChiTietPage, HopDongMuaPage } from './phan-he/mua-hang/hop-dong/HopDongPage';
 import { UsersPage } from './features/access/UsersPage';
 import { ApiKeysPage } from './features/access/ApiKeysPage';
 import { AddInsPage } from './features/system/AddInsPage';
@@ -108,7 +110,10 @@ export const pageRoutes = (
     <Route path="nghiep-vu/phieu-bao-co" element={<VouchersPage key="bank_receipt" type="bank_receipt" />} />
     <Route path="nghiep-vu/phieu-ke-toan" element={<VouchersPage key="manual" type="manual" />} />
     <Route path="danh-muc/khoan-muc" element={<DimensionsPage key="cost_item" kind="cost_item" />} />
-    <Route path="danh-muc/hop-dong" element={<DimensionsPage key="contract" kind="contract" />} />
+    {/* [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ2 tài liệu 30: Danh mục › Hợp đồng = màn hợp đồng chung mọi loại (đóng góp) */}
+    <Route path="danh-muc/hop-dong" element={<HopDongMuaPage allTypes />} />
+    <Route path="danh-muc/hop-dong/chi-tiet" element={<HopDongChiTietPage />} />
+    <Route path="danh-muc/loai-hop-dong" element={<LoaiHopDongPage />} />
     <Route path="danh-muc/bo-phan" element={<DimensionsPage key="department" kind="department" />} />
     <Route path="danh-muc/nhan-vien" element={<DimensionsPage key="employee" kind="employee" />} />
     <Route path="danh-muc/vu-viec" element={<DimensionsPage key="case" kind="case" />} />
@@ -144,7 +149,7 @@ export const pageRoutes = (
     <Route path="he-thong/kiem-chuan" element={<ConformancePage />} />
     <Route path="he-thong/ho-so-ke-toan" element={<AccountingProfilePage />} />
     <Route path="he-thong/quy-dinh-danh-muc" element={<CatalogRulesPage />} />
-    {/* [2026-11-19 Nguyễn Văn Thủy] HT19 nhật ký kiểm khai báo (đóng góp) */}
+    {/* [2026-11-19 12:00 AM Nguyễn Văn Thủy] HT19 nhật ký kiểm khai báo (đóng góp) */}
     <Route path="he-thong/nhat-ky-kiem" element={<NhatKyKiemPage />} />
     <Route path="he-thong/loi" element={<LoiHeThongPage />} />
     <Route path="he-thong/huong-dan" element={<HuongDanPage />} />
@@ -157,7 +162,7 @@ export const pageRoutes = (
     <Route path="danh-muc/bang-gia" element={<PriceListsPage />} />
     <Route path="bao-cao/lich-thanh-toan-hop-dong" element={<ContractSchedulesPage />} />
     <Route path="danh-muc/loai-thue" element={<TaxCodesPage />} />
-    {/* [2026-11-15 Nguyễn Văn Thủy] Lý do, Mặt hàng – Tài khoản, Tài khoản ngầm định đã bỏ: về Quy tắc hạch toán (đóng góp) */}
+    {/* [2026-11-15 12:00 AM Nguyễn Văn Thủy] Lý do, Mặt hàng – Tài khoản, Tài khoản ngầm định đã bỏ: về Quy tắc hạch toán (đóng góp) */}
     <Route path="cau-hinh/ly-do" element={<Navigate to="/cau-hinh/quy-tac-hach-toan" replace />} />
     <Route path="cau-hinh/nhom-hach-toan" element={<Navigate to="/cau-hinh/quy-tac-hach-toan" replace />} />
     <Route path="cau-hinh/tai-khoan-ngam-dinh" element={<Navigate to="/cau-hinh/quy-tac-hach-toan" replace />} />

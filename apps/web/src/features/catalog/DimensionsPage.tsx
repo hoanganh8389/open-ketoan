@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2 } from 'lucide-react';
 import { CONTRACT_TYPES, type DimensionKind } from '@ketoan/contracts';
+import { useContractTypes } from './hop-dong/loaiHopDong';
 import { api, errorText } from '@/lib/api';
 import { money } from '@/lib/format';
 import { useAuth } from '@/lib/auth';
@@ -31,7 +32,7 @@ interface Extra {
   address?: string; phone?: string; mobile?: string; email?: string; position?: string; branchCode?: string; departmentCode?: string; group?: string;
   /** Mục thu/chi: loại (thu | chi), phát sinh định kỳ hàng tháng. */
   loai?: 'thu' | 'chi'; dinhKy?: boolean;
-  /** [2026-11-13 Nguyễn Văn Thủy] Phòng ban: nút Cơ cấu tổ chức chứa phòng ban (0131) (đóng góp) */
+  /** [2026-11-13 12:00 AM Nguyễn Văn Thủy] Phòng ban: nút Cơ cấu tổ chức chứa phòng ban (0131) (đóng góp) */
   orgUnitCode?: string;
 }
 export interface DimRow { code: string; name: string; parentCode: string | null; note: string; isActive: boolean; extra: Extra }
@@ -62,6 +63,8 @@ const META: Record<DimensionKind, Meta> = {
   capital_source: { title: 'Nguồn vốn', code: 'ACC20', subtitle: 'Nguồn tiền dùng cho chi phí, tài sản: vốn chủ sở hữu, vốn vay, vốn tài trợ…', helpKey: 'khoan-muc-bo-phan', form: 'Nguồn vốn', cols: { code: 'Mã', name: 'Tên', note: 'Mô tả' }, tracked: false },
   tool_group: { title: 'DM Nhóm công cụ dụng cụ', code: 'ACC19', subtitle: 'Nhóm thẻ công cụ dụng cụ, chi phí trả trước để lọc, gom báo cáo phân bổ', helpKey: 'tai-san', form: 'Nhóm công cụ dụng cụ', cols: { code: 'Mã nhóm', name: 'Tên nhóm', note: 'Mô tả' }, tracked: false },
   usage_purpose: { title: 'DM Mục đích sử dụng', code: 'ACC21', subtitle: 'Mục đích sử dụng tài sản, công cụ dụng cụ (bán hàng, quản lý, cho thuê…) ghi trên thẻ', helpKey: 'tai-san', form: 'Mục đích sử dụng', cols: { code: 'Mã', name: 'Tên', note: 'Mô tả' }, tracked: false },
+  // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — Loại hợp đồng có màn riêng (LoaiHopDongPage); mục này chỉ đủ kiểu (đóng góp)
+  contract_type: { title: 'Loại hợp đồng', code: 'DM19', subtitle: 'Khuôn cấu hình của từng loại hợp đồng', helpKey: 'hop-dong', form: 'Loại hợp đồng', cols: { code: 'Mã', name: 'Tên loại', note: 'Ghi chú' }, tracked: true },
   contract: { title: 'Hợp đồng', code: 'ACC25', subtitle: 'Hợp đồng thuê nhà, tín dụng, mua tài sản, nhà cung cấp…: theo dõi doanh thu, chi phí, công nợ và lịch thanh toán theo từng hợp đồng', helpKey: 'hop-dong', form: 'Thông tin hợp đồng', parentLabel: 'HĐ gốc', cols: { code: 'Số HĐ', name: 'Tên HĐ', note: 'Ghi chú', parent: 'Mã HĐ gốc' }, tracked: true },
 };
 
@@ -82,14 +85,14 @@ const hiddenCol: Column<Row> = { key: 'hidden', header: 'Ẩn', type: 'check', w
 function columnsOf(kind: DimensionKind, employees: Map<string, string>, branchOf: Map<string, string> = new Map()): Column<Row>[] {
   const m = META[kind];
   const code: Column<Row> = { key: 'code', header: m.cols.code, type: 'code', width: 110 };
-  // [2026-11-13 Nguyễn Văn Thủy] danh mục có cấp cha – con (phòng ban…): tên thụt theo cấp (đóng góp)
+  // [2026-11-13 12:00 AM Nguyễn Văn Thủy] danh mục có cấp cha – con (phòng ban…): tên thụt theo cấp (đóng góp)
   const name: Column<Row> = { key: 'name', header: m.cols.name, width: 300, render: (r) => { const d = (r as Row & { depth?: number }).depth ?? 0; return <span style={{ paddingLeft: d * 18, fontWeight: d === 0 && (r as Row & { hasKids?: boolean }).hasKids ? 600 : undefined }}>{r.name}</span>; } };
   const note: Column<Row> = { key: 'note', header: m.cols.note, width: 180 };
   const parent: Column<Row> = { key: 'parentCode', header: m.cols.parent ?? 'Thuộc', type: 'code', width: 130 };
   switch (kind) {
     case 'cost_item': return [code, name, note, parent, { ...hiddenCol, hidden: true }];
     case 'department': return [code, { ...name, width: 220 },
-      // [2026-11-13 Nguyễn Văn Thủy] ánh xạ ngược: phòng ban này là của chi nhánh / shop nào (0129) (đóng góp)
+      // [2026-11-13 12:00 AM Nguyễn Văn Thủy] ánh xạ ngược: phòng ban này là của chi nhánh / shop nào (0129) (đóng góp)
       { key: 'branch', header: 'Chi nhánh', type: 'code', width: 120, title: 'Chi nhánh / shop gắn phòng ban này (đổi ở Danh mục chi nhánh)', value: (r) => branchOf.get(r.code) ?? '' },
       { key: 'address', header: 'Địa chỉ', width: 200, value: (r) => r.extra.address ?? '' }, { key: 'phone', header: 'Điện thoại', width: 110, value: (r) => r.extra.phone ?? '' }, note, hiddenCol, parent];
     case 'contract': return [
@@ -131,7 +134,7 @@ export function DimensionsPage({ kind }: { kind: DimensionKind }) {
   const canWrite = can('catalog:write');
   const [editing, setEditing] = useState<Draft | null>(null);
   const [sel, setSel] = useState<Row | null>(null);
-  // [2026-11-13 Nguyễn Văn Thủy] mặc định chỉ hiện mục đang dùng; mục đã ẩn xem khi cần (đóng góp)
+  // [2026-11-13 12:00 AM Nguyễn Văn Thủy] mặc định chỉ hiện mục đang dùng; mục đã ẩn xem khi cần (đóng góp)
   const [showHidden, setShowHidden] = useState(false);
   const exportRef = useRef<(() => void) | null>(null);
   const q = useQuery({ queryKey: ['dimensions', kind], queryFn: () => api.get<Row[]>(`/api/v1/dimensions/${kind}`) });
@@ -211,6 +214,7 @@ export function DimensionForm({ kind, value, parents, onClose, onSaved }: { kind
   const qc = useQueryClient();
   const meta = META[kind];
   const isContract = kind === 'contract';
+  const loaiHd = useContractTypes();
   const [v, setV] = useState<Draft>({ ...value, extra: { ...value.extra } });
   const set = (p: Draft) => setV((x) => ({ ...x, ...p }));
   const setExtra = (p: Extra) => setV((x) => ({ ...x, extra: { ...x.extra, ...p } }));
@@ -265,7 +269,7 @@ export function DimensionForm({ kind, value, parents, onClose, onSaved }: { kind
       )}
       {kind === 'department' && (
         <>
-          {/* [2026-11-13 Nguyễn Văn Thủy] phòng ban đặt ở nút Cơ cấu tổ chức (vd Kế toán dưới Công ty); phòng ban của cửa hàng tự theo cửa hàng (đóng góp) */}
+          {/* [2026-11-13 12:00 AM Nguyễn Văn Thủy] phòng ban đặt ở nút Cơ cấu tổ chức (vd Kế toán dưới Công ty); phòng ban của cửa hàng tự theo cửa hàng (đóng góp) */}
           <Field label="Thuộc cơ cấu" tip="Nút trong Cơ cấu tổ chức chứa phòng ban này. Phòng ban của cửa hàng tự nằm dưới cửa hàng, không cần chọn">
             <ChonSoDoToChuc value={v.extra?.orgUnitCode || null} onChange={(c) => setExtra({ orgUnitCode: c ?? '' })} />
           </Field>
@@ -292,7 +296,7 @@ export function DimensionForm({ kind, value, parents, onClose, onSaved }: { kind
           <Field label="Khách hàng"><PartnerPicker value={v.extra?.partnerCode ?? ''} onChange={(partnerCode) => setExtra({ partnerCode })} /></Field>
           <Field label="Loại hợp đồng">
             <select className="select input" value={v.extra?.type ?? ''} onChange={(e) => setExtra({ type: e.target.value, ...(e.target.value !== 'other' ? { typeOther: undefined } : {}) })}>
-              <option value="">— Chọn —</option>{CONTRACT_TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+              <option value="">— Chọn —</option>{loaiHd.list.filter((t) => t.isActive || t.code === v.extra?.type).map((t) => <option key={t.code} value={t.code}>{t.flags.ma} · {t.name}</option>)}
             </select>
           </Field>
           {v.extra?.type === 'other' && <Field label="Tên loại hợp đồng khác (*)"><input className="input" autoFocus maxLength={100} value={v.extra?.typeOther ?? ''} placeholder="vd: Hợp đồng quảng cáo" onChange={(e) => setExtra({ typeOther: e.target.value })} /></Field>}
