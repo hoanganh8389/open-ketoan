@@ -11,7 +11,7 @@ import { Errors } from '../../core/errors.js';
 import { writeContractExtra } from './hop-dong.js';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
-type Kieu = 'date' | 'number' | 'int' | 'pct' | 'text' | 'bool' | 'enum';
+type Kieu = 'date' | 'number' | 'int' | 'pct' | 'text' | 'bool' | 'enum' | 'terms' | 'codes';
 /** Trường hợp đồng điều chỉnh được bằng phụ lục. */
 export const APPENDIX_FIELDS: Record<string, { label: string; kieu: Kieu; max?: number; options?: Record<string, string> }> = {
   endDate: { label: 'Hiệu lực đến', kieu: 'date' },
@@ -31,7 +31,18 @@ export const APPENDIX_FIELDS: Record<string, { label: string; kieu: Kieu; max?: 
   deliveryPlace: { label: 'Địa điểm giao hàng', kieu: 'text' },
   freightBy: { label: 'Chi phí vận chuyển', kieu: 'enum', options: { '': 'không ghi', seller: 'Bên bán chịu', buyer: 'Bên mua chịu' } },
   owner: { label: 'Người phụ trách', kieu: 'text' },
+  // [2026-11-30 08:00 AM Nguyễn Văn Thủy] hợp đồng đã duyệt: MỌI nội dung đổi qua phụ lục (không sửa đè) — thêm tên, mô tả, điều khoản bổ sung, hàng hoá, phạm vi đơn vị, cách ghi giá (đóng góp)
+  name: { label: 'Tên hợp đồng', kieu: 'text' },
+  note: { label: 'Mô tả hợp đồng', kieu: 'text', max: 5000 },
+  otherTerms: { label: 'Điều khoản bổ sung', kieu: 'terms' },
+  brandCodes: { label: 'Nhãn hàng theo hợp đồng', kieu: 'codes' },
+  skus: { label: 'Mặt hàng theo hợp đồng', kieu: 'codes' },
+  branchCodes: { label: 'Phạm vi áp dụng (đơn vị)', kieu: 'codes' },
+  pricesIncludeVat: { label: 'Giá ghi trên hợp đồng gồm thuế', kieu: 'bool' },
+  vatRate: { label: 'Thuế suất quy đổi %', kieu: 'pct', max: 100 },
 };
+/** Trường lưu ở cột riêng của danh mục (không nằm trong extra). */
+const COT_RIENG = ['name', 'note'];
 /** Trường khoá sau khi hợp đồng được duyệt qua quy trình: trường phụ lục + đối tác, ngày ký, hiệu lực từ, loại. */
 export const LOCKED_AFTER_APPROVAL = [...Object.keys(APPENDIX_FIELDS), 'partnerCode', 'signedDate', 'startDate', 'type'];
 
@@ -42,7 +53,7 @@ export const appendixInput = z.object({
   contractCode: z.string().trim().min(1).max(64),
   kind: z.enum(Object.keys(APPENDIX_KINDS) as [keyof typeof APPENDIX_KINDS, ...(keyof typeof APPENDIX_KINDS)[]]).default('dieu-khoan'),
   effectiveDate: day,
-  changes: z.array(z.object({ field: z.string().min(1).max(40), value: z.union([z.string().max(1000), z.number(), z.boolean(), z.null()]) })).min(1, 'Phụ lục cần ít nhất một thay đổi').max(30),
+  changes: z.array(z.object({ field: z.string().min(1).max(40), value: z.union([z.string().max(5000), z.number(), z.boolean(), z.null(), z.array(z.string().max(200)).max(20000), z.array(z.object({ title: z.string().max(200), content: z.string().max(2000) })).max(100)]) })).min(1, 'Phụ lục cần ít nhất một thay đổi').max(30),
   reason: z.string().trim().min(1, 'Nhập lý do điều chỉnh').max(1000),
 });
 export type AppendixInput = z.infer<typeof appendixInput>;
@@ -70,11 +81,19 @@ export async function listAppendices(trx: Db, tenantId: string, contractCode: st
 function chuanGiaTri(field: string, v: unknown): unknown {
   const f = APPENDIX_FIELDS[field];
   if (!f) throw Errors.validation(`Trường "${field}" không điều chỉnh bằng phụ lục được`);
-  if (v === null || v === '') { if (f.kieu === 'text' || f.kieu === 'enum') return ''; return null; }
+  if (v === null || v === '') { if (f.kieu === 'text' || f.kieu === 'enum') return ''; if (f.kieu === 'terms' || f.kieu === 'codes') return []; return null; }
   switch (f.kieu) {
+    case 'terms': {
+      if (!Array.isArray(v)) throw Errors.validation(`${f.label}: danh sách điều khoản`);
+      return (v as { title?: unknown; content?: unknown }[]).map((t) => ({ title: String(t?.title ?? '').trim(), content: String(t?.content ?? '').trim() })).filter((t) => t.title || t.content);
+    }
+    case 'codes': {
+      if (!Array.isArray(v)) throw Errors.validation(`${f.label}: danh sách mã`);
+      return [...new Set((v as unknown[]).map((x) => String(x).trim()).filter(Boolean))];
+    }
     case 'date': if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) throw Errors.validation(`${f.label}: ngày dạng YYYY-MM-DD`); return v;
     case 'bool': return v === true || v === 'true';
-    case 'text': return String(v).trim();
+    case 'text': { const t = String(v).trim(); if (f.max && t.length > f.max) throw Errors.validation(`${f.label}: tối đa ${f.max} ký tự`); return t; }
     case 'enum': if (!Object.keys(f.options ?? {}).includes(String(v))) throw Errors.validation(`${f.label}: giá trị không hợp lệ`); return String(v);
     default: {
       const n = Number(v);
@@ -86,9 +105,9 @@ function chuanGiaTri(field: string, v: unknown): unknown {
 }
 
 async function hopDong(trx: Db, tenantId: string, code: string) {
-  const c = await trx.selectFrom('dimensions').select(['extra', 'is_active']).where('tenant_id', '=', tenantId).where('kind', '=', 'contract').where('code', '=', code).executeTakeFirst();
+  const c = await trx.selectFrom('dimensions').select(['extra', 'is_active', 'name', 'note']).where('tenant_id', '=', tenantId).where('kind', '=', 'contract').where('code', '=', code).executeTakeFirst();
   if (!c) throw Errors.notFound(`hợp đồng ${code}`);
-  return c.extra as Record<string, unknown>;
+  return { ...(c.extra as Record<string, unknown>), name: c.name ?? '', note: c.note ?? '' } as Record<string, unknown>;
 }
 
 /** Lập / sửa phụ lục nháp. Chỉ hợp đồng đang hiệu lực; giá trị cũ lấy theo hợp đồng lúc ghi. */
@@ -100,7 +119,8 @@ export async function saveAppendix(trx: Db, tenantId: string, actor: { id: strin
     if (seen.has(c.field)) throw Errors.validation(`Trường "${APPENDIX_FIELDS[c.field]?.label ?? c.field}" ghi hai lần trong phụ lục`);
     seen.add(c.field);
     const moi = chuanGiaTri(c.field, c.value);
-    const cu = x[c.field] ?? (APPENDIX_FIELDS[c.field]!.kieu === 'bool' ? false : null);
+    const kieu = APPENDIX_FIELDS[c.field]!.kieu;
+    const cu = x[c.field] ?? (kieu === 'bool' ? false : kieu === 'terms' || kieu === 'codes' ? [] : null);
     if (JSON.stringify(cu ?? null) === JSON.stringify(moi ?? null) || ((cu ?? '') === '' && (moi ?? '') === '')) throw Errors.validation(`${APPENDIX_FIELDS[c.field]!.label}: giá trị mới giống giá trị đang có`);
     return { field: c.field, label: APPENDIX_FIELDS[c.field]!.label, old: cu ?? null, new: moi };
   });
@@ -142,16 +162,20 @@ export async function transitionAppendix(trx: Db, tenantId: string, actor: { id:
     if ((x.status ?? 'active') !== 'active') throw Errors.conflict(`Hợp đồng ${a.contract_code} không còn Đang hiệu lực — không áp phụ lục`);
     const changes = (Array.isArray(a.changes) ? a.changes : []) as AppendixRow['changes'];
     // Giá trị hợp đồng đã đổi kể từ lúc lập phụ lục → không áp đè (người lập lập lại phụ lục theo số mới).
-    const lech = changes.filter((c) => JSON.stringify(x[c.field] ?? (APPENDIX_FIELDS[c.field]?.kieu === 'bool' ? false : null)) !== JSON.stringify(c.old ?? (APPENDIX_FIELDS[c.field]?.kieu === 'bool' ? false : null)));
+    const rong = (f: string) => { const k = APPENDIX_FIELDS[f]?.kieu; return k === 'bool' ? false : k === 'terms' || k === 'codes' ? [] : null; };
+    const lech = changes.filter((c) => JSON.stringify(x[c.field] ?? rong(c.field)) !== JSON.stringify(c.old ?? rong(c.field)));
     if (lech.length) throw Errors.conflict(`Hợp đồng đã đổi ${lech.map((c) => c.label).join(', ')} sau khi lập phụ lục — từ chối rồi lập lại phụ lục theo số hiện tại`);
     const next: Record<string, unknown> = { ...x };
-    for (const c of changes) { if (c.new === null || c.new === '' || c.new === false) delete next[c.field]; else next[c.field] = c.new; }
+    for (const c of changes) { if (c.new === null || c.new === '' || c.new === false || (Array.isArray(c.new) && !c.new.length)) delete next[c.field]; else next[c.field] = c.new; }
+    const cot = Object.fromEntries(COT_RIENG.filter((f) => changes.some((c) => c.field === f)).map((f) => [f, String(next[f] ?? '')]));
+    for (const f of COT_RIENG) delete next[f];
     const hist = Array.isArray(x.appendices) ? (x.appendices as unknown[]) : [];
     next.appendices = [...hist, { id, no: a.appendix_no, effectiveDate: String(a.effective_date).slice(0, 10), approvedAt: now, approvedBy: actor.name, fields: changes.map((c) => c.field) }];
     // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.1: mỗi phụ lục duyệt = một phiên bản hợp đồng mới; phiếu lưu phiên bản đã áp dụng (đóng góp)
     next.version = Number(x.version ?? 1) + 1;
     next.updatedAt = now; next.updatedBy = actor.name;
     await writeContractExtra(trx, tenantId, a.contract_code, next);
+    if (Object.keys(cot).length) await trx.updateTable('dimensions').set(cot).where('tenant_id', '=', tenantId).where('kind', '=', 'contract').where('code', '=', a.contract_code).execute();
   }
   const set = act === 'submit' ? { submitted_by: actor.name, submitted_by_id: actor.id, submitted_at: now, reject_reason: '' }
     : act === 'approve' ? { approved_by: actor.name, approved_at: now }

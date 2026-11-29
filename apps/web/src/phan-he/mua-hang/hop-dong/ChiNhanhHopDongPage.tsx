@@ -62,6 +62,7 @@ export function ChiTietApDung({ row, cn, tenCn, coSua, coDuyet, onOpen, onOrder,
   const [dk, setDk] = useState<DangKyFormValue | null>(null);
   const [xemDk, setXemDk] = useState(false);
   const [moCs, setMoCs] = useState(false);
+  const [xemCs, setXemCs] = useState<Cs | null>(null);
   const [bao, setBao] = useState('');
   const lyDo = useHoiLyDo();
   const lam = useMutation({
@@ -119,8 +120,13 @@ export function ChiTietApDung({ row, cn, tenCn, coSua, coDuyet, onOpen, onOrder,
           {row.scopeAll ? 'Áp dụng chung cho mọi đơn vị.' : row.scopeVia ? `Hợp đồng áp dụng cho ${row.scopeVia.name} và đơn vị trực thuộc.` : `Áp dụng cho ${tenCn}.`}
         </O>
         <O icon={<Users size={22} />} ten="Đăng ký thực hiện" nhan={nhanDk} mau={mauDk} onClick={a ? () => setXemDk(true) : undefined}>{moTaDk}</O>
-        <O icon={<FileText size={22} />} ten="Chính sách áp dụng" nhan={p.cuaToi.length ? 'Đã thiết lập riêng' : soCs ? `${soCs} chính sách` : 'Theo hợp đồng'} mau={p.cuaToi.length ? 'badge-info' : 'badge-gray'} onClick={() => setMoCs(true)} title="Xem danh sách chính sách áp dụng cho đơn vị">
-          {p.cuaToi.length ? 'Có chính sách mua hàng riêng cho đơn vị.' : soCs ? 'Áp dụng chính sách của Công ty / đơn vị cấp trên.' : 'Áp dụng giá và chính sách theo hợp đồng.'}
+        {/* [2026-11-30 08:45 AM Nguyễn Văn Thủy] liệt kê ngay chính sách đang áp (tối đa 3, mỗi dòng bấm xem) + "Xem tất cả (n)" — không phải đoán nội dung (đóng góp) */}
+        <O icon={<FileText size={22} />} ten="Chính sách áp dụng" nhan={soCs ? `${soCs} chính sách` : 'Theo hợp đồng'} mau={p.cuaToi.length ? 'badge-info' : soCs ? 'badge-ok' : 'badge-gray'}>
+          {soCs ? <>
+            {[...p.cuaToi, ...p.capTren, ...p.chung].slice(0, 3).map((c) => (
+              <button key={c.id} type="button" className="ad-cs" title={`${ruleText(asPolicy(c))} — bấm để xem`} onClick={() => setXemCs(c)}><b>{POLICY_LABEL[c.kind as PolicyKind] ?? c.kind}</b>: {ruleText(asPolicy(c))}</button>))}
+            {soCs > 3 || p.khac.length ? <button type="button" className="btn btn-xs" style={{ marginTop: 4 }} onClick={() => setMoCs(true)}>Xem tất cả ({soCs}){p.khac.length ? ` · đơn vị khác ${p.khac.length}` : ''}</button> : null}
+          </> : 'Áp dụng giá và chính sách theo hợp đồng.'}
         </O>
         <O icon={<ShoppingCart size={22} />} ten="Điều kiện để lập đơn mua" nhan={san ? 'Đủ điều kiện mua' : 'Chưa đủ điều kiện'} mau={san ? 'badge-ok' : 'badge-bad'}>
           <div className={coGia ? 'ad-ok' : 'ad-thieu'}>{coGia ? '✓' : '✗'} {coGia ? 'Có giá mua hiệu lực' : 'Chưa thiết lập giá mua'}</div>
@@ -130,6 +136,10 @@ export function ChiTietApDung({ row, cn, tenCn, coSua, coDuyet, onOpen, onOrder,
       </div>
       {dk && hd.data && <DangKyForm contract={hd.data.contract} value={dk} daCo={[]} khoaDonVi onClose={() => { setDk(null); onChanged(); }} />}
       {xemDk && (a || hl) && <XemDangKy app={(a ?? hl)!} ten={a ? `${cn} — ${tenCn}` : `${row.inherited!.branchCode} — ${row.inherited!.branchName} (đơn vị cấp trên)`} trangThai={nhanDk} onClose={() => setXemDk(false)} />}
+      {xemCs && <Modal title={`${POLICY_LABEL[xemCs.kind as PolicyKind] ?? xemCs.kind} — ${xemCs.code}`} onClose={() => setXemCs(null)} footer={<><button type="button" className="btn" onClick={() => { setXemCs(null); setMoCs(true); }}>Danh sách chính sách</button><button type="button" className="btn" onClick={() => setXemCs(null)}>Đóng</button></>}>
+        <div style={{ gridColumn: '1 / -1', minWidth: 0 }}><XemCot dong={[['Loại chính sách', POLICY_LABEL[xemCs.kind as PolicyKind] ?? xemCs.kind], ['Tên', xemCs.name], ['Nội dung', ruleText(asPolicy(xemCs))],
+          ['Áp dụng cho', xemCs.branches?.length ? `Đơn vị ${xemCs.branches.join(', ')}` : 'Theo phạm vi hợp đồng'], ['Hiệu lực', `${dmy(xemCs.validFrom) || '—'} → ${dmy(xemCs.validTo) || 'không thời hạn'}`], ['Mã chính sách', xemCs.code]]} /></div>
+      </Modal>}
       {moCs && <ChinhSachDonVi row={row} cn={cn} coSua={coSua} onClose={() => setMoCs(false)} onChanged={onChanged} />}
     </div>
   );

@@ -21,6 +21,7 @@ import { GoiY } from '@/components/GoiY';
 import { ChonDonViCay } from '@/components/ChonDonViCay';
 import { useMyBranches } from '@/components/ChiNhanhLamViec';
 import { useCayDonVi } from '@/lib/cayDonVi';
+import { useWorkBranch } from '@/lib/workBranch';
 import { ChiTietApDung, ttDk, type Row as DonViRow } from './ChiNhanhHopDongPage';
 import { PageHeader } from '@/components/PageHeader';
 import { DataGrid, type Column } from '@/components/DataGrid';
@@ -65,11 +66,17 @@ export function HopDongMuaPage({ embedded, partner, allTypes }: { embedded?: boo
   const cay = useCayDonVi();
   const qc2 = useQueryClient();
   const coDonVi = !allTypes && !embedded;
+  const work = useWorkBranch();
   const [donVi, setDonVi] = useState(() => new URLSearchParams(window.location.search).get('donvi') ?? (mine?.length === 1 ? mine[0]! : ''));
+  // Mặc định theo đơn vị đang làm việc (góc trên) — trừ khi đang làm việc ở cấp Công ty (gốc cây) thì xem toàn công ty.
+  const daDatDv = useRef(Boolean(new URLSearchParams(window.location.search).get('donvi')) || mine?.length === 1);
+  useEffect(() => { if (daDatDv.current || !cay.ready || !work) return; daDatDv.current = true; const u = cay.index.get(work); if (u?.parentCode) setDonVi(work); }, [cay.ready, work]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (donVi && cay.ready && cay.index.has(donVi) && !cay.index.get(donVi)?.parentCode) setDonVi(''); }, [donVi, cay.ready]); // eslint-disable-line react-hooks/exhaustive-deps
   const qDv = useQuery({ queryKey: ['mua-hang', 'branch-contracts', donVi], enabled: coDonVi && Boolean(donVi), queryFn: () => api.get<DonViRow[]>(`${P}/branch-contracts`, { branchCode: donVi, asOf: today() }) });
   const dvMap = new Map((qDv.data ?? []).map((r) => [r.code, r]));
   const theoDv = coDonVi && Boolean(donVi);
   const all = (q.data ?? []).filter((c) => !theoDv || dvMap.has(c.code));
+  const tongHd = (q.data ?? []).length;
   const homNay = today();
   const sau30 = new Date(Date.now() + 37 * 86_400_000).toISOString().slice(0, 10);
   const theOf = (c: ContractRow) => (c.status === 'draft' ? 'draft' : c.status === 'pending' ? 'pending' : c.status === 'cancelled' || c.status === 'liquidated' ? 'closed' : c.endDate && c.endDate <= sau30 ? 'soon' : 'active');
@@ -116,7 +123,7 @@ export function HopDongMuaPage({ embedded, partner, allTypes }: { embedded?: boo
           {tt.sua && <button className="btn btn-sm" disabled={!sel} title={sel ? `Nhân bản hợp đồng ${sel.code}: chép thông tin, hàng hoá, điều khoản — nhập số hợp đồng mới rồi Ghi` : 'Chọn một hợp đồng để nhân bản'} onClick={() => sel && navigate(hopDongNhanBanPath(sel.code, base))}><Copy size={13} /> Nhân bản</button>}
           <input className="input" style={{ width: 300 }} placeholder="Tìm số hợp đồng, tên, nhà cung cấp…" value={find} onChange={(e) => setFind(e.target.value)} />
           {coDonVi && <><label className="muted" style={{ marginLeft: 6 }}>Đơn vị</label>
-            <ChonDonViCay value={donVi} allowed={mine} width={280} placeholder="Toàn công ty" onChange={(c) => { setDonVi(c); setSel(null); }} disabled={mine?.length === 1} />
+            <ChonDonViCay value={donVi} allowed={mine} width={280} placeholder="Toàn công ty" onChange={(c) => { setDonVi(cay.index.get(c)?.parentCode ? c : ''); setSel(null); }} disabled={mine?.length === 1} />
             {donVi && !(mine?.length === 1) && <button type="button" className="btn btn-sm" title="Bỏ chọn đơn vị: xem mọi hợp đồng của công ty" onClick={() => { setDonVi(''); setSel(null); }}>Toàn công ty</button>}</>}
           <span className="spacer" style={{ flex: 1 }} />
           {loaiDs.length > 1 && <select className="select input" style={{ width: 200 }} value={loai} onChange={(e) => setLoai(e.target.value)} title="Lọc theo loại hợp đồng"><option value="">Loại hợp đồng</option>{loaiDs.map((t) => <option key={t.code} value={t.code}>{t.flags.ma} · {t.name}</option>)}</select>}
@@ -126,7 +133,7 @@ export function HopDongMuaPage({ embedded, partner, allTypes }: { embedded?: boo
           {([['', 'Tất cả', 'Mọi hợp đồng'], ['draft', 'Nháp', 'Đang soạn, chưa gửi duyệt'], ['pending', 'Chờ duyệt', 'Đã gửi, chờ người có quyền duyệt'], ['active', 'Đang hiệu lực', 'Đã duyệt, còn hạn trên 30 ngày'], ['soon', 'Sắp hết hiệu lực', 'Hết hiệu lực trong 30 ngày tới hoặc đã hết hạn mà chưa thanh lý']] as [typeof the, string, string][]).map(([k, l, tip]) => (
             <button key={k} role="tab" className={`tab ${the === k ? 'active' : ''}`} title={tip} onClick={() => setThe(k)}>{l} ({demThe(k)})</button>))}
         </div>
-        {theoDv && <GoiY style={{ margin: '0 12px 8px' }}>Đang xem theo đơn vị <b>{donVi} — {cay.index.get(donVi)?.name ?? ''}</b>: {all.length} hợp đồng áp dụng cho đơn vị. Chọn một dòng để xem đăng ký thực hiện, chính sách và điều kiện lập đơn mua của đơn vị.</GoiY>}
+        {theoDv && <GoiY style={{ margin: '0 12px 8px' }}>Đang xem theo đơn vị <b>{donVi} — {cay.index.get(donVi)?.name ?? ''}</b>: <b>{all.length}</b> hợp đồng đang hiệu lực áp dụng cho đơn vị{tongHd > all.length ? <> (ẩn {tongHd - all.length} hợp đồng chưa duyệt hoặc không có đơn vị này trong phạm vi áp dụng)</> : null}. Chọn một dòng để xem đăng ký, chính sách và điều kiện lập đơn mua. Bấm <b>Toàn công ty</b> để xem mọi hợp đồng.</GoiY>}
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading || (theoDv && qDv.isLoading) ? <Loading /> : (
           <DataGrid storageKey={allTypes ? 'dm-hop-dong-chung-3' : 'mh-hop-dong-3'} rows={rows} rowKey={(r) => r.code} columns={columns} exportName="hop-dong-mua-hang" exportTitle="HỢP ĐỒNG MUA HÀNG"
@@ -180,8 +187,9 @@ type Buoc = 'thong-tin' | 'hang-hoa' | 'dieu-khoan' | 'gia' | 'ky-tt' | 'dang-ky
 type The = 'hop-dong' | 'gia' | 'chi-nhanh' | 'thuc-hien' | 'lich-su' | 'nhat-ky' | 'thanh-ly';
 const THE_TU_BUOC: Record<Buoc, The> = { 'thong-tin': 'hop-dong', 'dieu-khoan': 'hop-dong', scan: 'hop-dong', 'hang-hoa': 'gia', gia: 'gia', 'ky-tt': 'gia', 'dang-ky': 'chi-nhanh', 'phu-luc': 'lich-su', 'chung-tu': 'thuc-hien' };
 /** Điều khoản trên form chỉ đổi bằng phụ lục sau khi duyệt (máy chủ: LOCKED_AFTER_APPROVAL). */
-const KHOA_DUYET = ['endDate', 'value', 'valueMode', 'returnPct', 'returnDays', 'deposit', 'txLimit', 'autoRenew', 'renewNoticeDays'] as const;
-const NHAN_KHOA: Record<string, string> = { endDate: 'Hiệu lực đến', value: 'Giá trị hợp đồng', valueMode: 'Kiểu giá trị', returnPct: 'Đổi trả tối đa %', returnDays: 'Đổi trả trong (ngày)', deposit: 'Tiền đặt cọc', txLimit: 'Hạn mức mỗi giao dịch', autoRenew: 'Tự gia hạn', renewNoticeDays: 'Báo trước gia hạn (ngày)' };
+// [2026-11-30 08:00 AM Nguyễn Văn Thủy] hợp đồng đã duyệt: MỌI nội dung đổi qua phụ lục (không sửa đè), gồm tên, mô tả, điều khoản bổ sung, hàng hoá, phạm vi (đóng góp)
+const KHOA_DUYET = ['endDate', 'value', 'valueMode', 'returnPct', 'returnDays', 'deposit', 'txLimit', 'autoRenew', 'renewNoticeDays', 'name', 'note', 'otherTerms', 'brandCodes', 'skus', 'branchCodes', 'pricesIncludeVat', 'vatRate'] as const;
+const NHAN_KHOA: Record<string, string> = { endDate: 'Hiệu lực đến', value: 'Giá trị hợp đồng', valueMode: 'Kiểu giá trị', returnPct: 'Đổi trả tối đa %', returnDays: 'Đổi trả trong (ngày)', deposit: 'Tiền đặt cọc', txLimit: 'Hạn mức mỗi giao dịch', autoRenew: 'Tự gia hạn', renewNoticeDays: 'Báo trước gia hạn (ngày)', name: 'Tên hợp đồng', note: 'Mô tả hợp đồng', otherTerms: 'Điều khoản bổ sung', brandCodes: 'Nhãn hàng theo hợp đồng', skus: 'Mặt hàng theo hợp đồng', branchCodes: 'Phạm vi áp dụng (đơn vị)', pricesIncludeVat: 'Giá ghi trên hợp đồng gồm thuế', vatRate: 'Thuế suất quy đổi %' };
 
 // [2026-11-19 12:00 AM Nguyễn Văn Thủy] trang một hợp đồng mua — menu bước bên trái, mỗi bước một việc; thay hộp thoại nhiều thẻ (đóng góp)
 /**
@@ -307,7 +315,6 @@ function ChiTietHopDong() {
         {/* [2026-11-30 07:30 AM Nguyễn Văn Thủy] không menu ⋯: việc khác hiện thành nút có chữ (lịch sử điều chỉnh đã ở ngay trang thông tin) (đóng góp) */}
         {!isNew && !editing && <>
           {tt.sua && <button type="button" className="btn" title="Hợp đồng mới chép thông tin, hàng hoá, điều khoản (giá, chính sách, tệp không chép)" onClick={() => navigate(hopDongNhanBanPath(code, base))}>Nhân bản</button>}
-          <button type="button" className="btn" title="Ai làm gì, lúc nào: ghi hợp đồng, giá mua, chính sách, tệp" onClick={() => setThe('nhat-ky')}>Nhật ký</button>
           {tt.sua && c?.status === 'active' && <button type="button" className="btn" onClick={() => setThanhLy(true)}>Thanh lý</button>}
           {tt.sua && (c?.status === 'draft' || c?.status === 'pending') && <button type="button" className="btn" onClick={() => void chuyen('cancel')}>Huỷ hợp đồng</button>}
         </>}
@@ -371,7 +378,7 @@ function ChiTietHopDong() {
             ? <div style={{ marginTop: 14 }}><h4 className="mh-h4">Đăng ký thực hiện hợp đồng</h4><DangKyApDung contract={c} coSua={Boolean(tt.sua)} coDuyet={Boolean(tt.duyet)} /></div>
             : <div className="muted" style={{ fontSize: 12.5, marginTop: 10 }}>Loại hợp đồng không yêu cầu đăng ký thực hiện: các đơn vị trong phạm vi áp dụng theo điều kiện áp dụng chung.</div>)}
           {the === 'thuc-hien' && det.data && <ChungTuHopDong code={code} partnerCode={det.data.contract.partnerCode} active={det.data.contract.status === 'active'} docs={det.data.documents} start={det.data.contract.startDate ?? undefined} />}
-          {the === 'lich-su' && c && <PhuLucHopDong contract={c} coSua={Boolean(tt.sua)} coDuyet={Boolean(tt.duyet)} />}
+          {the === 'lich-su' && c && <PhuLucHopDong contract={c} coSua={Boolean(tt.sua)} coDuyet={Boolean(tt.duyet)} gon />}
           {thanhLy && c && det.data && <ThanhLyHopDong c={c} docs={det.data.documents} onClose={() => setThanhLy(false)} onDone={() => { setThanhLy(false); void qc.invalidateQueries({ queryKey: ['mua-hang', 'contracts'] }); void qc.invalidateQueries({ queryKey: ['mua-hang', 'contract'] }); }} />}
           {the === 'nhat-ky' && !isNew && <LichSu contractCode={code} title="Nhật ký hợp đồng — ghi hợp đồng, giá mua, chính sách, tệp (ai làm, lúc nào, đổi gì)" empty="Chưa có thay đổi nào được ghi." />}
         </div>
@@ -438,6 +445,7 @@ function XemThongTin({ c, v, laMua, coDoiTra, coSuaPl, coDuyetPl }: { c: Contrac
       <XemNhom icon={<History size={16} />} tieuDe="Lịch sử điều chỉnh">
         <GoiY style={{ marginBottom: 8 }}>Muốn thay đổi hợp đồng đã duyệt: bấm <b>Điều chỉnh</b> (góc trên), sửa trực tiếp nội dung rồi <b>Ghi</b> — hệ thống tự lập phụ lục, hỏi ngày áp dụng và lý do, gửi duyệt. Hợp đồng giữ nội dung cũ đến khi phụ lục được duyệt.</GoiY>
         <PhuLucHopDong contract={c} coSua={coSuaPl} coDuyet={coDuyetPl} gon />
+        <details className="hd-nhom"><summary className="mh-h4">Nhật ký thao tác (ai làm gì, lúc nào)</summary><LichSu contractCode={c.code} title="" empty="Chưa có thao tác nào được ghi." /></details>
       </XemNhom>
       <div className="xem-hang">
         <XemNhom icon={<Tag size={16} />} tieuDe="Điều khoản bổ sung">
@@ -675,8 +683,8 @@ export function loiHopDong(v: ContractInput & { code: string }, tenDoiTac: strin
 }
 
 
-const hienGiaTri = (k: string, x: unknown) => (x === null || x === undefined || x === '' ? '—' : typeof x === 'boolean' ? (x ? 'Có' : 'Không') : k === 'endDate' ? dmy(String(x)) : k === 'valueMode' ? (x === 'cap' ? 'Hạn mức cứng' : 'Dự kiến') : typeof x === 'number' ? x.toLocaleString('vi-VN') : String(x));
-const loaiDieuChinh = (fs: string[]) => (fs.every((f) => ['endDate', 'autoRenew', 'renewNoticeDays'].includes(f)) ? 'thoi-han' : fs.every((f) => ['value', 'valueMode'].includes(f)) ? 'gia-tri' : fs.every((f) => ['returnPct', 'returnDays', 'deposit', 'txLimit'].includes(f)) ? 'dieu-khoan' : 'khac');
+const hienGiaTri = (k: string, x: unknown): string => (Array.isArray(x) ? (!x.length ? '—' : k === 'otherTerms' ? (x as { title: string; content: string }[]).map((t) => `${t.title}: ${t.content}`).join('; ') : x.length > 12 ? `${x.length} mã` : x.join(', ')) : x === null || x === undefined || x === '' ? '—' : typeof x === 'boolean' ? (x ? 'Có' : 'Không') : k === 'endDate' ? dmy(String(x)) : k === 'valueMode' ? (x === 'cap' ? 'Hạn mức cứng' : 'Dự kiến') : typeof x === 'number' ? x.toLocaleString('vi-VN') : String(x));
+const loaiDieuChinh = (fs: string[]) => (fs.every((f) => f === 'otherTerms') ? 'dieu-khoan' : fs.every((f) => ['endDate', 'autoRenew', 'renewNoticeDays'].includes(f)) ? 'thoi-han' : fs.every((f) => ['value', 'valueMode'].includes(f)) ? 'gia-tri' : fs.every((f) => ['returnPct', 'returnDays', 'deposit', 'txLimit'].includes(f)) ? 'dieu-khoan' : 'khac');
 /** Hợp đồng đã duyệt bấm Điều chỉnh → Ghi: bảng Trước / Sau + hiệu lực từ + lý do → lập phụ lục (nháp hoặc gửi duyệt). */
 function XacNhanDieuChinh({ code, doi, onClose, onDone }: { code: string; doi: { field: string; label: string; truoc: unknown; sau: unknown }[]; onClose: () => void; onDone: (appendixNo: string, gui: boolean) => Promise<void> }) {
   const [ngay, setNgay] = useState(today());
@@ -735,7 +743,7 @@ function ThanhLyHopDong({ c, docs, onClose, onDone }: { c: ContractRow; docs: St
     setBusy(true); setErr('');
     try {
       const { code: so, ...body } = fromRow(c);
-      await purchaseApi.saveContract(so, false, { ...body, status: 'liquidated', liquidatedDate: ngay, liquidationNote: noiDung.trim(), signedDate: body.signedDate || null, startDate: body.startDate || null, endDate: body.endDate || null });
+      await purchaseApi.saveContract(so, false, { ...body, otherTerms: c.otherTerms, status: 'liquidated', liquidatedDate: ngay, liquidationNote: noiDung.trim(), signedDate: body.signedDate || null, startDate: body.startDate || null, endDate: body.endDate || null });
       onDone();
     } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
   };

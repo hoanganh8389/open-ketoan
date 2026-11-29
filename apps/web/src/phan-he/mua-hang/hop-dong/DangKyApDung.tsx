@@ -6,7 +6,8 @@ import { Copy, Plus } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
 import { ErrorBox, Field, Loading, Modal, NumInput } from '@/components/ui';
 import { useBranches } from '@/components/filters';
-import type { Policy } from '@bizcity/mua-hang-domain';
+import { POLICY_LABEL, scopeBranches, type Policy } from '@bizcity/mua-hang-domain';
+import { ruleText } from '../chinh-sach/quyTac';
 import { P, vnd, type ContractRow } from '../du-lieu';
 import { ghiLoiForm } from '@/lib/kiemForm';
 import { useHoiLyDo } from '@/components/HopLyDo';
@@ -136,6 +137,9 @@ export function DangKyForm({ contract, value, daCo, onClose, khoaDonVi }: { cont
   const khung = cuaHd.filter((p) => p.kind !== 'credit_limit' && p.kind !== 'payment_term');
   const hmHd = cuaHd.filter((p) => p.kind === 'credit_limit').map((p) => Number((p.rule as { limit?: number }).limit ?? 0)).filter((n) => n > 0).sort((a, z) => z - a)[0] ?? null;
   const capHm = contract.branchCreditMax ?? hmHd;
+  const [timCs, setTimCs] = useState('');
+  const [xemCs, setXemCs] = useState<Policy | null>(null);
+  const dsCs = khung.filter((p) => !timCs || `${POLICY_LABEL[p.kind]} ${ruleText(p)} ${p.code} ${p.name}`.toLowerCase().includes(timCs.toLowerCase()));
   const [themHm, setThemHm] = useState(Boolean(value.purchaseLimit || value.orderLimit));
   const [canh, setCanh] = useState<string[]>([]);
   const ghi = useMutation({
@@ -173,12 +177,33 @@ export function DangKyForm({ contract, value, daCo, onClose, khoaDonVi }: { cont
       </> : <div className="field"><label>&nbsp;</label><button type="button" className="btn btn-sm" style={{ alignSelf: 'flex-start', width: 'auto' }} title="Giới hạn giá trị nhập trong tuần / tháng / quý, hoặc giá trị đơn đặt đang mở của đơn vị" onClick={() => setThemHm(true)}>+ Hạn mức mua / đặt hàng</button></div>}
       <Field label="Áp dụng từ"><input className="input" type="date" value={v.validFrom ?? ''} min={contract.startDate ?? undefined} max={contract.endDate ?? undefined} onChange={(e) => set({ validFrom: e.target.value || null })} /></Field>
       <Field label="Áp dụng đến" error={loiNgay}><input className="input" type="date" value={v.validTo ?? ''} min={contract.startDate ?? undefined} max={contract.endDate ?? undefined} onChange={(e) => set({ validTo: e.target.value || null })} /></Field>
+      {/* [2026-11-30 08:45 AM Nguyễn Văn Thủy] chính sách áp dụng: bảng gọn (loại, nội dung, hiệu lực) + nút Xem mở ngay chính sách; nhiều thì tìm + chọn tất cả (đóng góp) */}
       {khung.length > 0 && <div className="field full">
-        <label>Chính sách áp dụng (trong khung hợp đồng)</label>
-        <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>{khung.map((p) => (
-          <label key={p.code} className="checkbox" title={p.name}><input type="checkbox" checked={v.policyCodes.includes(p.code)} onChange={(e) => set({ policyCodes: e.target.checked ? [...v.policyCodes, p.code] : v.policyCodes.filter((c) => c !== p.code) })} /> {p.code} — {p.name}</label>
-        ))}</div>
+        <label>Chính sách áp dụng (trong khung hợp đồng) — đã chọn {v.policyCodes.filter((c) => khung.some((p) => p.code === c)).length}/{khung.length}</label>
+        {khung.length > 6 && <div className="row" style={{ gap: 6, marginBottom: 6, alignItems: 'center' }}>
+          <input className="input" style={{ width: 260 }} placeholder="Tìm chính sách: loại, nội dung, mã" value={timCs} onChange={(e) => setTimCs(e.target.value)} />
+          <button type="button" className="btn btn-sm" onClick={() => set({ policyCodes: [...new Set([...v.policyCodes, ...dsCs.map((p) => p.code)])] })}>Chọn tất cả</button>
+          <button type="button" className="btn btn-sm" onClick={() => set({ policyCodes: v.policyCodes.filter((c) => !dsCs.some((p) => p.code === c)) })}>Bỏ chọn</button>
+        </div>}
+        <div className="scroll-box" style={{ maxHeight: 260 }}>
+          <table className="mh-mini" style={{ width: '100%' }}>
+            <thead><tr><th style={{ width: 36 }} /><th style={{ width: 190 }}>Loại chính sách</th><th>Nội dung</th><th style={{ width: 190 }}>Hiệu lực</th><th style={{ width: 60 }} /></tr></thead>
+            <tbody>{dsCs.map((p) => { const chon = v.policyCodes.includes(p.code); return (
+              <tr key={p.code} style={{ cursor: 'pointer' }} onClick={() => set({ policyCodes: chon ? v.policyCodes.filter((c) => c !== p.code) : [...v.policyCodes, p.code] })}>
+                <td><input type="checkbox" checked={chon} readOnly /></td><td><b>{POLICY_LABEL[p.kind]}</b></td><td>{ruleText(p)}</td>
+                <td className="muted">{dmy(p.validFrom ?? null) || '—'} → {dmy(p.validTo ?? null) || 'không thời hạn'}</td>
+                <td><button type="button" className="btn btn-xs" onClick={(e) => { e.stopPropagation(); setXemCs(p); }}>Xem</button></td></tr>); })}
+              {!dsCs.length && <tr><td colSpan={5} className="muted">Không có chính sách khớp.</td></tr>}</tbody>
+          </table>
+        </div>
       </div>}
+      {xemCs && <Modal title={`${POLICY_LABEL[xemCs.kind]} — ${xemCs.code}`} onClose={() => setXemCs(null)} footer={<button type="button" className="btn" onClick={() => setXemCs(null)}>Đóng</button>}>
+        <div style={{ gridColumn: '1 / -1', minWidth: 0 }}>
+          <XemCot dong={[['Loại chính sách', POLICY_LABEL[xemCs.kind]], ['Tên', xemCs.name], ['Nội dung', ruleText(xemCs)],
+            ['Phạm vi', [xemCs.scope.sku ? `Mã ${xemCs.scope.sku}` : '', xemCs.scope.brandCode ? `Nhãn ${xemCs.scope.brandCode}` : '', scopeBranches(xemCs.scope).length ? `Đơn vị ${scopeBranches(xemCs.scope).join(', ')}` : ''].filter(Boolean).join(' · ') || 'Tất cả hàng hoá, mọi đơn vị'],
+            ['Hiệu lực', `${dmy(xemCs.validFrom ?? null) || '—'} → ${dmy(xemCs.validTo ?? null) || 'không thời hạn'}`], ['Mã chính sách', xemCs.code], ['Người tạo', xemCs.createdBy || null]]} />
+        </div>
+      </Modal>}
       <Field label="Ghi chú" full><input className="input" value={v.note} onChange={(e) => set({ note: e.target.value })} /></Field>
     </Modal>
   );

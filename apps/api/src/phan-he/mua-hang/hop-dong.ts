@@ -315,7 +315,7 @@ export async function saveContract(trx: Db, tenantId: string, actorName: string,
   // không sửa thẳng, phải lập phụ lục (có duyệt). Thanh lý, hàng hoá, chi nhánh áp dụng, ghi chú vẫn sửa được (đóng góp)
   if (cur && old.approvedAt && old.status === 'active') {
     const norm = (v: unknown) => (v === undefined || v === null || v === '' || v === false ? null : v);
-    const doi = LOCKED_AFTER_APPROVAL.filter((k) => JSON.stringify(norm(old[k])) !== JSON.stringify(norm(extra[k])));
+    const doi = LOCKED_AFTER_APPROVAL.filter((k) => (k === 'name' ? Boolean(b.name) && b.name !== cur.name : k === 'note' ? (b.note ?? '') !== (cur.note ?? '') : JSON.stringify(norm(old[k])) !== JSON.stringify(norm(extra[k]))) && !(Array.isArray(old[k]) && !(old[k] as unknown[]).length && Array.isArray(extra[k]) && !(extra[k] as unknown[]).length));
     if (doi.length) throw Errors.conflict(`Hợp đồng ${code} đã duyệt — ${doi.map((k) => APPENDIX_FIELDS[k]?.label ?? LABEL[k] ?? k).join(', ')} chỉ điều chỉnh bằng Phụ lục (bước Phụ lục, điều chỉnh)`);
   }
   const name = b.name || cur?.name || (partner ? `${tenLoai} ${partner.name}` : `${tenLoai} ${code}`);

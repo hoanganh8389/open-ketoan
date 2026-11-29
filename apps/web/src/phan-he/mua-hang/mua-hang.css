@@ -420,3 +420,5 @@ tr.mh-me td { font-weight: 600; }
 .hd-hang-modal .mh-mini { width: 100%; table-layout: auto; }
 .hd-hang-modal .mh-mini td, .hd-hang-modal .mh-mini th { white-space: nowrap; }
 .hd-hang-modal .mh-mini td:nth-child(3) { white-space: normal; }
+.ad-cs { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 2px 0; cursor: pointer; font-size: 12.5px; color: var(--ink-700, #334155); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ad-cs:hover { color: var(--brand-700); text-decoration: underline; }
