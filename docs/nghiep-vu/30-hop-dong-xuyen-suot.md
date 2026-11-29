@@ -140,12 +140,12 @@ Giữ khung ERP: thanh trái, thẻ, mã màn, màu, Inter 13px. Nguyên tắc: 
 
 | Màn | Đạt | Chưa đạt / việc tiếp |
 |---|---|---|
-| Danh sách hợp đồng (ACC25 / MH29) | Một màn mọi loại, lọc loại + tình trạng, tìm, cột lưu cấu hình, Nhân bản | Gom thẻ tình trạng 8 → 5 (gộp Sắp hết hạn / Hết hạn vào bộ lọc) — **chờ người dùng xem** |
+| Danh sách hợp đồng (ACC25 / MH29) | Một màn mọi loại, lọc loại + tình trạng, tìm, cột lưu cấu hình, Nhân bản; **5 thẻ** Tất cả · Chờ xử lý · Đang hiệu lực (kèm số sắp hết hạn + ô *Chỉ sắp hết hạn*) · Hết hạn · Đã đóng (29/11) | — |
 | Loại hợp đồng (DM19) | Lưới + hộp thoại xem trước, cờ nghiệp vụ | — |
-| Chi tiết hợp đồng (bước) | Bước hiện theo cờ loại; Ghi / Gửi duyệt / Duyệt / Từ chối / Huỷ; xem → Sửa | Lỗi đỏ tại ô ở bước Thông tin chỉ có số / ngày / phạt; ô bắt buộc khác báo ở dòng lỗi chung |
+| Chi tiết hợp đồng (bước) | Bước hiện theo cờ loại; Ghi / Gửi duyệt / Duyệt / Từ chối / Huỷ; xem → Sửa; **bấm Ghi mà thiếu / sai → đỏ đúng ô** (số, đối tác, ngày ký, hiệu lực từ, hiệu lực đến < từ), nhảy về bước có lỗi (phạt > 8% ở Điều khoản, mã lệch nhãn ở Hàng hoá) (29/11) | — |
 | Đăng ký áp dụng | Bảng + hộp thoại, Sao chép, **Sinh từ khung HO**, lỗi đỏ tại ô (đơn vị, hạn mức, ngày) | — |
 | Giá và chính sách | Dùng chung màn giá NCC / chính sách (một nguồn, lọc theo hợp đồng) | — |
-| Phụ lục, điều chỉnh | Bảng + hộp thoại cũ → mới | Lý do từ chối / huỷ đang dùng hộp nhắc của trình duyệt — đổi sang hộp thoại chung khi làm GĐ7 |
+| Phụ lục, điều chỉnh | Bảng + hộp thoại cũ → mới; lý do từ chối / huỷ (hợp đồng, phụ lục, đăng ký) và biên bản nghiệm thu nhập ở **hộp thoại chung** `useHoiLyDo`, ô trống đỏ tại ô (29/11) | — |
 | Đơn mua, phiếu nhập | Ô hợp đồng tự chọn, **Mua lẻ**, + thêm nhanh, nhãn Lịch sử | — |
 | Theo dõi thực hiện | Báo cáo MH (thực hiện hợp đồng, công nợ theo hợp đồng) | Làm lại theo GĐ7 |
 | Hồ sơ NCC / mặt hàng | Đọc cùng dữ liệu hợp đồng, giá mua (`supplier_products`), chính sách — không nguồn khai riêng | — |
@@ -191,14 +191,15 @@ Giữ khung ERP: thanh trái, thẻ, mã màn, màu, Inter 13px. Nguyên tắc: 
 - [ ] Ngưỡng duyệt theo giá trị, sinh đăng ký từ HO: **đã có, để mặc định tắt** — dữ liệu mở rộng được (khung duyệt nhiều cấp của lõi)
 
 ### GĐ7 — Theo dõi thực hiện
-- [ ] Dashboard hợp đồng: giá trị · đã đặt · đã nhận (sau trả) · đã thanh toán · còn phải trả; theo đơn vị; bấm xuống chứng từ
-- [ ] Cảnh báo sắp hết hạn / đến kỳ thanh toán; báo cáo so sánh chính sách giữa các chi nhánh
+- [x] MH35 ba thẻ một màn: **Theo hợp đồng** (giá trị · đã đặt · đã nhận sau trả · hoá đơn · đã trả · còn nợ, cột Hết hạn, bấm số hợp đồng mở bước Chứng từ và công nợ) · **Theo đơn vị đăng ký** (`GET /purchase/contract-execution-units`: phân bổ, % đã dùng, ba hạn mức, hạn TT, chính sách cạnh số thực hiện từng đơn vị — so sánh giữa chi nhánh; đơn vị có phiếu chưa đăng ký hiện "chưa đăng ký") · **Chờ duyệt** (`GET /purchase/contract-pending`: hợp đồng, phụ lục, đăng ký — bấm mở đúng bước để duyệt)
+- [x] Việc cần làm (Bàn làm việc): đã có hết hạn / sắp hết hạn; thêm kỳ thanh toán hợp đồng quá hạn / đến hạn trong N ngày (MH12) và số hợp đồng / phụ lục / đăng ký chờ duyệt
 
 ### GĐ8 — AI đọc hợp đồng
 - [ ] Tải PDF / Word / ảnh → gửi dịch vụ AI (`CONTRACT_AI_URL`, chưa cấu hình thì ẩn nút, nhập tay vẫn đủ) → điền sẵn kèm trích dẫn nguồn; người dùng xác nhận từng trường; tệp gốc lưu `document_attachments`
 
 ### GĐ9 — Loại hợp đồng khác chạy thật
-- [ ] Thuê mặt bằng (kỳ trả, cọc, đề nghị thanh toán từ lịch) · Dịch vụ (nghiệm thu) · **Sàn TMĐT** (đối soát doanh thu / phí sàn theo kỳ)
+- [x] Bước *Kỳ thanh toán* của hợp đồng chạy thật cho mọi loại có kỳ (0192): nút **Lập yêu cầu TT** từng kỳ (dùng hộp yêu cầu thanh toán CN05 sẵn có, hiện số yêu cầu đã lập) · **Kỳ đặt cọc** (thuê: thêm một kỳ đúng tiền cọc) · **Nghiệm thu** từng kỳ (cờ DM19 *Nghiệm thu từng kỳ*: dịch vụ, vận chuyển, trưng bày, marketing — cần biên bản; chưa nghiệm thu thì không lập yêu cầu thanh toán, có yêu cầu rồi không bỏ nghiệm thu) · **Đối soát** từng kỳ (cờ *Đối soát từng kỳ*: sàn TMĐT, hợp tác — doanh thu, phí gợi ý theo % phí của hợp đồng, khấu trừ khác → còn thu). Lưu lại lịch giữ nghiệm thu / đối soát theo số kỳ
+- [ ] **Cần KTT chốt**: đối soát sàn hiện chỉ ghi nhận số (chưa tự ghi sổ). Hạch toán phí sàn / doanh thu sàn (TK nào, ghi lúc đối soát hay lúc nhận tiền) và hoàn cọc thuê (phiếu thu) — chốt rồi mới tự sinh bút toán
 
 ### GĐ10 — Chuyển đổi và nghiệm thu
 - [ ] Rà hợp đồng trùng, gắn chứng từ lịch sử, đối chiếu tồn kho / công nợ / sổ trước – sau

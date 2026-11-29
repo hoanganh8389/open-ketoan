@@ -106,3 +106,12 @@ Loại hợp đồng có *đăng ký áp dụng* (mua hàng hoá, bán, dịch v
 - **MH36 Rà soát phiếu mua theo hợp đồng**: xem số phiếu vi phạm từng quy tắc, nguyên nhân, mở phiếu. Làm theo thứ tự: rà soát → chuẩn hoá dữ liệu → Cảnh báo → Chặn.
 - Phụ lục tính từ **ngày hiệu lực**: phiếu trước ngày đó vẫn theo điều khoản cũ.
 - Hồ sơ mua lẻ: HO khai *Hạn mức mỗi giao dịch* và đăng ký theo đơn vị (hạn mức mua / kỳ); shop dùng nhiều lần, vượt khung thì duyệt ngoại lệ.
+
+## Kỳ thanh toán: nghiệm thu, đối soát, cọc
+
+<!-- [2026-11-29 09:00 PM Nguyễn Văn Thủy] HD — tài liệu 30 GĐ9 (đóng góp) -->
+
+- Bước **Kỳ thanh toán**: mỗi kỳ chưa trả có nút **Lập yêu cầu TT** (yêu cầu thanh toán CN05). Số yêu cầu đã lập hiện ngay ở kỳ.
+- Loại có **nghiệm thu** (dịch vụ, vận chuyển, trưng bày, marketing): bấm **Nghiệm thu**, ghi số biên bản — chưa nghiệm thu thì không lập được yêu cầu thanh toán.
+- Loại có **đối soát** (sàn TMĐT, hợp tác): bấm **Đối soát**, nhập doanh thu, phí (gợi ý theo % phí trong Thông tin riêng của hợp đồng), khấu trừ khác → còn thu.
+- Thuê có cọc: khi sửa kỳ bấm **Kỳ đặt cọc** để thêm kỳ đúng tiền cọc.

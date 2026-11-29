@@ -9,6 +9,7 @@ import { useBranches } from '@/components/filters';
 import type { Policy } from '@bizcity/mua-hang-domain';
 import { P, vnd, type ContractRow } from '../du-lieu';
 import { ghiLoiForm } from '@/lib/kiemForm';
+import { useHoiLyDo } from '@/components/HopLyDo';
 
 interface DangKy {
   id: string; contractCode: string; branchCode: string; branchName: string; allocatedValue: number | null; creditLimit: number | null; purchaseLimit: number | null; purchasePeriod: string; orderLimit: number | null;
@@ -36,8 +37,9 @@ export function DangKyApDung({ contract, coSua, coDuyet }: { contract: ContractR
     onSuccess: (r) => { setErr(r.created.length ? '' : 'Mọi chi nhánh áp dụng đã có đăng ký'); void qc.invalidateQueries({ queryKey: ['mua-hang', 'contract-applications'] }); },
     onError: (e) => setErr(errorText(e)),
   });
-  const chuyen = (d: DangKy, act: 'submit' | 'approve' | 'reject' | 'cancel') => {
-    if (act === 'reject' || act === 'cancel') { const r = window.prompt(act === 'reject' ? 'Lý do từ chối đăng ký:' : 'Lý do huỷ đăng ký:'); if (r === null) return; lam.mutate({ id: d.id, act, reason: r }); return; }
+  const lyDo = useHoiLyDo();
+  const chuyen = async (d: DangKy, act: 'submit' | 'approve' | 'reject' | 'cancel') => {
+    if (act === 'reject' || act === 'cancel') { const r = await lyDo.hoi(act === 'reject' ? { title: `Từ chối đăng ký ${d.branchCode}`, label: 'Lý do từ chối', placeholder: 'Người lập sẽ thấy để sửa' } : { title: `Huỷ đăng ký ${d.branchCode}`, label: 'Lý do huỷ' }); if (r === null) return; lam.mutate({ id: d.id, act, reason: r }); return; }
     lam.mutate({ id: d.id, act });
   };
   if (!q.data) return q.error ? <ErrorBox error={errorText(q.error)} /> : <Loading />;
@@ -52,6 +54,7 @@ export function DangKyApDung({ contract, coSua, coDuyet }: { contract: ContractR
   const choLap = contract.status === 'active' || contract.status === 'draft';
   return (
     <div>
+      {lyDo.hop}
       <div className="row" style={{ gap: 8, alignItems: 'center', marginBottom: 8, flexWrap: 'wrap' }}>
         {coSua && <button className="btn btn-primary btn-sm" disabled={!choLap} title={choLap ? 'Đơn vị đăng ký áp dụng hợp đồng này' : 'Hợp đồng đã thanh lý / huỷ'} onClick={() => setMo(moiTu())}><Plus size={13} /> Đăng ký đơn vị</button>}
         {coSua && contract.branchCodes.length > 0 && <button className="btn btn-sm" disabled={!choLap || sinh.isPending} title="Lập nháp đăng ký cho mọi chi nhánh áp dụng của hợp đồng chưa đăng ký — kế thừa hạn thanh toán, hiệu lực, hạn mức tối đa của HO" onClick={() => sinh.mutate()}>Sinh từ khung HO</button>}
@@ -78,10 +81,10 @@ export function DangKyApDung({ contract, coSua, coDuyet }: { contract: ContractR
               <td><span className={`badge ${TT[d.status]?.[1] ?? ''}`}>{TT[d.status]?.[0] ?? d.status}</span>{d.rejectReason && <div className="mh-bad" style={{ fontSize: 11 }}>Từ chối: {d.rejectReason}</div>}{d.cancelReason && <div className="muted" style={{ fontSize: 11 }}>Huỷ: {d.cancelReason}</div>}</td>
               <td className="muted" style={{ fontSize: 12 }}>{d.createdBy}{d.approvedBy ? ` · duyệt: ${d.approvedBy} ${dmy(d.approvedAt)}` : d.submittedBy ? ` · gửi: ${d.submittedBy}` : ''}</td>
               <td style={{ whiteSpace: 'nowrap' }}>
-                {d.status === 'draft' && coSua && <><button className="btn btn-xs" onClick={() => setMo({ ...d })}>Sửa</button> <button className="btn btn-xs btn-primary" disabled={lam.isPending} onClick={() => chuyen(d, 'submit')}>Gửi duyệt</button> </>}
-                {d.status === 'pending' && coDuyet && <><button className="btn btn-xs btn-primary" disabled={lam.isPending} onClick={() => chuyen(d, 'approve')}>Duyệt</button> <button className="btn btn-xs" onClick={() => chuyen(d, 'reject')}>Từ chối</button> </>}
+                {d.status === 'draft' && coSua && <><button className="btn btn-xs" onClick={() => setMo({ ...d })}>Sửa</button> <button className="btn btn-xs btn-primary" disabled={lam.isPending} onClick={() => void chuyen(d, 'submit')}>Gửi duyệt</button> </>}
+                {d.status === 'pending' && coDuyet && <><button className="btn btn-xs btn-primary" disabled={lam.isPending} onClick={() => void chuyen(d, 'approve')}>Duyệt</button> <button className="btn btn-xs" onClick={() => void chuyen(d, 'reject')}>Từ chối</button> </>}
                 {coSua && d.status !== 'cancelled' && <button className="btn btn-xs" title="Lập đăng ký cho đơn vị khác với cùng cấu hình (không chép chứng từ, công nợ, lịch sử)" disabled={!choLap} onClick={() => setMo(moiTu(d))}><Copy size={11} /> Sao chép</button>}
-                {((coSua && (d.status === 'draft' || d.status === 'pending')) || (coDuyet && d.status === 'approved')) && <> <button className="btn btn-xs" onClick={() => chuyen(d, 'cancel')}>Huỷ</button></>}
+                {((coSua && (d.status === 'draft' || d.status === 'pending')) || (coDuyet && d.status === 'approved')) && <> <button className="btn btn-xs" onClick={() => void chuyen(d, 'cancel')}>Huỷ</button></>}
               </td>
             </tr>
           ))}

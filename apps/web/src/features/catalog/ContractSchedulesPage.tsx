@@ -107,7 +107,9 @@ export function ContractSchedulesPage() {
 }
 
 /** Lập yêu cầu thanh toán từ một kỳ hợp đồng (DM-012): điền sẵn đối tượng, số tiền, nội dung; khoản chi chưa ghi công nợ ghi Nợ TK chọn. */
-function RequestDialog({ row, onClose }: { row: Row; onClose: () => void }) {
+// [2026-11-29 09:00 PM Nguyễn Văn Thủy] HD — GĐ9: dùng lại ở bước Kỳ thanh toán của hợp đồng (đóng góp)
+export type ScheduleRequestRow = Pick<Row, 'id' | 'contractCode' | 'partnerCode' | 'partnerName' | 'seq' | 'dueDate' | 'amount' | 'taxAmount' | 'description'>;
+export function RequestDialog({ row, onClose }: { row: ScheduleRequestRow; onClose: () => void }) {
   const qc = useQueryClient();
   const { data: branches } = useBranches();
   const [v, setV] = useState({
