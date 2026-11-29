@@ -1,3 +1,4 @@
+-- [2026-11-29 09:30 PM Johnny Chu - Chu Hoàng Anh] HD — duyệt migration hợp đồng xuyên suốt GĐ9 (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 -- [2026-11-29 09:00 PM Nguyễn Văn Thủy] HD — GĐ9 tài liệu 30: kỳ hợp đồng có NGHIỆM THU (dịch vụ, vận chuyển, trưng bày, marketing) và ĐỐI SOÁT (sàn TMĐT,
 -- hợp tác): nghiệm thu xong mới lập yêu cầu thanh toán; đối soát ghi doanh thu, phí sàn, khấu trừ, số còn thu của kỳ. Lưu lịch giữ nguyên theo số kỳ (đóng góp)
 ALTER TABLE contract_schedules ADD COLUMN IF NOT EXISTS accepted_at timestamptz;
