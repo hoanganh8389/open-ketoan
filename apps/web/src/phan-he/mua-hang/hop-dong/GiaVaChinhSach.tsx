@@ -5,11 +5,16 @@
  * Phải: mọi chính sách (PolicyBlock + PolicyForm khoá NCC, khoá hợp đồng; hiệu lực mặc định theo hợp đồng).
  * Không viết lại bảng hay form: chỉ ghép các thành phần có sẵn.
  */
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import { POLICY_LABEL, TAX_RATE, scopeBranches, type Policy, type PolicyKind } from '@bizcity/mua-hang-domain';
-import { FileUp, Plus } from 'lucide-react';
+import { Building2, FileUp, Plus } from 'lucide-react';
+import { ChipLoc } from '@/components/ChipLoc';
+import { DanhSachDonViCay } from '@/components/ChonDonViCay';
+import { GoiY } from '@/components/GoiY';
+import { useCayDonVi } from '@/lib/cayDonVi';
+import { useWorkBranch } from '@/lib/workBranch';
 import { Modal } from '@/components/ui';
 import { price as donGia } from '@/lib/format';
 import { ruleText } from '../chinh-sach/quyTac';
@@ -59,24 +64,41 @@ export function GiaVaChinhSach({ partnerCode, contractCode, brands, skus, start,
   const [pol, setPol] = useState<Policy | null>(null);
   // [2026-11-30 03:00 AM Nguyễn Văn Thủy] GĐ14 tài liệu 31 §2.1: một bảng một lúc — Giá mua | Chính sách (đóng góp)
   const [suaGia, setSuaGia] = useState<{ them?: boolean; excel?: boolean; sku?: string } | null>(null);
+  // [2026-11-30 10:00 AM Nguyễn Văn Thủy] GĐ16: KHAI GIÁ VÀ CHÍNH SÁCH THEO HỢP ĐỒNG TỪ CẤP CHI NHÁNH — chọn đơn vị đang khai ('' = Công ty, áp mọi đơn vị);
+  // thấy giá / chính sách các đơn vị khác đã khai (chỉ xem), cột Đơn vị khai. Mặc định: ?donvi trên địa chỉ, rồi đơn vị đang làm việc (trừ cấp Công ty) (đóng góp)
+  const cay = useCayDonVi();
+  const work = useWorkBranch();
+  const [donVi, setDonVi] = useState(() => new URLSearchParams(window.location.search).get('donvi') ?? '');
+  const daDat = useRef(Boolean(new URLSearchParams(window.location.search).get('donvi')));
+  useEffect(() => { if (daDat.current || !cay.ready || !work) return; daDat.current = true; if (cay.index.get(work)?.parentCode) setDonVi(work); }, [cay.ready, work]); // eslint-disable-line react-hooks/exhaustive-deps
+  const tenDv = (c: string) => cay.index.get(c)?.name ?? '';
+  const nhanDv = donVi ? `${donVi} — ${tenDv(donVi)}` : 'Công ty (áp mọi đơn vị)';
   const reload = () => { void qc.invalidateQueries({ queryKey: ['mua-hang', 'contracts'] }); void qc.invalidateQueries({ queryKey: ['mua-hang', 'contract'] }); void refresh(); };
   if (!mh) return <Loading />;
   const policies = mh.policies.filter((p) => p.scope.partnerCode === partnerCode && (p.scope.contractCode ?? '') === contractCode);
-  const add = (k: PolicyKind) => setPol({ ...newPolicy(k, { partnerCode, ...(contractCode ? { contractCode } : {}) }), ...(start ? { validFrom: start } : {}), ...(end ? { validTo: end } : {}) });
+  const add = (k: PolicyKind) => setPol({ ...newPolicy(k, { partnerCode, ...(contractCode ? { contractCode } : {}), ...(contractCode && donVi ? { branchCodes: [donVi] } : {}) }), ...(start ? { validFrom: start } : {}), ...(end ? { validTo: end } : {}) });
   if (contractCode) return (
     <div>
       {dau}
+      <div className="tlc hd-khai-dv">
+        <ChipLoc icon={<Building2 size={14} />} nhan="Khai giá và chính sách cho" giaTri={nhanDv} rong={380} title="Đơn vị đang khai giá mua và chính sách của hợp đồng. Công ty = áp mọi đơn vị; chi nhánh khai riêng thì phiếu của chi nhánh (và đơn vị cấp dưới) ưu tiên giá, chính sách đó">
+          {(dong) => <DanhSachDonViCay value={donVi} dauDs={{ nhan: 'Công ty (áp mọi đơn vị)', onClick: () => { setDonVi(''); dong(); } }} onPick={(c) => { setDonVi(c); dong(); }} />}
+        </ChipLoc>
+        {donVi && <button type="button" className="btn btn-sm" onClick={() => setDonVi('')}>Về giá Công ty</button>}
+      </div>
+      <GoiY style={{ marginBottom: 8 }}>{donVi
+        ? <>Đang khai cho <b>{nhanDv}</b>: giá, chính sách thêm mới thuộc đơn vị này; phiếu của đơn vị (và đơn vị cấp dưới) dùng trước, chưa khai thì dùng của cấp trên rồi của Công ty. Dòng của đơn vị khác hiện mờ, chỉ xem.</>
+        : <>Đang khai giá <b>Công ty</b> — áp cho mọi đơn vị. Chi nhánh có giá, chính sách riêng thì chọn chi nhánh ở ô <b>Khai giá và chính sách cho</b>.</>}</GoiY>
       {!readOnly && <DuaGiaVaoHd partnerCode={partnerCode} contractCode={contractCode} onDone={reload} />}
-      <BangGiaGon partnerCode={partnerCode} contractCode={contractCode} readOnly={readOnly} onSua={(x) => setSuaGia(x)} />
+      <BangGiaGon partnerCode={partnerCode} contractCode={contractCode} readOnly={readOnly} donVi={donVi} tenDv={tenDv} onSua={(x) => setSuaGia(x)} />
       <section className="hd-khung">
         <div className="hd-khung-dau"><b>Chính sách mua hàng</b>
           {!readOnly && <select className="select input hd-them" value="" title="Chọn loại chính sách cần thêm" onChange={(e) => e.target.value && add(e.target.value as PolicyKind)}><option value="">+ Thêm chính sách</option>{KINDS.map((k) => <option key={k} value={k}>{POLICY_LABEL[k]}</option>)}</select>}
         </div>
-        <BangChinhSachGon policies={policies.filter((p) => KINDS.includes(p.kind))} onMo={(p) => setPol(p)} />
+        <BangChinhSachGon policies={policies.filter((p) => KINDS.includes(p.kind))} donVi={donVi} tenDv={tenDv} onMo={(p) => setPol(p)} />
       </section>
-      <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>ⓘ Đơn đặt hàng và phiếu nhập kho tự áp giá, chính sách theo thời gian hiệu lực.</div>
-      {suaGia && <Modal wide title={`Giá mua — hợp đồng ${contractCode}`} onClose={() => { setSuaGia(null); reload(); }} footer={<button type="button" className="btn" onClick={() => { setSuaGia(null); reload(); }}>Đóng</button>}>
-        <div style={{ gridColumn: '1 / -1', minWidth: 0 }}><BangGiaMua partnerCode={partnerCode} contractCode={contractCode} gomThue={gomThue} brands={brands} skus={skus} data={mh} onChanged={reload} batDauSua={suaGia.them} moExcel={suaGia.excel} timSan={suaGia.sku} /></div>
+      {suaGia && <Modal wide title={`Giá mua — hợp đồng ${contractCode} · khai cho ${nhanDv}`} onClose={() => { setSuaGia(null); reload(); }} footer={<button type="button" className="btn" onClick={() => { setSuaGia(null); reload(); }}>Đóng</button>}>
+        <div style={{ gridColumn: '1 / -1', minWidth: 0 }}><BangGiaMua partnerCode={partnerCode} contractCode={contractCode} gomThue={gomThue} brands={brands} skus={skus} data={mh} onChanged={reload} batDauSua={suaGia.them} moExcel={suaGia.excel} timSan={suaGia.sku} donVi={donVi} tenDv={tenDv} /></div>
       </Modal>}
       {pol && <PolicyForm value={pol} all={mh.policies} kinds={KINDS} lockPartner lockContract onClose={() => setPol(null)} onSaved={(_c, stay) => { if (!stay) setPol(null); reload(); }} />}
     </div>
@@ -105,7 +127,7 @@ export function GiaVaChinhSach({ partnerCode, contractCode, brands, skus, start,
 
 // [2026-11-30 04:00 AM Nguyễn Văn Thủy] GĐ15 theo ảnh mẫu: bảng GỌN chỉ xem (mã, tên, ĐVT, giá chưa thuế, hiệu lực, ghi chú) — một nút Thêm giá mua + Nhập Excel;
 // sửa / thêm mở trình sửa đầy đủ (BangGiaMua). Hợp đồng lớn: tìm, lọc nhãn, mặc định đợt giá đang áp dụng, 200 dòng / lần (đóng góp)
-function BangGiaGon({ partnerCode, contractCode, readOnly, onSua }: { partnerCode: string; contractCode: string; readOnly?: boolean; onSua: (x: { them?: boolean; excel?: boolean; sku?: string }) => void }) {
+function BangGiaGon({ partnerCode, contractCode, readOnly, onSua, donVi = '', tenDv }: { donVi?: string; tenDv?: (c: string) => string; partnerCode: string; contractCode: string; readOnly?: boolean; onSua: (x: { them?: boolean; excel?: boolean; sku?: string }) => void }) {
   const q = useQuery({ queryKey: ['mua-hang', 'supplier-products', partnerCode, ''], queryFn: () => purchaseApi.supplierProducts({ partnerCode, withGeneral: true }) });
   const rows = (q.data?.rows ?? []).filter((r) => r.partnerCode === partnerCode && (r.contractCode ?? '') === contractCode);
   const skus = [...new Set(rows.map((r) => r.sku))];
@@ -114,6 +136,9 @@ function BangGiaGon({ partnerCode, contractCode, readOnly, onSua }: { partnerCod
   const [tim, setTim] = useState('');
   const [nhan, setNhan] = useState('');
   const [tatCaDot, setTatCaDot] = useState(false);
+  const [locDv, setLocDv] = useState<'tat' | 'cua' | 'cty'>('tat');
+  const tenKhai = (c?: string) => (c ? `${c}${tenDv?.(c) ? ` — ${tenDv(c)}` : ''}` : 'Công ty');
+  const nhieuDv = new Set(rows.map((r) => r.branchCode ?? '')).size > 1;
   const [gioiHan, setGioiHan] = useState(200);
   const hn = today();
   type Dong = (typeof rows)[number];
@@ -121,38 +146,39 @@ function BangGiaGon({ partnerCode, contractCode, readOnly, onSua }: { partnerCod
   const tot = new Map<string, Dong>();
   for (const r of rows) {
     if (r.isActive === false || (r.validFrom ?? '') > hn || (r.validTo && r.validTo < hn)) continue;
-    const k = `${r.sku}|${r.unit}`;
+    const k = `${r.branchCode ?? ''}|${r.sku}|${r.unit}`;
     const b = tot.get(k);
     if (!b || (r.validFrom ?? '') > (b.validFrom ?? '')) tot.set(k, r);
   }
   const nhieuDot = rows.length > tot.size;
   const nhanCo = [...new Set(skus.map((s) => ten.get(s)?.brandCode ?? '').filter(Boolean))].sort();
   const chuaThue = (r: Dong) => (r.price === null || r.price === undefined ? null : r.priceIncludesVat ? r.price / (1 + (TAX_RATE[ten.get(r.sku)?.taxInCode ?? ''] ?? 0) / 100) : r.price);
-  const ds = (tatCaDot ? rows : rows.filter((r) => tot.get(`${r.sku}|${r.unit}`) === r || (r.validFrom ?? '') > hn))
-    .filter((r) => (!nhan || ten.get(r.sku)?.brandCode === nhan) && (!tim || `${r.sku} ${ten.get(r.sku)?.name ?? ''} ${r.nccSku ?? ''}`.toLowerCase().includes(tim.toLowerCase())))
-    .sort((a, b) => a.sku.localeCompare(b.sku) || (b.validFrom ?? '').localeCompare(a.validFrom ?? ''));
+  const ds = (tatCaDot ? rows : rows.filter((r) => tot.get(`${r.branchCode ?? ''}|${r.sku}|${r.unit}`) === r || (r.validFrom ?? '') > hn))
+    .filter((r) => (locDv === 'tat' || (locDv === 'cua' ? (r.branchCode ?? '') === donVi : !r.branchCode)) && (!nhan || ten.get(r.sku)?.brandCode === nhan) && (!tim || `${r.sku} ${ten.get(r.sku)?.name ?? ''} ${r.nccSku ?? ''}`.toLowerCase().includes(tim.toLowerCase())))
+    .sort((a, b) => a.sku.localeCompare(b.sku) || (a.branchCode ?? '').localeCompare(b.branchCode ?? '') || (b.validFrom ?? '').localeCompare(a.validFrom ?? ''));
   return (
     <section className="hd-khung">
       <div className="hd-khung-dau"><b>Giá mua</b>
         {rows.length > 20 && <input className="input" style={{ width: 220 }} placeholder="Tìm mã, tên hàng" value={tim} onChange={(e) => { setTim(e.target.value); setGioiHan(200); }} />}
         {nhanCo.length > 1 && <select className="select input" style={{ width: 150 }} value={nhan} onChange={(e) => setNhan(e.target.value)}><option value="">Mọi nhãn hàng</option>{nhanCo.map((b) => <option key={b} value={b}>{b}</option>)}</select>}
+        {nhieuDv && <select className="select input" style={{ width: 190 }} value={locDv} title="Lọc theo đơn vị đã khai giá" onChange={(e) => setLocDv(e.target.value as 'tat' | 'cua' | 'cty')}><option value="tat">Giá mọi đơn vị khai</option><option value="cua">Chỉ giá {donVi ? `của ${donVi}` : 'Công ty'}</option>{donVi && <option value="cty">Chỉ giá Công ty</option>}</select>}
         {nhieuDot && <label className="checkbox" style={{ fontSize: 12 }} title="Mặc định chỉ hiện đợt giá đang áp dụng và đợt sắp áp dụng"><input type="checkbox" checked={tatCaDot} onChange={(e) => setTatCaDot(e.target.checked)} /> Tất cả đợt giá</label>}
         {!readOnly && <span className="hd-khung-nut"><button type="button" className="btn btn-sm btn-primary" onClick={() => onSua({ them: true })}><Plus size={13} /> Thêm giá mua</button><button type="button" className="btn btn-sm" onClick={() => onSua({ excel: true })}><FileUp size={13} /> Nhập Excel</button></span>}
       </div>
       <table className="mh-mini hd-bang-gon">
-        <thead><tr><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th><th className="num">Giá chưa thuế</th><th>Hiệu lực từ</th><th>Hiệu lực đến</th><th>Ghi chú</th></tr></thead>
+        <thead><tr><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th><th className="num">Giá chưa thuế</th><th>Hiệu lực từ</th><th>Hiệu lực đến</th><th title="Đơn vị đã khai dòng giá. Công ty = áp mọi đơn vị">Đơn vị khai</th><th>Ghi chú</th></tr></thead>
         <tbody>
           {ds.slice(0, gioiHan).map((r) => {
             const g = chuaThue(r);
             return (
-              <tr key={r.id ?? `${r.sku}|${r.unit}|${r.validFrom ?? ''}`} className={tot.get(`${r.sku}|${r.unit}`) === r ? '' : 'muted'} style={{ cursor: readOnly ? undefined : 'pointer' }} title={readOnly ? undefined : 'Nhấp đúp để sửa giá'} onDoubleClick={() => !readOnly && onSua({ sku: r.sku })}>
+              <tr key={r.id ?? `${r.sku}|${r.unit}|${r.validFrom ?? ''}`} className={tot.get(`${r.branchCode ?? ''}|${r.sku}|${r.unit}`) === r ? '' : 'muted'} style={{ cursor: readOnly ? undefined : 'pointer' }} title={readOnly ? undefined : 'Nhấp đúp để sửa giá'} onDoubleClick={() => !readOnly && onSua({ sku: r.sku })}>
                 <td className="mono" style={{ color: 'var(--brand-700)' }}>{r.sku}</td><td>{ten.get(r.sku)?.name ?? ''}</td><td>{r.unit}</td>
-                <td className="num">{g === null ? <span className="muted">Chưa thiết lập</span> : donGia(g)}</td><td>{dmy(r.validFrom) || '—'}</td><td>{dmy(r.validTo) || 'Không thời hạn'}</td><td>{r.note || ''}</td>
+                <td className="num">{g === null ? <span className="muted">Chưa thiết lập</span> : donGia(g)}</td><td>{dmy(r.validFrom) || '—'}</td><td>{dmy(r.validTo) || 'Không thời hạn'}</td><td style={{ whiteSpace: 'nowrap' }}>{(r.branchCode ?? '') === donVi ? <b>{tenKhai(r.branchCode)}</b> : <span className="muted">{tenKhai(r.branchCode)}</span>}</td><td>{r.note || ''}</td>
               </tr>
             );
           })}
-          {ds.length > gioiHan && <tr><td colSpan={7}><button type="button" className="btn btn-xs" onClick={() => setGioiHan((n) => n + 500)}>Hiện thêm {(ds.length - gioiHan).toLocaleString('vi-VN')} dòng</button></td></tr>}
-          {!ds.length && <tr><td colSpan={7} className="muted">{q.isLoading ? 'Đang tải…' : rows.length ? 'Không có dòng khớp bộ lọc.' : 'Chưa thiết lập giá mua — bấm "Thêm giá mua" hoặc "Nhập Excel".'}</td></tr>}
+          {ds.length > gioiHan && <tr><td colSpan={8}><button type="button" className="btn btn-xs" onClick={() => setGioiHan((n) => n + 500)}>Hiện thêm {(ds.length - gioiHan).toLocaleString('vi-VN')} dòng</button></td></tr>}
+          {!ds.length && <tr><td colSpan={8} className="muted">{q.isLoading ? 'Đang tải…' : rows.length ? 'Không có dòng khớp bộ lọc.' : 'Chưa thiết lập giá mua — bấm "Thêm giá mua" hoặc "Nhập Excel".'}</td></tr>}
         </tbody>
       </table>
     </section>
@@ -160,7 +186,7 @@ function BangGiaGon({ partnerCode, contractCode, readOnly, onSua }: { partnerCod
 }
 
 /** Bảng chính sách gọn: Loại · Nội dung · Phạm vi áp dụng · Hiệu lực · Trạng thái; nhấp đúp mở chính sách. */
-function BangChinhSachGon({ policies, onMo }: { policies: Policy[]; onMo: (p: Policy) => void }) {
+function BangChinhSachGon({ policies, onMo, donVi = '', tenDv }: { policies: Policy[]; onMo: (p: Policy) => void; donVi?: string; tenDv?: (c: string) => string }) {
   const hn = today();
   const [gomHet, setGomHet] = useState(false);
   const het = (p: Policy) => !p.isActive || Boolean(p.validTo && p.validTo < hn);
@@ -169,7 +195,7 @@ function BangChinhSachGon({ policies, onMo }: { policies: Policy[]; onMo: (p: Po
     <>
       {policies.some(het) && <label className="checkbox" style={{ fontSize: 12 }}><input type="checkbox" checked={gomHet} onChange={(e) => setGomHet(e.target.checked)} /> Gồm chính sách hết hiệu lực</label>}
       <table className="mh-mini hd-bang-gon">
-        <thead><tr><th>Loại chính sách</th><th>Nội dung</th><th>Phạm vi áp dụng</th><th>Hiệu lực</th><th>Trạng thái</th></tr></thead>
+        <thead><tr><th>Loại chính sách</th><th>Nội dung</th><th>Phạm vi hàng hoá</th><th title="Đơn vị khai / áp dụng chính sách. Công ty = mọi đơn vị">Đơn vị khai</th><th>Hiệu lực</th><th>Trạng thái</th></tr></thead>
         <tbody>
           {ds.map((p) => {
             const st = !p.isActive ? 'Ngừng áp dụng' : p.validTo && p.validTo < hn ? 'Hết hiệu lực' : p.validFrom && p.validFrom > hn ? 'Chưa hiệu lực' : 'Đang hiệu lực';
@@ -177,13 +203,14 @@ function BangChinhSachGon({ policies, onMo }: { policies: Policy[]; onMo: (p: Po
             return (
               <tr key={p.id} style={{ cursor: 'pointer' }} title="Nhấp đúp để mở chính sách" onDoubleClick={() => onMo(p)}>
                 <td><b>{POLICY_LABEL[p.kind]}</b></td><td>{ruleText(p)}</td>
-                <td>{[p.scope.sku ? `Mã ${p.scope.sku}` : '', p.scope.brandCode ? `Nhãn ${p.scope.brandCode}` : '', dv.length ? `Đơn vị ${dv.join(', ')}` : ''].filter(Boolean).join(' · ') || 'Tất cả hàng hoá'}</td>
+                <td>{[p.scope.sku ? `Mã ${p.scope.sku}` : '', p.scope.brandCode ? `Nhãn ${p.scope.brandCode}` : ''].filter(Boolean).join(' · ') || 'Tất cả hàng hoá'}</td>
+                <td style={{ whiteSpace: 'nowrap' }}>{!dv.length ? (donVi ? <span className="muted">Công ty</span> : <b>Công ty</b>) : dv.map((c) => <div key={c} className={c === donVi ? '' : 'muted'}>{c === donVi ? <b>{c}</b> : c}{tenDv?.(c) ? ` — ${tenDv(c)}` : ''}</div>)}</td>
                 <td>{dmy(p.validFrom) || '—'} – {dmy(p.validTo) || 'Không thời hạn'}</td>
                 <td><span className={`badge ${st === 'Đang hiệu lực' ? 'badge-ok' : 'badge-gray'}`}>{st}</span></td>
               </tr>
             );
           })}
-          {!ds.length && <tr><td colSpan={5} className="muted">{policies.length ? 'Không có chính sách còn hiệu lực.' : 'Chưa thiết lập chính sách — chọn "+ Thêm chính sách".'}</td></tr>}
+          {!ds.length && <tr><td colSpan={6} className="muted">{policies.length ? 'Không có chính sách còn hiệu lực.' : 'Chưa thiết lập chính sách — chọn "+ Thêm chính sách".'}</td></tr>}
         </tbody>
       </table>
     </>

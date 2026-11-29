@@ -8,6 +8,7 @@
  *   rebatePreview    doanh số mua thuần kỳ (nhập − trả), mức thưởng, phân bổ theo mã
  *   costAllocation   phân bổ chi phí mua hàng vào phiếu nhập; realCost giá vốn thực tế từng mã
  */
+import { branchTree } from './cay-don-vi.js';
 import { bridgeStatus } from './cau-noi.js';
 import { sql } from 'kysely';
 import {
@@ -769,6 +770,7 @@ async function invoiceLinesOfReceipts(trx: Db, tenantId: string, receiptIds: str
   return out;
 }
 export async function contractPriceCheck(trx: Db, tenantId: string, ctx: Ctx, f: KyBc): Promise<PriceCheckRow[]> {
+  const cayGia = await branchTree(trx, tenantId);
   const docs = ctx.docs.filter((d) => d.kind === 'receipt' && d.status === 'approved' && d.docDate >= f.from && d.docDate <= f.to
     && (!f.partnerCode || d.partnerCode === f.partnerCode) && (f.contractCode === undefined || (d.contractCode ?? '') === f.contractCode));
   const pham = await docScope(trx, tenantId, f);
@@ -809,7 +811,7 @@ export async function contractPriceCheck(trx: Db, tenantId: string, ctx: Ctx, f:
         const oc = ol ? orderCalc(don).lines[oi] : undefined;
         if (ol && ol.qty) { const ro = ratio(ol.unit), rr = ratio(l.unit); const per = oc ? oc.beforeTax / ol.qty : chuaThue(ol.price, don.priceIncludesVat); orderPrice = r2(ro && rr ? (per / ro) * rr : per); }
       }
-      const hit = priceFor(prices, { date: d.docDate, partnerCode: d.partnerCode, sku: l.sku, unit: l.unit, contractCode: d.contractCode || undefined }, us);
+      const hit = priceFor(prices, { date: d.docDate, partnerCode: d.partnerCode, sku: l.sku, unit: l.unit, contractCode: d.contractCode || undefined, branchCodes: cayGia.up(d.workBranchCode ?? d.branchCode) }, us);
       const agreed = hit ? Math.round(chuaThue(hit.price, Boolean(hit.row.priceIncludesVat)) * 100) / 100 : null;
       const diff = agreed !== null ? Math.round((actual - agreed) * 100) / 100 : null;
       const lech = (a: number | null, b: number | null) => a !== null && b !== null && Math.abs(a - b) >= 1;

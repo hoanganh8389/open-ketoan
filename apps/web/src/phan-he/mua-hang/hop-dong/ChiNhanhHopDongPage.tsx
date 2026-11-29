@@ -57,7 +57,7 @@ function O({ icon, ten, nhan, mau, children, onClick, title }: { icon: ReactNode
   );
 }
 
-export function ChiTietApDung({ row, cn, tenCn, coSua, coDuyet, onOpen, onOrder, onChanged }: { row: Row; cn: string; tenCn: string; coSua: boolean; coDuyet: boolean; onOpen: () => void; onOrder: () => void; onChanged: () => void }) {
+export function ChiTietApDung({ row, cn, tenCn, coSua, coDuyet, onOpen, onOrder, onChanged, onKhaiGia }: { row: Row; cn: string; tenCn: string; coSua: boolean; coDuyet: boolean; onOpen: () => void; /** GĐ16: mở thẻ Giá và chính sách của hợp đồng, khai cho đơn vị này. */ onKhaiGia?: () => void; onOrder: () => void; onChanged: () => void }) {
   const hd = useQuery({ queryKey: ['mua-hang', 'contract', row.code], queryFn: () => purchaseApi.contract(row.code) });
   const [dk, setDk] = useState<DangKyFormValue | null>(null);
   const [xemDk, setXemDk] = useState(false);
@@ -96,13 +96,14 @@ export function ChiTietApDung({ row, cn, tenCn, coSua, coDuyet, onOpen, onOrder,
     ...(duocDung(row) && coGia ? [{ ten: 'Lập đơn đặt hàng', lam: onOrder, chinh: true }] : []),
     ...(a && !(a.status === 'draft' && coSua) ? [{ ten: 'Xem đăng ký', lam: () => setXemDk(true) }] : []),
     ...(!a && row.inherited && coSua && hd.data ? [{ ten: 'Đăng ký riêng', lam: () => moDk(true), title: `Đơn vị đang áp dụng đăng ký của ${row.inherited.branchName}; đăng ký riêng khi cần hạn mức / thời hạn thanh toán khác` }] : []),
+    ...(onKhaiGia && coSua ? [{ ten: 'Khai giá và chính sách của đơn vị', lam: onKhaiGia, chinh: !coGia, title: `Mở thẻ Giá và chính sách của hợp đồng, khai giá mua / chính sách riêng cho ${tenCn} (thấy cả giá các đơn vị khác đã khai)` }] : []),
     { ten: 'Xem chính sách', lam: () => setMoCs(true) },
     { ten: 'Mở hợp đồng', lam: onOpen },
   ];
   const goiY = a?.status === 'pending' ? (coDuyet ? <>Đơn vị đã gửi đăng ký. Kiểm tra rồi bấm <b>Phê duyệt đăng ký</b> (hoặc <b>Từ chối</b>, nhập lý do).</> : <>Đăng ký đang chờ Công ty phê duyệt. Duyệt xong mới lập được đơn đặt hàng.</>)
     : a?.status === 'draft' ? <>Đăng ký đang ở dạng nháp{a.rejectReason ? <> (bị từ chối: {a.rejectReason})</> : null}. Bấm <b>Sửa đăng ký</b> nếu cần đổi hạn mức, rồi <b>Gửi duyệt đăng ký</b>.</>
     : !duocDung(row) ? <>Đơn vị chưa đăng ký thực hiện hợp đồng này. Bấm <b>Đăng ký thực hiện</b>, nhập hạn mức (nếu có) rồi gửi duyệt; Công ty duyệt xong mới lập được đơn đặt hàng.</>
-    : !coGia ? <>Đơn vị đã được áp dụng hợp đồng nhưng hợp đồng <b>chưa có giá mua</b>. Mở hợp đồng › thẻ Giá và chính sách để thiết lập giá.</>
+    : !coGia ? <>Đơn vị đã được áp dụng hợp đồng nhưng hợp đồng <b>chưa có giá mua</b> cho đơn vị. Bấm <b>Khai giá và chính sách của đơn vị</b> (hoặc chờ Công ty khai giá chung).</>
     : row.inherited && !a ? <>Đơn vị đang dùng đăng ký của <b>{row.inherited.branchName}</b> (đơn vị cấp trên). Có thể <b>Lập đơn đặt hàng</b> ngay.</>
     : <>Đơn vị đủ điều kiện mua theo hợp đồng. Bấm <b>Lập đơn đặt hàng</b>: giá, chiết khấu tự lấy theo hợp đồng.</>;
   return (

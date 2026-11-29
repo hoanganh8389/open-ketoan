@@ -824,6 +824,8 @@ export interface CheckCtx {
   refOrder?: PDoc;
   /** Mặt hàng & giá mua của NCC (supplier_products) + ĐVT của các mã — so giá cố định. */
   prices?: SupplierProduct[];
+  /** Đơn vị lập phiếu + các cấp trên (gần → xa) — chọn giá theo đơn vị. */
+  branchCodes?: string[];
   units?: Record<string, ProductUnit[]>;
   /** Mức lệch giá cảnh báo (%) — cài đặt chung của đơn vị (mặc định 2). */
   priceWarnPct?: number;
@@ -932,7 +934,7 @@ export function checkDoc(doc: PDoc, calc: DocCalc, c: CheckCtx): Check[] {
   }
   for (const l of doc.lines.filter((x) => x.lineType === 'buy' && x.sku && !c.products.find((p) => p.sku === x.sku)?.isGiftItem)) {
     // Giá mua: so giá cố định (chính sách) và lần mua gần nhất.
-    const fixed = priceFor(c.prices ?? [], { date: doc.docDate, partnerCode: doc.partnerCode, sku: l.sku, unit: l.unit, contractCode: doc.contractCode }, c.units?.[l.sku] ?? []);
+    const fixed = priceFor(c.prices ?? [], { date: doc.docDate, partnerCode: doc.partnerCode, sku: l.sku, unit: l.unit, contractCode: doc.contractCode, branchCodes: c.branchCodes }, c.units?.[l.sku] ?? []);
     const warnPct = c.priceWarnPct ?? 2;
     const rate = TAX_RATE[l.taxCode] ?? 0;
     /** Quy giá về cùng loại với phiếu (gồm / chưa VAT) rồi mới so. */

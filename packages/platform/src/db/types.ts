@@ -810,6 +810,8 @@ export interface SupplierProductsTable {
   ncc_name: Generated<string>;
   /** 0163: thuộc hợp đồng mua (mã Danh mục hợp đồng), rỗng = không theo hợp đồng. */
   contract_code: Generated<string>;
+  /** [2026-11-30 Nguyễn Văn Thủy] 0193: đơn vị khai giá; rỗng = Công ty (đóng góp) */
+  branch_code: Generated<string>;
 }
 
 /** Tồn max / min theo chi nhánh – kho – mã (0020). */

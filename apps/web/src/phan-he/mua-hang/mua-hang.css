@@ -422,3 +422,38 @@ tr.mh-me td { font-weight: 600; }
 .hd-hang-modal .mh-mini td:nth-child(3) { white-space: normal; }
 .ad-cs { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 2px 0; cursor: pointer; font-size: 12.5px; color: var(--ink-700, #334155); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ad-cs:hover { color: var(--brand-700); text-decoration: underline; }
+
+/* [2026-11-30 10:00 AM Nguyễn Văn Thủy] GĐ16 thanh "Khai giá và chính sách cho" (khung thanh lọc báo cáo) (đóng góp) */
+.hd-khai-dv { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 4px 0 8px; }
+.hd-tlc { margin: 0; }
+.tlc-ds { display: flex; flex-direction: column; max-height: 320px; overflow: auto; }
+
+/* [2026-11-30 11:00 AM Nguyễn Văn Thủy] GĐ17 thẻ Báo cáo hợp đồng + hộp nhận diện bản scan (đóng góp) */
+.bc-hd-lk { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; font-size: 12.5px; }
+.bc-hd-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.bc-hd-kpi > div { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; background: var(--surface); display: flex; flex-direction: column; gap: 2px; }
+.bc-hd-kpi span { font-size: 12px; color: var(--muted, #6b7280); }
+.bc-hd-kpi b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.bc-hd-dau { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+.bc-hd-chuyen { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.bc-hd-chuyen button { display: inline-flex; gap: 4px; align-items: center; border: 0; background: var(--surface); padding: 4px 10px; font-size: 12.5px; cursor: pointer; }
+.bc-hd-chuyen button.on { background: var(--nav, #2457b3); color: #fff; }
+.bc-hd-bd { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--surface); }
+.bc-hd-dong { display: grid; grid-template-columns: minmax(140px, 220px) 1fr minmax(150px, 190px); gap: 10px; align-items: center; padding: 5px 0; }
+.bc-hd-dong:hover { background: var(--surface-2, #f3f6fb); }
+.bc-hd-ten { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bc-hd-ray { position: relative; height: 16px; }
+.bc-hd-ray > div { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 4px 4px 0; }
+.bc-hd-pb { border: 1.5px dashed #94a3b8; background: transparent; }
+.bc-hd-dat { background: #b9cdf0; top: 3px !important; bottom: 3px !important; }
+.bc-hd-nhan { background: var(--nav, #2457b3); top: 5px !important; bottom: 5px !important; }
+.bc-hd-so { font-size: 12.5px; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.bc-hd-chu { display: flex; gap: 14px; font-size: 12px; color: var(--muted, #6b7280); margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
+.bc-hd-chu i { display: inline-block; width: 14px; height: 8px; border-radius: 2px; vertical-align: middle; margin-right: 4px; }
+.scan-tha { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 28px 12px; border: 2px dashed var(--line); border-radius: 10px; cursor: pointer; color: var(--nav, #2457b3); background: var(--surface-2, #f7f9fc); }
+.scan-tha.on, .scan-tha:hover { border-color: var(--nav, #2457b3); }
+.scan-ds { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-direction: column; gap: 4px; }
+.scan-ds li { display: flex; gap: 6px; align-items: center; font-size: 13px; }
+.hd-khai-dv .tlc-nut { max-width: 600px; }
+.hd-khai-dv .tlc-nhan, .hd-tlc .tlc-nhan { white-space: nowrap; }
+.bc-hd-ray { background: var(--surface-2, #f1f4f9); border-radius: 0 4px 4px 0; }
