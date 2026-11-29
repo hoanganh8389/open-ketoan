@@ -10,8 +10,8 @@
      Thiếu dòng này mà PR chạm trụ cột → bộ chấm ghi việc tiếp "khai tiêu chí" và trụ cột không được tính tiến độ. -->
 **Trụ cột / tiêu chí:** <mã, ví dụ X/DC-3 — hoặc "không">
 
-<!-- [2026-11-29 01:19 AM Johnny Chu - Chu Hoàng Anh] R-CORE-10 — bizcity:loi-truoc@1 (chuẩn bizcity_core_first@1, khối Lõi trước ở cuối AGENTS.md) -->
-## Lõi hay app? (R-CORE-10)
+<!-- [2026-11-29 01:19 AM Johnny Chu - Chu Hoàng Anh] Lõi trước — bizcity:loi-truoc@1 (chuẩn bizcity_core_first@1, khối Lõi trước ở cuối AGENTS.md) -->
+## Lõi hay app?
 
 - [ ] **A — vào lõi:** đã / sẽ mở PR ở open-core: <!-- link -->
 - [ ] **B — ứng viên lõi:** viết ở `src/core-candidate/`, có dấu `@bizcity-core-candidate`
