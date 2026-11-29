@@ -96,13 +96,13 @@ Ký hiệu: `[ ]` chưa · `[~]` đang · `[x]` xong (ghi commit).
 
 ### GĐ3 — Vòng đời và duyệt ✅ (125e886e, 29/11)
 - [x] Trạng thái duyệt: Nháp → Chờ duyệt → Đã duyệt (Đang hiệu lực) → Hoàn tất (thanh lý) · Huỷ; từ chối trả về Nháp kèm lý do
-- [~] Chờ duyệt / đã huỷ khoá sửa; mỗi lần đổi chụp `document_versions` (trigger sổ chứng từ); nhật ký JSONL + audit mọi chuyển trạng thái. **Khoá hẳn hợp đồng đã duyệt → sửa bằng phụ lục: GĐ4**
+- [x] Chờ duyệt / đã huỷ khoá sửa; mỗi lần đổi chụp `document_versions` (trigger sổ chứng từ); nhật ký JSONL + audit mọi chuyển trạng thái. Hợp đồng đã duyệt khoá trường điều khoản (409 "chỉ điều chỉnh bằng Phụ lục") — làm ở GĐ4
 - [x] Không tự duyệt hợp đồng mình gửi (trừ chủ đơn vị); quyền `mua-hang:hop-dong-duyet` (chủ đơn vị, kế toán trưởng — lưu ý: vai trò kế toán hiện đang có mọi quyền duyệt theo cấu hình vai trò đơn vị). Ngưỡng duyệt theo giá trị: chưa làm (trừ người có quyền vượt); ngưỡng duyệt theo giá trị (cấu hình)
 - [x] Chứng từ chỉ được lập theo hợp đồng **đã duyệt, còn hiệu lực ở ngày phiếu** (quyết định #7); test `hop-dong-duyet.test.ts`
 
 ### GĐ4 — Phụ lục / điều chỉnh
-- [ ] Phụ lục là chứng từ con (`contract.appendix`, link `adjusts`): loại điều chỉnh, ngày hiệu lực, bảng cũ → mới, lý do, tệp
-- [ ] Duyệt phụ lục → áp vào hợp đồng từ ngày hiệu lực; chứng từ trước ngày đó giữ nguyên phiên bản
+- [x] Phụ lục là chứng từ con (`contract_appendices` 0188, `contract.appendix`, link `adjusts`): loại điều chỉnh, ngày hiệu lực, bảng cũ → mới, lý do; số PL-01…; bước *Phụ lục, điều chỉnh* (PhuLucHopDong.tsx). Tệp đính kèm phụ lục: chưa (dùng bước Tệp của hợp đồng)
+- [x] Duyệt phụ lục → áp vào hợp đồng (ghi `extra.appendices`); không tự duyệt; hợp đồng đổi sau khi lập phụ lục → chặn áp đè. Ghi chú: áp **lúc duyệt**, chứng từ đã lập giữ nguyên; chưa tách giá trị theo ngày hiệu lực cho chứng từ lập lùi ngày (chờ hỏi nếu cần)
 
 ### GĐ5 — Đăng ký áp dụng của đơn vị
 - [ ] Bảng `contract_applications` (+ trigger sổ chứng từ `contract.application`, link `applies` về hợp đồng): đơn vị, giá trị phân bổ, hạn mức công nợ (kỳ tuần / tháng), chính sách đăng ký trong khung HO, trạng thái duyệt

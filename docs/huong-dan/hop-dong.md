@@ -73,3 +73,9 @@ Màn nhắc hạn, ở nhóm **Báo cáo công nợ**:
 - Không tự duyệt hợp đồng mình gửi (trừ chủ đơn vị). Người có quyền duyệt ghi thẳng *Đang hiệu lực* được khi thêm / sửa.
 - **Huỷ hợp đồng** (nháp hoặc chờ duyệt, ghi lý do). Hợp đồng đã duyệt không huỷ — dùng **Thanh lý**.
 - Đơn đặt, phiếu nhập… chỉ lập theo hợp đồng **đã duyệt**, **còn hiệu lực ở ngày phiếu** (chưa tới ngày hiệu lực hoặc đã hết hạn thì báo lỗi rõ).
+
+## Phụ lục, điều chỉnh
+
+<!-- [2026-11-29 Nguyễn Văn Thủy] HD — tài liệu 30 GĐ4 (đóng góp) -->
+
+Hợp đồng đã duyệt chỉ điều chỉnh thời hạn, giá trị, thanh toán, điều khoản bằng **phụ lục** (bước *Phụ lục, điều chỉnh*): lập → gửi duyệt → duyệt thì áp vào hợp đồng. Ghi chú, hàng hoá, tệp, thanh lý vẫn sửa trực tiếp.

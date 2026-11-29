@@ -99,9 +99,9 @@ dangKyManHinh({
 // [2026-11-18 Nguyễn Văn Thủy] Hợp đồng mua hàng (MH29) + Công nợ theo hợp đồng (MH30) (đóng góp)
 dangKyManHinh({
   key: 'mua-hang.hop-dong', ma: 'MH29', nhom, nhan: 'Hợp đồng mua hàng', duongDan: '/mua-hang/hop-dong',
-  thaoTac: { xem: xem('hop-dong'), sua: { quyen: 'mua-hang:hop-dong-sua', nhan: 'Thêm / sửa / gửi duyệt / huỷ / thanh lý', loai: 'ghi', lenh: [L('PUT', '/api/v1/purchase/contracts'), L('POST', '/api/v1/purchase/contracts/submit'), L('POST', '/api/v1/purchase/contracts/cancel')] },
+  thaoTac: { xem: xem('hop-dong'), sua: { quyen: 'mua-hang:hop-dong-sua', nhan: 'Thêm / sửa / gửi duyệt / huỷ / thanh lý', loai: 'ghi', lenh: [L('PUT', '/api/v1/purchase/contracts'), L('POST', '/api/v1/purchase/contracts/submit'), L('POST', '/api/v1/purchase/contracts/cancel'), L('PUT', '/api/v1/purchase/contracts/appendices'), L('POST', '/api/v1/purchase/contracts/appendices/submit'), L('POST', '/api/v1/purchase/contracts/appendices/cancel')] },
     // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ3 tài liệu 30: duyệt / từ chối hợp đồng (đóng góp)
-    duyet: { quyen: 'mua-hang:hop-dong-duyet', nhan: 'Duyệt / từ chối hợp đồng', loai: 'ghi', lenh: [L('POST', '/api/v1/purchase/contracts/approve'), L('POST', '/api/v1/purchase/contracts/reject')] } },
+    duyet: { quyen: 'mua-hang:hop-dong-duyet', nhan: 'Duyệt / từ chối hợp đồng', loai: 'ghi', lenh: [L('POST', '/api/v1/purchase/contracts/approve'), L('POST', '/api/v1/purchase/contracts/reject'), L('POST', '/api/v1/purchase/contracts/appendices/approve'), L('POST', '/api/v1/purchase/contracts/appendices/reject')] } },
 });
 dangKyManHinh({
   key: 'mua-hang.cong-no-hop-dong', ma: 'MH30', nhom, nhan: 'Công nợ theo hợp đồng', duongDan: '/mua-hang/cong-no-hop-dong',

@@ -18,6 +18,7 @@ import { listSupplierProducts } from './gia-mua.js';
 import type { Policy, SupplierProduct } from '@bizcity/mua-hang-domain';
 import type { StoredDoc } from './store.js';
 import { CONTRACT_TYPE_DEFAULTS } from '@ketoan/contracts';
+import { APPENDIX_FIELDS, LOCKED_AFTER_APPROVAL } from './phu-luc-hop-dong.js';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
 // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ3 tài liệu 30: vòng đời Nháp → Chờ duyệt → Đang hiệu lực (đã duyệt) → Đã thanh lý · Đã huỷ (đóng góp)
@@ -243,6 +244,13 @@ export async function saveContract(trx: Db, tenantId: string, actorName: string,
     // [2026-11-19 Nguyễn Văn Thủy] thời gian tạo / sửa, người sửa lần cuối (đóng góp)
     createdAt: (old.createdAt as string | undefined) ?? (cur ? undefined : new Date().toISOString()), updatedAt: new Date().toISOString(), updatedBy: actorName,
   }).filter(([, v]) => v !== undefined && v !== null && v !== ''));
+  // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ4 tài liệu 30: hợp đồng đã duyệt qua quy trình (approvedAt) — các trường điều khoản / thời hạn / giá trị / đối tác
+  // không sửa thẳng, phải lập phụ lục (có duyệt). Thanh lý, hàng hoá, chi nhánh áp dụng, ghi chú vẫn sửa được (đóng góp)
+  if (cur && old.approvedAt && old.status === 'active') {
+    const norm = (v: unknown) => (v === undefined || v === null || v === '' || v === false ? null : v);
+    const doi = LOCKED_AFTER_APPROVAL.filter((k) => JSON.stringify(norm(old[k])) !== JSON.stringify(norm(extra[k])));
+    if (doi.length) throw Errors.conflict(`Hợp đồng ${code} đã duyệt — ${doi.map((k) => APPENDIX_FIELDS[k]?.label ?? LABEL[k] ?? k).join(', ')} chỉ điều chỉnh bằng Phụ lục (bước Phụ lục, điều chỉnh)`);
+  }
   const name = b.name || cur?.name || (partner ? `${tenLoai} ${partner.name}` : `${tenLoai} ${code}`);
   const values = { name, note: b.note, is_active: b.status !== 'liquidated', extra: JSON.stringify(extra) };
   await trx.insertInto('dimensions').values({ tenant_id: tenantId, kind: 'contract', code, ...values })

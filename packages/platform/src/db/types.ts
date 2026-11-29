@@ -1614,6 +1614,30 @@ export interface ContractSchedulesTable {
   updated_at: TimestampDefault;
 }
 
+// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ4 tài liệu 30: phụ lục hợp đồng (0188) (đóng góp)
+export interface ContractAppendicesTable {
+  id: Generated<string>;
+  tenant_id: string;
+  contract_code: string;
+  appendix_no: string;
+  kind: Generated<string>;
+  effective_date: DateOnly;
+  changes: ColumnType<unknown, string | undefined, string>;
+  reason: Generated<string>;
+  status: Generated<string>;
+  created_by: Generated<string>;
+  created_by_name: Generated<string>;
+  submitted_by: Generated<string>;
+  submitted_by_id: Generated<string>;
+  submitted_at: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
+  approved_by: Generated<string>;
+  approved_at: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
+  reject_reason: Generated<string>;
+  cancel_reason: Generated<string>;
+  created_at: TimestampDefault;
+  updated_at: TimestampDefault;
+}
+
 export interface DebtItemsTable {
   id: Generated<string>;
   tenant_id: string;
@@ -2100,6 +2124,7 @@ export interface Database {
   closing_rules: ClosingRulesTable;
   dimensions: DimensionsTable;
   contract_schedules: ContractSchedulesTable;
+  contract_appendices: ContractAppendicesTable;
   voucher_templates: VoucherTemplatesTable;
   debt_items: DebtItemsTable;
   reference_documents: ReferenceDocumentsTable;
