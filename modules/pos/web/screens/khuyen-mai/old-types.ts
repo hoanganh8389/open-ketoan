@@ -8,11 +8,13 @@
 import { list, num } from './model';
 
 /** Loại chương trình theo plugin cũ (mã số = selling_policy_type cũ). */
-export type OldType = 'ck' | 'bxgy' | 'fixed' | 'voucher' | 'pool' | 'order_gift' | 'lowest';
+export type OldType = 'ck' | 'bxgy' | 'fixed' | 'batch' | 'voucher' | 'pool' | 'order_gift' | 'lowest';
 export const OLD_TYPES: { id: OldType; oldId: number; label: string; contract: string; hint: string }[] = [
   { id: 'ck', oldId: 5, label: 'Chiết khấu', contract: 'sale.promo.price_lines@2', hint: 'Mỗi mã một dòng: từ số lượng, chiết khấu % hoặc tiền / đơn vị, tối đa (đ)' },
   { id: 'bxgy', oldId: 2, label: 'Mua X tặng Y', contract: 'sale.promo.buy_x_get_y@2', hint: 'Bảng hàng mua (mỗi mã đủ số lượng của dòng) → bảng quà; nhiều quà thì khách chọn 1' },
   { id: 'fixed', oldId: 1, label: 'Giảm giá cố định', contract: 'sale.promo.price_lines@2', hint: 'Mỗi mã một dòng: từ số lượng, giá mới' },
+  // [2026-11-29 02:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-064: hiện lại loại 4 "Theo lô hàng" — khuôn price_lines@2 có lọc lô (lotFilter.lotNos) (đóng góp)
+  { id: 'batch', oldId: 4, label: 'Theo lô hàng', contract: 'sale.promo.price_lines@2', hint: 'Mỗi dòng: mã, số lô (nhiều lô cách dấu phẩy), giá mới — chỉ phần hàng xuất từ các lô đó được giá mới (máy chủ tự chọn lô hạn gần trước)' },
   { id: 'voucher', oldId: 10, label: 'Voucher / Mã giảm giá', contract: 'sale.promo.order_discount@1', hint: 'Khách đọc mã: giảm % (có trần) hoặc tiền, đơn tối thiểu, tối đa mỗi khách' },
   { id: 'pool', oldId: 13, label: 'Combo bộ sản phẩm', contract: 'sale.promo.pool_combo@2', hint: 'Mua đủ N mã khác nhau trong pool giảm % cả pool; chưa đủ thì giảm theo số lượng từng mã' },
   { id: 'order_gift', oldId: 14, label: 'Quà tặng theo giá trị đơn hàng', contract: 'sale.promo.order_gift@2', hint: 'Đơn đạt "Tổng giá trị đơn hàng ≥" tặng quà (nhân theo bội số); nhiều quà thì khách chọn 1' },
@@ -21,15 +23,23 @@ export const OLD_TYPES: { id: OldType; oldId: number; label: string; contract: s
 export const OLD_TYPE: Record<OldType, (typeof OLD_TYPES)[number]> = Object.fromEntries(OLD_TYPES.map((t) => [t.id, t])) as never;
 /** Loại cũ không hiện ở màn mới và lý do — ghi ở phiếu NT-BH-049 §6. */
 export const OLD_HIDDEN = [
-  { oldId: 4, label: 'Theo lô hàng', why: 'chưa có khuôn lọc lô / HSD ở Core (K8) — làm sau' },
   { oldId: 12, label: 'Trường hợp đặc biệt (IT)', why: 'JSON thủ công của IT, không dùng ở kế toán' },
 ];
 
 /** Dòng mặt hàng chung: mã, đơn vị (tên + tỉ lệ về đơn vị nhỏ nhất). */
 export type UnitRow = { sku: string; unitName: string; unitRatio: string };
-export type CkRow = UnitRow & { fromQty: string; pct: string; amount: string; maxDiscount: string };
-export type FixedRow = UnitRow & { fromQty: string; price: string };
-export type QtyRow = UnitRow & { qty: string };
+// [2026-11-29 02:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-064: lọc HSD trên từng dòng như hsd_filter plugin cũ, thêm "còn ≤ N ngày" (đóng góp)
+/** Lọc lô / HSD của dòng: '' mọi HSD · days còn ≤ N ngày · month tháng HSD (MM/YYYY) · year năm HSD · lot số lô cụ thể. */
+export type HsdMode = '' | 'days' | 'month' | 'year' | 'lot';
+export type HsdCols = { hsdMode: HsdMode; hsdValue: string };
+export const HSD_MODES: { v: HsdMode; label: string; ph: string }[] = [
+  { v: '', label: 'Mọi HSD', ph: '' }, { v: 'days', label: 'HSD còn ≤ N ngày', ph: 'vd 30' }, { v: 'month', label: 'Theo tháng/năm HSD', ph: 'MM/YYYY' },
+  { v: 'year', label: 'Theo năm HSD', ph: 'YYYY' }, { v: 'lot', label: 'Lô cụ thể', ph: 'số lô, cách dấu phẩy' },
+];
+export type CkRow = UnitRow & HsdCols & { fromQty: string; pct: string; amount: string; maxDiscount: string };
+export type FixedRow = UnitRow & HsdCols & { fromQty: string; price: string };
+// [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067 (F1): dòng hàng mua của Mua X tặng Y có lọc HSD / lô (như hsd_filter dòng mua của plugin cũ); quà không lọc (chọn tạm T1) (đóng góp)
+export type QtyRow = UnitRow & Partial<HsdCols> & { qty: string };
 export type PoolTier = { minQty: string; pct: string };
 
 export type OldForm = {
@@ -41,6 +51,9 @@ export type OldForm = {
   timeOn: boolean; timeFrom: string; timeTo: string;
   weekdaysOn: boolean; weekdays: number[];
   retail: boolean; wholesale: boolean; so: boolean;
+  // [2026-11-29 01:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-065: kênh bán — Tất cả / Chỉ offline / Chỉ online / Chọn kênh (đóng góp)
+  /** Kênh bán được áp: all = mọi kênh; offline / online = theo loại kênh (Kênh bán hàng); pick = các mã trong `channels`. */
+  channelMode: 'all' | 'offline' | 'online' | 'pick'; channels: string[];
   /** Tổng giá trị đơn hàng ≥ (loại quà theo giá trị đơn: ngưỡng tặng). */
   minOrderTotal: string;
   /** Số lượng đơn hàng được áp dụng — mỗi cửa hàng (0 / trống = không giới hạn). */
@@ -50,6 +63,12 @@ export type OldForm = {
   scopeMode: 'all' | 'group'; groupCodes: string[];
   ckRows: CkRow[]; fixedRows: FixedRow[];
   buyRows: QtyRow[]; giftRows: QtyRow[];
+  // [2026-11-29 01:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-063: Mua X tặng Y nhiều combo — combo 1 là buyRows / giftRows, combo 2.. ở đây (đóng góp)
+  /** Combo thứ 2 trở đi (plugin cũ: nhiều rule mua – tặng trong một chương trình). */
+  moreCombos: { buyRows: QtyRow[]; giftRows: QtyRow[] }[];
+  // [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067 (F1): quà theo giá trị đơn — lọc HSD / lô của hàng tính tổng đơn (đóng góp)
+  /** Lọc HSD / lô hàng tính tổng đơn (loại Quà tặng theo giá trị đơn); Mọi HSD = không lọc. */
+  orderHsd: HsdCols;
   vcCodes: string; vcType: 'percent' | 'fixed'; vcValue: string; vcMax: string; vcMinOrder: string; vcPerCustomer: string;
   poolRows: UnitRow[]; poolTiers: PoolTier[]; poolMinDistinct: string; poolPct: string;
   lowRequired: string; lowGift: string; lowRows: UnitRow[];
@@ -60,8 +79,35 @@ export type OldForm = {
 };
 
 export const emptyUnit = (): UnitRow => ({ sku: '', unitName: '', unitRatio: '' });
-export const emptyCk = (): CkRow => ({ ...emptyUnit(), fromQty: '1', pct: '', amount: '', maxDiscount: '' });
-export const emptyFixed = (): FixedRow => ({ ...emptyUnit(), fromQty: '1', price: '' });
+export const emptyCk = (): CkRow => ({ ...emptyUnit(), hsdMode: '', hsdValue: '', fromQty: '1', pct: '', amount: '', maxDiscount: '' });
+export const emptyFixed = (): FixedRow => ({ ...emptyUnit(), hsdMode: '', hsdValue: '', fromQty: '1', price: '' });
+
+/** Ô lọc HSD → lotFilter của khuôn; undefined = không lọc; sai → ghi lỗi, trả null. */
+export function lotFilterOf(r: HsdCols, label: string, problems: string[]): Record<string, unknown> | undefined | null {
+  const v = (r.hsdValue ?? '').trim();
+  switch (r.hsdMode ?? '') {
+    case '': return undefined;
+    case 'days': { const n = Number(v); if (!v || !Number.isInteger(n) || n < 0 || n > 3650) { problems.push(`${label}: HSD còn ≤ N ngày — nhập số nguyên 0–3650`); return null; } return { expWithinDays: n }; }
+    case 'month': {
+      const a = /^(\d{1,2})\/(\d{4})$/.exec(v), b = /^(\d{4})-(\d{2})$/.exec(v);
+      if (!a && !b) { problems.push(`${label}: tháng HSD dạng MM/YYYY`); return null; }
+      const mm = a ? a[1]! : b![2]!, yy = a ? a[2]! : b![1]!;
+      const n = Number(mm); if (n < 1 || n > 12) { problems.push(`${label}: tháng HSD 1–12`); return null; }
+      return { expMonth: `${yy}-${String(n).padStart(2, '0')}` };
+    }
+    case 'year': if (!/^\d{4}$/.test(v)) { problems.push(`${label}: năm HSD dạng YYYY`); return null; } return { expYear: v };
+    case 'lot': { const lots = list(v); if (!lots.length) { problems.push(`${label}: chưa nhập số lô`); return null; } return { lotNos: [...new Set(lots)] }; }
+  }
+}
+/** lotFilter của khuôn → ô lọc HSD của form. */
+export function hsdOf(lf: Record<string, unknown> | undefined): HsdCols {
+  if (!lf) return { hsdMode: '', hsdValue: '' };
+  if (Array.isArray(lf.lotNos) && lf.lotNos.length) return { hsdMode: 'lot', hsdValue: (lf.lotNos as string[]).join(', ') };
+  if (lf.expWithinDays != null) return { hsdMode: 'days', hsdValue: String(lf.expWithinDays) };
+  if (typeof lf.expMonth === 'string') return { hsdMode: 'month', hsdValue: `${lf.expMonth.slice(5, 7)}/${lf.expMonth.slice(0, 4)}` };
+  if (typeof lf.expYear === 'string') return { hsdMode: 'year', hsdValue: lf.expYear };
+  return { hsdMode: '', hsdValue: '' };
+}
 export const emptyQty = (): QtyRow => ({ ...emptyUnit(), qty: '1' });
 const rows5 = <T,>(f: () => T) => [f(), f(), f(), f(), f()];
 
@@ -69,9 +115,9 @@ export function emptyOld(type: OldType, today: string): OldForm {
   return {
     type, key: '', name: '', description: '', allowStack: false,
     dateOn: false, validFrom: today, validTo: '', timeOn: false, timeFrom: '', timeTo: '', weekdaysOn: false, weekdays: [],
-    retail: true, wholesale: false, so: false, minOrderTotal: '0', maxUsage: '0', memberLevels: '', birthday: '', branchCodes: [],
+    retail: true, wholesale: false, so: false, channelMode: 'all', channels: [], minOrderTotal: '0', maxUsage: '0', memberLevels: '', birthday: '', branchCodes: [],
     scopeMode: 'all', groupCodes: [],
-    ckRows: rows5(emptyCk), fixedRows: rows5(emptyFixed), buyRows: [emptyQty()], giftRows: [emptyQty()],
+    ckRows: rows5(emptyCk), fixedRows: rows5(emptyFixed), buyRows: [emptyQty()], giftRows: [emptyQty()], moreCombos: [], orderHsd: { hsdMode: '', hsdValue: '' },
     vcCodes: '', vcType: 'percent', vcValue: '', vcMax: '', vcMinOrder: '', vcPerCustomer: '1',
     poolRows: [emptyUnit()], poolTiers: [{ minQty: '2', pct: '' }], poolMinDistinct: '2', poolPct: '',
     lowRequired: '4', lowGift: '1', lowRows: [emptyUnit()],
@@ -105,6 +151,7 @@ export function oldToParams(f: OldForm): { contract: string; params: Params; quo
   const types = [f.retail && 'retail', f.wholesale && 'wholesale', f.so && 'so'].filter(Boolean) as string[];
   if (!types.length) problems.push('Chọn ít nhất một loại đơn được áp (bán lẻ / bán buôn / SO)');
   else if (types.length < 3) c.orderTypes = types;
+  Object.assign(c, channelParams(f, problems));
   const minOrder = opt(f.minOrderTotal);
   if (minOrder !== undefined && (Number.isNaN(minOrder) || minOrder < 0)) problems.push('Tổng giá trị đơn hàng: số ≥ 0');
   if (f.type !== 'order_gift' && minOrder && minOrder > 0) c.minOrderAmount = minOrder;
@@ -128,7 +175,8 @@ export function oldToParams(f: OldForm): { contract: string; params: Params; quo
   };
   switch (f.type) {
     case 'ck':
-    case 'fixed': {
+    case 'fixed':
+    case 'batch': {
       const rows = f.type === 'ck' ? used(f.ckRows) : used(f.fixedRows);
       if (!rows.length) problems.push('Chưa nhập mã SKU nào ở bảng "Cách tính chương trình"');
       const bySku = new Map<string, (CkRow | FixedRow)[]>();
@@ -138,8 +186,13 @@ export function oldToParams(f: OldForm): { contract: string; params: Params; quo
         if (units.size > 1) problems.push(`${s}: các dòng của cùng một mã phải cùng đơn vị`);
         const froms = rs.map((r, i) => need(num(r.fromQty || '1'), `${s} dòng ${i + 1}: từ SL`, { gt0: true }) ?? 1);
         if (new Set(froms).size !== froms.length) problems.push(`${s}: hai dòng trùng "Từ SL"`);
+        // NT-BH-064: lọc lô / HSD theo mã (mọi dòng của một mã phải cùng bộ lọc); loại "Theo lô hàng" bắt buộc số lô.
+        if (f.type === 'batch' && rs.some((r) => !(r.hsdValue ?? '').trim())) problems.push(`${s}: loại "Theo lô hàng" phải nhập số lô`);
+        const lfs = rs.map((r) => (f.type === 'batch' ? { ...r, hsdMode: 'lot' as const } : r)).map((r) => lotFilterOf(r, s, problems));
+        if (new Set(lfs.map((x) => JSON.stringify(x ?? null))).size > 1) problems.push(`${s}: các dòng của cùng một mã phải cùng lọc HSD / lô`);
+        const lot = lfs[0] ? { lotFilter: lfs[0] } : {};
         const way = (r: CkRow | FixedRow, i: number): Params => {
-          if (f.type === 'fixed') return { unitPrice: need(num((r as FixedRow).price), `${s} dòng ${i + 1}: giá mới`) };
+          if (f.type === 'fixed' || f.type === 'batch') return { unitPrice: need(num((r as FixedRow).price), `${s} dòng ${i + 1}: giá mới`) };
           const k = r as CkRow;
           const hasPct = k.pct.trim() !== '' && num(k.pct) !== 0, hasAmt = k.amount.trim() !== '' && num(k.amount) !== 0;
           if (hasPct === hasAmt) { problems.push(`${s} dòng ${i + 1}: nhập Chiết khấu % HOẶC Chiết khấu đ (một trong hai)`); return {}; }
@@ -152,25 +205,38 @@ export function oldToParams(f: OldForm): { contract: string; params: Params; quo
         const unit = ratioOf(r0) !== 1 && r0.unitName.trim() ? { unit: { name: r0.unitName.trim(), ratio: ratioOf(r0) } } : {};
         if (rs.length === 1 && froms[0] === 1) {
           const w = way(r0, 0);
-          return { sku: s, ...w, ...unit };
+          return { sku: s, ...w, ...unit, ...lot };
         }
         const order = rs.map((r, i) => ({ r, i, min: froms[i]! })).sort((a, b) => a.min - b.min);
         const tiers = order.map(({ r, i, min }) => ({ min, ...way(r, i) }));
-        return { sku: s, tiers, ...unit };
+        return { sku: s, tiers, ...unit, ...lot };
       });
       own = { basis: 'qty', lines, ...scope };
       break;
     }
     case 'bxgy': {
-      const buy = used(f.buyRows), gift = used(f.giftRows);
-      if (!buy.length) problems.push('Chưa nhập hàng mua');
-      if (!gift.length) problems.push('Chưa nhập quà tặng');
-      dupSku(buy, 'Hàng mua'); dupSku(gift, 'Quà tặng');
-      own = {
-        buy: { items: buy.map((r, i) => ({ sku: r.sku.trim(), qty: (need(num(r.qty), `Hàng mua dòng ${i + 1}: số lượng`, { gt0: true }) ?? 1) * ratioOf(r) })), mode: 'each' },
-        get: { options: gift.map((r, i) => ({ sku: r.sku.trim(), qty: (need(num(r.qty), `Quà dòng ${i + 1}: số lượng`, { gt0: true }) ?? 1) * ratioOf(r) })), choose: 1 },
-        repeat: true, ...scope,
-      };
+      // NT-BH-063: mỗi combo một bộ hàng mua + quà; combo không có dòng nào thì bỏ (combo 1 bắt buộc).
+      const all = [{ buyRows: f.buyRows, giftRows: f.giftRows }, ...f.moreCombos];
+      const filled = all.map((c, k) => ({ k, buy: used(c.buyRows), gift: used(c.giftRows) })).filter((c, i) => i === 0 || c.buy.length || c.gift.length);
+      const tag = (k: number) => (filled.length > 1 ? `Combo ${k + 1} — ` : '');
+      const built = filled.map(({ k, buy, gift }) => {
+        if (!buy.length) problems.push(`${tag(k)}Chưa nhập hàng mua`);
+        if (!gift.length) problems.push(`${tag(k)}Chưa nhập quà tặng`);
+        dupSku(buy, `${tag(k)}Hàng mua`); dupSku(gift, `${tag(k)}Quà tặng`);
+        return {
+          // NT-BH-067 (F1): lọc HSD / lô của mã mua → buy.items[].lotFilter.
+          buy: { items: buy.map((r, i) => {
+            const lf = lotFilterOf({ hsdMode: r.hsdMode ?? '', hsdValue: r.hsdValue ?? '' }, `${tag(k)}Hàng mua ${r.sku.trim()}`, problems);
+            return { sku: r.sku.trim(), qty: (need(num(r.qty), `${tag(k)}Hàng mua dòng ${i + 1}: số lượng`, { gt0: true }) ?? 1) * ratioOf(r), ...(lf ? { lotFilter: lf } : {}) };
+          }), mode: 'each' as const },
+          get: { options: gift.map((r, i) => ({ sku: r.sku.trim(), qty: (need(num(r.qty), `${tag(k)}Quà dòng ${i + 1}: số lượng`, { gt0: true }) ?? 1) * ratioOf(r) })), choose: 1 },
+        };
+      });
+      if (built.length > 1) {
+        const seen = new Map<string, number>();
+        built.forEach((c, k) => c.buy.items.forEach((x) => { const was = seen.get(x.sku); if (was !== undefined && was !== k) problems.push(`Mã mua ${x.sku} có ở cả combo ${was + 1} và combo ${k + 1}`); seen.set(x.sku, k); }));
+      }
+      own = { ...built[0]!, ...(built.length > 1 ? { combos: built } : {}), repeat: true, ...scope };
       break;
     }
     case 'voucher': {
@@ -201,7 +267,9 @@ export function oldToParams(f: OldForm): { contract: string; params: Params; quo
       if (!gift.length) problems.push('Chưa nhập quà');
       dupSku(gift, 'Quà');
       const threshold = minOrder && minOrder > 0 ? minOrder : 0;
-      own = {
+      // NT-BH-067 (F1): lọc HSD / lô hàng tính tổng đơn → lotFilter của chương trình.
+      const olf = lotFilterOf(f.orderHsd, 'Lọc HSD / lô hàng tính tổng đơn', problems);
+      own = { ...(olf ? { lotFilter: olf } : {}),
         tiers: [{ minOrder: threshold, gifts: gift.map((r, i) => ({ sku: r.sku.trim(), qty: (need(num(r.qty), `Quà dòng ${i + 1}: số lượng tặng`, { gt0: true }) ?? 1) * ratioOf(r) })) }],
         multiply: threshold > 0, ...(gift.length > 1 ? { choose: 1 } : {}), ...scope,
       };
@@ -251,7 +319,9 @@ export function oldFromParams(contract: string, p: Params, meta: { key: string; 
   switch (contract) {
     case 'sale.promo.price_lines@2':
       if (!lines.length) return null;
-      if (ways.every((w) => w.unitPrice != null)) type = 'fixed';
+      // NT-BH-064: giá mới + mọi dòng lọc theo số lô = loại "Theo lô hàng".
+      if (ways.every((w) => w.unitPrice != null) && lines.every((l) => ((l.lotFilter as { lotNos?: unknown[] } | undefined)?.lotNos?.length ?? 0) > 0)) type = 'batch';
+      else if (ways.every((w) => w.unitPrice != null)) type = 'fixed';
       else if (ways.every((w) => w.unitPrice == null && (w.pct != null || w.amountPerUnit != null))) type = 'ck';
       else return null;
       break;
@@ -275,6 +345,7 @@ export function oldFromParams(contract: string, p: Params, meta: { key: string; 
     timeOn: Boolean(cond.timeFrom || cond.timeTo), timeFrom: s(cond.timeFrom), timeTo: s(cond.timeTo),
     weekdaysOn: Boolean((cond.weekdays as number[] | undefined)?.length), weekdays: (cond.weekdays as number[] | undefined) ?? [],
     retail: types.includes('retail'), wholesale: types.includes('wholesale'), so: types.includes('so'),
+    ...channelForm(cond),
     minOrderTotal: s(cond.minOrderAmount ?? 0), maxUsage: s(meta.quota?.perBranch ?? 0), perCustomer: s(meta.quota?.perCustomer ?? ''),
     memberLevels: ((cond.memberLevels as string[] | undefined) ?? []).join(', '),
     birthday: cond.birthdayMonth ? 'month' : ((cond.birthdayScope as OldForm['birthday'] | undefined) ?? ''),
@@ -287,19 +358,28 @@ export function oldFromParams(contract: string, p: Params, meta: { key: string; 
   if (type === 'ck') {
     f.ckRows = pad(lines.flatMap((l) => {
       const ts = (l.tiers as Record<string, unknown>[] | undefined) ?? [{ ...l, min: 1 }];
-      return ts.map((t) => ({ sku: s(l.sku), ...unitOf(l), fromQty: s(t.min ?? 1), pct: s(t.pct), amount: s(t.amountPerUnit), maxDiscount: s(t.maxDiscount ?? (l.tiers ? '' : l.maxDiscount)) }));
+      return ts.map((t) => ({ sku: s(l.sku), ...unitOf(l), ...hsdOf(l.lotFilter as Record<string, unknown> | undefined), fromQty: s(t.min ?? 1), pct: s(t.pct), amount: s(t.amountPerUnit), maxDiscount: s(t.maxDiscount ?? (l.tiers ? '' : l.maxDiscount)) }));
     }), emptyCk);
   }
-  if (type === 'fixed') {
+  if (type === 'fixed' || type === 'batch') {
     f.fixedRows = pad(lines.flatMap((l) => {
       const ts = (l.tiers as Record<string, unknown>[] | undefined) ?? [{ ...l, min: 1 }];
-      return ts.map((t) => ({ sku: s(l.sku), ...unitOf(l), fromQty: s(t.min ?? 1), price: s(t.unitPrice) }));
+      return ts.map((t) => ({ sku: s(l.sku), ...unitOf(l), ...hsdOf(l.lotFilter as Record<string, unknown> | undefined), fromQty: s(t.min ?? 1), price: s(t.unitPrice) }));
     }), emptyFixed);
   }
   if (type === 'bxgy') {
-    const b = (p.buy ?? {}) as { items?: { sku: string; qty?: number }[] }, g = (p.get ?? {}) as { options?: { sku: string; qty: number }[] };
-    f.buyRows = pad((b.items ?? []).map((x) => ({ ...emptyUnit(), sku: x.sku, qty: s(x.qty ?? 1) })), emptyQty);
+    // NT-BH-067 (F1): mã mua có lọc lô → ô Lọc HSD / lô của dòng.
+    type Item = { sku: string; qty?: number; lotFilter?: Record<string, unknown> };
+    const b = (p.buy ?? {}) as { items?: Item[] }, g = (p.get ?? {}) as { options?: { sku: string; qty: number }[] };
+    const buyRow = (x: Item): QtyRow => ({ ...emptyUnit(), sku: x.sku, qty: s(x.qty ?? 1), ...(x.lotFilter ? hsdOf(x.lotFilter) : {}) });
+    f.buyRows = pad((b.items ?? []).map(buyRow), emptyQty);
     f.giftRows = pad((g.options ?? []).map((x) => ({ ...emptyUnit(), sku: x.sku, qty: s(x.qty) })), emptyQty);
+    // NT-BH-063: combo 2.. (combos[0] trùng buy / get)
+    const combos = (Array.isArray(p.combos) ? p.combos : []) as { buy?: { items?: Item[] }; get?: { options?: { sku: string; qty: number }[] } }[];
+    f.moreCombos = combos.slice(1).map((c) => ({
+      buyRows: pad((c.buy?.items ?? []).map(buyRow), emptyQty),
+      giftRows: pad((c.get?.options ?? []).map((x) => ({ ...emptyUnit(), sku: x.sku, qty: s(x.qty) })), emptyQty),
+    }));
   }
   if (type === 'voucher') {
     const t = ((p.tiers ?? []) as Record<string, unknown>[])[0] ?? {};
@@ -317,6 +397,7 @@ export function oldFromParams(contract: string, p: Params, meta: { key: string; 
   if (type === 'order_gift') {
     const t = ((p.tiers ?? []) as { minOrder: number; gifts: { sku: string; qty: number }[] }[])[0]!;
     f.minOrderTotal = s(t.minOrder);
+    f.orderHsd = hsdOf(p.lotFilter as Record<string, unknown> | undefined);
     f.giftRows = pad(t.gifts.map((x) => ({ ...emptyUnit(), sku: x.sku, qty: s(x.qty) })), emptyQty);
   }
   if (type === 'lowest') {
@@ -330,6 +411,7 @@ export function oldFromParams(contract: string, p: Params, meta: { key: string; 
 export const PASTE_COLS: Record<OldType, string> = {
   ck: 'Mã SKU | Từ SL | Chiết khấu % | Chiết khấu đ | Tối đa (đ)',
   fixed: 'Mã SKU | Từ SL | Giá mới',
+  batch: 'Mã SKU | Từ SL | Giá mới | Số lô',
   bxgy: 'Mã SKU | Số lượng',
   voucher: '',
   pool: 'Mã SKU',
@@ -349,4 +431,25 @@ export function nextPolicyCode(keys: readonly string[], today: string): string {
   const re = new RegExp(`^TGS_${mmyy}_([0-9]+)$`, 'i');
   const max = keys.reduce((m, k) => { const x = re.exec(k.trim()); return x ? Math.max(m, Number(x[1])) : m; }, 0);
   return `TGS_${mmyy}_${String(max + 1).padStart(2, '0')}`;
+}
+
+// [2026-11-29 01:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-065: điều kiện kênh bán ⇄ form (chương trình cũ không có điều kiện = Tất cả) (đóng góp)
+/** Form → `conditions.channelKinds` / `conditions.channels`. Chọn kênh mà không chọn mã nào → báo lỗi. */
+export function channelParams(f: Pick<OldForm, 'channelMode' | 'channels'>, problems: string[]): { channelKinds?: string[]; channels?: string[] } {
+  if (f.channelMode === 'offline' || f.channelMode === 'online') return { channelKinds: [f.channelMode] };
+  if (f.channelMode === 'pick') {
+    const codes = [...new Set(f.channels.map((x) => x.trim()).filter(Boolean))];
+    if (!codes.length) { problems.push('Đã chọn "Chọn kênh" nhưng chưa tích kênh bán nào'); return {}; }
+    return { channels: codes };
+  }
+  return {};
+}
+
+/** `conditions` → ô kênh bán của form. */
+export function channelForm(cond: Record<string, unknown>): Pick<OldForm, 'channelMode' | 'channels'> {
+  const codes = (cond.channels as string[] | undefined) ?? [];
+  if (codes.length) return { channelMode: 'pick', channels: codes };
+  const kinds = (cond.channelKinds as string[] | undefined) ?? [];
+  if (kinds.length === 1 && (kinds[0] === 'online' || kinds[0] === 'offline')) return { channelMode: kinds[0], channels: [] };
+  return { channelMode: 'all', channels: [] };
 }

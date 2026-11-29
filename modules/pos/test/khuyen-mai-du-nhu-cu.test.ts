@@ -101,8 +101,9 @@ describe('NT-BH-049 — form kiểu plugin cũ', () => {
   const D0 = '2026-11-27';
   const base = (t: OldForm['type'], p: Partial<OldForm> = {}): OldForm => ({ ...emptyOld(t, D0), key: 'TGS_1127_01', name: 'Thử', ...p });
   const U = { unitName: '', unitRatio: '' };
-  it('chỉ 7 loại plugin cũ cho tạo (5, 2, 1, 10, 13, 14, 15) theo thứ tự ô chọn cũ', () => {
-    expect(OLD_TYPES.map((t) => t.oldId)).toEqual([5, 2, 1, 10, 13, 14, 15]);
+  // [2026-11-29 02:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-064: thêm loại 4 "Theo lô hàng" (khuôn có lọc lô) — 8 loại cũ (đóng góp)
+  it('chỉ các loại plugin cũ cho tạo (5, 2, 1, 4, 10, 13, 14, 15) theo thứ tự ô chọn cũ', () => {
+    expect(OLD_TYPES.map((t) => t.oldId)).toEqual([5, 2, 1, 4, 10, 13, 14, 15]);
   });
   it('Chiết khấu: nhiều dòng, từ SL → bậc theo mã, % / tiền, Tối đa (đ), ĐVT', () => {
     const f = base('ck', { ckRows: [
@@ -151,6 +152,28 @@ describe('NT-BH-049 — form kiểu plugin cũ', () => {
     expect(back.buyRows.map((x) => [x.sku, x.qty])).toEqual([['A', '2'], ['B', '4']]);
     expect(back.giftRows).toHaveLength(2);
     expect(oldFromParams('sale.promo.buy_x_get_y@2', { buy: { items: [{ sku: 'A' }], mode: 'any', qty: 2 }, get: { options: [{ sku: 'Q', qty: 1 }] } }, { key: 'K', today: D0 })).toBeNull();
+  });
+  // [2026-11-29 02:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-063: nhiều combo mua – tặng (đóng góp)
+  it('NT-BH-063 — Mua X tặng Y 2 combo: combos[] + buy/get = combo 1; đọc lại; mã mua trùng giữa combo báo lỗi; combo trống bỏ qua', () => {
+    const r = oldToParams(base('bxgy', {
+      buyRows: [{ sku: 'A', ...U, qty: '2' }], giftRows: [{ sku: 'QA', ...U, qty: '1' }],
+      moreCombos: [{ buyRows: [{ sku: 'B', ...U, qty: '1' }], giftRows: [{ sku: 'QB', ...U, qty: '2' }] }, { buyRows: [{ sku: '', ...U, qty: '1' }], giftRows: [{ sku: '', ...U, qty: '1' }] }],
+    }));
+    expect(r.problems).toEqual([]);
+    expect(r.params.buy).toEqual({ items: [{ sku: 'A', qty: 2 }], mode: 'each' });
+    expect(r.params.combos).toEqual([
+      { buy: { items: [{ sku: 'A', qty: 2 }], mode: 'each' }, get: { options: [{ sku: 'QA', qty: 1 }], choose: 1 } },
+      { buy: { items: [{ sku: 'B', qty: 1 }], mode: 'each' }, get: { options: [{ sku: 'QB', qty: 2 }], choose: 1 } },
+    ]);
+    const back = oldFromParams(r.contract, r.params, { key: 'K', today: D0 })!;
+    expect(back.moreCombos.map((c) => [c.buyRows[0]!.sku, c.giftRows[0]!.qty])).toEqual([['B', '2']]);
+    expect(skusOf(r.contract, r.params)).toEqual(['A', 'B', 'QA', 'QB']);
+    const dup = oldToParams(base('bxgy', { buyRows: [{ sku: 'A', ...U, qty: '1' }], giftRows: [{ sku: 'Q', ...U, qty: '1' }],
+      moreCombos: [{ buyRows: [{ sku: 'A', ...U, qty: '3' }], giftRows: [{ sku: '', ...U, qty: '1' }] }] }));
+    expect(dup.problems.join(' ')).toContain('Mã mua A có ở cả combo 1 và combo 2');
+    expect(dup.problems.join(' ')).toContain('Combo 2 — Chưa nhập quà tặng');
+    const one = oldToParams(base('bxgy', { buyRows: [{ sku: 'A', ...U, qty: '1' }], giftRows: [{ sku: 'Q', ...U, qty: '1' }] }));
+    expect(one.params.combos).toBeUndefined();
   });
   it('Voucher / mã giảm giá: mã khách đọc, % có trần, đơn tối thiểu, tối đa mỗi khách', () => {
     const r = oldToParams(base('voucher', { vcCodes: 'KM10, TET26', vcType: 'percent', vcValue: '10', vcMax: '50000', vcMinOrder: '200000', vcPerCustomer: '2' }));
@@ -211,5 +234,34 @@ describe('NT-BH-049 — mã chương trình tự sinh TGS_<MMYY>_<NN>', () => {
     expect(nextPolicyCode(['TGS_1126_01', 'TGS_1126_07', 'TGS_1026_15', 'KM-TET', 'tgs_1126_03'], '2026-11-28')).toBe('TGS_1126_08');
     expect(nextPolicyCode(['TGS_1126_99'], '2026-11-28')).toBe('TGS_1126_100');
     expect(nextPolicyCode(['TGS_1126_05'], '2026-12-01')).toBe('TGS_1226_01');
+  });
+});
+
+// [2026-11-29 01:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-065: ô Kênh bán của BH18 ⇄ conditions.channelKinds / channels (đóng góp)
+describe('NT-BH-065 — kênh bán (online / offline)', () => {
+  const D0 = '2026-11-29';
+  const ck = (p: Partial<OldForm> = {}): OldForm => ({ ...emptyOld('ck', D0), key: 'TGS_1126_09', name: 'Thử kênh',
+    ckRows: [{ sku: 'A', unitName: '', unitRatio: '', fromQty: '1', pct: '10', amount: '', maxDiscount: '' }], ...p });
+  const cond = (f: OldForm) => (oldToParams(f).params.conditions ?? {}) as Record<string, unknown>;
+  it('Tất cả kênh (mặc định) → không điều kiện kênh; chương trình cũ không có điều kiện đọc ra Tất cả', () => {
+    expect(cond(ck()).channelKinds).toBeUndefined();
+    expect(cond(ck()).channels).toBeUndefined();
+    const r = oldToParams(ck());
+    expect(oldFromParams(r.contract, { ...r.params, conditions: undefined }, { key: 'X', today: D0 })!.channelMode).toBe('all');
+  });
+  it('Chỉ offline / Chỉ online → channelKinds; đọc lại đúng', () => {
+    for (const mode of ['offline', 'online'] as const) {
+      const r = oldToParams(ck({ channelMode: mode }));
+      expect(r.problems).toEqual([]);
+      expect((r.params.conditions as Record<string, unknown>).channelKinds).toEqual([mode]);
+      expect(oldFromParams(r.contract, r.params, { key: 'X', today: D0 })!.channelMode).toBe(mode);
+    }
+  });
+  it('Chọn kênh → channels (bỏ trùng); chưa tích kênh nào → báo lỗi', () => {
+    const r = oldToParams(ck({ channelMode: 'pick', channels: ['ZALO', 'FACEBOOK', 'ZALO'] }));
+    expect((r.params.conditions as Record<string, unknown>).channels).toEqual(['ZALO', 'FACEBOOK']);
+    const back = oldFromParams(r.contract, r.params, { key: 'X', today: D0 })!;
+    expect([back.channelMode, back.channels]).toEqual(['pick', ['ZALO', 'FACEBOOK']]);
+    expect(oldToParams(ck({ channelMode: 'pick', channels: [] })).problems.join(' ')).toContain('chưa tích kênh bán nào');
   });
 });
