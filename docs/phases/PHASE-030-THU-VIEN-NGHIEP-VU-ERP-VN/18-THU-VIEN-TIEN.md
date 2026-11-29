@@ -216,3 +216,32 @@ Ba điều không làm:
   - SC-STD-5 bắt được hai mẫu xấu trong `fixtures/repo-bad`;
   - `npm run typecheck` xanh, selfcheck ĐẠT;
   - CHANGELOG ghi "allocate / schedule / roundMoney vào contracts; roundDong deprecated".
+
+## 9. Bảo toàn số cho kế toán — R-MONEY-7…13
+
+<!-- [2026-11-29 10:05 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-7…13 — chủ chốt bảy nguyên tắc bảo toàn số (2026-11-29: "đồng ý nguyên tắc này, lưu vào open-ketoan và open-silk"); bản gốc ở open-silk docs/R-MONEY.md -->
+
+> **Bản gốc** của bảy luật này ở lõi: [open-silk `docs/R-MONEY.md`](https://github.com/hoanganh8389/open-silk/blob/main/docs/R-MONEY.md) (thư viện tiền và máy kiểm đặt ở lõi). Sửa luật ở đó; mục này chỉ tóm tắt và ghi **phần việc của open-ketoan**.
+> R-MONEY-1…6 (§1 tệp này) giữ nguyên bản gốc ở đây.
+
+| Mã | Luật (tóm tắt) |
+|---|---|
+| R-MONEY-7 | Số đã ghi sổ là nguồn duy nhất: thành tiền làm tròn một lần lúc ghi rồi lưu; màn hình, báo cáo, xuất, feed không tính lại từ đơn giá × số lượng |
+| R-MONEY-8 | Không tính tiền bằng số thực: số nguyên (xu) trong mã, `numeric` trong SQL; cấm `Math.round` / `toFixed` / `parseFloat` / `::float8` trên tiền |
+| R-MONEY-9 | Làm tròn đúng một lần, bằng `roundMoney`; thuế / bảo hiểm / chiết khấu: nhân tỷ lệ rồi làm tròn một lần trên đúng cơ sở tính quy định yêu cầu |
+| R-MONEY-10 | Chênh lệch làm tròn nhìn thấy được: nằm ở một chỗ xác định, đọc được; không lặng lẽ dồn vào một dòng nghiệp vụ |
+| R-MONEY-11 | Bất biến kiểm ngay khi ghi: Σ dòng = tổng chứng từ · Nợ = Có · Σ phân bổ = tổng gốc · tồn số lượng 0 ⇒ giá trị 0; sai ⇒ chặn ghi, lỗi có trường + cách sửa |
+| R-MONEY-12 | Báo cáo cộng từ số đã ghi sổ, bằng `numeric` |
+| R-MONEY-13 | Excel / CSV không đoán định dạng (`1.000.000` ⇒ báo lỗi theo dòng); ô trống ≠ 0; xuất xlsx ô kiểu số thật; xuất CSV chặn chèn công thức |
+
+### 9.1 Phần việc của open-ketoan (chưa nhận — giữ chỗ theo R-FLOW trước khi làm)
+
+| Việc | Luật | Ghi chú |
+|---|---|---|
+| Trình bày chênh lệch làm tròn trên chứng từ / hoá đơn (dòng hay trường riêng) theo quy định | 10 | quyết định nghiệp vụ — kế toán trưởng / chủ chốt |
+| Kết chuyển phần lẻ giá vốn bình quân khi tồn số lượng về 0 | 11 | đi cùng bộ tính giá vốn (§6) |
+| Báo cáo / sổ không tính lại thành tiền từ đơn giá × số lượng; cộng bằng `numeric` | 7, 12 | rà theo từng báo cáo |
+| Hiện thực SC-STD-5 (đặc tả ở [17](17-BO-CHUAN-STD-030.md) STD-030-5) và mở rộng sang `parseFloat` / `::float8` (R-MONEY-8) | 8 | 2026-11-29: chưa thấy mã hiện thực trong `tools/`, `scripts/`, `packages/` của repo này — kiểm ở bộ kiểm chuẩn (bizcity-platform) trước khi viết mới |
+| Feed chứng từ / sổ sang và từ lõi: số thập phân dạng chuỗi nếu chủ chốt phương án C / B của ADR-0009 ở lõi | 13 | chờ chủ chốt ADR-0009 (open-silk) |
+
+Phía lõi đã có / đang làm: kiểm đầu vào / đầu ra số thập phân (`checkDecimal`, `decimalFromDb` — open-silk #97), chặn chèn công thức khi xuất CSV (#93), tổng danh sách bằng `numeric`, bất biến khi ghi chứng từ ở trục chứng từ chung.

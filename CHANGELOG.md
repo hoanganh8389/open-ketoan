@@ -12,6 +12,15 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+### Bảo toàn số cho kế toán — R-MONEY-7…13 (tài liệu) <!-- [2026-11-29 10:05 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-7…13 — mục CHANGELOG -->
+
+- **Thêm:** [PHASE-030 · 18 §9](docs/phases/PHASE-030-THU-VIEN-NGHIEP-VU-ERP-VN/18-THU-VIEN-TIEN.md) — bảy luật bảo toàn số do chủ chốt 2026-11-29 (số đã ghi sổ là nguồn duy nhất; không tính tiền bằng số thực; làm tròn một lần; chênh lệch làm tròn nhìn thấy được; bất biến kiểm ngay khi ghi; báo cáo cộng từ số đã ghi sổ; Excel / CSV không đoán định dạng). Bản gốc ở open-silk `docs/R-MONEY.md`; R-MONEY-1…6 giữ ở §1. Kèm phần việc của open-ketoan (chưa nhận, giữ chỗ theo R-FLOW trước khi làm).
+- **Đổi:** —
+- **Sửa:** —
+- **Thay đổi định khoản:** — (chỉ tài liệu)
+- **Nâng cấp cần làm:** —
+- **Bảo mật:** —
+
 ### BH06 Phiếu xuất điều chỉnh lập ở kế toán — module xuat-dieu-chinh (NT-BH-044) <!-- [2026-11-26 03:10 PM Võ Hoàng] NGHIEM-THU — mục CHANGELOG NT-BH-044 (đóng góp) -->
 
 - **Thêm:** module `xuat-dieu-chinh` (màn BH06 `/app/xuat-dieu-chinh`): danh sách đủ phiếu 0 đ và có giá (kèm phiếu cũ của cầu nối), lập / Lưu nháp / Lưu = ghi sổ và trừ kho, Huỷ (bút toán đảo, lý do bắt buộc), Chép thành phiếu mới, In 02-VT. Quyền `xuat-dieu-chinh:phieu-xem`, `phieu-lap` (gồm `staff` theo chi nhánh được gán), `phieu-huy`. Bản đồ lỗi `PhieuXuatForm.failure-map.json`.
