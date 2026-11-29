@@ -6,23 +6,17 @@
  * Luồng đơn vị (màn này): chọn đơn vị (người bị giới hạn chỉ chọn đơn vị của mình) → danh sách hợp đồng trong phạm vi → chọn dòng: sơ đồ thực hiện.
  * Không thấy đăng ký, hạn mức, công nợ của đơn vị khác; đăng ký cấp trên đã duyệt thì đơn vị con thừa hưởng.
  */
-import { useEffect, useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState, type ReactNode } from 'react';
+import { Navigate } from 'react-router-dom';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { POLICY_LABEL, type Policy, type PolicyKind } from '@bizcity/mua-hang-domain';
-import { PageHeader } from '@/components/PageHeader';
-import { DataGrid, type Column } from '@/components/DataGrid';
-import { ErrorBox, Loading, Modal } from '@/components/ui';
+import { Modal } from '@/components/ui';
 import { XemCot } from '@/components/XemNhom';
 import { FileText, ShoppingCart, Target, Users } from 'lucide-react';
-import { MenuThem } from '@/components/MenuThem';
-import { ChonDonViCay } from '@/components/ChonDonViCay';
-import { useMyBranches } from '@/components/ChiNhanhLamViec';
+import { GoiY } from '@/components/GoiY';
 import { useHoiLyDo } from '@/components/HopLyDo';
 import { useWorkBranch } from '@/lib/workBranch';
-import { useCayDonVi } from '@/lib/cayDonVi';
 import { api, errorText } from '@/lib/api';
-import { useThaoTac } from '@/lib/manHinh';
 import { P, purchaseApi, today, useMuaHang, vnd } from '../du-lieu';
 import { ruleText } from '../chinh-sach/quyTac';
 import { PolicyForm, newPolicy } from '../chinh-sach/PolicyForm';
@@ -31,7 +25,7 @@ import { DangKyForm, type DangKyFormValue } from './DangKyApDung';
 
 type Cs = { id: string; code: string; name: string; kind: string; rule: Record<string, unknown>; scope: Policy['scope']; validFrom?: string; validTo?: string; isActive: boolean; branches?: string[] };
 interface App { id: string; status: string; allocatedValue: number | null; creditLimit: number | null; purchaseLimit: number | null; purchasePeriod: string; orderLimit: number | null; paymentTermDays: number | null; validFrom: string | null; validTo: string | null; policyCodes: string[]; note: string; rejectReason: string }
-interface Row {
+export interface Row {
   code: string; name: string; type: string; partnerCode: string; partnerName: string; startDate: string | null; endDate: string | null; needsRegistration: boolean;
   scopeVia: { code: string; name: string } | null; scopeAll: boolean; brandCount: number; skuCount: number; priceRows: number; priceSkus: number; policyCount: number;
   application: App | null; inherited: (App & { branchCode: string; branchName: string }) | null; received: number; debt: number;
@@ -40,63 +34,16 @@ interface Row {
 
 const dmy = (d: string | null | undefined) => (d ? d.slice(0, 10).split('-').reverse().join('/') : '');
 const TT: Record<string, [string, string]> = { draft: ['Nháp', 'badge-gray'], pending: ['Chờ duyệt', 'badge-info'], approved: ['Đã duyệt', 'badge-ok'] };
-const ttDk = (r: Row): [string, string] => (r.application ? TT[r.application.status] ?? [r.application.status, ''] : r.inherited ? [`Theo ${r.inherited.branchName}`, 'badge-ok'] : r.needsRegistration ? ['Chưa đăng ký', 'badge-bad'] : ['Không yêu cầu', 'badge-info']);
+export const ttDk = (r: Row): [string, string] => (r.application ? TT[r.application.status] ?? [r.application.status, ''] : r.inherited ? [`Theo ${r.inherited.branchName}`, 'badge-ok'] : r.needsRegistration ? ['Chưa đăng ký', 'badge-bad'] : ['Không yêu cầu', 'badge-info']);
 /** Đơn vị được lập chứng từ theo hợp đồng: đăng ký riêng đã duyệt, thừa hưởng cấp trên, hoặc loại hợp đồng không cần đăng ký. */
 const duocDung = (r: Row) => (r.application ? r.application.status === 'approved' : Boolean(r.inherited) || !r.needsRegistration);
 const dkHieuLuc = (r: Row) => (r.application?.status === 'approved' ? r.application : r.inherited);
 const asPolicy = (c: Cs) => c as unknown as Policy;
 
+// [2026-11-30 07:30 AM Nguyễn Văn Thủy] gộp MH37 vào MH29 (hai màn cho cùng hợp đồng bị chê rối): chọn Đơn vị ngay trên danh sách hợp đồng mua hàng (đóng góp)
 export function ChiNhanhHopDongPage() {
-  const navigate = useNavigate();
-  const qc = useQueryClient();
-  const tt = useThaoTac('mua-hang.hop-dong-chi-nhanh');
-  const ttHd = useThaoTac('mua-hang.hop-dong');
-  const mine = useMyBranches();
   const work = useWorkBranch();
-  const cay = useCayDonVi();
-  const [cn, setCn] = useState('');
-  useEffect(() => {
-    if (cn || !cay.ready) return;
-    const ok = (c: string) => Boolean(c) && cay.index.has(c) && (!mine || mine.includes(c));
-    setCn(ok(work) ? work : (mine?.[0] ?? cay.list.find((u) => u.isActive)?.code ?? ''));
-  }, [cay.ready, work]); // eslint-disable-line react-hooks/exhaustive-deps
-  const q = useQuery({ queryKey: ['mua-hang', 'branch-contracts', cn], enabled: Boolean(cn), queryFn: () => api.get<Row[]>(`${P}/branch-contracts`, { branchCode: cn, asOf: today() }) });
-  const [sel, setSel] = useState('');
-  const [tim, setTim] = useState('');
-  const [locDk, setLocDk] = useState('');
-  const ds = (q.data ?? []).filter((r) => (!locDk || ttDk(r)[0] === locDk) && (!tim || `${r.code} ${r.partnerName}`.toLowerCase().includes(tim.toLowerCase())));
-  const row = (q.data ?? []).find((r) => r.code === sel) ?? null;
-  const reload = () => { void qc.invalidateQueries({ queryKey: ['mua-hang', 'branch-contracts'] }); void qc.invalidateQueries({ queryKey: ['mua-hang', 'contract-applications'] }); };
-  const datHang = (r: Row) => navigate(`/mua-hang/tong-hop?moi=order&ncc=${encodeURIComponent(r.partnerCode)}&hd=${encodeURIComponent(r.code)}`);
-  const cols: Column<Row>[] = [
-    { key: 'code', header: 'Số hợp đồng', type: 'code', width: 150, bold: true },
-    { key: 'partnerName', header: 'Nhà cung cấp', width: 240 },
-    { key: 'endDate', header: 'Hiệu lực đến', width: 100, value: (r) => dmy(r.endDate) || 'Không thời hạn' },
-    { key: 'dk', header: 'Tình trạng đăng ký', width: 150, title: 'Đăng ký thực hiện của đơn vị đang xem (hoặc thừa hưởng từ đơn vị cấp trên)', value: (r) => ttDk(r)[0], render: (r) => <span className={`badge ${ttDk(r)[1]}`}>{ttDk(r)[0]}</span> },
-    { key: 'hm', header: 'Hạn mức công nợ', type: 'money', width: 120, title: 'Hạn mức công nợ theo đăng ký thực hiện (riêng hoặc thừa hưởng)', value: (r) => dkHieuLuc(r)?.creditLimit ?? '' },
-    { key: 'received', header: 'Giá trị đã thực hiện (năm)', type: 'money', width: 120, sum: true, title: 'Phiếu nhập − trả đã duyệt của đơn vị theo hợp đồng từ đầu năm (chưa thuế)' },
-    { key: 'debt', header: 'Công nợ phải trả', type: 'money', width: 120, sum: true, title: 'Công nợ còn mở của chứng từ đơn vị theo hợp đồng' },
-  ];
-  return (
-    <>
-      <PageHeader title="Hợp đồng theo đơn vị" code="MH37" helpKey="hop-dong-chi-nhanh" subtitle="Hợp đồng đã phê duyệt trong phạm vi áp dụng của đơn vị: đăng ký thực hiện, chính sách mua hàng, tình hình thực hiện" />
-      <div className="card">
-        <div className="row" style={{ gap: 8, padding: '8px 12px', alignItems: 'center', flexWrap: 'wrap' }}>
-          <label style={{ fontWeight: 600 }}>Đơn vị</label>
-          <ChonDonViCay value={cn} allowed={mine} onChange={(c) => { setCn(c); setSel(''); }} disabled={mine?.length === 1} title={mine?.length === 1 ? 'Người dùng chỉ được phân quyền tại đơn vị này' : undefined} />
-          <input className="input" style={{ width: 300 }} placeholder="Tìm số hợp đồng, nhà cung cấp…" value={tim} onChange={(e) => setTim(e.target.value)} />
-          <span style={{ flex: 1 }} />
-          <label className="muted">Tình trạng đăng ký</label>
-          <select className="select input" style={{ width: 200 }} value={locDk} onChange={(e) => setLocDk(e.target.value)}><option value="">Tất cả</option>{[...new Set((q.data ?? []).map((r) => ttDk(r)[0]))].map((t) => <option key={t} value={t}>{t}</option>)}</select>
-        </div>
-        <ErrorBox error={q.error ? errorText(q.error) : null} />
-        {q.isLoading ? <Loading /> : <DataGrid storageKey="mh37-3" rows={ds} rowKey={(r) => r.code} columns={cols} footerLabel="Cộng" onSelect={(r) => setSel(r?.code ?? '')}
-          rowClassName={(r) => (r.code === sel ? 'is-selected' : !duocDung(r) && !r.application ? 'mh-row-warn' : '')} exportName="hop-dong-theo-don-vi" exportTitle={`HỢP ĐỒNG THEO ĐƠN VỊ ${cn}`} emptyText="Đơn vị chưa có hợp đồng đã phê duyệt trong phạm vi áp dụng" />}
-      </div>
-      {row && <ChiTietApDung key={`${cn}|${row.code}`} row={row} cn={cn} tenCn={cay.index.get(cn)?.name ?? cn} coSua={Boolean(tt.dungLai)} coDuyet={Boolean(ttHd.duyet)}
-        onOpen={() => navigate(`/mua-hang/hop-dong/chi-tiet?so=${encodeURIComponent(row.code)}`)} onOrder={() => datHang(row)} onChanged={reload} />}
-    </>
-  );
+  return <Navigate to={`/mua-hang/hop-dong${work ? `?donvi=${encodeURIComponent(work)}` : ''}`} replace />;
 }
 
 // [2026-11-30 04:30 AM Nguyễn Văn Thủy] GĐ15 theo ảnh mẫu: "Chi tiết áp dụng tại đơn vị" — 4 ô (Phạm vi · Đăng ký · Chính sách · Điều kiện lập đơn mua),
@@ -110,7 +57,7 @@ function O({ icon, ten, nhan, mau, children, onClick, title }: { icon: ReactNode
   );
 }
 
-function ChiTietApDung({ row, cn, tenCn, coSua, coDuyet, onOpen, onOrder, onChanged }: { row: Row; cn: string; tenCn: string; coSua: boolean; coDuyet: boolean; onOpen: () => void; onOrder: () => void; onChanged: () => void }) {
+export function ChiTietApDung({ row, cn, tenCn, coSua, coDuyet, onOpen, onOrder, onChanged }: { row: Row; cn: string; tenCn: string; coSua: boolean; coDuyet: boolean; onOpen: () => void; onOrder: () => void; onChanged: () => void }) {
   const hd = useQuery({ queryKey: ['mua-hang', 'contract', row.code], queryFn: () => purchaseApi.contract(row.code) });
   const [dk, setDk] = useState<DangKyFormValue | null>(null);
   const [xemDk, setXemDk] = useState(false);
@@ -139,29 +86,33 @@ function ChiTietApDung({ row, cn, tenCn, coSua, coDuyet, onOpen, onOrder, onChan
   const moTaDk = hl ? `Hạn mức công nợ ${hl.creditLimit ? vnd(hl.creditLimit) : 'không giới hạn'} · thanh toán ${hl.paymentTermDays ? `${hl.paymentTermDays} ngày` : 'theo hợp đồng'}`
     : a?.rejectReason && a.status === 'draft' ? `Bị từ chối: ${a.rejectReason}` : a?.status === 'pending' ? 'Đang chờ Công ty phê duyệt.' : a ? 'Chưa gửi duyệt.'
     : row.needsRegistration ? 'Đơn vị cần đăng ký và được phê duyệt.' : 'Áp dụng theo điều kiện chung của hợp đồng.';
-  // Nút chính theo tình trạng + quyền
-  const nut: [string, () => void] | null = a?.status === 'pending' ? (coDuyet ? ['Phê duyệt đăng ký', () => lam.mutate({ id: a.id, act: 'approve' })] : ['Xem đăng ký', () => setXemDk(true)])
-    : a?.status === 'draft' ? (coSua ? ['Hoàn thiện đăng ký', () => moDk()] : ['Xem đăng ký', () => setXemDk(true)])
-    : !duocDung(row) ? (coSua && hd.data ? ['Đăng ký thực hiện', () => moDk()] : null)
-    : !coGia ? ['Xem hợp đồng', onOpen]
-    : ['Lập đơn đặt hàng', onOrder];
-  const menu = [
-    { label: 'Mở hợp đồng', onClick: onOpen },
-    { label: 'Danh sách chính sách', onClick: () => setMoCs(true) },
-    ...(a ? [{ label: 'Xem đăng ký thực hiện', onClick: () => setXemDk(true) }] : []),
-    ...(a?.status === 'draft' && coSua ? [{ label: 'Gửi duyệt đăng ký', onClick: () => lam.mutate({ id: a.id, act: 'submit' }) }] : []),
-    ...(a?.status === 'pending' && coDuyet ? [{ label: 'Từ chối đăng ký', onClick: () => void tuChoi() }] : []),
-    ...(!a && row.inherited && coSua && hd.data ? [{ label: 'Đăng ký riêng cho đơn vị', title: `Đơn vị đang áp dụng đăng ký của ${row.inherited.branchName}; đăng ký riêng khi cần hạn mức / thời hạn thanh toán khác`, onClick: () => moDk(true) }] : []),
+  // [2026-11-30 07:30 AM Nguyễn Văn Thủy] không menu ⋯: mọi việc làm được hiện thành nút có chữ (nút chính + nút phụ), tên nút nói đúng việc; gợi ý hiện sẵn theo tình trạng (đóng góp)
+  type Nut = { ten: string; lam: () => void; chinh?: boolean; title?: string };
+  const nuts: Nut[] = [
+    ...(a?.status === 'pending' && coDuyet ? [{ ten: 'Phê duyệt đăng ký', lam: () => lam.mutate({ id: a.id, act: 'approve' }), chinh: true }, { ten: 'Từ chối', lam: () => void tuChoi() }] : []),
+    ...(a?.status === 'draft' && coSua ? [{ ten: 'Gửi duyệt đăng ký', lam: () => lam.mutate({ id: a.id, act: 'submit' }), chinh: true }, { ten: 'Sửa đăng ký', lam: () => moDk() }] : []),
+    ...(!a && !duocDung(row) && coSua && hd.data ? [{ ten: 'Đăng ký thực hiện', lam: () => moDk(), chinh: true }] : []),
+    ...(duocDung(row) && coGia ? [{ ten: 'Lập đơn đặt hàng', lam: onOrder, chinh: true }] : []),
+    ...(a && !(a.status === 'draft' && coSua) ? [{ ten: 'Xem đăng ký', lam: () => setXemDk(true) }] : []),
+    ...(!a && row.inherited && coSua && hd.data ? [{ ten: 'Đăng ký riêng', lam: () => moDk(true), title: `Đơn vị đang áp dụng đăng ký của ${row.inherited.branchName}; đăng ký riêng khi cần hạn mức / thời hạn thanh toán khác` }] : []),
+    { ten: 'Xem chính sách', lam: () => setMoCs(true) },
+    { ten: 'Mở hợp đồng', lam: onOpen },
   ];
+  const goiY = a?.status === 'pending' ? (coDuyet ? <>Đơn vị đã gửi đăng ký. Kiểm tra rồi bấm <b>Phê duyệt đăng ký</b> (hoặc <b>Từ chối</b>, nhập lý do).</> : <>Đăng ký đang chờ Công ty phê duyệt. Duyệt xong mới lập được đơn đặt hàng.</>)
+    : a?.status === 'draft' ? <>Đăng ký đang ở dạng nháp{a.rejectReason ? <> (bị từ chối: {a.rejectReason})</> : null}. Bấm <b>Sửa đăng ký</b> nếu cần đổi hạn mức, rồi <b>Gửi duyệt đăng ký</b>.</>
+    : !duocDung(row) ? <>Đơn vị chưa đăng ký thực hiện hợp đồng này. Bấm <b>Đăng ký thực hiện</b>, nhập hạn mức (nếu có) rồi gửi duyệt; Công ty duyệt xong mới lập được đơn đặt hàng.</>
+    : !coGia ? <>Đơn vị đã được áp dụng hợp đồng nhưng hợp đồng <b>chưa có giá mua</b>. Mở hợp đồng › thẻ Giá và chính sách để thiết lập giá.</>
+    : row.inherited && !a ? <>Đơn vị đang dùng đăng ký của <b>{row.inherited.branchName}</b> (đơn vị cấp trên). Có thể <b>Lập đơn đặt hàng</b> ngay.</>
+    : <>Đơn vị đủ điều kiện mua theo hợp đồng. Bấm <b>Lập đơn đặt hàng</b>: giá, chiết khấu tự lấy theo hợp đồng.</>;
   return (
     <div className="card" style={{ marginTop: 10, padding: 12 }}>
       {lyDo.hop}
-      <div className="row" style={{ gap: 8, alignItems: 'center', marginBottom: 10, flexWrap: 'wrap' }}>
-        <b style={{ fontSize: 15 }}>Chi tiết áp dụng tại đơn vị</b><span className="muted">|</span><span><b>{row.code}</b> — {row.partnerName}</span>
+      <div className="row" style={{ gap: 8, alignItems: 'center', marginBottom: 8, flexWrap: 'wrap' }}>
+        <b style={{ fontSize: 15 }}>Áp dụng tại {tenCn}</b><span className="muted">|</span><span>Hợp đồng <b>{row.code}</b> — {row.partnerName}</span>
         <span style={{ flex: 1 }} />
-        {nut && <button type="button" className="btn btn-primary" disabled={lam.isPending} onClick={nut[1]}>{nut[0]}</button>}
-        <MenuThem items={menu} />
+        {nuts.map((n) => <button key={n.ten} type="button" className={`btn btn-sm ${n.chinh ? 'btn-primary' : ''}`} title={n.title} disabled={lam.isPending} onClick={n.lam}>{n.ten}</button>)}
       </div>
+      <GoiY style={{ marginBottom: 10 }}>{goiY}</GoiY>
       {bao && <div className="alert alert-info" style={{ marginBottom: 8 }}>{bao}</div>}
       <div className="ad-luoi">
         <O icon={<Target size={22} />} ten="Phạm vi áp dụng" nhan={row.scopeVia ? `Theo ${row.scopeVia.name}` : row.scopeAll ? 'Toàn hệ thống' : 'Thuộc phạm vi'} mau="badge-ok">

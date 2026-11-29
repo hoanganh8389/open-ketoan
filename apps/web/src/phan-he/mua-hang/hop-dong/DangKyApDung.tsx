@@ -11,7 +11,6 @@ import { P, vnd, type ContractRow } from '../du-lieu';
 import { ghiLoiForm } from '@/lib/kiemForm';
 import { useHoiLyDo } from '@/components/HopLyDo';
 import { XemCot } from '@/components/XemNhom';
-import { MenuThem } from '@/components/MenuThem';
 import { ChonDonViCay } from '@/components/ChonDonViCay';
 import { useCayDonVi } from '@/lib/cayDonVi';
 import { useWorkBranch } from '@/lib/workBranch';
@@ -79,17 +78,17 @@ export function DangKyApDung({ contract, coSua, coDuyet }: { contract: ContractR
       {/* [2026-11-30 06:30 AM Nguyễn Văn Thủy] GĐ15 §4.5: bảng gọn (Đơn vị · Giá trị phân bổ · Hạn mức công nợ · Tình trạng), MỘT nút theo tình trạng + quyền,
           việc khác vào ⋯; chi tiết (hạn mức bổ sung, thời hạn thanh toán, chính sách, lịch sử duyệt) xem khi bấm dòng (đóng góp) */}
       <table className="mh-mini" style={{ width: '100%' }}>
-        <thead><tr><th>Đơn vị</th><th className="num" title="Giá trị chưa thuế phân bổ cho đơn vị">Giá trị phân bổ</th><th className="num" title="Dư nợ phải trả tối đa của đơn vị theo hợp đồng">Hạn mức công nợ</th><th>Tình trạng đăng ký</th><th style={{ width: 210 }} /></tr></thead>
+        <thead><tr><th>Đơn vị</th><th className="num" title="Giá trị chưa thuế phân bổ cho đơn vị">Giá trị phân bổ</th><th className="num" title="Dư nợ phải trả tối đa của đơn vị theo hợp đồng">Hạn mức công nợ</th><th>Tình trạng đăng ký</th><th style={{ width: 300 }} /></tr></thead>
         <tbody>
           {rows.map((d) => {
             const nut: [string, () => void] | null = d.status === 'draft' && coSua ? ['Gửi duyệt', () => void chuyen(d, 'submit')]
               : d.status === 'pending' && coDuyet ? ['Phê duyệt', () => void chuyen(d, 'approve')] : null;
             const menu = [
-              { label: 'Xem chi tiết', onClick: () => setXem(d) },
+              ...(d.status === 'draft' && coSua ? [] : [{ label: 'Xem', onClick: () => setXem(d) }]),
               ...(d.status === 'draft' && coSua ? [{ label: 'Sửa', onClick: () => setMo({ ...d }) }] : []),
               ...(d.status === 'pending' && coDuyet ? [{ label: 'Từ chối', onClick: () => void chuyen(d, 'reject') }] : []),
-              ...(coSua && d.status !== 'cancelled' && choLap ? [{ label: 'Sao chép cho đơn vị khác', title: 'Lập đăng ký cho đơn vị khác với cùng cấu hình (không chép chứng từ, công nợ, lịch sử)', onClick: () => setMo(moiTu(d)) }] : []),
-              ...(((coSua && (d.status === 'draft' || d.status === 'pending')) || (coDuyet && d.status === 'approved')) ? [{ label: 'Huỷ đăng ký', onClick: () => void chuyen(d, 'cancel') }] : []),
+              ...(coSua && d.status === 'approved' && choLap ? [{ label: 'Sao chép', title: 'Lập đăng ký cho đơn vị khác với cùng cấu hình (không chép chứng từ, công nợ, lịch sử)', onClick: () => setMo(moiTu(d)) }] : []),
+              ...(((coSua && (d.status === 'draft' || d.status === 'pending')) || (coDuyet && d.status === 'approved')) ? [{ label: 'Huỷ', onClick: () => void chuyen(d, 'cancel') }] : []),
             ];
             return (
               <tr key={d.id} style={{ cursor: 'pointer', ...(d.status === 'cancelled' ? { opacity: 0.55 } : {}) }} title="Nhấp đúp để xem chi tiết" onDoubleClick={() => setXem(d)}>
@@ -100,7 +99,7 @@ export function DangKyApDung({ contract, coSua, coDuyet }: { contract: ContractR
                 <td style={{ whiteSpace: 'nowrap', textAlign: 'right' }} onDoubleClick={(e) => e.stopPropagation()}>
                   <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
                     {nut && <button className="btn btn-xs btn-primary" disabled={lam.isPending} onClick={nut[1]}>{nut[0]}</button>}
-                    <MenuThem items={menu} />
+                    {menu.map((m) => <button key={m.label} type="button" className="btn btn-xs" title={'title' in m ? m.title : undefined} onClick={m.onClick}>{m.label}</button>)}
                   </span>
                 </td>
               </tr>

@@ -12,8 +12,8 @@ import type { Db } from '../../db/client.js';
 export interface BranchTree { up: (code: string) => string[]; down: (code: string) => string[]; name: (code: string) => string }
 
 export async function branchTree(trx: Db, tenantId: string): Promise<BranchTree> {
-  // Cây cơ cấu (unit_parent_id, màn DM16); đơn vị chưa gắn cây thì theo cha cũ (parent_id: cửa hàng → kho tổng).
-  const rows = (await sql<{ id: string; code: string; name: string; parent_id: string | null }>`SELECT id::text, code, name, COALESCE(unit_parent_id, parent_id)::text AS parent_id FROM branches WHERE tenant_id = ${tenantId}`.execute(trx)).rows;
+  // Đúng MỘT cây với giao diện: cơ cấu tổ chức (unit_parent_id, màn DM16). Không lấy parent_id (cửa hàng → kho tổng) — khác cây hiển thị, làm thừa hưởng sai.
+  const rows = (await sql<{ id: string; code: string; name: string; parent_id: string | null }>`SELECT id::text, code, name, unit_parent_id::text AS parent_id FROM branches WHERE tenant_id = ${tenantId}`.execute(trx)).rows;
   const byId = new Map(rows.map((r) => [String(r.id), r]));
   const parent = new Map<string, string>();
   const kids = new Map<string, string[]>();
