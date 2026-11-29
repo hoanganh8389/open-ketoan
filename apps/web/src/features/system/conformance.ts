@@ -1,8 +1,8 @@
-// [2026-11-02 03:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-020 — S020-20 / S020-21: kiểu, hook, nhãn 6 trạng thái và "Việc cần làm" dùng chung cho màn Kiểm chuẩn (HT06), Hồ sơ kế toán (HT07), cảnh báo ở màn lập chứng từ và khoá kỳ.
+// [2026-11-02 03:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-020 — S020-20 / S020-21: kiểu, hook, nhãn 6 trạng thái và "Nghiệp vụ cần xử lý" dùng chung cho màn Kiểm chuẩn (HT06), Hồ sơ kế toán (HT07), cảnh báo ở màn lập chứng từ và khoá kỳ.
 // [2026-11-02 05:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-020 — ADR-0016: kiểu + hook cho duyệt rulepack tại bản cài (useRulepacks), cơ sở duyệt của ca / lượt.
 /**
  * Dữ liệu Kiểm chuẩn phía giao diện (ADR-0012). Nhãn trạng thái luôn có CHỮ, không chỉ màu; không có điểm % (T5).
- * "Việc cần làm" chỉ là link sang màn thao tác sẵn có — không có nút nào sửa sổ, tắt kiểm hay "bỏ qua" (20-KIEN-TRUC §5).
+ * "Nghiệp vụ cần xử lý" chỉ là link sang màn thao tác sẵn có — không có nút nào sửa sổ, tắt kiểm hay "bỏ qua" (20-KIEN-TRUC §5).
  */
 // [2026-11-02 08:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-022 — W1: Advisory kèm remedy.
 import { useQuery } from '@tanstack/react-query';
@@ -73,17 +73,17 @@ export interface Todo { label: string; path: string }
 const PROFILE: Todo = { label: 'Hồ sơ kế toán', path: '/he-thong/ho-so-ke-toan' };
 const CLOSE: Todo[] = [{ label: 'Tính giá vốn', path: '/nghiep-vu/tinh-gia-von' }, { label: 'Kết chuyển', path: '/nghiep-vu/ket-chuyen' }, { label: 'Khoá kỳ', path: '/cau-hinh/ky-ke-toan' }];
 
-/** Việc cần làm theo mã cảnh báo (mã tự chẩn đoán, docs/ops/DIAGNOSTICS.md §2). */
+/** Nghiệp vụ cần xử lý theo mã cảnh báo (mã tự chẩn đoán, docs/ops/DIAGNOSTICS.md §2). */
 export const TODO_BY_CODE: Record<string, Todo[]> = {
   PROFILE_DECLARED: [{ ...PROFILE, label: 'Khai hồ sơ kế toán' }],
   PROFILE_PACK_REGIME: [PROFILE],
   EVENT_PENDING_AGE: [{ label: 'Định khoản tự động (ACC14)', path: '/chung-tu' }],
-  TAX_INPUT_NO_INVOICE: [{ label: 'Hoá đơn đầu vào của NCC', path: '/mua-hang/hoa-don-ncc' }],
+  TAX_INPUT_NO_INVOICE: [{ label: 'Hoá đơn đầu vào', path: '/mua-hang/hoa-don-ncc' }],
   INVENTORY_NEGATIVE: [{ label: 'Nhập xuất tồn', path: '/bao-cao/nhap-xuat-ton' }],
   PERIOD_CLOSE_OPEN: CLOSE,
 };
 
-/** Việc cần làm theo ca (tiền tố id ca). Ca lớp Module: lỗi sổ báo nhóm Lõi, không có màn tự sửa. */
+/** Nghiệp vụ cần xử lý theo ca (tiền tố id ca). Ca lớp Module: lỗi sổ báo nhóm Lõi, không có màn tự sửa. */
 export function todoForCase(id: string): Todo[] {
   if (id.startsWith('vn.accounting-regimes-vn.')) return [PROFILE];
   if (id.startsWith('vn.enterprise-period-vn.input_vat.')) return TODO_BY_CODE.TAX_INPUT_NO_INVOICE!;

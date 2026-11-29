@@ -53,7 +53,7 @@ export function ChinhSachPage() {
   // Thay đổi gần nhất của từng chính sách (nhật ký: ai, lúc nào, đổi gì).
   const logs = useQuery({ queryKey: ['mua-hang', 'history', 'policies'], queryFn: () => purchaseApi.history({}) });
   const lastLog = useMemo(() => { const m = new Map<string, LogRow>(); for (const l of logs.data ?? []) if ((l.event === 'policy_changed' || l.event === 'policy_created') && !m.has(l.docNo)) m.set(l.docNo, l); return m; }, [logs.data]);
-  const stateOf = (p: Policy) => (!p.isActive ? 'Tắt' : p.validTo && p.validTo < now ? 'Hết hiệu lực' : p.validFrom && p.validFrom > now ? 'Chưa tới hiệu lực' : 'Đang áp');
+  const stateOf = (p: Policy) => (!p.isActive ? 'Tắt' : p.validTo && p.validTo < now ? 'Hết hiệu lực' : p.validFrom && p.validFrom > now ? 'Chưa tới hiệu lực' : 'Đang áp dụng');
   const rows: Row[] = useMemo(() => (data?.policies ?? [])
     .filter((p) => (!kind || p.kind === kind) && (!partner || p.scope.partnerCode === partner) && (!state || stateOf(p) === state)
       && (!apply || apRieng(p) === apply) && (!repeat || congDon(p) === repeat))
@@ -75,7 +75,7 @@ export function ChinhSachPage() {
     { key: 'scope', header: 'Phạm vi khác', width: 150, value: (r) => [r.scope.brandCode && `Nhãn ${r.scope.brandCode}`, r.scope.sku && `Mã ${r.scope.sku}`, (scopeBranches(r.scope).length === 1 ? names.branchName(scopeBranches(r.scope)[0]!) : scopeBranches(r.scope).length ? `${scopeBranches(r.scope).length} chi nhánh: ${scopeBranches(r.scope).join(', ')}` : '')].filter(Boolean).join(' · ') },
     { key: 'validFrom', header: 'Hiệu lực từ', width: 90, value: (r) => dmy(r.validFrom) },
     { key: 'validTo', header: 'Đến', width: 90, value: (r) => dmy(r.validTo) },
-    { key: 'state', header: 'Trạng thái', width: 110, render: (r) => <span className={`badge ${r.state === 'Đang áp' ? 'badge-ok' : r.state === 'Hết hiệu lực' ? 'badge-warn' : 'badge-gray'}`}>{r.state}</span>, value: (r) => r.state },
+    { key: 'state', header: 'Trạng thái', width: 110, render: (r) => <span className={`badge ${r.state === 'Đang áp dụng' ? 'badge-ok' : r.state === 'Hết hiệu lực' ? 'badge-warn' : 'badge-gray'}`}>{r.state}</span>, value: (r) => r.state },
     { key: 'code', header: 'Mã chính sách', type: 'code', width: 150 },
     { key: 'name', header: 'Tên', width: 260 },
     { key: 'createdBy', header: 'Người tạo', width: 110 },
@@ -97,9 +97,9 @@ export function ChinhSachPage() {
           <select className="select input" style={{ width: 230 }} value={kind} onChange={(e) => setKind(e.target.value as PolicyKind | '')}><option value="">Mọi loại chính sách</option>{ALL_KINDS.map((k) => <option key={k} value={k}>{POLICY_LABEL[k]}</option>)}</select>
           <select className="select input" style={{ width: 215 }} value={apply} onChange={(e) => setApply(e.target.value)} title="Áp riêng: mã nhận chương trình thì không nhận chương trình khác; áp đồng thời: cộng với các chương trình khác"><option value="">Áp riêng / đồng thời: tất cả</option><option value="Áp riêng">☑ Áp riêng</option><option value="Áp đồng thời">☐ Áp đồng thời</option><option value="Theo dòng">◪ Theo dòng</option></select>
           <select className="select input" style={{ width: 175 }} value={repeat} onChange={(e) => setRepeat(e.target.value)} title="Cộng dồn: đủ điều kiện mấy lần hưởng mấy lần (mua X tặng Y, CK số tiền có mức tổng đơn)"><option value="">Cộng dồn: tất cả</option><option value="Cộng dồn">☑ Cộng dồn</option><option value="Một lần">☐ Chỉ một lần</option><option value="Theo dòng">◪ Theo dòng</option></select>
-          <select className="select input" style={{ width: 170 }} value={state} onChange={(e) => setState(e.target.value)}><option value="">Mọi trạng thái</option><option>Đang áp</option><option>Hết hiệu lực</option><option>Chưa tới hiệu lực</option><option>Tắt</option></select>
+          <select className="select input" style={{ width: 170 }} value={state} onChange={(e) => setState(e.target.value)}><option value="">Mọi trạng thái</option><option>Đang áp dụng</option><option>Hết hiệu lực</option><option>Chưa tới hiệu lực</option><option>Tắt</option></select>
           {tt.them && <button className="btn btn-sm btn-primary" onClick={() => setEditing(newPolicy(kind || 'trade_discount', partner ? { partnerCode: partner } : {}))}>+ Thêm chính sách</button>}
-          <span className="muted" style={{ fontSize: 12 }}>{rows.length} chính sách · mới nhất ở trên · bấm đúp để xem / sửa</span>
+          <span className="muted" style={{ fontSize: 12 }}>{rows.length} chính sách · mới nhất ở trên · nhấp đúp để xem chi tiết</span>
           {partner && <Link className="btn btn-sm" to={`/mua-hang/nha-cung-cap/${encodeURIComponent(partner)}`}>Mở hồ sơ NCC →</Link>}
           <Link className="btn btn-sm" to="/mua-hang/chi-tiet-chinh-sach" title="Trải từng dòng ưu đãi: từng mã hàng, từng bậc, từng chi nhánh">Xem chi tiết từng dòng (MH14) →</Link>
           <button type="button" className="btn btn-sm" onClick={() => setHint(!hint)}>{hint ? 'Ẩn' : 'Xem'} ý nghĩa các loại</button>
@@ -109,7 +109,7 @@ export function ChinhSachPage() {
         {isLoading || !data ? <Loading /> : (
           <DataGrid storageKey="mh-chinh-sach-v3" exportName="chinh-sach-mua-hang" exportTitle="CHÍNH SÁCH MUA HÀNG"
             rows={rows} rowKey={(r) => r.id} columns={columns} onRowDoubleClick={(r) => setEditing(r)}
-            rowClassName={(r) => `${r.code === justSaved ? 'mh-row-new' : ''} ${r.state === 'Đang áp' ? '' : 'muted'}`} footerLabel={false} emptyText="Chưa có chính sách khớp bộ lọc" />
+            rowClassName={(r) => `${r.code === justSaved ? 'mh-row-new' : ''} ${r.state === 'Đang áp dụng' ? '' : 'muted'}`} footerLabel={false} emptyText="Chưa có chính sách khớp bộ lọc" />
         )}
       </div>
       {editing && <PolicyForm value={editing} all={data?.policies ?? []} onClose={() => setEditing(null)} onSaved={(code, stay) => { if (!stay) setEditing(null); setJustSaved(code); void refresh(); }} />}

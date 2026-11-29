@@ -265,3 +265,16 @@ Cột *Nguồn*:
 - Đổi tên hiển thị đồng bộ trong một đợt cho Hợp đồng và Mua hàng: menu, tên màn, thẻ, trường, nút, trạng thái, thông báo, tooltip, cột, báo cáo, mẫu in, Excel, hướng dẫn. Sau đó mới tới các phân hệ khác.
 - Không đổi database, mã màn, API, mã trạng thái.
 - Sau mỗi đợt, rà toàn bộ chuỗi hiển thị còn sót tên cũ theo cột *Tên cũ thay thế* ở mục 2, và cập nhật tài liệu hướng dẫn `docs/huong-dan`.
+
+## 6. Tình trạng áp dụng
+
+**Đợt 1 (30/11/2026) — Hợp đồng, Mua hàng: đã áp dụng.** Các điểm ở mục 4 chốt như sau:
+
+1. MH37: *Hợp đồng theo đơn vị*.
+2. Thẻ 2 của hợp đồng: *Giá và chính sách* (tên ngắn cho thẻ).
+3. *Trả lại hàng mua*.
+4. *Tài liệu thiết kế dữ liệu mua hàng* (MH13) và *Công cụ quản trị hệ thống*.
+
+Bổ sung trong đợt: *Nạp* → *Làm mới* (nút chung mọi màn), *chưa khai* → *chưa thiết lập*, *bấm để / bấm đúp* → *chọn để / nhấp đúp*, cột ngày kết thúc hợp đồng → *Hiệu lực đến*, mức kiểm soát *Không kiểm soát / Cảnh báo / Chặn phê duyệt*.
+
+Đợt sau: các phân hệ còn lại (Bán hàng, Kho, Tiền, Tổng hợp, Danh mục) theo cùng bảng đối chiếu.

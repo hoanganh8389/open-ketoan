@@ -1,6 +1,6 @@
 /**
  * Chọn KHO của chi nhánh cho phiếu hàng (đầu phiếu, mọi dòng đi theo). Chỉ kho đang dùng của chi nhánh đang chọn; tự chọn kho
- * mặc định khi đổi chi nhánh / chưa chọn. Chi nhánh chưa khai kho (DM12) → để trống = kho mặc định (sổ kho tự gán).
+ * mặc định khi đổi chi nhánh / chưa chọn. Chi nhánh chưa thiết lập kho (DM12) → để trống = kho mặc định (sổ kho tự gán).
  */
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -27,18 +27,18 @@ export function useKho() {
 }
 
 /** Kho mặc định của chi nhánh — cùng luật với máy chủ (modules/warehouses/default-warehouse.ts): kho đánh dấu mặc định; chi nhánh
- *  chỉ có một kho đang dùng thì kho đó; chưa khai kho → undefined. */
+ *  chỉ có một kho đang dùng thì kho đó; chưa thiết lập kho → undefined. */
 export const defaultKhoOf = (all: KhoOption[], branchCode?: string) => {
   const ws = all.filter((w) => w.branchCode === branchCode && w.isActive);
   return ws.find((w) => w.isDefault) ?? (ws.length === 1 ? ws[0] : undefined);
 };
-/** Mã kho THẬT của phiếu / dòng: có ghi → mã đó; trống → kho mặc định của chi nhánh; chi nhánh chưa khai kho → ''. */
+/** Mã kho THẬT của phiếu / dòng: có ghi → mã đó; trống → kho mặc định của chi nhánh; chi nhánh chưa thiết lập kho → ''. */
 export const khoCodeOf = (all: KhoOption[], branchCode?: string, code?: string) => code || defaultKhoOf(all, branchCode)?.code || '';
-/** "mã · tên" của kho thật (trống = kho mặc định của chi nhánh); chi nhánh chưa khai kho → "mặc định (chưa khai kho)". */
+/** "mã · tên" của kho thật (trống = kho mặc định của chi nhánh); chi nhánh chưa thiết lập kho → "mặc định (chưa thiết lập kho)". */
 export const khoFullLabel = (all: KhoOption[], branchCode?: string, code?: string) => {
   const c = khoCodeOf(all, branchCode, code);
   const w = all.find((x) => x.code === c && x.branchCode === branchCode) ?? all.find((x) => x.code === c);
-  return c ? `${c}${w ? ` · ${w.name}` : ''}` : 'mặc định (chưa khai kho)';
+  return c ? `${c}${w ? ` · ${w.name}` : ''}` : 'mặc định (chưa thiết lập kho)';
 };
 
 export function ChonKho(props: { branchCode: string; value: string; onChange: (code: string, ownerBranch?: string) => void; disabled?: boolean; avoid?: string; /** Nghiệp vụ: chỉ hiện kho thuộc loại dùng được, tự chọn theo loại ưu tiên. */ op?: string; /** [2026-11-21 Nguyễn Văn Thủy] gồm cả kho của mọi chi nhánh con (đệ quy), nhóm theo chi nhánh; onChange trả thêm chi nhánh sở hữu kho (đóng góp) */ conCua?: boolean }) {
@@ -81,7 +81,7 @@ function ChonKhoO({ branchCode, value, onChange, disabled, avoid, op, conCua }: 
     if ((pick?.code ?? '') !== value) onChange(pick?.code ?? '');
   }, [branchCode, all.length, avoid, allowed?.join()]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!branchCode) return <select className="select input" disabled><option>— chọn chi nhánh trước —</option></select>;
-  if (!list.length && !khoCon.length) return <select className="select input" disabled title="Khai kho cho chi nhánh ở Danh mục kho (DM12)"><option>chi nhánh chưa khai kho</option></select>;
+  if (!list.length && !khoCon.length) return <select className="select input" disabled title="Khai kho cho chi nhánh ở Danh mục kho (DM12)"><option>chi nhánh chưa thiết lập kho</option></select>;
   // [2026-11-21 12:00 AM Nguyễn Văn Thủy] MH — ô gõ tìm (mã kho, tên kho, mã / tên chi nhánh), kho xếp theo cây chi nhánh: chi nhánh đang chọn trước, chi nhánh con thụt vào (đóng góp)
   const items = [
     ...list.map((w) => ({ code: w.code, name: `${w.name}${allowed && w.typeCode ? ` (${w.typeCode})` : ''}`, hint: khoCon.length ? branchCode : (w.isDefault ? 'mặc định' : undefined), level: 1, strong: w.code === def?.code })),

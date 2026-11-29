@@ -36,7 +36,7 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
   const [to, setTo] = useState(embedded || new URLSearchParams(window.location.search).get('tinh-trang') ? '' : today());
   const [partner, setPartner] = useState(embedPartner ?? '');
   const [params] = useSearchParams();
-  // ?tinh-trang=chua_nhan_dien|chua_co_phieu|lech|khop (mở từ Việc cần làm / sơ đồ quy trình).
+  // ?tinh-trang=chua_nhan_dien|chua_co_phieu|lech|khop (mở từ Nghiệp vụ cần xử lý / sơ đồ quy trình).
   const [state, setState] = useState<'' | InvoiceState>(embedded ? '' : (params.get('tinh-trang') as InvoiceState | null) ?? '');
   const [open, setOpen] = useState<{ id?: string } | null>(null);
   const [importMode, setImportMode] = useState<'excel' | 'scan' | null>(null);
@@ -90,7 +90,7 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
   const chip = (s: InvoiceState) => <button key={s} type="button" className={`btn btn-sm ${state === s ? 'btn-primary' : ''}`} title={STATE_LABEL[s][2]} onClick={() => setState(state === s ? '' : s)}>{STATE_LABEL[s][0]} ({count(s)})</button>;
   return (
     <>
-      {!embedded && <PageHeader title="Hoá đơn đầu vào của NCC" code="MH22" helpKey="mua-hang-hoa-don-ncc"
+      {!embedded && <PageHeader title="Hoá đơn đầu vào" code="MH22" helpKey="mua-hang-hoa-don-ncc"
         subtitle="Lưu hoá đơn NCC gửi (gõ tay, Excel, quét ảnh / PDF), nhận diện mã hàng bên mình, đối soát với phiếu nhập cùng số hoá đơn" />}
       <div className={embedded ? '' : 'card'}>
         <div className="filters">

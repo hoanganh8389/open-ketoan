@@ -70,7 +70,7 @@ export function NhaCungCapPage() {
     { key: 'dueSoon', header: 'Sắp đến hạn', type: 'money', width: 110, sum: true },
     { key: 'creditLimit', header: 'Hạn mức', type: 'money', width: 120, value: (r) => r.creditLimit ?? undefined },
     { key: 'used', header: 'Đã dùng hạn mức', width: 150, title: 'Hạn mức khai ở đơn vị mẹ, tích "Áp cho cả đơn vị con": cả nhóm dùng chung — số đã dùng là của cả nhóm', value: (r) => (r.creditLimit ? Math.round((r.creditUsed / r.creditLimit) * 100) : undefined), render: (r) => r.creditLimit ? <span className={r.creditUsed > r.creditLimit ? 'mh-bad' : r.creditUsed > r.creditLimit * 0.9 ? 'mh-warn' : ''} title={r.creditPool ? `Hạn mức chung cả nhóm ${r.creditPool}` : undefined}>{Math.round((r.creditUsed / r.creditLimit) * 100)}% · còn {vnd(r.creditLimit - r.creditUsed)}{r.creditPool ? ' · chung nhóm' : ''}</span> : <span className="muted">—</span> },
-    { key: 'term', header: 'Điều khoản thanh toán', width: 280, render: (r) => r.term || <span className="muted">chưa khai</span>, value: (r) => r.term },
+    { key: 'term', header: 'Điều khoản thanh toán', width: 280, render: (r) => r.term || <span className="muted">chưa thiết lập</span>, value: (r) => r.term },
     { key: 'policies', header: 'Số chính sách', type: 'number', width: 90 },
     { key: 'contractTo', header: 'Hợp đồng đến', width: 110, value: (r) => dmy(r.contractTo), render: (r) => r.contractTo ? <span className={r.contractTo < today() ? 'mh-bad' : soon(r.contractTo) ? 'mh-warn' : ''}>{dmy(r.contractTo)}</span> : r.contractNo ? 'không thời hạn' : <span className="muted">—</span> },
     { key: 'openOrders', header: 'Đơn đang mở', type: 'number', width: 90 },
@@ -97,7 +97,7 @@ export function NhaCungCapPage() {
           <div style={{ width: 280 }}><PartnerPicker kind="supplier" value={pick} onChange={(c) => { setPick(c); if (c) open(c); }} placeholder="Mở NCC: gõ mã hoặc tên" /></div>
           <button className="btn btn-sm btn-primary" onClick={() => setAdding(true)}>+ Thêm nhà cung cấp</button>
           <label className="checkbox" title="Nhà cung cấp có đơn vị mẹ và chi nhánh: chi nhánh xếp ngay dưới đơn vị mẹ, cuối nhóm có dòng Cộng nhóm (nợ, quá hạn, hạn mức chung của cả nhóm)"><input type="checkbox" checked={gop} onChange={(e) => setGop(e.target.checked)} /> Xem theo nhóm mẹ – chi nhánh{nhomCount ? ` (${nhomCount} nhóm)` : ''}</label>
-          <span className="muted" style={{ fontSize: 12 }}>{flat.length} nhà cung cấp · bấm đúp một dòng để mở hồ sơ</span>
+          <span className="muted" style={{ fontSize: 12 }}>{flat.length} nhà cung cấp · nhấp đúp vào dòng để mở hồ sơ</span>
         </div>
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : (

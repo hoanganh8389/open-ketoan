@@ -53,7 +53,7 @@ export function KiemKePage() {
           <div className="row ck-toolbar">
             {tt.them && <button className="btn btn-sm btn-primary" onClick={() => { setEditing(emptyDoc()); setFormKey((k) => k + 1); }} title="Lập biên bản kiểm kê mới — chi nhánh đang làm việc, ngày hôm nay">+ Thêm</button>}
             <button className="btn btn-sm" disabled={!sel} onClick={() => sel && void open(sel)}>Mở</button>
-            <button className="btn btn-sm btn-nap" onClick={() => void q.refetch()} title="Nạp lại dữ liệu mới nhất từ máy chủ"><RefreshCw size={14} /> Nạp</button>
+            <button className="btn btn-sm btn-nap" onClick={() => void q.refetch()} title="Làm mới dữ liệu từ máy chủ"><RefreshCw size={14} /> Làm mới</button>
             <button className="btn btn-sm" onClick={() => exportRef.current?.()}>Xuất Excel</button>
           </div>
           <ErrorBox error={q.error ? errorText(q.error) : null} />

@@ -1,4 +1,4 @@
-// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ5 tài liệu 30: bước Đăng ký áp dụng của hợp đồng — từng đơn vị đăng ký giá trị phân bổ, hạn mức công nợ
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ5 tài liệu 30: bước Đăng ký thực hiện của hợp đồng — từng đơn vị đăng ký giá trị phân bổ, hạn mức công nợ
 // (kỳ tuần / tháng), hạn thanh toán, chính sách trong khung HO, thời gian áp dụng; Sao chép từ đơn vị; Gửi duyệt · HO Duyệt · Từ chối · Huỷ (đóng góp)
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -56,7 +56,7 @@ export function DangKyApDung({ contract, coSua, coDuyet }: { contract: ContractR
     <div>
       {lyDo.hop}
       <div className="row" style={{ gap: 8, alignItems: 'center', marginBottom: 8, flexWrap: 'wrap' }}>
-        {coSua && <button className="btn btn-primary btn-sm" disabled={!choLap} title={choLap ? 'Đơn vị đăng ký áp dụng hợp đồng này' : 'Hợp đồng đã thanh lý / huỷ'} onClick={() => setMo(moiTu())}><Plus size={13} /> Đăng ký đơn vị</button>}
+        {coSua && <button className="btn btn-primary btn-sm" disabled={!choLap} title={choLap ? 'Đơn vị đăng ký áp dụng hợp đồng này' : 'Hợp đồng đã thanh lý / huỷ'} onClick={() => setMo(moiTu())}><Plus size={13} /> Đăng ký thực hiện</button>}
         {coSua && contract.branchCodes.length > 0 && <button className="btn btn-sm" disabled={!choLap || sinh.isPending} title="Lập nháp đăng ký cho mọi chi nhánh áp dụng của hợp đồng chưa đăng ký — kế thừa hạn thanh toán, hiệu lực, hạn mức tối đa của HO" onClick={() => sinh.mutate()}>Sinh từ khung HO</button>}
         <span className="muted" style={{ fontSize: 12 }}>
           Đã phân bổ <b>{vnd(tongPb)}</b>{contract.value ? <> / {vnd(contract.value)} đ ({contract.valueMode === 'cap' ? 'hạn mức cứng — không vượt' : 'dự kiến'})</> : ' đ'}
@@ -122,9 +122,9 @@ export function DangKyForm({ contract, value, daCo, onClose, khoaDonVi }: { cont
   const loiNgay = v.validFrom && v.validTo && v.validTo < v.validFrom ? 'Phải từ ngày áp dụng từ trở đi' : null;
   const thieu = !v.branchCode ? 'Chọn đơn vị' : loiHm || loiNgay ? 'Sửa ô báo đỏ' : '';
   return (
-    <Modal wide title={v.id ? `Đăng ký áp dụng — ${v.branchCode} · hợp đồng ${contract.code}` : `Đăng ký áp dụng hợp đồng ${contract.code}${v.copiedFrom ? ` (sao chép từ ${v.copiedFrom})` : ''}`} onClose={onClose} helpKey="hop-dong-dang-ky"
+    <Modal wide title={v.id ? `Đăng ký thực hiện — ${v.branchCode} · hợp đồng ${contract.code}` : `Đăng ký thực hiện hợp đồng ${contract.code}${v.copiedFrom ? ` (sao chép từ ${v.copiedFrom})` : ''}`} onClose={onClose} helpKey="hop-dong-dang-ky"
       footer={<>{(thieu || canh.length > 0) && <span className={canh.length ? '' : 'muted'} style={{ marginRight: 'auto', fontSize: 12, color: canh.length ? '#b06a00' : undefined }}>{canh.length ? `Đã ghi. ${canh.join('; ')}` : thieu}</span>}
-        {!canh.length && <button className="btn btn-primary" disabled={ghi.isPending} onClick={() => { setDaBam(true); if (!thieu) ghi.mutate(); }}>Ghi nháp</button>}<button className="btn" onClick={onClose}>{canh.length ? 'Đóng' : 'Thoát'}</button></>}>
+        {!canh.length && <button className="btn btn-primary" disabled={ghi.isPending} onClick={() => { setDaBam(true); if (!thieu) ghi.mutate(); }}>Lưu nháp</button>}<button className="btn" onClick={onClose}>{canh.length ? 'Đóng' : 'Thoát'}</button></>}>
       <ErrorBox error={ghi.error ? errorText(ghi.error) : null} />
       <Field label="Đơn vị (*)" error={loiDv} tip="Chi nhánh / shop đăng ký; chỉ hiện đơn vị trong danh sách chi nhánh của hợp đồng và chưa đăng ký">
         <select className="select input" value={v.branchCode} disabled={Boolean(v.id) || khoaDonVi} title={v.id ? "Không đổi đơn vị của đăng ký đã lập — huỷ rồi đăng ký cho đơn vị khác" : khoaDonVi ? "Đăng ký cho chi nhánh đang xem" : undefined} onChange={(e) => set({ branchCode: e.target.value })}>

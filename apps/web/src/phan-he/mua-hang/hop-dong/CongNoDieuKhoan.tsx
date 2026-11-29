@@ -2,7 +2,7 @@
 /**
  * CÔNG NỢ & ĐIỀU KHOẢN THANH TOÁN của một hợp đồng (contractCode) hoặc phần ngoài hợp đồng (contractCode = '') của một NCC.
  * Hai dòng cố định: Điều khoản thanh toán · Hạn mức công nợ — khai / sửa bằng form chính sách có sẵn (loại payment_term, credit_limit,
- * khoá NCC + hợp đồng). Hạn mức hiện luôn đang dùng / còn lại. Hợp đồng chưa khai thì phiếu của hợp đồng dùng bản chung của NCC.
+ * khoá NCC + hợp đồng). Hạn mức hiện luôn đang dùng / còn lại. Hợp đồng chưa thiết lập thì phiếu của hợp đồng dùng bản chung của NCC.
  */
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -34,7 +34,7 @@ export function CongNoDieuKhoan({ partnerCode, contractCode, start, end, readOnl
     .sort((a, b) => Number(dangAp(b)) - Number(dangAp(a)) || (b.validFrom ?? '').localeCompare(a.validFrom ?? ''));
   const reload = () => { void qc.invalidateQueries({ queryKey: ['mua-hang'] }); void refresh(); };
   const them = (k: PolicyKind) => setPol({ ...newPolicy(k, { partnerCode, ...(contractCode ? { contractCode } : {}) }), ...(start ? { validFrom: start } : {}), ...(end ? { validTo: end } : {}) });
-  // [2026-11-30 12:30 AM Nguyễn Văn Thủy] HD — GĐ11: hạn mức công nợ của HỢP ĐỒNG là một ô nhập thẳng (cả hợp đồng); chia cho chi nhánh ở bước Đăng ký áp dụng —
+  // [2026-11-30 12:30 AM Nguyễn Văn Thủy] HD — GĐ11: hạn mức công nợ của HỢP ĐỒNG là một ô nhập thẳng (cả hợp đồng); chia cho chi nhánh ở bước Đăng ký thực hiện —
   // không mở hộp chính sách. Bản ghi vẫn là chính sách credit_limit (hạn mức cũ, phân bổ cũ giữ nguyên) (đóng góp)
   const hm = cua('credit_limit', contractCode).find(dangAp);
   const hmCu = hm ? Number((hm.rule as { limit?: number }).limit ?? 0) : 0;
@@ -58,7 +58,7 @@ export function CongNoDieuKhoan({ partnerCode, contractCode, start, end, readOnl
       const doi = hmNhap !== null && hmNhap !== hmCu;
       return (
         <tr key={k}>
-          <td style={{ fontWeight: 600, whiteSpace: 'nowrap' }} title={contractCode ? 'Tổng nợ + đơn đang mở của các phiếu thuộc hợp đồng không vượt số này (vượt thì chặn duyệt, cần duyệt ngoại lệ). Bỏ trống / 0 = không giới hạn. Chia cho từng chi nhánh ở bước Đăng ký áp dụng' : 'Tổng nợ + đơn đang mở với NCC (phiếu ngoài hợp đồng và hợp đồng chưa khai hạn mức riêng) không vượt số này. Bỏ trống / 0 = không giới hạn'}>Hạn mức công nợ {contractCode ? '(cả hợp đồng)' : '(chung của NCC)'}</td>
+          <td style={{ fontWeight: 600, whiteSpace: 'nowrap' }} title={contractCode ? 'Tổng nợ + đơn đang mở của các phiếu thuộc hợp đồng không vượt số này (vượt thì chặn duyệt, cần duyệt ngoại lệ). Bỏ trống / 0 = không giới hạn. Chia cho từng chi nhánh ở bước Đăng ký thực hiện' : 'Tổng nợ + đơn đang mở với NCC (phiếu ngoài hợp đồng và hợp đồng chưa thiết lập hạn mức riêng) không vượt số này. Bỏ trống / 0 = không giới hạn'}>{contractCode ? 'Hạn mức công nợ' : 'Hạn mức công nợ chung'}</td>
           <td>
             <span className="row" style={{ gap: 6, alignItems: 'center' }}>
               <span style={{ width: 180 }}><NumInput value={hmNhap ?? hmCu} decimals={0} onChange={(n) => setHmNhap(n ?? 0)} /></span> đ
@@ -95,7 +95,7 @@ export function CongNoDieuKhoan({ partnerCode, contractCode, start, end, readOnl
   };
   return (
     <section className={gon ? '' : 'hd-box'} style={{ marginBottom: 10 }}>
-      {!gon && <h4 className="mh-h4" title={contractCode ? 'Điều khoản thanh toán và hạn mức công nợ của hợp đồng: phiếu thuộc hợp đồng tự áp; hạn mức tính trên các phiếu thuộc hợp đồng' : 'Điều khoản thanh toán và hạn mức công nợ chung của NCC: áp cho phiếu ngoài hợp đồng (và hợp đồng chưa khai riêng); hạn mức chung tính trên toàn bộ nợ của NCC'}>
+      {!gon && <h4 className="mh-h4" title={contractCode ? 'Điều khoản thanh toán và hạn mức công nợ của hợp đồng: phiếu thuộc hợp đồng tự áp; hạn mức tính trên các phiếu thuộc hợp đồng' : 'Điều khoản thanh toán và hạn mức công nợ chung của NCC: áp cho phiếu ngoài hợp đồng (và hợp đồng chưa thiết lập riêng); hạn mức chung tính trên toàn bộ nợ của NCC'}>
         Công nợ &amp; điều khoản thanh toán <span className="muted" style={{ fontWeight: 400 }}>{contractCode ? '(của hợp đồng — phiếu thuộc hợp đồng tự áp)' : '(ngoài hợp đồng — hạn mức chung của NCC)'}</span>
       </h4>}
       <table className="mh-mini" style={{ width: '100%' }}><tbody>{DIEU_KHOAN_TT.map(dong)}</tbody></table>

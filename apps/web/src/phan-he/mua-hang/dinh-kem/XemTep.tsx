@@ -52,7 +52,7 @@ export function XemTep({ file, onClose }: { file: Attachment; onClose: () => voi
         {view?.kind === 'url' && view.type === 'pdf' && <iframe title={file.fileName} src={view.url} style={{ width: '100%', height: '74vh', border: '1px solid var(--line)', borderRadius: 6 }} />}
         {view?.kind === 'url' && view.type === 'img' && (
           <div style={{ textAlign: 'center', overflow: 'auto', maxHeight: '74vh', background: '#f1f5f9', borderRadius: 6, padding: 8 }}>
-            <img src={view.url} alt={file.fileName} onClick={() => setZoom(!zoom)} title={zoom ? 'Bấm để thu vừa khung' : 'Bấm để xem cỡ thật'}
+            <img src={view.url} alt={file.fileName} onClick={() => setZoom(!zoom)} title={zoom ? 'Chọn để thu vừa khung' : 'Chọn để xem cỡ thật'}
               style={zoom ? { maxWidth: 'none', cursor: 'zoom-out' } : { maxWidth: '100%', maxHeight: '70vh', cursor: 'zoom-in', imageRendering: 'auto' }} />
           </div>
         )}

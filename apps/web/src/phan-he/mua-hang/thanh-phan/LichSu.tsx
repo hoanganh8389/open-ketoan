@@ -33,7 +33,7 @@ export function policyDiff(d: D): string[] {
   const bt = ruleText({ kind, rule: d.before.rule ?? {}, scope: d.before.scope }), at = ruleText({ kind, rule: d.rule ?? {}, scope: d.scope ?? d.before.scope });
   if (bt !== at) out.push(`Nội dung: ${bt} → ${at}`);
   if ((d.before.validFrom ?? '') !== (d.validFrom ?? '') || (d.before.validTo ?? '') !== (d.validTo ?? '')) out.push(`Hiệu lực: ${dmy(d.before.validFrom)} – ${dmy(d.before.validTo)} → ${dmy(d.validFrom)} – ${dmy(d.validTo)}`);
-  if (d.before.isActive !== undefined && d.isActive !== undefined && d.before.isActive !== d.isActive) out.push(`Trạng thái: ${d.before.isActive ? 'Đang áp' : 'Tắt'} → ${d.isActive ? 'Đang áp' : 'Tắt'}`);
+  if (d.before.isActive !== undefined && d.isActive !== undefined && d.before.isActive !== d.isActive) out.push(`Trạng thái: ${d.before.isActive ? 'Đang áp dụng' : 'Tắt'} → ${d.isActive ? 'Đang áp dụng' : 'Tắt'}`);
   if (JSON.stringify(d.before.scope ?? {}) !== JSON.stringify(d.scope ?? d.before.scope ?? {})) out.push('Đổi phạm vi (NCC / nhãn / mã / chi nhánh)');
   if (d.before.name && d.name && d.before.name !== d.name) out.push(`Tên: ${d.before.name} → ${d.name}`);
   return out.length ? out : ['Ghi lại, không đổi nội dung'];

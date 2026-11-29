@@ -83,8 +83,8 @@ export function useSupplierBrands(code: string | undefined) {
 export const vnd = (n: number | undefined | null) => (n ? Math.round(n).toLocaleString('vi-VN') : '0');
 
 export const KIND_LABEL: Record<PDoc['kind'], string> = {
-  order: 'Đơn đặt hàng', receipt: 'Nhập mua', return: 'Trả hàng NCC', exchange: 'Đổi hàng NCC', gift_in: 'Nhận quà (không HĐ)', gift_out: 'Xuất quà tặng',
-  cost: 'Chi phí mua hàng', rebate: 'Thưởng / CK cuối kỳ', prepayment: 'Ứng trước NCC', payment: 'Trả tiền NCC',
+  order: 'Đơn đặt hàng', receipt: 'Nhập mua', return: 'Trả lại hàng mua', exchange: 'Đổi hàng mua', gift_in: 'Nhận hàng khuyến mại ngoài hợp đồng', gift_out: 'Xuất hàng khuyến mại',
+  cost: 'Chi phí mua hàng', rebate: 'Chiết khấu thương mại, thưởng cuối kỳ', prepayment: 'Ứng trước cho nhà cung cấp', payment: 'Trả tiền nhà cung cấp',
 };
 export const STATUS_LABEL: Record<PDoc['status'], string> = { draft: 'Nháp', pending_approval: 'Chờ duyệt', approved: 'Đã duyệt', cancelled: 'Đã huỷ' };
 export const GOODS_KINDS: PDoc['kind'][] = ['order', 'receipt', 'return', 'exchange', 'gift_in', 'gift_out'];
@@ -160,7 +160,7 @@ export const purchaseApi = {
   contract: (code: string) => api.get<ContractDetail>(`${P}/contracts/detail`, { code }),
   saveContract: (code: string, isNew: boolean, contract: ContractInput) => api.put<{ code: string }>(`${P}/contracts`, { code, isNew, contract }),
   // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ3 tài liệu 30: Gửi duyệt · Duyệt · Từ chối · Huỷ hợp đồng (đóng góp)
-  // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6: hồ sơ mua lẻ của NCC trong năm (tự lập lần đầu) (đóng góp)
+  // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6: hồ sơ mua hàng phát sinh của NCC trong năm (tự lập lần đầu) (đóng góp)
   retailRecord: (partnerCode: string, docDate: string, branchCode = '') => api.post<{ code: string; created: boolean; status: string }>(`${P}/contracts/retail`, { partnerCode, docDate, branchCode }),
   contractAction: (code: string, act: 'submit' | 'approve' | 'reject' | 'cancel', reason = '') => api.post<{ code: string; to: string }>(`${P}/contracts/${act}`, { code, reason }),
   contractDebts: (q: { from: string; to: string; partnerCode?: string; contractCode?: string; detail?: boolean }) => api.get<{ rows: ContractDebtRow[]; lines: ContractDebtLine[] }>(`${P}/contract-debts`, { ...q, detail: q.detail ? 1 : undefined }),
@@ -201,7 +201,7 @@ export interface ContractDetail { contract: ContractRow; items: { sku: string; n
 export interface ContractDebtRow { contractCode: string; contractName: string; partnerCode: string; partnerName: string; openDebit: number; openCredit: number; debit: number; credit: number; closeDebit: number; closeCredit: number }
 export interface ContractDebtLine { contractCode: string; contractName: string; partnerCode: string; partnerName: string; date: string; docNo: string; docType: string; description: string; account: string; debit: number; credit: number; balance: number }
 /** Hợp đồng gợi ý cho phiếu: đang hiệu lực ở ngày phiếu, áp cho chi nhánh của phiếu (không chọn chi nhánh = mọi chi nhánh). */
-// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6: ưu tiên hợp đồng khung, hồ sơ mua lẻ chỉ khi không có (đóng góp)
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6: ưu tiên hợp đồng khung, hồ sơ mua hàng phát sinh chỉ khi không có (đóng góp)
 export const contractFor = (list: ContractRow[], date: string, branch: string) => [...list].sort((a, b) => Number(a.type === 'retail') - Number(b.type === 'retail')).find((c) => c.status === 'active' && (!c.startDate || c.startDate <= date) && (!c.endDate || c.endDate >= date) && (!c.branchCodes.length || c.branchCodes.includes(branch)));
 export interface Attachment { id: string; kind: string; kindLabel: string; fileName: string; mime: string; size: number; note: string; uploadedBy: string; createdAt: string }
 export interface SupplierRow {

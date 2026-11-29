@@ -31,9 +31,9 @@ dangKyManHinh({
   },
 });
 
-// ---------------- Hoá đơn đầu vào của NCC — MH22
+// ---------------- Hoá đơn đầu vào — MH22
 dangKyManHinh({
-  key: 'mua-hang.hoa-don-ncc', ma: 'MH22', nhom, nhan: 'Hoá đơn đầu vào của NCC', duongDan: '/mua-hang/hoa-don-ncc',
+  key: 'mua-hang.hoa-don-ncc', ma: 'MH22', nhom, nhan: 'Hoá đơn đầu vào', duongDan: '/mua-hang/hoa-don-ncc',
   thaoTac: {
     xem: xem('hoa-don-ncc'),
     them: { quyen: 'mua-hang:hoa-don-ncc-lap', nhan: 'Thêm / nhập / đọc hoá đơn', loai: 'ghi' },
@@ -61,7 +61,7 @@ dangKyManHinh({
   },
 });
 dangKyManHinh({
-  key: 'mua-hang.chuyen-shop', ma: 'MH19', nhom, nhan: 'Chuyển hàng xuống shop', duongDan: '/mua-hang/chuyen-shop',
+  key: 'mua-hang.chuyen-shop', ma: 'MH19', nhom, nhan: 'Điều chuyển hàng về cửa hàng', duongDan: '/mua-hang/chuyen-shop',
   thaoTac: {
     xem: xem('chuyen-shop'),
     them: { quyen: 'mua-hang:chuyen-shop-lap', nhan: 'Chốt đề nghị chuyển', loai: 'ghi' },
@@ -79,7 +79,7 @@ dangKyManHinh({
 
 // ---------------- Danh mục / cấu hình mua hàng (lệnh giữ catalog:write / settings:write, gác thêm qua lenh)
 dangKyManHinh({
-  key: 'mua-hang.nha-cung-cap', ma: 'MH01', nhom, nhan: 'Nhà cung cấp mua hàng', duongDan: '/mua-hang/nha-cung-cap',
+  key: 'mua-hang.nha-cung-cap', ma: 'MH01', nhom, nhan: 'Hồ sơ nhà cung cấp', duongDan: '/mua-hang/nha-cung-cap',
   thaoTac: {
     xem: xem('nha-cung-cap'),
     giaMua: { quyen: 'mua-hang:gia-mua-sua', nhan: 'Thêm / sửa / xoá mặt hàng & giá mua NCC', loai: 'ghi',
@@ -104,7 +104,7 @@ dangKyManHinh({
     duyet: { quyen: 'mua-hang:hop-dong-duyet', nhan: 'Duyệt / từ chối hợp đồng', loai: 'ghi', lenh: [L('POST', '/api/v1/purchase/contracts/approve'), L('POST', '/api/v1/purchase/contracts/reject'), L('POST', '/api/v1/purchase/contracts/appendices/approve'), L('POST', '/api/v1/purchase/contracts/appendices/reject'), L('POST', '/api/v1/purchase/contract-applications/:id/approve'), L('POST', '/api/v1/purchase/contract-applications/:id/reject')] } },
 });
 dangKyManHinh({
-  key: 'mua-hang.cong-no-hop-dong', ma: 'MH30', nhom, nhan: 'Công nợ theo hợp đồng', duongDan: '/mua-hang/cong-no-hop-dong',
+  key: 'mua-hang.cong-no-hop-dong', ma: 'MH30', nhom, nhan: 'Công nợ phải trả theo hợp đồng', duongDan: '/mua-hang/cong-no-hop-dong',
   thaoTac: { xem: { quyen: 'mua-hang:hop-dong-xem', nhan: 'Xem', loai: 'xem' } },
 });
 // [2026-11-21 12:00 AM Nguyễn Văn Thủy] báo cáo theo hợp đồng / chính sách (MH32–MH35) (đóng góp)
@@ -113,11 +113,11 @@ dangKyManHinh({ key: 'mua-hang.chinh-sach-hop-dong', ma: 'MH33', nhom, nhan: 'T�
 dangKyManHinh({ key: 'mua-hang.doi-chieu-gia-hop-dong', ma: 'MH34', nhom, nhan: 'Đối chiếu giá mua theo hợp đồng', duongDan: '/mua-hang/doi-chieu-gia-hop-dong', thaoTac: { xem: { quyen: 'mua-hang:hop-dong-xem', nhan: 'Xem', loai: 'xem', lenh: [L('GET', '/api/v1/purchase/contract-prices')] } } });
 // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.3: rà soát trước chuyển đổi hợp đồng (đóng góp)
 // [2026-11-30 01:30 AM Nguyễn Văn Thủy] HD — GĐ12: màn của CHI NHÁNH — hợp đồng HO áp cho chi nhánh, đăng ký, chính sách của chi nhánh (đóng góp)
-dangKyManHinh({ key: 'mua-hang.hop-dong-chi-nhanh', ma: 'MH37', nhom, nhan: 'Hợp đồng của tôi', duongDan: '/mua-hang/hop-dong-chi-nhanh', thaoTac: {
+dangKyManHinh({ key: 'mua-hang.hop-dong-chi-nhanh', ma: 'MH37', nhom, nhan: 'Hợp đồng theo đơn vị', duongDan: '/mua-hang/hop-dong-chi-nhanh', thaoTac: {
   xem: { quyen: 'mua-hang:hop-dong-xem', nhan: 'Xem', loai: 'xem', lenh: [L('GET', '/api/v1/purchase/branch-contracts')] },
   dungLai: { quyen: 'mua-hang:hop-dong-sua', nhan: 'Áp chung / sao chép chính sách chi nhánh khác', loai: 'ghi', lenh: [L('POST', '/api/v1/purchase/policies/branch-share')] },
 } });
-dangKyManHinh({ key: 'mua-hang.ra-soat-hop-dong', ma: 'MH36', nhom, nhan: 'Rà soát phiếu mua theo hợp đồng', duongDan: '/mua-hang/ra-soat-hop-dong', thaoTac: { xem: { quyen: 'mua-hang:hop-dong-xem', nhan: 'Xem', loai: 'xem', lenh: [L('GET', '/api/v1/purchase/contract-audit')] } } });
+dangKyManHinh({ key: 'mua-hang.ra-soat-hop-dong', ma: 'MH36', nhom, nhan: 'Rà soát chứng từ không đáp ứng điều kiện hợp đồng', duongDan: '/mua-hang/ra-soat-hop-dong', thaoTac: { xem: { quyen: 'mua-hang:hop-dong-xem', nhan: 'Xem', loai: 'xem', lenh: [L('GET', '/api/v1/purchase/contract-audit')] } } });
 dangKyManHinh({ key: 'mua-hang.thuc-hien-hop-dong', ma: 'MH35', nhom, nhan: 'Tình hình thực hiện hợp đồng mua hàng', duongDan: '/mua-hang/thuc-hien-hop-dong', thaoTac: { xem: { quyen: 'mua-hang:hop-dong-xem', nhan: 'Xem', loai: 'xem', lenh: [L('GET', '/api/v1/purchase/contract-execution'), L('GET', '/api/v1/purchase/contract-execution-units'), L('GET', '/api/v1/purchase/contract-pending')] } } });
 dangKyManHinh({
   key: 'mua-hang.cai-dat', ma: 'MH12', nhom, nhan: 'Cài đặt mua hàng', duongDan: '/mua-hang/cai-dat',
@@ -140,10 +140,10 @@ dangKyManHinh({
 const baoCao = (key: string, ma: string, nhan: string, duongDan: string) =>
   dangKyManHinh({ key: `mua-hang.${key}`, ma, nhom, nhan, duongDan, thaoTac: { xem: xem(key) } });
 baoCao('han-muc', 'MH05', 'Hạn mức & công nợ đến hạn', '/mua-hang/han-muc');
-baoCao('thuong', 'MH06', 'Tính thưởng cuối kỳ', '/mua-hang/thuong');
-baoCao('lo-han', 'MH08', 'Lô & hạn dùng', '/mua-hang/lo-han');
+baoCao('thuong', 'MH06', 'Tính chiết khấu, thưởng cuối kỳ', '/mua-hang/thuong');
+baoCao('lo-han', 'MH08', 'Lô và hạn sử dụng', '/mua-hang/lo-han');
 baoCao('qua-tang', 'MH09', 'Quà tặng', '/mua-hang/qua-tang');
-baoCao('doi-chieu', 'MH21', 'Đối chiếu đơn đặt ↔ phiếu nhập', '/mua-hang/doi-chieu');
+baoCao('doi-chieu', 'MH21', 'Đối chiếu đơn đặt hàng và phiếu nhập kho', '/mua-hang/doi-chieu');
 baoCao('doi-chieu-hoa-don', 'MH31', 'Đối chiếu hoá đơn', '/mua-hang/doi-chieu-hoa-don'); // [2026-11-21 12:00 AM Nguyễn Văn Thủy] phiếu nhập theo tình trạng hoá đơn, gắn hoá đơn NCC nhận sau (đóng góp)
 baoCao('so-kho', 'MH24', 'Sổ kho theo mặt hàng', '/mua-hang/so-kho');
 baoCao('ton-kho', 'MH25', 'Tồn kho theo mặt hàng', '/mua-hang/ton-kho');

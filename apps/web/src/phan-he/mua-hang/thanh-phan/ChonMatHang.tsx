@@ -87,7 +87,7 @@ export function ChonMatHang({ title = 'Thêm mặt hàng — bấm vào dòng đ
           <thead><tr><th style={{ width: 130 }}>Mã hàng</th><th>Tên hàng</th><th style={{ width: 80 }}>ĐVT</th><th style={{ width: 150 }}>Nhãn</th><th style={{ width: 120 }} /></tr></thead>
           <tbody>
             {list.map((p, k) => { const has = existing.get(p.sku); return (
-              <tr key={p.sku} className={`${has && !repeat ? 'is-added' : ''} ${k === hi ? 'is-hi' : ''}`} onClick={() => { setHi(k); pick(p); }} onMouseEnter={() => setHi(k)} title={has && !repeat ? 'Đã có trong bảng' : 'Bấm để thêm'}>
+              <tr key={p.sku} className={`${has && !repeat ? 'is-added' : ''} ${k === hi ? 'is-hi' : ''}`} onClick={() => { setHi(k); pick(p); }} onMouseEnter={() => setHi(k)} title={has && !repeat ? 'Đã có trong bảng' : 'Chọn để thêm'}>
                 <td className="mono">{p.sku}</td><td>{p.name}</td><td>{p.unit}</td><td>{brands.find((b) => b.code === p.brandCode)?.name ?? p.brandCode ?? ''}</td>
                 <td>{has ? <span className="mh-ok">✓ {has}</span> : null}{(!has || repeat) && <span className="ckma-add">{has ? ' + thêm' : '+ Thêm'}</span>}</td>
               </tr>); })}

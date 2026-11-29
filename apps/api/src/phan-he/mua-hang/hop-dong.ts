@@ -117,7 +117,7 @@ export function statusText(status: string, endDate: string | null, asOf: string)
   if (status === 'pending') return 'Chờ duyệt';
   if (status === 'cancelled') return 'Đã huỷ';
   if (status === 'liquidated') return 'Đã thanh lý';
-  if (endDate && endDate < asOf) return 'Hết hạn';
+  if (endDate && endDate < asOf) return 'Hết hiệu lực';
   return 'Đang hiệu lực';
 }
 

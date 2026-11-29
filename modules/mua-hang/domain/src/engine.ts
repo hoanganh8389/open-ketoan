@@ -232,18 +232,18 @@ export function policyAt(p: Policy, date: string | undefined): Policy {
 
 export const POLICY_LABEL: Record<PolicyKind, string> = {
   trade_discount: 'Chiết khấu thương mại trên đơn',
-  item_discount: 'Chiết khấu theo mã hàng (bảng nhiều mã)',
+  item_discount: 'Chiết khấu theo mặt hàng',
   qty_tier: 'Chiết khấu theo bậc số lượng',
-  payment_discount: 'Chiết khấu thanh toán (CKTT)',
-  promo_gift: 'Khuyến mại mua X tặng Y',
+  payment_discount: 'Chiết khấu thanh toán',
+  promo_gift: 'Khuyến mại hàng tặng (mua X tặng Y)',
   period_rebate: 'Thưởng doanh số theo kỳ',
-  target_rebate: 'Thưởng theo chỉ tiêu nhãn',
+  target_rebate: 'Thưởng theo chỉ tiêu nhãn hàng',
   stage_rebate: 'Thưởng theo giai đoạn trong tháng',
   credit_limit: 'Hạn mức công nợ',
   payment_term: 'Điều khoản thanh toán',
   supply_target: 'Chỉ tiêu cung ứng theo chi nhánh',
-  lot_tracking: 'Theo dõi lô / hạn dùng',
-  gift_budget: 'Ngân sách quà tặng theo chương trình',
+  lot_tracking: 'Theo dõi lô, hạn sử dụng',
+  gift_budget: 'Ngân sách hàng khuyến mại theo chương trình',
 };
 /** Khuôn rule từng loại (giao diện hiện gợi ý, máy chủ kiểm bằng zod). */
 export const RULE_HINT: Record<PolicyKind, string> = {

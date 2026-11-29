@@ -232,7 +232,7 @@ export function ProductsPage() {
               onRowDoubleClick={(p) => canWrite && setEditing(p)}
               rowClassName={(p) => (p.isActive ? '' : 'muted')}
               footerLabel={false}
-              emptyText="Chưa có mặt hàng. Bấm Quay về dữ liệu gốc để nạp danh mục mặt hàng chuẩn của công ty; mặt hàng mới cũng tự thêm khi chứng từ mang mã hàng mới hoặc hệ thống bán hàng đồng bộ qua API."
+              emptyText="Chưa có mặt hàng. Bấm Khôi phục dữ liệu chuẩn để nạp danh mục mặt hàng chuẩn của công ty; mặt hàng mới cũng tự thêm khi chứng từ mang mã hàng mới hoặc hệ thống bán hàng đồng bộ qua API."
               columns={suaThue ? [cotTich, ...columns] : columns}
             />
           )}

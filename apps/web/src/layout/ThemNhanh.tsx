@@ -1,9 +1,9 @@
-// [2026-11-11 Nguyễn Văn Thủy] MENU — nút Thêm nhanh và mục Hay dùng ở đầu menu trái (đóng góp)
+// [2026-11-11 Nguyễn Văn Thủy] MENU — nút Thêm nhanh và mục Thường dùng ở đầu menu trái (đóng góp)
 /**
  * Đầu menu trái:
  *  - Nút **Thêm nhanh**: bấm hiện bảng các chứng từ / danh mục hay lập, chia theo nhóm việc (lib/themNhanh.ts). Bấm một mục là
  *    mở màn đó với form thêm mới bật sẵn. Mục người dùng không có quyền mở màn thì không hiện.
- *  - Mục **Hay dùng**: màn đã ghim và màn mở nhiều (đếm trên máy), bấm để mở; nút "Ghim trang này" ghim / bỏ ghim màn đang xem.
+ *  - Mục **Thường dùng**: màn đã ghim và màn mở nhiều (đếm trên máy), bấm để mở; nút "Ghim trang này" ghim / bỏ ghim màn đang xem.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -64,7 +64,7 @@ export function NutThemNhanh({ menu, collapsed }: { menu: MenuItem[]; collapsed:
 
 const OPEN_KEY = 'ketoan.hay-dung.mo';
 
-// [2026-11-17 Nguyễn Văn Thủy] Hay dùng lên thanh trên: rê chuột vào "Hay dùng" là xổ danh sách (màn ghim + màn mở nhiều), ghim / bỏ ghim trang đang xem (đóng góp)
+// [2026-11-17 Nguyễn Văn Thủy] Thường dùng lên thanh trên: rê chuột vào "Thường dùng" là xổ danh sách (màn ghim + màn mở nhiều), ghim / bỏ ghim trang đang xem (đóng góp)
 export function HayDungTop({ menu }: { menu: MenuItem[] }) {
   const list = useHayDung(menu).slice(0, 12);
   const { pathname } = useLocation();
@@ -80,7 +80,7 @@ export function HayDungTop({ menu }: { menu: MenuItem[] }) {
   return (
     <span className="hay-top" onMouseEnter={show} onMouseLeave={hide}>
       <button ref={btnRef} type="button" className={`pinbar-co-dinh hay-top-btn${open ? ' open' : ''}`} onClick={() => (open ? setOpen(false) : show())} aria-expanded={open} title="Màn đã ghim và màn mở nhiều">
-        <Star size={15} /> Hay dùng <ChevronDown size={13} />
+        <Star size={15} /> Thường dùng <ChevronDown size={13} />
       </button>
       {open && createPortal(
         <div className="hay-top-pop" role="menu" style={{ top: at.top, left: at.left }} onMouseEnter={show} onMouseLeave={hide}>
@@ -92,7 +92,7 @@ export function HayDungTop({ menu }: { menu: MenuItem[] }) {
           {!list.length && <div className="hay-top-trong">Màn mở nhiều sẽ hiện ở đây</div>}
           {current && (
             <button type="button" className="hay-top-ghim" onClick={() => toggle(current.key)} title={`${isPinned(current.key) ? 'Bỏ ghim' : 'Ghim'} ${current.label}`}>
-              {isPinned(current.key) ? <><PinOff size={13} /> Bỏ ghim trang này</> : <><Pin size={13} /> Hay dùng trang này</>}
+              {isPinned(current.key) ? <><PinOff size={13} /> Bỏ ghim trang này</> : <><Pin size={13} /> Thường dùng trang này</>}
             </button>
           )}
         </div>,
@@ -102,7 +102,7 @@ export function HayDungTop({ menu }: { menu: MenuItem[] }) {
   );
 }
 
-/** Menu trái chỉ còn nhãn "Phân hệ" (Hay dùng đã lên thanh trên). */
+/** Menu trái chỉ còn nhãn "Phân hệ" (Thường dùng đã lên thanh trên). */
 export function NhanPhanHe({ collapsed }: { collapsed: boolean }) {
   return collapsed ? null : <div className="gd-hay"><div className="gd-nav-label">Phân hệ</div></div>;
 }
@@ -117,7 +117,7 @@ export function HayDungNav({ menu, collapsed }: { menu: MenuItem[]; collapsed: b
   if (collapsed) return null;
   return (
     <div className="gd-hay">
-      <div className="gd-nav-label"><button type="button" onClick={flip} title={open ? 'Thu mục Hay dùng' : 'Mở mục Hay dùng'}>Hay dùng {open ? <ChevronUp size={12} /> : <ChevronDown size={12} />}</button></div>
+      <div className="gd-nav-label"><button type="button" onClick={flip} title={open ? 'Thu mục Thường dùng' : 'Mở mục Thường dùng'}>Thường dùng {open ? <ChevronUp size={12} /> : <ChevronDown size={12} />}</button></div>
       {open && (
         <>
           {list.map((h) => (
@@ -128,7 +128,7 @@ export function HayDungNav({ menu, collapsed }: { menu: MenuItem[]; collapsed: b
           {!list.length && <div className="gd-hay-trong">Màn mở nhiều sẽ hiện ở đây</div>}
           {current && (
             <button type="button" className="gd-hay-ghim" onClick={() => toggle(current.key)} title={`${isPinned(current.key) ? 'Bỏ ghim' : 'Ghim'} ${current.label}`}>
-              {isPinned(current.key) ? <><PinOff size={13} /> Bỏ ghim trang này</> : <><Pin size={13} /> Hay dùng trang này</>}
+              {isPinned(current.key) ? <><PinOff size={13} /> Bỏ ghim trang này</> : <><Pin size={13} /> Thường dùng trang này</>}
             </button>
           )}
         </>

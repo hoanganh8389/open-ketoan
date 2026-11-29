@@ -66,7 +66,7 @@ export const nhapDongHang = (priceLabel: string, headerKho = ''): ExcelImportSpe
     return list.map((x) => {
       if (!prods.some((p) => p.sku === x.sku)) return 'mã chưa có trong danh mục mặt hàng';
       const us = units[x.sku] ?? [];
-      if (x.unit && us.length && !us.some((u) => u.unit.toLowerCase() === x.unit!.toLowerCase())) return `ĐVT "${x.unit}" chưa khai cho mã (có: ${us.map((u) => u.unit).join(', ')})`;
+      if (x.unit && us.length && !us.some((u) => u.unit.toLowerCase() === x.unit!.toLowerCase())) return `ĐVT "${x.unit}" chưa thiết lập cho mã (có: ${us.map((u) => u.unit).join(', ')})`;
       return undefined;
     });
   },

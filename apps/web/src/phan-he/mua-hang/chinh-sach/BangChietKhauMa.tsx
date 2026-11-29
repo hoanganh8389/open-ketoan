@@ -118,7 +118,7 @@ export function BangChietKhauMa({ items, onChange: onChange0, prefer, brands, on
                     const cur = us.find((u) => u.unit.toLowerCase() === (it.unit ?? '').toLowerCase())?.unit ?? it.unit ?? '';
                     return <select className="select input" value={cur} title="Trống = mọi ĐVT; chọn ĐVT thì chỉ áp khi dòng phiếu đúng ĐVT đó" onChange={(e) => set(idx, { unit: e.target.value || undefined })}>
                       <option value="">mọi ĐVT</option>
-                      {cur && !us.some((u) => u.unit === cur) && <option value={cur}>{cur} (chưa khai)</option>}
+                      {cur && !us.some((u) => u.unit === cur) && <option value={cur}>{cur} (chưa thiết lập)</option>}
                       {us.map((u) => <option key={u.unit} value={u.unit}>{u.unit}{u.ratio !== 1 ? ` ×${u.ratio}` : ''}</option>)}
                     </select>;
                   })()}</td>

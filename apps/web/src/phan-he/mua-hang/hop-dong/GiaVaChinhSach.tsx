@@ -1,6 +1,6 @@
-// [2026-11-19 Nguyễn Văn Thủy] Giá mua + chính sách cạnh nhau — dùng chung cho trang hợp đồng và thẻ "Không theo hợp đồng" của hồ sơ NCC (đóng góp)
+// [2026-11-19 Nguyễn Văn Thủy] Giá mua + chính sách cạnh nhau — dùng chung cho trang hợp đồng và thẻ "Giao dịch ngoài hợp đồng" của hồ sơ NCC (đóng góp)
 /**
- * GIÁ MUA & CHÍNH SÁCH của một hợp đồng (contractCode) hoặc phần "Không theo hợp đồng" (contractCode = '') của một NCC.
+ * GIÁ MUA & CHÍNH SÁCH của một hợp đồng (contractCode) hoặc phần "Giao dịch ngoài hợp đồng" (contractCode = '') của một NCC.
  * Trái: bảng giá mua (BangGiaMua, lọc theo hợp đồng, chỉ thêm mã thuộc nhãn của hợp đồng).
  * Phải: mọi chính sách (PolicyBlock + PolicyForm khoá NCC, khoá hợp đồng; hiệu lực mặc định theo hợp đồng).
  * Không viết lại bảng hay form: chỉ ghép các thành phần có sẵn.

@@ -68,7 +68,7 @@ export function BangQuaTang({ items, onChange: onChange0, brands, onlySkus }: { 
     return (
       <select className="select input" value={cur} onChange={(e) => on(e.target.value)} title="ĐVT đã khai của mã (Danh mục mặt hàng) — phần mềm quy về ĐVT nhỏ nhất khi tính">
         <option value="">{emptyLabel}</option>
-        {cur && !us.some((u) => u.unit === cur) && <option value={cur}>{cur} (chưa khai)</option>}
+        {cur && !us.some((u) => u.unit === cur) && <option value={cur}>{cur} (chưa thiết lập)</option>}
         {us.map((u) => <option key={u.unit} value={u.unit}>{u.unit}{u.ratio !== 1 ? ` (= ${u.ratio} ${baseOf(us)?.unit ?? ''})` : ''}</option>)}
       </select>
     );
@@ -168,10 +168,10 @@ const NHAP: ExcelImportSpec<K, GiftItem> = {
     const has = (s: string, u: string) => !u || (units[s] ?? []).some((x) => lc(x.unit) === lc(u));
     return list.map((x) => {
       if (!units[x.sku]?.length) return 'mã mua chưa có trong danh mục';
-      if (!has(x.sku, x.buyUnit)) return `ĐVT mua "${x.buyUnit}" chưa khai cho mã (có: ${units[x.sku]!.map((u) => u.unit).join(', ')})`;
+      if (!has(x.sku, x.buyUnit)) return `ĐVT mua "${x.buyUnit}" chưa thiết lập cho mã (có: ${units[x.sku]!.map((u) => u.unit).join(', ')})`;
       const g = x.giftSku || x.sku;
       if (x.giftSku && !units[x.giftSku]?.length) return 'mã tặng chưa có trong danh mục';
-      if (!has(g, x.getUnit)) return `ĐVT tặng "${x.getUnit}" chưa khai cho mã ${g}`;
+      if (!has(g, x.getUnit)) return `ĐVT tặng "${x.getUnit}" chưa thiết lập cho mã ${g}`;
       return undefined;
     });
   },

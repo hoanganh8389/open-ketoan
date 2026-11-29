@@ -78,12 +78,12 @@ export function GiaNccTheoMa({ sku, name, onChanged }: { sku: string; name: stri
               <button type="button" className="btn btn-xs" onClick={() => setOpen(newFor(pc || null, list[0]))} title="Thêm đợt giá mới cho nhà cung cấp này (giữ các đợt cũ)"><Plus size={12} /> Giá mới</button>
             </div>
             <table className="mh-mini">
-              <thead><tr><th title="Đơn vị tính của giá">ĐVT</th><th className="num" title="Giá mua theo ĐVT, chưa thuế GTGT">Giá chưa thuế</th><th className="num" title="Giá mua theo ĐVT, gồm thuế GTGT">Giá gồm thuế</th><th title="Giá thuộc hợp đồng mua nào của NCC (trống = giá không theo hợp đồng)">Hợp đồng</th><th title="Khoảng ngày áp dụng giá">Hiệu lực</th><th title="Mã / tên hàng nhà cung cấp ghi trên hoá đơn">Bên NCC</th><th>Ghi chú</th><th title="Người sửa, lúc sửa">Sửa lần cuối</th></tr></thead>
+              <thead><tr><th title="Đơn vị tính của giá">ĐVT</th><th className="num" title="Giá mua theo ĐVT, chưa thuế GTGT">Giá chưa thuế</th><th className="num" title="Giá mua theo ĐVT, gồm thuế GTGT">Giá gồm thuế</th><th title="Giá thuộc hợp đồng mua nào của NCC (trống = giá ngoài hợp đồng)">Hợp đồng</th><th title="Khoảng ngày áp dụng giá">Hiệu lực</th><th title="Mã / tên hàng nhà cung cấp ghi trên hoá đơn">Bên NCC</th><th>Ghi chú</th><th title="Người sửa, lúc sửa">Sửa lần cuối</th></tr></thead>
               <tbody>
                 {shown.map((r) => (
                   <tr key={r.id} className={`row-click${live(r) ? '' : ' muted'}`} onClick={() => setOpen({ ...r, partnerCode: r.partnerCode ?? null })} title="Bấm để sửa / xoá">
                     <td>{r.unit}</td>
-                    <td className="num">{asPrice(r, false) !== null ? donGia(asPrice(r, false)!) : <span className="muted">chưa khai</span>}</td>
+                    <td className="num">{asPrice(r, false) !== null ? donGia(asPrice(r, false)!) : <span className="muted">chưa thiết lập</span>}</td>
                     <td className="num">{asPrice(r, true) !== null ? donGia(asPrice(r, true)!) : ''}</td>
                     <td className="mono" style={{ whiteSpace: 'nowrap' }}>{r.contractCode || <span className="muted" style={{ fontFamily: 'inherit' }}>không theo HĐ</span>}</td>
                     <td style={{ whiteSpace: 'nowrap' }}>{r.validFrom || r.validTo ? `${dmy(r.validFrom) || '…'} → ${dmy(r.validTo) || 'nay'}` : 'mọi ngày'}{live(r) ? <span className="badge badge-ok" style={{ marginLeft: 6, fontSize: 10.5 }}>đang áp</span> : !r.isActive ? <span className="badge badge-gray" style={{ marginLeft: 6, fontSize: 10.5 }}>ngừng</span> : null}</td>
@@ -119,7 +119,7 @@ function HopGia({ v: init, units, rate, onClose, onDone }: { v: Form; units: { u
   const [busy, setBusy] = useState(false);
   const set = (p: Partial<Form>) => setV((x) => ({ ...x, ...p }));
   const isNew = !v.id;
-  // [2026-11-21 Nguyễn Văn Thủy] giá thuộc hợp đồng nào của NCC (gõ tìm); trống = giá không theo hợp đồng (đóng góp)
+  // [2026-11-21 Nguyễn Văn Thủy] giá thuộc hợp đồng nào của NCC (gõ tìm); trống = giá ngoài hợp đồng (đóng góp)
   const hds = useQuery({ queryKey: ['mua-hang', 'contracts', v.partnerCode], enabled: Boolean(v.partnerCode), staleTime: 60_000, queryFn: () => purchaseApi.contracts(v.partnerCode!) }).data ?? [];
   const pAs = (inc: boolean) => (v.price === null || v.price === undefined ? null : Boolean(v.priceIncludesVat) === inc ? v.price : inc ? roundPrice(v.price * (1 + rate)) : roundPrice(v.price / (1 + rate)));
   const save = async () => {
@@ -147,10 +147,10 @@ function HopGia({ v: init, units, rate, onClose, onDone }: { v: Form; units: { u
       <Field label="Nhà cung cấp (*)" full>
         {isNew && init.partnerCode === null ? <PartnerPicker kind="supplier" value={v.partnerCode ?? ''} onChange={(c) => set({ partnerCode: c || null, contractCode: '' })} placeholder="Gõ mã, tên hoặc MST để tìm" addKind="supplier" /> : <input className="input" readOnly value={v.partnerCode ?? 'Giá chung'} />}
       </Field>
-      <Field label="Thuộc hợp đồng" full tip="Giá theo hợp đồng mua đã ký với NCC: đơn / phiếu chọn hợp đồng này lấy đúng giá này. Để trống = giá không theo hợp đồng">
+      <Field label="Thuộc hợp đồng" full tip="Giá theo hợp đồng mua đã ký với NCC: đơn / phiếu chọn hợp đồng này lấy đúng giá này. Để trống = giá ngoài hợp đồng">
         <ListPicker items={hds.filter((c) => c.status !== 'liquidated' || c.code === v.contractCode).map((c) => ({ code: c.code, name: `${c.name || ''}${c.endDate ? ` · đến ${dmy(c.endDate)}` : ''}`, hint: c.statusText }))}
           value={v.contractCode ?? ''} onChange={(c) => set({ contractCode: c || '' })} disabled={!v.partnerCode}
-          placeholder={!v.partnerCode ? 'chọn nhà cung cấp trước' : hds.length ? '— không theo hợp đồng —' : 'NCC chưa có hợp đồng mua — giá không theo hợp đồng'} emptyText="Không có hợp đồng khớp" onAdd={v.partnerCode ? () => setThemHd(true) : undefined} addLabel="Thêm hợp đồng" />
+          placeholder={!v.partnerCode ? 'chọn nhà cung cấp trước' : hds.length ? '— ngoài hợp đồng —' : 'Nhà cung cấp chưa ký hợp đồng mua — giá ngoài hợp đồng'} emptyText="Không có hợp đồng khớp" onAdd={v.partnerCode ? () => setThemHd(true) : undefined} addLabel="Thêm hợp đồng" />
       </Field>
       {themHd && v.partnerCode && <ThemHopDongNhanh partnerCode={v.partnerCode} onClose={() => setThemHd(false)} onSaved={(c) => { setThemHd(false); set({ contractCode: c }); }} />}
       <Field label="ĐVT (*)">

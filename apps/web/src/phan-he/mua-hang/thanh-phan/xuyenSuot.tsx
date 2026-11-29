@@ -20,7 +20,7 @@ export function cotChiNhanh<T extends CoCnHd>(names: Ten, width = 170): Column<T
 }
 export function cotHopDong<T extends CoCnHd>(width = 120): Column<T> {
   return {
-    key: 'contractCode', header: 'Hợp đồng', width, title: 'Số hợp đồng mua của chứng từ (MH29) — trống = không theo hợp đồng',
+    key: 'contractCode', header: 'Hợp đồng', width, title: 'Số hợp đồng mua của chứng từ (MH29) — trống = ngoài hợp đồng',
     value: (d) => d.contractCode || 'Không theo HĐ',
     render: (d) => (d.contractCode ? <span className="mono">{d.contractCode}</span> : <span className="muted">không theo HĐ</span>),
   };

@@ -90,7 +90,7 @@ export function EntryDetail({ id, onClose }: { id: string; onClose: () => void }
         <>
           {e?.sourceDocumentId && <button className={`btn btn-sm${history ? ' btn-primary' : ''}`} onClick={() => setHistory((x) => !x)}>Lịch sử thay đổi</button>}
           {e?.sourceDocumentId && <button className="btn btn-sm" onClick={() => setDocId(e.sourceDocumentId)}>Chứng từ gốc</button>}
-          <button className="btn btn-sm btn-nap" onClick={() => q.refetch()} title="Nạp lại dữ liệu mới nhất từ máy chủ"><RefreshCw size={14} /> Nạp</button>
+          <button className="btn btn-sm btn-nap" onClick={() => q.refetch()} title="Làm mới dữ liệu từ máy chủ"><RefreshCw size={14} /> Làm mới</button>
         </>
       }
     >

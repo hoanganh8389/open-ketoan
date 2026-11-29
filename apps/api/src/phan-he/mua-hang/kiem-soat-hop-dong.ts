@@ -12,15 +12,15 @@ import type { StoredDoc } from './store.js';
 
 export type ControlLevel = 'off' | 'warn' | 'block';
 export const CONTROL_RULES = {
-  'hd.thieu': { label: 'Phiếu mua không có hợp đồng', def: 'off' },
-  'hd.chi-nhanh': { label: 'Chi nhánh lập phiếu ngoài phạm vi hợp đồng', def: 'warn' },
-  'hd.dang-ky': { label: 'Đơn vị chưa đăng ký áp dụng / ngoài thời gian đăng ký', def: 'warn' },
-  'gia.lech': { label: 'Đơn giá lệch giá hợp đồng / lần nhập trước', def: 'warn' },
-  'han-muc': { label: 'Vượt hạn mức (công nợ, mua / kỳ, đặt hàng, giá trị hợp đồng, mỗi giao dịch)', def: 'block' },
-  'doi-tra': { label: 'Trả hàng vượt tỷ lệ đổi trả của hợp đồng', def: 'warn' },
+  'hd.thieu': { label: 'Chứng từ mua hàng ngoài hợp đồng', def: 'off' },
+  'hd.chi-nhanh': { label: 'Chứng từ lập ngoài phạm vi áp dụng', def: 'warn' },
+  'hd.dang-ky': { label: 'Đơn vị chưa đăng ký thực hiện hoặc ngoài thời hạn đăng ký', def: 'warn' },
+  'gia.lech': { label: 'Đơn giá chênh lệch so với giá hợp đồng hoặc giá nhập gần nhất', def: 'warn' },
+  'han-muc': { label: 'Vượt hạn mức', def: 'block' },
+  'doi-tra': { label: 'Trả lại hàng vượt điều kiện đổi trả', def: 'warn' },
 } as const satisfies Record<string, { label: string; def: ControlLevel }>;
 export type ControlRule = keyof typeof CONTROL_RULES;
-export const CONTROL_LEVELS: Record<ControlLevel, string> = { off: 'Không kiểm', warn: 'Cảnh báo', block: 'Chặn duyệt' };
+export const CONTROL_LEVELS: Record<ControlLevel, string> = { off: 'Không kiểm soát', warn: 'Cảnh báo', block: 'Chặn phê duyệt' };
 
 /** Mức của từng quy tắc; cài đặt cũ requireContract = true → hd.thieu Chặn. */
 export function controlsOf(p: Record<string, unknown>): Record<ControlRule, ControlLevel> {

@@ -25,11 +25,11 @@ export function KpiDoiTuong({ kind }: { kind?: string }) {
   const acc = (c: string) => tb.data?.rows.find((r) => r.code === c);
   const items: KpiItem[] = [];
   if (kind !== 'supplier') {
-    items.push({ key: 'thu-qh', label: 'Nợ phải thu quá hạn', value: al.data?.receivable.overdue.amount, sub: al.data ? `${al.data.receivable.overdue.count} khoản` : undefined, tone: 'bad', icon: <AlarmClock size={18} />, to: '/cong-no/khoan-cong-no', hint: 'Khoản phải thu đã quá hạn thanh toán — bấm để xem từng khoản' });
+    items.push({ key: 'thu-qh', label: 'Nợ phải thu quá hạn', value: al.data?.receivable.overdue.amount, sub: al.data ? `${al.data.receivable.overdue.count} khoản` : undefined, tone: 'bad', icon: <AlarmClock size={18} />, to: '/cong-no/khoan-cong-no', hint: 'Khoản phải thu đã quá hạn thanh toán — chọn để xem từng khoản' });
     items.push({ key: 'thu', label: 'Tổng nợ phải thu', value: tb.data ? acc('131')?.closingDebit ?? 0 : undefined, tone: 'warn', icon: <ArrowDownLeft size={18} />, to: '/bao-cao/cong-no', hint: 'Dư Nợ TK 131 tới hôm nay' });
   }
   if (kind !== 'customer') {
-    items.push({ key: 'tra-qh', label: 'Nợ phải trả quá hạn', value: al.data?.payable.overdue.amount, sub: al.data ? `${al.data.payable.overdue.count} khoản` : undefined, tone: 'bad', icon: <AlarmClock size={18} />, to: '/cong-no/khoan-cong-no', hint: 'Khoản phải trả nhà cung cấp đã quá hạn — bấm để xem từng khoản' });
+    items.push({ key: 'tra-qh', label: 'Nợ phải trả quá hạn', value: al.data?.payable.overdue.amount, sub: al.data ? `${al.data.payable.overdue.count} khoản` : undefined, tone: 'bad', icon: <AlarmClock size={18} />, to: '/cong-no/khoan-cong-no', hint: 'Khoản phải trả nhà cung cấp đã quá hạn — chọn để xem từng khoản' });
     items.push({ key: 'tra', label: 'Tổng nợ phải trả', value: tb.data ? acc('331')?.closingCredit ?? 0 : undefined, tone: 'info', icon: <ArrowUpRight size={18} />, to: '/bao-cao/cong-no', hint: 'Dư Có TK 331 tới hôm nay' });
   }
   return <KpiCards items={items} at={al.dataUpdatedAt || tb.dataUpdatedAt || null} />;
@@ -51,7 +51,7 @@ export function KpiTien({ title, total, count, from, to, tk, thuChi }: { title: 
     { key: 'tong', label: `Tổng ${title.toLowerCase()} (${ky})`, value: total, tone: 'ok', icon: <Banknote size={18} />, hint: 'Cộng số tiền các phiếu đang hiện trong danh sách (theo kỳ, chi nhánh đã chọn)' },
     { key: 'so', label: 'Số phiếu', value: count, tone: 'info', icon: <FileText size={18} /> },
   ];
-  if (tk) items.push({ key: 'du', label: tk === '111' ? 'Tồn quỹ tiền mặt đến hôm nay' : 'Số dư tiền gửi đến hôm nay', value: du, tone: 'warn', icon: <Wallet size={18} />, to: tk === '111' ? '/quy/so-quy-tien-mat' : '/quy/so-tien-gui', hint: `Dư Nợ TK ${tk} tới hôm nay (mọi chi nhánh) — bấm để xem sổ` });
+  if (tk) items.push({ key: 'du', label: tk === '111' ? 'Tồn quỹ tiền mặt đến hôm nay' : 'Số dư tiền gửi đến hôm nay', value: du, tone: 'warn', icon: <Wallet size={18} />, to: tk === '111' ? '/quy/so-quy-tien-mat' : '/quy/so-tien-gui', hint: `Dư Nợ TK ${tk} tới hôm nay (mọi chi nhánh) — chọn để xem sổ` });
   return <KpiCards items={items} at={tb.dataUpdatedAt || null} />;
 }
 
@@ -61,7 +61,7 @@ export function KpiMatHang() {
   const where = branchCode ? ` (${branchCode})` : '';
   return (
     <KpiCards at={q.dataUpdatedAt || null} items={[
-      { key: 'con', label: `Mã còn hàng${where}`, value: q.data?.inStock, tone: 'ok', icon: <PackageCheck size={18} />, to: '/bao-cao/nhap-xuat-ton', hint: 'Số mã có tồn hiện tại > 0 — bấm để xem nhập xuất tồn' },
+      { key: 'con', label: `Mã còn hàng${where}`, value: q.data?.inStock, tone: 'ok', icon: <PackageCheck size={18} />, to: '/bao-cao/nhap-xuat-ton', hint: 'Số mã có tồn hiện tại > 0 — chọn để xem nhập xuất tồn' },
       { key: 'het', label: `Mã hết hàng${where}`, value: q.data?.out, tone: 'warn', icon: <PackageMinus size={18} />, to: '/bao-cao/nhap-xuat-ton', hint: 'Mã đã có phát sinh kho, tồn hiện tại = 0' },
       { key: 'am', label: `Mã âm kho${where}`, value: q.data?.negative, tone: 'bad', icon: <PackageX size={18} />, to: '/bao-cao/nhap-xuat-ton', hint: 'Tồn hiện tại < 0: xuất trước khi nhập hoặc thiếu phiếu nhập — cần kiểm tra' },
     ]} />

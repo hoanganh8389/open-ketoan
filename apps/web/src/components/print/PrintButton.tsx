@@ -133,7 +133,7 @@ export function PrintButton<T>({ screen, memoryKey, templates, getDocs, disabled
                   <b>{t.name}</b>
                   <span>{PAPER_LABEL[x.overrides.paper ?? t.paper]}{copies && copies > 1 ? ` · ${copies} liên` : ''}</span>
                 </button>
-                {eff?.userId && !t.screen && <button type="button" className="pbtn-star" title="Đặt làm mẫu mặc định của tôi (lưu theo tài khoản)" onClick={() => void makeMine(t.id)}><Star size={13} /></button>}
+                {eff?.userId && !t.screen && <button type="button" className="pbtn-star" title="Đặt làm mẫu mặc định riêng (lưu theo tài khoản)" onClick={() => void makeMine(t.id)}><Star size={13} /></button>}
               </div>
             );
           })}

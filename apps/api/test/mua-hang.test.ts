@@ -128,7 +128,7 @@ describe('Mua hàng — chứng từ và ghi sổ', () => {
   it('trả hàng, nhận quà (711), chi phí phân bổ (SL 0, tổng khớp), thưởng; bỏ duyệt đảo sổ', async () => {
     const ret = await save(receipt({ kind: 'return', docDate: '2026-10-15', refIds: [th1], orderDiscount: { pct: 7 }, lines: [line(V, 4, 431000)] }));
     const retOk = await approve(ret.id);
-    expect(retOk.links[0].role).toBe('Trả hàng NCC');
+    expect(retOk.links[0].role).toBe('Trả lại hàng mua');
 
     await call(ctx, 'PUT', '/api/v1/catalog/products/QUA-THUNGZ?new=true', { name: 'Thùng sữa tặng', unit: 'Thùng', taxInCode: 'V08', units: [{ unit: 'Thùng', ratio: 1, isDefault: true }] });
     const gift = await save({ kind: 'gift_in', docDate: '2026-10-03', branchCode: 'CN01', partnerCode: 'NCC-TH', priceIncludesVat: false, gift: { source: 'ncc_extra', hasVat: false }, lines: [{ lineKey: 'g1', sku: 'QUA-THUNGZ', name: 'Thùng sữa tặng', unit: 'Thùng', qty: 5, price: 480000, taxCode: 'V08', lineType: 'gift_consumer' }] });

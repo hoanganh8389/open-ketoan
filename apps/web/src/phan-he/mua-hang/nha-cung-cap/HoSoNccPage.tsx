@@ -1,7 +1,7 @@
 /**
  * HỒ SƠ NHÀ CUNG CẤP — một NCC, mọi thứ ở một nơi (mua hàng đi từ NCC):
  *   đầu trang: thông tin NCC + nợ, quá hạn, hạn mức đã dùng, mua tháng này, đơn đang mở + nút lập chứng từ cho NCC này
- *   Tổng quan · Hợp đồng & giá (mỗi hợp đồng + "Không theo hợp đồng": giá, chiết khấu, thưởng, hạn mức) ·
+ *   Tổng quan · Hợp đồng & giá (mỗi hợp đồng + "Giao dịch ngoài hợp đồng": giá, chiết khấu, thưởng, hạn mức) ·
  *   Hoá đơn NCC · Tệp & nhật ký
  * Giá và chính sách khai trong khung hợp đồng (HopDongForm, dùng lại BangGiaMua / PolicyBlock / PolicyForm) — vẫn lưu bảng giá, bảng chính sách chung.
  */
@@ -26,12 +26,12 @@ import { hopDongMoiPath, hopDongPath } from '../hop-dong/HopDongPage';
 import { DuaGiaVaoHd, GiaVaChinhSach } from '../hop-dong/GiaVaChinhSach';
 import '../mua-hang.css';
 
-// [2026-11-18 Nguyễn Văn Thủy] gọn còn 4 thẻ: giá, chiết khấu, thưởng, hạn mức… đều trong "Hợp đồng & giá" (mở hợp đồng hoặc "Không theo hợp đồng") (đóng góp)
+// [2026-11-18 Nguyễn Văn Thủy] gọn còn 4 thẻ: giá, chiết khấu, thưởng, hạn mức… đều trong "Hợp đồng & giá" (mở hợp đồng hoặc "Giao dịch ngoài hợp đồng") (đóng góp)
 type Tab = 'hop-dong' | 'gia' | 'chung-tu' | 'cong-no' | 'tep';
 // [2026-11-17 12:00 PM kiennt] MH01 — bỏ hai thẻ liên kết Tổng hợp mua hàng / Báo cáo mua hàng (LINK_TABS vẫn dùng cho số liệu ở Tổng quan) (đóng góp)
-// [2026-11-19 Nguyễn Văn Thủy] thẻ "Không theo hợp đồng" tách riêng (giá + chính sách của NCC chưa ký hợp đồng) (đóng góp)
-// [2026-11-30 02:30 AM Nguyễn Văn Thủy] HD — GĐ13: hồ sơ NCC là góc nhìn theo NCC — 4 thẻ Hợp đồng · Giá & chính sách · Chứng từ · Công nợ; tệp, nhật ký, sửa thông tin ở menu ⋯ (đóng góp)
-const TABS: [Tab, string][] = [['hop-dong', 'Hợp đồng'], ['gia', 'Giá & chính sách'], ['chung-tu', 'Chứng từ'], ['cong-no', 'Công nợ']];
+// [2026-11-19 Nguyễn Văn Thủy] thẻ "Giao dịch ngoài hợp đồng" tách riêng (giá + chính sách của NCC chưa ký hợp đồng) (đóng góp)
+// [2026-11-30 02:30 AM Nguyễn Văn Thủy] HD — GĐ13: hồ sơ NCC là góc nhìn theo NCC — 4 thẻ Hợp đồng · Giá và chính sách · Chứng từ · Công nợ; tệp, nhật ký, sửa thông tin ở menu ⋯ (đóng góp)
+const TABS: [Tab, string][] = [['hop-dong', 'Hợp đồng'], ['gia', 'Giá và chính sách'], ['chung-tu', 'Chứng từ'], ['cong-no', 'Công nợ']];
 /** Thẻ cũ (đường dẫn đã lưu) → thẻ mới. */
 const OLD_TAB: Record<string, Tab> = { 'tong-quan': 'hop-dong', 'ngoai-hd': 'gia', 'hoa-don': 'chung-tu', 'chiet-khau': 'gia', thuong: 'gia', 'mat-hang': 'gia', 'nhat-ky': 'tep' };
 
@@ -79,7 +79,7 @@ export function HoSoNccPage() {
           {s && <div style={{ fontSize: 12.5, marginTop: 2 }}>
             <a href="#" onClick={(e) => { e.preventDefault(); setTab('hop-dong'); }}>{hds.filter((c) => c.statusText === 'Đang hiệu lực').length} hợp đồng đang hiệu lực</a>
             {' · '}Còn phải trả <b>{vnd(s.debt)}</b>{s.overdue > 0 ? <span className="mh-bad"> (quá hạn {vnd(s.overdue)})</span> : null}
-            {' · '}Hạn thanh toán: <b>{s.term || 'chưa khai'}</b>
+            {' · '}Hạn thanh toán: <b>{s.term || 'chưa thiết lập'}</b>
             {ngoaiHd > 0 && hdDangHl ? <>{' · '}<a href="#" className="mh-warn" title="Đưa giá vào hợp đồng" onClick={(e) => { e.preventDefault(); setTab('gia'); }}>{ngoaiHd} mã chưa theo hợp đồng</a></> : null}
           </div>}
           <NhanHangNcc code={code} />
@@ -113,7 +113,7 @@ export function HoSoNccPage() {
               </div>}
               <h4 className="mh-h4">Chưa theo hợp đồng</h4>
               {hdDangHl ? <DuaGiaVaoHd partnerCode={code} contractCode={hdDangHl.code} onDone={reload} />
-                : <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>NCC chưa có hợp đồng đang hiệu lực: giá và chính sách khai ở đây. Lập hợp đồng sau thì đưa giá vào hợp đồng một nút, không khai lại.</div>}
+                : <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>Nhà cung cấp chưa ký hợp đồng đang hiệu lực: giá và chính sách khai ở đây. Lập hợp đồng sau thì đưa giá vào hợp đồng một nút, không khai lại.</div>}
               <GiaVaChinhSach partnerCode={code} contractCode="" />
             </>}
             {tab === 'chung-tu' && <>
@@ -157,7 +157,7 @@ function TongQuan({ phan, onList, code, credit, months, docs, allDocs, units, on
     <div className="mh-grid2">
       <div>
         <h4 className="mh-h4">Hạn mức công nợ</h4>
-        {credit ? <UsageBar s={credit} /> : <div className="muted" style={{ fontSize: 12 }}>Chưa khai hạn mức — mở hợp đồng › thẻ Hợp đồng › Hạn mức công nợ (NCC chưa có hợp đồng: thẻ Giá &amp; chính sách).</div>}
+        {credit ? <UsageBar s={credit} /> : <div className="muted" style={{ fontSize: 12 }}>Chưa khai hạn mức — mở hợp đồng › thẻ Hợp đồng › Hạn mức công nợ (Nhà cung cấp chưa ký hợp đồng: thẻ Giá và chính sách).</div>}
         <h4 className="mh-h4" style={{ marginTop: 14 }}>Mua theo tháng (trước thuế)</h4>
         {months.length ? <div className="mh-bars">{months.map((m) => <div key={m.month} title={`${m.month}: ${vnd(m.amount)}`}><span style={{ height: `${(m.amount / max) * 100}%` }} /><small>{m.month.slice(5)}/{m.month.slice(2, 4)}</small></div>)}</div> : <div className="muted" style={{ fontSize: 12 }}>Chưa có phiếu nhập đã duyệt.</div>}
       </div>
@@ -223,7 +223,7 @@ function MenuNcc({ items }: { items: { label: string; onClick: () => void }[] })
 function HopDongNcc({ code, list }: { code: string; list: ContractRow[] }) {
   const navigate = useNavigate();
   const ready = list.filter((c) => c.status === 'active' && c.statusText === 'Đang hiệu lực');
-  const nhac = !list.length ? 'NCC chưa có hợp đồng — bấm "Thêm hợp đồng", hoặc khai giá ở thẻ "Không theo hợp đồng".'
+  const nhac = !list.length ? 'Nhà cung cấp chưa ký hợp đồng — bấm "Thêm hợp đồng", hoặc khai giá ở thẻ "Giao dịch ngoài hợp đồng".'
     : ready.some((c) => c.pricedItems > 0) ? `Hợp đồng ${ready.filter((c) => c.pricedItems > 0).map((c) => c.code).join(', ')} đã đủ thông tin, có thể lập đơn đặt hàng.`
     : ready.length ? `Hợp đồng ${ready.map((c) => c.code).join(', ')} chưa có giá mua — mở hợp đồng › bước 4 Giá mua và chính sách.`
     : 'Chưa có hợp đồng đang hiệu lực.';
@@ -240,7 +240,7 @@ function HopDongNcc({ code, list }: { code: string; list: ContractRow[] }) {
             <tr key={c.code} style={{ cursor: 'pointer' }} onDoubleClick={() => navigate(hopDongPath(c.code))}>
               <td className="mono"><b>{c.code}</b></td><td>{c.name}</td><td>{dmy(c.startDate ?? undefined) || '—'} → {dmy(c.endDate ?? undefined) || '…'}</td>
               <td title="Số mã đã có giá / số mã ghi trong hợp đồng">{khai(c.pricedItems, c.skus.length || undefined)}</td><td>{khai(c.policies)}</td>
-              <td><span className={`badge ${c.statusText === 'Đang hiệu lực' ? 'badge-ok' : c.statusText === 'Hết hạn' ? 'badge-warn' : 'badge-gray'}`}>{c.statusText}</span></td>
+              <td><span className={`badge ${c.statusText === 'Đang hiệu lực' ? 'badge-ok' : c.statusText === 'Hết hiệu lực' ? 'badge-warn' : 'badge-gray'}`}>{c.statusText}</span></td>
               <td className="num">{vnd(c.debt)}</td>
               <td><button className="btn btn-xs" onClick={() => navigate(hopDongPath(c.code))}>Mở</button></td>
             </tr>

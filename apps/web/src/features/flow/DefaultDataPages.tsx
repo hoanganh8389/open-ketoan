@@ -1,6 +1,6 @@
 /**
  * Dữ liệu gốc (TI08): các bộ danh mục, cấu hình định khoản chuẩn lưu bằng tệp trong phần mềm; xem nội dung tệp,
- * quay về dữ liệu gốc từng bộ. Nút "Quay về dữ liệu gốc" cũng có ở đầu từng màn danh mục liên quan.
+ * quay về dữ liệu gốc từng bộ. Nút "Khôi phục dữ liệu chuẩn" cũng có ở đầu từng màn danh mục liên quan.
  * [2026-11-13 08:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-036 — S036-8a: quay về = hộp thoại xem trước (chạy thử ?dryRun=1, số thật) → tick đồng ý → ghi với previewToken;
  *   phần mềm tự chụp danh mục trước khi ghi (10 bản gần nhất). Bỏ window.confirm.
  */
@@ -68,7 +68,7 @@ export function RestorePreviewModal({ scope, title, onClose }: { scope: string; 
   });
   const run = useMutation({
     // [2026-11-17 Nguyễn Văn Thủy] chạy thật phải nhập mật khẩu (đóng góp)
-    mutationFn: async () => { const password = window.prompt(`Quay về dữ liệu gốc: ${title}
+    mutationFn: async () => { const password = window.prompt(`Khôi phục dữ liệu chuẩn: ${title}
 Nhập mật khẩu để xác nhận:`); if (!password) throw new Error('Chưa nhập mật khẩu — chưa quay về dữ liệu gốc'); const r = await api.postMeta<RestoreResult | Outcome[]>(url, { confirm: true, password, previewToken: preview.data?.meta?.previewToken }); return { list: toList(r.data), meta: r.meta as Meta }; },
     onSuccess: () => void qc.invalidateQueries(),
   });
@@ -76,7 +76,7 @@ Nhập mật khẩu để xác nhận:`); if (!password) throw new Error('Chưa 
   const changed = (r: RestoreResult) => r.added + r.updated + r.removed + r.deactivated;
   const total = shown?.list.reduce((n, o) => n + changed(o.result), 0) ?? 0;
   return (
-    <Modal wide title={`Quay về dữ liệu gốc: ${title}`} onClose={onClose}
+    <Modal wide title={`Khôi phục dữ liệu chuẩn: ${title}`} onClose={onClose}
       footer={run.data
         ? <button className="btn btn-primary" onClick={onClose}>Đóng</button>
         : <>
@@ -122,14 +122,14 @@ Nhập mật khẩu để xác nhận:`); if (!password) throw new Error('Chưa 
   );
 }
 
-/** Nút "Quay về dữ liệu gốc" ở đầu màn danh mục: mở hộp thoại xem trước. Chỉ hiện cho người có quyền cài đặt. */
+/** Nút "Khôi phục dữ liệu chuẩn" ở đầu màn danh mục: mở hộp thoại xem trước. Chỉ hiện cho người có quyền cài đặt. */
 export function RestoreDefaultsButton({ datasetKey, title }: { datasetKey: string; title: string }) {
   const { can } = useAuth();
   const [open, setOpen] = useState(false);
   if (!can('settings:write')) return null;
   return (
     <>
-      <button className="btn" onClick={() => setOpen(true)} title="Xem trước rồi đưa danh mục về đúng dữ liệu gốc"><RotateCcw size={16} /> Quay về dữ liệu gốc</button>
+      <button className="btn" onClick={() => setOpen(true)} title="Xem trước rồi đưa danh mục về đúng dữ liệu gốc"><RotateCcw size={16} /> Khôi phục dữ liệu chuẩn</button>
       {open && <RestorePreviewModal scope={datasetKey} title={title} onClose={() => setOpen(false)} />}
     </>
   );
@@ -159,7 +159,7 @@ export function DefaultDataPage() {
               </div>))}
           <p className="muted" style={{ margin: 0 }}>
             Dữ liệu gốc nằm trong thư mục <b className="mono">db/seeds</b> của phần mềm (hoặc thư mục máy chủ đặt ở <span className="mono">SEEDS_DIR</span>) (mỗi bộ một tệp, dòng đầu mô tả tệp). Danh mục đang dùng nằm trong cơ sở dữ liệu
-            vì chứng từ, sổ cái trỏ tới. Người dùng thêm, sửa, xoá thoải mái; bấm <b>Quay về dữ liệu gốc</b> để chép đè bộ đó từ tệp về.
+            vì chứng từ, sổ cái trỏ tới. Người dùng thêm, sửa, xoá thoải mái; bấm <b>Khôi phục dữ liệu chuẩn</b> để chép đè bộ đó từ tệp về.
             Mặt hàng: tệp gốc có {q.data ? q.data.seedItems.toLocaleString('vi-VN') : '…'} mặt hàng kèm bộ tài khoản, loại thuế; mặt hàng chưa có trong phần mềm thì bộ định khoản đọc thẳng từ tệp.
           </p>
         </div>

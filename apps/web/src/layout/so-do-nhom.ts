@@ -44,25 +44,25 @@ export const SO_DO_V2: Record<string, SoDo> = {
         // [2026-11-21 kiennt] NT-MH-005 — Khai báo → Danh mục (đóng góp)
         // [2026-11-25 Nguyễn Văn Thủy] bỏ bước Danh mục khỏi luồng mua hàng: NCC, hợp đồng, chính sách khai ở phân hệ Danh mục (việc cần xử lý vẫn ở khung Cần xử lý) (đóng góp)
         { nhom: 'Kế hoạch đặt hàng', icon: 'Gauge', items: [
-          { label: 'Phiếu đăng ký tồn max (shop)', path: '/mua-hang/dang-ky-max' }, { label: 'Tồn max (kế toán mua hàng)', path: '/mua-hang/ton-max' },
+          { label: 'Phiếu đăng ký định mức tồn kho tối đa', path: '/mua-hang/dang-ky-max' }, { label: 'Định mức tồn kho tối đa', path: '/mua-hang/ton-max' },
           { label: 'Công thức đặt hàng', path: '/mua-hang/cong-thuc' }, { label: 'Phân tích đặt hàng', path: '/mua-hang/dat-hang' }] },
         { nhom: 'Đơn đặt hàng', icon: 'ClipboardList', viec: ['order_pending', 'credit_over', 'blocked', 'order_no_contract', 'price_diff'], lap: [{ label: 'Đơn đặt', path: '/mua-hang/tong-hop?moi=order' }], items: [
           { label: 'Đơn mua hàng', path: mua('order') }, { label: 'Đơn chờ duyệt', path: '/mua-hang/tong-hop?loai=order&trang-thai=pending_approval' }] },
         { nhom: 'Nhận hàng, nhập kho', icon: 'PackageCheck', viec: ['orders', 'outside', 'expired', 'near'], lap: [{ label: 'Phiếu nhập', path: '/mua-hang/tong-hop?moi=receipt' }], items: [
           { label: 'Mua hàng (nhập kho)', path: mua('receipt') }, { label: 'Nhận / xuất quà tặng', path: mua('gift_in') },
-          { label: 'Lô & hạn dùng', path: '/mua-hang/lo-han' }, { label: 'Chuyển hàng xuống shop', path: '/mua-hang/chuyen-shop' }] },
+          { label: 'Lô và hạn sử dụng', path: '/mua-hang/lo-han' }, { label: 'Điều chuyển hàng về cửa hàng', path: '/mua-hang/chuyen-shop' }] },
         { nhom: 'Hoá đơn & đối chiếu', icon: 'FileCheck2', viec: ['inv_late', 'receipt_no_invoice', 'inv_unmatched', 'inv_no_receipt', 'bridge_stale', 'inv_wait', 'costs'], lap: [{ label: 'Chi phí', path: '/mua-hang/tong-hop?moi=cost' }], items: [
           { label: 'Xử lý hoá đơn đầu vào', path: '/mua-hang/hoa-don-ncc' }, { label: 'Đối chiếu hoá đơn', path: '/mua-hang/doi-chieu-hoa-don' }, { label: 'Tình hình thực hiện đơn mua hàng', path: '/mua-hang/doi-chieu' },
           { label: 'Chi phí mua hàng', path: mua('cost') }, { label: 'Phân bổ & giá vốn thực tế', path: '/mua-hang/phan-bo' }] },
         { nhom: 'Công nợ, thanh toán', icon: 'Banknote', viec: ['overdue', 'due', 'soon'], lap: [{ label: 'Trả tiền', path: '/mua-hang/tong-hop?moi=payment' }], items: [
-          { label: 'Công nợ NCC', path: '/mua-hang/han-muc' }, { label: 'Công nợ theo hợp đồng', path: '/mua-hang/cong-no-hop-dong' },
+          { label: 'Công nợ phải trả nhà cung cấp', path: '/mua-hang/han-muc' }, { label: 'Công nợ phải trả theo hợp đồng', path: '/mua-hang/cong-no-hop-dong' },
           { label: 'Trả tiền nhà cung cấp', path: mua('payment') }, { label: 'Ứng trước nhà cung cấp', path: mua('prepayment') }] },
       ],
       nhanh: [
         { nhom: 'Trả / đổi hàng', icon: 'RotateCcw', viec: ['return_no_ref'], lap: [{ label: 'Trả hàng', path: '/mua-hang/tong-hop?moi=return' }], items: [
           { label: 'Trả lại hàng mua', path: mua('return') }, { label: 'Đổi hàng nhà cung cấp', path: mua('exchange') }] },
         { nhom: 'Quyết toán, thanh lý', icon: 'Award', viec: ['rebates', 'contract_expired', 'gifts'], items: [
-          { label: 'Tính thưởng cuối kỳ', path: '/mua-hang/thuong' }, { label: 'Giảm giá hàng mua', path: mua('rebate') },
+          { label: 'Tính chiết khấu, thưởng cuối kỳ', path: '/mua-hang/thuong' }, { label: 'Giảm giá hàng mua', path: mua('rebate') },
           { label: 'Quà tặng', path: '/mua-hang/qua-tang' }, { label: 'Thanh lý hợp đồng', path: '/mua-hang/hop-dong' }] },
       ],
     },
@@ -160,7 +160,7 @@ export const SO_DO: Record<string, SoDo> = {
     title: 'Nghiệp vụ mua hàng',
     rows: [
       [
-        { label: 'Tồn max', icon: 'Gauge', path: '/mua-hang/ton-max', sub: [{ label: 'Tồn max (kế toán mua hàng)', path: '/mua-hang/ton-max' }, { label: 'Phiếu đăng ký tồn max (shop)', path: '/mua-hang/dang-ky-max' }] },
+        { label: 'Tồn max', icon: 'Gauge', path: '/mua-hang/ton-max', sub: [{ label: 'Định mức tồn kho tối đa', path: '/mua-hang/ton-max' }, { label: 'Phiếu đăng ký định mức tồn kho tối đa', path: '/mua-hang/dang-ky-max' }] },
         { label: 'Phân tích đặt hàng', icon: 'ChartColumn', path: '/mua-hang/dat-hang' },
         { label: 'Đơn mua hàng', icon: 'ClipboardList', path: mua('order') },
         { label: 'Nhận hàng hóa, dịch vụ', icon: 'PackageCheck', path: mua('receipt'), sub: [{ label: 'Mua hàng', path: mua('receipt') }, { label: 'Quà tặng', path: mua('gift_in') }, { label: 'Chi phí mua hàng', path: mua('cost') }] },
@@ -168,9 +168,9 @@ export const SO_DO: Record<string, SoDo> = {
         { label: 'Trả tiền theo hóa đơn', icon: 'Banknote', path: mua('payment'), sub: [{ label: 'Trả tiền', path: mua('payment') }, { label: 'Ứng trước', path: mua('prepayment') }] },
       ],
       [
-        { label: 'Chuyển hàng xuống shop', icon: 'Store', path: '/mua-hang/chuyen-shop' },
+        { label: 'Điều chuyển hàng về cửa hàng', icon: 'Store', path: '/mua-hang/chuyen-shop' },
         { label: 'Trả lại hàng mua', icon: 'RotateCcw', path: mua('return'), sub: [{ label: 'Trả lại hàng mua', path: mua('return') }, { label: 'Đổi hàng', path: mua('exchange') }] },
-        { label: 'Giảm giá, thưởng', icon: 'BadgePercent', path: mua('rebate'), sub: [{ label: 'Giảm giá hàng mua', path: mua('rebate') }, { label: 'Tính thưởng cuối kỳ', path: '/mua-hang/thuong' }] },
+        { label: 'Giảm giá, thưởng', icon: 'BadgePercent', path: mua('rebate'), sub: [{ label: 'Giảm giá hàng mua', path: mua('rebate') }, { label: 'Tính chiết khấu, thưởng cuối kỳ', path: '/mua-hang/thuong' }] },
         { label: 'Công nợ đến hạn', icon: 'CalendarClock', path: '/mua-hang/han-muc' },
         { label: 'Giá vốn thực tế', icon: 'Calculator', path: '/mua-hang/phan-bo' },
       ],

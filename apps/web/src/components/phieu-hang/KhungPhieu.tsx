@@ -85,7 +85,7 @@ export function KhungPhieu({ title, badges, totalLabel = 'Tổng tiền', total,
         <div className="mh-sheet-box" role="dialog" aria-modal="true"
           onDoubleClick={viewing && !readOnly ? (e) => { if (!(e.target as HTMLElement).closest('button, a, .tab, .tabs, .mh-sheet-head, .mh-sheet-foot')) onEdit(); } : undefined}>
           <div className="mh-sheet-head" ref={(el) => { dock.headRef.current = el; }}>
-            <h2>{title} {badges}{viewing && !readOnly && <span className="badge badge-info modal-viewing">Đang xem — bấm Sửa để thay đổi</span>}</h2>
+            <h2>{title} {badges}{viewing && !readOnly && <span className="badge badge-info modal-viewing">Chế độ xem — bấm Sửa để chỉnh sửa</span>}</h2>
             {total !== undefined && <span className="ct-total" title={totalLabel}><small>{totalLabel}</small><b>{total.toLocaleString('vi-VN', { maximumFractionDigits: 0 })}</b></span>}
             <button type="button" className="btn btn-sm btn-help" data-view-ok onClick={() => setHelp(true)} title="Hướng dẫn sử dụng phiếu">? Hướng dẫn</button>
             {dock.top && <MinimizeButton onClick={dock.minimize} />}

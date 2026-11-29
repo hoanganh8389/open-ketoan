@@ -76,7 +76,7 @@ const CHECK_SHORT: Record<string, string> = {
   cost_unassigned: 'chưa gắn phiếu nhập', rebate_unassigned: 'chưa gắn phiếu nhập',
   credit_overdue: 'NCC đang có nợ quá hạn', gift_over: 'xuất quà vượt tồn', gift_program: 'quà chưa gắn chương trình', gift_value: 'chưa có giá trị quà', return_over: 'trả nhiều hơn đã nhập',
   po_none_reason: 'nhập ngoài đơn — chưa ghi lý do', po_none: 'nhập ngoài đơn', po_not_approved: 'đơn đặt chưa duyệt', po_partial: 'giao thiếu so với đơn',
-  price_missing: 'chưa có đơn giá', no_invoice: 'chưa có hoá đơn', no_buy_line: 'chưa có dòng hàng', new_item: 'mã hàng mới', new_item_unlinked: 'mã hàng mới chưa gắn NCC', prepayment: 'có tiền ứng trước', qty_zero: 'số lượng bằng 0', unit_unknown: 'ĐVT chưa khai', sku_unknown: 'mã chưa có trong danh mục', paid_already: 'phiếu nhập đã trả hết',
+  price_missing: 'chưa có đơn giá', no_invoice: 'chưa có hoá đơn', no_buy_line: 'chưa có dòng hàng', new_item: 'mã hàng mới', new_item_unlinked: 'mã hàng mới chưa gắn NCC', prepayment: 'có tiền ứng trước', qty_zero: 'số lượng bằng 0', unit_unknown: 'ĐVT chưa thiết lập', sku_unknown: 'mã chưa có trong danh mục', paid_already: 'phiếu nhập đã trả hết',
 };
 /** Loại kiểm tra chưa có tên ngắn: lấy vế đầu của câu (trước dấu — / :), không cắt giữa chừng. */
 const shortOf = (c: { code: string; text: string }) => CHECK_SHORT[c.code] ?? c.text.split(/ — |: /)[0]!;
@@ -98,7 +98,7 @@ function canXuLy(r: StoredDoc): { text: string; cls: string; all: string } {
   const f = list[0]!;
   const block = list.some((c) => (c as { blocking?: boolean }).blocking);
   const more = list.length > 1 ? ` +${list.length - 1} việc khác` : '';
-  return { text: `${block ? 'Chặn duyệt' : 'Lưu ý'}: ${shortOf(f)}${more}`, cls: block ? 'badge-bad' : 'badge-warn', all: list.map((c) => `• ${c.text}`).join('\n') };
+  return { text: `${block ? 'Chặn phê duyệt' : 'Lưu ý'}: ${shortOf(f)}${more}`, cls: block ? 'badge-bad' : 'badge-warn', all: list.map((c) => `• ${c.text}`).join('\n') };
 }
 
 /**
@@ -307,7 +307,7 @@ export function ChungTuPage({ embedPartner, embedGroup, command, report, formsOn
     // [2026-11-21 Nguyễn Văn Thủy] nơi lập = chi nhánh đang làm việc của người lập (lập hộ chi nhánh khác thì khác cột Chi nhánh) (đóng góp)
     { key: 'workBranch', header: 'Chi nhánh đang làm việc', width: 150, title: 'Chi nhánh đang làm việc của người lập phiếu (chọn ở nút chi nhánh trên cùng). Phiếu cũ: bằng chi nhánh của phiếu', value: (r) => { const w = r.workBranchCode ?? r.branchCode; return `${w} · ${names.branchName(w)}`; },
       render: (r) => { const w = r.workBranchCode ?? r.branchCode; return <span className={w === r.branchCode ? 'muted' : ''} title={names.branchName(w)}>{w} · {names.branchName(w)}</span>; } },
-    { key: 'kho', header: 'Phân kho', width: 130, title: 'Mã phân kho của phiếu hàng (chưa ghi kho = kho mặc định của chi nhánh; "mặc định" = chi nhánh chưa khai kho); đơn đặt: kho giao', value: (r) => { const k = r.kind === 'order' ? khoOf(r.branchCode, r.deliveryWarehouse) : GOODS_KINDS.includes(r.kind) ? khoOf(r.branchCode, r.warehouseCode) : ''; return k || (GOODS_KINDS.includes(r.kind) ? 'mặc định' : ''); } },
+    { key: 'kho', header: 'Phân kho', width: 130, title: 'Mã phân kho của phiếu hàng (chưa ghi kho = kho mặc định của chi nhánh; "mặc định" = chi nhánh chưa thiết lập kho); đơn đặt: kho giao', value: (r) => { const k = r.kind === 'order' ? khoOf(r.branchCode, r.deliveryWarehouse) : GOODS_KINDS.includes(r.kind) ? khoOf(r.branchCode, r.warehouseCode) : ''; return k || (GOODS_KINDS.includes(r.kind) ? 'mặc định' : ''); } },
     { key: 'contract', header: 'Hợp đồng', type: 'code', width: 150, title: 'Số hợp đồng mua của phiếu (MH29) — bút toán, công nợ mang số này', value: (r) => r.contractCode || 'Không theo HĐ', render: (r) => (r.contractCode ? <span className="mono">{r.contractCode}</span> : <span className="muted">không theo HĐ</span>) },
     { key: 'ref', header: 'Theo đơn / phiếu', width: 120, title: 'Chứng từ gốc (đơn đặt của phiếu nhập…); phiếu nhập không theo đơn ghi "Nhập ngoài đơn"', value: (r) => (nhapNgoaiDon(r) ? 'Nhập ngoài đơn' : (r.refIds ?? []).map((x) => data?.docs.find((d) => d.id === x)?.docNo ?? '').filter(Boolean).join(', ')),
       render: (r) => (nhapNgoaiDon(r) ? <span className="badge badge-warn" title={r.outsideOrder?.reason ? `Lý do: ${r.outsideOrder.reason}${r.outsideOrder.by ? `
@@ -406,7 +406,7 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
             getDocs={async () => (sel ? [await layPhieuIn(sel.id, { names, docs: data?.docs ?? [] })] : [])} />
           {report !== 'bao-cao' && tt.them && <button className="btn btn-sm" onClick={() => setExcel(true)}>Nhập từ Excel</button>}
           {report === 'bao-cao' && <Link className="btn btn-sm" to="/mua-hang/tong-hop" title="Lập / sửa / duyệt phiếu ở Chứng từ mua hàng (MH11)">Lập phiếu ở MH11 →</Link>}
-          <button className="btn btn-sm btn-nap" onClick={() => void refresh()} title="Nạp lại dữ liệu mới nhất từ máy chủ"><RefreshCw size={14} /> Nạp</button>
+          <button className="btn btn-sm btn-nap" onClick={() => void refresh()} title="Làm mới dữ liệu từ máy chủ"><RefreshCw size={14} /> Làm mới</button>
           <span className="row" style={{ gap: 0, marginLeft: 8 }} title="Xem cùng các phiếu đang lọc theo phiếu, theo từng dòng hàng (như BH01 Báo cáo bán hàng) hoặc cộng dồn theo mã hàng (như BH02 Tổng hợp bán hàng)">
             {VIEWS[report ?? ''].map(([k, l]) => <button key={k} type="button" className={`btn btn-sm ${view === k ? 'btn-primary' : ''}`} onClick={() => setView(k)}>{l}</button>)}
           </span>

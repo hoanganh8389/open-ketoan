@@ -107,7 +107,7 @@ export function DoiChieuHoaDonPage() {
     { key: 'tt', header: 'Phiếu', width: 80, value: (r) => STATUS_LABEL[r.doc.status] },
     { key: 'hd', header: 'Hoá đơn', width: 360, value: (r) => (r.hds.length ? r.hds.map((h) => h.key).join(', ') : r.goiY[0] ? label(r.goiY[0]) : ''),
       render: (r) => {
-        const daCo = r.hds.length ? <span style={{ display: 'inline-flex', gap: 4, flexWrap: 'wrap', alignItems: 'center' }}>{r.hds.map((h) => <span key={h.key}>{h.key}{h.row ? <> <span className={`badge ${STATE_LABEL[h.row.state][1]}`} title={h.row.issues.join('\n') || STATE_LABEL[h.row.state][2]}>{STATE_LABEL[h.row.state][0]}</span></> : <span className="muted" title="Chưa nhập hoá đơn này ở MH22 Hoá đơn đầu vào của NCC"> (chưa có ở MH22)</span>}</span>)}
+        const daCo = r.hds.length ? <span style={{ display: 'inline-flex', gap: 4, flexWrap: 'wrap', alignItems: 'center' }}>{r.hds.map((h) => <span key={h.key}>{h.key}{h.row ? <> <span className={`badge ${STATE_LABEL[h.row.state][1]}`} title={h.row.issues.join('\n') || STATE_LABEL[h.row.state][2]}>{STATE_LABEL[h.row.state][0]}</span></> : <span className="muted" title="Chưa nhập hoá đơn này ở MH22 Hoá đơn đầu vào"> (chưa có ở MH22)</span>}</span>)}
           {r.lechText && <span className="mh-bad" style={{ fontSize: 11 }} title={r.lechText}>⚠ lệch SL</span>}</span> : null;
         if (r.trang === 'co' || r.trang === 'khong') return daCo;
         if (r.trang === 'lech' && !r.goiY.length) return daCo;

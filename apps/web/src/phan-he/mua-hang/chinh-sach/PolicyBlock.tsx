@@ -8,7 +8,7 @@ import { today } from '../du-lieu';
 import { dmy } from '../chung';
 
 /** Nhóm loại chính sách theo thẻ của khung hợp đồng. */
-/** Mọi loại khai được trong hợp đồng / không theo hợp đồng. */
+/** Mọi loại khai được trong hợp đồng / ngoài hợp đồng. */
 export const CONTRACT_KINDS: PolicyKind[] = ['trade_discount', 'item_discount', 'qty_tier', 'payment_discount', 'promo_gift', 'gift_budget', 'period_rebate', 'target_rebate', 'stage_rebate', 'supply_target', 'payment_term', 'credit_limit', 'lot_tracking'];
 export const POLICY_GROUPS = {
   'chiet-khau': ['trade_discount', 'item_discount', 'qty_tier', 'payment_discount', 'promo_gift', 'gift_budget'],
@@ -36,13 +36,13 @@ export function PolicyBlock({ hint, policies, kinds, onAdd, onEdit }: { hint?: R
         <thead><tr><th>STT</th><th>Loại</th><th>Nội dung</th><th>Phạm vi</th><th>Hiệu lực</th><th>Trạng thái</th><th>Mã</th><th>Người tạo · ngày giờ</th><th>Sửa lần cuối</th><th /></tr></thead>
         <tbody>
           {rows.map((p, i) => {
-            const st = !p.isActive ? 'Tắt' : p.validTo && p.validTo < now ? 'Hết hiệu lực' : 'Đang áp';
+            const st = !p.isActive ? 'Tắt' : p.validTo && p.validTo < now ? 'Hết hiệu lực' : 'Đang áp dụng';
             return (
-              <tr key={p.id} onDoubleClick={() => onEdit(p)} style={{ cursor: 'pointer' }} className={st === 'Đang áp' ? '' : 'muted'}>
+              <tr key={p.id} onDoubleClick={() => onEdit(p)} style={{ cursor: 'pointer' }} className={st === 'Đang áp dụng' ? '' : 'muted'}>
                 <td>{i + 1}</td><td>{POLICY_LABEL[p.kind]}</td><td style={{ fontSize: 12.5 }}>{ruleText(p)}</td>
                 <td>{[p.scope.sku && `Mã ${p.scope.sku}`, scopeBranches(p.scope).join(', '), p.scope.brandCode && `Nhãn ${p.scope.brandCode}`].filter(Boolean).join(' · ') || 'Mọi mã, mọi chi nhánh'}</td>
                 <td>{dmy(p.validFrom) || '—'} → {dmy(p.validTo) || '…'}</td>
-                <td><span className={`badge ${st === 'Đang áp' ? 'badge-ok' : 'badge-gray'}`}>{st}</span></td>
+                <td><span className={`badge ${st === 'Đang áp dụng' ? 'badge-ok' : 'badge-gray'}`}>{st}</span></td>
                 <td className="mono" style={{ fontSize: 11 }}>{p.code}</td>
                 <td style={{ fontSize: 11.5 }}>{p.createdBy || '—'} · {p.createdAt ? new Date(p.createdAt).toLocaleString('vi-VN', { hour12: false }) : ''}</td>
                 <td style={{ fontSize: 11.5 }}>{p.updatedBy || '—'} · {p.updatedAt ? new Date(p.updatedAt).toLocaleString('vi-VN', { hour12: false }) : ''}</td>
@@ -50,7 +50,7 @@ export function PolicyBlock({ hint, policies, kinds, onAdd, onEdit }: { hint?: R
               </tr>
             );
           })}
-          {!rows.length && <tr><td colSpan={9} className="muted">{find ? 'Không có chính sách khớp.' : 'Chưa khai — bấm các nút "+" bên trên (có mẫu nhanh, mã tự đặt).'}</td></tr>}
+          {!rows.length && <tr><td colSpan={9} className="muted">{find ? 'Không có chính sách khớp.' : 'Chưa thiết lập — bấm các nút "+" bên trên (có mẫu nhanh, mã tự đặt).'}</td></tr>}
         </tbody>
       </table>
       </div>
