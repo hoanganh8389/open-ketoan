@@ -16,7 +16,7 @@ import { BrandInput, dmy } from '../chung';
 import { NhapExcelChung, docNgay, xuatExcel } from '../thanh-phan/NhapExcelChung';
 import '../mua-hang.css';
 
-interface Settings { holidays: string[]; warnDays: number; priceWarnPct?: number; requireOrder?: boolean; blockOverOrder?: boolean; brandOpening: Record<string, Record<string, number>>; resolvedAccounts: Record<string, string> }
+interface Settings { holidays: string[]; warnDays: number; priceWarnPct?: number; requireOrder?: boolean; blockOverOrder?: boolean; requireContract?: boolean; brandOpening: Record<string, Record<string, number>>; resolvedAccounts: Record<string, string> }
 const ACC_LABEL: Record<string, string> = { stock: 'Hàng hoá (kho)', vatIn: 'Thuế GTGT đầu vào', payable: 'Phải trả nhà cung cấp', bank: 'Tiền gửi ngân hàng (trả chuyển khoản)', cash: 'Tiền mặt', giftIncome: 'Thu nhập từ quà tặng không hoá đơn', giftExpense: 'Chi phí xuất quà tặng khách', finIncome: 'Chiết khấu thanh toán được hưởng' };
 const THU = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
 const LE_CO_DINH: [string, string][] = [['01-01', 'Tết Dương lịch'], ['04-30', 'Giải phóng miền Nam'], ['05-01', 'Quốc tế Lao động'], ['09-02', 'Quốc khánh']];
@@ -42,7 +42,7 @@ export function CaiDatMuaPage() {
   const addDays = (list: string[]) => upd({ holidays: [...new Set([...s.holidays, ...list])].sort() });
   const save = async () => {
     setMsg(null);
-    try { await api.put(`${P}/settings`, { holidays: s.holidays, warnDays: s.warnDays, priceWarnPct: s.priceWarnPct ?? 2, requireOrder: Boolean(s.requireOrder), blockOverOrder: Boolean(s.blockOverOrder), brandOpening: s.brandOpening }); setMsg({ ok: true, text: 'Đã lưu cài đặt' }); void q.refetch(); }
+    try { await api.put(`${P}/settings`, { holidays: s.holidays, warnDays: s.warnDays, priceWarnPct: s.priceWarnPct ?? 2, requireOrder: Boolean(s.requireOrder), blockOverOrder: Boolean(s.blockOverOrder), requireContract: Boolean(s.requireContract), brandOpening: s.brandOpening }); setMsg({ ok: true, text: 'Đã lưu cài đặt' }); void q.refetch(); }
     catch (e) { setMsg({ ok: false, text: errorText(e) }); }
   };
   const days = s.holidays.filter((h) => h.startsWith(year));
@@ -111,7 +111,9 @@ export function CaiDatMuaPage() {
             <div className="blk-body"><div className="row" style={{ gap: 6, alignItems: 'center' }}>Báo trước <input className="input num" style={{ width: 70 }} value={s.warnDays} onChange={(e) => upd({ warnDays: Number(e.target.value) || 0 })} /> ngày</div>
               <div className="row" style={{ gap: 6, alignItems: 'center', marginTop: 8 }} title="Áp cho mọi mặt hàng, mọi NCC — không phải khai từng dòng giá">Đơn giá trên phiếu lệch quá <input className="input num" style={{ width: 60 }} value={s.priceWarnPct ?? 2} onChange={(e) => upd({ priceWarnPct: Number(e.target.value.replace(',', '.')) || 0 })} /> % so với giá NCC (hoặc lần nhập trước) thì cảnh báo; lệch quá gấp đôi mức này thì báo đỏ</div>
               <label className="row" style={{ gap: 6, alignItems: 'center', marginTop: 8 }} title="Quy trình: khai mã + giá của NCC → đơn đặt (duyệt, giữ hạn mức) → phiếu nhập lập từ đơn"><input type="checkbox" checked={Boolean(s.requireOrder)} onChange={(e) => upd({ requireOrder: e.target.checked })} /> Phiếu nhập mua phải lập từ đơn đặt đã duyệt (bật: chặn duyệt phiếu nhập không theo đơn; tắt: chỉ cảnh báo vàng)</label>
-              <label className="row" style={{ gap: 6, alignItems: 'center', marginTop: 8 }} title="Phiếu nhập nhận nhiều hơn phần còn lại của đơn đặt, hoặc có mã không có trong đơn"><input type="checkbox" checked={Boolean(s.blockOverOrder)} onChange={(e) => upd({ blockOverOrder: e.target.checked })} /> Không cho nhập vượt số lượng đơn đặt (bật: chặn duyệt; tắt: chỉ cảnh báo vàng)</label></div>
+              <label className="row" style={{ gap: 6, alignItems: 'center', marginTop: 8 }} title="Phiếu nhập nhận nhiều hơn phần còn lại của đơn đặt, hoặc có mã không có trong đơn"><input type="checkbox" checked={Boolean(s.blockOverOrder)} onChange={(e) => upd({ blockOverOrder: e.target.checked })} /> Không cho nhập vượt số lượng đơn đặt (bật: chặn duyệt; tắt: chỉ cảnh báo vàng)</label>
+              {/* [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6 tài liệu 30 (đóng góp) */}
+              <label className="row" style={{ gap: 6, alignItems: 'center', marginTop: 8 }} title="Phiếu mua mới phải chọn hợp đồng; giao dịch không có hợp đồng khung bấm Mua lẻ (hồ sơ mua lẻ của NCC trong năm). Phiếu cũ không hợp đồng giữ nguyên, hiện nhãn Lịch sử"><input type="checkbox" checked={Boolean(s.requireContract)} onChange={(e) => upd({ requireContract: e.target.checked })} /> Mọi phiếu mua phải theo hợp đồng (hợp đồng khung hoặc hồ sơ mua lẻ)</label></div>
           </section>
           {/* [2026-11-15 Nguyễn Văn Thủy] tài khoản chỉ khai ở Quy tắc hạch toán; ở đây chỉ xem (đóng góp) */}
           <section className="blk blk-green">

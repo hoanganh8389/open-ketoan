@@ -34,7 +34,7 @@ import { deletePolicy, listDocs, listPolicies, policyInputSchema, policyVersions
 import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/platform/core/actions';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — chứng từ mua hàng gác theo thao tác màn MH11 (xem / them / sua / gửi duyệt / duyệt / bỏ duyệt / huỷ), báo cáo theo xem của màn; documents:read / write kéo theo (đóng góp)
 import { quyenThaoTac } from '../../modules/access/man-hinh.js';
-import { contractDebts, contractDetail, contractInput, listContracts, saveContract, transitionContract } from './hop-dong.js';
+import { PURCHASE_CONTRACT_TYPES, contractDebts, contractDetail, contractInput, ensureRetailRecord, listContracts, saveContract, transitionContract } from './hop-dong.js';
 import { APPENDIX_FIELDS, APPENDIX_KINDS, appendixInput, listAppendices, saveAppendix, transitionAppendix } from './phu-luc-hop-dong.js';
 import { CREDIT_PERIODS, applicationInput, listApplications, saveApplication, transitionApplication } from './dang-ky-ap-dung.js';
 import { writeAudit } from '../../core/audit.js';
@@ -170,7 +170,7 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
   // [2026-11-18 Nguyễn Văn Thủy] Hợp đồng mua hàng (0163): danh sách, chi tiết (giá, chính sách, chứng từ), công nợ theo hợp đồng (đóng góp)
   r.get('/api/v1/purchase/contracts', { preHandler: read, schema: { tags, summary: 'Hợp đồng mua hàng (Danh mục hợp đồng loại NCC hàng hoá): trạng thái, số giá / chính sách / chứng từ thuộc hợp đồng, đã mua, nợ còn lại', querystring: z.object({ partnerCode: z.string().max(64).optional(), asOf: day.optional(), type: z.string().max(64).optional() }) },
     // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ2 tài liệu 30: type=all mọi loại hợp đồng, type=<mã loại> một loại; không truyền = hợp đồng mua (như cũ) (đóng góp)
-    handler: async (req) => { const a = authOf(req); const ctx = await ctxOf(a.tenantId); const t = req.query.type; return ok(await listContracts(db, a.tenantId, { partnerCode: req.query.partnerCode, types: t === 'all' ? ['*'] : t ? [t] : undefined, asOf: req.query.asOf ?? today(), docs: ctx.docs, policies: ctx.policies })); } });
+    handler: async (req) => { const a = authOf(req); const ctx = await ctxOf(a.tenantId); const t = req.query.type; return ok(await listContracts(db, a.tenantId, { partnerCode: req.query.partnerCode, types: t === 'all' ? ['*'] : t === 'purchase' ? PURCHASE_CONTRACT_TYPES : t ? [t] : undefined, asOf: req.query.asOf ?? today(), docs: ctx.docs, policies: ctx.policies })); } });
   r.get('/api/v1/purchase/contracts/detail', { preHandler: read, schema: { tags, summary: 'Một hợp đồng mua + bảng giá mua, chính sách, chứng từ thuộc hợp đồng', querystring: z.object({ code: z.string().min(1).max(64) }) },
     handler: async (req) => { const a = authOf(req); const ctx = await ctxOf(a.tenantId); return ok(await contractDetail(db, a.tenantId, req.query.code, { asOf: today(), docs: ctx.docs, policies: ctx.policies })); } });
   // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ4 tài liệu 30: phụ lục của một hợp đồng + danh sách trường điều chỉnh được (đóng góp)
@@ -361,7 +361,7 @@ export const routesTsWriteActions: AnyActionDef[] = [
   defineAction({
     id: 'mua-hang.purchase.settings', title: 'Lưu cài đặt mua hàng', tags,
     permission: 'settings:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
-    input: z.object({ holidays: z.array(day).default([]), brandOpening: z.record(z.record(z.number())).default({}), warnDays: z.number().int().min(0).max(60).default(3), priceWarnPct: z.number().min(0).max(100).default(2), requireOrder: z.boolean().default(false), blockOverOrder: z.boolean().default(false) }), output: anyOut,
+    input: z.object({ holidays: z.array(day).default([]), brandOpening: z.record(z.record(z.number())).default({}), warnDays: z.number().int().min(0).max(60).default(3), priceWarnPct: z.number().min(0).max(100).default(2), requireOrder: z.boolean().default(false), blockOverOrder: z.boolean().default(false), requireContract: z.boolean().default(false) }), output: anyOut,
     expose: { http: { method: 'PUT', path: '/api/v1/purchase/settings' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'purchase' },
     handler: async (ctx, input) => {
@@ -448,6 +448,20 @@ export const routesTsWriteActions: AnyActionDef[] = [
       });
       await logEvents(a.tenantId, [{ event: 'contract_saved', docNo: input.code, user: a.actorName, data: { partnerCode: input.contract.partnerCode, contractCode: input.code, isNew: input.isNew, changes: out.changes, before: out.before, after: out.after } }]);
       return { code: out.code };
+    },
+  }),
+  // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6 tài liệu 30: hồ sơ mua lẻ — phiếu không có hợp đồng khung lấy / tự lập hồ sơ mua lẻ của NCC trong năm (đóng góp)
+  defineAction({
+    id: 'mua-hang.purchase.contract-retail', title: 'Lấy / lập hồ sơ mua lẻ của nhà cung cấp (HD10)', tags,
+    permission: 'mua-hang:phieu-mua-lap', effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
+    input: z.object({ partnerCode: z.string().trim().min(1).max(64), docDate: day }), output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/contracts/retail' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'contract', objectId: (i) => `ML-${i.partnerCode}` },
+    handler: async (ctx, input) => {
+      const a = ctx.legacyAuth;
+      const out = await sameTx(ctx.data.tx, (trx) => ensureRetailRecord(trx, a.tenantId, a.actorName, input.partnerCode, input.docDate));
+      if (out.created) await logEvents(a.tenantId, [{ event: 'contract_retail_created', docNo: out.code, user: a.actorName, data: input }]);
+      return out;
     },
   }),
   // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ5 tài liệu 30: đăng ký áp dụng hợp đồng của đơn vị — lập / sửa nháp, Gửi duyệt · HO Duyệt · Từ chối · Huỷ (đóng góp)

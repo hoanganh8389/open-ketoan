@@ -111,9 +111,10 @@ Ký hiệu: `[ ]` chưa · `[~]` đang · `[x]` xong (ghi commit).
 - [x] Phân quyền: lệnh theo mã đăng ký tra chi nhánh của bản ghi; danh sách lọc theo phạm vi chi nhánh người dùng; duyệt cần `mua-hang:hop-dong-duyet`, không tự duyệt; huỷ đăng ký đã duyệt cần quyền duyệt
 
 ### GĐ6 — Mọi chứng từ từ hợp đồng
-- [ ] Phiếu mua (đơn, nhập, trả, chi phí, trả tiền): ô **Hợp đồng** bắt buộc; tự chọn khi chỉ một hợp đồng hợp lệ (đúng NCC, đơn vị đã đăng ký, còn hiệu lực); không có → nút **Lập hồ sơ mua lẻ**
-- [ ] Bỏ thẻ / ô "Không theo hợp đồng" (MH01, MH11, phiếu, chính sách, hạn mức); dữ liệu cũ hiện nhãn *Lịch sử (trước chuyển đổi)*, không sửa đè
-- [ ] Hạn mức công nợ lấy theo đăng ký áp dụng của đơn vị lập phiếu
+- [x] Công tắc MH12 **Mọi phiếu mua phải theo hợp đồng** (`requireContract`, mặc định tắt để không vỡ dữ liệu đang chạy): bật thì phiếu mới không hợp đồng bị chặn (trừ xuất quà); phiếu cũ không hợp đồng vẫn sửa được. Ô hợp đồng tự chọn hợp đồng khung trước, hồ sơ mua lẻ sau; nút **Mua lẻ** lấy / tự lập hồ sơ `ML-<NCC>-<năm>` (HD10, Đang hiệu lực, không duyệt) — `POST /purchase/contracts/retail`
+- [x] Kiểm chi nhánh: hợp đồng có danh sách chi nhánh → chi nhánh khác bị chặn; hợp đồng đã có đăng ký áp dụng được duyệt → chỉ đơn vị đó, trong thời gian đăng ký (phiếu cũ giữ nguyên khi không đổi hợp đồng)
+- [~] Bỏ "Không theo hợp đồng": khi bật công tắc, ô chọn bỏ dòng này, phiếu cũ hiện *Lịch sử (trước chuyển đổi)*. Thẻ / bộ lọc "không theo HĐ" ở MH01, MH11, chính sách, MH05 **giữ lại** để xem dữ liệu cũ — gỡ ở GĐ10 sau khi chuyển đổi xong
+- [x] Hạn mức công nợ theo đăng ký áp dụng của đơn vị lập phiếu (số dư: nợ các phiếu của đơn vị theo hợp đồng; tuần / tháng: tổng mua trong kỳ) — thêm một dòng hạn mức ở phân tích phiếu, cùng mức chặn / duyệt ngoại lệ như hạn mức cũ
 
 ### GĐ7 — Theo dõi thực hiện
 - [ ] Dashboard hợp đồng: giá trị · đã đặt · đã nhận (sau trả) · đã thanh toán · còn phải trả; theo đơn vị; bấm xuống chứng từ

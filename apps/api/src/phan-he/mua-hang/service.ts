@@ -13,7 +13,7 @@ import { Errors } from '../../core/errors.js';
 import { writeAudit } from '../../core/audit.js';
 import { loadWorkflow, workflowActor } from '../../core/workflow.js';
 import { documentService } from '../../kernel/public.js';
-import { analyze, isOutsideOrder, loadCtx, withBrands, type Analysis } from './analysis.js';
+import { analyze, isOutsideOrder, loadCtx, loadSettings, withBrands, type Analysis } from './analysis.js';
 import { postPurchase, refReceipts, spreadOverMany } from './posting.js';
 import { logEvents, type LogRow } from './log.js';
 import { dependentsOf, docInputSchema, FREEZE_KINDS, freezeOf, getDoc, listDocs, listDocsFor, nextDocNo, withUserLabels, withDebtStatus, withLedgerStatus, rowValues, ADJUST_KINDS, type AdjustInfo, type DocInput, type StoredDoc } from './store.js';
@@ -200,7 +200,10 @@ export const purchaseService = {
         const hd = (pol?.scope as { contractCode?: string } | undefined)?.contractCode;
         if (hd) doc.contractCode = hd;
       }
-      if (doc.contractCode) await checkContract(trx, auth.tenantId, doc.contractCode, doc.partnerCode, cur?.contractCode === doc.contractCode, doc.docDate);
+      if (doc.contractCode) await checkContract(trx, auth.tenantId, doc.contractCode, doc.partnerCode, cur?.contractCode === doc.contractCode, doc.docDate, doc.workBranchCode ?? cur?.workBranchCode ?? doc.branchCode);
+      // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6 tài liệu 30: bật "Bắt buộc theo hợp đồng" → phiếu mới phải có hợp đồng (trừ xuất quà); phiếu cũ không hợp đồng sửa được, giữ nhãn Lịch sử (đóng góp)
+      else if (doc.partnerCode && doc.kind !== 'gift_out' && (!cur || cur.contractCode) && (await loadSettings(trx, auth.tenantId)).requireContract)
+        throw Errors.validation('Phiếu mua phải theo hợp đồng — chọn hợp đồng của nhà cung cấp, hoặc bấm "Hồ sơ mua lẻ" nếu giao dịch không có hợp đồng khung');
       // Phiếu hàng (trừ đơn đặt): mọi dòng thuộc một phân kho của chi nhánh — trống thì kho mặc định, sai chi nhánh thì báo lỗi.
       // [2026-11-26 04:40 PM Nguyễn Văn Thủy] MH — HT19 'Phân kho SH001-KHH không thuộc chi nhánh VPT': phiếu nhập lập từ đơn "Giao tại kho" của chi nhánh con
       // → phiếu ghi ở chi nhánh con chủ kho (nơi hàng thực nhận, như đơn giao nhiều chi nhánh) thay vì báo lỗi (đóng góp)

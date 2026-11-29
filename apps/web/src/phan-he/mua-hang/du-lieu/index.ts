@@ -160,6 +160,8 @@ export const purchaseApi = {
   contract: (code: string) => api.get<ContractDetail>(`${P}/contracts/detail`, { code }),
   saveContract: (code: string, isNew: boolean, contract: ContractInput) => api.put<{ code: string }>(`${P}/contracts`, { code, isNew, contract }),
   // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ3 tài liệu 30: Gửi duyệt · Duyệt · Từ chối · Huỷ hợp đồng (đóng góp)
+  // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6: hồ sơ mua lẻ của NCC trong năm (tự lập lần đầu) (đóng góp)
+  retailRecord: (partnerCode: string, docDate: string) => api.post<{ code: string; created: boolean }>(`${P}/contracts/retail`, { partnerCode, docDate }),
   contractAction: (code: string, act: 'submit' | 'approve' | 'reject' | 'cancel', reason = '') => api.post<{ code: string; to: string }>(`${P}/contracts/${act}`, { code, reason }),
   contractDebts: (q: { from: string; to: string; partnerCode?: string; contractCode?: string; detail?: boolean }) => api.get<{ rows: ContractDebtRow[]; lines: ContractDebtLine[] }>(`${P}/contract-debts`, { ...q, detail: q.detail ? 1 : undefined }),
   units: (skus: string[]) => api.get<Record<string, ProductUnit[]>>(`${P}/units`, { skus: skus.join(',') }),
@@ -198,7 +200,8 @@ export interface ContractDetail { contract: ContractRow; items: { sku: string; n
 export interface ContractDebtRow { contractCode: string; contractName: string; partnerCode: string; partnerName: string; openDebit: number; openCredit: number; debit: number; credit: number; closeDebit: number; closeCredit: number }
 export interface ContractDebtLine { contractCode: string; contractName: string; partnerCode: string; partnerName: string; date: string; docNo: string; docType: string; description: string; account: string; debit: number; credit: number; balance: number }
 /** Hợp đồng gợi ý cho phiếu: đang hiệu lực ở ngày phiếu, áp cho chi nhánh của phiếu (không chọn chi nhánh = mọi chi nhánh). */
-export const contractFor = (list: ContractRow[], date: string, branch: string) => list.find((c) => c.status === 'active' && (!c.startDate || c.startDate <= date) && (!c.endDate || c.endDate >= date) && (!c.branchCodes.length || c.branchCodes.includes(branch)));
+// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6: ưu tiên hợp đồng khung, hồ sơ mua lẻ chỉ khi không có (đóng góp)
+export const contractFor = (list: ContractRow[], date: string, branch: string) => [...list].sort((a, b) => Number(a.type === 'retail') - Number(b.type === 'retail')).find((c) => c.status === 'active' && (!c.startDate || c.startDate <= date) && (!c.endDate || c.endDate >= date) && (!c.branchCodes.length || c.branchCodes.includes(branch)));
 export interface Attachment { id: string; kind: string; kindLabel: string; fileName: string; mime: string; size: number; note: string; uploadedBy: string; createdAt: string }
 export interface SupplierRow {
   createdBy?: string; createdAt?: string | null;

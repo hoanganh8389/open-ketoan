@@ -189,10 +189,12 @@ export async function contractDetail(trx: Db, tenantId: string, code: string, ct
 
 /** Chứng từ mua mang hợp đồng: phải là hợp đồng mua của đúng NCC; hợp đồng đã thanh lý thì không lập phiếu mới theo nó (phiếu cũ giữ nguyên). */
 // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ3 tài liệu 30: chứng từ mới chỉ theo hợp đồng ĐÃ DUYỆT, còn hiệu lực ở ngày phiếu (quyết định #7 — hết hạn chặn) (đóng góp)
-export async function checkContract(trx: Db, tenantId: string, code: string, partnerCode: string, unchanged = false, docDate?: string) {
+// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6 tài liệu 30: nhận cả hồ sơ mua lẻ (HD10); đơn vị lập phiếu phải thuộc chi nhánh áp dụng / đã đăng ký áp dụng được duyệt (đóng góp)
+export const PURCHASE_CONTRACT_TYPES = ['goods_supplier', 'retail'];
+export async function checkContract(trx: Db, tenantId: string, code: string, partnerCode: string, unchanged = false, docDate?: string, branchCode?: string) {
   const c = await trx.selectFrom('dimensions').select(['extra']).where('tenant_id', '=', tenantId).where('kind', '=', 'contract').where('code', '=', code).executeTakeFirst();
   const x = (c?.extra ?? {}) as Record<string, unknown>;
-  if (!c || x.type !== 'goods_supplier') throw Errors.validation(`Hợp đồng ${code} không có trong danh sách hợp đồng mua`);
+  if (!c || !PURCHASE_CONTRACT_TYPES.includes(String(x.type ?? ''))) throw Errors.validation(`Hợp đồng ${code} không có trong danh sách hợp đồng mua`);
   if (x.partnerCode && x.partnerCode !== partnerCode) throw Errors.validation(`Hợp đồng ${code} là của nhà cung cấp ${String(x.partnerCode)}, không phải ${partnerCode}`);
   if (unchanged) return;
   if (x.status === 'liquidated') throw Errors.validation(`Hợp đồng ${code} đã thanh lý — không lập chứng từ mới theo hợp đồng này`);
@@ -201,6 +203,35 @@ export async function checkContract(trx: Db, tenantId: string, code: string, par
   const d = docDate?.slice(0, 10);
   if (d && iso(x.startDate) && d < iso(x.startDate)!) throw Errors.validation(`Hợp đồng ${code} có hiệu lực từ ${iso(x.startDate)!.split('-').reverse().join('/')} — ngày phiếu ${d.split('-').reverse().join('/')} chưa tới`);
   if (d && iso(x.endDate) && d > iso(x.endDate)!) throw Errors.validation(`Hợp đồng ${code} đã hết hạn ngày ${iso(x.endDate)!.split('-').reverse().join('/')} — gia hạn bằng phụ lục hoặc dùng hợp đồng khác`);
+  if (!branchCode) return;
+  const dsCn = Array.isArray(x.branchCodes) ? (x.branchCodes as string[]) : [];
+  if (dsCn.length && !dsCn.includes(branchCode)) throw Errors.validation(`Hợp đồng ${code} chỉ áp dụng cho ${dsCn.join(', ')} — chi nhánh ${branchCode} không lập phiếu theo hợp đồng này`);
+  // Hợp đồng đã có đơn vị đăng ký áp dụng (đã duyệt) → chỉ các đơn vị đó lập phiếu, trong thời gian đăng ký.
+  const dk = await trx.selectFrom('contract_applications').select(['branch_code', 'valid_from', 'valid_to']).where('tenant_id', '=', tenantId).where('contract_code', '=', code).where('status', '=', 'approved').execute();
+  if (!dk.length) return;
+  const cua = dk.find((r) => r.branch_code === branchCode);
+  if (!cua) throw Errors.validation(`Chi nhánh ${branchCode} chưa đăng ký áp dụng hợp đồng ${code} (hoặc chưa được duyệt) — đăng ký ở bước Đăng ký áp dụng của hợp đồng`);
+  const tu = iso(cua.valid_from), den = iso(cua.valid_to);
+  if (d && ((tu && d < tu) || (den && d > den))) throw Errors.validation(`Chi nhánh ${branchCode} áp dụng hợp đồng ${code} từ ${tu ? tu.split('-').reverse().join('/') : '…'} đến ${den ? den.split('-').reverse().join('/') : '…'} — ngày phiếu ngoài khoảng này`);
+}
+
+// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6 tài liệu 30: HỒ SƠ MUA LẺ (HD10) — giao dịch phát sinh không có hợp đồng khung vẫn có "hợp đồng" làm gốc: mỗi NCC một hồ sơ / năm,
+// tự lập Đang hiệu lực (loại ghi nhận, không duyệt), số ML-<NCC>-<năm>. Đã có thì dùng lại (đóng góp)
+export async function ensureRetailRecord(trx: Db, tenantId: string, actorName: string, partnerCode: string, docDate: string) {
+  const nam = docDate.slice(0, 4);
+  const p = await trx.selectFrom('partners').select(['code', 'name']).where('tenant_id', '=', tenantId).where('code', '=', partnerCode).executeTakeFirst();
+  if (!p) throw Errors.validation(`Đối tác ${partnerCode} không có trong danh mục`);
+  const code = `ML-${partnerCode}-${nam}`.replace(/\s+/g, '');
+  const cur = await trx.selectFrom('dimensions').select(['extra']).where('tenant_id', '=', tenantId).where('kind', '=', 'contract').where('code', '=', code).executeTakeFirst();
+  if (cur) {
+    const x = cur.extra as Record<string, unknown>;
+    if (x.type !== 'retail') throw Errors.conflict(`Số ${code} đã dùng cho hợp đồng khác — lập hợp đồng bằng tay`);
+    if (x.status !== 'active') throw Errors.conflict(`Hồ sơ mua lẻ ${code} không còn hiệu lực (${String(x.status)})`);
+    return { code, created: false };
+  }
+  await saveContract(trx, tenantId, actorName, code, true, contractInput.parse({ type: 'retail', partnerCode, status: 'active', name: `Hồ sơ mua lẻ ${p.name} ${nam}`,
+    signedDate: `${nam}-01-01`, startDate: `${nam}-01-01`, endDate: `${nam}-12-31`, note: 'Tự lập khi lập phiếu không có hợp đồng khung' }), { canApprove: true });
+  return { code, created: true };
 }
 
 /** Ghi hợp đồng mua vào Danh mục hợp đồng (thêm mới: mã chưa có; sửa: giữ người tạo, loại). */

@@ -85,3 +85,12 @@ Hợp đồng đã duyệt chỉ điều chỉnh thời hạn, giá trị, thanh
 <!-- [2026-11-29 Nguyễn Văn Thủy] HD — tài liệu 30 GĐ5 (đóng góp) -->
 
 Loại hợp đồng có *đăng ký áp dụng* (mua hàng hoá, bán, dịch vụ, vận chuyển, trưng bày, sàn, hợp tác) có thêm bước này: HO đặt khung, từng đơn vị đăng ký giá trị phân bổ, hạn mức công nợ (tuần / tháng), chính sách — HO duyệt.
+
+## Phiếu mua theo hợp đồng, mua lẻ
+
+<!-- [2026-11-29 Nguyễn Văn Thủy] HD — tài liệu 30 GĐ6 (đóng góp) -->
+
+- Bật ở **Cài đặt mua hàng (MH12)**: *Mọi phiếu mua phải theo hợp đồng*. Phiếu mới phải chọn hợp đồng; phiếu cũ không hợp đồng giữ nguyên, hiện *Lịch sử (trước chuyển đổi)*.
+- Mua không có hợp đồng khung: bấm **Mua lẻ** cạnh ô hợp đồng — dùng hồ sơ mua lẻ của NCC trong năm (`ML-<mã NCC>-<năm>`), lần đầu tự lập.
+- Hợp đồng ghi chi nhánh áp dụng / có đơn vị đăng ký: chỉ các đơn vị đó lập phiếu theo hợp đồng, trong thời gian đăng ký.
+- Hạn mức công nợ đơn vị đăng ký (số dư / tuần / tháng) hiện ở phần hạn mức của phiếu, vượt thì xử lý như hạn mức hiện có.
