@@ -1,0 +1,137 @@
+<!-- [2026-11-29 Nguyễn Văn Thủy] HD — kế hoạch xuyên suốt làm lại luồng hợp đồng: một danh mục, loại hợp đồng là khuôn, HO khai khung – chi nhánh đăng ký áp dụng, mọi chứng từ từ hợp đồng (đóng góp) -->
+# 30. Hợp đồng xuyên suốt — kế hoạch triển khai
+
+> Nguồn yêu cầu: biên bản họp 27/11/2026 (Xây dựng module mua hàng), bảng *Tổng hợp yêu cầu nghiệp vụ 27/11* (20 dòng), phân tích thiết kế (`motanhanherp/chatgptphantichhopdong1.md`).
+> Làm trên nhánh **`hop-dong-xuyen-suot`**, chỉ ở local. Xong từng giai đoạn: build local cho người dùng xem, "oke" mới gộp lên dev.
+> Tệp này là nơi **ghi tiến độ**: xong việc nào thì đánh dấu `[x]` và ghi commit.
+
+## 0. Định hướng chốt
+
+**Một danh mục hợp đồng — một nguồn dữ liệu — một khuôn xử lý — nhiều loại nghiệp vụ.**
+
+```
+Loại hợp đồng (khuôn cấu hình: trường, chi tiết, chứng từ được sinh, duyệt)
+      │ 1:N
+Hợp đồng khung (HO / đơn vị được uỷ quyền ký) ── Phụ lục / điều chỉnh (1:N) ── Thanh lý
+      │ 1:N
+Đăng ký áp dụng (mỗi đơn vị thực hiện: giá trị phân bổ, hạn mức công nợ, chính sách trong khung HO)
+      │ 1:N
+Chứng từ thực hiện (đơn mua, nhập kho, hoá đơn, trả hàng, thanh toán, chi phí thuê, đối soát sàn…)
+      │
+Document Kernel (business_documents · versions · links · attachments) — duyệt · kiểm · nhật ký JSONL · ghi sổ khi có sự việc kế toán
+```
+
+- Hợp đồng là nơi **khai quy tắc**; đăng ký áp dụng là nơi **xác định phạm vi thực hiện**; kế toán vẫn thao tác hằng ngày ở các màn quen (Mua hàng, Kho, Tiền…). Không biến Hợp đồng thành siêu màn hình.
+- HO, Vùng, Chi nhánh, Shop dùng chung **đơn vị tổ chức** (bảng `branches`, cây DM16). HO tự thực hiện hợp đồng cũng chỉ là một đăng ký áp dụng của đơn vị HO.
+- Giữ sidebar, tab, mã màn, giao diện chuẩn (Inter 13px, mở ở chế độ xem, lỗi tại ô, không nút Xoá, + thêm nhanh).
+
+## 1. Hiện trạng (rà code 29/11/2026)
+
+| Thứ | Đang có | Thiếu |
+|---|---|---|
+| Dữ liệu hợp đồng | `dimensions` kind `contract`, mọi trường ở `extra` (0002, 0165). **ACC25 và MH29 cùng dữ liệu**, chỉ khác màn | — |
+| Loại hợp đồng | 6 giá trị cứng `CONTRACT_TYPES` (`packages/contracts/src/vouchers.ts:129`) | Danh mục cấu hình được, loại Ecom / sàn, trưng bày, vận chuyển, marketing, mua lẻ… |
+| Màn | ACC25 `DimensionsPage kind=contract` (nhóm Chi phí) · MH29 `mua-hang/hop-dong` 6 bước | Một màn chung theo loại; form hiện trường theo loại |
+| Sổ chứng từ | trigger `business_documents_sync` → `hop-dong.contract:<số>` (`purchase.contract` / `contract.<loại>`), phiếu mua link `applies` | Trạng thái duyệt (chỉ draft / active / liquidated) |
+| Lịch thanh toán | `contract_schedules` + đề nghị thanh toán `settles` | Gắn theo loại (thuê, dịch vụ) |
+| Giá / chính sách | `supplier_products.contract_code`, `purchase_policies.scope.contractCode` | Phần chi nhánh đăng ký trong khung HO |
+| Hạn mức công nợ | chính sách `credit_limit` gắn hợp đồng (tài liệu 28) | Phân theo đơn vị, theo tuần |
+| Ngoài hợp đồng | `contract_code=''`, thẻ "Không theo hợp đồng" ở MH01, ô "không theo HĐ" trên phiếu | Bỏ — thay bằng hồ sơ **Mua lẻ** |
+| Duyệt | workflow YAML (`packages/platform/src/core/workflow.ts`), ngưỡng duyệt `approval.levels@1` | Workflow cho hợp đồng / đăng ký / phụ lục |
+| AI đọc tệp | Quét hoá đơn NCC (`INVOICE_AI_URL`, `hoa-don.ts:464`) | Đọc hợp đồng |
+| Nhật ký | `run-log.ts` JSONL, `mua-hang/log.ts`, `writeAudit` | — (dùng lại) |
+
+## 2. Quyết định mặc định (chờ kế toán trưởng chốt — đổi được bằng cấu hình)
+
+| # | Câu hỏi | Mặc định đang làm |
+|---|---|---|
+| 1 | Quyền ký | HO và chi nhánh theo uỷ quyền |
+| 2 | Mua lẻ không hợp đồng | **Hồ sơ mua lẻ** (loại HD10) duyệt theo hạn mức, không tạo hợp đồng giả |
+| 3 | Giá trị hợp đồng | Cấu hình theo từng hợp đồng: dự kiến (cảnh báo) hoặc hạn mức cứng (chặn) |
+| 4 | Chi nhánh sửa giá / chính sách | Trong khung HO; vượt khung phải trình HO |
+| 5 | Hạn mức công nợ | HO cấp tổng, chi nhánh điều tiết theo tuần trong phần được cấp |
+| 6 | Giá mua lệch hợp đồng | Cảnh báo + duyệt ngoại lệ |
+| 7 | Hợp đồng hết hạn | Chặn chứng từ mới |
+| 8 | Nhiều chính sách cùng thoả | Giữ quy tắc kết hợp đang có (áp đồng thời / áp riêng) |
+| 9 | Giá nhiều ĐVT | Quy đổi mặc định, cho phép giá riêng |
+| 12 | Điều chỉnh | Từ ngày hiệu lực; hồi tố qua chứng từ điều chỉnh được duyệt |
+| 13 | Đổi trả | Cấu hình theo hợp đồng (% giá trị và / hoặc số ngày) |
+| 14 | Một phiếu nhiều hợp đồng | Tách phiếu theo hợp đồng (giữ như hiện tại); liên kết theo dòng để giai đoạn sau |
+| 15 | Thanh lý còn công nợ | Cho phép khi ghi rõ nghĩa vụ còn lại |
+
+## 3. Loại hợp đồng (danh mục DM — khuôn cấu hình)
+
+| Mã | Loại | Chi tiết | Chứng từ được sinh | Ghi chú |
+|---|---|---|---|---|
+| HD01 | Mua hàng hoá | mặt hàng, giá, chính sách | đơn mua, nhập kho, trả hàng, hoá đơn, thanh toán | = `goods_supplier` cũ |
+| HD02 | Bán hàng hoá | mặt hàng, giá bán, doanh số | đơn bán, xuất kho, hoá đơn, thu tiền | = `sale` cũ |
+| HD03 | Mua dịch vụ | nội dung, kỳ | nghiệm thu, hoá đơn, thanh toán | |
+| HD04 | Thuê nhà / mặt bằng | địa điểm, kỳ trả, cọc, gia hạn | đặt cọc, chi phí thuê, thanh toán, hoàn cọc | = `rent` cũ |
+| HD05 | Vận chuyển | tuyến, đơn giá, bên chịu phí | chi phí, phân bổ, thanh toán | |
+| HD06 | Trưng bày | shop, nhãn, vị trí, thời gian, mức hỗ trợ | xác nhận thực hiện, đối soát, thu / chi | |
+| HD07 | Truyền thông / Marketing | kênh, KPI, ngân sách | nghiệm thu, thanh toán | |
+| HD08 | **Sàn TMĐT / Ecom / Livestream** | nền tảng (Shopee, TikTok Shop, Lazada…), phí, hoa hồng, kỳ đối soát, gian hàng | đối soát doanh thu, phí sàn, thu tiền sàn | bán qua sàn sau này |
+| HD09 | Mua tài sản / CCDC | tài sản, bảo hành | nhập tài sản, thanh toán | = `asset_service` cũ |
+| HD10 | Mua lẻ / phát sinh | nội dung, giá trị, căn cứ | nhập mua, chi phí, thanh toán | hồ sơ nội bộ, không phải hợp đồng ký |
+| HD11 | Hợp tác kinh doanh | tỷ lệ phân chia | đối soát, quyết toán | |
+| HD12 | Tín dụng / vay | hạn mức, lãi suất, kỳ trả | giải ngân, trả lãi, trả gốc | = `credit` cũ |
+| HD99 | Khác | | | = `other` cũ |
+
+Mỗi loại khai **cờ**: có dòng mặt hàng · có giá & chính sách · có kỳ thanh toán · có tiền cọc · có gia hạn · có đăng ký áp dụng chi nhánh · luồng duyệt · nhóm đối tác (NCC / khách / chủ nhà / sàn). Form tự hiện / ẩn theo cờ — **thêm loại mới không phải viết màn mới**.
+
+## 4. Giai đoạn và việc
+
+Ký hiệu: `[ ]` chưa · `[~]` đang · `[x]` xong (ghi commit).
+
+### GĐ1 — Loại hợp đồng thành danh mục cấu hình
+- [ ] Migration: `dimensions` kind `contract_type` (mã, tên, cờ ở `extra`), nạp sẵn HD01…HD12, HD99; ánh xạ loại cũ (`goods_supplier`→HD01…) — hợp đồng cũ giữ `extra.type` cũ, đọc qua bảng ánh xạ (không sửa dữ liệu đã có)
+- [ ] API đọc loại + cờ; trigger sổ chứng từ: `doc_type` theo loại (`purchase.contract` cho HD01, `contract.<mã>` loại khác)
+- [ ] Màn **Loại hợp đồng** (Danh mục › Hợp đồng): bảng + hộp thoại cờ
+
+### GĐ2 — Một màn hợp đồng chung
+- [ ] Menu: Danh mục › **Hợp đồng** (Quản lý hợp đồng · Đăng ký áp dụng · Loại hợp đồng); bỏ khỏi nhóm Chi phí; MH29 mở cùng màn, lọc loại HD01
+- [ ] Danh sách: thẻ Tất cả · Nháp · Chờ duyệt · Đang hiệu lực · Sắp hết hạn · Đã thanh lý; lọc loại, đối tác, đơn vị
+- [ ] Form hợp đồng khung theo loại: **Khai báo** (Thông tin chung · Điều khoản · Giá và chính sách · Phạm vi áp dụng) + **Theo dõi** (Thực hiện · Tệp và nhật ký); trường hiện theo cờ loại
+- [ ] Trường mới: đơn vị ký, người phụ trách, tổng giá trị (dự kiến / hạn mức cứng), phân bổ theo tháng / quý, điều khoản khác (danh sách mở), đổi trả % + số ngày, gia hạn / kỳ thanh toán, thông tin sàn (HD08)
+
+### GĐ3 — Vòng đời và duyệt
+- [ ] Trạng thái duyệt: Nháp → Chờ duyệt → Đã duyệt (Đang hiệu lực) → Hoàn tất (thanh lý) · Huỷ; từ chối trả về Nháp kèm lý do
+- [ ] Đã duyệt khoá nội dung; mỗi lần đổi chụp `document_versions`; nhật ký JSONL mọi chuyển trạng thái
+- [ ] Không tự duyệt phiếu mình lập (trừ người có quyền vượt); ngưỡng duyệt theo giá trị (cấu hình)
+- [ ] Chứng từ chỉ được lập theo hợp đồng **đã duyệt, còn hiệu lực** (quyết định #7)
+
+### GĐ4 — Phụ lục / điều chỉnh
+- [ ] Phụ lục là chứng từ con (`contract.appendix`, link `adjusts`): loại điều chỉnh, ngày hiệu lực, bảng cũ → mới, lý do, tệp
+- [ ] Duyệt phụ lục → áp vào hợp đồng từ ngày hiệu lực; chứng từ trước ngày đó giữ nguyên phiên bản
+
+### GĐ5 — Đăng ký áp dụng của đơn vị
+- [ ] Bảng `contract_applications` (+ trigger sổ chứng từ `contract.application`, link `applies` về hợp đồng): đơn vị, giá trị phân bổ, hạn mức công nợ (kỳ tuần / tháng), chính sách đăng ký trong khung HO, trạng thái duyệt
+- [ ] Màn đăng ký: chọn hợp đồng → đơn vị → **Sao chép từ đơn vị** (chỉ cấu hình, không chứng từ / công nợ / lịch sử) → Lưu nháp / Gửi duyệt
+- [ ] Kiểm: không vượt khung HO, tổng phân bổ ≤ giá trị hợp đồng (cảnh báo / chặn theo cấu hình), đơn vị trong phạm vi quyền
+- [ ] Phân quyền theo cây đơn vị: chi nhánh chỉ thấy / lập đăng ký của mình; HO duyệt
+
+### GĐ6 — Mọi chứng từ từ hợp đồng
+- [ ] Phiếu mua (đơn, nhập, trả, chi phí, trả tiền): ô **Hợp đồng** bắt buộc; tự chọn khi chỉ một hợp đồng hợp lệ (đúng NCC, đơn vị đã đăng ký, còn hiệu lực); không có → nút **Lập hồ sơ mua lẻ**
+- [ ] Bỏ thẻ / ô "Không theo hợp đồng" (MH01, MH11, phiếu, chính sách, hạn mức); dữ liệu cũ hiện nhãn *Lịch sử (trước chuyển đổi)*, không sửa đè
+- [ ] Hạn mức công nợ lấy theo đăng ký áp dụng của đơn vị lập phiếu
+
+### GĐ7 — Theo dõi thực hiện
+- [ ] Dashboard hợp đồng: giá trị · đã đặt · đã nhận (sau trả) · đã thanh toán · còn phải trả; theo đơn vị; bấm xuống chứng từ
+- [ ] Cảnh báo sắp hết hạn / đến kỳ thanh toán; báo cáo so sánh chính sách giữa các chi nhánh
+
+### GĐ8 — AI đọc hợp đồng
+- [ ] Tải PDF / Word / ảnh → gửi dịch vụ AI (`CONTRACT_AI_URL`, chưa cấu hình thì ẩn nút, nhập tay vẫn đủ) → điền sẵn kèm trích dẫn nguồn; người dùng xác nhận từng trường; tệp gốc lưu `document_attachments`
+
+### GĐ9 — Loại hợp đồng khác chạy thật
+- [ ] Thuê mặt bằng (kỳ trả, cọc, đề nghị thanh toán từ lịch) · Dịch vụ (nghiệm thu) · **Sàn TMĐT** (đối soát doanh thu / phí sàn theo kỳ)
+
+### GĐ10 — Chuyển đổi và nghiệm thu
+- [ ] Rà hợp đồng trùng, gắn chứng từ lịch sử, đối chiếu tồn kho / công nợ / sổ trước – sau
+- [ ] Checklist: tạo là có nháp + nhật ký · đã duyệt không sửa đè · chứng từ mới có hồ sơ nguồn · truy được phiên bản giá · không ghi sổ trùng · đúng phạm vi chi nhánh · Copy không mang công nợ / chứng từ · không lệch sau chuyển đổi
+
+## 5. Nguyên tắc kỹ thuật
+
+- **Không bảng mới cho lịch sử / phiên bản / tệp / liên kết** — dùng 4 bảng Document Kernel + JSONL (tài liệu 26). Bảng mới chỉ cho chứng từ thật có dòng chi tiết (đăng ký áp dụng).
+- Hợp đồng giữ ở `dimensions` (đang có trigger sổ chứng từ, mọi chỗ đang đọc). Trường mới vào `extra`, có schema kiểm ở API.
+- Mỗi giai đoạn: migration + test API (lệch chuẩn) + tsc + kiểm chuẩn + chụp màn kiểm + hướng dẫn `docs/huong-dan/*.md`.
+- Không xoá mã màn cũ (ACC25, MH29): giữ đường dẫn, đổi nguồn.
