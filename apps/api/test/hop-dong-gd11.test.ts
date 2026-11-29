@@ -52,6 +52,16 @@ describe('GĐ11 — khai là dùng', () => {
     expect((await call(t, 'PUT', '/api/v1/purchase/contract-applications', { contractCode: 'HD-G11', branchCode: 'CN01', creditLimit: 4_000_000 })).status).toBeLessThan(300);
   });
 
+  it('hạn thanh toán của đăng ký đơn vị (đã duyệt) được dùng: phiếu chi nhánh đó hạn trả theo số ngày đăng ký', async () => {
+    const cu = ((await call(t, 'GET', '/api/v1/purchase/contract-applications?contractCode=HD-G11')).body.data.rows as { id: string; branchCode: string }[]).find((x) => x.branchCode === 'CN01')!;
+    const dk = await call(t, 'PUT', '/api/v1/purchase/contract-applications', { id: cu.id, contractCode: 'HD-G11', branchCode: 'CN01', creditLimit: 4_000_000, paymentTermDays: 7 });
+    expect(dk.status, JSON.stringify(dk.body).slice(0, 200)).toBeLessThan(300);
+    await call(t, 'POST', `/api/v1/purchase/contract-applications/${dk.body.data.id}/submit`, {});
+    expect((await call(t, 'POST', `/api/v1/purchase/contract-applications/${dk.body.data.id}/approve`, {})).status).toBeLessThan(300);
+    const a = (await call(t, 'POST', '/api/v1/purchase/analyze', { kind: 'receipt', docDate: '2026-11-10', branchCode: 'CN01', partnerCode: NCC, contractCode: 'HD-G11', priceIncludesVat: false, lines: [{ lineKey: 'a', sku: 'G11-A', name: 'Hàng', unit: 'Hộp', qty: 1, price: 100_000, taxCode: 'V08', lineType: 'buy' }] })).body.data;
+    expect(a.calc.dueDate).toBe('2026-11-17');
+  });
+
   it('đổi trả trong 10 ngày: phiếu trả sau 20 ngày kể từ phiếu nhập gốc → kiểm tra đổi trả', async () => {
     const dong = [{ lineKey: 'a', sku: 'G11-A', name: 'Hàng', unit: 'Hộp', qty: 2, price: 100_000, taxCode: 'V08', lineType: 'buy' }];
     const nhap = await call(t, 'POST', '/api/v1/purchase/documents', { kind: 'receipt', docDate: '2026-11-01', branchCode: 'CN01', partnerCode: NCC, contractCode: 'HD-G11', priceIncludesVat: false, outsideOrder: { reason: 'Thử' }, lines: dong });

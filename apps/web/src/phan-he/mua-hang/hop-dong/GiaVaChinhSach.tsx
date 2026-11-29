@@ -20,7 +20,7 @@ import { CongNoDieuKhoan, DIEU_KHOAN_TT } from './CongNoDieuKhoan';
 const KINDS = CONTRACT_KINDS.filter((k) => !DIEU_KHOAN_TT.includes(k));
 
 // [2026-11-30 12:30 AM Nguyễn Văn Thủy] HD — GĐ11: giá NCC đã khai ngoài hợp đồng (vd ở Thêm mặt hàng) — một nút đưa vào hợp đồng, không khai lại (đóng góp)
-function DuaGiaVaoHd({ partnerCode, contractCode, onDone }: { partnerCode: string; contractCode: string; onDone: () => void }) {
+export function DuaGiaVaoHd({ partnerCode, contractCode, onDone }: { partnerCode: string; contractCode: string; onDone: () => void }) {
   const qc = useQueryClient();
   const [bao, setBao] = useState('');
   const q = useQuery({ queryKey: ['mua-hang', 'supplier-products', partnerCode, ''], queryFn: () => purchaseApi.supplierProducts({ partnerCode, withGeneral: true }) });
@@ -34,7 +34,7 @@ function DuaGiaVaoHd({ partnerCode, contractCode, onDone }: { partnerCode: strin
   if (!ngoai.length && !bao) return null;
   return (
     <div className="alert alert-info row" style={{ gap: 8, alignItems: 'center', marginBottom: 8, flexWrap: 'wrap' }}>
-      {ngoai.length ? <><span>NCC đã có giá <b>{ma} mã</b> khai ngoài hợp đồng (vd lúc thêm mặt hàng). Đưa vào hợp đồng này để phiếu theo hợp đồng dùng luôn, không phải khai lại.</span>
+      {ngoai.length ? <><span>NCC đã có giá <b>{ma} mã</b> khai ngoài hợp đồng (vd lúc thêm mặt hàng). Đưa vào hợp đồng <b>{contractCode}</b> để phiếu theo hợp đồng dùng luôn, không phải khai lại.</span>
         <button type="button" className="btn btn-sm btn-primary" disabled={dua.isPending} title={dua.isPending ? 'Đang đưa giá vào…' : `Gắn số hợp đồng ${contractCode} cho ${ngoai.length} dòng giá đó (giá giữ nguyên); hợp đồng có danh sách mã thì mã tự thêm vào bước Hàng hoá`} onClick={() => dua.mutate()}>Đưa {ma} mã vào hợp đồng</button></> : null}
       {bao && <span>{bao}</span>}
     </div>

@@ -21,7 +21,7 @@ import { invoiceCheck, invoiceQtyForReceipt } from './hoa-don.js';
 // [2026-11-05 01:50 PM Nguyễn Văn Thủy] PHASE-026 — S026-21: sổ kho theo mã hiện hành (đóng góp)
 import { theoMa } from './ma-hien-hanh.js';
 import { checkWarehouseFor } from '../../modules/warehouses/warehouse-types.js';
-import { applyControls, contractScopeIssues, contractTermsAt, controlsOf, internalPartners, type ControlLevel, type ControlRule } from './kiem-soat-hop-dong.js';
+import { applyControls, contractScopeIssues, contractTermsAt, controlsOf, internalPartners, withApplicationTerms, type ControlLevel, type ControlRule } from './kiem-soat-hop-dong.js';
 import { isObligationDoc } from './hop-dong.js';
 
 /** [2026-11-13 12:00 AM Nguyễn Văn Thủy] Loại phiếu mua → nghiệp vụ dùng kho (Danh mục → Loại kho) (đóng góp) */
@@ -241,7 +241,7 @@ export interface Ctx { settings: PurchaseSettings; accounts: Accounts; policies:
 /** opts.full: mọi loại chính sách (báo cáo, hồ sơ NCC, đề xuất đặt hàng); mặc định bỏ loại nhân theo mã hàng (tính phiếu). */
 export async function loadCtx(trx: Db, tenantId: string, docs: StoredDoc[], opts: { full?: boolean } = {}): Promise<Ctx> {
   const settings = await loadSettings(trx, tenantId);
-  return { settings, accounts: await resolveAccounts(trx, tenantId, settings), policies: await listPolicies(trx, tenantId), docs };
+  return { settings, accounts: await resolveAccounts(trx, tenantId, settings), policies: await withApplicationTerms(trx, tenantId, await listPolicies(trx, tenantId)), docs };
 }
 
 /**
@@ -256,7 +256,7 @@ export async function freezeApproved(trx: Db): Promise<{ frozen: number; skipped
   const byTenant = new Map<string, typeof rows>();
   for (const r of rows) byTenant.set(r.tenant_id, [...(byTenant.get(r.tenant_id) ?? []), r]);
   for (const [tenantId, list] of byTenant) {
-    const policies = await listPolicies(trx, tenantId);
+    const policies = await withApplicationTerms(trx, tenantId, await listPolicies(trx, tenantId));
     const { holidays } = await loadSettings(trx, tenantId);
     for (const r of list) {
       const d = toDoc({ ...r, data: { ...(r.data as Record<string, unknown>), frozen: undefined } });

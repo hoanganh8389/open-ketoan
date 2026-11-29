@@ -6,7 +6,7 @@
  * không nằm ở đây và không tắt được.
  * Điều khoản theo ngày: hợp đồng lưu bản mới nhất; điều khoản ở ngày D = lùi các phụ lục đã duyệt có hiệu lực SAU D (trả giá trị cũ).
  */
-import type { Check } from '@bizcity/mua-hang-domain';
+import type { Check, Policy } from '@bizcity/mua-hang-domain';
 import type { Db } from '../../db/client.js';
 import type { StoredDoc } from './store.js';
 
@@ -82,6 +82,29 @@ export async function internalPartners(trx: Db, tenantId: string, codes: string[
   const goc = mstGoc((await trx.selectFrom('tenants').select('tax_code').where('id', '=', tenantId).executeTakeFirst())?.tax_code);
   const ps = await trx.selectFrom('partners').select(['code', 'kind', 'also_kinds', 'tax_code']).where('tenant_id', '=', tenantId).where('code', 'in', ds).execute();
   return new Set(ps.filter((p) => p.kind === 'internal' || (p.also_kinds ?? []).includes('internal') || (goc !== '' && mstGoc(p.tax_code) === goc)).map((p) => p.code));
+}
+
+// [2026-11-30 01:00 AM Nguyễn Văn Thủy] HD — GĐ11 "khai là dùng": Hạn thanh toán (ngày) của ĐĂNG KÝ ĐƠN VỊ đã duyệt thành điều khoản thanh toán riêng của
+// chi nhánh đó trong hợp đồng (cùng cách tính / ngày như điều khoản của hợp đồng, chỉ đổi số ngày) — tính hạn, chốt phiếu, báo quá hạn đều theo (đóng góp)
+export async function withApplicationTerms(trx: Db, tenantId: string, policies: Policy[]): Promise<Policy[]> {
+  const rows = await trx.selectFrom('contract_applications').select(['id', 'contract_code', 'branch_code', 'payment_term_days', 'valid_from', 'valid_to']).where('tenant_id', '=', tenantId)
+    .where('status', '=', 'approved').where('payment_term_days', 'is not', null).execute();
+  if (!rows.length) return policies;
+  const codes = [...new Set(rows.map((r) => r.contract_code))];
+  const ncc = new Map((await trx.selectFrom('dimensions').select(['code', 'extra']).where('tenant_id', '=', tenantId).where('kind', '=', 'contract').where('code', 'in', codes).execute())
+    .map((d) => [d.code, String(((d.extra ?? {}) as Record<string, unknown>).partnerCode ?? '')]));
+  const them: Policy[] = [];
+  for (const r of rows) {
+    const days = Number(r.payment_term_days);
+    const partnerCode = ncc.get(r.contract_code);
+    if (!(days > 0) || !partnerCode) continue;
+    const goc = policies.find((p) => p.kind === 'payment_term' && p.isActive && p.scope.contractCode === r.contract_code)?.rule as Record<string, unknown> | undefined;
+    const basis = goc && ['receipt_date', 'invoice_date', 'order_date'].includes(String(goc.basis)) ? goc.basis : 'receipt_date';
+    them.push({ id: `dk-${r.id}`, code: `DK-TT-${r.contract_code}-${r.branch_code}`, kind: 'payment_term', name: `Hạn thanh toán ${days} ngày — ${r.branch_code} (đăng ký áp dụng hợp đồng ${r.contract_code})`,
+      scope: { partnerCode, contractCode: r.contract_code, branchCode: r.branch_code }, isActive: true, priority: 1000,
+      validFrom: iso(r.valid_from) || undefined, validTo: iso(r.valid_to) || undefined, rule: { ...(goc ?? { workingDays: false }), basis, days, monthDay: undefined } } as Policy);
+  }
+  return them.length ? [...policies, ...them] : policies;
 }
 
 const CODE: Record<ControlRule, string> = { 'hd.thieu': 'hd_missing', 'hd.chi-nhanh': 'hd_branch', 'hd.dang-ky': 'hd_application', 'gia.lech': 'price', 'han-muc': 'credit', 'doi-tra': 'return_ratio' };

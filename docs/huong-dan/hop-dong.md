@@ -126,4 +126,5 @@ Mỗi thứ khai **một nơi**, và ô nào trên hợp đồng cũng được 
 - **Đổi trả:** *tối đa % giá trị* (vượt → cảnh báo / chặn) và *trong N ngày* (phiếu trả quá N ngày kể từ phiếu nhập gốc → cảnh báo / chặn). Mức ở Cài đặt mua hàng (MH12).
 - **Báo trước (ngày)** (hợp đồng có gia hạn): việc cần làm báo sắp hết hạn trước số ngày này (trống = 30).
 - **Điều khoản khác:** văn bản ghi trên hợp đồng (giao hàng, phạt, lãi chậm, người ký…), không tác động tính toán. Hợp đồng cũ có các ô này thì nội dung tự hiện thành dòng Điều khoản khác.
-- **Đăng ký đơn vị:** hạn thanh toán trống = theo hợp đồng; hạn mức mua / kỳ, đặt hàng ở nút **+ Hạn mức mua / đặt hàng**.
+- **Đăng ký đơn vị:** **Hạn thanh toán (ngày)** của đăng ký đã duyệt là hạn trả của phiếu chi nhánh đó (cùng cách tính ngày như điều khoản hợp đồng, chỉ đổi số ngày); trống = theo hợp đồng. Hạn mức mua / kỳ, đặt hàng ở nút **+ Hạn mức mua / đặt hàng**.
+- **Hồ sơ NCC (MH01):** ô *Giá mua đã khai* báo số mã chưa theo hợp đồng (bấm để đưa vào); thẻ *Không theo hợp đồng* có nút **Đưa N mã vào hợp đồng** khi NCC có hợp đồng đang hiệu lực; *Hạn mức công nợ (chung của NCC)* là một ô nhập thẳng.

@@ -207,6 +207,8 @@ Giữ khung ERP: thanh trái, thẻ, mã màn, màu, Inter 13px. Nguyên tắc: 
 - [x] Hạn mức công nợ một ô "cả hợp đồng" (nhập thẳng, vẫn là chính sách credit_limit); bỏ ô "tối đa mỗi đơn vị"; hạn mức đơn vị ở Đăng ký ≤ hạn mức cả hợp đồng (máy chủ chặn)
 - [x] Ô chỉ ghi chú (giao hàng, vận chuyển, phạt, lãi chậm, ghi chú đổi trả, người ký, đơn vị ký, người phụ trách) bỏ khỏi form → dòng Điều khoản khác (dữ liệu cũ tự chuyển khi lưu)
 - [x] Làm cho có tác dụng: Đổi trả trong N ngày (kiểm tra `doi-tra`), Báo trước (ngày) (việc cần làm sắp hết hạn); Hạn mức mỗi giao dịch chỉ hiện ở hồ sơ mua lẻ
+- [x] Hạn thanh toán (ngày) của đăng ký đơn vị đã duyệt được dùng: thành điều khoản thanh toán riêng chi nhánh (`withApplicationTerms` nạp vào ctx chính sách — tính hạn, chốt phiếu, quá hạn)
+- [x] MH01: ô Giá mua đã khai báo mã chưa theo hợp đồng; thẻ Không theo hợp đồng có Đưa giá vào hợp đồng (hợp đồng đang hiệu lực đầu tiên); hạn mức chung NCC một ô
 - [x] Dấu ✓ bước đúng (Kỳ TT / Đăng ký / Phụ lục không còn ✓ theo số chứng từ); Đăng ký đơn vị gọn (hạn mức mua / đặt hàng sau nút, chính sách công nợ không hiện như chính sách chọn)
 
 ### GĐ10 — Chuyển đổi và nghiệm thu

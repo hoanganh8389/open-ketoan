@@ -36,7 +36,7 @@ export function CongNoDieuKhoan({ partnerCode, contractCode, start, end, readOnl
   const them = (k: PolicyKind) => setPol({ ...newPolicy(k, { partnerCode, ...(contractCode ? { contractCode } : {}) }), ...(start ? { validFrom: start } : {}), ...(end ? { validTo: end } : {}) });
   // [2026-11-30 12:30 AM Nguyễn Văn Thủy] HD — GĐ11: hạn mức công nợ của HỢP ĐỒNG là một ô nhập thẳng (cả hợp đồng); chia cho chi nhánh ở bước Đăng ký áp dụng —
   // không mở hộp chính sách. Bản ghi vẫn là chính sách credit_limit (hạn mức cũ, phân bổ cũ giữ nguyên) (đóng góp)
-  const hm = contractCode ? cua('credit_limit', contractCode).find(dangAp) : undefined;
+  const hm = cua('credit_limit', contractCode).find(dangAp);
   const hmCu = hm ? Number((hm.rule as { limit?: number }).limit ?? 0) : 0;
   const ghiHm = async () => {
     if (hmNhap === null || hmNhap === hmCu) return;
@@ -44,21 +44,21 @@ export function CongNoDieuKhoan({ partnerCode, contractCode, start, end, readOnl
     try {
       if (hm) { const { versions: _v, ...body } = hm as Policy & { versions?: unknown }; await purchaseApi.savePolicy({ ...body, rule: { ...hm.rule, limit: hmNhap }, reason: 'Sửa hạn mức ở điều khoản hợp đồng' } as Policy); }
       else {
-        const base = `${partnerCode}-HM-${contractCode.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(-12)}`;
+        const base = contractCode ? `${partnerCode}-HM-${contractCode.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(-12)}` : `${partnerCode}-HM`;
         const used = new Set(mh.policies.map((x) => x.code));
         let code = base; for (let n = 2; used.has(code); n++) code = `${base}-${n}`;
-        await purchaseApi.savePolicy({ id: `new-${Date.now()}`, code, kind: 'credit_limit', name: `${names.partnerName(partnerCode)}: Hạn mức công nợ ${vnd(hmNhap)} (HĐ ${contractCode})`, scope: { partnerCode, contractCode }, isActive: true, validFrom: start, validTo: end, rule: { limit: hmNhap, warnPct: 90 } } as Policy);
+        await purchaseApi.savePolicy({ id: `new-${Date.now()}`, code, kind: 'credit_limit', name: `${names.partnerName(partnerCode)}: Hạn mức công nợ ${vnd(hmNhap)}${contractCode ? ` (HĐ ${contractCode})` : ''}`, scope: contractCode ? { partnerCode, contractCode } : { partnerCode }, isActive: true, validFrom: start, validTo: end, rule: { limit: hmNhap, warnPct: 90 } } as Policy);
       }
       setHmNhap(null); reload();
     } catch (e) { setHmLoi(errorText(e)); } finally { setHmBusy(false); }
   };
   const dong = (k: PolicyKind) => {
-    if (k === 'credit_limit' && contractCode && !readOnly) {
+    if (k === 'credit_limit' && !readOnly) {
       const dung = credit.data?.partners.find((x) => x.partnerCode === partnerCode && (x.contractCode ?? '') === contractCode);
       const doi = hmNhap !== null && hmNhap !== hmCu;
       return (
         <tr key={k}>
-          <td style={{ fontWeight: 600, whiteSpace: 'nowrap' }} title="Tổng nợ + đơn đang mở của các phiếu thuộc hợp đồng không vượt số này (vượt thì chặn duyệt, cần duyệt ngoại lệ). Bỏ trống / 0 = không giới hạn. Chia cho từng chi nhánh ở bước Đăng ký áp dụng">Hạn mức công nợ (cả hợp đồng)</td>
+          <td style={{ fontWeight: 600, whiteSpace: 'nowrap' }} title={contractCode ? 'Tổng nợ + đơn đang mở của các phiếu thuộc hợp đồng không vượt số này (vượt thì chặn duyệt, cần duyệt ngoại lệ). Bỏ trống / 0 = không giới hạn. Chia cho từng chi nhánh ở bước Đăng ký áp dụng' : 'Tổng nợ + đơn đang mở với NCC (phiếu ngoài hợp đồng và hợp đồng chưa khai hạn mức riêng) không vượt số này. Bỏ trống / 0 = không giới hạn'}>Hạn mức công nợ {contractCode ? '(cả hợp đồng)' : '(chung của NCC)'}</td>
           <td>
             <span className="row" style={{ gap: 6, alignItems: 'center' }}>
               <span style={{ width: 180 }}><NumInput value={hmNhap ?? hmCu} decimals={0} onChange={(n) => setHmNhap(n ?? 0)} /></span> đ

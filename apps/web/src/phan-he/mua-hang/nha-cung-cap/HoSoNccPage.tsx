@@ -23,7 +23,7 @@ import { PartnerEditor } from '../../../features/catalog/PartnersPage';
 import { ChungTuPage, NEW_KINDS } from '../chung-tu/ChungTuPage';
 import { NhanHangNcc } from './NhanHangNcc';
 import { hopDongMoiPath, hopDongPath } from '../hop-dong/HopDongPage';
-import { GiaVaChinhSach } from '../hop-dong/GiaVaChinhSach';
+import { DuaGiaVaoHd, GiaVaChinhSach } from '../hop-dong/GiaVaChinhSach';
 import '../mua-hang.css';
 
 // [2026-11-18 Nguyễn Văn Thủy] gọn còn 4 thẻ: giá, chiết khấu, thưởng, hạn mức… đều trong "Hợp đồng & giá" (mở hợp đồng hoặc "Không theo hợp đồng") (đóng góp)
@@ -64,6 +64,7 @@ export function HoSoNccPage() {
   const reload = () => { void refresh(); void prof.refetch(); };
   const hds = useQuery({ queryKey: ['mua-hang', 'contracts', code], queryFn: () => purchaseApi.contracts(code) }).data ?? [];
   const nHd = hds.length;
+  const hdDangHl = hds.find((c) => c.status === 'active' && c.type !== 'retail') ?? hds.find((c) => c.status === 'active');
   const giaNcc = useQuery({ queryKey: ['mua-hang', 'supplier-products', code, ''], queryFn: () => purchaseApi.supplierProducts({ partnerCode: code }) }).data?.rows.filter((r) => r.partnerCode === code && r.isActive) ?? [];
 
   const header = (
@@ -94,7 +95,7 @@ export function HoSoNccPage() {
     <div className="kpis" style={{ marginBottom: 10 }}>
       <div className="card kpi" style={{ cursor: 'pointer' }} onClick={() => setTab('hop-dong')}><div className="label">Hợp đồng đang hiệu lực</div><div className="value">{hds.filter((c) => c.statusText === 'Đang hiệu lực').length}</div><div className="hint">{nHd ? `${nHd} hợp đồng · ${hds.filter((c) => c.statusText === 'Hết hạn').length} hết hạn` : 'Chưa có — thẻ Hợp đồng › Thêm hợp đồng'}</div></div>
       <div className="card kpi"><div className="label">Công nợ phải trả</div><div className="value">{vnd(s.debt)}</div><div className="hint">{s.overdue > 0 ? <span className="mh-bad">Quá hạn {vnd(s.overdue)}</span> : 'Không có khoản quá hạn'}{s.advance > 0 ? ` · ứng trước chờ đối trừ ${vnd(s.advance)}` : ''}{s.creditLimit ? ` · hạn mức ${vnd(s.creditLimit)} (đã dùng ${Math.round((s.creditUsed / s.creditLimit) * 100)}%)` : ''}</div></div>
-      <div className="card kpi"><div className="label">Giá mua đã khai</div><div className="value">{new Set(giaNcc.filter((r) => r.price !== null && r.price !== undefined).map((r) => r.sku)).size}</div><div className="hint">mã có giá · {giaNcc.filter((r) => r.contractCode).length} dòng theo hợp đồng</div></div>
+      <div className="card kpi"><div className="label">Giá mua đã khai</div><div className="value">{new Set(giaNcc.filter((r) => r.price !== null && r.price !== undefined).map((r) => r.sku)).size}</div><div className="hint">{(() => { const ngoai = new Set(giaNcc.filter((r) => !r.contractCode).map((r) => r.sku)).size; return ngoai && hdDangHl ? <a href="#" className="mh-warn" title="Mở thẻ Không theo hợp đồng để đưa giá vào hợp đồng" onClick={(e) => { e.preventDefault(); setTab('ngoai-hd'); }}>{ngoai} mã chưa theo hợp đồng — đưa vào hợp đồng</a> : `mã có giá · ${ngoai} mã ngoài hợp đồng`; })()}</div></div>
       <div className="card kpi"><div className="label">Chính sách đã khai</div><div className="value">{policies.filter((x) => x.isActive).length}</div><div className="hint">{policies.filter((x) => x.scope.contractCode).length} theo hợp đồng · {policies.filter((x) => !x.scope.contractCode).length} ngoài hợp đồng</div></div>
     </div>
   );
@@ -114,7 +115,9 @@ export function HoSoNccPage() {
             {tab === 'tong-quan' && <TongQuan code={code} credit={prof.data?.credit} months={prof.data?.months ?? []} docs={docs} allDocs={data.docs} units={data.units} onOpen={(d) => go(`mo=${encodeURIComponent(d.docNo)}`)} onReceipt={(d) => go(`nhan-tu=${d.id}`)} />}
             {tab === 'hop-dong' && <HopDongNcc code={code} list={hds} />}
             {tab === 'ngoai-hd' && <>
-              <div className="alert alert-info" style={{ marginBottom: 10 }}>Dành cho giao dịch với NCC chưa có hợp đồng, hoặc chương trình ngoài hợp đồng: giá mua và chính sách khai ở đây, không gắn số hợp đồng. NCC có hợp đồng thì khai trong hợp đồng (thẻ Hợp đồng).</div>
+              {/* [2026-11-30 01:00 AM Nguyễn Văn Thủy] HD — GĐ11: NCC đã có hợp đồng đang hiệu lực → giá ở đây đưa vào hợp đồng một nút (một nguồn giá) (đóng góp) */}
+              {hdDangHl ? <DuaGiaVaoHd partnerCode={code} contractCode={hdDangHl.code} onDone={reload} />
+                : <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>NCC chưa có hợp đồng đang hiệu lực: giá và chính sách khai ở đây. Lập hợp đồng sau thì đưa giá vào hợp đồng một nút, không khai lại.</div>}
               <GiaVaChinhSach partnerCode={code} contractCode="" />
             </>}
             {tab === 'hoa-don' && <HoaDonNccPage embedPartner={code} />}
