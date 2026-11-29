@@ -211,6 +211,13 @@ Giữ khung ERP: thanh trái, thẻ, mã màn, màu, Inter 13px. Nguyên tắc: 
 - [x] MH01: ô Giá mua đã khai báo mã chưa theo hợp đồng; thẻ Không theo hợp đồng có Đưa giá vào hợp đồng (hợp đồng đang hiệu lực đầu tiên); hạn mức chung NCC một ô
 - [x] Dấu ✓ bước đúng (Kỳ TT / Đăng ký / Phụ lục không còn ✓ theo số chứng từ); Đăng ký đơn vị gọn (hạn mức mua / đặt hàng sau nút, chính sách công nợ không hiện như chính sách chọn)
 
+### GĐ12 — Hai luồng HO / chi nhánh (30/11/2026, theo biên bản họp 27/11)
+<!-- [2026-11-30 01:30 AM Nguyễn Văn Thủy] HD — HO khai khung 3 bước, chi nhánh đăng ký theo khuôn HO, dùng lại chính sách chi nhánh khác; không thấy số của nhau (đóng góp) -->
+- [x] MH37 *Hợp đồng của chi nhánh*: chọn chi nhánh (người giới hạn chi nhánh chỉ chọn được của mình) → hợp đồng HO đang hiệu lực áp cho chi nhánh, tình trạng đăng ký của chính chi nhánh, hạn mức, đã nhận / còn nợ trong năm (GET `/purchase/branch-contracts?branchCode=` — lọc theo phạm vi chi nhánh)
+- [x] Bấm dòng: Đăng ký → Gửi duyệt; Chính sách của chi nhánh (phạm vi = chi nhánh); Chính sách chung (HO); Chi nhánh khác đã khai → **Áp chung** (thêm chi nhánh vào phạm vi, một bản) / **Sao chép riêng** (POST `/purchase/policies/branch-share`); hạn mức / hạn TT không dùng lại
+- [x] Không trả đăng ký, hạn mức, công nợ của chi nhánh khác (test GĐ12)
+- [ ] Tiếp: phụ lục = bấm Sửa hợp đồng đã duyệt tự lập phụ lục (bỏ bước riêng); điều khoản cơ bản (địa điểm giao, vận chuyển, lãi chậm) đưa lại + có tác dụng
+
 ### GĐ10 — Chuyển đổi và nghiệm thu
 <!-- [2026-11-29 11:30 PM Nguyễn Văn Thủy] HD — GĐ10 đợt 1 theo kết quả MH36 trên dev 29/11 (48 phiếu: 16 thiếu hợp đồng, 3 lệch giá, còn lại 0) (đóng góp) -->
 - [x] Phiếu **nội bộ** không cần hợp đồng: NCC loại Nội bộ hoặc MST cùng 10 số gốc với công ty → không báo `hd.thieu`, MH36 bỏ qua (đếm riêng), ô hợp đồng trên phiếu không bắt chọn (`internalPartners`, GET `/purchase/internal-partner/:code`)

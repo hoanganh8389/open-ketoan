@@ -112,6 +112,11 @@ dangKyManHinh({ key: 'mua-hang.thuc-hien-chinh-sach', ma: 'MH32', nhom, nhan: 'T
 dangKyManHinh({ key: 'mua-hang.chinh-sach-hop-dong', ma: 'MH33', nhom, nhan: 'Tổng hợp chính sách theo hợp đồng', duongDan: '/mua-hang/chinh-sach-theo-hop-dong', thaoTac: { xem: { quyen: 'mua-hang:hop-dong-xem', nhan: 'Xem', loai: 'xem' } } });
 dangKyManHinh({ key: 'mua-hang.doi-chieu-gia-hop-dong', ma: 'MH34', nhom, nhan: 'Đối chiếu giá mua theo hợp đồng', duongDan: '/mua-hang/doi-chieu-gia-hop-dong', thaoTac: { xem: { quyen: 'mua-hang:hop-dong-xem', nhan: 'Xem', loai: 'xem', lenh: [L('GET', '/api/v1/purchase/contract-prices')] } } });
 // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.3: rà soát trước chuyển đổi hợp đồng (đóng góp)
+// [2026-11-30 01:30 AM Nguyễn Văn Thủy] HD — GĐ12: màn của CHI NHÁNH — hợp đồng HO áp cho chi nhánh, đăng ký, chính sách của chi nhánh (đóng góp)
+dangKyManHinh({ key: 'mua-hang.hop-dong-chi-nhanh', ma: 'MH37', nhom, nhan: 'Hợp đồng của chi nhánh', duongDan: '/mua-hang/hop-dong-chi-nhanh', thaoTac: {
+  xem: { quyen: 'mua-hang:hop-dong-xem', nhan: 'Xem', loai: 'xem', lenh: [L('GET', '/api/v1/purchase/branch-contracts')] },
+  dungLai: { quyen: 'mua-hang:hop-dong-sua', nhan: 'Áp chung / sao chép chính sách chi nhánh khác', loai: 'ghi', lenh: [L('POST', '/api/v1/purchase/policies/branch-share')] },
+} });
 dangKyManHinh({ key: 'mua-hang.ra-soat-hop-dong', ma: 'MH36', nhom, nhan: 'Rà soát phiếu mua theo hợp đồng', duongDan: '/mua-hang/ra-soat-hop-dong', thaoTac: { xem: { quyen: 'mua-hang:hop-dong-xem', nhan: 'Xem', loai: 'xem', lenh: [L('GET', '/api/v1/purchase/contract-audit')] } } });
 dangKyManHinh({ key: 'mua-hang.thuc-hien-hop-dong', ma: 'MH35', nhom, nhan: 'Tình hình thực hiện hợp đồng mua hàng', duongDan: '/mua-hang/thuc-hien-hop-dong', thaoTac: { xem: { quyen: 'mua-hang:hop-dong-xem', nhan: 'Xem', loai: 'xem', lenh: [L('GET', '/api/v1/purchase/contract-execution'), L('GET', '/api/v1/purchase/contract-execution-units'), L('GET', '/api/v1/purchase/contract-pending')] } } });
 dangKyManHinh({

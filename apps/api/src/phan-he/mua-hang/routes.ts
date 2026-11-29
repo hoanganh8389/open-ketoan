@@ -25,6 +25,7 @@ import { readLog, logEvents } from './log.js';
 import { contractExecutionByUnit, contractPendingList, brandBranchUsage, costAllocation, creditOverview, dueList, giftLedger, lotStock, orderReconcileReport, purchaseSummary, purchaseTodo, realCost, rebateOverview, rebatePreview, contractExecution, contractPriceCheck, policyExecution } from './reports.js';
 import { ATTACHMENT_KINDS, addAttachment, deleteAttachment, listAttachments, readAttachment, supplierBrandList, supplierList, supplierProfile } from './ncc.js';
 import { purchaseSchema } from './csdl.js';
+import { branchContracts, shareBranchPolicy } from './chi-nhanh-hop-dong.js';
 import { adoptPricesToContract, deleteSupplierProduct, listSupplierProducts, productCost, saveSupplierProducts, supplierProductSchema, unitsOf } from './gia-mua.js';
 import { purchaseService } from './service.js';
 import { stockLedgerBySku, stockOnHandBySku } from './bao-cao-kho.js';
@@ -122,6 +123,9 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
     handler: async (req) => { const a = authOf(req); return ok(await contractAudit(db, a.tenantId, (await ctxOf(a.tenantId)).docs, (await loadSettings(db, a.tenantId)).controls ?? controlsOf({}), req.query)); } });
   // [2026-11-29 08:30 PM Nguyễn Văn Thủy] HD — GĐ7 tài liệu 30: thực hiện theo đơn vị đăng ký + danh sách chờ duyệt (đóng góp)
   // [2026-11-29 11:30 PM Nguyễn Văn Thủy] HD — GĐ10: NCC nội bộ không bắt chọn hợp đồng trên phiếu (đóng góp)
+  // [2026-11-30 01:30 AM Nguyễn Văn Thủy] HD — GĐ12: màn chi nhánh — hợp đồng HO áp cho chi nhánh, đăng ký + số liệu + chính sách CỦA CHI NHÁNH ĐÓ (lọc theo phạm vi chi nhánh) (đóng góp)
+  r.get('/api/v1/purchase/branch-contracts', { preHandler: requirePermission(quyenThaoTac('mua-hang.hop-dong-chi-nhanh', 'xem')), schema: { tags, summary: 'Hợp đồng mua đang hiệu lực áp cho một chi nhánh: đăng ký áp dụng, đã nhận / còn nợ trong năm, chính sách chung / của chi nhánh / chi nhánh khác đã khai (không trả hạn mức, công nợ của chi nhánh khác)', querystring: z.object({ branchCode: z.string().min(1).max(64), asOf: day.optional() }) },
+    handler: async (req) => { const a = authOf(req); const d = new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10); return ok(await branchContracts(db, a.tenantId, await ctxOf(a.tenantId), req.query.branchCode, req.query.asOf ?? d)); } });
   r.get('/api/v1/purchase/internal-partner/:code', { preHandler: read, schema: { tags, summary: 'NCC có phải nội bộ (chi nhánh / đơn vị cùng công ty: loại Nội bộ hoặc MST cùng gốc) — phiếu nội bộ không cần hợp đồng', params: z.object({ code: z.string().min(1) }) },
     handler: async (req) => { const a = authOf(req); return ok({ internal: (await internalPartners(db, a.tenantId, [req.params.code])).has(req.params.code) }); } });
   r.get('/api/v1/purchase/contract-execution-units', { preHandler: requirePermission(quyenThaoTac('mua-hang.thuc-hien-hop-dong', 'xem')), schema: { tags, summary: 'Thực hiện hợp đồng theo đơn vị đăng ký: khung đăng ký (phân bổ, hạn mức, hạn TT, chính sách) và số thực hiện (đã đặt / nhận / trả, còn nợ) — so sánh giữa chi nhánh', querystring: kyBc },
@@ -355,6 +359,19 @@ export const routesTsWriteActions: AnyActionDef[] = [
       const partners = [...new Set(input.rows.map((r) => r.partnerCode ?? ''))];
       await logEvents(a.tenantId, partners.map((pc) => ({ event: 'supplier_products', docNo: '', user: a.actorName, data: { partnerCode: pc || undefined, added: out.added, updated: out.updated, skus: [...new Set(input.rows.filter((r) => (r.partnerCode ?? '') === pc).map((r) => r.sku))], rows: input.rows.filter((r) => (r.partnerCode ?? '') === pc).slice(0, 30).map((r) => `${r.sku} ${r.unit}${r.price !== null && r.price !== undefined ? ` ${r.price.toLocaleString('vi-VN')}đ` : ''}${r.isActive ? '' : ' (bỏ)'}`), changes: out.changes.filter((c) => (c.partnerCode ?? '') === pc).slice(0, 100), contractCodes: [...new Set(input.rows.filter((r) => (r.partnerCode ?? '') === pc).map((r) => r.contractCode ?? '').filter(Boolean))] } })));
       return { added: out.added, updated: out.updated };
+    },
+  }),
+  defineAction({
+    id: 'mua-hang.purchase.policy-branch-share', title: 'Chi nhánh dùng lại chính sách chi nhánh khác đã khai trong hợp đồng: áp chung (thêm chi nhánh vào phạm vi, một bản) hoặc sao chép thành bản riêng', tags,
+    permission: 'catalog:write', effect: 'write', sideEffects: ['settings'], idempotency: 'natural',
+    input: z.object({ id: z.string().min(1), branchCode: z.string().min(1).max(64), mode: z.enum(['join', 'copy']) }), output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/policies/branch-share' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'policy', objectId: (i) => i.id },
+    handler: async (ctx, input) => {
+      const a = ctx.legacyAuth;
+      const out = await sameTx(ctx.data.tx, (trx) => shareBranchPolicy(trx, a.tenantId, a.actorName, input.id, input.branchCode, input.mode));
+      await logEvents(a.tenantId, [{ event: 'policy_branch_share', docNo: out.code, user: a.actorName, data: { ...input, code: out.code } }]);
+      return out;
     },
   }),
   // [2026-11-30 12:30 AM Nguyễn Văn Thủy] HD — GĐ11: đưa giá ngoài hợp đồng của NCC vào hợp đồng (một nguồn giá, không khai lại) (đóng góp)

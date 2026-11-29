@@ -20,12 +20,12 @@ const TT: Record<string, [string, string]> = { draft: ['Nháp', 'badge-gray'], p
 // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.1: tách hạn mức — công nợ (dư nợ) · mua hàng theo kỳ · đặt hàng (đóng góp)
 const KY: Record<string, string> = { week: 'tuần', month: 'tháng', quarter: 'quý' };
 const dmy = (d: string | null | undefined) => (d ? d.slice(0, 10).split('-').reverse().join('/') : '');
-type Form = Omit<DangKy, 'id' | 'branchName' | 'status' | 'createdBy' | 'submittedBy' | 'approvedBy' | 'approvedAt' | 'rejectReason' | 'cancelReason'> & { id?: string };
+export type DangKyFormValue = Omit<DangKy, 'id' | 'branchName' | 'status' | 'createdBy' | 'submittedBy' | 'approvedBy' | 'approvedAt' | 'rejectReason' | 'cancelReason'> & { id?: string };
 
 export function DangKyApDung({ contract, coSua, coDuyet }: { contract: ContractRow; coSua: boolean; coDuyet: boolean }) {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['mua-hang', 'contract-applications', contract.code], queryFn: () => api.get<{ rows: DangKy[] }>(`${P}/contract-applications`, { contractCode: contract.code }) });
-  const [mo, setMo] = useState<Form | null>(null);
+  const [mo, setMo] = useState<DangKyFormValue | null>(null);
   const [err, setErr] = useState('');
   const lam = useMutation({
     mutationFn: ({ id, act, reason }: { id: string; act: string; reason?: string }) => api.post(`${P}/contract-applications/${id}/${act}`, { reason: reason ?? '' }),
@@ -46,9 +46,9 @@ export function DangKyApDung({ contract, coSua, coDuyet }: { contract: ContractR
   const rows = q.data.rows;
   const song = rows.filter((r) => r.status !== 'cancelled');
   const tongPb = song.reduce((t, r) => t + (r.allocatedValue ?? 0), 0);
-  const moiTu = (src?: DangKy): Form => ({
+  const moiTu = (src?: DangKy): DangKyFormValue => ({
     contractCode: contract.code, branchCode: '', allocatedValue: src?.allocatedValue ?? null, creditLimit: src?.creditLimit ?? null, purchaseLimit: src?.purchaseLimit ?? null, purchasePeriod: src?.purchasePeriod ?? 'month', orderLimit: src?.orderLimit ?? null,
-    paymentTermDays: src?.paymentTermDays ?? contract.paymentTermDays ?? null, policyCodes: src?.policyCodes ?? [], validFrom: src?.validFrom ?? contract.startDate ?? null,
+    paymentTermDays: src?.paymentTermDays ?? null, policyCodes: src?.policyCodes ?? [], validFrom: src?.validFrom ?? contract.startDate ?? null,
     validTo: src?.validTo ?? contract.endDate ?? null, note: '', copiedFrom: src ? src.branchCode : '',
   });
   const choLap = contract.status === 'active' || contract.status === 'draft';
@@ -96,10 +96,10 @@ export function DangKyApDung({ contract, coSua, coDuyet }: { contract: ContractR
   );
 }
 
-function DangKyForm({ contract, value, daCo, onClose }: { contract: ContractRow; value: Form; daCo: string[]; onClose: () => void }) {
+export function DangKyForm({ contract, value, daCo, onClose, khoaDonVi }: { contract: ContractRow; value: DangKyFormValue; daCo: string[]; onClose: () => void; /** Màn chi nhánh: đơn vị khoá theo chi nhánh đang xem. */ khoaDonVi?: boolean }) {
   const qc = useQueryClient();
-  const [v, setV] = useState<Form>(value);
-  const set = (p: Partial<Form>) => setV({ ...v, ...p });
+  const [v, setV] = useState<DangKyFormValue>(value);
+  const set = (p: Partial<DangKyFormValue>) => setV({ ...v, ...p });
   const branches = useBranches().data ?? [];
   const pol = useQuery({ queryKey: ['mua-hang', 'policies-raw'], queryFn: () => api.get<Policy[]>(`${P}/policies`) });
   // [2026-11-30 12:30 AM Nguyễn Văn Thủy] HD — GĐ11: form gọn — hạn mức đơn vị ≤ hạn mức cả hợp đồng; hạn mức mua / đặt hàng ẩn sau nút; hạn TT trống = theo hợp đồng (đóng góp)
@@ -127,7 +127,7 @@ function DangKyForm({ contract, value, daCo, onClose }: { contract: ContractRow;
         {!canh.length && <button className="btn btn-primary" disabled={ghi.isPending} onClick={() => { setDaBam(true); if (!thieu) ghi.mutate(); }}>Ghi nháp</button>}<button className="btn" onClick={onClose}>{canh.length ? 'Đóng' : 'Thoát'}</button></>}>
       <ErrorBox error={ghi.error ? errorText(ghi.error) : null} />
       <Field label="Đơn vị (*)" error={loiDv} tip="Chi nhánh / shop đăng ký; chỉ hiện đơn vị trong danh sách chi nhánh của hợp đồng và chưa đăng ký">
-        <select className="select input" value={v.branchCode} disabled={Boolean(v.id)} title={v.id ? "Không đổi đơn vị của đăng ký đã lập — huỷ rồi đăng ký cho đơn vị khác" : undefined} onChange={(e) => set({ branchCode: e.target.value })}>
+        <select className="select input" value={v.branchCode} disabled={Boolean(v.id) || khoaDonVi} title={v.id ? "Không đổi đơn vị của đăng ký đã lập — huỷ rồi đăng ký cho đơn vị khác" : khoaDonVi ? "Đăng ký cho chi nhánh đang xem" : undefined} onChange={(e) => set({ branchCode: e.target.value })}>
           <option value="">— chọn đơn vị —</option>{chon.map((b) => <option key={b.code} value={b.code}>{b.code} — {b.name}</option>)}
         </select>
       </Field>

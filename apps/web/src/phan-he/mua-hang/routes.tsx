@@ -32,6 +32,7 @@ import { ChuyenShopPage } from './ton-max/ChuyenShopPage';
 import { HoaDonNccPage } from './hoa-don/HoaDonNccPage';
 import { HopDongChiTietPage, HopDongMuaPage } from './hop-dong/HopDongPage';
 import { CongNoHopDongPage } from './hop-dong/CongNoHopDongPage';
+import { ChiNhanhHopDongPage } from './hop-dong/ChiNhanhHopDongPage';
 import { ChinhSachTheoHopDongPage, DoiChieuGiaHopDongPage, RaSoatHopDongPage, ThucHienChinhSachPage, ThucHienHopDongPage } from './hop-dong/BaoCaoHopDong';
 
 export const muaHangRoutes = (
@@ -48,6 +49,7 @@ export const muaHangRoutes = (
     <Route path="mua-hang/doi-chieu-gia-hop-dong" element={<DoiChieuGiaHopDongPage />} />
     <Route path="mua-hang/thuc-hien-hop-dong" element={<ThucHienHopDongPage />} />
     <Route path="mua-hang/ra-soat-hop-dong" element={<RaSoatHopDongPage />} />
+    <Route path="mua-hang/hop-dong-chi-nhanh" element={<ChiNhanhHopDongPage />} />
     <Route path="mua-hang/dat-hang" element={<DatHangPage />} />
     <Route path="mua-hang/ton-max" element={<TonMaxPage />} />
     <Route path="mua-hang/dang-ky-max" element={<DangKyMaxPage />} />
