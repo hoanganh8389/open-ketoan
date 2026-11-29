@@ -201,7 +201,7 @@ function ChinhSachDonVi({ row, cn, coSua, onClose, onChanged }: { row: Row; cn: 
                 <td>{POLICY_LABEL[c.kind as PolicyKind] ?? c.kind}</td><td>{ruleText(asPolicy(c))}</td>
                 <td className="muted">{dmy(c.validFrom)} → {dmy(c.validTo) || '…'}</td><td className="mono" style={{ fontSize: 11 }}>{c.code}</td>
                 <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                  {mo && <button type="button" className="btn btn-xs" disabled={!mh} onClick={() => moCs(c)}>{coSua ? 'Mở / sửa' : 'Xem'}</button>}
+                  {mo && <button type="button" className="btn btn-xs" disabled={!mh} title={mh ? undefined : 'Đang tải dữ liệu chính sách — chờ giây lát'} onClick={() => moCs(c)}>{coSua ? 'Mở / sửa' : 'Xem'}</button>}
                   {n === 'khac' && coSua && <><button type="button" className="btn btn-xs btn-primary" disabled={dung.isPending} title={`Thêm ${cn} vào phạm vi chính sách này — dùng chung một bản`} onClick={() => dung.mutate({ id: c.id, mode: 'join' })}>Áp dụng chung</button>{' '}
                     <button type="button" className="btn btn-xs" disabled={dung.isPending} title={`Sao chép thành chính sách riêng của ${cn}`} onClick={() => dung.mutate({ id: c.id, mode: 'copy' })}>Sao chép</button></>}
                 </td></tr>); })}

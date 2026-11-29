@@ -174,8 +174,7 @@ export async function transitionAppendix(trx: Db, tenantId: string, actor: { id:
     // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.1: mỗi phụ lục duyệt = một phiên bản hợp đồng mới; phiếu lưu phiên bản đã áp dụng (đóng góp)
     next.version = Number(x.version ?? 1) + 1;
     next.updatedAt = now; next.updatedBy = actor.name;
-    await writeContractExtra(trx, tenantId, a.contract_code, next);
-    if (Object.keys(cot).length) await trx.updateTable('dimensions').set(cot).where('tenant_id', '=', tenantId).where('kind', '=', 'contract').where('code', '=', a.contract_code).execute();
+    await writeContractExtra(trx, tenantId, a.contract_code, next, cot);
   }
   const set = act === 'submit' ? { submitted_by: actor.name, submitted_by_id: actor.id, submitted_at: now, reject_reason: '' }
     : act === 'approve' ? { approved_by: actor.name, approved_at: now }

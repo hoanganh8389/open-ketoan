@@ -485,7 +485,7 @@ function HangHoaTomTat({ v, set, editing }: { v: ContractInput; set: (p: Partial
       <span>{v.skus.length ? <><b>{v.skus.length.toLocaleString('vi-VN')}</b> mã</> : v.brandCodes.length ? 'mọi mã của nhãn đã chọn' : 'mọi hàng của nhà cung cấp'}</span>
       <button type="button" className="btn btn-sm" onClick={() => setMo(true)}>Danh sách hàng hoá</button>
       {mo && <Modal wide title="Hàng hoá theo hợp đồng" onClose={() => setMo(false)} footer={<><span className="muted" style={{ marginRight: 'auto', fontSize: 12 }}>{editing ? 'Thay đổi được ghi khi bấm Ghi trên hợp đồng' : 'Chế độ xem — bấm Điều chỉnh / Sửa trên hợp đồng để thay đổi'}</span><button type="button" className="btn" onClick={() => setMo(false)}>Đóng</button></>}>
-        <fieldset disabled={!editing} className="hd-hang-modal" style={{ border: 0, padding: 0, margin: 0, minWidth: 0, gridColumn: '1 / -1', width: '100%' }}><HangTheoHopDong v={v} set={set} /></fieldset>
+        <fieldset disabled={!editing} title={editing ? undefined : 'Chế độ xem — bấm Sửa / Điều chỉnh để đổi hàng hoá'} className="hd-hang-modal" style={{ border: 0, padding: 0, margin: 0, minWidth: 0, gridColumn: '1 / -1', width: '100%' }}><HangTheoHopDong v={v} set={set} /></fieldset>
       </Modal>}
     </div>
   );

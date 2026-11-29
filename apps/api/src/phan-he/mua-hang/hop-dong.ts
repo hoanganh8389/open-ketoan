@@ -264,8 +264,8 @@ export async function ensureRetailRecord(trx: Db, tenantId: string, actor: { id:
 }
 
 // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ4: ghi điều khoản hợp đồng đã duyệt (phụ lục áp vào) — một nơi ghi hợp đồng là tệp này (đóng góp)
-export async function writeContractExtra(trx: Db, tenantId: string, code: string, extra: Record<string, unknown>) {
-  await trx.updateTable('dimensions').set({ extra: JSON.stringify(extra) }).where('tenant_id', '=', tenantId).where('kind', '=', 'contract').where('code', '=', code).execute();
+export async function writeContractExtra(trx: Db, tenantId: string, code: string, extra: Record<string, unknown>, cot: { name?: string; note?: string } = {}) {
+  await trx.updateTable('dimensions').set({ extra: JSON.stringify(extra), ...cot }).where('tenant_id', '=', tenantId).where('kind', '=', 'contract').where('code', '=', code).execute();
 }
 
 /** Ghi hợp đồng mua vào Danh mục hợp đồng (thêm mới: mã chưa có; sửa: giữ người tạo, loại). */

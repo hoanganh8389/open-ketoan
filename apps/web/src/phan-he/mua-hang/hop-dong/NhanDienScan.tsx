@@ -24,7 +24,7 @@ function NhanDienScan({ onClose }: { onClose: () => void }) {
   return (
     <Modal title="Nhận diện hợp đồng từ bản scan" onClose={onClose}
       footer={<>
-        <button type="button" className="btn btn-primary" disabled={!tep.length} onClick={() => setBao('Tính năng nhận diện đang phát triển — tạm thời nhập tay các ô của hợp đồng.')}>Điền vào hợp đồng</button>
+        <button type="button" className="btn btn-primary" disabled={!tep.length} title={tep.length ? 'Đọc tệp và điền vào các ô hợp đồng' : 'Chọn hoặc kéo thả ít nhất một tệp scan / ảnh / PDF trước'} onClick={() => setBao('Tính năng nhận diện đang phát triển — tạm thời nhập tay các ô của hợp đồng.')}>Điền vào hợp đồng</button>
         <button type="button" className="btn" onClick={onClose}>Đóng</button>
       </>}>
       <div style={{ gridColumn: '1 / -1' }}>

@@ -810,7 +810,7 @@ export interface SupplierProductsTable {
   ncc_name: Generated<string>;
   /** 0163: thuộc hợp đồng mua (mã Danh mục hợp đồng), rỗng = không theo hợp đồng. */
   contract_code: Generated<string>;
-  /** [2026-11-30 Nguyễn Văn Thủy] 0193: đơn vị khai giá; rỗng = Công ty (đóng góp) */
+  /** [2026-11-30 09:00 AM Nguyễn Văn Thủy] HD — 0193: đơn vị khai giá; rỗng = Công ty (đóng góp) */
   branch_code: Generated<string>;
 }
 
@@ -843,7 +843,7 @@ export interface PrintTemplateSettingsTable {
   updated_at: TimestampDefault;
 }
 
-// [2026-11-11 12:00 AM Nguyễn Văn Thủy] 0103 hồ sơ in (đóng góp)
+// [2026-11-11 12:00 AM Nguyễn Văn Thủy] HS — 0103 hồ sơ in (đóng góp)
 export interface PrintProfilesTable {
   id: Generated<string>;
   tenant_id: string;
