@@ -11,6 +11,7 @@
  *   Đính kèm   GET/POST /api/v1/purchase/attachments · GET /…/attachments/:id/file · DELETE /…/attachments/:id
  *   Hợp đồng   GET /api/v1/purchase/contracts · GET /…/contracts/detail?code= · PUT /…/contracts?code= · GET /…/contract-debts (0163)
  */
+import { sql } from 'kysely';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -541,6 +542,31 @@ export const routesTsWriteActions: AnyActionDef[] = [
       const a = ctx.legacyAuth;
       const out = await sameTx(ctx.data.tx, (trx) => generateApplications(trx, a.tenantId, { id: a.actor, name: a.actorName }, input.contractCode));
       await logEvents(a.tenantId, [{ event: 'contract_application_generated', docNo: input.contractCode, user: a.actorName, data: out }]);
+      return out;
+    },
+  }),
+  // [2026-11-30 11:30 AM Nguyễn Văn Thủy] huỷ nhanh mọi đăng ký NHÁP của hợp đồng (lỡ sinh từ khung HO quá nhiều đơn vị) — từng đăng ký vẫn qua
+  // transitionApplication (sổ chứng từ, nhật ký như huỷ lẻ); không xoá dòng (đóng góp)
+  defineAction({
+    id: 'mua-hang.purchase.contract-application-cancel-drafts', title: 'Huỷ mọi đăng ký áp dụng đang nháp của hợp đồng (hoặc các đăng ký được chọn)', tags,
+    get permission() { return quyenThaoTac('mua-hang.hop-dong', 'sua'); }, effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
+    input: z.object({ contractCode: z.string().trim().min(1).max(64), ids: z.array(z.string().max(40)).max(5000).optional(), reason: z.string().trim().max(500).default('') }), output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/contract-applications/cancel-drafts' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'contract_application', objectId: (i) => i.contractCode },
+    handler: async (ctx, input) => {
+      const a = ctx.legacyAuth;
+      const canApprove = (a.permissions as ReadonlySet<string>).has('mua-hang:hop-dong-duyet');
+      const out = await sameTx(ctx.data.tx, async (trx) => {
+        let q = trx.selectFrom('contract_applications').select(['id', 'branch_code']).where('tenant_id', '=', a.tenantId).where('contract_code', '=', input.contractCode).where('status', '=', 'draft');
+        if (input.ids?.length) q = q.where(sql<boolean>`id::text = ANY(${input.ids}::text[])`);
+        const ds = await q.execute();
+        for (const d of ds) {
+          await transitionApplication(trx, a.tenantId, { id: a.actor, name: a.actorName, isOwner: a.role === 'owner', canApprove }, String(d.id), 'cancel', input.reason || 'Huỷ hàng loạt đăng ký nháp');
+          await writeAudit(trx, { tenantId: a.tenantId, actor: a.actor, action: 'contract_application.cancel', objectType: 'contract_application', objectId: String(d.id), before: { status: 'draft' }, after: { status: 'cancelled', reason: input.reason || 'Huỷ hàng loạt đăng ký nháp' } });
+        }
+        return { cancelled: ds.length, branchCodes: ds.map((d) => d.branch_code) };
+      });
+      await logEvents(a.tenantId, [{ event: 'contract_application_cancel', docNo: input.contractCode, user: a.actorName, data: { contractCode: input.contractCode, bulk: true, ...out, reason: input.reason || undefined } }]);
       return out;
     },
   }),

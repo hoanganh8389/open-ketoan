@@ -2,7 +2,7 @@
 // (kỳ tuần / tháng), hạn thanh toán, chính sách trong khung HO, thời gian áp dụng; Sao chép từ đơn vị; Gửi duyệt · HO Duyệt · Từ chối · Huỷ (đóng góp)
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Copy, Plus } from 'lucide-react';
+import { Copy, Plus, X } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
 import { ErrorBox, Field, Loading, Modal, NumInput } from '@/components/ui';
 import { useBranches } from '@/components/filters';
@@ -45,6 +45,13 @@ export function DangKyApDung({ contract, coSua, coDuyet }: { contract: ContractR
     onSuccess: (r) => { setErr(r.created.length ? '' : 'Mọi chi nhánh áp dụng đã có đăng ký'); void qc.invalidateQueries({ queryKey: ['mua-hang', 'contract-applications'] }); },
     onError: (e) => setErr(errorText(e)),
   });
+  // [2026-11-30 11:30 AM Nguyễn Văn Thủy] huỷ nhanh mọi đăng ký NHÁP (lỡ sinh từ khung HO quá nhiều đơn vị) — một lần hỏi lý do (đóng góp)
+  const huyNhap = useMutation({
+    mutationFn: (reason: string) => api.post<{ cancelled: number }>(`${P}/contract-applications/cancel-drafts`, { contractCode: contract.code, reason }),
+    onSuccess: (r) => { setErr(''); setBaoHuy(`Đã huỷ ${r.cancelled} đăng ký nháp.`); void qc.invalidateQueries({ queryKey: ['mua-hang', 'contract-applications'] }); void qc.invalidateQueries({ queryKey: ['mua-hang', 'contracts'] }); },
+    onError: (e) => setErr(errorText(e)),
+  });
+  const [baoHuy, setBaoHuy] = useState('');
   const lyDo = useHoiLyDo();
   const chuyen = async (d: DangKy, act: 'submit' | 'approve' | 'reject' | 'cancel') => {
     if (act === 'reject' || act === 'cancel') { const r = await lyDo.hoi(act === 'reject' ? { title: `Từ chối đăng ký ${d.branchCode}`, label: 'Lý do từ chối', placeholder: 'Người lập sẽ thấy để sửa' } : { title: `Huỷ đăng ký ${d.branchCode}`, label: 'Lý do huỷ' }); if (r === null) return; lam.mutate({ id: d.id, act, reason: r }); return; }
@@ -69,6 +76,9 @@ export function DangKyApDung({ contract, coSua, coDuyet }: { contract: ContractR
       <div className="row" style={{ gap: 8, alignItems: 'center', marginBottom: 8, flexWrap: 'wrap' }}>
         {coSua && <button className="btn btn-primary btn-sm" disabled={!choLap} title={choLap ? 'Đơn vị đăng ký áp dụng hợp đồng này' : 'Hợp đồng đã thanh lý / huỷ'} onClick={() => setMo(moiTu())}><Plus size={13} /> Đăng ký thực hiện</button>}
         {coSua && contract.branchCodes.length > 0 && <button className="btn btn-sm" disabled={!choLap || sinh.isPending} title="Lập nháp đăng ký cho mọi chi nhánh áp dụng của hợp đồng chưa đăng ký — kế thừa hạn thanh toán, hiệu lực, hạn mức tối đa của HO" onClick={() => sinh.mutate()}>Sinh từ khung HO</button>}
+        {coSua && rows.filter((r) => r.status === 'draft').length > 1 && <button className="btn btn-sm" disabled={huyNhap.isPending} title="Huỷ mọi đăng ký đang Nháp của hợp đồng (vd lỡ sinh quá nhiều đơn vị). Đăng ký chờ duyệt / đã duyệt giữ nguyên"
+          onClick={async () => { const n = rows.filter((r) => r.status === 'draft').length; const r = await lyDo.hoi({ title: `Huỷ ${n} đăng ký nháp`, label: 'Lý do huỷ', placeholder: 'vd sinh nhầm đơn vị' }); if (r !== null) huyNhap.mutate(r); }}>
+          <X size={13} /> Huỷ {rows.filter((r) => r.status === 'draft').length} đăng ký nháp</button>}
         <span className="muted" style={{ fontSize: 12 }}>
           Đã phân bổ <b>{vnd(tongPb)}</b>{contract.value ? <> / {vnd(contract.value)} đ ({contract.valueMode === 'cap' ? 'hạn mức cứng — không vượt' : 'dự kiến'})</> : ' đ'}
           {contract.branchCreditMax ? <> · Hạn mức tối đa mỗi đơn vị {vnd(contract.branchCreditMax)} đ</> : null}
@@ -76,6 +86,7 @@ export function DangKyApDung({ contract, coSua, coDuyet }: { contract: ContractR
         </span>
       </div>
       <ErrorBox error={err || null} />
+      {baoHuy && <div className="alert alert-ok" style={{ marginBottom: 8 }}>{baoHuy}</div>}
       {/* [2026-11-30 06:30 AM Nguyễn Văn Thủy] GĐ15 §4.5: bảng gọn (Đơn vị · Giá trị phân bổ · Hạn mức công nợ · Tình trạng), MỘT nút theo tình trạng + quyền,
           việc khác vào ⋯; chi tiết (hạn mức bổ sung, thời hạn thanh toán, chính sách, lịch sử duyệt) xem khi bấm dòng (đóng góp) */}
       <table className="mh-mini" style={{ width: '100%' }}>

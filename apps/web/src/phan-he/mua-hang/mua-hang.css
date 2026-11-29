@@ -457,3 +457,8 @@ tr.mh-me td { font-weight: 600; }
 .hd-khai-dv .tlc-nut { max-width: 600px; }
 .hd-khai-dv .tlc-nhan, .hd-tlc .tlc-nhan { white-space: nowrap; }
 .bc-hd-ray { background: var(--surface-2, #f1f4f9); border-radius: 0 4px 4px 0; }
+/* [2026-11-30 11:30 AM Nguyễn Văn Thủy] bảng giá hiện đủ thông tin, cuộn ngang; cảnh báo đang khai cho đơn vị (đóng góp) */
+.hd-cuon-ngang { overflow-x: auto; max-width: 100%; }
+.hd-cuon-ngang .hd-bang-rong { table-layout: auto; min-width: 1500px; width: max-content; }
+.hd-cuon-ngang .hd-bang-rong td, .hd-cuon-ngang .hd-bang-rong th { white-space: nowrap; }
+.hd-khai-canh { margin-bottom: 8px; }

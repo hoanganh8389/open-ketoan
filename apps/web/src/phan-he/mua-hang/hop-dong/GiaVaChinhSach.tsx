@@ -72,6 +72,7 @@ export function GiaVaChinhSach({ partnerCode, contractCode, brands, skus, start,
   const daDat = useRef(Boolean(new URLSearchParams(window.location.search).get('donvi')));
   useEffect(() => { if (daDat.current || !cay.ready || !work) return; daDat.current = true; if (cay.index.get(work)?.parentCode) setDonVi(work); }, [cay.ready, work]); // eslint-disable-line react-hooks/exhaustive-deps
   const tenDv = (c: string) => cay.index.get(c)?.name ?? '';
+  const [moChon, setMoChon] = useState(0);
   const nhanDv = donVi ? `${donVi} — ${tenDv(donVi)}` : 'Công ty (áp mọi đơn vị)';
   const reload = () => { void qc.invalidateQueries({ queryKey: ['mua-hang', 'contracts'] }); void qc.invalidateQueries({ queryKey: ['mua-hang', 'contract'] }); void refresh(); };
   if (!mh) return <Loading />;
@@ -81,14 +82,15 @@ export function GiaVaChinhSach({ partnerCode, contractCode, brands, skus, start,
     <div>
       {dau}
       <div className="tlc hd-khai-dv">
-        <ChipLoc icon={<Building2 size={14} />} nhan="Khai giá và chính sách cho" giaTri={nhanDv} rong={380} title="Đơn vị đang khai giá mua và chính sách của hợp đồng. Công ty = áp mọi đơn vị; chi nhánh khai riêng thì phiếu của chi nhánh (và đơn vị cấp dưới) ưu tiên giá, chính sách đó">
+        <ChipLoc moNgoai={moChon} icon={<Building2 size={14} />} nhan="Khai giá và chính sách cho" giaTri={nhanDv} rong={380} title="Đơn vị đang khai giá mua và chính sách của hợp đồng. Công ty = áp mọi đơn vị; chi nhánh khai riêng thì phiếu của chi nhánh (và đơn vị cấp dưới) ưu tiên giá, chính sách đó">
           {(dong) => <DanhSachDonViCay value={donVi} dauDs={{ nhan: 'Công ty (áp mọi đơn vị)', onClick: () => { setDonVi(''); dong(); } }} onPick={(c) => { setDonVi(c); dong(); }} />}
         </ChipLoc>
-        {donVi && <button type="button" className="btn btn-sm" onClick={() => setDonVi('')}>Về giá Công ty</button>}
+        {!readOnly && <button type="button" className="btn btn-sm btn-primary" title="Chọn chi nhánh / đơn vị để khai giá mua, chính sách riêng của đơn vị đó" onClick={() => setMoChon((n) => n + 1)}><Building2 size={13} /> {donVi ? 'Chuyển sang đơn vị khác' : 'Chuyển sang khai cho đơn vị'}</button>}
+        {donVi && <button type="button" className="btn btn-sm" title="Khai giá, chính sách chung của Công ty (áp mọi đơn vị)" onClick={() => setDonVi('')}>Về khai giá Công ty</button>}
       </div>
-      <GoiY style={{ marginBottom: 8 }}>{donVi
-        ? <>Đang khai cho <b>{nhanDv}</b>: giá, chính sách thêm mới thuộc đơn vị này; phiếu của đơn vị (và đơn vị cấp dưới) dùng trước, chưa khai thì dùng của cấp trên rồi của Công ty. Dòng của đơn vị khác hiện mờ, chỉ xem.</>
-        : <>Đang khai giá <b>Công ty</b> — áp cho mọi đơn vị. Chi nhánh có giá, chính sách riêng thì chọn chi nhánh ở ô <b>Khai giá và chính sách cho</b>.</>}</GoiY>
+      {donVi
+        ? <div className="alert alert-warn hd-khai-canh"><b>Đang khai cho đơn vị {nhanDv}</b> — giá, chính sách thêm mới chỉ thuộc đơn vị này (và đơn vị cấp dưới). Dòng của đơn vị khác hiện mờ; cột Đơn vị khai đổi được khi sửa bảng giá.</div>
+        : <GoiY style={{ marginBottom: 8 }}>Đang khai giá <b>Công ty</b> (áp mọi đơn vị). Chi nhánh có giá, chính sách riêng: bấm <b>Chuyển sang khai cho đơn vị</b> rồi chọn chi nhánh.</GoiY>}
       {!readOnly && <DuaGiaVaoHd partnerCode={partnerCode} contractCode={contractCode} onDone={reload} />}
       <BangGiaGon partnerCode={partnerCode} contractCode={contractCode} readOnly={readOnly} donVi={donVi} tenDv={tenDv} onSua={(x) => setSuaGia(x)} />
       <section className="hd-khung">
@@ -165,22 +167,23 @@ function BangGiaGon({ partnerCode, contractCode, readOnly, onSua, donVi = '', te
         {nhieuDot && <label className="checkbox" style={{ fontSize: 12 }} title="Mặc định chỉ hiện đợt giá đang áp dụng và đợt sắp áp dụng"><input type="checkbox" checked={tatCaDot} onChange={(e) => setTatCaDot(e.target.checked)} /> Tất cả đợt giá</label>}
         {!readOnly && <span className="hd-khung-nut"><button type="button" className="btn btn-sm btn-primary" onClick={() => onSua({ them: true })}><Plus size={13} /> Thêm giá mua</button><button type="button" className="btn btn-sm" onClick={() => onSua({ excel: true })}><FileUp size={13} /> Nhập Excel</button></span>}
       </div>
-      <table className="mh-mini hd-bang-gon">
-        <thead><tr><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th><th className="num">Giá chưa thuế</th><th>Hiệu lực từ</th><th>Hiệu lực đến</th><th title="Đơn vị đã khai dòng giá. Công ty = áp mọi đơn vị">Đơn vị khai</th><th>Ghi chú</th></tr></thead>
+      <div className="hd-cuon-ngang"><table className="mh-mini hd-bang-gon hd-bang-rong">
+        <thead><tr><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th><th className="num">Giá chưa thuế</th><th className="num" title="Thuế suất GTGT đầu vào của mặt hàng">Thuế</th><th className="num" title="Quy đổi: giá chưa thuế × (1 + thuế suất)">Giá gồm thuế</th><th>Hiệu lực từ</th><th>Hiệu lực đến</th><th title="Đơn vị đã khai dòng giá. Công ty = áp mọi đơn vị">Đơn vị khai</th><th>Mã bên NCC</th><th>Tên hàng bên NCC</th><th>Ghi chú</th><th>Người tạo</th><th>Sửa lần cuối</th></tr></thead>
         <tbody>
           {ds.slice(0, gioiHan).map((r) => {
             const g = chuaThue(r);
             return (
               <tr key={r.id ?? `${r.sku}|${r.unit}|${r.validFrom ?? ''}`} className={tot.get(`${r.branchCode ?? ''}|${r.sku}|${r.unit}`) === r ? '' : 'muted'} style={{ cursor: readOnly ? undefined : 'pointer' }} title={readOnly ? undefined : 'Nhấp đúp để sửa giá'} onDoubleClick={() => !readOnly && onSua({ sku: r.sku })}>
                 <td className="mono" style={{ color: 'var(--brand-700)' }}>{r.sku}</td><td>{ten.get(r.sku)?.name ?? ''}</td><td>{r.unit}</td>
-                <td className="num">{g === null ? <span className="muted">Chưa thiết lập</span> : donGia(g)}</td><td>{dmy(r.validFrom) || '—'}</td><td>{dmy(r.validTo) || 'Không thời hạn'}</td><td style={{ whiteSpace: 'nowrap' }}>{(r.branchCode ?? '') === donVi ? <b>{tenKhai(r.branchCode)}</b> : <span className="muted">{tenKhai(r.branchCode)}</span>}</td><td>{r.note || ''}</td>
+                <td className="num">{g === null ? <span className="muted">Chưa thiết lập</span> : donGia(g)}</td><td className="num">{TAX_RATE[ten.get(r.sku)?.taxInCode ?? ''] ?? 0}%</td><td className="num">{g === null ? '' : donGia(Math.round(g * (1 + (TAX_RATE[ten.get(r.sku)?.taxInCode ?? ''] ?? 0) / 100) * 100) / 100)}</td><td>{dmy(r.validFrom) || '—'}</td><td>{dmy(r.validTo) || 'Không thời hạn'}</td><td style={{ whiteSpace: 'nowrap' }}>{(r.branchCode ?? '') === donVi ? <b>{tenKhai(r.branchCode)}</b> : <span className="muted">{tenKhai(r.branchCode)}</span>}</td><td className="mono">{r.nccSku || ''}</td><td>{r.nccName || ''}</td><td>{r.note || ''}</td>
+                <td style={{ fontSize: 11.5, whiteSpace: 'nowrap' }}>{r.createdBy ? `${r.createdBy} · ${new Date(r.createdAt!).toLocaleString('vi-VN', { hour12: false })}` : ''}</td><td style={{ fontSize: 11.5, whiteSpace: 'nowrap' }}>{r.updatedBy ? `${r.updatedBy} · ${new Date(r.updatedAt!).toLocaleString('vi-VN', { hour12: false })}` : ''}</td>
               </tr>
             );
           })}
-          {ds.length > gioiHan && <tr><td colSpan={8}><button type="button" className="btn btn-xs" onClick={() => setGioiHan((n) => n + 500)}>Hiện thêm {(ds.length - gioiHan).toLocaleString('vi-VN')} dòng</button></td></tr>}
-          {!ds.length && <tr><td colSpan={8} className="muted">{q.isLoading ? 'Đang tải…' : rows.length ? 'Không có dòng khớp bộ lọc.' : 'Chưa thiết lập giá mua — bấm "Thêm giá mua" hoặc "Nhập Excel".'}</td></tr>}
+          {ds.length > gioiHan && <tr><td colSpan={14}><button type="button" className="btn btn-xs" onClick={() => setGioiHan((n) => n + 500)}>Hiện thêm {(ds.length - gioiHan).toLocaleString('vi-VN')} dòng</button></td></tr>}
+          {!ds.length && <tr><td colSpan={14} className="muted">{q.isLoading ? 'Đang tải…' : rows.length ? 'Không có dòng khớp bộ lọc.' : 'Chưa thiết lập giá mua — bấm "Thêm giá mua" hoặc "Nhập Excel".'}</td></tr>}
         </tbody>
-      </table>
+      </table></div>
     </section>
   );
 }

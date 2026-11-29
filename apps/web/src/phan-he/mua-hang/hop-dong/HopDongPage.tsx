@@ -128,14 +128,14 @@ export function HopDongMuaPage({ embedded, partner, allTypes }: { embedded?: boo
           <span className="spacer" style={{ flex: 1 }} />
           {/* [2026-11-30 10:00 AM Nguyễn Văn Thủy] bộ lọc dùng khung thanh lọc báo cáo (chip: Đơn vị · Loại hợp đồng · Nhà cung cấp) — nhìn quen, thấy rõ đang lọc gì (đóng góp) */}
           <div className="tlc hd-tlc">
-            {coDonVi && <ChipLoc icon={<Building2 size={14} />} nhan="Đơn vị" giaTri={donVi ? `${donVi} — ${cay.index.get(donVi)?.name ?? ''}` : 'Toàn công ty'} disabled={mine?.length === 1} rong={380}
+            {coDonVi && <ChipLoc phai icon={<Building2 size={14} />} nhan="Đơn vị" giaTri={donVi ? `${donVi} — ${cay.index.get(donVi)?.name ?? ''}` : 'Toàn công ty'} disabled={mine?.length === 1} rong={380}
               title="Chọn đơn vị: chỉ hiện hợp đồng áp dụng cho đơn vị, kèm tình trạng đăng ký; chọn một dòng để xem phần Áp dụng tại đơn vị">
               {(dong) => <DanhSachDonViCay value={donVi} allowed={mine} dauDs={mine?.length ? undefined : { nhan: 'Toàn công ty', onClick: () => { setDonVi(''); setSel(null); dong(); } }} onPick={(c) => { setDonVi(cay.index.get(c)?.parentCode ? c : ''); setSel(null); dong(); }} />}
             </ChipLoc>}
-            {loaiDs.length > 1 && <ChipLoc nhan="Loại hợp đồng" giaTri={loai ? (loaiHd.byCode.get(loai)?.name ?? loai) : 'Tất cả'} rong={300}>
+            {loaiDs.length > 1 && <ChipLoc phai nhan="Loại hợp đồng" giaTri={loai ? (loaiHd.byCode.get(loai)?.name ?? loai) : 'Tất cả'} rong={300}>
               {(dong) => <div className="tlc-ds">{[{ code: '', ten: 'Tất cả' }, ...loaiDs.map((t) => ({ code: t.code, ten: `${t.flags.ma} · ${t.name}` }))].map((t) => <button key={t.code} type="button" className={`dv-cay-dong ${loai === t.code ? 'on' : ''}`} onClick={() => { setLoai(t.code); dong(); }}>{t.ten}</button>)}</div>}
             </ChipLoc>}
-            <ChipLoc nhan={allTypes ? 'Đối tác' : 'Nhà cung cấp'} giaTri={ncc ? `${ncc}${(q.data ?? []).find((c) => c.partnerCode === ncc)?.partnerName ? ` — ${(q.data ?? []).find((c) => c.partnerCode === ncc)!.partnerName}` : ''}` : 'Tất cả'} rong={340}>
+            <ChipLoc phai nhan={allTypes ? 'Đối tác' : 'Nhà cung cấp'} giaTri={ncc ? `${ncc}${(q.data ?? []).find((c) => c.partnerCode === ncc)?.partnerName ? ` — ${(q.data ?? []).find((c) => c.partnerCode === ncc)!.partnerName}` : ''}` : 'Tất cả'} rong={340}>
               {(dong) => <div style={{ padding: 6 }}><PartnerPicker value={ncc} onChange={(c) => { setNcc(c); if (c) dong(); }} kind={allTypes ? undefined : 'supplier'} placeholder={allTypes ? 'Chọn đối tác' : 'Chọn nhà cung cấp'} />
                 {ncc && <button type="button" className="btn btn-sm" style={{ marginTop: 6 }} onClick={() => { setNcc(''); dong(); }}>Bỏ lọc nhà cung cấp</button>}</div>}
             </ChipLoc>
