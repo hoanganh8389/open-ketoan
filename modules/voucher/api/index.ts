@@ -18,12 +18,14 @@ import orderQuote from './actions/order-quote.js';
 import reportGet from './actions/report.js';
 // [2026-11-19 Võ Hoàng] NGHIEM-THU — NT-BH-034: voucher đã dùng cho báo cáo khách hàng (đóng góp)
 import usageList from './actions/usage-list.js';
+// [2026-11-29 11:52 PM Võ Hoàng] NGHIEM-THU — NT-BH-071: mã voucher theo khách cho báo cáo khách hàng (đóng góp)
+import customerCodes from './actions/customer-codes.js';
 import phieuBanDoc from './subscribers/phieu-ban-doc.js';
 import posOrder from './subscribers/pos-order.js';
 import posReturn from './subscribers/pos-return.js';
 
 export default defineModule({
   manifest,
-  actions: [campaignList, campaignGet, campaignCreate, campaignUpdate, codeGenerate, codeBatch, codeImport, codeList, codeGet, codeRevoke, customerVouchers, orderQuote, reportGet, usageList],
+  actions: [campaignList, campaignGet, campaignCreate, campaignUpdate, codeGenerate, codeBatch, codeImport, codeList, codeGet, codeRevoke, customerVouchers, orderQuote, reportGet, usageList, customerCodes],
   subscribers: [posOrder, posReturn, phieuBanDoc],
 });

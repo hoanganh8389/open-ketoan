@@ -174,7 +174,7 @@ async function loadContext(trx: Db, tenantId: string, doc: ManualDoc): Promise<B
   const taxDefaultRows = await trx.selectFrom('posting_defaults').select(['key', 'account_code']).where('tenant_id', '=', tenantId)
     .where('key', 'in', ['tax_input', 'tax_output', 'tax_input_fixed_asset']).execute();
   const reasonRows = doc.reasonCode ? await trx.selectFrom('posting_reasons').select('code').where('tenant_id', '=', tenantId).where('code', '=', doc.reasonCode).execute() : [];
-  const dims: BuildContext['dims'] = { cost_item: new Set(), department: new Set(), contract: new Set(), employee: new Set(), case: new Set(), project: new Set(), capital_source: new Set(), tool_group: new Set(), usage_purpose: new Set(), cash_item: new Set() };
+  const dims: BuildContext['dims'] = { cost_item: new Set(), department: new Set(), contract: new Set(), employee: new Set(), case: new Set(), project: new Set(), capital_source: new Set(), tool_group: new Set(), usage_purpose: new Set(), cash_item: new Set(), contract_type: new Set() };
   for (const d of dimRows) dims[d.kind as DimensionKind]?.add(d.code);
   return {
     accounts,

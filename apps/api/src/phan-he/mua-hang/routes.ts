@@ -22,7 +22,7 @@ import { idParamSchema, ok } from '../../core/http.js';
 import { loadCtx, loadSettings, priceHistory, resolveAccounts, saveSettings } from './analysis.js';
 import { checkSeedPassword, clearDemo, ensureDemoWarehouses, seedDemo } from './demo.js';
 import { readLog, logEvents } from './log.js';
-import { brandBranchUsage, costAllocation, creditOverview, dueList, giftLedger, lotStock, orderReconcileReport, purchaseSummary, purchaseTodo, realCost, rebateOverview, rebatePreview, contractExecution, contractPriceCheck, policyExecution } from './reports.js';
+import { contractExecutionByUnit, contractPendingList, brandBranchUsage, costAllocation, creditOverview, dueList, giftLedger, lotStock, orderReconcileReport, purchaseSummary, purchaseTodo, realCost, rebateOverview, rebatePreview, contractExecution, contractPriceCheck, policyExecution } from './reports.js';
 import { ATTACHMENT_KINDS, addAttachment, deleteAttachment, listAttachments, readAttachment, supplierBrandList, supplierList, supplierProfile } from './ncc.js';
 import { purchaseSchema } from './csdl.js';
 import { deleteSupplierProduct, listSupplierProducts, productCost, saveSupplierProducts, supplierProductSchema, unitsOf } from './gia-mua.js';
@@ -34,10 +34,14 @@ import { deletePolicy, listDocs, listPolicies, policyInputSchema, policyVersions
 import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/platform/core/actions';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — chứng từ mua hàng gác theo thao tác màn MH11 (xem / them / sua / gửi duyệt / duyệt / bỏ duyệt / huỷ), báo cáo theo xem của màn; documents:read / write kéo theo (đóng góp)
 import { quyenThaoTac } from '../../modules/access/man-hinh.js';
-import { contractDebts, contractDetail, contractInput, listContracts, saveContract } from './hop-dong.js';
+import { purchaseContractTypes, contractDebts, contractDetail, contractInput, ensureRetailRecord, listContracts, saveContract, transitionContract } from './hop-dong.js';
+import { APPENDIX_FIELDS, APPENDIX_KINDS, appendixInput, listAppendices, saveAppendix, transitionAppendix } from './phu-luc-hop-dong.js';
+import { PURCHASE_PERIODS, applicationInput, generateApplications, listApplications, saveApplication, transitionApplication } from './dang-ky-ap-dung.js';
 import { writeAudit } from '../../core/audit.js';
 import { today } from './reports.js';
 import { traChinhSachTheoMa } from './tra-chinh-sach.js';
+import { CONTROL_LEVELS, CONTROL_RULES, contractAudit, controlsOf, type ControlRule } from './kiem-soat-hop-dong.js';
+import type { PurchaseSettings } from './analysis.js';
 import './man-hinh-mua-hang.js'; // đăng ký màn Mua hàng trước khi lệnh đọc quyền
 
 const tags = ['Mua hàng'];
@@ -106,13 +110,21 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
   // ---------------- Báo cáo
   r.get('/api/v1/purchase/credit', { preHandler: requirePermission(quyenThaoTac('mua-hang.han-muc', 'xem')), schema: { tags, summary: 'Hạn mức NCC / nhãn theo chi nhánh, chỉ tiêu cung ứng', querystring: z.object({ asOf: day.optional() }) },
     handler: async (req) => { const a = authOf(req); return ok(await creditOverview(db, a.tenantId, await ctxOf(a.tenantId), req.query.asOf)); } });
-  // [2026-11-21 Nguyễn Văn Thủy] báo cáo chính sách / giá theo hợp đồng (MH32, MH34) (đóng góp)
+  // [2026-11-21 12:00 AM Nguyễn Văn Thủy] báo cáo chính sách / giá theo hợp đồng (MH32, MH34) (đóng góp)
   const dsMa = z.string().optional().transform((v) => (v ? v.split(',').map((x) => x.trim()).filter(Boolean) : undefined));
   const kyBc = z.object({ from: day, to: day, partnerCode: z.string().optional(), contractCode: z.string().optional(), branchCodes: dsMa, warehouseCodes: dsMa });
   r.get('/api/v1/purchase/policy-execution', { preHandler: requirePermission(quyenThaoTac('mua-hang.thuc-hien-chinh-sach', 'xem')), schema: { tags, summary: 'Tình hình thực hiện chính sách mua hàng: doanh số đủ điều kiện, được hưởng, đã nhận, còn phải nhận (theo NCC / hợp đồng → chính sách → chứng từ). contractCode rỗng = ngoài hợp đồng', querystring: kyBc },
     handler: async (req) => { const a = authOf(req); return ok(await policyExecution(db, a.tenantId, await ctxOf(a.tenantId), req.query)); } });
   r.get('/api/v1/purchase/contract-prices', { preHandler: requirePermission(quyenThaoTac('mua-hang.doi-chieu-gia-hop-dong', 'xem')), schema: { tags, summary: 'Đối chiếu giá mua theo hợp đồng: giá thoả thuận ↔ giá trên phiếu nhập đã duyệt (chưa thuế), chênh lệch. contractCode rỗng = ngoài hợp đồng', querystring: kyBc },
     handler: async (req) => { const a = authOf(req); return ok(await contractPriceCheck(db, a.tenantId, await ctxOf(a.tenantId), req.query)); } });
+  // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.3 tài liệu 30: rà soát phiếu mua theo quy tắc kiểm soát hợp đồng trước khi bật bắt buộc (MH36, chỉ đọc) (đóng góp)
+  r.get('/api/v1/purchase/contract-audit', { preHandler: requirePermission(quyenThaoTac('mua-hang.ra-soat-hop-dong', 'xem')), schema: { tags, summary: 'Rà soát trước chuyển đổi: số phiếu mua vi phạm từng quy tắc kiểm soát hợp đồng (thiếu hợp đồng, phạm vi chi nhánh, đăng ký áp dụng, lệch giá, vượt hạn mức, đổi trả) + danh sách phiếu và nguyên nhân', querystring: kyBc },
+    handler: async (req) => { const a = authOf(req); return ok(await contractAudit(db, a.tenantId, (await ctxOf(a.tenantId)).docs, (await loadSettings(db, a.tenantId)).controls ?? controlsOf({}), req.query)); } });
+  // [2026-11-29 08:30 PM Nguyễn Văn Thủy] HD — GĐ7 tài liệu 30: thực hiện theo đơn vị đăng ký + danh sách chờ duyệt (đóng góp)
+  r.get('/api/v1/purchase/contract-execution-units', { preHandler: requirePermission(quyenThaoTac('mua-hang.thuc-hien-hop-dong', 'xem')), schema: { tags, summary: 'Thực hiện hợp đồng theo đơn vị đăng ký: khung đăng ký (phân bổ, hạn mức, hạn TT, chính sách) và số thực hiện (đã đặt / nhận / trả, còn nợ) — so sánh giữa chi nhánh', querystring: kyBc },
+    handler: async (req) => { const a = authOf(req); return ok(await contractExecutionByUnit(db, a.tenantId, await ctxOf(a.tenantId), req.query)); } });
+  r.get('/api/v1/purchase/contract-pending', { preHandler: requirePermission(quyenThaoTac('mua-hang.thuc-hien-hop-dong', 'xem')), schema: { tags, summary: 'Hợp đồng, phụ lục, đăng ký áp dụng đang chờ duyệt' },
+    handler: async (req) => ok(await contractPendingList(db, authOf(req).tenantId)) });
   r.get('/api/v1/purchase/contract-execution', { preHandler: requirePermission(quyenThaoTac('mua-hang.thuc-hien-hop-dong', 'xem')), schema: { tags, summary: 'Tình hình thực hiện hợp đồng mua: đã đặt (đơn) · đã nhận (phiếu nhập − trả) · đã nhận hoá đơn (hoá đơn NCC đính vào phiếu) · đã thanh toán · còn phải trả (sổ công nợ); dòng không theo hợp đồng theo NCC', querystring: kyBc },
     handler: async (req) => { const a = authOf(req); return ok(await contractExecution(db, a.tenantId, await ctxOf(a.tenantId), req.query)); } });
   r.get('/api/v1/purchase/due', { preHandler: read, schema: { tags, summary: 'Khoản phải trả NCC đang mở, từng đợt, tuổi nợ', querystring: z.object({ partnerCode: z.string().optional(), asOf: day.optional() }) },
@@ -137,7 +149,7 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
   r.get('/api/v1/purchase/allocations/:id', { preHandler: read, schema: { tags, summary: 'Phân bổ phiếu chi phí vào phiếu nhập', params: idParamSchema, querystring: z.object({ basis: z.enum(['value', 'qty']).optional() }) },
     handler: async (req) => ok(costAllocation(await ctxOf(authOf(req).tenantId), req.params.id, req.query.basis)) });
   r.get('/api/v1/purchase/real-cost/:id', { preHandler: read, schema: { tags, summary: 'Giá vốn thực tế từng mã của phiếu nhập', params: idParamSchema }, handler: async (req) => ok(await realCost(db, authOf(req).tenantId, await ctxOf(authOf(req).tenantId), req.params.id)) });
-  // [2026-11-25 Nguyễn Văn Thủy] nháp lỗi còn chờ sửa: bản mới nhất của mỗi phiếu, bỏ phiếu đã ghi được / đã bỏ (90 ngày gần nhất) (đóng góp)
+  // [2026-11-25 12:00 AM Nguyễn Văn Thủy] nháp lỗi còn chờ sửa: bản mới nhất của mỗi phiếu, bỏ phiếu đã ghi được / đã bỏ (90 ngày gần nhất) (đóng góp)
   r.get('/api/v1/purchase/save-failed', { preHandler: read, schema: { tags, summary: 'Nháp lỗi chờ sửa (phiếu không ghi được), mới nhất trước' }, handler: async (req) => {
     const from = new Date(Date.now() - 90 * 86_400_000).toISOString().slice(0, 10);
     const rows = await readLog(authOf(req).tenantId, { from });
@@ -156,7 +168,7 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
     handler: async (req) => {
       const q = req.query;
       // docNo: số phiếu / mã chính sách (lịch sử một phiếu, một chính sách); partnerCode: mọi việc của một NCC.
-      // [2026-11-19 Nguyễn Văn Thủy] contractCode: mọi việc của một hợp đồng (đóng góp)
+      // [2026-11-19 12:00 AM Nguyễn Văn Thủy] contractCode: mọi việc của một hợp đồng (đóng góp)
       const ofContract = (r: { docNo: string; event: string; data: Record<string, unknown> }) => { const d = r.data as { contractCode?: string; contractCodes?: string[]; scope?: { contractCode?: string } };
         return ((r.event === 'contract_saved' || (r.event === 'attachment_added' && (r.data as { ownerType?: string }).ownerType === 'contract')) && r.docNo === q.contractCode) || d.contractCode === q.contractCode || d.scope?.contractCode === q.contractCode || (d.contractCodes ?? []).includes(q.contractCode!); };
       const rows = (await readLog(authOf(req).tenantId, q)).filter((r) => (!q.contractCode || ofContract(r)) && (!q.docNo || r.docNo === q.docNo) && (!q.partnerCode || (r.data as { partnerCode?: string })?.partnerCode === q.partnerCode)
@@ -165,11 +177,23 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
       return ok(rows);
     } });
   // Mặt hàng & giá mua của NCC (một nơi: hồ sơ NCC và form mặt hàng cùng dùng).
-  // [2026-11-18 Nguyễn Văn Thủy] Hợp đồng mua hàng (0163): danh sách, chi tiết (giá, chính sách, chứng từ), công nợ theo hợp đồng (đóng góp)
-  r.get('/api/v1/purchase/contracts', { preHandler: read, schema: { tags, summary: 'Hợp đồng mua hàng (Danh mục hợp đồng loại NCC hàng hoá): trạng thái, số giá / chính sách / chứng từ thuộc hợp đồng, đã mua, nợ còn lại', querystring: z.object({ partnerCode: z.string().max(64).optional(), asOf: day.optional() }) },
-    handler: async (req) => { const a = authOf(req); const ctx = await ctxOf(a.tenantId); return ok(await listContracts(db, a.tenantId, { partnerCode: req.query.partnerCode, asOf: req.query.asOf ?? today(), docs: ctx.docs, policies: ctx.policies })); } });
+  // [2026-11-18 12:00 AM Nguyễn Văn Thủy] Hợp đồng mua hàng (0163): danh sách, chi tiết (giá, chính sách, chứng từ), công nợ theo hợp đồng (đóng góp)
+  r.get('/api/v1/purchase/contracts', { preHandler: read, schema: { tags, summary: 'Hợp đồng mua hàng (Danh mục hợp đồng loại NCC hàng hoá): trạng thái, số giá / chính sách / chứng từ thuộc hợp đồng, đã mua, nợ còn lại', querystring: z.object({ partnerCode: z.string().max(64).optional(), asOf: day.optional(), type: z.string().max(64).optional() }) },
+    // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ2 tài liệu 30: type=all mọi loại hợp đồng, type=<mã loại> một loại; không truyền = hợp đồng mua (như cũ) (đóng góp)
+    handler: async (req) => { const a = authOf(req); const ctx = await ctxOf(a.tenantId); const t = req.query.type; return ok(await listContracts(db, a.tenantId, { partnerCode: req.query.partnerCode, types: t === 'all' ? ['*'] : t === 'purchase' ? (await purchaseContractTypes(db, a.tenantId)).all : t ? [t] : undefined, asOf: req.query.asOf ?? today(), docs: ctx.docs, policies: ctx.policies })); } });
   r.get('/api/v1/purchase/contracts/detail', { preHandler: read, schema: { tags, summary: 'Một hợp đồng mua + bảng giá mua, chính sách, chứng từ thuộc hợp đồng', querystring: z.object({ code: z.string().min(1).max(64) }) },
     handler: async (req) => { const a = authOf(req); const ctx = await ctxOf(a.tenantId); return ok(await contractDetail(db, a.tenantId, req.query.code, { asOf: today(), docs: ctx.docs, policies: ctx.policies })); } });
+  // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ4 tài liệu 30: phụ lục của một hợp đồng + danh sách trường điều chỉnh được (đóng góp)
+  // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ5 tài liệu 30: đăng ký áp dụng — theo hợp đồng hoặc theo đơn vị; người bị giới hạn chi nhánh chỉ thấy đơn vị của mình (đóng góp)
+  r.get('/api/v1/purchase/contract-applications', { preHandler: read, schema: { tags, summary: 'Đăng ký áp dụng hợp đồng của đơn vị (theo hợp đồng / đơn vị / trạng thái)', querystring: z.object({ contractCode: z.string().max(64).optional(), branchCode: z.string().max(64).optional(), status: z.string().max(20).optional() }) },
+    handler: async (req) => {
+      const a = authOf(req);
+      const scope = (a as { branchScope?: readonly string[] | null }).branchScope ?? null;
+      const branches = req.query.branchCode ? [req.query.branchCode].filter((c) => !scope || scope.includes(c)) : scope;
+      return ok({ rows: await listApplications(db, a.tenantId, { contractCode: req.query.contractCode, branchCodes: branches, status: req.query.status }), periods: PURCHASE_PERIODS });
+    } });
+  r.get('/api/v1/purchase/contracts/appendices', { preHandler: read, schema: { tags, summary: 'Phụ lục / điều chỉnh của một hợp đồng (mới nhất trước) + trường điều chỉnh được', querystring: z.object({ code: z.string().min(1).max(64) }) },
+    handler: async (req) => ok({ rows: await listAppendices(db, authOf(req).tenantId, req.query.code), fields: APPENDIX_FIELDS, kinds: APPENDIX_KINDS }) });
   r.get('/api/v1/purchase/contract-debts', { preHandler: read, schema: { tags, summary: 'Công nợ phải trả theo hợp đồng (sổ TK 331 có mã hợp đồng): tổng hợp đầu kỳ / phát sinh / cuối kỳ; chi tiết từng bút toán, số dư luỹ kế', querystring: z.object({ from: day, to: day, partnerCode: z.string().max(64).optional(), contractCode: z.string().max(64).optional(), detail: z.coerce.boolean().default(false) }) },
     handler: async (req) => ok(await contractDebts(db, authOf(req).tenantId, req.query)) });
 
@@ -193,7 +217,7 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
 
   // ---------------- Cài đặt, dữ liệu mẫu
   r.get('/api/v1/purchase/settings', { preHandler: read, schema: { tags, summary: 'Cài đặt mua hàng: ngày nghỉ, số dư nhãn đầu kỳ, tài khoản' },
-    handler: async (req) => { const a = authOf(req); const s = await loadSettings(db, a.tenantId); return ok({ ...s, resolvedAccounts: await resolveAccounts(db, a.tenantId, s) }); } });
+    handler: async (req) => { const a = authOf(req); const s = await loadSettings(db, a.tenantId); return ok({ ...s, resolvedAccounts: await resolveAccounts(db, a.tenantId, s), controlRules: Object.fromEntries(Object.entries(CONTROL_RULES).map(([k, r]) => [k, r.label])), controlLevels: CONTROL_LEVELS }); } });
   r.get('/api/v1/purchase/variants', { preHandler: read, schema: { tags, summary: 'Biến thể mặt hàng (MH26): đuôi mã, số mã con, đuôi nào tách riêng khi phân tích đặt hàng' },
     handler: async (req) => ok(await variantOverview(db, authOf(req).tenantId)) });
   // @bizcity-route: công cụ dữ liệu tình huống (cần mật khẩu) — dựng / xoá từng tình huống bằng service ghi sổ, mỗi tình huống một giao dịch, cố ý bỏ qua lỗi từng phần
@@ -347,7 +371,7 @@ export const routesTsWriteActions: AnyActionDef[] = [
   defineAction({
     id: 'mua-hang.purchase.settings', title: 'Lưu cài đặt mua hàng', tags,
     permission: 'settings:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
-    input: z.object({ holidays: z.array(day).default([]), brandOpening: z.record(z.record(z.number())).default({}), warnDays: z.number().int().min(0).max(60).default(3), priceWarnPct: z.number().min(0).max(100).default(2), requireOrder: z.boolean().default(false), blockOverOrder: z.boolean().default(false) }), output: anyOut,
+    input: z.object({ holidays: z.array(day).default([]), brandOpening: z.record(z.record(z.number())).default({}), warnDays: z.number().int().min(0).max(60).default(3), priceWarnPct: z.number().min(0).max(100).default(2), requireOrder: z.boolean().default(false), blockOverOrder: z.boolean().default(false), requireContract: z.boolean().default(false), contractOwnerApproveFrom: z.number().min(0).default(0), controls: z.record(z.enum(Object.keys(CONTROL_RULES) as [ControlRule, ...ControlRule[]]), z.enum(['off', 'warn', 'block'])).optional() }), output: anyOut,
     expose: { http: { method: 'PUT', path: '/api/v1/purchase/settings' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'purchase' },
     handler: async (ctx, input) => {
@@ -355,11 +379,11 @@ export const routesTsWriteActions: AnyActionDef[] = [
       const a = ctx.legacyAuth;
       // Giữ cấu hình biến thể (MH26) — màn MH12 không gửi trường này.
       const keep = (await loadSettings(trx, a.tenantId)).variantSeparate;
-      await saveSettings(trx, a.tenantId, { ...input, ...(keep ? { variantSeparate: keep } : {}) });
+      await saveSettings(trx, a.tenantId, { ...input, controls: input.controls as PurchaseSettings['controls'], ...(keep ? { variantSeparate: keep } : {}) });
       return input;
     },
   }),
-  // [2026-11-25 Nguyễn Văn Thủy] lịch sử sắp xếp cột bảng hàng: thứ tự lưu ở máy người dùng; mỗi lần đổi ghi một dòng JSONL (ai, máy, loại phiếu, trước → sau)
+  // [2026-11-25 12:00 AM Nguyễn Văn Thủy] lịch sử sắp xếp cột bảng hàng: thứ tự lưu ở máy người dùng; mỗi lần đổi ghi một dòng JSONL (ai, máy, loại phiếu, trước → sau)
   //   chỉ để tham khảo chọn thứ tự mặc định — không dùng làm cấu hình (đóng góp)
   defineAction({
     id: 'mua-hang.purchase.line-columns-log', title: 'Ghi lịch sử đổi thứ tự cột bảng hàng (thứ tự lưu ở máy người dùng)', tags,
@@ -372,7 +396,7 @@ export const routesTsWriteActions: AnyActionDef[] = [
       return { ok: true };
     },
   }),
-  // [2026-11-25 Nguyễn Văn Thủy] NHÁP LỖI: bấm Ghi / Gửi duyệt / Duyệt mà máy chủ từ chối (hoặc thoát khi đang sửa dở) → giữ nguyên nội dung
+  // [2026-11-25 12:00 AM Nguyễn Văn Thủy] NHÁP LỖI: bấm Ghi / Gửi duyệt / Duyệt mà máy chủ từ chối (hoặc thoát khi đang sửa dở) → giữ nguyên nội dung
   //   phiếu + lỗi vào nhật ký JSONL (không vào bảng chứng từ — phiếu lỗi không được tính tồn, công nợ, tiến độ đơn). MH11 liệt kê để mở lại,
   //   sửa, ghi; dev truy vết theo mã lỗi / mã tra cứu. Ghi được phiếu hoặc bấm Bỏ thì đánh dấu xong (đóng góp)
   defineAction({
@@ -417,7 +441,7 @@ export const routesTsWriteActions: AnyActionDef[] = [
       return { separate };
     },
   }),
-  // [2026-11-18 Nguyễn Văn Thủy] ghi hợp đồng mua vào Danh mục hợp đồng (0163) (đóng góp)
+  // [2026-11-18 12:00 AM Nguyễn Văn Thủy] ghi hợp đồng mua vào Danh mục hợp đồng (0163) (đóng góp)
   defineAction({
     id: 'mua-hang.purchase.contract-save', title: 'Thêm / sửa hợp đồng mua hàng (Danh mục hợp đồng, loại NCC hàng hoá); sửa = bản mới ở Sổ chứng từ', tags,
     get permission() { return quyenThaoTac('mua-hang.hop-dong', 'sua'); }, effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
@@ -428,7 +452,7 @@ export const routesTsWriteActions: AnyActionDef[] = [
       const trx = ctx.data.tx;
       const a = ctx.legacyAuth;
       const out = await sameTx(trx, async (trx) => {
-        const r = await saveContract(trx, a.tenantId, a.actorName, input.code, input.isNew, input.contract);
+        const r = await saveContract(trx, a.tenantId, a.actorName, input.code, input.isNew, input.contract, { canApprove: (a.permissions as ReadonlySet<string>).has('mua-hang:hop-dong-duyet') });
         await writeAudit(trx, { tenantId: a.tenantId, actor: a.actor, action: 'dimension.save', objectType: 'dimension:contract', objectId: input.code, before: r.before, after: r.after });
         return r;
       });
@@ -436,6 +460,116 @@ export const routesTsWriteActions: AnyActionDef[] = [
       return { code: out.code };
     },
   }),
+  // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6 tài liệu 30: hồ sơ mua lẻ — phiếu không có hợp đồng khung lấy / tự lập hồ sơ mua lẻ của NCC trong năm (đóng góp)
+  defineAction({
+    id: 'mua-hang.purchase.contract-retail', title: 'Lấy / lập hồ sơ mua lẻ của nhà cung cấp (HD10)', tags,
+    permission: 'mua-hang:phieu-mua-lap', effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
+    input: z.object({ partnerCode: z.string().trim().min(1).max(64), docDate: day, branchCode: z.string().trim().max(64).default('') }), output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/contracts/retail' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'contract', objectId: (i) => `ML-${i.partnerCode}` },
+    handler: async (ctx, input) => {
+      const a = ctx.legacyAuth;
+      const canApprove = (a.permissions as ReadonlySet<string>).has('mua-hang:hop-dong-duyet');
+      const out = await sameTx(ctx.data.tx, (trx) => ensureRetailRecord(trx, a.tenantId, { id: a.actor, name: a.actorName, canApprove }, input.partnerCode, input.docDate, input.branchCode || undefined));
+      if (out.created) await logEvents(a.tenantId, [{ event: 'contract_retail_created', docNo: out.code, user: a.actorName, data: { ...input, status: out.status } }]);
+      return out;
+    },
+  }),
+  // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ5 tài liệu 30: đăng ký áp dụng hợp đồng của đơn vị — lập / sửa nháp, Gửi duyệt · HO Duyệt · Từ chối · Huỷ (đóng góp)
+  defineAction({
+    id: 'mua-hang.purchase.contract-application-save', title: 'Lập / sửa đăng ký áp dụng hợp đồng của đơn vị (nháp)', tags,
+    get permission() { return quyenThaoTac('mua-hang.hop-dong', 'sua'); }, effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
+    input: applicationInput, output: anyOut,
+    expose: { http: { method: 'PUT', path: '/api/v1/purchase/contract-applications' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'contract_application', objectId: (i) => `${i.contractCode}/${i.branchCode}` },
+    handler: async (ctx, input) => {
+      const a = ctx.legacyAuth;
+      const out = await sameTx(ctx.data.tx, (trx) => saveApplication(trx, a.tenantId, { id: a.actor, name: a.actorName }, input));
+      await logEvents(a.tenantId, [{ event: 'contract_application_saved', docNo: input.contractCode, user: a.actorName, data: { ...input, id: out.id, warnings: out.warnings.length ? out.warnings : undefined } }]);
+      return out;
+    },
+  }),
+  defineAction({
+    id: 'mua-hang.purchase.contract-application-generate', title: 'Sinh đăng ký áp dụng (nháp) cho các chi nhánh áp dụng của hợp đồng', tags,
+    get permission() { return quyenThaoTac('mua-hang.hop-dong', 'sua'); }, effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
+    input: z.object({ contractCode: z.string().trim().min(1).max(64) }), output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/contract-applications/generate' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'contract_application', objectId: (i) => i.contractCode },
+    handler: async (ctx, input) => {
+      const a = ctx.legacyAuth;
+      const out = await sameTx(ctx.data.tx, (trx) => generateApplications(trx, a.tenantId, { id: a.actor, name: a.actorName }, input.contractCode));
+      await logEvents(a.tenantId, [{ event: 'contract_application_generated', docNo: input.contractCode, user: a.actorName, data: out }]);
+      return out;
+    },
+  }),
+  ...(['submit', 'approve', 'reject', 'cancel'] as const).map((act) => defineAction({
+    id: `mua-hang.purchase.contract-application-${act}`, title: { submit: 'Gửi duyệt đăng ký áp dụng hợp đồng', approve: 'Duyệt đăng ký áp dụng hợp đồng', reject: 'Từ chối đăng ký áp dụng hợp đồng', cancel: 'Huỷ đăng ký áp dụng hợp đồng' }[act], tags,
+    get permission() { return quyenThaoTac('mua-hang.hop-dong', act === 'approve' || act === 'reject' ? 'duyet' : 'sua'); }, effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
+    input: z.object({ reason: z.string().trim().max(500).default('') }).merge(idParamSchema), output: anyOut,
+    expose: { http: { method: 'POST', path: `/api/v1/purchase/contract-applications/:id/${act}` }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'contract_application', objectId: (i) => String(i.id) },
+    handler: async (ctx, input) => {
+      const a = ctx.legacyAuth;
+      const canApprove = (a.permissions as ReadonlySet<string>).has('mua-hang:hop-dong-duyet');
+      const out = await sameTx(ctx.data.tx, async (trx) => {
+        const r = await transitionApplication(trx, a.tenantId, { id: a.actor, name: a.actorName, isOwner: a.role === 'owner', canApprove }, String(input.id), act, input.reason);
+        await writeAudit(trx, { tenantId: a.tenantId, actor: a.actor, action: `contract_application.${act}`, objectType: 'contract_application', objectId: String(input.id), before: { status: r.from }, after: { status: r.to, reason: input.reason || undefined } });
+        return r;
+      });
+      await logEvents(a.tenantId, [{ event: `contract_application_${act}`, docNo: out.contractCode, user: a.actorName, data: { contractCode: out.contractCode, branchCode: out.branchCode, from: out.from, to: out.to, reason: input.reason || undefined } }]);
+      return out;
+    },
+  })),
+  // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ4 tài liệu 30: phụ lục hợp đồng — lập / sửa nháp, Gửi duyệt · Duyệt (áp vào hợp đồng) · Từ chối · Huỷ (đóng góp)
+  defineAction({
+    id: 'mua-hang.purchase.contract-appendix-save', title: 'Lập / sửa phụ lục hợp đồng (nháp)', tags,
+    get permission() { return quyenThaoTac('mua-hang.hop-dong', 'sua'); }, effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
+    input: appendixInput, output: anyOut,
+    expose: { http: { method: 'PUT', path: '/api/v1/purchase/contracts/appendices' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'contract_appendix', objectId: (i) => String(i.contractCode) },
+    handler: async (ctx, input) => {
+      const a = ctx.legacyAuth;
+      const out = await sameTx(ctx.data.tx, (trx) => saveAppendix(trx, a.tenantId, { id: a.actor, name: a.actorName }, input));
+      await logEvents(a.tenantId, [{ event: 'contract_appendix_saved', docNo: input.contractCode, user: a.actorName, data: { contractCode: input.contractCode, id: out.id, changes: input.changes, reason: input.reason, effectiveDate: input.effectiveDate } }]);
+      return out;
+    },
+  }),
+  ...(['submit', 'approve', 'reject', 'cancel'] as const).map((act) => defineAction({
+    id: `mua-hang.purchase.contract-appendix-${act}`, title: { submit: 'Gửi duyệt phụ lục hợp đồng', approve: 'Duyệt phụ lục hợp đồng (áp vào hợp đồng)', reject: 'Từ chối phụ lục hợp đồng', cancel: 'Huỷ phụ lục hợp đồng' }[act], tags,
+    get permission() { return quyenThaoTac('mua-hang.hop-dong', act === 'approve' || act === 'reject' ? 'duyet' : 'sua'); }, effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
+    input: z.object({ id: z.string().regex(/^\d+$/), reason: z.string().trim().max(500).default('') }), output: anyOut,
+    expose: { http: { method: 'POST', path: `/api/v1/purchase/contracts/appendices/${act}` }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'contract_appendix', objectId: (i) => String(i.id) },
+    handler: async (ctx, input) => {
+      const a = ctx.legacyAuth;
+      const out = await sameTx(ctx.data.tx, async (trx) => {
+        const r = await transitionAppendix(trx, a.tenantId, { id: a.actor, name: a.actorName, isOwner: a.role === 'owner' }, input.id, act, input.reason);
+        await writeAudit(trx, { tenantId: a.tenantId, actor: a.actor, action: `contract_appendix.${act}`, objectType: 'contract_appendix', objectId: input.id, before: { status: r.from }, after: { status: r.to, reason: input.reason || undefined } });
+        return r;
+      });
+      await logEvents(a.tenantId, [{ event: `contract_appendix_${act}`, docNo: out.contractCode, user: a.actorName, data: { contractCode: out.contractCode, appendixNo: out.appendixNo, from: out.from, to: out.to, reason: input.reason || undefined } }]);
+      return out;
+    },
+  })),
+  // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ3 tài liệu 30: Gửi duyệt · Duyệt · Từ chối · Huỷ hợp đồng (đóng góp)
+  ...(['submit', 'approve', 'reject', 'cancel'] as const).map((act) => defineAction({
+    id: `mua-hang.purchase.contract-${act}`, title: { submit: 'Gửi duyệt hợp đồng', approve: 'Duyệt hợp đồng', reject: 'Từ chối hợp đồng (trả về Nháp)', cancel: 'Huỷ hợp đồng (nháp / chờ duyệt)' }[act], tags,
+    get permission() { return quyenThaoTac('mua-hang.hop-dong', act === 'approve' || act === 'reject' ? 'duyet' : 'sua'); }, effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
+    input: z.object({ code: z.string().trim().min(1).max(64), reason: z.string().trim().max(500).default('') }), output: anyOut,
+    expose: { http: { method: 'POST', path: `/api/v1/purchase/contracts/${act}` }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'contract', objectId: (i) => String(i.code) },
+    handler: async (ctx, input) => {
+      const trx = ctx.data.tx;
+      const a = ctx.legacyAuth;
+      const out = await sameTx(trx, async (trx) => {
+        const r = await transitionContract(trx, a.tenantId, { id: a.actor, name: a.actorName, isOwner: a.role === 'owner' }, input.code, act, input.reason, { ownerApproveFrom: (await loadSettings(trx, a.tenantId)).contractOwnerApproveFrom ?? 0 });
+        await writeAudit(trx, { tenantId: a.tenantId, actor: a.actor, action: `contract.${act}`, objectType: 'dimension:contract', objectId: input.code, before: { status: r.from }, after: { status: r.to, reason: input.reason || undefined } });
+        return r;
+      });
+      await logEvents(a.tenantId, [{ event: `contract_${act}`, docNo: input.code, user: a.actorName, data: { contractCode: input.code, partnerCode: out.partnerCode, from: out.from, to: out.to, reason: input.reason || undefined } }]);
+      return out;
+    },
+  })),
 ];
 
 // [2026-11-03 04:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 3 (SC-ACT-1): route ghi qua defineAction — quyền, kiểm input, idempotency, giao dịch, bằng chứng do runtime; đường dẫn / thân yêu cầu / mã 201 như cũ.
@@ -486,7 +620,7 @@ export const routesWriteActions: AnyActionDef[] = [
     expose: { http: { method: 'POST', path: '/api/v1/purchase/sku-info' }, mcp: false, ai: 'read' },
     handler: (ctx, input) => skuInfoRows(ctx.data.tx, ctx.tenant.id, input.skus),
   }),
-  // [2026-11-21 Nguyễn Văn Thủy] gắn hoá đơn NCC nhận sau vào phiếu nhập (màn Đối chiếu hoá đơn) (đóng góp)
+  // [2026-11-21 12:00 AM Nguyễn Văn Thủy] gắn hoá đơn NCC nhận sau vào phiếu nhập (màn Đối chiếu hoá đơn) (đóng góp)
   defineAction({
     id: 'mua-hang.purchase.documents-attach-invoice', title: 'Gắn hoá đơn NCC (MH22) vào phiếu nhập — phiếu đã ghi sổ thì điều chỉnh + duyệt lại (body { invoiceId })', tags,
     get permission() { return quyenThaoTac('mua-hang.chung-tu', 'duyet'); }, effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
@@ -495,7 +629,7 @@ export const routesWriteActions: AnyActionDef[] = [
     evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
     handler: (ctx, input) => purchaseService.attachInvoiceIn(ctx.data.tx, ctx.legacyAuth, input.id, input.invoiceId),
   }),
-  // [2026-11-15 Nguyễn Văn Thủy] sửa phiếu đã ghi sổ bằng bản điều chỉnh: sổ giữ bản cũ tới khi duyệt bản mới (đóng góp)
+  // [2026-11-15 12:00 AM Nguyễn Văn Thủy] sửa phiếu đã ghi sổ bằng bản điều chỉnh: sổ giữ bản cũ tới khi duyệt bản mới (đóng góp)
   defineAction({
     id: 'mua-hang.purchase.documents-adjust', title: 'Lập điều chỉnh phiếu đã duyệt: về nháp để sửa, sổ giữ bản cũ tới khi duyệt bản điều chỉnh (body { reason })', tags,
     permission: 'documents:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',

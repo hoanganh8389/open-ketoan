@@ -1,4 +1,4 @@
-// [2026-11-25 Nguyễn Văn Thủy] Ô chọn hợp đồng mua dùng chung: chọn hợp đồng của NCC + nút + thêm hợp đồng ngay tại chỗ (cùng bộ ô Thông tin hợp đồng của MH29) (đóng góp)
+// [2026-11-25 12:00 AM Nguyễn Văn Thủy] Ô chọn hợp đồng mua dùng chung: chọn hợp đồng của NCC + nút + thêm hợp đồng ngay tại chỗ (cùng bộ ô Thông tin hợp đồng của MH29) (đóng góp)
 /**
  * CHỌN HỢP ĐỒNG — danh sách hợp đồng của một NCC (đang hiệu lực + hợp đồng đang chọn). Nút + mở hộp Thêm hợp đồng nhanh:
  * cùng các ô như bước "Thông tin hợp đồng" của MH29, NCC khoá theo phiếu; ghi xong ô tự chọn hợp đồng mới. Khai hàng hoá, giá,
@@ -7,26 +7,45 @@
 import { useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { api } from '@/lib/api';
 import { Modal } from '@/components/ui';
 import { useBranches } from '@/components/filters';
 import { errorText } from '@/lib/api';
-import { purchaseApi, type ContractInput } from '../du-lieu';
+import { P, purchaseApi, today, type ContractInput } from '../du-lieu';
 import { dmy } from '../chung';
-import { ThongTinHopDong, hopDongPath, hopDongTrong } from './HopDongPage';
+import { ThongTinHopDong, hopDongPath, hopDongTrong, loiHopDong } from './HopDongPage';
 
-export function ChonHopDong({ partnerCode, value, onChange, disabled, style }: {
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6 tài liệu 30: danh sách gồm hồ sơ mua lẻ; nút "Mua lẻ" lấy / tự lập hồ sơ mua lẻ của NCC trong năm;
+// bật Bắt buộc theo hợp đồng thì bỏ dòng "không theo hợp đồng" (phiếu cũ không hợp đồng hiện nhãn Lịch sử) (đóng góp)
+export function ChonHopDong({ partnerCode, value, onChange, disabled, style, docDate, legacy, branchCode }: {
   partnerCode: string; value: string; onChange: (code: string) => void; disabled?: boolean; style?: CSSProperties;
+  /** Ngày phiếu — chọn năm của hồ sơ mua lẻ. */ docDate?: string; /** Phiếu đã lưu trước đây không có hợp đồng (hiện nhãn Lịch sử). */ legacy?: boolean; /** Chi nhánh lập phiếu — chọn hồ sơ mua lẻ đúng phạm vi. */ branchCode?: string;
 }) {
-  const hds = useQuery({ queryKey: ['mua-hang', 'contracts', partnerCode], enabled: Boolean(partnerCode), staleTime: 60_000, queryFn: () => purchaseApi.contracts(partnerCode) }).data ?? [];
+  const hds = useQuery({ queryKey: ['mua-hang', 'contracts', partnerCode, 'purchase'], enabled: Boolean(partnerCode), staleTime: 60_000, queryFn: () => purchaseApi.contracts(partnerCode, 'purchase') }).data ?? [];
+  const batBuoc = Boolean(useQuery({ queryKey: ['mua-hang', 'settings'], queryFn: () => api.get<{ controls?: Record<string, string> }>(`${P}/settings`), staleTime: 300_000 }).data?.controls?.['hd.thieu'] === 'block');
+  const qc = useQueryClient();
+  const [ml, setMl] = useState(false);
+  const muaLe = async () => {
+    setMl(true);
+    try {
+      const r = await purchaseApi.retailRecord(partnerCode, docDate || today(), branchCode);
+      await qc.invalidateQueries({ queryKey: ['mua-hang', 'contracts'] });
+      // GĐ6.1: hồ sơ mua lẻ không bỏ duyệt — người không có quyền duyệt chờ duyệt rồi mới lập phiếu
+      if (r.status === 'pending') window.alert(`Đã lập hồ sơ mua lẻ ${r.code} và gửi duyệt. Khi được duyệt, chọn lại hồ sơ này để lập phiếu.`);
+      else onChange(r.code);
+    }
+    catch (e) { window.alert(errorText(e)); } finally { setMl(false); }
+  };
   const [them, setThem] = useState(false);
   const hd = hds.find((c) => c.code === value);
   return (
     <div style={{ display: 'flex', gap: 4, ...style }}>
-      <select className="select input" style={{ flex: 1, minWidth: 0 }} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
-        <option value="">{hds.length ? '— không theo hợp đồng —' : 'NCC chưa có hợp đồng mua'}</option>
-        {hds.filter((c) => c.status === 'active' || c.code === value).map((c) => <option key={c.code} value={c.code}>{c.code} · {c.statusText}{c.endDate ? ` · đến ${dmy(c.endDate)}` : ''}</option>)}
+      <select className="select input" style={{ flex: 1, minWidth: 0 }} value={value} disabled={disabled} title={disabled ? 'Phiếu đang xem hoặc đã duyệt — bấm Sửa để đổi hợp đồng' : undefined} onChange={(e) => onChange(e.target.value)}>
+        {(!batBuoc || !value) && <option value="">{legacy && !value ? 'Lịch sử (trước chuyển đổi) — không hợp đồng' : batBuoc ? '— chọn hợp đồng —' : hds.length ? '— không theo hợp đồng —' : 'NCC chưa có hợp đồng mua'}</option>}
+        {hds.filter((c) => c.status === 'active' || c.code === value).map((c) => <option key={c.code} value={c.code}>{c.type === 'retail' ? 'Mua lẻ · ' : ''}{c.code} · {c.statusText}{c.endDate ? ` · đến ${dmy(c.endDate)}` : ''}</option>)}
         {value && !hd && <option value={value}>{value}</option>}
       </select>
+      {!disabled && !hds.some((c) => c.status === 'active' && c.type === 'retail' && c.code === value) && <button type="button" className="btn btn-sm" style={{ padding: '0 8px', whiteSpace: 'nowrap' }} disabled={!partnerCode || ml} title={partnerCode ? 'Giao dịch không có hợp đồng khung: dùng hồ sơ mua lẻ của NCC trong năm (tự lập lần đầu)' : 'Chọn nhà cung cấp trước'} onClick={() => void muaLe()}>Mua lẻ</button>}
       {!disabled && <button type="button" className="btn btn-sm" style={{ padding: '0 10px' }} disabled={!partnerCode} title={partnerCode ? 'Thêm hợp đồng mua mới với NCC này ngay tại đây (F9)' : 'Chọn nhà cung cấp trước'} onClick={() => setThem(true)}>+</button>}
       {them && <ThemHopDongNhanh partnerCode={partnerCode} onClose={() => setThem(false)} onSaved={(c) => { setThem(false); onChange(c); }} />}
     </div>
@@ -41,8 +60,11 @@ export function ThemHopDongNhanh({ partnerCode, onClose, onSaved }: { partnerCod
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const set = (p: Partial<ContractInput & { code: string }>) => setV((x) => ({ ...x, ...p }));
-  const thieu = !v.code.trim() ? 'Nhập số hợp đồng' : !v.signedDate ? 'Nhập ngày ký' : !v.startDate ? 'Nhập ngày hiệu lực từ' : null;
+  // [2026-11-29 10:30 PM Nguyễn Văn Thủy] HD — GĐ6.2: lỗi tô đỏ tại ô như trang hợp đồng (đóng góp)
+  const [daKiem, setDaKiem] = useState(false);
+  const loi = loiHopDong(v, null);
   const ghi = async () => {
+    if (Object.keys(loi).length) { setDaKiem(true); return; }
     setBusy(true); setErr('');
     try {
       const { code: so, ...body } = v;
@@ -53,9 +75,9 @@ export function ThemHopDongNhanh({ partnerCode, onClose, onSaved }: { partnerCod
   };
   return (
     <Modal title="Thêm hợp đồng mua hàng" onClose={onClose} wide
-      footer={<><button className="btn btn-primary" disabled={busy || Boolean(thieu)} title={thieu ?? 'Ghi hợp đồng và chọn luôn ở phiếu'} onClick={() => void ghi()}>Ghi</button><button className="btn" onClick={onClose}>Thoát</button></>}>
+      footer={<><button className="btn btn-primary" disabled={busy} title={busy ? 'Đang ghi…' : 'Ghi hợp đồng và chọn luôn ở phiếu'} onClick={() => void ghi()}>Ghi</button><button className="btn" onClick={onClose}>Thoát</button></>}>
       <div className="full">
-        <ThongTinHopDong v={v} set={set} isNew khoaNcc branchList={branchList} />
+        <ThongTinHopDong v={v} set={set} isNew khoaNcc branchList={branchList} loi={daKiem ? loi : undefined} />
         <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>Ghi xong, khai hàng hoá, giá mua, điều khoản ở <Link to={v.code.trim() ? hopDongPath(v.code.trim(), 'hang-hoa') : '/mua-hang/hop-dong'} target="_blank">Hợp đồng mua hàng (MH29)</Link>.</div>
         {err && <div className="alert alert-bad" style={{ marginTop: 6 }}>{err}</div>}
       </div>

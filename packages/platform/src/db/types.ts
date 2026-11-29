@@ -696,7 +696,7 @@ export interface UnitNamesTable {
   updated_at: TimestampDefault;
 }
 
-// [2026-11-12 Nguyễn Văn Thủy] thẻ hướng dẫn (0113) (đóng góp)
+// [2026-11-12 12:00 AM Nguyễn Văn Thủy] thẻ hướng dẫn (0113) (đóng góp)
 export interface HelpCardsTable {
   id: Generated<string>;
   tenant_id: string;
@@ -841,7 +841,7 @@ export interface PrintTemplateSettingsTable {
   updated_at: TimestampDefault;
 }
 
-// [2026-11-11 Nguyễn Văn Thủy] 0103 hồ sơ in (đóng góp)
+// [2026-11-11 12:00 AM Nguyễn Văn Thủy] 0103 hồ sơ in (đóng góp)
 export interface PrintProfilesTable {
   id: Generated<string>;
   tenant_id: string;
@@ -1246,7 +1246,7 @@ export interface LedgerLinesTable {
   branch_uid: ColumnType<string | null, string | null | undefined, string | null>;
   /** Định danh kho kho_… (0121); không truyền = kho mặc định của chi nhánh (trigger). */
   warehouse_uid: ColumnType<string | null, string | null | undefined, string | null>;
-  /** [2026-11-13 Nguyễn Văn Thủy] Định danh phòng ban pb_… theo dims.department (0130, trigger) (đóng góp) */
+  /** [2026-11-13 12:00 AM Nguyễn Văn Thủy] Định danh phòng ban pb_… theo dims.department (0130, trigger) (đóng góp) */
   department_uid: ColumnType<string | null, string | null | undefined, string | null>;
   /** Mã kho chụp lúc ghi (0121). */
   warehouse_code: ColumnType<string | null, string | null | undefined, string | null>;
@@ -1594,7 +1594,7 @@ export interface DimensionsTable {
   note: Generated<string>;
   extra: JsonDefault;
   is_active: Generated<boolean>;
-  /** [2026-11-13 Nguyễn Văn Thủy] Định danh bất biến pb_… / dm_… (0130, trigger) (đóng góp) */
+  /** [2026-11-13 12:00 AM Nguyễn Văn Thủy] Định danh bất biến pb_… / dm_… (0130, trigger) (đóng góp) */
   uid: Generated<string>;
 }
 
@@ -1610,7 +1610,66 @@ export interface ContractSchedulesTable {
   status: Generated<string>;
   paid_date: ColumnType<string | null, string | null | undefined, string | null>;
   paid_ref: Generated<string>;
+  accepted_at: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
+  accepted_by: Generated<string>;
+  acceptance_note: Generated<string>;
+  recon: ColumnType<unknown, string | null | undefined, string | null>;
   updated_by: Generated<string>;
+  updated_at: TimestampDefault;
+}
+
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ4 tài liệu 30: phụ lục hợp đồng (0188) (đóng góp)
+export interface ContractApplicationsTable {
+  id: Generated<string>;
+  tenant_id: string;
+  contract_code: string;
+  branch_code: string;
+  allocated_value: ColumnType<string | null, string | number | null | undefined, string | number | null>;
+  credit_limit: ColumnType<string | null, string | number | null | undefined, string | number | null>;
+  credit_period: Generated<string>;
+  purchase_limit: ColumnType<string | null, string | number | null | undefined, string | number | null>;
+  purchase_period: Generated<string>;
+  order_limit: ColumnType<string | null, string | number | null | undefined, string | number | null>;
+  payment_term_days: ColumnType<number | null, number | null | undefined, number | null>;
+  policy_codes: ColumnType<unknown, string | undefined, string>;
+  valid_from: ColumnType<string | null, string | null | undefined, string | null>;
+  valid_to: ColumnType<string | null, string | null | undefined, string | null>;
+  note: Generated<string>;
+  copied_from: Generated<string>;
+  status: Generated<string>;
+  created_by: Generated<string>;
+  created_by_name: Generated<string>;
+  submitted_by: Generated<string>;
+  submitted_by_id: Generated<string>;
+  submitted_at: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
+  approved_by: Generated<string>;
+  approved_at: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
+  reject_reason: Generated<string>;
+  cancel_reason: Generated<string>;
+  created_at: TimestampDefault;
+  updated_at: TimestampDefault;
+}
+
+export interface ContractAppendicesTable {
+  id: Generated<string>;
+  tenant_id: string;
+  contract_code: string;
+  appendix_no: string;
+  kind: Generated<string>;
+  effective_date: DateOnly;
+  changes: ColumnType<unknown, string | undefined, string>;
+  reason: Generated<string>;
+  status: Generated<string>;
+  created_by: Generated<string>;
+  created_by_name: Generated<string>;
+  submitted_by: Generated<string>;
+  submitted_by_id: Generated<string>;
+  submitted_at: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
+  approved_by: Generated<string>;
+  approved_at: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
+  reject_reason: Generated<string>;
+  cancel_reason: Generated<string>;
+  created_at: TimestampDefault;
   updated_at: TimestampDefault;
 }
 
@@ -2100,6 +2159,8 @@ export interface Database {
   closing_rules: ClosingRulesTable;
   dimensions: DimensionsTable;
   contract_schedules: ContractSchedulesTable;
+  contract_appendices: ContractAppendicesTable;
+  contract_applications: ContractApplicationsTable;
   voucher_templates: VoucherTemplatesTable;
   debt_items: DebtItemsTable;
   reference_documents: ReferenceDocumentsTable;

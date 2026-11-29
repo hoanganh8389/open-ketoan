@@ -1,6 +1,6 @@
 # Hợp đồng mua hàng (MH29) · Công nợ theo hợp đồng (MH30)
 
-Danh sách hợp đồng là thẻ **Hợp đồng** của **Chứng từ mua hàng (MH11)** (hợp đồng không ghi sổ). Thêm hợp đồng: nút **Thêm hợp đồng** hoặc **+ Thêm chứng từ… › Hợp đồng mua hàng**. **Nhân bản**: chọn một hợp đồng (hoặc nút Nhân bản trên trang hợp đồng) → hợp đồng mới chép thông tin, hàng hoá, điều khoản; nhập số hợp đồng mới rồi Ghi (giá mua, chính sách, tệp không chép). Bảng có cột Người tạo, Thời gian tạo, Người sửa, Sửa lần cuối; lọc trạng thái ở cột Trạng thái.
+Danh sách hợp đồng là thẻ **Hợp đồng** của **Chứng từ mua hàng (MH11)** (hợp đồng không ghi sổ). Thêm hợp đồng: nút **Thêm hợp đồng** hoặc **+ Thêm chứng từ… › Hợp đồng mua hàng**. **Nhân bản**: chọn một hợp đồng (hoặc nút Nhân bản trên trang hợp đồng) → hợp đồng mới chép thông tin, hàng hoá, điều khoản; nhập số hợp đồng mới rồi Ghi (giá mua, chính sách, tệp không chép). Bảng có cột Người tạo, Thời gian tạo, Người sửa, Sửa lần cuối; lọc trạng thái bằng 5 thẻ: **Tất cả · Chờ xử lý** (nháp, chờ duyệt) **· Đang hiệu lực** (kèm số hợp đồng sắp hết hạn trong 30 ngày, ô *Chỉ sắp hết hạn*) **· Hết hạn · Đã đóng** (đã thanh lý, đã huỷ). Bấm **Ghi** mà thiếu số hợp đồng, NCC, ngày ký, ngày hiệu lực (hoặc *Hiệu lực đến* trước *Hiệu lực từ*): ô đó viền đỏ, chữ đỏ dưới ô, trang nhảy về bước có lỗi.
 
 Hợp đồng mua là **gốc của luồng mua hàng**: ký hợp đồng → khai giá mua, chính sách theo hợp đồng → đơn đặt hàng tự lấy theo hợp đồng → nhập kho → hoá đơn → công nợ → thanh toán → quyết toán, thanh lý.
 

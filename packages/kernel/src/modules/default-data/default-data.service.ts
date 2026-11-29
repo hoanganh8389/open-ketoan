@@ -93,13 +93,13 @@ async function restoreDimension(trx: Db, tenantId: string, kind: DimensionKind, 
     }
   }
   const keep = new Set(rows.map((r) => r.code));
-  // [2026-11-13 Nguyễn Văn Thủy] phòng ban riêng của chi nhánh (0129) không thuộc dữ liệu gốc nhưng phải giữ (đóng góp)
+  // [2026-11-13 12:00 AM Nguyễn Văn Thủy] phòng ban riêng của chi nhánh (0129) không thuộc dữ liệu gốc nhưng phải giữ (đóng góp)
   if (kind === 'department') for (const b of await trx.selectFrom('branches').select('department_code').where('tenant_id', '=', tenantId).where('department_code', 'is not', null).execute()) keep.add(b.department_code!);
   await dropExtras(res, [...have.keys()].filter((c) => !keep.has(c)), (c) => have.get(c)!.is_active, () => usedDimensionCodes(trx, tenantId, kind, [...have.keys()].filter((c) => !keep.has(c))),
     (c) => trx.updateTable('dimensions').set({ is_active: false }).where('tenant_id', '=', tenantId).where('kind', '=', kind).where('code', '=', c).execute(),
     (c) => trx.deleteFrom('dimensions').where('tenant_id', '=', tenantId).where('kind', '=', kind).where('code', '=', c).execute());
   if (kind === 'department') {
-    // [2026-11-13 Nguyễn Văn Thủy] chi nhánh chưa gắn / gắn chung Cửa hàng → phòng ban riêng của chi nhánh (0129) (đóng góp)
+    // [2026-11-13 12:00 AM Nguyễn Văn Thủy] chi nhánh chưa gắn / gắn chung Cửa hàng → phòng ban riêng của chi nhánh (0129) (đóng góp)
     const r = await sql`
       UPDATE branches b SET department_code = bizcity_ensure_branch_department(b.tenant_id, b.id, b.code, b.name, COALESCE(b.level, ''))
        WHERE b.tenant_id = ${tenantId} AND (b.department_code IS NULL OR b.department_code IN ('CN-CH', 'CN', 'BH'))`.execute(trx);
@@ -133,6 +133,8 @@ const DIM_USES: Record<DimensionKind, { dims?: string; assetCol?: string; normCo
   tool_group: { assetCol: 'tool_group_code' },
   usage_purpose: { assetCol: 'usage_purpose_code' },
   cash_item: { dims: 'cashItem' },
+  // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — Loại hợp đồng (tài liệu 30): danh mục cấu hình, không là chiều trên dòng sổ (đóng góp)
+  contract_type: {},
 };
 
 /** Mã chiều phân tích đang được dùng: sổ cái, thẻ tài sản, định mức, chi nhánh, lý do, lịch hợp đồng, mã con. */
@@ -269,7 +271,7 @@ async function restoreItemClasses(trx: Db, tenantId: string): Promise<RestoreRes
 }
 
 /** Danh mục mặt hàng: thêm / cập nhật mọi mặt hàng của tệp gốc (tên, đơn vị tính, nhóm hạch toán, thuế, phân loại). Không xoá mặt hàng khác. */
-// [2026-11-13 Nguyễn Văn Thủy] Nhóm hàng + mặt hàng: làm sạch hẳn, giữ mã đã phát sinh, nạp bộ mẫu nhỏ (0124) (đóng góp)
+// [2026-11-13 12:00 AM Nguyễn Văn Thủy] DM11 — Nhóm hàng + mặt hàng: làm sạch hẳn, giữ mã đã phát sinh, nạp bộ mẫu nhỏ (0124) (đóng góp)
 async function resetCatalogSample(trx: Db, tenantId: string): Promise<RestoreResult> {
   const r = await sql<{ v: { removed_products: number; removed_groups: number; added_products: number; added_groups: number; kept_products: number } }>`SELECT bizcity_reset_catalog_sample(${tenantId}::bigint) AS v`.execute(trx);
   const v = r.rows[0]!.v;
@@ -405,7 +407,7 @@ async function restoreBranches(trx: Db, tenantId: string): Promise<RestoreResult
       res.updated++;
     }
   }
-  // [2026-11-13 Nguyễn Văn Thủy] gốc ghi phòng ban chung (Cửa hàng) → mỗi chi nhánh phòng ban riêng (0129); phòng ban đã gắn giữ nguyên (đóng góp)
+  // [2026-11-13 12:00 AM Nguyễn Văn Thủy] DM16 — gốc ghi phòng ban chung (Cửa hàng) → mỗi chi nhánh phòng ban riêng (0129); phòng ban đã gắn giữ nguyên (đóng góp)
   if (deps.size) await sql`
     UPDATE branches b SET department_code = bizcity_ensure_branch_department(b.tenant_id, b.id, b.code, b.name, COALESCE(b.level, ''))
      WHERE b.tenant_id = ${tenantId} AND (b.department_code IS NULL OR b.department_code IN ('CN-CH', 'CN', 'BH'))`.execute(trx);

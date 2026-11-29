@@ -104,9 +104,10 @@ export type VoucherLine = z.infer<typeof voucherLineSchema>;
 
 /** Danh mục chiều phân tích. */
 /** Danh mục dùng chung bảng dimensions. tool_group, usage_purpose chỉ gắn trên thẻ tài sản, không phải chiều phân tích dòng phiếu. */
-export const DIMENSION_KINDS = ['cost_item', 'department', 'contract', 'employee', 'case', 'project', 'capital_source', 'tool_group', 'usage_purpose', 'cash_item'] as const;
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ1 tài liệu 30: thêm kind contract_type (Loại hợp đồng là danh mục cấu hình) (đóng góp)
+export const DIMENSION_KINDS = ['cost_item', 'department', 'contract', 'employee', 'case', 'project', 'capital_source', 'tool_group', 'usage_purpose', 'cash_item', 'contract_type'] as const;
 export type DimensionKind = (typeof DIMENSION_KINDS)[number];
-export const DIMENSION_LABELS: Record<DimensionKind, string> = { cost_item: 'Khoản mục', department: 'Bộ phận', contract: 'Hợp đồng', employee: 'Nhân viên', case: 'Vụ việc', project: 'Dự án', capital_source: 'Nguồn vốn', tool_group: 'Nhóm công cụ dụng cụ', usage_purpose: 'Mục đích sử dụng', cash_item: 'Mục thu/chi' };
+export const DIMENSION_LABELS: Record<DimensionKind, string> = { cost_item: 'Khoản mục', department: 'Bộ phận', contract: 'Hợp đồng', employee: 'Nhân viên', case: 'Vụ việc', project: 'Dự án', capital_source: 'Nguồn vốn', tool_group: 'Nhóm công cụ dụng cụ', usage_purpose: 'Mục đích sử dụng', cash_item: 'Mục thu/chi', contract_type: 'Loại hợp đồng' };
 
 /**
  * Các chiều phân tích ghi trên dòng phiếu: tên trường trên dòng phiếu và trong cột dims của dòng sổ (field),
@@ -125,15 +126,61 @@ export const ANALYSIS_DIMS = [
 ] as const;
 export type AnalysisDimField = (typeof ANALYSIS_DIMS)[number]['field'];
 
-/** Loại hợp đồng (lưu ở extra.type của danh mục hợp đồng). */
-export const CONTRACT_TYPES = [
-  ['rent', 'Thuê nhà, mặt bằng'],
-  ['goods_supplier', 'Nhà cung cấp hàng hoá'],
-  ['asset_service', 'Mua tài sản, chi phí, dịch vụ'],
-  ['credit', 'Tín dụng, vay'],
-  ['sale', 'Bán hàng'],
-  ['other', 'Khác'],
-] as const;
+
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ1 tài liệu 30: Loại hợp đồng là khuôn cấu hình — mã khoá (code) giữ đúng giá trị extra.type của hợp đồng
+// đã có (goods_supplier, rent…) để mọi chỗ đang đọc không đổi; mã hiển thị HD01… ở extra.ma; cờ quyết định form hiện gì, sinh chứng từ gì (đóng góp)
+/** Nhóm đối tác của loại hợp đồng: NCC · khách hàng · chủ nhà / bên cho thuê · sàn TMĐT · bất kỳ. */
+export const CONTRACT_PARTNER_KINDS = ['supplier', 'customer', 'landlord', 'platform', 'any'] as const;
+export interface ContractTypeFlags {
+  /** Mã hiển thị (HD01…). */
+  ma: string;
+  /** Nhóm nghiệp vụ: mua · bán · chi phí · tài chính · nội bộ. */
+  group: 'purchase' | 'sale' | 'expense' | 'finance' | 'internal';
+  partnerKind: (typeof CONTRACT_PARTNER_KINDS)[number];
+  /** Có dòng mặt hàng (hàng hoá theo hợp đồng). */
+  hasItems: boolean;
+  /** Có giá và chính sách (giá mua / bán, chiết khấu, thưởng…). */
+  hasPrices: boolean;
+  /** Có lịch / kỳ thanh toán. */
+  hasSchedule: boolean;
+  /** Có tiền đặt cọc. */
+  hasDeposit: boolean;
+  /** Có gia hạn. */
+  hasRenewal: boolean;
+  /** Đơn vị (chi nhánh) đăng ký áp dụng: giá trị phân bổ, hạn mức công nợ, chính sách trong khung HO. */
+  hasApplications: boolean;
+  /** Hồ sơ nội bộ (mua lẻ), không phải hợp đồng ký giữa các bên. */
+  isRecord?: boolean;
+  /** [2026-11-29 09:00 PM Nguyễn Văn Thủy] HD — GĐ9: kỳ phải nghiệm thu mới lập yêu cầu thanh toán (đóng góp) */
+  hasAcceptance?: boolean;
+  /** [2026-11-29 09:00 PM Nguyễn Văn Thủy] HD — GĐ9: kỳ có đối soát doanh thu / phí (sàn TMĐT, hợp tác) (đóng góp) */
+  hasReconcile?: boolean;
+  /** Chứng từ được sinh từ hợp đồng loại này (nhãn hiển thị). */
+  docs: string[];
+  /** Trường riêng gợi ý (nhãn) — hiện ở khối "Thông tin riêng" của form. */
+  fields: string[];
+}
+const F = (ma: string, group: ContractTypeFlags['group'], partnerKind: ContractTypeFlags['partnerKind'], o: Partial<ContractTypeFlags>): ContractTypeFlags =>
+  ({ ma, group, partnerKind, hasItems: false, hasPrices: false, hasSchedule: false, hasDeposit: false, hasRenewal: false, hasApplications: false, docs: [], fields: [], ...o });
+/** Bộ loại hợp đồng nạp sẵn (đơn vị sửa / thêm được ở Danh mục › Loại hợp đồng). */
+export const CONTRACT_TYPE_DEFAULTS: { code: string; name: string; flags: ContractTypeFlags }[] = [
+  { code: 'goods_supplier', name: 'Mua hàng hoá', flags: F('HD01', 'purchase', 'supplier', { hasItems: true, hasPrices: true, hasApplications: true, docs: ['Đơn mua', 'Nhập kho', 'Trả hàng', 'Hoá đơn', 'Thanh toán'], fields: [] }) },
+  { code: 'sale', name: 'Bán hàng hoá', flags: F('HD02', 'sale', 'customer', { hasItems: true, hasPrices: true, hasApplications: true, docs: ['Đơn bán', 'Xuất kho', 'Hoá đơn', 'Thu tiền'], fields: ['Doanh số cam kết'] }) },
+  { code: 'service', name: 'Mua dịch vụ', flags: F('HD03', 'expense', 'supplier', { hasSchedule: true, hasApplications: true, hasAcceptance: true, docs: ['Nghiệm thu', 'Hoá đơn', 'Thanh toán'], fields: ['Nội dung dịch vụ', 'Khối lượng'] }) },
+  { code: 'rent', name: 'Thuê nhà, mặt bằng', flags: F('HD04', 'expense', 'landlord', { hasSchedule: true, hasDeposit: true, hasRenewal: true, docs: ['Đặt cọc', 'Chi phí thuê', 'Thanh toán', 'Hoàn cọc'], fields: ['Địa điểm thuê', 'Diện tích (m²)'] }) },
+  { code: 'transport', name: 'Vận chuyển', flags: F('HD05', 'expense', 'supplier', { hasSchedule: true, hasApplications: true, hasAcceptance: true, docs: ['Xác nhận vận chuyển', 'Chi phí', 'Thanh toán'], fields: ['Tuyến', 'Đơn giá', 'Bên chịu phí'] }) },
+  { code: 'display', name: 'Trưng bày', flags: F('HD06', 'expense', 'supplier', { hasAcceptance: true, hasSchedule: true, hasApplications: true, docs: ['Xác nhận thực hiện', 'Đối soát', 'Thu / chi tiền'], fields: ['Nhãn hàng', 'Vị trí', 'Mức hỗ trợ'] }) },
+  { code: 'marketing', name: 'Truyền thông, marketing', flags: F('HD07', 'expense', 'supplier', { hasAcceptance: true, hasSchedule: true, docs: ['Nghiệm thu', 'Hoá đơn', 'Thanh toán'], fields: ['Kênh', 'KPI', 'Ngân sách'] }) },
+  { code: 'ecommerce', name: 'Sàn TMĐT, Ecom, livestream', flags: F('HD08', 'sale', 'platform', { hasSchedule: true, hasApplications: true, hasReconcile: true, docs: ['Đối soát doanh thu', 'Phí sàn', 'Thu tiền sàn'], fields: ['Nền tảng', 'Gian hàng', 'Phí / hoa hồng (%)', 'Kỳ đối soát'] }) },
+  { code: 'asset_service', name: 'Mua tài sản, công cụ dụng cụ', flags: F('HD09', 'expense', 'supplier', { hasItems: true, docs: ['Nhập tài sản', 'Bàn giao', 'Thanh toán'], fields: ['Bảo hành (tháng)'] }) },
+  { code: 'retail', name: 'Mua lẻ, phát sinh', flags: F('HD10', 'purchase', 'supplier', { isRecord: true, hasApplications: true, docs: ['Nhập mua', 'Chi phí', 'Thanh toán'], fields: ['Căn cứ giao dịch'] }) },
+  { code: 'partnership', name: 'Hợp tác kinh doanh', flags: F('HD11', 'internal', 'any', { hasSchedule: true, hasApplications: true, hasReconcile: true, docs: ['Đối soát', 'Quyết toán', 'Thu / chi tiền'], fields: ['Tỷ lệ phân chia (%)'] }) },
+  { code: 'credit', name: 'Tín dụng, vay', flags: F('HD12', 'finance', 'any', { hasSchedule: true, docs: ['Giải ngân', 'Trả lãi', 'Trả gốc'], fields: ['Hạn mức', 'Lãi suất (%/năm)'] }) },
+  { code: 'other', name: 'Khác', flags: F('HD99', 'internal', 'any', { docs: [], fields: [] }) },
+];
+
+/** Loại hợp đồng nạp sẵn dạng [mã, tên] (lưu ở extra.type của hợp đồng). Đơn vị thêm loại riêng ở Danh mục › Loại hợp đồng. */
+export const CONTRACT_TYPES: [string, string][] = CONTRACT_TYPE_DEFAULTS.map((t) => [t.code, t.name]);
 
 export const dimensionInputSchema = z.object({
   name: z.string().trim().min(1).max(255),

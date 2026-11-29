@@ -49,3 +49,69 @@ Màn nhắc hạn, ở nhóm **Báo cáo công nợ**:
 - Nút **Lập yêu cầu TT** (kỳ chưa trả, hợp đồng có đối tượng): lập **yêu cầu thanh toán** (CN05) điền sẵn đối tượng, số tiền (gồm thuế nộp thay), hạn chi, nội dung, số hợp đồng; chọn chi nhánh, hình thức, **TK ghi Nợ khi chi** (chi phí thuê, trả trước, phải trả, nợ vay…) rồi **Lưu nháp** hoặc **Gửi duyệt**. Cột *Yêu cầu thanh toán* hiện số yêu cầu đã lập. Mỗi kỳ chỉ một yêu cầu đang hiệu lực (bị từ chối hoặc huỷ thì lập lại được). Khi yêu cầu được duyệt và **lập phiếu chi / chi tiền gửi**, kỳ tự chuyển sang **đã trả** kèm số phiếu.
 
 Đánh dấu đã trả bằng tay chỉ là ghi nhận trên lịch. Không đi qua yêu cầu thanh toán thì việc chi tiền vẫn lập **phiếu chi / chi tiền gửi** như bình thường (chọn hợp đồng ở dòng phiếu để chi phí, công nợ theo được hợp đồng).
+
+## Một màn cho mọi loại hợp đồng
+
+<!-- [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — tài liệu 30 GĐ2 (đóng góp) -->
+
+- **Danh mục › Hợp đồng** liệt kê mọi loại (mua, bán, dịch vụ, thuê, trưng bày, sàn TMĐT…); **Mua hàng › Hợp đồng mua hàng (MH29)** mở cùng màn, chỉ loại Mua hàng hoá. Cùng một dữ liệu.
+- Thẻ trên danh sách: Tất cả · Nháp · Đang hiệu lực · Sắp hết hạn (30 ngày) · Hết hạn · Đã thanh lý; lọc theo loại, đối tác.
+- Thêm hợp đồng: chọn **Loại hợp đồng** trước — các bước, ô hiện theo loại (Danh mục › Loại hợp đồng):
+  - có dòng mặt hàng → bước *Hàng hoá theo hợp đồng*; hợp đồng mua hàng hoá → *Giá mua và chính sách*, *Chứng từ và công nợ*;
+  - có kỳ thanh toán → bước **Kỳ thanh toán** (chia đều nhanh theo số kỳ, kỳ đã trả giữ nguyên);
+  - có cọc / gia hạn → ô *Tiền đặt cọc*, *Tự gia hạn*, *Báo trước (ngày)* ở bước Điều khoản;
+  - trường riêng của loại (vd Địa điểm thuê, Nền tảng sàn) ở khối *Thông tin riêng*.
+- Ô mới: **Đơn vị ký**, **Người phụ trách**, **Kiểu giá trị** (dự kiến: chỉ cảnh báo khi vượt · hạn mức cứng: chặn chứng từ vượt), **Đổi trả tối đa %** và **trong (ngày)**, **Điều khoản khác** (thêm từng dòng tiêu đề + nội dung).
+- Loại hợp đồng không đổi được sau khi ghi; cần loại khác thì lập hợp đồng mới.
+
+## Duyệt hợp đồng
+
+<!-- [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — tài liệu 30 GĐ3 (đóng góp) -->
+
+- Hợp đồng mới ghi ở **Nháp**. Ghi xong bấm **Gửi duyệt** → *Chờ duyệt* (không sửa được nữa).
+- Người có quyền duyệt (chủ đơn vị, kế toán trưởng) bấm **Duyệt** → *Đang hiệu lực*, hoặc **Từ chối** (ghi lý do) → về Nháp, người lập thấy lý do để sửa rồi gửi lại.
+- Không tự duyệt hợp đồng mình gửi (trừ chủ đơn vị). Người có quyền duyệt ghi thẳng *Đang hiệu lực* được khi thêm / sửa.
+- **Huỷ hợp đồng** (nháp hoặc chờ duyệt, ghi lý do). Hợp đồng đã duyệt không huỷ — dùng **Thanh lý**.
+- Đơn đặt, phiếu nhập… chỉ lập theo hợp đồng **đã duyệt**, **còn hiệu lực ở ngày phiếu** (chưa tới ngày hiệu lực hoặc đã hết hạn thì báo lỗi rõ).
+
+## Phụ lục, điều chỉnh
+
+<!-- [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — tài liệu 30 GĐ4 (đóng góp) -->
+
+Hợp đồng đã duyệt chỉ điều chỉnh thời hạn, giá trị, thanh toán, điều khoản bằng **phụ lục** (bước *Phụ lục, điều chỉnh*): lập → gửi duyệt → duyệt thì áp vào hợp đồng. Ghi chú, hàng hoá, tệp, thanh lý vẫn sửa trực tiếp.
+
+## Đăng ký áp dụng của đơn vị
+
+<!-- [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — tài liệu 30 GĐ5 (đóng góp) -->
+
+Loại hợp đồng có *đăng ký áp dụng* (mua hàng hoá, bán, dịch vụ, vận chuyển, trưng bày, sàn, hợp tác) có thêm bước này: HO đặt khung, từng đơn vị đăng ký giá trị phân bổ, hạn mức công nợ (tuần / tháng), chính sách — HO duyệt.
+
+## Phiếu mua theo hợp đồng, mua lẻ
+
+<!-- [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — tài liệu 30 GĐ6 (đóng góp) -->
+
+- Bật ở **Cài đặt mua hàng (MH12)**: *Mọi phiếu mua phải theo hợp đồng*. Phiếu mới phải chọn hợp đồng; phiếu cũ không hợp đồng giữ nguyên, hiện *Lịch sử (trước chuyển đổi)*.
+- Mua không có hợp đồng khung: bấm **Mua lẻ** cạnh ô hợp đồng — dùng hồ sơ mua lẻ đã duyệt của NCC (HO có thể lập sẵn theo chi nhánh, thời hạn, giá trị). Chưa có thì lập `ML-<mã NCC>-<năm>` và gửi duyệt; người không có quyền duyệt chờ duyệt xong mới lập phiếu.
+- Hợp đồng hết hạn: không lập đơn đặt / nhập mới, nhưng vẫn trả tiền, trả hàng, nhập theo đơn đã đặt.
+- Phiếu ghi **phiên bản hợp đồng** lúc lập (1 + số phụ lục đã duyệt).
+- Hợp đồng ghi chi nhánh áp dụng / có đơn vị đăng ký: chỉ các đơn vị đó lập phiếu theo hợp đồng, trong thời gian đăng ký.
+- Hạn mức của đơn vị đăng ký hiện ở phần hạn mức của phiếu: **công nợ** (dư nợ), **mua hàng / kỳ** (tuần, tháng, quý), **đặt hàng**; hợp đồng *Hạn mức cứng* thêm **giá trị hợp đồng**. Vượt thì xử lý như hạn mức hiện có.
+- MH12 có ngưỡng: hợp đồng từ X đ trở lên chỉ chủ đơn vị duyệt (0 = không áp).
+
+## Kiểm soát 3 mức, rà soát trước chuyển đổi
+
+<!-- [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — tài liệu 30 GĐ6.3 (đóng góp) -->
+
+- **Cài đặt mua hàng (MH12) › Quy tắc kiểm soát**: mỗi quy tắc chọn *Không kiểm* · *Cảnh báo* (hiện ở Kiểm tra của phiếu, ghi nhật ký kiểm) · *Chặn duyệt* (phiếu vẫn lưu Nháp). Quyền, kho, bút toán, hiệu lực hợp đồng luôn kiểm.
+- **MH36 Rà soát phiếu mua theo hợp đồng**: xem số phiếu vi phạm từng quy tắc, nguyên nhân, mở phiếu. Làm theo thứ tự: rà soát → chuẩn hoá dữ liệu → Cảnh báo → Chặn.
+- Phụ lục tính từ **ngày hiệu lực**: phiếu trước ngày đó vẫn theo điều khoản cũ.
+- Hồ sơ mua lẻ: HO khai *Hạn mức mỗi giao dịch* và đăng ký theo đơn vị (hạn mức mua / kỳ); shop dùng nhiều lần, vượt khung thì duyệt ngoại lệ.
+
+## Kỳ thanh toán: nghiệm thu, đối soát, cọc
+
+<!-- [2026-11-29 09:00 PM Nguyễn Văn Thủy] HD — tài liệu 30 GĐ9 (đóng góp) -->
+
+- Bước **Kỳ thanh toán**: mỗi kỳ chưa trả có nút **Lập yêu cầu TT** (yêu cầu thanh toán CN05). Số yêu cầu đã lập hiện ngay ở kỳ.
+- Loại có **nghiệm thu** (dịch vụ, vận chuyển, trưng bày, marketing): bấm **Nghiệm thu**, ghi số biên bản — chưa nghiệm thu thì không lập được yêu cầu thanh toán.
+- Loại có **đối soát** (sàn TMĐT, hợp tác): bấm **Đối soát**, nhập doanh thu, phí (gợi ý theo % phí trong Thông tin riêng của hợp đồng), khấu trừ khác → còn thu.
+- Thuê có cọc: khi sửa kỳ bấm **Kỳ đặt cọc** để thêm kỳ đúng tiền cọc.
