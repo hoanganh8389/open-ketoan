@@ -79,6 +79,13 @@ export async function branchTaxCodeOf(tx: Tx, code: string): Promise<string> {
   return (r?.tax_code ?? '').trim();
 }
 
+// [2026-11-29 05:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-070 H3: tên cửa hàng bán gốc cho câu báo trả / đổi khác shop (đóng góp)
+/** Tên chi nhánh theo mã (danh mục chi nhánh); không có → ''. */
+export async function branchNameOf(tx: Tx, code: string): Promise<string> {
+  const r = (await sql<{ name: string | null }>`SELECT name FROM bizcity_read.branches WHERE code = ${code} LIMIT 1`.execute(tx)).rows[0];
+  return (r?.name ?? '').trim();
+}
+
 /** Các cửa hàng cùng MST với cửa hàng `code` (gồm chính nó); cửa hàng chưa khai MST → chỉ chính nó. */
 export async function sameTaxBranches(tx: Tx, code: string): Promise<string[]> {
   const tax = await branchTaxCodeOf(tx, code);
