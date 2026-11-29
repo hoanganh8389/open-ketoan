@@ -21,6 +21,8 @@ import { invoiceCheck, invoiceQtyForReceipt } from './hoa-don.js';
 // [2026-11-05 01:50 PM Nguyễn Văn Thủy] PHASE-026 — S026-21: sổ kho theo mã hiện hành (đóng góp)
 import { theoMa } from './ma-hien-hanh.js';
 import { checkWarehouseFor } from '../../modules/warehouses/warehouse-types.js';
+import { applyControls, contractScopeIssues, contractTermsAt, controlsOf, type ControlLevel, type ControlRule } from './kiem-soat-hop-dong.js';
+import { isObligationDoc } from './hop-dong.js';
 
 /** [2026-11-13 Nguyễn Văn Thủy] Loại phiếu mua → nghiệp vụ dùng kho (Danh mục → Loại kho) (đóng góp) */
 export const WAREHOUSE_OP_OF: Record<string, string> = { receipt: 'purchase_in', return: 'purchase_return_out', gift_in: 'gift_in', gift_out: 'gift_out' };
@@ -32,6 +34,8 @@ export interface PurchaseSettings { holidays: string[]; brandOpening: Record<str
   requireContract?: boolean;
   /** [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.1: hợp đồng giá trị từ ngưỡng này trở lên chỉ chủ đơn vị duyệt (0 = không áp) (đóng góp) */
   contractOwnerApproveFrom?: number;
+  /** [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.3: mức kiểm soát từng quy tắc nội bộ (off / warn / block) (đóng góp) */
+  controls?: Record<ControlRule, ControlLevel>;
   /** [2026-11-13 Nguyễn Văn Thủy] Chặn duyệt phiếu nhập nhận nhiều hơn phần còn lại của đơn đặt / mã ngoài đơn (tắt: chỉ cảnh báo) (đóng góp) */
   blockOverOrder?: boolean;
   /** Đuôi mã biến thể tách riêng khi phân tích đặt hàng (MH26) — lưu riêng qua /purchase/variants, MH12 lưu giữ nguyên. */
@@ -42,7 +46,7 @@ export interface PurchaseSettings { holidays: string[]; brandOpening: Record<str
 export async function loadSettings(trx: Db, tenantId: string): Promise<PurchaseSettings> {
   const t = await trx.selectFrom('tenants').select('settings').where('id', '=', tenantId).executeTakeFirst();
   const p = ((t?.settings ?? {}) as Record<string, any>).purchase ?? {};
-  return { holidays: p.holidays ?? [], brandOpening: p.brandOpening ?? {}, warnDays: Number(p.warnDays ?? 3), priceWarnPct: Number(p.priceWarnPct ?? 2), requireOrder: Boolean(p.requireOrder), blockOverOrder: Boolean(p.blockOverOrder), requireContract: Boolean(p.requireContract), contractOwnerApproveFrom: Number(p.contractOwnerApproveFrom ?? 0) || 0, ...(Array.isArray(p.variantSeparate) ? { variantSeparate: p.variantSeparate } : {}),
+  return { holidays: p.holidays ?? [], brandOpening: p.brandOpening ?? {}, warnDays: Number(p.warnDays ?? 3), priceWarnPct: Number(p.priceWarnPct ?? 2), requireOrder: Boolean(p.requireOrder), blockOverOrder: Boolean(p.blockOverOrder), requireContract: Boolean(p.requireContract), contractOwnerApproveFrom: Number(p.contractOwnerApproveFrom ?? 0) || 0, controls: controlsOf(p), ...(Array.isArray(p.variantSeparate) ? { variantSeparate: p.variantSeparate } : {}),
     ...(Array.isArray(p.invoiceBuyerTaxCodes) ? { invoiceBuyerTaxCodes: p.invoiceBuyerTaxCodes.map(String) } : {}) };
 }
 
@@ -50,7 +54,12 @@ export async function loadSettings(trx: Db, tenantId: string): Promise<PurchaseS
 export async function saveSettings(trx: Db, tenantId: string, s: PurchaseSettings): Promise<void> {
   // [2026-11-23 Nguyễn Văn Thủy] MH12 không gửi danh sách MST nhận hoá đơn (MH22 lưu riêng): giữ nguyên, không xoá mất (đóng góp)
   const keep = s.invoiceBuyerTaxCodes === undefined ? (await loadSettings(trx, tenantId)).invoiceBuyerTaxCodes : undefined;
-  await writeTenantSection(trx, tenantId, 'purchase', keep ? { ...s, invoiceBuyerTaxCodes: keep } : s);
+  // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.3: không gửi bảng kiểm soát thì giữ bảng đang lưu (đóng góp)
+  const t = s.controls === undefined ? await trx.selectFrom('tenants').select('settings').where('id', '=', tenantId).executeTakeFirst() : undefined;
+  const ctl = s.controls ?? (((t?.settings ?? {}) as Record<string, any>).purchase?.controls as PurchaseSettings['controls']);
+  const out: PurchaseSettings = { ...s, ...(keep ? { invoiceBuyerTaxCodes: keep } : {}) };
+  if (ctl) out.controls = ctl; else delete out.controls;
+  await writeTenantSection(trx, tenantId, 'purchase', out);
 }
 
 /** Tài khoản dùng khi ghi sổ / xem trước: Quy tắc hạch toán / hình thức thanh toán → tài khoản chi tiết đầu tiên có trong hệ thống tài khoản. */
@@ -372,7 +381,13 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
         const cs = creditStatus(pol(`DK-DH-${cn}`, 'Hạn mức đặt hàng của đơn vị', hm(dk.order_limit)), 0, pendingOf(docs, (d) => cua(d) && d.kind === 'order', doc.docDate, doc), calc.payable);
         if (cs) credit.push({ ...cs, scope: `Đặt hàng đơn vị ${cn} — hợp đồng ${doc.contractCode}` });
       }
-      const hdx = (await trx.selectFrom('dimensions').select('extra').where('tenant_id', '=', tenantId).where('kind', '=', 'contract').where('code', '=', doc.contractCode).executeTakeFirst())?.extra as Record<string, unknown> | undefined;
+      // GĐ6.3: điều khoản theo NGÀY PHIẾU (phụ lục hiệu lực sau ngày phiếu chưa tính).
+      const hdx = (await contractTermsAt(trx, tenantId, doc.contractCode, doc.docDate.slice(0, 10))).terms;
+      // GĐ6.3: hạn mức mỗi giao dịch (khung hồ sơ mua lẻ / hợp đồng) — vượt thì duyệt ngoại lệ (trình duyệt bổ sung).
+      if (Number(hdx.txLimit) > 0 && (doc.kind === 'order' || doc.kind === 'receipt' || doc.kind === 'exchange')) {
+        const cs = creditStatus(pol('HD-GD', 'Hạn mức mỗi giao dịch', Number(hdx.txLimit)), 0, 0, calc.beforeTax);
+        if (cs) credit.push({ ...cs, scope: `Mỗi giao dịch — hợp đồng ${doc.contractCode}` });
+      }
       if (hdx?.valueMode === 'cap' && Number(hdx.value) > 0 && (doc.kind === 'order' || doc.kind === 'receipt' || doc.kind === 'exchange')) {
         // Đã thực hiện = phiếu nhập (trước thuế) đã duyệt + đơn đặt / phiếu nhập đang treo của cả hợp đồng.
         const cuaHd = (d: StoredDoc) => (d.contractCode ?? '') === doc.contractCode && d.id !== doc.id;
@@ -563,6 +578,24 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
     const u2 = { ...units, ...(await unitsOf(trx, tenantId, q.list.flatMap((x) => x.lines.map((l) => l.sku)).filter((x) => !units[x]))) };
     invoiceQty = { bySku: Object.fromEntries(invoiceQtyBySku(q.list, u2)), grossBySku: Object.fromEntries(invoiceGrossBySku(q.list)), invoices: q.list.map((x) => x.key), missing: q.missing, shared: q.shared };
   }
+  // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.3 tài liệu 30: quy tắc kiểm soát 3 mức — thiếu hợp đồng, phạm vi chi nhánh / đăng ký, tỷ lệ đổi trả;
+  // lệch giá, vượt hạn mức theo mức đã chọn. Phiếu đã duyệt không kiểm lại (đóng góp)
+  const issues: { rule: ControlRule; text: string }[] = [];
+  if (doc.partnerCode && doc.kind !== 'gift_out' && (doc as { status?: string }).status !== 'approved') {
+    if (!doc.contractCode) issues.push({ rule: 'hd.thieu', text: 'Phiếu mua chưa theo hợp đồng — chọn hợp đồng của nhà cung cấp, hoặc bấm Mua lẻ' });
+    else {
+      const { terms } = await contractTermsAt(trx, tenantId, doc.contractCode, doc.docDate.slice(0, 10));
+      issues.push(...await contractScopeIssues(trx, tenantId, doc, terms, isObligationDoc(doc.kind, doc.refIds)));
+      const pct = Number(terms.returnPct ?? 0);
+      if (doc.kind === 'return' && pct > 0) {
+        const cuaHd = (d: StoredDoc) => (d.contractCode ?? '') === doc.contractCode && d.id !== doc.id && d.status === 'approved';
+        const nhap = docs.filter((d) => cuaHd(d) && (d.kind === 'receipt' || d.kind === 'exchange')).reduce((t, d) => t + (d.totals?.beforeTax ?? 0), 0);
+        const tra = docs.filter((d) => cuaHd(d) && d.kind === 'return').reduce((t, d) => t + (d.totals?.beforeTax ?? 0), 0) + calc.beforeTax;
+        if (nhap > 0 && (tra / nhap) * 100 > pct) issues.push({ rule: 'doi-tra', text: `Trả hàng theo hợp đồng ${doc.contractCode} lên ${((tra / nhap) * 100).toFixed(1)}% giá trị đã nhập — vượt tỷ lệ đổi trả ${pct}% của hợp đồng` });
+      }
+    }
+  }
+  checks = applyControls(checks, settings.controls ?? controlsOf({}), issues);
   checks.push(...await acc41TongHop(trx, tenantId));
   return { prices, units, calc, checks, credit, entries, blocking: checks.filter((c) => c.blocking), prepayment: pre.amount, refOrder, priceHistory: history, accounts, priceWarnPct: settings.priceWarnPct, invoiceQty, ...(blockedOut.length ? { blockedPolicies: blockedOut } : {}) };
 }

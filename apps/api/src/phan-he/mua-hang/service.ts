@@ -22,6 +22,8 @@ import { loadInvoices } from './hoa-don.js';
 import { resolveWarehouse } from '../../modules/warehouses/default-warehouse.js';
 import { sameTx, type ActionTx } from '@bizcity/platform/core/actions';
 import { currentRequest } from '@bizcity/platform/core/request-context';
+import { CONTROL_CHECK_CODES, contractTermsAt } from './kiem-soat-hop-dong.js';
+import { ghiKiem } from '@bizcity/platform/core/nhat-ky-kiem';
 
 // [2026-11-25 12:00 AM Nguyễn Văn Thủy] MH — đơn đặt: kho giao / kho dòng được là kho của chính chi nhánh nhận HOẶC của mọi chi nhánh con cháu bên trong (đệ quy theo cây chi nhánh) (đóng góp)
 /** Kho của đơn đặt: phải đang dùng và thuộc một trong các chi nhánh `goc` hoặc chi nhánh con cháu của chúng. */
@@ -201,16 +203,13 @@ export const purchaseService = {
         if (hd) doc.contractCode = hd;
       }
       if (doc.contractCode) {
-        await checkContract(trx, auth.tenantId, doc.contractCode, doc.partnerCode, cur?.contractCode === doc.contractCode, doc.docDate, doc.workBranchCode ?? cur?.workBranchCode ?? doc.branchCode, doc);
-        // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.1: phiếu lưu PHIÊN BẢN hợp đồng đã áp dụng (1 + số phụ lục đã duyệt lúc lập); phiếu cũ giữ phiên bản cũ (đóng góp)
-        if (cur?.contractCode === doc.contractCode && cur?.contractVersion) doc.contractVersion = cur.contractVersion;
-        else doc.contractVersion = Number(((await trx.selectFrom('dimensions').select('extra').where('tenant_id', '=', auth.tenantId).where('kind', '=', 'contract').where('code', '=', doc.contractCode).executeTakeFirst())?.extra as { version?: number } | undefined)?.version ?? 1);
-      } else {
-        delete doc.contractVersion;
-      // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6 tài liệu 30: bật "Bắt buộc theo hợp đồng" → phiếu mới phải có hợp đồng (trừ xuất quà); phiếu cũ không hợp đồng sửa được, giữ nhãn Lịch sử (đóng góp)
-        if (doc.partnerCode && doc.kind !== 'gift_out' && (!cur || cur.contractCode) && (await loadSettings(trx, auth.tenantId)).requireContract)
-          throw Errors.validation('Phiếu mua phải theo hợp đồng — chọn hợp đồng của nhà cung cấp, hoặc bấm "Hồ sơ mua lẻ" nếu giao dịch không có hợp đồng khung');
-      }
+        await checkContract(trx, auth.tenantId, doc.contractCode, doc.partnerCode, cur?.contractCode === doc.contractCode, doc.docDate, doc);
+        // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.1 / 6.3: phiếu lưu PHIÊN BẢN hợp đồng hiệu lực ở NGÀY PHIẾU (1 + số phụ lục đã duyệt có hiệu lực ≤ ngày phiếu);
+        // sửa phiếu không đổi hợp đồng / ngày thì giữ phiên bản cũ (đóng góp)
+        if (cur?.contractCode === doc.contractCode && cur?.docDate === doc.docDate && cur?.contractVersion) doc.contractVersion = cur.contractVersion;
+        else doc.contractVersion = (await contractTermsAt(trx, auth.tenantId, doc.contractCode, doc.docDate)).version;
+      } else delete doc.contractVersion;
+      // Thiếu hợp đồng / sai phạm vi: quy tắc kiểm soát 3 mức ở phân tích phiếu (GĐ6.3) — phiếu luôn lưu được Nháp.
       // Phiếu hàng (trừ đơn đặt): mọi dòng thuộc một phân kho của chi nhánh — trống thì kho mặc định, sai chi nhánh thì báo lỗi.
       // [2026-11-26 04:40 PM Nguyễn Văn Thủy] MH — HT19 'Phân kho SH001-KHH không thuộc chi nhánh VPT': phiếu nhập lập từ đơn "Giao tại kho" của chi nhánh con
       // → phiếu ghi ở chi nhánh con chủ kho (nơi hàng thực nhận, như đơn giao nhiều chi nhánh) thay vì báo lỗi (đóng góp)
@@ -270,6 +269,10 @@ export const purchaseService = {
       if (e?.code === '23505') throw Errors.conflict('Hoá đơn hoặc số phiếu này đã có ở chứng từ khác');
       throw e;
     });
+    // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.3: vi phạm quy tắc kiểm soát (cảnh báo / chặn) của phiếu vào Validation Log — rà soát trước khi bật bắt buộc (đóng góp)
+    const vp = saved.a.checks.filter((c) => CONTROL_CHECK_CODES.has(c.code) && c.level !== 'info');
+    if (vp.length) await ghiKiem(auth.tenantId, { entity: 'purchase/documents', key: saved.doc.docNo, action: saved.before ? 'update' : 'create', ok: true, draft: vp.some((c) => c.blocking), source: 'server',
+      failed: vp.map((c) => ({ code: c.code, level: c.blocking ? 'block' : 'warn', title: c.text })), user: auth.actorName || auth.actor });
     await logEvents(auth.tenantId, [{ event: saved.before ? 'doc_saved' : 'doc_created', docNo: saved.doc.docNo, user: auth.actorName, data: { kind: saved.doc.kind, partnerCode: saved.doc.partnerCode, payable: saved.doc.totals.total, errors: saved.a.checks.filter((c) => c.level === 'error').length, warnings: saved.a.checks.filter((c) => c.level === 'warn').length, changes: saved.before ? docChanges(saved.before, saved.doc) : [] } }]);
     return saved.doc;
   },

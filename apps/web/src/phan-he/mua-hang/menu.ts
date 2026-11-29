@@ -71,6 +71,7 @@ export const muaHangMenu: MenuItem[] = [
       { key: 'mh-chinh-sach-hop-dong', label: 'Tổng hợp chính sách theo hợp đồng', path: '/mua-hang/chinh-sach-theo-hop-dong', code: 'MH33' },
       { key: 'mh-doi-chieu-gia-hop-dong', label: 'Đối chiếu giá mua theo hợp đồng', path: '/mua-hang/doi-chieu-gia-hop-dong', code: 'MH34' },
       { key: 'mh-thuc-hien-hop-dong', label: 'Tình hình thực hiện hợp đồng mua hàng', path: '/mua-hang/thuc-hien-hop-dong', code: 'MH35' },
+      { key: 'mh-ra-soat-hop-dong', label: 'Rà soát phiếu mua theo hợp đồng', path: '/mua-hang/ra-soat-hop-dong', code: 'MH36' },
       { key: 'mh-nk-mua-hang', label: 'Sổ nhật ký mua hàng', path: '/bao-cao/nhat-ky-mua-hang', code: 'ACC77' },
       { key: 'mh-thue-vao', label: 'Báo cáo thuế vào', path: '/thue/bang-ke-mua-vao', code: 'ACC64' },
       { key: 'mh-cong-no', label: 'Sổ tổng hợp công nợ phát sinh', path: '/bao-cao/cong-no', code: 'ACC38' },

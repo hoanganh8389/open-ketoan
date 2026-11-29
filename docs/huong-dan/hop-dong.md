@@ -97,3 +97,12 @@ Loại hợp đồng có *đăng ký áp dụng* (mua hàng hoá, bán, dịch v
 - Hợp đồng ghi chi nhánh áp dụng / có đơn vị đăng ký: chỉ các đơn vị đó lập phiếu theo hợp đồng, trong thời gian đăng ký.
 - Hạn mức của đơn vị đăng ký hiện ở phần hạn mức của phiếu: **công nợ** (dư nợ), **mua hàng / kỳ** (tuần, tháng, quý), **đặt hàng**; hợp đồng *Hạn mức cứng* thêm **giá trị hợp đồng**. Vượt thì xử lý như hạn mức hiện có.
 - MH12 có ngưỡng: hợp đồng từ X đ trở lên chỉ chủ đơn vị duyệt (0 = không áp).
+
+## Kiểm soát 3 mức, rà soát trước chuyển đổi
+
+<!-- [2026-11-29 Nguyễn Văn Thủy] HD — tài liệu 30 GĐ6.3 (đóng góp) -->
+
+- **Cài đặt mua hàng (MH12) › Quy tắc kiểm soát**: mỗi quy tắc chọn *Không kiểm* · *Cảnh báo* (hiện ở Kiểm tra của phiếu, ghi nhật ký kiểm) · *Chặn duyệt* (phiếu vẫn lưu Nháp). Quyền, kho, bút toán, hiệu lực hợp đồng luôn kiểm.
+- **MH36 Rà soát phiếu mua theo hợp đồng**: xem số phiếu vi phạm từng quy tắc, nguyên nhân, mở phiếu. Làm theo thứ tự: rà soát → chuẩn hoá dữ liệu → Cảnh báo → Chặn.
+- Phụ lục tính từ **ngày hiệu lực**: phiếu trước ngày đó vẫn theo điều khoản cũ.
+- Hồ sơ mua lẻ: HO khai *Hạn mức mỗi giao dịch* và đăng ký theo đơn vị (hạn mức mua / kỳ); shop dùng nhiều lần, vượt khung thì duyệt ngoại lệ.

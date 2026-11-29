@@ -113,11 +113,11 @@ export function HopDongMuaPage({ embedded, partner, allTypes }: { embedded?: boo
   );
 }
 
-const empty = (partnerCode = '', type = 'goods_supplier'): ContractInput & { code: string } => ({ code: '', type, signingUnit: '', owner: '', valueMode: 'estimate', otherTerms: [], autoRenew: false, custom: {}, returnPct: null, returnDays: null, deposit: null, branchCreditMax: null, renewNoticeDays: null,
+const empty = (partnerCode = '', type = 'goods_supplier'): ContractInput & { code: string } => ({ code: '', type, signingUnit: '', owner: '', valueMode: 'estimate', otherTerms: [], autoRenew: false, custom: {}, returnPct: null, returnDays: null, deposit: null, branchCreditMax: null, txLimit: null, renewNoticeDays: null,
   name: '', partnerCode, status: 'active', branchCodes: [], brandCodes: [], skus: [], note: '', signedDate: today(), startDate: today(), endDate: null, value: null, pricesIncludeVat: false, vatRate: null,
   signerSeller: '', signerBuyer: '', deliveryPlace: '', freightBy: '', returnTerms: '', penaltyPct: null, lateInterestPct: null, liquidatedDate: null, liquidationNote: '' });
 const fromRow = (c: ContractRow): ContractInput & { code: string } => ({ code: c.code, type: c.type, signingUnit: c.signingUnit, owner: c.owner, valueMode: c.valueMode, otherTerms: c.otherTerms, autoRenew: c.autoRenew, custom: c.custom,
-  returnPct: c.returnPct, returnDays: c.returnDays, deposit: c.deposit, branchCreditMax: c.branchCreditMax, renewNoticeDays: c.renewNoticeDays, name: c.name, partnerCode: c.partnerCode, status: c.status, branchCodes: c.branchCodes, brandCodes: c.brandCodes, skus: c.skus, note: c.note,
+  returnPct: c.returnPct, returnDays: c.returnDays, deposit: c.deposit, branchCreditMax: c.branchCreditMax, txLimit: c.txLimit, renewNoticeDays: c.renewNoticeDays, name: c.name, partnerCode: c.partnerCode, status: c.status, branchCodes: c.branchCodes, brandCodes: c.brandCodes, skus: c.skus, note: c.note,
   signedDate: c.signedDate, startDate: c.startDate, endDate: c.endDate, value: c.value, pricesIncludeVat: c.pricesIncludeVat, vatRate: c.vatRate, signerSeller: c.signerSeller, signerBuyer: c.signerBuyer, deliveryPlace: c.deliveryPlace, freightBy: c.freightBy as ContractInput['freightBy'],
   returnTerms: c.returnTerms, penaltyPct: c.penaltyPct, lateInterestPct: c.lateInterestPct, liquidatedDate: c.liquidatedDate, liquidationNote: c.liquidationNote });
 
@@ -288,6 +288,7 @@ function ChiTietHopDong() {
                 <Field label="Đổi trả tối đa (% giá trị)" tip="Tỷ lệ tối đa giá trị hàng được đổi / trả trên giá trị đã mua — vd 20%"><NumInput value={v.returnPct ?? 0} decimals={2} onChange={(n) => set({ returnPct: n || null })} /></Field>
                 <Field label="Đổi trả trong (ngày)" tip="Số ngày kể từ ngày nhận hàng — vd 10 ngày"><NumInput value={v.returnDays ?? 0} decimals={0} onChange={(n) => set({ returnDays: n || null })} /></Field>
                 <Field label="Đổi trả" full><input className="input" value={v.returnTerms} placeholder="vd Đổi hàng lỗi, móp; trả hàng còn hạn dưới 60 ngày" onChange={(e) => set({ returnTerms: e.target.value })} /></Field>
+                {co?.group === 'purchase' && <Field label="Hạn mức mỗi giao dịch" tip="Đơn đặt / phiếu nhập (chưa thuế) vượt số này phải duyệt ngoại lệ — dùng cho hồ sơ mua lẻ HO khai sẵn (bỏ trống = không giới hạn)"><NumInput value={v.txLimit ?? 0} decimals={0} onChange={(n) => set({ txLimit: n || null })} /></Field>}
                 {co?.hasApplications && <Field label="Hạn mức công nợ tối đa mỗi đơn vị" tip="Khung HO: đơn vị đăng ký áp dụng không được khai hạn mức công nợ vượt số này (bỏ trống = không giới hạn)"><NumInput value={v.branchCreditMax ?? 0} decimals={0} onChange={(n) => set({ branchCreditMax: n || null })} /></Field>}
                 {co?.hasDeposit && <Field label="Tiền đặt cọc" tip="Số tiền cọc theo hợp đồng"><NumInput value={v.deposit ?? 0} decimals={0} onChange={(n) => set({ deposit: n || null })} /></Field>}
                 {co?.hasRenewal && <>

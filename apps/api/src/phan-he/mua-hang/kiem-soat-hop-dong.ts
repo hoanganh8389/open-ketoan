@@ -1,0 +1,140 @@
+// @bizcity-layer D modules/mua-hang
+// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.3 tài liệu 30: KIỂM SOÁT 3 MỨC + ĐIỀU KHOẢN HỢP ĐỒNG THEO NGÀY HIỆU LỰC (đóng góp)
+/**
+ * Quy tắc NỘI BỘ của phiếu mua theo hợp đồng có 3 mức (MH12, settings.purchase.controls): off · warn (kiểm tra mức cảnh báo + Validation Log) ·
+ * block (lỗi chặn DUYỆT; phiếu vẫn lưu Nháp). Ràng buộc bắt buộc (quyền, NCC đúng hợp đồng, trạng thái / hiệu lực hợp đồng, kho, bút toán)
+ * không nằm ở đây và không tắt được.
+ * Điều khoản theo ngày: hợp đồng lưu bản mới nhất; điều khoản ở ngày D = lùi các phụ lục đã duyệt có hiệu lực SAU D (trả giá trị cũ).
+ */
+import type { Check } from '@bizcity/mua-hang-domain';
+import type { Db } from '../../db/client.js';
+import type { StoredDoc } from './store.js';
+
+export type ControlLevel = 'off' | 'warn' | 'block';
+export const CONTROL_RULES = {
+  'hd.thieu': { label: 'Phiếu mua không có hợp đồng', def: 'off' },
+  'hd.chi-nhanh': { label: 'Chi nhánh lập phiếu ngoài phạm vi hợp đồng', def: 'warn' },
+  'hd.dang-ky': { label: 'Đơn vị chưa đăng ký áp dụng / ngoài thời gian đăng ký', def: 'warn' },
+  'gia.lech': { label: 'Đơn giá lệch giá hợp đồng / lần nhập trước', def: 'warn' },
+  'han-muc': { label: 'Vượt hạn mức (công nợ, mua / kỳ, đặt hàng, giá trị hợp đồng, mỗi giao dịch)', def: 'block' },
+  'doi-tra': { label: 'Trả hàng vượt tỷ lệ đổi trả của hợp đồng', def: 'warn' },
+} as const satisfies Record<string, { label: string; def: ControlLevel }>;
+export type ControlRule = keyof typeof CONTROL_RULES;
+export const CONTROL_LEVELS: Record<ControlLevel, string> = { off: 'Không kiểm', warn: 'Cảnh báo', block: 'Chặn duyệt' };
+
+/** Mức của từng quy tắc; cài đặt cũ requireContract = true → hd.thieu Chặn. */
+export function controlsOf(p: Record<string, unknown>): Record<ControlRule, ControlLevel> {
+  const raw = (p.controls ?? {}) as Partial<Record<string, string>>;
+  const out = {} as Record<ControlRule, ControlLevel>;
+  for (const [k, r] of Object.entries(CONTROL_RULES) as [ControlRule, { def: ControlLevel }][]) {
+    const v = raw[k];
+    out[k] = v === 'off' || v === 'warn' || v === 'block' ? v : k === 'hd.thieu' && p.requireContract ? 'block' : r.def;
+  }
+  return out;
+}
+
+const iso = (v: unknown) => (v ? String(v).slice(0, 10) : null);
+const dmy = (d: string) => d.split('-').reverse().join('/');
+
+/** Điều khoản hợp đồng ở ngày `date` + phiên bản (1 + số phụ lục đã duyệt có hiệu lực ≤ date). */
+export async function contractTermsAt(trx: Db, tenantId: string, code: string, date: string, extra?: Record<string, unknown>) {
+  const x = extra ?? ((await trx.selectFrom('dimensions').select('extra').where('tenant_id', '=', tenantId).where('kind', '=', 'contract').where('code', '=', code).executeTakeFirst())?.extra as Record<string, unknown> | undefined) ?? {};
+  const pls = await trx.selectFrom('contract_appendices').select(['effective_date', 'changes', 'approved_at', 'id']).where('tenant_id', '=', tenantId)
+    .where('contract_code', '=', code).where('status', '=', 'approved').orderBy('approved_at', 'desc').orderBy('id', 'desc').execute();
+  const terms: Record<string, unknown> = { ...x };
+  let sau = 0;
+  for (const p of pls) {
+    if (String(p.effective_date).slice(0, 10) <= date) continue;
+    sau++;
+    for (const c of (Array.isArray(p.changes) ? p.changes : []) as { field: string; old: unknown }[]) {
+      if (c.old === null || c.old === undefined || c.old === '') delete terms[c.field]; else terms[c.field] = c.old;
+    }
+  }
+  return { terms, version: 1 + pls.length - sau, appendicesAfter: sau };
+}
+
+/** Vi phạm phạm vi (chi nhánh, đăng ký áp dụng) của phiếu theo hợp đồng — trả danh sách, không ném lỗi. */
+export async function contractScopeIssues(trx: Db, tenantId: string, doc: { contractCode?: string; docDate: string; branchCode: string; workBranchCode?: string; kind: string; refIds?: string[] }, terms: Record<string, unknown>, obligation: boolean) {
+  const out: { rule: ControlRule; text: string }[] = [];
+  if (!doc.contractCode) return out;
+  const cn = doc.workBranchCode || doc.branchCode;
+  const d = doc.docDate.slice(0, 10);
+  const dsCn = Array.isArray(terms.branchCodes) ? (terms.branchCodes as string[]) : [];
+  if (dsCn.length && !dsCn.includes(cn)) out.push({ rule: 'hd.chi-nhanh', text: `Hợp đồng ${doc.contractCode} chỉ áp dụng cho ${dsCn.join(', ')} — chi nhánh ${cn} ngoài phạm vi` });
+  const dk = await trx.selectFrom('contract_applications').select(['branch_code', 'valid_from', 'valid_to']).where('tenant_id', '=', tenantId).where('contract_code', '=', doc.contractCode).where('status', '=', 'approved').execute();
+  if (dk.length) {
+    const cua = dk.find((r) => r.branch_code === cn);
+    if (!cua) out.push({ rule: 'hd.dang-ky', text: `Chi nhánh ${cn} chưa đăng ký áp dụng hợp đồng ${doc.contractCode} (hoặc chưa được duyệt) — đăng ký ở bước Đăng ký áp dụng của hợp đồng` });
+    else {
+      const tu = iso(cua.valid_from), den = iso(cua.valid_to);
+      if ((tu && d < tu) || (den && d > den && !obligation)) out.push({ rule: 'hd.dang-ky', text: `Chi nhánh ${cn} áp dụng hợp đồng ${doc.contractCode} từ ${tu ? dmy(tu) : '…'} đến ${den ? dmy(den) : '…'} — ngày phiếu ${dmy(d)} ngoài khoảng này` });
+    }
+  }
+  return out;
+}
+
+const CODE: Record<ControlRule, string> = { 'hd.thieu': 'hd_missing', 'hd.chi-nhanh': 'hd_branch', 'hd.dang-ky': 'hd_application', 'gia.lech': 'price', 'han-muc': 'credit', 'doi-tra': 'return_ratio' };
+const MUC = (lv: ControlLevel): Pick<Check, 'level' | 'blocking'> => (lv === 'block' ? { level: 'error', blocking: true } : { level: 'warn', blocking: false });
+
+/** Kiểm tra của các quy tắc kiểm soát + áp mức cho kiểm tra có sẵn (lệch giá, vượt hạn mức). */
+export function applyControls(checks: Check[], ctl: Record<ControlRule, ControlLevel>, issues: { rule: ControlRule; text: string }[]): Check[] {
+  let out = checks;
+  // Lệch giá: Không kiểm → bỏ; Cảnh báo → như cũ (đỏ khi lệch gấp đôi, không chặn); Chặn → chặn duyệt.
+  const gia = ctl['gia.lech'];
+  if (gia === 'off') out = out.filter((c) => c.code !== 'price_fixed' && c.code !== 'price_last');
+  else if (gia === 'block') out = out.map((c) => (c.code === 'price_fixed' || c.code === 'price_last' ? { ...c, level: 'error' as const, blocking: true } : c));
+  // Vượt hạn mức: Chặn → như cũ (duyệt ngoại lệ); Cảnh báo → không chặn; Không kiểm → bỏ.
+  const hm = ctl['han-muc'];
+  if (hm === 'off') out = out.filter((c) => c.code !== 'credit_exceeded' && c.code !== 'credit_near');
+  else if (hm === 'warn') out = out.map((c) => (c.code === 'credit_exceeded' ? { ...c, level: 'warn' as const, blocking: false } : c));
+  for (const i of issues) {
+    const lv = ctl[i.rule];
+    if (lv !== 'off') out.push({ ...MUC(lv), code: CODE[i.rule], text: `${i.text}${lv === 'block' ? '' : ' (cảnh báo — quy tắc kiểm soát ở Cài đặt mua hàng)'}` });
+  }
+  return out;
+}
+
+/** Mã kiểm tra thuộc quy tắc kiểm soát — ghi Validation Log khi lưu phiếu. */
+export const CONTROL_CHECK_CODES = new Set(['hd_missing', 'hd_branch', 'hd_application', 'return_ratio', 'price_fixed', 'price_last', 'credit_exceeded']);
+
+// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.3 tài liệu 30: RÀ SOÁT TRƯỚC CHUYỂN ĐỔI — phiếu mua (chưa huỷ) trong kỳ vi phạm từng quy tắc kiểm soát,
+// kèm nguyên nhân; chỉ đọc, không sửa dữ liệu lịch sử. Phạm vi / đăng ký tính lại từ dữ liệu hiện tại; lệch giá, vượt hạn mức, đổi trả lấy từ
+// kiểm tra đã lưu trên phiếu (lần ghi gần nhất) (đóng góp)
+export async function contractAudit(trx: Db, tenantId: string, docs: StoredDoc[], ctl: Record<ControlRule, ControlLevel>, f: { from: string; to: string; partnerCode?: string; branchCodes?: string[] }) {
+  const ds = docs.filter((d) => d.status !== 'cancelled' && d.partnerCode && d.kind !== 'gift_out' && d.docDate >= f.from && d.docDate <= f.to
+    && (!f.partnerCode || d.partnerCode === f.partnerCode) && (!f.branchCodes?.length || f.branchCodes.includes(d.workBranchCode ?? d.branchCode)));
+  const codes = [...new Set(ds.map((d) => d.contractCode).filter((c): c is string => Boolean(c)))];
+  const hd = new Map((codes.length ? await trx.selectFrom('dimensions').select(['code', 'extra']).where('tenant_id', '=', tenantId).where('kind', '=', 'contract').where('code', 'in', codes).execute() : [])
+    .map((r) => [r.code, (r.extra ?? {}) as Record<string, unknown>]));
+  const dk = codes.length ? await trx.selectFrom('contract_applications').select(['contract_code', 'branch_code', 'valid_from', 'valid_to']).where('tenant_id', '=', tenantId)
+    .where('contract_code', 'in', codes).where('status', '=', 'approved').execute() : [];
+  const rows: { rule: ControlRule; id: string; docNo: string; kind: string; docDate: string; branchCode: string; partnerCode: string; contractCode: string; status: string; total: number; reason: string }[] = [];
+  const add = (rule: ControlRule, d: StoredDoc, reason: string) => rows.push({ rule, id: d.id, docNo: d.docNo, kind: d.kind, docDate: d.docDate, branchCode: d.workBranchCode ?? d.branchCode, partnerCode: d.partnerCode, contractCode: d.contractCode ?? '', status: d.status, total: d.totals?.total ?? 0, reason });
+  const CODE_RULE: Record<string, ControlRule> = { price_fixed: 'gia.lech', price_last: 'gia.lech', credit_exceeded: 'han-muc', return_ratio: 'doi-tra' };
+  for (const d of ds) {
+    if (!d.contractCode) add('hd.thieu', d, 'Không có hợp đồng');
+    else {
+      const x = hd.get(d.contractCode);
+      if (!x) add('hd.thieu', d, `Hợp đồng ${d.contractCode} không còn trong danh mục`);
+      else {
+        const cn = d.workBranchCode ?? d.branchCode;
+        const dsCn = Array.isArray(x.branchCodes) ? (x.branchCodes as string[]) : [];
+        if (dsCn.length && !dsCn.includes(cn)) add('hd.chi-nhanh', d, `Hợp đồng chỉ áp dụng ${dsCn.join(', ')}, phiếu ở ${cn}`);
+        const cua = dk.filter((r) => r.contract_code === d.contractCode);
+        if (cua.length) {
+          const r = cua.find((y) => y.branch_code === cn);
+          const tu = iso(r?.valid_from), den = iso(r?.valid_to);
+          if (!r) add('hd.dang-ky', d, `${cn} chưa đăng ký áp dụng (hợp đồng có ${cua.length} đơn vị đăng ký)`);
+          else if ((tu && d.docDate < tu) || (den && d.docDate > den)) add('hd.dang-ky', d, `Ngày phiếu ngoài thời gian đăng ký ${tu ? dmy(tu) : '…'} → ${den ? dmy(den) : '…'}`);
+        }
+      }
+    }
+    const seen = new Set<ControlRule>();
+    for (const c of d.checks ?? []) {
+      const rule = CODE_RULE[c.code];
+      if (rule && !seen.has(rule) && c.level !== 'info') { seen.add(rule); add(rule, d, c.text); }
+    }
+  }
+  const rules = (Object.entries(CONTROL_RULES) as [ControlRule, { label: string }][]).map(([rule, r]) => ({ rule, label: r.label, level: ctl[rule], count: rows.filter((x) => x.rule === rule).length }));
+  return { rules, rows, total: ds.length };
+}

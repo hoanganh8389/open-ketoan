@@ -151,6 +151,45 @@ Giữ khung ERP: thanh trái, thẻ, mã màn, màu, Inter 13px. Nguyên tắc: 
 | Hồ sơ NCC / mặt hàng | Đọc cùng dữ liệu hợp đồng, giá mua (`supplier_products`), chính sách — không nguồn khai riêng | — |
 
 
+### GĐ6.3 — Kiểm soát 3 mức, mua lẻ theo khung, rà soát trước chuyển đổi (chốt 29/11/2026)
+
+<!-- [2026-11-29 Nguyễn Văn Thủy] HD — theo hướng đã chốt sau GĐ6.1 (đóng góp) -->
+
+**Thứ tự triển khai:** rà soát → chuẩn hoá dữ liệu → cảnh báo → kiểm soát bắt buộc. Không tự sửa dữ liệu lịch sử.
+
+#### Đánh giá ảnh hưởng (rà code + dữ liệu local 29/11)
+
+| Thay đổi | Đang chạy thế nào | Ảnh hưởng nếu đổi | Cách làm an toàn |
+|---|---|---|---|
+| Kiểm chi nhánh / đăng ký (GĐ6) | **Có hiệu lực ngay**, chặn lúc ghi phiếu | Hợp đồng ghi chi nhánh cho có → shop bị chặn bất ngờ. Local: 1/8 hợp đồng mua có danh sách chi nhánh, 0 phiếu sai | Chuyển thành quy tắc kiểm soát, mặc định **Cảnh báo**; phiếu luôn ghi được Nháp, chỉ mức Chặn mới chặn **duyệt** |
+| Thiếu hợp đồng (công tắc GĐ6) | Tắt | Local: 71/75 phiếu mua chưa có hợp đồng | Gộp vào quy tắc kiểm soát, mặc định **Không kiểm**; bật Cảnh báo khi bắt đầu chuyển đổi |
+| Lệch giá, vượt hạn mức | Đã có: lệch giá cảnh báo / đỏ, vượt hạn mức chặn duyệt (duyệt ngoại lệ) | Đổi mặc định là đổi nghiệp vụ đang chạy | Mặc định giữ **đúng như cũ** (lệch giá: Cảnh báo; vượt hạn mức: Chặn) |
+| Phụ lục theo ngày hiệu lực | Áp lúc duyệt, mọi phiếu thấy giá trị mới | Phiếu trước ngày hiệu lực đang thấy điều khoản mới (sai) | Đọc điều khoản **theo ngày phiếu**: lùi các phụ lục có hiệu lực sau ngày phiếu; phiên bản trên phiếu = 1 + số phụ lục hiệu lực ≤ ngày phiếu |
+| Hồ sơ mua lẻ | GĐ6.1: lập mới phải duyệt | Shop chờ duyệt mỗi lần NCC chưa có hồ sơ | HO khai trước hồ sơ (NCC, đơn vị, thời gian, **hạn mức mỗi giao dịch**, hạn mức theo kỳ qua đăng ký); dùng nhiều lần; vượt khung → duyệt ngoại lệ như vượt hạn mức |
+
+#### Cơ chế kiểm soát 3 mức (MH12, một bảng)
+
+`Không kiểm` · `Cảnh báo` (hiện ở Kiểm tra của phiếu + ghi Validation Log) · `Chặn` (lỗi chặn **duyệt**; phiếu vẫn lưu Nháp). Áp cho quy tắc **nội bộ**:
+
+| Mã | Quy tắc | Mặc định |
+|---|---|---|
+| `hd.thieu` | Phiếu mua không có hợp đồng | Không kiểm |
+| `hd.chi-nhanh` | Chi nhánh lập phiếu ngoài phạm vi hợp đồng | Cảnh báo |
+| `hd.dang-ky` | Đơn vị chưa đăng ký áp dụng / ngoài thời gian đăng ký | Cảnh báo |
+| `gia.lech` | Đơn giá lệch giá hợp đồng / lần nhập trước | Cảnh báo (như cũ) |
+| `han-muc` | Vượt hạn mức (công nợ, mua / kỳ, đặt hàng, giá trị hợp đồng, mỗi giao dịch) | Chặn (như cũ, duyệt ngoại lệ) |
+| `doi-tra` | Trả hàng vượt tỷ lệ đổi trả của hợp đồng | Cảnh báo |
+
+**Không có chế độ bỏ kiểm** cho ràng buộc bắt buộc: quyền, NCC đúng hợp đồng, hợp đồng nháp / chờ duyệt / huỷ / thanh lý, chưa tới hiệu lực, hết hạn với cam kết mới, kho / chi nhánh, số âm, bút toán.
+
+#### Việc
+
+- [x] A. Bảng kiểm soát 3 mức ở MH12 (`settings.purchase.controls`, `kiem-soat-hop-dong.ts`): kiểm chi nhánh / đăng ký / thiếu hợp đồng thành kiểm tra của phiếu (phiếu luôn lưu Nháp, Chặn = chặn duyệt); lệch giá, vượt hạn mức theo mức (mặc định như cũ); tỷ lệ đổi trả mới; vi phạm ghi Validation Log khi lưu phiếu. Công tắc `requireContract` cũ đọc thành `hd.thieu = Chặn`
+- [x] B. `contractTermsAt`: điều khoản ở ngày phiếu = lùi phụ lục hiệu lực sau ngày đó; dùng cho hiệu lực (gia hạn), hạn mức giá trị / mỗi giao dịch, tỷ lệ đổi trả; phiên bản trên phiếu = 1 + số phụ lục hiệu lực ≤ ngày phiếu
+- [x] C. Hồ sơ mua lẻ theo khung: ô **Hạn mức mỗi giao dịch** (mọi hợp đồng mua, đổi bằng phụ lục), HD10 có đăng ký áp dụng theo đơn vị (0191) → hạn mức mua / kỳ, công nợ, đặt hàng; dùng nhiều lần; vượt khung = duyệt ngoại lệ. Chỉ lập + duyệt khi NCC chưa có hồ sơ nào hợp lệ
+- [x] D. **MH36 Rà soát phiếu mua theo hợp đồng** (khuôn báo cáo hợp đồng MH32–35): thẻ số phiếu vi phạm từng quy tắc + mức đang đặt, bấm lọc, lưới phiếu + nguyên nhân, mở phiếu, xuất Excel; chỉ đọc (`GET /purchase/contract-audit`)
+- [ ] Ngưỡng duyệt theo giá trị, sinh đăng ký từ HO: **đã có, để mặc định tắt** — dữ liệu mở rộng được (khung duyệt nhiều cấp của lõi)
+
 ### GĐ7 — Theo dõi thực hiện
 - [ ] Dashboard hợp đồng: giá trị · đã đặt · đã nhận (sau trả) · đã thanh toán · còn phải trả; theo đơn vị; bấm xuống chứng từ
 - [ ] Cảnh báo sắp hết hạn / đến kỳ thanh toán; báo cáo so sánh chính sách giữa các chi nhánh

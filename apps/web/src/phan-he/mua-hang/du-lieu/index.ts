@@ -181,7 +181,7 @@ export interface ContractRow {
   type: string;
   submittedBy: string; submittedAt: string | null; approvedBy: string; approvedAt: string | null; rejectReason: string; cancelReason: string;
   signingUnit: string; owner: string; valueMode: 'estimate' | 'cap'; otherTerms: { title: string; content: string }[]; returnPct: number | null; returnDays: number | null;
-  deposit: number | null; branchCreditMax: number | null; autoRenew: boolean; renewNoticeDays: number | null; custom: Record<string, string>;
+  deposit: number | null; branchCreditMax: number | null; txLimit: number | null; autoRenew: boolean; renewNoticeDays: number | null; custom: Record<string, string>;
   code: string; name: string; partnerCode: string; partnerName: string; signedDate: string | null; startDate: string | null; endDate: string | null;
   status: ContractStatus; statusText: string; branchCodes: string[]; brandCodes: string[]; skus: string[]; value: number | null; paymentTermDays: number | null;
   /** Giá ghi trên văn bản hợp đồng gồm thuế (chỉ để nhập / đối chiếu); giá trị + bảng giá lưu chưa thuế. */
@@ -192,7 +192,7 @@ export interface ContractRow {
 }
 export type ContractInput = Pick<ContractRow, 'type' | 'name' | 'partnerCode' | 'status' | 'branchCodes' | 'brandCodes' | 'skus' | 'note' | 'signerSeller' | 'signerBuyer' | 'deliveryPlace' | 'returnTerms' | 'liquidationNote'
   | 'signingUnit' | 'owner' | 'valueMode' | 'otherTerms' | 'autoRenew' | 'custom'> & {
-  returnPct?: number | null; returnDays?: number | null; deposit?: number | null; branchCreditMax?: number | null; renewNoticeDays?: number | null;
+  returnPct?: number | null; returnDays?: number | null; deposit?: number | null; branchCreditMax?: number | null; txLimit?: number | null; renewNoticeDays?: number | null;
   signedDate?: string | null; startDate?: string | null; endDate?: string | null; value?: number | null; paymentTermDays?: number | null; pricesIncludeVat?: boolean; vatRate?: number | null;
   freightBy: '' | 'seller' | 'buyer'; penaltyPct?: number | null; lateInterestPct?: number | null; liquidatedDate?: string | null;
 };

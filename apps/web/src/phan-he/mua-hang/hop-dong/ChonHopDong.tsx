@@ -22,7 +22,7 @@ export function ChonHopDong({ partnerCode, value, onChange, disabled, style, doc
   /** Ngày phiếu — chọn năm của hồ sơ mua lẻ. */ docDate?: string; /** Phiếu đã lưu trước đây không có hợp đồng (hiện nhãn Lịch sử). */ legacy?: boolean; /** Chi nhánh lập phiếu — chọn hồ sơ mua lẻ đúng phạm vi. */ branchCode?: string;
 }) {
   const hds = useQuery({ queryKey: ['mua-hang', 'contracts', partnerCode, 'purchase'], enabled: Boolean(partnerCode), staleTime: 60_000, queryFn: () => purchaseApi.contracts(partnerCode, 'purchase') }).data ?? [];
-  const batBuoc = Boolean(useQuery({ queryKey: ['mua-hang', 'settings'], queryFn: () => api.get<{ requireContract?: boolean }>(`${P}/settings`), staleTime: 300_000 }).data?.requireContract);
+  const batBuoc = Boolean(useQuery({ queryKey: ['mua-hang', 'settings'], queryFn: () => api.get<{ controls?: Record<string, string> }>(`${P}/settings`), staleTime: 300_000 }).data?.controls?.['hd.thieu'] === 'block');
   const qc = useQueryClient();
   const [ml, setMl] = useState(false);
   const muaLe = async () => {

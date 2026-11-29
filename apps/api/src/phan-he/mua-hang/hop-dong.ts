@@ -19,6 +19,7 @@ import type { Policy, SupplierProduct } from '@bizcity/mua-hang-domain';
 import type { StoredDoc } from './store.js';
 import { CONTRACT_TYPE_DEFAULTS } from '@ketoan/contracts';
 import { APPENDIX_FIELDS, LOCKED_AFTER_APPROVAL } from './phu-luc-hop-dong.js';
+import { contractTermsAt } from './kiem-soat-hop-dong.js';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
 // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ3 tài liệu 30: vòng đời Nháp → Chờ duyệt → Đang hiệu lực (đã duyệt) → Đã thanh lý · Đã huỷ (đóng góp)
@@ -78,6 +79,8 @@ export const contractInput = z.object({
   deposit: z.number().min(0).nullish(),
   // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ5: khung HO — hạn mức công nợ tối đa một đơn vị được đăng ký (đóng góp)
   branchCreditMax: z.number().min(0).nullish(),
+  // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.3: hạn mức MỖI GIAO DỊCH (đơn đặt / phiếu nhập, chưa thuế) — khung hồ sơ mua lẻ; vượt → duyệt ngoại lệ (đóng góp)
+  txLimit: z.number().min(0).nullish(),
   /** Gia hạn: tự gia hạn khi hết hạn; báo trước bao nhiêu ngày. */
   autoRenew: z.boolean().default(false),
   renewNoticeDays: z.number().int().min(0).max(3650).nullish(),
@@ -91,7 +94,7 @@ export interface ContractRow {
   /** Duyệt: người gửi / duyệt / từ chối, lúc nào, lý do từ chối / huỷ. */
   submittedBy: string; submittedAt: string | null; approvedBy: string; approvedAt: string | null; rejectReason: string; cancelReason: string;
   signingUnit: string; owner: string; valueMode: 'estimate' | 'cap'; otherTerms: { title: string; content: string }[]; returnPct: number | null; returnDays: number | null;
-  deposit: number | null; branchCreditMax: number | null; autoRenew: boolean; renewNoticeDays: number | null; custom: Record<string, string>;
+  deposit: number | null; branchCreditMax: number | null; txLimit: number | null; autoRenew: boolean; renewNoticeDays: number | null; custom: Record<string, string>;
   code: string; name: string; partnerCode: string; partnerName: string; signedDate: string | null; startDate: string | null; endDate: string | null;
   status: (typeof CONTRACT_STATUS)[number]; statusText: string; branchCodes: string[]; brandCodes: string[]; skus: string[];
   value: number | null; paymentTermDays: number | null; note: string; createdBy: string;
@@ -152,7 +155,7 @@ export async function listContracts(trx: Db, tenantId: string, f: { partnerCode?
       rejectReason: String(x.rejectReason ?? ''), cancelReason: String(x.cancelReason ?? ''),
       type: String(x.type || 'other'), signingUnit: String(x.signingUnit ?? ''), owner: String(x.owner ?? ''), valueMode: x.valueMode === 'cap' ? 'cap' : 'estimate',
       otherTerms: Array.isArray(x.otherTerms) ? (x.otherTerms as { title: string; content: string }[]) : [], returnPct: num('returnPct'), returnDays: num('returnDays'),
-      deposit: num('deposit'), branchCreditMax: num('branchCreditMax'), autoRenew: x.autoRenew === true, renewNoticeDays: num('renewNoticeDays'),
+      deposit: num('deposit'), branchCreditMax: num('branchCreditMax'), txLimit: num('txLimit'), autoRenew: x.autoRenew === true, renewNoticeDays: num('renewNoticeDays'),
       custom: x.custom && typeof x.custom === 'object' && !Array.isArray(x.custom) ? (x.custom as Record<string, string>) : {},
       code: r.code, name: r.name, partnerCode: String(x.partnerCode ?? ''), partnerName: pName.get(String(x.partnerCode ?? '')) ?? '',
       signedDate: iso(x.signedDate), startDate: iso(x.startDate), endDate, status, statusText: statusText(status, endDate, f.asOf),
@@ -202,7 +205,7 @@ export async function purchaseContractTypes(trx: Db, tenantId: string): Promise<
 export const isObligationDoc = (kind: string, refIds?: readonly string[]) => ['payment', 'return', 'rebate', 'cost'].includes(kind) || (['receipt', 'exchange'].includes(kind) && Boolean(refIds?.length));
 // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6 tài liệu 30: nhận cả hồ sơ mua lẻ (HD10); đơn vị lập phiếu phải thuộc chi nhánh áp dụng / đã đăng ký áp dụng được duyệt (đóng góp)
 // GĐ6.1: hợp đồng HẾT HẠN chỉ chặn cam kết mới (đơn đặt, nhập không theo đơn, ứng trước) — trả tiền, trả hàng, thưởng, chi phí, nhập theo đơn đã đặt vẫn lập được.
-export async function checkContract(trx: Db, tenantId: string, code: string, partnerCode: string, unchanged = false, docDate?: string, branchCode?: string, doc?: { kind: string; refIds?: readonly string[] }) {
+export async function checkContract(trx: Db, tenantId: string, code: string, partnerCode: string, unchanged = false, docDate?: string, doc?: { kind: string; refIds?: readonly string[] }) {
   const c = await trx.selectFrom('dimensions').select(['extra']).where('tenant_id', '=', tenantId).where('kind', '=', 'contract').where('code', '=', code).executeTakeFirst();
   const x = (c?.extra ?? {}) as Record<string, unknown>;
   if (!c || !(await purchaseContractTypes(trx, tenantId)).all.includes(String(x.type ?? ''))) throw Errors.validation(`Hợp đồng ${code} không có trong danh sách hợp đồng mua`);
@@ -212,19 +215,12 @@ export async function checkContract(trx: Db, tenantId: string, code: string, par
   if (x.status === 'cancelled') throw Errors.validation(`Hợp đồng ${code} đã huỷ — không lập chứng từ theo hợp đồng này`);
   if (x.status === 'draft' || x.status === 'pending') throw Errors.validation(`Hợp đồng ${code} ${x.status === 'pending' ? 'đang chờ duyệt' : 'còn là nháp'} — chỉ lập chứng từ theo hợp đồng đã duyệt (mở hợp đồng, Gửi duyệt / Duyệt)`);
   const d = docDate?.slice(0, 10);
-  if (d && iso(x.startDate) && d < iso(x.startDate)!) throw Errors.validation(`Hợp đồng ${code} có hiệu lực từ ${iso(x.startDate)!.split('-').reverse().join('/')} — ngày phiếu ${d.split('-').reverse().join('/')} chưa tới`);
+  // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.3: hiệu lực đọc theo ngày phiếu (phụ lục gia hạn chỉ tính từ ngày hiệu lực của nó). Phạm vi chi nhánh /
+  // đăng ký áp dụng chuyển thành quy tắc kiểm soát 3 mức (kiem-soat-hop-dong.ts) — không chặn lúc ghi nữa (đóng góp)
+  const t = d ? (await contractTermsAt(trx, tenantId, code, d, x)).terms : x;
+  if (d && iso(t.startDate) && d < iso(t.startDate)!) throw Errors.validation(`Hợp đồng ${code} có hiệu lực từ ${iso(t.startDate)!.split('-').reverse().join('/')} — ngày phiếu ${d.split('-').reverse().join('/')} chưa tới`);
   const nghiaVu = doc ? isObligationDoc(doc.kind, doc.refIds) : false;
-  if (d && iso(x.endDate) && d > iso(x.endDate)! && !nghiaVu) throw Errors.validation(`Hợp đồng ${code} đã hết hạn ngày ${iso(x.endDate)!.split('-').reverse().join('/')} — gia hạn bằng phụ lục hoặc dùng hợp đồng khác (trả tiền, trả hàng, nhập theo đơn đã đặt vẫn lập được)`);
-  if (!branchCode) return;
-  const dsCn = Array.isArray(x.branchCodes) ? (x.branchCodes as string[]) : [];
-  if (dsCn.length && !dsCn.includes(branchCode)) throw Errors.validation(`Hợp đồng ${code} chỉ áp dụng cho ${dsCn.join(', ')} — chi nhánh ${branchCode} không lập phiếu theo hợp đồng này`);
-  // Hợp đồng đã có đơn vị đăng ký áp dụng (đã duyệt) → chỉ các đơn vị đó lập phiếu, trong thời gian đăng ký.
-  const dk = await trx.selectFrom('contract_applications').select(['branch_code', 'valid_from', 'valid_to']).where('tenant_id', '=', tenantId).where('contract_code', '=', code).where('status', '=', 'approved').execute();
-  if (!dk.length) return;
-  const cua = dk.find((r) => r.branch_code === branchCode);
-  if (!cua) throw Errors.validation(`Chi nhánh ${branchCode} chưa đăng ký áp dụng hợp đồng ${code} (hoặc chưa được duyệt) — đăng ký ở bước Đăng ký áp dụng của hợp đồng`);
-  const tu = iso(cua.valid_from), den = iso(cua.valid_to);
-  if (d && ((tu && d < tu) || (den && d > den && !nghiaVu))) throw Errors.validation(`Chi nhánh ${branchCode} áp dụng hợp đồng ${code} từ ${tu ? tu.split('-').reverse().join('/') : '…'} đến ${den ? den.split('-').reverse().join('/') : '…'} — ngày phiếu ngoài khoảng này`);
+  if (d && iso(t.endDate) && d > iso(t.endDate)! && !nghiaVu) throw Errors.validation(`Hợp đồng ${code} đã hết hạn ngày ${iso(t.endDate)!.split('-').reverse().join('/')} — gia hạn bằng phụ lục hoặc dùng hợp đồng khác (trả tiền, trả hàng, nhập theo đơn đã đặt vẫn lập được)`);
 }
 
 // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6 tài liệu 30: HỒ SƠ MUA LẺ (HD10) — giao dịch không có hợp đồng khung vẫn có "hợp đồng" làm gốc (đóng góp)
@@ -298,7 +294,7 @@ export async function saveContract(trx: Db, tenantId: string, actorName: string,
     penaltyPct: b.penaltyPct ?? undefined, lateInterestPct: b.lateInterestPct ?? undefined,
     liquidatedDate: b.status === 'liquidated' ? (b.liquidatedDate ?? undefined) : undefined, liquidationNote: b.status === 'liquidated' ? b.liquidationNote : undefined,
     signingUnit: b.signingUnit, owner: b.owner, valueMode: b.valueMode === 'cap' ? 'cap' : undefined, otherTerms: b.otherTerms.length ? b.otherTerms : undefined,
-    returnPct: b.returnPct ?? undefined, returnDays: b.returnDays ?? undefined, deposit: b.deposit ?? undefined, branchCreditMax: b.branchCreditMax ?? undefined, autoRenew: b.autoRenew || undefined, renewNoticeDays: b.renewNoticeDays ?? undefined,
+    returnPct: b.returnPct ?? undefined, returnDays: b.returnDays ?? undefined, deposit: b.deposit ?? undefined, branchCreditMax: b.branchCreditMax ?? undefined, txLimit: b.txLimit ?? undefined, autoRenew: b.autoRenew || undefined, renewNoticeDays: b.renewNoticeDays ?? undefined,
     custom: Object.keys(b.custom).filter((k) => b.custom[k]?.trim()).length ? Object.fromEntries(Object.entries(b.custom).filter(([, v]) => v?.trim())) : undefined,
     createdBy: (old.createdBy as string | undefined) ?? actorName,
     // [2026-11-19 Nguyễn Văn Thủy] thời gian tạo / sửa, người sửa lần cuối (đóng góp)
@@ -323,7 +319,7 @@ const LABEL: Record<string, string> = {
   skus: 'Mặt hàng', value: 'Giá trị (chưa thuế)', pricesIncludeVat: 'Giá ghi gồm thuế', vatRate: 'Thuế suất quy đổi %', signerSeller: 'Người ký bên bán', signerBuyer: 'Người ký bên mua', deliveryPlace: 'Địa điểm giao', freightBy: 'Chi phí vận chuyển', returnTerms: 'Đổi trả',
   penaltyPct: 'Phạt vi phạm %', lateInterestPct: 'Lãi chậm trả %', liquidatedDate: 'Ngày thanh lý', liquidationNote: 'Ghi chú thanh lý',
   signingUnit: 'Đơn vị ký', owner: 'Người phụ trách', valueMode: 'Kiểu giá trị', otherTerms: 'Điều khoản khác', returnPct: 'Đổi trả tối đa %', returnDays: 'Đổi trả trong (ngày)',
-  deposit: 'Tiền cọc', branchCreditMax: 'Hạn mức tối đa mỗi đơn vị', autoRenew: 'Tự gia hạn', renewNoticeDays: 'Báo trước gia hạn (ngày)', custom: 'Thông tin riêng',
+  deposit: 'Tiền cọc', branchCreditMax: 'Hạn mức tối đa mỗi đơn vị', txLimit: 'Hạn mức mỗi giao dịch', autoRenew: 'Tự gia hạn', renewNoticeDays: 'Báo trước gia hạn (ngày)', custom: 'Thông tin riêng',
 };
 const text = (k: string, v: unknown) => (v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length) ? '—'
   : k === 'status' ? statusText(v as ContractRow['status'], null, '9999-12-31') : k === 'pricesIncludeVat' ? (v ? 'Có' : 'Không') : k === 'freightBy' ? (v === 'seller' ? 'Bên bán chịu' : v === 'buyer' ? 'Bên mua chịu' : String(v))

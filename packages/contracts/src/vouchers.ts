@@ -169,7 +169,7 @@ export const CONTRACT_TYPE_DEFAULTS: { code: string; name: string; flags: Contra
   { code: 'marketing', name: 'Truyền thông, marketing', flags: F('HD07', 'expense', 'supplier', { hasSchedule: true, docs: ['Nghiệm thu', 'Hoá đơn', 'Thanh toán'], fields: ['Kênh', 'KPI', 'Ngân sách'] }) },
   { code: 'ecommerce', name: 'Sàn TMĐT, Ecom, livestream', flags: F('HD08', 'sale', 'platform', { hasSchedule: true, hasApplications: true, docs: ['Đối soát doanh thu', 'Phí sàn', 'Thu tiền sàn'], fields: ['Nền tảng', 'Gian hàng', 'Phí / hoa hồng (%)', 'Kỳ đối soát'] }) },
   { code: 'asset_service', name: 'Mua tài sản, công cụ dụng cụ', flags: F('HD09', 'expense', 'supplier', { hasItems: true, docs: ['Nhập tài sản', 'Bàn giao', 'Thanh toán'], fields: ['Bảo hành (tháng)'] }) },
-  { code: 'retail', name: 'Mua lẻ, phát sinh', flags: F('HD10', 'purchase', 'supplier', { isRecord: true, docs: ['Nhập mua', 'Chi phí', 'Thanh toán'], fields: ['Căn cứ giao dịch'] }) },
+  { code: 'retail', name: 'Mua lẻ, phát sinh', flags: F('HD10', 'purchase', 'supplier', { isRecord: true, hasApplications: true, docs: ['Nhập mua', 'Chi phí', 'Thanh toán'], fields: ['Căn cứ giao dịch'] }) },
   { code: 'partnership', name: 'Hợp tác kinh doanh', flags: F('HD11', 'internal', 'any', { hasSchedule: true, hasApplications: true, docs: ['Đối soát', 'Quyết toán', 'Thu / chi tiền'], fields: ['Tỷ lệ phân chia (%)'] }) },
   { code: 'credit', name: 'Tín dụng, vay', flags: F('HD12', 'finance', 'any', { hasSchedule: true, docs: ['Giải ngân', 'Trả lãi', 'Trả gốc'], fields: ['Hạn mức', 'Lãi suất (%/năm)'] }) },
   { code: 'other', name: 'Khác', flags: F('HD99', 'internal', 'any', { docs: [], fields: [] }) },

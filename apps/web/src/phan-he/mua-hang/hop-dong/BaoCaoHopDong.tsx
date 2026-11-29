@@ -298,3 +298,50 @@ export function ThucHienHopDongPage() {
     </>
   );
 }
+
+/* ------------------------------------------------------------------ MH36 */
+// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.3 tài liệu 30: RÀ SOÁT TRƯỚC CHUYỂN ĐỔI — phiếu mua vi phạm từng quy tắc kiểm soát hợp đồng, nguyên nhân,
+// mở phiếu; chỉ xem (không sửa dữ liệu lịch sử). Thứ tự: rà soát → chuẩn hoá dữ liệu → Cảnh báo → Chặn (đóng góp)
+interface RsRule { rule: string; label: string; level: string; count: number }
+interface RsRow { rule: string; id: string; docNo: string; kind: string; docDate: string; branchCode: string; partnerCode: string; contractCode: string; status: string; total: number; reason: string }
+const MUC: Record<string, [string, string]> = { off: ['Không kiểm', 'badge-gray'], warn: ['Cảnh báo', 'badge-warn'], block: ['Chặn duyệt', 'badge-bad'] };
+export function RaSoatHopDongPage() {
+  const navigate = useNavigate();
+  const names = useNames();
+  const f = useBoLoc();
+  const [rule, setRule] = useState('');
+  const q = useQuery({ queryKey: ['mua-hang', 'contract-audit', f.thamSo], queryFn: () => api.get<{ rules: RsRule[]; rows: RsRow[]; total: number }>(`${P}/contract-audit`, f.thamSo) });
+  const rows = (q.data?.rows ?? []).filter((r) => !rule || r.rule === rule);
+  const nhan = Object.fromEntries((q.data?.rules ?? []).map((r) => [r.rule, r.label]));
+  const cols: Column<RsRow>[] = [
+    { key: 'rule', header: 'Quy tắc', width: 220, value: (r) => nhan[r.rule] ?? r.rule },
+    { key: 'docNo', header: 'Số phiếu', width: 120, render: (r) => <a href="#" className="mono" onClick={(e) => { e.preventDefault(); navigate(`/mua-hang/tong-hop?mo=${encodeURIComponent(r.id)}`); }}>{r.docNo}</a> },
+    { key: 'docDate', header: 'Ngày', width: 90, value: (r) => dmy(r.docDate) },
+    { key: 'branchCode', header: 'Chi nhánh', width: 90 },
+    { key: 'partnerCode', header: 'Nhà cung cấp', width: 200, value: (r) => names.partnerName(r.partnerCode) },
+    { key: 'contractCode', header: 'Hợp đồng', width: 130, value: (r) => r.contractCode || '—' },
+    { key: 'total', header: 'Tổng tiền', type: 'money', width: 120, sum: true },
+    { key: 'reason', header: 'Nguyên nhân', width: 380 },
+  ];
+  return (
+    <>
+      <PageHeader title="Rà soát phiếu mua theo hợp đồng" code="MH36" helpKey="mua-hang-bao-cao-hop-dong" subtitle="Phiếu vi phạm từng quy tắc kiểm soát — rà soát, chuẩn hoá dữ liệu rồi mới đổi mức ở Cài đặt mua hàng (MH12). Chỉ xem, không sửa dữ liệu cũ" />
+      {f.khung({}, <div className="card">
+        {f.bar()}
+        <ErrorBox error={q.error ? errorText(q.error) : null} />
+        {q.isLoading ? <Loading /> : <>
+          <div className="kpi-row" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
+            {(q.data?.rules ?? []).map((r) => (
+              <button key={r.rule} type="button" className={`card kpi${rule === r.rule ? ' active' : ''}`} style={{ textAlign: 'left', cursor: 'pointer', minWidth: 170, outline: rule === r.rule ? '2px solid var(--nav)' : undefined }} title={`${r.label} — mức hiện tại: ${MUC[r.level]?.[0] ?? r.level}. Bấm để lọc`} onClick={() => setRule(rule === r.rule ? '' : r.rule)}>
+                <div className="label">{r.label}</div>
+                <div className={`value ${r.count ? 'mh-bad' : 'mh-ok'}`}>{r.count.toLocaleString('vi-VN')}</div>
+                <span className={`badge ${MUC[r.level]?.[1] ?? ''}`}>{MUC[r.level]?.[0] ?? r.level}</span>
+              </button>))}
+          </div>
+          <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>Đã rà {q.data?.total.toLocaleString('vi-VN')} phiếu mua (chưa huỷ) trong kỳ{rule ? ` · đang lọc: ${nhan[rule]}` : ''}</div>
+          <DataGrid storageKey="mh36" rows={rows} rowKey={(r, i) => `${r.rule}-${r.id}-${i}`} columns={cols} footerLabel="Cộng" exportName="ra-soat-phieu-mua-theo-hop-dong" exportTitle="RÀ SOÁT PHIẾU MUA THEO HỢP ĐỒNG" emptyText="Không có phiếu vi phạm trong kỳ" />
+        </>}
+      </div>)}
+    </>
+  );
+}
