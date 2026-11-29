@@ -207,9 +207,20 @@ export type CrossShopPolicy = { enabled: boolean; offShops: readonly string[] };
 export const acceptsOtherShop = (policy: CrossShopPolicy | undefined, branchCode: string): boolean =>
   !policy || (policy.enabled && !policy.offShops.includes(branchCode));
 
-/** Câu báo khi cửa hàng nhận không nhận trả / đổi hàng shop khác (NT-BH-070 T3, câu Hoàng chốt 29/11). */
-export const crossShopOffMessage = (orderBranch: string) =>
-  `Đơn mua ở ${orderBranch} — cửa hàng này không nhận trả / đổi hàng của cửa hàng khác, mời khách ra ${orderBranch}`;
+// [2026-11-29 05:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-070 H2 / H3 (Hoàng chốt 29/11): bị chặn thì gửi yêu cầu trả / đổi khác shop chờ kế toán trưởng duyệt; câu kèm tên shop (đóng góp)
+/**
+ * Câu báo khi cửa hàng nhận không nhận trả / đổi hàng shop khác (NT-BH-070 T3 + H2): nêu shop bán gốc (mã, kèm tên nếu có) và hướng dẫn
+ * gửi yêu cầu trả / đổi khác shop (kế toán trưởng duyệt xong thì trả / đổi được đúng đơn đó, một lần).
+ */
+export const crossShopOffMessage = (orderBranch: string, orderBranchName?: string) => {
+  const shop = orderBranchName && orderBranchName !== orderBranch ? `${orderBranch} (${orderBranchName})` : orderBranch;
+  return `Đơn mua ở ${shop} — cửa hàng này không nhận trả / đổi hàng của cửa hàng khác, mời khách ra ${orderBranch}`
+    + ' hoặc bấm "Gửi yêu cầu trả / đổi khác shop" chờ kế toán trưởng duyệt';
+};
+
+/** Problem chặn vì công tắc trả / đổi khác shop (NT-BH-070) — gửi yêu cầu duyệt được. */
+export const isCrossShopOff = (p: OrderProblem | null | undefined): boolean =>
+  p?.reason === 'POS_RETURN_OTHER_SHOP' && (p.details as { cause?: string } | undefined)?.cause === 'CROSS_SHOP_OFF';
 
 /** Khoá `bizcity.pos.return_cross_shop_off_shops`: mảng mã cửa hàng → bỏ phần tử lạ / trùng, xếp theo mã. */
 export function parseShopList(v: unknown): string[] {
@@ -229,12 +240,15 @@ export function parseShopList(v: unknown): string[] {
  * NT-BH-070: `cross` = luật BH17 — công tắc tắt / cửa hàng nhận nằm trong danh sách không nhận → cause CROSS_SHOP_OFF (xét trước MST).
  */
 export function otherShopProblem(
-  orderBranch: string, orderTax: string | undefined, hereBranch: string, hereTax: string | undefined, cross?: CrossShopPolicy,
+  orderBranch: string, orderTax: string | undefined, hereBranch: string, hereTax: string | undefined, cross?: CrossShopPolicy, orderBranchName?: string,
 ): OrderProblem | null {
   if (orderBranch === hereBranch) return null;
   if (!acceptsOtherShop(cross, hereBranch)) {
-    return { kind: 'conflict', reason: 'POS_RETURN_OTHER_SHOP', message: crossShopOffMessage(orderBranch),
-      details: { orderBranch, cause: 'CROSS_SHOP_OFF', branch: hereBranch, scope: cross?.enabled ? 'shop' : 'all' } };
+    return { kind: 'conflict', reason: 'POS_RETURN_OTHER_SHOP', message: crossShopOffMessage(orderBranch, orderBranchName),
+      details: {
+        orderBranch, ...(orderBranchName ? { orderBranchName } : {}), cause: 'CROSS_SHOP_OFF', branch: hereBranch, scope: cross?.enabled ? 'shop' : 'all',
+        approvable: true,
+      } };
   }
   const a = (orderTax ?? '').trim();
   const b = (hereTax ?? '').trim();
@@ -292,7 +306,7 @@ export type ReturnInput = {
    * buyerTaxCode: MST người mua hoá đơn của đơn lúc trả (khác rỗng → chặn, NT-BH-024 Q1). branchTaxCode: MST chi nhánh đã bán (danh mục
    * chi nhánh) — trả ở cửa hàng khác chỉ khi hai cửa hàng cùng MST (NT-BH-030 Q1).
    */
-  order: { status: string; branchCode: string; businessDate: string; buyerTaxCode?: string; branchTaxCode?: string };
+  order: { status: string; branchCode: string; businessDate: string; buyerTaxCode?: string; branchTaxCode?: string; branchName?: string };
   lines: readonly SoldLine[];
   done: ReadonlyMap<string, ReturnedSoFar>;
   branchCode: string;
@@ -300,6 +314,8 @@ export type ReturnInput = {
   branchTaxCode?: string;
   /** NT-BH-070: luật trả / đổi hàng khác shop ở BH17; không truyền = nhận (như NT-BH-030). */
   crossShop?: CrossShopPolicy;
+  /** NT-BH-070 H2: đã có yêu cầu trả / đổi khác shop được duyệt cho đúng đơn × cửa hàng này (máy chủ đã kiểm) → bỏ qua công tắc (vẫn xét MST). */
+  crossApproved?: boolean;
   today: string;
   /** Hạn trả không cần duyệt của cửa hàng nhận (NT-BH-030 Q3: mặc định công ty, khai riêng từng shop). */
   days: number;
@@ -342,7 +358,7 @@ const fail = (kind: OrderProblem['kind'], reason: string, message: string, detai
 export function computeReturn(input: ReturnInput): ComputedReturn | { problem: OrderProblem } {
   const { draft, order, lines, done } = input;
   if (order.status !== 'completed') return fail('conflict', 'POS_ORDER_NOT_RETURNABLE', 'Chỉ trả hàng của đơn đã hoàn tất');
-  const other = otherShopProblem(order.branchCode, order.branchTaxCode, input.branchCode, input.branchTaxCode, input.crossShop);
+  const other = otherShopProblem(order.branchCode, order.branchTaxCode, input.branchCode, input.branchTaxCode, input.crossApproved ? undefined : input.crossShop, order.branchName);
   if (other) return { problem: other };
   // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-024 Q1: đơn có người mua hoá đơn kèm MST coi là đã xuất hoá đơn → máy bán không trả / đổi (đóng góp)
   const taxCode = order.buyerTaxCode?.trim() ?? '';

@@ -14,7 +14,11 @@ type Row = {
   id: string; orderCode: string; orderBranchCode: string; orderDate: string; branchCode: string; status: Status; customer: { name: string; phone: string };
   lines: Line[]; refundTotal: number; reason: string; note: string; deadline: string; requestedByName: string; requestedBy: string; requestedAt: string;
   decidedByName: string; decidedAt: string | null; decisionNote: string; rejectReason: string; log: LogRow[];
+  /** NT-BH-070 H2: cross_shop = yêu cầu trả / đổi khác shop (có thể kèm quá hạn); late = trả quá hạn. */
+  kind?: 'cross_shop' | 'late'; late?: boolean;
 };
+// [2026-11-29 05:20 PM Võ Hoàng] NGHIEM-THU — NT-BH-070 H2: cột Loại yêu cầu (trả quá hạn / trả, đổi khác shop) (đóng góp)
+const kindText = (r: Row) => (r.kind === 'cross_shop' ? (r.late ? 'Khác shop + quá hạn' : 'Trả / đổi khác shop') : 'Trả quá hạn');
 
 const STATUS: Record<Status, { label: string; tone: string }> = {
   pending: { label: 'Chờ duyệt', tone: 'warn' }, approved: { label: 'Đã duyệt', tone: 'ok' }, rejected: { label: 'Bị từ chối', tone: 'bad' }, used: { label: 'Đã lập phiếu trả', tone: 'gray' },
@@ -24,6 +28,7 @@ const LOG: Record<string, string> = { submit: 'Gửi yêu cầu', approve: 'Duy�
 const cols: GridColumn<Row>[] = [
   { key: 'requestedAt', header: 'Gửi lúc', width: 110, value: (r) => r.requestedAt, render: (r) => time(r.requestedAt) },
   { key: 'status', header: 'Trạng thái', width: 120, value: (r) => STATUS[r.status].label, render: (r) => <Badge map={STATUS} value={r.status} /> },
+  { key: 'kind', header: 'Loại', width: 140, value: kindText },
   { key: 'branchCode', header: 'Cửa hàng nhận', type: 'code', width: 100 },
   { key: 'orderCode', header: 'Đơn gốc', type: 'code', width: 130 },
   { key: 'orderBranchCode', header: 'Cửa hàng bán', type: 'code', width: 100 },

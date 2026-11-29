@@ -1,7 +1,7 @@
 // [2026-11-29 03:35 PM Võ Hoàng] NGHIEM-THU — NT-BH-070 công tắc trả / đổi hàng khác shop: hàm thuần + đọc khoá cài đặt (không CSDL) (đóng góp)
 // T1: công tắc chung + danh sách shop không nhận; T2: một luật cho trả và đổi; T3: chặn hẳn, câu nêu shop bán gốc.
 import { describe, expect, it } from 'vitest';
-import { acceptsOtherShop, computeReturn, crossShopOffMessage, otherShopProblem, parseShopList, type ReturnInput, type SoldLine } from '../api/domain/returns.js';
+import { acceptsOtherShop, computeReturn, crossShopOffMessage, isCrossShopOff, otherShopProblem, parseShopList, type ReturnInput, type SoldLine } from '../api/domain/returns.js';
 import { POS_SETTING_KEYS, crossShopPolicy, posSettings } from '../api/settings.js';
 
 const TA: SoldLine = { lineId: 'l2', sku: 'TA01', name: 'Tã quần L', unitName: 'Gói', unitRatio: 1, soldQty: 1, net: 195_455, tax: 19_545, taxRate: 10, taxCode: 'R10', itemId: null, isGift: false };
@@ -16,7 +16,7 @@ const problem = (r: ReturnType<typeof computeReturn>) => ('problem' in r ? r.pro
 const ON = { enabled: true, offShops: [] };
 const CN03_OFF = { enabled: true, offShops: ['CN03'] };
 const OFF = { enabled: false, offShops: [] };
-const MSG = 'Đơn mua ở CN01 — cửa hàng này không nhận trả / đổi hàng của cửa hàng khác, mời khách ra CN01';
+const MSG = 'Đơn mua ở CN01 — cửa hàng này không nhận trả / đổi hàng của cửa hàng khác, mời khách ra CN01 hoặc bấm "Gửi yêu cầu trả / đổi khác shop" chờ kế toán trưởng duyệt';
 
 describe('NT-BH-070 T1 — công tắc chung + danh sách shop không nhận', () => {
   it('mặc định (không truyền luật) và Bật + danh sách trống → CN02 trả đơn CN01 được, 215.000', () => {
@@ -66,5 +66,27 @@ describe('NT-BH-070 — đọc khoá cài đặt BH17', () => {
     const s = await posSettings(ctxOf({ [POS_SETTING_KEYS.returnCrossShop]: false, [POS_SETTING_KEYS.returnCrossShopOffShops]: ['CN03', 'CN02'] }));
     expect(s).toMatchObject({ returnCrossShop: false, returnCrossShopOffShops: ['CN02', 'CN03'] });
     expect(POS_SETTING_KEYS).toMatchObject({ returnCrossShop: 'bizcity.pos.return_cross_shop', returnCrossShopOffShops: 'bizcity.pos.return_cross_shop_off_shops' });
+  });
+});
+
+// [2026-11-29 05:25 PM Võ Hoàng] NGHIEM-THU — NT-BH-070 H2 / H3: yêu cầu trả / đổi khác shop đã duyệt bỏ qua công tắc (vẫn xét MST); câu kèm tên shop (đóng góp)
+describe('NT-BH-070 H2 / H3 — yêu cầu trả / đổi khác shop', () => {
+  it('bị chặn → isCrossShopOff, details.approvable; đã duyệt (crossApproved) → lập được 215.000; MST khác vẫn chặn', () => {
+    const p = problem(computeReturn(input({ crossShop: OFF })));
+    expect(isCrossShopOff(p)).toBe(true);
+    expect(p).toMatchObject({ details: { approvable: true } });
+    const ok = computeReturn(input({ crossShop: OFF, crossApproved: true }));
+    if ('problem' in ok) throw new Error(ok.problem.message);
+    expect(ok.refundTotal).toBe(215_000);
+    const tax = problem(computeReturn(input({ branchCode: 'CN04', branchTaxCode: '0100000031', crossShop: OFF, crossApproved: true })));
+    expect(tax).toMatchObject({ details: { cause: 'TAX_CODE_DIFFERENT' } });
+    expect(isCrossShopOff(tax)).toBe(false);
+  });
+  it('H3: có tên cửa hàng bán gốc → "Đơn mua ở CN01 (Cầu Giấy) — …"; tên trùng mã / trống → chỉ mã', () => {
+    const p = problem(computeReturn(input({ crossShop: OFF, order: { status: 'completed', branchCode: 'CN01', businessDate: '2026-11-28', branchTaxCode: MST, branchName: 'Cầu Giấy' } })));
+    expect(p!.message.startsWith('Đơn mua ở CN01 (Cầu Giấy) — cửa hàng này không nhận')).toBe(true);
+    expect(p).toMatchObject({ details: { orderBranchName: 'Cầu Giấy' } });
+    expect(crossShopOffMessage('CN01', 'CN01')).toBe(MSG);
+    expect(crossShopOffMessage('CN01', '')).toBe(MSG);
   });
 });

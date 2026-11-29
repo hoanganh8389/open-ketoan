@@ -171,7 +171,7 @@ export function CaiDatPage() {
           )}
         </Field>
         {/* [2026-11-29 03:20 PM Võ Hoàng] NGHIEM-THU — NT-BH-070: công tắc trả / đổi hàng khác shop + danh sách shop không nhận (đóng góp) */}
-        <Field label="Cho trả / đổi hàng khác shop (cùng MST)" hint={'Bật (mặc định): khách mua ở shop này mang ra shop khác cùng MST chi nhánh trả / đổi được; phiếu trả ghi ở shop nhận (kho, tiền, giảm doanh thu). Tắt: không shop nào nhận — máy bán báo "Đơn mua ở <shop> — … mời khách ra <shop>". Khác MST luôn chặn. Phiếu trả lập tay ở BH11 không bị chặn.'}>
+        <Field label="Cho trả / đổi hàng khác shop (cùng MST)" hint={'Bật (mặc định): khách mua ở shop này mang ra shop khác cùng MST chi nhánh trả / đổi được; phiếu trả ghi ở shop nhận (kho, tiền, giảm doanh thu). Tắt: không shop nào nhận — máy bán báo "Đơn mua ở <shop> — … mời khách ra <shop>". Khác MST luôn chặn. Shop bị chặn: thu ngân gửi yêu cầu trả / đổi khác shop, kế toán trưởng duyệt ở BH14 thì trả / đổi được đúng đơn đó, một lần.'}>
           <label className="row" style={{ gap: 6, alignItems: 'center' }} title="Một công tắc cho cả trả hàng và đổi hàng">
             <input type="checkbox" checked={v.returnCrossShop} disabled={!writable} onChange={(e) => setV({ ...v, returnCrossShop: e.target.checked })} />
             <span>{v.returnCrossShop ? 'Bật — shop cùng MST nhận trả / đổi hàng của nhau' : 'Tắt — chỉ trả / đổi ở shop đã bán'}</span>

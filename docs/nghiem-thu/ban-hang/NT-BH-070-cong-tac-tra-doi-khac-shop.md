@@ -1,4 +1,5 @@
 <!-- [2026-11-29 02:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-070: công tắc cho / không cho trả, đổi hàng khác shop (BH17) + danh sách shop không nhận; báo cáo thêm cột Shop bán gốc (đóng góp) -->
+<!-- [2026-11-29 05:45 PM Võ Hoàng] NGHIEM-THU — NT-BH-070: Hoàng chốt H1–H4 (29/11) — T3 đổi: bị chặn thì gửi yêu cầu trả / đổi khác shop, kế toán trưởng duyệt (đóng góp) -->
 # NT-BH-070 · Công tắc trả / đổi hàng khác shop
 
 | | |
@@ -6,7 +7,7 @@
 | Phân hệ | Bán hàng — module `pos`: BH17 Cài đặt bán hàng, máy bán (hộp Hoàn hàng / Đổi hàng), BH14 Phiếu trả hàng máy POS, BH13 Đơn bán máy POS |
 | Mục được giao | Checklist 28/11 tab Banhang-CTKM dòng 41: "Cấu hình phân quyền: cho phép đổi trả khác shop hoặc không được khác shop" |
 | Ngày tạo | 29/11/2026 |
-| Trạng thái | **Chờ nghiệm thu** — đã chốt 29/11/2026 (Võ Hoàng, T1–T4 ở §4). Chỗ "chọn tạm" ở §6 chờ Hoàng chốt |
+| Trạng thái | **Chờ nghiệm thu** — đã chốt 29/11/2026 (Võ Hoàng): T1–T4 ở §4, H1–H4 ở §6 (T3 đổi theo H2) |
 | Căn cứ | Đề xuất `docs123/docs/module-pos/103-DE-XUAT-GIAO-HANG-POS-CONG-NO-TRA-KHAC-SHOP.md` §3, §4.1 A; NT-BH-030 Q1 (trả khác shop cùng MST, ghi sổ ở shop nhận — chốt 18/11) |
 
 ## 1. Hiện trạng
@@ -26,20 +27,22 @@
    - công tắc **Tắt** → chặn mọi shop;
    - công tắc **Bật** mà shop nhận nằm trong danh sách → chặn shop đó;
    - còn lại → xét MST như NT-BH-030 (khác MST vẫn chặn kể cả khi công tắc bật).
-   Chặn: `POS_RETURN_OTHER_SHOP` cause **`CROSS_SHOP_OFF`** (mã lỗi có sẵn, không thêm mã mới), câu báo **"Đơn mua ở CN01 — cửa hàng này không nhận trả / đổi hàng của cửa hàng khác, mời khách ra CN01"**. Áp ở: còn trả được (`blockers` OTHER_SHOP — máy bán hiện câu và khoá nút), lập phiếu trả, đổi hàng, gửi yêu cầu trả quá hạn.
+   Chặn: `POS_RETURN_OTHER_SHOP` cause **`CROSS_SHOP_OFF`** (mã lỗi có sẵn, không thêm mã mới; `details.approvable = true`), câu báo **"Đơn mua ở CN01 (Chi nhánh 01) — cửa hàng này không nhận trả / đổi hàng của cửa hàng khác, mời khách ra CN01 hoặc bấm "Gửi yêu cầu trả / đổi khác shop" chờ kế toán trưởng duyệt"** (tên lấy ở danh mục chi nhánh, không có thì chỉ mã). Áp ở: còn trả được (`blockers` OTHER_SHOP + `crossShop.needApproval`), lập phiếu trả, đổi hàng.
+   **Yêu cầu trả / đổi khác shop (H2):** thu ngân chọn dòng, ghi lý do, bấm **"Gửi yêu cầu trả / đổi khác shop"** — dùng lại luồng yêu cầu trả quá hạn (`POST /pos/return-approvals`, yêu cầu mang `kind = cross_shop`; các kiểm khác — MST, hoá đơn, số lượng, quà — vẫn phải qua). Người có quyền **Duyệt trả quá hạn** (`pos:return-approve`, mặc định kế toán trưởng) duyệt / từ chối ở BH14 thẻ **Yêu cầu cần duyệt** (cột Loại). Duyệt xong máy bán trả / đổi được **đúng đơn đó, đúng các dòng đã duyệt, một lần** (phiếu kèm `approvalId`; dùng xong yêu cầu thành "đã dùng"). Yêu cầu trả quá hạn thường không dùng được để vượt công tắc. Yêu cầu khác shop đã duyệt phủ cả phần quá hạn (nếu có).
 3. **Khởi động máy bán**: `returnPolicy.crossShop` = `same_shop` khi shop của vé không nhận trả hàng shop khác; còn lại `same_tax_code`.
 4. **Sổ không đổi** (T4): phiếu trả vẫn ghi ở shop nhận (giảm doanh thu, kho, tiền ở shop nhận — NT-BH-030 Q1).
 5. **Báo cáo** (T4):
    - **BH14 Phiếu trả hàng máy POS**: cột **"Shop bán gốc"**; lọc **Shop bán gốc** và **"Chỉ phiếu trả khác shop"**; ô tổng **"Trả khác shop"**; thẻ **"Theo shop bán gốc"** gom phiếu trả theo shop bán gốc × shop nhận (số phiếu, tiền hoàn, thuế giảm) để chấm doanh số theo shop bán.
    - **BH13 Đơn bán máy POS**: cột **"Đã hoàn"** và **"Trả ở shop"** của từng đơn; ô tổng "Đã hoàn" ghi rõ tính theo shop bán gốc (gồm phiếu trả ở shop khác), thêm ô **"Trong đó trả ở shop khác"**.
-6. **BH11** (phiếu trả lập tay của kế toán) **không** bị công tắc này chặn.
+6. **BH11** (phiếu trả lập tay của kế toán) **không** bị công tắc này chặn (H2: không dùng làm ngoại lệ — BH11 chỉ chọn được phiếu bán BH10 cùng cửa hàng làm phiếu gốc).
 
 ## 3. Các bước nghiệm thu (thử trên máy local)
 
 1. CN01, CN02, CN03 cùng MST. Bán 1 đơn ở CN01 (máy bán).
 2. BH17: công tắc Bật, danh sách trống → máy bán CN02 mở hộp Hoàn hàng đơn CN01: hoàn được.
-3. BH17: đánh dấu CN03 (giữ Bật) → máy bán CN02 vẫn hoàn / đổi được; máy bán CN03 hiện "Đơn mua ở CN01 — cửa hàng này không nhận trả / đổi hàng của cửa hàng khác, mời khách ra CN01", nút Hoàn khoá.
+3. BH17: đánh dấu CN03 (giữ Bật) → máy bán CN02 vẫn hoàn / đổi được; máy bán CN03 hiện "Đơn mua ở CN01 (…) — cửa hàng này không nhận trả / đổi hàng của cửa hàng khác, mời khách ra CN01 hoặc bấm "Gửi yêu cầu trả / đổi khác shop" …", không có nút Hoàn / Đổi, có nút **Gửi yêu cầu trả / đổi khác shop**.
 4. BH17: Tắt công tắc → máy bán CN02 cũng bị chặn đúng câu trên (trả và đổi). Máy bán CN01 vẫn hoàn đơn của chính mình.
+4a. Máy bán CN02 gửi yêu cầu trả / đổi khác shop → BH14 thẻ Yêu cầu cần duyệt: Loại "Trả / đổi khác shop", kế toán trưởng Duyệt → máy bán bấm Kiểm tra lại → "Đã duyệt trả / đổi khác shop", Xác nhận hoàn được; mở lại đơn → phải gửi yêu cầu mới.
 5. BH11 vẫn lập / duyệt được phiếu trả.
 6. BH14: có cột Shop bán gốc, lọc theo shop bán gốc, thẻ Theo shop bán gốc. BH13: cột Đã hoàn / Trả ở shop.
 
@@ -49,7 +52,7 @@
 |---|---|---|
 | T1 | Công tắc đặt ở cấp nào? | (a) Một công tắc chung ở BH17, mặc định **Bật** (như hiện nay: cho trả khác shop cùng MST) + danh sách shop **không nhận** trả hàng shop khác (ví dụ khai CN03 → CN02 nhận được, CN03 bị chặn). Tắt công tắc = không shop nào nhận |
 | T2 | Đổi hàng khác shop đi theo cùng công tắc? | (a) Một công tắc cho cả **trả** và **đổi** |
-| T3 | Đã tắt mà khách vẫn mang ra shop khác? | (a) **Chặn hẳn**, câu báo nêu rõ shop bán gốc ("Đơn mua ở CN01 — cửa hàng này không nhận trả / đổi hàng của cửa hàng khác, mời khách ra CN01"). Ngoại lệ: kế toán lập phiếu trả tay ở BH11 (BH11 **không** bị chặn bởi công tắc) |
+| T3 | Đã tắt mà khách vẫn mang ra shop khác? | ~~(a) Chặn hẳn; ngoại lệ BH11~~ → **đổi theo H2 (§6)**: chặn trả / đổi thẳng, câu nêu shop bán gốc kèm hướng dẫn; thu ngân gửi **yêu cầu trả / đổi khác shop**, kế toán trưởng duyệt thì trả / đổi được đơn đó, một lần. BH11 không bị công tắc chặn nhưng không dùng làm ngoại lệ |
 | T4 | Báo cáo của đơn trả khác shop tính cho shop nào? | (a) Sổ giữ nguyên (giảm doanh thu ghi ở shop nhận, chốt 18/11). Báo cáo bán / trả thêm cột **"Shop bán gốc"** + cách xem / lọc theo shop bán gốc để chấm doanh số |
 
 ## 5. Số liệu mong đợi (test)
@@ -60,7 +63,12 @@ Cửa hàng CN01, CN02, CN03 cùng MST; CN04 khác MST. Đơn mẫu ở CN01: SU
 |---|---|---|
 | Mặc định (chưa khai): CN02 trả TA01 của đơn CN01 | Được, phiếu trả 215.000 ở CN02; bootstrap CN02 `crossShop = same_tax_code` | `apps/api/test/nt-bh-070-tra-khac-shop.test.ts` |
 | Bật + danh sách [CN03]: CN02 trả / CN03 trả | CN02 được; CN03 bị chặn 409 `POS_RETURN_OTHER_SHOP` cause `CROSS_SHOP_OFF`, `orderBranch = CN01`, câu "Đơn mua ở CN01 — … mời khách ra CN01"; còn trả được ở CN03: `blockers = [OTHER_SHOP]` cùng câu; bootstrap CN03 `same_shop`, CN02 `same_tax_code`; không sinh chứng từ | như trên |
-| Tắt: CN02 trả / đổi; CN01 trả đơn của chính mình | CN02 trả bị chặn `CROSS_SHOP_OFF`; đổi hàng (`POST /exchanges`) bị chặn, không ghi phiếu trả lẫn đơn mới; yêu cầu trả quá hạn ở CN02 bị chặn; CN01 trả được | như trên |
+| Tắt: CN02 trả / đổi; CN01 trả đơn của chính mình | CN02 trả bị chặn `CROSS_SHOP_OFF` (`approvable`); đổi hàng (`POST /exchanges`) bị chặn, không ghi phiếu trả lẫn đơn mới; CN01 trả được | như trên |
+| H2 — Tắt: CN02 gửi yêu cầu trả TA01 (đơn còn hạn) | 201 `kind = cross_shop`, `late = false`, tiền 215.000; kèm `approvalId` khi chờ duyệt → 409 `POS_RETURN_APPROVAL_STATE` "Yêu cầu trả / đổi khác shop … chưa được duyệt"; gửi lần hai → báo đã có yêu cầu; người gửi tự duyệt → 403 | như trên |
+| H2 — KTT duyệt | Không kèm `approvalId` vẫn chặn; khác dòng → `POS_RETURN_APPROVAL_MISMATCH`; đúng dòng → 201 phiếu trả 215.000 ở CN02 (`approval.note`); dùng lại → `POS_RETURN_APPROVAL_STATE` (đã dùng) | như trên |
+| H2 — đổi hàng | Yêu cầu `doi_tru` 1 hộp SUA400, duyệt → `POST /exchanges` kèm `approvalId` 201: trả 324.000, đơn mới 2 gói tã 430.000 | như trên |
+| H2 — yêu cầu trả quá hạn thường | Duyệt khi công tắc bật; tắt công tắc rồi lập phiếu kèm yêu cầu đó → `POS_RETURN_APPROVAL_MISMATCH` (không vượt công tắc) | như trên |
+| H2 / H3 hàm | `crossApproved` bỏ qua công tắc nhưng vẫn xét MST; câu kèm tên shop "Đơn mua ở CN01 (Cầu Giấy) — …" | `modules/pos/test/tra-khac-shop.test.ts` |
 | Tắt mà shop nhận khác MST (CN04) | Báo `CROSS_SHOP_OFF` (công tắc xét trước MST) | `modules/pos/test/tra-khac-shop.test.ts` |
 | Bật lại, danh sách trống | CN02 trả được như cũ | `apps/api/test/nt-bh-070-tra-khac-shop.test.ts` |
 | BH11 khi công tắc tắt | Lập + duyệt phiếu trả theo phiếu bán gốc được | như trên |
@@ -68,7 +76,16 @@ Cửa hàng CN01, CN02, CN03 cùng MST; CN04 khác MST. Đơn mẫu ở CN01: SU
 | BH13 đơn CN01 đã trả ở CN02 | Đơn có `returned = 215.000`, `returnedAt = ['CN02']`; `meta.sums.returnedOtherShop = 215.000` | như trên |
 | Đọc khoá: giá trị lạ (chuỗi, số) | Công tắc → Bật; danh sách → bỏ phần tử không phải mã cửa hàng, bỏ trùng, xếp theo mã | `modules/pos/test/tra-khac-shop.test.ts` |
 
-## 6. Chọn tạm, chờ Hoàng chốt
+## 6. Đã chốt thêm (29/11/2026, Võ Hoàng)
+
+| Mã | Chốt |
+|---|---|
+| H1 | Giữ: shop không nhận vẫn tra thấy đơn shop cùng MST để hiện câu nêu shop bán gốc / gửi yêu cầu |
+| H2 | **Không** dùng ngoại lệ BH11. **T3 đổi**: shop bị chặn (tắt công tắc hoặc nằm trong danh sách) thì thu ngân bấm **"Gửi yêu cầu trả / đổi khác shop"** — dùng lại luồng duyệt trả quá hạn; kế toán trưởng duyệt xong shop đó trả / đổi được đơn đó (chỉ đơn đó, một lần). Câu báo khi bị chặn nêu shop bán gốc kèm hướng dẫn gửi yêu cầu |
+| H3 | Giữ mã shop, thêm tên cửa hàng khi lấy được (danh mục chi nhánh) |
+| H4 | Hiệu lực ngay như các cài đặt BH17 khác |
+
+Bản chọn tạm trước khi chốt (để tra lại):
 
 | Mã | Chọn tạm | Phương án khác | Lý do chọn |
 |---|---|---|---|
