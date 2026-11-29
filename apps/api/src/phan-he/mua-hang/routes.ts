@@ -36,6 +36,7 @@ import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/
 import { quyenThaoTac } from '../../modules/access/man-hinh.js';
 import { contractDebts, contractDetail, contractInput, listContracts, saveContract, transitionContract } from './hop-dong.js';
 import { APPENDIX_FIELDS, APPENDIX_KINDS, appendixInput, listAppendices, saveAppendix, transitionAppendix } from './phu-luc-hop-dong.js';
+import { CREDIT_PERIODS, applicationInput, listApplications, saveApplication, transitionApplication } from './dang-ky-ap-dung.js';
 import { writeAudit } from '../../core/audit.js';
 import { today } from './reports.js';
 import { traChinhSachTheoMa } from './tra-chinh-sach.js';
@@ -173,6 +174,14 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
   r.get('/api/v1/purchase/contracts/detail', { preHandler: read, schema: { tags, summary: 'Một hợp đồng mua + bảng giá mua, chính sách, chứng từ thuộc hợp đồng', querystring: z.object({ code: z.string().min(1).max(64) }) },
     handler: async (req) => { const a = authOf(req); const ctx = await ctxOf(a.tenantId); return ok(await contractDetail(db, a.tenantId, req.query.code, { asOf: today(), docs: ctx.docs, policies: ctx.policies })); } });
   // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ4 tài liệu 30: phụ lục của một hợp đồng + danh sách trường điều chỉnh được (đóng góp)
+  // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ5 tài liệu 30: đăng ký áp dụng — theo hợp đồng hoặc theo đơn vị; người bị giới hạn chi nhánh chỉ thấy đơn vị của mình (đóng góp)
+  r.get('/api/v1/purchase/contract-applications', { preHandler: read, schema: { tags, summary: 'Đăng ký áp dụng hợp đồng của đơn vị (theo hợp đồng / đơn vị / trạng thái)', querystring: z.object({ contractCode: z.string().max(64).optional(), branchCode: z.string().max(64).optional(), status: z.string().max(20).optional() }) },
+    handler: async (req) => {
+      const a = authOf(req);
+      const scope = (a as { branchScope?: readonly string[] | null }).branchScope ?? null;
+      const branches = req.query.branchCode ? [req.query.branchCode].filter((c) => !scope || scope.includes(c)) : scope;
+      return ok({ rows: await listApplications(db, a.tenantId, { contractCode: req.query.contractCode, branchCodes: branches, status: req.query.status }), periods: CREDIT_PERIODS });
+    } });
   r.get('/api/v1/purchase/contracts/appendices', { preHandler: read, schema: { tags, summary: 'Phụ lục / điều chỉnh của một hợp đồng (mới nhất trước) + trường điều chỉnh được', querystring: z.object({ code: z.string().min(1).max(64) }) },
     handler: async (req) => ok({ rows: await listAppendices(db, authOf(req).tenantId, req.query.code), fields: APPENDIX_FIELDS, kinds: APPENDIX_KINDS }) });
   r.get('/api/v1/purchase/contract-debts', { preHandler: read, schema: { tags, summary: 'Công nợ phải trả theo hợp đồng (sổ TK 331 có mã hợp đồng): tổng hợp đầu kỳ / phát sinh / cuối kỳ; chi tiết từng bút toán, số dư luỹ kế', querystring: z.object({ from: day, to: day, partnerCode: z.string().max(64).optional(), contractCode: z.string().max(64).optional(), detail: z.coerce.boolean().default(false) }) },
@@ -441,6 +450,38 @@ export const routesTsWriteActions: AnyActionDef[] = [
       return { code: out.code };
     },
   }),
+  // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ5 tài liệu 30: đăng ký áp dụng hợp đồng của đơn vị — lập / sửa nháp, Gửi duyệt · HO Duyệt · Từ chối · Huỷ (đóng góp)
+  defineAction({
+    id: 'mua-hang.purchase.contract-application-save', title: 'Lập / sửa đăng ký áp dụng hợp đồng của đơn vị (nháp)', tags,
+    get permission() { return quyenThaoTac('mua-hang.hop-dong', 'sua'); }, effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
+    input: applicationInput, output: anyOut,
+    expose: { http: { method: 'PUT', path: '/api/v1/purchase/contract-applications' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'contract_application', objectId: (i) => `${i.contractCode}/${i.branchCode}` },
+    handler: async (ctx, input) => {
+      const a = ctx.legacyAuth;
+      const out = await sameTx(ctx.data.tx, (trx) => saveApplication(trx, a.tenantId, { id: a.actor, name: a.actorName }, input));
+      await logEvents(a.tenantId, [{ event: 'contract_application_saved', docNo: input.contractCode, user: a.actorName, data: { ...input, id: out.id, warnings: out.warnings.length ? out.warnings : undefined } }]);
+      return out;
+    },
+  }),
+  ...(['submit', 'approve', 'reject', 'cancel'] as const).map((act) => defineAction({
+    id: `mua-hang.purchase.contract-application-${act}`, title: { submit: 'Gửi duyệt đăng ký áp dụng hợp đồng', approve: 'Duyệt đăng ký áp dụng hợp đồng', reject: 'Từ chối đăng ký áp dụng hợp đồng', cancel: 'Huỷ đăng ký áp dụng hợp đồng' }[act], tags,
+    get permission() { return quyenThaoTac('mua-hang.hop-dong', act === 'approve' || act === 'reject' ? 'duyet' : 'sua'); }, effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
+    input: z.object({ reason: z.string().trim().max(500).default('') }).merge(idParamSchema), output: anyOut,
+    expose: { http: { method: 'POST', path: `/api/v1/purchase/contract-applications/:id/${act}` }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'contract_application', objectId: (i) => String(i.id) },
+    handler: async (ctx, input) => {
+      const a = ctx.legacyAuth;
+      const canApprove = (a.permissions as ReadonlySet<string>).has('mua-hang:hop-dong-duyet');
+      const out = await sameTx(ctx.data.tx, async (trx) => {
+        const r = await transitionApplication(trx, a.tenantId, { id: a.actor, name: a.actorName, isOwner: a.role === 'owner', canApprove }, String(input.id), act, input.reason);
+        await writeAudit(trx, { tenantId: a.tenantId, actor: a.actor, action: `contract_application.${act}`, objectType: 'contract_application', objectId: String(input.id), before: { status: r.from }, after: { status: r.to, reason: input.reason || undefined } });
+        return r;
+      });
+      await logEvents(a.tenantId, [{ event: `contract_application_${act}`, docNo: out.contractCode, user: a.actorName, data: { contractCode: out.contractCode, branchCode: out.branchCode, from: out.from, to: out.to, reason: input.reason || undefined } }]);
+      return out;
+    },
+  })),
   // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ4 tài liệu 30: phụ lục hợp đồng — lập / sửa nháp, Gửi duyệt · Duyệt (áp vào hợp đồng) · Từ chối · Huỷ (đóng góp)
   defineAction({
     id: 'mua-hang.purchase.contract-appendix-save', title: 'Lập / sửa phụ lục hợp đồng (nháp)', tags,

@@ -21,6 +21,7 @@ export const APPENDIX_FIELDS: Record<string, { label: string; kieu: Kieu; max?: 
   returnDays: { label: 'Đổi trả trong (ngày)', kieu: 'int' },
   returnTerms: { label: 'Điều kiện đổi trả', kieu: 'text' },
   deposit: { label: 'Tiền đặt cọc', kieu: 'number' },
+  branchCreditMax: { label: 'Hạn mức công nợ tối đa mỗi đơn vị', kieu: 'number' },
   autoRenew: { label: 'Tự gia hạn', kieu: 'bool' },
   renewNoticeDays: { label: 'Báo trước gia hạn (ngày)', kieu: 'int' },
   penaltyPct: { label: 'Phạt vi phạm %', kieu: 'pct', max: 8 },

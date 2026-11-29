@@ -30,6 +30,7 @@ import { LichSu } from '../thanh-phan/LichSu';
 import { useContractTypes, DOI_TAC_LOAI } from '@/features/catalog/hop-dong/loaiHopDong';
 import { KyThanhToan } from './KyThanhToan';
 import { PhuLucHopDong } from './PhuLucHopDong';
+import { DangKyApDung } from './DangKyApDung';
 import '../mua-hang.css';
 
 const badge = (c: ContractRow) => <span className={`badge ${c.statusText === 'Đang hiệu lực' ? 'badge-ok' : c.statusText === 'Hết hạn' || c.status === 'pending' ? 'badge-warn' : c.status === 'cancelled' ? 'badge-bad' : 'badge-gray'}`}>{c.statusText}</span>;
@@ -111,11 +112,11 @@ export function HopDongMuaPage({ embedded, partner, allTypes }: { embedded?: boo
   );
 }
 
-const empty = (partnerCode = '', type = 'goods_supplier'): ContractInput & { code: string } => ({ code: '', type, signingUnit: '', owner: '', valueMode: 'estimate', otherTerms: [], autoRenew: false, custom: {}, returnPct: null, returnDays: null, deposit: null, renewNoticeDays: null,
+const empty = (partnerCode = '', type = 'goods_supplier'): ContractInput & { code: string } => ({ code: '', type, signingUnit: '', owner: '', valueMode: 'estimate', otherTerms: [], autoRenew: false, custom: {}, returnPct: null, returnDays: null, deposit: null, branchCreditMax: null, renewNoticeDays: null,
   name: '', partnerCode, status: 'active', branchCodes: [], brandCodes: [], skus: [], note: '', signedDate: today(), startDate: today(), endDate: null, value: null, pricesIncludeVat: false, vatRate: null,
   signerSeller: '', signerBuyer: '', deliveryPlace: '', freightBy: '', returnTerms: '', penaltyPct: null, lateInterestPct: null, liquidatedDate: null, liquidationNote: '' });
 const fromRow = (c: ContractRow): ContractInput & { code: string } => ({ code: c.code, type: c.type, signingUnit: c.signingUnit, owner: c.owner, valueMode: c.valueMode, otherTerms: c.otherTerms, autoRenew: c.autoRenew, custom: c.custom,
-  returnPct: c.returnPct, returnDays: c.returnDays, deposit: c.deposit, renewNoticeDays: c.renewNoticeDays, name: c.name, partnerCode: c.partnerCode, status: c.status, branchCodes: c.branchCodes, brandCodes: c.brandCodes, skus: c.skus, note: c.note,
+  returnPct: c.returnPct, returnDays: c.returnDays, deposit: c.deposit, branchCreditMax: c.branchCreditMax, renewNoticeDays: c.renewNoticeDays, name: c.name, partnerCode: c.partnerCode, status: c.status, branchCodes: c.branchCodes, brandCodes: c.brandCodes, skus: c.skus, note: c.note,
   signedDate: c.signedDate, startDate: c.startDate, endDate: c.endDate, value: c.value, pricesIncludeVat: c.pricesIncludeVat, vatRate: c.vatRate, signerSeller: c.signerSeller, signerBuyer: c.signerBuyer, deliveryPlace: c.deliveryPlace, freightBy: c.freightBy as ContractInput['freightBy'],
   returnTerms: c.returnTerms, penaltyPct: c.penaltyPct, lateInterestPct: c.lateInterestPct, liquidatedDate: c.liquidatedDate, liquidationNote: c.liquidationNote });
 
@@ -127,8 +128,8 @@ export const hopDongPath = (code: string, buoc?: Buoc, base = MH_BASE) => `${bas
 export const hopDongNhanBanPath = (code: string, base = MH_BASE) => `${base}/chi-tiet?moi=1&nhan-ban=${encodeURIComponent(code)}`;
 export const hopDongMoiPath = (ncc?: string, base = MH_BASE, loai?: string) => `${base}/chi-tiet?moi=1${ncc ? `&ncc=${encodeURIComponent(ncc)}` : ''}${loai ? `&loai=${encodeURIComponent(loai)}` : ''}`;
 
-type Buoc = 'thong-tin' | 'hang-hoa' | 'dieu-khoan' | 'gia' | 'ky-tt' | 'phu-luc' | 'scan' | 'chung-tu';
-const BUOC: [Buoc, string][] = [['thong-tin', 'Thông tin hợp đồng'], ['hang-hoa', 'Hàng hoá theo hợp đồng'], ['dieu-khoan', 'Điều khoản hợp đồng'], ['gia', 'Giá mua và chính sách'], ['ky-tt', 'Kỳ thanh toán'], ['phu-luc', 'Phụ lục, điều chỉnh'], ['scan', 'Tệp, thanh lý và nhật ký'], ['chung-tu', 'Chứng từ và công nợ']];
+type Buoc = 'thong-tin' | 'hang-hoa' | 'dieu-khoan' | 'gia' | 'ky-tt' | 'dang-ky' | 'phu-luc' | 'scan' | 'chung-tu';
+const BUOC: [Buoc, string][] = [['thong-tin', 'Thông tin hợp đồng'], ['hang-hoa', 'Hàng hoá theo hợp đồng'], ['dieu-khoan', 'Điều khoản hợp đồng'], ['gia', 'Giá mua và chính sách'], ['ky-tt', 'Kỳ thanh toán'], ['dang-ky', 'Đăng ký áp dụng của đơn vị'], ['phu-luc', 'Phụ lục, điều chỉnh'], ['scan', 'Tệp, thanh lý và nhật ký'], ['chung-tu', 'Chứng từ và công nợ']];
 /** Bước ghi cùng nút Ghi (thông tin hợp đồng); các bước còn lại tự ghi tại chỗ. */
 const FORM_BUOC: Buoc[] = ['thong-tin', 'hang-hoa', 'dieu-khoan', 'scan'];
 
@@ -180,7 +181,7 @@ function ChiTietHopDong() {
   const doiTac = co?.partnerKind ?? 'supplier';
   const tenDoiTac = doiTac === 'any' ? 'đối tác' : DOI_TAC_LOAI[doiTac].toLowerCase();
   // Bước hiện theo cờ loại: hàng hoá (dòng mặt hàng), giá và chính sách + chứng từ mua (hợp đồng mua hàng hoá), kỳ thanh toán.
-  const buocHien = BUOC.filter(([k]) => k === 'hang-hoa' ? Boolean(co?.hasItems) : k === 'gia' || k === 'chung-tu' ? laMua : k === 'ky-tt' ? Boolean(co?.hasSchedule) : true);
+  const buocHien = BUOC.filter(([k]) => k === 'hang-hoa' ? Boolean(co?.hasItems) : k === 'gia' || k === 'chung-tu' ? laMua : k === 'ky-tt' ? Boolean(co?.hasSchedule) : k === 'dang-ky' ? Boolean(co?.hasApplications) : true);
   const tieuDe = loaiV ? `Hợp đồng ${loaiV.name.charAt(0).toLowerCase()}${loaiV.name.slice(1)}` : 'Hợp đồng';
   const phatLoi = (v.penaltyPct ?? 0) > 8 ? 'Phạt vi phạm tối đa 8% giá trị phần nghĩa vụ bị vi phạm (Điều 301 Luật Thương mại)' : null;
   const lechNhan = v.brandCodes.length > 0 && (skuInfo.data ?? []).some((i) => v.skus.includes(i.sku) && !v.brandCodes.includes(i.brandCode ?? ''));
@@ -285,6 +286,7 @@ function ChiTietHopDong() {
                 <Field label="Đổi trả tối đa (% giá trị)" tip="Tỷ lệ tối đa giá trị hàng được đổi / trả trên giá trị đã mua — vd 20%"><NumInput value={v.returnPct ?? 0} decimals={2} onChange={(n) => set({ returnPct: n || null })} /></Field>
                 <Field label="Đổi trả trong (ngày)" tip="Số ngày kể từ ngày nhận hàng — vd 10 ngày"><NumInput value={v.returnDays ?? 0} decimals={0} onChange={(n) => set({ returnDays: n || null })} /></Field>
                 <Field label="Đổi trả" full><input className="input" value={v.returnTerms} placeholder="vd Đổi hàng lỗi, móp; trả hàng còn hạn dưới 60 ngày" onChange={(e) => set({ returnTerms: e.target.value })} /></Field>
+                {co?.hasApplications && <Field label="Hạn mức công nợ tối đa mỗi đơn vị" tip="Khung HO: đơn vị đăng ký áp dụng không được khai hạn mức công nợ vượt số này (bỏ trống = không giới hạn)"><NumInput value={v.branchCreditMax ?? 0} decimals={0} onChange={(n) => set({ branchCreditMax: n || null })} /></Field>}
                 {co?.hasDeposit && <Field label="Tiền đặt cọc" tip="Số tiền cọc theo hợp đồng"><NumInput value={v.deposit ?? 0} decimals={0} onChange={(n) => set({ deposit: n || null })} /></Field>}
                 {co?.hasRenewal && <>
                   <Field label="Gia hạn"><label className="checkbox"><input type="checkbox" checked={v.autoRenew} onChange={(e) => set({ autoRenew: e.target.checked })} /> Tự gia hạn khi hết hạn</label></Field>
@@ -310,6 +312,8 @@ function ChiTietHopDong() {
             <GiaVaChinhSach partnerCode={c.partnerCode} contractCode={code} gomThue={c.pricesIncludeVat} brands={c.brandCodes} skus={c.skus} start={c.startDate ?? undefined} end={c.endDate ?? undefined} readOnly={c.status === 'liquidated'} />
           ) : buoc === 'ky-tt' && c ? (
             <KyThanhToan code={code} value={c.value} readOnly={c.status === 'liquidated' || !tt.sua} />
+          ) : buoc === 'dang-ky' && c ? (
+            <DangKyApDung contract={c} coSua={Boolean(tt.sua)} coDuyet={Boolean(tt.duyet)} />
           ) : buoc === 'phu-luc' && c ? (
             <PhuLucHopDong contract={c} coSua={Boolean(tt.sua)} coDuyet={Boolean(tt.duyet)} />
           ) : buoc === 'chung-tu' && det.data ? (

@@ -76,6 +76,8 @@ export const contractInput = z.object({
   returnDays: z.number().int().min(0).max(3650).nullish(),
   /** Tiền đặt cọc (thuê, dịch vụ…). */
   deposit: z.number().min(0).nullish(),
+  // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ5: khung HO — hạn mức công nợ tối đa một đơn vị được đăng ký (đóng góp)
+  branchCreditMax: z.number().min(0).nullish(),
   /** Gia hạn: tự gia hạn khi hết hạn; báo trước bao nhiêu ngày. */
   autoRenew: z.boolean().default(false),
   renewNoticeDays: z.number().int().min(0).max(3650).nullish(),
@@ -89,7 +91,7 @@ export interface ContractRow {
   /** Duyệt: người gửi / duyệt / từ chối, lúc nào, lý do từ chối / huỷ. */
   submittedBy: string; submittedAt: string | null; approvedBy: string; approvedAt: string | null; rejectReason: string; cancelReason: string;
   signingUnit: string; owner: string; valueMode: 'estimate' | 'cap'; otherTerms: { title: string; content: string }[]; returnPct: number | null; returnDays: number | null;
-  deposit: number | null; autoRenew: boolean; renewNoticeDays: number | null; custom: Record<string, string>;
+  deposit: number | null; branchCreditMax: number | null; autoRenew: boolean; renewNoticeDays: number | null; custom: Record<string, string>;
   code: string; name: string; partnerCode: string; partnerName: string; signedDate: string | null; startDate: string | null; endDate: string | null;
   status: (typeof CONTRACT_STATUS)[number]; statusText: string; branchCodes: string[]; brandCodes: string[]; skus: string[];
   value: number | null; paymentTermDays: number | null; note: string; createdBy: string;
@@ -150,7 +152,7 @@ export async function listContracts(trx: Db, tenantId: string, f: { partnerCode?
       rejectReason: String(x.rejectReason ?? ''), cancelReason: String(x.cancelReason ?? ''),
       type: String(x.type || 'other'), signingUnit: String(x.signingUnit ?? ''), owner: String(x.owner ?? ''), valueMode: x.valueMode === 'cap' ? 'cap' : 'estimate',
       otherTerms: Array.isArray(x.otherTerms) ? (x.otherTerms as { title: string; content: string }[]) : [], returnPct: num('returnPct'), returnDays: num('returnDays'),
-      deposit: num('deposit'), autoRenew: x.autoRenew === true, renewNoticeDays: num('renewNoticeDays'),
+      deposit: num('deposit'), branchCreditMax: num('branchCreditMax'), autoRenew: x.autoRenew === true, renewNoticeDays: num('renewNoticeDays'),
       custom: x.custom && typeof x.custom === 'object' && !Array.isArray(x.custom) ? (x.custom as Record<string, string>) : {},
       code: r.code, name: r.name, partnerCode: String(x.partnerCode ?? ''), partnerName: pName.get(String(x.partnerCode ?? '')) ?? '',
       signedDate: iso(x.signedDate), startDate: iso(x.startDate), endDate, status, statusText: statusText(status, endDate, f.asOf),
@@ -238,7 +240,7 @@ export async function saveContract(trx: Db, tenantId: string, actorName: string,
     penaltyPct: b.penaltyPct ?? undefined, lateInterestPct: b.lateInterestPct ?? undefined,
     liquidatedDate: b.status === 'liquidated' ? (b.liquidatedDate ?? undefined) : undefined, liquidationNote: b.status === 'liquidated' ? b.liquidationNote : undefined,
     signingUnit: b.signingUnit, owner: b.owner, valueMode: b.valueMode === 'cap' ? 'cap' : undefined, otherTerms: b.otherTerms.length ? b.otherTerms : undefined,
-    returnPct: b.returnPct ?? undefined, returnDays: b.returnDays ?? undefined, deposit: b.deposit ?? undefined, autoRenew: b.autoRenew || undefined, renewNoticeDays: b.renewNoticeDays ?? undefined,
+    returnPct: b.returnPct ?? undefined, returnDays: b.returnDays ?? undefined, deposit: b.deposit ?? undefined, branchCreditMax: b.branchCreditMax ?? undefined, autoRenew: b.autoRenew || undefined, renewNoticeDays: b.renewNoticeDays ?? undefined,
     custom: Object.keys(b.custom).filter((k) => b.custom[k]?.trim()).length ? Object.fromEntries(Object.entries(b.custom).filter(([, v]) => v?.trim())) : undefined,
     createdBy: (old.createdBy as string | undefined) ?? actorName,
     // [2026-11-19 Nguyễn Văn Thủy] thời gian tạo / sửa, người sửa lần cuối (đóng góp)
@@ -263,7 +265,7 @@ const LABEL: Record<string, string> = {
   skus: 'Mặt hàng', value: 'Giá trị (chưa thuế)', pricesIncludeVat: 'Giá ghi gồm thuế', vatRate: 'Thuế suất quy đổi %', signerSeller: 'Người ký bên bán', signerBuyer: 'Người ký bên mua', deliveryPlace: 'Địa điểm giao', freightBy: 'Chi phí vận chuyển', returnTerms: 'Đổi trả',
   penaltyPct: 'Phạt vi phạm %', lateInterestPct: 'Lãi chậm trả %', liquidatedDate: 'Ngày thanh lý', liquidationNote: 'Ghi chú thanh lý',
   signingUnit: 'Đơn vị ký', owner: 'Người phụ trách', valueMode: 'Kiểu giá trị', otherTerms: 'Điều khoản khác', returnPct: 'Đổi trả tối đa %', returnDays: 'Đổi trả trong (ngày)',
-  deposit: 'Tiền cọc', autoRenew: 'Tự gia hạn', renewNoticeDays: 'Báo trước gia hạn (ngày)', custom: 'Thông tin riêng',
+  deposit: 'Tiền cọc', branchCreditMax: 'Hạn mức tối đa mỗi đơn vị', autoRenew: 'Tự gia hạn', renewNoticeDays: 'Báo trước gia hạn (ngày)', custom: 'Thông tin riêng',
 };
 const text = (k: string, v: unknown) => (v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length) ? '—'
   : k === 'status' ? statusText(v as ContractRow['status'], null, '9999-12-31') : k === 'pricesIncludeVat' ? (v ? 'Có' : 'Không') : k === 'freightBy' ? (v === 'seller' ? 'Bên bán chịu' : v === 'buyer' ? 'Bên mua chịu' : String(v))

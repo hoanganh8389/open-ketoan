@@ -105,10 +105,10 @@ Ký hiệu: `[ ]` chưa · `[~]` đang · `[x]` xong (ghi commit).
 - [x] Duyệt phụ lục → áp vào hợp đồng (ghi `extra.appendices`); không tự duyệt; hợp đồng đổi sau khi lập phụ lục → chặn áp đè. Ghi chú: áp **lúc duyệt**, chứng từ đã lập giữ nguyên; chưa tách giá trị theo ngày hiệu lực cho chứng từ lập lùi ngày (chờ hỏi nếu cần)
 
 ### GĐ5 — Đăng ký áp dụng của đơn vị
-- [ ] Bảng `contract_applications` (+ trigger sổ chứng từ `contract.application`, link `applies` về hợp đồng): đơn vị, giá trị phân bổ, hạn mức công nợ (kỳ tuần / tháng), chính sách đăng ký trong khung HO, trạng thái duyệt
-- [ ] Màn đăng ký: chọn hợp đồng → đơn vị → **Sao chép từ đơn vị** (chỉ cấu hình, không chứng từ / công nợ / lịch sử) → Lưu nháp / Gửi duyệt
-- [ ] Kiểm: không vượt khung HO, tổng phân bổ ≤ giá trị hợp đồng (cảnh báo / chặn theo cấu hình), đơn vị trong phạm vi quyền
-- [ ] Phân quyền theo cây đơn vị: chi nhánh chỉ thấy / lập đăng ký của mình; HO duyệt
+- [x] Bảng `contract_applications` (0189, trigger `contract.application`, link `applies`): đơn vị, giá trị phân bổ, hạn mức công nợ + kỳ (số dư / tuần / tháng), hạn TT, chính sách trong khung, thời gian áp dụng, duyệt. Khung HO: ô `branchCreditMax` trên hợp đồng (khoá sau duyệt, đổi bằng phụ lục)
+- [x] Bước *Đăng ký áp dụng của đơn vị* trong hợp đồng (DangKyApDung.tsx): Đăng ký đơn vị · **Sao chép** (chỉ cấu hình) · Ghi nháp / Gửi duyệt / Duyệt / Từ chối / Huỷ. Chưa có màn riêng liệt kê đăng ký của mọi hợp đồng theo đơn vị (làm cùng GĐ7)
+- [x] Kiểm: đơn vị trong danh sách chi nhánh hợp đồng, hạn mức ≤ khung HO, chính sách thuộc hợp đồng, thời gian trong hiệu lực, tổng phân bổ (hạn mức cứng chặn / dự kiến cảnh báo), một đăng ký sống mỗi đơn vị
+- [x] Phân quyền: lệnh theo mã đăng ký tra chi nhánh của bản ghi; danh sách lọc theo phạm vi chi nhánh người dùng; duyệt cần `mua-hang:hop-dong-duyet`, không tự duyệt; huỷ đăng ký đã duyệt cần quyền duyệt
 
 ### GĐ6 — Mọi chứng từ từ hợp đồng
 - [ ] Phiếu mua (đơn, nhập, trả, chi phí, trả tiền): ô **Hợp đồng** bắt buộc; tự chọn khi chỉ một hợp đồng hợp lệ (đúng NCC, đơn vị đã đăng ký, còn hiệu lực); không có → nút **Lập hồ sơ mua lẻ**

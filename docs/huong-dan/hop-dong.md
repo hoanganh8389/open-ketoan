@@ -79,3 +79,9 @@ Màn nhắc hạn, ở nhóm **Báo cáo công nợ**:
 <!-- [2026-11-29 Nguyễn Văn Thủy] HD — tài liệu 30 GĐ4 (đóng góp) -->
 
 Hợp đồng đã duyệt chỉ điều chỉnh thời hạn, giá trị, thanh toán, điều khoản bằng **phụ lục** (bước *Phụ lục, điều chỉnh*): lập → gửi duyệt → duyệt thì áp vào hợp đồng. Ghi chú, hàng hoá, tệp, thanh lý vẫn sửa trực tiếp.
+
+## Đăng ký áp dụng của đơn vị
+
+<!-- [2026-11-29 Nguyễn Văn Thủy] HD — tài liệu 30 GĐ5 (đóng góp) -->
+
+Loại hợp đồng có *đăng ký áp dụng* (mua hàng hoá, bán, dịch vụ, vận chuyển, trưng bày, sàn, hợp tác) có thêm bước này: HO đặt khung, từng đơn vị đăng ký giá trị phân bổ, hạn mức công nợ (tuần / tháng), chính sách — HO duyệt.

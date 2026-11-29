@@ -1615,6 +1615,34 @@ export interface ContractSchedulesTable {
 }
 
 // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ4 tài liệu 30: phụ lục hợp đồng (0188) (đóng góp)
+export interface ContractApplicationsTable {
+  id: Generated<string>;
+  tenant_id: string;
+  contract_code: string;
+  branch_code: string;
+  allocated_value: ColumnType<string | null, string | number | null | undefined, string | number | null>;
+  credit_limit: ColumnType<string | null, string | number | null | undefined, string | number | null>;
+  credit_period: Generated<string>;
+  payment_term_days: ColumnType<number | null, number | null | undefined, number | null>;
+  policy_codes: ColumnType<unknown, string | undefined, string>;
+  valid_from: ColumnType<string | null, string | null | undefined, string | null>;
+  valid_to: ColumnType<string | null, string | null | undefined, string | null>;
+  note: Generated<string>;
+  copied_from: Generated<string>;
+  status: Generated<string>;
+  created_by: Generated<string>;
+  created_by_name: Generated<string>;
+  submitted_by: Generated<string>;
+  submitted_by_id: Generated<string>;
+  submitted_at: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
+  approved_by: Generated<string>;
+  approved_at: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
+  reject_reason: Generated<string>;
+  cancel_reason: Generated<string>;
+  created_at: TimestampDefault;
+  updated_at: TimestampDefault;
+}
+
 export interface ContractAppendicesTable {
   id: Generated<string>;
   tenant_id: string;
@@ -2125,6 +2153,7 @@ export interface Database {
   dimensions: DimensionsTable;
   contract_schedules: ContractSchedulesTable;
   contract_appendices: ContractAppendicesTable;
+  contract_applications: ContractApplicationsTable;
   voucher_templates: VoucherTemplatesTable;
   debt_items: DebtItemsTable;
   reference_documents: ReferenceDocumentsTable;

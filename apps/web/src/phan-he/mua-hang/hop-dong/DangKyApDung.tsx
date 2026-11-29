@@ -1,0 +1,129 @@
+// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ5 tài liệu 30: bước Đăng ký áp dụng của hợp đồng — từng đơn vị đăng ký giá trị phân bổ, hạn mức công nợ
+// (kỳ tuần / tháng), hạn thanh toán, chính sách trong khung HO, thời gian áp dụng; Sao chép từ đơn vị; Gửi duyệt · HO Duyệt · Từ chối · Huỷ (đóng góp)
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Copy, Plus } from 'lucide-react';
+import { api, errorText } from '@/lib/api';
+import { ErrorBox, Field, Loading, Modal, NumInput } from '@/components/ui';
+import { useBranches } from '@/components/filters';
+import type { Policy } from '@bizcity/mua-hang-domain';
+import { P, vnd, type ContractRow } from '../du-lieu';
+
+interface DangKy {
+  id: string; contractCode: string; branchCode: string; branchName: string; allocatedValue: number | null; creditLimit: number | null; creditPeriod: string;
+  paymentTermDays: number | null; policyCodes: string[]; validFrom: string | null; validTo: string | null; note: string; copiedFrom: string; status: string;
+  createdBy: string; submittedBy: string; approvedBy: string; approvedAt: string | null; rejectReason: string; cancelReason: string;
+}
+const TT: Record<string, [string, string]> = { draft: ['Nháp', 'badge-gray'], pending: ['Chờ duyệt', 'badge-warn'], approved: ['Đã duyệt', 'badge-ok'], cancelled: ['Đã huỷ', 'badge-bad'] };
+const KY: Record<string, string> = { none: 'Theo số dư', week: 'Theo tuần', month: 'Theo tháng' };
+const dmy = (d: string | null | undefined) => (d ? d.slice(0, 10).split('-').reverse().join('/') : '');
+type Form = Omit<DangKy, 'id' | 'branchName' | 'status' | 'createdBy' | 'submittedBy' | 'approvedBy' | 'approvedAt' | 'rejectReason' | 'cancelReason'> & { id?: string };
+
+export function DangKyApDung({ contract, coSua, coDuyet }: { contract: ContractRow; coSua: boolean; coDuyet: boolean }) {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ['mua-hang', 'contract-applications', contract.code], queryFn: () => api.get<{ rows: DangKy[] }>(`${P}/contract-applications`, { contractCode: contract.code }) });
+  const [mo, setMo] = useState<Form | null>(null);
+  const [err, setErr] = useState('');
+  const lam = useMutation({
+    mutationFn: ({ id, act, reason }: { id: string; act: string; reason?: string }) => api.post(`${P}/contract-applications/${id}/${act}`, { reason: reason ?? '' }),
+    onSuccess: () => { setErr(''); void qc.invalidateQueries({ queryKey: ['mua-hang', 'contract-applications'] }); },
+    onError: (e) => setErr(errorText(e)),
+  });
+  const chuyen = (d: DangKy, act: 'submit' | 'approve' | 'reject' | 'cancel') => {
+    if (act === 'reject' || act === 'cancel') { const r = window.prompt(act === 'reject' ? 'Lý do từ chối đăng ký:' : 'Lý do huỷ đăng ký:'); if (r === null) return; lam.mutate({ id: d.id, act, reason: r }); return; }
+    lam.mutate({ id: d.id, act });
+  };
+  if (!q.data) return q.error ? <ErrorBox error={errorText(q.error)} /> : <Loading />;
+  const rows = q.data.rows;
+  const song = rows.filter((r) => r.status !== 'cancelled');
+  const tongPb = song.reduce((t, r) => t + (r.allocatedValue ?? 0), 0);
+  const moiTu = (src?: DangKy): Form => ({
+    contractCode: contract.code, branchCode: '', allocatedValue: src?.allocatedValue ?? null, creditLimit: src?.creditLimit ?? null, creditPeriod: src?.creditPeriod ?? 'none',
+    paymentTermDays: src?.paymentTermDays ?? contract.paymentTermDays ?? null, policyCodes: src?.policyCodes ?? [], validFrom: src?.validFrom ?? contract.startDate ?? null,
+    validTo: src?.validTo ?? contract.endDate ?? null, note: '', copiedFrom: src ? src.branchCode : '',
+  });
+  const choLap = contract.status === 'active' || contract.status === 'draft';
+  return (
+    <div>
+      <div className="row" style={{ gap: 8, alignItems: 'center', marginBottom: 8, flexWrap: 'wrap' }}>
+        {coSua && <button className="btn btn-primary btn-sm" disabled={!choLap} title={choLap ? 'Đơn vị đăng ký áp dụng hợp đồng này' : 'Hợp đồng đã thanh lý / huỷ'} onClick={() => setMo(moiTu())}><Plus size={13} /> Đăng ký đơn vị</button>}
+        <span className="muted" style={{ fontSize: 12 }}>
+          Đã phân bổ <b>{vnd(tongPb)}</b>{contract.value ? <> / {vnd(contract.value)} đ ({contract.valueMode === 'cap' ? 'hạn mức cứng — không vượt' : 'dự kiến'})</> : ' đ'}
+          {contract.branchCreditMax ? <> · Hạn mức tối đa mỗi đơn vị {vnd(contract.branchCreditMax)} đ</> : null}
+          {contract.branchCodes.length ? <> · Chỉ đơn vị: {contract.branchCodes.join(', ')}</> : null}
+        </span>
+      </div>
+      <ErrorBox error={err || null} />
+      <table className="mh-mini" style={{ width: '100%' }}>
+        <thead><tr><th>Đơn vị</th><th className="num" title="Giá trị chưa thuế phân bổ cho đơn vị">Phân bổ</th><th className="num">Hạn mức công nợ</th><th>Kỳ hạn mức</th><th className="num" title="Hạn thanh toán (ngày)">Hạn TT</th><th>Chính sách</th><th>Áp dụng</th><th>Tình trạng</th><th>Người lập / duyệt</th><th /></tr></thead>
+        <tbody>
+          {rows.map((d) => (
+            <tr key={d.id} style={d.status === 'cancelled' ? { opacity: 0.55 } : undefined}>
+              <td><b className="mono">{d.branchCode}</b> {d.branchName}{d.copiedFrom && <div className="muted" style={{ fontSize: 11 }}>sao chép từ {d.copiedFrom}</div>}</td>
+              <td className="num">{d.allocatedValue ? vnd(d.allocatedValue) : '—'}</td>
+              <td className="num">{d.creditLimit ? vnd(d.creditLimit) : '—'}</td>
+              <td>{KY[d.creditPeriod] ?? d.creditPeriod}</td>
+              <td className="num">{d.paymentTermDays ?? '—'}</td>
+              <td style={{ fontSize: 12 }}>{d.policyCodes.join(', ') || '—'}</td>
+              <td style={{ whiteSpace: 'nowrap', fontSize: 12 }}>{dmy(d.validFrom)}{d.validTo ? ` → ${dmy(d.validTo)}` : ''}</td>
+              <td><span className={`badge ${TT[d.status]?.[1] ?? ''}`}>{TT[d.status]?.[0] ?? d.status}</span>{d.rejectReason && <div className="mh-bad" style={{ fontSize: 11 }}>Từ chối: {d.rejectReason}</div>}{d.cancelReason && <div className="muted" style={{ fontSize: 11 }}>Huỷ: {d.cancelReason}</div>}</td>
+              <td className="muted" style={{ fontSize: 12 }}>{d.createdBy}{d.approvedBy ? ` · duyệt: ${d.approvedBy} ${dmy(d.approvedAt)}` : d.submittedBy ? ` · gửi: ${d.submittedBy}` : ''}</td>
+              <td style={{ whiteSpace: 'nowrap' }}>
+                {d.status === 'draft' && coSua && <><button className="btn btn-xs" onClick={() => setMo({ ...d })}>Sửa</button> <button className="btn btn-xs btn-primary" disabled={lam.isPending} onClick={() => chuyen(d, 'submit')}>Gửi duyệt</button> </>}
+                {d.status === 'pending' && coDuyet && <><button className="btn btn-xs btn-primary" disabled={lam.isPending} onClick={() => chuyen(d, 'approve')}>Duyệt</button> <button className="btn btn-xs" onClick={() => chuyen(d, 'reject')}>Từ chối</button> </>}
+                {coSua && d.status !== 'cancelled' && <button className="btn btn-xs" title="Lập đăng ký cho đơn vị khác với cùng cấu hình (không chép chứng từ, công nợ, lịch sử)" disabled={!choLap} onClick={() => setMo(moiTu(d))}><Copy size={11} /> Sao chép</button>}
+                {((coSua && (d.status === 'draft' || d.status === 'pending')) || (coDuyet && d.status === 'approved')) && <> <button className="btn btn-xs" onClick={() => chuyen(d, 'cancel')}>Huỷ</button></>}
+              </td>
+            </tr>
+          ))}
+          {!rows.length && <tr><td colSpan={10} className="muted">Chưa có đơn vị đăng ký áp dụng.</td></tr>}
+        </tbody>
+      </table>
+      {mo && <DangKyForm contract={contract} value={mo} daCo={song.map((r) => r.branchCode)} onClose={() => setMo(null)} />}
+    </div>
+  );
+}
+
+function DangKyForm({ contract, value, daCo, onClose }: { contract: ContractRow; value: Form; daCo: string[]; onClose: () => void }) {
+  const qc = useQueryClient();
+  const [v, setV] = useState<Form>(value);
+  const set = (p: Partial<Form>) => setV({ ...v, ...p });
+  const branches = useBranches().data ?? [];
+  const pol = useQuery({ queryKey: ['mua-hang', 'policies-raw'], queryFn: () => api.get<Policy[]>(`${P}/policies`) });
+  const khung = (pol.data ?? []).filter((p) => p.scope.contractCode === contract.code);
+  const [canh, setCanh] = useState<string[]>([]);
+  const ghi = useMutation({
+    mutationFn: () => api.put<{ id: string; warnings: string[] }>(`${P}/contract-applications`, { ...v, allocatedValue: v.allocatedValue || null, creditLimit: v.creditLimit || null }),
+    onSuccess: (r) => { void qc.invalidateQueries({ queryKey: ['mua-hang', 'contract-applications'] }); if (r.warnings?.length) setCanh(r.warnings); else onClose(); },
+  });
+  const chon = branches.filter((b) => (!contract.branchCodes.length || contract.branchCodes.includes(b.code)) && (b.code === v.branchCode || !daCo.includes(b.code)));
+  const vuotKhung = Boolean(contract.branchCreditMax && (v.creditLimit ?? 0) > contract.branchCreditMax);
+  const thieu = !v.branchCode ? 'Chọn đơn vị' : vuotKhung ? 'Hạn mức vượt khung HO' : '';
+  return (
+    <Modal wide title={v.id ? `Đăng ký áp dụng — ${v.branchCode} · hợp đồng ${contract.code}` : `Đăng ký áp dụng hợp đồng ${contract.code}${v.copiedFrom ? ` (sao chép từ ${v.copiedFrom})` : ''}`} onClose={onClose} helpKey="hop-dong-dang-ky"
+      footer={<>{(thieu || canh.length > 0) && <span className={canh.length ? '' : 'muted'} style={{ marginRight: 'auto', fontSize: 12, color: canh.length ? '#b06a00' : undefined }}>{canh.length ? `Đã ghi. ${canh.join('; ')}` : thieu}</span>}
+        {!canh.length && <button className="btn btn-primary" disabled={Boolean(thieu) || ghi.isPending} onClick={() => ghi.mutate()}>Ghi nháp</button>}<button className="btn" onClick={onClose}>{canh.length ? 'Đóng' : 'Thoát'}</button></>}>
+      <ErrorBox error={ghi.error ? errorText(ghi.error) : null} />
+      <Field label="Đơn vị (*)" tip="Chi nhánh / shop đăng ký; chỉ hiện đơn vị trong danh sách chi nhánh của hợp đồng và chưa đăng ký">
+        <select className="select input" value={v.branchCode} disabled={Boolean(v.id)} onChange={(e) => set({ branchCode: e.target.value })}>
+          <option value="">— chọn đơn vị —</option>{chon.map((b) => <option key={b.code} value={b.code}>{b.code} — {b.name}</option>)}
+        </select>
+      </Field>
+      <Field label="Giá trị phân bổ (chưa thuế)" tip="Phần giá trị hợp đồng giao cho đơn vị; tổng các đơn vị không vượt giá trị hợp đồng khi hợp đồng là hạn mức cứng"><NumInput value={v.allocatedValue ?? 0} decimals={0} onChange={(n) => set({ allocatedValue: n || null })} /></Field>
+      <Field label="Hạn mức công nợ" tip={contract.branchCreditMax ? `Tối đa ${vnd(contract.branchCreditMax)} đ (khung HO)` : 'Bỏ trống = không đặt hạn mức riêng'}><NumInput value={v.creditLimit ?? 0} decimals={0} onChange={(n) => set({ creditLimit: n || null })} /></Field>
+      <Field label="Kỳ hạn mức" tip="Theo số dư: nợ tại thời điểm lập phiếu. Theo tuần / tháng: mua trong kỳ không vượt hạn mức">
+        <select className="select input" value={v.creditPeriod} onChange={(e) => set({ creditPeriod: e.target.value })}>{Object.entries(KY).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+      </Field>
+      <Field label="Hạn thanh toán (ngày)"><NumInput value={v.paymentTermDays ?? 0} decimals={0} onChange={(n) => set({ paymentTermDays: n || null })} /></Field>
+      <Field label="Áp dụng từ"><input className="input" type="date" value={v.validFrom ?? ''} min={contract.startDate ?? undefined} max={contract.endDate ?? undefined} onChange={(e) => set({ validFrom: e.target.value || null })} /></Field>
+      <Field label="Áp dụng đến"><input className="input" type="date" value={v.validTo ?? ''} min={contract.startDate ?? undefined} max={contract.endDate ?? undefined} onChange={(e) => set({ validTo: e.target.value || null })} /></Field>
+      <div className="field full">
+        <label>Chính sách áp dụng (trong khung hợp đồng)</label>
+        {khung.length ? <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>{khung.map((p) => (
+          <label key={p.code} className="checkbox" title={p.name}><input type="checkbox" checked={v.policyCodes.includes(p.code)} onChange={(e) => set({ policyCodes: e.target.checked ? [...v.policyCodes, p.code] : v.policyCodes.filter((c) => c !== p.code) })} /> {p.code} — {p.name}</label>
+        ))}</div> : <span className="muted" style={{ fontSize: 12 }}>Hợp đồng chưa có chính sách (khai ở bước Giá mua và chính sách).</span>}
+      </div>
+      <Field label="Ghi chú" full><input className="input" value={v.note} onChange={(e) => set({ note: e.target.value })} /></Field>
+    </Modal>
+  );
+}
