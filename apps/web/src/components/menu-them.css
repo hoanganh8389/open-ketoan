@@ -1,0 +1,6 @@
+/* Menu ⋯ dùng chung (MenuThem) */
+.ncc-act { position: relative; display: inline-block; }
+.ncc-act-menu { position: absolute; top: calc(100% + 4px); z-index: 60; min-width: 280px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow-pop); padding: 4px; display: flex; flex-direction: column; }
+.ncc-act-menu button { display: flex; align-items: center; gap: 6px; text-align: left; border: 0; background: none; padding: 7px 10px; border-radius: 6px; cursor: pointer; font-size: 13px; color: var(--ink-900); white-space: nowrap; }
+.ncc-act-menu button:hover { background: var(--brand-50, #eef4fb); }
+.ncc-act-sep { height: 1px; background: var(--line); margin: 3px 6px; }

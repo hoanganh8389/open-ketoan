@@ -17,6 +17,7 @@ import { scopeBranches } from '@bizcity/mua-hang-domain';
 import { XemCot, XemNhom, type DongXem } from '@/components/XemNhom';
 import { ruleText } from '../chinh-sach/quyTac';
 import { NutTao } from '@/components/NutTao';
+import { MenuThem } from '@/components/MenuThem';
 import { PageHeader } from '@/components/PageHeader';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { ErrorBox, Field, Loading, Modal, NumInput } from '@/components/ui';
@@ -627,23 +628,6 @@ export function loiHopDong(v: ContractInput & { code: string }, tenDoiTac: strin
   return l;
 }
 
-/** Menu ⋯ ở đầu hợp đồng: việc ít dùng (nhân bản, lịch sử điều chỉnh, nhật ký, thanh lý, huỷ). */
-export function MenuThem({ items }: { items: { label: string; title?: string; onClick: () => void }[] }) {
-  const [mo, setMo] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!mo) return;
-    const dong = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setMo(false); };
-    document.addEventListener('mousedown', dong);
-    return () => document.removeEventListener('mousedown', dong);
-  }, [mo]);
-  return (
-    <div ref={ref} className="ncc-act">
-      <button type="button" className="btn" title="Thao tác khác" aria-expanded={mo} onClick={() => setMo(!mo)}>⋯</button>
-      {mo && <div className="ncc-act-menu" role="menu" style={{ right: 0 }}>{items.map((x) => <button key={x.label} type="button" role="menuitem" title={x.title} onClick={() => { setMo(false); x.onClick(); }}>{x.label}</button>)}</div>}
-    </div>
-  );
-}
 
 const hienGiaTri = (k: string, x: unknown) => (x === null || x === undefined || x === '' ? '—' : typeof x === 'boolean' ? (x ? 'Có' : 'Không') : k === 'endDate' ? dmy(String(x)) : k === 'valueMode' ? (x === 'cap' ? 'Hạn mức cứng' : 'Dự kiến') : typeof x === 'number' ? x.toLocaleString('vi-VN') : String(x));
 const loaiDieuChinh = (fs: string[]) => (fs.every((f) => ['endDate', 'autoRenew', 'renewNoticeDays'].includes(f)) ? 'thoi-han' : fs.every((f) => ['value', 'valueMode'].includes(f)) ? 'gia-tri' : fs.every((f) => ['returnPct', 'returnDays', 'deposit', 'txLimit'].includes(f)) ? 'dieu-khoan' : 'khac');

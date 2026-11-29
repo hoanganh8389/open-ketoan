@@ -15,7 +15,7 @@ import { DataGrid, type Column } from '@/components/DataGrid';
 import { ErrorBox, Loading, Modal } from '@/components/ui';
 import { XemCot } from '@/components/XemNhom';
 import { FileText, ShoppingCart, Target, Users } from 'lucide-react';
-import { MenuThem } from './HopDongPage';
+import { MenuThem } from '@/components/MenuThem';
 import { ChonDonViCay } from '@/components/ChonDonViCay';
 import { useMyBranches } from '@/components/ChiNhanhLamViec';
 import { useHoiLyDo } from '@/components/HopLyDo';
