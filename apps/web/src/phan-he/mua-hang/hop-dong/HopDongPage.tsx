@@ -10,9 +10,9 @@
  */
 // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ2 tài liệu 30: một màn hợp đồng cho MỌI loại (Danh mục › Hợp đồng = mọi loại, MH29 = loại mua hàng hoá); bước hiện theo cờ Loại hợp đồng (đóng góp)
 import { useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CheckCircle2, Copy, History, Info, Layers, Paperclip, Plus, Tag, X } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Copy, FileText, History, Info, Layers, Paperclip, Plus, Tag, X } from 'lucide-react';
 import { POLICY_LABEL, scopeBranches } from '@bizcity/mua-hang-domain';
 import { XemCot, XemNhom, type DongXem } from '@/components/XemNhom';
 import { ruleText } from '../chinh-sach/quyTac';
@@ -25,7 +25,7 @@ import { ItemPicker, PartnerPicker } from '@/components/pickers';
 import { BranchMultiSelect, useBranches } from '@/components/filters';
 import { api, errorText } from '@/lib/api';
 import { useThaoTac } from '@/lib/manHinh';
-import { CONTRACT_STATUS_LABEL, KIND_LABEL, STATUS_LABEL, purchaseApi, today, useBrands, useMuaHang, useNames, useSupplierBrands, vnd, type ContractInput, type ContractRow, type ContractStatus, type StoredDoc } from '../du-lieu';
+import { CONTRACT_STATUS_LABEL, KIND_LABEL, P, STATUS_LABEL, purchaseApi, today, useBrands, useMuaHang, useNames, useSupplierBrands, vnd, type ContractInput, type ContractRow, type ContractStatus, type StoredDoc } from '../du-lieu';
 import { BrandInput, dmy, statusBadge } from '../chung';
 import { useHoiLyDo } from '@/components/HopLyDo';
 import { TepDinhKem } from '../dinh-kem/TepDinhKem';
@@ -74,7 +74,7 @@ export function HopDongMuaPage({ embedded, partner, allTypes }: { embedded?: boo
     { hidden: true, key: 'startDate', header: 'Hiệu lực từ', width: 95, value: (r) => dmy(r.startDate ?? undefined) },
     { key: 'endDate', header: 'Hiệu lực đến', width: 100, value: (r) => dmy(r.endDate ?? undefined) || 'Không thời hạn' },
     // [2026-11-30 04:00 AM Nguyễn Văn Thủy] GĐ15 theo ảnh mẫu: cột Giá mua (đã / chưa thiết lập) — phân biệt điều kiện thực hiện với trạng thái hiệu lực (đóng góp)
-    { key: 'giaTt', header: 'Giá mua', width: 110, title: 'Tình trạng thiết lập giá mua của hợp đồng', value: (r) => (r.pricedItems ? 'Đã thiết lập' : 'Chưa thiết lập'),
+    { hidden: allTypes, key: 'giaTt', header: 'Giá mua', width: 110, title: 'Tình trạng thiết lập giá mua của hợp đồng', value: (r) => (r.pricedItems ? 'Đã thiết lập' : 'Chưa thiết lập'),
       render: (r) => <span className={`badge ${r.pricedItems ? 'badge-ok' : 'badge-gray'}`} title={r.skus.length ? `${r.pricedItems}/${r.skus.length} mã có giá` : `${r.pricedItems} mã có giá`}>{r.pricedItems ? 'Đã thiết lập' : 'Chưa thiết lập'}</span> },
     { key: 'dk', header: 'Tình trạng đăng ký', width: 120, title: 'Số chi nhánh đã được duyệt đăng ký / số chi nhánh trong phạm vi hợp đồng (hợp đồng áp cho mọi chi nhánh: chỉ số đã đăng ký)', value: (r) => (canDk(r) ? (r.appScope ? `${r.appApproved}/${r.appScope}` : String(r.appApproved)) : '—'),
       render: (r) => (canDk(r) ? <span title={r.appScope ? 'Đơn vị đã được duyệt đăng ký / đơn vị trong phạm vi' : 'Hợp đồng áp dụng cho mọi đơn vị — số đơn vị đã được duyệt đăng ký'}>{r.appScope ? `${r.appApproved}/${r.appScope} đơn vị` : `${r.appApproved} đơn vị`}{r.appPending ? <span className="badge badge-warn" style={{ marginLeft: 4 }} title="Đăng ký chờ duyệt">{r.appPending} chờ</span> : null}</span> : <span className="muted">—</span>) },
@@ -493,23 +493,48 @@ function HangTheoHopDong({ v, set }: { v: ContractInput; set: (p: Partial<Contra
   );
 }
 
-/** Chứng từ lập theo hợp đồng + công nợ của hợp đồng. */
+// [2026-11-30 07:00 AM Nguyễn Văn Thủy] GĐ15 §4.8: Thực hiện hợp đồng theo thông tin QUẢN TRỊ — chỉ tiêu lấy từ báo cáo có sẵn (MH35 thực hiện hợp đồng,
+// thực hiện chính sách), không tạo số liệu tổng hợp riêng; chỉ hiện chỉ tiêu có căn cứ; chứng từ lọc theo loại, nhấp đúp mở chứng từ; bút toán công nợ thu gọn (đóng góp)
+interface DongThucHien { code: string; value: number | null; ordered: number; received: number; invoiced: number; paid: number; debt: number; remainingValue: number | null; progress: number | null }
+const NHOM_CT: [string, string, string[]][] = [['', 'Tất cả', []], ['order', 'Đơn đặt hàng', ['order']], ['receipt', 'Phiếu nhập mua', ['receipt', 'exchange']], ['return', 'Phiếu trả hàng', ['return']], ['payment', 'Thanh toán', ['payment', 'prepayment']]];
 function ChungTuHopDong({ code, partnerCode, active, docs, start }: { code: string; partnerCode: string; active: boolean; docs: StoredDoc[]; start?: string }) {
   const navigate = useNavigate();
+  const ky = { from: start || `${today().slice(0, 4)}-01-01`, to: today(), contractCode: code, partnerCode };
+  const th = useQuery({ queryKey: ['mua-hang', 'contract-execution', ky], retry: false, queryFn: () => api.get<DongThucHien[]>(`${P}/contract-execution`, ky) });
+  const cs = useQuery({ queryKey: ['mua-hang', 'policy-execution', ky], retry: false, queryFn: () => api.get<{ contractCode: string; entitled: number; remaining: number }[]>(`${P}/policy-execution`, ky) });
+  const r = (th.data ?? []).find((x) => x.code === code);
+  const csHd = (cs.data ?? []).filter((x) => x.contractCode === code);
+  const huong = csHd.reduce((t, x) => t + (x.entitled ?? 0), 0);
+  const conNhan = csHd.reduce((t, x) => t + (x.remaining ?? 0), 0);
+  const [nhom, setNhom] = useState('');
+  const loai = NHOM_CT.find(([k]) => k === nhom)?.[2] ?? [];
+  const ds = [...docs].filter((d) => !loai.length || loai.includes(d.kind)).sort((a, b) => b.docDate.localeCompare(a.docDate));
+  const chiTieu: [string, number, string?][] = r ? [
+    ...(r.value ? [['Giá trị hợp đồng', r.value] as [string, number]] : []),
+    ['Giá trị đã thực hiện', r.received, r.value && r.progress !== null ? `${r.progress}% giá trị hợp đồng` : 'phiếu nhập − trả lại đã duyệt'],
+    ...(r.value && r.remainingValue !== null ? [['Giá trị chưa thực hiện', r.remainingValue] as [string, number]] : []),
+    ['Công nợ phải trả', r.debt, `đã thanh toán ${vnd(r.paid)} đ`],
+    ...(csHd.length ? [['Giá trị chính sách được hưởng', huong] as [string, number], ['Giá trị ưu đãi còn phải nhận', conNhan] as [string, number]] : []),
+  ] : [];
   return (
     <>
-      <div className="row" style={{ gap: 6, marginBottom: 6 }}>
-        <button type="button" className="btn btn-sm btn-primary" disabled={!active} title={active ? 'Đơn đặt điền sẵn NCC + hợp đồng; giá, chiết khấu tự lấy theo hợp đồng' : 'Chỉ lập đơn theo hợp đồng đang hiệu lực'}
-          onClick={() => navigate(`/mua-hang/tong-hop?moi=order&ncc=${encodeURIComponent(partnerCode)}&hd=${encodeURIComponent(code)}`)}><Plus size={13} /> Lập đơn đặt hàng theo hợp đồng</button>
+      <div className="row" style={{ gap: 6, marginBottom: 8, alignItems: 'center' }}>
+        <span className="muted" style={{ fontSize: 12 }}>Số liệu từ {dmy(ky.from)} đến {dmy(ky.to)}</span>
+        <span style={{ flex: 1 }} />
+        <Link className="btn btn-sm" to="/mua-hang/thuc-hien-hop-dong">Báo cáo tình hình thực hiện</Link>
+        <button type="button" className="btn btn-sm btn-primary" disabled={!active} title={active ? 'Đơn đặt hàng điền sẵn nhà cung cấp và hợp đồng; giá, chiết khấu theo hợp đồng' : 'Chỉ lập đơn theo hợp đồng đang hiệu lực'}
+          onClick={() => navigate(`/mua-hang/tong-hop?moi=order&ncc=${encodeURIComponent(partnerCode)}&hd=${encodeURIComponent(code)}`)}><Plus size={13} /> Lập đơn đặt hàng</button>
       </div>
-      <table className="mh-mini"><thead><tr><th>Ngày</th><th>Số phiếu</th><th>Loại</th><th>Chi nhánh</th><th className="num">Tổng tiền</th><th>Trạng thái</th></tr></thead>
-        <tbody>{[...docs].sort((a, b) => b.docDate.localeCompare(a.docDate)).map((x) => (
-          <tr key={x.id} style={{ cursor: 'pointer' }} title="Nhấp đúp để mở chứng từ" onDoubleClick={() => navigate(`/mua-hang/tong-hop?mo=${encodeURIComponent(x.docNo)}`)}>
-            <td>{dmy(x.docDate)}</td><td className="mono">{x.docNo}</td><td>{KIND_LABEL[x.kind]}</td><td>{x.branchCode}</td><td className="num">{vnd(x.totals.total)}</td><td><span className={`badge ${statusBadge(x.status)}`}>{STATUS_LABEL[x.status]}</span></td></tr>))}
-          {!docs.length && <tr><td colSpan={6} className="muted">Chưa có chứng từ lập theo hợp đồng.</td></tr>}</tbody></table>
-      <h4 className="mh-h4" style={{ marginTop: 14 }}>Công nợ theo hợp đồng</h4>
-      <CongNoHopDong code={code} from={start} />
-
+      {chiTieu.length > 0 && <div className="kpis" style={{ marginBottom: 12 }}>{chiTieu.map(([ten, so, ghi]) => (
+        <div key={ten} className="card kpi"><div className="label">{ten}</div><div className="value">{vnd(so)}</div>{ghi && <div className="muted" style={{ fontSize: 11.5 }}>{ghi}</div>}</div>))}</div>}
+      <XemNhom icon={<FileText size={16} />} tieuDe="Chứng từ theo hợp đồng" nut={<span style={{ display: 'inline-flex', gap: 4 }}>{NHOM_CT.map(([k, l, ks]) => { const n = ks.length ? docs.filter((d) => ks.includes(d.kind)).length : docs.length; return (k && !n) ? null : <button key={k || 'all'} type="button" className={`btn btn-xs ${nhom === k ? 'btn-primary' : ''}`} onClick={() => setNhom(k)}>{l} ({n})</button>; })}</span>}>
+        <table className="mh-mini" style={{ width: '100%' }}><thead><tr><th>Ngày</th><th>Số chứng từ</th><th>Loại</th><th>Đơn vị</th><th className="num">Tổng tiền</th><th>Trạng thái</th></tr></thead>
+          <tbody>{ds.slice(0, 200).map((x) => (
+            <tr key={x.id} style={{ cursor: 'pointer' }} title="Nhấp đúp để mở chứng từ" onDoubleClick={() => navigate(`/mua-hang/tong-hop?mo=${encodeURIComponent(x.docNo)}`)}>
+              <td>{dmy(x.docDate)}</td><td className="mono">{x.docNo}</td><td>{KIND_LABEL[x.kind]}</td><td>{x.branchCode}</td><td className="num">{vnd(x.totals.total)}</td><td><span className={`badge ${statusBadge(x.status)}`}>{STATUS_LABEL[x.status]}</span></td></tr>))}
+            {!ds.length && <tr><td colSpan={6} className="muted">Chưa phát sinh chứng từ theo hợp đồng.</td></tr>}</tbody></table>
+      </XemNhom>
+      <details className="hd-nhom"><summary className="mh-h4">Bút toán công nợ theo hợp đồng</summary><CongNoHopDong code={code} from={start} /></details>
     </>
   );
 }
