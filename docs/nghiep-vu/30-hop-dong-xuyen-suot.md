@@ -83,10 +83,10 @@ Mỗi loại khai **cờ**: có dòng mặt hàng · có giá & chính sách · 
 
 Ký hiệu: `[ ]` chưa · `[~]` đang · `[x]` xong (ghi commit).
 
-### GĐ1 — Loại hợp đồng thành danh mục cấu hình
-- [ ] Migration: `dimensions` kind `contract_type` (mã, tên, cờ ở `extra`), nạp sẵn HD01…HD12, HD99; ánh xạ loại cũ (`goods_supplier`→HD01…) — hợp đồng cũ giữ `extra.type` cũ, đọc qua bảng ánh xạ (không sửa dữ liệu đã có)
-- [ ] API đọc loại + cờ; trigger sổ chứng từ: `doc_type` theo loại (`purchase.contract` cho HD01, `contract.<mã>` loại khác)
-- [ ] Màn **Loại hợp đồng** (Danh mục › Hợp đồng): bảng + hộp thoại cờ
+### GĐ1 — Loại hợp đồng thành danh mục cấu hình ✅ (3a9710c4, 29/11)
+- [x] Migration: `dimensions` kind `contract_type` (mã, tên, cờ ở `extra`), nạp sẵn HD01…HD12, HD99; ánh xạ loại cũ (`goods_supplier`→HD01…) — hợp đồng cũ giữ `extra.type` cũ, đọc qua bảng ánh xạ (không sửa dữ liệu đã có)
+- [x] API đọc loại + cờ (đơn vị mới tự nạp bộ mặc định); trigger sổ chứng từ: `doc_type` theo loại (`purchase.contract` cho HD01, `contract.<mã>` loại khác)
+- [x] Màn **Loại hợp đồng** DM19 (Danh mục › Hợp đồng): bảng + hộp thoại cờ; form ACC25 chọn loại từ danh mục; test `loai-hop-dong.test.ts`
 
 ### GĐ2 — Một màn hợp đồng chung
 - [ ] Menu: Danh mục › **Hợp đồng** (Quản lý hợp đồng · Đăng ký áp dụng · Loại hợp đồng); bỏ khỏi nhóm Chi phí; MH29 mở cùng màn, lọc loại HD01

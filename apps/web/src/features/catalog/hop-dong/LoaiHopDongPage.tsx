@@ -76,7 +76,6 @@ function LoaiForm({ value, canWrite, onClose }: { value: Nhap; canWrite: boolean
         <button className="btn" onClick={onClose}>Thoát</button>
       </> : <button className="btn" onClick={onClose}>Thoát</button>}>
       <ErrorBox error={ghi.error ? errorText(ghi.error) : null} />
-      <div className="form-grid">
         <Field label="Mã hiển thị" tip="Mã ngắn hiện ở danh sách, vd HD01"><input className="input" value={v.flags.ma} onChange={(e) => setCo({ ma: e.target.value.toUpperCase() })} /></Field>
         <Field label="Mã khoá" tip="Mã lưu trên hợp đồng — không đổi được sau khi tạo"><input className="input" value={v.code} disabled={!value.isNew} onChange={(e) => setV({ ...v, code: e.target.value })} /></Field>
         <Field label="Tên loại"><input className="input" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} /></Field>
@@ -91,7 +90,6 @@ function LoaiForm({ value, canWrite, onClose }: { value: Nhap; canWrite: boolean
         <Field label="Chứng từ được sinh" full tip="Cách nhau bằng dấu phẩy"><input className="input" value={v.flags.docs.join(', ')} onChange={(e) => setCo({ docs: ds(e.target.value) })} /></Field>
         <Field label="Trường riêng" full tip="Thông tin riêng của loại này, hiện ở form hợp đồng — cách nhau bằng dấu phẩy"><input className="input" value={v.flags.fields.join(', ')} onChange={(e) => setCo({ fields: ds(e.target.value) })} /></Field>
         <Field label="Ghi chú" full><input className="input" value={v.note} onChange={(e) => setV({ ...v, note: e.target.value })} /></Field>
-      </div>
     </Modal>
   );
 }
