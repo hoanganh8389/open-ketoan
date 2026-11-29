@@ -1,3 +1,4 @@
+-- [2026-11-29 08:00 PM Johnny Chu - Chu Hoàng Anh] HD — duyệt migration hợp đồng xuyên suốt (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 -- [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ5 tài liệu 30: ĐĂNG KÝ ÁP DỤNG HỢP ĐỒNG CỦA ĐƠN VỊ — HO khai khung hợp đồng, từng chi nhánh / shop
 -- đăng ký: giá trị phân bổ, hạn mức công nợ (kỳ tuần / tháng), chính sách chọn trong khung, thời gian áp dụng; HO duyệt (đóng góp)
 -- Vào sổ chứng từ: doc_type contract.application, liên kết applies → hợp đồng. Mỗi (hợp đồng, đơn vị) chỉ một đăng ký chưa huỷ.

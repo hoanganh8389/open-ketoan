@@ -1,3 +1,4 @@
+-- [2026-11-29 08:00 PM Johnny Chu - Chu Hoàng Anh] HD — duyệt migration hợp đồng xuyên suốt (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 -- [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ1 tài liệu 30: Loại hợp đồng thành danh mục cấu hình (dimensions kind contract_type), nạp sẵn HD01…HD99 cho mọi đơn vị;
 -- sổ chứng từ lấy tiêu đề theo tên loại. Mã khoá loại = giá trị extra.type hợp đồng đã có (goods_supplier, rent…) — KHÔNG sửa dữ liệu hợp đồng cũ (đóng góp)
 

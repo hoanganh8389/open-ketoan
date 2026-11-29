@@ -1,3 +1,4 @@
+-- [2026-11-29 08:00 PM Johnny Chu - Chu Hoàng Anh] HD — duyệt migration hợp đồng xuyên suốt (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 -- [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ4 tài liệu 30: PHỤ LỤC HỢP ĐỒNG — chứng từ con của hợp đồng, có duyệt; duyệt xong áp thay đổi vào hợp đồng
 -- từ ngày hiệu lực (chứng từ trước ngày đó giữ nguyên). Vào sổ chứng từ: doc_type contract.appendix, liên kết adjusts → hợp đồng (đóng góp)
 -- Lịch sử / tệp / liên kết dùng 4 bảng Document Kernel (không thêm bảng); bảng này chỉ giữ nội dung phụ lục.

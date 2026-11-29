@@ -1,3 +1,4 @@
+-- [2026-11-29 08:00 PM Johnny Chu - Chu Hoàng Anh] HD — duyệt migration hợp đồng xuyên suốt (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 -- [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.1 tài liệu 30: TÁCH HẠN MỨC của đăng ký áp dụng hợp đồng (đóng góp)
 --   credit_limit    = hạn mức CÔNG NỢ (dư nợ phải trả của đơn vị theo hợp đồng tại thời điểm lập phiếu)
 --   purchase_limit  = hạn mức MUA HÀNG theo kỳ (tổng giá trị nhập trong tuần / tháng — purchase_period)
