@@ -1,4 +1,4 @@
-// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ1 tài liệu 30: Loại hợp đồng là danh mục cấu hình (đóng góp)
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ1 tài liệu 30: Loại hợp đồng là danh mục cấu hình (đóng góp)
 /**
  * - Đơn vị mới: mở danh mục là có đủ bộ loại nạp sẵn (HD01…HD99, có Sàn TMĐT), cờ đúng.
  * - Thêm loại riêng, sửa cờ / tên; hợp đồng mang loại mới vào sổ chứng từ với doc_type contract.<mã>, tiêu đề theo tên loại.

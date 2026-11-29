@@ -1,4 +1,4 @@
-// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ1 tài liệu 30: đọc Loại hợp đồng từ danh mục (thay mảng cứng CONTRACT_TYPES); chưa tải xong thì dùng bộ mặc định (đóng góp)
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ1 tài liệu 30: đọc Loại hợp đồng từ danh mục (thay mảng cứng CONTRACT_TYPES); chưa tải xong thì dùng bộ mặc định (đóng góp)
 import { useQuery } from '@tanstack/react-query';
 import { CONTRACT_TYPE_DEFAULTS, type ContractTypeFlags } from '@ketoan/contracts';
 import { api } from '@/lib/api';

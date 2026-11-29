@@ -1,4 +1,4 @@
-// [2026-11-18 Nguyễn Văn Thủy] Hợp đồng mua hàng (MH29) — gốc của luồng mua: hợp đồng → giá mua, chính sách → đơn đặt → nhập → hoá đơn → thanh toán (đóng góp)
+// [2026-11-18 12:00 AM Nguyễn Văn Thủy] Hợp đồng mua hàng (MH29) — gốc của luồng mua: hợp đồng → giá mua, chính sách → đơn đặt → nhập → hoá đơn → thanh toán (đóng góp)
 /**
  * HỢP ĐỒNG MUA HÀNG (MH29). Hợp đồng là cái vỏ gom — không khai lại giá hay %:
  *   - đầu hợp đồng: số hợp đồng, nhà cung cấp, ngày ký, hiệu lực, chi nhánh áp dụng, nhãn / mặt hàng theo hợp đồng;
@@ -8,7 +8,7 @@
  *   - Bản scan: tệp đính kèm của hợp đồng.
  * Lưu ở Danh mục hợp đồng (loại "Nhà cung cấp hàng hoá"); sửa sau khi ký = phụ lục (Sổ chứng từ giữ từng bản).
  */
-// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ2 tài liệu 30: một màn hợp đồng cho MỌI loại (Danh mục › Hợp đồng = mọi loại, MH29 = loại mua hàng hoá); bước hiện theo cờ Loại hợp đồng (đóng góp)
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ2 tài liệu 30: một màn hợp đồng cho MỌI loại (Danh mục › Hợp đồng = mọi loại, MH29 = loại mua hàng hoá); bước hiện theo cờ Loại hợp đồng (đóng góp)
 import { useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -36,7 +36,7 @@ import { ghiLoiForm } from '@/lib/kiemForm';
 
 const badge = (c: ContractRow) => <span className={`badge ${c.statusText === 'Đang hiệu lực' ? 'badge-ok' : c.statusText === 'Hết hạn' || c.status === 'pending' ? 'badge-warn' : c.status === 'cancelled' ? 'badge-bad' : 'badge-gray'}`}>{c.statusText}</span>;
 
-// [2026-11-19 Nguyễn Văn Thủy] embedded: danh sách hợp đồng là một thẻ của MH11 Chứng từ mua hàng (không ghi sổ) (đóng góp)
+// [2026-11-19 12:00 AM Nguyễn Văn Thủy] embedded: danh sách hợp đồng là một thẻ của MH11 Chứng từ mua hàng (không ghi sổ) (đóng góp)
 export function HopDongMuaPage({ embedded, partner, allTypes }: { embedded?: boolean; partner?: string; /** Danh mục › Hợp đồng: mọi loại hợp đồng. */ allTypes?: boolean } = {}) {
   const tt = useThaoTac('mua-hang.hop-dong');
   const [sel, setSel] = useState<ContractRow | null>(null);
@@ -80,9 +80,9 @@ export function HopDongMuaPage({ embedded, partner, allTypes }: { embedded?: boo
   const body = (
       <div className={embedded ? '' : 'card'}>
         <div className="row" style={{ gap: 8, padding: '8px 12px', alignItems: 'center', flexWrap: 'wrap' }}>
-          {/* [2026-11-25 Nguyễn Văn Thủy] nút tạo mới luôn đứng đầu, góc trái (quy ước NutTao); ô lọc / tìm dồn sang phải (đóng góp) */}
+          {/* [2026-11-25 12:00 AM Nguyễn Văn Thủy] nút tạo mới luôn đứng đầu, góc trái (quy ước NutTao); ô lọc / tìm dồn sang phải (đóng góp) */}
           {tt.sua && <NutTao onClick={() => navigate(hopDongMoiPath(ncc || undefined, base, loai || undefined))}>Thêm hợp đồng</NutTao>}
-          {/* [2026-11-19 Nguyễn Văn Thủy] nhân bản hợp đồng đang chọn: chép thông tin, hàng hoá, điều khoản sang hợp đồng mới (đóng góp) */}
+          {/* [2026-11-19 12:00 AM Nguyễn Văn Thủy] nhân bản hợp đồng đang chọn: chép thông tin, hàng hoá, điều khoản sang hợp đồng mới (đóng góp) */}
           {tt.sua && <button className="btn btn-sm" disabled={!sel} title={sel ? `Nhân bản hợp đồng ${sel.code}: chép thông tin, hàng hoá, điều khoản — nhập số hợp đồng mới rồi Ghi` : 'Chọn một hợp đồng để nhân bản'} onClick={() => sel && navigate(hopDongNhanBanPath(sel.code, base))}><Copy size={13} /> Nhân bản</button>}
           <span className="muted" style={{ fontSize: 12 }}>Bấm đúp một dòng để mở hợp đồng</span>
           <span className="spacer" style={{ flex: 1 }} />
@@ -134,7 +134,7 @@ const BUOC: [Buoc, string][] = [['thong-tin', 'Thông tin hợp đồng'], ['han
 /** Bước ghi cùng nút Ghi (thông tin hợp đồng); các bước còn lại tự ghi tại chỗ. */
 const FORM_BUOC: Buoc[] = ['thong-tin', 'hang-hoa', 'dieu-khoan', 'scan'];
 
-// [2026-11-19 Nguyễn Văn Thủy] trang một hợp đồng mua — menu bước bên trái, mỗi bước một việc; thay hộp thoại nhiều thẻ (đóng góp)
+// [2026-11-19 12:00 AM Nguyễn Văn Thủy] trang một hợp đồng mua — menu bước bên trái, mỗi bước một việc; thay hộp thoại nhiều thẻ (đóng góp)
 /**
  * TRANG HỢP ĐỒNG MUA HÀNG (mở từ MH29, hồ sơ NCC): /mua-hang/hop-dong/chi-tiet?so=<số> | ?moi=1&ncc=<mã NCC>.
  *   1 Thông tin · 2 Hàng hoá · 3 Điều khoản · 4 Giá mua và chính sách · 5 Bản scan và thanh lý · 6 Chứng từ và công nợ.
@@ -178,7 +178,7 @@ function ChiTietHopDong() {
   const c = det.data?.contract;
   const loaiV = loaiHd.byCode.get(v.type);
   const co = loaiV?.flags;
-  // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.1: theo nhóm nghiệp vụ của loại (Mua, có hàng hoá), không cứng mã loại (đóng góp)
+  // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.1: theo nhóm nghiệp vụ của loại (Mua, có hàng hoá), không cứng mã loại (đóng góp)
   const laMua = co?.group === 'purchase' && Boolean(co?.hasItems);
   const doiTac = co?.partnerKind ?? 'supplier';
   const tenDoiTac = doiTac === 'any' ? 'đối tác' : DOI_TAC_LOAI[doiTac].toLowerCase();
@@ -201,7 +201,7 @@ function ChiTietHopDong() {
     } catch (e) { setErr(errorText(e)); ghiLoiForm('purchase/contracts', [errorText(e)], { key: v.code.trim(), code: 'HD-GHI' }); } finally { setBusy(false); }
   };
   const cancel = () => { setErr(''); if (isNew) navigate(-1); else { setEditing(false); if (c) setV(fromRow(c)); } };
-  // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ3 tài liệu 30: Gửi duyệt · Duyệt · Từ chối · Huỷ (đóng góp)
+  // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ3 tài liệu 30: Gửi duyệt · Duyệt · Từ chối · Huỷ (đóng góp)
   const chuyen = async (act: 'submit' | 'approve' | 'reject' | 'cancel') => {
     const reason = act === 'reject' || act === 'cancel' ? window.prompt(act === 'reject' ? 'Lý do từ chối (người lập sẽ thấy để sửa):' : 'Lý do huỷ hợp đồng:') ?? null : '';
     if (reason === null) return;
@@ -262,9 +262,9 @@ function ChiTietHopDong() {
           })}
         </nav>
         <div className="card hd-body">
-          {/* [2026-11-19 Nguyễn Văn Thủy] bước 5 = Tệp & nhật ký như hồ sơ NCC: tệp đã có thì hiện, kéo thả / chọn để tải thêm; thanh lý; nhật ký (đóng góp) */}
+          {/* [2026-11-19 12:00 AM Nguyễn Văn Thủy] bước 5 = Tệp & nhật ký như hồ sơ NCC: tệp đã có thì hiện, kéo thả / chọn để tải thêm; thanh lý; nhật ký (đóng góp) */}
           {buoc === 'scan' && !isNew && <div style={{ marginBottom: 14 }}><h4 className="mh-h4">Tệp hợp đồng, phụ lục</h4><TepDinhKem ownerType="contract" ownerId={code} defaultKind="hop_dong" simple /></div>}
-          {/* [2026-11-23 Nguyễn Văn Thủy] bước 3: Công nợ & thanh toán lên đầu, giao nhận / đổi trả / phạt bên dưới; hợp đồng mới vẫn thấy khung (đóng góp) */}
+          {/* [2026-11-23 12:00 AM Nguyễn Văn Thủy] bước 3: Công nợ & thanh toán lên đầu, giao nhận / đổi trả / phạt bên dưới; hợp đồng mới vẫn thấy khung (đóng góp) */}
           {buoc === 'dieu-khoan' && laMua && (c && !isNew
             ? <CongNoDieuKhoan partnerCode={c.partnerCode} contractCode={code} start={c.startDate ?? undefined} end={c.endDate ?? undefined} readOnly={c.status === 'liquidated'} />
             : <section className="hd-box" style={{ marginBottom: 10 }}>
@@ -417,7 +417,7 @@ function CongNoHopDong({ code, from }: { code: string; from?: string }) {
   );
 }
 
-// [2026-11-25 Nguyễn Văn Thủy] bộ ô Thông tin hợp đồng dùng chung: bước 1 của MH29 và hộp Thêm hợp đồng nhanh (nút + ở ô Hợp đồng của phiếu) (đóng góp)
+// [2026-11-25 12:00 AM Nguyễn Văn Thủy] bộ ô Thông tin hợp đồng dùng chung: bước 1 của MH29 và hộp Thêm hợp đồng nhanh (nút + ở ô Hợp đồng của phiếu) (đóng góp)
 /** Ô nhập thông tin hợp đồng: số, tên, NCC, ngày ký, hiệu lực, chi nhánh áp dụng, người ký, trạng thái, giá trị, ghi chú. */
 export function ThongTinHopDong({ v, set, isNew, khoaNcc, branchList, khoaLoai, coDuyet = true }: { v: ContractInput & { code: string }; set: (p: Partial<ContractInput & { code: string }>) => void; isNew: boolean; khoaNcc?: boolean; branchList: ReturnType<typeof useBranches>['data'] & object; /** MH29: chỉ hợp đồng mua hàng hoá. */ khoaLoai?: boolean; /** Có quyền duyệt: được ghi thẳng Đang hiệu lực. */ coDuyet?: boolean }) {
   const names = useNames();
@@ -448,7 +448,7 @@ export function ThongTinHopDong({ v, set, isNew, khoaNcc, branchList, khoaLoai, 
       <Field label="Người ký bên bán" tip="Họ tên, chức vụ người đại diện ký của NCC"><input className="input" value={v.signerSeller} placeholder="vd Nguyễn Văn A — Giám đốc" onChange={(e) => set({ signerSeller: e.target.value })} /></Field>
       <Field label="Người ký bên mua" tip="Họ tên, chức vụ người đại diện ký bên mình"><input className="input" value={v.signerBuyer} onChange={(e) => set({ signerBuyer: e.target.value })} /></Field>
       <Field label="Trạng thái" tip="Nháp: đang thương lượng — ghi xong bấm Gửi duyệt. Đang hiệu lực (đã duyệt): lập chứng từ theo hợp đồng được. Người có quyền duyệt ghi thẳng Đang hiệu lực được. Thanh lý ở bước Tệp, thanh lý">
-        <select className="select input" value={v.status} disabled={v.status === 'liquidated' || v.status === 'pending' || v.status === 'cancelled' || (!coDuyet && v.status !== 'active')} onChange={(e) => set({ status: e.target.value as ContractStatus })}>
+        <select className="select input" value={v.status} disabled={v.status === 'liquidated' || v.status === 'pending' || v.status === 'cancelled' || (!coDuyet && v.status !== 'active')} title={v.status === 'pending' ? 'Đang chờ duyệt — dùng nút Duyệt / Từ chối' : v.status === 'cancelled' ? 'Hợp đồng đã huỷ' : v.status === 'liquidated' ? 'Hợp đồng đã thanh lý' : !coDuyet && v.status !== 'active' ? 'Hợp đồng mới ghi Nháp rồi bấm Gửi duyệt — người có quyền duyệt mới đặt Đang hiệu lực' : undefined} onChange={(e) => set({ status: e.target.value as ContractStatus })}>
           <option value="draft">Nháp</option>{(coDuyet || v.status === 'active') && <option value="active">Đang hiệu lực</option>}{v.status === 'liquidated' && <option value="liquidated">Đã thanh lý</option>}{v.status === 'pending' && <option value="pending">Chờ duyệt</option>}{v.status === 'cancelled' && <option value="cancelled">Đã huỷ</option>}
         </select>
       </Field>

@@ -1,4 +1,4 @@
-// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ5 tài liệu 30: bước Đăng ký áp dụng của hợp đồng — từng đơn vị đăng ký giá trị phân bổ, hạn mức công nợ
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ5 tài liệu 30: bước Đăng ký áp dụng của hợp đồng — từng đơn vị đăng ký giá trị phân bổ, hạn mức công nợ
 // (kỳ tuần / tháng), hạn thanh toán, chính sách trong khung HO, thời gian áp dụng; Sao chép từ đơn vị; Gửi duyệt · HO Duyệt · Từ chối · Huỷ (đóng góp)
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -16,7 +16,7 @@ interface DangKy {
   createdBy: string; submittedBy: string; approvedBy: string; approvedAt: string | null; rejectReason: string; cancelReason: string;
 }
 const TT: Record<string, [string, string]> = { draft: ['Nháp', 'badge-gray'], pending: ['Chờ duyệt', 'badge-warn'], approved: ['Đã duyệt', 'badge-ok'], cancelled: ['Đã huỷ', 'badge-bad'] };
-// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.1: tách hạn mức — công nợ (dư nợ) · mua hàng theo kỳ · đặt hàng (đóng góp)
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.1: tách hạn mức — công nợ (dư nợ) · mua hàng theo kỳ · đặt hàng (đóng góp)
 const KY: Record<string, string> = { week: 'tuần', month: 'tháng', quarter: 'quý' };
 const dmy = (d: string | null | undefined) => (d ? d.slice(0, 10).split('-').reverse().join('/') : '');
 type Form = Omit<DangKy, 'id' | 'branchName' | 'status' | 'createdBy' | 'submittedBy' | 'approvedBy' | 'approvedAt' | 'rejectReason' | 'cancelReason'> & { id?: string };
@@ -119,7 +119,7 @@ function DangKyForm({ contract, value, daCo, onClose }: { contract: ContractRow;
         {!canh.length && <button className="btn btn-primary" disabled={ghi.isPending} onClick={() => { setDaBam(true); if (!thieu) ghi.mutate(); }}>Ghi nháp</button>}<button className="btn" onClick={onClose}>{canh.length ? 'Đóng' : 'Thoát'}</button></>}>
       <ErrorBox error={ghi.error ? errorText(ghi.error) : null} />
       <Field label="Đơn vị (*)" error={loiDv} tip="Chi nhánh / shop đăng ký; chỉ hiện đơn vị trong danh sách chi nhánh của hợp đồng và chưa đăng ký">
-        <select className="select input" value={v.branchCode} disabled={Boolean(v.id)} onChange={(e) => set({ branchCode: e.target.value })}>
+        <select className="select input" value={v.branchCode} disabled={Boolean(v.id)} title={v.id ? "Không đổi đơn vị của đăng ký đã lập — huỷ rồi đăng ký cho đơn vị khác" : undefined} onChange={(e) => set({ branchCode: e.target.value })}>
           <option value="">— chọn đơn vị —</option>{chon.map((b) => <option key={b.code} value={b.code}>{b.code} — {b.name}</option>)}
         </select>
       </Field>

@@ -696,7 +696,7 @@ export interface UnitNamesTable {
   updated_at: TimestampDefault;
 }
 
-// [2026-11-12 Nguyễn Văn Thủy] thẻ hướng dẫn (0113) (đóng góp)
+// [2026-11-12 12:00 AM Nguyễn Văn Thủy] thẻ hướng dẫn (0113) (đóng góp)
 export interface HelpCardsTable {
   id: Generated<string>;
   tenant_id: string;
@@ -841,7 +841,7 @@ export interface PrintTemplateSettingsTable {
   updated_at: TimestampDefault;
 }
 
-// [2026-11-11 Nguyễn Văn Thủy] 0103 hồ sơ in (đóng góp)
+// [2026-11-11 12:00 AM Nguyễn Văn Thủy] 0103 hồ sơ in (đóng góp)
 export interface PrintProfilesTable {
   id: Generated<string>;
   tenant_id: string;
@@ -1246,7 +1246,7 @@ export interface LedgerLinesTable {
   branch_uid: ColumnType<string | null, string | null | undefined, string | null>;
   /** Định danh kho kho_… (0121); không truyền = kho mặc định của chi nhánh (trigger). */
   warehouse_uid: ColumnType<string | null, string | null | undefined, string | null>;
-  /** [2026-11-13 Nguyễn Văn Thủy] Định danh phòng ban pb_… theo dims.department (0130, trigger) (đóng góp) */
+  /** [2026-11-13 12:00 AM Nguyễn Văn Thủy] Định danh phòng ban pb_… theo dims.department (0130, trigger) (đóng góp) */
   department_uid: ColumnType<string | null, string | null | undefined, string | null>;
   /** Mã kho chụp lúc ghi (0121). */
   warehouse_code: ColumnType<string | null, string | null | undefined, string | null>;
@@ -1594,7 +1594,7 @@ export interface DimensionsTable {
   note: Generated<string>;
   extra: JsonDefault;
   is_active: Generated<boolean>;
-  /** [2026-11-13 Nguyễn Văn Thủy] Định danh bất biến pb_… / dm_… (0130, trigger) (đóng góp) */
+  /** [2026-11-13 12:00 AM Nguyễn Văn Thủy] Định danh bất biến pb_… / dm_… (0130, trigger) (đóng góp) */
   uid: Generated<string>;
 }
 
@@ -1614,7 +1614,7 @@ export interface ContractSchedulesTable {
   updated_at: TimestampDefault;
 }
 
-// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ4 tài liệu 30: phụ lục hợp đồng (0188) (đóng góp)
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ4 tài liệu 30: phụ lục hợp đồng (0188) (đóng góp)
 export interface ContractApplicationsTable {
   id: Generated<string>;
   tenant_id: string;

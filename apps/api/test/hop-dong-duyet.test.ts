@@ -1,4 +1,4 @@
-// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ3 tài liệu 30: vòng đời và duyệt hợp đồng (đóng góp)
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ3 tài liệu 30: vòng đời và duyệt hợp đồng (đóng góp)
 /**
  * Nháp → Gửi duyệt → (Từ chối có lý do → Nháp) → Gửi lại → Duyệt → Đang hiệu lực; Huỷ (nháp / chờ duyệt) có lý do.
  * Lệch chuẩn: kế toán thường không đặt thẳng "Đang hiệu lực", không tự duyệt hợp đồng mình gửi, không duyệt (thiếu quyền);

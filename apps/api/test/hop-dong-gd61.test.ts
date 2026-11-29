@@ -1,4 +1,4 @@
-// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.1 tài liệu 30: rà soát kiến trúc hợp đồng (đóng góp)
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.1 tài liệu 30: rà soát kiến trúc hợp đồng (đóng góp)
 /**
  * 1. Hồ sơ mua lẻ không bỏ duyệt: người không có quyền duyệt bấm Mua lẻ → hồ sơ Chờ duyệt, phiếu chưa lập được; HO lập sẵn hồ sơ mua lẻ đã duyệt
  *    (phạm vi chi nhánh, thời hạn) → dùng lại nhiều lần, không sinh hồ sơ mới.

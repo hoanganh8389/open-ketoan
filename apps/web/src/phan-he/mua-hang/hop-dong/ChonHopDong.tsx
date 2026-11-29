@@ -1,4 +1,4 @@
-// [2026-11-25 Nguyễn Văn Thủy] Ô chọn hợp đồng mua dùng chung: chọn hợp đồng của NCC + nút + thêm hợp đồng ngay tại chỗ (cùng bộ ô Thông tin hợp đồng của MH29) (đóng góp)
+// [2026-11-25 12:00 AM Nguyễn Văn Thủy] Ô chọn hợp đồng mua dùng chung: chọn hợp đồng của NCC + nút + thêm hợp đồng ngay tại chỗ (cùng bộ ô Thông tin hợp đồng của MH29) (đóng góp)
 /**
  * CHỌN HỢP ĐỒNG — danh sách hợp đồng của một NCC (đang hiệu lực + hợp đồng đang chọn). Nút + mở hộp Thêm hợp đồng nhanh:
  * cùng các ô như bước "Thông tin hợp đồng" của MH29, NCC khoá theo phiếu; ghi xong ô tự chọn hợp đồng mới. Khai hàng hoá, giá,
@@ -15,7 +15,7 @@ import { P, purchaseApi, today, type ContractInput } from '../du-lieu';
 import { dmy } from '../chung';
 import { ThongTinHopDong, hopDongPath, hopDongTrong } from './HopDongPage';
 
-// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6 tài liệu 30: danh sách gồm hồ sơ mua lẻ; nút "Mua lẻ" lấy / tự lập hồ sơ mua lẻ của NCC trong năm;
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6 tài liệu 30: danh sách gồm hồ sơ mua lẻ; nút "Mua lẻ" lấy / tự lập hồ sơ mua lẻ của NCC trong năm;
 // bật Bắt buộc theo hợp đồng thì bỏ dòng "không theo hợp đồng" (phiếu cũ không hợp đồng hiện nhãn Lịch sử) (đóng góp)
 export function ChonHopDong({ partnerCode, value, onChange, disabled, style, docDate, legacy, branchCode }: {
   partnerCode: string; value: string; onChange: (code: string) => void; disabled?: boolean; style?: CSSProperties;

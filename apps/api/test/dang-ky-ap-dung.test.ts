@@ -1,4 +1,4 @@
-// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ5 tài liệu 30: đăng ký áp dụng hợp đồng của đơn vị (đóng góp)
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ5 tài liệu 30: đăng ký áp dụng hợp đồng của đơn vị (đóng góp)
 /**
  * HO lập hợp đồng khung (giá trị, chi nhánh, hạn mức tối đa / đơn vị, chính sách); đơn vị đăng ký → gửi → HO duyệt; sổ chứng từ có
  * contract.application liên kết applies. Lệch chuẩn: đơn vị ngoài danh sách, vượt khung hạn mức, chính sách ngoài khung, trùng đơn vị,

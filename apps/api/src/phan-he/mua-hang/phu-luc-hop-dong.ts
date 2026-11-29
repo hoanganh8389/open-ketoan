@@ -1,5 +1,5 @@
 // @bizcity-layer D modules/mua-hang
-// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ4 tài liệu 30: PHỤ LỤC HỢP ĐỒNG — sửa hợp đồng đã duyệt bằng phụ lục có duyệt (đóng góp)
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ4 tài liệu 30: PHỤ LỤC HỢP ĐỒNG — sửa hợp đồng đã duyệt bằng phụ lục có duyệt (đóng góp)
 /**
  * Phụ lục (bảng contract_appendices, 0188): chỉ lập cho hợp đồng đang hiệu lực. Mỗi phụ lục gồm các dòng thay đổi {trường, cũ → mới},
  * ngày hiệu lực, lý do. Nháp → Gửi duyệt → Duyệt (áp thay đổi vào hợp đồng, ghi lịch sử phụ lục ở hợp đồng) · Từ chối (về Nháp) · Huỷ.
@@ -8,6 +8,7 @@
 import { z } from 'zod';
 import type { Db } from '../../db/client.js';
 import { Errors } from '../../core/errors.js';
+import { writeContractExtra } from './hop-dong.js';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
 type Kieu = 'date' | 'number' | 'int' | 'pct' | 'text' | 'bool' | 'enum';
@@ -147,10 +148,10 @@ export async function transitionAppendix(trx: Db, tenantId: string, actor: { id:
     for (const c of changes) { if (c.new === null || c.new === '' || c.new === false) delete next[c.field]; else next[c.field] = c.new; }
     const hist = Array.isArray(x.appendices) ? (x.appendices as unknown[]) : [];
     next.appendices = [...hist, { id, no: a.appendix_no, effectiveDate: String(a.effective_date).slice(0, 10), approvedAt: now, approvedBy: actor.name, fields: changes.map((c) => c.field) }];
-    // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.1: mỗi phụ lục duyệt = một phiên bản hợp đồng mới; phiếu lưu phiên bản đã áp dụng (đóng góp)
+    // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.1: mỗi phụ lục duyệt = một phiên bản hợp đồng mới; phiếu lưu phiên bản đã áp dụng (đóng góp)
     next.version = Number(x.version ?? 1) + 1;
     next.updatedAt = now; next.updatedBy = actor.name;
-    await trx.updateTable('dimensions').set({ extra: JSON.stringify(next) }).where('tenant_id', '=', tenantId).where('kind', '=', 'contract').where('code', '=', a.contract_code).execute();
+    await writeContractExtra(trx, tenantId, a.contract_code, next);
   }
   const set = act === 'submit' ? { submitted_by: actor.name, submitted_by_id: actor.id, submitted_at: now, reject_reason: '' }
     : act === 'approve' ? { approved_by: actor.name, approved_at: now }

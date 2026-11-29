@@ -54,7 +54,7 @@ export async function supplierList(trx: Db, tenantId: string, ctx: Ctx, scope: '
   const atts = await trx.selectFrom('document_attachments').select(['doc_ref', sql<string>`COUNT(*)`.as('n')]).where('tenant_id', '=', tenantId).where('doc_ref', 'like', 'mua-hang.partner:%').where('archived_at', 'is', null).groupBy('doc_ref').execute();
   const attOf = new Map(atts.map((a) => [a.doc_ref.slice('mua-hang.partner:'.length), toNumber(a.n)]));
   const active = new Set<string>([...ctx.policies.map((p) => p.scope.partnerCode ?? ''), ...ctx.docs.map((d) => d.partnerCode), ...debts.filter((d) => Math.abs(toNumber(d.debt)) > 0.5).map((d) => d.code), ...attOf.keys(), ...itemsOf.keys()].filter(Boolean));
-  // [2026-11-13 Nguyễn Văn Thủy] cha – con: kèm đơn vị cha, gốc nhóm; đơn vị mẹ của NCC đang giao dịch cũng hiện để gộp nhóm (đóng góp)
+  // [2026-11-13 12:00 AM Nguyễn Văn Thủy] cha – con: kèm đơn vị cha, gốc nhóm; đơn vị mẹ của NCC đang giao dịch cũng hiện để gộp nhóm (đóng góp)
   const tree = await sql<{ code: string; parent: string | null; root: string }>`
     WITH RECURSIVE t AS (
       SELECT uid, code, parent_uid, code AS root, 0 AS d FROM partners WHERE tenant_id = ${tenantId} AND parent_uid IS NULL
@@ -74,7 +74,7 @@ export async function supplierList(trx: Db, tenantId: string, ctx: Ctx, scope: '
       SELECT code, extra->>'partnerCode' AS partner, NULLIF(extra->>'endDate', '') AS end_date FROM dimensions
        WHERE tenant_id = ${tenantId} AND kind = 'contract' AND extra->>'type' = ANY(${(await purchaseContractTypes(trx, tenantId)).framework}::text[]) AND COALESCE(extra->>'status', 'active') = 'active'
        ORDER BY COALESCE(NULLIF(extra->>'endDate', ''), '9999-12-31') DESC, code`.execute(trx)).rows) if (c.partner && !contractOf.has(c.partner)) contractOf.set(c.partner, { code: c.code, endDate: c.end_date });
-  // [2026-11-21 Nguyễn Văn Thủy] nợ còn mở của các phiếu THEO hợp đồng, theo NCC — hạn mức ngoài hợp đồng không tính phần này (đóng góp)
+  // [2026-11-21 12:00 AM Nguyễn Văn Thủy] nợ còn mở của các phiếu THEO hợp đồng, theo NCC — hạn mức ngoài hợp đồng không tính phần này (đóng góp)
   const evHd = new Map<string, string>();
   for (const d of ctx.docs) if (d.contractCode && d.status === 'approved') for (const l of d.links) if (l.eventId) evHd.set(l.eventId, d.partnerCode);
   const hdOpen = new Map<string, number>();

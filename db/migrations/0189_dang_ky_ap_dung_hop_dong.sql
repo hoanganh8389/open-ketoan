@@ -1,4 +1,4 @@
--- [2026-11-29 Nguyễn Văn Thủy] HD — GĐ5 tài liệu 30: ĐĂNG KÝ ÁP DỤNG HỢP ĐỒNG CỦA ĐƠN VỊ — HO khai khung hợp đồng, từng chi nhánh / shop
+-- [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ5 tài liệu 30: ĐĂNG KÝ ÁP DỤNG HỢP ĐỒNG CỦA ĐƠN VỊ — HO khai khung hợp đồng, từng chi nhánh / shop
 -- đăng ký: giá trị phân bổ, hạn mức công nợ (kỳ tuần / tháng), chính sách chọn trong khung, thời gian áp dụng; HO duyệt (đóng góp)
 -- Vào sổ chứng từ: doc_type contract.application, liên kết applies → hợp đồng. Mỗi (hợp đồng, đơn vị) chỉ một đăng ký chưa huỷ.
 
@@ -34,6 +34,28 @@ CREATE INDEX IF NOT EXISTS contract_applications_branch_idx ON contract_applicat
 COMMENT ON TABLE contract_applications IS 'Đăng ký áp dụng hợp đồng của đơn vị (tài liệu 30 GĐ5): Nháp → Chờ duyệt → Đã duyệt · Đã huỷ; từ chối trả về Nháp.';
 COMMENT ON COLUMN contract_applications.credit_period IS 'Kỳ hạn mức công nợ: none (theo số dư) · week · month.';
 COMMENT ON COLUMN contract_applications.policy_codes IS 'Mã chính sách mua đơn vị đăng ký — phải thuộc khung hợp đồng (purchase_policies.scope.contractCode).';
+COMMENT ON COLUMN contract_applications.id IS 'Khoá';
+COMMENT ON COLUMN contract_applications.tenant_id IS 'Đơn vị';
+COMMENT ON COLUMN contract_applications.contract_code IS 'Số hợp đồng';
+COMMENT ON COLUMN contract_applications.branch_code IS 'Chi nhánh / shop đăng ký áp dụng';
+COMMENT ON COLUMN contract_applications.allocated_value IS 'Giá trị hợp đồng phân bổ cho đơn vị (chưa thuế)';
+COMMENT ON COLUMN contract_applications.payment_term_days IS 'Hạn thanh toán (ngày) của đơn vị';
+COMMENT ON COLUMN contract_applications.valid_from IS 'Áp dụng từ ngày';
+COMMENT ON COLUMN contract_applications.valid_to IS 'Áp dụng đến ngày';
+COMMENT ON COLUMN contract_applications.note IS 'Ghi chú';
+COMMENT ON COLUMN contract_applications.copied_from IS 'Đơn vị nguồn khi Sao chép / HO khi sinh từ khung (chỉ ghi nhận)';
+COMMENT ON COLUMN contract_applications.status IS 'draft · pending · approved · cancelled';
+COMMENT ON COLUMN contract_applications.created_by IS 'Mã người lập';
+COMMENT ON COLUMN contract_applications.created_by_name IS 'Tên người lập';
+COMMENT ON COLUMN contract_applications.submitted_by IS 'Tên người gửi duyệt';
+COMMENT ON COLUMN contract_applications.submitted_by_id IS 'Mã người gửi duyệt (không tự duyệt)';
+COMMENT ON COLUMN contract_applications.submitted_at IS 'Lúc gửi duyệt';
+COMMENT ON COLUMN contract_applications.approved_by IS 'Tên người duyệt';
+COMMENT ON COLUMN contract_applications.approved_at IS 'Lúc duyệt';
+COMMENT ON COLUMN contract_applications.reject_reason IS 'Lý do từ chối gần nhất';
+COMMENT ON COLUMN contract_applications.cancel_reason IS 'Lý do huỷ';
+COMMENT ON COLUMN contract_applications.created_at IS 'Lúc lập';
+COMMENT ON COLUMN contract_applications.updated_at IS 'Lúc sửa gần nhất';
 
 ALTER TABLE contract_applications ENABLE ROW LEVEL SECURITY;
 ALTER TABLE contract_applications FORCE ROW LEVEL SECURITY;

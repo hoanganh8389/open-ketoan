@@ -1,6 +1,6 @@
 # Phụ lục hợp đồng
 
-<!-- [2026-11-29 Nguyễn Văn Thủy] HD — tài liệu 30 GĐ4 (đóng góp) -->
+<!-- [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — tài liệu 30 GĐ4 (đóng góp) -->
 
 Hợp đồng đã duyệt thì **thời hạn, giá trị, hạn thanh toán, đổi trả, cọc, gia hạn, phạt, giao nhận, người phụ trách** không sửa thẳng được — lập phụ lục.
 

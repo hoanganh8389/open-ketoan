@@ -1,4 +1,4 @@
-// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6 tài liệu 30: mọi chứng từ từ hợp đồng (đóng góp)
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6 tài liệu 30: mọi chứng từ từ hợp đồng (đóng góp)
 /**
  * Bật "Bắt buộc theo hợp đồng": phiếu mới không hợp đồng bị chặn; hồ sơ mua lẻ (HD10) tự lập một lần / NCC / năm và dùng được ngay.
  * Hợp đồng chỉ áp dụng chi nhánh / đã có đăng ký áp dụng: chi nhánh khác hoặc ngoài thời gian đăng ký bị chặn. Hạn mức công nợ theo đăng ký

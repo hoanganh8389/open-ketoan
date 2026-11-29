@@ -204,7 +204,7 @@ export const purchaseService = {
       }
       if (doc.contractCode) {
         await checkContract(trx, auth.tenantId, doc.contractCode, doc.partnerCode, cur?.contractCode === doc.contractCode, doc.docDate, doc);
-        // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.1 / 6.3: phiếu lưu PHIÊN BẢN hợp đồng hiệu lực ở NGÀY PHIẾU (1 + số phụ lục đã duyệt có hiệu lực ≤ ngày phiếu);
+        // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.1 / 6.3: phiếu lưu PHIÊN BẢN hợp đồng hiệu lực ở NGÀY PHIẾU (1 + số phụ lục đã duyệt có hiệu lực ≤ ngày phiếu);
         // sửa phiếu không đổi hợp đồng / ngày thì giữ phiên bản cũ (đóng góp)
         if (cur?.contractCode === doc.contractCode && cur?.docDate === doc.docDate && cur?.contractVersion) doc.contractVersion = cur.contractVersion;
         else doc.contractVersion = (await contractTermsAt(trx, auth.tenantId, doc.contractCode, doc.docDate)).version;
@@ -269,7 +269,7 @@ export const purchaseService = {
       if (e?.code === '23505') throw Errors.conflict('Hoá đơn hoặc số phiếu này đã có ở chứng từ khác');
       throw e;
     });
-    // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.3: vi phạm quy tắc kiểm soát (cảnh báo / chặn) của phiếu vào Validation Log — rà soát trước khi bật bắt buộc (đóng góp)
+    // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.3: vi phạm quy tắc kiểm soát (cảnh báo / chặn) của phiếu vào Validation Log — rà soát trước khi bật bắt buộc (đóng góp)
     const vp = saved.a.checks.filter((c) => CONTROL_CHECK_CODES.has(c.code) && c.level !== 'info');
     if (vp.length) await ghiKiem(auth.tenantId, { entity: 'purchase/documents', key: saved.doc.docNo, action: saved.before ? 'update' : 'create', ok: true, draft: vp.some((c) => c.blocking), source: 'server',
       failed: vp.map((c) => ({ code: c.code, level: c.blocking ? 'block' : 'warn', title: c.text })), user: auth.actorName || auth.actor });

@@ -1,5 +1,5 @@
 // @bizcity-layer D modules/mua-hang
-// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.3 tài liệu 30: KIỂM SOÁT 3 MỨC + ĐIỀU KHOẢN HỢP ĐỒNG THEO NGÀY HIỆU LỰC (đóng góp)
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.3 tài liệu 30: KIỂM SOÁT 3 MỨC + ĐIỀU KHOẢN HỢP ĐỒNG THEO NGÀY HIỆU LỰC (đóng góp)
 /**
  * Quy tắc NỘI BỘ của phiếu mua theo hợp đồng có 3 mức (MH12, settings.purchase.controls): off · warn (kiểm tra mức cảnh báo + Validation Log) ·
  * block (lỗi chặn DUYỆT; phiếu vẫn lưu Nháp). Ràng buộc bắt buộc (quyền, NCC đúng hợp đồng, trạng thái / hiệu lực hợp đồng, kho, bút toán)
@@ -97,7 +97,7 @@ export function applyControls(checks: Check[], ctl: Record<ControlRule, ControlL
 /** Mã kiểm tra thuộc quy tắc kiểm soát — ghi Validation Log khi lưu phiếu. */
 export const CONTROL_CHECK_CODES = new Set(['hd_missing', 'hd_branch', 'hd_application', 'return_ratio', 'price_fixed', 'price_last', 'credit_exceeded']);
 
-// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.3 tài liệu 30: RÀ SOÁT TRƯỚC CHUYỂN ĐỔI — phiếu mua (chưa huỷ) trong kỳ vi phạm từng quy tắc kiểm soát,
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.3 tài liệu 30: RÀ SOÁT TRƯỚC CHUYỂN ĐỔI — phiếu mua (chưa huỷ) trong kỳ vi phạm từng quy tắc kiểm soát,
 // kèm nguyên nhân; chỉ đọc, không sửa dữ liệu lịch sử. Phạm vi / đăng ký tính lại từ dữ liệu hiện tại; lệch giá, vượt hạn mức, đổi trả lấy từ
 // kiểm tra đã lưu trên phiếu (lần ghi gần nhất) (đóng góp)
 export async function contractAudit(trx: Db, tenantId: string, docs: StoredDoc[], ctl: Record<ControlRule, ControlLevel>, f: { from: string; to: string; partnerCode?: string; branchCodes?: string[] }) {

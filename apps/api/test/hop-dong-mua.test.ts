@@ -1,4 +1,4 @@
-// [2026-11-18 Nguyễn Văn Thủy] Hợp đồng mua xuyên suốt (0163): hợp đồng → giá, chính sách → chứng từ → bút toán → công nợ theo hợp đồng; nhãn theo cây nhóm hàng (đóng góp)
+// [2026-11-18 12:00 AM Nguyễn Văn Thủy] Hợp đồng mua xuyên suốt (0163): hợp đồng → giá, chính sách → chứng từ → bút toán → công nợ theo hợp đồng; nhãn theo cây nhóm hàng (đóng góp)
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';

@@ -104,7 +104,7 @@ export type VoucherLine = z.infer<typeof voucherLineSchema>;
 
 /** Danh mục chiều phân tích. */
 /** Danh mục dùng chung bảng dimensions. tool_group, usage_purpose chỉ gắn trên thẻ tài sản, không phải chiều phân tích dòng phiếu. */
-// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ1 tài liệu 30: thêm kind contract_type (Loại hợp đồng là danh mục cấu hình) (đóng góp)
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ1 tài liệu 30: thêm kind contract_type (Loại hợp đồng là danh mục cấu hình) (đóng góp)
 export const DIMENSION_KINDS = ['cost_item', 'department', 'contract', 'employee', 'case', 'project', 'capital_source', 'tool_group', 'usage_purpose', 'cash_item', 'contract_type'] as const;
 export type DimensionKind = (typeof DIMENSION_KINDS)[number];
 export const DIMENSION_LABELS: Record<DimensionKind, string> = { cost_item: 'Khoản mục', department: 'Bộ phận', contract: 'Hợp đồng', employee: 'Nhân viên', case: 'Vụ việc', project: 'Dự án', capital_source: 'Nguồn vốn', tool_group: 'Nhóm công cụ dụng cụ', usage_purpose: 'Mục đích sử dụng', cash_item: 'Mục thu/chi', contract_type: 'Loại hợp đồng' };
@@ -127,7 +127,7 @@ export const ANALYSIS_DIMS = [
 export type AnalysisDimField = (typeof ANALYSIS_DIMS)[number]['field'];
 
 
-// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ1 tài liệu 30: Loại hợp đồng là khuôn cấu hình — mã khoá (code) giữ đúng giá trị extra.type của hợp đồng
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ1 tài liệu 30: Loại hợp đồng là khuôn cấu hình — mã khoá (code) giữ đúng giá trị extra.type của hợp đồng
 // đã có (goods_supplier, rent…) để mọi chỗ đang đọc không đổi; mã hiển thị HD01… ở extra.ma; cờ quyết định form hiện gì, sinh chứng từ gì (đóng góp)
 /** Nhóm đối tác của loại hợp đồng: NCC · khách hàng · chủ nhà / bên cho thuê · sàn TMĐT · bất kỳ. */
 export const CONTRACT_PARTNER_KINDS = ['supplier', 'customer', 'landlord', 'platform', 'any'] as const;

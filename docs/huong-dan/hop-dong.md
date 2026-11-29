@@ -52,7 +52,7 @@ Màn nhắc hạn, ở nhóm **Báo cáo công nợ**:
 
 ## Một màn cho mọi loại hợp đồng
 
-<!-- [2026-11-29 Nguyễn Văn Thủy] HD — tài liệu 30 GĐ2 (đóng góp) -->
+<!-- [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — tài liệu 30 GĐ2 (đóng góp) -->
 
 - **Danh mục › Hợp đồng** liệt kê mọi loại (mua, bán, dịch vụ, thuê, trưng bày, sàn TMĐT…); **Mua hàng › Hợp đồng mua hàng (MH29)** mở cùng màn, chỉ loại Mua hàng hoá. Cùng một dữ liệu.
 - Thẻ trên danh sách: Tất cả · Nháp · Đang hiệu lực · Sắp hết hạn (30 ngày) · Hết hạn · Đã thanh lý; lọc theo loại, đối tác.
@@ -66,7 +66,7 @@ Màn nhắc hạn, ở nhóm **Báo cáo công nợ**:
 
 ## Duyệt hợp đồng
 
-<!-- [2026-11-29 Nguyễn Văn Thủy] HD — tài liệu 30 GĐ3 (đóng góp) -->
+<!-- [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — tài liệu 30 GĐ3 (đóng góp) -->
 
 - Hợp đồng mới ghi ở **Nháp**. Ghi xong bấm **Gửi duyệt** → *Chờ duyệt* (không sửa được nữa).
 - Người có quyền duyệt (chủ đơn vị, kế toán trưởng) bấm **Duyệt** → *Đang hiệu lực*, hoặc **Từ chối** (ghi lý do) → về Nháp, người lập thấy lý do để sửa rồi gửi lại.
@@ -76,19 +76,19 @@ Màn nhắc hạn, ở nhóm **Báo cáo công nợ**:
 
 ## Phụ lục, điều chỉnh
 
-<!-- [2026-11-29 Nguyễn Văn Thủy] HD — tài liệu 30 GĐ4 (đóng góp) -->
+<!-- [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — tài liệu 30 GĐ4 (đóng góp) -->
 
 Hợp đồng đã duyệt chỉ điều chỉnh thời hạn, giá trị, thanh toán, điều khoản bằng **phụ lục** (bước *Phụ lục, điều chỉnh*): lập → gửi duyệt → duyệt thì áp vào hợp đồng. Ghi chú, hàng hoá, tệp, thanh lý vẫn sửa trực tiếp.
 
 ## Đăng ký áp dụng của đơn vị
 
-<!-- [2026-11-29 Nguyễn Văn Thủy] HD — tài liệu 30 GĐ5 (đóng góp) -->
+<!-- [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — tài liệu 30 GĐ5 (đóng góp) -->
 
 Loại hợp đồng có *đăng ký áp dụng* (mua hàng hoá, bán, dịch vụ, vận chuyển, trưng bày, sàn, hợp tác) có thêm bước này: HO đặt khung, từng đơn vị đăng ký giá trị phân bổ, hạn mức công nợ (tuần / tháng), chính sách — HO duyệt.
 
 ## Phiếu mua theo hợp đồng, mua lẻ
 
-<!-- [2026-11-29 Nguyễn Văn Thủy] HD — tài liệu 30 GĐ6 (đóng góp) -->
+<!-- [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — tài liệu 30 GĐ6 (đóng góp) -->
 
 - Bật ở **Cài đặt mua hàng (MH12)**: *Mọi phiếu mua phải theo hợp đồng*. Phiếu mới phải chọn hợp đồng; phiếu cũ không hợp đồng giữ nguyên, hiện *Lịch sử (trước chuyển đổi)*.
 - Mua không có hợp đồng khung: bấm **Mua lẻ** cạnh ô hợp đồng — dùng hồ sơ mua lẻ đã duyệt của NCC (HO có thể lập sẵn theo chi nhánh, thời hạn, giá trị). Chưa có thì lập `ML-<mã NCC>-<năm>` và gửi duyệt; người không có quyền duyệt chờ duyệt xong mới lập phiếu.
@@ -100,7 +100,7 @@ Loại hợp đồng có *đăng ký áp dụng* (mua hàng hoá, bán, dịch v
 
 ## Kiểm soát 3 mức, rà soát trước chuyển đổi
 
-<!-- [2026-11-29 Nguyễn Văn Thủy] HD — tài liệu 30 GĐ6.3 (đóng góp) -->
+<!-- [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — tài liệu 30 GĐ6.3 (đóng góp) -->
 
 - **Cài đặt mua hàng (MH12) › Quy tắc kiểm soát**: mỗi quy tắc chọn *Không kiểm* · *Cảnh báo* (hiện ở Kiểm tra của phiếu, ghi nhật ký kiểm) · *Chặn duyệt* (phiếu vẫn lưu Nháp). Quyền, kho, bút toán, hiệu lực hợp đồng luôn kiểm.
 - **MH36 Rà soát phiếu mua theo hợp đồng**: xem số phiếu vi phạm từng quy tắc, nguyên nhân, mở phiếu. Làm theo thứ tự: rà soát → chuẩn hoá dữ liệu → Cảnh báo → Chặn.

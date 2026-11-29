@@ -1,4 +1,4 @@
-// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ4 tài liệu 30: phụ lục hợp đồng (đóng góp)
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ4 tài liệu 30: phụ lục hợp đồng (đóng góp)
 /**
  * Hợp đồng duyệt qua quy trình → sửa thẳng trường điều khoản bị chặn; lập phụ lục (cũ → mới) → gửi → duyệt → áp vào hợp đồng, sổ chứng từ có
  * contract.appendix liên kết adjusts. Lệch chuẩn: phụ lục cho hợp đồng nháp, giá trị mới trùng cũ, trường lạ, phạt > 8%, thiếu lý do,

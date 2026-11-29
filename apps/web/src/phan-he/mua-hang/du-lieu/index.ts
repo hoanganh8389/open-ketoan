@@ -155,12 +155,12 @@ export const purchaseApi = {
   supplierProducts: (q: { partnerCode?: string; sku?: string; withGeneral?: boolean; all?: boolean }) => api.get<{ rows: SupplierProduct[]; units: Record<string, ProductUnit[]> }>(`${P}/supplier-products`, q),
   /** Giá vốn theo ĐVT nhỏ nhất: bình quân tháng gần nhất + tạm tính theo tồn hiện tại. */
   productCost: (sku: string) => api.get<{ monthly: { period: string; unitCost: number } | null; current: { qty: number; value: number; unitCost: number } | null }>(`${P}/product-cost/${encodeURIComponent(sku)}`),
-  // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ2 tài liệu 30: type 'all' = mọi loại hợp đồng (Danh mục › Hợp đồng); không truyền = hợp đồng mua (đóng góp)
+  // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ2 tài liệu 30: type 'all' = mọi loại hợp đồng (Danh mục › Hợp đồng); không truyền = hợp đồng mua (đóng góp)
   contracts: (partnerCode?: string, type?: string) => api.get<ContractRow[]>(`${P}/contracts`, { ...(partnerCode ? { partnerCode } : {}), ...(type ? { type } : {}) }),
   contract: (code: string) => api.get<ContractDetail>(`${P}/contracts/detail`, { code }),
   saveContract: (code: string, isNew: boolean, contract: ContractInput) => api.put<{ code: string }>(`${P}/contracts`, { code, isNew, contract }),
-  // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ3 tài liệu 30: Gửi duyệt · Duyệt · Từ chối · Huỷ hợp đồng (đóng góp)
-  // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6: hồ sơ mua lẻ của NCC trong năm (tự lập lần đầu) (đóng góp)
+  // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ3 tài liệu 30: Gửi duyệt · Duyệt · Từ chối · Huỷ hợp đồng (đóng góp)
+  // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6: hồ sơ mua lẻ của NCC trong năm (tự lập lần đầu) (đóng góp)
   retailRecord: (partnerCode: string, docDate: string, branchCode = '') => api.post<{ code: string; created: boolean; status: string }>(`${P}/contracts/retail`, { partnerCode, docDate, branchCode }),
   contractAction: (code: string, act: 'submit' | 'approve' | 'reject' | 'cancel', reason = '') => api.post<{ code: string; to: string }>(`${P}/contracts/${act}`, { code, reason }),
   contractDebts: (q: { from: string; to: string; partnerCode?: string; contractCode?: string; detail?: boolean }) => api.get<{ rows: ContractDebtRow[]; lines: ContractDebtLine[] }>(`${P}/contract-debts`, { ...q, detail: q.detail ? 1 : undefined }),
@@ -173,7 +173,7 @@ export const purchaseApi = {
 
 export type OwnerType = 'partner' | 'document' | 'policy' | 'invoice' | 'contract';
 
-// [2026-11-18 Nguyễn Văn Thủy] Hợp đồng mua hàng (Danh mục hợp đồng, 0163) (đóng góp)
+// [2026-11-18 12:00 AM Nguyễn Văn Thủy] Hợp đồng mua hàng (Danh mục hợp đồng, 0163) (đóng góp)
 export type ContractStatus = 'draft' | 'pending' | 'active' | 'liquidated' | 'cancelled';
 export const CONTRACT_STATUS_LABEL: Record<ContractStatus, string> = { draft: 'Nháp', pending: 'Chờ duyệt', active: 'Đang hiệu lực', liquidated: 'Đã thanh lý', cancelled: 'Đã huỷ' };
 export interface ContractRow {
@@ -200,7 +200,7 @@ export interface ContractDetail { contract: ContractRow; items: { sku: string; n
 export interface ContractDebtRow { contractCode: string; contractName: string; partnerCode: string; partnerName: string; openDebit: number; openCredit: number; debit: number; credit: number; closeDebit: number; closeCredit: number }
 export interface ContractDebtLine { contractCode: string; contractName: string; partnerCode: string; partnerName: string; date: string; docNo: string; docType: string; description: string; account: string; debit: number; credit: number; balance: number }
 /** Hợp đồng gợi ý cho phiếu: đang hiệu lực ở ngày phiếu, áp cho chi nhánh của phiếu (không chọn chi nhánh = mọi chi nhánh). */
-// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6: ưu tiên hợp đồng khung, hồ sơ mua lẻ chỉ khi không có (đóng góp)
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6: ưu tiên hợp đồng khung, hồ sơ mua lẻ chỉ khi không có (đóng góp)
 export const contractFor = (list: ContractRow[], date: string, branch: string) => [...list].sort((a, b) => Number(a.type === 'retail') - Number(b.type === 'retail')).find((c) => c.status === 'active' && (!c.startDate || c.startDate <= date) && (!c.endDate || c.endDate >= date) && (!c.branchCodes.length || c.branchCodes.includes(branch)));
 export interface Attachment { id: string; kind: string; kindLabel: string; fileName: string; mime: string; size: number; note: string; uploadedBy: string; createdAt: string }
 export interface SupplierRow {

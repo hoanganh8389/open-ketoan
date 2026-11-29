@@ -1,5 +1,5 @@
 // @bizcity-layer D modules/mua-hang
-// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ5 tài liệu 30: ĐĂNG KÝ ÁP DỤNG HỢP ĐỒNG CỦA ĐƠN VỊ (đóng góp)
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ5 tài liệu 30: ĐĂNG KÝ ÁP DỤNG HỢP ĐỒNG CỦA ĐƠN VỊ (đóng góp)
 /**
  * HO lập hợp đồng khung (giá trị, chi nhánh áp dụng, chính sách, hạn mức tối đa mỗi đơn vị). Từng chi nhánh / shop đăng ký áp dụng
  * (bảng contract_applications, 0189): giá trị phân bổ, hạn mức công nợ + kỳ (tuần / tháng / theo số dư), hạn thanh toán, chính sách chọn
@@ -14,7 +14,7 @@ import type { Db } from '../../db/client.js';
 import { Errors } from '../../core/errors.js';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
-// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.1: tách hạn mức — công nợ (dư nợ) · mua hàng theo kỳ · đặt hàng; thực hiện hợp đồng = giá trị hạn mức cứng của hợp đồng (đóng góp)
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.1: tách hạn mức — công nợ (dư nợ) · mua hàng theo kỳ · đặt hàng; thực hiện hợp đồng = giá trị hạn mức cứng của hợp đồng (đóng góp)
 export const PURCHASE_PERIODS = { week: 'Tuần', month: 'Tháng', quarter: 'Quý' } as const;
 
 export const applicationInput = z.object({
@@ -133,7 +133,7 @@ export async function saveApplication(trx: Db, tenantId: string, actor: { id: st
   return { id: String(r.id), warnings };
 }
 
-// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.1 tài liệu 30: TỰ SINH đăng ký từ khung HO — mỗi chi nhánh áp dụng của hợp đồng chưa có đăng ký → lập Nháp
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.1 tài liệu 30: TỰ SINH đăng ký từ khung HO — mỗi chi nhánh áp dụng của hợp đồng chưa có đăng ký → lập Nháp
 // kế thừa hạn thanh toán, hiệu lực, hạn mức tối đa của HO (giảm thao tác; đơn vị sửa rồi gửi duyệt) (đóng góp)
 export async function generateApplications(trx: Db, tenantId: string, actor: { id: string; name: string }, contractCode: string) {
   const { x, co } = await hopDong(trx, tenantId, contractCode);

@@ -24,23 +24,23 @@ import { checkWarehouseFor } from '../../modules/warehouses/warehouse-types.js';
 import { applyControls, contractScopeIssues, contractTermsAt, controlsOf, type ControlLevel, type ControlRule } from './kiem-soat-hop-dong.js';
 import { isObligationDoc } from './hop-dong.js';
 
-/** [2026-11-13 Nguyễn Văn Thủy] Loại phiếu mua → nghiệp vụ dùng kho (Danh mục → Loại kho) (đóng góp) */
+/** [2026-11-13 12:00 AM Nguyễn Văn Thủy] Loại phiếu mua → nghiệp vụ dùng kho (Danh mục → Loại kho) (đóng góp) */
 export const WAREHOUSE_OP_OF: Record<string, string> = { receipt: 'purchase_in', return: 'purchase_return_out', gift_in: 'gift_in', gift_out: 'gift_out' };
 
 export interface PurchaseSettings { holidays: string[]; brandOpening: Record<string, Record<string, number>>; warnDays: number; /** Đơn giá lệch quá % này so với giá NCC / lần nhập trước thì cảnh báo (một mức cho cả đơn vị). */ priceWarnPct: number;
   /** Phiếu nhập mua bắt buộc lập từ đơn đặt đã duyệt (bật: chặn duyệt phiếu nhập không theo đơn; tắt: chỉ cảnh báo). */
   requireOrder: boolean;
-  /** [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6 tài liệu 30: mọi phiếu mua mới phải theo hợp đồng (hợp đồng khung hoặc hồ sơ mua lẻ); phiếu cũ không hợp đồng giữ nguyên (đóng góp) */
+  /** [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6 tài liệu 30: mọi phiếu mua mới phải theo hợp đồng (hợp đồng khung hoặc hồ sơ mua lẻ); phiếu cũ không hợp đồng giữ nguyên (đóng góp) */
   requireContract?: boolean;
-  /** [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.1: hợp đồng giá trị từ ngưỡng này trở lên chỉ chủ đơn vị duyệt (0 = không áp) (đóng góp) */
+  /** [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.1: hợp đồng giá trị từ ngưỡng này trở lên chỉ chủ đơn vị duyệt (0 = không áp) (đóng góp) */
   contractOwnerApproveFrom?: number;
-  /** [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.3: mức kiểm soát từng quy tắc nội bộ (off / warn / block) (đóng góp) */
+  /** [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.3: mức kiểm soát từng quy tắc nội bộ (off / warn / block) (đóng góp) */
   controls?: Record<ControlRule, ControlLevel>;
-  /** [2026-11-13 Nguyễn Văn Thủy] Chặn duyệt phiếu nhập nhận nhiều hơn phần còn lại của đơn đặt / mã ngoài đơn (tắt: chỉ cảnh báo) (đóng góp) */
+  /** [2026-11-13 12:00 AM Nguyễn Văn Thủy] Chặn duyệt phiếu nhập nhận nhiều hơn phần còn lại của đơn đặt / mã ngoài đơn (tắt: chỉ cảnh báo) (đóng góp) */
   blockOverOrder?: boolean;
   /** Đuôi mã biến thể tách riêng khi phân tích đặt hàng (MH26) — lưu riêng qua /purchase/variants, MH12 lưu giữ nguyên. */
   variantSeparate?: string[];
-  /** [2026-11-23 Nguyễn Văn Thủy] MST người mua nhận hoá đơn đầu vào (MH22, mst-nhan-hoa-don.ts) — lưu riêng ở MH22, MH12 lưu giữ nguyên (đóng góp) */
+  /** [2026-11-23 12:00 AM Nguyễn Văn Thủy] MST người mua nhận hoá đơn đầu vào (MH22, mst-nhan-hoa-don.ts) — lưu riêng ở MH22, MH12 lưu giữ nguyên (đóng góp) */
   invoiceBuyerTaxCodes?: string[] }
 
 export async function loadSettings(trx: Db, tenantId: string): Promise<PurchaseSettings> {
@@ -52,9 +52,9 @@ export async function loadSettings(trx: Db, tenantId: string): Promise<PurchaseS
 
 // [2026-11-03 12:10 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W5 (SC-MOD-2): ghi qua writeTenantSection của Platform
 export async function saveSettings(trx: Db, tenantId: string, s: PurchaseSettings): Promise<void> {
-  // [2026-11-23 Nguyễn Văn Thủy] MH12 không gửi danh sách MST nhận hoá đơn (MH22 lưu riêng): giữ nguyên, không xoá mất (đóng góp)
+  // [2026-11-23 12:00 AM Nguyễn Văn Thủy] MH12 không gửi danh sách MST nhận hoá đơn (MH22 lưu riêng): giữ nguyên, không xoá mất (đóng góp)
   const keep = s.invoiceBuyerTaxCodes === undefined ? (await loadSettings(trx, tenantId)).invoiceBuyerTaxCodes : undefined;
-  // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.3: không gửi bảng kiểm soát thì giữ bảng đang lưu (đóng góp)
+  // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.3: không gửi bảng kiểm soát thì giữ bảng đang lưu (đóng góp)
   const t = s.controls === undefined ? await trx.selectFrom('tenants').select('settings').where('id', '=', tenantId).executeTakeFirst() : undefined;
   const ctl = s.controls ?? (((t?.settings ?? {}) as Record<string, any>).purchase?.controls as PurchaseSettings['controls']);
   const out: PurchaseSettings = { ...s, ...(keep ? { invoiceBuyerTaxCodes: keep } : {}) };
@@ -73,7 +73,7 @@ export async function resolveAccounts(trx: Db, tenantId: string, _s?: PurchaseSe
   const methods = await trx.selectFrom('payment_methods').select(['code', 'account_code', 'is_receivable']).where('tenant_id', '=', tenantId).where('is_active', '=', true).execute();
   const methodAcc = (prefix: string, codes: string[]) => methods.find((m) => codes.includes(m.code) && !m.is_receivable && posting.has(m.account_code))?.account_code
     ?? methods.find((m) => !m.is_receivable && m.account_code.startsWith(prefix) && posting.has(m.account_code))?.account_code;
-  // [2026-11-15 Nguyễn Văn Thủy] một nơi khai: tài khoản của Quy tắc hạch toán (ACC41) → tự chọn; cài đặt mua hàng không còn tài khoản riêng (đóng góp)
+  // [2026-11-15 12:00 AM Nguyễn Văn Thủy] một nơi khai: tài khoản của Quy tắc hạch toán (ACC41) → tự chọn; cài đặt mua hàng không còn tài khoản riêng (đóng góp)
   const defaults = new Map((await trx.selectFrom('posting_defaults').select(['key', 'account_code']).where('tenant_id', '=', tenantId).execute()).map((d) => [d.key, d.account_code]));
   // [2026-11-26 05:20 PM Nguyễn Văn Thủy] MH — bút toán xem trước dùng ĐÚNG tài khoản sẽ ghi (kể cả khi ACC41 đang trỏ TK tổng hợp — kiểm tra báo lỗi chặn riêng), không tự đổi sang TK con (đóng góp)
   const def = (key: string) => defaults.get(key) || undefined;
@@ -146,7 +146,7 @@ export async function openOfBrand(trx: Db, tenantId: string, docs: StoredDoc[], 
   return Math.round(ds.reduce((s, x) => s + evKeys(x.d).reduce((a, e) => a + (byEv.get(e) ?? 0), 0) * x.share, 0));
 }
 
-// [2026-11-21 Nguyễn Văn Thủy] hạn mức công nợ theo hợp đồng: nợ của các phiếu thuộc hợp đồng (docs/nghiep-vu/28) (đóng góp)
+// [2026-11-21 12:00 AM Nguyễn Văn Thủy] hạn mức công nợ theo hợp đồng: nợ của các phiếu thuộc hợp đồng (docs/nghiep-vu/28) (đóng góp)
 /** Hạn mức của hợp đồng đang bị chiếm: nợ còn mở của phiếu đã duyệt thuộc hợp đồng + đơn / phiếu đang chờ thuộc hợp đồng. */
 export async function contractUsage(trx: Db, tenantId: string, docs: StoredDoc[], contractCode: string, asOf: string, self?: { id: string; refIds?: string[] }) {
   const of = (d: StoredDoc) => (d.contractCode ?? '') === contractCode;
@@ -232,9 +232,9 @@ export async function prepaymentFor(trx: Db, tenantId: string, doc: PDoc, docs: 
 }
 
 export interface Analysis { prices: SupplierProduct[]; units: Record<string, ProductUnit[]>; calc: DocCalc; checks: Check[]; credit: CreditStatus[]; entries: Entry[]; blocking: Check[]; prepayment: number; refOrder?: StoredDoc; priceHistory: Record<string, (PriceRow & { discountPct?: number })[]>; accounts: Accounts; priceWarnPct: number;
-  /** [2026-11-21 Nguyễn Văn Thủy] phiếu nhập: SL theo các hoá đơn (MH22) từng mã, ĐVT nhỏ nhất, cộng dồn; hoá đơn chưa đối soát được (đóng góp) */
+  /** [2026-11-21 12:00 AM Nguyễn Văn Thủy] phiếu nhập: SL theo các hoá đơn (MH22) từng mã, ĐVT nhỏ nhất, cộng dồn; hoá đơn chưa đối soát được (đóng góp) */
   invoiceQty?: { bySku: Record<string, number>; invoices: string[]; missing: string[]; shared: string[]; /** Tiền hàng trước CK, chưa thuế theo hoá đơn từng mã (đơn giá hoá đơn = tiền / SL ĐVT nhỏ nhất). */ grossBySku?: Record<string, number> };
-  /** [2026-11-21 Nguyễn Văn Thủy] chính sách chưa đạt điều kiện kích hoạt — không áp trên phiếu này (giao diện tính lại bỏ các mã này) (đóng góp) */
+  /** [2026-11-21 12:00 AM Nguyễn Văn Thủy] chính sách chưa đạt điều kiện kích hoạt — không áp trên phiếu này (giao diện tính lại bỏ các mã này) (đóng góp) */
   blockedPolicies?: { code: string; name: string; reasons: string[]; wouldApply?: boolean }[] }
 
 export interface Ctx { settings: PurchaseSettings; accounts: Accounts; policies: Policy[]; docs: StoredDoc[] }
@@ -272,7 +272,7 @@ export async function freezeApproved(trx: Db): Promise<{ frozen: number; skipped
 
 const GOODS = ['order', 'receipt', 'return', 'exchange', 'gift_in', 'gift_out'];
 
-// [2026-11-21 Nguyễn Văn Thủy] ĐIỀU KIỆN KÍCH HOẠT (docs/nghiep-vu/29): chính sách khai rule.activation chỉ áp khi phiếu đạt điều kiện (đóng góp)
+// [2026-11-21 12:00 AM Nguyễn Văn Thủy] ĐIỀU KIỆN KÍCH HOẠT (docs/nghiep-vu/29): chính sách khai rule.activation chỉ áp khi phiếu đạt điều kiện (đóng góp)
 /**
  * Xét điều kiện kích hoạt của mọi chính sách có khai điều kiện và đang áp được cho phiếu (NCC, hợp đồng xuyên suốt, chi nhánh, ngày).
  * Phạm vi số liệu theo chính sách: của hợp đồng X → phiếu thuộc X; ngoài hợp đồng → phiếu không theo hợp đồng; có nhãn → phần của nhãn.
@@ -341,8 +341,8 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
   const affectsDebt = doc.kind === 'receipt' || doc.kind === 'order' || (doc.kind === 'exchange' && calc.payable > 0);
   if (affectsDebt && doc.partnerCode) {
     // Hạn mức theo NCC: chỉ chính sách đang bật VÀ còn hiệu lực ở ngày phiếu (từ / đến), như hạn mức theo nhãn bên dưới.
-    // [2026-11-13 Nguyễn Văn Thủy] hạn mức khai ở đơn vị mẹ "áp cho cả đơn vị con": cả nhóm dùng chung một hạn mức (đóng góp)
-    // [2026-11-21 Nguyễn Văn Thủy] hợp đồng xuyên suốt: phiếu theo hợp đồng X chỉ kiểm hạn mức của X (nợ các phiếu thuộc X); phiếu không theo
+    // [2026-11-13 12:00 AM Nguyễn Văn Thủy] hạn mức khai ở đơn vị mẹ "áp cho cả đơn vị con": cả nhóm dùng chung một hạn mức (đóng góp)
+    // [2026-11-21 12:00 AM Nguyễn Văn Thủy] hợp đồng xuyên suốt: phiếu theo hợp đồng X chỉ kiểm hạn mức của X (nợ các phiếu thuộc X); phiếu không theo
     // hợp đồng chỉ kiểm hạn mức "Không theo hợp đồng" của NCC (nợ NCC trừ phần thuộc các hợp đồng) (docs/nghiep-vu/28) (đóng góp)
     let pp = findPolicy(policies.filter((p) => p.scope.partnerCode && !p.scope.brandCode), 'credit_limit', { date: doc.docDate, partnerCode: doc.partnerCode, branchCode: doc.branchCode, contractCode: doc.contractCode || undefined });
     if (doc.contractCode) {
@@ -351,7 +351,7 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
         const cs = creditStatus(pp, u.current, u.pending, calc.payable);
         if (cs) credit.push({ ...cs, scope: `Hợp đồng ${doc.contractCode}` });
       }
-      // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6 / GĐ6.1 tài liệu 30: hạn mức theo ĐĂNG KÝ ÁP DỤNG của đơn vị lập phiếu, tách 3 loại (đóng góp):
+      // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6 / GĐ6.1 tài liệu 30: hạn mức theo ĐĂNG KÝ ÁP DỤNG của đơn vị lập phiếu, tách 3 loại (đóng góp):
       //   công nợ (dư nợ của đơn vị theo hợp đồng) · mua hàng theo kỳ (tuần / tháng / quý, tổng nhập) · đặt hàng (đơn chưa nhận + chờ duyệt).
       // + hạn mức THỰC HIỆN HỢP ĐỒNG: hợp đồng "Hạn mức cứng" — đã mua cả hợp đồng (trước thuế) không vượt giá trị.
       const cn = doc.workBranchCode ?? doc.branchCode;
@@ -456,7 +456,7 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
   if (refOrder && doc.kind === 'receipt') {
     // Đúng quy trình: đơn đặt phải được duyệt (kể cả duyệt ngoại lệ hạn mức) rồi mới nhập kho theo đơn.
     if (refOrder.status !== 'approved') orderChecks.push({ level: 'error', code: 'po_not_approved', blocking: true, text: `Đơn đặt ${refOrder.docNo} chưa duyệt (${refOrder.status === 'pending_approval' ? 'đang chờ duyệt' : refOrder.status === 'cancelled' ? 'đã huỷ' : 'còn nháp'}) — duyệt đơn trước rồi mới duyệt phiếu nhập theo đơn` });
-    // [2026-11-21 Nguyễn Văn Thủy] đơn giao nhiều chi nhánh: phiếu nhập đối chiếu phần của CHI NHÁNH PHIẾU (không cộng lẫn chi nhánh khác) (đóng góp)
+    // [2026-11-21 12:00 AM Nguyễn Văn Thủy] đơn giao nhiều chi nhánh: phiếu nhập đối chiếu phần của CHI NHÁNH PHIẾU (không cộng lẫn chi nhánh khác) (đóng góp)
     const nhieuNoi = deliveryBranches(refOrder).length > 1 || Boolean(refOrder.deliveryBranch);
     const prog = orderProgress(refOrder, docs, doc.id, units, nhieuNoi && deliveryBranches(refOrder).includes(doc.branchCode) ? doc.branchCode : undefined);
     if (nhieuNoi && !deliveryBranches(refOrder).includes(doc.branchCode)) orderChecks.push({ level: 'warn', code: 'po_branch', text: `Đơn ${refOrder.docNo} giao cho chi nhánh ${deliveryBranches(refOrder).join(', ')} — phiếu nhập đang ở chi nhánh ${doc.branchCode} (đối chiếu theo cả đơn)` });
@@ -536,7 +536,7 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
     ? { level: 'warn', code: 'policy_inactive', text: `Đã đạt ngưỡng chương trình ${b.code} — ${b.name} nhưng KHÔNG áp vì chưa qua điều kiện tiên quyết: ${b.reasons.join('; ')}. ${activationText(p ? activationOf(p) : undefined)}` }
     : { level: 'info', code: 'policy_inactive', text: `Chưa áp chương trình ${b.code} — ${b.name}: chưa đủ điều kiện kích hoạt (${b.reasons.join('; ')}). ${activationText(p ? activationOf(p) : undefined)}` }); }
   for (const g of gate.passed) checks.push({ level: 'info', code: 'policy_active', text: `Đủ điều kiện kích hoạt ${g.code} — ${g.name}: ${g.met.join('; ')}` });
-  // [2026-11-21 Nguyễn Văn Thủy] phiếu theo hợp đồng chỉ dùng điều khoản của hợp đồng — hợp đồng chưa khai thì nhắc (không mượn bản ngoài hợp đồng) (đóng góp)
+  // [2026-11-21 12:00 AM Nguyễn Văn Thủy] phiếu theo hợp đồng chỉ dùng điều khoản của hợp đồng — hợp đồng chưa khai thì nhắc (không mượn bản ngoài hợp đồng) (đóng góp)
   if (doc.contractCode && (doc.kind === 'receipt' || doc.kind === 'order') && !doc.term && !policies.some((p) => p.kind === 'payment_term' && p.isActive && p.scope.contractCode === doc.contractCode))
     checks.push({ level: 'warn', code: 'contract_no_term', text: `Hợp đồng ${doc.contractCode} chưa khai điều khoản thanh toán — phiếu chưa có hạn thanh toán. Khai ở Hợp đồng mua hàng, bước Điều khoản hợp đồng (khối Công nợ & điều khoản thanh toán)` });
   // Ngân sách quà theo chương trình: phiếu mua / nhận quà làm tổng giá trị quà đã mua / nhận của chương trình vượt ngân sách → cảnh báo.
@@ -578,7 +578,7 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
     const u2 = { ...units, ...(await unitsOf(trx, tenantId, q.list.flatMap((x) => x.lines.map((l) => l.sku)).filter((x) => !units[x]))) };
     invoiceQty = { bySku: Object.fromEntries(invoiceQtyBySku(q.list, u2)), grossBySku: Object.fromEntries(invoiceGrossBySku(q.list)), invoices: q.list.map((x) => x.key), missing: q.missing, shared: q.shared };
   }
-  // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.3 tài liệu 30: quy tắc kiểm soát 3 mức — thiếu hợp đồng, phạm vi chi nhánh / đăng ký, tỷ lệ đổi trả;
+  // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.3 tài liệu 30: quy tắc kiểm soát 3 mức — thiếu hợp đồng, phạm vi chi nhánh / đăng ký, tỷ lệ đổi trả;
   // lệch giá, vượt hạn mức theo mức đã chọn. Phiếu đã duyệt không kiểm lại (đóng góp)
   const issues: { rule: ControlRule; text: string }[] = [];
   if (doc.partnerCode && doc.kind !== 'gift_out' && (doc as { status?: string }).status !== 'approved') {

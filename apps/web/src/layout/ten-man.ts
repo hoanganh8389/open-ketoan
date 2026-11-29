@@ -1,4 +1,4 @@
-// [2026-11-11 Nguyễn Văn Thủy] TÊN MÀN — một nơi đặt tên hiển thị theo thói quen kế toán: menu, ô tìm, tiêu đề trang cùng đọc ở đây (đóng góp)
+// [2026-11-11 12:00 AM Nguyễn Văn Thủy] TÊN MÀN — một nơi đặt tên hiển thị theo thói quen kế toán: menu, ô tìm, tiêu đề trang cùng đọc ở đây (đóng góp)
 /**
  * TÊN HIỂN THỊ CỦA MÀN, theo đường dẫn. Menu (menu.ts), ô tìm chức năng (Ctrl + K) và tiêu đề trang (PageHeader) đều lấy tên ở đây,
  * nên đổi tên một màn chỉ sửa một dòng. Màn không có ở đây giữ tên khai ở menu.ts của phân hệ.
@@ -29,7 +29,7 @@ export const TEN_MAN: Record<string, TenMan> = {
   '/mua-hang/doi-chieu-gia-hop-dong': { label: 'Đối chiếu giá mua theo hợp đồng' },
   '/mua-hang/thuc-hien-hop-dong': { label: 'Tình hình thực hiện hợp đồng mua hàng' },
   '/mua-hang/nhat-ky': { label: 'Nhật ký thao tác mua hàng' },
-  '/mua-hang/han-muc': { label: 'Công nợ NCC' }, // [2026-11-20 Nguyễn Văn Thủy] tên ngắn: hạn mức, khoản đến hạn, quá hạn (đóng góp)
+  '/mua-hang/han-muc': { label: 'Công nợ NCC' }, // [2026-11-20 12:00 AM Nguyễn Văn Thủy] tên ngắn: hạn mức, khoản đến hạn, quá hạn (đóng góp)
   // Bán hàng
   '/ban-hang/phieu-ban': { label: 'Bán hàng' },
   '/ban-hang/tra-lai': { label: 'Trả lại hàng bán' },

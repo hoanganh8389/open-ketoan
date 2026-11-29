@@ -1,4 +1,4 @@
--- [2026-11-29 Nguyễn Văn Thủy] HD — GĐ1 tài liệu 30: Loại hợp đồng thành danh mục cấu hình (dimensions kind contract_type), nạp sẵn HD01…HD99 cho mọi đơn vị;
+-- [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ1 tài liệu 30: Loại hợp đồng thành danh mục cấu hình (dimensions kind contract_type), nạp sẵn HD01…HD99 cho mọi đơn vị;
 -- sổ chứng từ lấy tiêu đề theo tên loại. Mã khoá loại = giá trị extra.type hợp đồng đã có (goods_supplier, rent…) — KHÔNG sửa dữ liệu hợp đồng cũ (đóng góp)
 
 ALTER TABLE public.dimensions DROP CONSTRAINT IF EXISTS dimensions_kind_check;

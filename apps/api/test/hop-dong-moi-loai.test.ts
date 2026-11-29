@@ -1,4 +1,4 @@
-// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ2 tài liệu 30: một màn hợp đồng cho mọi loại (đóng góp)
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ2 tài liệu 30: một màn hợp đồng cho mọi loại (đóng góp)
 /**
  * - Ghi hợp đồng loại khác mua hàng (thuê, hợp tác kinh doanh, sàn TMĐT) qua cùng API; trường mới lưu / đọc đúng.
  * - Danh sách mặc định (MH29) chỉ hợp đồng mua; type=all ra mọi loại; type=<mã> một loại.

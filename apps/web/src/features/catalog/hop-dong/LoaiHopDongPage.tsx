@@ -1,4 +1,4 @@
-// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ1 tài liệu 30: màn Loại hợp đồng (DM19) — khuôn cấu hình: mã HD.., nhóm, đối tác, cờ (dòng hàng, giá & chính sách,
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ1 tài liệu 30: màn Loại hợp đồng (DM19) — khuôn cấu hình: mã HD.., nhóm, đối tác, cờ (dòng hàng, giá & chính sách,
 // kỳ thanh toán, cọc, gia hạn, đơn vị đăng ký áp dụng, hồ sơ nội bộ), chứng từ được sinh, trường riêng. Thêm loại mới không phải viết màn mới (đóng góp)
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -77,7 +77,7 @@ function LoaiForm({ value, canWrite, onClose }: { value: Nhap; canWrite: boolean
       </> : <button className="btn" onClick={onClose}>Thoát</button>}>
       <ErrorBox error={ghi.error ? errorText(ghi.error) : null} />
         <Field label="Mã hiển thị" tip="Mã ngắn hiện ở danh sách, vd HD01"><input className="input" value={v.flags.ma} onChange={(e) => setCo({ ma: e.target.value.toUpperCase() })} /></Field>
-        <Field label="Mã khoá" tip="Mã lưu trên hợp đồng — không đổi được sau khi tạo"><input className="input" value={v.code} disabled={!value.isNew} onChange={(e) => setV({ ...v, code: e.target.value })} /></Field>
+        <Field label="Mã khoá" tip="Mã lưu trên hợp đồng — không đổi được sau khi tạo"><input className="input" value={v.code} disabled={!value.isNew} title={value.isNew ? undefined : "Mã khoá đã lưu trên hợp đồng — không đổi được; cần mã khác thì thêm loại mới"} onChange={(e) => setV({ ...v, code: e.target.value })} /></Field>
         <Field label="Tên loại"><input className="input" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} /></Field>
         <Field label="Nhóm nghiệp vụ"><select className="select input" value={v.flags.group} onChange={(e) => setCo({ group: e.target.value as ContractTypeFlags['group'] })}>{Object.entries(NHOM_LOAI).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></Field>
         <Field label="Đối tác"><select className="select input" value={v.flags.partnerKind} onChange={(e) => setCo({ partnerKind: e.target.value as ContractTypeFlags['partnerKind'] })}>{CONTRACT_PARTNER_KINDS.map((k) => <option key={k} value={k}>{DOI_TAC_LOAI[k]}</option>)}</select></Field>

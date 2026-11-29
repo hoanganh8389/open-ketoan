@@ -1,4 +1,4 @@
-// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.3 tài liệu 30: phụ lục theo ngày hiệu lực, mua lẻ theo khung, tỷ lệ đổi trả, mức kiểm soát giá / hạn mức (đóng góp)
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.3 tài liệu 30: phụ lục theo ngày hiệu lực, mua lẻ theo khung, tỷ lệ đổi trả, mức kiểm soát giá / hạn mức (đóng góp)
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { call, setupTenant, type TestCtx } from './helpers.js';
 

@@ -1,4 +1,4 @@
-// [2026-11-21 Nguyễn Văn Thủy] Báo cáo theo hợp đồng / chính sách mua hàng: MH32 thực hiện chính sách, MH33 chính sách theo hợp đồng,
+// [2026-11-21 12:00 AM Nguyễn Văn Thủy] Báo cáo theo hợp đồng / chính sách mua hàng: MH32 thực hiện chính sách, MH33 chính sách theo hợp đồng,
 // MH34 đối chiếu giá theo hợp đồng, MH35 thực hiện hợp đồng — hợp đồng xuyên suốt, "không theo hợp đồng" là một nhóm riêng (đóng góp)
 /**
  * Bốn báo cáo dùng chung bảng tham số (FilterLayout — như các sổ / báo cáo khác: ngăn kéo "Chọn tham số" hoặc ghim bên trái, bộ tham số đã lưu):
@@ -231,7 +231,7 @@ export function DoiChieuGiaHopDongPage() {
     { key: 'unit', header: 'ĐVT', width: 60 },
     { key: 'qty', header: 'SL', type: 'number', width: 70 },
     { key: 'agreed', header: 'Giá hợp đồng', type: 'money', width: 120, title: 'Giá theo hợp đồng của phiếu (phiếu không theo hợp đồng: giá NCC ngoài hợp đồng), quy chưa thuế, đúng ĐVT', value: (r) => r.agreed ?? '', render: (r) => (r.agreed === null ? <span className="muted">chưa khai</span> : vnd(r.agreed)) },
-    // [2026-11-25 Nguyễn Văn Thủy] đủ 4 mức giá đặt cạnh nhau (chưa thuế, sau CK, cùng ĐVT): hợp đồng · đơn đặt · phiếu nhập · hoá đơn — lệch giá thoả thuận tô đỏ / xanh (đóng góp)
+    // [2026-11-25 12:00 AM Nguyễn Văn Thủy] đủ 4 mức giá đặt cạnh nhau (chưa thuế, sau CK, cùng ĐVT): hợp đồng · đơn đặt · phiếu nhập · hoá đơn — lệch giá thoả thuận tô đỏ / xanh (đóng góp)
     { key: 'orderPrice', header: 'Giá đơn đặt', type: 'money', width: 120, title: 'Giá trên đơn đặt hàng mà phiếu nhập lập theo (sau CK, trước VAT, quy cùng ĐVT). — = nhập ngoài đơn', value: (r) => r.orderPrice ?? '', render: (r) => giaO(r, r.orderPrice) },
     { key: 'orderNo', header: 'Đơn đặt', type: 'code', width: 120, hidden: true, render: (r) => (r.orderId ? <a href="#" className="mono" onClick={(e) => { e.preventDefault(); navigate(`/mua-hang/tong-hop?mo=${encodeURIComponent(r.orderId)}`); }}>{r.orderNo}</a> : <span className="muted">ngoài đơn</span>) },
     { key: 'receiptPrice', header: 'Giá phiếu nhập', type: 'money', width: 120, title: 'Giá trên phiếu nhập (sau CK, trước VAT)', render: (r) => giaO(r, r.receiptPrice) },
@@ -300,7 +300,7 @@ export function ThucHienHopDongPage() {
 }
 
 /* ------------------------------------------------------------------ MH36 */
-// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.3 tài liệu 30: RÀ SOÁT TRƯỚC CHUYỂN ĐỔI — phiếu mua vi phạm từng quy tắc kiểm soát hợp đồng, nguyên nhân,
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.3 tài liệu 30: RÀ SOÁT TRƯỚC CHUYỂN ĐỔI — phiếu mua vi phạm từng quy tắc kiểm soát hợp đồng, nguyên nhân,
 // mở phiếu; chỉ xem (không sửa dữ liệu lịch sử). Thứ tự: rà soát → chuẩn hoá dữ liệu → Cảnh báo → Chặn (đóng góp)
 interface RsRule { rule: string; label: string; level: string; count: number }
 interface RsRow { rule: string; id: string; docNo: string; kind: string; docDate: string; branchCode: string; partnerCode: string; contractCode: string; status: string; total: number; reason: string }

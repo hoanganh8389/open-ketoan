@@ -1,6 +1,6 @@
 # Loại hợp đồng (DM19)
 
-<!-- [2026-11-29 Nguyễn Văn Thủy] HD — tài liệu 30 GĐ1 (đóng góp) -->
+<!-- [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — tài liệu 30 GĐ1 (đóng góp) -->
 
 Mỗi loại hợp đồng là một **khuôn**: quy định hợp đồng loại đó có những gì và sinh ra chứng từ nào. Thêm loại mới chỉ cần khai ở đây, không phải làm màn mới.
 

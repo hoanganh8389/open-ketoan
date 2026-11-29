@@ -6,7 +6,7 @@
 import type { MenuItem } from '@ketoan/contracts';
 
 export const muaHangMenu: MenuItem[] = [
-  // [2026-11-20 Nguyễn Văn Thủy] UX MUA HÀNG GỌN — menu theo việc của kế toán mua hàng: Hằng ngày / Đặt hàng / Định kỳ / Khai báo / Báo cáo.
+  // [2026-11-20 12:00 AM Nguyễn Văn Thủy] UX MUA HÀNG GỌN — menu theo việc của kế toán mua hàng: Hằng ngày / Đặt hàng / Định kỳ / Khai báo / Báo cáo.
   // Bỏ 9 lối vào cùng mở MH11 (Đơn mua, Mua hàng, Trả lại…): một màn Chứng từ mua hàng, chọn loại ở bộ lọc. Danh mục chung
   // (mặt hàng, nhóm hàng, ĐVT, cơ cấu, nhóm NCC) chỉ ở nhóm Danh mục — mỗi việc một lối vào (đóng góp)
   {
@@ -66,7 +66,7 @@ export const muaHangMenu: MenuItem[] = [
       { key: 'mh-nhat-ky', label: 'Nhật ký mua hàng', path: '/mua-hang/nhat-ky', code: 'MH10' },
       { key: 'mh-doi-chieu', label: 'Đối chiếu đơn đặt ↔ phiếu nhập', path: '/mua-hang/doi-chieu', code: 'MH21' },
       { key: 'mh-bc-chinh-sach', label: 'Chi tiết chính sách mua hàng', path: '/mua-hang/chi-tiet-chinh-sach', code: 'MH14' },
-      // [2026-11-21 Nguyễn Văn Thủy] báo cáo theo hợp đồng / chính sách (đóng góp)
+      // [2026-11-21 12:00 AM Nguyễn Văn Thủy] báo cáo theo hợp đồng / chính sách (đóng góp)
       { key: 'mh-thuc-hien-chinh-sach', label: 'Tình hình thực hiện chính sách mua hàng', path: '/mua-hang/thuc-hien-chinh-sach', code: 'MH32' },
       { key: 'mh-chinh-sach-hop-dong', label: 'Tổng hợp chính sách theo hợp đồng', path: '/mua-hang/chinh-sach-theo-hop-dong', code: 'MH33' },
       { key: 'mh-doi-chieu-gia-hop-dong', label: 'Đối chiếu giá mua theo hợp đồng', path: '/mua-hang/doi-chieu-gia-hop-dong', code: 'MH34' },

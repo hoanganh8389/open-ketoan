@@ -1,4 +1,4 @@
-// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ4 tài liệu 30: bước Phụ lục, điều chỉnh của hợp đồng — danh sách phụ lục, lập phụ lục (trường cũ → mới,
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ4 tài liệu 30: bước Phụ lục, điều chỉnh của hợp đồng — danh sách phụ lục, lập phụ lục (trường cũ → mới,
 // ngày hiệu lực, lý do), Gửi duyệt · Duyệt (áp vào hợp đồng) · Từ chối · Huỷ (đóng góp)
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -107,7 +107,7 @@ function PhuLucForm({ contract, fields, kinds, value, onClose }: { contract: Con
   const thieu = !lyDo.trim() ? 'Nhập lý do điều chỉnh' : !dong.length ? 'Thêm ít nhất một thay đổi' : !hieuLuc ? 'Nhập ngày hiệu lực' : '';
   return (
     <Modal wide title={value ? `Phụ lục ${value.appendixNo} — hợp đồng ${contract.code}` : `Lập phụ lục — hợp đồng ${contract.code}`} onClose={onClose} helpKey="hop-dong-phu-luc"
-      footer={<>{thieu && <span className="muted" style={{ marginRight: 'auto', fontSize: 12 }}>{thieu}</span>}<button className="btn btn-primary" disabled={Boolean(thieu) || ghi.isPending} onClick={() => ghi.mutate()}>Ghi nháp</button><button className="btn" onClick={onClose}>Thoát</button></>}>
+      footer={<>{thieu && <span className="muted" style={{ marginRight: 'auto', fontSize: 12 }}>{thieu}</span>}<button className="btn btn-primary" disabled={Boolean(thieu) || ghi.isPending} title={thieu || undefined} onClick={() => ghi.mutate()}>Ghi nháp</button><button className="btn" onClick={onClose}>Thoát</button></>}>
       <ErrorBox error={ghi.error ? errorText(ghi.error) : null} />
       <Field label="Loại điều chỉnh"><select className="select input" value={kind} onChange={(e) => setKind(e.target.value)}>{Object.entries(kinds).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
       <Field label="Hiệu lực từ (*)" tip="Ngày phụ lục bắt đầu áp dụng; chứng từ đã lập trước giữ nguyên"><input className="input" type="date" value={hieuLuc} onChange={(e) => setHieuLuc(e.target.value)} /></Field>

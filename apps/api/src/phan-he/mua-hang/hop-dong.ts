@@ -1,5 +1,5 @@
 // @bizcity-layer D modules/mua-hang
-// [2026-11-18 Nguyễn Văn Thủy] Hợp đồng mua hàng xuyên suốt (0163) (đóng góp)
+// [2026-11-18 12:00 AM Nguyễn Văn Thủy] Hợp đồng mua hàng xuyên suốt (0163) (đóng góp)
 /**
  * HỢP ĐỒNG MUA HÀNG — một dòng trong Danh mục hợp đồng (dimensions kind 'contract', loại goods_supplier), mã = số hợp đồng.
  * Hợp đồng là cái VỎ gom, không khai lại giá / %:
@@ -22,9 +22,9 @@ import { APPENDIX_FIELDS, LOCKED_AFTER_APPROVAL } from './phu-luc-hop-dong.js';
 import { contractTermsAt } from './kiem-soat-hop-dong.js';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
-// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ3 tài liệu 30: vòng đời Nháp → Chờ duyệt → Đang hiệu lực (đã duyệt) → Đã thanh lý · Đã huỷ (đóng góp)
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ3 tài liệu 30: vòng đời Nháp → Chờ duyệt → Đang hiệu lực (đã duyệt) → Đã thanh lý · Đã huỷ (đóng góp)
 export const CONTRACT_STATUS = ['draft', 'pending', 'active', 'liquidated', 'cancelled'] as const;
-// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ2 tài liệu 30: một màn hợp đồng cho mọi loại (theo Loại hợp đồng DM19); trường mới: đơn vị ký, người phụ trách,
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ2 tài liệu 30: một màn hợp đồng cho mọi loại (theo Loại hợp đồng DM19); trường mới: đơn vị ký, người phụ trách,
 // kiểu giá trị (dự kiến / hạn mức cứng), điều khoản khác, đổi trả % + số ngày, cọc, gia hạn, thông tin riêng theo loại (đóng góp)
 export const contractInput = z.object({
   /** Loại hợp đồng (mã khoá ở Danh mục › Loại hợp đồng); không truyền = hợp đồng mua hàng hoá. */
@@ -48,7 +48,7 @@ export const contractInput = z.object({
   vatRate: z.number().min(0).max(100).nullish(),
   paymentTermDays: z.number().int().min(0).max(3650).nullish(),
   note: z.string().trim().max(1000).default(''),
-  // [2026-11-18 Nguyễn Văn Thủy] điều khoản hợp đồng mua bán hàng hoá (Luật Thương mại 2005) — ghi nhận để đối chiếu (đóng góp)
+  // [2026-11-18 12:00 AM Nguyễn Văn Thủy] điều khoản hợp đồng mua bán hàng hoá (Luật Thương mại 2005) — ghi nhận để đối chiếu (đóng góp)
   /** Người ký bên bán / bên mua (họ tên, chức vụ). */
   signerSeller: z.string().trim().max(200).default(''),
   signerBuyer: z.string().trim().max(200).default(''),
@@ -77,9 +77,9 @@ export const contractInput = z.object({
   returnDays: z.number().int().min(0).max(3650).nullish(),
   /** Tiền đặt cọc (thuê, dịch vụ…). */
   deposit: z.number().min(0).nullish(),
-  // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ5: khung HO — hạn mức công nợ tối đa một đơn vị được đăng ký (đóng góp)
+  // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ5: khung HO — hạn mức công nợ tối đa một đơn vị được đăng ký (đóng góp)
   branchCreditMax: z.number().min(0).nullish(),
-  // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.3: hạn mức MỖI GIAO DỊCH (đơn đặt / phiếu nhập, chưa thuế) — khung hồ sơ mua lẻ; vượt → duyệt ngoại lệ (đóng góp)
+  // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.3: hạn mức MỖI GIAO DỊCH (đơn đặt / phiếu nhập, chưa thuế) — khung hồ sơ mua lẻ; vượt → duyệt ngoại lệ (đóng góp)
   txLimit: z.number().min(0).nullish(),
   /** Gia hạn: tự gia hạn khi hết hạn; báo trước bao nhiêu ngày. */
   autoRenew: z.boolean().default(false),
@@ -191,8 +191,8 @@ export async function contractDetail(trx: Db, tenantId: string, code: string, ct
 }
 
 /** Chứng từ mua mang hợp đồng: phải là hợp đồng mua của đúng NCC; hợp đồng đã thanh lý thì không lập phiếu mới theo nó (phiếu cũ giữ nguyên). */
-// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ3 tài liệu 30: chứng từ mới chỉ theo hợp đồng ĐÃ DUYỆT, còn hiệu lực ở ngày phiếu (quyết định #7 — hết hạn chặn) (đóng góp)
-// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.1 tài liệu 30: loại hợp đồng mua lấy theo NHÓM NGHIỆP VỤ của Loại hợp đồng (DM19, group 'purchase'),
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ3 tài liệu 30: chứng từ mới chỉ theo hợp đồng ĐÃ DUYỆT, còn hiệu lực ở ngày phiếu (quyết định #7 — hết hạn chặn) (đóng góp)
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.1 tài liệu 30: loại hợp đồng mua lấy theo NHÓM NGHIỆP VỤ của Loại hợp đồng (DM19, group 'purchase'),
 // không cứng mã — thêm loại mua mới ở DM19 là phiếu mua chọn được ngay. records = loại ghi nhận (hồ sơ mua lẻ) (đóng góp)
 export async function purchaseContractTypes(trx: Db, tenantId: string): Promise<{ all: string[]; framework: string[]; records: string[] }> {
   const rows = await trx.selectFrom('dimensions').select(['code', 'extra']).where('tenant_id', '=', tenantId).where('kind', '=', 'contract_type').execute();
@@ -203,7 +203,7 @@ export async function purchaseContractTypes(trx: Db, tenantId: string): Promise<
 }
 /** Chứng từ thực hiện NGHĨA VỤ ĐÃ CÓ (không phải cam kết mới): trả tiền, trả hàng, thưởng / chiết khấu, chi phí, nhập theo đơn đã đặt. */
 export const isObligationDoc = (kind: string, refIds?: readonly string[]) => ['payment', 'return', 'rebate', 'cost'].includes(kind) || (['receipt', 'exchange'].includes(kind) && Boolean(refIds?.length));
-// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6 tài liệu 30: nhận cả hồ sơ mua lẻ (HD10); đơn vị lập phiếu phải thuộc chi nhánh áp dụng / đã đăng ký áp dụng được duyệt (đóng góp)
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6 tài liệu 30: nhận cả hồ sơ mua lẻ (HD10); đơn vị lập phiếu phải thuộc chi nhánh áp dụng / đã đăng ký áp dụng được duyệt (đóng góp)
 // GĐ6.1: hợp đồng HẾT HẠN chỉ chặn cam kết mới (đơn đặt, nhập không theo đơn, ứng trước) — trả tiền, trả hàng, thưởng, chi phí, nhập theo đơn đã đặt vẫn lập được.
 export async function checkContract(trx: Db, tenantId: string, code: string, partnerCode: string, unchanged = false, docDate?: string, doc?: { kind: string; refIds?: readonly string[] }) {
   const c = await trx.selectFrom('dimensions').select(['extra']).where('tenant_id', '=', tenantId).where('kind', '=', 'contract').where('code', '=', code).executeTakeFirst();
@@ -215,7 +215,7 @@ export async function checkContract(trx: Db, tenantId: string, code: string, par
   if (x.status === 'cancelled') throw Errors.validation(`Hợp đồng ${code} đã huỷ — không lập chứng từ theo hợp đồng này`);
   if (x.status === 'draft' || x.status === 'pending') throw Errors.validation(`Hợp đồng ${code} ${x.status === 'pending' ? 'đang chờ duyệt' : 'còn là nháp'} — chỉ lập chứng từ theo hợp đồng đã duyệt (mở hợp đồng, Gửi duyệt / Duyệt)`);
   const d = docDate?.slice(0, 10);
-  // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.3: hiệu lực đọc theo ngày phiếu (phụ lục gia hạn chỉ tính từ ngày hiệu lực của nó). Phạm vi chi nhánh /
+  // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.3: hiệu lực đọc theo ngày phiếu (phụ lục gia hạn chỉ tính từ ngày hiệu lực của nó). Phạm vi chi nhánh /
   // đăng ký áp dụng chuyển thành quy tắc kiểm soát 3 mức (kiem-soat-hop-dong.ts) — không chặn lúc ghi nữa (đóng góp)
   const t = d ? (await contractTermsAt(trx, tenantId, code, d, x)).terms : x;
   if (d && iso(t.startDate) && d < iso(t.startDate)!) throw Errors.validation(`Hợp đồng ${code} có hiệu lực từ ${iso(t.startDate)!.split('-').reverse().join('/')} — ngày phiếu ${d.split('-').reverse().join('/')} chưa tới`);
@@ -223,7 +223,7 @@ export async function checkContract(trx: Db, tenantId: string, code: string, par
   if (d && iso(t.endDate) && d > iso(t.endDate)! && !nghiaVu) throw Errors.validation(`Hợp đồng ${code} đã hết hạn ngày ${iso(t.endDate)!.split('-').reverse().join('/')} — gia hạn bằng phụ lục hoặc dùng hợp đồng khác (trả tiền, trả hàng, nhập theo đơn đã đặt vẫn lập được)`);
 }
 
-// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6 tài liệu 30: HỒ SƠ MUA LẺ (HD10) — giao dịch không có hợp đồng khung vẫn có "hợp đồng" làm gốc (đóng góp)
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6 tài liệu 30: HỒ SƠ MUA LẺ (HD10) — giao dịch không có hợp đồng khung vẫn có "hợp đồng" làm gốc (đóng góp)
 // GĐ6.1: KHÔNG bỏ qua duyệt. Dùng lại hồ sơ mua lẻ ĐÃ DUYỆT bất kỳ của NCC còn hiệu lực ở ngày phiếu, đúng chi nhánh (HO có thể lập sẵn: phạm vi
 // chi nhánh, thời hạn, giá trị hạn mức cứng → dùng nhiều lần). Chưa có: lập ML-<NCC>-<năm> và Gửi duyệt — người có quyền duyệt thì duyệt luôn
 // (vẫn ghi người gửi / người duyệt); người khác chờ hồ sơ được duyệt mới lập phiếu.
@@ -257,6 +257,11 @@ export async function ensureRetailRecord(trx: Db, tenantId: string, actor: { id:
   return { code, created: true, status: 'active' };
 }
 
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ4: ghi điều khoản hợp đồng đã duyệt (phụ lục áp vào) — một nơi ghi hợp đồng là tệp này (đóng góp)
+export async function writeContractExtra(trx: Db, tenantId: string, code: string, extra: Record<string, unknown>) {
+  await trx.updateTable('dimensions').set({ extra: JSON.stringify(extra) }).where('tenant_id', '=', tenantId).where('kind', '=', 'contract').where('code', '=', code).execute();
+}
+
 /** Ghi hợp đồng mua vào Danh mục hợp đồng (thêm mới: mã chưa có; sửa: giữ người tạo, loại). */
 export async function saveContract(trx: Db, tenantId: string, actorName: string, code: string, isNew: boolean, b: ContractInput, opts: { canApprove?: boolean } = { canApprove: true }) {
   const cur = await trx.selectFrom('dimensions').select(['extra', 'name', 'note']).where('tenant_id', '=', tenantId).where('kind', '=', 'contract').where('code', '=', code).executeTakeFirst();
@@ -264,7 +269,7 @@ export async function saveContract(trx: Db, tenantId: string, actorName: string,
   if (!isNew && !cur) throw Errors.notFound(`hợp đồng ${code}`);
   if (/\s/.test(code)) throw Errors.validation('Số hợp đồng không được có dấu cách (dùng - hoặc /)');
   const old = (cur?.extra ?? {}) as Record<string, unknown>;
-  // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ3: chờ duyệt / đã huỷ không sửa; trạng thái Đang hiệu lực chỉ do người có quyền duyệt đặt (còn lại: Gửi duyệt → Duyệt) (đóng góp)
+  // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ3: chờ duyệt / đã huỷ không sửa; trạng thái Đang hiệu lực chỉ do người có quyền duyệt đặt (còn lại: Gửi duyệt → Duyệt) (đóng góp)
   if (old.status === 'pending') throw Errors.conflict(`Hợp đồng ${code} đang chờ duyệt — người duyệt bấm Từ chối (trả về Nháp) thì mới sửa được`);
   if (old.status === 'cancelled') throw Errors.conflict(`Hợp đồng ${code} đã huỷ — không sửa`);
   if (b.status === 'pending' || b.status === 'cancelled') throw Errors.validation('Gửi duyệt / huỷ hợp đồng bằng nút Gửi duyệt / Huỷ, không ghi trực tiếp trạng thái');
@@ -281,7 +286,7 @@ export async function saveContract(trx: Db, tenantId: string, actorName: string,
   const partner = b.partnerCode ? await trx.selectFrom('partners').select(['code', 'name']).where('tenant_id', '=', tenantId).where('code', '=', b.partnerCode).executeTakeFirst() : undefined;
   if (b.partnerCode && !partner) throw Errors.validation(`Đối tác ${b.partnerCode} không có trong danh mục`);
   if (b.signingUnit && !(await trx.selectFrom('branches').select('id').where('tenant_id', '=', tenantId).where('code', '=', b.signingUnit).executeTakeFirst())) throw Errors.validation(`Đơn vị ký ${b.signingUnit} không có trong cơ cấu tổ chức`);
-  // [2026-11-19 Nguyễn Văn Thủy] hợp đồng ghi nhãn: mặt hàng phải thuộc một trong các nhãn đó (đóng góp)
+  // [2026-11-19 12:00 AM Nguyễn Văn Thủy] hợp đồng ghi nhãn: mặt hàng phải thuộc một trong các nhãn đó (đóng góp)
   if (b.brandCodes.length && b.skus.length) {
     const rows = await trx.selectFrom('products').select(['sku', 'brand_code']).where('tenant_id', '=', tenantId).where('sku', 'in', b.skus).execute();
     const bad = b.skus.filter((s) => !b.brandCodes.includes(rows.find((r) => r.sku === s)?.brand_code ?? ''));
@@ -297,10 +302,10 @@ export async function saveContract(trx: Db, tenantId: string, actorName: string,
     returnPct: b.returnPct ?? undefined, returnDays: b.returnDays ?? undefined, deposit: b.deposit ?? undefined, branchCreditMax: b.branchCreditMax ?? undefined, txLimit: b.txLimit ?? undefined, autoRenew: b.autoRenew || undefined, renewNoticeDays: b.renewNoticeDays ?? undefined,
     custom: Object.keys(b.custom).filter((k) => b.custom[k]?.trim()).length ? Object.fromEntries(Object.entries(b.custom).filter(([, v]) => v?.trim())) : undefined,
     createdBy: (old.createdBy as string | undefined) ?? actorName,
-    // [2026-11-19 Nguyễn Văn Thủy] thời gian tạo / sửa, người sửa lần cuối (đóng góp)
+    // [2026-11-19 12:00 AM Nguyễn Văn Thủy] thời gian tạo / sửa, người sửa lần cuối (đóng góp)
     createdAt: (old.createdAt as string | undefined) ?? (cur ? undefined : new Date().toISOString()), updatedAt: new Date().toISOString(), updatedBy: actorName,
   }).filter(([, v]) => v !== undefined && v !== null && v !== ''));
-  // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ4 tài liệu 30: hợp đồng đã duyệt qua quy trình (approvedAt) — các trường điều khoản / thời hạn / giá trị / đối tác
+  // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ4 tài liệu 30: hợp đồng đã duyệt qua quy trình (approvedAt) — các trường điều khoản / thời hạn / giá trị / đối tác
   // không sửa thẳng, phải lập phụ lục (có duyệt). Thanh lý, hàng hoá, chi nhánh áp dụng, ghi chú vẫn sửa được (đóng góp)
   if (cur && old.approvedAt && old.status === 'active') {
     const norm = (v: unknown) => (v === undefined || v === null || v === '' || v === false ? null : v);
@@ -387,7 +392,7 @@ export async function contractDebts(trx: Db, tenantId: string, a: { from: string
   return { rows, lines };
 }
 
-// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ3 tài liệu 30: chuyển trạng thái hợp đồng — Gửi duyệt · Duyệt · Từ chối (bắt buộc lý do) · Huỷ (bắt buộc lý do).
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ3 tài liệu 30: chuyển trạng thái hợp đồng — Gửi duyệt · Duyệt · Từ chối (bắt buộc lý do) · Huỷ (bắt buộc lý do).
 // Không tự duyệt hợp đồng mình gửi (trừ chủ đơn vị). Mỗi lần chuyển ghi vào extra (ai, lúc nào) + nhật ký JSONL ở chỗ gọi (đóng góp)
 export type ContractTransition = 'submit' | 'approve' | 'reject' | 'cancel';
 const TRANSITION_FROM: Record<ContractTransition, string[]> = { submit: ['draft'], approve: ['pending'], reject: ['pending'], cancel: ['draft', 'pending'] };
@@ -404,7 +409,7 @@ export async function transitionContract(trx: Db, tenantId: string, actor: { id:
   }
   if ((action === 'reject' || action === 'cancel') && !reason.trim()) throw Errors.validation(action === 'reject' ? 'Nhập lý do từ chối' : 'Nhập lý do huỷ');
   if (action === 'approve' && !actor.isOwner && x.submittedById && x.submittedById === actor.id) throw Errors.validation('Không tự duyệt hợp đồng mình gửi — nhờ người có quyền duyệt khác');
-  // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ6.1: ngưỡng duyệt theo giá trị (MH12) — hợp đồng từ ngưỡng trở lên chỉ chủ đơn vị duyệt (đóng góp)
+  // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.1: ngưỡng duyệt theo giá trị (MH12) — hợp đồng từ ngưỡng trở lên chỉ chủ đơn vị duyệt (đóng góp)
   const nguong = opts.ownerApproveFrom ?? 0;
   if (action === 'approve' && !opts.selfRetail && nguong > 0 && !actor.isOwner && Number(x.value ?? 0) >= nguong)
     throw Errors.forbidden(`Hợp đồng giá trị ${Number(x.value).toLocaleString('vi-VN')} đ từ ngưỡng ${nguong.toLocaleString('vi-VN')} đ — chỉ chủ đơn vị duyệt (Cài đặt mua hàng)`);

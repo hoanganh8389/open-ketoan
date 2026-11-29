@@ -1,4 +1,4 @@
-// [2026-11-29 Nguyễn Văn Thủy] HD — GĐ2 tài liệu 30: bước Kỳ thanh toán của hợp đồng (thuê, dịch vụ, vận chuyển, sàn, vay…) — dùng lại lịch thanh toán
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ2 tài liệu 30: bước Kỳ thanh toán của hợp đồng (thuê, dịch vụ, vận chuyển, sàn, vay…) — dùng lại lịch thanh toán
 // contract_schedules (đề nghị thanh toán lập theo kỳ); chia đều nhanh theo số kỳ; kỳ đã trả giữ nguyên (đóng góp)
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -43,7 +43,7 @@ export function KyThanhToan({ code, value, readOnly }: { code: string; value: nu
           <input className="input" type="date" style={{ width: 140 }} value={chia.tu} onChange={(e) => setChia({ ...chia, tu: e.target.value })} />, cách
           <NumInput style={{ width: 50 }} value={chia.cachThang} decimals={0} onChange={(n) => setChia({ ...chia, cachThang: Math.max(1, Math.min(12, n ?? 1)) })} /> tháng
           <button className="btn btn-sm" disabled={!value} title={value ? 'Thay các kỳ chưa trả bằng các kỳ chia đều' : 'Nhập giá trị hợp đồng ở bước 1 trước'} onClick={chiaDeu}>Chia</button>
-          <button className="btn btn-primary btn-sm" disabled={ghi.isPending || rows.some((k) => !k.dueDate)} onClick={() => ghi.mutate(rows)}>Ghi</button>
+          <button className="btn btn-primary btn-sm" disabled={ghi.isPending || rows.some((k) => !k.dueDate)} title={rows.some((k) => !k.dueDate) ? "Còn kỳ chưa có ngày đến hạn — nhập ngày rồi Ghi" : undefined} onClick={() => ghi.mutate(rows)}>Ghi</button>
           <button className="btn btn-sm" onClick={() => { setSua(false); setRows(q.data ?? []); }}>Huỷ</button>
         </>}
       </div>

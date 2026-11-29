@@ -1,4 +1,4 @@
-<!-- [2026-11-29 Nguyễn Văn Thủy] HD — kế hoạch xuyên suốt làm lại luồng hợp đồng: một danh mục, loại hợp đồng là khuôn, HO khai khung – chi nhánh đăng ký áp dụng, mọi chứng từ từ hợp đồng (đóng góp) -->
+<!-- [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — kế hoạch xuyên suốt làm lại luồng hợp đồng: một danh mục, loại hợp đồng là khuôn, HO khai khung – chi nhánh đăng ký áp dụng, mọi chứng từ từ hợp đồng (đóng góp) -->
 # 30. Hợp đồng xuyên suốt — kế hoạch triển khai
 
 > Nguồn yêu cầu: biên bản họp 27/11/2026 (Xây dựng module mua hàng), bảng *Tổng hợp yêu cầu nghiệp vụ 27/11* (20 dòng), phân tích thiết kế (`motanhanherp/chatgptphantichhopdong1.md`).
@@ -118,7 +118,7 @@ Ký hiệu: `[ ]` chưa · `[~]` đang · `[x]` xong (ghi commit).
 
 ### GĐ6.1 — Rà soát, chuẩn hoá kiến trúc (29/11/2026)
 
-<!-- [2026-11-29 Nguyễn Văn Thủy] HD — rà theo góp ý rà soát độc lập; giữ phần đã làm, chỉ sửa chỗ chưa đạt (đóng góp) -->
+<!-- [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — rà theo góp ý rà soát độc lập; giữ phần đã làm, chỉ sửa chỗ chưa đạt (đóng góp) -->
 
 Ký hiệu: **Đạt** · **Chưa đạt → đã sửa** · **Cần KTT chốt** (chưa đổi nghiệp vụ đang chạy).
 
@@ -153,7 +153,7 @@ Giữ khung ERP: thanh trái, thẻ, mã màn, màu, Inter 13px. Nguyên tắc: 
 
 ### GĐ6.3 — Kiểm soát 3 mức, mua lẻ theo khung, rà soát trước chuyển đổi (chốt 29/11/2026)
 
-<!-- [2026-11-29 Nguyễn Văn Thủy] HD — theo hướng đã chốt sau GĐ6.1 (đóng góp) -->
+<!-- [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — theo hướng đã chốt sau GĐ6.1 (đóng góp) -->
 
 **Thứ tự triển khai:** rà soát → chuẩn hoá dữ liệu → cảnh báo → kiểm soát bắt buộc. Không tự sửa dữ liệu lịch sử.
 

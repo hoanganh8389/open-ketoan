@@ -1,6 +1,6 @@
 # Đăng ký áp dụng hợp đồng của đơn vị
 
-<!-- [2026-11-29 Nguyễn Văn Thủy] HD — tài liệu 30 GĐ5 (đóng góp) -->
+<!-- [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — tài liệu 30 GĐ5 (đóng góp) -->
 
 HO lập hợp đồng khung (giá trị, chi nhánh áp dụng, chính sách, **Hạn mức công nợ tối đa mỗi đơn vị**). Từng chi nhánh / shop đăng ký phần của mình.
 

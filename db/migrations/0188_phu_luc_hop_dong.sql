@@ -1,4 +1,4 @@
--- [2026-11-29 Nguyễn Văn Thủy] HD — GĐ4 tài liệu 30: PHỤ LỤC HỢP ĐỒNG — chứng từ con của hợp đồng, có duyệt; duyệt xong áp thay đổi vào hợp đồng
+-- [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ4 tài liệu 30: PHỤ LỤC HỢP ĐỒNG — chứng từ con của hợp đồng, có duyệt; duyệt xong áp thay đổi vào hợp đồng
 -- từ ngày hiệu lực (chứng từ trước ngày đó giữ nguyên). Vào sổ chứng từ: doc_type contract.appendix, liên kết adjusts → hợp đồng (đóng góp)
 -- Lịch sử / tệp / liên kết dùng 4 bảng Document Kernel (không thêm bảng); bảng này chỉ giữ nội dung phụ lục.
 
@@ -29,6 +29,24 @@ CREATE INDEX IF NOT EXISTS contract_appendices_contract_idx ON contract_appendic
 COMMENT ON TABLE contract_appendices IS 'Phụ lục / điều chỉnh hợp đồng (tài liệu 30 GĐ4): Nháp → Chờ duyệt → Đã duyệt (áp vào hợp đồng) · Đã huỷ; từ chối trả về Nháp.';
 COMMENT ON COLUMN contract_appendices.changes IS 'Các thay đổi: [{field, label, old, new}] — field là trường của hợp đồng (endDate, value, paymentTermDays…).';
 COMMENT ON COLUMN contract_appendices.kind IS 'Loại điều chỉnh: thoi-han · gia-tri · thanh-toan · dieu-khoan · khac.';
+COMMENT ON COLUMN contract_appendices.id IS 'Khoá';
+COMMENT ON COLUMN contract_appendices.tenant_id IS 'Đơn vị';
+COMMENT ON COLUMN contract_appendices.contract_code IS 'Số hợp đồng (dimensions kind contract)';
+COMMENT ON COLUMN contract_appendices.appendix_no IS 'Số phụ lục trong hợp đồng: PL-01, PL-02…';
+COMMENT ON COLUMN contract_appendices.effective_date IS 'Ngày phụ lục bắt đầu hiệu lực — điều khoản của chứng từ đọc theo ngày chứng từ';
+COMMENT ON COLUMN contract_appendices.reason IS 'Lý do điều chỉnh';
+COMMENT ON COLUMN contract_appendices.status IS 'draft · pending · approved · cancelled';
+COMMENT ON COLUMN contract_appendices.created_by IS 'Mã người lập';
+COMMENT ON COLUMN contract_appendices.created_by_name IS 'Tên người lập';
+COMMENT ON COLUMN contract_appendices.submitted_by IS 'Tên người gửi duyệt';
+COMMENT ON COLUMN contract_appendices.submitted_by_id IS 'Mã người gửi duyệt (không tự duyệt)';
+COMMENT ON COLUMN contract_appendices.submitted_at IS 'Lúc gửi duyệt';
+COMMENT ON COLUMN contract_appendices.approved_by IS 'Tên người duyệt';
+COMMENT ON COLUMN contract_appendices.approved_at IS 'Lúc duyệt (áp vào hợp đồng)';
+COMMENT ON COLUMN contract_appendices.reject_reason IS 'Lý do từ chối gần nhất';
+COMMENT ON COLUMN contract_appendices.cancel_reason IS 'Lý do huỷ';
+COMMENT ON COLUMN contract_appendices.created_at IS 'Lúc lập';
+COMMENT ON COLUMN contract_appendices.updated_at IS 'Lúc sửa gần nhất';
 
 ALTER TABLE contract_appendices ENABLE ROW LEVEL SECURITY;
 ALTER TABLE contract_appendices FORCE ROW LEVEL SECURITY;
