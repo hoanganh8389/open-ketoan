@@ -230,7 +230,7 @@ Ba điều không làm:
 | R-MONEY-8 | Không tính tiền bằng số thực: số nguyên (xu) trong mã, `numeric` trong SQL; cấm `Math.round` / `toFixed` / `parseFloat` / `::float8` trên tiền |
 | R-MONEY-9 | Làm tròn đúng một lần, bằng `roundMoney`; thuế / bảo hiểm / chiết khấu: nhân tỷ lệ rồi làm tròn một lần trên đúng cơ sở tính quy định yêu cầu |
 | R-MONEY-10 | Chênh lệch làm tròn nhìn thấy được: nằm ở một chỗ xác định, đọc được; không lặng lẽ dồn vào một dòng nghiệp vụ |
-| R-MONEY-11 | Bất biến kiểm ngay khi ghi: Σ dòng = tổng chứng từ · Nợ = Có · Σ phân bổ = tổng gốc · tồn số lượng 0 ⇒ giá trị 0; sai ⇒ chặn ghi, lỗi có trường + cách sửa |
+| R-MONEY-11 | Bất biến kiểm ngay khi ghi: Σ dòng = tổng chứng từ · Nợ = Có · Σ phân bổ = tổng gốc · tồn số lượng 0 ⇒ giá trị 0; sai ⇒ chặn ghi; lỗi **truy được**: chứng từ nào (số + link), dòng nào, trường nào, lệch bao nhiêu (chuỗi chính xác), cách sửa theo `bizcity_remedy@1`, mã tra cứu; báo từng dòng; lỗi phát hiện sau vào danh sách việc cần sửa + Hoạt động của chứng từ (bản gốc §3b) |
 | R-MONEY-12 | Báo cáo cộng từ số đã ghi sổ, bằng `numeric` |
 | R-MONEY-13 | Excel / CSV không đoán định dạng (`1.000.000` ⇒ báo lỗi theo dòng); ô trống ≠ 0; xuất xlsx ô kiểu số thật; xuất CSV chặn chèn công thức |
 
