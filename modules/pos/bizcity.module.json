@@ -201,6 +201,7 @@
     "pos.report.channels",
     "pos.report.customers",
     "pos.report.customer-detail",
+    "pos.report.customer-items",
     "pos.report.sales-lines",
     "pos.report.sales-summary",
     "pos.report.collections",

@@ -7,21 +7,27 @@ import { useMemo, useState } from 'react';
 import { DataGrid, ErrorBox, KpiCards, Loading, PeriodField, errorText, useApi, useQuery, type GridColumn } from '@bizcity/ui-kit';
 import { Badge, DOC_STATUS, GiftBadge, M, ORDER_STATUS, time, vnd } from '../lib';
 
-export type Line = { sku: string; name: string; unit: string; qty: number; unitPrice: number; discount: number; amount: number; isGift: boolean; promo: string | null; giftValue?: number | null };
+// [2026-11-29 11:59 PM Võ Hoàng] NGHIEM-THU — NT-BH-071: thêm tên cửa hàng, kênh, loại quà (KM / Đổi điểm / Hàng 0đ) (đóng góp)
+export type GiftKind = 'promo' | 'points' | 'zero';
+export const GIFT_KIND: Record<GiftKind, string> = { promo: 'Quà KM', points: 'Quà đổi điểm', zero: 'Hàng 0đ' };
+export type Line = { sku: string; name: string; unit: string; qty: number; unitPrice: number; discount: number; amount: number; isGift: boolean; promo: string | null; giftValue?: number | null; giftKind?: GiftKind };
 export type Purchase = {
   source: 'pos' | 'phieu-ban'; kind: 'sale' | 'return'; refId: string; refCode: string; date: string; branchCode: string; channel: string;
+  branchName?: string; channelName?: string;
   goods: number; discount: number; total: number; returns: number; originalCode?: string | null;
   vouchers: { code: string; campaignName: string; amount: number }[]; pointsEarned: number; pointsRedeemed: number; lines: Line[];
 };
 /** Từng dòng hàng của các lần mua (để xuất Excel một bảng phẳng). */
-type FlatLine = Line & { refId: string; key: string; refCode: string; date: string; branchCode: string; source: string; vouchers: string; points: string };
+type FlatLine = Line & { refId: string; key: string; refCode: string; date: string; branchCode: string; source: string; vouchers: string; points: string; branchName: string; channelName: string };
 export const lineCols: GridColumn<FlatLine>[] = [
   { key: 'date', header: 'Ngày', width: 90 }, { key: 'refCode', header: 'Số đơn / phiếu', type: 'code', width: 130 },
   { key: 'source', header: 'Nguồn', width: 90 }, { key: 'branchCode', header: 'Cửa hàng', type: 'code', width: 80 },
+  { key: 'branchName', header: 'Tên cửa hàng', width: 140 }, { key: 'channelName', header: 'Kênh', width: 100 },
   { key: 'sku', header: 'Mã hàng', type: 'code', width: 100 }, { key: 'name', header: 'Tên hàng', width: 200, render: (l) => (l.isGift ? <>{l.name} <GiftBadge /></> : l.name) }, { key: 'unit', header: 'ĐVT', width: 60 },
   { key: 'qty', header: 'SL', type: 'qty', width: 60 }, { key: 'unitPrice', header: 'Đơn giá', type: 'money', width: 100 },
   { key: 'discount', header: 'Giảm', type: 'money', sum: true, width: 90 }, { key: 'amount', header: 'Thành tiền', type: 'money', sum: true, width: 110 },
   { key: 'promo', header: 'Khuyến mại', width: 120 }, { key: 'isGift', header: 'Quà', width: 70, value: (l) => (l.isGift ? 'Quà' : ''), render: (l) => (l.isGift ? <GiftBadge /> : null) },
+  { key: 'giftKind', header: 'Loại quà', width: 100, value: (l) => (l.isGift && l.giftKind ? GIFT_KIND[l.giftKind] : '') },
   { key: 'giftValue', header: 'Giá trị quà', type: 'money', sum: true, width: 100 },
   { key: 'vouchers', header: 'Voucher', width: 160 }, { key: 'points', header: 'Điểm tích / đổi', width: 110 },
 ];
@@ -36,10 +42,10 @@ export function flatLines(list: Purchase[]): FlatLine[] {
     const points = p.pointsEarned || p.pointsRedeemed ? `+${p.pointsEarned} / −${p.pointsRedeemed}` : '';
     const src = p.source === 'pos' ? 'Máy bán' : 'Phiếu BH10';
     if (p.kind === 'return') {
-      return [{ refId: p.refId, key: `${p.refId}-r`, refCode: p.refCode, date: p.date, branchCode: p.branchCode, source: `${src} · trả hàng${p.originalCode ? ` (${p.originalCode})` : ''}`,
+      return [{ refId: p.refId, key: `${p.refId}-r`, refCode: p.refCode, date: p.date, branchCode: p.branchCode, branchName: p.branchName ?? '', channelName: p.channelName ?? p.channel, source: `${src} · trả hàng${p.originalCode ? ` (${p.originalCode})` : ''}`,
         sku: '', name: 'Trả hàng', unit: '', qty: 0, unitPrice: 0, discount: 0, amount: -p.returns, isGift: false, promo: null, vouchers: '', points: '' }];
     }
-    return p.lines.map((l, i) => ({ ...l, refId: p.refId, key: `${p.refId}-${i}`, refCode: p.refCode, date: p.date, branchCode: p.branchCode, source: src,
+    return p.lines.map((l, i) => ({ ...l, refId: p.refId, key: `${p.refId}-${i}`, refCode: p.refCode, date: p.date, branchCode: p.branchCode, branchName: p.branchName ?? '', channelName: p.channelName ?? p.channel, source: src,
       vouchers: i === 0 ? vouchers : '', points: i === 0 ? points : '' }));
   });
 }
@@ -87,11 +93,11 @@ export function ChiTietDon({ p }: { p: Purchase }) {
   });
   const order = (o.data ?? []).find((x) => x.code === p.refCode) ?? null;
   const rows = flatLines([p]);
-  const hide = new Set(['date', 'refCode', 'source', 'branchCode', 'vouchers', 'points']);
+  const hide = new Set(['date', 'refCode', 'source', 'branchCode', 'branchName', 'channelName', 'vouchers', 'points']);
   return (
     <div className="card" style={{ marginTop: 8, padding: 10, display: 'grid', gap: 6 }}>
       <b>
-        {p.kind === 'return' ? 'Phiếu trả' : 'Đơn'} {p.refCode} · {p.date} · {p.branchCode}{p.channel ? ` · ${p.channel}` : ''} · {p.source === 'pos' ? 'Máy bán' : 'Phiếu bán BH10'}
+        {p.kind === 'return' ? 'Phiếu trả' : 'Đơn'} {p.refCode} · {p.date} · {p.branchName ? `${p.branchName} (${p.branchCode})` : p.branchCode}{p.channel ? ` · ${p.channelName || p.channel}` : ''} · {p.source === 'pos' ? 'Máy bán' : 'Phiếu bán BH10'}
         {p.originalCode ? ` · trả của ${p.originalCode}` : ''}
       </b>
       {pos && (o.isLoading ? <Loading /> : o.error ? <ErrorBox error={errorText(o.error)} /> : order && (

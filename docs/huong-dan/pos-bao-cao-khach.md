@@ -46,3 +46,47 @@ Nút xuất trên mỗi bảng (bảng khách và bảng từng lần mua).
 - `GET /api/v1/m/pos/reports/customers?from&to&branchCodes&channels&groupBy` (`pos.report.customers`)
 - `GET /api/v1/m/pos/reports/customer-detail?customer&from&to&branchCodes&channels` (`pos.report.customer-detail`; `customer` trống = khách lẻ)
 - Số liệu module khác qua action đọc: `phieu-ban.customer.docs`, `voucher.usage.list`, `loyalty.order.points`.
+
+<!-- [2026-11-30 12:12 AM Võ Hoàng] NGHIEM-THU — NT-BH-071: hướng dẫn phần báo cáo khách tổng hợp, thẻ Khách × mặt hàng, lọc nhóm / loại khách (đóng góp) -->
+## Bổ sung NT-BH-071 — báo cáo khách tổng hợp
+
+### Thẻ "Theo khách" — cột mới
+| Cột | Cách tính |
+|---|---|
+| Thành viên / Vãng lai | Thành viên = đơn có chọn khách; Vãng lai = không chọn khách (dòng **Khách lẻ**) |
+| Nhóm khách | Nhóm đối tượng (DM08) trên hồ sơ khách; trống = chưa phân nhóm |
+| Cá nhân / DN | Ô Loại khách của hồ sơ; ô trống thì có mã số thuế = Doanh nghiệp (cột ẩn sẵn, bật ở nút chọn cột) |
+| Hạng (cuối kỳ), Số dư điểm cuối kỳ | Theo sổ điểm tới hết ngày cuối kỳ (mọi cửa hàng); hạng theo tổng điểm đã tích, bảng hạng của chính sách tích điểm mới nhất |
+| Mới / Cũ | **Mới** = lần mua đầu tiên của khách **trên toàn hệ thống** (mọi cửa hàng, kênh, đơn máy bán + phiếu BH10) rơi vào kỳ của dòng |
+| Mua lần đầu, Mua gần nhất, Số ngày chưa mua | Toàn hệ thống; số ngày tính tới cuối kỳ (kỳ chưa hết: tới hôm nay); cam > 30 ngày, đỏ > 90 ngày |
+| Đơn trung bình | Thực trả ÷ số đơn |
+| Quà KM / Quà đổi điểm / Hàng 0đ khác (SL, giá bán) | Quà KM = dòng quà có chương trình khuyến mại; Quà đổi điểm = quà khách lấy bằng điểm; Hàng 0đ khác = dòng 0đ không chương trình (bill Z, hàng nội bộ). Cột tổng "Quà (SL)", "Giá trị quà" ẩn sẵn |
+| Voucher được phát / đã dùng / còn hạn / hết hạn chưa dùng | Mã của khách (theo mã khách hoặc SĐT) ở module Voucher và voucher đổi điểm: phát trong kỳ; đã dùng ở các lần mua của dòng; chưa dùng còn hạn tới cuối kỳ; hạn rơi vào kỳ mà chưa dùng. Mã giảm % lấy trần giảm làm mệnh giá |
+| Cửa hàng đã mua, Mua nhiều nhất ở, Kênh mua nhiều nhất | Tên (mã) cửa hàng; cửa hàng / kênh nhiều đơn nhất trong kỳ (bằng nhau thì thực trả lớn hơn) |
+
+Cột mức khách (mới / cũ, lần đầu, gần nhất, điểm, hạng, voucher phát / còn / hết) không cộng ở dòng tổng — một khách có thể nhiều dòng khi tách theo cửa hàng. Chọn **Cửa hàng trên dòng = Gộp mọi cửa hàng** để có một dòng mỗi khách.
+
+Giá vốn quà theo khách: màn **BH25 Quyết toán quà** (BH23 chỉ có giá trị theo giá bán).
+
+### Thẻ "Khách × mặt hàng"
+Mỗi dòng = khách × mặt hàng × ĐVT trong kỳ: SL, tiền hàng, giảm, thành tiền, **đơn giá bình quân** (thành tiền ÷ SL), **thấp nhất / cao nhất** (thành tiền từng dòng ÷ SL dòng), **số lần mua**, mua gần nhất, cửa hàng. Chỉ dòng hàng có tiền (quà xem ở thẻ Theo khách), chưa trừ hàng trả. Lọc thêm **Mã hàng**, **Nhóm hàng**, **Tìm hàng**. Kỳ tối đa **92 ngày**. Xuất Excel để làm danh sách gọi chăm sóc.
+
+### Lọc nhóm / loại khách (cả hai thẻ, và BH22 Bán hàng theo kênh)
+| Ô | Ý nghĩa |
+|---|---|
+| Nhóm khách | Mã nhóm DM08, cách nhau dấu phẩy; `-` = khách chưa phân nhóm |
+| Thành viên / Vãng lai | Có / không chọn khách trên đơn |
+| Cá nhân / Doanh nghiệp | Như cột Cá nhân / DN |
+| Khách mới / cũ | Như cột Mới / Cũ |
+| Hạng lúc mua | Tên hạng; đơn máy bán theo hạng ghi trên đơn, phiếu BH10 (và đơn không ghi hạng) theo hạng hiện tại. Lọc cắt **từng lần mua**: "Vàng" chỉ cộng các đơn lúc khách là Vàng |
+| Tìm khách | Tên / SĐT / mã |
+| Số ngày chưa mua ≥ | (thẻ Theo khách) khách lâu chưa quay lại |
+| Còn voucher hết hạn trong (ngày) | (thẻ Theo khách) khách đang giữ voucher còn hạn mà hết hạn trong N ngày tới |
+
+Báo cáo khách chỉ có ở open-ketoan; máy bán giữ Danh sách khách và Tra cứu lịch sử từng khách.
+
+### API thêm
+- `GET /api/v1/m/pos/reports/customers` thêm tham số `byBranch=0`, `groups`, `member`, `ctype`, `newOld`, `tiers`, `q`, `minDaysSince`, `voucherExpiringDays`
+- `GET /api/v1/m/pos/reports/customer-items?from&to&branchCodes&channels&skus&itemGroups&itemQ&(lọc khách)` (`pos.report.customer-items`)
+- `GET /api/v1/m/pos/reports/channels` nhận cùng các tham số lọc khách
+- Action đọc của module khác: `voucher.customer.codes`, `loyalty.customer.summary`, `phieu-ban.customer.first-last`
