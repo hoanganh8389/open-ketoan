@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2 } from 'lucide-react';
 import { CONTRACT_TYPES, type DimensionKind } from '@ketoan/contracts';
+import { useContractTypes } from './hop-dong/loaiHopDong';
 import { api, errorText } from '@/lib/api';
 import { money } from '@/lib/format';
 import { useAuth } from '@/lib/auth';
@@ -62,6 +63,8 @@ const META: Record<DimensionKind, Meta> = {
   capital_source: { title: 'Nguồn vốn', code: 'ACC20', subtitle: 'Nguồn tiền dùng cho chi phí, tài sản: vốn chủ sở hữu, vốn vay, vốn tài trợ…', helpKey: 'khoan-muc-bo-phan', form: 'Nguồn vốn', cols: { code: 'Mã', name: 'Tên', note: 'Mô tả' }, tracked: false },
   tool_group: { title: 'DM Nhóm công cụ dụng cụ', code: 'ACC19', subtitle: 'Nhóm thẻ công cụ dụng cụ, chi phí trả trước để lọc, gom báo cáo phân bổ', helpKey: 'tai-san', form: 'Nhóm công cụ dụng cụ', cols: { code: 'Mã nhóm', name: 'Tên nhóm', note: 'Mô tả' }, tracked: false },
   usage_purpose: { title: 'DM Mục đích sử dụng', code: 'ACC21', subtitle: 'Mục đích sử dụng tài sản, công cụ dụng cụ (bán hàng, quản lý, cho thuê…) ghi trên thẻ', helpKey: 'tai-san', form: 'Mục đích sử dụng', cols: { code: 'Mã', name: 'Tên', note: 'Mô tả' }, tracked: false },
+  // [2026-11-29 Nguyễn Văn Thủy] HD — Loại hợp đồng có màn riêng (LoaiHopDongPage); mục này chỉ đủ kiểu (đóng góp)
+  contract_type: { title: 'Loại hợp đồng', code: 'DM19', subtitle: 'Khuôn cấu hình của từng loại hợp đồng', helpKey: 'hop-dong', form: 'Loại hợp đồng', cols: { code: 'Mã', name: 'Tên loại', note: 'Ghi chú' }, tracked: true },
   contract: { title: 'Hợp đồng', code: 'ACC25', subtitle: 'Hợp đồng thuê nhà, tín dụng, mua tài sản, nhà cung cấp…: theo dõi doanh thu, chi phí, công nợ và lịch thanh toán theo từng hợp đồng', helpKey: 'hop-dong', form: 'Thông tin hợp đồng', parentLabel: 'HĐ gốc', cols: { code: 'Số HĐ', name: 'Tên HĐ', note: 'Ghi chú', parent: 'Mã HĐ gốc' }, tracked: true },
 };
 
@@ -211,6 +214,7 @@ export function DimensionForm({ kind, value, parents, onClose, onSaved }: { kind
   const qc = useQueryClient();
   const meta = META[kind];
   const isContract = kind === 'contract';
+  const loaiHd = useContractTypes();
   const [v, setV] = useState<Draft>({ ...value, extra: { ...value.extra } });
   const set = (p: Draft) => setV((x) => ({ ...x, ...p }));
   const setExtra = (p: Extra) => setV((x) => ({ ...x, extra: { ...x.extra, ...p } }));
@@ -292,7 +296,7 @@ export function DimensionForm({ kind, value, parents, onClose, onSaved }: { kind
           <Field label="Khách hàng"><PartnerPicker value={v.extra?.partnerCode ?? ''} onChange={(partnerCode) => setExtra({ partnerCode })} /></Field>
           <Field label="Loại hợp đồng">
             <select className="select input" value={v.extra?.type ?? ''} onChange={(e) => setExtra({ type: e.target.value, ...(e.target.value !== 'other' ? { typeOther: undefined } : {}) })}>
-              <option value="">— Chọn —</option>{CONTRACT_TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+              <option value="">— Chọn —</option>{loaiHd.list.filter((t) => t.isActive || t.code === v.extra?.type).map((t) => <option key={t.code} value={t.code}>{t.flags.ma} · {t.name}</option>)}
             </select>
           </Field>
           {v.extra?.type === 'other' && <Field label="Tên loại hợp đồng khác (*)"><input className="input" autoFocus maxLength={100} value={v.extra?.typeOther ?? ''} placeholder="vd: Hợp đồng quảng cáo" onChange={(e) => setExtra({ typeOther: e.target.value })} /></Field>}

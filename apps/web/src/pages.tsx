@@ -59,6 +59,7 @@ import { CashVouchersPage } from './features/vouchers/CashVouchersPage';
 // [2026-11-28 Võ Hoàng] NGHIEM-THU — NT-BH-052: khung tiền từ chứng từ bán / trả dưới ACC51 / ACC54 (đóng góp)
 import { TienTuChungTu } from './features/vouchers/TienTuChungTu';
 import { DimensionsPage } from './features/catalog/DimensionsPage';
+import { LoaiHopDongPage } from './features/catalog/hop-dong/LoaiHopDongPage';
 import { UsersPage } from './features/access/UsersPage';
 import { ApiKeysPage } from './features/access/ApiKeysPage';
 import { AddInsPage } from './features/system/AddInsPage';
@@ -109,6 +110,7 @@ export const pageRoutes = (
     <Route path="nghiep-vu/phieu-ke-toan" element={<VouchersPage key="manual" type="manual" />} />
     <Route path="danh-muc/khoan-muc" element={<DimensionsPage key="cost_item" kind="cost_item" />} />
     <Route path="danh-muc/hop-dong" element={<DimensionsPage key="contract" kind="contract" />} />
+    <Route path="danh-muc/loai-hop-dong" element={<LoaiHopDongPage />} />
     <Route path="danh-muc/bo-phan" element={<DimensionsPage key="department" kind="department" />} />
     <Route path="danh-muc/nhan-vien" element={<DimensionsPage key="employee" kind="employee" />} />
     <Route path="danh-muc/vu-viec" element={<DimensionsPage key="case" kind="case" />} />

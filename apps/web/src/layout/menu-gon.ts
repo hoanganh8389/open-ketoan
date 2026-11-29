@@ -186,7 +186,9 @@ export const GON_DEFS: GonDef[] = [
       { label: 'Tài khoản, ngân hàng', paths: ['/danh-muc/tai-khoan', '/cau-hinh/quy-tac-hach-toan', '/cau-hinh/tai-khoan-ket-chuyen', '/danh-muc/ngan-hang', '/cau-hinh/hinh-thuc-thanh-toan'] },
       // [2026-11-16 kiennt] Biểu thuế tách thành nhóm Thuế suất riêng, ngay dưới Tài khoản, ngân hàng (đóng góp)
       { label: 'Thuế suất', paths: ['/danh-muc/loai-thue'] },
-      { label: 'Chi phí', paths: ['/danh-muc/khoan-muc', '/danh-muc/muc-thu-chi', '/danh-muc/hop-dong', '/danh-muc/vu-viec', '/danh-muc/du-an'] },
+      // [2026-11-29 Nguyễn Văn Thủy] HD — GĐ1 tài liệu 30: nhóm Hợp đồng riêng ở Danh mục (hợp đồng rộng hơn chi phí), có Loại hợp đồng (đóng góp)
+      { label: 'Hợp đồng', paths: ['/danh-muc/hop-dong', '/danh-muc/loai-hop-dong'] },
+      { label: 'Chi phí', paths: ['/danh-muc/khoan-muc', '/danh-muc/muc-thu-chi', '/danh-muc/vu-viec', '/danh-muc/du-an'] },
       { label: 'Tài sản', paths: ['/danh-muc/loai-tai-san', '/danh-muc/nhom-ccdc', '/danh-muc/nguon-von', '/danh-muc/muc-dich-su-dung'] },
       // [2026-11-25 Nguyễn Văn Thủy] khai báo của Mua hàng ở Danh mục: hợp đồng mua, chính sách mua, cài đặt mua hàng (NCC, mặt hàng ở nhóm Đối tượng / Mặt hàng) (đóng góp)
       { label: 'Mua hàng', paths: ['/mua-hang/hop-dong', '/mua-hang/chinh-sach', '/mua-hang/cai-dat'] },

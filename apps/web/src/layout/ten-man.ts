@@ -106,6 +106,7 @@ export const TEN_MAN: Record<string, TenMan> = {
   '/danh-muc/bo-phan': { label: 'Phòng ban' },
   '/danh-muc/khoan-muc': { label: 'Khoản mục chi phí' },
   '/danh-muc/hop-dong': { label: 'Hợp đồng' },
+  '/danh-muc/loai-hop-dong': { label: 'Loại hợp đồng' },
   '/danh-muc/vu-viec': { label: 'Vụ việc' },
   '/danh-muc/du-an': { label: 'Công trình, dự án' },
   '/danh-muc/loai-tai-san': { label: 'Nhóm, loại tài sản' },

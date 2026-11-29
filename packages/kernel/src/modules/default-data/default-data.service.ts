@@ -133,6 +133,8 @@ const DIM_USES: Record<DimensionKind, { dims?: string; assetCol?: string; normCo
   tool_group: { assetCol: 'tool_group_code' },
   usage_purpose: { assetCol: 'usage_purpose_code' },
   cash_item: { dims: 'cashItem' },
+  // [2026-11-29 Nguyễn Văn Thủy] HD — Loại hợp đồng (tài liệu 30): danh mục cấu hình, không là chiều trên dòng sổ (đóng góp)
+  contract_type: {},
 };
 
 /** Mã chiều phân tích đang được dùng: sổ cái, thẻ tài sản, định mức, chi nhánh, lý do, lịch hợp đồng, mã con. */
