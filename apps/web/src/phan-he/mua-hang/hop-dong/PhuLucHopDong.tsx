@@ -58,9 +58,9 @@ export function PhuLucHopDong({ contract, coSua, coDuyet }: { contract: Contract
         <tbody>
           {d.rows.map((p) => (
             <tr key={p.id}>
-              <td className="mono">{p.appendixNo}</td>
+              <td className="mono" style={{ whiteSpace: 'nowrap' }}>{p.appendixNo}</td>
               <td>{d.kinds[p.kind] ?? p.kind}</td>
-              <td>{dmy(p.effectiveDate)}</td>
+              <td style={{ whiteSpace: 'nowrap' }}>{dmy(p.effectiveDate)}</td>
               <td style={{ fontSize: 12 }}>{p.changes.map((c) => <div key={c.field}><b>{c.label}</b>: {hien(d.fields[c.field], c.old)} → <b>{hien(d.fields[c.field], c.new)}</b></div>)}</td>
               <td style={{ fontSize: 12 }}>{p.reason}{p.rejectReason && <div className="mh-bad">Từ chối: {p.rejectReason}</div>}{p.cancelReason && <div className="muted">Huỷ: {p.cancelReason}</div>}</td>
               <td><span className={`badge ${TT[p.status]?.[1] ?? ''}`}>{TT[p.status]?.[0] ?? p.status}</span></td>
