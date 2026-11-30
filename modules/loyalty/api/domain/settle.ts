@@ -53,6 +53,17 @@ export function planEarn(program: LoyaltyProgram, storeId: number, history: read
   };
 }
 
+// [2026-11-30 02:23 PM Võ Hoàng] NGHIEM-THU — NT-BH-074: hoàn điểm không tính tiền dòng phí ship của phiếu trả (đóng góp)
+/**
+ * Tiền trả dùng để hoàn điểm. Dòng tích có `earnBase` (đơn giao, đã bỏ phí ship khi tích — NT-BH-073) → bỏ tiền dòng phí ship trong phiếu
+ * trả (`shipFeeRefund`, module pos ghi kèm). Dòng tích không có `earnBase` (đơn thường, hoặc tích trước NT-BH-073 khi phí ship còn được
+ * tính điểm) → giữ nguyên tổng tiền trả. Không âm.
+ */
+export function refundForPoints(earn: { meta?: { earnBase?: number } }, refundTotal: number, shipFeeRefund = 0): number {
+  if (earn.meta?.earnBase === undefined || !(shipFeeRefund > 0)) return refundTotal;
+  return Math.max(0, roundMoney(refundTotal - shipFeeRefund));
+}
+
 export type ReversePlan = { points: number; allocations: { lotId: string; points: number }[]; note?: string; meta: Record<string, unknown> };
 
 /**

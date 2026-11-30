@@ -42,13 +42,13 @@ Cửa hàng CN01. SUA400 Hộp 324.000 (R08). PHISHIP dịch vụ, R08. Chương
 
 | Ca | Mong đợi | Test |
 |---|---|---|
-| Đơn giao A 648.000 + ship 30.000 | tích 64, `meta.earnBase = 648.000`, `meta.shipFee = 30.000` | `apps/api/test/nt-bh-074-hoan-diem-bo-phi-ship.test.ts` | (đề xuất — tệp ở nhánh code)
+| Đơn giao A 648.000 + ship 30.000 | tích 64, `meta.earnBase = 648.000`, `meta.shipFee = 30.000` | `apps/api/test/nt-bh-074-hoan-diem-bo-phi-ship.test.ts` |
 | A: trả riêng dòng phí ship | phiếu trả 30.000, snapshot `shipFeeRefund = 30.000`; **không** dòng hoàn điểm (trước sửa: hoàn 2) | như trên |
 | A: trả SUA400 × 1, rồi SUA400 × 1 | hoàn 32, rồi 32 (cộng 64); snapshot không có `shipFeeRefund` | như trên |
 | B: trả cả đơn 678.000 | hoàn 64, `meta.refundTotal = 648.000`, `meta.shipFeeRefund = 30.000` | như trên |
 | C: trả SUA400 × 1 + ship (354.000) | hoàn 32 (trước sửa: 34) | như trên |
-| Hàm `shipFeeRefundOf`: dòng phí ship + dòng hàng, dòng quà mang mã phí ship, đơn không giao | đúng tiền dòng phí ship (gồm thuế), bỏ dòng quà, không giao → không trường | `modules/pos/test/hoan-bo-phi-ship.test.ts` | (đề xuất — tệp ở nhánh code)
-| Hàm `refundForPoints` + `planReverse`: đơn có `earnBase` / không có | trừ phí ship chỉ khi có `earnBase`; không âm | `modules/loyalty/test/hoan-diem-bo-phi-ship.test.ts` | (đề xuất — tệp ở nhánh code)
+| Hàm `shipFeeRefundOf`: dòng phí ship + dòng hàng, dòng quà mang mã phí ship, đơn không giao | đúng tiền dòng phí ship (gồm thuế), bỏ dòng quà, không giao → không trường | `modules/pos/test/hoan-bo-phi-ship.test.ts` |
+| Hàm `refundForPoints` + `planReverse`: đơn có `earnBase` / không có | trừ phí ship chỉ khi có `earnBase`; không âm | `modules/loyalty/test/hoan-diem-bo-phi-ship.test.ts` |
 
 ## 5. Kết quả chạy
 
@@ -62,6 +62,6 @@ Nhánh `feat/nt-bh-074-hoan-diem-bo-ship`, thử trên máy local (CSDL test Doc
 | B: trả cả đơn 678.000 | 64, `meta.refundTotal` 648.000, `meta.shipFeeRefund` 30.000 | đúng |
 | C: trả SUA400 × 1 + ship 354.000 | 32 | 32 (trước sửa: 34) |
 
-- `apps/api/test/nt-bh-074-hoan-diem-bo-phi-ship.test.ts` 3/3 đạt; bỏ phần sửa ở loyalty thì 3/3 đỏ (−2, −34 điểm), đúng lệch đã nêu ở §1. (đề xuất — tệp ở nhánh code)
-- `modules/pos/test/hoan-bo-phi-ship.test.ts` 2/2, `modules/loyalty/test/hoan-diem-bo-phi-ship.test.ts` 5/5; toàn bộ test module pos + loyalty đạt. (đề xuất — tệp ở nhánh code)
+- `apps/api/test/nt-bh-074-hoan-diem-bo-phi-ship.test.ts` 3/3 đạt; bỏ phần sửa ở loyalty thì 3/3 đỏ (−2, −34 điểm), đúng lệch đã nêu ở §1.
+- `modules/pos/test/hoan-bo-phi-ship.test.ts` 2/2, `modules/loyalty/test/hoan-diem-bo-phi-ship.test.ts` 5/5; toàn bộ test module pos + loyalty đạt.
 - Chạy lại test API NT-BH-073, NT-BH-020 (3 tệp), NT-BH-024, NT-BH-060: đạt.
