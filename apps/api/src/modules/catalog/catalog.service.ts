@@ -25,6 +25,8 @@ import { parentFromSku } from './sku-rule.js';
 // ----------------------------------------------------------------------------------------------- kiểu dữ liệu
 
 export interface UnitInput { unit: string; ratio: number; isDefault?: boolean; isPurchaseDefault?: boolean; weightKg?: number | null; note?: string }
+// [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng: số + đơn vị (ngày / tháng 30 ngày / năm 365 ngày) + mốc tính (NSX / ngày nhập) (đóng góp)
+export interface ShelfLifeInput { value: number; unit: 'day' | 'month' | 'year'; basis: 'mfg' | 'receipt' }
 export interface PriceInput { priceListCode: string; unit: string; price: number | null; isDefaultUnit?: boolean; note?: string }
 export interface ProductInput {
   name?: string; unit?: string; note?: string;
@@ -39,6 +41,8 @@ export interface ProductInput {
   variantCode?: string;
   /** Gửi lên thuế (0093). Biến thể Nội bộ luôn false (CSDL ép). [2026-11-09 07:30 PM Nguyễn Văn Thủy] PHASE-026 — ô Gửi lên thuế (0093) */
   sendToTax?: boolean;
+  /** Thời hạn sử dụng (0194): null = bỏ khai. [2026-11-30 11:17 AM kiennt] NT-DM-020 (đóng góp) */
+  shelfLife?: ShelfLifeInput | null;
   units?: UnitInput[];
   prices?: PriceInput[];
 }
@@ -52,7 +56,12 @@ type ProductRow = {
   variant_code?: string; // [2026-11-07 05:40 PM Nguyễn Văn Thủy] PHASE-026 — mã số cha – con GĐ 1: ô Biến thể (0078) (đóng góp)
   has_movements?: boolean; // [2026-11-10 09:00 AM Nguyễn Văn Thủy] PHASE-026 — khoá ô Gửi lên thuế khi mặt hàng đã có nhập xuất (đóng góp)
   send_to_tax?: boolean; // [2026-11-09 07:30 PM Nguyễn Văn Thủy] PHASE-026 — ô Gửi lên thuế (0093) (đóng góp)
+  shelf_life_value?: number | null; shelf_life_unit?: string | null; shelf_life_basis?: string | null; // [2026-11-30 11:17 AM kiennt] NT-DM-020 (đóng góp)
 };
+
+/** Thời hạn sử dụng của dòng products → object API (thiếu một cột = không khai). */
+export const shelfLifeOf = (p: { shelf_life_value?: number | null; shelf_life_unit?: string | null; shelf_life_basis?: string | null }): ShelfLifeInput | null =>
+  p.shelf_life_value && p.shelf_life_unit && p.shelf_life_basis ? { value: Number(p.shelf_life_value), unit: p.shelf_life_unit as ShelfLifeInput['unit'], basis: p.shelf_life_basis as ShelfLifeInput['basis'] } : null;
 
 const num = (v: string | null | undefined) => (v === null || v === undefined ? null : Number(v));
 
@@ -64,6 +73,7 @@ export function productDto(p: ProductRow) {
     barcode: p.barcode, imageUrl: p.image_url, description: p.description, weightKg: num(p.weight_kg), origin: p.origin,
     isMain: p.is_main, isUnder24m: p.is_under_24m, noSale: p.no_sale, exportAdjust: p.export_adjust, isKct: p.is_kct, trackIdentifier: p.track_identifier,
     parentSku: p.parent_sku, updatedAt: p.updated_at, isDraft: p.is_draft, draftCodes: p.draft_codes, variantCode: p.variant_code, sendToTax: p.send_to_tax ?? true, hasMovements: p.has_movements ?? false,
+    shelfLife: shelfLifeOf(p),
   };
 }
 
@@ -71,6 +81,7 @@ const PRODUCT_COLS = [
   'sku', 'name', 'unit', 'note', 'group_code', 'industry_code', 'brand_code', 'type_code', 'posting_group_code', 'tax_out_code', 'tax_in_code', 'excise_rate',
   'is_active', 'barcode', 'image_url', 'description', 'weight_kg', 'origin', 'is_main', 'is_under_24m', 'no_sale', 'export_adjust', 'is_kct', 'track_identifier', 'updated_at', 'parent_sku',
   'is_draft', 'draft_codes', // [2026-11-03 12:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-024 — S024-28: mặt hàng nháp (0061)
+  'shelf_life_value', 'shelf_life_unit', 'shelf_life_basis', // [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng (0194) (đóng góp)
 ] as const;
 
 /** Mã VAT ra mang nghĩa "không chịu thuế GTGT" — cờ is_kct suy từ mã VAT ra, không khai riêng. */
@@ -91,6 +102,8 @@ function productPatch(b: ProductInput): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, col, f] of map) if (b[k] !== undefined) out[col] = f(b[k]);
   if (b.taxOutCode !== undefined) out.is_kct = KCT_OUT_CODES.has(String(b.taxOutCode ?? ''));
+  // [2026-11-30 11:17 AM kiennt] NT-DM-020 — 3 cột thời hạn ghi cùng nhau (CSDL ép cùng có / cùng trống) (đóng góp)
+  if (b.shelfLife !== undefined) Object.assign(out, b.shelfLife ? { shelf_life_value: b.shelfLife.value, shelf_life_unit: b.shelfLife.unit, shelf_life_basis: b.shelfLife.basis } : { shelf_life_value: null, shelf_life_unit: null, shelf_life_basis: null });
   return out;
 }
 

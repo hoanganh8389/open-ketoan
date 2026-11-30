@@ -22,6 +22,8 @@ import { isUniqueViolation, lockKey, raise } from './order-service.js';
 import { releaseUses } from './promo.js';
 import { pointVoucherReturnJournal, returnedPointVoucherNet } from './domain/point-voucher.js';
 import { submitPointVoucherJournal } from './point-voucher.js';
+// [2026-11-30 09:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-073 (G2): đơn giao Không thành → trả hàng không tính hạn trả (đóng góp)
+import { deliveryStatusOf, returnDaysFor } from './delivery.js';
 
 type Tx = Parameters<Parameters<ActionContext['data']['module']>[0]>[0];
 
@@ -156,9 +158,11 @@ export async function returnableOf(
   const taxCode = buyerTaxCodeOf(order.snapshot);
   if (taxCode) blockers.push({ code: 'TAX_INVOICE', message: taxInvoiceMessage(taxCode) });
   const bad = await badWarehouseOf(tx, badMap, branchCode);
+  // NT-BH-073: đơn giao Không thành → không tính hạn trả (máy bán hiện "Giao không thành — trả không tính hạn").
+  const delivery = await deliveryStatusOf(tx, order.order_id);
   return {
     order: order.snapshot, lines, warnings: [] as string[], deadline: returnDeadline(order.business_date, days),
-    late: daysSince(order.business_date, today) > days, blockers, promoSkus: {} as Record<string, string[]>,
+    late: delivery !== 'failed' && daysSince(order.business_date, today) > days, delivery: delivery ? { status: delivery, noDeadline: delivery === 'failed' } : null, blockers, promoSkus: {} as Record<string, string[]>,
     taxInvoice: taxCode ? { taxCode } : null,
     badWarehouse: bad.code,
     days, orderBranchCode: order.branch_code, approvals: await approvalsOfOrder(tx, order.order_id, branchCode),
@@ -222,7 +226,8 @@ export async function createReturn(ctx: ActionContext, draft: ReturnDraft, opts:
     const lines = await soldLinesOf(tx, order);
     const done = await returnedOf(tx, order.order_id);
     const today = todayVn();
-    const days = daysOf(policy, branch.code);
+    // NT-BH-073: đơn giao Không thành → không tính hạn trả.
+    const days = await returnDaysFor(tx, order.order_id, daysOf(policy, branch.code));
     const bad = draft.lines.some((l) => l.condition === 'bad') ? await badWarehouseOf(tx, badMap, branch.code) : { code: null };
     // NT-BH-035 Q2: phiếu có dòng quà nguyên vẹn → kho quà của cửa hàng nhận. Chưa khai → như cũ (kho bán). Khai sai → POS_GIFT_WAREHOUSE
     // (như lúc bán quà, NT-BH-028) để kế toán sửa cài đặt, không để quà lặng lẽ về kho bán.
