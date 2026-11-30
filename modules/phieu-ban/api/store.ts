@@ -225,7 +225,8 @@ export async function channelFacts(tx: Tx, f: { from: string; to: string; branch
 }
 
 // [2026-11-19 Võ Hoàng] NGHIEM-THU — NT-BH-034: phiếu bán / trả đã duyệt theo khách cho báo cáo khách hàng của module pos (đóng góp)
-export type CustomerDocLine = { sku: string; name: string; unit: string; qty: number; unitPrice: number; discount: number; amount: number; isGift: boolean; promo: string | null };
+// [2026-11-30 03:05 PM Võ Hoàng] NGHIEM-THU — NT-BH-075: thêm tiền chưa thuế của dòng (amountBeforeTax) cho lãi gộp theo kênh của BH16 (đóng góp)
+export type CustomerDocLine = { sku: string; name: string; unit: string; qty: number; unitPrice: number; discount: number; amount: number; amountBeforeTax: number; isGift: boolean; promo: string | null };
 export type CustomerDoc = {
   id: string; kind: Kind; docNo: string; docDate: string; branchCode: string; partnerCode: string; partnerName: string; channel: string; originalDocNo: string | null;
   total: number; goods: number; discount: number; lines: CustomerDocLine[]; vouchers: { code: string; campaignName: string; issuer: string; amount: number }[];
@@ -256,7 +257,7 @@ export async function customerDocs(tx: Tx, f: { from: string; to: string; branch
       if (!l.isGift) { goods += gross; paid += amount; }
       return {
         sku: l.sku, name: l.name, unit: l.unit, qty: l.qty, unitPrice: roundMoney(l.unitPrice * (1 + rate)), discount: roundMoney(l.discount * (1 + rate)),
-        amount, isGift: Boolean(l.isGift), promo: l.policyRef?.key ?? null,
+        amount, amountBeforeTax: roundMoney(l.amountBeforeTax), isGift: Boolean(l.isGift), promo: l.policyRef?.key ?? null,
       };
     });
     const vouchers = (r.body.vouchers ?? []).map((v) => ({ code: v.code, campaignName: v.campaignName, issuer: v.issuer, amount: Number(v.amount) }));
