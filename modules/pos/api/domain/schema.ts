@@ -3,6 +3,7 @@
  * Trường máy gửi mà W1 chưa dùng vẫn nhận (passthrough) để lưu nguyên văn vào mod_pos.orders.draft.
  */
 import { z } from '@bizcity/module-sdk';
+import { deliveryDraftSchema } from './delivery.js';
 
 const vnd = z.number().int('Tiền là số nguyên đồng');
 
@@ -101,6 +102,9 @@ export const orderDraftSchema = z.object({
   /** Mã voucher (module voucher) khách dùng cho đơn — nhiều mã / đơn; trừ sau khuyến mại; tổng trừ ≤ số phải trả. */
   vouchers: z.array(z.string().trim().min(1).max(64)).max(10).optional(),
   policyRefs: z.array(z.object({ key: z.string(), version: z.number().int().min(0), hash: z.string().optional() })).optional(),
+  // [2026-11-30 10:25 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: đơn giao trả trước — người nhận, SĐT, địa chỉ, ghi chú, phí ship, hãng (đóng góp)
+  /** Thông tin giao (đơn giao, trả trước đủ tiền). Phí ship > 0 → đơn có dòng dịch vụ phí ship (mã ở BH17) đúng bằng phí. */
+  delivery: deliveryDraftSchema.optional(),
 }).passthrough();
 
 export type OrderDraft = z.infer<typeof orderDraftSchema>;

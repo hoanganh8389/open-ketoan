@@ -8,6 +8,8 @@ import { methodsOf, summaryOf, type ShiftRow } from './shifts.js';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-031: BH13 lọc / hiện kênh bán (đóng góp)
 import { orderChannelSql } from './channels.js';
 import { channelKey } from './domain/channels.js';
+// [2026-11-30 10:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: BH13 lọc / hiện trạng thái giao của đơn giao máy bán (đóng góp)
+import { deliveriesOf, deliveryWhere, type DeliveryFilter } from './delivery.js';
 
 type Tx = Parameters<Parameters<ActionContext['data']['module']>[0]>[0];
 
@@ -18,13 +20,14 @@ const inBranches = (col: string, list: string[]) => (list.length ? sql`AND ${sql
 export type Range = { from: string; to: string; branches: string[] };
 export type Page = { page: number; pageSize: number };
 
-export async function adminOrders(tx: Tx, f: Range & Page & { q?: string; status?: string; cashier?: string; stockShort?: boolean; saleSource?: string; channelNames?: Record<string, string> }) {
+export async function adminOrders(tx: Tx, f: Range & Page & { q?: string; status?: string; cashier?: string; stockShort?: boolean; saleSource?: string; channelNames?: Record<string, string>; delivery?: DeliveryFilter; staleDays?: number; today?: string }) {
   const q = f.q?.trim();
   const where = sql`o.business_date BETWEEN ${f.from} AND ${f.to} ${inBranches('o.branch_code', f.branches)}
     ${f.status ? sql`AND o.status = ${f.status}` : sql``}
     ${f.cashier ? sql`AND o.cashier_name ILIKE ${`%${f.cashier.trim()}%`}` : sql``}
     ${f.saleSource ? sql`AND ${orderChannelSql('o.snapshot')} = ${channelKey(f.saleSource)}` : sql``}
     ${f.stockShort ? sql`AND (o.snapshot ? 'stockShortOffline' OR o.snapshot ? 'priceChangedOffline')` : sql``}
+    ${deliveryWhere(f.delivery, f.today ?? f.to, f.staleDays ?? 5)}
     ${q ? sql`AND (o.code ILIKE ${`%${q}%`} OR o.snapshot->'customer'->>'phone' ILIKE ${`%${q}%`} OR o.snapshot->'customer'->>'name' ILIKE ${`%${q}%`})` : sql``}`;
   const agg = (await sql<{ n: string; total: string | null; returned: string | null }>`
     SELECT count(*) AS n, sum(o.total) FILTER (WHERE o.status = 'completed') AS total,
@@ -38,6 +41,8 @@ export async function adminOrders(tx: Tx, f: Range & Page & { q?: string; status
            o.doc_status, o.cashier_name, o.snapshot, o.draft
       FROM mod_pos.orders o WHERE ${where}
      ORDER BY o.created_at DESC, o.id DESC LIMIT ${f.pageSize} OFFSET ${(f.page - 1) * f.pageSize}`.execute(tx)).rows;
+  // NT-BH-073: thông tin + trạng thái giao của các đơn giao trong trang.
+  const deliveryOf = await deliveriesOf(tx, rows.map((r) => r.order_id), f.staleDays ?? 5, f.today);
   const { cashCode, methodNames } = await methodsOf(tx);
   const total = Number(agg.total ?? 0);
   const returned = Number(agg.returned ?? 0);
@@ -54,6 +59,7 @@ export async function adminOrders(tx: Tx, f: Range & Page & { q?: string; status
         payments: orderPayments(snap, cashCode).map((p) => ({ ...p, name: methodNames[p.method] ?? p.method })), lines: [...(snap.lines ?? []), ...(snap.zBill?.lines ?? [])],
         stockShortOffline: snap.stockShortOffline ?? [],
         priceChangedOffline: snap.priceChangedOffline ?? [],
+        delivery: deliveryOf.get(r.order_id) ?? null,
       };
     }),
     meta: { page: f.page, pageSize: f.pageSize, total: Number(agg.n), sums: { orders: Number(agg.n), total, returned, net: total - returned } },

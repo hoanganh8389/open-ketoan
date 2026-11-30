@@ -3,7 +3,7 @@
   "id": "bizcity.pos",
   "key": "pos",
   "kind": "module",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "label": "Máy bán POS",
   "description": "Phía máy chủ của máy bán POS (hợp đồng /pos/*): khởi động màn bán, cấp số phiếu, nhận đơn bán tại quầy và nộp chứng từ sale vào sổ qua cửa nạp (kế hoạch module POS).",
   "owners": [
@@ -120,7 +120,8 @@
       "code_reservations",
       "return_approvals",
       "return_approval_log",
-      "sale_channels"
+      "sale_channels",
+      "deliveries"
     ],
     "reads": [
       "bizcity_read.branches",
@@ -171,6 +172,8 @@
     "pos.order.qr-renew",
     "pos.order.invoice-buyer",
     "pos.order.move-to-z",
+    "pos.delivery.list",
+    "pos.delivery.update",
     "pos.stock.all",
     "pos.promo.draft.list",
     "pos.promo.draft.get",
@@ -265,6 +268,8 @@
     "bizcity.pos.cash_over_reason",
     "bizcity.pos.return_bad_warehouses",
     "bizcity.pos.gift_warehouses",
+    "bizcity.pos.delivery_fee_sku",
+    "bizcity.pos.delivery_stale_days",
     "bizcity.pos.return_days_by_shop"
   ]
 }

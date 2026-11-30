@@ -7,7 +7,15 @@ import { DataGrid, ErrorBox, KpiCards, Loading, PageHeader, errorText, useApi, u
 import { Badge, DOC_STATUS, GiftBadge, M, ORDER_STATUS, RangeLayout, SideInput, time, usePage, useRange, vnd } from '../lib';
 
 type Line = { lineId: string; sku: string; name: string; isGift?: boolean; unitName: string; unitQty: number; unitPrice: number; amount: number; taxAmount: number; taxRate: number | null };
+// [2026-11-30 11:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: đơn giao máy bán — cột Giao hàng, lọc trạng thái giao, cảnh báo treo quá N ngày (đóng góp)
+type Delivery = { status: string; statusName: string; carrier: string; trackingNo: string; receiver: string; phone: string; address: string; fee: number; days: number; stale: boolean; failReason: string };
+const DELIVERY_STATUS: Record<string, { label: string; tone: string }> = {
+  waiting: { label: 'Chờ lấy hàng', tone: 'warn' }, shipping: { label: 'Đang giao', tone: 'info' }, delivered: { label: 'Đã giao', tone: 'ok' }, failed: { label: 'Không thành', tone: 'bad' },
+};
+const deliveryText = (d: Delivery) => [d.statusName, d.carrier, d.trackingNo].filter(Boolean).join(' · ');
 type Row = {
+  /** NT-BH-073: thông tin + trạng thái giao (null = đơn tại quầy). */
+  delivery?: Delivery | null;
   id: string; code: string; branchCode: string; businessDate: string; createdAt: string; status: string; total: number; taxTotal: number;
   docKey: string; docStatus: string; cashier: string; shiftId: string; customerName: string; customerPhone: string; saleSource: string; saleSourceName: string;
   payments: { method: string; name: string; amount: number }[]; lines: Line[];
@@ -22,6 +30,17 @@ const cols: GridColumn<Row>[] = [
   { key: 'cashier', header: 'Thu ngân', width: 130 },
   // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-031: kênh bán của đơn (tên lúc bán) (đóng góp)
   { key: 'saleSourceName', header: 'Kênh', width: 120 },
+  { key: 'delivery', header: 'Giao hàng', width: 190, value: (r) => (r.delivery ? deliveryText(r.delivery) : ''),
+    render: (r) => (r.delivery ? (
+      <span title={`Người nhận: ${r.delivery.receiver} · ${r.delivery.phone}
+Địa chỉ: ${r.delivery.address}
+Phí ship thu khách: ${vnd(r.delivery.fee)}${r.delivery.failReason ? `
+Lý do không thành: ${r.delivery.failReason}` : ''}
+Ở trạng thái này ${r.delivery.days} ngày`}>
+        <Badge map={DELIVERY_STATUS} value={r.delivery.status} />{r.delivery.stale ? <span className="badge badge-bad" style={{ marginLeft: 4 }}>Treo {r.delivery.days} ngày</span> : null}
+        {r.delivery.carrier ? ` ${r.delivery.carrier}` : ''}{r.delivery.trackingNo ? ` · ${r.delivery.trackingNo}` : ''}
+      </span>
+    ) : '') },
   { key: 'customerName', header: 'Khách', width: 160, render: (r) => (r.customerPhone ? `${r.customerName} · ${r.customerPhone}` : r.customerName) },
   { key: 'payments', header: 'Hình thức', width: 170, value: (r) => r.payments.map((p) => p.name).join(', '), render: (r) => r.payments.map((p) => `${p.name} ${vnd(p.amount)}`).join(' · ') },
   { key: 'total', header: 'Tổng tiền', type: 'money', sum: true, width: 120 },
@@ -50,11 +69,14 @@ const lineCols: GridColumn<Line>[] = [
 ];
 
 export function DonBanPage() {
-  const r = useRange({ q: '', cashier: '', stockShort: '0', saleSource: '' });
+  const r = useRange({ q: '', cashier: '', stockShort: '0', saleSource: '', delivery: '' });
+  // NT-BH-073: bấm ô cảnh báo → chỉ đơn giao treo (mọi ngày bán); bấm lại → bỏ.
+  const [staleOnly, setStaleOnly] = useState(false);
   const api = useApi();
   const channels = useQuery({ queryKey: ['pos-kenh-ban'], queryFn: () => api.get<{ items: { code: string; name: string; active: boolean }[] }>(`${M}/channels`) });
   const [pick, setPick] = useState<Row | null>(null);
-  const q = usePage<Row[]>('orders', '/admin/orders', { ...r.applied, pageSize: 500 });
+  const q = usePage<Row[]>('orders', '/admin/orders', { ...r.applied, ...(staleOnly ? { delivery: 'stale' } : {}), pageSize: 500 });
+  const stale = (q.data?.meta as { deliveryStale?: { days: number; count: number } } | undefined)?.deliveryStale;
   const sums = q.data?.meta?.sums ?? {};
   return (
     <div>
@@ -74,8 +96,27 @@ export function DonBanPage() {
             <input type="checkbox" checked={r.draft.stockShort === '1'} onChange={(e) => r.setDraft({ ...r.draft, stockShort: e.target.checked ? '1' : '0' })} />
             Chỉ đơn mất mạng bị lệch (tồn / giá)
           </label>
+          <label className="rp-field" title="Đơn giao của máy bán (khách trả trước, có thông tin giao). Treo = còn Chờ lấy hàng / Đang giao quá N ngày (N ở Cài đặt bán hàng BH17) — lọc treo xét mọi ngày bán">
+            <span>Giao hàng</span>
+            <select className="input" value={r.draft.delivery ?? ''} onChange={(e) => r.setDraft({ ...r.draft, delivery: e.target.value })}>
+              <option value="">Tất cả đơn</option>
+              <option value="any">Chỉ đơn giao</option>
+              <option value="open">Chưa giao xong (Chờ lấy + Đang giao)</option>
+              <option value="waiting">Chờ lấy hàng</option>
+              <option value="shipping">Đang giao</option>
+              <option value="delivered">Đã giao</option>
+              <option value="failed">Không thành</option>
+              <option value="stale">Treo quá N ngày</option>
+            </select>
+          </label>
         </>
       )}>
+        {stale && stale.count > 0 && (
+          <div className="alert alert-warn" role="alert" style={{ marginBottom: 8, cursor: 'pointer' }} onClick={() => setStaleOnly((v) => !v)}
+            title="Đơn giao còn Chờ lấy hàng / Đang giao quá N ngày (mọi ngày bán của các chi nhánh đang lọc) — nhắc shop cập nhật hoặc đòi hãng. Bấm để lọc / bỏ lọc.">
+            Đơn giao treo quá {stale.days} ngày: <b>{stale.count}</b> đơn — {staleOnly ? 'đang chỉ xem đơn treo (bấm để bỏ lọc)' : 'bấm để xem'}
+          </div>
+        )}
         <KpiCards items={[
           { key: 'n', label: 'Số đơn', value: sums.orders },
           { key: 't', label: 'Doanh thu', value: sums.total, tone: 'info' },
