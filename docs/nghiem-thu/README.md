@@ -96,6 +96,7 @@ Mức: **đạt** (phần mềm tự giữ, có test / check) · **một phần*
 | [NT-KHO-007](kho/NT-KHO-007-kiem-ke-khong-du-chat-luong.md) | Biên bản kiểm kê: gộp Kém PC + Mất PC thành "Không đủ chất lượng" | Chờ nghiệm thu |
 | [NT-KHO-008](kho/NT-KHO-008-kiem-ke-them-dong-tay.md) | Biên bản kiểm kê: nút "+ Thêm dòng" cho hàng / lô / HSD không có trong sổ | Chờ nghiệm thu |
 | [NT-QUY-001](quy/NT-QUY-001-dinh-kem-chung-tu-goc.md) | Đính kèm chứng từ gốc trên phiếu tiền, phiếu chuyển tiền, phiếu kho | Đã chốt |
+| [NT-QUY-002](quy/NT-QUY-002-acc51-54-du-chung-tu-cua-but-toan-tien.md) | ACC51–54 thấy đủ chứng từ của mọi bút toán tiền: khung tiền từ chứng từ khác ở cả bốn màn phiếu, gom theo chi nhánh và ngày ghi sổ của dòng sổ, hiện phiếu tay lỗi định khoản | Đã chốt |
 | [NT-DM-001](danh-muc/NT-DM-001-bo-ten-tieng-anh-tai-khoan.md) | Bỏ tên tiếng Anh của tài khoản (ACC1, API, Excel, dữ liệu mẫu, CSDL — chép giá trị cũ sang bảng lưu) | Nháp |
 | [NT-DM-002](danh-muc/NT-DM-002-sua-loi-danh-muc.md) | Sửa lỗi danh mục mức cao, trung bình: thêm trùng mã ghi đè, xoá cha còn con / mục đang dùng, vòng nhóm cha, gợi ý NCC ngừng | Chờ nghiệm thu |
 | [NT-DM-003](danh-muc/NT-DM-003-nhap-xuat-excel.md) | Xuất Excel dùng được để nhập lại (tiêu đề cột, đường dẫn nhóm hàng, thuế suất bắt buộc khi nhập mặt hàng mới); nhập giá bán từ Excel ở DM14 | Đã chốt |
