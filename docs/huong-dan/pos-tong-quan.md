@@ -12,7 +12,7 @@ Menu trái → **Phần riêng** → **Bán lẻ máy POS**. Cần quyền *Xem 
 - **So với** (bảng điều hành, NT-BH-075): kỳ để so mũi tên ↑↓ trên thẻ số — **Cùng kỳ tháng trước** (mặc định; ví dụ 01–28/11 so 01–28/10, cả tháng 11 so cả tháng 10), **Kỳ liền trước** (cùng số ngày, ngay trước kỳ xem; 01–28/11 so 04–31/10), **Cùng kỳ năm trước**. <!-- [2026-11-30 03:05 PM Võ Hoàng] NGHIEM-THU — NT-BH-075: bảng điều hành theo kênh (đóng góp) -->
 - **Loại kênh**: chỉ dùng ở thẻ **Theo kênh** — tất cả / online / offline (loại kênh khai ở BH22).
 - Bấm **Tìm kiếm** để áp. **Lưu bộ tham số** để lần sau chọn lại một lần bấm.
-- Kỳ xem **tối đa 92 ngày** (số đọc tức thời từ đơn). Chọn dài hơn → báo "xem tối đa 92 ngày một lần" ở ô ngày; thu hẹp kỳ.
+- Kỳ xem **tối đa 92 ngày** (số đọc tức thời từ đơn). Chọn dài hơn → dòng báo đỏ "xem tối đa 92 ngày một lần" dưới bảng tham số; thu hẹp kỳ.
 
 ## Đọc màn — thẻ Tổng quan
 - Thẻ số: Số đơn, Doanh thu, Đơn trung bình (doanh thu ÷ số đơn), Trả hàng, Thuần. Dưới mỗi thẻ: mũi tên ↑ (tăng, xanh) / ↓ (giảm, đỏ) % so kỳ so và số của kỳ so; kỳ so = 0 thì ghi "mới". Rê chuột lên thẻ xem cách tính và ngày của kỳ so.

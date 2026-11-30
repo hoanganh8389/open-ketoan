@@ -6,7 +6,7 @@
 | Phân hệ | Bán hàng — module `pos` (nâng màn **BH16 Tổng quan bán lẻ**, chỉ đọc); đọc thêm module `phieu-ban` (phiếu bán / trả BH10, BH11) qua action đọc; giá vốn tháng `bizcity_read.monthly_unit_costs`. Máy bán POS (open-pos, PR riêng): khối "Theo kênh" ở màn Tổng quan shop |
 | Mục được giao | Checklist "danh gia lai 28-11" tab Banhang-CTKM **dòng 21** (báo cáo thống kê nhanh dạng BI theo kênh bán hàng) |
 | Ngày tạo | 30/11/2026 |
-| Trạng thái | **Đang làm** — đã chốt 30/11/2026 (Hoàng chốt KB1–KB4 theo đề xuất). Các chỗ **"chọn tạm, chờ Hoàng chốt"** ở §5 |
+| Trạng thái | **Chờ nghiệm thu** (code + test xong 30/11/2026) — đã chốt 30/11/2026 (Hoàng chốt KB1–KB4 theo đề xuất). Các chỗ **"chọn tạm, chờ Hoàng chốt"** ở §5 |
 | Căn cứ | Đề xuất `docs123/docs/module-pos/102-DE-XUAT-BAO-CAO-KHACH-NHOM-KENH-CANH-BAO.md` §3 + "Chốt 30/11, đợt 2"; BH22 Kênh bán hàng (NT-BH-031); BH16 (NT-BH-008); giá vốn tháng + tạm tính của BH24 (NT-BH-068 A3, T5); khách mới toàn hệ thống (NT-BH-071 KH2); phạm vi chi nhánh (NT-BH-055) |
 
 ## 1. Vì sao cần
@@ -39,7 +39,7 @@
 3. Thẻ **Theo kênh**: số từng kênh khớp BH22 cùng kỳ (số đơn, doanh thu, khuyến mại, trả hàng, thực thu = thuần).
 4. Đổi ô **So với** sang "Kỳ liền trước" rồi "Cùng kỳ năm trước" → dòng kỳ so đổi ngày, % đổi theo.
 5. Cột **Lãi gộp**: kỳ tháng đã tính giá vốn — không chữ "tạm tính"; kỳ có ngày tháng này (chưa tính) — ghi "tạm tính N".
-6. Chọn kỳ 01/08–30/11 (122 ngày) → báo lỗi ở ô ngày "xem tối đa 92 ngày…", không treo máy.
+6. Chọn kỳ 01/08–30/11 (122 ngày) → dòng báo đỏ ngay dưới bảng tham số "Tổng quan bán lẻ xem tối đa 92 ngày một lần (đang chọn 122 ngày) — thu hẹp kỳ", không treo máy.
 7. Máy bán → Tổng quan: khối **Theo kênh** chỉ shop đang đăng nhập; không có cột giá vốn / lãi gộp.
 8. Tài khoản thiếu `pos:report` → máy chủ trả 403, không thấy menu BH16.
 
@@ -96,4 +96,29 @@ Dữ liệu mẫu (cửa hàng CN01; mặt hàng SUA075 thuế 8 %, giá 216.000
 
 ## 7. Kết quả chạy
 
-(điền sau khi chạy)
+<!-- [2026-11-30 03:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-075: điền kết quả chạy test + thử giao diện trên máy local (đóng góp) -->
+Chạy 30/11/2026, nhánh `feat/nt-bh-075-bang-dieu-hanh-kenh` đã gộp `origin/dev` + `origin/main` mới nhất; máy bán nhánh `feat/pos-tong-quan-kenh` (open-pos).
+
+| Kiểm | Kết quả |
+|---|---|
+| `modules/pos` vitest (gồm `bang-dieu-hanh-kenh.test.ts`) | 30 tệp · 264 ca đạt |
+| `apps/api/test/nt-bh-075-bang-dieu-hanh-kenh.test.ts` (CSDL test) | 6 / 6 đạt — khớp từng số §4 |
+| Test cũ liên quan (NT-BH-008 BH16, 031 BH22, 068 BH24, 069, 071) | 29 / 29 đạt |
+| `bash scripts/kiem-chuan.sh` | ĐẠT |
+| `npx bizcity module check pos` | ĐẠT |
+| selfcheck (trước khi đẩy) | 0 đỏ mới do nhánh (đỏ có sẵn trên main không tính) |
+| Kiểu (tsc) `modules/pos`, `modules/phieu-ban`, `apps/api` ở tệp của nhánh | 0 lỗi |
+| Máy bán (open-pos) vitest / tsc / eslint | 108 tệp · 1031 ca đạt / 0 lỗi / 0 lỗi |
+
+Thử giao diện (Docker trên máy local, bản `origin/dev` + nhánh; ảnh ở thư mục thử của phiên):
+
+| Bước §3 | Kết quả |
+|---|---|
+| 2 — thẻ Tổng quan có mũi tên so kỳ | Đạt: Số đơn 142 (kỳ so 2, ↑ 7.000 %), Đơn TB 297.215 (↓ 8,5 %), Trả hàng "mới" khi kỳ so 0 |
+| 3 — thẻ Theo kênh khớp BH22 | Đạt: tháng 11 và tháng 10, từng kênh số đơn / doanh thu / khuyến mại / trả hàng / thuần khớp BH22 từng đồng (tháng 11: 150 đơn, thuần 36.787.167) |
+| 4 — đổi So với | Đạt: tháng trước 01/10–31/10; kỳ liền trước 02/10–31/10; năm trước 01/11–30/11/2025 (mọi thẻ "mới") |
+| 5 — lãi gộp | Đạt: tháng 11 đã tính giá vốn → không "tạm tính"; tháng 10 chưa tính → "tạm tính 2", lãi gộp 130.424 (21,7 %) |
+| 6 — kỳ 122 ngày | Đạt: 400, dòng báo đỏ "xem tối đa 92 ngày một lần (đang chọn 122 ngày)" |
+| 7 — máy bán khối Theo kênh | Đạt: chỉ CN02 (shop của vé), doanh thu · tỷ trọng · đơn TB · kỳ so + mũi tên, 3 lựa chọn So với; không chữ "giá vốn" / "lãi gộp" trên màn |
+| 8 — thiếu `pos:report` | Đạt ở test API (403) |
+
