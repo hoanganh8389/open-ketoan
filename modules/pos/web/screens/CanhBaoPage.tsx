@@ -148,9 +148,9 @@ export function CanhBaoPage() {
   const shown = KINDS.filter((k) => !a.kind || k.key === a.kind);
   const columns: Col<(typeof rows)[number]>[] = [
     { key: 'branchCode', header: 'Cửa hàng', type: 'code', width: 80 },
-    { key: 'branchName', header: 'Tên cửa hàng', width: 170 },
+    { key: 'branchName', header: 'Tên cửa hàng', width: 150 },
     ...shown.map((k): Col<(typeof rows)[number]> => ({
-      key: k.key, header: <span title={k.title}>{k.label}</span>, width: 110, noFilter: true,
+      key: k.key, header: <span title={k.title}>{k.label}</span>, width: 96, noFilter: true,
       value: (x) => RANK[x.cells[k.key].level] * 1e12 + Math.abs(x.cells[k.key].value ?? 0),
       render: (x) => {
         const c = x.cells[k.key];
