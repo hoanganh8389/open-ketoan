@@ -7,7 +7,7 @@
  * Không thành → thu ngân lập phiếu trả + hoàn tiền như trả hàng thường, không tính hạn trả.
  */
 // [2026-11-30 09:55 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: khuôn thông tin giao, dòng phí ship, bước trạng thái, ngày treo (đóng góp)
-import { z } from '@bizcity/module-sdk';
+import { roundMoney, z } from '@bizcity/module-sdk';
 import type { OrderProblem } from './order.js';
 
 export const DELIVERY_STATUSES = ['waiting', 'shipping', 'delivered', 'failed'] as const;
@@ -76,7 +76,7 @@ export function deliveryProblem(draft: Draft, feeSku: string, opts: { exchange?:
     };
   }
   const ship = shipFeeLines(draft, feeSku);
-  const sum = ship.reduce((t, l) => t + Math.round(l.clientUnitPrice * l.unitQty), 0);
+  const sum = ship.reduce((t, l) => roundMoney(t + l.clientUnitPrice * l.unitQty), 0);
   if (sum !== d.fee) {
     return {
       kind: 'conflict', reason: 'POS_PRICE_CHANGED',
