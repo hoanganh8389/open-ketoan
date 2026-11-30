@@ -87,7 +87,7 @@ Các mảnh cảnh báo đang nằm rải rác: doanh thu theo cửa hàng ở B
 
 | Lệnh / thử | Kết quả |
 |---|---|
-| `modules/pos` `npx vitest run` | 265/265 (thêm `canh-bao-cua-hang.test.ts` 14 ca) |
+| `modules/pos` `npx vitest run` | 267/267 (thêm `canh-bao-cua-hang.test.ts` 14 ca) |
 | `apps/api` `npx vitest run` 076, 068, 014 | 17/17 (076: 5/5 — đủ số ở §4) |
 | `bash scripts/kiem-chuan.sh` | ĐẠT |
 | `node scripts/moi-truong-dev.mjs --truoc-khi-day` (selfcheck so `origin/main`) | 0 đỏ mới do nhánh; còn R-FLOW-1 (dòng giữ chỗ CLAIMS — PR tài liệu riêng) |
