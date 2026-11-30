@@ -44,7 +44,7 @@ const costNote = (r: { provisional: number; uncosted: number }) => [r.provisiona
 
 /** Mũi tên tăng / giảm so kỳ so; `points` = chênh lệch điểm % (tỷ lệ), không phải % thay đổi. */
 function Delta({ change, points, hasPrev }: { change: number | null; points?: boolean; hasPrev: boolean }) {
-  if (change === null) return <span className="muted" style={{ fontSize: 12 }}>{hasPrev ? '' : 'mới (kỳ so = 0)'}</span>;
+  if (change === null) return <span className="muted" style={{ fontSize: 12 }} title="Kỳ so bằng 0 — không tính được %">{hasPrev ? '' : 'mới'}</span>;
   const color = change > 0 ? 'var(--ok)' : change < 0 ? 'var(--bad)' : 'var(--ink-500)';
   return <span style={{ color, fontSize: 12, fontWeight: 600 }}>{change > 0 ? '↑' : change < 0 ? '↓' : '→'} {Math.abs(change).toLocaleString('vi-VN')}{points ? ' điểm %' : ' %'}</span>;
 }
@@ -54,7 +54,7 @@ function Tiles({ items, compare }: { items: TileItem[]; compare: { mode: Compare
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8, margin: '6px 0 10px' }}>
       {items.map((t) => (
-        <div key={t.key} className="card card-body" style={{ padding: '8px 10px' }} title={`${t.title}\nKỳ so (${COMPARE[compare.mode].toLowerCase()} ${rangeText(compare)}): ${t.prev}`}>
+        <div key={t.key} className="card card-body" style={{ padding: '8px 10px', margin: 0 }} title={`${t.title}\nKỳ so (${COMPARE[compare.mode].toLowerCase()} ${rangeText(compare)}): ${t.prev}`}>
           <div className="muted" style={{ fontSize: 12 }}>{t.label}</div>
           <div style={{ fontSize: 18, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{t.value}</div>
           <div><Delta change={t.change} points={t.points} hasPrev={t.hasPrev} /> <span className="muted" style={{ fontSize: 12 }}>kỳ so {t.prev}</span></div>
@@ -289,8 +289,8 @@ function TheoKenh({ query }: { query: Record<string, string> }) {
         },
       ]} />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 12 }}>
-        <section className="card card-body"><b title="Thuần theo kênh, xếp từ cao xuống; % = tỷ trọng trong tổng thuần">Tỷ trọng theo kênh</b><ChannelBars rows={d.channels} /></section>
-        <section className="card card-body"><b title="Doanh thu (gồm thuế, chưa trừ trả hàng) mỗi ngày, tách online / offline">Doanh thu theo ngày</b><DayStack days={d.byDay} /></section>
+        <section className="card card-body" style={{ margin: 0 }}><b title="Thuần theo kênh, xếp từ cao xuống; % = tỷ trọng trong tổng thuần">Tỷ trọng theo kênh</b><ChannelBars rows={d.channels} /></section>
+        <section className="card card-body" style={{ margin: 0 }}><b title="Doanh thu (gồm thuế, chưa trừ trả hàng) mỗi ngày, tách online / offline">Doanh thu theo ngày</b><DayStack days={d.byDay} /></section>
       </div>
       <section className="card card-body" style={{ marginTop: 10 }}><b title="Thuần của từng kênh ở từng cửa hàng; ô càng đậm càng cao">Kênh × cửa hàng</b><HeatMap rows={d.channels} /></section>
       <h3 style={{ margin: '10px 0 4px' }}>Theo kênh <span className="muted" style={{ fontSize: 12, fontWeight: 400 }}>— bấm một kênh để xem mặt hàng bán chạy và từng cửa hàng</span></h3>
