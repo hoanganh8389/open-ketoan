@@ -48,7 +48,7 @@ export function CanhBaoCaiDat() {
   const api = useApi();
   const can = useCan();
   const qc = useQueryClient();
-  const get = (key: string) => api.get<{ value: unknown }>(`/api/v1/settings/values/${key}`).then((r) => r.value).catch(() => null);
+  const get = (key: string) => api.get<{ value: unknown }>(`/api/v1/settings/values/${key}`).then((r) => r.value).catch(() => null); // nuot-loi: khoá chưa đọc được (chưa đồng bộ registry / thiếu quyền) → ô trống, dùng mặc định
   const cur = useQuery({ queryKey: ['setting', 'pos-alerts'], queryFn: async () => ({ t: parse(await get(K.t)), acc: (await get(K.acc)) as unknown }) });
   const brQ = useQuery({ queryKey: ['pos-admin', 'branches'], queryFn: () => api.get<{ code: string; name: string; isActive?: boolean }[]>('/api/v1/branches') });
   const [common, setCommon] = useState<Map2>({});
