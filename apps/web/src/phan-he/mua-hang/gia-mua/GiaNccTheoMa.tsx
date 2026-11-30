@@ -1,4 +1,5 @@
 // [2026-11-12 Nguyễn Văn Thủy] giá mua theo NCC ở form mặt hàng: nhóm theo NCC, 3 đợt giá gần nhất, + Giá mới, hộp khai giá, lịch sử thay đổi (đóng góp)
+// [2026-11-30 kiennt] NT-MH-031 — hộp khai giá: gõ 0 hiện 0 (blankZero=false) (đóng góp)
 /**
  * GIÁ MUA THEO NHÀ CUNG CẤP (form Mặt hàng → thẻ Mua hàng). Cùng bảng supplier_products với hồ sơ NCC.
  *   - Mỗi NCC một khối: 3 đợt giá gần nhất (mới nhất trên cùng), các đợt cũ hơn bấm "Xem thêm".
@@ -159,8 +160,8 @@ function HopGia({ v: init, units, rate, onClose, onDone }: { v: Form; units: { u
         </select>
       </Field>
       <Field label="Thuế suất"><input className="input" readOnly value={`${Math.round(rate * 100)}%`} /></Field>
-      <Field label="Giá chưa thuế" tip="Gõ ô nào cũng được, ô kia tự quy đổi"><NumInput value={pAs(false)} onChange={(n) => set({ price: n, priceIncludesVat: false })} /></Field>
-      <Field label="Giá gồm thuế (quy đổi)" tip="Chỉ để đối chiếu với báo giá gồm thuế — lưu luôn là giá chưa thuế"><NumInput value={pAs(true)} onChange={(n) => set({ price: n, priceIncludesVat: true })} /></Field>
+      <Field label="Giá chưa thuế" tip="Gõ ô nào cũng được, ô kia tự quy đổi"><NumInput blankZero={false} value={pAs(false)} onChange={(n) => set({ price: n, priceIncludesVat: false })} /></Field>
+      <Field label="Giá gồm thuế (quy đổi)" tip="Chỉ để đối chiếu với báo giá gồm thuế — lưu luôn là giá chưa thuế"><NumInput blankZero={false} value={pAs(true)} onChange={(n) => set({ price: n, priceIncludesVat: true })} /></Field>
       <Field label="Hiệu lực từ"><input className="input" type="date" value={v.validFrom ?? ''} onChange={(e) => set({ validFrom: e.target.value || undefined })} /></Field>
       <Field label="Đến" tip="Trống = tới khi có giá mới"><input className="input" type="date" value={v.validTo ?? ''} onChange={(e) => set({ validTo: e.target.value || undefined })} /></Field>
       <Field label="Mã hàng bên NCC"><input className="input mono" value={v.nccSku ?? ''} onChange={(e) => set({ nccSku: e.target.value })} /></Field>
