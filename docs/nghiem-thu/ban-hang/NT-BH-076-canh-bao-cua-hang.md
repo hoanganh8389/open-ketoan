@@ -111,3 +111,4 @@ Thử bằng giao diện (docker local, kỳ mặc định 01–30/11, kỳ so 0
 | CN02 tồn cao | 9 mã, đỏ (R1Q2 tồn 200, bán 3 trong 30 ngày → đủ bán 2.000 ngày) | 200 ÷ (3 ÷ 30) = 2.000 |
 | Ngưỡng riêng CN02 tồn cao đỏ = 5.000 ngày | ô Tồn cao CN02 đỏ → vàng, điểm rủi ro 10 → 8 (cùng lúc chung trả hàng đỏ 40 %) | — |
 | Kỳ 01/08 → 30/11 | báo "Khoảng ngày tối đa 92 ngày" | — |
+| Vượt tồn max CN02 (chốt 30/11, máy đọc tồn + max của Mua hàng) | ô Tồn cao "9 mã · vượt max 3" đỏ; bảng Vượt tồn max: 160219002 tồn 100 / max 4 → vượt 96 (2.400 %), 100021001 179 / 20 → 159 (795 %), R1A 152 / 40 → 112 (280 %), đều đỏ; 6 mã chưa có max xét theo số ngày ("chưa có max") | (100 − 4) ÷ 4 = 2.400 % > 100 % |
