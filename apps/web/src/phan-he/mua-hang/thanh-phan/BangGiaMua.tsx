@@ -46,6 +46,7 @@ const isoOf = (s: string) => { const m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/.
 
 // [2026-11-18 Nguyễn Văn Thủy] contractCode: chỉ dòng giá của hợp đồng đó ('' = ngoài hợp đồng); dòng thêm mới thuộc hợp đồng đó (đóng góp)
 // [2026-11-30 10:00 AM Nguyễn Văn Thủy] GĐ16 giá mua theo đơn vị: donVi = đơn vị đang khai ('' = Công ty). Dòng đơn vị khác chỉ xem, cột Đơn vị khai (đóng góp)
+// [2026-11-30 kiennt] NT-MH-031 — ô giá gõ 0 hiện 0 (blankZero=false); chỉ ô trống mới "chưa thiết lập" (đóng góp)
 export function BangGiaMua({ partnerCode, sku, skuName, data, onChanged, contractCode, brands, skus: maHd, gomThue, batDauSua, moExcel, timSan, donVi, tenDv }: { /** Đơn vị đang khai giá (hợp đồng): '' = Công ty. */ donVi?: string; tenDv?: (code: string) => string; /** Mở sẵn chế độ sửa / hộp nhập Excel; ô tìm điền sẵn (hộp thoại sửa giá từ bảng gọn). */ batDauSua?: boolean; moExcel?: boolean; timSan?: string; /** Hợp đồng ghi giá gồm thuế: Excel không có cột Gồm thuế thì hiểu là gồm thuế; lưu vẫn quy về chưa thuế. */ gomThue?: boolean; partnerCode?: string; sku?: string; skuName?: string; data: MhData; onChanged?: () => void; contractCode?: string; /** Chỉ thêm mã thuộc các nhãn này (hợp đồng có ghi nhãn). */ brands?: string[]; /** Chỉ thêm các mã này (hàng hoá của hợp đồng). */ skus?: string[] }) {
   const theoHd = contractCode !== undefined;
   const byPartner = Boolean(partnerCode);
@@ -261,7 +262,7 @@ Trong khoảng chồng, đơn / phiếu lấy dòng có "Hiệu lực từ" mu�
                 {[false, true].map((inc) => { const v = priceAs(r, inc); const d = derivedAs(r, inc); return (
                   <td key={String(inc)}><NumInput style={{ width: 110, fontWeight: r.price !== null && r.price !== undefined && Boolean(r.priceIncludesVat) === inc ? 600 : undefined }}
                     title={r.price !== null && r.price !== undefined && Boolean(r.priceIncludesVat) !== inc ? `Tự quy đổi từ giá ${inc ? 'chưa' : 'gồm'} thuế (thuế ${TAX_RATE[taxOf(r.sku)] ?? 0}%)` : d ? `Chưa khai giá theo ${r.unit} cho NCC này: lập đơn tự lấy ≈ ${donGia(d.value)} (${d.label}). NCC báo giá riêng thì gõ thẳng vào đây` : undefined}
-                    value={v} placeholder="chưa thiết lập" disabled={r.fromHistory} onChange={(n) => set(r.key, { price: n, priceIncludesVat: inc })} />
+                    value={v} blankZero={false} placeholder="chưa thiết lập" disabled={r.fromHistory} onChange={(n) => set(r.key, { price: n, priceIncludesVat: inc })} />
                     {v === null && d && <div className="muted" style={{ fontSize: 11, marginTop: 2, whiteSpace: 'nowrap' }} title={`Giá tham khảo — lập đơn tự lấy số này (${d.label}). Chưa phải giá đã khai cho NCC`}>≈ {donGia(d.value)} <i>({d.label})</i></div>}</td>); })}
                 <td><input className="input" type="date" style={{ width: 128 }} value={r.validFrom ?? ''} disabled={r.fromHistory} onChange={(e) => set(r.key, { validFrom: e.target.value || undefined })} /></td>
                 <td><input className="input" type="date" style={{ width: 128 }} value={r.validTo ?? ''} disabled={r.fromHistory} onChange={(e) => set(r.key, { validTo: e.target.value || undefined })} /></td>
