@@ -32,5 +32,5 @@ Gồm **đơn máy bán** và **phiếu bán BH10** đã duyệt — cùng số 
 ### Giá vốn, lãi gộp
 - Giá vốn = số lượng (ĐVT nhỏ nhất) × **giá vốn bình quân tháng** của cửa hàng (tháng của ngày chứng từ), gồm cả quà, trừ hàng trả về. Lãi gộp = doanh thu chưa thuế − giá vốn.
 - Tháng chưa **Tính giá vốn** → lấy tháng gần nhất có giá, ghi **"tạm tính"**; chạy Tính giá vốn tháng đó xong mở lại sẽ hết chữ "tạm tính". Mã chưa có giá tháng nào → "chưa có giá vốn" (tính 0).
-- Giá vốn, lãi gộp **chỉ xem ở open-ketoan**. Máy bán POS có khối "Theo kênh" ở Tổng quan shop nhưng không có giá vốn / lãi gộp.
+- Giá vốn, lãi gộp **chỉ xem ở open-ketoan**. Máy bán POS có khối "Theo kênh" ở Tổng quan shop (số **thuần** = doanh thu − trả hàng theo kênh của đơn gốc, khớp BH16; ví dụ Zalo bán 650.000, trả 325.000 → hiện 325.000) nhưng không có giá vốn / lãi gộp. <!-- [2026-11-30 03:50 PM Võ Hoàng] NGHIEM-THU — NT-BH-075 T6 (đóng góp) -->
 - Chi phí khuyến mại từng chương trình xem ở **BH24 Chi phí khuyến mại**; khai kênh, bảng kênh × cửa hàng chi tiết ở **BH22 Kênh bán hàng**.

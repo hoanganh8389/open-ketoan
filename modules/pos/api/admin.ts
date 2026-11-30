@@ -155,9 +155,12 @@ export async function adminShifts(tx: Tx, f: Range & { diffOnly?: boolean; alert
 export async function adminDashboard(tx: Tx, f: Range, saleSourceNames: Record<string, string>) {
   const orders = (await sql<{ snapshot: OrderSnap; status: string; branch_code: string }>`
     SELECT snapshot, status, branch_code FROM mod_pos.orders WHERE business_date BETWEEN ${f.from} AND ${f.to} ${inBranches('branch_code', f.branches)}`.execute(tx)).rows;
-  const returns = (await sql<{ refund_method: string; refund_total: string; branch_code: string }>`
-    SELECT refund_method, refund_total, branch_code FROM mod_pos.returns WHERE business_date BETWEEN ${f.from} AND ${f.to} ${inBranches('branch_code', f.branches)}`.execute(tx)).rows;
-  const ret: (ReturnSnap & { branch: string })[] = returns.map((r) => ({ refundMethod: r.refund_method, refundTotal: Number(r.refund_total), branch: r.branch_code }));
+  // [2026-11-30 03:50 PM Võ Hoàng] NGHIEM-THU — NT-BH-075 T6: phiếu trả mang kênh của đơn gốc (bySaleSource có trả hàng, thuần — như máy bán) (đóng góp)
+  const returns = (await sql<{ refund_method: string; refund_total: string; branch_code: string; channel: string }>`
+    SELECT r.refund_method, r.refund_total, r.branch_code, ${orderChannelSql('o.snapshot')} AS channel
+      FROM mod_pos.returns r JOIN mod_pos.orders o ON o.order_id = r.order_id
+     WHERE r.business_date BETWEEN ${f.from} AND ${f.to} ${inBranches('r.branch_code', f.branches)}`.execute(tx)).rows;
+  const ret: (ReturnSnap & { branch: string })[] = returns.map((r) => ({ refundMethod: r.refund_method, refundTotal: Number(r.refund_total), branch: r.branch_code, saleSource: r.channel }));
   const snaps = orders.map((o) => ({ ...o.snapshot, status: o.status, branch: o.branch_code }));
   const d = dashboard({ from: f.from, to: f.to, orders: snaps, returns: ret, ...(await methodsOf(tx)), saleSourceNames });
   const by = new Map<string, { orders: number; total: number; returnTotal: number }>();

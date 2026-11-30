@@ -28,7 +28,8 @@
 | A7 | Phiếu BH10 trả thêm **tiền chưa thuế của dòng** cho module pos (action đọc `phieu-ban.customer.docs` có sẵn, thêm trường, không đổi trường cũ) — để tính doanh thu chưa thuế của lãi gộp | `modules/phieu-ban/api/store.ts` |
 | W1 | Màn **BH16** hai thẻ: **Tổng quan** (như cũ, thẻ số có mũi tên so kỳ) · **Theo kênh**: hàng thẻ số (Doanh thu thuần, Số đơn, Đơn TB, Số khách, Khách mới, % online, Lãi gộp) có mũi tên; biểu đồ (1) **thanh ngang** thuần theo kênh xếp hạng + tỷ trọng, (2) **cột chồng** doanh thu theo ngày online / offline, (3) **bảng nhiệt** kênh × cửa hàng; bảng kênh (cột ở A5, chú thích rê chuột từng cột, Xuất Excel); bấm kênh → top 10 mặt hàng + từng cửa hàng của kênh. Bảng tham số thêm ô **So với** (3 lựa chọn) và **Loại kênh**. Nút sang **BH24 Chi phí khuyến mại** và **BH22 Kênh bán hàng**. Biểu đồ tự vẽ (CSS), không thêm thư viện | `modules/pos/web/screens/TongQuanPage.tsx` |
 | H1 | Hướng dẫn màn | `docs/huong-dan/pos-tong-quan.md` |
-| P1 | **Máy bán** (open-pos, PR riêng `feat/pos-tong-quan-kenh`): màn Tổng quan shop, khối "Theo nguồn bán" thành **"Theo kênh"**: mỗi kênh doanh thu, số đơn, đơn TB, tỷ trọng (thanh ngang), kỳ so + mũi tên; ô **So với** (cùng kỳ tháng trước mặc định / kỳ liền trước / cùng kỳ năm trước). Chỉ shop của vé (`pos.report.dashboard` như cũ, gọi thêm một lần cho kỳ so). **Không giá vốn, không lãi gộp** | `tgs_pos/react/src/features/overview/**` |
+| A8 | (T6, chốt 30/11) Tổng quan máy bán `pos.report.dashboard` (và `view=overview` của BH16): mỗi dòng `bySaleSource` thêm **`returns`** = tiền hoàn phiếu trả trong kỳ (ngày trả, cửa hàng nhận trả) theo **kênh của đơn gốc**, **`net`** = `total − returns`; trường cũ giữ nguyên. Kênh chỉ có trả trong kỳ vẫn có dòng (0 đơn, thuần âm) | `modules/pos/api/domain/shifts.ts`, `modules/pos/api/shifts.ts`, `modules/pos/api/admin.ts` |
+| P1 | **Máy bán** (open-pos, PR riêng `feat/pos-tong-quan-kenh`): màn Tổng quan shop, khối "Theo nguồn bán" thành **"Theo kênh"**: mỗi kênh **thuần** (doanh thu − trả hàng, khớp BH16 — T6), số đơn, đơn TB, trả hàng, tỷ trọng thuần (thanh ngang), thuần kỳ so + mũi tên; ô **So với** (cùng kỳ tháng trước mặc định / kỳ liền trước / cùng kỳ năm trước). Chỉ shop của vé (`pos.report.dashboard`, gọi thêm một lần cho kỳ so). **Không giá vốn, không lãi gộp** | `tgs_pos/react/src/features/overview/**`, `react/openapi/pos.yaml`, `react/src/api/schema.d.ts` |
 
 **Không làm (đợt này):** bảng tổng hợp ban đêm (KB4 — để sau); lọc nhóm / loại khách ở BH16 (đã có ở BH22, NT-BH-071); xem dài hơn 92 ngày "theo tháng"; lọc kênh ở BH24 (nút chỉ mở BH24).
 
@@ -40,7 +41,7 @@
 4. Đổi ô **So với** sang "Kỳ liền trước" rồi "Cùng kỳ năm trước" → dòng kỳ so đổi ngày, % đổi theo.
 5. Cột **Lãi gộp**: kỳ tháng đã tính giá vốn — không chữ "tạm tính"; kỳ có ngày tháng này (chưa tính) — ghi "tạm tính N".
 6. Chọn kỳ 01/08–30/11 (122 ngày) → dòng báo đỏ ngay dưới bảng tham số "Tổng quan bán lẻ xem tối đa 92 ngày một lần (đang chọn 122 ngày) — thu hẹp kỳ", không treo máy.
-7. Máy bán → Tổng quan: khối **Theo kênh** chỉ shop đang đăng nhập; không có cột giá vốn / lãi gộp.
+7. Máy bán → Tổng quan: khối **Theo kênh** chỉ shop đang đăng nhập; không có cột giá vốn / lãi gộp. Kênh có trả hàng: số hiện là thuần (ví dụ Zalo bán 650.000, trả 325.000 → hiện 325.000).
 8. Tài khoản thiếu `pos:report` → máy chủ trả 403, không thấy menu BH16.
 
 ## 4. Số liệu mong đợi (test)
@@ -71,18 +72,22 @@ Dữ liệu mẫu (cửa hàng CN01; mặt hàng SUA075 thuế 8 %, giá 216.000
 | `view=overview` | như cũ + `compare`: kỳ so T−2 01–20: 1 đơn · 216.000 | như trên |
 | Thiếu `pos:report` | 403 | như trên |
 | Hàm thuần: kỳ so (cuối tháng, 29–31, năm nhuận), % thay đổi, gộp kênh (đơn máy bán + phiếu BH10, trả hàng theo kênh đơn gốc, khách đếm một lần, giá vốn tạm tính / chưa có) | khớp từng số | `modules/pos/test/bang-dieu-hanh-kenh.test.ts` |
-| Máy bán: kỳ so, % thay đổi, dòng theo kênh (đơn TB, tỷ trọng, kênh chỉ có ở kỳ so) | khớp từng số | `tgs_pos/react/src/features/overview/overview.test.ts` |
+| Máy bán (máy chủ, T6): CN01 kỳ T−1 01–20 — Gần shop doanh thu 432.000 · trả 216.000 · **thuần 216.000**; Shopee thuần 432.000 | khớp từng số | `apps/api/test/nt-bh-075-bang-dieu-hanh-kenh.test.ts`, `modules/pos/test/bang-dieu-hanh-kenh.test.ts` (Zalo 650.000 − 325.000 = 325.000; kênh chỉ có trả → thuần âm) |
+| Máy bán: kỳ so, % thay đổi, dòng theo kênh (thuần, đơn TB, tỷ trọng thuần, kênh chỉ có ở kỳ so) | khớp từng số | `tgs_pos/react/src/features/overview/overview.test.ts` |
 
 ## 5. Chọn tạm, chờ Hoàng chốt
 
+<!-- [2026-11-30 03:50 PM Võ Hoàng] NGHIEM-THU — NT-BH-075: Hoàng chốt T1 (giữ), T6 (đổi: máy bán hiện thuần theo kênh, mở trả hàng theo kênh ở pos.report.dashboard) (đóng góp) -->
+**Hoàng chốt 30/11/2026:** T1 **giữ** (lãi gộp có trừ giá vốn quà). T6 **đổi theo (b)**: máy bán hiện thuần theo kênh (đã trừ trả hàng, khớp BH16) — làm ở A8 / P1. T2–T5 giữ như chọn tạm (chưa có ý kiến khác).
+
 | Mã | Chọn tạm | Phương án khác | Lý do chọn |
 |---|---|---|---|
-| T1 | **Lãi gộp** = doanh thu **chưa thuế** sau trừ hàng trả − **giá vốn mọi dòng xuất** (gồm cả quà, trừ hàng trả về). Ví dụ đơn 432.000 (400.000 chưa thuế) tặng 1 quà giá vốn 20.000, hàng giá vốn 300.000 → lãi gộp 80.000 | (b) không trừ giá vốn quà (quà xem ở BH24) | Quà đã xuất kho cho đơn của kênh đó — kênh tặng nhiều thì lãi thật thấp hơn |
+| T1 (**chốt: giữ**) | **Lãi gộp** = doanh thu **chưa thuế** sau trừ hàng trả − **giá vốn mọi dòng xuất** (gồm cả quà, trừ hàng trả về). Ví dụ đơn 432.000 (400.000 chưa thuế) tặng 1 quà giá vốn 20.000, hàng giá vốn 300.000 → lãi gộp 80.000 | (b) không trừ giá vốn quà (quà xem ở BH24) | Quà đã xuất kho cho đơn của kênh đó — kênh tặng nhiều thì lãi thật thấp hơn |
 | T2 | **Đơn TB** = doanh thu (trước trừ trả) ÷ số đơn | (b) thuần ÷ số đơn | Như "giá trị đơn trung bình" thường dùng; trả hàng xem ở cột riêng |
 | T3 | **Số khách** chỉ đếm khách có mã (khách lẻ không đếm). **Khách mới** = lần mua đầu trên toàn hệ thống nằm trong kỳ (như BH23); một khách mua hai kênh đếm ở cả hai dòng kênh, dòng tổng đếm một lần | (b) khách mới chỉ tính ở kênh của lần mua đầu | Theo KH2 đã chốt; dòng tổng không trùng |
 | T4 | Thẻ **Theo kênh** gồm đơn máy bán **và** phiếu BH10 (cùng số BH22); thẻ **Tổng quan** giữ như cũ chỉ đơn máy bán | (b) cả hai chỉ đơn máy bán | Bảng điều hành theo kênh phải khớp BH22 |
 | T5 | Biểu đồ theo ngày dùng **doanh thu trước trừ trả** (ngày có trả hàng nhiều không ra cột âm) | (b) thuần theo ngày | Cột chồng không vẽ được số âm |
-| T6 | Máy bán: doanh thu theo kênh **chưa trừ trả hàng** (như "Theo nguồn bán" cũ — số máy chủ trả cho máy bán không chia trả hàng theo kênh) | (b) mở thêm trả hàng theo kênh ở `pos.report.dashboard` | Không đổi máy chủ cho máy bán ở đợt này |
+| T6 (**chốt: đổi sang (b)**) | ~~Máy bán: doanh thu theo kênh chưa trừ trả hàng~~ | **(b) mở thêm trả hàng theo kênh ở `pos.report.dashboard`, máy bán hiện thuần** — đã làm (A8, P1) | Hoàng chốt 30/11: số máy bán phải khớp BH16 |
 
 ## 6. Mặc định đã áp (rà khi nghiệm thu)
 

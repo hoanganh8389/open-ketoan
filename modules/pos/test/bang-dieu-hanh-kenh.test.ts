@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { channelDashboard, compareRange, daysOf, factCost, pctChange, type DashFact, type DashLine } from '../api/domain/channel-dashboard.js';
 import { SEED_CHANNELS, type Channel } from '../api/domain/channels.js';
 import { costLookup } from '../api/domain/promo-cost.js';
+import { dashboard, type OrderSnap } from '../api/domain/shifts.js';
 
 const CHANNELS: Channel[] = SEED_CHANNELS.map((c) => ({ ...c, active: true }));
 // Giá vốn tháng 10/2026 của SUA = 150.000 (tháng 9 và 11 chưa tính); QUA = 20.000 tháng 10.
@@ -118,5 +119,27 @@ describe('NT-BH-075 — giá vốn bình quân tháng / tạm tính (dùng costL
       range: { from: '2026-11-01', to: '2026-11-30' }, prevRange: { from: '2026-10-01', to: '2026-10-31' },
     });
     expect(r.kpi).toMatchObject({ grossProfit: 50_000, provisional: 1, newCustomers: 0, customers: 1 });
+  });
+});
+
+// [2026-11-30 03:50 PM Võ Hoàng] NGHIEM-THU — NT-BH-075 T6 (Hoàng chốt 30/11): máy bán hiện thuần theo kênh = doanh thu − trả hàng (kênh đơn gốc) (đóng góp)
+describe('NT-BH-075 T6 — tổng quan máy bán: trả hàng + thuần theo kênh', () => {
+  const o = (code: string, saleSource: string, total: number): OrderSnap => ({ code, status: 'completed', total, createdAt: '2026-11-05T03:00:00Z', saleSource, payment: { mode: 'cash' } });
+  it('Zalo bán 650.000 trả 325.000 → thuần 325.000; kênh chỉ có trả trong kỳ vẫn có dòng (0 đơn, thuần âm); phiếu trả không mang kênh không chia', () => {
+    const d = dashboard({
+      from: '2026-11-01', to: '2026-11-30', cashCode: 'TM',
+      orders: [o('D1', 'ZALO', 325_000), o('D2', 'ZALO', 325_000), o('D3', '', 216_000)],
+      returns: [
+        { refundMethod: 'TM', refundTotal: 325_000, saleSource: 'ZALO' },
+        { refundMethod: 'TM', refundTotal: 100_000, saleSource: 'TMDT_SHOPEE' },
+        { refundMethod: 'TM', refundTotal: 50_000 },
+      ],
+    });
+    expect(d.bySaleSource).toEqual([
+      { code: 'ZALO', name: 'ZALO', orders: 2, total: 650_000, returns: 325_000, net: 325_000 },
+      { code: 'GAN_SHOP', name: 'GAN_SHOP', orders: 1, total: 216_000, returns: 0, net: 216_000 },
+      { code: 'TMDT_SHOPEE', name: 'TMDT_SHOPEE', orders: 0, total: 0, returns: 100_000, net: -100_000 },
+    ]);
+    expect(d).toMatchObject({ returnTotal: 475_000, net: 391_000 });
   });
 });

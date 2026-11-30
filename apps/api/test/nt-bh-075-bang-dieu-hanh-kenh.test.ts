@@ -141,6 +141,16 @@ describe.skipIf(!HAS)('NT-BH-075 — bảng điều hành theo kênh BH16 (máy 
     expect(d).toMatchObject({ orderCount: 3, total: 864_000, returnTotal: 216_000, net: 648_000, avgOrder: 288_000 });
     expect(d.compare).toMatchObject({ mode: 'month', from: day(Y, MO - 2, 1), orderCount: 1, total: 216_000, net: 216_000, avgOrder: 216_000 });
     expect(d.bySaleSource.map((x: { code: string }) => x.code).sort()).toEqual(['GAN_SHOP', 'TMDT_SHOPEE']);
+    expect(d.bySaleSource.find((x: { code: string }) => x.code === 'GAN_SHOP')).toMatchObject({ total: 432_000, returns: 216_000, net: 216_000 });
+  });
+
+  // [2026-11-30 03:50 PM Võ Hoàng] NGHIEM-THU — NT-BH-075 T6: máy bán (pos.report.dashboard) có trả hàng + thuần theo kênh (đóng góp)
+  it('máy bán CN01 kỳ T−1 01–20: Gần shop doanh thu 432.000 · trả 216.000 · thuần 216.000; Shopee thuần 432.000 (T6)', async () => {
+    const r = await app.inject({ method: 'GET', url: `${M}/reports/dashboard?branch=CN01&from=${FROM}&to=${TO}`, headers: { authorization: `Bearer ${ctx.token}` } });
+    expect(r.statusCode, r.body).toBe(200);
+    const by = Object.fromEntries((r.json().data.bySaleSource as { code: string }[]).map((x) => [x.code, x]));
+    expect(by.GAN_SHOP).toMatchObject({ orders: 1, total: 432_000, returns: 216_000, net: 216_000 });
+    expect(by.TMDT_SHOPEE).toMatchObject({ orders: 2, total: 432_000, returns: 0, net: 432_000 });
   });
 
   it('kỳ > 92 ngày → 400 câu báo rõ; từ ngày sau đến ngày → 400; thiếu pos:report → 403', async () => {
