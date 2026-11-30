@@ -1,4 +1,4 @@
-<!-- [2026-11-30 09:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-072: gỡ nút "Ghi (thu sau)" khỏi máy bán (POS không nợ, thu đủ tiền); menu Bán hàng thêm lối vào CN01 / BT03; CN01 lọc theo cửa hàng (đóng góp) -->
+<!-- [2026-11-30 09:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-072: gỡ nút "Ghi (thu sau)" khỏi máy bán (POS không nợ, thu đủ tiền); menu Bán hàng thêm lối vào CN01 / BT03 (đóng góp) -->
 # NT-BH-072 · Gỡ bán ghi nợ trên máy bán + lối vào công nợ ở menu Bán hàng
 
 | | |
@@ -26,7 +26,7 @@
    - Đổi hàng: phần đối trừ đúng bằng tiền hàng trả, phần chênh thu tiền (có sẵn).
 2. **Máy chủ**: giữ nguyên chặn `POS_NOT_SUPPORTED_YET` cho `credit` (không sửa).
 3. **Menu Bán hàng → Công nợ phải thu**: thêm **CN01 Khoản công nợ và đối trừ** đứng đầu, cạnh CN02, CN04, **BT03 Cấn trừ công nợ** (BT03 đã có). Chỉ thêm lối vào: người không có quyền xem màn thì menu tự ẩn (quyền sẵn có của màn, không thêm quyền mới).
-4. **CN01**: thêm ô lọc **Cửa hàng** (chọn một chi nhánh, để trống = tất cả) gửi `branchCode` cho `GET /api/v1/debt-items` (máy chủ có sẵn). Không sửa Core.
+4. **CN01 lọc theo cửa hàng: ĐỂ SAU** (Hoàng chốt 30/11). Ô lọc cần sửa `apps/web/src/phan-he/ke-toan/debts/DebtItemsPage.tsx` đang thuộc phạm vi NT-HT-003; làm khi NT-HT-003 xong. Máy chủ đã nhận sẵn `branchCode`.
 
 ## 3. Đã chốt (29/11/2026, Võ Hoàng)
 
@@ -42,7 +42,6 @@
 2. F9 tiền mặt, nhập thiếu tiền: nút Xác nhận khoá. F8 nhiều hình thức: danh sách không có ghi nợ; nhập thiếu → "Còn thiếu …", không xác nhận được.
 3. F7 QR: đơn chờ nhận tiền, nút "Đã nhận tiền" vẫn có (NT-BH-057).
 4. open-ketoan → menu **Bán hàng**: mục **Công nợ phải thu** có "Khoản công nợ và đối trừ" (CN01) và "Cấn trừ công nợ" (BT03); bấm mở đúng màn.
-5. CN01: chọn **Cửa hàng** CN02 → chỉ còn khoản của CN02; xoá ô → mọi cửa hàng.
 
 ## 5. Số liệu mong đợi (test)
 
@@ -51,11 +50,10 @@
 | Khung thanh toán máy bán | Không có nút "Ghi (thu sau)"; còn Khuyến mãi, Thanh toán | open-pos `src/features/sale/parts/SalePaymentSummary.test.tsx` |
 | Máy chủ nhận đơn `credit` (giữ chặn) | 400 `POS_NOT_SUPPORTED_YET` "chưa nhận bán ghi nợ" — test có sẵn | `modules/pos/test` (không sửa) |
 | Menu Bán hàng | Mục "Công nợ phải thu" có `/cong-no/khoan-cong-no` (CN01) và `/nghiep-vu/can-tru-cong-no` (BT03) | `apps/web/src/layout/menu-gon.ts` (kiểm bằng giao diện) |
-| CN01 lọc cửa hàng | Gửi `branchCode=CN02` → máy chủ lọc `b.code = CN02` (có sẵn ở `GET /api/v1/debt-items`) | kiểm bằng giao diện |
 
 ## 6. Để sau
 
-- CN01 lọc **nhiều** cửa hàng / theo cây đơn vị (máy chủ hiện nhận một `branchCode`, lọc nhiều cần sửa route Core `packages/kernel/src/modules/debts/debt.routes.ts`).
+- CN01 lọc theo cửa hàng (một hoặc nhiều / theo cây đơn vị) — để sau, chờ NT-HT-003 nhả `DebtItemsPage.tsx`; lọc nhiều cần sửa route Core `packages/kernel/src/modules/debts/debt.routes.ts`.
 - Lối vào ACC40 (Chi tiết công nợ theo đối tượng) — đã có ở báo cáo Công nợ phải thu của nhóm Bán hàng (ACC40A), không thêm.
 
 ## 7. Kết quả chạy (30/11/2026, máy local)
@@ -78,4 +76,3 @@ Thử bằng giao diện:
 | F9 tiền mặt nhập 100.000 | Nút Xác nhận khoá |
 | F8 nhiều hình thức | Danh sách: Tiền mặt, QR, Quẹt thẻ, Chuyển khoản, Voucher…; không có ghi nợ / đối trừ |
 | open-ketoan menu Bán hàng (web dev, API docker local) | Mục Công nợ phải thu: CN01, CN02, CN04, BT03; bấm CN01 mở đúng màn |
-| CN01 chọn Cửa hàng CN02 | Gọi `debt-items?branchCode=CN02`, 13 khoản của CN02 (trước lọc 18) |

@@ -18,8 +18,6 @@ import { PageHeader } from '@/components/PageHeader';
 import { Empty, ErrorBox, Loading, Modal } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { AccountPicker, PartnerPicker } from '@/components/pickers';
-// [2026-11-30 09:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-072: CN01 lọc theo cửa hàng (máy chủ nhận sẵn branchCode) — công nợ bán lẻ xem theo shop (đóng góp)
-import { BranchSelect } from '@/components/filters';
 import { DocumentDetail } from '../../../features/documents/DocumentDetail';
 import type { DebtItem } from '@/lib/debts';
 
@@ -34,7 +32,7 @@ export function DebtItemsPage() {
   const { can } = useAuth();
   const tt = useThaoTac('ke-toan.doi-tru-cong-no');
   const qc = useQueryClient();
-  const [f, setF] = useState({ partnerCode: '', account: '', side: '', status: 'open', dueTo: '', search: '', branchCode: '', page: 1 });
+  const [f, setF] = useState({ partnerCode: '', account: '', side: '', status: 'open', dueTo: '', search: '', page: 1 });
   const [matching, setMatching] = useState<DebtItem | null>(null);
   const [docId, setDocId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -57,7 +55,6 @@ export function DebtItemsPage() {
       <div className="card">
         <div className="filters">
           <div className="field"><label>Đối tượng</label><PartnerPicker value={f.partnerCode} onChange={(partnerCode) => set({ partnerCode })} placeholder="Tất cả" /></div>
-          <BranchSelect multiple={false} label="Cửa hàng" value={f.branchCode} onChange={(branchCode) => set({ branchCode })} />
           <div className="field"><label>Tài khoản</label><AccountPicker className="input w-md" value={f.account} onChange={(account) => set({ account })} placeholder="131, 331…" /></div>
           <div className="field">
             <label>Bên</label>
