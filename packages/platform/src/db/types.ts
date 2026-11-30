@@ -666,6 +666,10 @@ export interface ProductsTable {
   /** Người sửa lần cuối (0120). */
   updated_by: Generated<string>;
   created_at: TimestampDefault;
+  // [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng (0194): cả 3 cùng có hoặc cùng trống (đóng góp)
+  shelf_life_value: number | null;
+  shelf_life_unit: string | null;
+  shelf_life_basis: string | null;
 }
 
 export interface ProductUnitsTable {
@@ -2115,7 +2119,7 @@ export interface Database {
   'bizcity_read.ledger_balances_daily': LedgerBalancesDailyTable;
   /** Danh mục chuẩn chỉ đọc (0044, data.read-views): module JOIN theo mã; không có thuộc tính hạch toán của Kernel. */
   'bizcity_read.partners': Pick<PartnersTable, 'tenant_id' | 'code' | 'name' | 'short_name' | 'kind' | 'also_kinds' | 'customer_type' | 'is_prospect' | 'group_code' | 'tax_code' | 'company_name' | 'company_address' | 'address' | 'contact_name' | 'position' | 'phone' | 'mobile' | 'email' | 'website' | 'payment_term_days' | 'credit_limit' | 'manager_code' | 'branch_code' | 'is_active' | 'note' | 'created_at' | 'updated_at'>;
-  'bizcity_read.products': Pick<ProductsTable, 'tenant_id' | 'sku' | 'parent_sku' | 'name' | 'unit' | 'barcode' | 'group_code' | 'type_code' | 'brand_code' | 'industry_code' | 'tax_out_code' | 'tax_in_code' | 'is_active' | 'no_sale' | 'track_identifier' | 'description' | 'image_url' | 'weight_kg' | 'origin' | 'updated_at' | 'item_id'> & { variant_code: string; send_to_tax: boolean }; // [2026-11-10 02:30 PM Võ Hoàng] POS-W1 — module pos: item_id (0070), variant_code / send_to_tax (0102) (đóng góp)
+  'bizcity_read.products': Pick<ProductsTable, 'tenant_id' | 'sku' | 'parent_sku' | 'name' | 'unit' | 'barcode' | 'group_code' | 'type_code' | 'brand_code' | 'industry_code' | 'tax_out_code' | 'tax_in_code' | 'is_active' | 'no_sale' | 'track_identifier' | 'description' | 'image_url' | 'weight_kg' | 'origin' | 'updated_at' | 'item_id' | 'shelf_life_value' | 'shelf_life_unit' | 'shelf_life_basis'> & { variant_code: string; send_to_tax: boolean }; // [2026-11-10 02:30 PM Võ Hoàng] POS-W1 — module pos: item_id (0070), variant_code / send_to_tax (0102) (đóng góp)
   'bizcity_read.branches': Pick<BranchesTable, 'tenant_id' | 'code' | 'name' | 'level' | 'department_code' | 'address' | 'company_name' | 'tax_code' | 'phone' | 'is_active' | 'note' | 'created_at'> & { parent_code: string | null };
   'bizcity_read.warehouses': Pick<WarehousesTable, 'tenant_id' | 'code' | 'name' | 'address' | 'is_active' | 'is_default' | 'is_promo' | 'note' | 'created_at' | 'updated_at'> & { branch_code: string };
   'bizcity_read.unit_names': Pick<UnitNamesTable, 'tenant_id' | 'name' | 'is_active' | 'note'>;

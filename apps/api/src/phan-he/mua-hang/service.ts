@@ -6,7 +6,7 @@
  * (documents.workflow, PHASES 3.5) — runtime core/workflow.ts.
  */
 import { sql } from 'kysely';
-import { computeDoc, ganCtkm, invoiceKey, invoicesOf, promoBoard, type PDoc, type PLine } from '@bizcity/mua-hang-domain';
+import { computeDoc, computeExpDate, ganCtkm, invoiceKey, invoicesOf, isInboundLine, promoBoard, toShelfLife, type PDoc, type PLine } from '@bizcity/mua-hang-domain';
 import { db, type Db } from '../../db/client.js';
 import type { AuthContext } from '../../core/auth.js';
 import { Errors } from '../../core/errors.js';
@@ -181,6 +181,17 @@ export const purchaseService = {
           doc.receiveBranches = rb;
         }
       } else { delete doc.deliveryWarehouses; delete doc.receiveBranches; }
+      // [2026-11-30 11:17 AM kiennt] NT-DM-020 — dòng nhập kho chưa ghi hạn dùng: tự tính theo thời hạn sử dụng của mặt hàng (NSX hoặc ngày nhập + thời hạn;
+      // tháng 30 ngày, năm 365 ngày) — phiếu tạo qua API / nhập Excel khớp với form. Hạn dùng đã ghi giữ nguyên (đóng góp)
+      {
+        const can = doc.lines.filter((l) => l.sku && !l.expDate && isInboundLine(doc.kind, l));
+        if (can.length) {
+          const hsd = new Map((await trx.selectFrom('products').select(['sku', 'shelf_life_value', 'shelf_life_unit', 'shelf_life_basis'])
+            .where('tenant_id', '=', auth.tenantId).where('sku', 'in', [...new Set(can.map((l) => l.sku))]).where('shelf_life_value', 'is not', null).execute())
+            .map((p) => [p.sku, toShelfLife(p.shelf_life_value, p.shelf_life_unit, p.shelf_life_basis)]));
+          for (const l of can) { const d = computeExpDate(hsd.get(l.sku), { mfgDate: l.mfgDate, docDate: doc.docDate }); if (d) l.expDate = d; }
+        }
+      }
       // [2026-11-18 12:00 AM Nguyễn Văn Thủy] MH — hợp đồng: trống mà phiếu gắn phiếu thuộc hợp đồng (nhập từ đơn, trả / chi phí / trả tiền theo phiếu nhập) thì kế thừa; có thì kiểm (đóng góp)
       // [2026-11-19 12:00 AM Nguyễn Văn Thủy] MH — mọi phiếu thuộc hợp đồng đều mang số hợp đồng: phiếu gắn chứng từ của NHIỀU hợp đồng thì tách phiếu
       // (công nợ theo hợp đồng không chia được một khoản cho hai hợp đồng); phiếu thưởng lấy hợp đồng của chính sách (đóng góp)
