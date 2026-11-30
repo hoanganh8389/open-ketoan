@@ -27,7 +27,7 @@
 | Issue | Làm gì | Tệp |
 |---|---|---|
 | #809 | `fastify` **5.12.8** (cùng bản lõi open-silk 0.7.3 — hai bản fastify trong một app làm hỏng kiểu), `react-router-dom` **6.30.6**, `@fastify/swagger-ui` **5.2.6** (kéo `@fastify/static` đã vá). Cùng major. Chạy lại `npm audit`. | `apps/api/package.json`, `apps/web/package.json`, `packages/kernel/package.json`, `packages/platform/package.json`, `package-lock.json` |
-| #806 | TS6059: `apps/api` đưa mã `modules/xuat-dieu-chinh` vào phạm vi biên dịch bằng `tsconfig` (không sửa test `nt-bh-054` — thuộc dòng NT-BH-052 / 054). TS18046 ở `nt-bh-057:85`: ép kiểu `v`. | `apps/api/tsconfig.json`, `apps/api/tsconfig.build.json`, `apps/api/test/nt-bh-057-qr-chua-nhan-tien.test.ts` |
+| #806 | TS6059: `apps/api` đưa mã `modules/xuat-dieu-chinh` vào phạm vi biên dịch bằng `tsconfig` (không sửa test `nt-bh-054` — thuộc dòng NT-BH-052 / 054). TS18046 ở `nt-bh-057:85`: ép kiểu `v`. | `apps/api/tsconfig.json`, `apps/api/tsconfig.build.json`, `apps/api/test/nt-bh-057-qr-chua-nhan-tien.test.ts`, `apps/api/test/secrets.test.ts`, `apps/api/test/tra-mst.test.ts` (fastify 5.12.8 không còn kéo kiểu DOM toàn cục) |
 | #803 | `GridColumn` thêm `title?: string`, `DataGrid` gắn làm gợi ý ở ô tiêu đề (giữ câu gợi ý của tra-cuu). | `packages/ui-kit/src/grid.tsx` |
 | #805 | DG-DB-2 bỏ trigger / bảng bị `DROP` ở migration số lớn hơn (xét theo thứ tự số). | `tests/conformance/diagnostics/install.diag.mjs` |
 
