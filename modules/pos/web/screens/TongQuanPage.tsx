@@ -220,7 +220,7 @@ function HeatMap({ rows }: { rows: ChannelRow[] }) {
               {shops.map((s) => {
                 const v = x.shops.find((y) => y.branchCode === s)?.net ?? 0;
                 const a = v > 0 ? 0.12 + (v / max) * 0.6 : 0;
-                return <td key={s} title={`${x.name} × ${s}: thuần ${vnd(v) || '0'}`} style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', background: a ? `rgba(31, 102, 163, ${a.toFixed(2)})` : undefined, color: a > 0.45 ? '#fff' : undefined }}>{vnd(v)}</td>;
+                return <td key={s} title={`${x.name} × ${s}: thuần ${vnd(v) || '0'}`} style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', background: a ? `rgba(31, 102, 163, ${a})` : undefined, color: a > 0.45 ? '#fff' : undefined }}>{vnd(v)}</td>;
               })}
             </tr>
           ))}
