@@ -6,7 +6,7 @@
 | Phân hệ | Bán hàng — máy bán POS (open-pos, React); menu nhóm Bán hàng (`apps/web/src/layout/menu-gon.ts`); CN01 Khoản công nợ và đối trừ (`apps/web/src/phan-he/ke-toan/debts/DebtItemsPage.tsx`) |
 | Mục được giao | Đề xuất 103 đợt 2 "B1. Dọn lệch bán ghi nợ" — C1, C2 (chốt 29/11) |
 | Ngày tạo | 30/11/2026 |
-| Trạng thái | **Đã chốt** — theo chốt 29/11/2026 (Võ Hoàng): C1, C2 và luật tiền máy bán (§3) |
+| Trạng thái | **Chờ nghiệm thu** — đã chốt 29/11/2026 (Võ Hoàng): C1, C2 và luật tiền máy bán (§3) |
 | Căn cứ | Đề xuất `docs123/docs/module-pos/103-DE-XUAT-GIAO-HANG-POS-CONG-NO-TRA-KHAC-SHOP.md` mục "Hoàng chốt 29/11/2026"; sổ tay `docs123/open-ketoan-chuan-code/00-DOC-TRUOC.md` §4 "Luật tiền máy bán POS" |
 
 ## 1. Hiện trạng (lỗi thật)
@@ -58,6 +58,24 @@
 - CN01 lọc **nhiều** cửa hàng / theo cây đơn vị (máy chủ hiện nhận một `branchCode`, lọc nhiều cần sửa route Core `packages/kernel/src/modules/debts/debt.routes.ts`).
 - Lối vào ACC40 (Chi tiết công nợ theo đối tượng) — đã có ở báo cáo Công nợ phải thu của nhóm Bán hàng (ACC40A), không thêm.
 
-## 7. Kết quả chạy
+## 7. Kết quả chạy (30/11/2026, máy local)
+<!-- [2026-11-30 10:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-072: ghi kết quả chạy, chuyển Chờ nghiệm thu (đóng góp) -->
 
-(điền sau khi chạy)
+| Lệnh / thử | Kết quả |
+|---|---|
+| open-pos `react` `npx vitest run` | 1025/1025 (thêm `SalePaymentSummary.test.tsx` 2 ca) |
+| open-pos `npx tsc` | 0 lỗi |
+| open-pos `npm run lint` | 3 lỗi có sẵn ở `features/einvoice/*` (react-refresh), không ở tệp sửa |
+| `bash scripts/kiem-chuan.sh` | ĐẠT |
+| `node scripts/moi-truong-dev.mjs --truoc-khi-day` | đỏ mới 0 (selfcheck 23 = 23 trên main); còn R-FLOW-1 chờ dòng CLAIMS |
+| `apps/web` `tsc --noEmit` | không lỗi ở tệp sửa |
+
+Thử bằng giao diện:
+
+| Ca | Phần mềm |
+|---|---|
+| Máy bán (vite, dữ liệu giả), giỏ 1 hộp 325.000 | Khung thanh toán còn nút Khuyến mãi, Thanh toán; không có chữ "thu sau" trên màn; ô Hình thức TT không có ghi nợ |
+| F9 tiền mặt nhập 100.000 | Nút Xác nhận khoá |
+| F8 nhiều hình thức | Danh sách: Tiền mặt, QR, Quẹt thẻ, Chuyển khoản, Voucher…; không có ghi nợ / đối trừ |
+| open-ketoan menu Bán hàng (web dev, API docker local) | Mục Công nợ phải thu: CN01, CN02, CN04, BT03; bấm CN01 mở đúng màn |
+| CN01 chọn Cửa hàng CN02 | Gọi `debt-items?branchCode=CN02`, 13 khoản của CN02 (trước lọc 18) |
