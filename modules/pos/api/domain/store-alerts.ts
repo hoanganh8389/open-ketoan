@@ -3,7 +3,7 @@
  * kỳ so (cùng kỳ tháng trước), mức đỏ / vàng / xanh của từng ô, mặt hàng tồn cao / chậm bán, điểm rủi ro. Không I/O; số liệu đọc ở
  * ../store-alerts.ts. Tiền tròn đồng (roundMoney); tỉ lệ % một chữ số lẻ.
  */
-// [2026-11-30 03:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-076: hàm thuần cảnh báo cửa hàng (đóng góp)
+// [2026-11-30 03:31 PM Võ Hoàng] NGHIEM-THU — NT-BH-076: hàm thuần cảnh báo cửa hàng (đóng góp)
 import { roundMoney } from '@bizcity/module-sdk';
 
 /** Loại cảnh báo (cột của BH26). `expiry` (lô cận date) do màn tính từ Tồn theo lô của Mua hàng. */

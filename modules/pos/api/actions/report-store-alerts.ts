@@ -5,7 +5,7 @@
  * Kỳ mặc định 30 ngày gần nhất (CB7), tối đa 92 ngày. Ngưỡng ở BH17 (khoá bizcity.pos.alert_thresholds, chung + riêng từng cửa hàng).
  * Chỉ ở open-ketoan (quyền pos:report); máy bán không có (CB5). Lô cận date màn tự tính từ Tồn theo lô của Mua hàng.
  */
-// [2026-11-30 04:05 PM Võ Hoàng] NGHIEM-THU — NT-BH-076: action cảnh báo cửa hàng (đóng góp)
+// [2026-11-30 03:33 PM Võ Hoàng] NGHIEM-THU — NT-BH-076: action cảnh báo cửa hàng (đóng góp)
 import { Errors, defineAction, z } from '@bizcity/module-sdk';
 import { customerFilter } from '../customer-report.js';
 import { addDays } from '../domain/store-alerts.js';

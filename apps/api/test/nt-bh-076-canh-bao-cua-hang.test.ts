@@ -1,4 +1,4 @@
-// [2026-11-30 04:30 PM Võ Hoàng] NGHIEM-THU — test tích hợp phiếu NT-BH-076 cảnh báo cửa hàng bất thường (đóng góp)
+// [2026-11-30 03:35 PM Võ Hoàng] NGHIEM-THU — test tích hợp phiếu NT-BH-076 cảnh báo cửa hàng bất thường (đóng góp)
 /**
  * NT-BH-076 — BH26 qua máy chủ thật (`GET /api/v1/m/pos/reports/store-alerts`). Số theo docs/nghiem-thu/ban-hang/NT-BH-076-canh-bao-cua-hang.md §4.
  * Đơn / phiếu trả / ca máy bán đặt thẳng vào bảng của module (như test NT-BH-068); tồn qua phiếu mua / phiếu bán của Core; chi phí qua phiếu chi.

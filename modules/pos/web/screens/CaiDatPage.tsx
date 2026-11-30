@@ -22,7 +22,7 @@ import { ErrorBox, Field, Loading, PageHeader, errorText, useApi, useCan, useMut
 import { M } from '../lib';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-032: khối ⑤ Giao hàng đơn đặt hàng (đóng góp)
 import { GiaoHangCaiDat } from './GiaoHangCaiDat';
-// [2026-11-30 05:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-076: khối ⑥ ngưỡng cảnh báo cửa hàng (đóng góp)
+// [2026-11-30 03:39 PM Võ Hoàng] NGHIEM-THU — NT-BH-076: khối ⑥ ngưỡng cảnh báo cửa hàng (đóng góp)
 import { CanhBaoCaiDat } from './CanhBaoCaiDat';
 
 type Values = {

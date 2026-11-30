@@ -1,4 +1,4 @@
-// [2026-11-30 04:15 PM Võ Hoàng] NGHIEM-THU — NT-BH-076: test hàm thuần cảnh báo cửa hàng (đóng góp)
+// [2026-11-30 03:34 PM Võ Hoàng] NGHIEM-THU — NT-BH-076: test hàm thuần cảnh báo cửa hàng (đóng góp)
 import { describe, expect, it } from 'vitest';
 import {
   THRESHOLD_DEFAULTS, backMonth, compareRange, highStockRows, levelAtLeast, levelAtMost, parseThresholds, revenueBreakdown, riskOf, salesWindow,

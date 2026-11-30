@@ -4,7 +4,7 @@
  * BH10 / BH11 qua action ĐỌC `phieu-ban.customer.docs` — không đọc bảng của module khác. Module phiếu bán chưa bật / thiếu quyền → chưa gồm
  * BH10 (meta 'unavailable'); sổ không đọc được → ô chi phí 'na'. Tính ở domain/store-alerts.ts.
  */
-// [2026-11-30 03:50 PM Võ Hoàng] NGHIEM-THU — NT-BH-076: đọc số liệu cảnh báo cửa hàng (đóng góp)
+// [2026-11-30 03:32 PM Võ Hoàng] NGHIEM-THU — NT-BH-076: đọc số liệu cảnh báo cửa hàng (đóng góp)
 import { roundMoney, sql, type ActionContext } from '@bizcity/module-sdk';
 import { orderChannelSql } from './channels.js';
 import { channelKey } from './domain/channels.js';

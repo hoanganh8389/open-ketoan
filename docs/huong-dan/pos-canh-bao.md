@@ -1,5 +1,5 @@
 # Cảnh báo cửa hàng
-<!-- [2026-11-30 05:05 PM Võ Hoàng] NGHIEM-THU — NT-BH-076: hướng dẫn màn Cảnh báo cửa hàng (đóng góp) -->
+<!-- [2026-11-30 03:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-076: hướng dẫn màn Cảnh báo cửa hàng (đóng góp) -->
 
 Một bảng cho biết **cửa hàng nào đáng lo và lo vì cái gì**: mỗi cửa hàng một dòng, mỗi loại cảnh báo một ô **đỏ / vàng / xanh**. Cửa hàng có nhiều ô đỏ xếp lên đầu. Báo cáo nội bộ, không lên sổ. Phiếu NT-BH-076.
 

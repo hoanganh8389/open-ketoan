@@ -110,7 +110,7 @@ export const GON_DEFS: GonDef[] = [
       // [2026-11-21 kiennt] NT-MH-005 — bỏ mục Cài đặt: Cài đặt bán hàng (BH17) chuyển sang Phần riêng → Cấu hình (đóng góp)
     ],
     reports: [
-      { label: 'Bán hàng', paths: ['/ban-hang/bao-cao', '/ban-hang/tong-hop', '/cong-no/nhat-ky-ban-hang', '/ban-hang/lai-gop', '/ban-hang/thu-tien-ban-hang', '/app/pos/bao-cao-khach', '/app/pos/quyet-toan-qua', '/app/pos/canh-bao'] }, // [2026-11-29 01:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-069: BH25 Quyết toán quà (đóng góp) · [2026-11-30 05:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-076: BH26 Cảnh báo cửa hàng (đóng góp)
+      { label: 'Bán hàng', paths: ['/ban-hang/bao-cao', '/ban-hang/tong-hop', '/cong-no/nhat-ky-ban-hang', '/ban-hang/lai-gop', '/ban-hang/thu-tien-ban-hang', '/app/pos/bao-cao-khach', '/app/pos/quyet-toan-qua', '/app/pos/canh-bao'] }, // [2026-11-29 01:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-069: BH25 Quyết toán quà (đóng góp) · [2026-11-30 03:39 PM Võ Hoàng] NGHIEM-THU — NT-BH-076: BH26 Cảnh báo cửa hàng (đóng góp)
       { label: 'Công nợ phải thu', paths: ['/bao-cao/cong-no-phai-thu', '/bao-cao/chi-tiet-cong-no-phai-thu', '/bao-cao/cong-no-theo-han', '/bao-cao/tuoi-no', '/bao-cao/tuoi-no-trong-han', '/bao-cao/tuoi-no-qua-han', '/bao-cao/cong-no-theo-mat-hang', '/cong-no/doi-chieu'] },
     ],
   },

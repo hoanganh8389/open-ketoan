@@ -85,7 +85,7 @@ import reportDaily from './actions/report-daily.js';
 // [2026-11-29 01:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-068 / NT-BH-069: chi phí khuyến mại theo chương trình, quyết toán quà (đóng góp)
 import reportPromoCost from './actions/report-promo-cost.js';
 import reportGiftSettlement from './actions/report-gift-settlement.js';
-// [2026-11-30 04:05 PM Võ Hoàng] NGHIEM-THU — NT-BH-076: cảnh báo cửa hàng bất thường (BH26, quyền pos:report) (đóng góp)
+// [2026-11-30 03:33 PM Võ Hoàng] NGHIEM-THU — NT-BH-076: cảnh báo cửa hàng bất thường (BH26, quyền pos:report) (đóng góp)
 import reportStoreAlerts from './actions/report-store-alerts.js';
 
 export default defineModule({

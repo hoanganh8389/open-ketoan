@@ -19,7 +19,7 @@ import { LichSuMuaTab } from './screens/lich-su-mua';
 // [2026-11-29 01:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-068 / NT-BH-069: màn Chi phí khuyến mại (BH24), Quyết toán quà (BH25) — quyền pos:report, chỉ ở open-ketoan (đóng góp)
 import { ChiPhiKmPage } from './screens/ChiPhiKmPage';
 import { QuyetToanQuaPage } from './screens/QuyetToanQuaPage';
-// [2026-11-30 05:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-076: màn Cảnh báo cửa hàng (BH26) — quyền pos:report, chỉ ở open-ketoan (đóng góp)
+// [2026-11-30 03:39 PM Võ Hoàng] NGHIEM-THU — NT-BH-076: màn Cảnh báo cửa hàng (BH26) — quyền pos:report, chỉ ở open-ketoan (đóng góp)
 import { CanhBaoPage } from './screens/CanhBaoPage';
 
 const P = 'pos:report';

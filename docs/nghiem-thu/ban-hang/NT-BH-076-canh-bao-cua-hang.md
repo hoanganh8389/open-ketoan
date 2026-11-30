@@ -83,6 +83,23 @@ Các mảnh cảnh báo đang nằm rải rác: doanh thu theo cửa hàng ở B
 | **Hoá đơn chưa gửi thuế** | Hoá đơn điện tử phát hành ở website (Viettel); open-ketoan chưa nhận trạng thái phát hành (module `hoa-don-dien-tu` chỉ có cài đặt) | Website đẩy trạng thái hoá đơn về, hoặc Hoàng chốt nguồn khác |
 | **Đẩy số đỏ vào "Việc cần làm"** (CB6) | Khung "Việc cần làm" do trang Core `apps/web/src/phan-he/ban-hang/quy-trinh/QuyTrinhBanHang.tsx` gọi từng nguồn; module không có cơ chế góp | Chủ repo thêm một dòng gọi `GET /api/v1/m/pos/reports/store-alerts?view=summary` (đếm cửa hàng có ô đỏ) như dòng `pos_qr` hiện có |
 
-## 7. Kết quả chạy
+## 7. Kết quả chạy (30/11/2026, máy local)
 
-(điền sau khi chạy)
+| Lệnh / thử | Kết quả |
+|---|---|
+| `modules/pos` `npx vitest run` | 265/265 (thêm `canh-bao-cua-hang.test.ts` 14 ca) |
+| `apps/api` `npx vitest run` 076, 068, 014 | 17/17 (076: 5/5 — đủ số ở §4) |
+| `bash scripts/kiem-chuan.sh` | ĐẠT |
+| `node scripts/moi-truong-dev.mjs --truoc-khi-day` (selfcheck so `origin/main`) | 0 đỏ mới do nhánh; còn R-FLOW-1 (dòng giữ chỗ CLAIMS — PR tài liệu riêng) |
+| Typecheck tệp của nhánh (`modules/pos` api + web, `apps/api`) | không lỗi (web còn 1 lỗi có sẵn ở `PolicyForm.tsx`, không do nhánh) |
+
+Thử bằng giao diện (docker local, kỳ mặc định 01–30/11, kỳ so 01–31/10): báo cáo `docs123/docs/module-pos/108-KET-QUA-THU-076.md`, ảnh `scratchpad/e2e-076`.
+
+| Ca | Phần mềm | Tính tay |
+|---|---|---|
+| CN01 trả hàng | 37,6 % đỏ | trả 5.525.000 ÷ bán 14.678.000 = 37,6 % |
+| CN01 lệch két | 6 ca · 6.553.000 đỏ | 6 ca "E2E dọn ca cũ" lệch 1.000.000 + 1.014.000 + 975.000 + 1.300.000 + 1.250.000 + 1.014.000 |
+| CN02 lô cận date | 1 lô đỏ (L76-CAN, HSD 20/12/2026, còn 20 ngày) | còn 20 ≤ 30 ngày |
+| CN02 tồn cao | 9 mã, đỏ (R1Q2 tồn 200, bán 3 trong 30 ngày → đủ bán 2.000 ngày) | 200 ÷ (3 ÷ 30) = 2.000 |
+| Ngưỡng riêng CN02 tồn cao đỏ = 5.000 ngày | ô Tồn cao CN02 đỏ → vàng, điểm rủi ro 10 → 8 (cùng lúc chung trả hàng đỏ 40 %) | — |
+| Kỳ 01/08 → 30/11 | báo "Khoảng ngày tối đa 92 ngày" | — |

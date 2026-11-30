@@ -4,7 +4,7 @@
  * Điểm rủi ro = ô đỏ × 2 + ô vàng; bấm ô xem chi tiết. Ngưỡng khai ở BH17 (chung + riêng từng cửa hàng). Lô cận date tính ngay trên màn từ
  * Tồn theo lô của Mua hàng (GET /api/v1/purchase/lots) — không đọc được (thiếu quyền) thì ô "—". Chỉ ở open-ketoan (quyền pos:report).
  */
-// [2026-11-30 04:45 PM Võ Hoàng] NGHIEM-THU — NT-BH-076: màn Cảnh báo cửa hàng (đóng góp)
+// [2026-11-30 03:38 PM Võ Hoàng] NGHIEM-THU — NT-BH-076: màn Cảnh báo cửa hàng (đóng góp)
 import { useMemo, useState } from 'react';
 import { DataGrid, ErrorBox, KpiCards, Loading, PageHeader, errorText, useApi, useQuery, type GridColumn } from '@bizcity/ui-kit';
 import { M, RangeLayout, useRange, vnd } from '../lib';
