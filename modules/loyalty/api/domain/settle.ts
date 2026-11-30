@@ -6,6 +6,7 @@
 import { calculateEarnPoints, determineTier, expiryDaysOf, nextTier, normalizeTiers, type LoyaltyProgram } from './engine.js';
 import { availableOf, balanceOf, expiryFrom, lotsOf, totalEarnedOf, type LedgerEntry } from './ledger.js';
 import { floorDiv } from './php.js';
+import { roundMoney } from '@bizcity/module-sdk';
 
 /** Giờ shop dạng "đồng hồ treo tường" (giờ Việt Nam), unix giây — cách máy bán và website so ngày chương trình. */
 export const wallClock = (iso: string) => Math.floor((Date.parse(iso) + 7 * 3600_000) / 1000);
@@ -26,7 +27,7 @@ export function shipFeeOf(order: Pick<OrderSnap, 'delivery' | 'lines'>): { skus:
   const sku = order.delivery?.feeSku;
   if (!sku) return { skus: new Set(), amount: 0 };
   const amount = (order.lines ?? []).filter((l) => l.sku === sku && !l.isGift).reduce((t, l) => t + Number(l.amount ?? 0) + Number(l.taxAmount ?? 0), 0);
-  return { skus: new Set([sku]), amount: Math.round(amount) };
+  return { skus: new Set([sku]), amount: roundMoney(amount) };
 }
 
 export type EarnPlan = { points: number; expiresAt: string | null; meta: Record<string, unknown> };
