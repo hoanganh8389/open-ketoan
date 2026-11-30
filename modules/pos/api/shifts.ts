@@ -95,9 +95,12 @@ export async function salesDashboard(tx: Tx, branch: string, from: string, to: s
   const orders = (await sql<{ snapshot: OrderSnap; status: string }>`
     SELECT snapshot, status FROM mod_pos.orders WHERE branch_code = ${branch} AND business_date BETWEEN ${from} AND ${to}`.execute(tx))
     .rows.map((r) => ({ ...r.snapshot, status: r.status }));
-  const returns = (await sql<{ refund_method: string; refund_total: string }>`
-    SELECT refund_method, refund_total FROM mod_pos.returns WHERE branch_code = ${branch} AND business_date BETWEEN ${from} AND ${to}`.execute(tx))
-    .rows.map((r) => ({ refundMethod: r.refund_method, refundTotal: Number(r.refund_total) }));
+  // [2026-11-30 03:50 PM Võ Hoàng] NGHIEM-THU — NT-BH-075 T6: phiếu trả mang kênh của đơn gốc để máy bán hiện thuần theo kênh (đóng góp)
+  const returns = (await sql<{ refund_method: string; refund_total: string; channel: string }>`
+    SELECT r.refund_method, r.refund_total, ${orderChannelSql('o.snapshot')} AS channel
+      FROM mod_pos.returns r JOIN mod_pos.orders o ON o.order_id = r.order_id
+     WHERE r.branch_code = ${branch} AND r.business_date BETWEEN ${from} AND ${to}`.execute(tx))
+    .rows.map((r) => ({ refundMethod: r.refund_method, refundTotal: Number(r.refund_total), saleSource: r.channel }));
   return dashboard({ from, to, orders, returns, ...(await methodsOf(tx)), saleSourceNames });
 }
 
