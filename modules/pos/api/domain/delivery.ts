@@ -74,6 +74,10 @@ export function withoutShip<B extends { total: number; lines: { draft: { lineId:
  * Voucher TGS / hãng của đơn giao chỉ trừ trên hàng, không trừ vào dòng phí ship: mã áp cả đơn (applicableSkus null) → các mã hàng của
  * đơn trừ mã phí ship; mã có danh sách → bỏ mã phí ship khỏi danh sách.
  */
+/** Id các dòng phí ship của đơn giao (rỗng khi không giao / phí 0) — dòng không nhận tiền giảm voucher đổi điểm. */
+export const shipLineIds = (draft: { delivery?: DeliveryDraft; lines: readonly Line[] }, feeSku: string): ReadonlySet<string> =>
+  new Set(shipFeeLines(draft, feeSku).map((l) => l.lineId));
+
 export function vouchersWithoutShip<V extends { applicableSkus: string[] | null }>(vouchers: readonly V[], draft: { delivery?: DeliveryDraft; lines: readonly Line[] }, feeSku: string): V[] {
   if (!shipFeeLines(draft, feeSku).length) return [...vouchers];
   const goods = [...new Set(draft.lines.filter((l) => l.sku !== feeSku).map((l) => l.sku))];

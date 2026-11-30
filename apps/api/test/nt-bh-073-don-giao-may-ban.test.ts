@@ -11,6 +11,7 @@ import type { FastifyInstance } from 'fastify';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { runModuleMigrations } from '@bizcity/platform/db/module-db';
+import { dispatchOnce } from '@bizcity/platform/core/events';
 import { buildApp } from '../src/app.js';
 import { syncBundled } from '../src/core/module-lifecycle.js';
 import { db } from '../src/db/client.js';
@@ -22,6 +23,19 @@ const HAS = existsSync(path.join(POS, 'bizcity.module.json'));
 // [2026-11-30 11:15 AM Võ Hoàng] NGHIEM-THU — NT-BH-073 (Hoàng chốt 30/11 câu 3): ca voucher — phí ship không tính vào ngưỡng / không bị trừ voucher (đóng góp)
 const VOUCHER = fileURLToPath(new URL('../../../modules/voucher/', import.meta.url));
 const HAS_VOUCHER = existsSync(path.join(VOUCHER, 'bizcity.module.json'));
+// [2026-11-30 11:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-073 (chốt 30/11 câu 3): ca sổ điểm = điểm in bill, voucher đổi điểm không trừ vào dòng phí ship (đóng góp)
+const LOY = fileURLToPath(new URL('../../../modules/loyalty/', import.meta.url));
+const HAS_LOY = existsSync(path.join(LOY, 'bizcity.module.json'));
+const lpPolicy = (pid: number, code: string, type: number, rules: Record<string, unknown>) =>
+  ({ id: pid, code, title: code, type, priority: pid, status: 1, autoApply: true, startDate: 0, endDate: 0, applyToBlogIds: [], rules });
+const LP = {
+  version: 'lp-test-073', settings: { enablePosEarn: true, enablePosRedeem: true, enableTierMultiplier: true, minRedeemPoints: 0, pointLabel: 'điểm' },
+  tiers: [{ key: 'member', name: 'Thành viên', minPoints: 0, multiplier: 1 }],
+  policies: [
+    lpPolicy(1, 'TICH10K', 1, { earn_rate: 1, earn_unit: 10000, point_expiry_days: 365 }),
+    lpPolicy(3, 'DOIVC', 6, { rules: { rewards: [{ reward_code: 'VC50K', name: 'Voucher 50.000đ', points_required: 100, voucher_prefix: 'TGS50-', discount_type: 'fixed', discount_value: 50000, expires_in_days: 30 }] } }),
+  ],
+};
 const READS = ['bizcity_read.branches', 'bizcity_read.products', 'bizcity_read.tax_codes', 'bizcity_read.payment_methods', 'bizcity_read.partners',
   'bizcity_read.branch_prices', 'bizcity_read.stock_on_hand', 'bizcity_read.warehouses', 'bizcity_read.item_kinds'];
 const M = '/api/v1/m/pos';
@@ -77,6 +91,7 @@ describe.skipIf(!HAS)('NT-BH-073 — đơn giao (trả trước) trên máy bán
     ctx = await setupTenant();
     tenantId = (await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id;
     await runModuleMigrations('pos', path.join(POS, 'migrations'), { reads: READS });
+    if (HAS_LOY) await runModuleMigrations('loyalty', path.join(LOY, 'migrations'), { reads: ['bizcity_read.partners', 'bizcity_read.branches'] });
     if (HAS_VOUCHER) await runModuleMigrations('voucher', path.join(VOUCHER, 'migrations'), { reads: ['bizcity_read.partners', 'bizcity_read.products', 'bizcity_read.payment_methods'] });
     await db.transaction().execute(async (trx) => { await sql`SET LOCAL ROLE NONE`.execute(trx); await syncBundled('test:nt-bh-073', trx as never); });
     app = await buildApp();
@@ -250,5 +265,39 @@ describe.skipIf(!HAS)('NT-BH-073 — đơn giao (trả trước) trên máy bán
     const ev = (await sql<{ p: { lines: { sku: string; amountBeforeTax: number; taxAmount: number }[] } }>`
       SELECT payload AS p FROM accounting_events WHERE tenant_id = ${tenantId} AND doc_key = ${`pos:CN01:sale:${id}`}`.execute(db)).rows[0]!;
     expect(ev.p.lines.find((l) => l.sku === 'PHISHIP')).toMatchObject({ amountBeforeTax: 27_778, taxAmount: 2_222 });
+  });
+  it.skipIf(!HAS_LOY)('chốt 30/11 câu 3: sổ điểm = điểm in bill (bỏ phí ship); voucher đổi điểm không trừ vào dòng phí ship', async () => {
+    expect((await req('POST', '/api/v1/m/loyalty/program', { branchCode: 'CN01', storeId: 2, program: LP })).statusCode).toBe(200);
+    const kh = { customer: { phone: '0907300074', name: 'Anh Minh 073' } };
+    const earn = () => dispatchOnce({ tenantId, consumers: ['loyalty.order-earn'] });
+    const earned = async (oid: string) => Number((await sql<{ p: string }>`SELECT coalesce(sum(points), 0) AS p FROM mod_loyalty.entries WHERE tenant_id = ${tenantId} AND ref_id = ${oid} AND kind = 'earn'`.execute(db)).rows[0]!.p);
+    // Tích sẵn: 4 × 324.000 = 1.296.000 → 129 điểm (đơn không giao).
+    const seed = uuid();
+    const { delivery: _d0, ...plain } = order(seed, { ...kh, lines: [{ lineId: 'l1', sku: 'SUA400', unitName: 'Hộp', unitQty: 4, clientUnitPrice: 324_000 }], clientTotal: 1_296_000, payment: { mode: 'cash', cashGiven: 1_296_000 } }, 0);
+    expect((await post('/orders', plain)).statusCode).toBe(201);
+    await earn();
+    expect(await earned(seed)).toBe(129);
+    // Đơn giao 2 × 324.000 + ship 30.000 = 678.000: bill 64 điểm (648.000), sổ điểm 64 — không phải 67.
+    const g = uuid();
+    const r = await post('/orders', order(g, kh));
+    expect(r.statusCode, r.body).toBe(201);
+    expect(r.json().data.order.loyalty).toMatchObject({ earned: 64 });
+    await earn();
+    expect(await earned(g)).toBe(64);
+    // Đổi 100 điểm lấy voucher 50.000 (đơn thường) rồi dùng ở đơn giao: 648.000 − 50.000 + ship 30.000 = 628.000; voucher chia hết vào dòng hàng.
+    const rd = uuid();
+    const { delivery: _d1, ...redeemOrder } = order(rd, { ...kh, lines: [{ lineId: 'l1', sku: 'SUA400', unitName: 'Hộp', unitQty: 1, clientUnitPrice: 324_000 }], clientTotal: 324_000, payment: { mode: 'cash', cashGiven: 324_000 }, loyalty: { redeem: ['lp_3_vc50k'] } }, 0);
+    const rr = await post('/orders', redeemOrder);
+    expect(rr.statusCode, rr.body).toBe(201);
+    await earn();
+    const code = rr.json().data.order.loyalty.vouchers[0].code as string;
+    const v = uuid();
+    const rv = await post('/orders', order(v, { ...kh, promotionSelections: [{ kind: 'coupon', code }], clientTotal: 628_000, payment: { mode: 'cash', cashGiven: 628_000 } }));
+    expect(rv.statusCode, rv.body).toBe(201);
+    const lines = rv.json().data.order.lines as { lineId: string; voucherDiscount?: number; pointVoucherNet?: number; amount: number; taxAmount: number }[];
+    expect(rv.json().data.order.total).toBe(628_000);
+    const ship = lines.find((l) => l.lineId === 'ship')!;
+    expect([ship.voucherDiscount ?? 0, ship.pointVoucherNet ?? 0, ship.amount + ship.taxAmount]).toEqual([0, 0, 30_000]);
+    expect(lines.find((l) => l.lineId === 'l1')?.voucherDiscount).toBe(50_000);
   });
 });

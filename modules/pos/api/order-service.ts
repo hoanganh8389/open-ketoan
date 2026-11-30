@@ -28,7 +28,7 @@ import { resolveSaleSource } from './channels.js';
 import { pointVoucherJournal } from './domain/point-voucher.js';
 import { submitPointVoucherJournal } from './point-voucher.js';
 // [2026-11-30 09:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: đơn giao trả trước — dòng phí ship theo phí nhập (không theo bảng giá), lưu thông tin giao cùng đơn (đóng góp)
-import { deliveryProblem, priceCheckedLines, vouchersWithoutShip, withoutShip } from './domain/delivery.js';
+import { deliveryProblem, priceCheckedLines, shipLineIds, vouchersWithoutShip, withoutShip } from './domain/delivery.js';
 import { deliverySettings, recordDelivery } from './delivery.js';
 
 export const EINVOICE_NONE = { required: false, lines: [] as unknown[], warnings: [] as string[] };
@@ -230,7 +230,7 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
     const lenient = computeOrder({ ...base, loyalty: { lenient: true } });
     const loyalty = await quoteLoyalty(ctx, draft, branch.code, withoutShip(lenient, draft, ship?.feeSku ?? ''));
     const vq = await quoteVouchers(ctx, tx, draft, branch.code, withoutShip(lenient, draft, ship?.feeSku ?? ''));
-    const computed = computeOrder({ ...base, ...(loyalty ? { loyalty: loyalty.input } : {}), vouchers: vouchersWithoutShip(vq.vouchers, draft, ship?.feeSku ?? '') });
+    const computed = computeOrder({ ...base, ...(loyalty ? { loyalty: { ...loyalty.input, skipLines: shipLineIds(draft, ship?.feeSku ?? '') } } : {}), vouchers: vouchersWithoutShip(vq.vouchers, draft, ship?.feeSku ?? '') });
     if ('problem' in computed) raise(computed.problem);
 
     // [2026-11-16 06:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-021 chặn bán quá tồn (đóng góp)
@@ -299,7 +299,7 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
   // NT-BH-067 (C3): đơn mất mạng gửi bù mang khuyến mại sai kênh — nhận (khách đã trả tiền), đánh dấu.
   if (channelShort.length) Object.assign(order, { promoChannelOffline: channelShort });
   // NT-BH-073: đơn giao — thông tin giao in trên bill / xem lại ở chi tiết đơn (trạng thái theo dõi ở mod_pos.deliveries).
-  if (draft.delivery) Object.assign(order, { delivery: draft.delivery });
+  if (draft.delivery) Object.assign(order, { delivery: { ...draft.delivery, ...(ship?.feeSku ? { feeSku: ship.feeSku } : {}) } }); // [2026-11-30 11:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: feeSku cho module loyalty bỏ dòng phí ship khi tích điểm (đóng góp)
   // [2026-11-28 05:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-060: phần chưa thuế của voucher đổi điểm: Nợ chiết khấu thương mại / Có doanh thu (doanh thu ghi đủ giá) (đóng góp)
   const pvNet = computed.lines.reduce((t, l) => t + (l.pointVoucherNet ?? 0), 0);
   const pvDoc = loyalty?.input.voucher ? pointVoucherJournal({ branchCode: branch.code, orderId: draft.id, orderCode: code, businessDate: draft.businessDate, voucherCode: loyalty.input.voucher.code, amountNet: pvNet }) : null;

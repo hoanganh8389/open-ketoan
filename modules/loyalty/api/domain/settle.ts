@@ -10,13 +10,24 @@ import { floorDiv } from './php.js';
 /** Giờ shop dạng "đồng hồ treo tường" (giờ Việt Nam), unix giây — cách máy bán và website so ngày chương trình. */
 export const wallClock = (iso: string) => Math.floor((Date.parse(iso) + 7 * 3600_000) / 1000);
 
-type SnapLine = { sku: string; unitQty: number; unitRatio?: number; isGift?: boolean };
+// [2026-11-30 11:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-073 (Hoàng chốt 30/11 câu 3): đơn giao — dòng phí ship không tính điểm (đóng góp)
+type SnapLine = { sku: string; unitQty: number; unitRatio?: number; isGift?: boolean; amount?: number; taxAmount?: number };
 /** Phần cần của bản chụp đơn máy bán (sự kiện pos.order.recorded). */
 export type OrderSnap = {
   id: string; code: string; status: string; total: number; createdAt: string;
   customer?: { id?: string; name?: string; phone?: string };
   lines?: SnapLine[];
+  /** NT-BH-073: đơn giao — `feeSku` = mã dịch vụ phí ship (module pos ghi kèm); dòng mang mã này không tính điểm. */
+  delivery?: { feeSku?: string };
 };
+
+/** NT-BH-073: tiền (gồm thuế) của các dòng phí ship trong đơn giao — trừ khỏi tổng tính điểm (tổng đơn giữ nguyên cho website). */
+export function shipFeeOf(order: Pick<OrderSnap, 'delivery' | 'lines'>): { skus: Set<string>; amount: number } {
+  const sku = order.delivery?.feeSku;
+  if (!sku) return { skus: new Set(), amount: 0 };
+  const amount = (order.lines ?? []).filter((l) => l.sku === sku && !l.isGift).reduce((t, l) => t + Number(l.amount ?? 0) + Number(l.taxAmount ?? 0), 0);
+  return { skus: new Set([sku]), amount: Math.round(amount) };
+}
 
 export type EarnPlan = { points: number; expiresAt: string | null; meta: Record<string, unknown> };
 
@@ -27,14 +38,17 @@ export type EarnPlan = { points: number; expiresAt: string | null; meta: Record<
 export function planEarn(program: LoyaltyProgram, storeId: number, history: readonly LedgerEntry[], order: OrderSnap): EarnPlan | null {
   if (order.status !== 'completed' || !order.customer?.id || !program.settings.enablePosEarn) return null;
   const tierKey = determineTier(program.tiers, totalEarnedOf(history));
-  const items = (order.lines ?? []).filter((l) => !l.isGift).map((l) => ({ sku: l.sku, qty: Number(l.unitQty) * Number(l.unitRatio ?? 1) }));
-  const earn = calculateEarnPoints(program, { storeId, now: wallClock(order.createdAt), orderTotal: Number(order.total), tierKey, items });
+  // NT-BH-073: đơn giao — bỏ dòng phí ship khỏi hàng và tổng tính điểm (khớp điểm in trên bill).
+  const ship = shipFeeOf(order);
+  const base = Math.max(0, Number(order.total) - ship.amount);
+  const items = (order.lines ?? []).filter((l) => !l.isGift && !ship.skus.has(l.sku)).map((l) => ({ sku: l.sku, qty: Number(l.unitQty) * Number(l.unitRatio ?? 1) }));
+  const earn = calculateEarnPoints(program, { storeId, now: wallClock(order.createdAt), orderTotal: base, tierKey, items });
   if (earn.totalPoints <= 0) return null;
   const days = expiryDaysOf(program, earn);
   return {
     points: earn.totalPoints,
     expiresAt: days > 0 ? expiryFrom(order.createdAt, days) : null,
-    meta: { orderTotal: Number(order.total), tierKey, multiplier: earn.multiplier, details: earn.details.map((d) => ({ policyCode: d.policyCode, points: d.points })) },
+    meta: { orderTotal: Number(order.total), ...(ship.amount ? { shipFee: ship.amount, earnBase: base } : {}), tierKey, multiplier: earn.multiplier, details: earn.details.map((d) => ({ policyCode: d.policyCode, points: d.points })) },
   };
 }
 
@@ -44,8 +58,9 @@ export type ReversePlan = { points: number; allocations: { lotId: string; points
  * Hoàn điểm khi trả hàng: điểm đã tích của đơn × tiền trả / tổng đơn, làm tròn xuống; trừ lô của chính đơn đó trước, thiếu thì
  * trừ lô khác (hết hạn sớm nhất trước). Không để số dư âm: còn ít hơn thì trừ hết phần còn và ghi chú. 0 → null.
  */
-export function planReverse(history: readonly LedgerEntry[], earn: LedgerEntry & { meta?: { orderTotal?: number } }, refundTotal: number, returnedBefore: number, now: string): ReversePlan | null {
-  const orderTotal = Number(earn.meta?.orderTotal ?? 0);
+export function planReverse(history: readonly LedgerEntry[], earn: LedgerEntry & { meta?: { orderTotal?: number; earnBase?: number } }, refundTotal: number, returnedBefore: number, now: string): ReversePlan | null {
+  // NT-BH-073: đơn giao — tỉ lệ hoàn theo phần đã tính điểm (bỏ phí ship): trả hết hàng thì hoàn hết điểm dù không trả dòng phí ship.
+  const orderTotal = Number(earn.meta?.earnBase ?? earn.meta?.orderTotal ?? 0);
   if (orderTotal <= 0 || earn.points <= 0 || refundTotal <= 0) return null;
   // Phần đã hoàn ở các phiếu trả trước (cộng dồn) — tính trên tổng tiền trả để không lệch do làm tròn từng phiếu.
   const share = (paid: number) => floorDiv(earn.points * Math.min(orderTotal, paid), orderTotal);
