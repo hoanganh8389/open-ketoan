@@ -20,6 +20,9 @@ import orderCreate from './actions/order-create.js';
 import orderGet from './actions/order-get.js';
 import orderInvoiceBuyer from './actions/order-invoice-buyer.js';
 import orderMoveToZ from './actions/order-move-to-z.js';
+// [2026-11-30 09:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: màn Đơn giao của máy bán — danh sách, đổi trạng thái (đóng góp)
+import deliveryList from './actions/delivery-list.js';
+import deliveryUpdate from './actions/delivery-update.js';
 import orderQrConfirm from './actions/order-qr-confirm.js';
 import orderQrRenew from './actions/order-qr-renew.js';
 import orderLookup from './actions/order-lookup.js';
@@ -92,6 +95,7 @@ export default defineModule({
     shiftCurrent, shiftOpen, shiftClose, reportOrders, reportDashboard,
     adminOrders, adminReturns, adminShifts, adminDashboard, adminSettings, adminShiftJournal,
     orderQrConfirm, orderQrRenew, orderInvoiceBuyer, orderMoveToZ, stockAll,
+    deliveryList, deliveryUpdate,
     promoDraftList, promoDraftGet, promoDraftCreate, promoDraftUpdate, promoDraftOverlaps, promoDraftApprove, promoDraftPublished, promoDraftReject, promoDraftImport, promoStopLog, promoQuota, promoReport, promoReportOrders,
     reportMissingCodes, giftWarehouseGet, customerCheck,
     returnApprovalCreate, returnApprovalGet, returnApprovalApprove, returnApprovalReject, adminReturnApprovals,

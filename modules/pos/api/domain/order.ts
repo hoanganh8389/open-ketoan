@@ -141,7 +141,7 @@ export type ComputeInput = {
    * thưởng (dòng quà giftKey `lp:<mã>` phải khớp mã hàng, số lượng). `voucher`: tiền giảm cả đơn, chia vào dòng theo thành tiền.
    * `lenient`: lần tính trước khi hỏi loyalty (chưa có báo giá) — nhận dòng quà `lp:`, chưa giảm voucher.
    */
-  loyalty?: { gifts?: ReadonlyMap<string, { sku: string; quantity: number }>; voucher?: { code: string; amount: number }; lenient?: boolean };
+  loyalty?: { gifts?: ReadonlyMap<string, { sku: string; quantity: number }>; voucher?: { code: string; amount: number }; lenient?: boolean; skipLines?: ReadonlySet<string> }; // [2026-11-30 11:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: skipLines = dòng phí ship đơn giao, không nhận tiền giảm voucher đổi điểm (đóng góp)
   /** Voucher TGS / hãng module voucher đã kiểm (voucher.order.quote) — NT-BH-026. Chưa áp ở lần tính thử (`loyalty.lenient`). */
   vouchers?: readonly QuotedVoucher[];
 };
@@ -242,7 +242,7 @@ export function computeOrder(input: ComputeInput): ComputedOrder | { problem: Or
     }
     const v = loy?.voucher;
     if (v && v.amount > 0) {
-      const paid = lines.filter((l) => !l.draft.isGift && l.money.gross > 0);
+      const paid = lines.filter((l) => !l.draft.isGift && l.money.gross > 0 && !loy?.skipLines?.has(l.draft.lineId)); // NT-BH-073: không chia vào dòng phí ship
       const room = paid.reduce((t, l) => t + l.money.gross, 0);
       if (!paid.length || v.amount > room) {
         return fail('validation', 'POS_DISCOUNT_TOO_LARGE', `Voucher ${v.code} giảm ${v.amount} lớn hơn tiền hàng còn lại (${room})`, { field: 'promotionSelections' });
