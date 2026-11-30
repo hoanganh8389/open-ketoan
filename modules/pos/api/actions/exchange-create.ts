@@ -2,6 +2,7 @@
  * POST /api/v1/m/pos/exchanges — đổi hàng tại quầy (NT-BH-005 tình huống 3): phiếu trả (sale_return, không trả tiền) + đơn bán
  * mới đối trừ phiếu trả (offsets), khách trả thêm phần chênh. Đơn mới phải bằng hoặc cao hơn hàng trả (họp kế toán 04/11).
  * Một bên lỗi thì không ghi gì cả (runtime bọc cả handler trong một giao dịch).
+ * NT-BH-070 T2: đổi hàng khác shop theo cùng công tắc với trả hàng (BH17) — createReturn chặn trước khi lập đơn mới.
  */
 import { Errors, defineAction, z } from '@bizcity/module-sdk';
 import { normalizePhone } from '../domain/order.js';

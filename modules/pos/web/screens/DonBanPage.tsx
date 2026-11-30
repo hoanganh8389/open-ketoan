@@ -21,6 +21,8 @@ type Row = {
   payments: { method: string; name: string; amount: number }[]; lines: Line[];
   stockShortOffline: { sku: string; need: number; have: number }[];
   priceChangedOffline: { sku: string; unit: string; price: number | null; clientPrice: number }[];
+  /** NT-BH-070: tiền đã hoàn của đơn (mọi cửa hàng nhận trả) và các cửa hàng đã nhận trả. */
+  returned?: number; returnedAt?: string[];
 };
 
 const cols: GridColumn<Row>[] = [
@@ -44,6 +46,9 @@ Lý do không thành: ${r.delivery.failReason}` : ''}
   { key: 'customerName', header: 'Khách', width: 160, render: (r) => (r.customerPhone ? `${r.customerName} · ${r.customerPhone}` : r.customerName) },
   { key: 'payments', header: 'Hình thức', width: 170, value: (r) => r.payments.map((p) => p.name).join(', '), render: (r) => r.payments.map((p) => `${p.name} ${vnd(p.amount)}`).join(' · ') },
   { key: 'total', header: 'Tổng tiền', type: 'money', sum: true, width: 120 },
+  // [2026-11-29 03:25 PM Võ Hoàng] NGHIEM-THU — NT-BH-070 T4: tiền đã hoàn của đơn (gồm trả ở shop khác) và shop đã nhận trả (đóng góp)
+  { key: 'returned', header: 'Đã hoàn', type: 'money', sum: true, width: 110, value: (r) => r.returned ?? 0 },
+  { key: 'returnedAt', header: 'Trả ở shop', type: 'code', width: 100, value: (r) => (r.returnedAt ?? []).join(', ') },
   { key: 'taxTotal', header: 'Tiền thuế', type: 'money', sum: true, width: 100, hidden: true },
   { key: 'status', header: 'Trạng thái', width: 110, value: (r) => ORDER_STATUS[r.status]?.label ?? r.status, render: (r) => <Badge map={ORDER_STATUS} value={r.status} /> },
   { key: 'docStatus', header: 'Chứng từ sổ', width: 110, value: (r) => DOC_STATUS[r.docStatus]?.label ?? r.docStatus, render: (r) => <Badge map={DOC_STATUS} value={r.docStatus} /> },
@@ -120,8 +125,9 @@ export function DonBanPage() {
         <KpiCards items={[
           { key: 'n', label: 'Số đơn', value: sums.orders },
           { key: 't', label: 'Doanh thu', value: sums.total, tone: 'info' },
-          { key: 'r', label: 'Đã hoàn', value: sums.returned, tone: 'warn' },
+          { key: 'r', label: 'Đã hoàn (theo shop bán gốc)', value: sums.returned, tone: 'warn' },
           { key: 'net', label: 'Thuần', value: sums.net, tone: 'ok' },
+          { key: 'ro', label: 'Trong đó trả ở shop khác', value: sums.returnedOtherShop, tone: 'info' },
         ]} />
         {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : (
           <>

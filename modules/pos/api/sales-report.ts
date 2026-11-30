@@ -100,14 +100,14 @@ function linesCte(f: LineFilter) {
       SELECT false AS is_return, o.order_id, NULL::text AS return_id, o.code AS doc, o.doc_key, o.business_date, o.created_at, o.created_by, o.cashier_name,
              l.id AS lid, l.line_key, l.sku, l.item_id, l.item_name, l.unit_name, l.unit_qty, l.unit_ratio,
              l.amount, l.amount_before_tax AS before_tax, l.tax_amount AS tax, o.snapshot->'customer' AS customer,
-             row_number() OVER (PARTITION BY o.order_id, COALESCE(l.item_id, 'sku:' || l.sku) ORDER BY l.id) AS nth
+             row_number() OVER (PARTITION BY o.order_id, COALESCE(l.item_id, 'sku:' || l.sku) ORDER BY l.id) AS nth, o.branch_code AS order_branch
         FROM mod_pos.orders o JOIN mod_pos.order_lines l ON l.tenant_id = o.tenant_id AND l.order_id = o.order_id
        WHERE ${f.kind !== 'return'} AND o.branch_code = ${f.branch} AND o.status = 'completed' AND o.business_date BETWEEN ${f.from} AND ${f.to}
       UNION ALL
       SELECT true, r.order_id, r.return_id, r.code, r.doc_key, r.business_date, r.created_at, r.created_by, r.cashier_name,
              rl.id, rl.line_key, rl.sku, rl.item_id, COALESCE(ol.item_name, rl.sku), COALESCE(ol.unit_name, ''), rl.unit_qty, COALESCE(ol.unit_ratio, 1),
              rl.refund, rl.refund_net, rl.refund_tax, o.snapshot->'customer',
-             row_number() OVER (PARTITION BY r.return_id, COALESCE(rl.item_id, 'sku:' || rl.sku) ORDER BY rl.id)
+             row_number() OVER (PARTITION BY r.return_id, COALESCE(rl.item_id, 'sku:' || rl.sku) ORDER BY rl.id), o.branch_code
         FROM mod_pos.returns r JOIN mod_pos.return_lines rl ON rl.tenant_id = r.tenant_id AND rl.return_id = r.return_id
         JOIN mod_pos.orders o ON o.tenant_id = r.tenant_id AND o.order_id = r.order_id
         LEFT JOIN mod_pos.order_lines ol ON ol.tenant_id = rl.tenant_id AND ol.order_id = rl.order_id AND ol.line_key = rl.line_key
@@ -152,6 +152,8 @@ type XRow = {
   cashier_name: string | null; lid: string; line_key: string; sku: string; item_id: string | null; item_name: string; unit_name: string;
   unit_qty: Num; unit_ratio: Num; amount: Num; before_tax: Num; tax: Num; customer: { id?: string; name?: string; phone?: string } | null;
   base_qty: Num; group_code: string; base_unit: string | null; month_run: boolean; unit_cost: Num; nth: Num;
+  /** NT-BH-070 T4: cửa hàng bán của đơn gốc (dòng trả ở shop khác khác chi nhánh báo cáo). */
+  order_branch: string;
 };
 
 type SnapLine = { lineId: string; unitPrice?: number; note?: string; isGift?: boolean; policyRef?: unknown };
@@ -216,6 +218,8 @@ export async function salesLines(tx: Tx, f: LineFilter & { selectedGroups: strin
       reason: r.is_return ? RETURN_REASON : SALE_REASON,
       isReturn: r.is_return,
       returnText: r.is_return ? 'Có' : '',
+      // [2026-11-29 04:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-070 T4: shop bán gốc của dòng (trả khác shop) (đóng góp)
+      orderBranchCode: r.order_branch,
       baseQty,
       baseUnit: r.base_unit ?? (ratio === 1 ? r.unit_name : ''),
       basePrice: baseQty ? roundMoney(amount / baseQty) : 0,
@@ -289,12 +293,12 @@ export async function salesSummary(tx: Tx, f: { branch: string; from: string; to
   const docs = sql`
     d AS (
       SELECT false AS is_return, o.order_id, NULL::text AS return_id, o.code AS doc, o.business_date, o.created_at, o.created_by, o.cashier_name,
-             o.total, NULL::text AS refund_method, o.snapshot->'customer' AS customer, o.id AS rid
+             o.total, NULL::text AS refund_method, o.snapshot->'customer' AS customer, o.id AS rid, o.branch_code AS order_branch
         FROM mod_pos.orders o
        WHERE ${f.kind !== 'return'} AND o.branch_code = ${f.branch} AND o.status = 'completed' AND o.business_date BETWEEN ${f.from} AND ${f.to}
       UNION ALL
       SELECT true, r.order_id, r.return_id, r.code, r.business_date, r.created_at, r.created_by, r.cashier_name,
-             r.refund_total, r.refund_method, o.snapshot->'customer', r.id
+             r.refund_total, r.refund_method, o.snapshot->'customer', r.id, o.branch_code
         FROM mod_pos.returns r JOIN mod_pos.orders o ON o.tenant_id = r.tenant_id AND o.order_id = r.order_id
        WHERE ${f.kind !== 'sale'} AND r.branch_code = ${f.branch} AND r.business_date BETWEEN ${f.from} AND ${f.to}
     ),
@@ -304,7 +308,7 @@ export async function salesSummary(tx: Tx, f: { branch: string; from: string; to
     )`;
   const agg = (await sql<{ n: Num; total: Num }>`
     WITH ${docs} SELECT count(*) AS n, sum(CASE WHEN is_return THEN -total ELSE total END) AS total FROM dx`.execute(tx)).rows[0]!;
-  const rows = (await sql<{ is_return: boolean; order_id: string; return_id: string | null; doc: string; business_date: string; created_at: Date; created_by: string; cashier_name: string | null; total: Num; refund_method: string | null; customer: { id?: string; name?: string; phone?: string } | null }>`
+  const rows = (await sql<{ is_return: boolean; order_id: string; return_id: string | null; doc: string; business_date: string; created_at: Date; created_by: string; cashier_name: string | null; total: Num; refund_method: string | null; customer: { id?: string; name?: string; phone?: string } | null; order_branch: string }>`
     WITH ${docs}
     SELECT dx.*, dx.business_date::text AS business_date FROM dx ORDER BY dx.business_date, dx.created_at, dx.is_return, dx.rid
      LIMIT ${f.pageSize} OFFSET ${(f.page - 1) * f.pageSize}`.execute(tx)).rows;
@@ -327,6 +331,8 @@ export async function salesSummary(tx: Tx, f: { branch: string; from: string; to
       businessDate: r.business_date, createdAt: r.created_at.toISOString(), reason: r.is_return ? RETURN_REASON : SALE_REASON, isReturn: r.is_return,
       returnText: r.is_return ? 'Có' : '', customerName: customerNameOf(r.customer ?? undefined), phone: r.customer?.phone ?? '',
       cashier: r.cashier_name ?? '', cashierId: r.created_by ?? '',
+      // NT-BH-070 T4: shop bán gốc (phiếu trả ở shop khác: khác chi nhánh của báo cáo).
+      orderBranchCode: r.order_branch,
     };
     if (r.is_return) {
       // Phiếu hoàn ở máy bán chi trả ngay theo hình thức hoàn (tiền mặt, đối trừ khi đổi hàng…) nên không còn nợ khách.

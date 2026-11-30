@@ -13,7 +13,7 @@ import { catalogVersionOf, warehousesFor } from '../catalog.js';
 import { SHOP_LAST_MAX, schemeOf } from '../domain/codes.js';
 import { raiseShopCounters } from '../codes.js';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-030: hạn trả theo cửa hàng, trả khác cửa hàng cùng MST (đóng góp)
-import { daysOf, parseDaysMap } from '../domain/returns.js';
+import { acceptsOtherShop, daysOf, parseDaysMap } from '../domain/returns.js';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-031: nguồn bán lấy từ danh mục Kênh bán hàng (đang dùng, đúng thứ tự) thay danh sách viết cứng (đóng góp)
 import { listChannels } from '../channels.js';
 // [2026-11-30 10:55 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: cài đặt đơn giao cho máy bán — mã dịch vụ phí ship (tên, ĐVT), N ngày treo (đóng góp)
@@ -88,7 +88,11 @@ export default defineAction({
       saleSources: (await listChannels(tx, ctx.tenant.id, true)).map((c) => ({ code: c.code, name: c.name, kind: c.kind })),
       minTotal: 0,
       // Hạn trả là tham số (họp kế toán 04/11: 3 ngày). NT-BH-030: hạn riêng của cửa hàng (nếu khai), trả khác cửa hàng cùng MST chi nhánh.
-      returnPolicy: { days: daysOf({ days: settings.returnDays, byShop: parseDaysMap(settings.returnDaysByShop) }, branch.code), crossShop: 'same_tax_code' as const },
+      // [2026-11-29 03:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-070: crossShop theo công tắc BH17 — shop không nhận trả hàng shop khác → same_shop (đóng góp)
+      returnPolicy: {
+        days: daysOf({ days: settings.returnDays, byShop: parseDaysMap(settings.returnDaysByShop) }, branch.code),
+        crossShop: acceptsOtherShop({ enabled: settings.returnCrossShop, offShops: settings.returnCrossShopOffShops }, branch.code) ? 'same_tax_code' as const : 'same_shop' as const,
+      },
       openShift: shift ? { id: shift.shift_id, openedAt: shift.opened_at.toISOString() } : settings.requireOpenShift ? null : { id: `ngay-${day}`, openedAt: `${day}T00:00:00+07:00` },
       requireOpenShift: settings.requireOpenShift,
       reservedCodes: { sale: [] },

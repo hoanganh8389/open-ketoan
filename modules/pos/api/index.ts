@@ -74,12 +74,17 @@ import orderLines from './actions/order-lines.js';
 // [2026-11-19 Võ Hoàng] NGHIEM-THU — NT-BH-034: báo cáo khách hàng (đóng góp)
 import reportCustomers from './actions/report-customers.js';
 import reportCustomerDetail from './actions/report-customer-detail.js';
+// [2026-11-29 11:56 PM Võ Hoàng] NGHIEM-THU — NT-BH-071: thẻ Khách × mặt hàng của BH23 (đóng góp)
+import reportCustomerItems from './actions/report-customer-items.js';
 // [2026-11-25 11:55 PM Võ Hoàng] NGHIEM-THU — NT-BH-043: năm báo cáo bán hàng máy POS gom ở máy chủ (đóng góp)
 import reportSalesLines from './actions/report-sales-lines.js';
 import reportSalesSummary from './actions/report-sales-summary.js';
 import reportCollections from './actions/report-collections.js';
 import reportByCategory from './actions/report-by-category.js';
 import reportDaily from './actions/report-daily.js';
+// [2026-11-29 01:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-068 / NT-BH-069: chi phí khuyến mại theo chương trình, quyết toán quà (đóng góp)
+import reportPromoCost from './actions/report-promo-cost.js';
+import reportGiftSettlement from './actions/report-gift-settlement.js';
 
 export default defineModule({
   manifest,
@@ -95,8 +100,9 @@ export default defineModule({
     reportMissingCodes, giftWarehouseGet, customerCheck,
     returnApprovalCreate, returnApprovalGet, returnApprovalApprove, returnApprovalReject, adminReturnApprovals,
     channelList, channelCreate, channelUpdate, channelStop, channelResume, reportChannels, orderLines,
-    reportCustomers, reportCustomerDetail,
+    reportCustomers, reportCustomerDetail, reportCustomerItems,
     reportSalesLines, reportSalesSummary, reportCollections, reportByCategory, reportDaily,
+    reportPromoCost, reportGiftSettlement,
   ],
   subscribers: [phieuBanPromoUse],
 });

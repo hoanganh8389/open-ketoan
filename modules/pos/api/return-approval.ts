@@ -6,11 +6,11 @@
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-030 Q2: yêu cầu trả quá hạn có duyệt thật, thay ô gõ tên người duyệt (đóng góp)
 import { Errors, sql, z, type ActionContext } from '@bizcity/module-sdk';
 import { isOffsetMethod } from './domain/order.js';
-import { buyerTaxCodeOf, computeReturn, daysOf, sameReturnLines, type ReturnCondition } from './domain/returns.js';
+import { buyerTaxCodeOf, computeReturn, daysOf, isCrossShopOff, sameReturnLines, type ReturnCondition } from './domain/returns.js';
 import { lockKey, raise } from './order-service.js';
-import { activePaymentMethods, branchTaxCodeOf, resolveBranch, todayVn } from './read.js';
+import { activePaymentMethods, branchNameOf, branchTaxCodeOf, resolveBranch, todayVn } from './read.js';
 import { badWarehouseOf, findOrder, returnedOf, soldLinesOf } from './return-service.js';
-import { returnBadWarehouses, returnDaysPolicy } from './settings.js';
+import { crossShopPolicy, returnBadWarehouses, returnDaysPolicy } from './settings.js';
 
 type Tx = Parameters<Parameters<ActionContext['data']['module']>[0]>[0];
 
@@ -39,6 +39,8 @@ export type ApprovalRow = {
 };
 type Snapshot = {
   orderCode: string; orderBranchCode: string; orderDate: string; customer: { id: string; name: string; phone: string };
+  /** NT-BH-070 H2: yêu cầu trả / đổi khác shop (cửa hàng nhận đang bị công tắc chặn); late = đơn cũng quá hạn lúc gửi. Yêu cầu cũ: không có (= quá hạn). */
+  crossShop?: boolean; late?: boolean;
   lines: { lineId: string; sku: string; name: string; unitName: string; qty: number; condition: ReturnCondition; refund: number }[];
 };
 
@@ -51,6 +53,8 @@ export const STATUS_TEXT: Record<ApprovalStatus, string> = { pending: 'chờ duy
 export function toApproval(r: ApprovalRow) {
   return {
     id: r.approval_id, orderId: r.order_id, orderCode: r.snapshot.orderCode, orderBranchCode: r.snapshot.orderBranchCode, orderDate: r.snapshot.orderDate,
+    // NT-BH-070 H2: loại yêu cầu — cross_shop (trả / đổi khác shop, có thể kèm quá hạn) hay late (trả quá hạn).
+    kind: r.snapshot.crossShop ? 'cross_shop' as const : 'late' as const, crossShop: r.snapshot.crossShop === true, late: r.snapshot.late ?? !r.snapshot.crossShop,
     branchCode: r.branch_code, status: r.status, statusText: STATUS_TEXT[r.status], customer: r.snapshot.customer, lines: r.snapshot.lines,
     refundMethod: r.refund_method, refundTotal: Number(r.refund_total), reason: r.reason, note: r.note ?? '', deadline: r.deadline,
     requestedBy: r.requested_by, requestedByName: r.requested_by_name ?? '', requestedAt: r.requested_at.toISOString(),
@@ -91,6 +95,8 @@ const logRow = (l: Omit<LogDb, 'approval_id'>) => ({ action: l.action, actor: l.
 export async function submitApproval(ctx: ActionContext, input: ApprovalRequest): Promise<Approval> {
   const policy = await returnDaysPolicy(ctx);
   const badMap = await returnBadWarehouses(ctx);
+  // [2026-11-29 03:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-070 T3: shop không nhận trả hàng shop khác thì không gửi được yêu cầu trả quá hạn (chặn hẳn) (đóng góp)
+  const cross = await crossShopPolicy(ctx);
   return ctx.data.module(async (tx) => {
     await lockKey(tx, `pos:return-approval:${input.id}`);
     const old = await rowOf(tx, input.id);
@@ -109,15 +115,21 @@ export async function submitApproval(ctx: ActionContext, input: ApprovalRequest)
     const today = todayVn();
     const days = daysOf(policy, branch.code);
     const bad = input.lines.some((l) => l.condition === 'bad') ? await badWarehouseOf(tx, badMap, branch.code) : { code: null };
-    const computed = computeReturn({
-      draft: input, lines, done: await returnedOf(tx, order.order_id), branchCode: branch.code, branchTaxCode: branch.taxCode, today, days, approved: true,
+    // [2026-11-29 05:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-070 H2: cửa hàng bị công tắc chặn trả / đổi khác shop → yêu cầu trả / đổi khác shop (cùng luồng duyệt trả quá hạn) (đóng góp)
+    const base = {
+      draft: input, lines, done: await returnedOf(tx, order.order_id), branchCode: branch.code, branchTaxCode: branch.taxCode, crossShop: cross, today, days, approved: true,
       order: { status: order.status, branchCode: order.branch_code, businessDate: order.business_date, buyerTaxCode: buyerTaxCodeOf(order.snapshot),
-        branchTaxCode: order.branch_code === branch.code ? branch.taxCode : await branchTaxCodeOf(tx, order.branch_code) },
+        branchTaxCode: order.branch_code === branch.code ? branch.taxCode : await branchTaxCodeOf(tx, order.branch_code),
+        ...(order.branch_code === branch.code ? {} : { branchName: await branchNameOf(tx, order.branch_code) }) },
       paymentMethods: await activePaymentMethods(tx), exchange: isOffsetMethod(input.refundMethod),
       badWarehouse: bad.code, ...(bad.issue ? { badWarehouseIssue: bad.issue } : {}),
-    });
+    };
+    let computed = computeReturn(base);
+    const crossShop = 'problem' in computed && isCrossShopOff(computed.problem);
+    // Các kiểm khác (MST, hoá đơn, số lượng, quà…) vẫn phải qua — chỉ công tắc là phần xin duyệt.
+    if (crossShop) computed = computeReturn({ ...base, crossApproved: true });
     if ('problem' in computed) raise(computed.problem);
-    if (!computed.late) {
+    if (!computed.late && !crossShop) {
       throw Errors.conflict(`Đơn ${order.code} còn trong hạn trả (hạn cuối ${computed.deadline}) — lập phiếu trả luôn, không cần duyệt`,
         { reason: 'POS_RETURN_APPROVAL_STATE', status: 'not_late', deadline: computed.deadline });
     }
@@ -126,12 +138,13 @@ export async function submitApproval(ctx: ActionContext, input: ApprovalRequest)
       SELECT approval_id, status FROM mod_pos.return_approvals WHERE order_id = ${order.order_id} AND branch_code = ${branch.code} AND status IN ('pending', 'approved')
        LIMIT 1`.execute(tx)).rows[0];
     if (open) {
-      throw Errors.conflict(`Đơn ${order.code} đã có yêu cầu trả quá hạn ${STATUS_TEXT[open.status]} — ${open.status === 'approved' ? 'lập phiếu trả theo yêu cầu đó' : 'chờ kế toán duyệt'}`,
+      throw Errors.conflict(`Đơn ${order.code} đã có yêu cầu ${crossShop ? 'trả / đổi khác shop' : 'trả quá hạn'} ${STATUS_TEXT[open.status]} — ${open.status === 'approved' ? 'lập phiếu trả theo yêu cầu đó' : 'chờ kế toán duyệt'}`,
         { reason: 'POS_RETURN_APPROVAL_STATE', status: open.status, approvalId: open.approval_id });
     }
     const customer = (order.snapshot as { customer?: { id: string; name: string; phone: string } }).customer ?? { id: '', name: 'Khách lẻ', phone: '' };
     const snapshot: Snapshot = {
       orderCode: order.code, orderBranchCode: order.branch_code, orderDate: order.business_date, customer,
+      ...(crossShop ? { crossShop: true, late: computed.late } : {}),
       lines: computed.lines.map((l) => ({ lineId: l.lineId, sku: l.sku, name: l.name, unitName: l.unitName, qty: l.qty, condition: l.condition, refund: l.refund })),
     };
     const reqLines = input.lines.map((l) => ({ lineId: l.lineId, qty: l.qty, condition: l.condition ?? 'good' }));
@@ -140,7 +153,7 @@ export async function submitApproval(ctx: ActionContext, input: ApprovalRequest)
       VALUES (${ctx.tenant.id}, ${input.id}, ${order.order_id}, ${branch.code}, ${JSON.stringify(reqLines)}::jsonb, ${input.refundMethod}, ${computed.refundTotal},
               ${input.reason}, ${input.note ?? null}, ${computed.deadline}, ${JSON.stringify(snapshot)}::jsonb, ${JSON.stringify(input)}::jsonb, ${ctx.actor.id}, ${ctx.actor.name || null})`.execute(tx);
     await log(tx, ctx, input.id, 'submit', input.reason);
-    ctx.evidence.note('pos.return-approval', { id: input.id, orderCode: order.code, branchCode: branch.code, refundTotal: computed.refundTotal });
+    ctx.evidence.note('pos.return-approval', { id: input.id, orderCode: order.code, branchCode: branch.code, refundTotal: computed.refundTotal, crossShop });
     return toApproval((await rowOf(tx, input.id))!);
   });
 }
@@ -198,16 +211,17 @@ export async function listApprovals(tx: Tx, f: { status?: ApprovalStatus; from?:
  */
 export async function verifyApprovalForReturn(tx: Tx, id: string, want: { orderId: string; branchCode: string; lines: readonly { lineId: string; qty: number; condition?: ReturnCondition }[] }): Promise<ApprovalRow> {
   const r = await rowOf(tx, id, true);
-  if (!r) throw Errors.validation(`Không có yêu cầu trả quá hạn ${id} — gửi yêu cầu, chờ duyệt rồi lập phiếu`, { reason: 'POS_RETURN_EXPIRED', approvalId: id });
+  if (!r) throw Errors.validation(`Không có yêu cầu trả ${id} — gửi yêu cầu, chờ duyệt rồi lập phiếu`, { reason: 'POS_RETURN_EXPIRED', approvalId: id });
+  const what = r.snapshot.crossShop ? 'Yêu cầu trả / đổi khác shop' : 'Yêu cầu trả quá hạn';
   if (r.status !== 'approved') {
     const why = r.status === 'rejected' ? `bị từ chối${r.reject_reason ? `: ${r.reject_reason}` : ''}` : r.status === 'pending' ? 'chưa được duyệt — chờ kế toán trưởng duyệt' : `đã dùng cho phiếu trả khác`;
-    throw Errors.conflict(`Yêu cầu trả quá hạn đơn ${r.snapshot.orderCode} ${why}`, {
+    throw Errors.conflict(`${what} đơn ${r.snapshot.orderCode} ${why}`, {
       reason: 'POS_RETURN_APPROVAL_STATE', status: r.status, approvalId: id, ...(r.reject_reason ? { rejectReason: r.reject_reason } : {}),
     });
   }
   const diff = r.order_id !== want.orderId ? 'khác đơn' : r.branch_code !== want.branchCode ? `khác cửa hàng nhận (${r.branch_code})` : !sameReturnLines(r.lines, want.lines) ? 'khác dòng hàng / số lượng / tình trạng' : '';
   if (diff) {
-    throw Errors.validation(`Phiếu trả ${diff} so với yêu cầu trả quá hạn đã duyệt — lập phiếu đúng nội dung đã duyệt hoặc gửi yêu cầu mới`,
+    throw Errors.validation(`Phiếu trả ${diff} so với ${what.toLowerCase()} đã duyệt — lập phiếu đúng nội dung đã duyệt hoặc gửi yêu cầu mới`,
       { reason: 'POS_RETURN_APPROVAL_MISMATCH', approvalId: id, approved: r.lines });
   }
   return r;

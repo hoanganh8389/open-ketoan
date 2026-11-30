@@ -121,7 +121,8 @@
     "loyalty.member.list",
     "loyalty.member.history",
     "loyalty.policy.overview",
-    "loyalty.policy.save"
+    "loyalty.policy.save",
+    "loyalty.customer.summary"
   ],
   "events": {
     "subscribes": [
