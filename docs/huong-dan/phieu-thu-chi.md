@@ -77,3 +77,12 @@ Phiếu in có chữ ký thì ô chữ ký ghi **Đã ký xác nhận**, tên ng
 <!-- [2026-11-28 Võ Hoàng] NGHIEM-THU — NT-BH-052 (đóng góp) -->
 
 Ở màn Quỹ → Thu, chi tiền (tiền gửi), dưới danh sách phiếu có khung **"Tiền mặt từ chứng từ khác"**: đơn bán ở máy POS, phiếu bán BH10, phiếu trả hàng, thu tiền khách… ghi tiền thẳng trong bút toán của chính chứng từ (không có phiếu thu / chi riêng). Khung có khoảng ngày và chi nhánh riêng (mặc định theo kỳ đang nhớ), chỉ xem, số đọc từ sổ cái, số ròng theo chứng từ (chứng từ đã huỷ không hiện). Bấm đúp một dòng để mở chứng từ gốc. Các phiếu ở danh sách chính không lặp lại ở khung này.
+
+<!-- [2026-11-30 04:50 PM khanhtd] NGHIEM-THU — NT-QUY-002: khung đọc theo dòng sổ, có ở cả màn Phiếu thu / Phiếu chi (ACC52) (đóng góp) -->
+Khung đọc **giống Sổ quỹ tiền mặt (ACC55)**, nên mỗi dòng ở sổ đều tìm được chứng từ ở đây:
+
+- Màn **Phiếu thu** chỉ hiện tiền **vào**, màn **Phiếu chi (ACC52)** chỉ hiện tiền **ra**; màn Thu, chi chung hiện cả hai.
+- Lọc theo **ngày ghi sổ** và **chi nhánh của dòng sổ**. Cột *Ngày hạch toán* là ngày ghi sổ, cột *Ngày chứng từ* là ngày trên chứng từ gốc.
+- Một chứng từ có thể ra nhiều dòng: phiếu chuyển tiền giữa hai chi nhánh hiện một dòng **chi** ở nơi chuyển và một dòng **thu** ở nơi nhận (sau khi kế toán xác nhận), mỗi tài khoản 111 một dòng.
+- Cột *Trạng thái* ghi **"Lỗi định khoản — sổ giữ bản cũ"** khi chứng từ sửa lại bị lỗi định khoản: số đang trong sổ là bản đã ghi trước đó, mở chứng từ để sửa.
+- Tổng Thu − Chi của khung cộng với phiếu ở danh sách chính bằng phát sinh Nợ − Có của tài khoản 111 ở Sổ quỹ tiền mặt (ACC55) cùng kỳ, cùng chi nhánh.

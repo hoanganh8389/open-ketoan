@@ -7,7 +7,7 @@
 | Màn hình | ACC51 Thu, chi tiền / Phiếu thu, ACC52 Phiếu chi, ACC53 Giấy báo nợ, ACC54 Thu, chi tiền gửi / Giấy báo có; đối chiếu với ACC55 Sổ quỹ, ACC56 Tiền gửi ngân hàng |
 | Bộ phận yêu cầu | Kế toán (tester phản ánh: có bút toán tiền ở sổ nhưng không tìm thấy chứng từ ở ACC51 / ACC52 / ACC54) |
 | Ngày tạo | 30/11/2026 |
-| Trạng thái | Đã chốt — "làm theo R-FLOW, đã nói với Hoàng" (khanhtd 30/11) |
+| Trạng thái | Chờ nghiệm thu — đã chốt "làm theo R-FLOW, đã nói với Hoàng" (khanhtd 30/11) |
 | Trụ cột / tiêu chí | không đổi mức trụ cột (sửa chỗ thiếu hiển thị, không đổi định khoản) |
 
 ## 1. Mục đích quản trị
@@ -66,9 +66,9 @@ Hai chi nhánh A, B; mỗi chi nhánh một quỹ tiền mặt (111x). Hình th�
 ## 7. Kết quả chạy
 | | |
 |---|---|
-| Ngày chạy | |
+| Ngày chạy | 30/11/2026 (máy dev, CSDL ketoan_test) |
 | Bản code (commit) | |
-| Test | `apps/api/test/nt-quy-002-du-chung-tu-tien.test.ts` (đề xuất — ở nhánh code) |
+| Test | `apps/api/test/nt-quy-002-du-chung-tu-tien.test.ts` 4/4 đạt (trước khi sửa: 4/4 đỏ — CT-Q1 biến mất, sổ CN01 −4.800.000 / CN02 +5.000.000 mà khung chỉ thấy CN01 +200.000); `nt-bh-052-tien-tu-chung-tu.test.ts` 4/4 đạt |
 
 ## 8. Biên bản
 (chờ nghiệm thu)

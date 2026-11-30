@@ -102,12 +102,13 @@ export const pageRoutes = (
     <Route path="tien-ich/ct-lech-than-chi-tiet" element={<AccountingVouchersPage key="unbalanced" mode="unbalanced" />} />
     <Route path="tien-ich/ct-lech-phieu-goc" element={<AccountingVouchersPage key="source-diff" mode="source-diff" />} />
     {/* key khác nhau để chuyển giữa các màn dùng chung thành phần thì dựng lại, không giữ ô lọc cũ */}
-    <Route path="nghiep-vu/phieu-thu" element={<VouchersPage key="receipt" type="receipt" />} />
+    {/* [2026-11-30 04:40 PM khanhtd] NGHIEM-THU — NT-QUY-002: bốn màn phiếu tiền có khung tiền từ chứng từ khác theo đúng chiều (đóng góp) */}
+    <Route path="nghiep-vu/phieu-thu" element={<><VouchersPage key="receipt" type="receipt" /><TienTuChungTu kind="cash" direction="in" /></>} />
     <Route path="quy/thu-chi" element={<><CashVouchersPage key="thu-chi" type="receipt" pair="payment" /><TienTuChungTu kind="cash" /></>} />
     <Route path="quy/thu-chi-tien-gui" element={<><CashVouchersPage key="thu-chi-tg" type="bank_receipt" pair="bank_payment" /><TienTuChungTu kind="bank" /></>} />
-    <Route path="nghiep-vu/phieu-chi" element={<VouchersPage key="payment" type="payment" />} />
-    <Route path="nghiep-vu/phieu-bao-no" element={<VouchersPage key="bank_payment" type="bank_payment" />} />
-    <Route path="nghiep-vu/phieu-bao-co" element={<VouchersPage key="bank_receipt" type="bank_receipt" />} />
+    <Route path="nghiep-vu/phieu-chi" element={<><VouchersPage key="payment" type="payment" /><TienTuChungTu kind="cash" direction="out" /></>} />
+    <Route path="nghiep-vu/phieu-bao-no" element={<><VouchersPage key="bank_payment" type="bank_payment" /><TienTuChungTu kind="bank" direction="out" /></>} />
+    <Route path="nghiep-vu/phieu-bao-co" element={<><VouchersPage key="bank_receipt" type="bank_receipt" /><TienTuChungTu kind="bank" direction="in" /></>} />
     <Route path="nghiep-vu/phieu-ke-toan" element={<VouchersPage key="manual" type="manual" />} />
     <Route path="danh-muc/khoan-muc" element={<DimensionsPage key="cost_item" kind="cost_item" />} />
     {/* [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ2 tài liệu 30: Danh mục › Hợp đồng = màn hợp đồng chung mọi loại (đóng góp) */}
