@@ -106,9 +106,9 @@ Chạy 30/11/2026, nhánh `feat/nt-bh-075-bang-dieu-hanh-kenh` đã gộp `origi
 
 | Kiểm | Kết quả |
 |---|---|
-| `modules/pos` vitest (gồm `bang-dieu-hanh-kenh.test.ts`) | 31 tệp · 266 ca đạt (sau khi gộp dev có NT-BH-074) |
-| `apps/api/test/nt-bh-075-bang-dieu-hanh-kenh.test.ts` (CSDL test) | 6 / 6 đạt — khớp từng số §4 |
-| Test cũ liên quan (NT-BH-008 BH16, 031 BH22, 068 BH24, 069, 071) | 29 / 29 đạt |
+| `modules/pos` vitest (gồm `bang-dieu-hanh-kenh.test.ts`) | 31 tệp · 267 ca đạt (sau T6) |
+| `apps/api/test/nt-bh-075-bang-dieu-hanh-kenh.test.ts` (CSDL test) | 7 / 7 đạt — khớp từng số §4 (thêm ca T6) |
+| Test cũ liên quan (NT-BH-007 tổng quan máy bán, 008 BH16, closing, 031 BH22, 068 BH24, 071) | đạt (7 tệp · 52 ca cùng test 075) |
 | `bash scripts/kiem-chuan.sh` | ĐẠT |
 | `npx bizcity module check pos` | ĐẠT |
 | selfcheck (trước khi đẩy) | 0 đỏ mới do nhánh (đỏ có sẵn trên main không tính) |
@@ -125,5 +125,6 @@ Thử giao diện (Docker trên máy local, bản `origin/dev` + nhánh; ảnh �
 | 5 — lãi gộp | Đạt: tháng 11 đã tính giá vốn → không "tạm tính"; tháng 10 chưa tính → "tạm tính 2", lãi gộp 130.424 (21,7 %) |
 | 6 — kỳ 122 ngày | Đạt: 400, dòng báo đỏ "xem tối đa 92 ngày một lần (đang chọn 122 ngày)" |
 | 7 — máy bán khối Theo kênh | Đạt: chỉ CN02 (shop của vé), doanh thu · tỷ trọng · đơn TB · kỳ so + mũi tên, 3 lựa chọn So với; không chữ "giá vốn" / "lãi gộp" trên màn |
+| 7 (T6, sau chốt 30/11) — máy bán có trả hàng | Đạt: CN02 hôm nay đơn Zalo 2 lon 650.000, trả 1 lon 325.000 → khối Theo kênh Zalo **325.000** (14,9 %, "trả 325.000"); Gần shop 2.175.000 − 317.500 = 1.857.500 — khớp BH16 thẻ Theo kênh cùng ngày từng đồng |
 | 8 — thiếu `pos:report` | Đạt ở test API (403) |
 
