@@ -1,8 +1,8 @@
-// [2026-11-02 03:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-020 — S020-20: màn Hệ thống → Kiểm chuẩn (HT06) — ba lớp, ma trận ca theo 6 trạng thái, Vì sao, Nghiệp vụ cần xử lý, xu hướng; theo ma trận BizCity, không điểm %.
+// [2026-11-02 03:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-020 — S020-20: màn Hệ thống → Kiểm chuẩn (HT06) — ba lớp, ma trận ca theo 6 trạng thái, Vì sao, Việc cần làm, xu hướng; theo ma trận BizCity, không điểm %.
 // [2026-11-02 05:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-020 — ADR-0016: khối "Rulepack và duyệt tại đơn vị" — bản cài tự chủ tự duyệt / thu hồi (quyền conformance:approve); ca duyệt tại đơn vị có thẻ riêng; nhãn không phải Bizcity.
 /**
  * KIỂM CHUẨN (HT06, ADR-0012 §5). Ba câu hỏi, ba thẻ: Module · Cấu hình · Doanh nghiệp — mỗi lớp một kết quả riêng (layer_results).
- * Ma trận: hàng = ca, cột = căn cứ (điều khoản + trạng thái rà) / trạng thái (6 mức, có chữ) / Vì sao / Nghiệp vụ cần xử lý.
+ * Ma trận: hàng = ca, cột = căn cứ (điều khoản + trạng thái rà) / trạng thái (6 mức, có chữ) / Vì sao / Việc cần làm.
  * Không có điểm tuân thủ % (T5): mỗi lớp chỉ hiện số ca theo trạng thái và số ca có bằng chứng. Không nút sửa sổ / tắt kiểm / bỏ qua.
  * Nút "Chạy kiểm chuẩn" (quyền conformance:run) chỉ đọc sổ và lưu thêm một ảnh chụp; lịch đêm chạy lúc 01:00 giờ VN.
  */
@@ -129,7 +129,7 @@ function Matrix({ cases, rulepacks }: { cases: ConformanceCase[]; rulepacks: Con
   return (
     <div className="card">
       <div className="table-wrap"><table className="grid cf-matrix">
-        <thead><tr><th>Ca kiểm</th><th>Căn cứ (điều khoản)</th><th>Trạng thái</th><th>Vì sao</th><th>Nghiệp vụ cần xử lý</th></tr></thead>
+        <thead><tr><th>Ca kiểm</th><th>Căn cứ (điều khoản)</th><th>Trạng thái</th><th>Vì sao</th><th>Việc cần làm</th></tr></thead>
         <tbody>{sorted.map((c) => {
           const todo = c.status === 'PASS' || c.status === 'NOT_APPLICABLE' ? [] : todoForCase(c.id);
           const pack = rulepacks.find((p) => p.id === c.rulepack);
