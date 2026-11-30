@@ -924,11 +924,15 @@ export function checkDoc(doc: PDoc, calc: DocCalc, c: CheckCtx): Check[] {
     ? { level: 'info', code: 'new_item', text: `${noSku.length} dòng hàng mới chưa có mã (${noSku.slice(0, 3).map((l) => l.name || l.nccSku || '?').join(', ')}${noSku.length > 3 ? '…' : ''}) — gắn mã khi hàng về kho` }
     : { level: 'error', code: 'new_item_unlinked', blocking: true, text: `${noSku.length} dòng chưa có mã hàng (${noSku.slice(0, 3).map((l) => l.name || l.nccSku || '?').join(', ')}) — tạo / chọn mã hàng cho dòng trước khi duyệt` });
   // Dòng hàng mua phải có đơn giá (hàng tặng thì chọn loại hàng tặng) — đơn / phiếu tổng 0 không được gửi duyệt / duyệt.
+  // [2026-11-30 kiennt] NT-MH-030 — giá mua KHAI BẰNG 0 có chủ đích (hợp đồng / giá mua NCC ghi 0, khác "chưa khai giá" = trống):
+  // dòng hàng mua giá 0 hợp lệ, đơn / phiếu toàn giá 0 cũng lập được. Giá trống (chưa khai) vẫn chặn như cũ (đóng góp)
+  const giaKhai0 = (l: PLine) => Boolean(l.sku) && priceFor(c.prices ?? [], { date: doc.docDate, partnerCode: doc.partnerCode, sku: l.sku, unit: l.unit, contractCode: doc.contractCode, branchCodes: c.branchCodes }, c.units?.[l.sku] ?? [])?.price === 0;
+  const coGia = (l: PLine) => l.price > 0 || (l.price === 0 && giaKhai0(l));
   if (['order', 'receipt', 'return', 'exchange'].includes(doc.kind)) {
-    const noPrice = doc.lines.filter((l) => l.lineType === 'buy' && l.qty > 0 && !(l.price > 0));
+    const noPrice = doc.lines.filter((l) => l.lineType === 'buy' && l.qty > 0 && !coGia(l));
     if (noPrice.length) out.push({ level: 'error', code: 'price_missing', blocking: true, lineKey: noPrice[0]!.lineKey, text: `${noPrice.length} dòng hàng mua chưa có đơn giá (${noPrice.slice(0, 3).map((l) => l.sku || l.name || '?').join(', ')}${noPrice.length > 3 ? '…' : ''}) — ${doc.kind === 'order' ? 'khai giá ở hợp đồng / giá mua của NCC' : 'nhập đơn giá, hàng tặng thì chọn loại hàng tặng'}` });
     // Đơn đặt / phiếu nhập toàn hàng tặng (nhập giá 0 thì dòng thành hàng tặng) → tổng 0: không phải đơn mua.
-    if ((doc.kind === 'order' || doc.kind === 'receipt') && doc.lines.length && !doc.lines.some((l) => l.lineType === 'buy' && l.qty > 0 && l.price > 0)) {
+    if ((doc.kind === 'order' || doc.kind === 'receipt') && doc.lines.length && !doc.lines.some((l) => l.lineType === 'buy' && l.qty > 0 && coGia(l))) {
       out.push({ level: 'error', code: 'no_buy_line', blocking: true, text: `${doc.kind === 'order' ? 'Đơn đặt' : 'Phiếu nhập'} chưa có dòng hàng mua có đơn giá (tổng tiền 0) — nhập đơn giá cho hàng mua; chỉ có quà / hàng tặng thì lập phiếu Nhận quà` });
     }
   }
@@ -941,6 +945,8 @@ export function checkDoc(doc: PDoc, calc: DocCalc, c: CheckCtx): Check[] {
     const sameBasis = (price: number, includesVat: boolean) => (includesVat === doc.priceIncludesVat ? price : includesVat ? Math.round((price / (1 + rate / 100)) * 10000) / 10000 : Math.round(price * (1 + rate / 100) * 10000) / 10000);
     if (fixed) {
       const fp = sameBasis(fixed.price, Boolean(fixed.row.priceIncludesVat));
+      // NT-MH-030: giá thoả thuận 0đ mà phiếu ghi giá khác 0 → cảnh báo lệch, không tính %
+      if (fp === 0 && l.price !== 0) out.push({ level: 'warn', code: 'price_fixed', lineKey: l.lineKey, text: `${l.sku}: đơn giá ${l.price.toLocaleString('vi-VN')} lệch giá thoả thuận 0đ / ${l.unit}` });
       const diff = fp ? ((l.price - fp) / fp) * 100 : 0;
       if (Math.abs(diff) > warnPct) out.push({ level: Math.abs(diff) > warnPct * 2 ? 'error' : 'warn', code: 'price_fixed', lineKey: l.lineKey, text: `${l.sku}: đơn giá ${l.price.toLocaleString('vi-VN')} lệch ${diff > 0 ? '+' : ''}${diff.toFixed(1)}% so với ${fixed.row.contractCode ? `giá hợp đồng ${fixed.row.contractCode}` : 'giá cố định'} ${fp.toLocaleString('vi-VN')} / ${l.unit}${fixed.row.partnerCode ? '' : ' (giá chung)'}${fixed.row.contractCode && Math.abs(diff) > warnPct * 2 ? ' — cần cấp trên duyệt' : ''}` });
     }
@@ -950,6 +956,11 @@ export function checkDoc(doc: PDoc, calc: DocCalc, c: CheckCtx): Check[] {
       const us = c.units?.[l.sku] ?? [];
       const k = last.unit && us.length && last.unit.toLowerCase() !== l.unit.toLowerCase() ? (ratioOf(us, l.unit) || 1) / (ratioOf(us, last.unit) || 1) : 1;
       const lp = Math.round(sameBasis(last.unitPrice, last.includesVat) * k * 10000) / 10000;
+      // NT-MH-030: lần nhập trước giá 0 → không chia cho 0 (trước ra "Infinity%"): khác 0 thì báo lệch, không ghi %; cùng 0 thì không báo
+      if (lp === 0) {
+        if (l.price !== 0) out.push({ level: 'warn', code: 'price_last', lineKey: l.lineKey, text: `${l.sku}: đơn giá ${l.price.toLocaleString('vi-VN')} lệch lần nhập gần nhất (0đ / ${l.unit}, ${last.docNo} ${last.date})` });
+        continue;
+      }
       const diff = ((l.price - lp) / lp) * 100;
       if (Math.abs(diff) > warnPct) out.push({ level: 'warn', code: 'price_last', lineKey: l.lineKey, text: `${l.sku}: đơn giá ${diff > 0 ? 'cao' : 'thấp'} hơn lần nhập gần nhất ${Math.abs(diff).toFixed(1)}% (${lp.toLocaleString('vi-VN')} / ${l.unit}${k !== 1 ? ` — quy từ ${last.unit}` : ''} — phiếu ${last.docNo} ngày ${last.date})` });
     }
