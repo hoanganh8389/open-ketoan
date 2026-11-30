@@ -42,9 +42,9 @@ const pctText = (n: number | null | undefined) => (n === null || n === undefined
 const pct = (cur: number | null, prev: number | null) => (cur === null || prev === null || !prev ? null : Math.round(((cur - prev) / Math.abs(prev)) * 1000) / 10);
 const costNote = (r: { provisional: number; uncosted: number }) => [r.provisional ? `tạm tính ${r.provisional}` : '', r.uncosted ? `chưa có giá vốn ${r.uncosted}` : ''].filter(Boolean).join(' · ');
 
-/** Mũi tên tăng / giảm so kỳ so; `points` = chênh lệch điểm % (tỷ lệ), không phải % thay đổi. */
-function Delta({ change, points, hasPrev }: { change: number | null; points?: boolean; hasPrev: boolean }) {
-  if (change === null) return <span className="muted" style={{ fontSize: 12 }} title="Kỳ so bằng 0 — không tính được %">{hasPrev ? '' : 'mới'}</span>;
+/** Mũi tên tăng / giảm so kỳ so; `points` = chênh lệch điểm % (tỷ lệ), không phải % thay đổi; `zero` = kỳ này cũng bằng 0 (không ghi "mới"). */
+function Delta({ change, points, hasPrev, zero }: { change: number | null; points?: boolean; hasPrev: boolean; zero?: boolean }) {
+  if (change === null) return <span className="muted" style={{ fontSize: 12 }} title="Kỳ so bằng 0 — không tính được %">{hasPrev || zero ? '' : 'mới'}</span>;
   const color = change > 0 ? 'var(--ok)' : change < 0 ? 'var(--bad)' : 'var(--ink-500)';
   return <span style={{ color, fontSize: 12, fontWeight: 600 }}>{change > 0 ? '↑' : change < 0 ? '↓' : '→'} {Math.abs(change).toLocaleString('vi-VN')}{points ? ' điểm %' : ' %'}</span>;
 }
@@ -57,7 +57,7 @@ function Tiles({ items, compare }: { items: TileItem[]; compare: { mode: Compare
         <div key={t.key} className="card card-body" style={{ padding: '8px 10px', margin: 0 }} title={`${t.title}\nKỳ so (${COMPARE[compare.mode].toLowerCase()} ${rangeText(compare)}): ${t.prev}`}>
           <div className="muted" style={{ fontSize: 12 }}>{t.label}</div>
           <div style={{ fontSize: 18, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{t.value}</div>
-          <div><Delta change={t.change} points={t.points} hasPrev={t.hasPrev} /> <span className="muted" style={{ fontSize: 12 }}>kỳ so {t.prev}</span></div>
+          <div><Delta change={t.change} points={t.points} hasPrev={t.hasPrev} zero={t.value === '0' || t.value === '—'} /> <span className="muted" style={{ fontSize: 12 }}>kỳ so {t.prev}</span></div>
           {t.note && <div style={{ fontSize: 12, color: 'var(--warn)' }}>{t.note}</div>}
         </div>
       ))}
@@ -243,7 +243,7 @@ const channelCols: Col<ChannelRow>[] = [
   { key: 'customers', header: 'Số khách', type: 'number', width: 70, title: 'Khách có mã đã mua ở kênh trong kỳ (khách lẻ không đếm). Một khách mua hai kênh đếm ở cả hai dòng' },
   { key: 'newCustomers', header: 'Khách mới', type: 'number', width: 75, title: 'Khách có lần mua đầu trên toàn hệ thống nằm trong kỳ (như BH23)' },
   { key: 'prevNet', header: 'Thuần kỳ so', type: 'money', sum: true, width: 115, title: 'Thuần của kênh ở kỳ so (ô "So với")' },
-  { key: 'netChange', header: '± kỳ so', type: 'number', width: 80, value: (x) => x.netChange, render: (x) => <Delta change={x.netChange} hasPrev={x.prevNet !== 0} />, title: '(Thuần − thuần kỳ so) ÷ thuần kỳ so × 100; kỳ so = 0 → mới' },
+  { key: 'netChange', header: '± kỳ so', type: 'number', width: 80, value: (x) => x.netChange, render: (x) => <Delta change={x.netChange} hasPrev={x.prevNet !== 0} zero={x.net === 0} />, title: '(Thuần − thuần kỳ so) ÷ thuần kỳ so × 100; kỳ so = 0 → mới' },
   { key: 'netBeforeTax', header: 'Doanh thu chưa thuế', type: 'money', sum: true, width: 125, title: 'Tiền hàng chưa thuế của đơn − của hàng trả lại' },
   { key: 'cost', header: 'Giá vốn', type: 'money', sum: true, width: 110, title: 'SL (ĐVT nhỏ nhất) × giá vốn bình quân tháng của cửa hàng; gồm quà, trừ hàng trả về. Tháng chưa tính → tháng gần nhất ("tạm tính")' },
   { key: 'grossProfit', header: 'Lãi gộp', type: 'money', sum: true, width: 110, bold: true, title: 'Doanh thu chưa thuế − giá vốn' },
