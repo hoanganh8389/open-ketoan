@@ -201,7 +201,40 @@ Giữ khung ERP: thanh trái, thẻ, mã màn, màu, Inter 13px. Nguyên tắc: 
 - [x] Bước *Kỳ thanh toán* của hợp đồng chạy thật cho mọi loại có kỳ (0192): nút **Lập yêu cầu TT** từng kỳ (dùng hộp yêu cầu thanh toán CN05 sẵn có, hiện số yêu cầu đã lập) · **Kỳ đặt cọc** (thuê: thêm một kỳ đúng tiền cọc) · **Nghiệm thu** từng kỳ (cờ DM19 *Nghiệm thu từng kỳ*: dịch vụ, vận chuyển, trưng bày, marketing — cần biên bản; chưa nghiệm thu thì không lập yêu cầu thanh toán, có yêu cầu rồi không bỏ nghiệm thu) · **Đối soát** từng kỳ (cờ *Đối soát từng kỳ*: sàn TMĐT, hợp tác — doanh thu, phí gợi ý theo % phí của hợp đồng, khấu trừ khác → còn thu). Lưu lại lịch giữ nghiệm thu / đối soát theo số kỳ
 - [ ] **Cần KTT chốt**: đối soát sàn hiện chỉ ghi nhận số (chưa tự ghi sổ). Hạch toán phí sàn / doanh thu sàn (TK nào, ghi lúc đối soát hay lúc nhận tiền) và hoàn cọc thuê (phiếu thu) — chốt rồi mới tự sinh bút toán
 
+### GĐ11 — Khai là dùng (30/11/2026, theo góp ý demo)
+<!-- [2026-11-30 12:30 AM Nguyễn Văn Thủy] HD — demo: giá khai ở mặt hàng "lòi ra không hợp đồng", hạn mức 3 chỗ, nhiều ô chỉ ghi chú (đóng góp) -->
+- [x] Giá mua một nguồn: Thêm mặt hàng bước 3 có cột Hợp đồng (tự chọn hợp đồng đang hiệu lực của NCC, mã tự vào hàng hoá); bước Giá mua của hợp đồng có **Đưa N mã vào hợp đồng** (POST `/purchase/contracts/adopt-prices` gắn số hợp đồng cho chính dòng giá — khoá `supplier_products_uniq` không phân biệt hợp đồng nên không trùng)
+- [x] Hạn mức công nợ một ô "cả hợp đồng" (nhập thẳng, vẫn là chính sách credit_limit); bỏ ô "tối đa mỗi đơn vị"; hạn mức đơn vị ở Đăng ký ≤ hạn mức cả hợp đồng (máy chủ chặn)
+- [x] Ô chỉ ghi chú (giao hàng, vận chuyển, phạt, lãi chậm, ghi chú đổi trả, người ký, đơn vị ký, người phụ trách) bỏ khỏi form → dòng Điều khoản khác (dữ liệu cũ tự chuyển khi lưu)
+- [x] Làm cho có tác dụng: Đổi trả trong N ngày (kiểm tra `doi-tra`), Báo trước (ngày) (việc cần làm sắp hết hạn); Hạn mức mỗi giao dịch chỉ hiện ở hồ sơ mua lẻ
+- [x] Hạn thanh toán (ngày) của đăng ký đơn vị đã duyệt được dùng: thành điều khoản thanh toán riêng chi nhánh (`withApplicationTerms` nạp vào ctx chính sách — tính hạn, chốt phiếu, quá hạn)
+- [x] MH01: ô Giá mua đã khai báo mã chưa theo hợp đồng; thẻ Không theo hợp đồng có Đưa giá vào hợp đồng (hợp đồng đang hiệu lực đầu tiên); hạn mức chung NCC một ô
+- [x] Dấu ✓ bước đúng (Kỳ TT / Đăng ký / Phụ lục không còn ✓ theo số chứng từ); Đăng ký đơn vị gọn (hạn mức mua / đặt hàng sau nút, chính sách công nợ không hiện như chính sách chọn)
+
+### GĐ13 — Giai đoạn 2 UX: 3 thẻ, Điều chỉnh, danh sách gọn (30/11/2026)
+<!-- [2026-11-30 02:30 AM Nguyễn Văn Thủy] HD — theo bản phân tích UX (tách khai báo HO · áp dụng chi nhánh · theo dõi thực hiện) (đóng góp) -->
+- [x] Chi tiết hợp đồng 8 bước → **3 thẻ**: Hợp đồng (thông tin, thanh toán & công nợ, đổi trả, thoả thuận bổ sung, tệp) · Giá & chính sách (hàng hoá, giá, chính sách; loại dịch vụ / thuê: Kỳ thanh toán) · Chi nhánh (phạm vi + đăng ký). Đường dẫn cũ `?buoc=` mở đúng thẻ mới
+- [x] **Điều chỉnh** (hợp đồng đã duyệt): sửa trên form → Ghi → bảng Trước / Sau + Hiệu lực từ + Lý do → tự lập phụ lục (Lưu nháp / Gửi duyệt); phần không khoá (tên, ghi chú, phạm vi, hàng hoá, thoả thuận bổ sung) ghi thẳng
+- [x] **Xem thực hiện ›** (chứng từ & công nợ); menu **⋯**: Nhân bản · Lịch sử điều chỉnh · Nhật ký · Thanh lý · Huỷ
+- [x] "Điều khoản khác" → **Thoả thuận bổ sung** (thu gọn), nút điền nhanh: địa điểm giao, vận chuyển, lãi chậm, phạt, truyền thông, livestream, trưng bày (văn bản, không tự tính)
+- [x] Danh sách hợp đồng: Số · NCC · Hết hạn · **CN đăng ký** · Trạng thái (cột khác ẩn, bật ở Cột); thẻ Nháp · Chờ duyệt · Đang hiệu lực · Sắp / đã hết hạn
+- [x] MH37 → **Hợp đồng của tôi**: cột Việc cần làm (+ Đặt hàng / Đăng ký / Xem), ô Hạn mức nợ · Còn phải trả · Có thể dùng; chính sách Theo công ty · Áp chung · Khai riêng
+- [x] Đơn / phiếu: NCC chỉ có một hợp đồng đang hiệu lực áp cho chi nhánh → tự chọn
+- [x] Hồ sơ NCC: 1 nút **Lập chứng từ ▾**, bỏ 4 ô số (một dòng tóm tắt), 4 thẻ Hợp đồng · Giá & chính sách · Chứng từ · Công nợ; tệp, nhật ký, sửa thông tin ở ⋯
+- [ ] Kế toán trưởng chốt 7 câu (đăng ký bắt buộc hay tự áp khung, hạn mức tính trên số nào, chi nhánh sửa chính sách đến đâu, áp chung đổi phiên bản, tỷ lệ đổi trả, ngày chọn giá, kết hợp chính sách)
+
+### GĐ12 — Hai luồng HO / chi nhánh (30/11/2026, theo biên bản họp 27/11)
+<!-- [2026-11-30 01:30 AM Nguyễn Văn Thủy] HD — HO khai khung 3 bước, chi nhánh đăng ký theo khuôn HO, dùng lại chính sách chi nhánh khác; không thấy số của nhau (đóng góp) -->
+- [x] MH37 *Hợp đồng của chi nhánh*: chọn chi nhánh (người giới hạn chi nhánh chỉ chọn được của mình) → hợp đồng HO đang hiệu lực áp cho chi nhánh, tình trạng đăng ký của chính chi nhánh, hạn mức, đã nhận / còn nợ trong năm (GET `/purchase/branch-contracts?branchCode=` — lọc theo phạm vi chi nhánh)
+- [x] Bấm dòng: Đăng ký → Gửi duyệt; Chính sách của chi nhánh (phạm vi = chi nhánh); Chính sách chung (HO); Chi nhánh khác đã khai → **Áp chung** (thêm chi nhánh vào phạm vi, một bản) / **Sao chép riêng** (POST `/purchase/policies/branch-share`); hạn mức / hạn TT không dùng lại
+- [x] Không trả đăng ký, hạn mức, công nợ của chi nhánh khác (test GĐ12)
+- [ ] Tiếp: phụ lục = bấm Sửa hợp đồng đã duyệt tự lập phụ lục (bỏ bước riêng); điều khoản cơ bản (địa điểm giao, vận chuyển, lãi chậm) đưa lại + có tác dụng
+
 ### GĐ10 — Chuyển đổi và nghiệm thu
+<!-- [2026-11-29 11:30 PM Nguyễn Văn Thủy] HD — GĐ10 đợt 1 theo kết quả MH36 trên dev 29/11 (48 phiếu: 16 thiếu hợp đồng, 3 lệch giá, còn lại 0) (đóng góp) -->
+- [x] Phiếu **nội bộ** không cần hợp đồng: NCC loại Nội bộ hoặc MST cùng 10 số gốc với công ty → không báo `hd.thieu`, MH36 bỏ qua (đếm riêng), ô hợp đồng trên phiếu không bắt chọn (`internalPartners`, GET `/purchase/internal-partner/:code`)
+- [x] MH36 thẻ **NCC chưa có hợp đồng**: gom phiếu thiếu hợp đồng theo NCC + hợp đồng NCC đang có; nút Lập hợp đồng / Lập hồ sơ mua lẻ — chỉ áp phiếu mới, phiếu cũ giữ nguyên
+- [ ] Lộ trình mức: `hd.chi-nhanh`, `doi-tra` (0 vi phạm) → Chặn duyệt; `hd.thieu` Không kiểm → Cảnh báo khi NCC chính có hợp đồng → Chặn; `gia.lech` giữ Cảnh báo. **Chạy lại MH36 trên dữ liệu thật + KTT chốt trước khi đổi**
 - [ ] Rà hợp đồng trùng, gắn chứng từ lịch sử, đối chiếu tồn kho / công nợ / sổ trước – sau
 - [ ] Checklist: tạo là có nháp + nhật ký · đã duyệt không sửa đè · chứng từ mới có hồ sơ nguồn · truy được phiên bản giá · không ghi sổ trùng · đúng phạm vi chi nhánh · Copy không mang công nợ / chứng từ · không lệch sau chuyển đổi
 

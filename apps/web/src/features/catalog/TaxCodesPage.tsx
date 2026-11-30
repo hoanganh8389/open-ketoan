@@ -46,7 +46,7 @@ export function TaxCodesPage() {
         <div className="row" style={{ gap: 12, alignItems: 'center', marginBottom: 6 }}>
           <label className="checkbox"><input type="checkbox" checked={maCu} onChange={(e) => setMaCu(e.target.checked)} /> Xem mã cũ (trước khi cố định — chỉ để đọc chứng từ đã ghi)</label>
           <span style={{ flex: 1 }} />
-          <button type="button" className="btn btn-sm btn-nap" onClick={() => q.refetch()} title="Nạp lại dữ liệu mới nhất từ máy chủ"><RefreshCw size={14} /> Nạp</button>
+          <button type="button" className="btn btn-sm btn-nap" onClick={() => q.refetch()} title="Làm mới dữ liệu từ máy chủ"><RefreshCw size={14} /> Làm mới</button>
           <button type="button" className="btn btn-sm" onClick={() => exportRef.current?.()}>Xuất</button>
         </div>
         <ErrorBox error={q.error ? errorText(q.error) : null} />

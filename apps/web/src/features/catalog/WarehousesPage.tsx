@@ -2,7 +2,7 @@
  * Danh mục kho (DM12) — cấu hình kho cho từng chi nhánh. Mã kho khớp mã kho của các dòng nhập xuất gửi sang.
  * Lưới: Chi nhánh · Mã kho · Tên kho · Địa chỉ · Theo dõi · Kho mặc định · Kho khuyến mại · Tài khoản · Ghi chú.
  * Kho mặc định của chi nhánh nhận các dòng nhập xuất không ghi mã kho (lọc báo cáo kho theo kho).
- * Bên trái lọc theo chi nhánh; thêm kho mới điền sẵn chi nhánh đang chọn. Quay về dữ liệu gốc ở nút đầu màn.
+ * Bên trái lọc theo chi nhánh; thêm kho mới điền sẵn chi nhánh đang chọn. Khôi phục dữ liệu chuẩn ở nút đầu màn.
  */
 import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';

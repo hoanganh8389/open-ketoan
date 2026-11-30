@@ -80,7 +80,7 @@ Màn nhắc hạn, ở nhóm **Báo cáo công nợ**:
 
 Hợp đồng đã duyệt chỉ điều chỉnh thời hạn, giá trị, thanh toán, điều khoản bằng **phụ lục** (bước *Phụ lục, điều chỉnh*): lập → gửi duyệt → duyệt thì áp vào hợp đồng. Ghi chú, hàng hoá, tệp, thanh lý vẫn sửa trực tiếp.
 
-## Đăng ký áp dụng của đơn vị
+## Đăng ký thực hiện hợp đồng
 
 <!-- [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — tài liệu 30 GĐ5 (đóng góp) -->
 
@@ -91,7 +91,7 @@ Loại hợp đồng có *đăng ký áp dụng* (mua hàng hoá, bán, dịch v
 <!-- [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — tài liệu 30 GĐ6 (đóng góp) -->
 
 - Bật ở **Cài đặt mua hàng (MH12)**: *Mọi phiếu mua phải theo hợp đồng*. Phiếu mới phải chọn hợp đồng; phiếu cũ không hợp đồng giữ nguyên, hiện *Lịch sử (trước chuyển đổi)*.
-- Mua không có hợp đồng khung: bấm **Mua lẻ** cạnh ô hợp đồng — dùng hồ sơ mua lẻ đã duyệt của NCC (HO có thể lập sẵn theo chi nhánh, thời hạn, giá trị). Chưa có thì lập `ML-<mã NCC>-<năm>` và gửi duyệt; người không có quyền duyệt chờ duyệt xong mới lập phiếu.
+- Mua không có hợp đồng khung: bấm **Mua hàng phát sinh** cạnh ô hợp đồng — dùng hồ sơ mua hàng phát sinh đã duyệt của NCC (HO có thể lập sẵn theo chi nhánh, thời hạn, giá trị). Chưa có thì lập `ML-<mã NCC>-<năm>` và gửi duyệt; người không có quyền duyệt chờ duyệt xong mới lập phiếu.
 - Hợp đồng hết hạn: không lập đơn đặt / nhập mới, nhưng vẫn trả tiền, trả hàng, nhập theo đơn đã đặt.
 - Phiếu ghi **phiên bản hợp đồng** lúc lập (1 + số phụ lục đã duyệt).
 - Hợp đồng ghi chi nhánh áp dụng / có đơn vị đăng ký: chỉ các đơn vị đó lập phiếu theo hợp đồng, trong thời gian đăng ký.
@@ -105,7 +105,7 @@ Loại hợp đồng có *đăng ký áp dụng* (mua hàng hoá, bán, dịch v
 - **Cài đặt mua hàng (MH12) › Quy tắc kiểm soát**: mỗi quy tắc chọn *Không kiểm* · *Cảnh báo* (hiện ở Kiểm tra của phiếu, ghi nhật ký kiểm) · *Chặn duyệt* (phiếu vẫn lưu Nháp). Quyền, kho, bút toán, hiệu lực hợp đồng luôn kiểm.
 - **MH36 Rà soát phiếu mua theo hợp đồng**: xem số phiếu vi phạm từng quy tắc, nguyên nhân, mở phiếu. Làm theo thứ tự: rà soát → chuẩn hoá dữ liệu → Cảnh báo → Chặn.
 - Phụ lục tính từ **ngày hiệu lực**: phiếu trước ngày đó vẫn theo điều khoản cũ.
-- Hồ sơ mua lẻ: HO khai *Hạn mức mỗi giao dịch* và đăng ký theo đơn vị (hạn mức mua / kỳ); shop dùng nhiều lần, vượt khung thì duyệt ngoại lệ.
+- Hồ sơ mua hàng phát sinh: HO khai *Hạn mức mỗi giao dịch* và đăng ký theo đơn vị (hạn mức mua / kỳ); shop dùng nhiều lần, vượt khung thì duyệt ngoại lệ.
 
 ## Kỳ thanh toán: nghiệm thu, đối soát, cọc
 
@@ -115,3 +115,26 @@ Loại hợp đồng có *đăng ký áp dụng* (mua hàng hoá, bán, dịch v
 - Loại có **nghiệm thu** (dịch vụ, vận chuyển, trưng bày, marketing): bấm **Nghiệm thu**, ghi số biên bản — chưa nghiệm thu thì không lập được yêu cầu thanh toán.
 - Loại có **đối soát** (sàn TMĐT, hợp tác): bấm **Đối soát**, nhập doanh thu, phí (gợi ý theo % phí trong Thông tin riêng của hợp đồng), khấu trừ khác → còn thu.
 - Thuê có cọc: khi sửa kỳ bấm **Kỳ đặt cọc** để thêm kỳ đúng tiền cọc.
+
+## Khai là dùng: giá, hạn mức, đổi trả
+
+<!-- [2026-11-30 12:30 AM Nguyễn Văn Thủy] HD — tài liệu 30 GĐ11 (đóng góp) -->
+
+Mỗi thứ khai **một nơi**, và ô nào trên hợp đồng cũng được phần mềm dùng.
+- **Giá mua:** khai ở Thêm mặt hàng (bước Khai báo giá mua) mà NCC có hợp đồng đang hiệu lực → cột **Hợp đồng** tự chọn hợp đồng đó, giá gắn hợp đồng, mã tự vào hàng hoá hợp đồng. Nhà cung cấp chưa ký hợp đồng → giá "chưa theo hợp đồng"; lập hợp đồng sau thì ở bước **Giá mua và chính sách** bấm **Đưa N mã vào hợp đồng** (giá giữ nguyên, không khai lại).
+- **Hạn mức công nợ:** một ô **Hạn mức công nợ** ở bước Điều khoản — gõ số rồi Ghi. Chia cho chi nhánh ở bước **Đăng ký thực hiện**; hạn mức đơn vị không vượt số cả hợp đồng.
+- **Đổi trả:** *tối đa % giá trị* (vượt → cảnh báo / chặn) và *trong N ngày* (phiếu trả quá N ngày kể từ phiếu nhập gốc → cảnh báo / chặn). Mức ở Cài đặt mua hàng (MH12).
+- **Báo trước (ngày)** (hợp đồng có gia hạn): việc cần làm báo sắp hết hạn trước số ngày này (trống = 30).
+- **Điều khoản khác:** văn bản ghi trên hợp đồng (giao hàng, phạt, lãi chậm, người ký…), không tác động tính toán. Hợp đồng cũ có các ô này thì nội dung tự hiện thành dòng Điều khoản khác.
+- **Đăng ký đơn vị:** **Hạn thanh toán (ngày)** của đăng ký đã duyệt là hạn trả của phiếu chi nhánh đó (cùng cách tính ngày như điều khoản hợp đồng, chỉ đổi số ngày); trống = theo hợp đồng. Hạn mức mua / kỳ, đặt hàng ở nút **+ Hạn mức mua / đặt hàng**.
+- **Hồ sơ NCC (MH01):** ô *Giá mua đã khai* báo số mã chưa theo hợp đồng (bấm để đưa vào); thẻ *Giao dịch ngoài hợp đồng* có nút **Đưa N mã vào hợp đồng** khi NCC có hợp đồng đang hiệu lực; *Hạn mức công nợ chung* là một ô nhập thẳng.
+
+## Trang hợp đồng: 3 thẻ
+
+<!-- [2026-11-30 02:30 AM Nguyễn Văn Thủy] HD — tài liệu 30 GĐ13 (đóng góp) -->
+
+- **Hợp đồng**: thông tin chung · thanh toán & công nợ · đổi trả · thoả thuận bổ sung · tệp hợp đồng.
+- **Giá và chính sách**: hàng hoá theo hợp đồng, bảng giá mua, chính sách (hợp đồng dịch vụ / thuê: *Kỳ thanh toán*).
+- **Chi nhánh**: chi nhánh được mua theo hợp đồng và đăng ký của từng chi nhánh (HO duyệt).
+- Nháp: **Sửa** → **Ghi** → **Gửi duyệt**. Đã duyệt: **Điều chỉnh** → sửa → **Ghi** → bảng *Trước / Sau*, chọn *Hiệu lực từ*, ghi *Lý do* → **Gửi duyệt** (thành phụ lục; duyệt xong mới áp, phiếu trước ngày hiệu lực giữ nội dung cũ).
+- **Thực hiện hợp đồng ›**: đơn, phiếu nhập, trả hàng, thanh toán theo hợp đồng và công nợ. Menu **⋯**: Nhân bản, Lịch sử điều chỉnh, Nhật ký, Thanh lý.

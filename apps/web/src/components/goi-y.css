@@ -1,0 +1,4 @@
+/* Gợi ý hiện sẵn (GoiY) */
+.goi-y { display: flex; gap: 8px; align-items: flex-start; padding: 8px 12px; border: 1px solid #f3dc8a; background: #fffbea; border-radius: 6px; font-size: 13px; color: #5c4a00; line-height: 1.5; }
+.goi-y > svg { flex: none; color: #d4a106; margin-top: 2px; }
+.goi-y b { color: #3d3100; }

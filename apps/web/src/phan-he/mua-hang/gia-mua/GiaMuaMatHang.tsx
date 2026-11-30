@@ -1,7 +1,7 @@
 /**
  * Thẻ "Mua hàng" trong form Mặt hàng — 4 khối:
  *   ① Giá mua riêng của sản phẩm (tím, tham khảo): giá cố định riêng cho mã (supplier_products, NCC trống), đặt cạnh giá vốn bình quân
- *      và giá nhập gần nhất để so. NCC nào chưa khai giá riêng thì phiếu nhập so với giá này. Đổi giá = thêm hiệu lực mới
+ *      và giá nhập gần nhất để so. NCC nào chưa thiết lập giá riêng thì phiếu nhập so với giá này. Đổi giá = thêm hiệu lực mới
  *      (giữ lịch sử).
  *   ② Giá mua theo từng nhà cung cấp (xanh lá): cùng bảng "Mặt hàng & giá mua" ở hồ sơ NCC (BangGiaMua).
  *   ④ Các lần nhập gần nhất.

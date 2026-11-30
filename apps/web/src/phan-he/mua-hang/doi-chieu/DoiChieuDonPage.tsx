@@ -77,7 +77,7 @@ export function DoiChieuDonPage() {
   const chip = (k: typeof state, label: string, n?: number) => <button type="button" className={`btn btn-sm ${state === k ? 'btn-primary' : ''}`} onClick={() => setState(state === k ? '' : k)}>{label}{n !== undefined ? ` (${n})` : ''}</button>;
   return (
     <>
-      <PageHeader title="Đối chiếu đơn đặt ↔ phiếu nhập" code="MH21" helpKey="mua-hang-doi-chieu"
+      <PageHeader title="Đối chiếu đơn đặt hàng và phiếu nhập kho" code="MH21" helpKey="mua-hang-doi-chieu"
         subtitle="Theo vết từng đơn đặt: đặt bao nhiêu, đã nhận / đang chờ, giao thiếu, thừa, mã ngoài đơn, đổi mã, lệch giá — kèm phiếu nhập ngoài đơn" />
       <div className="card">
         <div className="filters">

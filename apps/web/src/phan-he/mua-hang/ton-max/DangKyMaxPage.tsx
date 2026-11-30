@@ -68,7 +68,7 @@ export function DangKyMaxPage() {
   ];
   return (
     <>
-      <PageHeader title="Phiếu đăng ký tồn max (shop)" code="MH17" helpKey="mua-hang-dang-ky-max" subtitle="Shop lập phiếu đề nghị max; kế toán mua hàng duyệt (duyệt = ghi tồn max). Hàng mới chưa có mã: chi nhánh đăng ký max cho từng shop" />
+      <PageHeader title="Phiếu đăng ký định mức tồn kho tối đa" code="MH17" helpKey="mua-hang-dang-ky-max" subtitle="Shop lập phiếu đề nghị max; kế toán mua hàng duyệt (duyệt = ghi tồn max). Hàng mới chưa có mã: chi nhánh đăng ký max cho từng shop" />
       {/* [2026-11-26 kiennt] NT-MH-022 — thanh lọc chuẩn + hàng nút trên lưới như MH11 (đóng góp) */}
       <FilterLayout filters={<>
         <DateRange from={from} to={to} remember={false} onChange={(a, b) => { setFrom(a); setTo(b); }} />

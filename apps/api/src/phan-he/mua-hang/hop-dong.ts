@@ -47,7 +47,7 @@ export const contractInput = z.object({
   /** Thuế suất quy đổi giá trị hợp đồng gồm thuế ↔ chưa thuế (bảng giá dùng thuế suất từng mặt hàng). */
   vatRate: z.number().min(0).max(100).nullish(),
   paymentTermDays: z.number().int().min(0).max(3650).nullish(),
-  note: z.string().trim().max(1000).default(''),
+  note: z.string().trim().max(5000).default(''),
   // [2026-11-18 12:00 AM Nguyễn Văn Thủy] điều khoản hợp đồng mua bán hàng hoá (Luật Thương mại 2005) — ghi nhận để đối chiếu (đóng góp)
   /** Người ký bên bán / bên mua (họ tên, chức vụ). */
   signerSeller: z.string().trim().max(200).default(''),
@@ -91,6 +91,8 @@ export type ContractInput = z.infer<typeof contractInput>;
 
 export interface ContractRow {
   type: string;
+  /** GĐ13: số chi nhánh đã duyệt đăng ký, đang chờ duyệt, số chi nhánh trong phạm vi (0 = mọi chi nhánh). */
+  appApproved: number; appPending: number; appScope: number;
   /** Duyệt: người gửi / duyệt / từ chối, lúc nào, lý do từ chối / huỷ. */
   submittedBy: string; submittedAt: string | null; approvedBy: string; approvedAt: string | null; rejectReason: string; cancelReason: string;
   signingUnit: string; owner: string; valueMode: 'estimate' | 'cap'; otherTerms: { title: string; content: string }[]; returnPct: number | null; returnDays: number | null;
@@ -115,7 +117,7 @@ export function statusText(status: string, endDate: string | null, asOf: string)
   if (status === 'pending') return 'Chờ duyệt';
   if (status === 'cancelled') return 'Đã huỷ';
   if (status === 'liquidated') return 'Đã thanh lý';
-  if (endDate && endDate < asOf) return 'Hết hạn';
+  if (endDate && endDate < asOf) return 'Hết hiệu lực';
   return 'Đang hiệu lực';
 }
 
@@ -131,7 +133,8 @@ export async function listContracts(trx: Db, tenantId: string, f: { partnerCode?
   if (!rows.length) return [];
   const codes = rows.map((r) => r.code);
   const partnerCodes = [...new Set(rows.map((r) => String((r.extra as Record<string, unknown>).partnerCode ?? '')).filter(Boolean))];
-  const [partners, prices, debts] = await Promise.all([
+  // [2026-11-30 02:30 AM Nguyễn Văn Thủy] HD — GĐ13: danh sách hợp đồng có cột CN đăng ký (đã duyệt / cần đăng ký theo phạm vi) (đóng góp)
+  const [partners, prices, debts, dks] = await Promise.all([
     partnerCodes.length ? trx.selectFrom('partners').select(['code', 'name', 'company_name']).where('tenant_id', '=', tenantId).where('code', 'in', partnerCodes).execute() : [],
     trx.selectFrom('supplier_products').select(['contract_code', 'sku', 'price']).where('tenant_id', '=', tenantId).where('contract_code', 'in', codes).where('is_active', '=', true).execute(),
     sql<{ contract: string; debt: string }>`
@@ -139,6 +142,7 @@ export async function listContracts(trx: Db, tenantId: string, f: { partnerCode?
         FROM bizcity_read.ledger_lines l
        WHERE l.tenant_id = ${tenantId} AND l.account_code LIKE '331%' AND l.dims->>'contract' = ANY(${codes}::text[])
        GROUP BY 1`.execute(trx).then((r) => r.rows),
+    trx.selectFrom('contract_applications').select(['contract_code', 'status']).where('tenant_id', '=', tenantId).where('contract_code', 'in', codes).where('status', '<>', 'cancelled').execute(),
   ]);
   const pName = new Map(partners.map((p) => [p.code, p.company_name || p.name]));
   const skusOf = new Map<string, Set<string>>();
@@ -167,6 +171,8 @@ export async function listContracts(trx: Db, tenantId: string, f: { partnerCode?
       liquidatedDate: iso(x.liquidatedDate), liquidationNote: String(x.liquidationNote ?? ''),
       prices: prices.filter((p) => p.contract_code === r.code).length,
       pricedItems: (() => { const got = skusOf.get(r.code) ?? new Set<string>(); const list = arr(x.skus); return list.length ? list.filter((s) => got.has(s)).length : got.size; })(), policies: f.policies.filter((p) => p.scope.contractCode === r.code).length, documents: docs.length,
+      appApproved: dks.filter((d) => d.contract_code === r.code && d.status === 'approved').length, appPending: dks.filter((d) => d.contract_code === r.code && d.status === 'pending').length,
+      appScope: arr(x.branchCodes).length,
       debt: Math.round(debtOf.get(r.code) ?? 0),
       purchased: Math.round(docs.filter((d) => d.kind === 'receipt' && d.status === 'approved').reduce((s, d) => s + d.totals.beforeTax, 0)
         - docs.filter((d) => d.kind === 'return' && d.status === 'approved').reduce((s, d) => s + d.totals.beforeTax, 0)),
@@ -258,8 +264,8 @@ export async function ensureRetailRecord(trx: Db, tenantId: string, actor: { id:
 }
 
 // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ4: ghi điều khoản hợp đồng đã duyệt (phụ lục áp vào) — một nơi ghi hợp đồng là tệp này (đóng góp)
-export async function writeContractExtra(trx: Db, tenantId: string, code: string, extra: Record<string, unknown>) {
-  await trx.updateTable('dimensions').set({ extra: JSON.stringify(extra) }).where('tenant_id', '=', tenantId).where('kind', '=', 'contract').where('code', '=', code).execute();
+export async function writeContractExtra(trx: Db, tenantId: string, code: string, extra: Record<string, unknown>, cot: { name?: string; note?: string } = {}) {
+  await trx.updateTable('dimensions').set({ extra: JSON.stringify(extra), ...cot }).where('tenant_id', '=', tenantId).where('kind', '=', 'contract').where('code', '=', code).execute();
 }
 
 /** Ghi hợp đồng mua vào Danh mục hợp đồng (thêm mới: mã chưa có; sửa: giữ người tạo, loại). */
@@ -309,7 +315,7 @@ export async function saveContract(trx: Db, tenantId: string, actorName: string,
   // không sửa thẳng, phải lập phụ lục (có duyệt). Thanh lý, hàng hoá, chi nhánh áp dụng, ghi chú vẫn sửa được (đóng góp)
   if (cur && old.approvedAt && old.status === 'active') {
     const norm = (v: unknown) => (v === undefined || v === null || v === '' || v === false ? null : v);
-    const doi = LOCKED_AFTER_APPROVAL.filter((k) => JSON.stringify(norm(old[k])) !== JSON.stringify(norm(extra[k])));
+    const doi = LOCKED_AFTER_APPROVAL.filter((k) => (k === 'name' ? Boolean(b.name) && b.name !== cur.name : k === 'note' ? (b.note ?? '') !== (cur.note ?? '') : JSON.stringify(norm(old[k])) !== JSON.stringify(norm(extra[k]))) && !(Array.isArray(old[k]) && !(old[k] as unknown[]).length && Array.isArray(extra[k]) && !(extra[k] as unknown[]).length));
     if (doi.length) throw Errors.conflict(`Hợp đồng ${code} đã duyệt — ${doi.map((k) => APPENDIX_FIELDS[k]?.label ?? LABEL[k] ?? k).join(', ')} chỉ điều chỉnh bằng Phụ lục (bước Phụ lục, điều chỉnh)`);
   }
   const name = b.name || cur?.name || (partner ? `${tenLoai} ${partner.name}` : `${tenLoai} ${code}`);

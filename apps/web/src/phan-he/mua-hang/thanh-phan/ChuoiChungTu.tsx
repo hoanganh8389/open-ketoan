@@ -4,7 +4,7 @@
  * (kèm Trả hàng, Chi phí nếu có). Lần theo vết có sẵn trong phiếu (contractCode, refIds — phiếu nhập trỏ đơn, phiếu trả / chi phí /
  * trả tiền trỏ phiếu nhập), không cần gọi thêm máy chủ.
  * Mỗi mắt xích: đã có (✓, bấm số phiếu để mở), đang mở (đậm), thiếu / lệch (cam — đúng các điểm kiểm soát của quy trình:
- * đơn không theo hợp đồng, nhập ngoài đơn, nhận chưa đủ, phiếu nhập chưa có hoá đơn, chưa thanh toán).
+ * đơn ngoài hợp đồng, nhập ngoài đơn, nhận chưa đủ, phiếu nhập chưa có hoá đơn, chưa thanh toán).
  */
 import { Fragment } from 'react';
 import { ChevronRight } from 'lucide-react';
@@ -66,7 +66,7 @@ export function ChuoiChungTu({ doc, docs, units, onOpen, vertical }: { doc: PDoc
   };
 
   const mats: Mat[] = [
-    { ten: 'Hợp đồng', docs: [], trang: contract ? 'co' : 'thieu', ghi: contract ?? 'Không theo hợp đồng' },
+    { ten: 'Hợp đồng', docs: [], trang: contract ? 'co' : 'thieu', ghi: contract ?? 'Giao dịch ngoài hợp đồng' },
     { ten: 'Đơn đặt', docs: order ? [order] : [], trang: order ? dang([order]) : receipts.length ? 'thieu' : 'chua',
       ghi: order ? (prog && !prog.done && prog.ordered ? `nhận ${Math.round((prog.received / prog.ordered) * 100)}%` : undefined) : receipts.length ? 'Nhập ngoài đơn' : undefined },
     { ten: 'Phiếu nhập', docs: receipts, trang: receipts.length ? (prog && !prog.done ? 'thieu' : dang(receipts)) : 'chua', ghi: prog && !prog.done && receipts.length ? 'chưa nhận đủ' : undefined },

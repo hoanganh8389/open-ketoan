@@ -73,7 +73,7 @@ export function CaiDatMuaPage() {
               <div className="scroll-box" style={{ maxHeight: 260 }}>
                 <table className="mh-mini"><thead><tr><th style={{ width: 50 }}>STT</th><th>Ngày</th><th>Thứ</th><th style={{ width: 40 }} /></tr></thead><tbody>
                   {days.map((h, i) => <tr key={h}><td>{i + 1}</td><td>{dmy(h)}</td><td>{THU[new Date(`${h}T00:00:00`).getDay()]}</td><td><button className="btn btn-xs" title="Bỏ ngày này" onClick={() => upd({ holidays: s.holidays.filter((x) => x !== h) })}>×</button></td></tr>)}
-                  {!days.length && <tr><td colSpan={4} className="muted">Năm {year} chưa khai ngày nghỉ — bấm "+ Lễ cố định năm {year}" rồi thêm Tết âm lịch.</td></tr>}
+                  {!days.length && <tr><td colSpan={4} className="muted">Năm {year} chưa thiết lập ngày nghỉ — bấm "+ Lễ cố định năm {year}" rồi thêm Tết âm lịch.</td></tr>}
                 </tbody></table>
               </div>
             </div>
@@ -98,7 +98,7 @@ export function CaiDatMuaPage() {
                 <table className="mh-mini"><thead><tr><th>Nhãn</th><th>Chi nhánh</th><th className="num">Số dư</th><th style={{ width: 40 }} /></tr></thead><tbody>
                   {openings.map((o) => <tr key={o.brand + o.branch}><td><b>{brandName(o.brand) ?? o.brand}</b> <span className="mono muted">{o.brand}</span></td><td>{names.branchName(o.branch)} <span className="mono muted">{o.branch}</span></td><td className="num">{vnd(o.amount)}</td>
                     <td><button className="btn btn-xs" title="Bỏ dòng" onClick={() => { const m = { ...s.brandOpening, [o.brand]: { ...s.brandOpening[o.brand] } }; delete m[o.brand]![o.branch]; upd({ brandOpening: m }); }}>×</button></td></tr>)}
-                  {!openings.length && <tr><td colSpan={4} className="muted">{find ? 'Không có dòng khớp.' : 'Chưa khai — chọn nhãn, chi nhánh, số dư rồi bấm Thêm; nhiều dòng thì Nhập Excel.'}</td></tr>}
+                  {!openings.length && <tr><td colSpan={4} className="muted">{find ? 'Không có dòng khớp.' : 'Chưa thiết lập — chọn nhãn, chi nhánh, số dư rồi bấm Thêm; nhiều dòng thì Nhập Excel.'}</td></tr>}
                 </tbody></table>
               </div>
             </div>
@@ -113,7 +113,7 @@ export function CaiDatMuaPage() {
               <label className="row" style={{ gap: 6, alignItems: 'center', marginTop: 8 }} title="Quy trình: khai mã + giá của NCC → đơn đặt (duyệt, giữ hạn mức) → phiếu nhập lập từ đơn"><input type="checkbox" checked={Boolean(s.requireOrder)} onChange={(e) => upd({ requireOrder: e.target.checked })} /> Phiếu nhập mua phải lập từ đơn đặt đã duyệt (bật: chặn duyệt phiếu nhập không theo đơn; tắt: chỉ cảnh báo vàng)</label>
               <label className="row" style={{ gap: 6, alignItems: 'center', marginTop: 8 }} title="Phiếu nhập nhận nhiều hơn phần còn lại của đơn đặt, hoặc có mã không có trong đơn"><input type="checkbox" checked={Boolean(s.blockOverOrder)} onChange={(e) => upd({ blockOverOrder: e.target.checked })} /> Không cho nhập vượt số lượng đơn đặt (bật: chặn duyệt; tắt: chỉ cảnh báo vàng)</label>
               {/* [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.3 tài liệu 30: kiểm soát 3 mức cho quy tắc nội bộ — một bảng thay các công tắc riêng (đóng góp) */}
-              <table className="mh-mini" style={{ marginTop: 10, width: '100%' }} title="Không kiểm: bỏ qua. Cảnh báo: hiện ở Kiểm tra của phiếu + ghi nhật ký kiểm. Chặn duyệt: phiếu vẫn lưu Nháp nhưng không duyệt được. Quyền, kho, bút toán, hiệu lực hợp đồng luôn kiểm — không tắt được">
+              <table className="mh-mini" style={{ marginTop: 10, width: '100%' }} title="Không kiểm soát: bỏ qua. Cảnh báo: hiển thị tại Kiểm tra của chứng từ và ghi nhật ký kiểm soát. Chặn phê duyệt: chứng từ vẫn lưu Nháp nhưng không phê duyệt được. Quyền, kho, bút toán, hiệu lực hợp đồng luôn kiểm — không tắt được">
                 <thead><tr><th>Quy tắc kiểm soát</th><th style={{ width: 130 }}>Mức</th></tr></thead>
                 <tbody>{Object.entries(s.controlRules ?? {}).map(([k, l]) => (
                   <tr key={k}><td>{l}</td><td><select className="select input" value={s.controls?.[k] ?? 'warn'} onChange={(e) => upd({ controls: { ...(s.controls ?? {}), [k]: e.target.value } })}>

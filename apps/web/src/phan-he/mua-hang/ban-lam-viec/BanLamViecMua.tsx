@@ -24,7 +24,7 @@ interface Todo { items: TodoItem[] }
 const NGAN: Record<string, string> = {
   ncc_no_tax: 'NCC chưa có MST', ncc_dup_tax: 'trùng MST',
   contract_expiring: 'HĐ sắp hết hạn', contract_no_price: 'HĐ chưa có giá',
-  credit_over: 'vượt hạn mức', order_pending: 'chờ duyệt', order_no_contract: 'không theo hợp đồng', price_diff: 'lệch giá hợp đồng', blocked: 'bị chặn duyệt',
+  credit_over: 'vượt hạn mức', order_pending: 'chờ duyệt', order_no_contract: 'ngoài hợp đồng', price_diff: 'lệch giá hợp đồng', blocked: 'bị chặn duyệt',
   orders: 'chưa nhận đủ', outside: 'nhập ngoài đơn', expired: 'lô hết hạn', near: 'lô cận date',
   inv_late: 'quá hạn nhận HĐ', receipt_no_invoice: 'thiếu hoá đơn', inv_wait: 'chờ hoá đơn', inv_unmatched: 'HĐ chưa nhận mã', inv_no_receipt: 'HĐ chưa có phiếu nhập', bridge_stale: 'cầu nối mất liên lạc', costs: 'chi phí chưa phân bổ',
   overdue: 'nợ quá hạn', due: 'đến hạn hôm nay', soon: 'sắp đến hạn',
@@ -35,7 +35,7 @@ const NGAN: Record<string, string> = {
 const BAO_CAO: { label: string; path: string }[] = [
   { label: 'Sổ tổng hợp công nợ phải trả', path: '/bao-cao/cong-no-phai-tra' },
   { label: 'Sổ chi tiết công nợ phải trả', path: '/bao-cao/chi-tiet-thanh-toan' },
-  { label: 'Công nợ theo hợp đồng', path: '/mua-hang/cong-no-hop-dong' },
+  { label: 'Công nợ phải trả theo hợp đồng', path: '/mua-hang/cong-no-hop-dong' },
   { label: 'Tình hình thực hiện chính sách', path: '/mua-hang/thuc-hien-chinh-sach' },
   { label: 'Tình hình thực hiện hợp đồng', path: '/mua-hang/thuc-hien-hop-dong' },
   { label: 'Tổng hợp mua hàng theo mặt hàng', path: '/mua-hang/tong-hop-mat-hang' },

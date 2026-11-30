@@ -21,6 +21,7 @@ const dmy = (d: string | null | undefined) => (d ? d.slice(0, 10).split('-').rev
 
 function hien(t: Truong | undefined, v: unknown): string {
   if (v === null || v === undefined || v === '') return '—';
+  if (Array.isArray(v)) return !v.length ? '—' : typeof v[0] === 'object' ? (v as { title: string; content: string }[]).map((x) => `${x.title}: ${x.content}`).join('; ') : v.length > 12 ? `${v.length} mã` : v.join(', ');
   if (!t) return String(v);
   if (t.kieu === 'date') return dmy(String(v));
   if (t.kieu === 'bool') return v ? 'Có' : 'Không';
@@ -30,7 +31,7 @@ function hien(t: Truong | undefined, v: unknown): string {
   return String(v);
 }
 
-export function PhuLucHopDong({ contract, coSua, coDuyet }: { contract: ContractRow; coSua: boolean; coDuyet: boolean }) {
+export function PhuLucHopDong({ contract, coSua, coDuyet, gon }: { contract: ContractRow; coSua: boolean; coDuyet: boolean; /** Hiện ở trang Thông tin hợp đồng: chỉ danh sách (điều chỉnh tự lập phụ lục qua nút Điều chỉnh), không nút Lập phụ lục, không đoạn giải thích. */ gon?: boolean }) {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['mua-hang', 'contract-appendices', contract.code], queryFn: () => api.get<DuLieu>(`${P}/contracts/appendices`, { code: contract.code }) });
   const [mo, setMo] = useState<PhuLuc | 'moi' | null>(null);
@@ -53,32 +54,34 @@ export function PhuLucHopDong({ contract, coSua, coDuyet }: { contract: Contract
     <div>
       {lyDo.hop}
       <div className="row" style={{ gap: 8, alignItems: 'center', marginBottom: 8 }}>
-        {coSua && <button className="btn btn-primary btn-sm" disabled={!choLap} title={choLap ? 'Điều chỉnh thời hạn, giá trị, thanh toán, điều khoản — có duyệt' : 'Chỉ lập phụ lục cho hợp đồng Đang hiệu lực (hợp đồng nháp thì sửa thẳng)'} onClick={() => setMo('moi')}><Plus size={13} /> Lập phụ lục</button>}
-        <span className="muted" style={{ fontSize: 12 }}>Hợp đồng đã duyệt: thời hạn, giá trị, thanh toán, đổi trả, phạt, giao nhận chỉ điều chỉnh bằng phụ lục. Phụ lục được duyệt thì áp vào hợp đồng; chứng từ đã lập giữ nguyên.</span>
+        {coSua && !gon && <button className="btn btn-primary btn-sm" disabled={!choLap} title={choLap ? 'Điều chỉnh thời hạn, giá trị, thanh toán, điều khoản — có duyệt' : 'Chỉ lập phụ lục cho hợp đồng Đang hiệu lực (hợp đồng nháp thì sửa thẳng)'} onClick={() => setMo('moi')}><Plus size={13} /> Lập phụ lục</button>}
+        {!gon && <span className="muted" style={{ fontSize: 12 }}>Hợp đồng đã duyệt: thời hạn, giá trị, thanh toán, đổi trả, phạt, giao nhận chỉ điều chỉnh bằng phụ lục. Phụ lục được duyệt thì áp vào hợp đồng; chứng từ đã lập giữ nguyên.</span>}
       </div>
       <ErrorBox error={err || null} />
-      <table className="mh-mini" style={{ width: '100%' }}>
-        <thead><tr><th>Số</th><th>Loại điều chỉnh</th><th>Hiệu lực từ</th><th>Thay đổi</th><th>Lý do</th><th>Tình trạng</th><th>Người lập / duyệt</th><th /></tr></thead>
+      {/* [2026-11-30 08:30 AM Nguyễn Văn Thủy] bảng phụ lục gọn 5 cột, không tràn khung (lý do dưới nội dung, người lập / duyệt dưới tình trạng, nút xuống dòng) (đóng góp) */}
+      <div style={{ overflowX: 'auto' }}>
+      <table className="mh-mini" style={{ width: '100%', tableLayout: 'fixed' }}>
+        <thead><tr><th style={{ width: 70 }}>Số</th><th style={{ width: 100 }}>Hiệu lực từ</th><th>Nội dung thay đổi</th><th style={{ width: 200 }}>Tình trạng</th><th style={{ width: 170 }} /></tr></thead>
         <tbody>
           {d.rows.map((p) => (
             <tr key={p.id}>
-              <td className="mono" style={{ whiteSpace: 'nowrap' }}>{p.appendixNo}</td>
-              <td>{d.kinds[p.kind] ?? p.kind}</td>
-              <td style={{ whiteSpace: 'nowrap' }}>{dmy(p.effectiveDate)}</td>
-              <td style={{ fontSize: 12 }}>{p.changes.map((c) => <div key={c.field}><b>{c.label}</b>: {hien(d.fields[c.field], c.old)} → <b>{hien(d.fields[c.field], c.new)}</b></div>)}</td>
-              <td style={{ fontSize: 12 }}>{p.reason}{p.rejectReason && <div className="mh-bad">Từ chối: {p.rejectReason}</div>}{p.cancelReason && <div className="muted">Huỷ: {p.cancelReason}</div>}</td>
-              <td><span className={`badge ${TT[p.status]?.[1] ?? ''}`}>{TT[p.status]?.[0] ?? p.status}</span></td>
-              <td className="muted" style={{ fontSize: 12 }}>{p.createdBy}{p.approvedBy ? ` · duyệt: ${p.approvedBy} ${dmy(p.approvedAt)}` : p.submittedBy ? ` · gửi: ${p.submittedBy}` : ''}</td>
-              <td style={{ whiteSpace: 'nowrap' }}>
-                {p.status === 'draft' && coSua && <><button className="btn btn-xs" onClick={() => setMo(p)}>Sửa</button> <button className="btn btn-xs btn-primary" disabled={lam.isPending} onClick={() => void chuyen(p, 'submit')}>Gửi duyệt</button> <button className="btn btn-xs" onClick={() => void chuyen(p, 'cancel')}>Huỷ</button></>}
-                {p.status === 'pending' && coDuyet && <><button className="btn btn-xs btn-primary" disabled={lam.isPending} onClick={() => void chuyen(p, 'approve')}>Duyệt</button> <button className="btn btn-xs" onClick={() => void chuyen(p, 'reject')}>Từ chối</button></>}
+              <td className="mono">{p.appendixNo}</td>
+              <td>{dmy(p.effectiveDate)}</td>
+              <td style={{ fontSize: 12.5, overflowWrap: 'anywhere' }}>{p.changes.map((c) => <div key={c.field}><b>{c.label}</b>: {hien(d.fields[c.field], c.old)} → <b>{hien(d.fields[c.field], c.new)}</b></div>)}
+                <div className="muted" style={{ marginTop: 2 }}>Lý do: {p.reason}</div>{p.rejectReason && <div className="mh-bad">Từ chối: {p.rejectReason}</div>}{p.cancelReason && <div className="muted">Huỷ: {p.cancelReason}</div>}</td>
+              <td><span className={`badge ${TT[p.status]?.[1] ?? ''}`}>{TT[p.status]?.[0] ?? p.status}</span>
+                <div className="muted" style={{ fontSize: 11.5, marginTop: 2 }}>Lập: {p.createdBy}{p.submittedBy ? ` · gửi: ${p.submittedBy}` : ''}{p.approvedBy ? ` · duyệt: ${p.approvedBy} ${dmy(p.approvedAt)}` : ''}</div></td>
+              <td><div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                {p.status === 'draft' && coSua && <><button className="btn btn-xs btn-primary" disabled={lam.isPending} onClick={() => void chuyen(p, 'submit')}>Gửi duyệt</button><button className="btn btn-xs" onClick={() => setMo(p)}>Sửa</button><button className="btn btn-xs" onClick={() => void chuyen(p, 'cancel')}>Huỷ</button></>}
+                {p.status === 'pending' && coDuyet && <><button className="btn btn-xs btn-primary" disabled={lam.isPending} onClick={() => void chuyen(p, 'approve')}>Phê duyệt</button><button className="btn btn-xs" onClick={() => void chuyen(p, 'reject')}>Từ chối</button></>}
                 {p.status === 'pending' && coSua && !coDuyet && <button className="btn btn-xs" onClick={() => void chuyen(p, 'cancel')}>Huỷ</button>}
-              </td>
+              </div></td>
             </tr>
           ))}
-          {!d.rows.length && <tr><td colSpan={8} className="muted">Chưa có phụ lục.</td></tr>}
+          {!d.rows.length && <tr><td colSpan={5} className="muted">Chưa có phụ lục.</td></tr>}
         </tbody>
       </table>
+      </div>
       {mo && <PhuLucForm contract={contract} fields={d.fields} kinds={d.kinds} value={mo === 'moi' ? null : mo} onClose={() => setMo(null)} />}
     </div>
   );
@@ -110,7 +113,7 @@ function PhuLucForm({ contract, fields, kinds, value, onClose }: { contract: Con
   const thieu = !lyDo.trim() ? 'Nhập lý do điều chỉnh' : !dong.length ? 'Thêm ít nhất một thay đổi' : !hieuLuc ? 'Nhập ngày hiệu lực' : '';
   return (
     <Modal wide title={value ? `Phụ lục ${value.appendixNo} — hợp đồng ${contract.code}` : `Lập phụ lục — hợp đồng ${contract.code}`} onClose={onClose} helpKey="hop-dong-phu-luc"
-      footer={<>{thieu && <span className="muted" style={{ marginRight: 'auto', fontSize: 12 }}>{thieu}</span>}<button className="btn btn-primary" disabled={Boolean(thieu) || ghi.isPending} title={thieu || undefined} onClick={() => ghi.mutate()}>Ghi nháp</button><button className="btn" onClick={onClose}>Thoát</button></>}>
+      footer={<>{thieu && <span className="muted" style={{ marginRight: 'auto', fontSize: 12 }}>{thieu}</span>}<button className="btn btn-primary" disabled={Boolean(thieu) || ghi.isPending} title={thieu || undefined} onClick={() => ghi.mutate()}>Lưu nháp</button><button className="btn" onClick={onClose}>Thoát</button></>}>
       <ErrorBox error={ghi.error ? errorText(ghi.error) : null} />
       <Field label="Loại điều chỉnh"><select className="select input" value={kind} onChange={(e) => setKind(e.target.value)}>{Object.entries(kinds).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
       <Field label="Hiệu lực từ (*)" tip="Ngày phụ lục bắt đầu áp dụng; chứng từ đã lập trước giữ nguyên"><input className="input" type="date" value={hieuLuc} onChange={(e) => setHieuLuc(e.target.value)} /></Field>

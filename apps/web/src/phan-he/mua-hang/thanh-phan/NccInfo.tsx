@@ -39,13 +39,13 @@ export function NccInfo({ code, showName = true }: { code: string; showName?: bo
             {row('Nhóm', p.groupCode)}
             {s && <>
               <div className="mh-ncc-pop-sep" />
-              {row('Điều khoản thanh toán', s.term || 'chưa khai')}
-              {row('Hạn mức', s.creditLimit ? `${vnd(s.creditLimit)} · đã dùng ${Math.round((s.creditUsed / s.creditLimit) * 100)}%` : 'chưa khai')}
+              {row('Điều khoản thanh toán', s.term || 'chưa thiết lập')}
+              {row('Hạn mức', s.creditLimit ? `${vnd(s.creditLimit)} · đã dùng ${Math.round((s.creditUsed / s.creditLimit) * 100)}%` : 'chưa thiết lập')}
               {row('Nợ phải trả', vnd(s.debt))}{s.overdue > 0 ? row('Quá hạn', vnd(s.overdue)) : null}
               {row('Hợp đồng', s.contractNo ? `${s.contractNo}${s.contractTo ? ` · đến ${dmy(s.contractTo)}` : ''}` : '')}
               {row('Nhập gần nhất', dmy(s.lastReceipt))}
             </>}
-            <Link className="btn btn-xs btn-primary" style={{ marginTop: 6 }} to={`/mua-hang/nha-cung-cap/${encodeURIComponent(code)}`} onClick={() => setOpen(false)}>Mở hồ sơ NCC →</Link>
+            <Link className="btn btn-xs btn-primary" style={{ marginTop: 6 }} to={`/danh-muc/nha-cung-cap?ma=${encodeURIComponent(code)}`} onClick={() => setOpen(false)}>Mở hồ sơ nhà cung cấp →</Link>
           </>}
         </div>
       )}

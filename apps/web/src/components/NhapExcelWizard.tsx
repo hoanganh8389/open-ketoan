@@ -181,7 +181,7 @@ export function NhapExcelWizard({ loai, onClose }: { loai: NhapLoai; onClose: ()
             onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
             onDrop={(e) => { e.preventDefault(); setDrag(false); const f = e.dataTransfer.files?.[0]; if (f) void pick(f); }}>
             <FileSpreadsheet size={34} />
-            <div><b>{book ? book.name : 'Kéo thả tệp Excel vào đây'}</b><small>{book ? `${rows.length.toLocaleString('vi-VN')} dòng dữ liệu · bấm để chọn tệp khác` : 'hoặc bấm để chọn tệp (.xlsx, .xls, .csv)'}</small></div>
+            <div><b>{book ? book.name : 'Kéo thả tệp Excel vào đây'}</b><small>{book ? `${rows.length.toLocaleString('vi-VN')} dòng dữ liệu · chọn để chọn tệp khác` : 'hoặc bấm để chọn tệp (.xlsx, .xls, .csv)'}</small></div>
           </div>
           <input ref={input} type="file" accept=".xlsx,.xls,.csv" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void pick(f); e.target.value = ''; }} />
           <div className="nx-row">

@@ -35,7 +35,7 @@ function toGiftTable(v: Policy): Policy {
   return { ...v, scope: { ...v.scope, sku: undefined }, rule: { splitIntoCost: Boolean(v.rule.splitIntoCost), items: giftItemsOf(v) } };
 }
 
-export function PolicyForm({ value, all, kinds = ALL_KINDS, lockPartner, lockContract, onClose, onSaved }: { value: Policy; all: Policy[]; kinds?: PolicyKind[]; lockPartner?: boolean; /** Mở từ khung hợp đồng: hợp đồng khoá sẵn (kể cả "không theo hợp đồng"). */ lockContract?: boolean; onClose: () => void; onSaved: (code: string, stay?: boolean) => void }) {
+export function PolicyForm({ value, all, kinds = ALL_KINDS, lockPartner, lockContract, onClose, onSaved }: { value: Policy; all: Policy[]; kinds?: PolicyKind[]; lockPartner?: boolean; /** Mở từ khung hợp đồng: hợp đồng khoá sẵn (kể cả "ngoài hợp đồng"). */ lockContract?: boolean; onClose: () => void; onSaved: (code: string, stay?: boolean) => void }) {
   const isNew = value.id.startsWith('new-');
   const tt = useThaoTac('mua-hang.chinh-sach'); // [2026-11-13 08:00 PM kiennt] NT-HT-003 — nút Ghi theo thao tác "them" / "sua" của màn MH04 (đóng góp)
   const names = useNames();
@@ -106,16 +106,16 @@ export function PolicyForm({ value, all, kinds = ALL_KINDS, lockPartner, lockCon
       <Field label={REBATE_KINDS.includes(p.kind) ? 'Ký với nhà cung cấp (trống = mọi NCC)' : 'Nhà cung cấp (trống = áp cho mọi NCC)'} full>
         {lockPartner ? <div className="input" style={{ background: 'var(--surface-2, #f4f6f9)' }}><b className="mono">{p.scope.partnerCode}</b> {names.partnerName(p.scope.partnerCode ?? '')}</div> : <PartnerPicker kind="supplier" activeOnly value={p.scope.partnerCode ?? ''} onChange={(c) => setScope('partnerCode', c)} />}
       </Field>
-      {p.scope.partnerCode && lockContract && <Field full label="Thuộc hợp đồng"><div className="input" style={{ background: 'var(--surface-2, #f4f6f9)' }}>{p.scope.contractCode ? <b className="mono">{p.scope.contractCode}</b> : 'Không theo hợp đồng'}</div></Field>}
+      {p.scope.partnerCode && lockContract && <Field full label="Thuộc hợp đồng"><div className="input" style={{ background: 'var(--surface-2, #f4f6f9)' }}>{p.scope.contractCode ? <b className="mono">{p.scope.contractCode}</b> : 'Giao dịch ngoài hợp đồng'}</div></Field>}
       {p.scope.partnerCode && !lockContract && <Field full label="Thuộc hợp đồng" tip="Chính sách ghi trong hợp đồng mua nào (để xem cùng hợp đồng, đối chiếu, thanh lý). Trống = chính sách chung của NCC. Cách áp vào phiếu không đổi">
         <select className="select input" value={p.scope.contractCode ?? ''} onChange={(e) => { hdTouched.current = true; const c = contracts.find((x) => x.code === e.target.value); upd({ ...p, scope: { ...p.scope, contractCode: e.target.value || undefined }, ...(c && isNew ? { validFrom: c.startDate ?? p.validFrom, validTo: c.endDate ?? p.validTo } : {}) }); }}>
-          <option value="">— không theo hợp đồng —</option>
+          <option value="">— ngoài hợp đồng —</option>
           {contracts.filter((c) => c.status !== 'liquidated' || c.code === p.scope.contractCode).map((c) => <option key={c.code} value={c.code}>{c.code} · {c.statusText}</option>)}
         </select>
         {/* [2026-11-25 Nguyễn Văn Thủy] nút + thêm hợp đồng ngay tại đây (cùng hộp với phiếu mua) (đóng góp) */}
         <button type="button" className="btn btn-xs" style={{ marginTop: 3 }} title="Thêm hợp đồng mua mới với NCC này" onClick={() => setThemHd(true)}>+ Thêm hợp đồng</button>
         {themHd && <ThemHopDongNhanh partnerCode={p.scope.partnerCode} onClose={() => setThemHd(false)} onSaved={(c) => { setThemHd(false); hdTouched.current = true; upd({ ...p, scope: { ...p.scope, contractCode: c } }); }} />}
-        {isNew && p.scope.contractCode && !hdTouched.current && <div className="muted" style={{ fontSize: 11.5, marginTop: 2 }}>Tự chọn hợp đồng đang hiệu lực của NCC — chương trình ngoài hợp đồng thì chọn "không theo hợp đồng"</div>}
+        {isNew && p.scope.contractCode && !hdTouched.current && <div className="muted" style={{ fontSize: 11.5, marginTop: 2 }}>Tự chọn hợp đồng đang hiệu lực của NCC — chương trình ngoài hợp đồng thì chọn "ngoài hợp đồng"</div>}
       </Field>}
       <Field label="Loại chính sách" full>
         <select className="select input" value={p.kind} onChange={(e) => { const k = e.target.value as PolicyKind; upd({ ...p, kind: k, rule: TEMPLATES[k]?.[0]?.rule ? { ...TEMPLATES[k][0]!.rule } : defaultRule(k) }); }}>{kinds.map((k) => <option key={k} value={k}>{POLICY_LABEL[k]}</option>)}</select>
@@ -157,7 +157,7 @@ export function PolicyForm({ value, all, kinds = ALL_KINDS, lockPartner, lockCon
         <option value="">— không —</option>
         {(programKinds.data ?? []).filter((k) => k.side !== 'sale' && k.isActive).map((k) => <option key={k.code} value={k.code}>{k.code} — {k.name}</option>)}
       </select></Field>}
-      <Field label="Trạng thái"><select className="select input" value={p.isActive ? '1' : '0'} onChange={(e) => setP({ ...p, isActive: e.target.value === '1' })}><option value="1">Đang áp</option><option value="0">Tắt</option></select></Field>
+      <Field label="Trạng thái"><select className="select input" value={p.isActive ? '1' : '0'} onChange={(e) => setP({ ...p, isActive: e.target.value === '1' })}><option value="1">Đang áp dụng</option><option value="0">Tắt</option></select></Field>
       {!isNew && <Field label="Nội dung đổi thì áp cho chứng từ từ ngày (phiếu trước ngày này giữ bản cũ)"><input className="input" type="date" value={effectiveFrom} onChange={(e) => setEffectiveFrom(e.target.value)} /></Field>}
       {!isNew && <Field label={`Lý do đổi${effectiveFrom && effectiveFrom < today() ? ' (bắt buộc khi áp lùi về trước hôm nay)' : ''}`}><input className="input" value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} /></Field>}
       {!isNew && <PhienBan id={value.id} />}

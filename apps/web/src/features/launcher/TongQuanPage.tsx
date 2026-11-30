@@ -1,7 +1,7 @@
 // [2026-11-06 02:10 AM Nguyễn Văn Thủy] MENU — Tổng quan thành bảng điều hành: truy cập nhanh, tình hình tài chính, banner, lịch việc (đóng góp)
 /**
  * TỔNG QUAN (/): bảng điều hành, không lặp lại menu.
- *  - Truy cập nhanh: thẻ Phân hệ (nhóm việc, icon gọn) và thẻ Hay dùng (tự nhớ theo số lần mở màn).
+ *  - Truy cập nhanh: thẻ Phân hệ (nhóm việc, icon gọn) và thẻ Thường dùng (tự nhớ theo số lần mở màn).
  *  - Tình hình tài chính: số thật lấy từ báo cáo. Tiền, phải thu, phải trả từ cân đối phát sinh; doanh thu, chi phí, lợi nhuận từ B02-DN.
  *  - Lịch: ngày có việc có chấm. Việc có ngày là đợt phải trả NCC và việc cuối tháng; ngày hôm nay kèm việc cần làm của thanh mép phải.
  * Số liệu chưa có quyền xem thì hiện "—", không chặn các phần khác của trang.
@@ -42,7 +42,7 @@ function TruyCapNhanh() {
         <h3>Truy cập nhanh</h3>
         <div className="tq-seg" role="tablist">
           <button role="tab" aria-selected={the === 'nhom'} className={the === 'nhom' ? 'on' : ''} onClick={() => setThe('nhom')}>Phân hệ</button>
-          <button role="tab" aria-selected={the === 'hay'} className={the === 'hay' ? 'on' : ''} title="Màn đã ghim, rồi tới màn bạn mở nhiều nhất trên máy này" onClick={() => setThe('hay')}>Hay dùng</button>
+          <button role="tab" aria-selected={the === 'hay'} className={the === 'hay' ? 'on' : ''} title="Màn đã ghim, rồi tới màn bạn mở nhiều nhất trên máy này" onClick={() => setThe('hay')}>Thường dùng</button>
         </div>
       </div>
       {the === 'nhom' ? (

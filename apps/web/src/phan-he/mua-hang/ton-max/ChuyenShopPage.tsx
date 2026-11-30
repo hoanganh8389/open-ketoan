@@ -42,7 +42,7 @@ export function ChuyenShopPage() {
   const seg = <div className="tm-sign"><button className={tab === 'suggest' ? 'on' : ''} onClick={() => setTab('suggest')}>Đề xuất chuyển</button><button className={tab === 'list' ? 'on' : ''} onClick={() => setTab('list')}>Đề nghị đã chốt</button></div>;
   return (
     <>
-      <PageHeader title="Chuyển hàng xuống shop" code="MH19" helpKey="mua-hang-chuyen-shop" subtitle="Tự tính shop nào thiếu bao nhiêu so với tồn max (trừ hàng đang đi đường), làm tròn theo thùng, không vượt tồn kho — chốt thành đề nghị cho kho lên phiếu chuyển" />
+      <PageHeader title="Điều chuyển hàng về cửa hàng" code="MH19" helpKey="mua-hang-chuyen-shop" subtitle="Tự tính shop nào thiếu bao nhiêu so với tồn max (trừ hàng đang đi đường), làm tròn theo thùng, không vượt tồn kho — chốt thành đề nghị cho kho lên phiếu chuyển" />
       <FilterLayout filters={<>
         {tab === 'list' && <DateRange from={from} to={to} remember={false} onChange={(a, b) => { setFrom(a); setTo(b); }} />}
         <BranchSelect value={cn.value} onChange={cn.onChange} />
@@ -188,7 +188,7 @@ function DeXuat({ parent, seg, onDone }: { parent: string; seg: ReactNode; onDon
       <ErrorBox error={q.error ? errorText(q.error) : null} />
       {q.isLoading ? <Loading /> : <div className="tm-grid"><DataGrid rows={rows} columns={cols} rowKey={(r) => r._key} storageKey="chuyen-shop-de-xuat" exportRef={exportRef} exportName={`de-xuat-chuyen-${parent}${curKho ? `-${curKho}` : ''}-${today()}`}
         rowKind={(r) => (r._group ? 'group' : 'data')} groupLabel={(r) => <b>{r.shopCode} · {r.shopName} <span className="muted" style={{ fontWeight: 400 }}>→ kho {r.toWarehouse}</span></b>}
-        emptyText="Không shop nào thiếu hàng so với tồn max (hoặc chưa khai max cho shop — mở Tồn max MH16)." /></div>}
+        emptyText="Không shop nào thiếu hàng so với tồn max (hoặc chưa thiết lập max cho shop — mở Tồn max MH16)." /></div>}
     </>
   );
 }

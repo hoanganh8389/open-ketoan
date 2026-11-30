@@ -66,7 +66,7 @@ export function ChiTietChinhSachPage() {
   const names = useNames();
   const [kind, setKind] = useState<PolicyKind | ''>('');
   const [partner, setPartner] = useState('');
-  const [state, setState] = useState('Đang áp');
+  const [state, setState] = useState('Đang áp dụng');
   const [editing, setEditing] = useState<Policy | null>(null);
   /** Tổng hợp = mỗi chính sách một dòng (mặc định); chi tiết = trải từng dòng ưu đãi. */
   const [chiTiet, setChiTiet] = useState(false);
@@ -92,7 +92,7 @@ export function ChiTietChinhSachPage() {
     }
     return m;
   }, [data, tu, den]);
-  const stateOf = (p: Policy) => (!p.isActive ? 'Tắt' : p.validTo && p.validTo < now ? 'Hết hiệu lực' : p.validFrom && p.validFrom > now ? 'Chưa tới hiệu lực' : 'Đang áp');
+  const stateOf = (p: Policy) => (!p.isActive ? 'Tắt' : p.validTo && p.validTo < now ? 'Hết hiệu lực' : p.validFrom && p.validFrom > now ? 'Chưa tới hiệu lực' : 'Đang áp dụng');
   const rows: Row[] = useMemo(() => {
     const out: Row[] = [];
     let stt = 0;
@@ -123,7 +123,7 @@ export function ChiTietChinhSachPage() {
 
   const columns: Column<Row>[] = [
     { key: 'stt', header: 'STT', type: 'number', width: 55 },
-    { key: 'partnerCode', header: 'Mã NCC', type: 'code', width: 100, value: (r) => r.p.scope.partnerCode ?? '', render: (r) => r.p.scope.partnerCode ? <Link to={`/mua-hang/nha-cung-cap/${encodeURIComponent(r.p.scope.partnerCode)}`}>{r.p.scope.partnerCode}</Link> : <span className="muted">Mọi NCC</span> },
+    { key: 'partnerCode', header: 'Mã NCC', type: 'code', width: 100, value: (r) => r.p.scope.partnerCode ?? '', render: (r) => r.p.scope.partnerCode ? <Link to={`/danh-muc/nha-cung-cap?ma=${encodeURIComponent(r.p.scope.partnerCode)}`}>{r.p.scope.partnerCode}</Link> : <span className="muted">Mọi NCC</span> },
     { key: 'partnerName', header: 'Tên NCC', width: 170, value: (r) => (r.p.scope.partnerCode ? names.partnerName(r.p.scope.partnerCode) : ''), render: (r) => (r.p.scope.partnerCode ? <span title={names.partnerName(r.p.scope.partnerCode)}>{names.partnerName(r.p.scope.partnerCode)}</span> : null) },
     { key: 'code', header: 'Mã chính sách', type: 'code', width: 150, value: (r) => r.p.code },
     { key: 'kind', header: 'Loại chính sách', width: 170, value: (r) => POLICY_LABEL[r.p.kind] },
@@ -149,7 +149,7 @@ export function ChiTietChinhSachPage() {
     { key: 'conNhan', header: 'Còn phải nhận', type: 'money', width: 120, sum: true, title: 'Được hưởng − đã nhận (gồm phần tạm tính chưa lập phiếu thưởng)', value: (r) => { const x = thucHien.get(r.p.code); return r.line === 1 && x ? Math.max(0, Math.round(x.entitled - x.received)) : ''; } },
     { key: 'validFrom', header: 'Hiệu lực từ', width: 90, value: (r) => dmy(r.p.validFrom) },
     { key: 'validTo', header: 'Đến', width: 90, value: (r) => dmy(r.p.validTo) },
-    { key: 'state', header: 'Trạng thái', width: 110, render: (r) => <span className={`badge ${r.state === 'Đang áp' ? 'badge-ok' : r.state === 'Hết hiệu lực' ? 'badge-warn' : 'badge-gray'}`}>{r.state}</span>, value: (r) => r.state },
+    { key: 'state', header: 'Trạng thái', width: 110, render: (r) => <span className={`badge ${r.state === 'Đang áp dụng' ? 'badge-ok' : r.state === 'Hết hiệu lực' ? 'badge-warn' : 'badge-gray'}`}>{r.state}</span>, value: (r) => r.state },
     { key: 'createdBy', hidden: true, header: 'Người tạo', width: 110, value: (r) => r.p.createdBy ?? '' },
     { key: 'createdAt', hidden: true, header: 'Ngày giờ tạo', width: 140, value: (r) => (r.p.createdAt ? new Date(r.p.createdAt).toLocaleString('vi-VN', { hour12: false }) : '') },
   ];
@@ -164,17 +164,17 @@ export function ChiTietChinhSachPage() {
           <label className="row" style={{ gap: 4, alignItems: 'center' }} title="Kỳ tính số đơn đặt, doanh số, quyền lợi">Từ <input type="date" className="input" value={tu} onChange={(e) => setTu(e.target.value || tu)} /> đến <input type="date" className="input" value={den} onChange={(e) => setDen(e.target.value || den)} /></label>
           <div style={{ width: 260 }}><PartnerPicker kind="supplier" value={partner} onChange={setPartner} placeholder="Lọc theo nhà cung cấp" /></div>
           <select className="select input" style={{ width: 230 }} value={kind} onChange={(e) => setKind(e.target.value as PolicyKind | '')}><option value="">Mọi loại chính sách</option>{ALL_KINDS.map((k) => <option key={k} value={k}>{POLICY_LABEL[k]}</option>)}</select>
-          <select className="select input" style={{ width: 170 }} value={state} onChange={(e) => setState(e.target.value)}><option value="">Mọi trạng thái</option><option>Đang áp</option><option>Hết hiệu lực</option><option>Chưa tới hiệu lực</option><option>Tắt</option></select>
+          <select className="select input" style={{ width: 170 }} value={state} onChange={(e) => setState(e.target.value)}><option value="">Mọi trạng thái</option><option>Đang áp dụng</option><option>Hết hiệu lực</option><option>Chưa tới hiệu lực</option><option>Tắt</option></select>
           <div className="row" style={{ gap: 0 }} role="group" title="Tổng hợp: mỗi chính sách một dòng kèm số thực hiện · Chi tiết: trải từng mã / bậc / chi nhánh">
             <button type="button" className={`btn btn-sm${chiTiet ? '' : ' btn-primary'}`} onClick={() => setChiTiet(false)}>Tổng hợp</button>
             <button type="button" className={`btn btn-sm${chiTiet ? ' btn-primary' : ''}`} onClick={() => setChiTiet(true)}>Chi tiết từng dòng</button>
           </div>
-          <span className="muted" style={{ fontSize: 12 }}>{policies} chính sách{chiTiet ? ` · ${rows.length.toLocaleString('vi-VN')} dòng ưu đãi` : ''} · bấm đúp một dòng để mở chính sách · khai báo / sửa ở <Link to="/mua-hang/chinh-sach">Chính sách mua hàng (MH04)</Link></span>
+          <span className="muted" style={{ fontSize: 12 }}>{policies} chính sách{chiTiet ? ` · ${rows.length.toLocaleString('vi-VN')} dòng ưu đãi` : ''} · nhấp đúp vào dòng để mở chính sách · khai báo / sửa ở <Link to="/mua-hang/chinh-sach">Chính sách mua hàng (MH04)</Link></span>
         </div>
         {isLoading || !data ? <Loading /> : (
           <DataGrid storageKey="mh-chi-tiet-chinh-sach-v3" exportName="bao-cao-chi-tiet-chinh-sach-mua-hang" exportTitle="BÁO CÁO CHI TIẾT CHÍNH SÁCH MUA HÀNG"
             rows={rows} rowKey={(r) => r.key} columns={columns} onRowDoubleClick={(r) => setEditing(r.p)} groupable
-            rowClassName={(r) => (r.state === 'Đang áp' ? '' : 'muted')} footerLabel="Cộng" emptyText="Chưa có chính sách khớp bộ lọc" />
+            rowClassName={(r) => (r.state === 'Đang áp dụng' ? '' : 'muted')} footerLabel="Cộng" emptyText="Chưa có chính sách khớp bộ lọc" />
         )}
       </div>
       {editing && <PolicyForm value={editing} all={data?.policies ?? []} onClose={() => setEditing(null)} onSaved={(_code, stay) => { if (!stay) setEditing(null); void refresh(); }} />}

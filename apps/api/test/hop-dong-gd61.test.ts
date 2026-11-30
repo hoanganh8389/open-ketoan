@@ -116,4 +116,18 @@ describe('GĐ6.1 — rà soát kiến trúc hợp đồng', () => {
     expect(rows.every((r: { status: string; paymentTermDays: number; creditLimit: number }) => r.status === 'draft' && r.paymentTermDays === 20 && r.creditLimit === 9_000_000)).toBe(true);
     expect((await call(t, 'POST', '/api/v1/purchase/contract-applications/generate', { contractCode: 'HD-G61-SINH' })).body.data.created).toEqual([]);
   });
+  // [2026-11-30 11:45 AM Nguyễn Văn Thủy] lỡ sinh nhiều đơn vị: huỷ nhanh mọi nháp một lần; đăng ký đã gửi duyệt giữ nguyên (đóng góp)
+  it('huỷ nhanh mọi đăng ký nháp của hợp đồng: chỉ nháp bị huỷ, chờ duyệt giữ nguyên; sinh lại được', async () => {
+    const rows0 = (await call(t, 'GET', '/api/v1/purchase/contract-applications?contractCode=HD-G61-SINH')).body.data.rows as { id: string; branchCode: string }[];
+    const giu = rows0.find((r) => r.branchCode === 'CN01')!;
+    expect((await call(t, 'POST', `/api/v1/purchase/contract-applications/${giu.id}/submit`, { reason: '' })).status).toBeLessThan(300);
+    const h = await call(t, 'POST', '/api/v1/purchase/contract-applications/cancel-drafts', { contractCode: 'HD-G61-SINH', reason: 'Sinh nhầm' });
+    expect(h.status, JSON.stringify(h.body)).toBeLessThan(300);
+    expect(h.body.data.cancelled).toBe(1);
+    const rows = (await call(t, 'GET', '/api/v1/purchase/contract-applications?contractCode=HD-G61-SINH')).body.data.rows as { branchCode: string; status: string; cancelReason: string }[];
+    expect(rows.find((r) => r.branchCode === 'CN01')!.status).toBe('pending');
+    expect(rows.find((r) => r.branchCode === 'CN-G61')!.status).toBe('cancelled');
+    expect(rows.find((r) => r.branchCode === 'CN-G61')!.cancelReason).toBe('Sinh nhầm');
+    expect((await call(t, 'POST', '/api/v1/purchase/contract-applications/cancel-drafts', { contractCode: 'HD-G61-SINH' })).body.data.cancelled).toBe(0);
+  });
 });

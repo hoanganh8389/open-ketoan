@@ -2,7 +2,7 @@
 /**
  * QUY TRÌNH BÁN HÀNG — thẻ "Luồng chi tiết" ở /nhom/ban-hang?xem=chi-tiet. Chỉ khai dữ liệu; khung vẽ ở components/quy-trinh/LuongChiTiet.
  *   7 bước: giá & chính sách → bán hàng (máy POS + phiếu bán) → hoá đơn điện tử → thu tiền → trả / đổi hàng → công nợ phải thu → đối chiếu.
- *   Việc cần làm: Core (/api/v1/ban-hang/viec-can-lam — chứng từ lỗi / chờ, hạn mức chương trình, phải thu quá hạn) + module pos (đơn chờ
+ *   Nghiệp vụ cần xử lý: Core (/api/v1/ban-hang/viec-can-lam — chứng từ lỗi / chờ, hạn mức chương trình, phải thu quá hạn) + module pos (đơn chờ
  *   tiền QR, ca chưa chốt từ hôm trước). Module pos tắt / không có quyền xem → ẩn ô máy POS, không đếm.
  */
 // [2026-11-13 09:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-014: ô Định khoản bán hàng mở khối tài khoản của Cài đặt bán hàng BH17 (đóng góp)

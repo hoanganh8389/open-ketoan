@@ -69,7 +69,7 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
   const usedBySku = useMemo(() => { const m = new Map<string, number>(); for (const l of v.lines) m.set(l.sku, round4((m.get(l.sku) ?? 0) + (l.qty || 0))); return m; }, [v.lines]);
   const over = skus.filter((s) => stock[s] !== undefined && (usedBySku.get(s) ?? 0) > stock[s]!);
   // [2026-11-27 kiennt] NT-KHO-003 — công tắc bizcity.kho.negative_stock (HT13): block = không duyệt xuất được khi vượt tồn (máy chủ cũng
-  // chặn — KHO_STOCK_SHORT); allow_warn (mặc định) = hỏi lại như cũ. Ghi nháp không trừ tồn nên vẫn ghi được (đóng góp)
+  // chặn — KHO_STOCK_SHORT); allow_warn (mặc định) = hỏi lại như cũ. Lưu nháp không trừ tồn nên vẫn ghi được (đóng góp)
   const xuatAmQ = useQuery({ queryKey: ['setting', 'bizcity.kho.negative_stock', v.docDate], staleTime: 60_000,
     queryFn: () => api.get<{ value: unknown }>('/api/v1/settings/values/bizcity.kho.negative_stock', { date: v.docDate || undefined }) });
   const chanXuatAm = xuatAmQ.data?.value === 'block';
@@ -153,7 +153,7 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
 
   const save = (close: boolean, mode?: 'draft' | 'ship') => {
     const duyetXuat = draftLike && (mode ?? 'ship') === 'ship';
-    if (chanMsg && duyetXuat) { window.alert(`${chanMsg}.\nSửa số lượng, hoặc Ghi nháp rồi nhập / chuyển hàng vào kho xuất trước.`); return; }
+    if (chanMsg && duyetXuat) { window.alert(`${chanMsg}.\nSửa số lượng, hoặc Lưu nháp rồi nhập / chuyển hàng vào kho xuất trước.`); return; }
     if (over.length && !chanXuatAm && !window.confirm(`Vượt tồn ở kho xuất: ${over.map((s) => `${s} (cần ${qtyText(usedBySku.get(s))}, tồn ${qtyText(stock[s])})`).join(', ')}.\nVẫn ghi phiếu?`)) return;
     onSave({
       docNo: v.docNo, docDate: v.docDate, fromBranchCode: v.fromBranchCode, fromWarehouse: v.fromWarehouse, toBranchCode: v.toBranchCode, toWarehouse: v.toWarehouse,
@@ -171,7 +171,7 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
       footer={<>
         {!isNew && <span data-view-ok style={{ marginRight: 'auto' }}><PrintButton screen="KHO01" templates={TRADE_TEMPLATES.transfer!} title="In phiếu theo nội dung đã ghi (sửa xong bấm Ghi rồi mới in)" getDocs={() => [toPrintDoc(value)]} /></span>}
         {draftLike && !readOnly && <>
-          <button className="btn" disabled={saving || problems.length > 0} title={problems.join('; ') || 'Ghi nháp: chưa trừ tồn, chưa vào sổ, sửa thoải mái'} onClick={() => save(false, 'draft')}>Ghi nháp</button>
+          <button className="btn" disabled={saving || problems.length > 0} title={problems.join('; ') || 'Lưu nháp: chưa trừ tồn, chưa vào sổ, sửa thoải mái'} onClick={() => save(false, 'draft')}>Lưu nháp</button>
           <button className="btn btn-primary" disabled={saving || problems.length > 0 || Boolean(chanMsg)} title={problems.join('; ') || chanMsg || 'Ghi và duyệt xuất: trừ tồn bên chuyển, ghi sổ đầu xuất (Ctrl+S)'} onClick={() => save(false, 'ship')}>Ghi và duyệt xuất</button>
         </>}
         {adj && <>
@@ -192,7 +192,7 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
       </>}>
       <div className="full row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <span className="muted" style={{ fontSize: 12 }}>
-          {draftLike ? 'Ghi nháp: chưa trừ tồn. Ghi và duyệt xuất: tồn bên chuyển giảm ngay.' : value.status === 'shipped' ? `Đã xuất ${viDate(value.docDate)}, chờ thủ kho nhập xác nhận.` : value.status === 'received' ? `Đã nhận ${viDate(value.receivedDate)}${value.receivedBy ? ` · ${value.receivedBy}` : ''}${value.receivedNote ? ` · ${value.receivedNote}` : ''}.` : value.receivedNote || ''}
+          {draftLike ? 'Lưu nháp: chưa trừ tồn. Ghi và duyệt xuất: tồn bên chuyển giảm ngay.' : value.status === 'shipped' ? `Đã xuất ${viDate(value.docDate)}, chờ thủ kho nhập xác nhận.` : value.status === 'received' ? `Đã nhận ${viDate(value.receivedDate)}${value.receivedBy ? ` · ${value.receivedBy}` : ''}${value.receivedNote ? ` · ${value.receivedNote}` : ''}.` : value.receivedNote || ''}
         </span>
         <button type="button" className="btn btn-sm btn-help" onClick={() => setHelp(true)}>? Hướng dẫn</button>
       </div>
@@ -305,7 +305,7 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
         </tbody></table>
       </div>}
       {problems.length > 0 && !readOnly && <div className="full muted" style={{ fontSize: 12 }}>Chưa ghi được: {problems.join(' · ')}</div>}
-      {chanMsg && draftLike && !readOnly && <div className="full alert alert-bad" style={{ fontSize: 12.5, margin: 0 }}>Chưa duyệt xuất được — {chanMsg}. Sửa số lượng, hoặc <b>Ghi nháp</b> rồi nhập / chuyển hàng vào kho xuất trước.</div>}
+      {chanMsg && draftLike && !readOnly && <div className="full alert alert-bad" style={{ fontSize: 12.5, margin: 0 }}>Chưa duyệt xuất được — {chanMsg}. Sửa số lượng, hoặc <b>Lưu nháp</b> rồi nhập / chuyển hàng vào kho xuất trước.</div>}
       {Boolean(error) && <div className="alert alert-bad full">{errorText(error)}</div>}
       {paste !== null && <DanExcel onCancel={() => setPaste(null)} onOk={(t) => void onPaste(t)} />}
     </Modal>

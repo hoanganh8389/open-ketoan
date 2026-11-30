@@ -318,6 +318,8 @@ table.grid tfoot td { position: sticky; bottom: 0; background: #f1f5f9; font-wei
 .modal-x { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 30px; height: 30px; border: 0; border-radius: 6px; background: transparent; color: var(--ink-500, #64748b); font-size: 16px; cursor: pointer; }
 .modal-x:hover { background: var(--surface-2, #eef1f5); color: var(--ink-900, #0f172a); }
 .modal-body { padding: 16px 18px; overflow: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+/* [2026-11-30 05:30 AM Nguyễn Văn Thủy] hộp thoại mặc định đủ cao (ô chọn dạng cây / danh sách thả xuống không bị cắt); nội dung ít thì dồn lên trên (đóng góp) */
+.modal-body { min-height: min(460px, 62vh); align-content: start; }
 .modal-body .full { grid-column: 1 / -1; }
 /* Hàng thẻ trong hộp thoại có thanh cuộn ngang: lưới cuộn dọc ép cao về 0 khi nội dung dài — giữ đủ cao. */
 .modal-body > .tabs { min-height: 40px; flex: none; align-items: center; }

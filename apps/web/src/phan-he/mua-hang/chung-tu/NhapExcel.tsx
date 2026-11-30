@@ -78,7 +78,7 @@ export function NhapExcel({ data, partnerCode = '', onClose, onDone }: { data: M
     const b = r.branchCode || branch;
     if (r.error || !r.warehouseCode || !b || !hier.data) return r;
     const ws = whsOf(b);
-    return ws.some((w) => w.code === r.warehouseCode) ? r : { ...r, error: `Kho ${r.warehouseCode} không thuộc chi nhánh ${b}${ws.length ? ` (có: ${ws.map((w) => w.code).join(', ')})` : ' — chi nhánh chưa khai kho'}` };
+    return ws.some((w) => w.code === r.warehouseCode) ? r : { ...r, error: `Kho ${r.warehouseCode} không thuộc chi nhánh ${b}${ws.length ? ` (có: ${ws.map((w) => w.code).join(', ')})` : ' — chi nhánh chưa thiết lập kho'}` };
   });
   const missingSku = rows.filter((r) => !cat.has(r.sku));
   const noPartner = rows.some((r) => !r.partnerCode) && !partner;

@@ -101,7 +101,7 @@ export function TonKhoTheoMatHangPage() {
     { key: 'inTransit', header: 'SL đi đường', type: 'qty', width: 100, sum: true, title: 'Đã xuất chuyển đến chi nhánh này nhưng chưa nhận — tính vào kho mặc định của chi nhánh nhận' },
     { key: 'max', header: 'Tồn max', type: 'qty', width: 90, sum: true, title: 'Tồn max khai theo kho (MH16)' },
     { key: 'min', header: 'Tồn min', type: 'qty', width: 90, sum: true },
-    { key: 'need', header: 'SL cần nhập', type: 'qty', width: 110, sum: true, className: 'kb-need', title: '= Tồn max − số lượng. Âm (đỏ) = đang dư so với tồn max; trống = chưa khai tồn max',
+    { key: 'need', header: 'SL cần nhập', type: 'qty', width: 110, sum: true, className: 'kb-need', title: '= Tồn max − số lượng. Âm (đỏ) = đang dư so với tồn max; trống = chưa thiết lập tồn max',
       render: (r) => (r.need === null ? '' : <span style={r.need < 0 ? { color: '#dc2626' } : undefined}>{r.need.toLocaleString('vi-VN', { maximumFractionDigits: 4 })}</span>) },
     { key: 'unit', header: 'ĐVT', width: 70, className: 'kb-unit' },
   ];
