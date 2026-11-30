@@ -31,7 +31,7 @@
 | #803 | `GridColumn` thêm `title?: string`, `DataGrid` gắn làm gợi ý ở ô tiêu đề (giữ câu gợi ý của tra-cuu). | `packages/ui-kit/src/grid.tsx` |
 | #805 | DG-DB-2 bỏ trigger / bảng bị `DROP` ở migration số lớn hơn (xét theo thứ tự số). | `tests/conformance/diagnostics/install.diag.mjs` |
 
-Còn lại của #809: `xlsx` (không có bản vá — việc riêng: thay thư viện hoặc chỉ đọc tệp tin cậy + giới hạn cỡ); `kysely` / `zod` (phá vỡ) đi cùng lõi open-silk 0.8.
+**Đo sau khi nâng (bản chuẩn bị đợt 1, 2026-12-01):** `npm audit` mức cao **9 → 5**; typecheck mọi workspace **đạt** (lần đầu). `@fastify/swagger-ui` 5.2.6 **không** vá `@fastify/static` (cần 6.x — major). Còn lại của #809: `@fastify/swagger-ui` 6 (major — hoặc tắt Swagger UI ở bản chạy thật), `xlsx` (không có bản vá — việc riêng: thay thư viện hoặc chỉ đọc tệp tin cậy + giới hạn cỡ); `kysely` / `zod` (phá vỡ) đi cùng lõi open-silk 0.8.
 
 ### Đợt 2 — lỗi thật (người giữ mã nhận)
 
