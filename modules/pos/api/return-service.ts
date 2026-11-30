@@ -23,7 +23,7 @@ import { releaseUses } from './promo.js';
 import { pointVoucherReturnJournal, returnedPointVoucherNet } from './domain/point-voucher.js';
 import { submitPointVoucherJournal } from './point-voucher.js';
 // [2026-11-30 09:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-073 (G2): đơn giao Không thành → trả hàng không tính hạn trả (đóng góp)
-import { deliveryStatusOf, returnDaysFor } from './delivery.js';
+import { deliveryStatusOf, returnDaysFor } from './delivery.js'; import { shipFeeRefundOf } from './domain/delivery.js'; // [2026-11-30 02:22 PM Võ Hoàng] NGHIEM-THU — NT-BH-074: tiền dòng phí ship của phiếu trả cho sổ điểm (đóng góp)
 
 type Tx = Parameters<Parameters<ActionContext['data']['module']>[0]>[0];
 
@@ -283,7 +283,7 @@ export async function createReturn(ctx: ActionContext, draft: ReturnDraft, opts:
       lineId: l.lineId, sku: l.sku, name: l.name, unitName: l.unitName, unitRatio: l.unitRatio, qty: l.qty, isGift: l.isGift, refund: l.refund,
       condition: l.condition, ...(l.warehouseCode ? { warehouseCode: l.warehouseCode } : {}),
     })),
-    refundTotal: computed.refundTotal, refundMethod: draft.refundMethod, reason: draft.reason, ...(draft.note ? { note: draft.note } : {}),
+    refundTotal: computed.refundTotal, ...shipFeeRefundOf(order.snapshot, computed.lines), refundMethod: draft.refundMethod, reason: draft.reason, ...(draft.note ? { note: draft.note } : {}), // NT-BH-074: shipFeeRefund — module loyalty không hoàn điểm phần phí ship
     flags: { promoReview: false, loyaltyReview: false }, warnings: [] as string[],
     ...(approval ? { approval: {
       id: approval.approval_id, by: approval.decided_by_name ?? approval.decided_by ?? '', at: approval.decided_at?.toISOString() ?? null, note: approval.decision_note ?? '',

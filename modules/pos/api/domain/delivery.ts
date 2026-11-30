@@ -141,3 +141,16 @@ export const parseStaleDays = (v: unknown) => (Number.isInteger(v) && (v as numb
 export const parseFeeSku = (v: unknown) => (typeof v === 'string' && /^\S{1,64}$/.test(v.trim()) ? v.trim() : '');
 
 export type DeliveryLog = { at: string; by: string; byName: string; from: DeliveryStatus | null; to: DeliveryStatus; note?: string; carrier?: string; trackingNo?: string };
+
+// [2026-11-30 02:22 PM Võ Hoàng] NGHIEM-THU — NT-BH-074: phiếu trả ghi kèm tiền dòng phí ship — module loyalty không hoàn điểm phần đó (đóng góp)
+/**
+ * Tiền trả (gồm thuế) của các dòng phí ship trong một phiếu trả của đơn giao — `{ shipFeeRefund }` để gộp vào bản chụp phiếu trả
+ * (sự kiện pos.return.recorded). Mã phí ship lấy ở bản chụp đơn gốc (`delivery.feeSku`, NT-BH-073). Không phải đơn giao / phiếu không có
+ * dòng phí ship → `{}`. Tổng tiền trả của phiếu không đổi: trường này chỉ cho sổ điểm biết phần không mang điểm.
+ */
+export function shipFeeRefundOf(orderSnapshot: unknown, lines: readonly { sku: string; isGift?: boolean; refundNet: number; refundTax: number }[]): { shipFeeRefund?: number } {
+  const feeSku = (orderSnapshot as { delivery?: { feeSku?: string } } | null)?.delivery?.feeSku;
+  if (!feeSku) return {};
+  const amount = lines.filter((l) => l.sku === feeSku && !l.isGift).reduce((t, l) => roundMoney(t + l.refundNet + l.refundTax), 0);
+  return amount > 0 ? { shipFeeRefund: amount } : {};
+}

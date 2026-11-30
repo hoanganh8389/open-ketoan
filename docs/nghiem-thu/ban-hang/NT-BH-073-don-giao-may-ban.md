@@ -108,3 +108,6 @@ Cửa hàng CN01. SUA400 Hộp 324.000 (R08). PHISHIP "Phí ship thu khách" ĐV
 - **Sổ điểm** (module loyalty, khi nhận `pos.order.recorded`): bản chụp đơn giao mang `delivery.feeSku` (module pos ghi kèm); `planEarn` bỏ dòng mang mã này khỏi hàng và tổng tính điểm (tổng đơn `order.total` giữ nguyên cho website). Dòng tích ghi `meta.shipFee`, `meta.earnBase`; hoàn điểm khi trả hàng tính tỉ lệ theo `earnBase` (trả hết hàng, không trả dòng phí ship → hoàn hết điểm). Đơn 648.000 + ship 30.000: bill 64 điểm, sổ 64 (trước sửa 67).
 - **Voucher đổi điểm**: phần chia tiền giảm không rơi vào dòng phí ship (`loyalty.skipLines`). Đơn 648.000 − voucher 50.000 + ship 30.000 = 628.000: dòng phí ship giữ 30.000.
 - Còn lệch nhỏ đã biết: trả RIÊNG dòng phí ship (không trả hàng) vẫn hoàn một ít điểm theo tỉ lệ tiền (module loyalty chỉ nhận tổng tiền trả, không nhận dòng).
+
+<!-- [2026-11-30 02:26 PM Võ Hoàng] NGHIEM-THU — NT-BH-073: lệch nhỏ hoàn điểm khi trả dòng phí ship đã sửa ở NT-BH-074 (đóng góp) -->
+- Lệch trên đã sửa ở [NT-BH-074](NT-BH-074-hoan-diem-bo-phi-ship.md): phiếu trả ghi kèm `shipFeeRefund`, sổ điểm bỏ phần đó trước khi tính tỉ lệ hoàn (trả riêng dòng phí ship → 0 điểm).
