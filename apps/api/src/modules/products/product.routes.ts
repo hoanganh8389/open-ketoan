@@ -35,7 +35,7 @@ import { WARN_ACK_MIN_REASON } from '@ketoan/contracts';
 import { applyItemGate, applyItemGateBulk, itemHints } from './item.hints.js';
 
 const warnAck = z.object({ reason: z.string().trim().min(WARN_ACK_MIN_REASON, `Lý do ít nhất ${WARN_ACK_MIN_REASON} ký tự`).max(500), codes: z.array(z.string().max(32)).max(50).default([]) });
-import { deleteProduct } from '../catalog/catalog.service.js';
+import { deleteProduct, shelfLifeOf } from '../catalog/catalog.service.js';
 import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/platform/core/actions';
 import { quyTac } from '@bizcity/platform/core/quy-tac';
 
@@ -201,6 +201,8 @@ export async function productRoutes(app: FastifyInstance): Promise<void> {
         sendToTax: (p as unknown as { send_to_tax?: boolean }).send_to_tax ?? true, // [2026-11-09 07:30 PM Nguyễn Văn Thủy] PHASE-026 — ô Gửi lên thuế (0093) (đóng góp)
         // [2026-11-27 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-049 (K5): cờ hàng dưới 24 tháng cho màn Khuyến mại cảnh báo NĐ100 (đóng góp)
         isUnder24m: p.is_under_24m,
+        // [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng (cột ẩn sẵn ở DM10, xuất / nhập Excel) (đóng góp)
+        shelfLife: shelfLifeOf(p),
       })), pageMeta(f, Number(total?.n ?? 0)));
     },
   });

@@ -7,6 +7,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Tag } from 'lucide-react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { SHELF_LIFE_UNITS, type ShelfLife } from '@bizcity/mua-hang-domain';
 import { api, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useThemTuDiaChi } from '@/lib/themNhanh';
@@ -36,6 +37,8 @@ interface Product {
   sku: string; name: string; unit: string; postingGroupCode: string | null; createdAt?: string; createdBy?: string; updatedAt?: string; updatedBy?: string;
   brandCode: string | null; industryCode: string | null; groupCode: string | null; typeCode: string | null; isActive: boolean; sourceSystem: string;
   barcode?: string;
+  /** Thời hạn sử dụng (0194). [2026-11-30 11:17 AM kiennt] NT-DM-020 (đóng góp) */
+  shelfLife?: ShelfLife | null;
   /** Nháp (PHASE-024 S024-28): còn lỗi chặn, chưa dùng được trên chứng từ. */
   isDraft?: boolean; draftCodes?: string[];
   note: string; exciseRate: number | null; taxOutCode: string | null; taxInCode: string | null;
@@ -145,6 +148,9 @@ export function ProductsPage() {
     { key: 'unit', header: 'ĐVT', width: 70 },
     // [2026-11-20 kiennt] NT-DM-014 — cột Barcode, ẩn sẵn (bật ở nút Cột; bật thì tệp Xuất có cột này, nhập lại được) (đóng góp)
     { key: 'barcode', header: 'Barcode', type: 'code', width: 140, hidden: true, value: (p) => p.barcode ?? '' },
+    // [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng, ẩn sẵn; bật thì tệp Xuất có 2 cột này, nhập lại được (đóng góp)
+    { key: 'shelfLife', header: 'Thời hạn sử dụng', width: 120, hidden: true, title: 'Khai ở form mặt hàng. Tháng = 30 ngày, năm = 365 ngày — phiếu nhập tự tính hạn dùng', value: (p) => (p.shelfLife ? `${p.shelfLife.value} ${SHELF_LIFE_UNITS[p.shelfLife.unit].label}` : '') },
+    { key: 'shelfLifeBasis', header: 'HSD tính từ', width: 100, hidden: true, title: 'Mốc tính hạn dùng: NSX (ngày sản xuất trên dòng phiếu) hoặc Ngày nhập (ngày phiếu nhập)', value: (p) => (p.shelfLife ? (p.shelfLife.basis === 'mfg' ? 'NSX' : 'Ngày nhập') : '') },
     // [2026-11-12 Nguyễn Văn Thủy] một cột Thuế GTGT (%) thay Mã VAT ra / vào, TTĐB (đóng góp)
     { key: 'taxOutCode', header: 'Thuế GTGT (%)', width: 100, title: 'Loại thuế GTGT (dùng chung bán và mua — NT-DM-012)', value: (p) => ({ KCT: 'KCT', '0': '0%', '5': '5%', '8': '8%', '10': '10%', KKKN: 'KKKN', R00K: 'KCT', R00: '0%', R05: '5%', R08: '8%', R10: '10%' } as Record<string, string>)[p.taxOutCode ?? ''] ?? (p.taxOutCode ?? '') },
     // [2026-11-26 07:20 PM Nguyễn Văn Thủy] DM10 — bỏ hẳn cột 'Nhóm hạch toán (cũ)' khỏi danh sách và nút Cột (tài khoản theo Nhóm hàng / Quy tắc hạch toán ACC41), tránh bật nhầm gây khó hiểu (đóng góp)
