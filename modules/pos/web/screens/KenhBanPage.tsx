@@ -128,11 +128,12 @@ function ChannelForm({ edit, onClose, onDone }: { edit: Channel | null; onClose:
 function ChannelReport() {
   const api = useApi();
   const d = today();
-  const [draft, setDraft] = useState({ from: `${d.slice(0, 8)}01`, to: d, branchCodes: '' });
+  // [2026-11-29 11:59 PM Võ Hoàng] NGHIEM-THU — NT-BH-071: lọc nhóm / loại khách (NK4) — nhóm DM08, thành viên / vãng lai, cá nhân / DN, mới / cũ, hạng lúc mua (đóng góp)
+  const [draft, setDraft] = useState({ from: `${d.slice(0, 8)}01`, to: d, branchCodes: '', groups: '', member: '', ctype: '', newOld: '', tiers: '' });
   const [f, setF] = useState(draft);
   const q = useQuery({
     queryKey: ['pos-kenh-ban', 'bao-cao', f],
-    queryFn: () => api.getPage<ReportRow[]>(`${M}/reports/channels`, Object.fromEntries(Object.entries(f).filter(([, v]) => v))) as Promise<{ data: ReportRow[]; meta?: { byKind?: Record<'online' | 'offline' | 'all', Sums>; phieuBan?: string } }>,
+    queryFn: () => api.getPage<ReportRow[]>(`${M}/reports/channels`, Object.fromEntries(Object.entries(f).filter(([, v]) => v))) as Promise<{ data: ReportRow[]; meta?: { byKind?: Record<'online' | 'offline' | 'all', Sums>; phieuBan?: string; customerFilter?: boolean } }>,
   });
   const k = q.data?.meta?.byKind;
   return (
@@ -141,6 +142,25 @@ function ChannelReport() {
         <Field label="Từ ngày"><input className="input" type="date" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} /></Field>
         <Field label="Đến ngày"><input className="input" type="date" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} /></Field>
         <Field label="Cửa hàng"><BranchCheckList value={draft.branchCodes} onChange={(branchCodes) => setDraft({ ...draft, branchCodes })} /></Field>
+        <Field label="Nhóm khách (mã DM08)" hint="Cách nhau dấu phẩy; - = chưa phân nhóm">
+          <input className="input" value={draft.groups} placeholder="KLE,KBUON" onChange={(e) => setDraft({ ...draft, groups: e.target.value })} />
+        </Field>
+        <Field label="Thành viên / Vãng lai">
+          <select className="input" value={draft.member} onChange={(e) => setDraft({ ...draft, member: e.target.value })}>
+            <option value="">Tất cả</option><option value="member">Thành viên (có chọn khách)</option><option value="guest">Vãng lai (không chọn khách)</option>
+          </select>
+        </Field>
+        <Field label="Cá nhân / DN">
+          <select className="input" value={draft.ctype} onChange={(e) => setDraft({ ...draft, ctype: e.target.value })}>
+            <option value="">Tất cả</option><option value="personal">Cá nhân</option><option value="business">Doanh nghiệp</option>
+          </select>
+        </Field>
+        <Field label="Khách mới / cũ">
+          <select className="input" value={draft.newOld} onChange={(e) => setDraft({ ...draft, newOld: e.target.value })}>
+            <option value="">Tất cả</option><option value="new">Mới (mua lần đầu trong kỳ)</option><option value="old">Cũ</option>
+          </select>
+        </Field>
+        <Field label="Hạng lúc mua" hint="Tên hạng, cách nhau dấu phẩy"><input className="input" value={draft.tiers} placeholder="Vàng" onChange={(e) => setDraft({ ...draft, tiers: e.target.value })} /></Field>
         <button type="button" className="btn btn-primary" onClick={() => setF(draft)}>Xem</button>
       </div>
       {k && (
@@ -159,6 +179,7 @@ function ChannelReport() {
         Doanh thu = tiền khách phải trả sau khuyến mại (gồm thuế) của đơn máy bán đã hoàn tất và phiếu bán BH10 đã duyệt; Khuyến mại = tiền giảm theo
         chương trình + voucher (tham khảo, đã trừ trong doanh thu); Trả hàng tính theo ngày trả, kênh của đơn / phiếu gốc; Thực thu = Doanh thu − Trả hàng.
         Đơn / phiếu không mang kênh tính vào kênh mặc định (Gần shop).
+        {q.data?.meta?.customerFilter && ' Đang lọc theo nhóm / loại khách: chỉ cộng các đơn / phiếu của khách thoả điều kiện (khách Mới = mua lần đầu trên toàn hệ thống trong kỳ; hạng lúc mua theo đơn).'}
         {q.data?.meta?.phieuBan === 'unavailable' && <b> Chưa gồm phiếu BH10 (module Phiếu bán nhập tay chưa bật hoặc bạn chưa có quyền xem phiếu bán).</b>}
       </p>
     </div>

@@ -8,7 +8,7 @@
 | Mục được giao | Checklist 28/11 tab Banhang-CTKM **dòng 48** (báo cáo khách chi tiết: sản phẩm / đơn giá / SL, voucher, tích điểm, đổi quà, địa điểm mua) và **phần module pos của dòng 45** (phân tích theo nhóm / loại khách) |
 | Ngày tạo | 29/11/2026 |
 | Trạng thái | **Chờ nghiệm thu — theo chốt 29/11/2026** (Hoàng: KH1–KH6, NK1–NK4 "chốt đợt 1 theo đề xuất, xem lại khi nghiệm thu"). Các chỗ **"chọn tạm, chờ Hoàng chốt"** ở §6 |
-| Căn cứ | Đề xuất `docs123/docs/module-pos/102-DE-XUAT-BAO-CAO-KHACH-NHOM-KENH-CANH-BAO.md` §1, §2, §6 đợt 1, §7; NT-BH-034 (BH23 hiện có); NT-BH-031 (kênh); NT-BH-019 (bill Z); NT-BH-020 (quà / voucher đổi điểm); NT-BH-026 / 050 (voucher); NT-BH-055 (phạm vi shop) | (đề xuất — tệp ở nhánh code)
+| Căn cứ | Đề xuất `docs123/docs/module-pos/102-DE-XUAT-BAO-CAO-KHACH-NHOM-KENH-CANH-BAO.md` §1, §2, §6 đợt 1, §7; NT-BH-034 (BH23 hiện có); NT-BH-031 (kênh); NT-BH-019 (bill Z); NT-BH-020 (quà / voucher đổi điểm); NT-BH-026 / 050 (voucher); NT-BH-055 (phạm vi shop) |
 
 ## 1. Vì sao cần
 
@@ -31,9 +31,9 @@ BH23 đã gộp đơn máy bán + phiếu BH10, voucher đã dùng, điểm, qu�
 | A4 | **Điểm**: thêm **Số dư điểm cuối kỳ** và **Hạng (cuối kỳ)** theo sổ điểm + bảng hạng chính sách mới nhất | `loyalty.customer.summary` |
 | A5 | **Địa điểm** (KH4): **Cửa hàng đã mua** ghi **tên (mã)**; **Cửa hàng mua nhiều nhất** ("Tên (n đơn)"); **Kênh mua nhiều nhất** ("Tên kênh (n đơn)") — trong kỳ và bộ lọc đang xem | `customer-report.ts` |
 | A6 | Tuỳ chọn **Gộp mọi cửa hàng** (một dòng mỗi khách × kỳ) bên cạnh cách cũ (khách × kỳ × cửa hàng) | `pos.report.customers` (`byBranch`) |
-| A7 | Thẻ mới **Khách × mặt hàng** (KH6): mỗi dòng = khách × mặt hàng (× ĐVT) trong kỳ — SL, tiền hàng, giảm, thành tiền, **đơn giá bình quân** (thành tiền ÷ SL), **đơn giá thấp nhất / cao nhất** (thành tiền dòng ÷ SL dòng), **số lần mua**, mua gần nhất, cửa hàng. Lọc **mã hàng**, **nhóm hàng**, **tìm tên hàng**. Kỳ tối đa **92 ngày**. Xuất Excel | action mới `pos.report.customer-items`, `actions/report-customer-items.ts` | (đề xuất — tệp ở nhánh code)
-| A8 | Bảng **Từng lần mua** (dưới BH23 và thẻ Lịch sử mua): thêm cột **tên cửa hàng**, **kênh**, **loại quà** (KM / Đổi điểm / Hàng 0đ) | `pos.report.customer-detail`, `web/screens/lich-su-mua.tsx` | (đề xuất — tệp ở nhánh code)
-| N1 | **Lọc nhóm / loại khách** (NK1, NK3, NK4) ở BH23 (cả hai thẻ) và BH22: **Nhóm khách** (DM08, mã nhóm; "-" = chưa phân nhóm), **Thành viên / Vãng lai** (đơn có / không chọn khách), **Cá nhân / Doanh nghiệp** (ô Loại khách của hồ sơ; trống thì có MST = doanh nghiệp), **Mới / Cũ** (A2), **Hạng lúc mua** (đơn máy bán: hạng ghi trên đơn; phiếu BH10 / đơn không ghi hạng: hạng hiện tại). BH23 thêm **Tìm khách** (tên / SĐT / mã), **Số ngày chưa mua ≥ N**. Lọc là cắt từng lần mua rồi mới cộng (vd "Hạng Vàng" chỉ cộng các đơn lúc khách là Vàng) | `domain/customer-report.ts` (`purchaseMatches`), `actions/report-channels.ts`, `KenhBanPage.tsx` | (đề xuất — tệp ở nhánh code)
+| A7 | Thẻ mới **Khách × mặt hàng** (KH6): mỗi dòng = khách × mặt hàng (× ĐVT) trong kỳ — SL, tiền hàng, giảm, thành tiền, **đơn giá bình quân** (thành tiền ÷ SL), **đơn giá thấp nhất / cao nhất** (thành tiền dòng ÷ SL dòng), **số lần mua**, mua gần nhất, cửa hàng. Lọc **mã hàng**, **nhóm hàng**, **tìm tên hàng**. Kỳ tối đa **92 ngày**. Xuất Excel | action mới `pos.report.customer-items`, `actions/report-customer-items.ts` |
+| A8 | Bảng **Từng lần mua** (dưới BH23 và thẻ Lịch sử mua): thêm cột **tên cửa hàng**, **kênh**, **loại quà** (KM / Đổi điểm / Hàng 0đ) | `pos.report.customer-detail`, `web/screens/lich-su-mua.tsx` |
+| N1 | **Lọc nhóm / loại khách** (NK1, NK3, NK4) ở BH23 (cả hai thẻ) và BH22: **Nhóm khách** (DM08, mã nhóm; "-" = chưa phân nhóm), **Thành viên / Vãng lai** (đơn có / không chọn khách), **Cá nhân / Doanh nghiệp** (ô Loại khách của hồ sơ; trống thì có MST = doanh nghiệp), **Mới / Cũ** (A2), **Hạng lúc mua** (đơn máy bán: hạng ghi trên đơn; phiếu BH10 / đơn không ghi hạng: hạng hiện tại). BH23 thêm **Tìm khách** (tên / SĐT / mã), **Số ngày chưa mua ≥ N**. Lọc là cắt từng lần mua rồi mới cộng (vd "Hạng Vàng" chỉ cộng các đơn lúc khách là Vàng) | `domain/customer-report.ts` (`purchaseMatches`), `actions/report-channels.ts`, `KenhBanPage.tsx` |
 | L1 | Nút nối **"Giá vốn quà theo khách → Quyết toán quà (BH25, NT-BH-069)"** — BH23 chỉ có giá trị theo giá bán, giá vốn không làm lại ở đây | `KhachHangPage.tsx` |
 
 **Không làm (đợt này):**
@@ -55,7 +55,7 @@ BH23 đã gộp đơn máy bán + phiếu BH10, voucher đã dùng, điểm, qu�
 6. Thẻ Khách × mặt hàng, lọc mã SUA071: Chị Lan 4 lon, 3 lần mua, đơn giá thấp nhất / cao nhất / bình quân.
 7. BH22 thẻ Bán hàng theo kênh, lọc Vãng lai → chỉ đơn khách lẻ; Thành viên + Vãng lai cộng lại = không lọc.
 
-## 4. Số liệu mong đợi (test `apps/api/test/nt-bh-071-bao-cao-khach-tong-hop.test.ts`, `modules/pos/test/bao-cao-khach-tong-hop.test.ts`) (đề xuất — tệp ở nhánh code)
+## 4. Số liệu mong đợi (test `apps/api/test/nt-bh-071-bao-cao-khach-tong-hop.test.ts`, `modules/pos/test/bao-cao-khach-tong-hop.test.ts`)
 
 | Ca | Kết quả |
 |---|---|
@@ -101,12 +101,12 @@ BH23 đã gộp đơn máy bán + phiếu BH10, voucher đã dùng, điểm, qu�
 |---|---|
 | `apps/api` `npx vitest run test/nt-bh-071-bao-cao-khach-tong-hop.test.ts` | **6/6** — khoá đúng các số §4 (quà 150.000 / 90.000 / 5.000; voucher 3 — 110.000, đã dùng 1 — 50.000, còn hạn 1 — 30.000, hết hạn 1 — 30.000; Mới / Cũ; lọc; khách × mặt hàng 4 lon, 3 lần, 250.000 / 300.000 / 287.500; kỳ 93 ngày → 400; BH22 thành viên + vãng lai = không lọc; 403) |
 | `apps/api` NT-BH-034, 031, 020 đổi điểm, 026, 050, 065, 067 | đạt; NT-BH-026 có một ca hỏng khi chạy chung lô, chạy riêng 10/10 — không liên quan (không đụng luồng bán) |
-| `modules/pos` `npx vitest run` | 210/210 (thêm `test/bao-cao-khach-tong-hop.test.ts` 13 ca) | (đề xuất — tệp ở nhánh code)
+| `modules/pos` `npx vitest run` | 210/210 (thêm `test/bao-cao-khach-tong-hop.test.ts` 13 ca) |
 | `modules/voucher`, `loyalty`, `phieu-ban` `npx vitest run` | 16/16, 35/35, 31/31 |
 | `bash scripts/kiem-chuan.sh` | ĐẠT |
 | `npm run typecheck` | chỉ các lỗi có sẵn (không ở tệp của phiếu này) |
 | `node scripts/moi-truong-dev.mjs --truoc-khi-day` | selfcheck đỏ mới do nhánh: **0**; còn R-FLOW-1 (dòng giữ chỗ) và R-FLOW-5 (đứng sau main) — việc của bước giữ chỗ / đẩy |
-| Thử giao diện (Docker local, bản gộp thử 068 + 070 + 071, Edge) | Số trên màn khớp số tính tay — xem `docs123/docs/module-pos/105-KET-QUA-THU-071.md` | (đề xuất — tệp ở nhánh code)
+| Thử giao diện (Docker local, bản gộp thử 068 + 070 + 071, Edge) | Số trên màn khớp số tính tay — xem `docs123/docs/module-pos/105-KET-QUA-THU-071.md` |
 
 ## 8. Lịch sử thay đổi
 

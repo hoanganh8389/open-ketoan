@@ -29,9 +29,11 @@ import memberList from './actions/member-list.js';
 // [2026-11-28 02:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-059: khai theo chương trình cho Tất cả / chọn cửa hàng (đóng góp)
 import policyOverview from './actions/policy-overview.js';
 import policySave from './actions/policy-save.js';
+// [2026-11-29 11:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-071: điểm cuối kỳ / hạng / voucher đổi điểm theo khách cho báo cáo khách hàng (đóng góp)
+import customerSummary from './actions/customer-summary.js';
 import expireDaily from './subscribers/expire-daily.js';
 import orderEarn from './subscribers/order-recorded.js';
 import returnReverse from './subscribers/return-recorded.js';
 
 export default defineModule({ manifest, actions: [programPut, programGet, customerGet, redeemQuote, voucherGet, openingImport, reportGet, orderPoints,
-  draftList, draftGet, draftCreate, draftUpdate, draftApprove, draftReject, adjustmentList, adjustmentGet, adjustmentCreate, adjustmentApprove, adjustmentReject, memberList, memberHistory, policyOverview, policySave], subscribers: [orderEarn, returnReverse, expireDaily] });
+  draftList, draftGet, draftCreate, draftUpdate, draftApprove, draftReject, adjustmentList, adjustmentGet, adjustmentCreate, adjustmentApprove, adjustmentReject, memberList, memberHistory, policyOverview, policySave, customerSummary], subscribers: [orderEarn, returnReverse, expireDaily] });

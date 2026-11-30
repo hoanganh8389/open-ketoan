@@ -41,7 +41,9 @@ import voucherCheck from './actions/voucher-check.js';
 import orderTransferSources from './actions/order-transfer-sources.js';
 import orderTransferCreate from './actions/order-transfer-create.js';
 import orderHold from './actions/order-hold.js';
+// [2026-11-29 11:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-071: lần mua đầu / gần nhất theo khách cho báo cáo khách hàng (đóng góp)
+import customerFirstLast from './actions/customer-first-last.js';
 
 export default defineModule({ manifest, actions: [docList, docGet, docCreate, docUpdate, docDelete, docApprove, docUnapprove, docReturnable, docReturnSources, quoteGet,
   orderList, orderGet, orderHistory, orderSettings, orderCreate, orderUpdate, orderImport, orderSend, orderApprove, orderReject, orderDeliver, orderClose, orderCancel, channelSummary, customerDocs,
-  shipmentCreate, shipmentStatus, orderCopy, voucherCheck, orderTransferSources, orderTransferCreate, orderHold], subscribers: [] });
+  shipmentCreate, shipmentStatus, orderCopy, voucherCheck, orderTransferSources, orderTransferCreate, orderHold, customerFirstLast], subscribers: [] });

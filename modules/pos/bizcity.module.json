@@ -25,7 +25,8 @@
       "actions.call",
       "events.subscribe",
       "documents.versions",
-      "documents.links"
+      "documents.links",
+      "ledger.query"
     ]
   },
   "permissions": [
@@ -201,11 +202,14 @@
     "pos.report.channels",
     "pos.report.customers",
     "pos.report.customer-detail",
+    "pos.report.customer-items",
     "pos.report.sales-lines",
     "pos.report.sales-summary",
     "pos.report.collections",
     "pos.report.by-category",
-    "pos.report.daily"
+    "pos.report.daily",
+    "pos.report.promo-cost",
+    "pos.report.gift-settlement"
   ],
   "ledger": {
     "submits": [
@@ -265,6 +269,8 @@
     "bizcity.pos.cash_over_reason",
     "bizcity.pos.return_bad_warehouses",
     "bizcity.pos.gift_warehouses",
-    "bizcity.pos.return_days_by_shop"
+    "bizcity.pos.return_days_by_shop",
+    "bizcity.pos.return_cross_shop",
+    "bizcity.pos.return_cross_shop_off_shops"
   ]
 }
