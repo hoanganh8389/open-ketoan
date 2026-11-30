@@ -15,7 +15,8 @@ const facts = (o: Partial<ShopFacts>): ShopFacts => ({
 describe('NT-BH-076 — ngưỡng chung + riêng (CB2)', () => {
   it('chung đè mặc định, riêng CN02 đè chung; dòng sai bỏ qua', () => {
     const p = parseThresholds(['revenue_drop_red=40', 'CN02:revenue_drop_yellow=5', 'chi_tieu_la=3', 'cost_ratio_red=-1', 'CN03:cost_ratio_red=abc', 12, 'return_ratio_yellow=7,5']);
-    expect(p.common).toMatchObject({ revenue_drop_red: 40, revenue_drop_yellow: 15, cost_ratio_red: 15, return_ratio_yellow: 7.5 });
+    expect(p.common).toMatchObject({ revenue_drop_red: 40, revenue_drop_yellow: 15, cost_ratio_red: 15, return_ratio_yellow: 7.5, over_max_pct_yellow: 0, over_max_pct_red: 100 });
+    expect(thresholdsFor(parseThresholds(['CN02:over_max_pct_red=50']), 'CN02').over_max_pct_red).toBe(50);
     expect(thresholdsFor(p, 'CN02')).toMatchObject({ revenue_drop_yellow: 5, revenue_drop_red: 40 });
     expect(thresholdsFor(p, 'CN03')).toEqual(p.common);
     expect(parseThresholds(null).common).toEqual(T);

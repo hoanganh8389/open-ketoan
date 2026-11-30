@@ -7,7 +7,7 @@
 | Màn hình | open-ketoan: BH26 (menu **Bán hàng → Báo cáo → Bán hàng**), BH17. Máy bán: **không có** (CB5) |
 | Mục được giao | Checklist 28/11 tab Banhang-CTKM **dòng 51** (báo cáo cảnh báo cửa hàng bất thường: doanh thu giảm, tồn âm, tồn cao, hàng chậm bán, chi phí phát sinh cao…) |
 | Ngày tạo | 30/11/2026 |
-| Trạng thái | **Chờ nghiệm thu — theo chốt 30/11/2026** (Hoàng: CB1–CB7 "chốt đợt 4"). Các chỗ **"chọn tạm, chờ Hoàng chốt"** ở §5, phần **chờ chủ repo** ở §6 |
+| Trạng thái | **Chờ nghiệm thu — theo chốt 30/11/2026** (Hoàng: CB1–CB7 "chốt đợt 4"; chốt thêm 30/11: vượt tồn max đọc qua API Mua hàng trên màn, bỏ ô hoá đơn chưa gửi thuế, giữ mặc định ngưỡng — §5b). Các chỗ **"chọn tạm, chờ Hoàng chốt"** ở §5, phần **chờ chủ repo** ở §6 |
 | Căn cứ | Đề xuất `docs123/docs/module-pos/102-DE-XUAT-BAO-CAO-KHACH-NHOM-KENH-CANH-BAO.md` §4, §7 (chốt 30/11 đợt 4); NT-BH-007 / 014 (ca, chênh lệch két); NT-BH-057 (đơn QR chưa nhận tiền); NT-BH-055 (phạm vi shop); NT-BH-068 (chi phí khuyến mại); MH08 lô / hạn dùng |
 
 ## 1. Vì sao cần
@@ -21,7 +21,7 @@ Các mảnh cảnh báo đang nằm rải rác: doanh thu theo cửa hàng ở B
 | A1 | Màn **BH26 Cảnh báo cửa hàng** (`/app/pos/canh-bao`, quyền `pos:report`): lọc kỳ (mặc định **30 ngày gần nhất**, tối đa 92 ngày — CB7), cửa hàng, mức (đỏ / vàng), loại. **Mỗi cửa hàng một dòng, mỗi loại một ô** tô **đỏ / vàng / xanh**; cột cuối **Điểm rủi ro** = số ô đỏ × 2 + số ô vàng, xếp shop đáng lo lên đầu. Tính khi mở màn (không chạy nền) | `web/screens/CanhBaoPage.tsx`, action `pos.report.store-alerts` (`GET /reports/store-alerts`) |
 | A2 | **Doanh thu giảm**: doanh thu thuần (bán − trả, gồm thuế; đơn máy bán hoàn tất + phiếu BH10 / BH11 đã duyệt) kỳ này so **cùng kỳ tháng trước**; giảm ≥ 15 % vàng, ≥ 30 % đỏ. Kỳ so = 0 → xanh, ghi "chưa có kỳ so". Chi tiết: **theo kênh** và **theo nhóm hàng** (kỳ này, kỳ so, % thay đổi) | `store-alerts.ts`, `domain/store-alerts.ts` |
 | A3 | **Tồn âm**: mặt hàng có tồn < 0 ở bất kỳ kho nào của cửa hàng (sổ kho Core, `bizcity_read.stock_on_hand`) → đỏ. Chi tiết: mã, tên, kho, SL âm | như trên |
-| A4 | **Tồn cao** (CB3): mặt hàng có bán trong kỳ, **số ngày bán đủ** = tồn ÷ bán bình quân / ngày (kỳ đang xem) **> 60** vàng, **> 120** đỏ. Chi tiết: mã, tồn, đã bán trong kỳ, bán / ngày, đủ bán (ngày), giá trị theo **giá bán**. Phần **vượt tồn max** (MH16 / MH17): chưa đọc được — ô ghi "chờ cửa đọc tồn max" (§6) | như trên |
+| A4 | **Tồn cao** (CB3, chốt 30/11 câu 1): mã **có tồn max** (MH16, ghi khi duyệt phiếu đăng ký MH17) xét **vượt max**: % vượt = (tồn − max) ÷ max, **> 0 %** vàng, **> 100 %** (tồn hơn gấp đôi max) đỏ — màn đọc tồn + max theo kho qua API Mua hàng có sẵn `GET /api/v1/purchase/stock-on-hand` (cùng bảng `stock_levels` với MH16 `GET /api/v1/stock/levels`), người thiếu quyền xem Tồn kho thấy "—" và ô chỉ xét số ngày. Mã **chưa có max**: mặt hàng có bán trong kỳ, **số ngày bán đủ** = tồn ÷ bán bình quân / ngày **> 60** vàng, **> 120** đỏ. Ô ghi "N mã · vượt max M". Chi tiết: bảng **Vượt tồn max** (mã, kho, tồn, max, vượt N, % vượt) + bảng mã chưa có max (tồn, đã bán, bán / ngày, đủ bán, giá trị theo **giá bán**) | `store-alerts.ts` (`highItems`), `CanhBaoPage.tsx` |
 | A5 | **Chậm bán**: tồn > 0 mà **không bán** ≥ 30 ngày (vàng) / ≥ 60 ngày (đỏ) tính tới cuối kỳ (máy bán + BH10). Chi tiết: mã, tồn, ngày bán cuối (trống = chưa bán trong 60 ngày gần nhất), số ngày, giá trị theo giá bán | như trên |
 | A6 | **Chi phí cao** (CB4): chi phí **641 + 642 có ghi chi nhánh** của cửa hàng (sổ cái, `ctx.ledger.query`, Nợ − Có trong kỳ) ÷ doanh thu thuần: ≥ 10 % vàng, ≥ 15 % đỏ; **HOẶC** tăng so cùng kỳ tháng trước ≥ 30 % vàng, ≥ 50 % đỏ (lấy mức nặng hơn). Màn ghi rõ **"chỉ tính chi phí có ghi chi nhánh"**. Chi tiết: **theo tài khoản** và **theo đối tượng** (nhà cung cấp / người nhận lớn nhất), kỳ này / kỳ so. Nối sang **BH24 Chi phí khuyến mại** | như trên |
 | A7 | **Lô cận date**: lô còn tồn ở cửa hàng, hạn dùng còn ≤ 60 ngày vàng, ≤ 30 ngày (hoặc đã hết hạn) đỏ. Lấy từ **Tồn theo lô / hạn dùng** của Mua hàng (MH08, `GET /api/v1/purchase/lots`) ngay trên màn; người xem thiếu quyền xem lô / hạn dùng → ô "—" kèm lời nhắc. Chi tiết: mã, lô, HSD, còn (ngày), SL | `CanhBaoPage.tsx` |
@@ -34,7 +34,7 @@ Các mảnh cảnh báo đang nằm rải rác: doanh thu theo cửa hàng ở B
 - **Máy bán** không có cảnh báo (CB5 chốt).
 - Gửi Zalo / email hằng ngày, bảng tổng hợp đêm (CB6, CB7 — để sau).
 - **Đẩy số đỏ vào "Việc cần làm"** (CB6): module **không có** cơ chế góp việc vào khung "Việc cần làm" — khung do trang Core `QuyTrinhBanHang.tsx` tự gọi từng nguồn (Core `/api/v1/ban-hang/viec-can-lam` + hai đường của module pos). Không sửa Core → §6.
-- **Vượt tồn max**, **chứng từ chi phí lớn nhất**, **hoá đơn chưa gửi thuế** → §6.
+- **Chứng từ chi phí lớn nhất** → §6. **Hoá đơn chưa gửi thuế**: bỏ khỏi đợt này (chốt 30/11 câu 2) — làm khi website đẩy trạng thái phát hành hoá đơn về.
 
 ## 3. Các bước nghiệm thu (thử trên máy local)
 
@@ -74,13 +74,21 @@ Các mảnh cảnh báo đang nằm rải rác: doanh thu theo cửa hàng ở B
 | T5 | Đơn QR chờ tiền: mọi đơn còn chờ **tới cuối kỳ** (kể cả lập trước kỳ) | (b) chỉ đơn lập trong kỳ | Là việc tồn đọng phải xử lý |
 | T6 | Mặc định ngưỡng: doanh thu giảm 15 / 30 %; tồn âm đỏ từ 1 mã; tồn cao 60 / 120 ngày; chậm bán 30 / 60 ngày; cận date 60 / 30 ngày; chi phí 10 / 15 % hoặc tăng 30 / 50 %; trả hàng 5 / 10 %; lệch két có lệch / 500.000; QR chờ 1 / 3 đơn; ca chưa chốt đỏ từ 1 ca | — | Theo đề xuất 102 §4.2; phần đề xuất chưa ghi (mức đỏ) chọn tạm |
 
+## 5b. Hoàng chốt 30/11/2026 (sau bản đầu)
+<!-- [2026-11-30 04:05 PM Võ Hoàng] NGHIEM-THU — NT-BH-076: ghi chốt 30/11 — vượt tồn max qua API Mua hàng, bỏ ô hoá đơn chưa gửi thuế, giữ mặc định ngưỡng (đóng góp) -->
+
+| Câu | Chốt | Đã làm |
+|---|---|---|
+| 1. Tồn vượt max | Màn BH26 đọc tồn max qua API Mua hàng có sẵn trên trình duyệt (như ô lô cận date); thiếu quyền thấy "—"; báo "vượt max N" | A4: nguồn max = bảng `stock_levels` (MH16, ghi khi duyệt MH17), đọc kèm tồn theo kho qua `GET /api/v1/purchase/stock-on-hand`. Ngưỡng mới ở BH17: `over_max_pct_yellow` (mặc định 0 = mọi mã vượt), `over_max_pct_red` (mặc định 100 %) |
+| 2. Hoá đơn chưa gửi thuế | Bỏ khỏi đợt này; làm khi website đẩy trạng thái về | Không có ô; ghi ở §6 |
+| 2. Mặc định ngưỡng (T6) | Giữ: tồn cao đỏ > 120 / vàng > 60 ngày, lệch két đỏ ≥ 500.000, QR chờ tiền đỏ từ 3 đơn, cận date đỏ ≤ 30 ngày | Không đổi |
+
 ## 6. Chờ chủ repo / chờ nối (ghi phiếu, không sửa Core)
 
 | Phần | Vì sao chưa làm | Cần gì |
 |---|---|---|
-| **Vượt tồn max** (CB3 phần max) | Tồn max (MH16 / MH17) là bảng Mua hàng ở Core; module chưa có khung nhìn / action đọc | Chủ repo mở cửa đọc tồn max (khung nhìn `bizcity_read.*` hoặc action đọc) → bật cột "max" trong chi tiết tồn cao; ô đã có chỗ cắm ghi **"chờ cửa đọc tồn max"** |
 | **Chứng từ chi phí lớn nhất** (CB4) | `ctx.ledger.query` chỉ gộp theo tài khoản / đối tượng / chi nhánh; khung nhìn `bizcity_read.ledger_lines` / `ledger_entries` chỉ có `branch_id` (không có mã chi nhánh, `bizcity_read.branches` không có id) → không lọc được theo cửa hàng | Mở `branch_code` ở khung nhìn sổ (ADR-0026) hoặc `groupBy: ['document']` cho `ledger.query`. Đợt này chi tiết theo **tài khoản + đối tượng** |
-| **Hoá đơn chưa gửi thuế** | Hoá đơn điện tử phát hành ở website (Viettel); open-ketoan chưa nhận trạng thái phát hành (module `hoa-don-dien-tu` chỉ có cài đặt) | Website đẩy trạng thái hoá đơn về, hoặc Hoàng chốt nguồn khác |
+| **Hoá đơn chưa gửi thuế** | Bỏ khỏi đợt này (chốt 30/11): hoá đơn điện tử phát hành ở website (Viettel), open-ketoan chưa nhận trạng thái phát hành (module `hoa-don-dien-tu` chỉ có cài đặt) | Làm khi website đẩy trạng thái hoá đơn về |
 | **Đẩy số đỏ vào "Việc cần làm"** (CB6) | Khung "Việc cần làm" do trang Core `apps/web/src/phan-he/ban-hang/quy-trinh/QuyTrinhBanHang.tsx` gọi từng nguồn; module không có cơ chế góp | Chủ repo thêm một dòng gọi `GET /api/v1/m/pos/reports/store-alerts?view=summary` (đếm cửa hàng có ô đỏ) như dòng `pos_qr` hiện có |
 
 ## 7. Kết quả chạy (30/11/2026, máy local)

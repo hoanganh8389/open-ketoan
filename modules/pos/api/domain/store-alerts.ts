@@ -14,6 +14,8 @@ export type Level = 'red' | 'yellow' | 'green' | 'na';
 /**
  * Ngưỡng mặc định (T6 của phiếu). Hai mức vàng / đỏ; 0 = tắt mức đó. Loại theo mặt hàng (tồn cao, chậm bán, cận date): ngưỡng là số NGÀY
  * xét từng mã. Cận date: "còn ≤ N ngày" (mức đỏ nhỏ hơn mức vàng).
+ * [2026-11-30 04:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-076 (chốt 30/11 câu 1): vượt tồn max (MH16 / MH17, màn đọc qua API Mua hàng) — % vượt = (tồn − max) ÷ max;
+ * LỚN HƠN ngưỡng vàng (0 = mọi mã vượt) / đỏ (mặc định 100 % = tồn hơn gấp đôi max). Mã có max xét theo max, không theo số ngày bán đủ (CB3).
  */
 export const THRESHOLD_DEFAULTS = {
   revenue_drop_yellow: 15, revenue_drop_red: 30,
@@ -27,6 +29,7 @@ export const THRESHOLD_DEFAULTS = {
   cash_diff_yellow: 1, cash_diff_red: 500_000,
   qr_pending_yellow: 1, qr_pending_red: 3,
   open_shift_yellow: 0, open_shift_red: 1,
+  over_max_pct_yellow: 0, over_max_pct_red: 100,
 } as const;
 export type ThresholdKey = keyof typeof THRESHOLD_DEFAULTS;
 export type Thresholds = Record<ThresholdKey, number>;

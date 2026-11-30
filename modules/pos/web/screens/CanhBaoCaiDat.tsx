@@ -14,12 +14,13 @@ const DEF: Record<string, number> = {
   revenue_drop_yellow: 15, revenue_drop_red: 30, negative_stock_yellow: 0, negative_stock_red: 1, high_stock_days_yellow: 60, high_stock_days_red: 120,
   slow_days_yellow: 30, slow_days_red: 60, expiry_days_yellow: 60, expiry_days_red: 30, cost_ratio_yellow: 10, cost_ratio_red: 15,
   cost_growth_yellow: 30, cost_growth_red: 50, return_ratio_yellow: 5, return_ratio_red: 10, cash_diff_yellow: 1, cash_diff_red: 500_000,
-  qr_pending_yellow: 1, qr_pending_red: 3, open_shift_yellow: 0, open_shift_red: 1,
+  qr_pending_yellow: 1, qr_pending_red: 3, open_shift_yellow: 0, open_shift_red: 1, over_max_pct_yellow: 0, over_max_pct_red: 100,
 };
 const ROWS: [string, string, string][] = [
   ['revenue_drop', 'Doanh thu giảm (%)', 'Giảm so cùng kỳ tháng trước ≥ ngưỡng'],
   ['negative_stock', 'Tồn âm (số mã)', 'Số mã tồn < 0 ≥ ngưỡng'],
-  ['high_stock_days', 'Tồn cao (ngày bán đủ)', 'Mã có đủ bán LỚN HƠN số ngày'],
+  ['high_stock_days', 'Tồn cao (ngày bán đủ)', 'Mã CHƯA có tồn max: đủ bán LỚN HƠN số ngày'],
+  ['over_max_pct', 'Vượt tồn max (%)', 'Mã có tồn max (MH16 / MH17): (tồn − max) ÷ max LỚN HƠN ngưỡng; vàng 0 = mọi mã vượt max'],
   ['slow_days', 'Chậm bán (ngày không bán)', 'Mã còn tồn không bán ≥ số ngày'],
   ['expiry_days', 'Cận date (ngày còn hạn)', 'Lô còn hạn ≤ số ngày (đỏ nhỏ hơn vàng); hết hạn luôn đỏ'],
   ['cost_ratio', 'Chi phí / doanh thu (%)', 'Chi phí có ghi chi nhánh ÷ doanh thu thuần ≥ ngưỡng'],

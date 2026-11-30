@@ -129,6 +129,7 @@ describe.skipIf(!HAS)('NT-BH-076 — cảnh báo cửa hàng bất thường (m�
     expect(c.cells.slow).toMatchObject({ level: 'yellow', value: 1 });
     expect(c.cells.high).toMatchObject({ level: 'yellow', value: 1 });
     expect(c).toMatchObject({ red: 0, yellow: 3, risk: 3 });
+    expect(c.highItems).toEqual([{ sku: 'CAO076', level: 'yellow' }]);
   });
 
   it('chi tiết: tồn âm, tồn cao, chậm bán, chi phí theo TK, trả hàng, lệch két, QR, doanh thu theo kênh / nhóm', async () => {

@@ -218,7 +218,7 @@
       "owner": "pos",
       "scopes": ["tenant"],
       "storage": "tenants.settings.pos.alert_thresholds",
-      "schema": "ngưỡng cảnh báo cửa hàng BH26 (NT-BH-076 CB2): mảng \"<chỉ tiêu>=<số>\" (bộ chung) và \"<mã cửa hàng>:<chỉ tiêu>=<số>\" (riêng một cửa hàng, ô trống = theo chung); chỉ tiêu: revenue_drop_*, negative_stock_*, high_stock_days_*, slow_days_*, expiry_days_*, cost_ratio_*, cost_growth_*, return_ratio_*, cash_diff_*, qr_pending_*, open_shift_* (_yellow / _red); 0 = tắt mức đó; chỉ tiêu không khai lấy mặc định của module",
+      "schema": "ngưỡng cảnh báo cửa hàng BH26 (NT-BH-076 CB2): mảng \"<chỉ tiêu>=<số>\" (bộ chung) và \"<mã cửa hàng>:<chỉ tiêu>=<số>\" (riêng một cửa hàng, ô trống = theo chung); chỉ tiêu: revenue_drop_*, negative_stock_*, high_stock_days_*, slow_days_*, expiry_days_*, cost_ratio_*, cost_growth_*, return_ratio_*, cash_diff_*, qr_pending_*, open_shift_*, over_max_pct_* (_yellow / _red); 0 = tắt mức đó; chỉ tiêu không khai lấy mặc định của module",
       "valueType": "string[]",
       "default": "[]",
       "readBy": "modules/pos/api/store-alerts.ts (BH26 Cảnh báo cửa hàng)",

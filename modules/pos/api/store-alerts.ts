@@ -198,6 +198,8 @@ async function opsFacts(o: PosOpts, tx: Tx, f: AlertFilter, branches: readonly s
 export type ShopSummary = {
   branchCode: string; branchName: string; cells: ReturnType<typeof shopCells>; red: number; yellow: number; risk: number; thresholds: Thresholds;
   net: number; prevNet: number; sales: number; returns: number; cost: number | null; prevCost: number | null;
+  /** NT-BH-076 (chốt 30/11): mã tồn cao theo số ngày bán đủ — màn bỏ mã đã có tồn max (xét theo max) rồi tính lại ô. */
+  highItems: { sku: string; level: string }[];
 };
 
 /** Bảng tổng: mỗi cửa hàng một dòng (bỏ cửa hàng không phát sinh, không tồn). */
@@ -243,6 +245,7 @@ export async function storeAlerts(ctx: ActionContext, f: AlertFilter) {
       rows.push({
         branchCode: s.code, branchName: s.name, cells, ...riskOf(cells), thresholds: t,
         net: roundMoney(c.sales - c.returns), prevNet: roundMoney(p.sales - p.returns), sales: c.sales, returns: c.returns, cost: facts.cost, prevCost: facts.prevCost,
+        highItems: facts.high.map((r) => ({ sku: r.sku, level: r.level })),
       });
     }
     rows.sort((a, b) => b.risk - a.risk || a.branchCode.localeCompare(b.branchCode));
