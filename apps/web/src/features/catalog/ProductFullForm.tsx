@@ -29,7 +29,7 @@ import { TrungTen, useSameName } from './TenTrung';
 import { PRODUCT_TABS } from '../../phan-he/product-tabs';
 import { useEnabledModules } from '../../layout/useAppMenu';
 import { DvtQuyDoi, GiaBan } from './DvtGiaBan';
-import { skuInfo } from '@bizcity/mua-hang-domain';
+import { skuInfo, shelfLifeText, SHELF_LIFE_BASES, SHELF_LIFE_UNITS, type ShelfLife, type ShelfLifeUnit } from '@bizcity/mua-hang-domain';
 import { flashSaved, savedNote, useCatalogWhy, useWarnAck } from '@/components/WhyPanel';
 import { KetQuaKiem } from '@/components/KetQuaKiem';
 import { boKiemForm, ghiLoiForm } from '@/lib/kiemForm';
@@ -55,6 +55,8 @@ interface FullProduct {
   sendToTax?: boolean;
   /** Đã có nhập xuất: khoá ô Gửi lên thuế. [2026-11-10 09:00 AM Nguyễn Văn Thủy] PHASE-026 — khoá ô Gửi lên thuế khi mặt hàng đã có nhập xuất (đóng góp) */
   hasMovements?: boolean;
+  /** Thời hạn sử dụng (0194); null = không khai. [2026-11-30 11:17 AM kiennt] NT-DM-020 (đóng góp) */
+  shelfLife?: ShelfLife | null;
   units: Unit[]; prices: Price[];
   /** Nháp (PHASE-024): khai báo còn lỗi chặn, chưa dùng được trên chứng từ. */
   isDraft?: boolean; draftCodes?: string[];
@@ -64,7 +66,7 @@ interface SkuPreview { sku: string; prefix: string; segments: { level: number; c
 const EMPTY: FullProduct = {
   sku: '', name: '', unit: '', note: '', groupCode: null, industryCode: null, brandCode: null, typeCode: null,
   postingGroupCode: null, taxOutCode: null, taxInCode: null, exciseRate: null, isActive: true,
-  barcode: '', imageUrl: '', description: '', weightKg: null, origin: '',
+  barcode: '', imageUrl: '', description: '', weightKg: null, origin: '', shelfLife: null,
   isMain: false, isUnder24m: false, noSale: false, exportAdjust: false, isKct: false, trackIdentifier: false,
   units: [{ unit: '', ratio: 1, isDefault: true, weightKg: null, note: '' }], prices: [],
 };
@@ -124,6 +126,15 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
   const [errMsg, setErrMsg] = useState('');
   const [taxDetail, setTaxDetail] = useState(false);
   const set = (p: Partial<FullProduct>) => setV((x) => ({ ...x, ...p }));
+  // [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng: tích ô Thời hạn sử dụng mới khai; chọn mốc tính (radio) (NSX / ngày nhập) rồi mới khai số + đơn vị; mốc / đơn vị tạm giữ khi chưa gõ số (đóng góp)
+  const [batHsd, setBatHsd] = useState(false);
+  const [mocTam, setMocTam] = useState<ShelfLife['basis']>('mfg');
+  const [dvTam, setDvTam] = useState<ShelfLifeUnit>('month');
+  const coHsd = batHsd || Boolean(v.shelfLife);
+  const mocHsd = v.shelfLife?.basis ?? mocTam;
+  const dvHsd = v.shelfLife?.unit ?? dvTam;
+  const tichHsd = (on: boolean) => { setBatHsd(on); if (!on) set({ shelfLife: null }); };
+  const tichMoc = (b: ShelfLife['basis']) => { setMocTam(b); if (v.shelfLife) set({ shelfLife: { ...v.shelfLife, basis: b } }); };
   // [2026-11-19 Nguyễn Văn Thủy] tự lưu nháp (docs/nghiep-vu/25 §3.3): đang thêm mới thì mọi thay đổi giữ ở trình duyệt; thoát hỏi lưu nháp
   // lên máy chủ (đủ mã + tên → mặt hàng Nháp, hiện ở DM10 cột Tình trạng); lần thêm sau còn bản dở thì mời mở lại (đóng góp)
   const NHAP_KEY = 'ketoan:nhap-mat-hang';
@@ -189,7 +200,7 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
     if (!isNew || kind !== 'variant' || !p || p.sku !== v.parentSku) return;
     if (p.parentSku || parentFromSku(p.sku)) { setParentErr(`${p.sku} là mã biến thể${p.parentSku ? ` của ${p.parentSku}` : ''} — chọn mã chính làm mã cha.`); return; }
     setParentErr('');
-    setV((x) => ({ ...x, groupCode: p.groupCode, industryCode: p.industryCode, brandCode: p.brandCode, taxOutCode: p.taxOutCode, taxInCode: p.taxInCode, origin: x.origin || p.origin,
+    setV((x) => ({ ...x, groupCode: p.groupCode, industryCode: p.industryCode, brandCode: p.brandCode, taxOutCode: p.taxOutCode, taxInCode: p.taxInCode, origin: x.origin || p.origin, shelfLife: x.shelfLife ?? p.shelfLife ?? null,
       sku: parentFromSku(x.sku) === p.sku && x.sku.startsWith(p.sku) ? x.sku : `${p.sku}Z`, name: x.name.trim() ? x.name : `${p.name} Z` }));
     setSkuAuto(false);
   }, [parentData.data, kind]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -482,6 +493,23 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
               : <select className="select input" value={v.isActive ? '1' : '0'} onChange={(e) => set({ isActive: e.target.value === '1' })}><option value="1">Đang hoạt động</option><option value="0">Ngừng hoạt động</option></select>}
           </Field>
           <Field label="Xuất xứ"><input className="input" value={v.origin} onChange={(e) => set({ origin: e.target.value })} /></Field>
+          {/* [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng: số + ngày / tháng (30 ngày) / năm (365 ngày) + tính từ NSX hoặc ngày nhập → phiếu nhập tự tính hạn dùng (đóng góp) */}
+          <div className="field full" title="Tích ô Thời hạn sử dụng thì mới khai: chọn mốc tính (ngày sản xuất / ngày nhập hàng), gõ số + ngày / tháng / năm. Phiếu nhập tự tính hạn dùng = mốc + thời hạn (1 tháng = 30 ngày, 1 năm = 365 ngày); hạn dùng vẫn sửa tay được. Bỏ tích = không khai">
+            <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center', cursor: 'pointer' }}><input type="checkbox" checked={coHsd} onChange={(e) => tichHsd(e.target.checked)} />Thời hạn sử dụng</label>
+            {coHsd && <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+              {(Object.keys(SHELF_LIFE_BASES) as ShelfLife['basis'][]).map((b) => (
+                <label key={b} style={{ display: 'inline-flex', gap: 6, alignItems: 'center', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                  <input type="radio" name="moc-hsd" checked={mocHsd === b} onChange={() => tichMoc(b)} />Tính từ {SHELF_LIFE_BASES[b]}
+                </label>
+              ))}
+              <input className="input num" style={{ width: 80 }} inputMode="numeric" value={v.shelfLife?.value ?? ''}
+                onChange={(e) => { const n = Number.parseInt(e.target.value.replace(/\D/g, ''), 10); set({ shelfLife: n > 0 ? { value: Math.min(n, 36500), unit: dvHsd, basis: mocHsd } : null }); }} />
+              <select className="select input" style={{ width: 90 }} value={dvHsd}
+                onChange={(e) => { const u = e.target.value as ShelfLifeUnit; setDvTam(u); if (v.shelfLife) set({ shelfLife: { ...v.shelfLife, unit: u } }); }}>
+                {(Object.keys(SHELF_LIFE_UNITS) as ShelfLifeUnit[]).map((u) => <option key={u} value={u}>{SHELF_LIFE_UNITS[u].label}</option>)}
+              </select>
+            </div>}
+          </div>
           <Field label="Ảnh" full tip="Dán đường dẫn ảnh hoặc tải ảnh từ máy lên; nhận ra ảnh thì hiện ảnh xem trước">
             <AnhMatHang value={v.imageUrl} sku={v.sku} onChange={(url) => set({ imageUrl: url })} />
           </Field>
@@ -628,7 +656,7 @@ function XemLai({ v, groupLabel, vatLabel, baseUnit, companyPrice, companyName, 
   const row = (k: string, val: React.ReactNode) => <div className="xl-row"><span>{k}</span><b>{val || <span className="muted" style={{ fontWeight: 400 }}>—</span>}</b></div>;
   return (
     <div className="full xem-lai">
-      <section><h4>Thông tin chung</h4>{row('Nhóm hàng', groupLabel)}{row('Mã hàng', <span className="mono">{v.sku}</span>)}{row('Tên hàng', v.name)}{row('Thuế suất GTGT', vatLabel)}{row('Barcode', v.barcode)}{row('Xuất xứ', v.origin)}{row('Trạng thái', v.isActive ? 'Đang hoạt động' : 'Ngừng hoạt động')}</section>
+      <section><h4>Thông tin chung</h4>{row('Nhóm hàng', groupLabel)}{row('Mã hàng', <span className="mono">{v.sku}</span>)}{row('Tên hàng', v.name)}{row('Thuế suất GTGT', vatLabel)}{row('Barcode', v.barcode)}{row('Xuất xứ', v.origin)}{row('Thời hạn sử dụng', shelfLifeText(v.shelfLife))}{row('Trạng thái', v.isActive ? 'Đang hoạt động' : 'Ngừng hoạt động')}</section>
       <section><h4>Đơn vị tính</h4>{row('Nhỏ nhất', baseUnit)}{units.filter((u) => Number(u.ratio) !== 1).map((u) => <div key={u.unit} className="xl-row"><span>{u.unit}</span><b>= {u.ratio} {baseUnit}</b></div>)}{row('Bán chính', units.find((u) => u.isDefault)?.unit ?? baseUnit)}</section>
       <section><h4>Giá mua</h4>{ncc.filter((r) => r.partnerCode).length ? ncc.filter((r) => r.partnerCode).map((r, i) => <div key={i} className="xl-row"><span className="mono">{r.partnerCode}</span><b>{r.price !== null ? `${r.price.toLocaleString('vi-VN')} / ${r.unit} (${r.incVat ? 'gồm' : 'chưa'} thuế)` : `chưa khai giá · ${r.unit}`}</b></div>) : row('Nhà cung cấp', '')}</section>
       <section><h4>Bán hàng & giá</h4>{row('Trạng thái bán', flags.join(' · '))}{row(`Giá ${companyName ?? 'công ty'}`, companyPrice ? companyPrice.toLocaleString('vi-VN') : '')}</section>

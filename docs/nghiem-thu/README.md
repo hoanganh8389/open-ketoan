@@ -115,5 +115,6 @@ Mức: **đạt** (phần mềm tự giữ, có test / check) · **một phần*
 | [NT-DM-017](danh-muc/NT-DM-017-mau-nhap-gia-co-san-hang.md) | DM14: tệp mẫu nhập giá có sẵn mọi mặt hàng / ĐVT của bảng giá (giá đang có điền sẵn) | Đã chốt |
 | [NT-DM-018](danh-muc/NT-DM-018-bien-the-chi-ma-cuoi.md) | DM10: mã biến thể chỉ thêm ở cuối mã cha (bỏ ô chữ đầu; mã mới có chữ đầu bị chặn) | Đã chốt |
 | [NT-DM-019](danh-muc/NT-DM-019-ma-nhom-khi-nhap-excel.md) | Nhập mặt hàng từ Excel: bước kiểm tra hiện mã ngành / nhãn / nhóm như DM11 (không hiện mã nội bộ) | Chờ nghiệm thu |
+| [NT-DM-020](danh-muc/NT-DM-020-thoi-han-su-dung.md) | Thời hạn sử dụng của mặt hàng (ngày / tháng 30 ngày / năm 365 ngày, tính từ NSX hoặc ngày nhập): phiếu nhập tự tính hạn dùng | Chờ nghiệm thu |
 
 Bộ 25 tình huống mua hàng cũ: `docs/kiem-thu/ke-hoach-test-mua-hang.xlsx` và test `apps/api/test/mua-hang-25-tinh-huong.test.ts`.

@@ -13,3 +13,4 @@ export * from './ap-rieng-chong.js'; // [2026-11-20 khanhtd] TRA-CUU — dò ch�
 export * from './don-hoa-don.js'; // [2026-11-20 khanhtd] MUA-HANG — đơn đặt theo dõi hoá đơn (đóng góp)
 export * from './nhieu-hoa-don.js'; // [2026-11-21 Nguyễn Văn Thủy] phiếu nhập nhiều hoá đơn (đóng góp)
 export * from './kich-hoat.js';
+export * from './han-dung.js'; // [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng → tự tính HSD (đóng góp)

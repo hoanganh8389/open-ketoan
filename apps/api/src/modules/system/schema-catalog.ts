@@ -370,4 +370,8 @@ export const COLUMN_NOTES: Record<string, string> = {
   source: 'Nguồn tạo bản ghi.',
   ratio: 'Tỉ lệ quy đổi về ĐVT nhỏ nhất.',
   weight_kg: 'Khối lượng (kg).',
+  // [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng của mặt hàng (0194) (đóng góp)
+  shelf_life_value: 'Thời hạn sử dụng: số (> 0); trống = không khai.',
+  shelf_life_unit: 'Đơn vị thời hạn sử dụng: day / month (30 ngày) / year (365 ngày).',
+  shelf_life_basis: 'Mốc tính hạn dùng: mfg = ngày sản xuất, receipt = ngày nhập hàng.',
 };
