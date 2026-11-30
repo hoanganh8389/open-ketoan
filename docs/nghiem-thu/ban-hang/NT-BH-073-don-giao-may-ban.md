@@ -82,11 +82,27 @@ Cửa hàng CN01. SUA400 Hộp 324.000 (R08). PHISHIP "Phí ship thu khách" ĐV
 | BH13 lọc `delivery=stale` / `delivery=failed` / `delivery=any` | đúng đơn; `meta.deliveryStale = { days: 5, count: 1 }`; mỗi đơn có `delivery` (trạng thái, hãng, mã vận đơn) | như trên |
 | Hàm: bước trạng thái, ngày treo, đọc khoá N lạ (0, 99, chuỗi) → 5 | | `modules/pos/test/don-giao.test.ts` |
 
+| Voucher TGS 20.000 đơn tối thiểu 330.000: hàng 324.000 + ship 30.000 (= 354.000) | 400 `VOUCHER_MIN_ORDER` — phí ship không làm đủ ngưỡng (chốt 30/11 câu 3) | `nt-bh-073-don-giao-may-ban.test.ts` |
+| Cùng voucher, hàng 648.000 + ship 30.000 | 201, `total = 658.000`; 20.000 trừ hết vào dòng hàng, dòng PHISHIP vẫn 27.778 + 2.222 | như trên + `modules/pos/test/don-giao.test.ts` |
+
 ## 6. Chọn tạm khi làm (chờ Hoàng xem)
 
 | Mã | Chọn tạm | Phương án khác | Lý do |
 |---|---|---|---|
 | S1 | Máy chủ đọc mã phí ship từ khoá riêng của máy bán `bizcity.pos.delivery_fee_sku`; BH17 một ô ghi cả hai khoá | (b) máy chủ gọi action đọc của phieu-ban (thu ngân phải có quyền `phieu-ban:read`) | Module chỉ đọc được khoá của mình (registry); thu ngân không có quyền phieu-ban |
-| S2 | Giao không thành: trả được cả dòng phí ship (hoàn luôn tiền ship), thu ngân chọn dòng | (b) không cho trả dòng phí ship | Chưa chốt có hoàn phí ship không — xem câu hỏi kèm báo cáo |
+| S2 | **Đã chốt 30/11 (a)**: giao không thành trả được cả dòng phí ship (hoàn luôn tiền ship) — thu ngân tự chọn trả hay không dòng phí ship | (b) không cho trả dòng phí ship | Hoàng chốt 30/11 câu 1 |
 | S3 | Không thành ở bất kỳ ngày nào cũng bỏ hạn trả | (b) bỏ hạn chỉ trong N ngày sau khi đánh Không thành | Đúng câu chốt "không tính hạn trả cho đơn giao Không thành" |
 | S4 | Lỗi sai bước dùng lại `PHIEU_BAN_SHIPMENT_STATE`, thiếu mã phí ship dùng lại `PHIEU_BAN_NO_SHIP_FEE_ITEM` | (b) thêm mã `POS_DELIVERY_*` | Không thêm mã lỗi mới ở đợt này; nghĩa trùng giao hàng BH20 |
+
+<!-- [2026-11-30 11:25 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: Hoàng chốt 30/11 ba câu sau thử giao diện (đóng góp) -->
+## 7. Hoàng chốt 30/11/2026 (sau thử giao diện, báo cáo 106)
+
+| # | Câu hỏi | Chốt | Cách làm |
+|---|---|---|---|
+| 1 | Giao không thành có hoàn phí ship không? | (a) giữ như hiện tại — thu ngân tự chọn trả hay không dòng phí ship | Không đổi code (S2) |
+| 2 | Mã phí ship chưa có ĐVT (không về danh mục website → đơn giao không sang website) | (b) BH17 cảnh báo đỏ ngay khi chọn / đang khai mã chưa có ĐVT, vẫn cho lưu; máy chủ không chặn | `GiaoHangCaiDat.tsx` đọc `GET /api/v1/catalog/products/:mã` — `units` rỗng → ô đỏ dưới ô mã |
+| 3 | Phí ship có tính vào khuyến mại / voucher / tích điểm? | (a) LOẠI dòng phí ship khỏi ngưỡng voucher, khuyến mại và tích điểm ở máy chủ (khớp máy bán) | Máy chủ hỏi `voucher.order.quote` / `loyalty.redeem.quote` với đơn đã bỏ dòng phí ship (tổng + danh sách hàng) — đơn tối thiểu voucher, voucher lần mua sau, điểm in trên bill, đơn tối thiểu voucher đổi điểm; voucher TGS / hãng chỉ trừ trên dòng hàng (`vouchersWithoutShip`). Khuyến mại Core: máy bán tính trên giỏ hàng (dòng phí ship cộng sau), máy chủ không tính lại ngưỡng — đã khớp |
+
+**Còn lại ngoài phạm vi tệp của phiếu (báo điều phối, chưa sửa):**
+- Điểm tích THẬT do module loyalty ghi khi nhận `pos.order.recorded` (`modules/loyalty/api/domain/settle.ts` `planEarn` dùng `order.total` — gồm phí ship), nên điểm thực tích có thể lớn hơn điểm in trên bill của đơn giao có phí ship.
+- Voucher đổi điểm (loyalty) chia tiền giảm theo mọi dòng có tiền ở `modules/pos/api/domain/order.ts` — một phần có thể rơi vào dòng phí ship (tổng tiền không đổi).

@@ -1,7 +1,7 @@
 // [2026-11-30 09:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: test hàm đơn giao máy bán (đóng góp)
 import { describe, expect, it } from 'vitest';
 import {
-  daysInStatus, deliveryDraftSchema, deliveryProblem, isStale, parseFeeSku, parseStaleDays, priceCheckedLines, shipFeeLines, stepProblem,
+  daysInStatus, deliveryDraftSchema, deliveryProblem, isStale, parseFeeSku, parseStaleDays, priceCheckedLines, shipFeeLines, stepProblem, vouchersWithoutShip, withoutShip,
 } from '../api/domain/delivery.js';
 import { staleBefore } from '../api/delivery.js';
 
@@ -62,5 +62,15 @@ describe('NT-BH-073 — đơn giao máy bán (hàm)', () => {
     for (const v of [0, 99, '7', null, 2.5]) expect(parseStaleDays(v)).toBe(5);
     expect(parseFeeSku(' PHISHIP ')).toBe('PHISHIP');
     for (const v of ['', 'A B', 5, null]) expect(parseFeeSku(v)).toBe('');
+  });
+  // [2026-11-30 11:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-073 (Hoàng chốt 30/11 câu 3): phí ship không vào ngưỡng voucher / điểm, không bị trừ voucher (đóng góp)
+  it('chốt 30/11 câu 3: đơn hỏi voucher / điểm bỏ dòng phí ship; voucher chỉ trừ trên hàng', () => {
+    const base = { total: 678_000, lines: [{ draft: { lineId: 'l1' }, money: { gross: 648_000 } }, { draft: { lineId: 'ship' }, money: { gross: 30_000 } }] };
+    expect(withoutShip(base, { delivery, lines }, 'PHISHIP')).toMatchObject({ total: 648_000, lines: [{ draft: { lineId: 'l1' } }] });
+    expect(withoutShip(base, { lines }, 'PHISHIP')).toBe(base);
+    expect(withoutShip({ problem: { kind: 'validation', reason: 'X', message: 'x' } } as never, { delivery, lines }, 'PHISHIP')).toHaveProperty('problem');
+    const v = [{ code: 'A', applicableSkus: null }, { code: 'B', applicableSkus: ['SUA400', 'PHISHIP'] }];
+    expect(vouchersWithoutShip(v, { delivery, lines }, 'PHISHIP').map((x) => x.applicableSkus)).toEqual([['SUA400'], ['SUA400']]);
+    expect(vouchersWithoutShip(v, { lines }, 'PHISHIP')).toEqual(v);
   });
 });

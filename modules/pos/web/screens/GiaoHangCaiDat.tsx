@@ -37,6 +37,12 @@ export function GiaoHangCaiDat() {
   });
   const [wh, setWh] = useState<Record<string, string>>({});
   const [fee, setFee] = useState('');
+  // [2026-11-30 11:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-073 (Hoàng chốt 30/11 câu 2): mã phí ship chưa khai ĐVT → cảnh báo đỏ (vẫn cho ghi) — chưa có ĐVT thì mã không về danh mục website, đơn giao máy bán không sang website (đóng góp)
+  const feeSku = fee.trim();
+  const feeUnits = useQuery({
+    queryKey: ['catalog-product-units', feeSku], enabled: feeSku !== '',
+    queryFn: () => api.get<{ units?: unknown[] }>(`/api/v1/catalog/products/${encodeURIComponent(feeSku)}`).then((p) => (Array.isArray(p.units) ? p.units.length : 0)).catch(() => null),
+  });
   const [cod, setCod] = useState<[string, string][]>([]);
   const [stale, setStale] = useState('5');
   useEffect(() => { if (cur.data) { setWh(cur.data.wh); setFee(cur.data.fee); setCod(Object.entries(cur.data.cod)); setStale(String(cur.data.stale)); } }, [cur.data]);
@@ -85,6 +91,7 @@ export function GiaoHangCaiDat() {
       <Field label="Mã dịch vụ phí ship thu khách" hint="Mặt hàng dịch vụ (danh mục mặt hàng) thành dòng phí ship trên phiếu bán của chuyến giao (đơn đặt hàng) và trên đơn giao của máy bán (giá = phí ship thu ngân nhập). Chưa khai mà chuyến / đơn giao có phí ship thì không ghi được.">
         <ItemPicker value={fee} onChange={setFee} disabled={!writable} />
         {shipCheck.data && fee.trim() === cur.data?.fee && <div className="alert alert-warn" role="alert">{shipCheck.data}</div>}
+        {feeSku && feeUnits.data === 0 && <div className="alert alert-bad" role="alert">Mã {feeSku} chưa khai đơn vị tính (ĐVT) ở danh mục mặt hàng — chưa có ĐVT thì mã không về danh mục website: đơn giao của máy bán có phí ship không sang được website (không hoá đơn điện tử, báo cáo website thiếu đơn). Khai ĐVT (vd Lần) cho mặt hàng này.</div>}
         {cur.data && cur.data.posFee !== cur.data.fee && <div className="alert alert-warn" role="alert">Máy bán đang dùng mã phí ship khác ({cur.data.posFee || 'chưa khai'}) — bấm Ghi cài đặt giao hàng để dùng chung một mã.</div>}
       </Field>
       <Field label="Cảnh báo đơn giao máy bán treo quá (ngày)" hint="Đơn giao của máy bán (khách trả trước) còn Chờ lấy hàng / Đang giao quá số ngày này: BH13 hiện ô cảnh báo + lọc Treo, màn Đơn giao trên máy bán tô đỏ. 1–60, mặc định 5.">

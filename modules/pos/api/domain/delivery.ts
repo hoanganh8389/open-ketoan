@@ -56,6 +56,30 @@ export function priceCheckedLines<L extends Line>(draft: { delivery?: DeliveryDr
   return draft.lines.filter((l) => !ship.has(l.lineId));
 }
 
+// [2026-11-30 11:04 AM Võ Hoàng] NGHIEM-THU — NT-BH-073 (Hoàng chốt 30/11 câu 3): phí ship KHÔNG tính vào ngưỡng voucher / khuyến mại / điểm (đóng góp)
+/**
+ * Đơn tính thử bỏ dòng phí ship — đem hỏi module loyalty / voucher (đơn tối thiểu, điểm đơn này, voucher lần mua sau), khớp máy bán
+ * (máy bán tính khuyến mại / voucher trên giỏ hàng, phí ship cộng sau). Không phải đơn giao / phí 0 → trả nguyên.
+ */
+export function withoutShip<B extends { total: number; lines: { draft: { lineId: string }; money: { gross: number } }[] }>(
+  base: B | { problem: OrderProblem }, draft: { delivery?: DeliveryDraft; lines: readonly Line[] }, feeSku: string): B | { problem: OrderProblem } {
+  if ('problem' in base) return base;
+  const ship = new Set(shipFeeLines(draft, feeSku).map((l) => l.lineId));
+  if (!ship.size) return base;
+  const shipGross = base.lines.filter((l) => ship.has(l.draft.lineId)).reduce((t, l) => roundMoney(t + l.money.gross), 0);
+  return { ...base, lines: base.lines.filter((l) => !ship.has(l.draft.lineId)), total: roundMoney(base.total - shipGross) };
+}
+
+/**
+ * Voucher TGS / hãng của đơn giao chỉ trừ trên hàng, không trừ vào dòng phí ship: mã áp cả đơn (applicableSkus null) → các mã hàng của
+ * đơn trừ mã phí ship; mã có danh sách → bỏ mã phí ship khỏi danh sách.
+ */
+export function vouchersWithoutShip<V extends { applicableSkus: string[] | null }>(vouchers: readonly V[], draft: { delivery?: DeliveryDraft; lines: readonly Line[] }, feeSku: string): V[] {
+  if (!shipFeeLines(draft, feeSku).length) return [...vouchers];
+  const goods = [...new Set(draft.lines.filter((l) => l.sku !== feeSku).map((l) => l.sku))];
+  return vouchers.map((v) => ({ ...v, applicableSkus: v.applicableSkus === null ? goods : v.applicableSkus.filter((s) => s !== feeSku) }));
+}
+
 const vnd = (n: number) => n.toLocaleString('vi-VN');
 
 /**

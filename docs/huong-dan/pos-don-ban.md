@@ -23,7 +23,7 @@ Menu trái → **Phần riêng** → **Bán lẻ máy POS**. Cần quyền *Xem 
 
 ## Đơn giao (máy bán)
 <!-- [2026-11-30 09:58 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: cột / lọc giao hàng, cảnh báo đơn giao treo (đóng góp) -->
-- **Đơn giao** = đơn bán lẻ máy bán có giao hàng: khách **trả trước đủ tiền** (tiền mặt / QR / nhiều hình thức), đơn ghi bán ngay như đơn tại quầy. Phí ship thu khách là một dòng dịch vụ (mã khai ở [BH17 khối ⑤](pos-cai-dat.md)). Đơn COD vẫn lập ở Đơn đặt hàng BH20.
+- **Đơn giao** = đơn bán lẻ máy bán có giao hàng: khách **trả trước đủ tiền** (tiền mặt / QR / nhiều hình thức), đơn ghi bán ngay như đơn tại quầy. Phí ship thu khách là một dòng dịch vụ (mã khai ở [BH17 khối ⑤](pos-cai-dat.md)). Phí ship **không** tính vào đơn tối thiểu của voucher, khuyến mại và điểm (voucher chỉ trừ trên tiền hàng). Đơn COD vẫn lập ở Đơn đặt hàng BH20.
 - Cột **Giao hàng**: trạng thái (*Chờ lấy hàng* → *Đang giao* → *Đã giao* | *Không thành*) · hãng · mã vận đơn; rê chuột xem người nhận, địa chỉ, phí ship, lý do không thành, số ngày ở trạng thái đó. Nhân viên shop đổi trạng thái ở màn **Đơn giao** trên máy bán; màn này chỉ xem.
 - Ô **Giao hàng** ở bảng tham số: Chỉ đơn giao / Chưa giao xong / từng trạng thái / **Treo quá N ngày** (lọc treo xét **mọi ngày bán**, bỏ kỳ đang chọn).
 - Ô cảnh báo vàng **"Đơn giao treo quá N ngày: X đơn"** (N ở BH17, mặc định 5): đơn còn Chờ lấy hàng / Đang giao quá N ngày của các chi nhánh đang lọc. Bấm để chỉ xem các đơn đó, bấm lại để bỏ.

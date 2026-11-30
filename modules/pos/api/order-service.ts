@@ -28,7 +28,7 @@ import { resolveSaleSource } from './channels.js';
 import { pointVoucherJournal } from './domain/point-voucher.js';
 import { submitPointVoucherJournal } from './point-voucher.js';
 // [2026-11-30 09:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: đơn giao trả trước — dòng phí ship theo phí nhập (không theo bảng giá), lưu thông tin giao cùng đơn (đóng góp)
-import { deliveryProblem, priceCheckedLines } from './domain/delivery.js';
+import { deliveryProblem, priceCheckedLines, vouchersWithoutShip, withoutShip } from './domain/delivery.js';
 import { deliverySettings, recordDelivery } from './delivery.js';
 
 export const EINVOICE_NONE = { required: false, lines: [] as unknown[], warnings: [] as string[] };
@@ -193,7 +193,7 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
   const { requireOpenShift } = await posSettings(ctx);
   // Cài đặt đọc ngoài giao dịch của module: kho quà theo cửa hàng (NT-BH-028).
   const giftMap = await giftWarehouses(ctx);
-  // NT-BH-073: mã dịch vụ phí ship (BH17) — chỉ đơn giao mới đọc.
+  // [2026-11-30 11:04 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: mã phí ship (BH17), chỉ đơn giao đọc; chốt 30/11 câu 3: hỏi voucher / điểm và trừ voucher bỏ dòng phí ship (đóng góp)
   const ship = draft.delivery ? await deliverySettings(ctx) : null;
   const prepared = await ctx.data.module(async (tx) => {
     await lockKey(tx, `pos:order:${draft.id}`);
@@ -228,9 +228,9 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
     const partner = 'partnerId' in draft.customer ? await partnerByCode(tx, draft.customer.partnerId) : null;
     const base = { draft, catalog, paymentMethods, partner, ...(opts.exchange ? { exchange: opts.exchange } : {}) };
     const lenient = computeOrder({ ...base, loyalty: { lenient: true } });
-    const loyalty = await quoteLoyalty(ctx, draft, branch.code, lenient);
-    const vq = await quoteVouchers(ctx, tx, draft, branch.code, lenient);
-    const computed = computeOrder({ ...base, ...(loyalty ? { loyalty: loyalty.input } : {}), vouchers: vq.vouchers });
+    const loyalty = await quoteLoyalty(ctx, draft, branch.code, withoutShip(lenient, draft, ship?.feeSku ?? ''));
+    const vq = await quoteVouchers(ctx, tx, draft, branch.code, withoutShip(lenient, draft, ship?.feeSku ?? ''));
+    const computed = computeOrder({ ...base, ...(loyalty ? { loyalty: loyalty.input } : {}), vouchers: vouchersWithoutShip(vq.vouchers, draft, ship?.feeSku ?? '') });
     if ('problem' in computed) raise(computed.problem);
 
     // [2026-11-16 06:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-021 chặn bán quá tồn (đóng góp)

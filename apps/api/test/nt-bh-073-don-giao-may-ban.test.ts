@@ -19,6 +19,9 @@ import { khaiGia, nhapTon } from './pos-nhap-ton.js';
 
 const POS = fileURLToPath(new URL('../../../modules/pos/', import.meta.url));
 const HAS = existsSync(path.join(POS, 'bizcity.module.json'));
+// [2026-11-30 11:15 AM Võ Hoàng] NGHIEM-THU — NT-BH-073 (Hoàng chốt 30/11 câu 3): ca voucher — phí ship không tính vào ngưỡng / không bị trừ voucher (đóng góp)
+const VOUCHER = fileURLToPath(new URL('../../../modules/voucher/', import.meta.url));
+const HAS_VOUCHER = existsSync(path.join(VOUCHER, 'bizcity.module.json'));
 const READS = ['bizcity_read.branches', 'bizcity_read.products', 'bizcity_read.tax_codes', 'bizcity_read.payment_methods', 'bizcity_read.partners',
   'bizcity_read.branch_prices', 'bizcity_read.stock_on_hand', 'bizcity_read.warehouses', 'bizcity_read.item_kinds'];
 const M = '/api/v1/m/pos';
@@ -74,6 +77,7 @@ describe.skipIf(!HAS)('NT-BH-073 — đơn giao (trả trước) trên máy bán
     ctx = await setupTenant();
     tenantId = (await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id;
     await runModuleMigrations('pos', path.join(POS, 'migrations'), { reads: READS });
+    if (HAS_VOUCHER) await runModuleMigrations('voucher', path.join(VOUCHER, 'migrations'), { reads: ['bizcity_read.partners', 'bizcity_read.products', 'bizcity_read.payment_methods'] });
     await db.transaction().execute(async (trx) => { await sql`SET LOCAL ROLE NONE`.execute(trx); await syncBundled('test:nt-bh-073', trx as never); });
     app = await buildApp();
     expect((await call(ctx, 'PUT', '/api/v1/products', { products: [
@@ -220,5 +224,31 @@ describe.skipIf(!HAS)('NT-BH-073 — đơn giao (trả trước) trên máy bán
     // N = 7 ở BH17 → đơn 6 ngày hết treo.
     await setting(STALE, 7);
     expect((await get('/admin/orders?delivery=stale')).json().meta.deliveryStale).toEqual({ days: 7, count: 0 });
+  });
+  it.skipIf(!HAS_VOUCHER)('chốt 30/11 câu 3: voucher TGS — phí ship không làm đủ đơn tối thiểu, không bị trừ voucher', async () => {
+    expect((await call(ctx, 'POST', '/api/v1/partners', { code: 'KH-073', name: 'Chị Lan 073', phone: '0907300073' })).status).toBeLessThan(300);
+    const camp = await req('POST', '/api/v1/m/voucher/campaigns', { code: 'TGS20K073', name: 'TGS 20K (đơn từ 330K)', kind: 'cash', issuer: 'tgs', faceValue: 20_000, minOrder: 330_000, validFrom: TODAY });
+    expect(camp.statusCode, camp.body).toBe(200);
+    const g = await req('POST', `/api/v1/m/voucher/campaigns/${camp.json().data.id}/generate`, { phones: ['0907300073'], perPhone: 2 });
+    expect(g.statusCode, g.body).toBe(200);
+    const [c1, c2] = (g.json().data.created as { code: string }[]).map((x) => x.code);
+    const kh = { customer: { phone: '0907300073', name: 'Chị Lan 073' } };
+    // Hàng 1 × 324.000 + ship 30.000 = 354.000 ≥ 330.000 nhưng hàng < 330.000 → không đủ đơn tối thiểu.
+    const one = order(uuid(), { ...kh, vouchers: [c1] });
+    (one.lines[0] as { unitQty: number }).unitQty = 1;
+    const low = await post('/orders', { ...one, clientTotal: 334_000, payment: { mode: 'cash', cashGiven: 334_000 } });
+    expect(low.json().error?.details?.reason, low.body).toBe('VOUCHER_MIN_ORDER');
+    // Hàng 2 × 324.000 = 648.000 + ship 30.000: trừ 20.000 chỉ vào dòng hàng, dòng phí ship giữ 30.000 (27.778 + 2.222).
+    const id = uuid();
+    const r = await post('/orders', order(id, { ...kh, vouchers: [c2], clientTotal: 658_000, payment: { mode: 'cash', cashGiven: 700_000 } }));
+    expect(r.statusCode, r.body).toBe(201);
+    const o = r.json().data.order as { total: number; voucherUses: { amount: number }[]; lines: { lineId: string; voucherDiscount?: number }[] };
+    expect(o.total).toBe(658_000);
+    expect(o.voucherUses).toEqual([expect.objectContaining({ code: c2, amount: 20_000 })]);
+    expect(o.lines.find((l) => l.lineId === 'ship')?.voucherDiscount ?? 0).toBe(0);
+    expect(o.lines.find((l) => l.lineId === 'l1')?.voucherDiscount).toBe(20_000);
+    const ev = (await sql<{ p: { lines: { sku: string; amountBeforeTax: number; taxAmount: number }[] } }>`
+      SELECT payload AS p FROM accounting_events WHERE tenant_id = ${tenantId} AND doc_key = ${`pos:CN01:sale:${id}`}`.execute(db)).rows[0]!;
+    expect(ev.p.lines.find((l) => l.sku === 'PHISHIP')).toMatchObject({ amountBeforeTax: 27_778, taxAmount: 2_222 });
   });
 });
