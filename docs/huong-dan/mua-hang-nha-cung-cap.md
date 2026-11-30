@@ -21,13 +21,13 @@ Mỗi NCC một dòng: STT, mã, tên, MST, **nợ phải trả** (theo sổ), *
 |---|---|
 | Tổng quan | Đơn đặt đang chờ giao (nút **Lập phiếu nhập**), hạn mức, mua theo tháng, khoản phải trả đang mở |
 | Hợp đồng | Hợp đồng mua của NCC: hiệu lực, **Giá mua / Chính sách: Đã khai – Chưa khai**, trạng thái, còn phải trả; dòng nhắc bước tiếp. **Thêm hợp đồng** / bấm đúp mở trang hợp đồng |
-| Không theo hợp đồng | Giá mua + chính sách của NCC chưa ký hợp đồng (hoặc chương trình ngoài hợp đồng), không gắn số hợp đồng |
+| Giao dịch ngoài hợp đồng | Giá mua + chính sách của NCC chưa ký hợp đồng (hoặc chương trình ngoài hợp đồng), không gắn số hợp đồng |
 | Hoá đơn NCC | Hoá đơn đầu vào của NCC (MH22) |
 | Tệp & nhật ký | Tệp của NCC và nhật ký thao tác |
 
 Bốn ô số đầu hồ sơ: hợp đồng đang hiệu lực · công nợ phải trả · giá mua đã khai · chính sách đã khai.
 
-Khai giá, chiết khấu, thưởng **chỉ một đường**: Hồ sơ NCC → Hợp đồng → mở hợp đồng → bước 4 (NCC chưa có hợp đồng: thẻ "Không theo hợp đồng"). MH04 Chính sách mua hàng là màn xem tổng hợp mọi chính sách (có cột Hợp đồng); MH29 là danh sách mọi hợp đồng.
+Khai giá, chiết khấu, thưởng **chỉ một đường**: Hồ sơ NCC → Hợp đồng → mở hợp đồng → bước 4 (Nhà cung cấp chưa ký hợp đồng: thẻ "Giao dịch ngoài hợp đồng"). MH04 Chính sách mua hàng là màn xem tổng hợp mọi chính sách (có cột Hợp đồng); MH29 là danh sách mọi hợp đồng.
 
 **Mỗi thứ khai một nơi:**
 

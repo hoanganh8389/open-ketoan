@@ -100,7 +100,7 @@ export function TonMaxPage() {
     ...(isKho ? [{ key: 'shopMaxSum', header: 'Tổng max các shop', type: 'qty' as const, width: 120, sum: true, className: 'tm-ref', title: 'Cộng max của mọi shop con (chỉ để xem — sửa ở từng shop). Gợi ý max kho = số này + % dự phòng' }] : [
       { key: 'avgPerDay', header: 'Bán / ngày', type: 'qty' as const, width: 80, title: 'Bán trung bình mỗi ngày trong số ngày đo', render: (r: MaxBoardRow) => <span title={`Đo trong ${r.windowDays} ngày gần nhất`}>{qtyFmt(r.avgPerDay)}</span> },
     ]),
-    { key: 'suggested', header: 'Gợi ý max', type: 'qty', width: 90, title: 'Gợi ý max', render: (r) => (r.suggested ? <button className="tm-opt" title={isKho || r.shopMaxSum !== undefined ? `Tổng max shop ${qtyFmt(r.shopMaxSum)} + ${q.data?.formula.warehouseBufferPct ?? 10}% dự phòng — bấm để dùng` : `${qtyFmt(r.avgPerDay)} / ngày × ${r.coverDays} ngày — bấm để dùng`} onClick={() => setD(r, { max: r.suggested })}><span className="tm-sug">{qtyFmt(r.suggested)}</span></button> : '') },
+    { key: 'suggested', header: 'Gợi ý max', type: 'qty', width: 90, title: 'Gợi ý max', render: (r) => (r.suggested ? <button className="tm-opt" title={isKho || r.shopMaxSum !== undefined ? `Tổng max shop ${qtyFmt(r.shopMaxSum)} + ${q.data?.formula.warehouseBufferPct ?? 10}% dự phòng — chọn để dùng` : `${qtyFmt(r.avgPerDay)} / ngày × ${r.coverDays} ngày — chọn để dùng`} onClick={() => setD(r, { max: r.suggested })}><span className="tm-sug">{qtyFmt(r.suggested)}</span></button> : '') },
     { key: 'max', header: isKho ? 'Max của kho' : 'Max của shop', title: isKho ? 'Max của chính kho đang xem (khai ở đây) — dùng cho phân tích đặt hàng' : 'Max của shop — dùng cho chuyển hàng xuống shop', type: 'qty', width: 110, value: (r) => val(r, 'max'), sum: true, className: 'tm-max',
       render: (r) => <OSo className={`tm-input${drafts[k(r)]?.max !== undefined ? ' dirty' : ''}`} value={val(r, 'max') || undefined} placeholder="0" onChange={(v) => setD(r, { max: v })} /> },
     { key: 'min', header: 'Min của kho', type: 'qty', width: 100, value: (r) => val(r, 'min'), hidden: !isKho,
@@ -123,7 +123,7 @@ export function TonMaxPage() {
 
   return (
     <>
-      <PageHeader title="Tồn max (kế toán mua hàng)" code="MH16" helpKey="mua-hang-ton-max" subtitle="Kế toán mua hàng xem và sửa max theo chi nhánh – kho – mã. Gợi ý từ tốc độ bán (shop) và tổng max shop (kho). Max là gốc của chia hàng xuống shop và đặt mua" />
+      <PageHeader title="Định mức tồn kho tối đa" code="MH16" helpKey="mua-hang-ton-max" subtitle="Kế toán mua hàng xem và sửa max theo chi nhánh – kho – mã. Gợi ý từ tốc độ bán (shop) và tổng max shop (kho). Max là gốc của chia hàng xuống shop và đặt mua" />
       <FilterLayout filters={<>
         <BranchSelect value={cn.value} onChange={cn.onChange} />
         <ChonNhomHang value={nhom} onChange={setNhom} />

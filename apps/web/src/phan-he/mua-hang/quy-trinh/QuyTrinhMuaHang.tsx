@@ -4,7 +4,7 @@
  *   Tầng giữa  — luồng chính, chạy từ TỒN MAX: tồn max → phân tích đặt hàng → đơn đặt (tự áp khuyến mại) → nhập kho khi NCC giao
  *                → đối chiếu tiến độ nhập → công nợ & hạn trả → trả tiền NCC. Mỗi bước ghi rõ máy TỰ ĐỘNG làm gì.
  *   Tầng dưới  — phát sinh bên rìa, treo dưới đúng bước sinh ra nó: ứng trước, chuyển xuống shop, quà, chi phí, lô hạn, trả hàng, thưởng…
- *   Việc cần làm (máy chủ gom ở /purchase/todo) hiện ở trên và gắn cảnh báo vào đúng ô trên sơ đồ.
+ *   Nghiệp vụ cần xử lý (máy chủ gom ở /purchase/todo) hiện ở trên và gắn cảnh báo vào đúng ô trên sơ đồ.
  *
  * [2026-11-13 02:50 PM Võ Hoàng] UX-14 — khung vẽ chuyển sang khuôn dùng chung components/quy-trinh/LuongChiTiet (chữ chốt cap-nhat-ux/14); trang này chỉ còn khai
  * dữ liệu (STAGES), việc cần làm, số phiếu, mẫu in, công thức đặt hàng sống. Giao diện không đổi (đóng góp).
@@ -92,9 +92,9 @@ const STAGES: Stage[] = [
       { label: 'Cài đặt mua hàng', code: 'MH12', icon: 'Settings', color: '#64748b', path: '/mua-hang/cai-dat', hint: 'Ngưỡng lệch giá, bắt buộc theo đơn' },
     ],
     side: [
-      { label: 'Lô & hạn dùng', code: 'MH08', icon: 'CalendarClock', color: '#b7791f', path: '/mua-hang/lo-han', todo: ['expired', 'near'], hint: 'Tồn theo lô, nhắc cận date' },
+      { label: 'Lô và hạn sử dụng', code: 'MH08', icon: 'CalendarClock', color: '#b7791f', path: '/mua-hang/lo-han', todo: ['expired', 'near'], hint: 'Tồn theo lô, nhắc cận date' },
       { label: 'Quà tặng', code: 'MH09', icon: 'Gift', color: '#e05a8c', path: L('gift_in'), newPath: N('gift_in'), kinds: ['gift_in', 'gift_out'], todo: ['gifts'], printText: ['Phiếu nhập quà', 'Phiếu xuất kho 02-VT'], hint: 'Nhận quà không hoá đơn, xuất tặng' },
-      { label: 'Chuyển hàng xuống shop', code: 'MH19', icon: 'Store', color: '#16a085', path: '/mua-hang/chuyen-shop', hint: 'Từ kho chi nhánh về shop theo tồn max' },
+      { label: 'Điều chuyển hàng về cửa hàng', code: 'MH19', icon: 'Store', color: '#16a085', path: '/mua-hang/chuyen-shop', hint: 'Từ kho chi nhánh về shop theo tồn max' },
     ],
   },
   {
@@ -105,7 +105,7 @@ const STAGES: Stage[] = [
       { label: 'Chi phí mua hàng', icon: 'Truck', color: '#2d9cdb', path: L('cost'), newPath: N('cost'), kinds: ['cost'], todo: ['costs'], print: ['cost'], hint: 'Vận chuyển, bốc xếp → phân bổ vào giá vốn' },
       { label: 'Đối chiếu đơn ↔ phiếu nhập', code: 'MH21', icon: 'GitCompareArrows', color: '#d35400', path: '/mua-hang/doi-chieu', todo: ['outside'], hint: 'Giao thiếu, thừa, lệch giá' },
       { label: 'Công nợ & hạn trả', code: 'MH05', icon: 'ShieldCheck', color: '#8e44ad', path: '/mua-hang/han-muc', hint: 'Hạn mức, khoản đến hạn, quá hạn' },
-      { label: 'Công nợ theo hợp đồng', code: 'MH30', icon: 'BookOpenCheck', color: '#0f766e', path: '/mua-hang/cong-no-hop-dong', hint: 'Sổ tổng hợp / chi tiết theo hợp đồng' },
+      { label: 'Công nợ phải trả theo hợp đồng', code: 'MH30', icon: 'BookOpenCheck', color: '#0f766e', path: '/mua-hang/cong-no-hop-dong', hint: 'Sổ tổng hợp / chi tiết theo hợp đồng' },
     ],
   },
   {

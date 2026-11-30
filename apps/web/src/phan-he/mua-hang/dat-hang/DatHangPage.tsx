@@ -134,7 +134,7 @@ export function DatHangPage() {
         // Họ mã: số của dòng đã cộng dồn mọi mã con — chi tiết từng mã để người mua biết hàng tặng / kẹp quà còn bao nhiêu.
         <span className="tm-fam" title="Số của dòng đã cộng dồn cả họ mã (mã chính + mã con có đuôi)">{r.members.map((m) => (
           <span key={m.sku} className="tm-fam-row"><b className="mono">{m.sku}</b> {m.kind}: {factsText(m, banDays)}</span>))}</span>)}</span> },
-    { key: 'price', header: 'Đơn giá chưa VAT', title: 'Giá mua chưa thuế theo ĐVT nhỏ nhất: giá đã khai của NCC (Hồ sơ NCC → Hợp đồng & giá → Mặt hàng & giá), chưa khai thì lấy lần nhập gần nhất', type: 'price', width: 92 },
+    { key: 'price', header: 'Đơn giá chưa VAT', title: 'Giá mua chưa thuế theo ĐVT nhỏ nhất: giá đã khai của NCC (Hồ sơ NCC → Hợp đồng & giá → Mặt hàng & giá), chưa thiết lập thì lấy lần nhập gần nhất', type: 'price', width: 92 },
     { key: 'promo', header: 'CTKM', title: 'Chương trình khuyến mại / chiết khấu của NCC đang áp cho mã này (rê chuột lên ô xem đủ)', width: 80, render: (r) => (r.promo ? <span title={r.promo} style={{ fontSize: 11.5 }}>{r.promo}</span> : '-') },
     { key: 'baseUnit', header: 'ĐVT', width: 56, title: 'ĐVT nhỏ nhất (tỉ lệ 1) — các cột số lượng của màn này đều theo ĐVT này; cột Quy cách cho biết 1 thùng bao nhiêu' },
     { key: 'need', header: 'SL cần nhập', type: 'qty', width: 92, showZero: true, className: 'tm-need', bold: true, title: 'Số lượng cần nhập tháng này (theo công thức), theo ĐVT nhỏ nhất',
@@ -181,7 +181,7 @@ export function DatHangPage() {
   const makeOrders = async () => {
     const byNcc = new Map<string, AnalysisRow[]>();
     for (const r of chosen) byNcc.set(r.partnerCode, [...(byNcc.get(r.partnerCode) ?? []), r]);
-    if (byNcc.has('')) { setMsg({ ok: false, text: `${byNcc.get('')!.length} mã chưa rõ NCC (chưa nhập lần nào, chưa khai NCC bán mã này) — khai ở Hồ sơ NCC → Hợp đồng & giá → Mặt hàng & giá, hoặc bỏ chọn.` }); return; }
+    if (byNcc.has('')) { setMsg({ ok: false, text: `${byNcc.get('')!.length} mã chưa rõ NCC (chưa nhập lần nào, chưa thiết lập NCC bán mã này) — khai ở Hồ sơ NCC → Hợp đồng & giá → Mặt hàng & giá, hoặc bỏ chọn.` }); return; }
     setBusy(true); setMsg(null);
     try {
       const made: { id: string; docNo: string; ncc: string; n: number }[] = [];
@@ -202,7 +202,7 @@ export function DatHangPage() {
         made.push({ id: saved.id, docNo: saved.docNo, ncc, n: lines.length });
       }
       setSel({}); setBuy({});
-      setMsg({ ok: true, text: <>Đã lập {made.length} đơn đặt nháp: {made.map((m) => <button key={m.id} type="button" className="btn btn-xs" style={{ marginRight: 6 }} onClick={() => void openById(m.id)}>{m.docNo} ({names.partnerName(m.ncc)}, {m.n} mã)</button>)} — bấm để xem lại đơn, thêm ngân sách, ghi chú, xem mẫu Excel gửi NCC.</> });
+      setMsg({ ok: true, text: <>Đã lập {made.length} đơn đặt nháp: {made.map((m) => <button key={m.id} type="button" className="btn btn-xs" style={{ marginRight: 6 }} onClick={() => void openById(m.id)}>{m.docNo} ({names.partnerName(m.ncc)}, {m.n} mã)</button>)} — chọn để xem lại đơn, thêm ngân sách, ghi chú, xem mẫu Excel gửi NCC.</> });
       if (made.length) await openMany(made.map((m) => m.id)); // lập nhiều NCC: mở hết, mỗi đơn một ô ở thanh dưới
       await qc.invalidateQueries({ queryKey: ['ton-max'] });
       await qc.invalidateQueries({ queryKey: ['mua-hang'] });
@@ -275,7 +275,7 @@ function NccNo({ s }: { s?: SupplierRow }) {
       Nợ {vn(s.debt)}
       {s.overdue > 0 && <b style={{ color: '#dc2626' }}> · quá hạn {vn(s.overdue)}</b>}
       {s.dueSoon > 0 && <span style={{ color: '#b45309' }}> · sắp đến hạn {vn(s.dueSoon)}</span>}
-      {left !== null ? <span style={{ color: left < 0 ? '#dc2626' : undefined }}> · hạn mức {left < 0 ? `vượt ${vn(-left)}` : `còn ${vn(left)}`}</span> : <span> · chưa khai hạn mức</span>}
+      {left !== null ? <span style={{ color: left < 0 ? '#dc2626' : undefined }}> · hạn mức {left < 0 ? `vượt ${vn(-left)}` : `còn ${vn(left)}`}</span> : <span> · chưa thiết lập hạn mức</span>}
       {s.term && <span> · {s.term}</span>}
     </span>
   );

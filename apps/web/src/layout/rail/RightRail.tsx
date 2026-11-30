@@ -61,8 +61,8 @@ export function RightRail({ menu, groups, active, assistant }: { menu: MenuItem[
   const loi = mine.filter((v) => v.level === 'error').length;
   const panels: Panel[] = [
     {
-      key: 'viec', label: 'Việc cần làm', icon: ListChecks,
-      hint: mine.length ? `Việc cần làm${active ? ` · ${active.label}` : ''}: ${mine.length} việc${loi ? `, ${loi} cần xử lý gấp` : ''}` : 'Việc cần làm',
+      key: 'viec', label: 'Nghiệp vụ cần xử lý', icon: ListChecks,
+      hint: mine.length ? `Nghiệp vụ cần xử lý${active ? ` · ${active.label}` : ''}: ${mine.length} việc${loi ? `, ${loi} cần xử lý gấp` : ''}` : 'Nghiệp vụ cần xử lý',
       badge: loi ? { text: '!', tone: 'bad' } : mine.length ? { text: String(mine.length), tone: 'warn' } : null,
       body: <ViecPanel items={viec.items} loading={viec.loading} group={active} groups={groups} onRefresh={viec.refresh} onGo={onGo} />,
     },

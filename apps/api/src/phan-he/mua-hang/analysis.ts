@@ -21,7 +21,8 @@ import { invoiceCheck, invoiceQtyForReceipt } from './hoa-don.js';
 // [2026-11-05 01:50 PM Nguyễn Văn Thủy] PHASE-026 — S026-21: sổ kho theo mã hiện hành (đóng góp)
 import { theoMa } from './ma-hien-hanh.js';
 import { checkWarehouseFor } from '../../modules/warehouses/warehouse-types.js';
-import { applyControls, contractScopeIssues, contractTermsAt, controlsOf, type ControlLevel, type ControlRule } from './kiem-soat-hop-dong.js';
+import { branchTree, ownerOf } from './cay-don-vi.js';
+import { applyControls, contractScopeIssues, contractTermsAt, controlsOf, internalPartners, withApplicationTerms, type ControlLevel, type ControlRule } from './kiem-soat-hop-dong.js';
 import { isObligationDoc } from './hop-dong.js';
 
 /** [2026-11-13 12:00 AM Nguyễn Văn Thủy] Loại phiếu mua → nghiệp vụ dùng kho (Danh mục → Loại kho) (đóng góp) */
@@ -241,7 +242,7 @@ export interface Ctx { settings: PurchaseSettings; accounts: Accounts; policies:
 /** opts.full: mọi loại chính sách (báo cáo, hồ sơ NCC, đề xuất đặt hàng); mặc định bỏ loại nhân theo mã hàng (tính phiếu). */
 export async function loadCtx(trx: Db, tenantId: string, docs: StoredDoc[], opts: { full?: boolean } = {}): Promise<Ctx> {
   const settings = await loadSettings(trx, tenantId);
-  return { settings, accounts: await resolveAccounts(trx, tenantId, settings), policies: await listPolicies(trx, tenantId), docs };
+  return { settings, accounts: await resolveAccounts(trx, tenantId, settings), policies: await withApplicationTerms(trx, tenantId, await listPolicies(trx, tenantId)), docs };
 }
 
 /**
@@ -256,7 +257,7 @@ export async function freezeApproved(trx: Db): Promise<{ frozen: number; skipped
   const byTenant = new Map<string, typeof rows>();
   for (const r of rows) byTenant.set(r.tenant_id, [...(byTenant.get(r.tenant_id) ?? []), r]);
   for (const [tenantId, list] of byTenant) {
-    const policies = await listPolicies(trx, tenantId);
+    const policies = await withApplicationTerms(trx, tenantId, await listPolicies(trx, tenantId));
     const { holidays } = await loadSettings(trx, tenantId);
     for (const r of list) {
       const d = toDoc({ ...r, data: { ...(r.data as Record<string, unknown>), frozen: undefined } });
@@ -355,15 +356,20 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
       //   công nợ (dư nợ của đơn vị theo hợp đồng) · mua hàng theo kỳ (tuần / tháng / quý, tổng nhập) · đặt hàng (đơn chưa nhận + chờ duyệt).
       // + hạn mức THỰC HIỆN HỢP ĐỒNG: hợp đồng "Hạn mức cứng" — đã mua cả hợp đồng (trước thuế) không vượt giá trị.
       const cn = doc.workBranchCode ?? doc.branchCode;
-      const dk = await trx.selectFrom('contract_applications').select(['id', 'credit_limit', 'purchase_limit', 'purchase_period', 'order_limit']).where('tenant_id', '=', tenantId)
-        .where('contract_code', '=', doc.contractCode).where('branch_code', '=', cn).where('status', '=', 'approved').executeTakeFirst();
+      // GĐ14 tài liệu 31 §2.3: đơn vị con chưa có đăng ký riêng dùng đăng ký cấp trên; hạn mức tính chung cho các đơn vị cùng dùng đăng ký đó.
+      const dsDk = await trx.selectFrom('contract_applications').select(['id', 'branch_code', 'credit_limit', 'purchase_limit', 'purchase_period', 'order_limit']).where('tenant_id', '=', tenantId)
+        .where('contract_code', '=', doc.contractCode).where('status', '=', 'approved').execute();
+      const cay = await branchTree(trx, tenantId);
+      const chu = ownerOf(cay, dsDk, cn);
+      const dk = chu?.app;
+      const nhom = new Set(chu ? cay.down(chu.owner).filter((b) => ownerOf(cay, dsDk, b)?.app === dk) : [cn]);
       const pol = (code: string, name: string, limit: number): Policy => ({ id: `dk-${code}`, code, kind: 'credit_limit', name, scope: { partnerCode: doc.partnerCode, contractCode: doc.contractCode }, isActive: true, rule: { limit, warnPct: 90 } });
-      const cua = (d: StoredDoc) => (d.contractCode ?? '') === doc.contractCode && (d.workBranchCode ?? d.branchCode) === cn && d.id !== doc.id;
+      const cua = (d: StoredDoc) => (d.contractCode ?? '') === doc.contractCode && nhom.has(d.workBranchCode ?? d.branchCode) && d.id !== doc.id;
       const hm = (v: unknown) => (v === null || v === undefined ? 0 : toNumber(v as string));
       if (dk && hm(dk.credit_limit) > 0 && doc.kind !== 'order') {
         const cur = await openOf(trx, tenantId, docs.filter((d) => cua(d) && d.status === 'approved' && d.docDate <= doc.docDate).flatMap(evKeys));
-        const cs = creditStatus(pol(`DK-CN-${cn}`, 'Hạn mức công nợ của đơn vị', hm(dk.credit_limit)), Math.round(cur), pendingOf(docs, cua, doc.docDate, doc), calc.payable);
-        if (cs) credit.push({ ...cs, scope: `Công nợ đơn vị ${cn} — hợp đồng ${doc.contractCode}` });
+        const cs = creditStatus(pol(`DK-CN-${chu?.owner ?? cn}`, 'Hạn mức công nợ của đơn vị', hm(dk.credit_limit)), Math.round(cur), pendingOf(docs, cua, doc.docDate, doc), calc.payable);
+        if (cs) credit.push({ ...cs, scope: `Công nợ đơn vị ${chu?.owner ?? cn}${chu?.inherited ? ` (thừa hưởng, gồm ${cn})` : ''} — hợp đồng ${doc.contractCode}` });
       }
       if (dk && hm(dk.purchase_limit) > 0 && doc.kind !== 'order') {
         const ky = dk.purchase_period;
@@ -374,12 +380,12 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
         const trong = (d: StoredDoc) => cua(d) && d.docDate >= tu && d.docDate <= doc.docDate && ['receipt', 'exchange'].includes(d.kind) && d.status !== 'cancelled';
         const daMua = docs.filter((d) => trong(d) && d.status === 'approved').reduce((t, d) => t + (d.totals?.total ?? 0), 0);
         const choDuyet = docs.filter((d) => trong(d) && d.status !== 'approved').reduce((t, d) => t + (d.totals?.total ?? 0), 0);
-        const cs = creditStatus(pol(`DK-MH-${cn}`, 'Hạn mức mua hàng theo kỳ của đơn vị', hm(dk.purchase_limit)), Math.round(daMua), Math.round(choDuyet), calc.payable);
-        if (cs) credit.push({ ...cs, scope: `Mua hàng đơn vị ${cn} — hợp đồng ${doc.contractCode}, ${ky === 'month' ? 'tháng' : ky === 'quarter' ? 'quý' : 'tuần'} từ ${tu.split('-').reverse().join('/')}` });
+        const cs = creditStatus(pol(`DK-MH-${chu?.owner ?? cn}`, 'Hạn mức mua hàng theo kỳ của đơn vị', hm(dk.purchase_limit)), Math.round(daMua), Math.round(choDuyet), calc.payable);
+        if (cs) credit.push({ ...cs, scope: `Mua hàng đơn vị ${chu?.owner ?? cn} — hợp đồng ${doc.contractCode}, ${ky === 'month' ? 'tháng' : ky === 'quarter' ? 'quý' : 'tuần'} từ ${tu.split('-').reverse().join('/')}` });
       }
       if (dk && hm(dk.order_limit) > 0 && doc.kind === 'order') {
-        const cs = creditStatus(pol(`DK-DH-${cn}`, 'Hạn mức đặt hàng của đơn vị', hm(dk.order_limit)), 0, pendingOf(docs, (d) => cua(d) && d.kind === 'order', doc.docDate, doc), calc.payable);
-        if (cs) credit.push({ ...cs, scope: `Đặt hàng đơn vị ${cn} — hợp đồng ${doc.contractCode}` });
+        const cs = creditStatus(pol(`DK-DH-${chu?.owner ?? cn}`, 'Hạn mức đặt hàng của đơn vị', hm(dk.order_limit)), 0, pendingOf(docs, (d) => cua(d) && d.kind === 'order', doc.docDate, doc), calc.payable);
+        if (cs) credit.push({ ...cs, scope: `Đặt hàng đơn vị ${chu?.owner ?? cn} — hợp đồng ${doc.contractCode}` });
       }
       // GĐ6.3: điều khoản theo NGÀY PHIẾU (phụ lục hiệu lực sau ngày phiếu chưa tính).
       const hdx = (await contractTermsAt(trx, tenantId, doc.contractCode, doc.docDate.slice(0, 10))).terms;
@@ -499,7 +505,7 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
     const noTaxFor = await noTaxFamily(trx, tenantId, products);
     const dupInvoice = doc.invoice?.no ? docs.filter((d) => d.partnerCode === doc.partnerCode && d.invoice?.no === doc.invoice?.no) : [];
     checks = checkDoc(doc, calc, {
-      policies, products, credit, prices, units, otherDocs: dupInvoice, prepaymentAvailable: pre.amount, priceWarnPct: settings.priceWarnPct,
+      policies, products, credit, prices, units, otherDocs: dupInvoice, prepaymentAvailable: pre.amount, priceWarnPct: settings.priceWarnPct, branchCodes: (await branchTree(trx, tenantId)).up(doc.workBranchCode ?? doc.branchCode),
       priceHistory: (sku) => history[sku] ?? [], noTaxFor,
     }).filter((c) => doc.kind === 'receipt' || doc.kind === 'order' || !['no_invoice', 'gift_qty', 'price_last', 'price_fixed'].includes(c.code))
       .filter((c) => !(['gift_in', 'gift_out', 'return', 'exchange'].includes(doc.kind) && (c.code === 'near_expiry' || c.code === 'expired')));
@@ -582,7 +588,7 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
   // lệch giá, vượt hạn mức theo mức đã chọn. Phiếu đã duyệt không kiểm lại (đóng góp)
   const issues: { rule: ControlRule; text: string }[] = [];
   if (doc.partnerCode && doc.kind !== 'gift_out' && (doc as { status?: string }).status !== 'approved') {
-    if (!doc.contractCode) issues.push({ rule: 'hd.thieu', text: 'Phiếu mua chưa theo hợp đồng — chọn hợp đồng của nhà cung cấp, hoặc bấm Mua lẻ' });
+    if (!doc.contractCode) { if (!(await internalPartners(trx, tenantId, [doc.partnerCode])).has(doc.partnerCode)) issues.push({ rule: 'hd.thieu', text: 'Phiếu mua chưa theo hợp đồng — chọn hợp đồng của nhà cung cấp, hoặc bấm Mua lẻ' }); }
     else {
       const { terms } = await contractTermsAt(trx, tenantId, doc.contractCode, doc.docDate.slice(0, 10));
       issues.push(...await contractScopeIssues(trx, tenantId, doc, terms, isObligationDoc(doc.kind, doc.refIds)));
@@ -592,6 +598,13 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
         const nhap = docs.filter((d) => cuaHd(d) && (d.kind === 'receipt' || d.kind === 'exchange')).reduce((t, d) => t + (d.totals?.beforeTax ?? 0), 0);
         const tra = docs.filter((d) => cuaHd(d) && d.kind === 'return').reduce((t, d) => t + (d.totals?.beforeTax ?? 0), 0) + calc.beforeTax;
         if (nhap > 0 && (tra / nhap) * 100 > pct) issues.push({ rule: 'doi-tra', text: `Trả hàng theo hợp đồng ${doc.contractCode} lên ${((tra / nhap) * 100).toFixed(1)}% giá trị đã nhập — vượt tỷ lệ đổi trả ${pct}% của hợp đồng` });
+      }
+      // [2026-11-30 12:30 AM Nguyễn Văn Thủy] HD — GĐ11 "khai là dùng": Đổi trả trong N ngày — phiếu trả quá N ngày kể từ phiếu nhập gốc (đóng góp)
+      const soNgay = Number(terms.returnDays ?? 0);
+      if (doc.kind === 'return' && soNgay > 0 && doc.refIds?.length) {
+        const goc = docs.filter((d) => doc.refIds!.includes(d.id) && (d.kind === 'receipt' || d.kind === 'exchange')).map((d) => d.docDate.slice(0, 10)).sort()[0];
+        const qua = goc ? Math.round((Date.parse(doc.docDate.slice(0, 10)) - Date.parse(goc)) / 86_400_000) : 0;
+        if (goc && qua > soNgay) issues.push({ rule: 'doi-tra', text: `Trả hàng sau ${qua} ngày kể từ phiếu nhập ${goc.split('-').reverse().join('/')} — hợp đồng ${doc.contractCode} chỉ cho đổi trả trong ${soNgay} ngày` });
       }
     }
   }

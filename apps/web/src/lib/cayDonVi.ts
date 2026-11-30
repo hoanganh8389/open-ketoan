@@ -69,6 +69,8 @@ export function useCayDonVi() {
       const [printName] = theoCap(branch, (x) => x.companyName);
       return { code: branch, name: u?.name ?? branch, printName: printName || u?.name || branch, taxCode: u?.taxUsed ?? '', address, addressFrom, phone: theoCap(branch, (x) => x.phone)[0] };
     };
-    return { list, index, ready: Boolean(q.data), deptOf, defaultDept, whOf, khoChu, conCua, khoMacDinh, khoTen, khoDiaChi, thongTinIn, departments: q.data?.departments ?? [] };
+    /** Dòng cấp trên của đơn vị: [chính nó, cha, ông, …] — dùng chọn giá mua theo đơn vị (gần nhất trước). */
+    const upOf = (branch: string) => { const out: string[] = []; let u = byCode.get(branch); let n = 0; while (u && n++ < 30) { out.push(u.code); u = u.parentCode ? byCode.get(u.parentCode) : undefined; } return out.length ? out : branch ? [branch] : []; };
+    return { list, index, ready: Boolean(q.data), upOf, deptOf, defaultDept, whOf, khoChu, conCua, khoMacDinh, khoTen, khoDiaChi, thongTinIn, departments: q.data?.departments ?? [] };
   }, [q.data]);
 }

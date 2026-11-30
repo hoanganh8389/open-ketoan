@@ -8,6 +8,7 @@
  *   rebatePreview    doanh số mua thuần kỳ (nhập − trả), mức thưởng, phân bổ theo mã
  *   costAllocation   phân bổ chi phí mua hàng vào phiếu nhập; realCost giá vốn thực tế từng mã
  */
+import { branchTree } from './cay-don-vi.js';
 import { bridgeStatus } from './cau-noi.js';
 import { sql } from 'kysely';
 import {
@@ -553,11 +554,11 @@ export async function purchaseTodo(trx: Db, tenantId: string, ctx: Ctx, asOf = t
   if (used.length) {
     const sups = await trx.selectFrom('partners').select(['code', 'tax_code']).where('tenant_id', '=', tenantId).where('code', 'in', used).execute();
     const noTax = sups.filter((x) => !String(x.tax_code ?? '').trim());
-    if (noTax.length) items.push({ key: 'ncc_no_tax', level: 'warn', text: 'NCC đã có chứng từ mà chưa khai mã số thuế', count: noTax.length, path: '/mua-hang/nha-cung-cap' });
+    if (noTax.length) items.push({ key: 'ncc_no_tax', level: 'warn', text: 'NCC đã có chứng từ mà chưa khai mã số thuế', count: noTax.length, path: '/danh-muc/nha-cung-cap' });
     const byTax = new Map<string, number>();
     for (const x of sups) { const t = String(x.tax_code ?? '').trim(); if (t) byTax.set(t, (byTax.get(t) ?? 0) + 1); }
     const dupTax = [...byTax.values()].filter((n) => n > 1).length;
-    if (dupTax) items.push({ key: 'ncc_dup_tax', level: 'error', text: 'Mã số thuế trùng giữa các NCC', count: dupTax, path: '/mua-hang/nha-cung-cap' });
+    if (dupTax) items.push({ key: 'ncc_dup_tax', level: 'error', text: 'Mã số thuế trùng giữa các NCC', count: dupTax, path: '/danh-muc/nha-cung-cap' });
   }
   const contracts = (await trx.selectFrom('dimensions').select(['code', 'extra']).where('tenant_id', '=', tenantId).where('kind', '=', 'contract')
     .where(sql<boolean>`extra->>'type' = ANY(${(await purchaseContractTypes(trx, tenantId)).all}::text[])`).execute()).map((c) => ({ code: c.code, x: (c.extra ?? {}) as Record<string, unknown> }));
@@ -565,9 +566,11 @@ export async function purchaseTodo(trx: Db, tenantId: string, ctx: Ctx, asOf = t
   const activeC = contracts.filter((c) => c.x.status !== 'liquidated' && c.x.status !== 'draft');
   const in30 = new Date(Date.parse(asOf) + 30 * 86400000).toISOString().slice(0, 10);
   const expired = activeC.filter((c) => endOf(c) && endOf(c) < asOf);
-  const expiring = activeC.filter((c) => endOf(c) && endOf(c) >= asOf && endOf(c) <= in30);
+  // [2026-11-30 12:30 AM Nguyễn Văn Thủy] HD — GĐ11: hợp đồng khai "Báo trước (ngày)" thì nhắc theo số ngày đó, không thì 30 ngày (đóng góp)
+  const hanNhac = (c: { x: Record<string, unknown> }) => { const n = Number(c.x.renewNoticeDays ?? 0); return n > 0 ? new Date(Date.parse(asOf) + n * 86400000).toISOString().slice(0, 10) : in30; };
+  const expiring = activeC.filter((c) => endOf(c) && endOf(c) >= asOf && endOf(c) <= hanNhac(c));
   if (expired.length) items.push({ key: 'contract_expired', level: 'warn', text: 'Hợp đồng đã hết hạn chưa thanh lý', count: expired.length, path: '/mua-hang/hop-dong' });
-  if (expiring.length) items.push({ key: 'contract_expiring', level: 'info', text: 'Hợp đồng hết hạn trong 30 ngày tới', count: expiring.length, path: '/mua-hang/hop-dong' });
+  if (expiring.length) items.push({ key: 'contract_expiring', level: 'info', text: 'Hợp đồng sắp hết hạn (trong số ngày báo trước, mặc định 30)', count: expiring.length, path: '/mua-hang/hop-dong' });
   // [2026-11-29 08:30 PM Nguyễn Văn Thủy] HD — GĐ7 tài liệu 30: kỳ thanh toán hợp đồng đến / quá hạn; hợp đồng, phụ lục, đăng ký áp dụng chờ duyệt (đóng góp)
   {
     const soonTo = new Date(Date.parse(asOf) + ctx.settings.warnDays * 86400000).toISOString().slice(0, 10);
@@ -767,6 +770,7 @@ async function invoiceLinesOfReceipts(trx: Db, tenantId: string, receiptIds: str
   return out;
 }
 export async function contractPriceCheck(trx: Db, tenantId: string, ctx: Ctx, f: KyBc): Promise<PriceCheckRow[]> {
+  const cayGia = await branchTree(trx, tenantId);
   const docs = ctx.docs.filter((d) => d.kind === 'receipt' && d.status === 'approved' && d.docDate >= f.from && d.docDate <= f.to
     && (!f.partnerCode || d.partnerCode === f.partnerCode) && (f.contractCode === undefined || (d.contractCode ?? '') === f.contractCode));
   const pham = await docScope(trx, tenantId, f);
@@ -807,7 +811,7 @@ export async function contractPriceCheck(trx: Db, tenantId: string, ctx: Ctx, f:
         const oc = ol ? orderCalc(don).lines[oi] : undefined;
         if (ol && ol.qty) { const ro = ratio(ol.unit), rr = ratio(l.unit); const per = oc ? oc.beforeTax / ol.qty : chuaThue(ol.price, don.priceIncludesVat); orderPrice = r2(ro && rr ? (per / ro) * rr : per); }
       }
-      const hit = priceFor(prices, { date: d.docDate, partnerCode: d.partnerCode, sku: l.sku, unit: l.unit, contractCode: d.contractCode || undefined }, us);
+      const hit = priceFor(prices, { date: d.docDate, partnerCode: d.partnerCode, sku: l.sku, unit: l.unit, contractCode: d.contractCode || undefined, branchCodes: cayGia.up(d.workBranchCode ?? d.branchCode) }, us);
       const agreed = hit ? Math.round(chuaThue(hit.price, Boolean(hit.row.priceIncludesVat)) * 100) / 100 : null;
       const diff = agreed !== null ? Math.round((actual - agreed) * 100) / 100 : null;
       const lech = (a: number | null, b: number | null) => a !== null && b !== null && Math.abs(a - b) >= 1;

@@ -141,7 +141,7 @@ function MultiCodePicker({ value, onChange, options, nameOf, onSearch, loading, 
         className={className}
         value={q}
         disabled={disabled}
-        placeholder={sel.length ? 'Gõ để tìm, bấm để thêm / bỏ…' : placeholder ?? 'Gõ mã hoặc tên, bấm để chọn (chọn được nhiều)'}
+        placeholder={sel.length ? 'Gõ để tìm, chọn để thêm / bỏ…' : placeholder ?? 'Gõ mã hoặc tên để chọn (chọn được nhiều)'}
         type="search"
         autoComplete="off"
         data-lpignore="true"

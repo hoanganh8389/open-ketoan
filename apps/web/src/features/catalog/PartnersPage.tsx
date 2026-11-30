@@ -73,6 +73,8 @@ export function PartnersPage({ fixedKind }: { fixedKind?: 'customer' | 'supplier
   const [back, setBack] = useState<(Partial<Partner> & { isNew?: boolean })[]>([]);
   const setEditing = (v: (Partial<Partner> & { isNew?: boolean }) | null) => { setBack([]); setEditingRaw(v); };
   const [sel, setSel] = useState<Partner | null>(null);
+  // [2026-11-30 06:00 AM Nguyễn Văn Thủy] ?ma=<mã> mở sẵn hồ sơ đối tượng (thay màn Hồ sơ nhà cung cấp MH01 đã bỏ) (đóng góp)
+  const [moMa, setMoMa] = useState(() => new URLSearchParams(window.location.search).get('ma') ?? '');
   // [2026-11-13 12:00 AM Nguyễn Văn Thủy] MH — kiểu xem: danh sách / cây cha – con (đóng góp)
   const [xem, setXem] = useState<'ds' | 'cay'>('ds');
   const exportRef = useRef<(() => void) | null>(null);
@@ -83,6 +85,8 @@ export function PartnersPage({ fixedKind }: { fixedKind?: 'customer' | 'supplier
   // [2026-11-16 kiennt] bỏ thanh lọc trên (tìm, nhóm, trạng thái): lọc theo từng cột ở bảng (đóng góp)
   const params = { page: 1, pageSize: ALL_ROWS, kind: fixedKind, status: 'all' };
   const q = useQuery({ queryKey: ['partners', params], queryFn: () => api.getPage<Partner[]>('/api/v1/partners', params), placeholderData: keepPreviousData });
+  const moQ = useQuery({ queryKey: ['partner-one', moMa], enabled: Boolean(moMa), queryFn: () => api.get<Partner[]>('/api/v1/partners', { search: moMa, status: 'all', pageSize: 50 }) });
+  useEffect(() => { const p = moQ.data?.find((x) => x.code === moMa); if (p) { setEditing(p); setMoMa(''); } }, [moQ.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const groupName = (c: string | null) => (c ? groups.data?.find((g) => g.code === c)?.name ?? c : '');
   const empName = (c: string | null) => (c ? employees.data?.find((e) => e.code === c)?.name ?? c : '');
   const del = useMutation({ mutationFn: (code: string) => api.delete(`/api/v1/partners/${encodeURIComponent(code)}`), onSuccess: () => { setSel(null); void qc.invalidateQueries({ queryKey: ['partners'] }); } });
@@ -91,7 +95,7 @@ export function PartnersPage({ fixedKind }: { fixedKind?: 'customer' | 'supplier
   const columns: Column<Partner>[] = [
     // Mã NCC mở hồ sơ nhà cung cấp (hợp đồng, mặt hàng & giá mua, nhận hàng).
     { key: 'code', header: `Mã ${abbr}`, type: 'code', width: 120, render: (p) => (p.kind === 'supplier' || p.alsoKinds?.includes('supplier')
-      ? <Link to={`/mua-hang/nha-cung-cap/${encodeURIComponent(p.code)}`} onClick={(e) => e.stopPropagation()} title="Mở hồ sơ nhà cung cấp: hợp đồng, mặt hàng và giá mua">{p.code}</Link> : p.code) },
+      ? <Link to={`/mua-hang/hop-dong`} onClick={(e) => e.stopPropagation()} title="Hợp đồng mua hàng của nhà cung cấp (giá mua, chính sách)">{p.code}</Link> : p.code) },
     { key: 'name', header: `Tên ${abbr}`, width: 240 },
     // [2026-11-19 10:28 AM khanhtd] DM12/DM13 — đơn vị cha chưa có tên thì chỉ hiện mã, không thừa " - "
     { key: 'parentCode', header: 'Thuộc đơn vị cha', width: 200, title: 'Đơn vị mẹ của chi nhánh / đơn vị con; trống = đơn vị độc lập', value: (p) => [p.parentCode, p.parentName?.trim()].filter(Boolean).join(' - ') },

@@ -15,7 +15,7 @@ export const khoMenu: MenuItem[] = [
       // [2026-11-12 03:30 PM kiennt] NT-KHO-002 — biên bản kiểm kê kho
       { key: 'kiem-ke-kho', label: 'Kiểm kê kho', path: '/kho/kiem-ke', code: 'KHO02' },
       // [2026-11-13 10:00 AM kiennt] NT-MH-004 — lối vào MH19 (tên màn giữ nguyên) từ phân hệ Kho
-      { key: 'mua-hang-chuyen-shop', label: 'Chuyển hàng xuống shop', path: '/mua-hang/chuyen-shop', code: 'MH19' },
+      { key: 'mua-hang-chuyen-shop', label: 'Điều chuyển hàng về cửa hàng', path: '/mua-hang/chuyen-shop', code: 'MH19' },
       { key: 'kho-gia-von', label: 'Tính giá vốn', path: '/nghiep-vu/tinh-gia-von', code: 'ACC49' },
       { key: 'kho-cong-thuc-gia-von', label: 'Công thức giá vốn', path: '/nghiep-vu/cong-thuc-gia-von', code: 'ACC49A' },
     ],
@@ -24,7 +24,7 @@ export const khoMenu: MenuItem[] = [
     key: 'kho-bao-cao',
     label: 'Báo cáo kho',
     children: [
-      { key: 'kho-nxt', label: 'BC nhập xuất tồn hàng hoá', path: '/bao-cao/nhap-xuat-ton', code: 'ACC83' },
+      { key: 'kho-nxt', label: 'Báo cáo nhập – xuất – tồn hàng hoá', path: '/bao-cao/nhap-xuat-ton', code: 'ACC83' },
       { key: 'kho-ct-hang-hoa', label: 'Sổ chi tiết hàng hoá', path: '/bao-cao/so-chi-tiet-hang-hoa', code: 'ACC82' },
       // [2026-11-03 09:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-025 — W1: truy vết vòng đời một mặt hàng (ADR-0021)
       { key: 'kho-hanh-trinh', label: 'Hành trình mặt hàng', path: '/bao-cao/hanh-trinh-mat-hang', code: 'ACC95', permission: 'ledger:read' },

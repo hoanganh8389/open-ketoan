@@ -42,7 +42,7 @@ export function LoHanPage() {
   const warn = lots.some((l) => l.level !== 'ok' && l.qty > 0);
   return (
     <>
-      <PageHeader title="Lô & hạn dùng" code="MH08" helpKey="mua-hang-lo-han" subtitle="Tồn theo lô / hạn dùng / chi nhánh, nguồn nhập, cảnh báo cận date 30-15-7 ngày, xuất theo FEFO" />
+      <PageHeader title="Lô và hạn sử dụng" code="MH08" helpKey="mua-hang-lo-han" subtitle="Tồn theo lô / hạn dùng / chi nhánh, nguồn nhập, cảnh báo cận date 30-15-7 ngày, xuất theo FEFO" />
       <ErrorBox error={q.error ? errorText(q.error) : null} />
       {q.isLoading ? <Loading /> : <>
         <div className="kpis">

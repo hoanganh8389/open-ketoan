@@ -232,18 +232,18 @@ export function policyAt(p: Policy, date: string | undefined): Policy {
 
 export const POLICY_LABEL: Record<PolicyKind, string> = {
   trade_discount: 'Chiết khấu thương mại trên đơn',
-  item_discount: 'Chiết khấu theo mã hàng (bảng nhiều mã)',
+  item_discount: 'Chiết khấu theo mặt hàng',
   qty_tier: 'Chiết khấu theo bậc số lượng',
-  payment_discount: 'Chiết khấu thanh toán (CKTT)',
-  promo_gift: 'Khuyến mại mua X tặng Y',
+  payment_discount: 'Chiết khấu thanh toán',
+  promo_gift: 'Khuyến mại hàng tặng (mua X tặng Y)',
   period_rebate: 'Thưởng doanh số theo kỳ',
-  target_rebate: 'Thưởng theo chỉ tiêu nhãn',
+  target_rebate: 'Thưởng theo chỉ tiêu nhãn hàng',
   stage_rebate: 'Thưởng theo giai đoạn trong tháng',
   credit_limit: 'Hạn mức công nợ',
   payment_term: 'Điều khoản thanh toán',
   supply_target: 'Chỉ tiêu cung ứng theo chi nhánh',
-  lot_tracking: 'Theo dõi lô / hạn dùng',
-  gift_budget: 'Ngân sách quà tặng theo chương trình',
+  lot_tracking: 'Theo dõi lô, hạn sử dụng',
+  gift_budget: 'Ngân sách hàng khuyến mại theo chương trình',
 };
 /** Khuôn rule từng loại (giao diện hiện gợi ý, máy chủ kiểm bằng zod). */
 export const RULE_HINT: Record<PolicyKind, string> = {
@@ -824,6 +824,8 @@ export interface CheckCtx {
   refOrder?: PDoc;
   /** Mặt hàng & giá mua của NCC (supplier_products) + ĐVT của các mã — so giá cố định. */
   prices?: SupplierProduct[];
+  /** Đơn vị lập phiếu + các cấp trên (gần → xa) — chọn giá theo đơn vị. */
+  branchCodes?: string[];
   units?: Record<string, ProductUnit[]>;
   /** Mức lệch giá cảnh báo (%) — cài đặt chung của đơn vị (mặc định 2). */
   priceWarnPct?: number;
@@ -932,7 +934,7 @@ export function checkDoc(doc: PDoc, calc: DocCalc, c: CheckCtx): Check[] {
   }
   for (const l of doc.lines.filter((x) => x.lineType === 'buy' && x.sku && !c.products.find((p) => p.sku === x.sku)?.isGiftItem)) {
     // Giá mua: so giá cố định (chính sách) và lần mua gần nhất.
-    const fixed = priceFor(c.prices ?? [], { date: doc.docDate, partnerCode: doc.partnerCode, sku: l.sku, unit: l.unit, contractCode: doc.contractCode }, c.units?.[l.sku] ?? []);
+    const fixed = priceFor(c.prices ?? [], { date: doc.docDate, partnerCode: doc.partnerCode, sku: l.sku, unit: l.unit, contractCode: doc.contractCode, branchCodes: c.branchCodes }, c.units?.[l.sku] ?? []);
     const warnPct = c.priceWarnPct ?? 2;
     const rate = TAX_RATE[l.taxCode] ?? 0;
     /** Quy giá về cùng loại với phiếu (gồm / chưa VAT) rồi mới so. */

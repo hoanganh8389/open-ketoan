@@ -197,7 +197,7 @@ export function Modal({ title, onClose, children, footer, wide, viewFirst, viewA
     <DockScope>
     <div className={`modal-mask${dock.minimized ? ' is-min' : ''}`} ref={mask} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={`modal ${wide || voucher ? 'wide' : ''} ${voucher ? 'chung-tu' : ''} ${locked ? 'is-locked' : ''}`} role="dialog" aria-modal="true">
-        <div className="modal-head" ref={(el) => { dock.headRef.current = el; }}>{title}{locked && <span className="badge badge-info modal-viewing">Đang xem</span>}
+        <div className="modal-head" ref={(el) => { dock.headRef.current = el; }}>{title}{locked && <span className="badge badge-info modal-viewing">Chế độ xem</span>}
           {voucher && voucher.total !== undefined && <span className="ct-total" title={voucher.totalLabel ?? 'Tổng tiền thanh toán'}><small>{voucher.totalLabel ?? 'Tổng tiền thanh toán'}</small><b>{(voucher.total ?? 0).toLocaleString('vi-VN', { maximumFractionDigits: 0 })}</b></span>}
           <button type="button" className="modal-help" data-view-ok onClick={() => setHelp(true)} title="Hướng dẫn sử dụng của hộp thoại này">? Hướng dẫn</button>
           {dock.top && <MinimizeButton onClick={dock.minimize} />}<button type="button" className="modal-x" data-view-ok onClick={onClose} aria-label="Đóng" title="Đóng (Esc)">✕</button></div>
@@ -209,7 +209,7 @@ export function Modal({ title, onClose, children, footer, wide, viewFirst, viewA
           {kl.banner}
           {locked ? <>
             {viewActions}{keepInView(footer)}
-            {nhacSua > 0 && <span className="modal-nhac-sua">Đang xem — bấm <b>Sửa</b> (hoặc F2) để thay đổi</span>}
+            {nhacSua > 0 && <span className="modal-nhac-sua">Chế độ xem — bấm <b>Sửa</b> (hoặc F2) để chỉnh sửa</span>}
             <button key={nhacSua} className={`btn btn-primary${nhacSua ? ' nhay' : ''}`} onClick={edit} autoFocus title="Phím tắt: Enter / F2">Sửa</button>
             <button className="btn" onClick={onClose}>Thoát</button>
           </> : <>

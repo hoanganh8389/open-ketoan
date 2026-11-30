@@ -1,7 +1,7 @@
 // [2026-11-13 Nguyễn Văn Thủy] menu điện thoại dùng đúng bộ nhóm của menu trái (Tiền mặt … Báo cáo), không còn bộ phân hệ cũ (đóng góp)
 /**
  * Menu trên điện thoại / máy tính bảng dọc (màn ≤ 900px): nút ☰ ở thanh trên mở khung trượt từ bên trái.
- * Cùng một bố trí với menu trái của máy tính (menu-gon): Hay dùng, các nhóm Tiền mặt, Tiền gửi, Mua hàng… → mục con, Báo cáo.
+ * Cùng một bố trí với menu trái của máy tính (menu-gon): Thường dùng, các nhóm Tiền mặt, Tiền gửi, Mua hàng… → mục con, Báo cáo.
  * Bấm một nhóm thì bung các mục; bấm mục thì mở màn và đóng khung. Trên màn rộng không hiện.
  */
 import { useState } from 'react';

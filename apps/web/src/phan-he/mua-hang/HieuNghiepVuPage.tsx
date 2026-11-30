@@ -1,6 +1,6 @@
 // [2026-11-06 12:10 AM Nguyễn Văn Thủy] PHASE-026 — trang đọc cho IT: hàng hoá và giá vốn từ gốc, có mục lục và ô tính thử (đóng góp)
 /**
- * HIỂU HÀNG HOÁ VÀ GIÁ VỐN (MH28), mục Nghiệp vụ IT (riêng). Chỉ đọc.
+ * HIỂU HÀNG HOÁ VÀ GIÁ VỐN (MH28), mục Công cụ quản trị hệ thống. Chỉ đọc.
  * Nội dung lấy từ docs/nghiep-vu/11-hang-hoa-gia-von-tu-goc.md, sửa ở đó là trang cập nhật theo.
  */
 import { useMemo, useState } from 'react';
@@ -69,7 +69,7 @@ export function HieuNghiepVuPage() {
   }, [doc]);
   return (
     <>
-      <PageHeader title="Hiểu hàng hoá và giá vốn" code="MH28" helpKey="mh-hieu-nghiep-vu" subtitle="Từ khai báo, mã hàng, khuyến mại đến giá vốn và luồng kế toán" />
+      <PageHeader title="Phân tích hàng hoá và giá vốn" code="MH28" helpKey="mh-hieu-nghiep-vu" subtitle="Từ khai báo, mã hàng, khuyến mại đến giá vốn và luồng kế toán" />
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(190px, 240px) minmax(0, 1fr)', gap: 16, alignItems: 'start' }}>
         <nav className="card card-body" style={{ position: 'sticky', top: 8, fontSize: 13, display: 'grid', gap: 6 }}>
           <b>Mục lục</b>

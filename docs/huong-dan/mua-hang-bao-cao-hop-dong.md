@@ -3,12 +3,12 @@
 Bốn báo cáo nằm trong nhóm **Hợp đồng & chính sách** ở trang Báo cáo (Mua hàng). Bộ lọc dùng chung:
 - **Kỳ** (từ – đến).
 - **Nhà cung cấp**.
-- **Hợp đồng**: để trống là mọi hợp đồng; chọn *Không theo hợp đồng* để xem riêng phần ngoài hợp đồng; hoặc chọn một hợp đồng.
+- **Hợp đồng**: để trống là mọi hợp đồng; chọn *Giao dịch ngoài hợp đồng* để xem riêng phần ngoài hợp đồng; hoặc chọn một hợp đồng.
 
-Hợp đồng xuyên suốt: phiếu theo hợp đồng X chỉ tính cho X; phần không theo hợp đồng tính riêng.
+Hợp đồng xuyên suốt: phiếu theo hợp đồng X chỉ tính cho X; phần ngoài hợp đồng tính riêng.
 
 **Chọn tham số**: bấm nút *Chọn tham số* ở góc phải (hoặc ghim bảng bên trái), giống các sổ / báo cáo kho:
-- kỳ, nhà cung cấp, hợp đồng (mọi / không theo hợp đồng / từng hợp đồng);
+- kỳ, nhà cung cấp, hợp đồng (mọi / ngoài hợp đồng / từng hợp đồng);
 - chi nhánh theo thẻ **Danh sách** hoặc **Cây** cơ cấu tổ chức, kèm **mã kho**;
 - **nhóm hàng** (riêng đối chiếu giá);
 - lưu thành **bộ tham số** để lần sau chọn lại.
@@ -44,7 +44,7 @@ Hợp đồng nào có chính sách gì: nội dung, kèm **điều kiện kích
 
 ## MH34 · Đối chiếu giá mua theo hợp đồng
 - Mỗi dòng hàng của phiếu nhập đã duyệt trong kỳ được so hai giá:
-  - **Giá thoả thuận**: giá của hợp đồng của phiếu; phiếu không theo hợp đồng thì lấy giá NCC ngoài hợp đồng.
+  - **Giá thoả thuận**: giá của hợp đồng của phiếu; phiếu ngoài hợp đồng thì lấy giá NCC ngoài hợp đồng.
   - **Giá thực tế**, **sau chiết khấu, trước VAT**, quy cùng ĐVT với dòng:
     - **chính thức** theo **hoá đơn NCC** (MH22) đã đính vào phiếu nhập;
     - phiếu **chưa có hoá đơn** thì so **tạm** theo phiếu nhập. Cột *Theo* ghi rõ "Hoá đơn …" hay "Phiếu nhập (tạm)".
@@ -60,7 +60,7 @@ Hợp đồng nào có chính sách gì: nội dung, kèm **điều kiện kích
   - **Còn phải trả**: theo sổ công nợ thực tế.
   - **Tiến độ** = đã nhận / giá trị hợp đồng.
 - Cột hiệu lực, trạng thái, còn lại theo giá trị, số phiếu nhập, số hoá đơn ẩn sẵn, bật ở nút **Cột**.
-- Phần không theo hợp đồng của từng NCC là một dòng riêng.
+- Phần ngoài hợp đồng của từng NCC là một dòng riêng.
 - Bấm số hợp đồng để mở hợp đồng.
 
 ## MH35 — Theo đơn vị đăng ký, Chờ duyệt
@@ -70,3 +70,17 @@ Hợp đồng nào có chính sách gì: nội dung, kèm **điều kiện kích
 - **Theo đơn vị đăng ký**: mỗi dòng là một hợp đồng × đơn vị: phân bổ, đã nhận, % đã dùng (đỏ khi vượt), còn nợ, các hạn mức và chính sách đã đăng ký — so sánh nhanh giữa các chi nhánh. Đơn vị có phiếu mà chưa đăng ký hiện *chưa đăng ký*.
 - **Chờ duyệt**: hợp đồng, phụ lục, đăng ký áp dụng đang chờ — bấm số hợp đồng mở đúng bước để Duyệt / Từ chối.
 - Cột **Hết hạn** ở thẻ Theo hợp đồng: còn / quá bao nhiêu ngày.
+
+## MH36 · Rà soát phiếu mua theo hợp đồng
+
+<!-- [2026-11-29 11:30 PM Nguyễn Văn Thủy] HD — tài liệu 30 GĐ10 (đóng góp) -->
+
+Chỉ xem, không sửa phiếu cũ. Thứ tự: **rà soát → chuẩn hoá → cảnh báo → bắt buộc** (đổi mức ở Cài đặt mua hàng MH12).
+- Ô đầu trang: số phiếu vi phạm từng quy tắc và mức đang đặt. Bấm ô để lọc.
+- **Phiếu nội bộ** (NCC là chi nhánh / đơn vị cùng công ty — loại *Nội bộ* hoặc MST cùng gốc với công ty) không cần hợp đồng: không rà, chỉ đếm ở dòng *bỏ qua N phiếu nội bộ*. Trên phiếu, ô hợp đồng của NCC nội bộ không bắt chọn.
+- Thẻ **Theo phiếu**: từng phiếu, nguyên nhân; bấm số phiếu để mở.
+- Thẻ **Nhà cung cấp chưa ký hợp đồng**: phiếu thiếu hợp đồng gom theo NCC (số phiếu, tổng tiền, từ – đến ngày, hợp đồng NCC đang có). Chuẩn hoá:
+  - **Lập hợp đồng**: mở hợp đồng mới điền sẵn NCC.
+  - **Lập hồ sơ mua hàng phát sinh**: NCC không ký hợp đồng khung — người có quyền duyệt thì duyệt luôn, còn lại chờ HO duyệt.
+  - Chỉ áp cho phiếu **mới**; phiếu đã lập giữ nguyên và vẫn hiện (lịch sử).
+- Xong các NCC chính mới chuyển *Phiếu mua không có hợp đồng* từ Không kiểm → Cảnh báo → Chặn duyệt. Trước khi đổi mức cho shop, chạy lại MH36 trên dữ liệu thật.

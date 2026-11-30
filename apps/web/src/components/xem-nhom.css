@@ -1,0 +1,16 @@
+/* [2026-11-30 04:00 AM Nguyễn Văn Thủy] GĐ15 — nhóm thông tin chế độ xem (chuẩn toàn ERP theo ảnh mẫu) (đóng góp) */
+.xem-nhom { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); padding: 10px 14px; min-width: 0; }
+.xem-nhom + .xem-nhom, .xem-hang + .xem-nhom, .xem-nhom + .xem-hang { margin-top: 10px; }
+.xem-dau { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink-800, #1f2a3d); margin-bottom: 8px; }
+.xem-dau svg { color: var(--brand-600); }
+.xem-nut { margin-left: auto; display: flex; gap: 6px; }
+.xem-luoi.hai { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; }
+.xem-cot { margin: 0; }
+.xem-dong { display: grid; grid-template-columns: 190px 1fr; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--line-soft, #eef1f5); font-size: 13px; }
+.xem-dong:last-child { border-bottom: 0; }
+.xem-dong dt { color: var(--ink-600); font-weight: 500; }
+.xem-dong dd { margin: 0; color: var(--ink-800, #1f2a3d); }
+.xem-hang { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.xem-hang > .xem-nhom { margin-top: 0; }
+.xem-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; margin: 0 6px 6px 0; border: 1px solid var(--brand-100); background: var(--brand-50); border-radius: 6px; font-size: 12.5px; color: var(--brand-700); }
+@media (max-width: 1000px) { .xem-luoi.hai, .xem-hang { grid-template-columns: 1fr; } }

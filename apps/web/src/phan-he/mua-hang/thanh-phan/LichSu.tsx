@@ -12,7 +12,8 @@ export const EVENT_LABEL: Record<string, string> = {
   doc_created: 'Tạo phiếu', doc_saved: 'Sửa phiếu', doc_submitted: 'Gửi duyệt', approved: 'Duyệt (ghi sổ)', doc_approved: 'Duyệt (ghi sổ)', override_approved: 'Duyệt ngoại lệ',
   doc_unapproved: 'Bỏ duyệt', doc_adjust_started: 'Lập điều chỉnh', doc_adjust_cancelled: 'Huỷ điều chỉnh', doc_cancelled: 'Huỷ phiếu', policy_created: 'Tạo chính sách', policy_changed: 'Sửa chính sách', policy_deleted: 'Xoá chính sách', attachment_added: 'Gắn tệp', invoice_added: 'Thêm hoá đơn vào phiếu', invoice_removed: 'Bỏ hoá đơn khỏi phiếu',
   limit_transfer: 'Điều chuyển hạn mức', supplier_items: 'Cập nhật mặt hàng NCC', supplier_products: 'Cập nhật mặt hàng & giá mua', price_check: 'Kiểm giá', limit_check: 'Kiểm hạn mức', policy_applied: 'Áp chính sách',
-  contract_saved: 'Ghi hợp đồng', invoice_created: 'Thêm hoá đơn NCC', invoice_updated: 'Sửa hoá đơn NCC', invoice_cancelled: 'Huỷ hoá đơn NCC', invoice_imported: 'Nhập hoá đơn NCC', invoice_scanned: 'Quét hoá đơn (AI)', alias_learned: 'Học mã hàng NCC', alias_deleted: 'Xoá mã đã học',
+  contract_saved: 'Ghi hợp đồng', contract_application_saved: 'Lưu đăng ký thực hiện', contract_application_generated: 'Lập đăng ký từ khung Công ty', contract_application_submit: 'Gửi duyệt đăng ký thực hiện', contract_application_approve: 'Phê duyệt đăng ký thực hiện', contract_application_reject: 'Từ chối đăng ký thực hiện', contract_application_cancel: 'Huỷ đăng ký thực hiện',
+  contract_appendix_saved: 'Lập phụ lục', contract_appendix_submit: 'Gửi duyệt phụ lục', contract_appendix_approve: 'Phê duyệt phụ lục', contract_appendix_reject: 'Từ chối phụ lục', contract_appendix_cancel: 'Huỷ phụ lục', contract_submit: 'Gửi duyệt hợp đồng', contract_approve: 'Phê duyệt hợp đồng', contract_reject: 'Từ chối hợp đồng', contract_cancel: 'Huỷ hợp đồng', invoice_created: 'Thêm hoá đơn NCC', invoice_updated: 'Sửa hoá đơn NCC', invoice_cancelled: 'Huỷ hoá đơn NCC', invoice_imported: 'Nhập hoá đơn NCC', invoice_scanned: 'Quét hoá đơn (AI)', alias_learned: 'Học mã hàng NCC', alias_deleted: 'Xoá mã đã học',
 };
 const dmy = (iso?: string) => (iso ? iso.slice(0, 10).split('-').reverse().join('/') : '…');
 
@@ -33,7 +34,7 @@ export function policyDiff(d: D): string[] {
   const bt = ruleText({ kind, rule: d.before.rule ?? {}, scope: d.before.scope }), at = ruleText({ kind, rule: d.rule ?? {}, scope: d.scope ?? d.before.scope });
   if (bt !== at) out.push(`Nội dung: ${bt} → ${at}`);
   if ((d.before.validFrom ?? '') !== (d.validFrom ?? '') || (d.before.validTo ?? '') !== (d.validTo ?? '')) out.push(`Hiệu lực: ${dmy(d.before.validFrom)} – ${dmy(d.before.validTo)} → ${dmy(d.validFrom)} – ${dmy(d.validTo)}`);
-  if (d.before.isActive !== undefined && d.isActive !== undefined && d.before.isActive !== d.isActive) out.push(`Trạng thái: ${d.before.isActive ? 'Đang áp' : 'Tắt'} → ${d.isActive ? 'Đang áp' : 'Tắt'}`);
+  if (d.before.isActive !== undefined && d.isActive !== undefined && d.before.isActive !== d.isActive) out.push(`Trạng thái: ${d.before.isActive ? 'Đang áp dụng' : 'Tắt'} → ${d.isActive ? 'Đang áp dụng' : 'Tắt'}`);
   if (JSON.stringify(d.before.scope ?? {}) !== JSON.stringify(d.scope ?? d.before.scope ?? {})) out.push('Đổi phạm vi (NCC / nhãn / mã / chi nhánh)');
   if (d.before.name && d.name && d.before.name !== d.name) out.push(`Tên: ${d.before.name} → ${d.name}`);
   return out.length ? out : ['Ghi lại, không đổi nội dung'];

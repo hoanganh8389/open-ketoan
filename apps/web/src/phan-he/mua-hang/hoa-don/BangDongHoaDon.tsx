@@ -116,7 +116,7 @@ export function BangDongHoaDon({ lines, onChange, readOnly, editNcc, partnerCode
                       {!l.sku && !!l.candidates?.length && (
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 4 }}>
                           {l.candidates.map((c) => (
-                            <button key={c.sku} type="button" className="btn btn-xs" title={`${c.why} — bấm để chọn`} onClick={() => choose(i, c.sku, c.unit)}>
+                            <button key={c.sku} type="button" className="btn btn-xs" title={`${c.why} — chọn để chọn`} onClick={() => choose(i, c.sku, c.unit)}>
                               {c.sku} · {c.name} <span className={c.score >= 0.75 ? 'mh-ok' : 'muted'}>{Math.round(c.score * 100)}%</span>
                             </button>
                           ))}

@@ -8,6 +8,7 @@
  * (Hạn mức cứng → chặn, Dự kiến → cảnh báo); hạn mức ≤ khung HO; chính sách thuộc hợp đồng; thời gian trong hiệu lực hợp đồng.
  * Phạm vi chi nhánh của người dùng: lớp quyền chi nhánh kiểm branchCode trong thân / chi nhánh của bản ghi (đăng ký ở index.ts).
  */
+import { sql } from 'kysely';
 import { z } from 'zod';
 import { CONTRACT_TYPE_DEFAULTS } from '@ketoan/contracts';
 import type { Db } from '../../db/client.js';
@@ -92,8 +93,12 @@ export async function saveApplication(trx: Db, tenantId: string, actor: { id: st
   if (b.validFrom && b.validTo && b.validTo < b.validFrom) throw Errors.validation('Áp dụng đến phải từ ngày áp dụng từ trở đi');
   if (b.validFrom && start && b.validFrom < start) throw Errors.validation(`Áp dụng từ trước ngày hiệu lực hợp đồng (${start})`);
   if (b.validTo && end && b.validTo > end) throw Errors.validation(`Áp dụng đến sau ngày hết hiệu lực hợp đồng (${end})`);
-  const max = typeof x.branchCreditMax === 'number' ? x.branchCreditMax : null;
-  if (max !== null && (b.creditLimit ?? 0) > max) throw Errors.validation(`Hạn mức công nợ vượt khung HO: tối đa ${max.toLocaleString('vi-VN')} đ mỗi đơn vị`);
+  // [2026-11-30 12:30 AM Nguyễn Văn Thủy] HD — GĐ11: hạn mức đơn vị không vượt hạn mức công nợ CẢ HỢP ĐỒNG (một ô ở Điều khoản); khung cũ "tối đa mỗi đơn vị" vẫn áp nếu đã khai (đóng góp)
+  const hmHd = await trx.selectFrom('purchase_policies').select(['rule']).where('tenant_id', '=', tenantId).where('kind', '=', 'credit_limit').where('is_active', '=', true)
+    .where(sql<boolean>`scope->>'contractCode' = ${b.contractCode}`).execute();
+  const capHd = hmHd.map((p) => Number((p.rule as { limit?: number } | null)?.limit ?? 0)).filter((n) => n > 0).sort((a, z) => z - a)[0] ?? null;
+  const max = typeof x.branchCreditMax === 'number' ? x.branchCreditMax : capHd;
+  if (max !== null && (b.creditLimit ?? 0) > max) throw Errors.validation(`Hạn mức công nợ của đơn vị vượt hạn mức ${typeof x.branchCreditMax === 'number' ? 'tối đa mỗi đơn vị (khung HO)' : 'công nợ cả hợp đồng'}: tối đa ${max.toLocaleString('vi-VN')} đ`);
   if (b.policyCodes.length) {
     const pol = await trx.selectFrom('purchase_policies').select(['code', 'scope']).where('tenant_id', '=', tenantId).where('code', 'in', b.policyCodes).execute();
     const ngoai = b.policyCodes.filter((c) => (pol.find((p) => p.code === c)?.scope as { contractCode?: string } | undefined)?.contractCode !== b.contractCode);
