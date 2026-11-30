@@ -101,7 +101,7 @@ Chạy 30/11/2026, nhánh `feat/nt-bh-075-bang-dieu-hanh-kenh` đã gộp `origi
 
 | Kiểm | Kết quả |
 |---|---|
-| `modules/pos` vitest (gồm `bang-dieu-hanh-kenh.test.ts`) | 30 tệp · 264 ca đạt |
+| `modules/pos` vitest (gồm `bang-dieu-hanh-kenh.test.ts`) | 31 tệp · 266 ca đạt (sau khi gộp dev có NT-BH-074) |
 | `apps/api/test/nt-bh-075-bang-dieu-hanh-kenh.test.ts` (CSDL test) | 6 / 6 đạt — khớp từng số §4 |
 | Test cũ liên quan (NT-BH-008 BH16, 031 BH22, 068 BH24, 069, 071) | 29 / 29 đạt |
 | `bash scripts/kiem-chuan.sh` | ĐẠT |
