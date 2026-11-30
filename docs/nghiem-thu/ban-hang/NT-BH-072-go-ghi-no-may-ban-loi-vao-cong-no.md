@@ -7,7 +7,7 @@
 | Mục được giao | Đề xuất 103 đợt 2 "B1. Dọn lệch bán ghi nợ" — C1, C2 (chốt 29/11) |
 | Ngày tạo | 30/11/2026 |
 | Trạng thái | **Chờ nghiệm thu** — đã chốt 29/11/2026 (Võ Hoàng): C1, C2 và luật tiền máy bán (§3) |
-| Căn cứ | Đề xuất `docs123/docs/module-pos/103-DE-XUAT-GIAO-HANG-POS-CONG-NO-TRA-KHAC-SHOP.md` mục "Hoàng chốt 29/11/2026"; sổ tay `docs123/open-ketoan-chuan-code/00-DOC-TRUOC.md` §4 "Luật tiền máy bán POS" | (đề xuất — tệp ở nhánh code)
+| Căn cứ | Đề xuất `docs123/docs/module-pos/103-DE-XUAT-GIAO-HANG-POS-CONG-NO-TRA-KHAC-SHOP.md` mục "Hoàng chốt 29/11/2026"; sổ tay `docs123/open-ketoan-chuan-code/00-DOC-TRUOC.md` §4 "Luật tiền máy bán POS" |
 
 ## 1. Hiện trạng (lỗi thật)
 
@@ -47,7 +47,7 @@
 
 | Ca | Mong đợi | Test |
 |---|---|---|
-| Khung thanh toán máy bán | Không có nút "Ghi (thu sau)"; còn Khuyến mãi, Thanh toán | open-pos `src/features/sale/parts/SalePaymentSummary.test.tsx` | (đề xuất — tệp ở nhánh code)
+| Khung thanh toán máy bán | Không có nút "Ghi (thu sau)"; còn Khuyến mãi, Thanh toán | open-pos `src/features/sale/parts/SalePaymentSummary.test.tsx` |
 | Máy chủ nhận đơn `credit` (giữ chặn) | 400 `POS_NOT_SUPPORTED_YET` "chưa nhận bán ghi nợ" — test có sẵn | `modules/pos/test` (không sửa) |
 | Menu Bán hàng | Mục "Công nợ phải thu" có `/cong-no/khoan-cong-no` (CN01) và `/nghiep-vu/can-tru-cong-no` (BT03) | `apps/web/src/layout/menu-gon.ts` (kiểm bằng giao diện) |
 

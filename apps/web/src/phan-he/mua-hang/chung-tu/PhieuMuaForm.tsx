@@ -117,6 +117,8 @@ function SapXepCot({ cot, kind, onSave, onClose }: { cot: string[]; kind: string
 const LINE_TYPE: Record<LineType, string> = { buy: 'Hàng mua', gift_seller: 'KM người bán (chia giá)', gift_consumer: 'KM người tiêu dùng / quà' };
 const num = (s: string) => { const n = Number(s.replace(/\./g, '').replace(',', '.')); return Number.isFinite(n) ? n : 0; };
 const fmt = (n: number | undefined) => (n ? n.toLocaleString('vi-VN', { maximumFractionDigits: 4 }) : '');
+// [2026-11-30 kiennt] NT-MH-030 — số của DÒNG HÀNG MUA luôn hiện, kể cả 0 (giá mua khai 0đ có chủ đích); dòng tặng / ô không áp dụng vẫn để trống (đóng góp)
+const fmt0 = (n: number | undefined) => (n ?? 0).toLocaleString('vi-VN', { maximumFractionDigits: 4 });
 /** Số lượng hiện cả số 0 (bảng đối soát). */
 const sl = (n: number) => (Math.round(n * 10000) / 10000).toLocaleString('vi-VN');
 let seq = 0;
@@ -580,7 +582,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
     setLine(key, { price: line && h.unit && us.length && h.unit.toLowerCase() !== line.unit.toLowerCase() ? roundPrice((p / ratioOf(us, h.unit)) * ratioOf(us, line.unit)) : p });
   };
   /** Đổi đơn giá: giá 0 = hàng tặng (chia giá hay không theo mã / chính sách KM của NCC), giá > 0 = hàng mua. */
-  const setPrice = (l: PLine, price: number) => setLine(l.lineKey, price > 0 ? { price, lineType: 'buy' } : { price: 0, lineType: l.lineType === 'buy' ? autoLineType(l.sku, 0, { contractCode: v.contractCode || undefined, policies: data.policies, date: v.docDate, partnerCode: v.partnerCode, branchCode: v.branchCode }) : l.lineType });
+  const setPrice = (l: PLine, price: number) => setLine(l.lineKey, price > 0 || (l.lineType === 'buy' && giaKhai0(l)) ? { price, lineType: 'buy' } : { price: 0, lineType: l.lineType === 'buy' ? autoLineType(l.sku, 0, { contractCode: v.contractCode || undefined, policies: data.policies, date: v.docDate, partnerCode: v.partnerCode, branchCode: v.branchCode }) : l.lineType });
   const isOrder = v.kind === 'order';
   // Đơn đặt: chụp số liệu tồn (phân tích đặt hàng của chi nhánh cha) lúc lưu cho dòng chưa có — như thuế, lưu theo lúc đặt.
   const need = useNeedOf(v.branchCode, isOrder && v.status === 'draft');
@@ -596,6 +598,9 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
   // [2026-11-25 12:00 AM Nguyễn Văn Thủy] MH — ĐƠN ĐẶT theo hợp đồng: đơn giá lấy theo giá đã thoả thuận (hợp đồng / giá mua của NCC), chiết khấu theo chương trình,
   //   thuế theo danh mục mặt hàng — không sửa tay; chỉ sửa số lượng. Không có CK trên đơn tự nhập (đóng góp)
   const giaHd = (l: PLine) => { const f = l.sku && l.lineType === 'buy' ? fixedOf(l) : undefined; return f ? toDocBasis(f.price, f.row.priceIncludesVat, l.taxCode) : 0; };
+  // [2026-11-30 kiennt] NT-MH-030 — giá mua KHAI BẰNG 0 có chủ đích ở hợp đồng / giá mua NCC (khác chưa khai = trống): dòng mua giá 0 hợp lệ (đóng góp)
+  const giaKhai0 = (l: { sku: string; unit: string }) => Boolean(l.sku) && fixedOf(l)?.price === 0;
+  const coGia = (l: PLine) => l.price > 0 || (l.price === 0 && giaKhai0(l));
   useEffect(() => {
     if (!isOrder || readOnly) return;
     let doi = false;
@@ -797,8 +802,8 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
     isGoods && v.lines.some((l) => !l.sku || !(l.qty > 0)) && 'Có dòng thiếu mã hoặc số lượng',
     isGoods && !isGiftDoc && v.kind !== 'exchange' && calc.orderDiscount > calc.gross - calc.lineDiscount && 'Chiết khấu trên đơn lớn hơn tiền hàng',
     isGoods && v.lines.some((l) => l.price < 0 || (l.discountPct ?? 0) < 0 || (l.discountPct ?? 0) > 100 || (l.discountAmt ?? 0) < 0) && 'Đơn giá / chiết khấu không hợp lệ (CK tối đa 100%)',
-    isGoods && !isGiftDoc && v.lines.some((l) => l.lineType === 'buy' && l.qty > 0 && !(l.price > 0)) && (isOrder ? 'Có dòng hàng mua chưa thiết lập giá ở hợp đồng / giá mua của NCC — thiết lập giá rồi lập lại' : 'Có dòng hàng mua chưa nhập đơn giá (hàng tặng thì chọn loại hàng tặng)'),
-    (v.kind === 'order' || v.kind === 'receipt') && v.lines.length > 0 && !v.lines.some((l) => l.lineType === 'buy' && l.qty > 0 && l.price > 0) && 'Chưa có dòng hàng mua có đơn giá — tổng tiền 0 (chỉ có quà thì lập phiếu Nhận quà)',
+    isGoods && !isGiftDoc && v.lines.some((l) => l.lineType === 'buy' && l.qty > 0 && !coGia(l)) && (isOrder ? 'Có dòng hàng mua chưa thiết lập giá ở hợp đồng / giá mua của NCC — thiết lập giá rồi lập lại' : 'Có dòng hàng mua chưa nhập đơn giá (hàng tặng thì chọn loại hàng tặng)'),
+    (v.kind === 'order' || v.kind === 'receipt') && v.lines.length > 0 && !v.lines.some((l) => l.lineType === 'buy' && l.qty > 0 && coGia(l)) && 'Chưa có dòng hàng mua có đơn giá — tổng tiền 0 (chỉ có quà thì lập phiếu Nhận quà)',
     !isGoods && v.kind !== 'payment' && !(v.amount && v.amount > 0) && 'Chưa nhập số tiền',
     (v.kind === 'cost' || (v.kind === 'rebate' && !v.rebate)) && !(v.refIds ?? []).length && 'Chưa chọn phiếu nhập',
     v.kind === 'payment' && !((v.amount ?? 0) + (v.ckttAmount ?? 0) > 0) && 'Chưa nhập số tiền',
@@ -894,7 +899,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
   const lechGia = (x: number | undefined, y: number | undefined) => x !== undefined && y !== undefined && x > 0 && y > 0 && Math.abs(x - y) >= 0.5;
   /** Ô giá của một bên: lệch đơn giá đang lấy thì tô đỏ. */
   const giaO = (l: PLine, x: number | undefined, ten: string) => (x === undefined || l.lineType !== 'buy' ? null
-    : <span className={lechGia(x, l.price) ? 'mh-bad' : 'mh-ok'} title={lechGia(x, l.price) ? `${ten} ${fmt(x)} khác đơn giá đang lấy ${fmt(l.price)}` : 'Khớp đơn giá đang lấy'}>{fmt(x)}</span>);
+    : <span className={lechGia(x, l.price) ? 'mh-bad' : 'mh-ok'} title={lechGia(x, l.price) ? `${ten} ${fmt0(x)} khác đơn giá đang lấy ${fmt0(l.price)}` : 'Khớp đơn giá đang lấy'}>{fmt0(x)}</span>);
   /** Cảnh báo ở khung Kiểm tra (Trợ lý): mỗi chỗ lệch trong chuỗi + nên sửa ở đâu. */
   const lechChuoi: Check[] = (v.kind !== 'receipt' && !isOrder) || closed ? [] : [
     ...v.lines.filter((l) => l.sku && l.lineType === 'buy' && l.qty > 0).flatMap((l): Check[] => {
@@ -1620,16 +1625,16 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                             return <span className={lech ? 'mh-bad' : ''} title={lech ? 'SL thực nhận (cả dòng tặng cùng mã) khác SL trên hoá đơn' : 'Khớp hoá đơn'}>{sl((hdBySku.get(l.sku) ?? 0) / r)}</span>; })()}</td>}
                           </>],
                           ['giagom', cotHien.giagom && <td className="num">{l.lineType !== 'buy' ? null : (() => { const r = TAX_RATE[l.taxCode] ?? 0; const g = roundPrice(l.price * (1 + r / 100));
-                            return readOnly || isOrder ? <span title={`= ${fmt(l.price)} × (1 + ${r}%)`}>{fmt(g)}</span>
+                            return readOnly || isOrder ? <span title={`= ${fmt(l.price)} × (1 + ${r}%)`}>{l.lineType === 'buy' ? fmt0(g) : fmt(g)}</span>
                               : <NumInput style={{ width: 100 }} value={g} title={`Gõ đơn giá gồm thuế — quy ra chưa thuế: ÷ (1 + ${r}%)`} onChange={(n) => setPrice(l, roundPrice((n ?? 0) / (1 + r / 100)))} />; })()}</td>],
                           ['sldat', co('sldat') && <td className="num">{(() => { const x = slDatOf(l); if (x === undefined) return null; return <span className={l.lineType === 'buy' && Math.abs(x - l.qty) > 1e-6 ? 'mh-warn' : ''} title={`SL đặt ${sl(x)} ${l.unit} — phiếu đang nhận ${sl(l.qty)}`}>{sl(x)}</span>; })()}</td>],
-                          ['giahd', co('giahd') && <td className="num">{giaO(l, giaHd(l) || undefined, 'giá hợp đồng')}</td>],
+                          ['giahd', co('giahd') && <td className="num">{giaO(l, giaHd(l) || (giaKhai0(l) ? 0 : undefined), 'giá hợp đồng')}</td>],
                           ['giadon', co('giadon') && <td className="num">{giaO(l, giaDonOf(l), 'giá đơn đặt')}</td>],
                           ['giahdon', co('giahdon') && <td className="num">{giaO(l, giaHdonOf(l), 'giá hoá đơn')}</td>],
                           ['gia', <>
                           {isOrder && !readOnly ? <td className={`num ${oDong(l, 'price') ?? ''}`} title="Đơn giá theo hợp đồng / giá mua đã thoả thuận với NCC — không sửa ở đơn đặt; muốn đổi thì điều chỉnh giá ở hợp đồng">
-                            {l.lineType !== 'buy' ? <span className="muted">tặng</span> : l.price ? fmt(l.price) : <span className="mh-bad" style={{ fontSize: 11 }}>chưa thiết lập giá ở hợp đồng</span>}</td>
-                          : <td className={oDong(l, 'price')} title={oDong(l, 'price') ? 'Dòng hàng mua chưa nhập đơn giá (hàng tặng thì chọn loại hàng tặng)' : undefined}><NumInput style={{ width: 95 }} value={l.price} placeholder={isGiftDoc ? '' : '0 = tặng'} title="Đơn giá có thể có số lẻ: gõ dấu phẩy, vd 506.018,52" onChange={(n) => (isGiftDoc ? setLine(l.lineKey, { price: n ?? 0 }) : setPrice(l, n ?? 0))} />{!readOnly && !isGiftDoc && priceHints(l)}</td>}
+                            {l.lineType !== 'buy' ? <span className="muted">tặng</span> : l.price ? fmt(l.price) : giaKhai0(l) ? <span title="Hợp đồng / giá mua NCC khai giá 0đ (có chủ đích)">0</span> : <span className="mh-bad" style={{ fontSize: 11 }}>chưa thiết lập giá ở hợp đồng</span>}</td>
+                          : <td className={oDong(l, 'price')} title={oDong(l, 'price') ? 'Dòng hàng mua chưa nhập đơn giá (hàng tặng thì chọn loại hàng tặng)' : undefined}><NumInput style={{ width: 95 }} value={l.price} blankZero={!(l.lineType === 'buy' && (readOnly || giaKhai0(l)))} placeholder={isGiftDoc ? '' : '0 = tặng'} title="Đơn giá có thể có số lẻ: gõ dấu phẩy, vd 506.018,52" onChange={(n) => (isGiftDoc ? setLine(l.lineKey, { price: n ?? 0 }) : setPrice(l, n ?? 0))} />{!readOnly && !isGiftDoc && priceHints(l)}</td>}
                           </>],
                           ['ck', <>
                             {/* CK % ⇄ CK (đ): gõ một cột, cột kia tự tính theo tiền hàng của dòng. Trống cả hai = tự lấy theo chính sách. */}
@@ -1652,13 +1657,13 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                             {co('thue') && <td><ChonThue value={l.taxCode} ngay={v.docDate} style={{ width: 92 }} disabled={isOrder} title="Thuế suất GTGT — tự lấy theo danh mục mặt hàng (loại thuế cố định, dùng chung mua / bán)" onChange={(c) => setLine(l.lineKey, { taxCode: c })} /></td>}
                           </>],
                           ['tien', <>
-                            {co('tien') && <td className="num">{l.lineType === 'buy' ? fmt(l.beforeTax) : <span className="muted">tặng</span>}</td>}
+                            {co('tien') && <td className="num">{l.lineType === 'buy' ? fmt0(l.beforeTax) : <span className="muted">tặng</span>}</td>}
                           </>],
                           ['vat', <>
-                            {co('vat') && <td className="num">{fmt(l.tax)}</td>}
+                            {co('vat') && <td className="num">{l.lineType === 'buy' ? fmt0(l.tax) : fmt(l.tax)}</td>}
                           </>],
                           ['gom', <>
-                            {co('gom') && <td className="num"><b>{l.lineType === 'buy' ? fmt(l.beforeTax + l.tax) : ''}</b></td>}
+                            {co('gom') && <td className="num"><b>{l.lineType === 'buy' ? fmt0(l.beforeTax + l.tax) : ''}</b></td>}
                           </>],
                           ['giasau', <>
                             {co('giasau') && <td className="num">{l.lineType === 'buy' && l.qty ? fmt(Math.round((l.beforeTax + l.tax) / l.qty)) : ''}</td>}
@@ -2038,12 +2043,12 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                   return <>
                     <div style={{ fontSize: 12, marginBottom: 4 }}>Mọi giá dưới đây: <b>{basis}</b>, theo {sel.unit || 'ĐVT của dòng'} (đúng loại giá của phiếu).</div>
                     <div className="mh-kv" style={{ fontSize: 12.5, marginBottom: 4 }}>
-                      <span>Đơn giá phiếu này</span><span><b>{fmt(sel.price)}</b></span>
-                      {fixed && <><span>Giá đã thoả thuận {fixed.row.partnerCode ? 'với NCC' : '(giá mua chung)'}</span><span><b>{fmt(fp)}</b>{sel.price && fp ? <small className={Math.abs(sel.price - fp) / fp * 100 > (a?.priceWarnPct ?? 2) ? 'mh-bad' : 'mh-ok'}> {sel.price === fp ? '✓' : `${sel.price > fp ? '+' : ''}${(((sel.price - fp) / fp) * 100).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%`}</small> : null}</span></>}
+                      <span>Đơn giá phiếu này</span><span><b>{sel.lineType === 'buy' ? fmt0(sel.price) : fmt(sel.price)}</b></span>
+                      {fixed && <><span>Giá đã thoả thuận {fixed.row.partnerCode ? 'với NCC' : '(giá mua chung)'}</span><span><b>{fmt0(fp)}</b>{sel.price && fp ? <small className={Math.abs(sel.price - fp) / fp * 100 > (a?.priceWarnPct ?? 2) ? 'mh-bad' : 'mh-ok'}> {sel.price === fp ? '✓' : `${sel.price > fp ? '+' : ''}${(((sel.price - fp) / fp) * 100).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%`}</small> : null}</span></>}
                     </div>
-                    {fixed && (fixed.row.priceIncludesVat !== v.priceIncludesVat || fixed.row.unit.toLowerCase() !== sel.unit.toLowerCase()) && <div className="muted" style={{ fontSize: 11 }}>Giá khai gốc: {fmt(Number(fixed.row.price))} / {fixed.row.unit} ({fixed.row.priceIncludesVat ? 'gồm' : 'chưa'} VAT) — đã quy đổi.</div>}
+                    {fixed && (fixed.row.priceIncludesVat !== v.priceIncludesVat || fixed.row.unit.toLowerCase() !== sel.unit.toLowerCase()) && <div className="muted" style={{ fontSize: 11 }}>Giá khai gốc: {fmt0(Number(fixed.row.price))} / {fixed.row.unit} ({fixed.row.priceIncludesVat ? 'gồm' : 'chưa'} VAT) — đã quy đổi.</div>}
                     <table className="mh-mini"><thead><tr><th>Ngày</th><th>Phiếu</th><th>NCC</th><th className="num">Đơn giá ({basis})</th><th className="num">CK%</th></tr></thead><tbody>
-                      {hist.map((h, i) => <tr key={i}><td>{dmy(h.date)}</td><td className="mono">{h.docNo}</td><td>{names.partnerName(h.partnerCode).slice(0, 18)}</td><td className="num">{fmt(histPrice(h))}</td><td className="num">{h.discountPct ?? ''}</td></tr>)}
+                      {hist.map((h, i) => <tr key={i}><td>{dmy(h.date)}</td><td className="mono">{h.docNo}</td><td>{names.partnerName(h.partnerCode).slice(0, 18)}</td><td className="num">{fmt0(histPrice(h))}</td><td className="num">{h.discountPct ?? ''}</td></tr>)}
                       {!hist.length && <tr><td colSpan={5} className="muted">Chưa có lần nhập nào trước ngày này</td></tr>}
                     </tbody></table>
                     <div className="row" style={{ justifyContent: 'space-between', marginTop: 2 }}>
