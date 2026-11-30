@@ -3,7 +3,7 @@
  * mã vận đơn) → Đã giao | Không thành (lý do); không gửi trạng thái = chỉ sửa hãng / mã vận đơn. Không chứng từ, không bút toán.
  * Đang giao chỉ khi đơn đã thu đủ tiền. Không thành → thu ngân lập phiếu trả + hoàn tiền (không tính hạn trả).
  */
-// [2026-11-30 10:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: action đổi trạng thái / hãng / mã vận đơn của đơn giao (đóng góp)
+// [2026-11-30 09:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: action đổi trạng thái / hãng / mã vận đơn của đơn giao (đóng góp)
 import { defineAction, z } from '@bizcity/module-sdk';
 import { deliveryChangeSchema } from '../domain/delivery.js';
 import { changeDelivery, deliveryBranchOf, deliverySettings } from '../delivery.js';

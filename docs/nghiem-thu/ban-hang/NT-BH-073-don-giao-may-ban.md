@@ -79,7 +79,7 @@ Cửa hàng CN01. SUA400 Hộp 324.000 (R08). PHISHIP "Phí ship thu khách" ĐV
 | Đơn giao Không thành, ngày bán lùi 5 ngày | còn trả được `late = false`, `delivery.status = failed`; phiếu trả SUA400 × 2 + PHISHIP = 678.000 không cần yêu cầu duyệt | như trên |
 | Đơn giao Đã giao, lùi 5 ngày | `late = true`; lập phiếu → `POS_RETURN_EXPIRED` | như trên |
 | Danh sách Đơn giao của shop (mặc định chưa xong) | chỉ Chờ lấy + Đang giao của CN01; `staleDays = 5`; đơn ở Chờ lấy 6 ngày có `stale = true`, `days = 6` | như trên |
-| BH13 lọc `delivery=stale` / `delivery=failed` / `delivery=any` | đúng đơn; `meta.sums.deliveryStale = 1`; mỗi đơn có `delivery` (trạng thái, hãng, mã vận đơn) | như trên |
+| BH13 lọc `delivery=stale` / `delivery=failed` / `delivery=any` | đúng đơn; `meta.deliveryStale = { days: 5, count: 1 }`; mỗi đơn có `delivery` (trạng thái, hãng, mã vận đơn) | như trên |
 | Hàm: bước trạng thái, ngày treo, đọc khoá N lạ (0, 99, chuỗi) → 5 | | `modules/pos/test/don-giao.test.ts` |
 
 ## 6. Chọn tạm khi làm (chờ Hoàng xem)

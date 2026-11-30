@@ -2,7 +2,7 @@
  * Đơn giao của máy bán (phiếu NT-BH-073): lưu thông tin giao cùng giao dịch với đơn, đổi trạng thái ở màn Đơn giao, đọc cho BH13 và
  * hộp Hoàn hàng (đơn Không thành trả không tính hạn). Bảng mod_pos.deliveries — không lên sổ. Chạy trong ctx.data.module.
  */
-// [2026-11-30 10:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: lưu / đọc / đổi trạng thái đơn giao, cài đặt mã phí ship + N ngày treo (đóng góp)
+// [2026-11-30 09:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: lưu / đọc / đổi trạng thái đơn giao, cài đặt mã phí ship + N ngày treo (đóng góp)
 import { Errors, sql, type ActionContext } from '@bizcity/module-sdk';
 import {
   DELIVERY_LABEL, daysInStatus, isStale, parseFeeSku, parseStaleDays, stepProblem,

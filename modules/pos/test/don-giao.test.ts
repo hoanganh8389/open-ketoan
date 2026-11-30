@@ -1,4 +1,4 @@
-// [2026-11-30 11:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: test hàm đơn giao máy bán (đóng góp)
+// [2026-11-30 09:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: test hàm đơn giao máy bán (đóng góp)
 import { describe, expect, it } from 'vitest';
 import {
   daysInStatus, deliveryDraftSchema, deliveryProblem, isStale, parseFeeSku, parseStaleDays, priceCheckedLines, shipFeeLines, stepProblem,

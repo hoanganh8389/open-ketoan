@@ -27,7 +27,7 @@ import { resolveSaleSource } from './channels.js';
 // [2026-11-28 05:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-060: voucher đổi điểm → phiếu kế toán chiết khấu thương mại (đóng góp)
 import { pointVoucherJournal } from './domain/point-voucher.js';
 import { submitPointVoucherJournal } from './point-voucher.js';
-// [2026-11-30 10:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: đơn giao trả trước — dòng phí ship theo phí nhập (không theo bảng giá), lưu thông tin giao cùng đơn (đóng góp)
+// [2026-11-30 09:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: đơn giao trả trước — dòng phí ship theo phí nhập (không theo bảng giá), lưu thông tin giao cùng đơn (đóng góp)
 import { deliveryProblem, priceCheckedLines } from './domain/delivery.js';
 import { deliverySettings, recordDelivery } from './delivery.js';
 

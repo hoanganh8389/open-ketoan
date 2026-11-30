@@ -22,7 +22,7 @@ import { isUniqueViolation, lockKey, raise } from './order-service.js';
 import { releaseUses } from './promo.js';
 import { pointVoucherReturnJournal, returnedPointVoucherNet } from './domain/point-voucher.js';
 import { submitPointVoucherJournal } from './point-voucher.js';
-// [2026-11-30 10:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-073 (G2): đơn giao Không thành → trả hàng không tính hạn trả (đóng góp)
+// [2026-11-30 09:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-073 (G2): đơn giao Không thành → trả hàng không tính hạn trả (đóng góp)
 import { deliveryStatusOf, returnDaysFor } from './delivery.js';
 
 type Tx = Parameters<Parameters<ActionContext['data']['module']>[0]>[0];

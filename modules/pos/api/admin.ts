@@ -8,7 +8,7 @@ import { methodsOf, summaryOf, type ShiftRow } from './shifts.js';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-031: BH13 lọc / hiện kênh bán (đóng góp)
 import { orderChannelSql } from './channels.js';
 import { channelKey } from './domain/channels.js';
-// [2026-11-30 10:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: BH13 lọc / hiện trạng thái giao của đơn giao máy bán (đóng góp)
+// [2026-11-30 09:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: BH13 lọc / hiện trạng thái giao của đơn giao máy bán (đóng góp)
 import { deliveriesOf, deliveryWhere, type DeliveryFilter } from './delivery.js';
 
 type Tx = Parameters<Parameters<ActionContext['data']['module']>[0]>[0];

@@ -22,7 +22,7 @@ Menu trái → **Phần riêng** → **Bán lẻ máy POS**. Cần quyền *Xem 
 - Lọc / sắp xếp / ẩn cột ngay trên tiêu đề cột; **Xuất Excel** theo định dạng chuẩn.
 
 ## Đơn giao (máy bán)
-<!-- [2026-11-30 12:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-073: cột / lọc giao hàng, cảnh báo đơn giao treo (đóng góp) -->
+<!-- [2026-11-30 09:58 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: cột / lọc giao hàng, cảnh báo đơn giao treo (đóng góp) -->
 - **Đơn giao** = đơn bán lẻ máy bán có giao hàng: khách **trả trước đủ tiền** (tiền mặt / QR / nhiều hình thức), đơn ghi bán ngay như đơn tại quầy. Phí ship thu khách là một dòng dịch vụ (mã khai ở [BH17 khối ⑤](pos-cai-dat.md)). Đơn COD vẫn lập ở Đơn đặt hàng BH20.
 - Cột **Giao hàng**: trạng thái (*Chờ lấy hàng* → *Đang giao* → *Đã giao* | *Không thành*) · hãng · mã vận đơn; rê chuột xem người nhận, địa chỉ, phí ship, lý do không thành, số ngày ở trạng thái đó. Nhân viên shop đổi trạng thái ở màn **Đơn giao** trên máy bán; màn này chỉ xem.
 - Ô **Giao hàng** ở bảng tham số: Chỉ đơn giao / Chưa giao xong / từng trạng thái / **Treo quá N ngày** (lọc treo xét **mọi ngày bán**, bỏ kỳ đang chọn).

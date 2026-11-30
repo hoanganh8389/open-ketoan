@@ -1,4 +1,4 @@
-// [2026-11-30 11:30 AM Võ Hoàng] NGHIEM-THU — test tích hợp phiếu NT-BH-073 đơn giao (trả trước) trên máy bán (đóng góp)
+// [2026-11-30 09:50 AM Võ Hoàng] NGHIEM-THU — test tích hợp phiếu NT-BH-073 đơn giao (trả trước) trên máy bán (đóng góp)
 /**
  * NT-BH-073 — đơn giao trên máy bán (chốt G1–G7 29/11/2026): đơn trả trước ghi bán ngay, dòng dịch vụ phí ship theo phí nhập; màn Đơn giao
  * đổi trạng thái Chờ lấy → Đang giao → Đã giao | Không thành; Không thành trả hàng không tính hạn trả; BH13 lọc trạng thái giao + cảnh báo

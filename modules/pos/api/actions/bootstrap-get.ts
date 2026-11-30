@@ -16,7 +16,7 @@ import { raiseShopCounters } from '../codes.js';
 import { acceptsOtherShop, daysOf, parseDaysMap } from '../domain/returns.js';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-031: nguồn bán lấy từ danh mục Kênh bán hàng (đang dùng, đúng thứ tự) thay danh sách viết cứng (đóng góp)
 import { listChannels } from '../channels.js';
-// [2026-11-30 10:55 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: cài đặt đơn giao cho máy bán — mã dịch vụ phí ship (tên, ĐVT), N ngày treo (đóng góp)
+// [2026-11-30 09:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: cài đặt đơn giao cho máy bán — mã dịch vụ phí ship (tên, ĐVT), N ngày treo (đóng góp)
 import { deliverySettings } from '../delivery.js';
 import { catalogFor } from '../read.js';
 

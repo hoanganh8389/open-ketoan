@@ -7,7 +7,7 @@ import { DataGrid, ErrorBox, KpiCards, Loading, PageHeader, errorText, useApi, u
 import { Badge, DOC_STATUS, GiftBadge, M, ORDER_STATUS, RangeLayout, SideInput, time, usePage, useRange, vnd } from '../lib';
 
 type Line = { lineId: string; sku: string; name: string; isGift?: boolean; unitName: string; unitQty: number; unitPrice: number; amount: number; taxAmount: number; taxRate: number | null };
-// [2026-11-30 11:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: đơn giao máy bán — cột Giao hàng, lọc trạng thái giao, cảnh báo treo quá N ngày (đóng góp)
+// [2026-11-30 09:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: đơn giao máy bán — cột Giao hàng, lọc trạng thái giao, cảnh báo treo quá N ngày (đóng góp)
 type Delivery = { status: string; statusName: string; carrier: string; trackingNo: string; receiver: string; phone: string; address: string; fee: number; days: number; stale: boolean; failReason: string };
 const DELIVERY_STATUS: Record<string, { label: string; tone: string }> = {
   waiting: { label: 'Chờ lấy hàng', tone: 'warn' }, shipping: { label: 'Đang giao', tone: 'info' }, delivered: { label: 'Đã giao', tone: 'ok' }, failed: { label: 'Không thành', tone: 'bad' },

@@ -10,7 +10,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ErrorBox, Field, ItemPicker, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient } from '@bizcity/ui-kit';
 
 const K = { wh: 'bizcity.phieu_ban.ship_warehouses', fee: 'bizcity.phieu_ban.ship_fee_sku', cod: 'bizcity.phieu_ban.cod_methods' } as const;
-// [2026-11-30 11:05 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: đơn giao máy bán — mã phí ship dùng chung (ghi thêm khoá của module pos), N ngày cảnh báo treo (đóng góp)
+// [2026-11-30 09:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: đơn giao máy bán — mã phí ship dùng chung (ghi thêm khoá của module pos), N ngày cảnh báo treo (đóng góp)
 const P = { fee: 'bizcity.pos.delivery_fee_sku', stale: 'bizcity.pos.delivery_stale_days' } as const;
 const staleOf = (v: unknown) => (Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 60 ? (v as number) : 5);
 type Wh = { code: string; name: string; branchCode: string; branchName: string; isActive: boolean; typeCode: string };

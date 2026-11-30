@@ -4,7 +4,7 @@ import { adminOrders, branchList } from '../admin.js';
 import { todayVn } from '../read.js';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-031: lọc theo kênh bán (saleSource = mã kênh) (đóng góp)
 import { channelNames } from '../channels.js';
-// [2026-11-30 10:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: lọc giao hàng (delivery = any | open | stale | waiting | shipping | delivered | failed), cảnh báo đơn giao treo quá N ngày (đóng góp)
+// [2026-11-30 09:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: lọc giao hàng (delivery = any | open | stale | waiting | shipping | delivered | failed), cảnh báo đơn giao treo quá N ngày (đóng góp)
 import { DELIVERY_FILTERS, deliverySettings, staleCount } from '../delivery.js';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);

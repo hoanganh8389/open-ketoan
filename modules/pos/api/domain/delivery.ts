@@ -6,7 +6,7 @@
  *   Chờ lấy hàng (waiting) → Đang giao (shipping) → Đã giao (delivered) | Không thành (failed); Chờ lấy → Không thành cũng được.
  * Không thành → thu ngân lập phiếu trả + hoàn tiền như trả hàng thường, không tính hạn trả.
  */
-// [2026-11-30 09:55 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: khuôn thông tin giao, dòng phí ship, bước trạng thái, ngày treo (đóng góp)
+// [2026-11-30 09:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: khuôn thông tin giao, dòng phí ship, bước trạng thái, ngày treo (đóng góp)
 import { roundMoney, z } from '@bizcity/module-sdk';
 import type { OrderProblem } from './order.js';
 

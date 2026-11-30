@@ -3,7 +3,7 @@
  * Mặc định đơn chưa xong (Chờ lấy hàng + Đang giao) mọi ngày; status = any | open | stale | waiting | shipping | delivered | failed.
  * Phạm vi shop như báo cáo máy bán (NT-BH-055): nhân viên xem shop của mình, quản trị (pos:report) xem shop hỏi.
  */
-// [2026-11-30 10:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: action đọc danh sách đơn giao của shop (đóng góp)
+// [2026-11-30 09:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: action đọc danh sách đơn giao của shop (đóng góp)
 import { defineAction, z } from '@bizcity/module-sdk';
 import { DELIVERY_FILTERS, deliverySettings, listDeliveries } from '../delivery.js';
 import { allowedBranch } from '../sales-report.js';
