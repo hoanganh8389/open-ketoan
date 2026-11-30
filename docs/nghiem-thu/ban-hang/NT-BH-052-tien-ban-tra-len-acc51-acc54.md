@@ -60,3 +60,4 @@ Hình thức thanh toán (DM05) đã gắn tài khoản tiền: tiền mặt →
 
 ## 9. Lịch sử
 - 28/11/2026 — tạo, Đã chốt theo giao việc.
+- 30/11/2026 — NT-QUY-002 (khanhtd) đổi cách đọc: theo dòng sổ (ngày ghi sổ, chi nhánh của dòng, một dòng = chứng từ × chi nhánh × tài khoản tiền) thay số ròng theo cả chứng từ; khung có thêm ở bốn màn `/nghiep-vu/phieu-*`. <!-- [2026-11-30 04:50 PM khanhtd] NGHIEM-THU — NT-QUY-002 (đóng góp) -->
