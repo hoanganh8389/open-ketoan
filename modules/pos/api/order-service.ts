@@ -27,6 +27,9 @@ import { resolveSaleSource } from './channels.js';
 // [2026-11-28 05:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-060: voucher đổi điểm → phiếu kế toán chiết khấu thương mại (đóng góp)
 import { pointVoucherJournal } from './domain/point-voucher.js';
 import { submitPointVoucherJournal } from './point-voucher.js';
+// [2026-11-30 09:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: đơn giao trả trước — dòng phí ship theo phí nhập (không theo bảng giá), lưu thông tin giao cùng đơn (đóng góp)
+import { deliveryProblem, priceCheckedLines, shipLineIds, vouchersWithoutShip, withoutShip } from './domain/delivery.js';
+import { deliverySettings, recordDelivery } from './delivery.js';
 
 export const EINVOICE_NONE = { required: false, lines: [] as unknown[], warnings: [] as string[] };
 
@@ -190,6 +193,8 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
   const { requireOpenShift } = await posSettings(ctx);
   // Cài đặt đọc ngoài giao dịch của module: kho quà theo cửa hàng (NT-BH-028).
   const giftMap = await giftWarehouses(ctx);
+  // [2026-11-30 11:04 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: mã phí ship (BH17), chỉ đơn giao đọc; chốt 30/11 câu 3: hỏi voucher / điểm và trừ voucher bỏ dòng phí ship (đóng góp)
+  const ship = draft.delivery ? await deliverySettings(ctx) : null;
   const prepared = await ctx.data.module(async (tx) => {
     await lockKey(tx, `pos:order:${draft.id}`);
     const old = (await sql<{ snapshot: Record<string, unknown>; same: boolean }>`
@@ -209,7 +214,10 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
     const catalog = await catalogFor(tx, draft.lines.map((l) => l.sku));
     // [2026-11-17 Võ Hoàng] NGHIEM-THU — NT-BH-022 (đóng góp): bán đúng bảng giá cửa hàng, không giảm tay, chưa có giá thì không bán.
     // Đơn bán dự phòng lúc mất mạng gửi bù mà giá đã đổi / chưa có giá: hàng đã giao, tiền đã thu → nhận, đánh dấu cho kế toán xem.
-    const pc = checkPrices(draft.lines, catalog, await pricesFor(tx, branch.code, draft.lines.map((l) => l.sku)));
+    // NT-BH-073: đơn giao — phí ship > 0 phải có mã dịch vụ + dòng phí ship đúng phí; dòng phí ship không xét bảng giá; đổi hàng không kèm giao.
+    const dp = deliveryProblem(draft, ship?.feeSku ?? '', { exchange: Boolean(opts.exchange) });
+    if (dp) raise(dp);
+    const pc = checkPrices(priceCheckedLines(draft, ship?.feeSku ?? ''), catalog, await pricesFor(tx, branch.code, draft.lines.map((l) => l.sku)));
     if (pc.manual.length) {
       throw Errors.validation(`Thu ngân không giảm tay (chỉ giảm theo chương trình khuyến mại): ${pc.manual.map((m) => m.sku).join(', ')}`, { reason: 'POS_MANUAL_DISCOUNT', items: pc.manual });
     }
@@ -220,9 +228,9 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
     const partner = 'partnerId' in draft.customer ? await partnerByCode(tx, draft.customer.partnerId) : null;
     const base = { draft, catalog, paymentMethods, partner, ...(opts.exchange ? { exchange: opts.exchange } : {}) };
     const lenient = computeOrder({ ...base, loyalty: { lenient: true } });
-    const loyalty = await quoteLoyalty(ctx, draft, branch.code, lenient);
-    const vq = await quoteVouchers(ctx, tx, draft, branch.code, lenient);
-    const computed = computeOrder({ ...base, ...(loyalty ? { loyalty: loyalty.input } : {}), vouchers: vq.vouchers });
+    const loyalty = await quoteLoyalty(ctx, draft, branch.code, withoutShip(lenient, draft, ship?.feeSku ?? ''));
+    const vq = await quoteVouchers(ctx, tx, draft, branch.code, withoutShip(lenient, draft, ship?.feeSku ?? ''));
+    const computed = computeOrder({ ...base, ...(loyalty ? { loyalty: { ...loyalty.input, skipLines: shipLineIds(draft, ship?.feeSku ?? '') } } : {}), vouchers: vouchersWithoutShip(vq.vouchers, draft, ship?.feeSku ?? '') });
     if ('problem' in computed) raise(computed.problem);
 
     // [2026-11-16 06:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-021 chặn bán quá tồn (đóng góp)
@@ -290,6 +298,8 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
   if (quotaShort.length) Object.assign(order, { promoQuotaOffline: quotaShort });
   // NT-BH-067 (C3): đơn mất mạng gửi bù mang khuyến mại sai kênh — nhận (khách đã trả tiền), đánh dấu.
   if (channelShort.length) Object.assign(order, { promoChannelOffline: channelShort });
+  // NT-BH-073: đơn giao — thông tin giao in trên bill / xem lại ở chi tiết đơn (trạng thái theo dõi ở mod_pos.deliveries).
+  if (draft.delivery) Object.assign(order, { delivery: { ...draft.delivery, ...(ship?.feeSku ? { feeSku: ship.feeSku } : {}) } }); // [2026-11-30 11:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: feeSku cho module loyalty bỏ dòng phí ship khi tích điểm (đóng góp)
   // [2026-11-28 05:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-060: phần chưa thuế của voucher đổi điểm: Nợ chiết khấu thương mại / Có doanh thu (doanh thu ghi đủ giá) (đóng góp)
   const pvNet = computed.lines.reduce((t, l) => t + (l.pointVoucherNet ?? 0), 0);
   const pvDoc = loyalty?.input.voucher ? pointVoucherJournal({ branchCode: branch.code, orderId: draft.id, orderCode: code, businessDate: draft.businessDate, voucherCode: loyalty.input.voucher.code, amountNet: pvNet }) : null;
@@ -306,6 +316,8 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
                 ${JSON.stringify(draft)}::jsonb, ${ctx.actor.id}, ${ctx.actor.name || null})`.execute(tx);
       // Lượt dùng chương trình khuyến mại (NT-BH-025): một dòng mỗi chương trình của đơn, cùng giao dịch với đơn.
       const uses = usesOf(computed.lines.map((l) => ({ policyRef: l.draft.policyRef, isGift: l.draft.isGift, qty: l.draft.unitQty, discount: l.draft.promoDiscount })));
+      // NT-BH-073: dòng đơn giao (Chờ lấy hàng) cùng giao dịch với đơn.
+      if (draft.delivery) await recordDelivery(tx, ctx, { orderId: draft.id, orderCode: code, branchCode: branch.code, businessDate: draft.businessDate, delivery: draft.delivery });
       await recordUses(tx, ctx.tenant.id, { source: 'pos', refId: draft.id, refCode: code, branch: branch.code, date: draft.businessDate, uses, offlineOver: quotaShort.map((q) => q.key), customer: computed.customer?.code ?? null });
       // Voucher TGS / hãng (NT-BH-026): mã đang dùng duy nhất (chỉ mục voucher_uses_live) — cùng giao dịch với đơn, còn giữ khoá theo mã.
       for (const v of computed.voucherUses) {

@@ -15,7 +15,7 @@ import { sql } from 'kysely';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { runScenarios } from '@bizcity/mua-hang-domain';
+import { runScenarios, toShelfLife } from '@bizcity/mua-hang-domain';
 import { db } from '../../db/client.js';
 import { authOf, requirePermission } from '../../core/auth.js';
 import { Errors } from '../../core/errors.js';
@@ -313,15 +313,16 @@ export const routesTsWriteActions: AnyActionDef[] = [
     handler: (ctx, input) => purchaseService.cancelIn(ctx.data.tx, ctx.legacyAuth, input.id),
   }),
   defineAction({
-    id: 'mua-hang.purchase.products-lookup', title: 'Tra nhiều mã hàng một lần (nhập Excel): tên, ĐVT, thuế đầu vào, nhãn', tags,
+    id: 'mua-hang.purchase.products-lookup', title: 'Tra nhiều mã hàng một lần (nhập Excel): tên, ĐVT, thuế đầu vào, nhãn, thời hạn sử dụng', tags,
     permission: 'documents:read', effect: 'read', idempotency: 'none',
     input: z.object({ skus: z.array(z.string()).max(5000) }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/products-lookup' }, mcp: false, ai: 'read' },
     handler: async (ctx, input) => {
       const trx = ctx.data.tx;
       const skus = [...new Set(input.skus.map((s) => s.trim()).filter(Boolean))];
-      const rows = skus.length ? await trx.selectFrom('products').select(['sku', 'name', 'unit', 'tax_in_code', 'brand_code']).where('tenant_id', '=', ctx.legacyAuth.tenantId).where('sku', 'in', skus).execute() : [];
-      return rows.map((p) => ({ sku: p.sku, name: p.name, unit: p.unit, taxInCode: p.tax_in_code, brandCode: p.brand_code }));
+      // [2026-11-30 11:17 AM kiennt] NT-DM-020 — kèm thời hạn sử dụng để phiếu nhập tự tính hạn dùng (đóng góp)
+      const rows = skus.length ? await trx.selectFrom('products').select(['sku', 'name', 'unit', 'tax_in_code', 'brand_code', 'shelf_life_value', 'shelf_life_unit', 'shelf_life_basis']).where('tenant_id', '=', ctx.legacyAuth.tenantId).where('sku', 'in', skus).execute() : [];
+      return rows.map((p) => ({ sku: p.sku, name: p.name, unit: p.unit, taxInCode: p.tax_in_code, brandCode: p.brand_code, shelfLife: toShelfLife(p.shelf_life_value, p.shelf_life_unit, p.shelf_life_basis) }));
     },
   }),
   defineAction({

@@ -5,7 +5,7 @@
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
-import type { Accounts, Check, CreditStatus, DocCalc, Entry, PDoc, Policy, PriceRow, ProductUnit, SupplierProduct } from '@bizcity/mua-hang-domain';
+import type { Accounts, Check, CreditStatus, DocCalc, Entry, PDoc, Policy, PriceRow, ProductUnit, ShelfLife, SupplierProduct } from '@bizcity/mua-hang-domain';
 
 export interface StoredDoc extends PDoc {
   revision: number;
@@ -150,7 +150,7 @@ export const purchaseApi = {
   attachments: (ownerType: OwnerType, ownerId: string) => api.get<{ files: Attachment[]; kinds: Record<string, string> }>(`${P}/attachments`, { ownerType, ownerId }),
   addAttachment: (b: { ownerType: OwnerType; ownerId: string; kind: string; fileName: string; mime: string; dataBase64: string; note?: string }) => api.post<{ id: string }>(`${P}/attachments`, b),
   deleteAttachment: (id: string) => api.delete(`${P}/attachments/${id}`),
-  lookupProducts: (skus: string[]) => api.post<{ sku: string; name: string; unit: string; taxInCode: string | null; brandCode: string | null }[]>(`${P}/products-lookup`, { skus }),
+  lookupProducts: (skus: string[]) => api.post<{ sku: string; name: string; unit: string; taxInCode: string | null; brandCode: string | null; shelfLife?: ShelfLife | null }[]>(`${P}/products-lookup`, { skus }),
   /** Mặt hàng & giá mua của NCC (kèm ĐVT các mã): theo NCC (withGeneral = cả giá chung) hoặc theo mã. */
   supplierProducts: (q: { partnerCode?: string; sku?: string; withGeneral?: boolean; all?: boolean }) => api.get<{ rows: SupplierProduct[]; units: Record<string, ProductUnit[]> }>(`${P}/supplier-products`, q),
   /** Giá vốn theo ĐVT nhỏ nhất: bình quân tháng gần nhất + tạm tính theo tồn hiện tại. */

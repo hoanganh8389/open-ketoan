@@ -138,6 +138,36 @@
       "affectsPosting": true
     },
     {
+      "key": "bizcity.pos.delivery_fee_sku",
+      "class": "B",
+      "owner": "pos",
+      "scopes": ["tenant"],
+      "storage": "tenants.settings.pos.delivery_fee_sku",
+      "schema": "mã dịch vụ (danh mục mặt hàng) của dòng \"Phí ship thu khách\" trên đơn giao của máy bán (NT-BH-073 G4); BH17 khối Giao hàng ghi cùng giá trị với bizcity.phieu_ban.ship_fee_sku (một ô). Trống mà đơn giao có phí ship → PHIEU_BAN_NO_SHIP_FEE_ITEM; dòng phí ship lấy giá theo phí nhập, không theo bảng giá",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/pos/api/delivery.ts (đơn bán, bootstrap)",
+      "writeBy": "màn BH17 Cài đặt bán hàng (khối Giao hàng) → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": false
+    },
+    {
+      "key": "bizcity.pos.delivery_stale_days",
+      "class": "B",
+      "owner": "pos",
+      "scopes": ["tenant"],
+      "storage": "tenants.settings.pos.delivery_stale_days",
+      "schema": "số ngày đơn giao máy bán được nằm ở Chờ lấy hàng / Đang giao trước khi bị cảnh báo treo (NT-BH-073 G6): 1–60; BH13 ô cảnh báo + lọc Treo, màn Đơn giao tô đỏ",
+      "valueType": "integer[1..60]",
+      "default": "5",
+      "readBy": "modules/pos/api/delivery.ts (BH13, màn Đơn giao, bootstrap)",
+      "writeBy": "màn BH17 Cài đặt bán hàng (khối Giao hàng) → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": false
+    },
+    {
       "key": "bizcity.pos.return_days_by_shop",
       "class": "B",
       "owner": "pos",
