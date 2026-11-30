@@ -149,6 +149,7 @@ export function CanhBaoPage() {
   const columns: Col<(typeof rows)[number]>[] = [
     { key: 'branchCode', header: 'Cửa hàng', type: 'code', width: 80 },
     { key: 'branchName', header: 'Tên cửa hàng', width: 150 },
+    { key: 'risk', header: <span title="Số ô đỏ × 2 + số ô vàng — cửa hàng đáng lo xếp trên">Điểm rủi ro</span>, type: 'number', width: 70, bold: true },
     ...shown.map((k): Col<(typeof rows)[number]> => ({
       key: k.key, header: <span title={k.title}>{k.label}</span>, width: 96, noFilter: true,
       value: (x) => RANK[x.cells[k.key].level] * 1e12 + Math.abs(x.cells[k.key].value ?? 0),
@@ -164,7 +165,6 @@ export function CanhBaoPage() {
         );
       },
     })),
-    { key: 'risk', header: <span title="Số ô đỏ × 2 + số ô vàng — cửa hàng đáng lo xếp trên">Điểm rủi ro</span>, type: 'number', width: 80, bold: true },
   ];
   const picked = pick ? rows.find((x) => x.branchCode === pick.branch) : undefined;
   const set = (k: string, v: string) => r.setDraft({ ...r.draft, [k]: v });
