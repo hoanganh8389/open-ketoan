@@ -84,6 +84,7 @@ Mức: **đạt** (phần mềm tự giữ, có test / check) · **một phần*
 | [NT-MH-027](mua-hang/NT-MH-027-an-canh-bao-kho-tong.md) | MH02, MH16, MH17, MH18, MH19: ẩn khung cảnh báo vàng "Chưa nhận được kho tổng" | Chờ nghiệm thu |
 | [NT-MH-028](mua-hang/NT-MH-028-mh02-mo-nhieu-don.md) | MH02: lập nhiều đơn đặt thì mở tất cả, mỗi đơn một ô ở thanh dưới; tab tên dài không đè nhau | Chờ nghiệm thu |
 | [NT-MH-029](mua-hang/NT-MH-029-mh02-cuon-ngang.md) | MH02 / MH16 / MH19 màn nhỏ: tên nhóm không trôi khi cuộn ngang, bỏ nút gợi ý trùng, thanh công cụ gọn | Chờ nghiệm thu |
+| [NT-MH-030](mua-hang/NT-MH-030-gia-mua-bang-0.md) | Giá mua khai bằng 0 có chủ đích: lập / duyệt được đơn đặt, phiếu nhập giá 0; cảnh báo lệch giá không "Infinity%" | Chờ nghiệm thu |
 | [NT-HT-001](he-thong/NT-HT-001-so-do-to-chuc.md) | Sơ đồ tổ chức làm gốc: cây 3 cấp, gắn chi nhánh, mua hàng theo cây, bộ lọc cây chi nhánh / kho | Chờ nghiệm thu |
 | [NT-KHO-001](kho/NT-KHO-001-ton-o-chon-hang-theo-kho-xuat.md) | Ô chọn mặt hàng ở phiếu chuyển kho hiện tồn theo kho xuất, ngày phiếu | Đã chốt |
 | [NT-KHO-002](kho/NT-KHO-002-kiem-ke-kho.md) | Kiểm kê kho theo lô / HSD: biên bản kiểm kê → xác minh → quyết định xử lý; chênh lệch vào 1381 / 3381, hàng kém phẩm chất sang kho cách ly, tất toán theo quyết định | Đã chốt |
