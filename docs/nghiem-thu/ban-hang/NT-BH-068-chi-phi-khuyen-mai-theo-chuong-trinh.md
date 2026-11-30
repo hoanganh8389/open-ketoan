@@ -7,7 +7,7 @@
 | Mục được giao | Checklist "danh gia lai 28-11" tab Banhang-CTKM **dòng 8** (theo dõi chi phí tương ứng cho từng chương trình) + **dòng 47** (thống kê chương trình × giai đoạn × shop) |
 | Ngày tạo | 29/11/2026 |
 | Trạng thái | **Chờ nghiệm thu** — đã chốt 29/11/2026 (Hoàng chốt C1–C7 theo đề xuất). Các chỗ **"chọn tạm, chờ Hoàng chốt"** ở §5 |
-| Căn cứ | Đề xuất `docs123/docs/module-pos/100-DE-XUAT-CHI-PHI-THEO-CHUONG-TRINH.md` §5 "Hoàng chốt 29/11/2026"; bảng lượt dùng `mod_pos.promo_uses` (NT-BH-025, 049); báo cáo BH18 `pos.promo.report`; giá vốn bình quân tháng `bizcity_read.monthly_unit_costs` (0186); báo cáo khách BH23 (NT-BH-034) | (đề xuất — tệp ở nhánh code)
+| Căn cứ | Đề xuất `docs123/docs/module-pos/100-DE-XUAT-CHI-PHI-THEO-CHUONG-TRINH.md` §5 "Hoàng chốt 29/11/2026"; bảng lượt dùng `mod_pos.promo_uses` (NT-BH-025, 049); báo cáo BH18 `pos.promo.report`; giá vốn bình quân tháng `bizcity_read.monthly_unit_costs` (0186); báo cáo khách BH23 (NT-BH-034) |
 
 ## 1. Vì sao cần
 
@@ -19,16 +19,16 @@
 
 | # | Việc | Chỗ |
 |---|---|---|
-| A1 | Action đọc `pos.report.promo-cost` (`GET /api/v1/m/pos/reports/promo-cost`, quyền `pos:report`): mỗi dòng **một chương trình khuyến mại** (mã ở BH18), **một đợt voucher** (BH21), hoặc dòng **Đổi điểm — quà** / **Đổi điểm — voucher**. Cột: số đơn, doanh thu đơn có áp, tiền giảm, số quà, giá vốn quà, voucher đã dùng, giá trị đổi điểm, **tổng chi phí**, **chi phí / doanh thu (%)**. Lọc kỳ, cửa hàng (nhiều), loại (khuyến mại / voucher / đổi điểm), chương trình (mã / tên, gõ một phần) | `modules/pos/api/actions/report-promo-cost.ts`, `modules/pos/api/promo-cost.ts`, `modules/pos/api/domain/promo-cost.ts` | (đề xuất — tệp ở nhánh code)
+| A1 | Action đọc `pos.report.promo-cost` (`GET /api/v1/m/pos/reports/promo-cost`, quyền `pos:report`): mỗi dòng **một chương trình khuyến mại** (mã ở BH18), **một đợt voucher** (BH21), hoặc dòng **Đổi điểm — quà** / **Đổi điểm — voucher**. Cột: số đơn, doanh thu đơn có áp, tiền giảm, số quà, giá vốn quà, voucher đã dùng, giá trị đổi điểm, **tổng chi phí**, **chi phí / doanh thu (%)**. Lọc kỳ, cửa hàng (nhiều), loại (khuyến mại / voucher / đổi điểm), chương trình (mã / tên, gõ một phần) | `modules/pos/api/actions/report-promo-cost.ts`, `modules/pos/api/promo-cost.ts`, `modules/pos/api/domain/promo-cost.ts` |
 | A2 | Bấm dòng → **theo cửa hàng** (`level=shop&key=`) → bấm cửa hàng → **theo chứng từ** (`level=doc&key=&branch=`): số đơn / phiếu, ngày, loại (bán / trả), từng khoản | như trên |
-| A3 | Giá vốn quà = **số quà (ĐVT nhỏ nhất) × giá vốn bình quân tháng bán** của cửa hàng (`bizcity_read.monthly_unit_costs`, lần tính mới nhất). Tháng / mã chưa có giá → lấy **tháng gần nhất có giá** của cửa hàng đó, cột ghi **"tạm tính"** (số dòng tạm tính); không có tháng nào → "chưa có giá vốn" (tính 0, đếm số dòng) | `domain/promo-cost.ts` (`costLookup`) | (đề xuất — tệp ở nhánh code)
-| A4 | Đổi điểm (C4): **đổi quà** = giá vốn dòng quà `lp:` trên đơn máy bán; **đổi voucher** = số tiền voucher đổi điểm đã trừ trên đơn (tổng `voucherDiscount` của dòng − tiền voucher TGS của module voucher trên cùng đơn) | `domain/promo-cost.ts` (`pointVoucherAmount`) | (đề xuất — tệp ở nhánh code)
+| A3 | Giá vốn quà = **số quà (ĐVT nhỏ nhất) × giá vốn bình quân tháng bán** của cửa hàng (`bizcity_read.monthly_unit_costs`, lần tính mới nhất). Tháng / mã chưa có giá → lấy **tháng gần nhất có giá** của cửa hàng đó, cột ghi **"tạm tính"** (số dòng tạm tính); không có tháng nào → "chưa có giá vốn" (tính 0, đếm số dòng) | `domain/promo-cost.ts` (`costLookup`) |
+| A4 | Đổi điểm (C4): **đổi quà** = giá vốn dòng quà `lp:` trên đơn máy bán; **đổi voucher** = số tiền voucher đổi điểm đã trừ trên đơn (tổng `voucherDiscount` của dòng − tiền voucher TGS của module voucher trên cùng đơn) | `domain/promo-cost.ts` (`pointVoucherAmount`) |
 | A5 | Voucher (C3): mỗi **đợt** một dòng, đọc `voucher.usage.list` (mã đã dùng, tiền thực trừ, đợt, TGS / hãng). Module voucher chưa bật / người xem thiếu quyền → lấy bảng `mod_pos.voucher_uses` của đơn máy bán, ghi chú dưới bảng | `promo-cost.ts` |
-| A6 | **Theo giai đoạn** (dòng 47, `view=period&period=month|quarter&metric=`): dòng = chương trình × cửa hàng, cột = từng tháng / quý trong kỳ + cộng; chọn chỉ tiêu (tổng chi phí, số đơn, doanh thu, tiền giảm, số quà, giá vốn quà, voucher, đổi điểm) | `domain/promo-cost.ts` (`promoCostPivot`) | (đề xuất — tệp ở nhánh code)
-| A7 | **So hai giai đoạn** (`view=compare&from2=&to2=`): dòng = chương trình; cột kỳ 1, kỳ 2, chênh lệch, % thay đổi của số đơn, doanh thu, tổng chi phí, chi phí / doanh thu | `domain/promo-cost.ts` (`promoCostCompare`) | (đề xuất — tệp ở nhánh code)
+| A6 | **Theo giai đoạn** (dòng 47, `view=period&period=month|quarter&metric=`): dòng = chương trình × cửa hàng, cột = từng tháng / quý trong kỳ + cộng; chọn chỉ tiêu (tổng chi phí, số đơn, doanh thu, tiền giảm, số quà, giá vốn quà, voucher, đổi điểm) | `domain/promo-cost.ts` (`promoCostPivot`) |
+| A7 | **So hai giai đoạn** (`view=compare&from2=&to2=`): dòng = chương trình; cột kỳ 1, kỳ 2, chênh lệch, % thay đổi của số đơn, doanh thu, tổng chi phí, chi phí / doanh thu | `domain/promo-cost.ts` (`promoCostCompare`) |
 | A8 | **Đối chiếu sổ (tham khảo)** dưới bảng: người dùng gõ đầu số TK chi phí quà và TK chiết khấu (C5, xem T6) → phát sinh Nợ / Có trong kỳ của các TK đó (cùng cửa hàng đã lọc, `ctx.ledger.query`) đặt cạnh tổng giá vốn quà (+ đổi quà) và tổng tiền giảm (+ voucher TGS + đổi voucher) của báo cáo. Chỉ tham khảo, không khoá số | `report-promo-cost.ts` |
-| W1 | Màn **BH24 Chi phí khuyến mại** `/app/pos/chi-phi-km` (menu Bán hàng → Chính sách bán, cạnh BH18), ba kiểu xem: Theo chương trình / Theo giai đoạn / So hai giai đoạn; KPI tổng; bảng kéo giãn, chú thích rê chuột từng cột; Xuất Excel từ bảng. **Không có trên máy bán POS** (POS không hiện giá vốn; vé POS không mang `pos:report`) | `modules/pos/web/screens/ChiPhiKmPage.tsx`, `modules/pos/web/index.tsx`, `apps/web/src/layout/menu-gon.ts` | (đề xuất — tệp ở nhánh code)
-| H1 | Hướng dẫn màn | `docs/huong-dan/pos-chi-phi-km.md` | (đề xuất — tệp ở nhánh code)
+| W1 | Màn **BH24 Chi phí khuyến mại** `/app/pos/chi-phi-km` (menu Bán hàng → Chính sách bán, cạnh BH18), ba kiểu xem: Theo chương trình / Theo giai đoạn / So hai giai đoạn; KPI tổng; bảng kéo giãn, chú thích rê chuột từng cột; Xuất Excel từ bảng. **Không có trên máy bán POS** (POS không hiện giá vốn; vé POS không mang `pos:report`) | `modules/pos/web/screens/ChiPhiKmPage.tsx`, `modules/pos/web/index.tsx`, `apps/web/src/layout/menu-gon.ts` |
+| H1 | Hướng dẫn màn | `docs/huong-dan/pos-chi-phi-km.md` |
 
 **Không làm (đợt này, theo C5):** chiều "chương trình" trên dòng bút toán để đối chiếu **từng chương trình** với từng tài khoản (đợt 2, sau NT-BH-061 và khi chủ repo đồng ý — đụng lớp kế toán Core). Không lưu giá vốn lúc bán (C2). Không thêm bảng / migration.
 
@@ -59,7 +59,7 @@ Dữ liệu mẫu (cửa hàng CN01; giá vốn tháng 11 của quà QUA1 = 20.0
 
 | Ca | Kết quả | Test |
 |---|---|---|
-| Kỳ 01/11–30/11, dòng KM-A | 1 đơn · doanh thu 270.000 · tiền giảm 30.000 · chi phí 30.000 · 11,1 % | `modules/pos/test/chi-phi-km.test.ts` | (đề xuất — tệp ở nhánh code)
+| Kỳ 01/11–30/11, dòng KM-A | 1 đơn · doanh thu 270.000 · tiền giảm 30.000 · chi phí 30.000 · 11,1 % | `modules/pos/test/chi-phi-km.test.ts` |
 | Dòng KM-B | 2 đơn (D2, P1) · doanh thu 380.000 · số quà 2 − 1 + 4 = **5** · giá vốn 40.000 − 20.000 + 80.000 = **100.000** · chi phí 100.000 · 26,3 % | như trên |
 | Dòng voucher V1 (TGS) | 1 đơn · 270.000 · 1 mã · 50.000 · chi phí 50.000 · 18,5 % | như trên |
 | Dòng voucher V2 (hãng) | 1 đơn · 200.000 · 1 mã · 100.000 · **chi phí 0** (hãng trả, T1) | như trên |
@@ -72,7 +72,7 @@ Dữ liệu mẫu (cửa hàng CN01; giá vốn tháng 11 của quà QUA1 = 20.0
 | So hai giai đoạn 11/2026 ↔ 12/2026, KM-B | đơn 2 → 1; chi phí 100.000 → 20.000; chênh −80.000 (−80 %) | như trên |
 | Mã chưa có giá vốn tháng nào | giá vốn 0, đếm "chưa có giá vốn 1" | như trên |
 | Đơn trả cả đơn (lượt đã trả) | không tính đơn, doanh thu, tiền giảm; quà trả về trừ ở ngày trả | như trên |
-| Qua API (máy chủ thật): đơn máy bán có quà theo chương trình + giá vốn tháng đã tính | đúng số đơn, số quà, giá vốn; tháng chưa tính → tạm tính; theo cửa hàng / chứng từ; theo tháng; so hai kỳ; đối chiếu sổ trả phát sinh của TK gõ vào; thiếu `pos:report` → 403 | `apps/api/test/nt-bh-068-chi-phi-km.test.ts` | (đề xuất — tệp ở nhánh code)
+| Qua API (máy chủ thật): đơn máy bán có quà theo chương trình + giá vốn tháng đã tính | đúng số đơn, số quà, giá vốn; tháng chưa tính → tạm tính; theo cửa hàng / chứng từ; theo tháng; so hai kỳ; đối chiếu sổ trả phát sinh của TK gõ vào; thiếu `pos:report` → 403 | `apps/api/test/nt-bh-068-chi-phi-km.test.ts` |
 
 ## 5. Chọn tạm, chờ Hoàng chốt
 
@@ -109,7 +109,7 @@ Dữ liệu mẫu (cửa hàng CN01; giá vốn tháng 11 của quà QUA1 = 20.0
 | `node scripts/moi-truong-dev.mjs --truoc-khi-day` (selfcheck so `origin/main`, như hook) | không thêm đỏ mới (còn R-FLOW-1 giữ chỗ, R-FLOW-5 đứng sau main — việc của dòng giữ chỗ / gộp) |
 | `npm run typecheck` | 4 lỗi có sẵn trên main (TraChinhSachPage, nt-bh-054, nt-bh-057, xuat-dieu-chinh), không lỗi mới |
 
-Thử bằng giao diện (docker local, kỳ 01/11–29/11, sau khi Tính giá vốn tháng 11 ở ACC49): báo cáo `docs123/docs/module-pos/101-KET-QUA-THU-068-069.md`. (đề xuất — tệp ở nhánh code)
+Thử bằng giao diện (docker local, kỳ 01/11–29/11, sau khi Tính giá vốn tháng 11 ở ACC49): báo cáo `docs123/docs/module-pos/101-KET-QUA-THU-068-069.md`.
 
 | Ca | Phần mềm | Tính tay |
 |---|---|---|

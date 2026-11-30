@@ -8,7 +8,7 @@
 | Mục được giao | Checklist 28/11 tab Banhang-CTKM dòng 41: "Cấu hình phân quyền: cho phép đổi trả khác shop hoặc không được khác shop" |
 | Ngày tạo | 29/11/2026 |
 | Trạng thái | **Chờ nghiệm thu** — đã chốt 29/11/2026 (Võ Hoàng): T1–T4 ở §4, H1–H4 ở §6 (T3 đổi theo H2) |
-| Căn cứ | Đề xuất `docs123/docs/module-pos/103-DE-XUAT-GIAO-HANG-POS-CONG-NO-TRA-KHAC-SHOP.md` §3, §4.1 A; NT-BH-030 Q1 (trả khác shop cùng MST, ghi sổ ở shop nhận — chốt 18/11) | (đề xuất — tệp ở nhánh code)
+| Căn cứ | Đề xuất `docs123/docs/module-pos/103-DE-XUAT-GIAO-HANG-POS-CONG-NO-TRA-KHAC-SHOP.md` §3, §4.1 A; NT-BH-030 Q1 (trả khác shop cùng MST, ghi sổ ở shop nhận — chốt 18/11) |
 
 ## 1. Hiện trạng
 
@@ -61,20 +61,20 @@ Cửa hàng CN01, CN02, CN03 cùng MST; CN04 khác MST. Đơn mẫu ở CN01: SU
 
 | Ca | Mong đợi | Test |
 |---|---|---|
-| Mặc định (chưa khai): CN02 trả TA01 của đơn CN01 | Được, phiếu trả 215.000 ở CN02; bootstrap CN02 `crossShop = same_tax_code` | `apps/api/test/nt-bh-070-tra-khac-shop.test.ts` | (đề xuất — tệp ở nhánh code)
+| Mặc định (chưa khai): CN02 trả TA01 của đơn CN01 | Được, phiếu trả 215.000 ở CN02; bootstrap CN02 `crossShop = same_tax_code` | `apps/api/test/nt-bh-070-tra-khac-shop.test.ts` |
 | Bật + danh sách [CN03]: CN02 trả / CN03 trả | CN02 được; CN03 bị chặn 409 `POS_RETURN_OTHER_SHOP` cause `CROSS_SHOP_OFF`, `orderBranch = CN01`, câu "Đơn mua ở CN01 — … mời khách ra CN01"; còn trả được ở CN03: `blockers = [OTHER_SHOP]` cùng câu; bootstrap CN03 `same_shop`, CN02 `same_tax_code`; không sinh chứng từ | như trên |
 | Tắt: CN02 trả / đổi; CN01 trả đơn của chính mình | CN02 trả bị chặn `CROSS_SHOP_OFF` (`approvable`); đổi hàng (`POST /exchanges`) bị chặn, không ghi phiếu trả lẫn đơn mới; CN01 trả được | như trên |
 | H2 — Tắt: CN02 gửi yêu cầu trả TA01 (đơn còn hạn) | 201 `kind = cross_shop`, `late = false`, tiền 215.000; kèm `approvalId` khi chờ duyệt → 409 `POS_RETURN_APPROVAL_STATE` "Yêu cầu trả / đổi khác shop … chưa được duyệt"; gửi lần hai → báo đã có yêu cầu; người gửi tự duyệt → 403 | như trên |
 | H2 — KTT duyệt | Không kèm `approvalId` vẫn chặn; khác dòng → `POS_RETURN_APPROVAL_MISMATCH`; đúng dòng → 201 phiếu trả 215.000 ở CN02 (`approval.note`); dùng lại → `POS_RETURN_APPROVAL_STATE` (đã dùng) | như trên |
 | H2 — đổi hàng | Yêu cầu `doi_tru` 1 hộp SUA400, duyệt → `POST /exchanges` kèm `approvalId` 201: trả 324.000, đơn mới 2 gói tã 430.000 | như trên |
 | H2 — yêu cầu trả quá hạn thường | Duyệt khi công tắc bật; tắt công tắc rồi lập phiếu kèm yêu cầu đó → `POS_RETURN_APPROVAL_MISMATCH` (không vượt công tắc) | như trên |
-| H2 / H3 hàm | `crossApproved` bỏ qua công tắc nhưng vẫn xét MST; câu kèm tên shop "Đơn mua ở CN01 (Cầu Giấy) — …" | `modules/pos/test/tra-khac-shop.test.ts` | (đề xuất — tệp ở nhánh code)
-| Tắt mà shop nhận khác MST (CN04) | Báo `CROSS_SHOP_OFF` (công tắc xét trước MST) | `modules/pos/test/tra-khac-shop.test.ts` | (đề xuất — tệp ở nhánh code)
-| Bật lại, danh sách trống | CN02 trả được như cũ | `apps/api/test/nt-bh-070-tra-khac-shop.test.ts` | (đề xuất — tệp ở nhánh code)
+| H2 / H3 hàm | `crossApproved` bỏ qua công tắc nhưng vẫn xét MST; câu kèm tên shop "Đơn mua ở CN01 (Cầu Giấy) — …" | `modules/pos/test/tra-khac-shop.test.ts` |
+| Tắt mà shop nhận khác MST (CN04) | Báo `CROSS_SHOP_OFF` (công tắc xét trước MST) | `modules/pos/test/tra-khac-shop.test.ts` |
+| Bật lại, danh sách trống | CN02 trả được như cũ | `apps/api/test/nt-bh-070-tra-khac-shop.test.ts` |
 | BH11 khi công tắc tắt | Lập + duyệt phiếu trả theo phiếu bán gốc được | như trên |
 | BH14 lọc `orderBranches=CN01&crossOnly=1` | Chỉ phiếu trả ở shop khác của đơn CN01; `meta.sums.crossShop` = tiền hoàn trả khác shop; `meta.byOrigin` có dòng CN01 → CN02 | như trên |
 | BH13 đơn CN01 đã trả ở CN02 | Đơn có `returned = 215.000`, `returnedAt = ['CN02']`; `meta.sums.returnedOtherShop = 215.000` | như trên |
-| Đọc khoá: giá trị lạ (chuỗi, số) | Công tắc → Bật; danh sách → bỏ phần tử không phải mã cửa hàng, bỏ trùng, xếp theo mã | `modules/pos/test/tra-khac-shop.test.ts` | (đề xuất — tệp ở nhánh code)
+| Đọc khoá: giá trị lạ (chuỗi, số) | Công tắc → Bật; danh sách → bỏ phần tử không phải mã cửa hàng, bỏ trùng, xếp theo mã | `modules/pos/test/tra-khac-shop.test.ts` |
 
 ## 6. Đã chốt thêm (29/11/2026, Võ Hoàng)
 
@@ -106,7 +106,7 @@ Bản chọn tạm trước khi chốt (để tra lại):
 | `bash scripts/kiem-chuan.sh` | ĐẠT |
 | `npm run typecheck` | 4 lỗi có sẵn trên `dev` (TraChinhSachPage, nt-bh-054, nt-bh-057, xuat-dieu-chinh), không lỗi mới |
 
-Thử bằng giao diện (docker local, máy bán shop2 = CN02 / shop3 = CN03): báo cáo `docs123/docs/module-pos/104-KET-QUA-THU-070.md` — 9/9 nhóm đạt. (đề xuất — tệp ở nhánh code)
+Thử bằng giao diện (docker local, máy bán shop2 = CN02 / shop3 = CN03): báo cáo `docs123/docs/module-pos/104-KET-QUA-THU-070.md` — 9/9 nhóm đạt.
 
 | Ca | Phần mềm |
 |---|---|

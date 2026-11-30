@@ -55,7 +55,8 @@
     "phieu-ban.voucher.check",
     "phieu-ban.order.transfer-sources",
     "phieu-ban.order.transfer-create",
-    "phieu-ban.order.hold"
+    "phieu-ban.order.hold",
+    "phieu-ban.customer.first-last"
   ],
   "ledger": {
     "submits": [

@@ -208,3 +208,42 @@ export async function partnersByCodes(tx: Tx, codes: readonly string[]) {
   }
   return out;
 }
+
+// [2026-11-29 11:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-071: số dư điểm cuối kỳ, tổng tích (xếp hạng), voucher đổi điểm theo khách cho báo cáo khách hàng của module pos (đóng góp)
+/** Mỗi khách: số dư tới trước `end`, tổng đã tích (tích + hoàn) tới trước `end` và tới nay. Khách chưa có sổ điểm không có dòng. */
+export async function pointsAsOf(tx: Tx, codes: readonly string[], end: string) {
+  const out: { partnerCode: string; balanceEnd: number; earnedEnd: number; earnedNow: number }[] = [];
+  for (let i = 0; i < codes.length; i += 1000) {
+    const part = codes.slice(i, i + 1000);
+    if (!part.length) continue;
+    const rows = (await sql<{ partner_code: string; balance_end: string; earned_end: string; earned_now: string }>`
+      SELECT partner_code, coalesce(sum(points) FILTER (WHERE at < ${end}), 0) AS balance_end,
+             coalesce(sum(points) FILTER (WHERE at < ${end} AND kind IN ('earn', 'reverse')), 0) AS earned_end,
+             coalesce(sum(points) FILTER (WHERE kind IN ('earn', 'reverse')), 0) AS earned_now
+        FROM mod_loyalty.entries WHERE partner_code IN (${sql.join(part)}) GROUP BY partner_code`.execute(tx)).rows;
+    for (const r of rows) out.push({ partnerCode: r.partner_code, balanceEnd: Number(r.balance_end), earnedEnd: Number(r.earned_end), earnedNow: Number(r.earned_now) });
+  }
+  return out;
+}
+
+/** Voucher đổi điểm của các khách phát trước `end`: ngày phát / hạn / dùng theo giờ Việt Nam; giá trị = mệnh giá (giảm % lấy trần, không trần = 0). */
+export async function vouchersOfMany(tx: Tx, codes: readonly string[], end: string) {
+  const out: { code: string; partnerCode: string; name: string; issuedOn: string; expiresOn: string | null; usedOn: string | null; value: number }[] = [];
+  for (let i = 0; i < codes.length; i += 1000) {
+    const part = codes.slice(i, i + 1000);
+    if (!part.length) continue;
+    const rows = (await sql<{ code: string; partner_code: string; name: string; issued_on: string; expires_on: string | null; used_on: string | null; status: string;
+      discount_type: string; discount_value: string; max_discount: string }>`
+      SELECT code, partner_code, name, (created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date::text AS issued_on,
+             ((expires_at - interval '1 microsecond') AT TIME ZONE 'Asia/Ho_Chi_Minh')::date::text AS expires_on,
+             (used_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date::text AS used_on, status, discount_type, discount_value, max_discount
+        FROM mod_loyalty.vouchers WHERE partner_code IN (${sql.join(part)}) AND created_at < ${end} ORDER BY created_at, code`.execute(tx)).rows;
+    for (const r of rows) {
+      out.push({
+        code: r.code, partnerCode: r.partner_code, name: r.name, issuedOn: r.issued_on, expiresOn: r.expires_on, usedOn: r.status === 'used' ? r.used_on : null,
+        value: r.discount_type === 'percent' ? Number(r.max_discount) : Number(r.discount_value),
+      });
+    }
+  }
+  return out;
+}

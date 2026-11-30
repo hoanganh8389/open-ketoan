@@ -438,3 +438,27 @@ export async function applyPartialReturn(tx: Tx, tenantId: string | number, r: {
   }
   return revoked;
 }
+
+// [2026-11-29 11:52 PM Võ Hoàng] NGHIEM-THU — NT-BH-071: mã voucher theo khách (được phát / còn hạn / hết hạn) cho báo cáo khách hàng của module pos (đóng góp)
+/**
+ * Mã voucher của các khách (theo mã khách lúc phát, mã khách lúc dùng hoặc SĐT), phát trước hết ngày `to` (giờ Việt Nam). Ngày phát / thu hồi
+ * quy về ngày Việt Nam. Giá trị: mệnh giá; mã giảm % lấy trần giảm (không có trần = 0).
+ */
+export async function customerCodes(tx: Tx, f: { partnerCodes: string[]; phones: string[]; to: string }) {
+  if (!f.partnerCodes.length && !f.phones.length) return [];
+  const byCode = f.partnerCodes.length ? sql`c.partner_code IN (${sql.join(f.partnerCodes)}) OR c.used_customer IN (${sql.join(f.partnerCodes)})` : sql`false`;
+  const byPhone = f.phones.length ? sql`c.phone IN (${sql.join(f.phones)})` : sql`false`;
+  return (await sql<{ code: string; partner_code: string | null; used_customer: string | null; phone: string | null; campaign_name: string; issued_on: string; expires_on: string | null;
+    status: CodeStatus; used_on: string | null; revoked_on: string | null; discount_type: string | null; face_value: string | null; max_discount: string | null }>`
+    SELECT c.code, c.partner_code, c.used_customer, c.phone, k.name AS campaign_name, (c.issued_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date::text AS issued_on,
+           c.expires_on::text AS expires_on, c.status, c.used_on::text AS used_on, (c.revoked_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date::text AS revoked_on,
+           k.discount_type, k.face_value, k.max_discount
+      FROM mod_voucher.codes c JOIN mod_voucher.campaigns k ON k.campaign_id = c.campaign_id
+     WHERE (${byCode} OR ${byPhone}) AND (c.issued_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date <= ${f.to}::date
+     ORDER BY c.issued_at, c.code`.execute(tx)).rows
+    .map((r) => ({
+      code: r.code, partnerCode: r.partner_code ?? r.used_customer ?? '', phone: r.phone ?? '', campaignName: r.campaign_name, issuedOn: r.issued_on, expiresOn: r.expires_on,
+      status: r.status, usedOn: r.status === 'used' ? r.used_on : null, revokedOn: r.status === 'revoked' ? r.revoked_on : null,
+      value: r.discount_type === 'percent' ? Number(r.max_discount ?? 0) : Number(r.face_value ?? 0),
+    }));
+}
