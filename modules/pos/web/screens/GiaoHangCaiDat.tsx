@@ -41,7 +41,7 @@ export function GiaoHangCaiDat() {
   const feeSku = fee.trim();
   const feeUnits = useQuery({
     queryKey: ['catalog-product-units', feeSku], enabled: feeSku !== '',
-    queryFn: () => api.get<{ units?: unknown[] }>(`/api/v1/catalog/products/${encodeURIComponent(feeSku)}`).then((p) => (Array.isArray(p.units) ? p.units.length : 0)).catch(() => null),
+    queryFn: () => api.get<{ units?: unknown[] }>(`/api/v1/catalog/products/${encodeURIComponent(feeSku)}`).then((p) => (Array.isArray(p.units) ? p.units.length : 0)).catch(() => null), // nuot-loi: không đọc được mặt hàng (chưa có / thiếu quyền danh mục) thì chỉ không hiện cảnh báo ĐVT, ô mã vẫn dùng được
   });
   const [cod, setCod] = useState<[string, string][]>([]);
   const [stale, setStale] = useState('5');
