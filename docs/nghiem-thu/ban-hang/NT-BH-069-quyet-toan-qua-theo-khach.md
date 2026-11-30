@@ -7,7 +7,7 @@
 | Mục được giao | Checklist "danh gia lai 28-11" tab Banhang-CTKM **dòng 50** (báo cáo quyết toán quà chi tiết theo từng khách và từng lần nhận theo giai đoạn của shop / CN / công ty). Dòng 49 (nợ quà): **không làm** — giữ chốt 05/11, nhắc lại 29/11 |
 | Ngày tạo | 29/11/2026 |
 | Trạng thái | **Chờ nghiệm thu** — đã chốt 29/11/2026 (Hoàng chốt C0, C11, C13, C14). Các chỗ **"chọn tạm, chờ Hoàng chốt"** ở §5 |
-| Căn cứ | Đề xuất `docs123/docs/module-pos/99-DE-XUAT-NO-QUA-QUYET-TOAN-QUA.md` mục "Hoàng chốt 29/11/2026"; NT-BH-034 (báo cáo khách, giá trị quà theo giá bán); NT-BH-038 (quà trả theo phiếu trả); NT-BH-068 (giá vốn quà bình quân tháng / tạm tính — dùng chung phần đọc) | (đề xuất — tệp ở nhánh code)
+| Căn cứ | Đề xuất `docs123/docs/module-pos/99-DE-XUAT-NO-QUA-QUYET-TOAN-QUA.md` mục "Hoàng chốt 29/11/2026"; NT-BH-034 (báo cáo khách, giá trị quà theo giá bán); NT-BH-038 (quà trả theo phiếu trả); NT-BH-068 (giá vốn quà bình quân tháng / tạm tính — dùng chung phần đọc) |
 
 ## 1. Vì sao cần
 
@@ -18,13 +18,13 @@
 
 | # | Việc | Chỗ |
 |---|---|---|
-| Q1 | Nguồn (C11): **dòng quà trên chứng từ bán** — đơn máy bán hoàn tất (`mod_pos.orders`, cả bill Z) và phiếu bán BH10 đã duyệt (`phieu-ban.customer.docs`); **trừ phiếu trả** (phiếu trả máy bán theo dòng đơn gốc, phiếu trả BH11 đã duyệt): quà trả lại là **dòng âm**. Dòng quà = dòng có cờ quà hoặc dòng 0đ (như BH23); quà đổi điểm (`lp:`) có chương trình "Đổi điểm" | `modules/pos/api/promo-cost.ts` (`giftMoves`), `modules/pos/api/domain/promo-cost.ts` | (đề xuất — tệp ở nhánh code)
-| Q2 | Action đọc `pos.report.gift-settlement` (`GET /api/v1/m/pos/reports/gift-settlement`, quyền `pos:report`). **Bản chi tiết** (`view=detail`): mỗi dòng một mã quà trên một chứng từ — ngày, cửa hàng, khách (mã, tên, SĐT), số chứng từ (đơn gốc với phiếu trả), loại (nhận / trả lại), chương trình (mã, tên), mã quà, tên quà, ĐVT, số lượng, số lượng quy ĐVT nhỏ nhất, giá bán lẻ, trị giá bán lẻ, đơn giá vốn, giá vốn (tháng / **tạm tính**) | `modules/pos/api/actions/report-gift-settlement.ts` | (đề xuất — tệp ở nhánh code)
-| Q3 | **Bản tổng hợp** (`view=summary&groupBy=customer|program|sku|shop`): số lần nhận, SL nhận, SL trả lại, SL thực nhận (ĐVT nhỏ nhất), trị giá bán lẻ, giá vốn, số dòng tạm tính / chưa có giá vốn | `domain/promo-cost.ts` (`settlementSummary`) | (đề xuất — tệp ở nhánh code)
+| Q1 | Nguồn (C11): **dòng quà trên chứng từ bán** — đơn máy bán hoàn tất (`mod_pos.orders`, cả bill Z) và phiếu bán BH10 đã duyệt (`phieu-ban.customer.docs`); **trừ phiếu trả** (phiếu trả máy bán theo dòng đơn gốc, phiếu trả BH11 đã duyệt): quà trả lại là **dòng âm**. Dòng quà = dòng có cờ quà hoặc dòng 0đ (như BH23); quà đổi điểm (`lp:`) có chương trình "Đổi điểm" | `modules/pos/api/promo-cost.ts` (`giftMoves`), `modules/pos/api/domain/promo-cost.ts` |
+| Q2 | Action đọc `pos.report.gift-settlement` (`GET /api/v1/m/pos/reports/gift-settlement`, quyền `pos:report`). **Bản chi tiết** (`view=detail`): mỗi dòng một mã quà trên một chứng từ — ngày, cửa hàng, khách (mã, tên, SĐT), số chứng từ (đơn gốc với phiếu trả), loại (nhận / trả lại), chương trình (mã, tên), mã quà, tên quà, ĐVT, số lượng, số lượng quy ĐVT nhỏ nhất, giá bán lẻ, trị giá bán lẻ, đơn giá vốn, giá vốn (tháng / **tạm tính**) | `modules/pos/api/actions/report-gift-settlement.ts` |
+| Q3 | **Bản tổng hợp** (`view=summary&groupBy=customer|program|sku|shop`): số lần nhận, SL nhận, SL trả lại, SL thực nhận (ĐVT nhỏ nhất), trị giá bán lẻ, giá vốn, số dòng tạm tính / chưa có giá vốn | `domain/promo-cost.ts` (`settlementSummary`) |
 | Q4 | Lọc: kỳ, cửa hàng (nhiều), chương trình (mã / tên, gõ một phần), khách (mã / tên / SĐT, gõ một phần), mã quà, nguồn quà (khuyến mại / đổi điểm) | như trên |
-| Q5 | Giá vốn (C13): đơn giá vốn bình quân tháng của cửa hàng (`bizcity_read.monthly_unit_costs`); tháng chưa tính → tháng gần nhất có giá, ghi "tạm tính" — **cùng hàm với NT-BH-068** | `domain/promo-cost.ts` (`costLookup`) | (đề xuất — tệp ở nhánh code)
-| W1 | Màn **BH25 Quyết toán quà** `/app/pos/quyet-toan-qua` (menu Bán hàng → Báo cáo → Bán hàng), hai kiểu xem Chi tiết / Tổng hợp; **Xuất Excel** cả hai bản (nút Xuất của bảng — định dạng chuẩn của phần mềm, như BH23). **Không có bản trên máy bán** (C13) | `modules/pos/web/screens/QuyetToanQuaPage.tsx`, `modules/pos/web/index.tsx`, `apps/web/src/layout/menu-gon.ts` | (đề xuất — tệp ở nhánh code)
-| H1 | Hướng dẫn màn | `docs/huong-dan/pos-quyet-toan-qua.md` | (đề xuất — tệp ở nhánh code)
+| Q5 | Giá vốn (C13): đơn giá vốn bình quân tháng của cửa hàng (`bizcity_read.monthly_unit_costs`); tháng chưa tính → tháng gần nhất có giá, ghi "tạm tính" — **cùng hàm với NT-BH-068** | `domain/promo-cost.ts` (`costLookup`) |
+| W1 | Màn **BH25 Quyết toán quà** `/app/pos/quyet-toan-qua` (menu Bán hàng → Báo cáo → Bán hàng), hai kiểu xem Chi tiết / Tổng hợp; **Xuất Excel** cả hai bản (nút Xuất của bảng — định dạng chuẩn của phần mềm, như BH23). **Không có bản trên máy bán** (C13) | `modules/pos/web/screens/QuyetToanQuaPage.tsx`, `modules/pos/web/index.tsx`, `apps/web/src/layout/menu-gon.ts` |
+| H1 | Hướng dẫn màn | `docs/huong-dan/pos-quyet-toan-qua.md` |
 
 **Không làm:** nợ quà (C0); bản trên máy bán (C13); mẫu Excel riêng theo hãng (C14 — làm khi có mẫu của hãng).
 
@@ -43,13 +43,13 @@ Cùng dữ liệu mẫu NT-BH-068 §4 (giá bán lẻ QUA1 tại CN01 = 25.000 /
 
 | Ca | Kết quả | Test |
 |---|---|---|
-| Chi tiết kỳ 11 | 4 dòng: D2 06/11 K1 KM-B QUA1 +2 hộp, bán lẻ 50.000, giá vốn 40.000 · D4 07/11 K2 Đổi điểm QUA1 +1, 25.000, 20.000 · P1 08/11 K3 KM-B QUA1 +1 lốc (= 4 hộp), 90.000, 80.000 · R1 10/11 K1 KM-B QUA1 **−1** "Trả lại" (đơn gốc D2), −25.000, −20.000 | `modules/pos/test/quyet-toan-qua.test.ts` | (đề xuất — tệp ở nhánh code)
+| Chi tiết kỳ 11 | 4 dòng: D2 06/11 K1 KM-B QUA1 +2 hộp, bán lẻ 50.000, giá vốn 40.000 · D4 07/11 K2 Đổi điểm QUA1 +1, 25.000, 20.000 · P1 08/11 K3 KM-B QUA1 +1 lốc (= 4 hộp), 90.000, 80.000 · R1 10/11 K1 KM-B QUA1 **−1** "Trả lại" (đơn gốc D2), −25.000, −20.000 | `modules/pos/test/quyet-toan-qua.test.ts` |
 | Tổng hợp theo khách | K1: 1 lần nhận · nhận 2 · trả 1 · thực nhận 1 · 25.000 · 20.000; K2: 1 · 1 · 0 · 1 · 25.000 · 20.000; K3: 1 · 4 · 0 · 4 · 90.000 · 80.000 | như trên |
 | Tổng hợp theo chương trình | KM-B: 2 lần · nhận 6 · trả 1 · thực nhận 5 · 115.000 · 100.000; Đổi điểm: 1 · 1 · 0 · 1 · 25.000 · 20.000 | như trên |
 | Tổng hợp theo mã quà / cửa hàng | QUA1 / CN01: 3 lần · thực nhận 6 · 140.000 · 120.000 | như trên |
 | D3 02/12 (tháng 12 chưa tính) | giá vốn 20.000 "tạm tính" (theo tháng 11) | như trên |
 | Lọc khách theo SĐT "0909000001" | chỉ D2, R1 | như trên |
-| Qua API (máy chủ thật): đơn máy bán có quà + phiếu trả kèm quà | chi tiết có dòng âm; tổng hợp theo khách đúng; thiếu `pos:report` → 403 | `apps/api/test/nt-bh-069-quyet-toan-qua.test.ts` | (đề xuất — tệp ở nhánh code)
+| Qua API (máy chủ thật): đơn máy bán có quà + phiếu trả kèm quà | chi tiết có dòng âm; tổng hợp theo khách đúng; thiếu `pos:report` → 403 | `apps/api/test/nt-bh-069-quyet-toan-qua.test.ts` |
 
 ## 5. Chọn tạm, chờ Hoàng chốt
 
@@ -75,7 +75,7 @@ Cùng dữ liệu mẫu NT-BH-068 §4 (giá bán lẻ QUA1 tại CN01 = 25.000 /
 
 Lệnh kiểm chung với NT-BH-068 §7 (module pos 221/221; API 068 + 069 10/10; kiem-chuan ĐẠT; selfcheck không đỏ mới; typecheck không lỗi mới).
 
-Thử bằng giao diện (docker local, kỳ 01/11–29/11): báo cáo `docs123/docs/module-pos/101-KET-QUA-THU-068-069.md`. (đề xuất — tệp ở nhánh code)
+Thử bằng giao diện (docker local, kỳ 01/11–29/11): báo cáo `docs123/docs/module-pos/101-KET-QUA-THU-068-069.md`.
 
 | Ca | Phần mềm | Tính tay |
 |---|---|---|

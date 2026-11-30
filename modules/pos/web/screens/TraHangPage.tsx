@@ -21,8 +21,10 @@ const cols: GridColumn<Row>[] = [
   { key: 'code', header: 'Mã phiếu trả', type: 'code', width: 130 },
   { key: 'createdAt', header: 'Ngày giờ', width: 110, value: (r) => r.createdAt, render: (r) => time(r.createdAt) },
   { key: 'orderCode', header: 'Đơn gốc', type: 'code', width: 130 },
-  { key: 'branchCode', header: 'Chi nhánh', type: 'code', width: 90 },
-  { key: 'orderBranchCode', header: 'Cửa hàng bán', type: 'code', width: 100, value: (r) => r.orderBranchCode ?? r.branchCode },
+  // [2026-11-29 03:25 PM Võ Hoàng] NGHIEM-THU — NT-BH-070 T4: cột Shop nhận trả / Shop bán gốc / Trả khác shop (đóng góp)
+  { key: 'branchCode', header: 'Shop nhận trả', type: 'code', width: 100 },
+  { key: 'orderBranchCode', header: 'Shop bán gốc', type: 'code', width: 100, value: (r) => r.orderBranchCode ?? r.branchCode },
+  { key: 'crossShop', header: 'Trả khác shop', width: 90, value: (r) => (r.orderBranchCode && r.orderBranchCode !== r.branchCode ? 'Có' : '') },
   { key: 'cashier', header: 'Thu ngân', width: 120 },
   { key: 'kind', header: 'Loại', width: 90, value: (r) => (r.exchange ? 'Đổi hàng' : 'Trả hàng') },
   { key: 'refundMethodName', header: 'Hoàn bằng', width: 110 },
@@ -43,30 +45,59 @@ const lineCols: GridColumn<Line>[] = [
   { key: 'warehouseCode', header: 'Kho nhận', type: 'code', width: 140, value: warehouseText },
 ];
 
+type Origin = { orderBranchCode: string; branchCode: string; crossShop: boolean; returns: number; refundTotal: number; refundTax: number };
+const originCols: GridColumn<Origin>[] = [
+  { key: 'orderBranchCode', header: 'Shop bán gốc', type: 'code', width: 110 },
+  { key: 'branchCode', header: 'Shop nhận trả', type: 'code', width: 110 },
+  { key: 'crossShop', header: 'Trả khác shop', width: 100, value: (o) => (o.crossShop ? 'Có' : '') },
+  { key: 'returns', header: 'Số phiếu', type: 'number', sum: true, width: 90 },
+  { key: 'refundTotal', header: 'Tiền hoàn', type: 'money', sum: true, width: 130 },
+  { key: 'refundTax', header: 'Thuế giảm', type: 'money', sum: true, width: 110 },
+];
+
 export function TraHangPage() {
-  const [tab, setTab] = useState<'returns' | 'approvals'>('returns');
+  const [tab, setTab] = useState<'returns' | 'origin' | 'approvals'>('returns');
   return (
     <div>
-      <PageHeader title="Phiếu trả hàng máy POS" code="BH14" subtitle="Phiếu trả / đổi hàng tại quầy, nối về đơn gốc (trả được ở cửa hàng cùng MST). Phiếu lập ở máy bán; quá hạn thì máy bán gửi yêu cầu, duyệt ở thẻ Yêu cầu trả quá hạn." />
+      <PageHeader title="Phiếu trả hàng máy POS" code="BH14" subtitle="Phiếu trả / đổi hàng tại quầy, nối về đơn gốc (trả được ở cửa hàng cùng MST nếu Cài đặt bán hàng BH17 cho phép). Sổ ghi ở shop nhận trả; thẻ Theo shop bán gốc để chấm doanh số theo shop bán. Quá hạn thì máy bán gửi yêu cầu, duyệt ở thẻ Yêu cầu trả quá hạn." />
       <div className="tabs" role="tablist" style={{ margin: '8px 0' }}>
         <button type="button" role="tab" className={`tab ${tab === 'returns' ? 'active' : ''}`} onClick={() => setTab('returns')}>Phiếu trả</button>
-        <button type="button" role="tab" className={`tab ${tab === 'approvals' ? 'active' : ''}`} onClick={() => setTab('approvals')}>Yêu cầu trả quá hạn</button>
+        <button type="button" role="tab" className={`tab ${tab === 'origin' ? 'active' : ''}`} onClick={() => setTab('origin')} title="Gom phiếu trả theo shop bán gốc × shop nhận — chấm doanh số theo shop bán">Theo shop bán gốc</button>
+        <button type="button" role="tab" className={`tab ${tab === 'approvals' ? 'active' : ''}`} onClick={() => setTab('approvals')} title="Yêu cầu trả quá hạn và yêu cầu trả / đổi khác shop (NT-BH-070) chờ kế toán trưởng duyệt">Yêu cầu cần duyệt</button>
       </div>
-      {tab === 'returns' ? <PhieuTra /> : <YeuCauTraQuaHan />}
+      {tab === 'approvals' ? <YeuCauTraQuaHan /> : <PhieuTra byOrigin={tab === 'origin'} />}
     </div>
   );
 }
 
-function PhieuTra() {
-  const r = useRange({ q: '' });
+function PhieuTra({ byOrigin = false }: { byOrigin?: boolean }) {
+  const r = useRange({ q: '', orderBranches: '', crossOnly: '' });
   const [pick, setPick] = useState<Row | null>(null);
   const q = usePage<Row[]>('returns', '/admin/returns', { ...r.applied, pageSize: 500 });
   const sums = q.data?.meta?.sums ?? {};
+  const origin = ((q.data?.meta as { byOrigin?: Origin[] } | undefined)?.byOrigin) ?? [];
+  // NT-BH-070 T4: lọc theo shop bán gốc (mã, cách nhau dấu phẩy) và chỉ phiếu trả khác shop.
+  const more = (
+    <>
+      <SideInput label="Mã phiếu / đơn gốc" value={r.draft.q ?? ''} onChange={(v) => r.setDraft({ ...r.draft, q: v })} placeholder="TH…, HD…" />
+      <SideInput label="Shop bán gốc" value={r.draft.orderBranches ?? ''} onChange={(v) => r.setDraft({ ...r.draft, orderBranches: v })} placeholder="CN01, CN02…" />
+      <label className="row" style={{ gap: 6, alignItems: 'center' }} title="Chỉ phiếu trả lập ở cửa hàng khác cửa hàng đã bán">
+        <input type="checkbox" checked={r.draft.crossOnly === '1'} onChange={(e) => r.setDraft({ ...r.draft, crossOnly: e.target.checked ? '1' : '' })} />
+        <span>Chỉ phiếu trả khác shop</span>
+      </label>
+    </>
+  );
   return (
     <div>
-      <RangeLayout r={r} id="pos-tra-hang" more={<SideInput label="Mã phiếu / đơn gốc" value={r.draft.q ?? ''} onChange={(v) => r.setDraft({ ...r.draft, q: v })} placeholder="TH…, HD…" />}>
-        <KpiCards items={[{ key: 'n', label: 'Số phiếu trả', value: sums.returns }, { key: 't', label: 'Tiền hoàn', value: sums.refundTotal, tone: 'warn' }]} />
-        {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : (
+      <RangeLayout r={r} id="pos-tra-hang" more={more}>
+        <KpiCards items={[
+          { key: 'n', label: 'Số phiếu trả', value: sums.returns }, { key: 't', label: 'Tiền hoàn', value: sums.refundTotal, tone: 'warn' },
+          { key: 'x', label: 'Trả khác shop', value: sums.crossShop, tone: 'info' },
+        ]} />
+        {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : byOrigin ? (
+          <DataGrid rows={origin} columns={originCols} rowKey={(o) => `${o.orderBranchCode}>${o.branchCode}`} storageKey="pos.tra-hang.shop-goc"
+            emptyText="Không có phiếu trả trong kỳ" maxHeight="60vh" exportName="tra-hang-theo-shop-ban-goc" exportTitle="Phiếu trả máy POS theo shop bán gốc" />
+        ) : (
           <>
             <DataGrid rows={q.data?.data ?? []} columns={cols} rowKey={(x) => x.id} storageKey="pos.tra-hang" onRowClick={setPick}
               rowClassName={(x) => (x.id === pick?.id ? 'selected' : '')} emptyText="Không có phiếu trả trong kỳ" maxHeight="46vh"

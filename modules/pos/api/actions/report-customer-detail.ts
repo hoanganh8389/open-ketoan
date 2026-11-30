@@ -3,8 +3,9 @@
  * mặt hàng, đơn giá, số lượng, khuyến mại, voucher, điểm, quà. `customer` trống = khách lẻ. Gồm đơn máy bán và phiếu bán BH10.
  */
 // [2026-11-19 Võ Hoàng] NGHIEM-THU — NT-BH-034: chi tiết từng lần mua của khách (đóng góp)
+// [2026-11-29 11:56 PM Võ Hoàng] NGHIEM-THU — NT-BH-071: thêm tên cửa hàng, tên kênh, loại quà trên từng lần mua (đóng góp)
 import { defineAction, z } from '@bizcity/module-sdk';
-import { customerFilter, customerPurchases } from '../customer-report.js';
+import { customerFilter, customerPurchases, reportNames } from '../customer-report.js';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
@@ -24,6 +25,7 @@ export default defineAction({
     ctx.meta('phieuBan', meta.phieuBan);
     ctx.meta('voucher', meta.voucher);
     ctx.meta('loyalty', meta.loyalty);
-    return purchases;
+    const names = await reportNames(ctx);
+    return purchases.map((p) => ({ ...p, branchName: names.branches.get(p.branchCode) ?? '', channelName: names.channels.get(p.channel) ?? p.channel }));
   },
 });

@@ -229,6 +229,8 @@ export type CustomerDocLine = { sku: string; name: string; unit: string; qty: nu
 export type CustomerDoc = {
   id: string; kind: Kind; docNo: string; docDate: string; branchCode: string; partnerCode: string; partnerName: string; channel: string; originalDocNo: string | null;
   total: number; goods: number; discount: number; lines: CustomerDocLine[]; vouchers: { code: string; campaignName: string; issuer: string; amount: number }[];
+  /** NT-BH-071: khuyến mại + voucher theo đúng cách tính của channelFacts (BH22) — để lọc BH22 theo khách ra cùng số. */
+  channelDiscount: number;
 };
 
 /**
@@ -261,6 +263,32 @@ export async function customerDocs(tx: Tx, f: { from: string; to: string; branch
     return {
       id: r.doc_id, kind: r.kind, docNo: r.doc_no, docDate: r.doc_date, branchCode: r.branch_code, partnerCode: r.partner_code ?? '', partnerName: r.body.partner?.name ?? '',
       channel: r.channel, originalDocNo: r.original_no, total: Number(r.total), goods: roundMoney(goods), discount: roundMoney(Math.max(0, goods - paid)), lines, vouchers,
+      channelDiscount: r.kind === 'sale' ? channelDiscountOf(r.body.lines) : 0,
     };
   });
+}
+
+// [2026-11-29 11:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-071: khuyến mại theo cách BH22, lần mua đầu / gần nhất theo khách cho báo cáo khách hàng của module pos (đóng góp)
+/** Khuyến mại (dòng có chương trình) + voucher của phiếu bán, gồm thuế — cùng công thức channelFacts. */
+function channelDiscountOf(lines: Body['lines']): number {
+  return roundMoney(lines.reduce((s, l) => {
+    const v = (l as { voucherDiscount?: number }).voucherDiscount ?? 0;
+    const part = (l.policyRef ? l.discount - v : 0) + v;
+    const rate = l.amountBeforeTax > 0 ? l.taxAmount / l.amountBeforeTax : 0;
+    return s + part * (1 + rate);
+  }, 0));
+}
+
+/** Ngày phiếu bán đã duyệt đầu tiên (mọi lúc) và gần nhất tới hết `to` của các khách — mọi chi nhánh (KH2: "toàn hệ thống"). */
+export async function customerFirstLast(tx: Tx, codes: readonly string[], to: string) {
+  const out: { partnerCode: string; first: string; last: string | null }[] = [];
+  for (let i = 0; i < codes.length; i += 1000) {
+    const part = codes.slice(i, i + 1000);
+    if (!part.length) continue;
+    const rows = (await sql<{ partner_code: string; first: string; last: string | null }>`
+      SELECT partner_code, min(doc_date)::text AS first, max(doc_date) FILTER (WHERE doc_date <= ${to}::date)::text AS last
+        FROM mod_phieu_ban.docs WHERE status = 'approved' AND kind = 'sale' AND partner_code IN (${sql.join(part)}) GROUP BY partner_code`.execute(tx)).rows;
+    for (const r of rows) out.push({ partnerCode: r.partner_code, first: r.first, last: r.last });
+  }
+  return out;
 }
