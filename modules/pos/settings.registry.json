@@ -211,6 +211,36 @@
       "permission": "settings:write",
       "audit": "có",
       "affectsPosting": false
+    },
+    {
+      "key": "bizcity.pos.alert_thresholds",
+      "class": "B",
+      "owner": "pos",
+      "scopes": ["tenant"],
+      "storage": "tenants.settings.pos.alert_thresholds",
+      "schema": "ngưỡng cảnh báo cửa hàng BH26 (NT-BH-076 CB2): mảng \"<chỉ tiêu>=<số>\" (bộ chung) và \"<mã cửa hàng>:<chỉ tiêu>=<số>\" (riêng một cửa hàng, ô trống = theo chung); chỉ tiêu: revenue_drop_*, negative_stock_*, high_stock_days_*, slow_days_*, expiry_days_*, cost_ratio_*, cost_growth_*, return_ratio_*, cash_diff_*, qr_pending_*, open_shift_* (_yellow / _red); 0 = tắt mức đó; chỉ tiêu không khai lấy mặc định của module",
+      "valueType": "string[]",
+      "default": "[]",
+      "readBy": "modules/pos/api/store-alerts.ts (BH26 Cảnh báo cửa hàng)",
+      "writeBy": "màn BH17 Cài đặt bán hàng (khối Ngưỡng cảnh báo cửa hàng) → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": false
+    },
+    {
+      "key": "bizcity.pos.alert_cost_accounts",
+      "class": "B",
+      "owner": "pos",
+      "scopes": ["tenant"],
+      "storage": "tenants.settings.pos.alert_cost_accounts",
+      "schema": "đầu số tài khoản chi phí của ô Chi phí cao BH26 (NT-BH-076 CB4): chỉ tính phát sinh Nợ − Có có ghi chi nhánh; trống = không xét chi phí",
+      "valueType": "string[]",
+      "default": "[\"641\", \"642\"]",
+      "readBy": "modules/pos/api/store-alerts.ts (BH26 Cảnh báo cửa hàng)",
+      "writeBy": "màn BH17 Cài đặt bán hàng (khối Ngưỡng cảnh báo cửa hàng) → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": false
     }
   ]
 }

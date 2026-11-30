@@ -8,6 +8,7 @@
  *      cặp Nợ / Có khai ở Quy tắc hạch toán ACC41 (NT-BH-042). Module không ghi lý do, không giữ số tài khoản nào.
  *   ④ Tài khoản hạch toán bán hàng: loại nhóm "Bán hàng" của ACC41 (chỉ đọc), nút Sửa ở ACC41.
  *   ⑤ Giao hàng đơn đặt hàng (NT-BH-032): kho KHG, mã phí ship, COD theo hãng — khoá của module phieu-ban (GiaoHangCaiDat).
+ *   ⑥ Ngưỡng cảnh báo cửa hàng (NT-BH-076): chung + riêng từng cửa hàng, TK chi phí — màn BH26 (CanhBaoCaiDat).
  * Khoá của module ghi qua đường chung PUT /api/v1/settings/values/:key (quyền settings:write; có phiên bản, ai đổi, lúc nào).
  */
 // [2026-11-13 08:45 PM Võ Hoàng] NGHIEM-THU — NT-BH-014: BH17 gom 4 khối cài đặt bán hàng (đóng góp)
@@ -21,6 +22,8 @@ import { ErrorBox, Field, Loading, PageHeader, errorText, useApi, useCan, useMut
 import { M } from '../lib';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-032: khối ⑤ Giao hàng đơn đặt hàng (đóng góp)
 import { GiaoHangCaiDat } from './GiaoHangCaiDat';
+// [2026-11-30 05:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-076: khối ⑥ ngưỡng cảnh báo cửa hàng (đóng góp)
+import { CanhBaoCaiDat } from './CanhBaoCaiDat';
 
 type Values = {
   returnDays: number; requireOpenShift: boolean; shiftScope: 'branch' | 'device'; cashDiffAlert: number;
@@ -296,6 +299,10 @@ export function CaiDatPage() {
 
       <Block title="⑤ Giao hàng đơn đặt hàng" hint="Chuyến giao của đơn đặt hàng (BH20) ghi sổ hai bước qua kho KHG: Đang giao chuyển kho, Đã giao sinh phiếu bán có phí ship + thanh toán COD. Ghi riêng bằng nút của khối này.">
         <GiaoHangCaiDat />
+      </Block>
+
+      <Block title="⑥ Ngưỡng cảnh báo cửa hàng" hint="Ngưỡng đỏ / vàng của màn Cảnh báo cửa hàng (BH26): một bộ chung, sửa riêng được từng cửa hàng. Ghi riêng bằng nút của khối này.">
+        <CanhBaoCaiDat />
       </Block>
 
       {save.error && <ErrorBox error={errorText(save.error)} />}
