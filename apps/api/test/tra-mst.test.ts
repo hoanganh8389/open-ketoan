@@ -36,7 +36,7 @@ describe('Tra cứu mã số thuế — giới hạn lượt của VietQR (fetch
   const stubVietQr = (reply: (n: number, mst: string) => Response) => {
     let n = 0;
     const real = globalThis.fetch;
-    const spy = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const spy = vi.fn(async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
       const url = String(input);
       if (!url.includes('api.vietqr.io')) return real(input, init);
       n++;

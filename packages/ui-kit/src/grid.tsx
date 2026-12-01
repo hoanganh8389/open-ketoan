@@ -24,6 +24,10 @@ export interface GridColumn<T> {
   noFilter?: boolean;
   noSort?: boolean;
   bold?: boolean | ((row: T) => boolean);
+  // [2026-12-01 12:01 AM Johnny Chu - Chu Hoàng Anh] PHAT-HANH-0.2.0 (#803) — khai đúng như cột của DataGrid thật (apps/web/src/components/DataGrid.tsx đã đọc `title`):
+  //   thiếu ở mặt tiền ui-kit nên module truyền `title` (tra-cuu) hỏng typecheck dù chạy đúng.
+  /** Chú thích khi rê chuột lên tiêu đề cột; tên cột không phải chữ thì dùng làm nhãn ở nút ẩn / hiện cột và khi xuất. */
+  title?: string;
 }
 
 export interface DataGridProps<T> {

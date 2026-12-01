@@ -25,7 +25,7 @@
     "@bizcity/platform": "0.1.0",
     "@bizcity/vn-rulepacks": "0.3.0",
     "@ketoan/contracts": "0.1.0",
-    "fastify": "5.1.0",
+    "fastify": "5.12.8",
     "fastify-type-provider-zod": "4.0.2",
     "kysely": "0.27.4",
     "zod": "3.25.76"

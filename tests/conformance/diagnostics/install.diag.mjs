@@ -12,15 +12,30 @@
  * `schema.bảng` khi ở schema khác (vd trigger chỉ đọc trên khung nhìn bizcity_read.*, migration 0043).
  */
 const qualify = (schema, table) => (!schema || schema === 'public' ? table : `${schema}.${table}`);
-function declaredTriggers(repo) {
-  const out = [];
-  for (const f of repo.list('db/migrations').filter((x) => x.endsWith('.sql'))) {
-    const t = repo.read(`db/migrations/${f}`) ?? '';
-    for (const m of t.matchAll(/CREATE\s+(?:OR\s+REPLACE\s+)?(?:CONSTRAINT\s+)?TRIGGER\s+(\w+)[\s\S]*?\bON\s+(?:(\w+)\.)?(\w+)/gi)) {
-      out.push({ name: m[1], table: qualify(m[2], m[3]), file: f });
+// [2026-12-01 12:01 AM Johnny Chu - Chu Hoàng Anh] PHAT-HANH-0.2.0 (#805) — DỰNG LẠI theo thứ tự số migration: trigger của bảng đã bị migration sau DROP / đổi tên,
+//   hoặc chính trigger bị DROP TRIGGER, không còn "phải có". Trước đây chỉ đọc CREATE TRIGGER ⇒ 11 trigger của bảng đã bỏ có chủ ý (0159, 0160, 0163, 0174) bị báo thiếu.
+//   Bỏ chú thích SQL trước khi đọc (chú thích có chữ DROP không tính).
+const stripSql = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/--[^\n]*/g, '');
+export function declaredTriggers(repo) {
+  const live = new Map(); // 'bảng.trigger' → { name, table, file }
+  const files = repo.list('db/migrations').filter((x) => x.endsWith('.sql')).sort();
+  for (const f of files) {
+    const t = stripSql(repo.read(`db/migrations/${f}`) ?? '');
+    const ev = [];
+    for (const m of t.matchAll(/CREATE\s+(?:OR\s+REPLACE\s+)?(?:CONSTRAINT\s+)?TRIGGER\s+(\w+)[\s\S]*?\bON\s+(?:(\w+)\.)?(\w+)/gi)) ev.push({ at: m.index, k: 'tao', name: m[1], table: qualify(m[2], m[3]) });
+    for (const m of t.matchAll(/DROP\s+TRIGGER\s+(?:IF\s+EXISTS\s+)?(\w+)\s+ON\s+(?:(\w+)\.)?(\w+)/gi)) ev.push({ at: m.index, k: 'bo-trigger', name: m[1], table: qualify(m[2], m[3]) });
+    for (const m of t.matchAll(/DROP\s+(?:TABLE|VIEW|MATERIALIZED\s+VIEW)\s+(?:IF\s+EXISTS\s+)?([\w.,\s]+?)(?:\s+(?:CASCADE|RESTRICT))?\s*;/gi)) {
+      for (const x of m[1].split(',').map((s) => s.trim()).filter(Boolean)) { const [a, b] = x.includes('.') ? x.split('.') : [null, x]; ev.push({ at: m.index, k: 'bo-bang', table: qualify(a, b) }); }
+    }
+    for (const m of t.matchAll(/ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:(\w+)\.)?(\w+)\s+RENAME\s+TO\s+(\w+)/gi)) ev.push({ at: m.index, k: 'doi-ten', table: qualify(m[1], m[2]), to: qualify(m[1], m[3]) });
+    for (const e of ev.sort((a, b) => a.at - b.at)) {
+      if (e.k === 'tao') live.set(`${e.table}.${e.name}`, { name: e.name, table: e.table, file: f });
+      else if (e.k === 'bo-trigger') live.delete(`${e.table}.${e.name}`);
+      else if (e.k === 'bo-bang') { for (const [k, v] of live) if (v.table === e.table) live.delete(k); }
+      else for (const [k, v] of [...live]) if (v.table === e.table) { live.delete(k); live.set(`${e.to}.${v.name}`, { ...v, table: e.to }); }
     }
   }
-  return out;
+  return [...live.values()];
 }
 
 export const checks = [

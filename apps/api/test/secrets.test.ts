@@ -55,7 +55,7 @@ const auths: Record<string, (t: string) => AuthContext> = {
   key: (t) => ({ tenantId: t, actor: 'apikey:7', actorName: 'Plugin Viettel', kind: 'apikey', role: null, permissions: new Set<Permission>([secretsReadPermission('hoa-don')]), app: 'viettel' }),
   'key-module-khac': (t) => ({ tenantId: t, actor: 'apikey:8', actorName: 'Khoá module khác', kind: 'apikey', role: null, permissions: new Set<Permission>([secretsReadPermission('zalo')]), app: 'zalo' }),
 };
-const qs = (q: Record<string, unknown>) => new URLSearchParams(Object.entries(q).map(([k, v]) => [k, String(v)])).toString();
+const qs = (q: Record<string, unknown>) => new URLSearchParams(Object.entries(q).map(([k, v]) => [k, String(v)] as [string, string])).toString();
 const read = (who: string, query: Record<string, unknown>, tenant = tenantA) =>
   readApp.inject({ method: 'GET', url: `/secrets/read?${qs(query)}`, headers: { 'x-test-auth': who, 'x-test-tenant': tenant } });
 
