@@ -38,7 +38,7 @@
 | Issue | Làm gì | Người |
 |---|---|---|
 | #804 — `site-backup`, `site-provisioning-lifecycle`, `site-lifecycle` (9 ca) | `pg_dump` lấy host / cổng / tài khoản từ `DATABASE_URL` của site, không mặc định cổng 5432 — **lỗi thật** (nhiều site / máy chủ CSDL riêng sẽ sao lưu nhầm chỗ) | người giữ PHASE-039 (site) |
-| #804 — `phu-luc-hop-dong` | luật khoá điều khoản sau duyệt và test lệch nhau — chốt cái nào đúng | dòng HD (Thủy) |
+| #804 — `phu-luc-hop-dong` | luật khoá điều khoản sau duyệt và test lệch nhau — chốt cái nào đúng | chủ dự án (dòng HD đã xong — #776) |
 | #804 — `sinh-ma-hang` | mã biến thể chữ đầu (`Z110054057`) bị từ chối — sửa luật hoặc test | người giữ danh mục mặt hàng |
 | #804 — 11 tệp còn lại (1 ca mỗi tệp) | xem từng ca | theo phân hệ |
 
