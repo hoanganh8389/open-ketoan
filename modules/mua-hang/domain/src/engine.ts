@@ -36,6 +36,8 @@ export interface PLine {
   price: number;
   discountPct?: number;
   discountAmt?: number;
+  /** [2026-12-01 11:15 AM kiennt] NT-MH-037 — đơn đặt: đơn giá sửa tay (không tự đưa về giá hợp đồng / giá NCC) (đóng góp) */
+  priceManual?: boolean;
   taxCode: string;
   lineType: LineType;
   lotNo?: string;
