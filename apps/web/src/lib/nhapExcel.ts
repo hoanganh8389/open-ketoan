@@ -77,8 +77,9 @@ const MAT_HANG: NhapLoai = {
     // [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng + mốc tính (như cột của tệp Xuất DM10) (đóng góp)
     { key: 'shelfLife', header: 'Thời hạn sử dụng', aliases: ['thoi han su dung', 'thoi han', 'han su dung', 'shelf life'], example: '2 tháng', note: 'Số + ngày / tháng / năm (tháng = 30 ngày, năm = 365 ngày), vd "3 ngày", "18 tháng". Không = bỏ khai. Trống = giữ nguyên.' },
     { key: 'shelfLifeBasis', header: 'HSD tính từ', aliases: ['hsd tinh tu', 'tinh tu', 'moc tinh hsd'], example: 'NSX', note: 'NSX (ngày sản xuất) hoặc Ngày nhập. Trống: mặt hàng mới tính từ NSX, mặt hàng đã có giữ nguyên.' },
-    // [2026-11-17 09:11 PM kiennt] NT-DM-003 E2, E3 — ghép cột "Thuế GTGT (%)" của tệp xuất DM10; mặt hàng mới bắt buộc (đóng góp)
-    { key: 'vatRate', header: 'Thuế suất GTGT (%)', required: 'moi', aliases: ['thue suat', 'thue gtgt', 'thue gtgt %', 'vat', 'thue suat gtgt'], example: '8', note: 'KCT, 0, 5, 8 (hoặc 8%), 10 hoặc mã thuế đầu ra khác — phải có ở danh mục Biểu thuế. Mặt hàng mới bắt buộc.' },
+    // [2026-11-17 09:11 PM kiennt] NT-DM-003 E2, E3 — ghép cột "Thuế GTGT (%)" của tệp xuất DM10 (đóng góp)
+    // [2026-11-30 04:20 PM kiennt] NT-DM-021 — thuế suất không bắt buộc: bỏ required (đóng góp)
+    { key: 'vatRate', header: 'Thuế suất GTGT (%)', aliases: ['thue suat', 'thue gtgt', 'thue gtgt %', 'vat', 'thue suat gtgt'], example: '8', note: 'KCT, 0, 5, 8 (hoặc 8%), 10 hoặc mã thuế đầu ra khác — phải có ở danh mục Biểu thuế. Không bắt buộc: chưa khai thì máy bán POS không bán được, phiếu bán / mua phải chọn thuế tay.' },
     { key: 'isActive', header: 'Trạng thái', aliases: ['theo doi', 'dang theo doi'], note: 'Đang hoạt động (hoặc Chờ duyệt) / Ngừng hoạt động. Trống = giữ nguyên (mới: Đang hoạt động).' },
   ],
   run: async (rows, { dryRun }) => {

@@ -215,8 +215,8 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
       if (k.error) errors.push(k.error);
       else { input.taxOutCode = k.code; input.taxInCode = k.code; }
     }
-    // [2026-11-17 09:11 PM kiennt] NT-DM-003 E3 — mặt hàng mới (mã chính) bắt buộc thuế suất GTGT như form; mã biến thể theo mã cha (đóng góp)
-    if (sku && isNew && !ps && !input.taxOutCode && !r.taxOutCode?.trim() && !vr) errors.push('Mặt hàng mới phải có Thuế suất GTGT (KCT, 0, 5, 8, 10 hoặc KKKN)');
+    // [2026-11-30 04:20 PM kiennt] NT-DM-021 — thuế suất GTGT không bắt buộc (bỏ lỗi NT-DM-003 E3); mã chính mới chưa khai thì cột hiện "Chưa khai" để kế toán thấy (đóng góp)
+    const chuaKhaiThue = Boolean(sku && isNew && !ps && !input.taxOutCode && !r.taxOutCode?.trim() && !vr);
     const pg = r.postingGroupCode?.trim();
     if (pg) { if (groupSet.has(pg)) input.postingGroupCode = pg; else errors.push(`Nhóm hạch toán "${pg}" chưa có`); }
     for (const [key, label] of [['taxOutCode', 'Mã VAT ra'], ['taxInCode', 'Mã VAT vào']] as const) {
@@ -249,6 +249,7 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
       shelfLifeBasis: input.shelfLife ? hienMoc(input.shelfLife) : r.shelfLifeBasis?.trim() ?? '' };
     for (const [key, kind] of CLASS) values[key] = input[key] ? showClass(kind, input[key] as string) : r[key]?.trim() ?? '';
     if (isNew && !errors.length && !values.isActive) values.isActive = 'Có';
+    if (chuaKhaiThue) values.vatRate = 'Chưa khai — POS không bán được; phiếu bán / mua phải chọn thuế tay';
     return { row: r.row, sku, isNew, isVariant: Boolean(ps), input, errors, values, before: isNew ? undefined : beforeOf.get(sku) };
   });
   // Mã cha trong tệp bị lỗi → mã biến thể của nó cũng không ghi được.

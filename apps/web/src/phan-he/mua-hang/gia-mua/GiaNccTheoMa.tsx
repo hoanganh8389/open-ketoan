@@ -11,13 +11,13 @@ import { useMemo, useState } from 'react';
 import { ThemHopDongNhanh } from '../hop-dong/ChonHopDong';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
-import { TAX_RATE, type SupplierProduct } from '@bizcity/mua-hang-domain';
+import { type SupplierProduct } from '@bizcity/mua-hang-domain';
 import { Field, Modal, NumInput } from '@/components/ui';
 import { ListPicker, PartnerPicker } from '@/components/pickers';
 import { errorText } from '@/lib/api';
 import { price as donGia, roundPrice } from '@/lib/format';
 import { purchaseApi, today, useNames } from '../du-lieu';
-import { thueMacDinh } from '@/lib/tradeDocs';
+import { ChonThue, nhanLoai, useLoaiThue, type LoaiThue } from '@/lib/thueGtgt';
 
 const dmy = (iso?: string | null) => (iso ? iso.slice(0, 10).split('-').reverse().join('/') : '');
 const SHOW = 3;
@@ -33,8 +33,10 @@ export function GiaNccTheoMa({ sku, name, onChanged }: { sku: string; name: stri
   const [more, setMore] = useState<Record<string, boolean>>({});
   const [showLog, setShowLog] = useState<Record<string, boolean>>({});
   const units = q.data?.units[sku] ?? [];
-  const rate = (TAX_RATE[cat.data?.[0]?.taxInCode ?? thueMacDinh()] ?? 0) / 100;
-  const asPrice = (r: SupplierProduct, inc: boolean) => (r.price === null || r.price === undefined ? null : Boolean(r.priceIncludesVat) === inc ? r.price : inc ? roundPrice(r.price * (1 + rate)) : roundPrice(r.price / (1 + rate)));
+  // [2026-12-01 09:02 AM kiennt] NT-MH-032 — thuế của dòng giá → thuế mặt hàng → trống (không tự lấy 8%); mức % theo danh mục loại thuế (đóng góp)
+  const loaiThue = useLoaiThue();
+  const thueMh = cat.data?.[0]?.taxInCode ?? '';
+  const asPrice = (r: SupplierProduct, inc: boolean) => quyDoi(r, inc, loaiThue.find((t) => t.code === (r.taxCode || thueMh)));
 
   // Nhóm theo NCC (dòng giá chung không có NCC xếp cuối); trong nhóm: hiệu lực từ mới nhất trước.
   const groups = useMemo(() => {
@@ -79,11 +81,12 @@ export function GiaNccTheoMa({ sku, name, onChanged }: { sku: string; name: stri
               <button type="button" className="btn btn-xs" onClick={() => setOpen(newFor(pc || null, list[0]))} title="Thêm đợt giá mới cho nhà cung cấp này (giữ các đợt cũ)"><Plus size={12} /> Giá mới</button>
             </div>
             <table className="mh-mini">
-              <thead><tr><th title="Đơn vị tính của giá">ĐVT</th><th className="num" title="Giá mua theo ĐVT, chưa thuế GTGT">Giá chưa thuế</th><th className="num" title="Giá mua theo ĐVT, gồm thuế GTGT">Giá gồm thuế</th><th title="Giá thuộc hợp đồng mua nào của NCC (trống = giá ngoài hợp đồng)">Hợp đồng</th><th title="Khoảng ngày áp dụng giá">Hiệu lực</th><th title="Mã / tên hàng nhà cung cấp ghi trên hoá đơn">Bên NCC</th><th>Ghi chú</th><th title="Người sửa, lúc sửa">Sửa lần cuối</th></tr></thead>
+              <thead><tr><th title="Đơn vị tính của giá">ĐVT</th><th title="Thuế suất của đợt giá (trống = theo mặt hàng)">Thuế</th><th className="num" title="Giá mua theo ĐVT, chưa thuế GTGT">Giá chưa thuế</th><th className="num" title="Giá mua theo ĐVT, gồm thuế GTGT">Giá gồm thuế</th><th title="Giá thuộc hợp đồng mua nào của NCC (trống = giá ngoài hợp đồng)">Hợp đồng</th><th title="Khoảng ngày áp dụng giá">Hiệu lực</th><th title="Mã / tên hàng nhà cung cấp ghi trên hoá đơn">Bên NCC</th><th>Ghi chú</th><th title="Người sửa, lúc sửa">Sửa lần cuối</th></tr></thead>
               <tbody>
                 {shown.map((r) => (
                   <tr key={r.id} className={`row-click${live(r) ? '' : ' muted'}`} onClick={() => setOpen({ ...r, partnerCode: r.partnerCode ?? null })} title="Bấm để sửa / xoá">
                     <td>{r.unit}</td>
+                    <td style={{ fontSize: 12 }}>{(() => { const t = loaiThue.find((x) => x.code === (r.taxCode || thueMh)); return t ? nhanLoai(t) : <span className="mh-warn">Chưa chọn</span>; })()}</td>
                     <td className="num">{asPrice(r, false) !== null ? donGia(asPrice(r, false)!) : <span className="muted">chưa thiết lập</span>}</td>
                     <td className="num">{asPrice(r, true) !== null ? donGia(asPrice(r, true)!) : ''}</td>
                     <td className="mono" style={{ whiteSpace: 'nowrap' }}>{r.contractCode || <span className="muted" style={{ fontFamily: 'inherit' }}>không theo HĐ</span>}</td>
@@ -108,12 +111,21 @@ export function GiaNccTheoMa({ sku, name, onChanged }: { sku: string; name: stri
           </div>
         );
       })}
-      {open && <HopGia v={open} units={units} rate={rate} onClose={() => setOpen(null)} onDone={() => { setOpen(null); refresh(); }} />}
+      {open && <HopGia v={open} units={units} thueMh={thueMh} loaiThue={loaiThue} onClose={() => setOpen(null)} onDone={() => { setOpen(null); refresh(); }} />}
     </div>
   );
 }
 
-function HopGia({ v: init, units, rate, onClose, onDone }: { v: Form; units: { unit: string; ratio: number }[]; rate: number; onClose: () => void; onDone: () => void }) {
+/** Quy đổi giá chưa thuế ↔ gồm thuế theo loại thuế của dòng; chưa có thuế thì không quy đổi (null). */
+const quyDoi = (r: Pick<SupplierProduct, 'price' | 'priceIncludesVat'>, inc: boolean, t: LoaiThue | undefined) => {
+  if (r.price === null || r.price === undefined) return null;
+  if (Boolean(r.priceIncludesVat) === inc) return r.price;
+  if (!t) return null;
+  const rate = Number(t.rate) / 100;
+  return inc ? roundPrice(r.price * (1 + rate)) : roundPrice(r.price / (1 + rate));
+};
+
+function HopGia({ v: init, units, thueMh, loaiThue, onClose, onDone }: { v: Form; units: { unit: string; ratio: number }[]; thueMh: string; loaiThue: LoaiThue[]; onClose: () => void; onDone: () => void }) {
   const [v, setV] = useState<Form>(init);
   const [themHd, setThemHd] = useState(false);
   const [err, setErr] = useState('');
@@ -122,14 +134,18 @@ function HopGia({ v: init, units, rate, onClose, onDone }: { v: Form; units: { u
   const isNew = !v.id;
   // [2026-11-21 Nguyễn Văn Thủy] giá thuộc hợp đồng nào của NCC (gõ tìm); trống = giá ngoài hợp đồng (đóng góp)
   const hds = useQuery({ queryKey: ['mua-hang', 'contracts', v.partnerCode], enabled: Boolean(v.partnerCode), staleTime: 60_000, queryFn: () => purchaseApi.contracts(v.partnerCode!) }).data ?? [];
-  const pAs = (inc: boolean) => (v.price === null || v.price === undefined ? null : Boolean(v.priceIncludesVat) === inc ? v.price : inc ? roundPrice(v.price * (1 + rate)) : roundPrice(v.price / (1 + rate)));
+  const thue = v.taxCode || thueMh;
+  const loai = loaiThue.find((t) => t.code === thue);
+  const pAs = (inc: boolean) => quyDoi({ price: v.price, priceIncludesVat: Boolean(v.priceIncludesVat) }, inc, loai);
   const save = async () => {
     if (!v.partnerCode && isNew) { setErr('Chọn nhà cung cấp'); return; }
     if (!v.unit) { setErr('Chọn ĐVT'); return; }
+    if (!thue) { setErr('Chưa chọn thuế suất — mặt hàng chưa khai thuế ở danh mục, chọn ở ô Thuế suất'); return; }
+    if (!loai) { setErr(`Thuế suất ${thue} không có trong danh mục loại thuế`); return; }
     setBusy(true); setErr('');
     try {
       // [2026-11-25 Nguyễn Văn Thủy] giá CHƯA THUẾ là chuẩn ở mọi khai báo / phiếu / báo cáo (đối chiếu, chênh lệch theo một chuẩn); gồm thuế chỉ là quy đổi phụ (đóng góp)
-      await purchaseApi.saveSupplierProducts([{ id: v.id, partnerCode: v.partnerCode, sku: v.sku, unit: v.unit, nccSku: v.nccSku ?? '', nccName: v.nccName ?? '', price: pAs(false), priceIncludesVat: false, warnPct: v.warnPct ?? 2, contractCode: v.contractCode ?? '', validFrom: v.validFrom || undefined, validTo: v.validTo || undefined, note: v.note ?? '', isActive: v.isActive ?? true }]);
+      await purchaseApi.saveSupplierProducts([{ id: v.id, partnerCode: v.partnerCode, sku: v.sku, unit: v.unit, nccSku: v.nccSku ?? '', nccName: v.nccName ?? '', price: pAs(false), priceIncludesVat: false, warnPct: v.warnPct ?? 2, contractCode: v.contractCode ?? '', validFrom: v.validFrom || undefined, validTo: v.validTo || undefined, note: v.note ?? '', isActive: v.isActive ?? true, taxCode: thue }]);
       onDone();
     } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
   };
@@ -159,7 +175,7 @@ function HopGia({ v: init, units, rate, onClose, onDone }: { v: Form; units: { u
           {units.map((u) => <option key={u.unit} value={u.unit}>{u.unit}{u.ratio !== 1 ? ` (×${u.ratio})` : ''}</option>)}
         </select>
       </Field>
-      <Field label="Thuế suất"><input className="input" readOnly value={`${Math.round(rate * 100)}%`} /></Field>
+      <Field label="Thuế suất (*)" tip="Mặc định theo thuế của mặt hàng, đổi được; mặt hàng chưa khai thuế thì phải chọn. Lưu riêng cho đợt giá này"><ChonThue value={thue || null} trong={!thue} onChange={(c) => set({ taxCode: c })} title={loai ? nhanLoai(loai) : 'Chọn thuế suất cho đợt giá này'} /></Field>
       <Field label="Giá chưa thuế" tip="Gõ ô nào cũng được, ô kia tự quy đổi"><NumInput blankZero={false} value={pAs(false)} onChange={(n) => set({ price: n, priceIncludesVat: false })} /></Field>
       <Field label="Giá gồm thuế (quy đổi)" tip="Chỉ để đối chiếu với báo giá gồm thuế — lưu luôn là giá chưa thuế"><NumInput blankZero={false} value={pAs(true)} onChange={(n) => set({ price: n, priceIncludesVat: true })} /></Field>
       <Field label="Hiệu lực từ"><input className="input" type="date" value={v.validFrom ?? ''} onChange={(e) => set({ validFrom: e.target.value || undefined })} /></Field>

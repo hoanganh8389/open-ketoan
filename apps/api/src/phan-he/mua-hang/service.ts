@@ -74,6 +74,21 @@ function toPDoc(input: DocInput, id = 'new'): PDoc {
 }
 
 /** Tóm tắt cảnh báo lưu kèm phiếu (danh sách hiện số lỗi / cảnh báo mà không phải tính lại). */
+// [2026-11-30 04:20 PM kiennt] NT-DM-021 — dòng gửi thuế trống (mặt hàng chưa khai thuế, giao diện để trống bắt chọn tay):
+//   dòng hàng mua → báo lỗi rõ, không tự lấy thuế; dòng quà / hàng tặng (0đ, không ra tiền thuế) → loại thuế mặc định theo ngày như trước (đóng góp)
+function thueTrongDong(raw: unknown): unknown {
+  const d = raw as { docDate?: unknown; lines?: unknown } | null;
+  if (!d || !Array.isArray(d.lines)) return raw;
+  const macDinh = typeof d.docDate === 'string' && d.docDate > '2026-12-31' ? '10' : '8';
+  const thieu: string[] = [];
+  const lines = (d.lines as Record<string, unknown>[]).map((l, i) => {
+    if (!l || typeof l.taxCode !== 'string' || l.taxCode.trim()) return l;
+    if ((l.lineType ?? 'buy') === 'buy') { thieu.push(`${i + 1} (${String(l.sku ?? '')})`); return l; }
+    return { ...l, taxCode: macDinh };
+  });
+  if (thieu.length) throw Errors.validation(`Dòng ${thieu.join(', ')}: chưa chọn thuế suất — mặt hàng chưa khai thuế ở danh mục, chọn tay trên dòng`, { reason: 'MUA_HANG_LINE_NO_TAX' });
+  return { ...d, lines };
+}
 const checksOf = (a: Analysis) => a.checks.map(({ level, code, text, blocking }) => ({ level, code, text, blocking: Boolean(blocking) }));
 
 /** Dòng nhật ký cho các cảnh báo + chính sách đã áp. */
@@ -132,7 +147,7 @@ export const purchaseService = {
 
   // [2026-11-03 04:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 3 (SC-ACT-1): bản *In chạy trong giao dịch của action (defineAction); bản cũ giữ chữ ký, tự mở giao dịch
   async saveIn(trx: ActionTx, auth: AuthContext, raw: unknown, id?: string): Promise<StoredDoc> {
-    const parsed = docInputSchema.parse(raw);
+    const parsed = docInputSchema.parse(thueTrongDong(raw));
     const saved = await sameTx(trx, async (trx) => {
       const input = await withBrands(trx, auth.tenantId, parsed);
       // Chỉ đọc chứng từ liên quan (cùng NCC / nhãn / phiếu gắn) — trùng số phiếu khác NCC do ràng buộc CSDL chặn.

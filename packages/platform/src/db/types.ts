@@ -816,6 +816,8 @@ export interface SupplierProductsTable {
   contract_code: Generated<string>;
   /** [2026-11-30 09:00 AM Nguyễn Văn Thủy] HD — 0193: đơn vị khai giá; rỗng = Công ty (đóng góp) */
   branch_code: Generated<string>;
+  /** [2026-12-01 09:02 AM kiennt] NT-MH-032 — 0195: thuế suất của dòng giá mua; rỗng = theo thuế của mặt hàng (đóng góp) */
+  tax_code: Generated<string>;
 }
 
 /** Tồn max / min theo chi nhánh – kho – mã (0020). */

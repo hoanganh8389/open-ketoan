@@ -33,7 +33,8 @@ type PbDoc = {
 type VoucherUse = { code: string; campaignId: string; campaignName: string; issuer: string; source: string; refId: string; refCode: string; branchCode: string; usedOn: string; amount: number };
 
 /** Gọi action đọc của module khác; module chưa bật / thiếu quyền đọc → null. */
-async function tryCall<T>(ctx: ActionContext, id: string, input: Record<string, unknown>): Promise<T | null> {
+// [2026-11-30 03:05 PM Võ Hoàng] NGHIEM-THU — NT-BH-075: mở tryCall, costRows, unitRatios cho bảng điều hành theo kênh (BH16) dùng chung (đóng góp)
+export async function tryCall<T>(ctx: ActionContext, id: string, input: Record<string, unknown>): Promise<T | null> {
   try {
     return await ctx.actions.call<T>(id, input);
   } catch (e) {
@@ -115,8 +116,8 @@ function pbMoves(docs: readonly PbDoc[], ratioOf: (sku: string, unit: string) =>
   return out;
 }
 
-/** Giá vốn tháng (mọi tháng có tính) của các mã quà ở các cửa hàng. */
-async function costRows(tx: Tx, moves: readonly GiftMove[]): Promise<CostRow[]> {
+/** Giá vốn tháng (mọi tháng có tính) của các mã (quà, hoặc mọi dòng hàng — NT-BH-075) ở các cửa hàng. */
+export async function costRows(tx: Tx, moves: readonly Pick<GiftMove, 'sku' | 'itemId' | 'branchCode'>[]): Promise<CostRow[]> {
   const skus = [...new Set(moves.map((m) => m.sku))];
   const ids = [...new Set(moves.map((m) => m.itemId).filter((x): x is string => Boolean(x)))];
   const branches = [...new Set(moves.map((m) => m.branchCode))];
@@ -128,7 +129,7 @@ async function costRows(tx: Tx, moves: readonly GiftMove[]): Promise<CostRow[]> 
 }
 
 /** Tỉ lệ ĐVT → ĐVT nhỏ nhất (phiếu BH10 chỉ ghi tên ĐVT): ĐVT gốc của mặt hàng = 1; ĐVT khác theo bảng giá; không thấy = 1. */
-async function unitRatios(tx: Tx, skus: readonly string[]) {
+export async function unitRatios(tx: Tx, skus: readonly string[]) {
   const ratio = new Map<string, number>();
   if (skus.length) {
     for (const r of (await sql<{ sku: string; unit: string | null }>`SELECT sku, unit FROM bizcity_read.products WHERE sku IN (${sql.join([...skus])})`.execute(tx)).rows) {

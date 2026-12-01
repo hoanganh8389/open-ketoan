@@ -11,7 +11,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { call, setupTenant, type TestCtx } from './helpers.js';
 
 let ctx: TestCtx;
-type Res = { created: number; updated: number; failed: number; rows: { row: number; sku: string; action: string; errors: string[] }[] };
+type Res = { created: number; updated: number; failed: number; rows: { row: number; sku: string; action: string; errors: string[]; values: Record<string, string> }[] };
 const nhap = async (rows: Record<string, unknown>[], dryRun = true) => {
   const r = await call<{ data: Res }>(ctx, 'POST', '/api/v1/catalog/products/import', { dryRun, rows });
   expect(r.status, JSON.stringify(r.body)).toBe(200);
@@ -44,10 +44,12 @@ describe('NT-DM-003 — nhập Excel mặt hàng từ tệp xuất', () => {
     expect(c.rows[0]!.errors.join(' ')).toMatch(/chưa có trong danh mục/);
   });
 
-  it('E3: mặt hàng mới thiếu thuế suất → không hợp lệ; mặt hàng đã có không bắt buộc', async () => {
+  // [2026-11-30 04:20 PM kiennt] NT-DM-021 — thuế suất không bắt buộc: mặt hàng mới thiếu thuế vẫn hợp lệ, cột thuế hiện "Chưa khai" (đóng góp)
+  it('E3 (NT-DM-021): mặt hàng mới thiếu thuế suất vẫn hợp lệ, cột thuế hiện "Chưa khai"', async () => {
     const a = await nhap([{ row: 2, sku: '969617002', name: 'Thiếu thuế', unit: 'Hộp', groupCode: 'NT3G' }]);
-    expect(a.rows[0]!.action).toBe('error');
-    expect(a.rows[0]!.errors.join(' ')).toMatch(/Mặt hàng mới phải có Thuế suất GTGT/);
+    expect(a.rows[0]!.errors).toEqual([]);
+    expect(a.rows[0]!.action).toBe('create');
+    expect(a.rows[0]!.values.vatRate).toMatch(/^Chưa khai/);
     const b = await nhap([{ row: 2, sku: '969617001', name: 'Hàng thử NT-DM-003 (sửa)' }]);
     expect(b.rows[0]!.errors).toEqual([]);
   });

@@ -100,6 +100,13 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
   // [2026-11-11 Nguyễn Văn Thủy] Chưa thu / Thu tiền ngay ở đầu phiếu (đóng góp): chọn Thu ngay = một khoản thu đủ tổng phiếu,
   // số tiền tự theo tổng khi sửa dòng hàng cho tới khi người dùng tự gõ số tiền khác.
   const autoPay = useRef(false);
+  const giaGom = useRef<Record<string, number>>({}); // [2026-11-30 04:20 PM kiennt] NT-DM-021 — giá gồm thuế chờ chọn thuế (đóng góp)
+  const chonThue = (i: number, c: string) => {
+    const l = v.lines[i];
+    const g = l ? giaGom.current[l.lineKey] : undefined;
+    if (l && g !== undefined && c) { delete giaGom.current[l.lineKey]; setLine(i, { taxCode: c, unitPrice: roundPrice(g / (1 + (TAX_RATES[c] ?? 0) / 100)) }); }
+    else setLine(i, { taxCode: c });
+  };
   useEffect(() => {
     const ps = v.payments ?? [];
     if (!autoPay.current || ps.length !== 1 || ps[0]!.amount === v.totals.total) return;
@@ -155,7 +162,7 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
       const gifts: Record<string, PromoGiftInfo> = {};
       for (const sku of [...new Set(result.gifts.map((g) => g.sku))]) {
         const p = await api.get<CatalogProduct>(`/api/v1/catalog/products/${encodeURIComponent(sku)}`).catch(() => null);
-        gifts[sku] = { name: p?.name ?? sku, unit: p?.unit ?? '', taxCode: p?.taxOutCode ?? thueMacDinh(v.docDate) };
+        gifts[sku] = { name: p?.name ?? sku, unit: p?.unit ?? '', taxCode: p?.taxOutCode ?? undefined }; // [2026-11-30 04:20 PM kiennt] NT-DM-021 — hàng tặng chưa khai thuế: để trống, chọn tay (đóng góp)
       }
       const keys = new Set(result.applied.map((a) => a.policyRef.key));
       setPromo({ result, keys, sig: sigOf(v), gifts });
@@ -208,7 +215,8 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
       setUnits((x) => ({ ...x, [sku]: p.units }));
       const unit = p.units.find((u) => u.isDefault)?.unit ?? p.unit;
       const price = p.prices.find((x) => x.unit === unit)?.price ?? undefined;
-      const taxCode = info.taxDir === 'input' ? p.taxInCode ?? p.taxOutCode ?? thueMacDinh(v.docDate) : info.taxDir === 'output' ? p.taxOutCode ?? thueMacDinh(v.docDate) : undefined;
+      // [2026-11-30 04:20 PM kiennt] NT-DM-021 — mặt hàng chưa khai thuế: không tự lấy 8% / 10%, để trống bắt chọn tay (đóng góp)
+      const taxCode = info.taxDir === 'input' ? p.taxInCode ?? p.taxOutCode ?? undefined : info.taxDir === 'output' ? p.taxOutCode ?? undefined : undefined;
       // Bảng giá bán là giá ĐÃ gồm thuế → quy về đơn giá trước thuế (phiếu tính thuế trên tiền trước thuế). Mua hàng: chưa có
       // giá nhập trong danh mục → để 0 cho người nhập gõ theo hoá đơn.
       const rate = TAX_RATES[taxCode ?? ''] ?? 0;
@@ -217,6 +225,9 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
       if (q) setQuotes((x) => ({ ...x, [sku]: q }));
       const shopPrice = q?.price ?? null;
       const unitPrice = info.isTransfer ? undefined : info.taxDir === 'output' && (shopPrice ?? price) ? roundPrice((shopPrice ?? price)! / (1 + rate / 100)) : 0;
+      // Chưa có thuế: nhớ giá gồm thuế của bảng giá, chọn thuế xong mới quy về đơn giá trước thuế.
+      const lk = v.lines[i]?.lineKey;
+      if (lk) { if (!taxCode && info.taxDir === 'output' && (shopPrice ?? price)) giaGom.current[lk] = (shopPrice ?? price)!; else delete giaGom.current[lk]; }
       setLine(i, { sku, name: p.name, unit: shopPrice !== null && q?.unit ? q.unit : unit, unitPrice, taxCode });
     } catch { /* mã chỉ có ở kho, chưa có trong danh mục hàng: giữ mã, nhập tay tên */ }
   };
@@ -239,7 +250,8 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
   const ckPct = (l: TradeLine) => { const g = (l.qty || 0) * (l.unitPrice || 0); return g > 0 && l.discount ? Math.round((l.discount / g) * 10_000) / 100 : 0; };
   const [cot, setCot] = useState<Record<string, boolean>>(docCot);
   const [moCot, setMoCot] = useState(false);
-  const hien = (k: string) => cot[k] !== false;
+  const thieuThue = Boolean(info.taxDir) && v.lines.some((l) => l.sku && !l.taxCode);
+  const hien = (k: string) => cot[k] !== false || (k === 'thue' && thieuThue); // [2026-11-30 04:20 PM kiennt] NT-DM-021 — còn dòng chưa có thuế thì luôn hiện cột Thuế (đóng góp)
   const doiCot = (k: string, on: boolean) => { const n = { ...cot, [k]: on }; setCot(n); try { localStorage.setItem(COT_KEY, JSON.stringify(n)); } catch { /* máy chặn lưu: chỉ nhớ phiên này */ } }; // nuot-loi: trình duyệt chặn bộ nhớ — chỉ nhớ trong phiên
   const lots = useQuery({
     queryKey: ['lots', 'document', value.id], enabled: readOnly && Boolean(value.id) && (v.docType === 'sale' || v.docType === 'sale_return'),
@@ -287,6 +299,8 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
     info.partner === 'supplier' && !v.partner?.code && 'Chưa chọn nhà cung cấp',
     !v.lines.length && 'Chưa có dòng hàng',
     v.lines.some((l) => !l.sku || !(l.qty > 0)) && 'Có dòng thiếu mã hàng hoặc số lượng',
+    // [2026-11-30 04:20 PM kiennt] NT-DM-021 — mặt hàng chưa khai thuế: phải chọn thuế tay trên dòng (đóng góp)
+    thieuThue && `Dòng ${v.lines.flatMap((l, i) => (l.sku && !l.taxCode ? [`${i + 1} (${l.sku})`] : [])).join(', ')}: chưa chọn thuế suất — mặt hàng chưa khai thuế ở danh mục, chọn tay ở cột Thuế`,
     info.hasPayments && paid > v.totals.total && 'Tiền thu lớn hơn tổng phiếu',
     // [2026-11-21 Võ Hoàng] NGHIEM-THU — NT-BH-036: báo trước luật máy chủ "còn ghi nợ phải chọn khách" (domain/doc.ts) — không đợi bấm Ghi mới bị từ chối (đóng góp)
     // [2026-11-26 08:45 PM Võ Hoàng] NGHIEM-THU — NT-BH-046: phiếu trả theo phiếu gốc — báo trước luật máy chủ (đóng góp)
@@ -599,7 +613,7 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
                   </>),
                 },
                 { k: 'tien', th: 'Tiền hàng', w: 105, title: 'SL × đơn giá − chiết khấu (trước thuế)', td: (l: TradeLine) => <span className="num" style={{ display: 'block' }}>{l.isGift ? <span className="muted">tặng</span> : money(l.amountBeforeTax)}</span>, foot: () => <b>{money(v.totals.beforeTax)}</b> },
-                ...(hien('thue') ? [{ k: 'thue', th: 'Thuế', w: 90, title: 'Loại thuế GTGT của dòng', td: (l: TradeLine, i: number) => <ChonThue value={l.taxCode} ngay={v.docDate} disabled={ro || isRet} title={ro ? 'Phiếu đang ở chế độ xem — không đổi được loại thuế' : isRet ? 'Theo phiếu gốc' : undefined} onChange={(c) => setLine(i, { taxCode: c })} /> }] : []),
+                ...(hien('thue') ? [{ k: 'thue', th: 'Thuế', w: 90, title: 'Loại thuế GTGT của dòng', td: (l: TradeLine, i: number) => <ChonThue value={l.taxCode} ngay={v.docDate} disabled={ro || isRet} title={ro ? 'Phiếu đang ở chế độ xem — không đổi được loại thuế' : isRet ? 'Theo phiếu gốc' : undefined} onChange={(c) => chonThue(i, c)} /> }] : []),
                 ...(hien('tienThue') ? [{ k: 'tienThue', th: 'Tiền thuế', w: 90, title: 'Tiền hàng × thuế suất', td: (l: TradeLine) => <span className="num" style={{ display: 'block' }}>{money(l.taxAmount)}</span>, foot: () => <b>{money(v.totals.tax)}</b> }] : []),
                 ...(hien('gomThue') ? [{ k: 'gomThue', th: 'Thành tiền gồm thuế', w: 115, title: 'Tiền hàng + tiền thuế của dòng', td: (l: TradeLine) => <span className="num" style={{ display: 'block' }}>{l.isGift ? '' : money0(l.amountBeforeTax + (l.taxAmount ?? 0))}</span>, foot: () => <b>{money(v.totals.total)}</b> }] : []),
               ] : []),

@@ -31,6 +31,8 @@ export interface SupplierProduct {
   contractCode?: string;
   /** [2026-11-30 Nguyễn Văn Thủy] đơn vị khai giá (mã chi nhánh); trống = giá của Công ty áp mọi đơn vị (đóng góp) */
   branchCode?: string;
+  /** [2026-12-01 09:02 AM kiennt] NT-MH-032 — thuế suất của dòng giá (mã danh mục loại thuế); trống = theo thuế của mặt hàng (đóng góp) */
+  taxCode?: string;
   createdBy?: string; updatedBy?: string; createdAt?: string; updatedAt?: string;
 }
 
