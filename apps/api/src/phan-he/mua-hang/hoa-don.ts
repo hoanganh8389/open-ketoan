@@ -13,7 +13,7 @@
 import { sql } from 'kysely';
 import { z } from 'zod';
 import {
-  TAX_RATE, computeDoc, invoiceKey, invoiceLabel, invoiceQtyBySku, invoicesOf, matchLine, nameKey, normalizeParsed, ratioIn, reconcileInvoice, sameInvoice, unitFor, type InvoiceQty,
+  TAX_RATE, computeDoc, invoiceKey, invoiceLabel, invoiceQtyBySku, invoiceReplaced, invoiceReplacedText, invoicesOf, matchLine, nameKey, normalizeParsed, ratioIn, reconcileInvoice, sameInvoice, unitFor, type InvoiceQty,
   type Check, type InvoiceLine, type ItemAlias, type MatchSources, type ParsedInvoice, type PDoc, type Policy, type ProductUnit, type ReconcileResult, type ReceiptLineLite, type SupplierInvoice,
 } from '@bizcity/mua-hang-domain';
 import { toNumber, type Db } from '../../db/client.js';
@@ -327,9 +327,11 @@ async function checkSkus(trx: Db, tenantId: string, lines: InvoiceInput['lines']
 /** Thêm / sửa hoá đơn. Trùng NCC × ký hiệu × số với hoá đơn còn hiệu lực → báo lỗi. Dòng chọn mã tay → học. */
 export async function saveInvoice(trx: Db, tenantId: string, actor: string, input: InvoiceInput, id?: string): Promise<SupplierInvoice> {
   if (id) {
-    const cur = await trx.selectFrom('supplier_invoices').select(['status']).where('tenant_id', '=', tenantId).where('id', '=', id).executeTakeFirst();
+    const cur = await trx.selectFrom('supplier_invoices').select(['status', 'data', 'invoice_series', 'invoice_no']).where('tenant_id', '=', tenantId).where('id', '=', id).executeTakeFirst();
     if (!cur) throw Errors.notFound('hoá đơn NCC');
     if (cur.status === 'cancelled') throw Errors.conflict('Hoá đơn đã huỷ — không sửa được');
+    // NT-MH-038: hoá đơn bị thay thế (cầu nối cập nhật trạng thái bằng đường riêng, không qua đây)
+    if (invoiceReplaced({ data: json(cur.data ?? {}) })) throw Errors.conflict(invoiceReplacedText(invoiceLabel({ series: cur.invoice_series, no: cur.invoice_no })), { reason: 'INVOICE_REPLACED' });
   }
   const dup = await findDuplicate(trx, tenantId, input.partnerCode, input.series, input.no, id);
   if (dup) throw Errors.conflict(`Hoá đơn ${invoiceLabel({ series: input.series, no: input.no })} của NCC ${input.partnerCode} đã có (mở hoá đơn đó để sửa)`, { duplicateOf: String(dup.id) });
@@ -372,9 +374,10 @@ export async function importInvoices(trx: Db, tenantId: string, actor: string, l
 }
 
 export async function cancelInvoice(trx: Db, tenantId: string, actor: string, id: string, reason: string) {
-  const cur = await trx.selectFrom('supplier_invoices').select(['status', 'invoice_series', 'invoice_no', 'partner_code']).where('tenant_id', '=', tenantId).where('id', '=', id).executeTakeFirst();
+  const cur = await trx.selectFrom('supplier_invoices').select(['status', 'invoice_series', 'invoice_no', 'partner_code', 'data']).where('tenant_id', '=', tenantId).where('id', '=', id).executeTakeFirst();
   if (!cur) throw Errors.notFound('hoá đơn NCC');
   if (cur.status === 'cancelled') throw Errors.conflict('Hoá đơn đã huỷ');
+  if (invoiceReplaced({ data: json(cur.data ?? {}) })) throw Errors.conflict(invoiceReplacedText(invoiceLabel({ series: cur.invoice_series, no: cur.invoice_no })), { reason: 'INVOICE_REPLACED' });
   await trx.updateTable('supplier_invoices').set({ status: 'cancelled', cancelled_by: actor, cancelled_at: new Date(), cancel_reason: reason, updated_by: actor, updated_at: new Date() }).where('id', '=', id).execute();
   await logEvents(tenantId, [{ event: 'invoice_cancelled', docNo: invoiceLabel({ series: cur.invoice_series, no: cur.invoice_no }), user: actor, data: { partnerCode: cur.partner_code, invoiceId: id, reason } }]);
 }

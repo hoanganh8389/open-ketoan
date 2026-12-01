@@ -296,6 +296,12 @@ export const GDT_STATUS: Record<number, { label: string; warn: boolean }> = {
   1: { label: 'Gốc', warn: false }, 2: { label: 'Thay thế', warn: true }, 3: { label: 'Điều chỉnh', warn: true },
   4: { label: 'Bị thay thế', warn: true }, 5: { label: 'Bị điều chỉnh', warn: true }, 6: { label: 'Bị huỷ', warn: true },
 };
+// [2026-12-01 11:36 AM kiennt] NT-MH-038 — hoá đơn BỊ THAY THẾ trên cổng thuế (tthai 4) không còn giá trị sử dụng: không sửa / huỷ / lập chứng từ (đóng góp)
+/** Hoá đơn bị thay thế trên cổng thuế (cầu nối ghi `data.gdt.tthai = 4`). */
+export const invoiceReplaced = (inv: { data?: Record<string, unknown> | null } | null | undefined) =>
+  Number(((inv?.data ?? {}) as { gdt?: { tthai?: unknown } }).gdt?.tthai) === 4;
+/** Câu báo khi thao tác trên hoá đơn bị thay thế (như phần mềm kế toán thường dùng). */
+export const invoiceReplacedText = (label: string) => `Hoá đơn ${label} có trạng thái là Hoá đơn bị thay thế nên không còn giá trị sử dụng. Không sửa, huỷ hay lập chứng từ từ hoá đơn có trạng thái này.`;
 
 /** Cùng một hoá đơn: số giống nhau (bỏ số 0 đầu), ký hiệu giống nhau khi cả hai có ký hiệu. */
 export const sameInvoice = (a: { no: string; series?: string }, b: { no: string; series?: string }) => {
