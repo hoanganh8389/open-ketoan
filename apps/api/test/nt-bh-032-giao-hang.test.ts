@@ -173,6 +173,12 @@ describe.skipIf(!HAS)('NT-BH-032 — giao hàng đơn đặt hàng + copy đơn'
     expect(noFee.statusCode, noFee.body).toBe(400);
     expect(noFee.json().error.details).toMatchObject({ reason: 'PHIEU_BAN_NO_SHIP_FEE_ITEM' });
     await setting(KEY.fee, FEE);
+    // [2026-11-30 04:20 PM kiennt] NT-DM-021 — mã phí ship chưa khai thuế → báo lỗi, không tách thuế theo 0% (đóng góp)
+    expect((await call(ctx, 'PUT', `/api/v1/products/${FEE}`, { taxOutCode: null, taxInCode: null })).status).toBe(200);
+    const noTax = await ship(ctx, o1, s1, 'delivered');
+    expect(noTax.statusCode, noTax.body).toBe(400);
+    expect(noTax.json().error.details).toMatchObject({ reason: 'PHIEU_BAN_SHIP_FEE_NO_TAX', sku: FEE });
+    expect((await call(ctx, 'PUT', `/api/v1/products/${FEE}`, { taxOutCode: 'KCT' })).status).toBe(200);
     const noCod = await ship(ctx, o1, s1, 'delivered');
     expect(noCod.statusCode, noCod.body).toBe(400);
     expect(noCod.json().error.details).toMatchObject({ reason: 'PHIEU_BAN_NO_COD_METHOD', carrier: 'GHN' });
@@ -308,5 +314,16 @@ describe.skipIf(!HAS)('NT-BH-032 — giao hàng đơn đặt hàng + copy đơn'
     const bad = await req(ctx, 'POST', `${M}/orders/copy`, { from: 'pos', no: 'KHONG-CO', branchCode: 'CN01' });
     expect(bad.statusCode, bad.body).toBe(400);
     expect(bad.json().error.details).toMatchObject({ reason: 'PHIEU_BAN_COPY_SOURCE' });
+  });
+  // [2026-11-30 04:20 PM kiennt] NT-DM-021 — đơn có mã chưa khai thuế: khuyến mại không quy giá theo 0% mà báo lỗi (đóng góp)
+  it('NT-DM-021: đơn có mã chưa khai thuế suất → báo PHIEU_BAN_PROMO_NO_TAX, không tính khuyến mại theo 0%', async () => {
+    expect((await call(ctx, 'PUT', `/api/v1/products/${SKU}`, { taxOutCode: null, taxInCode: null })).status).toBe(200);
+    try {
+      const r = await req(ctx, 'POST', `${M}/orders`, { orderDate: TODAY, branchCode: 'CN01', partner: { code: 'KH001' }, lines: [{ lineKey: 'L1', sku: SKU, qty: 1, unitPrice: 330_000 }] });
+      expect(r.statusCode, r.body).toBe(400);
+      expect(r.json().error.details).toMatchObject({ reason: 'PHIEU_BAN_PROMO_NO_TAX', skus: [SKU] });
+    } finally {
+      expect((await call(ctx, 'PUT', `/api/v1/products/${SKU}`, { taxOutCode: 'KCT' })).status).toBe(200);
+    }
   });
 });
