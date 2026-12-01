@@ -41,7 +41,7 @@ import { writeAudit } from '@bizcity/platform/core/audit';
 // [2026-11-23 01:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-040 — B10c-lõi (SC-DOC-7, R-DOC-CONT-3): phiên bản bộ kết chuyển mẫu ghi qua documents.saveVersion (băm nội dung, một chỗ ghi document_versions)
 import { documents } from '@bizcity/platform/core/documents';
 import type { AuthContext } from '@bizcity/platform/core/auth';
-import type { Account } from '@bizcity/platform/db/types';
+import type { Account } from '@bizcity/platform/ketoan-legacy/db-types';
 import { accountRepository } from '../accounts/account.repository.js';
 import { documentRepository } from '../documents/document.repository.js';
 import { eventStore } from '../documents/event-store.js';

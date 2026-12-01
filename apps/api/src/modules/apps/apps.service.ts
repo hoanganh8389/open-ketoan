@@ -9,7 +9,8 @@
 import { db, type Db } from '@bizcity/platform/db/client';
 import { Errors } from '@bizcity/platform/core/errors';
 import { writeAudit } from '@bizcity/platform/core/audit';
-import { PERMISSIONS, type AuthContext } from '@bizcity/platform/core/auth';
+import { type AuthContext } from '@bizcity/platform/core/auth';
+import { KETOAN_PERMISSIONS as PERMISSIONS } from '@bizcity/platform/ketoan-legacy/index'; // đổi nguồn lõi 0.7 (G-11): danh sách quyền 0.1
 import { generateApiKey } from '@bizcity/platform/core/security/password';
 import {
   appEventTypes, getAppManifest, listAppManifests, newWebhookSalt, signAppTicket, verifyAppTicket, webhookSecret, type AppManifest,

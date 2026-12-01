@@ -29,7 +29,7 @@ const selfId = (auth: AuthContext) => (auth.kind === 'user' ? auth.actor.slice('
 async function currentPermissions(userId: string, role: string): Promise<string[]> {
   forgetRoles(userId);
   const extra = await extraAuthz(userId);
-  return [...effectivePermissionsWithTenantRoles([...new Set<Role>([role as Role, ...extra.roles])], extra)];
+  return [...effectivePermissionsWithTenantRoles([...new Set<Role>([role as Role, ...(extra.roles as Role[])])], extra)];
 }
 
 export const accessService = {

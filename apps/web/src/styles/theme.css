@@ -2230,3 +2230,11 @@ td .so-du-canh-bao { font-size: 12px; }
 .so-du-dong-loi > td { background: #fff5f5; }
 .so-du-dem { margin-left: 5px; font-size: 11px; opacity: .7; }
 .so-du-ly-do { font-size: 12px; max-width: 520px; margin-right: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #a15c00; }
+
+/* [2026-12-01 08:52 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 (K-10) — nhãn "Open Silk phiên bản x": một dòng chữ nhỏ, căn phải, màu chữ phụ */
+.phien-ban-loi { font-size: 11px; line-height: 16px; color: var(--ink-500); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.phien-ban-loi.o-trang { position: fixed; right: calc(var(--rail-w, 0px) + 12px); bottom: 6px; z-index: 60; pointer-events: none; }
+body.has-dock .phien-ban-loi.o-trang { bottom: calc(var(--dock-h) + 6px); }
+@media screen and (max-width: 900px) { .phien-ban-loi.o-trang { right: 12px; } }
+@media print { .phien-ban-loi { display: none; } }
+.phien-ban-loi.o-dang-nhap { position: fixed; right: 16px; bottom: 10px; color: rgba(255, 255, 255, 0.7); }

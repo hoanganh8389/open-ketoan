@@ -17,7 +17,35 @@ export function createRepo(root, { exclude = DEFAULT_EXCLUDE } = {}) {
   let index = null;
 
   const toRel = (abs) => path.relative(root, abs).split(path.sep).join('/');
-  const toAbs = (rel) => path.join(root, ...rel.split('/'));
+  const plain = (rel) => path.join(root, ...rel.split('/'));
+  // [2026-12-01 09:20 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 (§8) — nền riêng packages/{platform, contracts, module-sdk} đã bỏ: lõi open-silk cài từ tgz Release (có src/).
+  //   Đường cũ không còn ⇒ đọc đúng tệp đó trong gói đã cài. contracts: phần chung ở @bizcity/contracts, phần kế toán dời sang @ketoan/contracts.
+  const CORE_PKG = [['packages/platform/', ['node_modules/@bizcity/platform/']], ['packages/module-sdk/', ['node_modules/@bizcity/module-sdk/']],
+    ['packages/contracts/', ['node_modules/@bizcity/contracts/', 'node_modules/@ketoan/contracts/']]];
+  const toAbs = (rel) => {
+    const abs = plain(rel);
+    const hit = CORE_PKG.find(([p]) => rel.startsWith(p) || rel === p.slice(0, -1));
+    if (!hit || fs.existsSync(abs)) return abs;
+    const tail = rel.slice(hit[0].length);
+    // gói contracts / module-sdk chỉ phát hành dist/ (không src/): src/X.ts ⇒ dist/X.js (cùng khai báo, vd ERROR_CODES = { … })
+    const tails = [tail, ...(/^src\/.+\.ts$/.test(tail) ? [tail.replace(/^src\//, 'dist/').replace(/\.ts$/, '.js')] : [])];
+    for (const to of hit[1]) for (const t of tails) { const alt = plain((to + t).replace(/\/$/, '')); if (fs.existsSync(alt)) return alt; }
+    return abs;
+  };
+  /**
+   * Văn bản nguồn của một gói lõi (platform | contracts | module-sdk) để kiểm tra cứu DỮ LIỆU (mã lỗi, mã phát hiện…), không để soi mã lõi:
+   * còn nền riêng ⇒ các .ts trong packages/<gói>/src; đã đổi nguồn ⇒ src/*.ts của gói đã cài, không có src thì dist/*.js.
+   */
+  function coreText(pkg) {
+    const own = files({ under: [`packages/${pkg}/src`], ext: ['.ts'] });
+    if (own.length) return own.map((f) => read(f) ?? '').join('\n');
+    const hit = CORE_PKG.find(([p]) => p === `packages/${pkg}/`);
+    const out = [];
+    const sub = (dir, ext) => { let es; try { es = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+      for (const e of es) { const abs = path.join(dir, e.name); if (e.isDirectory()) sub(abs, ext); else if (e.name.endsWith(ext) && !e.name.endsWith('.d.ts')) out.push(fs.readFileSync(abs, 'utf8')); } };
+    for (const to of hit?.[1] ?? []) { const base = plain(to); if (fs.existsSync(path.join(base, 'src'))) sub(path.join(base, 'src'), '.ts'); else sub(path.join(base, 'dist'), '.js'); }
+    return out.join('\n');
+  }
   const excluded = (rel) => exclude.some((x) => rel === x || rel.startsWith(x + '/'));
 
   function walk(dir, out) {
@@ -34,6 +62,8 @@ export function createRepo(root, { exclude = DEFAULT_EXCLUDE } = {}) {
     return out;
   }
 
+  // Không liệt kê mã lõi: kiểm của open-ketoan không soi mã open-silk (thử rồi: kéo thêm phát hiện SC-LAYER / SC-SIG / SC-SEC của mã lõi).
+  //   Kiểm nào cần DỮ LIỆU của lõi (mã lỗi, quyền, tín hiệu diag) thì đọc theo đường — read / exists / list đã ánh xạ sang gói.
   const all = () => (index ??= walk(root, []).sort());
 
   /** files({ under: ['apps/api/src'], ext: ['.ts'], match: /regex/, not: /regex/ }) */
@@ -77,7 +107,7 @@ export function createRepo(root, { exclude = DEFAULT_EXCLUDE } = {}) {
     return out;
   }
 
-  return { root, files, read, lines, exists, isDir, json, list, hash, grep, toAbs };
+  return { root, files, read, lines, exists, isDir, json, list, hash, grep, toAbs, coreText };
 }
 
 /** Khoá phân hệ / add-in / module mà một tệp thuộc về (dùng cho bảng điểm theo module). */

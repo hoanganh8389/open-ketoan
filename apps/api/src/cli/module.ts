@@ -1,4 +1,5 @@
 // @bizcity-layer P cli
+import '../ketoan-legacy-nap.js'; // đổi nguồn lõi 0.7 — nạp trước mọi import khác
 // [2026-11-02 04:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-011 — 3.13 (ADR-0011 D1, D2, CK-6): lệnh `module` cho người quản trị bản cài — list, sync (cài / nâng cấp / băm lại module đi kèm), activate, deactivate, verify
 /**
  * LỆNH MODULE (ADR-0011 D1, D2). Chạy bằng vai trò SỞ HỮU CSDL (DATABASE_URL của job cài đặt), không bằng ketoan_app.
