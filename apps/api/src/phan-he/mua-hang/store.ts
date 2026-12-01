@@ -28,6 +28,8 @@ export const lineSchema = z.object({
   price: z.number().finite().min(0).default(0),
   discountPct: z.number().finite().min(0).max(100).optional(),
   discountAmt: z.number().finite().min(0).optional(),
+  // [2026-12-01 11:15 AM kiennt] NT-MH-037 — đơn đặt: đơn giá sửa tay, giao diện không tự đưa về giá hợp đồng (đóng góp)
+  priceManual: z.boolean().optional(),
   taxCode: z.string().trim().min(1).max(16).default('V08'),
   lineType: z.enum(['buy', 'gift_seller', 'gift_consumer']).default('buy'),
   lotNo: z.string().trim().max(64).optional(),

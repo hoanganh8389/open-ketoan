@@ -645,7 +645,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
     // [2026-11-25 11:20 PM Nguyễn Văn Thủy] MH-GIA — đơn đang sửa luôn theo giá hợp đồng; giá cũ khác giá hợp đồng (hợp đồng đổi giá) → báo rõ đã cập nhật (đóng góp)
     const capNhat: string[] = [];
     const lines = v.lines.map((l) => {
-      if (!l.sku || l.lineType !== 'buy') return l;
+      if (!l.sku || l.lineType !== 'buy' || l.priceManual) return l; // NT-MH-037: dòng sửa giá tay thì giữ
       const g = giaHd(l);
       const x = { ...l };
       if (g && Math.abs(g - l.price) >= 0.005) { if (l.price > 0) capNhat.push(`${l.sku} ${fmt(l.price)} → ${fmt(g)}`); x.price = g; doi = true; }
@@ -1683,9 +1683,8 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                           ['giadon', co('giadon') && <td className="num">{giaO(l, giaDonOf(l), 'giá đơn đặt')}</td>],
                           ['giahdon', co('giahdon') && <td className="num">{giaO(l, giaHdonOf(l), 'giá hoá đơn')}</td>],
                           ['gia', <>
-                          {isOrder && !readOnly ? <td className={`num ${oDong(l, 'price') ?? ''}`} title="Đơn giá theo hợp đồng / giá mua đã thoả thuận với NCC — không sửa ở đơn đặt; muốn đổi thì điều chỉnh giá ở hợp đồng">
-                            {l.lineType !== 'buy' ? <span className="muted">tặng</span> : l.price ? fmt(l.price) : giaKhai0(l) ? <span title="Hợp đồng / giá mua NCC khai giá 0đ (có chủ đích)">0</span> : <span className="mh-warn" style={{ fontSize: 11 }} title="NCC chưa báo giá: đơn vẫn lập được (hỏi xác nhận khi ghi). Có giá thì khai ở hợp đồng / giá mua của NCC">chưa có giá (0)</span>}</td>
-                          : <td className={oDong(l, 'price')} title={oDong(l, 'price') ? 'Dòng hàng mua chưa nhập đơn giá (hàng tặng thì chọn loại hàng tặng)' : undefined}><NumInput style={{ width: 95 }} value={l.price} blankZero={!(l.lineType === 'buy' && (readOnly || giaKhai0(l)))} placeholder={isGiftDoc ? '' : '0 = tặng'} title="Đơn giá có thể có số lẻ: gõ dấu phẩy, vd 506.018,52" onChange={(n) => (isGiftDoc ? setLine(l.lineKey, { price: n ?? 0 }) : setPrice(l, n ?? 0))} />{!readOnly && !isGiftDoc && priceHints(l)}</td>}
+                          {/* [2026-12-01 11:15 AM kiennt] NT-MH-037 — đơn đặt: ô đơn giá sửa tay được (tự điền sẵn giá hợp đồng / giá NCC; lệch giá thoả thuận thì Trợ lý cảnh báo price_fixed) (đóng góp) */}
+                          {<td className={oDong(l, 'price')} title={oDong(l, 'price') ? 'Dòng hàng mua chưa nhập đơn giá (hàng tặng thì chọn loại hàng tặng)' : undefined}><NumInput style={{ width: 95 }} value={l.price} blankZero={!(l.lineType === 'buy' && (readOnly || giaKhai0(l)))} placeholder={isGiftDoc ? '' : isOrder ? 'chưa có giá' : '0 = tặng'} title={isOrder ? 'Đơn giá tự điền theo hợp đồng / giá mua của NCC — sửa tay được; lệch giá thoả thuận thì Trợ lý cảnh báo. Có số lẻ: gõ dấu phẩy, vd 506.018,52' : 'Đơn giá có thể có số lẻ: gõ dấu phẩy, vd 506.018,52'} onChange={(n) => { if (isGiftDoc) { setLine(l.lineKey, { price: n ?? 0 }); return; } setPrice(l, n ?? 0); if (isOrder) { const g = giaHd(l); setLine(l.lineKey, { priceManual: !(g > 0 && Math.abs(g - (n ?? 0)) < 0.005) || undefined }); } }} />{!readOnly && !isGiftDoc && priceHints(l)}</td>}
                           </>],
                           ['ck', <>
                             {/* CK % ⇄ CK (đ): gõ một cột, cột kia tự tính theo tiền hàng của dòng. Trống cả hai = tự lấy theo chính sách. */}
