@@ -310,7 +310,6 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
   // [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng theo mã (tra một lần cho các mã trên phiếu; chọn mã thì ghi ngay) → dòng nhập kho tự tính hạn dùng:
   // tính từ NSX thì gõ NSX là có HSD, tính từ ngày nhập thì theo ngày phiếu. Chỉ đổi ô HSD đang trống / đang là số máy tính — sửa tay thì giữ (đóng góp)
   const hsdMa = useRef<Record<string, ShelfLife | null>>({});
-  const thueTay = useRef(new Set<string>()); // [2026-11-30 04:20 PM kiennt] NT-DM-021 — dòng có mã chưa khai thuế: mở ô Thuế suất cả ở đơn đặt (đóng góp)
   const skusDong = [...new Set(v.lines.map((l) => l.sku).filter(Boolean))].sort();
   const hsdQ = useQuery({ queryKey: ['mua-hang', 'lookup-hsd', skusDong.join(',')], enabled: skusDong.length > 0 && v.kind !== 'order', staleTime: 60_000, queryFn: () => purchaseApi.lookupProducts(skusDong) });
   for (const p of hsdQ.data ?? []) if (!(p.sku in hsdMa.current)) hsdMa.current[p.sku] = p.shelfLife ?? null;
@@ -482,10 +481,11 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
       const unit = (wantUnit && us.find((u) => u.unit.toLowerCase() === wantUnit.toLowerCase())?.unit) || defaultUnitFor(us, sp.rows, v.partnerCode, sku, p.unit);
       const line = v.lines.find((l) => l.lineKey === key);
       const isBuy = (lt ?? line?.lineType) === 'buy';
-      // [2026-11-30 04:20 PM kiennt] NT-DM-021 — hàng mua chưa khai thuế: để trống, chọn tay (không tự lấy 8% / 10%); quà / hàng tặng 0đ giữ mặc định (đóng góp)
-      const taxCode = p.taxInCode ?? (isBuy ? '' : thueMacDinh(v.docDate));
-      if (!p.taxInCode) thueTay.current.add(key);
       const fixed = priceFor(sp.rows, { date: v.docDate, partnerCode: v.partnerCode || undefined, sku, unit, branchCodes: cay.upOf(v.workBranchCode || v.branchCode) }, us);
+      // [2026-11-30 04:20 PM kiennt] NT-DM-021 — hàng mua chưa khai thuế: để trống, chọn tay (không tự lấy 8% / 10%); quà / hàng tặng 0đ giữ mặc định (đóng góp)
+      // [2026-12-01 09:44 AM kiennt] NT-MH-033 — hàng mua lấy giá theo dòng giá (hợp đồng / NCC) thì lấy luôn thuế của dòng giá đó (0195) → thuế mặt hàng → trống (đóng góp)
+      const thueGia = isBuy && fixed ? fixed.row.taxCode || '' : '';
+      const taxCode = thueGia || p.taxInCode || (isBuy ? '' : thueMacDinh(v.docDate));
       const rate = TAX_RATE[taxCode] ?? 0;
       const conv = (price: number, inc: boolean) => (inc === v.priceIncludesVat ? price : inc ? roundPrice(price / (1 + rate / 100)) : roundPrice(price * (1 + rate / 100)));
       const price = isBuy && fixed ? conv(fixed.price, fixed.row.priceIncludesVat) : line?.price ?? 0;
@@ -498,7 +498,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
       hsdMa.current[sku] = p.shelfLife ?? null; // NT-DM-020: thời hạn của mã vừa chọn — setLine(meta) bên dưới tự tính HSD
       const giftItem = p.variantCode === 'promo' || p.typeCode === 'QUA' || p.sendToTax === false;
       if (giftItem) setLine(key, { ...meta, price: 0, lineType: 'gift_consumer' });
-      else setLine(key, { ...meta, price, lineType: isBuy || price > 0 ? 'buy' : autoLineType(sku, 0, { policies: data.policies, date: v.docDate, partnerCode: v.partnerCode, contractCode: v.contractCode || undefined, branchCode: v.branchCode }, undefined, item) });
+      else setLine(key, { ...meta, price, lineType: isBuy || price > 0 || v.kind === 'order' ? 'buy' : autoLineType(sku, 0, { policies: data.policies, date: v.docDate, partnerCode: v.partnerCode, contractCode: v.contractCode || undefined, branchCode: v.branchCode }, undefined, item) });
     } catch { /* mã chưa có trong danh mục hàng */ }
   };
   /** Nhập dòng hàng từ Excel: thêm dòng, tên / thuế / nhãn / ĐVT mặc định / giá NCC lấy như khi chọn mã, rồi ghi đè các cột tệp có ghi. */
@@ -550,7 +550,6 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
     const same = v.lines.find((l) => l.sku === p.sku && l.lineType === type && !l.autoGift && (v.kind !== 'exchange' || (l.dir ?? 'in') === 'in') && (!cnTab || branchOfLine(l) === cnTab));
     if (same) { setLine(same.lineKey, { qty: same.qty + 1 }); setSelKey(same.lineKey); return; }
     const key = newKey();
-    if (!p.taxInCode) thueTay.current.add(key);
     setV((x) => ({ ...x, lines: [...x.lines.filter((l) => l.sku), { lineKey: key, sku: p.sku, name: p.name, unit: p.unit, qty: 1, price: 0, taxCode: p.taxInCode ?? (type === 'buy' ? '' : thueMacDinh(v.docDate)), lineType: type, brandCode: p.brandCode ?? undefined, ...cnMoi(), ...(v.kind === 'exchange' ? { dir: 'in' as const } : {}) }] }));
     setDirty(true); setSelKey(key);
     void pickSku(key, p.sku, type);
@@ -619,7 +618,8 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
     setLine(key, { price: line && h.unit && us.length && h.unit.toLowerCase() !== line.unit.toLowerCase() ? roundPrice((p / ratioOf(us, h.unit)) * ratioOf(us, line.unit)) : p });
   };
   /** Đổi đơn giá: giá 0 = hàng tặng (chia giá hay không theo mã / chính sách KM của NCC), giá > 0 = hàng mua. */
-  const setPrice = (l: PLine, price: number) => setLine(l.lineKey, price > 0 || (l.lineType === 'buy' && giaKhai0(l)) ? { price, lineType: 'buy' } : { price: 0, lineType: l.lineType === 'buy' ? autoLineType(l.sku, 0, { contractCode: v.contractCode || undefined, policies: data.policies, date: v.docDate, partnerCode: v.partnerCode, branchCode: v.branchCode }) : l.lineType });
+  // [2026-12-01 10:19 AM kiennt] NT-MH-035 — đơn đặt: dòng hàng mua giá 0 / chưa có giá giữ là Hàng mua (NCC chưa báo giá), không tự thành hàng tặng (đóng góp)
+  const setPrice = (l: PLine, price: number) => setLine(l.lineKey, price > 0 || (l.lineType === 'buy' && (giaKhai0(l) || v.kind === 'order')) ? { price, lineType: 'buy' } : { price: 0, lineType: l.lineType === 'buy' ? autoLineType(l.sku, 0, { contractCode: v.contractCode || undefined, policies: data.policies, date: v.docDate, partnerCode: v.partnerCode, branchCode: v.branchCode }) : l.lineType });
   const isOrder = v.kind === 'order';
   // Đơn đặt: chụp số liệu tồn (phân tích đặt hàng của chi nhánh cha) lúc lưu cho dòng chưa có — như thuế, lưu theo lúc đặt.
   const need = useNeedOf(v.branchCode, isOrder && v.status === 'draft');
@@ -813,7 +813,13 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
       if (canLuu && !daLuu && await luuNhapLoi(e, laLuu ? 'ghi' : 'thao tác')) setErr(`${loi} — đã giữ phiếu vào Nháp lỗi (Chứng từ mua hàng MH11) để sửa lại / truy vết`);
     } finally { setBusy(false); }
   };
-  const save = () => act(async () => { const s = await purchaseApi.save(withSnapshot(v, true)); return s; }, false, true);
+  // [2026-12-01 10:19 AM kiennt] NT-MH-035 — đơn đặt có dòng hàng mua chưa có giá (giá 0): hỏi xác nhận trước khi ghi / gửi duyệt / duyệt (đóng góp)
+  const gia0 = v.kind === 'order' || v.kind === 'receipt' ? v.lines.filter((l) => l.sku && l.lineType === 'buy' && l.qty > 0 && !(l.price > 0) && !giaKhai0(l)) : [];
+  const xacNhanGia0 = (viec: string) => !gia0.length || window.confirm(`${v.kind === 'order' ? 'Đơn đặt' : 'Phiếu nhập'} có ${gia0.length} dòng hàng mua CHƯA CÓ GIÁ (đơn giá 0): ${gia0.slice(0, 5).map((l) => l.sku).join(', ')}${gia0.length > 5 ? '…' : ''}.
+${v.kind === 'order' ? 'NCC chưa báo giá lúc lên đơn? Đơn vẫn ' + viec + ' được — nhập giá khi NCC báo.' : 'Phiếu vẫn ' + viec + ' được với giá 0 — duyệt thì hàng vào kho giá trị 0, giá vốn thiếu tới khi điều chỉnh giá phiếu.'}
+
+Vẫn ${viec}?`);
+  const save = () => { if ((dirty || v.id.startsWith('new-')) && !xacNhanGia0('ghi')) return; return act(async () => { const s = await purchaseApi.save(withSnapshot(v, true)); return s; }, false, true); };
   // Thoát khi phiếu đang sửa dở (hoặc vừa lỗi lưu): hỏi lưu nháp để theo dõi lại.
   const [hoiThoat, setHoiThoat] = useState(false);
   const thoat = () => { if (!readOnly && (dirty || coLoiLuu.current)) setHoiThoat(true); else onClose(); };
@@ -842,8 +848,10 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
     thieuThue.length > 0 && `Dòng ${thieuThue.join(', ')}: chưa chọn thuế suất — mặt hàng chưa khai thuế ở danh mục, chọn tay ở cột Thuế suất`,
     isGoods && !isGiftDoc && v.kind !== 'exchange' && calc.orderDiscount > calc.gross - calc.lineDiscount && 'Chiết khấu trên đơn lớn hơn tiền hàng',
     isGoods && v.lines.some((l) => l.price < 0 || (l.discountPct ?? 0) < 0 || (l.discountPct ?? 0) > 100 || (l.discountAmt ?? 0) < 0) && 'Đơn giá / chiết khấu không hợp lệ (CK tối đa 100%)',
-    isGoods && !isGiftDoc && v.lines.some((l) => l.lineType === 'buy' && l.qty > 0 && !coGia(l)) && (isOrder ? 'Có dòng hàng mua chưa thiết lập giá ở hợp đồng / giá mua của NCC — thiết lập giá rồi lập lại' : 'Có dòng hàng mua chưa nhập đơn giá (hàng tặng thì chọn loại hàng tặng)'),
-    (v.kind === 'order' || v.kind === 'receipt') && v.lines.length > 0 && !v.lines.some((l) => l.lineType === 'buy' && l.qty > 0 && coGia(l)) && 'Chưa có dòng hàng mua có đơn giá — tổng tiền 0 (chỉ có quà thì lập phiếu Nhận quà)',
+    // [2026-12-01 10:19 AM kiennt] NT-MH-035 — đơn đặt: dòng hàng mua chưa có giá (NCC chưa báo giá) không khoá Ghi — hỏi xác nhận lúc ghi / duyệt (đóng góp)
+    // NT-MH-035 (bổ sung): phiếu nhập mua cũng vậy — giá 0 không khoá Ghi, hỏi xác nhận; trả / đổi hàng vẫn khoá
+    isGoods && !isGiftDoc && !isOrder && v.kind !== 'receipt' && v.lines.some((l) => l.lineType === 'buy' && l.qty > 0 && !coGia(l)) && 'Có dòng hàng mua chưa nhập đơn giá (hàng tặng thì chọn loại hàng tặng)',
+    (v.kind === 'order' || v.kind === 'receipt') && v.lines.length > 0 && !v.lines.some((l) => l.lineType === 'buy' && l.qty > 0) && `${isOrder ? 'Đơn đặt' : 'Phiếu nhập'} chỉ có quà / hàng tặng — đổi loại dòng thành Hàng mua (chưa có giá vẫn lập được), hoặc lập phiếu Nhận quà`,
     !isGoods && v.kind !== 'payment' && !(v.amount && v.amount > 0) && 'Chưa nhập số tiền',
     (v.kind === 'cost' || (v.kind === 'rebate' && !v.rebate)) && !(v.refIds ?? []).length && 'Chưa chọn phiếu nhập',
     v.kind === 'payment' && !((v.amount ?? 0) + (v.ckttAmount ?? 0) > 0) && 'Chưa nhập số tiền',
@@ -853,7 +861,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
   /** Ô dòng hàng đang lỗi (chỉ tô sau khi đã bấm Ghi): mã hàng, số lượng, đơn giá. */
   const oDong = (l: { sku: string; qty: number; price: number; lineType: string }, o: 'sku' | 'qty' | 'price') => {
     if (!kl.daKiem) return undefined;
-    const sai = o === 'sku' ? !l.sku : o === 'qty' ? !(l.qty > 0) : !isGiftDoc && l.lineType === 'buy' && l.qty > 0 && !(l.price > 0);
+    const sai = o === 'sku' ? !l.sku : o === 'qty' ? !(l.qty > 0) : !isGiftDoc && !isOrder && v.kind !== 'receipt' && l.lineType === 'buy' && l.qty > 0 && !(l.price > 0); // NT-MH-035: đơn đặt / phiếu nhập giá 0 không tô đỏ
     return sai ? 'o-loi' : undefined;
   };
 
@@ -1675,7 +1683,7 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                           ['giahdon', co('giahdon') && <td className="num">{giaO(l, giaHdonOf(l), 'giá hoá đơn')}</td>],
                           ['gia', <>
                           {isOrder && !readOnly ? <td className={`num ${oDong(l, 'price') ?? ''}`} title="Đơn giá theo hợp đồng / giá mua đã thoả thuận với NCC — không sửa ở đơn đặt; muốn đổi thì điều chỉnh giá ở hợp đồng">
-                            {l.lineType !== 'buy' ? <span className="muted">tặng</span> : l.price ? fmt(l.price) : giaKhai0(l) ? <span title="Hợp đồng / giá mua NCC khai giá 0đ (có chủ đích)">0</span> : <span className="mh-bad" style={{ fontSize: 11 }}>chưa thiết lập giá ở hợp đồng</span>}</td>
+                            {l.lineType !== 'buy' ? <span className="muted">tặng</span> : l.price ? fmt(l.price) : giaKhai0(l) ? <span title="Hợp đồng / giá mua NCC khai giá 0đ (có chủ đích)">0</span> : <span className="mh-warn" style={{ fontSize: 11 }} title="NCC chưa báo giá: đơn vẫn lập được (hỏi xác nhận khi ghi). Có giá thì khai ở hợp đồng / giá mua của NCC">chưa có giá (0)</span>}</td>
                           : <td className={oDong(l, 'price')} title={oDong(l, 'price') ? 'Dòng hàng mua chưa nhập đơn giá (hàng tặng thì chọn loại hàng tặng)' : undefined}><NumInput style={{ width: 95 }} value={l.price} blankZero={!(l.lineType === 'buy' && (readOnly || giaKhai0(l)))} placeholder={isGiftDoc ? '' : '0 = tặng'} title="Đơn giá có thể có số lẻ: gõ dấu phẩy, vd 506.018,52" onChange={(n) => (isGiftDoc ? setLine(l.lineKey, { price: n ?? 0 }) : setPrice(l, n ?? 0))} />{!readOnly && !isGiftDoc && priceHints(l)}</td>}
                           </>],
                           ['ck', <>
@@ -1696,7 +1704,7 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                             })()}</td>}
                           </>],
                           ['thue', <>
-                            {(co('thue') || thieuThue.length > 0) && <td><ChonThue value={l.taxCode} ngay={v.docDate} style={{ width: 92 }} disabled={isOrder && !thueTay.current.has(l.lineKey)} title="Thuế suất GTGT — tự lấy theo danh mục mặt hàng (loại thuế cố định, dùng chung mua / bán)" onChange={(c) => setLine(l.lineKey, { taxCode: c })} /></td>}
+                            {(co('thue') || thieuThue.length > 0) && <td><ChonThue value={l.taxCode} ngay={v.docDate} style={{ width: 92 }} title="Thuế suất GTGT — tự điền theo dòng giá (hợp đồng / NCC) rồi theo danh mục mặt hàng; sửa tay được (cả đơn đặt hàng — NT-MH-033)" onChange={(c) => setLine(l.lineKey, { taxCode: c })} /></td>}
                           </>],
                           ['tien', <>
                             {co('tien') && <td className="num">{l.lineType === 'buy' ? fmt0(l.beforeTax) : <span className="muted">tặng</span>}</td>}
@@ -2121,8 +2129,8 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
             getDocs={() => layPhieuIn(v.id, { names, docs: data.docs }).then((p) => [p])} /></span>}
           {!readOnly && <button className="btn" disabled={busy || problems.length > 0} onClick={() => void save()}>Ghi</button>}
           {viewing && !frozen && <button className="btn btn-primary" onClick={() => setViewing(false)}>Sửa</button>}
-          {!frozen && v.status === 'draft' && !stored?.adjust && <button className="btn" disabled={busy || problems.length > 0} onClick={() => void act((id) => purchaseApi.submit(id))}>Gửi duyệt</button>}
-          {!frozen && <button className={`btn ${viewing ? '' : 'btn-primary'}`} disabled={busy || problems.length > 0 || blocking.length > 0 || !a} title={blocking.map((c) => c.text).join('\n')} onClick={() => void act((id) => purchaseApi.approve(id))}>{stored?.adjust ? 'Duyệt điều chỉnh (đảo bản cũ, ghi bản mới)' : v.kind === 'order' ? 'Duyệt đơn' : 'Duyệt (ghi sổ)'}</button>}
+          {!frozen && v.status === 'draft' && !stored?.adjust && <button className="btn" disabled={busy || problems.length > 0} onClick={() => { if (xacNhanGia0('gửi duyệt')) void act((id) => purchaseApi.submit(id)); }}>Gửi duyệt</button>}
+          {!frozen && <button className={`btn ${viewing ? '' : 'btn-primary'}`} disabled={busy || problems.length > 0 || blocking.length > 0 || !a} title={blocking.map((c) => c.text).join('\n')} onClick={() => { if (xacNhanGia0('duyệt')) void act((id) => purchaseApi.approve(id)); }}>{stored?.adjust ? 'Duyệt điều chỉnh (đảo bản cũ, ghi bản mới)' : v.kind === 'order' ? 'Duyệt đơn' : 'Duyệt (ghi sổ)'}</button>}
           {!frozen && creditOnly && <button className="btn btn-danger" disabled={busy || problems.length > 0} onClick={duyetNgoaiLe}>Duyệt ngoại lệ</button>}
           {v.status === 'approved' && v.outsideOrder?.by && !v.outsideOrder.reviewedBy && <button className="btn" disabled={busy} title="Kế toán đã kiểm phiếu nhập ngoài đơn này (đối chiếu biên bản giao hàng, hoá đơn…) — bỏ khỏi việc cần làm" onClick={() => {
             const note = window.prompt('Rà soát phiếu nhập ngoài đơn — ghi chú (tuỳ chọn):', '');

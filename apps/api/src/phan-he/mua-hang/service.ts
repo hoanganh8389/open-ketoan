@@ -89,6 +89,19 @@ function thueTrongDong(raw: unknown): unknown {
   if (thieu.length) throw Errors.validation(`Dòng ${thieu.join(', ')}: chưa chọn thuế suất — mặt hàng chưa khai thuế ở danh mục, chọn tay trên dòng`, { reason: 'MUA_HANG_LINE_NO_TAX' });
   return { ...d, lines };
 }
+/** Bản dùng cho tính thử (analyze): không ném lỗi — dòng thiếu thuế tạm dùng KCT (không thuế) để tính, trả danh sách dòng thiếu để báo. */
+function thueTrongDongXem(raw: unknown): { raw: unknown; thieu: { stt: number; sku: string; lineKey: string }[] } {
+  const d = raw as { docDate?: unknown; lines?: unknown } | null;
+  if (!d || !Array.isArray(d.lines)) return { raw, thieu: [] };
+  const macDinh = typeof d.docDate === 'string' && d.docDate > '2026-12-31' ? '10' : '8';
+  const thieu: { stt: number; sku: string; lineKey: string }[] = [];
+  const lines = (d.lines as Record<string, unknown>[]).map((l, i) => {
+    if (!l || typeof l.taxCode !== 'string' || l.taxCode.trim()) return l;
+    if ((l.lineType ?? 'buy') === 'buy') { if (l.sku) thieu.push({ stt: i + 1, sku: String(l.sku), lineKey: String(l.lineKey ?? '') }); return { ...l, taxCode: 'KCT' }; }
+    return { ...l, taxCode: macDinh };
+  });
+  return { raw: { ...d, lines }, thieu };
+}
 const checksOf = (a: Analysis) => a.checks.map(({ level, code, text, blocking }) => ({ level, code, text, blocking: Boolean(blocking) }));
 
 /** Dòng nhật ký cho các cảnh báo + chính sách đã áp. */
@@ -136,9 +149,14 @@ export const purchaseService = {
 
   // [2026-11-03 04:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 3 (SC-ACT-1): bản *In chạy trong giao dịch của action (defineAction); bản cũ giữ chữ ký, tự mở giao dịch
   async analyzeIn(trx: ActionTx, auth: AuthContext, raw: unknown): Promise<Analysis> {
-    const input = await withBrands(trx, auth.tenantId, docInputSchema.parse(raw));
+    // [2026-12-01 09:44 AM kiennt] NT-MH-033 — phiếu đang nhập có dòng hàng mua chưa chọn thuế: vẫn tính thử (dòng đó tạm không thuế),
+    // kèm một dòng kiểm tra chặn rõ ràng thay vì lỗi kỹ thuật "Mã số thuế: không được để trống" (đóng góp)
+    const { raw: raw2, thieu } = thueTrongDongXem(raw);
+    const input = await withBrands(trx, auth.tenantId, docInputSchema.parse(raw2));
     const docs = await listDocsFor(trx, auth.tenantId, input);
-    return analyze(trx, auth.tenantId, toPDoc(input, input.id ?? 'new'), await loadCtx(trx, auth.tenantId, docs));
+    const a = await analyze(trx, auth.tenantId, toPDoc(input, input.id ?? 'new'), await loadCtx(trx, auth.tenantId, docs));
+    if (thieu.length) a.checks.unshift(...thieu.map((x) => ({ level: 'error' as const, code: 'line_no_tax', blocking: true, lineKey: x.lineKey, text: `Dòng ${x.stt} (${x.sku}): chưa chọn thuế suất — mặt hàng chưa khai thuế ở danh mục, chọn tay trên dòng` })));
+    return a;
   },
 
   async save(auth: AuthContext, raw: unknown, id?: string): Promise<StoredDoc> {
