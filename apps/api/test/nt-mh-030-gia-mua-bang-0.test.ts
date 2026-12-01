@@ -53,8 +53,11 @@ describe('NT-MH-030 — giá mua khai bằng 0', () => {
   it('đơn đặt toàn hàng giá khai 0: không còn lỗi "chưa có đơn giá" / "tổng tiền 0"; mã chưa khai giá vẫn chặn', async () => {
     const ok = await analyze({ ...base, kind: 'order', docDate: '2026-11-10', lines: [line('G0A', 12, 0)] });
     expect(ok.filter((c) => c.code === 'price_missing' || c.code === 'no_buy_line')).toEqual([]);
+    // [2026-12-01 10:19 AM kiennt] NT-MH-035 — mã chưa khai giá: đơn đặt và phiếu nhập chỉ cảnh báo (vẫn lập được với giá 0) (đóng góp)
     const chuaKhai = await analyze({ ...base, kind: 'order', docDate: '2026-11-10', lines: [line('G0C', 3, 0)] });
-    expect(chuaKhai.find((c) => c.code === 'price_missing')).toMatchObject({ level: 'error', blocking: true });
+    expect(chuaKhai.find((c) => c.code === 'price_missing')).toMatchObject({ level: 'warn' });
+    const nhapChuaKhai = await analyze({ ...base, kind: 'receipt', outsideOrder: { reason: 'Phép thử' }, docDate: '2026-11-10', lines: [line('G0C', 3, 0)] });
+    expect(nhapChuaKhai.find((c) => c.code === 'price_missing')).toMatchObject({ level: 'warn' });
   });
 
   let nhap: Doc;
