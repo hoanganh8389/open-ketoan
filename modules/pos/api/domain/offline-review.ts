@@ -19,6 +19,9 @@ export type OfflineReason = { reason: OfflineReasonCode; message: string; items?
 /** Biên nhận nghiệp vụ của đơn mất mạng (gắn vào bản chụp đơn, máy bán đọc lúc gửi bù). */
 export type OfflineReceipt = { outcome: 'posted' | 'pending_approval'; reasons: OfflineReason[]; offlineCreatedAt: string };
 
+/** Một lý do chờ duyệt (mã UPPER_SNAKE trong DỮ LIỆU đơn, không phải mã lỗi trả về — không khai ERROR_REASONS). */
+const why = (reason: OfflineReasonCode, message: string, items?: unknown): OfflineReason => (items === undefined ? { reason, message } : { reason, message, items });
+
 export const receiptOf = (reasons: readonly OfflineReason[], offlineCreatedAt: string): OfflineReceipt =>
   ({ outcome: reasons.length ? 'pending_approval' : 'posted', reasons: [...reasons], offlineCreatedAt });
 
@@ -36,7 +39,7 @@ export function missingRefs(draft: Pick<OrderDraft, 'lines' | 'policyRefs'>): Of
   const refs = new Map((draft.policyRefs ?? []).filter((r) => r.hash).map((r) => [r.key, r]));
   const bad = promoLines(draft.lines).filter((l) => !l.policyRef || !refs.has(l.policyRef.key) || refs.get(l.policyRef.key)!.version !== l.policyRef.version);
   if (!bad.length) return null;
-  return { reason: 'PROMO_REF_MISSING', message: `Dòng quà / giảm không kèm căn cứ chương trình (mã + bản + băm): ${bad.map((l) => l.sku).join(', ')}`, items: bad.map((l) => ({ lineId: l.lineId, sku: l.sku })) };
+  return why('PROMO_REF_MISSING', `Dòng quà / giảm không kèm căn cứ chương trình (mã + bản + băm): ${bad.map((l) => l.sku).join(', ')}`, bad.map((l) => ({ lineId: l.lineId, sku: l.sku })));
 }
 
 /** Chương trình trên đơn không còn là bản hiệu lực tại ngày bán: bản khác, khác băm, đã ngừng. */
@@ -49,7 +52,7 @@ export function staleRefs(refs: readonly DraftRef[], live: readonly LivePolicy[]
     else if (r.hash && now.contentHash && r.hash !== now.contentHash) out.push({ key: r.key, version: r.version, live: now.version, why: 'nội dung khác bản đã phát hành' });
   }
   if (!out.length) return null;
-  return { reason: 'PROMO_VERSION_STALE', message: `Máy bán dùng chương trình bản cũ: ${out.map((x) => `${x.key} bản ${x.version} (${x.why})`).join('; ')}`, items: out };
+  return why('PROMO_VERSION_STALE', `Máy bán dùng chương trình bản cũ: ${out.map((x) => `${x.key} bản ${x.version} (${x.why})`).join('; ')}`, out);
 }
 
 /** Kết quả Core tính lại (core.policy.evaluate) — phần dùng để so. */
@@ -81,10 +84,8 @@ export function comparePromo(lines: readonly OrderLineDraft[], core: Recomputed)
     if (a !== b) diffs.push(`quà ${sku} máy ghi ${a}, tính lại ${b}`);
   }
   if (!diffs.length) return null;
-  return {
-    reason: 'PROMO_MISMATCH', message: `Khuyến mại khác kết quả tính lại theo giờ bán: ${diffs.join('; ')}`,
-    items: { discount: mine.discount, recomputedDiscount: coreDiscount, gifts: Object.fromEntries(mine.gifts), recomputedGifts: Object.fromEntries(coreGifts) },
-  };
+  return why('PROMO_MISMATCH', `Khuyến mại khác kết quả tính lại theo giờ bán: ${diffs.join('; ')}`,
+    { discount: mine.discount, recomputedDiscount: coreDiscount, gifts: Object.fromEntries(mine.gifts), recomputedGifts: Object.fromEntries(coreGifts) });
 }
 
 /** Giờ bán theo giờ Việt Nam (HH:MM, thứ Hai = 1 … Chủ nhật = 7) từ `offlineCreatedAt` — ngữ cảnh khung giờ của chương trình. */
@@ -100,7 +101,7 @@ export function vnClock(iso: string): { time: string; weekday: number } | null {
 export function evaluateLines(lines: readonly OrderLineDraft[]) {
   return lines.filter((l) => !l.isGift && !l.manualDiscount && l.unitQty > 0).map((l) => {
     const ratio = l.unitRatio ?? 1;
-    return { lineKey: l.lineId, sku: l.sku, qty: l.unitQty * ratio, price: Math.round(l.clientUnitPrice / ratio) };
+    return { lineKey: l.lineId, sku: l.sku, qty: l.unitQty * ratio, price: roundMoney(l.clientUnitPrice / ratio) };
   });
 }
 
@@ -108,11 +109,11 @@ export function evaluateLines(lines: readonly OrderLineDraft[]) {
 export function flaggedReasons(f: { price: readonly PriceIssue[]; quota: readonly QuotaShort[]; channel: readonly PromoChannelIssue[]; stock: readonly StockShort[] }): OfflineReason[] {
   const out: OfflineReason[] = [];
   if (f.price.length) {
-    out.push({ reason: 'PRICE_MISMATCH', message: `Giá trên đơn khác bảng giá hiện hành / chưa có giá: ${f.price.map((p) => `${p.sku} (${p.unit}) ${vnd(p.clientPrice)}${p.price === null ? ', chưa có giá' : ` → ${vnd(p.price)}`}`).join('; ')}`, items: f.price });
+    out.push(why('PRICE_MISMATCH', `Giá trên đơn khác bảng giá hiện hành / chưa có giá: ${f.price.map((p) => `${p.sku} (${p.unit}) ${vnd(p.clientPrice)}${p.price === null ? ', chưa có giá' : ` → ${vnd(p.price)}`}`).join('; ')}`, f.price));
   }
-  if (f.quota.length) out.push({ reason: 'PROMO_QUOTA', message: `Vượt hạn mức lượt khuyến mại: ${f.quota.map((q) => `${q.key} (đã dùng ${q.used}/${q.quota})`).join('; ')}`, items: f.quota });
-  if (f.channel.length) out.push({ reason: 'PROMO_CHANNEL', message: `Khuyến mại không áp cho kênh của đơn: ${f.channel.map((c) => `${c.key} (${c.why})`).join('; ')}`, items: f.channel });
-  if (f.stock.length) out.push({ reason: 'STOCK_SHORT', message: `Bán quá tồn: ${f.stock.map((s) => `${s.sku} cần ${s.need}, tồn ${Math.max(s.have, 0)}`).join('; ')}`, items: f.stock });
+  if (f.quota.length) out.push(why('PROMO_QUOTA', `Vượt hạn mức lượt khuyến mại: ${f.quota.map((q) => `${q.key} (đã dùng ${q.used}/${q.quota})`).join('; ')}`, f.quota));
+  if (f.channel.length) out.push(why('PROMO_CHANNEL', `Khuyến mại không áp cho kênh của đơn: ${f.channel.map((c) => `${c.key} (${c.why})`).join('; ')}`, f.channel));
+  if (f.stock.length) out.push(why('STOCK_SHORT', `Bán quá tồn: ${f.stock.map((s) => `${s.sku} cần ${s.need}, tồn ${Math.max(s.have, 0)}`).join('; ')}`, f.stock));
   return out;
 }
 
@@ -124,10 +125,7 @@ export function flaggedReasons(f: { price: readonly PriceIssue[]; quota: readonl
  */
 export function alignToCollected(draft: OrderDraft, total: number, gross: ReadonlyMap<string, number>): { draft: OrderDraft; left: number; reason: OfflineReason } {
   const delta = roundMoney(draft.clientTotal - total);
-  const reason: OfflineReason = {
-    reason: 'TOTAL_MISMATCH', message: `Tiền máy bán đã thu ${vnd(draft.clientTotal)} khác tổng máy chủ tính ${vnd(total)} — ghi sổ theo tiền đã thu`,
-    items: { clientTotal: draft.clientTotal, total },
-  };
+  const reason = why('TOTAL_MISMATCH', `Tiền máy bán đã thu ${vnd(draft.clientTotal)} khác tổng máy chủ tính ${vnd(total)} — ghi sổ theo tiền đã thu`, { clientTotal: draft.clientTotal, total });
   const paid = draft.lines.filter((l) => !l.isGift && (gross.get(l.lineId) ?? 0) > 0);
   if (delta < 0) {
     const shares = allocate(-delta, paid.map((l) => gross.get(l.lineId)!));
