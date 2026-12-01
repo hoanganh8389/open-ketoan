@@ -13,6 +13,7 @@ import { restoreDock, useMoLaiHopThoai } from '@/layout/WindowDock';
 import { cloneElement, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { COST_TYPES, ORDER_INVOICE_LABEL, invoiceDueDate, invoiceKey, invoiceLabel, invoicesOf, invoicePlanText, orderInvoice, orderProgress, receiptFromOrder, type InvoicePlan, type OrderInvoice, type PDoc } from '@bizcity/mua-hang-domain';
+import { nhapMuaCuaDon } from './nhapMuaCuaDon';
 import { useDimension } from '@/components/voucher/lookups';
 import { PageHeader } from '@/components/PageHeader';
 import { DataGrid, type Column } from '@/components/DataGrid';
@@ -48,7 +49,7 @@ const GROUPS: [string, string, PDoc['kind'][]][] = [
 // [2026-11-15 Nguyễn Văn Thủy] cột mặc định theo loại phiếu — chỉ cột có nghĩa với loại đó; cột khác bật ở nút "Cột" (đóng góp)
 const COT_MAC_DINH: Record<string, string[]> = {
   all: ['docDate', 'docNo', 'status', 'ledgerState', 'kind', 'partnerFull', 'contract', 'branch', 'total', 'checks'],
-  order: ['docDate', 'docNo', 'status', 'progress', 'invoiceState', 'invPlan', 'partnerFull', 'contract', 'branch', 'workBranch', 'kho', 'total', 'checks'],
+  order: ['docDate', 'docNo', 'status', 'receiptState', 'progress', 'invoiceState', 'invPlan', 'partnerFull', 'contract', 'branch', 'workBranch', 'kho', 'total', 'checks'],
   receipt: ['docDate', 'docNo', 'status', 'ledgerState', 'partnerFull', 'contract', 'branch', 'ref', 'invPlan', 'invoice', 'beforeTax', 'tax', 'total', 'due', 'debtLeft', 'checks'],
   return: ['docDate', 'docNo', 'status', 'ledgerState', 'kind', 'partnerFull', 'contract', 'branch', 'ref', 'total', 'checks'],
   money: ['docDate', 'docNo', 'status', 'ledgerState', 'kind', 'partnerFull', 'contract', 'branch', 'total', 'debtLeft'],
@@ -335,6 +336,10 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
     { key: 'status', header: 'Phiếu', width: 90, title: 'Trạng thái phiếu ở phân hệ: nháp, chờ duyệt, đã duyệt, đã huỷ; "Đang điều chỉnh" = phiếu đã ghi sổ đang sửa (sổ còn theo bản cũ)', value: (r) => (r.adjust ? 'Đang điều chỉnh' : STATUS_LABEL[r.status]), render: (r) => (r.adjust ? <span className="badge badge-warn" title={`Lý do: ${r.adjust.reason}`}>Đang điều chỉnh</span> : <>{STATUS_LABEL[r.status]}</>) },
     { key: 'ledgerState', header: 'Sổ', width: 120, title: 'Trạng thái vào sổ kế toán. Đơn đặt hàng không phát sinh kế toán nên không ghi sổ. Phiếu chưa duyệt chưa gửi vào cổng chờ', value: (r) => LEDGER_LABEL[r.ledger ?? 'not_sent'],
       render: (r) => { const s = r.ledger ?? 'not_sent'; return s === 'none' ? <span className="muted">Không ghi sổ</span> : <span className={`badge ${LEDGER_CLS[s]}`}>{LEDGER_LABEL[s]}</span>; } }, // [2026-11-20 Nguyễn Văn Thủy] chỉ để xem, không mở trang khác (đóng góp)
+    // [2026-12-01 11:09 AM kiennt] NT-MH-036 — đơn đặt: đã lập phiếu nhập mua chưa (kể cả phiếu nháp), số phiếu nhập; lọc theo cột được (đóng góp)
+    { key: 'receiptState', header: 'Đơn: nhập mua', width: 200, title: 'Đơn đặt đã lập phiếu nhập mua chưa: Chưa lập nhập mua · Đã lập nhập mua — chưa duyệt (phiếu nhập còn nháp / chờ duyệt) · Đã lập nhập mua (có phiếu nhập đã duyệt). Phiếu nhập đã huỷ không tính',
+      value: (r) => (data ? nhapMuaCuaDon(r, data.docs)?.text ?? '' : ''),
+      render: (r) => { const x = data ? nhapMuaCuaDon(r, data.docs) : null; return x ? <span className={`badge ${x.cls}`} title={x.docNos.length ? `Phiếu nhập: ${x.docNos.join(', ')}` : 'Chưa có phiếu nhập nào theo đơn này'}>{x.text}</span> : null; } },
     { key: 'progress', header: 'Đơn: đã nhận', width: 110, value: (r) => { if (r.kind !== 'order' || !data) return ''; const p = orderProgress(r, data.docs, undefined, data.units); const one = p.lines.length === 1 ? p.lines[0]! : null; return p.done ? 'Đủ' : p.buyDone ? 'Thiếu quà' : one ? `${one.received}/${one.ordered} ${one.unit}` : `${p.received}/${p.ordered} (ĐVT nhỏ nhất)`; } },
     // [2026-11-20 khanhtd] MUA-HANG — cột Hoá đơn của đơn đặt (từ phiếu nhập của đơn) và Khoản mục của phiếu chi phí (đóng góp)
     { key: 'invoiceState', header: 'Đơn: hoá đơn', width: 190, title: 'Hoá đơn NCC của đơn đặt, gom từ các phiếu nhập theo đơn (hoá đơn ghi trên phiếu nhập / lập từ MH22): Chưa nhập hàng · Chưa có HĐ · Có HĐ một phần · Đủ HĐ (cho phần hàng đã nhận)',
