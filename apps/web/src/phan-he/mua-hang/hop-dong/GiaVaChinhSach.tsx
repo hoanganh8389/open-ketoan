@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
-import { POLICY_LABEL, TAX_RATE, scopeBranches, type Policy, type PolicyKind } from '@bizcity/mua-hang-domain';
+import { POLICY_LABEL, scopeBranches, type Policy, type PolicyKind } from '@bizcity/mua-hang-domain';
 import { Building2, FileUp, Plus } from 'lucide-react';
 import { ChipLoc } from '@/components/ChipLoc';
 import { DanhSachDonViCay } from '@/components/ChonDonViCay';
@@ -16,6 +16,7 @@ import { GoiY } from '@/components/GoiY';
 import { useCayDonVi } from '@/lib/cayDonVi';
 import { useWorkBranch } from '@/lib/workBranch';
 import { Modal } from '@/components/ui';
+import { nhanLoai, useLoaiThue } from '@/lib/thueGtgt';
 import { price as donGia } from '@/lib/format';
 import { ruleText } from '../chinh-sach/quyTac';
 import { dmy } from '../chung';
@@ -135,6 +136,7 @@ function BangGiaGon({ partnerCode, contractCode, readOnly, onSua, donVi = '', te
   const skus = [...new Set(rows.map((r) => r.sku))];
   const sp = useQuery({ queryKey: ['mua-hang', 'lookup', skus.join(',')], enabled: skus.length > 0, staleTime: 60_000, queryFn: () => purchaseApi.lookupProducts(skus) });
   const ten = new Map((sp.data ?? []).map((p) => [p.sku, p]));
+  const loaiThue = useLoaiThue();
   const [tim, setTim] = useState('');
   const [nhan, setNhan] = useState('');
   const [tatCaDot, setTatCaDot] = useState(false);
@@ -154,7 +156,10 @@ function BangGiaGon({ partnerCode, contractCode, readOnly, onSua, donVi = '', te
   }
   const nhieuDot = rows.length > tot.size;
   const nhanCo = [...new Set(skus.map((s) => ten.get(s)?.brandCode ?? '').filter(Boolean))].sort();
-  const chuaThue = (r: Dong) => (r.price === null || r.price === undefined ? null : r.priceIncludesVat ? r.price / (1 + (TAX_RATE[ten.get(r.sku)?.taxInCode ?? ''] ?? 0) / 100) : r.price);
+  // [2026-12-01 09:02 AM kiennt] NT-MH-032 — thuế của dòng giá → thuế mặt hàng → trống (không tính theo 0%); mức % theo danh mục loại thuế (đóng góp)
+  const loaiCua = (r: Dong) => loaiThue.find((t) => t.code === (r.taxCode || ten.get(r.sku)?.taxInCode || ''));
+  const tyLe = (r: Dong) => { const t = loaiCua(r); return t ? Number(t.rate) / 100 : null; };
+  const chuaThue = (r: Dong) => (r.price === null || r.price === undefined ? null : !r.priceIncludesVat ? r.price : tyLe(r) === null ? null : r.price / (1 + tyLe(r)!));
   const ds = (tatCaDot ? rows : rows.filter((r) => tot.get(`${r.branchCode ?? ''}|${r.sku}|${r.unit}`) === r || (r.validFrom ?? '') > hn))
     .filter((r) => (locDv === 'tat' || (locDv === 'cua' ? (r.branchCode ?? '') === donVi : !r.branchCode)) && (!nhan || ten.get(r.sku)?.brandCode === nhan) && (!tim || `${r.sku} ${ten.get(r.sku)?.name ?? ''} ${r.nccSku ?? ''}`.toLowerCase().includes(tim.toLowerCase())))
     .sort((a, b) => a.sku.localeCompare(b.sku) || (a.branchCode ?? '').localeCompare(b.branchCode ?? '') || (b.validFrom ?? '').localeCompare(a.validFrom ?? ''));
@@ -175,7 +180,7 @@ function BangGiaGon({ partnerCode, contractCode, readOnly, onSua, donVi = '', te
             return (
               <tr key={r.id ?? `${r.sku}|${r.unit}|${r.validFrom ?? ''}`} className={tot.get(`${r.branchCode ?? ''}|${r.sku}|${r.unit}`) === r ? '' : 'muted'} style={{ cursor: readOnly ? undefined : 'pointer' }} title={readOnly ? undefined : 'Nhấp đúp để sửa giá'} onDoubleClick={() => !readOnly && onSua({ sku: r.sku })}>
                 <td className="mono" style={{ color: 'var(--brand-700)' }}>{r.sku}</td><td>{ten.get(r.sku)?.name ?? ''}</td><td>{r.unit}</td>
-                <td className="num">{g === null ? <span className="muted">Chưa thiết lập</span> : donGia(g)}</td><td className="num">{TAX_RATE[ten.get(r.sku)?.taxInCode ?? ''] ?? 0}%</td><td className="num">{g === null ? '' : donGia(Math.round(g * (1 + (TAX_RATE[ten.get(r.sku)?.taxInCode ?? ''] ?? 0) / 100) * 100) / 100)}</td><td>{dmy(r.validFrom) || '—'}</td><td>{dmy(r.validTo) || 'Không thời hạn'}</td><td style={{ whiteSpace: 'nowrap' }}>{(r.branchCode ?? '') === donVi ? <b>{tenKhai(r.branchCode)}</b> : <span className="muted">{tenKhai(r.branchCode)}</span>}</td><td className="mono">{r.nccSku || ''}</td><td>{r.nccName || ''}</td><td>{r.note || ''}</td>
+                <td className="num">{g === null ? <span className="muted">Chưa thiết lập</span> : donGia(g)}</td><td className="num">{loaiCua(r) ? nhanLoai(loaiCua(r)!) : <span className="mh-warn">Chưa chọn</span>}</td><td className="num">{g === null || tyLe(r) === null ? '' : donGia(Math.round(g * (1 + tyLe(r)!) * 100) / 100)}</td><td>{dmy(r.validFrom) || '—'}</td><td>{dmy(r.validTo) || 'Không thời hạn'}</td><td style={{ whiteSpace: 'nowrap' }}>{(r.branchCode ?? '') === donVi ? <b>{tenKhai(r.branchCode)}</b> : <span className="muted">{tenKhai(r.branchCode)}</span>}</td><td className="mono">{r.nccSku || ''}</td><td>{r.nccName || ''}</td><td>{r.note || ''}</td>
                 <td style={{ fontSize: 11.5, whiteSpace: 'nowrap' }}>{r.createdBy ? `${r.createdBy} · ${new Date(r.createdAt!).toLocaleString('vi-VN', { hour12: false })}` : ''}</td><td style={{ fontSize: 11.5, whiteSpace: 'nowrap' }}>{r.updatedBy ? `${r.updatedBy} · ${new Date(r.updatedAt!).toLocaleString('vi-VN', { hour12: false })}` : ''}</td>
               </tr>
             );
