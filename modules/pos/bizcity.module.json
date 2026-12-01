@@ -3,7 +3,7 @@
   "id": "bizcity.pos",
   "key": "pos",
   "kind": "module",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "label": "Máy bán POS",
   "description": "Phía máy chủ của máy bán POS (hợp đồng /pos/*): khởi động màn bán, cấp số phiếu, nhận đơn bán tại quầy và nộp chứng từ sale vào sổ qua cửa nạp (kế hoạch module POS).",
   "owners": [
@@ -75,6 +75,15 @@
       "risk": "high"
     },
     {
+      "key": "pos:offline-approve",
+      "label": "Duyệt đơn bán lúc mất mạng bị lệch (NT-BH-077: bản khuyến mại cũ, tính lại khác, giá / tổng khác, hết lượt, sai kênh, quá tồn) — xác nhận đã xem, chấp nhận số đã thu",
+      "roles": [
+        "owner",
+        "chief_accountant"
+      ],
+      "risk": "high"
+    },
+    {
       "key": "pos:kenh-ban-lap",
       "label": "Kênh bán hàng — thêm kênh (NT-BH-031)",
       "roles": [
@@ -122,7 +131,8 @@
       "return_approvals",
       "return_approval_log",
       "sale_channels",
-      "deliveries"
+      "deliveries",
+      "offline_reviews"
     ],
     "reads": [
       "bizcity_read.branches",
@@ -213,7 +223,9 @@
     "pos.report.daily",
     "pos.report.promo-cost",
     "pos.report.gift-settlement",
-    "pos.report.store-alerts"
+    "pos.report.store-alerts",
+    "pos.offline-review.list",
+    "pos.offline-review.approve"
   ],
   "ledger": {
     "submits": [
