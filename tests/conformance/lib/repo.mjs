@@ -18,7 +18,7 @@ export function createRepo(root, { exclude = DEFAULT_EXCLUDE } = {}) {
 
   const toRel = (abs) => path.relative(root, abs).split(path.sep).join('/');
   const plain = (rel) => path.join(root, ...rel.split('/'));
-  // [2026-12-01 09:20 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 (§8) — nền riêng packages/{platform, contracts, module-sdk} đã bỏ: lõi open-silk cài từ tgz Release (có src/).
+  // [2026-12-01 09:20 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 — §8: nền riêng packages/{platform, contracts, module-sdk} đã bỏ: lõi open-silk cài từ tgz Release (có src/).
   //   Đường cũ không còn ⇒ đọc đúng tệp đó trong gói đã cài. contracts: phần chung ở @bizcity/contracts, phần kế toán dời sang @ketoan/contracts.
   const CORE_PKG = [['packages/platform/', ['node_modules/@bizcity/platform/']], ['packages/module-sdk/', ['node_modules/@bizcity/module-sdk/']],
     ['packages/contracts/', ['node_modules/@bizcity/contracts/', 'node_modules/@ketoan/contracts/']]];
@@ -107,7 +107,9 @@ export function createRepo(root, { exclude = DEFAULT_EXCLUDE } = {}) {
     return out;
   }
 
-  return { root, files, read, lines, exists, isDir, json, list, hash, grep, toAbs, coreText };
+  // đã đổi nguồn = không còn thư mục nền riêng packages/platform (exists() đã ánh xạ sang gói đã cài nên không dùng được để hỏi điều này)
+  const switched = !fs.existsSync(plain('packages/platform'));
+  return { root, files, read, lines, exists, isDir, json, list, hash, grep, toAbs, coreText, switched };
 }
 
 /** Khoá phân hệ / add-in / module mà một tệp thuộc về (dùng cho bảng điểm theo module). */

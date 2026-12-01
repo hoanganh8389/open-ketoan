@@ -392,7 +392,7 @@ Module **không sửa Kernel, không sửa module khác**. Làm theo thứ tự:
 | Ba cách mở rộng (module, add-in, kết nối ngoài): chọn cách nào | [framework/03-MO-RONG.md](docs/framework/03-MO-RONG.md) |
 | Add-in nhỏ: báo cáo riêng, xuất số liệu | [add-in.md](docs/add-in.md) |
 | Gói định khoản theo ngành (cho kế toán) | [bizcity_posting_template@1](docs/contracts/BIZCITY-POSTING-TEMPLATE-v1.md) · [gói mẫu TT99 thương mại](docs/standard/examples/vn-tt99-thuong-mai.posting-pack.json) |
-| API của `@bizcity/module-sdk` (bản nháp) | [packages/module-sdk/API.md](packages/module-sdk/API.md) |
+| API của `@bizcity/module-sdk` (bản nháp) | [packages/module-sdk/API.md](https://github.com/hoanganh8389/open-silk/tree/release/0.7/packages/module-sdk) |
 | Ranh giới module, chiều import giữa các lớp | [RULE-MODULE-BOUNDARY](docs/rules/RULE-MODULE-BOUNDARY.md) |
 | Đặt tên bảng, sự kiện, quyền, khoá cấu hình | [04-DAT-TEN-BIZCITY](docs/framework/04-DAT-TEN-BIZCITY.md) · [settings registry](docs/contracts/bizcity-settings.registry.json) |
 | Cây thư mục đích sau khi tách gói | [TARGET-LAYOUT](docs/standard/TARGET-LAYOUT.md) |

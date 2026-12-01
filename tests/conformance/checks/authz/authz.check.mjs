@@ -12,7 +12,7 @@ import { build as buildTgs, OUT_CODES as TGS_CODES, OUT_GROUPS as TGS_GROUPS, SO
 
 const TGS_CATALOG = 'packages/platform/src/core/authz/catalog.ts';
 const TGS_AUTH = 'packages/platform/src/core/auth.ts';
-// [2026-12-01 09:32 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 (§8) — lõi open-silk tách quyền kế toán khỏi PERMISSIONS / catalog.ts: danh sách ở ketoan-legacy/index.ts
+// [2026-12-01 09:32 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 — §8: lõi open-silk tách quyền kế toán khỏi PERMISSIONS / catalog.ts: danh sách ở ketoan-legacy/index.ts
 //   (KETOAN_PERMISSIONS), bí danh + rủi ro ở core/authz-ketoan-legacy.ts. Nền riêng cũ không có hai tệp này ⇒ đọc được thì gộp vào.
 const TGS_LEGACY_LIST = 'packages/platform/src/ketoan-legacy/index.ts';
 const TGS_LEGACY_CATALOG = 'packages/platform/src/core/authz-ketoan-legacy.ts';

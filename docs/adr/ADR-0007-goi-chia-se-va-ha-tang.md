@@ -57,7 +57,7 @@ open-ketoan khác ở ba điểm, nên không chép nguyên:
 | `errors` | **Đã có, chuẩn hoá thêm** | danh mục mã lỗi máy đọc + luật R-ERR ([BIZCITY-ERRORS-v1](../contracts/BIZCITY-ERRORS-v1.md)) | — |
 | `api-middleware` (chuỗi middleware) | **Thay bằng runtime action** | `defineAction`: quyền → zod → idempotency → giao dịch → bằng chứng (PHASES 2.5) | Một chuỗi cố định, module không tự lắp |
 | `master-data` | **Đã có hướng** | `packages/data/masterdata` (ADR-0005) | — |
-| `sdk` | **Đã có hướng** | `@bizcity/module-sdk` ([API.md](../../packages/module-sdk/API.md)) | — |
+| `sdk` | **Đã có hướng** | `@bizcity/module-sdk` ([API.md](https://github.com/hoanganh8389/open-silk/tree/release/0.7/packages/module-sdk)) | — |
 | `admin` | **Chỉnh** | CLI `bizcity` (`doctor`, `evidence verify`, `module check`) — Phase 4 | — |
 | `shared` | **Không** | — | G-3 |
 | `tpm-shared` | **Không áp dụng** | kiểu riêng của một module nằm trong `modules/<key>/` | G-3 |

@@ -1,4 +1,4 @@
-// [2026-12-01 08:52 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 (K-10) — chân trang "Open Silk phiên bản x": số của lõi ĐANG CHẠY (/api/v1/system/health → kernel = gói @bizcity/platform),
+// [2026-12-01 08:52 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 — K-10: chân trang "Open Silk phiên bản x": số của lõi ĐANG CHẠY (/api/v1/system/health → kernel = gói @bizcity/platform),
 //   không ghi cứng. Cùng quy ước nhãn phiên bản của @bizcity/web-shell: một dòng chữ nhỏ, căn phải; chưa có số ⇒ không hiện gì (không "undefined").
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';

@@ -177,7 +177,7 @@ export function AppLayout() {
       {/* Mã tra cứu của lỗi API gần nhất (PHASE-019 W1): người dùng chép gửi dev. */}
       <MaTraCuu />
       <KhayMatKetNoi />
-      {/* [2026-12-01 09:08 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 (K-10) — lõi đang chạy: góc dưới phải vùng làm việc (trái thanh mép phải, trên thanh cửa sổ khi có) */}
+      {/* [2026-12-01 09:08 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 — K-10: lõi đang chạy: góc dưới phải vùng làm việc (trái thanh mép phải, trên thanh cửa sổ khi có) */}
       <PhienBanLoi className="o-trang" />
     </>
   );

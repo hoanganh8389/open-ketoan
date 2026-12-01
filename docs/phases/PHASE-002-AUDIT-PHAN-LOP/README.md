@@ -23,7 +23,7 @@
 | F1 | 100% tệp `apps/api/src` có nhãn `@bizcity-layer` (SC-LAYER-1) | `tests/conformance/lib/layers.mjs`, `scripts/gan-nhan-lop.mjs` |
 | F2 | 22 cạnh import ngược chiều lớp (SC-LAYER-2, nợ bánh cóc) | `docs/audits/deps-2026-10-30.md` |
 | F3 | 14 chỗ module ghi bảng lõi (SC-MOD-2, A-17): `mua-hang` (demo, store, posting, analysis, ton-max), `quy/payment-requests`, `thue/authority-invoices` | `baseline.json` SC-MOD-2 |
-| F4 | Bản nháp API `@bizcity/module-sdk`, 5 câu hỏi mở chốt trước PHASE-011 | `packages/module-sdk/API.md` §6 |
+| F4 | Bản nháp API `@bizcity/module-sdk`, 5 câu hỏi mở chốt trước PHASE-011 | `open-silk https://github.com/hoanganh8389/open-silk/tree/release/0.7/packages/module-sdk` §6 |
 
 ## Xong khi
 

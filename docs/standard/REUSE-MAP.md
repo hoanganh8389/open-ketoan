@@ -107,7 +107,7 @@
 
 Đếm import từ `phan-he/**` và `addins/**` (bỏ tệp lắp route): đây là **bề mặt tối thiểu** `@bizcity/module-sdk` phải có ở Phase 3.
 
-> Đếm lại chi tiết từng tên (2026-10-30) và API đề xuất: [packages/module-sdk/API.md](../../packages/module-sdk/API.md). Phân loại ở §3.1–§3.3 được gắn thành nhãn đầu tệp `// @bizcity-layer` (R-BOUND-10, bảng [tests/conformance/lib/layers.mjs](../../tests/conformance/lib/layers.mjs)); chiều import giữa các lớp: [docs/audits/deps-2026-10-30.md](../audits/deps-2026-10-30.md).
+> Đếm lại chi tiết từng tên (2026-10-30) và API đề xuất: [packages/module-sdk/API.md](https://github.com/hoanganh8389/open-silk/tree/release/0.7/packages/module-sdk). Phân loại ở §3.1–§3.3 được gắn thành nhãn đầu tệp `// @bizcity-layer` (R-BOUND-10, bảng [tests/conformance/lib/layers.mjs](../../tests/conformance/lib/layers.mjs)); chiều import giữa các lớp: [docs/audits/deps-2026-10-30.md](../audits/deps-2026-10-30.md).
 
 | Đang import | Số tệp | Thay bằng SDK |
 |---|---|---|

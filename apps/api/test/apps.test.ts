@@ -38,7 +38,7 @@ const asApp = (key = install.apiKey) => ({ 'x-api-key': key });
 const submit = (doc: unknown, key?: string) => ctx.app.inject({ method: 'POST', url: '/api/v1/documents/submit', payload: { document: doc } as never, headers: asApp(key) });
 const deliveries = (tid = tenantId) => db.selectFrom('event_deliveries').select(['event_id', 'status', 'attempts', 'last_error'])
   .where('tenant_id', '=', tid).where('consumer', '=', 'pos-ngoai.webhook').orderBy('event_id').execute();
-// [2026-12-01 08:40 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 (K-13) — lõi open-silk 0.7 giao webhook app bằng kênh gửi ra ngoài (dispatchPeersOnce, job peer-delivery);
+// [2026-12-01 08:40 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 — K-13: lõi open-silk 0.7 giao webhook app bằng kênh gửi ra ngoài (dispatchPeersOnce, job peer-delivery);
 //   dispatchOnce bỏ qua consumer external. Mỗi lượt kênh chỉ nhận một mẻ nhỏ ⇒ gọi tới khi không còn việc tới hạn (như limit 50 của nền riêng cũ).
 const dispatch = async () => {
   await dispatchOnce({ consumers: ['pos-ngoai.webhook'], tenantId, limit: 50 });

@@ -85,7 +85,7 @@ export function LoginPage() {
           </>
         )}
       </form>
-      {/* [2026-12-01 08:52 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 (K-10) — lõi đang chạy, góc dưới phải trang đăng nhập */}
+      {/* [2026-12-01 08:52 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 — K-10: lõi đang chạy, góc dưới phải trang đăng nhập */}
       <PhienBanLoi className="o-dang-nhap" />
     </div>
   );
