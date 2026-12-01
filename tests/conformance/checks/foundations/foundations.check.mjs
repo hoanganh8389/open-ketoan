@@ -50,7 +50,8 @@ export const checks = [
       }
       let diagText = null;
       const diagExists = (code) => {
-        diagText ??= r.files({ under: DIAG_ROOTS, ext: ['.ts'], not: /\.test\.ts$|\/test\/|node_modules|\/dist\// }).map((f) => r.read(f) ?? '').join('\n');
+        // [2026-12-01 09:54 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 — §8: đã đổi nguồn ⇒ mã diag của lõi nằm trong gói @bizcity/platform đã cài (src/) cũng tính là có thật
+        diagText ??= [...r.files({ under: DIAG_ROOTS, ext: ['.ts'], not: /\.test\.ts$|\/test\/|node_modules|\/dist\// }).map((f) => r.read(f) ?? ''), r.switched ? r.coreText('platform') : ''].join('\n');
         return diagText.includes(`'${code}'`);
       };
       /** null = tham chiếu tự do (chưa có thật, không kiểm được); true / false = có / không. */

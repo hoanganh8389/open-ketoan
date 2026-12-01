@@ -5,14 +5,13 @@
 # [2026-11-02 01:05 AM Johnny Chu - Chu Hoàng Anh] PHASE-011 — workspace @bizcity/module-sdk: chép package.json để npm ci khớp lockfile; image api chép registry cấu hình (ctx.settings.get)
 # [2026-11-02 03:10 AM Johnny Chu - Chu Hoàng Anh] PHASE-020 — gói dữ liệu luật @bizcity/vn-rulepacks (JSON + engine.mjs, không build) cho Conformance Engine (ADR-0012 T7)
 # [2026-11-02 08:12 PM Johnny Chu - Chu Hoàng Anh] PHASE-010 — 2.8: gói @bizcity/mua-hang-domain (modules/mua-hang/domain) tách khỏi contracts: cài, build, chép dist
+# [STAMP] DOI-NGUON-0.7.7 — lõi open-silk (@bizcity/platform, @bizcity/contracts, @bizcity/module-sdk, @ketoan/contracts) cài từ tgz của Release
+#   bằng npm ci (package.json trỏ URL v0.7.5) — bỏ COPY / build ba gói nền riêng; ảnh dựng cần mạng tới github.com
 # API: dựng TypeScript → chạy Node. Cùng image chạy job db-migrate (node dist/db/setup.js: migration + seed) và máy chủ API.
 FROM node:22-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
-COPY packages/contracts/package.json packages/contracts/
-COPY packages/platform/package.json packages/platform/
 COPY packages/kernel/package.json packages/kernel/
-COPY packages/module-sdk/package.json packages/module-sdk/
 COPY modules/mua-hang/domain/package.json modules/mua-hang/domain/
 COPY packages/vn-rulepacks packages/vn-rulepacks
 COPY apps/api/package.json apps/api/
@@ -23,12 +22,9 @@ COPY packages/cli/package.json packages/cli/
 COPY modules modules
 RUN npm ci --no-audit --no-fund
 COPY tsconfig.base.json ./
-COPY packages/contracts packages/contracts
-COPY packages/platform packages/platform
 COPY packages/kernel packages/kernel
-COPY packages/module-sdk packages/module-sdk
 COPY apps/api apps/api
-RUN npm run build -w @ketoan/contracts && npm run build -w @bizcity/mua-hang-domain && npm run build -w @bizcity/platform && npm run build -w @bizcity/kernel && npm run build -w @bizcity/module-sdk && npm run build -w @ketoan/api \
+RUN npm run build -w @bizcity/mua-hang-domain && npm run build -w @bizcity/kernel && npm run build -w @ketoan/api \
  && for d in modules/*/; do if [ -f "$d/bizcity.module.json" ]; then npm run build -w "./$d" || exit 1; fi; done
 
 # [2026-11-11 04:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-034 — S034-11 (D034-13): kết quả bộ kiểm của chính bản dựng — chạy lane selfcheck (tĩnh, không CSDL) trên mã của commit,
@@ -47,24 +43,19 @@ ENV NODE_OPTIONS=--enable-source-maps
 # Nhật ký lỗi cố định (PHASE-038): compose gắn <thư mục cài>/logs vào đây; core/logger.ts ghi api-loi.log, db-migrate.log
 ENV LOG_DIR=/app/logs
 COPY package.json package-lock.json ./
-COPY packages/contracts/package.json packages/contracts/
-COPY packages/platform/package.json packages/platform/
 COPY packages/kernel/package.json packages/kernel/
-COPY packages/module-sdk/package.json packages/module-sdk/
 COPY modules/mua-hang/domain/package.json modules/mua-hang/domain/
 COPY packages/vn-rulepacks packages/vn-rulepacks
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
-RUN npm ci --omit=dev --no-audit --no-fund -w @ketoan/api -w @ketoan/contracts -w @bizcity/mua-hang-domain -w @bizcity/platform -w @bizcity/kernel -w @bizcity/module-sdk -w @bizcity/vn-rulepacks && npm cache clean --force
-COPY --from=build /app/packages/contracts/dist packages/contracts/dist
+# [STAMP] DOI-NGUON-0.7.7 — gói lõi là phụ thuộc (tgz Release) của api / kernel, npm ci kéo về node_modules gốc; không còn -w của ba gói nền riêng
+RUN npm ci --omit=dev --no-audit --no-fund -w @ketoan/api -w @bizcity/mua-hang-domain -w @bizcity/kernel -w @bizcity/vn-rulepacks && npm cache clean --force
 COPY --from=build /app/modules/mua-hang/domain/dist modules/mua-hang/domain/dist
-COPY --from=build /app/packages/platform/dist packages/platform/dist
 COPY --from=build /app/packages/kernel/dist packages/kernel/dist
 COPY --from=build /app/apps/api/dist apps/api/dist
 # [2026-11-02 09:33 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W3: SDK + module SDK đã dựng (manifest, dist, migrations) — API nạp modules/<key>/dist/api/index.js
-COPY --from=build /app/packages/module-sdk/dist packages/module-sdk/dist
 COPY --from=build /app/modules modules
-# Thư mục cơ sở dữ liệu (migrations, seeds) — đường dẫn /app/db (packages/platform/src/db/paths.ts: dist/db cách gốc 4 cấp như cũ).
+# Thư mục cơ sở dữ liệu (migrations, seeds) — /app/db: lõi tìm gốc app bằng appRoot() (đúng cả khi gói lõi nằm trong node_modules); đổi chỗ bằng DB_DIR.
 COPY db/migrations db/migrations
 # [2026-11-22 11:43 AM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B3b: migration của database điều khiển (Site Registry, SITE_MODE=multi) — thiếu từ B2a, ảnh chạy multi hỏng ở lần đọc registry đầu
 COPY db/control-migrations db/control-migrations

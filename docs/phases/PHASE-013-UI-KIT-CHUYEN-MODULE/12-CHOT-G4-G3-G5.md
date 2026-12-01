@@ -24,7 +24,7 @@
 1. Không thêm slot. Thêm trường tuỳ chọn **`printTemplates`** vào `defineWebModule` (`@bizcity/module-sdk/web`): `{ [mãMàn]: CatalogTemplate[] }`, mã màn theo mã menu (vd `BH01`, `MH10`).
 2. Lõi web gom `printTemplates` của mọi module web đã nạp (phân hệ cũ qua `WebModule` trong `apps/web/src/phan-he/<key>/manifest.ts`, module mới qua `defineWebModule`) rồi gọi `setPrintCatalog`; `printCatalog.ts` chỉ còn mẫu in của chính Core.
 3. Kiểm khi nạp: mã màn trùng giữa hai module → lỗi nạp (không ghi đè lặng lẽ).
-4. **Hợp đồng:** `BIZCITY-EXTENSION-v1` thêm `printTemplates` (minor); `packages/module-sdk/API.md`. Đây là thứ dùng chung — chữ chốt này là bản chốt thiết kế (R-FLOW §3).
+4. **Hợp đồng:** `BIZCITY-EXTENSION-v1` thêm `printTemplates` (minor); `open-silk https://github.com/hoanganh8389/open-silk/tree/release/0.7/packages/module-sdk`. Đây là thứ dùng chung — chữ chốt này là bản chốt thiết kế (R-FLOW §3).
 5. **Kiểm:** danh mục mẫu in sau khi gom bằng đúng danh mục trước (so `getPrintCatalog()` theo mã màn + id mẫu).
 
 ## G5 — Web phân hệ không import trang lõi (S013-12)

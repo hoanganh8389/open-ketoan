@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom';
 import { BarChart3 } from 'lucide-react';
 import { useAuth, inFrame, askParentLogin } from '@/lib/auth';
 import { api, errorText } from '@/lib/api';
+import { PhienBanLoi } from '@/components/PhienBanLoi';
 
 export function LoginPage() {
   const { user, login } = useAuth();
@@ -84,6 +85,8 @@ export function LoginPage() {
           </>
         )}
       </form>
+      {/* [2026-12-01 08:52 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 — K-10: lõi đang chạy, góc dưới phải trang đăng nhập */}
+      <PhienBanLoi className="o-dang-nhap" />
     </div>
   );
 }

@@ -40,7 +40,7 @@ export const checks = [
     gate: 'CONF-STATIC', contract: 'quality', rules: ['R-REV-17'], tier: 1, enforce: 'block', weight: 2, targets: ['repo'],
     run(ctx) {
       const maps = ctx.repo.files({ under: UNDER, ext: ['.json'], not: NOT }).filter((f) => f.endsWith('.failure-map.json'));
-      const catalog = ctx.repo.files({ under: ['packages/contracts/src'], ext: ['.ts'] }).map((f) => ctx.repo.read(f) ?? '').join('\n');
+      const catalog = ctx.repo.coreText('contracts'); // DOI-NGUON-0.7.7: nền riêng, hoặc gói lõi đã cài (@bizcity/contracts + @ketoan/contracts)
       const findings = [];
       const bad = (file, msg, key) => findings.push(ctx.finding(file, 1, msg, key));
       for (const file of maps) {

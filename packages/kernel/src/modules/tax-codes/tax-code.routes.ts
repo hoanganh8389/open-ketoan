@@ -20,7 +20,7 @@ import { authOf, requirePermission } from '@bizcity/platform/core/auth';
 import { ok } from '@bizcity/platform/core/http';
 import { Errors } from '@bizcity/platform/core/errors';
 import { defineAction, mountActions, type AnyActionDef } from '@bizcity/platform/core/actions';
-import type { TaxCode } from '@bizcity/platform/db/types';
+import type { TaxCode } from '@bizcity/platform/ketoan-legacy/db-types';
 
 const tags = ['Danh mục: Loại thuế'];
 
