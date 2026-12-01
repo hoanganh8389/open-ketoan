@@ -51,10 +51,12 @@ export function DienMatHang({ doc, data, onClose, onAdd, theoHopDong }: { doc: P
   const basis = (p: number, inc: boolean, taxCode: string) => { const r = TAX_RATE[taxCode] ?? 0; return inc === doc.priceIncludesVat ? p : inc ? roundPrice(p / (1 + r / 100)) : roundPrice(p * (1 + r / 100)); };
   const rows = items.filter((x) => !search || `${x.sku} ${x.nccSku ?? ''} ${catOf(x.sku)?.name ?? x.name ?? ''}`.toLowerCase().includes(search.toLowerCase())).map((x) => {
     const c = catOf(x.sku);
-    const tax = c?.taxInCode ?? ''; // [2026-11-30 04:20 PM kiennt] NT-DM-021 — mặt hàng chưa khai thuế: dòng để trống thuế, chọn tay trên phiếu (đóng góp)
     const us = unitsOf(x.sku);
     const unit = unitPick[x.sku] ?? defaultUnitFor(us, prices, doc.partnerCode, x.sku, x.unit || c?.unit || '');
     const f = priceFor(prices, { date: doc.docDate, partnerCode: doc.partnerCode, sku: x.sku, unit, contractCode: theoHopDong?.code ?? doc.contractCode, branchCodes: cay.upOf(doc.workBranchCode || doc.branchCode) }, us);
+    // [2026-11-30 04:20 PM kiennt] NT-DM-021 — mặt hàng chưa khai thuế: dòng để trống thuế, chọn tay trên phiếu (đóng góp)
+    // [2026-12-01 09:44 AM kiennt] NT-MH-033 — có dòng giá (hợp đồng / NCC) thì lấy thuế của dòng giá trước, rồi thuế mặt hàng (đóng góp)
+    const tax = f?.row.taxCode || c?.taxInCode || '';
     // Giá lần trước quy về ĐVT đang chọn (lần trước mua Thùng, giờ đặt Lốc → chia theo tỉ lệ).
     const last = x.lastPrice ? roundPrice((x.lastPrice / ratioOf(us, x.lastUnit)) * ratioOf(us, unit)) : 0;
     const suggestedPrice = f ? basis(f.price, f.row.priceIncludesVat, tax) : last ? basis(last, Boolean(x.lastIncludesVat), tax) : 0;
