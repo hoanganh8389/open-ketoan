@@ -12,7 +12,7 @@
  * `schema.bảng` khi ở schema khác (vd trigger chỉ đọc trên khung nhìn bizcity_read.*, migration 0043).
  */
 const qualify = (schema, table) => (!schema || schema === 'public' ? table : `${schema}.${table}`);
-// [2026-12-01 12:01 AM Johnny Chu - Chu Hoàng Anh] PHAT-HANH-0.2.0 (#805) — DỰNG LẠI theo thứ tự số migration: trigger của bảng đã bị migration sau DROP / đổi tên,
+// [2026-12-01 12:01 AM Johnny Chu - Chu Hoàng Anh] PHAT-HANH-0.2.0 — #805: DỰNG LẠI theo thứ tự số migration: trigger của bảng đã bị migration sau DROP / đổi tên,
 //   hoặc chính trigger bị DROP TRIGGER, không còn "phải có". Trước đây chỉ đọc CREATE TRIGGER ⇒ 11 trigger của bảng đã bỏ có chủ ý (0159, 0160, 0163, 0174) bị báo thiếu.
 //   Bỏ chú thích SQL trước khi đọc (chú thích có chữ DROP không tính).
 const stripSql = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/--[^\n]*/g, '');
