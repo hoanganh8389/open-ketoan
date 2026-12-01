@@ -6,7 +6,7 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 | ID | Việc | Bước | Code? | Trạng thái |
 |---|---|---|---|---|
 | S043-1 | README (chốt D043-1…4), checklist, dòng giữ chỗ | — | không | 🟡 PR này |
-| S043-2 | Bắt trôi tới commit đổi nguồn; phần trôi vào open-silk `release/0.7.x` (bản vá 0.7.5 nếu cần) | 1 | có (open-silk) | ☐ |
+| S043-2 | Bắt trôi tới commit đổi nguồn; phần trôi vào open-silk `release/0.7` (bản vá 0.7.5 nếu cần) | 1 | có (open-silk) | ☐ |
 | S043-3 | Codemod đổi nguồn + E-1…E-7 + R-1; bỏ ba gói nền; dọn `package-lock.json`; build + typecheck | 2 | có | ☐ |
 | S043-4 | `npm test` trên lõi (so số với nền riêng), `selfcheck --strict`, diễn tập CSDL dev | 3 | có | ☐ |
 | S043-5 | Diễn tập bản sao CSDL thật; biên bản | 3 | không | ⛔ cần chủ dự án cấp bản sao ẩn danh |

@@ -31,8 +31,8 @@ Lần đo `npm test` của open-ketoan trên lõi gần nhất (2026-11-29): t�
 
 | Bước | Làm | Cổng đạt |
 |---|---|---|
-| **1. Bắt trôi** | `bat-troi.mjs` tới đúng commit đổi nguồn = 0 tệp; phần trôi còn thì vào lõi trước (bản vá 0.7.x trên nhánh `release/0.7.x` của open-silk) | ma trận khớp tên thiếu 0, lỗi kiểu mới 0 |
-| **2. Đổi nguồn** | codemod `ketoan-0.7.mjs . --ban 0.7.x` (tệp nạp ở 7 điểm vào, kiểu bảng sang khu cách ly, 16 `package.json` trỏ tgz) · sửa E-1…E-7 + **R-1** (`ketoanAuthzPreset()` trước `buildApp` — thiếu là mọi người dùng 403) · bỏ ba gói nền · dọn `package-lock.json` | `npm run build` + typecheck mọi workspace |
+| **1. Bắt trôi** | `bat-troi.mjs` tới đúng commit đổi nguồn = 0 tệp; phần trôi còn thì vào lõi trước (bản vá trên nhánh `release/0.7` của open-silk (0.7.5 đã có: bắt trôi `tax_code`)) | ma trận khớp tên thiếu 0, lỗi kiểu mới 0 |
+| **2. Đổi nguồn** | codemod `ketoan-0.7.mjs . --ban 0.7.5` (hoặc bản 0.7 mới nhất) (tệp nạp ở 7 điểm vào, kiểu bảng sang khu cách ly, 16 `package.json` trỏ tgz) · sửa E-1…E-7 + **R-1** (`ketoanAuthzPreset()` trước `buildApp` — thiếu là mọi người dùng 403) · bỏ ba gói nền · dọn `package-lock.json` | `npm run build` + typecheck mọi workspace |
 | **3. Kiểm** | `npm test` (PostgreSQL) ≥ số test qua trên nền riêng, tệp hỏng mới = 0 · `selfcheck --strict` không phát hiện mới · diễn tập nâng cấp ([open-silk 20](https://github.com/hoanganh8389/open-silk/blob/main/docs/phases/PHASE-004-CORE-DOC-LAP/20-DIEN-TAP-NANG-CAP.md)): bất biến lệch = 0 trên CSDL dev, rồi bản sao CSDL thật | cổng ②, ③ |
 | **4. Dọn đường dẫn** | 53 tệp mã / cấu hình + 21 tài liệu quy trình trỏ thẳng nền riêng ([open-silk 10 §8](https://github.com/hoanganh8389/open-silk/blob/main/docs/phases/PHASE-004-CORE-DOC-LAP/10-BAN-DO-TUONG-THICH-OPEN-KETOAN.md)): Docker, script, CI, `scripts/phan-quyen/tgs-anh-xa.mjs`… | `git grep packages/(platform\|contracts\|module-sdk)` ngoài lịch sử = 0 |
 
@@ -44,5 +44,5 @@ Bước 1–3 một PR (nhánh `feat/phase-043-doi-nguon`, gốc `dev`); bước
 |---|---|
 | Người khác vẫn sửa nền riêng trong lúc làm | bắt trôi lại ngay trước merge (D043-3); sau merge không còn bản sao để sửa |
 | R-1 bị quên ⇒ 403 khắp nơi | test `authz-shadow` + làn chạy thật; kiểm thủ công đăng nhập vai kế toán trưởng trên bản diễn tập |
-| Lõi cần vá trong lúc chuyển | nhánh `release/0.7.x` ở open-silk, bản 0.7.5…; lane T ghi "cần cho đổi nguồn: có/không" ở mỗi PR lõi |
+| Lõi cần vá trong lúc chuyển | nhánh `release/0.7` ở open-silk, bản 0.7.5…; lane T ghi "cần cho đổi nguồn: có/không" ở mỗi PR lõi |
 | Hai bản `fastify` / `kysely` trong cây | `npm ls fastify kysely zod` một bản mỗi gói sau bước 2 |
