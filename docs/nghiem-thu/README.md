@@ -86,6 +86,7 @@ Mức: **đạt** (phần mềm tự giữ, có test / check) · **một phần*
 | [NT-MH-029](mua-hang/NT-MH-029-mh02-cuon-ngang.md) | MH02 / MH16 / MH19 màn nhỏ: tên nhóm không trôi khi cuộn ngang, bỏ nút gợi ý trùng, thanh công cụ gọn | Chờ nghiệm thu |
 | [NT-MH-030](mua-hang/NT-MH-030-gia-mua-bang-0.md) | Giá mua khai bằng 0 có chủ đích: lập / duyệt được đơn đặt, phiếu nhập giá 0; cảnh báo lệch giá không "Infinity%" | Chờ nghiệm thu |
 | [NT-MH-031](mua-hang/NT-MH-031-o-gia-hop-dong-go-0.md) | Bảng giá mua hợp đồng / giá NCC: gõ 0 thì ô hiện 0, không trở lại "chưa thiết lập" | Chờ nghiệm thu |
+| [NT-MH-032](mua-hang/NT-MH-032-thue-tren-dong-gia-mua.md) | Thuế suất trên dòng giá mua (hợp đồng / giá NCC): mã chưa khai thuế bắt buộc chọn, không tự lấy 8%; loại thuế lấy từ danh mục | Chờ nghiệm thu |
 | [NT-HT-001](he-thong/NT-HT-001-so-do-to-chuc.md) | Sơ đồ tổ chức làm gốc: cây 3 cấp, gắn chi nhánh, mua hàng theo cây, bộ lọc cây chi nhánh / kho | Chờ nghiệm thu |
 | [NT-KHO-001](kho/NT-KHO-001-ton-o-chon-hang-theo-kho-xuat.md) | Ô chọn mặt hàng ở phiếu chuyển kho hiện tồn theo kho xuất, ngày phiếu | Đã chốt |
 | [NT-KHO-002](kho/NT-KHO-002-kiem-ke-kho.md) | Kiểm kê kho theo lô / HSD: biên bản kiểm kê → xác minh → quyết định xử lý; chênh lệch vào 1381 / 3381, hàng kém phẩm chất sang kho cách ly, tất toán theo quyết định | Đã chốt |
@@ -117,5 +118,6 @@ Mức: **đạt** (phần mềm tự giữ, có test / check) · **một phần*
 | [NT-DM-018](danh-muc/NT-DM-018-bien-the-chi-ma-cuoi.md) | DM10: mã biến thể chỉ thêm ở cuối mã cha (bỏ ô chữ đầu; mã mới có chữ đầu bị chặn) | Đã chốt |
 | [NT-DM-019](danh-muc/NT-DM-019-ma-nhom-khi-nhap-excel.md) | Nhập mặt hàng từ Excel: bước kiểm tra hiện mã ngành / nhãn / nhóm như DM11 (không hiện mã nội bộ) | Chờ nghiệm thu |
 | [NT-DM-020](danh-muc/NT-DM-020-thoi-han-su-dung.md) | Thời hạn sử dụng của mặt hàng (ngày / tháng 30 ngày / năm 365 ngày, tính từ NSX hoặc ngày nhập): phiếu nhập tự tính hạn dùng | Chờ nghiệm thu |
+| [NT-DM-021](danh-muc/NT-DM-021-thue-gtgt-mat-hang-khong-bat-buoc.md) | Thuế suất GTGT của mặt hàng không bắt buộc; POS không bán mã chưa khai thuế, phiếu bán / mua bắt chọn thuế tay, khuyến mại / phí ship báo lỗi thay vì tính 0% | Chờ nghiệm thu |
 
 Bộ 25 tình huống mua hàng cũ: `docs/kiem-thu/ke-hoach-test-mua-hang.xlsx` và test `apps/api/test/mua-hang-25-tinh-huong.test.ts`.

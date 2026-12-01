@@ -75,3 +75,59 @@ Hai chi nhánh A, B; mỗi chi nhánh một quỹ tiền mặt (111x). Hình th�
 
 ## 9. Lịch sử
 - 30/11/2026 — tạo, Đã chốt theo giao việc của khanhtd; tiếp nối NT-BH-052 (Võ Hoàng nhường các tệp của phần 052).
+- 01/12/2026 — thêm §10 bộ ví dụ thu chi và công cụ `scripts/quy/nap-vi-du-thu-chi.mjs` (khanhtd). <!-- [2026-12-01 11:15 AM khanhtd] NGHIEM-THU — NT-QUY-002 · bộ ví dụ (đóng góp) -->
+
+## 10. Bộ ví dụ test chứng từ ↔ bút toán
+<!-- [2026-12-01 11:15 AM khanhtd] NGHIEM-THU — NT-QUY-002 · bộ ví dụ: 11 chứng từ mẫu nạp qua API vào đơn vị test mới, bảng bấm thử hai chiều (đóng góp) -->
+
+Công cụ `scripts/quy/nap-vi-du-thu-chi.mjs` nạp 11 chứng từ mẫu (kỳ 11/2026) vào một **đơn vị test mới** qua đúng API của giao diện / máy bán, rồi tự kiểm từng ví dụ hiện ở màn nào. Đơn vị đã có chứng từ thì công cụ từ chối: sổ chỉ thêm, không làm sạch để nạp lại (R-REV-11). Muốn chạy lại thì tạo đơn vị mới.
+
+### 10.1 Chạy
+
+```bash
+# 1. Đơn vị test mới (mã chưa có), mật khẩu tự đặt
+SEED_TENANT_CODE=vdquy1 SEED_TENANT_NAME="Ví dụ thu chi" SEED_ADMIN_EMAIL=vd@ketoan.local SEED_ADMIN_PASSWORD='<mật khẩu>' SEED_API_KEY= npm run db:seed
+# 2. API dev (cổng 4100) và giao diện (http://localhost:4180)
+npm run dev
+# 3. Xem trước, nạp, kiểm lại
+node scripts/quy/nap-vi-du-thu-chi.mjs
+VD_TENANT=vdquy1 VD_EMAIL=vd@ketoan.local VD_PASSWORD='<mật khẩu>' VD_CHAY=1 node scripts/quy/nap-vi-du-thu-chi.mjs
+VD_TENANT=vdquy1 VD_EMAIL=vd@ketoan.local VD_PASSWORD='<mật khẩu>' VD_KIEM=1 node scripts/quy/nap-vi-du-thu-chi.mjs
+```
+
+Máy dùng `.env` có `DB_PASSWORD` / `DB_PORT` riêng thì đặt `DATABASE_URL=postgres://ketoan:<DB_PASSWORD>@localhost:<DB_PORT>/ketoan` trước lệnh 1 và 2. Kết quả mong đợi ở cuối: `KẾT QUẢ: ĐẠT — 14 đạt, 0 lệch`.
+
+### 10.2 Các ví dụ
+
+Tài khoản theo gói định khoản mặc định của đơn vị mới (`bizcity.vn-tt99.nen`); 112x là tài khoản ngân hàng của hình thức CK.
+
+| VD | Chứng từ (số) | Bút toán trong sổ | Phải thấy ở |
+|---|---|---|---|
+| VD01 | Bán tiền mặt HD-VD01, 200.000 | Nợ 1311 / Có 51111, 33311 · Nợ 1111 / Có 1311 | ACC51 và Phiếu thu: khung, thu 200.000 |
+| VD02 | Bán chuyển khoản HD-VD02, 300.000 | Nợ 1311 / Có 51111, 33311 · Nợ 112x / Có 1311 | ACC54 và Giấy báo có: khung, tiền vào 300.000 |
+| VD03 | Trả hàng hoàn tiền mặt TH-VD01, 50.000 | Nợ 52131, 33311 / Có 1311 · Nợ 1311 / Có 1111 | ACC51 và Phiếu chi ACC52: khung, chi 50.000 |
+| VD04 | Thu tiền khách PT-VD01 (KH-VD01), 500.000 | Nợ 1111 / Có 1311 | ACC51 và Phiếu thu: khung, thu 500.000 |
+| VD05 | Trả tiền NCC PC-VD01 (NCC-VD01), CK 400.000 | Nợ 3312 / Có 112x | ACC54 và Giấy báo nợ: khung, tiền ra 400.000 |
+| VD06 | Chuyển tiền CT-VD01 quỹ CN01 → quỹ CN02, đã xác nhận, 5.000.000 | CN01: Nợ 11319 / Có 1111 · CN02: Nợ 1111 / Có 11319 | ACC51 lọc CN01: chi 5.000.000; lọc CN02: thu 5.000.000 |
+| VD07 | Nộp tiền mặt vào ngân hàng CT-VD02, 1.000.000 | Nợ 112x / Có 1111 | ACC51: chi 1.000.000 **và** ACC54: tiền vào 1.000.000 (một chứng từ, hai màn) |
+| VD08 | Phiếu thu tay PT26-000001 "VD08 thu khác", 100.000 | Nợ 1111 / Có 7118 | Danh sách chính ACC51 và Phiếu thu (không ở khung) |
+| VD09 | Phiếu chi tay PC26-000001 "VD09 chi phí", 80.000 | Nợ 64231 / Có 1111 | Danh sách chính ACC51 và Phiếu chi ACC52 |
+| VD10 | Bán HD-VD03 120.000 rồi huỷ | Bán + thu tiền, rồi hai bút toán đảo ghi số âm | **Không** hiện ở khung (ròng 0); ACC55 có dòng thu và dòng âm |
+| VD11 | Bán HD-VD04 200.000, sửa thành 250.000 | Bản 1 đảo ghi số âm, bản 2 ghi 250.000 | Khung: thu 250.000; ACC55: 200.000, −200.000, 250.000 |
+
+### 10.3 Bấm thử trên giao diện
+
+Đăng nhập đơn vị `vdquy1`, chọn kỳ 01/11/2026 – 30/11/2026, mọi chi nhánh.
+
+| # | Chiều thử | Làm | Phải thấy |
+|---|---|---|---|
+| 1 | Bút toán → chứng từ | Sổ quỹ tiền mặt ACC55, bấm dòng HD-VD01 | Mở thẳng **đơn bán** HD-VD01; thẻ "Bút toán" có hai bút toán của VD01 |
+| 2 | Bút toán → chứng từ | ACC55, bấm dòng PT26-000001 (VD08) | Mở "Thông tin hạch toán chi tiết"; nút **Chứng từ gốc** mở phiếu thu |
+| 3 | Bút toán → chứng từ | ACC55, bấm dòng CT-VD01 ở CN02 | Mở phiếu chuyển tiền CT-VD01 |
+| 4 | Bút toán đảo → chứng từ | ACC55, bấm dòng −200.000 của HD-VD04 | Mở đơn bán HD-VD04 (đơn bán mở thẳng chứng từ gốc); thẻ "Bút toán" cho xem bút toán bản 1 đã đảo và bản 2 |
+| 4b | Bút toán → lịch sử | Sổ cái bút toán, mở một bút toán của phiếu tay PT26-000001 → **Lịch sử thay đổi** | Các bút toán đã ghi theo phiên bản và nhật ký định khoản của phiếu |
+| 5 | Chứng từ → bút toán | Phiếu chi ACC52, khung "Tiền mặt ra từ chứng từ khác", bấm đúp TH-VD01 | Mở phiếu trả hàng; thẻ "Bút toán" có Nợ 1311 / Có 1111 50.000 |
+| 6 | Đủ một chứng từ ở hai màn | ACC51 thấy CT-VD02 chi 1.000.000; ACC54 thấy CT-VD02 tiền vào 1.000.000 | Cùng một chứng từ, mỗi màn một chiều |
+| 7 | Lọc theo chi nhánh của dòng sổ | ACC51, khung, chi nhánh CN02 | Chỉ CT-VD01, thu 5.000.000 |
+| 8 | Khớp sổ | Cộng Thu − Chi của khung + phiếu tay ở danh sách chính (ACC51), so phát sinh Nợ − Có 111 ở ACC55 cùng kỳ | Bằng nhau, từng chi nhánh |
+| 9 | Đã huỷ không hiện | Khung ACC51 tìm HD-VD03 | Không có; ACC55 vẫn có dòng thu và dòng đảo |

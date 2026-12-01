@@ -7,7 +7,7 @@
 | Mục được giao | Checklist "danh gia lai 28-11" tab Banhang-CTKM **dòng 21** (báo cáo thống kê nhanh dạng BI theo kênh bán hàng) |
 | Ngày tạo | 30/11/2026 |
 | Trạng thái | **Chờ nghiệm thu** (code + test xong 30/11/2026) — đã chốt 30/11/2026 (Hoàng chốt KB1–KB4 theo đề xuất). Các chỗ **"chọn tạm, chờ Hoàng chốt"** ở §5 |
-| Căn cứ | Đề xuất `docs123/docs/module-pos/102-DE-XUAT-BAO-CAO-KHACH-NHOM-KENH-CANH-BAO.md` §3 + "Chốt 30/11, đợt 2"; BH22 Kênh bán hàng (NT-BH-031); BH16 (NT-BH-008); giá vốn tháng + tạm tính của BH24 (NT-BH-068 A3, T5); khách mới toàn hệ thống (NT-BH-071 KH2); phạm vi chi nhánh (NT-BH-055) | (đề xuất — tệp ở nhánh code)
+| Căn cứ | Đề xuất `docs123/docs/module-pos/102-DE-XUAT-BAO-CAO-KHACH-NHOM-KENH-CANH-BAO.md` §3 + "Chốt 30/11, đợt 2"; BH22 Kênh bán hàng (NT-BH-031); BH16 (NT-BH-008); giá vốn tháng + tạm tính của BH24 (NT-BH-068 A3, T5); khách mới toàn hệ thống (NT-BH-071 KH2); phạm vi chi nhánh (NT-BH-055) |
 
 ## 1. Vì sao cần
 
@@ -21,15 +21,15 @@
 |---|---|---|
 | A1 | Action đọc `pos.admin.dashboard` (`GET /api/v1/m/pos/admin/dashboard`, quyền `pos:report` như cũ) thêm tham số: `view` (`overview` mặc định = như cũ; `channels` = bảng điều hành theo kênh), `compare` (`month` mặc định = cùng kỳ tháng trước; `prev` = kỳ liền trước cùng độ dài; `year` = cùng kỳ năm trước), `kind` (`online` / `offline`, trống = mọi kênh). Không thêm action, không đổi bảng | `modules/pos/api/actions/admin-dashboard.ts` |
 | A2 | **Kỳ tối đa 92 ngày** (KB4): kỳ dài hơn → máy chủ trả `VALIDATION_ERROR` (400) câu báo *"Tổng quan bán lẻ xem tối đa 92 ngày một lần (đang chọn N ngày) — thu hẹp kỳ"*; từ ngày sau đến ngày → 400 | `admin-dashboard.ts` |
-| A3 | **Kỳ so sánh** (KB2): cùng kỳ tháng trước = lùi một tháng từng ngày (ngày không có ở tháng trước → ngày cuối tháng; đến ngày là cuối tháng → cuối tháng trước); kỳ liền trước = cùng số ngày, kết thúc hôm trước "từ ngày"; cùng kỳ năm trước = lùi 12 tháng (cùng quy tắc). Mũi tên ↑↓ = (kỳ này − kỳ so) ÷ kỳ so × 100, làm tròn 1 số lẻ; kỳ so = 0 → "mới" (không có %) | `modules/pos/api/domain/channel-dashboard.ts` (`compareRange`, `pctChange`) | (đề xuất — tệp ở nhánh code)
+| A3 | **Kỳ so sánh** (KB2): cùng kỳ tháng trước = lùi một tháng từng ngày (ngày không có ở tháng trước → ngày cuối tháng; đến ngày là cuối tháng → cuối tháng trước); kỳ liền trước = cùng số ngày, kết thúc hôm trước "từ ngày"; cùng kỳ năm trước = lùi 12 tháng (cùng quy tắc). Mũi tên ↑↓ = (kỳ này − kỳ so) ÷ kỳ so × 100, làm tròn 1 số lẻ; kỳ so = 0 → "mới" (không có %) | `modules/pos/api/domain/channel-dashboard.ts` (`compareRange`, `pctChange`) |
 | A4 | `view=overview`: như cũ (chỉ đơn máy bán) + khối `compare` (số đơn, doanh thu, trả hàng, thuần, đơn TB của kỳ so) để thẻ số có mũi tên — gọi lại hàm `adminDashboard` cho kỳ so, không sửa `admin.ts` | `admin-dashboard.ts` |
-| A5 | `view=channels` — gộp **đơn máy bán + phiếu bán / trả BH10, BH11 đã duyệt** (như BH22), mỗi kênh: số đơn, doanh thu (gồm thuế, sau khuyến mại), khuyến mại, trả hàng, **thuần** = doanh thu − trả hàng, **đơn TB** = doanh thu ÷ số đơn, **số khách**, **khách mới**, tỷ trọng thuần, thuần kỳ so + % thay đổi; **doanh thu chưa thuế**, **giá vốn**, **lãi gộp**, **% lãi gộp**, số dòng tạm tính / chưa có giá vốn (KB3). Kèm: thẻ số tổng (thêm **% online** = thuần kênh online ÷ thuần), doanh thu theo ngày tách online / offline, mỗi kênh top 10 mặt hàng + từng cửa hàng | `modules/pos/api/channel-dashboard.ts`, `domain/channel-dashboard.ts` | (đề xuất — tệp ở nhánh code)
-| A6 | **Giá vốn** = SL quy ĐVT nhỏ nhất × **giá vốn bình quân tháng** của cửa hàng (tháng của ngày chứng từ); tháng chưa tính → tháng gần nhất có giá, ghi **"tạm tính"**; không tháng nào → "chưa có giá vốn" (tính 0, đếm dòng). Dùng lại hàm của NT-BH-068 (`costLookup`, đọc giá vốn tháng, tỉ lệ ĐVT phiếu BH10), không viết lại | `modules/pos/api/promo-cost.ts` (mở hai hàm đọc dùng chung), `domain/promo-cost.ts` | (đề xuất — tệp ở nhánh code)
+| A5 | `view=channels` — gộp **đơn máy bán + phiếu bán / trả BH10, BH11 đã duyệt** (như BH22), mỗi kênh: số đơn, doanh thu (gồm thuế, sau khuyến mại), khuyến mại, trả hàng, **thuần** = doanh thu − trả hàng, **đơn TB** = doanh thu ÷ số đơn, **số khách**, **khách mới**, tỷ trọng thuần, thuần kỳ so + % thay đổi; **doanh thu chưa thuế**, **giá vốn**, **lãi gộp**, **% lãi gộp**, số dòng tạm tính / chưa có giá vốn (KB3). Kèm: thẻ số tổng (thêm **% online** = thuần kênh online ÷ thuần), doanh thu theo ngày tách online / offline, mỗi kênh top 10 mặt hàng + từng cửa hàng | `modules/pos/api/channel-dashboard.ts`, `domain/channel-dashboard.ts` |
+| A6 | **Giá vốn** = SL quy ĐVT nhỏ nhất × **giá vốn bình quân tháng** của cửa hàng (tháng của ngày chứng từ); tháng chưa tính → tháng gần nhất có giá, ghi **"tạm tính"**; không tháng nào → "chưa có giá vốn" (tính 0, đếm dòng). Dùng lại hàm của NT-BH-068 (`costLookup`, đọc giá vốn tháng, tỉ lệ ĐVT phiếu BH10), không viết lại | `modules/pos/api/promo-cost.ts` (mở hai hàm đọc dùng chung), `domain/promo-cost.ts` |
 | A7 | Phiếu BH10 trả thêm **tiền chưa thuế của dòng** cho module pos (action đọc `phieu-ban.customer.docs` có sẵn, thêm trường, không đổi trường cũ) — để tính doanh thu chưa thuế của lãi gộp | `modules/phieu-ban/api/store.ts` |
 | W1 | Màn **BH16** hai thẻ: **Tổng quan** (như cũ, thẻ số có mũi tên so kỳ) · **Theo kênh**: hàng thẻ số (Doanh thu thuần, Số đơn, Đơn TB, Số khách, Khách mới, % online, Lãi gộp) có mũi tên; biểu đồ (1) **thanh ngang** thuần theo kênh xếp hạng + tỷ trọng, (2) **cột chồng** doanh thu theo ngày online / offline, (3) **bảng nhiệt** kênh × cửa hàng; bảng kênh (cột ở A5, chú thích rê chuột từng cột, Xuất Excel); bấm kênh → top 10 mặt hàng + từng cửa hàng của kênh. Bảng tham số thêm ô **So với** (3 lựa chọn) và **Loại kênh**. Nút sang **BH24 Chi phí khuyến mại** và **BH22 Kênh bán hàng**. Biểu đồ tự vẽ (CSS), không thêm thư viện | `modules/pos/web/screens/TongQuanPage.tsx` |
 | H1 | Hướng dẫn màn | `docs/huong-dan/pos-tong-quan.md` |
 | A8 | (T6, chốt 30/11) Tổng quan máy bán `pos.report.dashboard` (và `view=overview` của BH16): mỗi dòng `bySaleSource` thêm **`returns`** = tiền hoàn phiếu trả trong kỳ (ngày trả, cửa hàng nhận trả) theo **kênh của đơn gốc**, **`net`** = `total − returns`; trường cũ giữ nguyên. Kênh chỉ có trả trong kỳ vẫn có dòng (0 đơn, thuần âm) | `modules/pos/api/domain/shifts.ts`, `modules/pos/api/shifts.ts`, `modules/pos/api/admin.ts` |
-| P1 | **Máy bán** (open-pos, PR riêng `feat/pos-tong-quan-kenh`): màn Tổng quan shop, khối "Theo nguồn bán" thành **"Theo kênh"**: mỗi kênh **thuần** (doanh thu − trả hàng, khớp BH16 — T6), số đơn, đơn TB, trả hàng, tỷ trọng thuần (thanh ngang), thuần kỳ so + mũi tên; ô **So với** (cùng kỳ tháng trước mặc định / kỳ liền trước / cùng kỳ năm trước). Chỉ shop của vé (`pos.report.dashboard`, gọi thêm một lần cho kỳ so). **Không giá vốn, không lãi gộp** | `tgs_pos/react/src/features/overview/**`, `react/openapi/pos.yaml`, `react/src/api/schema.d.ts` | (đề xuất — tệp ở nhánh code)
+| P1 | **Máy bán** (open-pos, PR riêng `feat/pos-tong-quan-kenh`): màn Tổng quan shop, khối "Theo nguồn bán" thành **"Theo kênh"**: mỗi kênh **thuần** (doanh thu − trả hàng, khớp BH16 — T6), số đơn, đơn TB, trả hàng, tỷ trọng thuần (thanh ngang), thuần kỳ so + mũi tên; ô **So với** (cùng kỳ tháng trước mặc định / kỳ liền trước / cùng kỳ năm trước). Chỉ shop của vé (`pos.report.dashboard`, gọi thêm một lần cho kỳ so). **Không giá vốn, không lãi gộp** | `tgs_pos/react/src/features/overview/**`, `react/openapi/pos.yaml`, `react/src/api/schema.d.ts` |
 
 **Không làm (đợt này):** bảng tổng hợp ban đêm (KB4 — để sau); lọc nhóm / loại khách ở BH16 (đã có ở BH22, NT-BH-071); xem dài hơn 92 ngày "theo tháng"; lọc kênh ở BH24 (nút chỉ mở BH24).
 
@@ -59,7 +59,7 @@ Dữ liệu mẫu (cửa hàng CN01; mặt hàng SUA075 thuế 8 %, giá 216.000
 
 | Ca | Kết quả | Test |
 |---|---|---|
-| Kỳ T−1 01–20, so cùng kỳ tháng trước (T−2 01–20) — thẻ số | doanh thu 864.000 · trả 216.000 · **thuần 648.000** (kỳ so 216.000, **↑ 200 %**) · 3 đơn (kỳ so 1, ↑ 200 %) · đơn TB 288.000 · **2 khách** · **khách mới 1** (K1) · **% online 66,7** · chưa thuế 600.000 · giá vốn 450.000 · **lãi gộp 150.000 (25 %)** | `apps/api/test/nt-bh-075-bang-dieu-hanh-kenh.test.ts` | (đề xuất — tệp ở nhánh code)
+| Kỳ T−1 01–20, so cùng kỳ tháng trước (T−2 01–20) — thẻ số | doanh thu 864.000 · trả 216.000 · **thuần 648.000** (kỳ so 216.000, **↑ 200 %**) · 3 đơn (kỳ so 1, ↑ 200 %) · đơn TB 288.000 · **2 khách** · **khách mới 1** (K1) · **% online 66,7** · chưa thuế 600.000 · giá vốn 450.000 · **lãi gộp 150.000 (25 %)** | `apps/api/test/nt-bh-075-bang-dieu-hanh-kenh.test.ts` |
 | Kênh Gần shop | 1 đơn · 432.000 · trả 216.000 · thuần 216.000 · đơn TB 432.000 · 1 khách · 1 khách mới · chưa thuế 400.000 − 200.000 = 200.000 · giá vốn 2 × 150.000 − 1 × 150.000 = 150.000 · lãi gộp 50.000 (25 %) · kỳ so 216.000 → **0 %** | như trên |
 | Kênh TMĐT-Shopee | 2 đơn · 432.000 · thuần 432.000 · đơn TB 216.000 · 1 khách (khách lẻ không đếm) · 0 khách mới · giá vốn 300.000 · lãi gộp 100.000 (25 %) · kỳ so 0 → **"mới"** (không %) | như trên |
 | Tỷ trọng thuần | Shopee 66,7 % · Gần shop 33,3 % (thanh ngang xếp Shopee trước) | như trên |
@@ -71,9 +71,9 @@ Dữ liệu mẫu (cửa hàng CN01; mặt hàng SUA075 thuế 8 %, giá 216.000
 | Kỳ > 92 ngày | 400 `VALIDATION_ERROR`, câu báo "tối đa 92 ngày" | như trên |
 | `view=overview` | như cũ + `compare`: kỳ so T−2 01–20: 1 đơn · 216.000 | như trên |
 | Thiếu `pos:report` | 403 | như trên |
-| Hàm thuần: kỳ so (cuối tháng, 29–31, năm nhuận), % thay đổi, gộp kênh (đơn máy bán + phiếu BH10, trả hàng theo kênh đơn gốc, khách đếm một lần, giá vốn tạm tính / chưa có) | khớp từng số | `modules/pos/test/bang-dieu-hanh-kenh.test.ts` | (đề xuất — tệp ở nhánh code)
-| Máy bán (máy chủ, T6): CN01 kỳ T−1 01–20 — Gần shop doanh thu 432.000 · trả 216.000 · **thuần 216.000**; Shopee thuần 432.000 | khớp từng số | `apps/api/test/nt-bh-075-bang-dieu-hanh-kenh.test.ts`, `modules/pos/test/bang-dieu-hanh-kenh.test.ts` (Zalo 650.000 − 325.000 = 325.000; kênh chỉ có trả → thuần âm) | (đề xuất — tệp ở nhánh code)
-| Máy bán: kỳ so, % thay đổi, dòng theo kênh (thuần, đơn TB, tỷ trọng thuần, kênh chỉ có ở kỳ so) | khớp từng số | `tgs_pos/react/src/features/overview/overview.test.ts` | (đề xuất — tệp ở nhánh code)
+| Hàm thuần: kỳ so (cuối tháng, 29–31, năm nhuận), % thay đổi, gộp kênh (đơn máy bán + phiếu BH10, trả hàng theo kênh đơn gốc, khách đếm một lần, giá vốn tạm tính / chưa có) | khớp từng số | `modules/pos/test/bang-dieu-hanh-kenh.test.ts` |
+| Máy bán (máy chủ, T6): CN01 kỳ T−1 01–20 — Gần shop doanh thu 432.000 · trả 216.000 · **thuần 216.000**; Shopee thuần 432.000 | khớp từng số | `apps/api/test/nt-bh-075-bang-dieu-hanh-kenh.test.ts`, `modules/pos/test/bang-dieu-hanh-kenh.test.ts` (Zalo 650.000 − 325.000 = 325.000; kênh chỉ có trả → thuần âm) |
+| Máy bán: kỳ so, % thay đổi, dòng theo kênh (thuần, đơn TB, tỷ trọng thuần, kênh chỉ có ở kỳ so) | khớp từng số | `tgs_pos/react/src/features/overview/overview.test.ts` |
 
 ## 5. Chọn tạm, chờ Hoàng chốt
 
@@ -107,7 +107,7 @@ Chạy 30/11/2026, nhánh `feat/nt-bh-075-bang-dieu-hanh-kenh` đã gộp `origi
 | Kiểm | Kết quả |
 |---|---|
 | `modules/pos` vitest (gồm `bang-dieu-hanh-kenh.test.ts`) | 31 tệp · 267 ca đạt (sau T6) |
-| `apps/api/test/nt-bh-075-bang-dieu-hanh-kenh.test.ts` (CSDL test) | 7 / 7 đạt — khớp từng số §4 (thêm ca T6) | (đề xuất — tệp ở nhánh code)
+| `apps/api/test/nt-bh-075-bang-dieu-hanh-kenh.test.ts` (CSDL test) | 7 / 7 đạt — khớp từng số §4 (thêm ca T6) |
 | Test cũ liên quan (NT-BH-007 tổng quan máy bán, 008 BH16, closing, 031 BH22, 068 BH24, 071) | đạt (7 tệp · 52 ca cùng test 075) |
 | `bash scripts/kiem-chuan.sh` | ĐẠT |
 | `npx bizcity module check pos` | ĐẠT |

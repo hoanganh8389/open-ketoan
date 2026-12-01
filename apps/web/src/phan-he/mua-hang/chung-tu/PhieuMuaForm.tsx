@@ -310,6 +310,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
   // [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng theo mã (tra một lần cho các mã trên phiếu; chọn mã thì ghi ngay) → dòng nhập kho tự tính hạn dùng:
   // tính từ NSX thì gõ NSX là có HSD, tính từ ngày nhập thì theo ngày phiếu. Chỉ đổi ô HSD đang trống / đang là số máy tính — sửa tay thì giữ (đóng góp)
   const hsdMa = useRef<Record<string, ShelfLife | null>>({});
+  const thueTay = useRef(new Set<string>()); // [2026-11-30 04:20 PM kiennt] NT-DM-021 — dòng có mã chưa khai thuế: mở ô Thuế suất cả ở đơn đặt (đóng góp)
   const skusDong = [...new Set(v.lines.map((l) => l.sku).filter(Boolean))].sort();
   const hsdQ = useQuery({ queryKey: ['mua-hang', 'lookup-hsd', skusDong.join(',')], enabled: skusDong.length > 0 && v.kind !== 'order', staleTime: 60_000, queryFn: () => purchaseApi.lookupProducts(skusDong) });
   for (const p of hsdQ.data ?? []) if (!(p.sku in hsdMa.current)) hsdMa.current[p.sku] = p.shelfLife ?? null;
@@ -479,9 +480,11 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
       setExtra((x) => ({ prices: [...x.prices.filter((r) => r.sku !== sku), ...sp.rows], units: { ...x.units, ...sp.units } }));
       const us = sp.units[sku] ?? [];
       const unit = (wantUnit && us.find((u) => u.unit.toLowerCase() === wantUnit.toLowerCase())?.unit) || defaultUnitFor(us, sp.rows, v.partnerCode, sku, p.unit);
-      const taxCode = p.taxInCode ?? thueMacDinh(v.docDate);
       const line = v.lines.find((l) => l.lineKey === key);
       const isBuy = (lt ?? line?.lineType) === 'buy';
+      // [2026-11-30 04:20 PM kiennt] NT-DM-021 — hàng mua chưa khai thuế: để trống, chọn tay (không tự lấy 8% / 10%); quà / hàng tặng 0đ giữ mặc định (đóng góp)
+      const taxCode = p.taxInCode ?? (isBuy ? '' : thueMacDinh(v.docDate));
+      if (!p.taxInCode) thueTay.current.add(key);
       const fixed = priceFor(sp.rows, { date: v.docDate, partnerCode: v.partnerCode || undefined, sku, unit, branchCodes: cay.upOf(v.workBranchCode || v.branchCode) }, us);
       const rate = TAX_RATE[taxCode] ?? 0;
       const conv = (price: number, inc: boolean) => (inc === v.priceIncludesVat ? price : inc ? roundPrice(price / (1 + rate / 100)) : roundPrice(price * (1 + rate / 100)));
@@ -547,7 +550,8 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
     const same = v.lines.find((l) => l.sku === p.sku && l.lineType === type && !l.autoGift && (v.kind !== 'exchange' || (l.dir ?? 'in') === 'in') && (!cnTab || branchOfLine(l) === cnTab));
     if (same) { setLine(same.lineKey, { qty: same.qty + 1 }); setSelKey(same.lineKey); return; }
     const key = newKey();
-    setV((x) => ({ ...x, lines: [...x.lines.filter((l) => l.sku), { lineKey: key, sku: p.sku, name: p.name, unit: p.unit, qty: 1, price: 0, taxCode: p.taxInCode ?? thueMacDinh(v.docDate), lineType: type, brandCode: p.brandCode ?? undefined, ...cnMoi(), ...(v.kind === 'exchange' ? { dir: 'in' as const } : {}) }] }));
+    if (!p.taxInCode) thueTay.current.add(key);
+    setV((x) => ({ ...x, lines: [...x.lines.filter((l) => l.sku), { lineKey: key, sku: p.sku, name: p.name, unit: p.unit, qty: 1, price: 0, taxCode: p.taxInCode ?? (type === 'buy' ? '' : thueMacDinh(v.docDate)), lineType: type, brandCode: p.brandCode ?? undefined, ...cnMoi(), ...(v.kind === 'exchange' ? { dir: 'in' as const } : {}) }] }));
     setDirty(true); setSelKey(key);
     void pickSku(key, p.sku, type);
   };
@@ -828,11 +832,14 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
   };
   // Phiếu nhập NGOÀI ĐƠN (không theo đơn đặt nào): ngoại lệ được phép — bắt buộc lý do, đóng dấu khi duyệt, kế toán rà soát riêng.
   const outside = v.kind === 'receipt' && !(v.refIds ?? []).length;
+  // [2026-11-30 04:20 PM kiennt] NT-DM-021 — dòng hàng mua chưa có thuế (mặt hàng chưa khai thuế): phải chọn tay trước khi ghi (đóng góp)
+  const thieuThue = isGoods ? v.lines.flatMap((l, i) => (l.sku && l.lineType === 'buy' && l.qty > 0 && !l.taxCode ? [`${i + 1} (${l.sku})`] : [])) : [];
   const problems = [
     !v.partnerCode && 'Chưa chọn nhà cung cấp',
     !v.branchCode && 'Chưa chọn chi nhánh',
     isGoods && !v.lines.length && 'Chưa có dòng hàng',
     isGoods && v.lines.some((l) => !l.sku || !(l.qty > 0)) && 'Có dòng thiếu mã hoặc số lượng',
+    thieuThue.length > 0 && `Dòng ${thieuThue.join(', ')}: chưa chọn thuế suất — mặt hàng chưa khai thuế ở danh mục, chọn tay ở cột Thuế suất`,
     isGoods && !isGiftDoc && v.kind !== 'exchange' && calc.orderDiscount > calc.gross - calc.lineDiscount && 'Chiết khấu trên đơn lớn hơn tiền hàng',
     isGoods && v.lines.some((l) => l.price < 0 || (l.discountPct ?? 0) < 0 || (l.discountPct ?? 0) > 100 || (l.discountAmt ?? 0) < 0) && 'Đơn giá / chiết khấu không hợp lệ (CK tối đa 100%)',
     isGoods && !isGiftDoc && v.lines.some((l) => l.lineType === 'buy' && l.qty > 0 && !coGia(l)) && (isOrder ? 'Có dòng hàng mua chưa thiết lập giá ở hợp đồng / giá mua của NCC — thiết lập giá rồi lập lại' : 'Có dòng hàng mua chưa nhập đơn giá (hàng tặng thì chọn loại hàng tặng)'),
@@ -1536,7 +1543,7 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                       ['giahdon', co('giahdon') && <th className="num" title="Đơn giá trên hoá đơn NCC (MH22, trước CK), quy cùng loại giá và ĐVT của dòng">Giá hoá đơn</th>],
                       ['ck', co('ck') && <><th className="num" title="Chiết khấu dòng theo %, tối đa 100%. Gõ % thì cột CK (đ) tự tính; để trống cả hai = tự lấy theo chính sách">CK %</th><th className="num" title="Chiết khấu dòng bằng tiền (theo loại giá của phiếu), tối đa bằng tiền hàng của dòng. Gõ tiền thì cột CK % tự tính lại">CK (đ)</th></>],
                       ['ctkm', co('ctkm') && <th title="Chương trình khuyến mại / chiết khấu đang áp vào dòng (theo Bảng khuyến mại của phiếu)">Mã CTKM</th>],
-                      ['thue', co('thue') && <th>Thuế suất</th>],
+                      ['thue', (co('thue') || thieuThue.length > 0) && <th>Thuế suất</th>],
                       ['tien', co('tien') && <th className="num" title="SL × đơn giá chưa thuế − chiết khấu: tiền hàng sau chiết khấu, chưa thuế">Thành tiền chưa thuế (sau CK)</th>],
                       ['vat', co('vat') && <th className="num">Tiền thuế</th>],
                       ['gom', co('gom') && <th className="num" title="Thành tiền chưa thuế + tiền thuế (sau chiết khấu)">Thành tiền (gồm thuế)</th>],
@@ -1689,7 +1696,7 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                             })()}</td>}
                           </>],
                           ['thue', <>
-                            {co('thue') && <td><ChonThue value={l.taxCode} ngay={v.docDate} style={{ width: 92 }} disabled={isOrder} title="Thuế suất GTGT — tự lấy theo danh mục mặt hàng (loại thuế cố định, dùng chung mua / bán)" onChange={(c) => setLine(l.lineKey, { taxCode: c })} /></td>}
+                            {(co('thue') || thieuThue.length > 0) && <td><ChonThue value={l.taxCode} ngay={v.docDate} style={{ width: 92 }} disabled={isOrder && !thueTay.current.has(l.lineKey)} title="Thuế suất GTGT — tự lấy theo danh mục mặt hàng (loại thuế cố định, dùng chung mua / bán)" onChange={(c) => setLine(l.lineKey, { taxCode: c })} /></td>}
                           </>],
                           ['tien', <>
                             {co('tien') && <td className="num">{l.lineType === 'buy' ? fmt0(l.beforeTax) : <span className="muted">tặng</span>}</td>}

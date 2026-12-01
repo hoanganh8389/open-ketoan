@@ -19,7 +19,6 @@ import { purchaseApi, today, vnd, type MhData } from '../du-lieu';
 import { ExcelGuide, type GuideColumn } from '../thanh-phan/ExcelGuide';
 import { NccInfo } from '../thanh-phan/NccInfo';
 import { useHierarchy } from '../ton-max/api';
-import { thueMacDinh } from '@/lib/tradeDocs';
 
 const COLS: GuideColumn[] = [
   { name: 'Mã hàng', required: true, aliases: 'Mã SP, SKU', example: '130181002', note: 'Mã hàng trong danh mục (mã chưa có báo vàng)' },
@@ -89,7 +88,8 @@ export function NhapExcel({ data, partnerCode = '', onClose, onDone }: { data: M
     return { ...l, price: roundPrice(l.price / r), ...(l.discountAmt ? { discountAmt: Math.round(l.discountAmt / r) } : {}) }; }) });
   const docs: PDoc[] = res ? docsFromImport(rows.filter((r) => !r.error), {
     kind, date: today(), partnerCode: partner, branchCode: branch, priceIncludesVat: incVat, policies: data.policies,
-    taxOf: (sku) => cat.get(sku)?.taxInCode ?? thueMacDinh(), nameOf: (sku) => cat.get(sku),
+    // [2026-11-30 04:20 PM kiennt] NT-DM-021 — mã chưa khai thuế: dòng trống thuế, máy chủ báo lỗi dòng (không tự lấy 8% / 10%) (đóng góp)
+    taxOf: (sku) => cat.get(sku)?.taxInCode ?? '', nameOf: (sku) => cat.get(sku),
   }).map(veChuaThue) : [];
   const create = async () => {
     setBusy(true); setErr('');

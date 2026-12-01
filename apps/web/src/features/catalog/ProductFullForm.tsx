@@ -349,7 +349,7 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
     if (k === 'info' && kind === 'variant' && (!v.parentSku || parentErr)) return parentErr || 'Chọn mã cha.';
     if (k === 'info' && skuBad) return skuBad;
     if (k === 'info') return !v.groupCode ? 'Chọn nhóm hàng (tới nhóm cấp 3).' : kind !== 'variant' && (depth.get(v.groupCode) ?? 0) < 3 ? 'Nhóm hàng phải chọn tới cấp 3 (nhóm sản phẩm).' : !v.sku.trim() ? 'Chưa có mã hàng (chọn nhóm là tự sinh).' : skuLetters ? 'Mã hàng chỉ gồm chữ số và chữ cái, không dấu cách.'
-      : !v.name.trim() ? 'Chưa nhập tên hàng.' : tenDai ? 'Tên hàng tối đa 50 ký tự.' : sameName ? `Tên hàng trùng với mã ${sameName.sku}.` : !v.taxOutCode ? 'Chọn thuế suất GTGT.' : '';
+      : !v.name.trim() ? 'Chưa nhập tên hàng.' : tenDai ? 'Tên hàng tối đa 50 ký tự.' : sameName ? `Tên hàng trùng với mã ${sameName.sku}.` : '';
     if (k === 'units') return !baseUnit ? 'Chưa khai đơn vị tính nhỏ nhất (vd Hộp, Lon, Cái).' : v.units.filter((u) => u.unit.trim()).length > 10 ? 'Tối đa 10 đơn vị tính.' : '';
     if (k === 'mua') return nccRows.some((r) => !r.partnerCode) ? 'Còn dòng chưa chọn nhà cung cấp (chọn hoặc bỏ dòng đó).' : '';
     if (k === 'status') return giaThieu;
@@ -485,8 +485,10 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
           <Field truong="barcode" label="Barcode" tip="Nhiều mã cách nhau dấu /"><input className="input mono" value={v.barcode} onChange={(e) => set({ barcode: e.target.value })} /></Field>
           {/* [2026-11-12 Nguyễn Văn Thủy] thẻ Thông tin tối giản: nhóm, mã, tên, barcode, xuất xứ, ảnh, mô tả; ngành / nhãn tự theo nhóm (đóng góp) */}
           {/* [2026-11-12 Nguyễn Văn Thủy] một ô Thuế suất GTGT (%) — đặt cặp mã thuế ra / vào chuẩn; bỏ thẻ Kế toán (đóng góp) */}
+          {/* [2026-11-30 04:20 PM kiennt] NT-DM-021 — thuế suất GTGT không bắt buộc; chưa khai thì nhắc hệ quả (POS chặn, chứng từ chọn tay) (đóng góp) */}
           <Field truong="taxOutCode" label="Thuế suất GTGT (%)">
             <ChonThue value={v.taxOutCode} trong onChange={(c) => pickTax(c)} title="Loại thuế GTGT theo quy định — dùng chung cho bán và mua" />
+            {!v.taxOutCode && <span className="muted" style={{ fontSize: 12 }}>Chưa khai: máy bán POS không bán được mã này; phiếu bán / phiếu mua phải chọn thuế tay trên dòng.</span>}
           </Field>
           <Field label="Trạng thái" tip="Mặt hàng tạo mới mặc định Đang hoạt động. Ngừng hoạt động: không dùng trên chứng từ mới, dữ liệu cũ giữ nguyên">
             {v.isDraft ? <input className="input" readOnly value="Chờ duyệt (còn thiếu thông tin — sửa rồi Ghi là hoạt động)" />
@@ -526,7 +528,7 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
       {isNew && tab === 'status' && <div className="full muted" style={{ fontSize: 12.5, margin: '2px 0 6px' }}>Tích các trạng thái cần. Giá bán ĐVT bán chính ở bảng giá công ty là bắt buộc (trừ hàng Không bán).</div>}
       {(tab === 'prices' || (isNew && tab === 'status')) && <GiaBan units={v.units} prices={v.prices} lists={lists} shown={shownLists} setShown={setShownLists} setPrice={setPrice} onlyCompany={v.isMain} />}
 
-      {isNew && tab === 'mua' && <NccTamBang rows={nccRows} setRows={setNccRows} units={v.units.map((u) => u.unit.trim()).filter(Boolean)} mainUnit={v.units.find((u) => u.isPurchaseDefault)?.unit ?? v.units.find((u) => u.isDefault)?.unit ?? baseUnit} vatLabel={vatRate?.label ?? ''} vatPct={vatRate?.rate ?? 0} />}
+      {isNew && tab === 'mua' && <NccTamBang rows={nccRows} setRows={setNccRows} units={v.units.map((u) => u.unit.trim()).filter(Boolean)} mainUnit={v.units.find((u) => u.isPurchaseDefault)?.unit ?? v.units.find((u) => u.isDefault)?.unit ?? baseUnit} taxCode={v.taxOutCode ?? ''} rateOf={(c) => Number(taxes.find((x) => x.code === c)?.rate ?? 0) || 0} />}
       {tab === 'review' && <XemLai v={v} groupLabel={v.groupCode ? groupPath(v.groupCode) : ''} vatLabel={vatRate?.label ?? v.taxOutCode ?? ''} baseUnit={baseUnit} companyPrice={companyPrice} companyName={companyList?.name} ncc={nccRows} />}
       {extraTabs.filter((t) => t.key === tab).map((t) => <t.Component key={t.key} sku={isNew ? '' : v.sku} name={v.name} units={v.units.map((u) => u.unit.trim()).filter(Boolean)} />)}
 
@@ -667,7 +669,8 @@ function XemLai({ v, groupLabel, vatLabel, baseUnit, companyPrice, companyName, 
 // [2026-11-12 Nguyễn Văn Thủy] bước Mua hàng khi thêm mặt hàng: nhà cung cấp + giá mua khai trước, ghi cùng mặt hàng (đóng góp)
 // [2026-11-15 Nguyễn Văn Thủy] giá mua nhập theo chưa thuế HOẶC gồm thuế (NCC báo giá kiểu nào nhập kiểu đó); lưu đúng ô đã nhập (đóng góp)
 // [2026-11-30 12:30 AM Nguyễn Văn Thủy] HD — GĐ11: giá mua một nguồn — NCC có hợp đồng đang hiệu lực thì giá tự gắn hợp đồng (mã tự vào hàng hoá hợp đồng); undefined = chưa chọn (tự lấy) (đóng góp)
-export interface NccTam { partnerCode: string; unit: string; price: number | null; incVat: boolean; validFrom: string; nccSku: string; contractCode?: string }
+// [2026-11-30 04:20 PM kiennt] NT-DM-021 — thuế % của dòng giá mua: mặc định theo bước 1, đổi được từng dòng (chỉ để quy chưa thuế ↔ gồm thuế; giá lưu đúng ô đã nhập); undefined = theo bước 1 (đóng góp)
+export interface NccTam { partnerCode: string; unit: string; price: number | null; incVat: boolean; validFrom: string; nccSku: string; contractCode?: string; taxCode?: string }
 type HdNcc = { code: string; type: string; status: string; name: string; endDate: string | null };
 function HopDongNcc({ r, onChange }: { r: NccTam; onChange: (code: string) => void }) {
   const q = useQuery({ queryKey: ['mua-hang', 'contracts', r.partnerCode, 'purchase'], enabled: Boolean(r.partnerCode), staleTime: 60_000, queryFn: () => api.get<HdNcc[]>('/api/v1/purchase/contracts', { partnerCode: r.partnerCode, type: 'purchase' }) });
@@ -682,11 +685,13 @@ function HopDongNcc({ r, onChange }: { r: NccTam; onChange: (code: string) => vo
     </select>
   );
 }
-function NccTamBang({ rows, setRows, units, mainUnit, vatLabel, vatPct }: { rows: NccTam[]; setRows: (f: (r: NccTam[]) => NccTam[]) => void; units: string[]; mainUnit: string; vatLabel: string; vatPct: number }) {
-  const k = 1 + (vatPct || 0) / 100;
+function NccTamBang({ rows, setRows, units, mainUnit, taxCode, rateOf }: { rows: NccTam[]; setRows: (f: (r: NccTam[]) => NccTam[]) => void; units: string[]; mainUnit: string; taxCode: string; rateOf: (code: string) => number }) {
+  const thue = (r: NccTam) => r.taxCode ?? taxCode;
+  const k = (r: NccTam) => 1 + rateOf(thue(r)) / 100;
   const r2 = (n: number) => Math.round(n * 100) / 100;
-  const net = (r: NccTam) => (r.price === null ? null : r.incVat ? r2(r.price / k) : r.price);
-  const gross = (r: NccTam) => (r.price === null ? null : r.incVat ? r.price : r2(r.price * k));
+  // Chưa có thuế: ô tự tính để trống (không quy theo 0%)
+  const net = (r: NccTam) => (r.price === null ? null : !r.incVat ? r.price : thue(r) ? r2(r.price / k(r)) : null);
+  const gross = (r: NccTam) => (r.price === null ? null : r.incVat ? r.price : thue(r) ? r2(r.price * k(r)) : null);
   const today = new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);
   const set = (i: number, p: Partial<NccTam>) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...p } : r)));
   const add = () => setRows((rs) => [...rs, { partnerCode: '', unit: mainUnit || units[0] || '', price: null, incVat: false, validFrom: today, nccSku: '' }]);
@@ -694,18 +699,18 @@ function NccTamBang({ rows, setRows, units, mainUnit, vatLabel, vatPct }: { rows
     <div className="full">
       <div className="row" style={{ gap: 8, alignItems: 'center', marginBottom: 8 }}>
         <button type="button" className="btn btn-sm btn-primary" onClick={add}>+ Thêm nhà cung cấp</button>
-        <span className="muted" style={{ fontSize: 12.5 }}>Nhà cung cấp nào bán mã này, giá mua theo ĐVT — nhập ô <b>chưa thuế</b> hoặc <b>gồm thuế</b>, ô kia tự tính{vatLabel ? ` (thuế ${vatLabel})` : ''}. NCC có hợp đồng đang hiệu lực thì giá tự gắn hợp đồng. Không bắt buộc — khai sau ở thẻ Mua hàng cũng được.</span>
+        <span className="muted" style={{ fontSize: 12.5 }}>Nhà cung cấp nào bán mã này, giá mua theo ĐVT — nhập ô <b>chưa thuế</b> hoặc <b>gồm thuế</b>, ô kia tự tính theo cột <b>Thuế %</b> (mặc định theo bước 1, đổi được từng dòng). NCC có hợp đồng đang hiệu lực thì giá tự gắn hợp đồng. Không bắt buộc — khai sau ở thẻ Mua hàng cũng được.</span>
       </div>
       {rows.length > 0 && (
         <table className="mh-mini ncc-tam">
-          <thead><tr><th>Nhà cung cấp (*)</th><th style={{ width: 130 }}>ĐVT</th><th className="num" style={{ width: 160 }} title="Giá mua theo ĐVT, chưa thuế — nhập ô này thì ô gồm thuế tự tính">Giá mua chưa thuế</th><th className="num" style={{ width: 90 }} title={`Thuế suất GTGT đầu vào đã chọn ở bước Thông tin chung${vatLabel ? ` (${vatLabel})` : ''} — đổi ở bước 1`}>Thuế %</th><th className="num" style={{ width: 160 }} title={`Giá mua theo ĐVT, gồm thuế${vatPct ? ` ${vatPct}%` : ''} — NCC báo giá gồm thuế thì nhập ô này`}>Giá mua gồm thuế</th><th style={{ width: 230 }} title="Hợp đồng của NCC mà giá này thuộc về — tự chọn hợp đồng đang hiệu lực">Hợp đồng</th><th style={{ width: 150 }}>Hiệu lực từ</th><th style={{ width: 50 }} /></tr></thead>
+          <thead><tr><th>Nhà cung cấp (*)</th><th style={{ width: 130 }}>ĐVT</th><th className="num" style={{ width: 160 }} title="Giá mua theo ĐVT, chưa thuế — nhập ô này thì ô gồm thuế tự tính">Giá mua chưa thuế</th><th style={{ width: 120 }} title="Mặc định theo thuế suất ở bước Thông tin chung — đổi được từng dòng; dùng để quy giá chưa thuế ↔ gồm thuế">Thuế %</th><th className="num" style={{ width: 160 }} title="Giá mua theo ĐVT, gồm thuế — NCC báo giá gồm thuế thì nhập ô này">Giá mua gồm thuế</th><th style={{ width: 230 }} title="Hợp đồng của NCC mà giá này thuộc về — tự chọn hợp đồng đang hiệu lực">Hợp đồng</th><th style={{ width: 150 }}>Hiệu lực từ</th><th style={{ width: 50 }} /></tr></thead>
           <tbody>{rows.map((r, i) => (
             <tr key={i}>
               <td>{/* [2026-11-17 07:33 PM kiennt] NT-DM-002 L07 — chỉ gợi ý NCC đang giao dịch (đóng góp) */}<PartnerPicker activeOnly kind="supplier" value={r.partnerCode} onChange={(c) => set(i, { partnerCode: c, contractCode: undefined })} placeholder="Gõ mã, tên hoặc MST nhà cung cấp" addKind="supplier" /></td>
               <td><select className="select input" value={r.unit} onChange={(e) => set(i, { unit: e.target.value })}>{units.map((u) => <option key={u} value={u}>{u}</option>)}</select></td>
               <td><NumInput value={net(r)} onChange={(n) => set(i, { price: n, incVat: false })} /></td>
               {/* [2026-11-15 Nguyễn Văn Thủy] hiện thuế suất đã chọn ở đầu để thấy giá gồm thuế tính theo bao nhiêu % (đóng góp) */}
-              <td className="num" title={vatLabel || 'Chưa chọn thuế suất ở bước 1'}>{vatPct ? `${vatPct}%` : <span className="muted">0%</span>}</td>
+              <td><ChonThue value={thue(r) || null} trong onChange={(c) => set(i, { taxCode: c })} title={thue(r) ? (r.taxCode === undefined ? 'Theo thuế suất ở bước 1 — đổi được' : 'Đã đổi riêng cho dòng này') : 'Chưa có thuế suất — chọn để tự tính ô còn lại'} /></td>
               <td><NumInput value={gross(r)} onChange={(n) => set(i, { price: n, incVat: true })} /></td>
               <td><HopDongNcc r={r} onChange={(c) => set(i, { contractCode: c })} /></td>
               <td><input className="input" type="date" value={r.validFrom} onChange={(e) => set(i, { validFrom: e.target.value })} /></td>

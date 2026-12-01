@@ -8,7 +8,7 @@
 | Mục được giao | Checklist 28/11 tab Banhang-CTKM **dòng 51** (báo cáo cảnh báo cửa hàng bất thường: doanh thu giảm, tồn âm, tồn cao, hàng chậm bán, chi phí phát sinh cao…) |
 | Ngày tạo | 30/11/2026 |
 | Trạng thái | **Chờ nghiệm thu — theo chốt 30/11/2026** (Hoàng: CB1–CB7 "chốt đợt 4"; chốt thêm 30/11: vượt tồn max đọc qua API Mua hàng trên màn, bỏ ô hoá đơn chưa gửi thuế, giữ mặc định ngưỡng — §5b). Các chỗ **"chọn tạm, chờ Hoàng chốt"** ở §5, phần **chờ chủ repo** ở §6 |
-| Căn cứ | Đề xuất `docs123/docs/module-pos/102-DE-XUAT-BAO-CAO-KHACH-NHOM-KENH-CANH-BAO.md` §4, §7 (chốt 30/11 đợt 4); NT-BH-007 / 014 (ca, chênh lệch két); NT-BH-057 (đơn QR chưa nhận tiền); NT-BH-055 (phạm vi shop); NT-BH-068 (chi phí khuyến mại); MH08 lô / hạn dùng | (đề xuất — tệp ở nhánh code)
+| Căn cứ | Đề xuất `docs123/docs/module-pos/102-DE-XUAT-BAO-CAO-KHACH-NHOM-KENH-CANH-BAO.md` §4, §7 (chốt 30/11 đợt 4); NT-BH-007 / 014 (ca, chênh lệch két); NT-BH-057 (đơn QR chưa nhận tiền); NT-BH-055 (phạm vi shop); NT-BH-068 (chi phí khuyến mại); MH08 lô / hạn dùng |
 
 ## 1. Vì sao cần
 
@@ -18,8 +18,8 @@ Các mảnh cảnh báo đang nằm rải rác: doanh thu theo cửa hàng ở B
 
 | # | Việc | Chỗ |
 |---|---|---|
-| A1 | Màn **BH26 Cảnh báo cửa hàng** (`/app/pos/canh-bao`, quyền `pos:report`): lọc kỳ (mặc định **30 ngày gần nhất**, tối đa 92 ngày — CB7), cửa hàng, mức (đỏ / vàng), loại. **Mỗi cửa hàng một dòng, mỗi loại một ô** tô **đỏ / vàng / xanh**; cột cuối **Điểm rủi ro** = số ô đỏ × 2 + số ô vàng, xếp shop đáng lo lên đầu. Tính khi mở màn (không chạy nền) | `web/screens/CanhBaoPage.tsx`, action `pos.report.store-alerts` (`GET /reports/store-alerts`) | (đề xuất — tệp ở nhánh code)
-| A2 | **Doanh thu giảm**: doanh thu thuần (bán − trả, gồm thuế; đơn máy bán hoàn tất + phiếu BH10 / BH11 đã duyệt) kỳ này so **cùng kỳ tháng trước**; giảm ≥ 15 % vàng, ≥ 30 % đỏ. Kỳ so = 0 → xanh, ghi "chưa có kỳ so". Chi tiết: **theo kênh** và **theo nhóm hàng** (kỳ này, kỳ so, % thay đổi) | `store-alerts.ts`, `domain/store-alerts.ts` | (đề xuất — tệp ở nhánh code)
+| A1 | Màn **BH26 Cảnh báo cửa hàng** (`/app/pos/canh-bao`, quyền `pos:report`): lọc kỳ (mặc định **30 ngày gần nhất**, tối đa 92 ngày — CB7), cửa hàng, mức (đỏ / vàng), loại. **Mỗi cửa hàng một dòng, mỗi loại một ô** tô **đỏ / vàng / xanh**; cột cuối **Điểm rủi ro** = số ô đỏ × 2 + số ô vàng, xếp shop đáng lo lên đầu. Tính khi mở màn (không chạy nền) | `web/screens/CanhBaoPage.tsx`, action `pos.report.store-alerts` (`GET /reports/store-alerts`) |
+| A2 | **Doanh thu giảm**: doanh thu thuần (bán − trả, gồm thuế; đơn máy bán hoàn tất + phiếu BH10 / BH11 đã duyệt) kỳ này so **cùng kỳ tháng trước**; giảm ≥ 15 % vàng, ≥ 30 % đỏ. Kỳ so = 0 → xanh, ghi "chưa có kỳ so". Chi tiết: **theo kênh** và **theo nhóm hàng** (kỳ này, kỳ so, % thay đổi) | `store-alerts.ts`, `domain/store-alerts.ts` |
 | A3 | **Tồn âm**: mặt hàng có tồn < 0 ở bất kỳ kho nào của cửa hàng (sổ kho Core, `bizcity_read.stock_on_hand`) → đỏ. Chi tiết: mã, tên, kho, SL âm | như trên |
 | A4 | **Tồn cao** (CB3, chốt 30/11 câu 1): mã **có tồn max** (MH16, ghi khi duyệt phiếu đăng ký MH17) xét **vượt max**: % vượt = (tồn − max) ÷ max, **> 0 %** vàng, **> 100 %** (tồn hơn gấp đôi max) đỏ — màn đọc tồn + max theo kho qua API Mua hàng có sẵn `GET /api/v1/purchase/stock-on-hand` (cùng bảng `stock_levels` với MH16 `GET /api/v1/stock/levels`), người thiếu quyền xem Tồn kho thấy "—" và ô chỉ xét số ngày. Mã **chưa có max**: mặt hàng có bán trong kỳ, **số ngày bán đủ** = tồn ÷ bán bình quân / ngày **> 60** vàng, **> 120** đỏ. Ô ghi "N mã · vượt max M". Chi tiết: bảng **Vượt tồn max** (mã, kho, tồn, max, vượt N, % vượt) + bảng mã chưa có max (tồn, đã bán, bán / ngày, đủ bán, giá trị theo **giá bán**) | `store-alerts.ts` (`highItems`), `CanhBaoPage.tsx` |
 | A5 | **Chậm bán**: tồn > 0 mà **không bán** ≥ 30 ngày (vàng) / ≥ 60 ngày (đỏ) tính tới cuối kỳ (máy bán + BH10). Chi tiết: mã, tồn, ngày bán cuối (trống = chưa bán trong 60 ngày gần nhất), số ngày, giá trị theo giá bán | như trên |
@@ -27,7 +27,7 @@ Các mảnh cảnh báo đang nằm rải rác: doanh thu theo cửa hàng ở B
 | A7 | **Lô cận date**: lô còn tồn ở cửa hàng, hạn dùng còn ≤ 60 ngày vàng, ≤ 30 ngày (hoặc đã hết hạn) đỏ. Lấy từ **Tồn theo lô / hạn dùng** của Mua hàng (MH08, `GET /api/v1/purchase/lots`) ngay trên màn; người xem thiếu quyền xem lô / hạn dùng → ô "—" kèm lời nhắc. Chi tiết: mã, lô, HSD, còn (ngày), SL | `CanhBaoPage.tsx` |
 | A8 | **Trả hàng nhiều**: tiền trả ÷ tiền bán (gồm thuế) ≥ 5 % vàng, ≥ 10 % đỏ. Chi tiết: từng phiếu trả (máy bán / BH11) — ngày, số, đơn gốc, tiền, lý do | `store-alerts.ts` |
 | A9 | **Nhóm vận hành** (CB1): **Lệch két** — tổng chênh lệch tuyệt đối của các ca chốt trong kỳ có lệch vượt mức nhắc của Sổ ca (BH17 ①): có ca lệch vàng, tổng ≥ 500.000 đỏ; chi tiết từng ca. **Đơn QR chưa nhận tiền** (NT-BH-057): đơn máy bán còn chờ tiền QR tới cuối kỳ: ≥ 1 vàng, ≥ 3 đỏ. **Ca chưa chốt**: ca mở từ hôm trước chưa chốt → đỏ | như trên |
-| A10 | **Ngưỡng** (CB2): khối ⑥ ở BH17 — **một bộ chung** + **sửa riêng từng cửa hàng** (ô để trống = theo chung). Khoá `bizcity.pos.alert_thresholds` (mảng `"<chỉ tiêu>=<số>"` chung, `"<cửa hàng>:<chỉ tiêu>=<số>"` riêng); ngưỡng 0 = tắt mức đó; ghi qua đường cấu hình chung (`settings:write`, có lịch sử). Ngưỡng đang dùng của từng cửa hàng hiện trong ô chú thích ở BH26 | `settings.registry.json`, `web/screens/CanhBaoCaiDat.tsx`, `CaiDatPage.tsx` | (đề xuất — tệp ở nhánh code)
+| A10 | **Ngưỡng** (CB2): khối ⑥ ở BH17 — **một bộ chung** + **sửa riêng từng cửa hàng** (ô để trống = theo chung). Khoá `bizcity.pos.alert_thresholds` (mảng `"<chỉ tiêu>=<số>"` chung, `"<cửa hàng>:<chỉ tiêu>=<số>"` riêng); ngưỡng 0 = tắt mức đó; ghi qua đường cấu hình chung (`settings:write`, có lịch sử). Ngưỡng đang dùng của từng cửa hàng hiện trong ô chú thích ở BH26 | `settings.registry.json`, `web/screens/CanhBaoCaiDat.tsx`, `CaiDatPage.tsx` |
 | A11 | Người được gán vai trò theo **chi nhánh** chỉ thấy cửa hàng trong phạm vi (NT-BH-055). Không có `pos:report` → 403 | action |
 
 **Không làm (đợt này):**
@@ -45,7 +45,7 @@ Các mảnh cảnh báo đang nằm rải rác: doanh thu theo cửa hàng ở B
 5. BH17 ⑥: chung giữ mặc định; riêng **CN02** đặt `revenue_drop_yellow = 5`.
 6. Mở BH26, bấm từng ô xem chi tiết; đổi lọc mức "Chỉ đỏ".
 
-## 4. Số liệu mong đợi (test `apps/api/test/nt-bh-076-canh-bao-cua-hang.test.ts`, `modules/pos/test/canh-bao-cua-hang.test.ts`) (đề xuất — tệp ở nhánh code)
+## 4. Số liệu mong đợi (test `apps/api/test/nt-bh-076-canh-bao-cua-hang.test.ts`, `modules/pos/test/canh-bao-cua-hang.test.ts`)
 
 | Ca | Kết quả |
 |---|---|
@@ -101,7 +101,7 @@ Các mảnh cảnh báo đang nằm rải rác: doanh thu theo cửa hàng ở B
 | `node scripts/moi-truong-dev.mjs --truoc-khi-day` (selfcheck so `origin/main`) | 0 đỏ mới do nhánh; còn R-FLOW-1 (dòng giữ chỗ CLAIMS — PR tài liệu riêng) |
 | Typecheck tệp của nhánh (`modules/pos` api + web, `apps/api`) | không lỗi (web còn 1 lỗi có sẵn ở `PolicyForm.tsx`, không do nhánh) |
 
-Thử bằng giao diện (docker local, kỳ mặc định 01–30/11, kỳ so 01–31/10): báo cáo `docs123/docs/module-pos/108-KET-QUA-THU-076.md`, ảnh `scratchpad/e2e-076`. (đề xuất — tệp ở nhánh code)
+Thử bằng giao diện (docker local, kỳ mặc định 01–30/11, kỳ so 01–31/10): báo cáo `docs123/docs/module-pos/108-KET-QUA-THU-076.md`, ảnh `scratchpad/e2e-076`.
 
 | Ca | Phần mềm | Tính tay |
 |---|---|---|

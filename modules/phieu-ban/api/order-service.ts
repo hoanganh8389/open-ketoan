@@ -724,7 +724,11 @@ export async function setShipmentStatus(ctx: ActionContext, id: string, shipment
         if (!item) {
           throw Errors.validation(`Mã dịch vụ phí ship ${cfg.feeSku} (BH17) không có trong danh mục / đã ngừng / không bán — khai lại ở Cài đặt bán hàng`, { reason: 'PHIEU_BAN_NO_SHIP_FEE_ITEM', sku: cfg.feeSku });
         }
-        const rate = item.taxCode ? (await taxRates(tx)).get(item.taxCode) ?? 0 : 0;
+        // [2026-11-30 04:20 PM kiennt] NT-DM-021 — mã phí ship chưa khai thuế: báo lỗi, không tách thuế theo 0% (đóng góp)
+        const rate = item.taxCode ? (await taxRates(tx)).get(item.taxCode) : undefined;
+        if (rate === undefined) {
+          throw Errors.validation(`Mã dịch vụ phí ship ${cfg.feeSku} chưa khai thuế suất GTGT — khai ở Danh mục mặt hàng`, { reason: 'PHIEU_BAN_SHIP_FEE_NO_TAX', sku: cfg.feeSku });
+        }
         extra.push({ lineKey: SHIP_LINE_KEY, sku: cfg.feeSku, name: item.name || 'Phí ship', qty: 1, unitPrice: feeBeforeTax(fee, rate) } as DocInput['lines'][number]);
       }
       const payments: NonNullable<DocInput['payments']> = [];
@@ -871,16 +875,22 @@ async function posLinesOf(ctx: ActionContext, input: CopyInput): Promise<PosLine
  * dòng quà 0đ. Core không trả lời (thiếu quyền, chưa có chính sách) → không áp, báo `promoSkipped`.
  */
 // [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067 (C2): gửi kênh của đơn (mã + loại) — chương trình theo kênh bán (NT-BH-065) áp đúng kênh (đóng góp)
-async function promoFor(ctx: ActionContext, branch: string, date: string, lines: { lineKey: string; sku: string; qty: number }[], chan?: { code: string; kind: 'online' | 'offline' | null }) {
+async function promoFor(ctx: ActionContext, branch: string, date: string, lines: { lineKey: string; sku: string; qty: number; taxCode?: string }[], chan?: { code: string; kind: 'online' | 'offline' | null }) {
   const none = { discounts: new Map<string, { discount: number; ref: { key: string; version: number; line: 'discount' } }>(), gifts: [] as Evaluated['gifts'], policyRefs: [] as { key: string; version: number; hash: string }[] };
   if (!lines.length) return { ...none, skipped: null as string | null };
   const info = await ctx.data.module(async (tx) => ({
     prices: await branchPriceRatios(tx, branch, lines.map((l) => l.sku)), catalog: await catalogFor(tx, lines.map((l) => l.sku)), rates: await taxRates(tx),
   }));
-  const rateOf = (sku: string) => info.rates.get(info.catalog.get(sku)?.taxCode ?? '') ?? 0;
+  // [2026-11-30 04:20 PM kiennt] NT-DM-021 — thuế theo dòng (chọn tay) rồi tới mặt hàng; chưa có thuế thì báo lỗi, không quy giá theo 0% (đóng góp)
+  const taxOf = (l: { sku: string; taxCode?: string }) => l.taxCode || info.catalog.get(l.sku)?.taxCode || '';
+  const thieu = [...new Set(lines.filter((l) => info.prices.has(l.sku) && !info.rates.has(taxOf(l))).map((l) => l.sku))];
+  if (thieu.length) {
+    throw Errors.validation(`Mã ${thieu.join(', ')} chưa khai thuế suất GTGT — khai ở Danh mục mặt hàng trước khi áp khuyến mại`, { reason: 'PHIEU_BAN_PROMO_NO_TAX', skus: thieu });
+  }
+  const rateByKey = new Map(lines.map((l) => [l.lineKey, info.rates.get(taxOf(l)) ?? 0]));
   const evalLines = lines.filter((l) => info.prices.has(l.sku)).map((l) => {
     const p = info.prices.get(l.sku)!;
-    return { lineKey: l.lineKey, sku: l.sku, qty: r4(l.qty * p.ratio), price: p.price * (1 + rateOf(l.sku) / 100) / p.ratio };
+    return { lineKey: l.lineKey, sku: l.sku, qty: r4(l.qty * p.ratio), price: p.price * (1 + rateByKey.get(l.lineKey)! / 100) / p.ratio };
   });
   if (!evalLines.length) return { ...none, skipped: null };
   let ev: Evaluated;
@@ -892,9 +902,8 @@ async function promoFor(ctx: ActionContext, branch: string, date: string, lines:
   }
   const discounts = new Map<string, { discount: number; ref: { key: string; version: number; line: 'discount' } }>();
   for (const d of ev.discounts ?? []) {
-    const sku = lines.find((l) => l.lineKey === d.lineKey)?.sku ?? '';
     const cur = discounts.get(d.lineKey);
-    const add = roundMoney(d.amount / (1 + rateOf(sku) / 100));
+    const add = roundMoney(d.amount / (1 + (rateByKey.get(d.lineKey) ?? 0) / 100));
     discounts.set(d.lineKey, { discount: roundMoney((cur?.discount ?? 0) + add), ref: cur?.ref ?? d.policyRef });
   }
   const gifts = ev.gifts ?? [];

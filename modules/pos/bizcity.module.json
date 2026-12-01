@@ -212,7 +212,8 @@
     "pos.report.by-category",
     "pos.report.daily",
     "pos.report.promo-cost",
-    "pos.report.gift-settlement"
+    "pos.report.gift-settlement",
+    "pos.report.store-alerts"
   ],
   "ledger": {
     "submits": [
@@ -276,6 +277,8 @@
     "bizcity.pos.delivery_stale_days",
     "bizcity.pos.return_days_by_shop",
     "bizcity.pos.return_cross_shop",
-    "bizcity.pos.return_cross_shop_off_shops"
+    "bizcity.pos.return_cross_shop_off_shops",
+    "bizcity.pos.alert_thresholds",
+    "bizcity.pos.alert_cost_accounts"
   ]
 }
