@@ -12,7 +12,7 @@ import { useCayDonVi } from '@/lib/cayDonVi';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { FileUp, Pencil, Plus } from 'lucide-react';
-import { TAX_RATE, defaultUnitFor, ratioOf, readTable, supplierItemsOf, type ProductUnit, type SupplierProduct } from '@bizcity/mua-hang-domain';
+import { defaultUnitFor, ratioOf, readTable, supplierItemsOf, type ProductUnit, type SupplierProduct } from '@bizcity/mua-hang-domain';
 import { Modal, NumInput } from '@/components/ui';
 import { price as donGia, roundPrice } from '@/lib/format';
 import { PartnerPicker } from '@/components/pickers';
@@ -22,7 +22,7 @@ import { ChonMatHang } from './ChonMatHang';
 import { ExcelGuide, type GuideColumn } from './ExcelGuide';
 import { ProductEditor } from '../../../features/catalog/ProductsPage';
 import { NccInfo } from './NccInfo';
-import { thueMacDinh } from '@/lib/tradeDocs';
+import { ChonThue, nhanLoai, useLoaiThue } from '@/lib/thueGtgt';
 
 type Row = SupplierProduct & { key: string; dirty?: boolean; fromHistory?: boolean; lastText?: string };
 const dmy = (iso?: string) => (iso ? iso.slice(0, 10).split('-').reverse().join('/') : '');
@@ -138,11 +138,14 @@ Không cần thêm dòng (chỉ thêm khi đổi giá theo đợt). Vẫn lưu =
 ${[...new Set(overlap)].slice(0, 8).join('\n')}
 
 Trong khoảng chồng, đơn / phiếu lấy dòng có "Hiệu lực từ" muộn hơn (cùng ngày bắt đầu: dòng khai sau). Vẫn lưu?`)) return;
+    // NT-MH-032: dòng chưa có thuế (mã chưa khai thuế ở danh mục, chưa chọn trên dòng) → không lưu
+    const thieuThue = list.filter((x) => !thueDong(x) || !loaiCuaDong(x));
+    if (thieuThue.length) { setMsg({ ok: false, text: thieuThue.slice(0, 5).map((x) => `Mã ${x.sku} (${x.unit}): ${thueDong(x) ? `thuế suất ${thueDong(x)} không có trong danh mục loại thuế` : 'chưa chọn thuế suất — mặt hàng chưa khai thuế ở danh mục, chọn ở cột Thuế'}`).join('; ') }); return; }
     if (!byPartner && list.some((x) => !x.partnerCode)) { setMsg({ ok: false, text: 'Chọn nhà cung cấp cho mọi dòng (giá chung của sản phẩm khai ở khối "Giá mua tham khảo")' }); return; }
     setBusy(true); setMsg(null);
     try {
       // [2026-11-25 Nguyễn Văn Thủy] giá CHƯA THUẾ là chuẩn ở mọi khai báo / phiếu / báo cáo (đối chiếu, chênh lệch theo một chuẩn); gồm thuế chỉ là quy đổi phụ (đóng góp)
-      const r = await purchaseApi.saveSupplierProducts(list.map((x) => ({ id: x.id, partnerCode: x.partnerCode || null, sku: x.sku, unit: x.unit, isDefaultUnit: Boolean(x.isDefaultUnit), nccSku: x.nccSku ?? '', nccName: x.nccName ?? '', price: priceAs(x, false), priceIncludesVat: false, warnPct: x.warnPct, validFrom: x.validFrom || undefined, validTo: x.validTo || undefined, note: x.note ?? '', isActive: x.isActive, contractCode: x.contractCode ?? '', branchCode: x.branchCode ?? '' })));
+      const r = await purchaseApi.saveSupplierProducts(list.map((x) => ({ id: x.id, partnerCode: x.partnerCode || null, sku: x.sku, unit: x.unit, isDefaultUnit: Boolean(x.isDefaultUnit), nccSku: x.nccSku ?? '', nccName: x.nccName ?? '', price: priceAs(x, false), priceIncludesVat: false, warnPct: x.warnPct, validFrom: x.validFrom || undefined, validTo: x.validTo || undefined, note: x.note ?? '', isActive: x.isActive, contractCode: x.contractCode ?? '', branchCode: x.branchCode ?? '', taxCode: thueDong(x) })));
       setMsg({ ok: true, text: `Đã lưu: thêm ${r.added}, cập nhật ${r.updated} dòng.` });
       await q.refetch(); onChanged?.(); setEdit(false);
     } catch (e) { setMsg({ ok: false, text: errorText(e) }); } finally { setBusy(false); }
@@ -160,10 +163,18 @@ Trong khoảng chồng, đơn / phiếu lấy dòng có "Hiệu lực từ" mu�
   const active = rows;
   const skus = [...new Set(active.map((r) => r.sku))];
   const cat = useQuery({ queryKey: ['mua-hang', 'lookup', skus.join(',')], queryFn: () => purchaseApi.lookupProducts(skus), enabled: skus.length > 0 });
-  // Thuế suất đầu vào của mặt hàng → quy đổi giá chưa thuế ↔ gồm thuế.
-  const taxOf = (s: string) => cat.data?.find((c) => c.sku === s)?.taxInCode ?? thueMacDinh();
-  const rateOf = (s: string) => (TAX_RATE[taxOf(s)] ?? 0) / 100;
-  const priceAs = (r: Row, inc: boolean) => (r.price === null || r.price === undefined ? null : Boolean(r.priceIncludesVat) === inc ? r.price : inc ? roundPrice(r.price * (1 + rateOf(r.sku))) : roundPrice(r.price / (1 + rateOf(r.sku))));
+  // [2026-12-01 09:02 AM kiennt] NT-MH-032 — thuế của dòng giá (0195) → thuế mặt hàng → TRỐNG (không tự lấy 8%); mức % lấy từ danh mục loại thuế.
+  // Chưa có thuế thì không quy đổi (ô kia trống) và không cho Lưu (đóng góp)
+  const loaiThue = useLoaiThue();
+  const thueDong = (r: Pick<Row, 'sku' | 'taxCode'>) => r.taxCode || cat.data?.find((c) => c.sku === r.sku)?.taxInCode || '';
+  const loaiCuaDong = (r: Pick<Row, 'sku' | 'taxCode'>) => loaiThue.find((t) => t.code === thueDong(r));
+  const rateOf = (r: Pick<Row, 'sku' | 'taxCode'>) => { const t = loaiCuaDong(r); return t ? Number(t.rate) / 100 : null; };
+  const priceAs = (r: Row, inc: boolean) => {
+    if (r.price === null || r.price === undefined) return null;
+    if (Boolean(r.priceIncludesVat) === inc) return r.price;
+    const rate = rateOf(r);
+    return rate === null ? null : inc ? roundPrice(r.price * (1 + rate)) : roundPrice(r.price / (1 + rate));
+  };
   // Ô giá trống (dòng Thùng tạo sẵn ở MH27, mã đã mua chưa thiết lập giá…): lập đơn tự lấy giá theo thứ tự — dòng ĐVT khác của chính NCC
   // này, rồi giá chung mọi NCC — quy về ĐVT của dòng. Hiện mờ số đó trong ô giá để thấy ngay (giá tham khảo, chưa phải giá đã khai).
   const general = useMemo(() => (byPartner ? (q.data?.rows ?? []).filter((r) => !r.partnerCode && r.isActive) : []), [byPartner, q.data]);
@@ -185,8 +196,9 @@ Trong khoảng chồng, đơn / phiếu lấy dòng có "Hiệu lực từ" mu�
     const h = hist.find((x) => x.sku === r.sku && x.lastPrice);
     const hr = h?.lastUnit ? rt(h.lastUnit) : undefined;
     if (!h || !to || !hr) return null;
-    const rate = rateOf(r.sku), lp = Number(h.lastPrice);
-    const v = Boolean(h.lastIncludesVat) === inc ? lp : inc ? lp * (1 + rate) : lp / (1 + rate);
+    const rate = rateOf(r), lp = Number(h.lastPrice);
+    if (rate === null && Boolean(h.lastIncludesVat) !== inc) return null;
+    const v = Boolean(h.lastIncludesVat) === inc ? lp : inc ? lp * (1 + rate!) : lp / (1 + rate!);
     return { value: roundPrice((v / hr) * to), label: `lần mua ${dmy(h.lastDate!)}` };
   };
   // Mã chưa thiết lập giá nhưng đã từng mua của NCC này: điền giá lần mua gần nhất (quy về ĐVT của dòng, giữ loại giá của phiếu đó).
@@ -247,7 +259,7 @@ Trong khoảng chồng, đơn / phiếu lấy dòng có "Hiệu lực từ" mu�
       {msg && <div className={`alert ${msg.ok ? 'alert-ok' : 'alert-bad'}`} style={{ marginBottom: 8 }}>{msg.text}</div>}
       <fieldset disabled={!edit} className={edit ? '' : 'view-plain'} title={edit ? undefined : 'Bấm đúp hoặc nút "Sửa bảng" để sửa'} onDoubleClick={() => !edit && setEdit(true)} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}><div className="scroll-box" style={{ maxHeight: 480 }}>
         <table className="mh-mini" style={{ minWidth: 1050 }}>
-          <thead><tr><th>STT</th>{byPartner ? <><th>Mã</th><th>Tên hàng</th></> : <th>Nhà cung cấp</th>}<th>ĐVT</th><th>Mã bên NCC</th><th title="Tên NCC ghi trên báo giá / hoá đơn — dùng nhận diện hoá đơn đầu vào">Tên hàng bên NCC</th><th title="Thuế suất GTGT đầu vào của mặt hàng (khai ở Danh mục mặt hàng)">Thuế</th><th className="num" title="Giá mua theo ĐVT của dòng, chưa thuế GTGT">Giá chưa thuế</th><th className="num" title="Quy đổi phụ: giá chưa thuế × (1 + thuế suất). Gõ vào đây thì phần mềm quy ra giá chưa thuế để lưu — giá lưu luôn là chưa thuế">Giá gồm thuế (quy đổi)</th><th>Hiệu lực từ</th><th>Đến</th>{theoHd && donVi !== undefined && <th title="Đơn vị đã khai dòng giá. Công ty = áp mọi đơn vị; giá đơn vị được ưu tiên khi đơn vị đó (hoặc đơn vị cấp dưới) lập phiếu">Đơn vị khai</th>}{byPartner && !theoHd && <th title="Giá ghi trong hợp đồng mua nào (đơn theo hợp đồng lấy giá này trước). Trống = giá chung của NCC">Thuộc hợp đồng</th>}{byPartner && <th>Lần mua gần nhất</th>}<th title="Ghi chú mặt hàng của NCC — tự điền vào ghi chú dòng khi lập đơn đặt">Ghi chú</th><th title="Người tạo dòng giá · thời gian tạo">Người tạo</th><th>Sửa lần cuối</th><th /></tr></thead>
+          <thead><tr><th>STT</th>{byPartner ? <><th>Mã</th><th>Tên hàng</th></> : <th>Nhà cung cấp</th>}<th>ĐVT</th><th>Mã bên NCC</th><th title="Tên NCC ghi trên báo giá / hoá đơn — dùng nhận diện hoá đơn đầu vào">Tên hàng bên NCC</th><th title="Thuế suất GTGT của dòng giá: mặc định theo mặt hàng (Danh mục mặt hàng), đổi được; mặt hàng chưa khai thuế thì phải chọn">Thuế</th><th className="num" title="Giá mua theo ĐVT của dòng, chưa thuế GTGT">Giá chưa thuế</th><th className="num" title="Quy đổi phụ: giá chưa thuế × (1 + thuế suất). Gõ vào đây thì phần mềm quy ra giá chưa thuế để lưu — giá lưu luôn là chưa thuế">Giá gồm thuế (quy đổi)</th><th>Hiệu lực từ</th><th>Đến</th>{theoHd && donVi !== undefined && <th title="Đơn vị đã khai dòng giá. Công ty = áp mọi đơn vị; giá đơn vị được ưu tiên khi đơn vị đó (hoặc đơn vị cấp dưới) lập phiếu">Đơn vị khai</th>}{byPartner && !theoHd && <th title="Giá ghi trong hợp đồng mua nào (đơn theo hợp đồng lấy giá này trước). Trống = giá chung của NCC">Thuộc hợp đồng</th>}{byPartner && <th>Lần mua gần nhất</th>}<th title="Ghi chú mặt hàng của NCC — tự điền vào ghi chú dòng khi lập đơn đặt">Ghi chú</th><th title="Người tạo dòng giá · thời gian tạo">Người tạo</th><th>Sửa lần cuối</th><th /></tr></thead>
           <tbody>
             {visible.slice(0, gioiHan).map((r, i) => (
               <tr key={r.key} className={r.dirty ? 'mh-row-pick' : r.fromHistory || !r.isActive || dvKhac(r) ? 'muted' : ''}>
@@ -258,10 +270,11 @@ Trong khoảng chồng, đơn / phiếu lấy dòng có "Hiệu lực từ" mu�
                 
                 <td><input className="input mono" style={{ width: 110 }} value={r.nccSku ?? ''} disabled={r.fromHistory} onChange={(e) => set(r.key, { nccSku: e.target.value })} /></td>
                 <td><input className="input" style={{ width: 180 }} value={r.nccName ?? ''} placeholder="tên theo NCC" disabled={r.fromHistory} onChange={(e) => set(r.key, { nccName: e.target.value })} /></td>
-                <td className="muted" style={{ fontSize: 12 }}>{cat.data ? `${TAX_RATE[taxOf(r.sku)] ?? 0}%` : ''}</td>
+                <td>{edit && !r.fromHistory && !dvKhac(r) ? <ChonThue value={thueDong(r) || null} trong={!thueDong(r)} style={{ width: 120, ...(thueDong(r) ? {} : { borderColor: 'var(--bad, #c0392b)' }) }} onChange={(c) => set(r.key, { taxCode: c })} title={thueDong(r) ? (r.taxCode ? 'Thuế của dòng giá — đổi được' : 'Theo thuế của mặt hàng — đổi được') : 'Mặt hàng chưa khai thuế: chọn thuế suất cho dòng giá này'} />
+                  : <span style={{ fontSize: 12 }} className={thueDong(r) ? 'muted' : 'mh-warn'}>{loaiCuaDong(r) ? nhanLoai(loaiCuaDong(r)!) : thueDong(r) || (cat.data ? 'Chưa chọn' : '')}</span>}</td>
                 {[false, true].map((inc) => { const v = priceAs(r, inc); const d = derivedAs(r, inc); return (
                   <td key={String(inc)}><NumInput style={{ width: 110, fontWeight: r.price !== null && r.price !== undefined && Boolean(r.priceIncludesVat) === inc ? 600 : undefined }}
-                    title={r.price !== null && r.price !== undefined && Boolean(r.priceIncludesVat) !== inc ? `Tự quy đổi từ giá ${inc ? 'chưa' : 'gồm'} thuế (thuế ${TAX_RATE[taxOf(r.sku)] ?? 0}%)` : d ? `Chưa khai giá theo ${r.unit} cho NCC này: lập đơn tự lấy ≈ ${donGia(d.value)} (${d.label}). NCC báo giá riêng thì gõ thẳng vào đây` : undefined}
+                    title={r.price !== null && r.price !== undefined && Boolean(r.priceIncludesVat) !== inc ? (loaiCuaDong(r) ? `Tự quy đổi từ giá ${inc ? 'chưa' : 'gồm'} thuế (thuế ${nhanLoai(loaiCuaDong(r)!)})` : 'Chưa có thuế suất — chọn ở cột Thuế để quy đổi') : d ? `Chưa khai giá theo ${r.unit} cho NCC này: lập đơn tự lấy ≈ ${donGia(d.value)} (${d.label}). NCC báo giá riêng thì gõ thẳng vào đây` : undefined}
                     value={v} blankZero={false} placeholder="chưa thiết lập" disabled={r.fromHistory} onChange={(n) => set(r.key, { price: n, priceIncludesVat: inc })} />
                     {v === null && d && <div className="muted" style={{ fontSize: 11, marginTop: 2, whiteSpace: 'nowrap' }} title={`Giá tham khảo — lập đơn tự lấy số này (${d.label}). Chưa phải giá đã khai cho NCC`}>≈ {donGia(d.value)} <i>({d.label})</i></div>}</td>); })}
                 <td><input className="input" type="date" style={{ width: 128 }} value={r.validFrom ?? ''} disabled={r.fromHistory} onChange={(e) => set(r.key, { validFrom: e.target.value || undefined })} /></td>
