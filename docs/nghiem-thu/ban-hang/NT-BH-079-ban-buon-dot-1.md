@@ -6,7 +6,7 @@
 | Phân hệ | Bán hàng — module `phieu-ban` (BH10 Phiếu bán, BH20 Đơn đặt hàng), module `hoa-don-dien-tu` (THUE03 Hoá đơn điện tử) |
 | Mục được giao | Checklist dòng 42 "Hoá đơn bán buôn riêng", dòng 43 "Giá sỉ riêng / quyền bán buôn" — phần làm được trong module, không chờ Core |
 | Ngày tạo | 02/12/2026 |
-| Trạng thái | **Đang làm** (đã chốt) — Võ Hoàng chốt 02/12/2026 (đề xuất `docs123/docs/module-pos/111-DE-XUAT-BANG-GIA-KENH-VUNG-BAN-BUON.md`, mục "Hoàng chốt 02/12/2026": B3 đủ 4 thứ; P1, P2, B1, B2 theo đề xuất). Chỗ chọn tạm khi làm ở §6 |
+| Trạng thái | **Chờ nghiệm thu** (phần làm được; §7 chờ chủ repo) — Võ Hoàng chốt 02/12/2026 (đề xuất `docs123/docs/module-pos/111-DE-XUAT-BANG-GIA-KENH-VUNG-BAN-BUON.md`, mục "Hoàng chốt 02/12/2026": B3 đủ 4 thứ; P1, P2, B1, B2 theo đề xuất). Chỗ chọn tạm khi làm ở §6 |
 | Căn cứ | Đề xuất 111 §1.3, §3.4, §3.5, §4 (Đợt 1); khuôn khuyến mại Core có điều kiện `orderTypes` (lẻ / sỉ / đặt hàng — BH18 ô "Loại đơn"); luật định khoản phiếu bán chọn tài khoản doanh thu theo **lý do** của chứng từ (`reasonCode`, Cấu hình hạch toán DM18 / ACC41) — không viết số tài khoản trong code; NT-BH-048 (THUE03); NT-BH-067 (máy chủ kiểm lại điều kiện khuyến mại trên phiếu) |
 
 ## 1. Hiện trạng
@@ -59,7 +59,9 @@
 - Hiệu lực của chi nhánh: ký hiệu bán buôn của chi nhánh → của sổ → **trống cả hai thì dùng ký hiệu chung** (bán lẻ). Ví dụ: sổ C26TLE / C26TBB; CN05 khai riêng C26TBN → CN05 bán buôn ra C26TBN, CN01 ra C26TBB.
 - Cầu nối đọc (`GET …/hoa-don-dien-tu/cai-dat/export`) trả thêm `invoiceSeriesWholesale` + `wholesaleSeriesFrom` (`chi-nhanh` / `so` / `chung`).
 - Migration module `0002_ky_hieu_ban_buon.sql` (thêm cột, COMMENT tiếng Việt). Module `hoa-don-dien-tu` lên 0.2.0.
-- **Website phát hành:** website đọc cài đặt qua cầu nối; phát hành hoá đơn cho phiếu **Bán buôn** dùng ký hiệu bán buôn. Phần website ở hai repo khác, làm ở nhánh riêng (chỉ commit, chưa đẩy): `open-ketoan-bridge` (bản sao phiếu bán mang loại bán), `tgs-viettel-invoice` (kéo ô ký hiệu bán buôn, chọn ký hiệu theo loại bán của phiếu).
+- **Website phát hành:** website đọc cài đặt qua cầu nối; phát hành hoá đơn cho phiếu **Bán buôn** dùng ký hiệu bán buôn. Phần website ở hai repo khác, làm ở nhánh riêng (chỉ commit, chưa đẩy):
+  - `open-ketoan-bridge` nhánh `feat/nt-bh-079-loai-ban`: bản sao phiếu bán kế toán lập (sự kiện `phieu-ban.doc.recorded`) ghi meta `sale_type = wholesale` khi phiếu Bán buôn.
+  - `tgs-viettel-invoice` nhánh `feat/nt-bh-079-ky-hieu-ban-buon`: kéo ô `invoiceSeriesWholesale` về `wholesale_invoice_series`; phát hành phiếu có meta `sale_type = wholesale` bằng ký hiệu bán buôn, chưa khai thì ký hiệu chung (`invoice_series_for`).
 
 ### 2.5. Quyền (dòng 43)
 
@@ -129,3 +131,33 @@ Cửa hàng CN01. SUA79 Hộp, thuế R08, giá cửa hàng 100.000 (trước th
 | Áp khuyến mại BH20 gửi loại đơn, kế thừa Loại bán khi giao / copy | `modules/phieu-ban/api/order-service.ts` | Đang trong phạm vi dòng NT-DM-021 — **xin nhường** (sửa tối thiểu) |
 | Kiểu `TradeDoc` có `saleType` | `apps/web/src/lib/tradeDocs.ts` | Dòng NT-BH-045 (của mình, quá hạn) |
 | Bảng giá gán kênh / nhóm khách (giá sỉ thật) | Core `db/migrations`, `catalog.service.ts`, DM14 | Đợt 2 — **cần chủ repo / nhóm Lõi** (K2) |
+
+<!-- [2026-12-02 12:06 PM Võ Hoàng] NGHIEM-THU — NT-BH-079: kết quả chạy (test + thử thật trên máy local); chuyển Chờ nghiệm thu phần làm được (đóng góp) -->
+## 8. Kết quả chạy (02/12/2026)
+
+Nhánh `feat/nt-bh-079-ban-buon-dot-1` (gộp `origin/main` 0b97f440 + `origin/dev` f4d8de71). Trạng thái: **Chờ nghiệm thu** phần làm được; phần §7 chờ chủ repo.
+
+| Kiểm | Kết quả |
+|---|---|
+| `apps/api/test/nt-bh-079-ban-buon-dot-1.test.ts` | 9 / 9 đạt (số liệu §5: giảm 20.000 / 10.000, tổng 194.400, 403, ký hiệu C26TBB / C26TBN) |
+| Test API cũ của phiếu bán / đơn đặt hàng / THUE03 (015, 017, 023, 025, 026, 028, 030, 031, 032, 035, 041, 045, 046, 047, 048, 067) | 130 / 132 đạt; 2 đỏ **không do nhánh**: NT-BH-035 ca BH20 dòng dịch vụ (đỏ cả trên bản gốc chưa có thay đổi của nhánh — đơn sinh thêm dòng quà G1), NT-BH-026 ca voucher 50K (chập chờn: chạy riêng 2 lần đều đạt) |
+| vitest module | phieu-ban 36 / 36, hoa-don-dien-tu 2 / 2, pos 291 / 291 |
+| `npx bizcity module check phieu-ban` / `hoa-don-dien-tu` | ĐẠT / ĐẠT |
+| `bash scripts/kiem-chuan.sh` | ĐẠT |
+| `npm run typecheck` | 0 lỗi |
+| `node scripts/moi-truong-dev.mjs --truoc-khi-day` | 0 đỏ mới do nhánh; SC-ERR-2 báo 5 mã có sẵn trên main (INVOICE_REPLACED ×2, MUA_HANG_LINE_NO_TAX, PHIEU_BAN_SHIP_FEE_NO_TAX, PHIEU_BAN_PROMO_NO_TAX) |
+
+Thử thật trên giao diện (Docker local, bản gộp `origin/main` + nhánh; ảnh `scratchpad/e2e-079`, báo cáo `docs123/docs/module-pos/114-KET-QUA-THU-079.md`):
+
+| Bước | Thấy |
+|---|---|
+| BH18 tạo "Bán sỉ thử 079 giảm 10%" (TGS_1226_01), Áp dụng cho: chỉ Hóa đơn bán buôn | Duyệt phát hành được |
+| BH10 Bán buôn, 910011001 × 2 → Áp khuyến mại | Gửi `orderType = wholesale`; dòng giảm theo TGS_1226_01; Ghi BH2612000001 (Bán buôn) |
+| BH10 Bán lẻ, cùng hàng → Áp | Gửi `retail`; không có TGS_1226_01 (áp chương trình bán lẻ TGS_1126_07 + quà TGS_1126_15) |
+| BH10 Bán buôn → Áp → đổi Bán lẻ → Ghi | Nhắc "bấm Áp khuyến mại lại"; máy chủ từ chối, lỗi đỏ ngay dưới ô Loại bán |
+| BH20 Bán buôn → Ghi | DH2612000001 lưu Bán buôn, giảm 50.000 theo TGS_1226_01; danh sách lọc "Bán buôn" chỉ ra đơn này |
+| BH20 Bán lẻ → Ghi | DH2612000002 không giảm (loại đơn "đặt hàng" — không chương trình nào tick SO) |
+| THUE03 | Sổ ký hiệu bán buôn C26TBB, CN02 riêng C26TBN; cột "Ký hiệu bán buôn" ghi (theo sổ) / riêng; xuất cho cầu nối đúng từng chi nhánh |
+| BH20 › Cài đặt | Ô Lý do xuất bán buôn liệt kê lý do loại Xuất |
+
+Nhánh repo khác (chỉ commit, chưa đẩy): `open-ketoan-bridge` `feat/nt-bh-079-loai-ban` 039b0fe; `tgs-viettel-invoice` `feat/nt-bh-079-ky-hieu-ban-buon` 91a9ee0 (php -l đạt; hàm chọn ký hiệu chạy thử đạt; `tests/test-ketoan-settings.php` cần chạy trên máy có WordPress sau khi chuyển nhánh). Dòng giữ chỗ: nhánh `docs/claim-nt-bh-079` 7d18659a (chưa vào main).
