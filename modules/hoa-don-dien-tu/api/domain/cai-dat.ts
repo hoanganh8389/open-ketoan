@@ -3,6 +3,7 @@
  * Theo sổ (một đơn vị = một sổ, P-0): người bán + tài khoản Viettel + mặc định. Theo chi nhánh: mẫu số / ký hiệu (trống = theo sổ) + portal.
  */
 // [2026-11-26 09:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-048: kiểm ô + cài đặt hiệu lực theo chi nhánh (đóng góp)
+// [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079 §2.4: ký hiệu hoá đơn bán buôn theo sổ / chi nhánh; hiệu lực chi nhánh → sổ → ký hiệu chung (đóng góp)
 
 export type Finding = { field: string; title: string; code: string };
 
@@ -22,11 +23,13 @@ export type SoFields = {
   trangThai: TrangThai; mst: string; tenPhapLy: string; diaChi: string; dienThoai: string;
   apiBaseUrl: string; authMode: AuthMode; username: string; sslVerify: boolean;
   templateCode: string; invoiceSeries: string; paymentMethod: string; autoEnabled: boolean; autoMode: AutoMode;
+  /** NT-BH-079: ký hiệu hoá đơn bán buôn mặc định; trống = ký hiệu chung. */
+  invoiceSeriesWholesale: string;
 };
 
 /** Ô thường của chi nhánh. Mẫu số / ký hiệu trống = theo sổ. */
 export type ChiNhanhFields = {
-  templateCode: string; invoiceSeries: string; portalEnabled: boolean; portalAccount: string; portalSupplierId: string; active: boolean;
+  templateCode: string; invoiceSeries: string; invoiceSeriesWholesale: string; portalEnabled: boolean; portalAccount: string; portalSupplierId: string; active: boolean;
 };
 
 /** Ô bí mật nhập từ màn: undefined / '' = giữ nguyên; '-' = xoá; chuỗi khác = đặt mới. */
@@ -75,6 +78,8 @@ export type Effective = {
   branchCode: string; trangThai: TrangThai; active: boolean; mst: string; tenPhapLy: string; diaChi: string; dienThoai: string;
   apiBaseUrl: string; authMode: AuthMode; username: string; sslVerify: boolean;
   templateCode: string; invoiceSeries: string; templateFrom: 'chi-nhanh' | 'so'; seriesFrom: 'chi-nhanh' | 'so';
+  /** NT-BH-079: ký hiệu cho phiếu Bán buôn — của chi nhánh → của sổ → ký hiệu chung (invoiceSeries). */
+  invoiceSeriesWholesale: string; wholesaleSeriesFrom: 'chi-nhanh' | 'so' | 'chung';
   paymentMethod: string; autoEnabled: boolean; autoMode: AutoMode;
   portalEnabled: boolean; portalAccount: string; portalSupplierId: string;
 };
@@ -83,11 +88,14 @@ export type Effective = {
 export function effectiveFor(branchCode: string, so: SoFields, cn: ChiNhanhFields | null): Effective {
   const tpl = cn?.templateCode?.trim() || '';
   const ser = cn?.invoiceSeries?.trim() || '';
+  const wCn = cn?.invoiceSeriesWholesale?.trim() || '';
+  const wSo = so.invoiceSeriesWholesale?.trim() || '';
   return {
     branchCode, trangThai: so.trangThai, active: cn ? cn.active : true,
     mst: so.mst, tenPhapLy: so.tenPhapLy, diaChi: so.diaChi, dienThoai: so.dienThoai,
     apiBaseUrl: so.apiBaseUrl, authMode: so.authMode, username: so.username, sslVerify: so.sslVerify,
     templateCode: tpl || so.templateCode, invoiceSeries: ser || so.invoiceSeries, templateFrom: tpl ? 'chi-nhanh' : 'so', seriesFrom: ser ? 'chi-nhanh' : 'so',
+    invoiceSeriesWholesale: wCn || wSo || ser || so.invoiceSeries, wholesaleSeriesFrom: wCn ? 'chi-nhanh' : wSo ? 'so' : 'chung',
     paymentMethod: so.paymentMethod, autoEnabled: so.autoEnabled, autoMode: so.autoMode,
     portalEnabled: cn?.portalEnabled ?? false, portalAccount: cn?.portalAccount ?? '', portalSupplierId: cn?.portalSupplierId ?? '',
   };
@@ -96,7 +104,7 @@ export function effectiveFor(branchCode: string, so: SoFields, cn: ChiNhanhField
 /** Sổ trống (chưa khai) — form không trắng tinh: xác thực Basic, SSL bật, tự động tắt, phát hành tay. */
 export const SO_TRONG: SoFields = {
   trangThai: 'nhap', mst: '', tenPhapLy: '', diaChi: '', dienThoai: '', apiBaseUrl: '', authMode: 'basic', username: '', sslVerify: true,
-  templateCode: '', invoiceSeries: '', paymentMethod: 'TM/CK', autoEnabled: false, autoMode: 'draft',
+  templateCode: '', invoiceSeries: '', paymentMethod: 'TM/CK', autoEnabled: false, autoMode: 'draft', invoiceSeriesWholesale: '',
 };
 
 /** Kết quả thử kết nối theo mã HTTP (chỉ GET API base URL, không gọi lệnh phát hành). */

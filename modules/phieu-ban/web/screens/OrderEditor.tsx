@@ -28,19 +28,22 @@ type Draft = {
   source: 'manual' | 'livestream'; note: string; lines: DraftLine[]; policyRefs: NonNullable<Order['policyRefs']>;
   // [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067 (C2): ô Kênh bán như BH10 — khuyến mại máy chủ tính theo kênh của đơn (đóng góp)
   saleChannel: string;
+  // [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079: ô Loại bán — Bán buôn thì khuyến mại tính theo loại đơn "bán sỉ", phiếu bán khi giao kế thừa (đóng góp)
+  saleType: 'retail' | 'wholesale';
   receiver: string; shipPhone: string; address: string; fee: string; carrier: string; trackingNo: string; cod: string;
 };
 
 const fromOrder = (o: Order): Draft => ({
   orderDate: o.orderDate, validUntil: o.validUntil ?? '', branchCode: o.branchCode, warehouseCode: o.warehouseCode, partnerCode: o.partner?.code ?? '',
   customerName: o.customer?.name ?? '', phone: o.customer?.phone ?? o.phone ?? '', source: o.source, note: o.note ?? '', policyRefs: o.policyRefs ?? [], saleChannel: o.saleChannel ?? '',
+  saleType: o.saleType === 'wholesale' ? 'wholesale' : 'retail',
   lines: o.lines.map((l) => ({ lineKey: l.lineKey, sku: l.sku, qty: String(l.qty), unitPrice: String(l.unitPrice), discount: l.discount ? String(l.discount) : '', isGift: l.isGift,
     ...(l.policyRef ? { policyRef: l.policyRef } : {}) })),
   receiver: o.shipping?.receiver ?? '', shipPhone: o.shipping?.phone ?? '', address: o.shipping?.address ?? '', fee: o.shipping?.fee ? String(o.shipping.fee) : '',
   carrier: o.shipping?.carrier ?? '', trackingNo: o.shipping?.trackingNo ?? '', cod: o.shipping?.cod ? String(o.shipping.cod) : '',
 });
 const blank = (): Draft => ({
-  orderDate: today(), validUntil: today(3), branchCode: '', warehouseCode: '', partnerCode: '', customerName: '', phone: '', source: 'manual', note: '', policyRefs: [], saleChannel: '',
+  orderDate: today(), validUntil: today(3), branchCode: '', warehouseCode: '', partnerCode: '', customerName: '', phone: '', source: 'manual', note: '', policyRefs: [], saleChannel: '', saleType: 'retail',
   lines: [{ lineKey: 'L1', sku: '', qty: '1', unitPrice: '', discount: '', isGift: false }],
   receiver: '', shipPhone: '', address: '', fee: '', carrier: '', trackingNo: '', cod: '',
 });
@@ -56,6 +59,7 @@ function toInput(d: Draft) {
     ...(d.partnerCode ? { partner: { code: d.partnerCode } } : {}),
     ...(d.customerName || d.phone ? { customer: { ...(d.customerName ? { name: d.customerName } : {}), ...(d.phone ? { phone: d.phone } : {}) } } : {}),
     ...(d.note ? { note: d.note } : {}), ...(d.saleChannel ? { saleChannel: d.saleChannel } : {}),
+    ...(d.saleType === 'wholesale' ? { saleType: 'wholesale' } : {}),
     ...(d.receiver || d.shipPhone || d.address || d.carrier || d.trackingNo || n(d.fee) || n(d.cod) ? { shipping: {
       ...(d.receiver ? { receiver: d.receiver } : {}), ...(d.shipPhone ? { phone: d.shipPhone } : {}), ...(d.address ? { address: d.address } : {}),
       ...(d.carrier ? { carrier: d.carrier } : {}), ...(d.trackingNo ? { trackingNo: d.trackingNo } : {}), fee: n(d.fee) ?? 0, cod: n(d.cod) ?? 0,
@@ -83,6 +87,7 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
   const editable = !cur || ['draft', 'pending', 'open'].includes(status);
   const write = can('phieu-ban:write');
   const approver = can('phieu-ban:order-approve');
+  const canWholesale = can('phieu-ban:ban-buon');
   const shipLap = can('phieu-ban:giao-hang-lap');
   const shipSua = can('phieu-ban:giao-hang-sua');
   // Danh sách không kèm chuyến giao — mở đơn thì đọc chi tiết (có chuyến giao).
@@ -317,6 +322,14 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
             <option value="">— Mặc định (Gần shop) —</option>
             {channels.filter((c) => c.active || c.code === d.saleChannel).map((c) => <option key={c.code} value={c.code}>{c.name} ({c.kind === 'online' ? 'online' : 'offline'}){c.active ? '' : ' (đã ngừng)'}</option>)}
             {d.saleChannel && !channels.some((c) => c.code === d.saleChannel) && <option value={d.saleChannel}>{cur?.saleChannelName ?? d.saleChannel}</option>}
+          </select>
+        </Field>
+        {/* NT-BH-079 §2.1, §2.5: Loại bán — chọn Bán buôn cần quyền phieu-ban:ban-buon; đơn Đã gửi (đang giữ hàng) không đổi */}
+        <Field label="Loại bán" hint={d.saleType === 'wholesale' ? 'Khuyến mại tính theo loại đơn "bán sỉ"; phiếu bán khi giao là Bán buôn' : 'Khuyến mại tính theo loại đơn "đặt hàng"'}>
+          <select className="input" value={d.saleType} disabled={!editable || lockedHead || !canWholesale}
+            title={lockedHead ? 'Đơn đang giữ hàng — không đổi loại bán; đóng đơn rồi lập đơn mới' : !canWholesale ? 'Cần quyền Lập phiếu bán buôn (phieu-ban:ban-buon) — nhờ quản trị gán ở HT12' : 'Bán lẻ / Bán buôn: khuyến mại "chỉ đơn bán sỉ", lý do xuất bán buôn, ký hiệu hoá đơn bán buôn'}
+            onChange={(e) => setD({ ...d, saleType: e.target.value as Draft['saleType'] })}>
+            <option value="retail">Bán lẻ</option><option value="wholesale">Bán buôn</option>
           </select>
         </Field>
         <Field label="Mã khách"><input className="input" value={d.partnerCode} disabled={!editable || lockedHead} title={lockedHead ? 'Đơn đang giữ hàng — không đổi khách' : ''} onChange={on('partnerCode')} /></Field>

@@ -5,6 +5,8 @@
  */
 // [2026-11-13 11:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-015: hàm thuần phiếu bán / trả nhập tay (đóng góp)
 import { roundMoney, z } from '@bizcity/module-sdk';
+// [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079: Loại bán (Bán lẻ / Bán buôn) của phiếu; phiếu bán buôn nộp sổ kèm lý do xuất bán buôn (đóng góp)
+import { saleTypeField, saleTypeInput } from './ban-buon.js';
 
 export type Kind = 'sale' | 'sale_return';
 export const KINDS = ['sale', 'sale_return'] as const;
@@ -58,6 +60,8 @@ export const docInput = z.object({
   // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-031: kênh bán của phiếu (danh mục Kênh bán hàng của module pos) (đóng góp)
   /** Mã kênh bán (hoặc tên) — máy chủ kiểm với danh mục của module pos (action pos.channel.list), lưu mã + tên. Trống = kênh mặc định. */
   saleChannel: z.string().trim().max(100).optional(),
+  /** NT-BH-079: Loại bán — retail (mặc định) / wholesale (Bán buôn: khuyến mại "chỉ đơn bán sỉ", lý do xuất bán buôn, ký hiệu HĐĐT bán buôn). */
+  saleType: saleTypeInput,
 }).passthrough();
 export type PolicyRef = { key: string; version: number; line: 'gift' | 'discount' };
 export type DocInput = z.infer<typeof docInput>;
@@ -87,6 +91,8 @@ export type Body = {
   /** Kênh bán (NT-BH-031): mã + tên kênh lúc lập (danh mục Kênh bán hàng của module pos). Trống = kênh mặc định (Gần shop). */
   saleChannel?: string;
   saleChannelName?: string;
+  /** NT-BH-079: Bán buôn; vắng = Bán lẻ (phiếu cũ không có ô). */
+  saleType?: 'wholesale';
 };
 
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-031: kênh mặc định của phiếu không mang kênh — trùng kênh mặc định của module pos (đóng góp)
@@ -195,6 +201,7 @@ export function computeDoc(input: DocInput, ctx: {
     ...(input.vouchers?.length ? { voucherCodes: [...new Set(input.vouchers.map((c) => c.trim().toUpperCase()))] } : {}),
     // NT-BH-031: kênh đã kiểm ở máy chủ (service.withChannel) — tên đi kèm mã; duyệt lại giữ nguyên kênh của nháp.
     ...(input.saleChannel ? { saleChannel: input.saleChannel, ...((input as { saleChannelName?: string }).saleChannelName ? { saleChannelName: (input as { saleChannelName?: string }).saleChannelName } : {}) } : {}),
+    ...saleTypeField(input.saleType),
   };
   return { body, problems };
 }
@@ -292,7 +299,9 @@ export function lockReturnLines<L extends { lineKey: string; sku: string; qty: n
 export const docKeyOf = (docId: string) => `phieu-ban:${docId}`;
 
 /** Chứng từ nộp sổ (bizcity_ledger_intake@1) từ phiếu đã tính. Phiếu trả mang originalDocKey của phiếu bán gốc khi có. */
-export function toLedgerDoc(d: { docId: string; kind: Kind; branchCode: string; docNo: string; docDate: string; body: Body; version: number; originalDocId?: string | null; catalog: Map<string, CatalogItem> }) {
+export function toLedgerDoc(d: { docId: string; kind: Kind; branchCode: string; docNo: string; docDate: string; body: Body; version: number; originalDocId?: string | null; catalog: Map<string, CatalogItem>;
+  /** NT-BH-079: lý do xuất của chứng từ (phiếu bán Bán buôn — mã lý do đã khai ở cài đặt); vắng = lý do mặc định của loại chứng từ. */
+  reasonCode?: string | null }) {
   const b = d.body;
   return {
     docType: d.kind,
@@ -303,6 +312,7 @@ export function toLedgerDoc(d: { docId: string; kind: Kind; branchCode: string; 
     docDate: d.docDate,
     description: b.note || `${d.kind === 'sale' ? 'Phiếu bán hàng' : 'Hàng bán trả lại'} ${d.docNo}`,
     sourceRef: { type: 'phieu-ban.doc', id: d.docId, label: d.docNo },
+    ...(d.reasonCode ? { reasonCode: d.reasonCode } : {}),
     ...(b.partner ? { partner: { code: b.partner.code, name: b.partner.name, ...(b.partner.taxCode ? { taxCode: b.partner.taxCode } : {}) } } : {}),
     ...(b.invoice ? { invoice: { no: b.invoice.no, serial: b.invoice.serial ?? '', date: b.invoice.date } } : {}),
     ...(b.dueDate ? { dueDate: b.dueDate } : {}),

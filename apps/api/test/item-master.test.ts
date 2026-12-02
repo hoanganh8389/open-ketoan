@@ -153,11 +153,13 @@ describe('Bất biến ở CSDL (R-ITEM-0)', () => {
     await rejects(sql`UPDATE item_codes SET valid_to = NULL WHERE item_id = ${id} AND code = 'IM-A-CU'`.execute(db), /đã đóng/);
   });
 
-  it('một mã tại một ngày chỉ trỏ một mặt hàng: chặn chồng hiệu lực (kể cả khác mặt hàng); khoảng không chồng thì được', async () => {
+  // [2026-12-02 09:20 AM Johnny Chu - Chu Hoàng Anh] MD2-MA-KHONG-CAP-LAI — ADR-0001 sửa đổi 1: khoảng không chồng cũng KHÔNG cấp lại cho mặt hàng ngoài chuỗi gộp (0196)
+  it('một mã tại một ngày chỉ trỏ một mặt hàng: chặn chồng hiệu lực (kể cả khác mặt hàng); mã đã đóng cũng không cấp lại cho mặt hàng khác', async () => {
     const other = (await itemOf('IM-T1'))!.item_id;
     await rejects(sql`INSERT INTO item_codes (tenant_id, item_id, kind, code) VALUES (${tenantId}, ${other}, 'sku', 'IM-A')`.execute(db), /đã có hiệu lực|duplicate|unique/i);
     await rejects(sql`INSERT INTO item_codes (tenant_id, item_id, kind, code, valid_from, valid_to) VALUES (${tenantId}, ${other}, 'alias', 'IM-A-CU', ${addDays(today(), 10)}::date, ${addDays(today(), 20)}::date)`.execute(db), /đã có hiệu lực/);
-    await sql`INSERT INTO item_codes (tenant_id, item_id, kind, code, valid_from) VALUES (${tenantId}, ${other}, 'alias', 'IM-A-CU', ${addDays(today(), 30)}::date)`.execute(db); // sau khi mã cũ đóng
+    // sau khi mã cũ đóng: trước 0196 được; nay chặn lúc commit (MD-2, ADR-0001 sửa đổi 1) — hai mặt hàng không gộp
+    await rejects(sql`INSERT INTO item_codes (tenant_id, item_id, kind, code, valid_from) VALUES (${tenantId}, ${other}, 'alias', 'IM-A-CU', ${addDays(today(), 30)}::date)`.execute(db), /không cấp lại/);
   });
 
   it('phân loại: lịch sử (bản của ngày trước) không sửa / xoá; chồng hiệu lực bị chặn', async () => {

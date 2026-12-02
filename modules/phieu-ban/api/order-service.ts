@@ -37,6 +37,9 @@ import {
 import { giftWarehouseOf, saveDraftIn, withChannel } from './service.js';
 // [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067: kênh bán của đơn / phiếu cho khuyến mại theo kênh (đóng góp)
 import { channelInfo, checkPromoChannel } from './service.js';
+// [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079: Loại bán của đơn — loại đơn khi tính khuyến mại, quyền bán buôn, kế thừa khi giao / copy (đóng góp)
+import { checkWholesale, savedSaleType, wholesaleReason } from './service.js';
+import { WHOLESALE_REASON, orderTypeOf, saleTypeField, saleTypeOf, type OrderType } from './domain/ban-buon.js';
 import { activeMethods, branchExists, catalogFor, deleteDoc, getDoc, partnerByCode, saleByNo, serviceSkus, taxRates, type Tx } from './store.js';
 
 export const HOLD_WAREHOUSES = 'bizcity.phieu_ban.hold_warehouses';
@@ -84,7 +87,9 @@ async function prepareOrder(tx: Tx, input: OrderInput) {
     warehouseCode, phone, partnerCode: c.body.partner?.code ?? null, lines: c.body.lines, shipping: normShipping(input.shipping),
     head: { partner: c.body.partner, customer, totals: c.body.totals, note: c.body.note, policyRefs: c.body.policyRefs,
       // [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067 (C2): kênh bán đã kiểm (orderChannel) — mã + tên (đóng góp)
-      saleChannel: input.saleChannel || undefined, saleChannelName: (input as { saleChannelName?: string }).saleChannelName },
+      saleChannel: input.saleChannel || undefined, saleChannelName: (input as { saleChannelName?: string }).saleChannelName,
+      // NT-BH-079: Loại bán của đơn (chỉ lưu khi Bán buôn).
+      ...saleTypeField(input.saleType) },
   };
 }
 
@@ -107,6 +112,7 @@ const bodyOf = (p: Awaited<ReturnType<typeof prepareOrder>>, lines: OrderLine[],
   lines, totals: p.head.totals, ...(p.head.note ? { note: p.head.note } : {}), ...(p.head.policyRefs?.length ? { policyRefs: p.head.policyRefs } : {}), deliveries,
   ...(copiedFrom ? { copiedFrom } : {}),
   ...(p.head.saleChannel ? { saleChannel: p.head.saleChannel, ...(p.head.saleChannelName ? { saleChannelName: p.head.saleChannelName } : {}) } : {}),
+  ...saleTypeField(p.head.saleType),
 });
 
 const headOf = (r: { partner_code: string | null; valid_until: string | null; warehouse_code: string; branch_code: string; order_date: string; phone: string | null; body: OrderBody }) => ({
@@ -195,7 +201,9 @@ export async function orderHistory(ctx: ActionContext, id: string) {
 export async function holdSettings(ctx: ActionContext) {
   const map = await holdMapOf(ctx);
   // NT-BH-032: kèm cấu hình giao hàng (kho KHG, mã phí ship, hình thức COD theo hãng — chọn ở BH17).
-  return { key: HOLD_WAREHOUSES, holdWarehouses: Object.fromEntries(map), ship: await shipSettings(ctx) };
+  // NT-BH-079 §2.3: lý do xuất của phiếu bán Bán buôn (mã DM18) — thẻ Cài đặt của BH20.
+  return { key: HOLD_WAREHOUSES, holdWarehouses: Object.fromEntries(map), ship: await shipSettings(ctx),
+    wholesale: { key: WHOLESALE_REASON, reason: (await wholesaleReason(ctx)) || null } };
 }
 
 // ------------------------------------------------------------------ lập / sửa / gộp
@@ -204,6 +212,8 @@ export type DupMode = { onDuplicate: 'ask' | 'keep' | 'merge'; mergeInto?: strin
 
 /** Lập đơn nháp. Đơn livestream cùng SĐT + cùng mã trong 24 giờ: ask → trả `duplicates` (không lập); keep → lập riêng; merge → gộp vào đơn cũ. */
 export async function createOrder(ctx: ActionContext, input: OrderInput, dup: DupMode = { onDuplicate: 'ask' }) {
+  // NT-BH-079 §2.5: lập đơn Bán buôn (lập tay, copy, nạp) cần quyền Lập phiếu bán buôn.
+  checkWholesale(ctx, undefined, input.saleType);
   const r = await ctx.data.module(async (tx) => {
     const p = await prepareOrder(tx, input);
     if (input.source === 'livestream' && p.phone && dup.onDuplicate !== 'keep') {
@@ -246,7 +256,7 @@ async function mergeInto(ctx: ActionContext, targetId: string, add: OrderInput) 
     orderDate: t.order_date, branchCode: t.branch_code, warehouseCode: t.warehouse_code, validUntil: t.valid_until ?? undefined, source: t.source,
     ...(t.partner_code ? { partner: { code: t.partner_code } } : {}), ...(t.body.customer ? { customer: t.body.customer } : {}),
     lines: lines as OrderInput['lines'], note: t.body.note, policyRefs: t.body.policyRefs, shipping: shippingOf(t) ?? undefined,
-    ...(t.body.saleChannel ? { saleChannel: t.body.saleChannel } : {}),
+    ...(t.body.saleChannel ? { saleChannel: t.body.saleChannel } : {}), ...saleTypeField(t.body.saleType),
   };
   return updateOrderFlow(ctx, targetId, input, 'merge');
 }
@@ -255,7 +265,10 @@ async function mergeInto(ctx: ActionContext, targetId: string, add: OrderInput) 
 export async function updateOrderFlow(ctx: ActionContext, id: string, input: OrderInput, action: 'update' | 'merge' = 'update') {
   // [2026-11-25 khanhtd] NGHIEM-THU — BH20: Nháp / Chờ duyệt → áp lại khuyến mại theo ngày đơn (withPromo); Đã gửi (đang giữ hàng) giữ nguyên
   //   dòng chương trình như màn gửi (không đổi quà / chiết khấu của đơn đã giữ hàng)
-  const st = (await ctx.data.module(async (tx) => getOrder(tx, id))).status;
+  const cur0 = await ctx.data.module(async (tx) => getOrder(tx, id));
+  const st = cur0.status;
+  // NT-BH-079 §2.5: sửa đơn Bán buôn / đổi sang hoặc khỏi Bán buôn cần quyền Lập phiếu bán buôn.
+  checkWholesale(ctx, cur0.body.saleType, input.saleType);
   // [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067 (C2): kênh bán kiểm ở danh mục; khuyến mại áp lại theo kênh của đơn (đóng góp)
   const oc = await orderChannel(ctx, input);
   input = oc.input;
@@ -269,6 +282,7 @@ export async function updateOrderFlow(ctx: ActionContext, id: string, input: Ord
       if (input.branchCode !== cur.branch_code) bad.push('cửa hàng');
       if (p.warehouseCode !== cur.warehouse_code) bad.push('kho bán');
       if (p.partnerCode !== cur.partner_code) bad.push('khách');
+      if (saleTypeOf(input.saleType) !== saleTypeOf(cur.body.saleType)) bad.push('loại bán');
       if (bad.length) fail([`Đơn đã gửi (đang giữ hàng) — không đổi ${bad.join(', ')}; đóng đơn rồi lập đơn mới`]);
     }
     const m = mergeProgress(cur.body.lines, p.lines);
@@ -425,6 +439,8 @@ export async function deliverOrder(ctx: ActionContext, id: string, input: { docD
       ...(r.body.policyRefs?.some((p) => used.has(p.key)) ? { policyRefs: r.body.policyRefs.filter((p) => used.has(p.key)) } : {}),
       // [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067 (C2): phiếu bán của lần giao mang kênh của đơn (khuyến mại theo kênh kiểm lại lúc duyệt) (đóng góp)
       ...(r.body.saleChannel ? { saleChannel: r.body.saleChannel, saleChannelName: r.body.saleChannelName } : {}),
+      // NT-BH-079: phiếu bán của lần giao kế thừa Loại bán của đơn.
+      ...saleTypeField(r.body.saleType),
     } as DocInput;
     const doc = await saveDraftIn(tx, ctx, 'sale', sale, undefined, { order: { id: r.order_id, no: r.order_no } });
     const done = fullyDelivered(a.lines);
@@ -522,8 +538,11 @@ async function syncLinkedEdit(tx: Tx, ctx: ActionContext, d: { docId: string; or
 export async function saveSaleDraft(ctx: ActionContext, kind: Kind, input0: DocInput, id?: string) {
   // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-031: kênh bán chọn từ danh mục của module pos (đóng góp)
   const input = await withChannel(ctx, input0, id);
+  // NT-BH-079 §2.5: phiếu Bán buôn cần quyền Lập phiếu bán buôn.
+  checkWholesale(ctx, await savedSaleType(ctx, id), input.saleType);
   // [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067 (C3): khuyến mại theo kênh phải khớp kênh của phiếu khi Ghi (đóng góp)
-  if (kind === 'sale') await checkPromoChannel(ctx, input.docDate, input.saleChannel, input.lines);
+  // NT-BH-079: và khớp Loại bán (chương trình "chỉ đơn bán sỉ" chỉ ở phiếu Bán buôn).
+  if (kind === 'sale') await checkPromoChannel(ctx, input.docDate, input.saleChannel, input.lines, { source: 'doc', saleType: input.saleType });
   // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-028: dòng quà của phiếu bán tự vào kho quà (KKM) của cửa hàng — hỏi module pos ngoài giao dịch (đóng góp)
   const giftWarehouse = await giftWarehouseOf(ctx, kind, input.branchCode, input.lines);
   return ctx.data.module(async (tx) => saveDraftIn(tx, ctx, kind, input, id, { onLinkedEdit: (t, d) => syncLinkedEdit(t, ctx, d), giftWarehouse }));
@@ -748,6 +767,8 @@ export async function setShipmentStatus(ctx: ActionContext, id: string, shipment
         ...(r.body.policyRefs?.some((p) => used.has(p.key)) ? { policyRefs: r.body.policyRefs.filter((p) => used.has(p.key)) } : {}),
         // NT-BH-067 (C2): phiếu bán của chuyến giao mang kênh của đơn.
         ...(r.body.saleChannel ? { saleChannel: r.body.saleChannel, saleChannelName: r.body.saleChannelName } : {}),
+        // NT-BH-079: phiếu bán của chuyến giao kế thừa Loại bán của đơn.
+        ...saleTypeField(r.body.saleType),
       } as DocInput, undefined, { order: { id: r.order_id, no: r.order_no } });
       sale = { id: doc.id, docNo: doc.docNo };
       lines = shipmentDelivered(r.body.lines, sh.lines);
@@ -802,7 +823,7 @@ export async function copyOrder(ctx: ActionContext, input: CopyInput) {
       return {
         no: o.order_no, branchCode: o.branch_code, warehouseCode: o.warehouse_code, partnerCode: o.partner_code, customer: o.body.customer,
         lines: o.body.lines.filter((l) => !(l.isGift && l.policyRef)).map((l) => ({ sku: l.sku, qty: l.qty, isGift: l.isGift && !l.policyRef })),
-        shipping: ship ? { ...ship, trackingNo: undefined } : undefined, note: o.body.note, saleChannel: o.body.saleChannel,
+        shipping: ship ? { ...ship, trackingNo: undefined } : undefined, note: o.body.note, saleChannel: o.body.saleChannel, saleType: o.body.saleType as string | undefined,
       };
     }
     if (input.from === 'sale') {
@@ -812,7 +833,7 @@ export async function copyOrder(ctx: ActionContext, input: CopyInput) {
       return {
         no: d.doc_no, branchCode: d.branch_code, warehouseCode: undefined as string | undefined, partnerCode: d.partner_code, customer: undefined,
         lines: d.body.lines.filter((l) => !(l.isGift && l.policyRef) && l.lineKey !== SHIP_LINE_KEY && l.sku !== cfg?.feeSku).map((l) => ({ sku: l.sku, qty: l.qty, isGift: l.isGift })),
-        shipping: undefined, note: undefined, saleChannel: d.body.saleChannel,
+        shipping: undefined, note: undefined, saleChannel: d.body.saleChannel, saleType: d.body.saleType as string | undefined,
       };
     }
     const p = pos!;
@@ -823,7 +844,7 @@ export async function copyOrder(ctx: ActionContext, input: CopyInput) {
       no: p.code, branchCode: p.branchCode, warehouseCode: undefined as string | undefined, partnerCode,
       customer: !partnerCode && normPhone(raw) ? { phone: normPhone(raw) } : undefined,
       lines: p.lines.filter((l) => !l.isGift).map((l) => ({ sku: l.sku, qty: r4(l.unitQty * (l.ratio || 1)), isGift: false })),
-      shipping: undefined, note: undefined, saleChannel: undefined as string | undefined,
+      shipping: undefined, note: undefined, saleChannel: undefined as string | undefined, saleType: undefined as string | undefined,
     };
   });
   if (!src.lines.length) throw copyFail(`${src.no} không có dòng hàng để copy`);
@@ -838,7 +859,8 @@ export async function copyOrder(ctx: ActionContext, input: CopyInput) {
   const lines = [...merged.values()].map((l, i) => ({ lineKey: `L${i + 1}`, sku: l.sku, qty: l.qty, ...(l.isGift ? { isGift: true } : {}) }));
   // [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067 (C2): đơn copy giữ kênh của đơn / phiếu gốc (kênh đã ngừng → kênh mặc định); khuyến mại theo kênh đó (đóng góp)
   const oc = await orderChannel(ctx, { saleChannel: src.saleChannel } as OrderInput, true);
-  const promo = await promoFor(ctx, branchCode, today, lines.filter((l) => !l.isGift), oc.chan);
+  // NT-BH-079: đơn copy giữ Loại bán của nguồn (đơn máy bán = Bán lẻ); khuyến mại tính theo loại đơn tương ứng.
+  const promo = await promoFor(ctx, branchCode, today, lines.filter((l) => !l.isGift), oc.chan, orderTypeOf('order', src.saleType));
   const all = [...lines.map((l) => {
     const d = promo.discounts.get(l.lineKey);
     return d ? { ...l, discount: d.discount, policyRef: d.ref } : l;
@@ -849,6 +871,7 @@ export async function copyOrder(ctx: ActionContext, input: CopyInput) {
     lines: all as OrderInput['lines'], note: [`Copy từ ${src.no}`, src.note].filter(Boolean).join(' · '),
     ...(promo.policyRefs.length ? { policyRefs: promo.policyRefs } : {}), ...(src.shipping ? { shipping: src.shipping } : {}),
     ...(oc.input.saleChannel ? { saleChannel: oc.input.saleChannel, saleChannelName: (oc.input as { saleChannelName?: string }).saleChannelName } : {}),
+    ...saleTypeField(src.saleType),
   };
   if (promo.skipped) ctx.meta('promoSkipped', promo.skipped);
   const r = await createOrder(ctx, orderInput, { onDuplicate: 'keep', copiedFrom: { kind: input.from, no: src.no } });
@@ -875,7 +898,10 @@ async function posLinesOf(ctx: ActionContext, input: CopyInput): Promise<PosLine
  * dòng quà 0đ. Core không trả lời (thiếu quyền, chưa có chính sách) → không áp, báo `promoSkipped`.
  */
 // [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067 (C2): gửi kênh của đơn (mã + loại) — chương trình theo kênh bán (NT-BH-065) áp đúng kênh (đóng góp)
-async function promoFor(ctx: ActionContext, branch: string, date: string, lines: { lineKey: string; sku: string; qty: number; taxCode?: string }[], chan?: { code: string; kind: 'online' | 'offline' | null }) {
+// [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079 §2.2: gửi loại đơn (đặt hàng / bán sỉ) — trước đây không gửi nên Core coi là bán lẻ, chương trình
+// "chỉ đơn bán sỉ" / "đơn đặt hàng" không bao giờ áp cho BH20 (đóng góp)
+async function promoFor(ctx: ActionContext, branch: string, date: string, lines: { lineKey: string; sku: string; qty: number; taxCode?: string }[], chan?: { code: string; kind: 'online' | 'offline' | null },
+  orderType: OrderType = 'so') {
   const none = { discounts: new Map<string, { discount: number; ref: { key: string; version: number; line: 'discount' } }>(), gifts: [] as Evaluated['gifts'], policyRefs: [] as { key: string; version: number; hash: string }[] };
   if (!lines.length) return { ...none, skipped: null as string | null };
   const info = await ctx.data.module(async (tx) => ({
@@ -895,7 +921,7 @@ async function promoFor(ctx: ActionContext, branch: string, date: string, lines:
   if (!evalLines.length) return { ...none, skipped: null };
   let ev: Evaluated;
   try {
-    ev = await ctx.actions.call<Evaluated>('core.policy.evaluate', { docDate: date, branchCode: branch, lines: evalLines,
+    ev = await ctx.actions.call<Evaluated>('core.policy.evaluate', { docDate: date, branchCode: branch, lines: evalLines, orderType,
       ...(chan ? { channel: chan.code, ...(chan.kind ? { channelKind: chan.kind } : {}) } : {}) });
   } catch (e) {
     return { ...none, skipped: `Chưa tính được khuyến mại: ${(e as Error).message}` };
@@ -926,7 +952,7 @@ async function withPromo(ctx: ActionContext, input: OrderInput, chan?: { code: s
     const { policyRef: _ref, discount: _discount, ...rest } = l;
     return rest as OrderInput['lines'][number];
   });
-  const promo = await promoFor(ctx, input.branchCode, input.orderDate, base.filter((l) => !l.isGift), chan);
+  const promo = await promoFor(ctx, input.branchCode, input.orderDate, base.filter((l) => !l.isGift), chan, orderTypeOf('order', input.saleType));
   if (promo.skipped) { ctx.meta('promoSkipped', promo.skipped); return input; }
   const lines: OrderInput['lines'] = base.map((l) => {
     const d = promo.discounts.get(l.lineKey);

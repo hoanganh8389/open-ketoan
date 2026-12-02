@@ -6,7 +6,8 @@
   "description": "Hoá đơn điện tử — module Bizcity (bizcity_module@1).",
   "scripts": {
     "build": "tsc -p tsconfig.build.json && node -e \"require('fs').cpSync('api','dist/api',{recursive:true,filter:(s)=>!s.endsWith('.ts')})\"",
-    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p web/tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p web/tsconfig.json --noEmit",
+    "test": "vitest run --root . test"
   },
   "dependencies": {
     "@bizcity/module-sdk": "https://github.com/hoanganh8389/open-silk/releases/download/v0.7.7/bizcity-module-sdk-0.7.7.tgz",

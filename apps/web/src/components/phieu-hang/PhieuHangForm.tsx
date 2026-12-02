@@ -19,6 +19,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 import { KIND_INFO, TAX_RATES, thueMacDinh, applyPromo, clearPromo, promoLines, recompute, type PromoGiftInfo, type PromoResult, type TradeDoc, type TradeLine } from '@/lib/tradeDocs';
 import { Field, NumInput } from '@/components/ui';
 import { ChonThue } from '@/lib/thueGtgt';
@@ -53,7 +54,8 @@ interface SaleChannel { code: string; name: string; active: boolean; kind?: 'onl
 interface AppliedVoucher { code: string; campaignName: string; issuer: 'tgs' | 'brand'; kind: 'discount' | 'payment'; amount: number }
 interface VoucherCheck { vouchers: AppliedVoucher[]; before: { total: number }; after: { total: number }; discount: number; payment: number }
 /** Phần riêng của phiếu bán module phieu-ban: kênh (NT-BH-031), mã voucher của nháp + voucher đã áp lúc duyệt (NT-BH-026). */
-type SaleExtra = { saleChannel?: string; saleChannelName?: string; voucherCodes?: string[]; vouchers?: AppliedVoucher[] | string[] };
+// [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079: Loại bán (Bán lẻ / Bán buôn) — gửi loại đơn khi Áp khuyến mại; chọn Bán buôn cần quyền phieu-ban:ban-buon (đóng góp)
+type SaleExtra = { saleChannel?: string; saleChannelName?: string; voucherCodes?: string[]; vouchers?: AppliedVoucher[] | string[]; saleType?: 'wholesale' };
 const voucherCodesOf = (s: string) => [...new Set(s.split(/[\s,;]+/).map((x) => x.trim().toUpperCase()).filter(Boolean))];
 
 const money = (n: number | undefined) => (n ? n.toLocaleString('vi-VN') : '');
@@ -143,7 +145,8 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
   const [promoBusy, setPromoBusy] = useState(false);
   /** Dấu của giỏ (mã, SL, giá, cửa hàng, ngày) — đổi sau khi áp thì nhắc áp lại. */
   // NT-BH-067 (C1): đổi kênh bán sau khi áp cũng nhắc áp lại (chương trình theo kênh).
-  const sigOf = (d: TradeDoc) => JSON.stringify([d.branchCode, d.docDate, (d as TradeDoc & SaleExtra).saleChannel ?? '', d.lines.filter((l) => !(l.isGift && l.policyRef)).map((l) => [l.sku, l.qty, l.unitPrice, l.unit])]);
+  // NT-BH-079: đổi Loại bán sau khi áp cũng nhắc áp lại (chương trình "chỉ đơn bán sỉ").
+  const sigOf = (d: TradeDoc) => JSON.stringify([d.branchCode, d.docDate, (d as TradeDoc & SaleExtra).saleChannel ?? '', (d as TradeDoc & SaleExtra).saleType ?? '', d.lines.filter((l) => !(l.isGift && l.policyRef)).map((l) => [l.sku, l.qty, l.unitPrice, l.unit])]);
   const ratioOf = (l: TradeLine) => (quotes[l.sku] && quotes[l.sku]!.unit === l.unit ? quotes[l.sku]!.ratio : 1);
   const giftOf = (gifts: Record<string, PromoGiftInfo>) => (sku: string) => gifts[sku] ?? { name: sku, unit: '' };
   const runPromo = async () => {
@@ -157,7 +160,9 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
       const chCode = ((v as TradeDoc & SaleExtra).saleChannel || 'GAN_SHOP').toUpperCase();
       const chKind = channels.find((c) => c.code.toUpperCase() === chCode)?.kind;
       const result = await api.post<PromoResult>('/api/v1/policies/evaluate', { docDate: v.docDate, branchCode: v.branchCode, lines, ...(coupons.length ? { coupons } : {}),
-        channel: chCode, ...(chKind ? { channelKind: chKind } : {}) });
+        channel: chCode, ...(chKind ? { channelKind: chKind } : {}),
+        // NT-BH-079 §2.2: loại đơn theo Loại bán — trước đây không gửi nên chương trình "chỉ đơn bán sỉ" không bao giờ áp.
+        orderType: (v as TradeDoc & SaleExtra).saleType === 'wholesale' ? 'wholesale' : 'retail' });
       // Tên, ĐVT nhỏ nhất, thuế của hàng tặng: theo danh mục (Core tính quà theo đơn vị nhỏ nhất).
       const gifts: Record<string, PromoGiftInfo> = {};
       for (const sku of [...new Set(result.gifts.map((g) => g.sku))]) {
@@ -182,6 +187,7 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
   // NT-BH-035 §3.1: kênh bán + mã voucher (chỉ phiếu bán của module phieu-ban). Voucher trừ lúc duyệt; nút Kiểm voucher hỏi trước số được giảm.
   const isSale = v.docType === 'sale';
   const sx = v as TradeDoc & SaleExtra;
+  const canWholesale = useAuth().can('phieu-ban:ban-buon');
   const channels = useQuery({
     queryKey: ['pos-channels'], enabled: isSale, staleTime: 300_000,
     queryFn: () => api.get<{ items: SaleChannel[] }>('/api/v1/m/pos/channels').then((r) => r.items).catch(() => [] as SaleChannel[]),
@@ -508,6 +514,15 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
                 <option value="">— kênh mặc định —</option>
                 {channels.filter((c) => c.active || c.code === sx.saleChannel).map((c) => <option key={c.code} value={c.code}>{c.name}{c.active ? '' : ' (đã ngừng)'}</option>)}
                 {sx.saleChannel && !channels.some((c) => c.code === sx.saleChannel) && <option value={sx.saleChannel}>{sx.saleChannelName ?? sx.saleChannel}</option>}
+              </select>
+            </Field>
+          )}
+          {isSale && (
+            <Field label="Loại bán" hint={sx.saleType === 'wholesale' ? 'Khuyến mại "chỉ đơn bán sỉ"; ghi sổ mang Lý do xuất bán buôn (BH20 › Cài đặt)' : 'Bán lẻ: khuyến mại theo loại đơn "bán lẻ"'}>
+              <select className="input" value={sx.saleType ?? 'retail'} disabled={ro || !canWholesale}
+                title={ro ? khoaTitle : !canWholesale ? 'Cần quyền Lập phiếu bán buôn (phieu-ban:ban-buon) — nhờ quản trị gán ở HT12' : 'Bán lẻ / Bán buôn: khuyến mại theo loại đơn, lý do xuất bán buôn, ký hiệu hoá đơn bán buôn'}
+                onChange={(e) => set({ saleType: e.target.value === 'wholesale' ? 'wholesale' : undefined } as Partial<TradeDoc>)}>
+                <option value="retail">Bán lẻ</option><option value="wholesale">Bán buôn</option>
               </select>
             </Field>
           )}

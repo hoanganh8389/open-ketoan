@@ -2,6 +2,8 @@
 // [2026-11-17 Võ Hoàng] NGHIEM-THU — NT-BH-023: màn Đơn đặt hàng (đóng góp)
 export const M = '/api/v1/m/phieu-ban';
 export const HOLD_KEY = 'bizcity.phieu_ban.hold_warehouses';
+// [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079: lý do xuất của phiếu bán Bán buôn; phiếu in báo giá ghi (BÁN BUÔN) (đóng góp)
+export const WHOLESALE_KEY = 'bizcity.phieu_ban.wholesale_reason';
 
 export type OrderLine = {
   lineKey: string; sku: string; name: string; unit: string; qty: number; unitPrice: number; discount: number; amountBeforeTax: number; taxAmount: number;
@@ -40,6 +42,8 @@ export type Order = {
   // [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067 (C2): kênh bán của đơn (đóng góp)
   /** Mã + tên kênh bán (danh mục Kênh bán hàng); vắng = kênh mặc định (Gần shop). */
   saleChannel?: string; saleChannelName?: string;
+  // [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079: Loại bán của đơn (vắng = Bán lẻ) (đóng góp)
+  saleType?: 'wholesale';
   // [2026-11-25 Võ Hoàng] NGHIEM-THU — NT-BH-041: phiếu chuyển kho lập từ đơn, mã còn thiếu để giữ (đóng góp)
   /** Phiếu chuyển kho KHO01 lập từ đơn (trạng thái lúc lập — trạng thái hiện tại đọc ở KHO01). */
   transfers?: OrderTransfer[];
@@ -126,7 +130,7 @@ export function printQuote(o: Order) {
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Báo giá ${esc(o.orderNo)}</title><style>
     body{font-family:Arial,sans-serif;font-size:13px;margin:24px}h1{font-size:20px;text-align:center;margin:0 0 4px}table{width:100%;border-collapse:collapse;margin-top:12px}
     td,th{border:1px solid #999;padding:4px 6px}.n{text-align:right}.muted{color:#555;text-align:center}</style></head><body>
-    <h1>BÁO GIÁ / ĐƠN ĐẶT HÀNG</h1><div class="muted">Số ${esc(o.orderNo)} · ngày ${esc(o.orderDate)}${o.validUntil ? ` · hiệu lực đến hết ${esc(o.validUntil)}` : ''}</div>
+    <h1>BÁO GIÁ / ĐƠN ĐẶT HÀNG${o.saleType === 'wholesale' ? ' (BÁN BUÔN)' : ''}</h1><div class="muted">Số ${esc(o.orderNo)} · ngày ${esc(o.orderDate)}${o.validUntil ? ` · hiệu lực đến hết ${esc(o.validUntil)}` : ''}</div>
     <p>Khách hàng: <b>${esc(who)}</b><br/>Cửa hàng: ${esc(o.branchCode)}${o.note ? `<br/>Ghi chú: ${esc(o.note)}` : ''}${shipText(o, esc)}</p>
     <table><thead><tr><th>#</th><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th><th>SL</th><th>Đơn giá</th><th>Chiết khấu</th><th>Thành tiền</th></tr></thead>
     <tbody>${rows}</tbody><tfoot><tr><td colspan="7" class="n"><b>Tổng cộng</b></td><td class="n"><b>${vnd(o.totals.total)}</b></td></tr></tfoot></table>
