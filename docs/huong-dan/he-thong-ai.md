@@ -29,8 +29,11 @@ AI đọc bản scan / ảnh / PDF (hợp đồng, phụ lục, thông báo chư
 - **Lập chính sách nháp**: chính sách tạo ở trạng thái Ngừng áp dụng. Kiểm tra rồi bật.
 - **Lập lịch kỳ thanh toán** (hợp đồng có kỳ, vd thuê nhà): dựng từ giá theo giai đoạn hoặc lịch ghi trong văn bản. Kỳ đã trả giữ nguyên.
 
-**Phụ lục, thông báo chương trình, báo giá rời**
-1. Mở hợp đồng gốc → **Gắn phụ lục / thông báo (scan)** → chọn tệp → **Nhận diện** → **Gắn vào hợp đồng**.
+**Văn bản bổ sung của hợp đồng: phụ lục, thông báo chương trình, báo giá**
+- Phụ lục là **điều chỉnh** hợp đồng → thành phụ lục nháp chờ duyệt, ở Lịch sử điều chỉnh (như nút Điều chỉnh).
+- Thông báo chương trình, báo giá **không** điều chỉnh hợp đồng → chỉ gắn làm tài liệu, lập giá / chính sách nháp từ đó.
+
+1. Mở hợp đồng gốc → **Nhận diện từ bản scan** (nút ở đầu hợp đồng đang xem) → chọn tệp → **Nhận diện** → **Gắn vào hợp đồng**.
 2. Tệp scan tự vào Hồ sơ đính kèm của hợp đồng, đúng nhóm.
 3. Phụ lục của hợp đồng đang hiệu lực: tự lập **phụ lục nháp** với các nội dung khác hợp đồng (hiệu lực, giá trị, hạn thanh toán, đổi trả, điều khoản). Xem ở **Lịch sử điều chỉnh** → Gửi duyệt.
 4. Từ văn bản đã gắn, lập bảng giá / chính sách như trên.

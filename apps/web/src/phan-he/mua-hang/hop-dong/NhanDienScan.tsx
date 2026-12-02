@@ -27,7 +27,7 @@ export function NutNhanDienScan({ loaiHopDong, onApply, ganVao, onGan }: { loaiH
   const [mo, setMo] = useState(false);
   return (
     <>
-      <button type="button" className="btn" title={ganVao ? 'Tải phụ lục / thông báo chương trình / báo giá của hợp đồng này — AI đọc, gắn vào hợp đồng, lập bảng giá / chính sách từ đó' : 'Tải bản scan, ảnh hoặc PDF hợp đồng — AI đọc và điền sẵn, bạn xem lại trước khi Ghi'} onClick={() => setMo(true)}><ScanText size={15} /> {ganVao ? 'Gắn phụ lục / thông báo (scan)' : 'Nhận diện từ bản scan'}</button>
+      <button type="button" className="btn" title={ganVao ? `Văn bản bổ sung của hợp đồng ${ganVao}: phụ lục → tự lập phụ lục nháp (điều chỉnh, chờ duyệt); thông báo chương trình / báo giá → gắn làm tài liệu, lập giá / chính sách nháp từ đó` : 'Tải bản scan, ảnh hoặc PDF hợp đồng — AI đọc và điền sẵn, bạn xem lại trước khi Ghi'} onClick={() => setMo(true)}><ScanText size={15} /> Nhận diện từ bản scan</button>
       {mo && <NhanDienScan loaiHopDong={loaiHopDong} ganVao={ganVao} onClose={() => setMo(false)} onApply={onApply ? (x) => { onApply(x); setMo(false); } : undefined} onGan={(c, tb) => { setMo(false); onGan?.(c, tb); }} />}
     </>
   );
@@ -52,7 +52,7 @@ function NhanDienScan({ loaiHopDong, onClose, onApply, ganVao, onGan }: { loaiHo
 
   if (run.data) return <XemLai kq={run.data} tep={tep} loaiDangLap={loaiHopDong} onClose={onClose} onApply={onApply} ganVao={ganVao} onGan={onGan} onLamLai={() => run.mutate(true)} dangLamLai={run.isPending} />;
   return (
-    <Modal title={ganVao ? `Gắn phụ lục / thông báo vào hợp đồng ${ganVao}` : 'Nhận diện hợp đồng từ bản scan'} onClose={onClose}
+    <Modal title={ganVao ? `Nhận diện văn bản bổ sung — hợp đồng ${ganVao}` : 'Nhận diện hợp đồng từ bản scan'} onClose={onClose}
       footer={<>
         <button type="button" className="btn btn-primary" disabled={!tep.length || !sanSang || quaCo || run.isPending}
           title={!sanSang ? 'AI chưa bật / chưa có khoá — vào Hệ thống › Cấu hình AI' : !tep.length ? 'Chọn hoặc kéo thả ít nhất một tệp scan / ảnh / PDF' : quaCo ? `Tổng dung lượng vượt ${tt.data?.gioiHanMb} MB` : 'AI đọc tệp, trả về để bạn xem lại'}
@@ -219,7 +219,7 @@ function XemLai({ kq: res, tep, loaiDangLap, onClose, onApply, ganVao, onGan, on
   return (
     <Modal wide title={`Kết quả nhận diện — ${LOAI_VAN_BAN[s(vb.loai)] ?? 'Văn bản'}`} onClose={onClose}
       footer={<>
-        {laRoi && <button type="button" className={`btn${onApply ? '' : ' btn-primary'}`} disabled={!hdGan || gan.isPending} title={!hdGan ? 'Chọn hợp đồng gốc ở khung Gắn vào hợp đồng gốc' : `Gắn văn bản vào hợp đồng ${hdGan}, đính kèm tệp scan — rồi lập bảng giá / chính sách từ đó`} onClick={() => gan.mutate()}>{gan.isPending ? 'Đang gắn…' : `Gắn vào hợp đồng${hdGan ? ` ${hdGan}` : ''}`}</button>}
+        {laRoi && <button type="button" className={`btn${onApply ? '' : ' btn-primary'}`} disabled={!hdGan || gan.isPending} title={!hdGan ? 'Chọn hợp đồng gốc ở khung Gắn vào hợp đồng gốc' : `Gắn văn bản vào hợp đồng ${hdGan}, đính kèm tệp scan — rồi lập bảng giá / chính sách từ đó`} onClick={() => gan.mutate()}>{gan.isPending ? 'Đang gắn…' : s(vb.loai) === 'phu_luc' ? `Gắn${hdGan ? ` vào ${hdGan}` : ''} và lập phụ lục nháp` : `Gắn vào hợp đồng${hdGan ? ` ${hdGan}` : ''}`}</button>}
         {onApply && <button type="button" className="btn btn-primary" onClick={apDung} title="Điền các ô đã tích vào hợp đồng (chưa Ghi) — chi tiết đầy đủ giữ kèm hợp đồng">Điền vào hợp đồng</button>}
         <button type="button" className="btn" disabled={!suaLai.length} title={suaLai.length ? `Lưu ${suaLai.length} chỗ bạn đã sửa để lần sau AI đọc đúng` : 'Sửa một ô trong bảng thì lưu được thành mẫu học'} onClick={() => setMauHoc(true)}>Lưu thành mẫu học{suaLai.length ? ` (${suaLai.length})` : ''}</button>
         <button type="button" className="btn" onClick={() => setXemJson(true)}>Xem JSON</button>

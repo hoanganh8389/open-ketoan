@@ -12,7 +12,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Building2, CheckCircle2, Copy, FileText, History, Info, Layers, Paperclip, Plus, Tag, X } from 'lucide-react';
+import { ArrowLeft, Building2, CheckCircle2, Copy, FileText, History, Info, Layers, Lock, Paperclip, Plus, Tag, X } from 'lucide-react';
 import { POLICY_LABEL, scopeBranches } from '@bizcity/mua-hang-domain';
 import { XemCot, XemNhom, type DongXem } from '@/components/XemNhom';
 import { ruleText } from '../chinh-sach/quyTac';
@@ -42,7 +42,7 @@ import { BrandInput, dmy, statusBadge } from '../chung';
 import { useHoiLyDo } from '@/components/HopLyDo';
 import { TepDinhKem } from '../dinh-kem/TepDinhKem';
 import { GiaVaChinhSach } from './GiaVaChinhSach';
-import { CongNoDieuKhoan } from './CongNoDieuKhoan';
+import { CongNoDieuKhoan, DK_TRONG, DieuKhoanMoi, ghiDieuKhoanMoi, type DieuKhoanTam } from './CongNoDieuKhoan';
 import { LichSu } from '../thanh-phan/LichSu';
 import { useContractTypes, DOI_TAC_LOAI } from '@/features/catalog/hop-dong/loaiHopDong';
 import { KyThanhToan } from './KyThanhToan';
@@ -247,6 +247,8 @@ function ChiTietHopDong() {
   const [daKiem, setDaKiem] = useState(false);
   // [2026-12-02 12:00 PM Nguyễn Văn Thủy] HD — tài liệu 32: kết quả AI đã điền vào form — Ghi xong thì đính kèm tệp scan + ghi nhận vào nhật ký nhận diện (đóng góp)
   const [choAi, setChoAi] = useState<ApDungAi | null>(null);
+  // điều khoản thanh toán / hạn mức khai ngay lúc thêm mới — tạo chính sách sau khi hợp đồng được ghi
+  const [dkMoi, setDkMoi] = useState<DieuKhoanTam>(DK_TRONG);
   const lyDo = useHoiLyDo();
   const branchList = useBranches().data ?? [];
   // Nạp lại khi đổi hợp đồng / sau khi ghi.
@@ -298,6 +300,12 @@ function ChiTietHopDong() {
         setChoAi(null);
         if (loiTep.length) setBao(`Đã ghi hợp đồng; chưa đính kèm được: ${loiTep.join('; ')} — đính kèm lại ở Hồ sơ đính kèm.`);
       }
+      if (isNew) {
+        const loiDk = await ghiDieuKhoanMoi(dkMoi, { partnerCode: v.partnerCode, contractCode: so.trim(), start: body.startDate || null, end: body.endDate || null, tenNcc: names.partnerName(v.partnerCode) || v.partnerCode });
+        setDkMoi(DK_TRONG);
+        if (loiDk.length) setBao(`Đã ghi hợp đồng; chưa tạo được ${loiDk.join('; ')} — thiết lập lại ở Điều khoản hợp đồng.`);
+        void qc.invalidateQueries({ queryKey: ['mua-hang'] });
+      }
       void qc.invalidateQueries({ queryKey: ['mua-hang', 'contracts'] });
       await qc.invalidateQueries({ queryKey: ['mua-hang', 'contract'] });
       setEditing(false);
@@ -343,7 +351,7 @@ function ChiTietHopDong() {
           ? <><button className="btn btn-primary" disabled={busy} title={busy ? 'Đang ghi…' : dieuChinh ? 'Ghi điều chỉnh — thay đổi điều khoản thành phụ lục chờ duyệt (Ctrl + S)' : 'Ghi hợp đồng (Ctrl + S)'} onClick={ghi}>Ghi</button><button className="btn" onClick={cancel}>Huỷ</button></>
           : <button className="btn btn-primary" title={dieuChinh ? 'Hợp đồng đã duyệt: sửa trên form, Ghi thì phần điều khoản thay đổi thành phụ lục (hiệu lực từ ngày, lý do, duyệt)' : 'Sửa hợp đồng'} onClick={() => { setEditing(true); if (xemPhu[the]) setThe('hop-dong'); }}>{dieuChinh ? 'Điều chỉnh' : 'Sửa'}</button>)}
         {/* [2026-11-30 07:30 AM Nguyễn Văn Thủy] không menu ⋯: việc khác hiện thành nút có chữ (lịch sử điều chỉnh đã ở ngay trang thông tin) (đóng góp) */}
-        {tt.sua && (isNew || editing) && <NutNhanDienScan loaiHopDong={v.type} onApply={(x) => { set(x.patch); setChoAi(x); setThe('hop-dong'); setBao(`Đã điền ${x.apVao.length} mục từ bản scan — xem lại từng ô rồi bấm Ghi. Chi tiết đầy đủ và tệp scan lưu kèm khi Ghi.`); }} />}
+        {tt.sua && (isNew || editing) && <NutNhanDienScan loaiHopDong={v.type} onApply={(x) => { set(x.patch); setChoAi(x); if (isNew && typeof x.patch.paymentTermDays === 'number' && x.patch.paymentTermDays > 0) { const canCu = String((x.aiScan.ketQua.thanh_toan as { can_cu_han?: string } | undefined)?.can_cu_han ?? ''); setDkMoi((d) => ({ ...d, tt: d.tt ?? { basis: /hoá đơn|hóa đơn/i.test(canCu) ? 'invoice_date' : 'receipt_date', days: x.patch.paymentTermDays, workingDays: false, dayType: 'calendar' } })); } setThe('hop-dong'); setBao(`Đã điền ${x.apVao.length} mục từ bản scan — xem lại từng ô rồi bấm Ghi. Chi tiết đầy đủ và tệp scan lưu kèm khi Ghi.`); }} />}
         {!isNew && !editing && tt.sua && c && c.status !== 'cancelled' && c.status !== 'liquidated' && <NutNhanDienScan loaiHopDong={v.type} ganVao={code}
           onGan={(_hd, tb) => { setBao(tb); setThe('hop-dong'); void qc.invalidateQueries({ queryKey: ['mua-hang', 'contract'] }); void qc.invalidateQueries({ queryKey: ['mua-hang', 'contracts'] }); }} />}
         {!isNew && !editing && <>
@@ -364,7 +372,9 @@ function ChiTietHopDong() {
           </div>
         ) : (
           <div className="tabs" role="tablist" style={{ padding: '0 12px', marginBottom: 0 }}>
-            {tabs.map(([k, l]) => { const off = isNew && k !== 'hop-dong'; return <button key={k} type="button" role="tab" className={`tab ${the === k ? 'active' : ''}`} disabled={off} title={off ? 'Ghi hợp đồng trước khi thiết lập' : undefined} onClick={() => setThe(k)}>{l}{k === 'gia' && c && laMua ? <span className="muted"> {giaText}</span> : null}</button>; })}
+            {/* [2026-12-02 08:30 PM Nguyễn Văn Thủy] thêm mới: các thẻ là BƯỚC đánh số; bước sau mờ + khoá, có dòng nhắc — không để bấm mà không thấy gì (đóng góp) */}
+            {tabs.map(([k, l], i) => { const off = isNew && k !== 'hop-dong'; return <button key={k} type="button" role="tab" className={`tab ${the === k ? 'active' : ''}${off ? ' tab-khoa' : ''}`} disabled={off} title={off ? `Bước ${i + 1} mở sau khi Ghi hợp đồng (bước 1)` : undefined} onClick={() => setThe(k)}>{isNew && <span className="tab-buoc">{i + 1}</span>}{l}{off && <Lock size={11} style={{ marginLeft: 4, verticalAlign: -1 }} />}{k === 'gia' && c && laMua ? <span className="muted"> {giaText}</span> : null}</button>; })}
+            {isNew && tabs.length > 1 && <span className="muted tab-nhac">Ghi hợp đồng để mở bước 2–{tabs.length}</span>}
           </div>
         )}
         <div style={{ padding: 12 }}>
@@ -383,7 +393,7 @@ function ChiTietHopDong() {
           {the === 'hop-dong' && !xem && laMua && <>
             <h4 className="mh-h4" style={{ marginTop: 14 }}>Điều khoản hợp đồng</h4>
             {c && !isNew ? <CongNoDieuKhoan partnerCode={c.partnerCode} contractCode={code} start={c.startDate ?? undefined} end={c.endDate ?? undefined} readOnly={c.status === 'liquidated' || !tt.sua} gon />
-              : <div className="muted" style={{ fontSize: 12.5 }}>Ghi hợp đồng để thiết lập thời hạn thanh toán và hạn mức công nợ.</div>}
+              : <DieuKhoanMoi value={dkMoi} onChange={setDkMoi} />}
           </>}
           {the === 'hop-dong' && !xem && <fieldset disabled={!editing} title={editing ? undefined : 'Chế độ xem — bấm Sửa / Điều chỉnh để chỉnh sửa'} className={editing ? '' : 'view-plain'} style={{ border: 0, padding: 0, margin: '14px 0 0', minWidth: 0 }}>
             <details className="hd-nhom" open={editing || Boolean(v.returnPct || v.returnDays || v.deposit || v.txLimit || v.autoRenew)}>

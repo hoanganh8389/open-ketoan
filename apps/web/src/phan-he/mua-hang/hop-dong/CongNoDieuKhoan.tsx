@@ -11,7 +11,7 @@ import { api, errorText } from '@/lib/api';
 import { Loading, NumInput } from '@/components/ui';
 import { P, purchaseApi, today, useMuaHang, useNames, vnd } from '../du-lieu';
 import { PolicyForm, newPolicy } from '../chinh-sach/PolicyForm';
-import { ruleText } from '../chinh-sach/quyTac';
+import { RuleEditor, TEMPLATES, ruleText } from '../chinh-sach/quyTac';
 import { UsageBar, dmy } from '../chung';
 
 export const DIEU_KHOAN_TT: PolicyKind[] = ['payment_term', 'credit_limit'];
@@ -102,4 +102,52 @@ export function CongNoDieuKhoan({ partnerCode, contractCode, start, end, readOnl
       {pol && <PolicyForm value={pol} all={mh.policies} kinds={DIEU_KHOAN_TT} lockPartner lockContract onClose={() => setPol(null)} onSaved={(_c, stay) => { if (!stay) setPol(null); reload(); }} />}
     </section>
   );
+}
+
+// [2026-12-02 08:30 PM Nguyễn Văn Thủy] HD — khai ĐIỀU KHOẢN THANH TOÁN + HẠN MỨC CÔNG NỢ ngay khi THÊM MỚI hợp đồng (trước đây phải Ghi rồi mới khai):
+// giữ tạm trên form, bấm Ghi thì tạo hợp đồng rồi tạo luôn hai chính sách payment_term / credit_limit gắn hợp đồng (cùng quy tắc mã như khối sửa) (đóng góp)
+export interface DieuKhoanTam { tt: Record<string, unknown> | null; hanMuc: number | null }
+export const DK_TRONG: DieuKhoanTam = { tt: null, hanMuc: null };
+
+export function DieuKhoanMoi({ value, onChange }: { value: DieuKhoanTam; onChange: (v: DieuKhoanTam) => void }) {
+  const mau = (TEMPLATES.payment_term ?? []) as { label: string; rule: Record<string, unknown> }[];
+  return (
+    <table className="mh-mini" style={{ width: '100%' }}><tbody>
+      <tr>
+        <td style={{ fontWeight: 600, whiteSpace: 'nowrap', width: 190 }} title="Phiếu thuộc hợp đồng tự tính hạn thanh toán theo điều khoản này">{POLICY_LABEL.payment_term}</td>
+        <td>{value.tt
+          ? <><RuleEditor kind="payment_term" rule={value.tt as never} onChange={(r) => onChange({ ...value, tt: r as Record<string, unknown> })} />
+            <button type="button" className="btn btn-xs" style={{ marginTop: 4 }} onClick={() => onChange({ ...value, tt: null })}>Bỏ, dùng điều khoản chung của NCC</button></>
+          : <span className="row" style={{ gap: 6, flexWrap: 'wrap', alignItems: 'center' }}><span className="muted" style={{ fontSize: 12.5 }}>Chưa thiết lập — dùng điều khoản chung của NCC. Chọn nhanh:</span>
+            {mau.map((m) => <button key={m.label} type="button" className="btn btn-xs" onClick={() => onChange({ ...value, tt: { ...m.rule } })}>{m.label}</button>)}</span>}
+        </td>
+      </tr>
+      <tr>
+        <td style={{ fontWeight: 600, whiteSpace: 'nowrap' }} title="Tổng nợ + đơn đang mở của các phiếu thuộc hợp đồng không vượt số này (vượt thì chặn duyệt). Bỏ trống = không giới hạn">{POLICY_LABEL.credit_limit}</td>
+        <td><span className="row" style={{ gap: 6, alignItems: 'center' }}><span style={{ width: 180 }}><NumInput value={value.hanMuc} decimals={0} onChange={(n) => onChange({ ...value, hanMuc: n ?? null })} /></span> đ
+          {!value.hanMuc && <span className="muted" style={{ fontSize: 12 }}>không giới hạn</span>}</span></td>
+      </tr>
+    </tbody></table>
+  );
+}
+
+/** Sau khi hợp đồng mới được ghi: tạo chính sách điều khoản thanh toán / hạn mức công nợ gắn hợp đồng. Trả lỗi (nếu có) để báo, không chặn. */
+export async function ghiDieuKhoanMoi(dk: DieuKhoanTam, hd: { partnerCode: string; contractCode: string; start?: string | null; end?: string | null; tenNcc: string }): Promise<string[]> {
+  if (!hd.partnerCode || (!dk.tt && !dk.hanMuc)) return [];
+  // danh sách tên NCC trên máy có thể chưa có NCC vừa tạo → hỏi thẳng máy chủ
+  // nuot-loi: không lấy được tên thì để mã NCC trong tên chính sách, không chặn việc tạo điều khoản
+  const ten = hd.tenNcc && hd.tenNcc !== hd.partnerCode ? hd.tenNcc : await api.get<{ code: string; name?: string; companyName?: string }[]>('/api/v1/partners', { search: hd.partnerCode, pageSize: 20, status: 'all' }).then((ds) => { const x = ds.find((p) => p.code === hd.partnerCode); return x?.companyName || x?.name || hd.partnerCode; }).catch(() => hd.partnerCode);
+  const dung = new Set((await api.get<Policy[]>(`${P}/policies`)).map((x) => x.code));
+  const ma = (tienTo: string) => { const g = `${hd.partnerCode}-${tienTo}-${hd.contractCode.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(-12)}`; let m = g; for (let i = 2; dung.has(m); i++) m = `${g}-${i}`; dung.add(m); return m; };
+  const loi: string[] = [];
+  const base = (kind: PolicyKind) => ({ ...newPolicy(kind, { partnerCode: hd.partnerCode, contractCode: hd.contractCode }), ...(hd.start ? { validFrom: hd.start } : {}), ...(hd.end ? { validTo: hd.end } : {}) });
+  if (dk.tt) {
+    const p = { ...base('payment_term'), code: ma('TT'), rule: dk.tt as Policy['rule'] };
+    try { await purchaseApi.savePolicy({ ...p, name: `${ten}: ${ruleText(p)} (HĐ ${hd.contractCode})` }); } catch (e) { loi.push(`điều khoản thanh toán: ${errorText(e)}`); }
+  }
+  if (dk.hanMuc) {
+    const p = { ...base('credit_limit'), code: ma('HM'), rule: { limit: dk.hanMuc, warnPct: 90, branches: {} } as Policy['rule'] };
+    try { await purchaseApi.savePolicy({ ...p, name: `${ten}: Hạn mức công nợ ${vnd(dk.hanMuc)} (HĐ ${hd.contractCode})` }); } catch (e) { loi.push(`hạn mức công nợ: ${errorText(e)}`); }
+  }
+  return loi;
 }
