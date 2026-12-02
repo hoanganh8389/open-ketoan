@@ -12,6 +12,12 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+### Đề nghị điều chuyển: chi nhánh nhận theo cơ cấu tổ chức — NT-BH-080 <!-- [2026-12-02 05:18 PM Võ Hoàng] NGHIEM-THU — NT-BH-080: mục CHANGELOG (đóng góp) -->
+
+- **Thêm:** migration `0199_doc_chi_nhanh_cap_tren_co_cau.sql` — khung nhìn `bizcity_read.branches` thêm cột cuối `unit_parent_code` (mã đơn vị cấp trên theo cơ cấu tổ chức DM16, `branches.unit_parent_id`). Cột cũ giữ nguyên thứ tự và nghĩa (`parent_code` vẫn theo phân cấp kho tổng `parent_id`).
+- **Sửa:** KHO04 Đề nghị điều chuyển (module `de-nghi-dieu-chuyen`): ô "Gửi tới chi nhánh" lấy cấp trên theo cơ cấu DM16 — cửa hàng cùng cấp trên ở DM16 thấy nhau dù phân cấp kho tổng lệch (trước: chỉ thấy cấp trên).
+- **Nâng cấp cần làm:** chạy migration; khởi động lại API để module nhận quyền cột mới (`ensureModuleDb`).
+
 ### Mã mặt hàng không cấp lại ngoài chuỗi gộp — MD-2, ADR-0001 sửa đổi 1 (#833) <!-- [2026-12-02 09:30 AM Johnny Chu - Chu Hoàng Anh] MD2-MA-KHONG-CAP-LAI — mục CHANGELOG -->
 
 - **Đổi:** migration `0196_ma_khong_cap_lai.sql` — (1) xoá mặt hàng (chưa nhập xuất) rồi tạo lại **cùng mã** ⇒ **gắn lại định danh cũ** (`item_id` cũ bật lại; trước: định danh mới nhận mã cũ); (2) ràng buộc `item_codes_khong_cap_lai` (kiểm lúc commit): một (đơn vị, loại mã, mã) chỉ thuộc **một chuỗi gộp** — mã đã đóng cũng không cấp lại cho mặt hàng khác; **gộp mã vẫn chuyển mã sang mặt hàng đích** như cũ. Mã vạch không áp (đã có ghi nhận `barcodeConflict`).
