@@ -25,6 +25,7 @@ import { P, purchaseApi, today, useMuaHang } from '../du-lieu';
 import { PolicyForm, newPolicy } from '../chinh-sach/PolicyForm';
 import { CONTRACT_KINDS, PolicyBlock } from '../chinh-sach/PolicyBlock';
 import { BangGiaMua } from '../thanh-phan/BangGiaMua';
+import { NutLichSuBangGia } from '../gia-mua/LichSuBangGia';
 import { CongNoDieuKhoan, DIEU_KHOAN_TT } from './CongNoDieuKhoan';
 
 /** Chính sách mua của hợp đồng / ngoài hợp đồng: bỏ công nợ + điều khoản thanh toán (là điều khoản, khai ở khối riêng). */
@@ -170,6 +171,7 @@ function BangGiaGon({ partnerCode, contractCode, readOnly, onSua, donVi = '', te
         {nhanCo.length > 1 && <select className="select input" style={{ width: 150 }} value={nhan} onChange={(e) => setNhan(e.target.value)}><option value="">Mọi nhãn hàng</option>{nhanCo.map((b) => <option key={b} value={b}>{b}</option>)}</select>}
         {nhieuDv && <select className="select input" style={{ width: 190 }} value={locDv} title="Lọc theo đơn vị đã khai giá" onChange={(e) => setLocDv(e.target.value as 'tat' | 'cua' | 'cty')}><option value="tat">Giá mọi đơn vị khai</option><option value="cua">Chỉ giá {donVi ? `của ${donVi}` : 'Công ty'}</option>{donVi && <option value="cty">Chỉ giá Công ty</option>}</select>}
         {nhieuDot && <label className="checkbox" style={{ fontSize: 12 }} title="Mặc định chỉ hiện đợt giá đang áp dụng và đợt sắp áp dụng"><input type="checkbox" checked={tatCaDot} onChange={(e) => setTatCaDot(e.target.checked)} /> Tất cả đợt giá</label>}
+        <NutLichSuBangGia partnerCode={partnerCode} contractCode={contractCode} />
         {!readOnly && <span className="hd-khung-nut"><button type="button" className="btn btn-sm btn-primary" onClick={() => onSua({ them: true })}><Plus size={13} /> Thêm giá mua</button><button type="button" className="btn btn-sm" onClick={() => onSua({ excel: true })}><FileUp size={13} /> Nhập Excel</button></span>}
       </div>
       <div className="hd-cuon-ngang"><table className="mh-mini hd-bang-gon hd-bang-rong">

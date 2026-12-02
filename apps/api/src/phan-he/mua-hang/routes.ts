@@ -27,6 +27,7 @@ import { contractExecutionByUnit, contractPendingList, brandBranchUsage, costAll
 import { ATTACHMENT_KINDS, addAttachment, deleteAttachment, listAttachments, readAttachment, supplierBrandList, supplierList, supplierProfile } from './ncc.js';
 import { purchaseSchema } from './csdl.js';
 import { branchContracts, shareBranchPolicy } from './chi-nhanh-hop-dong.js';
+import { chiTietBanBangGia, dsBanBangGia } from './bang-gia-phien-ban.js';
 import { adoptPricesToContract, deleteSupplierProduct, listSupplierProducts, productCost, saveSupplierProducts, supplierProductSchema, unitsOf } from './gia-mua.js';
 import { purchaseService } from './service.js';
 import { stockLedgerBySku, stockOnHandBySku } from './bao-cao-kho.js';
@@ -204,6 +205,13 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
     handler: async (req) => ok({ rows: await listAppendices(db, authOf(req).tenantId, req.query.code), fields: APPENDIX_FIELDS, kinds: APPENDIX_KINDS }) });
   r.get('/api/v1/purchase/contract-debts', { preHandler: read, schema: { tags, summary: 'Công nợ phải trả theo hợp đồng (sổ TK 331 có mã hợp đồng): tổng hợp đầu kỳ / phát sinh / cuối kỳ; chi tiết từng bút toán, số dư luỹ kế', querystring: z.object({ from: day, to: day, partnerCode: z.string().max(64).optional(), contractCode: z.string().max(64).optional(), detail: z.coerce.boolean().default(false) }) },
     handler: async (req) => ok(await contractDebts(db, authOf(req).tenantId, req.query)) });
+
+  // [2026-12-02 07:00 PM Nguyễn Văn Thủy] HD — tài liệu 33: phiên bản bảng giá mua (sổ chứng từ pricing.price_list, 0197) (đóng góp)
+  const bangGiaQ = z.object({ partnerCode: z.string().max(64).optional(), contractCode: z.string().max(64).optional() });
+  r.get('/api/v1/purchase/price-lists/versions', { preHandler: read, schema: { tags, summary: 'Các bản của bảng giá mua (NCC × hợp đồng), mới trước, kèm số dòng thêm / bỏ / đổi so với bản trước', querystring: bangGiaQ },
+    handler: async (req) => ok(await dsBanBangGia(db, authOf(req).tenantId, req.query)) });
+  r.get('/api/v1/purchase/price-lists/version', { preHandler: read, schema: { tags, summary: 'Một bản của bảng giá mua: mọi dòng + dòng đổi so với bản trước', querystring: bangGiaQ.extend({ version: z.coerce.number().int().min(1) }) },
+    handler: async (req) => ok(await chiTietBanBangGia(db, authOf(req).tenantId, req.query)) });
 
   r.get('/api/v1/purchase/supplier-products', { preHandler: read, schema: { tags, summary: 'Mặt hàng & giá mua: theo NCC (kèm giá chung nếu withGeneral=1) hoặc theo mã; units=1 trả kèm ĐVT các mã', querystring: z.object({ partnerCode: z.string().optional(), sku: z.string().optional(), withGeneral: z.coerce.boolean().optional(), all: z.coerce.boolean().optional() }) },
     handler: async (req) => {
@@ -407,7 +415,7 @@ export const routesTsWriteActions: AnyActionDef[] = [
     handler: async (ctx, input) => {
       const trx = ctx.data.tx;
       const a = ctx.legacyAuth;
-      const row = await sameTx(trx, (trx) => deleteSupplierProduct(trx, a.tenantId, input.id));
+      const row = await sameTx(trx, (trx) => deleteSupplierProduct(trx, a.tenantId, input.id, a.actorName));
       await logEvents(a.tenantId, [{ event: 'supplier_products', docNo: '', user: a.actorName, data: { partnerCode: row.partnerCode || undefined, added: 0, updated: 0, skus: [row.sku], changes: [{ sku: row.sku, partnerCode: row.partnerCode, text: `Xoá: ${row.unit}${row.price !== null && row.price !== undefined ? ` ${row.price.toLocaleString('vi-VN')}đ (${row.priceIncludesVat ? 'gồm' : 'chưa'} thuế)` : ''}${row.validFrom ? `, hiệu lực từ ${row.validFrom.split('-').reverse().join('/')}` : ''}` }], rows: [`${row.sku} ${row.unit}${row.price !== null && row.price !== undefined ? ` ${row.price.toLocaleString('vi-VN')}đ (${row.priceIncludesVat ? 'gồm' : 'chưa'} thuế)` : ' chưa có giá'}${row.validFrom ? `, hiệu lực từ ${row.validFrom.split('-').reverse().join('/')}` : ''}${row.validTo ? ` đến ${row.validTo.split('-').reverse().join('/')}` : ''}${row.note ? `, ghi chú: ${row.note}` : ''} (xoá vĩnh viễn)`], deleted: row } }]);
       return { id: input.id };
     },

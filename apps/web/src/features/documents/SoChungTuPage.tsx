@@ -36,7 +36,7 @@ const STATUS_CLASS: Record<Status, string> = { draft: 'muted', pending: 'text-wa
 const TYPES: [string, string][] = [
   // [2026-11-19 Nguyễn Văn Thủy] loại <nghiệp vụ>.<loại> theo chứng từ là gì (0166) (đóng góp)
   ['', 'Mọi loại'], ['purchase.', 'Mua hàng (mọi loại)'], ['purchase.contract', 'Hợp đồng mua hàng'], ['purchase.order', 'Đơn đặt hàng'], ['purchase.invoice', 'Hoá đơn NCC'],
-  ['pricing.policy', 'Chính sách mua hàng'], ['inventory.', 'Kho (mọi loại)'], ['inventory.receipt', 'Phiếu nhập kho'], ['inventory.issue', 'Phiếu xuất (trả NCC, xuất tặng)'],
+  ['pricing.policy', 'Chính sách mua hàng'], ['pricing.price_list', 'Bảng giá mua'], ['inventory.', 'Kho (mọi loại)'], ['inventory.receipt', 'Phiếu nhập kho'], ['inventory.issue', 'Phiếu xuất (trả NCC, xuất tặng)'],
   ['inventory.transfer', 'Chuyển kho'], ['finance.', 'Tiền (mọi loại)'], ['finance.payment', 'Thanh toán NCC'], ['finance.payment_request', 'Đề nghị thanh toán'],
   ['contract.', 'Hợp đồng khác (thuê, dịch vụ…)'],
   // [2026-11-19 10:45 AM Võ Hoàng] NT-BH-033 — loại chứng từ bán: đơn máy bán / đơn đặt hàng bán, phiếu bán, phiếu trả, voucher, tích điểm
@@ -53,6 +53,8 @@ const META_TEXT: Record<string, string> = {
   refundMethod: 'Hình thức hoàn tiền', refundNet: 'Hoàn chưa thuế', refundTax: 'Thuế hoàn', exchange: 'Đổi hàng', source: 'Nguồn đơn', warehouse: 'Kho',
   validUntil: 'Hiệu lực đến', phone: 'Điện thoại', closeReason: 'Lý do đóng', copiedFrom: 'Copy từ', tracking: 'Mã vận đơn', ledgerStatus: 'Trạng thái sổ',
   ledgerVersion: 'Lần ghi sổ',
+  // [2026-12-02 07:30 PM Nguyễn Văn Thủy] tài liệu 33: bảng giá mua có phiên bản (đóng góp)
+  lines: 'Số dòng giá', activeLines: 'Dòng đang áp dụng',
   // [2026-11-21 Nguyễn Văn Thủy] 0179: hoá đơn NCC vào sổ, phiếu nhiều hoá đơn (đóng góp)
   invoices: 'Các hoá đơn', form: 'Mẫu số', series: 'Ký hiệu', sellerTaxCode: 'MST người bán', buyerTaxCode: 'MST người mua', order: 'Đơn đặt hàng', voucherKind: 'Loại voucher', issuer: 'Bên phát', faceValue: 'Mệnh giá', issueMode: 'Cách phát', storeId: 'Mã cửa hàng web',
 };
