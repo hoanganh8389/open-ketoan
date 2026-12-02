@@ -13,7 +13,7 @@
  * So với origin/main: chạy selfcheck trên một worktree tạm của origin/main (đệm theo SHA ở .git/bizcity/), so tập dấu vân tay `fp` của các phát hiện
  * thuộc kiểm đỏ. Đỏ có sẵn trên main không chặn — chỉ phần nhánh này làm thêm. `git push --no-verify` vẫn bỏ qua được: người duyệt đòi khối bằng chứng (R-REV-17).
  */
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { randomBytes } from 'node:crypto';
 import path from 'node:path';
@@ -156,6 +156,8 @@ function checks({ quick }) {
 /* ── selfcheck so với main ── */
 function selfcheckJson(cwd, outDir) {
   rmSync(outDir, { recursive: true, force: true });
+  // [2026-12-02 11:30 PM Nguyễn Văn Thủy] FLOW — HOOK-NEN: worktree tạm đọc gói lõi đã cài ở repo chính (xem tests/conformance/lib/core-data.mjs) (đóng góp)
+  process.env.BIZCITY_CORE_NODE_MODULES = path.join(ROOT, 'node_modules');
   run(process.execPath, ['tests/conformance/selfcheck.mjs', '--out', outDir], { cwd, timeout: 300_000 });
   try { return JSON.parse(readFileSync(path.join(outDir, 'latest', 'selfcheck.json'), 'utf8')); } catch { return null; }
 }
@@ -164,11 +166,15 @@ function mainSelfcheck(base = 'main') {
   run('git', ['fetch', '-q', 'origin', base], { timeout: 60_000 });
   const sha = run('git', ['rev-parse', `origin/${base}`]).out;
   const cacheDir = path.join(run('git', ['rev-parse', '--git-common-dir']).out || '.git', 'bizcity');
-  const cache = path.resolve(ROOT, cacheDir, `selfcheck-main-${sha.slice(0, 12)}.json`);
+  // HOOK-NEN: đổi tên đệm (v2) — kết quả đệm cũ tính sai kiểm dữ liệu lõi trên worktree thiếu node_modules
+  const cache = path.resolve(ROOT, cacheDir, `selfcheck-main-v2-${sha.slice(0, 12)}.json`);
   if (existsSync(cache)) return { sha, sc: JSON.parse(readFileSync(cache, 'utf8')) };
   const wt = path.join(tmpdir(), `bizcity-main-${sha.slice(0, 12)}-${process.pid}`);
   run('git', ['worktree', 'add', '--detach', '-q', wt, sha]);
   try {
+    // HOOK-NEN: bộ đọc dữ liệu lõi của nhánh hiện tại (biết đọc gói đã cài ở repo chính); nhánh gốc cũ chưa có bản này
+    const loader = path.join(ROOT, 'tests', 'conformance', 'lib', 'core-data.mjs');
+    if (existsSync(loader)) copyFileSync(loader, path.join(wt, 'tests', 'conformance', 'lib', 'core-data.mjs'));
     const sc = selfcheckJson(wt, path.join(wt, '.selfcheck-out'));
     if (sc) { mkdirSync(path.dirname(cache), { recursive: true }); writeFileSync(cache, JSON.stringify(sc)); }
     return { sha, sc };
