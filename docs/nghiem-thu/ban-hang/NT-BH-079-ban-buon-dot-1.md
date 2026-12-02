@@ -161,7 +161,7 @@ Thử thật trên giao diện (Docker local, bản gộp `origin/main` + nhánh
 | THUE03 | Sổ ký hiệu bán buôn C26TBB, CN02 riêng C26TBN; cột "Ký hiệu bán buôn" ghi (theo sổ) / riêng; xuất cho cầu nối đúng từng chi nhánh |
 | BH20 › Cài đặt | Ô Lý do xuất bán buôn liệt kê lý do loại Xuất |
 
-Nhánh repo khác (chỉ commit, chưa đẩy): `open-ketoan-bridge` `feat/nt-bh-079-loai-ban` 039b0fe; `tgs-viettel-invoice` `feat/nt-bh-079-ky-hieu-ban-buon` 91a9ee0 (php -l đạt; hàm chọn ký hiệu chạy thử đạt; `tests/test-ketoan-settings.php` cần chạy trên máy có WordPress sau khi chuyển nhánh). Dòng giữ chỗ: nhánh `docs/claim-nt-bh-079` 7d18659a (chưa vào main).
+Nhánh repo khác (chỉ commit, chưa đẩy): `open-ketoan-bridge` `feat/nt-bh-079-loai-ban` 039b0fe; `tgs-viettel-invoice` `feat/nt-bh-079-ky-hieu-ban-buon` 91a9ee0 (php -l đạt; hàm chọn ký hiệu chạy thử đạt; tệp test-ketoan-settings.php của plugin cần chạy trên máy có WordPress sau khi chuyển nhánh). Dòng giữ chỗ: nhánh docs/claim-nt-bh-079 (nhánh, chưa đẩy) 7d18659a (chưa vào main).
 
 <!-- [2026-12-02 01:54 PM Võ Hoàng] NGHIEM-THU — NT-BH-079: Hoàng chốt 02/12 hai chỗ chọn tạm S1, S2; NT-DM-021 nhường hai tệp (đóng góp) -->
 ## 9. Hoàng chốt 02/12/2026 (sau thử thật, báo cáo 114)
@@ -170,4 +170,4 @@ Nhánh repo khác (chỉ commit, chưa đẩy): `open-ketoan-bridge` `feat/nt-bh
 |---|---|---|---|
 | S1 | BH20 Bán lẻ gửi loại đơn gì | Giữ **"đơn đặt hàng" (`so`)** — chương trình chỉ tick "Hóa đơn bán lẻ" không áp cho BH20 | Không đổi code |
 | S2 | Quyền `phieu-ban:ban-buon` mặc định | **Thêm vai trò Kế toán** (chủ đơn vị, kế toán trưởng, kế toán) | Manifest `modules/phieu-ban/bizcity.module.json` + `bizcity.authz.json`; test API ca §2.5 đổi thành "Kế toán được"; ca 403 khoá ở `modules/phieu-ban/test/ban-buon.test.ts` |
-| Giữ chỗ | `PhieuHangForm.tsx`, `modules/phieu-ban/api/order-service.ts` (dòng NT-DM-021) | kiennt đồng ý nhường, Hoàng xác nhận 02/12 | Ghi ở nhánh giữ chỗ `docs/claim-nt-bh-079` |
+| Giữ chỗ | `PhieuHangForm.tsx`, `modules/phieu-ban/api/order-service.ts` (dòng NT-DM-021) | kiennt đồng ý nhường, Hoàng xác nhận 02/12 | Ghi ở nhánh giữ chỗ docs/claim-nt-bh-079 (nhánh, chưa đẩy) |
