@@ -9,7 +9,7 @@ import { closeDb } from '../src/db/client.js';
 import { effectivePermissionsWithTenantRoles } from '@bizcity/platform/core/auth';
 import { call, setupTenant, type TestCtx } from './helpers.js';
 // [2026-11-09 02:10 PM kiennt] PHASE-028 — S028-12..15 (80 F1–F4, F9): test vá an toàn — leo thang ở người dùng / khoá API, ký theo quyền, route tường minh, giới hạn đăng nhập sai
-import { signProblem } from '@bizcity/platform/documents/signature.routes';
+import { signProblem } from '@ketoan/legacy/signature.routes';
 import { resetLoginThrottle, LOGIN_LIMITS } from '../src/modules/auth/auth.routes.js';
 // [2026-11-09 02:45 PM kiennt] PHASE-028 — S028-16 (giai đoạn 2): test đệm quyền theo authz_version, so song song có số đếm theo đơn vị (vé SSO tách ra S028-17, chờ dòng POS nhả wp-sso.ts)
 import { sql } from 'kysely';

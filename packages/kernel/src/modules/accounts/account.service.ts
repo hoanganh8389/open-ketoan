@@ -14,7 +14,7 @@
  *    D023-6) là `catalog.warn.ack`, không có lý do (API / plugin) là `catalog.warn.unacked`. Cảnh báo mềm không chặn lưu.
  */
 import { db, type Db } from '@bizcity/platform/db/client';
-import type { Account } from '@bizcity/platform/ketoan-legacy/db-types';
+import type { Account } from '@ketoan/legacy/db-types';
 import { Errors } from '@bizcity/platform/core/errors';
 import { writeAudit } from '@bizcity/platform/core/audit';
 import type { AuthContext } from '@bizcity/platform/core/auth';
