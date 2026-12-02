@@ -26,7 +26,7 @@ import { accountCreateSchema, accountListQuerySchema, accountUpdateSchema, accou
 import { accountService } from './account.service.js';
 import { toAccountDto } from './account.repository.js';
 import { defineAction, mountActions, type AnyActionDef } from '@bizcity/platform/core/actions';
-import { recordWarnAck } from '@bizcity/platform/core/catalog-warn';
+import { recordWarnAck } from '@ketoan/legacy/catalog-warn';
 import { accountHints } from './account.hints.js';
 
 const tags = ['Danh mục: Tài khoản'];

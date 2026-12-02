@@ -72,7 +72,7 @@ import { checkConfigPassword } from '@bizcity/platform/core/security/tool-passwo
 import { writeAudit } from '@bizcity/platform/core/audit';
 import type { AuthContext } from '@bizcity/platform/core/auth';
 import { eventStore } from '../documents/event-store.js';
-import { partnerRepository } from '@bizcity/platform/masterdata/partner.repository';
+import { partnerRepository } from '@ketoan/legacy/masterdata/partner.repository';
 import { postingConfigRepository } from '../posting-config/posting-config.repository.js';
 import { AccountResolver } from '../posting/account-resolver.js';
 import { stripPairTags } from '../posting/pair-tags.js';

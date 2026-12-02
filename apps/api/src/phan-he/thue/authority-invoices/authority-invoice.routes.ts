@@ -27,7 +27,7 @@ import { authOf, requirePermission } from '../../../core/auth.js';
 import { ok, idParamSchema } from '../../../core/http.js';
 import { Errors } from '../../../core/errors.js';
 import { writeAudit } from '../../../core/audit.js';
-import { catalogEnsure } from '@bizcity/platform/masterdata/catalog-ensure';
+import { catalogEnsure } from '@ketoan/legacy/masterdata/catalog-ensure';
 import { ensureReferenceDocument } from '../../../modules/reference-documents/reference-document.routes.js';
 import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/platform/core/actions';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — lệnh hoá đơn cơ quan thuế gác theo thao tác màn THUE01; người nộp thuế rủi ro (catalog:write) gác thêm qua lenh ở man-hinh-thue.ts (đóng góp)

@@ -9,7 +9,7 @@
  *   Chuyển shop   đề xuất (max − tồn − đi đường − đã đề nghị, làm tròn thùng, giới hạn tồn kho) → transfer_requests
  *   Đăng ký max   stock_max_requests (mã có sẵn / hàng mới), duyệt = ghi stock_levels
  */
-import { catalogEnsure } from '@bizcity/platform/masterdata/catalog-ensure';
+import { catalogEnsure } from '@ketoan/legacy/masterdata/catalog-ensure';
 import { sql } from 'kysely';
 import { z } from 'zod';
 import {

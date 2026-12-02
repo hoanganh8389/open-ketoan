@@ -46,7 +46,7 @@ import { writeAudit } from '@bizcity/platform/core/audit';
 import { noteSelfApproval } from '@bizcity/platform/core/workflow';
 import { assertCanModify, type AuthContext } from '@bizcity/platform/core/auth';
 import { settleFromEvent } from '../debts/debt.service.js';
-import type { Account } from '@bizcity/platform/ketoan-legacy/db-types';
+import type { Account } from '@ketoan/legacy/db-types';
 import { accountRepository } from '../accounts/account.repository.js';
 import { documentRepository } from '../documents/document.repository.js';
 import { eventStore } from '../documents/event-store.js';

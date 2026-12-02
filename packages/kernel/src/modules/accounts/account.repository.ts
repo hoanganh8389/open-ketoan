@@ -7,7 +7,7 @@
  */
 import type { Insertable } from 'kysely';
 import type { Db } from '@bizcity/platform/db/client';
-import type { Account, AccountsTable } from '@bizcity/platform/ketoan-legacy/db-types';
+import type { Account, AccountsTable } from '@ketoan/legacy/db-types';
 import type { AccountDto, AccountListQuery } from './account.schemas.js';
 
 export function toAccountDto(a: Account): AccountDto {

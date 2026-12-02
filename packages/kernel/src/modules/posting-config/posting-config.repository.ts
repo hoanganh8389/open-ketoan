@@ -16,7 +16,7 @@ import { sql } from 'kysely';
 import type { Db } from '@bizcity/platform/db/client';
 import { toNumber } from '@bizcity/platform/db/client';
 import { seedProduct } from '../default-data/default-data.service.js';
-import type { Account, PaymentMethod, PostingReason, ProductPostingGroup } from '@bizcity/platform/ketoan-legacy/db-types';
+import type { Account, PaymentMethod, PostingReason, ProductPostingGroup } from '@ketoan/legacy/db-types';
 import { selectPolicy, type PolicyRaw } from './policy.js';
 
 export interface TaxCodeConfig {
