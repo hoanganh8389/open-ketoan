@@ -5,7 +5,7 @@
 # [2026-11-02 01:05 AM Johnny Chu - Chu Hoàng Anh] PHASE-011 — workspace @bizcity/module-sdk: chép package.json để npm ci khớp lockfile; image api chép registry cấu hình (ctx.settings.get)
 # [2026-11-02 03:10 AM Johnny Chu - Chu Hoàng Anh] PHASE-020 — gói dữ liệu luật @bizcity/vn-rulepacks (JSON + engine.mjs, không build) cho Conformance Engine (ADR-0012 T7)
 # [2026-11-02 08:12 PM Johnny Chu - Chu Hoàng Anh] PHASE-010 — 2.8: gói @bizcity/mua-hang-domain (modules/mua-hang/domain) tách khỏi contracts: cài, build, chép dist
-# [STAMP] DOI-NGUON-0.7.7 — lõi open-silk (@bizcity/platform, @bizcity/contracts, @bizcity/module-sdk, @ketoan/contracts) cài từ tgz của Release
+# [2026-12-01 09:41 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 — lõi open-silk (@bizcity/platform, @bizcity/contracts, @bizcity/module-sdk, @ketoan/contracts) cài từ tgz của Release
 #   bằng npm ci (package.json trỏ URL v0.7.5) — bỏ COPY / build ba gói nền riêng; ảnh dựng cần mạng tới github.com
 # API: dựng TypeScript → chạy Node. Cùng image chạy job db-migrate (node dist/db/setup.js: migration + seed) và máy chủ API.
 FROM node:22-alpine AS build
@@ -56,7 +56,7 @@ COPY modules/mua-hang/domain/package.json modules/mua-hang/domain/
 COPY packages/vn-rulepacks packages/vn-rulepacks
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
-# [STAMP] DOI-NGUON-0.7.7 — gói lõi là phụ thuộc (tgz Release) của api / kernel, npm ci kéo về node_modules gốc; không còn -w của ba gói nền riêng
+# [2026-12-01 09:41 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 — gói lõi là phụ thuộc (tgz Release) của api / kernel, npm ci kéo về node_modules gốc; không còn -w của ba gói nền riêng
 RUN npm ci --omit=dev --no-audit --no-fund -w @ketoan/api -w @ketoan/contracts -w @ketoan/legacy -w @bizcity/mua-hang-domain -w @bizcity/kernel -w @bizcity/vn-rulepacks && npm cache clean --force
 COPY --from=build /app/modules/mua-hang/domain/dist modules/mua-hang/domain/dist
 COPY --from=build /app/packages/accounting-contracts/dist packages/accounting-contracts/dist

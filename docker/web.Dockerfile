@@ -6,7 +6,7 @@
 # Giao diện: dựng bằng Vite → phục vụ bằng nginx, chuyển /api sang container api.
 FROM node:22-alpine AS build
 WORKDIR /app
-# [STAMP] DOI-NGUON-0.7.7 — gói lõi (kể cả @bizcity/module-sdk/web, @ketoan/contracts) cài từ tgz Release bằng npm ci; bỏ COPY / build ba gói nền riêng
+# [2026-12-01 09:41 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 — gói lõi (kể cả @bizcity/module-sdk/web, @ketoan/contracts) cài từ tgz Release bằng npm ci; bỏ COPY / build ba gói nền riêng
 COPY package.json package-lock.json ./
 COPY packages/accounting-contracts/package.json packages/accounting-contracts/
 COPY packages/ketoan-legacy/package.json packages/ketoan-legacy/

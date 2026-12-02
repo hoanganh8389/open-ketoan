@@ -12,6 +12,15 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+### Lõi open-silk 0.7.8 — tạo site kiểm đường ứng dụng trước khi bật (DOI-NGUON-0.7.8) <!-- [2026-12-02 10:57 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.8 — mục CHANGELOG -->
+
+- **Thêm:** —
+- **Đổi:** gói lõi `@bizcity/*` và `@ketoan/contracts` trỏ Release open-silk [v0.7.8](https://github.com/hoanganh8389/open-silk/releases/tag/v0.7.8) (trước 0.7.7). Không đổi API.
+- **Sửa:** tạo site (nhiều site): trước khi bật, vai trò của site nối thử database mới theo `DATABASE_URL`; `PROVISION_DATABASE_URL` trỏ máy chủ khác ⇒ `SITE_PROVISION_FAILED` và dọn ngược, thay vì site `active` mà ứng dụng không vào được. Ba dòng dấu `[STAMP]` sót ở `docker/*.Dockerfile` (đổi nguồn 0.7.7) điền đúng giờ.
+- **Thay đổi định khoản:** —
+- **Nâng cấp cần làm:** `npm ci` (lock trỏ 0.7.8). Bản cài nhiều site: `PROVISION_DATABASE_URL` phải cùng máy chủ PostgreSQL với `DATABASE_URL`.
+- **Bảo mật:** —
+
 ### Nhóm an toàn của #807 — action ghi, mật khẩu công cụ, câu SQL, bộ thử sao lưu site (AN-TOAN-807) <!-- [2026-12-02 07:12 PM Johnny Chu - Chu Hoàng Anh] AN-TOAN-807 — mục CHANGELOG -->
 
 - **Thêm:** `apps/api/test/an-toan-807.test.ts` — quay về dữ liệu gốc khi chưa khai mật khẩu bị tắt; bốn lệnh ghi mới là action bắt buộc Idempotency-Key.
