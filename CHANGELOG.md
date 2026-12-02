@@ -12,6 +12,11 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+### Mã mặt hàng không cấp lại ngoài chuỗi gộp — MD-2, ADR-0001 sửa đổi 1 (#833) <!-- [2026-12-02 09:30 AM Johnny Chu - Chu Hoàng Anh] MD2-MA-KHONG-CAP-LAI — mục CHANGELOG -->
+
+- **Đổi:** migration `0196_ma_khong_cap_lai.sql` — (1) xoá mặt hàng (chưa nhập xuất) rồi tạo lại **cùng mã** ⇒ **gắn lại định danh cũ** (`item_id` cũ bật lại; trước: định danh mới nhận mã cũ); (2) ràng buộc `item_codes_khong_cap_lai` (kiểm lúc commit): một (đơn vị, loại mã, mã) chỉ thuộc **một chuỗi gộp** — mã đã đóng cũng không cấp lại cho mặt hàng khác; **gộp mã vẫn chuyển mã sang mặt hàng đích** như cũ. Mã vạch không áp (đã có ghi nhận `barcodeConflict`).
+- **Nâng cấp cần làm:** không. Dữ liệu cũ không sửa; nếu bản cài đã có mã cấp lại cho mặt hàng khác (ngoài gộp), bộ đo M-2.tai của open-silk báo — xử lý bằng gộp mã có dấu vết.
+
 ### Bảo toàn số cho kế toán — R-MONEY-7…13 (tài liệu) <!-- [2026-11-29 10:05 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-7…13 — mục CHANGELOG -->
 
 - **Thêm:** [PHASE-030 · 18 §9](docs/phases/PHASE-030-THU-VIEN-NGHIEP-VU-ERP-VN/18-THU-VIEN-TIEN.md) — bảy luật bảo toàn số do chủ chốt 2026-11-29 (số đã ghi sổ là nguồn duy nhất; không tính tiền bằng số thực; làm tròn một lần; chênh lệch làm tròn nhìn thấy được; bất biến kiểm ngay khi ghi; báo cáo cộng từ số đã ghi sổ; Excel / CSV không đoán định dạng). Bản gốc ở open-silk `docs/R-MONEY.md`; R-MONEY-1…6 giữ ở §1. Kèm phần việc của open-ketoan (chưa nhận, giữ chỗ theo R-FLOW trước khi làm).

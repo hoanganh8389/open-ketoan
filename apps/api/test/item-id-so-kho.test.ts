@@ -105,21 +105,24 @@ describe('item_id trên dòng sổ / kho', () => {
     expect(Number((await sql<{ n: number }>`SELECT bizcity_items_adopt_orphans(${tenantId}::bigint) AS n`.execute(db)).rows[0]!.n)).toBe(0);   // chạy lại: không tạo thêm
   });
 
-  it('xoá (chưa có nhập xuất) rồi tạo lại cùng mã → định danh mới, mã không chồng hiệu lực', async () => {
+  // [2026-12-02 09:20 AM Johnny Chu - Chu Hoàng Anh] MD2-MA-KHONG-CAP-LAI — ADR-0001 sửa đổi 1 (0196): tạo lại cùng mã ⇒ GẮN LẠI định danh cũ (trước: định danh mới)
+  it('xoá (chưa có nhập xuất) rồi tạo lại cùng mã → gắn lại định danh cũ, mã không chồng hiệu lực', async () => {
     expect((await put('B2-XOA', { name: 'Hàng sẽ xoá', unit: 'Hộp', ...ack })).status).toBe(200);
     const oldId = (await openItem('B2-XOA'))!;
     const del = await call(ctx, 'DELETE', '/api/v1/products/B2-XOA');
     expect(del.status, JSON.stringify(del.body)).toBe(200);
     expect(await openItem('B2-XOA')).toBeUndefined();
+    expect(await db.selectFrom('items').select('status').where('item_id', '=', oldId).executeTakeFirst()).toMatchObject({ status: 'retired' });
 
     expect((await put('B2-XOA', { name: 'Hàng tạo lại', unit: 'Hộp', ...ack })).status).toBe(200);
     const newId = (await openItem('B2-XOA'))!;
-    expect(newId).not.toBe(oldId);
+    expect(newId).toBe(oldId);                               // cùng mặt hàng — mã không chuyển sang item_id khác (MD-2)
     const codes = (await sql<{ item_id: string; valid_from: string; valid_to: string | null }>`
       SELECT item_id, valid_from::text, valid_to::text FROM item_codes WHERE tenant_id = ${tenantId} AND kind = 'sku' AND code = 'B2-XOA' ORDER BY valid_from`.execute(db)).rows;
     expect(codes).toHaveLength(2);
+    expect(new Set(codes.map((c) => c.item_id))).toEqual(new Set([oldId]));
     expect(codes[1]!.valid_from >= codes[0]!.valid_to!).toBe(true);
-    expect(await db.selectFrom('items').select('status').where('item_id', '=', oldId).executeTakeFirst()).toMatchObject({ status: 'retired' });
+    expect(await db.selectFrom('items').select(['status', 'retired_at']).where('item_id', '=', oldId).executeTakeFirst()).toMatchObject({ status: 'active', retired_at: null });
   });
 
   it('giá vốn theo định danh: đổi mã giữa tháng → một dòng giá vốn mang mã hiện hành, đơn giá bình quân cả hai mã; phiếu giá vốn ghi mã tại ngày', async () => {
