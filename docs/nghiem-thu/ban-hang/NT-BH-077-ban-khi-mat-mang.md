@@ -123,3 +123,17 @@ Cửa hàng CN01. SUA77 Hộp 100.000 (R08). Chương trình `KM77` (`sale.promo
 
 - `modules/pos/api/order-service.ts`, `modules/pos/api/domain/order.ts`, `modules/pos/bizcity.module.json` (dòng NT-BH-061): sửa tối thiểu — nhánh đơn mất mạng gọi hàm mới ở `offline-review.ts`; `computeOrder` thêm cờ `offline` (bỏ chặn căn cứ khuyến mại / tổng lệch cho đơn mất mạng); manifest thêm bảng, hai action, quyền, bản 0.7.0.
 - `modules/pos/api/index.ts` (dòng NT-BH-053): thêm hai action.
+
+<!-- [2026-12-02 08:31 AM Võ Hoàng] NGHIEM-THU — NT-BH-077: Hoàng chốt 01/12 ba chỗ chọn tạm sau thử thật (báo cáo 112); ghi hướng dùng sổ nhận event_inbox của lõi open-silk 0.7.7 (đóng góp) -->
+## 8. Hoàng chốt 01/12/2026 (sau thử thật, báo cáo 112)
+
+| # | Câu hỏi | Chốt | Cách làm |
+|---|---|---|---|
+| S1 | Hạn dùng kết quả khuyến mại lưu trên máy khi mất mạng | Giữ **60 phút**, cùng ngày, chương trình còn cùng bản trong bản chiếu | Không đổi code |
+| S2 | Chờ duyệt có "Từ chối" không | Chỉ **Duyệt** (đã xem, chấp nhận số đã thu); không thêm Từ chối — điều chỉnh bằng chứng từ khác | Không đổi code |
+| S4 | Dải số phiếu giữ trên máy | Giữ **50 số**, còn dưới 20 thì xin thêm; cảnh báo khi ≤ 10 lúc dự phòng | Không đổi code |
+
+## 9. Sổ nhận event_inbox của lõi open-silk 0.7.7 — hướng dùng sau
+
+- Từ 01/12/2026 open-ketoan chạy trên lõi open-silk 0.7.7 (DOI-NGUON-0.7.7). Gói lõi đã có sổ nhận `event_inbox` (migration lõi `0013_platform_so_nhan`, `0015_platform_xu_ly_so_nhan`) và mã nhận / xử lý (`core/sync-inbound`, `core/sync-inbox`: `registerInboxHandler`, trạng thái `buffered` / `quarantined`, biên nhận nghiệp vụ `processed | pending_approval | posted | rejected` + lý do). Với CSDL kế toán hai migration này đang **hoãn** ("chờ open-ketoan lên lõi qua R-FLOW", bảng CORE_COVERED_BY_KETOAN của bộ migrate); module-sdk chưa mở hàm đăng ký sổ nhận cho module.
+- Đợt này giữ cách làm trong module pos (mã gói = `id` đơn + Idempotency-Key, cùng nội dung → kết quả cũ, khác nội dung → `POS_ORDER_ID_REUSED`, chờ duyệt ở `mod_pos.offline_reviews`, biên nhận `order.offlineReview`). Khi chủ repo bật 0013 / 0015 cho kế toán và module-sdk mở đăng ký sổ nhận: chuyển nhận đơn gửi bù sang một handler `registerInboxHandler` (loại sự kiện đơn máy bán), trả `pending_approval` + cùng mã lý do (`PROMO_VERSION_STALE`, `PROMO_MISMATCH`, `TOTAL_MISMATCH`…) qua biên nhận nghiệp vụ của lõi; bảng `offline_reviews` giữ làm danh sách duyệt (hoặc đọc thẳng trạng thái sổ nhận). Không chuyển ở đợt này.
