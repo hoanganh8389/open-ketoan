@@ -93,7 +93,7 @@ export const SCHEMA_TABLES: Record<string, SchemaTableInfo> = {
 
   // ④ Thuế
   ledger_links: { group: 'ledger', label: 'Liên kết bút toán', term: 'Bút toán đảo, trả hàng ↔ bút toán gốc', module: 'ledger', purpose: 'Mỗi dòng nối một bút toán mới (đảo, trả hàng, điều chỉnh, quà tặng, thay thế) với bút toán gốc. Chỉ thêm, không sửa, không xoá; mỗi bút toán chỉ bị đảo một lần.' },
-  // [2026-12-02 09:00 PM Nguyễn Văn Thủy] khai nhóm các bảng còn thiếu trong danh mục (AI nhận diện 0197, phụ lục / đăng ký hợp đồng, khoá bí mật) (đóng góp)
+  // [2026-12-02 09:00 PM Nguyễn Văn Thủy] HD — khai nhóm các bảng còn thiếu trong danh mục (AI nhận diện 0197, phụ lục / đăng ký hợp đồng, khoá bí mật) (đóng góp)
   contract_appendices: { group: 'catalog', label: 'Phụ lục hợp đồng', term: 'Phụ lục, điều chỉnh hợp đồng', module: 'mua-hang', purpose: 'Điều chỉnh hợp đồng đã duyệt: các dòng thay đổi (trường, cũ → mới), ngày hiệu lực, lý do; Nháp → Chờ duyệt → Đã duyệt (áp vào hợp đồng). Vào sổ chứng từ contract.appendix, liên kết adjusts → hợp đồng (0188).' },
   contract_applications: { group: 'catalog', label: 'Đăng ký thực hiện hợp đồng', term: 'Đăng ký áp dụng hợp đồng theo đơn vị', module: 'mua-hang', purpose: 'Chi nhánh / đơn vị đăng ký thực hiện hợp đồng mua (phạm vi, hạn mức, giá riêng), có duyệt.' },
   ai_cau_hinh: { group: 'platform', label: 'Cấu hình AI', term: 'Cấu hình AI nhận diện', module: 'mua-hang', purpose: 'Bật / tắt AI, nhà cung cấp, mô hình, giới hạn lượt / dung lượng theo đơn vị (0197). Khoá API không ở đây (tenant_secrets, tên ai.api-key).' },

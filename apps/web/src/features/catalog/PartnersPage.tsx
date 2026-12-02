@@ -22,7 +22,7 @@ import { Link } from 'react-router-dom';
 import { DataGrid, type Column } from '@/components/DataGrid';
 // [2026-11-02 10:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W4 (G5): thẻ do module SDK cắm vào hồ sơ khách hàng (partner.detail.tab)
 import { sdkSlots } from '../../phan-he/sdk-modules';
-// [2026-12-02 10:00 PM Nguyễn Văn Thủy] KHAI MỘT CHỖ: điều khoản thanh toán, hạn mức, giá, chiết khấu khai ở HỢP ĐỒNG; form NCC chỉ liệt kê hợp đồng của NCC (đóng góp)
+// [2026-12-02 10:00 PM Nguyễn Văn Thủy] HD — KHAI MỘT CHỖ: điều khoản thanh toán, hạn mức, giá, chiết khấu khai ở HỢP ĐỒNG; form NCC chỉ liệt kê hợp đồng của NCC (đóng góp)
 import { purchaseApi } from '../../phan-he/mua-hang/du-lieu';
 import { hopDongMoiPath, hopDongPath } from '../../phan-he/mua-hang/hop-dong/HopDongPage';
 import { useEnabledModules } from '../../layout/useAppMenu';

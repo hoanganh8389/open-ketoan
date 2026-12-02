@@ -101,7 +101,7 @@ export function ChinhSachPage() {
           <select className="select input" style={{ width: 215 }} value={apply} onChange={(e) => setApply(e.target.value)} title="Áp riêng: mã nhận chương trình thì không nhận chương trình khác; áp đồng thời: cộng với các chương trình khác"><option value="">Áp riêng / đồng thời: tất cả</option><option value="Áp riêng">☑ Áp riêng</option><option value="Áp đồng thời">☐ Áp đồng thời</option><option value="Theo dòng">◪ Theo dòng</option></select>
           <select className="select input" style={{ width: 175 }} value={repeat} onChange={(e) => setRepeat(e.target.value)} title="Cộng dồn: đủ điều kiện mấy lần hưởng mấy lần (mua X tặng Y, CK số tiền có mức tổng đơn)"><option value="">Cộng dồn: tất cả</option><option value="Cộng dồn">☑ Cộng dồn</option><option value="Một lần">☐ Chỉ một lần</option><option value="Theo dòng">◪ Theo dòng</option></select>
           <select className="select input" style={{ width: 170 }} value={state} onChange={(e) => setState(e.target.value)}><option value="">Mọi trạng thái</option><option>Đang áp dụng</option><option>Hết hiệu lực</option><option>Chưa tới hiệu lực</option><option>Tắt</option></select>
-          {/* [2026-12-02 10:45 PM Nguyễn Văn Thủy] KHAI MỘT CHỖ: không thêm chính sách lẻ ở đây — chính sách mua khai trong hợp đồng có NCC (đóng góp) */}
+          {/* [2026-12-02 10:45 PM Nguyễn Văn Thủy] HD — KHAI MỘT CHỖ: không thêm chính sách lẻ ở đây — chính sách mua khai trong hợp đồng có NCC (đóng góp) */}
           <Link className="btn btn-sm btn-primary" to="/mua-hang/hop-dong" title="Chính sách mua khai trong hợp đồng: mở hợp đồng › Giá và chính sách">Khai chính sách trong hợp đồng →</Link>
           <span className="muted" style={{ fontSize: 12 }}>{rows.length} chính sách · mới nhất ở trên · nhấp đúp để xem chi tiết</span>
           <Link className="btn btn-sm" to="/mua-hang/chi-tiet-chinh-sach" title="Trải từng dòng ưu đãi: từng mã hàng, từng bậc, từng chi nhánh">Xem chi tiết từng dòng (MH14) →</Link>
@@ -115,7 +115,7 @@ export function ChinhSachPage() {
             rowClassName={(r) => `${r.code === justSaved ? 'mh-row-new' : ''} ${r.state === 'Đang áp dụng' ? '' : 'muted'}`} footerLabel={false} emptyText="Chưa có chính sách khớp bộ lọc" />
         )}
       </div>
-      {/* [2026-12-02 10:30 PM Nguyễn Văn Thủy] KHAI MỘT CHỖ: hạn thanh toán / hạn mức công nợ chỉ khai ở hợp đồng — tạo mới ở đây không có hai loại này (bản cũ vẫn sửa / tắt được) (đóng góp) */}
+      {/* [2026-12-02 10:30 PM Nguyễn Văn Thủy] HD — KHAI MỘT CHỖ: hạn thanh toán / hạn mức công nợ chỉ khai ở hợp đồng — tạo mới ở đây không có hai loại này (bản cũ vẫn sửa / tắt được) (đóng góp) */}
       {editing && <PolicyForm value={editing} all={data?.policies ?? []} kinds={editing.id.startsWith('new-') ? KHAI_O_DAY : ALL_KINDS} onClose={() => setEditing(null)} onSaved={(code, stay) => { if (!stay) setEditing(null); setJustSaved(code); void refresh(); }} />}
     </>
   );

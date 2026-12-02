@@ -373,7 +373,7 @@ function ChiTietHopDong() {
           </div>
         ) : (
           <div className="tabs" role="tablist" style={{ padding: '0 12px', marginBottom: 0 }}>
-            {/* [2026-12-02 08:30 PM Nguyễn Văn Thủy] thêm mới: các thẻ là BƯỚC đánh số; bước sau mờ + khoá, có dòng nhắc — không để bấm mà không thấy gì (đóng góp) */}
+            {/* [2026-12-02 08:30 PM Nguyễn Văn Thủy] HD — thêm mới: các thẻ là BƯỚC đánh số; bước sau mờ + khoá, có dòng nhắc — không để bấm mà không thấy gì (đóng góp) */}
             {tabs.map(([k, l], i) => { const off = isNew && k !== 'hop-dong'; return <button key={k} type="button" role="tab" className={`tab ${the === k ? 'active' : ''}${off ? ' tab-khoa' : ''}`} disabled={off} title={off ? `Bước ${i + 1} mở sau khi Ghi hợp đồng (bước 1)` : undefined} onClick={() => setThe(k)}>{isNew && <span className="tab-buoc">{i + 1}</span>}{l}{off && <Lock size={11} style={{ marginLeft: 4, verticalAlign: -1 }} />}{k === 'gia' && c && laMua ? <span className="muted"> {giaText}</span> : null}</button>; })}
             {isNew && tabs.length > 1 && <span className="muted tab-nhac">Ghi hợp đồng để mở bước 2–{tabs.length}</span>}
           </div>
@@ -416,7 +416,7 @@ function ChiTietHopDong() {
             </details>
           </fieldset>}
           {the === 'hop-dong' && !xem && !isNew && <div style={{ marginTop: 14 }}><h4 className="mh-h4">Hồ sơ đính kèm</h4><TepDinhKem ownerType="contract" ownerId={code} defaultKind="hop_dong" simple /></div>}
-          {/* [2026-12-02 05:30 PM Nguyễn Văn Thủy] tài liệu 32 GĐ2: ghi hợp đồng từ bản scan xong là sang thẻ Giá — lập bảng giá / chính sách / kỳ ngay tại đây (đóng góp) */}
+          {/* [2026-12-02 05:30 PM Nguyễn Văn Thủy] HD — tài liệu 32 GĐ2: ghi hợp đồng từ bản scan xong là sang thẻ Giá — lập bảng giá / chính sách / kỳ ngay tại đây (đóng góp) */}
           {the === 'gia' && c && tt.sua && !editing && <div style={{ marginTop: 10 }}>
             {det.data?.aiScan && <LapTuScan c={c} nguon={{ id: det.data.aiScan.id, ketQua: det.data.aiScan.ketQua, nhan: 'bản scan hợp đồng' }} coKy={Boolean(co?.hasSchedule)} />}
             {(det.data?.aiPhuLuc ?? []).map((p) => <LapTuScan key={p.id} c={c} nguon={{ id: p.id, ketQua: p.ketQua, nhan: `${(LOAI_VAN_BAN[p.loai] ?? 'văn bản').toLowerCase()}${p.so ? ` ${p.so}` : ''}` }} coKy={Boolean(co?.hasSchedule)} />)}

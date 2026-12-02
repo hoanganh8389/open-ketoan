@@ -47,7 +47,7 @@ export const muaHangMenu: MenuItem[] = [
     children: [
       { key: 'mh-hop-dong', label: 'Hợp đồng mua hàng', path: '/mua-hang/hop-dong', code: 'MH29' },
       // [2026-11-30 01:30 AM Nguyễn Văn Thủy] HD — GĐ12: luồng chi nhánh (đóng góp)
-      // [2026-12-02 10:45 PM Nguyễn Văn Thủy] KHAI MỘT CHỖ: chính sách mua khai trong hợp đồng có NCC — bỏ MH04 khỏi menu khai báo (đóng góp)
+      // [2026-12-02 10:45 PM Nguyễn Văn Thủy] HD — KHAI MỘT CHỖ: chính sách mua khai trong hợp đồng có NCC — bỏ MH04 khỏi menu khai báo (đóng góp)
       { key: 'mh-cai-dat', label: 'Cài đặt mua hàng', path: '/mua-hang/cai-dat', code: 'MH12' },
       { key: 'mh-bien-the', label: 'Tách / gộp mã con khi đặt hàng', path: '/mua-hang/bien-the', code: 'MH26' },
     ],

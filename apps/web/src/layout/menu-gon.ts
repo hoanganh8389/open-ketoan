@@ -191,7 +191,7 @@ export const GON_DEFS: GonDef[] = [
       { label: 'Chi phí', paths: ['/danh-muc/khoan-muc', '/danh-muc/muc-thu-chi', '/danh-muc/vu-viec', '/danh-muc/du-an'] },
       { label: 'Tài sản', paths: ['/danh-muc/loai-tai-san', '/danh-muc/nhom-ccdc', '/danh-muc/nguon-von', '/danh-muc/muc-dich-su-dung'] },
       // [2026-11-25 12:00 AM Nguyễn Văn Thủy] khai báo của Mua hàng ở Danh mục: hợp đồng mua, chính sách mua, cài đặt mua hàng (NCC, mặt hàng ở nhóm Đối tượng / Mặt hàng) (đóng góp)
-      // [2026-12-02 10:45 PM Nguyễn Văn Thủy] KHAI MỘT CHỖ: chính sách mua khai trong hợp đồng có NCC — bỏ MH04 khỏi menu khai báo (đóng góp)
+      // [2026-12-02 10:45 PM Nguyễn Văn Thủy] HD — KHAI MỘT CHỖ: chính sách mua khai trong hợp đồng có NCC — bỏ MH04 khỏi menu khai báo (đóng góp)
       { label: 'Mua hàng', paths: ['/mua-hang/hop-dong', '/mua-hang/cai-dat'] },
     ],
   },

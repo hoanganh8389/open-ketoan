@@ -199,7 +199,7 @@ function BangGiaGon({ partnerCode, contractCode, readOnly, onSua, donVi = '', te
 function BangChinhSachGon({ policies, onMo, donVi = '', tenDv }: { policies: Policy[]; onMo: (p: Policy) => void; donVi?: string; tenDv?: (c: string) => string }) {
   const hn = today();
   const [gomHet, setGomHet] = useState(false);
-  // [2026-12-02 06:00 PM Nguyễn Văn Thủy] chỉ giấu chính sách HẾT HẠN; chính sách nháp (Ngừng áp dụng, còn hạn — vd lập từ bản scan) vẫn hiện để kiểm rồi bật (đóng góp)
+  // [2026-12-02 06:00 PM Nguyễn Văn Thủy] HD — chỉ giấu chính sách HẾT HẠN; chính sách nháp (Ngừng áp dụng, còn hạn — vd lập từ bản scan) vẫn hiện để kiểm rồi bật (đóng góp)
   const het = (p: Policy) => Boolean(p.validTo && p.validTo < hn);
   const ds = policies.filter((p) => gomHet || !het(p)).sort((a, b) => a.kind.localeCompare(b.kind) || (b.validFrom ?? '').localeCompare(a.validFrom ?? ''));
   return (

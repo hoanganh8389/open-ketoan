@@ -53,7 +53,7 @@ const META_TEXT: Record<string, string> = {
   refundMethod: 'Hình thức hoàn tiền', refundNet: 'Hoàn chưa thuế', refundTax: 'Thuế hoàn', exchange: 'Đổi hàng', source: 'Nguồn đơn', warehouse: 'Kho',
   validUntil: 'Hiệu lực đến', phone: 'Điện thoại', closeReason: 'Lý do đóng', copiedFrom: 'Copy từ', tracking: 'Mã vận đơn', ledgerStatus: 'Trạng thái sổ',
   ledgerVersion: 'Lần ghi sổ',
-  // [2026-12-02 07:30 PM Nguyễn Văn Thủy] tài liệu 33: bảng giá mua có phiên bản (đóng góp)
+  // [2026-12-02 07:30 PM Nguyễn Văn Thủy] HD — tài liệu 33: bảng giá mua có phiên bản (đóng góp)
   lines: 'Số dòng giá', activeLines: 'Dòng đang áp dụng',
   // [2026-11-21 Nguyễn Văn Thủy] 0179: hoá đơn NCC vào sổ, phiếu nhiều hoá đơn (đóng góp)
   invoices: 'Các hoá đơn', form: 'Mẫu số', series: 'Ký hiệu', sellerTaxCode: 'MST người bán', buyerTaxCode: 'MST người mua', order: 'Đơn đặt hàng', voucherKind: 'Loại voucher', issuer: 'Bên phát', faceValue: 'Mệnh giá', issueMode: 'Cách phát', storeId: 'Mã cửa hàng web',
