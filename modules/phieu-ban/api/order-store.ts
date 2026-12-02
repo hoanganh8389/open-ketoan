@@ -7,6 +7,8 @@ import { Errors, sql } from '@bizcity/module-sdk';
 import { periodOf } from './domain/doc.js';
 import { formatOrderNo, type Change, type DupCandidate, type OrderBody, type OrderSource, type OrderStatus, type ShipLine, type Shipping, type ShipmentStatus } from './domain/order.js';
 import type { Tx } from './store.js';
+// [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079: lọc đơn theo Loại bán (đóng góp)
+import { saleTypeSql } from './store.js';
 
 export type OrderRow = {
   order_id: string; branch_code: string; warehouse_code: string; hold_warehouse_code: string | null; order_no: string; order_date: string;
@@ -52,13 +54,14 @@ export async function getOrder(tx: Tx, id: string, lock = false): Promise<OrderR
   return r;
 }
 
-export type OrderFilter = { from?: string; to?: string; branches: string[]; status?: string; source?: string; search?: string; page: number; pageSize: number };
+export type OrderFilter = { from?: string; to?: string; branches: string[]; status?: string; source?: string; search?: string; page: number; pageSize: number; saleType?: string };
 export async function listOrders(tx: Tx, f: OrderFilter): Promise<{ rows: OrderRow[]; total: number }> {
   const q = f.search?.trim();
   const where = sql`TRUE
     ${f.from ? sql`AND order_date >= ${f.from}::date` : sql``} ${f.to ? sql`AND order_date <= ${f.to}::date` : sql``}
     ${f.branches.length ? sql`AND branch_code IN (${sql.join(f.branches)})` : sql``}
     ${f.status ? sql`AND status = ${f.status}` : sql``} ${f.source ? sql`AND source = ${f.source}` : sql``}
+    ${f.saleType ? sql`AND ${saleTypeSql('body')} = ${f.saleType}` : sql``}
     ${q ? sql`AND (order_no ILIKE ${`%${q}%`} OR coalesce(partner_code, '') ILIKE ${`%${q}%`} OR coalesce(phone, '') ILIKE ${`%${q}%`}
               OR body->'partner'->>'name' ILIKE ${`%${q}%`} OR body->'customer'->>'name' ILIKE ${`%${q}%`} OR coalesce(body->>'note', '') ILIKE ${`%${q}%`})` : sql``}`;
   const total = Number((await sql<{ n: string }>`SELECT count(*) AS n FROM mod_phieu_ban.orders WHERE ${where}`.execute(tx)).rows[0]!.n);

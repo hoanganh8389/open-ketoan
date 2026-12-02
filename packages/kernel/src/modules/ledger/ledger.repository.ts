@@ -8,7 +8,7 @@
  */
 import { sql, type Insertable } from 'kysely';
 import type { Db } from '@bizcity/platform/db/client';
-import type { LedgerEntriesTable, LedgerLineInsert } from '@bizcity/platform/ketoan-legacy/db-types';
+import type { LedgerEntriesTable, LedgerLineInsert } from '@ketoan/legacy/db-types';
 
 /** partner_id của số dư "không theo đối tượng" trong ledger_balances_daily (khoá chính không nhận NULL). */
 export const NO_PARTNER_ID = '0';

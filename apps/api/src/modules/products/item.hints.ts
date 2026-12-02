@@ -8,7 +8,7 @@ import { sql } from 'kysely';
 import { catalogFinding, type CatalogFinding } from '@ketoan/contracts';
 import type { Db } from '../../db/client.js';
 import type { AuthContext } from '../../core/auth.js';
-import { reviewFindings } from '@bizcity/platform/core/catalog-warn';
+import { reviewFindings } from '@ketoan/legacy/catalog-warn';
 
 /**
  * Mặt hàng vừa kích hoạt → bể chờ kiểm lại (Gate B, Kernel). Danh mục (lớp M) không import Kernel: hàm do phần lắp ráp đăng ký

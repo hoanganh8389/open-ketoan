@@ -64,7 +64,7 @@ const STAGES: Stage[] = [
       auto: ['Một hợp đồng gom: bảng giá mua, chiết khấu, thưởng, quà, hạn mức, hạn thanh toán', 'Có hiệu lực từ – đến; sửa sau khi ký = phụ lục (giữ từng bản)', 'Lưu bản scan hợp đồng'] },
     config: [
       { label: 'Giá mua của NCC', code: 'MH29', icon: 'Tags', color: '#64748b', path: '/mua-hang/hop-dong', hint: 'Mở hợp đồng › Mặt hàng & giá' },
-      { label: 'Chính sách mua hàng', code: 'MH04', icon: 'BadgePercent', color: '#64748b', path: '/mua-hang/chinh-sach', hint: 'Mở hợp đồng › Chiết khấu, Thưởng, Hạn mức; MH04 xem tổng hợp' },
+      { label: 'Chính sách theo hợp đồng', code: 'MH29', icon: 'BadgePercent', color: '#64748b', path: '/mua-hang/chinh-sach-theo-hop-dong', hint: 'Khai trong hợp đồng › Giá và chính sách; ở đây xem tổng hợp theo hợp đồng' },
     ],
     side: [],
   },

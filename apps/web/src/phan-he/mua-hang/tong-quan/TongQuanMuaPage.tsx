@@ -12,7 +12,7 @@ import { NapDuLieu } from './NapDuLieu';
 import '../mua-hang.css';
 
 const FLOW: [string, string][] = [
-  ['Chính sách', 'CK, bậc SL, KM, CKTT, hạn mức, hạn trả, giá cố định, thưởng, lô — khai một lần (MH04)'],
+  ['Chính sách', 'CK, bậc SL, KM, CKTT, hạn mức, hạn trả, giá cố định, thưởng, lô — khai một lần trong hợp đồng (MH29)'],
   ['Đơn đặt', 'Giữ hạn mức; ứng trước nếu NCC yêu cầu'],
   ['Nhập mua', 'Tự áp chính sách; cảnh báo giá / hạn mức / quà / lô / hoá đơn'],
   ['Duyệt', 'Vượt hạn mức thì chặn → duyệt ngoại lệ có lý do'],

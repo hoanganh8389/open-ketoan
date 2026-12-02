@@ -160,7 +160,7 @@ export function RuleEditor({ kind, rule, onChange, brands, skus }: { kind: Polic
       <BranchAmounts value={rule.branches ?? {}} onChange={(b) => set({ branches: b })} />
     </>;
     case 'gift_budget': return <>
-      <Row label="Mã chương trình quà"><input className="input mono" style={{ width: 200 }} value={rule.program ?? ''} placeholder="Ví dụ TGS-TRI-AN" onChange={(e) => set({ program: e.target.value.trim() })} /></Row>
+      <Row label="Mã chương trình quà"><input className="input mono" style={{ width: 200 }} value={rule.program ?? ''} placeholder="Ví dụ TRI-AN-2026" onChange={(e) => set({ program: e.target.value.trim() })} /></Row>
       <Row label="Ngân sách"><Num money width={150} value={rule.amount} onChange={(n) => set({ amount: n })} suffix="đ" /></Row>
     </>;
     case 'lot_tracking': return <Row label="Số lô, hạn dùng"><select className="select input" style={{ width: 260 }} value={rule.required === false ? '0' : '1'} onChange={(e) => set({ required: e.target.value === '1' })}><option value="1">Bắt buộc khi nhập (không có thì không duyệt được)</option><option value="0">Không bắt buộc</option></select></Row>;
@@ -206,7 +206,7 @@ export const TEMPLATES: Record<PolicyKind, { label: string; rule: R }[]> = {
   ],
   supply_target: [],
   lot_tracking: [{ label: 'Bắt buộc lô + hạn dùng', rule: { required: true } }],
-  gift_budget: [{ label: 'Tri ân 10 triệu', rule: { program: 'TGS-TRI-AN', amount: 10_000_000 } }],
+  gift_budget: [{ label: 'Tri ân 10 triệu', rule: { program: 'TRI-AN-2026', amount: 10_000_000 } }],
 };
 
 /** Tiền tố mã chính sách tự cấp. */

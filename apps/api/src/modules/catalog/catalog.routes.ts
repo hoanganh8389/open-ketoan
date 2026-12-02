@@ -36,7 +36,7 @@ import {
 import { inferSkuCodes, nextSku, SKU_RULE } from './sku-rule.js';
 import { importProducts } from './catalog-import.js';
 import { itemHints } from '../products/item.hints.js';
-import { recordWarnAck } from '@bizcity/platform/core/catalog-warn';
+import { recordWarnAck } from '@ketoan/legacy/catalog-warn';
 import { ghiKiem } from '@bizcity/platform/core/nhat-ky-kiem';
 import type { CatalogFinding } from '@ketoan/contracts';
 

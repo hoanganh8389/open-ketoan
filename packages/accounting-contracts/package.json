@@ -1,0 +1,26 @@
+{
+  "name": "@ketoan/contracts",
+  "version": "0.1.0",
+  "license": "GPL-2.0-or-later",
+  "private": true,
+  "description": "Hợp đồng dữ liệu riêng của kế toán (chứng từ, hoá đơn, giá vốn, mã lỗi đầu vào, mẫu in, luật nhắc danh mục VN, căn cứ pháp lý) — xuất lại toàn bộ @bizcity/contracts. Nhận từ open-silk 0.7.7 (packages/accounting-contracts) ở LOI-0.8 đợt A.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "typescript": "5.6.3"
+  }
+}

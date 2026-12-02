@@ -75,7 +75,9 @@ function kiem() {
   const branch = opt('nhanh') ?? tryGit('branch', '--show-current');
   if (!branch || branch === 'main' || branch === 'master') { console.log('Đang ở main (hoặc HEAD rời): không có nhánh để kiểm.'); return 0; }
   const ref = tryGit('rev-parse', '--verify', branch) ? branch : `origin/${branch}`;
-  const changed = lines(tryGit('diff', '--name-only', `origin/main...${ref}`));
+  // [2026-12-02 09:30 PM Nguyễn Văn Thủy] FLOW — DAY-DEV: hook chỉ đẩy vào dev đặt NHAN_VIEC_SO_VOI=origin/dev → chỉ xét tệp do nhánh đổi so với dev
+  // (so với main thì tính cả commit của người khác đã có trên dev, vd đổi luật lớp, thành "đổi thứ dùng chung" của nhánh này) (đóng góp)
+  const changed = lines(tryGit('diff', '--name-only', `${process.env.NHAN_VIEC_SO_VOI || 'origin/main'}...${ref}`));
   console.log(`Kiểm nhánh ${branch} so với origin/main — ${changed.length} tệp đổi\n`);
   if (!changed.length) { console.log('  ✔ chưa có thay đổi so với main'); return 0; }
 

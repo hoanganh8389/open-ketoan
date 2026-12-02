@@ -15,7 +15,11 @@ export async function coreContracts(root) {
     cache.set(root, (async () => {
       // gói chỉ khai exports điều kiện "import" ⇒ require.resolve không dùng được: đọc package.json lấy tệp vào
       try {
-        const dir = path.join(root, 'node_modules', '@ketoan', 'contracts');
+        // [2026-12-02 11:30 PM Nguyễn Văn Thủy] FLOW — HOOK-NEN: worktree tạm (hook so với dev / main) không có node_modules → đọc gói đã cài ở repo
+        // chính (BIZCITY_CORE_NODE_MODULES, hook đặt). Trước đây trả null ⇒ kiểm dữ liệu lõi (SC-ERR-2…) coi nhánh gốc là đạt, đỏ của nhánh gốc
+        // bị tính thành "đỏ mới" của mọi nhánh đẩy lên. Chỉ đọc, không tạo liên kết node_modules trong worktree (đóng góp)
+        const nm = existsSync(path.join(root, 'node_modules', '@ketoan', 'contracts')) ? path.join(root, 'node_modules') : (process.env.BIZCITY_CORE_NODE_MODULES || path.join(root, 'node_modules'));
+        const dir = path.join(nm, '@ketoan', 'contracts');
         const pkg = JSON.parse(readFileSync(path.join(dir, 'package.json'), 'utf8'));
         const entry = pkg.exports?.['.']?.import ?? pkg.exports?.['.']?.default ?? pkg.module ?? pkg.main ?? './dist/index.js';
         return await import(pathToFileURL(path.join(dir, entry)).href);

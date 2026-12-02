@@ -18,7 +18,7 @@ import { Errors } from '../../core/errors.js';
 import { voucherService, documentService } from '../../kernel/public.js';
 import { warehouseService } from '../../modules/warehouses/warehouse.routes.js';
 // [2026-11-03 12:10 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W5 (SC-MOD-2): danh mục mẫu qua catalogEnsure của lõi (không ghi thẳng bảng danh mục)
-import { catalogEnsure } from '@bizcity/platform/masterdata/catalog-ensure';
+import { catalogEnsure } from '@ketoan/legacy/masterdata/catalog-ensure';
 import { checkConfigPassword } from '@bizcity/platform/core/security/tool-password';
 import { loadSettings, resolveAccounts, saveSettings } from './analysis.js';
 import { purchaseService } from './service.js';

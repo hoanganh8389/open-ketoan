@@ -180,7 +180,7 @@ export const SO_DO: Record<string, SoDo> = {
       { label: 'Tổng hợp mua hàng theo mặt hàng', path: '/mua-hang/tong-hop-mat-hang' }, { label: 'Tồn kho theo lô, hạn dùng', path: '/kho/ton-theo-lo?the=han-dung' }, { label: 'Tổng hợp công nợ phải trả nhà cung cấp', path: '/bao-cao/cong-no-phai-tra' },
       { label: 'Biên bản đối chiếu và xác nhận công nợ phải trả', path: '/cong-no/doi-chieu' },
     ],
-    links: [{ label: 'Nhà cung cấp', icon: 'Truck', path: '/danh-muc/nha-cung-cap' }, L.vthh, { label: 'Hợp đồng mua', icon: 'FileSignature', path: '/mua-hang/hop-dong' }, { label: 'Chính sách mua', icon: 'Tags', path: '/mua-hang/chinh-sach' }, { label: 'Công thức đặt hàng', icon: 'Sigma', path: '/mua-hang/cong-thuc' }, { label: 'Cài đặt mua hàng', icon: 'Settings', path: '/mua-hang/cai-dat' }],
+    links: [{ label: 'Nhà cung cấp', icon: 'Truck', path: '/danh-muc/nha-cung-cap' }, L.vthh, { label: 'Hợp đồng mua', icon: 'FileSignature', path: '/mua-hang/hop-dong' }, { label: 'Chính sách theo hợp đồng', icon: 'Tags', path: '/mua-hang/chinh-sach-theo-hop-dong' }, { label: 'Công thức đặt hàng', icon: 'Sigma', path: '/mua-hang/cong-thuc' }, { label: 'Cài đặt mua hàng', icon: 'Settings', path: '/mua-hang/cai-dat' }],
   },
   'ban-hang': {
     title: 'Nghiệp vụ bán hàng',

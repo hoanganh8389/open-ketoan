@@ -160,7 +160,7 @@ export async function supplierBrandList(trx: Db, tenantId: string, code: string)
 
 /* ------------------------------------------------------------------ tệp đính kèm */
 
-export const ATTACHMENT_KINDS: Record<string, string> = { hop_dong: 'Hợp đồng / phụ lục', co: 'CO (xuất xứ)', cq: 'CQ (chất lượng)', bao_gia: 'Báo giá', hoa_don: 'Hoá đơn (ảnh / PDF)', hoa_don_xml: 'Hoá đơn XML gốc', chung_tu_10: 'Chứng từ số 10', chung_tu_11: 'Chứng từ số 11', bien_ban: 'Biên bản', khac: 'Khác' };
+export const ATTACHMENT_KINDS: Record<string, string> = { hop_dong: 'Hợp đồng / phụ lục', co: 'CO (xuất xứ)', cq: 'CQ (chất lượng)', bao_gia: 'Báo giá', thong_bao: 'Thông báo chương trình', hoa_don: 'Hoá đơn (ảnh / PDF)', hoa_don_xml: 'Hoá đơn XML gốc', chung_tu_10: 'Chứng từ số 10', chung_tu_11: 'Chứng từ số 11', bien_ban: 'Biên bản', khac: 'Khác' };
 /** Đính kèm đi qua đính kèm chung (documents.attachments, 0046): chứng từ mua-hang.<loại chủ>:<mã chủ>. */
 const docRefOf = (ownerType: string, ownerId: string) => `${ownerType === 'contract' ? 'hop-dong' : 'mua-hang'}.${ownerType}:${ownerId.trim().replace(/\s+/g, '_').slice(0, 200)}`;
 /** Tệp phải thuộc Mua hàng — API này không đọc / gỡ tệp của module khác. */

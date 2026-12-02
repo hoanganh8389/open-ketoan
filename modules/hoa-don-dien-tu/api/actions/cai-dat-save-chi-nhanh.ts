@@ -10,6 +10,8 @@ export default defineAction({
   input: z.object({
     branchCode: z.string().trim().min(1).max(32), version: z.coerce.number().int().min(0),
     templateCode: z.string().max(50).default(''), invoiceSeries: z.string().max(50).default(''),
+    // [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079: ký hiệu hoá đơn bán buôn của chi nhánh (trống = theo sổ) (đóng góp)
+    invoiceSeriesWholesale: z.string().max(50).default(''),
     portalEnabled: z.boolean().default(false), portalAccount: z.string().max(200).default(''), portalSupplierId: z.string().max(50).default(''),
     active: z.boolean().default(true), portalPassword: z.string().max(500).optional(),
   }),

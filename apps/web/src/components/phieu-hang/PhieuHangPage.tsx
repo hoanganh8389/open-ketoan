@@ -101,6 +101,8 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
     ...(info.isTransfer ? [{ key: 'toBranchCode', header: 'Chi nhánh nhận', type: 'code', width: 110 } as Column<TradeDoc>, { key: 'toWarehouseCode', header: 'Kho nhận', width: 150, value: (r: TradeDoc) => khoLabel(khoAll, r.toWarehouseCode) } as Column<TradeDoc>] : []),
     ...(info.partner ? [{ key: 'partner', header: info.partnerLabel, width: 220, value: (r: TradeDoc) => (r.partner ? `${r.partner.code} — ${r.partner.name}` : info.partner === 'customer' ? 'Khách lẻ' : '') } as Column<TradeDoc>] : []),
     ...(info.hasInvoice ? [{ key: 'invoice', header: 'Số hoá đơn', type: 'code', width: 110, value: (r: TradeDoc) => r.invoice?.no ?? '' } as Column<TradeDoc>] : []),
+    // [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079: cột Loại bán của phiếu bán (lọc ở ô lọc cột) (đóng góp)
+    ...(kind === 'sale' ? [{ key: 'saleType', header: 'Loại bán', width: 85, title: 'Bán lẻ / Bán buôn (phiếu cũ = Bán lẻ)', value: (r: TradeDoc) => ((r as TradeDoc & { saleType?: string }).saleType === 'wholesale' ? 'Bán buôn' : 'Bán lẻ') } as Column<TradeDoc>] : []),
     { key: 'lines', header: 'Số dòng', type: 'number', width: 70, value: (r) => r.lines.length },
     ...(!info.isTransfer ? [
       { key: 'beforeTax', header: 'Tiền hàng', type: 'money', width: 120, sum: true, value: (r: TradeDoc) => r.totals.beforeTax } as Column<TradeDoc>,

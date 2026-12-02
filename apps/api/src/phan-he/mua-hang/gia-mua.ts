@@ -11,6 +11,8 @@ import { Errors } from '../../core/errors.js';
 // [2026-11-05 01:50 PM Nguyễn Văn Thủy] PHASE-026 — S026-21: sổ kho theo mã hiện hành (đóng góp)
 import { theoMa } from './ma-hien-hanh.js';
 import { ensureContractItems } from './pham-vi-hop-dong.js';
+// [2026-12-02 07:00 PM Nguyễn Văn Thủy] HD — tài liệu 33: ghi giá → bản mới của bảng giá (trigger 0198) ghi đúng người thao tác (đóng góp)
+import { datNguoiGhiGia } from './bang-gia-phien-ban.js';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 export const supplierProductSchema = z.object({
@@ -73,6 +75,7 @@ export async function adoptPricesToContract(trx: Db, tenantId: string, actor: st
   const rows = await trx.selectFrom('supplier_products').select(['id', 'sku']).where('tenant_id', '=', tenantId).where('partner_code', '=', partnerCode).where('is_active', '=', true)
     .where((eb) => eb.or([eb('contract_code', '=', ''), eb('contract_code', 'is', null)])).execute();
   if (!rows.length) return { moved: 0, skus: [] };
+  await datNguoiGhiGia(trx, actor);
   const skus = [...new Set(rows.map((r) => r.sku))];
   await ensureContractItems(trx, tenantId, code, skus, 'Đưa giá vào hợp đồng');
   await trx.updateTable('supplier_products').set({ contract_code: code, updated_by: actor, updated_at: new Date() }).where('tenant_id', '=', tenantId).where('id', 'in', rows.map((r) => r.id)).execute();
@@ -80,6 +83,7 @@ export async function adoptPricesToContract(trx: Db, tenantId: string, actor: st
 }
 
 export async function saveSupplierProducts(trx: Db, tenantId: string, actor: string, items: SupplierProductInput[], isDemo = false): Promise<{ added: number; updated: number; changes: SupplierChange[] }> {
+  await datNguoiGhiGia(trx, actor);
   // Hai dòng cùng NCC × mã × ĐVT × hiệu lực trong một lần lưu: báo ngay (không âm thầm ghi đè nhau).
   const seen = new Map<string, number>();
   items.forEach((it, i) => {
@@ -134,7 +138,8 @@ export async function saveSupplierProducts(trx: Db, tenantId: string, actor: str
 }
 
 /** Xoá hẳn một dòng mặt hàng & giá mua (phiếu đã lập giữ đơn giá riêng nên không ảnh hưởng phiếu cũ). */
-export async function deleteSupplierProduct(trx: Db, tenantId: string, id: string): Promise<SupplierProduct> {
+export async function deleteSupplierProduct(trx: Db, tenantId: string, id: string, actor = ''): Promise<SupplierProduct> {
+  if (actor) await datNguoiGhiGia(trx, actor); // bảng giá giữ bản trước khi xoá (document_versions chỉ thêm)
   const r = await trx.deleteFrom('supplier_products').where('tenant_id', '=', tenantId).where('id', '=', id).returningAll().executeTakeFirst();
   if (!r) throw Errors.notFound(`dòng mặt hàng & giá mua #${id}`);
   return toItem(r as unknown as Row);

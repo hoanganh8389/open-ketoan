@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { closeDb } from '../src/db/client.js';
-import { KETOAN_PERMISSIONS as PERMISSIONS } from '@bizcity/platform/ketoan-legacy/index'; // đổi nguồn lõi 0.7 (G-11): danh sách quyền 0.1
+import { KETOAN_PERMISSIONS as PERMISSIONS } from '@ketoan/legacy/index'; // đổi nguồn lõi 0.7 (G-11): danh sách quyền 0.1
 import { call, setupTenant, type TestCtx } from './helpers.js';
 
 const ROOT = path.resolve(__dirname, '../../..');

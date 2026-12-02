@@ -14,6 +14,8 @@ import { DEFAULT_CHANNEL, promoChannelIssues, promoChannelMessage, type ChannelC
 import { computeDoc, docKeyOf, lockReturnLines, returnableByLine, returnableBySku, stockShortByWarehouse, stockShortOf, toLedgerDoc, withGiftWarehouse, type Body, type DocInput, type Kind } from './domain/doc.js';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-026: voucher TGS / hãng (đóng góp)
 import { applyVouchers, stripVouchers, type QuotedVoucher, type VoucherBody } from './domain/voucher.js';
+// [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079: bán buôn — quyền, loại đơn của khuyến mại, lý do xuất bán buôn (đóng góp)
+import { BAN_BUON_PERMISSION, WHOLESALE_REASON, needsWholesalePermission, orderTypeIssues, orderTypeMessage, orderTypeOf, saleTypeOf } from './domain/ban-buon.js';
 import {
   activeMethods, approvedReturnsOf, approvedSales, lockVoucher, voucherHeldByOther, lockedStock, serviceSkus, branchExists, catalogFor, getDoc, noTaken, partnerByCode, saleByNo, saveDoc, setStatus, takeNo, taxRates, toTradeDoc,
   type DocRow, type Tx,
@@ -122,18 +124,42 @@ export async function channelInfo(ctx: ActionContext, raw: string | undefined | 
  * Phiếu bán mang dòng khuyến mại (policyRef) của chương trình có điều kiện kênh (BH18 "Kênh bán") mà kênh của phiếu không khớp → không ghi /
  * không duyệt (lỗi kiểm dữ liệu, field saleChannel). Điều kiện đọc ở `core.policy.list` tại ngày phiếu; Core không trả lời → bỏ qua (cửa nạp còn kiểm bản chính sách).
  */
-export async function checkPromoChannel(ctx: ActionContext, docDate: string, saleChannel: string | undefined | null, lines: readonly { policyRef?: { key: string } }[]) {
+// [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079: kiểm thêm điều kiện Loại đơn (BH18 "Loại đơn": lẻ / sỉ / đặt hàng) của chương trình
+// theo Loại bán của chứng từ — cùng một lần đọc core.policy.list (đóng góp)
+export async function checkPromoChannel(ctx: ActionContext, docDate: string, saleChannel: string | undefined | null, lines: readonly { policyRef?: { key: string } }[],
+  sale: { source: 'doc' | 'order'; saleType: unknown } = { source: 'doc', saleType: undefined }) {
   const keys = [...new Set(lines.map((l) => l.policyRef?.key).filter((k): k is string => Boolean(k)))];
   if (!keys.length) return;
-  let items: { policyKey: string; params: { conditions?: ChannelCond } | null }[];
+  let items: { policyKey: string; params: { conditions?: ChannelCond & { orderTypes?: string[] } } | null }[];
   try {
     items = (await ctx.actions.call<{ items: typeof items }>('core.policy.list', { domain: 'sale', at: docDate })).items;
-  } catch { return; }
+  } catch { return; } // nuot-loi: Core không trả lời → bỏ qua, cửa nạp còn kiểm bản chính sách (như NT-BH-067)
   const conds = new Map(items.filter((i) => keys.includes(i.policyKey)).map((i) => [i.policyKey, i.params?.conditions ?? null] as const));
+  const ot = orderTypeIssues(keys, conds, orderTypeOf(sale.source, sale.saleType));
+  if (ot.length) throw Errors.validation(orderTypeMessage(ot, saleTypeOf(sale.saleType)), { field: 'saleType', items: ot });
   if (![...conds.values()].some((c) => c?.channelKinds?.length || c?.channels?.length)) return;
   const ch = await channelInfo(ctx, saleChannel);
   const issues = promoChannelIssues(keys, conds, ch.code, ch.kind);
   if (issues.length) throw Errors.validation(promoChannelMessage(issues), { field: 'saleChannel', items: issues });
+}
+
+// [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079 §2.5: Lập / sửa chứng từ Bán buôn cần quyền phieu-ban:ban-buon (máy chủ kiểm, màn chỉ khoá ô) (đóng góp)
+/** Chứng từ sau khi lưu là Bán buôn, hoặc đang Bán buôn mà đổi về Bán lẻ → cần quyền Lập phiếu bán buôn; thiếu → 403. */
+export function checkWholesale(ctx: ActionContext, before: unknown, after: unknown) {
+  if (needsWholesalePermission(before, after) && !ctx.can(BAN_BUON_PERMISSION)) {
+    throw Errors.forbidden('Cần quyền Lập phiếu bán buôn (phieu-ban:ban-buon) để lập / sửa phiếu bán, đơn đặt hàng Bán buôn — nhờ quản trị gán ở Phân quyền (HT12), hoặc chọn Loại bán = Bán lẻ');
+  }
+}
+
+/** Loại bán đang lưu của phiếu (sửa phiếu); phiếu mới → undefined. */
+export async function savedSaleType(ctx: ActionContext, id: string | undefined): Promise<unknown> {
+  if (!id) return undefined;
+  return ctx.data.module(async (tx) => (await getDoc(tx, id)).body.saleType);
+}
+
+/** Mã lý do xuất của phiếu bán Bán buôn (cài đặt bizcity.phieu_ban.wholesale_reason); trống = lý do mặc định. Đọc ngoài giao dịch module. */
+export async function wholesaleReason(ctx: ActionContext): Promise<string> {
+  return String((await ctx.settings.get<unknown>(WHOLESALE_REASON)) ?? '').trim().toUpperCase();
 }
 
 // [2026-11-26 07:45 PM Võ Hoàng] NGHIEM-THU — NT-BH-046: phiếu trả BẮT BUỘC nối phiếu bán gốc đã duyệt của module (cùng cửa hàng); dòng trả khoá
@@ -166,8 +192,9 @@ async function prepare(tx: Tx, kind: Kind, input0: DocInput, selfId?: string) {
 /** Lưu nháp: thêm (id trống) hoặc sửa phiếu nháp. Số trống → cấp theo cửa hàng; số gõ tay → không trùng trong cửa hàng + loại. */
 export async function saveDraft(ctx: ActionContext, kind: Kind, input0: DocInput, id?: string) {
   const input = await withChannel(ctx, input0, id);
-  // NT-BH-067 (C3): dòng khuyến mại theo kênh phải khớp kênh của phiếu ngay khi Ghi.
-  if (kind === 'sale') await checkPromoChannel(ctx, input.docDate, input.saleChannel, input.lines);
+  checkWholesale(ctx, await savedSaleType(ctx, id), input.saleType);
+  // NT-BH-067 (C3): dòng khuyến mại theo kênh phải khớp kênh của phiếu ngay khi Ghi. NT-BH-079: và khớp Loại bán.
+  if (kind === 'sale') await checkPromoChannel(ctx, input.docDate, input.saleChannel, input.lines, { source: 'doc', saleType: input.saleType });
   const giftWarehouse = await giftWarehouseOf(ctx, kind, input.branchCode, input.lines);
   return ctx.data.module(async (tx) => saveDraftIn(tx, ctx, kind, input, id, { giftWarehouse }));
 }
@@ -320,8 +347,10 @@ export async function approve(ctx: ActionContext, id: string) {
   // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-025: chương trình khuyến mại có hạn mức lượt theo cửa hàng — hỏi lượt còn ở module pos (đóng góp)
   if (prepared.r.kind === 'sale') await checkPromoQuota(ctx, prepared.r.branch_code, prepared.body.lines, id);
   // NT-BH-067 (C3): phiếu sinh từ đơn đặt hàng (giao) không qua bước Ghi — kiểm kênh lần cuối lúc duyệt.
-  if (prepared.r.kind === 'sale') await checkPromoChannel(ctx, prepared.r.doc_date, prepared.body.saleChannel, prepared.body.lines);
+  if (prepared.r.kind === 'sale') await checkPromoChannel(ctx, prepared.r.doc_date, prepared.body.saleChannel, prepared.body.lines, { source: 'doc', saleType: prepared.body.saleType });
   const body = await applyDocVouchers(ctx, prepared.r, prepared.body);
+  // NT-BH-079 §2.3: phiếu bán Bán buôn nộp sổ kèm lý do xuất bán buôn (bút toán hàng ghi lý do; tài khoản doanh thu theo lý do chờ lõi mở); chưa khai → lý do mặc định.
+  const reasonCode = prepared.r.kind === 'sale' && saleTypeOf(body.saleType) === 'wholesale' ? (await wholesaleReason(ctx)) || null : null;
   // Đã từng nộp rồi bỏ duyệt: chứng từ trong sổ phải đã huỷ xong (chế độ chờ duyệt: kế toán duyệt huỷ ở ACC14) mới nộp lại.
   if (prepared.r.ledger_version > 0) {
     const st = await ctx.ledger.get(docKeyOf(id));
@@ -330,7 +359,7 @@ export async function approve(ctx: ActionContext, id: string) {
   const version = prepared.r.ledger_version + 1;
   const submitted = await ctx.ledger.submit(toLedgerDoc({
     docId: id, kind: prepared.r.kind, branchCode: prepared.r.branch_code, docNo: prepared.r.doc_no, docDate: prepared.r.doc_date, body,
-    version, originalDocId: prepared.original?.doc_id ?? null, catalog: prepared.catalog,
+    version, originalDocId: prepared.original?.doc_id ?? null, catalog: prepared.catalog, reasonCode,
   }));
   return ctx.data.module(async (tx) => {
     await saveDoc(tx, {

@@ -538,7 +538,9 @@ export async function purchaseTodo(trx: Db, tenantId: string, ctx: Ctx, asOf = t
   // Hoá đơn NCC (MH22): còn dòng chưa nhận diện mã → phải chọn mã (phần mềm học) thì phiếu nhập mới lấy đủ dòng; chưa có phiếu nhập → lập phiếu.
   const invs = await trx.selectFrom('supplier_invoices as i').select(['i.id', 'i.partner_code', 'i.invoice_series', 'i.invoice_no', 'i.total',
     sql<string>`(SELECT COUNT(*) FROM supplier_invoice_lines l WHERE l.invoice_id = i.id AND l.sku IS NULL)`.as('unmatched')])
-    .where('i.tenant_id', '=', tenantId).where('i.status', '=', 'active').execute();
+    .where('i.tenant_id', '=', tenantId).where('i.status', '=', 'active')
+    // [2026-12-02 Nguyễn Văn Thủy] MH22 — hoá đơn bị thay thế / bị huỷ trên cổng thuế chỉ để theo dõi: không nhắc nhận diện mã, lập phiếu nhập (đóng góp)
+    .where(sql<boolean>`COALESCE(i.data->'gdt'->>'tthai', '') NOT IN ('4', '6')`).execute();
   const invUnmatched = invs.filter((x) => toNumber(x.unmatched) > 0);
   if (invUnmatched.length) items.push({ key: 'inv_unmatched', level: 'error', text: 'Hoá đơn NCC còn dòng chưa nhận diện mã — chọn mã để phần mềm học, phiếu nhập mới lấy đủ dòng', count: invUnmatched.length, amount: invUnmatched.reduce((s, x) => s + toNumber(x.total), 0), path: '/mua-hang/hoa-don-ncc?tinh-trang=chua_nhan_dien' });
   const rcpts = ctx.docs.filter((d) => d.kind === 'receipt' && d.status !== 'cancelled' && d.invoice?.no);

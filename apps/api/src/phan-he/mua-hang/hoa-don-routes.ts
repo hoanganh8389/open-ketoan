@@ -3,6 +3,7 @@
  * API Hoá đơn đầu vào của NCC (MH22) — hợp đồng: docs/api/14-mua-hang.md § Hoá đơn NCC.
  *   GET    /api/v1/purchase/invoices                 danh sách + tình trạng (chưa nhận diện / chưa có phiếu / lệch / khớp)
  *   GET    /api/v1/purchase/invoices/:id             một hoá đơn + gợi ý mã + phiếu nhập cùng số + đối soát
+ *   GET    /api/v1/purchase/invoices/:id/related     chuỗi hoá đơn liên quan: gốc → thay thế / điều chỉnh (truy vết)
  *   POST   /api/v1/purchase/invoices                 thêm (trùng NCC × ký hiệu × số → 409)
  *   PUT    /api/v1/purchase/invoices/:id             sửa (đã huỷ → 409)
  *   POST   /api/v1/purchase/invoices/:id/cancel      huỷ (bắt buộc lý do) — chứng từ không xoá
@@ -32,6 +33,7 @@ import {
   cancelInvoice, deleteAlias, getInvoice, importInvoices, invoiceInputSchema, listAliases, listInvoices, parsedInvoiceSchema, prepareInvoices, saveInvoice, scanConfigured, scanInvoice,
 } from './hoa-don.js';
 import { ingestInvoiceXml, ingestXmlSchema } from './hoa-don-xml.js';
+import { lienQuanHoaDon } from './lien-quan-hoa-don.js';
 import { bridgeStatus, heartbeatSchema, recordHeartbeat, whoami } from './cau-noi.js';
 import { chuanDanhSach, goiYMst, luuMstNhan, MAX_MST_NHAN, mstNhan } from './mst-nhan-hoa-don.js';
 import { logEvents } from './log.js';
@@ -60,6 +62,9 @@ export async function invoiceRoutes(app: FastifyInstance): Promise<void> {
   r.get('/api/v1/purchase/invoices/bridge/status', { preHandler: read, schema: { tags, summary: 'Tình trạng cầu nối hoá đơn mới nhất theo máy × công ty × kết nối' },
     handler: async (req) => ok(await bridgeStatus(authOf(req).tenantId)) });
   r.get('/api/v1/purchase/invoices/scan/config', { preHandler: read, schema: { tags, summary: 'Dịch vụ đọc hoá đơn (AI) đã cấu hình chưa' }, handler: async () => ok({ configured: scanConfigured() }) });
+  // [2026-12-02 04:10 PM Nguyễn Văn Thủy] MH22 — truy vết hoá đơn thay thế / điều chỉnh (đóng góp)
+  r.get('/api/v1/purchase/invoices/:id/related', { preHandler: read, schema: { tags, summary: 'Chuỗi hoá đơn liên quan: gốc → thay thế / điều chỉnh, kể cả hoá đơn gốc chưa có trên phần mềm', params: idParamSchema },
+    handler: async (req) => ok(await lienQuanHoaDon(db, authOf(req).tenantId, req.params.id)) });
   r.get('/api/v1/purchase/invoices/:id', { preHandler: read, schema: { tags, summary: 'Một hoá đơn NCC + gợi ý mã + đối soát phiếu nhập', params: idParamSchema },
     handler: async (req) => { const a = authOf(req); const inv = await db.selectFrom('supplier_invoices').select('partner_code').where('tenant_id', '=', a.tenantId).where('id', '=', req.params.id).executeTakeFirst(); const c = await invoiceCtx(a.tenantId, inv?.partner_code ?? '-'); return ok(await getInvoice(db, a.tenantId, req.params.id, c.docs, c.policies)); } });
 

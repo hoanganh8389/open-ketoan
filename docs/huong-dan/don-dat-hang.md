@@ -31,6 +31,14 @@ Menu trái → **Phần riêng** → **Phiếu bán nhập tay** → **Đơn đ�
 - Khi Ghi, máy chủ tính khuyến mại theo kênh của đơn: chương trình *Chỉ online* chỉ áp cho đơn kênh online (vd Zalo, Livestream). Copy đơn giữ kênh của đơn gốc.
 - Giao hàng (tại quầy / chuyến giao) → phiếu bán nháp mang kênh của đơn; duyệt phiếu kiểm lại kênh với khuyến mại trên phiếu.
 
+### Loại bán: Bán lẻ / Bán buôn (từ 02/12/2026, phiếu NT-BH-079)
+<!-- [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079: ô Loại bán của đơn đặt hàng, lý do xuất bán buôn (đóng góp) -->
+- Ô **Loại bán**: *Bán lẻ* (mặc định) hoặc *Bán buôn*. Chọn *Bán buôn* cần quyền **Lập phiếu bán buôn** (mặc định chủ đơn vị, kế toán trưởng, kế toán; bỏ / gán ở Phân quyền HT12).
+- Khi Ghi, khuyến mại tính theo **Loại đơn** của BH18: đơn *Bán lẻ* = loại *đơn đặt hàng*, đơn *Bán buôn* = loại *bán sỉ*. Ví dụ chương trình "chỉ đơn bán sỉ, giảm 10 %" chỉ áp cho đơn Bán buôn.
+- Đơn **Đã gửi** (đang giữ hàng) không đổi Loại bán. Giao hàng → phiếu bán nháp mang Loại bán của đơn. Copy đơn giữ Loại bán của đơn gốc.
+- Danh sách có cột và ô lọc **Loại bán**.
+- Thẻ **Cài đặt** → **Lý do xuất bán buôn**: chọn lý do (DM18, ví dụ "Xuất bán buôn"). Phiếu bán Bán buôn ghi sổ mang lý do này — sổ chi tiết lọc theo lý do để xem riêng bán buôn. Tài khoản doanh thu hiện vẫn theo Quy tắc hạch toán (ACC41).
+
 ## Gửi, duyệt
 - **Gửi**: phần mềm kiểm
   - **hạn mức nợ** của khách (danh mục đối tượng): nợ hiện tại + các đơn đang mở chưa giao + đơn này > hạn mức → **Chờ duyệt** ("Vượt hạn mức …: nợ … + đơn mở … + đơn này …"); hạn mức trống / 0 = không giới hạn;

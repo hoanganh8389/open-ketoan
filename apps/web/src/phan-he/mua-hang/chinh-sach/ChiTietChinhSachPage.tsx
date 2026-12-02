@@ -8,7 +8,7 @@
  * người tạo. Lọc từng cột, xuất Excel; bấm đúp một dòng mở chính sách đó (xem / sửa).
  */
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { scopeBranches, POLICY_LABEL, termFromRule, termText, type ItemDiscount, type Policy, type PolicyKind, giftItemsOf } from '@bizcity/mua-hang-domain';
 import { PageHeader } from '@/components/PageHeader';
@@ -62,6 +62,7 @@ export function detailsOf(p: Policy, tenNhan?: (code: string) => string): Detail
 }
 
 export function ChiTietChinhSachPage() {
+  const navigate = useNavigate();
   const { data, isLoading, refresh } = useMuaHang();
   const names = useNames();
   const [kind, setKind] = useState<PolicyKind | ''>('');
@@ -125,6 +126,10 @@ export function ChiTietChinhSachPage() {
     { key: 'stt', header: 'STT', type: 'number', width: 55 },
     { key: 'partnerCode', header: 'Mã NCC', type: 'code', width: 100, value: (r) => r.p.scope.partnerCode ?? '', render: (r) => r.p.scope.partnerCode ? <Link to={`/danh-muc/nha-cung-cap?ma=${encodeURIComponent(r.p.scope.partnerCode)}`}>{r.p.scope.partnerCode}</Link> : <span className="muted">Mọi NCC</span> },
     { key: 'partnerName', header: 'Tên NCC', width: 170, value: (r) => (r.p.scope.partnerCode ? names.partnerName(r.p.scope.partnerCode) : ''), render: (r) => (r.p.scope.partnerCode ? <span title={names.partnerName(r.p.scope.partnerCode)}>{names.partnerName(r.p.scope.partnerCode)}</span> : null) },
+    // [2026-12-02 11:00 PM Nguyễn Văn Thủy] HD — KHAI MỘT CHỖ: chính sách đi theo hợp đồng — báo cáo có cột hợp đồng (lọc / nhóm theo hợp đồng), bấm mở hợp đồng (đóng góp)
+    { key: 'contractCode', header: 'Hợp đồng', type: 'code', width: 140, value: (r) => r.p.scope.contractCode ?? '', render: (r) => (r.p.scope.contractCode
+      ? <Link to={`/mua-hang/hop-dong/chi-tiet?so=${encodeURIComponent(r.p.scope.contractCode)}&the=gia`} onClick={(e) => e.stopPropagation()}>{r.p.scope.contractCode}</Link>
+      : <span className="mh-warn" title="Chính sách cũ khai ngoài hợp đồng — nên đưa vào hợp đồng">ngoài hợp đồng</span>) },
     { key: 'code', header: 'Mã chính sách', type: 'code', width: 150, value: (r) => r.p.code },
     { key: 'kind', header: 'Loại chính sách', width: 170, value: (r) => POLICY_LABEL[r.p.kind] },
     { key: 'brand', header: 'Nhãn hàng', width: 130, title: 'Nhãn hàng chính sách áp (trống = mọi nhãn của NCC)', value: (r) => (r.p.scope.brandCode ? tenNhan.get(r.p.scope.brandCode) ?? r.p.scope.brandCode : '') },
@@ -169,11 +174,11 @@ export function ChiTietChinhSachPage() {
             <button type="button" className={`btn btn-sm${chiTiet ? '' : ' btn-primary'}`} onClick={() => setChiTiet(false)}>Tổng hợp</button>
             <button type="button" className={`btn btn-sm${chiTiet ? ' btn-primary' : ''}`} onClick={() => setChiTiet(true)}>Chi tiết từng dòng</button>
           </div>
-          <span className="muted" style={{ fontSize: 12 }}>{policies} chính sách{chiTiet ? ` · ${rows.length.toLocaleString('vi-VN')} dòng ưu đãi` : ''} · nhấp đúp vào dòng để mở chính sách · khai báo / sửa ở <Link to="/mua-hang/chinh-sach">Chính sách mua hàng (MH04)</Link></span>
+          <span className="muted" style={{ fontSize: 12 }}>{policies} chính sách{chiTiet ? ` · ${rows.length.toLocaleString('vi-VN')} dòng ưu đãi` : ''} · nhấp đúp vào dòng để mở chính sách · khai báo / sửa trong <Link to="/mua-hang/hop-dong">hợp đồng</Link> (thẻ Giá và chính sách)</span>
         </div>
         {isLoading || !data ? <Loading /> : (
           <DataGrid storageKey="mh-chi-tiet-chinh-sach-v3" exportName="bao-cao-chi-tiet-chinh-sach-mua-hang" exportTitle="BÁO CÁO CHI TIẾT CHÍNH SÁCH MUA HÀNG"
-            rows={rows} rowKey={(r) => r.key} columns={columns} onRowDoubleClick={(r) => setEditing(r.p)} groupable
+            rows={rows} rowKey={(r) => r.key} columns={columns} onRowDoubleClick={(r) => (r.p.scope.contractCode ? navigate(`/mua-hang/hop-dong/chi-tiet?so=${encodeURIComponent(r.p.scope.contractCode)}&the=gia`) : setEditing(r.p))} groupable
             rowClassName={(r) => (r.state === 'Đang áp dụng' ? '' : 'muted')} footerLabel="Cộng" emptyText="Chưa có chính sách khớp bộ lọc" />
         )}
       </div>

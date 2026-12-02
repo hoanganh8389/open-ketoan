@@ -30,7 +30,7 @@ import { Errors } from '@bizcity/platform/core/errors';
 import { requireScope } from '@bizcity/platform/core/authz/scope';
 import type { AuthzResourceContext } from '@bizcity/platform/core/authz/types';
 // [2026-11-09 03:15 PM kiennt] PHASE-028 — S028-19: kho mặc định của chi nhánh cho dòng không ghi kho (vị trí của phạm vi kho)
-import { defaultWarehouseOf } from '@bizcity/platform/masterdata/default-warehouse';
+import { defaultWarehouseOf } from '@ketoan/legacy/masterdata/default-warehouse';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { ok, pageMeta, pageQuerySchema, idParamSchema, queryBool } from '@bizcity/platform/core/http';
 import { documentService } from './document.service.js';
