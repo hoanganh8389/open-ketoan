@@ -9,9 +9,9 @@ const KEY = 'ketoan.ma-tra-cuu.hien';
 const nghe = new Set<() => void>();
 export const hienMaTraCuu = {
   get(): CheDoMaTraCuu {
-    try { const v = localStorage.getItem(KEY); if (v === 'tat-ca' || v === 'ky-thuat' || v === 'tat') return v; } catch { /* bỏ qua */ }
+    try { const v = localStorage.getItem(KEY); if (v === 'tat-ca' || v === 'ky-thuat' || v === 'tat') return v; } catch { /* nuot-loi: localStorage bị chặn (trình duyệt riêng tư / tắt lưu trữ) — dùng mặc định ky-thuat */ }
     return 'ky-thuat';
   },
-  set(v: CheDoMaTraCuu) { try { localStorage.setItem(KEY, v); } catch { /* bỏ qua */ } nghe.forEach((f) => f()); },
+  set(v: CheDoMaTraCuu) { try { localStorage.setItem(KEY, v); } catch { /* nuot-loi: không lưu được lựa chọn trên máy — vẫn áp dụng trong phiên */ } nghe.forEach((f) => f()); },
   nghe(f: () => void) { nghe.add(f); return () => { nghe.delete(f); }; },
 };
