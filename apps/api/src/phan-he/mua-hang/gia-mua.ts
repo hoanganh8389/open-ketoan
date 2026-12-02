@@ -11,7 +11,7 @@ import { Errors } from '../../core/errors.js';
 // [2026-11-05 01:50 PM Nguyễn Văn Thủy] PHASE-026 — S026-21: sổ kho theo mã hiện hành (đóng góp)
 import { theoMa } from './ma-hien-hanh.js';
 import { ensureContractItems } from './pham-vi-hop-dong.js';
-// [2026-12-02 07:00 PM Nguyễn Văn Thủy] tài liệu 33: ghi giá → bản mới của bảng giá (trigger 0197) ghi đúng người thao tác (đóng góp)
+// [2026-12-02 07:00 PM Nguyễn Văn Thủy] tài liệu 33: ghi giá → bản mới của bảng giá (trigger 0198) ghi đúng người thao tác (đóng góp)
 import { datNguoiGhiGia } from './bang-gia-phien-ban.js';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);

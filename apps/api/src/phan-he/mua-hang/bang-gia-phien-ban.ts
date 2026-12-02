@@ -1,7 +1,7 @@
 // @bizcity-layer D modules/mua-hang
 // [2026-12-02 07:00 PM Nguyễn Văn Thủy] HD — tài liệu 33: BẢNG GIÁ MUA CÓ PHIÊN BẢN (đóng góp)
 /**
- * Bảng giá mua = chứng từ pricing.price_list trong sổ chứng từ (0197): một NCC × một hợp đồng ('' = ngoài hợp đồng; không NCC = giá chung).
+ * Bảng giá mua = chứng từ pricing.price_list trong sổ chứng từ (0198): một NCC × một hợp đồng ('' = ngoài hợp đồng; không NCC = giá chung).
  * Bản ghi do trigger hoãn của supplier_products tạo lúc commit (mọi đường ghi), nội dung ở document_versions — ở đây chỉ ĐỌC:
  * danh sách bản kèm tóm tắt thay đổi so với bản trước, và chi tiết từng dòng đổi của một bản.
  * Người tạo bản: phân hệ đặt bizcity.actor trong giao dịch ghi giá (datNguoiGhiGia) — trigger đọc biến này.
@@ -15,7 +15,7 @@ import { documents } from '../../core/documents.js';
 export interface DongBan { sku: string; unit: string; branchCode?: string; validFrom?: string; validTo?: string; price?: number | string | null; priceIncludesVat?: boolean; taxCode?: string; nccSku?: string; nccName?: string; isActive?: boolean; isDefaultUnit?: boolean; warnPct?: number | string; note?: string }
 export interface DongDoi { kieu: 'them' | 'bo' | 'doi'; sku: string; unit: string; branchCode: string; validFrom: string; truoc: DongBan | null; sau: DongBan | null; truong: string[] }
 
-/** doc_ref của bảng giá — cùng công thức với bizcity_price_list_ref (0197). */
+/** doc_ref của bảng giá — cùng công thức với bizcity_price_list_ref (0198). */
 export const bangGiaRef = (partnerCode?: string | null, contractCode?: string | null) =>
   `mua-hang.price-list:${(partnerCode ?? '').replace(/\s/g, '_') || 'chung'}~${(contractCode ?? '').replace(/\s/g, '_') || '-'}`;
 

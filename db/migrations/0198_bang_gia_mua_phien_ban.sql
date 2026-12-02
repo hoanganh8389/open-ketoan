@@ -15,7 +15,7 @@ CREATE OR REPLACE FUNCTION bizcity_price_list_ref(p_partner text, p_contract tex
   SELECT 'mua-hang.price-list:' || COALESCE(NULLIF(regexp_replace(p_partner, '\s', '_', 'g'), ''), 'chung') || '~'
          || COALESCE(NULLIF(regexp_replace(p_contract, '\s', '_', 'g'), ''), '-');
 $$;
-COMMENT ON FUNCTION bizcity_price_list_ref(text, text) IS 'doc_ref của bảng giá mua (0197): mua-hang.price-list:<NCC|chung>~<số hợp đồng|->';
+COMMENT ON FUNCTION bizcity_price_list_ref(text, text) IS 'doc_ref của bảng giá mua (0198): mua-hang.price-list:<NCC|chung>~<số hợp đồng|->';
 
 -- ── Ghi đầu chứng từ + bản (nếu nội dung đổi) của một bảng giá ──────────────────────────────────────────────────────────
 CREATE OR REPLACE FUNCTION bizcity_price_list_put(p_tenant bigint, p_partner text, p_contract text) RETURNS void LANGUAGE plpgsql AS $$
@@ -51,7 +51,7 @@ BEGIN
     v_actor, COALESCE(v_created, now()), COALESCE(v_updated, now()), '', NULL);
   PERFORM bizcity_doc_link(p_tenant, v_ref, 'hop-dong.contract:' || NULLIF(v_contract, ''), 'applies', v_actor);
 END $$;
-COMMENT ON FUNCTION bizcity_price_list_put(bigint, text, text) IS 'Ghi bảng giá mua (NCC × hợp đồng) vào sổ chứng từ pricing.price_list; bản mới ở document_versions khi nội dung đổi (0197).';
+COMMENT ON FUNCTION bizcity_price_list_put(bigint, text, text) IS 'Ghi bảng giá mua (NCC × hợp đồng) vào sổ chứng từ pricing.price_list; bản mới ở document_versions khi nội dung đổi (0198).';
 
 -- ── Trigger hoãn tới commit: mỗi bảng giá chạm tới ghi một lần / giao dịch ─────────────────────────────────────────────
 CREATE OR REPLACE FUNCTION bizcity_doc_sync_price_list() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -67,7 +67,7 @@ BEGIN
   END LOOP;
   RETURN NULL;
 END $$;
-COMMENT ON FUNCTION bizcity_doc_sync_price_list() IS 'Trigger hoãn (0197): giá mua đổi → ghi bảng giá vào sổ chứng từ lúc commit, mỗi bảng một lần / giao dịch.';
+COMMENT ON FUNCTION bizcity_doc_sync_price_list() IS 'Trigger hoãn (0198): giá mua đổi → ghi bảng giá vào sổ chứng từ lúc commit, mỗi bảng một lần / giao dịch.';
 
 DROP TRIGGER IF EXISTS business_documents_sync ON supplier_products;
 CREATE CONSTRAINT TRIGGER business_documents_sync AFTER INSERT OR UPDATE OR DELETE ON supplier_products

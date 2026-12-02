@@ -206,7 +206,7 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
   r.get('/api/v1/purchase/contract-debts', { preHandler: read, schema: { tags, summary: 'Công nợ phải trả theo hợp đồng (sổ TK 331 có mã hợp đồng): tổng hợp đầu kỳ / phát sinh / cuối kỳ; chi tiết từng bút toán, số dư luỹ kế', querystring: z.object({ from: day, to: day, partnerCode: z.string().max(64).optional(), contractCode: z.string().max(64).optional(), detail: z.coerce.boolean().default(false) }) },
     handler: async (req) => ok(await contractDebts(db, authOf(req).tenantId, req.query)) });
 
-  // [2026-12-02 07:00 PM Nguyễn Văn Thủy] HD — tài liệu 33: phiên bản bảng giá mua (sổ chứng từ pricing.price_list, 0197) (đóng góp)
+  // [2026-12-02 07:00 PM Nguyễn Văn Thủy] HD — tài liệu 33: phiên bản bảng giá mua (sổ chứng từ pricing.price_list, 0198) (đóng góp)
   const bangGiaQ = z.object({ partnerCode: z.string().max(64).optional(), contractCode: z.string().max(64).optional() });
   r.get('/api/v1/purchase/price-lists/versions', { preHandler: read, schema: { tags, summary: 'Các bản của bảng giá mua (NCC × hợp đồng), mới trước, kèm số dòng thêm / bỏ / đổi so với bản trước', querystring: bangGiaQ },
     handler: async (req) => ok(await dsBanBangGia(db, authOf(req).tenantId, req.query)) });

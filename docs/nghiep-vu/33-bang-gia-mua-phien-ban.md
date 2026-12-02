@@ -23,7 +23,7 @@ Trước đây giá mua là các dòng ở `supplier_products`. Sửa thì ghi �
 
 ## 3. Ghi bản ở đâu
 
-Trigger **hoãn tới lúc commit** trên `supplier_products` (0197): mỗi bảng giá bị chạm ghi **một lần mỗi giao dịch**, qua `bizcity_doc_put` (đầu chứng từ + bản mới khi băm đổi).
+Trigger **hoãn tới lúc commit** trên `supplier_products` (0198): mỗi bảng giá bị chạm ghi **một lần mỗi giao dịch**, qua `bizcity_doc_put` (đầu chứng từ + bản mới khi băm đổi).
 
 - Bắt mọi đường ghi: form giá, nhập Excel, lập bảng giá từ bản scan, đưa giá vào hợp đồng, xoá dòng, form mặt hàng, khởi tạo dữ liệu.
 - Một lần lưu 50 dòng = một bản, không phải 50 bản.
