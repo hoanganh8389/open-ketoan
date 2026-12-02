@@ -3,7 +3,7 @@
   "id": "bizcity.hoa-don-dien-tu",
   "key": "hoa-don-dien-tu",
   "kind": "module",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "label": "Hoá đơn điện tử",
   "description": "THUE03 Hoá đơn điện tử (NT-BH-048): khai một chỗ ở kế toán người bán + tài khoản Viettel theo sổ, mẫu số / ký hiệu / portal theo chi nhánh; mật khẩu mã hoá (ctx.secrets), thử kết nối, nhật ký; cầu nối đọc cài đặt để website phát hành.",
   "owners": ["@hoanganh8389"],

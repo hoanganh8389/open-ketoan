@@ -6,6 +6,7 @@
  * Chỉ gọi API của module `/api/v1/m/hoa-don-dien-tu/…`.
  */
 // [2026-11-26 09:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-048: màn THUE03 (đóng góp)
+// [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079 §2.4: ô Ký hiệu bán buôn ở sổ và chi nhánh, cột ký hiệu bán buôn hiệu lực (đóng góp)
 import { useState, type ReactNode } from 'react';
 import { DataGrid, ErrorBox, Field, Loading, Modal, PageHeader, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
 
@@ -16,12 +17,13 @@ type SecretInfo = { set: boolean; updatedAt: string | null; updatedBy: string | 
 type So = {
   trangThai: 'nhap' | 'dang-dung' | 'ngung'; mst: string; tenPhapLy: string; diaChi: string; dienThoai: string; apiBaseUrl: string;
   authMode: 'basic' | 'token'; username: string; sslVerify: boolean; templateCode: string; invoiceSeries: string; paymentMethod: string;
-  autoEnabled: boolean; autoMode: 'draft' | 'issue'; configured: boolean; version: number; updatedByName: string; updatedAt: string | null;
+  autoEnabled: boolean; autoMode: 'draft' | 'issue'; invoiceSeriesWholesale: string; configured: boolean; version: number; updatedByName: string; updatedAt: string | null;
 };
 type Cn = {
-  branchCode: string; branchName: string; level: string | null; parentCode: string | null; configured: boolean; templateCode: string; invoiceSeries: string;
+  branchCode: string; branchName: string; level: string | null; parentCode: string | null; configured: boolean; templateCode: string; invoiceSeries: string; invoiceSeriesWholesale: string;
   portalEnabled: boolean; portalAccount: string; portalSupplierId: string; active: boolean; version: number; updatedByName: string; updatedAt: string | null;
   effectiveTemplate: string; effectiveSeries: string; templateFrom: 'chi-nhanh' | 'so'; seriesFrom: 'chi-nhanh' | 'so'; portalPassword: SecretInfo;
+  effectiveSeriesWholesale: string; wholesaleSeriesFrom: 'chi-nhanh' | 'so' | 'chung';
 };
 type CaiDat = { canEdit: boolean; so: So; secrets: { password: SecretInfo; token: SecretInfo }; chiNhanh: Cn[] };
 type NhatKy = { id: string; at: string; actorName: string; doiTuong: string; hanhDong: string; chiTiet: { oDaDoi?: string[]; biMat?: string[]; httpCode?: number | null; ok?: boolean; loi?: string } };
@@ -63,6 +65,8 @@ export function HoaDonDienTuPage() {
       render: (r) => <span>{r.effectiveTemplate || '—'}{r.templateFrom === 'so' && <span className="muted" title="Chi nhánh chưa khai riêng — dùng mẫu số mặc định của sổ"> (theo sổ)</span>}</span> },
     { key: 'effectiveSeries', header: <span title="Ký hiệu dùng khi phát hành: của chi nhánh, trống thì theo sổ">Ký hiệu</span>, width: 120,
       render: (r) => <span>{r.effectiveSeries || '—'}{r.seriesFrom === 'so' && <span className="muted" title="Chi nhánh chưa khai riêng — dùng ký hiệu mặc định của sổ"> (theo sổ)</span>}</span> },
+    { key: 'effectiveSeriesWholesale', header: <span title="Ký hiệu dùng khi phát hành hoá đơn cho phiếu Bán buôn: của chi nhánh → của sổ → trống cả hai thì ký hiệu chung">Ký hiệu bán buôn</span>, width: 140,
+      render: (r) => <span>{r.effectiveSeriesWholesale || '—'}{r.wholesaleSeriesFrom !== 'chi-nhanh' && <span className="muted" title={r.wholesaleSeriesFrom === 'so' ? 'Chi nhánh chưa khai riêng — dùng ký hiệu bán buôn của sổ' : 'Chưa khai ký hiệu bán buôn — dùng ký hiệu chung'}>{r.wholesaleSeriesFrom === 'so' ? ' (theo sổ)' : ' (chung)'}</span>}</span> },
     { key: 'portalEnabled', header: <span title="Gửi hoá đơn cho nhiều email qua portal Viettel">Portal</span>, type: 'check', width: 70 },
     { key: 'portalAccount', header: <span title="Tài khoản portal Viettel của chi nhánh">Tài khoản portal</span>, width: 170 },
     { key: 'portalPassword', header: <span title="Mật khẩu portal lưu mã hoá — không hiện lại">Mật khẩu portal</span>, width: 190,
@@ -109,6 +113,7 @@ export function HoaDonDienTuPage() {
           <Xem label="Xác thực" tip="Basic = tên đăng nhập + mật khẩu; Bearer = access token">{s.authMode === 'basic' ? `Basic · ${s.username || '—'}` : 'Bearer token'}</Xem>
           <Xem label={s.authMode === 'basic' ? 'Mật khẩu Viettel' : 'Access token'} tip="Lưu mã hoá, không hiện lại cho ai">{secretText(s.authMode === 'basic' ? d.secrets.password : d.secrets.token)}</Xem>
           <Xem label="Mẫu số / ký hiệu mặc định" tip="Chi nhánh không khai riêng thì dùng">{[s.templateCode, s.invoiceSeries].filter(Boolean).join(' · ')}</Xem>
+          <Xem label="Ký hiệu bán buôn mặc định" tip="Hoá đơn của phiếu Loại bán = Bán buôn (cùng mẫu số); trống = dùng ký hiệu chung">{s.invoiceSeriesWholesale}</Xem>
           <Xem label="Thanh toán mặc định" tip="Phương thức thanh toán ghi trên hoá đơn">{s.paymentMethod}</Xem>
           <Xem label="Tự động" tip="Website tự xử lý hoá đơn khi bán xong, hay phát hành tay">{s.autoEnabled ? (s.autoMode === 'issue' ? 'Phát hành và gửi CQT' : 'Tạo nháp') : 'Tắt (phát hành tay)'}</Xem>
           <Xem label="Kiểm chứng chỉ SSL" tip="Chỉ tắt khi môi trường thử dùng chứng chỉ tự ký">{s.sslVerify ? 'Bật' : 'Tắt'}</Xem>
@@ -161,7 +166,7 @@ function SoForm({ so, secrets, onClose, onSaved }: { so: So; secrets: CaiDat['se
   const set = (p: Partial<typeof v>) => setV((o) => ({ ...o, ...p }));
   const m = useMutation({ mutationFn: () => api.put(`${M}/cai-dat/so`, v), onSuccess: onSaved });
   const fe = fieldErrors(m.error);
-  const txt = (k: 'mst' | 'tenPhapLy' | 'diaChi' | 'dienThoai' | 'apiBaseUrl' | 'username' | 'templateCode' | 'invoiceSeries' | 'paymentMethod', label: string, tip: string, full = false) => (
+  const txt = (k: 'mst' | 'tenPhapLy' | 'diaChi' | 'dienThoai' | 'apiBaseUrl' | 'username' | 'templateCode' | 'invoiceSeries' | 'invoiceSeriesWholesale' | 'paymentMethod', label: string, tip: string, full = false) => (
     <Field label={label} full={full} {...(fe[k] ? { hint: fe[k] } : {})}>
       <input className={`input${fe[k] ? ' is-invalid' : ''}`} value={v[k]} title={tip} onChange={(e) => set({ [k]: e.target.value } as Partial<typeof v>)} />
     </Field>
@@ -192,6 +197,7 @@ function SoForm({ so, secrets, onClose, onSaved }: { so: So; secrets: CaiDat['se
       <Field label=" "><label className="checkbox" title="Chỉ tắt khi môi trường thử dùng chứng chỉ tự ký"><input type="checkbox" checked={v.sslVerify} onChange={(e) => set({ sslVerify: e.target.checked })} /> Kiểm chứng chỉ SSL</label></Field>
       {txt('templateCode', 'Mẫu số mặc định', 'Chi nhánh không khai riêng thì dùng, vd 1/001')}
       {txt('invoiceSeries', 'Ký hiệu mặc định', 'Chi nhánh không khai riêng thì dùng, vd C25TAA')}
+      {txt('invoiceSeriesWholesale', 'Ký hiệu bán buôn mặc định', 'Hoá đơn của phiếu Bán buôn, cùng mẫu số; vd C26TBB (kế toán đăng ký ký hiệu với thuế / Viettel). Trống = dùng ký hiệu chung')}
       {txt('paymentMethod', 'Thanh toán mặc định', 'Phương thức thanh toán ghi trên hoá đơn, vd TM/CK')}
       <Field label="Tự động xử lý khi bán xong">
         <select className="input" value={v.autoEnabled ? v.autoMode : 'tat'} title="Website tự tạo nháp / phát hành khi bán xong, hay phát hành tay"
@@ -205,7 +211,7 @@ function SoForm({ so, secrets, onClose, onSaved }: { so: So; secrets: CaiDat['se
 
 function CnForm({ cn, so, onClose, onSaved }: { cn: Cn; so: So; onClose: () => void; onSaved: () => void }) {
   const api = useApi();
-  const [v, setV] = useState({ templateCode: cn.templateCode, invoiceSeries: cn.invoiceSeries, portalEnabled: cn.portalEnabled, portalAccount: cn.portalAccount,
+  const [v, setV] = useState({ templateCode: cn.templateCode, invoiceSeries: cn.invoiceSeries, invoiceSeriesWholesale: cn.invoiceSeriesWholesale ?? '', portalEnabled: cn.portalEnabled, portalAccount: cn.portalAccount,
     portalSupplierId: cn.portalSupplierId, active: cn.active, portalPassword: '' });
   const set = (p: Partial<typeof v>) => setV((o) => ({ ...o, ...p }));
   const m = useMutation({ mutationFn: () => api.put(`${M}/cai-dat/chi-nhanh/${encodeURIComponent(cn.branchCode)}`, { ...v, version: cn.version }), onSuccess: onSaved });
@@ -219,6 +225,9 @@ function CnForm({ cn, so, onClose, onSaved }: { cn: Cn; so: So; onClose: () => v
       </Field>
       <Field label="Ký hiệu" hint={`Trống = theo sổ (${so.invoiceSeries || 'chưa khai'})`}>
         <input className="input" value={v.invoiceSeries} title="Ký hiệu riêng của chi nhánh" onChange={(e) => set({ invoiceSeries: e.target.value })} />
+      </Field>
+      <Field label="Ký hiệu bán buôn" hint={`Trống = theo sổ (${so.invoiceSeriesWholesale || 'chưa khai — dùng ký hiệu chung'})`}>
+        <input className="input" value={v.invoiceSeriesWholesale} title="Ký hiệu hoá đơn cho phiếu Bán buôn của chi nhánh (cùng mẫu số)" onChange={(e) => set({ invoiceSeriesWholesale: e.target.value })} />
       </Field>
       <Field label=" "><label className="checkbox" title="Bỏ tích = chi nhánh không phát hành hoá đơn điện tử"><input type="checkbox" checked={v.active} onChange={(e) => set({ active: e.target.checked })} /> Phát hành hoá đơn điện tử</label></Field>
       <Field label=" "><label className="checkbox" title="Gửi hoá đơn cho nhiều email qua portal Viettel"><input type="checkbox" checked={v.portalEnabled} onChange={(e) => set({ portalEnabled: e.target.checked })} /> Gửi mail qua portal</label></Field>

@@ -27,6 +27,7 @@ Một sổ là một pháp nhân, nên các ô sau dùng chung cho **mọi chi n
 | Mật khẩu Viettel / Access token | Lưu **mã hoá**, không hiện lại cho ai. Màn chỉ ghi "Đã đặt lúc … bởi …". Để trống = giữ nguyên; gõ `-` = xoá |
 | Kiểm chứng chỉ SSL | Chỉ tắt khi môi trường thử dùng chứng chỉ tự ký |
 | Mẫu số / ký hiệu mặc định | Chi nhánh không khai riêng thì dùng |
+| Ký hiệu bán buôn mặc định | Ký hiệu hoá đơn cho phiếu **Loại bán = Bán buôn** (BH10 / BH20), cùng mẫu số. Ví dụ bán lẻ C26TLE, bán buôn C26TBB. Trống = dùng ký hiệu chung. Kế toán đăng ký ký hiệu với thuế / Viettel <!-- [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079: ký hiệu hoá đơn bán buôn (đóng góp) --> |
 | Thanh toán mặc định | Ghi trên hoá đơn, vd `TM/CK` |
 | Tự động xử lý khi bán xong | **Tắt** (phát hành tay), **Tạo nháp trên Viettel**, hoặc **Phát hành và gửi CQT** |
 
@@ -37,6 +38,7 @@ Bấm **Sửa** để mở form; **Lưu**. Nếu người khác vừa sửa trư
 Bảng liệt kê mọi chi nhánh đang dùng. Cột Mẫu số / Ký hiệu ghi **(theo sổ)** khi chi nhánh chưa khai riêng. Bấm **Sửa** ở dòng chi nhánh để khai:
 
 - **Mẫu số, ký hiệu** riêng (để trống = theo sổ);
+- **Ký hiệu bán buôn** riêng (để trống = theo sổ; sổ cũng trống = ký hiệu chung). Cột **Ký hiệu bán buôn** ghi *(theo sổ)* / *(chung)*;
 - **Phát hành hoá đơn điện tử**: bỏ tích nếu chi nhánh không xuất hoá đơn;
 - **Gửi mail qua portal**: tài khoản portal, mật khẩu portal (mã hoá như trên), supplier ID.
 

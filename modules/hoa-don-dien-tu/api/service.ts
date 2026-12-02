@@ -4,6 +4,7 @@
  * qua details.findings (→ error.fields: Core tô đúng ô).
  */
 // [2026-11-26 09:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-048: lưu / đọc / thử kết nối / xuất cài đặt hoá đơn điện tử (đóng góp)
+// [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079 §2.4: ô ký hiệu bán buôn (sổ / chi nhánh), hiệu lực trả cho màn và cầu nối (đóng góp)
 import { Errors, type ActionContext } from '@bizcity/module-sdk';
 import {
   SECRET, SO_TRONG, changedFields, chiNhanhFindings, effectiveFor, ketNoiText, secretAction, soFindings,
@@ -51,10 +52,11 @@ export async function readAll(ctx: ActionContext) {
       const eff = effectiveFor(b.code, soF, cn);
       return {
         branchCode: b.code, branchName: b.name, level: b.level, parentCode: b.parentCode, configured: Boolean(cn),
-        templateCode: cn?.templateCode ?? '', invoiceSeries: cn?.invoiceSeries ?? '', portalEnabled: cn?.portalEnabled ?? false,
+        templateCode: cn?.templateCode ?? '', invoiceSeries: cn?.invoiceSeries ?? '', invoiceSeriesWholesale: cn?.invoiceSeriesWholesale ?? '', portalEnabled: cn?.portalEnabled ?? false,
         portalAccount: cn?.portalAccount ?? '', portalSupplierId: cn?.portalSupplierId ?? '', active: cn?.active ?? true,
         version: cn?.version ?? 0, updatedByName: cn?.updatedByName ?? '', updatedAt: cn?.updatedAt ?? null,
         effectiveTemplate: eff.templateCode, effectiveSeries: eff.invoiceSeries, templateFrom: eff.templateFrom, seriesFrom: eff.seriesFrom,
+        effectiveSeriesWholesale: eff.invoiceSeriesWholesale, wholesaleSeriesFrom: eff.wholesaleSeriesFrom,
         portalPassword: await info(ctx, SECRET.matKhauPortal, b.code),
       };
     })),
@@ -68,6 +70,7 @@ export async function saveSo(ctx: ActionContext, i: SaveSoInput) {
     trangThai: i.trangThai, mst: i.mst.trim(), tenPhapLy: i.tenPhapLy.trim(), diaChi: i.diaChi.trim(), dienThoai: i.dienThoai.trim(),
     apiBaseUrl: i.apiBaseUrl.trim().replace(/\/+$/, ''), authMode: i.authMode, username: i.username.trim(), sslVerify: i.sslVerify,
     templateCode: i.templateCode.trim(), invoiceSeries: i.invoiceSeries.trim(), paymentMethod: i.paymentMethod.trim(), autoEnabled: i.autoEnabled, autoMode: i.autoMode,
+    invoiceSeriesWholesale: (i.invoiceSeriesWholesale ?? '').trim(),
   };
   const cur = await ctx.data.module((tx) => getSo(tx, true));
   if (cur && cur.version !== i.version) throw stale(cur.updatedAt, cur.updatedByName);
@@ -96,7 +99,7 @@ export type SaveCnInput = ChiNhanhFields & { branchCode: string; version: number
 export async function saveCn(ctx: ActionContext, i: SaveCnInput) {
   const code = i.branchCode.trim();
   const fields: ChiNhanhFields = {
-    templateCode: i.templateCode.trim(), invoiceSeries: i.invoiceSeries.trim(), portalEnabled: i.portalEnabled, portalAccount: i.portalAccount.trim(),
+    templateCode: i.templateCode.trim(), invoiceSeries: i.invoiceSeries.trim(), invoiceSeriesWholesale: (i.invoiceSeriesWholesale ?? '').trim(), portalEnabled: i.portalEnabled, portalAccount: i.portalAccount.trim(),
     portalSupplierId: i.portalSupplierId.trim(), active: i.active,
   };
   const cur = await ctx.data.module(async (tx) => {

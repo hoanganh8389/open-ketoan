@@ -76,6 +76,21 @@
       "permission": "settings:write",
       "audit": "có",
       "affectsPosting": false
+    },
+    {
+      "key": "bizcity.phieu_ban.wholesale_reason",
+      "class": "B",
+      "owner": "phieu-ban",
+      "scopes": ["tenant"],
+      "storage": "tenants.settings.phieu_ban.wholesale_reason",
+      "schema": "mã lý do xuất (DM18, Cấu hình hạch toán) của phiếu bán Loại bán = Bán buôn (NT-BH-079 §2.3): chứng từ nộp sổ mang reasonCode này (bút toán hàng ghi lý do — sổ lọc được doanh thu bán buôn); tài khoản doanh thu hiện theo Quy tắc hạch toán ACC41 (tách 51112 theo lý do chờ phần ghi sổ của lõi); trống = lý do mặc định của phiếu bán (XBA)",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/phieu-ban/api/service.ts (duyệt phiếu bán)",
+      "writeBy": "thẻ Cài đặt của màn Đơn đặt hàng (BH20) → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
     }
   ]
 }
