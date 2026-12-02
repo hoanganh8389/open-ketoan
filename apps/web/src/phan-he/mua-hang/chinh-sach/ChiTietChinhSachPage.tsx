@@ -169,7 +169,7 @@ export function ChiTietChinhSachPage() {
             <button type="button" className={`btn btn-sm${chiTiet ? '' : ' btn-primary'}`} onClick={() => setChiTiet(false)}>Tổng hợp</button>
             <button type="button" className={`btn btn-sm${chiTiet ? ' btn-primary' : ''}`} onClick={() => setChiTiet(true)}>Chi tiết từng dòng</button>
           </div>
-          <span className="muted" style={{ fontSize: 12 }}>{policies} chính sách{chiTiet ? ` · ${rows.length.toLocaleString('vi-VN')} dòng ưu đãi` : ''} · nhấp đúp vào dòng để mở chính sách · khai báo / sửa ở <Link to="/mua-hang/chinh-sach">Chính sách mua hàng (MH04)</Link></span>
+          <span className="muted" style={{ fontSize: 12 }}>{policies} chính sách{chiTiet ? ` · ${rows.length.toLocaleString('vi-VN')} dòng ưu đãi` : ''} · nhấp đúp vào dòng để mở chính sách · khai báo / sửa trong <Link to="/mua-hang/hop-dong">hợp đồng</Link> (thẻ Giá và chính sách)</span>
         </div>
         {isLoading || !data ? <Loading /> : (
           <DataGrid storageKey="mh-chi-tiet-chinh-sach-v3" exportName="bao-cao-chi-tiet-chinh-sach-mua-hang" exportTitle="BÁO CÁO CHI TIẾT CHÍNH SÁCH MUA HÀNG"

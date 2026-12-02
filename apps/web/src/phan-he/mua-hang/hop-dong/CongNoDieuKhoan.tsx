@@ -86,7 +86,7 @@ export function CongNoDieuKhoan({ partnerCode, contractCode, start, end, readOnl
               <span className="muted" style={{ fontSize: 11 }}> · {dmy(p.validFrom) || '—'} → {dmy(p.validTo) || '…'}{dangAp(p) ? '' : ' · không áp'}</span>
               {!readOnly && <button type="button" className="btn btn-xs" style={{ marginLeft: 6 }} onClick={() => setPol(p)}>Sửa</button>}
             </div>
-          )) : <span className="muted" style={{ fontSize: 12.5 }}>Chưa thiết lập{chung ? <> — phiếu {contractCode ? 'của hợp đồng' : ''} dùng bản chung của NCC: <b>{k === 'payment_term' ? termText(termFromRule(chung.rule)) : ruleText(chung)}</b></> : k === 'credit_limit' ? ' — không giới hạn' : ' — theo thời hạn thanh toán của nhà cung cấp (nếu có)'}</span>}
+          )) : <span className="muted" style={{ fontSize: 12.5 }}>Chưa thiết lập{chung ? <> — phiếu {contractCode ? 'của hợp đồng' : ''} đang tạm lấy điều khoản cũ khai ngoài hợp đồng: <b>{k === 'payment_term' ? termText(termFromRule(chung.rule)) : ruleText(chung)}</b></> : k === 'credit_limit' ? ' — không giới hạn' : contractCode ? ' — NCC cũng chưa có điều khoản chung, phiếu của hợp đồng không có hạn thanh toán' : ' — phiếu mua của NCC không có hạn thanh toán'}</span>}
           {k === 'credit_limit' && dung && <div style={{ maxWidth: 520, marginTop: 4 }}><UsageBar s={{ ...dung, scope: `Đang dùng ${vnd(dung.current + dung.openOrders)} · còn ${vnd(dung.remaining)}` }} /></div>}
         </td>
         <td style={{ width: 90, textAlign: 'right' }}>{!readOnly && !ds.some(dangAp) && <button type="button" className="btn btn-xs btn-primary" onClick={() => them(k)}>+ Thiết lập</button>}</td>
@@ -109,23 +109,34 @@ export function CongNoDieuKhoan({ partnerCode, contractCode, start, end, readOnl
 export interface DieuKhoanTam { tt: Record<string, unknown> | null; hanMuc: number | null }
 export const DK_TRONG: DieuKhoanTam = { tt: null, hanMuc: null };
 
-export function DieuKhoanMoi({ value, onChange }: { value: DieuKhoanTam; onChange: (v: DieuKhoanTam) => void }) {
+export function DieuKhoanMoi({ value, onChange, partnerCode }: { value: DieuKhoanTam; onChange: (v: DieuKhoanTam) => void; partnerCode: string }) {
   const mau = (TEMPLATES.payment_term ?? []) as { label: string; rule: Record<string, unknown> }[];
+  const { data: mh } = useMuaHang();
+  const now = today();
+  // điều khoản chung của NCC (chính sách gắn NCC, không gắn hợp đồng) — hiện đúng con số đang áp, không nói chung chung
+  const chung = (k: PolicyKind) => (mh?.policies ?? []).find((p) => p.kind === k && p.isActive && p.scope.partnerCode === partnerCode && !p.scope.contractCode && !p.scope.sku && !p.scope.brandCode
+    && (!p.validFrom || p.validFrom <= now) && (!p.validTo || p.validTo >= now));
+  const ttChung = partnerCode ? chung('payment_term') : undefined;
+  const hmChung = partnerCode ? chung('credit_limit') : undefined;
+  const nguon = <span className="muted" style={{ fontSize: 11.5 }}> (khai ở Chính sách mua hàng)</span>;
   return (
     <table className="mh-mini" style={{ width: '100%' }}><tbody>
       <tr>
         <td style={{ fontWeight: 600, whiteSpace: 'nowrap', width: 190 }} title="Phiếu thuộc hợp đồng tự tính hạn thanh toán theo điều khoản này">{POLICY_LABEL.payment_term}</td>
         <td>{value.tt
           ? <><RuleEditor kind="payment_term" rule={value.tt as never} onChange={(r) => onChange({ ...value, tt: r as Record<string, unknown> })} />
-            <button type="button" className="btn btn-xs" style={{ marginTop: 4 }} onClick={() => onChange({ ...value, tt: null })}>Bỏ, dùng điều khoản chung của NCC</button></>
-          : <span className="row" style={{ gap: 6, flexWrap: 'wrap', alignItems: 'center' }}><span className="muted" style={{ fontSize: 12.5 }}>Chưa thiết lập — dùng điều khoản chung của NCC. Chọn nhanh:</span>
+            <button type="button" className="btn btn-xs" style={{ marginTop: 4 }} onClick={() => onChange({ ...value, tt: null })}>Bỏ điều khoản này</button></>
+          : <span className="row" style={{ gap: 6, flexWrap: 'wrap', alignItems: 'center' }}><span style={{ fontSize: 12.5, flexBasis: '100%' }}>{!partnerCode ? <span className="muted">Chọn nhà cung cấp để xem điều khoản đang áp.</span>
+              : ttChung ? <span className="mh-warn">Chưa khai ở hợp đồng — phiếu đang tạm lấy điều khoản cũ khai ngoài hợp đồng: <b>{termText(termFromRule(ttChung.rule))}</b>{nguon}.{' '}
+                  <button type="button" className="btn btn-xs btn-primary" title="Chép điều khoản này vào hợp đồng — từ nay chỉ khai ở hợp đồng" onClick={() => onChange({ ...value, tt: { ...ttChung.rule } as Record<string, unknown> })}>Lấy vào hợp đồng</button> hoặc chọn:</span>
+              : <span className="mh-warn">Chưa khai — phiếu của hợp đồng sẽ không có hạn thanh toán. Chọn:</span>}</span>
             {mau.map((m) => <button key={m.label} type="button" className="btn btn-xs" onClick={() => onChange({ ...value, tt: { ...m.rule } })}>{m.label}</button>)}</span>}
         </td>
       </tr>
       <tr>
         <td style={{ fontWeight: 600, whiteSpace: 'nowrap' }} title="Tổng nợ + đơn đang mở của các phiếu thuộc hợp đồng không vượt số này (vượt thì chặn duyệt). Bỏ trống = không giới hạn">{POLICY_LABEL.credit_limit}</td>
         <td><span className="row" style={{ gap: 6, alignItems: 'center' }}><span style={{ width: 180 }}><NumInput value={value.hanMuc} decimals={0} onChange={(n) => onChange({ ...value, hanMuc: n ?? null })} /></span> đ
-          {!value.hanMuc && <span className="muted" style={{ fontSize: 12 }}>không giới hạn</span>}</span></td>
+          {!value.hanMuc && <span className="muted" style={{ fontSize: 12 }}>{hmChung ? <>trống = đang tạm lấy hạn mức cũ khai ngoài hợp đồng: <b>{vnd(Number((hmChung.rule as { limit?: number }).limit ?? 0))}</b>{nguon} <button type="button" className="btn btn-xs" onClick={() => onChange({ ...value, hanMuc: Number((hmChung.rule as { limit?: number }).limit ?? 0) || null })}>Lấy vào hợp đồng</button></> : 'trống = không giới hạn'}</span>}</span></td>
       </tr>
     </tbody></table>
   );
@@ -138,16 +149,16 @@ export async function ghiDieuKhoanMoi(dk: DieuKhoanTam, hd: { partnerCode: strin
   // nuot-loi: không lấy được tên thì để mã NCC trong tên chính sách, không chặn việc tạo điều khoản
   const ten = hd.tenNcc && hd.tenNcc !== hd.partnerCode ? hd.tenNcc : await api.get<{ code: string; name?: string; companyName?: string }[]>('/api/v1/partners', { search: hd.partnerCode, pageSize: 20, status: 'all' }).then((ds) => { const x = ds.find((p) => p.code === hd.partnerCode); return x?.companyName || x?.name || hd.partnerCode; }).catch(() => hd.partnerCode);
   const dung = new Set((await api.get<Policy[]>(`${P}/policies`)).map((x) => x.code));
-  const ma = (tienTo: string) => { const g = `${hd.partnerCode}-${tienTo}-${hd.contractCode.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(-12)}`; let m = g; for (let i = 2; dung.has(m); i++) m = `${g}-${i}`; dung.add(m); return m; };
+  const ma = (tienTo: string) => { const duoi = hd.contractCode.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(-12); const g = duoi ? `${hd.partnerCode}-${tienTo}-${duoi}` : `${hd.partnerCode}-${tienTo}`; let m = g; for (let i = 2; dung.has(m); i++) m = `${g}-${i}`; dung.add(m); return m; };
   const loi: string[] = [];
-  const base = (kind: PolicyKind) => ({ ...newPolicy(kind, { partnerCode: hd.partnerCode, contractCode: hd.contractCode }), ...(hd.start ? { validFrom: hd.start } : {}), ...(hd.end ? { validTo: hd.end } : {}) });
+  const base = (kind: PolicyKind) => ({ ...newPolicy(kind, { partnerCode: hd.partnerCode, ...(hd.contractCode ? { contractCode: hd.contractCode } : {}) }), ...(hd.start ? { validFrom: hd.start } : {}), ...(hd.end ? { validTo: hd.end } : {}) });
   if (dk.tt) {
     const p = { ...base('payment_term'), code: ma('TT'), rule: dk.tt as Policy['rule'] };
-    try { await purchaseApi.savePolicy({ ...p, name: `${ten}: ${ruleText(p)} (HĐ ${hd.contractCode})` }); } catch (e) { loi.push(`điều khoản thanh toán: ${errorText(e)}`); }
+    try { await purchaseApi.savePolicy({ ...p, name: `${ten}: ${ruleText(p)}${hd.contractCode ? ` (HĐ ${hd.contractCode})` : ''}` }); } catch (e) { loi.push(`điều khoản thanh toán: ${errorText(e)}`); }
   }
   if (dk.hanMuc) {
     const p = { ...base('credit_limit'), code: ma('HM'), rule: { limit: dk.hanMuc, warnPct: 90, branches: {} } as Policy['rule'] };
-    try { await purchaseApi.savePolicy({ ...p, name: `${ten}: Hạn mức công nợ ${vnd(dk.hanMuc)} (HĐ ${hd.contractCode})` }); } catch (e) { loi.push(`hạn mức công nợ: ${errorText(e)}`); }
+    try { await purchaseApi.savePolicy({ ...p, name: `${ten}: Hạn mức công nợ ${vnd(dk.hanMuc)}${hd.contractCode ? ` (HĐ ${hd.contractCode})` : ''}` }); } catch (e) { loi.push(`hạn mức công nợ: ${errorText(e)}`); }
   }
   return loi;
 }

@@ -90,7 +90,7 @@ Nên duyệt hoặc huỷ điều chỉnh trước rồi mới lập phiếu th�
           </tbody></table></div>
         )}
       </div>
-      {isLoading ? <Loading /> : !p ? <div className="alert alert-info">Chưa có chính sách thưởng — thêm ở Chính sách mua hàng (MH04): Thưởng doanh số theo kỳ / Thưởng theo chỉ tiêu nhãn / Thưởng theo giai đoạn.</div> : (
+      {isLoading ? <Loading /> : !p ? <div className="alert alert-info">Chưa có chính sách thưởng — thêm trong hợp đồng (thẻ Giá và chính sách): Thưởng doanh số theo kỳ / Thưởng theo chỉ tiêu nhãn / Thưởng theo giai đoạn.</div> : (
         <div className="mh-grid2" style={{ gridTemplateColumns: '360px minmax(0,1fr)' }}>
           <div className="card card-body">
             <div className="field"><label>Chính sách thưởng</label>

@@ -57,7 +57,8 @@ const badge = (c: ContractRow) => <span className={`badge ${c.statusText === 'Đ
 export function HopDongMuaPage({ embedded, partner, allTypes }: { embedded?: boolean; partner?: string; /** Danh mục › Hợp đồng: mọi loại hợp đồng. */ allTypes?: boolean } = {}) {
   const tt = useThaoTac('mua-hang.hop-dong');
   const [sel, setSel] = useState<ContractRow | null>(null);
-  const [ncc, setNcc] = useState(partner ?? '');
+  // ?ncc= (mở từ form NCC): lọc sẵn hợp đồng của NCC
+  const [ncc, setNcc] = useState(partner ?? new URLSearchParams(window.location.search).get('ncc') ?? '');
   const navigate = useNavigate();
   const [find, setFind] = useState('');
   const loaiHd = useContractTypes();
@@ -393,7 +394,7 @@ function ChiTietHopDong() {
           {the === 'hop-dong' && !xem && laMua && <>
             <h4 className="mh-h4" style={{ marginTop: 14 }}>Điều khoản hợp đồng</h4>
             {c && !isNew ? <CongNoDieuKhoan partnerCode={c.partnerCode} contractCode={code} start={c.startDate ?? undefined} end={c.endDate ?? undefined} readOnly={c.status === 'liquidated' || !tt.sua} gon />
-              : <DieuKhoanMoi value={dkMoi} onChange={setDkMoi} />}
+              : <DieuKhoanMoi value={dkMoi} onChange={setDkMoi} partnerCode={v.partnerCode} />}
           </>}
           {the === 'hop-dong' && !xem && <fieldset disabled={!editing} title={editing ? undefined : 'Chế độ xem — bấm Sửa / Điều chỉnh để chỉnh sửa'} className={editing ? '' : 'view-plain'} style={{ border: 0, padding: 0, margin: '14px 0 0', minWidth: 0 }}>
             <details className="hd-nhom" open={editing || Boolean(v.returnPct || v.returnDays || v.deposit || v.txLimit || v.autoRenew)}>

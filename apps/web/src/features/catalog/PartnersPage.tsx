@@ -22,6 +22,9 @@ import { Link } from 'react-router-dom';
 import { DataGrid, type Column } from '@/components/DataGrid';
 // [2026-11-02 10:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W4 (G5): thẻ do module SDK cắm vào hồ sơ khách hàng (partner.detail.tab)
 import { sdkSlots } from '../../phan-he/sdk-modules';
+// [2026-12-02 10:00 PM Nguyễn Văn Thủy] KHAI MỘT CHỖ: điều khoản thanh toán, hạn mức, giá, chiết khấu khai ở HỢP ĐỒNG; form NCC chỉ liệt kê hợp đồng của NCC (đóng góp)
+import { purchaseApi } from '../../phan-he/mua-hang/du-lieu';
+import { hopDongMoiPath, hopDongPath } from '../../phan-he/mua-hang/hop-dong/HopDongPage';
 import { useEnabledModules } from '../../layout/useAppMenu';
 import { CatalogToolbar } from '@/components/CatalogToolbar';
 import { KpiDoiTuong } from '@/components/KpiDanhMuc';
@@ -432,6 +435,7 @@ function PartnerForm({ value, groups, employees, onClose, onSaved, onSwitch, onB
         {slotTabs.map((s) => <button key={s.module} role="tab" className={`tab ${tab === `mod:${s.module}` ? 'active' : ''}`} onClick={() => setTab(`mod:${s.module}`)}>{s.label}</button>)}
         {!isNew && <button role="tab" data-view-ok className={`tab ${tab === 'family' ? 'active' : ''}`} onClick={() => setTab('family')}>Đơn vị con · Lịch sử</button>}
       </div>}
+      {kind === 'supplier' && !isNew && <HopDongCuaNcc code={v.code ?? ''} />}
       {!isNew && (kind === 'supplier' || tab === 'family') && <>
         <DonViCon code={v.code ?? ''} onOpen={onSwitch ? (c) => void openCode(c) : undefined} onAdd={onSwitch ? () => onSwitch(childOf(v)) : undefined} />
         <LichSuThuocTinh code={v.code ?? ''} />
@@ -598,7 +602,7 @@ function NccFields({ oCha, v, set, txt, choices, isNew, codeHint, noun, changeGr
       {txt('bankName', 'Mở tại ngân hàng', true)}
     </fieldset>
     <Field label="Ghi chú" full><textarea className="input" rows={2} value={v.note ?? ''} onChange={(e) => set({ note: e.target.value })} style={{ resize: 'vertical' }} /></Field>
-    <div className="full muted" style={{ fontSize: 12 }}>Hạn mức công nợ, hạn thanh toán, chiết khấu, hợp đồng, tệp đính kèm: khai ở <b>Hồ sơ nhà cung cấp</b> (Mua hàng → Nhà cung cấp → bấm vào NCC) — một nơi cho mọi điều kiện mua.</div>
+    <div className="full muted" style={{ fontSize: 12 }}>Hạn thanh toán, hạn mức công nợ, giá mua, chiết khấu: khai ở <b>hợp đồng</b> với NCC (mục Hợp đồng của NCC bên dưới, hoặc <Link to="/mua-hang/hop-dong">Hợp đồng mua hàng</Link>) — một chỗ, có phụ lục, phiên bản, duyệt.</div>
   </>;
 }
 
@@ -712,5 +716,20 @@ function NhomNhanh({ kind, goiY, onClose, onSaved }: { kind: string; goiY: strin
       <Field label="Tên nhóm (*)"><input className="input" value={name} onChange={(e) => setName(e.target.value)} /></Field>
       <ErrorBox error={ghi.error ? errorText(ghi.error) : null} />
     </Modal>
+  );
+}
+
+/** Hợp đồng của NCC — điều khoản, giá, chiết khấu khai ở hợp đồng (một chỗ); ở đây chỉ liệt kê và mở. */
+function HopDongCuaNcc({ code }: { code: string }) {
+  const q = useQuery({ queryKey: ['mua-hang', 'contracts', code], enabled: Boolean(code), queryFn: () => purchaseApi.contracts(code) });
+  const ds = (q.data ?? []).filter((x) => x.partnerCode === code);
+  return (
+    <fieldset className="fgroup full" data-view-ok>
+      <legend title="Hạn thanh toán, hạn mức công nợ, giá mua, chiết khấu của NCC khai ở hợp đồng">Hợp đồng của NCC ({ds.length})</legend>
+      {ds.length ? <table className="mh-mini" style={{ width: '100%' }}><tbody>{ds.map((h) => (
+        <tr key={h.code}><td className="mono" style={{ width: 160 }}><Link to={hopDongPath(h.code)}>{h.code}</Link></td><td>{h.name}</td><td style={{ width: 150 }}>{h.statusText}</td></tr>))}</tbody></table>
+        : <div className="muted" style={{ fontSize: 12.5 }}>Chưa có hợp đồng — phiếu mua của NCC chưa có hạn thanh toán, hạn mức, giá theo hợp đồng.</div>}
+      <Link className="btn btn-sm" style={{ marginTop: 6 }} to={hopDongMoiPath(code)}>+ Lập hợp đồng với NCC này</Link>
+    </fieldset>
   );
 }
