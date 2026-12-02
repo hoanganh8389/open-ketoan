@@ -86,6 +86,9 @@ export const contractInput = z.object({
   renewNoticeDays: z.number().int().min(0).max(3650).nullish(),
   /** Thông tin riêng theo loại (nhãn trường riêng của Loại hợp đồng → giá trị). */
   custom: z.record(z.string().max(500)).default({}),
+  // [2026-12-02 12:00 PM Nguyễn Văn Thủy] HD — tài liệu 32: JSON nhận diện từ bản scan (khung hop_dong_ai@1) — giữ mọi thông tin không có ô cố định (đóng góp)
+  aiScan: z.object({ id: z.string().max(100), luc: z.string().max(40), ketQua: z.record(z.unknown()) }).nullish()
+    .refine((v) => !v || JSON.stringify(v).length <= 400_000, 'Kết quả nhận diện quá lớn (tối đa 400 KB)'),
 }).refine((x) => !x.startDate || !x.endDate || x.endDate >= x.startDate, { message: 'Ngày "Hiệu lực đến" phải từ ngày "Hiệu lực từ" trở đi', path: ['endDate'] });
 export type ContractInput = z.infer<typeof contractInput>;
 
@@ -187,8 +190,11 @@ export async function contractDetail(trx: Db, tenantId: string, code: string, ct
   const prices: SupplierProduct[] = await listSupplierProducts(trx, tenantId, { contractCode: code, all: true });
   const skus = [...new Set([...prices.map((p) => p.sku), ...c.skus])];
   const names = skus.length ? new Map((await trx.selectFrom('products').select(['sku', 'name', 'brand_code']).where('tenant_id', '=', tenantId).where('sku', 'in', skus).execute()).map((p) => [p.sku, p])) : new Map();
+  // [2026-12-02 12:00 PM Nguyễn Văn Thủy] HD — tài liệu 32: JSON nhận diện từ bản scan chỉ trả ở trang chi tiết (danh sách không mang, cho nhẹ) (đóng góp)
+  const ex = (await trx.selectFrom('dimensions').select('extra').where('tenant_id', '=', tenantId).where('kind', '=', 'contract').where('code', '=', code).executeTakeFirst())?.extra as { aiScan?: unknown } | undefined;
   return {
     contract: c,
+    aiScan: ex?.aiScan && typeof ex.aiScan === 'object' ? (ex.aiScan as { id: string; luc: string; ketQua: Record<string, unknown> }) : null,
     items: c.skus.map((s) => ({ sku: s, name: names.get(s)?.name ?? '', brandCode: names.get(s)?.brand_code ?? '' })),
     prices: prices.map((p) => ({ ...p, name: names.get(p.sku)?.name ?? '' })),
     policies: ctx.policies.filter((p) => p.scope.contractCode === code),
@@ -307,6 +313,7 @@ export async function saveContract(trx: Db, tenantId: string, actorName: string,
     signingUnit: b.signingUnit, owner: b.owner, valueMode: b.valueMode === 'cap' ? 'cap' : undefined, otherTerms: b.otherTerms.length ? b.otherTerms : undefined,
     returnPct: b.returnPct ?? undefined, returnDays: b.returnDays ?? undefined, deposit: b.deposit ?? undefined, branchCreditMax: b.branchCreditMax ?? undefined, txLimit: b.txLimit ?? undefined, autoRenew: b.autoRenew || undefined, renewNoticeDays: b.renewNoticeDays ?? undefined,
     custom: Object.keys(b.custom).filter((k) => b.custom[k]?.trim()).length ? Object.fromEntries(Object.entries(b.custom).filter(([, v]) => v?.trim())) : undefined,
+    aiScan: b.aiScan ?? old.aiScan ?? undefined,
     createdBy: (old.createdBy as string | undefined) ?? actorName,
     // [2026-11-19 12:00 AM Nguyễn Văn Thủy] thời gian tạo / sửa, người sửa lần cuối (đóng góp)
     createdAt: (old.createdAt as string | undefined) ?? (cur ? undefined : new Date().toISOString()), updatedAt: new Date().toISOString(), updatedBy: actorName,

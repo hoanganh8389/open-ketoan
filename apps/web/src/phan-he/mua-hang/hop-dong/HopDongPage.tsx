@@ -19,7 +19,10 @@ import { ruleText } from '../chinh-sach/quyTac';
 import { NutTao } from '@/components/NutTao';
 import { GoiY } from '@/components/GoiY';
 import { BaoCaoTab } from './BaoCaoTab';
-import { NutNhanDienScan } from './NhanDienScan';
+import { NutNhanDienScan, type ApDungAi } from './NhanDienScan';
+import { ChiTietNhanDien } from './ChiTietNhanDien';
+import { aiApi } from '@/lib/ai';
+import { ScanText } from 'lucide-react';
 import { DanhSachDonViCay } from '@/components/ChonDonViCay';
 import { ChipLoc } from '@/components/ChipLoc';
 import { useMyBranches } from '@/components/ChiNhanhLamViec';
@@ -241,6 +244,8 @@ function ChiTietHopDong() {
   const [busy, setBusy] = useState(false);
   // [2026-11-29 10:30 PM Nguyễn Văn Thủy] HD — GĐ6.2: bấm Ghi mà thiếu / sai → tô đỏ đúng ô, nhảy về bước có lỗi (thay nút Ghi mờ + câu chung) (đóng góp)
   const [daKiem, setDaKiem] = useState(false);
+  // [2026-12-02 12:00 PM Nguyễn Văn Thủy] HD — tài liệu 32: kết quả AI đã điền vào form — Ghi xong thì đính kèm tệp scan + ghi nhận vào nhật ký nhận diện (đóng góp)
+  const [choAi, setChoAi] = useState<ApDungAi | null>(null);
   const lyDo = useHoiLyDo();
   const branchList = useBranches().data ?? [];
   // Nạp lại khi đổi hợp đồng / sau khi ghi.
@@ -280,7 +285,17 @@ function ChiTietHopDong() {
     setBusy(true); setErr('');
     try {
       const { code: so, ...body } = v;
-      await purchaseApi.saveContract(so.trim(), isNew, { ...body, signedDate: body.signedDate || null, startDate: body.startDate || null, endDate: body.endDate || null, liquidatedDate: body.liquidatedDate || null });
+      await purchaseApi.saveContract(so.trim(), isNew, { ...body, ...(choAi ? { aiScan: choAi.aiScan } : {}), signedDate: body.signedDate || null, startDate: body.startDate || null, endDate: body.endDate || null, liquidatedDate: body.liquidatedDate || null });
+      if (choAi) {
+        const loiTep: string[] = [];
+        for (const f of choAi.tep) {
+          try { await purchaseApi.addAttachment({ ownerType: 'contract', ownerId: so.trim(), kind: 'hop_dong', fileName: f.name, mime: f.type, dataBase64: await new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).replace(/^data:[^,]*,/, '')); r.onerror = () => rej(r.error); r.readAsDataURL(f); }), note: 'Bản scan đã nhận diện bằng AI' }); }
+          catch (e) { loiTep.push(`${f.name}: ${errorText(e)}`); }
+        }
+        await aiApi.apDung(choAi.aiScan.id, so.trim(), choAi.apVao).catch(() => undefined);
+        setChoAi(null);
+        if (loiTep.length) setBao(`Đã ghi hợp đồng; chưa đính kèm được: ${loiTep.join('; ')} — đính kèm lại ở Hồ sơ đính kèm.`);
+      }
       void qc.invalidateQueries({ queryKey: ['mua-hang', 'contracts'] });
       await qc.invalidateQueries({ queryKey: ['mua-hang', 'contract'] });
       setEditing(false);
@@ -326,7 +341,7 @@ function ChiTietHopDong() {
           ? <><button className="btn btn-primary" disabled={busy} title={busy ? 'Đang ghi…' : dieuChinh ? 'Ghi điều chỉnh — thay đổi điều khoản thành phụ lục chờ duyệt (Ctrl + S)' : 'Ghi hợp đồng (Ctrl + S)'} onClick={ghi}>Ghi</button><button className="btn" onClick={cancel}>Huỷ</button></>
           : <button className="btn btn-primary" title={dieuChinh ? 'Hợp đồng đã duyệt: sửa trên form, Ghi thì phần điều khoản thay đổi thành phụ lục (hiệu lực từ ngày, lý do, duyệt)' : 'Sửa hợp đồng'} onClick={() => { setEditing(true); if (xemPhu[the]) setThe('hop-dong'); }}>{dieuChinh ? 'Điều chỉnh' : 'Sửa'}</button>)}
         {/* [2026-11-30 07:30 AM Nguyễn Văn Thủy] không menu ⋯: việc khác hiện thành nút có chữ (lịch sử điều chỉnh đã ở ngay trang thông tin) (đóng góp) */}
-        {tt.sua && (isNew || editing) && <NutNhanDienScan />}
+        {tt.sua && (isNew || editing) && <NutNhanDienScan loaiHopDong={v.type} onApply={(x) => { set(x.patch); setChoAi(x); setThe('hop-dong'); setBao(`Đã điền ${x.apVao.length} mục từ bản scan — xem lại từng ô rồi bấm Ghi. Chi tiết đầy đủ và tệp scan lưu kèm khi Ghi.`); }} />}
         {!isNew && !editing && <>
           {tt.sua && <button type="button" className="btn" title="Hợp đồng mới chép thông tin, hàng hoá, điều khoản (giá, chính sách, tệp không chép)" onClick={() => navigate(hopDongNhanBanPath(code, base))}>Nhân bản</button>}
           {tt.sua && c?.status === 'active' && <button type="button" className="btn" onClick={() => setThanhLy(true)}>Thanh lý</button>}
@@ -360,7 +375,7 @@ function ChiTietHopDong() {
               <div className="hd-grid"><BranchMultiSelect label="Đơn vị được thực hiện hợp đồng" value={v.branchCodes.join(',')} onChange={(x) => set({ branchCodes: x ? x.split(',') : [] })} branches={branchList} /></div>
             </>}
           </fieldset>
-          {xem && c && <XemThongTin c={c} v={v} laMua={laMua} coDoiTra={laMua} coSuaPl={Boolean(tt.sua)} coDuyetPl={Boolean(tt.duyet)} />}
+          {xem && c && <XemThongTin c={c} v={v} laMua={laMua} coDoiTra={laMua} coSuaPl={Boolean(tt.sua)} coDuyetPl={Boolean(tt.duyet)} ai={det.data?.aiScan ?? null} />}
           {the === 'hop-dong' && !xem && laMua && <>
             <h4 className="mh-h4" style={{ marginTop: 14 }}>Điều khoản hợp đồng</h4>
             {c && !isNew ? <CongNoDieuKhoan partnerCode={c.partnerCode} contractCode={code} start={c.startDate ?? undefined} end={c.endDate ?? undefined} readOnly={c.status === 'liquidated' || !tt.sua} gon />
@@ -415,7 +430,7 @@ function ChiTietHopDong() {
 /** Điều khoản chuẩn (khai ở một nơi): hiện ở nhóm Điều khoản hợp đồng, không lặp ở Điều khoản bổ sung. */
 const DK_CHUAN = ['Địa điểm giao hàng', 'Chi phí vận chuyển', 'Lãi chậm thanh toán', 'Phạt vi phạm'];
 /** Thẻ Thông tin hợp đồng — chế độ xem (ảnh mẫu): Thông tin chung · Điều khoản hợp đồng · Điều khoản bổ sung · Hồ sơ đính kèm. */
-function XemThongTin({ c, v, laMua, coDoiTra, coSuaPl, coDuyetPl }: { c: ContractRow; v: ContractInput; laMua: boolean; coDoiTra: boolean; coSuaPl: boolean; coDuyetPl: boolean }) {
+function XemThongTin({ c, v, laMua, coDoiTra, coSuaPl, coDuyetPl, ai }: { c: ContractRow; v: ContractInput; laMua: boolean; coDoiTra: boolean; coSuaPl: boolean; coDuyetPl: boolean; ai: { id: string; luc: string; ketQua: Record<string, unknown> } | null }) {
   const { data: mh } = useMuaHang();
   const loaiHd = useContractTypes();
   const loaiV = loaiHd.byCode.get(c.type);
@@ -468,6 +483,7 @@ function XemThongTin({ c, v, laMua, coDoiTra, coSuaPl, coDuyetPl }: { c: Contrac
           {bs.length ? <XemCot dong={bs.map((t) => [t.title, <span key={t.title} style={{ whiteSpace: 'pre-wrap' }}>{t.content}</span>] as DongXem)} /> : <div className="muted" style={{ fontSize: 12.5 }}>Không có.</div>}
         </XemNhom>
         <XemNhom icon={<Paperclip size={16} />} tieuDe="Hồ sơ đính kèm"><TepDinhKem ownerType="contract" ownerId={c.code} defaultKind="hop_dong" simple /></XemNhom>
+        {ai && <XemNhom icon={<ScanText size={16} />} tieuDe="Chi tiết nhận diện từ bản scan"><ChiTietNhanDien ai={ai} /></XemNhom>}
       </div>
     </div>
   );

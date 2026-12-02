@@ -10,6 +10,7 @@ import { AccountingProfilePage } from './features/system/AccountingProfilePage';
 import { CatalogRulesPage } from './features/system/CatalogRulesPage';
 import { NhatKyKiemPage } from './features/system/NhatKyKiemPage';
 import { LoiHeThongPage } from './features/system/LoiHeThongPage'; // [2026-11-25 12:00 AM Nguyễn Văn Thủy] HT20 (đóng góp)
+import { CauHinhAiPage } from './features/system/CauHinhAiPage'; // [2026-12-02 12:00 PM Nguyễn Văn Thủy] HD — HT21 Cấu hình AI (đóng góp)
 // [2026-11-04 02:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-026 — HT10 Trụ cột & mức đạt
 import { PillarsPage } from './features/system/PillarsPage';
 import { PolicyPage } from './features/policy/PolicyPage'; // PHASE-031 W4b
@@ -153,6 +154,7 @@ export const pageRoutes = (
     {/* [2026-11-19 12:00 AM Nguyễn Văn Thủy] HT19 nhật ký kiểm khai báo (đóng góp) */}
     <Route path="he-thong/nhat-ky-kiem" element={<NhatKyKiemPage />} />
     <Route path="he-thong/loi" element={<LoiHeThongPage />} />
+    <Route path="he-thong/ai" element={<CauHinhAiPage />} />
     <Route path="he-thong/huong-dan" element={<HuongDanPage />} />
     <Route path="he-thong/tru-cot" element={<PillarsPage />} />
     <Route path="he-thong/chinh-sach" element={<PolicyPage />} />

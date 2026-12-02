@@ -18,6 +18,7 @@
     "module:dev": "tsx --conditions=development src/cli/module.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
     "@bizcity/kernel": "0.1.0",
     "@bizcity/module-sdk": "https://github.com/hoanganh8389/open-silk/releases/download/v0.7.7/bizcity-module-sdk-0.7.7.tgz",
     "@bizcity/mua-hang-domain": "0.1.0",

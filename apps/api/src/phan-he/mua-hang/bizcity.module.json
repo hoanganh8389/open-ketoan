@@ -546,6 +546,35 @@
         "accountant"
       ],
       "risk": "low"
+    },
+    {
+      "key": "mua-hang:ai-xem",
+      "label": "Xem cấu hình AI, lịch sử nhận diện, mẫu học (HT21)",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:ai-cau-hinh",
+      "label": "Sửa cấu hình AI, đặt khoá API, mẫu học (HT21)",
+      "roles": [
+        "owner",
+        "chief_accountant"
+      ],
+      "risk": "high"
+    },
+    {
+      "key": "mua-hang:ai-nhan-dien",
+      "label": "Nhận diện văn bản (hợp đồng…) từ bản scan bằng AI",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant"
+      ],
+      "risk": "low"
     }
   ],
   "data": {

@@ -462,3 +462,33 @@ tr.mh-me td { font-weight: 600; }
 .hd-cuon-ngang .hd-bang-rong { table-layout: auto; min-width: 1500px; width: max-content; }
 .hd-cuon-ngang .hd-bang-rong td, .hd-cuon-ngang .hd-bang-rong th { white-space: nowrap; }
 .hd-khai-canh { margin-bottom: 8px; }
+
+/* [2026-12-02 12:00 PM Nguyễn Văn Thủy] HD — tài liệu 32: hộp xem lại kết quả nhận diện AI + chi tiết nhận diện (đóng góp) */
+.nd-dau { display: flex; gap: 12px; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; padding-bottom: 8px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.nd-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; font-size: 12px; color: var(--muted, #6b7280); }
+.nd-canh { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.nd-cb { display: flex; gap: 6px; align-items: flex-start; font-size: 12.5px; padding: 5px 8px; border-radius: 6px; background: #fff8e6; color: #8a5a00; }
+.nd-cb.loi { background: #fdecec; color: #a12020; }
+.nd-cb svg { flex: none; margin-top: 2px; }
+.nd-luoi { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(420px, 1.4fr); gap: 12px; }
+@media (max-width: 1100px) { .nd-luoi { grid-template-columns: 1fr; } }
+.nd-khoi { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--surface); min-width: 0; }
+.nd-o { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 8px; }
+.nd-o > label { width: 120px; flex: none; font-size: 12.5px; padding-top: 6px; color: var(--muted, #6b7280); }
+.nd-o > .input, .nd-o > select, .nd-o > textarea { flex: 1; min-width: 0; }
+.nd-bang td { vertical-align: middle; padding: 3px 6px; }
+.nd-bang td .input, .nd-bang td .select { width: 100%; }
+.nd-tin { display: inline-block; padding: 0 5px; border-radius: 8px; font-size: 11px; }
+.nd-tin.cao { background: #e7f6ec; color: #1d7a3e; } .nd-tin.vua { background: #fff4d6; color: #8a5a00; } .nd-tin.thap { background: #fdecec; color: #a12020; }
+.nd-sua { color: var(--nav, #2457b3); font-weight: 600; }
+.nd-ok { color: #1d7a3e; }
+.nd-chip { display: flex; gap: 6px; flex-wrap: wrap; }
+.nd-dk { margin: 6px 0 0; padding-left: 18px; font-size: 12.5px; max-height: 260px; overflow: auto; }
+.nd-dk li { margin-bottom: 3px; }
+.nd-json { max-height: 60vh; overflow: auto; background: var(--surface-2, #f6f8fb); border: 1px solid var(--line); border-radius: 6px; padding: 8px; font-size: 12px; white-space: pre-wrap; word-break: break-word; }
+.nd-json-dt { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; }
+.nd-json-dong { display: grid; grid-template-columns: 170px 1fr; gap: 8px; }
+.nd-json-dong > span { color: var(--muted, #6b7280); }
+.nd-json-bang { font-size: 12px; }
+.nd-json-bang td { vertical-align: top; }
+.nd-chi-tiet .hd-nhom { margin-bottom: 4px; }
