@@ -186,7 +186,10 @@ export function dungKy(kq: J, batDau: string | null, ketThuc: string | null): { 
   const gd = a(kq.gia_theo_giai_doan).map((x) => ({ tu: d(x.tu), den: d(x.den), gia: n(x.don_gia), donVi: s(x.don_vi).toLowerCase() })).filter((x) => x.tu && x.gia !== null);
   const thang = Number(/(\d+)\s*tháng/i.exec(s(tt.chu_ky))?.[1] ?? (/năm/i.test(s(tt.chu_ky)) ? 12 : /quý/i.test(s(tt.chu_ky)) ? 3 : 1)) || 1;
   const han = n(tt.han_ngay) ?? 0;
-  const tu = batDau ?? gd[0]?.tu ?? null;
+  // [2026-12-02 09:15 PM Nguyễn Văn Thủy] HD — tiền thuê tính từ giai đoạn giá đầu / ngày bàn giao, KHÔNG từ ngày hiệu lực hợp đồng (thường = ngày ký,
+  // có thể trước ngày bắt đầu thuê nhiều tháng) — trước đây ra kỳ 0 đ, kỳ lẻ và thừa kỳ (đóng góp)
+  const moc = [gd[0]?.tu, d(o(kq.hieu_luc).ngay_ban_giao)].filter((x): x is string => Boolean(x)).sort()[0] ?? null;
+  const tu = moc && (!batDau || moc > batDau) ? moc : (batDau ?? moc);
   const den = ketThuc ?? gd[gd.length - 1]?.den ?? null;
   if (gd.length && tu && den) {
     const ky: Ky[] = [];
