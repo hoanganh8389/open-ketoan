@@ -1001,6 +1001,12 @@
       "module": "mua-hang"
     },
     {
+      "key": "phieu-ban:ban-buon",
+      "label": "Lập / sửa phiếu bán và đơn đặt hàng Loại bán = Bán buôn (NT-BH-079)",
+      "risk": "high",
+      "module": "phieu-ban"
+    },
+    {
       "key": "phieu-ban:giao-hang-lap",
       "label": "Giao hàng đơn đặt hàng — lập chuyến giao (Chờ lấy hàng) (NT-BH-032)",
       "risk": "low",
@@ -1687,6 +1693,7 @@
         "mua-hang:tra-ncc-huy",
         "mua-hang:tra-ncc-lap",
         "mua-hang:tra-ncc-xem",
+        "phieu-ban:ban-buon",
         "phieu-ban:giao-hang-lap",
         "phieu-ban:giao-hang-sua",
         "phieu-ban:read",
@@ -2019,6 +2026,7 @@
         "mua-hang:tra-ncc-xem",
         "payments:approve",
         "periods:lock",
+        "phieu-ban:ban-buon",
         "phieu-ban:giao-hang-lap",
         "phieu-ban:giao-hang-sua",
         "phieu-ban:order-approve",

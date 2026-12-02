@@ -33,7 +33,7 @@ Menu trái → **Phần riêng** → **Phiếu bán nhập tay** → **Đơn đ�
 
 ### Loại bán: Bán lẻ / Bán buôn (từ 02/12/2026, phiếu NT-BH-079)
 <!-- [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079: ô Loại bán của đơn đặt hàng, lý do xuất bán buôn (đóng góp) -->
-- Ô **Loại bán**: *Bán lẻ* (mặc định) hoặc *Bán buôn*. Chọn *Bán buôn* cần quyền **Lập phiếu bán buôn** (gán ở Phân quyền HT12; mặc định chủ đơn vị, kế toán trưởng).
+- Ô **Loại bán**: *Bán lẻ* (mặc định) hoặc *Bán buôn*. Chọn *Bán buôn* cần quyền **Lập phiếu bán buôn** (mặc định chủ đơn vị, kế toán trưởng, kế toán; bỏ / gán ở Phân quyền HT12).
 - Khi Ghi, khuyến mại tính theo **Loại đơn** của BH18: đơn *Bán lẻ* = loại *đơn đặt hàng*, đơn *Bán buôn* = loại *bán sỉ*. Ví dụ chương trình "chỉ đơn bán sỉ, giảm 10 %" chỉ áp cho đơn Bán buôn.
 - Đơn **Đã gửi** (đang giữ hàng) không đổi Loại bán. Giao hàng → phiếu bán nháp mang Loại bán của đơn. Copy đơn giữ Loại bán của đơn gốc.
 - Danh sách có cột và ô lọc **Loại bán**.

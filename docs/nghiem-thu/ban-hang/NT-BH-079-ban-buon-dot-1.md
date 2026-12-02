@@ -65,7 +65,7 @@
 
 ### 2.5. Quyền (dòng 43)
 
-- Quyền mới **`phieu-ban:ban-buon`** "Lập / sửa phiếu bán và đơn đặt hàng **Bán buôn**" (mặc định: chủ đơn vị, kế toán trưởng; gán thêm ở HT12).
+- Quyền mới **`phieu-ban:ban-buon`** "Lập / sửa phiếu bán và đơn đặt hàng **Bán buôn**" (mặc định: chủ đơn vị, kế toán trưởng, kế toán — Hoàng chốt 02/12; bỏ / gán ở HT12).
 - Máy chủ kiểm: Ghi phiếu / đơn có Loại bán = Bán buôn, hoặc đổi phiếu / đơn đang Bán buôn về Bán lẻ, mà không có quyền → 403 "Cần quyền Lập phiếu bán buôn". Màn khoá lựa chọn Bán buôn khi không có quyền (rê chuột thấy lý do).
 - Phiếu sinh tự động từ đơn Bán buôn (Giao / chuyến Đã giao) không kiểm lại quyền (người lập đơn đã có quyền lúc lập).
 
@@ -80,7 +80,7 @@
 2. BH10: lập phiếu Bán buôn, khách KH079, SUA79 × 2 → bấm Áp khuyến mại → dòng giảm 10 % (KM79-SI). Đổi sang Bán lẻ → nhắc áp lại; áp lại → không còn KM79-SI. Ghi phiếu Bán lẻ còn dòng KM79-SI (sửa tay) → máy chủ báo ở ô Loại bán.
 3. BH20: lập đơn Bán buôn SUA79 × 2 → Ghi → đơn có giảm KM79-SI; đơn Bán lẻ → không giảm. Danh sách lọc "Bán buôn" chỉ ra đơn bán buôn.
 4. BH20 thẻ Cài đặt: chọn Lý do xuất bán buôn (mã đã khai ở DM18). Duyệt phiếu bán buôn → bút toán hàng mang lý do bán buôn; phiếu bán lẻ → lý do XBA. (Doanh thu 51112 riêng: chờ chủ repo, §7.)
-5. Người dùng vai trò Kế toán (không có quyền bán buôn): ô Loại bán khoá ở Bán lẻ; gửi thẳng API Bán buôn → 403.
+5. Người dùng bị bỏ quyền bán buôn ở HT12: ô Loại bán khoá ở Bán lẻ; gửi thẳng API Bán buôn → 403. Vai trò Kế toán mặc định có quyền.
 6. THUE03: sổ khai Ký hiệu bán buôn C26TBB; chi nhánh CN05 khai C26TBN; xuất cài đặt cho cầu nối thấy đúng ký hiệu bán buôn hiệu lực của từng chi nhánh.
 
 ## 4. Đã chốt (02/12/2026, Võ Hoàng — đề xuất 111)
@@ -106,7 +106,8 @@ Cửa hàng CN01. SUA79 Hộp, thuế R08, giá cửa hàng 100.000 (trước th
 | Duyệt phiếu Bán buôn khi đã khai lý do `XBBUON` | Chứng từ sổ `reasonCode = XBBUON`; bút toán hàng `reason_code = XBBUON`; Có 51111 = 200.000 (lõi chưa chọn doanh thu theo lý do — khi chủ repo mở thì thành Có 51112, đổi test) | như trên |
 | Duyệt phiếu Bán lẻ | Không `reasonCode`; bút toán `reason_code = XBA`; Có 51111 = 200.000 | như trên |
 | Duyệt phiếu Bán buôn khi chưa khai lý do | Duyệt được, không `reasonCode` (lý do mặc định) | như trên |
-| Người dùng vai trò `accountant` ghi phiếu / đơn Bán buôn | 403; ghi Bán lẻ được | như trên |
+| Người dùng vai trò `accountant` ghi phiếu / đơn Bán buôn | Được (mặc định có quyền, chốt 02/12) | như trên |
+| Người dùng thiếu `phieu-ban:ban-buon` lập / sửa / đổi khỏi Bán buôn | 403 FORBIDDEN "Cần quyền Lập phiếu bán buôn"; Bán lẻ qua | `modules/phieu-ban/test/ban-buon.test.ts` (`checkWholesale`) |
 | THUE03 sổ ký hiệu bán buôn C26TBB, CN05 riêng C26TBN, CN01 không khai | Xuất: CN01 `invoiceSeriesWholesale = C26TBB` (`so`), CN05 `C26TBN` (`chi-nhanh`); sổ trống → bằng ký hiệu chung (`chung`) | `apps/api/test/nt-bh-079-ban-buon-dot-1.test.ts` + `modules/hoa-don-dien-tu` (hàm `effectiveFor`) |
 | Hàm: loại đơn gửi Core theo chứng từ × loại bán; kiểm điều kiện loại đơn của chương trình trên phiếu | | `modules/phieu-ban/test/ban-buon.test.ts` |
 
@@ -115,7 +116,7 @@ Cửa hàng CN01. SUA79 Hộp, thuế R08, giá cửa hàng 100.000 (trước th
 | Mã | Chọn tạm | Phương án khác | Lý do |
 |---|---|---|---|
 | S1 | BH20 Bán lẻ gửi loại đơn `so` (đơn đặt hàng); BH20 Bán buôn gửi `wholesale` | (b) BH20 Bán lẻ vẫn gửi `retail` | BH18 ghi "bán lẻ (máy bán)" / "đơn đặt hàng" — chương trình "chỉ đơn đặt hàng" mới áp được cho BH20. Hệ quả: chương trình chỉ tick "bán lẻ" thôi không áp cho BH20 (trước đây áp nhầm) |
-| S2 | Quyền `phieu-ban:ban-buon` mặc định chủ đơn vị + kế toán trưởng | (b) thêm kế toán | Bán buôn có giá / chiết khấu riêng, giao quyền có chủ đích ở HT12 |
+| S2 | ~~Quyền `phieu-ban:ban-buon` mặc định chủ đơn vị + kế toán trưởng~~ → chốt §9: thêm kế toán | (b) thêm kế toán | Bán buôn có giá / chiết khấu riêng, giao quyền có chủ đích ở HT12 |
 | S3 | Chưa khai Lý do xuất bán buôn → vẫn duyệt, dùng lý do mặc định | (b) chặn duyệt tới khi khai | "Mặc định cho phép, nhắc khi sai" (R-GATE-9); Đợt 0 kế toán khai lý do trước khi dùng |
 | S4 | Quyền "Bán dưới giá bảng giá" để **đợt 3** | Làm ngay | Đợt 1 giá tự điền vẫn là giá lẻ của cửa hàng (bảng giá sỉ theo nhóm khách là đợt 2, Core) → mọi phiếu bán buôn đều "dưới giá"; kiểm bây giờ chặn nhầm |
 | S5 | Chưa tự chọn Bán buôn theo nhóm khách | Tự chọn khi khách thuộc nhóm có bảng giá sỉ | Bảng giá gán nhóm khách là đợt 2 (Core) |
@@ -127,8 +128,8 @@ Cửa hàng CN01. SUA79 Hộp, thuế R08, giá cửa hàng 100.000 (trước th
 |---|---|---|
 | **Doanh thu bán buôn 51112 theo lý do xuất** (B3 ý 2) | `packages/kernel/src/modules/posting/account-resolver.ts` (`revenueAccount` / `cogsAccount` / `counterAccount` dùng tài khoản của lý do khi lý do có khai) | Lõi (Kernel) — **cần chủ repo mở**. Module đã gửi `reasonCode` bán buôn, lõi mở là chạy |
 | Mẫu in A4 "Hoá đơn bán hàng (bán buôn)" cho BH10 (tên / MST / địa chỉ khách, hạn thanh toán, công nợ trước – sau, chữ ký) và nút In chọn mẫu theo Loại bán | `apps/web/src/components/phieu-hang/printTemplates.tsx` | Mẫu in dùng chung BH10 / BH11 / KHO01 (khung giao diện) — **cần chủ repo** |
-| Ô Loại bán + loại đơn khi Áp khuyến mại ở BH10 | `apps/web/src/components/phieu-hang/PhieuHangForm.tsx` | Form BH10 ở khung giao diện (không có màn riêng trong module); sửa tối thiểu cạnh ô Kênh bán (như NT-BH-067). Tệp đang trong phạm vi dòng NT-DM-021 — **xin nhường** |
-| Áp khuyến mại BH20 gửi loại đơn, kế thừa Loại bán khi giao / copy | `modules/phieu-ban/api/order-service.ts` | Đang trong phạm vi dòng NT-DM-021 — **xin nhường** (sửa tối thiểu) |
+| Ô Loại bán + loại đơn khi Áp khuyến mại ở BH10 | `apps/web/src/components/phieu-hang/PhieuHangForm.tsx` | Form BH10 ở khung giao diện (không có màn riêng trong module); sửa tối thiểu cạnh ô Kênh bán (như NT-BH-067). Dòng NT-DM-021 **đã nhường** (kiennt đồng ý, Hoàng xác nhận 02/12) |
+| Áp khuyến mại BH20 gửi loại đơn, kế thừa Loại bán khi giao / copy | `modules/phieu-ban/api/order-service.ts` | Dòng NT-DM-021 **đã nhường** (kiennt đồng ý, Hoàng xác nhận 02/12) (sửa tối thiểu) |
 | Kiểu `TradeDoc` có `saleType` | `apps/web/src/lib/tradeDocs.ts` | Dòng NT-BH-045 (của mình, quá hạn) |
 | Bảng giá gán kênh / nhóm khách (giá sỉ thật) | Core `db/migrations`, `catalog.service.ts`, DM14 | Đợt 2 — **cần chủ repo / nhóm Lõi** (K2) |
 
@@ -161,3 +162,12 @@ Thử thật trên giao diện (Docker local, bản gộp `origin/main` + nhánh
 | BH20 › Cài đặt | Ô Lý do xuất bán buôn liệt kê lý do loại Xuất |
 
 Nhánh repo khác (chỉ commit, chưa đẩy): `open-ketoan-bridge` `feat/nt-bh-079-loai-ban` 039b0fe; `tgs-viettel-invoice` `feat/nt-bh-079-ky-hieu-ban-buon` 91a9ee0 (php -l đạt; hàm chọn ký hiệu chạy thử đạt; `tests/test-ketoan-settings.php` cần chạy trên máy có WordPress sau khi chuyển nhánh). Dòng giữ chỗ: nhánh `docs/claim-nt-bh-079` 7d18659a (chưa vào main).
+
+<!-- [2026-12-02 01:54 PM Võ Hoàng] NGHIEM-THU — NT-BH-079: Hoàng chốt 02/12 hai chỗ chọn tạm S1, S2; NT-DM-021 nhường hai tệp (đóng góp) -->
+## 9. Hoàng chốt 02/12/2026 (sau thử thật, báo cáo 114)
+
+| # | Câu hỏi | Chốt | Cách làm |
+|---|---|---|---|
+| S1 | BH20 Bán lẻ gửi loại đơn gì | Giữ **"đơn đặt hàng" (`so`)** — chương trình chỉ tick "Hóa đơn bán lẻ" không áp cho BH20 | Không đổi code |
+| S2 | Quyền `phieu-ban:ban-buon` mặc định | **Thêm vai trò Kế toán** (chủ đơn vị, kế toán trưởng, kế toán) | Manifest `modules/phieu-ban/bizcity.module.json` + `bizcity.authz.json`; test API ca §2.5 đổi thành "Kế toán được"; ca 403 khoá ở `modules/phieu-ban/test/ban-buon.test.ts` |
+| Giữ chỗ | `PhieuHangForm.tsx`, `modules/phieu-ban/api/order-service.ts` (dòng NT-DM-021) | kiennt đồng ý nhường, Hoàng xác nhận 02/12 | Ghi ở nhánh giữ chỗ `docs/claim-nt-bh-079` |
