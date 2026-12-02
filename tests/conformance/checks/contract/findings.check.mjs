@@ -10,6 +10,8 @@
  *     docs/can-cu/01-danh-muc-van-ban.md (R-GATE-11).
  * Đọc nguồn bằng regex (không cần build), như SC-INTAKE-1.
  */
+import { coreContracts } from '../../lib/core-data.mjs';
+
 const HINTS = 'packages/contracts/src/catalog-hint.ts';
 const INTAKE = 'packages/contracts/src/intake-findings.ts';
 const PAGE = 'docs/huong-dan/ma-loi/README.md';
@@ -59,15 +61,22 @@ export default {
   id: 'SC-FIND-1',
   title: 'Thư viện phát hiện hai cổng: mã không trùng, đủ vì sao / cách sửa, trang tra mã đủ mã',
   gate: 'DOCS', contract: 'contracts', rules: ['R-GATE-2', 'R-GATE-5', 'R-GATE-11'], tier: 1, enforce: 'block', weight: 2, targets: ['repo'],
-  run(ctx) {
+  async run(ctx) {
     const findings = [];
     const add = (file, msg, key) => findings.push(ctx.finding(file, null, msg, key));
-    const hintSrc = hintSources(ctx.repo.read(HINTS) ?? '', (rel) => ctx.repo.read(rel));
+    // [2026-12-01 09:46 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 — §8: đã đổi nguồn ⇒ ba danh mục + căn cứ lấy từ gói @ketoan/contracts (lib/core-data.mjs), không đọc văn bản nguồn
+    const data = await coreContracts(ctx.repo.root);
+    const asE = (code, e) => ({ code, level: e.level, title: e.title, why: e.why, fix: e.fix });
+    const hintSrc = data ? [[HINTS, Object.entries(data.CATALOG_HINTS ?? {}).map(([c, e]) => asE(c, e))]] : hintSources(ctx.repo.read(HINTS) ?? '', (rel) => ctx.repo.read(rel));
     const hints = hintSrc.flatMap(([, l]) => l);
-    const intake = (ctx.repo.read(INTAKE) ?? '').split(/\r?\n/).map((l) => INTAKE_ROW.exec(l)).filter(Boolean)
-      .map((m) => ({ code: m[1], level: m[2] === 'hint' ? 'info' : m[2], title: m[3], why: m[4], fix: m[5] }));
-    const lib = (ctx.repo.read(LIBRARY) ?? '').split(/\r?\n/).map((l) => LIB_ROW.exec(l)).filter(Boolean)
-      .map((m) => ({ code: m[1], level: m[2], title: m[3], why: m[4], fix: m[5] }));
+    const intake = data
+      ? Object.entries(data.INTAKE_CATALOG ?? {}).map(([c, e]) => ({ code: c, level: e.severity === 'hint' ? 'info' : e.severity, title: e.title, why: e.why, fix: e.fix }))
+      : (ctx.repo.read(INTAKE) ?? '').split(/\r?\n/).map((l) => INTAKE_ROW.exec(l)).filter(Boolean)
+        .map((m) => ({ code: m[1], level: m[2] === 'hint' ? 'info' : m[2], title: m[3], why: m[4], fix: m[5] }));
+    const lib = data
+      ? (data.FINDINGS_LIBRARY ?? []).filter((f) => String(f.code).startsWith('LIB-')).map((f) => asE(f.code, f))
+      : (ctx.repo.read(LIBRARY) ?? '').split(/\r?\n/).map((l) => LIB_ROW.exec(l)).filter(Boolean)
+        .map((m) => ({ code: m[1], level: m[2], title: m[3], why: m[4], fix: m[5] }));
     // Mã luật riêng của từng thư viện: căn cứ khai ngay trong luật (basis[]), không ở FINDING_BASIS — kiểm trùng + chữ ở đây, khuôn ở SC-LIB-1.
     const ruleSources = [];
     for (const d of ctx.repo.list('libraries')) {
@@ -93,13 +102,15 @@ export default {
       for (const code of listed) if (!seen.has(code)) add(PAGE, `trang tra mã có ${code} nhưng thư viện không có`, `page-extra:${code}`);
     }
     // ── căn cứ (R-GATE-11) ──
-    const basisSrc = ctx.repo.read(BASIS);
+    const basisSrc = data ? '' : ctx.repo.read(BASIS);
     if (basisSrc == null) add(BASIS, 'chưa có sổ căn cứ legal-basis.ts — mỗi mã phải có căn cứ (R-GATE-11)', 'basis:file-missing');
     else {
-      const laws = new Map([...basisSrc.matchAll(/^ {2}'([A-Z0-9-]+)': \{ title: '([^']+)'/gm)].map((m) => [m[1], m[2]]));
+      const laws = data ? new Map(Object.entries(data.LEGAL_BASES ?? {}).map(([k, v]) => [k, v.title]))
+        : new Map([...basisSrc.matchAll(/^ {2}'([A-Z0-9-]+)': \{ title: '([^']+)'/gm)].map((m) => [m[1], m[2]]));
       // B10a: nhiều mục trên một dòng (`'A': ['X'], 'B': ['Y'],`) — đọc mọi mục trong thân FINDING_BASIS, không chỉ mục đầu dòng
       const basisBody = basisSrc.slice(Math.max(0, basisSrc.indexOf('export const FINDING_BASIS')));
-      const rows = new Map([...basisBody.matchAll(/'([A-Z]+-[A-Z]+-\d{3})': \[([^\]]*)\]/g)].map((m) => [m[1], [...m[2].matchAll(/'([A-Z0-9-]+)'/g)].map((x) => x[1])]));
+      const rows = data ? new Map(Object.entries(data.FINDING_BASIS ?? {}))
+        : new Map([...basisBody.matchAll(/'([A-Z]+-[A-Z]+-\d{3})': \[([^\]]*)\]/g)].map((m) => [m[1], [...m[2].matchAll(/'([A-Z0-9-]+)'/g)].map((x) => x[1])]));
       const lawPage = ctx.repo.read(LAW_PAGE) ?? '';
       for (const [key, title] of laws) if (key !== 'NOI-BO' && !lawPage.includes(`**${title}**`)) add(BASIS, `căn cứ ${key} "${title}" không có trong ${LAW_PAGE} — thêm văn bản vào danh mục (có ngày rà soát) hoặc sửa tên`, `basis-law:${key}`);
       for (const code of seen.keys()) {

@@ -7,7 +7,7 @@ Lõi ghi sổ của Bizcity Core: cửa nạp sự việc, định khoản, sổ
 
 - Bề mặt công khai duy nhất là gốc gói: `import { … } from '@bizcity/kernel'` (`src/index.ts`).
 - Đường con `@bizcity/kernel/*` chỉ dành cho test của Core. Ngoài Kernel **không** import đường con (`SC-KERNEL-6`), **không** đọc thẳng bảng `ledger_*` (`SC-KERNEL-7`): đọc qua khung nhìn `bizcity_read.*`.
-- Module **không** dùng gói này: module đi qua [`@bizcity/module-sdk`](../module-sdk/README.md).
+- Module **không** dùng gói này: module đi qua [`@bizcity/module-sdk`](https://github.com/hoanganh8389/open-silk/tree/release/0.7/packages/module-sdk).
 
 ## Bên trong `src/modules/`
 

@@ -16,7 +16,7 @@
  * Lý do trên chứng từ KHÔNG đổi tài khoản; chỉ còn làm nhãn và vài cờ cách tính (giá vốn theo giá bán khi bán nội bộ…).
  * Thiếu cấu hình → ném một lỗi gộp có danh sách chỗ thiếu, để người dùng sửa ở màn Quy tắc hạch toán.
  */
-import type { PostingReason, ProductPostingGroup } from '@bizcity/platform/db/types';
+import type { PostingReason, ProductPostingGroup } from '@bizcity/platform/ketoan-legacy/db-types';
 import { Errors } from '@bizcity/platform/core/errors';
 import type { PostingConfig, TaxCodeConfig } from '../posting-config/posting-config.repository.js';
 

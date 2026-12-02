@@ -257,7 +257,7 @@ Trong app: màn **Nhà phát triển → Kịch bản** (DEV08) đọc chính t�
   2. Module chia bước bằng `ctx.trace.step('<tên>', fn)` thì span `step <module>.<tên>` chỉ thẳng bước hỏng.
   3. Module là subscriber → TH-06.
 - **Sửa ở đâu:** trong thư mục của module. **Không** vá Kernel trong PR phân hệ; thiếu năng lực Core → đề xuất bậc 4 (AGENTS.md "bậc thang mở rộng").
-- **Gợi ý cho người viết module:** bọc các bước dài (tính thuế, phân bổ, gọi ngoài) bằng `ctx.trace.step` — tên theo khuôn `chu-thuong.co-gach` ([module-sdk API](../../packages/module-sdk/API.md)). Không tự import `@opentelemetry/*` (SC-OBS-2 chặn).
+- **Gợi ý cho người viết module:** bọc các bước dài (tính thuế, phân bổ, gọi ngoài) bằng `ctx.trace.step` — tên theo khuôn `chu-thuong.co-gach` ([module-sdk API](https://github.com/hoanganh8389/open-silk/tree/release/0.7/packages/module-sdk)). Không tự import `@opentelemetry/*` (SC-OBS-2 chặn).
 
 ### TH-12 · AI / MCP gọi công cụ lỗi
 

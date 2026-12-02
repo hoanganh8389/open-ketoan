@@ -39,6 +39,7 @@ export const TAG_RE = /^\/\/ @bizcity-layer ([KPMDAU](?:\+[KPMDAU])*) (\S+)\s*$/
 export const LAYER_MAP = [
   ['app.ts', 'P', 'apps/api'],
   ['main.ts', 'P', 'apps/api'],
+  ['ketoan-legacy-nap.ts', 'P', 'apps/api'], // [2026-12-01 09:41 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 — tệp nạp khu cách ly kế toán do codemod đổi nguồn tạo (apps/api, packages/kernel)
   ['config/', 'P', 'bizcity.config'],
   ['core/errors.ts', 'P', 'actions'],
   ['core/http.ts', 'P', 'actions'],

@@ -25,7 +25,7 @@
 | F1 | 0/9 phân hệ có `bizcity.module.json`; manifest mẫu ở ca chuẩn | `docs/standard/examples/hop-dong.bizcity.module.json` |
 | F2 | Registry khoá cấu hình có và được kiểm (DG-SET-1 đạt) nhưng chưa có `settings.get` chung | `docs/contracts/bizcity-settings.registry.json` |
 | F3 | Quyền là danh sách cố định; năng lực `permissions.module` planned | `modules/access/` |
-| F4 | API SDK còn 5 câu hỏi mở | `packages/module-sdk/API.md` §6 |
+| F4 | API SDK còn 5 câu hỏi mở | `open-silk https://github.com/hoanganh8389/open-silk/tree/release/0.7/packages/module-sdk` §6 |
 
 ## Xong khi
 

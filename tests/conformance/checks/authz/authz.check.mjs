@@ -12,6 +12,11 @@ import { build as buildTgs, OUT_CODES as TGS_CODES, OUT_GROUPS as TGS_GROUPS, SO
 
 const TGS_CATALOG = 'packages/platform/src/core/authz/catalog.ts';
 const TGS_AUTH = 'packages/platform/src/core/auth.ts';
+// [2026-12-01 09:32 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 — §8: lõi open-silk tách quyền kế toán khỏi PERMISSIONS / catalog.ts: danh sách ở ketoan-legacy/index.ts
+//   (KETOAN_PERMISSIONS), bí danh + rủi ro ở core/authz-ketoan-legacy.ts. Nền riêng cũ không có hai tệp này ⇒ đọc được thì gộp vào.
+const TGS_LEGACY_LIST = 'packages/platform/src/ketoan-legacy/index.ts';
+const TGS_LEGACY_CATALOG = 'packages/platform/src/core/authz-ketoan-legacy.ts';
+const constBlock = (text, name) => { const i = (text ?? '').indexOf(`export const ${name}`); return i < 0 ? '' : text.slice(i, text.indexOf(']', i)); };
 /** Quyền chỉ đọc — báo cáo chỉ được ánh xạ ra những quyền này (hoặc quyền đề xuất chưa tồn tại). */
 const READ_ONLY = (p) => p.endsWith(':read');
 
@@ -82,14 +87,14 @@ export const checks = [
       let codes; let groups;
       try { codes = r.json(TGS_CODES); groups = r.json(TGS_GROUPS); } catch (e) { return { examined: 1, findings: [ctx.finding(TGS_CODES, 1, `JSON hỏng: ${e.message}`, 'json')] }; }
       // 1. khớp bản sinh lại (không chỉnh tay JSON)
-      const again = buildTgs(r.read(TGS_SOURCE), r.read(TGS_CATALOG));
+      const again = buildTgs(r.read(TGS_SOURCE), [r.read(TGS_CATALOG), r.read(TGS_LEGACY_CATALOG) ?? ''].join(String.fromCharCode(10)));
       if (JSON.stringify(again.codes) !== JSON.stringify(codes) || JSON.stringify(again.groups) !== JSON.stringify(groups)) {
         findings.push(ctx.finding(TGS_CODES, 1, 'thư viện TGS lệch bản sinh lại từ CSV nguồn — chạy node scripts/phan-quyen/tgs-anh-xa.mjs (không chỉnh tay JSON)', 'stale'));
       }
       // 2. quyền Core có thật
       const authText = r.read(TGS_AUTH);
       const block = authText.slice(authText.indexOf('export const PERMISSIONS'), authText.indexOf('] as const', authText.indexOf('export const PERMISSIONS')));
-      const known = new Set([...block.matchAll(/'([a-z][a-z0-9-]*:[a-z][a-z0-9-]*)'/g)].map((m) => m[1]));
+      const known = new Set([...(block + constBlock(r.read(TGS_LEGACY_LIST), 'KETOAN_PERMISSIONS')).matchAll(/'([a-z][a-z0-9-]*:[a-z][a-z0-9-]*)'/g)].map((m) => m[1]));
       const lines = r.lines(TGS_CODES);
       const lineOf = (needle) => Math.max(1, lines.findIndex((l) => l.includes(needle)) + 1);
       const byCode = new Map(codes.items.map((c) => [c.code, c]));

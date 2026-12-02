@@ -198,7 +198,7 @@ Kiểm: `apps/api/test/truy-vet.test.ts` (11 ca); chạy thật API → Collecto
 2. Span S1–S3, S6–S9 ở Platform. Bọc cổng Kernel (S4, K1).
 3. Bật `instrumentation-pg` (S5), không có câu lệnh.
 4. Migration chỉ thêm: `event_outbox.trace_parent`, `audit_logs.trace_id`. Phản hồi lỗi có `error.traceId`.
-5. `ctx.trace.step` trong `@bizcity/module-sdk` (`packages/module-sdk/API.md`).
+5. `ctx.trace.step` trong `@bizcity/module-sdk` (`open-silk https://github.com/hoanganh8389/open-silk/tree/release/0.7/packages/module-sdk`).
 6. Check SC-OBS-2:
    - ngoài `core/tracing.ts` không import `@opentelemetry/*`;
    - thuộc tính `bizcity.*` dùng trong mã phải có trong danh sách cho phép.

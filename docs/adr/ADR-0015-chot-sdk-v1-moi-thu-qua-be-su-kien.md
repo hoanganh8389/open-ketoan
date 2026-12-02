@@ -3,7 +3,7 @@
 
 - Trạng thái: **Chấp nhận** — chủ dự án (Johnny Chu) duyệt 2026-11-02: "đồng ý theo các hướng bro đề xuất. Hợp lý. Phiếu kế toán nhập tay từ module: đề xuất thêm docType manual_journal, bắt buộc có reasonCode. Chỉ module ke-toan được tự do chọn tài khoản. Nguyên tắc mọi thứ phải vào bể sự kiện. Accounting event qua thì mới vào được."
 - Ngày: 2026-11-02 · Người quyết: Johnny Chu – Chu Hoàng Anh · Mức Kernel: **K0** cho ADR này (chưa đổi mã định khoản). Thi hành `manual_journal`: **K2** (luật định khoản mới — mục "Thay đổi định khoản" trong CHANGELOG, người duyệt thứ hai, kế toán trưởng ký đặc tả).
-- Luật / hợp đồng liên quan: bốn câu không thương lượng, R-EVENT-1, R-EVENT-2, R-EVENT-14 (mới), ADR-0011 D5, [`bizcity_ledger_intake@1`](../contracts/BIZCITY-LEDGER-INTAKE-v1.md), [`bizcity_module@1`](../contracts/BIZCITY-MODULE-v1.md), [SDK API.md §6](../../packages/module-sdk/API.md).
+- Luật / hợp đồng liên quan: bốn câu không thương lượng, R-EVENT-1, R-EVENT-2, R-EVENT-14 (mới), ADR-0011 D5, [`bizcity_ledger_intake@1`](../contracts/BIZCITY-LEDGER-INTAKE-v1.md), [`bizcity_module@1`](../contracts/BIZCITY-MODULE-v1.md), [SDK API.md §6](https://github.com/hoanganh8389/open-silk/tree/release/0.7/packages/module-sdk).
 
 ## Bối cảnh
 

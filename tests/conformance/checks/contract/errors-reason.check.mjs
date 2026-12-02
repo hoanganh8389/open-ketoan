@@ -5,6 +5,8 @@
  * docs/contracts/BIZCITY-ERRORS-v1.md. Không thì bên gọi / khay Mã tra cứu gặp một mã không ai định nghĩa.
  * Chỉ bắt chuỗi chữ hoa có `_` (khuôn reason); lý do người dùng gõ (chữ thường, câu tiếng Việt) không thuộc phạm vi.
  */
+import { coreContracts } from '../../lib/core-data.mjs';
+
 const CATALOG = 'packages/contracts/src/errors.ts';
 const DOC = 'docs/contracts/BIZCITY-ERRORS-v1.md';
 const UNDER = ['apps/api/src', 'packages/platform/src', 'packages/kernel/src', 'packages/module-sdk/src', 'modules'];
@@ -14,12 +16,18 @@ export default {
   id: 'SC-ERR-2',
   title: 'details.reason viết trong mã có trong ERROR_REASONS; mỗi reason có dòng ở BIZCITY-ERRORS §4 / §4c',
   gate: 'DOCS', contract: 'bizcity_api', rules: ['R-ERR-11', 'R-ERR-6'], tier: 1, enforce: 'block', weight: 2, targets: ['repo'],
-  run(ctx) {
-    const src = ctx.repo.read(CATALOG);
-    if (src == null) return { examined: 0, findings: [], notes: [`không có ${CATALOG}`] };
-    const start = src.indexOf('export const ERROR_REASONS');
-    const block = src.slice(start, src.indexOf('} as const', start));
-    const known = new Set([...block.matchAll(/^ {2}([A-Z][A-Z0-9_]*):/gm)].map((m) => m[1]));
+  async run(ctx) {
+    // [2026-12-01 09:44 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 — §8: đã đổi nguồn: ERROR_REASONS từ gói @ketoan/contracts (lib/core-data.mjs); còn nền riêng: đọc văn bản như cũ
+    let known;
+    const data = await coreContracts(ctx.repo.root);
+    if (data) known = new Set(Object.keys(data.ERROR_REASONS ?? {}));
+    else {
+      const src = ctx.repo.read(CATALOG);
+      if (src == null) return { examined: 0, findings: [], notes: [`không có ${CATALOG}`] };
+      const start = src.indexOf('export const ERROR_REASONS');
+      const block = src.slice(start, src.indexOf('} as const', start));
+      known = new Set([...block.matchAll(/^ {2}([A-Z][A-Z0-9_]*):/gm)].map((m) => m[1]));
+    }
     const findings = [];
     const files = ctx.repo.files({ under: UNDER, ext: ['.ts', '.tsx'], not: /(^|\/)(test|tests|dist|node_modules)\// });
     let uses = 0;

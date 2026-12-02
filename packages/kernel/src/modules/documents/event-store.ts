@@ -17,7 +17,7 @@
  * - Ngoài modules/{ledger,posting,documents} không gọi ledgerService (SC-KERNEL-3, R-LEDGER-4).
  */
 import type { Db } from '@bizcity/platform/db/client';
-import type { Account } from '@bizcity/platform/db/types';
+import type { Account } from '@bizcity/platform/ketoan-legacy/db-types';
 import type { AuthContext } from '@bizcity/platform/core/auth';
 import { ledgerRepository } from '../ledger/ledger.repository.js';
 import { ledgerService } from '../ledger/ledger.service.js';

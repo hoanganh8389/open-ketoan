@@ -224,14 +224,26 @@ describe('Đợt test KB', () => {
     expect([c2.lines[0].lineDiscount, c2.orderDiscount, c2.beforeTax]).toEqual([200000, 176000, 8624000]);
   });
 
-  it('CT-01 — đơn đặt / phiếu nhập có dòng hàng mua chưa có đơn giá (tổng 0): báo lỗi, không duyệt được (form không cho Ghi); đơn toàn hàng tặng (tổng 0) cũng chặn; hàng tặng kèm hàng mua vẫn được', async () => {
+  // [2026-12-01 10:19 AM kiennt] NT-MH-035 — đơn đặt giá 0 (NCC chưa báo giá) lập / duyệt được: cảnh báo, không chặn; phiếu nhập vẫn chặn (đóng góp)
+  it('CT-01 — dòng hàng mua chưa có đơn giá: đơn đặt / phiếu nhập cảnh báo nhưng duyệt được (NT-MH-035); trả hàng vẫn chặn; đơn toàn hàng tặng (tổng 0) chặn; hàng tặng kèm hàng mua vẫn được', async () => {
     const body = (price: number, lineType = 'buy') => ({ kind: 'order', docDate: '2026-10-20', branchCode: 'CN-NA', partnerCode: 'NCC-TRUNGHAU', priceIncludesVat: true, lines: [{ lineKey: 'a', ...AG, lineType, qty: 10, price }] });
     const a = (await call(t, 'POST', '/api/v1/purchase/analyze', body(0))).body.data;
-    expect(a.checks.find((c: { code: string }) => c.code === 'price_missing')).toMatchObject({ level: 'error', blocking: true });
+    const ck = a.checks.find((c: { code: string }) => c.code === 'price_missing');
+    expect(ck).toMatchObject({ level: 'warn' });
+    expect(ck.blocking).toBeFalsy();
+    expect(a.checks.map((c: { code: string }) => c.code)).not.toContain('no_buy_line');
     const d = await save(body(0));
     const ap = await call(t, 'POST', `/api/v1/purchase/documents/${d.id}/approve`);
-    expect(ap.status).toBe(409);
-    expect(ap.body.error.message).toContain('chưa có đơn giá');
+    expect(ap.status, JSON.stringify(ap.body).slice(0, 300)).toBeLessThan(300);
+    const nhapBody = { ...body(0), kind: 'receipt', outsideOrder: { reason: 'Phép thử' }, lines: body(0).lines.map((l) => ({ ...l, lotNo: 'G0', expDate: '2028-01-01' })) };
+    const nhap = (await call(t, 'POST', '/api/v1/purchase/analyze', nhapBody)).body.data;
+    expect(nhap.checks.find((c: { code: string }) => c.code === 'price_missing')).toMatchObject({ level: 'warn' });
+    expect(nhap.checks.map((c: { code: string }) => c.code)).not.toContain('no_buy_line');
+    const pn = await save(nhapBody);
+    const apn = await call(t, 'POST', `/api/v1/purchase/documents/${pn.id}/approve`);
+    expect(apn.status, JSON.stringify(apn.body).slice(0, 300)).toBeLessThan(300);
+    const tra = (await call(t, 'POST', '/api/v1/purchase/analyze', { ...body(0), kind: 'return' })).body.data;
+    expect(tra.checks.find((c: { code: string }) => c.code === 'price_missing')).toMatchObject({ level: 'error', blocking: true });
     expect((await call(t, 'POST', '/api/v1/purchase/analyze', body(528000))).body.data.checks.map((c: { code: string }) => c.code)).not.toContain('price_missing');
     // nhập giá 0 trên form → dòng thành hàng tặng: đơn toàn hàng tặng, tổng 0 cũng bị chặn
     const allGift = (await call(t, 'POST', '/api/v1/purchase/analyze', body(0, 'gift_seller'))).body.data.checks.map((c: { code: string }) => c.code);
