@@ -44,7 +44,7 @@ Nhà cung cấp AI đổi được (Claude, OpenAI, Gemini, máy chủ nội b�
 ## 3. Thiết kế
 
 ### 3.1 Lớp AI dùng chung (không gắn chặt một hãng)
-- Thư mục `apps/api/src/phan-he/he-thong/ai/`.
+- Thư mục `apps/api/src/phan-he/mua-hang/ai/` (route ở `ai-routes.ts`, màn HT21 đăng ký ở `man-hinh-ai.ts`).
 - **Nhà cung cấp** (đổi ở trang cấu hình):
   - `anthropic` — Claude, đọc thẳng PDF và ảnh;
   - `openai` — kiểu OpenAI: OpenAI, Gemini, máy chủ nội bộ. Gửi ảnh từng trang; PDF scan cần chuyển trang thành ảnh, bản này chưa làm.

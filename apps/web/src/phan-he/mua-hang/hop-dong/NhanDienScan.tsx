@@ -283,7 +283,7 @@ function LuuMauHoc({ kq, suaLai, doiTac, onClose }: { kq: Record<string, unknown
   });
   return (
     <Modal title="Lưu thành mẫu học" onClose={onClose} footer={<>
-      {!xong && <button type="button" className="btn btn-primary" disabled={luu.isPending || !ten.trim()} onClick={() => luu.mutate()}>Ghi</button>}
+      {!xong && <button type="button" className="btn btn-primary" disabled={luu.isPending || !ten.trim()} title={!ten.trim() ? 'Nhập tên mẫu' : luu.isPending ? 'Đang ghi…' : undefined} onClick={() => luu.mutate()}>Ghi</button>}
       <button type="button" className="btn" onClick={onClose}>Đóng</button></>}>
       <div style={{ gridColumn: '1 / -1' }}>
         <div className="nd-o"><label>Tên mẫu</label><input className="input" value={ten} onChange={(e) => setTen(e.target.value)} /></div>

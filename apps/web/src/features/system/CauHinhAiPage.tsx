@@ -127,7 +127,7 @@ function SuaMauHoc({ m: dau, xem, coSua, dangLuu, loi, onSua, onLuu, onClose }: 
       {xem ? coSua && <button type="button" className="btn btn-primary" onClick={onSua}>Sửa</button>
         : <button type="button" className="btn btn-primary" disabled={dangLuu || !m.ten.trim() || (!m.goiY.trim() && !m.suaLai.length)} title={!m.ten.trim() ? 'Nhập tên mẫu' : !m.goiY.trim() && !m.suaLai.length ? 'Nhập gợi ý cho AI' : undefined} onClick={() => onLuu(m)}>Ghi</button>}
       <button type="button" className="btn" onClick={onClose}>Đóng</button></>}>
-      <fieldset disabled={xem} className={xem ? 'view-plain' : ''} style={{ border: 0, padding: 0, margin: 0, gridColumn: '1 / -1' }}>
+      <fieldset disabled={xem} title={xem ? 'Chế độ xem — bấm Sửa để chỉnh mẫu học' : undefined} className={xem ? 'view-plain' : ''} style={{ border: 0, padding: 0, margin: 0, gridColumn: '1 / -1' }}>
         <div className="grid">
           <Field label="Tên mẫu" full><input className="input" value={m.ten} onChange={(e) => setM({ ...m, ten: e.target.value })} /></Field>
           <Field label="Áp khi MST đối tác" tip="Trống = mọi đối tác"><input className="input" value={m.phamVi.mst} onChange={(e) => pv({ mst: e.target.value })} /></Field>

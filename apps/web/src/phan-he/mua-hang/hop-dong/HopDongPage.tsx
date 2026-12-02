@@ -292,6 +292,7 @@ function ChiTietHopDong() {
           try { await purchaseApi.addAttachment({ ownerType: 'contract', ownerId: so.trim(), kind: 'hop_dong', fileName: f.name, mime: f.type, dataBase64: await new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).replace(/^data:[^,]*,/, '')); r.onerror = () => rej(r.error); r.readAsDataURL(f); }), note: 'Bản scan đã nhận diện bằng AI' }); }
           catch (e) { loiTep.push(`${f.name}: ${errorText(e)}`); }
         }
+        // nuot-loi: chỉ là dòng ghi nhận ở lịch sử nhận diện — hợp đồng đã ghi xong, không chặn người dùng vì dòng này
         await aiApi.apDung(choAi.aiScan.id, so.trim(), choAi.apVao).catch(() => undefined);
         setChoAi(null);
         if (loiTep.length) setBao(`Đã ghi hợp đồng; chưa đính kèm được: ${loiTep.join('; ')} — đính kèm lại ở Hồ sơ đính kèm.`);

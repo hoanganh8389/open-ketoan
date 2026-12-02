@@ -96,6 +96,7 @@ async function goiOpenAi(k: KetNoi, y: YeuCauAi): Promise<KetQuaAi> {
   } catch (e) {
     throw Errors.validation(`Không kết nối được nhà cung cấp AI: ${(e as Error).name === 'AbortError' ? 'quá thời gian chờ' : (e as Error).message}`);
   } finally { clearTimeout(timer); }
+  // nuot-loi: thân không phải JSON (cổng trung gian trả HTML…) → coi như rỗng, bên dưới vẫn báo lỗi theo mã HTTP
   const body = (await res.json().catch(() => null)) as { choices?: { message?: { content?: string; refusal?: string }; finish_reason?: string }[]; usage?: { prompt_tokens?: number; completion_tokens?: number }; model?: string; error?: { message?: string } } | null;
   if (!res.ok) {
     if (res.status === 401) throw Errors.validation('Khoá API sai hoặc đã thu hồi — đặt lại khoá ở Hệ thống › Cấu hình AI');
