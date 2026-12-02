@@ -144,6 +144,9 @@ export type ComputeInput = {
   loyalty?: { gifts?: ReadonlyMap<string, { sku: string; quantity: number }>; voucher?: { code: string; amount: number }; lenient?: boolean; skipLines?: ReadonlySet<string> }; // [2026-11-30 11:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: skipLines = dòng phí ship đơn giao, không nhận tiền giảm voucher đổi điểm (đóng góp)
   /** Voucher TGS / hãng module voucher đã kiểm (voucher.order.quote) — NT-BH-026. Chưa áp ở lần tính thử (`loyalty.lenient`). */
   vouchers?: readonly QuotedVoucher[];
+  // [2026-12-01 12:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-077: đơn mất mạng gửi bù — không chặn vì thiếu căn cứ khuyến mại / tổng lệch; order-service ghi lý do chờ duyệt (đóng góp)
+  /** Đơn bán lúc mất mạng gửi bù (NT-BH-077): bỏ chặn POS_GIFT_WITHOUT_POLICY và tổng lệch (POS_PRICE_CHANGED) — người gọi ghi lý do chờ duyệt, ghi sổ theo tiền đã thu. */
+  offline?: boolean;
 };
 
 /** Mã phần thưởng của dòng quà đổi điểm (giftKey `lp:<mã>`), không phải thì null. */
@@ -197,7 +200,7 @@ export function computeOrder(input: ComputeInput): ComputedOrder | { problem: Or
   const refs = new Map((draft.policyRefs ?? []).filter((r) => r.hash).map((r) => [r.key, r]));
   // Quà đổi điểm (giftKey lp:…, NT-BH-020) có căn cứ là phần thưởng module loyalty báo giá — kiểm riêng ở dưới, không cần chương trình Core.
   const noPolicy = draft.lines.filter((l) => !loyaltyGiftIndex(l) && (l.isGift || (l.promoDiscount ?? 0) > 0) && (!l.policyRef || !refs.has(l.policyRef.key) || refs.get(l.policyRef.key)!.version !== l.policyRef.version));
-  if (noPolicy.length) {
+  if (noPolicy.length && !input.offline) {
     return fail('validation', 'POS_GIFT_WITHOUT_POLICY', `Dòng quà / giảm theo chương trình thiếu căn cứ (chương trình + bản ở dòng và ở policyRefs kèm băm): ${noPolicy.map((l) => l.sku).join(', ')}`, noPolicy.map((l) => ({ lineId: l.lineId, sku: l.sku })));
   }
 
@@ -291,7 +294,7 @@ export function computeOrder(input: ComputeInput): ComputedOrder | { problem: Or
     if ('problem' in who) return who;
     return { lines, subtotal, taxTotal, total, payments: [], offsets: [], change: 0, customer: who.customer, qrAmount: 0, qrParts: [], voucherUses: [] };
   }
-  if (total !== draft.clientTotal) {
+  if (total !== draft.clientTotal && !input.offline) {
     return fail('conflict', 'POS_PRICE_CHANGED', `Tổng máy tính ${draft.clientTotal} khác tổng máy chủ tính ${total} — tải lại giỏ`, { clientTotal: draft.clientTotal, total });
   }
 
