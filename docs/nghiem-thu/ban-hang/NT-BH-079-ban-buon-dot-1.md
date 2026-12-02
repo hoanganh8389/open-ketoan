@@ -97,7 +97,7 @@ Cửa hàng CN01. SUA79 Hộp, thuế R08, giá cửa hàng 100.000 (trước th
 
 | Ca | Mong đợi | Test |
 |---|---|---|
-| BH20 đơn Bán buôn SUA79 × 2 | Lưu `saleType = wholesale`; dòng giảm theo `KM79-SI` (giảm 10 % trên giá gồm thuế 2 × 108.000 = 21.600 → trước thuế 20.000); không áp `KM79-SO` | `apps/api/test/nt-bh-079-ban-buon-dot-1.test.ts` |
+| BH20 đơn Bán buôn SUA79 × 2 | Lưu `saleType = wholesale`; dòng giảm theo `KM79-SI` (giảm 10 % trên giá gồm thuế 2 × 108.000 = 21.600 → trước thuế 20.000); không áp `KM79-SO` | `apps/api/test/nt-bh-079-ban-buon-dot-1.test.ts` (đề xuất — tệp ở nhánh code) |
 | BH20 đơn Bán lẻ SUA79 × 2 | Không `saleType`; áp `KM79-SO` (loại đơn `so`, giảm 10.000 trước thuế), không áp `KM79-SI` | như trên |
 | Danh sách BH20 `saleType=wholesale` | Chỉ đơn bán buôn | như trên |
 | Copy đơn Bán buôn | Đơn mới `saleType = wholesale`, áp `KM79-SI` | như trên |
@@ -107,9 +107,9 @@ Cửa hàng CN01. SUA79 Hộp, thuế R08, giá cửa hàng 100.000 (trước th
 | Duyệt phiếu Bán lẻ | Không `reasonCode`; bút toán `reason_code = XBA`; Có 51111 = 200.000 | như trên |
 | Duyệt phiếu Bán buôn khi chưa khai lý do | Duyệt được, không `reasonCode` (lý do mặc định) | như trên |
 | Người dùng vai trò `accountant` ghi phiếu / đơn Bán buôn | Được (mặc định có quyền, chốt 02/12) | như trên |
-| Người dùng thiếu `phieu-ban:ban-buon` lập / sửa / đổi khỏi Bán buôn | 403 FORBIDDEN "Cần quyền Lập phiếu bán buôn"; Bán lẻ qua | `modules/phieu-ban/test/ban-buon.test.ts` (`checkWholesale`) |
-| THUE03 sổ ký hiệu bán buôn C26TBB, CN05 riêng C26TBN, CN01 không khai | Xuất: CN01 `invoiceSeriesWholesale = C26TBB` (`so`), CN05 `C26TBN` (`chi-nhanh`); sổ trống → bằng ký hiệu chung (`chung`) | `apps/api/test/nt-bh-079-ban-buon-dot-1.test.ts` + `modules/hoa-don-dien-tu` (hàm `effectiveFor`) |
-| Hàm: loại đơn gửi Core theo chứng từ × loại bán; kiểm điều kiện loại đơn của chương trình trên phiếu | | `modules/phieu-ban/test/ban-buon.test.ts` |
+| Người dùng thiếu `phieu-ban:ban-buon` lập / sửa / đổi khỏi Bán buôn | 403 FORBIDDEN "Cần quyền Lập phiếu bán buôn"; Bán lẻ qua | `modules/phieu-ban/test/ban-buon.test.ts` (`checkWholesale`) (đề xuất — tệp ở nhánh code) |
+| THUE03 sổ ký hiệu bán buôn C26TBB, CN05 riêng C26TBN, CN01 không khai | Xuất: CN01 `invoiceSeriesWholesale = C26TBB` (`so`), CN05 `C26TBN` (`chi-nhanh`); sổ trống → bằng ký hiệu chung (`chung`) | `apps/api/test/nt-bh-079-ban-buon-dot-1.test.ts` (đề xuất — tệp ở nhánh code) + `modules/hoa-don-dien-tu` (hàm `effectiveFor`) |
+| Hàm: loại đơn gửi Core theo chứng từ × loại bán; kiểm điều kiện loại đơn của chương trình trên phiếu | | `modules/phieu-ban/test/ban-buon.test.ts` (đề xuất — tệp ở nhánh code) |
 
 ## 6. Chọn tạm khi làm (chờ Hoàng xem)
 
@@ -140,7 +140,7 @@ Nhánh `feat/nt-bh-079-ban-buon-dot-1` (gộp `origin/main` 0b97f440 + `origin/d
 
 | Kiểm | Kết quả |
 |---|---|
-| `apps/api/test/nt-bh-079-ban-buon-dot-1.test.ts` | 9 / 9 đạt (số liệu §5: giảm 20.000 / 10.000, tổng 194.400, 403, ký hiệu C26TBB / C26TBN) |
+| `apps/api/test/nt-bh-079-ban-buon-dot-1.test.ts` (đề xuất — tệp ở nhánh code) | 9 / 9 đạt (số liệu §5: giảm 20.000 / 10.000, tổng 194.400, 403, ký hiệu C26TBB / C26TBN) |
 | Test API cũ của phiếu bán / đơn đặt hàng / THUE03 (015, 017, 023, 025, 026, 028, 030, 031, 032, 035, 041, 045, 046, 047, 048, 067) | 130 / 132 đạt; 2 đỏ **không do nhánh**: NT-BH-035 ca BH20 dòng dịch vụ (đỏ cả trên bản gốc chưa có thay đổi của nhánh — đơn sinh thêm dòng quà G1), NT-BH-026 ca voucher 50K (chập chờn: chạy riêng 2 lần đều đạt) |
 | vitest module | phieu-ban 36 / 36, hoa-don-dien-tu 2 / 2, pos 291 / 291 |
 | `npx bizcity module check phieu-ban` / `hoa-don-dien-tu` | ĐẠT / ĐẠT |
@@ -169,5 +169,5 @@ Nhánh repo khác (chỉ commit, chưa đẩy): `open-ketoan-bridge` `feat/nt-bh
 | # | Câu hỏi | Chốt | Cách làm |
 |---|---|---|---|
 | S1 | BH20 Bán lẻ gửi loại đơn gì | Giữ **"đơn đặt hàng" (`so`)** — chương trình chỉ tick "Hóa đơn bán lẻ" không áp cho BH20 | Không đổi code |
-| S2 | Quyền `phieu-ban:ban-buon` mặc định | **Thêm vai trò Kế toán** (chủ đơn vị, kế toán trưởng, kế toán) | Manifest `modules/phieu-ban/bizcity.module.json` + `bizcity.authz.json`; test API ca §2.5 đổi thành "Kế toán được"; ca 403 khoá ở `modules/phieu-ban/test/ban-buon.test.ts` |
+| S2 | Quyền `phieu-ban:ban-buon` mặc định | **Thêm vai trò Kế toán** (chủ đơn vị, kế toán trưởng, kế toán) | Manifest `modules/phieu-ban/bizcity.module.json` + `bizcity.authz.json`; test API ca §2.5 đổi thành "Kế toán được"; ca 403 khoá ở `modules/phieu-ban/test/ban-buon.test.ts` (đề xuất — tệp ở nhánh code) |
 | Giữ chỗ | `PhieuHangForm.tsx`, `modules/phieu-ban/api/order-service.ts` (dòng NT-DM-021) | kiennt đồng ý nhường, Hoàng xác nhận 02/12 | Ghi ở nhánh giữ chỗ docs/claim-nt-bh-079 (nhánh, chưa đẩy) |
