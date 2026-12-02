@@ -210,6 +210,7 @@ function main() {
     // (R-FLOW-1 / 3) và "đứng sau main" (R-FLOW-5); selfcheck so đỏ mới với origin/dev. Có ref nào khác `dev` (main, test, nhánh tính năng) → kiểm đủ như cũ (đóng góp)
     const choDev = dayChiVaoDev();
     if (choDev) console.log('   chỉ đẩy vào dev (máy thử): miễn giữ chỗ R-FLOW-1 / 3 và R-FLOW-5 "đứng sau main"; selfcheck so với origin/dev');
+    if (choDev) process.env.NHAN_VIEC_SO_VOI = 'origin/dev'; // DAY-DEV: R-FLOW-2 / 3 chỉ xét tệp nhánh đổi so với dev
     const k = run(process.execPath, ['scripts/nhan-viec.mjs', 'kiem'], { timeout: 120_000 });
     const kLines = k.out.split('\n').filter((l) => /✔|✘|▲/.test(l));
     // dòng tổng kết "✘ N chỗ chưa đạt" của nhan-viec đếm cả mục đã miễn → khi đẩy dev chỉ xét từng mục
