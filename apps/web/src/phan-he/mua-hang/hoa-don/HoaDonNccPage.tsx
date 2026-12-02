@@ -24,9 +24,14 @@ import { SOURCE_LABEL, STATE_LABEL, invoiceApi, type InvoiceFileRef, type Invoic
 import { XemTep } from '../dinh-kem/XemTep';
 import { TinhTrangCauNoi } from './TinhTrangCauNoi';
 import { MstNhanHoaDon } from './MstNhanHoaDon';
+import { HoaDonLienQuan } from './HoaDonLienQuan';
 
 const gdtOf = (r: InvoiceRow) => (r.data?.gdt ?? {}) as { tthai?: unknown; maTraCuu?: string; linkTraCuu?: string };
 const gdtStatusOf = (r: InvoiceRow) => GDT_STATUS[Number(gdtOf(r).tthai)];
+// [2026-12-02 04:20 PM Nguyễn Văn Thủy] MH22 — hoá đơn bị thay thế / bị huỷ trên cổng thuế chỉ để theo dõi: không vào đối soát phiếu nhập (đóng góp)
+const khongDung = (r: InvoiceRow) => [4, 6].includes(Number(gdtOf(r).tthai));
+const relatedOf = (r: InvoiceRow) => ((r.data?.related ?? null) as { kind?: string; series?: string; no?: string } | null);
+const GDT_CHIP = [1, 2, 3, 4, 5, 6] as const;
 
 export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) {
   const names = useNames();
@@ -44,13 +49,16 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
   const [mstNhan, setMstNhan] = useState(false);
   const [xmlOpen, setXmlOpen] = useState(false);
   const [xemTep, setXemTep] = useState<InvoiceFileRef | null>(null);
+  const [gdt, setGdt] = useState<number | null>(null);
+  const [lienQuan, setLienQuan] = useState<string | null>(null);
   const exportRef = useRef<(() => void) | null>(null);
   const pc = embedPartner ?? partner;
   const q = useQuery({ queryKey: ['mua-hang', 'invoices', pc, from, to], queryFn: () => invoiceApi.list({ partnerCode: pc || undefined, from: from || undefined, to: to || undefined }) });
   const scan = useQuery({ queryKey: ['mua-hang', 'invoice-scan-config'], staleTime: 300_000, queryFn: () => invoiceApi.scanConfig() });
   const all = q.data ?? [];
-  const rows = all.filter((r) => !state || r.state === state);
-  const count = (s: InvoiceState) => all.filter((r) => r.state === s).length;
+  const rows = all.filter((r) => (!state || (r.state === state && !khongDung(r))) && (gdt === null || Number(gdtOf(r).tthai) === gdt));
+  const count = (s: InvoiceState) => all.filter((r) => r.state === s && !khongDung(r)).length;
+  const countGdt = (t: number) => all.filter((r) => Number(gdtOf(r).tthai) === t).length;
   const columns: Column<InvoiceRow>[] = [
     { key: 'form', header: 'Mẫu số', type: 'code', width: 60 },
     { key: 'series', header: 'Ký hiệu', type: 'code', width: 90 },
@@ -69,12 +77,22 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
     { key: 'sellerTaxCode', header: 'MST người bán', type: 'code', width: 130 },
     { key: 'buyerTaxCode', header: 'MST người mua', type: 'code', width: 130 },
     { key: 'gdtStatus', header: 'Trên cổng thuế', width: 105, value: (r) => gdtStatusOf(r)?.label ?? '', render: (r) => { const s = gdtStatusOf(r); return s ? <span className={`badge ${s.warn ? 'badge-warn' : 'badge-gray'}`} title="Tình trạng hoá đơn trên cổng thuế, lấy lúc nhập">{s.label}</span> : ''; } },
+    { key: 'related', header: 'Liên quan', width: 190, value: (r) => { const x = relatedOf(r); return x?.no ? `${String(x.kind) === '2' || Number(gdtOf(r).tthai) === 3 ? 'Điều chỉnh cho' : 'Thay thế cho'} ${x.series ? `${x.series}-` : ''}${x.no}` : ''; },
+      render: (r) => {
+        const x = relatedOf(r);
+        const t = Number(gdtOf(r).tthai);
+        const chu = x?.no ? `${String(x.kind) === '2' || t === 3 ? 'Điều chỉnh cho' : 'Thay thế cho'} ${x.series ? `${x.series}-` : ''}${x.no}` : t === 4 ? 'Xem hoá đơn thay thế' : t === 5 ? 'Xem hoá đơn điều chỉnh' : '';
+        return chu ? <button type="button" data-view-ok className="btn btn-xs btn-ghost" title="Xem cả chuỗi hoá đơn gốc → thay thế / điều chỉnh" onClick={() => setLienQuan(r.id!)}>{chu}</button> : '';
+      } },
     { key: 'totalBeforeTax', header: 'Tiền hàng', type: 'money', width: 120 },
     { key: 'totalTax', header: 'Tiền thuế', type: 'money', width: 100 },
     { key: 'total', header: 'Tổng thanh toán', type: 'money', width: 130 },
     { key: 'lineCount', header: 'Số dòng', type: 'number', width: 70 },
     { key: 'unmatched', header: 'Chưa nhận diện', type: 'number', width: 90, render: (r) => (r.unmatched ? <span className="mh-bad">{r.unmatched}</span> : '') },
-    { key: 'state', header: 'Tình trạng', width: 160, value: (r) => STATE_LABEL[r.state][0], render: (r) => <span className={`badge ${STATE_LABEL[r.state][1]}`} title={r.issues.length ? r.issues.join('\n') : STATE_LABEL[r.state][2]}>{STATE_LABEL[r.state][0]}</span> },
+    { key: 'state', header: 'Tình trạng', width: 160, value: (r) => (khongDung(r) && r.state !== 'da_huy' ? 'Chỉ theo dõi' : STATE_LABEL[r.state][0]),
+      render: (r) => (khongDung(r) && r.state !== 'da_huy'
+        ? <span className="badge badge-gray" title="Hoá đơn bị thay thế / bị huỷ trên cổng thuế: không còn giá trị sử dụng, không lập phiếu nhập, không đối soát. Lưu để thống kê và truy vết">Chỉ theo dõi</span>
+        : <span className={`badge ${STATE_LABEL[r.state][1]}`} title={r.issues.length ? r.issues.join('\n') : STATE_LABEL[r.state][2]}>{STATE_LABEL[r.state][0]}</span>) },
     { key: 'issues', header: 'Chỗ lệch', width: 260, value: (r) => r.issues.join('; '), render: (r) => <span title={r.issues.join('\n')}>{r.issues.join('; ')}</span> },
     { key: 'receipts', header: 'Phiếu nhập', width: 180, value: (r) => r.receipts.map((x) => x.docNo).join(', '),
       render: (r) => <span>{r.receipts.map((x) => <a key={x.id} href={`/mua-hang/chung-tu?mo=${encodeURIComponent(x.id)}`} style={{ marginRight: 6 }} title={`${dmy(x.docDate)} · ${STATUS_LABEL[x.status as keyof typeof STATUS_LABEL] ?? x.status}`}>{x.docNo || '(nháp)'}</a>)}</span> },
@@ -108,6 +126,15 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
         </div>
         {!embedded && <TinhTrangCauNoi />}
         <div className="filters" style={{ paddingTop: 0 }}>{(['chua_nhan_dien', 'chua_co_phieu', 'lech', 'khop', 'da_huy'] as InvoiceState[]).map(chip)}</div>
+        <div className="filters" style={{ paddingTop: 0 }}>
+          <span className="muted" style={{ fontSize: 12.5 }} title="Đếm hoá đơn trong kỳ theo tình trạng trên cổng thuế. Bấm để lọc, bấm lại để bỏ lọc">Trên cổng thuế:</span>
+          {GDT_CHIP.map((t) => (
+            <button key={t} type="button" className={`btn btn-sm ${gdt === t ? 'btn-primary' : ''}`} onClick={() => setGdt(gdt === t ? null : t)}
+              title={t === 4 || t === 6 ? 'Lưu để theo dõi: không còn giá trị sử dụng, không lập phiếu nhập' : t === 2 || t === 3 ? 'Bấm cột Liên quan để xem hoá đơn gốc' : 'Lọc theo tình trạng này'}>
+              {GDT_STATUS[t]!.label} ({countGdt(t)})
+            </button>
+          ))}
+        </div>
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : (
           <DataGrid storageKey="mh-hoa-don-ncc-2" exportName="hoa-don-ncc" exportRef={exportRef} rows={rows} rowKey={(r) => r.id!} columns={columns} onRowDoubleClick={(r) => setOpen({ id: r.id })}
@@ -116,6 +143,7 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
       </div>
       {open && <HoaDonModal id={open.id} partnerCode={pc} lockPartner={embedded} onClose={() => setOpen(null)} onSaved={() => void q.refetch()} />}
       {importMode && <NhapHoaDon mode={importMode} partnerCode={pc} lockPartner={embedded} onClose={() => setImportMode(null)} onDone={() => void q.refetch()} />}
+      {lienQuan && <HoaDonLienQuan id={lienQuan} onOpen={(id) => { setLienQuan(null); setOpen({ id }); }} onClose={() => setLienQuan(null)} />}
       {xemTep && <XemTep file={xemTep as unknown as Attachment} onClose={() => setXemTep(null)} />}
       {xmlOpen && <NhapXmlHoaDon onClose={() => setXmlOpen(false)} onDone={() => void q.refetch()} />}
       {aliases && <BangNhanDien partnerCode={pc} onClose={() => setAliases(false)} />}

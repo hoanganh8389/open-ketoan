@@ -4,7 +4,7 @@
  * NHẬN HOÁ ĐƠN ĐIỆN TỬ XML: một tệp XML (tải tay trên màn MH22 hoặc cầu nối gửi lên) thành một hoá đơn NCC, kèm mọi tệp gốc để mở xem lại.
  *   Kiểm     đúng khuôn, đúng người mua (MST thuộc danh sách MST nhận hoá đơn — mst-nhan-hoa-don.ts)
  *   NCC      tìm theo MST người bán; chưa có thì tự tạo, mã = MST
- *   Trạng thái cơ quan thuế: bị thay thế / bị huỷ không nhập, tránh tính tiền hai lần
+ *   Trạng thái cơ quan thuế: bị thay thế / bị huỷ vẫn lưu để thống kê, truy vết; khoá sửa, không vào đối soát phiếu nhập (tránh tính hai lần)
  *   Trùng    không tạo lại, chỉ đính thêm tệp mới (PDF thường có sau XML)
  * Dòng nhận được mã nhưng chưa rõ ĐVT bên mình thì để chưa nhận diện, không đoán ĐVT: kế toán chọn ở MH22.
  */
@@ -130,10 +130,11 @@ export async function ingestInvoiceXml(trx: Db, tenantId: string, actor: string,
     const data = (typeof cur.data === 'string' ? JSON.parse(cur.data) : cur.data) as Record<string, unknown>;
     const note = gone && !cur.note.includes(goneNote) ? [cur.note, goneNote].filter(Boolean).join('. ').slice(0, 1000) : cur.note;
     await trx.updateTable('supplier_invoices').set({ note, data: JSON.stringify({ ...data, gdt: { ...(data.gdt as object | undefined), ...input.gdt } }), updated_at: new Date(), updated_by: actorName }).where('id', '=', invoiceId).execute();
-    if (gone) return { ...base, status: 'replaced_or_cancelled', message: `${goneNote}; bản đã nhập trước đó vẫn còn, cần kế toán xem lại`, invoiceId, partnerCode, attached };
+    // [2026-12-02 Nguyễn Văn Thủy] MH22 — đã có trên phần mềm: cập nhật tình trạng cổng thuế, không còn là "cần xem" ở cầu nối (đóng góp)
+    if (gone) return { ...base, status: 'duplicate', message: `${goneNote}: đã cập nhật tình trạng, hoá đơn không còn giá trị sử dụng`, invoiceId, partnerCode, attached };
     return { ...base, status: 'duplicate', message: attached ? `Đã có hoá đơn này, đính thêm ${attached} tệp` : 'Đã có hoá đơn này', invoiceId, partnerCode, attached };
   }
-  if (gone) return { ...base, status: 'replaced_or_cancelled', message: `${goneNote}: không nhập`, partnerCode };
+  // [2026-12-02 04:00 PM Nguyễn Văn Thủy] MH22 — hoá đơn bị thay thế / bị huỷ vẫn lưu để thống kê và truy vết; khoá sửa (NT-MH-038), không vào đối soát phiếu nhập (đóng góp)
 
   // Kế toán đã huỷ hoá đơn này thì không để lượt gửi tự động nhập lại; cần nhập lại thì gõ tay ở MH22.
   const cancelled = await trx.selectFrom('supplier_invoices').select('id').where('tenant_id', '=', tenantId).where('partner_code', '=', partnerCode).where('status', '=', 'cancelled')
@@ -148,6 +149,7 @@ export async function ingestInvoiceXml(trx: Db, tenantId: string, actor: string,
     tthai === 2 ? `Hoá đơn thay thế${related ? ` cho ${related}` : ''}` : '',
     tthai === 3 ? `Hoá đơn điều chỉnh${related ? ` cho ${related}` : ''}: kiểm tra lại số tiền` : '',
     tthai === 5 ? 'Hoá đơn này đã bị điều chỉnh bởi hoá đơn khác' : '',
+    gone ? `${goneNote}: lưu để theo dõi, không dùng lập phiếu nhập` : '',
     inv.currency.toUpperCase() !== 'VND' ? `Ngoại tệ ${inv.currency}: số tiền giữ nguyên theo hoá đơn` : '',
     ...inv.notices,
     ...inv.warnings,
@@ -162,5 +164,5 @@ export async function ingestInvoiceXml(trx: Db, tenantId: string, actor: string,
   const saved = await saveInvoice(trx, tenantId, actorName, parsedInput.data);
   const attached = await attachFiles(trx, tenantId, actorName, saved.id!, input);
   if (partner.created) await logEvents(tenantId, [{ event: 'partner_created_from_invoice', docNo: label, user: actorName, data: { partnerCode, name: p.sellerName } }]);
-  return { ...base, status: 'saved', message: partner.created ? `Đã nhập, tạo mới NCC ${partnerCode}` : 'Đã nhập', invoiceId: saved.id!, partnerCode, partnerCreated: partner.created, lines: saved.lines.length, unmatched: saved.lines.filter((l) => !l.sku).length, attached };
+  return { ...base, status: 'saved', message: `${gone ? `Đã lưu để theo dõi (${tthai === 4 ? 'bị thay thế' : 'bị huỷ'} trên cổng thuế)` : 'Đã nhập'}${partner.created ? `, tạo mới NCC ${partnerCode}` : ''}`, invoiceId: saved.id!, partnerCode, partnerCreated: partner.created, lines: saved.lines.length, unmatched: saved.lines.filter((l) => !l.sku).length, attached };
 }
