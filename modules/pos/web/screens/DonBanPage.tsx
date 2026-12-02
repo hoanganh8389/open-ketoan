@@ -5,6 +5,8 @@
 import { useState } from 'react';
 import { DataGrid, ErrorBox, KpiCards, Loading, PageHeader, errorText, useApi, useQuery, type GridColumn } from '@bizcity/ui-kit';
 import { Badge, DOC_STATUS, GiftBadge, M, ORDER_STATUS, RangeLayout, SideInput, time, usePage, useRange, vnd } from '../lib';
+// [2026-12-01 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-077: thẻ "Đơn mất mạng chờ duyệt" (đóng góp)
+import { DonMatMangChoDuyet } from './DonMatMangChoDuyet';
 
 type Line = { lineId: string; sku: string; name: string; isGift?: boolean; unitName: string; unitQty: number; unitPrice: number; amount: number; taxAmount: number; taxRate: number | null };
 // [2026-11-30 09:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: đơn giao máy bán — cột Giao hàng, lọc trạng thái giao, cảnh báo treo quá N ngày (đóng góp)
@@ -83,9 +85,20 @@ export function DonBanPage() {
   const q = usePage<Row[]>('orders', '/admin/orders', { ...r.applied, ...(staleOnly ? { delivery: 'stale' } : {}), pageSize: 500 });
   const stale = (q.data?.meta as { deliveryStale?: { days: number; count: number } } | undefined)?.deliveryStale;
   const sums = q.data?.meta?.sums ?? {};
+  // NT-BH-077: thẻ đơn mất mạng chờ duyệt — số đơn chờ (mọi ngày, mọi cửa hàng) hiện trên nhãn thẻ.
+  const [tab, setTab] = useState<'orders' | 'offline'>('orders');
+  const pending = (usePage<unknown[]>('offline-reviews', '/admin/offline-reviews', { status: 'pending_approval', pageSize: 1 }).data?.meta as { pending?: number } | undefined)?.pending ?? 0;
   return (
     <div>
       <PageHeader title="Đơn bán máy POS" code="BH13" subtitle="Đơn bán tại quầy của mọi cửa hàng — đối chiếu với chứng từ đã vào sổ. Đơn lập ở máy bán, màn này chỉ xem." />
+      <div className="tabs" role="tablist" style={{ margin: '8px 0' }}>
+        <button type="button" role="tab" className={`tab ${tab === 'orders' ? 'active' : ''}`} onClick={() => setTab('orders')}>Đơn bán</button>
+        <button type="button" role="tab" className={`tab ${tab === 'offline' ? 'active' : ''}`} onClick={() => setTab('offline')}
+          title="Đơn bán lúc mất mạng gửi bù bị lệch (khuyến mại bản cũ / tính lại khác, giá, tổng, lượt, kênh, tồn) — đã ghi sổ theo tiền đã thu, chờ quản lý duyệt">
+          Đơn mất mạng chờ duyệt{pending ? ` (${pending})` : ''}
+        </button>
+      </div>
+      {tab === 'offline' ? <DonMatMangChoDuyet /> : (
       <RangeLayout r={r} id="pos-don-ban" more={(
         <>
           <SideInput label="Mã phiếu / khách" value={r.draft.q ?? ''} onChange={(v) => r.setDraft({ ...r.draft, q: v })} placeholder="HD…, SĐT, tên khách" />
@@ -141,6 +154,7 @@ export function DonBanPage() {
           </>
         )}
       </RangeLayout>
+      )}
     </div>
   );
 }

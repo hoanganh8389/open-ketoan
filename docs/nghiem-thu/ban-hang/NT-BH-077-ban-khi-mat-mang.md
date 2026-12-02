@@ -4,7 +4,7 @@
 | | |
 |---|---|
 | Phân hệ | Bán hàng — module `pos`: máy bán React (chế độ dự phòng, khuyến mại, khách, số phiếu), máy chủ nhận đơn gửi bù, BH13 Đơn bán máy POS (thẻ **Đơn mất mạng chờ duyệt**) |
-| Mục được giao | Checklist dòng 35 "Bán được khi mất mạng" — báo cáo thử thật `docs123/docs/module-pos/109-KET-QUA-THU-MAT-MANG.md` (lỗi L1–L7) | (đề xuất — tệp ở nhánh code)
+| Mục được giao | Checklist dòng 35 "Bán được khi mất mạng" — báo cáo thử thật `docs123/docs/module-pos/109-KET-QUA-THU-MAT-MANG.md` (lỗi L1–L7) |
 | Ngày tạo | 01/12/2026 |
 | Trạng thái | **Đã chốt** — Võ Hoàng chốt 01/12/2026 (mục "Hoàng chốt 01/12/2026" của báo cáo 109, §4 dưới đây); chỗ chọn tạm khi làm ở §6 |
 | Căn cứ | Báo cáo 109; Core open-silk ADR-0003 (đồng bộ giao nhận: mã gói cố định, nội dung đóng băng, gửi lại cùng mã trả biên nhận cũ, khác nội dung thì cách ly, trạng thái đệm / chờ duyệt kèm lý do, biên nhận nghiệp vụ); luật tiền máy bán (sổ tay `00-DOC-TRUOC.md` §4: POS thu đủ, không nợ, không dư); NT-BH-021 / 025 / 064 / 067 (đơn mất mạng gửi bù được nhận, đánh dấu cho kế toán xem) |
@@ -95,7 +95,7 @@ Cửa hàng CN01. SUA77 Hộp 100.000 (R08). Chương trình `KM77` (`sale.promo
 
 | Ca | Mong đợi | Test |
 |---|---|---|
-| Đơn mất mạng SUA77 × 1, giảm 10.000 theo `KM77` bản 1 (băm bản 1), thu 90.000 | 201; `total = 90.000`; chứng từ `sale` ghi sổ (giảm 10.000 trên dòng); `offlineReview.outcome = pending_approval`, lý do `PROMO_VERSION_STALE` + `PROMO_MISMATCH` (tính lại 20.000); 1 dòng `offline_reviews` | `apps/api/test/nt-bh-077-ban-mat-mang.test.ts` | (đề xuất — tệp ở nhánh code)
+| Đơn mất mạng SUA77 × 1, giảm 10.000 theo `KM77` bản 1 (băm bản 1), thu 90.000 | 201; `total = 90.000`; chứng từ `sale` ghi sổ (giảm 10.000 trên dòng); `offlineReview.outcome = pending_approval`, lý do `PROMO_VERSION_STALE` + `PROMO_MISMATCH` (tính lại 20.000); 1 dòng `offline_reviews` | `apps/api/test/nt-bh-077-ban-mat-mang.test.ts` |
 | Cùng đơn, gửi lại cùng id + cùng nội dung | 201 `replayed`, cùng mã phiếu, vẫn 1 dòng đơn / 1 dòng chờ duyệt | như trên |
 | Cùng id, nội dung khác | 409 `POS_ORDER_ID_REUSED` | như trên |
 | Đơn mất mạng `KM77` bản 2 đúng (giảm 20.000, thu 80.000) | 201, `offlineReview.outcome = posted`, không dòng chờ duyệt | như trên |
@@ -105,7 +105,7 @@ Cửa hàng CN01. SUA77 Hộp 100.000 (R08). Chương trình `KM77` (`sale.promo
 | Đơn mất mạng `customer: {phone: '0909077077', name: ''}`, danh mục có khách KH077 SĐT 0909077077 | 201, đơn ghi khách KH077; (có module loyalty) điểm tích cho KH077 | như trên |
 | Đơn mất mạng `customer: {phone: '0909077078', name: ''}` chưa có khách | 201, khách "Khách 0909077078" | như trên |
 | Danh sách chờ duyệt; duyệt; duyệt lại | `GET …/admin/offline-reviews?status=pending` có đơn ca 1 kèm lý do; duyệt → `approved`, người duyệt, ghi chú; duyệt lại → cùng kết quả | như trên |
-| Hàm: lý do chờ duyệt, so bản chính sách, so kết quả tính lại theo chương trình, chia phần chênh tiền thu | | `modules/pos/test/ban-mat-mang.test.ts` | (đề xuất — tệp ở nhánh code)
+| Hàm: lý do chờ duyệt, so bản chính sách, so kết quả tính lại theo chương trình, chia phần chênh tiền thu | | `modules/pos/test/ban-mat-mang.test.ts` |
 | Máy bán: dựng đơn tạm từ đơn đã gửi (draft có giảm 10.000 + quà, bảng tính hiện tại không khuyến mại → đơn tạm 118.000); khoá giỏ khuyến mại không gồm giờ; dùng / bỏ kết quả lưu (quá 60 phút, khác ngày, bản khác bản chiếu); dải số (lấy số đầu, xin thêm khi < 20); bootstrap cùng ngày; 401 → xin vé mới | | `tgs_pos/react` vitest (`fallback.test.ts`, `offlinePromo.test.ts`, `codePool.test.ts` — gồm bootstrap lưu máy) |
 
 ## 6. Chọn tạm khi làm (chờ Hoàng xem)

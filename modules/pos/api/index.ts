@@ -87,6 +87,9 @@ import reportPromoCost from './actions/report-promo-cost.js';
 import reportGiftSettlement from './actions/report-gift-settlement.js';
 // [2026-11-30 03:33 PM Võ Hoàng] NGHIEM-THU — NT-BH-076: cảnh báo cửa hàng bất thường (BH26, quyền pos:report) (đóng góp)
 import reportStoreAlerts from './actions/report-store-alerts.js';
+// [2026-12-01 11:55 AM Võ Hoàng] NGHIEM-THU — NT-BH-077: đơn mất mạng chờ duyệt — danh sách, duyệt (đóng góp)
+import adminOfflineReviews from './actions/admin-offline-reviews.js';
+import offlineReviewApprove from './actions/offline-review-approve.js';
 
 export default defineModule({
   manifest,
@@ -105,6 +108,7 @@ export default defineModule({
     reportCustomers, reportCustomerDetail, reportCustomerItems,
     reportSalesLines, reportSalesSummary, reportCollections, reportByCategory, reportDaily,
     reportPromoCost, reportGiftSettlement, reportStoreAlerts,
+    adminOfflineReviews, offlineReviewApprove,
   ],
   subscribers: [phieuBanPromoUse],
 });

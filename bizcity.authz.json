@@ -1055,6 +1055,12 @@
       "module": "pos"
     },
     {
+      "key": "pos:offline-approve",
+      "label": "Duyệt đơn bán lúc mất mạng bị lệch (NT-BH-077: bản khuyến mại cũ, tính lại khác, giá / tổng khác, hết lượt, sai kênh, quá tồn) — xác nhận đã xem, chấp nhận số đã thu",
+      "risk": "high",
+      "module": "pos"
+    },
+    {
       "key": "pos:promo-approve",
       "label": "Duyệt / từ chối chương trình khuyến mại (BH18) — người lập không tự duyệt; duyệt xong màn phát hành vào sổ chính sách",
       "risk": "high",
@@ -2021,6 +2027,7 @@
         "pos:kenh-ban-lap",
         "pos:kenh-ban-sua",
         "pos:kenh-ban-xoa",
+        "pos:offline-approve",
         "pos:promo-approve",
         "pos:report",
         "pos:return-approve",
