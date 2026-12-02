@@ -12,23 +12,28 @@ import { errorText } from '@/lib/api';
 import { LOAI_VAN_BAN, a, aiApi, d, n, o, s, tepBase64, type KetQuaNhanDien, type SuaLai } from '@/lib/ai';
 import { useCayDonVi } from '@/lib/cayDonVi';
 import { useContractTypes } from '@/features/catalog/hop-dong/loaiHopDong';
-import { vnd, type ContractInput } from '../du-lieu';
+import { purchaseApi, vnd, type ContractInput } from '../du-lieu';
+import { api } from '@/lib/api';
 import { XemJson } from './ChiTietNhanDien';
 
 type Form = ContractInput & { code: string };
-export interface ApDungAi { patch: Partial<Form>; aiScan: { id: string; luc: string; ketQua: Record<string, unknown> }; tep: File[]; apVao: string[] }
+export interface ApDungAi { patch: Partial<Form>; aiScan: { id: string; luc: string; ketQua: Record<string, unknown> }; tep: File[]; apVao: string[]; /** Ô đã sửa so với AI đọc — tự lưu vào nhật ký làm dữ liệu huấn luyện. */ suaLai: SuaLai[] }
+const VAN_BAN_ROI = ['phu_luc', 'thong_bao_chuong_trinh', 'bao_gia', 'bien_ban'];
+/** Loại văn bản AI đọc → nhóm tệp ở Hồ sơ đính kèm. */
+const KIEU_TEP: Record<string, string> = { hop_dong: 'hop_dong', phu_luc: 'hop_dong', thong_bao_chuong_trinh: 'thong_bao', bao_gia: 'bao_gia', bien_ban: 'bien_ban' };
 
-export function NutNhanDienScan({ loaiHopDong, onApply }: { loaiHopDong: string; onApply: (x: ApDungAi) => void }) {
+/** onApply: điền vào form hợp đồng đang lập / sửa. ganVao: hợp đồng đang xem — chỉ gắn văn bản rời (phụ lục, thông báo) vào hợp đồng này. */
+export function NutNhanDienScan({ loaiHopDong, onApply, ganVao, onGan }: { loaiHopDong: string; onApply?: (x: ApDungAi) => void; ganVao?: string; onGan?: (hopDong: string, thongBao: string) => void }) {
   const [mo, setMo] = useState(false);
   return (
     <>
-      <button type="button" className="btn" title="Tải bản scan, ảnh hoặc PDF hợp đồng — AI đọc và điền sẵn, bạn xem lại trước khi Ghi" onClick={() => setMo(true)}><ScanText size={15} /> Nhận diện từ bản scan</button>
-      {mo && <NhanDienScan loaiHopDong={loaiHopDong} onClose={() => setMo(false)} onApply={(x) => { onApply(x); setMo(false); }} />}
+      <button type="button" className="btn" title={ganVao ? 'Tải phụ lục / thông báo chương trình / báo giá của hợp đồng này — AI đọc, gắn vào hợp đồng, lập bảng giá / chính sách từ đó' : 'Tải bản scan, ảnh hoặc PDF hợp đồng — AI đọc và điền sẵn, bạn xem lại trước khi Ghi'} onClick={() => setMo(true)}><ScanText size={15} /> {ganVao ? 'Gắn phụ lục / thông báo (scan)' : 'Nhận diện từ bản scan'}</button>
+      {mo && <NhanDienScan loaiHopDong={loaiHopDong} ganVao={ganVao} onClose={() => setMo(false)} onApply={onApply ? (x) => { onApply(x); setMo(false); } : undefined} onGan={(c, tb) => { setMo(false); onGan?.(c, tb); }} />}
     </>
   );
 }
 
-function NhanDienScan({ loaiHopDong, onClose, onApply }: { loaiHopDong: string; onClose: () => void; onApply: (x: ApDungAi) => void }) {
+function NhanDienScan({ loaiHopDong, onClose, onApply, ganVao, onGan }: { loaiHopDong: string; onClose: () => void; onApply?: (x: ApDungAi) => void; ganVao?: string; onGan: (hopDong: string, thongBao: string) => void }) {
   const tt = useQuery({ queryKey: ['ai', 'trang-thai'], queryFn: aiApi.trangThai, staleTime: 10_000 });
   const [tep, setTep] = useState<File[]>([]);
   const [ghiChu, setGhiChu] = useState('');
@@ -45,9 +50,9 @@ function NhanDienScan({ loaiHopDong, onClose, onApply }: { loaiHopDong: string; 
   const sanSang = tt.data?.batDat && tt.data.coKhoa;
   const quaCo = tt.data ? tongMb > tt.data.gioiHanMb : false;
 
-  if (run.data) return <XemLai kq={run.data} tep={tep} loaiDangLap={loaiHopDong} onClose={onClose} onApply={onApply} onLamLai={() => run.mutate(true)} dangLamLai={run.isPending} />;
+  if (run.data) return <XemLai kq={run.data} tep={tep} loaiDangLap={loaiHopDong} onClose={onClose} onApply={onApply} ganVao={ganVao} onGan={onGan} onLamLai={() => run.mutate(true)} dangLamLai={run.isPending} />;
   return (
-    <Modal title="Nhận diện hợp đồng từ bản scan" onClose={onClose}
+    <Modal title={ganVao ? `Gắn phụ lục / thông báo vào hợp đồng ${ganVao}` : 'Nhận diện hợp đồng từ bản scan'} onClose={onClose}
       footer={<>
         <button type="button" className="btn btn-primary" disabled={!tep.length || !sanSang || quaCo || run.isPending}
           title={!sanSang ? 'AI chưa bật / chưa có khoá — vào Hệ thống › Cấu hình AI' : !tep.length ? 'Chọn hoặc kéo thả ít nhất một tệp scan / ảnh / PDF' : quaCo ? `Tổng dung lượng vượt ${tt.data?.gioiHanMb} MB` : 'AI đọc tệp, trả về để bạn xem lại'}
@@ -97,9 +102,14 @@ const DONG: Dong[] = [
   { k: 'signerSeller', nhan: 'Người ký bên đối tác', kieu: 'chu', nguon: 'cac_ben[doi_tac].dai_dien' },
   { k: 'signerBuyer', nhan: 'Người ký bên công ty', kieu: 'chu', nguon: 'cac_ben[cong_ty_minh].dai_dien' },
   { k: 'deliveryPlace', nhan: 'Địa điểm giao hàng', kieu: 'chu', nguon: 'giao_hang.dia_diem' },
+  { k: 'freightBy', nhan: 'Chi phí vận chuyển', kieu: 'chu', nguon: 'giao_hang.ben_chiu_phi' },
+  { k: 'returnPct', nhan: 'Đổi trả tối đa %', kieu: 'pct', nguon: 'giao_hang.doi_tra.pct' },
+  { k: 'returnDays', nhan: 'Đổi trả trong (ngày)', kieu: 'so', nguon: 'giao_hang.doi_tra.ngay' },
+  { k: 'returnTerms', nhan: 'Điều kiện đổi trả', kieu: 'dai', nguon: 'giao_hang.doi_tra.mo_ta' },
   { k: 'note', nhan: 'Mô tả hợp đồng', kieu: 'dai', nguon: 'van_ban.tom_tat' },
 ];
 type GiaTri = string | number | boolean | null;
+const PHI_VC = { seller: 'Bên bán chịu', buyer: 'Bên mua chịu' } as const;
 const lay = (kq: Record<string, unknown>, p: string): unknown => p.split('.').reduce<unknown>((x, k) => o(x)[k], kq);
 const ky = (b: Record<string, unknown> | undefined) => { const dd = o(b?.dai_dien); return [s(dd.ho_ten), s(dd.chuc_vu)].filter(Boolean).join(' — '); };
 
@@ -116,10 +126,11 @@ function giaTriDau(kq: Record<string, unknown>): Record<string, GiaTri> {
     r[x.k] = x.kieu === 'ngay' ? d(v) : x.kieu === 'bool' ? (v === true ? true : v === false ? false : null) : x.kieu === 'chu' || x.kieu === 'dai' ? s(v) || null : n(v);
   }
   if (r.deposit === null) r.deposit = n(o(kq.gia_tri).ky_quy);
+  r.freightBy = ({ ben_ban: PHI_VC.seller, ben_mua: PHI_VC.buyer } as Record<string, string>)[String(r.freightBy ?? '')] ?? null;
   return r;
 }
 
-function XemLai({ kq: res, tep, loaiDangLap, onClose, onApply, onLamLai, dangLamLai }: { kq: KetQuaNhanDien; tep: File[]; loaiDangLap: string; onClose: () => void; onApply: (x: ApDungAi) => void; onLamLai: () => void; dangLamLai: boolean }) {
+function XemLai({ kq: res, tep, loaiDangLap, onClose, onApply, ganVao, onGan, onLamLai, dangLamLai }: { kq: KetQuaNhanDien; tep: File[]; loaiDangLap: string; onClose: () => void; onApply?: (x: ApDungAi) => void; ganVao?: string; onGan: (hopDong: string, thongBao: string) => void; onLamLai: () => void; dangLamLai: boolean }) {
   const kq = res.ketQua;
   const vb = o(kq.van_ban);
   const loaiHd = useContractTypes();
@@ -139,13 +150,34 @@ function XemLai({ kq: res, tep, loaiDangLap, onClose, onApply, onLamLai, dangLam
   const [rieng, setRieng] = useState<Record<string, string>>(() => Object.fromEntries((loaiHd.byCode.get(res.goiY.loaiHopDong || loaiDangLap)?.flags.fields ?? []).map((f) => [f,
     s(trKhac[f]) || (/địa điểm/i.test(f) ? s(tsThue.dia_chi) : /diện tích/i.test(f) ? s(tsThue.dien_tich_thue_m2 ?? tsThue.dien_tich_gcn_m2) : '')])));
   const [mauHoc, setMauHoc] = useState(false);
+  const [taoNcc, setTaoNcc] = useState(false);
+  // Văn bản rời (phụ lục, thông báo chương trình, báo giá) → gắn vào hợp đồng gốc; đoán hợp đồng theo số hợp đồng gốc ghi trên văn bản, rồi theo đối tác.
+  const laRoi = Boolean(ganVao) || VAN_BAN_ROI.includes(s(vb.loai));
+  const hdTheoDt = useQuery({ queryKey: ['mua-hang', 'contracts', doiTac || '*'], enabled: laRoi && !ganVao, queryFn: () => purchaseApi.contracts(doiTac || undefined) });
+  const soGoc = s(o(vb.hop_dong_goc).so).replace(/\s+/g, '');
+  const dsGan = (hdTheoDt.data ?? []).filter((x) => x.status !== 'cancelled' && x.status !== 'liquidated' && (!doiTac || x.partnerCode === doiTac));
+  const [hdGan, setHdGan] = useState(ganVao ?? '');
+  useEffect(() => { if (ganVao || hdGan || !dsGan.length) return; const k = dsGan.find((x) => soGoc && x.code === soGoc) ?? (dsGan.length === 1 ? dsGan[0] : undefined); if (k) setHdGan(k.code); }, [dsGan.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const gan = useMutation({
+    mutationFn: async () => {
+      const kqGan = await aiApi.gan(res.id, hdGan);
+      const ten = LOAI_VAN_BAN[s(vb.loai)] ?? 'Văn bản';
+      const loi: string[] = [];
+      for (const f of tep) { try { await purchaseApi.addAttachment({ ownerType: 'contract', ownerId: hdGan, kind: KIEU_TEP[s(vb.loai)] ?? 'khac', fileName: f.name, mime: f.type, dataBase64: await tepBase64(f), note: `${ten}${s(vb.so) ? ` số ${s(vb.so)}` : ''} — nhận diện bằng AI` }); } catch (e) { loi.push(`${f.name}: ${errorText(e)}`); } }
+      return [`Đã gắn ${ten.toLowerCase()} vào hợp đồng ${hdGan}${loi.length < tep.length ? ', tệp scan đã vào hồ sơ đính kèm' : ''}.`,
+        kqGan.phuLuc ? `Đã lập phụ lục nháp ${kqGan.phuLuc.so} (${kqGan.phuLuc.soThayDoi} thay đổi) — xem ở Lịch sử điều chỉnh rồi Gửi duyệt.` : kqGan.phuLucLoi ? `Chưa lập phụ lục: ${kqGan.phuLucLoi}.` : '',
+        loi.length ? `Chưa đính kèm được: ${loi.join('; ')}.` : ''].filter(Boolean).join(' ');
+    },
+    onSuccess: (tb) => onGan(hdGan, tb),
+  });
   const [xemJson, setXemJson] = useState(false);
   const canhBao = a(kq.canh_bao);
   const ghiTay = a(kq.ghi_tay);
   const tin = o(kq.do_tin_cay);
   const trang = o(kq.nguon_trang);
   const suaLai: SuaLai[] = DONG.filter((x) => String(gt[x.k] ?? '') !== String(goc[x.k] ?? '')).map((x) => ({ truong: x.nhan, aiDoc: String(goc[x.k] ?? ''), dungLa: String(gt[x.k] ?? '') }));
-  if ((res.goiY.loaiHopDong || '') !== loai && loai) suaLai.push({ truong: 'Loại hợp đồng', aiDoc: res.goiY.loaiHopDong || '(không rõ)', dungLa: loai });
+  // chỉ tính là sửa khi AI có đề xuất loại và người dùng chọn khác (loại lấy mặc định theo form đang mở không phải sửa)
+  if (onApply && res.goiY.loaiHopDong && res.goiY.loaiHopDong !== loai && loai) suaLai.push({ truong: 'Loại hợp đồng', aiDoc: res.goiY.loaiHopDong || '(không rõ)', dungLa: loai });
   if (res.goiY.doiTac && (res.goiY.doiTac.khop?.code ?? '') !== doiTac && doiTac) suaLai.push({ truong: 'Đối tác', aiDoc: res.goiY.doiTac.ten, dungLa: doiTac });
 
   const dem = (k: string) => a(kq[k]).length;
@@ -159,7 +191,7 @@ function XemLai({ kq: res, tep, loaiDangLap, onClose, onApply, onLamLai, dangLam
   const apDung = () => {
     const patch: Partial<Form> = {};
     const apVao: string[] = [];
-    for (const x of DONG) if (chon[x.k]) { (patch as Record<string, unknown>)[x.k] = gt[x.k]; apVao.push(x.k); }
+    for (const x of DONG) if (chon[x.k]) { (patch as Record<string, unknown>)[x.k] = x.k === 'freightBy' ? (/mua/i.test(String(gt[x.k] ?? '')) ? 'buyer' : /bán|ban/i.test(String(gt[x.k] ?? '')) ? 'seller' : '') : gt[x.k]; apVao.push(x.k); }
     // Giá trị lưu CHƯA THUẾ (chuẩn chung): văn bản ghi gồm thuế → quy về chưa thuế theo thuế suất.
     if (chon.value && typeof patch.value === 'number' && gt.pricesIncludeVat === true && typeof gt.vatRate === 'number' && gt.vatRate > 0) patch.value = Math.round(patch.value / (1 + gt.vatRate / 100));
     if (patch.penaltyPct !== undefined && typeof patch.penaltyPct === 'number' && patch.penaltyPct > 8) delete patch.penaltyPct;
@@ -169,7 +201,7 @@ function XemLai({ kq: res, tep, loaiDangLap, onClose, onApply, onLamLai, dangLam
     if (layDk && dieuKhoan.length) { patch.otherTerms = dieuKhoan.slice(0, 50).map((t) => ({ title: [s(t.so), s(t.tieu_de)].filter(Boolean).join(' — ').slice(0, 200) || 'Điều khoản', content: s(t.tom_tat).slice(0, 2000) })); apVao.push('otherTerms'); }
     const cs = Object.fromEntries(Object.entries(rieng).filter(([, v]) => v.trim()).map(([k2, v]) => [k2, v.trim().slice(0, 500)]));
     if (Object.keys(cs).length) { patch.custom = cs; apVao.push('custom'); }
-    onApply({ patch, aiScan: { id: res.id, luc: res.luc, ketQua: kq }, tep, apVao });
+    onApply?.({ patch, aiScan: { id: res.id, luc: res.luc, ketQua: kq }, tep, apVao, suaLai });
   };
 
   const o_ = (x: Dong) => {
@@ -187,7 +219,8 @@ function XemLai({ kq: res, tep, loaiDangLap, onClose, onApply, onLamLai, dangLam
   return (
     <Modal wide title={`Kết quả nhận diện — ${LOAI_VAN_BAN[s(vb.loai)] ?? 'Văn bản'}`} onClose={onClose}
       footer={<>
-        <button type="button" className="btn btn-primary" onClick={apDung} title="Điền các ô đã tích vào hợp đồng (chưa Ghi) — chi tiết đầy đủ giữ kèm hợp đồng">Điền vào hợp đồng</button>
+        {laRoi && <button type="button" className={`btn${onApply ? '' : ' btn-primary'}`} disabled={!hdGan || gan.isPending} title={!hdGan ? 'Chọn hợp đồng gốc ở khung Gắn vào hợp đồng gốc' : `Gắn văn bản vào hợp đồng ${hdGan}, đính kèm tệp scan — rồi lập bảng giá / chính sách từ đó`} onClick={() => gan.mutate()}>{gan.isPending ? 'Đang gắn…' : `Gắn vào hợp đồng${hdGan ? ` ${hdGan}` : ''}`}</button>}
+        {onApply && <button type="button" className="btn btn-primary" onClick={apDung} title="Điền các ô đã tích vào hợp đồng (chưa Ghi) — chi tiết đầy đủ giữ kèm hợp đồng">Điền vào hợp đồng</button>}
         <button type="button" className="btn" disabled={!suaLai.length} title={suaLai.length ? `Lưu ${suaLai.length} chỗ bạn đã sửa để lần sau AI đọc đúng` : 'Sửa một ô trong bảng thì lưu được thành mẫu học'} onClick={() => setMauHoc(true)}>Lưu thành mẫu học{suaLai.length ? ` (${suaLai.length})` : ''}</button>
         <button type="button" className="btn" onClick={() => setXemJson(true)}>Xem JSON</button>
         <button type="button" className="btn" onClick={onClose}>Đóng</button>
@@ -209,29 +242,39 @@ function XemLai({ kq: res, tep, loaiDangLap, onClose, onApply, onLamLai, dangLam
           {ghiTay.length > 0 && <div className="nd-cb"><AlertTriangle size={14} /> Có {ghiTay.length} chỗ viết tay: {ghiTay.slice(0, 4).map((g) => `${n(g.trang) ? `tr.${n(g.trang)} ` : ''}"${s(g.noi_dung).slice(0, 60)}"`).join('; ')}{ghiTay.length > 4 ? '…' : ''} — đối chiếu bản gốc.</div>}
         </div>}
 
+        {laRoi && <section className="nd-khoi nd-gan">
+          <h4 className="mh-h4">Gắn vào hợp đồng gốc</h4>
+          {ganVao ? <div>Văn bản gắn vào hợp đồng <b className="mono">{ganVao}</b>. Gắn xong, lập bảng giá / chính sách nháp từ văn bản này ở thẻ Giá và chính sách.</div> : <>
+            <div className="muted" style={{ fontSize: 12.5, marginBottom: 6 }}>Đây là {(LOAI_VAN_BAN[s(vb.loai)] ?? 'văn bản').toLowerCase()}{soGoc ? <> của hợp đồng số <b>{soGoc}</b></> : ''}{s(o(vb.hop_dong_goc).ngay_ky) ? ` ký ${s(o(vb.hop_dong_goc).ngay_ky)}` : ''} — gắn vào hợp đồng gốc thay vì lập hợp đồng mới.</div>
+            <div className="nd-o"><label>Hợp đồng gốc</label>
+              <select className="select input" value={hdGan} onChange={(e) => setHdGan(e.target.value)}><option value="">— chọn hợp đồng{doiTac ? ` của ${doiTac}` : ''} —</option>{dsGan.map((x) => <option key={x.code} value={x.code}>{x.code} — {x.name} · {x.statusText}</option>)}</select></div>
+            {!dsGan.length && !hdTheoDt.isLoading && <div className="mh-warn" style={{ fontSize: 12 }}>{doiTac ? `Đối tác ${doiTac} chưa có hợp đồng đang dùng — lập hợp đồng trước, hoặc bấm Điền vào hợp đồng để lập từ văn bản này.` : 'Chọn đối tác để lọc hợp đồng.'}</div>}</>}
+          <ErrorBox error={gan.error ? errorText(gan.error) : null} />
+        </section>}
         <div className="nd-luoi">
           <section className="nd-khoi">
-            <h4 className="mh-h4">Loại hợp đồng, đối tác, đơn vị ký</h4>
-            <div className="nd-o"><label>Loại hợp đồng</label>
-              <select className="select input" value={loai} onChange={(e) => setLoai(e.target.value)}><option value="">— chọn —</option>{loaiHd.active.map((t) => <option key={t.code} value={t.code}>{t.flags.ma} · {t.name}</option>)}</select></div>
+            <h4 className="mh-h4">{onApply ? 'Loại hợp đồng, đối tác, đơn vị ký' : 'Đối tác'}</h4>
+            {onApply && <div className="nd-o"><label>Loại hợp đồng</label>
+              <select className="select input" value={loai} onChange={(e) => setLoai(e.target.value)}><option value="">— chọn —</option>{loaiHd.active.map((t) => <option key={t.code} value={t.code}>{t.flags.ma} · {t.name}</option>)}</select></div>}
             <div className="nd-o"><label>Đối tác</label>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <PartnerPicker value={doiTac} onChange={setDoiTac} placeholder="Chọn đối tác trong danh mục" />
                 {dt && <div className="muted" style={{ fontSize: 12, marginTop: 3 }}>AI đọc: <b>{dt.ten || '—'}</b>{dt.mst ? ` · MST ${dt.mst}` : ''}
-                  {dt.khop ? <span className="nd-ok"> · khớp {dt.khop.code} theo {dt.khop.theo === 'mst' ? 'MST' : 'tên'}</span> : dt.ungVien.length ? <> · gần giống: {dt.ungVien.map((u) => <button key={u.code} type="button" className="btn btn-xs" onClick={() => setDoiTac(u.code)}>{u.code} {u.name}</button>)}</> : <span className="mh-warn"> · chưa có trong danh mục — thêm ở Danh mục khách hàng / NCC rồi chọn</span>}</div>}
+                  {dt.khop ? <span className="nd-ok"> · khớp {dt.khop.code} theo {dt.khop.theo === 'mst' ? 'MST' : 'tên'}</span> : dt.ungVien.length ? <> · gần giống: {dt.ungVien.map((u) => <button key={u.code} type="button" className="btn btn-xs" onClick={() => setDoiTac(u.code)}>{u.code} {u.name}</button>)}</> : <span className="mh-warn"> · chưa có trong danh mục</span>}</div>}
+                {dt && !doiTac && <button type="button" className="btn btn-xs" style={{ marginTop: 4 }} title="Tạo đối tác mới, điền sẵn tên, MST, địa chỉ, tài khoản, người đại diện từ văn bản" onClick={() => setTaoNcc(true)}>+ Tạo đối tác từ bản scan</button>}
               </div></div>
-            <div className="nd-o"><label>Đơn vị ký</label>
+            {onApply && <><div className="nd-o"><label>Đơn vị ký</label>
               <div style={{ flex: 1 }}>
                 <select className="select input" value={donViKy} onChange={(e) => setDonViKy(e.target.value)}><option value="">Công ty</option>{cay.list.filter((u) => u.isActive).map((u) => <option key={u.code} value={u.code}>{'  '.repeat(u.depth)}{u.code} — {u.name}</option>)}</select>
                 {res.goiY.donViKy && <div className="muted" style={{ fontSize: 12, marginTop: 3 }}>AI đọc: {res.goiY.donViKy.ten}{res.goiY.donViKy.mst ? ` · MST ${res.goiY.donViKy.mst}` : ''}{res.goiY.donViKy.khop ? <span className="nd-ok"> · khớp {res.goiY.donViKy.khop.code}</span> : null}</div>}
-              </div></div>
-            {truongRieng.length > 0 && <>
+              </div></div></>}
+            {onApply && truongRieng.length > 0 && <>
               <h4 className="mh-h4" style={{ marginTop: 10 }}>Thông tin riêng — {loaiV?.name}</h4>
               {truongRieng.map((f) => <div key={f} className="nd-o"><label>{f}</label><input className="input" value={rieng[f] ?? ''} onChange={(e) => setRieng((x) => ({ ...x, [f]: e.target.value }))} /></div>)}
             </>}
           </section>
 
-          <section className="nd-khoi">
+          {onApply && <section className="nd-khoi">
             <h4 className="mh-h4">Thông tin hợp đồng <span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>— tích ô cần điền, sửa trực tiếp nếu AI đọc sai</span></h4>
             <table className="mh-mini nd-bang">
               <tbody>
@@ -247,23 +290,26 @@ function XemLai({ kq: res, tep, loaiDangLap, onClose, onApply, onLamLai, dangLam
             </table>
             {gt.pricesIncludeVat === true && typeof gt.value === 'number' && <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>Văn bản ghi giá gồm thuế: giá trị lưu quy về chưa thuế {typeof gt.vatRate === 'number' && gt.vatRate > 0 ? `≈ ${vnd(Math.round(gt.value / (1 + gt.vatRate / 100)))}` : '(nhập thuế suất để quy đổi)'}.</div>}
             {typeof gt.penaltyPct === 'number' && gt.penaltyPct > 8 && <div className="mh-warn" style={{ fontSize: 12 }}>Phạt {gt.penaltyPct}% vượt mức tối đa 8% (Điều 301 Luật Thương mại) — không điền ô này, giữ ở chi tiết.</div>}
-          </section>
+          </section>}
         </div>
 
-        {dieuKhoan.length > 0 && <section className="nd-khoi" style={{ marginTop: 10 }}>
+        {onApply && dieuKhoan.length > 0 && <section className="nd-khoi" style={{ marginTop: 10 }}>
           <label className="checkbox"><input type="checkbox" checked={layDk} onChange={(e) => setLayDk(e.target.checked)} /> <b>Điền {dieuKhoan.length} điều khoản</b> vào Điều khoản bổ sung</label>
           <details><summary className="muted" style={{ fontSize: 12.5 }}>Xem các điều</summary>
             <ol className="nd-dk">{dieuKhoan.map((t, i) => <li key={i}><b>{[s(t.so), s(t.tieu_de)].filter(Boolean).join(' — ')}</b>: {s(t.tom_tat)}</li>)}</ol></details>
         </section>}
 
         <section className="nd-khoi" style={{ marginTop: 10 }}>
-          <h4 className="mh-h4">Giữ kèm hợp đồng (Chi tiết nhận diện)</h4>
+          <h4 className="mh-h4">{onApply ? 'Giữ kèm hợp đồng (Chi tiết nhận diện)' : 'Nội dung đọc được — giữ kèm hợp đồng gốc'}</h4>
           <div className="nd-chip">{giuKem.filter(([, v]) => v).map(([t, v]) => <span key={t} className="badge badge-gray">{t}{typeof v === 'number' ? ` ${v}` : ''}</span>)}
             {dem('bang_gia') > 0 && <span className="badge badge-ok" title="Dòng bảng giá khớp được mã hàng trong danh mục (theo mã / mã vạch / tên)">khớp mã {maKhop}/{dem('bang_gia')}</span>}</div>
-          <GoiY style={{ marginTop: 6 }}>Toàn bộ nội dung đọc được (bảng giá, chính sách, chương trình, lịch thanh toán, ghi tay…) lưu kèm hợp đồng khi Ghi, xem ở thẻ Thông tin hợp đồng; tệp scan đính kèm vào hồ sơ hợp đồng.</GoiY>
+          <GoiY style={{ marginTop: 6 }}>{onApply
+            ? 'Toàn bộ nội dung đọc được (bảng giá, chính sách, chương trình, lịch thanh toán, ghi tay…) lưu kèm hợp đồng khi Ghi, xem ở thẻ Thông tin hợp đồng; tệp scan đính kèm vào hồ sơ hợp đồng.'
+            : 'Gắn xong: tệp scan vào Hồ sơ đính kèm; lập bảng giá / chính sách nháp từ văn bản này ở thẻ Giá và chính sách. Phụ lục của hợp đồng đang hiệu lực được lập sẵn thành phụ lục nháp chờ gửi duyệt.'}</GoiY>
         </section>
       </div>
       {mauHoc && <LuuMauHoc kq={kq} suaLai={suaLai} doiTac={doiTac} onClose={() => setMauHoc(false)} />}
+      {taoNcc && <TaoDoiTac kq={kq} loai={loai} onClose={() => setTaoNcc(false)} onDone={(code) => { setTaoNcc(false); setDoiTac(code); }} />}
       {xemJson && <Modal wide title="JSON nhận diện" onClose={() => setXemJson(false)} footer={<button type="button" className="btn" onClick={() => setXemJson(false)}>Đóng</button>}><div style={{ gridColumn: '1 / -1' }}><XemJson v={kq} /></div></Modal>}
     </Modal>
   );
@@ -294,6 +340,32 @@ function LuuMauHoc({ kq, suaLai, doiTac, onClose }: { kq: Record<string, unknown
           <tbody>{suaLai.map((x, i) => <tr key={i}><td>{x.truong}</td><td className="muted">{x.aiDoc || '—'}</td><td><b>{x.dungLa || '—'}</b></td></tr>)}</tbody></table>
         <ErrorBox error={luu.error ? errorText(luu.error) : null} />
         {xong && <div className="alert alert-ok" style={{ marginTop: 8 }}>{xong}</div>}
+      </div>
+    </Modal>
+  );
+}
+
+// [2026-12-02 03:00 PM Nguyễn Văn Thủy] HD — tài liệu 32 GĐ2: TẠO ĐỐI TÁC TỪ BẢN SCAN — điền sẵn từ bên đối tác AI đọc được; mã gợi ý theo dãy mã (next-code); MST trùng thì máy chủ chặn như form thường (đóng góp)
+function TaoDoiTac({ kq, loai, onClose, onDone }: { kq: Record<string, unknown>; loai: string; onClose: () => void; onDone: (code: string) => void }) {
+  const loaiHd = useContractTypes();
+  const nhom = loaiHd.byCode.get(loai)?.flags.partnerKind;
+  const b = a(kq.cac_ben).find((x) => x.phia === 'doi_tac') ?? {};
+  const dd = o(b.dai_dien); const tk = a(b.tai_khoan)[0] ?? {};
+  const [f, setF] = useState({ code: '', kind: nhom === 'customer' ? 'customer' : 'supplier', name: s(b.ten), taxCode: s(b.mst) || s(b.ma_so_chi_nhanh), address: s(b.dia_chi), phone: s(b.dien_thoai), email: s(b.email), fax: s(b.fax),
+    contactName: s(dd.ho_ten), position: s(dd.chuc_vu), bankAccountNo: s(tk.so_tk), bankName: s(tk.ngan_hang), bankAccountHolder: s(tk.chu_tk) });
+  const ma = useQuery({ queryKey: ['partners', 'next-code', f.kind, f.taxCode], queryFn: () => api.get<{ code: string }>('/api/v1/partners/next-code', { kind: f.kind, ...(f.taxCode ? { taxCode: f.taxCode } : {}) }) });
+  useEffect(() => { if (ma.data?.code && !f.code) setF((x) => ({ ...x, code: ma.data!.code })); }, [ma.data]); // eslint-disable-line react-hooks/exhaustive-deps
+  const tao = useMutation({ mutationFn: () => api.post('/api/v1/partners', Object.fromEntries(Object.entries(f).filter(([, v]) => v !== ''))), onSuccess: () => onDone(f.code) });
+  const o_ = (k: keyof typeof f, nhan: string) => <div className="nd-o" key={k}><label>{nhan}</label><input className="input" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></div>;
+  return (
+    <Modal title="Tạo đối tác từ bản scan" onClose={onClose} footer={<>
+      <button type="button" className="btn btn-primary" disabled={!f.code.trim() || !f.name.trim() || tao.isPending} title={!f.code.trim() ? 'Nhập mã đối tác' : !f.name.trim() ? 'Nhập tên' : undefined} onClick={() => tao.mutate()}>Ghi</button>
+      <button type="button" className="btn" onClick={onClose}>Đóng</button></>}>
+      <div style={{ gridColumn: '1 / -1' }}>
+        <div className="nd-o"><label>Loại</label><select className="select input" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value, code: '' })}><option value="supplier">Nhà cung cấp</option><option value="customer">Khách hàng</option></select></div>
+        {o_('code', 'Mã đối tác')}{o_('name', 'Tên')}{o_('taxCode', 'Mã số thuế')}{o_('address', 'Địa chỉ')}{o_('phone', 'Điện thoại')}{o_('email', 'Email')}{o_('fax', 'Fax')}
+        {o_('contactName', 'Người đại diện')}{o_('position', 'Chức vụ')}{o_('bankAccountNo', 'Số tài khoản')}{o_('bankName', 'Ngân hàng')}{o_('bankAccountHolder', 'Chủ tài khoản')}
+        <ErrorBox error={tao.error ? errorText(tao.error) : null} />
       </div>
     </Modal>
   );

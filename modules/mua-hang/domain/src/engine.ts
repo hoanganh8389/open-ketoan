@@ -261,7 +261,7 @@ export const RULE_HINT: Record<PolicyKind, string> = {
   payment_term: '{ "basis": "invoice_date", "days": 10, "workingDays": true }',
   supply_target: '{ "period": "2026-10", "branches": { "CN-ND": 600000000, "CN-PT": 700000000 } }',
   lot_tracking: '{ "required": true }',
-  gift_budget: '{ "program": "TGS-TRI-AN", "amount": 10000000 }',
+  gift_budget: '{ "program": "TRI-AN-2026", "amount": 10000000 }',
 };
 
 /** Chính sách còn áp cho phiếu: bỏ các chính sách người dùng đã bỏ tích trên phiếu (doc.skipPolicies). */

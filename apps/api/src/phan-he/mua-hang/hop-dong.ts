@@ -195,6 +195,7 @@ export async function contractDetail(trx: Db, tenantId: string, code: string, ct
   return {
     contract: c,
     aiScan: ex?.aiScan && typeof ex.aiScan === 'object' ? (ex.aiScan as { id: string; luc: string; ketQua: Record<string, unknown> }) : null,
+    aiPhuLuc: Array.isArray((ex as { aiPhuLuc?: unknown } | undefined)?.aiPhuLuc) ? ((ex as { aiPhuLuc: unknown[] }).aiPhuLuc as { id: string; luc: string; ganLuc: string; ganBoi: string; loai: string; tieuDe: string; so: string; ketQua: Record<string, unknown> }[]) : [],
     items: c.skus.map((s) => ({ sku: s, name: names.get(s)?.name ?? '', brandCode: names.get(s)?.brand_code ?? '' })),
     prices: prices.map((p) => ({ ...p, name: names.get(p.sku)?.name ?? '' })),
     policies: ctx.policies.filter((p) => p.scope.contractCode === code),

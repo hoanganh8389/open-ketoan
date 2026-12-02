@@ -21,7 +21,8 @@ import { GoiY } from '@/components/GoiY';
 import { BaoCaoTab } from './BaoCaoTab';
 import { NutNhanDienScan, type ApDungAi } from './NhanDienScan';
 import { ChiTietNhanDien } from './ChiTietNhanDien';
-import { aiApi } from '@/lib/ai';
+import { LOAI_VAN_BAN, aiApi, tepBase64, type VanBanGan } from '@/lib/ai';
+import { LapTuScan } from './LapTuScan';
 import { ScanText } from 'lucide-react';
 import { DanhSachDonViCay } from '@/components/ChonDonViCay';
 import { ChipLoc } from '@/components/ChipLoc';
@@ -289,11 +290,11 @@ function ChiTietHopDong() {
       if (choAi) {
         const loiTep: string[] = [];
         for (const f of choAi.tep) {
-          try { await purchaseApi.addAttachment({ ownerType: 'contract', ownerId: so.trim(), kind: 'hop_dong', fileName: f.name, mime: f.type, dataBase64: await new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).replace(/^data:[^,]*,/, '')); r.onerror = () => rej(r.error); r.readAsDataURL(f); }), note: 'Bản scan đã nhận diện bằng AI' }); }
+          try { await purchaseApi.addAttachment({ ownerType: 'contract', ownerId: so.trim(), kind: 'hop_dong', fileName: f.name, mime: f.type, dataBase64: await tepBase64(f), note: 'Bản scan hợp đồng — nhận diện bằng AI' }); }
           catch (e) { loiTep.push(`${f.name}: ${errorText(e)}`); }
         }
         // nuot-loi: chỉ là dòng ghi nhận ở lịch sử nhận diện — hợp đồng đã ghi xong, không chặn người dùng vì dòng này
-        await aiApi.apDung(choAi.aiScan.id, so.trim(), choAi.apVao).catch(() => undefined);
+        await aiApi.apDung(choAi.aiScan.id, so.trim(), choAi.apVao, choAi.suaLai).catch(() => undefined);
         setChoAi(null);
         if (loiTep.length) setBao(`Đã ghi hợp đồng; chưa đính kèm được: ${loiTep.join('; ')} — đính kèm lại ở Hồ sơ đính kèm.`);
       }
@@ -343,6 +344,8 @@ function ChiTietHopDong() {
           : <button className="btn btn-primary" title={dieuChinh ? 'Hợp đồng đã duyệt: sửa trên form, Ghi thì phần điều khoản thay đổi thành phụ lục (hiệu lực từ ngày, lý do, duyệt)' : 'Sửa hợp đồng'} onClick={() => { setEditing(true); if (xemPhu[the]) setThe('hop-dong'); }}>{dieuChinh ? 'Điều chỉnh' : 'Sửa'}</button>)}
         {/* [2026-11-30 07:30 AM Nguyễn Văn Thủy] không menu ⋯: việc khác hiện thành nút có chữ (lịch sử điều chỉnh đã ở ngay trang thông tin) (đóng góp) */}
         {tt.sua && (isNew || editing) && <NutNhanDienScan loaiHopDong={v.type} onApply={(x) => { set(x.patch); setChoAi(x); setThe('hop-dong'); setBao(`Đã điền ${x.apVao.length} mục từ bản scan — xem lại từng ô rồi bấm Ghi. Chi tiết đầy đủ và tệp scan lưu kèm khi Ghi.`); }} />}
+        {!isNew && !editing && tt.sua && c && c.status !== 'cancelled' && c.status !== 'liquidated' && <NutNhanDienScan loaiHopDong={v.type} ganVao={code}
+          onGan={(_hd, tb) => { setBao(tb); setThe('hop-dong'); void qc.invalidateQueries({ queryKey: ['mua-hang', 'contract'] }); void qc.invalidateQueries({ queryKey: ['mua-hang', 'contracts'] }); }} />}
         {!isNew && !editing && <>
           {tt.sua && <button type="button" className="btn" title="Hợp đồng mới chép thông tin, hàng hoá, điều khoản (giá, chính sách, tệp không chép)" onClick={() => navigate(hopDongNhanBanPath(code, base))}>Nhân bản</button>}
           {tt.sua && c?.status === 'active' && <button type="button" className="btn" onClick={() => setThanhLy(true)}>Thanh lý</button>}
@@ -376,7 +379,7 @@ function ChiTietHopDong() {
               <div className="hd-grid"><BranchMultiSelect label="Đơn vị được thực hiện hợp đồng" value={v.branchCodes.join(',')} onChange={(x) => set({ branchCodes: x ? x.split(',') : [] })} branches={branchList} /></div>
             </>}
           </fieldset>
-          {xem && c && <XemThongTin c={c} v={v} laMua={laMua} coDoiTra={laMua} coSuaPl={Boolean(tt.sua)} coDuyetPl={Boolean(tt.duyet)} ai={det.data?.aiScan ?? null} />}
+          {xem && c && <XemThongTin c={c} v={v} laMua={laMua} coDoiTra={laMua} coSuaPl={Boolean(tt.sua)} coDuyetPl={Boolean(tt.duyet)} ai={det.data?.aiScan ?? null} phuLuc={det.data?.aiPhuLuc ?? []} coKy={Boolean(co?.hasSchedule)} coLap={Boolean(tt.sua)} />}
           {the === 'hop-dong' && !xem && laMua && <>
             <h4 className="mh-h4" style={{ marginTop: 14 }}>Điều khoản hợp đồng</h4>
             {c && !isNew ? <CongNoDieuKhoan partnerCode={c.partnerCode} contractCode={code} start={c.startDate ?? undefined} end={c.endDate ?? undefined} readOnly={c.status === 'liquidated' || !tt.sua} gon />
@@ -402,6 +405,11 @@ function ChiTietHopDong() {
             </details>
           </fieldset>}
           {the === 'hop-dong' && !xem && !isNew && <div style={{ marginTop: 14 }}><h4 className="mh-h4">Hồ sơ đính kèm</h4><TepDinhKem ownerType="contract" ownerId={code} defaultKind="hop_dong" simple /></div>}
+          {/* [2026-12-02 05:30 PM Nguyễn Văn Thủy] tài liệu 32 GĐ2: ghi hợp đồng từ bản scan xong là sang thẻ Giá — lập bảng giá / chính sách / kỳ ngay tại đây (đóng góp) */}
+          {the === 'gia' && c && tt.sua && !editing && <div style={{ marginTop: 10 }}>
+            {det.data?.aiScan && <LapTuScan c={c} nguon={{ id: det.data.aiScan.id, ketQua: det.data.aiScan.ketQua, nhan: 'bản scan hợp đồng' }} coKy={Boolean(co?.hasSchedule)} />}
+            {(det.data?.aiPhuLuc ?? []).map((p) => <LapTuScan key={p.id} c={c} nguon={{ id: p.id, ketQua: p.ketQua, nhan: `${(LOAI_VAN_BAN[p.loai] ?? 'văn bản').toLowerCase()}${p.so ? ` ${p.so}` : ''}` }} coKy={Boolean(co?.hasSchedule)} />)}
+          </div>}
           {the === 'gia' && c && laMua && <div style={{ marginTop: 14 }}><GiaVaChinhSach dau={co?.hasItems ? <HangHoaTomTat v={v} set={set} editing={editing} /> : undefined} partnerCode={c.partnerCode} contractCode={code} gomThue={c.pricesIncludeVat} brands={c.brandCodes} skus={c.skus} start={c.startDate ?? undefined} end={c.endDate ?? undefined} readOnly={c.status === 'liquidated'} /></div>}
           {the === 'gia' && c && co?.hasSchedule && <div style={{ marginTop: 14 }}><KyThanhToan code={code} value={c.value} readOnly={c.status === 'liquidated' || !tt.sua} co={{ hasAcceptance: co?.hasAcceptance, hasReconcile: co?.hasReconcile, hasDeposit: co?.hasDeposit, group: co?.group }} hd={{ partnerCode: c.partnerCode, partnerName: c.partnerName, deposit: c.deposit, startDate: c.startDate, custom: c.custom }} /></div>}
           {the === 'chi-nhanh' && c && (co?.hasApplications
@@ -431,7 +439,7 @@ function ChiTietHopDong() {
 /** Điều khoản chuẩn (khai ở một nơi): hiện ở nhóm Điều khoản hợp đồng, không lặp ở Điều khoản bổ sung. */
 const DK_CHUAN = ['Địa điểm giao hàng', 'Chi phí vận chuyển', 'Lãi chậm thanh toán', 'Phạt vi phạm'];
 /** Thẻ Thông tin hợp đồng — chế độ xem (ảnh mẫu): Thông tin chung · Điều khoản hợp đồng · Điều khoản bổ sung · Hồ sơ đính kèm. */
-function XemThongTin({ c, v, laMua, coDoiTra, coSuaPl, coDuyetPl, ai }: { c: ContractRow; v: ContractInput; laMua: boolean; coDoiTra: boolean; coSuaPl: boolean; coDuyetPl: boolean; ai: { id: string; luc: string; ketQua: Record<string, unknown> } | null }) {
+function XemThongTin({ c, v, laMua, coDoiTra, coSuaPl, coDuyetPl, ai, phuLuc, coKy, coLap }: { c: ContractRow; v: ContractInput; laMua: boolean; coDoiTra: boolean; coSuaPl: boolean; coDuyetPl: boolean; ai: { id: string; luc: string; ketQua: Record<string, unknown> } | null; phuLuc: VanBanGan[]; coKy: boolean; coLap: boolean }) {
   const { data: mh } = useMuaHang();
   const loaiHd = useContractTypes();
   const loaiV = loaiHd.byCode.get(c.type);
@@ -484,7 +492,18 @@ function XemThongTin({ c, v, laMua, coDoiTra, coSuaPl, coDuyetPl, ai }: { c: Con
           {bs.length ? <XemCot dong={bs.map((t) => [t.title, <span key={t.title} style={{ whiteSpace: 'pre-wrap' }}>{t.content}</span>] as DongXem)} /> : <div className="muted" style={{ fontSize: 12.5 }}>Không có.</div>}
         </XemNhom>
         <XemNhom icon={<Paperclip size={16} />} tieuDe="Hồ sơ đính kèm"><TepDinhKem ownerType="contract" ownerId={c.code} defaultKind="hop_dong" simple /></XemNhom>
-        {ai && <XemNhom icon={<ScanText size={16} />} tieuDe="Chi tiết nhận diện từ bản scan"><ChiTietNhanDien ai={ai} /></XemNhom>}
+        {ai && <XemNhom icon={<ScanText size={16} />} tieuDe="Chi tiết nhận diện từ bản scan">
+          {coLap && <LapTuScan c={c} nguon={{ id: ai.id, ketQua: ai.ketQua, nhan: 'bản scan hợp đồng' }} coKy={coKy} />}
+          <ChiTietNhanDien ai={ai} /></XemNhom>}
+        {phuLuc.length > 0 && <XemNhom icon={<ScanText size={16} />} tieuDe={`Văn bản gắn kèm (${phuLuc.length})`}>
+          {phuLuc.map((p) => <details key={p.id} className="hd-nhom" open={phuLuc.length === 1}>
+            <summary className="mh-h4">{LOAI_VAN_BAN[p.loai] ?? 'Văn bản'}{p.so ? ` số ${p.so}` : ''}{p.tieuDe ? ` — ${p.tieuDe}` : ''}
+              <span className="muted" style={{ fontWeight: 400 }}> · gắn {new Date(p.ganLuc).toLocaleDateString('vi-VN')} bởi {p.ganBoi}{p.phuLuc ? ` · đã lập phụ lục nháp ${p.phuLuc.so}` : ''}</span></summary>
+            {p.phuLucLoi && <div className="muted" style={{ fontSize: 12 }}>Không tự lập phụ lục: {p.phuLucLoi}</div>}
+            {coLap && <LapTuScan c={c} nguon={{ id: p.id, ketQua: p.ketQua, nhan: (LOAI_VAN_BAN[p.loai] ?? 'văn bản').toLowerCase() }} coKy={coKy} />}
+            <ChiTietNhanDien ai={{ id: p.id, luc: p.luc, ketQua: p.ketQua }} />
+          </details>)}
+        </XemNhom>}
       </div>
     </div>
   );

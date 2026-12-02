@@ -160,4 +160,50 @@ describe('AI nhận diện hợp đồng (qua API)', () => {
     const sau = (await call(t, 'GET', '/api/v1/ai/nhat-ky?trangThai=xong')).body.data.find((x: { id: string }) => x.id === id);
     expect(sau.apDung[0].hopDong).toBe('HD-AI-01');
   });
+
+  // [2026-12-02 04:45 PM Nguyễn Văn Thủy] HD — tài liệu 32 GĐ2: gắn văn bản rời vào hợp đồng gốc, phụ lục scan → phụ lục nháp thật (sổ chứng từ), gợi ý mẫu học từ ô đã sửa (đóng góp)
+  it('ô sửa khi áp dụng → gợi ý mẫu học theo MST × loại văn bản (mẫu cùng phạm vi đã có thì báo để cập nhật)', async () => {
+    const ls = (await call(t, 'GET', '/api/v1/ai/nhat-ky?trangThai=xong')).body.data;
+    const r = await call(t, 'POST', `/api/v1/ai/nhat-ky/${encodeURIComponent(ls[0].id)}/ap-dung`, { hopDong: 'HD-AI-01', apVao: ['value'], suaLai: [{ truong: 'Giá trị hợp đồng', aiDoc: '66000000', dungLa: '61111111' }] });
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    const g = (await call(t, 'GET', '/api/v1/ai/mau-hoc/goi-y')).body.data;
+    const x = g.find((v: { mst: string }) => v.mst === '0108613019');
+    expect(x).toMatchObject({ loaiVanBan: 'phu_luc', lan: 1 });
+    expect(x.suaLai[0].dungLa).toBe('61111111');
+    expect(x.mauCo).toBeTruthy();
+  });
+
+  it('gắn phụ lục vào hợp đồng NHÁP: gắn được, không lập phụ lục (nêu lý do); gắn lại bị chặn; hiện ở chi tiết hợp đồng', async () => {
+    const id = (await call(t, 'GET', '/api/v1/ai/nhat-ky?trangThai=xong')).body.data[0].id;
+    const r = await call(t, 'POST', '/api/v1/ai/hop-dong/gan', { id, hopDong: 'HD-AI-01' });
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.data.phuLuc).toBeNull();
+    expect(r.body.data.phuLucLoi).toContain('chưa hiệu lực');
+    expect((await call(t, 'POST', '/api/v1/ai/hop-dong/gan', { id, hopDong: 'HD-AI-01' })).status).toBe(409);
+    const d = (await call(t, 'GET', '/api/v1/purchase/contracts/detail?code=HD-AI-01')).body.data;
+    expect(d.aiPhuLuc.length).toBe(1);
+    expect(d.aiPhuLuc[0]).toMatchObject({ loai: 'phu_luc', so: 'HD-AI-01' });
+    expect(d.aiScan.id).toBeTruthy(); // JSON hợp đồng gốc không bị ghi đè
+    expect((await call(t, 'PUT', '/api/v1/purchase/contracts', { code: 'HD-AI-01', isNew: false, contract: { partnerCode: 'NCC-AI', status: 'draft', name: 'Sửa sau khi gắn' } })).status).toBe(200);
+    expect((await call(t, 'GET', '/api/v1/purchase/contracts/detail?code=HD-AI-01')).body.data.aiPhuLuc.length).toBe(1); // sửa hợp đồng không mất văn bản đã gắn
+  });
+
+  it('gắn phụ lục vào hợp đồng ĐANG HIỆU LỰC: tự lập phụ lục nháp (giá trị quy chưa thuế), vào sổ chứng từ', async () => {
+    expect((await call(t, 'PUT', '/api/v1/purchase/contracts', { code: 'HD-AI-02', isNew: true, contract: { partnerCode: 'NCC-AI', status: 'active', signedDate: '2026-01-01', startDate: '2026-01-01', value: 1000 } })).status).toBe(200);
+    const id = (await call(t, 'GET', '/api/v1/ai/nhat-ky?trangThai=xong')).body.data[0].id;
+    const r = await call(t, 'POST', '/api/v1/ai/hop-dong/gan', { id, hopDong: 'HD-AI-02' });
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.data.phuLuc).toMatchObject({ so: 'PL-01' });
+    const pl = (await call(t, 'GET', '/api/v1/purchase/contracts/appendices?code=HD-AI-02')).body.data;
+    const ds = Array.isArray(pl) ? pl : pl.rows ?? pl.appendices;
+    expect(ds[0].status).toBe('draft');
+    expect(ds[0].changes.find((c: { field: string }) => c.field === 'value').new).toBe(61111111);
+    expect(ds[0].reason).toContain('nhận diện từ bản scan');
+    const tid = (await db.selectFrom('tenants').select('id').where('code', '=', t.tenantCode).executeTakeFirstOrThrow()).id;
+    const n = await db.transaction().execute(async (trx) => {
+      await sql`SELECT set_config('bizcity.tenant_id', ${String(tid)}, true)`.execute(trx);
+      return (await sql<{ n: string }>`SELECT COUNT(*) AS n FROM business_documents WHERE tenant_id = ${tid} AND doc_type = 'contract.appendix'`.execute(trx)).rows[0]!.n;
+    });
+    expect(Number(n)).toBe(1);
+  });
 });

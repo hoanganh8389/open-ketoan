@@ -198,7 +198,7 @@ export type ContractInput = Pick<ContractRow, 'type' | 'name' | 'partnerCode' | 
   freightBy: '' | 'seller' | 'buyer'; penaltyPct?: number | null; lateInterestPct?: number | null; liquidatedDate?: string | null;
   /** JSON nhận diện từ bản scan (tài liệu 32). */ aiScan?: { id: string; luc: string; ketQua: Record<string, unknown> } | null;
 };
-export interface ContractDetail { contract: ContractRow; aiScan?: { id: string; luc: string; ketQua: Record<string, unknown> } | null; items: { sku: string; name: string; brandCode: string }[]; prices: (SupplierProduct & { name: string })[]; policies: Policy[]; documents: StoredDoc[] }
+export interface ContractDetail { contract: ContractRow; aiScan?: { id: string; luc: string; ketQua: Record<string, unknown> } | null; aiPhuLuc?: import('@/lib/ai').VanBanGan[]; items: { sku: string; name: string; brandCode: string }[]; prices: (SupplierProduct & { name: string })[]; policies: Policy[]; documents: StoredDoc[] }
 export interface ContractDebtRow { contractCode: string; contractName: string; partnerCode: string; partnerName: string; openDebit: number; openCredit: number; debit: number; credit: number; closeDebit: number; closeCredit: number }
 export interface ContractDebtLine { contractCode: string; contractName: string; partnerCode: string; partnerName: string; date: string; docNo: string; docType: string; description: string; account: string; debit: number; credit: number; balance: number }
 /** Hợp đồng gợi ý cho phiếu: đang hiệu lực ở ngày phiếu, áp cho chi nhánh của phiếu (không chọn chi nhánh = mọi chi nhánh). */

@@ -492,3 +492,7 @@ tr.mh-me td { font-weight: 600; }
 .nd-json-bang { font-size: 12px; }
 .nd-json-bang td { vertical-align: top; }
 .nd-chi-tiet .hd-nhom { margin-bottom: 4px; }
+
+/* [2026-12-02 04:30 PM Nguyễn Văn Thủy] HD — tài liệu 32 GĐ2: hàng nút lập từ bản scan, khung gắn văn bản rời vào hợp đồng gốc (đóng góp) */
+.lap-scan { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 2px 0 10px; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 6px; background: var(--surface-2, #f7f9fc); font-size: 12.5px; }
+.nd-gan { border-left: 3px solid var(--base, #2f6fe4); background: var(--surface-2, #f7f9fc); }

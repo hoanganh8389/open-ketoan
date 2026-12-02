@@ -11,8 +11,10 @@ import type { Db } from '../../../db/client.js';
 import { Errors } from '../../../core/errors.js';
 import { layKetNoi } from './cau-hinh.js';
 import { MIME_DOC_DUOC, goiAi, layJson, type KetQuaAi, type TepGui } from './nha-cung-cap.js';
-import { KHUNG, cauLenhHeThong, cheCaNhan, chu, chuanHoa, mstChuan, noiDungLuot, type BoiCanh, type LoaiChoAi } from './khung-hop-dong.js';
+import { KHUNG, cauLenhHeThong, cheCaNhan, chu, chuanHoa, mstChuan, noiDungLuot, so, type BoiCanh, type LoaiChoAi } from './khung-hop-dong.js';
 import { demDung, dsMauHoc, khopKetQua, phamViChu } from './mau-hoc.js';
+import { writeContractExtra } from '../hop-dong.js';
+import { APPENDIX_FIELDS, saveAppendix, type AppendixInput } from '../phu-luc-hop-dong.js';
 
 export const LUONG = 'ai-nhan-dien';
 
@@ -48,6 +50,8 @@ export interface DongNhatKy {
   nhaCungCap?: string; moHinh?: string; tokenVao?: number; tokenRa?: number; ms?: number; lanGoi?: number;
   ketQua?: J; goiY?: GoiYHeThong; mauHoc?: string[]; loi?: string;
   ref?: string; hopDong?: string; apVao?: string[];
+  /** Ô người dùng đã sửa so với AI đọc (dữ liệu huấn luyện — gom thành gợi ý mẫu học). */
+  suaLai?: { truong: string; aiDoc: string; dungLa: string }[];
 }
 
 const dauThang = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); };
@@ -195,10 +199,10 @@ export async function nhanDienHopDong(trx: Db, tenantId: string, actor: { id: st
 }
 
 /** Ghi nhận kết quả đã được áp vào hợp đồng nào (sau khi người dùng Ghi hợp đồng). */
-export async function ghiApDung(tenantId: string, actor: { id: string; name: string }, id: string, hopDong: string, apVao: string[]) {
+export async function ghiApDung(tenantId: string, actor: { id: string; name: string }, id: string, hopDong: string, apVao: string[], suaLai: { truong: string; aiDoc: string; dungLa: string }[] = []) {
   const ds = await readRunLog<DongNhatKy>(LUONG, { tenantId, since: new Date(Date.now() - 183 * 86_400_000) });
   if (!ds.some((r) => r.id === id && r.data.loai === 'nhan-dien')) throw Errors.notFound(`lượt nhận diện ${id}`);
-  await appendRunLog<DongNhatKy>(LUONG, tenantId, { loai: 'ap-dung', nguoi: actor.name, nguoiId: actor.id, ref: id, hopDong, apVao });
+  await appendRunLog<DongNhatKy>(LUONG, tenantId, { loai: 'ap-dung', nguoi: actor.name, nguoiId: actor.id, ref: id, hopDong, apVao, ...(suaLai.length ? { suaLai } : {}) });
   return { ok: true };
 }
 
@@ -231,4 +235,100 @@ export async function chiTiet(trx: Db, tenantId: string, id: string) {
   if (!r) throw Errors.notFound(`lượt nhận diện ${id}`);
   const goiY = r.data.ketQua ? await goiYHeThong(trx, tenantId, r.data.ketQua) : null;
   return { id: r.id, luc: r.at, ...r.data, goiY, khung: KHUNG };
+}
+
+// [2026-12-02 03:00 PM Nguyễn Văn Thủy] HD — tài liệu 32 GĐ2: GẮN VĂN BẢN RỜI (phụ lục, thông báo chương trình, báo giá) vào hợp đồng gốc — lưu ở extra.aiPhuLuc
+// của hợp đồng (tối đa 30 văn bản), không đổi điều khoản đã duyệt (đổi điều khoản vẫn qua phụ lục có duyệt); ghi nhận vào nhật ký nhận diện (đóng góp)
+export interface VanBanGan { id: string; luc: string; ganLuc: string; ganBoi: string; loai: string; tieuDe: string; so: string; ketQua: J; /** Phụ lục nháp tự lập từ văn bản (bảng contract_appendices → sổ chứng từ). */ phuLuc?: { id: string; so: string; soThayDoi: number } | null; phuLucLoi?: string }
+
+// [2026-12-02 04:00 PM Nguyễn Văn Thủy] HD — tài liệu 32 GĐ2: PHỤ LỤC SCAN → PHỤ LỤC NHÁP THẬT — đối chiếu nội dung AI đọc với hợp đồng đang hiệu lực,
+// chỉ lấy trường khác giá trị hiện có, ghi bằng saveAppendix (đi sổ chứng từ qua trigger 0188, duyệt như phụ lục lập tay) (đóng góp)
+const soDuong = (v: unknown) => { const x = so(v); return x != null && x > 0 ? x : null; };
+export function thayDoiTuPhuLuc(kq: J, hd: J): AppendixInput['changes'] {
+  const hl = (kq.hieu_luc ?? {}) as J; const gt = (kq.gia_tri ?? {}) as J; const tt = (kq.thanh_toan ?? {}) as J;
+  const gh = (kq.giao_hang ?? {}) as J; const dt = (gh.doi_tra ?? {}) as J; const ct = (kq.che_tai ?? {}) as J;
+  const tong = soDuong(gt.tong); const ts = so(gt.thue_suat) ?? 0;
+  const ung: Record<string, unknown> = {
+    endDate: /^\d{4}-\d{2}-\d{2}$/.test(chu(hl.den)) ? chu(hl.den) : null,
+    value: tong == null ? null : Math.round(gt.gom_thue === true && ts > 0 ? tong / (1 + ts / 100) : tong),
+    paymentTermDays: soDuong(tt.han_ngay), deposit: soDuong(gt.dat_coc), deliveryPlace: chu(gh.dia_diem) || null,
+    returnPct: soDuong(dt.pct), returnDays: soDuong(dt.ngay), penaltyPct: soDuong(ct.phat_pct), lateInterestPct: soDuong(ct.lai_cham_tra_pct_nam),
+  };
+  const out: AppendixInput['changes'] = [];
+  for (const [field, v] of Object.entries(ung)) {
+    if (v == null || !APPENDIX_FIELDS[field]) continue;
+    const max = APPENDIX_FIELDS[field]!.max;
+    if (typeof v === 'number' && max !== undefined && v > max) continue;
+    if (String(hd[field] ?? '') === String(v)) continue;
+    out.push({ field, value: v as string | number });
+  }
+  const dk = ((kq.dieu_khoan ?? []) as J[]).map((d) => ({ title: [chu(d.so), chu(d.tieu_de)].filter(Boolean).join('. ').slice(0, 200), content: chu(d.tom_tat).slice(0, 2000) })).filter((d) => d.title && d.content);
+  if (dk.length) {
+    const cu = (Array.isArray(hd.otherTerms) ? hd.otherTerms : []) as { title: string; content: string }[];
+    const moi = dk.filter((d) => !cu.some((c) => c.title === d.title && c.content === d.content));
+    if (moi.length) out.push({ field: 'otherTerms', value: [...cu, ...moi].slice(0, 100) });
+  }
+  return out.slice(0, 30);
+}
+function loaiPhuLuc(changes: AppendixInput['changes']): AppendixInput['kind'] {
+  const f = new Set(changes.map((c) => c.field));
+  if ([...f].every((x) => x === 'endDate')) return 'thoi-han';
+  if ([...f].every((x) => x === 'value' || x === 'deposit')) return 'gia-tri';
+  if ([...f].every((x) => x === 'paymentTermDays' || x === 'lateInterestPct')) return 'thanh-toan';
+  return 'dieu-khoan';
+}
+export async function ganVaoHopDong(trx: Db, tenantId: string, actor: { id: string; name: string }, id: string, hopDong: string) {
+  const r = (await readRunLog<DongNhatKy>(LUONG, { tenantId })).find((x) => x.id === id && x.data.loai === 'nhan-dien' && x.data.trangThai === 'xong');
+  if (!r?.data.ketQua) throw Errors.notFound(`lượt nhận diện ${id}`);
+  const c = await trx.selectFrom('dimensions').select(['extra', 'name']).where('tenant_id', '=', tenantId).where('kind', '=', 'contract').where('code', '=', hopDong).executeTakeFirst();
+  if (!c) throw Errors.notFound(`hợp đồng ${hopDong}`);
+  const x = (c.extra ?? {}) as J;
+  if (x.status === 'cancelled' || x.status === 'liquidated') throw Errors.conflict(`Hợp đồng ${hopDong} đã huỷ / thanh lý — không gắn thêm văn bản`);
+  const ds = (Array.isArray(x.aiPhuLuc) ? x.aiPhuLuc : []) as VanBanGan[];
+  if (ds.some((d) => d.id === id)) throw Errors.conflict(`Văn bản này đã gắn vào hợp đồng ${hopDong}`);
+  if (ds.length >= 30) throw Errors.validation(`Hợp đồng ${hopDong} đã gắn 30 văn bản — tối đa 30`);
+  const vb = (r.data.ketQua.van_ban ?? {}) as J;
+  const moi: VanBanGan = { id, luc: r.at, ganLuc: new Date().toISOString(), ganBoi: actor.name, loai: chu(vb.loai), tieuDe: chu(vb.tieu_de), so: chu(vb.so), ketQua: r.data.ketQua, phuLuc: null };
+  // Phụ lục gắn vào hợp đồng đang hiệu lực → tự lập phụ lục nháp với các trường thay đổi (không đủ điều kiện thì vẫn gắn, ghi lý do)
+  if (moi.loai === 'phu_luc') {
+    const changes = thayDoiTuPhuLuc(r.data.ketQua, { ...x, name: c.name ?? '' });
+    if ((x.status ?? 'active') !== 'active') moi.phuLucLoi = 'Hợp đồng chưa hiệu lực — sửa thẳng hợp đồng theo nội dung phụ lục';
+    else if (!changes.length) moi.phuLucLoi = 'Không thấy nội dung khác hợp đồng để lập phụ lục';
+    else {
+      const hl = (r.data.ketQua.hieu_luc ?? {}) as J; const ngay = [chu(hl.tu), chu(vb.ngay_ky)].find((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)) ?? new Date().toISOString().slice(0, 10);
+      const ly = `Theo ${moi.tieuDe || 'phụ lục'}${moi.so ? ` số ${moi.so}` : ''}${chu(vb.ngay_ky) ? ` ký ${chu(vb.ngay_ky)}` : ''} (nhận diện từ bản scan)`.slice(0, 1000);
+      try {
+        const pl = await saveAppendix(trx, tenantId, actor, { contractCode: hopDong, kind: loaiPhuLuc(changes), effectiveDate: ngay, changes, reason: ly });
+        moi.phuLuc = { id: pl.id, so: String((pl as { appendixNo?: string }).appendixNo ?? ''), soThayDoi: changes.length };
+      } catch (e) { moi.phuLucLoi = e instanceof Error ? e.message : String(e); }
+    }
+  }
+  if (JSON.stringify(moi).length > 400_000) throw Errors.validation('Kết quả nhận diện quá lớn để gắn (tối đa 400 KB)');
+  await writeContractExtra(trx, tenantId, hopDong, { ...x, aiPhuLuc: [...ds, moi], updatedAt: new Date().toISOString(), updatedBy: actor.name });
+  await appendRunLog<DongNhatKy>(LUONG, tenantId, { loai: 'ap-dung', nguoi: actor.name, nguoiId: actor.id, ref: id, hopDong, apVao: ['gan-van-ban'] });
+  return { hopDong, soVanBan: ds.length + 1, phuLuc: moi.phuLuc, phuLucLoi: moi.phuLucLoi ?? '' };
+}
+
+// [2026-12-02 03:00 PM Nguyễn Văn Thủy] HD — tài liệu 32 GĐ2: GỢI Ý MẪU HỌC — gom các lần người dùng sửa ô AI đọc sai (lưu tự động khi áp vào hợp đồng)
+// theo đối tác (MST) × loại văn bản; mẫu học đã có cùng phạm vi thì báo để cập nhật thay vì tạo mới (đóng góp)
+export async function goiYMauHoc(trx: Db, tenantId: string) {
+  const ds = await readRunLog<DongNhatKy>(LUONG, { tenantId, since: new Date(Date.now() - 183 * 86_400_000) });
+  const goc = new Map(ds.filter((r) => r.data.loai === 'nhan-dien').map((r) => [r.id, r]));
+  const nhom = new Map<string, { mst: string; doiTac: string; loaiVanBan: string; suaLai: { truong: string; aiDoc: string; dungLa: string }[]; lan: number; gan: string }>();
+  for (const r of ds) {
+    if (r.data.loai !== 'ap-dung' || !r.data.suaLai?.length || !r.data.ref) continue;
+    const g = goc.get(r.data.ref);
+    const ben = ((g?.data.ketQua?.cac_ben ?? []) as J[]).find((b) => b.phia === 'doi_tac');
+    const mst = mstChuan(ben?.mst); const loai = chu((g?.data.ketQua?.van_ban as J | undefined)?.loai);
+    const k = `${mst}|${loai}`;
+    const x = nhom.get(k) ?? { mst, doiTac: chu(ben?.ten), loaiVanBan: loai, suaLai: [], lan: 0, gan: r.at };
+    x.lan++; x.gan = r.at > x.gan ? r.at : x.gan;
+    for (const s of r.data.suaLai) if (!x.suaLai.some((y) => y.truong === s.truong && y.dungLa === s.dungLa)) x.suaLai.push(s);
+    nhom.set(k, x);
+  }
+  const mau = await dsMauHoc(trx, tenantId);
+  // mẫu cùng MST: ưu tiên đúng loại văn bản, rồi mẫu áp mọi loại
+  const cungMst = (m: (typeof mau)[number], mst: string) => (m.phamVi.mst ? mstChuan(m.phamVi.mst) === mst : !mst);
+  return [...nhom.values()].sort((a, b) => b.gan.localeCompare(a.gan)).map((x) => ({ ...x,
+    mauCo: (mau.find((m) => cungMst(m, x.mst) && (m.phamVi.loaiVanBan || '') === x.loaiVanBan) ?? mau.find((m) => cungMst(m, x.mst) && !m.phamVi.loaiVanBan))?.id ?? null }));
 }

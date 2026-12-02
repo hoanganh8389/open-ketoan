@@ -17,6 +17,8 @@ export interface DongLichSu {
   loaiVanBan: string; tieuDe: string; so: string; doiTac: string; canhBao: number; apDung: { hopDong: string; luc: string; nguoi: string }[]; dungLai: number;
 }
 export interface SuaLai { truong: string; aiDoc: string; dungLa: string }
+export interface GoiYMau { mst: string; doiTac: string; loaiVanBan: string; suaLai: SuaLai[]; lan: number; gan: string; mauCo: string | null }
+export interface VanBanGan { id: string; luc: string; ganLuc: string; ganBoi: string; loai: string; tieuDe: string; so: string; ketQua: J; phuLuc?: { id: string; so: string; soThayDoi: number } | null; phuLucLoi?: string }
 export interface MauHoc { id?: string; ten: string; phamVi: { mst: string; maDoiTac: string; loaiVanBan: string; tuKhoa: string[] }; goiY: string; suaLai: SuaLai[]; isActive: boolean; soLanDung?: number; createdBy?: string; createdAt?: string; updatedBy?: string; updatedAt?: string }
 
 const P = '/api/v1/ai';
@@ -26,7 +28,9 @@ export const aiApi = {
   luuCauHinh: (cauHinh: AiCauHinh, khoa?: string | null) => api.put<{ ok: boolean; khoa: string }>(`${P}/cau-hinh`, { cauHinh, ...(khoa !== undefined ? { apiKey: khoa } : {}) }),
   thuKetNoi: () => api.post<{ moHinh: string; ms: number; tokenVao: number; tokenRa: number; traLoi: string }>(`${P}/thu-ket-noi`, {}),
   nhanDien: (b: { tep: { ten: string; mime: string; base64: string }[]; goiY?: string; loaiHopDong?: string; lamLai?: boolean }) => api.post<KetQuaNhanDien>(`${P}/hop-dong/nhan-dien`, b),
-  apDung: (id: string, hopDong: string, apVao: string[]) => api.post(`${P}/nhat-ky/${encodeURIComponent(id)}/ap-dung`, { hopDong, apVao }),
+  apDung: (id: string, hopDong: string, apVao: string[], suaLai: SuaLai[] = []) => api.post(`${P}/nhat-ky/${encodeURIComponent(id)}/ap-dung`, { hopDong, apVao, suaLai }),
+  gan: (id: string, hopDong: string) => api.post<{ hopDong: string; soVanBan: number; phuLuc: { id: string; so: string; soThayDoi: number } | null; phuLucLoi: string }>(`${P}/hop-dong/gan`, { id, hopDong }),
+  goiYMauHoc: () => api.get<GoiYMau[]>(`${P}/mau-hoc/goi-y`),
   lichSu: (q: { tu?: string; den?: string; trangThai?: string }) => api.get<DongLichSu[]>(`${P}/nhat-ky`, q),
   chiTiet: (id: string) => api.get<J & { goiY: GoiYHeThong | null; ketQua?: J }>(`${P}/nhat-ky/${encodeURIComponent(id)}`),
   mauHoc: () => api.get<MauHoc[]>(`${P}/mau-hoc`),

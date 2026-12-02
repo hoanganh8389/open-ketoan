@@ -7,6 +7,7 @@
  *   POST /api/v1/ai/thu-ket-noi                gọi thử AI một câu ngắn, báo mô hình + thời gian
  *   POST /api/v1/ai/hop-dong/nhan-dien         đọc bản scan → JSON hop_dong_ai@1 + gợi ý khớp (KHÔNG ghi hợp đồng)
  *   POST /api/v1/ai/nhat-ky/:id/ap-dung        ghi nhận kết quả đã áp vào hợp đồng nào
+ *   POST /api/v1/ai/hop-dong/gan               gắn văn bản rời đã nhận diện (phụ lục, thông báo) vào hợp đồng gốc
  *   GET  /api/v1/ai/nhat-ky                    lịch sử nhận diện (JSONL)
  *   GET  /api/v1/ai/nhat-ky/:id                một lượt: JSON kết quả + gợi ý
  *   GET  /api/v1/ai/mau-hoc                    mẫu học
@@ -24,7 +25,7 @@ import { quyenThaoTac } from '../../../modules/access/man-hinh.js';
 import { CAU_HINH_MAC_DINH, cauHinhInput, docCauHinh, layKetNoi, luuCauHinh, trangThaiKhoa } from './cau-hinh.js';
 import { goiAi } from './nha-cung-cap.js';
 import { KHUNG } from './khung-hop-dong.js';
-import { chiTiet, daDungThang, ghiApDung, lichSu, nhanDienHopDong, nhanDienInput } from './nhan-dien.js';
+import { chiTiet, daDungThang, ganVaoHopDong, ghiApDung, goiYMauHoc, lichSu, nhanDienHopDong, nhanDienInput } from './nhan-dien.js';
 import { dsMauHoc, luuMauHoc, mauHocObject } from './mau-hoc.js';
 import { Errors } from '../../../core/errors.js';
 import './man-hinh-ai.js';
@@ -55,6 +56,8 @@ export async function aiRoutes(app: FastifyInstance): Promise<void> {
     handler: async (req) => ok(await lichSu(authOf(req).tenantId, req.query)) });
   r.get('/api/v1/ai/nhat-ky/:id', { preHandler: xem, schema: { tags, summary: 'Một lượt nhận diện: JSON kết quả + gợi ý khớp', params: z.object({ id: z.string().min(1).max(100) }) },
     handler: async (req) => { const a = authOf(req); return ok(await chiTiet(db, a.tenantId, req.params.id)); } });
+  r.get('/api/v1/ai/mau-hoc/goi-y', { preHandler: xem, schema: { tags, summary: 'Gợi ý mẫu học: các lần người dùng sửa ô AI đọc sai, gom theo đối tác × loại văn bản' },
+    handler: async (req) => ok(await goiYMauHoc(db, authOf(req).tenantId)) });
   r.get('/api/v1/ai/mau-hoc', { preHandler: xem, schema: { tags, summary: 'Mẫu học của AI' },
     handler: async (req) => ok(await dsMauHoc(db, authOf(req).tenantId)) });
 
@@ -105,10 +108,26 @@ const aiActions: AnyActionDef[] = [
   defineAction({
     id: 'mua-hang.ai.ap-dung', title: 'Ghi nhận kết quả nhận diện đã áp vào hợp đồng', tags,
     get permission() { return Q('nhanDien'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
-    input: z.object({ id: z.string().min(1).max(100), hopDong: z.string().trim().min(1).max(64), apVao: z.array(z.string().max(60)).max(60).default([]) }), output: anyOut,
+    input: z.object({ id: z.string().min(1).max(100), hopDong: z.string().trim().min(1).max(64), apVao: z.array(z.string().max(60)).max(60).default([]),
+      suaLai: z.array(z.object({ truong: z.string().max(200), aiDoc: z.string().max(1000), dungLa: z.string().max(1000) })).max(100).default([]) }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/ai/nhat-ky/:id/ap-dung' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'ai_nhan_dien', objectId: (i) => i.id },
-    handler: async (ctx, input) => { const a = ctx.legacyAuth; return ghiApDung(a.tenantId, { id: a.actor, name: a.actorName }, input.id, input.hopDong, input.apVao); },
+    handler: async (ctx, input) => { const a = ctx.legacyAuth; return ghiApDung(a.tenantId, { id: a.actor, name: a.actorName }, input.id, input.hopDong, input.apVao, input.suaLai); },
+  }),
+  defineAction({
+    id: 'mua-hang.ai.gan-hop-dong', title: 'Gắn văn bản rời đã nhận diện (phụ lục, thông báo chương trình, báo giá) vào hợp đồng gốc', tags,
+    get permission() { return Q('nhanDien'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    input: z.object({ id: z.string().min(1).max(100), hopDong: z.string().trim().min(1).max(64) }), output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/ai/hop-dong/gan' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'contract', objectId: (i) => i.hopDong },
+    handler: async (ctx, input) => {
+      const a = ctx.legacyAuth;
+      return sameTx(ctx.data.tx, async (trx) => {
+        const out = await ganVaoHopDong(trx, a.tenantId, { id: a.actor, name: a.actorName }, input.id, input.hopDong);
+        await writeAudit(trx, { tenantId: a.tenantId, actor: a.actor, action: 'contract.ai_attach', objectType: 'contract', objectId: input.hopDong, after: { nhanDien: input.id } });
+        return out;
+      });
+    },
   }),
   defineAction({
     id: 'mua-hang.ai.mau-hoc', title: 'Thêm / sửa mẫu học của AI (tắt = ngừng dùng)', tags,

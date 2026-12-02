@@ -119,3 +119,19 @@ Nhà cung cấp AI đổi được (Claude, OpenAI, Gemini, máy chủ nội b�
 | 1 | Lớp AI + cấu hình + khoá mã hoá + thử kết nối; nhận diện hợp đồng → hộp xem lại → điền form + JSON chi tiết; nhật ký JSONL + trang lịch sử; mẫu học (khai tay + lưu từ hộp xem lại) |
 | 2 | Từ kết quả lập: bảng giá (khớp mã hàng), chính sách nháp, lịch kỳ thanh toán, tạo NCC; phụ lục / thông báo rời gắn vào hợp đồng gốc |
 | 3 | Văn bản khác: hoá đơn NCC, biên bản đối chiếu; tính tự động chương trình trưng bày theo bảng điểm |
+
+## 5. GĐ2 đã làm (02/12/2026)
+
+<!-- [2026-12-02 05:00 PM Nguyễn Văn Thủy] HD — tài liệu 32 GĐ2 (đóng góp) -->
+
+| Việc | Cách làm | Theo sổ chứng từ |
+|---|---|---|
+| Lập bảng giá | LapTuScan → `saveSupplierProducts` (gắn contractCode, partnerCode); mã hàng khớp theo mã vạch / mã / tên ở máy chủ; giá gồm thuế quy chưa thuế | bảng giá hợp đồng như khai tay |
+| Chính sách nháp | `savePolicy` với `isActive: false`, rule JSON sửa được trước khi ghi | `pricing.policy` qua trigger sẵn có |
+| Lịch kỳ thanh toán | giá theo giai đoạn × số tháng mỗi kỳ, hạn = đầu kỳ + hạn − 1; hoặc lịch ghi trên văn bản. Kỳ đã trả giữ, kỳ chờ trả thay | `contract_schedules` |
+| Tạo đối tác | hộp Tạo đối tác điền sẵn từ bên `doi_tac`, mã gợi ý `next-code`; MST trùng máy chủ chặn | danh mục đối tác |
+| Gắn văn bản rời | `POST /api/v1/ai/hop-dong/gan` → `extra.aiPhuLuc[]` (tối đa 30, không gắn hai lần, chặn hợp đồng huỷ / thanh lý); tệp scan → `document_attachments` của hợp đồng, nhóm theo loại văn bản (thêm nhóm `thong_bao`) | tệp đính kèm chứng từ |
+| Phụ lục scan → phụ lục nháp | gắn phụ lục vào hợp đồng **đang hiệu lực**: đối chiếu hiệu lực đến, giá trị (quy chưa thuế), hạn thanh toán, đặt cọc, giao hàng, đổi trả, phạt, lãi chậm trả, điều khoản với hợp đồng; trường khác giá trị hiện có → `saveAppendix` (nháp, lý do ghi số / ngày văn bản). Hợp đồng nháp → không lập, báo sửa thẳng | `contract.appendix` + liên kết adjusts → hợp đồng (trigger 0188); duyệt như phụ lục lập tay |
+| Dữ liệu huấn luyện | ô người dùng sửa so với AI đọc ghi vào dòng `ap-dung` của JSONL; `GET /api/v1/ai/mau-hoc/goi-y` gom theo MST × loại văn bản; HT21 thẻ Mẫu học: Tạo mẫu học / Cập nhật mẫu một bấm | — |
+
+Test: `apps/api/test/ai-nhan-dien.test.ts` (12 ca, thêm gắn vào hợp đồng nháp / đang hiệu lực, phụ lục vào sổ chứng từ, gợi ý mẫu học).

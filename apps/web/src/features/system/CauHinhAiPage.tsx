@@ -9,7 +9,7 @@ import { GoiY } from '@/components/GoiY';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { errorText } from '@/lib/api';
 import { useThaoTac } from '@/lib/manHinh';
-import { LOAI_VAN_BAN, aiApi, type AiCauHinh, type DongLichSu, type MauHoc } from '@/lib/ai';
+import { LOAI_VAN_BAN, aiApi, type AiCauHinh, type DongLichSu, type GoiYMau, type MauHoc } from '@/lib/ai';
 import { ChiTietNhanDien } from '@/phan-he/mua-hang/hop-dong/ChiTietNhanDien';
 import '@/phan-he/mua-hang/mua-hang.css';
 
@@ -111,8 +111,9 @@ function MauHocTab({ coSua }: { coSua: boolean }) {
       <div className="row" style={{ gap: 8, marginBottom: 8, alignItems: 'center' }}>
         {coSua && <button type="button" className="btn btn-primary btn-sm" onClick={() => { setXem(false); setMo({ ...MAU_MOI }); }}>+ Thêm mẫu học</button>}
       </div>
-      <GoiY style={{ marginBottom: 8 }}>Mẫu học dạy AI đọc đúng văn bản quen (vd "thông báo của 3A là chương trình trưng bày"). Ở hộp kết quả nhận diện, sửa ô AI đọc sai rồi bấm <b>Lưu thành mẫu học</b> — lần sau AI đọc đúng.</GoiY>
+      <GoiY style={{ marginBottom: 8 }}>Mẫu học dạy AI đọc đúng văn bản quen (vd "thông báo của nhà cung cấp này là chương trình trưng bày"). Ô sửa ở hộp kết quả nhận diện được ghi lại tự động — gom ở <b>Gợi ý từ các lần sửa</b> bên dưới, bấm một lần là thành mẫu học.</GoiY>
       <ErrorBox error={q.error ? errorText(q.error) : null} />
+      {coSua && <GoiYTuLanSua ds={q.data ?? []} onMo={(m) => { setXem(false); setMo(m); }} />}
       {q.isLoading ? <Loading /> : <DataGrid storageKey="ht21-mau-hoc" rows={q.data ?? []} rowKey={(r) => r.id ?? r.ten} columns={cols} onRowDoubleClick={(r) => { setXem(true); setMo(r); }} rowClassName={(r) => (r.isActive ? '' : 'muted')} emptyText="Chưa có mẫu học" />}
       {mo && <SuaMauHoc m={mo} xem={xem && Boolean(mo.id)} coSua={coSua} dangLuu={luu.isPending} loi={luu.error ? errorText(luu.error) : null} onSua={() => setXem(false)} onLuu={(m) => luu.mutate(m)} onClose={() => setMo(null)} />}
     </>
@@ -184,5 +185,34 @@ function LichSuTab() {
         </div>
       </Modal>}
     </>
+  );
+}
+
+// [2026-12-02 04:30 PM Nguyễn Văn Thủy] HD — tài liệu 32 GĐ2: GỢI Ý TỪ CÁC LẦN SỬA — ô người dùng sửa so với AI đọc (ghi tự động khi điền vào hợp đồng),
+// gom theo đối tác × loại văn bản; bấm một lần là mở mẫu học điền sẵn (có mẫu cùng phạm vi thì cập nhật mẫu đó) (đóng góp)
+function GoiYTuLanSua({ ds, onMo }: { ds: MauHoc[]; onMo: (m: MauHoc) => void }) {
+  const q = useQuery({ queryKey: ['ai', 'mau-hoc', 'goi-y'], queryFn: aiApi.goiYMauHoc });
+  const g = (q.data ?? []).filter((x) => x.suaLai.length);
+  if (!g.length) return null;
+  const mo = (x: GoiYMau) => {
+    const co = x.mauCo ? ds.find((m) => m.id === x.mauCo) : undefined;
+    const sua = [...(co?.suaLai ?? []), ...x.suaLai.filter((s) => !(co?.suaLai ?? []).some((c) => c.truong === s.truong && c.dungLa === s.dungLa))].slice(0, 50);
+    const loai = LOAI_VAN_BAN[x.loaiVanBan] ?? 'văn bản';
+    onMo(co ? { ...co, suaLai: sua } : { ...MAU_MOI, ten: `${x.doiTac || `MST ${x.mst}` || 'Văn bản'} — ${loai.toLowerCase()}`.slice(0, 120), phamVi: { mst: x.mst, maDoiTac: '', loaiVanBan: x.loaiVanBan, tuKhoa: [] },
+      goiY: sua.map((s) => `"${s.truong}": AI hay đọc "${s.aiDoc}", đúng là "${s.dungLa}".`).join('\n').slice(0, 2000), suaLai: sua });
+  };
+  return (
+    <section className="nd-khoi" style={{ marginBottom: 10 }}>
+      <h4 className="mh-h4">Gợi ý từ các lần sửa <span className="muted" style={{ fontWeight: 400 }}>({g.length})</span></h4>
+      <table className="table table-sm"><thead><tr><th>Đối tác</th><th>Loại văn bản</th><th>Ô đã sửa</th><th style={{ width: 70 }}>Số lần</th><th style={{ width: 150 }} /></tr></thead><tbody>
+        {g.map((x) => <tr key={`${x.mst}|${x.loaiVanBan}`}>
+          <td>{x.doiTac || '—'}{x.mst && <span className="muted mono"> · {x.mst}</span>}</td>
+          <td>{LOAI_VAN_BAN[x.loaiVanBan] ?? (x.loaiVanBan || '—')}</td>
+          <td title={x.suaLai.map((s) => `${s.truong}: ${s.aiDoc} → ${s.dungLa}`).join('\n')}>{x.suaLai.slice(0, 3).map((s) => s.truong).join(', ')}{x.suaLai.length > 3 ? ` +${x.suaLai.length - 3}` : ''}</td>
+          <td className="num">{x.lan}</td>
+          <td><button type="button" className="btn btn-xs" title={x.mauCo ? 'Đã có mẫu học cùng đối tác và loại văn bản — thêm các ô sửa này vào mẫu đó' : 'Mở mẫu học mới điền sẵn từ các lần sửa — xem rồi Ghi'} onClick={() => mo(x)}>{x.mauCo ? 'Cập nhật mẫu' : 'Tạo mẫu học'}</button></td>
+        </tr>)}
+      </tbody></table>
+    </section>
   );
 }

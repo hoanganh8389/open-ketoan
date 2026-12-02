@@ -58,7 +58,7 @@ export function CongCuGiamSat() {
           {o('costingPassword', 'Mật khẩu đổi công thức giá vốn', 'Trống = dùng mật khẩu xoá hết', 'trống = như mật khẩu xoá hết')}
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 8, marginTop: 8 }}>
-          {o('grafanaUrl', 'Địa chỉ Grafana (xem log Loki, biểu đồ)', 'Vd http://ketoan-dev.quantri.thegioisua.com:3000 — trình duyệt phải mở được địa chỉ này', env?.grafanaUrl || `${window.location.protocol}//${window.location.hostname}:3000`)}
+          {o('grafanaUrl', 'Địa chỉ Grafana (xem log Loki, biểu đồ)', 'Vd http://<địa chỉ máy chủ>:3000 — trình duyệt phải mở được địa chỉ này', env?.grafanaUrl || `${window.location.protocol}//${window.location.hostname}:3000`)}
           {o('grafanaUser', 'Tài khoản Grafana', 'Tên đăng nhập Grafana', 'admin')}
           {o('grafanaPassword', 'Mật khẩu Grafana', 'Mật khẩu đăng nhập Grafana (GRAFANA_ADMIN_PASSWORD lúc dựng)')}
           {o('lokiUrl', 'Địa chỉ Loki (máy chủ đọc log lỗi)', 'Máy chủ API gọi tới để Tra mã / Nhật ký đọc log lỗi. Cùng máy docker: http://loki:3100', 'http://loki:3100')}
