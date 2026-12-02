@@ -122,7 +122,14 @@ export function readGdtInvoice(root: XmlNode): GdtInvoice {
     discountLines.length = 0;
     notices.push('Hoá đơn chiết khấu thương mại, không có hàng: không lập phiếu nhập');
   }
-  if (!lines.length) throw new Error('Hoá đơn không có dòng hàng nào đọc được');
+  // [2026-12-02 04:00 PM Nguyễn Văn Thủy] MH22 — hoá đơn không có dòng hàng (chỉ ghi chú, hoá đơn 0 đồng, dòng lạ) vẫn nhận: một dòng tổng hợp theo tổng tiền, không bỏ sót tờ nào (đóng góp)
+  if (!lines.length) {
+    const before = has(pay.TgTCThue) ? num(pay.TgTCThue) : 0;
+    const tax = has(pay.TgTThue) ? num(pay.TgTThue) : 0;
+    const rate = [0, 5, 8, 10].find((x) => before !== 0 && Math.abs((before * x) / 100 - tax) <= 2) ?? null;
+    lines.push({ nccSku: '', nccName: 'Hàng hoá, dịch vụ theo hoá đơn (không đọc được dòng hàng, xem bản đính kèm)', nccUnit: '', qty: before < 0 ? -1 : 1, price: Math.abs(before), discountAmount: 0, amount: before, taxRate: rate, taxAmount: tax, isGift: false });
+    notices.push(noteLines.length ? 'Hoá đơn không có dòng hàng, chỉ có dòng ghi chú: lưu một dòng tổng hợp theo tổng tiền' : 'Không đọc được dòng hàng: lưu một dòng tổng hợp theo tổng tiền, xem bản đính kèm');
+  }
 
   const discount = sumDiscount();
   const warnings: string[] = [];
