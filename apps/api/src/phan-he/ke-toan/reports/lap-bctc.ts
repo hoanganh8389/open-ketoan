@@ -100,7 +100,8 @@ export const lapBctcService = {
     };
   },
 
-  async save(auth: AuthContext, b: BctcSave) {
+  // [2026-12-02 07:01 PM Johnny Chu - Chu Hoàng Anh] AN-TOAN-807 — SC-ACT-2 (#807): đổi tên save → ghiBo — ghi bộ BCTC đã lập, KHÔNG sinh bút toán; tên save trùng hàm ghi sổ làm kiểm dây gọi báo nhầm
+  async ghiBo(auth: AuthContext, b: BctcSave) {
     if (b.from > b.to) throw Errors.validation('Từ ngày phải trước Đến ngày');
     const reports = `{${b.reports.join(',')}}`;
     const data = JSON.stringify(b.data);

@@ -38,6 +38,8 @@ const periodQuery = {
   year: z.coerce.number().int().min(2000).max(2100),
   period: z.coerce.number().int().min(1).max(12),
 };
+/** Một lần khai tờ khai GTGT (kỳ + phạm vi + lần bổ sung). */
+const oneReturn = z.object({ ...periodQuery, scope: z.string().default(''), revision: z.coerce.number().int().min(0).default(0) });
 
 export async function statementRoutes(app: FastifyInstance): Promise<void> {
   const r = app.withTypeProvider<ZodTypeProvider>();
@@ -64,17 +66,7 @@ export async function statementRoutes(app: FastifyInstance): Promise<void> {
     handler: async (req) => ok({ form: vatReturnService.form(), ...(await vatReturnService.build(authOf(req), req.query)) }),
   });
   // [2026-11-11 Nguyễn Văn Thủy] danh sách tờ khai theo mẫu chuẩn: Xoá / Đánh dấu TCT chấp nhận một lần khai (đóng góp)
-  const oneReturn = z.object({ ...periodQuery, scope: z.string().default(''), revision: z.coerce.number().int().min(0).default(0) });
-  r.delete('/api/v1/vat-returns', {
-    preHandler: requirePermission(quyenThaoTac('thue.to-khai-gtgt', 'xoa')), // [2026-11-13 08:00 PM kiennt] NT-HT-003 — xoá lần khai theo thao tác màn ACC66 (đóng góp)
-    schema: { tags: ['Thuế'], summary: 'Xoá một lần khai tờ khai thuế GTGT chưa được chấp nhận', querystring: oneReturn },
-    handler: async (req) => ok(await vatReturnService.remove(authOf(req), req.query)),
-  });
-  r.post('/api/v1/vat-returns/accept', {
-    preHandler: requirePermission(quyenThaoTac('thue.to-khai-gtgt', 'chapNhan')), // [2026-11-13 08:00 PM kiennt] NT-HT-003 — đánh dấu chấp nhận theo thao tác màn ACC66 (đóng góp)
-    schema: { tags: ['Thuế'], summary: 'Đánh dấu cơ quan thuế chấp nhận tờ khai thuế GTGT', body: oneReturn },
-    handler: async (req) => ok(await vatReturnService.accept(authOf(req), req.body)),
-  });
+  // [2026-12-02 06:50 PM Johnny Chu - Chu Hoàng Anh] AN-TOAN-807 — SC-ACT-1 (#807): Xoá / Đánh dấu chấp nhận một lần khai nay là action (statementsWriteActions: thue.vat-return.delete / .accept)
 
   r.get('/api/v1/cit-returns/build', {
     preHandler: requirePermission('reports:read'),
@@ -102,6 +94,26 @@ export async function statementRoutes(app: FastifyInstance): Promise<void> {
 const anyOut = z.custom<object>((v) => typeof v === 'object' && v !== null);
 
 export const statementsWriteActions: AnyActionDef[] = [
+  // [2026-12-02 06:50 PM Johnny Chu - Chu Hoàng Anh] AN-TOAN-807 — SC-ACT-1 (#807): Xoá / Đánh dấu chấp nhận lần khai GTGT qua defineAction — cùng quyền (thao tác xoa / chapNhan của màn ACC66),
+  //   cùng đường, cùng dịch vụ; thêm bằng chứng + Idempotency-Key. DELETE lấy đầu vào từ query (như route cũ).
+  defineAction({
+    id: 'thue.vat-return.delete', title: 'Xoá một lần khai tờ khai thuế GTGT chưa được chấp nhận', tags: ['Thuế'],
+    get permission() { return quyenThaoTac('thue.to-khai-gtgt', 'xoa'); }, // [2026-11-13 08:00 PM kiennt] NT-HT-003 — xoá lần khai theo thao tác màn ACC66 (đóng góp)
+    effect: 'write', sideEffects: ['documents'], idempotency: 'required',
+    input: oneReturn, output: anyOut,
+    expose: { http: { method: 'DELETE', path: '/api/v1/vat-returns' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'vat_return', objectId: (i) => `${i.periodKind}:${i.year}-${i.period}:${i.scope}:${i.revision}` },
+    handler: (ctx, input) => vatReturnService.remove(ctx.legacyAuth, input),
+  }),
+  defineAction({
+    id: 'thue.vat-return.accept', title: 'Đánh dấu cơ quan thuế chấp nhận tờ khai thuế GTGT', tags: ['Thuế'],
+    get permission() { return quyenThaoTac('thue.to-khai-gtgt', 'chapNhan'); }, // [2026-11-13 08:00 PM kiennt] NT-HT-003 — đánh dấu chấp nhận theo thao tác màn ACC66 (đóng góp)
+    effect: 'write', sideEffects: ['documents'], idempotency: 'required',
+    input: oneReturn, output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/vat-returns/accept' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'vat_return', objectId: (i) => `${i.periodKind}:${i.year}-${i.period}:${i.scope}:${i.revision}` },
+    handler: (ctx, input) => vatReturnService.accept(ctx.legacyAuth, input),
+  }),
   defineAction({
     id: 'thue.long-term-balance.update', title: 'Lưu phần dài hạn của một ngày (thay toàn bộ)', tags: ['Báo cáo tài chính'],
     get permission() { return quyenThaoTac('thue.phan-loai-dai-han', 'luu'); }, /* [2026-11-13 08:00 PM kiennt] NT-HT-003 — gác theo thao tác màn đã đăng ký (đóng góp) */ effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
