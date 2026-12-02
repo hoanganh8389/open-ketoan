@@ -15,6 +15,7 @@ import { appManifestProblems, registerAppManifests, type AppManifest } from '@bi
 import { assertAppRoute } from '@bizcity/platform/core/auth';
 import { db } from '../src/db/client.js';
 import { dispatchOnce } from '../src/core/events.js';
+import { dispatchPeersOnce } from '@bizcity/platform/core/peer-delivery';
 import { saleDoc, setupTenant, type TestCtx } from './helpers.js';
 
 type Hit = { headers: IncomingHttpHeaders; body: string };
@@ -37,7 +38,12 @@ const asApp = (key = install.apiKey) => ({ 'x-api-key': key });
 const submit = (doc: unknown, key?: string) => ctx.app.inject({ method: 'POST', url: '/api/v1/documents/submit', payload: { document: doc } as never, headers: asApp(key) });
 const deliveries = (tid = tenantId) => db.selectFrom('event_deliveries').select(['event_id', 'status', 'attempts', 'last_error'])
   .where('tenant_id', '=', tid).where('consumer', '=', 'pos-ngoai.webhook').orderBy('event_id').execute();
-const dispatch = () => dispatchOnce({ consumers: ['pos-ngoai.webhook'], tenantId, limit: 50 });
+// [2026-12-01 08:40 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 — K-13: lõi open-silk 0.7 giao webhook app bằng kênh gửi ra ngoài (dispatchPeersOnce, job peer-delivery);
+//   dispatchOnce bỏ qua consumer external. Mỗi lượt kênh chỉ nhận một mẻ nhỏ ⇒ gọi tới khi không còn việc tới hạn (như limit 50 của nền riêng cũ).
+const dispatch = async () => {
+  await dispatchOnce({ consumers: ['pos-ngoai.webhook'], tenantId, limit: 50 });
+  for (let i = 0; i < 50; i++) { const r = await dispatchPeersOnce({ channels: ['pos-ngoai.webhook'] }); if (!(r.done + r.retry + r.dead + r.crash)) break; }
+};
 const appDoc = (no: string) => saleDoc({ docKey: `pos-ngoai:CN01:${no}`, docNo: no });
 
 beforeAll(async () => {
@@ -166,7 +172,8 @@ describe('Webhook từ outbox', () => {
     await dispatch();
     const left = (await deliveries()).filter((d) => d.status === 'pending');
     expect(left.length).toBeGreaterThan(0);
-    expect(left[0]).toMatchObject({ attempts: 1, last_error: expect.stringContaining('HTTP 500') });
+    // DOI-NGUON-0.7.7 (K-13): kênh gửi ra ngoài của lõi ghi "<kênh>: http:500" (nền riêng cũ: "HTTP 500") — vẫn chỉ mã HTTP, không thân phản hồi
+    expect(left[0]).toMatchObject({ attempts: 1, last_error: expect.stringMatching(/http:? ?500/i) });
     reply = 200;
   });
 

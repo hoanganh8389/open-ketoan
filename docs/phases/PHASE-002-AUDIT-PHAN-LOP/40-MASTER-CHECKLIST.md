@@ -12,7 +12,7 @@
 | S002-2 | Nhãn lớp mọi tệp + SC-LAYER-1 | 1.2 | có | ✅ |
 | S002-3 | A-17..A-26 thành việc có người nhận (mỗi chỗ SC-MOD-2: action Core thay thế hay chuyển bảng về module) | 1.3 | — | 🟡 2026-11-05 đối chiếu: 7/10 đã hết, còn 3 việc chưa ai nhận — bảng dưới <!-- [2026-11-05 04:50 PM Johnny Chu - Chu Hoàng Anh] PHASE-002 — S002-3 đối chiếu A-17..A-26 --> |
 | S002-4 | Đồ thị phụ thuộc làm mốc + SC-LAYER-2 | 1.4 | có | ✅ |
-| S002-5 | Bản nháp `packages/module-sdk/API.md` | 1.5 | có | ✅ (5 câu hỏi mở chuyển sang PHASE-011) |
+| S002-5 | Bản nháp `open-silk https://github.com/hoanganh8389/open-silk/tree/release/0.7/packages/module-sdk` | 1.5 | có | ✅ (5 câu hỏi mở chuyển sang PHASE-011) |
 
 ### Đối chiếu A-17..A-26 (2026-11-05) <!-- [2026-11-05 04:50 PM Johnny Chu - Chu Hoàng Anh] PHASE-002 — bảng đối chiếu A-17..A-26 -->
 

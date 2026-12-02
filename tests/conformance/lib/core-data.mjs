@@ -1,0 +1,29 @@
+// [2026-12-01 09:44 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 — §8: dữ liệu lõi đã tách cho bộ kiểm chuẩn: sau khi đổi nguồn, danh mục kế toán (mã lỗi, lý do, phát hiện cửa nạp,
+//   thư viện phát hiện, gợi ý) nằm trong gói @ketoan/contracts đã cài (chỉ có dist/) — kiểm NHẬP dữ liệu thật thay vì đọc văn bản nguồn.
+//   Còn nền riêng (packages/contracts) ⇒ trả null: kiểm giữ đường đọc văn bản cũ (không đổi kết quả trên nhánh chưa đổi nguồn).
+//   Khuôn VĂN BẢN của tệp danh mục (một mục một dòng…) là việc của bộ kiểm open-silk, nơi giữ mã nguồn.
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const cache = new Map();
+
+/** Mô-đun @ketoan/contracts (đủ danh mục chung + kế toán) của repo đã đổi nguồn; null nếu repo còn nền riêng hoặc chưa cài. */
+export async function coreContracts(root) {
+  if (existsSync(path.join(root, 'packages', 'contracts'))) return null;
+  if (!cache.has(root)) {
+    cache.set(root, (async () => {
+      // gói chỉ khai exports điều kiện "import" ⇒ require.resolve không dùng được: đọc package.json lấy tệp vào
+      try {
+        const dir = path.join(root, 'node_modules', '@ketoan', 'contracts');
+        const pkg = JSON.parse(readFileSync(path.join(dir, 'package.json'), 'utf8'));
+        const entry = pkg.exports?.['.']?.import ?? pkg.exports?.['.']?.default ?? pkg.module ?? pkg.main ?? './dist/index.js';
+        return await import(pathToFileURL(path.join(dir, entry)).href);
+      } catch { return null; }
+    })());
+  }
+  return cache.get(root);
+}
+
+/** Tên đối tượng → danh sách khoá (object) hoặc mã (mảng có .code / cặp [mã, …]). */
+export const codesOf = (x) => (Array.isArray(x) ? x.map((e) => (Array.isArray(e) ? e[0] : e?.code)).filter(Boolean) : Object.keys(x ?? {}));

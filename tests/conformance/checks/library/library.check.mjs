@@ -68,7 +68,9 @@ export const checks = [
           else {
             try {
               const mod = await import(pathToFileURL(r.toAbs(script)).href);
-              const again = serialize(mod.build((n) => r.read(path.posix.join(path.posix.dirname(script), n)), lib));
+              // [2026-12-01 09:55 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 — tệp nguồn của lõi không còn trong repo (vd legal-basis.ts) ⇒ trình sinh tự dựng từ gói đã cài (legalBasesText)
+              const own = r.switched && typeof mod.legalBasesText === 'function' ? await mod.legalBasesText(r.root) : null;
+              const again = serialize(mod.build((n) => (own != null && n.endsWith('/legal-basis.ts') ? own : r.read(path.posix.join(path.posix.dirname(script), n))), lib));
               if (again !== r.read(file)) add(`library.json lệch bản sinh lại — chạy node ${script} (không sửa tay)`, 'gen:stale');
             } catch (e) {
               add(`chạy ${script} lỗi: ${e.message}`, 'gen:error');

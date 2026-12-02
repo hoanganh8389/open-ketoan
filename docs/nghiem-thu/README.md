@@ -88,6 +88,7 @@ Mức: **đạt** (phần mềm tự giữ, có test / check) · **một phần*
 | [NT-MH-031](mua-hang/NT-MH-031-o-gia-hop-dong-go-0.md) | Bảng giá mua hợp đồng / giá NCC: gõ 0 thì ô hiện 0, không trở lại "chưa thiết lập" | Chờ nghiệm thu |
 | [NT-MH-032](mua-hang/NT-MH-032-thue-tren-dong-gia-mua.md) | Thuế suất trên dòng giá mua (hợp đồng / giá NCC): mã chưa khai thuế bắt buộc chọn, không tự lấy 8%; loại thuế lấy từ danh mục | Chờ nghiệm thu |
 | [NT-MH-033](mua-hang/NT-MH-033-thue-theo-gia-hop-dong.md) | Đơn đặt / phiếu nhập lấy thuế suất theo dòng giá hợp đồng; tính thử không còn lỗi "Mã số thuế: không được để trống" | Chờ nghiệm thu |
+| [NT-MH-038](mua-hang/NT-MH-038-hoa-don-bi-thay-the.md) | Hoá đơn đầu vào "Bị thay thế" trên cổng thuế: không sửa, không huỷ, không lập chứng từ | Chờ nghiệm thu |
 | [NT-MH-035](mua-hang/NT-MH-035-don-dat-gia-0.md) | Đơn đặt hàng / phiếu nhập mua có dòng hàng mua chưa có giá: vẫn lập / duyệt được, hỏi xác nhận trước | Chờ nghiệm thu |
 | [NT-MH-036](mua-hang/NT-MH-036-don-da-lap-nhap-mua.md) | Đơn đặt hàng: trạng thái "Đã lập nhập mua" ở danh sách MH11 và đầu form đơn | Chờ nghiệm thu |
 | [NT-MH-037](mua-hang/NT-MH-037-sua-gia-don-dat.md) | Đơn đặt hàng: đơn giá sửa tay được (tự điền sẵn giá hợp đồng / giá NCC) | Chờ nghiệm thu |

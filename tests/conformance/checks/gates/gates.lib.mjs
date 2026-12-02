@@ -19,7 +19,7 @@ export function discoverCodes(r) {
   const files = r.files({ under: ['packages', 'apps/api/src'], ext: ['.ts'] }).filter((f) => !NOT_SRC.test(f) && (/\.diagnostics\.ts$/.test(f) || f === 'packages/platform/src/system/diagnostics.ts'));
   for (const f of files) for (const m of (r.read(f) ?? '').matchAll(DIAG_RE)) diag.add(m[1]);
   const finding = new Set();
-  for (const f of r.files({ under: ['packages/contracts/src'], ext: ['.ts'] })) for (const m of (r.read(f) ?? '').matchAll(FIND_RE)) finding.add(m[1]);
+  for (const m of r.coreText('contracts').matchAll(FIND_RE)) finding.add(m[1]); // DOI-NGUON-0.7.7: nền riêng hoặc gói lõi đã cài
   // [2026-11-11 03:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-034 — B3b-3: mã luật riêng của thư viện (libraries/<id>/library.json → rules[].code), cổng L nạp lúc chạy
   for (const f of r.files({ under: ['libraries'], ext: ['library.json'] })) {
     try { for (const rule of JSON.parse(r.read(f) ?? '{}').rules ?? []) if (rule?.code) finding.add(rule.code); } catch { /* tệp hỏng: SC-LIB-1 báo */ }

@@ -43,7 +43,8 @@ import { BUILD_VERSION, FOUNDATIONS, PILLARS, STANDARD } from '../../core/versio
 import { listDiagnostics, runDiagnostics, saveDiagnosticRun, weeklyDiagnostics } from './diagnostics.js';
 import { listActions, mountActions, defineAction, type AnyActionDef, sameTx } from '../../core/actions.js';
 import { disabledModules } from '@bizcity/platform/core/module-registry';
-import { listModulePermissions, PERMISSIONS } from '@bizcity/platform/core/auth';
+import { listModulePermissions } from '@bizcity/platform/core/auth';
+import { KETOAN_PERMISSIONS as PERMISSIONS } from '@bizcity/platform/ketoan-legacy/index'; // đổi nguồn lõi 0.7 (G-11): danh sách quyền 0.1
 import { REQUIRED_MODULES, runModuleSeed } from '../../core/module-lifecycle.js';
 import { moduleActions } from './module.actions.js';
 // [2026-11-02 10:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W4 (G4)

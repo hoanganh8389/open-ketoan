@@ -82,7 +82,7 @@ describe.skipIf(!HAS)('NT-BH-057 — đơn QR chưa nhận tiền: thu tiền gh
     expect(ok.json().data.status).toBe('completed');
     const after = await net(ID(1));
     expect(after['131'] ?? 0).toBe(0);
-    const money = Object.entries(after).filter(([a]) => !['511', '333', '521', '632', '156'].includes(a)).reduce((t, [, v]) => t + v, 0);
+    const money = Object.entries(after).filter(([a]) => !['511', '333', '521', '632', '156'].includes(a)).reduce((t, [, v]) => t + (v as number), 0);
     expect(money).toBe(660_000);
     expect((await receipts(ID(1))).map((d) => d.doc_type)).toEqual(['customer_payment']);
     expect((await post(`/orders/${ID(1)}/qr/confirm`, { source: 'manual', amount: 660_000 })).statusCode).toBe(200);

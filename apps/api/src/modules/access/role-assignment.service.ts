@@ -75,7 +75,7 @@ export const roleAssignmentService = {
     if (!user) throw Errors.notFound('người dùng');
     forgetRoles(userId);
     const extra = await extraAuthz(userId);
-    const roles = [...new Set<Role>([user.role as Role, ...extra.roles])];
+    const roles = [...new Set<Role>([user.role as Role, ...(extra.roles as Role[])])];
     const permissions = [...effectivePermissionsWithTenantRoles(roles, extra)].sort();
     return { userId, isActive: user.is_active, primaryRole: user.role, roles, baseRoles: extra.baseRoles, allow: [...extra.allow].sort(), deny: [...extra.deny].sort(), permissions };
   },

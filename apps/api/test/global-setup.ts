@@ -1,3 +1,4 @@
+import '../src/ketoan-legacy-nap.js'; // đổi nguồn lõi 0.7 — nạp trước mọi import khác
 // [2026-11-02 04:00 PM Johnny Chu - Chu Hoàng Anh] FIX — test chạy trên CSDL riêng: tạo CSDL test nếu chưa có (vitest globalSetup)
 /**
  * Chạy một lần trước cả bộ test (vitest globalSetup). vitest.config.ts đã chặn CSDL không phải CSDL test; ở đây chỉ tạo CSDL đó trên
