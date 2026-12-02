@@ -8,7 +8,7 @@
 import { catalogFinding, type CatalogFinding } from '@ketoan/contracts';
 import { sql } from 'kysely';
 import type { Db } from '../../db/client.js';
-import { reviewFindings } from '@bizcity/platform/core/catalog-warn';
+import { reviewFindings } from '@ketoan/legacy/catalog-warn';
 import { countInvoicesKeepingOldTax } from './partner-attributes.js';
 
 export interface PartnerDraft {

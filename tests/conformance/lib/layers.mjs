@@ -29,7 +29,8 @@
 /** K Kernel kế toán · P Platform chung · M Danh mục chuẩn · D Module nghiệp vụ · A Adapter · U UI kit (REUSE-MAP §1). */
 export const LAYERS = ['K', 'P', 'M', 'D', 'A', 'U'];
 /** Gốc mã nguồn có nhãn lớp. Khoá LAYER_MAP là đường dẫn tương đối với gốc (cùng bảng cho mọi gốc). packages/platform: D010-7 chặng 2. */
-export const LAYER_ROOTS = ['apps/api/src', 'packages/platform/src', 'packages/kernel/src', 'packages/module-sdk/src'];
+// [2026-12-02 03:11 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — gói lớp P @ketoan/legacy (khu cách ly kế toán nhận từ lõi open-silk, đợt A)
+export const LAYER_ROOTS = ['apps/api/src', 'packages/platform/src', 'packages/kernel/src', 'packages/module-sdk/src', 'packages/ketoan-legacy/src'];
 export const TAG_RE = /^\/\/ @bizcity-layer ([KPMDAU](?:\+[KPMDAU])*) (\S+)\s*$/;
 
 /**
@@ -37,6 +38,13 @@ export const TAG_RE = /^\/\/ @bizcity-layer ([KPMDAU](?:\+[KPMDAU])*) (\S+)\s*$/
  * Đích viết theo TARGET-LAYOUT: kernel/…, data/…, permissions… (packages/*), modules/<key>, adapters/<x>, ui-kit/….
  */
 export const LAYER_MAP = [
+  // [2026-12-02 03:11 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — @ketoan/legacy: nhãn giữ như ở lõi open-silk
+  ['packages/ketoan-legacy/src/index.ts', 'P', 'ketoan-legacy'],
+  ['packages/ketoan-legacy/src/db-types.ts', 'P', 'data'],
+  ['packages/ketoan-legacy/src/catalog-warn.ts', 'P', 'audit'],
+  ['packages/ketoan-legacy/src/pos-installation-auth.ts', 'P', 'core/auth'],
+  ['packages/ketoan-legacy/src/signature.routes.ts', 'P', 'documents/signatures'],
+  ['packages/ketoan-legacy/src/masterdata/', 'M', 'data/masterdata'],
   ['app.ts', 'P', 'apps/api'],
   ['main.ts', 'P', 'apps/api'],
   ['ketoan-legacy-nap.ts', 'P', 'apps/api'], // [2026-12-01 09:41 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 — tệp nạp khu cách ly kế toán do codemod đổi nguồn tạo (apps/api, packages/kernel)

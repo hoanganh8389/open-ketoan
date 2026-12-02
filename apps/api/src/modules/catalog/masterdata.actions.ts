@@ -15,7 +15,7 @@ import { defineAction, type AnyActionDef } from '../../core/actions.js';
 import { Errors } from '../../core/errors.js';
 import type { Db } from '../../db/client.js';
 import type { AuthContext } from '../../core/auth.js';
-import { partnerRepository } from '@bizcity/platform/masterdata/partner.repository';
+import { partnerRepository } from '@ketoan/legacy/masterdata/partner.repository';
 
 const tags = ['Danh mục'];
 
