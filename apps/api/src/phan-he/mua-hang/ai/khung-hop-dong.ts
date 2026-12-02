@@ -26,7 +26,7 @@ NGUYÊN TẮC
 7. "cac_ben": mỗi bên một phần tử. "phia" = "cong_ty_minh" nếu bên đó là công ty của người dùng hoặc chi nhánh / cửa hàng của công ty đó (đối chiếu tên + MST trong BỐI CẢNH), còn lại "doi_tac". Không suy vai trò chỉ từ chữ "Bên A / Bên B" ở từng điều (văn bản hay ghi lẫn) — dựa vào phần giới thiệu các bên.
 8. Chính sách thương mại (chiết khấu, thưởng doanh số, khuyến mại mua X tặng Y, hạn mức công nợ, hạn thanh toán…) → "chinh_sach", mỗi chương trình một phần tử, chọn "loai_de_xuat" trong danh sách LOẠI CHÍNH SÁCH và điền "rule" đúng ví dụ nếu đủ dữ kiện; không khớp loại nào → "khac" và mô tả.
 9. Chương trình nhiều tầng (trưng bày theo mức, bảng chấm điểm, tỉ lệ thưởng theo điểm, ảnh bằng chứng, lịch đối soát, hỗ trợ PG / livestream / KOL / POSM / sampling, quà hiện vật theo bậc) → "chuong_trinh", giữ đủ cấu trúc (mảng, đối tượng tuỳ ý).
-10. Thông tin không có chỗ trong khung → "khac" (đối tượng tuỳ ý). Không bỏ thông tin có giá trị nghiệp vụ.
+10. Thông tin không có chỗ trong khung → "khac" (đối tượng tuỳ ý). Không bỏ thông tin có giá trị nghiệp vụ. Khoá trong "khac" và "chuong_trinh" viết bằng tiếng Việt CÓ DẤU, ngắn, như nhãn cho người đọc (vd "Nghĩa vụ thuế", "Đại diện bên thuê"), không viết không dấu / gạch dưới.
 11. "do_tin_cay": với các trường quan trọng (vd "van_ban.so", "gia_tri.tong", "hieu_luc.den", "cac_ben[0].mst"), điểm 0–1. "nguon_trang": trường → số trang.
 
 LOẠI CHÍNH SÁCH (loai_de_xuat)
