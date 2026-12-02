@@ -6,6 +6,8 @@
 // [2026-11-17 Võ Hoàng] NGHIEM-THU — NT-BH-023: hàm thuần đơn đặt hàng (đóng góp)
 import { roundMoney, z } from '@bizcity/module-sdk';
 import { lineInput, type Line } from './doc.js';
+// [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079: Loại bán của đơn đặt hàng (đóng góp)
+import { saleTypeInput } from './ban-buon.js';
 
 export const ORDER_STATUSES = ['draft', 'pending', 'open', 'closed', 'cancelled'] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
@@ -73,6 +75,8 @@ export const orderInput = z.object({
   // [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067 (C2): kênh bán của đơn (danh mục Kênh bán hàng của module pos) — khuyến mại tính theo kênh (đóng góp)
   /** Mã kênh bán (hoặc tên) — máy chủ kiểm với danh mục, lưu mã + tên. Trống = kênh mặc định (Gần shop). */
   saleChannel: z.string().trim().max(100).optional(),
+  /** NT-BH-079: Loại bán — retail (mặc định, khuyến mại tính theo loại đơn "đặt hàng") / wholesale (Bán buôn, loại đơn "bán sỉ"). */
+  saleType: saleTypeInput,
 });
 export type OrderInput = z.infer<typeof orderInput>;
 
@@ -90,6 +94,8 @@ export type OrderBody = {
   /** NT-BH-067: kênh bán của đơn (mã + tên lúc lập); vắng = kênh mặc định. Giao hàng → phiếu bán mang kênh này. */
   saleChannel?: string;
   saleChannelName?: string;
+  /** NT-BH-079: Bán buôn; vắng = Bán lẻ. Phiếu bán sinh khi giao kế thừa ô này. */
+  saleType?: 'wholesale';
   deliveries: Delivery[];
   rejection?: { by: string; at: string; note: string };
   /** NT-BH-032: đơn copy từ đơn / hoá đơn khác (loại + số gốc). */

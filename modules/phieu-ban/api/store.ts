@@ -35,9 +35,11 @@ export async function getDoc(tx: Tx, id: string, lock = false): Promise<DocRow> 
   return r;
 }
 
-export type ListFilter = { kind: Kind; from?: string; to?: string; branches: string[]; status?: string; search?: string; page: number; pageSize: number; channel?: string };
+export type ListFilter = { kind: Kind; from?: string; to?: string; branches: string[]; status?: string; search?: string; page: number; pageSize: number; channel?: string; saleType?: string };
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-031: mã kênh của phiếu (phiếu không chọn kênh = kênh mặc định) (đóng góp)
 const channelOf = (body: string) => sql`coalesce(nullif(${sql.ref(body)}->>'saleChannel', ''), ${DEFAULT_CHANNEL})`;
+// [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079: Loại bán của phiếu (phiếu cũ không có ô = Bán lẻ) — lọc danh sách (đóng góp)
+export const saleTypeSql = (body: string) => sql`coalesce(nullif(${sql.ref(body)}->>'saleType', ''), 'retail')`;
 export async function listDocs(tx: Tx, f: ListFilter): Promise<{ rows: DocRow[]; total: number }> {
   const q = f.search?.trim();
   const where = sql`kind = ${f.kind}
@@ -45,6 +47,7 @@ export async function listDocs(tx: Tx, f: ListFilter): Promise<{ rows: DocRow[];
     ${f.branches.length ? sql`AND branch_code IN (${sql.join(f.branches)})` : sql``}
     ${f.status ? sql`AND status = ${f.status}` : sql``}
     ${f.channel ? sql`AND ${channelOf('body')} = ${f.channel.trim().toUpperCase()}` : sql``}
+    ${f.saleType ? sql`AND ${saleTypeSql('body')} = ${f.saleType}` : sql``}
     ${q ? sql`AND (doc_no ILIKE ${`%${q}%`} OR coalesce(partner_code, '') ILIKE ${`%${q}%`} OR body->'partner'->>'name' ILIKE ${`%${q}%`}
               OR body->'invoice'->>'no' ILIKE ${`%${q}%`} OR coalesce(body->>'note', '') ILIKE ${`%${q}%`})` : sql``}`;
   const total = Number((await sql<{ n: string }>`SELECT count(*) AS n FROM mod_phieu_ban.docs WHERE ${where}`.execute(tx)).rows[0]!.n);
