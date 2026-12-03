@@ -19,10 +19,12 @@ import { MauMacDinh } from './MauMacDinh';
 import './xu-ly-hoa-don.css';
 
 /** Bản thể hiện của hoá đơn (PDF trước, không có thì bản xem HTML của cổng thuế). */
-export function BanTheHienTheoId({ id, khiTrong }: { id: string; /** Hiện thay khi hoá đơn không có bản PDF / bản xem (vd mẫu dựng từ dữ liệu). */ khiTrong?: ReactNode }) {
+export function BanTheHienTheoId({ id, khiTrong, loai = 'pdf' }: { id: string; /** Hiện thay khi hoá đơn không có bản PDF / bản xem (vd mẫu dựng từ dữ liệu). */ khiTrong?: ReactNode; /** Bản muốn xem trước: PDF người bán hay bản xem cổng thuế; thiếu thì lấy bản còn lại. */ loai?: 'pdf' | 'html' }) {
   const att = useQuery({ queryKey: ['mua-hang', 'att', 'invoice', id], queryFn: () => purchaseApi.attachments('invoice', id) });
   const files = att.data?.files ?? [];
-  const f = files.find((x) => x.fileName.toLowerCase().endsWith('.pdf') || x.mime.includes('pdf')) ?? files.find((x) => /\.html?$/i.test(x.fileName));
+  const pdf = files.find((x) => x.fileName.toLowerCase().endsWith('.pdf') || x.mime.includes('pdf'));
+  const html = files.find((x) => /\.html?$/i.test(x.fileName));
+  const f = loai === 'html' ? html ?? pdf : pdf ?? html;
   const [v, setV] = useState<{ url?: string; html?: string; err?: string } | null>(null);
   useEffect(() => {
     let url = '';

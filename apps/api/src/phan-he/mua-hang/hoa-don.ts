@@ -10,7 +10,7 @@
  *   scanInvoice      gửi tệp ảnh / PDF sang dịch vụ đọc hoá đơn bên ngoài (INVOICE_AI_URL) → khuôn ParsedInvoice → prepare
  * Nhật ký: JSONL mua hàng (invoice_created / invoice_updated / invoice_cancelled / invoice_imported / invoice_scanned / alias_learned / alias_deleted).
  */
-import { chungTuHachToan, kiemTraHoaDon, nguCanhKiem, phanLoaiHoaDon, type ChungTuGan, type PhanLoai, type TrangThaiKiem } from './xu-ly-hoa-don.js';
+import { boSungChuKy, chungTuHachToan, kiemTraHoaDon, nguCanhKiem, phanLoaiHoaDon, type ChungTuGan, type PhanLoai, type TrangThaiKiem } from './xu-ly-hoa-don.js';
 import { sql } from 'kysely';
 import { z } from 'zod';
 import {
@@ -282,8 +282,10 @@ export async function listInvoices(trx: Db, tenantId: string, docs: StoredDoc[],
 
 /** Một hoá đơn: dòng (dòng chưa nhận diện kèm gợi ý), phiếu nhập cùng số hoá đơn, kết quả đối soát. */
 export async function getInvoice(trx: Db, tenantId: string, id: string, docs: StoredDoc[], policies: Policy[]) {
-  const inv = (await loadInvoices(trx, tenantId, { id }))[0];
-  if (!inv) throw Errors.notFound('hoá đơn NCC');
+  const inv0 = (await loadInvoices(trx, tenantId, { id }))[0];
+  if (!inv0) throw Errors.notFound('hoá đơn NCC');
+  // [2026-12-04 07:30 PM Nguyễn Văn Thủy] MH22 — hoá đơn nhận trước khi có kiểm chữ ký: kiểm từ tệp XML lúc mở, lưu lại (đóng góp)
+  const inv = await boSungChuKy(trx, tenantId, inv0);
   const src = await matchSources(trx, tenantId, inv.partnerCode);
   inv.lines = await matchLines(trx, tenantId, src, inv.lines.map((l) => (l.sku ? { ...l, matchSource: l.matchSource === 'none' ? 'manual' : l.matchSource } : l)));
   const recs = receiptsOfInvoice(inv, docs);

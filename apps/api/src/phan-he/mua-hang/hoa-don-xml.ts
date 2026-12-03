@@ -20,6 +20,7 @@ import { findDuplicate, invoiceInputSchema, matchLines, matchSources, saveInvoic
 import { logEvents } from './log.js';
 import { kiemNguoiMua } from './mst-nhan-hoa-don.js';
 import { addAttachment } from './ncc.js';
+import { kiemChuKyHoaDon, type KetQuaChuKy } from './chu-ky-hoa-don.js';
 
 const GIOI_HAN_XML = 5 * 1024 * 1024;
 
@@ -106,6 +107,9 @@ export async function ingestInvoiceXml(trx: Db, tenantId: string, actor: string,
   else { try { inv = gdtInvoiceFromHeader(input.header!); } catch (e) { throw Errors.validation((e as Error).message); } }
   const p = inv.parsed;
   const label = invoiceLabel({ series: p.series ?? '', no: p.no });
+  // [2026-12-04 07:30 PM Nguyễn Văn Thủy] MH22 — kiểm chữ ký số người bán / cơ quan thuế ngay khi nhận XML; lỗi kiểm không chặn việc nhận hoá đơn (đóng góp)
+  let chuKy: KetQuaChuKy | null = null;
+  if (input.xmlBase64) { try { chuKy = kiemChuKyHoaDon(Buffer.from(input.xmlBase64, 'base64').toString('utf8').replace(/^﻿/, ''), p.sellerTaxCode ?? ''); } catch (e) { chuKy = { phienBan: 1, kiemLuc: new Date().toISOString(), nguoiBan: null, cqt: null, loi: (e as Error).message.slice(0, 200) }; } }
   const tthai = input.gdt.tthai;
   const base = { label, attached: 0, warnings: inv.warnings };
 
@@ -129,7 +133,7 @@ export async function ingestInvoiceXml(trx: Db, tenantId: string, actor: string,
     const cur = await trx.selectFrom('supplier_invoices').select(['note', 'data']).where('id', '=', invoiceId).executeTakeFirstOrThrow();
     const data = (typeof cur.data === 'string' ? JSON.parse(cur.data) : cur.data) as Record<string, unknown>;
     const note = gone && !cur.note.includes(goneNote) ? [cur.note, goneNote].filter(Boolean).join('. ').slice(0, 1000) : cur.note;
-    await trx.updateTable('supplier_invoices').set({ note, data: JSON.stringify({ ...data, gdt: { ...(data.gdt as object | undefined), ...input.gdt } }), updated_at: new Date(), updated_by: actorName }).where('id', '=', invoiceId).execute();
+    await trx.updateTable('supplier_invoices').set({ note, data: JSON.stringify({ ...data, gdt: { ...(data.gdt as object | undefined), ...input.gdt }, ...(chuKy ? { chuKy } : {}) }), updated_at: new Date(), updated_by: actorName }).where('id', '=', invoiceId).execute();
     // [2026-12-02 Nguyễn Văn Thủy] MH22 — đã có trên phần mềm: cập nhật tình trạng cổng thuế, không còn là "cần xem" ở cầu nối (đóng góp)
     if (gone) return { ...base, status: 'duplicate', message: `${goneNote}: đã cập nhật tình trạng, hoá đơn không còn giá trị sử dụng`, invoiceId, partnerCode, attached };
     return { ...base, status: 'duplicate', message: attached ? `Đã có hoá đơn này, đính thêm ${attached} tệp` : 'Đã có hoá đơn này', invoiceId, partnerCode, attached };
@@ -156,7 +160,7 @@ export async function ingestInvoiceXml(trx: Db, tenantId: string, actor: string,
   ].filter(Boolean);
   const parsedInput = invoiceInputSchema.safeParse({
     ...n, partnerCode, source: 'api', note: notes.join('. ').slice(0, 1000),
-    data: { fileName: input.fileName, gdt: input.gdt, mccqt: inv.mccqt, currency: inv.currency, sellerAddress: inv.sellerAddress, buyerName: inv.buyerName, related: inv.related, discountLines: inv.discountLines, noteLines: inv.noteLines },
+    data: { fileName: input.fileName, gdt: input.gdt, mccqt: inv.mccqt, currency: inv.currency, sellerAddress: inv.sellerAddress, buyerName: inv.buyerName, related: inv.related, discountLines: inv.discountLines, noteLines: inv.noteLines, ...(chuKy ? { chuKy } : {}) },
     // Có mã nhưng chưa rõ ĐVT bên mình: để chưa nhận diện, không đoán.
     lines: matched.map((l) => (l.sku && l.unit ? l : { ...l, sku: null, unit: null, matchSource: 'none' as const })),
   });

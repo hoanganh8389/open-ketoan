@@ -145,3 +145,8 @@ body.co-hdg .mh-sheet, body.co-hdg .modal-mask { left: var(--hdg-w, 0); }
 
 .hd-ls-cau-noi { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; font-size: 12.5px; }
 .hd-ls-viec { color: var(--brand-700, #1d4ed8); font-weight: 600; }
+
+/* [2026-12-04 08:00 PM Nguyễn Văn Thủy] MH22 — đang kéo vạch giữa: khung PDF / bản xem không bắt chuột (hết giật), thẻ mẫu bị mờ khi thiếu bản (đóng góp) */
+body.dang-keo-khung iframe { pointer-events: none; }
+body.dang-keo-khung, body.dang-keo-khung * { cursor: col-resize !important; }
+.hd-ct-mau button:disabled { opacity: .45; cursor: not-allowed; }
