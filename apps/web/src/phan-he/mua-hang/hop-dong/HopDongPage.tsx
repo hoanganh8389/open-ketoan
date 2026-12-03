@@ -23,6 +23,7 @@ import { NutNhanDienScan, TaoDoiTac, type ApDungAi } from './NhanDienScan';
 import { ChiTietNhanDien } from './ChiTietNhanDien';
 import { LOAI_VAN_BAN, aiApi, tepBase64, type VanBanGan } from '@/lib/ai';
 import { LapTuScan } from './LapTuScan';
+import { hopDongTrong } from './mau';
 import { DanhSachDonViCay } from '@/components/ChonDonViCay';
 import { ChipLoc } from '@/components/ChipLoc';
 import { useMyBranches } from '@/components/ChiNhanhLamViec';
@@ -176,9 +177,7 @@ export function HopDongMuaPage({ embedded, partner, allTypes }: { embedded?: boo
   );
 }
 
-const empty = (partnerCode = '', type = 'goods_supplier'): ContractInput & { code: string } => ({ code: '', type, signingUnit: '', owner: '', valueMode: 'estimate', otherTerms: [], autoRenew: false, custom: {}, returnPct: null, returnDays: null, deposit: null, branchCreditMax: null, txLimit: null, renewNoticeDays: null,
-  name: '', partnerCode, status: 'active', branchCodes: [], brandCodes: [], skus: [], note: '', signedDate: today(), startDate: today(), endDate: null, value: null, pricesIncludeVat: false, vatRate: null,
-  signerSeller: '', signerBuyer: '', deliveryPlace: '', freightBy: '', returnTerms: '', penaltyPct: null, lateInterestPct: null, liquidatedDate: null, liquidationNote: '' });
+const empty = hopDongTrong;
 // [2026-11-30 12:30 AM Nguyễn Văn Thủy] HD — GĐ11 "khai là dùng": ô chỉ để ghi chú (địa điểm giao, vận chuyển, phạt, lãi chậm, ghi chú đổi trả, người ký, đơn vị ký,
 // người phụ trách) phần mềm không dùng → bỏ khỏi form; nội dung cũ chuyển thành dòng Điều khoản khác (lưu lần sau), không mất (đóng góp)
 const ghiChuCu = (c: ContractRow): { title: string; content: string }[] => ([
@@ -478,7 +477,7 @@ function ChiTietHopDong() {
           ? <><button className="btn btn-primary" disabled={busy} title={busy ? 'Đang ghi…' : dieuChinh ? 'Ghi điều chỉnh — thay đổi điều khoản thành phụ lục chờ duyệt (Ctrl + S)' : 'Ghi hợp đồng (Ctrl + S)'} onClick={ghi}>Ghi</button><button className="btn" onClick={cancel}>Huỷ</button></>
           : <button className="btn btn-primary" title={dieuChinh ? 'Hợp đồng đã duyệt: sửa trên form, Ghi thì phần điều khoản thay đổi thành phụ lục (hiệu lực từ ngày, lý do, duyệt)' : 'Sửa hợp đồng'} onClick={() => { setEditing(true); setThe('hop-dong'); }}>{dieuChinh ? 'Điều chỉnh' : 'Sửa'}</button>)}
         {/* [2026-11-30 07:30 AM Nguyễn Văn Thủy] không menu ⋯: việc khác hiện thành nút có chữ (lịch sử điều chỉnh đã ở ngay trang thông tin) (đóng góp) */}
-        {tt.sua && (isNew || editing) && <NutNhanDienScan loaiHopDong={v.type} onApply={(x) => { set(x.patch); setChoAi(x); if (isNew && typeof x.patch.paymentTermDays === 'number' && x.patch.paymentTermDays > 0) { const canCu = String((x.aiScan.ketQua.thanh_toan as { can_cu_han?: string } | undefined)?.can_cu_han ?? ''); setDkMoi((d) => ({ ...d, tt: d.tt ?? { basis: /hoá đơn|hóa đơn/i.test(canCu) ? 'invoice_date' : 'receipt_date', days: x.patch.paymentTermDays, workingDays: false, dayType: 'calendar' } })); } setThe('hop-dong'); setBao(`Đã điền ${x.apVao.length} mục từ bản scan — xem lại từng ô rồi bấm Ghi. Chi tiết đầy đủ và tệp scan lưu kèm khi Ghi.`); }} />}
+        {tt.sua && (isNew || editing) && <NutNhanDienScan loaiHopDong={v.type} onGan={(hd, tb) => { setBao(tb); void qc.invalidateQueries({ queryKey: ['mua-hang'] }); if (isNew) navigate(hopDongPath(hd, 'gia', base)); }} onApply={(x) => { set(x.patch); setChoAi(x); if (isNew && typeof x.patch.paymentTermDays === 'number' && x.patch.paymentTermDays > 0) { const canCu = String((x.aiScan.ketQua.thanh_toan as { can_cu_han?: string } | undefined)?.can_cu_han ?? ''); setDkMoi((d) => ({ ...d, tt: d.tt ?? { basis: /hoá đơn|hóa đơn/i.test(canCu) ? 'invoice_date' : 'receipt_date', days: x.patch.paymentTermDays, workingDays: false, dayType: 'calendar' } })); } setThe('hop-dong'); setBao(`Đã điền ${x.apVao.length} mục từ bản scan — xem lại từng ô rồi bấm Ghi. Chi tiết đầy đủ và tệp scan lưu kèm khi Ghi.`); }} />}
         {!isNew && !editing && tt.sua && c && c.status !== 'cancelled' && c.status !== 'liquidated' && <NutNhanDienScan loaiHopDong={v.type} ganVao={code}
           onGan={(_hd, tb) => { setBao(tb); setThe('hop-dong'); void qc.invalidateQueries({ queryKey: ['mua-hang', 'contract'] }); void qc.invalidateQueries({ queryKey: ['mua-hang', 'contracts'] }); }} />}
         {!isNew && !editing && <>
@@ -862,8 +861,8 @@ function XacNhanDieuChinh({ code, doi, onClose, onDone }: { code: string; doi: {
   );
 }
 
-/** Hợp đồng mới để trống (ngày ký / hiệu lực = hôm nay, đang hiệu lực) — dùng cho hộp Thêm hợp đồng nhanh. */
-export const hopDongTrong = empty;
+/** Hợp đồng mới để trống (ngày ký / hiệu lực = hôm nay, đang hiệu lực) — dùng cho hộp Thêm hợp đồng nhanh (khai ở ./mau). */
+export { hopDongTrong };
 
 // [2026-11-30 06:45 AM Nguyễn Văn Thủy] GĐ15 §4.10: THANH LÝ = popup xác nhận (không màn riêng chỉ có một ô tích) — liệt kê nghĩa vụ còn lại từ dữ liệu thật
 // (chứng từ chưa duyệt, công nợ phải trả, chính sách thưởng / hỗ trợ cần quyết toán), ngày + nội dung thanh lý, hồ sơ đính kèm. Không mất liên kết chứng từ, công nợ (đóng góp)
