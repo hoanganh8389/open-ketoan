@@ -1,8 +1,10 @@
 /** BH16 Tổng quan bán lẻ (NT-BH-008 §5 dòng 7): doanh thu, trả, thuần của nhiều cửa hàng; theo chi nhánh, hình thức, giờ, mặt hàng bán chạy. */
 // [2026-11-30 03:05 PM Võ Hoàng] NGHIEM-THU — NT-BH-075: BH16 thành bảng điều hành — thẻ số so kỳ (3 lựa chọn), thẻ "Theo kênh" có biểu đồ tự vẽ, lãi gộp tạm tính, trần 92 ngày (đóng góp)
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { DataGrid, ErrorBox, Loading, PageHeader, errorText, useApi, useQuery, type GridColumn } from '@bizcity/ui-kit';
 import { M, RangeLayout, usePage, useRange, vnd } from '../lib';
+import { duGio, thanhNgang } from './tong-quan/bieu-do';
+import { CotGio, TheBieuDo, ThanhNgang } from './tong-quan/TheBieuDo';
 
 type Col<T> = GridColumn<T> & { title?: string };
 type Compare = 'month' | 'prev' | 'year';
@@ -80,38 +82,49 @@ const topCols: GridColumn<Dash['topProducts'][number]>[] = [
   { key: 'qty', header: 'SL (ĐVT nhỏ nhất)', type: 'qty', sum: true, width: 110 }, { key: 'total', header: 'Doanh thu', type: 'money', sum: true, width: 120 },
 ];
 
-type Tab = 'tong-quan' | 'kenh';
+type Tab = 'tong-quan' | 'kenh' | 'bill-thieu';
+const TABS: [Tab, string][] = [['tong-quan', 'Tổng quan'], ['kenh', 'Theo kênh'], ['bill-thieu', 'Số bill bị thiếu']];
 
+// [2026-12-03 05:55 PM Võ Hoàng] NGHIEM-THU — NT-BH-083 C3 / C4: Số bill bị thiếu thành thẻ riêng; "So với" / "Loại kênh" ra khỏi bảng tham số, đặt trên
+// nội dung thẻ (đổi là xem lại luôn) — hết nhãn tóm tắt bị nút Tìm kiếm đè trên thanh lọc gọn (đóng góp)
 export function TongQuanPage() {
-  const r = useRange({ compare: 'month', kind: '' });
+  const r = useRange();
   const [tab, setTab] = useState<Tab>('tong-quan');
-  const more: ReactNode = (
-    <>
-      <label className="rp-field" title="Kỳ để so: mũi tên ↑↓ trên thẻ số = (kỳ này − kỳ so) ÷ kỳ so × 100">
-        <span>So với</span>
-        <select className="input" value={r.draft.compare} onChange={(e) => r.setDraft({ ...r.draft, compare: e.target.value })}>
+  const [compare, setCompare] = useState<Compare>('month');
+  const [kind, setKind] = useState('');
+  const query = { ...r.applied, compare, kind };
+  const opts = tab === 'bill-thieu' ? null : (
+    <div style={{ display: 'flex', gap: 12, alignItems: 'center', fontSize: 13 }}>
+      <label style={{ display: 'flex', gap: 6, alignItems: 'center' }} title="Kỳ để so: mũi tên ↑↓ trên thẻ số = (kỳ này − kỳ so) ÷ kỳ so × 100">
+        <span className="muted">So với</span>
+        <select className="input" style={{ height: 28, width: 'auto' }} value={compare} onChange={(e) => setCompare(e.target.value as Compare)}>
           {(Object.keys(COMPARE) as Compare[]).map((k) => <option key={k} value={k}>{COMPARE[k]}</option>)}
         </select>
       </label>
-      <label className="rp-field" title="Chỉ ở thẻ Theo kênh: chỉ kênh online / offline (khai loại kênh ở BH22)">
-        <span>Loại kênh</span>
-        <select className="input" value={r.draft.kind} onChange={(e) => r.setDraft({ ...r.draft, kind: e.target.value })}>
-          <option value="">Tất cả</option><option value="online">Online</option><option value="offline">Offline</option>
-        </select>
-      </label>
-    </>
+      {tab === 'kenh' && (
+        <label style={{ display: 'flex', gap: 6, alignItems: 'center' }} title="Chỉ kênh online / offline (khai loại kênh ở BH22)">
+          <span className="muted">Loại kênh</span>
+          <select className="input" style={{ height: 28, width: 'auto' }} value={kind} onChange={(e) => setKind(e.target.value)}>
+            <option value="">Tất cả</option><option value="online">Online</option><option value="offline">Offline</option>
+          </select>
+        </label>
+      )}
+    </div>
   );
   return (
     <div>
-      <PageHeader title="Tổng quan bán lẻ" code="BH16" subtitle="Bảng điều hành bán lẻ: thẻ số so kỳ trước, theo kênh bán (biểu đồ, lãi gộp), theo chi nhánh, hình thức, giờ, mặt hàng. Kỳ tối đa 92 ngày." />
-      <div className="tabs" role="tablist" style={{ margin: '8px 0' }}>
-        <button type="button" role="tab" className={`tab ${tab === 'tong-quan' ? 'active' : ''}`} onClick={() => setTab('tong-quan')}>Tổng quan</button>
-        <button type="button" role="tab" className={`tab ${tab === 'kenh' ? 'active' : ''}`} onClick={() => setTab('kenh')}>Theo kênh</button>
+      <PageHeader title="Tổng quan bán lẻ" code="BH16" subtitle="Bảng điều hành bán lẻ: thẻ số so kỳ trước, biểu đồ theo giờ, hình thức thanh toán, chi nhánh, mặt hàng; theo kênh bán (lãi gộp); số bill bị thiếu. Kỳ tối đa 92 ngày." />
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', margin: '8px 0' }}>
+        <div className="tabs" role="tablist" style={{ flex: 1, minWidth: 0 }}>
+          {TABS.map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={`tab ${tab === k ? 'active' : ''}`} onClick={() => setTab(k)}>{label}</button>)}
+        </div>
+        {opts}
       </div>
-      <RangeLayout r={r} id="pos-tong-quan" more={more}>
-        {tab === 'kenh' ? <TheoKenh query={r.applied} /> : <TongQuan query={r.applied} />}
-      </RangeLayout>
-      {tab === 'tong-quan' && <SoBillThieu />}
+      {tab === 'bill-thieu' ? <SoBillThieu /> : (
+        <RangeLayout r={r} id="pos-tong-quan">
+          {tab === 'kenh' ? <TheoKenh query={query} /> : <TongQuan query={query} />}
+        </RangeLayout>
+      )}
     </div>
   );
 }
@@ -134,14 +147,25 @@ function TongQuan({ query }: { query: Record<string, string> }) {
         { key: 'r', label: `Trả hàng (${d.returnCount} phiếu)`, value: vnd(d.returnTotal) || '0', prev: vnd(c.returnTotal) || '0', change: pct(d.returnTotal, c.returnTotal), hasPrev: has(c.returnTotal), title: 'Tiền hoàn của phiếu trả trong kỳ (ngày trả)' },
         { key: 'net', label: 'Thuần', value: vnd(d.net) || '0', prev: vnd(c.net) || '0', change: pct(d.net, c.net), hasPrev: has(c.net), title: 'Doanh thu − trả hàng' },
       ]} />
-      <h3 style={{ margin: '10px 0 4px' }}>Theo chi nhánh</h3>
-      <DataGrid rows={d.byBranch} columns={branchCols} rowKey={(x) => x.code} storageKey="pos.tq.cn" exportName="tong-quan-ban-le-chi-nhanh" emptyText="Không có đơn trong kỳ" />
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 12, marginTop: 10 }}>
-        <div><h3 style={{ margin: '0 0 4px' }}>Theo hình thức thanh toán</h3><DataGrid rows={d.byPayment} columns={payCols} rowKey={(x) => x.method} storageKey="pos.tq.ht" /></div>
-        <div><h3 style={{ margin: '0 0 4px' }}>Theo giờ</h3><DataGrid rows={d.byHour} columns={hourCols} rowKey={(x) => String(x.hour)} storageKey="pos.tq.gio" /></div>
+      {/* [2026-12-03 06:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-083 C2: 4 bảng → lưới 2×2 thẻ biểu đồ, mỗi thẻ "Xem bảng" mở bảng đầy đủ như cũ (đóng góp) */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))', gap: 12 }}>
+        <TheBieuDo title="Doanh thu theo giờ" hint="Doanh thu đơn hoàn tất theo giờ trong ngày (cộng cả kỳ)"
+          table={<DataGrid rows={d.byHour} columns={hourCols} rowKey={(x) => String(x.hour)} storageKey="pos.tq.gio" exportName="tong-quan-ban-le-theo-gio" />}>
+          <CotGio hours={duGio(d.byHour)} money={vnd} />
+        </TheBieuDo>
+        <TheBieuDo title="Hình thức thanh toán" hint="Số tiền khách trả theo hình thức, % trên tổng"
+          table={<DataGrid rows={d.byPayment} columns={payCols} rowKey={(x) => x.method} storageKey="pos.tq.ht" exportName="tong-quan-ban-le-hinh-thuc" />}>
+          <ThanhNgang money={vnd} items={thanhNgang(d.byPayment, { key: (x) => x.method, label: (x) => x.name || x.method, value: (x) => x.amount })} />
+        </TheBieuDo>
+        <TheBieuDo title="Top 10 chi nhánh" hint="Xếp theo thuần (doanh thu − trả hàng)"
+          table={<DataGrid rows={d.byBranch} columns={branchCols} rowKey={(x) => x.code} storageKey="pos.tq.cn" exportName="tong-quan-ban-le-chi-nhanh" emptyText="Không có đơn trong kỳ" />}>
+          <ThanhNgang money={vnd} items={thanhNgang(d.byBranch, { key: (x) => x.code, label: (x) => `${x.code}${x.name ? ` — ${x.name}` : ''}`, value: (x) => x.net, sub: (x) => `${x.orders} đơn · doanh thu ${vnd(x.total) || '0'} · trả ${vnd(x.returnTotal) || '0'}` })} />
+        </TheBieuDo>
+        <TheBieuDo title="Top 10 mặt hàng bán chạy" hint="Xếp theo doanh thu"
+          table={<DataGrid rows={d.topProducts} columns={topCols} rowKey={(x) => x.sku} storageKey="pos.tq.mh" exportName="mat-hang-ban-chay" />}>
+          <ThanhNgang money={vnd} items={thanhNgang(d.topProducts, { key: (x) => x.sku, label: (x) => x.name || x.sku, value: (x) => x.total, sub: (x) => `${x.sku} · SL ${vnd(x.qty) || '0'}` })} />
+        </TheBieuDo>
       </div>
-      <h3 style={{ margin: '10px 0 4px' }}>Mặt hàng bán chạy</h3>
-      <DataGrid rows={d.topProducts} columns={topCols} rowKey={(x) => x.sku} storageKey="pos.tq.mh" exportName="mat-hang-ban-chay" />
     </>
   );
 }
