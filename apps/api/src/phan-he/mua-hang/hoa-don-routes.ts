@@ -44,7 +44,7 @@ import { logEvents } from './log.js';
 import { danhDauHoaDon, danhDauSchema, docTuyChon, luuTuyChon, tuyChonSchema } from './xu-ly-hoa-don.js';
 import { Errors } from '../../core/errors.js';
 import { docCauHinh, trangThaiKhoa } from './ai/cau-hinh.js';
-import { docHoaDonAi, docHoaDonInput, ganTepHoaDon, ganTepInput, ghiHoaDonAi, ghiHoaDonAiInput } from './ai/hoa-don-ai.js';
+import { chuanBiTheoMst, docHoaDonAi, docHoaDonInput, ganTepHoaDon, ganTepInput, ghiHoaDonAi, ghiHoaDonAiInput, ghiTheoMst, ghiTheoMstInput } from './ai/hoa-don-ai.js';
 import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/platform/core/actions';
 
 const tags = ['Mua hàng — Hoá đơn NCC'];
@@ -162,6 +162,23 @@ export const hoaDonRoutesWriteActions: AnyActionDef[] = [
     evidence: { objectType: 'invoice' },
     handler: async (ctx, input) => {
       const trx = ctx.data.tx; const a = ctx.legacyAuth; return await sameTx(trx, (trx) => importInvoices(trx, a.tenantId, a.actorName, input.invoices)); },
+  }),
+  // [2026-12-03 07:30 PM Nguyễn Văn Thủy] MH22 — Excel không chọn NCC: tìm / tạo NCC theo MST người bán từng hoá đơn (đóng góp)
+  defineAction({
+    id: 'mua-hang.invoice.prepare-mst', title: 'Chuẩn hoá hoá đơn Excel, tìm NCC theo MST người bán từng hoá đơn (không lưu)', tags,
+    permission: 'documents:read', effect: 'read', idempotency: 'none',
+    input: z.object({ invoices: z.array(parsedInvoiceSchema).min(1).max(500) }), output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/invoices/prepare-mst' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'invoice' },
+    handler: async (ctx, input) => chuanBiTheoMst(ctx.data.tx, ctx.legacyAuth.tenantId, input.invoices as never),
+  }),
+  defineAction({
+    id: 'mua-hang.invoice.import-mst', title: 'Ghi hoá đơn Excel theo MST người bán: tạo NCC còn thiếu, trùng bỏ qua', tags,
+    permission: 'documents:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    input: ghiTheoMstInput, output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/invoices/import-mst' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'invoice' },
+    handler: async (ctx, input) => { const a = ctx.legacyAuth; return sameTx(ctx.data.tx, (trx) => ghiTheoMst(trx, a.tenantId, a.actorName, input)); },
   }),
   defineAction({
     id: 'mua-hang.invoice-alias.delete', title: 'Xoá một cách ghi đã học', tags,

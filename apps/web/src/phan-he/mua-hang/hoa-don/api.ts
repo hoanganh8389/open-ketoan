@@ -43,6 +43,7 @@ export interface DeXuatHoaDonAi {
   daCo: { id: string; label: string; total: number; source: string; partnerCode: string; lech: string[] } | null;
   nguoiMuaSai: string | null; prepared: Prepared;
 }
+export type PreparedMst = Prepared & { nccTen: string; nccMoi: { mst: string; ten: string } | null };
 export interface KetQuaDocAi { ref: string; bam: string; tuBoNho: boolean; moHinh: string; hoaDon: DeXuatHoaDonAi[] }
 export interface InvoiceFileRef { id: string; kind: string; fileName: string; mime: string; size: number }
 export interface InvoiceDetail { invoice: SupplierInvoice; receipts: { id: string; docNo: string; status: string; docDate: string; total: number }[]; reconcile: ReconcileResult | null; kiemTra: { trangThai: TrangThaiKiem; nhom: NhomKiem[]; loi: string[] }; chungTu: ChungTuGan[]; phanLoai: { phanLoai: PhanLoai; tuChon: boolean } }
@@ -64,6 +65,9 @@ export const invoiceApi = {
   import: (invoices: InvoiceInput[]) => api.post<{ saved: { id: string; label: string }[]; skipped: { label: string; reason: string }[] }>(`${P}/invoices/import`, { invoices: invoices.map(clean) }),
   scanConfig: () => api.get<{ configured: boolean; lyDo: string }>(`${P}/invoices/scan/config`),
   // [2026-12-03 06:30 PM Nguyễn Văn Thủy] MH22 — đọc PDF / ảnh hoá đơn bằng AI (Cấu hình AI HT21) → xem lại → ghi / đính tệp (đóng góp)
+  // [2026-12-03 07:30 PM Nguyễn Văn Thủy] MH22 — Excel không chọn NCC: tìm / tạo NCC theo MST người bán từng hoá đơn (đóng góp)
+  prepareMst: (invoices: ParsedInvoice[]) => api.post<PreparedMst[]>(`${P}/invoices/prepare-mst`, { invoices }),
+  importMst: (list: { invoice: InvoiceInput; nccMoi: { mst: string; ten: string } | null }[]) => api.post<{ saved: { id: string; label: string }[]; skipped: { label: string; reason: string }[]; nccTao: string[] }>(`${P}/invoices/import-mst`, { list }),
   aiDoc: (b: { ten: string; mime: string; base64: string; lamLai?: boolean }) => api.post<KetQuaDocAi>(`${P}/invoices/ai/doc`, b),
   aiGhi: (b: { ref: string; bam: string; invoice: InvoiceInput; nccMoi: { ten: string; mst: string; diaChi: string } | null; tep: { ten: string; mime: string; base64: string }; banAiDoc: Record<string, unknown>; suaLai: { truong: string; aiDoc: string; dungLa: string }[] }) =>
     api.post<{ id: string; label: string; partnerCode: string; nccMoi: boolean }>(`${P}/invoices/ai/ghi`, b),

@@ -7,6 +7,7 @@ import { randomBytes } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { useSecretsMasterKey } from '@bizcity/platform/core/secrets';
 import { chuanHoaHoaDonAi, doiChieuAiXml } from '../src/phan-he/mua-hang/ai/hoa-don-ai.js';
+import { db } from '../src/db/client.js';
 import { call, setupTenant, type TestCtx } from './helpers.js';
 
 const MASTER = randomBytes(32).toString('base64');
@@ -113,6 +114,27 @@ describe('Đọc hoá đơn bằng AI (qua API)', () => {
     // Đính tệp vào hoá đơn đã có.
     const gan = await call(t, 'POST', '/api/v1/purchase/invoices/ai/gan-tep', { invoiceId: g.body.data.id, tep: { ten: 'ban-2.pdf', mime: 'application/pdf', base64: PDF } });
     expect(gan.status, JSON.stringify(gan.body)).toBe(200);
+  });
+
+  // [2026-12-03 07:30 PM Nguyễn Văn Thủy] MH22 — Excel không chọn NCC: tìm NCC theo MST người bán, chưa có thì tạo khi ghi, trùng thì bỏ qua (đóng góp)
+  it('Excel theo MST người bán: NCC đã có dùng luôn, NCC chưa có tạo khi ghi, hoá đơn đã có bỏ qua', async () => {
+    const hd = (mst: string, no: string, ten = '') => ({ series: 'C26TEX', no, date: '2026-11-30', sellerTaxCode: mst, sellerName: ten, lines: [{ nccName: 'Hàng Excel', nccUnit: 'Cái', qty: 2, price: 1000 }] });
+    const pr = await call(t, 'POST', '/api/v1/purchase/invoices/prepare-mst', { invoices: [hd('0109998887', '901'), hd('0105556667', '902', 'CÔNG TY EXCEL MỚI'), hd('0109998887', '123')] });
+    expect(pr.status, JSON.stringify(pr.body)).toBe(200);
+    const [a, b] = pr.body.data;
+    expect(a).toMatchObject({ partnerCode: '0109998887', nccMoi: null });
+    expect(b).toMatchObject({ partnerCode: '', nccMoi: { mst: '0105556667', ten: 'CÔNG TY EXCEL MỚI' } });
+    const { duplicateOf: _d, warnings: _w, nccTen: _t, nccMoi: _m, ...ia } = a;
+    const { duplicateOf: _d2, warnings: _w2, nccTen: _t2, nccMoi: _m2, ...ib } = b;
+    const g = await call(t, 'POST', '/api/v1/purchase/invoices/import-mst', { list: [
+      { invoice: { ...ia, source: 'excel', note: '' }, nccMoi: null },
+      { invoice: { ...ib, source: 'excel', note: '' }, nccMoi: b.nccMoi },
+    ] });
+    expect(g.status, JSON.stringify(g.body)).toBe(200);
+    expect(g.body.data.saved).toHaveLength(2);
+    expect(g.body.data.nccTao).toEqual(['0105556667']);
+    const ncc = await db.selectFrom('partners as p').innerJoin('tenants as tn', 'tn.id', 'p.tenant_id').select(['p.name', 'p.tax_code', 'p.kind']).where('tn.code', '=', t.tenantCode).where('p.code', '=', '0105556667').executeTakeFirst();
+    expect(ncc).toMatchObject({ name: 'CÔNG TY EXCEL MỚI', tax_code: '0105556667', kind: 'supplier' });
   });
 
   it('tệp không phải PDF / ảnh: báo rõ, không gọi AI', async () => {

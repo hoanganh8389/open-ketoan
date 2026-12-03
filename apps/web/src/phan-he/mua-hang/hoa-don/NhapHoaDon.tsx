@@ -15,14 +15,15 @@ import { dmy } from '../chung';
 import { ExcelGuide, type GuideColumn } from '../thanh-phan/ExcelGuide';
 import { docNgay } from '../thanh-phan/NhapExcelChung';
 import { BangDongHoaDon } from './BangDongHoaDon';
-import { invoiceApi, type Prepared } from './api';
+import { invoiceApi, type InvoiceInput, type Prepared, type PreparedMst } from './api';
 
 const COLS: GuideColumn[] = [
   { name: 'Ký hiệu mẫu hoá đơn', aliases: 'Mẫu số', example: '1', note: 'Tuỳ chọn' },
   { name: 'Ký hiệu hoá đơn', aliases: 'Ký hiệu', example: 'C26MHZ', note: 'Cùng số HĐ nhưng khác ký hiệu là hai hoá đơn' },
   { name: 'Số hoá đơn', required: true, aliases: 'Số HĐ', example: '134608', note: 'Các dòng cùng ký hiệu + số gom thành một hoá đơn' },
   { name: 'Ngày hoá đơn', aliases: 'Ngày, tháng, năm lập hoá đơn; Ngày lập', example: '20/08/2026', note: 'dd/mm/yyyy (có giờ cũng được)' },
-  { name: 'MST người bán', aliases: 'MST NCC', example: '0101234567', note: 'Tuỳ chọn — để đối chiếu đúng NCC' },
+  { name: 'MST người bán', aliases: 'MST NCC', example: '0101234567', note: 'Không chọn NCC trước: phần mềm tự tìm NCC theo cột này (chưa có thì tạo khi ghi)' },
+  { name: 'Tên người bán', aliases: 'Tên NCC, Đơn vị bán hàng', example: 'Công ty TNHH ABC', note: 'Tuỳ chọn — đặt tên NCC mới' },
   { name: 'Mã hàng', aliases: 'Mã hàng hoá, Mã SP', example: 'AB-G800', note: 'Mã bên NCC (có thì nhận diện chắc hơn)' },
   { name: 'Tên hàng', required: true, aliases: 'Tên hàng hoá, dịch vụ; Tên sản phẩm', example: 'Sữa bột Abbott Grow vani 800g', note: 'Tên theo cách NCC ghi' },
   { name: 'ĐVT', aliases: 'Đơn vị tính', example: 'Thùng', note: 'ĐVT bên NCC' },
@@ -34,13 +35,14 @@ const COLS: GuideColumn[] = [
   { name: 'Tiền thuế', aliases: 'Tiền thuế GTGT', example: 1536000, note: 'Trống = thành tiền × thuế suất' },
   { name: 'Hàng khuyến mại', aliases: 'Khuyến mại, Tặng', example: '', note: '"có" = hàng tặng (giá 0)' },
 ];
-type K = 'form' | 'series' | 'no' | 'date' | 'seller' | 'nccSku' | 'nccName' | 'unit' | 'qty' | 'price' | 'priceInc' | 'disc' | 'amount' | 'rate' | 'tax' | 'gift';
+type K = 'form' | 'series' | 'no' | 'date' | 'seller' | 'sellerName' | 'nccSku' | 'nccName' | 'unit' | 'qty' | 'price' | 'priceInc' | 'disc' | 'amount' | 'rate' | 'tax' | 'gift';
 const SPEC: [K, string[]][] = [
   ['form', ['ky hieu mau hoa don', 'ky hieu mau hoa don', 'ky hieu mau so', 'mau so', 'ky hieu mau']],
   ['series', ['ky hieu hoa don', 'ky hieu', 'ky hieu hd']],
   ['no', ['so hoa don', 'so hd']],
   ['date', ['ngay hoa don', 'ngay, thang, nam lap hoa don', 'ngay thang nam lap hoa don', 'ngay lap hoa don', 'ngay lap', 'ngay hd', 'ngay']],
   ['seller', ['mst nguoi ban', 'ma so thue nguoi ban', 'mst ncc', 'mst ben ban']],
+  ['sellerName', ['ten nguoi ban', 'ten ncc', 'ten nha cung cap', 'don vi ban hang', 'ten don vi ban']],
   ['nccSku', ['ma hang', 'ma hang hoa', 'ma sp', 'ma hh', 'ma vat tu', 'ma san pham']],
   ['nccName', ['ten hang', 'ten hang hoa', 'ten hang hoa, dich vu', 'ten hang hoa dich vu', 'ten san pham', 'ten hh', 'ten vat tu']],
   ['unit', ['dvt', 'don vi tinh']],
@@ -77,7 +79,7 @@ function fromRows(rows: Record<K, string>[]): { invoices: ParsedInvoice[]; error
     if (!inv) {
       const date = r.date ? docNgay(String(r.date).trim().split(/\s+/)[0]!) : undefined;
       if (r.date && !date) errors.push(`HĐ ${no}: ngày "${r.date}" không đọc được`);
-      inv = { form: String(r.form ?? '').trim(), series: String(r.series ?? '').trim().toUpperCase(), no, date, sellerTaxCode: String(r.seller ?? '').trim(), priceIncludesVat: inc, lines: [] };
+      inv = { form: String(r.form ?? '').trim(), series: String(r.series ?? '').trim().toUpperCase(), no, date, sellerTaxCode: String(r.seller ?? '').trim().replace(/\s/g, ''), sellerName: String(r.sellerName ?? '').trim(), priceIncludesVat: inc, lines: [] };
       by.set(key, inv);
     }
     const rateRaw = String(r.rate ?? '').trim();
@@ -105,7 +107,6 @@ export function NhapHoaDon({ mode, partnerCode = '', lockPartner, onClose, onDon
 
   const pick = async (f: File) => {
     setErr(''); setDone(''); setList([]); setReadErr([]); setFile(f.name);
-    if (!partner) { setErr('Chọn nhà cung cấp trước'); return; }
     setBusy(true);
     try {
       if (mode === 'excel') {
@@ -118,17 +119,23 @@ export function NhapHoaDon({ mode, partnerCode = '', lockPartner, onClose, onDon
         }
         if (!parsed) throw new Error('Không thấy cột "Tên hàng" trong tệp — xem hướng dẫn cột bên trên');
         setReadErr(parsed.errors);
-        if (parsed.invoices.length) setList(await invoiceApi.prepare(partner, parsed.invoices));
+        if (parsed.invoices.length) {
+          if (partner) setList(await invoiceApi.prepare(partner, parsed.invoices));
+          else if (parsed.invoices.some((x) => x.sellerTaxCode)) setList(await invoiceApi.prepareMst(parsed.invoices));
+          else throw new Error('Chọn nhà cung cấp ở trên, hoặc thêm cột "MST người bán" vào tệp để phần mềm tự tìm NCC');
+        }
       }
     } catch (e) { setErr(e instanceof Error && !('code' in e) ? e.message : errorText(e)); } finally { setBusy(false); if (input.current) input.current.value = ''; }
   };
 
-  const ok = list.filter((x) => !x.duplicateOf && x.no && x.date);
+  const ok = list.filter((x) => !x.duplicateOf && x.no && x.date && (partner || x.partnerCode || (x as PreparedMst).nccMoi));
   const save = async () => {
     setBusy(true); setErr('');
     try {
-      const res = await invoiceApi.import(ok.map((x) => ({ ...x, partnerCode: partner, source: 'excel', note: '', data: { ...(x.data ?? {}), fileName: file, kkknt: x.lines.filter((l) => l.kkknt).map((l) => l.lineNo) } })));
-      setDone(`Đã ghi ${res.saved.length} hoá đơn${res.skipped.length ? `, bỏ qua ${res.skipped.length} (${res.skipped.map((s) => `${s.label}: ${s.reason}`).join('; ')})` : ''}.`);
+      const hd = (x: Prepared) => { const { duplicateOf: _d, warnings: _w, nccTen: _t, nccMoi: _m, ...y } = x as PreparedMst; return { ...y, partnerCode: partner || y.partnerCode, source: 'excel' as const, note: '', data: { ...(y.data ?? {}), fileName: file, kkknt: y.lines.filter((l) => l.kkknt).map((l) => l.lineNo) } } as InvoiceInput; };
+      const res = partner ? { ...(await invoiceApi.import(ok.map(hd))), nccTao: [] as string[] }
+        : await invoiceApi.importMst(ok.map((x) => ({ invoice: hd(x), nccMoi: (x as PreparedMst).nccMoi ?? null })));
+      setDone(`Đã ghi ${res.saved.length} hoá đơn${res.nccTao.length ? ` · tạo NCC mới ${res.nccTao.join(', ')}` : ''}${res.skipped.length ? `, bỏ qua ${res.skipped.length} (${res.skipped.map((s) => `${s.label}: ${s.reason}`).join('; ')})` : ''}.`);
       setList([]);
       onDone();
     } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
@@ -143,8 +150,8 @@ export function NhapHoaDon({ mode, partnerCode = '', lockPartner, onClose, onDon
       <div className="full">
       <div className="row" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <span style={{ fontSize: 13 }}>Nhà cung cấp</span>
-        <div style={{ width: 280 }}><PartnerPicker kind="supplier" value={partner} onChange={setPartner} disabled={lockPartner} /></div>
-        <button className="btn" disabled={busy || !partner} onClick={() => input.current?.click()}><FileUp size={14} /> {busy ? 'Đang đọc…' : 'Chọn tệp Excel…'}</button>
+        <div style={{ width: 280 }}><PartnerPicker kind="supplier" value={partner} onChange={(v) => { setPartner(v); setList([]); }} disabled={lockPartner} placeholder="Tự tìm theo MST người bán trong tệp" /></div>
+        <button className="btn" disabled={busy} onClick={() => input.current?.click()}><FileUp size={14} /> {busy ? 'Đang đọc…' : 'Chọn tệp Excel…'}</button>
         <input ref={input} type="file" hidden accept={mode === 'excel' ? '.xlsx,.xls,.csv' : 'image/*,application/pdf'} onChange={(e) => e.target.files?.[0] && void pick(e.target.files[0])} />
         {file && <span className="muted" style={{ fontSize: 12 }}>{file}</span>}
       </div>
@@ -152,13 +159,16 @@ export function NhapHoaDon({ mode, partnerCode = '', lockPartner, onClose, onDon
       {err && <div className="alert alert-bad" style={{ marginTop: 6 }}>{err}</div>}
       {done && <div className="alert alert-ok" style={{ marginTop: 6 }}>{done} Mở từng hoá đơn ở danh sách để chọn mã còn thiếu, xem đối soát.</div>}
       {!!readErr.length && <div className="alert alert-warn" style={{ marginTop: 6 }}>{readErr.slice(0, 8).map((x, i) => <div key={i}>{x}</div>)}{readErr.length > 8 && <div>… và {readErr.length - 8} lỗi khác</div>}</div>}
-      {!!list.length && <div style={{ marginTop: 8, fontSize: 13 }}>Đọc được {list.length} hoá đơn của {names.partnerName(partner)} · ghi được {ok.length}{unmatched ? ` · ${unmatched} dòng chưa nhận diện mã (chọn ngay hoặc để sau)` : ''}</div>}
+      {!!list.length && <div style={{ marginTop: 8, fontSize: 13 }}>Đọc được {list.length} hoá đơn{partner ? ` của ${names.partnerName(partner)}` : ''} · ghi được {ok.length}{unmatched ? ` · ${unmatched} dòng chưa nhận diện mã (chọn ngay hoặc để sau)` : ''}</div>}
       {list.map((x, k) => (
         <div key={k} className="card" style={{ marginTop: 8, padding: 8, opacity: x.duplicateOf ? 0.6 : 1 }}>
           <div style={{ fontWeight: 600 }}>Hoá đơn {invoiceLabel(x)} · {dmy(x.date)} · tiền hàng {vnd(x.totalBeforeTax)} · thuế {vnd(x.totalTax)} · tổng {vnd(x.total)}{x.duplicateOf && <span className="badge badge-gray" style={{ marginLeft: 6 }}>Đã có — bỏ qua</span>}</div>
+          {!partner && <div style={{ fontSize: 12.5, margin: '2px 0' }}>NCC: {x.partnerCode ? <b>{(x as PreparedMst).nccTen || x.partnerCode} ({x.partnerCode})</b>
+            : (x as PreparedMst).nccMoi ? <span className="badge badge-info" title="Chưa có NCC mang MST này: phần mềm tạo NCC mới khi ghi">NCC mới · MST {(x as PreparedMst).nccMoi!.mst}{(x as PreparedMst).nccMoi!.ten ? ` · ${(x as PreparedMst).nccMoi!.ten}` : ''} — tạo khi ghi</span>
+            : <span className="badge badge-bad">Chưa biết NCC</span>}</div>}
           {!x.date && !x.duplicateOf && <div style={{ fontSize: 12, margin: '4px 0' }}>Ngày hoá đơn (tệp không có): <input className="input" type="date" style={{ height: 26, width: 150 }} onChange={(e) => setList(list.map((y, i) => (i === k ? { ...y, date: e.target.value, warnings: y.warnings.filter((w) => w !== 'Thiếu ngày hoá đơn') } : y)))} /></div>}
           {!!x.warnings.length && <div className="mh-warn" style={{ fontSize: 12 }}>{x.warnings.join(' · ')}</div>}
-          <BangDongHoaDon lines={x.lines} partnerCode={partner} docDate={x.date} readOnly={Boolean(x.duplicateOf)} onChange={(lines) => setList(list.map((y, i) => (i === k ? { ...y, lines } : y)))} />
+          <BangDongHoaDon lines={x.lines} partnerCode={partner || x.partnerCode} docDate={x.date} readOnly={Boolean(x.duplicateOf)} onChange={(lines) => setList(list.map((y, i) => (i === k ? { ...y, lines } : y)))} />
         </div>
       ))}
       </div>

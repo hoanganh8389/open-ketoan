@@ -24,7 +24,7 @@ import { layKetNoi } from './cau-hinh.js';
 import { MIME_DOC_DUOC, goiAi, layJson, type KetQuaAi, type TepGui } from './nha-cung-cap.js';
 import { chu, mstChuan, ngay, so } from './khung-hop-dong.js';
 import { LUONG, daDungThang } from './nhan-dien.js';
-import { invoiceInputSchema, prepareInvoices, saveInvoice, type InvoiceInput } from '../hoa-don.js';
+import { importInvoices, invoiceInputSchema, prepareInvoices, saveInvoice, type InvoiceInput } from '../hoa-don.js';
 import { kiemNguoiMua, mstNhan } from '../mst-nhan-hoa-don.js';
 import { addAttachment } from '../ncc.js';
 import { logEvents } from '../log.js';
@@ -224,6 +224,60 @@ export async function docHoaDonAi(trx: Db, tenantId: string, actor: { id: string
   return { ref, bam: h, tuBoNho, moHinh, hoaDon };
 }
 
+/* ------------------------------------------------------------------ NCC theo MST (dùng chung AI + Excel) */
+
+/** NCC theo MST người bán: có (một) → dùng; chưa có → tạo NCC mã = MST; MST trùng nhiều đối tượng → báo chọn. */
+export async function layHoacTaoNcc(trx: Db, tenantId: string, actorName: string, ncc: { ten: string; mst: string; diaChi?: string }, nguon: string): Promise<{ code: string; moi: boolean }> {
+  const mst = mstChuan(ncc.mst);
+  if (!mst) throw Errors.validation('Thiếu MST người bán để tìm / tạo nhà cung cấp');
+  await sql`SELECT pg_advisory_xact_lock(hashtext(${`partner-tax:${tenantId}:${mst}`}))`.execute(trx);
+  const co = await timNcc(trx, tenantId, mst);
+  if (co.ncc) return { code: co.ncc.code, moi: false };
+  if (co.ungVien.length) throw Errors.validation(`MST ${mst} đã có ở đối tượng ${co.ungVien.map((x) => x.code).join(', ')} — chọn NCC đó`);
+  if (await partnerRepository.findByCode(trx, tenantId, mst)) throw Errors.validation(`Mã ${mst} đã được dùng — chọn NCC có sẵn`);
+  await partnerRepository.upsert(trx, tenantId, { code: mst, name: ncc.ten || mst, taxCode: mst, address: ncc.diaChi || undefined }, 'supplier');
+  await writeAudit(trx, { tenantId, actor: actorName, action: 'partner.create', objectType: 'partner', objectId: mst, after: { source: nguon, name: ncc.ten, taxCode: mst } });
+  return { code: mst, moi: true };
+}
+
+// [2026-12-03 07:30 PM Nguyễn Văn Thủy] MH22 — nhập Excel không cần chọn NCC trước: mỗi hoá đơn tự tìm NCC theo cột MST người bán, chưa có thì tạo khi ghi;
+// kiểm trùng theo MST bán + ký hiệu + số (đóng góp)
+/** Chuẩn bị hoá đơn Excel theo MST người bán từng hoá đơn (không chọn NCC). */
+export async function chuanBiTheoMst(trx: Db, tenantId: string, invoices: ParsedInvoice[]) {
+  const out = [];
+  for (const p of invoices) {
+    const mst = mstChuan(p.sellerTaxCode);
+    const { ncc, ungVien } = await timNcc(trx, tenantId, mst);
+    const [pr] = await prepareInvoices(trx, tenantId, ncc?.code ?? '', [p]);
+    const daCo = await timDaCo(trx, tenantId, { ...p, sellerTaxCode: mst });
+    const warnings = pr!.warnings.filter((w) => !w.startsWith('Đã có hoá đơn'));
+    if (!mst) warnings.push('Thiếu MST người bán — chọn NCC ở trên hoặc thêm cột MST người bán');
+    else if (ungVien.length) warnings.push(`MST ${mst} trùng nhiều đối tượng (${ungVien.map((x) => x.code).join(', ')}) — chọn NCC ở trên rồi đọc lại`);
+    if (daCo) warnings.push(`Đã có hoá đơn ${daCo.label} — ghi sẽ bỏ qua`);
+    out.push({ ...pr!, partnerCode: ncc?.code ?? '', nccTen: ncc?.name ?? '', nccMoi: !ncc && mst && !ungVien.length ? { mst, ten: p.sellerName || '' } : null, ...(daCo ? { duplicateOf: daCo.id } : {}), warnings });
+  }
+  return out;
+}
+
+export const ghiTheoMstInput = z.object({ list: z.array(z.object({ invoice: z.record(z.string(), z.unknown()), nccMoi: z.object({ mst: z.string().max(20), ten: z.string().max(500).default('') }).nullable().default(null) })).min(1).max(500) });
+/** Ghi hoá đơn Excel đã chuẩn bị theo MST: tạo NCC còn thiếu rồi ghi như Nhập Excel (trùng bỏ qua). */
+export async function ghiTheoMst(trx: Db, tenantId: string, actorName: string, input: z.infer<typeof ghiTheoMstInput>) {
+  const list: InvoiceInput[] = []; const nccTao: string[] = []; const loi: { label: string; reason: string }[] = [];
+  for (const x of input.list) {
+    let pc = String(x.invoice.partnerCode ?? '');
+    const label = invoiceLabel({ series: String(x.invoice.series ?? ''), no: String(x.invoice.no ?? '') });
+    if (!pc && x.nccMoi) {
+      try { const r = await layHoacTaoNcc(trx, tenantId, actorName, x.nccMoi, 'hoa-don-excel'); pc = r.code; if (r.moi) nccTao.push(r.code); } catch (e) { loi.push({ label, reason: (e as Error).message }); continue; }
+    }
+    if (!pc) { loi.push({ label, reason: 'chưa biết nhà cung cấp' }); continue; }
+    const p = invoiceInputSchema.safeParse({ ...x.invoice, partnerCode: pc, source: 'excel' });
+    if (!p.success) { loi.push({ label, reason: p.error.issues.slice(0, 2).map((i) => `${i.path.join('.')} ${i.message}`).join('; ') }); continue; }
+    list.push(p.data);
+  }
+  const r = list.length ? await importInvoices(trx, tenantId, actorName, list) : { saved: [], skipped: [] };
+  return { saved: r.saved, skipped: [...r.skipped, ...loi], nccTao };
+}
+
 /* ------------------------------------------------------------------ ghi */
 
 export const ghiHoaDonAiInput = z.object({
@@ -245,17 +299,8 @@ export async function ghiHoaDonAi(trx: Db, tenantId: string, actor: { id: string
   let nccMoi = false;
   if (!partnerCode) {
     if (!input.nccMoi) throw Errors.validation('Chọn nhà cung cấp, hoặc để phần mềm tạo NCC mới theo MST người bán');
-    const mst = mstChuan(input.nccMoi.mst);
-    await sql`SELECT pg_advisory_xact_lock(hashtext(${`partner-tax:${tenantId}:${mst}`}))`.execute(trx);
-    const co = await timNcc(trx, tenantId, mst);
-    if (co.ncc) partnerCode = co.ncc.code;
-    else {
-      if (co.ungVien.length) throw Errors.validation(`MST ${mst} đã có ở đối tượng ${co.ungVien.map((x) => x.code).join(', ')} — chọn NCC đó`);
-      if (await partnerRepository.findByCode(trx, tenantId, mst)) throw Errors.validation(`Mã ${mst} đã được dùng — chọn NCC có sẵn`);
-      await partnerRepository.upsert(trx, tenantId, { code: mst, name: input.nccMoi.ten, taxCode: mst, address: input.nccMoi.diaChi || undefined }, 'supplier');
-      await writeAudit(trx, { tenantId, actor: actor.name, action: 'partner.create', objectType: 'partner', objectId: mst, after: { source: 'hoa-don-ai', name: input.nccMoi.ten, taxCode: mst } });
-      partnerCode = mst; nccMoi = true;
-    }
+    const r = await layHoacTaoNcc(trx, tenantId, actor.name, input.nccMoi, 'hoa-don-ai');
+    partnerCode = r.code; nccMoi = r.moi;
   }
   const inv0 = input.invoice as unknown as InvoiceInput;
   const daCo = await timDaCo(trx, tenantId, { no: inv0.no, series: inv0.series, sellerTaxCode: inv0.sellerTaxCode, lines: [] } as ParsedInvoice);
