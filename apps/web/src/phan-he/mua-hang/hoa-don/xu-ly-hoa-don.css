@@ -213,3 +213,12 @@ body.dang-keo-khung, body.dang-keo-khung * { cursor: col-resize !important; }
 .hd-vach-doc > span { width: 48px; height: 4px; border-radius: 2px; background: var(--line, #cfd8e3); transition: background .15s; }
 .hd-vach-doc:hover > span, body.dang-keo-doc .hd-vach-doc > span { background: var(--brand-500, #2563eb); }
 body.dang-keo-doc { cursor: row-resize; user-select: none; }
+/* [2026-12-03 08:20 PM Nguyễn Văn Thủy] MH22 — khung cố định vừa màn hình: bảng cao cố định, Chi tiết lấp phần còn lại, không cuộn cả trang (đóng góp) */
+.hd-xl-co-dinh { overflow: hidden; }
+.hd-xl-co-dinh > * { flex-shrink: 0; }
+.hd-xl-co-dinh > .hd-chi-tiet-duoi { flex: 1 1 auto; min-height: 40px; overflow: hidden; display: flex; flex-direction: column; }
+.hd-chi-tiet-cuon { overflow: auto; max-height: 260px; }
+.hd-xl-co-dinh .hd-chi-tiet-cuon { flex: 1 1 auto; min-height: 0; max-height: none; }
+.hd-chi-tiet-trong { padding: 14px 4px; font-size: 13px; }
+.hd-vach-doc { margin: -6px 0 -6px; }
+.hd-chi-tiet-cuon thead th { position: sticky; top: 0; z-index: 1; background: var(--surface-2, #eef3f9); }
