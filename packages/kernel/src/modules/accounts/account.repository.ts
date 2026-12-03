@@ -8,6 +8,7 @@
 import type { Insertable } from 'kysely';
 import type { Db } from '@bizcity/platform/db/client';
 import type { Account, AccountsTable } from '@ketoan/legacy/db-types';
+import { chuanQuyTacChiTiet } from '@ketoan/contracts';
 import type { AccountDto, AccountListQuery } from './account.schemas.js';
 
 export function toAccountDto(a: Account): AccountDto {
@@ -29,6 +30,8 @@ export function toAccountDto(a: Account): AccountDto {
     trackCapitalSource: a.track_capital_source,
     trackCashItem: a.track_cash_item,
     trackCashflow: a.track_cashflow,
+    // [2026-12-03 05:00 PM Nguyễn Văn Thủy] HD — mức ràng buộc chiều chi tiết (0200) (đóng góp)
+    detailRule: chuanQuyTacChiTiet(a.detail_rule),
     isForeignCurrency: a.is_foreign_currency,
     trackProduct: a.track_product,
     trackInternalDebt: a.track_internal_debt,

@@ -24,10 +24,11 @@ export function TinhTrangCauNoi() {
       <span className="muted" title="Chương trình trên máy tải hoá đơn, tự đẩy hoá đơn lên đây. Cài đặt: xem Hướng dẫn của màn này" style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}><MonitorSmartphone size={14} /> Cầu nối hoá đơn</span>
       {!rows.length && <span className="muted" title="Tạo khoá ở HT02 Khoá API (chỉ tích Gửi chứng từ), dán vào cầu nối trên máy tải hoá đơn">Chưa có cầu nối nào báo về</span>}
       {rows.map((b) => {
-        const [nhan, mau] = b.stale ? ['Mất liên lạc', 'badge-bad'] : b.status === 'paused' ? ['Tạm ngừng', 'badge-gray'] : (b.counts.errors ?? 0) > 0 ? ['Có lỗi', 'badge-warn'] : ['Đang chạy', 'badge-ok'];
+        // [2026-12-03 05:30 PM Nguyễn Văn Thủy] HD — #73 tab Test: câu báo ngắn "Lỗi không đồng bộ với cơ quan thuế"; máy, giờ chạy… rê chuột xem (đóng góp)
+        const [nhan, mau] = b.stale ? ['Lỗi không đồng bộ với cơ quan thuế', 'badge-bad'] : b.status === 'paused' ? ['Tạm ngừng', 'badge-gray'] : (b.counts.errors ?? 0) > 0 ? ['Có lỗi', 'badge-warn'] : ['Đang chạy', 'badge-ok'];
         const chiTiet = [
           `Máy: ${b.machine}`, `Công ty trong tool: ${b.companyTaxCode} ${b.companyName}`, `Kết nối: ${b.connection}`, `Khoá API: ${b.keyName}`,
-          `Lần chạy gần nhất: ${gio(b.lastRunAt)}${b.stale ? ` (${Math.floor(b.ageHours)} giờ trước)` : ''}`,
+          `Lần chạy gần nhất: ${gio(b.lastRunAt)}${b.stale ? ` (${Math.floor(b.ageHours)} giờ trước — cầu nối trên máy tải hoá đơn không báo về, danh sách hoá đơn chưa cập nhật)` : ''}`,
           b.status === 'paused' ? `Đang ${PAUSED[b.pausedBy] ?? 'tạm ngừng'}` : b.nextRunAt ? `Lần chạy tới: ${gio(b.nextRunAt)}` : '',
           `Lượt gần nhất: nhập ${b.counts.saved ?? 0}, đã có ${b.counts.duplicate ?? 0}, lỗi ${b.counts.errors ?? 0}`,
           `Đã lên đây: ${b.counts.onErp ?? 0} · chờ gửi: ${b.counts.pending ?? 0} · tool chưa tải: ${b.counts.notDownloaded ?? 0}`,
@@ -37,7 +38,7 @@ export function TinhTrangCauNoi() {
           <span key={`${b.machine}|${b.companyTaxCode}|${b.connection}`} title={chiTiet} style={{ display: 'inline-flex', gap: 4, alignItems: 'center', border: '1px solid var(--line)', borderRadius: 6, padding: '1px 6px' }}>
             <span className={`badge ${mau}`}>{nhan}</span>
             <span>{b.companyName || b.companyTaxCode} · {b.machine}</span>
-            <span className="muted">· chạy {gio(b.lastRunAt)}{b.status === 'running' && b.nextRunAt && !b.stale ? ` · lần tới ${gio(b.nextRunAt)}` : ''} · chờ gửi {b.counts.pending ?? 0}</span>
+            {!b.stale && <span className="muted">· chạy {gio(b.lastRunAt)}{b.status === 'running' && b.nextRunAt && !b.stale ? ` · lần tới ${gio(b.nextRunAt)}` : ''} · chờ gửi {b.counts.pending ?? 0}</span>}
           </span>
         );
       })}

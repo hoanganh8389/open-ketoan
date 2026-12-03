@@ -1542,7 +1542,7 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                       ['km', co('km') && <th title="Khoản mục chi phí của dòng — trống = theo khoản mục đầu phiếu">Khoản mục</th>],
                       ['sl', <th className="num">SL</th>],
                       ['ton', co('ton') && <th title="Phân tích thông minh: số liệu tồn chụp lúc thêm hàng / lưu đơn (Phân tích đặt hàng MH02)">Phân tích tồn</th>],
-                      ['conlai', co('conlai') && <th className="num" title={`SL đơn ${donGoc?.docNo ?? ''} còn phải nhập${donNhieuCN ? ` ở chi nhánh ${v.branchCode}` : ''} (trước phiếu này), theo ĐVT của dòng`}>Còn phải nhập (đơn)</th>],
+                      ['conlai', co('conlai') && <th className="num" title={`SL đơn ${donGoc?.docNo ?? ''} còn phải nhập${donNhieuCN ? ` ở chi nhánh ${v.branchCode}` : ''} sau khi trừ SL đang nhập trên phiếu này, theo ĐVT của dòng (rê chuột từng ô xem trước / sau)`}>Còn phải nhập (đơn)</th>],
                       ['theohd', co('theohd') && <th className="num" title="Cộng dồn SL các hoá đơn của phiếu (hoá đơn đã lưu ở MH22), theo ĐVT của dòng">SL hoá đơn</th>],
                       ['gia', <th className="num">{isGiftDoc ? 'Giá trị / ĐVT' : v.priceIncludesVat ? 'Đơn giá gồm thuế' : 'Đơn giá chưa thuế'}</th>],
                       ['giagom', cotHien.giagom && <th className="num" title="Gõ đơn giá gồm thuế (theo bảng giá / phiếu giao hàng) — phần mềm quy ra đơn giá chưa thuế theo thuế suất của dòng">Đơn giá gồm thuế, trước CK (quy đổi)</th>],
@@ -1668,7 +1668,10 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                           ['conlai', <>
                           {co('conlai') && <td className="num" style={{ whiteSpace: 'nowrap' }}>{(() => { if (l.lineType !== 'buy' || !l.sku) return null; const x = conLaiCua(l.sku); if (!x) return <span className="mh-bad" title="Mã không có trên đơn đặt (phần chi nhánh này)">ngoài đơn</span>;
                             const r = ratioOf(unitsOf(l.sku), l.unit) || 1; const vuot = lech3.some((y) => y.sku === l.sku && y.loi.some((t) => t.startsWith('nhận vượt')));
-                            return <span className={vuot ? 'mh-bad' : ''} title={`Đặt ${sl(x.orderedBase)} · đã nhận phiếu khác ${sl(x.receivedBase)} · còn ${sl(x.remainingBase)} ${x.baseUnit}`}>{sl(x.remainingBase / r)}</span>; })()}</td>}
+                            // [2026-12-03 05:30 PM Nguyễn Văn Thủy] HD — #74 tab Test: còn phải nhập = còn lại của đơn (trước phiếu này) − SL mua đang nhập trên phiếu (mọi dòng cùng mã), tính lại khi gõ SL (đóng góp)
+                            const phieuNay = v.lines.filter((y) => y.sku === l.sku && y.lineType === 'buy').reduce((s, y) => s + baseQ(y), 0);
+                            const con = x.remainingBase - phieuNay;
+                            return <span className={vuot || con < -1e-6 ? 'mh-bad' : ''} title={`Đặt ${sl(x.orderedBase)} · đã nhận phiếu khác ${sl(x.receivedBase)} · trước phiếu này còn ${sl(x.remainingBase)} · phiếu này nhập ${sl(phieuNay)} → còn ${sl(con)} ${x.baseUnit}`}>{sl(con / r)}</span>; })()}</td>}
                           </>],
                           ['theohd', <>
                           {co('theohd') && <td className="num">{(() => { if (!l.sku) return null; if (!coSlHd) return <span className="muted" title={a?.invoiceQty?.missing.join('; ') || 'Hoá đơn chưa có ở MH22'}>—</span>;

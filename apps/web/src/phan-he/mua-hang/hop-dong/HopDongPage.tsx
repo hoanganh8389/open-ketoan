@@ -50,6 +50,7 @@ import { KyThanhToan } from './KyThanhToan';
 import { PhuLucHopDong } from './PhuLucHopDong';
 import { DangKyApDung } from './DangKyApDung';
 import '../mua-hang.css';
+import { loaiDangDung, useLoaiThue } from '@/lib/thueGtgt';
 import { ghiLoiForm } from '@/lib/kiemForm';
 
 const badge = (c: ContractRow) => <span className={`badge ${c.statusText === 'Đang hiệu lực' ? 'badge-ok' : c.statusText === 'Hết hiệu lực' || c.status === 'pending' ? 'badge-warn' : c.status === 'cancelled' ? 'badge-bad' : 'badge-gray'}`}>{c.statusText}</span>;
@@ -749,6 +750,10 @@ export function ThongTinHopDong({ v, set, isNew, khoaNcc, branchList, khoaLoai, 
   const doiTac = loaiV?.flags.partnerKind ?? 'supplier';
   const nhanDoiTac = doiTac === 'any' ? 'Đối tác' : DOI_TAC_LOAI[doiTac];
   const kindPick = doiTac === 'supplier' ? 'supplier' : doiTac === 'customer' ? 'customer' : undefined;
+  // giá trị gồm thuế người dùng đã gõ (giữ nguyên khi đổi thuế suất); thuế suất chọn theo danh mục loại thuế GTGT
+  const [gomThue, setGomThue] = useState<number | null>(null);
+  const loaiThue = useLoaiThue();
+  const thueSuat = [...new Set([...loaiDangDung(loaiThue).filter((x) => x.reportGroup !== 'KCT' && x.reportGroup !== 'KKK').map((x) => Number(x.rate)), ...(v.vatRate !== null && v.vatRate !== undefined ? [v.vatRate] : [])])].sort((a, b) => a - b);
   return (
     <div className="hd-grid">
       <Field label="Loại hợp đồng (*)" tip="Khuôn của hợp đồng: quyết định các bước, trường hiện trên form (Danh mục › Loại hợp đồng). Không đổi được sau khi ghi">
@@ -779,9 +784,14 @@ export function ThongTinHopDong({ v, set, isNew, khoaNcc, branchList, khoaLoai, 
           <option value="">Chưa thuế GTGT</option><option value="1">Gồm thuế GTGT</option>
         </select>
       </Field>
-      {v.pricesIncludeVat && <Field label="Thuế suất quy đổi (%)" tip="Dùng quy đổi giá trị hợp đồng gồm thuế ↔ chưa thuế"><NumInput value={v.vatRate ?? 0} decimals={0} onChange={(n) => set({ vatRate: n })} /></Field>}
-      <Field label="Giá trị hợp đồng (chưa thuế)" tip="Tổng giá trị cam kết chưa thuế GTGT (nếu có) — Tình hình thực hiện hợp đồng (MH35) so tiến độ theo số này"><NumInput value={v.value ?? 0} decimals={0} onChange={(n) => set({ value: n || null })} /></Field>
-      {v.pricesIncludeVat && <Field label="Giá trị gồm thuế (quy đổi)" tip="Gõ giá trị ghi trên hợp đồng (gồm thuế) — lưu là giá trị chưa thuế"><NumInput value={v.value ? Math.round(v.value * (1 + (v.vatRate ?? 0) / 100)) : 0} decimals={0} onChange={(n) => set({ value: n ? Math.round(n / (1 + (v.vatRate ?? 0) / 100)) : null })} /></Field>}
+      {/* [2026-12-03 05:30 PM Nguyễn Văn Thủy] HD — #72 tab Test: thuế suất quy đổi chọn theo danh mục loại thuế (không gõ tay); đổi thuế suất GIỮ NGUYÊN
+          giá trị gồm thuế người dùng đã gõ, chỉ tính lại giá trị chưa thuế = gồm thuế / (1 + thuế suất) (đóng góp) */}
+      {v.pricesIncludeVat && <Field label="Thuế suất quy đổi (%)" tip="Chọn theo danh mục loại thuế GTGT — dùng quy đổi giá trị gồm thuế ↔ chưa thuế. Đổi thuế suất: giữ giá trị gồm thuế, tính lại giá trị chưa thuế">
+        <select className="select input" value={String(v.vatRate ?? '')} onChange={(e) => { const r = Number(e.target.value); set({ vatRate: r, ...(gomThue ? { value: Math.round(gomThue / (1 + r / 100)) } : {}) }); }}>
+          {thueSuat.map((r) => <option key={r} value={String(r)}>{r}%</option>)}
+        </select></Field>}
+      <Field label="Giá trị hợp đồng (chưa thuế)" tip="Tổng giá trị cam kết chưa thuế GTGT (nếu có) — Tình hình thực hiện hợp đồng (MH35) so tiến độ theo số này"><NumInput value={v.value ?? 0} decimals={0} onChange={(n) => { setGomThue(null); set({ value: n || null }); }} /></Field>
+      {v.pricesIncludeVat && <Field label="Giá trị gồm thuế (quy đổi)" tip="Gõ giá trị ghi trên hợp đồng (gồm thuế) — lưu là giá trị chưa thuế; đổi thuế suất không làm đổi số này"><NumInput value={gomThue ?? (v.value ? Math.round(v.value * (1 + (v.vatRate ?? 0) / 100)) : 0)} decimals={0} onChange={(n) => { setGomThue(n || null); set({ value: n ? Math.round(n / (1 + (v.vatRate ?? 0) / 100)) : null }); }} /></Field>}
       {(v.value ?? 0) > 0 && <Field label="Kiểu giá trị" tip="Dự kiến: chứng từ vượt giá trị chỉ cảnh báo. Hạn mức cứng: chặn chứng từ làm vượt giá trị hợp đồng">
         <select className="select input" value={v.valueMode} onChange={(e) => set({ valueMode: e.target.value as ContractInput['valueMode'] })}><option value="estimate">Dự kiến (cảnh báo khi vượt)</option><option value="cap">Hạn mức cứng (chặn khi vượt)</option></select>
       </Field>}

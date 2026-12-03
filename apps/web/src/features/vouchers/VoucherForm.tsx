@@ -18,7 +18,7 @@ import { Fragment, useMemo, useState, type ClipboardEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2 } from 'lucide-react';
 import { useBankAccounts } from '../catalog/BankAccountsPage';
-import { VOUCHER_MONEY, fillPeriodText, isMoneyAccountFor, type VoucherInput, type VoucherTemplateInput, type VoucherType } from '@ketoan/contracts';
+import { VOUCHER_MONEY, fillPeriodText, isMoneyAccountFor, type VoucherInput, type VoucherTemplateInput, type VoucherType, CHIEU_CHI_TIET, kiemChiTietDong, type TaiKhoanChiTiet } from '@ketoan/contracts';
 import { api, errorText } from '@/lib/api';
 import { ChonThue } from '@/lib/thueGtgt';
 import { date as showDate, money, today } from '@/lib/format';
@@ -39,7 +39,7 @@ export const VOUCHER_META: Record<VoucherType, { title: string; code: string; pa
   manual: { title: 'Chứng từ nghiệp vụ khác', code: 'ACC16', path: '/nghiep-vu/phieu-ke-toan', helpKey: 'phieu-ke-toan', party: 'Người liên quan', moneyLabel: '', counterLabel: '' },
 };
 
-interface Account { code: string; name: string; isPosting: boolean; trackPartner: boolean; isDebt?: boolean; normalSide: string; trackCostItem: boolean; trackDepartment: boolean; trackContract: boolean; trackEmployee: boolean; trackCase: boolean; trackProject: boolean; trackCapitalSource: boolean }
+interface Account { code: string; name: string; isPosting: boolean; trackPartner: boolean; isDebt?: boolean; normalSide: string; trackCostItem: boolean; trackDepartment: boolean; trackContract: boolean; trackEmployee: boolean; trackCase: boolean; trackProject: boolean; trackCapitalSource: boolean; [k: string]: unknown }
 interface Dimension { code: string; name: string; isActive: boolean }
 interface TaxCode { code: string; name: string; rate: number; direction: string; isActive: boolean }
 interface OpenItem { id: string; docNo: string; docDate: string; dueDate: string; accountCode: string; remaining: number; overdueDays: number }
@@ -181,8 +181,14 @@ export function VoucherForm({ type, existing, initial, template, onClose, onSave
   const total = subtotal + taxTotal;
   const needsPartner = filled.some((l) => accountsOf(l).some((a) => a?.trackPartner || a?.isDebt));
   // Chiều phân tích chỉ bắt buộc khi đơn vị đã khai danh mục của chiều đó.
-  const need = (l: LineDraft, flag: 'trackCostItem' | 'trackDepartment' | 'trackContract' | 'trackEmployee' | 'trackCase' | 'trackProject' | 'trackCapitalSource', list: Dimension[]) => list.length > 0 && accountsOf(l).some((a) => a?.[flag]);
-  const dimsVisible = showDims || filled.some((l) => need(l, 'trackCostItem', costItems) || need(l, 'trackDepartment', departments) || need(l, 'trackContract', contracts) || need(l, 'trackEmployee', employees) || need(l, 'trackCase', cases) || need(l, 'trackProject', projects) || need(l, 'trackCapitalSource', capitalSources));
+  // [2026-12-03 05:00 PM Nguyễn Văn Thủy] HD — đánh dấu bắt buộc theo mức ràng buộc của tài khoản (quy tắc dùng chung @ketoan/contracts): chiều "không bắt buộc"
+  // vẫn hiện ô nhưng không gắn dấu bắt buộc; nhóm "ít nhất một" gắn dấu khi chưa chọn mục nào trong nhóm (đóng góp)
+  const need = (l: LineDraft, flag: 'trackCostItem' | 'trackDepartment' | 'trackContract' | 'trackEmployee' | 'trackCase' | 'trackProject' | 'trackCapitalSource', list: Dimension[]) => {
+    const key = CHIEU_CHI_TIET.find((c) => c.flag === flag)!.key;
+    return list.length > 0 && kiemChiTietDong(accountsOf(l) as TaiKhoanChiTiet[], (k) => Boolean((l as unknown as Record<string, string>)[k]), () => true).some((x) => x.thieu.includes(key) || x.thieuMotTrong.includes(key));
+  };
+  const theoDoi = (l: LineDraft, flag: 'trackCostItem' | 'trackDepartment' | 'trackContract' | 'trackEmployee' | 'trackCase' | 'trackProject' | 'trackCapitalSource', list: Dimension[]) => list.length > 0 && accountsOf(l).some((a) => a?.[flag]);
+  const dimsVisible = showDims || filled.some((l) => theoDoi(l, 'trackCostItem', costItems) || theoDoi(l, 'trackDepartment', departments) || theoDoi(l, 'trackContract', contracts) || theoDoi(l, 'trackEmployee', employees) || theoDoi(l, 'trackCase', cases) || theoDoi(l, 'trackProject', projects) || theoDoi(l, 'trackCapitalSource', capitalSources));
 
   /** Chọn loại thuế: tự tính tiền thuế theo thuế suất nếu ô tiền thuế đang trống. */
   const pickTax = (i: number, code: string) => {

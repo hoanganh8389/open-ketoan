@@ -2328,3 +2328,12 @@ body.has-dock .phien-ban-loi.o-trang { bottom: calc(var(--dock-h) + 6px); }
 .dsl-trong { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 12px; text-align: center; color: var(--ink-500); font-size: 13px; }
 .dsl-trong-ten { font-size: 14px; font-weight: 600; color: var(--ink-900, #1b2733); }
 .dsl-trong-nut { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 4px; }
+/* [2026-12-03 05:00 PM Nguyễn Văn Thủy] HD — Theo dõi chi tiết theo + mức ràng buộc từng chiều (tài khoản) (đóng góp) */
+.tk-muc { border-collapse: collapse; width: 100%; max-width: 620px; font-size: 13px; }
+.tk-muc th { text-align: left; font-weight: 600; color: var(--ink-500); font-size: 12px; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+.tk-muc td { padding: 3px 8px; border-bottom: 1px solid var(--line-soft); height: 34px; }
+.tk-muc tr.bat td:first-child { font-weight: 600; }
+.tk-muc-chon { min-width: 210px; height: 28px; padding: 2px 8px; }
+.tk-muc-cau { margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: var(--brand-50); font-size: 13px; }
+.sua-nhanh-loi { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: 8px; vertical-align: middle; }
+.sua-nhanh-loi .btn { display: inline-flex; align-items: center; gap: 4px; background: #fff; }
