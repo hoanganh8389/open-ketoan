@@ -31,7 +31,7 @@ export function PhanBoChietKhau({ dong, goiY, onApply, onClose }: { dong: DongPh
   const vuot = dong.some((d) => (kq.get(d.lineKey) ?? 0) > d.gross);
   return (
     <Modal wide title="Phân bổ chiết khấu / giảm giá vào từng dòng" onClose={onClose} footer={<>
-      <button className="btn btn-primary" disabled={!tong || vuot || !dong.length} onClick={() => { onApply(kq); onClose(); }}>Áp dụng vào {dong.length} dòng</button>
+      <button className="btn btn-primary" disabled={!tong || vuot || !dong.length} title={!dong.length ? 'Phiếu chưa có dòng hàng mua để phân bổ' : !tong ? 'Nhập số tiền chiết khấu / giảm giá cần phân bổ' : vuot ? 'Có dòng chiết khấu lớn hơn tiền hàng — giảm số tiền' : 'Ghi chiết khấu vào cột CK (đ) từng dòng'} onClick={() => { onApply(kq); onClose(); }}>Áp dụng vào {dong.length} dòng</button>
       <button className="btn" onClick={onClose}>Huỷ</button>
     </>}>
       <div className="full">

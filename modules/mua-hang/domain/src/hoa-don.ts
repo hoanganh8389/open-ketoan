@@ -314,7 +314,7 @@ export function normalizeParsed(p: ParsedInvoice): Omit<SupplierInvoice, 'partne
 
 /** Mã thuế đầu vào theo thuế suất trên hoá đơn: 8 → "8"; null (không chịu thuế) → "KCT" (loại cố định đang dùng). */
 // [2026-12-04 09:30 AM Nguyễn Văn Thủy] MH22 — mã thuế theo loại cố định đang dùng (KCT, 0, 5, 8, 10 — migration 0169), không trả mã cũ V08 / V13K (đóng góp)
-export const taxCodeOfRate = (rate: number | null) => (rate === null ? 'KCT' : String(Math.round(rate)));
+export const taxCodeOfRate = (rate: number | null) => (rate === null ? 'KCT' : String(Number(rate)));
 
 /** Số hoá đơn hiển thị: ký hiệu + số. */
 // [2026-11-07 12:25 AM Nguyễn Văn Thủy] MH22 — số hoá đơn hiện bỏ số 0 đầu như cổng thuế: 00002328 là 2328 (đóng góp)
