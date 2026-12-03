@@ -81,6 +81,13 @@
       "note": "định danh / dữ liệu gốc mặt hàng"
     },
     {
+      "match": "PARTNER_TAX_MISMATCH",
+      "pillars": [
+        "0"
+      ],
+      "note": "đối tượng: hoá đơn mang MST lệch phiên bản MST của đối tượng (NT-DM-011)"
+    },
+    {
       "match": [
         "EVIDENCE_*",
         "MIGRATIONS_PENDING",
@@ -253,6 +260,7 @@
         "SC-OBS-*",
         "SC-DEV-*",
         "SC-SIG-*",
+        "SC-LOG-*",
         "DG-EVD-*",
         "DG-DB-*"
       ],
@@ -772,6 +780,7 @@
       "IN-POL-001": [
         "apps/api/test/intake-policy-check.test.ts",
         "apps/api/test/intake-policy-recompute.test.ts",
+        "apps/api/test/phase-031-policy-lineage.test.ts",
         "apps/api/test/policy-api.test.ts",
         "apps/api/test/policy-insight.test.ts",
         "apps/api/test/policy-review.test.ts"
@@ -787,6 +796,8 @@
       ],
       "IN-POL-004": [
         "apps/api/test/intake-policy-recompute.test.ts",
+        "apps/api/test/phase-031-policy-diag.test.ts",
+        "apps/api/test/phase-031-policy-lineage.test.ts",
         "apps/api/test/policy-insight.test.ts"
       ],
       "IN-POST-001": [
@@ -941,6 +952,7 @@
         "apps/api/test/findings.test.ts"
       ],
       "PART-HINT-005": [
+        "apps/api/test/findings.test.ts",
         "apps/api/test/mst-doi-tuong-theo-ngay.test.ts"
       ],
       "TGS-FLAG-001": [
@@ -1629,7 +1641,7 @@
       },
       {
         "id": "SC-DOC-6",
-        "title": "Mỗi mục menu web có docs/huong-dan/<key>.md (nút Hướng dẫn của màn)",
+        "title": "Mỗi helpKey / guideKey viết trên màn có docs/huong-dan/<khoá>.md (nút Hướng dẫn của màn)",
         "enforce": "ratchet",
         "lane": "selfcheck",
         "file": "tests/conformance/checks/docs/doc-drift.check.mjs",
@@ -1900,6 +1912,30 @@
         "selftest": true
       },
       {
+        "id": "SC-LOG-1",
+        "title": "R-LOG-1 một đường ghi lỗi: log giữ đối tượng lỗi (không String(e) / e.message), không console.* trong mã chạy",
+        "enforce": "ratchet",
+        "lane": "selfcheck",
+        "file": "tests/conformance/checks/release/nhat-ky-loi.check.mjs",
+        "selftest": true
+      },
+      {
+        "id": "SC-LOG-2",
+        "title": "R-LOG-2 không nuốt lỗi im lặng: catch rỗng / .catch(() => undefined) phải có chú thích \"nuot-loi: <lý do>\"",
+        "enforce": "ratchet",
+        "lane": "selfcheck",
+        "file": "tests/conformance/checks/release/nhat-ky-loi.check.mjs",
+        "selftest": true
+      },
+      {
+        "id": "SC-LOG-3",
+        "title": "R-LOG-8 stack trỏ mã nguồn .ts: ảnh API chạy Node --enable-source-maps, tsconfig bật sourceMap, không xoá .map",
+        "enforce": "block",
+        "lane": "selfcheck",
+        "file": "tests/conformance/checks/release/nhat-ky-loi.check.mjs",
+        "selftest": true
+      },
+      {
         "id": "SC-MOD-1",
         "title": "Phân hệ / module không import phân hệ khác, không với ra ngoài thư mục của mình",
         "enforce": "block",
@@ -1937,6 +1973,14 @@
         "enforce": "block",
         "lane": "selfcheck",
         "file": "tests/conformance/checks/release/truy-vet.check.mjs",
+        "selftest": true
+      },
+      {
+        "id": "SC-OBS-3",
+        "title": "R-LOG-9 nhật ký lỗi cố định: mọi dịch vụ compose khai logging: có trần; api / db-migrate / web gắn thư mục logs/",
+        "enforce": "block",
+        "lane": "selfcheck",
+        "file": "tests/conformance/checks/release/nhat-ky-loi.check.mjs",
         "selftest": true
       },
       {
@@ -2084,6 +2128,22 @@
         "selftest": true
       },
       {
+        "id": "SC-UI-2",
+        "title": "Form có ghi dữ liệu có bản đồ lỗi theo màn (<Tên>.failure-map.json cạnh form) — R-STD-FAIL-6",
+        "enforce": "ratchet",
+        "lane": "selfcheck",
+        "file": "tests/conformance/checks/ui/failure-map.check.mjs",
+        "selftest": true
+      },
+      {
+        "id": "SC-UI-3",
+        "title": "Bản đồ lỗi đúng khuôn tối thiểu: dòng chặn có mã trong danh mục + test nhắc đúng mã, câu hỏi ngược đã trả lời — R-STD-FAIL-2/3, R-STD-LOOP-2",
+        "enforce": "block",
+        "lane": "selfcheck",
+        "file": "tests/conformance/checks/ui/failure-map.check.mjs",
+        "selftest": true
+      },
+      {
         "id": "SC-VNC-2",
         "title": "Cổng phê duyệt rulepack fail-closed: approved chỉ khi căn cứ đã rà, đủ người duyệt, golden hash khớp; id duy nhất; căn cứ và bằng chứng trỏ nơi có thật; fixture tiền không dùng số thực",
         "enforce": "block",
@@ -2155,6 +2215,21 @@
         "name": "bizcity_read_only",
         "table": "bizcity_read.ledger_entries",
         "migration": "0043_doc_so_cai.sql"
+      },
+      {
+        "name": "bizcity_touch_item_from_code",
+        "table": "item_codes",
+        "migration": "0182_dong_bo_danh_muc_updated_at.sql"
+      },
+      {
+        "name": "bizcity_touch_item_from_unit",
+        "table": "product_units",
+        "migration": "0182_dong_bo_danh_muc_updated_at.sql"
+      },
+      {
+        "name": "bizcity_touch_updated_at",
+        "table": "items",
+        "migration": "0182_dong_bo_danh_muc_updated_at.sql"
       },
       {
         "name": "branches_assignment_guard",
@@ -2335,6 +2410,11 @@
         "name": "item_codes_guard",
         "table": "item_codes",
         "migration": "0065_mat_hang_dinh_danh.sql"
+      },
+      {
+        "name": "item_codes_khong_cap_lai",
+        "table": "item_codes",
+        "migration": "0196_ma_khong_cap_lai.sql"
       },
       {
         "name": "item_codes_no_truncate",

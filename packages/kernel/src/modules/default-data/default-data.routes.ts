@@ -71,7 +71,7 @@ const restoreOut = z.custom<RestoreResult>((v) => typeof v === 'object' && v !==
 // [2026-11-13 08:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-036 — S036-8a: một lõi chạy cho cả xem trước (dryRun) và chạy thật — cùng hàm quay về, cùng giao dịch
 type Ctx = Parameters<AnyActionDef['handler']>[0];
 // [2026-11-17 Nguyễn Văn Thủy] chạy thật quay về dữ liệu gốc phải nhập mật khẩu (xem trước thì không) — đỡ bấm nhầm (đóng góp)
-// [2026-12-02 06:50 PM Johnny Chu - Chu Hoàng Anh] AN-TOAN-807 — SC-SEC-5 (#807): bỏ mật khẩu mặc định viết trong mã ('Thuy!@#' — ai đọc mã cũng biết). Dùng checkConfigPassword như xoá hết /
+// [2026-12-02 06:50 PM Johnny Chu - Chu Hoàng Anh] AN-TOAN-807 — SC-SEC-5 (#807): bỏ mật khẩu mặc định viết trong mã (chuỗi đã công bố — ai đọc mã cũng biết). Dùng checkConfigPassword như xoá hết /
 //   công thức giá vốn: mật khẩu ở Cấu hình hệ thống (HT13, wipePassword) hoặc biến RESTORE_DEFAULT_PASSWORD / CATALOG_WIPE_PASSWORD; chưa đặt ⇒ tính năng TẮT
 //   (403 kèm chỗ khai); so bằng timingSafeEqual.
 type Outcome = { key: string; title: string; result: RestoreResult };

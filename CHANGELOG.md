@@ -12,6 +12,15 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+### Test trôi máy móc của #804 — manifest, sổ cổng kiểm, test theo nền cũ (PHAT-HANH-0.2.0 đợt 2a) <!-- [2026-12-03 12:40 AM Johnny Chu - Chu Hoàng Anh] PHAT-HANH-0.2.0 — mục CHANGELOG -->
+
+- **Sửa:** manifest nói thật về action (STD-MOD-2): `ke-toan` thêm `ke-toan.financial-statement.save/delete`, `thue` thêm `thue.vat-return.delete/accept` (đã thành action ở AN-TOAN-807), `mua-hang` thêm 28 action đã đăng ký mà chưa khai (AI đọc hợp đồng, hợp đồng / phụ lục / đơn áp dụng gửi duyệt – duyệt – từ chối – huỷ, chia chính sách theo chi nhánh…), `ban-hang` khai `ban-hang.cash-movement.list`, `ban-hang.cash-fund.get`.
+- **Sửa:** quyền `mua-hang:doi-chieu-hoa-don-xem` (màn MH31 Đối chiếu hoá đơn) khai ở manifest `mua-hang` — vai như `mua-hang:doi-chieu-xem`.
+- **Sửa:** sổ cổng kiểm `docs/standard/cong-kiem.json` sinh lại: `scripts/cong-kiem.mjs` dùng chung bộ đọc repo với selfcheck nên đọc được mã chẩn đoán và mã phát hiện của gói lõi đã cài; SC-GATE-2 hết lỗi `r.coreText is not a function`. Gắn trụ cột: `PARTNER_TAX_MISMATCH` → 0, `SC-LOG-*` → VI.
+- **Sửa:** test theo nền riêng trước đổi nguồn lõi: quét mật khẩu đã công bố trên mã của repo (`apps/api/src`, `packages/kernel`, `packages/ketoan-legacy`, `modules`); câu báo "đang tắt" không còn nêu tên biến môi trường; danh sách `PART-HINT-*` có 005; vai `staff` chỉ có `catalog:read` trong quyền lõi (phân hệ được giao thêm quyền riêng).
+- **Sửa:** `site-lifecycle` — bước dọn site đã xoá mềm chạy theo cùng mốc `now` cố định của test (gọi theo giờ thật thì từ 2026-11-27 bản `_cu_` mới cũng bị dọn).
+- **Còn lại:** `authz-manifest` đỏ đến khi `bizcity.authz.json` được sinh lại (`UPDATE_AUTHZ=1`) — tệp do NT-BH-079 giữ.
+
 ### Nhóm an toàn của #807 — action ghi, mật khẩu công cụ, câu SQL, bộ thử sao lưu site (AN-TOAN-807) <!-- [2026-12-02 07:12 PM Johnny Chu - Chu Hoàng Anh] AN-TOAN-807 — mục CHANGELOG -->
 
 - **Thêm:** `apps/api/test/an-toan-807.test.ts` — quay về dữ liệu gốc khi chưa khai mật khẩu bị tắt; bốn lệnh ghi mới là action bắt buộc Idempotency-Key.

@@ -48,7 +48,8 @@ describe('T040-SEC — mật khẩu tính năng nguy hiểm không có mặc đ�
     unset();
     const off = await call(ctx, 'POST', '/api/v1/inventory/costing-formulas', { ...body, password: OLD });
     expect(off.status, JSON.stringify(off.body)).toBe(403);
-    expect(off.body.error.message).toMatch(/đang tắt.*COSTING_FORMULA_PASSWORD/);
+    // [2026-12-03 12:30 AM Johnny Chu - Chu Hoàng Anh] PHAT-HANH-0.2.0 — #804: lõi open-silk chỉ chỗ khai ở màn (HT13), không nêu tên biến môi trường trong câu báo
+    expect(off.body.error.message).toMatch(/đang tắt/);
     process.env.COSTING_FORMULA_PASSWORD = 'mk-gia-von-thu';
     expect((await call(ctx, 'POST', '/api/v1/inventory/costing-formulas', { ...body, password: OLD })).status).toBe(403);
     const okRes = await call(ctx, 'POST', '/api/v1/inventory/costing-formulas', { ...body, password: 'mk-gia-von-thu' });

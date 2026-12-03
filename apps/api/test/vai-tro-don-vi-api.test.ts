@@ -10,6 +10,7 @@ import { effectivePermissionsWithTenantRoles } from '@bizcity/platform/core/auth
 import { call, setupTenant, type TestCtx } from './helpers.js';
 // [2026-11-09 02:10 PM kiennt] PHASE-028 — S028-12..15 (80 F1–F4, F9): test vá an toàn — leo thang ở người dùng / khoá API, ký theo quyền, route tường minh, giới hạn đăng nhập sai
 import { signProblem } from '@ketoan/legacy/signature.routes';
+import { KETOAN_PERMISSIONS } from '@ketoan/legacy/index';
 import { resetLoginThrottle, LOGIN_LIMITS } from '../src/modules/auth/auth.routes.js';
 // [2026-11-09 02:45 PM kiennt] PHASE-028 — S028-16 (giai đoạn 2): test đệm quyền theo authz_version, so song song có số đếm theo đơn vị (vé SSO tách ra S028-17, chờ dòng POS nhả wp-sso.ts)
 import { sql } from 'kysely';
@@ -288,7 +289,9 @@ describe('Ma trận quyền × vai trò và "Xem như"', () => {
     expect(m.permissions.map((p: any) => p.key)).toEqual(expect.arrayContaining(['catalog:write', 'users:write', 'periods:lock']));
     // [2026-11-17 02:25 PM khanhtd] NT-HT-003 — thêm vai trò hệ thống staff (Nhân viên, migration 0149)
     expect(m.roles.filter((r: any) => r.system).map((r: any) => r.code).sort()).toEqual(['accountant', 'auditor', 'chief_accountant', 'developer', 'owner', 'staff', 'viewer']);
-    expect(m.cells['system:staff'].allow).toEqual(['catalog:read']);
+    // [2026-12-03 12:30 AM Johnny Chu - Chu Hoàng Anh] PHAT-HANH-0.2.0 — #804: quyền lõi của staff chỉ catalog:read; phân hệ cài thêm (đề nghị điều chuyển, xuất điều chỉnh…) có thể giao quyền riêng cho staff ở manifest
+    const quyenLoi = new Set<string>(KETOAN_PERMISSIONS);
+    expect(m.cells['system:staff'].allow.filter((p: string) => quyenLoi.has(p))).toEqual(['catalog:read']);
     expect(m.cells['system:owner'].allow).toContain('users:write');
     expect(m.cells['system:viewer'].allow).toContain('catalog:read');
     expect(m.cells['system:viewer'].allow).not.toContain('documents:write');

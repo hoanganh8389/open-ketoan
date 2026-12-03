@@ -389,7 +389,9 @@
     "ke-toan.cash-plan.fill",
     "ke-toan.cost-norm.update",
     "ke-toan.cost-norm.copy",
-    "ke-toan.cash-plan.create"
+    "ke-toan.cash-plan.create",
+    "ke-toan.financial-statement.save",
+    "ke-toan.financial-statement.delete"
   ],
   "ui": {
     "icon": "Calculator",
