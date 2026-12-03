@@ -29,7 +29,7 @@ Máy bán nối kế toán **không tải danh sách chính sách về để t�
 
 | # | Việc | Chốt |
 |---|---|---|
-| C1 | Sửa chương trình đang chạy | Bản mới **áp từ hôm nay** (dùng được luôn), không còn đẩy sang ngày mai. Chương trình chưa tới ngày áp (bản mới nhất áp từ ngày sau hôm nay) thì giữ ngày áp của bản đó. "Thời gian khuyến mãi" (`validFrom` / `validTo` trong nội dung) không đổi nghĩa: là cửa sổ chiến dịch, không áp ngược cho ngày đã qua |
+| C1 | Sửa chương trình đang chạy | Bản mới **áp từ hôm nay** (dùng được luôn), không còn đẩy sang ngày mai. Chương trình chưa tới ngày áp (bản mới nhất áp từ ngày sau hôm nay) thì giữ ngày áp của bản đó (sổ đăng ký không nhận bản áp sớm hơn bản trước — vd TGS_1226_01 bản 7 vẫn áp từ 04/12). "Thời gian khuyến mãi" (`validFrom` / `validTo` trong nội dung) không đổi nghĩa: là cửa sổ chiến dịch, không áp ngược cho ngày đã qua |
 | C2 | Phiếu đã bán hôm nay theo bản cũ | **Giữ nguyên** (không tính lại); trong ngày có thể có hai mức khuyến mại — trước và sau lúc duyệt |
 | C3 | Trạng thái ở danh sách | Tính theo **bản đang chạy hôm nay** (+ cửa sổ chiến dịch của bản đó); chỉ khi chưa có bản nào chạy hôm nay mà bản mới nhất áp từ ngày sau mới là "Sắp chạy"; bản cuối là bản "ngừng" vẫn là "Đã ngừng" như cũ |
 | C4 | Tên / ghi chú ở danh sách | Lý do phát hành của **bản đang chạy** (bản "ngừng" / bản không ghi lý do thì lấy bản trước gần nhất có lý do) |
@@ -46,4 +46,4 @@ Chỉ sửa màn BH18 (module `pos`, giao diện). Không đổi Core, không đ
 | Chương trình áp từ ngày mai (chưa chạy), Sửa rồi Duyệt | Giữ ngày áp cũ (ngày mai); trạng thái Sắp chạy |
 | Máy bán → Chính sách bán hàng | Tên / mô tả mới ngay sau khi duyệt |
 
-Test tự động (thêm ở PR code): apps/api/test/nt-bh-081-sua-khuyen-mai-ap-ngay.test.ts (ngày áp khi sửa, trạng thái + tên theo bản đang chạy, ca TGS_1226_01).
+Test tự động: `apps/api/test/nt-bh-081-sua-khuyen-mai-ap-ngay.test.ts` (ngày áp khi sửa, trạng thái + tên theo bản đang chạy, ca TGS_1226_01).
