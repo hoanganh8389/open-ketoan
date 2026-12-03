@@ -69,6 +69,10 @@ export async function invoiceRoutes(app: FastifyInstance): Promise<void> {
   // [2026-12-02 04:10 PM Nguyễn Văn Thủy] MH22 — truy vết hoá đơn thay thế / điều chỉnh (đóng góp)
   // [2026-12-03 06:30 PM Nguyễn Văn Thủy] MH22 — tuỳ chọn lập chứng từ từ hoá đơn (đóng góp)
   r.get('/api/v1/purchase/invoices/posting-options', { preHandler: read, schema: { tags, summary: 'Tuỳ chọn lập chứng từ từ hoá đơn đầu vào' }, handler: async (req) => ok(await docTuyChon(db, authOf(req).tenantId)) });
+  // [2026-12-03 06:00 PM Nguyễn Văn Thủy] MH22 — ngày hoá đơn mới nhất: màn mở lần đầu tự chọn kỳ có hoá đơn, không mở ra bảng trống (đóng góp)
+  r.get('/api/v1/purchase/invoices/latest-date', { preHandler: read, schema: { tags, summary: 'Ngày hoá đơn đầu vào mới nhất (để chọn kỳ mặc định)' },
+    handler: async (req) => { const x = await db.selectFrom('supplier_invoices').select((eb) => eb.fn.max('invoice_date').as('d')).where('tenant_id', '=', authOf(req).tenantId).executeTakeFirst();
+      const d = x?.d as unknown; return ok({ date: d instanceof Date ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : d ? String(d).slice(0, 10) : null }); } });
   r.get('/api/v1/purchase/invoices/:id/related', { preHandler: read, schema: { tags, summary: 'Chuỗi hoá đơn liên quan: gốc → thay thế / điều chỉnh, kể cả hoá đơn gốc chưa có trên phần mềm', params: idParamSchema },
     handler: async (req) => ok(await lienQuanHoaDon(db, authOf(req).tenantId, req.params.id)) });
   r.get('/api/v1/purchase/invoices/:id', { preHandler: read, schema: { tags, summary: 'Một hoá đơn NCC + gợi ý mã + đối soát phiếu nhập', params: idParamSchema },

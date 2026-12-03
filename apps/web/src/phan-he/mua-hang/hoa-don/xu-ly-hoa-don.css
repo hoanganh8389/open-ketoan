@@ -151,3 +151,19 @@ body.co-hdg .mh-sheet, body.co-hdg .modal-mask { left: var(--hdg-w, 0); }
 body.dang-keo-khung iframe { pointer-events: none; }
 body.dang-keo-khung, body.dang-keo-khung * { cursor: col-resize !important; }
 .hd-ct-mau button:disabled { opacity: .45; cursor: not-allowed; }
+
+/* [2026-12-03 06:00 PM Nguyễn Văn Thủy] MH22 — kỳ + từ ngày – đến ngày, nút Bộ lọc gọn, gợi ý tháng có hoá đơn (đóng góp) */
+.hd-ky-nhom { display: inline-flex; align-items: center; gap: 4px; }
+.hd-ky-nhom .hd-ky { width: 165px; }
+.hd-ngay { width: 132px; }
+.hd-boloc { position: relative; }
+.hd-boloc > .btn { display: inline-flex; align-items: center; gap: 5px; }
+.hd-boloc-co { border-color: var(--primary, #1f5fbf); color: var(--primary, #1f5fbf); }
+.hd-boloc-so { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--primary, #1f5fbf); color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+.hd-boloc-hop { position: absolute; top: calc(100% + 4px); left: 0; z-index: 30; width: 340px; padding: 10px 12px; background: var(--card, #fff); border: 1px solid var(--border, #d6dde6); border-radius: 8px; box-shadow: 0 8px 24px rgba(15, 30, 60, .14); display: grid; gap: 7px; }
+.hd-boloc-dong { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 8px; font-size: 13px; }
+.hd-boloc-dong > span:first-child { color: var(--muted, #5b6b80); }
+.hd-boloc-dong .input { height: 30px; width: 100%; }
+.hd-boloc-tien { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 4px; }
+.hd-boloc-chan { display: flex; justify-content: flex-end; gap: 6px; padding-top: 4px; border-top: 1px solid var(--border, #e3e8ef); }
+.hd-goi-y-ky { display: flex; align-items: center; gap: 10px; margin: 6px 0; padding: 8px 12px; border: 1px solid var(--border, #d6e2f0); background: var(--info-bg, #eef5fd); border-radius: 6px; font-size: 13px; }

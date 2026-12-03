@@ -40,6 +40,11 @@ export function gdtTaxRate(v: unknown): number | null {
   return m ? Number(m[1]!.replace(',', '.')) : null;
 }
 
+// [2026-12-03 06:10 PM Nguyễn Văn Thủy] MH22 — KKKNT (không kê khai, tính nộp thuế — vd xăng dầu bán lẻ) khác KCT (không chịu thuế):
+// cùng không có % nhưng kê khai khác chỉ tiêu, phải giữ đúng nhãn trên hoá đơn (đóng góp)
+/** Dòng không kê khai, tính nộp thuế GTGT (TSuat = KKKNT). */
+export const laKkknt = (v: unknown) => /^KKKNT?$/i.test(text(v));
+
 /** Tìm nút HDon: gốc của tệp, hoặc nằm trong gói bọc ngoài. */
 function findHDon(root: XmlNode, depth = 0): XmlNode | null {
   if (isNode(root.DLHDon)) return root;
@@ -92,7 +97,7 @@ export function readGdtInvoice(root: XmlNode): GdtInvoice {
     if (price < 0) { qty = -qty; price = -price; }
     const line: ParsedInvoice['lines'][number] = {
       nccSku: text(r.MHHDVu).slice(0, 100), nccName: name.slice(0, 500), nccUnit: text(r.DVTinh).slice(0, 50), qty, price,
-      discountAmount: num(r.STCKhau), amount, taxRate: gdtTaxRate(r.TSuat), isGift: kind === '2',
+      discountAmount: num(r.STCKhau), amount, taxRate: gdtTaxRate(r.TSuat), isGift: kind === '2', ...(laKkknt(r.TSuat) ? { kkknt: true } : {}),
       ...(has(r.TThue) ? { taxAmount: num(r.TThue) } : {}),
     };
     lines.push(line);

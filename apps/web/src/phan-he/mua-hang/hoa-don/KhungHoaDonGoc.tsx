@@ -9,7 +9,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
 import { FileText, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
-import { invoiceLabel } from '@bizcity/mua-hang-domain';
+import { invoiceLabel, nhanThue } from '@bizcity/mua-hang-domain';
 import { Loading } from '@/components/ui';
 import { errorText } from '@/lib/api';
 import { purchaseApi, vnd, type Attachment } from '../du-lieu';
@@ -93,7 +93,7 @@ export function KhungHoaDonGoc({ id, onClose }: { id: string; onClose: () => voi
               <thead><tr><th>#</th><th>Tên hàng (hoá đơn)</th><th>ĐVT</th><th className="num">SL</th><th className="num">Đơn giá</th><th className="num">Thành tiền</th><th className="num">Thuế</th><th>Mã bên mình</th></tr></thead>
               <tbody>{(inv?.lines ?? []).map((l) => (
                 <tr key={l.lineNo}><td>{l.lineNo}</td><td>{l.nccName}{l.isGift && <span className="badge badge-info" style={{ marginLeft: 4 }}>Tặng</span>}</td><td>{l.nccUnit}</td><td className="num">{so(l.qty)}</td>
-                  <td className="num">{l.isGift ? '0' : so(l.price)}</td><td className="num">{vnd(l.amount)}</td><td className="num">{l.taxRate === null ? 'KCT' : `${l.taxRate}%`}</td>
+                  <td className="num">{l.isGift ? '0' : so(l.price)}</td><td className="num">{vnd(l.amount)}</td><td className="num">{nhanThue(l.taxRate, l.kkknt)}</td>
                   <td className="mono">{l.sku ?? <span className="mh-bad">chưa có</span>}</td></tr>
               ))}</tbody>
               {inv && <tfoot><tr><td colSpan={5}><b>Cộng</b>{inv.totalDiscount ? <span className="muted"> · chiết khấu {vnd(inv.totalDiscount)}</span> : null}</td><td className="num"><b>{vnd(inv.totalBeforeTax)}</b></td><td className="num">{vnd(inv.totalTax)}</td><td /></tr></tfoot>}

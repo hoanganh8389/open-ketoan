@@ -15,7 +15,8 @@ import { amountInWords } from '@/lib/docso';
 import { vnd } from '../du-lieu';
 
 const so = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 4 });
-const thue = (r: number | null | undefined) => (r === null || r === undefined ? 'KCT' : `${r}%`);
+const thue = (r: number | null | undefined, kkknt?: boolean) => (kkknt ? 'KKKNT' : r === null || r === undefined ? 'KCT' : `${r}%`);
+const TEN_NHOM: Record<string, string> = { KCT: 'Không chịu thuế GTGT', KKKNT: 'Không kê khai, tính nộp thuế GTGT' };
 
 export function MauMacDinh({ inv, lienQuan, tuXml }: { inv: SupplierInvoice; /** Nút mở hoá đơn liên quan (thay thế / bị thay thế). */ lienQuan?: ReactNode; /** Dữ liệu lấy từ tệp XML gốc có chữ ký số → bản xem chính thức về nội dung, không phải bản tạm. */ tuXml?: boolean }) {
   const d = (inv.data ?? {}) as { mccqt?: string; sellerAddress?: string; buyerName?: string; currency?: string; related?: { kind?: string; form?: string; series?: string; no?: string; date?: string } | null;
@@ -25,7 +26,7 @@ export function MauMacDinh({ inv, lienQuan, tuXml }: { inv: SupplierInvoice; /**
   const ck = d.discountLines ?? [];
   // Tổng hợp theo thuế suất: hàng (trừ chiết khấu) → trước thuế, thuế.
   const nhom = new Map<string, { truoc: number; thue: number }>();
-  for (const l of dong) { const k = thue(l.taxRate); const c = nhom.get(k) ?? { truoc: 0, thue: 0 }; c.truoc += Number(l.amount) || 0; c.thue += Number(l.taxAmount) || 0; nhom.set(k, c); }
+  for (const l of dong) { const k = thue(l.taxRate, l.kkknt); const c = nhom.get(k) ?? { truoc: 0, thue: 0 }; c.truoc += Number(l.amount) || 0; c.thue += Number(l.taxAmount) || 0; nhom.set(k, c); }
   for (const c of ck) { const k = thue(c.taxRate); const x = nhom.get(k) ?? { truoc: 0, thue: 0 }; x.truoc -= c.amount; nhom.set(k, x); }
   const tt = Number(d.gdt?.tthai);
   let stt = 0;
@@ -73,7 +74,7 @@ export function MauMacDinh({ inv, lienQuan, tuXml }: { inv: SupplierInvoice; /**
           <tbody>
             {dong.map((l) => (
               <tr key={`h${l.lineNo}`}><td className="c">{++stt}</td><td>{l.isGift ? 'Khuyến mại' : l.amount < 0 ? 'Chiết khấu' : 'Hàng hoá, dịch vụ'}</td><td>{l.nccName}</td><td>{l.nccUnit}</td>
-                <td className="num">{l.qty ? so(Math.abs(l.qty)) : ''}</td><td className="num">{l.price ? so(l.price) : ''}</td><td className="num">{vnd(l.amount)}</td><td className="c">{thue(l.taxRate)}</td></tr>
+                <td className="num">{l.qty ? so(Math.abs(l.qty)) : ''}</td><td className="num">{l.price ? so(l.price) : ''}</td><td className="num">{vnd(l.amount)}</td><td className="c">{thue(l.taxRate, l.kkknt)}</td></tr>
             ))}
             {ck.map((c, k) => <tr key={`c${k}`}><td className="c">{++stt}</td><td>Chiết khấu thương mại</td><td>{c.name}</td><td /><td /><td /><td className="num">-{vnd(c.amount)}</td><td className="c">{thue(c.taxRate)}</td></tr>)}
             {(d.noteLines ?? []).map((n, k) => <tr key={`g${k}`}><td className="c">{++stt}</td><td>Ghi chú</td><td colSpan={6}>{n}</td></tr>)}
@@ -83,7 +84,7 @@ export function MauMacDinh({ inv, lienQuan, tuXml }: { inv: SupplierInvoice; /**
         <table className="mmd-bang mmd-tong">
           <thead><tr><th>Tổng hợp</th><th className="num">Thành tiền trước thuế</th><th className="num">Tiền thuế GTGT</th><th className="num">Cộng tiền thanh toán</th></tr></thead>
           <tbody>
-            {[...nhom.entries()].map(([k, c]) => <tr key={k}><td>{k === 'KCT' ? 'Không chịu thuế GTGT' : `Thuế suất ${k}`}</td><td className="num">{vnd(c.truoc)}</td><td className="num">{vnd(c.thue)}</td><td className="num">{vnd(c.truoc + c.thue)}</td></tr>)}
+            {[...nhom.entries()].map(([k, c]) => <tr key={k}><td>{TEN_NHOM[k] ?? `Thuế suất ${k}`}</td><td className="num">{vnd(c.truoc)}</td><td className="num">{vnd(c.thue)}</td><td className="num">{vnd(c.truoc + c.thue)}</td></tr>)}
             {inv.totalDiscount > 0 && <tr><td>Tổng tiền chiết khấu thương mại</td><td className="num">{vnd(inv.totalDiscount)}</td><td /><td /></tr>}
             <tr className="mmd-cong"><td><b>Tổng cộng</b></td><td className="num"><b>{vnd(inv.totalBeforeTax)}</b></td><td className="num"><b>{vnd(inv.totalTax)}</b></td><td className="num"><b>{vnd(inv.total)}</b></td></tr>
           </tbody>

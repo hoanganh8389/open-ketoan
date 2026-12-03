@@ -45,6 +45,7 @@ const clean = (x: InvoiceInput): InvoiceInput => ({ ...x, lines: x.lines.map(({ 
 
 export const invoiceApi = {
   list: (q: { partnerCode?: string; from?: string; to?: string; status?: string }) => api.get<InvoiceRow[]>(`${P}/invoices`, q),
+  latestDate: () => api.get<{ date: string | null }>(`${P}/invoices/latest-date`),
   get: (id: string) => api.get<InvoiceDetail>(`${P}/invoices/${id}`),
   save: (x: InvoiceInput, id?: string) => (id ? api.put<SupplierInvoice>(`${P}/invoices/${id}`, clean(x)) : api.post<SupplierInvoice>(`${P}/invoices`, clean(x))),
   cancel: (id: string, reason: string) => api.post(`${P}/invoices/${id}/cancel`, { reason }),

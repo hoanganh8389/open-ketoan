@@ -166,7 +166,10 @@ export async function boSungChuKy(trx: Db, tenantId: string, inv: SupplierInvoic
   let xml: string;
   try { xml = (await documents.readAttachment(trx, tenantId, String(tep.id))).data.toString('utf8').replace(/^﻿/, ''); } catch { return inv; } // nuot-loi: tệp XML không đọc được (không còn trên ổ) — để "chưa kiểm", lần mở sau thử lại
   const chuKy = kiemChuKyHoaDon(xml, inv.sellerTaxCode);
-  const data = { ...(inv.data ?? {}), chuKy };
+  // Cùng lượt đọc XML: bổ sung dòng KKKNT cho hoá đơn nhận trước khi phân biệt KKKNT / KCT.
+  const { dongKkkntXml } = await import('./hoa-don-xml.js'); // nạp lúc chạy: hoa-don-xml → hoa-don → xu-ly-hoa-don (tránh vòng nạp)
+  const kkknt = dongKkkntXml(xml);
+  const data = { ...(inv.data ?? {}), chuKy, ...(kkknt?.length ? { kkknt } : {}) };
   await trx.updateTable('supplier_invoices').set({ data: JSON.stringify(data) }).where('tenant_id', '=', tenantId).where('id', '=', inv.id).execute();
   return { ...inv, data };
 }

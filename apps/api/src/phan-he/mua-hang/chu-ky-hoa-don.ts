@@ -37,7 +37,8 @@ export interface ChuKySo {
 }
 export interface KetQuaChuKy {
   /** 2: chấp nhận DigestInfo RSA thiếu tham số NULL (RFC 4055/8017), phân loại lỗi. Kết quả bản cũ được kiểm lại. */
-  phienBan: 2;
+  /** 3: cùng lượt đọc XML bổ sung dòng KKKNT (data.kkknt) cho hoá đơn cũ. */
+  phienBan: 3;
   kiemLuc: string;
   nguoiBan: ChuKySo | null;
   cqt: ChuKySo | null;
@@ -72,7 +73,7 @@ function thoiDiemKy(sig: Element): string | null {
   return null;
 }
 
-export const PHIEN_BAN_CHU_KY = 2;
+export const PHIEN_BAN_CHU_KY = 3;
 
 // [2026-12-03 05:40 PM Nguyễn Văn Thủy] MH22 — một số thiết bị ký (token/HSM của nhà cung cấp hoá đơn) mã hoá DigestInfo
 // không kèm tham số NULL sau mã thuật toán băm. RFC 4055 §5 / RFC 8017 §9.2 yêu cầu bên kiểm chấp nhận CẢ HAI dạng,
@@ -147,7 +148,7 @@ function kiemMotChuKy(xml: string, doc: Document, sig: Element, phanDuLieuId: st
 
 /** Kiểm chữ ký người bán + cơ quan thuế trong một XML hoá đơn. `mstNguoiBan` để so với chứng thư người bán. */
 export function kiemChuKyHoaDon(xml: string, mstNguoiBan: string): KetQuaChuKy {
-  const kq: KetQuaChuKy = { phienBan: 2, kiemLuc: new Date().toISOString(), nguoiBan: null, cqt: null };
+  const kq: KetQuaChuKy = { phienBan: 3, kiemLuc: new Date().toISOString(), nguoiBan: null, cqt: null };
   let doc: Document;
   try { doc = new DOMParser().parseFromString(xml, 'text/xml'); } catch (e) { return { ...kq, loi: `XML không đọc được: ${(e as Error).message.slice(0, 200)}` }; }
   const tat = (ten: string) => { const ra: Element[] = []; const els = doc.getElementsByTagName('*'); for (let i = 0; i < els.length; i++) if (els[i]!.localName === ten) ra.push(els[i]!); return ra; };

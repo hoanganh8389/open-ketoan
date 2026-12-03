@@ -12,7 +12,7 @@ import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, Check, ChevronLeft, ChevronRight, Minus, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
 import { DataGrid, type Column } from '@/components/DataGrid';
-import { GDT_STATUS, invoiceLabel, RECONCILE_LABEL } from '@bizcity/mua-hang-domain';
+import { GDT_STATUS, invoiceLabel, RECONCILE_LABEL, nhanThue } from '@bizcity/mua-hang-domain';
 import { Loading } from '@/components/ui';
 import { errorText } from '@/lib/api';
 import { purchaseApi, vnd, type Attachment } from '../du-lieu';
@@ -77,7 +77,7 @@ const COT_DONG: Column<DongHd>[] = [
   { key: 'price', header: 'Đơn giá', type: 'price', width: 110 },
   { key: 'amount', header: 'Thành tiền', type: 'money', width: 120, sum: true },
   { key: 'discountAmount', header: 'Chiết khấu', type: 'money', width: 100, hidden: true },
-  { key: 'taxRate', header: '% thuế', width: 70, value: (l) => (l.taxRate === null ? 'KCT' : `${l.taxRate}%`) },
+  { key: 'taxRate', header: '% thuế', width: 70, value: (l) => nhanThue(l.taxRate, l.kkknt) },
   { key: 'taxAmount', header: 'Tiền thuế', type: 'money', width: 110, sum: true },
   { key: 'sku', header: 'Mã bên mình', type: 'code', width: 110, hidden: true },
 ];

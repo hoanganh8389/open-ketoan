@@ -4,11 +4,11 @@
  * Dùng ở menu (mọi NCC) và trong hồ sơ NCC (khoá theo NCC). Bảng nhận diện mã = các cách ghi tên / mã hàng của NCC phần mềm đã học.
  */
 // [2026-12-03 06:30 PM Nguyễn Văn Thủy] MH22 — làm lại màn: một hàng công cụ, thẻ kết nối cơ quan thuế, một hàng thẻ trạng thái, cột theo việc cần làm, nút Lập chứng từ ▾ từng dòng, khung chi tiết dòng hàng dưới lưới (đóng góp)
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
-import { GDT_STATUS, invoiceNoShown } from '@bizcity/mua-hang-domain';
+import { GDT_STATUS, invoiceNoShown, nhanThue } from '@bizcity/mua-hang-domain';
 import { api, errorText } from '@/lib/api';
 import { PageHeader } from '@/components/PageHeader';
 import { DataGrid, type Column } from '@/components/DataGrid';
@@ -16,7 +16,7 @@ import { ErrorBox, Loading, Modal } from '@/components/ui';
 import { PartnerPicker } from '@/components/pickers';
 import { NutMenu } from '@/components/NutMenu';
 import { NccInfo } from '../thanh-phan/NccInfo';
-import { monthStart, today, vnd, type Attachment } from '../du-lieu';
+import { today, vnd, type Attachment } from '../du-lieu';
 import { dmy } from '../chung';
 import '../mua-hang.css';
 import './xu-ly-hoa-don.css';
@@ -29,6 +29,7 @@ import { LichSuNhanHoaDon, TheKetNoiThue } from './TinhTrangCauNoi';
 import { MstNhanHoaDon } from './MstNhanHoaDon';
 import { HoaDonLienQuan } from './HoaDonLienQuan';
 import { ChiTietHoaDon } from './ChiTietHoaDon';
+import { BO_LOC_TRONG, ChonKy, NutBoLoc, hopBoLoc, kyDaNho, thangCua, type BoLoc, type Ky } from './BoLocHoaDon';
 import { MenuLapChungTu, type ViecHoaDon } from './MenuLapChungTu';
 import { LapChungTuHoaDon, TuyChonLapChungTuHop, XemChungTuGan, type KieuLap } from './LapChungTuHoaDon';
 
@@ -52,16 +53,6 @@ const LOC: { k: Loc; ten: string; goi: string; co: (r: InvoiceRow) => boolean }[
 ];
 const TU_TINH_TRANG: Record<string, Loc> = { chua_nhan_dien: 'can_xu_ly', lech: 'can_xu_ly', chua_co_phieu: 'chua_lap', khop: 'da_lap', da_huy: 'khong_dung' };
 
-type Ky = 'thang' | 'thang_truoc' | 'quy' | 'nam' | 'tuy_chon';
-const pad = (n: number) => String(n).padStart(2, '0');
-function khoangKy(k: Ky): [string, string] {
-  const d = new Date(); const y = d.getFullYear(); const m = d.getMonth();
-  const cuoi = (yy: number, mm: number) => `${yy}-${pad(mm + 1)}-${pad(new Date(yy, mm + 1, 0).getDate())}`;
-  if (k === 'thang_truoc') { const yy = m ? y : y - 1; const mm = m ? m - 1 : 11; return [`${yy}-${pad(mm + 1)}-01`, cuoi(yy, mm)]; }
-  if (k === 'quy') { const q = Math.floor(m / 3) * 3; return [`${y}-${pad(q + 1)}-01`, today()]; }
-  if (k === 'nam') return [`${y}-01-01`, today()];
-  return [monthStart(), today()];
-}
 const boDau = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 
 export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) {
@@ -70,9 +61,17 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
   const [params] = useSearchParams();
   const tinhTrang = params.get('tinh-trang');
   // Mở theo tình trạng (việc cần làm) thì xem mọi ngày — hoá đơn tồn đọng từ tháng trước vẫn hiện.
-  const [ky, setKy] = useState<Ky>(embedded || tinhTrang ? 'tuy_chon' : 'thang');
-  const [from, setFrom] = useState(embedded || tinhTrang ? '' : monthStart());
-  const [to, setTo] = useState(embedded || tinhTrang ? '' : today());
+  // Kỳ: đã chọn lần trước (nhớ ở trình duyệt); chưa từng chọn → đợi ngày hoá đơn mới nhất rồi lấy tháng đó (không mở ra bảng trống).
+  const [ky, setKy] = useState<Ky | null>(() => (embedded || tinhTrang ? { from: '', to: '' } : kyDaNho()));
+  const moiNhat = useQuery({ queryKey: ['mua-hang', 'invoice-latest-date'], staleTime: 60_000, enabled: !embedded, queryFn: () => invoiceApi.latestDate() });
+  useEffect(() => {
+    if (ky || !moiNhat.data && !moiNhat.isError) return;
+    const d = moiNhat.data?.date;
+    setKy(thangCua(d ?? today()));
+  }, [ky, moiNhat.data, moiNhat.isError]);
+  const from = ky?.from ?? '';
+  const to = ky?.to ?? '';
+  const [boLoc, setBoLoc] = useState<BoLoc>(BO_LOC_TRONG);
   const [partner, setPartner] = useState(embedPartner ?? '');
   const [tim, setTim] = useState('');
   const [loc, setLoc] = useState<Loc>(embedded ? 'tat_ca' : TU_TINH_TRANG[tinhTrang ?? ''] ?? 'tat_ca');
@@ -92,7 +91,7 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
   const [bao, setBao] = useState('');
   const exportRef = useRef<(() => void) | null>(null);
   const pc = embedPartner ?? partner;
-  const q = useQuery({ queryKey: ['mua-hang', 'invoices', pc, from, to], queryFn: () => invoiceApi.list({ partnerCode: pc || undefined, from: from || undefined, to: to || undefined }) });
+  const q = useQuery({ queryKey: ['mua-hang', 'invoices', pc, from, to], enabled: ky !== null, queryFn: () => invoiceApi.list({ partnerCode: pc || undefined, from: from || undefined, to: to || undefined }) });
   // [2026-12-04 09:30 AM Nguyễn Văn Thủy] MH22 — lập chứng từ mua hàng cũng hỏi Tuỳ chọn lập chứng từ (khi bật Hỏi lại) như chứng từ dịch vụ (đóng góp)
   const tcQ = useQuery({ queryKey: ['mua-hang', 'invoice-posting-options'], staleTime: 60_000, queryFn: () => invoiceApi.tuyChon() });
   const [hoiMuaHang, setHoiMuaHang] = useState<string | null>(null);
@@ -100,14 +99,17 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
   const all = useMemo(() => q.data ?? [], [q.data]);
   const timDuoc = useMemo(() => {
     const s = boDau(tim.trim());
-    if (!s) return all;
-    return all.filter((r) => boDau(`${r.no} ${invoiceNoShown(r.no)} ${r.series} ${r.sellerName} ${r.sellerTaxCode} ${r.partnerCode}`).includes(s));
-  }, [all, tim]);
+    const loc1 = all.filter((r) => hopBoLoc(r, boLoc));
+    if (!s) return loc1;
+    return loc1.filter((r) => boDau(`${r.no} ${invoiceNoShown(r.no)} ${r.series} ${r.sellerName} ${r.sellerTaxCode} ${r.partnerCode}`).includes(s));
+  }, [all, tim, boLoc]);
   const locCua = LOC.find((x) => x.k === loc)!;
   const rows = timDuoc.filter(locCua.co);
   const dem = (l: (typeof LOC)[number]) => timDuoc.filter(l.co).length;
 
-  const chonKy = (k: Ky) => { setKy(k); if (k !== 'tuy_chon') { const [a, b] = khoangKy(k); setFrom(a); setTo(b); } };
+  // Kỳ đang xem không có hoá đơn mà có hoá đơn ở ngày khác → gợi ý nhảy tới tháng có hoá đơn mới nhất.
+  const ngayMoi = moiNhat.data?.date ?? null;
+  const goiYKy = !embedded && ky && !q.isLoading && !all.length && ngayMoi && (ngayMoi < from || (to && ngayMoi > to)) ? thangCua(ngayMoi) : null;
   const viec = (v: ViecHoaDon, r: InvoiceRow) => {
     setBao('');
     if (v === 'mua-hang') {
@@ -180,16 +182,10 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
         subtitle="Hoá đơn nhận từ cơ quan thuế và nhà cung cấp: kiểm tra hợp lệ, lập chứng từ mua hàng / mua dịch vụ bằng một nút" />}
       <div className={embedded ? 'hd-xl' : 'card hd-xl'}>
         <div className="hd-thanh">
-          <select className="select input hd-ky" value={ky} onChange={(e) => chonKy(e.target.value as Ky)} title="Kỳ theo ngày hoá đơn">
-            <option value="thang">Tháng này</option><option value="thang_truoc">Tháng trước</option><option value="quy">Quý này</option><option value="nam">Đầu năm tới nay</option><option value="tuy_chon">Tuỳ chọn ngày</option>
-          </select>
-          {ky === 'tuy_chon' && <>
-            <input className="input" type="date" value={from} onChange={(e) => setFrom(e.target.value)} title="Từ ngày hoá đơn" />
-            <span className="muted">–</span>
-            <input className="input" type="date" value={to} onChange={(e) => setTo(e.target.value)} title="Đến ngày hoá đơn" />
-          </>}
+          <ChonKy ky={ky ?? { from: '', to: '' }} onChange={setKy} />
           <label className="hd-tim"><Search size={14} /><input className="input" value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm số hoá đơn, nhà cung cấp, MST" /></label>
           {!embedded && <div style={{ width: 230 }}><PartnerPicker kind="supplier" value={partner} onChange={setPartner} placeholder="Mọi nhà cung cấp" /></div>}
+          <NutBoLoc value={boLoc} onChange={setBoLoc} />
           <span style={{ flex: 1 }} />
           <NutMenu className="btn btn-sm btn-primary" label="Lấy hoá đơn" items={[
             { key: 'xml', label: 'Nhập hoá đơn điện tử (XML)', onClick: () => setXmlOpen(true), title: 'Chọn tệp XML, kèm PDF / ZIP cùng tên. Phần mềm tự đọc và tìm NCC theo MST' },
@@ -212,7 +208,9 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
         </div>
         {bao && <div className="alert alert-warn" style={{ margin: '6px 0' }}>{bao}</div>}
         <ErrorBox error={q.error ? errorText(q.error) : null} />
-        {q.isLoading ? <Loading /> : (
+        {goiYKy && <div className="hd-goi-y-ky">Kỳ này chưa có hoá đơn. Hoá đơn mới nhất ngày <b>{dmy(ngayMoi!)}</b>
+          <button type="button" className="btn btn-sm btn-primary" onClick={() => setKy(goiYKy)}>Xem tháng {ngayMoi!.slice(5, 7)}/{ngayMoi!.slice(0, 4)}</button></div>}
+        {q.isLoading || ky === null ? <Loading /> : (
           <DataGrid storageKey="mh-xu-ly-hoa-don-2" exportName="xu-ly-hoa-don-dau-vao" exportRef={exportRef} rows={rows} rowKey={(r) => r.id!} columns={columns}
             onRowClick={(r) => setChon(r.id!)} onRowDoubleClick={(r) => setChiTiet(r.id!)}
             emptyText={loc === 'chua_lap' && all.length ? 'Mọi hoá đơn trong kỳ đã lập chứng từ.' : 'Chưa có hoá đơn trong kỳ — bấm Lấy hoá đơn'} />
@@ -254,7 +252,7 @@ function ChiTietDong({ id }: { id: string }) {
                 <td className="mono">{l.sku ? <b>{l.sku}</b> : <span className="muted" title="Chưa nhận diện mã bên mình">{l.nccSku || '—'}</span>}</td>
                 <td>{l.nccName}{l.isGift && <span className="badge badge-info" style={{ marginLeft: 4 }}>Tặng</span>}</td>
                 <td>{l.nccUnit}</td><td className="num">{so(l.qty)}</td><td className="num">{l.isGift ? '0' : so(l.price)}</td><td className="num">{vnd(l.amount)}</td>
-                <td className="num">{l.discountAmount ? vnd(l.discountAmount) : ''}</td><td className="num">{l.taxRate === null ? 'KCT' : `${l.taxRate}%`}</td><td className="num">{vnd(l.taxAmount)}</td>
+                <td className="num">{l.discountAmount ? vnd(l.discountAmount) : ''}</td><td className="num">{nhanThue(l.taxRate, l.kkknt)}</td><td className="num">{vnd(l.taxAmount)}</td>
               </tr>
             ))}{!ls.length && <tr><td colSpan={10} className="muted">Hoá đơn không có chi tiết dòng.</td></tr>}</tbody>
           </table>

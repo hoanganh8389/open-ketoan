@@ -25,7 +25,8 @@ export const TEN_KIEU_LAP: Record<KieuLap, string> = { dich_vu: 'Lập chứng t
 export const TUY_CHON_MAC_DINH: TuyChonLapChungTu = { tenDong: 'hoa_don', gopHoaDon: 'tach', gopDong: 'tung_dong', thue: 'khau_tru', tkChiPhi: '6422', tkCongNo: '331', tkThue: '1331', thanhToan: 'chua', dienGiai: '[Tên dịch vụ] của [Tên NCC] theo hoá đơn số [Số hoá đơn]', hoiLai: true };
 
 const r0 = (x: number) => Math.round(x);
-const maThue = (rate: number | null | undefined) => (rate === null || rate === undefined ? 'KCT' : String(rate));
+// [2026-12-03 06:10 PM Nguyễn Văn Thủy] MH22 — dòng KKKNT lập chứng từ mã KKKN (không kê khai, tính nộp thuế), không lẫn với KCT (đóng góp)
+const maThue = (rate: number | null | undefined, kkknt = false) => (kkknt ? 'KKKN' : rate === null || rate === undefined ? 'KCT' : String(rate));
 const soHd = (inv: Pick<SupplierInvoice, 'no'>) => inv.no.replace(/^0+(?=\d)/, '');
 
 /** Diễn giải theo mẫu: [Tên dịch vụ] [Tên NCC] [Số hoá đơn] [Ngày hoá đơn]. */
@@ -44,12 +45,13 @@ export function chungTuTuHoaDon(inv: SupplierInvoice, kieu: KieuLap, tc: TuyChon
   // Gộp tổng: một dòng mỗi thuế suất (bảng kê thuế cần tách theo thuế suất).
   const nhom = tc.gopDong === 'tong' || !ls.length
     ? [...(ls.length ? ls : [{ nccName: 'Dịch vụ', amount: inv.totalBeforeTax, taxAmount: inv.totalTax, taxRate: null as number | null }]).reduce((m, l) => {
-      const k = maThue(l.taxRate);
-      const c = m.get(k) ?? { ten: '', amount: 0, tax: 0, rate: l.taxRate };
+      const kk = Boolean((l as { kkknt?: boolean }).kkknt);
+      const k = maThue(l.taxRate, kk);
+      const c = m.get(k) ?? { ten: '', amount: 0, tax: 0, rate: l.taxRate, kkknt: kk };
       c.amount += Number(l.amount) || 0; c.tax += Number(l.taxAmount) || 0; c.ten ||= ls.length ? ten(l as SupplierInvoice['lines'][number]) : 'Dịch vụ';
       m.set(k, c); return m;
-    }, new Map<string, { ten: string; amount: number; tax: number; rate: number | null }>()).values()]
-    : ls.map((l) => ({ ten: ten(l), amount: Number(l.amount) || 0, tax: Number(l.taxAmount) || 0, rate: l.taxRate }));
+    }, new Map<string, { ten: string; amount: number; tax: number; rate: number | null; kkknt: boolean }>()).values()]
+    : ls.map((l) => ({ ten: ten(l), amount: Number(l.amount) || 0, tax: Number(l.taxAmount) || 0, rate: l.taxRate, kkknt: Boolean(l.kkknt) }));
   const tenChinh = nhom.length === 1 || tc.gopDong === 'tong' ? nhom[0]!.ten : ls.length > 1 ? `${nhom[0]!.ten} và ${nhom.length - 1} mục khác` : nhom[0]!.ten;
   const thayThe = ((inv.data ?? {}) as { related?: { no?: string; series?: string; form?: string } }).related;
   const ghiThem = thayThe?.no && Number(((inv.data ?? {}) as { gdt?: { tthai?: number } }).gdt?.tthai) === 2 ? ` (thay thế cho hoá đơn ${thayThe.form ? `mẫu ${thayThe.form} ` : ''}${thayThe.series ? `ký hiệu ${thayThe.series} ` : ''}số ${thayThe.no})` : '';
@@ -62,7 +64,7 @@ export function chungTuTuHoaDon(inv: SupplierInvoice, kieu: KieuLap, tc: TuyChon
       amount: r0(voChiPhi ? x.amount + x.tax : x.amount),
       description: dienGiaiTheoMau(tc.dienGiai, inv, x.ten).slice(0, 500),
       partnerCode: inv.partnerCode || undefined,
-      taxCode: maThue(x.rate), taxAmount: voChiPhi ? 0 : r0(x.tax), ...thongTinHd,
+      taxCode: maThue(x.rate, x.kkknt), taxAmount: voChiPhi ? 0 : r0(x.tax), ...thongTinHd,
     })) as VoucherTemplateInput['lines'],
   } as VoucherTemplateInput;
 }

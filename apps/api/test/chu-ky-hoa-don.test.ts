@@ -40,7 +40,7 @@ describe('kiểm chữ ký số hoá đơn', () => {
   it('chữ ký RSA mã DigestInfo không kèm NULL: vẫn kiểm được là hợp lệ', () => {
     const x2 = readFileSync(join(__dirname, 'fixtures', 'hoa-don-ky-so-thu-khong-null.xml'), 'utf8');
     const kq = kiemChuKyHoaDon(x2, '0101234567');
-    expect(kq.phienBan).toBe(2);
+    expect(kq.phienBan).toBe(3);
     expect(kq.nguoiBan).toMatchObject({ toanVen: true, phuHoaDon: true });
     expect(kq.nguoiBan!.loaiLoi).toBeUndefined();
   });

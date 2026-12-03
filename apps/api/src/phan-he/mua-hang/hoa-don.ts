@@ -14,7 +14,7 @@ import { boSungChuKy, chungTuHachToan, kiemTraHoaDon, nguCanhKiem, phanLoaiHoaDo
 import { sql } from 'kysely';
 import { z } from 'zod';
 import {
-  TAX_RATE, computeDoc, invoiceKey, invoiceLabel, invoiceQtyBySku, invoiceReplaced, invoiceReplacedText, invoicesOf, matchLine, nameKey, normalizeParsed, tenKhacXa, ratioIn, reconcileInvoice, sameInvoice, unitFor, type InvoiceQty,
+  TAX_RATE, computeDoc, dongKkknt, invoiceKey, invoiceLabel, invoiceQtyBySku, invoiceReplaced, invoiceReplacedText, invoicesOf, matchLine, nameKey, normalizeParsed, tenKhacXa, ratioIn, reconcileInvoice, sameInvoice, unitFor, type InvoiceQty,
   type Check, type InvoiceLine, type ItemAlias, type MatchSources, type ParsedInvoice, type PDoc, type Policy, type ProductUnit, type ReconcileResult, type ReceiptLineLite, type SupplierInvoice,
 } from '@bizcity/mua-hang-domain';
 import { toNumber, type Db } from '../../db/client.js';
@@ -122,10 +122,12 @@ const toLine = (r: LineRow): InvoiceLine => ({
   id: String(r.id), lineNo: r.line_no, nccSku: r.ncc_sku, nccName: r.ncc_name, nccUnit: r.ncc_unit, qty: toNumber(r.qty), price: toNumber(r.price), discountAmount: toNumber(r.discount_amount),
   amount: toNumber(r.amount), taxRate: r.tax_rate === null ? null : toNumber(r.tax_rate), taxAmount: toNumber(r.tax_amount), isGift: r.is_gift, sku: r.sku, unit: r.unit, matchSource: r.match_source as InvoiceLine['matchSource'],
 });
+/** Gắn cờ KKKNT lên dòng theo data.kkknt (số dòng). */
+const ganKkknt = (data: unknown, lines: InvoiceLine[]) => { const s = new Set(dongKkknt({ data })); return s.size ? lines.map((l) => (s.has(l.lineNo) ? { ...l, kkknt: true } : l)) : lines; };
 const toInvoice = (r: InvRow, lines: InvoiceLine[]): SupplierInvoice => ({
   id: String(r.id), partnerCode: r.partner_code, form: r.invoice_form, series: r.invoice_series, no: r.invoice_no, date: iso(r.invoice_date), sellerTaxCode: r.seller_tax_code, sellerName: r.seller_name,
   buyerTaxCode: r.buyer_tax_code, totalBeforeTax: toNumber(r.total_before_tax), totalDiscount: toNumber(r.total_discount), totalTax: toNumber(r.total_tax), total: toNumber(r.total),
-  source: r.source as SupplierInvoice['source'], status: r.status as SupplierInvoice['status'], data: json(r.data) ?? {}, note: r.note, lines,
+  source: r.source as SupplierInvoice['source'], status: r.status as SupplierInvoice['status'], data: json(r.data) ?? {}, note: r.note, lines: ganKkknt(json(r.data), lines),
   createdBy: r.created_by, updatedBy: r.updated_by, createdAt: ts(r.created_at), updatedAt: ts(r.updated_at), cancelledBy: r.cancelled_by, cancelledAt: ts(r.cancelled_at) ?? null, cancelReason: r.cancel_reason,
 });
 
