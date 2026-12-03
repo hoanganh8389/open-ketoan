@@ -1,3 +1,4 @@
+-- [2026-12-03 08:55 AM Johnny Chu - Chu Hoàng Anh] NGHIEM-THU — duyệt migration 0199 khung nhìn bizcity_read.branches thêm unit_parent_code, chỉ thêm cột (NT-BH-080) (giao quyền: Võ Hoàng đóng dấu thay)
 -- [2026-12-02 05:18 PM Võ Hoàng] NGHIEM-THU — NT-BH-080: bizcity_read.branches thêm cột cuối unit_parent_code (cấp trên theo cơ cấu tổ chức DM16), không đổi parent_code (đóng góp)
 -- =============================================================================
 -- 0199 Chi nhánh: mã đơn vị cấp trên theo cơ cấu tổ chức cho module (phiếu NT-BH-080, chữ chốt BIZCITY-DATA §8 bổ sung 2026-12-02).
