@@ -26,7 +26,21 @@ export function HoaDonModal({ id, partnerCode = '', lockPartner, onClose, onSave
   const navigate = useNavigate();
   const viewAgain = useViewAgain();
   const detail = useQuery({ queryKey: ['mua-hang', 'invoice', id], enabled: Boolean(id), queryFn: () => invoiceApi.get(id!) });
-  const [form, setForm] = useState<InvoiceInput | null>(null);
+  const [form, setFormRaw] = useState<InvoiceInput | null>(null);
+  // [2026-12-04 09:30 AM Nguyễn Văn Thủy] MH22 — giữ bản khai báo mã đang làm dở trên máy: F5 / mất mạng mở lại hoá đơn thì hỏi Khôi phục (đóng góp)
+  const khoaNhap = id ? `ketoan.mh22.nhap.${id}` : '';
+  const docNhap = (): { at: string; form: InvoiceInput } | null => {
+    if (!khoaNhap) return null;
+    try { const s = localStorage.getItem(khoaNhap); return s ? JSON.parse(s) : null; } catch { return null; } // nuot-loi: máy chặn bộ nhớ trình duyệt thì coi như không có bản nháp
+  };
+  const [banNhap, setBanNhap] = useState(docNhap);
+  const boNhap = () => { if (khoaNhap) { try { localStorage.removeItem(khoaNhap); } catch { /* nuot-loi: không xoá được bản nháp ở máy, không ảnh hưởng dữ liệu */ } } setBanNhap(null); };
+  const setForm = (f: InvoiceInput | null) => {
+    setFormRaw(f);
+    if (!khoaNhap) return;
+    if (!f) { boNhap(); return; }
+    try { localStorage.setItem(khoaNhap, JSON.stringify({ at: new Date().toISOString(), form: f })); } catch { /* nuot-loi: bộ nhớ trình duyệt đầy / bị chặn — vẫn sửa bình thường, chỉ không giữ được qua F5 */ }
+  };
   const [tab, setTab] = useState<Tab>('hang');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -78,6 +92,14 @@ export function HoaDonModal({ id, partnerCode = '', lockPartner, onClose, onSave
         <button className="btn" onClick={() => { if (id) { setForm(null); viewAgain[1](); } else onClose(); }}>Thoát</button>
       </>}>
       <div className="full">
+      {banNhap && !form && !cancelled && (
+        <div className="alert alert-warn" style={{ marginBottom: 8, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          <span>Có phần khai báo đang làm dở lúc {new Date(banNhap.at).toLocaleString('vi-VN', { hour12: false })} chưa ghi (trang bị tải lại / đóng giữa chừng).</span>
+          <button type="button" className="btn btn-sm btn-primary" data-view-ok onClick={() => setFormRaw(banNhap.form)}>Khôi phục</button>
+          <button type="button" className="btn btn-sm" data-view-ok onClick={boNhap}>Bỏ bản làm dở</button>
+        </div>
+      )}
+      {banNhap && form === banNhap.form && <div className="alert alert-ok" style={{ marginBottom: 8 }}>Đã khôi phục phần làm dở — bấm <b>Sửa</b> để chỉnh tiếp rồi <b>Ghi</b>.</div>}
       {note && <div className="alert alert-warn" style={{ marginBottom: 8 }}>{note}</div>}
       {replaced && <div className="alert alert-warn" style={{ marginBottom: 8 }}>{invoiceReplacedText(invoiceLabel(v))} Dùng hoá đơn thay thế (cùng NCC, trạng thái "Thay thế") để lập chứng từ.</div>}
       {cancelled && <div className="alert alert-bad">Đã huỷ bởi {inv?.cancelledBy} lúc {inv?.cancelledAt ? new Date(inv.cancelledAt).toLocaleString('vi-VN', { hour12: false }) : ''} — lý do: {inv?.cancelReason}</div>}

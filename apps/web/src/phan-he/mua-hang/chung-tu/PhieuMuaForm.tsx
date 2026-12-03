@@ -8,6 +8,9 @@
  * Duyệt = ghi sổ thật (bút toán, công nợ, kho). Còn cảnh báo chặn thì không duyệt được; vượt hạn mức thì người có quyền
  * "Duyệt ngoại lệ" (ghi lý do vào nhật ký).
  */
+import { NutMenu } from '@/components/NutMenu';
+import { PhanBoChietKhau } from './PhanBoChietKhau';
+import { KhungHoaDonGoc } from '../hoa-don/KhungHoaDonGoc';
 import { ChonKho } from '@/components/phieu-hang/ChonKho';
 import { NutSuaAcc41 } from '@/features/posting/QuyTacHachToanPage';
 import { ChonHopDong } from '../hop-dong/ChonHopDong';
@@ -65,7 +68,7 @@ import { HoaDonModal } from '../hoa-don/HoaDonModal';
 import { nhapLoiDangMo } from './NhapLoi';
 import type { InvoiceRow } from '../hoa-don/api';
 import { layPhieuIn, mauInCua } from './mauIn';
-import { ChonThue } from '@/lib/thueGtgt';
+import { ChonThue, maThueMoi } from '@/lib/thueGtgt';
 import { thueMacDinh } from '@/lib/tradeDocs';
 
 /** Loại vết chốt hiện trên Bảng khuyến mại của phiếu đã duyệt. */
@@ -376,6 +379,9 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
   // Lấy dòng hàng từ hoá đơn NCC đã nhập ở MH22 (cùng NCC): thay dòng hàng hiện có (hỏi trước), ghi số / ngày hoá đơn, giá chưa thuế.
   const invQ = useQuery({ queryKey: ['mua-hang', 'invoices', v.partnerCode, 'for-receipt'], enabled: v.kind === 'receipt' && Boolean(v.partnerCode), staleTime: 30_000, queryFn: () => invoiceApi.list({ partnerCode: v.partnerCode, status: 'active' }) });
   const nccInvoices = (invQ.data ?? []).filter((x) => x.state !== 'da_huy');
+  // [2026-12-04 09:30 AM Nguyễn Văn Thủy] MH22 — xem hoá đơn gốc cạnh phiếu khi hạch toán: hoá đơn MH22 trùng số / ký hiệu với hoá đơn của phiếu (đóng góp)
+  const [xemHdGoc, setXemHdGoc] = useState<string | null>(null);
+  const [phanBoCk, setPhanBoCk] = useState(false);
   const [fromInv, setFromInv] = useState<{ busy: boolean; note: string }>({ busy: false, note: '' });
   // [2026-11-21 12:00 AM Nguyễn Văn Thủy] MH — PHIẾU NHẬP NHIỀU HOÁ ĐƠN: danh sách hoá đơn là chuẩn, invoice = hoá đơn đầu (đóng góp)
   const invs = invoicesOf(v);
@@ -485,8 +491,9 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
       const fixed = priceFor(sp.rows, { date: v.docDate, partnerCode: v.partnerCode || undefined, sku, unit, branchCodes: cay.upOf(v.workBranchCode || v.branchCode) }, us);
       // [2026-11-30 04:20 PM kiennt] NT-DM-021 — hàng mua chưa khai thuế: để trống, chọn tay (không tự lấy 8% / 10%); quà / hàng tặng 0đ giữ mặc định (đóng góp)
       // [2026-12-01 09:44 AM kiennt] NT-MH-033 — hàng mua lấy giá theo dòng giá (hợp đồng / NCC) thì lấy luôn thuế của dòng giá đó (0195) → thuế mặt hàng → trống (đóng góp)
-      const thueGia = isBuy && fixed ? fixed.row.taxCode || '' : '';
-      const taxCode = thueGia || p.taxInCode || (isBuy ? '' : thueMacDinh(v.docDate));
+      // [2026-12-04 09:30 AM Nguyễn Văn Thủy] MH22 — mã thuế cũ (V08, V13K…) của dòng giá / mặt hàng đổi sang loại đang dùng (8, KCT…) (đóng góp)
+      const thueGia = isBuy && fixed ? maThueMoi(fixed.row.taxCode) : '';
+      const taxCode = thueGia || maThueMoi(p.taxInCode) || (isBuy ? '' : thueMacDinh(v.docDate));
       const rate = TAX_RATE[taxCode] ?? 0;
       const conv = (price: number, inc: boolean) => (inc === v.priceIncludesVat ? price : inc ? roundPrice(price / (1 + rate / 100)) : roundPrice(price * (1 + rate / 100)));
       const price = isBuy && fixed ? conv(fixed.price, fixed.row.priceIncludesVat) : line?.price ?? 0;
@@ -551,7 +558,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
     const same = v.lines.find((l) => l.sku === p.sku && l.lineType === type && !l.autoGift && (v.kind !== 'exchange' || (l.dir ?? 'in') === 'in') && (!cnTab || branchOfLine(l) === cnTab));
     if (same) { setLine(same.lineKey, { qty: same.qty + 1 }); setSelKey(same.lineKey); return; }
     const key = newKey();
-    setV((x) => ({ ...x, lines: [...x.lines.filter((l) => l.sku), { lineKey: key, sku: p.sku, name: p.name, unit: p.unit, qty: 1, price: 0, taxCode: p.taxInCode ?? (type === 'buy' ? '' : thueMacDinh(v.docDate)), lineType: type, brandCode: p.brandCode ?? undefined, ...cnMoi(), ...(v.kind === 'exchange' ? { dir: 'in' as const } : {}) }] }));
+    setV((x) => ({ ...x, lines: [...x.lines.filter((l) => l.sku), { lineKey: key, sku: p.sku, name: p.name, unit: p.unit, qty: 1, price: 0, taxCode: maThueMoi(p.taxInCode) || (type === 'buy' ? '' : thueMacDinh(v.docDate)), lineType: type, brandCode: p.brandCode ?? undefined, ...cnMoi(), ...(v.kind === 'exchange' ? { dir: 'in' as const } : {}) }] }));
     setDirty(true); setSelKey(key);
     void pickSku(key, p.sku, type);
   };
@@ -714,7 +721,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
     void purchaseApi.lookupProducts(miss).then((ps) => setV((x) => ({ ...x, lines: x.lines.map((l) => {
       const p = ps.find((q) => q.sku === l.sku);
       if (!p) return l;
-      const named = l.autoGift && !l.name ? { name: p.name, unit: l.unit || p.unit, taxCode: p.taxInCode ?? l.taxCode } : {};
+      const named = l.autoGift && !l.name ? { name: p.name, unit: l.unit || p.unit, taxCode: maThueMoi(p.taxInCode ?? l.taxCode) } : {};
       return { ...l, ...named, ...(l.brandCode === undefined && p.brandCode ? { brandCode: p.brandCode } : {}) };
     }) }))).catch(() => undefined);
   }, [v.lines, readOnly]);
@@ -728,7 +735,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
     if (!skus.length) return;
     void purchaseApi.lookupProducts(skus).then((ps) => setV((x) => ({ ...x, lines: x.lines.map((l) => {
       const p = ps.find((q) => q.sku === l.sku);
-      return p?.taxInCode && l.lineType === 'buy' && p.taxInCode !== l.taxCode ? { ...l, taxCode: p.taxInCode } : l;
+      return p?.taxInCode && l.lineType === 'buy' && maThueMoi(p.taxInCode) !== l.taxCode ? { ...l, taxCode: maThueMoi(p.taxInCode) } : l;
     }) }))).catch(() => undefined);
   }, [v.id, v.kind, readOnly]); // eslint-disable-line react-hooks/exhaustive-deps
   // Quà tặng TGS tự mua: theo quy tắc mã hàng, quà khuyến mại có mã riêng bắt đầu bằng "Q" (Q + nhãn + nhóm + 4 số).
@@ -1142,6 +1149,9 @@ Vẫn ${viec}?`);
 Duyệt: ${v.outsideOrder.by} · ${new Date(v.outsideOrder.at!).toLocaleString('vi-VN', { hour12: false })}${v.outsideOrder.reviewedBy ? `
 Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.outsideOrder.reviewNote}` : ''}` : ''}` : 'Phiếu nhập không theo đơn đặt nào — phải ghi lý do'}>Nhập ngoài đơn{v.outsideOrder?.reviewedBy ? ' · đã rà soát' : v.outsideOrder?.by ? ' · chờ rà soát' : ''}</span>}{dirty && !readOnly && <span className="badge badge-gray" style={{ marginLeft: 6 }}>chưa ghi</span>}{viewing && !frozen && <span className="badge badge-info" style={{ marginLeft: 6 }}>Chế độ xem — bấm Sửa để chỉnh sửa</span>}</h2>
           {/* [2026-11-11 12:00 AM Nguyễn Văn Thủy] tổng tiền chữ lớn ở đầu phiếu như các form chứng từ khác (đóng góp) */}
+          {(() => { const goc = nccInvoices.filter((x) => invs.some((h) => sameInvoice(x, { no: h.no, series: h.serial }))); return goc.length ? (
+            <button type="button" className="btn btn-sm" title="Mở bản hoá đơn gốc (PDF + dòng hàng) ở cạnh trái để đối chiếu khi hạch toán" onClick={() => setXemHdGoc(xemHdGoc ? null : goc[0]!.id!)}>{xemHdGoc ? 'Ẩn hoá đơn gốc' : `Xem hoá đơn gốc${goc.length > 1 ? ` (${goc.length})` : ''}`}</button>) : null; })()}
+          {xemHdGoc && <KhungHoaDonGoc id={xemHdGoc} onClose={() => setXemHdGoc(null)} />}
           <span className="ct-total"><small>{v.kind === 'exchange' ? 'Chênh lệch' : v.kind === 'return' ? 'Giảm công nợ' : 'Phải trả NCC'}</small><b>{vnd(calc.payable)}</b></span>
           <button className="btn btn-sm btn-help" onClick={() => setHelp(true)}>? Hướng dẫn</button>
           {dock.top && <MinimizeButton onClick={dock.minimize} />}
@@ -1169,6 +1179,14 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
         )}
         {excelLines && <NhapExcelChung<DongHangCot, DongNhap> s={nhapDongHang(priceLabel, showKho ? v.warehouseCode || defaultWh : '')} onClose={() => setExcelLines(false)} onAdd={(list) => void importLines(list)} />}
         {promoOpen && <BangKhuyenMai rows={board} hieuLuc={hieuLuc} onAction={promoAction} onToggle={readOnly ? undefined : togglePromo} onClose={() => setPromoOpen(false)} readOnly={readOnly} />}
+        {phanBoCk && (() => {
+          const goc = nccInvoices.filter((x) => invs.some((h) => sameInvoice(x, { no: h.no, series: h.serial })));
+          const ck = goc.reduce((a, x) => a + (Number(x.totalDiscount) || 0), 0);
+          return <PhanBoChietKhau dong={calc.lines.filter((l) => l.lineType === 'buy' && l.sku && l.qty > 0).map((l) => ({ lineKey: l.lineKey, sku: l.sku, name: l.name || l.sku, unit: l.unit, qty: l.qty, qtyGoc: baseQ(l), gross: l.gross }))}
+            goiY={ck > 0 ? { soTien: ck, nguon: `chiết khấu trên hoá đơn ${goc.map((x) => invoiceLabel(x)).join(', ')}` } : undefined}
+            onApply={(m) => setV((x) => ({ ...x, lines: x.lines.map((l) => (m.has(l.lineKey) ? { ...l, discountAmt: m.get(l.lineKey)!, discountPct: undefined } : l)) }))}
+            onClose={() => setPhanBoCk(false)} />;
+        })()}
         {pickGoods && <ChonMatHang title={pickGoods.lineType === 'buy' ? 'Thêm hàng vào phiếu — bấm vào dòng để thêm (bấm lại = cộng 1)' : 'Thêm quà ngoài chương trình — bấm vào dòng để thêm'}
           initial={pickGoods.text} repeat prefer={nccBrands} onClose={() => setPickGoods(null)}
           existing={new Map(v.lines.filter((l) => l.sku && l.lineType === (isGiftDoc ? 'gift_consumer' : pickGoods.lineType)).map((l) => [l.sku, `đang ${fmt(l.qty)} ${l.unit}`]))}
@@ -1478,7 +1496,14 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                         {COT_TUY.filter((c) => c[2]).map(([k, l]) => <label key={k}><input type="checkbox" checked={hien(k)} onChange={() => doiCot(k)} /> {l}</label>)}
                         {anCot.length > 0 && <button type="button" className="btn btn-xs" onClick={() => { setAnCot([]); try { localStorage.setItem(`mh.cot-an.${value.kind}`, '[]'); } catch { /* bỏ qua */ } }}>Hiện tất cả</button>}
                       </div>}
-                    </span>}{tab === 'hang' && isGoods && <button type="button" className="btn btn-xs" data-view-ok style={{ alignSelf: 'center', marginRight: 6 }} onClick={() => setXepMo(true)} title="Kéo thả để đổi thứ tự cột của bảng hàng — lưu riêng trên máy này">Sắp xếp cột{thuTuCot.length ? ' •' : ''}</button>}<button type="button" className="btn btn-xs" data-view-ok style={{ alignSelf: 'center' }} onClick={() => setHeadOpen(!headOpen)} title={headOpen ? 'Thu gọn đầu phiếu thành một dòng — bảng hàng rộng chỗ hơn' : 'Mở lại đầu phiếu'}>{headOpen ? 'Thu gọn đầu phiếu ▴' : 'Mở đầu phiếu ▾'}</button></div>
+                    </span>}{tab === 'hang' && isGoods && !readOnly && v.kind !== 'order' && <button type="button" className="btn btn-xs" style={{ alignSelf: 'center', marginRight: 6 }} onClick={() => setPhanBoCk(true)} title="Hoá đơn có chiết khấu / giảm giá cho cả hoá đơn: chia vào CK (đ) từng dòng theo giá trị hoặc số lượng">Phân bổ chiết khấu</button>}{tab === 'hang' && isGoods && !readOnly && (() => {
+                      // [2026-12-04 09:30 AM Nguyễn Văn Thủy] MH22 — chép thuế suất / đơn giá / kho nhận của dòng đang chọn xuống mọi dòng hàng mua bên dưới (đóng góp)
+                      const i = v.lines.findIndex((l) => l.lineKey === selKey);
+                      const chep = (f: (l: PLine) => Partial<PLine>) => setV((x) => { const k = x.lines.findIndex((l) => l.lineKey === selKey); if (k < 0) return x; const goc = f(x.lines[k]!); return { ...x, lines: x.lines.map((l, j) => (j > k && l.lineType === 'buy' && l.sku ? { ...l, ...goc } : l)) }; });
+                      return <span style={{ alignSelf: 'center', marginRight: 6 }}><NutMenu className="btn btn-xs" disabled={i < 0 || i >= v.lines.length - 1} title={i < 0 ? 'Bấm chọn một dòng hàng trước' : 'Chép giá trị của dòng đang chọn xuống mọi dòng hàng mua bên dưới'} label="Chép xuống dòng dưới"
+                        items={[{ key: 'thue', label: 'Thuế suất', onClick: () => chep((l) => ({ taxCode: l.taxCode })) }, { key: 'gia', label: 'Đơn giá', onClick: () => chep((l) => ({ price: l.price })) },
+                          { key: 'ck', label: 'Chiết khấu %', onClick: () => chep((l) => ({ discountPct: l.discountPct, discountAmt: undefined })) }]} /></span>;
+                    })()}{tab === 'hang' && isGoods && <button type="button" className="btn btn-xs" data-view-ok style={{ alignSelf: 'center', marginRight: 6 }} onClick={() => setXepMo(true)} title="Kéo thả để đổi thứ tự cột của bảng hàng — lưu riêng trên máy này">Sắp xếp cột{thuTuCot.length ? ' •' : ''}</button>}<button type="button" className="btn btn-xs" data-view-ok style={{ alignSelf: 'center' }} onClick={() => setHeadOpen(!headOpen)} title={headOpen ? 'Thu gọn đầu phiếu thành một dòng — bảng hàng rộng chỗ hơn' : 'Mở lại đầu phiếu'}>{headOpen ? 'Thu gọn đầu phiếu ▴' : 'Mở đầu phiếu ▾'}</button></div>
 
             {tab === 'hang' && (<>
               {(v.kind === 'receipt' || v.kind === 'order') && <KhuyenMaiBar rows={board} note={promoOn ? promoNote : []} onOpen={() => setPromoOpen(true)} />}

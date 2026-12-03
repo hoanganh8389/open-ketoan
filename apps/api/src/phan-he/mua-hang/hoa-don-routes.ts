@@ -17,6 +17,9 @@
  *   GET    /api/v1/purchase/invoices/bridge/status   tình trạng cầu nối mới nhất (MH22)
  *   GET    /api/v1/purchase/invoices/buyer-tax-codes danh sách MST nhận hoá đơn + gợi ý (MH22)
  *   PUT    /api/v1/purchase/invoices/buyer-tax-codes lưu danh sách MST nhận hoá đơn
+ *   GET    /api/v1/purchase/invoices/posting-options tuỳ chọn lập chứng từ từ hoá đơn (MH22)
+ *   PUT    /api/v1/purchase/invoices/posting-options lưu tuỳ chọn lập chứng từ
+ *   POST   /api/v1/purchase/invoices/:id/mark        đánh dấu đã hạch toán / đổi phân loại mua hàng – dịch vụ
  *   GET    /api/v1/purchase/invoice-aliases          bảng nhận diện mã NCC (dữ liệu học)
  *   DELETE /api/v1/purchase/invoice-aliases/:id      xoá một cách ghi đã học (nhật ký ghi đủ nội dung)
  */
@@ -37,6 +40,7 @@ import { lienQuanHoaDon } from './lien-quan-hoa-don.js';
 import { bridgeStatus, heartbeatSchema, recordHeartbeat, whoami } from './cau-noi.js';
 import { chuanDanhSach, goiYMst, luuMstNhan, MAX_MST_NHAN, mstNhan } from './mst-nhan-hoa-don.js';
 import { logEvents } from './log.js';
+import { danhDauHoaDon, danhDauSchema, docTuyChon, luuTuyChon, tuyChonSchema } from './xu-ly-hoa-don.js';
 import { Errors } from '../../core/errors.js';
 import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/platform/core/actions';
 
@@ -63,6 +67,8 @@ export async function invoiceRoutes(app: FastifyInstance): Promise<void> {
     handler: async (req) => ok(await bridgeStatus(authOf(req).tenantId)) });
   r.get('/api/v1/purchase/invoices/scan/config', { preHandler: read, schema: { tags, summary: 'Dịch vụ đọc hoá đơn (AI) đã cấu hình chưa' }, handler: async () => ok({ configured: scanConfigured() }) });
   // [2026-12-02 04:10 PM Nguyễn Văn Thủy] MH22 — truy vết hoá đơn thay thế / điều chỉnh (đóng góp)
+  // [2026-12-03 06:30 PM Nguyễn Văn Thủy] MH22 — tuỳ chọn lập chứng từ từ hoá đơn (đóng góp)
+  r.get('/api/v1/purchase/invoices/posting-options', { preHandler: read, schema: { tags, summary: 'Tuỳ chọn lập chứng từ từ hoá đơn đầu vào' }, handler: async (req) => ok(await docTuyChon(db, authOf(req).tenantId)) });
   r.get('/api/v1/purchase/invoices/:id/related', { preHandler: read, schema: { tags, summary: 'Chuỗi hoá đơn liên quan: gốc → thay thế / điều chỉnh, kể cả hoá đơn gốc chưa có trên phần mềm', params: idParamSchema },
     handler: async (req) => ok(await lienQuanHoaDon(db, authOf(req).tenantId, req.params.id)) });
   r.get('/api/v1/purchase/invoices/:id', { preHandler: read, schema: { tags, summary: 'Một hoá đơn NCC + gợi ý mã + đối soát phiếu nhập', params: idParamSchema },
@@ -107,6 +113,26 @@ export const hoaDonRoutesWriteActions: AnyActionDef[] = [
     handler: async (ctx, input) => {
       const { id: _id, ...reqBody } = input;
       const trx = ctx.data.tx; const a = ctx.legacyAuth; await sameTx(trx, (trx) => cancelInvoice(trx, a.tenantId, a.actorName, input.id, reqBody.reason)); return { id: input.id }; },
+  }),
+  // [2026-12-03 06:30 PM Nguyễn Văn Thủy] MH22 — đánh dấu đã hạch toán / phân loại; lưu tuỳ chọn lập chứng từ (đóng góp)
+  defineAction({
+    id: 'mua-hang.invoice.mark', title: 'Đánh dấu hoá đơn đã hạch toán / đổi phân loại mua hàng – dịch vụ', tags,
+    permission: 'documents:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    input: danhDauSchema.merge(idParamSchema), output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/invoices/:id/mark' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'invoice', objectId: (i) => String(i.id) },
+    handler: async (ctx, input) => {
+      const { id, ...body } = input;
+      const trx = ctx.data.tx; const a = ctx.legacyAuth; return await sameTx(trx, (trx) => danhDauHoaDon(trx, a.tenantId, a.actorName, String(id), body)); },
+  }),
+  defineAction({
+    id: 'mua-hang.invoice.posting-options', title: 'Lưu tuỳ chọn lập chứng từ từ hoá đơn đầu vào', tags,
+    permission: 'documents:write', effect: 'write', sideEffects: ['settings'], idempotency: 'natural',
+    input: tuyChonSchema, output: anyOut,
+    expose: { http: { method: 'PUT', path: '/api/v1/purchase/invoices/posting-options' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'settings' },
+    handler: async (ctx, input) => {
+      const trx = ctx.data.tx; const a = ctx.legacyAuth; return await sameTx(trx, (trx) => luuTuyChon(trx, a.tenantId, a.actorName, input)); },
   }),
   defineAction({
     id: 'mua-hang.invoice.prepare', title: 'Chuẩn hoá + nhận diện mã + báo trùng (không lưu)', tags,

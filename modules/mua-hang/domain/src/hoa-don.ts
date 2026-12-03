@@ -40,6 +40,9 @@ export interface InvoiceLine {
   matchSource: MatchSource;
   /** Gợi ý khi chưa nhận diện chắc (điểm 0–1, cao trước). */
   candidates?: MatchCandidate[];
+  // [2026-12-04 09:30 AM Nguyễn Văn Thủy] MH22 — kế toán xác nhận "đúng là cùng hàng" dù tên hoá đơn khác tên mặt hàng → học với nguồn xac_nhan, lần sau tự nhận (đóng góp)
+  /** Người dùng đã xác nhận tên trên hoá đơn khác tên mặt hàng nhưng đúng là cùng hàng. */
+  nameConfirmed?: boolean;
 }
 
 export interface SupplierInvoice {
@@ -78,12 +81,12 @@ export interface ItemAlias {
   sku: string;
   unit: string;
   hits: number;
-  source: 'manual' | 'auto' | 'ai';
+  source: 'manual' | 'auto' | 'ai' | 'xac_nhan';
   lastSeenAt?: string;
   createdBy?: string; updatedBy?: string; createdAt?: string; updatedAt?: string;
 }
 
-export interface MatchCandidate { sku: string; name: string; unit?: string; score: number; why: string }
+export interface MatchCandidate { sku: string; name: string; unit?: string; score: number; why: string; /** Mã đã học / đã khai nhưng tên khác tên mặt hàng: cần xác nhận hoặc tạo mã mới. */ tenKhac?: boolean }
 
 /** Khuôn JSON dịch vụ đọc hoá đơn (AI, cổng ngoài) trả về — một tệp có thể có nhiều hoá đơn. */
 export interface ParsedInvoice {
@@ -170,7 +173,7 @@ export function nameScore(a: string, b: string): number {
 
 export interface MatchSources {
   /** Bảng nhận diện đã học của NCC. */
-  aliases: Pick<ItemAlias, 'nccSku' | 'nccName' | 'nccUnit' | 'sku' | 'unit'>[];
+  aliases: (Pick<ItemAlias, 'nccSku' | 'nccName' | 'nccUnit' | 'sku' | 'unit'> & { source?: ItemAlias['source'] | string })[];
   /** Khai mặt hàng của NCC (mã / tên bên NCC). */
   declared: { sku: string; unit: string; nccSku?: string; nccName?: string }[];
   /** Danh mục mặt hàng (để NCC ghi đúng mã mình + gợi ý theo tên). */
@@ -194,6 +197,19 @@ export function unitFor(units: ProductUnit[] | undefined, nccUnit: string, fallb
   return (us.find((u) => u.isPurchaseDefault) ?? us.find((u) => u.ratio === 1) ?? us[0])?.unit ?? '';
 }
 
+// [2026-12-04 09:30 AM Nguyễn Văn Thủy] MH22 — kế toán yêu cầu: tên trên hoá đơn khác tên mặt hàng (vd "Lươn" ↔ "Lươn Nướng Sốt Teriyaki") thì KHÔNG tự lấy mã,
+// cảnh báo để xác nhận cùng hàng hoặc tạo mã mới. Áp cho mã đã học (trừ cách ghi đã xác nhận) và mã khai của NCC (đóng góp)
+/** Điểm giống tên tối thiểu để tự nhận theo mã đã học / đã khai mà không cần xác nhận. */
+export const TEN_KHOP_TOI_THIEU = 0.5;
+/** Tên trên hoá đơn khác tên mặt hàng (và khác các tên tham chiếu khác) — cần người xác nhận. */
+export function tenKhacXa(tenHoaDon: string, ...tenThamChieu: (string | undefined | null)[]): boolean {
+  const nk = nameKey(tenHoaDon);
+  if (!nk) return false;
+  const ds = tenThamChieu.filter((x): x is string => Boolean(x && x.trim()));
+  if (!ds.length) return false;
+  return !ds.some((x) => nameKey(x) === nk || nameScore(tenHoaDon, x) >= TEN_KHOP_TOI_THIEU);
+}
+
 /** Dưới ngưỡng này coi là NCC dùng lại mã cho hàng khác. Để thấp vì NCC hay đổi cách ghi tên của cùng một hàng. */
 const CODE_REUSE_SCORE = 0.12;
 
@@ -201,6 +217,11 @@ const CODE_REUSE_SCORE = 0.12;
 export function matchLine(line: Pick<InvoiceLine, 'nccSku' | 'nccName' | 'nccUnit'>, src: MatchSources, maxCandidates = 5): Pick<InvoiceLine, 'sku' | 'unit' | 'matchSource' | 'candidates'> {
   const ns = line.nccSku.trim().toLowerCase(), nk = nameKey(line.nccName), uk = unitKey(line.nccUnit);
   const pick = (sku: string, unit: string | undefined, source: MatchSource) => ({ sku, unit: unit || unitFor(src.units[sku], line.nccUnit), matchSource: source, candidates: [] as MatchCandidate[] });
+  const tenMa = (sku: string) => src.products.find((p) => p.sku === sku)?.name ?? '';
+  // Mã tìm được nhưng tên khác tên mặt hàng → không tự nhận, đưa thành gợi ý có cờ tenKhac.
+  const canXacNhan = (sku: string, unit: string | undefined, why: string) => ({ sku: null, unit: null, matchSource: 'none' as MatchSource,
+    candidates: [{ sku, name: tenMa(sku) || sku, unit: unit || unitFor(src.units[sku], line.nccUnit), score: Math.round(nameScore(line.nccName, tenMa(sku)) * 100) / 100, why, tenKhac: true }] });
+  const xacNhan = (a: { source?: string }) => a.source === 'xac_nhan';
   // 1. Đã học: mã NCC (cùng ĐVT trước), rồi tên (cùng ĐVT trước).
   const byAlias = (f: (a: MatchSources['aliases'][number]) => boolean) => {
     const list = src.aliases.filter(f);
@@ -212,12 +233,18 @@ export function matchLine(line: Pick<InvoiceLine, 'nccSku' | 'nccName' | 'nccUni
     const learned = src.aliases.filter((a) => a.nccSku.trim().toLowerCase() === ns && nameKey(a.nccName));
     const bestName = learned.length ? Math.max(...learned.map((a) => nameScore(line.nccName, a.nccName))) : 1;
     const reused = nk && bestName < CODE_REUSE_SCORE;
-    if (!reused) return pick(a1.sku, a1.unit, 'alias');
+    if (!reused) {
+      if (!xacNhan(a1) && tenKhacXa(line.nccName, tenMa(a1.sku))) return canXacNhan(a1.sku, a1.unit, `Đã dạy trước đây nhưng tên trên hoá đơn khác tên mặt hàng "${tenMa(a1.sku)}" — xác nhận đúng là cùng hàng, hoặc tạo mã mới`);
+      return pick(a1.sku, a1.unit, 'alias');
+    }
     const name = src.products.find((p) => p.sku === a1.sku)?.name ?? a1.sku;
     return { sku: null, unit: null, matchSource: 'none', candidates: maxCandidates > 0 ? [{ sku: a1.sku, name, unit: a1.unit || unitFor(src.units[a1.sku], line.nccUnit), score: Math.round(bestName * 100) / 100, why: `Trùng mã NCC nhưng tên khác xa tên đã học ("${learned[0]!.nccName}"), kiểm tra lại` }] : [] };
   }
   const a2 = nk ? byAlias((a) => !!a.nccName && nameKey(a.nccName) === nk) : undefined;
-  if (a2) return pick(a2.sku, a2.unit, 'alias');
+  if (a2) {
+    if (!xacNhan(a2) && tenKhacXa(line.nccName, tenMa(a2.sku))) return canXacNhan(a2.sku, a2.unit, `Đã dạy trước đây nhưng tên trên hoá đơn khác tên mặt hàng "${tenMa(a2.sku)}" — xác nhận đúng là cùng hàng, hoặc tạo mã mới`);
+    return pick(a2.sku, a2.unit, 'alias');
+  }
   // 2. Khai mặt hàng của NCC.
   const d1 = ns ? src.declared.filter((d) => (d.nccSku ?? '').trim().toLowerCase() === ns) : [];
   const d2 = !d1.length && nk ? src.declared.filter((d) => d.nccName && nameKey(d.nccName) === nk) : [];
@@ -225,7 +252,9 @@ export function matchLine(line: Pick<InvoiceLine, 'nccSku' | 'nccName' | 'nccUni
   if (dl.length && new Set(dl.map((d) => d.sku)).size === 1) {
     const sku = dl[0]!.sku;
     const sameUnit = dl.find((d) => unitKey(d.unit) === uk);
-    return pick(sku, sameUnit?.unit ?? unitFor(src.units[sku], line.nccUnit, dl[0]!.unit), 'declared');
+    const u = sameUnit?.unit ?? unitFor(src.units[sku], line.nccUnit, dl[0]!.unit);
+    if (tenKhacXa(line.nccName, tenMa(sku), ...dl.map((d) => d.nccName))) return canXacNhan(sku, u, `Mã NCC đã khai cho mặt hàng "${tenMa(sku)}" nhưng tên trên hoá đơn khác — xác nhận đúng là cùng hàng, hoặc tạo mã mới`);
+    return pick(sku, u, 'declared');
   }
   // 3. NCC ghi đúng mã của mình.
   const own = ns ? src.products.find((p) => p.sku.toLowerCase() === ns) : undefined;
@@ -283,8 +312,9 @@ export function normalizeParsed(p: ParsedInvoice): Omit<SupplierInvoice, 'partne
   };
 }
 
-/** Mã thuế đầu vào theo thuế suất trên hoá đơn: 8 → V08; null (không chịu thuế) → V13K. */
-export const taxCodeOfRate = (rate: number | null) => (rate === null ? 'V13K' : `V${String(Math.round(rate)).padStart(2, '0')}`);
+/** Mã thuế đầu vào theo thuế suất trên hoá đơn: 8 → "8"; null (không chịu thuế) → "KCT" (loại cố định đang dùng). */
+// [2026-12-04 09:30 AM Nguyễn Văn Thủy] MH22 — mã thuế theo loại cố định đang dùng (KCT, 0, 5, 8, 10 — migration 0169), không trả mã cũ V08 / V13K (đóng góp)
+export const taxCodeOfRate = (rate: number | null) => (rate === null ? 'KCT' : String(Number(rate)));
 
 /** Số hoá đơn hiển thị: ký hiệu + số. */
 // [2026-11-07 12:25 AM Nguyễn Văn Thủy] MH22 — số hoá đơn hiện bỏ số 0 đầu như cổng thuế: 00002328 là 2328 (đóng góp)

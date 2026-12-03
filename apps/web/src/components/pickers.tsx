@@ -449,7 +449,7 @@ interface ItemRow { sku: string; name: string; unit: string; stock?: number | nu
 // [2026-11-27 03:55 PM Nguyễn Văn Thủy] MH22 — thêm nhanh mặt hàng từ dòng hoá đơn NCC: điền sẵn tên, ĐVT, thuế suất, giá mua theo NCC (đóng góp)
 /** Điền sẵn khi bấm + thêm mặt hàng (vd từ dòng hoá đơn NCC): tên, ĐVT, thuế suất, giá mua theo NCC. */
 export interface ThemHangGoiY { name?: string; unit?: string; taxRate?: number | null; ncc?: { partnerCode: string; unit: string; price: number | null; validFrom: string; nccSku: string } }
-export function ItemPicker({ canAdd, only, brands, skus, addInitial, ...p }: BaseProps & { addInitial?: ThemHangGoiY; canAdd?: boolean; only?: (sku: string) => boolean; /** Chỉ mặt hàng thuộc các nhãn này (trống = mọi nhãn). */ brands?: string[]; /** Chỉ các mã này (vd hàng hoá của hợp đồng; trống = không khoanh). */ skus?: string[] }) {
+export function ItemPicker({ canAdd, only, brands, skus, addInitial, themNgay, ...p }: BaseProps & { addInitial?: ThemHangGoiY; canAdd?: boolean; /** Đổi số này (khác 0) để mở ngay form thêm mặt hàng (nút "Tạo mã mới" bên ngoài ô). */ themNgay?: number; only?: (sku: string) => boolean; /** Chỉ mặt hàng thuộc các nhãn này (trống = mọi nhãn). */ brands?: string[]; /** Chỉ các mã này (vd hàng hoá của hợp đồng; trống = không khoanh). */ skus?: string[] }) {
   const brandKey = (brands ?? []).filter(Boolean).join(',');
   const skuKey = (skus ?? []).filter(Boolean).join(',');
   const [q, setQ] = useState('');
@@ -457,6 +457,8 @@ export function ItemPicker({ canAdd, only, brands, skus, addInitial, ...p }: Bas
   const [adding, setAdding] = useState<string | null>(null);
   const { can } = useAuth();
   useEffect(() => { const t = setTimeout(() => setDebounced(q), 250); return () => clearTimeout(t); }, [q]);
+  // [2026-12-04 09:30 AM Nguyễn Văn Thủy] MH22 — nút "Tạo mã mới" ngoài ô (dòng hoá đơn chưa có mã) mở form thêm mặt hàng điền sẵn (đóng góp)
+  useEffect(() => { if (themNgay && canAdd) setAdding(''); }, [themNgay]); // eslint-disable-line react-hooks/exhaustive-deps
   const branchCode = workBranch.get() || undefined;
   const list = useQuery({ queryKey: ['inventory-items', debounced, branchCode, brandKey, skuKey], queryFn: () => api.get<ItemRow[]>('/api/v1/inventory/items', { search: debounced, limit: 50, branchCode, brands: brandKey || undefined, skus: skuKey || undefined }), staleTime: 60_000 });
   const current = useQuery({ queryKey: ['inventory-items', 'name', p.value], enabled: Boolean(p.value), queryFn: () => api.get<ItemRow[]>('/api/v1/inventory/items', { search: p.value, limit: 5 }), staleTime: 5 * 60_000 });
