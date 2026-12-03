@@ -202,6 +202,8 @@ export interface AccountsTable {
   track_project: Generated<boolean>;
   track_capital_source: Generated<boolean>;
   track_cash_item: Generated<boolean>;
+  /** Mức ràng buộc chiều chi tiết (0200): {<chiều>: 'mot_trong' | 'tuy_chon'}; không khoá = bắt buộc. */
+  detail_rule: Generated<Record<string, string>>;
   track_cashflow: Generated<boolean>;
   is_foreign_currency: Generated<boolean>;
   track_product: Generated<boolean>;

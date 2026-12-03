@@ -11,6 +11,7 @@
  *   readOnlyReason  lý do phiếu chỉ xem (null = sửa được).
  * Sửa giao diện, lời báo, thứ tự nút ở đây là mọi phiếu đổi theo.
  */
+import { SuaNhanhLoi } from '@/components/SuaNhanhLoi';
 import { useKiemLoi } from '../useKiemLoi';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { DockScope, MinimizeButton, useDockWindow } from '@/layout/WindowDock';
@@ -101,7 +102,7 @@ export function VoucherModal({ title, titleExtra, existing, readOnly, saving, on
         <div className="vf-body" ref={kl.body} {...kl.bodyProps}>
           {/* [2026-11-11 Nguyễn Văn Thủy] bỏ dải cảnh báo kiểm chuẩn của NGÀY chứng từ khỏi form (không nói về phiếu đang lập; mẫu chuẩn không có) — vẫn ghi bằng chứng khi ghi phiếu (đóng góp) */}
           {children}
-          {error && <div className="alert alert-bad" style={{ margin: '6px 0 0' }}>{error}</div>}
+          {error && <div className="alert alert-bad" style={{ margin: '6px 0 0' }}>{error}<SuaNhanhLoi text={error} /></div>}
           {readOnlyText && !cancelled && <div className="alert alert-warn" style={{ margin: '6px 0 0' }}>{readOnlyText}</div>}
         </div>
         <div className="ct-keys">F9 - Thêm nhanh khách hàng, nhà cung cấp (khi đang ở ô chọn) · Ctrl + S - Ghi · Esc - Hủy</div>

@@ -1,6 +1,7 @@
 /**
  * Thành phần giao diện nhỏ, dùng chung ở mọi màn hình.
  */
+import { SuaNhanhLoi } from './SuaNhanhLoi';
 import { useKiemLoi } from './useKiemLoi';
 import { Children, Fragment, isValidElement, lazy, Suspense, useCallback, useEffect, useRef, useState, type InputHTMLAttributes, type ReactElement, type ReactNode, type SyntheticEvent } from 'react';
 import { DockScope, MinimizeButton, useDockWindow } from '@/layout/WindowDock';
@@ -82,7 +83,8 @@ export function Loading({ text = 'Đang tải…' }: { text?: string }) {
 
 export function ErrorBox({ error }: { error: string | null | undefined }) {
   if (!error) return null;
-  return <div className="alert alert-bad" style={{ margin: 12 }}>{error}</div>;
+  // [2026-12-03 06:30 PM Nguyễn Văn Thủy] HD — lỗi do cấu hình danh mục thì kèm nút mở đúng chỗ cấu hình để sửa (SuaNhanhLoi) (đóng góp)
+  return <div className="alert alert-bad" style={{ margin: 12 }}>{error}<SuaNhanhLoi text={error} /></div>;
 }
 
 /**
