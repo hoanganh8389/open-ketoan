@@ -20,6 +20,8 @@ type AnhMime = 'image/png' | 'image/jpeg' | 'image/webp' | 'image/gif';
 
 /** Mô hình Claude dùng được tham số mức suy nghĩ (effort) và chuyển dự phòng khi từ chối (fallbacks "default"). */
 const coEffort = (m: string) => /^claude-(opus|sonnet|fable|mythos)-[5-9]|^claude-haiku-5|^claude-opus-4-[678]/.test(m);
+/** Trần token đầu ra theo đời mô hình (mô hình cũ không nhận 64.000). */
+const tranToken = (m: string) => (/^claude-3-(haiku|opus|sonnet)|^claude-3-5/.test(m) ? 8_192 : /^claude-opus-4-(0|1)|^claude-opus-4-2025/.test(m) ? 32_000 : 64_000);
 const coDuPhong = (m: string) => /^claude-(fable|mythos)-5|^claude-opus-5|^claude-sonnet-5-5/.test(m);
 
 export async function goiAi(k: KetNoi, y: YeuCauAi): Promise<KetQuaAi> {
@@ -37,20 +39,29 @@ async function goiClaude(k: KetNoi, y: YeuCauAi): Promise<KetQuaAi> {
   ];
   const bd = Date.now();
   try {
-    // Đọc văn bản dài → stream để không vướng thời gian chờ HTTP; lấy trọn kết quả bằng finalMessage().
-    const stream = client.beta.messages.stream({
-      model: y.moHinh,
-      max_tokens: y.toiDaToken ?? 32_000,
-      system: [{ type: 'text', text: y.heThong, cache_control: { type: 'ephemeral' } }],
-      messages: [{ role: 'user', content }],
-      ...(coEffort(y.moHinh) && y.mucSuyNghi ? { output_config: { effort: y.mucSuyNghi } } : {}),
-      ...(coDuPhong(y.moHinh) ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const } : {}),
-    });
-    const msg = await stream.finalMessage();
-    if (msg.stop_reason === 'refusal') throw Errors.validation(`AI từ chối đọc tài liệu này${msg.stop_details?.explanation ? `: ${msg.stop_details.explanation}` : ''}`);
-    const text = msg.content.map((b) => (b.type === 'text' ? b.text : '')).join('');
-    if (msg.stop_reason === 'max_tokens' && !text.trim().endsWith('}')) throw Errors.validation('Tài liệu quá dài, AI trả kết quả bị cắt — tách tệp (ít trang hơn) rồi nhận diện lại');
-    return { text, moHinh: msg.model, tokenVao: msg.usage.input_tokens + (msg.usage.cache_read_input_tokens ?? 0) + (msg.usage.cache_creation_input_tokens ?? 0), tokenRa: msg.usage.output_tokens, ms: Date.now() - bd, dungVi: msg.stop_reason ?? '' };
+    // [2026-12-03 04:30 PM Nguyễn Văn Thủy] HD — bảng giá nhiều trang làm kết quả (cả phần suy nghĩ) vượt 32.000 token → bị cắt:
+    // trần 64.000; vẫn bị cắt thì tự đọc lại một lần ở mức suy nghĩ thấp (dành token cho kết quả) trước khi báo lỗi (đóng góp)
+    const muc = [y.mucSuyNghi, ...(y.mucSuyNghi && y.mucSuyNghi !== 'low' && coEffort(y.moHinh) ? ['low' as const] : [])];
+    let tokenVao = 0, tokenRa = 0;
+    for (let i = 0; i < muc.length; i += 1) {
+      // Đọc văn bản dài → stream để không vướng thời gian chờ HTTP; lấy trọn kết quả bằng finalMessage().
+      const stream = client.beta.messages.stream({
+        model: y.moHinh,
+        max_tokens: y.toiDaToken ?? tranToken(y.moHinh),
+        system: [{ type: 'text', text: y.heThong, cache_control: { type: 'ephemeral' } }],
+        messages: [{ role: 'user', content }],
+        ...(coEffort(y.moHinh) && muc[i] ? { output_config: { effort: muc[i] } } : {}),
+        ...(coDuPhong(y.moHinh) ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const } : {}),
+      });
+      const msg = await stream.finalMessage();
+      tokenVao += msg.usage.input_tokens + (msg.usage.cache_read_input_tokens ?? 0) + (msg.usage.cache_creation_input_tokens ?? 0);
+      tokenRa += msg.usage.output_tokens;
+      if (msg.stop_reason === 'refusal') throw Errors.validation(`AI từ chối đọc tài liệu này${msg.stop_details?.explanation ? `: ${msg.stop_details.explanation}` : ''}`);
+      const text = msg.content.map((b) => (b.type === 'text' ? b.text : '')).join('');
+      const biCat = msg.stop_reason === 'max_tokens' && !text.trim().endsWith('}');
+      if (!biCat) return { text, moHinh: msg.model, tokenVao, tokenRa, ms: Date.now() - bd, dungVi: `${msg.stop_reason ?? ''}${i ? ' (đọc lại mức suy nghĩ thấp)' : ''}` };
+    }
+    throw Errors.validation('Tài liệu quá dài, AI trả kết quả bị cắt (đã thử đọc lại) — tách tệp (ít trang hơn) rồi nhận diện lại');
   } catch (e) {
     throw loiClaude(e);
   }
