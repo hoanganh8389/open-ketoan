@@ -2335,3 +2335,5 @@ body.has-dock .phien-ban-loi.o-trang { bottom: calc(var(--dock-h) + 6px); }
 .tk-muc tr.bat td:first-child { font-weight: 600; }
 .tk-muc-chon { min-width: 210px; height: 28px; padding: 2px 8px; }
 .tk-muc-cau { margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: var(--brand-50); font-size: 13px; }
+.sua-nhanh-loi { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: 8px; vertical-align: middle; }
+.sua-nhanh-loi .btn { display: inline-flex; align-items: center; gap: 4px; background: #fff; }

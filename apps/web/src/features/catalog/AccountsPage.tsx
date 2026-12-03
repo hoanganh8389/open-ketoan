@@ -209,7 +209,7 @@ export function AccountsPage() {
   );
 }
 
-function AccountForm({ value, codes, onClose, onAddNext }: { value: Partial<Account> & { isNew?: boolean }; codes: string[]; onClose: () => void; onAddNext: (parentCode?: string) => void }) {
+export function AccountForm({ value, codes, onClose, onAddNext, suaNgay }: { value: Partial<Account> & { isNew?: boolean }; codes: string[]; onClose: () => void; onAddNext: (parentCode?: string) => void; /** Mở thẳng chế độ sửa (vd bấm "Sửa cấu hình tài khoản" từ một báo lỗi). */ suaNgay?: boolean }) {
   const qc = useQueryClient();
   const [v, setV] = useState({ ...value, trackPartner: doiTuong(value) });
   const set = (p: Partial<Account>) => setV((x) => ({ ...x, ...p }));
@@ -249,7 +249,7 @@ function AccountForm({ value, codes, onClose, onAddNext }: { value: Partial<Acco
     themTiep.current = tiep; ack.request((a) => save.mutate(a));
   };
   return (
-    <Modal viewAgain={viewAgain} viewFirst={!isNew}
+    <Modal viewAgain={viewAgain} viewFirst={!isNew && !suaNgay}
       title={isNew ? 'Thêm tài khoản' : `Sửa tài khoản ${value.code}`}
       onClose={onClose}
       footer={<>
@@ -323,4 +323,13 @@ function TheoDoiChiTiet({ v, set }: { v: Partial<Account>; set: (p: Partial<Acco
         {c.motTrong.length === 0 && CHIEU_CHI_TIET.filter((x) => v[x.flag] && v.detailRule?.[x.key] === 'mot_trong').length === 1 && <span className="muted"> (nhóm "ít nhất một" chỉ có một mục nên mục đó là bắt buộc)</span>}</div>
     </fieldset>
   );
+}
+
+/** Mở form sửa một tài khoản theo số (dùng cho nút "Sửa cấu hình tài khoản" ở báo lỗi — components/SuaNhanhLoi). */
+export function SuaTaiKhoanTheoSo({ code, onClose }: { code: string; onClose: () => void }) {
+  const q = useQuery({ queryKey: ['accounts', 'all'], queryFn: () => api.get<Account[]>('/api/v1/accounts', { includeInactive: true }) });
+  if (!q.data) return null;
+  const a = q.data.find((x) => x.code === code);
+  if (!a) { window.alert(`Không tìm thấy tài khoản ${code} trong danh mục`); onClose(); return null; }
+  return <AccountForm value={a} codes={q.data.map((x) => x.code)} suaNgay onClose={onClose} onAddNext={onClose} />;
 }

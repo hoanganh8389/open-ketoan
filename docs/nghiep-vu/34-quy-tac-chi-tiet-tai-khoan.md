@@ -36,3 +36,10 @@ Chiều đơn vị chưa khai danh mục (chưa có mã nào) thì chưa chặn.
 Danh mục › Hệ thống tài khoản (ACC1) › Theo dõi chi tiết theo: bảng hai cột **Theo dõi** | **Mức khi hạch toán**, dưới bảng là câu tóm tắt "Khi hạch toán vào tài khoản này: bắt buộc chọn …; chọn ít nhất một trong …; có thể chọn …". Trước đây có hai ô cùng tên "Mục thu/chi" — ô thứ hai thật ra là chỉ tiêu lưu chuyển tiền tệ, nay ghi đúng tên **Lưu chuyển tiền tệ**.
 
 Test: `apps/api/test/chi-tiet-tai-khoan.test.ts`.
+
+## 5. Báo lỗi có nút sửa ngay
+
+<!-- [2026-12-03 06:30 PM Nguyễn Văn Thủy] HD — sửa nhanh từ báo lỗi (đóng góp) -->
+Câu báo "tài khoản X bắt buộc phải chọn …" / "phải chọn ít nhất một trong …" ở bất kỳ màn nào kèm nút **Sửa cấu hình tài khoản X**: mở form tài khoản ngay trên màn đang làm (chế độ sửa), ghi xong phiếu đang mở đọc cấu hình mới — không phải tự đi tìm ACC1.
+
+Dùng chung: `apps/web/src/components/SuaNhanhLoi.tsx`, đã gắn vào `ErrorBox`, dòng lỗi hộp chứng từ (`VoucherModal`) và dòng lỗi chân hộp thoại (`useKiemLoi`). Thêm loại lỗi cấu hình khác (vd thiếu quy tắc hạch toán, thiếu danh mục): thêm một mục vào `CACH_SUA` (mẫu nhận câu báo + nhãn nút + hộp mở ra).
