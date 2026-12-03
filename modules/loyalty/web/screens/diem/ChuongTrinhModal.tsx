@@ -44,7 +44,10 @@ export function ChuongTrinhModal({ initial, target, isNew, published, group, bra
   const [p, setP] = useState<Policy>(initial);
   const [tgt, setTgt] = useState<Target>(target);
   // [2026-11-29 01:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-063: 3 bước ngang (thông tin · thời gian & áp dụng · cách tính) thay 2 thẻ (đóng góp)
-  const [buoc, setBuoc] = useState(0);
+  // [2026-12-03 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-082: 3 bước thành 3 phần dọc như MH29; máy chủ báo lỗi ở bước nào thì cuộn tới phần đó (đóng góp)
+  const BUOC_ID = ['thong-tin', 'thoi-gian', 'cach-tinh'] as const;
+  const [den, setDen] = useState<{ id: string; n: number } | null>(null);
+  const setBuoc = (i: number) => setDen({ id: BUOC_ID[i] ?? BUOC_ID[0], n: Date.now() });
   const [errs, setErrs] = useState<FieldErrors>({});
   const [paste, setPaste] = useState<string | null>(null);
   const dirty = JSON.stringify(p) !== JSON.stringify(initial) || JSON.stringify(tgt) !== JSON.stringify(target);
@@ -202,26 +205,8 @@ export function ChuongTrinhModal({ initial, target, isNew, published, group, bra
   const types = group === 'earn' ? EARN_TYPES : REDEEM_TYPES;
   const word = group === 'earn' ? 'chương trình tích điểm' : 'danh mục đổi điểm';
 
-  return (
-    // [2026-11-29 05:20 PM Võ Hoàng] NGHIEM-THU — NT-BH-066: form trong trang (FormPage dùng chung — như MH29), bỏ hộp thoại; nút ở đầu trang (đóng góp)
-    <FormPage title={<span>{isNew ? `Thêm ${word}` : `Sửa ${word}`}{p.code.trim() ? ` ${p.code.trim()}` : ''} <span className="badge badge-info">{TYPE_LABEL[p.type]}</span></span>} onBack={close}
-      actions={<><button type="button" className="btn" disabled={problems.length > 0 || save.isPending} title={problems.join('; ') || 'Ghi bản nháp — chưa áp ở máy bán'} onClick={() => save.mutate('draft')}>Ghi</button>
-        <button type="button" className="btn" disabled={problems.length > 0 || save.isPending} title={problems.join('; ') || 'Ghi và gửi người có quyền duyệt'} onClick={() => save.mutate('submit')}>Gửi duyệt</button>
-        {approver && <button type="button" className="btn btn-primary" disabled={problems.length > 0 || save.isPending} title={problems.join('; ') || 'Ghi, duyệt và phát hành ngay — máy bán tính từ đơn kế tiếp'} onClick={() => save.mutate('approve')}>Duyệt (phát hành)</button>}
-        <button type="button" className="btn" onClick={close}>Thoát</button></>}
-      note={<span className="muted" style={{ fontSize: 12.5 }}>
-          {save.error ? <span style={{ color: 'var(--bad, #dc2626)' }}>{errorText(save.error)}</span>
-            : problems.length ? `Chưa lưu được: ${problems.slice(0, 3).join(' · ')}${problems.length > 3 ? ` (+${problems.length - 3})` : ''}`
-              : approver ? 'Ghi = nháp · Gửi duyệt = chờ người duyệt · Duyệt = phát hành ngay cho các cửa hàng đã chọn.' : 'Ghi = nháp · Gửi duyệt = chờ người có quyền Duyệt chính sách tích điểm.'}
-        </span>}
-      current={buoc} onStep={setBuoc} steps={[
-          { label: 'Loại & thông tin chung', warn: Object.keys(errs).some((k) => /\.(code|title)$/.test(k)) || problems.some((x) => /tên chương trình|mã chương trình/i.test(x)) },
-          { label: 'Thời gian & áp dụng cho', warn: infoBad && !Object.keys(errs).some((k) => /\.(code|title)$/.test(k)) },
-          { label: group === 'earn' ? 'Cách tính điểm' : 'Phần thưởng đổi điểm', warn: rulesBad },
-        ]}>
-      <div style={{ display: 'grid', gap: 12 }}>
-
-        {buoc === 0 && <>
+  // [2026-12-03 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-082 (C1): 3 bước (tên giữ nguyên) thành 3 phần dọc nối liền như MH29 — dựng sẵn cả 3 khối, ô giữ nguyên (đóng góp)
+  const b0 = (<>
           <div style={{ display: 'grid', gap: 6 }}>
             <b>Loại chương trình <span style={{ color: 'var(--bad, #dc2626)' }}>*</span></b>
             <div role="radiogroup" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 6 }}>
@@ -252,9 +237,9 @@ export function ChuongTrinhModal({ initial, target, isNew, published, group, bra
               </Lbl>
             </Panel>
           </div>
-        </>}
+  </>);
 
-        {buoc === 1 && <>
+  const b1 = (<>
           <div style={{ display: 'grid', gap: 12 }}>
             <Panel title="Thời gian và cách chạy">
               <div className="row" style={{ gap: 10, flexWrap: 'wrap' }}>
@@ -278,9 +263,9 @@ export function ChuongTrinhModal({ initial, target, isNew, published, group, bra
             <ApDungCho name="ct" branches={branches} value={tgt} onChange={setTgt} errs={errs} />
             {!isNew && <span className="muted" style={{ fontSize: 12.5 }}>Bỏ một cửa hàng khỏi danh sách = chương trình ngừng ở cửa hàng đó (bản đã phát hành giữ nguyên để tra lại).</span>}
           </Panel>
-        </>}
+  </>);
 
-        {buoc === 2 && <>
+  const b2 = (<>
           <span className="muted">{TYPE_HINT[p.type]}</span>
           {(p.type === 1 || p.type === 3) && (
             <Panel title="Điểm theo tiền">
@@ -319,9 +304,27 @@ export function ChuongTrinhModal({ initial, target, isNew, published, group, bra
               <span className="muted" style={{ fontSize: 12.5 }}>{tierOn ? 'Đang bật nhân điểm theo hạng: điểm của khách × hệ số hạng.' : 'Đang tắt nhân điểm theo hạng (bật ở bước 1).'}</span>
             </Panel>
           )}
-        </>}
+  </>);
 
-      </div>
-    </FormPage>
+  // Phần còn ô sai / thiếu: dòng nhỏ dưới tên bước ở menu (như dấu ⚠ của thanh bước cũ).
+  const phan = (id: string, ten: string, warn: boolean, noiDung: ReactNode) => ({ id, ten, noiDung: <div style={{ display: 'grid', gap: 12 }}>{noiDung}</div>, ...(warn ? { moTa: '⚠ Còn ô chưa đúng', ghiChu: 'Còn ô chưa đúng' } : {}) });
+  return (
+    // [2026-11-29 05:20 PM Võ Hoàng] NGHIEM-THU — NT-BH-066: form trong trang (FormPage dùng chung — như MH29), bỏ hộp thoại; nút ở đầu trang (đóng góp)
+    // [2026-12-03 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-082 (C1): cột trái các bước, cột phải các phần nối liền (khung MH29 qua FormPage sections) (đóng góp)
+    <FormPage title={<span>{isNew ? `Thêm ${word}` : `Sửa ${word}`}{p.code.trim() ? ` ${p.code.trim()}` : ''} <span className="badge badge-info">{TYPE_LABEL[p.type]}</span></span>} onBack={close}
+      actions={<><button type="button" className="btn" disabled={problems.length > 0 || save.isPending} title={problems.join('; ') || 'Ghi bản nháp — chưa áp ở máy bán'} onClick={() => save.mutate('draft')}>Ghi</button>
+        <button type="button" className="btn" disabled={problems.length > 0 || save.isPending} title={problems.join('; ') || 'Ghi và gửi người có quyền duyệt'} onClick={() => save.mutate('submit')}>Gửi duyệt</button>
+        {approver && <button type="button" className="btn btn-primary" disabled={problems.length > 0 || save.isPending} title={problems.join('; ') || 'Ghi, duyệt và phát hành ngay — máy bán tính từ đơn kế tiếp'} onClick={() => save.mutate('approve')}>Duyệt (phát hành)</button>}
+        <button type="button" className="btn" onClick={close}>Thoát</button></>}
+      note={<span className="muted" style={{ fontSize: 12.5 }}>
+          {save.error ? <span style={{ color: 'var(--bad, #dc2626)' }}>{errorText(save.error)}</span>
+            : problems.length ? `Chưa lưu được: ${problems.slice(0, 3).join(' · ')}${problems.length > 3 ? ` (+${problems.length - 3})` : ''}`
+              : approver ? 'Ghi = nháp · Gửi duyệt = chờ người duyệt · Duyệt = phát hành ngay cho các cửa hàng đã chọn.' : 'Ghi = nháp · Gửi duyệt = chờ người có quyền Duyệt chính sách tích điểm.'}
+        </span>}
+      goTo={den} sectionTitle="Các bước" sections={[{ ten: group === 'earn' ? 'Khai báo chương trình' : 'Khai báo danh mục đổi điểm', khaiBao: true, phan: [
+        phan(BUOC_ID[0], 'Loại & thông tin chung', Object.keys(errs).some((k) => /\.(code|title)$/.test(k)) || problems.some((x) => /tên chương trình|mã chương trình/i.test(x)), b0),
+        phan(BUOC_ID[1], 'Thời gian & áp dụng cho', infoBad && !Object.keys(errs).some((k) => /\.(code|title)$/.test(k)), b1),
+        phan(BUOC_ID[2], group === 'earn' ? 'Cách tính điểm' : 'Phần thưởng đổi điểm', rulesBad, b2),
+      ] }]} />
   );
 }
