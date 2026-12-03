@@ -40,6 +40,8 @@
 .hd-ct-mask { z-index: 110; }
 .modal.hd-ct { width: min(1560px, 97vw); height: min(92vh, 980px); max-height: none; display: flex; flex-direction: column; }
 .hd-ct .modal-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hd-ct-lq { display: inline-flex; gap: 8px; align-items: center; font-size: 13px; color: var(--ink-500); flex-wrap: wrap; }
+.hd-ct .alert .hd-so-link, .kq-muc .hd-so-link { font-weight: 600; }
 .hd-ct-so { font-family: ui-monospace, Consolas, monospace; color: var(--ink-700); }
 .hd-ct-than { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .hd-ct-trai { border-right: 1px solid var(--line); background: var(--bg, #f5f6f8); min-height: 0; display: flex; }

@@ -219,13 +219,13 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
         )}
         {chonId && <ChiTietDong id={chonId} />}
       </div>
-      {chiTiet && <ChiTietHoaDon rows={rows} id={chiTiet} onMove={setChiTiet} onClose={() => setChiTiet(null)} onViec={viec} onSua={(id) => { setChiTiet(null); setOpen({ id }); }} />}
+      {chiTiet && <ChiTietHoaDon rows={rows} all={all} id={chiTiet} onMove={setChiTiet} onClose={() => setChiTiet(null)} onViec={viec} onSua={(id) => { setChiTiet(null); setOpen({ id }); }} />}
       {lap && <LapChungTuHoaDon id={lap.id} kieu={lap.kieu} onClose={() => setLap(null)} onSaved={() => void q.refetch()} />}
       {xemCt && <XemChungTuGan id={xemCt} onClose={() => { setXemCt(null); void q.refetch(); }} />}
       {tuyChon && <TuyChonLapChungTuHop onClose={() => setTuyChon(false)} nutDongY="Lưu" />}
       {hoiMuaHang && <TuyChonLapChungTuHop onClose={() => setHoiMuaHang(null)} nutDongY="Đồng ý, lập chứng từ" onDone={() => { const id = hoiMuaHang; setHoiMuaHang(null); navigate(`/mua-hang/chung-tu?tu-hoa-don=${id}`); }} />}
       {lichSu && <LichSuNhanHoaDon rows={all} from={from} to={to} onClose={() => setLichSu(false)} />}
-      {open && <HoaDonModal id={open.id} partnerCode={pc} lockPartner={embedded} onClose={() => setOpen(null)} onSaved={() => void q.refetch()} />}
+      {open && <HoaDonModal id={open.id} partnerCode={pc} lockPartner={embedded} onClose={() => setOpen(null)} onSaved={() => void q.refetch()} onMoHoaDon={(id) => { setOpen(null); setChiTiet(id); }} />}
       {importMode && <NhapHoaDon mode={importMode} partnerCode={pc} lockPartner={embedded} onClose={() => setImportMode(null)} onDone={() => void q.refetch()} />}
       {lienQuan && <HoaDonLienQuan id={lienQuan} onOpen={(id) => { setLienQuan(null); setChiTiet(id); }} onClose={() => setLienQuan(null)} />}
       {xemTep && <XemTep file={xemTep as unknown as Attachment} onClose={() => setXemTep(null)} />}

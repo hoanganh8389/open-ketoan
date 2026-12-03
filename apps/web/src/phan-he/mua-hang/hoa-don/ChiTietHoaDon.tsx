@@ -19,6 +19,8 @@ import { TepDinhKem } from '../dinh-kem/TepDinhKem';
 import { BangDongHoaDon } from './BangDongHoaDon';
 import { KIEM_LABEL, LOAI_CHUNG_TU, PHAN_LOAI_LABEL, invoiceApi, type InvoiceFileRef, type InvoiceRow, type KetQuaKiem } from './api';
 import { MenuLapChungTu, type ViecHoaDon } from './MenuLapChungTu';
+import { quanHeVoi, useHoaDonLienQuan } from './HoaDonLienQuan';
+import { BanTheHienTheoId } from './KhungHoaDonGoc';
 
 const ICON: Record<KetQuaKiem, ReactNode> = {
   dat: <Check size={14} className="kq-dat" />, loi: <X size={14} className="kq-loi" />, canh_bao: <AlertTriangle size={14} className="kq-canh-bao" />, chua_kiem: <Minus size={14} className="kq-chua" />,
@@ -62,25 +64,39 @@ function BanTheHien({ row }: { row: InvoiceRow }) {
 
 type The = 'kiem' | 'hang' | 'doi-soat' | 'chung-tu' | 'tep';
 
-export function ChiTietHoaDon({ rows, id, onMove, onClose, onViec, onSua }: {
-  rows: InvoiceRow[]; id: string; onMove: (id: string) => void; onClose: () => void; onViec: (v: ViecHoaDon, row: InvoiceRow) => void; onSua: (id: string) => void;
+export function ChiTietHoaDon({ rows, all, id, onMove, onClose, onViec, onSua }: {
+  rows: InvoiceRow[]; /** Mọi hoá đơn đã tải (không lọc) — mở hoá đơn liên quan nằm ngoài bộ lọc đang chọn. */ all?: InvoiceRow[];
+  id: string; onMove: (id: string) => void; onClose: () => void; onViec: (v: ViecHoaDon, row: InvoiceRow) => void; onSua: (id: string) => void;
 }) {
   const i = rows.findIndex((r) => r.id === id);
-  const row = rows[i];
   const q = useQuery({ queryKey: ['mua-hang', 'invoice', id], queryFn: () => invoiceApi.get(id) });
+  // [2026-12-04 04:20 PM Nguyễn Văn Thủy] MH22 — hoá đơn ngoài danh sách đang lọc (mở từ hoá đơn liên quan) vẫn hiện: tìm trong mọi hoá đơn đã tải, không có thì dựng từ chi tiết máy chủ (đóng góp)
+  const row: InvoiceRow | undefined = rows[i] ?? all?.find((r) => r.id === id) ?? (q.data ? (() => {
+    const v = q.data; const { lines, ...head } = v.invoice;
+    const hachToan = ((head.data ?? {}) as { hachToan?: InvoiceRow['hachToan'] }).hachToan ?? null;
+    return { ...head, lineCount: lines.length, unmatched: lines.filter((l) => !l.sku).length, receipts: v.receipts, state: 'chua_co_phieu', issues: [], attachments: 0,
+      kiemTra: v.kiemTra.trangThai, loiKiem: v.kiemTra.loi, phanLoai: v.phanLoai.phanLoai, chungTu: v.chungTu, hachToan, daLap: v.receipts.length > 0 || v.chungTu.length > 0 || Boolean(hachToan) } as InvoiceRow;
+  })() : undefined);
+  const lq = useHoaDonLienQuan(id);
+  const lienQuan = (lq.data?.nodes ?? []).filter((n) => n.id !== id);
   const [the, setThe] = useState<The>('kiem');
   useEffect(() => {
     const phim = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
       if ((e.target as HTMLElement)?.closest?.('input,textarea,select')) return;
       if (e.key === 'ArrowLeft' && i > 0) onMove(rows[i - 1]!.id!);
-      if (e.key === 'ArrowRight' && i < rows.length - 1) onMove(rows[i + 1]!.id!);
+      if (e.key === 'ArrowRight' && i >= 0 && i < rows.length - 1) onMove(rows[i + 1]!.id!);
     };
     document.addEventListener('keydown', phim);
     return () => document.removeEventListener('keydown', phim);
   }, [i, rows, onMove, onClose]);
-  if (!row) return null;
+  if (!row) return createPortal(<div className="modal-mask hd-ct-mask" onMouseDown={(e) => e.target === e.currentTarget && onClose()}><div className="modal" style={{ padding: 24 }}>{q.isError ? <div className="alert alert-bad">{errorText(q.error)}</div> : <Loading />}</div></div>, document.body);
   const d = q.data;
+  // Nút mở một hoá đơn liên quan (thay thế / bị thay thế / điều chỉnh); hoá đơn chưa có trên phần mềm thì chỉ hiện số.
+  const moHd = (n: (typeof lienQuan)[number], kem = true) => (n.id
+    ? <button key={n.id} type="button" className="hd-so-link mono" title={`${quanHeVoi(lq.data!.nodes, id, n)} — bấm để mở`} onClick={() => onMove(n.id!)}>{n.label}{kem ? ` (${quanHeVoi(lq.data!.nodes, id, n).toLowerCase()})` : ''}</button>
+    : <span key={n.label} className="mono" title="Hoá đơn ghi trong XML nhưng chưa có trên phần mềm">{n.label} <span className="mh-bad">(chưa có trên phần mềm)</span></span>);
+  const thayBang = lienQuan.filter((n) => n.choNut === id);
   const inv = d?.invoice;
   const tthai = Number(((row.data?.gdt ?? {}) as { tthai?: number }).tthai);
   const kt = d?.kiemTra;
@@ -97,10 +113,11 @@ export function ChiTietHoaDon({ rows, id, onMove, onClose, onViec, onSua }: {
           <span className={`badge ${nhanKt[1]}`}>{nhanKt[0]}</span>
           {Number.isFinite(tthai) && GDT_STATUS[tthai] && <span className={`badge ${GDT_STATUS[tthai]!.warn ? 'badge-warn' : 'badge-gray'}`}>{GDT_STATUS[tthai]!.label}</span>}
           <span className={`badge ${row.daLap ? 'badge-ok' : 'badge-info'}`}>{row.daLap ? 'Đã lập chứng từ' : 'Chưa lập chứng từ'}</span>
+          {lienQuan.length > 0 && <span className="hd-ct-lq">Liên quan: {lienQuan.map((n) => moHd(n))}</span>}
           <button type="button" className="modal-x" onClick={onClose} aria-label="Đóng">✕</button>
         </div>
         <div className="hd-ct-than">
-          <div className="hd-ct-trai"><BanTheHien row={row} /></div>
+          <div className="hd-ct-trai">{row.pdf || row.viewHtml || rows[i] ? <BanTheHien row={row} /> : <BanTheHienTheoId id={id} />}</div>
           <div className="hd-ct-phai">
             <div className="hd-ct-dau">
               <div className="hd-ct-ncc">{row.sellerName || row.partnerCode}</div>
@@ -111,7 +128,8 @@ export function ChiTietHoaDon({ rows, id, onMove, onClose, onViec, onSua }: {
                 <span><span className="muted">Tổng thanh toán</span><b className="hd-ct-tong">{vnd(row.total)}</b></span>
               </div>
             </div>
-            {tthai === 4 && <div className="alert alert-warn">Hoá đơn đã bị thay thế trên cổng thuế — chỉ lưu để theo dõi, lập chứng từ từ hoá đơn thay thế.</div>}
+            {tthai === 4 && <div className="alert alert-warn">Hoá đơn đã bị thay thế trên cổng thuế — chỉ lưu để theo dõi, lập chứng từ từ hoá đơn thay thế{thayBang.length ? <>: {thayBang.map((n) => moHd(n, false))}</> : '.'}</div>}
+            {tthai === 5 && thayBang.length > 0 && <div className="alert alert-warn">Hoá đơn đã bị điều chỉnh — xem hoá đơn điều chỉnh: {thayBang.map((n) => moHd(n, false))}</div>}
             {tthai === 6 && <div className="alert alert-warn">Hoá đơn đã bị huỷ trên cổng thuế — không dùng để hạch toán.</div>}
             <div className="tabs hd-ct-tabs">
               <button type="button" className={`tab ${the === 'kiem' ? 'active' : ''}`} onClick={() => setThe('kiem')}>Kết quả kiểm tra</button>
@@ -134,9 +152,10 @@ export function ChiTietHoaDon({ rows, id, onMove, onClose, onViec, onSua }: {
                         ))}
                       </div>
                     ))}
-                    {Boolean(row.data?.related) && <div className="kq-the">
+                    {(lienQuan.length > 0 || Boolean(row.data?.related)) && <div className="kq-the">
                       <div className="kq-tieu-de">Hoá đơn liên quan</div>
-                      <div className="kq-muc"><span>{tthai === 3 ? 'Điều chỉnh cho' : 'Thay thế cho'} hoá đơn {(() => { const x = row.data.related as { form?: string; series?: string; no?: string }; return `${x.form ? `mẫu ${x.form} ` : ''}${x.series ? `ký hiệu ${x.series} ` : ''}số ${x.no ?? ''}`; })()}</span></div>
+                      {lienQuan.length ? lienQuan.map((n) => <div key={n.id ?? n.label} className="kq-muc"><span>{quanHeVoi(lq.data!.nodes, id, n)}: {moHd(n, false)}{n.date ? <span className="muted"> · {dmy(n.date)}</span> : null}</span></div>)
+                        : <div className="kq-muc"><span>{tthai === 3 ? 'Điều chỉnh cho' : 'Thay thế cho'} hoá đơn {(() => { const x = row.data.related as { form?: string; series?: string; no?: string }; return `${x.form ? `mẫu ${x.form} ` : ''}${x.series ? `ký hiệu ${x.series} ` : ''}số ${x.no ?? ''}`; })()}</span></div>}
                     </div>}
                   </div>
                 )}
@@ -166,12 +185,14 @@ export function ChiTietHoaDon({ rows, id, onMove, onClose, onViec, onSua }: {
         </div>
         <div className="modal-foot hd-ct-chan">
           <button type="button" className="btn btn-sm" disabled={i <= 0} title="Hoá đơn trước (phím ←)" onClick={() => onMove(rows[i - 1]!.id!)}><ChevronLeft size={15} /></button>
-          <span className="muted" style={{ fontSize: 12.5 }}>{i + 1} / {rows.length}</span>
-          <button type="button" className="btn btn-sm" disabled={i >= rows.length - 1} title="Hoá đơn sau (phím →)" onClick={() => onMove(rows[i + 1]!.id!)}><ChevronRight size={15} /></button>
+          <span className="muted" style={{ fontSize: 12.5 }}>{i >= 0 ? `${i + 1} / ${rows.length}` : 'ngoài danh sách đang lọc'}</span>
+          <button type="button" className="btn btn-sm" disabled={i < 0 || i >= rows.length - 1} title="Hoá đơn sau (phím →)" onClick={() => onMove(rows[i + 1]!.id!)}><ChevronRight size={15} /></button>
           <span style={{ flex: 1 }} />
           {row.status !== 'cancelled' && tthai !== 4 && tthai !== 6 && <button type="button" className="btn" onClick={() => onSua(row.id!)} title="Sửa hoá đơn, chọn mã hàng cho dòng chưa nhận diện">Sửa</button>}
           <button type="button" className="btn" onClick={onClose}>Đóng</button>
-          <MenuLapChungTu row={row} onViec={onViec} primary />
+          {(tthai === 4 || tthai === 6) && thayBang.some((n) => n.id)
+            ? <button type="button" className="btn btn-primary" onClick={() => onMove(thayBang.find((n) => n.id)!.id!)}>Mở hoá đơn thay thế {thayBang.find((n) => n.id)!.label}</button>
+            : <MenuLapChungTu row={row} onViec={onViec} primary />}
         </div>
       </div>
     </div>,

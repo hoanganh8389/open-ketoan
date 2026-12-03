@@ -16,12 +16,13 @@ import { STATUS_LABEL, today, useNames, vnd } from '../du-lieu';
 import { dmy } from '../chung';
 import { TepDinhKem } from '../dinh-kem/TepDinhKem';
 import { BangDongHoaDon, blankLine } from './BangDongHoaDon';
+import { useHoaDonLienQuan } from './HoaDonLienQuan';
 import { SOURCE_LABEL, STATE_LABEL, invoiceApi, type InvoiceInput } from './api';
 
 type Tab = 'hang' | 'doi-soat' | 'tep';
 const r2 = (x: number) => Math.round(x * 100) / 100;
 
-export function HoaDonModal({ id, partnerCode = '', lockPartner, onClose, onSaved, note }: { id?: string; partnerCode?: string; lockPartner?: boolean; onClose: () => void; onSaved: () => void; note?: ReactNode }) {
+export function HoaDonModal({ id, partnerCode = '', lockPartner, onClose, onSaved, note, onMoHoaDon }: { id?: string; partnerCode?: string; lockPartner?: boolean; onClose: () => void; onSaved: () => void; note?: ReactNode; /** Mở một hoá đơn khác (hoá đơn thay thế / liên quan). */ onMoHoaDon?: (id: string) => void }) {
   const names = useNames();
   const navigate = useNavigate();
   const viewAgain = useViewAgain();
@@ -52,6 +53,9 @@ export function HoaDonModal({ id, partnerCode = '', lockPartner, onClose, onSave
   // [2026-12-01 11:36 AM kiennt] NT-MH-038 — hoá đơn bị thay thế trên cổng thuế: chỉ xem; Sửa / Huỷ / Lập phiếu nhập → hộp cảnh báo (đóng góp)
   const replaced = Boolean(id) && invoiceReplaced(inv);
   const [canhBao, setCanhBao] = useState(false);
+  // [2026-12-04 04:20 PM Nguyễn Văn Thủy] MH22 — hoá đơn bị thay thế: nút mở thẳng hoá đơn thay thế, không phải chép số đi tìm (đóng góp)
+  const lq = useHoaDonLienQuan(replaced ? id! : null);
+  const thayBang = (lq.data?.nodes ?? []).filter((n) => n.id && n.id !== id && n.choNut === id);
   const sums = useMemo(() => ({ before: r2(v.lines.reduce((s, l) => s + l.amount, 0)), tax: r2(v.lines.reduce((s, l) => s + l.taxAmount, 0)) }), [v.lines]);
   const unmatched = v.lines.filter((l) => !l.sku).length;
   const prodNames = Object.fromEntries((detail.data?.reconcile?.rows ?? []).map((r) => [r.sku, r.name]));
@@ -101,7 +105,7 @@ export function HoaDonModal({ id, partnerCode = '', lockPartner, onClose, onSave
       )}
       {banNhap && form === banNhap.form && <div className="alert alert-ok" style={{ marginBottom: 8 }}>Đã khôi phục phần làm dở — bấm <b>Sửa</b> để chỉnh tiếp rồi <b>Ghi</b>.</div>}
       {note && <div className="alert alert-warn" style={{ marginBottom: 8 }}>{note}</div>}
-      {replaced && <div className="alert alert-warn" style={{ marginBottom: 8 }}>{invoiceReplacedText(invoiceLabel(v))} Dùng hoá đơn thay thế (cùng NCC, trạng thái "Thay thế") để lập chứng từ.</div>}
+      {replaced && <div className="alert alert-warn" style={{ marginBottom: 8 }}>{invoiceReplacedText(invoiceLabel(v))} Dùng hoá đơn thay thế để lập chứng từ{thayBang.length && onMoHoaDon ? <>: {thayBang.map((n) => <button key={n.id} type="button" className="btn btn-xs btn-primary" data-view-ok style={{ marginLeft: 6 }} onClick={() => onMoHoaDon(n.id!)}>Mở hoá đơn thay thế {n.label}</button>)}</> : '.'}</div>}
       {cancelled && <div className="alert alert-bad">Đã huỷ bởi {inv?.cancelledBy} lúc {inv?.cancelledAt ? new Date(inv.cancelledAt).toLocaleString('vi-VN', { hour12: false }) : ''} — lý do: {inv?.cancelReason}</div>}
       {err && <div className="alert alert-bad">{err}</div>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '10px 14px' }}>
