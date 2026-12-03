@@ -1,0 +1,180 @@
+// [2026-12-03 06:30 PM Nguyễn Văn Thủy] MH22 — chi tiết hoá đơn đầu vào hai cột: bản thể hiện bên trái, kết quả kiểm tra + hàng hoá bên phải, ‹ › chuyển hoá đơn (đóng góp)
+/**
+ * CHI TIẾT HOÁ ĐƠN ĐẦU VÀO (docs/nghiep-vu/35-xu-ly-hoa-don-dau-vao.md § B).
+ *   Trái   bản thể hiện: PDF / bản xem cổng thuế; chưa có → Tải lên + mã / trang tra cứu
+ *   Phải   thẻ Kết quả kiểm tra (✓ đạt · ⚠ cần xem · ✗ lỗi · – chưa kiểm) · Hàng hoá (nhận diện mã) · Đối soát phiếu nhập · Chứng từ · Tệp
+ *   Chân   ‹ › hoá đơn trước / sau theo danh sách đang lọc · Sửa · Đóng · Lập chứng từ ▾
+ * Sửa hoá đơn / chọn mã hàng vẫn dùng hộp cũ (HoaDonModal) — mở bằng nút Sửa.
+ */
+import { useEffect, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { useQuery } from '@tanstack/react-query';
+import { AlertTriangle, Check, ChevronLeft, ChevronRight, Minus, X } from 'lucide-react';
+import { GDT_STATUS, invoiceLabel, RECONCILE_LABEL } from '@bizcity/mua-hang-domain';
+import { Loading } from '@/components/ui';
+import { errorText } from '@/lib/api';
+import { purchaseApi, STATUS_LABEL, vnd, type Attachment } from '../du-lieu';
+import { dmy } from '../chung';
+import { TepDinhKem } from '../dinh-kem/TepDinhKem';
+import { BangDongHoaDon } from './BangDongHoaDon';
+import { KIEM_LABEL, LOAI_CHUNG_TU, PHAN_LOAI_LABEL, invoiceApi, type InvoiceFileRef, type InvoiceRow, type KetQuaKiem } from './api';
+import { MenuLapChungTu, type ViecHoaDon } from './MenuLapChungTu';
+
+const ICON: Record<KetQuaKiem, ReactNode> = {
+  dat: <Check size={14} className="kq-dat" />, loi: <X size={14} className="kq-loi" />, canh_bao: <AlertTriangle size={14} className="kq-canh-bao" />, chua_kiem: <Minus size={14} className="kq-chua" />,
+};
+const CHU_KQ: Record<KetQuaKiem, string> = { dat: 'Đạt', loi: 'Lỗi', canh_bao: 'Cần xem', chua_kiem: 'Chưa kiểm' };
+
+/** Bản thể hiện nhúng trong cột trái. */
+function BanTheHien({ row }: { row: InvoiceRow }) {
+  const f: InvoiceFileRef | undefined = row.pdf ?? row.viewHtml;
+  const [v, setV] = useState<{ url?: string; html?: string; err?: string } | null>(null);
+  useEffect(() => {
+    let url = '';
+    let huy = false;
+    setV(null);
+    if (!f) return;
+    void (async () => {
+      try {
+        const blob = await purchaseApi.attachmentBlob(f as unknown as Attachment);
+        if (huy) return;
+        if (f.fileName.toLowerCase().endsWith('.pdf') || f.mime.includes('pdf')) { url = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' })); setV({ url }); }
+        else setV({ html: await blob.text() });
+      } catch (e) { if (!huy) setV({ err: errorText(e) }); }
+    })();
+    return () => { huy = true; if (url) URL.revokeObjectURL(url); };
+  }, [f?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const gdt = (row.data?.gdt ?? {}) as { maTraCuu?: string; linkTraCuu?: string };
+  if (!f) return (
+    <div className="hd-ct-trong">
+      <div style={{ fontWeight: 600 }}>Chưa có bản thể hiện hoá đơn</div>
+      <div className="muted">Đính kèm PDF ở thẻ Tệp đính kèm, hoặc tra cứu trực tiếp ở trang của nhà cung cấp hoá đơn.</div>
+      {(gdt.maTraCuu || gdt.linkTraCuu) && <div className="hd-ct-tra-cuu">
+        {gdt.linkTraCuu && /^https?:\/\//i.test(gdt.linkTraCuu) && <div>Trang tra cứu: <a href={gdt.linkTraCuu} target="_blank" rel="noopener noreferrer">{gdt.linkTraCuu}</a></div>}
+        {gdt.maTraCuu && <div>Mã tra cứu: <b className="mono">{gdt.maTraCuu}</b> <button type="button" className="btn btn-xs" onClick={() => void navigator.clipboard?.writeText(gdt.maTraCuu!)}>Chép</button></div>}
+      </div>}
+    </div>
+  );
+  if (!v) return <div className="hd-ct-trong"><Loading /></div>;
+  if (v.err) return <div className="hd-ct-trong"><div className="alert alert-bad">{v.err}</div></div>;
+  return v.url ? <iframe className="hd-ct-khung" title="Bản thể hiện hoá đơn" src={v.url} /> : <iframe className="hd-ct-khung" title="Bản thể hiện hoá đơn" sandbox="" srcDoc={v.html} style={{ background: '#fff' }} />;
+}
+
+type The = 'kiem' | 'hang' | 'doi-soat' | 'chung-tu' | 'tep';
+
+export function ChiTietHoaDon({ rows, id, onMove, onClose, onViec, onSua }: {
+  rows: InvoiceRow[]; id: string; onMove: (id: string) => void; onClose: () => void; onViec: (v: ViecHoaDon, row: InvoiceRow) => void; onSua: (id: string) => void;
+}) {
+  const i = rows.findIndex((r) => r.id === id);
+  const row = rows[i];
+  const q = useQuery({ queryKey: ['mua-hang', 'invoice', id], queryFn: () => invoiceApi.get(id) });
+  const [the, setThe] = useState<The>('kiem');
+  useEffect(() => {
+    const phim = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+      if ((e.target as HTMLElement)?.closest?.('input,textarea,select')) return;
+      if (e.key === 'ArrowLeft' && i > 0) onMove(rows[i - 1]!.id!);
+      if (e.key === 'ArrowRight' && i < rows.length - 1) onMove(rows[i + 1]!.id!);
+    };
+    document.addEventListener('keydown', phim);
+    return () => document.removeEventListener('keydown', phim);
+  }, [i, rows, onMove, onClose]);
+  if (!row) return null;
+  const d = q.data;
+  const inv = d?.invoice;
+  const tthai = Number(((row.data?.gdt ?? {}) as { tthai?: number }).tthai);
+  const kt = d?.kiemTra;
+  const nhanKt = KIEM_LABEL[kt?.trangThai ?? row.kiemTra];
+  const unmatched = inv ? inv.lines.filter((l) => !l.sku).length : row.unmatched;
+  const prodNames = Object.fromEntries((d?.reconcile?.rows ?? []).map((r) => [r.sku, r.name]));
+  const soChungTu = row.receipts.length + row.chungTu.length;
+  return createPortal(
+    <div className="modal-mask hd-ct-mask" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal hd-ct" role="dialog" aria-modal="true" aria-label="Chi tiết hoá đơn đầu vào">
+        <div className="modal-head">
+          <b>Chi tiết hoá đơn đầu vào</b>
+          <span className="hd-ct-so">{invoiceLabel(row)} · {dmy(row.date)}</span>
+          <span className={`badge ${nhanKt[1]}`}>{nhanKt[0]}</span>
+          {Number.isFinite(tthai) && GDT_STATUS[tthai] && <span className={`badge ${GDT_STATUS[tthai]!.warn ? 'badge-warn' : 'badge-gray'}`}>{GDT_STATUS[tthai]!.label}</span>}
+          <span className={`badge ${row.daLap ? 'badge-ok' : 'badge-info'}`}>{row.daLap ? 'Đã lập chứng từ' : 'Chưa lập chứng từ'}</span>
+          <button type="button" className="modal-x" onClick={onClose} aria-label="Đóng">✕</button>
+        </div>
+        <div className="hd-ct-than">
+          <div className="hd-ct-trai"><BanTheHien row={row} /></div>
+          <div className="hd-ct-phai">
+            <div className="hd-ct-dau">
+              <div className="hd-ct-ncc">{row.sellerName || row.partnerCode}</div>
+              <div className="muted">MST {row.sellerTaxCode} · Mã NCC <span className="mono">{row.partnerCode}</span> · {PHAN_LOAI_LABEL[row.phanLoai]}</div>
+              <div className="hd-ct-tien">
+                <span><span className="muted">Tiền hàng</span><b>{vnd(row.totalBeforeTax)}</b></span>
+                <span><span className="muted">Thuế GTGT</span><b>{vnd(row.totalTax)}</b></span>
+                <span><span className="muted">Tổng thanh toán</span><b className="hd-ct-tong">{vnd(row.total)}</b></span>
+              </div>
+            </div>
+            {tthai === 4 && <div className="alert alert-warn">Hoá đơn đã bị thay thế trên cổng thuế — chỉ lưu để theo dõi, lập chứng từ từ hoá đơn thay thế.</div>}
+            {tthai === 6 && <div className="alert alert-warn">Hoá đơn đã bị huỷ trên cổng thuế — không dùng để hạch toán.</div>}
+            <div className="tabs hd-ct-tabs">
+              <button type="button" className={`tab ${the === 'kiem' ? 'active' : ''}`} onClick={() => setThe('kiem')}>Kết quả kiểm tra</button>
+              <button type="button" className={`tab ${the === 'hang' ? 'active' : ''}`} onClick={() => setThe('hang')}>Hàng hoá ({row.lineCount}){unmatched ? <span className="mh-bad"> · {unmatched} chưa nhận diện</span> : null}</button>
+              <button type="button" className={`tab ${the === 'doi-soat' ? 'active' : ''}`} onClick={() => setThe('doi-soat')}>Đối soát phiếu nhập</button>
+              <button type="button" className={`tab ${the === 'chung-tu' ? 'active' : ''}`} onClick={() => setThe('chung-tu')}>Chứng từ ({soChungTu})</button>
+              <button type="button" className={`tab ${the === 'tep' ? 'active' : ''}`} onClick={() => setThe('tep')}>Tệp ({row.attachments})</button>
+            </div>
+            <div className="hd-ct-noi-dung">
+              {q.isLoading ? <Loading /> : q.isError ? <div className="alert alert-bad">{errorText(q.error)}</div> : <>
+                {the === 'kiem' && kt && (
+                  <div className="kq-luoi">
+                    {kt.nhom.map((n) => (
+                      <div key={n.nhom} className={`kq-the kq-the-${n.kq}`}>
+                        <div className="kq-tieu-de">{ICON[n.kq]} {n.nhom}<span className="muted" style={{ marginLeft: 'auto', fontSize: 11.5 }}>{CHU_KQ[n.kq]}</span></div>
+                        {n.muc.map((m) => (
+                          <div key={m.muc} className="kq-muc" title={m.kq === 'chua_kiem' ? 'Phần mềm chưa có dữ liệu để kiểm mục này' : undefined}>
+                            {ICON[m.kq]}<span>{m.muc}{m.ghiChu ? <span className="muted"> — {m.ghiChu}</span> : null}</span>
+                          </div>
+                        ))}
+                      </div>
+                    ))}
+                    {Boolean(row.data?.related) && <div className="kq-the">
+                      <div className="kq-tieu-de">Hoá đơn liên quan</div>
+                      <div className="kq-muc"><span>{tthai === 3 ? 'Điều chỉnh cho' : 'Thay thế cho'} hoá đơn {(() => { const x = row.data.related as { form?: string; series?: string; no?: string }; return `${x.form ? `mẫu ${x.form} ` : ''}${x.series ? `ký hiệu ${x.series} ` : ''}số ${x.no ?? ''}`; })()}</span></div>
+                    </div>}
+                  </div>
+                )}
+                {the === 'hang' && inv && <>
+                  {unmatched > 0 && <div className="alert alert-warn" style={{ marginBottom: 6 }}>{unmatched} dòng chưa biết là mã nào bên mình — bấm <b>Sửa</b> để chọn mã (phần mềm nhớ cho lần sau). Mua dịch vụ thì không cần chọn mã.</div>}
+                  <BangDongHoaDon lines={inv.lines} partnerCode={inv.partnerCode} names={prodNames} readOnly />
+                </>}
+                {the === 'doi-soat' && d && (!d.receipts.length ? <div className="muted" style={{ padding: 8 }}>Chưa có phiếu nhập nào ghi số hoá đơn này. Hàng hoá thì bấm Lập chứng từ mua hàng; dịch vụ thì không cần phiếu nhập.</div> : d.reconcile && <>
+                  <div className={`alert ${d.reconcile.ok ? 'alert-ok' : 'alert-warn'}`}>{d.reconcile.ok ? 'Khớp từng dòng: số lượng, giá chưa thuế, thuế suất, tổng tiền.' : <>Lệch:<ul style={{ margin: '4px 0 0 18px' }}>{d.reconcile.issues.map((x, k) => <li key={k}>{x}</li>)}</ul></>}</div>
+                  <table className="mh-mini"><thead><tr><th>Mã</th><th>Tên hàng</th><th className="num">SL HĐ</th><th className="num">SL phiếu</th><th className="num">Giá HĐ</th><th className="num">Giá phiếu</th><th>Tình trạng</th></tr></thead>
+                    <tbody>{d.reconcile.rows.map((r) => <tr key={r.sku}><td className="mono">{r.sku}</td><td>{r.name}</td><td className="num">{r.invQty ?? ''}</td><td className="num">{r.rcptQty ?? ''}</td><td className="num">{r.invPrice ?? ''}</td><td className="num">{r.rcptPrice ?? ''}</td>
+                      <td>{r.states.map((s) => <span key={s} className={`badge ${s === 'khop' ? 'badge-ok' : 'badge-warn'}`} style={{ marginRight: 4 }}>{RECONCILE_LABEL[s]}</span>)}</td></tr>)}</tbody></table>
+                </>)}
+                {the === 'chung-tu' && <div>
+                  {!soChungTu && !row.hachToan && <div className="muted" style={{ padding: 8 }}>Chưa lập chứng từ nào từ hoá đơn này.</div>}
+                  {row.hachToan && <div className="alert alert-ok">Đã đánh dấu hạch toán bởi {row.hachToan.by} lúc {new Date(row.hachToan.at).toLocaleString('vi-VN', { hour12: false })}</div>}
+                  {(soChungTu > 0) && <table className="mh-mini"><thead><tr><th>Loại</th><th>Số chứng từ</th><th>Ngày</th><th>Trạng thái</th><th /></tr></thead><tbody>
+                    {row.receipts.map((r) => <tr key={`p${r.id}`}><td>Phiếu nhập</td><td className="mono">{r.docNo || '(nháp)'}</td><td>{dmy(r.docDate)}</td><td>{STATUS_LABEL[r.status as keyof typeof STATUS_LABEL] ?? r.status}</td><td><a href={`/mua-hang/chung-tu?mo=${encodeURIComponent(r.id)}`}>Mở</a></td></tr>)}
+                    {row.chungTu.map((c) => <tr key={`c${c.id}`}><td>{LOAI_CHUNG_TU[c.docType] ?? c.docType}</td><td className="mono">{c.docNo}</td><td>{dmy(c.docDate)}</td><td>{c.status === 'posted' ? 'Đã ghi sổ' : c.status === 'pending' ? 'Chờ duyệt' : c.status}</td>
+                      <td><button type="button" className="btn btn-xs" onClick={() => onViec('xem-chung-tu', { ...row, chungTu: [c] })}>Mở</button></td></tr>)}
+                  </tbody></table>}
+                </div>}
+                {the === 'tep' && <TepDinhKem ownerType="invoice" ownerId={row.id!} defaultKind="hoa_don" />}
+              </>}
+            </div>
+          </div>
+        </div>
+        <div className="modal-foot hd-ct-chan">
+          <button type="button" className="btn btn-sm" disabled={i <= 0} title="Hoá đơn trước (phím ←)" onClick={() => onMove(rows[i - 1]!.id!)}><ChevronLeft size={15} /></button>
+          <span className="muted" style={{ fontSize: 12.5 }}>{i + 1} / {rows.length}</span>
+          <button type="button" className="btn btn-sm" disabled={i >= rows.length - 1} title="Hoá đơn sau (phím →)" onClick={() => onMove(rows[i + 1]!.id!)}><ChevronRight size={15} /></button>
+          <span style={{ flex: 1 }} />
+          {row.status !== 'cancelled' && tthai !== 4 && tthai !== 6 && <button type="button" className="btn" onClick={() => onSua(row.id!)} title="Sửa hoá đơn, chọn mã hàng cho dòng chưa nhận diện">Sửa</button>}
+          <button type="button" className="btn" onClick={onClose}>Đóng</button>
+          <MenuLapChungTu row={row} onViec={onViec} primary />
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}

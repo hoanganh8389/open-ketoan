@@ -14,12 +14,27 @@ export const STATE_LABEL: Record<InvoiceState, [string, string, string]> = {
 export const SOURCE_LABEL: Record<SupplierInvoice['source'], string> = { manual: 'Gõ tay', excel: 'Excel', ai: 'Quét AI', api: 'API' };
 export const MATCH_LABEL: Record<InvoiceLine['matchSource'], string> = { alias: 'Đã học', declared: 'Khai mặt hàng NCC', own_sku: 'NCC ghi mã mình', manual: 'Chọn tay', none: 'Chưa nhận diện' };
 
+// [2026-12-03 06:30 PM Nguyễn Văn Thủy] MH22 — xử lý hoá đơn đầu vào: kiểm tra hợp lệ, phân loại, chứng từ hạch toán, tuỳ chọn lập chứng từ (đóng góp)
+export type TrangThaiKiem = 'hop_le' | 'khong_hop_le' | 'can_xem';
+export type KetQuaKiem = 'dat' | 'loi' | 'canh_bao' | 'chua_kiem';
+export interface NhomKiem { nhom: string; kq: KetQuaKiem; muc: { muc: string; kq: KetQuaKiem; ghiChu?: string }[] }
+export type PhanLoai = 'hang' | 'dich_vu';
+export interface ChungTuGan { id: string; docType: string; docNo: string; docDate: string; status: string; total: number }
+export const KIEM_LABEL: Record<TrangThaiKiem, [string, string]> = { hop_le: ['Hợp lệ', 'badge-ok'], khong_hop_le: ['Không hợp lệ', 'badge-bad'], can_xem: ['Cần xem lại', 'badge-warn'] };
+export const PHAN_LOAI_LABEL: Record<PhanLoai, string> = { hang: 'Mua hàng', dich_vu: 'Mua dịch vụ' };
+export const LOAI_CHUNG_TU: Record<string, string> = { manual: 'Chứng từ nghiệp vụ khác', payment: 'Phiếu chi', bank_payment: 'Uỷ nhiệm chi', receipt_doc: 'Phiếu nhập' };
+export interface TuyChonLapChungTu {
+  tenDong: 'hoa_don' | 'danh_muc'; gopHoaDon: 'gop' | 'tach'; gopDong: 'tong' | 'tung_dong'; thue: 'khau_tru' | 'vao_chi_phi';
+  tkChiPhi: string; tkCongNo: string; tkThue: string; thanhToan: 'chua' | 'tien_mat' | 'chuyen_khoan'; dienGiai: string; hoiLai: boolean;
+}
+
 export interface InvoiceRow extends Omit<SupplierInvoice, 'lines'> {
   lineCount: number; unmatched: number; receipts: { id: string; docNo: string; status: string; docDate: string }[]; state: InvoiceState; issues: string[]; attachments: number;
   pdf?: InvoiceFileRef; xml?: InvoiceFileRef; viewHtml?: InvoiceFileRef;
+  kiemTra: TrangThaiKiem; loiKiem: string[]; phanLoai: PhanLoai; chungTu: ChungTuGan[]; hachToan: { by: string; at: string } | null; daLap: boolean;
 }
 export interface InvoiceFileRef { id: string; kind: string; fileName: string; mime: string; size: number }
-export interface InvoiceDetail { invoice: SupplierInvoice; receipts: { id: string; docNo: string; status: string; docDate: string; total: number }[]; reconcile: ReconcileResult | null }
+export interface InvoiceDetail { invoice: SupplierInvoice; receipts: { id: string; docNo: string; status: string; docDate: string; total: number }[]; reconcile: ReconcileResult | null; kiemTra: { trangThai: TrangThaiKiem; nhom: NhomKiem[]; loi: string[] }; chungTu: ChungTuGan[]; phanLoai: { phanLoai: PhanLoai; tuChon: boolean } }
 export type Prepared = Omit<SupplierInvoice, 'source' | 'status' | 'note'> & { duplicateOf?: string; warnings: string[] };
 export type InvoiceInput = Omit<SupplierInvoice, 'id' | 'status' | 'createdBy' | 'updatedBy' | 'createdAt' | 'updatedAt' | 'cancelledBy' | 'cancelledAt' | 'cancelReason'>;
 export type IngestStatus = 'saved' | 'duplicate' | 'replaced_or_cancelled' | 'previously_cancelled' | 'wrong_buyer' | 'partner_ambiguous';
@@ -40,6 +55,9 @@ export const invoiceApi = {
   ingestXml: (b: { fileName: string; xmlBase64: string; files: { fileName: string; mime: string; kind: 'hoa_don' | 'khac'; dataBase64: string }[] }) => api.post<IngestResult>(`${P}/invoices/ingest-xml`, b),
   aliases: (partnerCode?: string) => api.get<(ItemAlias & { productName: string })[]>(`${P}/invoice-aliases`, { partnerCode }),
   deleteAlias: (id: string) => api.delete(`${P}/invoice-aliases/${id}`),
+  mark: (id: string, b: { hachToan?: boolean; phanLoai?: PhanLoai | null }) => api.post(`${P}/invoices/${id}/mark`, b),
+  tuyChon: () => api.get<TuyChonLapChungTu>(`${P}/invoices/posting-options`),
+  luuTuyChon: (b: TuyChonLapChungTu) => api.put<TuyChonLapChungTu>(`${P}/invoices/posting-options`, b),
 };
 
 /**

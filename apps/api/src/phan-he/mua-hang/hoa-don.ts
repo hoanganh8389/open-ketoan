@@ -10,6 +10,7 @@
  *   scanInvoice      gửi tệp ảnh / PDF sang dịch vụ đọc hoá đơn bên ngoài (INVOICE_AI_URL) → khuôn ParsedInvoice → prepare
  * Nhật ký: JSONL mua hàng (invoice_created / invoice_updated / invoice_cancelled / invoice_imported / invoice_scanned / alias_learned / alias_deleted).
  */
+import { chungTuHachToan, kiemTraHoaDon, nguCanhKiem, phanLoaiHoaDon, type ChungTuGan, type PhanLoai, type TrangThaiKiem } from './xu-ly-hoa-don.js';
 import { sql } from 'kysely';
 import { z } from 'zod';
 import {
@@ -216,6 +217,8 @@ export async function reconcileWith(trx: Db, tenantId: string, inv: SupplierInvo
 export type InvoiceState = 'chua_nhan_dien' | 'chua_co_phieu' | 'lech' | 'khop' | 'da_huy';
 export interface InvoiceListRow extends Omit<SupplierInvoice, 'lines'> {
   lineCount: number; unmatched: number; receipts: { id: string; docNo: string; status: string; docDate: string }[]; state: InvoiceState; issues: string[]; attachments: number;
+  // [2026-12-03 06:30 PM Nguyễn Văn Thủy] MH22 — xử lý hoá đơn đầu vào: kiểm tra, phân loại, chứng từ hạch toán, đã lập / chưa lập (đóng góp)
+  kiemTra: TrangThaiKiem; loiKiem: string[]; phanLoai: PhanLoai; chungTu: ChungTuGan[]; hachToan: { by: string; at: string } | null; daLap: boolean;
   /** Tệp mở nhanh trên danh sách; bản xem là HTML khi không có PDF. */
   pdf?: InvoiceFileRef; xml?: InvoiceFileRef; viewHtml?: InvoiceFileRef;
 }
@@ -243,6 +246,10 @@ export async function listInvoices(trx: Db, tenantId: string, docs: StoredDoc[],
     else if (name.endsWith('.html') || name.endsWith('.htm')) cur.viewHtml = ref;
     attOf.set(key, cur);
   }
+  const ctu = await chungTuHachToan(trx, tenantId, list);
+  const ck = await nguCanhKiem(trx, tenantId);
+  const nccRows = list.length ? await trx.selectFrom('partners').select(['code', 'name', 'tax_code']).where('tenant_id', '=', tenantId).where('code', 'in', [...new Set(list.map((x) => x.partnerCode))]).execute() : [];
+  const nccOf = new Map(nccRows.map((p) => [p.code, { name: p.name, taxCode: p.tax_code }]));
   const out: InvoiceListRow[] = [];
   for (const inv of list) {
     const recs = [...receiptsOfInvoice(inv, docs), ...(nccLoc && inv.partnerCode !== nccLoc ? receiptsOfInvoice({ ...inv, partnerCode: nccLoc }, docs) : [])];
@@ -254,7 +261,11 @@ export async function listInvoices(trx: Db, tenantId: string, docs: StoredDoc[],
     else { const rc = await reconcileWith(trx, tenantId, inv, recs, policies); issues = rc.issues; state = rc.ok ? 'khop' : 'lech'; }
     const { lines, ...head } = inv;
     const f = attOf.get(inv.id!);
-    out.push({ ...head, lineCount: lines.length, unmatched, receipts: recs.map((d) => ({ id: d.id, docNo: d.docNo, status: d.status, docDate: d.docDate })), state, issues, attachments: f?.n ?? 0, pdf: f?.pdf, xml: f?.xml, viewHtml: f?.viewHtml });
+    const kt = kiemTraHoaDon(inv, { ...ck, ncc: nccOf.get(inv.partnerCode) ?? null });
+    const chungTu = ctu.get(inv.id!) ?? [];
+    const hachToan = ((inv.data as Record<string, unknown>)?.hachToan ?? null) as InvoiceListRow['hachToan'];
+    out.push({ ...head, lineCount: lines.length, unmatched, receipts: recs.map((d) => ({ id: d.id, docNo: d.docNo, status: d.status, docDate: d.docDate })), state, issues, attachments: f?.n ?? 0, pdf: f?.pdf, xml: f?.xml, viewHtml: f?.viewHtml,
+      kiemTra: kt.trangThai, loiKiem: kt.loi, phanLoai: phanLoaiHoaDon(inv, recs.length > 0).phanLoai, chungTu, hachToan, daLap: recs.length > 0 || chungTu.length > 0 || Boolean(hachToan) });
   }
   return out;
 }
@@ -267,7 +278,10 @@ export async function getInvoice(trx: Db, tenantId: string, id: string, docs: St
   inv.lines = await matchLines(trx, tenantId, src, inv.lines.map((l) => (l.sku ? { ...l, matchSource: l.matchSource === 'none' ? 'manual' : l.matchSource } : l)));
   const recs = receiptsOfInvoice(inv, docs);
   const reconcile = recs.length ? await reconcileWith(trx, tenantId, inv, recs, policies) : null;
-  return { invoice: inv, receipts: recs.map((d) => ({ id: d.id, docNo: d.docNo, status: d.status, docDate: d.docDate, total: d.totals?.total ?? 0 })), reconcile };
+  const ncc = await trx.selectFrom('partners').select(['name', 'tax_code']).where('tenant_id', '=', tenantId).where('code', '=', inv.partnerCode).executeTakeFirst();
+  const kiemTra = kiemTraHoaDon(inv, { ...(await nguCanhKiem(trx, tenantId)), ncc: ncc ? { name: ncc.name, taxCode: ncc.tax_code } : null });
+  const chungTu = (await chungTuHachToan(trx, tenantId, [inv])).get(inv.id!) ?? [];
+  return { invoice: inv, receipts: recs.map((d) => ({ id: d.id, docNo: d.docNo, status: d.status, docDate: d.docDate, total: d.totals?.total ?? 0 })), reconcile, kiemTra, chungTu, phanLoai: phanLoaiHoaDon(inv, recs.length > 0) };
 }
 
 /* ------------------------------------------------------------------ ghi */
