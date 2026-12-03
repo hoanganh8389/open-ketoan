@@ -155,8 +155,9 @@ describe('PHASE-039 B6b — vòng đời site', () => {
 
     // xoá mềm 31 ngày trước → dọn hẳn
     const d = await deleteSite(SLUG);
-    await q(CTL, "UPDATE sites SET deleted_at = now() - interval '31 days' WHERE slug = $1", [SLUG]);
-    const acts = await sweepSites();
+    // [2026-12-03 06:43 PM Johnny Chu - Chu Hoàng Anh] PHAT-HANH-0.2.0 — #804: dọn theo cùng mốc `now` cố định — gọi theo giờ thật thì từ 2026-11-27 bản `_cu_` 2 ngày tuổi cũng quá 7 ngày, bị dọn nhầm
+    await q(CTL, "UPDATE sites SET deleted_at = to_timestamp($2 / 1000.0) - interval '31 days' WHERE slug = $1", [SLUG, now]);
+    const acts = await sweepSites({ now });
     expect(acts).toContainEqual({ kind: 'purge_deleted', slug: SLUG, database: d.deletedDb });
     expect(await dbs()).toEqual([newCu, STRANGER].sort());
     expect((await status()).purged_at).not.toBeNull();

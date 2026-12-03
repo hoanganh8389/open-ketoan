@@ -144,6 +144,10 @@
       "bizcity_read.ledger_entries"
     ]
   },
+  "actions": [
+    "ban-hang.cash-movement.list",
+    "ban-hang.cash-fund.get"
+  ],
   "ui": {
     "icon": "ShoppingCart",
     "color": "#d93025",

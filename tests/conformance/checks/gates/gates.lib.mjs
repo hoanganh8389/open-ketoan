@@ -17,7 +17,7 @@ const NOT_SRC = /(^|\/)(test|tests|dist|node_modules|fixtures)\//;
 export function discoverCodes(r) {
   const diag = new Set();
   const files = r.files({ under: ['packages', 'apps/api/src'], ext: ['.ts'] }).filter((f) => !NOT_SRC.test(f) && (/\.diagnostics\.ts$/.test(f) || f === 'packages/platform/src/system/diagnostics.ts'));
-  for (const f of files) for (const m of (r.read(f) ?? '').matchAll(DIAG_RE)) diag.add(m[1]);
+  for (const f of new Set([...files, 'packages/platform/src/system/diagnostics.ts'])) for (const m of (r.read(f) ?? '').matchAll(DIAG_RE)) diag.add(m[1]); // [2026-12-03 12:37 AM Johnny Chu - Chu Hoàng Anh] PHAT-HANH-0.2.0 — #804: đã đổi nguồn lõi thì r.files không liệt kê tệp chẩn đoán Platform (gói đã cài), r.read ánh xạ src → dist
   const finding = new Set();
   for (const m of r.coreText('contracts').matchAll(FIND_RE)) finding.add(m[1]); // DOI-NGUON-0.7.7: nền riêng hoặc gói lõi đã cài
   // [2026-11-11 03:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-034 — B3b-3: mã luật riêng của thư viện (libraries/<id>/library.json → rules[].code), cổng L nạp lúc chạy

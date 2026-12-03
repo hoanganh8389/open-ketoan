@@ -5,7 +5,7 @@
  *   T027-SEC-3  mật khẩu quản trị ban đầu: bỏ trống → tự sinh 16 ký tự đủ loại, mỗi lần khác nhau; có biến → dùng đúng biến
  *   T027-SEC-4  mã các lớp không còn hai mật khẩu đã công bố ("Admin@123", "Thuy!@#")
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { checkToolPassword, toolPasswordSet } from '@bizcity/platform/core/security/tool-password';
@@ -59,12 +59,13 @@ describe('T027-SEC — không có mật khẩu viết sẵn trong mã', () => {
   });
 
   it('T027-SEC-4 mã các lớp không còn mật khẩu đã công bố', () => {
-    const roots = ['apps/api/src', 'packages/platform/src', 'packages/kernel/src', 'packages/module-sdk/src'];
+    // [2026-12-03 12:30 AM Johnny Chu - Chu Hoàng Anh] PHAT-HANH-0.2.0 — #804: platform / module-sdk nay là gói lõi open-silk (dist, kiểm ở repo lõi) — quét mã của repo này, kể cả khu cách ly @ketoan/legacy
+    const roots = ['apps/api/src', 'packages/kernel/src', 'packages/ketoan-legacy/src', 'modules'].filter((r) => existsSync(path.join(ROOT, r)));
     const hits: string[] = [];
     const walk = (dir: string) => {
       for (const n of readdirSync(dir)) {
         const p = path.join(dir, n);
-        if (statSync(p).isDirectory()) { walk(p); continue; }
+        if (statSync(p).isDirectory()) { if (!['node_modules', 'dist', 'test'].includes(n)) walk(p); continue; }
         if (!/\.(ts|tsx|mjs|js)$/.test(n)) continue;
         const t = readFileSync(p, 'utf8');
         if (t.includes('Admin@123') || t.includes('Thuy!@#')) hits.push(path.relative(ROOT, p));
