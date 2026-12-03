@@ -99,6 +99,9 @@ export function DeNghiForm({ phieu, branchCode, onClose, onSaved }: { phieu: Phi
       {phieu && editable && <button type="button" className="btn" disabled={busy} onClick={cancel} title="Huỷ đề nghị đang chờ">Huỷ đề nghị</button>}
       <button type="button" className="btn" onClick={onClose}>Thoát</button>
     </>}>
+      {/* [2026-12-03 05:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-083 C1: thân hộp thoại rộng là lưới 4 cột → gói nội dung một khối trải hết bề ngang
+          (thông tin phiếu 3 cột ở trên, bảng hàng ở dưới), hết bị ép vào một cột hẹp (đóng góp) */}
+      <div className="full" style={{ display: 'grid', gap: 10, minWidth: 0 }}>
       <ErrorBox error={error ?? (dm.error ? errorText(dm.error) : null)} />
       {phieu?.status === 'converted' && phieu.transfer && (
         <div className="alert alert-ok" role="status">Đã lập phiếu chuyển kho <b>{phieu.transfer.docNo}</b> (KHO01) — xem / nhận hàng ở màn Chuyển kho.
@@ -136,7 +139,7 @@ export function DeNghiForm({ phieu, branchCode, onClose, onSaved }: { phieu: Phi
         <div><Field label="Ngày lập"><input className="input" value={phieu?.docDate ?? today()} disabled title="Ngày lập đề nghị (hôm nay)" /></Field></div>
         <div style={{ gridColumn: '1 / -1' }}><Field label="Ghi chú" full><input className="input" name="note" value={note} disabled={!editable} onChange={(e) => setNote(e.target.value)} title="Ghi chú đề nghị" /></Field></div>
       </div>
-      <div data-field="lines" style={{ marginTop: 12 }}>{msg('lines')}
+      <div data-field="lines" style={{ marginTop: 2, minWidth: 0, overflowX: 'auto' }}>{msg('lines')}
         <table className="grid full">
           <thead><tr>
             <th style={{ width: 36 }} title="Số thứ tự">#</th><th title="Mã hàng">Mã hàng</th><th title="Tên hàng">Tên hàng</th><th title="ĐVT nhỏ nhất">ĐVT</th>
@@ -166,6 +169,7 @@ export function DeNghiForm({ phieu, branchCode, onClose, onSaved }: { phieu: Phi
           })}</tbody>
         </table>
         {editable && <button type="button" className="btn btn-sm" style={{ marginTop: 6 }} onClick={() => setRows((rs) => [...rs, blank()])} title="Thêm một dòng hàng">+ Thêm dòng</button>}
+      </div>
       </div>
     </Modal>
   );
