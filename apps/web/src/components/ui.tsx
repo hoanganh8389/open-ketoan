@@ -261,7 +261,8 @@ export function Field({ label, children, full, hint, tip, error, truong }: { lab
   return (
     <div className={`field ${full ? 'full' : ''}${error ? ' o-loi' : ''}`} title={tip ?? hint} data-truong={truong}>
       {/* [2026-11-13 Nguyễn Văn Thủy] giải thích (hint / tip) thành dấu ? nhỏ cạnh nhãn, rê chuột mới hiện — màn gọn chữ (đóng góp) */}
-      <label>{label}{(tip ?? hint) && label.trim() ? <Hoi text={(tip ?? hint)!} /> : null}</label>
+      {/* [2026-12-03 09:00 AM Nguyễn Văn Thủy] HD — nhãn bắt buộc "(*)" hiện thành dấu sao đỏ (đóng góp) */}
+      <label>{/\s*\(\*\)$/.test(label) ? <>{label.replace(/\s*\(\*\)$/, '')}<span className="nhan-buoc" aria-label="bắt buộc">*</span></> : label}{(tip ?? hint) && label.trim() ? <Hoi text={(tip ?? hint)!} /> : null}</label>
       {children}
       {error ? <span className="o-loi-chu">{error}</span> : null}
     </div>
