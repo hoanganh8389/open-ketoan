@@ -186,6 +186,8 @@ function BangGiaGon({ partnerCode, contractCode, readOnly, onSua, donVi = '', te
         {ds.length > 10 && <button type="button" className="btn btn-sm" title={caoHet ? 'Thu bảng về khung cuộn' : 'Hiện cả bảng, không cuộn trong khung'} onClick={() => setCaoHet((x) => !x)}>{caoHet ? <Minimize2 size={13} /> : <Maximize2 size={13} />} {caoHet ? 'Thu khung' : 'Xem cả bảng'}</button>}
         {!readOnly && <span className="hd-khung-nut"><button type="button" className="btn btn-sm btn-primary" onClick={() => onSua({ them: true })}><Plus size={13} /> Thêm giá mua</button><button type="button" className="btn btn-sm" onClick={() => onSua({ excel: true })}><FileUp size={13} /> Nhập Excel</button></span>}
       </>}>
+      {/* chưa có dòng giá: một dòng chữ, không vẽ bảng rỗng nhiều cột */}
+      {!rows.length && !q.isLoading ? <div className="muted gvc-trong">Chưa thiết lập giá mua{readOnly ? '' : ' — bấm "Thêm giá mua" hoặc "Nhập Excel"'}.</div> : <>
       <div className={`hd-cuon-ngang${caoHet ? '' : ' gvc-cuon'}`}><table className="mh-mini hd-bang-gon hd-bang-rong">
         <thead><tr><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th><th className="num">Giá chưa thuế</th><th className="num" title="Thuế suất GTGT đầu vào của mặt hàng">Thuế</th><th className="num" title="Quy đổi: giá chưa thuế × (1 + thuế suất)">Giá gồm thuế</th><th>Hiệu lực từ</th><th>Hiệu lực đến</th><th title="Đơn vị đã khai dòng giá. Công ty = áp mọi đơn vị">Đơn vị khai</th><th>Mã bên NCC</th><th>Tên hàng bên NCC</th><th>Ghi chú</th><th>Người tạo</th><th>Sửa lần cuối</th></tr></thead>
         <tbody>
@@ -203,6 +205,7 @@ function BangGiaGon({ partnerCode, contractCode, readOnly, onSua, donVi = '', te
           {!ds.length && <tr><td colSpan={14} className="muted">{q.isLoading ? 'Đang tải…' : rows.length ? 'Không có dòng khớp bộ lọc.' : 'Chưa thiết lập giá mua — bấm "Thêm giá mua" hoặc "Nhập Excel".'}</td></tr>}
         </tbody>
       </table></div>
+      </>}
     </KhungDong>
   );
 }
@@ -232,6 +235,7 @@ function BangChinhSachGon({ policies, onMo, donVi = '', tenDv }: { policies: Pol
   return (
     <>
       {policies.some(het) && <label className="checkbox" style={{ fontSize: 12 }}><input type="checkbox" checked={gomHet} onChange={(e) => setGomHet(e.target.checked)} /> Gồm chính sách hết hiệu lực</label>}
+      {!policies.length ? <div className="muted gvc-trong">Chưa thiết lập chính sách — chọn "+ Thêm chính sách".</div> : <>
       <table className="mh-mini hd-bang-gon">
         <thead><tr><th>Loại chính sách</th><th>Nội dung</th><th>Phạm vi hàng hoá</th><th title="Đơn vị khai / áp dụng chính sách. Công ty = mọi đơn vị">Đơn vị khai</th><th>Hiệu lực</th><th>Trạng thái</th></tr></thead>
         <tbody>
@@ -251,6 +255,7 @@ function BangChinhSachGon({ policies, onMo, donVi = '', tenDv }: { policies: Pol
           {!ds.length && <tr><td colSpan={6} className="muted">{policies.length ? 'Không có chính sách còn hiệu lực.' : 'Chưa thiết lập chính sách — chọn "+ Thêm chính sách".'}</td></tr>}
         </tbody>
       </table>
+      </>}
     </>
   );
 }

@@ -408,7 +408,7 @@ function ChiTietHopDong() {
   const phanGia: PhanTaiLieu | null = co?.hasItems || co?.hasSchedule ? {
     id: 'gia', ten: tenGia, phuDe: laMua ? 'Bảng giá mua, chiết khấu, thưởng' : co?.hasItems ? 'Mặt hàng theo hợp đồng' : 'Lịch thanh toán theo kỳ', mo: isNew && (laMua || !co?.hasItems),
     ...(!laMua && !co?.hasItems && c ? { trangThai: (kyQ.data?.length ? 'xong' : 'trong') as TrangThaiPhan, moTa: kyQ.data ? (kyQ.data.length ? `${kyQ.data.length} kỳ thanh toán` : 'Chưa lập lịch thanh toán') : undefined, tomTat: kyQ.data?.length ? `${kyQ.data.length} kỳ thanh toán` : 'Chưa lập lịch thanh toán' } : {}),
-    ...(laMua && c ? { trangThai: c.pricedItems > 0 ? 'xong' as const : 'trong' as const, moTa: c.skus.length ? `${giaText} mặt hàng có giá` : c.pricedItems ? `${c.pricedItems} dòng giá` : 'chưa khai giá', tomTat: c.skus.length ? `${giaText} mặt hàng có giá` : `${c.pricedItems} dòng giá` } : isNew && (laMua || !co?.hasItems) ? { moTa: 'sau khi ghi hợp đồng' } : {}),
+    ...(laMua && c ? { trangThai: c.pricedItems > 0 ? 'xong' as const : 'trong' as const, moTa: c.skus.length ? `${giaText} mặt hàng có giá` : c.pricedItems ? `${c.pricedItems} dòng giá` : 'chưa khai giá', tomTat: c.skus.length ? `${giaText} mặt hàng có giá` : `${c.pricedItems} dòng giá` } : isNew && (laMua || !co?.hasItems) ? { moTa: 'sau khi ghi hợp đồng', trangThai: 'trong' as const } : {}),
     noiDung: <>
       {co?.hasItems && !laMua && khungSua(<><h4 className="mh-h4">Hàng hoá theo hợp đồng</h4><HangTheoHopDong v={v} set={set} /></>)}
       {c && tt.sua && !editing && !kyTrong && <div>
@@ -468,7 +468,7 @@ function ChiTietHopDong() {
       <div ref={dauRef} className="hd-head hd-dinh">
         <button className="btn btn-sm btn-ghost" title="Quay lại" onClick={() => navigate(-1)}><ArrowLeft size={15} /></button>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div className="hd-title">{isNew ? (nhanBan ? `Hợp đồng mới — nhân bản từ ${nhanBan}` : `${tieuDe} — thêm mới`) : <><span className="mono">{code}</span>{v.partnerCode ? <> — {names.partnerName(v.partnerCode)}</> : null}</>}
+          <div className="hd-title">{isNew ? (nhanBan ? `Hợp đồng mới — nhân bản từ ${nhanBan}` : `${tieuDe} — thêm mới`) : <><span className="mono">{code}</span>{v.partnerCode ? <> — {c?.partnerName || names.partnerName(v.partnerCode)}</> : null}</>}
             {c && <span style={{ marginLeft: 8 }}>{badge(c)}</span>}{!isNew && editing && <span className="badge badge-warn" style={{ marginLeft: 6 }}>{dieuChinh ? 'Đang điều chỉnh' : 'Đang sửa'}</span>}</div>
           {c && <div className="muted" style={{ fontSize: 12.5 }}>{loaiV?.name ?? ''} · {hieuLuc}{c.approvedBy ? ` · duyệt bởi ${c.approvedBy}` : ''}</div>}
         </div>
