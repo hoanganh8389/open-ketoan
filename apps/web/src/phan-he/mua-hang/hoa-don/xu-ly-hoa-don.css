@@ -40,9 +40,53 @@
 .hd-ct-mask { z-index: 110; }
 .modal.hd-ct { width: min(1560px, 97vw); height: min(92vh, 980px); max-height: none; display: flex; flex-direction: column; }
 .hd-ct .modal-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hd-ct-lq { display: inline-flex; gap: 8px; align-items: center; font-size: 13px; color: var(--ink-500); flex-wrap: wrap; }
+.hd-ct .alert .hd-so-link, .kq-muc .hd-so-link { font-weight: 600; }
 .hd-ct-so { font-family: ui-monospace, Consolas, monospace; color: var(--ink-700); }
-.hd-ct-than { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-.hd-ct-trai { border-right: 1px solid var(--line); background: var(--bg, #f5f6f8); min-height: 0; display: flex; }
+.hd-ct-than { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 6px minmax(0, 1fr); }
+.hd-ct-trai { background: var(--bg, #f5f6f8); min-height: 0; display: flex; position: relative; min-width: 0; }
+/* [2026-12-04 05:00 PM Nguyễn Văn Thủy] MH22 — vạch kéo giãn / thu khung bản hoá đơn; thu hết còn dải mỏng bấm để mở (đóng góp) */
+.hd-ct-vach { cursor: col-resize; background: var(--line); border-left: 2px solid var(--surface, #fff); border-right: 2px solid var(--surface, #fff); }
+.hd-ct-vach:hover { background: var(--brand-500, #2563eb); }
+.hd-ct-thu-trai { position: absolute; top: 8px; right: 8px; z-index: 2; border: 1px solid var(--line); background: var(--surface, #fff); border-radius: 6px; padding: 3px 5px; cursor: pointer; color: var(--ink-700); opacity: .85; }
+.hd-ct-thu-trai:hover { opacity: 1; color: var(--brand-700, #1d4ed8); }
+.hd-ct-mo-trai { writing-mode: vertical-rl; transform: rotate(180deg); display: flex; align-items: center; justify-content: center; gap: 6px; border: 0; background: var(--bg, #f5f6f8); color: var(--brand-700, #1d4ed8); cursor: pointer; font-size: 12.5px; }
+.hd-ct-mo-trai:hover { background: var(--brand-50, #eef4ff); }
+/* [2026-12-04 06:00 PM Nguyễn Văn Thủy] MH22 — khung trái hai mẫu: Mẫu mặc định / Mẫu người bán (đóng góp) */
+.hd-ct-trai { flex-direction: column; }
+.hd-ct-mau { flex: none; display: flex; gap: 2px; margin: 8px auto 6px; padding: 3px; border-radius: 8px; background: var(--line-soft, #e8edf3); }
+.hd-ct-mau button { border: 0; background: none; padding: 5px 16px; border-radius: 6px; font-size: 13px; color: var(--ink-700); cursor: pointer; }
+.hd-ct-mau button.dang { background: var(--surface, #fff); color: var(--brand-700, #1d4ed8); font-weight: 600; box-shadow: 0 1px 2px rgba(14, 42, 69, .12); }
+.hd-ct-mau-than { flex: 1; min-height: 0; display: flex; overflow: auto; }
+.hd-ct-thu-trai { top: 10px; }
+.mmd { flex: 1; padding: 6px 14px 16px; }
+.mmd-canh-bao { margin-bottom: 8px; padding: 8px 10px; border: 1px solid var(--warn); background: var(--warn-bg, #fff7e6); border-radius: 6px; font-size: 12.5px; line-height: 1.5; }
+.mmd-xml { margin-bottom: 8px; padding: 6px 10px; border: 1px solid var(--border, #d6e2f0); background: var(--info-bg, #eef5fd); border-radius: 6px; font-size: 12.5px; line-height: 1.5; color: var(--muted, #4a5b70); }
+.mmd-giay { background: #fff; border: 1px solid #e0b25a; box-shadow: 0 1px 6px rgba(14, 42, 69, .1); border-radius: 4px; padding: 18px 20px; font-size: 12.5px; color: #1f2937; line-height: 1.5; }
+.mmd-dau { display: flex; gap: 12px; align-items: flex-start; border-bottom: 1px solid #e5e7eb; padding-bottom: 8px; }
+.mmd-tieu-de { flex: 1; text-align: center; }
+.mmd-tieu-de h3 { margin: 0 0 2px; font-size: 16px; letter-spacing: .3px; }
+.mmd-so { white-space: nowrap; }
+.mmd-nho { font-size: 11.5px; color: #6b7280; }
+.mmd-lien-quan { margin: 8px 0 0; padding: 5px 8px; border-radius: 4px; background: #fff7e6; border: 1px solid #f5d08a; font-size: 12px; }
+.mmd-ben { padding: 8px 0; border-bottom: 1px solid #eef0f3; display: flex; flex-direction: column; gap: 1px; }
+.mmd-nhan { display: inline-block; min-width: 120px; color: #6b7280; }
+.mmd-nhan::after { content: ':'; margin-right: 6px; }
+table.mmd-bang { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
+table.mmd-bang th, table.mmd-bang td { border: 1px solid #d6dbe1; padding: 4px 6px; vertical-align: top; }
+table.mmd-bang th { background: #f7f8fa; font-weight: 600; text-align: center; }
+table.mmd-bang .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+table.mmd-bang .c { text-align: center; }
+table.mmd-tong tr.mmd-cong td { background: #f7f8fa; }
+.mmd-chu { margin-top: 8px; }
+.mmd-ky { display: flex; justify-content: space-around; margin-top: 14px; text-align: center; }
+.mmd-ky > div { display: flex; flex-direction: column; }
+.mmd-ky span { font-size: 11.5px; color: #6b7280; font-style: italic; }
+
+/* Thẻ Hàng hoá: bảng lấp đầy chiều cao, thanh cuộn ngang ngay đáy khung */
+.hd-ct-noi-dung.co-luoi { overflow: hidden; display: flex; flex-direction: column; }
+.hd-ct-noi-dung.co-luoi > .dgrid { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.hd-ct-noi-dung.co-luoi > .dgrid > .dgrid-wrap { flex: 1; min-height: 0; max-height: none !important; }
 .hd-ct-khung { flex: 1; width: 100%; height: 100%; border: 0; }
 .hd-ct-trong { margin: auto; max-width: 420px; text-align: center; display: flex; flex-direction: column; gap: 8px; padding: 24px; }
 .hd-ct-tra-cuu { text-align: left; background: var(--surface, #fff); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; word-break: break-all; }
@@ -102,3 +146,79 @@ body.co-hdg .mh-sheet, body.co-hdg .modal-mask { left: var(--hdg-w, 0); }
 
 .hd-ls-cau-noi { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; font-size: 12.5px; }
 .hd-ls-viec { color: var(--brand-700, #1d4ed8); font-weight: 600; }
+
+/* [2026-12-04 08:00 PM Nguyễn Văn Thủy] MH22 — đang kéo vạch giữa: khung PDF / bản xem không bắt chuột (hết giật), thẻ mẫu bị mờ khi thiếu bản (đóng góp) */
+body.dang-keo-khung iframe { pointer-events: none; }
+body.dang-keo-khung, body.dang-keo-khung * { cursor: col-resize !important; }
+.hd-ct-mau button:disabled { opacity: .45; cursor: not-allowed; }
+
+/* [2026-12-03 06:00 PM Nguyễn Văn Thủy] MH22 — kỳ + từ ngày – đến ngày, nút Bộ lọc gọn, gợi ý tháng có hoá đơn (đóng góp) */
+.hd-ky-nhom { display: inline-flex; align-items: center; gap: 4px; }
+.hd-ky-nhom .hd-ky { width: 165px; }
+.hd-ngay { width: 132px; }
+.hd-boloc { position: relative; }
+.hd-boloc > .btn { display: inline-flex; align-items: center; gap: 5px; }
+.hd-boloc-co { border-color: var(--primary, #1f5fbf); color: var(--primary, #1f5fbf); }
+.hd-boloc-so { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--primary, #1f5fbf); color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+.hd-boloc-hop { position: absolute; top: calc(100% + 4px); left: 0; z-index: 30; width: 340px; padding: 10px 12px; background: var(--card, #fff); border: 1px solid var(--border, #d6dde6); border-radius: 8px; box-shadow: 0 8px 24px rgba(15, 30, 60, .14); display: grid; gap: 7px; }
+.hd-boloc-dong { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 8px; font-size: 13px; }
+.hd-boloc-dong > span:first-child { color: var(--muted, #5b6b80); }
+.hd-boloc-dong .input { height: 30px; width: 100%; }
+.hd-boloc-tien { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 4px; }
+.hd-boloc-chan { display: flex; justify-content: flex-end; gap: 6px; padding-top: 4px; border-top: 1px solid var(--border, #e3e8ef); }
+.hd-goi-y-ky { display: flex; align-items: center; gap: 10px; margin: 6px 0; padding: 8px 12px; border: 1px solid var(--border, #d6e2f0); background: var(--info-bg, #eef5fd); border-radius: 6px; font-size: 13px; }
+
+/* [2026-12-03 06:40 PM Nguyễn Văn Thủy] MH22 — Đọc PDF / ảnh hoá đơn (AI): danh sách tệp · bản gốc · xem lại (đóng góp) */
+.dai-khung { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 10px; min-height: 68vh; border-radius: 8px; }
+.dai-khung.dang-tha { outline: 2px dashed var(--primary, #1f5fbf); outline-offset: 2px; background: var(--info-bg, #eef5fd); }
+.dai-trai { display: flex; flex-direction: column; gap: 6px; border-right: 1px solid var(--border, #e3e8ef); padding-right: 10px; overflow: auto; max-height: 72vh; }
+.dai-goi-y { font-size: 12px; color: var(--muted, #5b6b80); }
+.dai-tep { display: grid; gap: 3px; text-align: left; padding: 6px 8px; border: 1px solid var(--border, #e3e8ef); border-radius: 6px; background: var(--card, #fff); cursor: pointer; font: inherit; }
+.dai-tep.dang { border-color: var(--primary, #1f5fbf); box-shadow: 0 0 0 1px var(--primary, #1f5fbf) inset; }
+.dai-tep-ten { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dai-tep .badge { justify-self: start; }
+.dai-trong { display: grid; place-items: center; align-content: center; gap: 8px; text-align: center; color: var(--muted, #5b6b80); padding: 40px 20px; min-height: 40vh; }
+.dai-giua { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 10px; min-height: 0; }
+.dai-ban-goc { border: 1px solid var(--border, #e3e8ef); border-radius: 6px; overflow: auto; height: 72vh; background: #525659; display: grid; place-items: start center; }
+.dai-ban-goc iframe { width: 100%; height: 100%; border: 0; }
+.dai-ban-goc img { max-width: 100%; height: auto; background: #fff; }
+.dai-xem-lai { overflow: auto; max-height: 72vh; display: grid; align-content: start; gap: 8px; padding-right: 4px; }
+.dai-hd { display: grid; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--border, #e3e8ef); }
+.dai-hd-tieu-de { font-weight: 600; }
+.dai-luoi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 10px; }
+.dai-o { display: grid; gap: 2px; font-size: 12.5px; }
+.dai-o > span:first-child { color: var(--muted, #5b6b80); }
+.dai-o .input { height: 30px; }
+.dai-o-2 { grid-column: span 2; }
+.dai-da-sua .input { border-color: var(--warn, #d99a00); background: var(--warn-bg, #fff7e6); }
+.dai-ncc-moi { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 30px; padding: 4px 8px; border: 1px dashed var(--primary, #1f5fbf); border-radius: 6px; background: var(--info-bg, #eef5fd); font-size: 12.5px; }
+.dai-nut { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
+.dai-nut-ghi { margin-top: 0; }
+.dai-nut-ghi .muted { font-size: 12px; }
+.dai-ai-luu-y { font-size: 12.5px; }
+.dai-canh-bao { font-size: 12px; }
+.dai-nho { font-size: 12px; }
+
+/* [2026-12-03 07:50 PM Nguyễn Văn Thủy] MH22 — thanh công cụ một hàng: lọc co giãn bên trái, nút việc dồn phải (đóng góp) */
+.hd-thanh .hd-tim { flex: 1 1 110px; min-width: 110px; max-width: 320px; }
+.hd-thanh .hd-tim .input { width: 100%; }
+.hd-thanh .hd-ncc { flex: 0 1 170px; min-width: 150px; }
+.hd-thanh .hd-ky-nhom .hd-ky { width: 150px; }
+.hd-thanh .hd-ngay { width: 128px; }
+.hd-thanh-phai { display: flex; gap: 8px; align-items: center; margin-left: auto; }
+.hd-thanh .hd-ncc > * { width: 100%; min-width: 0; }
+.hd-thanh .hd-ncc .picker, .hd-thanh .hd-ncc .picker > .input { width: 100%; min-width: 0; box-sizing: border-box; }
+/* [2026-12-03 08:00 PM Nguyễn Văn Thủy] MH22 — thanh kéo chia chiều cao bảng / Chi tiết (đóng góp) */
+.hd-vach-doc { height: 10px; margin: -4px 0 2px; cursor: row-resize; display: grid; place-items: center; }
+.hd-vach-doc > span { width: 48px; height: 4px; border-radius: 2px; background: var(--line, #cfd8e3); transition: background .15s; }
+.hd-vach-doc:hover > span, body.dang-keo-doc .hd-vach-doc > span { background: var(--brand-500, #2563eb); }
+body.dang-keo-doc { cursor: row-resize; user-select: none; }
+/* [2026-12-03 08:20 PM Nguyễn Văn Thủy] MH22 — khung cố định vừa màn hình: bảng cao cố định, Chi tiết lấp phần còn lại, không cuộn cả trang (đóng góp) */
+.hd-xl-co-dinh { overflow: hidden; }
+.hd-xl-co-dinh > * { flex-shrink: 0; }
+.hd-xl-co-dinh > .hd-chi-tiet-duoi { flex: 1 1 auto; min-height: 40px; overflow: hidden; display: flex; flex-direction: column; }
+.hd-chi-tiet-cuon { overflow-x: auto; }
+.hd-xl-co-dinh .hd-chi-tiet-cuon { flex: 1 1 auto; min-height: 0; max-height: none; }
+.hd-chi-tiet-trong { padding: 14px 4px; font-size: 13px; }
+.hd-vach-doc { margin: -6px 0 -6px; }
+.hd-chi-tiet-cuon thead th { position: sticky; top: 0; z-index: 1; background: var(--surface-2, #eef3f9); }

@@ -2337,3 +2337,11 @@ body.has-dock .phien-ban-loi.o-trang { bottom: calc(var(--dock-h) + 6px); }
 .tk-muc-cau { margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: var(--brand-50); font-size: 13px; }
 .sua-nhanh-loi { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: 8px; vertical-align: middle; }
 .sua-nhanh-loi .btn { display: inline-flex; align-items: center; gap: 4px; background: #fff; }
+
+/* [2026-12-04 05:00 PM Nguyễn Văn Thủy] Bảng dùng chung — GHIM CỘT (Column.ghim): cột dính mép phải / trái khi cuộn ngang, có bóng ngăn cách (đóng góp) */
+table.dgrid-table .dgrid-ghim { position: sticky; z-index: 2; }
+table.dgrid-table thead th.dgrid-ghim { position: sticky; z-index: 4; background: var(--tbl-head, #eef3f8); }
+table.dgrid-table tr.dgrid-filter th.dgrid-ghim { background: #fbfcfd; }
+table.dgrid-table tbody td.dgrid-ghim, table.dgrid-table tfoot td.dgrid-ghim { background: var(--surface, #fff); }
+table.dgrid-table .dgrid-ghim-phai.dgrid-ghim-bien { box-shadow: -6px 0 8px -6px rgba(14, 42, 69, .22); border-left: 1px solid var(--line-soft); }
+table.dgrid-table .dgrid-ghim-trai.dgrid-ghim-bien { box-shadow: 6px 0 8px -6px rgba(14, 42, 69, .22); border-right: 1px solid var(--line-soft); }

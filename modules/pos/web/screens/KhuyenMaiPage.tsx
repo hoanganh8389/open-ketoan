@@ -23,6 +23,11 @@ import { KIND_BY_CONTRACT, KIND_INFO, STATUS_LABEL, STOP_REASON, editEffectiveFr
 import { PolicyForm } from './khuyen-mai/PolicyForm';
 import { OLD_TYPE, emptyOld, nextPolicyCode, oldFromParams, type OldForm } from './khuyen-mai/old-types';
 import type { Draft } from './khuyen-mai/Drafts';
+// [2026-12-03 08:50 PM Võ Hoàng] NGHIEM-THU — NT-BH-084: BH18 gom mọi màn chính sách khuyến mại — BH24 Chi phí KM, BH25 Quyết toán quà thành thẻ; thẻ theo quyền,
+// khai báo trước báo cáo sau, thanh nút chỉ ở thẻ khai báo, thẻ ghi trên địa chỉ (đóng góp)
+import { ChiPhiKmPage } from './ChiPhiKmPage';
+import { QuyetToanQuaPage } from './QuyetToanQuaPage';
+import { QUYEN_KM, diaChiThe, theDuocXem, theTuDiaChi, type TheBh18 } from './khuyen-mai/the-bh18';
 
 type Version = { version: number; effectiveFrom: string | null; effectiveTo: string | null; status: string; scope: { branchCodes?: string[] }; reason: string | null; applied: number; publishedBy: string; publishedAt: string };
 type RegPolicy = { policyKey: string; ruleContract: string; versions: Version[]; current: number | null };
@@ -58,17 +63,7 @@ const cols: GridColumn<Row>[] = [
   { key: 'note', header: 'Tên / ghi chú', width: 260 },
 ];
 
-type Tab = 'km' | 'nhap' | 'han-muc' | 'bao-cao' | 'bao-cao-km';
-const TABS: [Tab, string, string][] = [
-  ['km', 'Khuyến mại', 'Giảm theo bậc, tổng đơn / mã giảm giá, quà theo tổng đơn, combo, món rẻ nhất, mua X tặng Y — đã phát hành'],
-  ['nhap', 'Nháp / chờ duyệt', 'Khuyến mại mới / sửa chờ người có quyền Duyệt khuyến mại duyệt rồi mới phát hành (NT-BH-025)'],
-  ['han-muc', 'Có hạn mức', 'Tặng hàng / giảm giá trên một mặt hàng, mỗi cửa hàng một số suất (trước là màn Chương trình bán BH12)'],
-  ['bao-cao', 'Báo cáo hạn mức', 'Hạn mức, đã dùng, còn lại theo cửa hàng — tính từ các dòng đã bán'],
-  ['bao-cao-km', 'Báo cáo khuyến mại', 'Khuyến mại đã dùng theo chương trình × cửa hàng × kỳ: số đơn, tiền giảm, số quà, lượt / hạn mức; bấm xem đơn; Excel'],
-];
-const tabFromUrl = (): Tab => {
-  try { const t = new URLSearchParams(window.location.search).get('the'); return TABS.some(([k]) => k === t) ? (t as Tab) : 'km'; } catch { return 'km'; }
-};
+type Tab = TheBh18;
 
 export function KhuyenMaiPage() {
   const api = useApi();
@@ -77,10 +72,18 @@ export function KhuyenMaiPage() {
   const writable = can('settings:write');
   /** Chương trình có hạn mức ghi qua /api/v1/sale-programs — quyền ghi danh mục. */
   const quotaWritable = can('catalog:write');
-  const [tab, setTab] = useState<Tab>(tabFromUrl);
+  const xem = theDuocXem(can);
+  const canKm = can(QUYEN_KM);
+  const [tab, setTabState] = useState<Tab>(() => theTuDiaChi(window.location.pathname, window.location.search, xem) ?? 'km');
+  const setTab = (k: Tab) => {
+    setTabState(k);
+    // nuot-loi: không ghi được địa chỉ (trình duyệt chặn) thì thẻ vẫn đổi, chỉ mất ?the= khi tải lại
+    try { window.history.replaceState(window.history.state, '', diaChiThe(k, window.location.search)); } catch { /* bỏ qua */ }
+  };
+  const khaiBao = xem.find((t) => t.key === tab)?.khaiBao ?? false;
   const [quotaForm, setQuotaForm] = useState<{ program: Program | null; mode: 'gift' | 'discount' } | null>(null);
-  const reg = useQuery({ queryKey: ['km', 'registry'], queryFn: () => api.get<{ items: RegPolicy[] }>('/api/v1/policy-registry') });
-  const cur = useQuery({ queryKey: ['km', 'current'], queryFn: () => api.get<{ items: PolicyView[] }>('/api/v1/policies', { domain: 'sale' }) });
+  const reg = useQuery({ queryKey: ['km', 'registry'], enabled: canKm, queryFn: () => api.get<{ items: RegPolicy[] }>('/api/v1/policy-registry') });
+  const cur = useQuery({ queryKey: ['km', 'current'], enabled: canKm, queryFn: () => api.get<{ items: PolicyView[] }>('/api/v1/policies', { domain: 'sale' }) });
   const [pick, setPick] = useState<Row | null>(null);
   const [form, setForm] = useState<{ f: Form; editing: boolean; draftId?: string } | null>(null);
   const [oldForm, setOldFormState] = useState<{ f: OldForm; editing: boolean; draftId?: string } | null>(null);
@@ -199,9 +202,10 @@ export function KhuyenMaiPage() {
     <div>
       <PageHeader title="Chương trình khuyến mại" code="BH18" subtitle="Mọi ưu đãi bán hàng ở một chỗ — máy bán và phiếu bán áp tự động, Core tính chung. Khuyến mại theo đơn / nhóm hàng (6 loại) và chương trình tặng hàng / giảm giá có hạn mức từng cửa hàng." />
       <div className="tabs" role="tablist" style={{ margin: '8px 0' }}>
-        {TABS.map(([k, l, t]) => <button key={k} type="button" role="tab" className={`tab ${tab === k ? 'active' : ''}`} title={t} onClick={() => setTab(k)}>{l}</button>)}
+        {xem.map((t) => <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className={`tab ${tab === t.key ? 'active' : ''}`} title={t.title} onClick={() => setTab(t.key)}>{t.label}</button>)}
       </div>
-      <div className="catalog-toolbar canh-phai" style={{ border: '1px solid var(--line-soft, #e3e8ee)', borderRadius: 6 }}>
+      {!xem.length && <div className="muted">Cần quyền đọc khuyến mại hoặc quyền báo cáo máy bán.</div>}
+      {khaiBao && <div className="catalog-toolbar canh-phai" style={{ border: '1px solid var(--line-soft, #e3e8ee)', borderRadius: 6 }}>
         {canAdd && <button type="button" className="btn btn-sm btn-primary" title={tab === 'han-muc' ? 'Thêm chương trình có hạn mức cửa hàng' : 'Thêm chương trình khuyến mại (loại chọn trong form, như plugin cũ)'}
           onClick={() => (tab === 'han-muc' ? setChooseKind(true) : void addNew())}>+ Thêm</button>}
         {tab === 'km' && writable && <button type="button" className="btn btn-sm" disabled={!pick || edit.isPending} title={pick ? '' : 'Chọn một khuyến mại ở bảng'} onClick={() => pick && edit.mutate(pick)}>Sửa</button>}
@@ -212,7 +216,8 @@ export function KhuyenMaiPage() {
         {tab === 'han-muc' && <span className="muted">Bấm một dòng để xem / sửa hạn mức.</span>}
         {msg && <span className="muted">{msg}</span>}
         {!canAdd && <span className="muted">Thêm / sửa cần quyền ghi cấu hình (khuyến mại) hoặc ghi danh mục (chương trình có hạn mức).</span>}
-      </div>
+      </div>}
+      {!khaiBao && msg && <div className="muted">{msg}</div>}
       {edit.error && <ErrorBox error={errorText(edit.error)} />}
       {copy.error && <ErrorBox error={errorText(copy.error)} />}
       {tab === 'km' && (
@@ -229,6 +234,8 @@ export function KhuyenMaiPage() {
       {tab === 'bao-cao-km' && <PromoReportTab today={d0} />}
       {tab === 'han-muc' && <HanMucList onOpen={(p) => setQuotaForm({ program: p, mode: p.mode })} />}
       {tab === 'bao-cao' && <HanMucReport today={d0} />}
+      {tab === 'chi-phi-km' && <ChiPhiKmPage embedded />}
+      {tab === 'quyet-toan-qua' && <QuyetToanQuaPage embedded />}
 
       {chooseKind && (
         <Modal title="Thêm chương trình có hạn mức — chọn loại" onClose={() => setChooseKind(false)}>

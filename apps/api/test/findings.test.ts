@@ -20,7 +20,7 @@ describe('GET /api/v1/findings', () => {
     expect(b.body.data.items.length).toBeGreaterThan(0);
     expect(b.body.data.items.every((f: { gate: string; level: string; fix: string }) => f.gate === 'B' && f.level === 'block' && f.fix.length > 0)).toBe(true);
     const q = await call(ctx, 'GET', '/api/v1/findings?q=PART-HINT');
-    expect(q.body.data.items.map((f: { code: string }) => f.code)).toEqual(['PART-HINT-001', 'PART-HINT-002', 'PART-HINT-003', 'PART-HINT-004']);
+    expect(q.body.data.items.map((f: { code: string }) => f.code)).toEqual(['PART-HINT-001', 'PART-HINT-002', 'PART-HINT-003', 'PART-HINT-004', 'PART-HINT-005']); // [2026-12-03 12:30 AM Johnny Chu - Chu Hoàng Anh] PHAT-HANH-0.2.0 — #804: PART-HINT-005 (NT-DM-011)
   });
 
   it('giải thích một mã (không phân biệt hoa thường); mã lạ → 404 kèm chỗ tra', async () => {

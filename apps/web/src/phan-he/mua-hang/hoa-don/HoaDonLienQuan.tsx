@@ -9,7 +9,20 @@ import { api, errorText } from '@/lib/api';
 import { Loading, Modal } from '@/components/ui';
 import { dmy } from '../chung';
 
-interface Nut { id: string | null; label: string; date: string; total: number | null; tthai: number | null; status: string; choNut: string | null; quanHe: 'thay_the' | 'dieu_chinh' | null; thieu: boolean }
+export interface Nut { id: string | null; label: string; date: string; total: number | null; tthai: number | null; status: string; choNut: string | null; quanHe: 'thay_the' | 'dieu_chinh' | null; thieu: boolean }
+
+// [2026-12-04 04:20 PM Nguyễn Văn Thủy] MH22 — chuỗi hoá đơn liên quan dùng chung: hộp chi tiết, cảnh báo bị thay thế… bấm là mở được hoá đơn (đóng góp)
+export function useHoaDonLienQuan(id: string | null) {
+  return useQuery({ queryKey: ['mua-hang', 'invoice-related', id], enabled: Boolean(id), staleTime: 60_000, queryFn: () => api.get<{ invoiceId: string; nodes: Nut[] }>(`/api/v1/purchase/invoices/${encodeURIComponent(id!)}/related`) });
+}
+/** Quan hệ của hoá đơn `n` so với hoá đơn đang xem (theo chuỗi liên quan). */
+export function quanHeVoi(nodes: Nut[], dangXem: string, n: Nut): string {
+  const khoa = (x: Nut) => x.id ?? `thieu:${x.label}`;
+  const cur = nodes.find((x) => x.id === dangXem);
+  if (n.choNut === dangXem) return n.quanHe === 'dieu_chinh' ? 'Hoá đơn điều chỉnh' : 'Hoá đơn thay thế';
+  if (cur?.choNut && cur.choNut === khoa(n)) return cur.quanHe === 'dieu_chinh' ? 'Hoá đơn bị điều chỉnh (gốc)' : 'Hoá đơn bị thay thế (gốc)';
+  return 'Cùng chuỗi';
+}
 
 export function HoaDonLienQuan({ id, onOpen, onClose }: { id: string; onOpen: (id: string) => void; onClose: () => void }) {
   const q = useQuery({ queryKey: ['mua-hang', 'invoice-related', id], queryFn: () => api.get<{ invoiceId: string; nodes: Nut[] }>(`/api/v1/purchase/invoices/${encodeURIComponent(id)}/related`) });
@@ -33,7 +46,7 @@ export function HoaDonLienQuan({ id, onOpen, onClose }: { id: string; onOpen: (i
                 const dangXem = n.id === id;
                 return (
                   <tr key={n.id ?? `thieu:${n.label}`} style={dangXem ? { background: 'var(--sel, #eef4ff)', fontWeight: 600 } : undefined}>
-                    <td className="mono">{n.label}{dangXem && <span className="muted"> · đang xem</span>}</td>
+                    <td className="mono">{n.id && !dangXem ? <button type="button" className="hd-so-link mono" data-view-ok title="Mở hoá đơn này" onClick={() => onOpen(n.id!)}>{n.label}</button> : n.label}{dangXem && <span className="muted"> · đang xem</span>}</td>
                     <td>{n.date ? dmy(n.date) : ''}</td>
                     <td>{n.thieu ? <span className="badge badge-bad" title="Hoá đơn gốc ghi trong XML nhưng chưa có trên phần mềm: kiểm tra tool tải hoá đơn / cầu nối">Chưa có trên phần mềm</span>
                       : s ? <span className={`badge ${s.warn ? 'badge-warn' : 'badge-gray'}`}>{s.label}</span> : n.status === 'cancelled' ? <span className="badge badge-gray">Đã huỷ trên phần mềm</span> : ''}</td>

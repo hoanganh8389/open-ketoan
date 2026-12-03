@@ -29,8 +29,10 @@ export interface InvoiceLine {
   discountAmount: number;
   /** Thành tiền chưa thuế (= SL × đơn giá − chiết khấu). */
   amount: number;
-  /** Thuế suất %; null = không chịu thuế (KCT). */
+  /** Thuế suất %; null = không có % (KCT, hoặc KKKNT khi kkknt). */
   taxRate: number | null;
+  /** Hoá đơn ghi KKKNT (không kê khai, tính nộp thuế) — API gắn từ data.kkknt, chỉ để hiện / lập chứng từ. */
+  kkknt?: boolean;
   taxAmount: number;
   /** Hàng khuyến mại / tặng kèm (giá 0). */
   isGift: boolean;
@@ -95,7 +97,7 @@ export interface ParsedInvoice {
   /** Đơn giá trên hoá đơn đã gồm thuế (một số mẫu ghi giá thanh toán) — mặc định chưa thuế. */
   priceIncludesVat?: boolean;
   totalBeforeTax?: number; totalDiscount?: number; totalTax?: number; total?: number;
-  lines: { nccSku?: string; nccName: string; nccUnit?: string; qty: number; price?: number; discountAmount?: number; amount?: number; taxRate?: number | null; taxAmount?: number; isGift?: boolean }[];
+  lines: { nccSku?: string; nccName: string; nccUnit?: string; qty: number; price?: number; discountAmount?: number; amount?: number; taxRate?: number | null; taxAmount?: number; isGift?: boolean; /** TSuat = KKKNT (không kê khai, tính nộp thuế) — lưu ở data.kkknt theo số dòng. */ kkknt?: boolean }[];
   data?: Record<string, unknown>;
 }
 
@@ -300,6 +302,7 @@ export function normalizeParsed(p: ParsedInvoice): Omit<SupplierInvoice, 'partne
       lineNo: i + 1, nccSku: String(l.nccSku ?? '').trim(), nccName: String(l.nccName ?? '').trim(), nccUnit: String(l.nccUnit ?? '').trim(), qty,
       price: Math.round(price * 10000) / 10000, discountAmount: disc, amount: isGift ? 0 : amount, taxRate: rate,
       taxAmount: l.taxAmount !== undefined ? num(l.taxAmount) : rate ? Math.round((amount * rate) / 100) : 0, isGift, sku: null, unit: null, matchSource: 'none',
+      ...(l.kkknt ? { kkknt: true } : {}),
     };
   });
   const before = lines.reduce((s, l) => s + l.amount, 0), tax = lines.reduce((s, l) => s + l.taxAmount, 0);
@@ -314,7 +317,12 @@ export function normalizeParsed(p: ParsedInvoice): Omit<SupplierInvoice, 'partne
 
 /** Mã thuế đầu vào theo thuế suất trên hoá đơn: 8 → "8"; null (không chịu thuế) → "KCT" (loại cố định đang dùng). */
 // [2026-12-04 09:30 AM Nguyễn Văn Thủy] MH22 — mã thuế theo loại cố định đang dùng (KCT, 0, 5, 8, 10 — migration 0169), không trả mã cũ V08 / V13K (đóng góp)
-export const taxCodeOfRate = (rate: number | null) => (rate === null ? 'KCT' : String(Number(rate)));
+export const taxCodeOfRate = (rate: number | null, kkknt = false) => (kkknt ? 'KKKN' : rate === null ? 'KCT' : String(Number(rate)));
+// [2026-12-03 06:10 PM Nguyễn Văn Thủy] MH22 — nhãn thuế suất của dòng hoá đơn đúng như trên hoá đơn: 8% · KCT · KKKNT (đóng góp)
+/** Số dòng (lineNo) hoá đơn ghi KKKNT — lưu ở data.kkknt khi đọc XML. */
+export const dongKkknt = (inv: { data?: unknown }): number[] => { const v = (inv.data as { kkknt?: unknown } | undefined)?.kkknt; return Array.isArray(v) ? v.map(Number) : []; };
+/** Nhãn thuế suất hiện cho người dùng: "8%", "KCT", "KKKNT". */
+export const nhanThue = (rate: number | null | undefined, kkknt = false) => (kkknt ? 'KKKNT' : rate === null || rate === undefined ? 'KCT' : `${rate}%`);
 
 /** Số hoá đơn hiển thị: ký hiệu + số. */
 // [2026-11-07 12:25 AM Nguyễn Văn Thủy] MH22 — số hoá đơn hiện bỏ số 0 đầu như cổng thuế: 00002328 là 2328 (đóng góp)
@@ -433,6 +441,6 @@ export function reconcileInvoice(inv: Pick<SupplierInvoice, 'lines' | 'totalBefo
 export function linesFromInvoice(inv: Pick<SupplierInvoice, 'lines'>, names: Record<string, string> = {}): { sku: string; name: string; unit: string; qty: number; price: number; discountAmt?: number; taxCode: string; gift: boolean; nccSku: string; nccName: string }[] {
   return inv.lines.filter((l) => l.sku).map((l) => ({
     sku: l.sku!, name: names[l.sku!] ?? l.nccName, unit: l.unit ?? l.nccUnit, qty: l.qty, price: l.isGift ? 0 : l.price,
-    ...(l.discountAmount && !l.isGift ? { discountAmt: l.discountAmount } : {}), taxCode: taxCodeOfRate(l.taxRate), gift: l.isGift, nccSku: l.nccSku, nccName: l.nccName,
+    ...(l.discountAmount && !l.isGift ? { discountAmt: l.discountAmount } : {}), taxCode: taxCodeOfRate(l.taxRate, l.kkknt), gift: l.isGift, nccSku: l.nccSku, nccName: l.nccName,
   }));
 }

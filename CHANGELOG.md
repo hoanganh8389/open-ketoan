@@ -12,6 +12,20 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+### selfcheck --strict: nhận nợ tích luỹ vào baseline có lý do (PHAT-HANH-0.2.0 đợt 3, #807) <!-- [2026-12-03 06:48 PM Johnny Chu - Chu Hoàng Anh] PHAT-HANH-0.2.0 — mục CHANGELOG -->
+
+- **Đổi:** `tests/conformance/baseline.json` — 151 nợ mới của 16 kiểm (SC-UI-1, SC-SIG-1/2, SC-DOC-4/5/6/7, SC-API-2, SC-CON-7, SC-DEV-1, SC-ERR-2, SC-EVD-1, SC-EVT-1, SC-LAYER-2, SC-MOD-2, SC-STD-5) ghi kèm `why` và `ref: "#807 · trả trước 0.3.0"`, theo quyết định của chủ dự án 2026-12-01; bánh cóc bỏ 183 nợ đã hết. Không nới luật kiểm nào.
+- **Còn lại:** selfcheck --strict còn 3 kiểm không đạt: SC-FLOW-1 (các dòng CLAIMS đang chồng phạm vi thật), SC-FLOW-3 (bảng việc sinh lại lúc phát hành), SC-LOG-2 (3 chỗ nuốt lỗi ở `PhieuMuaForm.tsx` — người giữ dòng NT-MH sửa).
+
+### Test trôi máy móc của #804 — manifest, sổ cổng kiểm, test theo nền cũ (PHAT-HANH-0.2.0 đợt 2a) <!-- [2026-12-03 12:40 AM Johnny Chu - Chu Hoàng Anh] PHAT-HANH-0.2.0 — mục CHANGELOG -->
+
+- **Sửa:** manifest nói thật về action (STD-MOD-2): `ke-toan` thêm `ke-toan.financial-statement.save/delete`, `thue` thêm `thue.vat-return.delete/accept` (đã thành action ở AN-TOAN-807), `mua-hang` thêm 28 action đã đăng ký mà chưa khai (AI đọc hợp đồng, hợp đồng / phụ lục / đơn áp dụng gửi duyệt – duyệt – từ chối – huỷ, chia chính sách theo chi nhánh…), `ban-hang` khai `ban-hang.cash-movement.list`, `ban-hang.cash-fund.get`.
+- **Sửa:** quyền `mua-hang:doi-chieu-hoa-don-xem` (màn MH31 Đối chiếu hoá đơn) khai ở manifest `mua-hang` — vai như `mua-hang:doi-chieu-xem`.
+- **Sửa:** sổ cổng kiểm `docs/standard/cong-kiem.json` sinh lại: `scripts/cong-kiem.mjs` dùng chung bộ đọc repo với selfcheck nên đọc được mã chẩn đoán và mã phát hiện của gói lõi đã cài; SC-GATE-2 hết lỗi `r.coreText is not a function`. Gắn trụ cột: `PARTNER_TAX_MISMATCH` → 0, `SC-LOG-*` → VI.
+- **Sửa:** test theo nền riêng trước đổi nguồn lõi: quét mật khẩu đã công bố trên mã của repo (`apps/api/src`, `packages/kernel`, `packages/ketoan-legacy`, `modules`); câu báo "đang tắt" không còn nêu tên biến môi trường; danh sách `PART-HINT-*` có 005; vai `staff` chỉ có `catalog:read` trong quyền lõi (phân hệ được giao thêm quyền riêng).
+- **Sửa:** `site-lifecycle` — bước dọn site đã xoá mềm chạy theo cùng mốc `now` cố định của test (gọi theo giờ thật thì từ 2026-11-27 bản `_cu_` mới cũng bị dọn).
+- **Còn lại:** `authz-manifest` đỏ đến khi `bizcity.authz.json` được sinh lại (`UPDATE_AUTHZ=1`) — tệp do NT-BH-079 giữ.
+
 ### Đề nghị điều chuyển: chi nhánh nhận theo cơ cấu tổ chức — NT-BH-080 <!-- [2026-12-02 05:18 PM Võ Hoàng] NGHIEM-THU — NT-BH-080: mục CHANGELOG (đóng góp) -->
 
 - **Thêm:** migration `0199_doc_chi_nhanh_cap_tren_co_cau.sql` — khung nhìn `bizcity_read.branches` thêm cột cuối `unit_parent_code` (mã đơn vị cấp trên theo cơ cấu tổ chức DM16, `branches.unit_parent_id`). Cột cũ giữ nguyên thứ tự và nghĩa (`parent_code` vẫn theo phân cấp kho tổng `parent_id`).

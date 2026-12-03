@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { tenKhacXa, unitFor, type InvoiceLine, type ProductUnit } from '@bizcity/mua-hang-domain';
+import { tenKhacXa, unitFor, type InvoiceLine, type ProductUnit, nhanThue } from '@bizcity/mua-hang-domain';
 import { api } from '@/lib/api';
 import { ItemPicker } from '@/components/pickers';
 import { NumInput } from '@/components/ui';
@@ -104,7 +104,7 @@ export function BangDongHoaDon({ lines, onChange, readOnly, editNcc, partnerCode
                   <td className="num">{nb(i, 'discountAmount', 80)}</td>
                   <td className="num">{vnd(l.amount)}</td>
                   <td className="num"><select className="select input" style={{ height: 28 }} value={l.taxRate === null ? 'kct' : String(l.taxRate)} onChange={(e) => setCalc(i, { taxRate: e.target.value === 'kct' ? null : Number(e.target.value) })}>
-                    {['0', '5', '8', '10'].map((r) => <option key={r} value={r}>{r}%</option>)}<option value="kct">KCT</option></select></td>
+                    {['0', '5', '8', '10'].map((r) => <option key={r} value={r}>{r}%</option>)}<option value="kct">{l.kkknt ? 'KKKNT' : 'KCT'}</option></select></td>
                 </> : <>
                   <td className="mono">{l.nccSku}</td>
                   <td title={l.nccName} style={{ maxWidth: 300 }}>{l.nccName}{l.isGift && <span className="badge badge-info" style={{ marginLeft: 4 }}>Tặng</span>}</td>
@@ -113,7 +113,7 @@ export function BangDongHoaDon({ lines, onChange, readOnly, editNcc, partnerCode
                   <td className="num">{l.isGift ? '0' : q(l.price)}</td>
                   <td className="num">{l.discountAmount ? vnd(l.discountAmount) : ''}</td>
                   <td className="num">{vnd(l.amount)}</td>
-                  <td className="num">{l.taxRate === null ? 'KCT' : `${l.taxRate}%`}</td>
+                  <td className="num">{nhanThue(l.taxRate, l.kkknt)}</td>
                 </>}
                 <td>
                   {readOnly ? (l.sku ? <span><b className="mono">{l.sku}</b> {names[l.sku] ?? ''}</span>

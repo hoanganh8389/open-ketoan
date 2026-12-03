@@ -121,3 +121,19 @@ nút kèm menu dùng chung `components/NutMenu.tsx`.
 ## Không làm / chưa làm
 - Kiểm chữ ký số, tình trạng hoạt động của người bán, ngành nghề kinh doanh: cần nguồn dữ liệu cơ quan thuế — hiện "chưa kiểm".
 - Mua thêm lượt hoá đơn, hộp thư nhận hoá đơn riêng: không thuộc phạm vi.
+
+## Bổ sung 03/12/2026 — kỳ, bộ lọc, KKKNT, đọc PDF / ảnh bằng AI
+
+- **Kỳ**: danh sách kỳ chung của phần mềm + Từ ngày – Đến ngày. Nhớ kỳ đã chọn ở trình duyệt; lần đầu tự lấy tháng có hoá đơn mới nhất
+  (`GET /purchase/invoices/latest-date`). Kỳ trống mà có hoá đơn ở ngày khác → gợi ý "Xem tháng MM/YYYY".
+- **Bộ lọc** (một nút): loại hàng / dịch vụ, trạng thái hoá đơn, kết quả kiểm tra, có PDF, nguồn, khoảng tổng tiền.
+- **KKKNT ≠ KCT**: dòng ghi KKKNT (không kê khai, tính nộp thuế) lưu ở `data.kkknt` (số dòng sau chuẩn hoá), hiện đúng nhãn, lập chứng từ mã KKKN.
+  Hoá đơn cũ bổ sung khi mở (đọc lại XML cùng lượt kiểm chữ ký, `phienBan` 3).
+- **Đọc PDF / ảnh bằng AI** (NCC gửi email, cổng thuế chưa có) — dùng chung Cấu hình AI HT21 (khoá, hạn mức tháng, nhật ký `ai-nhan-dien`, `doiTuong: hoa-don`):
+  - `POST /purchase/invoices/ai/doc` → khung `hoa_don_ai@1` → NCC theo MST (chưa có: tạo khi ghi), kiểm người mua, kiểm **đã có** (MST bán + ký hiệu + số), nhận diện mã hàng.
+    Tệp đã đọc (cùng băm) trong 6 tháng: dùng lại, không tốn lượt AI.
+  - Modal xem lại: bản gốc bên trái, mọi ô điền sẵn; ô sửa so với AI viền vàng và được ghi lại (`suaLai`) để AI đọc đúng hơn.
+  - `ai/ghi`: hoá đơn nguồn "AI đọc PDF / ảnh" + đính tệp gốc + `data.aiScan` (bản AI đọc). `ai/gan-tep`: hoá đơn đã có → chỉ đính tệp.
+  - XML cơ quan thuế về sau: tự đối chiếu với bản AI đọc → `data.doiChieuAi` (khớp / lệch từng chỗ) ở Kết quả kiểm tra.
+  - Màn nhập XML: PDF / ảnh không kèm XML → chuyển sang AI đọc (không còn "chưa nhập").
+  - Bỏ dịch vụ ngoài `INVOICE_AI_URL`. "Thêm hoá đơn gõ tay" → "Nhập thủ công". Excel nhận thuế suất KKKNT.

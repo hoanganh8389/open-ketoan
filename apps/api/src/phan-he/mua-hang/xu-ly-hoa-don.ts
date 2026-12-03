@@ -15,6 +15,8 @@ import type { Db } from '../../db/client.js';
 import { Errors } from '../../core/errors.js';
 import { logEvents } from './log.js';
 import { mstNhan } from './mst-nhan-hoa-don.js';
+import { documents } from '../../core/documents.js';
+import { kiemChuKyHoaDon, PHIEN_BAN_CHU_KY, type ChuKySo, type KetQuaChuKy } from './chu-ky-hoa-don.js';
 
 /* ------------------------------------------------------------------ kiểm tra hợp lệ */
 
@@ -111,13 +113,74 @@ export function kiemTraHoaDon(inv: SupplierInvoice, ctx: NguCanhKiem): { trangTh
   const NHAN: Record<number, [string, KetQua]> = { 1: ['Hoá đơn gốc', 'dat'], 2: ['Hoá đơn thay thế', 'dat'], 3: ['Hoá đơn điều chỉnh', 'dat'], 4: ['Đã bị thay thế — không dùng để hạch toán', 'loi'], 5: ['Đã bị điều chỉnh', 'canh_bao'], 6: ['Đã bị huỷ — không dùng để hạch toán', 'loi'] };
   nhom.push({ nhom: 'Kiểm tra với cơ quan thuế', kq: 'dat', muc: [
     NHAN[t] ? { muc: 'Trạng thái trên cổng thuế', kq: NHAN[t]![1], ghiChu: NHAN[t]![0] } : { muc: 'Trạng thái trên cổng thuế', kq: 'chua_kiem', ghiChu: inv.source === 'api' ? undefined : 'Hoá đơn nhập tay / Excel, chưa đối chiếu cổng thuế' },
-    { muc: 'Chữ ký số người bán', kq: 'chua_kiem' },
+    ...mucChuKy(inv, d.chuKy as KetQuaChuKy | undefined),
+    ...mucDoiChieuAi(inv, d.doiChieuAi as { khop: boolean; lech: string[] } | undefined),
   ] });
 
   for (const n of nhom) n.kq = gop(n.muc);
   const loi = nhom.flatMap((n) => n.muc.filter((m) => m.kq === 'loi').map((m) => `${m.muc}${m.ghiChu ? `: ${m.ghiChu}` : ''}`));
   const trangThai: TrangThaiKiem = loi.length ? 'khong_hop_le' : nhom.some((n) => n.kq === 'canh_bao') ? 'can_xem' : 'hop_le';
   return { trangThai, nhom, loi };
+}
+
+/* ------------------------------------------------------------------ chữ ký số */
+
+const ngay = (s: string | null) => (s ? s.slice(0, 10).split('-').reverse().join('/') : '?');
+function mucMotChuKy(ten: string, c: ChuKySo, coMst: boolean): MucKiem[] {
+  const ra: MucKiem[] = [];
+  const ai = [c.nguoiKy, c.maSo ? `MST ${c.maSo}` : '', c.noiCap ? `cấp bởi ${c.noiCap}` : ''].filter(Boolean).join(' · ');
+  // [2026-12-03 05:40 PM Nguyễn Văn Thủy] MH22 — chỉ báo Lỗi khi chắc chắn sai (nội dung bị sửa / chữ ký không khớp chứng thư);
+  // không kiểm được (định dạng/thuật toán lạ) thì Cần xem, không đánh hoá đơn "Không hợp lệ" oan (đóng góp)
+  const loai = c.loaiLoi ?? (/^Không kiểm được/.test(c.lyDo ?? '') ? 'chua_xac_minh' : undefined);
+  ra.push(c.toanVen && c.phuHoaDon ? { muc: `Chữ ký số ${ten} hợp lệ`, kq: 'dat', ghiChu: ai }
+    : loai === 'chua_xac_minh' ? { muc: `Chữ ký số ${ten}`, kq: 'canh_bao', ghiChu: 'Chưa xác minh được chữ ký — xem chữ ký trên bản PDF hoặc tra cứu trên cổng thuế' }
+      : { muc: `Chữ ký số ${ten}`, kq: 'loi', ghiChu: c.lyDo ?? 'Không hợp lệ' });
+  if (coMst && c.khopMaSo === false) ra.push({ muc: 'Chứng thư số đúng người bán', kq: 'loi', ghiChu: `MST trong chứng thư ${c.maSo ?? '(không có)'} khác MST người bán` });
+  if (c.conHanKhiKy === false) ra.push({ muc: `Chứng thư số ${ten} còn hạn khi ký`, kq: 'loi', ghiChu: `Ký lúc ${ngay(c.thoiDiemKy)}, chứng thư hiệu lực ${ngay(c.hieuLucTu)}–${ngay(c.hieuLucDen)}` });
+  return ra;
+}
+/** Mục kiểm chữ ký số từ kết quả đã lưu (data.chuKy). Chưa có XML / chưa kiểm thì ghi rõ, không coi là đạt. */
+function mucChuKy(inv: SupplierInvoice, ck: KetQuaChuKy | undefined): MucKiem[] {
+  if (!ck) return [{ muc: 'Chữ ký số người bán', kq: 'chua_kiem', ghiChu: inv.source === 'api' ? 'Chưa kiểm được — chưa đọc được tệp XML của hoá đơn' : inv.source === 'ai' ? 'Nhập từ PDF / ảnh (AI đọc) — kiểm được khi có XML của hoá đơn' : 'Hoá đơn nhập thủ công / Excel, không có XML' }];
+  if (ck.loi && !ck.nguoiBan) return [{ muc: 'Chữ ký số người bán', kq: 'canh_bao', ghiChu: ck.loi }];
+  const ra: MucKiem[] = ck.nguoiBan ? mucMotChuKy('người bán', ck.nguoiBan, true) : [{ muc: 'Chữ ký số người bán', kq: 'loi', ghiChu: 'XML không có chữ ký người bán' }];
+  const s = String(inv.series ?? '').toUpperCase();
+  const coMa = s.startsWith('C');
+  const mayTinhTien = coMa && s[3] === 'M';
+  if (ck.cqt) ra.push(...mucMotChuKy('cơ quan thuế', ck.cqt, false));
+  else ra.push({ muc: 'Chữ ký số cơ quan thuế', kq: coMa && !mayTinhTien ? 'canh_bao' : 'dat', ghiChu: !coMa ? 'Hoá đơn không mã: không có chữ ký cơ quan thuế (đúng quy định)' : mayTinhTien ? 'Hoá đơn khởi tạo từ máy tính tiền: không có chữ ký cơ quan thuế' : 'XML chưa có chữ ký cơ quan thuế — có thể là bản trước khi cấp mã, nên tải lại XML' });
+  ra.push({ muc: 'Chuỗi chứng thư, tình trạng thu hồi', kq: 'chua_kiem', ghiChu: 'Cần tra cứu nhà cung cấp chữ ký số' });
+  return ra;
+}
+
+// [2026-12-03 06:30 PM Nguyễn Văn Thủy] MH22 — hoá đơn nhập từ PDF / ảnh (AI đọc): chưa có XML thì nhắc đối chiếu; XML về rồi thì báo khớp / lệch từng chỗ (đóng góp)
+function mucDoiChieuAi(inv: SupplierInvoice, dc: { khop: boolean; lech: string[] } | undefined): MucKiem[] {
+  if (inv.source !== 'ai') return [];
+  if (!dc) return [{ muc: 'Đối chiếu bản AI đọc với XML cơ quan thuế', kq: 'canh_bao', ghiChu: 'Chưa có XML — khi cổng thuế có hoá đơn này, phần mềm tự đối chiếu' }];
+  return dc.khop ? [{ muc: 'Bản AI đọc khớp XML cơ quan thuế', kq: 'dat', ghiChu: 'Ký hiệu, ngày, MST, tiền hàng, thuế, tổng, số dòng' }]
+    : [{ muc: 'Bản AI đọc lệch XML cơ quan thuế', kq: 'loi', ghiChu: `${dc.lech.join('; ')} — sửa hoá đơn theo XML` }];
+}
+
+/**
+ * Hoá đơn chưa có kết quả chữ ký (nhận trước khi có tính năng) mà có tệp XML: đọc tệp, kiểm, lưu vào data.chuKy.
+ * Lỗi đọc tệp (tệp không còn trên ổ…) thì bỏ qua — lần mở sau thử lại.
+ */
+export async function boSungChuKy(trx: Db, tenantId: string, inv: SupplierInvoice): Promise<SupplierInvoice> {
+  const cu = (inv.data as Record<string, unknown> | undefined)?.chuKy as KetQuaChuKy | undefined;
+  // Kết quả kiểm theo cách cũ (phienBan nhỏ hơn) thì kiểm lại.
+  if ((cu && (cu.phienBan ?? 0) >= PHIEN_BAN_CHU_KY) || !inv.id) return inv;
+  const tep = await trx.selectFrom('document_attachments').select(['id']).where('tenant_id', '=', tenantId).where('doc_ref', '=', `mua-hang.invoice:${inv.id}`).where('archived_at', 'is', null)
+    .where(sql<boolean>`lower(file_name) like '%.xml'`).orderBy('id', 'desc').executeTakeFirst();
+  if (!tep) return inv;
+  let xml: string;
+  try { xml = (await documents.readAttachment(trx, tenantId, String(tep.id))).data.toString('utf8').replace(/^﻿/, ''); } catch { return inv; } // nuot-loi: tệp XML không đọc được (không còn trên ổ) — để "chưa kiểm", lần mở sau thử lại
+  const chuKy = kiemChuKyHoaDon(xml, inv.sellerTaxCode);
+  // Cùng lượt đọc XML: bổ sung dòng KKKNT cho hoá đơn nhận trước khi phân biệt KKKNT / KCT.
+  const { dongKkkntXml } = await import('./hoa-don-xml.js'); // nạp lúc chạy: hoa-don-xml → hoa-don → xu-ly-hoa-don (tránh vòng nạp)
+  const kkknt = dongKkkntXml(xml);
+  const data = { ...(inv.data ?? {}), chuKy, ...(kkknt?.length ? { kkknt } : {}) };
+  await trx.updateTable('supplier_invoices').set({ data: JSON.stringify(data) }).where('tenant_id', '=', tenantId).where('id', '=', inv.id).execute();
+  return { ...inv, data };
 }
 
 /* ------------------------------------------------------------------ phân loại */

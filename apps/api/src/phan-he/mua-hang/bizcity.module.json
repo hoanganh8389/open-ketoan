@@ -245,6 +245,18 @@
       "risk": "low"
     },
     {
+      "key": "mua-hang:doi-chieu-hoa-don-xem",
+      "label": "Xem đối chiếu hoá đơn (MH31): phiếu nhập theo tình trạng hoá đơn NCC",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor"
+      ],
+      "risk": "low"
+    },
+    {
       "key": "mua-hang:so-kho-xem",
       "label": "Xem sổ kho theo mặt hàng",
       "roles": [
@@ -675,7 +687,35 @@
     "mua-hang.transfer-request.reopen",
     "mua-hang.attachment.add",
     "mua-hang.policy.create",
-    "mua-hang.policy.update"
+    "mua-hang.policy.update",
+    "mua-hang.ai.ap-dung",
+    "mua-hang.ai.cau-hinh",
+    "mua-hang.ai.gan-hop-dong",
+    "mua-hang.ai.mau-hoc",
+    "mua-hang.ai.nhan-dien-hop-dong",
+    "mua-hang.ai.thu-ket-noi",
+    "mua-hang.purchase.contract-adopt-prices",
+    "mua-hang.purchase.contract-appendix-save",
+    "mua-hang.purchase.contract-application-cancel-drafts",
+    "mua-hang.purchase.contract-application-generate",
+    "mua-hang.purchase.contract-application-save",
+    "mua-hang.purchase.contract-retail",
+    "mua-hang.purchase.line-columns-log",
+    "mua-hang.purchase.policy-branch-share",
+    "mua-hang.purchase.save-failed",
+    "mua-hang.purchase.save-failed-done",
+    "mua-hang.purchase.contract-application-submit",
+    "mua-hang.purchase.contract-application-approve",
+    "mua-hang.purchase.contract-application-reject",
+    "mua-hang.purchase.contract-application-cancel",
+    "mua-hang.purchase.contract-appendix-submit",
+    "mua-hang.purchase.contract-appendix-approve",
+    "mua-hang.purchase.contract-appendix-reject",
+    "mua-hang.purchase.contract-appendix-cancel",
+    "mua-hang.purchase.contract-submit",
+    "mua-hang.purchase.contract-approve",
+    "mua-hang.purchase.contract-reject",
+    "mua-hang.purchase.contract-cancel"
   ],
   "ui": {
     "icon": "Truck",
