@@ -5,7 +5,7 @@
  *   Dòng hàng     tên / ĐVT / SL / đơn giá / thành tiền / thuế theo hoá đơn + mã bên mình đã nhận diện
  * Kéo mép phải để giãn / thu; bấm "Thu gọn" còn một dải mỏng. Không sửa gì — chỉ để nhìn đối chiếu.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
 import { FileText, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
@@ -15,10 +15,11 @@ import { errorText } from '@/lib/api';
 import { purchaseApi, vnd, type Attachment } from '../du-lieu';
 import { dmy } from '../chung';
 import { invoiceApi } from './api';
+import { MauMacDinh } from './MauMacDinh';
 import './xu-ly-hoa-don.css';
 
 /** Bản thể hiện của hoá đơn (PDF trước, không có thì bản xem HTML của cổng thuế). */
-export function BanTheHienTheoId({ id }: { id: string }) {
+export function BanTheHienTheoId({ id, khiTrong }: { id: string; /** Hiện thay khi hoá đơn không có bản PDF / bản xem (vd mẫu dựng từ dữ liệu). */ khiTrong?: ReactNode }) {
   const att = useQuery({ queryKey: ['mua-hang', 'att', 'invoice', id], queryFn: () => purchaseApi.attachments('invoice', id) });
   const files = att.data?.files ?? [];
   const f = files.find((x) => x.fileName.toLowerCase().endsWith('.pdf') || x.mime.includes('pdf')) ?? files.find((x) => /\.html?$/i.test(x.fileName));
@@ -39,6 +40,7 @@ export function BanTheHienTheoId({ id }: { id: string }) {
     return () => { huy = true; if (url) URL.revokeObjectURL(url); };
   }, [f?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (att.isLoading) return <div className="hd-ct-trong"><Loading /></div>;
+  if (!f && khiTrong) return <>{khiTrong}</>;
   if (!f) return <div className="hd-ct-trong"><b>Chưa có bản thể hiện</b><span className="muted">Hoá đơn chưa đính kèm PDF — xem thẻ Dòng hàng, hoặc đính kèm PDF ở MH22.</span></div>;
   if (!v) return <div className="hd-ct-trong"><Loading /></div>;
   if (v.err) return <div className="hd-ct-trong"><div className="alert alert-bad">Không mở được tệp {f.fileName}: {v.err}</div></div>;
@@ -83,7 +85,7 @@ export function KhungHoaDonGoc({ id, onClose }: { id: string; onClose: () => voi
         <button type="button" className={`tab ${the === 'dong' ? 'active' : ''}`} onClick={() => setThe('dong')}>Dòng hàng ({inv?.lines.length ?? 0})</button>
       </div>
       <div className="hdg-than">
-        {the === 'ban' ? <BanTheHienTheoId id={id} /> : q.isLoading ? <Loading /> : q.isError ? <div className="alert alert-bad">{errorText(q.error)}</div> : (
+        {the === 'ban' ? <BanTheHienTheoId id={id} khiTrong={inv ? <MauMacDinh inv={inv} /> : undefined} /> : q.isLoading ? <Loading /> : q.isError ? <div className="alert alert-bad">{errorText(q.error)}</div> : (
           <div style={{ overflow: 'auto', height: '100%' }}>
             <table className="mh-mini">
               <thead><tr><th>#</th><th>Tên hàng (hoá đơn)</th><th>ĐVT</th><th className="num">SL</th><th className="num">Đơn giá</th><th className="num">Thành tiền</th><th className="num">Thuế</th><th>Mã bên mình</th></tr></thead>

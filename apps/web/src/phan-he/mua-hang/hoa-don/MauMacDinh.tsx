@@ -1,4 +1,4 @@
-// [2026-12-04 06:00 PM Nguyễn Văn Thủy] MH22 — MẪU MẶC ĐỊNH: dựng bản thể hiện hoá đơn từ dữ liệu XML theo một khuôn chung — hoá đơn không có PDF vẫn xem được, mọi hoá đơn cùng bố cục dễ đọc (đóng góp)
+// [2026-12-04 06:00 PM Nguyễn Văn Thủy] MH22 — MẪU MẶC ĐỊNH (chỉ dùng khi hoá đơn không có PDF / bản xem cổng thuế): dựng bản thể hiện hoá đơn từ dữ liệu XML theo một khuôn chung — hoá đơn không có PDF vẫn xem được, mọi hoá đơn cùng bố cục dễ đọc (đóng góp)
 /**
  * MẪU MẶC ĐỊNH của hoá đơn đầu vào (đối lại "Mẫu người bán" = PDF của bên bán):
  *   đầu        tên hoá đơn, ngày, mã cơ quan thuế · mẫu số, ký hiệu, số
@@ -81,7 +81,7 @@ export function MauMacDinh({ inv, lienQuan }: { inv: SupplierInvoice; /** Nút m
         </table>
         <div className="mmd-chu">Số tiền viết bằng chữ: <i>{amountInWords(Math.round(inv.total))}</i></div>
         <div className="mmd-ky"><div><b>Người mua hàng</b><span>(Chữ ký số nếu có)</span></div><div><b>Người bán hàng</b><span>(Chữ ký điện tử, chữ ký số)</span></div></div>
-        <div className="mmd-nho" style={{ textAlign: 'center', marginTop: 10 }}>Bản thể hiện dựng từ dữ liệu hoá đơn điện tử — bản có chữ ký số của bên bán xem ở "Mẫu người bán".</div>
+        <div className="mmd-nho" style={{ textAlign: 'center', marginTop: 10 }}>Hoá đơn chưa có bản PDF / bản xem của cổng thuế — phần mềm dựng bản thể hiện từ dữ liệu hoá đơn.</div>
       </div>
     </div>
   );
