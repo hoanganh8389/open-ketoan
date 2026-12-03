@@ -68,4 +68,4 @@
 | 1 | #809 (phần cùng major), #806, #803, #805 | chờ merge — #825 <!-- [2026-12-01 05:12 PM Johnny Chu - Chu Hoàng Anh] PHAT-HANH-0.2.0 — đợt 1 mở PR vào dev --> |
 | 2 | #804 | ☐ |
 | 3 | #807, #808 | ☐ |
-| Phát hành | cổng §1 xanh, tag `v0.2.0` | ☐ |
+| Phát hành | chủ dự án chọn phát hành kèm lỗi đã biết (CHANGELOG `[0.2.0]` › Lỗi đã biết); tag `v0.2.0` | đang làm <!-- [2026-12-03 09:40 PM Johnny Chu - Chu Hoàng Anh] PHAT-HANH-0.2.0 — PR phát hành --> |
