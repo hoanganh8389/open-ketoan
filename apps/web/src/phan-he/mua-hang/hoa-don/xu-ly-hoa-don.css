@@ -198,3 +198,18 @@ body.dang-keo-khung, body.dang-keo-khung * { cursor: col-resize !important; }
 .dai-ai-luu-y { font-size: 12.5px; }
 .dai-canh-bao { font-size: 12px; }
 .dai-nho { font-size: 12px; }
+
+/* [2026-12-03 07:50 PM Nguyễn Văn Thủy] MH22 — thanh công cụ một hàng: lọc co giãn bên trái, nút việc dồn phải (đóng góp) */
+.hd-thanh .hd-tim { flex: 1 1 110px; min-width: 110px; max-width: 320px; }
+.hd-thanh .hd-tim .input { width: 100%; }
+.hd-thanh .hd-ncc { flex: 0 1 170px; min-width: 150px; }
+.hd-thanh .hd-ky-nhom .hd-ky { width: 150px; }
+.hd-thanh .hd-ngay { width: 128px; }
+.hd-thanh-phai { display: flex; gap: 8px; align-items: center; margin-left: auto; }
+.hd-thanh .hd-ncc > * { width: 100%; min-width: 0; }
+.hd-thanh .hd-ncc .picker, .hd-thanh .hd-ncc .picker > .input { width: 100%; min-width: 0; box-sizing: border-box; }
+/* [2026-12-03 08:00 PM Nguyễn Văn Thủy] MH22 — thanh kéo chia chiều cao bảng / Chi tiết (đóng góp) */
+.hd-vach-doc { height: 10px; margin: -4px 0 2px; cursor: row-resize; display: grid; place-items: center; }
+.hd-vach-doc > span { width: 48px; height: 4px; border-radius: 2px; background: var(--line, #cfd8e3); transition: background .15s; }
+.hd-vach-doc:hover > span, body.dang-keo-doc .hd-vach-doc > span { background: var(--brand-500, #2563eb); }
+body.dang-keo-doc { cursor: row-resize; user-select: none; }

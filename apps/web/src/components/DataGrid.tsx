@@ -97,6 +97,8 @@ export interface DataGridProps<T> {
   emptyText?: string;
   /** Chiều cao tối đa của vùng bảng (mặc định vừa màn hình). */
   maxHeight?: string;
+  /** [2026-12-03 08:10 PM Nguyễn Văn Thủy] Chiều cao thấp nhất khi tự vừa khung (mặc định 240) — màn có khối kéo chia chiều cao đặt thấp hơn (đóng góp) */
+  minFitHeight?: number;
   /** Ghi chú cạnh số dòng (ví dụ "lọc trong trang đang xem"). */
   note?: ReactNode;
   /** Tên tệp khi bấm "Xuất Excel" trên bảng (không cần đuôi). Mặc định theo storageKey. */
@@ -250,7 +252,7 @@ export function DataGrid<T>(p: DataGridProps<T>) {
       for (let el: Element | null = root.nextElementSibling; el; el = el.nextElementSibling) after += (el as HTMLElement).offsetHeight;
       const card = root.closest('.card');
       if (card) for (let el: Element | null = card.nextElementSibling; el; el = el.nextElementSibling) if (!(el as HTMLElement).classList.contains('modal-mask')) after += (el as HTMLElement).offsetHeight;
-      const h = Math.max(240, Math.floor(bottom - top - after));
+      const h = Math.max(p.minFitHeight ?? 240, Math.floor(bottom - top - after));
       setFitHeight((old) => (old === h ? old : h));
     };
     fit();
@@ -258,7 +260,7 @@ export function DataGrid<T>(p: DataGridProps<T>) {
     if (rootRef.current?.parentElement) ro.observe(rootRef.current.parentElement);
     window.addEventListener('resize', fit);
     return () => { ro.disconnect(); window.removeEventListener('resize', fit); };
-  }, [p.maxHeight]);
+  }, [p.maxHeight, p.minFitHeight]);
 
   useEffect(() => {
     if (!p.storageKey) return;

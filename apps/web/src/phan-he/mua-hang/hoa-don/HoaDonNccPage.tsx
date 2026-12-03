@@ -4,7 +4,7 @@
  * Dùng ở menu (mọi NCC) và trong hồ sơ NCC (khoá theo NCC). Bảng nhận diện mã = các cách ghi tên / mã hàng của NCC phần mềm đã học.
  */
 // [2026-12-03 06:30 PM Nguyễn Văn Thủy] MH22 — làm lại màn: một hàng công cụ, thẻ kết nối cơ quan thuế, một hàng thẻ trạng thái, cột theo việc cần làm, nút Lập chứng từ ▾ từng dòng, khung chi tiết dòng hàng dưới lưới (đóng góp)
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
@@ -91,7 +91,6 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
   const [xemTep, setXemTep] = useState<InvoiceFileRef | null>(null);
   const [lienQuan, setLienQuan] = useState<string | null>(null);
   const [bao, setBao] = useState('');
-  const exportRef = useRef<(() => void) | null>(null);
   const pc = embedPartner ?? partner;
   const q = useQuery({ queryKey: ['mua-hang', 'invoices', pc, from, to], enabled: ky !== null, queryFn: () => invoiceApi.list({ partnerCode: pc || undefined, from: from || undefined, to: to || undefined }) });
   // [2026-12-04 09:30 AM Nguyễn Văn Thủy] MH22 — lập chứng từ mua hàng cũng hỏi Tuỳ chọn lập chứng từ (khi bật Hỏi lại) như chứng từ dịch vụ (đóng góp)
@@ -183,26 +182,27 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
       {!embedded && <PageHeader title="Xử lý hoá đơn đầu vào" code="MH22" helpKey="mua-hang-hoa-don-ncc"
         subtitle="Hoá đơn nhận từ cơ quan thuế và nhà cung cấp: kiểm tra hợp lệ, lập chứng từ mua hàng / mua dịch vụ bằng một nút" />}
       <div className={embedded ? 'hd-xl' : 'card hd-xl'}>
+        {/* [2026-12-03 07:50 PM Nguyễn Văn Thủy] MH22 — một hàng: lọc bên trái · Thiết lập + Lấy hoá đơn bên phải; Tuỳ chọn lập chứng từ vào Thiết lập; Xuất Excel ở thanh bảng (cạnh Cột) (đóng góp) */}
         <div className="hd-thanh">
           <ChonKy ky={ky ?? { from: '', to: '' }} onChange={setKy} />
-          <label className="hd-tim"><Search size={14} /><input className="input" value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm số hoá đơn, nhà cung cấp, MST" /></label>
-          {!embedded && <div style={{ width: 230 }}><PartnerPicker kind="supplier" value={partner} onChange={setPartner} placeholder="Mọi nhà cung cấp" /></div>}
+          <label className="hd-tim"><Search size={14} /><input className="input" value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm số hoá đơn, NCC, MST" /></label>
+          {!embedded && <div className="hd-ncc"><PartnerPicker kind="supplier" value={partner} onChange={setPartner} placeholder="Mọi nhà cung cấp" /></div>}
           <NutBoLoc value={boLoc} onChange={setBoLoc} />
-          <span style={{ flex: 1 }} />
-          <NutMenu className="btn btn-sm btn-primary" label="Lấy hoá đơn" items={[
-            // [2026-12-03 06:40 PM Nguyễn Văn Thủy] MH22 — PDF / ảnh NCC gửi email (cổng thuế chưa có): AI đọc, điền sẵn, xem lại rồi ghi; dùng chung khoá AI ở HT21 (đóng góp)
-            { key: 'xml', label: 'Nhập hoá đơn điện tử (XML)', onClick: () => setXmlOpen(true), title: 'Chọn tệp XML, kèm PDF / ZIP cùng tên. Phần mềm tự đọc và tìm NCC theo MST. PDF / ảnh không có XML thì AI đọc' },
-            { key: 'ai', label: 'Đọc PDF / ảnh hoá đơn (AI)', onClick: () => setDocAi([]), disabled: !scan.data?.configured, title: scan.data?.configured ? 'Hoá đơn NCC gửi qua email, cổng thuế chưa có: AI đọc và điền sẵn, bạn xem lại rồi ghi' : scan.data?.lyDo || 'Chưa bật AI ở Hệ thống › Cấu hình AI (HT21)' },
-            { key: 'excel', label: 'Nhập từ Excel', onClick: () => setImportMode('excel') },
-            { key: 'tay', label: 'Nhập thủ công', onClick: () => setOpen({}), tach: true },
-          ]} />
-          <button type="button" className="btn btn-sm" onClick={() => setTuyChon(true)} title="Cách lập chứng từ từ hoá đơn: tài khoản, gộp dòng, thuế, thanh toán, diễn giải">Tuỳ chọn lập chứng từ</button>
-          <NutMenu label="Thiết lập" items={[
-            { key: 'nhan-dien', label: 'Bảng nhận diện mã hàng NCC', onClick: () => setAliases(true), title: 'Các cách NCC ghi tên / mã hàng mà phần mềm đã học' },
-            ...(embedded ? [] : [{ key: 'mst', label: 'MST nhận hoá đơn', onClick: () => setMstNhan(true), title: 'Trang này nhận hoá đơn có MST người mua nào: nhiều công ty, chi nhánh' }]),
-            { key: 'lich-su', label: 'Lịch sử nhận hoá đơn theo ngày', onClick: () => setLichSu(true) },
-          ]} />
-          <button type="button" className="btn btn-sm" onClick={() => exportRef.current?.()}>Xuất Excel</button>
+          <div className="hd-thanh-phai">
+            <NutMenu label="Thiết lập" items={[
+              { key: 'tuy-chon', label: 'Tuỳ chọn lập chứng từ', onClick: () => setTuyChon(true), title: 'Cách lập chứng từ từ hoá đơn: tài khoản, gộp dòng, thuế, thanh toán, diễn giải' },
+              { key: 'nhan-dien', label: 'Bảng nhận diện mã hàng NCC', onClick: () => setAliases(true), title: 'Các cách NCC ghi tên / mã hàng mà phần mềm đã học' },
+              ...(embedded ? [] : [{ key: 'mst', label: 'MST nhận hoá đơn', onClick: () => setMstNhan(true), title: 'Trang này nhận hoá đơn có MST người mua nào: nhiều công ty, chi nhánh' }]),
+              { key: 'lich-su', label: 'Lịch sử nhận hoá đơn theo ngày', onClick: () => setLichSu(true) },
+            ]} />
+            <NutMenu className="btn btn-sm btn-primary" label="Lấy hoá đơn" items={[
+              // [2026-12-03 06:40 PM Nguyễn Văn Thủy] MH22 — PDF / ảnh NCC gửi email (cổng thuế chưa có): AI đọc, điền sẵn, xem lại rồi ghi; dùng chung khoá AI ở HT21 (đóng góp)
+              { key: 'xml', label: 'Nhập hoá đơn điện tử (XML)', onClick: () => setXmlOpen(true), title: 'Chọn tệp XML, kèm PDF / ZIP cùng tên. Phần mềm tự đọc và tìm NCC theo MST. PDF / ảnh không có XML thì AI đọc' },
+              { key: 'ai', label: 'Đọc PDF / ảnh hoá đơn (AI)', onClick: () => setDocAi([]), disabled: !scan.data?.configured, title: scan.data?.configured ? 'Hoá đơn NCC gửi qua email, cổng thuế chưa có: AI đọc và điền sẵn, bạn xem lại rồi ghi' : scan.data?.lyDo || 'Chưa bật AI ở Hệ thống › Cấu hình AI (HT21)' },
+              { key: 'excel', label: 'Nhập từ Excel', onClick: () => setImportMode('excel') },
+              { key: 'tay', label: 'Nhập thủ công', onClick: () => setOpen({}), tach: true },
+            ]} />
+          </div>
         </div>
         {!embedded && <TheKetNoiThue rows={all} onLichSu={() => setLichSu(true)} />}
         <div className="hd-loc" role="tablist">
@@ -214,7 +214,7 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
         {goiYKy && <div className="hd-goi-y-ky">Kỳ này chưa có hoá đơn. Hoá đơn mới nhất ngày <b>{dmy(ngayMoi!)}</b>
           <button type="button" className="btn btn-sm btn-primary" onClick={() => setKy(goiYKy)}>Xem tháng {ngayMoi!.slice(5, 7)}/{ngayMoi!.slice(0, 4)}</button></div>}
         {q.isLoading || ky === null ? <Loading /> : (
-          <DataGrid storageKey="mh-xu-ly-hoa-don-2" exportName="xu-ly-hoa-don-dau-vao" exportRef={exportRef} rows={rows} rowKey={(r) => r.id!} columns={columns}
+          <DataGrid storageKey="mh-xu-ly-hoa-don-2" exportName="xu-ly-hoa-don-dau-vao" minFitHeight={120} rows={rows} rowKey={(r) => r.id!} columns={columns}
             onRowClick={(r) => setChon(r.id!)} onRowDoubleClick={(r) => setChiTiet(r.id!)}
             emptyText={loc === 'chua_lap' && all.length ? 'Mọi hoá đơn trong kỳ đã lập chứng từ.' : 'Chưa có hoá đơn trong kỳ — bấm Lấy hoá đơn'} />
         )}
@@ -239,15 +239,34 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
 }
 
 /** Khung chi tiết dưới lưới: dòng hàng của hoá đơn đang chọn (bấm một dòng). */
+// [2026-12-03 08:00 PM Nguyễn Văn Thủy] MH22 — thanh kéo giữa bảng hoá đơn và khối Chi tiết: kéo lên / xuống chia chiều cao (bảng tự co giãn theo),
+// nhớ ở trình duyệt, bấm đúp trả mặc định (đóng góp)
+const KHOA_CAO_CT = 'ketoan.mh22.cao-chi-tiet';
+const CAO_CT_MAC_DINH = 220;
 function ChiTietDong({ id }: { id: string }) {
   const q = useQuery({ queryKey: ['mua-hang', 'invoice', id], queryFn: () => invoiceApi.get(id) });
+  const [cao, setCao] = useState<number>(() => { try { const n = Number(localStorage.getItem(KHOA_CAO_CT)); return n >= 60 ? n : CAO_CT_MAC_DINH; } catch { return CAO_CT_MAC_DINH; } }); // nuot-loi: không đọc được bộ nhớ trình duyệt → chiều cao mặc định
+  const luu = (n: number) => { try { localStorage.setItem(KHOA_CAO_CT, String(n)); } catch { /* nuot-loi: không lưu được → lần sau mặc định */ } };
+  const keo = (e: ReactMouseEvent) => {
+    e.preventDefault();
+    const y0 = e.clientY, c0 = cao; let khung = 0; let moi = c0;
+    // Kéo lên tới khi bảng hoá đơn còn ~120px (mức thấp nhất của bảng ở màn này), không đẩy trang dài ra.
+    const bang = (e.currentTarget as HTMLElement).closest('.hd-xl')?.querySelector('.dgrid-wrap') as HTMLElement | null;
+    const toiDa = Math.max(c0, c0 + (bang ? bang.clientHeight - 120 : 0));
+    const move = (ev: MouseEvent) => { cancelAnimationFrame(khung); khung = requestAnimationFrame(() => { moi = Math.min(toiDa, Math.max(60, c0 - (ev.clientY - y0))); setCao(moi); }); };
+    const up = () => { cancelAnimationFrame(khung); document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); document.body.classList.remove('dang-keo-doc'); luu(moi); };
+    document.body.classList.add('dang-keo-doc');
+    document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
+  };
   const ls = q.data?.invoice.lines ?? [];
   const so = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 4 });
   return (
     <div className="hd-chi-tiet-duoi">
+      <div className="hd-vach-doc" role="separator" aria-orientation="horizontal" title="Kéo lên / xuống để chia chiều cao bảng hoá đơn và khối Chi tiết · bấm đúp: trả mặc định"
+        onMouseDown={keo} onDoubleClick={() => { setCao(CAO_CT_MAC_DINH); luu(CAO_CT_MAC_DINH); }}><span /></div>
       <div className="hd-chi-tiet-tieu-de">Chi tiết <span className="muted">· hoá đơn {q.data ? invoiceNoShown(q.data.invoice.no) : ''} · {ls.length} dòng</span></div>
       {q.isLoading ? <Loading /> : (
-        <div style={{ overflow: 'auto', maxHeight: 220 }}>
+        <div style={{ overflow: 'auto', height: cao }}>
           <table className="mh-mini">
             <thead><tr><th>#</th><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th><th className="num">Số lượng</th><th className="num">Đơn giá</th><th className="num">Thành tiền</th><th className="num">Chiết khấu</th><th className="num">% thuế</th><th className="num">Tiền thuế</th></tr></thead>
             <tbody>{ls.map((l) => (
