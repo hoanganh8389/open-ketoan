@@ -86,7 +86,7 @@ export function HoaDonModal({ id, partnerCode = '', lockPartner, onClose, onSave
   return (
     <>
     <Modal key={id ?? 'moi'} wide viewFirst={Boolean(id) && !cancelled} viewAgain={viewAgain} onClose={onClose} onEdit={() => { if (replaced) { setCanhBao(true); viewAgain[1](); return; } setForm({ ...v }); }}
-      title={<span>{id ? `Hoá đơn NCC ${invoiceLabel(v)}` : 'Thêm hoá đơn NCC (gõ tay)'}{state && <span className={`badge ${STATE_LABEL[state][1]}`} style={{ marginLeft: 8 }} title={STATE_LABEL[state][2]}>{STATE_LABEL[state][0]}</span>}{replaced && <span className="badge badge-warn" style={{ marginLeft: 8 }} title="Trạng thái trên cổng thuế">Bị thay thế</span>}</span>}
+      title={<span>{id ? `Hoá đơn NCC ${invoiceLabel(v)}` : 'Nhập hoá đơn thủ công'}{state && <span className={`badge ${STATE_LABEL[state][1]}`} style={{ marginLeft: 8 }} title={STATE_LABEL[state][2]}>{STATE_LABEL[state][0]}</span>}{replaced && <span className="badge badge-warn" style={{ marginLeft: 8 }} title="Trạng thái trên cổng thuế">Bị thay thế</span>}</span>}
       viewActions={<>
         {id && !cancelled && !unmatched && <button className="btn" data-view-ok onClick={toReceipt} title="Mở phiếu nhập mới điền sẵn dòng hàng, số / ngày hoá đơn từ hoá đơn này">Lập phiếu nhập từ hoá đơn</button>}
         {id && !cancelled && <button className="btn" data-view-ok onClick={() => void cancel()}>Huỷ hoá đơn</button>}

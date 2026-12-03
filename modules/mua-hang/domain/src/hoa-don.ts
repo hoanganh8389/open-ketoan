@@ -302,6 +302,7 @@ export function normalizeParsed(p: ParsedInvoice): Omit<SupplierInvoice, 'partne
       lineNo: i + 1, nccSku: String(l.nccSku ?? '').trim(), nccName: String(l.nccName ?? '').trim(), nccUnit: String(l.nccUnit ?? '').trim(), qty,
       price: Math.round(price * 10000) / 10000, discountAmount: disc, amount: isGift ? 0 : amount, taxRate: rate,
       taxAmount: l.taxAmount !== undefined ? num(l.taxAmount) : rate ? Math.round((amount * rate) / 100) : 0, isGift, sku: null, unit: null, matchSource: 'none',
+      ...(l.kkknt ? { kkknt: true } : {}),
     };
   });
   const before = lines.reduce((s, l) => s + l.amount, 0), tax = lines.reduce((s, l) => s + l.taxAmount, 0);

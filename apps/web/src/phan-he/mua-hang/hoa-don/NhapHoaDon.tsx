@@ -1,12 +1,11 @@
 /**
- * NHẬP HOÁ ĐƠN NCC HÀNG LOẠT — hai nguồn, chung một màn xem trước:
- *   Excel     tệp bảng kê / báo cáo hoá đơn NCC gửi (mỗi dòng một mặt hàng; cột tự nhận theo tên tiêu đề, gom theo ký hiệu + số HĐ)
- *   Quét AI   ảnh / PDF hoá đơn → dịch vụ đọc hoá đơn đơn vị cấu hình (ChatGPT, Claude…) trả về khuôn chung
+ * NHẬP HOÁ ĐƠN NCC TỪ EXCEL: tệp bảng kê / báo cáo hoá đơn NCC gửi (mỗi dòng một mặt hàng; cột tự nhận theo tên tiêu đề, gom theo ký hiệu + số HĐ).
+ * PDF / ảnh hoá đơn đọc bằng AI ở DocHoaDonAi (dùng chung Cấu hình AI HT21).
  * Xem trước: mỗi hoá đơn — dòng hàng theo cách NCC ghi, mã bên mình đã nhận diện / gợi ý (bấm để chọn), cảnh báo (trùng, lệch tổng).
  * Ghi: hoá đơn trùng bỏ qua; dòng chưa chọn mã vẫn lưu (chọn sau ở MH22); dòng đã chọn mã → phần mềm học cách ghi của NCC.
  */
 import { useRef, useState } from 'react';
-import { FileUp, ScanLine } from 'lucide-react';
+import { FileUp } from 'lucide-react';
 import { invoiceLabel, readTable, type ParsedInvoice } from '@bizcity/mua-hang-domain';
 import { Modal } from '@/components/ui';
 import { PartnerPicker } from '@/components/pickers';
@@ -31,7 +30,7 @@ const COLS: GuideColumn[] = [
   { name: 'Đơn giá', aliases: 'Đơn giá chưa thuế', example: 9600000, note: 'Chưa thuế. Tệp ghi giá gồm thuế thì đặt tên cột "Đơn giá gồm thuế"' },
   { name: 'Chiết khấu', aliases: 'Tiền chiết khấu', example: '', note: 'Số tiền CK của dòng' },
   { name: 'Thành tiền', aliases: 'Thành tiền chưa thuế', example: 19200000, note: 'Trống = SL × đơn giá − CK' },
-  { name: 'Thuế suất', aliases: 'Thuế suất GTGT, % thuế', example: '8%', note: '0 / 5 / 8 / 10, KCT = không chịu thuế' },
+  { name: 'Thuế suất', aliases: 'Thuế suất GTGT, % thuế', example: '8%', note: '0 / 5 / 8 / 10, KCT = không chịu thuế, KKKNT = không kê khai, tính nộp thuế' },
   { name: 'Tiền thuế', aliases: 'Tiền thuế GTGT', example: 1536000, note: 'Trống = thành tiền × thuế suất' },
   { name: 'Hàng khuyến mại', aliases: 'Khuyến mại, Tặng', example: '', note: '"có" = hàng tặng (giá 0)' },
 ];
@@ -64,7 +63,6 @@ const n = (v: unknown) => {
   return Number.isFinite(x) ? x : undefined;
 };
 const yes = (v: unknown) => /^(co|có|x|1|yes|true)$/i.test(String(v ?? '').trim());
-const toBase64 = (f: File) => new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] ?? ''); r.onerror = rej; r.readAsDataURL(f); });
 
 /** Dòng Excel → hoá đơn (gom theo ký hiệu + số). */
 function fromRows(rows: Record<K, string>[]): { invoices: ParsedInvoice[]; errors: string[] } {
@@ -88,13 +86,13 @@ function fromRows(rows: Record<K, string>[]): { invoices: ParsedInvoice[]; error
     inv.lines.push({
       nccSku: String(r.nccSku ?? '').trim(), nccName: String(r.nccName ?? '').trim(), nccUnit: String(r.unit ?? '').trim(), qty,
       price: n(inc ? r.priceInc : r.price), discountAmount: n(r.disc), amount: inc ? undefined : n(r.amount),
-      taxRate: !rateRaw || /kct|khong/i.test(rateRaw) ? null : n(rateRaw) ?? null, taxAmount: n(r.tax), isGift: yes(r.gift),
+      taxRate: !rateRaw || /kct|kkkn|khong/i.test(rateRaw) ? null : n(rateRaw) ?? null, taxAmount: n(r.tax), isGift: yes(r.gift), ...(/kkkn/i.test(rateRaw) ? { kkknt: true } : {}),
     });
   });
   return { invoices: [...by.values()], errors };
 }
 
-export function NhapHoaDon({ mode, partnerCode = '', lockPartner, onClose, onDone }: { mode: 'excel' | 'scan'; partnerCode?: string; lockPartner?: boolean; onClose: () => void; onDone: () => void }) {
+export function NhapHoaDon({ mode, partnerCode = '', lockPartner, onClose, onDone }: { mode: 'excel'; partnerCode?: string; lockPartner?: boolean; onClose: () => void; onDone: () => void }) {
   const names = useNames();
   const [partner, setPartner] = useState(partnerCode);
   const [file, setFile] = useState('');
@@ -121,9 +119,6 @@ export function NhapHoaDon({ mode, partnerCode = '', lockPartner, onClose, onDon
         if (!parsed) throw new Error('Không thấy cột "Tên hàng" trong tệp — xem hướng dẫn cột bên trên');
         setReadErr(parsed.errors);
         if (parsed.invoices.length) setList(await invoiceApi.prepare(partner, parsed.invoices));
-      } else {
-        if (f.size > 20 * 1024 * 1024) throw new Error('Tệp quá 20 MB');
-        setList(await invoiceApi.scan({ partnerCode: partner, fileName: f.name, mime: f.type, dataBase64: await toBase64(f) }));
       }
     } catch (e) { setErr(e instanceof Error && !('code' in e) ? e.message : errorText(e)); } finally { setBusy(false); if (input.current) input.current.value = ''; }
   };
@@ -132,7 +127,7 @@ export function NhapHoaDon({ mode, partnerCode = '', lockPartner, onClose, onDon
   const save = async () => {
     setBusy(true); setErr('');
     try {
-      const res = await invoiceApi.import(ok.map((x) => ({ ...x, partnerCode: partner, source: mode === 'scan' ? 'ai' : 'excel', note: '', data: { ...(x.data ?? {}), fileName: file } })));
+      const res = await invoiceApi.import(ok.map((x) => ({ ...x, partnerCode: partner, source: 'excel', note: '', data: { ...(x.data ?? {}), fileName: file, kkknt: x.lines.filter((l) => l.kkknt).map((l) => l.lineNo) } })));
       setDone(`Đã ghi ${res.saved.length} hoá đơn${res.skipped.length ? `, bỏ qua ${res.skipped.length} (${res.skipped.map((s) => `${s.label}: ${s.reason}`).join('; ')})` : ''}.`);
       setList([]);
       onDone();
@@ -140,7 +135,7 @@ export function NhapHoaDon({ mode, partnerCode = '', lockPartner, onClose, onDon
   };
   const unmatched = ok.reduce((s, x) => s + x.lines.filter((l) => !l.sku).length, 0);
   return (
-    <Modal wide title={mode === 'excel' ? 'Nhập hoá đơn NCC từ Excel' : 'Quét ảnh / PDF hoá đơn NCC (AI)'} onClose={onClose}
+    <Modal wide title="Nhập hoá đơn NCC từ Excel" onClose={onClose}
       footer={<>
         {!!ok.length && <button className="btn btn-primary" disabled={busy} onClick={() => void save()}>{busy ? 'Đang ghi…' : `Ghi ${ok.length} hoá đơn`}</button>}
         <button className="btn" onClick={onClose}>Đóng</button>
@@ -149,12 +144,11 @@ export function NhapHoaDon({ mode, partnerCode = '', lockPartner, onClose, onDon
       <div className="row" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <span style={{ fontSize: 13 }}>Nhà cung cấp</span>
         <div style={{ width: 280 }}><PartnerPicker kind="supplier" value={partner} onChange={setPartner} disabled={lockPartner} /></div>
-        <button className="btn" disabled={busy || !partner} onClick={() => input.current?.click()}>{mode === 'excel' ? <FileUp size={14} /> : <ScanLine size={14} />} {busy ? 'Đang đọc…' : mode === 'excel' ? 'Chọn tệp Excel…' : 'Chọn ảnh / PDF…'}</button>
+        <button className="btn" disabled={busy || !partner} onClick={() => input.current?.click()}><FileUp size={14} /> {busy ? 'Đang đọc…' : 'Chọn tệp Excel…'}</button>
         <input ref={input} type="file" hidden accept={mode === 'excel' ? '.xlsx,.xls,.csv' : 'image/*,application/pdf'} onChange={(e) => e.target.files?.[0] && void pick(e.target.files[0])} />
         {file && <span className="muted" style={{ fontSize: 12 }}>{file}</span>}
       </div>
       {mode === 'excel' && !list.length && <ExcelGuide columns={COLS} file="mau-hoa-don-ncc.xlsx" defaultOpen={false} />}
-      {mode === 'scan' && !list.length && <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>Ảnh chụp / PDF hoá đơn được gửi tới dịch vụ đọc hoá đơn đơn vị đã cấu hình. Kết quả hiện ở đây để kiểm tra, sửa mã rồi mới ghi. Nhớ đính kèm tệp gốc vào hoá đơn sau khi ghi (thẻ Tệp đính kèm).</div>}
       {err && <div className="alert alert-bad" style={{ marginTop: 6 }}>{err}</div>}
       {done && <div className="alert alert-ok" style={{ marginTop: 6 }}>{done} Mở từng hoá đơn ở danh sách để chọn mã còn thiếu, xem đối soát.</div>}
       {!!readErr.length && <div className="alert alert-warn" style={{ marginTop: 6 }}>{readErr.slice(0, 8).map((x, i) => <div key={i}>{x}</div>)}{readErr.length > 8 && <div>… và {readErr.length - 8} lỗi khác</div>}</div>}

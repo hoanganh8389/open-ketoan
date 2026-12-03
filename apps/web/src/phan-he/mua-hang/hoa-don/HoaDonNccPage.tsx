@@ -23,6 +23,7 @@ import './xu-ly-hoa-don.css';
 import { HoaDonModal } from './HoaDonModal';
 import { NhapHoaDon } from './NhapHoaDon';
 import { NhapXmlHoaDon } from './NhapXmlHoaDon';
+import { DocHoaDonAi } from './DocHoaDonAi';
 import { KIEM_LABEL, LOAI_CHUNG_TU, PHAN_LOAI_LABEL, SOURCE_LABEL, STATE_LABEL, invoiceApi, type InvoiceFileRef, type InvoiceRow } from './api';
 import { XemTep } from '../dinh-kem/XemTep';
 import { LichSuNhanHoaDon, TheKetNoiThue } from './TinhTrangCauNoi';
@@ -82,7 +83,8 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
   const [xemCt, setXemCt] = useState<string | null>(null);
   const [tuyChon, setTuyChon] = useState(false);
   const [lichSu, setLichSu] = useState(false);
-  const [importMode, setImportMode] = useState<'excel' | 'scan' | null>(null);
+  const [importMode, setImportMode] = useState<'excel' | null>(null);
+  const [docAi, setDocAi] = useState<File[] | null>(null);
   const [aliases, setAliases] = useState(false);
   const [mstNhan, setMstNhan] = useState(false);
   const [xmlOpen, setXmlOpen] = useState(false);
@@ -188,10 +190,11 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
           <NutBoLoc value={boLoc} onChange={setBoLoc} />
           <span style={{ flex: 1 }} />
           <NutMenu className="btn btn-sm btn-primary" label="Lấy hoá đơn" items={[
-            { key: 'xml', label: 'Nhập hoá đơn điện tử (XML)', onClick: () => setXmlOpen(true), title: 'Chọn tệp XML, kèm PDF / ZIP cùng tên. Phần mềm tự đọc và tìm NCC theo MST' },
+            // [2026-12-03 06:40 PM Nguyễn Văn Thủy] MH22 — PDF / ảnh NCC gửi email (cổng thuế chưa có): AI đọc, điền sẵn, xem lại rồi ghi; dùng chung khoá AI ở HT21 (đóng góp)
+            { key: 'xml', label: 'Nhập hoá đơn điện tử (XML)', onClick: () => setXmlOpen(true), title: 'Chọn tệp XML, kèm PDF / ZIP cùng tên. Phần mềm tự đọc và tìm NCC theo MST. PDF / ảnh không có XML thì AI đọc' },
+            { key: 'ai', label: 'Đọc PDF / ảnh hoá đơn (AI)', onClick: () => setDocAi([]), disabled: !scan.data?.configured, title: scan.data?.configured ? 'Hoá đơn NCC gửi qua email, cổng thuế chưa có: AI đọc và điền sẵn, bạn xem lại rồi ghi' : scan.data?.lyDo || 'Chưa bật AI ở Hệ thống › Cấu hình AI (HT21)' },
             { key: 'excel', label: 'Nhập từ Excel', onClick: () => setImportMode('excel') },
-            { key: 'scan', label: 'Quét ảnh / PDF (AI)', onClick: () => setImportMode('scan'), disabled: !scan.data?.configured, title: scan.data?.configured ? 'Đọc ảnh / PDF hoá đơn bằng dịch vụ AI' : 'Chưa cấu hình dịch vụ đọc hoá đơn — hỏi bộ phận IT' },
-            { key: 'tay', label: 'Thêm hoá đơn gõ tay', onClick: () => setOpen({}), tach: true },
+            { key: 'tay', label: 'Nhập thủ công', onClick: () => setOpen({}), tach: true },
           ]} />
           <button type="button" className="btn btn-sm" onClick={() => setTuyChon(true)} title="Cách lập chứng từ từ hoá đơn: tài khoản, gộp dòng, thuế, thanh toán, diễn giải">Tuỳ chọn lập chứng từ</button>
           <NutMenu label="Thiết lập" items={[
@@ -227,7 +230,8 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
       {importMode && <NhapHoaDon mode={importMode} partnerCode={pc} lockPartner={embedded} onClose={() => setImportMode(null)} onDone={() => void q.refetch()} />}
       {lienQuan && <HoaDonLienQuan id={lienQuan} onOpen={(id) => { setLienQuan(null); setChiTiet(id); }} onClose={() => setLienQuan(null)} />}
       {xemTep && <XemTep file={xemTep as unknown as Attachment} onClose={() => setXemTep(null)} />}
-      {xmlOpen && <NhapXmlHoaDon onClose={() => setXmlOpen(false)} onDone={() => void q.refetch()} />}
+      {xmlOpen && <NhapXmlHoaDon aiDung={Boolean(scan.data?.configured)} onDocAi={(files) => { setXmlOpen(false); setDocAi(files); }} onClose={() => setXmlOpen(false)} onDone={() => { void q.refetch(); void moiNhat.refetch(); }} />}
+      {docAi && <DocHoaDonAi tepBanDau={docAi} onClose={() => setDocAi(null)} onDone={() => { void q.refetch(); void moiNhat.refetch(); }} onMoHoaDon={(id) => { setDocAi(null); setChiTiet(id); }} />}
       {aliases && <BangNhanDien partnerCode={pc} onClose={() => setAliases(false)} />}
       {mstNhan && <MstNhanHoaDon onClose={() => setMstNhan(false)} />}
     </>

@@ -114,6 +114,7 @@ export function kiemTraHoaDon(inv: SupplierInvoice, ctx: NguCanhKiem): { trangTh
   nhom.push({ nhom: 'Kiểm tra với cơ quan thuế', kq: 'dat', muc: [
     NHAN[t] ? { muc: 'Trạng thái trên cổng thuế', kq: NHAN[t]![1], ghiChu: NHAN[t]![0] } : { muc: 'Trạng thái trên cổng thuế', kq: 'chua_kiem', ghiChu: inv.source === 'api' ? undefined : 'Hoá đơn nhập tay / Excel, chưa đối chiếu cổng thuế' },
     ...mucChuKy(inv, d.chuKy as KetQuaChuKy | undefined),
+    ...mucDoiChieuAi(inv, d.doiChieuAi as { khop: boolean; lech: string[] } | undefined),
   ] });
 
   for (const n of nhom) n.kq = gop(n.muc);
@@ -140,7 +141,7 @@ function mucMotChuKy(ten: string, c: ChuKySo, coMst: boolean): MucKiem[] {
 }
 /** Mục kiểm chữ ký số từ kết quả đã lưu (data.chuKy). Chưa có XML / chưa kiểm thì ghi rõ, không coi là đạt. */
 function mucChuKy(inv: SupplierInvoice, ck: KetQuaChuKy | undefined): MucKiem[] {
-  if (!ck) return [{ muc: 'Chữ ký số người bán', kq: 'chua_kiem', ghiChu: inv.source === 'api' ? 'Chưa kiểm được — chưa đọc được tệp XML của hoá đơn' : 'Hoá đơn nhập tay / Excel, không có XML' }];
+  if (!ck) return [{ muc: 'Chữ ký số người bán', kq: 'chua_kiem', ghiChu: inv.source === 'api' ? 'Chưa kiểm được — chưa đọc được tệp XML của hoá đơn' : inv.source === 'ai' ? 'Nhập từ PDF / ảnh (AI đọc) — kiểm được khi có XML của hoá đơn' : 'Hoá đơn nhập thủ công / Excel, không có XML' }];
   if (ck.loi && !ck.nguoiBan) return [{ muc: 'Chữ ký số người bán', kq: 'canh_bao', ghiChu: ck.loi }];
   const ra: MucKiem[] = ck.nguoiBan ? mucMotChuKy('người bán', ck.nguoiBan, true) : [{ muc: 'Chữ ký số người bán', kq: 'loi', ghiChu: 'XML không có chữ ký người bán' }];
   const s = String(inv.series ?? '').toUpperCase();
@@ -150,6 +151,14 @@ function mucChuKy(inv: SupplierInvoice, ck: KetQuaChuKy | undefined): MucKiem[] 
   else ra.push({ muc: 'Chữ ký số cơ quan thuế', kq: coMa && !mayTinhTien ? 'canh_bao' : 'dat', ghiChu: !coMa ? 'Hoá đơn không mã: không có chữ ký cơ quan thuế (đúng quy định)' : mayTinhTien ? 'Hoá đơn khởi tạo từ máy tính tiền: không có chữ ký cơ quan thuế' : 'XML chưa có chữ ký cơ quan thuế — có thể là bản trước khi cấp mã, nên tải lại XML' });
   ra.push({ muc: 'Chuỗi chứng thư, tình trạng thu hồi', kq: 'chua_kiem', ghiChu: 'Cần tra cứu nhà cung cấp chữ ký số' });
   return ra;
+}
+
+// [2026-12-03 06:30 PM Nguyễn Văn Thủy] MH22 — hoá đơn nhập từ PDF / ảnh (AI đọc): chưa có XML thì nhắc đối chiếu; XML về rồi thì báo khớp / lệch từng chỗ (đóng góp)
+function mucDoiChieuAi(inv: SupplierInvoice, dc: { khop: boolean; lech: string[] } | undefined): MucKiem[] {
+  if (inv.source !== 'ai') return [];
+  if (!dc) return [{ muc: 'Đối chiếu bản AI đọc với XML cơ quan thuế', kq: 'canh_bao', ghiChu: 'Chưa có XML — khi cổng thuế có hoá đơn này, phần mềm tự đối chiếu' }];
+  return dc.khop ? [{ muc: 'Bản AI đọc khớp XML cơ quan thuế', kq: 'dat', ghiChu: 'Ký hiệu, ngày, MST, tiền hàng, thuế, tổng, số dòng' }]
+    : [{ muc: 'Bản AI đọc lệch XML cơ quan thuế', kq: 'loi', ghiChu: `${dc.lech.join('; ')} — sửa hoá đơn theo XML` }];
 }
 
 /**

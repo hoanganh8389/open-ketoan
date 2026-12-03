@@ -16,7 +16,8 @@ import type { Db } from '../../db/client.js';
 import { writeAudit } from '../../core/audit.js';
 import { Errors } from '../../core/errors.js';
 import { partnerRepository } from '../../modules/partners/partner.repository.js';
-import { findDuplicate, invoiceInputSchema, matchLines, matchSources, saveInvoice } from './hoa-don.js';
+import { findDuplicate, invoiceInputSchema, loadInvoices, matchLines, matchSources, saveInvoice } from './hoa-don.js';
+import { doiChieuAiXml } from './ai/hoa-don-ai.js';
 import { logEvents } from './log.js';
 import { kiemNguoiMua } from './mst-nhan-hoa-don.js';
 import { addAttachment } from './ncc.js';
@@ -59,7 +60,7 @@ const parser = new XMLParser({ ignoreAttributes: true, removeNSPrefix: true, par
 /** XML gốc → cây. Từ chối DOCTYPE (mở rộng thực thể) và bảng mã khác UTF-8: hoá đơn điện tử không dùng tới. */
 /** Số dòng ghi KKKNT trong một XML hoá đơn (bổ sung cho hoá đơn nhận trước); XML không đọc được → null. */
 export function dongKkkntXml(xml: string): number[] | null {
-  try { return parseXml(Buffer.from(xml, 'utf8')).parsed.lines.flatMap((l, i) => (l.kkknt ? [i + 1] : [])); } catch { return null; } // nuot-loi: XML hỏng — giữ như cũ, không chặn mở hoá đơn
+  try { return normalizeParsed(parseXml(Buffer.from(xml, 'utf8')).parsed).lines.filter((l) => l.kkknt).map((l) => l.lineNo); } catch { return null; } // nuot-loi: XML hỏng — giữ như cũ, không chặn mở hoá đơn
 }
 function parseXml(data: Buffer): GdtInvoice {
   if (!data.length) throw Errors.validation('Tệp XML rỗng');
@@ -111,7 +112,8 @@ export async function ingestInvoiceXml(trx: Db, tenantId: string, actor: string,
   else { try { inv = gdtInvoiceFromHeader(input.header!); } catch (e) { throw Errors.validation((e as Error).message); } }
   const p = inv.parsed;
   // [2026-12-03 06:10 PM Nguyễn Văn Thủy] MH22 — dòng ghi KKKNT (không kê khai, tính nộp thuế): lưu số dòng để hiện đúng nhãn, lập chứng từ mã KKKN (đóng góp)
-  const kkknt = input.xmlBase64 ? p.lines.flatMap((l, i) => (l.kkknt ? [i + 1] : [])) : null;
+  // Theo số dòng SAU chuẩn hoá (dòng rỗng / số lượng 0 bị bỏ) — trùng lineNo lưu trong supplier_invoice_lines.
+  const kkknt = input.xmlBase64 ? normalizeParsed(p).lines.filter((l) => l.kkknt).map((l) => l.lineNo) : null;
   const label = invoiceLabel({ series: p.series ?? '', no: p.no });
   // [2026-12-04 07:30 PM Nguyễn Văn Thủy] MH22 — kiểm chữ ký số người bán / cơ quan thuế ngay khi nhận XML; lỗi kiểm không chặn việc nhận hoá đơn (đóng góp)
   let chuKy: KetQuaChuKy | null = null;
@@ -139,7 +141,10 @@ export async function ingestInvoiceXml(trx: Db, tenantId: string, actor: string,
     const cur = await trx.selectFrom('supplier_invoices').select(['note', 'data']).where('id', '=', invoiceId).executeTakeFirstOrThrow();
     const data = (typeof cur.data === 'string' ? JSON.parse(cur.data) : cur.data) as Record<string, unknown>;
     const note = gone && !cur.note.includes(goneNote) ? [cur.note, goneNote].filter(Boolean).join('. ').slice(0, 1000) : cur.note;
-    await trx.updateTable('supplier_invoices').set({ note, data: JSON.stringify({ ...data, gdt: { ...(data.gdt as object | undefined), ...input.gdt }, ...(chuKy ? { chuKy } : {}), ...(kkknt ? { kkknt } : {}) }), updated_at: new Date(), updated_by: actorName }).where('id', '=', invoiceId).execute();
+    // [2026-12-03 06:30 PM Nguyễn Văn Thủy] MH22 — hoá đơn đã nhập từ PDF / ảnh (AI đọc), nay có XML cơ quan thuế: đối chiếu, lưu chỗ lệch (đóng góp)
+    let doiChieuAi: ReturnType<typeof doiChieuAiXml> | undefined;
+    if (input.xmlBase64 && data.aiScan) { const [cu] = await loadInvoices(trx, tenantId, { id: invoiceId, withLines: true }); if (cu) doiChieuAi = doiChieuAiXml(cu, p); }
+    await trx.updateTable('supplier_invoices').set({ note, data: JSON.stringify({ ...data, gdt: { ...(data.gdt as object | undefined), ...input.gdt }, ...(chuKy ? { chuKy } : {}), ...(kkknt ? { kkknt } : {}), ...(doiChieuAi ? { doiChieuAi } : {}) }), updated_at: new Date(), updated_by: actorName }).where('id', '=', invoiceId).execute();
     // [2026-12-02 Nguyễn Văn Thủy] MH22 — đã có trên phần mềm: cập nhật tình trạng cổng thuế, không còn là "cần xem" ở cầu nối (đóng góp)
     if (gone) return { ...base, status: 'duplicate', message: `${goneNote}: đã cập nhật tình trạng, hoá đơn không còn giá trị sử dụng`, invoiceId, partnerCode, attached };
     return { ...base, status: 'duplicate', message: attached ? `Đã có hoá đơn này, đính thêm ${attached} tệp` : 'Đã có hoá đơn này', invoiceId, partnerCode, attached };

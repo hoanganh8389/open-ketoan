@@ -7,7 +7,6 @@
  *   saveInvoice      thêm / sửa; dòng người dùng chọn mã (matchSource 'manual') → học vào supplier_item_aliases
  *   getInvoice       hoá đơn + gợi ý mã cho dòng chưa nhận diện + phiếu nhập cùng số hoá đơn + kết quả đối soát
  *   invoiceCheck     dùng ở bộ máy phiếu nhập: phiếu có số hoá đơn đã lưu → đối soát, cảnh báo chỗ lệch
- *   scanInvoice      gửi tệp ảnh / PDF sang dịch vụ đọc hoá đơn bên ngoài (INVOICE_AI_URL) → khuôn ParsedInvoice → prepare
  * Nhật ký: JSONL mua hàng (invoice_created / invoice_updated / invoice_cancelled / invoice_imported / invoice_scanned / alias_learned / alias_deleted).
  */
 import { boSungChuKy, chungTuHachToan, kiemTraHoaDon, nguCanhKiem, phanLoaiHoaDon, type ChungTuGan, type PhanLoai, type TrangThaiKiem } from './xu-ly-hoa-don.js';
@@ -70,7 +69,7 @@ export const parsedInvoiceSchema = z.object({
   data: z.record(z.unknown()).optional(),
   lines: z.array(z.object({
     nccSku: z.coerce.string().optional(), nccName: z.coerce.string().default(''), nccUnit: z.coerce.string().optional(), qty: z.number(), price: z.number().optional(),
-    discountAmount: z.number().optional(), amount: z.number().optional(), taxRate: z.number().nullable().optional(), taxAmount: z.number().optional(), isGift: z.boolean().optional(),
+    discountAmount: z.number().optional(), amount: z.number().optional(), taxRate: z.number().nullable().optional(), taxAmount: z.number().optional(), isGift: z.boolean().optional(), kkknt: z.boolean().optional(),
   })).max(2000),
 });
 
@@ -492,41 +491,4 @@ async function invoiceCheckOne(trx: Db, tenantId: string, doc: PDoc, docs: Store
   return [{ level: 'warn', code: 'inv_diff', text: `Lệch hoá đơn NCC ${label}: ${rc.issues.slice(0, 4).join('; ')}${rc.issues.length > 4 ? ` … (+${rc.issues.length - 4})` : ''}` }];
 }
 
-/* ------------------------------------------------------------------ đọc hoá đơn bằng dịch vụ ngoài (AI) */
-
-export const scanConfigured = () => Boolean(process.env.INVOICE_AI_URL);
-
-/**
- * Gửi tệp sang dịch vụ đọc hoá đơn (ChatGPT, Claude… do đơn vị tự dựng / chọn) — địa chỉ INVOICE_AI_URL, khoá INVOICE_AI_KEY (tuỳ chọn).
- * Gửi:  POST { fileName, mime, dataBase64, hint: { partnerCode, partnerName, partnerTaxCode, buyerTaxCode } }
- * Nhận: { invoices: ParsedInvoice[] } (hoặc một ParsedInvoice) — đúng khuôn parsedInvoiceSchema.
- */
-export async function scanInvoice(trx: Db, tenantId: string, actor: string, body: { partnerCode: string; fileName: string; mime: string; dataBase64: string }) {
-  const url = process.env.INVOICE_AI_URL;
-  if (!url) throw Errors.validation('Chưa cấu hình dịch vụ đọc hoá đơn (biến môi trường INVOICE_AI_URL) — dùng Nhập Excel hoặc gõ tay');
-  const partner = await trx.selectFrom('partners').select(['name', 'tax_code']).where('tenant_id', '=', tenantId).where('code', '=', body.partnerCode).executeTakeFirst();
-  const tenant = await trx.selectFrom('tenants').select(['tax_code']).where('id', '=', tenantId).executeTakeFirst();
-  const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), Number(process.env.INVOICE_AI_TIMEOUT_MS ?? 120_000));
-  let res: Response;
-  try {
-    res = await fetch(url, {
-      method: 'POST', signal: ctl.signal,
-      headers: { 'content-type': 'application/json', ...(process.env.INVOICE_AI_KEY ? { authorization: `Bearer ${process.env.INVOICE_AI_KEY}` } : {}) },
-      body: JSON.stringify({ fileName: body.fileName, mime: body.mime, dataBase64: body.dataBase64, hint: { partnerCode: body.partnerCode, partnerName: partner?.name ?? '', partnerTaxCode: partner?.tax_code ?? '', buyerTaxCode: tenant?.tax_code ?? '' } }),
-    });
-  } catch (e) {
-    throw Errors.validation(`Không gọi được dịch vụ đọc hoá đơn: ${(e as Error).name === 'AbortError' ? 'quá thời gian chờ' : (e as Error).message}`);
-  } finally { clearTimeout(timer); }
-  if (!res.ok) throw Errors.validation(`Dịch vụ đọc hoá đơn báo lỗi ${res.status}: ${(await res.text()).slice(0, 300)}`);
-  const raw = (await res.json()) as unknown;
-  const arr = Array.isArray((raw as { invoices?: unknown }).invoices) ? (raw as { invoices: unknown[] }).invoices : Array.isArray(raw) ? raw : [raw];
-  const parsed: ParsedInvoice[] = [];
-  for (const x of arr) {
-    const p = parsedInvoiceSchema.safeParse(x);
-    if (!p.success) throw Errors.validation(`Dịch vụ đọc hoá đơn trả sai khuôn: ${p.error.issues.slice(0, 3).map((i) => `${i.path.join('.')} ${i.message}`).join('; ')}`);
-    parsed.push({ ...p.data, data: { ...(p.data.data ?? {}), fileName: body.fileName } } as ParsedInvoice);
-  }
-  await logEvents(tenantId, [{ event: 'invoice_scanned', docNo: parsed.map((p) => invoiceLabel({ series: p.series ?? '', no: p.no })).join(', '), user: actor, data: { partnerCode: body.partnerCode, fileName: body.fileName, invoices: parsed.length, lines: parsed.reduce((s, p) => s + p.lines.length, 0) } }]);
-  return prepareInvoices(trx, tenantId, body.partnerCode, parsed);
-}
+/* đọc hoá đơn bằng AI: ai/hoa-don-ai.ts (dùng chung cấu hình AI HT21) */

@@ -9,7 +9,8 @@
  *   POST   /api/v1/purchase/invoices/:id/cancel      huỷ (bắt buộc lý do) — chứng từ không xoá
  *   POST   /api/v1/purchase/invoices/prepare         hoá đơn đọc được (Excel / API) → chuẩn hoá + nhận diện + báo trùng (không lưu)
  *   POST   /api/v1/purchase/invoices/import          ghi nhiều hoá đơn (trùng bỏ qua)
- *   GET    /api/v1/purchase/invoices/scan/config     đã cấu hình dịch vụ đọc hoá đơn (AI) chưa
+ *   GET    /api/v1/purchase/invoices/scan/config     đọc hoá đơn bằng AI dùng được chưa (Cấu hình AI HT21)
+ *   POST   /api/v1/purchase/invoices/ai/doc · ai/ghi · ai/gan-tep   đọc PDF / ảnh bằng AI → xem lại → ghi / đính tệp
  *   POST   /api/v1/purchase/invoices/scan            gửi ảnh / PDF sang dịch vụ đọc hoá đơn → xem trước như prepare
  *   POST   /api/v1/purchase/invoices/ingest-xml      nhận hoá đơn điện tử XML kèm tệp gốc (màn MH22, cầu nối)
  *   GET    /api/v1/purchase/invoices/bridge/whoami   khoá API này thuộc đơn vị nào (cầu nối kiểm trước khi đẩy)
@@ -33,7 +34,7 @@ import { idParamSchema, ok } from '../../core/http.js';
 import { listDocs } from './store.js';
 import { listPolicies } from './store.js';
 import {
-  cancelInvoice, deleteAlias, getInvoice, importInvoices, invoiceInputSchema, listAliases, listInvoices, parsedInvoiceSchema, prepareInvoices, saveInvoice, scanConfigured, scanInvoice,
+  cancelInvoice, deleteAlias, getInvoice, importInvoices, invoiceInputSchema, listAliases, listInvoices, parsedInvoiceSchema, prepareInvoices, saveInvoice,
 } from './hoa-don.js';
 import { ingestInvoiceXml, ingestXmlSchema } from './hoa-don-xml.js';
 import { lienQuanHoaDon } from './lien-quan-hoa-don.js';
@@ -42,6 +43,8 @@ import { chuanDanhSach, goiYMst, luuMstNhan, MAX_MST_NHAN, mstNhan } from './mst
 import { logEvents } from './log.js';
 import { danhDauHoaDon, danhDauSchema, docTuyChon, luuTuyChon, tuyChonSchema } from './xu-ly-hoa-don.js';
 import { Errors } from '../../core/errors.js';
+import { docCauHinh, trangThaiKhoa } from './ai/cau-hinh.js';
+import { docHoaDonAi, docHoaDonInput, ganTepHoaDon, ganTepInput, ghiHoaDonAi, ghiHoaDonAiInput } from './ai/hoa-don-ai.js';
 import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/platform/core/actions';
 
 const tags = ['Mua hàng — Hoá đơn NCC'];
@@ -65,7 +68,10 @@ export async function invoiceRoutes(app: FastifyInstance): Promise<void> {
     handler: async (req) => { const a = authOf(req); return ok({ ...(await mstNhan(db, a.tenantId)), suggestions: await goiYMst(db, a.tenantId) }); } });
   r.get('/api/v1/purchase/invoices/bridge/status', { preHandler: read, schema: { tags, summary: 'Tình trạng cầu nối hoá đơn mới nhất theo máy × công ty × kết nối' },
     handler: async (req) => ok(await bridgeStatus(authOf(req).tenantId)) });
-  r.get('/api/v1/purchase/invoices/scan/config', { preHandler: read, schema: { tags, summary: 'Dịch vụ đọc hoá đơn (AI) đã cấu hình chưa' }, handler: async () => ok({ configured: scanConfigured() }) });
+  // [2026-12-03 06:30 PM Nguyễn Văn Thủy] MH22 — đọc hoá đơn bằng AI dùng chung Cấu hình AI (HT21): đã bật + đã đặt khoá thì dùng được (đóng góp)
+  r.get('/api/v1/purchase/invoices/scan/config', { preHandler: read, schema: { tags, summary: 'Đọc hoá đơn bằng AI dùng được chưa (theo Cấu hình AI HT21)' },
+    handler: async (req) => { const a = authOf(req); const cfg = await docCauHinh(db, a.tenantId); const khoa = await trangThaiKhoa(db, a.tenantId, a.actorName);
+      return ok({ configured: cfg.batDat && khoa.set, lyDo: !cfg.batDat ? 'Chưa bật AI ở Hệ thống › Cấu hình AI (HT21)' : !khoa.set ? 'Chưa đặt khoá API ở Hệ thống › Cấu hình AI (HT21)' : '' }); } });
   // [2026-12-02 04:10 PM Nguyễn Văn Thủy] MH22 — truy vết hoá đơn thay thế / điều chỉnh (đóng góp)
   // [2026-12-03 06:30 PM Nguyễn Văn Thủy] MH22 — tuỳ chọn lập chứng từ từ hoá đơn (đóng góp)
   r.get('/api/v1/purchase/invoices/posting-options', { preHandler: read, schema: { tags, summary: 'Tuỳ chọn lập chứng từ từ hoá đơn đầu vào' }, handler: async (req) => ok(await docTuyChon(db, authOf(req).tenantId)) });
@@ -210,13 +216,29 @@ export const hoaDonRoutesMoreWriteActions: AnyActionDef[] = [
     handler: async (ctx, input) => {
       const trx = ctx.data.tx; const a = ctx.legacyAuth; return await sameTx(trx, (trx) => ingestInvoiceXml(trx, a.tenantId, a.actor, a.actorName, input)); },
   }),
+  // [2026-12-03 06:30 PM Nguyễn Văn Thủy] MH22 — đọc PDF / ảnh hoá đơn bằng AI → đề xuất; ghi (tạo NCC nếu cần, đính tệp gốc, lưu bản AI đọc); đính tệp vào hoá đơn đã có (đóng góp)
   defineAction({
-    id: 'mua-hang.invoice.scan', title: 'Đọc ảnh / PDF hoá đơn bằng dịch vụ ngoài (AI) → xem trước', tags,
+    id: 'mua-hang.invoice.ai-doc', title: 'Đọc PDF / ảnh hoá đơn đầu vào bằng AI → đề xuất (chưa ghi)', tags,
     permission: 'documents:write', effect: 'write', sideEffects: ['external'], idempotency: 'natural',
-    input: z.object({ partnerCode: z.string().min(1), fileName: z.string().min(1).max(200), mime: z.string().max(120).default(''), dataBase64: z.string().min(1) }), output: anyOut,
-    expose: { http: { method: 'POST', path: '/api/v1/purchase/invoices/scan', bodyLimit: 30 * 1024 * 1024 }, mcp: false, ai: 'deny' },
+    input: docHoaDonInput, output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/invoices/ai/doc', bodyLimit: 30 * 1024 * 1024 }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'invoice' },
-    handler: async (ctx, input) => {
-      const trx = ctx.data.tx; const a = ctx.legacyAuth; return await scanInvoice(trx, a.tenantId, a.actorName, input); },
+    handler: async (ctx, input) => { const a = ctx.legacyAuth; return docHoaDonAi(ctx.data.tx, a.tenantId, { id: a.actor, name: a.actorName }, input); },
+  }),
+  defineAction({
+    id: 'mua-hang.invoice.ai-ghi', title: 'Ghi hoá đơn đầu vào AI đọc (sau khi xem lại): tạo NCC nếu cần, đính tệp gốc', tags,
+    permission: 'documents:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    input: ghiHoaDonAiInput, output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/invoices/ai/ghi', bodyLimit: 30 * 1024 * 1024 }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'invoice' },
+    handler: async (ctx, input) => { const a = ctx.legacyAuth; return sameTx(ctx.data.tx, (trx) => ghiHoaDonAi(trx, a.tenantId, { id: a.actor, name: a.actorName }, input)); },
+  }),
+  defineAction({
+    id: 'mua-hang.invoice.ai-gan-tep', title: 'Đính tệp PDF / ảnh vào hoá đơn đầu vào đã có', tags,
+    permission: 'documents:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    input: ganTepInput, output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/invoices/ai/gan-tep', bodyLimit: 30 * 1024 * 1024 }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'invoice' },
+    handler: async (ctx, input) => { const a = ctx.legacyAuth; return sameTx(ctx.data.tx, (trx) => ganTepHoaDon(trx, a.tenantId, { id: a.actor, name: a.actorName }, input)); },
   }),
 ];

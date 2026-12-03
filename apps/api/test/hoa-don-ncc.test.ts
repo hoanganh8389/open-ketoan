@@ -195,10 +195,13 @@ describe('Hoá đơn NCC qua API', () => {
     expect(r.body.data[0].duplicateOf).toBeUndefined();
   });
 
-  it('quét AI khi chưa cấu hình dịch vụ: báo rõ, không lỗi máy chủ', async () => {
-    expect((await call(t, 'GET', '/api/v1/purchase/invoices/scan/config')).body.data.configured).toBe(false);
-    const r = await call(t, 'POST', '/api/v1/purchase/invoices/scan', { partnerCode: NCC, fileName: 'hd.pdf', mime: 'application/pdf', dataBase64: 'JVBERi0=' });
+  // [2026-12-03 06:30 PM Nguyễn Văn Thủy] MH22 — đọc hoá đơn bằng AI dùng Cấu hình AI (HT21): chưa bật → báo rõ cách gỡ (đóng góp)
+  it('đọc hoá đơn bằng AI khi chưa bật Cấu hình AI: báo rõ, không lỗi máy chủ', async () => {
+    const c = (await call(t, 'GET', '/api/v1/purchase/invoices/scan/config')).body.data;
+    expect(c.configured).toBe(false);
+    expect(c.lyDo).toMatch(/HT21/);
+    const r = await call(t, 'POST', '/api/v1/purchase/invoices/ai/doc', { ten: 'hd.pdf', mime: 'application/pdf', base64: 'JVBERi0=' });
     expect(r.status).toBe(400);
-    expect(JSON.stringify(r.body)).toContain('INVOICE_AI_URL');
+    expect(JSON.stringify(r.body)).toContain('HT21');
   });
 });

@@ -11,7 +11,7 @@ export const STATE_LABEL: Record<InvoiceState, [string, string, string]> = {
   khop: ['Khớp phiếu nhập', 'badge-ok', 'Từng dòng khớp phiếu nhập'],
   da_huy: ['Đã huỷ', 'badge-gray', 'Hoá đơn đã huỷ'],
 };
-export const SOURCE_LABEL: Record<SupplierInvoice['source'], string> = { manual: 'Gõ tay', excel: 'Excel', ai: 'Quét AI', api: 'API' };
+export const SOURCE_LABEL: Record<SupplierInvoice['source'], string> = { manual: 'Nhập thủ công', excel: 'Excel', ai: 'AI đọc PDF / ảnh', api: 'Cơ quan thuế / XML' };
 export const MATCH_LABEL: Record<InvoiceLine['matchSource'], string> = { alias: 'Đã học', declared: 'Khai mặt hàng NCC', own_sku: 'NCC ghi mã mình', manual: 'Chọn tay', none: 'Chưa nhận diện' };
 
 // [2026-12-03 06:30 PM Nguyễn Văn Thủy] MH22 — xử lý hoá đơn đầu vào: kiểm tra hợp lệ, phân loại, chứng từ hạch toán, tuỳ chọn lập chứng từ (đóng góp)
@@ -33,6 +33,17 @@ export interface InvoiceRow extends Omit<SupplierInvoice, 'lines'> {
   pdf?: InvoiceFileRef; xml?: InvoiceFileRef; viewHtml?: InvoiceFileRef;
   kiemTra: TrangThaiKiem; loiKiem: string[]; phanLoai: PhanLoai; chungTu: ChungTuGan[]; hachToan: { by: string; at: string } | null; daLap: boolean;
 }
+export interface HoaDonAiDoc {
+  parsed: ParsedInvoice; nguoiBan: { ten: string; mst: string; diaChi: string }; nguoiMua: { ten: string; mst: string };
+  maCqt: string; tienTe: string; hinhThucTt: string; doTinCay: 'cao' | 'trung_binh' | 'thap'; ghiChu: string[]; kkknt: number[];
+  chietKhau: { ten: string; tien: number; thueSuat: number | null }[];
+}
+export interface DeXuatHoaDonAi {
+  doc: HoaDonAiDoc; ncc: { code: string; name: string } | null; nccUngVien: { code: string; name: string }[];
+  daCo: { id: string; label: string; total: number; source: string; partnerCode: string; lech: string[] } | null;
+  nguoiMuaSai: string | null; prepared: Prepared;
+}
+export interface KetQuaDocAi { ref: string; bam: string; tuBoNho: boolean; moHinh: string; hoaDon: DeXuatHoaDonAi[] }
 export interface InvoiceFileRef { id: string; kind: string; fileName: string; mime: string; size: number }
 export interface InvoiceDetail { invoice: SupplierInvoice; receipts: { id: string; docNo: string; status: string; docDate: string; total: number }[]; reconcile: ReconcileResult | null; kiemTra: { trangThai: TrangThaiKiem; nhom: NhomKiem[]; loi: string[] }; chungTu: ChungTuGan[]; phanLoai: { phanLoai: PhanLoai; tuChon: boolean } }
 export type Prepared = Omit<SupplierInvoice, 'source' | 'status' | 'note'> & { duplicateOf?: string; warnings: string[] };
@@ -51,8 +62,12 @@ export const invoiceApi = {
   cancel: (id: string, reason: string) => api.post(`${P}/invoices/${id}/cancel`, { reason }),
   prepare: (partnerCode: string, invoices: ParsedInvoice[]) => api.post<Prepared[]>(`${P}/invoices/prepare`, { partnerCode, invoices }),
   import: (invoices: InvoiceInput[]) => api.post<{ saved: { id: string; label: string }[]; skipped: { label: string; reason: string }[] }>(`${P}/invoices/import`, { invoices: invoices.map(clean) }),
-  scanConfig: () => api.get<{ configured: boolean }>(`${P}/invoices/scan/config`),
-  scan: (b: { partnerCode: string; fileName: string; mime: string; dataBase64: string }) => api.post<Prepared[]>(`${P}/invoices/scan`, b),
+  scanConfig: () => api.get<{ configured: boolean; lyDo: string }>(`${P}/invoices/scan/config`),
+  // [2026-12-03 06:30 PM Nguyễn Văn Thủy] MH22 — đọc PDF / ảnh hoá đơn bằng AI (Cấu hình AI HT21) → xem lại → ghi / đính tệp (đóng góp)
+  aiDoc: (b: { ten: string; mime: string; base64: string; lamLai?: boolean }) => api.post<KetQuaDocAi>(`${P}/invoices/ai/doc`, b),
+  aiGhi: (b: { ref: string; bam: string; invoice: InvoiceInput; nccMoi: { ten: string; mst: string; diaChi: string } | null; tep: { ten: string; mime: string; base64: string }; banAiDoc: Record<string, unknown>; suaLai: { truong: string; aiDoc: string; dungLa: string }[] }) =>
+    api.post<{ id: string; label: string; partnerCode: string; nccMoi: boolean }>(`${P}/invoices/ai/ghi`, b),
+  aiGanTep: (b: { invoiceId: string; ref: string; tep: { ten: string; mime: string; base64: string } }) => api.post<{ id: string; label: string }>(`${P}/invoices/ai/gan-tep`, b),
   ingestXml: (b: { fileName: string; xmlBase64: string; files: { fileName: string; mime: string; kind: 'hoa_don' | 'khac'; dataBase64: string }[] }) => api.post<IngestResult>(`${P}/invoices/ingest-xml`, b),
   aliases: (partnerCode?: string) => api.get<(ItemAlias & { productName: string })[]>(`${P}/invoice-aliases`, { partnerCode }),
   deleteAlias: (id: string) => api.delete(`${P}/invoice-aliases/${id}`),
