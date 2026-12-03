@@ -46,4 +46,4 @@ Chỉ sửa màn BH18 (module `pos`, giao diện). Không đổi Core, không đ
 | Chương trình áp từ ngày mai (chưa chạy), Sửa rồi Duyệt | Giữ ngày áp cũ (ngày mai); trạng thái Sắp chạy |
 | Máy bán → Chính sách bán hàng | Tên / mô tả mới ngay sau khi duyệt |
 
-Test tự động: `apps/api/test/nt-bh-081-sua-khuyen-mai-ap-ngay.test.ts` (ngày áp khi sửa, trạng thái + tên theo bản đang chạy, ca TGS_1226_01).
+Test tự động (thêm ở PR code): apps/api/test/nt-bh-081-sua-khuyen-mai-ap-ngay.test.ts (ngày áp khi sửa, trạng thái + tên theo bản đang chạy, ca TGS_1226_01).
