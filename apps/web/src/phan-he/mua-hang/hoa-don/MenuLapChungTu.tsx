@@ -1,7 +1,7 @@
 // [2026-12-03 06:30 PM Nguyễn Văn Thủy] MH22 — nút "Lập chứng từ ▾" của một hoá đơn: việc chính theo phân loại (mua hàng / dịch vụ), đã lập thì "Xem" (đóng góp)
 import { useQuery } from '@tanstack/react-query';
 import { NutMenu, type MucMenu } from '@/components/NutMenu';
-import { invoiceApi, type InvoiceRow } from './api';
+import { LOAI_CHUNG_TU, invoiceApi, type InvoiceRow } from './api';
 
 export type ViecHoaDon = 'mua-hang' | 'dich_vu' | 'chi' | 'unc' | 'danh-dau' | 'bo-danh-dau' | 'doi-dich-vu' | 'doi-hang' | 'xem' | 'xem-chung-tu' | 'lien-quan' | 'sua';
 
@@ -25,7 +25,17 @@ export function MenuLapChungTu({ row, onViec, primary }: { row: InvoiceRow; onVi
     dv ? { key: 'doi-hang', label: 'Chuyển thành hoá đơn mua hàng', onClick: go('doi-hang') } : { key: 'doi-dich-vu', label: 'Chuyển thành hoá đơn mua dịch vụ', onClick: go('doi-dich-vu') },
     { key: 'sua', label: 'Sửa hoá đơn / chọn mã hàng', onClick: go('sua') },
   ];
-  if (row.daLap) return <NutMenu className={cls} label="Xem" onClick={go('xem')} items={items} title="Xem chứng từ đã lập từ hoá đơn này" />;
+  // [2026-12-04 03:00 PM Nguyễn Văn Thủy] MH22 — đã lập: nút xanh ghi số chứng từ (thay hai cột Lập chứng từ / Chứng từ hạch toán), menu mở từng chứng từ (đóng góp)
+  if (row.daLap) {
+    const so = [...row.receipts.map((x) => x.docNo || '(nháp)'), ...row.chungTu.map((x) => x.docNo)];
+    const moTung: MucMenu[] = [
+      ...row.receipts.map((x) => ({ key: `p${x.id}`, label: `Mở phiếu nhập ${x.docNo || '(nháp)'}`, onClick: () => onViec('xem', { ...row, receipts: [x], chungTu: [] }) })),
+      ...row.chungTu.map((x) => ({ key: `c${x.id}`, label: `Mở ${LOAI_CHUNG_TU[x.docType] ?? 'chứng từ'} ${x.docNo}`, onClick: () => onViec('xem-chung-tu', { ...row, receipts: [], chungTu: [x] }) })),
+    ];
+    return <NutMenu className={`${cls} nut-da-lap`} label={<>✓ {so.length ? `${so[0]}${so.length > 1 ? ` +${so.length - 1}` : ''}` : 'Đã hạch toán'}</>} onClick={go('xem')}
+      items={[...moTung, ...items.map((m, k) => (k === 0 && moTung.length ? { ...m, tach: true } : m))]}
+      title={so.length ? `Đã lập: ${so.join(', ')} — bấm để mở` : `Đã đánh dấu hạch toán${row.hachToan ? ` bởi ${row.hachToan.by}` : ''}`} />;
+  }
   const chu: Record<string, string> = { 'mua-hang': 'Lập chứng từ mua hàng', dich_vu: 'Lập chứng từ mua dịch vụ', chi: 'Lập phiếu chi', unc: 'Lập uỷ nhiệm chi' };
   return <NutMenu className={cls} label={chu[chinh]} onClick={go(chinh)} items={items.filter((m) => m.key !== chinh)} />;
 }

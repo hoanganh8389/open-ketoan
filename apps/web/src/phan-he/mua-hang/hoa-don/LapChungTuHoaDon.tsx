@@ -83,7 +83,6 @@ export function TuyChonLapChungTuHop({ onClose, onDone, nutDongY = 'Đồng ý' 
     setErr(''); setBusy(true);
     try { const kq = f ? await invoiceApi.luuTuyChon(v) : v; await qc.invalidateQueries({ queryKey: ['mua-hang', 'invoice-posting-options'] }); if (onDone) onDone(kq); else onClose(); } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
   };
-  const the = (t: string) => <button type="button" className="btn btn-xs" onClick={() => set({ dienGiai: `${v.dienGiai} ${t}`.trim() })}>{t}</button>;
   return (
     <Modal title="Tuỳ chọn lập chứng từ" onClose={onClose} footer={<>
       <button className="btn btn-primary" disabled={busy || q.isLoading} onClick={() => void luu()}>{busy ? 'Đang lưu…' : nutDongY}</button>
@@ -92,12 +91,12 @@ export function TuyChonLapChungTuHop({ onClose, onDone, nutDongY = 'Đồng ý' 
       <div className="full tc-lap">
         {q.isLoading ? <Loading /> : <>
           {err && <div className="alert alert-bad">{err}</div>}
-          <section><h4>Cách lấy tên mặt hàng khi lập chứng từ (mua hàng, mua dịch vụ)</h4>{r('tenDong', 'hoa_don', 'Lấy theo tên hàng trên hoá đơn')}{r('tenDong', 'danh_muc', 'Lấy theo tên hàng trên danh mục hàng hoá')}</section>
-          <section><h4>Hạch toán</h4>
-            <div className="tc-hang"><span className="muted">Cộng gộp mặt hàng trên một hoá đơn</span>{r('gopDong', 'tung_dong', 'Hạch toán từng dòng chi tiết')}{r('gopDong', 'tong', 'Hạch toán tổng tiền hàng (mua hàng: gộp dòng cùng mã, giá, thuế; dịch vụ: gộp theo thuế suất)')}</div>
-            <div className="tc-hang"><span className="muted">Lập hàng loạt</span>{r('gopHoaDon', 'tach', 'Mỗi hoá đơn thành 1 chứng từ')}{r('gopHoaDon', 'gop', 'Gộp các hoá đơn vào 1 chứng từ')}</div>
-          </section>
-          <section><h4>Tiền thuế GTGT</h4>{r('thue', 'khau_tru', 'Được hạch toán vào số thuế được khấu trừ')}{r('thue', 'vao_chi_phi', 'Hạch toán vào chi phí, giá trị hàng nhập kho')}</section>
+          {/* [2026-12-04 03:00 PM Nguyễn Văn Thủy] MH22 — góp ý kế toán: mỗi nhóm lựa chọn nằm trên một dòng, thống nhất; bỏ dòng Chèn và dòng ví dụ (đóng góp) */}
+          <section><h4>Cách lấy tên mặt hàng khi lập chứng từ</h4><div className="tc-hang">{r('tenDong', 'hoa_don', 'Theo tên hàng trên hoá đơn')}{r('tenDong', 'danh_muc', 'Theo tên hàng trên danh mục')}</div></section>
+          <section><h4 title="Mua hàng: gộp các dòng cùng mã, giá, thuế. Mua dịch vụ: gộp theo thuế suất">Cộng gộp mặt hàng trên một hoá đơn</h4><div className="tc-hang">{r('gopDong', 'tung_dong', 'Hạch toán từng dòng chi tiết')}{r('gopDong', 'tong', 'Hạch toán tổng tiền hàng')}</div></section>
+          <section><h4>Lập hàng loạt</h4><div className="tc-hang">{r('gopHoaDon', 'tach', 'Mỗi hoá đơn thành 1 chứng từ')}{r('gopHoaDon', 'gop', 'Gộp các hoá đơn vào 1 chứng từ')}</div></section>
+          <section><h4>Tiền thuế GTGT</h4><div className="tc-hang">{r('thue', 'khau_tru', 'Vào số thuế được khấu trừ')}{r('thue', 'vao_chi_phi', 'Vào chi phí, giá trị hàng nhập kho')}</div></section>
+          <section><h4>Phương thức thanh toán</h4><div className="tc-hang">{r('thanhToan', 'chua', 'Chưa thanh toán')}{r('thanhToan', 'tien_mat', 'Tiền mặt (phiếu chi)')}{r('thanhToan', 'chuyen_khoan', 'Chuyển khoản (uỷ nhiệm chi)')}</div></section>
           <section><h4>Tài khoản mặc định</h4>
             <div className="tc-tk">
               <label>TK chi phí<input className="input mono" value={v.tkChiPhi} onChange={(e) => set({ tkChiPhi: e.target.value.trim() })} /></label>
@@ -105,11 +104,8 @@ export function TuyChonLapChungTuHop({ onClose, onDone, nutDongY = 'Đồng ý' 
               <label>TK thuế GTGT<input className="input mono" value={v.tkThue} onChange={(e) => set({ tkThue: e.target.value.trim() })} /></label>
             </div>
           </section>
-          <section><h4>Thanh toán mặc định (nút Lập chứng từ)</h4>{r('thanhToan', 'chua', 'Chưa thanh toán (ghi nợ 331)')}{r('thanhToan', 'tien_mat', 'Tiền mặt (phiếu chi)')}{r('thanhToan', 'chuyen_khoan', 'Chuyển khoản (uỷ nhiệm chi)')}</section>
-          <section><h4>Diễn giải</h4>
-            <input className="input" value={v.dienGiai} onChange={(e) => set({ dienGiai: e.target.value })} />
-            <div className="row" style={{ gap: 4, marginTop: 4, flexWrap: 'wrap' }}><span className="muted" style={{ fontSize: 12 }}>Chèn:</span>{the('[Tên dịch vụ]')}{the('[Tên NCC]')}{the('[Số hoá đơn]')}{the('[Ngày hoá đơn]')}</div>
-            <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>Ví dụ: Phí dịch vụ quảng cáo của Công ty TNHH ABC theo hoá đơn số 1234</div>
+          <section><h4 title="Gõ các thẻ [Tên dịch vụ] [Tên NCC] [Số hoá đơn] [Ngày hoá đơn] — phần mềm thay bằng thông tin của hoá đơn">Diễn giải</h4>
+            <input className="input" value={v.dienGiai} onChange={(e) => set({ dienGiai: e.target.value })} title="Thẻ dùng được: [Tên dịch vụ] [Tên NCC] [Số hoá đơn] [Ngày hoá đơn]" />
           </section>
           <label className="tc-radio" style={{ marginTop: 6 }}><input type="checkbox" checked={v.hoiLai} onChange={(e) => set({ hoiLai: e.target.checked })} /> Hỏi lại mỗi khi lập chứng từ</label>
         </>}

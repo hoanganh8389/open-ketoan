@@ -74,8 +74,11 @@
 .tc-lap section { border-bottom: 1px solid var(--line-soft, #eee); padding: 8px 0; display: flex; flex-direction: column; gap: 4px; }
 .tc-lap h4 { margin: 0 0 2px; font-size: 13px; }
 .tc-radio { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; cursor: pointer; }
-.tc-hang { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
-.tc-hang > .muted { width: 190px; font-size: 12.5px; }
+.tc-hang { display: flex; gap: 8px 28px; flex-wrap: wrap; align-items: center; }
+.tc-lap h4[title] { cursor: help; text-decoration: underline dotted var(--ink-400, #9aa1ab); text-underline-offset: 3px; }
+/* Cột Chức năng: hoá đơn đã lập chứng từ — nút xanh lá ghi số chứng từ */
+.nut-da-lap.btn { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); background: var(--ok-bg, #ecfdf3); font-weight: 600; }
+.nut-da-lap.btn:hover:not(:disabled) { background: color-mix(in srgb, var(--ok-bg, #ecfdf3) 70%, var(--ok) 12%); }
 .tc-tk { display: flex; gap: 12px; flex-wrap: wrap; }
 .tc-tk label { display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; color: var(--ink-500); }
 .tc-tk .input { width: 120px; }

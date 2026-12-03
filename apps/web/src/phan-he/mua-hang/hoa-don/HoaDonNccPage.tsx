@@ -130,7 +130,8 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
   const columns: Column<InvoiceRow>[] = [
     { key: 'kiemTra', header: 'Kiểm tra', width: 105, value: (r) => KIEM_LABEL[r.kiemTra][0],
       render: (r) => <span className={`badge ${KIEM_LABEL[r.kiemTra][1]}`} title={r.loiKiem.length ? r.loiKiem.join('\n') : 'Mở hoá đơn để xem kết quả kiểm tra'}>{KIEM_LABEL[r.kiemTra][0]}</span> },
-    { key: 'mauKh', header: 'Mẫu số - Ký hiệu', type: 'code', width: 120, value: (r) => [r.form, r.series].filter(Boolean).join(' - ') },
+    // [2026-12-04 03:00 PM Nguyễn Văn Thủy] MH22 — góp ý kế toán: mặc định ít cột (Kiểm tra · Ngày · Số · NCC · MST · tiền · Trạng thái HĐ · Chức năng); đã lập / chứng từ thể hiện ở cột Chức năng (đóng góp)
+    { key: 'mauKh', header: 'Mẫu số - Ký hiệu', type: 'code', width: 120, hidden: true, value: (r) => [r.form, r.series].filter(Boolean).join(' - ') },
     { key: 'date', header: 'Ngày HĐ', width: 92, value: (r) => dmy(r.date) },
     { key: 'no', header: 'Số HĐ', type: 'code', width: 100, value: (r) => invoiceNoShown(r.no), render: (r) => <button type="button" className="hd-so-link" title="Xem chi tiết hoá đơn" onClick={() => setChiTiet(r.id!)}>{invoiceNoShown(r.no)}</button> },
     ...(embedded ? [] : [
@@ -141,19 +142,19 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
     { key: 'totalBeforeTax', header: 'Tiền hàng', type: 'money', width: 120, sum: true },
     { key: 'totalTax', header: 'Thuế GTGT', type: 'money', width: 110, sum: true },
     { key: 'total', header: 'Tổng thanh toán', type: 'money', width: 130, sum: true },
-    { key: 'phanLoai', header: 'Phân loại', width: 105, value: (r) => PHAN_LOAI_LABEL[r.phanLoai] },
+    { key: 'phanLoai', header: 'Phân loại', width: 105, hidden: true, value: (r) => PHAN_LOAI_LABEL[r.phanLoai] },
     { key: 'trangThaiHd', header: 'Trạng thái HĐ', width: 125, value: trangThaiHd,
       render: (r) => { const t = Number(gdtOf(r).tthai); const lq = relatedOf(r)?.no || t === 4 || t === 5;
         return lq ? <button type="button" className="hd-so-link" title="Xem chuỗi hoá đơn gốc → thay thế / điều chỉnh" onClick={() => setLienQuan(r.id!)}>{trangThaiHd(r)}</button> : <span className={khongDung(r) ? 'muted' : ''}>{trangThaiHd(r)}</span>; } },
-    { key: 'daLap', header: 'Lập chứng từ', width: 105, value: (r) => (khongDung(r) ? 'Không lập' : r.daLap ? 'Đã lập' : 'Chưa lập'),
+    { key: 'daLap', header: 'Lập chứng từ', width: 105, hidden: true, value: (r) => (khongDung(r) ? 'Không lập' : r.daLap ? 'Đã lập' : 'Chưa lập'),
       render: (r) => (khongDung(r) ? <span className="muted">Không lập</span> : <span className={`badge ${r.daLap ? 'badge-ok' : 'badge-info'}`}>{r.daLap ? 'Đã lập' : 'Chưa lập'}</span>) },
-    { key: 'chungTu', header: 'Chứng từ hạch toán', width: 170, value: (r) => [...r.receipts.map((x) => x.docNo), ...r.chungTu.map((x) => x.docNo), r.hachToan ? 'Đã đánh dấu' : ''].filter(Boolean).join(', '),
+    { key: 'chungTu', header: 'Chứng từ hạch toán', width: 170, hidden: true, value: (r) => [...r.receipts.map((x) => x.docNo), ...r.chungTu.map((x) => x.docNo), r.hachToan ? 'Đã đánh dấu' : ''].filter(Boolean).join(', '),
       render: (r) => <span className="hd-ct-links">
         {r.receipts.map((x) => <a key={x.id} href={`/mua-hang/chung-tu?mo=${encodeURIComponent(x.id)}`} title={`Phiếu nhập · ${dmy(x.docDate)}`}>{x.docNo || '(nháp)'}</a>)}
         {r.chungTu.map((x) => <button key={x.id} type="button" className="hd-so-link" title={`${LOAI_CHUNG_TU[x.docType] ?? x.docType} · ${dmy(x.docDate)}`} onClick={() => setXemCt(x.id)}>{x.docNo}</button>)}
         {r.hachToan && !r.receipts.length && !r.chungTu.length && <span className="muted" title={`Đánh dấu bởi ${r.hachToan.by}`}>Đã đánh dấu</span>}
       </span> },
-    { key: 'chucNang', header: 'Chức năng', width: 235, value: () => '', render: (r) => <MenuLapChungTu row={r} onViec={viec} /> },
+    { key: 'chucNang', header: 'Chức năng', width: 235, value: (r) => (khongDung(r) ? 'Không hạch toán' : r.daLap ? `Đã lập ${[...r.receipts.map((x) => x.docNo), ...r.chungTu.map((x) => x.docNo)].filter(Boolean).join(', ') || '(đánh dấu)'}` : 'Chưa lập'), render: (r) => <MenuLapChungTu row={r} onViec={viec} /> },
     // Cột phụ: bật ở nút Cột.
     { key: 'buyerTaxCode', header: 'MST người mua', type: 'code', width: 130, hidden: true },
     { key: 'gdtStatus', header: 'Trên cổng thuế', width: 105, hidden: true, value: (r) => gdtStatusOf(r)?.label ?? '' },
@@ -212,7 +213,7 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
         {bao && <div className="alert alert-warn" style={{ margin: '6px 0' }}>{bao}</div>}
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : (
-          <DataGrid storageKey="mh-xu-ly-hoa-don-1" exportName="xu-ly-hoa-don-dau-vao" exportRef={exportRef} rows={rows} rowKey={(r) => r.id!} columns={columns}
+          <DataGrid storageKey="mh-xu-ly-hoa-don-2" exportName="xu-ly-hoa-don-dau-vao" exportRef={exportRef} rows={rows} rowKey={(r) => r.id!} columns={columns}
             onRowClick={(r) => setChon(r.id!)} onRowDoubleClick={(r) => setChiTiet(r.id!)}
             emptyText={loc === 'chua_lap' && all.length ? 'Mọi hoá đơn trong kỳ đã lập chứng từ.' : 'Chưa có hoá đơn trong kỳ — bấm Lấy hoá đơn'} />
         )}
