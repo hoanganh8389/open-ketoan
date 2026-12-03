@@ -1,3 +1,4 @@
+-- [2026-12-03 09:05 AM Johnny Chu - Chu Hoàng Anh] NT-BH-042 — duyệt migration 0185 hai lý do chênh lệch két máy bán (giao quyền: Võ Hoàng đóng dấu thay)
 -- [2026-11-25 11:30 PM Võ Hoàng] NT-BH-042 — C2: hai lý do phiếu kế toán chênh lệch két máy bán cho đơn vị đang có; không đè lý do đơn vị đã khai (đóng góp)
 -- =============================================================================
 -- 0185 Lý do chênh lệch két máy bán (docs/nghiem-thu/ban-hang/NT-BH-042-lech-ket-quy-tac-hach-toan.md, C2).

@@ -1,3 +1,4 @@
+-- [2026-12-03 09:05 AM Johnny Chu - Chu Hoàng Anh] NGHIEM-THU — duyệt migration 0186 ba khung nhìn đọc báo cáo bán hàng máy POS (NT-BH-043) (giao quyền: Võ Hoàng đóng dấu thay)
 -- [2026-11-25 11:55 PM Võ Hoàng] NGHIEM-THU — NT-BH-043 §3b: ba khung nhìn đọc cho báo cáo bán hàng máy POS — nhóm hàng, lô / hạn dùng theo chứng từ, đơn giá vốn bình quân tháng (Nguyễn Văn Thủy rà) (đóng góp)
 -- =============================================================================
 -- 0186 Khung nhìn đọc cho báo cáo bán hàng máy POS (phiếu NT-BH-043 §3b, chốt 25/11 Q1, Q5).

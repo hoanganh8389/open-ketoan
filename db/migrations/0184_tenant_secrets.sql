@@ -1,3 +1,4 @@
+-- [2026-12-03 09:05 AM Johnny Chu - Chu Hoàng Anh] FLOW — duyệt migration 0184 platform.secrets (khoá dữ liệu mỗi đơn vị + bí mật mã hoá) (giao quyền: Võ Hoàng đóng dấu thay)
 -- [2026-11-25 08:55 PM Võ Hoàng] FLOW — platform.secrets (BIZCITY-SECRETS-v1 §4): bảng tenant_secret_keys (khoá dữ liệu mỗi đơn vị, mã bằng khoá gốc) + tenant_secrets (bí mật mã hoá AES-256-GCM, không có cột bản rõ), RLS theo đơn vị (đóng góp)
 -- =============================================================================
 -- 0184 Bí mật mã hoá theo đơn vị cho module (platform.secrets, docs/contracts/BIZCITY-SECRETS-v1.md).
