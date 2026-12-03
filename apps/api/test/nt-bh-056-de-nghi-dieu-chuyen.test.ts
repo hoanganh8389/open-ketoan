@@ -54,8 +54,11 @@ describe.skipIf(!HAS)('NT-BH-056 — KHO04 Đề nghị điều chuyển', () =>
     await db.transaction().execute(async (trx) => { await sql`SET LOCAL ROLE NONE`.execute(trx); await syncBundled('test:nt-bh-056', trx as never); });
     app = await buildApp();
     for (const b of [{ code: 'CH02', name: 'Cửa hàng 02' }, { code: 'CH03', name: 'Cửa hàng 03' }, { code: 'HN01', name: 'Hà Nội 01' }]) expect((await call(ctx, 'POST', '/api/v1/branches', b)).status).toBe(201);
-    await sql`UPDATE branches SET parent_id = (SELECT id FROM branches WHERE tenant_id = ${tenantId} AND code = 'CN01'), level = 'shop'
+    // [2026-12-02 05:18 PM Võ Hoàng] NGHIEM-THU — NT-BH-080: cấp trên theo cơ cấu DM16 (unit_parent_id); parent_id (kho tổng mua hàng) cố ý lệch — chỉ CH02 có (đóng góp)
+    await sql`UPDATE branches SET unit_parent_id = (SELECT id FROM branches WHERE tenant_id = ${tenantId} AND code = 'CN01'), level = 'shop'
                WHERE tenant_id = ${tenantId} AND code IN ('CH02', 'CH03')`.execute(db);
+    await sql`UPDATE branches SET parent_id = (SELECT id FROM branches WHERE tenant_id = ${tenantId} AND code = 'CN01')
+               WHERE tenant_id = ${tenantId} AND code = 'CH02'`.execute(db);
     expect((await call(ctx, 'PUT', '/api/v1/products', { products: [{ sku: SKU, name: 'Sữa 01', unit: 'Hộp' }] })).status).toBeLessThan(300);
     expect((await call(ctx, 'PUT', `/api/v1/products/${SKU}`, { taxOutCode: 'KCT' })).status).toBe(200);
     for (const [code, branchCode, name] of [['CN01-KT', 'CN01', 'Kho tổng CN01'], ['CH02-K1', 'CH02', 'Kho bán CH02'], ['CH03-K1', 'CH03', 'Kho bán CH03'], ['HN01-K1', 'HN01', 'Kho HN01']] as const) {
@@ -76,7 +79,10 @@ describe.skipIf(!HAS)('NT-BH-056 — KHO04 Đề nghị điều chuyển', () =>
     tn = { ...ctx, token: res.json().data.token };
   });
 
-  it('ca 1: danh mục — chi nhánh nhận = cấp trên CN01 (đầu) + cùng cấp CH03; kho xuất mặc định CH02-K1', async () => {
+  it('ca 1: danh mục — chi nhánh nhận = cấp trên CN01 (đầu) + cùng cấp CH03 theo cơ cấu DM16 dù parent_id lệch (NT-BH-080); kho xuất mặc định CH02-K1', async () => {
+    const view = (await sql<{ code: string; parent_code: string | null; unit_parent_code: string | null }>`
+      SELECT code, parent_code, unit_parent_code FROM bizcity_read.branches WHERE tenant_id = ${tenantId} AND code IN ('CH02', 'CH03') ORDER BY code`.execute(db)).rows;
+    expect(view).toEqual([{ code: 'CH02', parent_code: 'CN01', unit_parent_code: 'CN01' }, { code: 'CH03', parent_code: null, unit_parent_code: 'CN01' }]);
     const d = ok<{ warehouseCode: string; receiveBranches: { code: string; isParent: boolean }[]; canApprove: boolean }>(await req(tn, 'GET', `${M}/danh-muc?branchCode=CH02`));
     expect(d.warehouseCode).toBe('CH02-K1');
     expect(d.receiveBranches.map((b) => [b.code, b.isParent])).toEqual([['CN01', true], ['CH03', false]]);

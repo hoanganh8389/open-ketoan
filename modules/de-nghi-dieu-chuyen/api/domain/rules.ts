@@ -73,6 +73,12 @@ export function checkLines(input: readonly LineIn[], names: ReadonlyMap<string, 
   return { lines, findings, totalItems: lines.length, totalQty: round4(lines.reduce((s, l) => s + l.qty, 0)) };
 }
 
+// [2026-12-02 05:18 PM Võ Hoàng] NGHIEM-THU — NT-BH-080: cấp trên lấy theo cơ cấu tổ chức DM16 (unit_parent_code), không theo kho tổng mua hàng (parent_code) (đóng góp)
+/** Một dòng bizcity_read.branches → chi nhánh của luật: cấp trên = đơn vị cha theo cơ cấu tổ chức DM16 (`unit_parent_code`, 0199). */
+export function branchFromRead(r: { code: string; name: string; unit_parent_code: string | null; is_active: boolean | null }) {
+  return { code: r.code, name: r.name, parentCode: r.unit_parent_code, active: r.is_active !== false };
+}
+
 /** Chi nhánh nhận được chọn: cùng chi nhánh cha (anh em) + chính chi nhánh cha; bỏ chi nhánh đang lập. Không có cha → các chi nhánh gốc khác. */
 export function receiveCandidates(branch: string, all: readonly { code: string; name: string; parentCode: string | null; active: boolean }[]) {
   const me = all.find((b) => b.code === branch);
