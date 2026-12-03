@@ -116,3 +116,9 @@ export { LibraryPicker, type LibraryPickerProps, type LibraryRow, type LibraryIt
 export { Steps, stepState, type StepsProps } from './steps';
 // [2026-11-29 04:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-066: khung form trong trang dùng chung BH18 / BH19 / BH21 (đóng góp)
 export { FormGrid, FormPage, formStepState, readParam, useFormParam, type FormPageProps, type FormStep } from './form-page';
+// [2026-12-03 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-082: khung khai báo nhiều phần MH29 (dùng chung MH29 + BH18 / BH19 / BH21), mục tuỳ chọn có ô tích,
+// ô chọn cửa hàng "Tất cả" tích hết và bỏ được từng cái (thêm, không đổi phần cũ) (đóng góp)
+export { DocumentSectionLayout, type MucPhu, type NhomPhan, type PhanTaiLieu, type TrangThaiPhan } from './document-section-layout';
+export { MucTuyChon, NHAY_MS, NHAY_NHIP, nhayDo, type MucTuyChonProps } from './muc-tuy-chon';
+export { cuaHangDangTich, loiChonCuaHang, tichCuaHang, tichTatCa, type ChonCuaHangValue } from './chon-cua-hang';
+export { ChonCuaHang, type ChonCuaHangProps } from './chon-cua-hang-ui';
