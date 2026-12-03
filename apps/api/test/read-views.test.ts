@@ -51,6 +51,27 @@ describe('bizcity_read — danh mục chuẩn', () => {
     expect(names.filter((n) => banned.test(n))).toEqual([]);
   });
 
+  // [2026-12-02 05:18 PM Võ Hoàng] NGHIEM-THU — NT-BH-080: 0199 thêm unit_parent_code (cơ cấu DM16), parent_code giữ theo parent_id (đóng góp)
+  it('chi nhánh: unit_parent_code theo cơ cấu tổ chức (unit_parent_id, 0199), parent_code vẫn theo kho tổng (parent_id); cột mới ở cuối', async () => {
+    for (const code of ['RV-CN', 'RV-CH1', 'RV-CH2']) await sql`INSERT INTO branches (tenant_id, code, name) VALUES (${tenantId}, ${code}, ${code})`.execute(db);
+    await sql`UPDATE branches SET unit_parent_id = (SELECT id FROM branches WHERE tenant_id = ${tenantId} AND code = 'RV-CN')
+               WHERE tenant_id = ${tenantId} AND code IN ('RV-CH1', 'RV-CH2')`.execute(db);
+    await sql`UPDATE branches SET parent_id = (SELECT id FROM branches WHERE tenant_id = ${tenantId} AND code = 'RV-CN')
+               WHERE tenant_id = ${tenantId} AND code = 'RV-CH1'`.execute(db);
+    const rows = (await sql<{ code: string; parent_code: string | null; unit_parent_code: string | null }>`
+      SELECT code, parent_code, unit_parent_code FROM bizcity_read.branches WHERE tenant_id = ${tenantId} AND code LIKE 'RV-%' ORDER BY code`.execute(db)).rows;
+    expect(rows).toEqual([
+      { code: 'RV-CH1', parent_code: 'RV-CN', unit_parent_code: 'RV-CN' },
+      { code: 'RV-CH2', parent_code: null, unit_parent_code: 'RV-CN' },
+      { code: 'RV-CN', parent_code: null, unit_parent_code: null },
+    ]);
+    const cols = (await sql<{ column_name: string }>`SELECT column_name FROM information_schema.columns
+      WHERE table_schema = 'bizcity_read' AND table_name = 'branches' ORDER BY ordinal_position`.execute(db)).rows.map((r) => r.column_name);
+    expect(cols.slice(0, 14)).toEqual(['tenant_id', 'code', 'name', 'level', 'parent_code', 'department_code', 'address', 'company_name',
+      'tax_code', 'phone', 'is_active', 'note', 'created_at', 'unit_parent_code']);
+    await expect(sql`UPDATE bizcity_read.branches SET name = 'x' WHERE tenant_id = ${tenantId} AND code = 'RV-CN'`.execute(db)).rejects.toThrow();
+  });
+
   // [2026-11-10 02:30 PM Võ Hoàng] POS-W1 — module pos: 0102: module đọc ô Biến thể / Gửi lên thuế, không đọc chữ cuối mã (đóng góp)
   it('mặt hàng có định danh, ô Biến thể và ô Gửi lên thuế (0102); Nội bộ luôn không gửi thuế', async () => {
     // [2026-11-12 Nguyễn Văn Thủy] luật 0111: biến thể / gửi thuế suy theo mã, sửa tay bị bỏ qua (đóng góp)

@@ -609,9 +609,10 @@ export const transferActions: AnyActionDef[] = [
     handler: (ctx, i) => cancelTransfer(ctx.data.tx, ctx.legacyAuth, String(i.id), i.reason),
   }),
   // [2026-11-15 Nguyễn Văn Thủy] nháp → duyệt xuất; điều chỉnh sau duyệt (một đầu / hai đầu có bên nhận xác nhận); phiếu điện tử (đóng góp)
+  // [2026-12-02 06:50 PM Johnny Chu - Chu Hoàng Anh] AN-TOAN-807 — SC-ACT-2 (#807): duyệt xuất ghi sổ kho (trừ tồn) ⇒ khai sideEffects 'ledger'
   defineAction({
     id: 'kho.transfer.ship', title: 'Duyệt xuất phiếu chuyển kho nháp (trừ tồn bên chuyển)', tags,
-    get permission() { return quyenThaoTac('kho.chuyen-kho', 'sua'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    get permission() { return quyenThaoTac('kho.chuyen-kho', 'sua'); }, effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
     input: z.object({ receiveNow: z.boolean().optional() }).merge(idParamSchema), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/kho/transfers/:id/ship' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'stock_transfer', objectId: (i) => String(i.id) },

@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 4
+      "count": 2
     },
     {
       "key": "merging",
@@ -20,12 +20,12 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 204
+      "count": 205
     },
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 81
+      "count": 82
     },
     {
       "key": "paused",
@@ -4975,14 +4975,8 @@
       "title": "Bỏ suy tài khoản kho từ tiền tố ở packages/kernel/src/modules/posting/rules/stock.rule.ts:55 (startsWith('15'), SC-KERNEL-5 nợ cũ). Chữ chốt: AccountResolver t…",
       "priority": "P0",
       "status": "todo",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude, danh-gia-phase)",
-        "branch": "feat/phase-024-s024-33-tk-kho",
-        "state": "đang làm",
-        "since": "2026-11-05",
-        "dot": "PHASE-024 · S024-33 — bỏ suy tài khoản kho từ tiền tố trong luật chuyển kho (SC-KERNEL-5); chữ chốt…"
-      },
+      "column": "todo",
+      "claim": null,
       "modules": [
         "danh-muc",
         "kho"
@@ -9072,14 +9066,8 @@
       "title": "B6 — Lấy lại bản trước từ defaultdatabackups; org-units/restore-defaults theo cùng khuôn; đơn vị trắng đổi nút thành Thiết lập nhanh (sau B3)",
       "priority": "P1",
       "status": "partial",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude, PHASE-036 thiết lập nhanh)",
-        "branch": "feat/s036-8b-lay-lai-ban-truoc",
-        "state": "đang làm",
-        "since": "2026-11-20",
-        "dot": "PHASE-036 · S036-8b — Lấy lại bản trước từ bản chụp danh mục: core.default-data.backup-restore (mật…"
-      },
+      "column": "partial",
+      "claim": null,
       "modules": [
         "he-thong"
       ],
