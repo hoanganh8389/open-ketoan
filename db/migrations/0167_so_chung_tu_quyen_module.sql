@@ -1,3 +1,4 @@
+-- [2026-12-03 09:05 AM Johnny Chu - Chu Hoàng Anh] NT-BH-033 — duyệt migration 0167 sổ chứng từ chung ghi từ trigger module (giao quyền: Võ Hoàng đóng dấu thay)
 -- [2026-11-19 10:40 AM Võ Hoàng] NT-BH-033 — sổ chứng từ chung ghi được từ trigger của module: bizcity_doc_put / bizcity_doc_link chạy SECURITY DEFINER, ghim search_path, kiểm đơn vị của phiên
 --
 -- Vấn đề (kiểm 19/11 trên CSDL thử): lúc chạy, module dùng vai trò mod_<key>_rw (packages/platform/src/db/module-db.ts, SET LOCAL ROLE).

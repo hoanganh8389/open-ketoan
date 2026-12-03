@@ -120,7 +120,7 @@ export function DieuKhoanMoi({ value, onChange, partnerCode }: { value: DieuKhoa
   const hmChung = partnerCode ? chung('credit_limit') : undefined;
   const nguon = <span className="muted" style={{ fontSize: 11.5 }}> (khai ở Chính sách mua hàng)</span>;
   return (
-    <table className="mh-mini" style={{ width: '100%' }}><tbody>
+    <table className="mh-mini dk-bang" style={{ width: '100%' }}><tbody>
       <tr>
         <td style={{ fontWeight: 600, whiteSpace: 'nowrap', width: 190 }} title="Phiếu thuộc hợp đồng tự tính hạn thanh toán theo điều khoản này">{POLICY_LABEL.payment_term}</td>
         <td>{value.tt
@@ -130,7 +130,7 @@ export function DieuKhoanMoi({ value, onChange, partnerCode }: { value: DieuKhoa
               : ttChung ? <span className="mh-warn">Chưa khai ở hợp đồng — phiếu đang tạm lấy điều khoản cũ khai ngoài hợp đồng: <b>{termText(termFromRule(ttChung.rule))}</b>{nguon}.{' '}
                   <button type="button" className="btn btn-xs btn-primary" title="Chép điều khoản này vào hợp đồng — từ nay chỉ khai ở hợp đồng" onClick={() => onChange({ ...value, tt: { ...ttChung.rule } as Record<string, unknown> })}>Lấy vào hợp đồng</button> hoặc chọn:</span>
               : <span className="mh-warn">Chưa khai — phiếu của hợp đồng sẽ không có hạn thanh toán. Chọn:</span>}</span>
-            {mau.map((m) => <button key={m.label} type="button" className="btn btn-xs" onClick={() => onChange({ ...value, tt: { ...m.rule } })}>{m.label}</button>)}</span>}
+            {mau.map((m) => <button key={m.label} type="button" className="dk-mau" onClick={() => onChange({ ...value, tt: { ...m.rule } })}><span className="dk-mau-tron" />{m.label}</button>)}</span>}
         </td>
       </tr>
       <tr>

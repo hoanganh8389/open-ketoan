@@ -267,7 +267,9 @@
     "thue.taxpayer.update",
     "thue.vat-return.save",
     "thue.vat-return.supplement",
-    "thue.cit-return.save"
+    "thue.cit-return.save",
+    "thue.vat-return.delete",
+    "thue.vat-return.accept"
   ],
   "ui": {
     "icon": "Landmark",

@@ -14,3 +14,13 @@
 .xem-hang > .xem-nhom { margin-top: 0; }
 .xem-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; margin: 0 6px 6px 0; border: 1px solid var(--brand-100); background: var(--brand-50); border-radius: 6px; font-size: 12.5px; color: var(--brand-700); }
 @media (max-width: 1000px) { .xem-luoi.hai, .xem-hang { grid-template-columns: 1fr; } }
+/* [2026-12-03 10:00 AM Nguyễn Văn Thủy] HD — khung hồ sơ có thẻ (xem hợp đồng): một nội dung mỗi lúc, rộng hết bề ngang (đóng góp) */
+.hs-the { padding: 0; overflow: hidden; }
+.hs-the-dai { display: flex; gap: 2px; flex-wrap: wrap; padding: 0 10px; background: #f8fafd; border-bottom: 1px solid var(--line); }
+.hs-the-nut { display: inline-flex; align-items: center; gap: 6px; padding: 10px 12px 9px; border: 0; border-bottom: 2px solid transparent; background: none; font: inherit; font-size: 13.5px; color: #3a4655; cursor: pointer; }
+.hs-the-nut:hover { color: var(--brand-700); }
+.hs-the-nut.active { color: var(--brand-700); font-weight: 600; border-bottom-color: var(--brand-600); }
+.hs-the-dem { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--line-soft); color: var(--ink-500); font-size: 11.5px; font-weight: 600; }
+.hs-the-nut.active .hs-the-dem { background: var(--brand-50); color: var(--brand-700); }
+.hs-the-than { padding: 12px 14px; max-height: 560px; overflow: auto; }
+.hs-the-than .xem-cot { column-gap: 24px; }

@@ -14,6 +14,7 @@ export * from './print-templates.js';
 export * from './quy-tac/doi-tuong.js';
 export * from './quy-tac/nhom-hang.js';
 export * from './quy-tac/to-chuc-ngan-hang.js';
+export * from './quy-tac/chi-tiet-tai-khoan.js';
 export * from './goi-y-danh-muc.js';
 export * from './can-cu-vn.js';
 

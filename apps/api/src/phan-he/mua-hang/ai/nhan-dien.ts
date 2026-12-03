@@ -99,8 +99,13 @@ export async function goiYHeThong(trx: Db, tenantId: string, kq: J, donVi?: { co
     const theoMst = mst ? ps.find((p) => mstChuan(p.tax_code) === mst) : undefined;
     const bo = (s: string) => s.toLowerCase().normalize('NFC').replace(/công ty|cổ phần|tnhh|trách nhiệm hữu hạn|cp|chi nhánh|\(việt nam\)|[.,]/g, ' ').replace(/\s+/g, ' ').trim();
     const theoTen = !theoMst && ten ? ps.find((p) => bo(p.name) === bo(ten)) : undefined;
-    const tu = bo(ten).split(' ').filter((w) => w.length > 2);
-    const ungVien = !theoMst && !theoTen && tu.length ? ps.filter((p) => { const n = bo(p.name); return tu.filter((w) => n.includes(w)).length >= Math.min(2, tu.length); }).slice(0, 5).map((p) => ({ code: p.code, name: p.name, taxCode: p.tax_code ?? '' })) : [];
+    // [2026-12-03 02:00 PM Nguyễn Văn Thủy] HD — gợi ý gần giống: so TỪ NGUYÊN (không so chuỗi con — "hương" từng khớp "thương"), bỏ từ chung
+    // (ngân hàng, thương mại, việt nam…), tên ≤ 3 từ riêng phải khớp đủ, dài hơn cần ≥ 75%; xếp theo mức khớp (đóng góp)
+    const chung = /(ngân hàng|thương mại|việt nam|sản xuất|dịch vụ|đầu tư|xuất nhập khẩu|phát triển|tập đoàn|doanh nghiệp|tư nhân|hộ kinh doanh)/g;
+    const tuRieng = (s: string) => [...new Set(bo(s).replace(chung, ' ').split(' ').filter((w) => w.length > 1))];
+    const tu = tuRieng(ten);
+    const ungVien = !theoMst && !theoTen && tu.length ? ps.map((p) => { const n = new Set(tuRieng(p.name)); const khop = tu.filter((w) => n.has(w)).length; return { p, khop, diem: khop / tu.length }; })
+      .filter((x) => (tu.length <= 3 ? x.khop === tu.length : x.diem >= 0.75)).sort((a, b) => b.diem - a.diem).slice(0, 5).map(({ p }) => ({ code: p.code, name: p.name, taxCode: p.tax_code ?? '' })) : [];
     const k = theoMst ?? theoTen;
     doiTac = { ten, mst, khop: k ? { code: k.code, name: k.name, theo: theoMst ? 'mst' : 'ten' } : null, ungVien };
   }

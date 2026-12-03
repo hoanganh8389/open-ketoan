@@ -17,8 +17,6 @@ import { KhachHangPage } from './screens/KhachHangPage';
 // [2026-11-25 05:40 PM Võ Hoàng] NT-BH-034 — thẻ Lịch sử mua trong hồ sơ khách (partner.detail.tab) (đóng góp)
 import { LichSuMuaTab } from './screens/lich-su-mua';
 // [2026-11-29 01:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-068 / NT-BH-069: màn Chi phí khuyến mại (BH24), Quyết toán quà (BH25) — quyền pos:report, chỉ ở open-ketoan (đóng góp)
-import { ChiPhiKmPage } from './screens/ChiPhiKmPage';
-import { QuyetToanQuaPage } from './screens/QuyetToanQuaPage';
 // [2026-11-30 03:39 PM Võ Hoàng] NGHIEM-THU — NT-BH-076: màn Cảnh báo cửa hàng (BH26) — quyền pos:report, chỉ ở open-ketoan (đóng góp)
 import { CanhBaoPage } from './screens/CanhBaoPage';
 
@@ -53,8 +51,10 @@ export default defineWebModule({
     { path: '/app/pos/khuyen-mai', component: KhuyenMaiPage, permission: KM },
     { path: '/app/pos/kenh-ban', component: KenhBanPage, permission: KM },
     { path: '/app/pos/bao-cao-khach', component: KhachHangPage, permission: P },
-    { path: '/app/pos/chi-phi-km', component: ChiPhiKmPage, permission: P },
-    { path: '/app/pos/quyet-toan-qua', component: QuyetToanQuaPage, permission: P },
+    // [2026-12-03 09:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-084: BH24 / BH25 thành thẻ của BH18 — đường cũ (menu, link đã lưu) mở BH18 đúng thẻ, giữ quyền
+    // báo cáo máy bán như cũ: người chỉ có pos:report vẫn vào được và chỉ thấy hai thẻ này (đóng góp)
+    { path: '/app/pos/chi-phi-km', component: KhuyenMaiPage, permission: P },
+    { path: '/app/pos/quyet-toan-qua', component: KhuyenMaiPage, permission: P },
     { path: '/app/pos/canh-bao', component: CanhBaoPage, permission: P },
   ],
   slots: [{ slot: 'partner.detail.tab', component: LichSuMuaTab, permission: P, label: 'Lịch sử mua' }],

@@ -12,9 +12,9 @@
 //   ô xếp lưới 3 cột kín (FormGrid), Trợ lý Kiểm tra / Tóm tắt giữ ở cột phải, ?dot=<id> | ?dot=moi để tải lại / Back (đóng góp)
 // [2026-11-27 Võ Hoàng] NGHIEM-THU — NT-BH-050: giao diện theo lớp chung của Core — thẻ gạch chân (tabs), thanh nút catalog-toolbar trong card,
 //   bộ lọc FilterLayout, khối card / card-body (đóng góp)
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  BranchCheckList, DataGrid, DocSheetPanel, ErrorBox, Field, FilterLayout, FormGrid, FormPage, useFormParam, Loading, Modal, PageHeader, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn,
+  BranchCheckList, ChonCuaHang, DataGrid, DocSheetPanel, ErrorBox, Field, FilterLayout, FormGrid, FormPage, useFormParam, Loading, Modal, PageHeader, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn,
 } from '@bizcity/ui-kit';
 
 const M = '/api/v1/m/voucher';
@@ -108,7 +108,13 @@ function CampaignForm({ initial, id, onClose }: { initial: Form; id?: string; on
   const api = useApi();
   const qc = useQueryClient();
   const [f, setF] = useState(initial);
-  const [buoc, setBuoc] = useState(0);
+  // [2026-12-03 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-082 (C3 / C4): "Tất cả cửa hàng" là trạng thái riêng của ô (khuôn gửi giữ nguyên: Tất cả = branchCodes rỗng,
+  // không tích = đúng các cửa hàng đang tích); không tích cửa hàng nào thì không cho Ghi (rỗng sẽ thành "mọi cửa hàng") (đóng góp)
+  const [allBr, setAllBr] = useState(list(initial.branchCodes).length === 0);
+  const branches = useQuery({ queryKey: ['voucher', 'branches'], staleTime: 300_000, queryFn: () => api.get<{ code: string; name: string; isActive?: boolean }[]>('/api/v1/branches') });
+  const branchList = (branches.data ?? []).filter((b) => b.isActive !== false);
+  const chuaChonCh = !allBr && list(f.branchCodes).length === 0;
+  const ghi = () => { if (!save.isPending && !chuaChonCh) save.mutate(); };
   const set = (k: keyof Form) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const save = useMutation({
     mutationFn: () => (id ? api.put(`${M}/campaigns/${id}`, { ...toBody(f), status: f.status }) : api.post(`${M}/campaigns`, toBody(f))),
@@ -125,43 +131,13 @@ function CampaignForm({ initial, id, onClose }: { initial: Form; id?: string; on
     ...(f.validTo && f.validFrom && f.validTo < f.validFrom ? ['Hết hạn trước từ ngày'] : []),
     ...(f.issuer === 'brand' && !f.issuerPartnerCode.trim() ? ['Hãng phát: chưa nhập mã hãng / NCC'] : []),
     ...(f.issuer === 'brand' && !f.paymentMethodCode.trim() ? ['Hãng phát: chưa nhập hình thức thanh toán'] : []),
+    ...(chuaChonCh ? ['Chưa chọn cửa hàng áp dụng — tích ít nhất một cửa hàng hoặc Tất cả cửa hàng'] : []), // NT-BH-082
   ];
   const vnd = (x: string) => (Number(x) || 0).toLocaleString('vi-VN');
   const scope = [...list(f.skus), ...list(f.brandCodes).map((b) => `nhãn ${b}`)];
-  return (
-    <FormPage title={<>{id ? <>Sửa đợt voucher <span className="mono">{initial.code}</span></> : 'Đợt phát voucher mới'}
-        {id && <span className={`badge ${f.status === 'active' ? 'badge-ok' : 'badge-gray'}`} style={{ marginLeft: 8 }}>{f.status === 'active' ? 'Đang dùng' : 'Ngừng'}</span>}</>}
-      sub={<>{f.discountType === 'percent' ? 'Giảm tối đa' : 'Mệnh giá'}: <b>{vnd(f.discountType === 'percent' ? f.maxDiscount : f.faceValue)}đ</b> · Ctrl + S ghi · Esc về danh sách</>}
-      onBack={onClose} onSave={() => !save.isPending && save.mutate()}
-      actions={<><button type="button" className="btn btn-primary" disabled={save.isPending} title="Ghi đợt (Ctrl + S)" onClick={() => save.mutate()}>Ghi</button><button type="button" className="btn" onClick={onClose}>Huỷ</button></>}
-      note={save.error ? <span className="mh-bad">{errorText(save.error)}</span> : null}
-      current={buoc} onStep={setBuoc} steps={[
-        { label: 'Thông tin đợt', warn: checks.some((c) => /mã đợt|tên đợt/.test(c)) },
-        { label: 'Thời gian & cửa hàng', warn: checks.some((c) => /ngày|Hết hạn/.test(c)) },
-        { label: 'Giá trị & điều kiện', warn: checks.some((c) => /Mệnh giá|Phần trăm|Giảm tối đa|Hãng phát/.test(c)) },
-        { label: 'Cách phát' },
-      ]}
-      aside={<div style={{ display: 'grid', gap: 10 }}>
-        <DocSheetPanel title="Kiểm tra" badge={checks.length ? <span className="badge badge-warn">{checks.length}</span> : <span className="badge badge-ok">ổn</span>}>
-          {checks.length ? checks.map((c) => <div key={c} className="mh-check warn">⚠ {c}</div>) : <div className="mh-check ok">✓ Đủ thông tin — bấm Lưu</div>}
-          <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>Đợt đã phát mã thì không đổi loại, người phát, mệnh giá / % / trần, đơn tối thiểu, phạm vi — lập đợt mới. Mỗi mã dùng một lần, phần dư mất.</div>
-        </DocSheetPanel>
-        <DocSheetPanel title="Tóm tắt">
-          <div className="mh-kv">
-            <span>Giá trị</span><span>{f.discountType === 'percent' ? `Giảm ${f.discountPercent || '…'}%${Number(f.maxDiscount) ? `, tối đa ${vnd(f.maxDiscount)}đ` : ', không trần'}` : `${vnd(f.faceValue)}đ`}</span>
-            <span>Mỗi khách</span><span>{Number(f.perCustomer) ? `tối đa ${f.perCustomer} mã` : 'Không giới hạn'}</span>
-            <span>Cửa hàng</span><span>{list(f.branchCodes).length ? list(f.branchCodes).join(', ') : 'Mọi cửa hàng'}</span>
-            <span>Người phát</span><span>{f.issuer === 'brand' ? `Hãng ${f.issuerPartnerCode || '…'}` : 'TGS'}</span>
-            <span>Đơn tối thiểu</span><span>{Number(f.minOrder) ? `${vnd(f.minOrder)}đ` : 'Không'}</span>
-            <span>Áp dụng</span><span>{f.kind === 'next_purchase' ? (scope.length ? scope.join(', ') : '—') : 'Mọi hàng'}</span>
-            <span>Hiệu lực</span><span>{f.validFrom || '…'} – {f.validTo || 'không hạn'}</span>
-            <span>Hạn mỗi mã</span><span>{f.validDays ? `${f.validDays} ngày` : '—'}</span>
-            <span>Số lượng</span><span>{f.issueMode === 'auto' ? `Tự phát khi mua ≥ ${f.autoMinQty || 1}` : 'Sinh / nạp mã ở chi tiết đợt'}</span>
-          </div>
-        </DocSheetPanel>
-</div>}>
-      {/* [2026-11-29 01:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-063: 4 bước ngang như MH29 (thanh bước ở trên); các ô giữ nguyên, chỉ xếp theo bước (đóng góp) */}
-      {buoc === 0 && (
+  // [2026-12-03 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-082 (C1): 4 bước (tên giữ nguyên) thành 4 phần dọc nối liền như MH29 — dựng sẵn cả 4 khối, ô giữ nguyên (đóng góp)
+  /* [2026-11-29 01:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-063: 4 bước ngang như MH29 (thanh bước ở trên); các ô giữ nguyên, chỉ xếp theo bước (đóng góp) */
+  const b0 = (
         <FormGrid>
           <Field label="Mã đợt"><input className="input" value={f.code} onChange={set('code')} placeholder="ABBOTT50K" /></Field>
           <Field label="Tên đợt"><input className="input" value={f.name} onChange={set('name')} /></Field>
@@ -175,16 +151,20 @@ function CampaignForm({ initial, id, onClose }: { initial: Form; id?: string; on
           ) : null}
           <div style={{ gridColumn: '1 / -1' }}><Field label="Ghi chú"><input className="input" value={f.note} onChange={set('note')} /></Field></div>
         </FormGrid>
-      )}
-      {buoc === 1 && (
+  );
+  const b1 = (
         <FormGrid>
           <Field label="Từ ngày"><input className="input" type="date" value={f.validFrom} onChange={set('validFrom')} /></Field>
           <Field label="Hết hạn ngày"><input className="input" type="date" value={f.validTo} onChange={set('validTo')} /></Field>
           <div><Field label="Hạn mỗi mã (ngày từ ngày phát)"><input className="input" type="number" value={f.validDays} onChange={set('validDays')} /></Field></div>
-          <Field label="Cửa hàng áp dụng" hint="Không chọn = mọi cửa hàng"><BranchCheckList value={f.branchCodes} onChange={(branchCodes) => setF({ ...f, branchCodes })} /></Field>
+          {/* [2026-12-03 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-082 (C3): ô chọn cửa hàng dùng chung (Tất cả tích hết, bỏ được từng cái) thay ô lọc chi nhánh (đóng góp) */}
+          <div style={{ gridColumn: '1 / -1' }}><Field label="Cửa hàng áp dụng" hint="Tất cả cửa hàng = mọi cửa hàng (như cũ); bỏ tích cửa hàng nào thì đợt không dùng ở cửa hàng đó">
+            <ChonCuaHang name="vc" search branches={branchList} loading={branches.isLoading} value={{ all: allBr, codes: list(f.branchCodes) }}
+              onChange={(v) => { setAllBr(v.all); setF({ ...f, branchCodes: v.codes.join(',') }); }} />
+          </Field></div>
         </FormGrid>
-      )}
-      {buoc === 2 && (
+  );
+  const b2 = (
         <FormGrid>
           <Field label="Người phát" hint="TGS = chiết khấu trên hoá đơn (giảm doanh thu + thuế); hãng = hình thức thanh toán (phải thu hãng)">
             <select className="input" value={f.issuer} onChange={set('issuer')}>{Object.entries(ISSUER).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
@@ -206,8 +186,8 @@ function CampaignForm({ initial, id, onClose }: { initial: Form; id?: string; on
           {f.kind === 'next_purchase' && <Field label="Mã hàng áp dụng (cách nhau dấu phẩy)"><input className="input" value={f.skus} onChange={set('skus')} /></Field>}
           {f.kind === 'next_purchase' && <Field label="Nhãn áp dụng (mã nhãn)"><input className="input" value={f.brandCodes} onChange={set('brandCodes')} /></Field>}
         </FormGrid>
-      )}
-      {buoc === 3 && (
+  );
+  const b3 = (
         <FormGrid>
           <Field label="Kiểu phát">
             <select className="input" value={f.issueMode} onChange={set('issueMode')}><option value="manual">Thủ công (sinh / nạp mã)</option><option value="auto">Tự động khi mua đủ điều kiện</option></select>
@@ -219,8 +199,42 @@ function CampaignForm({ initial, id, onClose }: { initial: Form; id?: string; on
             <input className="input" value={f.autoBranches} disabled={f.issueMode !== 'auto'} onChange={set('autoBranches')} />
           </Field></div>
         </FormGrid>
-      )}
-    </FormPage>
+  );
+  // Phần còn ô sai / thiếu: dòng nhỏ dưới tên bước ở menu (như dấu ⚠ của thanh bước cũ).
+  const phan = (id: string, ten: string, warn: boolean, noiDung: ReactNode) => ({ id, ten, noiDung, ...(warn ? { moTa: '⚠ Còn ô chưa đúng', ghiChu: 'Còn ô chưa đúng' } : {}) });
+  return (
+    // [2026-12-03 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-082 (C1): cột trái các bước, cột phải các phần nối liền (khung MH29 qua FormPage sections) — Trợ lý giữ ở cột phải (đóng góp)
+    <FormPage title={<>{id ? <>Sửa đợt voucher <span className="mono">{initial.code}</span></> : 'Đợt phát voucher mới'}
+        {id && <span className={`badge ${f.status === 'active' ? 'badge-ok' : 'badge-gray'}`} style={{ marginLeft: 8 }}>{f.status === 'active' ? 'Đang dùng' : 'Ngừng'}</span>}</>}
+      sub={<>{f.discountType === 'percent' ? 'Giảm tối đa' : 'Mệnh giá'}: <b>{vnd(f.discountType === 'percent' ? f.maxDiscount : f.faceValue)}đ</b> · Ctrl + S ghi · Esc về danh sách</>}
+      onBack={onClose} onSave={ghi}
+      actions={<><button type="button" className="btn btn-primary" disabled={save.isPending || chuaChonCh} title={chuaChonCh ? 'Chưa chọn cửa hàng áp dụng' : 'Ghi đợt (Ctrl + S)'} onClick={ghi}>Ghi</button><button type="button" className="btn" onClick={onClose}>Huỷ</button></>}
+      note={save.error ? <span className="mh-bad">{errorText(save.error)}</span> : null}
+      sectionTitle="Các bước" sections={[{ ten: 'Khai báo đợt voucher', khaiBao: true, phan: [
+        phan('thong-tin', 'Thông tin đợt', checks.some((c) => /mã đợt|tên đợt/.test(c)), b0),
+        phan('thoi-gian', 'Thời gian & cửa hàng', checks.some((c) => /ngày|Hết hạn|cửa hàng/.test(c)), b1),
+        phan('gia-tri', 'Giá trị & điều kiện', checks.some((c) => /Mệnh giá|Phần trăm|Giảm tối đa|Hãng phát/.test(c)), b2),
+        phan('cach-phat', 'Cách phát', false, b3),
+      ] }]}
+      aside={<div style={{ display: 'grid', gap: 10 }}>
+        <DocSheetPanel title="Kiểm tra" badge={checks.length ? <span className="badge badge-warn">{checks.length}</span> : <span className="badge badge-ok">ổn</span>}>
+          {checks.length ? checks.map((c) => <div key={c} className="mh-check warn">⚠ {c}</div>) : <div className="mh-check ok">✓ Đủ thông tin — bấm Lưu</div>}
+          <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>Đợt đã phát mã thì không đổi loại, người phát, mệnh giá / % / trần, đơn tối thiểu, phạm vi — lập đợt mới. Mỗi mã dùng một lần, phần dư mất.</div>
+        </DocSheetPanel>
+        <DocSheetPanel title="Tóm tắt">
+          <div className="mh-kv">
+            <span>Giá trị</span><span>{f.discountType === 'percent' ? `Giảm ${f.discountPercent || '…'}%${Number(f.maxDiscount) ? `, tối đa ${vnd(f.maxDiscount)}đ` : ', không trần'}` : `${vnd(f.faceValue)}đ`}</span>
+            <span>Mỗi khách</span><span>{Number(f.perCustomer) ? `tối đa ${f.perCustomer} mã` : 'Không giới hạn'}</span>
+            <span>Cửa hàng</span><span>{allBr ? 'Mọi cửa hàng' : list(f.branchCodes).length ? list(f.branchCodes).join(', ') : 'Chưa chọn'}</span>
+            <span>Người phát</span><span>{f.issuer === 'brand' ? `Hãng ${f.issuerPartnerCode || '…'}` : 'TGS'}</span>
+            <span>Đơn tối thiểu</span><span>{Number(f.minOrder) ? `${vnd(f.minOrder)}đ` : 'Không'}</span>
+            <span>Áp dụng</span><span>{f.kind === 'next_purchase' ? (scope.length ? scope.join(', ') : '—') : 'Mọi hàng'}</span>
+            <span>Hiệu lực</span><span>{f.validFrom || '…'} – {f.validTo || 'không hạn'}</span>
+            <span>Hạn mỗi mã</span><span>{f.validDays ? `${f.validDays} ngày` : '—'}</span>
+            <span>Số lượng</span><span>{f.issueMode === 'auto' ? `Tự phát khi mua ≥ ${f.autoMinQty || 1}` : 'Sinh / nạp mã ở chi tiết đợt'}</span>
+          </div>
+        </DocSheetPanel>
+</div>} />
   );
 }
 

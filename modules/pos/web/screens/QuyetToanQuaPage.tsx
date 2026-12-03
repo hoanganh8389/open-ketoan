@@ -55,7 +55,8 @@ const summaryCols = (by: string): Col<Summary>[] => {
   ];
 };
 
-export function QuyetToanQuaPage() {
+// [2026-12-03 08:55 PM Võ Hoàng] NGHIEM-THU — NT-BH-084: thành thẻ của BH18 — `embedded` bỏ tiêu đề màn, giữ dòng mô tả (đóng góp)
+export function QuyetToanQuaPage({ embedded = false }: { embedded?: boolean } = {}) {
   const r = useRange({ view: 'detail', groupBy: 'customer', program: '', customer: '', sku: '', source: '' });
   const api = useApi();
   const a = r.applied;
@@ -73,7 +74,8 @@ export function QuyetToanQuaPage() {
   const by = a.groupBy || 'customer';
   return (
     <div>
-      <PageHeader title="Quyết toán quà" code="BH25" subtitle="Quà khách đã nhận theo từng lần nhận (đơn máy bán, phiếu bán BH10), trừ quà trả lại; tổng hợp theo khách / chương trình / mã quà / cửa hàng; giá bán lẻ và giá vốn tháng. Xuất Excel từ bảng." />
+      {embedded ? <div className="muted" style={{ fontSize: 12, margin: '0 0 6px' }}>Quà khách đã nhận theo từng lần nhận (đơn máy bán, phiếu bán BH10), trừ quà trả lại; tổng hợp theo khách / chương trình / mã quà / cửa hàng; giá bán lẻ và giá vốn tháng. Xuất Excel từ bảng.</div>
+        : <PageHeader title="Quyết toán quà" code="BH25" subtitle="Quà khách đã nhận theo từng lần nhận (đơn máy bán, phiếu bán BH10), trừ quà trả lại; tổng hợp theo khách / chương trình / mã quà / cửa hàng; giá bán lẻ và giá vốn tháng. Xuất Excel từ bảng." />}
       <RangeLayout r={r} id="pos-quyet-toan-qua" more={(
         <>
           <label className="rp-field">

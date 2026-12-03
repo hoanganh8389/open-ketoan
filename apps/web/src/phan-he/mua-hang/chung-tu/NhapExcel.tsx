@@ -7,6 +7,7 @@
  *      Cột Mã kho không bắt buộc: trống = kho mặc định của chi nhánh; kho không thuộc chi nhánh của dòng → dòng lỗi.
  *   4. "Tạo phiếu nháp" → mỗi nhóm một phiếu, mở danh sách để kiểm rồi duyệt.
  */
+import { maThueMoi } from '@/lib/thueGtgt';
 import { useRef, useState } from 'react';
 import { FileUp } from 'lucide-react';
 import { TAX_RATE, docsFromImport, importRows, type ImportResult, type PDoc } from '@bizcity/mua-hang-domain';
@@ -89,7 +90,7 @@ export function NhapExcel({ data, partnerCode = '', onClose, onDone }: { data: M
   const docs: PDoc[] = res ? docsFromImport(rows.filter((r) => !r.error), {
     kind, date: today(), partnerCode: partner, branchCode: branch, priceIncludesVat: incVat, policies: data.policies,
     // [2026-11-30 04:20 PM kiennt] NT-DM-021 — mã chưa khai thuế: dòng trống thuế, máy chủ báo lỗi dòng (không tự lấy 8% / 10%) (đóng góp)
-    taxOf: (sku) => cat.get(sku)?.taxInCode ?? '', nameOf: (sku) => cat.get(sku),
+    taxOf: (sku) => maThueMoi(cat.get(sku)?.taxInCode ?? ''), nameOf: (sku) => cat.get(sku),
   }).map(veChuaThue) : [];
   const create = async () => {
     setBusy(true); setErr('');

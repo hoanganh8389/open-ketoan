@@ -33,7 +33,7 @@ function GiaTri({ v }: { v: unknown }): ReactNode {
   if (rong(v)) return <span className="muted">—</span>;
   if (typeof v === 'boolean') return v ? 'Có' : 'Không';
   if (typeof v === 'number') return v.toLocaleString('vi-VN');
-  if (typeof v === 'string') return GIA_TRI[v] ?? v;
+  if (typeof v === 'string') return GIA_TRI[v] ?? (/^\d{4}-\d{2}-\d{2}$/.test(v) ? v.split('-').reverse().join('/') : v);
   if (Array.isArray(v)) {
     if (v.every((x) => typeof x !== 'object' || x === null)) return v.map((x) => GIA_TRI[String(x)] ?? String(x)).join('; ');
     const cot = [...new Set(v.flatMap((x) => (x && typeof x === 'object' ? Object.keys(x) : [])))].filter((k) => v.some((x) => !rong(o(x)[k])));
@@ -60,7 +60,7 @@ export function XemJson({ v }: { v: unknown }) {
 export function ChiTietNhanDien({ ai }: { ai: { id: string; luc: string; ketQua: Record<string, unknown> } }) {
   const kq = ai.ketQua;
   const [json, setJson] = useState(false);
-  const KHOI = ['cac_ben', 'hieu_luc', 'gia_tri', 'thanh_toan', 'gia_theo_giai_doan', 'bang_gia', 'chinh_sach', 'chuong_trinh', 'chi_tieu', 'tai_san_thue', 'giao_hang', 'che_tai', 'phu_luc', 'ghi_tay', 'chu_ky_dau', 'canh_bao', 'khac'];
+  const KHOI = ['canh_bao', 'cac_ben', 'hieu_luc', 'gia_tri', 'thanh_toan', 'gia_theo_giai_doan', 'bang_gia', 'chinh_sach', 'chuong_trinh', 'chi_tieu', 'tai_san_thue', 'giao_hang', 'che_tai', 'phu_luc', 'ghi_tay', 'chu_ky_dau', 'khac'];
   const co = KHOI.filter((k) => !rong(kq[k]));
   const vb = o(kq.van_ban);
   return (

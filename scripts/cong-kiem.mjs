@@ -9,20 +9,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { generate, pillarsOf } from '../tests/conformance/checks/gates/gates.lib.mjs';
+import { createRepo } from '../tests/conformance/lib/repo.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FILE = 'docs/standard/cong-kiem.json';
 const abs = (rel) => path.join(root, rel);
-const walk = (dir, out = []) => {
-  let ents = []; try { ents = fs.readdirSync(abs(dir), { withFileTypes: true }); } catch { return out; }
-  for (const e of ents) { const rel = `${dir}/${e.name}`; if (['node_modules', 'dist', '.git'].includes(e.name)) continue; if (e.isDirectory()) walk(rel, out); else out.push(rel); }
-  return out;
-};
-const r = {
-  read: (rel) => { try { return fs.readFileSync(abs(rel), 'utf8'); } catch { return null; } },
-  exists: (rel) => fs.existsSync(abs(rel)),
-  files: ({ under, ext }) => under.flatMap((u) => walk(u)).filter((f) => !ext || ext.some((x) => f.endsWith(x))),
-};
+// [2026-12-03 12:32 AM Johnny Chu - Chu Hoàng Anh] PHAT-HANH-0.2.0 — #804 / SC-GATE-2: cùng bộ đọc repo với selfcheck (createRepo) — đã đổi nguồn lõi thì đọc được mã của gói lõi đã cài (coreText; read ánh xạ src → dist)
+const r = createRepo(root);
 const board = JSON.parse(r.read(FILE));
 board.generated = generate(r);
 const g = board.generated;

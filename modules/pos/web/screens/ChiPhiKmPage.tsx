@@ -128,7 +128,8 @@ function RecTable({ title, rec, label }: { title: string; rec: Rec; label: strin
   );
 }
 
-export function ChiPhiKmPage() {
+// [2026-12-03 08:55 PM Võ Hoàng] NGHIEM-THU — NT-BH-084: thành thẻ của BH18 — `embedded` bỏ tiêu đề màn, giữ dòng mô tả (đóng góp)
+export function ChiPhiKmPage({ embedded = false }: { embedded?: boolean } = {}) {
   const r = useRange({ kinds: '', program: '', view: 'program', period: 'month', metric: 'cost', from2: '', to2: '' });
   const [pick, setPick] = useState<ProgramRow | null>(null);
   const [shop, setShop] = useState<ShopRow | null>(null);
@@ -158,7 +159,8 @@ export function ChiPhiKmPage() {
   const rec = meta?.reconcile;
   return (
     <div>
-      <PageHeader title="Chi phí khuyến mại" code="BH24" subtitle="Mỗi chương trình khuyến mại / đợt voucher / đổi điểm: số đơn, doanh thu đơn có áp, tiền giảm, quà (giá vốn tháng), voucher, đổi điểm, tổng chi phí, % chi phí / doanh thu. Bấm dòng để xem theo cửa hàng, rồi theo chứng từ." />
+      {embedded ? <div className="muted" style={{ fontSize: 12, margin: '0 0 6px' }}>Mỗi chương trình khuyến mại / đợt voucher / đổi điểm: số đơn, doanh thu đơn có áp, tiền giảm, quà (giá vốn tháng), voucher, đổi điểm, tổng chi phí, % chi phí / doanh thu. Bấm dòng để xem theo cửa hàng, rồi theo chứng từ.</div>
+        : <PageHeader title="Chi phí khuyến mại" code="BH24" subtitle="Mỗi chương trình khuyến mại / đợt voucher / đổi điểm: số đơn, doanh thu đơn có áp, tiền giảm, quà (giá vốn tháng), voucher, đổi điểm, tổng chi phí, % chi phí / doanh thu. Bấm dòng để xem theo cửa hàng, rồi theo chứng từ." />}
       <RangeLayout r={r} id="pos-chi-phi-km" more={(
         <>
           <label className="rp-field">

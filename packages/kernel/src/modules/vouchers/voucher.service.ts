@@ -37,6 +37,7 @@ import {
   type VoucherInput,
   type VoucherType,
   voucherInputSchema,
+  CHIEU_CHI_TIET, cauBaoThieu, kiemChiTietDong, type TaiKhoanChiTiet,
 } from '@ketoan/contracts';
 import { db, type Db } from '@bizcity/platform/db/client';
 import { Errors } from '@bizcity/platform/core/errors';
@@ -97,7 +98,7 @@ interface BuildContext {
   taxDefaults?: Map<string, string>;
 }
 
-// [2026-11-19 kiennt] NT-DM-012 — loại thuế cố định dùng chung mua / bán (chiều 'both', không khai TK): chiều suy từ TK của dòng
+// [2026-11-19 06:34 PM kiennt] NT-DM-012 — loại thuế cố định dùng chung mua / bán (chiều 'both', không khai TK): chiều suy từ TK của dòng
 // (Có doanh thu / thu nhập 5…, 7… → đầu ra; còn lại → đầu vào), TK thuế theo Quy tắc hạch toán (TSCĐ 211 / 213 / 217 / 241 → 1332) (đóng góp)
 const FIXED_ASSET_RE = /^(211|213|217|241)/;
 type TaxOfLine = { direction: 'input' | 'output'; account: string | null };
@@ -455,12 +456,13 @@ function fromVoucher(input: VoucherInput): ManualDoc {
           if (code) {
             if (!dims[r.kind].has(code)) problems.push(`${row}: mã ${r.label} "${code}" không có trong danh mục`);
             lineDims[r.field] = code;
-          } else if (dims[r.kind].size > 0) {
-            // Chỉ bắt buộc khi đơn vị ĐÃ khai danh mục của chiều này (chưa khai thì chưa dùng chiều đó).
-            const need = [l.debitAccount, l.creditAccount].find((acc) => accounts.get(acc)?.[r.flag]);
-            if (need) problems.push(`${row}: tài khoản ${need} bắt buộc phải chọn ${r.label}`);
           }
         }
+        // [2026-12-03 05:00 PM Nguyễn Văn Thủy] HD — chiều bắt buộc theo MỨC RÀNG BUỘC của tài khoản (bắt buộc / ít nhất một trong nhóm / không bắt buộc),
+        // quy tắc dùng chung ở @ketoan/contracts (chi-tiet-tai-khoan) — màn nhập kiểm cùng một hàm. Chiều đơn vị chưa khai danh mục thì chưa chặn (đóng góp)
+        const thieuDong = kiemChiTietDong([accounts.get(l.debitAccount), accounts.get(l.creditAccount)] as unknown as TaiKhoanChiTiet[],
+          (k) => Boolean(lineDims[k]), (k) => dims[CHIEU_CHI_TIET.find((c) => c.key === k)!.kind].size > 0);
+        for (const t of thieuDong) for (const cau of cauBaoThieu(t)) problems.push(`${row}: ${cau}`);
         if (l.cashflowCode) lineDims.cashflow = l.cashflowCode;
 
         const partnerId = partners.get(l.partnerCode || input.partnerCode || '') ?? null;
