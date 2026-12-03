@@ -562,7 +562,13 @@ export { L, C } from '@/components/voucher/VoucherModal';
 /** Chọn chứng từ còn nợ của đối tượng (phiếu thu: khoản phải thu; phiếu chi: khoản phải trả). */
 function FindDocuments({ partnerCode, side, taken, onClose, onPick }: { partnerCode: string; side: 'debit' | 'credit'; taken: Set<string>; onClose: () => void; onPick: (items: OpenItem[]) => void }) {
   const q = useQuery({ queryKey: ['debt-items', 'find', partnerCode, side], queryFn: () => api.get<OpenItem[]>('/api/v1/debt-items', { partnerCode, side, status: 'open', pageSize: 500 }) });
-  const items = (q.data ?? []).filter((i) => !taken.has(i.id));
+  // [2026-12-03 05:30 PM Nguyễn Văn Thủy] HD — #75 tab Test: phiếu thu không lấy chứng từ CHI tiền (PC, BN) và phiếu chi không lấy chứng từ THU tiền (PT, BC)
+  // để đối trừ — trừ khoản tạm ứng 141 (thu hoàn ứng của phiếu chi tạm ứng là hợp lệ). Cần thì tích "Hiện cả chứng từ thu / chi tiền" (đóng góp)
+  const [caTien, setCaTien] = useState(false);
+  const nguocChieu = (i: OpenItem) => (side === 'debit' ? /^(PC|BN)/ : /^(PT|BC)/).test(i.docNo) && !i.accountCode.startsWith('141');
+  const conLai = (q.data ?? []).filter((i) => !taken.has(i.id));
+  const items = caTien ? conLai : conLai.filter((i) => !nguocChieu(i));
+  const anDi = conLai.length - items.length;
   const [picked, setPicked] = useState<Set<string>>(new Set());
   return (
     <div className="modal-mask" style={{ zIndex: 95 }} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
@@ -592,6 +598,8 @@ function FindDocuments({ partnerCode, side, taken, onClose, onPick }: { partnerC
           )}
         </div>
         <div className="modal-foot">
+          {(anDi > 0 || caTien) && <label className="checkbox" style={{ marginRight: 'auto', fontSize: 12.5 }} title={side === 'debit' ? 'Khoản phát sinh từ phiếu chi / báo nợ (trừ tạm ứng 141) thường không thu bằng phiếu thu' : 'Khoản phát sinh từ phiếu thu / báo có thường không trả bằng phiếu chi'}>
+            <input type="checkbox" checked={caTien} onChange={(e) => setCaTien(e.target.checked)} /> Hiện cả chứng từ {side === 'debit' ? 'chi' : 'thu'} tiền{!caTien ? ` (${anDi} khoản đang ẩn)` : ''}</label>}
           <button className="btn" onClick={onClose}>Đóng</button>
           <button className="btn btn-primary" disabled={!picked.size} onClick={() => onPick(items.filter((i) => picked.has(i.id)))}>Chọn</button>
         </div>
