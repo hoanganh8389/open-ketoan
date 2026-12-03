@@ -35,7 +35,7 @@ export function BanTheHienTheoId({ id, khiTrong, loai = 'pdf' }: { id: string; /
       try {
         const blob = await purchaseApi.attachmentBlob(f as Attachment);
         if (huy) return;
-        if (f.fileName.toLowerCase().endsWith('.pdf') || f.mime.includes('pdf')) { url = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' })); setV({ url }); }
+        if (f.fileName.toLowerCase().endsWith('.pdf') || f.mime.includes('pdf')) { url = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' })); setV({ url: `${url}#navpanes=0&view=FitH` }); /* ẩn dải ảnh trang nhỏ, vừa chiều ngang */ }
         else setV({ html: await blob.text() });
       } catch (e) { if (!huy) setV({ err: errorText(e) }); }
     })();

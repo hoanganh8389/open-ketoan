@@ -17,7 +17,7 @@ import { vnd } from '../du-lieu';
 const so = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 4 });
 const thue = (r: number | null | undefined) => (r === null || r === undefined ? 'KCT' : `${r}%`);
 
-export function MauMacDinh({ inv, lienQuan }: { inv: SupplierInvoice; /** Nút mở hoá đơn liên quan (thay thế / bị thay thế). */ lienQuan?: ReactNode }) {
+export function MauMacDinh({ inv, lienQuan, tuXml }: { inv: SupplierInvoice; /** Nút mở hoá đơn liên quan (thay thế / bị thay thế). */ lienQuan?: ReactNode; /** Dữ liệu lấy từ tệp XML gốc có chữ ký số → bản xem chính thức về nội dung, không phải bản tạm. */ tuXml?: boolean }) {
   const d = (inv.data ?? {}) as { mccqt?: string; sellerAddress?: string; buyerName?: string; currency?: string; related?: { kind?: string; form?: string; series?: string; no?: string; date?: string } | null;
     discountLines?: { name: string; amount: number; taxRate: number | null }[]; noteLines?: string[]; gdt?: { tthai?: number } };
   const [y, m, dd] = inv.date.split('-');
@@ -32,11 +32,14 @@ export function MauMacDinh({ inv, lienQuan }: { inv: SupplierInvoice; /** Nút m
   return (
     <div className="mmd">
       {/* [2026-12-04 06:50 PM Nguyễn Văn Thủy] MH22 — bản tạm: cảnh báo rõ, chỉ tham khảo; đối chiếu / kê khai dùng bản gốc (tra cứu theo mã) (đóng góp) */}
-      <div className="mmd-canh-bao">
+      {tuXml ? <div className="mmd-xml">
+        {/* [2026-12-03 05:50 PM Nguyễn Văn Thủy] MH22 — dựng từ XML gốc như cổng thuế: nội dung đúng XML đã ký; ghi rõ bố cục do phần mềm trình bày (đóng góp) */}
+        Bản xem dựng từ <b>tệp XML gốc</b> của hoá đơn (có chữ ký số) — nội dung đúng như XML, bố cục theo mẫu chuẩn. Xem kết quả kiểm chữ ký ở thẻ <b>Kết quả kiểm tra</b>.
+      </div> : <div className="mmd-canh-bao">
         <b>⚠ Bản tạm — chỉ để tham khảo.</b> Hoá đơn chưa có bản thể hiện của bên bán (PDF) hay của cổng thuế, phần mềm dựng tạm từ dữ liệu đã nhận nên có thể thiếu thông tin.
         Khi đối chiếu, kê khai hãy dùng bản gốc{d.gdt && (d as { gdt?: { maTraCuu?: string } }).gdt?.maTraCuu ? <> — mã tra cứu <b className="mono">{(d as { gdt?: { maTraCuu?: string } }).gdt!.maTraCuu}</b></> : null}
         {(() => { const u = (d as { gdt?: { linkTraCuu?: string } }).gdt?.linkTraCuu; return u && /^https?:\/\//i.test(u) ? <> tại <a href={u} target="_blank" rel="noopener noreferrer">{new URL(u).hostname}</a></> : null; })()}.
-      </div>
+      </div>}
       <div className="mmd-giay">
         <div className="mmd-dau">
           <div className="mmd-tieu-de">

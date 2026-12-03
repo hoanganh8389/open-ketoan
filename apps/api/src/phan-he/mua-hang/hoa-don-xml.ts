@@ -109,7 +109,7 @@ export async function ingestInvoiceXml(trx: Db, tenantId: string, actor: string,
   const label = invoiceLabel({ series: p.series ?? '', no: p.no });
   // [2026-12-04 07:30 PM Nguyễn Văn Thủy] MH22 — kiểm chữ ký số người bán / cơ quan thuế ngay khi nhận XML; lỗi kiểm không chặn việc nhận hoá đơn (đóng góp)
   let chuKy: KetQuaChuKy | null = null;
-  if (input.xmlBase64) { try { chuKy = kiemChuKyHoaDon(Buffer.from(input.xmlBase64, 'base64').toString('utf8').replace(/^﻿/, ''), p.sellerTaxCode ?? ''); } catch (e) { chuKy = { phienBan: 1, kiemLuc: new Date().toISOString(), nguoiBan: null, cqt: null, loi: (e as Error).message.slice(0, 200) }; } }
+  if (input.xmlBase64) { try { chuKy = kiemChuKyHoaDon(Buffer.from(input.xmlBase64, 'base64').toString('utf8').replace(/^﻿/, ''), p.sellerTaxCode ?? ''); } catch (e) { chuKy = { phienBan: 2, kiemLuc: new Date().toISOString(), nguoiBan: null, cqt: null, loi: (e as Error).message.slice(0, 200) }; } }
   const tthai = input.gdt.tthai;
   const base = { label, attached: 0, warnings: inv.warnings };
 

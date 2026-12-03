@@ -21,7 +21,8 @@ describe('kiểm chữ ký số hoá đơn', () => {
     expect(sua).not.toBe(xml);
     const kq = kiemChuKyHoaDon(sua, '0101234567');
     expect(kq.nguoiBan!.toanVen).toBe(false);
-    expect(kq.nguoiBan!.lyDo).toMatch(/không khớp|không kiểm được/i);
+    expect(kq.nguoiBan!.loaiLoi).toBe('noi_dung');
+    expect(kq.nguoiBan!.lyDo).toMatch(/không khớp/i);
   });
 
   it('MST người bán khác MST trong chứng thư → khopMaSo false (đuôi chi nhánh được bỏ qua khi so)', () => {
@@ -33,5 +34,21 @@ describe('kiểm chữ ký số hoá đơn', () => {
     expect(kiemChuKyHoaDon('<HDon><DLHDon Id="data"/></HDon>', '').loi).toMatch(/DSCKS/);
     const hong = kiemChuKyHoaDon(xml.replace(/<X509Certificate>[^<]+<\/X509Certificate>/, '<X509Certificate>khong-phai-chung-thu</X509Certificate>'), '0101234567');
     expect(hong.nguoiBan!.toanVen).toBe(false);
+  });
+
+  // [2026-12-03 05:40 PM Nguyễn Văn Thủy] MH22 — token ký DigestInfo không tham số NULL (RFC 4055 cho phép) → vẫn hợp lệ; sửa chữ ký → chu_ky_sai (đóng góp)
+  it('chữ ký RSA mã DigestInfo không kèm NULL: vẫn kiểm được là hợp lệ', () => {
+    const x2 = readFileSync(join(__dirname, 'fixtures', 'hoa-don-ky-so-thu-khong-null.xml'), 'utf8');
+    const kq = kiemChuKyHoaDon(x2, '0101234567');
+    expect(kq.phienBan).toBe(2);
+    expect(kq.nguoiBan).toMatchObject({ toanVen: true, phuHoaDon: true });
+    expect(kq.nguoiBan!.loaiLoi).toBeUndefined();
+  });
+
+  it('giá trị chữ ký bị đổi (nội dung nguyên vẹn) → chu_ky_sai, không phải chưa xác minh', () => {
+    const sai = xml.replace(/<SignatureValue>(.)/, (_m, c: string) => `<SignatureValue>${c === 'A' ? 'B' : 'A'}`);
+    const kq = kiemChuKyHoaDon(sai, '0101234567');
+    expect(kq.nguoiBan!.toanVen).toBe(false);
+    expect(kq.nguoiBan!.loaiLoi).toBe('chu_ky_sai');
   });
 });

@@ -16,7 +16,7 @@ import { Errors } from '../../core/errors.js';
 import { logEvents } from './log.js';
 import { mstNhan } from './mst-nhan-hoa-don.js';
 import { documents } from '../../core/documents.js';
-import { kiemChuKyHoaDon, type ChuKySo, type KetQuaChuKy } from './chu-ky-hoa-don.js';
+import { kiemChuKyHoaDon, PHIEN_BAN_CHU_KY, type ChuKySo, type KetQuaChuKy } from './chu-ky-hoa-don.js';
 
 /* ------------------------------------------------------------------ kiểm tra hợp lệ */
 
@@ -128,7 +128,12 @@ const ngay = (s: string | null) => (s ? s.slice(0, 10).split('-').reverse().join
 function mucMotChuKy(ten: string, c: ChuKySo, coMst: boolean): MucKiem[] {
   const ra: MucKiem[] = [];
   const ai = [c.nguoiKy, c.maSo ? `MST ${c.maSo}` : '', c.noiCap ? `cấp bởi ${c.noiCap}` : ''].filter(Boolean).join(' · ');
-  ra.push(c.toanVen && c.phuHoaDon ? { muc: `Chữ ký số ${ten} hợp lệ`, kq: 'dat', ghiChu: ai } : { muc: `Chữ ký số ${ten}`, kq: 'loi', ghiChu: c.lyDo ?? 'Không hợp lệ' });
+  // [2026-12-03 05:40 PM Nguyễn Văn Thủy] MH22 — chỉ báo Lỗi khi chắc chắn sai (nội dung bị sửa / chữ ký không khớp chứng thư);
+  // không kiểm được (định dạng/thuật toán lạ) thì Cần xem, không đánh hoá đơn "Không hợp lệ" oan (đóng góp)
+  const loai = c.loaiLoi ?? (/^Không kiểm được/.test(c.lyDo ?? '') ? 'chua_xac_minh' : undefined);
+  ra.push(c.toanVen && c.phuHoaDon ? { muc: `Chữ ký số ${ten} hợp lệ`, kq: 'dat', ghiChu: ai }
+    : loai === 'chua_xac_minh' ? { muc: `Chữ ký số ${ten}`, kq: 'canh_bao', ghiChu: 'Chưa xác minh được chữ ký — xem chữ ký trên bản PDF hoặc tra cứu trên cổng thuế' }
+      : { muc: `Chữ ký số ${ten}`, kq: 'loi', ghiChu: c.lyDo ?? 'Không hợp lệ' });
   if (coMst && c.khopMaSo === false) ra.push({ muc: 'Chứng thư số đúng người bán', kq: 'loi', ghiChu: `MST trong chứng thư ${c.maSo ?? '(không có)'} khác MST người bán` });
   if (c.conHanKhiKy === false) ra.push({ muc: `Chứng thư số ${ten} còn hạn khi ký`, kq: 'loi', ghiChu: `Ký lúc ${ngay(c.thoiDiemKy)}, chứng thư hiệu lực ${ngay(c.hieuLucTu)}–${ngay(c.hieuLucDen)}` });
   return ra;
@@ -152,7 +157,9 @@ function mucChuKy(inv: SupplierInvoice, ck: KetQuaChuKy | undefined): MucKiem[] 
  * Lỗi đọc tệp (tệp không còn trên ổ…) thì bỏ qua — lần mở sau thử lại.
  */
 export async function boSungChuKy(trx: Db, tenantId: string, inv: SupplierInvoice): Promise<SupplierInvoice> {
-  if ((inv.data as Record<string, unknown> | undefined)?.chuKy || !inv.id) return inv;
+  const cu = (inv.data as Record<string, unknown> | undefined)?.chuKy as KetQuaChuKy | undefined;
+  // Kết quả kiểm theo cách cũ (phienBan nhỏ hơn) thì kiểm lại.
+  if ((cu && (cu.phienBan ?? 0) >= PHIEN_BAN_CHU_KY) || !inv.id) return inv;
   const tep = await trx.selectFrom('document_attachments').select(['id']).where('tenant_id', '=', tenantId).where('doc_ref', '=', `mua-hang.invoice:${inv.id}`).where('archived_at', 'is', null)
     .where(sql<boolean>`lower(file_name) like '%.xml'`).orderBy('id', 'desc').executeTakeFirst();
   if (!tep) return inv;
