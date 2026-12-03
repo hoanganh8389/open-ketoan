@@ -43,8 +43,19 @@
 .hd-ct-lq { display: inline-flex; gap: 8px; align-items: center; font-size: 13px; color: var(--ink-500); flex-wrap: wrap; }
 .hd-ct .alert .hd-so-link, .kq-muc .hd-so-link { font-weight: 600; }
 .hd-ct-so { font-family: ui-monospace, Consolas, monospace; color: var(--ink-700); }
-.hd-ct-than { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-.hd-ct-trai { border-right: 1px solid var(--line); background: var(--bg, #f5f6f8); min-height: 0; display: flex; }
+.hd-ct-than { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 6px minmax(0, 1fr); }
+.hd-ct-trai { background: var(--bg, #f5f6f8); min-height: 0; display: flex; position: relative; min-width: 0; }
+/* [2026-12-04 05:00 PM Nguyễn Văn Thủy] MH22 — vạch kéo giãn / thu khung bản hoá đơn; thu hết còn dải mỏng bấm để mở (đóng góp) */
+.hd-ct-vach { cursor: col-resize; background: var(--line); border-left: 2px solid var(--surface, #fff); border-right: 2px solid var(--surface, #fff); }
+.hd-ct-vach:hover { background: var(--brand-500, #2563eb); }
+.hd-ct-thu-trai { position: absolute; top: 8px; right: 8px; z-index: 2; border: 1px solid var(--line); background: var(--surface, #fff); border-radius: 6px; padding: 3px 5px; cursor: pointer; color: var(--ink-700); opacity: .85; }
+.hd-ct-thu-trai:hover { opacity: 1; color: var(--brand-700, #1d4ed8); }
+.hd-ct-mo-trai { writing-mode: vertical-rl; transform: rotate(180deg); display: flex; align-items: center; justify-content: center; gap: 6px; border: 0; background: var(--bg, #f5f6f8); color: var(--brand-700, #1d4ed8); cursor: pointer; font-size: 12.5px; }
+.hd-ct-mo-trai:hover { background: var(--brand-50, #eef4ff); }
+/* Thẻ Hàng hoá: bảng lấp đầy chiều cao, thanh cuộn ngang ngay đáy khung */
+.hd-ct-noi-dung.co-luoi { overflow: hidden; display: flex; flex-direction: column; }
+.hd-ct-noi-dung.co-luoi > .dgrid { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.hd-ct-noi-dung.co-luoi > .dgrid > .dgrid-wrap { flex: 1; min-height: 0; max-height: none !important; }
 .hd-ct-khung { flex: 1; width: 100%; height: 100%; border: 0; }
 .hd-ct-trong { margin: auto; max-width: 420px; text-align: center; display: flex; flex-direction: column; gap: 8px; padding: 24px; }
 .hd-ct-tra-cuu { text-align: left; background: var(--surface, #fff); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; word-break: break-all; }

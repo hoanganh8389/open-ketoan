@@ -154,7 +154,7 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
         {r.chungTu.map((x) => <button key={x.id} type="button" className="hd-so-link" title={`${LOAI_CHUNG_TU[x.docType] ?? x.docType} · ${dmy(x.docDate)}`} onClick={() => setXemCt(x.id)}>{x.docNo}</button>)}
         {r.hachToan && !r.receipts.length && !r.chungTu.length && <span className="muted" title={`Đánh dấu bởi ${r.hachToan.by}`}>Đã đánh dấu</span>}
       </span> },
-    { key: 'chucNang', header: 'Chức năng', width: 235, value: (r) => (khongDung(r) ? 'Không hạch toán' : r.daLap ? `Đã lập ${[...r.receipts.map((x) => x.docNo), ...r.chungTu.map((x) => x.docNo)].filter(Boolean).join(', ') || '(đánh dấu)'}` : 'Chưa lập'), render: (r) => <MenuLapChungTu row={r} onViec={viec} /> },
+    { key: 'chucNang', header: 'Chức năng', width: 235, ghim: 'phai', noFilter: true, value: (r) => (khongDung(r) ? 'Không hạch toán' : r.daLap ? `Đã lập ${[...r.receipts.map((x) => x.docNo), ...r.chungTu.map((x) => x.docNo)].filter(Boolean).join(', ') || '(đánh dấu)'}` : 'Chưa lập'), render: (r) => <MenuLapChungTu row={r} onViec={viec} /> },
     // Cột phụ: bật ở nút Cột.
     { key: 'buyerTaxCode', header: 'MST người mua', type: 'code', width: 130, hidden: true },
     { key: 'gdtStatus', header: 'Trên cổng thuế', width: 105, hidden: true, value: (r) => gdtStatusOf(r)?.label ?? '' },

@@ -19,7 +19,7 @@
  * Dòng đặc biệt (tiêu đề nhóm, dòng cộng nhóm) khai qua rowKind: khi đang lọc hoặc sắp xếp, các dòng này
  * được ẩn để bảng thành danh sách phẳng.
  */
-import { isValidElement, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { isValidElement, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, ChevronRight, Columns3, FileSpreadsheet, Filter, FilterX, X } from 'lucide-react';
 import { date as fmtDate, money, price } from '@/lib/format';
@@ -70,6 +70,9 @@ export interface Column<T> {
   // [2026-11-17 09:10 PM kiennt] NT-DM-003 E4 — cột chỉ để thao tác trên màn (vd ô tích chọn) không đưa vào tệp xuất (đóng góp)
   /** Không đưa cột này vào tệp Xuất Excel. */
   noExport?: boolean;
+  // [2026-12-04 05:00 PM Nguyễn Văn Thủy] Bảng dùng chung — GHIM CỘT: cột luôn đứng yên ở mép phải (vd cột Chức năng) / mép trái khi cuộn ngang (đóng góp)
+  /** Ghim cột khi cuộn ngang: 'phai' = dính mép phải (cột Chức năng), 'trai' = dính mép trái. Nhiều cột ghim thì xếp sát nhau. */
+  ghim?: 'phai' | 'trai';
 }
 
 export type RowKind = 'data' | 'group' | 'subtotal';
@@ -353,7 +356,14 @@ export function DataGrid<T>(p: DataGridProps<T>) {
     const total = dataRows.reduce((s, r) => s + Math.round(Number(valueOf(c, r) ?? 0) * 100), 0) / 100;
     return c.type === 'qty' ? qtyFmt.format(total) : <Money value={total} />;
   };
-  const tdClass = (c: Column<T>) => [isNumeric(c.type) ? 'num' : '', c.type === 'code' ? 'mono' : '', c.type === 'check' ? 'center' : '', c.className ?? ''].join(' ').trim();
+  // Cột ghim: tính khoảng cách tới mép theo độ rộng các cột ghim đứng ngoài nó.
+  const rongCot = (c: Column<T>) => saved.widths[c.key] ?? c.width ?? (isNumeric(c.type) ? 110 : 140);
+  const ghimViTri = new Map<string, { side: 'left' | 'right'; off: number; bien: boolean }>();
+  { let off = 0; const ds = cols.filter((c) => c.ghim === 'phai'); for (let k = ds.length - 1; k >= 0; k--) { ghimViTri.set(ds[k]!.key, { side: 'right', off, bien: k === 0 }); off += rongCot(ds[k]!); } }
+  { let off = 0; const ds = cols.filter((c) => c.ghim === 'trai'); ds.forEach((c, k) => { ghimViTri.set(c.key, { side: 'left', off, bien: k === ds.length - 1 }); off += rongCot(c); }); }
+  const ghimStyle = (c: Column<T>, them?: CSSProperties): CSSProperties | undefined => { const g = ghimViTri.get(c.key); return g ? { ...them, [g.side]: g.off } : them; };
+  const ghimClass = (c: Column<T>) => { const g = ghimViTri.get(c.key); return g ? `dgrid-ghim dgrid-ghim-${g.side === 'right' ? 'phai' : 'trai'}${g.bien ? ' dgrid-ghim-bien' : ''}` : ''; };
+  const tdClass = (c: Column<T>) => [isNumeric(c.type) ? 'num' : '', c.type === 'code' ? 'mono' : '', c.type === 'check' ? 'center' : '', c.className ?? '', ghimClass(c)].join(' ').trim();
 
   // Kéo giãn cột.
   const startResize = (key: string, e: React.MouseEvent<HTMLSpanElement>) => {
@@ -514,7 +524,8 @@ export function DataGrid<T>(p: DataGridProps<T>) {
                     draggable={p.groupable && !c.noFilter}
                     onDragStart={(e) => { e.dataTransfer.setData('text/dgrid-col', c.key); e.dataTransfer.effectAllowed = 'copy'; }}
                     // [2026-11-12 Nguyễn Văn Thủy] bỏ bấm tiêu đề cột để sắp xếp (gây nhảy bảng); lọc vẫn ở ô lọc / phễu (đóng góp)
-                    className={`${isNumeric(c.type) ? 'num' : ''} ${c.type === 'check' ? 'center' : ''} ${c.className ?? ''}`}
+                    className={`${isNumeric(c.type) ? 'num' : ''} ${c.type === 'check' ? 'center' : ''} ${c.className ?? ''} ${ghimClass(c)}`}
+                    style={ghimStyle(c)}
                     title={c.title}
                   >
                     {c.header}
@@ -534,7 +545,7 @@ export function DataGrid<T>(p: DataGridProps<T>) {
             </tr>
             {!p.compact && <tr className="dgrid-filter">
               {cols.map((c) => (
-                <th key={c.key}>
+                <th key={c.key} className={ghimClass(c)} style={ghimStyle(c)}>
                   {!c.noFilter && (
                     <input
                       size={1}
@@ -551,7 +562,7 @@ export function DataGrid<T>(p: DataGridProps<T>) {
           <tbody>
             {!active && p.topRows?.map((t) => (
               <tr key={t.key} className={t.className ?? 'group-row'}>
-                {cols.map((c, i) => <td key={c.key} className={tdClass(c)}>{i === 0 && t.label !== undefined ? t.label : t.cells[c.key] ?? null}</td>)}
+                {cols.map((c, i) => <td key={c.key} className={tdClass(c)} style={ghimStyle(c)}>{i === 0 && t.label !== undefined ? t.label : t.cells[c.key] ?? null}</td>)}
               </tr>
             ))}
             {display.length === 0 && <tr><td colSpan={cols.length} className="muted" style={{ textAlign: 'center', padding: 20 }}>{p.emptyText ?? 'Không tìm thấy bản ghi nào thỏa mãn điều kiện'}</td></tr>}
@@ -582,7 +593,7 @@ export function DataGrid<T>(p: DataGridProps<T>) {
                   onClick={() => { setSelected(k); p.onSelect?.(kind === 'data' ? r : null); if (kind === 'data') p.onRowClick?.(r); }}
                   onDoubleClick={() => { if (kind === 'data') p.onRowDoubleClick?.(r); }}
                 >
-                  {kind === 'group' && p.groupLabel ? <td colSpan={cols.length}>{p.groupLabel(r)}</td> : cols.map((c) => <td key={c.key} data-col={c.key} className={tdClass(c)} style={(typeof c.bold === 'function' ? c.bold(r) : c.bold) ? { fontWeight: 700 } : undefined}>{cell(c, r)}</td>)}
+                  {kind === 'group' && p.groupLabel ? <td colSpan={cols.length}>{p.groupLabel(r)}</td> : cols.map((c) => <td key={c.key} data-col={c.key} className={tdClass(c)} style={ghimStyle(c, (typeof c.bold === 'function' ? c.bold(r) : c.bold) ? { fontWeight: 700 } : undefined)}>{cell(c, r)}</td>)}
                 </tr>
               );
             })}
@@ -592,12 +603,12 @@ export function DataGrid<T>(p: DataGridProps<T>) {
             <tfoot>
               {showFooter && (
                 <tr>
-                  {cols.map((c, i) => <td key={c.key} className={tdClass(c)}>{i === 0 && c.footer === undefined && !c.sum && !c.footerValue ? `${p.footerLabel ?? 'Tổng cộng'}${active ? ' (đang lọc)' : ''}` : footerCell(c)}</td>)}
+                  {cols.map((c, i) => <td key={c.key} className={tdClass(c)} style={ghimStyle(c)}>{i === 0 && c.footer === undefined && !c.sum && !c.footerValue ? `${p.footerLabel ?? 'Tổng cộng'}${active ? ' (đang lọc)' : ''}` : footerCell(c)}</td>)}
                 </tr>
               )}
               {!active && p.bottomRows?.map((t) => (
                 <tr key={t.key}>
-                  {cols.map((c, i) => <td key={c.key} className={tdClass(c)}>{i === 0 && t.label !== undefined ? t.label : t.cells[c.key] ?? null}</td>)}
+                  {cols.map((c, i) => <td key={c.key} className={tdClass(c)} style={ghimStyle(c)}>{i === 0 && t.label !== undefined ? t.label : t.cells[c.key] ?? null}</td>)}
                 </tr>
               ))}
             </tfoot>
