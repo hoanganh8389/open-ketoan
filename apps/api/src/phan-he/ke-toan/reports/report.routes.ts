@@ -37,7 +37,7 @@ import { BCTC_REPORTS, bctcSaveSchema, lapBctcService } from './lap-bctc.js';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — Lập BCTC gác theo thao tác màn ACC99 (lưu / xoá) (đóng góp)
 import { quyenThaoTac } from '../../../modules/access/man-hinh.js';
 import '../man-hinh-ke-toan.js'; // đăng ký màn Kế toán trước khi lệnh đọc quyền
-import { registerActions } from '../../../core/actions.js';
+import { defineAction, mountActions, registerActions, type AnyActionDef } from '../../../core/actions.js';
 import { reportActions } from './report.actions.js';
 import { EXPENSE_GROUPS, type ExpenseGroup } from './control-reports.js';
 
@@ -53,6 +53,30 @@ const postingGroups = z
   .optional()
   .transform((s) => (s ? s.split(',').map((x) => x.trim()).filter((x): x is (typeof POSTING_GROUPS)[number] => (POSTING_GROUPS as readonly string[]).includes(x)) : undefined))
   .describe('Gom thêm theo: branch, month, docType, costItem, reason (cách nhau dấu phẩy)');
+
+// [2026-12-02 06:50 PM Johnny Chu - Chu Hoàng Anh] AN-TOAN-807 — SC-ACT-1 (#807): ghi / xoá BCTC đã lập qua defineAction — cùng quyền (thao tác luu / xoa của màn ACC99), cùng đường,
+//   cùng dịch vụ; thêm bằng chứng (audit_logs), Idempotency-Key, kiểm zod của lõi. Web (lib/api.ts) và test (helpers.call) luôn gửi khoá.
+// mỗi lần dựng app gắn CÙNG đối tượng action (registry của lõi chặn trùng mã khác đối tượng)
+const bctcWriteActions = [
+  defineAction({
+    id: 'ke-toan.financial-statement.save', title: 'Ghi bộ báo cáo tài chính đã lập', tags,
+    get permission() { return quyenThaoTac('ke-toan.lap-bctc', 'luu'); }, // [2026-11-13 08:00 PM kiennt] NT-HT-003 — thao tác luu của màn ACC99 (đóng góp)
+    effect: 'write', sideEffects: ['documents'], idempotency: 'required',
+    input: bctcSaveSchema, output: z.any(),
+    expose: { http: { method: 'PUT', path: '/api/v1/financial-statements' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'financial_statement', objectId: (i, o) => String((o as { id?: unknown } | null)?.id ?? i.id ?? '') || undefined },
+    handler: async (ctx, input) => lapBctcService.ghiBo(ctx.legacyAuth, input),
+  }),
+  defineAction({
+    id: 'ke-toan.financial-statement.delete', title: 'Xoá bộ báo cáo tài chính đã lập', tags,
+    get permission() { return quyenThaoTac('ke-toan.lap-bctc', 'xoa'); }, // [2026-11-13 08:00 PM kiennt] NT-HT-003 — thao tác xoa của màn ACC99 (đóng góp)
+    effect: 'write', sideEffects: ['documents'], idempotency: 'required',
+    input: z.object({ id: z.coerce.number().int().positive() }), output: z.any(),
+    expose: { http: { method: 'DELETE', path: '/api/v1/financial-statements/:id' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'financial_statement', objectId: (i) => String(i.id) },
+    handler: async (ctx, input) => lapBctcService.remove(ctx.legacyAuth, input.id),
+  }),
+] as AnyActionDef[];
 
 export async function reportRoutes(app: FastifyInstance): Promise<void> {
   // Công cụ đọc accounting.* cho trợ lý AI (MCP) — chỉ vào registry action, không thêm route HTTP.
@@ -77,16 +101,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
     schema: { tags, summary: 'Một bộ báo cáo tài chính đã lập', params: idParam },
     handler: async (req) => ok(await lapBctcService.get(authOf(req), req.params.id)),
   });
-  r.put('/api/v1/financial-statements', {
-    preHandler: requirePermission(quyenThaoTac('ke-toan.lap-bctc', 'luu')), // [2026-11-13 08:00 PM kiennt] NT-HT-003 — thao tác luu của màn ACC99 (đóng góp)
-    schema: { tags, summary: 'Ghi bộ báo cáo tài chính đã lập (thêm mới hoặc sửa)', body: bctcSaveSchema },
-    handler: async (req) => ok(await lapBctcService.save(authOf(req), req.body)),
-  });
-  r.delete('/api/v1/financial-statements/:id', {
-    preHandler: requirePermission(quyenThaoTac('ke-toan.lap-bctc', 'xoa')), // [2026-11-13 08:00 PM kiennt] NT-HT-003 — thao tác xoa của màn ACC99 (đóng góp)
-    schema: { tags, summary: 'Xoá bộ báo cáo tài chính đã lập', params: idParam },
-    handler: async (req) => ok(await lapBctcService.remove(authOf(req), req.params.id)),
-  });
+  mountActions(app, bctcWriteActions);
 
   r.get('/api/v1/reports/trial-balance', {
     preHandler: pre,
