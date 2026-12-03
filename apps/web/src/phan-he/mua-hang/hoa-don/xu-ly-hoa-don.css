@@ -52,6 +52,35 @@
 .hd-ct-thu-trai:hover { opacity: 1; color: var(--brand-700, #1d4ed8); }
 .hd-ct-mo-trai { writing-mode: vertical-rl; transform: rotate(180deg); display: flex; align-items: center; justify-content: center; gap: 6px; border: 0; background: var(--bg, #f5f6f8); color: var(--brand-700, #1d4ed8); cursor: pointer; font-size: 12.5px; }
 .hd-ct-mo-trai:hover { background: var(--brand-50, #eef4ff); }
+/* [2026-12-04 06:00 PM Nguyễn Văn Thủy] MH22 — khung trái hai mẫu: Mẫu mặc định / Mẫu người bán (đóng góp) */
+.hd-ct-trai { flex-direction: column; }
+.hd-ct-mau { flex: none; display: flex; gap: 2px; margin: 8px auto 6px; padding: 3px; border-radius: 8px; background: var(--line-soft, #e8edf3); }
+.hd-ct-mau button { border: 0; background: none; padding: 5px 16px; border-radius: 6px; font-size: 13px; color: var(--ink-700); cursor: pointer; }
+.hd-ct-mau button.dang { background: var(--surface, #fff); color: var(--brand-700, #1d4ed8); font-weight: 600; box-shadow: 0 1px 2px rgba(14, 42, 69, .12); }
+.hd-ct-mau-than { flex: 1; min-height: 0; display: flex; overflow: auto; }
+.hd-ct-thu-trai { top: 10px; }
+.mmd { flex: 1; padding: 6px 14px 16px; }
+.mmd-giay { background: #fff; border: 1px solid #e0b25a; box-shadow: 0 1px 6px rgba(14, 42, 69, .1); border-radius: 4px; padding: 18px 20px; font-size: 12.5px; color: #1f2937; line-height: 1.5; }
+.mmd-dau { display: flex; gap: 12px; align-items: flex-start; border-bottom: 1px solid #e5e7eb; padding-bottom: 8px; }
+.mmd-tieu-de { flex: 1; text-align: center; }
+.mmd-tieu-de h3 { margin: 0 0 2px; font-size: 16px; letter-spacing: .3px; }
+.mmd-so { white-space: nowrap; }
+.mmd-nho { font-size: 11.5px; color: #6b7280; }
+.mmd-lien-quan { margin: 8px 0 0; padding: 5px 8px; border-radius: 4px; background: #fff7e6; border: 1px solid #f5d08a; font-size: 12px; }
+.mmd-ben { padding: 8px 0; border-bottom: 1px solid #eef0f3; display: flex; flex-direction: column; gap: 1px; }
+.mmd-nhan { display: inline-block; min-width: 120px; color: #6b7280; }
+.mmd-nhan::after { content: ':'; margin-right: 6px; }
+table.mmd-bang { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
+table.mmd-bang th, table.mmd-bang td { border: 1px solid #d6dbe1; padding: 4px 6px; vertical-align: top; }
+table.mmd-bang th { background: #f7f8fa; font-weight: 600; text-align: center; }
+table.mmd-bang .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+table.mmd-bang .c { text-align: center; }
+table.mmd-tong tr.mmd-cong td { background: #f7f8fa; }
+.mmd-chu { margin-top: 8px; }
+.mmd-ky { display: flex; justify-content: space-around; margin-top: 14px; text-align: center; }
+.mmd-ky > div { display: flex; flex-direction: column; }
+.mmd-ky span { font-size: 11.5px; color: #6b7280; font-style: italic; }
+
 /* Thẻ Hàng hoá: bảng lấp đầy chiều cao, thanh cuộn ngang ngay đáy khung */
 .hd-ct-noi-dung.co-luoi { overflow: hidden; display: flex; flex-direction: column; }
 .hd-ct-noi-dung.co-luoi > .dgrid { flex: 1; min-height: 0; display: flex; flex-direction: column; }

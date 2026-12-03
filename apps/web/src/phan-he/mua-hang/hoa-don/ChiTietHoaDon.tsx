@@ -22,6 +22,7 @@ import { KIEM_LABEL, PHAN_LOAI_LABEL, invoiceApi, type InvoiceFileRef, type Invo
 import { MenuLapChungTu, type ViecHoaDon } from './MenuLapChungTu';
 import { quanHeVoi, useHoaDonLienQuan } from './HoaDonLienQuan';
 import { BanTheHienTheoId } from './KhungHoaDonGoc';
+import { MauMacDinh } from './MauMacDinh';
 
 const ICON: Record<KetQuaKiem, ReactNode> = {
   dat: <Check size={14} className="kq-dat" />, loi: <X size={14} className="kq-loi" />, canh_bao: <AlertTriangle size={14} className="kq-canh-bao" />, chua_kiem: <Minus size={14} className="kq-chua" />,
@@ -81,6 +82,7 @@ const COT_DONG: Column<DongHd>[] = [
   { key: 'sku', header: 'Mã bên mình', type: 'code', width: 110, hidden: true },
 ];
 const KHOA_TRAI = 'ketoan.mh22.ct.trai';
+const KHOA_MAU = 'ketoan.mh22.ct.mau';
 
 export function ChiTietHoaDon({ rows, all, id, onMove, onClose, onViec, onSua }: {
   rows: InvoiceRow[]; /** Mọi hoá đơn đã tải (không lọc) — mở hoá đơn liên quan nằm ngoài bộ lọc đang chọn. */ all?: InvoiceRow[];
@@ -100,6 +102,9 @@ export function ChiTietHoaDon({ rows, all, id, onMove, onClose, onViec, onSua }:
   const [the, setThe] = useState<The>('kiem');
   // Khung bản thể hiện: kéo vạch giữa để giãn / thu; 0 = thu gọn còn dải mỏng. Nhớ theo máy.
   const [trai, setTrai] = useState<number>(() => { try { const n = Number(localStorage.getItem(KHOA_TRAI)); return Number.isFinite(n) && localStorage.getItem(KHOA_TRAI) !== null ? n : -1; } catch { return -1; } }); // nuot-loi: không đọc được bộ nhớ trình duyệt thì chia đôi
+  // [2026-12-04 06:00 PM Nguyễn Văn Thủy] MH22 — khung trái hai mẫu: Mẫu mặc định (dựng từ dữ liệu, luôn có) / Mẫu người bán (PDF gốc); nhớ lựa chọn theo máy (đóng góp)
+  const [mau, setMau] = useState<'mac_dinh' | 'nguoi_ban'>(() => { try { return localStorage.getItem(KHOA_MAU) === 'nguoi_ban' ? 'nguoi_ban' : 'mac_dinh'; } catch { return 'mac_dinh'; } }); // nuot-loi: không đọc được bộ nhớ trình duyệt thì mở Mẫu mặc định
+  const chonMau = (m: 'mac_dinh' | 'nguoi_ban') => { setMau(m); try { localStorage.setItem(KHOA_MAU, m); } catch { /* nuot-loi: không nhớ được lựa chọn mẫu, chỉ ảnh hưởng lần mở sau */ } };
   const than = useRef<HTMLDivElement>(null);
   const keo = useRef<{ x: number; w: number } | null>(null);
   const luuTrai = (n: number) => { setTrai(n); try { localStorage.setItem(KHOA_TRAI, String(n)); } catch { /* nuot-loi: không lưu được độ rộng thì lần sau chia đôi lại */ } };
@@ -150,7 +155,16 @@ export function ChiTietHoaDon({ rows, all, id, onMove, onClose, onViec, onSua }:
         <div className="hd-ct-than" ref={than} style={{ gridTemplateColumns: trai === 0 ? '30px 6px minmax(0, 1fr)' : trai > 0 ? `${trai}px 6px minmax(0, 1fr)` : 'minmax(0, 1fr) 6px minmax(0, 1fr)' }}>
           {trai === 0
             ? <button type="button" className="hd-ct-mo-trai" title="Hiện lại bản thể hiện hoá đơn" onClick={() => luuTrai(Math.round((than.current?.clientWidth ?? 1200) / 2))}><PanelLeftOpen size={16} /><span>Bản hoá đơn</span></button>
-            : <div className="hd-ct-trai">{row.pdf || row.viewHtml || rows[i] ? <BanTheHien row={row} /> : <BanTheHienTheoId id={id} />}
+            : <div className="hd-ct-trai">
+              <div className="hd-ct-mau" role="tablist">
+                <button type="button" role="tab" aria-selected={mau === 'mac_dinh'} className={mau === 'mac_dinh' ? 'dang' : ''} title="Dựng từ dữ liệu XML hoá đơn theo một khuôn chung — luôn xem được, dễ đọc. Bản gốc có chữ ký số của bên bán ở Mẫu người bán" onClick={() => chonMau('mac_dinh')}>Mẫu mặc định</button>
+                <button type="button" role="tab" aria-selected={mau === 'nguoi_ban'} className={mau === 'nguoi_ban' ? 'dang' : ''} title={rows[i] && !row.pdf && !row.viewHtml ? 'Hoá đơn chưa có bản PDF của bên bán' : 'Bản gốc bên bán phát hành (PDF)'} onClick={() => chonMau('nguoi_ban')}>Mẫu người bán{rows[i] && !row.pdf && !row.viewHtml ? ' (chưa có)' : ''}</button>
+              </div>
+              <div className="hd-ct-mau-than">
+                {mau === 'mac_dinh'
+                  ? (inv ? <MauMacDinh inv={inv} lienQuan={lienQuan.length ? <>{lienQuan.map((n) => moHd(n, false))}</> : undefined} /> : <div className="hd-ct-trong"><Loading /></div>)
+                  : (row.pdf || row.viewHtml || rows[i] ? <BanTheHien row={row} /> : <BanTheHienTheoId id={id} />)}
+              </div>
               <button type="button" className="hd-ct-thu-trai" title="Thu gọn bản hoá đơn — dành chỗ cho phần thông tin" onClick={() => luuTrai(0)}><PanelLeftClose size={15} /></button></div>}
           <div className="hd-ct-vach" title="Kéo để giãn / thu khung bản hoá đơn" onMouseDown={(e) => { const w = than.current?.querySelector('.hd-ct-trai, .hd-ct-mo-trai')?.getBoundingClientRect().width ?? 0; keo.current = { x: e.clientX, w }; document.body.style.userSelect = 'none'; }}
             onDoubleClick={() => luuTrai(-1)} />
