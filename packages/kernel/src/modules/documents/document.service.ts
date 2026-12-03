@@ -23,7 +23,7 @@
  *      trạng thái "error" kèm lý do để kế toán sửa cấu hình và bấm "Ghi sổ lại".
  */
 // [2026-11-03 12:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-024 — S024-28: cửa nạp từ chối chứng từ có mặt hàng nháp (IN-ITEM-009, R-GATE-6)
-import { listSignatures } from '@bizcity/platform/documents/signature.routes';
+import { listSignatures } from '@ketoan/legacy/signature.routes';
 import { assertDateRules, dateRuleViolation, readDataLock } from '@bizcity/platform/core/date-rules';
 import { isAutoMode, needsApproval } from '../../core/posting-modes.js';
 import {
@@ -49,7 +49,7 @@ import { emitKernelEvent } from './kernel-events.js';
 import { accountRepository } from '../accounts/account.repository.js';
 import { ledgerRepository } from '../ledger/ledger.repository.js';
 import { ledgerService } from '../ledger/ledger.service.js';
-import { partnerRepository } from '@bizcity/platform/masterdata/partner.repository';
+import { partnerRepository } from '@ketoan/legacy/masterdata/partner.repository';
 import { postingConfigRepository } from '../posting-config/posting-config.repository.js';
 import { hasTaxInvoice, isStockDocument, needsBranchContext, postingService, type PostContext } from '../posting/posting.service.js';
 import { assertKnownItems, assertNoDraftItems, remindAutoCreated } from '../intake/draft-items.js';

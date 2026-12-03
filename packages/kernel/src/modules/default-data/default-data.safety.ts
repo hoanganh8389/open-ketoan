@@ -106,7 +106,7 @@ export function assertSameAsPreview(previewDigest: string, outcomes: Outcome[]):
 // ── Ảnh chụp danh mục ─────────────────────────────────────────────────────────────
 const KEEP = 10;
 const BACKUP = 'backup.default-data';
-const BACKUP_COLS = `id, row_key AS dataset_key, ARRAY(SELECT jsonb_array_elements_text(payload->'tables')) AS tables, (payload->>'rowCount')::int AS row_count,
+const BACKUP_COLS = sql`id, row_key AS dataset_key, ARRAY(SELECT jsonb_array_elements_text(payload->'tables')) AS tables, (payload->>'rowCount')::int AS row_count,
   deleted_by AS created_by, deleted_at AS created_at, NULLIF(payload->'result', 'null'::jsonb) AS result`;
 
 export async function snapshotTables(trx: Db, tenantId: string, datasetKey: string, actor: string, tables: string[]): Promise<{ id: string; rowCount: number }> {
@@ -132,16 +132,17 @@ export async function setBackupResult(trx: Db, tenantId: string, id: string, out
 
 export interface BackupInfo { id: string; datasetKey: string; tables: string[]; rowCount: number; createdBy: string; createdAt: string; result: Outcome[] | null }
 
+// [2026-12-02 06:49 PM Johnny Chu - Chu Hoàng Anh] AN-TOAN-807 — SC-SEC-2 (#807): danh sách cột là mảnh sql cố định (không còn sql.raw chuỗi) — không ghép giá trị nào vào câu
 export async function listBackups(trx: Db, tenantId: string): Promise<BackupInfo[]> {
   const r = await sql<{ id: string; dataset_key: string; tables: string[]; row_count: number; created_by: string; created_at: Date; result: Outcome[] | null }>`
-    SELECT ${sql.raw(BACKUP_COLS)} FROM catalog_trash WHERE tenant_id = ${tenantId} AND catalog = ${BACKUP} ORDER BY id DESC`.execute(trx);
+    SELECT ${BACKUP_COLS} FROM catalog_trash WHERE tenant_id = ${tenantId} AND catalog = ${BACKUP} ORDER BY id DESC`.execute(trx);
   return r.rows.map((x) => ({ id: String(x.id), datasetKey: x.dataset_key, tables: x.tables, rowCount: x.row_count, createdBy: x.created_by, createdAt: new Date(x.created_at).toISOString(), result: x.result }));
 }
 
 export async function getBackup(trx: Db, tenantId: string, id: string): Promise<BackupInfo & { snapshot: Record<string, unknown[]> }> {
   if (!/^\d{1,18}$/.test(id)) throw Errors.notFound(`bản sao lưu ${id}`);
   const r = await sql<{ id: string; dataset_key: string; tables: string[]; row_count: number; created_by: string; created_at: Date; result: Outcome[] | null; snapshot: Record<string, unknown[]> }>`
-    SELECT ${sql.raw(BACKUP_COLS)}, payload->'snapshot' AS snapshot FROM catalog_trash WHERE tenant_id = ${tenantId} AND catalog = ${BACKUP} AND id = ${id}`.execute(trx);
+    SELECT ${BACKUP_COLS}, payload->'snapshot' AS snapshot FROM catalog_trash WHERE tenant_id = ${tenantId} AND catalog = ${BACKUP} AND id = ${id}`.execute(trx);
   const x = r.rows[0];
   if (!x) throw Errors.notFound(`bản sao lưu ${id}`);
   return { id: String(x.id), datasetKey: x.dataset_key, tables: x.tables, rowCount: x.row_count, createdBy: x.created_by, createdAt: new Date(x.created_at).toISOString(), result: x.result, snapshot: x.snapshot };

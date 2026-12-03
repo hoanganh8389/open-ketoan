@@ -45,7 +45,7 @@ export function BienBanKiemKe({ value, onClose, onChanged }: { value: KkDoc; onC
     if (!sku) { setLine(i, { sku: '', name: '', unit: '' }); return; }
     setLine(i, { sku });
     let info: { sku: string; name: string; unit?: string } | undefined;
-    try { info = (await api.get<{ sku: string; name: string; unit?: string }[]>('/api/v1/inventory/items', { search: sku, limit: 5 })).find((x) => x.sku === sku); } catch { /* giữ mã */ }
+    try { info = (await api.get<{ sku: string; name: string; unit?: string }[]>('/api/v1/inventory/items', { search: sku, limit: 5 })).find((x) => x.sku === sku); } catch { /* nuot-loi: tra tên hàng chỉ để điền sẵn — lỗi thì giữ mã người dùng gõ, tên = mã */ }
     setLine(i, { sku, name: info?.name ?? sku, unit: info?.unit ?? '' });
   };
   /** Dòng thêm tay chưa chọn mã / trùng mã + lô với dòng khác → không cho ghi. */

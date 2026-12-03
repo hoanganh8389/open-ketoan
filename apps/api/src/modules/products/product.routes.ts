@@ -29,7 +29,7 @@ import { Errors } from '../../core/errors.js';
 import { ok, pageMeta, pageQuerySchema, queryBool } from '../../core/http.js';
 import { writeAudit } from '../../core/audit.js';
 // [2026-11-03 12:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W5 (SC-LAYER-2): chỉ đọc danh sách tài khoản để đối chiếu — đọc bảng, không import Kernel
-import { recordWarnAck } from '@bizcity/platform/core/catalog-warn';
+import { recordWarnAck } from '@ketoan/legacy/catalog-warn';
 import { contentHash } from '@bizcity/platform/core/documents';
 import { WARN_ACK_MIN_REASON } from '@ketoan/contracts';
 import { applyItemGate, applyItemGateBulk, itemHints } from './item.hints.js';

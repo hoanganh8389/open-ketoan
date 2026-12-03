@@ -19,7 +19,7 @@ import { ruleText } from '../chinh-sach/quyTac';
 import { NutTao } from '@/components/NutTao';
 import { GoiY } from '@/components/GoiY';
 import { BaoCaoTab } from './BaoCaoTab';
-import { NutNhanDienScan, type ApDungAi } from './NhanDienScan';
+import { NutNhanDienScan, TaoDoiTac, type ApDungAi } from './NhanDienScan';
 import { ChiTietNhanDien } from './ChiTietNhanDien';
 import { LOAI_VAN_BAN, aiApi, tepBase64, type VanBanGan } from '@/lib/ai';
 import { LapTuScan } from './LapTuScan';
@@ -234,6 +234,7 @@ function ChiTietHopDong() {
   const the: The = (params.get('the') as The) || THE_TU_BUOC[params.get('buoc') as Buoc] || 'hop-dong';
   const setThe = (t: The) => setParams((x) => { const n = new URLSearchParams(x); n.set('the', t); n.delete('buoc'); return n; }, { replace: true });
   const [bao, setBao] = useState('');
+  const [taoDt, setTaoDt] = useState(false);
   const [moDc, setMoDc] = useState(false);
   const det = useQuery({ queryKey: ['mua-hang', 'contract', code], enabled: Boolean(code), queryFn: () => purchaseApi.contract(code) });
   const [v, setV] = useState<(ContractInput & { code: string }) | null>(null);
@@ -363,6 +364,11 @@ function ChiTietHopDong() {
       </div>
       <ErrorBox error={err || null} />
       {bao && <div className="alert alert-info" style={{ marginBottom: 8 }}>{bao}</div>}
+      {/* [2026-12-02 09:00 PM Nguyễn Văn Thủy] HD — đã điền từ bản scan mà chưa có đối tác: tạo đối tác điền sẵn từ bản scan, tạo xong tự chọn (đóng góp) */}
+      {isNew && choAi && !v.partnerCode && (() => { const ben = ((choAi.aiScan.ketQua.cac_ben ?? []) as { phia?: string; ten?: string }[]).find((x) => x.phia === 'doi_tac'); return ben?.ten ? (
+        <div className="alert alert-warn" style={{ marginBottom: 8, display: 'flex', gap: 8, alignItems: 'center' }}>Bản scan có đối tác <b>{ben.ten}</b> chưa có trong danh mục.
+          <button type="button" className="btn btn-sm btn-primary" onClick={() => setTaoDt(true)}>+ Tạo từ bản scan</button></div>) : null; })()}
+      {taoDt && choAi && <TaoDoiTac kq={choAi.aiScan.ketQua} loai={v.type} onClose={() => setTaoDt(false)} onDone={(c) => { setTaoDt(false); set({ partnerCode: c }); void qc.invalidateQueries({ queryKey: ['partners'] }); }} />}
       {c?.status === 'pending' && <div className="alert alert-warn" style={{ marginBottom: 8 }}>Chờ duyệt — người gửi: <b>{c.submittedBy || '—'}</b>. Cần điều chỉnh: người phê duyệt chọn Từ chối.</div>}
       {c?.status === 'draft' && c.rejectReason && <div className="alert alert-bad" style={{ marginBottom: 8 }}>Bị từ chối: <b>{c.rejectReason}</b> — sửa rồi Gửi duyệt lại.</div>}
       {c?.status === 'cancelled' && <div className="alert alert-bad" style={{ marginBottom: 8 }}>Đã huỷ{c.cancelReason ? `: ${c.cancelReason}` : ''}.</div>}
@@ -677,7 +683,7 @@ export function ThongTinHopDong({ v, set, isNew, khoaNcc, branchList, khoaLoai, 
       </Field>
       <Field label="Tên hợp đồng" tip="Trống = tự đặt theo loại + tên đối tác"><input className="input" value={v.name} placeholder={v.partnerCode ? `${loaiV?.name ?? 'Hợp đồng'} ${names.partnerName(v.partnerCode)}` : ''} onChange={(e) => set({ name: e.target.value })} /></Field>
       <Field label={`${nhanDoiTac}${doiTac === 'any' ? '' : ' (*)'}`} error={loi.partnerCode}>
-        {isNew && !khoaNcc ? <PartnerPicker value={v.partnerCode} onChange={(p) => set({ partnerCode: p })} activeOnly kind={kindPick} addKind={kindPick} />
+        {isNew && !khoaNcc ? <PartnerPicker value={v.partnerCode} onChange={(p) => set({ partnerCode: p })} activeOnly kind={kindPick} addKind={kindPick ?? 'supplier'} />
           : <div className="input" style={{ background: 'var(--surface-2, #f4f6f9)' }}><b className="mono">{v.partnerCode}</b> {names.partnerName(v.partnerCode)}</div>}
       </Field>
       <Field label="Ngày ký (*)" error={loi.signedDate}><input className="input" type="date" value={v.signedDate ?? ''} disabled={khoaSauDuyet} title={khoaSauDuyet ? 'Hợp đồng đã duyệt — ngày ký không đổi' : undefined} onChange={(e) => set({ signedDate: e.target.value || null })} /></Field>

@@ -18,6 +18,15 @@ Mỗi bản ghi đủ sáu mục:
 - **Sửa:** KHO04 Đề nghị điều chuyển (module `de-nghi-dieu-chuyen`): ô "Gửi tới chi nhánh" lấy cấp trên theo cơ cấu DM16 — cửa hàng cùng cấp trên ở DM16 thấy nhau dù phân cấp kho tổng lệch (trước: chỉ thấy cấp trên).
 - **Nâng cấp cần làm:** chạy migration; khởi động lại API để module nhận quyền cột mới (`ensureModuleDb`).
 
+### Nhóm an toàn của #807 — action ghi, mật khẩu công cụ, câu SQL, bộ thử sao lưu site (AN-TOAN-807) <!-- [2026-12-02 07:12 PM Johnny Chu - Chu Hoàng Anh] AN-TOAN-807 — mục CHANGELOG -->
+
+- **Thêm:** `apps/api/test/an-toan-807.test.ts` — quay về dữ liệu gốc khi chưa khai mật khẩu bị tắt; bốn lệnh ghi mới là action bắt buộc Idempotency-Key.
+- **Đổi:** ghi / xoá bộ BCTC đã lập (`PUT /api/v1/financial-statements`, `DELETE …/:id`) và xoá / chấp nhận tờ khai GTGT (`DELETE /api/v1/vat-returns`, `POST …/accept`) chạy qua `defineAction` (SC-ACT-1): cùng đường dẫn, cùng quyền theo thao tác; thêm bằng chứng `audit_logs` và **bắt buộc header `Idempotency-Key`** (giao diện đã gửi sẵn). 8 route sổ lỗi HT20 / `ket-noi` khai `@bizcity-route` và vào `route-giu.json`; 6 route `ket-noi` khai thẳng `config: { public: true }` (SC-API-3) — vẫn xác thực bằng khoá kết nối như cũ. Action `kho.transfer.ship` khai thêm `ledger` (SC-ACT-2); `lapBctcService.save` đổi tên `ghiBo` (không sinh bút toán — tên trùng làm kiểm báo nhầm).
+- **Sửa:** bộ thử `site-backup` / `site-provisioning-lifecycle` (#804) không còn mặc định chạy `pg_dump` trong container `ketoan-db-1` — trên máy dev tên đó thường là máy chủ database khác, nên ca kiểm hỏng ở bước sao lưu. Nay: đặt `KETOAN_DB_CONTAINER` → chạy trong container đó; không đặt → `pg_dump` của máy; không có cả hai → bỏ qua, in lý do. Lõi không có lỗi host / cổng ở đường này.
+- **Thay đổi định khoản:** —
+- **Nâng cấp cần làm:** quay về dữ liệu gốc (chạy thật) cần mật khẩu khai ở HT13 → Công cụ & giám sát (mật khẩu xoá hết) hoặc biến `RESTORE_DEFAULT_PASSWORD` / `CATALOG_WIPE_PASSWORD`; **chưa khai thì tính năng tắt** (trước: nhận mật khẩu mặc định viết trong mã). Máy khách gọi thẳng API ghi BCTC / tờ khai GTGT phải gửi `Idempotency-Key`.
+- **Bảo mật:** bỏ mật khẩu mặc định công khai trong mã nguồn (SC-SEC-5), so mật khẩu bằng `timingSafeEqual`; danh sách cột sao lưu danh mục là mảnh `sql` cố định thay cho `sql.raw` (SC-SEC-2).
+
 ### Mã mặt hàng không cấp lại ngoài chuỗi gộp — MD-2, ADR-0001 sửa đổi 1 (#833) <!-- [2026-12-02 09:30 AM Johnny Chu - Chu Hoàng Anh] MD2-MA-KHONG-CAP-LAI — mục CHANGELOG -->
 
 - **Đổi:** migration `0196_ma_khong_cap_lai.sql` — (1) xoá mặt hàng (chưa nhập xuất) rồi tạo lại **cùng mã** ⇒ **gắn lại định danh cũ** (`item_id` cũ bật lại; trước: định danh mới nhận mã cũ); (2) ràng buộc `item_codes_khong_cap_lai` (kiểm lúc commit): một (đơn vị, loại mã, mã) chỉ thuộc **một chuỗi gộp** — mã đã đóng cũng không cấp lại cho mặt hàng khác; **gộp mã vẫn chuyển mã sang mặt hàng đích** như cũ. Mã vạch không áp (đã có ghi nhận `barcodeConflict`).

@@ -12,7 +12,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { listModulePermissions, rolePermissions, scopePermissions } from '@bizcity/platform/core/auth';
-import { KETOAN_PERMISSIONS as PERMISSIONS } from '@bizcity/platform/ketoan-legacy/index'; // đổi nguồn lõi 0.7 (G-11): danh sách quyền 0.1
+import { KETOAN_PERMISSIONS as PERMISSIONS } from '@ketoan/legacy/index'; // đổi nguồn lõi 0.7 (G-11): danh sách quyền 0.1
 import { ROLES, ROLE_LABELS } from '@ketoan/contracts';
 import { buildApp } from '../src/app.js';
 

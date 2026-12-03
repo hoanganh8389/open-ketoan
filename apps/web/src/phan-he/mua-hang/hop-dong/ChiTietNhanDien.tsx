@@ -12,6 +12,19 @@ const NHAN: Record<string, string> = {
   gia_gom_thue: 'Giá gồm thuế', gia_ban_le: 'Giá bán lẻ', khuyen_mai: 'Khuyến mại', ghi_chu: 'Ghi chú', mo_ta: 'Mô tả', ty_le: 'Tỉ lệ %', dieu_kien: 'Điều kiện', ky: 'Kỳ',
   trang: 'Trang', noi_dung: 'Nội dung', muc: 'Mức', tong: 'Tổng', gom_thue: 'Gồm thuế', thue_suat: 'Thuế suất %', dat_coc: 'Đặt cọc', ky_quy: 'Ký quỹ', hinh_thuc: 'Hình thức',
   han_ngay: 'Hạn (ngày)', chu_ky: 'Chu kỳ', lich: 'Lịch', ho_so: 'Hồ sơ', loai_de_xuat: 'Loại đề xuất', pham_vi_hang: 'Phạm vi hàng', tai_khoan: 'Tài khoản', cccd: 'CCCD',
+  // [2026-12-02 09:45 PM Nguyễn Văn Thủy] HD — nhãn tiếng Việt có dấu cho khoá AI hay dùng (trước hiện "Truong rieng", "Hktt"…) (đóng góp)
+  truong_rieng: 'Thông tin riêng', nghia_vu_thue: 'Nghĩa vụ thuế', ben_a: 'Bên A', ben_b: 'Bên B', ben_b_nop_thay: 'Bên B nộp thay', chi_phi_tien_ich: 'Chi phí tiện ích',
+  dai_dien_ben_thue: 'Đại diện bên thuê', dai_dien_ben_cho_thue: 'Đại diện bên cho thuê', hktt: 'Hộ khẩu thường trú', ho_ten: 'Họ tên', noi_cap: 'Nơi cấp', ngay_cap: 'Ngày cấp',
+  nam_sinh: 'Năm sinh', chuc_vu: 'Chức vụ', danh_xung: 'Danh xưng', so_tk: 'Số tài khoản', chu_tk: 'Chủ tài khoản', ngan_hang: 'Ngân hàng', phia: 'Phía', xac_nhan: 'Xác nhận',
+  ho_tro_khi_thu_hoi: 'Hỗ trợ khi thu hồi', loi_ben_a_pct: 'Lỗi bên A (%)', quy_hoach_pct: 'Quy hoạch (%)', tai_san_khi_ket_thuc: 'Tài sản khi kết thúc', thue_cho_thue: 'Thuế cho thuê',
+  dien_tich: 'Diện tích', ngay_ban_giao: 'Ngày bàn giao', thoi_han: 'Thời hạn', tu_gia_han: 'Tự gia hạn', gia_han: 'Gia hạn', hop_dong_goc: 'Hợp đồng gốc', can_cu: 'Căn cứ',
+  uy_quyen: 'Uỷ quyền', email: 'Email', dien_thoai: 'Điện thoại', fax: 'Fax', ma_so_chi_nhanh: 'Mã số chi nhánh', giay_phep_dkkd: 'Giấy phép ĐKKD', co_trong_ban_scan: 'Có trong bản scan',
+};
+/** Giá trị mã hoá AI trả (mức cảnh báo, phía, loại bên…) → chữ dễ đọc. */
+const GIA_TRI: Record<string, string> = {
+  loi: 'Lỗi', chu_y: 'Chú ý', thong_tin: 'Thông tin', doi_tac: 'Đối tác', cong_ty_minh: 'Công ty mình', ca_nhan: 'Cá nhân', doanh_nghiep: 'Doanh nghiệp',
+  chi_nhanh: 'Chi nhánh', ho_kinh_doanh: 'Hộ kinh doanh', ben_ban: 'Bên bán', ben_mua: 'Bên mua', cho_thue: 'Bên cho thuê', thue: 'Bên thuê', chu_ky: 'Chữ ký', dau: 'Dấu',
+  diem_chi: 'Điểm chỉ', ky_nhay: 'Ký nháy', chuyen_khoan: 'Chuyển khoản', tien_mat: 'Tiền mặt', da_ky_du: 'Đã ký đủ', mot_ben_ky: 'Một bên ký', chua_ky: 'Chưa ký',
 };
 const nhan = (k: string) => NHAN[k] ?? k.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 const rong = (v: unknown) => v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length) || (typeof v === 'object' && !Array.isArray(v) && !Object.keys(v as object).length);
@@ -20,9 +33,9 @@ function GiaTri({ v }: { v: unknown }): ReactNode {
   if (rong(v)) return <span className="muted">—</span>;
   if (typeof v === 'boolean') return v ? 'Có' : 'Không';
   if (typeof v === 'number') return v.toLocaleString('vi-VN');
-  if (typeof v === 'string') return v;
+  if (typeof v === 'string') return GIA_TRI[v] ?? v;
   if (Array.isArray(v)) {
-    if (v.every((x) => typeof x !== 'object' || x === null)) return v.map(String).join('; ');
+    if (v.every((x) => typeof x !== 'object' || x === null)) return v.map((x) => GIA_TRI[String(x)] ?? String(x)).join('; ');
     const cot = [...new Set(v.flatMap((x) => (x && typeof x === 'object' ? Object.keys(x) : [])))].filter((k) => v.some((x) => !rong(o(x)[k])));
     return (
       <div className="hd-cuon-ngang"><table className="mh-mini nd-json-bang">

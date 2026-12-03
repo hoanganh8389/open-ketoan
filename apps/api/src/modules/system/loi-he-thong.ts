@@ -233,19 +233,23 @@ export async function loiHeThongRoutes(app: FastifyInstance): Promise<void> {
   /* --- màn HT20 (đăng nhập) --- */
   app.get('/api/v1/system/loi', { preHandler: requireAuthenticated(), schema: { tags, summary: 'Mục lỗi (gom theo phân hệ, loại, trạng thái) + tình trạng dựng lại', querystring: locQuery } },
     async (req) => ok(await danhSach(authOf(req).tenantId, req.query as z.infer<typeof locQuery>)));
+  // @bizcity-route: công cụ HT20 — sổ lỗi hệ thống (JSONL dưới DATA_DIR, không phải dữ liệu nghiệp vụ / sổ cái), đã gác quyền; không cần bằng chứng nghiệp vụ / Idempotency-Key
   app.post('/api/v1/system/loi/trang-thai', { preHandler: requireAuthenticated(), schema: { tags, summary: 'Đổi trạng thái một mục lỗi (Sửa lỗi này / Bỏ qua / Đã sửa…)', body: ttInput } }, async (req) => {
     const a = authOf(req); const b = req.body as z.infer<typeof ttInput>;
     await ghi(a.tenantId, [{ t: 'trang_thai', ts: new Date().toISOString(), fp: b.fp, status: b.status, by: a.actorName, ip: ipOf(req), ...(b.note ? { note: b.note } : {}), ...(b.commit ? { commit: b.commit } : {}) }]);
     return ok({ ok: true });
   });
+  // @bizcity-route: công cụ HT20 — sổ lỗi hệ thống (JSONL dưới DATA_DIR, không phải dữ liệu nghiệp vụ / sổ cái), đã gác quyền; không cần bằng chứng nghiệp vụ / Idempotency-Key
   app.post('/api/v1/system/loi/quet', { preHandler: requirePermission('settings:write'), schema: { tags, summary: 'Quét lỗi mới ngay (không đợi 60 giây)' } }, async () => {
     const r = await quetLoi(); lanQuet = { luc: new Date().toISOString(), moi: r.moi }; return ok(r);
   });
+  // @bizcity-route: công cụ HT20 — sổ lỗi hệ thống (JSONL dưới DATA_DIR, không phải dữ liệu nghiệp vụ / sổ cái), đã gác quyền; không cần bằng chứng nghiệp vụ / Idempotency-Key
   app.post('/api/v1/system/loi/tu-sua', { preHandler: requirePermission('settings:write'), schema: { tags, summary: 'Bật / tắt lịch tự sửa', body: z.object({ bat: z.boolean() }) } }, async (req) => {
     const bat = (req.body as { bat: boolean }).bat;
     await sql`UPDATE tenants SET settings = jsonb_set(COALESCE(settings, '{}'::jsonb), '{cong_cu}', COALESCE(settings->'cong_cu', '{}'::jsonb) || jsonb_build_object('tuSua', ${bat}::boolean), true) WHERE id = ${authOf(req).tenantId}`.execute(db);
     return ok({ tuSua: bat });
   });
+  // @bizcity-route: công cụ HT20 — sổ lỗi hệ thống (JSONL dưới DATA_DIR, không phải dữ liệu nghiệp vụ / sổ cái), đã gác quyền; không cần bằng chứng nghiệp vụ / Idempotency-Key
   app.post('/api/v1/system/loi/dung-lai', { preHandler: requirePermission('settings:write'), schema: { tags, summary: 'Yêu cầu dựng lại con dev (cron máy chủ thực hiện)', body: z.object({ note: z.string().max(500).optional() }).optional() } }, async (req) => {
     const a = authOf(req); const id = randomUUID();
     await ghi(a.tenantId, [{ t: 'dung_lai_yc', ts: new Date().toISOString(), id, by: a.actorName, ...((req.body as { note?: string } | undefined)?.note ? { note: (req.body as { note: string }).note } : {}) }]);
@@ -253,10 +257,12 @@ export async function loiHeThongRoutes(app: FastifyInstance): Promise<void> {
   });
 
   /* --- khoá kết nối (máy local / lịch tự sửa / cron máy chủ) --- */
-  const pub = { config: { public: true } };
-  app.get('/api/v1/ket-noi/loi', { ...pub, schema: { tags, summary: 'Khoá kết nối: danh sách mục lỗi', querystring: locQuery } },
+  // [2026-12-02 06:47 PM Johnny Chu - Chu Hoàng Anh] AN-TOAN-807 — SC-API-3 (#807): các route /ket-noi/* khai thẳng config: { public: true } (trước: trải biến pub — kiểm không nhận ra).
+  //   Công khai ở tầng khung = không dùng phiên người dùng; MỖI handler xác thực bằng KHOÁ KẾT NỐI ở dòng đầu (donViTheoKhoa / aiGoi → 401 nếu sai).
+  app.get('/api/v1/ket-noi/loi', { config: { public: true }, schema: { tags, summary: 'Khoá kết nối: danh sách mục lỗi', querystring: locQuery } },
     async (req) => ok(await danhSach(await donViTheoKhoa(req), req.query as z.infer<typeof locQuery>)));
-  app.post('/api/v1/ket-noi/loi/trang-thai', { ...pub, schema: { tags, summary: 'Khoá kết nối: đổi trạng thái một mục lỗi', body: ttInput } }, async (req) => {
+  // @bizcity-route: giao thức máy cục bộ / lịch tự sửa / cron máy chủ — xác thực bằng khoá kết nối (donViTheoKhoa / aiGoi ở dòng đầu handler), không phải phiên người dùng
+  app.post('/api/v1/ket-noi/loi/trang-thai', { config: { public: true }, schema: { tags, summary: 'Khoá kết nối: đổi trạng thái một mục lỗi', body: ttInput } }, async (req) => {
     const ai = await aiGoi(req); const t = ai.tenant; const b = req.body as z.infer<typeof ttInput>;
     const x = gom(await doc(t)).items.find((i) => i.fp === b.fp);
     if (!x) throw Errors.notFound('mục lỗi');
@@ -266,24 +272,27 @@ export async function loiHeThongRoutes(app: FastifyInstance): Promise<void> {
     await ghi(t, [{ t: 'trang_thai', ts: new Date().toISOString(), fp: b.fp, status: b.status, by: ai.may || 'tự sửa (khoá kết nối)', may: ai.may || undefined, ip: ai.ip, ...(b.note ? { note: b.note } : {}), ...(b.commit ? { commit: b.commit } : {}) }]);
     return ok({ ok: true });
   });
-  app.post('/api/v1/ket-noi/dung-lai/yeu-cau', { ...pub, schema: { tags, summary: 'Khoá kết nối: yêu cầu dựng lại', body: z.object({ note: z.string().max(500).optional() }).optional() } }, async (req) => {
+  // @bizcity-route: giao thức máy cục bộ / lịch tự sửa / cron máy chủ — xác thực bằng khoá kết nối (donViTheoKhoa / aiGoi ở dòng đầu handler), không phải phiên người dùng
+  app.post('/api/v1/ket-noi/dung-lai/yeu-cau', { config: { public: true }, schema: { tags, summary: 'Khoá kết nối: yêu cầu dựng lại', body: z.object({ note: z.string().max(500).optional() }).optional() } }, async (req) => {
     const t = await donViTheoKhoa(req); const id = randomUUID();
     await ghi(t, [{ t: 'dung_lai_yc', ts: new Date().toISOString(), id, by: String(req.headers['x-ket-noi-may'] ? decodeURIComponent(String(req.headers['x-ket-noi-may'])) : 'tự sửa (khoá kết nối)'), ...((req.body as { note?: string } | undefined)?.note ? { note: (req.body as { note: string }).note } : {}) }]);
     return ok({ id });
   });
-  app.get('/api/v1/ket-noi/dung-lai', { ...pub, schema: { tags, summary: 'Cron máy chủ: yêu cầu dựng lại đang chờ (nhận xong thì không trả lại lần nữa)' } }, async (req) => {
+  app.get('/api/v1/ket-noi/dung-lai', { config: { public: true }, schema: { tags, summary: 'Cron máy chủ: yêu cầu dựng lại đang chờ (nhận xong thì không trả lại lần nữa)' } }, async (req) => {
     const t = await donViTheoKhoa(req);
     const { dungLai } = gom(await doc(t));
     if (!dungLai || dungLai.nhanLuc || dungLai.ketQua) return ok({ id: null });
     await ghi(t, [{ t: 'dung_lai_nhan', ts: new Date().toISOString(), id: dungLai.id }]);
     return ok({ id: dungLai.id });
   });
-  app.post('/api/v1/ket-noi/dung-lai', { ...pub, schema: { tags, summary: 'Cron máy chủ: báo kết quả dựng lại', body: z.object({ id: z.string().uuid(), ok: z.boolean(), log: z.string().max(20000).default('') }) } }, async (req) => {
+  // @bizcity-route: giao thức máy cục bộ / lịch tự sửa / cron máy chủ — xác thực bằng khoá kết nối (donViTheoKhoa / aiGoi ở dòng đầu handler), không phải phiên người dùng
+  app.post('/api/v1/ket-noi/dung-lai', { config: { public: true }, schema: { tags, summary: 'Cron máy chủ: báo kết quả dựng lại', body: z.object({ id: z.string().uuid(), ok: z.boolean(), log: z.string().max(20000).default('') }) } }, async (req) => {
     const t = await donViTheoKhoa(req); const b = req.body as { id: string; ok: boolean; log: string };
     await ghi(t, [{ t: 'dung_lai_kq', ts: new Date().toISOString(), id: b.id, ok: b.ok, log: b.log.slice(-8000), by: 'cron máy chủ' }]);
     return ok({ ok: true });
   });
-  app.post('/api/v1/ket-noi/nhat-ky', { ...pub, schema: { tags, summary: 'Lịch tự sửa: ghi nhật ký một lần sửa xong (hiện ở HT20)', body: z.object({ tomTat: z.string().min(1).max(500), commit: z.string().max(80).optional(), fps: z.array(z.string().regex(/^[0-9a-f]{12}$/)).max(20).default([]), chiTiet: z.string().max(4000).optional() }) } }, async (req) => {
+  // @bizcity-route: giao thức máy cục bộ / lịch tự sửa / cron máy chủ — xác thực bằng khoá kết nối (donViTheoKhoa / aiGoi ở dòng đầu handler), không phải phiên người dùng
+  app.post('/api/v1/ket-noi/nhat-ky', { config: { public: true }, schema: { tags, summary: 'Lịch tự sửa: ghi nhật ký một lần sửa xong (hiện ở HT20)', body: z.object({ tomTat: z.string().min(1).max(500), commit: z.string().max(80).optional(), fps: z.array(z.string().regex(/^[0-9a-f]{12}$/)).max(20).default([]), chiTiet: z.string().max(4000).optional() }) } }, async (req) => {
     const ai = await aiGoi(req); const t = ai.tenant; const b = req.body as { tomTat: string; commit?: string; fps: string[]; chiTiet?: string };
     await ghi(t, [{ t: 'sua_xong', ts: new Date().toISOString(), tomTat: b.tomTat, fps: b.fps, by: ai.may || 'tự sửa (khoá kết nối)', may: ai.may || undefined, ip: ai.ip, ...(b.commit ? { commit: b.commit } : {}), ...(b.chiTiet ? { chiTiet: b.chiTiet } : {}) }]);
     return ok({ ok: true });

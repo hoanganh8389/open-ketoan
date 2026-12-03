@@ -188,7 +188,10 @@ function XemLai({ kq: res, tep, loaiDangLap, onClose, onApply, ganVao, onGan, on
   ];
   const maKhop = Object.keys(res.goiY.maHang).length;
 
-  const apDung = () => {
+  // [2026-12-02 09:00 PM Nguyễn Văn Thủy] HD — đối tác chưa có trong danh mục: bấm Điền thì mở luôn hộp Tạo đối tác (điền sẵn), tạo xong tự điền vào hợp đồng (đóng góp)
+  const [dienSau, setDienSau] = useState(false);
+  const apDung = (maDt = doiTac) => {
+    if (!maDt && dt && onApply) { setDienSau(true); setTaoNcc(true); return; }
     const patch: Partial<Form> = {};
     const apVao: string[] = [];
     for (const x of DONG) if (chon[x.k]) { (patch as Record<string, unknown>)[x.k] = x.k === 'freightBy' ? (/mua/i.test(String(gt[x.k] ?? '')) ? 'buyer' : /bán|ban/i.test(String(gt[x.k] ?? '')) ? 'seller' : '') : gt[x.k]; apVao.push(x.k); }
@@ -196,7 +199,7 @@ function XemLai({ kq: res, tep, loaiDangLap, onClose, onApply, ganVao, onGan, on
     if (chon.value && typeof patch.value === 'number' && gt.pricesIncludeVat === true && typeof gt.vatRate === 'number' && gt.vatRate > 0) patch.value = Math.round(patch.value / (1 + gt.vatRate / 100));
     if (patch.penaltyPct !== undefined && typeof patch.penaltyPct === 'number' && patch.penaltyPct > 8) delete patch.penaltyPct;
     if (loai) { patch.type = loai; apVao.push('type'); }
-    if (doiTac) { patch.partnerCode = doiTac; apVao.push('partnerCode'); }
+    if (maDt) { patch.partnerCode = maDt; apVao.push('partnerCode'); }
     if (donViKy) { patch.signingUnit = donViKy; apVao.push('signingUnit'); }
     if (layDk && dieuKhoan.length) { patch.otherTerms = dieuKhoan.slice(0, 50).map((t) => ({ title: [s(t.so), s(t.tieu_de)].filter(Boolean).join(' — ').slice(0, 200) || 'Điều khoản', content: s(t.tom_tat).slice(0, 2000) })); apVao.push('otherTerms'); }
     const cs = Object.fromEntries(Object.entries(rieng).filter(([, v]) => v.trim()).map(([k2, v]) => [k2, v.trim().slice(0, 500)]));
@@ -220,7 +223,7 @@ function XemLai({ kq: res, tep, loaiDangLap, onClose, onApply, ganVao, onGan, on
     <Modal wide title={`Kết quả nhận diện — ${LOAI_VAN_BAN[s(vb.loai)] ?? 'Văn bản'}`} onClose={onClose}
       footer={<>
         {laRoi && <button type="button" className={`btn${onApply ? '' : ' btn-primary'}`} disabled={!hdGan || gan.isPending} title={!hdGan ? 'Chọn hợp đồng gốc ở khung Gắn vào hợp đồng gốc' : `Gắn văn bản vào hợp đồng ${hdGan}, đính kèm tệp scan — rồi lập bảng giá / chính sách từ đó`} onClick={() => gan.mutate()}>{gan.isPending ? 'Đang gắn…' : s(vb.loai) === 'phu_luc' ? `Gắn${hdGan ? ` vào ${hdGan}` : ''} và lập phụ lục nháp` : `Gắn vào hợp đồng${hdGan ? ` ${hdGan}` : ''}`}</button>}
-        {onApply && <button type="button" className="btn btn-primary" onClick={apDung} title="Điền các ô đã tích vào hợp đồng (chưa Ghi) — chi tiết đầy đủ giữ kèm hợp đồng">Điền vào hợp đồng</button>}
+        {onApply && <button type="button" className="btn btn-primary" onClick={() => apDung()} title="Điền các ô đã tích vào hợp đồng (chưa Ghi) — chi tiết đầy đủ giữ kèm hợp đồng">Điền vào hợp đồng</button>}
         <button type="button" className="btn" disabled={!suaLai.length} title={suaLai.length ? `Lưu ${suaLai.length} chỗ bạn đã sửa để lần sau AI đọc đúng` : 'Sửa một ô trong bảng thì lưu được thành mẫu học'} onClick={() => setMauHoc(true)}>Lưu thành mẫu học{suaLai.length ? ` (${suaLai.length})` : ''}</button>
         <button type="button" className="btn" onClick={() => setXemJson(true)}>Xem JSON</button>
         <button type="button" className="btn" onClick={onClose}>Đóng</button>
@@ -309,7 +312,7 @@ function XemLai({ kq: res, tep, loaiDangLap, onClose, onApply, ganVao, onGan, on
         </section>
       </div>
       {mauHoc && <LuuMauHoc kq={kq} suaLai={suaLai} doiTac={doiTac} onClose={() => setMauHoc(false)} />}
-      {taoNcc && <TaoDoiTac kq={kq} loai={loai} onClose={() => setTaoNcc(false)} onDone={(code) => { setTaoNcc(false); setDoiTac(code); }} />}
+      {taoNcc && <TaoDoiTac kq={kq} loai={loai} onClose={() => { setTaoNcc(false); setDienSau(false); }} onDone={(code) => { setTaoNcc(false); setDoiTac(code); if (dienSau) { setDienSau(false); apDung(code); } }} />}
       {xemJson && <Modal wide title="JSON nhận diện" onClose={() => setXemJson(false)} footer={<button type="button" className="btn" onClick={() => setXemJson(false)}>Đóng</button>}><div style={{ gridColumn: '1 / -1' }}><XemJson v={kq} /></div></Modal>}
     </Modal>
   );
@@ -346,7 +349,7 @@ function LuuMauHoc({ kq, suaLai, doiTac, onClose }: { kq: Record<string, unknown
 }
 
 // [2026-12-02 03:00 PM Nguyễn Văn Thủy] HD — tài liệu 32 GĐ2: TẠO ĐỐI TÁC TỪ BẢN SCAN — điền sẵn từ bên đối tác AI đọc được; mã gợi ý theo dãy mã (next-code); MST trùng thì máy chủ chặn như form thường (đóng góp)
-function TaoDoiTac({ kq, loai, onClose, onDone }: { kq: Record<string, unknown>; loai: string; onClose: () => void; onDone: (code: string) => void }) {
+export function TaoDoiTac({ kq, loai, onClose, onDone }: { kq: Record<string, unknown>; loai: string; onClose: () => void; onDone: (code: string) => void }) {
   const loaiHd = useContractTypes();
   const nhom = loaiHd.byCode.get(loai)?.flags.partnerKind;
   const b = a(kq.cac_ben).find((x) => x.phia === 'doi_tac') ?? {};

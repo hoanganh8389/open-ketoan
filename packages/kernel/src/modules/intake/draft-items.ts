@@ -14,7 +14,7 @@ import { catalogFinding, intakeFinding, skusOf, type IngestDocument, type Intake
 import { sql } from 'kysely';
 import { Errors } from '@bizcity/platform/core/errors';
 import { notifyFinding } from '@bizcity/platform/core/notify';
-import { reviewFindings } from '@bizcity/platform/core/catalog-warn';
+import { reviewFindings } from '@ketoan/legacy/catalog-warn';
 import type { Db } from '@bizcity/platform/db/client';
 
 export async function draftSkus(trx: Db, tenantId: string, skus: readonly string[]): Promise<Map<string, string[]>> {

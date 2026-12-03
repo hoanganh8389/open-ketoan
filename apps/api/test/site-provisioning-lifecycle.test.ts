@@ -23,7 +23,7 @@ import { env } from '../src/config/env.js';
 import { setSiteModeForTest } from '@bizcity/platform/db/site';
 import { closeSiteRegistry, configureSiteRegistryForTest } from '@bizcity/platform/db/site-registry';
 import { configureProvisionerForTest, newSiteId, siteDbNames } from '@bizcity/platform/db/site-provisioner';
-import { runTool, setPgToolsForTest, type PgTools } from '@bizcity/platform/db/site-backup';
+import { localPgTools, runTool, setPgToolsForTest, type PgTools } from '@bizcity/platform/db/site-backup';
 import { createProvisionKey, setRestoreDrainForTest } from '../src/modules/sites/provisioning.service.js';
 
 const API_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -34,7 +34,11 @@ const KEY = 'khoa-bi-mat-cua-test-phai-du-32-ky-tu!';
 const ADMIN_HOST = 'admin.lifecycle-api.test';
 const SLUG = 'pvp-congtya';
 const { dbName: DB, appRole: ROLE } = siteDbNames(SLUG);
-const CONTAINER = process.env.KETOAN_DB_CONTAINER ?? 'ketoan-db-1';
+// [2026-12-02 06:50 PM Johnny Chu - Chu Hoàng Anh] AN-TOAN-807 — #804: bỏ mặc định container 'ketoan-db-1'. Tên đó trên máy dev thường là máy chủ database KHÁC (vd. bản chạy 8088),
+//   nên pg_dump chạy trong container lạ, nối 127.0.0.1:5432 của nó — không phải database thử (lỗi "host/cổng" của #804 là ở bộ thử, không ở lõi).
+//   Chọn công cụ: KETOAN_DB_CONTAINER đặt → pg_dump trong container đó (phải chính là máy chủ của DATABASE_URL); không đặt → pg_dump / pg_restore
+//   của máy (đường thật của sản phẩm, localPgTools); không có cả hai → bỏ qua ca kiểm, nói rõ lý do.
+const CONTAINER = process.env.KETOAN_DB_CONTAINER ?? '';
 const urlOf = (name: string) => { const u = new URL(env.DATABASE_URL); u.pathname = `/${name}`; return u.toString(); };
 const mutableEnv = env as { SITE_ADMIN_HOST?: string; SITE_BACKUP_DIR?: string };
 
@@ -67,6 +71,10 @@ const dockerTools: PgTools = {
     } finally { await runTool('docker', ['exec', CONTAINER, 'rm', '-f', t]); }
   },
 };
+// [2026-12-02 06:50 PM Johnny Chu - Chu Hoàng Anh] AN-TOAN-807 — #804: công cụ dùng cho cả tệp; undefined ⇒ bỏ qua (không ngầm dùng container nào)
+const TOOLS: PgTools | undefined = CONTAINER ? ((await dockerTools.available()) ? dockerTools : undefined) : ((await localPgTools.available()) ? localPgTools : undefined);
+const BO_QUA = TOOLS ? '' : CONTAINER ? `không chạy được pg_dump trong container ${CONTAINER} (KETOAN_DB_CONTAINER)` : 'máy không có pg_dump / pg_restore và chưa đặt KETOAN_DB_CONTAINER';
+if (BO_QUA) console.warn(`[bỏ qua ${path.basename(fileURLToPath(import.meta.url))}] ${BO_QUA}`);
 
 async function q<T extends pg.QueryResultRow>(database: string, text: string, values: unknown[] = []): Promise<T[]> {
   const c = new pg.Client({ connectionString: urlOf(database) });
@@ -89,6 +97,7 @@ let idemN = 0;
 const prev = { host: mutableEnv.SITE_ADMIN_HOST, dir: mutableEnv.SITE_BACKUP_DIR };
 
 beforeAll(async () => {
+  if (!TOOLS) return;
   await dropAll();
   await q('postgres', `CREATE DATABASE ${CTL}`);
   await q('postgres', `CREATE DATABASE ${TPL}`);
@@ -97,7 +106,7 @@ beforeAll(async () => {
   configureProvisionerForTest({ templateDb: TPL, adminUrl: env.DATABASE_URL, parentRole: 'ketoan_app' });
   provKey = (await createProvisionKey('test WordPress')).key;
   dir = mkdtempSync(path.join(os.tmpdir(), 'okt-b5b-'));
-  setPgToolsForTest(dockerTools);
+  setPgToolsForTest(TOOLS);
   setRestoreDrainForTest(0);
   app = await buildApp();
   mutableEnv.SITE_ADMIN_HOST = ADMIN_HOST;
@@ -105,6 +114,7 @@ beforeAll(async () => {
 }, 240_000);
 
 afterAll(async () => {
+  if (!TOOLS) return;
   setSiteModeForTest('single');
   setPgToolsForTest(undefined);
   setRestoreDrainForTest(undefined);
@@ -145,7 +155,7 @@ async function job(url: string, o: Opts = {}): Promise<Record<string, any>> {
   return waitJob(r.body.jobId);
 }
 
-describe('PHASE-039 B5b — Provisioning API: vòng đời + sức khoẻ site', () => {
+describe.skipIf(!TOOLS)('PHASE-039 B5b — Provisioning API: vòng đời + sức khoẻ site', () => {
   it('tạo site; Site có sức khoẻ (kết nối thật, cỡ database, lược đồ đúng bản, backup_missing); ?attention=1', async () => {
     const r = await call('/_sites/v1/sites', { method: 'POST', body: { slug: SLUG, domain: 'a.api-life.test', displayName: 'Công ty A', owner: { email: 'chu@a.test' } } });
     expect(r.status).toBe(202);
