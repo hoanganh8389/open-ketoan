@@ -69,7 +69,7 @@ export async function receiptPartsFromInvoice(id: string) {
   const { purchaseApi } = await import('../du-lieu');
   const { invoice: inv } = await invoiceApi.get(id);
   // [2026-12-04 09:30 AM Nguyễn Văn Thủy] MH22 — theo Tuỳ chọn lập chứng từ: tên dòng theo hoá đơn / danh mục; gộp các dòng cùng mã, ĐVT, giá, thuế (đóng góp)
-  const tc = await invoiceApi.tuyChon().catch(() => null);
+  const tc = await invoiceApi.tuyChon().catch(() => null); // nuot-loi: không đọc được tuỳ chọn thì lập phiếu theo mặc định (tên danh mục, từng dòng)
   let ls = linesFromInvoice(inv);
   if (tc?.gopDong === 'tong') {
     const m = new Map<string, (typeof ls)[number]>();
