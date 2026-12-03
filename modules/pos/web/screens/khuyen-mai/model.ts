@@ -379,6 +379,39 @@ export function statusOf(x: { validFrom?: string | null; validTo?: string | null
   return 'running';
 }
 
+// [2026-12-03 11:05 AM Võ Hoàng] NGHIEM-THU — NT-BH-081: sửa khuyến mại đang chạy áp ngay hôm nay; trạng thái + tên theo bản đang chạy (đóng góp)
+/**
+ * Ngày áp của bản sửa: **hôm nay** (dùng được luôn — Hoàng chốt 03/12; trước đây chương trình đã chạy thì đẩy sang ngày mai). Bản mới
+ * nhất đang chờ áp từ ngày sau hôm nay → giữ ngày đó: sổ đăng ký không nhận bản có ngày áp sớm hơn bản trước (không viết lại quá khứ).
+ * Phiếu đã bán trước lúc duyệt giữ bản cũ (mang mã + bản + băm), không tính lại.
+ */
+export function editEffectiveFrom(lastEffectiveFrom: string | null | undefined, today: string): string {
+  return lastEffectiveFrom && lastEffectiveFrom > today ? lastEffectiveFrom : today;
+}
+
+type RegVersion = { version: number; effectiveFrom: string | null; effectiveTo: string | null; status?: string; reason: string | null };
+
+/** Bản đang chạy tại `today`: bản đã phát hành mới nhất có áp từ ≤ today ≤ áp đến. Không có → null. */
+export function liveVersion<V extends RegVersion>(versions: readonly V[], today: string): V | null {
+  return [...versions].reverse().find((v) => (v.status ?? 'published') === 'published' && (!v.effectiveFrom || v.effectiveFrom <= today) && (!v.effectiveTo || v.effectiveTo >= today)) ?? null;
+}
+
+/** Tên / ghi chú của bản `upTo`: lý do phát hành của bản đó; bản "ngừng" / không ghi lý do thì lấy bản trước gần nhất có lý do. */
+export function noteOf(versions: readonly RegVersion[], upTo: number): string {
+  const r = [...versions].filter((v) => v.version <= upTo).sort((a, b) => b.version - a.version)
+    .map((v) => (v.reason ?? '').trim()).find((x) => x && !x.startsWith(STOP_REASON));
+  return r ?? '';
+}
+
+/**
+ * Trạng thái ở danh sách theo **bản đang chạy hôm nay** (`live`, nội dung `params` đọc tại hôm nay); không có bản chạy hôm nay thì theo
+ * bản mới nhất (vd chương trình áp từ ngày mai → Sắp chạy). Bản cuối là bản "ngừng" → Đã ngừng như cũ.
+ */
+export function rowStatus(x: { live: RegVersion | null; last: RegVersion; params: { validFrom?: string; validTo?: string } }, today: string): Status {
+  const v = x.live ?? x.last;
+  return statusOf({ validFrom: (x.live ? x.params.validFrom : undefined) ?? v.effectiveFrom, validTo: x.live ? x.params.validTo : undefined, lastReason: x.last.reason, effectiveTo: v.effectiveTo }, today);
+}
+
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-025: hạn mức lượt theo cửa hàng ↔ ô của form (đóng góp)
 export type Quota = { perBranch?: number; branches?: Record<string, number>; perCustomer?: number };
 
