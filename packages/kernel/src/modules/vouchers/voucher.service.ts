@@ -98,7 +98,7 @@ interface BuildContext {
   taxDefaults?: Map<string, string>;
 }
 
-// [2026-11-19 kiennt] NT-DM-012 — loại thuế cố định dùng chung mua / bán (chiều 'both', không khai TK): chiều suy từ TK của dòng
+// [2026-11-19 06:34 PM kiennt] NT-DM-012 — loại thuế cố định dùng chung mua / bán (chiều 'both', không khai TK): chiều suy từ TK của dòng
 // (Có doanh thu / thu nhập 5…, 7… → đầu ra; còn lại → đầu vào), TK thuế theo Quy tắc hạch toán (TSCĐ 211 / 213 / 217 / 241 → 1332) (đóng góp)
 const FIXED_ASSET_RE = /^(211|213|217|241)/;
 type TaxOfLine = { direction: 'input' | 'output'; account: string | null };
