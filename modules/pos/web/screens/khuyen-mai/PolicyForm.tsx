@@ -5,7 +5,8 @@
  */
 // [2026-11-27 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-049 (S-CD-15…17): form chính sách như plugin cũ (đóng góp)
 import { useMemo, useState, type ReactNode } from 'react';
-import { FormPage, Modal, errorText, useApi, useCan, useMutation, useQuery } from '@bizcity/ui-kit';
+// [2026-12-03 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-082: ô chọn cửa hàng + mục tuỳ chọn dùng chung từ ui-kit (đóng góp)
+import { ChonCuaHang, FormPage, Modal, MucTuyChon, errorText, useApi, useCan, useMutation, useQuery } from '@bizcity/ui-kit';
 import { M } from '../../lib';
 import { OverlapList, approveAndPublish, type Draft, type Overlap } from './Drafts';
 import {
@@ -39,7 +40,7 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
   const can = useCan();
   const [f, setF] = useState<OldForm>(initial);
   // [2026-11-29 01:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-063: 4 bước ngang thay 2 thẻ; ngày bắt đầu áp lấy từ "Từ ngày" (bỏ ô ngày phát hành) (đóng góp)
-  const [buoc, setBuoc] = useState(0);
+  // [2026-12-03 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-082: bỏ trạng thái bước đang mở — 4 phần hiện liền như MH29, bấm bước ở menu thì cuộn tới (đóng góp)
   const [stop, setStop] = useState(false);
   const [paste, setPaste] = useState<{ target: string; text: string } | null>(null);
   const [warn, setWarn] = useState<{ msg: string; overlaps: Overlap[] } | null>(null);
@@ -204,24 +205,8 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
   const branchList = (branches.data ?? []).filter((b) => b.isActive !== false);
   const allBranches = allBr;
 
-  return (
-    // [2026-11-29 04:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-066: form trong trang (FormPage dùng chung — như MH29), bỏ hộp thoại; nút ở đầu trang, câu báo dưới đầu trang (đóng góp)
-    <FormPage title={<span>{editing ? 'Sửa chương trình' : 'Tạo chương trình mới'}{f.key.trim() ? ` ${f.key.trim()}` : ''} <span className="badge badge-info">{typeInfo.label}</span></span>} onBack={close}
-      actions={<><button type="button" className="btn" disabled={out.problems.length > 0 || save.isPending} title={out.problems.join('; ') || 'Ghi bản nháp — chưa áp ở máy bán'} onClick={() => save.mutate('draft')}>Ghi</button>
-        <button type="button" className="btn" disabled={out.problems.length > 0 || save.isPending} title={out.problems.join('; ') || 'Ghi và gửi người có quyền Duyệt khuyến mại'} onClick={() => save.mutate('submit')}>Gửi duyệt</button>
-        {approver && <button type="button" className="btn btn-primary" disabled={out.problems.length > 0 || save.isPending} title={out.problems.join('; ') || 'Ghi, duyệt và phát hành ngay — máy bán áp từ ngày áp dụng'}
-          onClick={() => save.mutate('approve')}>Duyệt (phát hành)</button>}
-        <button type="button" className="btn" onClick={close}>Thoát</button></>}
-      note={<span className="muted" style={{ fontSize: 12.5 }}>{save.error ? <span className="mh-bad">{errorText(save.error)}</span> : out.problems.length ? `Chưa lưu được: ${out.problems.slice(0, 3).join(' · ')}${out.problems.length > 3 ? ` (+${out.problems.length - 3})` : ''}` : (approver ? 'Ghi = nháp · Gửi duyệt = chờ người duyệt · Duyệt = phát hành ngay.' : 'Ghi = nháp · Gửi duyệt = chờ người có quyền Duyệt khuyến mại.')}</span>}
-      current={buoc} onStep={setBuoc} steps={[
-          { label: 'Thông tin chung', warn: out.problems.some((x) => /Mã chương trình|tên chương trình/i.test(x)) },
-          { label: 'Thời gian & điều kiện', warn: out.problems.some((x) => /ngày|giờ|Tổng giá trị|đơn hàng được áp|kênh/i.test(x)) }, // NT-BH-065: ô Kênh bán ở bước 2
-          { label: 'Đối tượng áp dụng', warn: out.problems.some((x) => /cửa hàng|mỗi khách|hạng/i.test(x)) },
-          { label: 'Hàng & quà', warn: out.problems.some((x) => /SKU|mã|quà|Pool|giá|chiết khấu|Hàng mua|Combo/i.test(x)) },
-        ]}>
-      <div style={{ display: 'grid', gap: 12 }}>
-
-        {buoc === 0 && <>
+  // [2026-12-03 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-082 (C1): 4 bước (tên giữ nguyên) thành 4 phần dọc nối liền như MH29 — dựng sẵn cả 4 khối, ô giữ nguyên (đóng góp)
+  const b0 = (<>
           <div style={{ display: 'grid', gridTemplateColumns: '170px minmax(0, 420px)', gap: 8, alignItems: 'center' }}>
             <b>Loại chương trình <span className="mh-bad">*</span></b>
             <select className="input" value={f.type} disabled={editing} title={editing ? 'Không đổi loại khi sửa — lập chương trình mới' : typeInfo.hint}
@@ -249,36 +234,33 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
               </div>
             </Panel>
           </div>
-        </>}
+  </>);
 
-        {buoc === 1 && <>
+  const b1 = (<>
           <div style={{ display: 'grid', gap: 12 }}>
+            {/* [2026-12-03 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-082 (C2): ba mục tuỳ chọn LUÔN HIỆN ô, xám tới khi tích; bấm chỗ chưa mở → ô tích nháy đỏ.
+                Giá trị đã nhập mà bỏ tích thì không gửi (oldToParams vẫn xét dateOn / timeOn / weekdaysOn như cũ) (đóng góp) */}
             <Panel title="Chọn thời gian khuyến mãi">
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                <div style={{ display: 'grid', gap: 6 }}>
-                  <Check label="Chỉ áp dụng trong khoảng thời gian" checked={f.dateOn} onChange={(v) => set({ dateOn: v })} />
-                  {f.dateOn ? <>
-                    <Lbl label="Từ ngày">{inp(f.validFrom, (v) => set({ validFrom: v }), { type: 'date' })}</Lbl>
-                    <Lbl label="Đến ngày">{inp(f.validTo, (v) => set({ validTo: v }), { type: 'date' })}</Lbl>
-                  </> : <span className="muted" style={{ fontSize: 12.5 }}>Không giới hạn ngày — áp từ ngày duyệt ({f.effectiveFrom}).</span>}
-                </div>
-                <div style={{ display: 'grid', gap: 6 }}>
-                  <Check label="Chỉ áp dụng trong khung giờ" checked={f.timeOn} onChange={(v) => set({ timeOn: v })} />
-                  {f.timeOn ? <>
-                    <Lbl label="Từ giờ">{inp(f.timeFrom, (v) => set({ timeFrom: v }), { type: 'time' })}</Lbl>
-                    <Lbl label="Đến giờ">{inp(f.timeTo, (v) => set({ timeTo: v }), { type: 'time' })}</Lbl>
-                  </> : <span className="muted" style={{ fontSize: 12.5 }}>Cả ngày.</span>}
-                  {f.timeOn && f.timeFrom && f.timeTo && f.timeTo < f.timeFrom && <span className="badge badge-info" title="Giờ kết thúc trước giờ bắt đầu = qua nửa đêm">qua đêm</span>}
-                </div>
+                <MucTuyChon label="Chỉ áp dụng trong khoảng thời gian" checked={f.dateOn} onChange={(v) => set({ dateOn: v })} hint={`Không giới hạn ngày — áp từ ngày duyệt (${f.effectiveFrom}).`}>
+                  <Lbl label="Từ ngày">{inp(f.validFrom, (v) => set({ validFrom: v }), { type: 'date' })}</Lbl>
+                  <Lbl label="Đến ngày">{inp(f.validTo, (v) => set({ validTo: v }), { type: 'date' })}</Lbl>
+                </MucTuyChon>
+                <MucTuyChon label="Chỉ áp dụng trong khung giờ" checked={f.timeOn} onChange={(v) => set({ timeOn: v })} hint="Cả ngày.">
+                  <Lbl label="Từ giờ">{inp(f.timeFrom, (v) => set({ timeFrom: v }), { type: 'time' })}</Lbl>
+                  <Lbl label="Đến giờ">{inp(f.timeTo, (v) => set({ timeTo: v }), { type: 'time' })}</Lbl>
+                  {f.timeOn && f.timeFrom && f.timeTo && f.timeTo < f.timeFrom && <span className="badge badge-info" style={{ justifySelf: 'start' }} title="Giờ kết thúc trước giờ bắt đầu = qua nửa đêm">qua đêm</span>}
+                </MucTuyChon>
               </div>
-              <Check label="Chỉ áp dụng cho ngày trong tuần" checked={f.weekdaysOn} onChange={(v) => set({ weekdaysOn: v })} />
-              {f.weekdaysOn && <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
-                {THU.map((t, i) => {
-                  const on = f.weekdays.includes(i + 1);
-                  return <button key={t} type="button" className={`btn btn-sm ${on ? 'btn-primary' : ''}`} disabled={!f.weekdaysOn} aria-pressed={on}
-                    onClick={() => set({ weekdays: on ? f.weekdays.filter((d) => d !== i + 1) : [...f.weekdays, i + 1] })}>{t}</button>;
-                })}
-              </div>}
+              <MucTuyChon label="Chỉ áp dụng cho ngày trong tuần" checked={f.weekdaysOn} onChange={(v) => set({ weekdaysOn: v })} hint="Mọi ngày trong tuần.">
+                <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+                  {THU.map((t, i) => {
+                    const on = f.weekdays.includes(i + 1);
+                    return <button key={t} type="button" className={`btn btn-sm ${on ? 'btn-primary' : ''}`} disabled={!f.weekdaysOn} aria-pressed={on}
+                      onClick={() => set({ weekdays: on ? f.weekdays.filter((d) => d !== i + 1) : [...f.weekdays, i + 1] })}>{t}</button>;
+                  })}
+                </div>
+              </MucTuyChon>
             </Panel>
           </div>
 
@@ -310,10 +292,9 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
               <span title="Mỗi cửa hàng tối đa bao nhiêu đơn được áp; 0 = không giới hạn">Số lượng đơn hàng được áp dụng</span>{inp(f.maxUsage, (v) => set({ maxUsage: v }), { w: 110, right: true, title: 'Mỗi cửa hàng; 0 = không giới hạn' })}
             </div>
           </Panel>
+  </>);
 
-        </>}
-
-        {buoc === 2 && <>
+  const b2 = (<>
           <Panel title="Đối tượng được áp dụng khuyến mãi">
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
               <div style={{ display: 'grid', gap: 4, alignContent: 'start' }}>
@@ -336,14 +317,10 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
               </div>
               <div style={{ display: 'grid', gap: 4, alignContent: 'start' }}>
                 <b style={{ fontSize: 13 }}>Chỉ áp dụng cho các chi nhánh</b>
-                <Check label="Tất cả cửa hàng" checked={allBranches} onChange={(v) => { setAllBr(v); set({ branchCodes: [] }); }} />
-                <div style={{ maxHeight: 160, overflow: 'auto', display: 'grid', gap: 2, paddingLeft: 4 }}>
-                  {branchList.map((b) => (
-                    <Check key={b.code} label={`${b.code} ${b.name}`} checked={!allBranches && f.branchCodes.includes(b.code)} disabled={allBranches}
-                      onChange={(v) => set({ branchCodes: v ? [...f.branchCodes, b.code] : f.branchCodes.filter((x) => x !== b.code) })} />
-                  ))}
-                </div>
-                {!allBranches && !f.branchCodes.length && <span className="mh-bad">Chọn ít nhất một cửa hàng hoặc tích Tất cả</span>}
+                {/* [2026-12-03 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-082 (C3 / C4): "Tất cả cửa hàng" tích hết các cửa hàng con, vẫn bỏ được từng cái (ChonCuaHang dùng chung);
+                    gửi như cũ: Tất cả = branchCodes rỗng, không tích = đúng các cửa hàng đang tích (đóng góp) */}
+                <ChonCuaHang name="km" branches={branchList} loading={branches.isLoading} value={{ all: allBranches, codes: f.branchCodes }} maxHeight={200}
+                  onChange={(v) => { setAllBr(v.all); set({ branchCodes: v.codes }); }} />
               </div>
             </div>
           </Panel>
@@ -357,9 +334,9 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
               {f.type !== 'voucher' && <><span>Tối đa mỗi khách</span>{inp(f.perCustomer, (v) => set({ perCustomer: v }), { w: 90, ph: 'không giới hạn' })}<span>lần</span></>}
             </div>
           </details>
-        </>}
+  </>);
 
-        {buoc === 3 && <>
+  const b3 = (<>
           {under24.length > 0 && (
             <div className="alert alert-warn">⚠ NĐ100/2014: không khuyến mại sản phẩm dinh dưỡng cho trẻ dưới 24 tháng — kiểm lại: {under24.map((x) => `${x.sku} ${x.name}`).join('; ')}</div>
           )}
@@ -511,7 +488,6 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
               </div>
             )}
           </Panel>
-        </>}
 
         {paste && (
           <div className="card card-body" style={{ display: 'grid', gap: 6 }}>
@@ -525,8 +501,26 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
             </div>
           </div>
         )}
-      </div>
-    </FormPage>
+  </>);
+
+  // Phần còn ô sai / thiếu: dòng nhỏ dưới tên bước ở menu (như dấu ⚠ của thanh bước cũ).
+  const phan = (id: string, ten: string, warn: boolean, noiDung: ReactNode) => ({ id, ten, noiDung: <div style={{ display: 'grid', gap: 12 }}>{noiDung}</div>, ...(warn ? { moTa: '⚠ Còn ô chưa đúng', ghiChu: 'Còn ô chưa đúng' } : {}) });
+  return (
+    // [2026-11-29 04:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-066: form trong trang (FormPage dùng chung — như MH29), bỏ hộp thoại; nút ở đầu trang, câu báo dưới đầu trang (đóng góp)
+    // [2026-12-03 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-082 (C1): cột trái các bước, cột phải các phần nối liền (khung MH29 qua FormPage sections) (đóng góp)
+    <FormPage title={<span>{editing ? 'Sửa chương trình' : 'Tạo chương trình mới'}{f.key.trim() ? ` ${f.key.trim()}` : ''} <span className="badge badge-info">{typeInfo.label}</span></span>} onBack={close}
+      actions={<><button type="button" className="btn" disabled={out.problems.length > 0 || save.isPending} title={out.problems.join('; ') || 'Ghi bản nháp — chưa áp ở máy bán'} onClick={() => save.mutate('draft')}>Ghi</button>
+        <button type="button" className="btn" disabled={out.problems.length > 0 || save.isPending} title={out.problems.join('; ') || 'Ghi và gửi người có quyền Duyệt khuyến mại'} onClick={() => save.mutate('submit')}>Gửi duyệt</button>
+        {approver && <button type="button" className="btn btn-primary" disabled={out.problems.length > 0 || save.isPending} title={out.problems.join('; ') || 'Ghi, duyệt và phát hành ngay — máy bán áp từ ngày áp dụng'}
+          onClick={() => save.mutate('approve')}>Duyệt (phát hành)</button>}
+        <button type="button" className="btn" onClick={close}>Thoát</button></>}
+      note={<span className="muted" style={{ fontSize: 12.5 }}>{save.error ? <span className="mh-bad">{errorText(save.error)}</span> : out.problems.length ? `Chưa lưu được: ${out.problems.slice(0, 3).join(' · ')}${out.problems.length > 3 ? ` (+${out.problems.length - 3})` : ''}` : (approver ? 'Ghi = nháp · Gửi duyệt = chờ người duyệt · Duyệt = phát hành ngay.' : 'Ghi = nháp · Gửi duyệt = chờ người có quyền Duyệt khuyến mại.')}</span>}
+      sectionTitle="Các bước" sections={[{ ten: 'Khai báo chương trình', khaiBao: true, phan: [
+        phan('thong-tin', 'Thông tin chung', out.problems.some((x) => /Mã chương trình|tên chương trình/i.test(x)), b0),
+        phan('thoi-gian', 'Thời gian & điều kiện', out.problems.some((x) => /ngày|giờ|Tổng giá trị|đơn hàng được áp|kênh/i.test(x)), b1), // NT-BH-065: ô Kênh bán ở bước 2
+        phan('doi-tuong', 'Đối tượng áp dụng', out.problems.some((x) => /cửa hàng|mỗi khách|hạng/i.test(x)), b2),
+        phan('hang-qua', 'Hàng & quà', out.problems.some((x) => /SKU|mã|quà|Pool|giá|chiết khấu|Hàng mua|Combo/i.test(x)), b3),
+      ] }]} />
   );
 }
 

@@ -20,19 +20,20 @@ const duoi = (f: File) => f.name.split('.').pop()!.toLowerCase();
 
 interface Dong { ten: string; status: IngestStatus | 'error'; text: string; r?: IngestResult }
 
-export function NhapXmlHoaDon({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+// [2026-12-03 06:40 PM Nguyễn Văn Thủy] MH22 — PDF / ảnh không có XML đi kèm: chuyển sang AI đọc (khi đã bật Cấu hình AI), không bỏ rơi tệp (đóng góp)
+export function NhapXmlHoaDon({ onClose, onDone, aiDung, onDocAi }: { onClose: () => void; onDone: () => void; aiDung?: boolean; onDocAi?: (files: File[]) => void }) {
   const [rows, setRows] = useState<Dong[]>([]);
   const [busy, setBusy] = useState('');
-  const [thieu, setThieu] = useState<string[]>([]);
+  const [thieu, setThieu] = useState<File[]>([]);
   const input = useRef<HTMLInputElement>(null);
 
   const pick = async (list: File[]) => {
     const nhom = new Map<string, File[]>();
     for (const f of list) nhom.set(goc(f.name), [...(nhom.get(goc(f.name)) ?? []), f]);
     const out: Dong[] = [];
-    const khongXml: string[] = [];
+    const khongXml: File[] = [];
     let i = 0;
-    const nhomXml = [...nhom.values()].filter((g) => g.some((f) => duoi(f) === 'xml') || (khongXml.push(g[0]!.name), false));
+    const nhomXml = [...nhom.values()].filter((g) => g.some((f) => duoi(f) === 'xml') || (khongXml.push(...g.filter((f) => duoi(f) !== 'zip')), false));
     setThieu(khongXml);
     setRows([]);
     for (const g of nhomXml) {
@@ -54,6 +55,8 @@ export function NhapXmlHoaDon({ onClose, onDone }: { onClose: () => void; onDone
     setBusy('');
     if (input.current) input.current.value = '';
     if (out.some((x) => x.status === 'saved' || x.status === 'duplicate')) onDone();
+    // Chỉ có PDF / ảnh (NCC gửi email, cổng thuế chưa có): AI đọc luôn khi không có XML nào để nhập.
+    if (khongXml.length && !nhomXml.length && aiDung && onDocAi) onDocAi(khongXml);
   };
 
   const dem = (s: Dong['status']) => rows.filter((x) => x.status === s).length;
@@ -62,10 +65,14 @@ export function NhapXmlHoaDon({ onClose, onDone }: { onClose: () => void; onDone
       <div className="full">
         <div className="row" style={{ gap: 8, alignItems: 'center' }}>
           <button className="btn" disabled={Boolean(busy)} title="Chọn cùng lúc XML, PDF, ZIP. Tệp cùng tên được đính vào cùng một hoá đơn" onClick={() => input.current?.click()}><FileUp size={14} /> {busy || 'Chọn tệp XML, PDF, ZIP…'}</button>
-          <input ref={input} type="file" hidden multiple accept=".xml,.pdf,.zip" onChange={(e) => e.target.files?.length && void pick([...e.target.files])} />
+          <input ref={input} type="file" hidden multiple accept=".xml,.pdf,.zip,.png,.jpg,.jpeg,.webp" onChange={(e) => e.target.files?.length && void pick([...e.target.files])} />
           {!!rows.length && !busy && <span style={{ fontSize: 13 }}>Đã nhập {dem('saved')} · Đã có {dem('duplicate')} · Lỗi {dem('error')}</span>}
         </div>
-        {!!thieu.length && <div className="alert alert-warn" style={{ marginTop: 6 }} title={thieu.join('\n')}>{thieu.length} tệp không có XML đi kèm nên chưa nhập: {thieu.slice(0, 5).join(', ')}{thieu.length > 5 ? '…' : ''}</div>}
+        {!!thieu.length && <div className="alert alert-warn" style={{ marginTop: 6 }} title={thieu.map((f) => f.name).join('\n')}>
+          {thieu.length} tệp không có XML đi kèm: {thieu.slice(0, 3).map((f) => f.name).join(', ')}{thieu.length > 3 ? '…' : ''}.{' '}
+          {aiDung && onDocAi ? <button type="button" className="btn btn-sm btn-primary" onClick={() => onDocAi(thieu)}>Đọc {thieu.length} tệp bằng AI</button>
+            : <span>Bật AI ở Hệ thống › Cấu hình AI (HT21) để phần mềm tự đọc PDF / ảnh.</span>}
+        </div>}
         {!!rows.length && (
           <table className="mh-mini" style={{ marginTop: 8 }}>
             <thead><tr>

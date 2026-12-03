@@ -19,7 +19,15 @@ Danh sách dạng cây, các cột: **Số tài khoản · Tên tài khoản · 
 ## Form thêm / sửa
 
 - **Số tài khoản (\*)**, **Tên tài khoản (\*)**, **Tài khoản tổng hợp** (trống = cấp 1), **Tính chất (\*)**: Dư Nợ / Dư Có / Lưỡng tính, **Diễn giải** (ghi chú cách dùng, không ảnh hưởng ghi sổ).
-- **Theo dõi chi tiết theo**: Đối tượng, Nhân viên, Khoản mục chi phí, Bộ phận, Hợp đồng, Vụ việc, Dự án, Nguồn vốn, Mục thu / chi, Mặt hàng. Tích = khi hạch toán vào tài khoản này bắt buộc nhập thông tin đó trên dòng chứng từ.
+- **Theo dõi chi tiết theo**: Đối tượng, Nhân viên, Khoản mục chi phí, Bộ phận, Hợp đồng, Vụ việc, Dự án, Nguồn vốn, Mục thu/chi, Lưu chuyển tiền tệ, Mặt hàng. Tích = dòng hạch toán vào tài khoản này có ô nhập thông tin đó.
+<!-- [2026-12-03 05:00 PM Nguyễn Văn Thủy] HD — mức ràng buộc từng chiều (đóng góp) -->
+- Cột **Mức khi hạch toán** cạnh mỗi mục đã tích:
+  - **Bắt buộc** (mặc định): phải chọn.
+  - **Ít nhất một trong nhóm**: các mục đặt mức này chỉ cần chọn một. Ví dụ tài khoản tiền gửi đặt Bộ phận và Hợp đồng là "ít nhất một" thì phiếu thu chọn bộ phận *hoặc* hợp đồng là ghi được. Nhóm chỉ có một mục thì mục đó là bắt buộc.
+  - **Không bắt buộc**: ô vẫn hiện trên phiếu để chọn khi cần, để trống vẫn ghi được.
+  - Đối tượng luôn bắt buộc (sổ công nợ theo từng đối tượng). Lưu chuyển tiền tệ, Mặt hàng chỉ phân loại, không chặn.
+  - Dưới bảng có câu tóm tắt "Khi hạch toán vào tài khoản này: …" để kiểm lại cấu hình.
+- Mục đơn vị chưa khai danh mục (vd chưa có nguồn vốn nào) thì chưa chặn khi ghi.
 <!-- [2026-11-17 10:20 AM kiennt] NT-DM-001 — bỏ Tên tiếng Anh của tài khoản (D023-9); giá trị cũ lưu ở bảng accounts_name_en_luu (đóng góp) -->
 - Bấm **Ghi** mà còn thiếu ô bắt buộc, hoặc số tài khoản trùng / không bắt đầu bằng số tài khoản tổng hợp: ô đó viền đỏ, có dòng báo ngay dưới ô. Thêm mới có nút **Ghi và thêm** để thêm tiếp tài khoản cùng tài khoản tổng hợp.
 
@@ -29,8 +37,8 @@ Danh sách dạng cây, các cột: **Số tài khoản · Tên tài khoản · 
 |---|---|
 | Đối tượng | Lập phiếu bắt buộc chọn đối tượng; sổ công nợ, số dư, đối trừ theo từng đối tượng |
 | Tính chất Lưỡng tính | Số dư tách Nợ / Có theo từng đối tượng (131, 331…); cũng theo dõi theo đối tượng |
-| Nhân viên, Khoản mục chi phí, Bộ phận, Hợp đồng, Vụ việc, Dự án, Nguồn vốn | Phiếu có tài khoản này hiện cột tương ứng và bắt buộc chọn mã (khi danh mục đó đã có dữ liệu) |
-| Mục thu / chi, Mặt hàng | Phân loại (lưu, lọc, xuất); báo cáo lưu chuyển tiền tệ lấy dòng tiền theo 111, 112, 113 |
+| Nhân viên, Khoản mục chi phí, Bộ phận, Hợp đồng, Vụ việc, Dự án, Nguồn vốn, Mục thu/chi | Phiếu có tài khoản này hiện cột tương ứng; bắt buộc / ít nhất một / không bắt buộc theo cột Mức (khi danh mục đó đã có dữ liệu) |
+| Lưu chuyển tiền tệ, Mặt hàng | Phân loại (lưu, lọc, xuất); báo cáo lưu chuyển tiền tệ lấy dòng tiền theo 111, 112, 113 |
 | Tính chất Dư Nợ / Dư Có | Bên Nợ hay Có khi tính số dư, công nợ |
 | Ngừng sử dụng | Không ghi sổ được vào tài khoản |
 

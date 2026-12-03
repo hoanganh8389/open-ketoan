@@ -319,6 +319,9 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
       void qc.invalidateQueries({ queryKey: ['item-classes'] });
       void qc.invalidateQueries({ queryKey: ['unit-names'] });
       void qc.invalidateQueries({ queryKey: ['inventory-items'] });
+      // [2026-12-04 09:30 AM Nguyễn Văn Thủy] MH22 — sửa ĐVT mặt hàng xong, hộp khai báo mã hoá đơn / phiếu nhập đang mở lấy ĐVT mới ngay (trước giữ đệm 60 giây) (đóng góp)
+      void qc.invalidateQueries({ queryKey: ['mua-hang', 'units'] });
+      void qc.invalidateQueries({ queryKey: ['mua-hang', 'invoice'] });
       if (isNew) onSaved?.(v.sku.trim());
       if (isNew || v.sku.trim() !== sku) onClose(); else viewAgain[1]();
     },

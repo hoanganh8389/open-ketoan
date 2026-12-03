@@ -2,7 +2,7 @@
  * Hoá đơn đầu vào của NCC (MH22): lưu hoá đơn theo cách NCC ghi, nhận diện mã bên mình, học cách ghi, đối soát với phiếu nhập.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { matchLine, nameScore, normalizeParsed, reconcileInvoice, type InvoiceLine } from '@bizcity/mua-hang-domain';
+import { matchLine, nameScore, normalizeParsed, reconcileInvoice, taxCodeOfRate, tenKhacXa, laKkknt, nhanThue, dongKkknt, type InvoiceLine } from '@bizcity/mua-hang-domain';
 import { call, setupTenant, type TestCtx } from './helpers.js';
 
 let t: TestCtx;
@@ -36,13 +36,38 @@ describe('Nhận diện mã (hàm thuần)', () => {
     expect(b).toBeLessThan(a * 0.7);
   });
   it('thứ tự tin cậy: đã học > khai mặt hàng NCC > NCC ghi đúng mã mình; không chắc thì chỉ gợi ý', () => {
-    const src = { aliases: [{ nccSku: 'X1', nccName: '', nccUnit: 'THUNG', sku: 'A', unit: 'Thùng' }], declared: [{ sku: 'B', unit: 'Lon', nccSku: 'X1' }, { sku: 'C', unit: 'Lon', nccName: 'Sữa C hộp giấy 180ml' }], products: [{ sku: 'A', name: 'Hàng A' }, { sku: 'B', name: 'Hàng B' }, { sku: 'C', name: 'Sữa C 180ml' }, { sku: 'D1', name: 'Bánh D' }], units: {} };
+    // [2026-12-04 09:30 AM Nguyễn Văn Thủy] MH22 — cách ghi đã XÁC NHẬN (xac_nhan) thì tên khác vẫn tự nhận; chưa xác nhận xem ca "Lươn" bên dưới (đóng góp)
+    const src = { aliases: [{ nccSku: 'X1', nccName: '', nccUnit: 'THUNG', sku: 'A', unit: 'Thùng', source: 'xac_nhan' }], declared: [{ sku: 'B', unit: 'Lon', nccSku: 'X1' }, { sku: 'C', unit: 'Lon', nccName: 'Sữa C hộp giấy 180ml' }], products: [{ sku: 'A', name: 'Hàng A' }, { sku: 'B', name: 'Hàng B' }, { sku: 'C', name: 'Sữa C 180ml' }, { sku: 'D1', name: 'Bánh D' }], units: {} };
     expect(matchLine({ nccSku: 'X1', nccName: 'gì cũng được', nccUnit: 'Thùng' }, src)).toMatchObject({ sku: 'A', matchSource: 'alias' });
     expect(matchLine({ nccSku: '', nccName: 'SỮA C HỘP GIẤY 180ML', nccUnit: 'hộp' }, src)).toMatchObject({ sku: 'C', matchSource: 'declared' });
     expect(matchLine({ nccSku: 'd1', nccName: 'Banh', nccUnit: '' }, src)).toMatchObject({ sku: 'D1', matchSource: 'own_sku' });
     const g = matchLine({ nccSku: '', nccName: 'Sua C 180 ml loc 4', nccUnit: '' }, src);
     expect(g.sku).toBeNull();
     expect(g.candidates?.[0]?.sku).toBe('C');
+  });
+  // [2026-12-04 09:30 AM Nguyễn Văn Thủy] MH22 — yêu cầu kế toán: tên hoá đơn khác tên mặt hàng thì không tự lấy mã, cảnh báo xác nhận / tạo mã mới (đóng góp)
+  it('tên hoá đơn khác tên mặt hàng (Lươn ↔ Lươn Nướng Sốt Teriyaki): không tự lấy mã đã dạy, đưa gợi ý có cờ tên khác; đã xác nhận thì tự nhận', () => {
+    const products = [{ sku: '230011005', name: 'Lươn Nướng Sốt Teriyaki' }, { sku: 'HD-1', name: 'Bánh gối' }];
+    const day = { nccSku: 'Lươn', nccName: 'Lươn', nccUnit: 'kg', sku: '230011005', unit: 'Cái' };
+    const g = matchLine({ nccSku: 'Lươn', nccName: 'Lươn', nccUnit: 'kg' }, { aliases: [day], declared: [], products, units: {} });
+    expect(g.sku).toBeNull();
+    expect(g.candidates?.[0]).toMatchObject({ sku: '230011005', tenKhac: true });
+    expect(matchLine({ nccSku: 'Lươn', nccName: 'Lươn', nccUnit: 'kg' }, { aliases: [{ ...day, source: 'xac_nhan' }], declared: [], products, units: {} })).toMatchObject({ sku: '230011005', matchSource: 'alias' });
+    // Cùng tên (khác hoa thường / dấu cách) vẫn tự nhận.
+    expect(matchLine({ nccSku: '', nccName: 'BÁNH GỐI', nccUnit: '' }, { aliases: [{ nccSku: '', nccName: 'Bánh gối', nccUnit: '', sku: 'HD-1', unit: 'Hộp' }], declared: [], products, units: {} })).toMatchObject({ sku: 'HD-1' });
+    expect(tenKhacXa('Lươn', 'Lươn Nướng Sốt Teriyaki')).toBe(true);
+    expect(tenKhacXa('SUA BOT ABBOTT GROW HUONG VANI 800G', 'Sữa bột Abbott Grow vani 800g')).toBe(false);
+    expect(taxCodeOfRate(8)).toBe('8');
+    expect(taxCodeOfRate(null)).toBe('KCT');
+    // [2026-12-03 06:10 PM Nguyễn Văn Thủy] MH22 — KKKNT (không kê khai, tính nộp thuế) giữ đúng nhãn, lập chứng từ mã KKKN; khác KCT (đóng góp)
+    expect(laKkknt('KKKNT')).toBe(true);
+    expect(laKkknt('KCT')).toBe(false);
+    expect(taxCodeOfRate(null, true)).toBe('KKKN');
+    expect(nhanThue(null, true)).toBe('KKKNT');
+    expect(nhanThue(null)).toBe('KCT');
+    expect(nhanThue(8)).toBe('8%');
+    expect(dongKkknt({ data: { kkknt: [1, 3] } })).toEqual([1, 3]);
+    expect(dongKkknt({ data: {} })).toEqual([]);
   });
   it('chuẩn hoá: hoá đơn ghi giá gồm thuế → quy về chưa thuế; dòng giá 0 = hàng tặng; thiếu tổng thì tự cộng', () => {
     const n = normalizeParsed({ no: '12', priceIncludesVat: true, lines: [{ nccName: 'A', qty: 10, price: 108_000, taxRate: 8 }, { nccName: 'Quà', qty: 1, price: 0, taxRate: 8 }] });
@@ -170,10 +195,13 @@ describe('Hoá đơn NCC qua API', () => {
     expect(r.body.data[0].duplicateOf).toBeUndefined();
   });
 
-  it('quét AI khi chưa cấu hình dịch vụ: báo rõ, không lỗi máy chủ', async () => {
-    expect((await call(t, 'GET', '/api/v1/purchase/invoices/scan/config')).body.data.configured).toBe(false);
-    const r = await call(t, 'POST', '/api/v1/purchase/invoices/scan', { partnerCode: NCC, fileName: 'hd.pdf', mime: 'application/pdf', dataBase64: 'JVBERi0=' });
+  // [2026-12-03 06:30 PM Nguyễn Văn Thủy] MH22 — đọc hoá đơn bằng AI dùng Cấu hình AI (HT21): chưa bật → báo rõ cách gỡ (đóng góp)
+  it('đọc hoá đơn bằng AI khi chưa bật Cấu hình AI: báo rõ, không lỗi máy chủ', async () => {
+    const c = (await call(t, 'GET', '/api/v1/purchase/invoices/scan/config')).body.data;
+    expect(c.configured).toBe(false);
+    expect(c.lyDo).toMatch(/HT21/);
+    const r = await call(t, 'POST', '/api/v1/purchase/invoices/ai/doc', { ten: 'hd.pdf', mime: 'application/pdf', base64: 'JVBERi0=' });
     expect(r.status).toBe(400);
-    expect(JSON.stringify(r.body)).toContain('INVOICE_AI_URL');
+    expect(JSON.stringify(r.body)).toContain('HT21');
   });
 });

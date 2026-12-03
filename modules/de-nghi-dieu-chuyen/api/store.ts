@@ -4,7 +4,7 @@
  */
 // [2026-11-28 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-056: kho dữ liệu đề nghị điều chuyển (đóng góp)
 import { Errors, sql, type ActionContext } from '@bizcity/module-sdk';
-import { STATUS_LABEL, formatNo, periodOf, type Line, type Status } from './domain/rules.js';
+import { STATUS_LABEL, branchFromRead, formatNo, periodOf, type Line, type Status } from './domain/rules.js';
 
 export type Tx = Parameters<Parameters<ActionContext['data']['module']>[0]>[0];
 
@@ -135,10 +135,10 @@ export async function setTransfer(tx: Tx, id: string, transfer: { id: string; do
 // ------------------------------------------------------------------ danh mục (bizcity_read)
 
 export type Branch = { code: string; name: string; parentCode: string | null; active: boolean };
+/** Cấp trên theo cơ cấu tổ chức DM16 (`unit_parent_code`, NT-BH-080) — không theo phân cấp kho tổng mua hàng (`parent_code`). */
 export async function branches(tx: Tx): Promise<Branch[]> {
-  return (await sql<{ code: string; name: string; parent_code: string | null; is_active: boolean | null }>`
-    SELECT code, name, parent_code, is_active FROM bizcity_read.branches ORDER BY code`.execute(tx)).rows
-    .map((b) => ({ code: b.code, name: b.name, parentCode: b.parent_code, active: b.is_active !== false }));
+  return (await sql<{ code: string; name: string; unit_parent_code: string | null; is_active: boolean | null }>`
+    SELECT code, name, unit_parent_code, is_active FROM bizcity_read.branches ORDER BY code`.execute(tx)).rows.map(branchFromRead);
 }
 
 /** Kho mặc định đang dùng của chi nhánh (kho bán); không có cờ mặc định mà chỉ một kho → kho đó; không có → ''. */
