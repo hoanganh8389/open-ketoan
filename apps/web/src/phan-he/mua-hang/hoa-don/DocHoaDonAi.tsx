@@ -171,7 +171,7 @@ function TheXemLai({ t, h, nhieu, onSua, onGhi, onGan, onMo }: { t: Tep; h: Hd; 
           <b>Hoá đơn này đã có trên phần mềm:</b> {daCo.label} · {SOURCE_LABEL[daCo.source as keyof typeof SOURCE_LABEL] ?? daCo.source} · tổng {vnd(daCo.total)}.
           {daCo.lech.length ? <div>Khác với bản này: {daCo.lech.join('; ')}.</div> : <div>Thông tin khớp với bản đã có.</div>}
           <div className="dai-nut">
-            <button type="button" className="btn btn-sm btn-primary" disabled={h.dangGhi} onClick={onGan}>Đính tệp này vào hoá đơn đã có</button>
+            <button type="button" className="btn btn-sm btn-primary" disabled={h.dangGhi} title={h.dangGhi ? 'Đang đính tệp — đợi giây lát' : 'Đính PDF / ảnh này vào hoá đơn đã có, không tạo hoá đơn mới'} onClick={onGan}>Đính tệp này vào hoá đơn đã có</button>
             {onMo && <button type="button" className="btn btn-sm" onClick={() => onMo(daCo.id)}>Mở hoá đơn đã có</button>}
           </div>
         </div>
@@ -195,7 +195,7 @@ function TheXemLai({ t, h, nhieu, onSua, onGhi, onGan, onMo }: { t: Tep; h: Hd; 
           const goc = String(ai[f.k] ?? ''); const v = String(h.form[f.k] ?? '');
           return (
             <label key={f.k} className={`dai-o${f.rong ? ' dai-o-2' : ''}${goc !== v ? ' dai-da-sua' : ''}`} title={goc !== v ? `AI đọc: ${goc || '(trống)'}` : undefined}><span>{f.ten}</span>
-              <input className={`input${f.so ? ' num' : ''}`} type={f.k === 'date' ? 'date' : 'text'} disabled={khoa} value={f.so ? (v ? Number(v).toLocaleString('vi-VN') : '') : v}
+              <input className={`input${f.so ? ' num' : ''}`} type={f.k === 'date' ? 'date' : 'text'} disabled={khoa} title={khoa ? 'Hoá đơn đã ghi — sửa ở màn chi tiết hoá đơn (Mở hoá đơn)' : undefined} value={f.so ? (v ? Number(v).toLocaleString('vi-VN') : '') : v}
                 onChange={(e) => dat(f.k, f.so ? so(e.target.value) : f.k === 'series' ? e.target.value.toUpperCase() : e.target.value)} />
             </label>
           );
