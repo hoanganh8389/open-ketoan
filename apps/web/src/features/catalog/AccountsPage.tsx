@@ -23,12 +23,14 @@ import { AccountPicker } from '@/components/pickers';
 import { NutNhapExcel } from '@/components/NhapExcelWizard';
 import { nhapLoai } from '@/lib/nhapExcel';
 import { flashSaved, savedNote, useCatalogWhy, useWarnAck, WarnAckBox, WhyPanel } from '@/components/WhyPanel';
-import type { CatalogWarnAck } from '@ketoan/contracts';
+import { CHIEU_CHI_TIET, GIAI_THICH_MUC_RANG_BUOC, MUC_RANG_BUOC, NHAN_MUC_RANG_BUOC, chieuCuaTaiKhoan, type CatalogWarnAck, type ChieuChiTiet, type MucRangBuoc, type QuyTacChiTiet } from '@ketoan/contracts';
 
 export interface Account {
   code: string; name: string; description?: string; parentCode: string | null; level: number; normalSide: string; isPosting: boolean;
   trackPartner: boolean; trackCostItem: boolean; trackDepartment: boolean; trackContract: boolean; trackEmployee: boolean; trackCase: boolean; trackProject: boolean;
   trackCapitalSource: boolean; trackCashItem: boolean; trackCashflow: boolean; trackProduct: boolean; isDebt: boolean;
+  /** Mức ràng buộc từng chiều đã tích (0200); chiều không có = bắt buộc. */
+  detailRule?: QuyTacChiTiet;
   isActive: boolean;
 }
 type Flag = 'trackPartner' | 'trackEmployee' | 'trackCostItem' | 'trackDepartment' | 'trackContract' | 'trackCase' | 'trackProject' | 'trackCapitalSource' | 'trackCashItem' | 'trackCashflow' | 'trackProduct';
@@ -48,8 +50,9 @@ const THEO_DOI: [Flag, string, string][] = [
   ['trackProject', 'Dự án', 'Bắt buộc chọn dự án'],
   ['trackCapitalSource', 'Nguồn vốn', 'Bắt buộc chọn nguồn vốn'],
   ['trackCashItem', 'Mục thu/chi', 'Bắt buộc chọn mục thu / chi trên dòng phiếu thu, chi'],
-  ['trackCashflow', 'Mục thu / chi', 'Phân loại theo chỉ tiêu lưu chuyển tiền tệ (để trống thì tự xếp)'],
-  ['trackProduct', 'Mặt hàng', 'Phân loại theo mặt hàng'],
+  // [2026-12-03 05:00 PM Nguyễn Văn Thủy] HD — trước ghi "Mục thu / chi" trùng tên với dòng trên; thật ra là chỉ tiêu lưu chuyển tiền tệ (đóng góp)
+  ['trackCashflow', 'Lưu chuyển tiền tệ', 'Phân loại dòng tiền theo chỉ tiêu báo cáo lưu chuyển tiền tệ (để trống thì tự xếp) — không chặn khi ghi'],
+  ['trackProduct', 'Mặt hàng', 'Phân loại theo mặt hàng — không chặn khi ghi'],
 ];
 
 const fold = (x: string) => x.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
@@ -227,6 +230,8 @@ function AccountForm({ value, codes, onClose, onAddNext }: { value: Partial<Acco
       const body: Record<string, unknown> = { name: v.name?.trim(), description: v.description?.trim() ?? '', normalSide: v.normalSide, warnAck };
       if (doiTT) body.isActive = v.isActive !== false;
       for (const [k] of THEO_DOI) body[k] = Boolean(v[k]);
+      // mức chỉ lưu cho chiều đang tích; mặc định (bắt buộc) không cần gửi
+      body.detailRule = Object.fromEntries(CHIEU_CHI_TIET.filter((c) => v[c.flag] && v.detailRule?.[c.key] && v.detailRule[c.key] !== 'bat_buoc').map((c) => [c.key, v.detailRule![c.key]]));
       body.isDebt = Boolean(v.trackPartner);
       return isNew ? api.post('/api/v1/accounts', { ...body, code: v.code, parentCode: v.parentCode || undefined }) : api.patch(`/api/v1/accounts/${value.code}`, body);
     },
@@ -271,16 +276,51 @@ function AccountForm({ value, codes, onClose, onAddNext }: { value: Partial<Acco
         )}
         <Field label="Diễn giải" full truong="description"><textarea className="input" rows={2} value={v.description ?? ''} onChange={(e) => set({ description: e.target.value })} placeholder="Ghi chú cách dùng tài khoản (không ảnh hưởng ghi sổ)" /></Field>
       </div>
-      <fieldset className="fgroup">
-        <legend title="Tích = khi hạch toán vào tài khoản này bắt buộc nhập thông tin đó trên dòng chứng từ">Theo dõi chi tiết theo</legend>
-        <div className="tk-theo-doi">
-          {THEO_DOI.map(([k, l, t]) => <label key={k} className="checkbox" title={t}><input type="checkbox" checked={Boolean(v[k])} onChange={(e) => set({ [k]: e.target.checked } as Partial<Account>)} /> {l}</label>)}
-        </div>
-      </fieldset>
+      <TheoDoiChiTiet v={v} set={set} />
       {/* [2026-11-17 10:20 AM kiennt] NT-DM-001 — bỏ khung "Tên tài khoản theo ngôn ngữ" (D023-9) (đóng góp) */}
       <WhyPanel findings={why.findings} onFix={(p) => set(p as Partial<Account>)} />
       <WarnAckBox ack={ack} />
       {save.error && <div className="alert alert-bad full">{errorText(save.error)}</div>}
     </Modal>
+  );
+}
+
+// [2026-12-03 05:00 PM Nguyễn Văn Thủy] HD — "Theo dõi chi tiết theo" có MỨC RÀNG BUỘC từng chiều: Bắt buộc / Ít nhất một trong nhóm / Không bắt buộc
+// (vd phiếu thu chỉ cần bộ phận HOẶC hợp đồng — không phải tích là bắt hết). Dòng tóm tắt đọc thành câu để kế toán kiểm lại. Quy tắc dùng chung:
+// @ketoan/contracts › chi-tiet-tai-khoan (máy chủ + mọi màn nhập kiểm cùng một hàm) (đóng góp)
+const KHONG_MUC = new Set<Flag>(['trackCashflow', 'trackProduct']);
+function TheoDoiChiTiet({ v, set }: { v: Partial<Account>; set: (p: Partial<Account>) => void }) {
+  const muc = (k: ChieuChiTiet): MucRangBuoc => v.detailRule?.[k] ?? 'bat_buoc';
+  const datMuc = (k: ChieuChiTiet, m: MucRangBuoc) => set({ detailRule: { ...(v.detailRule ?? {}), [k]: m } });
+  const c = chieuCuaTaiKhoan(v as Record<string, unknown>);
+  const ten = (ks: ChieuChiTiet[]) => ks.map((k) => CHIEU_CHI_TIET.find((x) => x.key === k)!.nhan.toLowerCase()).join(', ');
+  const cau = [
+    v.trackPartner ? 'luôn chọn đối tượng' : '',
+    c.batBuoc.length ? `bắt buộc chọn ${ten(c.batBuoc)}` : '',
+    c.motTrong.length ? `chọn ít nhất một trong: ${ten(c.motTrong)}` : '',
+    c.tuyChon.length ? `có thể chọn ${ten(c.tuyChon)} (không bắt buộc)` : '',
+  ].filter(Boolean);
+  return (
+    <fieldset className="fgroup">
+      <legend title="Tích = dòng hạch toán vào tài khoản này có ô nhập thông tin đó; cột Mức quyết định có bắt buộc hay không">Theo dõi chi tiết theo</legend>
+      <table className="tk-muc">
+        <thead><tr><th>Theo dõi</th><th title={MUC_RANG_BUOC.map((m) => `${NHAN_MUC_RANG_BUOC[m]}: ${GIAI_THICH_MUC_RANG_BUOC[m]}`).join(' · ')}>Mức khi hạch toán <span className="hoi-nho">?</span></th></tr></thead>
+        <tbody>{THEO_DOI.map(([k, l, tip]) => {
+          const chieu = CHIEU_CHI_TIET.find((x) => x.flag === k);
+          return (
+            <tr key={k} className={v[k] ? 'bat' : ''}>
+              <td><label className="checkbox" title={tip}><input type="checkbox" checked={Boolean(v[k])} onChange={(e) => set({ [k]: e.target.checked } as Partial<Account>)} /> {l}</label></td>
+              <td>{!v[k] ? <span className="muted">—</span>
+                : k === 'trackPartner' ? <span className="muted" title="Tài khoản theo dõi đối tượng ghi sổ công nợ theo từng đối tượng nên luôn phải chọn">Luôn bắt buộc</span>
+                  : KHONG_MUC.has(k) || !chieu ? <span className="muted">Phân loại, không chặn</span>
+                    : <select className="select input tk-muc-chon" value={muc(chieu.key)} title={GIAI_THICH_MUC_RANG_BUOC[muc(chieu.key)]} onChange={(e) => datMuc(chieu.key, e.target.value as MucRangBuoc)}>
+                      {MUC_RANG_BUOC.map((m) => <option key={m} value={m}>{NHAN_MUC_RANG_BUOC[m]}</option>)}</select>}</td>
+            </tr>
+          );
+        })}</tbody>
+      </table>
+      <div className={`tk-muc-cau${cau.length ? '' : ' muted'}`}>{cau.length ? <>Khi hạch toán vào tài khoản này: <b>{cau.join('; ')}</b>.</> : 'Không tích mục nào: hạch toán không cần thông tin chi tiết.'}
+        {c.motTrong.length === 0 && CHIEU_CHI_TIET.filter((x) => v[x.flag] && v.detailRule?.[x.key] === 'mot_trong').length === 1 && <span className="muted"> (nhóm "ít nhất một" chỉ có một mục nên mục đó là bắt buộc)</span>}</div>
+    </fieldset>
   );
 }

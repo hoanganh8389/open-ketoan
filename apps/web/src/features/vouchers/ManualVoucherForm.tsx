@@ -12,6 +12,7 @@
  * Ghi sổ: mỗi tài khoản đối ứng thành một cặp Nợ / Có với tài khoản của dòng (dòng ghi Nợ → đối ứng ghi Có và ngược lại).
  * Các cặp nhớ `group` + `mainSide` để mở lại phiếu hiện đúng như lúc nhập.
  */
+import { cauBaoThieu, kiemChiTietDong, type TaiKhoanChiTiet } from '@ketoan/contracts';
 import { useMemo, useState, type ClipboardEvent } from 'react';
 import { bangDan, khongDau, soDan } from '@/lib/danExcel';
 import { ngay } from '@/lib/nhapExcel';
@@ -240,9 +241,10 @@ export function ManualVoucherForm({ existing, initial, onClose, onSaved }: {
       if (!amountOf(r)) return `${row}chưa nhập số tiền`;
       if (parseAmount(r.taxAmount) && !r.taxCode) return `${row}bạn chưa chọn loại thuế.`;
       if ((acc.trackPartner || acc.isDebt || acc.normalSide === 'both') && !r.partner) return `${row}tài khoản bắt buộc phải chọn đối tượng`;
-      if (acc.trackDepartment && departments.length && !r.department) return `${row}tài khoản bắt buộc phải chọn bộ phận`;
-      if (acc.trackCostItem && costItems.length && !r.costItem) return `${row}tài khoản này bắt buộc phải chọn khoản mục`;
-      if (acc.trackContract && contracts.length && !r.contract) return `${row}tài khoản bắt buộc phải chọn hợp đồng`;
+      // [2026-12-03 05:00 PM Nguyễn Văn Thủy] HD — chiều bắt buộc theo mức ràng buộc của tài khoản (quy tắc dùng chung, như máy chủ); màn này nhập bộ phận / khoản mục / hợp đồng (đóng góp)
+      const dsDim: Record<string, unknown[]> = { department: departments, costItem: costItems, contract: contracts };
+      const thieu = kiemChiTietDong([acc as unknown as TaiKhoanChiTiet], (k) => Boolean((r as unknown as Record<string, string>)[k]), (k) => (dsDim[k]?.length ?? 0) > 0);
+      if (thieu.length) return `${row}${cauBaoThieu(thieu[0]!)[0]}`;
       if (!r.counters.length) return `${row}chưa có tài khoản đối ứng`;
       for (const c of r.counters) {
         if (!c.account) return `${row}tài khoản đối ứng không được phép để trống.`;

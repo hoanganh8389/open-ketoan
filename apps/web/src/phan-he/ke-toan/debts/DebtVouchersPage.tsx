@@ -18,7 +18,7 @@ import { workBranch } from '@/lib/workBranch';
 import { useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
-import { VOUCHER_PURPOSES, type VoucherInput, type VoucherPurpose, type VoucherType } from '@ketoan/contracts';
+import { VOUCHER_PURPOSES, type VoucherInput, type VoucherPurpose, type VoucherType, cauBaoThieu, kiemChiTietDong, type TaiKhoanChiTiet } from '@ketoan/contracts';
 import { api, errorText, ALL_ROWS } from '@/lib/api';
 import { ChonThue } from '@/lib/thueGtgt';
 import { defaultFrom, money, today } from '@/lib/format';
@@ -179,13 +179,22 @@ function DebtVoucherForm({ mode, onClose, onSaved }: { mode: Mode; onClose: () =
   type Dong = { k: number; counter: string; amount: string; description: string; taxCode: string; taxAmount: string; costItem: string; department: string; contract: string };
   const dongMoi = (p: Partial<Dong> = {}): Dong => ({ k: Math.random(), counter: def.counterDefault, amount: '', description: '', taxCode: '', taxAmount: '', costItem: '', department: '', contract: '', ...p });
   // TK bật theo dõi khoản mục / bộ phận / hợp đồng (TK công nợ hoặc TK đối ứng) thì máy chủ bắt buộc chiều đó: cột tự hiện, báo trước khi ghi.
-  type TkCo = { code: string; trackCostItem: boolean; trackDepartment: boolean; trackContract: boolean };
+  type TkCo = { code: string; trackCostItem: boolean; trackDepartment: boolean; trackContract: boolean; [k: string]: unknown };
   const { data: tks = [] } = useQuery({ queryKey: ['accounts', 'posting'], queryFn: () => api.get<TkCo[]>('/api/v1/accounts', { postingOnly: true }), staleTime: 60_000 });
   const tkOf = (c: string) => tks.find((a) => a.code === c.trim());
   const costItems = useDimension('cost_item');
   const departments = useDimension('department');
   const contracts = useDimension('contract');
   const can = (d: { counter: string }, k: 'trackCostItem' | 'trackDepartment' | 'trackContract') => Boolean(tkOf(d.counter)?.[k] || tkOf(v.debt)?.[k]);
+  // [2026-12-03 05:00 PM Nguyễn Văn Thủy] HD — chiều bắt buộc theo mức ràng buộc của tài khoản (quy tắc dùng chung @ketoan/contracts, như máy chủ) (đóng góp)
+  const dsDim: Record<string, unknown[]> = { costItem: costItems, department: departments, contract: contracts };
+  const loiChiTiet = (ds: Dong[]) => {
+    for (const d of ds) {
+      const thieu = kiemChiTietDong([tkOf(d.counter), tkOf(v.debt)] as unknown as TaiKhoanChiTiet[], (k) => Boolean((d as unknown as Record<string, string>)[k]), (k) => (dsDim[k]?.length ?? 0) > 0);
+      if (thieu.length) return `Dòng ${ds.indexOf(d) + 1}: ${cauBaoThieu(thieu[0]!)[0]}`;
+    }
+    return '';
+  };
   const [dongs, setDongs] = useState<Dong[]>(() => [dongMoi()]);
   const setDong = (k: number, p: Partial<Dong>) => setDongs((ds) => ds.map((d) => (d.k === k ? { ...d, ...p } : d)));
   const [source, setSource] = useState<ReferenceDoc | null>(null);
@@ -222,9 +231,7 @@ function DebtVoucherForm({ mode, onClose, onSaved }: { mode: Mode; onClose: () =
   const thieu = !branchCode ? 'Chưa chọn chi nhánh' : !v.partnerCode ? 'Chưa chọn đối tượng' : !v.debt.trim() ? 'Chưa chọn TK công nợ' : !dongDu.length ? 'Chưa nhập số tiền ở dòng nào'
     : dongDu.some((d) => !d.counter.trim()) ? 'Có dòng chưa chọn TK đối ứng'
     : tks.length && dongDu.some((d) => !tkOf(d.counter)) ? `TK ${dongDu.find((d) => !tkOf(d.counter))!.counter} không phải tài khoản chi tiết — chọn tài khoản cấp cuối (vd 64271 thay 6427)`
-    : dongDu.some((d) => can(d, 'trackCostItem') && costItems.length && !d.costItem) ? 'Có dòng chưa chọn Khoản mục (tài khoản bắt buộc)'
-    : dongDu.some((d) => can(d, 'trackDepartment') && departments.length && !d.department) ? 'Có dòng chưa chọn Bộ phận (tài khoản bắt buộc)'
-    : dongDu.some((d) => can(d, 'trackContract') && contracts.length && !d.contract) ? 'Có dòng chưa chọn Hợp đồng (tài khoản bắt buộc)' : '';
+    : loiChiTiet(dongDu);
   const hienKm = dongs.some((d) => can(d, 'trackCostItem') || d.costItem);
   const hienBp = dongs.some((d) => can(d, 'trackDepartment') || d.department);
   const hienHd = dongs.some((d) => can(d, 'trackContract') || d.contract);
