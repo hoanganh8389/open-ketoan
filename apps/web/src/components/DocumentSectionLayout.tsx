@@ -53,7 +53,7 @@ export interface NhomPhan {
 
 const NHAN_TT: Record<TrangThaiPhan, string> = { trong: 'Chưa khai báo', 'chua-xong': 'Chưa hoàn thành', xong: 'Đã hoàn thành', loi: 'Cần kiểm tra' };
 const KHOA_THU_GON = 'dsl-thu-gon';
-const docThuGon = () => { try { return localStorage.getItem(KHOA_THU_GON) === '1'; } catch { return false; } };
+const docThuGon = () => { try { return localStorage.getItem(KHOA_THU_GON) === '1'; } catch { return false; /* nuot-loi: trình duyệt chặn localStorage — coi như chưa thu gọn */ } };
 
 /** Ô cuộn gần nhất chứa phần tử (khung làm việc cuộn ở .ws-panel, trang nhúng cuộn cả cửa sổ). */
 function oCuon(el: HTMLElement | null): HTMLElement | null {
@@ -147,7 +147,7 @@ export function DocumentSectionLayout({ nhom, den, tren = 0, tieuDe }: { nhom: N
     return () => { hen.forEach(clearTimeout); ev.forEach((e) => window.removeEventListener(e, dung)); };
   }, [den?.id, den?.n]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const doiThuGon = () => setThuGon((x) => { try { localStorage.setItem(KHOA_THU_GON, x ? '0' : '1'); } catch { /* bỏ qua: chỉ là ghi nhớ hiển thị */ } return !x; });
+  const doiThuGon = () => setThuGon((x) => { try { localStorage.setItem(KHOA_THU_GON, x ? '0' : '1'); } catch { /* nuot-loi: trình duyệt chặn localStorage — chỉ là ghi nhớ hiển thị */ } return !x; });
 
   // tiến độ chỉ tính phần khai báo có áp dụng trạng thái (phần không bắt buộc / mặc định không tính)
   const khai = ds.filter((p) => p.khaiBao && p.trangThai);
