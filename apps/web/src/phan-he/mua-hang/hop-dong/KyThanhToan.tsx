@@ -18,7 +18,7 @@ export interface KyHd { partnerCode: string; partnerName: string; deposit: numbe
 const TRANG_THAI: Record<Ky['status'], string> = { pending: 'Chưa trả', paid: 'Đã trả', cancelled: 'Huỷ' };
 const congThang = (iso: string, n: number) => { const d = new Date(`${iso}T00:00:00`); d.setMonth(d.getMonth() + n); return d.toISOString().slice(0, 10); };
 
-export function KyThanhToan({ code, value, readOnly, co = {}, hd }: { code: string; value: number | null; readOnly?: boolean; co?: KyCo; hd?: KyHd }) {
+export function KyThanhToan({ code, value, readOnly, co = {}, hd, batDauSua }: { code: string; value: number | null; readOnly?: boolean; co?: KyCo; hd?: KyHd; /** Mở sẵn chế độ sửa (bấm Lập thủ công khi chưa có kỳ). */ batDauSua?: boolean }) {
   const qc = useQueryClient();
   const [ycFor, setYcFor] = useState<Ky | null>(null);
   const [dsFor, setDsFor] = useState<Ky | null>(null);
@@ -37,9 +37,10 @@ export function KyThanhToan({ code, value, readOnly, co = {}, hd }: { code: stri
   const laBan = co.group === 'sale';
   const q = useQuery({ queryKey: ['contract-schedules', code], queryFn: () => api.get<Ky[]>(`/api/v1/contracts/${encodeURIComponent(code)}/schedules`) });
   const [rows, setRows] = useState<Ky[] | null>(null);
-  const [sua, setSua] = useState(false);
+  const [sua, setSua] = useState(Boolean(batDauSua) && !readOnly);
   const [chia, setChia] = useState({ soKy: 12, tu: new Date().toISOString().slice(0, 10), cachThang: 1 });
-  useEffect(() => { if (q.data && !sua) setRows(q.data); }, [q.data, sua]);
+  // mở sẵn chế độ sửa (Lập thủ công) thì vẫn nạp danh sách lần đầu
+  useEffect(() => { if (q.data && (!sua || rows === null)) setRows(q.data); }, [q.data, sua]); // eslint-disable-line react-hooks/exhaustive-deps
   const ghi = useMutation({
     mutationFn: (list: Ky[]) => api.put(`/api/v1/contracts/${encodeURIComponent(code)}/schedules`, { schedules: list.map((k, i) => ({ ...k, seq: i + 1 })) }),
     onSuccess: () => { setSua(false); void qc.invalidateQueries({ queryKey: ['contract-schedules'] }); },

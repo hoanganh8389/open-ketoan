@@ -2,7 +2,7 @@
 // menu bước dọc bên trái (dính khi cuộn) + nội dung các phần nối liền bên phải; cuộn tới đâu bước sáng tới đó, bấm bước thì cuộn êm tới phần đó,
 // cuối mỗi phần khai báo có nút Tiếp tục. Không khoá phần sau, không tự nhảy khi đang nhập, không chặn cuộn chuột. Danh sách phần do màn cấu hình (đóng góp)
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { AlertTriangle, ArrowDown, Check, ChevronDown, ChevronsDown, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { AlertTriangle, ArrowDown, Check, ChevronDown, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 
 /** trong: chưa khai báo · chua-xong: đang khai dở · xong: đã đủ · loi: cần kiểm tra. Bỏ trống = không hiện trạng thái. */
 export type TrangThaiPhan = 'trong' | 'chua-xong' | 'xong' | 'loi';
@@ -30,11 +30,25 @@ export interface PhanTaiLieu {
   tiepTuc?: { nhan: string; onClick: () => void; chinh?: boolean; /** Câu ở thanh cuối phần (thay "Tiếp theo: …"). */ goiY?: string } | false;
 }
 
+/** Mục phụ ở menu (không phải phần nội dung, không tính tiến độ): bấm thì màn tự xử lý — vd mở ngăn hồ sơ. */
+export interface MucPhu {
+  id: string;
+  ten: string;
+  icon?: ReactNode;
+  /** Số đếm (vd số tệp). */
+  dem?: number;
+  /** Số cảnh báo cần kiểm tra — hiện màu cảnh báo. */
+  canhBao?: number;
+  onClick: () => void;
+}
+
 export interface NhomPhan {
   ten: string;
-  /** Nhóm khai báo: cuối mỗi phần có nút Tiếp tục sang phần sau. */
+  /** Nhóm khai báo: cuối mỗi phần có nút Tiếp tục sang phần sau; tính vào tiến độ. */
   khaiBao?: boolean;
   phan: PhanTaiLieu[];
+  /** Mục phụ của nhóm (hồ sơ, lịch sử…). */
+  muc?: MucPhu[];
 }
 
 const NHAN_TT: Record<TrangThaiPhan, string> = { trong: 'Chưa khai báo', 'chua-xong': 'Chưa hoàn thành', xong: 'Đã hoàn thành', loi: 'Cần kiểm tra' };
@@ -135,17 +149,18 @@ export function DocumentSectionLayout({ nhom, den, tren = 0, tieuDe }: { nhom: N
 
   const doiThuGon = () => setThuGon((x) => { try { localStorage.setItem(KHOA_THU_GON, x ? '0' : '1'); } catch { /* bỏ qua: chỉ là ghi nhớ hiển thị */ } return !x; });
 
-  const khai = ds.filter((p) => p.khaiBao);
+  // tiến độ chỉ tính phần khai báo có áp dụng trạng thái (phần không bắt buộc / mặc định không tính)
+  const khai = ds.filter((p) => p.khaiBao && p.trangThai);
   const xong = khai.filter((p) => p.trangThai === 'xong').length;
   const pt = khai.length ? Math.round((xong / khai.length) * 100) : 0;
   let so = 0;
   return (
     <div ref={goc} className={`dsl${thuGon ? ' dsl-gon' : ''}`} style={{ ['--dsl-tren' as string]: `${tren}px` }}>
       <nav className="dsl-nav" aria-label="Các phần">
-        {(tieuDe || khai.length > 0) && <div className="dsl-dau" title={`Đã khai ${xong}/${khai.length} phần khai báo`}>
+        {(tieuDe || khai.length > 0) && <div className="dsl-dau" title={`Hoàn thành ${xong}/${khai.length} nội dung khai báo`}>
           {tieuDe && <div className="dsl-dau-ten">{tieuDe}</div>}
           {khai.length > 0 && <>
-            <div className="dsl-dau-so"><span>Đã khai {xong}/{khai.length} phần</span><span>{pt}%</span></div>
+            <div className="dsl-dau-so"><span>Hoàn thành {xong}/{khai.length} nội dung</span><span>{pt}%</span></div>
             <div className="dsl-tien-do"><span style={{ width: `${pt}%` }} /></div>
           </>}
         </div>}
@@ -164,6 +179,11 @@ export function DocumentSectionLayout({ nhom, den, tren = 0, tieuDe }: { nhom: N
                 </button>
               );
             })}
+            {g.muc?.map((m) => (
+              <button key={m.id} type="button" className="dsl-muc" title={m.canhBao ? `${m.ten} — ${m.canhBao} cảnh báo cần kiểm tra` : m.ten} onClick={m.onClick}>
+                <span className="dsl-muc-icon">{m.icon}</span><span className="dsl-ten">{m.ten}</span>
+                {m.canhBao ? <span className="dsl-muc-dem canh-bao">{m.canhBao}</span> : m.dem ? <span className="dsl-muc-dem">{m.dem}</span> : null}
+              </button>))}
           </div>
         ))}
         <button type="button" className="dsl-thu-gon" title={thuGon ? 'Mở rộng menu các phần' : 'Thu gọn menu các phần'} onClick={doiThuGon}>
@@ -179,20 +199,17 @@ export function DocumentSectionLayout({ nhom, den, tren = 0, tieuDe }: { nhom: N
               <div className="dsl-phan-dau" role="button" tabIndex={0} aria-expanded={!dong.has(p.id)} title={dong.has(p.id) ? 'Mở phần này' : 'Thu gọn phần này'}
                 onClick={(e) => { if (!(e.target as HTMLElement).closest('a, input, select, textarea')) doiDong(p.id); }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); doiDong(p.id); } }}>
                 <span className={`dsl-so${p.trangThai === 'xong' ? ' xong' : ''}`}>{p.trangThai === 'xong' ? <Check size={14} strokeWidth={3} /> : i + 1}</span>
-                <div className="dsl-phan-chu"><h3 className="dsl-phan-ten">{p.ten}</h3>{p.phuDe && <div className="dsl-phan-phu">{p.phuDe}</div>}</div>
+                <div className="dsl-phan-chu"><h3 className="dsl-phan-ten">{p.ten}</h3>{dong.has(p.id) && p.tomTat ? <div className="dsl-phan-phu dsl-phan-tom">{p.tomTat}</div> : p.phuDe && <div className="dsl-phan-phu">{p.phuDe}</div>}</div>
                 {p.trangThai === 'loi' && <span className="dsl-phan-tt loi" title={p.ghiChu}><AlertTriangle size={13} /> Cần kiểm tra</span>}
                 {dong.has(p.id) && p.trangThai && p.trangThai !== 'loi' && <span className={`dsl-phan-tt tt-${p.trangThai}`}>{NHAN_TT[p.trangThai]}</span>}
                 <ChevronDown size={18} className="dsl-phan-mui" />
               </div>
-              {dong.has(p.id)
-                ? (p.tomTat ? <div className="dsl-phan-tom">{p.tomTat}</div> : null)
-                : <div className="dsl-phan-than">{daDung.has(p.id) ? p.noiDung : <div className="dsl-cho" />}</div>}
+              {!dong.has(p.id) && <div className="dsl-phan-than">{daDung.has(p.id) ? p.noiDung : <div className="dsl-cho" />}</div>}
               {nut && !dong.has(p.id) && <div className="dsl-tiep">
-                <span className="dsl-tiep-icon"><ChevronsDown size={18} /></span>
-                <div className="dsl-tiep-chu">
-                  {nut.goiY || !sau ? <b>{nut.goiY ?? nut.nhan}</b> : <><span>Tiếp theo: <b>{sau.ten}</b></span>{sau.phuDe && <small>{sau.phuDe}</small>}</>}
-                </div>
-                <button type="button" className="btn btn-primary" onClick={nut.onClick}>{nut.chinh ? nut.nhan : nut.nhan === 'Tiếp tục' ? `Tiếp tục bước ${i + 2}` : nut.nhan}{!nut.chinh && <ArrowDown size={14} />}</button>
+                {nut.goiY || !sau ? <span className="dsl-tiep-chu">{nut.goiY}</span> : <span className="dsl-tiep-chu">Tiếp theo: <b>{sau.ten}</b>{sau.phuDe && <span className="muted"> — {sau.phuDe}</span>}</span>}
+                {nut.chinh
+                  ? <button type="button" className="btn btn-primary btn-sm" onClick={nut.onClick}>{nut.nhan}</button>
+                  : <button type="button" className="btn btn-sm dsl-tiep-nut" onClick={nut.onClick}>{nut.nhan === 'Tiếp tục' ? 'Tiếp tục' : nut.nhan} <ArrowDown size={13} /></button>}
               </div>}
             </section>
           );

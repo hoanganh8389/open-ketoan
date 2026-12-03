@@ -538,3 +538,6 @@ tr.mh-me td { font-weight: 600; }
 .dk-mau:hover .dk-mau-tron { border-color: var(--brand-600); box-shadow: inset 0 0 0 3px #fff; background: var(--brand-600); }
 .dk-bang > tbody > tr > td { padding: 10px 12px; vertical-align: middle; }
 .dk-bang > tbody > tr > td:first-child { background: #f8fafd; color: #3a4655; }
+/* [2026-12-03 11:00 AM Nguyễn Văn Thủy] HD — V2: trạng thái / phê duyệt gọn một dòng; mô tả dài thu gọn 3 dòng (đóng góp) */
+.hd-tt-dong { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--line-soft); font-size: 12.5px; }
+.mo-ta-gon { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
