@@ -17,7 +17,7 @@ import { HanMucForm } from './khuyen-mai/HanMucForm';
 import { HanMucList, HanMucReport } from './khuyen-mai/HanMucTab';
 import { QUOTA_KINDS, type Program } from './khuyen-mai/han-muc';
 import { KmForm } from './khuyen-mai/KmForm';
-import { KIND_BY_CONTRACT, KIND_INFO, STATUS_LABEL, STOP_REASON, emptyForm, fromParams, statusOf, stopParams, type Form, type PromoKind } from './khuyen-mai/model';
+import { KIND_BY_CONTRACT, KIND_INFO, STATUS_LABEL, STOP_REASON, editEffectiveFrom, emptyForm, fromParams, liveVersion, noteOf, rowStatus, stopParams, type Form, type PromoKind } from './khuyen-mai/model';
 // [2026-11-27 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-049 (S-CD-14, S-CD-15, S-CD-18): Thêm mở form kiểu plugin cũ (loại chọn trong form, chỉ 7 loại cũ);
 // loại mới của màn (bậc, combo món, flash sale, hạn mức…) ẩn khỏi Thêm — chương trình đã có vẫn mở bằng form cũ; thanh nút như màn danh mục (đóng góp)
 import { PolicyForm } from './khuyen-mai/PolicyForm';
@@ -28,13 +28,12 @@ type Version = { version: number; effectiveFrom: string | null; effectiveTo: str
 type RegPolicy = { policyKey: string; ruleContract: string; versions: Version[]; current: number | null };
 type PolicyView = { policyKey: string; version: number; ruleContract: string; params: Record<string, unknown> | null; scope: { branchCodes?: string[] }; effectiveFrom: string | null };
 type Row = {
-  key: string; kind: PromoKind; contract: string; version: number; branches: string; from: string; to: string; status: keyof typeof STATUS_LABEL; applied: number; note: string; last: Version;
+  key: string; kind: PromoKind; contract: string; version: number; branches: string; from: string; to: string; status: keyof typeof STATUS_LABEL; applied: number; note: string; last: Version; live: Version | null;
   /** Tên loại theo plugin cũ khi nội dung khớp một loại cũ. */
   oldLabel?: string;
 };
 
 const today = () => new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);
-const nextDay = (d: string) => new Date(Date.parse(`${d}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 
 /** Mẫu dựng sẵn (NT-BH-049, K10) — ẨN khỏi Thêm từ 27/11 (S-CD-14: chỉ loại plugin cũ đang chạy); giữ code để bật lại sau. */
 const SHOW_PRESETS = false;
@@ -99,15 +98,18 @@ export function KhuyenMaiPage() {
     const params = new Map((cur.data?.items ?? []).map((p) => [p.policyKey, p.params ?? {}]));
     return (reg.data?.items ?? []).filter((p) => KIND_BY_CONTRACT[p.ruleContract]).map((p) => {
       const last = p.versions[p.versions.length - 1]!;
-      const shown = p.versions.find((v) => v.version === p.current) ?? last;
+      // [2026-12-03 11:05 AM Võ Hoàng] NGHIEM-THU — NT-BH-081: trạng thái + tên theo bản đang chạy hôm nay (trước: trạng thái theo bản mới
+      // nhất → "Sắp chạy" khi bản sửa áp từ ngày mai; tên luôn của bản 1) (đóng góp)
+      const live = liveVersion(p.versions, d0);
+      const shown = live ?? p.versions.find((v) => v.version === p.current) ?? last;
       const pr = (params.get(p.policyKey) ?? {}) as { validFrom?: string; validTo?: string };
       const old = oldFromParams(p.ruleContract, (params.get(p.policyKey) ?? {}) as Record<string, unknown>, { key: p.policyKey, today: d0 });
       return {
         ...(old ? { oldLabel: OLD_TYPE[old.type].label } : {}),
         key: p.policyKey, kind: KIND_BY_CONTRACT[p.ruleContract]!, contract: p.ruleContract, version: last.version,
         branches: (shown.scope?.branchCodes ?? []).join(', ') || 'Mọi cửa hàng', from: pr.validFrom ?? shown.effectiveFrom ?? '', to: pr.validTo ?? last.effectiveTo ?? '',
-        status: statusOf({ validFrom: pr.validFrom ?? last.effectiveFrom, validTo: pr.validTo, lastReason: last.reason, effectiveTo: last.effectiveTo }, d0),
-        applied: p.versions.reduce((s, v) => s + (v.applied ?? 0), 0), note: p.versions[0]?.reason ?? '', last,
+        status: rowStatus({ live, last, params: pr }, d0),
+        applied: p.versions.reduce((s, v) => s + (v.applied ?? 0), 0), note: noteOf(p.versions, shown.version), last, live,
       };
     }).sort((a, b) => b.from.localeCompare(a.from) || a.key.localeCompare(b.key));
   }, [reg.data, cur.data, d0]);
@@ -135,7 +137,8 @@ export function KhuyenMaiPage() {
   const edit = useMutation({
     mutationFn: async (r: Row): Promise<{ old?: OldForm; f?: Form }> => {
       const p = await loadParams(r);
-      const eff = d0 > (r.last.effectiveFrom ?? '') ? nextDay(d0) : (r.last.effectiveFrom ?? d0);
+      // [2026-12-03 11:05 AM Võ Hoàng] NGHIEM-THU — NT-BH-081: sửa chương trình đang chạy → bản mới áp từ hôm nay (Hoàng chốt 03/12) (đóng góp)
+      const eff = editEffectiveFrom(r.last.effectiveFrom, d0);
       // nuot-loi: chưa có bản đã phát hành (chương trình mới) thì lấy nội dung từ dòng đang chọn
       const pub = await lastPublished(r.key).catch(() => undefined);
       const old = oldFromParams(r.contract, p.params!, { key: r.key, reason: pub?.reason ?? r.note, branchCodes: p.scope?.branchCodes, quota: pub?.quota ?? null, today: d0, effectiveFrom: eff });
