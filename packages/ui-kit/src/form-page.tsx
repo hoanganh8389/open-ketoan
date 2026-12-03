@@ -9,7 +9,9 @@
  *                            steps={[{ label: 'Thông tin chung' }, …]} current={buoc} onStep={setBuoc}>…</FormPage>;
  *   <FormGrid>…<Field …/>…</FormGrid>                 // lưới 3 cột như MH29 (.hd-grid); ô rộng: <div style={{ gridColumn: '1 / -1' }}>
  */
-import { createElement, useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { createElement, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+// [2026-12-03 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-082: chế độ các phần dọc như MH29 — dùng chung đúng khung khai báo nhiều phần của MH29 (đóng góp)
+import { DocumentSectionLayout, type NhomPhan } from './document-section-layout';
 
 export interface FormStep {
   label: string;
@@ -35,7 +37,15 @@ export interface FormPageProps {
   aside?: ReactNode;
   /** Ctrl + S gọi hàm này (không truyền thì không bắt phím). */
   onSave?: () => void;
-  children: ReactNode;
+  // [2026-12-03 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-082 (C1): có `sections` thì thân form là khung MH29 (cột trái các bước dính khi cuộn, bước sáng theo phần
+  // đang xem, bấm bước cuộn tới phần, Thu gọn; cột phải các phần nối liền, cuối phần "Tiếp theo … / Tiếp tục") thay thanh bước ngang; `children` bỏ qua (đóng góp)
+  /** Các nhóm phần (khuôn NhomPhan của MH29). */
+  sections?: NhomPhan[];
+  /** Tiêu đề đầu menu các phần (vd "Các bước"). */
+  sectionTitle?: string;
+  /** Yêu cầu cuộn tới một phần (đổi `n` để cuộn lại) — vd máy chủ báo lỗi ở phần nào. */
+  goTo?: { id: string; n: number } | null;
+  children?: ReactNode;
 }
 
 /** Trạng thái hiển thị một bước (thuần — test không cần React). */
@@ -74,10 +84,21 @@ export function FormPage(p: FormPageProps) {
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   }, [onBack, onSave]);
+  // [2026-12-03 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-082: đầu trang dính khi cuộn (như MH29) — đo chiều cao để menu các phần dính ngay dưới (đóng góp)
+  const dauRef = useRef<HTMLDivElement>(null);
+  const [caoDau, setCaoDau] = useState(0);
+  const coPhan = Boolean(p.sections?.length);
+  useEffect(() => {
+    const el = dauRef.current;
+    if (!coPhan || !el || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(() => setCaoDau(el.offsetHeight + 10));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [coPhan]);
   const steps = p.steps ?? [];
   const cur = p.current ?? 0;
   const pick = p.onStep ?? (() => undefined);
-  const head = createElement('div', { style: HEAD },
+  const head = createElement('div', { ref: dauRef, style: coPhan ? { ...HEAD, position: 'sticky', top: 0, zIndex: 6, boxShadow: '0 2px 6px rgba(15, 30, 50, .06)' } : HEAD },
     createElement('button', { type: 'button', className: 'btn btn-sm btn-ghost', title: 'Về danh sách (Esc)', 'aria-label': 'Về danh sách', onClick: onBack }, '←'),
     createElement('div', { style: { flex: 1, minWidth: 220 } },
       createElement('div', { style: TITLE }, p.title),
@@ -91,6 +112,17 @@ export function FormPage(p: FormPageProps) {
   const body = createElement('div', { className: 'card', style: { padding: '12px 16px', minWidth: 0 } },
     steps.length ? createElement('div', { style: { marginBottom: 12 } }, createElement(StepBar, { steps, current: cur, onStep: pick })) : null,
     p.children, nav);
+  if (coPhan) {
+    const dsl = createElement('div', { style: { minWidth: 0 } },
+      createElement(DocumentSectionLayout, { nhom: p.sections!, tren: caoDau, den: p.goTo ?? null, tieuDe: p.sectionTitle }));
+    return createElement('div', { style: { display: 'grid', gap: 10, minWidth: 0 } },
+      head,
+      p.note ? createElement('div', { style: { fontSize: 12.5 } }, p.note) : null,
+      p.aside
+        ? createElement('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 300px', gap: 12, alignItems: 'start' } }, dsl,
+            createElement('div', { style: { position: 'sticky', top: caoDau + 4, minWidth: 0 } }, p.aside))
+        : dsl);
+  }
   return createElement('div', { style: { display: 'grid', gap: 10, minWidth: 0 } },
     head,
     p.note ? createElement('div', { style: { fontSize: 12.5 } }, p.note) : null,
