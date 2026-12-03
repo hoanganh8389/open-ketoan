@@ -3,14 +3,15 @@
  * Dòng chưa nhận diện: hiện các gợi ý (điểm giống tên, cùng quy cách) — bấm gợi ý là chọn, hoặc tự chọn mã. Chọn xong, lưu hoá đơn
  * thì phần mềm HỌC cách ghi này của NCC: lần sau tự nhận đúng mã.
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { unitFor, type InvoiceLine, type ProductUnit } from '@bizcity/mua-hang-domain';
+import { tenKhacXa, unitFor, type InvoiceLine, type ProductUnit } from '@bizcity/mua-hang-domain';
 import { api } from '@/lib/api';
 import { ItemPicker } from '@/components/pickers';
 import { NumInput } from '@/components/ui';
-import { P, vnd } from '../du-lieu';
+import { P, purchaseApi, vnd } from '../du-lieu';
 import { MATCH_LABEL, invoiceApi } from './api';
+import './xu-ly-hoa-don.css';
 
 const q = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 4 });
 
@@ -47,7 +48,12 @@ export function BangDongHoaDon({ lines, onChange, readOnly, editNcc, partnerCode
     return () => clearTimeout(t);
   }, [pendingKey, readOnly]); // eslint-disable-line react-hooks/exhaustive-deps
   const skus = [...new Set(lines.map((l) => l.sku).filter(Boolean) as string[])].sort();
-  const units = useQuery({ queryKey: ['mua-hang', 'units', skus.join(',')], enabled: skus.length > 0, staleTime: 60_000, queryFn: () => api.post<Record<string, ProductUnit[]>>(`${P}/units`, { skus }) });
+  // [2026-12-04 09:30 AM Nguyễn Văn Thủy] MH22 — ĐVT luôn lấy mới (trước đệm 60 giây: sửa ĐVT mặt hàng rồi chọn lại mã vẫn ra ĐVT cũ) (đóng góp)
+  const units = useQuery({ queryKey: ['mua-hang', 'units', skus.join(',')], enabled: skus.length > 0, staleTime: 0, refetchOnMount: 'always', refetchOnWindowFocus: true, queryFn: () => api.post<Record<string, ProductUnit[]>>(`${P}/units`, { skus }) });
+  // Tên mặt hàng của mã đã chọn: so với tên NCC ghi để cảnh báo "tên khác".
+  const tenQ = useQuery({ queryKey: ['mua-hang', 'lookup-ten', skus.join(',')], enabled: skus.length > 0 && !readOnly, staleTime: 60_000, queryFn: () => purchaseApi.lookupProducts(skus) });
+  const tenCua = (sku: string) => names[sku] || tenQ.data?.find((x) => x.sku === sku)?.name || '';
+  const [themMa, setThemMa] = useState<{ i: number; n: number } | null>(null);
   // Chọn mã xong mà chưa có ĐVT: ĐVT NCC ghi trùng ĐVT đã khai của mã thì tự điền (không trùng thì để người dùng chọn — không đoán).
   useEffect(() => {
     if (readOnly || !units.data || !onChange) return;
@@ -73,7 +79,7 @@ export function BangDongHoaDon({ lines, onChange, readOnly, editNcc, partnerCode
     name: tenGoiY(l.nccName), unit: l.nccUnit.trim() || undefined, taxRate: l.taxRate,
     ncc: partnerCode ? { partnerCode, unit: l.nccUnit.trim(), price: l.isGift ? null : l.price || null, validFrom: docDate || new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10), nccSku: l.nccSku.trim() } : undefined,
   });
-  const choose = (i: number, sku: string, unit?: string) => set(i, { sku: sku || null, unit: sku ? unit ?? null : null, matchSource: sku ? 'manual' : 'none' });
+  const choose = (i: number, sku: string, unit?: string, xacNhan = false) => { set(i, { sku: sku || null, unit: sku ? unit ?? null : null, matchSource: sku ? 'manual' : 'none', nameConfirmed: xacNhan || undefined }); if (sku) void units.refetch(); };
   return (
     <div style={{ overflowX: 'auto' }}>
       <table className="mh-mini" style={{ minWidth: 1100 }}>
@@ -110,22 +116,50 @@ export function BangDongHoaDon({ lines, onChange, readOnly, editNcc, partnerCode
                   <td className="num">{l.taxRate === null ? 'KCT' : `${l.taxRate}%`}</td>
                 </>}
                 <td>
-                  {readOnly ? (l.sku ? <span><b className="mono">{l.sku}</b> {names[l.sku] ?? ''}</span> : <span className="mh-bad">chưa chọn mã</span>) : (
-                    <>
-                      <ItemPicker canAdd addInitial={goiYThem(l)} value={l.sku ?? ''} onChange={(v) => choose(i, v)} placeholder="Chọn mã bên mình…" />
-                      {!l.sku && !!l.candidates?.length && (
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 4 }}>
-                          {l.candidates.map((c) => (
-                            <button key={c.sku} type="button" className="btn btn-xs" title={`${c.why} — chọn để chọn`} onClick={() => choose(i, c.sku, c.unit)}>
-                              {c.sku} · {c.name} <span className={c.score >= 0.75 ? 'mh-ok' : 'muted'}>{Math.round(c.score * 100)}%</span>
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                      {!l.sku && l.candidates === undefined && (l.nccName.trim().length >= 3 || l.nccSku.trim().length >= 2) && <div className="muted" style={{ fontSize: 11 }}>Đang tìm gợi ý…</div>}
-                      {!l.sku && l.candidates !== undefined && !l.candidates.length && <div className="muted" style={{ fontSize: 11 }}>Không có gợi ý — tìm theo tên / mã ở ô trên, hoặc bấm + để thêm mặt hàng mới (điền sẵn tên, ĐVT, thuế, giá mua theo hoá đơn)</div>}
-                    </>
-                  )}
+                  {readOnly ? (l.sku ? <span><b className="mono">{l.sku}</b> {names[l.sku] ?? ''}</span>
+                    : l.candidates?.some((c) => c.tenKhac) ? <span className="mh-bad" title={l.candidates.find((c) => c.tenKhac)!.why}>chưa có mã — tên khác "{l.candidates.find((c) => c.tenKhac)!.name}"</span>
+                      : <span className="mh-bad">chưa chọn mã</span>) : (() => {
+                    // [2026-12-04 09:30 AM Nguyễn Văn Thủy] MH22 — tên hoá đơn khác tên mặt hàng: cảnh báo + "Đúng là cùng hàng" / "Tạo mã mới"; chưa có mã: nút Tạo mã mới rõ ràng (đóng góp)
+                    const ck = !l.sku ? l.candidates?.find((c) => c.tenKhac) : undefined;
+                    const tenMa = l.sku ? tenCua(l.sku) : '';
+                    const lechTen = Boolean(l.sku && tenMa && !l.nameConfirmed && l.matchSource === 'manual' && tenKhacXa(l.nccName, tenMa));
+                    const nutTao = <button type="button" className="btn btn-xs btn-primary" title="Thêm mặt hàng mới: điền sẵn tên, ĐVT, thuế suất, giá mua theo hoá đơn" onClick={() => setThemMa({ i, n: Date.now() })}>+ Tạo mã mới</button>;
+                    return (
+                      <>
+                        <ItemPicker canAdd addInitial={goiYThem(l)} themNgay={themMa?.i === i ? themMa.n : 0} value={l.sku ?? ''} onChange={(v) => choose(i, v)} placeholder="Chọn mã bên mình…" />
+                        {ck && (
+                          <div className="bd-canh-bao">
+                            <div>⚠ Tên trên hoá đơn <b>"{l.nccName}"</b> khác tên mặt hàng <b>{ck.sku} "{ck.name}"</b> đã nối trước đây. Hàng mới thì tạo mã mới.</div>
+                            <div className="row" style={{ gap: 6, marginTop: 4 }}>
+                              {nutTao}
+                              <button type="button" className="btn btn-xs" title="Nhớ cách ghi này là mặt hàng đó, lần sau tự nhận" onClick={() => choose(i, ck.sku, ck.unit, true)}>Đúng là cùng hàng</button>
+                            </div>
+                          </div>
+                        )}
+                        {lechTen && (
+                          <div className="bd-canh-bao">
+                            <div>⚠ Tên trên hoá đơn khác tên mặt hàng <b>"{tenMa}"</b> — có chắc là cùng hàng?</div>
+                            <div className="row" style={{ gap: 6, marginTop: 4 }}>
+                              <button type="button" className="btn btn-xs" onClick={() => set(i, { nameConfirmed: true })}>Đúng là cùng hàng</button>
+                              {nutTao}
+                            </div>
+                          </div>
+                        )}
+                        {!l.sku && !ck && !!l.candidates?.length && (
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 4 }}>
+                            {l.candidates.map((c) => (
+                              <button key={c.sku} type="button" className="btn btn-xs" title={`${c.why} — bấm để chọn`} onClick={() => choose(i, c.sku, c.unit, tenKhacXa(l.nccName, c.name) ? false : undefined)}>
+                                {c.sku} · {c.name} <span className={c.score >= 0.75 ? 'mh-ok' : 'muted'}>{Math.round(c.score * 100)}%</span>
+                              </button>
+                            ))}
+                            {nutTao}
+                          </div>
+                        )}
+                        {!l.sku && l.candidates === undefined && (l.nccName.trim().length >= 3 || l.nccSku.trim().length >= 2) && <div className="muted" style={{ fontSize: 11 }}>Đang tìm gợi ý…</div>}
+                        {!l.sku && l.candidates !== undefined && !l.candidates.length && <div className="row" style={{ gap: 6, marginTop: 4, alignItems: 'center' }}>{nutTao}<span className="muted" style={{ fontSize: 11 }}>Chưa có mặt hàng giống tên — tạo mã mới, hoặc tìm ở ô trên</span></div>}
+                      </>
+                    );
+                  })()}
                 </td>
                 <td>
                   {readOnly || !l.sku ? (l.unit ?? '') : (
@@ -135,7 +169,7 @@ export function BangDongHoaDon({ lines, onChange, readOnly, editNcc, partnerCode
                     </select>
                   )}
                 </td>
-                <td><span className={`badge ${l.sku ? (l.matchSource === 'manual' ? 'badge-info' : 'badge-ok') : 'badge-bad'}`}>{MATCH_LABEL[l.sku ? l.matchSource : 'none']}</span>
+                <td><span className={`badge ${l.sku ? (l.matchSource === 'manual' ? 'badge-info' : 'badge-ok') : 'badge-bad'}`}>{l.sku && l.nameConfirmed ? 'Đã xác nhận' : MATCH_LABEL[l.sku ? l.matchSource : 'none']}</span>
                   {ed && <button type="button" className="btn btn-xs" style={{ marginLeft: 4 }} title="Bỏ dòng" onClick={() => onChange?.(lines.filter((_, k) => k !== i).map((x, k) => ({ ...x, lineNo: k + 1 })))}>✕</button>}</td>
               </tr>
             );

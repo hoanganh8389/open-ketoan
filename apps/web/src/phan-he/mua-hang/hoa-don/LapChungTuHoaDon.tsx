@@ -14,6 +14,7 @@ import type { VoucherTemplateInput } from '@ketoan/contracts';
 import { Loading, Modal } from '@/components/ui';
 import { errorText } from '@/lib/api';
 import { invoiceApi, type InvoiceDetail, type TuyChonLapChungTu } from './api';
+import { KhungHoaDonGoc } from './KhungHoaDonGoc';
 
 const ManualVoucherForm = lazy(() => import('@/features/vouchers/ManualVoucherForm').then((m) => ({ default: m.ManualVoucherForm })));
 const CashVoucherForm = lazy(() => import('@/features/vouchers/CashVoucherForm').then((m) => ({ default: m.CashVoucherForm })));
@@ -91,9 +92,9 @@ export function TuyChonLapChungTuHop({ onClose, onDone, nutDongY = 'Đồng ý' 
       <div className="full tc-lap">
         {q.isLoading ? <Loading /> : <>
           {err && <div className="alert alert-bad">{err}</div>}
-          <section><h4>Tên dòng khi lập chứng từ mua dịch vụ</h4>{r('tenDong', 'hoa_don', 'Lấy theo tên hàng trên hoá đơn')}{r('tenDong', 'danh_muc', 'Lấy theo tên hàng trên danh mục')}</section>
+          <section><h4>Cách lấy tên mặt hàng khi lập chứng từ (mua hàng, mua dịch vụ)</h4>{r('tenDong', 'hoa_don', 'Lấy theo tên hàng trên hoá đơn')}{r('tenDong', 'danh_muc', 'Lấy theo tên hàng trên danh mục hàng hoá')}</section>
           <section><h4>Hạch toán</h4>
-            <div className="tc-hang"><span className="muted">Mặt hàng trên một hoá đơn</span>{r('gopDong', 'tung_dong', 'Hạch toán từng dòng chi tiết')}{r('gopDong', 'tong', 'Hạch toán tổng tiền hàng (theo thuế suất)')}</div>
+            <div className="tc-hang"><span className="muted">Cộng gộp mặt hàng trên một hoá đơn</span>{r('gopDong', 'tung_dong', 'Hạch toán từng dòng chi tiết')}{r('gopDong', 'tong', 'Hạch toán tổng tiền hàng (mua hàng: gộp dòng cùng mã, giá, thuế; dịch vụ: gộp theo thuế suất)')}</div>
             <div className="tc-hang"><span className="muted">Lập hàng loạt</span>{r('gopHoaDon', 'tach', 'Mỗi hoá đơn thành 1 chứng từ')}{r('gopHoaDon', 'gop', 'Gộp các hoá đơn vào 1 chứng từ')}</div>
           </section>
           <section><h4>Tiền thuế GTGT</h4>{r('thue', 'khau_tru', 'Được hạch toán vào số thuế được khấu trừ')}{r('thue', 'vao_chi_phi', 'Hạch toán vào chi phí, giá trị hàng nhập kho')}</section>
@@ -127,6 +128,7 @@ export function LapChungTuHoaDon({ id, kieu, onClose, onSaved }: { id: string; k
   const tcQ = useQuery({ queryKey: ['mua-hang', 'invoice-posting-options'], queryFn: () => invoiceApi.tuyChon() });
   const [tc, setTc] = useState<TuyChonLapChungTu | null>(null);
   const [seq] = useState(() => Date.now());
+  const [xemGoc, setXemGoc] = useState(true);
   if (ct.isLoading || tcQ.isLoading) return <Modal title={TEN_KIEU_LAP[kieu]} onClose={onClose} footer={null}><Loading /></Modal>;
   if (ct.isError) return <Modal title={TEN_KIEU_LAP[kieu]} onClose={onClose} footer={<button className="btn" onClick={onClose}>Đóng</button>}><div className="alert alert-bad">{errorText(ct.error)}</div></Modal>;
   const d = ct.data as InvoiceDetail;
@@ -142,6 +144,7 @@ export function LapChungTuHoaDon({ id, kieu, onClose, onSaved }: { id: string; k
   const xong = () => { void qc.invalidateQueries({ queryKey: ['mua-hang'] }); void qc.invalidateQueries({ queryKey: ['documents'] }); onSaved(); onClose(); };
   return (
     <Suspense fallback={<Modal title={TEN_KIEU_LAP[kieu]} onClose={onClose} footer={null}><Loading /></Modal>}>
+      {xemGoc && <KhungHoaDonGoc id={id} onClose={() => setXemGoc(false)} />}
       {kieu === 'dich_vu'
         ? <ManualVoucherForm key={seq} initial={initial} onClose={onClose} onSaved={(_n, _d, them) => { if (!them) xong(); }} />
         : <CashVoucherForm key={seq} type={kieu === 'chi' ? 'payment' : 'bank_payment'} initial={initial} onClose={onClose} onSaved={(_n, _d, them) => { if (!them) xong(); }} />}

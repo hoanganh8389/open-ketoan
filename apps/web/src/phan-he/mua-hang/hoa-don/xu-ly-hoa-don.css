@@ -80,5 +80,22 @@
 .tc-tk label { display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; color: var(--ink-500); }
 .tc-tk .input { width: 120px; }
 
+/* Khung hoá đơn gốc cạnh phiếu khi hạch toán: phiếu / hộp thoại lùi sang phải nhường chỗ */
+.hdg { position: fixed; left: 0; top: 0; bottom: 0; z-index: 95; background: var(--surface, #fff); border-right: 1px solid var(--line); box-shadow: 4px 0 18px rgba(14, 42, 69, .12); display: flex; flex-direction: column; }
+.hdg-dau { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.hdg-ten { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 12.5px; }
+.hdg-ten b { font-size: 14px; }
+.hdg-ten .muted { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hdg-tabs { margin: 0 12px; }
+.hdg-than { flex: 1; min-height: 0; display: flex; background: var(--bg, #f5f6f8); }
+.hdg-than > div, .hdg-than > table { flex: 1; }
+.hdg-keo { position: absolute; top: 0; right: -4px; width: 8px; height: 100%; cursor: col-resize; }
+.hdg-keo:hover { background: var(--brand-100, #dbeafe); }
+.hdg-dai { position: fixed; left: 0; top: 40%; z-index: 95; writing-mode: vertical-rl; transform: rotate(180deg); display: flex; gap: 6px; align-items: center; padding: 10px 5px; border: 1px solid var(--line); border-left: 0; border-radius: 0 8px 8px 0; background: var(--surface, #fff); color: var(--brand-700, #1d4ed8); cursor: pointer; box-shadow: var(--shadow); font-size: 12.5px; }
+body.co-hdg .mh-sheet, body.co-hdg .modal-mask { left: var(--hdg-w, 0); }
+
+/* Cảnh báo tên hoá đơn khác tên mặt hàng (bảng khai báo mã) */
+.bd-canh-bao { margin-top: 5px; padding: 6px 8px; border: 1px solid var(--warn); background: var(--warn-bg, #fff7e6); border-radius: 6px; font-size: 12px; line-height: 1.45; max-width: 460px; }
+
 .hd-ls-cau-noi { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; font-size: 12.5px; }
 .hd-ls-viec { color: var(--brand-700, #1d4ed8); font-weight: 600; }

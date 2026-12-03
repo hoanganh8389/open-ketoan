@@ -106,6 +106,18 @@ nút kèm menu dùng chung `components/NutMenu.tsx`.
 | 4 | F (chi phí trả trước từ hoá đơn) | sau khi GĐ 1–3 được duyệt |
 | 5 | Lập hàng loạt (chọn nhiều hoá đơn → gộp / tách chứng từ) | sau |
 
+## Góp ý kế toán 04/12/2026 (đã làm)
+
+| # | Góp ý | Cách xử lý |
+|---|---|---|
+| 1 | Chiết khấu / giảm giá cả hoá đơn phải chia tay vào giá | Phiếu nhập › nút **Phân bổ chiết khấu**: theo giá trị hoặc số lượng, điền sẵn CK trên hoá đơn, xem trước, phần lẻ dồn dòng lớn nhất (`chung-tu/PhanBoChietKhau.tsx`) |
+| 2 | "Lươn" tự lấy sang "Lươn Nướng Sốt Teriyaki", không cảnh báo tạo mã mới | Tên hoá đơn khác tên mặt hàng (`tenKhacXa`, ngưỡng `TEN_KHOP_TOI_THIEU` 0,5) thì **không tự nhận** mã đã dạy / đã khai — gợi ý cờ `tenKhac` + nút **Đúng là cùng hàng** / **Tạo mã mới**. Xác nhận → bảng nhận diện nguồn `xac_nhan`, lần sau tự nhận. Cách ghi dạy trước 04/12 coi là chưa xác nhận. Dòng tự nhận chấm lại mỗi lần đọc hoá đơn |
+| 3 | Sửa ĐVT mặt hàng, chọn lại mã vẫn ra ĐVT cũ; F5 mất phần khai báo | Lưu mặt hàng làm mới đệm ĐVT mua hàng; bảng khai báo luôn lấy ĐVT mới; hộp hoá đơn giữ bản đang sửa ở máy — mở lại hỏi **Khôi phục** |
+| 4 | Thuế 8% kéo vào phiếu ra V08 | `taxCodeOfRate` trả loại đang dùng (8, KCT…); mã cũ của mặt hàng / dòng giá tự đổi (`maThueMoi`) |
+| 5 | Không chép xuống dòng dưới | Nút **Chép xuống dòng dưới ▾** ở chứng từ nghiệp vụ khác (TK, đối tượng, loại thuế, thông tin HĐ, diễn giải, chiều phân tích) và phiếu nhập (thuế suất, đơn giá, CK %) |
+| 6 | Không thấy hoá đơn gốc khi hạch toán | Khung **Hoá đơn gốc** (bản thể hiện + dòng hàng) dính trái, phiếu lùi phải: tự mở khi lập chứng từ từ hoá đơn; phiếu nhập có nút **Xem hoá đơn gốc** (`hoa-don/KhungHoaDonGoc.tsx`) |
+| 7 | Tuỳ chọn tên mặt hàng / gộp dòng cho cả mua hàng | Tuỳ chọn lập chứng từ áp cho phiếu nhập lập từ hoá đơn (tên theo hoá đơn / danh mục, gộp dòng cùng mã-giá-thuế); bấm Lập chứng từ mua hàng cũng hỏi tuỳ chọn khi bật "Hỏi lại" |
+
 ## Không làm / chưa làm
 - Kiểm chữ ký số, tình trạng hoạt động của người bán, ngành nghề kinh doanh: cần nguồn dữ liệu cơ quan thuế — hiện "chưa kiểm".
 - Mua thêm lượt hoá đơn, hộp thư nhận hoá đơn riêng: không thuộc phạm vi.

@@ -68,13 +68,25 @@ export async function receiptPartsFromInvoice(id: string) {
   const { linesFromInvoice } = await import('@bizcity/mua-hang-domain');
   const { purchaseApi } = await import('../du-lieu');
   const { invoice: inv } = await invoiceApi.get(id);
-  const ls = linesFromInvoice(inv);
+  // [2026-12-04 09:30 AM Nguyễn Văn Thủy] MH22 — theo Tuỳ chọn lập chứng từ: tên dòng theo hoá đơn / danh mục; gộp các dòng cùng mã, ĐVT, giá, thuế (đóng góp)
+  const tc = await invoiceApi.tuyChon().catch(() => null);
+  let ls = linesFromInvoice(inv);
+  if (tc?.gopDong === 'tong') {
+    const m = new Map<string, (typeof ls)[number]>();
+    for (const l of ls) {
+      const k = [l.sku, l.unit, l.price, l.taxCode, l.gift].join('|');
+      const c = m.get(k);
+      if (c) { c.qty += l.qty; if (l.discountAmt) c.discountAmt = (c.discountAmt ?? 0) + l.discountAmt; } else m.set(k, { ...l });
+    }
+    ls = [...m.values()];
+  }
   const prods = ls.length ? await purchaseApi.lookupProducts(ls.map((l) => l.sku)) : [];
   const nameOf = new Map(prods.map((p) => [p.sku, p.name]));
+  const tenTheoHd = tc?.tenDong === 'hoa_don';
   return {
     inv,
     unmatched: inv.lines.filter((l) => !l.sku).length,
     invoice: { no: inv.no, serial: inv.series || undefined, date: inv.date, total: inv.total },
-    lines: ls.map((l, i) => ({ lineKey: `hd-${Date.now()}-${i + 1}`, sku: l.sku, name: nameOf.get(l.sku) ?? l.name, unit: l.unit, qty: l.qty, price: l.price, ...(l.discountAmt ? { discountAmt: l.discountAmt } : {}), taxCode: l.taxCode, lineType: (l.gift ? 'gift_seller' : 'buy') as 'buy' | 'gift_seller', nccSku: l.nccSku, nccName: l.nccName })),
+    lines: ls.map((l, i) => ({ lineKey: `hd-${Date.now()}-${i + 1}`, sku: l.sku, name: (tenTheoHd && l.nccName) || nameOf.get(l.sku) || l.name, unit: l.unit, qty: l.qty, price: l.price, ...(l.discountAmt ? { discountAmt: l.discountAmt } : {}), taxCode: l.taxCode, lineType: (l.gift ? 'gift_seller' : 'buy') as 'buy' | 'gift_seller', nccSku: l.nccSku, nccName: l.nccName })),
   };
 }

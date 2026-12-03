@@ -14,7 +14,7 @@ import { chungTuHachToan, kiemTraHoaDon, nguCanhKiem, phanLoaiHoaDon, type Chung
 import { sql } from 'kysely';
 import { z } from 'zod';
 import {
-  TAX_RATE, computeDoc, invoiceKey, invoiceLabel, invoiceQtyBySku, invoiceReplaced, invoiceReplacedText, invoicesOf, matchLine, nameKey, normalizeParsed, ratioIn, reconcileInvoice, sameInvoice, unitFor, type InvoiceQty,
+  TAX_RATE, computeDoc, invoiceKey, invoiceLabel, invoiceQtyBySku, invoiceReplaced, invoiceReplacedText, invoicesOf, matchLine, nameKey, normalizeParsed, tenKhacXa, ratioIn, reconcileInvoice, sameInvoice, unitFor, type InvoiceQty,
   type Check, type InvoiceLine, type ItemAlias, type MatchSources, type ParsedInvoice, type PDoc, type Policy, type ProductUnit, type ReconcileResult, type ReceiptLineLite, type SupplierInvoice,
 } from '@bizcity/mua-hang-domain';
 import { toNumber, type Db } from '../../db/client.js';
@@ -41,6 +41,8 @@ export const invoiceLineSchema = z.object({
   sku: z.string().trim().max(64).nullable().optional().transform((x) => x || null),
   unit: z.string().trim().max(32).nullable().optional().transform((x) => x || null),
   matchSource: z.enum(['alias', 'declared', 'own_sku', 'manual', 'none']).default('none'),
+  // [2026-12-04 09:30 AM Nguyễn Văn Thủy] MH22 — xác nhận "đúng là cùng hàng" khi tên hoá đơn khác tên mặt hàng (đóng góp)
+  nameConfirmed: z.boolean().optional(),
 }).refine((l) => l.nccName || l.nccSku, { message: 'Dòng hàng thiếu tên / mã hàng bên NCC', path: ['nccName'] });
 export const invoiceInputSchema = z.object({
   partnerCode: z.string().trim().min(1, 'Chọn nhà cung cấp'),
@@ -82,12 +84,12 @@ const r2 = (x: number) => Math.round(x * 100) / 100;
 /** Bảng nhận diện đã học + khai mặt hàng của NCC + danh mục mặt hàng (mã, tên, ĐVT). */
 export async function matchSources(trx: Db, tenantId: string, partnerCode: string): Promise<MatchSources> {
   const [aliases, declared, products] = await Promise.all([
-    trx.selectFrom('supplier_item_aliases').select(['ncc_sku', 'ncc_name', 'ncc_unit', 'sku', 'unit']).where('tenant_id', '=', tenantId).where('partner_code', '=', partnerCode).orderBy('hits', 'desc').execute(),
+    trx.selectFrom('supplier_item_aliases').select(['ncc_sku', 'ncc_name', 'ncc_unit', 'sku', 'unit', 'source']).where('tenant_id', '=', tenantId).where('partner_code', '=', partnerCode).orderBy('hits', 'desc').execute(),
     trx.selectFrom('supplier_products').select(['sku', 'unit', 'ncc_sku', 'ncc_name']).where('tenant_id', '=', tenantId).where('partner_code', '=', partnerCode).where('is_active', '=', true).execute(),
     trx.selectFrom('products').select(['sku', 'name', 'unit']).where('tenant_id', '=', tenantId).where('is_active', '=', true).execute(),
   ]);
   return {
-    aliases: aliases.map((a) => ({ nccSku: a.ncc_sku, nccName: a.ncc_name, nccUnit: a.ncc_unit, sku: a.sku, unit: a.unit })),
+    aliases: aliases.map((a) => ({ nccSku: a.ncc_sku, nccName: a.ncc_name, nccUnit: a.ncc_unit, sku: a.sku, unit: a.unit, source: a.source })),
     declared: declared.map((d) => ({ sku: d.sku, unit: d.unit, nccSku: d.ncc_sku, nccName: d.ncc_name })),
     products: products.map((p) => ({ sku: p.sku, name: p.name, unit: p.unit ?? undefined })),
     units: {},
@@ -98,7 +100,8 @@ export async function matchSources(trx: Db, tenantId: string, partnerCode: strin
 export async function matchLines(trx: Db, tenantId: string, src: MatchSources, lines: InvoiceLine[], opts: { suggest?: boolean } = {}): Promise<InvoiceLine[]> {
   const first: InvoiceLine[] = [];
   for (const l of lines) {
-    first.push(l.sku && (l.matchSource === 'manual' || l.matchSource === 'alias' || l.matchSource === 'declared' || l.matchSource === 'own_sku') ? l : { ...l, ...matchLine(l, src, opts.suggest === false ? 0 : undefined) });
+    // [2026-12-04 09:30 AM Nguyễn Văn Thủy] MH22 — dòng tự nhận (đã học / đã khai) chấm lại mỗi lần đọc: luật "tên khác tên mặt hàng thì phải xác nhận" áp cả hoá đơn cũ (đóng góp)
+    first.push(l.sku && (l.matchSource === 'manual' || l.matchSource === 'own_sku') ? l : { ...l, ...matchLine(l, src, opts.suggest === false ? 0 : undefined) });
     // Chấm gợi ý tốn CPU: nhường lượt giữa các dòng để API vẫn phục vụ người khác.
     await new Promise((r) => setImmediate(r));
   }
@@ -250,10 +253,17 @@ export async function listInvoices(trx: Db, tenantId: string, docs: StoredDoc[],
   const ck = await nguCanhKiem(trx, tenantId);
   const nccRows = list.length ? await trx.selectFrom('partners').select(['code', 'name', 'tax_code']).where('tenant_id', '=', tenantId).where('code', 'in', [...new Set(list.map((x) => x.partnerCode))]).execute() : [];
   const nccOf = new Map(nccRows.map((p) => [p.code, { name: p.name, taxCode: p.tax_code }]));
+  // [2026-12-04 09:30 AM Nguyễn Văn Thủy] MH22 — dòng tự nhận mà tên hoá đơn khác tên mặt hàng (chưa xác nhận) tính là chưa nhận diện (đóng góp)
+  const skuTuNhan = [...new Set(list.flatMap((x) => x.lines.filter((l) => l.sku && (l.matchSource === 'alias' || l.matchSource === 'declared')).map((l) => l.sku!)))];
+  const tenSp = new Map((skuTuNhan.length ? await trx.selectFrom('products').select(['sku', 'name']).where('tenant_id', '=', tenantId).where('sku', 'in', skuTuNhan).execute() : []).map((p) => [p.sku, p.name]));
+  const daXacNhan = new Set((list.length ? await trx.selectFrom('supplier_item_aliases').select(['partner_code', 'sku', 'ncc_name_key']).where('tenant_id', '=', tenantId).where('source', '=', 'xac_nhan')
+    .where('partner_code', 'in', [...new Set(list.map((x) => x.partnerCode))]).execute() : []).map((a) => `${a.partner_code}|${a.sku}|${a.ncc_name_key}`));
+  const canXacNhan = (inv: SupplierInvoice, l: InvoiceLine) => Boolean(l.sku && (l.matchSource === 'alias' || l.matchSource === 'declared')
+    && !daXacNhan.has(`${inv.partnerCode}|${l.sku}|${nameKey(l.nccName)}`) && tenKhacXa(l.nccName, tenSp.get(l.sku!)));
   const out: InvoiceListRow[] = [];
   for (const inv of list) {
     const recs = [...receiptsOfInvoice(inv, docs), ...(nccLoc && inv.partnerCode !== nccLoc ? receiptsOfInvoice({ ...inv, partnerCode: nccLoc }, docs) : [])];
-    const unmatched = inv.lines.filter((l) => !l.sku).length;
+    const unmatched = inv.lines.filter((l) => !l.sku || canXacNhan(inv, l)).length;
     let state: InvoiceState, issues: string[] = [];
     if (inv.status === 'cancelled') state = 'da_huy';
     else if (unmatched) state = 'chua_nhan_dien';
@@ -307,19 +317,21 @@ export async function prepareInvoices(trx: Db, tenantId: string, partnerCode: st
 }
 
 /** Học cách ghi: NCC × mã / tên / ĐVT bên NCC → mã + ĐVT bên mình (đã có thì cộng số lần gặp, đổi mã nếu người dùng chọn khác). */
-async function learn(trx: Db, tenantId: string, actor: string, partnerCode: string, lines: InvoiceLine[], source: 'manual' | 'auto' | 'ai'): Promise<number> {
+export async function learn(trx: Db, tenantId: string, actor: string, partnerCode: string, lines: InvoiceLine[], source: 'manual' | 'auto' | 'ai'): Promise<number> {
   let n = 0;
   for (const l of lines) {
     if (!l.sku || !l.unit) continue;
     const key = nameKey(l.nccName);
     const ex = await trx.selectFrom('supplier_item_aliases').select(['id', 'sku', 'unit']).where('tenant_id', '=', tenantId).where('partner_code', '=', partnerCode)
       .where(sql<boolean>`lower(ncc_sku) = lower(${l.nccSku})`).where('ncc_name_key', '=', key).where(sql<boolean>`lower(ncc_unit) = lower(${l.nccUnit})`).executeTakeFirst();
+    // [2026-12-04 09:30 AM Nguyễn Văn Thủy] MH22 — người dùng xác nhận "đúng là cùng hàng" (tên khác tên mặt hàng) → nguồn xac_nhan: lần sau tự nhận (đóng góp)
+    const nguon = l.nameConfirmed ? 'xac_nhan' : source;
     if (ex) {
       const changed = ex.sku !== l.sku || ex.unit !== l.unit;
-      await trx.updateTable('supplier_item_aliases').set({ sku: l.sku, unit: l.unit, hits: sql`hits + 1`, last_seen_at: new Date(), ...(changed ? { source, updated_by: actor, updated_at: new Date() } : {}) }).where('id', '=', ex.id).execute();
+      await trx.updateTable('supplier_item_aliases').set({ sku: l.sku, unit: l.unit, hits: sql`hits + 1`, last_seen_at: new Date(), ...(changed || l.nameConfirmed ? { source: nguon, updated_by: actor, updated_at: new Date() } : {}) }).where('id', '=', ex.id).execute();
       if (changed) n++;
     } else {
-      await trx.insertInto('supplier_item_aliases').values({ tenant_id: tenantId, partner_code: partnerCode, ncc_sku: l.nccSku, ncc_name: l.nccName, ncc_name_key: key, ncc_unit: l.nccUnit, sku: l.sku, unit: l.unit, source, created_by: actor, updated_by: actor }).execute();
+      await trx.insertInto('supplier_item_aliases').values({ tenant_id: tenantId, partner_code: partnerCode, ncc_sku: l.nccSku, ncc_name: l.nccName, ncc_name_key: key, ncc_unit: l.nccUnit, sku: l.sku, unit: l.unit, source: nguon, created_by: actor, updated_by: actor }).execute();
       n++;
     }
   }

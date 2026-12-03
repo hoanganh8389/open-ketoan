@@ -93,6 +93,9 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
   const exportRef = useRef<(() => void) | null>(null);
   const pc = embedPartner ?? partner;
   const q = useQuery({ queryKey: ['mua-hang', 'invoices', pc, from, to], queryFn: () => invoiceApi.list({ partnerCode: pc || undefined, from: from || undefined, to: to || undefined }) });
+  // [2026-12-04 09:30 AM Nguyễn Văn Thủy] MH22 — lập chứng từ mua hàng cũng hỏi Tuỳ chọn lập chứng từ (khi bật Hỏi lại) như chứng từ dịch vụ (đóng góp)
+  const tcQ = useQuery({ queryKey: ['mua-hang', 'invoice-posting-options'], staleTime: 60_000, queryFn: () => invoiceApi.tuyChon() });
+  const [hoiMuaHang, setHoiMuaHang] = useState<string | null>(null);
   const scan = useQuery({ queryKey: ['mua-hang', 'invoice-scan-config'], staleTime: 300_000, queryFn: () => invoiceApi.scanConfig() });
   const all = useMemo(() => q.data ?? [], [q.data]);
   const timDuoc = useMemo(() => {
@@ -109,6 +112,7 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
     setBao('');
     if (v === 'mua-hang') {
       if (r.unmatched) { setBao(`Hoá đơn ${invoiceNoShown(r.no)} còn ${r.unmatched} dòng chưa nhận diện mã hàng — bấm Sửa, chọn mã (phần mềm nhớ cho lần sau) rồi lập lại. Hoá đơn dịch vụ thì chọn "Lập chứng từ mua dịch vụ".`); setChiTiet(null); setOpen({ id: r.id }); return; }
+      if (tcQ.data?.hoiLai !== false) { setChiTiet(null); setHoiMuaHang(r.id!); return; }
       navigate(`/mua-hang/chung-tu?tu-hoa-don=${r.id}`); return;
     }
     if (v === 'dich_vu' || v === 'chi' || v === 'unc') { setChiTiet(null); setLap({ id: r.id!, kieu: v }); return; }
@@ -218,6 +222,7 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
       {lap && <LapChungTuHoaDon id={lap.id} kieu={lap.kieu} onClose={() => setLap(null)} onSaved={() => void q.refetch()} />}
       {xemCt && <XemChungTuGan id={xemCt} onClose={() => { setXemCt(null); void q.refetch(); }} />}
       {tuyChon && <TuyChonLapChungTuHop onClose={() => setTuyChon(false)} nutDongY="Lưu" />}
+      {hoiMuaHang && <TuyChonLapChungTuHop onClose={() => setHoiMuaHang(null)} nutDongY="Đồng ý, lập chứng từ" onDone={() => { const id = hoiMuaHang; setHoiMuaHang(null); navigate(`/mua-hang/chung-tu?tu-hoa-don=${id}`); }} />}
       {lichSu && <LichSuNhanHoaDon rows={all} from={from} to={to} onClose={() => setLichSu(false)} />}
       {open && <HoaDonModal id={open.id} partnerCode={pc} lockPartner={embedded} onClose={() => setOpen(null)} onSaved={() => void q.refetch()} />}
       {importMode && <NhapHoaDon mode={importMode} partnerCode={pc} lockPartner={embedded} onClose={() => setImportMode(null)} onDone={() => void q.refetch()} />}

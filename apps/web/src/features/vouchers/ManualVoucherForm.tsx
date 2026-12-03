@@ -12,12 +12,13 @@
  * Ghi sổ: mỗi tài khoản đối ứng thành một cặp Nợ / Có với tài khoản của dòng (dòng ghi Nợ → đối ứng ghi Có và ngược lại).
  * Các cặp nhớ `group` + `mainSide` để mở lại phiếu hiện đúng như lúc nhập.
  */
+import { NutMenu } from '@/components/NutMenu';
 import { cauBaoThieu, kiemChiTietDong, type TaiKhoanChiTiet } from '@ketoan/contracts';
 import { useMemo, useState, type ClipboardEvent } from 'react';
 import { bangDan, khongDau, soDan } from '@/lib/danExcel';
 import { ngay } from '@/lib/nhapExcel';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Trash2, X } from 'lucide-react';
+import { ArrowDownToLine, Plus, Trash2, X } from 'lucide-react';
 import type { VoucherInput, VoucherLine, VoucherTemplateInput } from '@ketoan/contracts';
 import { api } from '@/lib/api';
 import { ChonThue } from '@/lib/thueGtgt';
@@ -218,6 +219,21 @@ export function ManualVoucherForm({ existing, initial, onClose, onSaved }: {
   /** Thêm chi tiết phiếu (lưới trên): dòng trống mang diễn giải, nhân viên của đầu phiếu. */
   const addRow = () => { const r = blankRow({ description: h.description, employee: h.employeeCode, account: defaultOf('debit') }); setRows((xs) => [...xs, r]); setActiveKey(r.key); };
   const removeRow = (key: number | null) => key !== null && setRows((xs) => xs.filter((x) => x.key !== key));
+  // [2026-12-04 09:30 AM Nguyễn Văn Thủy] MH22 — chép xuống: giá trị cột của dòng đang chọn chép cho mọi dòng bên dưới (nhiều dòng cùng NCC, định khoản, thuế suất) (đóng góp)
+  const CHEP: { key: string; label: string; f: (keyof Row)[] }[] = [
+    { key: 'tk', label: 'Tài khoản', f: ['account'] },
+    { key: 'dt', label: 'Đối tượng', f: ['partner'] },
+    { key: 'thue', label: 'Loại thuế', f: ['taxCode'] },
+    { key: 'hd', label: 'Thông tin hoá đơn (số, seri, mẫu, ngày, MST, tên)', f: ['invoiceNo', 'invoiceSerial', 'invoiceForm', 'invoiceDate', 'invoicePartnerTaxCode', 'invoicePartnerName'] },
+    { key: 'dg', label: 'Diễn giải', f: ['description'] },
+    { key: 'ct', label: 'Nhân viên, bộ phận, hợp đồng, khoản mục', f: ['employee', 'department', 'contract', 'costItem'] },
+  ];
+  const chepXuong = (fs: (keyof Row)[]) => setRows((xs) => {
+    const i = xs.findIndex((x) => x.key === activeKey);
+    if (i < 0) return xs;
+    const goc = xs[i]!;
+    return xs.map((x, j) => (j > i ? { ...x, ...Object.fromEntries(fs.map((k) => [k, goc[k]])) } : x));
+  });
   /** Thêm tài khoản đối ứng cho dòng đang chọn: số tiền còn thiếu, thông tin lấy theo dòng. */
   const addCounter = () => {
     if (!active) return setProblem('Chọn một dòng ở lưới trên trước');
@@ -385,6 +401,9 @@ export function ManualVoucherForm({ existing, initial, onClose, onSaved }: {
           <div className="vf-toolbar vf-sub">
             <button disabled={dis} onClick={addRow}><Plus size={15} className="text-ok" /> Thêm chi tiết phiếu</button>
             <button disabled={dis || activeKey === null} onClick={() => removeRow(activeKey)}><X size={15} className="text-bad" /> Xóa chi tiết phiếu</button>
+            <NutMenu className="" disabled={dis || activeKey === null || rows.findIndex((x) => x.key === activeKey) >= rows.length - 1} align="left"
+              title="Chép giá trị của dòng đang chọn xuống mọi dòng bên dưới" label={<><ArrowDownToLine size={15} /> Chép xuống dòng dưới</>}
+              items={[...CHEP.map((c) => ({ key: c.key, label: c.label, onClick: () => chepXuong(c.f) })), { key: 'all', label: 'Tất cả cột trên (trừ số tiền)', tach: true, onClick: () => chepXuong(CHEP.flatMap((c) => c.f)) }]} />
           </div>
           <div className="vf-grid-wrap" style={{ maxHeight: '30vh', minHeight: 120 }}>
             <table className="vf-grid">
