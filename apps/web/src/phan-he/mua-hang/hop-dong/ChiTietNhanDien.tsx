@@ -33,7 +33,7 @@ function GiaTri({ v }: { v: unknown }): ReactNode {
   if (rong(v)) return <span className="muted">—</span>;
   if (typeof v === 'boolean') return v ? 'Có' : 'Không';
   if (typeof v === 'number') return v.toLocaleString('vi-VN');
-  if (typeof v === 'string') return GIA_TRI[v] ?? v;
+  if (typeof v === 'string') return GIA_TRI[v] ?? (/^\d{4}-\d{2}-\d{2}$/.test(v) ? v.split('-').reverse().join('/') : v);
   if (Array.isArray(v)) {
     if (v.every((x) => typeof x !== 'object' || x === null)) return v.map((x) => GIA_TRI[String(x)] ?? String(x)).join('; ');
     const cot = [...new Set(v.flatMap((x) => (x && typeof x === 'object' ? Object.keys(x) : [])))].filter((k) => v.some((x) => !rong(o(x)[k])));

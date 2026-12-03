@@ -12,7 +12,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Building2, CheckCircle2, Copy, FileText, History, Info, Layers, Paperclip, Plus, Tag, X } from 'lucide-react';
+import { ArrowLeft, Building2, CheckCircle2, Copy, FileText, Info, Layers, Plus, X } from 'lucide-react';
 import { POLICY_LABEL, scopeBranches } from '@bizcity/mua-hang-domain';
 import { XemCot, XemNhom, type DongXem } from '@/components/XemNhom';
 import { ruleText } from '../chinh-sach/quyTac';
@@ -23,7 +23,6 @@ import { NutNhanDienScan, TaoDoiTac, type ApDungAi } from './NhanDienScan';
 import { ChiTietNhanDien } from './ChiTietNhanDien';
 import { LOAI_VAN_BAN, aiApi, tepBase64, type VanBanGan } from '@/lib/ai';
 import { LapTuScan } from './LapTuScan';
-import { ScanText } from 'lucide-react';
 import { DanhSachDonViCay } from '@/components/ChonDonViCay';
 import { ChipLoc } from '@/components/ChipLoc';
 import { useMyBranches } from '@/components/ChiNhanhLamViec';
@@ -33,7 +32,7 @@ import { ChiTietApDung, ttDk, type Row as DonViRow } from './ChiNhanhHopDongPage
 import { PageHeader } from '@/components/PageHeader';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { ErrorBox, Field, Loading, Modal, NumInput } from '@/components/ui';
-import { DocumentSectionLayout, type NhomPhan, type PhanTaiLieu } from '@/components/DocumentSectionLayout';
+import { DocumentSectionLayout, type NhomPhan, type PhanTaiLieu, type TrangThaiPhan } from '@/components/DocumentSectionLayout';
 import { ItemPicker, PartnerPicker } from '@/components/pickers';
 import { BranchMultiSelect, useBranches } from '@/components/filters';
 import { api, errorText } from '@/lib/api';
@@ -255,6 +254,8 @@ function ChiTietHopDong() {
   const [taoDt, setTaoDt] = useState(false);
   const [moDc, setMoDc] = useState(false);
   const det = useQuery({ queryKey: ['mua-hang', 'contract', code], enabled: Boolean(code), queryFn: () => purchaseApi.contract(code) });
+  // số kỳ thanh toán đã lập — cho trạng thái bước Kỳ thanh toán (cùng khoá truy vấn với khối Kỳ thanh toán, không tải hai lần)
+  const kyQ = useQuery({ queryKey: ['contract-schedules', code], enabled: Boolean(code), queryFn: () => api.get<unknown[]>(`/api/v1/contracts/${encodeURIComponent(code)}/schedules`) });
   const [v, setV] = useState<(ContractInput & { code: string }) | null>(null);
   const [editing, setEditing] = useState(isNew);
   const [thanhLy, setThanhLy] = useState(false);
@@ -404,6 +405,7 @@ function ChiTietHopDong() {
   };
   const phanGia: PhanTaiLieu | null = co?.hasItems || co?.hasSchedule ? {
     id: 'gia', ten: tenGia, phuDe: laMua ? 'Bảng giá mua, chiết khấu, thưởng' : co?.hasItems ? 'Mặt hàng theo hợp đồng' : 'Lịch thanh toán theo kỳ', mo: isNew && (laMua || !co?.hasItems),
+    ...(!laMua && !co?.hasItems && c ? { trangThai: (kyQ.data?.length ? 'xong' : 'trong') as TrangThaiPhan, moTa: kyQ.data ? (kyQ.data.length ? `${kyQ.data.length} kỳ thanh toán` : 'chưa lập kỳ') : undefined } : {}),
     ...(laMua && c ? { trangThai: c.pricedItems > 0 ? 'xong' as const : 'trong' as const, moTa: c.skus.length ? `${giaText} mặt hàng có giá` : c.pricedItems ? `${c.pricedItems} dòng giá` : 'chưa khai giá' } : isNew && (laMua || !co?.hasItems) ? { moTa: 'sau khi ghi hợp đồng' } : {}),
     noiDung: <>
       {co?.hasItems && !laMua && khungSua(<><h4 className="mh-h4">Hàng hoá theo hợp đồng</h4><HangTheoHopDong v={v} set={set} /></>)}
@@ -417,7 +419,7 @@ function ChiTietHopDong() {
     </>,
   } : null;
   const phanPhamVi: PhanTaiLieu = {
-    id: 'chi-nhanh', ten: 'Phạm vi áp dụng', phuDe: 'Đơn vị được thực hiện hợp đồng', tomTat: v.branchCodes.length ? `Đơn vị thực hiện: ${v.branchCodes.join(', ')}` : 'Đơn vị thực hiện: tất cả chi nhánh', moTa: v.branchCodes.length ? `${v.branchCodes.length} đơn vị` : undefined,
+    id: 'chi-nhanh', ten: 'Phạm vi áp dụng', ...(isNew ? {} : { trangThai: 'xong' as const }), phuDe: 'Đơn vị được thực hiện hợp đồng', tomTat: v.branchCodes.length ? `Đơn vị thực hiện: ${v.branchCodes.join(', ')}` : 'Đơn vị thực hiện: tất cả chi nhánh', moTa: v.branchCodes.length ? `${v.branchCodes.length} đơn vị` : undefined,
     ...(isNew ? { tiepTuc: tt.sua ? { nhan: 'Ghi hợp đồng', onClick: ghi, chinh: true, goiY: 'Khai xong thông tin, điều khoản, phạm vi: ghi hợp đồng (trạng thái Nháp) để lập bảng giá, chính sách' } : false } : {}),
     noiDung: <>
       {khungSua(<div className="hd-grid"><BranchMultiSelect label="Đơn vị được thực hiện hợp đồng" value={v.branchCodes.join(',')} onChange={(x) => set({ branchCodes: x ? x.split(',') : [] })} branches={branchList} /></div>)}
@@ -543,31 +545,40 @@ function XemThongTin({ c, v, laMua, coDoiTra, coSuaPl, coDuyetPl, ai, phuLuc, co
       <XemNhom icon={<Layers size={16} />} tieuDe="Điều khoản hợp đồng" cot={coDk.length > 3 ? [coDk.slice(0, giua), coDk.slice(giua)] : [coDk]}>
         {!coDk.length && <div className="muted" style={{ fontSize: 12.5 }}>Chưa thiết lập — bấm Điều chỉnh để thiết lập thời hạn thanh toán, hạn mức công nợ.</div>}
       </XemNhom>
-      {/* [2026-11-30 06:10 AM Nguyễn Văn Thủy] lịch sử điều chỉnh (phụ lục) hiện ngay ở trang thông tin — không giấu trong menu ⋯ (đóng góp) */}
-      <XemNhom icon={<History size={16} />} tieuDe="Lịch sử điều chỉnh">
-        <GoiY style={{ marginBottom: 8 }}>Muốn thay đổi hợp đồng đã duyệt: bấm <b>Điều chỉnh</b> (góc trên), sửa trực tiếp nội dung rồi <b>Ghi</b> — hệ thống tự lập phụ lục, hỏi ngày áp dụng và lý do, gửi duyệt. Hợp đồng giữ nội dung cũ đến khi phụ lục được duyệt.</GoiY>
-        <PhuLucHopDong contract={c} coSua={coSuaPl} coDuyet={coDuyetPl} gon />
-        <details className="hd-nhom"><summary className="mh-h4">Nhật ký thao tác (ai làm gì, lúc nào)</summary><LichSu contractCode={c.code} title="" empty="Chưa có thao tác nào được ghi." /></details>
-      </XemNhom>
-      <div className="xem-hang">
-        <XemNhom icon={<Tag size={16} />} tieuDe="Điều khoản bổ sung">
-          {/* [2026-11-30 05:00 AM Nguyễn Văn Thủy] chế độ xem hiện luôn nội dung từng điều khoản (không phải bấm Điều chỉnh mới đọc được) (đóng góp) */}
-          {bs.length ? <XemCot dong={bs.map((t) => [t.title, <span key={t.title} style={{ whiteSpace: 'pre-wrap' }}>{t.content}</span>] as DongXem)} /> : <div className="muted" style={{ fontSize: 12.5 }}>Không có.</div>}
-        </XemNhom>
-        <XemNhom icon={<Paperclip size={16} />} tieuDe="Hồ sơ đính kèm"><TepDinhKem ownerType="contract" ownerId={c.code} defaultKind="hop_dong" simple /></XemNhom>
-        {ai && <XemNhom icon={<ScanText size={16} />} tieuDe="Chi tiết nhận diện từ bản scan">
-          {coLap && <LapTuScan c={c} nguon={{ id: ai.id, ketQua: ai.ketQua, nhan: 'bản scan hợp đồng' }} coKy={coKy} />}
-          <ChiTietNhanDien ai={ai} /></XemNhom>}
-        {phuLuc.length > 0 && <XemNhom icon={<ScanText size={16} />} tieuDe={`Văn bản gắn kèm (${phuLuc.length})`}>
-          {phuLuc.map((p) => <details key={p.id} className="hd-nhom" open={phuLuc.length === 1}>
+      {/* [2026-12-03 10:00 AM Nguyễn Văn Thủy] HD — phần hồ sơ phía dưới gom thành MỘT khung có thẻ, rộng hết bề ngang, mỗi lúc một thẻ
+          (trước là các khối xếp đôi cột hẹp, kéo dài cả trang): Điều khoản bổ sung · Hồ sơ đính kèm · Nhận diện từ bản scan · Văn bản gắn kèm · Lịch sử điều chỉnh · Nhật ký (đóng góp) */}
+      <HoSoThe the={[
+        { id: 'dk', nhan: 'Điều khoản bổ sung', dem: bs.length, noiDung: bs.length ? <XemCot dong={bs.map((t) => [t.title, <span key={t.title} style={{ whiteSpace: 'pre-wrap' }}>{t.content}</span>] as DongXem)} /> : <div className="muted" style={{ fontSize: 12.5 }}>Không có điều khoản bổ sung.</div> },
+        { id: 'tep', nhan: 'Hồ sơ đính kèm', noiDung: <TepDinhKem ownerType="contract" ownerId={c.code} defaultKind="hop_dong" simple /> },
+        ...(ai ? [{ id: 'scan', nhan: 'Nhận diện từ bản scan', noiDung: <>{coLap && <LapTuScan c={c} nguon={{ id: ai.id, ketQua: ai.ketQua, nhan: 'bản scan hợp đồng' }} coKy={coKy} />}<ChiTietNhanDien ai={ai} /></> }] : []),
+        ...(phuLuc.length ? [{ id: 'vb', nhan: 'Văn bản gắn kèm', dem: phuLuc.length, noiDung: <>{phuLuc.map((p) => <details key={p.id} className="hd-nhom" open={phuLuc.length === 1}>
             <summary className="mh-h4">{LOAI_VAN_BAN[p.loai] ?? 'Văn bản'}{p.so ? ` số ${p.so}` : ''}{p.tieuDe ? ` — ${p.tieuDe}` : ''}
               <span className="muted" style={{ fontWeight: 400 }}> · gắn {new Date(p.ganLuc).toLocaleDateString('vi-VN')} bởi {p.ganBoi}{p.phuLuc ? ` · đã lập phụ lục nháp ${p.phuLuc.so}` : ''}</span></summary>
             {p.phuLucLoi && <div className="muted" style={{ fontSize: 12 }}>Không tự lập phụ lục: {p.phuLucLoi}</div>}
             {coLap && <LapTuScan c={c} nguon={{ id: p.id, ketQua: p.ketQua, nhan: (LOAI_VAN_BAN[p.loai] ?? 'văn bản').toLowerCase() }} coKy={coKy} />}
             <ChiTietNhanDien ai={{ id: p.id, luc: p.luc, ketQua: p.ketQua }} />
-          </details>)}
-        </XemNhom>}
+          </details>)}</> }] : []),
+        { id: 'pl', nhan: 'Lịch sử điều chỉnh', noiDung: <>
+          <GoiY style={{ marginBottom: 8 }}>Muốn thay đổi hợp đồng đã duyệt: bấm <b>Điều chỉnh</b> (góc trên), sửa trực tiếp nội dung rồi <b>Ghi</b> — hệ thống tự lập phụ lục, hỏi ngày áp dụng và lý do, gửi duyệt.</GoiY>
+          <PhuLucHopDong contract={c} coSua={coSuaPl} coDuyet={coDuyetPl} gon /></> },
+        { id: 'nk', nhan: 'Nhật ký thao tác', noiDung: <LichSu contractCode={c.code} title="" empty="Chưa có thao tác nào được ghi." /> },
+      ]} />
+    </div>
+  );
+}
+
+/** Khung hồ sơ có thẻ: mỗi lúc xem một nội dung, rộng hết bề ngang. Thẻ dựng khi bấm lần đầu (không tải sẵn nhật ký, tệp…). */
+function HoSoThe({ the }: { the: { id: string; nhan: string; dem?: number; noiDung: ReactNode }[] }) {
+  const [chon, setChon] = useState(the[0]?.id ?? '');
+  const [daMo, setDaMo] = useState(() => new Set([the[0]?.id ?? '']));
+  const mo = (id: string) => { setChon(id); setDaMo((s) => new Set(s).add(id)); };
+  return (
+    <div className="xem-nhom hs-the">
+      <div className="hs-the-dai" role="tablist">
+        {the.map((x) => <button key={x.id} type="button" role="tab" aria-selected={chon === x.id} className={`hs-the-nut${chon === x.id ? ' active' : ''}`} onClick={() => mo(x.id)}>
+          {x.nhan}{x.dem !== undefined && <span className="hs-the-dem">{x.dem}</span>}</button>)}
       </div>
+      {the.map((x) => daMo.has(x.id) && <div key={x.id} className="hs-the-than" hidden={chon !== x.id}>{x.noiDung}</div>)}
     </div>
   );
 }
