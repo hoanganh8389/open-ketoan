@@ -1,6 +1,6 @@
 // [2026-11-28 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-056: test thuần luật đề nghị điều chuyển (đóng góp)
 import { describe, expect, it } from 'vitest';
-import { canChange, checkLines, formatNo, normalizeExp, periodOf, receiveCandidates } from '../api/domain/rules.js';
+import { branchFromRead, canChange, checkLines, formatNo, normalizeExp, periodOf, receiveCandidates } from '../api/domain/rules.js';
 
 const names = new Map([['SUA01', { name: 'Sữa 01', unit: 'Hộp', active: true }], ['NGUNG', { name: 'Ngừng', unit: 'Cái', active: false }]]);
 
@@ -47,6 +47,22 @@ describe('NT-BH-056 — luật đề nghị điều chuyển', () => {
     ];
     expect(receiveCandidates('08004', all).map((b) => [b.code, b.isParent])).toEqual([['TPT', true], ['08028', false]]);
     expect(receiveCandidates('TPT', all).map((b) => b.code)).toEqual(['THN']);
+  });
+
+  // [2026-12-02 05:18 PM Võ Hoàng] NGHIEM-THU — NT-BH-080: cấp trên theo cơ cấu DM16 (đóng góp)
+  it('NT-BH-080 — cấp trên theo cơ cấu DM16 (unit_parent_code), không theo kho tổng (parent_code): CN02 thấy CN01 + CN03', () => {
+    // DM16: CN02, CN03 cùng dưới CN01; parent_id (kho tổng mua hàng) lệch — chỉ CN02 có cha CN01.
+    const rows = [
+      { code: 'CN01', name: 'Chi nhánh 01', parent_code: null, unit_parent_code: null, is_active: true },
+      { code: 'CN02', name: 'Cửa hàng 02', parent_code: 'CN01', unit_parent_code: 'CN01', is_active: true },
+      { code: 'CN03', name: 'Cửa hàng 03', parent_code: null, unit_parent_code: 'CN01', is_active: null },
+      { code: 'HN01', name: 'Hà Nội 01', parent_code: null, unit_parent_code: null, is_active: true },
+    ];
+    const all = rows.map(branchFromRead);
+    expect(all[2]).toEqual({ code: 'CN03', name: 'Cửa hàng 03', parentCode: 'CN01', active: true });
+    expect(receiveCandidates('CN02', all).map((b) => [b.code, b.isParent])).toEqual([['CN01', true], ['CN03', false]]);
+    expect(receiveCandidates('CN03', all).map((b) => [b.code, b.isParent])).toEqual([['CN01', true], ['CN02', false]]);
+    expect(receiveCandidates('CN01', all).map((b) => b.code)).toEqual(['HN01']);
   });
 
   it('sửa / huỷ: chỉ Chờ duyệt; người lập: chi nhánh mình, lập hôm nay; người duyệt: mọi lúc', () => {
