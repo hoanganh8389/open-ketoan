@@ -4,7 +4,7 @@
  * Dùng ở menu (mọi NCC) và trong hồ sơ NCC (khoá theo NCC). Bảng nhận diện mã = các cách ghi tên / mã hàng của NCC phần mềm đã học.
  */
 // [2026-12-03 06:30 PM Nguyễn Văn Thủy] MH22 — làm lại màn: một hàng công cụ, thẻ kết nối cơ quan thuế, một hàng thẻ trạng thái, cột theo việc cần làm, nút Lập chứng từ ▾ từng dòng, khung chi tiết dòng hàng dưới lưới (đóng góp)
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
+import { useEffect, useMemo, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
@@ -177,30 +177,13 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
     { key: 'updatedAt', header: 'Ngày giờ sửa', width: 140, hidden: true, value: (r) => (r.updatedAt ? new Date(r.updatedAt).toLocaleString('vi-VN', { hour12: false }) : '') },
   ];
   const chonId = chon && rows.some((r) => r.id === chon) ? chon : null;
-  // [2026-12-03 08:20 PM Nguyễn Văn Thủy] MH22 — bố cục cố định, không giật: khung vừa đúng màn hình (chỉ tính lại khi đổi cỡ cửa sổ);
-  // bảng hoá đơn cao cố định (mặc định ~38% màn hình, kéo thanh giữa để đổi, nhớ ở trình duyệt); khối Chi tiết luôn có, lấp phần còn lại (đóng góp)
-  const khungRef = useRef<HTMLDivElement>(null);
-  const [khung, setKhung] = useState<number | null>(null);
-  useLayoutEffect(() => {
-    if (embedded) return;
-    const tinh = () => {
-      const el = khungRef.current; if (!el) return;
-      const panel = el.closest('.ws-panel') as HTMLElement | null;
-      const r = el.getBoundingClientRect();
-      const top = panel ? r.top - panel.getBoundingClientRect().top + panel.scrollTop : r.top + window.scrollY;
-      const cao = panel ? panel.clientHeight : window.innerHeight;
-      setKhung(Math.max(480, Math.floor(cao - top - 14)));
-    };
-    tinh();
-    window.addEventListener('resize', tinh);
-    return () => window.removeEventListener('resize', tinh);
-  }, [embedded]);
+  // [2026-12-03 08:30 PM Nguyễn Văn Thủy] MH22 — trang cuộn tự do (Chi tiết hiện đủ dòng, không cuộn trong ô nhỏ); bảng hoá đơn cao cố định
+  // (mặc định ~38% màn hình, kéo thanh giữa để đổi, nhớ ở trình duyệt) — không tự tính lại chiều cao nên không giật (đóng góp)
   const [caoBang, setCaoBang] = useState<number>(() => { try { const n = Number(localStorage.getItem(KHOA_CAO_BANG)); if (n >= 120) return n; } catch { /* nuot-loi: không đọc được bộ nhớ trình duyệt → mặc định */ } return Math.max(200, Math.round(window.innerHeight * 0.38)); });
   const keoVach = (e: ReactMouseEvent<HTMLDivElement>) => {
     e.preventDefault();
     const y0 = e.clientY, c0 = caoBang; let f = 0; let moi = c0;
-    const duoi = (e.currentTarget.nextElementSibling as HTMLElement | null)?.clientHeight ?? 200;
-    const toiDa = c0 + Math.max(0, duoi - 46); // kéo xuống hết cỡ: Chi tiết chỉ còn dòng tiêu đề
+    const toiDa = 4000; // trang cuộn tự do: kéo cao bao nhiêu cũng được
     const move = (ev: MouseEvent) => { cancelAnimationFrame(f); f = requestAnimationFrame(() => { moi = Math.min(toiDa, Math.max(120, c0 + ev.clientY - y0)); setCaoBang(moi); }); };
     const up = () => { cancelAnimationFrame(f); document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); document.body.classList.remove('dang-keo-doc'); try { localStorage.setItem(KHOA_CAO_BANG, String(moi)); } catch { /* nuot-loi: không lưu được → lần sau mặc định */ } };
     document.body.classList.add('dang-keo-doc');
@@ -210,7 +193,7 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
     <>
       {!embedded && <PageHeader title="Xử lý hoá đơn đầu vào" code="MH22" helpKey="mua-hang-hoa-don-ncc"
         subtitle="Hoá đơn nhận từ cơ quan thuế và nhà cung cấp: kiểm tra hợp lệ, lập chứng từ mua hàng / mua dịch vụ bằng một nút" />}
-      <div ref={khungRef} className={embedded ? 'hd-xl' : 'card hd-xl hd-xl-co-dinh'} style={!embedded && khung ? { height: khung } : undefined}>
+      <div className={embedded ? 'hd-xl' : 'card hd-xl'}>
         {/* [2026-12-03 07:50 PM Nguyễn Văn Thủy] MH22 — một hàng: lọc bên trái · Thiết lập + Lấy hoá đơn bên phải; Tuỳ chọn lập chứng từ vào Thiết lập; Xuất Excel ở thanh bảng (cạnh Cột) (đóng góp) */}
         <div className="hd-thanh">
           <ChonKy ky={ky ?? { from: '', to: '' }} onChange={setKy} />

@@ -217,7 +217,7 @@ body.dang-keo-doc { cursor: row-resize; user-select: none; }
 .hd-xl-co-dinh { overflow: hidden; }
 .hd-xl-co-dinh > * { flex-shrink: 0; }
 .hd-xl-co-dinh > .hd-chi-tiet-duoi { flex: 1 1 auto; min-height: 40px; overflow: hidden; display: flex; flex-direction: column; }
-.hd-chi-tiet-cuon { overflow: auto; max-height: 260px; }
+.hd-chi-tiet-cuon { overflow-x: auto; }
 .hd-xl-co-dinh .hd-chi-tiet-cuon { flex: 1 1 auto; min-height: 0; max-height: none; }
 .hd-chi-tiet-trong { padding: 14px 4px; font-size: 13px; }
 .hd-vach-doc { margin: -6px 0 -6px; }
