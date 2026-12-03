@@ -31,6 +31,12 @@ export function MauMacDinh({ inv, lienQuan }: { inv: SupplierInvoice; /** Nút m
   let stt = 0;
   return (
     <div className="mmd">
+      {/* [2026-12-04 06:50 PM Nguyễn Văn Thủy] MH22 — bản tạm: cảnh báo rõ, chỉ tham khảo; đối chiếu / kê khai dùng bản gốc (tra cứu theo mã) (đóng góp) */}
+      <div className="mmd-canh-bao">
+        <b>⚠ Bản tạm — chỉ để tham khảo.</b> Hoá đơn chưa có bản thể hiện của bên bán (PDF) hay của cổng thuế, phần mềm dựng tạm từ dữ liệu đã nhận nên có thể thiếu thông tin.
+        Khi đối chiếu, kê khai hãy dùng bản gốc{d.gdt && (d as { gdt?: { maTraCuu?: string } }).gdt?.maTraCuu ? <> — mã tra cứu <b className="mono">{(d as { gdt?: { maTraCuu?: string } }).gdt!.maTraCuu}</b></> : null}
+        {(() => { const u = (d as { gdt?: { linkTraCuu?: string } }).gdt?.linkTraCuu; return u && /^https?:\/\//i.test(u) ? <> tại <a href={u} target="_blank" rel="noopener noreferrer">{new URL(u).hostname}</a></> : null; })()}.
+      </div>
       <div className="mmd-giay">
         <div className="mmd-dau">
           <div className="mmd-tieu-de">
@@ -81,7 +87,7 @@ export function MauMacDinh({ inv, lienQuan }: { inv: SupplierInvoice; /** Nút m
         </table>
         <div className="mmd-chu">Số tiền viết bằng chữ: <i>{amountInWords(Math.round(inv.total))}</i></div>
         <div className="mmd-ky"><div><b>Người mua hàng</b><span>(Chữ ký số nếu có)</span></div><div><b>Người bán hàng</b><span>(Chữ ký điện tử, chữ ký số)</span></div></div>
-        <div className="mmd-nho" style={{ textAlign: 'center', marginTop: 10 }}>Hoá đơn chưa có bản PDF / bản xem của cổng thuế — phần mềm dựng bản thể hiện từ dữ liệu hoá đơn.</div>
+
       </div>
     </div>
   );

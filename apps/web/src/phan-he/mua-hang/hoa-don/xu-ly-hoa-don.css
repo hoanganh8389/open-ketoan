@@ -60,6 +60,7 @@
 .hd-ct-mau-than { flex: 1; min-height: 0; display: flex; overflow: auto; }
 .hd-ct-thu-trai { top: 10px; }
 .mmd { flex: 1; padding: 6px 14px 16px; }
+.mmd-canh-bao { margin-bottom: 8px; padding: 8px 10px; border: 1px solid var(--warn); background: var(--warn-bg, #fff7e6); border-radius: 6px; font-size: 12.5px; line-height: 1.5; }
 .mmd-giay { background: #fff; border: 1px solid #e0b25a; box-shadow: 0 1px 6px rgba(14, 42, 69, .1); border-radius: 4px; padding: 18px 20px; font-size: 12.5px; color: #1f2937; line-height: 1.5; }
 .mmd-dau { display: flex; gap: 12px; align-items: flex-start; border-bottom: 1px solid #e5e7eb; padding-bottom: 8px; }
 .mmd-tieu-de { flex: 1; text-align: center; }
