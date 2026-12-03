@@ -1,3 +1,4 @@
+-- [2026-12-03 09:05 AM Johnny Chu - Chu Hoàng Anh] NT-BH-035 — duyệt migration 0178 kho khuyến mại nhận hàng khách trả (giao quyền: Võ Hoàng đóng dấu thay)
 -- [2026-11-21 11:06 AM Võ Hoàng] NT-BH-035 — kho khuyến mại (KKM) nhận hàng khách trả: thêm KKM vào nghiệp vụ "Khách trả hàng" (đóng góp)
 --
 -- Quà khách trả lại (dòng isGift nguyên vẹn) về kho quà KKM của cửa hàng nhận trả (phiếu NT-BH-035 §3.2, Q2). Loại kho của nghiệp vụ
