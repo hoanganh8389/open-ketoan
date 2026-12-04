@@ -7,7 +7,7 @@ Phạm vi: bán hàng (POS `tgs_pos` + module POS ERP), trả hàng, nhập mua,
 
 1. **Phiếu lên thuế** (hoá đơn bán, phiếu xuất kho kiêm vận chuyển nội bộ điện tử) lấy số **dải chính**. Dải chính **liền mạch, không gãy**.
 2. **Phiếu không lên thuế** lấy số **dải riêng**, không chiếm số dải chính.
-3. Hàng **không hoá đơn** đi kèm một lần bán / nhập / chuyển → **tách phiếu riêng**, phần mềm tự tách ngay lúc ghi (cùng lần ghi, cùng giờ, cùng kho). Không gộp chung phiếu chính (chuyển kho xuất hoá đơn nội bộ phải né hàng không hoá đơn).
+3. Hàng **không hoá đơn** — **quà hoặc hàng chính** (hàng mua vào không hoá đơn rồi bán, chuyển, xuất) — đi kèm một lần bán / nhập / chuyển → **tách phiếu riêng**, phần mềm tự tách ngay lúc ghi (cùng lần ghi, cùng giờ, cùng kho). Không gộp chung phiếu chính (chuyển kho xuất hoá đơn nội bộ phải né hàng không hoá đơn).
 4. Quà **có** xuất hoá đơn → nằm trong phiếu chính như hàng thường.
 5. **Tách phiếu, không tách mã hàng.** Không tạo mã hàng đuôi Z mới; một món một mã.
 6. Phiếu riêng **đứng một mình** được phép (khách chỉ nhận quà; trả quà tích luỹ nhiều đơn — mua đủ 12 lon tặng xe): không cần phiếu gốc, **bắt buộc chương trình / lý do**.
@@ -47,11 +47,16 @@ Phạm vi: bán hàng (POS `tgs_pos` + module POS ERP), trả hàng, nhập mua,
 | Chứng từ | Chương trình / lý do | bắt buộc khi `khong_hoa_don` đứng một mình (mục đích xuất ACC41: Xuất quà tặng khách, Quà tích điểm, Quà công ty nợ, Quà nhãn hàng…) |
 | Dòng | Không xuất hoá đơn | quyết định dòng sang phiếu riêng |
 
-**Dòng nào "không xuất hoá đơn"** (thay cờ mặt hàng Z):
-1. Quà 0đ sữa dưới 24 tháng — luật (giữ như hiện nay).
-2. Dòng quà của chương trình khuyến mại khai "quà không xuất hoá đơn".
-3. Mặt hàng mã Z cũ — chuyển tiếp tới khi gộp mã (P5).
-Nhân viên **không tự bật / tắt** trên dòng (tránh điền lung tung); đổi bằng khai báo chương trình.
+**Dòng nào "không xuất hoá đơn"** (thay cờ mặt hàng Z) — áp cho cả quà và hàng chính:
+
+| Nghiệp vụ | Quyết định bởi |
+|---|---|
+| Nhập mua | Người lập (kế toán): phiếu có điền thẻ Hoá đơn / chứng từ thay thế hay không. Một lần nhập lẫn hai loại → tách 2 phiếu |
+| Bán POS | **Nguồn tồn** của số lượng bán (phần lấy từ nguồn không hoá đơn → phiếu riêng); quà 0đ sữa dưới 24 tháng (luật); quà chương trình khai "không xuất hoá đơn" |
+| Chuyển kho, xuất khác | **Nguồn tồn**: nguồn có hoá đơn → phiếu chính (PXK nội bộ); nguồn không hoá đơn → phiếu riêng |
+
+- Thu ngân / nhân viên cửa hàng **không tự bật / tắt** trên dòng (tránh điền lung tung).
+- Trước khi có nguồn tồn (Z5): mặt hàng mã Z cũ vẫn chạy như hiện nay — **không bỏ mã Z trước Z5**.
 
 ## 5. Luồng theo nghiệp vụ
 
@@ -99,15 +104,15 @@ Nhân viên **không tự bật / tắt** trên dòng (tránh điền lung tung)
 | Z2 | Phiếu nhận quà đứng một mình (chọn chương trình); trả hàng phiếu đi kèm | `tgs_pos`, ERP POS |
 | Z3 | Trạng thái hoá đơn + loại chứng từ ở chứng từ kernel; nhập mua tách phiếu quà, ghép hoá đơn / bảng kê ở MH22 | ERP kernel, mua hàng |
 | Z4 | Chuyển kho: phiếu chính PXK nội bộ + phiếu riêng | ERP kho |
-| Z5 | Nguồn gốc tồn (lô) + báo cáo tồn theo nguồn | ERP kho |
-| Z6 | Ngừng mã hàng Z: chặn tạo mới, gộp 5 mã, bỏ trigger | ERP danh mục |
+| Z5 | Nguồn gốc tồn (lô) + báo cáo tồn theo nguồn; POS / chuyển kho tách phiếu theo nguồn (thay mã Z cho hàng chính) | ERP kho, `tgs_pos` |
+| Z6 | Ngừng mã hàng Z (chỉ sau Z5): chặn tạo mới, gộp 5 mã, bỏ trigger | ERP danh mục |
 
 ## 10. Nghiệm thu
 
 1. Bán 2 sữa + 1 quà không hoá đơn → phiếu chính dải chính (gửi thuế chỉ sữa) + phiếu riêng dải riêng, cùng giờ, cùng kho; dải chính không nhảy số.
 2. Khách chỉ nhận quà → phiếu riêng, không chiếm số dải chính, có chương trình.
 3. 20 đơn liên tiếp xen kẽ có / không quà → dải chính liền mạch.
-4. Một mã hàng xuất hiện ở cả phiếu chính và phiếu riêng (không cần mã Z).
+4. Một mã hàng xuất hiện ở cả phiếu chính và phiếu riêng (không cần mã Z) — cả quà lẫn hàng chính; tồn 10 có hoá đơn + 5 không hoá đơn, bán 12 → tách đúng theo quy tắc chọn nguồn.
 5. Trả phiếu chính → hỏi phiếu riêng; trả đúng lô.
 6. Chuyển kho có quà → PXK nội bộ không chứa quà.
 7. Nhập mua chờ hoá đơn → hoá đơn về ghép MH22, tồn / số phiếu không đổi, nguồn đổi.
@@ -119,5 +124,5 @@ Nhân viên **không tự bật / tắt** trên dòng (tránh điền lung tung)
 
 1. Dạng dải riêng `{shop}Z{5 số}Z` và cách đổi mốc khi hết số.
 2. Quà chương trình nào là "không xuất hoá đơn" — khai ở đâu (chương trình khuyến mại / tích điểm), ai duyệt.
-3. Quy tắc chọn nguồn tồn khi xuất (mục 7).
+3. Quy tắc chọn nguồn tồn khi bán / xuất (mục 7): (a) ưu tiên nguồn có hoá đơn; (b) ưu tiên nguồn không hoá đơn; (c) theo lô / hạn dùng, lô thuộc nguồn nào theo nguồn đó.
 4. Thời điểm được lập hoá đơn bổ sung cho bill đã bán không hoá đơn.
