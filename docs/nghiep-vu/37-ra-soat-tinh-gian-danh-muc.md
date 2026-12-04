@@ -106,7 +106,7 @@ Nguồn xác định tài khoản khi ghi sổ (không đổi): tài khoản ch�
 | 3 | `item_classification` | NGỪNG | bảng trống | không dùng làm hệ phân loại thứ ba |
 | 4 | Nhóm hạch toán mặt hàng | NGỪNG | `product_posting_groups`, `posting_group_code` | đã bỏ khỏi giao diện / API; gỡ bảng bằng migration riêng |
 | 5 | Z mã hàng quyết định hoá đơn | NGỪNG (theo phase) | 0092 / 0093 / 0111, POS, mua hàng | thay bằng phân loại hoá đơn của **chứng từ** (mục 6) |
-| 6 | Phân loại hoá đơn của chứng từ + bộ sinh số tập trung | BỔ SUNG | chứng từ kernel, POS, mua hàng, kho | chưa có cột tương đương |
+| 6 | Phân loại hoá đơn suy từ thẻ Hoá đơn + dải số Z riêng ở bộ sinh số tập trung | BỔ SUNG | chứng từ kernel, POS, mua hàng, kho | đã chốt 04/12 (mục 6) |
 | 7 | Nguồn gốc tồn có / không hoá đơn | BỔ SUNG (mở rộng lô) | `item_lots`, `inventory_lot_moves` | mục 7 |
 | 8 | Loại kho KHH, KKM, KHG, KNB | GIỮ + CHỈNH TK | DM18 | 156 → 1561, 157 → 1579 (dữ liệu) |
 | 9 | 8 loại kho không có kho nào dùng | NGỪNG (ẩn) | DM18, `warehouse_type_ops` | tình trạng hàng chuyển sang trạng thái / khu vực sau; không xoá |
@@ -123,12 +123,17 @@ Nguồn xác định tài khoản khi ghi sổ (không đổi): tài khoản ch�
 
 ## 6. Phương án chứng từ Z
 
-1. Chứng từ (kernel `accounting_events` + bảng chứng từ của phân hệ) thêm **phân loại hoá đơn**: `co_hoa_don` · `khong_hoa_don` · `cho_hoa_don` · `khong_phai_lap`. Tình trạng hoá đơn thực tế lấy từ bảng hoá đơn (`tax_invoices`, `supplier_invoices`), **không** gộp vào phân loại.
-2. Bộ sinh số tập trung (khung số chứng từ 0158 / 0164 / 0166) thêm hậu tố **Z khi `khong_hoa_don`**; phân hệ không tự kiểm ký tự cuối.
-3. POS: bill Z giữ cách đánh số, nhưng dòng vào bill Z theo **lựa chọn trên đơn**, không theo cờ mặt hàng.
-4. Mua hàng: `gift.hasVat` và `taxPathChecks` đọc phân loại của chứng từ, bỏ ràng buộc mã có thuế / không thuế.
-5. Mã hàng Z cũ (5 mã): giữ, không đổi; ngừng tạo mã Z mới; sau khi P3 xong mới gộp về mã gốc bằng cơ chế gộp mã (`merged_into_item_id`).
-6. Z không thay nghĩa vụ hoá đơn, kê khai: bán hàng vẫn phải lập hoá đơn theo NĐ 123/2020/NĐ-CP (sửa đổi bởi NĐ 70/2025/NĐ-CP); doanh thu không hoá đơn vẫn ghi nhận, kê khai.
+**Đã chốt (04/12/2026):** xuất, bán, chuyển kho — **không điền thẻ Hoá đơn thì là chứng từ không hoá đơn** (bill Z). Phiếu Z có **dải số riêng**, không phụ thuộc số phiếu chính.
+
+Lý do (trường hợp thực tế 26/09/2026): khách chỉ đến nhận quà, không mua. Nếu bill Z = số phiếu thuế kế tiếp + Z (26001AA00020Z) thì số 26001AA00020 lại thuộc khách mua sau → bill thường và bill Z lệch đối tượng. Dải số riêng cho phiếu Z giữ dải số phiếu thuế liên tục.
+
+1. **Không thêm ô chọn "có / không hoá đơn".** Phân loại suy từ dữ liệu: chứng từ có thông tin hoá đơn (thẻ Hoá đơn: ký hiệu, số, ngày; hoặc dòng ở `tax_invoices` / `supplier_invoices`) = có hoá đơn; không có = không hoá đơn (Z). Hoá đơn về sau gắn vào chứng từ → đổi phân loại, giữ nguyên lịch sử và số chứng từ.
+2. **Dải số Z riêng** ở bộ sinh số tập trung: bộ đếm riêng cho phiếu Z theo đơn vị / loại phiếu; số kết thúc bằng **Z**. Đề xuất dạng `{mã shop}AB{5 số}Z` (cùng kiểu dải 26001AA…, chữ B là dải Z, đuôi Z để nhận diện); không chiếm số của dải phiếu thuế. POS hiện đặt bill Z = mã cha + "Z" (`modules/pos/api/domain/codes.ts`, `tgs_pos`) → đổi sang dải riêng.
+3. Phiếu Z không bắt buộc có phiếu thuế cha (khách chỉ nhận quà). Có phiếu cha thì lưu **liên kết chứng từ nguồn**, không suy từ số.
+4. POS: dòng vào bill Z theo **chứng từ** (không lập hoá đơn cho phần đó), không theo cờ mặt hàng. Quà nhận không mua: phân loại nguồn quà (quà công ty nợ khách, quà nhãn hàng, quà tích điểm) theo chương trình / tích điểm — cần bộ phận kinh doanh, công nghệ chốt từng trường hợp.
+5. Mua hàng: `gift.hasVat`, `taxPathChecks` đọc thông tin hoá đơn của chứng từ, bỏ ràng buộc mã có thuế / không thuế.
+6. Mã hàng Z cũ (5 mã): giữ; ngừng tạo mã Z mới; gộp về mã gốc ở P5.
+7. Z không thay nghĩa vụ hoá đơn, kê khai: bán hàng vẫn phải lập hoá đơn theo NĐ 123/2020/NĐ-CP (sửa đổi bởi NĐ 70/2025/NĐ-CP); doanh thu không hoá đơn vẫn ghi nhận, kê khai.
 
 ## 7. Phương án nguồn gốc tồn
 
@@ -147,7 +152,7 @@ Nguồn xác định tài khoản khi ghi sổ (không đổi): tài khoản ch�
 | DM05 | trái nhóm phương thức, phải kênh: Mã · Tên · TK · Ngân hàng · Đối tượng nhận hộ |
 | ACC37 | ba thẻ TSCĐ · CCDC · Chi phí chờ phân bổ; bảng Mã · Tên · TK · Số tháng |
 | DM10 | đã có: ô Loại hàng, bước chọn loại khi thêm; bỏ hẳn chữ "Gửi thuế / Biến thể" khi P5 xong |
-| Chứng từ | ô **Hoá đơn** (Có / Không / Chờ) ở đầu phiếu, mặc định theo chứng từ nguồn |
+| Chứng từ | thẻ **Hoá đơn** (ký hiệu, số, ngày); để trống = phiếu Z, số theo dải Z |
 
 Mọi hộp thoại khai báo dùng cỡ nhỏ (`Modal small`), cao theo nội dung.
 
@@ -167,7 +172,7 @@ Kiểm thử mục 13 của yêu cầu: (1)(2)(7) ở P2; (3)(4)(5)(9)(10) ở P
 
 ## 10. Cần kế toán xác nhận
 
-1. Xuất / bán / chuyển kho: chọn nguồn **có hoá đơn / không hoá đơn** theo quy tắc nào? Bán có hoá đơn có bắt buộc xuất từ nguồn có hoá đơn không?
+1. ~~Phân loại chứng từ~~ — đã chốt (mục 6). Còn lại: khi xuất, chứng từ **có hoá đơn** có bắt buộc lấy từ tồn nguồn có hoá đơn không? Phiếu Z lấy nguồn nào trước?
 2. Tồn hiện có: để `chưa xác định` rồi phân loại dần, hay kiểm kê phân loại một lần?
 3. Kho khuyến mại (KKM) đang **tách giá vốn riêng** khỏi kho hàng (KHH) — có đúng chủ ý?
 4. TK loại kho: 156 → 1561, KHG 157 → 1579?
