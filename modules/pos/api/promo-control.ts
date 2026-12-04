@@ -1,7 +1,8 @@
 /**
  * BH18 thẻ Kiểm soát (phiếu NT-BH-085) — đọc đơn máy bán trong kỳ (mod_pos.orders), sổ chính sách (core.policy.list), hạn mức lượt
  * (promo_quotas + promo_uses), đơn mất mạng lệch khuyến mại (offline_reviews) rồi gom bằng hàm thuần domain/promo-control.ts.
- * Chỉ đọc. Không có giá vốn. Chỉ đơn máy bán (phiếu bán BH10 không xét ở đợt B).
+ * Chỉ đọc. Không có giá vốn — trừ bảng Quà tay (NT-BH-087 C12): cột giá vốn chỉ khi người xem có `pos:report` (như Báo cáo bán hàng NT-BH-043).
+ * Chỉ đơn máy bán (phiếu bán BH10 không xét ở đợt B).
  */
 // [2026-12-04 10:55 AM Võ Hoàng] NGHIEM-THU — NT-BH-085: số liệu thẻ Kiểm soát BH18 (đóng góp)
 import { roundMoney, sql, type ActionContext } from '@bizcity/module-sdk';
@@ -10,6 +11,11 @@ import {
   type CtlLine, type CtlOrder, type CtlPolicy, type Finding, type ManualDiscountRow, type QuotaLevel,
 } from './domain/promo-control.js';
 import { CUSTOMER_QUOTA, quotaFor } from './domain/promo.js';
+// [2026-12-04 01:35 PM Võ Hoàng] NGHIEM-THU — NT-BH-087 C12: bảng Quà tay (giá bán; giá vốn tháng cho người có pos:report), lý do từng dòng (đóng góp)
+import { manualGifts, type ManualGiftRow } from './domain/promo-control.js';
+import { isManualGift, reasonOf } from './domain/manual-promo.js';
+import { costLookup } from './domain/promo-cost.js';
+import { costRows } from './promo-cost.js';
 import type { Tx } from './promo.js';
 import { todayVn } from './read.js';
 
@@ -37,7 +43,9 @@ function policyBook(ctx: Pick<ActionContext, 'actions'>) {
 const inScope = (p: CtlPolicy, branches: readonly string[]) => !branches.length || !p.branchCodes.length || p.branchCodes.some((b) => branches.includes(b));
 const num = (v: unknown) => (typeof v === 'number' ? v : Number(v ?? 0)) || 0;
 
-type OrderRow = { order_id: string; code: string; branch_code: string; business_date: string; cashier: string; total: string; lines: CtlLine[] | null; zlines: CtlLine[] | null; gifts: unknown };
+type OrderRow = { order_id: string; code: string; branch_code: string; business_date: string; cashier: string; total: string; lines: CtlLine[] | null; zlines: CtlLine[] | null; gifts: unknown; created_at?: string };
+/** Dòng quà tay kèm giá vốn (chỉ khi người xem được xem giá vốn): đơn giá vốn tháng / tạm tính, tiền = SL quy ĐVT nhỏ nhất × đơn giá. */
+export type ManualGiftView = ManualGiftRow & { unitCost?: number | null; costAmount?: number | null; costMonth?: string | null; provisional?: boolean };
 
 export type PolicyRow = { key: string; name: string; from: string; to: string | null; branches: string[]; orders: number; daysLeft: number | null };
 export type QuotaRow = { key: string; name: string; branch: string; quota: number; used: number; level: QuotaLevel };
@@ -46,13 +54,15 @@ export type ControlResult = {
     running: number; unused: number; expiring: number; expired: number;
     orders: number; revenue: number; discount: number; gifts: number;
     manualLines: number; manualAmount: number; giftShortOrders: number; findings: number; offlinePending: number; quotaNear: number; quotaOut: number;
+    /** NT-BH-087: số dòng quà tay, tổng giá bán quà tay. */
+    manualGiftLines: number; manualGiftValue: number;
   };
   running: PolicyRow[]; unused: PolicyRow[]; expiring: PolicyRow[]; expired: PolicyRow[];
-  quotas: QuotaRow[]; findings: Finding[]; manual: ManualDiscountRow[];
+  quotas: QuotaRow[]; findings: Finding[]; manual: ManualDiscountRow[]; manualGifts: ManualGiftView[];
   expiryDays: number;
 };
 
-export async function promoControl(ctx: ActionContext, f: ControlFilter): Promise<ControlResult> {
+export async function promoControl(ctx: ActionContext, f: ControlFilter, opts: { canCost?: boolean } = {}): Promise<ControlResult> {
   const today = todayVn();
   const expiryDays = expiryDaysOf(await ctx.settings.get<unknown>(PROMO_EXPIRY_KEY));
   const book = policyBook(ctx);
@@ -63,7 +73,8 @@ export async function promoControl(ctx: ActionContext, f: ControlFilter): Promis
     const bf = branches.length ? sql`AND branch_code IN (${sql.join(branches)})` : sql``;
     const orders = (await sql<OrderRow>`
       SELECT order_id, code, branch_code, business_date::text AS business_date, COALESCE(NULLIF(cashier_name, ''), created_by) AS cashier, total::text AS total,
-             snapshot->'lines' AS lines, snapshot->'zBill'->'lines' AS zlines, draft->'giftEntitlements' AS gifts
+             snapshot->'lines' AS lines, snapshot->'zBill'->'lines' AS zlines, draft->'giftEntitlements' AS gifts,
+             to_char(created_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD"T"HH24:MI:SS') AS created_at
         FROM mod_pos.orders
        WHERE status <> 'cancelled' AND business_date BETWEEN ${f.from} AND ${f.to} ${bf}
        ORDER BY business_date, code`.execute(tx)).rows;
@@ -89,12 +100,13 @@ export async function promoControl(ctx: ActionContext, f: ControlFilter): Promis
   // ── Đơn: hậu kiểm, chiết khấu tay, tổng ─────────────────────────────────────────────────────────────────────────────
   const findings: Finding[] = [];
   const manual: ManualDiscountRow[] = [];
+  let mgifts: ManualGiftView[] = [];
   let orders = 0, revenue = 0, discount = 0, gifts = 0;
   const giftShort = new Set<string>();
   const ordersByKey = new Map<string, number>();
   for (const r of data?.orders ?? []) {
     const lines = [...(r.lines ?? []), ...(r.zlines ?? [])].map((l) => ({ ...l, unitQty: num(l.unitQty), promoDiscount: num(l.promoDiscount) }));
-    const o: CtlOrder = { orderId: r.order_id, code: r.code, branch: r.branch_code, date: r.business_date, cashier: r.cashier, lines, gifts: giftEntitlementsOf(r.gifts) };
+    const o: CtlOrder = { orderId: r.order_id, code: r.code, branch: r.branch_code, date: r.business_date, cashier: r.cashier, lines, gifts: giftEntitlementsOf(r.gifts), time: r.created_at ?? '' };
     const keys = new Set(lines.map((l) => l.policyRef?.key).filter((k): k is string => Boolean(k)));
     if (keys.size) {
       orders += 1;
@@ -114,6 +126,18 @@ export async function promoControl(ctx: ActionContext, f: ControlFilter): Promis
     }
     findings.push(...fs);
     manual.push(...manualDiscounts(o));
+    mgifts.push(...manualGifts(o));
+  }
+  // NT-BH-087 C12: giá vốn quà tay (tháng bán; chưa có → tháng gần nhất, "tạm tính") — chỉ người được xem giá vốn.
+  const canCost = opts.canCost ?? ctx.can('pos:report');
+  ctx.meta('cost', canCost);
+  if (canCost && mgifts.length) {
+    const lookup = costLookup(await ctx.data.module((tx: Tx) => costRows(tx, mgifts.map((g) => ({ sku: g.sku, itemId: g.itemId, branchCode: g.branch })))));
+    mgifts = mgifts.map((g) => {
+      const q = lookup(g.branch, g.sku, g.itemId, g.date);
+      const baseQty = Math.round(g.qty * g.unitRatio * 10_000) / 10_000;
+      return { ...g, unitCost: q.unitCost, costAmount: q.unitCost === null ? null : roundMoney(baseQty * q.unitCost), costMonth: q.month, provisional: q.provisional };
+    });
   }
 
   // ── Chương trình ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -166,14 +190,17 @@ export async function promoControl(ctx: ActionContext, f: ControlFilter): Promis
       giftShortOrders: giftShort.size, findings: findings.filter((x) => x.kind !== 'gift-short').length,
       offlinePending: data?.offline ?? 0,
       quotaNear: quotas.filter((q) => q.level === 'near').length, quotaOut: quotas.filter((q) => q.level === 'out').length,
+      manualGiftLines: mgifts.length, manualGiftValue: round(mgifts.reduce((t, g) => t + g.saleValue, 0)),
     },
-    running, unused, expiring, expired, quotas, findings, manual, expiryDays,
+    running, unused, expiring, expired, quotas, findings, manual, manualGifts: mgifts, expiryDays,
   };
 }
 
 export type ControlOrderLine = {
   lineId: string; sku: string; name: string; unit: string; qty: number; unitPrice: number; promoDiscount: number; manualDiscount: number;
   amount: number; isGift: boolean; policyKey: string;
+  /** NT-BH-087: quà tay (ngoài chương trình) và lý do giảm tay / quà tay của dòng. */
+  manualGift: boolean; reason: string;
 };
 
 /** Một đơn của thẻ Kiểm soát (K9 — bấm dòng xem đơn): dòng hàng, chương trình, tiền giảm, chiết khấu tay, quà được hưởng. Không giá vốn. */
@@ -190,6 +217,7 @@ export async function promoControlOrder(ctx: ActionContext, orderId: string, bra
       lineId: x.lineId ?? String(i), sku: x.sku, name: x.name ?? x.sku, unit: x.unitName ?? '', qty: num(x.unitQty),
       unitPrice: num(x.clientUnitPrice ?? x.unitPrice), promoDiscount: num(x.promoDiscount), manualDiscount: md?.amount ?? 0,
       amount: roundMoney(num(x.amount) + num(x.taxAmount)), isGift: Boolean(x.isGift), policyKey: x.policyRef?.key ?? '',
+      manualGift: isManualGift(x), reason: reasonOf(x.manualReason),
     };
   });
   return {

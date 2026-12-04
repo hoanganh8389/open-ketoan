@@ -1,7 +1,7 @@
 // [2026-12-04 10:55 AM Võ Hoàng] NGHIEM-THU — NT-BH-085: hàm thuần thẻ Kiểm soát BH18 (đóng góp)
 import { describe, expect, it } from 'vitest';
 import {
-  checkOrder, daysLeft, expiringSoon, expiryDaysOf, giftEntitlementsOf, manualDiscounts, quotaLevel, toCtlPolicy, type CtlOrder, type CtlPolicy,
+  checkOrder, daysLeft, expiringSoon, expiryDaysOf, giftEntitlementsOf, manualDiscounts, manualGifts, quotaLevel, toCtlPolicy, type CtlOrder, type CtlPolicy,
 } from '../api/domain/promo-control.js';
 
 const pol = (key: string, o: Partial<CtlPolicy> = {}): CtlPolicy => ({
@@ -105,5 +105,33 @@ describe('NT-BH-085 K4 / K5 — hạn mức, sắp hết hạn', () => {
   it('bản chương trình: khoảng = max(ngày áp, validFrom) → min(effectiveTo, validTo)', () => {
     const p = toCtlPolicy({ policyKey: 'A', ruleContract: 'sale.promo.tiered@1', params: { name: 'Giảm', validFrom: '2026-12-05', validTo: '2026-12-20' }, scope: { branchCodes: ['CN01'] }, effectiveFrom: '2026-12-01', effectiveTo: '2026-12-15' });
     expect([p.name, p.from, p.to, p.branchCodes]).toEqual(['Giảm', '2026-12-05', '2026-12-15', ['CN01']]);
+  });
+});
+
+// [2026-12-04 01:35 PM Võ Hoàng] NGHIEM-THU — NT-BH-087 C12: quà tay, người giảm + lý do, lý do hạ quà (đóng góp)
+describe('NT-BH-087 C12 — thẻ Kiểm soát: quà tay, lý do', () => {
+  it('chiết khấu tay có người giảm + lý do (đơn cũ không lý do → rỗng)', () => {
+    const rows = manualDiscounts(order({ cashier: 'Chị Lan', lines: [
+      { sku: 'SUA500', unitQty: 1, clientUnitPrice: 500_000, manualDiscount: { kind: 'amount', value: 50_000 }, manualReason: 'khách VIP' },
+      { sku: 'SUA1', unitQty: 1, clientUnitPrice: 100_000, manualDiscount: { kind: 'amount', value: 1_000 } },
+    ] }));
+    expect(rows.map((r) => [r.sku, r.amount, r.giver, r.reason])).toEqual([['SUA500', 50_000, 'Chị Lan', 'khách VIP'], ['SUA1', 1_000, 'Chị Lan', '']]);
+  });
+  it('quà tay: giá bán = giá bảng giá × SL; quà chương trình / đổi điểm không vào bảng', () => {
+    const rows = manualGifts(order({ cashier: 'Chị Lan', time: '2026-12-04T09:15:00', lines: [
+      { lineId: 'g1', sku: 'BINH', name: 'Bình giữ nhiệt', unitName: 'Cái', unitQty: 2, clientUnitPrice: 150_000, isGift: true, giftKey: 'tay:g1', manualReason: 'khai trương', itemId: 'ID-BINH' },
+      { lineId: 'g2', sku: 'QUA1', unitQty: 1, clientUnitPrice: 0, isGift: true, giftKey: 'g2', policyRef: { key: 'A' } },
+      { lineId: 'g3', sku: 'QUA2', unitQty: 1, clientUnitPrice: 0, isGift: true, giftKey: 'lp:R1' },
+    ] }));
+    expect(rows).toEqual([{
+      orderId: 'o1', code: 'CN01BT10001', branch: 'CN01', date: '2026-12-04', time: '2026-12-04T09:15:00', giver: 'Chị Lan', lineId: 'g1', sku: 'BINH', name: 'Bình giữ nhiệt',
+      unit: 'Cái', qty: 2, unitRatio: 1, itemId: 'ID-BINH', unitPrice: 150_000, saleValue: 300_000, reason: 'khai trương',
+    }]);
+  });
+  it('tặng thiếu quà mang lý do hạ quà', () => {
+    const gifts = giftEntitlementsOf([{ policyKey: 'A', sku: 'QUA1', entitled: 3, given: 1, reason: ' khách không lấy ' }, { policyKey: 'A', sku: 'QUA2', entitled: 2, given: 0 }]);
+    expect(gifts[0]!.reason).toBe('khách không lấy');
+    const f = checkOrder(order({ gifts }), at(pol('A')));
+    expect(f.map((x) => [x.sku, x.reason ?? null])).toEqual([['QUA1', 'khách không lấy'], ['QUA2', null]]);
   });
 });

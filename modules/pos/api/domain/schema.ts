@@ -42,6 +42,10 @@ export const orderLineDraftSchema = z.object({
   promoLots: z.array(lotPart).max(50).optional(),
   /** Lô dự kiến xuất của cả dòng — `discounts[].plan` của Core. */
   lotPlan: z.array(lotPart).max(50).optional(),
+  // [2026-12-04 01:35 PM Võ Hoàng] NGHIEM-THU — NT-BH-087 C5: lý do gõ tự do của dòng giảm tay / quà tay (giftKey `tay:<lineId>`) — máy chủ bắt có
+  // ở đơn có mạng (thiếu → lỗi kiểm dữ liệu), đơn mất mạng gửi bù vẫn nhận (đóng góp)
+  /** Lý do giảm tay / quà ngoài chương trình (1–200 ký tự). */
+  manualReason: z.string().trim().max(200, 'Lý do tối đa 200 ký tự').optional(),
 }).passthrough();
 
 export const paymentDraftSchema = z.discriminatedUnion('mode', [
@@ -110,6 +114,8 @@ export const orderDraftSchema = z.object({
   /** Quà theo chương trình máy bán tính (`entitled`) và số thực tặng (`given`, hạ về 0 vẫn gửi) — mỗi chương trình × mã quà một dòng. */
   giftEntitlements: z.array(z.object({
     policyKey: z.string().trim().min(1).max(64), sku: z.string().trim().min(1).max(64), entitled: z.number().min(0), given: z.number().min(0),
+    // [2026-12-04 01:35 PM Võ Hoàng] NGHIEM-THU — NT-BH-087 C6: lý do hạ quà dưới mức chương trình (given < entitled) — bắt ở đơn có mạng (đóng góp)
+    reason: z.string().trim().max(200, 'Lý do tối đa 200 ký tự').optional(),
   })).max(200).optional(),
 }).passthrough();
 
