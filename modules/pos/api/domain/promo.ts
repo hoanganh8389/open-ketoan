@@ -4,6 +4,8 @@
  */
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-025: hàm thuần nháp / trùng / hạn mức khuyến mại (đóng góp)
 import { z } from '@bizcity/module-sdk';
+// [2026-12-04 02:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-088: hạn mức số lượng / ngân sách đi kèm bản nháp (đặt lúc duyệt), số lượng dùng theo ĐVT nhỏ nhất (đóng góp)
+import { limitsSchema, qtyUsesOf } from './promo-limits.js';
 
 /** Khuôn khuyến mại nội tuyến của màn BH18 (Core kiểm lại nội dung khi phát hành). */
 // [2026-11-27 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-049: mở ba khuôn @2 (NT-BH-040) cho bản nháp — trước đây màn có loại @2 nhưng lưu bị từ chối (đóng góp)
@@ -23,6 +25,8 @@ export const quotaSchema = z.object({
   branches: z.record(z.string().trim().min(1).max(32), z.number().int().min(0).max(1_000_000)).optional(),
   // [2026-11-27 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-049 (K6): số lượt tối đa mỗi khách (đơn có khách; khách lẻ không giới hạn) (đóng góp)
   perCustomer: z.number().int().min(1).max(1_000_000).optional(),
+  /** NT-BH-088: hạn mức số lượng quà / hàng được giảm + ngân sách — ghi vào promo_limits lúc duyệt; trống = giữ mức đang có. */
+  limits: limitsSchema.optional(),
 });
 export type Quota = z.infer<typeof quotaSchema>;
 
@@ -154,19 +158,28 @@ export function quotaFor(rows: readonly { branch_code: string; quota: number }[]
   return (rows.find((r) => r.branch_code === branch && branch !== CUSTOMER_QUOTA) ?? rows.find((r) => r.branch_code === '*'))?.quota;
 }
 
-export type PromoUse = { key: string; discount: number; giftQty: number };
+export type PromoUse = {
+  key: string; discount: number; giftQty: number;
+  /** NT-BH-088: số quà / số hàng được giảm quy ĐVT nhỏ nhất (đếm hạn mức số lượng). */
+  giftBaseQty: number; discountQty: number;
+};
 
-/** Lượt dùng của một đơn theo chương trình: dòng mang policyRef; tiền giảm = promoDiscount / discount của dòng, quà = SL dòng quà. */
-export function usesOf(lines: readonly { policyRef?: { key: string } | undefined; isGift?: boolean | undefined; qty: number; discount?: number | undefined }[]): PromoUse[] {
+/**
+ * Lượt dùng của một đơn theo chương trình: dòng mang policyRef; tiền giảm = promoDiscount / discount của dòng, quà = SL dòng quà (ĐVT bán).
+ * NT-BH-088: `ratio` (ĐVT bán → ĐVT nhỏ nhất, thiếu = 1), `promoQty` (máy bán chỉ giảm một phần dòng) → số quà / hàng được giảm quy ĐVT nhỏ nhất.
+ */
+export function usesOf(lines: readonly { policyRef?: { key: string } | undefined; isGift?: boolean | undefined; qty: number; discount?: number | undefined; ratio?: number | undefined; promoQty?: number | undefined }[]): PromoUse[] {
   const m = new Map<string, PromoUse>();
   for (const l of lines) {
     const key = l.policyRef?.key;
     if (!key) continue;
-    const u = m.get(key) ?? { key, discount: 0, giftQty: 0 };
+    const u = m.get(key) ?? { key, discount: 0, giftQty: 0, giftBaseQty: 0, discountQty: 0 };
     if (l.isGift) u.giftQty = Math.round((u.giftQty + l.qty) * 10_000) / 10_000;
     else u.discount += Math.max(0, l.discount ?? 0);
     m.set(key, u);
   }
+  const qty = qtyUsesOf(lines.map((l) => ({ policyRef: l.policyRef, isGift: l.isGift, unitQty: l.qty, unitRatio: l.ratio, promoDiscount: l.discount, promoQty: l.promoQty })));
+  for (const u of m.values()) { const q = qty.get(u.key); if (q) { u.giftBaseQty = q.gift; u.discountQty = q.discountQty; } }
   return [...m.values()].sort((a, b) => a.key.localeCompare(b.key));
 }
 
