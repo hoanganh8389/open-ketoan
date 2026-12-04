@@ -64,18 +64,18 @@ Mọi thứ hiện trên một màn, ít chữ, không thu gọn:
 
 | Vùng | Ô |
 |---|---|
-| Thông tin | Mục đích (ô chọn, mục đích mua ACC41) · Ngày hạch toán · Chi nhánh (theo MST người mua) · Kho nhập (mục đích nhập kho) hoặc Khoản mục chi phí + Bộ phận · Thanh toán (chưa / tiền mặt / chuyển khoản) · TK tiền (khi có thanh toán) |
+| Thông tin | Mục đích (ô chọn, mục đích mua ACC41) · Ngày hạch toán · Chi nhánh (theo MST người mua) · Kho nhập (mục đích nhập kho; gồm kho đơn vị con, phiếu lấy chi nhánh của kho) hoặc Khoản mục chi phí + Bộ phận |
 | Lựa chọn | Tên hàng (hoá đơn / danh mục) · Hạch toán (từng dòng / tổng — hàng nhập kho luôn từng dòng) · Thuế GTGT (khấu trừ / vào chi phí, chỉ chi phí) |
 | Bút toán | Nợ / Có / số tiền dự kiến theo ACC41, DM18, DM05 |
 | Chân hộp | Hỏi lại mỗi khi lập chứng từ · Huỷ · Lập chứng từ |
 
 Bấm **Lập chứng từ** → chứng từ **NHÁP**, không ghi sổ:
-- Nhập kho → phiếu nhập mua MH11 nháp (dòng chi tiết theo hoá đơn; dòng chưa ghép mã theo mã tạm hàng NCC, tài liệu 39); có thanh toán → kèm phiếu trả tiền nháp gắn phiếu nhập.
-- Chi phí → chứng từ chờ duyệt (đường nhập phiếu có sẵn: kiểm như ghi sổ rồi giữ số): chưa thanh toán = nghiệp vụ khác (Có TK phải trả),
-  tiền mặt = phiếu chi, chuyển khoản = uỷ nhiệm chi.
+- Nhập kho → phiếu nhập mua MH11 nháp (dòng chi tiết theo hoá đơn; dòng chưa ghép mã theo mã tạm hàng NCC, tài liệu 39).
+- Chi phí → chứng từ nghiệp vụ khác chờ duyệt (đường nhập phiếu có sẵn: kiểm như ghi sổ rồi giữ số): Có TK phải trả.
+- **Không lập thanh toán ở hộp này**: kế toán công nợ trả tiền NCC ở Tiền mặt / Tiền gửi.
 - Kế toán sửa mục đích, kho, đối tượng chi phí… và duyệt ở màn chứng từ.
 
-Lựa chọn lưu theo người dùng (máy này); mục đích nhớ theo NCC, kho theo chi nhánh, khoản mục theo mục đích, TK tiền theo loại.
+Lựa chọn lưu theo người dùng (máy này); mục đích nhớ theo NCC, kho theo chi nhánh, khoản mục theo mục đích.
 Bỏ "Hỏi lại" → lần sau lập luôn khi đủ thông tin bắt buộc. Menu ▾ còn: Sửa hoá đơn / chọn mã hàng · Đánh dấu đã hạch toán.
 
 **Nhận "Đã lập"**: hoá đơn có phiếu nhập cùng số (như cũ) HOẶC có chứng từ (nghiệp vụ khác / phiếu chi / UNC) mà dòng ghi đúng
