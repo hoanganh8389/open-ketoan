@@ -143,7 +143,7 @@ Nguồn xác định tài khoản khi ghi sổ (không đổi): tài khoản ch�
 8. Bán không hoá đơn rồi khách xin hoá đơn: lập hoá đơn gắn đúng bill; thời điểm lập hoá đơn theo NĐ 123/2020/NĐ-CP Điều 9 — kế toán chốt khi nào được phép.
 9. Không hoá đơn không thay nghĩa vụ kê khai doanh thu.
 
-Dạng số dải riêng: đề xuất `{mã shop}AB{5 số}` (chờ chốt). POS hiện đặt bill Z = mã cha + "Z" (`modules/pos/api/domain/codes.ts`, `tgs_pos`) → đổi sang bộ đếm dải riêng; tiêu chí tách đổi từ cờ mặt hàng sang dòng quà / không hoá đơn.
+Dạng số: dải chính `{shop}AA{5 số}`, hết số sang `AB` (không dùng AB cho dải riêng). Dải riêng đề xuất `{shop}Z{5 số}Z` — chi tiết triển khai ở [38](38-chung-tu-khong-hoa-don.md). POS hiện đặt bill Z = mã cha + "Z" (`modules/pos/api/domain/codes.ts`, `tgs_pos`) → đổi sang bộ đếm dải riêng; tiêu chí tách đổi từ cờ mặt hàng sang dòng quà / không hoá đơn.
 
 ## 7. Phương án nguồn gốc tồn
 
