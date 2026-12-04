@@ -230,3 +230,6 @@ body.dang-keo-doc { cursor: row-resize; user-select: none; }
 .tc-nhom { display: flex; gap: 16px; align-items: center; padding: 3px 0; } .tc-nhom > span { width: 90px; font-size: 13px; color: var(--ink-500); }
 /* [2026-12-04 09:05 PM Nguyễn Văn Thủy] MH22 — hộp Tuỳ chọn lập chứng từ cao theo nội dung (đóng góp) */
 .modal:has(.tc-lap) .modal-body { min-height: 0; }
+/* [2026-12-04 08:48 PM Nguyễn Văn Thủy] MH22 — hộp Tuỳ chọn lập chứng từ rộng ~1040px, co theo màn (đóng góp) */
+.modal:has(.tc-lap) { width: min(1040px, calc(100vw - 32px)); }
+.tc-lap table { width: 100%; }

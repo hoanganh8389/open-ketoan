@@ -1,6 +1,8 @@
 // [2026-12-04 06:40 PM Nguyễn Văn Thủy] MH22 — một nút "Lập chứng từ": hộp chọn MỤC ĐÍCH (trên phiếu, mọi dòng theo phiếu) (đóng góp)
 // [2026-12-04 08:50 PM Nguyễn Văn Thủy] MH22 — hộp TUỲ CHỌN LẬP CHỨNG TỪ ba vùng: thông tin lập · tuỳ chọn lấy dữ liệu (thu gọn) · bút toán dự kiến (thu gọn);
 //   xác nhận hộp chỉ KHỞI TẠO chứng từ NHÁP, không ghi sổ (đóng góp)
+// [2026-12-04 08:48 PM Nguyễn Văn Thủy] MH22 — TK Nợ nhập kho = TK của loại kho của kho nhập (DM18, cùng nguồn với lúc ghi sổ), trống → TK kho ACC41;
+//   số dòng ghi rõ dòng hàng tặng 0 đồng; thuế Khấu trừ / Không khấu trừ (không khấu trừ cộng vào TK Nợ của mục đích) (đóng góp)
 // [2026-12-04 08:45 PM Nguyễn Văn Thủy] MH22 — bỏ thanh toán khỏi hộp (kế toán công nợ xử lý ở Tiền mặt / Tiền gửi); kho nhập gồm kho đơn vị con (đóng góp)
 /**
  * TUỲ CHỌN LẬP CHỨNG TỪ TỪ HOÁ ĐƠN ĐẦU VÀO (docs/nghiep-vu/35 § D):
@@ -30,7 +32,7 @@ import { invoiceApi, receiptPartsFromInvoice, type InvoiceDetail, type TuyChonLa
 import { TUY_CHON_MAC_DINH, chungTuTuHoaDon } from './LapChungTuHoaDon';
 
 interface MucDich { code: string; name: string; direction: string; accountCode: string | null; isActive: boolean; toStock?: boolean; followUp?: string; requireCost?: boolean }
-const BUOC_TIEP: Record<string, [string, string]> = { tool: ['Ghi tăng CCDC', '/tai-san/cong-cu'], fixed_asset: ['Ghi tăng TSCĐ', '/tai-san'], prepaid: ['Phân bổ chi phí', '/tai-san/chi-phi-tra-truoc'] };
+const BUOC_TIEP: Record<string, [string, string]> = { tool: ['Ghi tăng CCDC', '/tai-san/cong-cu'], fixed_asset: ['Ghi tăng TSCĐ', '/tai-san'], prepaid: ['Lập thẻ chi phí chờ phân bổ', '/tai-san/chi-phi-tra-truoc'] };
 const KHOA_NHO = 'mh22.muc-dich.';
 const doc = (k: string) => { try { return localStorage.getItem(k) ?? ''; } catch { return ''; } }; // nuot-loi: trình duyệt chặn bộ nhớ thì không nhớ lựa chọn
 const ghiNho = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* nuot-loi: như trên */ } };
@@ -48,6 +50,9 @@ export function LapTheoMucDich({ id, onClose, onSaved, onSua }: { id: string; on
   // TK phải trả theo Tài khoản ngầm định (ACC41) — đơn vị dùng TK chi tiết (3311 / 3312…), không gõ cứng 331.
   const tkMd = useQuery({ queryKey: ['posting-defaults'], staleTime: 300_000, queryFn: () => api.get<{ key: string; accountCode: string | null }[]>('/api/v1/posting/defaults') });
   const phaiTra = tkMd.data?.find((x) => x.key === 'payable')?.accountCode || '331';
+  // TK kho thật của kho nhập: loại kho (DM18) có TK chi tiết → TK đó, không → TK kho của Tài khoản ngầm định (như bộ định khoản).
+  const khoQ = useQuery({ queryKey: ['warehouses'], staleTime: 60_000, queryFn: () => api.get<{ code: string; typeCode?: string }[]>('/api/v1/warehouses') });
+  const loaiKhoQ = useQuery({ queryKey: ['warehouse-types'], staleTime: 60_000, queryFn: () => api.get<{ types: { code: string; accountPrefix: string; accountPosting?: boolean }[] }>('/api/v1/warehouse-types') });
   const cn = useQuery({ queryKey: ['branches', 'mst'], staleTime: 300_000, queryFn: () => api.get<{ code: string; taxCode: string | null; isActive: boolean }[]>('/api/v1/branches') });
   const [f, setF] = useState<{ mucDich?: string; ngay?: string; chiNhanh?: string; kho?: string; khoanMuc?: string; boPhan?: string }>({});
   const [thu, setThu] = useState(false);
@@ -102,7 +107,11 @@ export function LapTheoMucDich({ id, onClose, onSaved, onSua }: { id: string; on
   const tien = inv?.totalBeforeTax ?? 0;
   const thue = inv?.totalTax ?? 0;
   const voChiPhi = !nhapKho && tc.thue === 'vao_chi_phi';
-  const tkNo = nhapKho ? 'Theo loại kho' : M?.accountCode ?? '';
+  const loaiCuaKho = khoQ.data?.find((w) => w.code === kho)?.typeCode;
+  const lk = loaiKhoQ.data?.types.find((t) => t.code === loaiCuaKho);
+  const tkKho = lk?.accountPosting && lk.accountPrefix ? lk.accountPrefix : tkMd.data?.find((x) => x.key === 'inventory')?.accountCode ?? '';
+  const tkNo = nhapKho ? tkKho : M?.accountCode ?? '';
+  const dong0 = (inv?.lines ?? []).filter((l) => !(l.amount || l.taxAmount)).length;
   const tkCo = phaiTra;
   const loiO = {
     mucDich: !M ? 'Chọn mục đích' : null,
@@ -194,7 +203,7 @@ export function LapTheoMucDich({ id, onClose, onSaved, onSua }: { id: string; on
         {loi && <ErrorBox error={loi} />}
         <section>
           <div className="tc-tk tc-rong">
-            {o('Mục đích', <select className="input" value={maMd} title="Sửa được ở chứng từ sau khi lập" onChange={(e) => set({ mucDich: e.target.value })}>
+            {o('Mục đích mua mặc định', <select className="input" value={maMd} title="Giá trị khởi tạo phiếu; sửa được ở chứng từ sau khi lập" onChange={(e) => set({ mucDich: e.target.value })}>
               {!M && <option value="">— Chọn —</option>}
               {dsMd.map((x) => <option key={x.code} value={x.code}>{x.name}</option>)}
             </select>, loiO.mucDich)}
@@ -213,18 +222,18 @@ export function LapTheoMucDich({ id, onClose, onSaved, onSua }: { id: string; on
         <section>
           <div className="tc-nhom"><span>Tên hàng</span><div className="tc-hang">{r('tenDong', 'hoa_don', 'Theo hoá đơn')}{r('tenDong', 'danh_muc', 'Theo danh mục')}</div></div>
           <div className="tc-nhom"><span>Hạch toán</span><div className="tc-hang">{r('gopDong', 'tung_dong', 'Từng dòng')}{r('gopDong', 'tong', 'Tổng tiền hàng', nhapKho ? 'Hàng nhập kho giữ từng dòng theo hoá đơn' : undefined)}</div></div>
-          {!nhapKho && <div className="tc-nhom"><span>Thuế GTGT</span><div className="tc-hang">{r('thue', 'khau_tru', 'Khấu trừ')}{r('thue', 'vao_chi_phi', 'Vào chi phí')}</div></div>}
+          {!nhapKho && <div className="tc-nhom"><span title="Không khấu trừ: tiền thuế cộng vào TK Nợ của mục đích mua (chi phí, CCDC, TSCĐ, chi phí chờ phân bổ)">Thuế GTGT</span><div className="tc-hang">{r('thue', 'khau_tru', 'Khấu trừ')}{r('thue', 'vao_chi_phi', 'Không khấu trừ')}</div></div>}
         </section>
         <section>
           {thu && loiO.taiKhoan && <div className="alert alert-bad">{loiO.taiKhoan}</div>}
           <table className="table" style={{ fontSize: 13 }}>
             <thead><tr><th>Bút toán</th><th>TK Nợ</th><th>TK Có</th><th className="num">Số tiền</th></tr></thead>
             <tbody>
-              <tr><td>{nhapKho ? `Nhập kho · ${inv.lines.length} dòng` : `${M?.name ?? 'Chi phí'} · ${dong.length} dòng`}</td><td className="mono">{tkNo || '…'}</td><td className="mono">{tkCo}</td><td className="num">{fmt(tien + (voChiPhi ? thue : 0))}</td></tr>
+              <tr><td>{nhapKho ? `Nhập kho · ${inv.lines.length} dòng${dong0 ? ` (${dong0} dòng hàng tặng 0đ)` : ''}` : `${M?.name ?? 'Chi phí'} · ${dong.length} dòng có tiền${dong0 ? ` (bỏ ${dong0} dòng 0đ)` : ''}`}{voChiPhi && thue ? ' · gồm thuế không khấu trừ' : ''}</td><td className="mono">{tkNo || '…'}</td><td className="mono">{tkCo}</td><td className="num">{fmt(tien + (voChiPhi ? thue : 0))}</td></tr>
               {thue && !voChiPhi ? <tr><td>Thuế GTGT</td><td className="mono">1331</td><td className="mono">{tkCo}</td><td className="num">{fmt(thue)}</td></tr> : null}
             </tbody>
           </table>
-          {M?.followUp && BUOC_TIEP[M.followUp] && <div className="muted">Sau khi duyệt: {BUOC_TIEP[M.followUp]![0]}.</div>}
+          {M?.followUp && BUOC_TIEP[M.followUp] && <div className="muted">Sau khi duyệt: {BUOC_TIEP[M.followUp]![0]} (theo giá trị chứng từ mua, không ghi tăng lại).</div>}
         </section>
       </div>
     </Modal>

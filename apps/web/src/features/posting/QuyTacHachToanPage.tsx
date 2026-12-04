@@ -51,7 +51,7 @@ interface PreviewRes { ok: boolean; error?: string; entries?: { docType: string 
 const purposeFor = (biz: string | undefined, p: { code: string; direction: string }) =>
   p.direction !== 'purchase' && (biz === 'purchase' ? p.code === 'NQUA' || p.code === 'XQUA' : biz === 'stock_in' ? p.direction !== 'decrease' : p.direction !== 'increase');
 /** Bước sau khi ghi sổ mua (mục đích mua vào). */
-const BUOC_SAU: Record<string, string> = { none: '', tool: 'Ghi tăng CCDC', fixed_asset: 'Ghi tăng TSCĐ', prepaid: 'Phân bổ chi phí' };
+const BUOC_SAU: Record<string, string> = { none: '', tool: 'Ghi tăng CCDC', fixed_asset: 'Ghi tăng TSCĐ', prepaid: 'Lập thẻ chi phí chờ phân bổ' };
 const CHIEU: Record<string, string> = { decrease: 'Xuất kho', increase: 'Nhập kho', both: 'Xuất và nhập kho', purchase: 'Mua hàng' };
 const AMOUNT: Record<string, string> = { goods: 'Tiền hàng', tax: 'Tiền thuế', total: 'Tổng tiền', paid: 'Số đã thu / trả', unpaid: 'Số còn nợ', cost: 'Giá vốn', discount: 'Số chiết khấu' };
 const SOURCE: Record<Source, { label: string; tip: string; link?: string }> = {

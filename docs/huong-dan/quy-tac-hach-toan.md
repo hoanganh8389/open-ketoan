@@ -24,7 +24,7 @@ Mục đích chọn **một lần trên phiếu mua**; mọi dòng của phiếu
 | Hàng tồn kho | 15x (trống = theo loại kho) | Nợ 15x, 1331 / Có 331 · ghi thẻ kho | Mã hàng |
 | Công cụ dụng cụ | 242 | Nợ 242, 1331 / Có 331 · ghi tăng CCDC | Khoản mục chi phí |
 | Tài sản cố định | 211, 213, 241 | Nợ 211x, 1331 / Có 331 · ghi tăng TSCĐ | Khoản mục chi phí |
-| Chi phí chờ phân bổ | 242 | Nợ 242, 1331 / Có 331 · phân bổ chi phí | Khoản mục chi phí |
+| Chi phí chờ phân bổ | 242 | Nợ 242, 1331 / Có 331 · lập thẻ chi phí chờ phân bổ | Khoản mục chi phí |
 | Chi phí trong kỳ | 62x, 63x, 641, 642, 811 | Nợ 641x/642x…, 1331 / Có 331 | Khoản mục chi phí |
 
 Mục đích gieo sẵn: Hàng hóa, Nguyên vật liệu bao bì, CCDC nhập kho (Hàng tồn kho) · CCDC xuất dùng · Tài sản cố định · Chi phí chờ phân bổ · Chi phí bán hàng, Chi phí quản lý doanh nghiệp (Chi phí trong kỳ).
