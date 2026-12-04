@@ -28,7 +28,7 @@ const journalDoc = (no: string, lines: Record<string, unknown>[], over: Record<s
 /** Action của module "phan-bo" nộp phiếu kế toán qua cửa nạp (như plugin thật). */
 const submitJournal = defineAction({
   id: 'phan-bo.journal.submit', title: 'Nộp phiếu phân bổ', permission: 'documents:write', effect: 'write', idempotency: 'required',
-  sideEffects: ['ledger'], input: z.object({ doc: z.record(z.unknown()) }), output: z.object({ status: z.string(), reversed: z.number().optional() }), expose: {},
+  sideEffects: ['ledger'], input: z.object({ doc: z.record(z.string(), z.unknown()) }), output: z.object({ status: z.string(), reversed: z.number().optional() }), expose: {},
   handler: async (c, { doc }) => {
     const r = await c.ledger.submit(doc as never);
     return { status: r.status, reversed: r.reversed };

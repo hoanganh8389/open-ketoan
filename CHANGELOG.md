@@ -12,6 +12,15 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+### Lõi open-silk 0.8.0-beta.2 + zod 4 (LOI-0.8) <!-- [2026-12-04 07:39 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — mục CHANGELOG -->
+
+- **Đổi:** gói lõi trỏ Release open-silk [v0.8.0-beta.2](https://github.com/hoanganh8389/open-silk/releases/tag/v0.8.0-beta.2) (pre-release); `zod` 3.25 → **4.6.7**, `fastify-type-provider-zod` 4 → **7.0.0**, `kysely` 0.27 → **0.28.20**, `@fastify/swagger` 9.4 → 9.9.5 (bản 7 đòi ≥ 9.5.1).
+- **Đổi (máy móc, giữ nghĩa zod 3):** `z.record(x)` một đối số → `z.record(z.string(), x)` (≈ 200 chỗ); `.default({…})` của object → `.prefault({…})` (zod 4 không chạy khuôn con cho giá trị mặc định); `z.record(z.enum(…), v)` → `z.partialRecord` (zod 4 bắt đủ khoá); `errorMap` → `error`; bỏ `AnyZodObject` / `ZodTypeDef` / `.innerType()` / `.valueSchema`.
+- **Sửa:** khuôn PATCH tài khoản / kho dùng `patchSchema()` mới (`@ketoan/contracts`) — zod 4 `.partial()` vẫn áp mặc định ⇒ sửa một trường sẽ ghi đè các cờ khác. Công cụ MCP / bảng năng lực: `zodToJson` dùng `z.toJSONSchema` (bản cũ đọc nội bộ zod 3 ⇒ mọi schema ra `{}`). Cửa nạp: mã IN-SHAPE theo issue zod 4 (`invalid_union`, `invalid_value`, `invalid_format`). Input action `core.connection.save` không kèm `superRefine` ở gốc (`mountActions` gọi `.omit()`).
+- **Đổi (test):** `site-migrate` không sửa tệp migration đã áp (lõi 0.8 TE-1 cấm) — lỗi cố ý bật / tắt bằng bảng đánh dấu; `phase-031-approval-levels` đọc khuôn mảng zod 4; `cong-kiem.json` gắn trụ cột ba mã chẩn đoán mới của lõi.
+- **Nâng cấp cần làm:** `npm ci`. Không migration mới của app; lõi 0.8 có migration 0016 – 0020 (chỉ thêm).
+- **Bảo mật:** vá GHSA-mrhx-c7xc-m3w5 (`zod`) và lỗ hổng SQL đường dẫn JSON của `kysely` (#809).
+
 ### Lõi open-silk 0.7.8 — tạo site kiểm đường ứng dụng trước khi bật (DOI-NGUON-0.7.8) <!-- [2026-12-02 10:57 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.8 — mục CHANGELOG -->
 
 - **Thêm:** —

@@ -13,7 +13,7 @@ export default defineAction({
   id: 'loyalty.order.points', title: 'Điểm tích / đổi theo đơn', tags: ['Điểm thành viên'],
   permission: 'loyalty:read', effect: 'read', idempotency: 'none', errors: ['VALIDATION_ERROR'],
   input: z.object({ from: day.optional(), to: day.optional(), branchCodes: z.string().trim().max(4000).optional(), partnerCode: z.string().trim().max(64).optional() }),
-  output: z.object({ items: z.array(z.record(z.unknown())) }),
+  output: z.object({ items: z.array(z.record(z.string(), z.unknown())) }),
   expose: { http: { method: 'GET', path: '/reports/order-points' }, mcp: false, ai: 'read' },
   handler: async (ctx, i) => ctx.data.module(async (tx) => {
     // Không gửi ngày = hôm nay (giờ Việt Nam).

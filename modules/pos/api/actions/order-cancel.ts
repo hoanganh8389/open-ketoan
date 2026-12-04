@@ -14,7 +14,7 @@ export default defineAction({
   permission: 'pos:cancel', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'required',
   errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'PERIOD_LOCKED', 'POSTING_FAILED'],
   input: z.object({ id: z.string().trim().min(1).max(64), reason: z.string().trim().max(500).optional() }).passthrough(),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/orders/:id/cancel' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'pos.order', objectId: (input) => input.id },
   handler: async (ctx, { id, reason }) => {

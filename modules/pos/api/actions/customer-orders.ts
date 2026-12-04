@@ -16,7 +16,7 @@ export default defineAction({
     page: z.coerce.number().int().min(1).default(1), pageSize: z.coerce.number().int().min(1).max(200).default(20),
     sameTaxAs: z.string().trim().max(32).optional(),
   }),
-  output: z.array(z.record(z.unknown())),
+  output: z.array(z.record(z.string(), z.unknown())),
   expose: { http: { method: 'GET', path: '/customers/:id/orders' }, mcp: false, ai: 'read' },
   handler: async (ctx, { id, page, pageSize, sameTaxAs }) => ctx.data.module(async (tx) => {
     if (!(await customerByCode(tx, id))) throw Errors.notFound(`khách ${id}`);

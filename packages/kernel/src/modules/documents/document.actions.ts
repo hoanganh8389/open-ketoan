@@ -122,7 +122,7 @@ export const submitActions: AnyActionDef[] = [
       + 'Lỗi định khoản (kỳ khoá, không cân, thiếu cấu hình) trả mã lỗi, không lưu chứng từ.',
     permission: 'documents:write', effect: 'write', idempotency: 'natural', sideEffects: ['documents', 'ledger'], dryRun: true,
     // [2026-11-02 07:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-021 — W2: khuôn kiểm ở cửa nạp (submitDocumentIn, cùng zod) thay vì ở đầu vào action — để chứng từ sai khuôn cũng vào bể chờ
-    input: z.object({ guard: z.string().trim().max(64).optional().describe('Dấu cấu hình từ lần Kiểm thử (POST /api/v1/intake/preflight → guard). Cấu hình đổi sau đó thì cửa nạp chạy lại tiền kiểm; còn lỗi chặn → IN-GUARD-001'), document: z.record(z.unknown()).describe('Chứng từ theo bizcity_ledger_intake@1 (docType quyết định khuôn; cửa nạp kiểm khuôn — sai thì giữ ở bể chờ, error.intake)') }),
+    input: z.object({ guard: z.string().trim().max(64).optional().describe('Dấu cấu hình từ lần Kiểm thử (POST /api/v1/intake/preflight → guard). Cấu hình đổi sau đó thì cửa nạp chạy lại tiền kiểm; còn lỗi chặn → IN-GUARD-001'), document: z.record(z.string(), z.unknown()).describe('Chứng từ theo bizcity_ledger_intake@1 (docType quyết định khuôn; cửa nạp kiểm khuôn — sai thì giữ ở bể chờ, error.intake)') }),
     output: z.object({
       docKey: z.string(), version: z.number(),
       status: z.enum(['posted', 'pending', 'unchanged', 'error']),

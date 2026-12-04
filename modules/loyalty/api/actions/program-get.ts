@@ -10,7 +10,7 @@ export default defineAction({
   id: 'loyalty.program.get', title: 'Chính sách tích điểm của cửa hàng', tags: ['Điểm thành viên'],
   permission: 'loyalty:read', effect: 'read', idempotency: 'none', errors: ['NOT_FOUND'],
   input: z.object({ branch: z.string().trim().max(32).optional() }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'GET', path: '/program' }, mcp: false, ai: 'read' },
   handler: async (ctx, { branch }) => ctx.data.module(async (tx) => {
     if (!branch) return { branches: await programBranches(tx) };

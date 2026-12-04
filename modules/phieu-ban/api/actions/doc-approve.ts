@@ -8,7 +8,7 @@ export default defineAction({
   permission: 'phieu-ban:write', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'required',
   errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'PERIOD_LOCKED'],
   input: z.object({ id: z.string().trim().min(1).max(64) }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/docs/:id/approve' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'phieu-ban.doc', objectId: (input) => input.id },
   handler: async (ctx, { id }) => approve(ctx, id),

@@ -19,7 +19,7 @@ export default defineAction({
     from: day.optional(), to: day.optional(),
     page: z.coerce.number().int().min(1).default(1), pageSize: z.coerce.number().int().min(1).max(200).default(50),
   }),
-  output: z.array(z.record(z.unknown())),
+  output: z.array(z.record(z.string(), z.unknown())),
   expose: { http: { method: 'GET', path: '/deliveries' }, mcp: false, ai: 'read' },
   branchOf: async (_ctx, i) => i.branch || null,
   handler: async (ctx, i) => {

@@ -22,7 +22,7 @@ export default defineAction({
   permission: 'pos:report', effect: 'read', idempotency: 'none',
   errors: ['VALIDATION_ERROR'],
   input: z.object({ from: day.optional(), to: day.optional(), branchCodes: z.string().max(4000).optional(), ...customerQueryInput }),
-  output: z.array(z.record(z.unknown())),
+  output: z.array(z.record(z.string(), z.unknown())),
   expose: { http: { method: 'GET', path: '/reports/channels' }, mcp: true, ai: 'read' },
   handler: async (ctx, i) => {
     const from = i.from ?? todayVn();

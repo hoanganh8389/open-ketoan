@@ -10,7 +10,7 @@ export default defineAction({
   id: 'phieu-ban.order.settings', title: 'Kho giữ hàng của đơn đặt hàng theo cửa hàng', tags: ['Đơn đặt hàng'],
   permission: 'phieu-ban:read', effect: 'read', idempotency: 'none',
   input: z.object({}),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'GET', path: '/order-settings' }, mcp: false, ai: 'read' },
   handler: async (ctx) => holdSettings(ctx),
 });

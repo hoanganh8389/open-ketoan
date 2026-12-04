@@ -11,7 +11,7 @@ export default defineAction({
   permission: 'pos:offline-approve', effect: 'write', sideEffects: ['documents'], idempotency: 'required',
   errors: ['VALIDATION_ERROR', 'NOT_FOUND', 'FORBIDDEN'],
   input: z.object({ orderId: z.string().trim().min(1).max(64), note: z.string().trim().max(500).optional() }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/admin/offline-reviews/:orderId/approve' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'pos.offline-review', objectId: (input) => input.orderId },
   handler: async (ctx, { orderId, note }) => ctx.data.module((tx) => approveReview(tx, ctx, orderId, note)),

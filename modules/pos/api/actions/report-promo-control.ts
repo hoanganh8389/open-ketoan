@@ -22,7 +22,7 @@ export default defineAction({
   permission: 'pos:promo-control', effect: 'read', idempotency: 'none',
   errors: ['VALIDATION_ERROR', 'NOT_FOUND'],
   input: z.object({ from: day.optional(), to: day.optional(), branchCodes: z.string().max(4000).optional(), orderId: z.string().trim().min(1).max(64).optional() }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'GET', path: '/reports/promo-control' }, mcp: true, ai: 'read' },
   handler: async (ctx, i) => {
     // K9: bấm dòng → một đơn (dòng hàng, chương trình, tiền giảm, chiết khấu tay, quà được hưởng); đơn ngoài cửa hàng được xem → không thấy.

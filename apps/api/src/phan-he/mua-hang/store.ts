@@ -49,7 +49,7 @@ export const lineSchema = z.object({
   barcode: z.string().trim().max(500).optional(),
   newItem: z.boolean().optional(),
   refLineKey: z.string().trim().max(64).optional(),
-  stockInfo: z.record(z.number().finite()).optional(),
+  stockInfo: z.record(z.string(), z.number().finite()).optional(),
   // [2026-11-21 12:00 AM Nguyễn Văn Thủy] MH — phân kho / chi nhánh nhận (đơn giao nhiều nơi) / khoản mục của từng dòng (đóng góp)
   warehouseCode: z.string().trim().max(64).optional().or(z.literal('')).transform((x) => x || undefined),
   branchCode: z.string().trim().max(64).optional().or(z.literal('')).transform((x) => x || undefined),
@@ -415,9 +415,9 @@ export const RULE_SCHEMAS: Record<PolicyKind, z.ZodTypeAny> = {
   period_rebate: z.object({ period: z.enum(['month', 'quarter', 'year']), tiers: z.array(z.object({ from: num, pct })).min(1), vatPct: z.number().optional(), ...REBATE_PARTIES }),
   target_rebate: z.object({ period: z.enum(['month', 'quarter', 'year']), target: z.number().positive(), tiers: z.array(z.object({ fromPct: num, pct })).min(1), ...REBATE_PARTIES }),
   stage_rebate: z.object({ mode: z.enum(['stage', 'cumulative']), stages: z.array(z.object({ from: z.number().int().min(1).max(31), to: z.number().int().min(1).max(31), min: num, pct: pct.optional(), amount: num.optional() })).min(1), ...REBATE_PARTIES }),
-  credit_limit: z.object({ limit: z.number().positive(), warnPct: pct.default(90), branches: z.record(num).default({}) }),
+  credit_limit: z.object({ limit: z.number().positive(), warnPct: pct.default(90), branches: z.record(z.string(), num).prefault({}) }),
   payment_term: termSchema,
-  supply_target: z.object({ period: z.string().regex(/^\d{4}-\d{2}$/), branches: z.record(num) }),
+  supply_target: z.object({ period: z.string().regex(/^\d{4}-\d{2}$/), branches: z.record(z.string(), num) }),
   lot_tracking: z.object({ required: z.boolean().default(true) }),
   gift_budget: z.object({ program: z.string().trim().min(1), amount: z.number().positive() }),
 };
@@ -425,12 +425,12 @@ export const policyInputSchema = z.object({
   code: z.string().trim().min(1).max(64),
   kind: z.enum(POLICY_KINDS as [PolicyKind, ...PolicyKind[]]),
   name: z.string().trim().min(1).max(255),
-  scope: z.object({ partnerCode: z.string().optional(), brandCode: z.string().optional(), sku: z.string().optional(), branchCode: z.string().optional(), branchCodes: z.array(z.string().min(1).max(64)).max(2000).optional(), withChildren: z.boolean().optional(), contractCode: z.string().trim().max(64).optional() }).default({}),
+  scope: z.object({ partnerCode: z.string().optional(), brandCode: z.string().optional(), sku: z.string().optional(), branchCode: z.string().optional(), branchCodes: z.array(z.string().min(1).max(64)).max(2000).optional(), withChildren: z.boolean().optional(), contractCode: z.string().trim().max(64).optional() }).prefault({}),
   validFrom: day.optional().nullable(),
   validTo: day.optional().nullable(),
   priority: z.number().int().default(0),
   isActive: z.boolean().default(true),
-  rule: z.record(z.unknown()),
+  rule: z.record(z.string(), z.unknown()),
   // [2026-11-10 03:30 PM Nguyễn Văn Thủy] PHASE-026 — loại chương trình (program_kinds, 0096) để quy tắc định khoản phân biệt hàng tặng / giảm giá theo chương trình (đóng góp)
   /** Loại chương trình (KM-NCC…): quy tắc định khoản đặt điều kiện theo loại. Không thuộc nội dung chính sách (không sinh bản mới). */
   programKind: z.string().trim().max(32).nullish(),

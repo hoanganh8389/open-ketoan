@@ -12,7 +12,7 @@ export default defineAction({
   id: 'phieu-ban.voucher.check', title: 'Kiểm voucher của phiếu bán đang lập', tags: ['Phiếu bán nhập tay'],
   permission: 'phieu-ban:write', effect: 'read', idempotency: 'none', errors: ['VALIDATION_ERROR'],
   input: docInput.extend({ id: z.string().uuid().optional() }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/vouchers/check' }, mcp: false, ai: 'read' },
   handler: async (ctx, input) => checkVouchers(ctx, input),
 });

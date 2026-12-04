@@ -11,7 +11,7 @@ import { orderDraftSchema } from '../domain/schema.js';
 import { createOrder } from '../order-service.js';
 
 export const createOrderResult = z.object({
-  order: z.record(z.unknown()),
+  order: z.record(z.string(), z.unknown()),
   nextReservedCodes: z.array(z.string()),
   einvoiceReview: z.object({ required: z.boolean(), lines: z.array(z.unknown()), warnings: z.array(z.string()) }),
 });

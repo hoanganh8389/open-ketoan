@@ -8,7 +8,7 @@ export default defineAction({
   permission: 'catalog:read', effect: 'read', idempotency: 'none',
   errors: ['VALIDATION_ERROR', 'NOT_FOUND'],
   input: z.object({ id: z.string().trim().min(1).max(64) }),
-  output: z.array(z.record(z.unknown())),
+  output: z.array(z.record(z.string(), z.unknown())),
   expose: { http: { method: 'GET', path: '/promo/drafts/:id/overlaps' }, mcp: false, ai: 'read' },
   handler: async (ctx, { id }) => {
     const d = await ctx.data.module((tx) => getDraft(tx, id));

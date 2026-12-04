@@ -13,7 +13,7 @@ export default defineAction({
   id: 'phieu-ban.customer.docs', title: 'Phiếu bán / trả đã duyệt theo khách', tags: ['Phiếu bán nhập tay'],
   permission: 'phieu-ban:read', effect: 'read', idempotency: 'none', errors: ['VALIDATION_ERROR'],
   input: z.object({ from: day.optional(), to: day.optional(), branchCodes: z.string().trim().max(4000).optional(), partnerCode: z.string().trim().max(64).optional() }),
-  output: z.object({ docs: z.array(z.record(z.unknown())) }),
+  output: z.object({ docs: z.array(z.record(z.string(), z.unknown())) }),
   expose: { http: { method: 'GET', path: '/reports/customer-docs' }, mcp: false, ai: 'read' },
   handler: async (ctx, i) => ctx.data.module(async (tx) => {
     let branches = (i.branchCodes ?? '').split(',').map((s) => s.trim()).filter(Boolean);

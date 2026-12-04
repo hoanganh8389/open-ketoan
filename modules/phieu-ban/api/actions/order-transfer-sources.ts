@@ -11,7 +11,7 @@ export default defineAction({
   id: 'phieu-ban.order.transfer-sources', title: 'Kho có hàng để chuyển cho đơn đặt hàng thiếu hàng', tags: ['Đơn đặt hàng'],
   permission: 'phieu-ban:read', effect: 'read', idempotency: 'none', errors: ['NOT_FOUND', 'CONFLICT'],
   input: z.object({ id: z.string().trim().min(1).max(64) }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'GET', path: '/orders/:id/transfer-sources' }, mcp: true, ai: 'read' },
   handler: async (ctx, { id }) => transferSources(ctx, id),
 });

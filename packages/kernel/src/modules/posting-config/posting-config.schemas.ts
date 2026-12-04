@@ -19,7 +19,7 @@ export const reasonSchema = z.object({
   /** Lý do journal (manual_journal): tài khoản Nợ / Có của mỗi dòng — bắt buộc cả hai, khác nhau; loại khác bỏ trống. */
   debitAccount: acc.optional(),
   creditAccount: acc.optional(),
-  flags: z.record(z.unknown()).default({}),
+  flags: z.record(z.string(), z.unknown()).prefault({}),
   isActive: z.boolean().default(true),
 });
 export type ReasonInput = z.infer<typeof reasonSchema>;
@@ -59,4 +59,4 @@ export type PaymentMethodInput = z.infer<typeof paymentMethodSchema>;
 // [2026-11-15 Nguyễn Văn Thủy] khoá tài khoản của quy tắc lấy từ scheme.ts (một nguồn: màn Quy tắc hạch toán, API, tài liệu) (đóng góp)
 export const DEFAULT_KEYS: Record<string, string> = Object.fromEntries(Object.entries(RULE_KEYS).map(([k, v]) => [k, v.label]));
 
-export const defaultsSchema = z.record(z.enum(Object.keys(RULE_KEYS) as [string, ...string[]]), acc.min(3));
+export const defaultsSchema = z.partialRecord(z.enum(Object.keys(RULE_KEYS) as [string, ...string[]]), acc.min(3)); // [2026-12-04 05:51 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — zod 4: z.record(z.string(), enum) bắt buộc đủ khoá ⇒ partialRecord

@@ -423,7 +423,8 @@ export const routesTsWriteActions: AnyActionDef[] = [
   defineAction({
     id: 'mua-hang.purchase.settings', title: 'Lưu cài đặt mua hàng', tags,
     permission: 'settings:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
-    input: z.object({ holidays: z.array(day).default([]), brandOpening: z.record(z.record(z.number())).default({}), warnDays: z.number().int().min(0).max(60).default(3), priceWarnPct: z.number().min(0).max(100).default(2), requireOrder: z.boolean().default(false), blockOverOrder: z.boolean().default(false), requireContract: z.boolean().default(false), contractOwnerApproveFrom: z.number().min(0).default(0), controls: z.record(z.enum(Object.keys(CONTROL_RULES) as [ControlRule, ...ControlRule[]]), z.enum(['off', 'warn', 'block'])).optional() }), output: anyOut,
+    // [2026-12-04 06:04 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — zod 4: controls dùng partialRecord (z.record(z.string(), enum) bắt buộc đủ khoá)
+    input: z.object({ holidays: z.array(day).default([]), brandOpening: z.record(z.string(), z.record(z.string(), z.number())).prefault({}), warnDays: z.number().int().min(0).max(60).default(3), priceWarnPct: z.number().min(0).max(100).default(2), requireOrder: z.boolean().default(false), blockOverOrder: z.boolean().default(false), requireContract: z.boolean().default(false), contractOwnerApproveFrom: z.number().min(0).default(0), controls: z.partialRecord(z.enum(Object.keys(CONTROL_RULES) as [ControlRule, ...ControlRule[]]), z.enum(['off', 'warn', 'block'])).optional() }), output: anyOut,
     expose: { http: { method: 'PUT', path: '/api/v1/purchase/settings' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'purchase' },
     handler: async (ctx, input) => {

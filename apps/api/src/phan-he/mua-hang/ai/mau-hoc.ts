@@ -15,7 +15,7 @@ export const mauHocObject = z.object({
     maDoiTac: z.string().trim().max(64).default(''),
     loaiVanBan: z.string().trim().max(64).default(''),
     tuKhoa: z.array(z.string().trim().min(1).max(100)).max(20).default([]),
-  }).default({}),
+  }).prefault({}),
   goiY: z.string().trim().max(3000).default(''),
   suaLai: z.array(suaLaiSchema).max(200).default([]),
   isActive: z.boolean().default(true),

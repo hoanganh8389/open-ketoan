@@ -16,7 +16,7 @@ export default defineAction({
   input: z.object({ from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), branches: z.string().max(4000).optional(), key: z.string().trim().max(64).optional(),
     // [2026-12-04 02:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-088 (D9): lọc theo chi nhánh (đơn vị cấp trên của cửa hàng) (đóng góp)
     unit: z.string().trim().max(32).optional() }),
-  output: z.array(z.record(z.unknown())),
+  output: z.array(z.record(z.string(), z.unknown())),
   expose: { http: { method: 'GET', path: '/promo/report' }, mcp: false, ai: 'read' },
   handler: async (ctx, i) => ctx.data.module((tx) => {
     const from = i.from ?? todayVn();

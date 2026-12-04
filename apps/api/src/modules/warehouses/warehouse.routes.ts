@@ -14,6 +14,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
+import { patchSchema as patchOf } from '@ketoan/contracts';
 import { sql } from 'kysely';
 import { authOf, requirePermission, type AuthContext } from '../../core/auth.js';
 import { ok } from '../../core/http.js';
@@ -41,7 +42,7 @@ const bodySchema = z.object({
   account: z.string().trim().max(32).default(''),
   note: z.string().trim().max(500).default(''),
 });
-const patchSchema = bodySchema.omit({ code: true }).partial();
+const patchSchema = patchOf(bodySchema.omit({ code: true })); // [2026-12-04 12:12 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — zod 4: .partial() sẽ áp mặc định ⇒ PATCH ghi đè
 type Body = z.infer<typeof bodySchema>;
 
 // [2026-11-09 03:20 PM kiennt] PHASE-028 — S028-19: trả thêm id kho (gán vai trò theo kho ở HT12 cần warehouses.id); trường cũ giữ nguyên

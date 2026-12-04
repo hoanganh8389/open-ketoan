@@ -23,7 +23,7 @@ export default defineAction({
     note: z.string().trim().max(500).optional(),
     transfer: z.object({ id: z.string().trim().max(32), docNo: z.string().trim().max(64), status: z.string().trim().max(32).optional() }).optional(),
   }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/orders/:id/transfers' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'phieu-ban.order', objectId: (input) => input.id },
   handler: async (ctx, { id, ...i }) => transferCreate(ctx, id, i),

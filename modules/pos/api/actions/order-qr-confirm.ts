@@ -21,7 +21,7 @@ export default defineAction({
     id: z.string().trim().min(1).max(64), source: z.enum(['bank', 'manual']), amount: z.number().nonnegative(),
     paymentRef: z.string().trim().max(100).optional(), paidAt: z.string().max(40).optional(), note: z.string().trim().max(500).optional(),
   }).passthrough(),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/orders/:id/qr/confirm' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'pos.order', objectId: (input) => input.id },
   handler: async (ctx, { id, source, amount, paymentRef, paidAt, note }) => {

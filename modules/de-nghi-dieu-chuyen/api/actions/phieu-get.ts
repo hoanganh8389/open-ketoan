@@ -8,7 +8,7 @@ export default defineAction({
   id: 'de-nghi-dieu-chuyen.phieu.get', title: 'Xem đề nghị điều chuyển', tags: ['Đề nghị điều chuyển'],
   permission: 'de-nghi-dieu-chuyen:xem', effect: 'read', idempotency: 'none', errors: ['NOT_FOUND', 'FORBIDDEN'],
   input: z.object({ id: z.string().trim().min(1).max(32), branchCode: z.string().trim().max(32).optional() }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'GET', path: '/phieu/:id' }, mcp: true, ai: 'read' },
   handler: async (ctx, { id }) => ctx.data.module(async (tx) => {
     const r = await getPhieu(tx, id);

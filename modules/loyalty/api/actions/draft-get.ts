@@ -7,7 +7,7 @@ export default defineAction({
   id: 'loyalty.draft.get', title: 'Xem nháp chính sách tích điểm', tags: ['Điểm thành viên'],
   permission: 'loyalty:read', effect: 'read', idempotency: 'none', errors: ['NOT_FOUND'],
   input: z.object({ id: z.string().trim().min(1).max(64) }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'GET', path: '/program-drafts/:id' }, mcp: false, ai: 'read' },
   handler: async (ctx, { id }) => ctx.data.module((tx) => getDraft(tx, id)),
 });

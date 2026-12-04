@@ -13,7 +13,7 @@ export default defineAction({
   id: 'voucher.usage.list', title: 'Voucher đã dùng theo đơn / phiếu', tags: ['Voucher'],
   permission: 'voucher:read', effect: 'read', idempotency: 'none', errors: ['VALIDATION_ERROR'],
   input: z.object({ from: day.optional(), to: day.optional(), branchCodes: z.string().trim().max(4000).optional() }),
-  output: z.object({ uses: z.array(z.record(z.unknown())) }),
+  output: z.object({ uses: z.array(z.record(z.string(), z.unknown())) }),
   expose: { http: { method: 'GET', path: '/reports/usage' }, mcp: false, ai: 'read' },
   handler: async (ctx, i) => ctx.data.module(async (tx) => {
     let branches = (i.branchCodes ?? '').split(',').map((s) => s.trim()).filter(Boolean);

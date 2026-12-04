@@ -11,7 +11,7 @@ export default defineAction({
   permission: 'pos:sell', effect: 'read', idempotency: 'none',
   errors: ['VALIDATION_ERROR'],
   input: z.object({ branch: z.string().trim().max(32).optional() }),
-  output: z.record(z.unknown()).nullable(),
+  output: z.record(z.string(), z.unknown()).nullable(),
   expose: { http: { method: 'GET', path: '/shifts/current' }, mcp: false, ai: 'read' },
   handler: async (ctx, { branch }) => ctx.data.module(async (tx) => currentShift(tx, (await resolveBranch(tx, branch || undefined)).code)),
 });

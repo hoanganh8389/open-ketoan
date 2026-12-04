@@ -289,7 +289,7 @@ export const ghiHoaDonAiInput = z.object({
   nccMoi: z.object({ ten: z.string().trim().min(1).max(500), mst: z.string().trim().min(1).max(20), diaChi: z.string().trim().max(500).default('') }).nullable().default(null),
   tep: z.object({ ten: z.string().trim().min(1).max(200), mime: z.string().trim().max(120), base64: z.string().min(1) }),
   /** Bản AI đọc (để đối chiếu sau): đầu hoá đơn + tổng + số dòng. */
-  banAiDoc: z.record(z.string(), z.unknown()).default({}),
+  banAiDoc: z.record(z.string(), z.unknown()).prefault({}),
   suaLai: z.array(z.object({ truong: z.string().max(200), aiDoc: z.string().max(1000), dungLa: z.string().max(1000) })).max(200).default([]),
 });
 export type GhiHoaDonAiInput = z.infer<typeof ghiHoaDonAiInput>;
