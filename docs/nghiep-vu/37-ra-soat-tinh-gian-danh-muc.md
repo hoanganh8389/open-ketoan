@@ -28,7 +28,7 @@ Nguồn xác định tài khoản khi ghi sổ (không đổi): tài khoản ch�
 
 | Nơi | Việc làm với Z | Ảnh hưởng |
 |---|---|---|
-| `db/migrations/0092`, `0094` — `bizcity_variant_from_sku` | SKU `~ 'Z$'` → `variant_code = 'internal'` (`tax_flow = never`) | mọi nơi đọc `variant_code` |
+| `db/migrations/0092_bien_the_mat_hang.sql`, `db/migrations/0094_bien_the_can_date.sql` — `bizcity_variant_from_sku` | SKU `~ 'Z$'` → `variant_code = 'internal'` (`tax_flow = never`) | mọi nơi đọc `variant_code` |
 | `0111` trigger `products_variant_fill` | `send_to_tax := sku !~ 'Z$'`, bỏ qua giá trị người dùng gửi | nguồn duy nhất của `send_to_tax` |
 | `0093` trigger `products_zz_send_to_tax` | biến thể internal → `send_to_tax = false` | như trên |
 | `0102` view `bizcity_read.products` | lộ `variant_code`, `send_to_tax` | POS, phân hệ đọc |
