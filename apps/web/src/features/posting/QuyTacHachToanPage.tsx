@@ -482,7 +482,7 @@ function GonView({ data, canWrite, nutXem, onRefresh, onPurpose }: { data: Schem
   const doiThe = (t: TheGon) => { setThe(t); try { localStorage.setItem('acc41-the', t); } catch { /* nuot-loi: trình duyệt chặn lưu thì chỉ không nhớ thẻ */ } };
   const theBar = (
     <span className="row" style={{ gap: 0 }}>
-      {nutXem}
+      {the === 'nghiep-vu' && nutXem}
       <span className="acc41-the">
         {THE_GON.map((t) => <button key={t.id} className={the === t.id ? 'on' : ''} title={t.tip} onClick={() => doiThe(t.id)}>{t.label}</button>)}
       </span>
@@ -490,41 +490,34 @@ function GonView({ data, canWrite, nutXem, onRefresh, onPurpose }: { data: Schem
   );
   const style = <style>{`.acc41-the { display: inline-flex; margin-left: 10px; border: 1px solid var(--border, #dfe4ec); border-radius: 6px; overflow: hidden; }
     .acc41-the button { background: none; border: 0; border-right: 1px solid var(--border, #dfe4ec); padding: 4px 12px; font: inherit; cursor: pointer; }
-    .acc41-the button:last-child { border-right: 0; } .acc41-the button.on { background: var(--nav, #2457B3); color: #fff; font-weight: 600; }`}</style>;
+    .acc41-the button:last-child { border-right: 0; }
+    .acc41-md .dgrid.compact table.dgrid-table td { font-size: 13.5px; padding: 6px 10px; line-height: 20px; } .acc41-md .dgrid.compact table.dgrid-table thead th { font-size: 13px; padding: 6px 10px; } .acc41-the button.on { background: var(--nav, #2457B3); color: #fff; font-weight: 600; }`}</style>;
   if (the !== 'nghiep-vu') return <>{style}<PurposeTab data={data} canWrite={canWrite} bar={theBar} buy={the === 'mua-vao'} onRefresh={onRefresh} onEdit={onPurpose} /></>;
   return <>{style}<NghiepVuGon data={data} canWrite={canWrite} nutXem={theBar} onRefresh={onRefresh} /></>;
 }
 
 /** Thẻ mục đích (mua vào / xuất – nhập khác): bảng như màn danh mục; bấm đúp mở hộp ở chế độ xem. */
-function PurposeTab({ data, canWrite, bar, buy, onRefresh, onEdit }: { data: Scheme; canWrite: boolean; bar: React.ReactNode; buy: boolean; onRefresh: () => unknown; onEdit: (p: Partial<Purpose> & { isNew?: boolean }) => void }) {
-  const exportRef = useRef<(() => void) | null>(null);
-  const keys = useMemo(() => new Map(data.keys.map((k) => [k.key, k])), [data]);
+function PurposeTab({ data, canWrite, bar, buy, onEdit }: { data: Scheme; canWrite: boolean; bar: React.ReactNode; buy: boolean; onRefresh: () => unknown; onEdit: (p: Partial<Purpose> & { isNew?: boolean }) => void }) {
   const rows = data.sources.purposes.filter((p) => (buy ? p.direction === 'purchase' : p.direction !== 'purchase'));
-  const tk = (p: Purpose) => (p.accountCode ? `${p.accountCode} ${p.accountName ?? ''}`.trim() : p.toStock ? 'Theo loại kho' : '');
   const cols: Column<Purpose>[] = [
-    { key: 'code', header: 'Mã', type: 'code', width: 130 },
-    { key: 'name', header: 'Tên mục đích', width: 300, render: (p) => <span className={p.isActive ? '' : 'muted'} title={p.isActive ? '' : 'Ngừng dùng'}>{p.name}{p.isActive ? '' : ' (ngừng dùng)'}</span> },
-    { key: 'account', header: buy ? 'TK Nợ' : 'TK đối ứng', type: 'code', width: 110, value: (p) => p.accountCode ?? '', render: (p) => {
+    { key: 'name', header: 'Mục đích', width: 360, render: (p) => <span className={p.isActive ? '' : 'muted'} title={p.code}>{p.name}{p.isActive ? '' : ' (ngừng dùng)'}</span> },
+    { key: 'account', header: buy ? 'TK Nợ' : 'TK đối ứng', width: 300, value: (p) => p.accountCode ?? '', render: (p) => {
       const sai = p.status !== 'ok' && p.status !== 'fallback';
-      return <span className={sai ? 'text-danger mono' : 'mono'} title={sai ? STATUS_BAD[p.status] : p.accountCode ? p.accountName ?? '' : 'TK kho theo loại kho'}>{p.accountCode ?? (p.toStock ? 'Theo loại kho' : '—')}</span>;
+      return p.accountCode ? <span className={sai ? 'text-danger' : ''} title={sai ? STATUS_BAD[p.status] : undefined}><b className="mono">{p.accountCode}</b> <span className="muted">{p.accountName}</span></span>
+        : <span className="muted">{p.toStock ? 'Theo loại kho' : '—'}</span>;
     } },
-    ...(buy ? [
-      { key: 'toStock', header: 'Nhập kho', width: 90, value: (p: Purpose) => (p.toStock ? '✓' : '') },
-      { key: 'followUp', header: 'Hạch toán tiếp', width: 150, value: (p: Purpose) => BUOC_SAU[p.followUp ?? 'none'] ?? '' },
-    ] as Column<Purpose>[] : [
-      { key: 'direction', header: 'Loại phiếu', width: 150, value: (p: Purpose) => CHIEU[p.direction] ?? p.direction },
-    ] as Column<Purpose>[]),
+    buy ? { key: 'next', header: 'Hạch toán tiếp', width: 200, value: (p) => (p.toStock ? 'Nhập kho' : BUOC_SAU[p.followUp ?? 'none'] ?? '') }
+      : { key: 'direction', header: 'Loại phiếu', width: 200, value: (p) => CHIEU[p.direction] ?? p.direction },
   ];
   return (
-    <div className="card">
-      <CatalogToolbar left={bar} canWrite={canWrite} hasSelection={false} onRefresh={onRefresh} onExport={() => exportRef.current?.()}
-        onAdd={canWrite ? () => onEdit({ isNew: true, direction: buy ? 'purchase' : 'decrease', isActive: true, toStock: false, followUp: 'none' }) : undefined} />
-      <DataGrid storageKey={buy ? 'acc41-mua-vao' : 'acc41-xuat-nhap'} exportName={buy ? 'muc-dich-mua-vao' : 'muc-dich-xuat-nhap'} exportRef={exportRef} rows={rows} rowKey={(p) => p.code} columns={cols}
-        onRowDoubleClick={(p) => onEdit(p)} />
-      <div className="muted" style={{ padding: '6px 10px', fontSize: 12 }}>
-        {buy ? 'Hạch toán chứng từ mua: Nợ TK theo mục đích của dòng.'
-          : <>Phiếu không có mục đích: xuất kho Nợ <b className="mono">{keys.get('stock_shortage')?.accountCode}</b>, nhập kho Có <b className="mono">{keys.get('stock_surplus')?.accountCode}</b>.</>}
+    <div className="card acc41-md">
+      <div className="row" style={{ gap: 8, padding: '6px 8px', alignItems: 'center' }}>
+        {canWrite && <button className="btn btn-sm btn-primary" title={buy ? 'Thêm mục đích mua hàng' : 'Thêm mục đích xuất, nhập kho'}
+          onClick={() => onEdit({ isNew: true, direction: buy ? 'purchase' : 'decrease', isActive: true, toStock: false, followUp: 'none' })}>+ Thêm</button>}
+        <span style={{ marginLeft: 'auto' }}>{bar}</span>
       </div>
+      <DataGrid compact storageKey={buy ? 'acc41-mua-hang' : 'acc41-xuat-nhap-kho'} exportName={buy ? 'muc-dich-mua-hang' : 'muc-dich-xuat-nhap-kho'} rows={rows} rowKey={(p) => p.code} columns={cols}
+        onRowDoubleClick={(p) => onEdit(p)} />
     </div>
   );
 }
