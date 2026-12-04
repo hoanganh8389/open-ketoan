@@ -10,7 +10,7 @@ import { defineAction, z, type ActionContext } from '@bizcity/module-sdk';
 import { limitsOf, r4, unitOf } from '../domain/promo-limits.js';
 import { branchGroupsOf, budgetUsage, budgetsOf, limitLog, limitRowsOf, usedByShop } from '../promo-limits.js';
 
-async function view(ctx: ActionContext, i: { key?: string | undefined; keys?: string | undefined; only?: 'groups' | undefined }) {
+async function limitsView(ctx: ActionContext, i: { key?: string | undefined; keys?: string | undefined; only?: 'groups' | undefined }) {
   const canCost = ctx.can('pos:report');
   ctx.meta('cost', canCost);
   if (i.only === 'groups') return { items: [], groups: await ctx.data.module((tx) => branchGroupsOf(tx)) };
@@ -51,5 +51,5 @@ export default defineAction({
     only: z.enum(['groups']).optional() }),
   output: z.record(z.unknown()),
   expose: { http: { method: 'GET', path: '/promo/limits/log' }, mcp: false, ai: 'read' },
-  handler: async (ctx, i) => (await view(ctx, i)) as unknown as Record<string, unknown>,
+  handler: async (ctx, i) => (await limitsView(ctx, i)) as unknown as Record<string, unknown>,
 });
