@@ -71,7 +71,7 @@ export type ReturnableLine = {
   notReturnable?: 'LOYALTY_GIFT';
   /** NT-BH-087: quà tay — trả hết hàng mua của đơn thì phải trả kèm. */
   manualGift?: boolean;
-  // [2026-12-04 02:20 PM Võ Hoàng] NGHIEM-THU — NT-BH-087 C11: máy bán cần giftKey ở dòng trả được để nhận quà tay (đóng góp)
+  // [2026-12-04 01:55 PM Võ Hoàng] NGHIEM-THU — NT-BH-087 C11: máy bán cần giftKey ở dòng trả được để nhận quà tay (đóng góp)
   /** Khoá dòng quà của đơn bán (chỉ dòng quà có khoá). */
   giftKey?: string;
 };

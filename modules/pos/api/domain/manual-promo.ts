@@ -52,7 +52,7 @@ export function noRightMessage(xs: readonly ManualLine[]): string {
 }
 
 /** Thiếu lý do: dòng giảm tay / quà tay, hoặc quà chương trình bị hạ dưới mức (C5, C6). */
-// [2026-12-04 02:20 PM Võ Hoàng] NGHIEM-THU — NT-BH-087 C5/C6: `field` là tên ô máy bán so (`manualReason` / `giftEntitlements`), vị trí ở `path` (đóng góp)
+// [2026-12-04 01:55 PM Võ Hoàng] NGHIEM-THU — NT-BH-087 C5/C6: `field` là tên ô máy bán so (`manualReason` / `giftEntitlements`), vị trí ở `path` (đóng góp)
 export type MissingReason = { field: 'manualReason' | 'giftEntitlements'; path: string; lineId?: string; sku: string; kind: ManualKind | 'gift-short' };
 
 /**

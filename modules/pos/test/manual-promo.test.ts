@@ -121,7 +121,7 @@ describe('NT-BH-087 C11 — trả hàng: quà tay trả kèm khi trả hết hà
     expect(ls[1]).toMatchObject({ manualGift: true, returnableQty: 1 });
     expect([...requiredGiftReturns(ls, new Map([['l1', 1]]), () => null)]).toEqual([['g1', 1]]);
   });
-  // [2026-12-04 02:20 PM Võ Hoàng] NGHIEM-THU — NT-BH-087 C11: dòng trả được mang giftKey cho máy bán (đóng góp)
+  // [2026-12-04 01:55 PM Võ Hoàng] NGHIEM-THU — NT-BH-087 C11: dòng trả được mang giftKey cho máy bán (đóng góp)
   it('dòng trả được mang giftKey của dòng quà (máy bán nhận quà tay); dòng hàng không có', () => {
     const ls = returnableLines([sold({}), sold({ lineId: 'g1', sku: 'BINH', soldQty: 1, net: 0, tax: 0, isGift: true, manualGift: true, giftKey: 'tay:g1' })], new Map());
     expect(ls[1]).toMatchObject({ giftKey: 'tay:g1', manualGift: true });
@@ -129,7 +129,7 @@ describe('NT-BH-087 C11 — trả hàng: quà tay trả kèm khi trả hết hà
   });
 });
 
-// [2026-12-04 02:20 PM Võ Hoàng] NGHIEM-THU — NT-BH-087 C7: quà tay gửi giá bảng giá chỉ để xem — không kiểm giá (đóng góp)
+// [2026-12-04 01:55 PM Võ Hoàng] NGHIEM-THU — NT-BH-087 C7: quà tay gửi giá bảng giá chỉ để xem — không kiểm giá (đóng góp)
 describe('NT-BH-087 C7 — giá của dòng quà tay không bị kiểm POS_PRICE_CHANGED', () => {
   it('quà tay giá bảng giá hay giá lệch đều không vào changed / noPrice', () => {
     const items = new Map([['BINH', { variant: 'normal', sendTax: true }]]);

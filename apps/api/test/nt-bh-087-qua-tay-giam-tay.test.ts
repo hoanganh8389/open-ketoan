@@ -237,7 +237,7 @@ describe.skipIf(!HAS)('NT-BH-087 — quà tay / giảm tay trên máy bán (máy
     expect(ok.json().data.refundTotal).toBe(450_000);
   });
 
-  // [2026-12-04 02:20 PM Võ Hoàng] NGHIEM-THU — NT-BH-087 C6: hạ quà chương trình Core (dòng quà có policyRef) có mạng — máy chủ nhận, không cần quyền (đóng góp)
+  // [2026-12-04 01:55 PM Võ Hoàng] NGHIEM-THU — NT-BH-087 C6: hạ quà chương trình Core (dòng quà có policyRef) có mạng — máy chủ nhận, không cần quyền (đóng góp)
   it('§3.7 C6: chương trình Core mua 1 tặng 2 BINH — thu ngân Minh hạ còn 1, hoặc về 0 (bỏ dòng quà), kèm lý do → nhận', async () => {
     const vnDate = (d: number) => new Date(Date.now() + 7 * 3600_000 + d * 86_400_000).toISOString().slice(0, 10);
     const cp = await call(ctx, 'POST', '/api/v1/sale-programs', { programKind: 'KM-CTY', validFrom: vnDate(-1), validTo: vnDate(30), code: 'CT087', name: 'Mua 1 tặng 2 bình', mode: 'gift',
