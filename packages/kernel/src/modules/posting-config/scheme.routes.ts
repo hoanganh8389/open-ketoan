@@ -1,14 +1,15 @@
 // @bizcity-layer K kernel/config
 // [2026-11-23 09:01 AM Johnny Chu - Chu Hoàng Anh] PHASE-040 — B10f (R-SIG-1, R-SIG-7): chữ ký kiến trúc — chủ dự án duyệt tệp framework do người đóng góp tạo
 // [2026-11-15 Nguyễn Văn Thủy] API Quy tắc hạch toán: đọc khung + tài khoản, đổi tài khoản trong phạm vi, mục đích xuất, xem thử bút toán (đóng góp)
+// [2026-12-04 11:33 AM Nguyễn Văn Thủy] HD — A3: mục đích MUA VÀO (direction purchase + vào kho / bước sau / bắt mã hàng / bắt khoản mục), gieo theo TT 99/2025; loại hàng chuẩn nhận mục đích mặc định (đóng góp)
 // [2026-11-25 11:30 PM Võ Hoàng] NT-BH-042 — C3/C4: đọc + đổi cặp Nợ / Có của lý do journal ở ACC41 (Chênh lệch két máy bán), kiểm TK chi tiết + phạm vi đầu số (đóng góp)
 /**
  * QUY TẮC HẠCH TOÁN (màn ACC41, docs/nghiep-vu/24-quy-tac-hach-toan.md, docs/api/17-quy-tac-hach-toan.md)
  *   GET  /api/v1/posting/scheme                 khung Nợ / Có từng nghiệp vụ + tài khoản đang dùng của mọi nguồn
  *   PUT  /api/v1/posting/scheme/accounts/:key   đổi tài khoản của quy tắc (chỉ tài khoản chi tiết, trong phạm vi)
  *   PUT  /api/v1/posting/scheme/reasons/:code   đổi cặp Nợ / Có của lý do journal có trên màn (REASON_KEYS; chưa có lý do → tạo)
- *   GET  /api/v1/posting/purposes               mục đích xuất
- *   PUT  /api/v1/posting/purposes/:code         thêm / sửa mục đích xuất (ngừng dùng bằng isActive=false, không xoá)
+ *   GET  /api/v1/posting/purposes               mục đích (mua vào + xuất / tăng kho)
+ *   PUT  /api/v1/posting/purposes/:code         thêm / sửa mục đích (ngừng dùng bằng isActive=false, không xoá)
  *   POST /api/v1/posting/scheme/preview         xem thử bút toán của một chứng từ (không lưu gì)
  */
 import type { FastifyInstance } from 'fastify';
@@ -20,7 +21,7 @@ import { authOf, requirePermission } from '@bizcity/platform/core/auth';
 import { ok } from '@bizcity/platform/core/http';
 import { Errors } from '@bizcity/platform/core/errors';
 import { defineAction, mountActions, type AnyActionDef } from '@bizcity/platform/core/actions';
-import { PURPOSE_RANGE, REASON_KEYS, RULE_KEYS, SCHEME, inRange } from './scheme.js';
+import { PURCHASE_RANGE, PURPOSE_RANGE, REASON_KEYS, RULE_KEYS, SCHEME, inRange } from './scheme.js';
 import { documentService } from '../documents/document.service.js';
 
 const tags = ['Quy tắc hạch toán'];
@@ -29,7 +30,24 @@ const tags = ['Quy tắc hạch toán'];
  * Mục đích xuất gốc — nạp mã còn thiếu khi mở màn (mã đã có, kể cả đã ngừng, giữ nguyên); tài khoản lấy ứng viên chi tiết đầu tiên có trong hệ thống tài khoản.
  * [2026-11-15 Nguyễn Văn Thủy] thêm NQUA / XQUA (quà NCC không hoá đơn, xuất quà tặng khách — phân hệ Mua hàng) để kế toán cài trước khi có phiếu quà (đóng góp)
  */
-const SEED_PURPOSES: { code: string; name: string; direction: 'increase' | 'decrease' | 'both'; account: string | string[] }[] = [
+type FollowUp = 'none' | 'tool' | 'fixed_asset' | 'prepaid';
+type SeedPurpose = {
+  code: string; name: string; direction: 'increase' | 'decrease' | 'both' | 'purchase';
+  /** Ứng viên tài khoản chi tiết (lấy cái đầu tiên có); null = mua vào có vào kho, tài khoản theo loại kho. */
+  account: string | string[] | null;
+  toStock?: boolean; followUp?: FollowUp; requireItem?: boolean; requireCost?: boolean;
+};
+const SEED_PURPOSES: SeedPurpose[] = [
+  // Mua vào (0201) — hàng mua về dùng vào việc gì (TT 99/2025/TT-BTC; TSCĐ theo TT 45/2013 sửa bởi TT 30/2025)
+  { code: 'MUA-HH', name: 'Hàng hoá để bán (nhập kho)', direction: 'purchase', account: null, toStock: true, requireItem: true },
+  { code: 'MUA-VT', name: 'Vật tư, bao bì (nhập kho)', direction: 'purchase', account: ['1532', '152'], toStock: true, requireItem: true },
+  { code: 'MUA-CCDC-KHO', name: 'Công cụ dụng cụ nhập kho', direction: 'purchase', account: ['1531', '153'], toStock: true, requireItem: true },
+  { code: 'MUA-CCDC', name: 'Công cụ dụng cụ dùng ngay (phân bổ dần)', direction: 'purchase', account: ['24218', '2421', '242'], followUp: 'tool' },
+  { code: 'MUA-TSCD', name: 'Tài sản cố định (từ 30 triệu, dùng trên 1 năm)', direction: 'purchase', account: ['2112', '2114', '2118', '211'], followUp: 'fixed_asset' },
+  { code: 'MUA-CPTT', name: 'Chi phí chờ phân bổ (thuê nhà, bảo hiểm trả trước…)', direction: 'purchase', account: ['24218', '242111', '2421', '242'], followUp: 'prepaid', requireCost: true },
+  { code: 'MUA-DV-BH', name: 'Dịch vụ, chi phí cho bán hàng', direction: 'purchase', account: ['64178', '6417'], requireCost: true },
+  { code: 'MUA-DV-QL', name: 'Dịch vụ, chi phí cho quản lý', direction: 'purchase', account: ['64278', '6427'], requireCost: true },
+  // Xuất / tăng kho không bán (0140)
   { code: 'NQUA', name: 'Nhận quà NCC (Mua hàng)', direction: 'increase', account: ['71153', '7118'] },
   { code: 'XQUA', name: 'Xuất quà tặng khách (Mua hàng)', direction: 'decrease', account: ['64184', '64188'] },
   { code: 'HUY', name: 'Hủy hàng hỏng, hết hạn', direction: 'decrease', account: '6328' },
@@ -43,14 +61,39 @@ const SEED_PURPOSES: { code: string; name: string; direction: 'increase' | 'decr
   { code: 'THUA-TN', name: 'Hàng thừa ghi thu nhập khác', direction: 'increase', account: '7118' },
 ];
 
+/** Loại hàng chuẩn (bizcity_seed_variant_kinds) → tính chất + mục đích gợi ý; cùng bảng với migration 0201 (cho đơn vị tạo sau 0201). */
+const TYPE_DEFAULTS: Record<string, { nature: 'goods' | 'service'; buy: string; issue: string | null }> = {
+  'HANG-BAN': { nature: 'goods', buy: 'MUA-HH', issue: null },
+  QUA: { nature: 'goods', buy: 'MUA-HH', issue: 'XQUA' },
+  'VAT-TU': { nature: 'goods', buy: 'MUA-VT', issue: 'DUNG-BH' },
+  'TRUNG-BAY': { nature: 'goods', buy: 'MUA-CCDC', issue: null },
+  CCDC: { nature: 'goods', buy: 'MUA-CCDC', issue: null },
+  'TAI-SAN': { nature: 'goods', buy: 'MUA-TSCD', issue: null },
+  'DICH-VU': { nature: 'service', buy: 'MUA-DV-BH', issue: null },
+};
+
 async function ensurePurposes(trx: Db, tenantId: string): Promise<void> {
+  // Loại hàng chuẩn chưa có tính chất (đơn vị tạo sau 0201) → điền mặc định; loại đã khai giữ nguyên.
+  const bare = await trx.selectFrom('item_classes').select('code').where('tenant_id', '=', tenantId).where('kind', '=', 'type').where('nature', 'is', null)
+    .where('code', 'in', Object.keys(TYPE_DEFAULTS)).execute();
+  for (const t of bare) {
+    const d = TYPE_DEFAULTS[t.code]!;
+    await trx.updateTable('item_classes').set({ nature: d.nature, purchase_purpose_code: d.buy, issue_purpose_code: d.issue })
+      .where('tenant_id', '=', tenantId).where('kind', '=', 'type').where('code', '=', t.code).where('nature', 'is', null).execute();
+  }
   const have = new Set((await trx.selectFrom('stock_purposes').select('code').where('tenant_id', '=', tenantId).execute()).map((r) => r.code));
   const missing = SEED_PURPOSES.filter((p) => !have.has(p.code));
   if (!missing.length) return;
-  const cands = (p: (typeof SEED_PURPOSES)[number]) => (Array.isArray(p.account) ? p.account : [p.account]);
-  const posting = new Set((await trx.selectFrom('accounts').select('code').where('tenant_id', '=', tenantId).where('is_posting', '=', true).where('is_active', '=', true)
-    .where('code', 'in', missing.flatMap(cands)).execute()).map((a) => a.code));
-  const rows = missing.flatMap((p) => { const acc = cands(p).find((c) => posting.has(c)); return acc ? [{ tenant_id: tenantId, code: p.code, name: p.name, direction: p.direction, account_code: acc, sort_order: SEED_PURPOSES.indexOf(p) + 1, updated_by: 'system' }] : []; });
+  const cands = (p: SeedPurpose) => (p.account === null ? [] : Array.isArray(p.account) ? p.account : [p.account]);
+  const all = missing.flatMap(cands);
+  const posting = new Set(all.length ? (await trx.selectFrom('accounts').select('code').where('tenant_id', '=', tenantId).where('is_posting', '=', true).where('is_active', '=', true)
+    .where('code', 'in', all).execute()).map((a) => a.code) : []);
+  const rows = missing.flatMap((p) => {
+    const acc = p.account === null ? null : cands(p).find((c) => posting.has(c));
+    if (acc === undefined) return [];
+    return [{ tenant_id: tenantId, code: p.code, name: p.name, direction: p.direction, account_code: acc, sort_order: SEED_PURPOSES.indexOf(p) + 1, updated_by: 'system',
+      to_stock: p.toStock ?? false, follow_up: p.followUp ?? 'none', require_item: p.requireItem ?? false, require_cost: p.requireCost ?? false }];
+  });
   if (rows.length) await trx.insertInto('stock_purposes').values(rows).onConflict((oc) => oc.columns(['tenant_id', 'code']).doNothing()).execute();
 }
 
@@ -83,10 +126,16 @@ async function assertReasonPair(trx: Db, tenantId: string, code: string, debit: 
 
 const purposeBody = z.object({
   name: z.string().trim().min(1).max(200),
-  direction: z.enum(['increase', 'decrease', 'both']).default('decrease'),
-  accountCode: z.string().trim().regex(/^[0-9]{3,20}$/),
+  direction: z.enum(['increase', 'decrease', 'both', 'purchase']).default('decrease'),
+  /** Trống chỉ được khi mua vào có vào kho (tài khoản kho theo loại kho). */
+  accountCode: z.string().trim().regex(/^[0-9]{3,20}$/).nullable().optional(),
   isActive: z.boolean().default(true),
   sortOrder: z.number().int().min(0).max(9999).optional(),
+  /** Cờ mua vào (chỉ chiều purchase; chiều khác bỏ qua). */
+  toStock: z.boolean().default(false),
+  followUp: z.enum(['none', 'tool', 'fixed_asset', 'prepaid']).default('none'),
+  requireItem: z.boolean().default(false),
+  requireCost: z.boolean().default(false),
 });
 
 export const schemeActions: AnyActionDef[] = [
@@ -144,7 +193,7 @@ export const schemeActions: AnyActionDef[] = [
     },
   }),
   defineAction({
-    id: 'core.stock-purpose.upsert', title: 'Thêm / sửa mục đích xuất', tags,
+    id: 'core.stock-purpose.upsert', title: 'Thêm / sửa mục đích (mua vào, xuất / tăng kho)', tags,
     permission: 'settings:write', effect: 'write', sideEffects: ['settings'], idempotency: 'natural',
     input: purposeBody.extend({ code: z.string().trim().toUpperCase().regex(/^[A-Z0-9][A-Z0-9_-]{0,31}$/) }),
     output: z.object({ code: z.string() }),
@@ -152,8 +201,16 @@ export const schemeActions: AnyActionDef[] = [
     evidence: { objectType: 'stock_purpose', objectId: (i) => i.code },
     handler: async (ctx, b) => {
       const trx = ctx.data.tx;
-      await assertAccount(trx, ctx.tenant.id, b.accountCode, PURPOSE_RANGE, `Mục đích ${b.code}`);
-      const values = { name: b.name, direction: b.direction, account_code: b.accountCode, is_active: b.isActive, updated_by: ctx.actor.id, updated_at: new Date(), ...(b.sortOrder !== undefined ? { sort_order: b.sortOrder } : {}) };
+      const buy = b.direction === 'purchase';
+      const account = b.accountCode || null;
+      if (!account && !(buy && b.toStock)) {
+        throw Errors.validation(`Mục đích ${b.code}: chọn tài khoản (chỉ mục đích mua vào có vào kho mới được để trống — lấy tài khoản kho theo loại kho)`,
+          { findings: [{ code: 'VALIDATION_ERROR', field: 'accountCode', title: 'Chọn tài khoản' }] });
+      }
+      if (account) await assertAccount(trx, ctx.tenant.id, account, buy ? PURCHASE_RANGE : PURPOSE_RANGE, `Mục đích ${b.code}`);
+      const flags = buy ? { to_stock: b.toStock, follow_up: b.followUp, require_item: b.requireItem, require_cost: b.requireCost }
+        : { to_stock: false, follow_up: 'none', require_item: false, require_cost: false };
+      const values = { name: b.name, direction: b.direction, account_code: account, is_active: b.isActive, ...flags, updated_by: ctx.actor.id, updated_at: new Date(), ...(b.sortOrder !== undefined ? { sort_order: b.sortOrder } : {}) };
       await trx.insertInto('stock_purposes').values({ tenant_id: ctx.tenant.id, code: b.code, ...values })
         .onConflict((oc) => oc.columns(['tenant_id', 'code']).doUpdateSet(values)).execute();
       return { code: b.code };
@@ -192,9 +249,12 @@ export async function schemeRoutes(app: FastifyInstance): Promise<void> {
           paymentMethods: methods.map((m) => ({ code: m.code, name: m.name, accountCode: m.account_code, accountName: name(m.account_code), bankAccountCode: m.bank_account_code, isReceivable: m.is_receivable, partnerCode: m.partner_code, status: status(m.account_code) })),
           warehouseTypes: whTypes.map((w) => ({ code: w.code, name: w.name, accountCode: w.account_prefix || null, accountName: name(w.account_prefix), owned: w.owned, canSell: w.can_sell, status: w.account_prefix ? status(w.account_prefix) : 'fallback' })),
           taxCodes: taxes.map((t) => ({ code: t.code, name: t.name, rate: Number(t.rate), direction: t.direction, accountCode: t.account_code, accountName: name(t.account_code), status: t.account_code ? status(t.account_code) : 'fallback' })),
-          purposes: purposes.map((p) => ({ code: p.code, name: p.name, direction: p.direction, accountCode: p.account_code, accountName: name(p.account_code), isActive: p.is_active, sortOrder: p.sort_order, status: status(p.account_code) })),
+          purposes: purposes.map((p) => ({ code: p.code, name: p.name, direction: p.direction, accountCode: p.account_code, accountName: name(p.account_code), isActive: p.is_active, sortOrder: p.sort_order,
+            toStock: p.to_stock, followUp: p.follow_up, requireItem: p.require_item, requireCost: p.require_cost,
+            status: !p.account_code && p.direction === 'purchase' && p.to_stock ? 'fallback' : status(p.account_code) })),
         },
         purposeRange: PURPOSE_RANGE,
+        purchaseRange: PURCHASE_RANGE,
         // Lý do journal có trên màn: chưa có mã / không phải journal → 'missing' ("Chưa khai tài khoản"); TK ngoài phạm vi → 'range'.
         reasons: Object.entries(REASON_KEYS).map(([code, k]) => {
           const r = reasons.find((x) => x.code === code);
@@ -210,12 +270,12 @@ export async function schemeRoutes(app: FastifyInstance): Promise<void> {
 
   r.get('/api/v1/posting/purposes', {
     preHandler: read,
-    schema: { tags, summary: 'Mục đích xuất (phiếu xuất kho không bán / điều chỉnh kho)' },
+    schema: { tags, summary: 'Mục đích: mua vào (purchase) + xuất / tăng kho không bán' },
     handler: async (req) => {
       const tenantId = authOf(req).tenantId;
       await db.transaction().execute((trx) => ensurePurposes(trx, tenantId));
       const rows = await db.selectFrom('stock_purposes').selectAll().where('tenant_id', '=', tenantId).orderBy('sort_order').orderBy('code').execute();
-      return ok(rows.map((p) => ({ code: p.code, name: p.name, direction: p.direction, accountCode: p.account_code, isActive: p.is_active })));
+      return ok(rows.map((p) => ({ code: p.code, name: p.name, direction: p.direction, accountCode: p.account_code, isActive: p.is_active, toStock: p.to_stock, followUp: p.follow_up, requireItem: p.require_item, requireCost: p.require_cost })));
     },
   });
 

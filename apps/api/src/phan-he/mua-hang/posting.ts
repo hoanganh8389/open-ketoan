@@ -48,7 +48,7 @@ async function ensureReason(trx: Db, tenantId: string, code: string, name: strin
 async function ensureGiftPurpose(trx: Db, tenantId: string, code: string, name: string, isIn: boolean, account: string) {
   const had = await trx.selectFrom('stock_purposes').select(['name', 'account_code', 'is_active']).where('tenant_id', '=', tenantId).where('code', '=', code).executeTakeFirst();
   if (had?.is_active) return;
-  if (had) { name = had.name; account = had.account_code; }
+  if (had) { name = had.name; account = had.account_code ?? account; }
   await ensureStockPurpose(trx, tenantId, 'mua-hang', 'module:mua-hang', { code, name, direction: isIn ? 'increase' : 'decrease', accountCode: account });
 }
 

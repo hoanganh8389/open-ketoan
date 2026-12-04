@@ -288,6 +288,11 @@ export async function saveProduct(trx: Db, tenantId: string, actor: string, sku:
     const ur = b.units ? unitRule(b.units) : null;
     if (ur) throw ruleError([ruleFinding(ur.code, ur.vars)]);
   }
+  // [2026-12-04 Nguyễn Văn Thủy] HD — mặt hàng MỚI không gửi "theo dõi mã định danh" → lấy mặc định của loại hàng (0201) (đóng góp)
+  if (!exists && b.trackIdentifier === undefined && b.typeCode) {
+    const t = await trx.selectFrom('item_classes').select('track_identifier').where('tenant_id', '=', tenantId).where('kind', '=', 'type').where('code', '=', b.typeCode).executeTakeFirst();
+    if (t?.track_identifier) b = { ...b, trackIdentifier: true };
+  }
   const now = new Date();
   const patch: Record<string, unknown> = { ...productPatch(b), updated_at: now, updated_by: opts.by || actor };
   // Đơn vị nhỏ nhất (tỉ lệ 1) là ĐVT của mặt hàng.

@@ -167,7 +167,9 @@ export async function productRoutes(app: FastifyInstance): Promise<void> {
       const n = new Map(counts.map((c) => [(c as Record<string, unknown>)[COLUMN[kind]] as string, Number(c.n)]));
       const rows = await db.selectFrom('item_classes').selectAll().where('tenant_id', '=', auth.tenantId).where('kind', '=', kind).orderBy('code').execute();
       return ok(rows.map((c) => ({ code: c.code, name: c.name, parentCode: c.parent_code, isActive: c.is_active, skuCode: c.sku_code, products: n.get(c.code) ?? 0,
-        createdBy: c.created_by, createdAt: c.created_at, updatedBy: c.updated_by, updatedAt: c.updated_at, fullName: c.full_name, note: c.note })));
+        createdBy: c.created_by, createdAt: c.created_at, updatedBy: c.updated_by, updatedAt: c.updated_at, fullName: c.full_name, note: c.note,
+        // [2026-12-04 Nguyễn Văn Thủy] HD — loại hàng: tính chất + mục đích gợi ý (0201); loại hàng không mang tài khoản (đóng góp)
+        ...(kind === 'type' ? { nature: c.nature, trackIdentifier: c.track_identifier, purchasePurposeCode: c.purchase_purpose_code, issuePurposeCode: c.issue_purpose_code } : {}) })));
     },
   });
 
@@ -398,7 +400,10 @@ export const productWriteActions: AnyActionDef[] = [
   defineAction({
     id: 'core.item-class.upsert', title: 'Thêm hoặc sửa nhãn / ngành / nhóm / loại hàng (?new=1: thêm mới, báo trùng mã)', tags,
     permission: 'catalog:write', effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
-    input: (z.object({ name: z.string().trim().min(1).max(255), parentCode: code.optional(), isActive: z.boolean().default(true), fullName: z.string().trim().max(500).optional(), note: z.string().max(2000).optional(), skuCode: z.string().trim().max(20).regex(/^[0-9A-Za-z]*$/, 'Mã SKU chỉ gồm chữ và số').optional() })).merge(z.object({ new: queryBool })).merge(z.object({ kind: z.enum(ITEM_CLASS_KINDS), code: z.string().trim().min(1).max(64) })), output: anyOut,
+    input: (z.object({ name: z.string().trim().min(1).max(255), parentCode: code.optional(), isActive: z.boolean().default(true), fullName: z.string().trim().max(500).optional(), note: z.string().max(2000).optional(), skuCode: z.string().trim().max(20).regex(/^[0-9A-Za-z]*$/, 'Mã SKU chỉ gồm chữ và số').optional(),
+      // Chỉ loại hàng (kind = type, 0201): tính chất, mặc định theo dõi mã định danh, mục đích mua vào / xuất gợi ý — kind khác bỏ qua.
+      nature: z.enum(['goods', 'service']).nullable().optional(), trackIdentifier: z.boolean().optional(),
+      purchasePurposeCode: z.string().trim().toUpperCase().max(32).nullable().optional(), issuePurposeCode: z.string().trim().toUpperCase().max(32).nullable().optional() })).merge(z.object({ new: queryBool })).merge(z.object({ kind: z.enum(ITEM_CLASS_KINDS), code: z.string().trim().min(1).max(64) })), output: anyOut,
     expose: { http: { method: 'PUT', path: '/api/v1/item-classes/:kind/:code', query: z.object({ new: queryBool }) }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'item_class', objectId: (i) => String(i.kind) },
     handler: async (ctx, input) => {
@@ -421,7 +426,27 @@ export const productWriteActions: AnyActionDef[] = [
         const up = new Map(all.map((x) => [x.code, x.parent_code]));
         for (let x: string | null | undefined = b.parentCode, n = 0; x && n < 50; x = up.get(x), n++) if (x === c) throw quyTac('GRP-BLOCK-005', { detail: `${LABEL[kind]} ${c} không chuyển vào nhóm con của chính nó (${b.parentCode})` });
       }
-      const old = await trx.selectFrom('item_classes').select(['name', 'parent_code', 'is_active', 'sku_code', 'full_name', 'note']).where('tenant_id', '=', auth.tenantId).where('kind', '=', kind).where('code', '=', c).executeTakeFirst();
+      const old = await trx.selectFrom('item_classes').select(['name', 'parent_code', 'is_active', 'sku_code', 'full_name', 'note', 'nature', 'track_identifier', 'purchase_purpose_code', 'issue_purpose_code']).where('tenant_id', '=', auth.tenantId).where('kind', '=', kind).where('code', '=', c).executeTakeFirst();
+      // [2026-12-04 Nguyễn Văn Thủy] HD — loại hàng: mục đích gợi ý phải có, đang dùng, đúng chiều (mua vào / xuất); báo đúng ô (đóng góp)
+      const typeVals: { nature?: string | null; track_identifier?: boolean; purchase_purpose_code?: string | null; issue_purpose_code?: string | null } = {};
+      if (kind === 'type') {
+        const pick = [b.purchasePurposeCode, b.issuePurposeCode].filter((x): x is string => Boolean(x));
+        const ps = pick.length ? await trx.selectFrom('stock_purposes').select(['code', 'direction', 'is_active']).where('tenant_id', '=', auth.tenantId).where('code', 'in', pick).execute() : [];
+        const findings: { code: string; field: string; title: string }[] = [];
+        if (b.purchasePurposeCode) {
+          const p = ps.find((x) => x.code === b.purchasePurposeCode);
+          if (!p || !p.is_active || p.direction !== 'purchase') findings.push({ code: 'VALIDATION_ERROR', field: 'purchasePurposeCode', title: `Mục đích mua vào ${b.purchasePurposeCode} không có, đã ngừng hoặc không phải mục đích mua vào` });
+        }
+        if (b.issuePurposeCode) {
+          const p = ps.find((x) => x.code === b.issuePurposeCode);
+          if (!p || !p.is_active || !['decrease', 'both'].includes(p.direction)) findings.push({ code: 'VALIDATION_ERROR', field: 'issuePurposeCode', title: `Mục đích xuất ${b.issuePurposeCode} không có, đã ngừng hoặc không dùng cho phiếu xuất` });
+        }
+        if (findings.length) throw Errors.validation(findings.map((f) => f.title).join('; '), { findings });
+        if (b.nature !== undefined) typeVals.nature = b.nature;
+        if (b.trackIdentifier !== undefined) typeVals.track_identifier = b.trackIdentifier;
+        if (b.purchasePurposeCode !== undefined) typeVals.purchase_purpose_code = b.purchasePurposeCode || null;
+        if (b.issuePurposeCode !== undefined) typeVals.issue_purpose_code = b.issuePurposeCode || null;
+      }
       // [2026-11-12 Nguyễn Văn Thủy] mã nhóm hàng (đoạn ghép vào mã hàng): đủ độ dài theo cấp, chữ hoặc số, cấp 1 không bắt đầu bằng 0 (đóng góp)
       if (kind === 'group') {
         const all = await trx.selectFrom('item_classes').select(['code', 'name', 'parent_code']).where('tenant_id', '=', auth.tenantId).where('kind', '=', 'group').execute();
@@ -473,7 +498,7 @@ export const productWriteActions: AnyActionDef[] = [
           if (dup) throw quyTac('GRP-BLOCK-006', { detail: `Mã nhóm hàng ${b.skuCode} đã dùng cho nhóm "${dup.name}" cùng cấp — chọn mã khác` }, 'conflict');
         }
       }
-      const values = { name: b.name, parent_code: b.parentCode || null, is_active: b.isActive, updated_at: new Date(), updated_by: auth.actorName || auth.actor, ...(b.skuCode !== undefined ? { sku_code: b.skuCode } : {}), ...(b.fullName !== undefined ? { full_name: b.fullName } : {}), ...(b.note !== undefined ? { note: b.note } : {}) };
+      const values = { name: b.name, parent_code: b.parentCode || null, is_active: b.isActive, updated_at: new Date(), updated_by: auth.actorName || auth.actor, ...(b.skuCode !== undefined ? { sku_code: b.skuCode } : {}), ...(b.fullName !== undefined ? { full_name: b.fullName } : {}), ...(b.note !== undefined ? { note: b.note } : {}), ...typeVals };
       // Lịch sử: thêm mới / từng ô đổi (trước → sau).
       const nameOf = async (x: string | null) => (x ? (await trx.selectFrom('item_classes').select('name').where('tenant_id', '=', auth.tenantId).where('kind', '=', kind).where('code', '=', x).executeTakeFirst())?.name ?? x : '(gốc)');
       const diff: string[] = [];
@@ -485,6 +510,11 @@ export const productWriteActions: AnyActionDef[] = [
         if ((old.parent_code ?? null) !== (b.parentCode || null)) diff.push(`Thuộc nhóm: ${await nameOf(old.parent_code)} → ${await nameOf(b.parentCode || null)}`);
         if (b.note !== undefined && (old.note ?? '') !== b.note) diff.push(`Ghi chú: ${old.note || '(trống)'} → ${b.note || '(trống)'}`);
         if (old.is_active !== b.isActive) diff.push(b.isActive ? 'Dùng lại' : 'Ngừng dùng');
+        const NATURE: Record<string, string> = { goods: 'Vật phẩm', service: 'Dịch vụ' };
+        if (typeVals.nature !== undefined && (old.nature ?? null) !== typeVals.nature) diff.push(`Tính chất: ${NATURE[old.nature ?? ''] ?? '(trống)'} → ${NATURE[typeVals.nature ?? ''] ?? '(trống)'}`);
+        if (typeVals.track_identifier !== undefined && old.track_identifier !== typeVals.track_identifier) diff.push(`Theo dõi lô / mã định danh: ${old.track_identifier ? 'có' : 'không'} → ${typeVals.track_identifier ? 'có' : 'không'}`);
+        if (typeVals.purchase_purpose_code !== undefined && (old.purchase_purpose_code ?? null) !== typeVals.purchase_purpose_code) diff.push(`Mục đích mua vào: ${old.purchase_purpose_code || '(trống)'} → ${typeVals.purchase_purpose_code || '(trống)'}`);
+        if (typeVals.issue_purpose_code !== undefined && (old.issue_purpose_code ?? null) !== typeVals.issue_purpose_code) diff.push(`Mục đích xuất: ${old.issue_purpose_code || '(trống)'} → ${typeVals.issue_purpose_code || '(trống)'}`);
       }
       await sameTx(trx, async (trx) => {
         await trx.insertInto('item_classes').values({ tenant_id: auth.tenantId, kind, code: c, ...values, created_by: auth.actorName || auth.actor, created_at: new Date() }).onConflict((oc) => oc.columns(['tenant_id', 'kind', 'code']).doUpdateSet(values)).execute();

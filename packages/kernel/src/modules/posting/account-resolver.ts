@@ -98,10 +98,14 @@ export class AccountResolver {
       this.missing.add(`Mục đích xuất ${code} chưa khai báo (hoặc đã ngừng dùng)`);
       return '';
     }
+    if (p.direction === 'purchase') {
+      this.missing.add(`Mục đích ${code} là mục đích mua vào, không dùng cho phiếu ${increase ? 'tăng' : 'giảm'} kho`);
+      return '';
+    }
     if (p.direction !== 'both' && p.direction !== (increase ? 'increase' : 'decrease')) {
       this.missing.add(`Mục đích ${code} dùng cho phiếu ${p.direction === 'increase' ? 'tăng' : 'giảm'} kho, không dùng cho phiếu ${increase ? 'tăng' : 'giảm'}`);
     }
-    return p.accountCode;
+    return p.accountCode ?? '';
   }
 
   taxCode(code: string): TaxCodeConfig {

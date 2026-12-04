@@ -777,6 +777,14 @@ export interface ItemClassesTable {
   full_name: Generated<string>;
   /** Ghi chú (0119). */
   note: Generated<string>;
+  /** Loại hàng: goods | service (0201). */
+  nature: string | null;
+  /** Loại hàng: mặt hàng mới mặc định theo dõi mã định danh (0201). */
+  track_identifier: Generated<boolean>;
+  /** Loại hàng: mục đích mua vào gợi ý (0201). */
+  purchase_purpose_code: string | null;
+  /** Loại hàng: mục đích xuất gợi ý (0201). */
+  issue_purpose_code: string | null;
 }
 
 /** Lịch sử thêm / sửa nhóm hàng (0116). */
@@ -812,13 +820,22 @@ export interface StockPurposesTable {
   tenant_id: string;
   code: string;
   name: string;
-  /** increase | decrease | both */
+  /** increase | decrease | both | purchase (mua vào, 0201) */
   direction: Generated<string>;
-  account_code: string;
+  /** Trống chỉ khi mua vào có vào kho = tài khoản kho theo loại kho (0201). */
+  account_code: string | null;
   is_active: Generated<boolean>;
   sort_order: Generated<number>;
   updated_by: Generated<string>;
   updated_at: TimestampDefault;
+  /** Mua vào có nhập kho (0201). */
+  to_stock: Generated<boolean>;
+  /** none | tool | fixed_asset | prepaid — bước sau khi ghi sổ mua (0201). */
+  follow_up: Generated<string>;
+  /** Dòng mua phải có mã hàng (0201). */
+  require_item: Generated<boolean>;
+  /** Dòng mua phải chọn khoản mục chi phí (0201). */
+  require_cost: Generated<boolean>;
 }
 
 
