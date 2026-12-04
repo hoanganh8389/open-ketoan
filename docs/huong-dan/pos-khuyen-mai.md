@@ -140,7 +140,7 @@ Chưa có ở thẻ này: ngân sách chương trình (đợt D), đánh dấu �
 ## Ngân sách và hạn mức số lượng (từ 04/12/2026, phiếu NT-BH-088)
 <!-- [2026-12-04 02:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-088: hướng dẫn ngân sách / hạn mức số lượng quà và hàng được giảm (đóng góp) -->
 
-Chọn một chương trình ở thẻ **Khuyến mại** → bấm **Hạn mức SL / ngân sách** (hoặc bấm dòng ở thẻ **Có hạn mức**, hoặc ô cùng tên ở bước Hạn mức của form):
+Chọn một chương trình ở thẻ **Khuyến mại** → bấm **Hạn mức SL / ngân sách** (hoặc bấm dòng ở thẻ **Có hạn mức**, hoặc khung **Hạn mức số lượng / ngân sách** trong form Thêm / Sửa — nhập mã chương trình trước):
 
 | Ô | Nghĩa |
 |---|---|
@@ -155,7 +155,7 @@ Chọn một chương trình ở thẻ **Khuyến mại** → bấm **Hạn mứ
 - **Trả cả đơn** trả lại số quà / hàng được giảm vào hạn mức (như lượt).
 - **Ngân sách chỉ cảnh báo**, vẫn bán: đã dùng = **Tổng chi phí** ở BH24 (tiền giảm + giá vốn quà). **Sắp hết** khi ≥ 80 %, **Vượt** khi > 100 %. Danh sách thẻ Khuyến mại có cột **% ngân sách** (xanh / vàng / đỏ); thẻ Kiểm soát có ô **Ngân sách sắp hết / vượt**, bấm dòng xem đã dùng theo từng cửa hàng. Máy bán không thấy ngân sách.
 - Thẻ Kiểm soát có ô **Hạn mức SL quà / hàng giảm sắp hết / đã hết** (≥ 80 %).
-- Phiếu bán BH10 đếm chung vào hạn mức số lượng nhưng chưa bị chặn lúc duyệt khi hết hạn mức (làm ở đợt sau).
+- Phiếu bán BH10 đếm chung vào hạn mức số lượng; phiếu vượt phần còn lại không duyệt được (báo chương trình, loại hạn mức, số còn lại) — giảm số quà / số hàng được giảm hoặc bỏ khuyến mại rồi duyệt lại.
 
 **Chọn cả chi nhánh**: ở ô cửa hàng áp dụng, chọn chi nhánh (nhóm theo cơ cấu tổ chức DM16) rồi bấm **Chọn cả chi nhánh** — tick mọi cửa hàng đang có của chi nhánh và lưu đúng danh sách đó (cửa hàng mở sau không tự vào). Thẻ Kiểm soát và Báo cáo khuyến mại có cột / lọc **Chi nhánh**.
 

@@ -15,6 +15,7 @@ import type { FastifyInstance } from 'fastify';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { runModuleMigrations } from '@bizcity/platform/db/module-db';
+import { dispatchOnce } from '@bizcity/platform/core/events';
 import { buildApp } from '../src/app.js';
 import { env } from '../src/config/env.js';
 import { syncBundled } from '../src/core/module-lifecycle.js';
@@ -24,7 +25,8 @@ import { call, setupTenant, type TestCtx } from './helpers.js';
 import { khaiGia, nhapTon } from './pos-nhap-ton.js';
 
 const POS = fileURLToPath(new URL('../../../modules/pos/', import.meta.url));
-const HAS = existsSync(path.join(POS, 'bizcity.module.json'));
+const PB = fileURLToPath(new URL('../../../modules/phieu-ban/', import.meta.url));
+const HAS = existsSync(path.join(POS, 'bizcity.module.json')) && existsSync(path.join(PB, 'bizcity.module.json'));
 const READS = ['bizcity_read.branches', 'bizcity_read.products', 'bizcity_read.tax_codes', 'bizcity_read.payment_methods', 'bizcity_read.partners',
   'bizcity_read.branch_prices', 'bizcity_read.stock_on_hand', 'bizcity_read.warehouses', 'bizcity_read.item_kinds',
   'bizcity_read.item_groups', 'bizcity_read.document_lots', 'bizcity_read.monthly_unit_costs'];
@@ -87,6 +89,7 @@ describe.skipIf(!HAS)('NT-BH-088 — ngân sách + hạn mức số lượng ch�
     ctx = await setupTenant();
     tenantId = String((await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id);
     await runModuleMigrations('pos', path.join(POS, 'migrations'), { reads: READS });
+    await runModuleMigrations('phieu-ban', path.join(PB, 'migrations'), { reads: READS });
     await db.transaction().execute(async (trx) => { await sql`SET LOCAL ROLE NONE`.execute(trx); await syncBundled('test:nt-bh-088', trx as never); });
     oldSecret = env.WP_SSO_SECRET;
     (env as { WP_SSO_SECRET: string }).WP_SSO_SECRET = SECRET;
@@ -99,7 +102,10 @@ describe.skipIf(!HAS)('NT-BH-088 — ngân sách + hạn mức số lượng ch�
     for (const sku of ['SUA', 'QUA']) expect((await call(ctx, 'PUT', `/api/v1/products/${sku}`, { taxOutCode: 'R08' })).status).toBe(200);
     for (const b of ['CN01', 'CN02']) await nhapTon(ctx, b, [['SUA', 100, 'Hộp'], ['QUA', 100, 'Cái']], '2026-10-01', `NHAP-088-${b}`);
     await khaiGia(tenantId, [['SUA', 'Hộp', 1_000_000], ['QUA', 'Cái', 100_000]]);
-    for (const key of ['KM88-NS', 'KM88-Q', 'KM88-S', 'KM88-D']) {
+    expect((await call(ctx, 'POST', '/api/v1/partners', { code: 'KH088', name: 'Đại lý Phú Thọ' })).status).toBeLessThan(300);
+    const modes = (await call(ctx, 'GET', '/api/v1/settings/posting-modes')).body.data;
+    expect((await call(ctx, 'PUT', '/api/v1/settings/posting-modes', { ...modes, sale: 'auto', sale_return: 'auto' })).status).toBe(200);
+    for (const key of ['KM88-NS', 'KM88-Q', 'KM88-S', 'KM88-D', 'KM88-PB']) {
       const p = await call(ctx, 'POST', '/api/v1/policies', {
         key, ruleContract: 'sale.promo.tiered@1', effectiveFrom: vnDate(-1), reason: `NT-BH-088 ${key}`,
         params: { priority: 0, exclusive: false, validFrom: vnDate(-1), validTo: vnDate(30), skus: ['SUA'], basis: 'qty', tiers: [{ min: 1, pct: 1 }] },
@@ -250,6 +256,33 @@ describe.skipIf(!HAS)('NT-BH-088 — ngân sách + hạn mức số lượng ch�
     const v = (await req('GET', '/promo/limits/log?key=KM88-NHAP')).json().data;
     expect(v.items[0].limits).toEqual({ budget: 300_000, gift: { total: 7 } });
     expect(v.log[0]).toMatchObject({ source: 'approve', note: 'Ngân sách: trống → 300.000đ; Tối đa SL quà tặng — tổng: trống → 7' });
+  });
+
+  it('BH10: phiếu bán vượt hạn mức số lượng → duyệt bị chặn PHIEU_BAN_PROMO_QUOTA { policyKey, kind, remaining }; vừa đủ → duyệt được, đếm chung', async () => {
+    await saveLimits('KM88-PB', { gift: { total: 3 } });
+    expect((await post(order([sua('l1'), qua('g1', 'KM88-PB')], 1_000_000))).statusCode).toBe(201);
+    const doc = async (giftQty: number) => {
+      const r = await app.inject({
+        method: 'POST', url: '/api/v1/m/phieu-ban/docs', headers: { authorization: `Bearer ${ctx.token}`, 'idempotency-key': `nt-bh-088-pb-${++k}-${Date.now()}` },
+        payload: {
+          docType: 'sale', docDate: TODAY, branchCode: 'CN01', partner: { code: 'KH088' }, payments: [], policyRefs: [refs.get('KM88-PB')!],
+          lines: [{ lineKey: 'L1', sku: 'SUA', qty: 1, unitPrice: 1_000_000 },
+            { lineKey: 'L2', sku: 'QUA', qty: giftQty, unitPrice: 0, isGift: true, policyRef: { key: 'KM88-PB', version: refs.get('KM88-PB')!.version, line: 'gift' } }],
+        } as never,
+      });
+      expect(r.statusCode, r.body).toBe(200);
+      return r.json().data.id as string;
+    };
+    const approve = (id: string) => app.inject({ method: 'POST', url: `/api/v1/m/phieu-ban/docs/${id}/approve`, payload: {} as never,
+      headers: { authorization: `Bearer ${ctx.token}`, 'idempotency-key': `nt-bh-088-pa-${++k}-${Date.now()}` } });
+    const big = await approve(await doc(3));
+    expect(big.statusCode, big.body).toBe(400);
+    expect(big.json().error.details).toMatchObject({ reason: 'PHIEU_BAN_PROMO_QUOTA', policyKey: 'KM88-PB', kind: 'gift', remaining: 2, items: [{ policyKey: 'KM88-PB', kind: 'gift', remaining: 2, need: 3 }] });
+    expect(big.json().error.message).toContain('KM88-PB — SL quà tặng còn 2, phiếu 3');
+    const ok = await approve(await doc(2));
+    expect(ok.statusCode, ok.body).toBe(200);
+    await dispatchOnce({ consumers: ['pos.promo-use-phieu-ban'], limit: 100 });
+    expect((await posLimits()).find((x) => x.policyKey === 'KM88-PB')!.gift.remaining).toBe(0);
   });
 
   it('quyền: sửa hạn mức cần settings:write; máy bán đọc /promo/limits bằng pos:sell', async () => {
