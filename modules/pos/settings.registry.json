@@ -213,6 +213,21 @@
       "affectsPosting": false
     },
     {
+      "key": "bizcity.pos.promo_expiry_days",
+      "class": "B",
+      "owner": "pos",
+      "scopes": ["tenant"],
+      "storage": "tenants.settings.pos.promo_expiry_days",
+      "schema": "số ngày 0–60: chương trình khuyến mại còn ≤ số ngày này đến ngày kết thúc thì BH18 thẻ Kiểm soát báo Sắp hết hạn (NT-BH-085 K5); 0 = chỉ báo chương trình kết thúc hôm nay",
+      "valueType": "integer[0..60]",
+      "default": "3",
+      "readBy": "modules/pos/api/promo-control.ts (BH18 thẻ Kiểm soát)",
+      "writeBy": "BH18 thẻ Kiểm soát (ô Báo sắp hết hạn trước … ngày) → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": false
+    },
+    {
       "key": "bizcity.pos.alert_thresholds",
       "class": "B",
       "owner": "pos",

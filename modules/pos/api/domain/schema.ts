@@ -105,6 +105,12 @@ export const orderDraftSchema = z.object({
   // [2026-11-30 09:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: đơn giao trả trước — người nhận, SĐT, địa chỉ, ghi chú, phí ship, hãng (đóng góp)
   /** Thông tin giao (đơn giao, trả trước đủ tiền). Phí ship > 0 → đơn có dòng dịch vụ phí ship (mã ở BH17) đúng bằng phí. */
   delivery: deliveryDraftSchema.optional(),
+  // [2026-12-04 10:55 AM Võ Hoàng] NGHIEM-THU — NT-BH-085 K7: quà chương trình cho và số thực tặng (thu ngân hạ quà) — chỉ để BH18 thẻ Kiểm soát
+  // báo tặng thiếu; không đổi tiền, không đổi khuyến mại, không kiểm với dòng quà (đóng góp)
+  /** Quà theo chương trình máy bán tính (`entitled`) và số thực tặng (`given`, hạ về 0 vẫn gửi) — mỗi chương trình × mã quà một dòng. */
+  giftEntitlements: z.array(z.object({
+    policyKey: z.string().trim().min(1).max(64), sku: z.string().trim().min(1).max(64), entitled: z.number().min(0), given: z.number().min(0),
+  })).max(200).optional(),
 }).passthrough();
 
 export type OrderDraft = z.infer<typeof orderDraftSchema>;
