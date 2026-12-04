@@ -30,18 +30,38 @@ const SHIP_FEE_SKU = 'bizcity.phieu_ban.ship_fee_sku';
 
 
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-025: hạn mức lượt khuyến mại dùng chung với máy bán (đóng góp)
-type QuotaState = { branch: string; items: { key: string; quota: number; used: number; left: number }[] };
+// [2026-12-04 03:41 PM Võ Hoàng] NGHIEM-THU — NT-BH-088: hạn mức số lượng quà / hàng được giảm (tổng + cửa hàng) chặn lúc duyệt phiếu bán như hạn mức lượt — hỏi cùng
+// action đọc pos.promo.quota (gửi dòng phiếu, module pos quy ĐVT nhỏ nhất theo bảng giá); vượt → PHIEU_BAN_PROMO_QUOTA { policyKey, kind, remaining } (đóng góp)
+export type LimitShort = { policyKey: string; kind: 'gift' | 'discountQty'; remaining: number; need: number };
+type QuotaState = { branch: string; items: { key: string; quota: number; used: number; left: number }[]; limits?: LimitShort[] };
+type PromoLine = { policyRef?: { key: string }; sku?: string; unit?: string; qty?: number; isGift?: boolean; discount?: number };
+
+/** Dòng phiếu có chương trình gửi module pos để đếm hạn mức số lượng: dòng quà và dòng được giảm (tiền giảm > 0). */
+export function limitLinesOf(lines: readonly PromoLine[]) {
+  return lines.filter((l) => l.policyRef?.key && l.sku && (l.qty ?? 0) > 0 && (l.isGift || (l.discount ?? 0) > 0))
+    .map((l) => ({ key: l.policyRef!.key, sku: l.sku!, unit: l.unit ?? '', qty: l.qty!, ...(l.isGift ? { isGift: true } : {}), ...(l.discount ? { discount: l.discount } : {}) }));
+}
+
+const LIMIT_LABEL = { gift: 'SL quà tặng', discountQty: 'SL hàng được giảm' } as const;
+/** Câu báo hết hạn mức số lượng ở phiếu bán: "KM-A — SL quà tặng còn 1, phiếu 2". */
+export function limitShortMessage(short: readonly LimitShort[], branch: string): string {
+  return `Chương trình khuyến mại hết hạn mức số lượng ở ${branch}: ${short.map((s) => `${s.policyKey} — ${LIMIT_LABEL[s.kind]} còn ${s.remaining.toLocaleString('vi-VN')}, phiếu ${s.need.toLocaleString('vi-VN')}`).join('; ')}`
+    + ' — giảm số quà / số hàng được giảm tới phần còn lại hoặc bỏ khuyến mại đó rồi duyệt lại';
+}
+
 /**
  * Phiếu bán có dòng mang chương trình khuyến mại: hỏi lượt còn ở cửa hàng qua action đọc `pos.promo.quota` của module pos (đếm chung
  * đơn máy bán + phiếu bán đã duyệt; bỏ lượt của chính phiếu này khi duyệt lại). Hết lượt → PHIEU_BAN_PROMO_QUOTA. Module pos chưa bật
  * (NOT_FOUND) → không có hạn mức, bỏ qua. Lượt của phiếu được module pos ghi khi nhận sự kiện phieu-ban.doc.recorded.
+ * NT-BH-088: kèm dòng phiếu → module pos trả chương trình vượt hạn mức số lượng → PHIEU_BAN_PROMO_QUOTA { policyKey, kind, remaining, items }.
  */
-async function checkPromoQuota(ctx: ActionContext, branch: string, lines: readonly { policyRef?: { key: string } }[], docId: string) {
+async function checkPromoQuota(ctx: ActionContext, branch: string, lines: readonly PromoLine[], docId: string) {
   const keys = [...new Set(lines.map((l) => l.policyRef?.key).filter((k): k is string => Boolean(k)))];
   if (!keys.length) return;
+  const limitLines = limitLinesOf(lines);
   let st: QuotaState;
   try {
-    st = await ctx.actions.call<QuotaState>('pos.promo.quota', { branch, keys: keys.join(','), exclude: docId });
+    st = await ctx.actions.call<QuotaState>('pos.promo.quota', { branch, keys: keys.join(','), exclude: docId, ...(limitLines.length ? { lines: JSON.stringify(limitLines) } : {}) });
   } catch (e) {
     if ((e as { code?: string }).code === 'NOT_FOUND') return;
     throw e;
@@ -50,6 +70,11 @@ async function checkPromoQuota(ctx: ActionContext, branch: string, lines: readon
   if (short.length) {
     throw Errors.validation(`Chương trình khuyến mại hết lượt ở ${branch}: ${short.map((s) => `${s.key} (đã dùng ${s.used}/${s.quota})`).join('; ')} — bỏ khuyến mại đó khỏi phiếu rồi duyệt lại`,
       { reason: 'PHIEU_BAN_PROMO_QUOTA', items: short });
+  }
+  const over = st.limits ?? [];
+  if (over.length) {
+    const first = over[0]!;
+    throw Errors.validation(limitShortMessage(over, branch), { reason: 'PHIEU_BAN_PROMO_QUOTA', policyKey: first.policyKey, kind: first.kind, remaining: first.remaining, items: over });
   }
 }
 
