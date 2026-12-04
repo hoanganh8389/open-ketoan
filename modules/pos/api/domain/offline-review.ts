@@ -8,6 +8,7 @@ import { allocate, roundMoney } from '@bizcity/module-sdk';
 import type { OrderDraft, OrderLineDraft } from './schema.js';
 import type { PriceIssue } from './price.js';
 import type { QuotaShort, PromoChannelIssue } from './promo.js';
+import { KIND_LABEL, type LimitShort } from './promo-limits.js';
 import type { StockShort } from './stock.js';
 import { loyaltyGiftIndex } from './order.js';
 // [2026-12-04 01:35 PM Võ Hoàng] NGHIEM-THU — NT-BH-087 C10: quà tay không cần căn cứ chương trình; lý do chờ duyệt mới MANUAL_PROMO_NO_RIGHT (đóng góp)
@@ -108,12 +109,16 @@ export function evaluateLines(lines: readonly OrderLineDraft[]) {
 }
 
 /** Lý do từ các nhánh "nhận đơn mất mạng, đánh dấu" đã có (giá, lượt, kênh, tồn). */
-export function flaggedReasons(f: { price: readonly PriceIssue[]; quota: readonly QuotaShort[]; channel: readonly PromoChannelIssue[]; stock: readonly StockShort[] }): OfflineReason[] {
+// [2026-12-04 02:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-088 (D8): vượt hạn mức số lượng lúc mất mạng — cùng lý do PROMO_QUOTA (đóng góp)
+export function flaggedReasons(f: { price: readonly PriceIssue[]; quota: readonly QuotaShort[]; channel: readonly PromoChannelIssue[]; stock: readonly StockShort[]; limits?: readonly LimitShort[] }): OfflineReason[] {
   const out: OfflineReason[] = [];
   if (f.price.length) {
     out.push(why('PRICE_MISMATCH', `Giá trên đơn khác bảng giá hiện hành / chưa có giá: ${f.price.map((p) => `${p.sku} (${p.unit}) ${vnd(p.clientPrice)}${p.price === null ? ', chưa có giá' : ` → ${vnd(p.price)}`}`).join('; ')}`, f.price));
   }
   if (f.quota.length) out.push(why('PROMO_QUOTA', `Vượt hạn mức lượt khuyến mại: ${f.quota.map((q) => `${q.key} (đã dùng ${q.used}/${q.quota})`).join('; ')}`, f.quota));
+  if (f.limits?.length) {
+    out.push(why('PROMO_QUOTA', `Vượt hạn mức số lượng khuyến mại: ${f.limits.map((q) => `${q.policyKey} — ${KIND_LABEL[q.kind]} còn ${q.remaining}, đơn ${q.need}`).join('; ')}`, f.limits));
+  }
   if (f.channel.length) out.push(why('PROMO_CHANNEL', `Khuyến mại không áp cho kênh của đơn: ${f.channel.map((c) => `${c.key} (${c.why})`).join('; ')}`, f.channel));
   if (f.stock.length) out.push(why('STOCK_SHORT', `Bán quá tồn: ${f.stock.map((s) => `${s.sku} cần ${s.need}, tồn ${Math.max(s.have, 0)}`).join('; ')}`, f.stock));
   return out;

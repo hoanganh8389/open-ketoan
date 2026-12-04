@@ -18,6 +18,9 @@ import { costLookup } from './domain/promo-cost.js';
 import { costRows } from './promo-cost.js';
 import type { Tx } from './promo.js';
 import { todayVn } from './read.js';
+// [2026-12-04 02:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-088 (D3, D5, D9): hạn mức số lượng sắp hết / đã hết, ngân sách sắp hết / vượt (đã dùng = BH24, chỉ người có pos:report), cột chi nhánh (đóng góp)
+import { LIMIT_KINDS, LIMIT_EACH, LIMIT_TOTAL, hasQtyLimit, maxOf, qtyLevel, unitOf, type BranchGroup, type BudgetLevel, type LimitKind } from './domain/promo-limits.js';
+import { branchGroupsOf, budgetUsage, budgetsOf, limitRowsOf, usedByShop } from './promo-limits.js';
 
 export const PROMO_EXPIRY_KEY = 'bizcity.pos.promo_expiry_days';
 
@@ -48,7 +51,11 @@ type OrderRow = { order_id: string; code: string; branch_code: string; business_
 export type ManualGiftView = ManualGiftRow & { unitCost?: number | null; costAmount?: number | null; costMonth?: string | null; provisional?: boolean };
 
 export type PolicyRow = { key: string; name: string; from: string; to: string | null; branches: string[]; orders: number; daysLeft: number | null };
-export type QuotaRow = { key: string; name: string; branch: string; quota: number; used: number; level: QuotaLevel };
+export type QuotaRow = { key: string; name: string; branch: string; quota: number; used: number; level: QuotaLevel; unit?: string };
+/** NT-BH-088: hạn mức số lượng sắp hết / đã hết — `branch` '' = mức tổng cả chương trình. */
+export type LimitCtlRow = { key: string; name: string; kind: LimitKind; branch: string; unit: string; max: number; used: number; level: QuotaLevel };
+/** NT-BH-088: ngân sách của chương trình (chỉ người được xem giá vốn) — đã dùng theo từng cửa hàng. */
+export type BudgetRow = { key: string; name: string; budget: number; used: number; pct: number | null; level: BudgetLevel | null; shops: { branch: string; unit: string; used: number }[] };
 export type ControlResult = {
   summary: {
     running: number; unused: number; expiring: number; expired: number;
@@ -56,10 +63,14 @@ export type ControlResult = {
     manualLines: number; manualAmount: number; giftShortOrders: number; findings: number; offlinePending: number; quotaNear: number; quotaOut: number;
     /** NT-BH-087: số dòng quà tay, tổng giá bán quà tay. */
     manualGiftLines: number; manualGiftValue: number;
+    /** NT-BH-088: hạn mức số lượng sắp hết / đã hết; ngân sách sắp hết / vượt (0 khi không được xem). */
+    limitNear: number; limitOut: number; budgetNear: number; budgetOver: number;
   };
   running: PolicyRow[]; unused: PolicyRow[]; expiring: PolicyRow[]; expired: PolicyRow[];
   quotas: QuotaRow[]; findings: Finding[]; manual: ManualDiscountRow[]; manualGifts: ManualGiftView[];
   expiryDays: number;
+  /** NT-BH-088: hạn mức số lượng, ngân sách (rỗng khi không được xem), nhóm cửa hàng theo chi nhánh (lọc chi nhánh). */
+  limits: LimitCtlRow[]; budgets: BudgetRow[]; groups: BranchGroup[];
 };
 
 export async function promoControl(ctx: ActionContext, f: ControlFilter, opts: { canCost?: boolean } = {}): Promise<ControlResult> {
@@ -92,7 +103,11 @@ export async function promoControl(ctx: ActionContext, f: ControlFilter, opts: {
          AND EXISTS (SELECT 1 FROM jsonb_array_elements(reasons) r WHERE r->>'reason' LIKE 'PROMO%')`.execute(tx)).rows[0]!.n;
     const names = new Map((await sql<{ policy_key: string; reason: string | null }>`
       SELECT DISTINCT ON (policy_key) policy_key, reason FROM mod_pos.promo_drafts ORDER BY policy_key, updated_at DESC`.execute(tx)).rows.map((r) => [r.policy_key, r.reason ?? '']));
-    return { orders, usedKeys, quotaRows, used, offline: Number(offline), names };
+    // NT-BH-088: hạn mức số lượng / ngân sách (mọi kỳ, như hạn mức lượt) + nhóm chi nhánh.
+    const limitRows = await limitRowsOf(tx);
+    const limitUsed = await usedByShop(tx, [...limitRows.keys()]);
+    const groups = await branchGroupsOf(tx);
+    return { orders, usedKeys, quotaRows, used, offline: Number(offline), names, limitRows, limitUsed, groups };
   });
 
   const nameOf = (key: string, p?: CtlPolicy) => p?.name || data?.names.get(key) || '';
@@ -180,6 +195,47 @@ export async function promoControl(ctx: ActionContext, f: ControlFilter, opts: {
     quotas.sort((a, b) => (a.level === b.level ? a.key.localeCompare(b.key) || a.branch.localeCompare(b.branch) : a.level === 'out' ? -1 : 1));
   }
 
+  // ── NT-BH-088: hạn mức số lượng (tổng + từng cửa hàng) sắp hết ≥ 80 % / đã hết; ngân sách sắp hết ≥ 80 % / vượt > 100 % ─────────────
+  const groups = data?.groups ?? [];
+  const unit = unitOf(groups);
+  for (const q of quotas) q.unit = unit(q.branch);
+  const limits: LimitCtlRow[] = [];
+  if (data) {
+    for (const [key, rows] of data.limitRows) {
+      if (!hasQtyLimit(rows)) continue;
+      const p = nowList.get(key);
+      if (p && !inScope(p, branches)) continue;
+      const used = data.limitUsed.filter((u) => u.key === key);
+      const shops = new Set<string>([
+        ...rows.map((r) => r.branch).filter((b) => b !== LIMIT_TOTAL && b !== LIMIT_EACH), ...used.map((u) => u.branch),
+        ...(rows.some((r) => r.branch === LIMIT_EACH) && p ? p.branchCodes : []),
+      ]);
+      for (const kind of LIMIT_KINDS) {
+        const total = rows.find((r) => r.branch === LIMIT_TOTAL)?.[kind === 'gift' ? 'giftMax' : 'discountQtyMax'] ?? null;
+        if (total !== null) {
+          const n = Number(used.reduce((t, u) => t + u[kind], 0).toFixed(4));
+          const level = qtyLevel(n, total);
+          if (level) limits.push({ key, name: nameOf(key, p), kind, branch: '', unit: '', max: total, used: n, level });
+        }
+        for (const b of shops) {
+          if (branches.length && !branches.includes(b)) continue;
+          const max = maxOf(rows, b, kind).shop;
+          if (max === null) continue;
+          const n = Number((used.find((u) => u.branch === b)?.[kind] ?? 0).toFixed(4));
+          const level = qtyLevel(n, max);
+          if (level) limits.push({ key, name: nameOf(key, p), kind, branch: b, unit: unit(b), max, used: n, level });
+        }
+      }
+    }
+    limits.sort((a, b) => (a.level === b.level ? a.key.localeCompare(b.key) || a.branch.localeCompare(b.branch) || a.kind.localeCompare(b.kind) : a.level === 'out' ? -1 : 1));
+  }
+  // Ngân sách là số liệu chi phí: chỉ người được xem giá vốn (canCost, như bảng Quà tay); cả chương trình, không lọc theo cửa hàng (D1).
+  const budgets: BudgetRow[] = data && canCost
+    ? (await budgetUsage(ctx, budgetsOf(data.limitRows))).filter((b) => { const p = nowList.get(b.key); return !p || inScope(p, branches); })
+      .map((b) => ({ ...b, name: nameOf(b.key, nowList.get(b.key)), shops: b.shops.map((s) => ({ ...s, unit: unit(s.branch) })) }))
+      .sort((a, b) => (b.pct ?? 0) - (a.pct ?? 0) || a.key.localeCompare(b.key))
+    : [];
+
   const round = (n: number) => roundMoney(n);
   const qty4 = (n: number) => Number(n.toFixed(4));
   return {
@@ -191,8 +247,10 @@ export async function promoControl(ctx: ActionContext, f: ControlFilter, opts: {
       offlinePending: data?.offline ?? 0,
       quotaNear: quotas.filter((q) => q.level === 'near').length, quotaOut: quotas.filter((q) => q.level === 'out').length,
       manualGiftLines: mgifts.length, manualGiftValue: round(mgifts.reduce((t, g) => t + g.saleValue, 0)),
+      limitNear: limits.filter((x) => x.level === 'near').length, limitOut: limits.filter((x) => x.level === 'out').length,
+      budgetNear: budgets.filter((b) => b.level === 'near').length, budgetOver: budgets.filter((b) => b.level === 'over').length,
     },
-    running, unused, expiring, expired, quotas, findings, manual, manualGifts: mgifts, expiryDays,
+    running, unused, expiring, expired, quotas, findings, manual, manualGifts: mgifts, expiryDays, limits, budgets, groups,
   };
 }
 

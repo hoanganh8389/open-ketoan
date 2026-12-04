@@ -14,6 +14,9 @@ import { todayVn } from './read.js';
 // [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067: điều kiện kênh của khuyến mại — kiểm lại khi nhận đơn, kiểm trùng theo kênh (đóng góp)
 import { channelCondOf, channelMismatch, type ChannelCond, type PromoChannelIssue } from './domain/promo.js';
 import { listChannels } from './channels.js';
+// [2026-12-04 02:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-088: hạn mức số lượng / ngân sách đặt lúc duyệt; lượt dùng ghi số lượng quy ĐVT nhỏ nhất; báo cáo hạn mức có cột chi nhánh (đóng góp)
+import { branchGroupsOf, limitState, saveLimits } from './promo-limits.js';
+import { unitOf } from './domain/promo-limits.js';
 
 export type Tx = Parameters<Parameters<ActionContext['data']['module']>[0]>[0];
 
@@ -157,6 +160,9 @@ export async function approveDraft(tx: Tx, ctx: ActionContext, id: string, note?
     await sql`INSERT INTO mod_pos.promo_quotas (tenant_id, policy_key, branch_code, quota, draft_id)
       VALUES (${ctx.tenant.id}, ${r.policy_key}, ${q.branch}, ${q.quota}, ${id}::uuid)`.execute(tx);
   }
+  // NT-BH-088 (D7): bản nháp mang hạn mức số lượng / ngân sách → ghi vào promo_limits (đổi thì có nhật ký); nháp không mang → giữ mức đang có
+  // (mức sửa ngay ở BH18 không bị bản sửa chương trình ghi đè).
+  if (r.quota?.limits) await saveLimits(tx, ctx, r.policy_key, r.quota.limits, { source: 'approve', draftId: id, keepBudget: true });
   await log(tx, ctx, r.policy_key, 'approve', id, note);
   return toDraft(await getRow(tx, id));
 }
@@ -283,10 +289,14 @@ export { quotaMessage };
 /** Ghi lượt dùng (mỗi đơn × chương trình một dòng; ghi lại = cập nhật, bỏ trả lượt). */
 export async function recordUses(tx: Tx, tenantId: string | number, u: { source: 'pos' | 'phieu-ban'; refId: string; refCode: string; branch: string; date: string; uses: PromoUse[]; offlineOver?: string[]; customer?: string | null }) {
   for (const x of u.uses) {
-    await sql`INSERT INTO mod_pos.promo_uses (tenant_id, policy_key, branch_code, source, ref_id, ref_code, business_date, discount, gift_qty, offline_over, customer_ref)
-      VALUES (${tenantId}, ${x.key}, ${u.branch}, ${u.source}, ${u.refId}, ${u.refCode}, ${u.date}, ${x.discount}, ${x.giftQty}, ${(u.offlineOver ?? []).includes(x.key)}, ${u.customer || null})
+    // NT-BH-088: số quà / hàng được giảm quy ĐVT nhỏ nhất; offlineOver gồm cả chương trình vượt hạn mức số lượng lúc mất mạng.
+    await sql`INSERT INTO mod_pos.promo_uses (tenant_id, policy_key, branch_code, source, ref_id, ref_code, business_date, discount, gift_qty, offline_over, customer_ref,
+        gift_base_qty, discount_qty)
+      VALUES (${tenantId}, ${x.key}, ${u.branch}, ${u.source}, ${u.refId}, ${u.refCode}, ${u.date}, ${x.discount}, ${x.giftQty}, ${(u.offlineOver ?? []).includes(x.key)}, ${u.customer || null},
+        ${x.giftBaseQty ?? 0}, ${x.discountQty ?? 0})
       ON CONFLICT (tenant_id, source, ref_id, policy_key) DO UPDATE SET branch_code = EXCLUDED.branch_code, ref_code = EXCLUDED.ref_code, customer_ref = EXCLUDED.customer_ref,
-        business_date = EXCLUDED.business_date, discount = EXCLUDED.discount, gift_qty = EXCLUDED.gift_qty, released_at = NULL, release_reason = NULL`.execute(tx);
+        business_date = EXCLUDED.business_date, discount = EXCLUDED.discount, gift_qty = EXCLUDED.gift_qty, gift_base_qty = EXCLUDED.gift_base_qty,
+        discount_qty = EXCLUDED.discount_qty, released_at = NULL, release_reason = NULL`.execute(tx);
   }
 }
 
@@ -305,13 +315,24 @@ export async function restoreReturnedUses(tx: Tx, source: 'pos' | 'phieu-ban', r
 
 // ── Báo cáo ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 /** Theo chương trình × cửa hàng × kỳ: số đơn áp, đơn đã trả lượt, tiền giảm, số quà (đơn còn tính); lượt đang dùng / hạn mức (mọi kỳ). */
-export async function promoReport(tx: Tx, f: { from: string; to: string; branches: string[]; key?: string }) {
-  const rows = (await sql<{ policy_key: string; branch_code: string; orders: string; released: string; discount: string | null; gifts: string | null; offline: string }>`
+// [2026-12-04 02:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-088: thêm SL quà / SL hàng được giảm (ĐVT nhỏ nhất) trong kỳ, hạn mức số lượng còn lại của
+// cửa hàng (mọi kỳ), cột / lọc chi nhánh (đơn vị cấp trên theo cơ cấu tổ chức DM16 — D9) (đóng góp)
+export async function promoReport(tx: Tx, f: { from: string; to: string; branches: string[]; key?: string; unit?: string }) {
+  const groups = await branchGroupsOf(tx);
+  const unit = unitOf(groups);
+  let branches = f.branches;
+  if (f.unit) {
+    const shops = groups.find((g) => g.code === f.unit)?.shops.map((x) => x.code) ?? [];
+    branches = branches.length ? branches.filter((b) => shops.includes(b)) : shops;
+    if (!branches.length) return [];
+  }
+  const rows = (await sql<{ policy_key: string; branch_code: string; orders: string; released: string; discount: string | null; gifts: string | null; gift_base: string | null; dq: string | null; offline: string }>`
     SELECT policy_key, branch_code, count(*) FILTER (WHERE released_at IS NULL) AS orders, count(*) FILTER (WHERE released_at IS NOT NULL) AS released,
            sum(discount) FILTER (WHERE released_at IS NULL) AS discount, sum(gift_qty) FILTER (WHERE released_at IS NULL) AS gifts,
+           sum(gift_base_qty) FILTER (WHERE released_at IS NULL) AS gift_base, sum(discount_qty) FILTER (WHERE released_at IS NULL) AS dq,
            count(*) FILTER (WHERE offline_over) AS offline
       FROM mod_pos.promo_uses
-     WHERE business_date BETWEEN ${f.from} AND ${f.to} ${f.branches.length ? sql`AND branch_code IN (${sql.join(f.branches)})` : sql``}
+     WHERE business_date BETWEEN ${f.from} AND ${f.to} ${branches.length ? sql`AND branch_code IN (${sql.join(branches)})` : sql``}
        ${f.key ? sql`AND policy_key ILIKE ${`%${f.key.trim()}%`}` : sql``}
      GROUP BY policy_key, branch_code ORDER BY policy_key, branch_code`.execute(tx)).rows;
   const names = new Map((await sql<{ policy_key: string; reason: string | null }>`
@@ -321,9 +342,17 @@ export async function promoReport(tx: Tx, f: { from: string; to: string; branche
     const st = (await quotaState(tx, r.branch_code, [r.policy_key]))[0];
     const usedAll = st?.used ?? Number((await sql<{ n: string }>`SELECT count(*) AS n FROM mod_pos.promo_uses
       WHERE policy_key = ${r.policy_key} AND branch_code = ${r.branch_code} AND released_at IS NULL`.execute(tx)).rows[0]!.n);
+    const lim = (await limitState(tx, r.branch_code, [r.policy_key]))[0];
+    const kind = (k: 'gift' | 'discountQty') => {
+      const x = lim?.[k];
+      return x && (x.max.total !== null || x.max.shop !== null)
+        ? { total: x.max.total, shop: x.max.shop, usedTotal: x.usedTotal, usedShop: x.usedShop, remaining: x.remaining } : null;
+    };
     out.push({
-      key: r.policy_key, name: names.get(r.policy_key) ?? '', branchCode: r.branch_code, orders: Number(r.orders), released: Number(r.released),
-      discount: Number(r.discount ?? 0), gifts: Number(r.gifts ?? 0), offlineOver: Number(r.offline), used: usedAll, quota: st?.quota ?? null, left: st ? st.left : null,
+      key: r.policy_key, name: names.get(r.policy_key) ?? '', branchCode: r.branch_code, unit: unit(r.branch_code), orders: Number(r.orders), released: Number(r.released),
+      discount: Number(r.discount ?? 0), gifts: Number(r.gifts ?? 0), giftBaseQty: Number(r.gift_base ?? 0), discountQty: Number(r.dq ?? 0),
+      offlineOver: Number(r.offline), used: usedAll, quota: st?.quota ?? null, left: st ? st.left : null,
+      giftLimit: kind('gift'), discountQtyLimit: kind('discountQty'),
     });
   }
   return out;
