@@ -58,19 +58,26 @@ Bảng theo ngày hoá đơn: Số HĐ đã về phần mềm · Hợp lệ · K
 (cầu nối báo) — kèm tình trạng từng cầu nối. Số "tổng HĐ trên cơ quan thuế / chưa tải được" lấy theo cầu nối báo về (heartbeat
 `counts.notDownloaded`), không bịa theo ngày khi cầu nối chưa báo.
 
-### D. Lập chứng từ từ hoá đơn (một nút)
-Menu `Lập chứng từ ▾`:
-| Mục | Ra | Định khoản mặc định |
-|---|---|---|
-| Lập chứng từ mua hàng (nhập kho) | MH11 phiếu nhập (đã có) | Nợ 156 / Có 331, thuế Nợ 1331 |
-| Lập chứng từ mua dịch vụ | Chứng từ nghiệp vụ khác điền sẵn | Nợ TK chi phí (mặc định theo tuỳ chọn, vd 6422) / Có 331; thuế Nợ 1331 |
-| Lập phiếu chi tiền mặt | Phiếu chi điền sẵn | Nợ TK chi phí / Có 1111 + thuế |
-| Lập uỷ nhiệm chi | Báo nợ điền sẵn | Nợ TK chi phí / Có 1121 + thuế |
-| Đánh dấu đã hạch toán / Bỏ đánh dấu | ghi `data.hachToan` | — (HĐ đã hạch toán ở nơi khác) |
+### D. Lập chứng từ từ hoá đơn theo MỤC ĐÍCH (một nút, một hộp) — làm lại 04/12/2026
+Nút **Lập chứng từ** → hộp nhỏ. Mục đích chọn **một lần trên phiếu**, mọi dòng theo phiếu (không chọn theo dòng).
 
-Điền sẵn: NCC (theo MST), diễn giải theo mẫu (`<Tên dịch vụ> của <NCC> theo hoá đơn số <số>`), từng dòng (hoặc gộp tổng theo
-tuỳ chọn), thuế suất → mã thuế, tiền thuế, số / ký hiệu / mẫu / ngày hoá đơn, tên + MST người bán (vào bảng kê thuế đầu vào).
-Hoá đơn bị thay thế / bị huỷ: chặn, chỉ ra hoá đơn thay thế. Hoá đơn thay thế: diễn giải ghi thêm "thay thế cho hoá đơn số …".
+| Ô | Điền sẵn |
+|---|---|
+| Mục đích | lần trước của NCC → hoá đơn mua hàng: Hàng hóa; mua dịch vụ: Chi phí quản lý doanh nghiệp |
+| Ngày hạch toán | ngày hoá đơn |
+| Chi nhánh | chi nhánh đang làm việc → chi nhánh mang MST người mua (cấp cao nhất) → lần trước |
+| Kho nhập (mục đích nhập kho) | kho lần trước của chi nhánh → kho mặc định |
+| Khoản mục chi phí, Bộ phận (mục đích không nhập kho) | khoản mục lần trước của mục đích; bộ phận mặc định của chi nhánh |
+
+Dưới cùng là bảng bút toán (Nợ / Có / số tiền). Bấm **Ghi**:
+- Mục đích nhập kho → phiếu nhập mua MH11 (nháp, duyệt ở MH11 để ghi sổ): Nợ TK theo loại kho của kho nhập, 1331 / Có TK phải trả.
+  Dòng chưa nhận diện mã: chặn, nút **Chọn mã hàng**.
+- Mục đích không nhập kho → chứng từ nghiệp vụ khác ghi sổ ngay: Nợ TK của mục đích, 1331 / Có TK phải trả (ACC41, ví dụ 3312);
+  dòng mang khoản mục, bộ phận, số / ký hiệu / ngày hoá đơn, MST người bán (bảng kê thuế đầu vào).
+- Mục đích CCDC / TSCĐ / chi phí chờ phân bổ: sau khi ghi có nút sang Ghi tăng CCDC / TSCĐ / Phân bổ chi phí.
+
+Bỏ khỏi MH22: lập phiếu chi, uỷ nhiệm chi, đổi loại hoá đơn (thanh toán lập ở Tiền mặt / Tiền gửi). Menu ▾ còn: Sửa hoá đơn / chọn
+mã hàng · Đánh dấu đã hạch toán. Hoá đơn bị thay thế / huỷ: chặn như cũ.
 
 **Nhận "Đã lập"**: hoá đơn có phiếu nhập cùng số (như cũ) HOẶC có chứng từ (nghiệp vụ khác / phiếu chi / UNC) mà dòng ghi đúng
 số hoá đơn + MST người bán (hoặc cùng NCC) HOẶC đánh dấu đã hạch toán. Cột "Chứng từ hạch toán" liệt kê mọi chứng từ đó.
@@ -78,14 +85,12 @@ số hoá đơn + MST người bán (hoặc cùng NCC) HOẶC đánh dấu đã 
 **Phân loại Mua hàng / Mua dịch vụ** tự suy: có dòng đã nhận diện ra mặt hàng (kho) → Mua hàng; không có dòng nào nhận diện
 và NCC chưa từng có phiếu nhập → Mua dịch vụ; người dùng đổi được (lưu `data.phanLoai`).
 
-### E. Tuỳ chọn lập chứng từ (hộp, lưu theo đơn vị)
+### E. Tuỳ chọn lập chứng từ (Thiết lập ▾, lưu theo đơn vị)
 - Tên dòng: theo tên hàng trên hoá đơn / theo danh mục.
-- Lập hàng loạt: gộp các hoá đơn vào 1 chứng từ / mỗi hoá đơn 1 chứng từ; hạch toán tổng tiền hàng / từng dòng.
+- Hạch toán từng dòng / tổng tiền hàng; mỗi hoá đơn 1 chứng từ / gộp.
 - Thuế GTGT: được khấu trừ (1331) / tính vào chi phí.
-- TK chi phí mặc định cho mua dịch vụ (6422), TK công nợ (331).
-- Thanh toán mặc định: chưa thanh toán / tiền mặt / chuyển khoản.
-- Mẫu diễn giải (chèn thẻ [Tên dịch vụ] [Tên NCC] [Số hoá đơn] [Ngày hoá đơn]).
-- [x] Hỏi lại mỗi khi lập chứng từ.
+- Mẫu diễn giải (thẻ [Tên dịch vụ] [Tên NCC] [Số hoá đơn] [Ngày hoá đơn]).
+- 04/12/2026 bỏ: TK chi phí / TK công nợ mặc định (TK theo mục đích + ACC41), phương thức thanh toán, "Hỏi lại mỗi khi lập".
 
 ### F. Chi phí trả trước từ hoá đơn
 Chứng từ mua dịch vụ hạch toán Nợ 242 → sau khi ghi gợi ý "Tạo chi phí trả trước" mở ACC23 điền sẵn tên, số tiền, ngày, chứng từ

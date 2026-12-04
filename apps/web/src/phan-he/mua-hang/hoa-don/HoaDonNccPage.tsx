@@ -32,6 +32,7 @@ import { HoaDonLienQuan } from './HoaDonLienQuan';
 import { ChiTietHoaDon } from './ChiTietHoaDon';
 import { BO_LOC_TRONG, ChonKy, NutBoLoc, hopBoLoc, kyDaNho, thangCua, type BoLoc, type Ky } from './BoLocHoaDon';
 import { MenuLapChungTu, type ViecHoaDon } from './MenuLapChungTu';
+import { LapTheoMucDich } from './LapTheoMucDich';
 import { LapChungTuHoaDon, TuyChonLapChungTuHop, XemChungTuGan, type KieuLap } from './LapChungTuHoaDon';
 
 const gdtOf = (r: InvoiceRow) => (r.data?.gdt ?? {}) as { tthai?: unknown; maTraCuu?: string; linkTraCuu?: string };
@@ -96,6 +97,7 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
   // [2026-12-04 09:30 AM Nguyễn Văn Thủy] MH22 — lập chứng từ mua hàng cũng hỏi Tuỳ chọn lập chứng từ (khi bật Hỏi lại) như chứng từ dịch vụ (đóng góp)
   const tcQ = useQuery({ queryKey: ['mua-hang', 'invoice-posting-options'], staleTime: 60_000, queryFn: () => invoiceApi.tuyChon() });
   const [hoiMuaHang, setHoiMuaHang] = useState<string | null>(null);
+  const [lapMd, setLapMd] = useState<string | null>(null);
   const scan = useQuery({ queryKey: ['mua-hang', 'invoice-scan-config'], staleTime: 300_000, queryFn: () => invoiceApi.scanConfig() });
   const all = useMemo(() => q.data ?? [], [q.data]);
   const timDuoc = useMemo(() => {
@@ -113,6 +115,7 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
   const goiYKy = !embedded && ky && !q.isLoading && !all.length && ngayMoi && (ngayMoi < from || (to && ngayMoi > to)) ? thangCua(ngayMoi) : null;
   const viec = (v: ViecHoaDon, r: InvoiceRow) => {
     setBao('');
+    if (v === 'lap') { setChiTiet(null); setLapMd(r.id!); return; }
     if (v === 'mua-hang') {
       if (r.unmatched) { setBao(`Hoá đơn ${invoiceNoShown(r.no)} còn ${r.unmatched} dòng chưa nhận diện mã hàng — bấm Sửa, chọn mã (phần mềm nhớ cho lần sau) rồi lập lại. Hoá đơn dịch vụ thì chọn "Lập chứng từ mua dịch vụ".`); setChiTiet(null); setOpen({ id: r.id }); return; }
       if (tcQ.data?.hoiLai !== false) { setChiTiet(null); setHoiMuaHang(r.id!); return; }
@@ -235,6 +238,7 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
         <ChiTietDong id={chonId} />
       </div>
       {chiTiet && <ChiTietHoaDon rows={rows} all={all} id={chiTiet} onMove={setChiTiet} onClose={() => setChiTiet(null)} onViec={viec} onSua={(id) => { setChiTiet(null); setOpen({ id }); }} />}
+      {lapMd && <LapTheoMucDich id={lapMd} onClose={() => setLapMd(null)} onSaved={() => void q.refetch()} onSua={(id) => { setLapMd(null); setOpen({ id }); }} />}
       {lap && <LapChungTuHoaDon id={lap.id} kieu={lap.kieu} onClose={() => setLap(null)} onSaved={() => void q.refetch()} />}
       {xemCt && <XemChungTuGan id={xemCt} onClose={() => { setXemCt(null); void q.refetch(); }} />}
       {tuyChon && <TuyChonLapChungTuHop onClose={() => setTuyChon(false)} nutDongY="Lưu" />}

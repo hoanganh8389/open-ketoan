@@ -186,7 +186,8 @@ export async function boSungChuKy(trx: Db, tenantId: string, inv: SupplierInvoic
 /* ------------------------------------------------------------------ phân loại */
 
 export type PhanLoai = 'hang' | 'dich_vu';
-const TU_DICH_VU = /\b(phí|cước|dịch vụ|thuê|tiền điện|tiền nước|điện năng|bảo hiểm|quảng cáo|vận chuyển|giao hàng|sửa chữa|bảo trì|bảo dưỡng|tư vấn|phần mềm|thuê bao|internet|viễn thông|lắp đặt|vệ sinh|phát chuyển|đào tạo|hoa hồng|kiểm định|xét nghiệm|in ấn)\b/iu;
+// [2026-12-04 06:43 PM Nguyễn Văn Thủy] MH22 — ranh giới từ theo chữ Unicode: mốc từ ASCII chỉ hiểu chữ ASCII nên "điện năng", "phí" không khớp (hoá đơn điện bị xếp mua hàng) (đóng góp)
+const TU_DICH_VU = /(?<![\p{L}\p{N}])(điện(?!\s*thoại)|phí|cước|dịch vụ|thuê|tiền điện|tiền nước|điện năng|bảo hiểm|quảng cáo|vận chuyển|giao hàng|sửa chữa|bảo trì|bảo dưỡng|tư vấn|phần mềm|thuê bao|internet|viễn thông|lắp đặt|vệ sinh|phát chuyển|đào tạo|hoa hồng|kiểm định|xét nghiệm|in ấn)(?![\p{L}\p{N}])/iu;
 
 /** Tự suy: có dòng nhận diện ra mặt hàng → mua hàng; mọi dòng chưa nhận diện mà tên mang chữ dịch vụ → dịch vụ. Người dùng đã chọn thì theo người dùng. */
 export function phanLoaiHoaDon(inv: Pick<SupplierInvoice, 'data' | 'lines'>, coPhieuNhap: boolean): { phanLoai: PhanLoai; tuChon: boolean } {

@@ -341,7 +341,7 @@ export function PurposeDialog({ p, range, buyRange, onClose }: { p: Partial<Purp
   const canBlank = buy && L.stock;
   const m = useMutation({
     mutationFn: () => api.put(`/api/v1/posting/purposes/${encodeURIComponent(v.code.trim().toUpperCase())}`, {
-      name: v.name, direction: v.direction, accountCode: v.accountCode || null, isActive: v.isActive,
+      name: v.name, direction: v.direction, accountCode: canBlank ? null : v.accountCode || null, isActive: v.isActive,
       ...(buy ? { toStock: L.stock, followUp: L.follow, requireItem: L.item, requireCost: L.cost } : {}),
     }),
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ['posting-scheme'] }); void qc.invalidateQueries({ queryKey: ['posting-purposes'] }); onClose(); },
@@ -376,12 +376,14 @@ export function PurposeDialog({ p, range, buyRange, onClose }: { p: Partial<Purp
           </select>
         </Field>
       )}
-      <Field label={buy ? (canBlank ? 'TK Nợ' : 'TK Nợ (*)') : 'TK đối ứng (*)'} error={thu ? loi.accountCode : null} truong="accountCode">
-        <AccountPicker postingOnly prefixes={buy ? (tkMua.length ? tkMua : buyRange) : range} value={v.accountCode} onChange={(c) => set({ accountCode: c })} />
-      </Field>
+      {!canBlank && (
+        <Field label={buy ? 'TK Nợ (*)' : 'TK đối ứng (*)'} error={thu ? loi.accountCode : null} truong="accountCode">
+          <AccountPicker postingOnly prefixes={buy ? (tkMua.length ? tkMua : buyRange) : range} value={v.accountCode} onChange={(c) => set({ accountCode: c })} />
+        </Field>
+      )}
       {buy && (
         <div className="full muted" style={{ paddingTop: 2 }}>
-          Bút toán: Nợ {v.accountCode || (canBlank ? 'TK kho theo loại kho' : L.tk.join('/'))}, 1331 / Có 331{buSau ? ` · ${buSau}` : ''}
+          Bút toán: Nợ {canBlank ? 'TK theo loại kho của kho nhập' : v.accountCode || L.tk.join('/')}, 1331 / Có 331{buSau ? ` · ${buSau}` : ''}
         </div>
       )}
       {!p.isNew && (

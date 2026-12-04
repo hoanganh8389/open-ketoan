@@ -40,8 +40,9 @@ type SeedPurpose = {
 const SEED_PURPOSES: SeedPurpose[] = [
   // Mua vào (0201) — hàng mua về dùng vào việc gì (TT 99/2025/TT-BTC; TSCĐ theo TT 45/2013 sửa bởi TT 30/2025)
   { code: 'MUA-HH', name: 'Hàng hóa', direction: 'purchase', account: null, toStock: true, requireItem: true },
-  { code: 'MUA-VT', name: 'Nguyên vật liệu, bao bì', direction: 'purchase', account: ['1532', '152'], toStock: true, requireItem: true },
-  { code: 'MUA-CCDC-KHO', name: 'Công cụ dụng cụ nhập kho', direction: 'purchase', account: ['1531', '153'], toStock: true, requireItem: true },
+  // [2026-12-04 06:22 PM Nguyễn Văn Thủy] HD — mục đích nhập kho không mang TK: Nợ = TK theo loại kho của kho nhập (một nguồn, khớp giá vốn khi xuất) (đóng góp)
+  { code: 'MUA-VT', name: 'Nguyên vật liệu, bao bì', direction: 'purchase', account: null, toStock: true, requireItem: true },
+  { code: 'MUA-CCDC-KHO', name: 'Công cụ dụng cụ nhập kho', direction: 'purchase', account: null, toStock: true, requireItem: true },
   { code: 'MUA-CCDC', name: 'Công cụ dụng cụ xuất dùng', direction: 'purchase', account: ['24218', '2421', '242'], followUp: 'tool' },
   { code: 'MUA-TSCD', name: 'Tài sản cố định', direction: 'purchase', account: ['2112', '2114', '2118', '211'], followUp: 'fixed_asset' },
   { code: 'MUA-CPTT', name: 'Chi phí chờ phân bổ', direction: 'purchase', account: ['24218', '242111', '2421', '242'], followUp: 'prepaid', requireCost: true },
@@ -206,7 +207,8 @@ export const schemeActions: AnyActionDef[] = [
     handler: async (ctx, b) => {
       const trx = ctx.data.tx;
       const buy = b.direction === 'purchase';
-      const account = b.accountCode || null;
+      // [2026-12-04 06:22 PM Nguyễn Văn Thủy] HD — mua vào có nhập kho: bỏ TK gửi lên, luôn lấy TK theo loại kho (đóng góp)
+      const account = buy && b.toStock ? null : b.accountCode || null;
       if (!account && !(buy && b.toStock)) {
         throw Errors.validation(`Mục đích ${b.code}: chọn tài khoản (chỉ mục đích mua vào có vào kho mới được để trống — lấy tài khoản kho theo loại kho)`,
           { findings: [{ code: 'VALIDATION_ERROR', field: 'accountCode', title: 'Chọn tài khoản' }] });
