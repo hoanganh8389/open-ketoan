@@ -1,0 +1,199 @@
+/**
+ * BH18 thẻ Kiểm soát (phiếu NT-BH-085) — đọc đơn máy bán trong kỳ (mod_pos.orders), sổ chính sách (core.policy.list), hạn mức lượt
+ * (promo_quotas + promo_uses), đơn mất mạng lệch khuyến mại (offline_reviews) rồi gom bằng hàm thuần domain/promo-control.ts.
+ * Chỉ đọc. Không có giá vốn. Chỉ đơn máy bán (phiếu bán BH10 không xét ở đợt B).
+ */
+// [2026-12-04 10:55 AM Võ Hoàng] NGHIEM-THU — NT-BH-085: số liệu thẻ Kiểm soát BH18 (đóng góp)
+import { roundMoney, sql, type ActionContext } from '@bizcity/module-sdk';
+import {
+  checkOrder, daysLeft, expiringSoon, expiryDaysOf, giftEntitlementsOf, manualDiscounts, quotaLevel, toCtlPolicy,
+  type CtlLine, type CtlOrder, type CtlPolicy, type Finding, type ManualDiscountRow, type QuotaLevel,
+} from './domain/promo-control.js';
+import { CUSTOMER_QUOTA, quotaFor } from './domain/promo.js';
+import type { Tx } from './promo.js';
+import { todayVn } from './read.js';
+
+export const PROMO_EXPIRY_KEY = 'bizcity.pos.promo_expiry_days';
+
+export type ControlFilter = { from: string; to: string; branches: string[]; empty: boolean };
+
+type PolicyView = { policyKey: string; ruleContract: string; params: Record<string, unknown> | null; scope?: { branchCodes?: string[] }; effectiveFrom: string | null; effectiveTo?: string | null };
+
+/** Bản chương trình khuyến mại hiệu lực ở từng ngày (đệm theo ngày trong một lần gọi). */
+function policyBook(ctx: Pick<ActionContext, 'actions'>) {
+  const cache = new Map<string, Promise<Map<string, CtlPolicy>>>();
+  const at = (date: string) => {
+    let p = cache.get(date);
+    if (!p) {
+      p = ctx.actions.call<{ items: PolicyView[] }>('core.policy.list', { domain: 'sale', at: date })
+        .then((r) => new Map(r.items.filter((x) => x.ruleContract.startsWith('sale.promo.')).map((x) => [x.policyKey, toCtlPolicy(x)])));
+      cache.set(date, p);
+    }
+    return p;
+  };
+  return { at };
+}
+
+const inScope = (p: CtlPolicy, branches: readonly string[]) => !branches.length || !p.branchCodes.length || p.branchCodes.some((b) => branches.includes(b));
+const num = (v: unknown) => (typeof v === 'number' ? v : Number(v ?? 0)) || 0;
+
+type OrderRow = { order_id: string; code: string; branch_code: string; business_date: string; cashier: string; total: string; lines: CtlLine[] | null; zlines: CtlLine[] | null; gifts: unknown };
+
+export type PolicyRow = { key: string; name: string; from: string; to: string | null; branches: string[]; orders: number; daysLeft: number | null };
+export type QuotaRow = { key: string; name: string; branch: string; quota: number; used: number; level: QuotaLevel };
+export type ControlResult = {
+  summary: {
+    running: number; unused: number; expiring: number; expired: number;
+    orders: number; revenue: number; discount: number; gifts: number;
+    manualLines: number; manualAmount: number; giftShortOrders: number; findings: number; offlinePending: number; quotaNear: number; quotaOut: number;
+  };
+  running: PolicyRow[]; unused: PolicyRow[]; expiring: PolicyRow[]; expired: PolicyRow[];
+  quotas: QuotaRow[]; findings: Finding[]; manual: ManualDiscountRow[];
+  expiryDays: number;
+};
+
+export async function promoControl(ctx: ActionContext, f: ControlFilter): Promise<ControlResult> {
+  const today = todayVn();
+  const expiryDays = expiryDaysOf(await ctx.settings.get<unknown>(PROMO_EXPIRY_KEY));
+  const book = policyBook(ctx);
+  const [nowList, fromList] = await Promise.all([book.at(today), book.at(f.from)]);
+  const branches = f.branches;
+
+  const data = f.empty ? null : await ctx.data.module(async (tx: Tx) => {
+    const bf = branches.length ? sql`AND branch_code IN (${sql.join(branches)})` : sql``;
+    const orders = (await sql<OrderRow>`
+      SELECT order_id, code, branch_code, business_date::text AS business_date, COALESCE(NULLIF(cashier_name, ''), created_by) AS cashier, total::text AS total,
+             snapshot->'lines' AS lines, snapshot->'zBill'->'lines' AS zlines, draft->'giftEntitlements' AS gifts
+        FROM mod_pos.orders
+       WHERE status <> 'cancelled' AND business_date BETWEEN ${f.from} AND ${f.to} ${bf}
+       ORDER BY business_date, code`.execute(tx)).rows;
+    const usedKeys = new Set((await sql<{ policy_key: string }>`
+      SELECT DISTINCT policy_key FROM mod_pos.promo_uses WHERE released_at IS NULL AND business_date BETWEEN ${f.from} AND ${f.to} ${bf}`.execute(tx)).rows.map((r) => r.policy_key));
+    const quotaRows = (await sql<{ policy_key: string; branch_code: string; quota: number }>`
+      SELECT policy_key, branch_code, quota FROM mod_pos.promo_quotas WHERE branch_code <> ${CUSTOMER_QUOTA}`.execute(tx)).rows;
+    const used = quotaRows.length ? (await sql<{ policy_key: string; branch_code: string; n: string }>`
+      SELECT policy_key, branch_code, count(*) AS n FROM mod_pos.promo_uses
+       WHERE released_at IS NULL AND policy_key IN (${sql.join([...new Set(quotaRows.map((q) => q.policy_key))])}) ${bf}
+       GROUP BY policy_key, branch_code`.execute(tx)).rows : [];
+    const offline = (await sql<{ n: string }>`
+      SELECT count(*) AS n FROM mod_pos.offline_reviews
+       WHERE status = 'pending_approval' AND business_date BETWEEN ${f.from} AND ${f.to} ${bf}
+         AND EXISTS (SELECT 1 FROM jsonb_array_elements(reasons) r WHERE r->>'reason' LIKE 'PROMO%')`.execute(tx)).rows[0]!.n;
+    const names = new Map((await sql<{ policy_key: string; reason: string | null }>`
+      SELECT DISTINCT ON (policy_key) policy_key, reason FROM mod_pos.promo_drafts ORDER BY policy_key, updated_at DESC`.execute(tx)).rows.map((r) => [r.policy_key, r.reason ?? '']));
+    return { orders, usedKeys, quotaRows, used, offline: Number(offline), names };
+  });
+
+  const nameOf = (key: string, p?: CtlPolicy) => p?.name || data?.names.get(key) || '';
+
+  // ── Đơn: hậu kiểm, chiết khấu tay, tổng ─────────────────────────────────────────────────────────────────────────────
+  const findings: Finding[] = [];
+  const manual: ManualDiscountRow[] = [];
+  let orders = 0, revenue = 0, discount = 0, gifts = 0;
+  const giftShort = new Set<string>();
+  const ordersByKey = new Map<string, number>();
+  for (const r of data?.orders ?? []) {
+    const lines = [...(r.lines ?? []), ...(r.zlines ?? [])].map((l) => ({ ...l, unitQty: num(l.unitQty), promoDiscount: num(l.promoDiscount) }));
+    const o: CtlOrder = { orderId: r.order_id, code: r.code, branch: r.branch_code, date: r.business_date, cashier: r.cashier, lines, gifts: giftEntitlementsOf(r.gifts) };
+    const keys = new Set(lines.map((l) => l.policyRef?.key).filter((k): k is string => Boolean(k)));
+    if (keys.size) {
+      orders += 1;
+      revenue += num(r.total);
+      for (const k of keys) ordersByKey.set(k, (ordersByKey.get(k) ?? 0) + 1);
+      for (const l of lines) {
+        if (!l.policyRef) continue;
+        if (l.isGift) gifts += l.unitQty;
+        else discount += l.promoDiscount ?? 0;
+      }
+    }
+    const list = keys.size || o.gifts?.length ? await book.at(o.date) : new Map<string, CtlPolicy>();
+    const fs = checkOrder(o, (_d, key) => list.get(key));
+    for (const x of fs) {
+      if (!x.name) x.name = nameOf(x.key);
+      if (x.kind === 'gift-short') giftShort.add(x.orderId);
+    }
+    findings.push(...fs);
+    manual.push(...manualDiscounts(o));
+  }
+
+  // ── Chương trình ───────────────────────────────────────────────────────────────────────────────────────────────────
+  const row = (p: CtlPolicy): PolicyRow => ({
+    key: p.key, name: nameOf(p.key, p), from: p.from, to: p.to, branches: p.branchCodes, orders: ordersByKey.get(p.key) ?? 0,
+    daysLeft: p.to ? daysLeft(p.to, today) : null,
+  });
+  const running = [...nowList.values()].filter((p) => inScope(p, branches) && p.from <= today && (p.to === null || p.to >= today)).map(row);
+  const unused = running.filter((p) => !(data?.usedKeys.has(p.key)));
+  const expiring = [...nowList.values()].filter((p) => inScope(p, branches) && expiringSoon(p, today, expiryDays)).map(row)
+    .sort((a, b) => (a.daysLeft ?? 0) - (b.daysLeft ?? 0));
+  const expiredMap = new Map<string, CtlPolicy>();
+  for (const p of [...fromList.values(), ...nowList.values()]) {
+    if (inScope(p, branches) && p.to !== null && p.to >= f.from && p.to < today && p.to <= f.to) expiredMap.set(p.key, p);
+  }
+  const expired = [...expiredMap.values()].map(row);
+
+  // ── Hạn mức lượt: sắp hết (≥ 80 %) / đã hết ───────────────────────────────────────────────────────────────────────────
+  const quotas: QuotaRow[] = [];
+  if (data) {
+    const byKey = new Map<string, { branch_code: string; quota: number }[]>();
+    for (const q of data.quotaRows) byKey.set(q.policy_key, [...(byKey.get(q.policy_key) ?? []), q]);
+    for (const [key, rows] of byKey) {
+      const p = nowList.get(key);
+      if (p && !inScope(p, branches)) continue;
+      const shops = new Set<string>([
+        ...rows.map((r) => r.branch_code).filter((b) => b !== '*'),
+        ...data.used.filter((u) => u.policy_key === key).map((u) => u.branch_code),
+        ...(rows.some((r) => r.branch_code === '*') && p ? p.branchCodes : []),
+      ]);
+      for (const b of shops) {
+        if (branches.length && !branches.includes(b)) continue;
+        const quota = quotaFor(rows, b);
+        if (quota === undefined) continue;
+        const n = Number(data.used.find((u) => u.policy_key === key && u.branch_code === b)?.n ?? 0);
+        const level = quotaLevel(n, quota);
+        if (level) quotas.push({ key, name: nameOf(key, p), branch: b, quota, used: n, level });
+      }
+    }
+    quotas.sort((a, b) => (a.level === b.level ? a.key.localeCompare(b.key) || a.branch.localeCompare(b.branch) : a.level === 'out' ? -1 : 1));
+  }
+
+  const round = (n: number) => roundMoney(n);
+  const qty4 = (n: number) => Number(n.toFixed(4));
+  return {
+    summary: {
+      running: running.length, unused: unused.length, expiring: expiring.length, expired: expired.length,
+      orders, revenue: round(revenue), discount: round(discount), gifts: qty4(gifts),
+      manualLines: manual.length, manualAmount: round(manual.reduce((s, m) => s + m.amount, 0)),
+      giftShortOrders: giftShort.size, findings: findings.filter((x) => x.kind !== 'gift-short').length,
+      offlinePending: data?.offline ?? 0,
+      quotaNear: quotas.filter((q) => q.level === 'near').length, quotaOut: quotas.filter((q) => q.level === 'out').length,
+    },
+    running, unused, expiring, expired, quotas, findings, manual, expiryDays,
+  };
+}
+
+export type ControlOrderLine = {
+  lineId: string; sku: string; name: string; unit: string; qty: number; unitPrice: number; promoDiscount: number; manualDiscount: number;
+  amount: number; isGift: boolean; policyKey: string;
+};
+
+/** Một đơn của thẻ Kiểm soát (K9 — bấm dòng xem đơn): dòng hàng, chương trình, tiền giảm, chiết khấu tay, quà được hưởng. Không giá vốn. */
+export async function promoControlOrder(ctx: ActionContext, orderId: string, branches: readonly string[] | null) {
+  const r = await ctx.data.module(async (tx: Tx) => (await sql<OrderRow & { status: string }>`
+    SELECT order_id, code, branch_code, business_date::text AS business_date, COALESCE(NULLIF(cashier_name, ''), created_by) AS cashier, total::text AS total, status,
+           snapshot->'lines' AS lines, snapshot->'zBill'->'lines' AS zlines, draft->'giftEntitlements' AS gifts
+      FROM mod_pos.orders WHERE order_id = ${orderId}`.execute(tx)).rows[0]);
+  if (!r || (branches && !branches.includes(r.branch_code))) return null;
+  const lines: ControlOrderLine[] = [...(r.lines ?? []), ...(r.zlines ?? [])].map((l, i) => {
+    const x = l as CtlLine & { lineId?: string; unitName?: string; amount?: number; taxAmount?: number };
+    const md = manualDiscounts({ orderId: '', code: '', branch: '', date: '', cashier: '', lines: [{ ...x, unitQty: num(x.unitQty) }] })[0];
+    return {
+      lineId: x.lineId ?? String(i), sku: x.sku, name: x.name ?? x.sku, unit: x.unitName ?? '', qty: num(x.unitQty),
+      unitPrice: num(x.clientUnitPrice ?? x.unitPrice), promoDiscount: num(x.promoDiscount), manualDiscount: md?.amount ?? 0,
+      amount: roundMoney(num(x.amount) + num(x.taxAmount)), isGift: Boolean(x.isGift), policyKey: x.policyRef?.key ?? '',
+    };
+  });
+  return {
+    orderId: r.order_id, code: r.code, branch: r.branch_code, date: r.business_date, cashier: r.cashier, total: num(r.total), status: r.status,
+    lines, gifts: giftEntitlementsOf(r.gifts),
+  };
+}

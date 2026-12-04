@@ -84,6 +84,16 @@
       "risk": "high"
     },
     {
+      "key": "pos:promo-control",
+      "label": "Xem kiểm soát chương trình khuyến mại (BH18 thẻ Kiểm soát, NT-BH-085): chương trình sắp hết hạn, hạn mức lượt sắp hết, đơn lệch phạm vi chương trình, chiết khấu tay, tặng thiếu quà — người bị giới hạn cửa hàng chỉ thấy cửa hàng mình",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant"
+      ],
+      "risk": "low"
+    },
+    {
       "key": "pos:kenh-ban-lap",
       "label": "Kênh bán hàng — thêm kênh (NT-BH-031)",
       "roles": [
@@ -224,6 +234,7 @@
     "pos.report.promo-cost",
     "pos.report.gift-settlement",
     "pos.report.store-alerts",
+    "pos.report.promo-control",
     "pos.offline-review.list",
     "pos.offline-review.approve"
   ],
@@ -291,6 +302,7 @@
     "bizcity.pos.return_cross_shop",
     "bizcity.pos.return_cross_shop_off_shops",
     "bizcity.pos.alert_thresholds",
+    "bizcity.pos.promo_expiry_days",
     "bizcity.pos.alert_cost_accounts"
   ]
 }
