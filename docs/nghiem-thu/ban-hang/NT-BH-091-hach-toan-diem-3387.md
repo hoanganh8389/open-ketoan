@@ -7,7 +7,7 @@
 | Màn hình | BH19 Tích điểm (cài đặt giá trị điểm); ACC41 Quy tắc hạch toán (lý do); máy bán |
 | Bộ phận yêu cầu | Kế toán TGS (04/12/2026) |
 | Ngày tạo | 04/12/2026 |
-| Trạng thái | **Đang soạn** — chờ kế toán xác nhận §5 và chủ dự án duyệt §3 (đụng gói định khoản dùng chung) trước khi giữ chỗ code |
+| Trạng thái | **Đã chốt mặc định** (Khánh, 04/12/2026 — kế toán xem lại §5) · **chờ** NT-BH-088 nhả `order-service.ts` và chủ dự án duyệt §4 trước khi giữ chỗ code |
 | Trụ cột / tiêu chí | không |
 
 ## 1. Kế toán đã chốt (04/12/2026)
@@ -38,25 +38,36 @@ Thay cho cách tạm NT-BH-060 (Nợ 5211 / Có 511, lý do `POS-VOUCHER-DIEM`).
 3. **Lúc hết hạn** — mỗi ngày gom điểm hết hạn (dòng `expire` của sổ điểm) và voucher đổi từ điểm hết hạn chưa dùng → một phiếu kế toán lý do `LOYALTY-DIEM-HET-HAN`: **Nợ 3387 / Có 5111**.
 4. **Lúc trả hàng** — dòng hoàn điểm → phiếu kế toán lý do `LOYALTY-DIEM-TRA`: **Nợ 3387 / Có 5111** (đảo phần đã phân bổ của điểm bị trừ).
 5. **Cài đặt** — BH19 thêm ô **Giá trị 1 điểm (đồng)**; trống thì không nộp phiếu, cổng nhắc "Chưa khai giá trị điểm".
-6. Cặp tài khoản nằm trên lý do (ACC41), kế toán đổi được không sửa code. Thêm ba lý do vào gói định khoản nền = **đổi thứ dùng chung** → cần chữ chốt của chủ dự án.
+6. Cặp tài khoản nằm trên lý do (ACC41), kế toán đổi được không sửa code. Lý do khai ở đơn vị, không thêm vào gói định khoản nền.
 
 ## 4. Rủi ro / việc phải duyệt
 
 - **Mô hình một cửa hàng một sổ (P-0)**: khách tích ở cửa hàng A, dùng ở cửa hàng B → 3387 nằm ở sổ A, cấn trừ ở sổ B. Với một sổ nhiều chi nhánh thì không sao. Cần chủ dự án chốt cách chuyển giữa hai sổ.
 - Đổi voucher đổi điểm từ giảm giá sang thanh toán làm **đổi thuế và hoá đơn** của đơn có voucher điểm (thuế tính trên giá đủ).
 
-## 5. Câu hỏi còn lại cho kế toán
+## 5. Mặc định Khánh chốt (kế toán bận, xem lại khi rảnh)
+<!-- [2026-12-04 05:40 PM khanhtd] NGHIEM-THU — chốt mặc định 4 câu còn treo, chia đợt, ghi việc chặn (đóng góp) -->
 
-1. Dùng điểm ghi Nợ 3387 / Có 1311 nghĩa là **hoá đơn ghi đủ giá, thuế GTGT tính trên giá đủ**, phần voucher điểm là khoản thanh toán — đúng không?
-2. Số ghi 3387 lúc tích = số điểm × giá trị 1 điểm (đã gồm thuế, không tách thuế) — đúng không?
-3. Voucher đổi từ điểm mà hết hạn chưa dùng cũng kết chuyển Nợ 3387 / Có 5111 như điểm hết hạn — đúng không?
-4. Kết chuyển hết hạn ghi theo ngày hết hạn, hay gom cuối tháng?
+| # | Câu | Mặc định | Lý do |
+|---|---|---|---|
+| 1 | Dùng điểm = Nợ 3387 / Có 1311 nghĩa là hoá đơn đủ giá, thuế trên giá đủ, voucher điểm là khoản thanh toán? | **Có** | Đúng nghĩa bút toán kế toán đưa (cấn trừ công nợ khách, doanh thu đã ghi đủ lúc tích) |
+| 2 | Số ghi 3387 lúc tích | **Số điểm × giá trị 1 điểm**, không tách thuế | Khớp số cấn trừ lúc dùng (Có 1311 là số gồm thuế); kế toán bảo khác thì đổi công thức một chỗ |
+| 3 | Voucher đổi từ điểm hết hạn chưa dùng | **Kết chuyển Nợ 3387 / Có 5111** như điểm hết hạn | Cùng bản chất: phần điểm khách không dùng |
+| 4 | Thời điểm kết chuyển hết hạn | **Gom theo ngày**, một phiếu mỗi ngày mỗi cửa hàng | Khớp việc hết hạn chạy hằng đêm; cuối tháng không phải làm tay |
 
-## 6. Nơi sửa (dự kiến, sau khi chốt)
+## 7. Chia đợt và việc chặn
+
+| Đợt | Việc | Chặn bởi |
+|---|---|---|
+| 091a | Voucher điểm thành dòng thanh toán (hình thức `VC-DIEM` → 3387), bỏ phiếu `-VD` 5211; hoá đơn đủ giá | `modules/pos/api/order-service.ts` đang giữ chỗ ở NT-BH-088 (Võ Hoàng); **chủ dự án duyệt đổi thuế / hoá đơn** |
+| 091b | Loyalty nộp phiếu tích / hoàn / hết hạn (Nợ 5111 / Có 3387, Nợ 3387 / Có 5111); ô Giá trị 1 điểm | Phải lên **cùng lúc** với 091a (làm riêng thì 3387 chỉ tăng, phần dùng vẫn vào 5211); chủ dự án chốt mô hình P-0 (tích ở sổ A, dùng ở sổ B) |
+
+Không đợt nào đổi gói định khoản nền: ba lý do `LOYALTY-DIEM-*` và hình thức `VC-DIEM` kế toán khai ở ACC41 / DM05 của đơn vị; lý do chưa khai thì Core từ chối phiếu kế toán, đơn bán vẫn ghi (như `POS-VOUCHER-DIEM`).
+
+## 8. Nơi sửa (dự kiến, sau khi chốt)
 
 | Tệp | Đổi |
 |---|---|
-| `db/packs/vn-tt99-nen.posting-pack.json` | Ba lý do `LOYALTY-DIEM-*` |
 | `modules/loyalty/…` | Nộp phiếu kế toán khi tích / hoàn / hết hạn; cài đặt giá trị điểm |
 | `modules/pos/api/domain/point-voucher.ts`, `voucher.ts`, `order-service.ts` | Voucher điểm thành dòng thanh toán; bỏ phiếu `-VD` |
 | `docs/huong-dan/loyalty-diem.md`, `hinh-thuc-thanh-toan.md` | Hướng dẫn |
