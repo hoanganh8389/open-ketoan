@@ -87,7 +87,7 @@ export function LapTheoMucDich({ id, onClose, onSaved, onSua }: { id: string; on
     khoanMuc: !nhapKho && M?.requireCost && !khoanMuc ? 'Chọn khoản mục chi phí' : null,
     taiKhoan: M && !nhapKho && !M.accountCode ? `Mục đích ${M.code} chưa khai TK Nợ (Tài khoản ngầm định ACC41)` : null,
   };
-  const coLoi = Object.values(loiO).some(Boolean) || chuaMa > 0;
+  const coLoi = Object.values(loiO).some(Boolean);
 
   const ghi = async () => {
     setThu(true); setLoi('');
@@ -97,10 +97,12 @@ export function LapTheoMucDich({ id, onClose, onSaved, onSua }: { id: string; on
       let so = '';
       let moPhieu: string | undefined;
       if (nhapKho) {
-        const p = await receiptPartsFromInvoice(id);
+        const p = await receiptPartsFromInvoice(id, chuaMa ? await invoiceApi.maTam(id) : {});
         const phieu: PDoc = {
           id: `new-${Date.now()}`, kind: 'receipt', status: 'draft', docNo: '', docDate: ngay, branchCode: chiNhanh, partnerCode: inv.partnerCode,
           priceIncludesVat: false, warehouseCode: kho, invoice: p.invoice, lines: p.lines,
+          // Nhập theo hoá đơn NCC (không qua đơn đặt): lý do nhập ngoài đơn ghi sẵn số hoá đơn — kế toán rà như mọi phiếu ngoài đơn.
+          outsideOrder: { reason: `Nhập theo hoá đơn NCC số ${inv.no.replace(/^0+(?=\d)/, '')}` },
         };
         const kq = await purchaseApi.save(phieu);
         so = kq.docNo || '(nháp)'; moPhieu = kq.id;
@@ -170,8 +172,8 @@ export function LapTheoMucDich({ id, onClose, onSaved, onSua }: { id: string; on
         </Field>
       )}
       {chuaMa > 0 && (
-        <div className="full alert alert-warn">{chuaMa} dòng chưa có mã hàng — nhập kho cần đủ mã.
-          <button type="button" className="btn btn-sm" style={{ marginLeft: 8 }} onClick={() => onSua(id)}>Chọn mã hàng</button></div>
+        <div className="full muted">{chuaMa} dòng chưa ghép mã — nhập kho theo mã, tên hàng của NCC; ghép mã sau.
+          <button type="button" className="btn btn-sm" style={{ marginLeft: 8 }} onClick={() => onSua(id)}>Ghép mã ngay</button></div>
       )}
       {thu && loiO.taiKhoan && <div className="full alert alert-bad">{loiO.taiKhoan}</div>}
       <table className="full table" style={{ fontSize: 13 }}>

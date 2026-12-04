@@ -592,6 +592,28 @@ export interface SupplierItemAliasesTable {
   updated_at: TimestampDefault;
 }
 
+// [2026-12-04 07:40 PM Nguyễn Văn Thủy] HD — hàng NCC chưa ghép mã: định danh tạm, không có dòng DM10 (0204, docs/nghiep-vu/39) (đóng góp)
+export interface SupplierItemsTable {
+  id: Generated<string>;
+  tenant_id: string;
+  partner_code: string;
+  match_key: string;
+  ncc_sku: Generated<string>;
+  ncc_name: Generated<string>;
+  ncc_unit: Generated<string>;
+  code: string;
+  item_id: string;
+  status: Generated<'cho_ghep' | 'da_ghep'>;
+  target_sku: string | null;
+  target_unit: string | null;
+  ratio: string | null;
+  mapped_by: string | null;
+  mapped_at: Date | null;
+  created_by: Generated<string>;
+  created_at: TimestampDefault;
+  updated_at: TimestampDefault;
+}
+
 export interface SupplierProductsTable {
   id: Generated<string>;
   tenant_id: string;
@@ -1939,6 +1961,7 @@ export interface KetoanLegacyTables {
   supplier_invoices: SupplierInvoicesTable;
   supplier_invoice_lines: SupplierInvoiceLinesTable;
   supplier_item_aliases: SupplierItemAliasesTable;
+  supplier_items: SupplierItemsTable;
   stock_levels: StockLevelsTable;
   stock_sku_settings: StockSkuSettingsTable;
   print_template_settings: PrintTemplateSettingsTable;

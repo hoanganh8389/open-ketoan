@@ -1,0 +1,60 @@
+# 39. Hàng NCC chưa ghép mã — nhập kho ngay, ghép mã sau
+
+<!-- [2026-12-04 07:30 PM Nguyễn Văn Thủy] HD — kế hoạch: nhập mua theo mã / tên hàng NCC khi chưa huấn luyện mã mình; ghép mã bằng phiếu có duyệt (đóng góp) -->
+
+## 1. Yêu cầu (04/12/2026)
+
+- Hoá đơn / phiếu nhập có dòng **chưa biết là mã nào bên mình** vẫn nhập kho được ngay. Tồn, chuyển kho, sổ cái, báo cáo chạy bình thường.
+- Mọi dòng chứng từ mang **Mã NCC · Tên NCC · Mã hàng NCC · Tên hàng NCC**. Mã / tên bên mình là thông tin bổ sung, có thì hiện.
+- **Không tạo mặt hàng rác ở DM10** (mặt hàng DM10 phải khai nhóm hàng, loại hàng…).
+- Huấn luyện (ghép hàng NCC → mã mình) làm sau, bằng **phiếu ghép mã có người duyệt**. Ghép xong, chứng từ / báo cáo mở lại hiện theo mã mình; hoá đơn sau tự nhận.
+
+## 2. Mô hình
+
+Lõi tách hai tầng (tài liệu core 06): **định danh** `items` (item_id bất biến, tên, ĐVT gốc) và **danh mục** `products` (DM10). Sổ kho, sổ cái, giá vốn,
+báo cáo tồn đã chạy theo item_id, không cần dòng DM10.
+
+**Hàng NCC chưa ghép** = một định danh tạm, KHÔNG có dòng DM10:
+
+| Bảng | Nội dung |
+|---|---|
+| `supplier_items` (mới) | một dòng / cặp (NCC, khoá hàng NCC): mã hàng NCC nếu có, không thì tên chuẩn hoá (`nameKey`) + ĐVT; mã tạm, item_id, trạng thái chờ ghép / đã ghép, mã mình + tỉ lệ khi ghép |
+| `items` | tên = tên hàng NCC, ĐVT gốc = ĐVT NCC, `attributes.provisional = 'ncc'` |
+| `item_codes` | `sku` = mã tạm `~000001` (dòng chứng từ dùng mã này), `external:ncc` = `<mã NCC>|<khoá>` |
+
+Cùng NCC + cùng khoá → cùng mã tạm (giao lần sau cộng dồn tồn). Chỉ cấp khi **thật sự nhập kho**; hoá đơn chi phí không cấp.
+
+## 3. Cửa lõi phải mở (rà 04/12/2026)
+
+| # | Chỗ | Sửa |
+|---|---|---|
+| 1 | `document.service.ts` `ensureProducts` — tự thêm DM10 cho mã lạ sau khi ghi sổ | bỏ qua mã tạm |
+| 2 | `draft-items.ts` `unknownSkus`, `preflight.ts` | coi mã tạm là đã biết |
+| 3 | `gia-mua.ts` `unitsOf` | không có ĐVT DM10 → ĐVT gốc của định danh |
+| 4 | lineage, `costing.service.ts` (kiểm nhập giá vốn, tên ở chi tiết lượt tính) | lấy tên / ĐVT từ `items` khi không có DM10 |
+
+## 4. Ghép mã (phiếu ghép mã)
+
+Phiếu: hàng NCC (mã tạm) → mã mình + **tỉ lệ ĐVT** (1 Thùng NCC = 48 Hộp mình). Nháp → Duyệt (người khác). Duyệt:
+1. Ghi `supplier_item_aliases` (đã học) → hoá đơn sau tự nhận mã mình.
+2. Tồn còn dưới mã tạm ở từng kho → **chuyển mã trong kho**: xuất mã tạm, nhập mã mình × tỉ lệ, cùng giá trị, cùng TK kho (không đổi số dư sổ cái).
+   Cách này xử lý được khác ĐVT (thùng → hộp), giá vốn đi theo giá trị chuyển. (Hướng "gộp item_id + giá vốn theo root" ở core 06 §8.1
+   không xử lý khác ĐVT và đụng giá vốn của lõi — để sau.)
+3. Mã tạm chuyển "đã ghép", ẩn khỏi danh sách chờ; chứng từ cũ vẫn mang mã tạm + cột NCC, hiện thêm "→ mã mình".
+
+## 5. Giai đoạn
+
+| GĐ | Nội dung | Trạng thái |
+|---|---|---|
+| 1 | `supplier_items` + mã tạm; cửa lõi (tự thêm DM10, mã lạ, ĐVT); MH22 lập phiếu nhập với dòng chưa ghép (không chặn) | ĐÃ LÀM 04/12 (local), test hang-ncc-chua-ghep |
+| 2 | Cột NCC trên dòng phiếu mua, báo cáo tồn hiện "chưa ghép" | |
+| 3 | Phiếu ghép mã + duyệt + chuyển mã trong kho | |
+| 4 | Chuyển xuống cửa hàng: chặn mã tạm (máy bán chỉ biết mã mình) | |
+
+## 6. Phép thử nghiệm thu
+
+1. Hoá đơn 2 dòng chưa ghép → phiếu nhập duyệt được; DM10 không thêm dòng; sổ kho có 2 mã tạm; sổ cái Nợ 1561 / Có 331x đủ tiền.
+2. Hoá đơn sau cùng NCC, cùng mã hàng NCC → cùng mã tạm, tồn cộng dồn.
+3. Chuyển kho mã tạm giữa hai kho tổng được.
+4. Ghép mã tạm (thùng) → mã mình (hộp × 48) khi còn tồn: tồn mã mình tăng × 48, giá trị không đổi, đối chiếu kho ↔ sổ cái khớp.
+5. Hoá đơn sau khi ghép tự nhận mã mình.

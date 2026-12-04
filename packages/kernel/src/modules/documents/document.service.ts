@@ -236,7 +236,9 @@ async function ensureProducts(trx: Db, tenantId: string, doc: IngestDocument): P
   }
   if (!seen.size) return;
   // [2026-11-05 01:10 PM Nguyễn Văn Thủy] PHASE-026 — S026-20: mã đã đổi / đã gộp không tạo mặt hàng mới; dòng sổ và kho tự gắn đúng item_id theo mã tại ngày (0068) (đóng góp)
-  const taken = await sql<{ code: string }>`SELECT code FROM unnest(${[...seen.keys()]}::text[]) AS code WHERE bizcity_item_code_taken(${tenantId}::bigint, code) IS NOT NULL`.execute(trx);
+  const taken = await sql<{ code: string }>`SELECT code FROM unnest(${[...seen.keys()]}::text[]) AS code WHERE bizcity_item_code_taken(${tenantId}::bigint, code) IS NOT NULL
+    OR bizcity_is_provisional_code(${tenantId}::bigint, code)`.execute(trx);
+  // [2026-12-04 07:40 PM Nguyễn Văn Thủy] HD — mã tạm hàng NCC chưa ghép (0204) không tạo mặt hàng danh mục: định danh tạm đã đủ cho sổ kho / sổ cái (docs/nghiep-vu/39) (đóng góp)
   for (const t of taken.rows) seen.delete(t.code);
   if (!seen.size) return;
   const created = await trx
@@ -400,7 +402,7 @@ async function postDocumentInner(trx: Db, auth: AuthContext, doc: IngestDocument
   await assertNoDraftItems(trx, auth.tenantId, doc);
   // [2026-11-03 11:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-024 — D024-3: đơn vị tắt tự thêm mặt hàng → mã lạ vào bể chờ (IN-ITEM-001), bể tạo mặt hàng nháp từ dòng.
   await assertKnownItems(trx, auth.tenantId, doc);
-  // [2026-11-20 kiennt] NT-KHO-004 — hàng nhận giữ hộ chỉ ghi số lượng: bỏ giá trị dòng kho giữ hộ, chặn chuyển giữ hộ ↔ của mình, chặn mua / bán có giá trị (đóng góp)
+  // [2026-11-20 11:00 AM kiennt] NT-KHO-004 — hàng nhận giữ hộ chỉ ghi số lượng: bỏ giá trị dòng kho giữ hộ, chặn chuyển giữ hộ ↔ của mình, chặn mua / bán có giá trị (đóng góp)
   doc = await apDungKhoGiuHo(trx, auth.tenantId, doc);
   const branch = await findBranch(trx, auth.tenantId, doc.branchCode);
   const branchId = branch.id;
@@ -875,7 +877,7 @@ export const documentService = {
     throw Errors.posting('Không xem trước được');
   },
 
-  // [2026-11-15 Nguyễn Văn Thủy] xem thử bút toán của một chứng từ CHƯA lưu (màn Quy tắc hạch toán, API cho hệ thống nguồn) (đóng góp)
+  // [2026-11-15 05:01 PM Nguyễn Văn Thủy] HD — xem thử bút toán của một chứng từ CHƯA lưu (màn Quy tắc hạch toán, API cho hệ thống nguồn) (đóng góp)
   /**
    * Xem thử: chạy đúng đường định khoản của chứng từ gửi lên trong một giao dịch rồi HUỶ giao dịch — không lưu chứng từ, không
    * ghi sổ, không cấp số. Trả các bút toán sẽ ghi; lỗi cấu hình (thiếu tài khoản, tài khoản tổng hợp…) trả về `error`.

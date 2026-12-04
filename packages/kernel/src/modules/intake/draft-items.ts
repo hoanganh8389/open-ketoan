@@ -52,6 +52,9 @@ export async function itemAutoCreate(trx: Db, tenantId: string): Promise<ItemAut
 export async function unknownSkus(trx: Db, tenantId: string, skus: readonly string[]): Promise<string[]> {
   if (!skus.length) return [];
   const have = new Set((await trx.selectFrom('products').select('sku').where('tenant_id', '=', tenantId).where('sku', 'in', [...skus]).execute()).map((p) => p.sku));
+  // [2026-12-04 07:40 PM Nguyễn Văn Thủy] HD — mã tạm hàng NCC chưa ghép (0204) là mã đã biết (đóng góp)
+  const tam = await sql<{ code: string }>`SELECT code FROM unnest(${skus.filter((s) => !have.has(s))}::text[]) AS code WHERE bizcity_is_provisional_code(${tenantId}::bigint, code)`.execute(trx);
+  for (const t of tam.rows) have.add(t.code);
   return skus.filter((s) => !have.has(s));
 }
 
