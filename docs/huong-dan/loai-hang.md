@@ -15,7 +15,7 @@ Mã · Tên loại hàng · Tính chất · Mục đích mua · Mục đích xu�
 | Ô | Nội dung |
 |---|---|
 | Tính chất | *Vật tư, hàng hóa* (có tồn kho) hoặc *Dịch vụ* (không tồn kho). |
-| Mục đích mua | Mặc định trên dòng chứng từ mua; đổi được trên từng dòng. Nút **+** thêm mục đích mới. |
+| Mục đích mua | Gợi ý mục đích của phiếu mua khi chọn mặt hàng đầu tiên. Mục đích đặt trên phiếu, không đặt theo dòng. Nút **+** thêm mục đích mới. |
 | Mục đích xuất | Mặc định trên phiếu xuất kho không qua bán hàng. |
 | Theo dõi lô | Mặt hàng mới thuộc loại này mặc định theo dõi lô. |
 

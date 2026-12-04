@@ -17,7 +17,9 @@ Mỗi nghiệp vụ (bán hàng, mua hàng, chuyển kho…) ghi Nợ gì, Có g
 
 Khai báo: **Mã · Tên · Phân loại · TK Nợ**. Hộp hiện sẵn bút toán để đối chiếu.
 
-| Phân loại | TK Nợ | Bút toán khi ghi sổ chứng từ mua | Ràng buộc dòng |
+Mục đích chọn **một lần trên phiếu mua**; mọi dòng của phiếu đi theo mục đích đó. Hàng khác mục đích lập phiếu riêng.
+
+| Phân loại | TK Nợ | Bút toán khi ghi sổ chứng từ mua | Ràng buộc |
 |---|---|---|---|
 | Hàng tồn kho | 15x (trống = theo loại kho) | Nợ 15x, 1331 / Có 331 · ghi thẻ kho | Mã hàng |
 | Công cụ dụng cụ | 242 | Nợ 242, 1331 / Có 331 · ghi tăng CCDC | Khoản mục chi phí |

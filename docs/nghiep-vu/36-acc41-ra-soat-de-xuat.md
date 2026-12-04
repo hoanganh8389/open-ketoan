@@ -110,4 +110,4 @@ Gộp "CCDC nhập kho" và "CCDC xuất dùng" thành **một** mục đích "C
 1. Giao diện ACC41 theo mục 3 + `Modal` cỡ nhỏ (chỉ giao diện).
 2. Mục đích theo mục 4 (sửa 0201 khi còn ở nhánh).
 3. Phiên bản chính sách (mục 1.3) — nhánh riêng.
-4. Bước B (MH22 chọn mục đích theo dòng).
+4. Bước B: chứng từ mua chọn **mục đích trên phiếu** (04/12/2026: mọi dòng theo phiếu, không chọn theo dòng).

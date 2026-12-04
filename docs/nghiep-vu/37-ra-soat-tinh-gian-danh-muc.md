@@ -95,7 +95,7 @@ Nguồn xác định tài khoản khi ghi sổ (không đổi): tài khoản ch�
 ### DM10 / DM20
 
 - Loại hàng dùng `item_classes` kind = type (7 loại) + `products.type_code`; bảng `item_classification` (loại mặt hàng theo ngày: goods / service…) **đang được kernel kho đọc** — dòng `service` không ghi thẻ kho (0178, `bizcity_read.item_kinds`); dữ liệu hiện trống. (Sửa 04/12: bản đầu ghi nhầm "không ai đọc".)
-- Mục đích mua chọn theo dòng chứng từ (bước B); loại hàng chỉ gợi ý.
+- Mục đích mua chọn **trên phiếu** (bước B), mọi dòng theo phiếu; loại hàng chỉ gợi ý.
 
 ## 5. Ma trận xử lý
 
