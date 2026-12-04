@@ -436,7 +436,7 @@ interface GroupRow extends StockFigures { key: string; label: string; skuCount: 
 interface GroupData { rows: GroupRow[]; uncosted: number; purchaseOnly: boolean }
 const STOCK_VIEWS: [string, string][] = [
   // [2026-11-03 04:30 PM Nguyễn Văn Thủy] NHOM — xem theo nhóm hàng cấp 1 / 2 / 3: cộng dồn cả nhánh con trên cây nhóm hàng
-  ['item', 'Mặt hàng (chi tiết)'], ['itemGroup1', 'Nhóm hàng cấp 1'], ['itemGroup2', 'Nhóm hàng cấp 2'], ['itemGroup3', 'Nhóm hàng cấp 3'], ['itemGroup', 'Nhóm hàng gắn trên mặt hàng'], ['itemType', 'Loại hàng'], ['brand', 'Nhãn hiệu'], ['industry', 'Ngành hàng'], ['postingGroup', 'Nhóm hạch toán (hàng thường, khuyến mại…)'],
+  ['item', 'Mặt hàng (chi tiết)'], ['itemGroup1', 'Nhóm hàng cấp 1'], ['itemGroup2', 'Nhóm hàng cấp 2'], ['itemGroup3', 'Nhóm hàng cấp 3'], ['itemGroup', 'Nhóm hàng gắn trên mặt hàng'], ['itemType', 'Loại hàng'], ['brand', 'Nhãn hiệu'], ['industry', 'Ngành hàng'], 
   ['branch', 'Chi nhánh'], ['supplier', 'Nhà cung cấp (mua hàng)'], ['supplierGroup', 'Nhóm nhà cung cấp (mua hàng)'],
 ];
 /** Dòng Tổng cộng: cộng cột, trừ phần chuyển kho nội bộ trong phạm vi xem (đã có ở cả kho đi lẫn kho đến). */

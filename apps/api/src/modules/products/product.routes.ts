@@ -2,7 +2,7 @@
 // [2026-11-03 12:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-024 — S024-28: mặt hàng NHÁP (Gate A, ADR-0019) — validate, lưu nháp khi còn lỗi chặn, tự kích hoạt + bể chờ kiểm lại; ô chọn (status=active) không hiện nháp
 /**
  * Danh mục mặt hàng và phân loại hàng hoá.
- *   GET /api/v1/products?search=&brand=&industry=&group=&type=&postingGroup=&status=&page=&pageSize=
+ *   GET /api/v1/products?search=&brand=&industry=&group=&type=&status=&page=&pageSize=
  *   PUT /api/v1/products/:sku            kế toán sửa một mặt hàng (phân loại, nhóm hạch toán, loại thuế, ghi chú, khoá)
  *   DELETE /api/v1/products/:sku         xoá mặt hàng chưa có nhập xuất
  *   DELETE /api/v1/item-classes/:kind/:code   xoá mã phân loại chưa gắn mặt hàng, chưa có mã con
@@ -78,20 +78,8 @@ const syncItem = z.object({
   isActive: z.boolean().optional(),
 });
 
-const ACC_FIELDS = ['inventoryAccount', 'cogsAccount', 'revenueAccount', 'discountAccount', 'salesReturnAccount'] as const;
-type AccField = (typeof ACC_FIELDS)[number];
-const GROUP_COL: Record<AccField, 'inventory_account' | 'cogs_account' | 'revenue_account' | 'discount_account' | 'sales_return_account'> = {
-  inventoryAccount: 'inventory_account', cogsAccount: 'cogs_account', revenueAccount: 'revenue_account', discountAccount: 'discount_account', salesReturnAccount: 'sales_return_account',
-};
-const ACC_LABEL: Record<AccField, string> = { inventoryAccount: 'TK kho', cogsAccount: 'TK giá vốn', revenueAccount: 'TK doanh thu', discountAccount: 'TK chiết khấu', salesReturnAccount: 'TK hàng bán trả lại' };
-const productAccountItem = z.object({
-  sku: z.string().trim().min(1).max(64),
-  note: z.string().max(500).optional(),
-  exciseRate: z.coerce.number().min(0).max(100).nullish(),
-  taxOutCode: code.nullish(),
-  taxInCode: code.nullish(),
-  inventoryAccount: code.optional(), cogsAccount: code.optional(), revenueAccount: code.optional(), discountAccount: code.nullish(), salesReturnAccount: code.optional(),
-});
+// [2026-12-04 11:40 AM Nguyễn Văn Thủy] DM10 — bỏ nhóm hạch toán: tài khoản dòng hàng theo ACC41 + loại kho; gỡ API /product-accounts (màn Mặt hàng – TK đã bỏ 15/11),
+// trường postingGroupCode gửi lên được nhận nhưng bỏ qua (giữ tương thích kết nối cũ) (đóng góp)
 
 /** Bỏ dấu tiếng Việt + chữ thường (phía máy chủ JS và phía SQL giống nhau) — tìm mặt hàng không phân biệt dấu. */
 const VI_FROM = 'àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ';
@@ -105,42 +93,6 @@ const COUNT_CAP = 100_000;
 export async function productRoutes(app: FastifyInstance): Promise<void> {
   const r = app.withTypeProvider<ZodTypeProvider>();
 
-  r.get('/api/v1/product-accounts', {
-    preHandler: requirePermission('catalog:read'),
-    schema: {
-      tags,
-      summary: 'Mặt hàng – tài khoản (ACC17)',
-      querystring: z.object({
-        group: z.string().optional().describe('Mã nhóm hàng (gồm cả nhóm con); trống = mọi mặt hàng'),
-        search: z.string().trim().optional(),
-        limit: z.coerce.number().int().min(1).max(1_000_000).default(1_000_000),
-      }),
-    },
-    handler: async (req) => {
-      const { tenantId } = authOf(req);
-      const f = req.query;
-      const groupFilter = f.group
-        ? sql`AND p.group_code IN (WITH RECURSIVE t AS (SELECT code FROM item_classes WHERE tenant_id = ${tenantId} AND kind = 'group' AND code = ${f.group}
-              UNION SELECT c.code FROM item_classes c JOIN t ON c.parent_code = t.code WHERE c.tenant_id = ${tenantId} AND c.kind = 'group') SELECT code FROM t)`
-        : sql``;
-      const s = f.search ? `%${f.search.toLowerCase()}%` : null;
-      const searchFilter = s ? sql`AND (lower(p.sku) LIKE ${s} OR lower(p.name) LIKE ${s} OR lower(p.note) LIKE ${s})` : sql``;
-      const base = sql`FROM products p
-        LEFT JOIN product_posting_groups g ON g.tenant_id = p.tenant_id AND g.code = COALESCE(p.posting_group_code, (SELECT code FROM product_posting_groups WHERE tenant_id = ${tenantId} AND is_default LIMIT 1))
-        WHERE p.tenant_id = ${tenantId} ${groupFilter} ${searchFilter}`;
-      const [rows, total] = await Promise.all([
-        sql<Record<string, string | null>>`SELECT p.sku, p.name, p.unit, p.note, p.excise_rate, p.posting_group_code, p.tax_out_code, p.tax_in_code, p.group_code, p.is_active, p.barcode,
-            g.code AS g_code, g.inventory_account, g.cogs_account, g.revenue_account, g.discount_account, g.sales_return_account ${base} ORDER BY p.sku LIMIT ${f.limit}`.execute(db),
-        sql<{ n: string }>`SELECT COUNT(*) AS n ${base}`.execute(db),
-      ]);
-      return ok(rows.rows.map((p) => ({
-        sku: p.sku, name: p.name, unit: p.unit, note: p.note ?? '', exciseRate: p.excise_rate === null ? null : Number(p.excise_rate),
-        postingGroupCode: p.posting_group_code, effectiveGroup: p.g_code, taxOutCode: p.tax_out_code, taxInCode: p.tax_in_code, groupCode: p.group_code, isActive: Boolean(p.is_active), barcode: p.barcode ?? '', // [2026-11-20 kiennt] NT-DM-014 — cột Barcode (ẩn sẵn) ở DM10 (đóng góp)
-        inventoryAccount: p.inventory_account, cogsAccount: p.cogs_account, revenueAccount: p.revenue_account, discountAccount: p.discount_account, salesReturnAccount: p.sales_return_account,
-      })), { total: Number(total.rows[0]?.n ?? 0), limit: f.limit });
-    },
-  });
-
   r.get('/api/v1/products', {
     preHandler: requirePermission('catalog:read'),
     schema: {
@@ -151,7 +103,6 @@ export async function productRoutes(app: FastifyInstance): Promise<void> {
         brand: z.string().optional(), industry: z.string().optional(), group: z.string().optional(), type: z.string().optional(),
         brands: z.string().max(4000).optional().describe('Chỉ mặt hàng thuộc một trong các nhãn này (mã nhãn, phẩy ngăn cách)'),
         skus: z.string().max(40000).optional().describe('Chỉ các mã này (phẩy ngăn cách) — vd hàng hoá của hợp đồng mua'),
-        postingGroup: z.string().optional().describe('Mã nhóm hạch toán; "-" = chưa gán'),
         createdFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe('Chỉ mặt hàng tạo từ ngày này (giờ Việt Nam)'),
         status: z.enum(['all', 'active', 'inactive', 'draft']).default('all').describe('active = đang dùng, KHÔNG gồm nháp (ô chọn của phiếu); draft = chỉ nháp'),
         parent: z.string().trim().max(64).optional().describe('Mã hàng cha: liệt kê các mã con của mã này'),
@@ -182,7 +133,6 @@ export async function productRoutes(app: FastifyInstance): Promise<void> {
       { const bs = (f.brands ?? '').split(',').map((x) => x.trim()).filter(Boolean); if (bs.length) q = q.where('brand_code', 'in', bs); }
       // [2026-11-19 Nguyễn Văn Thủy] khoanh theo danh sách mã (hàng hoá của hợp đồng mua) (đóng góp)
       { const ss = (f.skus ?? '').split(',').map((x) => x.trim()).filter(Boolean); if (ss.length) q = q.where('sku', 'in', ss); }
-      if (f.postingGroup) q = f.postingGroup === '-' ? q.where('posting_group_code', 'is', null) : q.where('posting_group_code', '=', f.postingGroup);
       if (f.status === 'draft') q = q.where('is_draft', '=', true);
       else if (f.status === 'active') q = q.where('is_active', '=', true).where('is_draft', '=', false);
       else if (f.status === 'inactive') q = q.where('is_active', '=', false);
@@ -194,7 +144,7 @@ export async function productRoutes(app: FastifyInstance): Promise<void> {
         db.selectFrom(q.select(sql`1`.as('x')).limit(COUNT_CAP + 1).as('c')).select((eb) => eb.fn.countAll<string>().as('n')).executeTakeFirst(),
       ]);
       return ok(rows.map((p) => ({
-        sku: p.sku, name: p.name, unit: p.unit, postingGroupCode: p.posting_group_code, brandCode: p.brand_code, industryCode: p.industry_code,
+        sku: p.sku, name: p.name, unit: p.unit, brandCode: p.brand_code, industryCode: p.industry_code,
         groupCode: p.group_code, typeCode: p.type_code, isActive: p.is_active, isDraft: p.is_draft, draftCodes: p.draft_codes, sourceSystem: p.source_system,
         note: p.note, exciseRate: p.excise_rate === null ? null : Number(p.excise_rate), taxOutCode: p.tax_out_code, taxInCode: p.tax_in_code, updatedAt: p.updated_at, updatedBy: p.updated_by, parentSku: p.parent_sku, createdAt: p.created_at, createdBy: p.created_by,
         variantCode: (p as unknown as { variant_code: string }).variant_code,
@@ -264,14 +214,13 @@ export async function productRoutes(app: FastifyInstance): Promise<void> {
           base.select([
             sql<number>`count(*)::int`.as('count'),
             sql<number>`count(*) FILTER (WHERE unit = '')::int`.as('noUnit'),
-            sql<number>`count(*) FILTER (WHERE posting_group_code IS NULL)::int`.as('noGroup'),
             sql<number>`count(*) FILTER (WHERE is_draft)::int`.as('drafts'),
           ]).executeTakeFirstOrThrow(),
-          base.select(['sku', 'name', 'unit', 'posting_group_code', 'is_draft', 'draft_codes', 'created_at']).orderBy('created_at', 'desc').limit(100).execute(),
+          base.select(['sku', 'name', 'unit', 'is_draft', 'draft_codes', 'created_at']).orderBy('created_at', 'desc').limit(100).execute(),
         ]);
         return ok({
           days: req.query.days, ...sum,
-          items: items.map((i) => ({ sku: i.sku, name: i.name, unit: i.unit, postingGroupCode: i.posting_group_code, isDraft: i.is_draft, draftCodes: i.draft_codes, createdAt: i.created_at })),
+          items: items.map((i) => ({ sku: i.sku, name: i.name, unit: i.unit, isDraft: i.is_draft, draftCodes: i.draft_codes, createdAt: i.created_at })),
         });
       });
     },
@@ -287,83 +236,6 @@ export async function productRoutes(app: FastifyInstance): Promise<void> {
 const anyOut = z.custom<object>((v) => typeof v === 'object' && v !== null);
 
 export const productWriteActions: AnyActionDef[] = [
-  defineAction({
-    id: 'core.product-account.save', title: 'Sửa mặt hàng – tài khoản hàng loạt', tags,
-    description: 'Trường không gửi = giữ nguyên. Đổi tài khoản: mặt hàng được gán sang nhóm hạch toán có đúng bộ năm tài khoản; chưa có nhóm như vậy thì tự tạo (mã NHT-Txxx).',
-    permission: 'settings:write', effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
-    input: z.object({ items: z.array(productAccountItem).min(1).max(5000) }), output: anyOut,
-    expose: { http: { method: 'PUT', path: '/api/v1/product-accounts' }, mcp: false, ai: 'deny' },
-    evidence: { objectType: 'product_account' },
-    handler: async (ctx, input) => {
-      const trx = ctx.data.tx;
-      const auth = ctx.legacyAuth;
-      const items = input.items;
-      const out = await sameTx(trx, async (trx) => {
-        const errors: string[] = [];
-        const created: string[] = [];
-        const groups = await trx.selectFrom('product_posting_groups').selectAll().where('tenant_id', '=', auth.tenantId).orderBy('code').execute();
-        const keyOf = (a: Record<AccField, string | null>) => ACC_FIELDS.map((k) => a[k] ?? '').join('|');
-        const accOf = (g: (typeof groups)[number]): Record<AccField, string | null> => Object.fromEntries(ACC_FIELDS.map((k) => [k, g[GROUP_COL[k]]])) as Record<AccField, string | null>;
-        const byKey = new Map<string, string>();
-        for (const g of groups) if (!byKey.has(keyOf(accOf(g)))) byKey.set(keyOf(accOf(g)), g.code);
-        const byCode = new Map(groups.map((g) => [g.code, g]));
-        const def = groups.find((g) => g.is_default);
-        const accounts = new Map((await trx.selectFrom('accounts').selectAll().where('tenant_id', '=', auth.tenantId).execute()).map((a) => [a.code, a]));
-        const taxes = new Map((await trx.selectFrom('tax_codes').select(['code', 'direction']).where('tenant_id', '=', auth.tenantId).execute()).map((t) => [t.code, t.direction]));
-        const products = new Map((await trx.selectFrom('products').select(['sku', 'posting_group_code', 'tax_out_code', 'tax_in_code', 'note', 'excise_rate']).where('tenant_id', '=', auth.tenantId).where('sku', 'in', items.map((i) => i.sku)).execute()).map((p) => [p.sku, p]));
-        let seq = groups.filter((g) => /^NHT-T\d+$/.test(g.code)).reduce((m, g) => Math.max(m, Number(g.code.slice(5))), 0);
-        let updated = 0;
-        const touched: string[] = [];
-        for (const it of items) {
-          const p = products.get(it.sku);
-          if (!p) { errors.push(`${it.sku}: mặt hàng chưa có trong danh mục`); continue; }
-          const problems: string[] = [];
-          for (const k of ACC_FIELDS) {
-            const v = it[k];
-            if (!v) continue;
-            const a = accounts.get(v);
-            if (!a) problems.push(`${ACC_LABEL[k]} ${v} không có`);
-            else if (!a.is_posting) problems.push(`${ACC_LABEL[k]} ${v} là tài khoản tổng hợp`);
-          }
-          if (it.taxOutCode && !['output', 'both'].includes(taxes.get(it.taxOutCode) ?? '')) problems.push(`Mã VAT ra ${it.taxOutCode} không có (loại thuế đầu ra)`);
-          if (it.taxInCode && !['input', 'both'].includes(taxes.get(it.taxInCode) ?? '')) problems.push(`Mã VAT vào ${it.taxInCode} không có (loại thuế đầu vào)`);
-          if (problems.length) { errors.push(`${it.sku}: ${problems.join('; ')}`); continue; }
-          const patch: Record<string, unknown> = {};
-          if (ACC_FIELDS.some((k) => it[k] !== undefined)) {
-            const cur = byCode.get(p.posting_group_code ?? '') ?? def;
-            if (!cur) { errors.push(`${it.sku}: chưa có nhóm hạch toán mặc định`); continue; }
-            const want = { ...accOf(cur) };
-            for (const k of ACC_FIELDS) if (it[k] !== undefined) want[k] = it[k] || null;
-            if (!want.inventoryAccount || !want.cogsAccount || !want.revenueAccount || !want.salesReturnAccount) { errors.push(`${it.sku}: TK kho, giá vốn, doanh thu, hàng bán trả lại không được trống`); continue; }
-            const key = keyOf(want);
-            let code = keyOf(accOf(cur)) === key ? cur.code : byKey.get(key);
-            if (!code) {
-              code = `NHT-T${String(++seq).padStart(3, '0')}`;
-              const row = await trx.insertInto('product_posting_groups').values({
-                tenant_id: auth.tenantId, code, name: `Tự tạo theo mặt hàng (${want.inventoryAccount}/${want.cogsAccount}/${want.revenueAccount})`,
-                inventory_account: want.inventoryAccount, cogs_account: want.cogsAccount, revenue_account: want.revenueAccount, discount_account: want.discountAccount, sales_return_account: want.salesReturnAccount,
-              }).returningAll().executeTakeFirstOrThrow();
-              byKey.set(key, code); byCode.set(code, row); created.push(code);
-            }
-            if (code !== p.posting_group_code) patch.posting_group_code = code;
-          }
-          if (it.taxOutCode !== undefined && (it.taxOutCode || null) !== p.tax_out_code) patch.tax_out_code = it.taxOutCode || null;
-          if (it.taxInCode !== undefined && (it.taxInCode || null) !== p.tax_in_code) patch.tax_in_code = it.taxInCode || null;
-          if (it.note !== undefined && it.note !== p.note) patch.note = it.note;
-          if (it.exciseRate !== undefined && (it.exciseRate ?? null) !== (p.excise_rate === null ? null : Number(p.excise_rate))) patch.excise_rate = it.exciseRate ?? null;
-          if (!Object.keys(patch).length) continue;
-          await trx.updateTable('products').set({ ...patch, updated_at: new Date() }).where('tenant_id', '=', auth.tenantId).where('sku', '=', it.sku).execute();
-          updated++;
-          if (patch.posting_group_code) touched.push(it.sku);
-        }
-        // Gate A ([2026-11-03 12:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-024 — S024-28): gán nhóm hạch toán có thể kích hoạt mặt hàng nháp.
-        await applyItemGateBulk(trx, auth, touched);
-        await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'product.accounts', objectType: 'product', objectId: `${items.length} mặt hàng`, after: { updated, created, skus: items.map((i) => i.sku).slice(0, 50) } });
-        return { updated, skipped: items.length - updated - errors.length, createdGroups: created, errors };
-      });
-      return out;
-    },
-  }),
   defineAction({
     id: 'core.product.validate', title: 'Khung Vì sao: kiểm thử một bản khai báo mặt hàng (chỉ đọc)', tags,
     permission: 'catalog:read', effect: 'read', idempotency: 'none',
@@ -404,14 +276,9 @@ export const productWriteActions: AnyActionDef[] = [
             if (!found) throw quyTac('GRP-BLOCK-001', { detail: `${LABEL[k]} ${v} chưa có trong danh mục` });
           }
         }
-        if (b.postingGroupCode) {
-          const g = await trx.selectFrom('product_posting_groups').select('code').where('tenant_id', '=', auth.tenantId).where('code', '=', b.postingGroupCode).executeTakeFirst();
-          if (!g) throw quyTac('GRP-BLOCK-002', { codes: String(b.postingGroupCode) });
-        }
         const patch: Record<string, unknown> = { updated_at: new Date() };
         if (b.name !== undefined) patch.name = b.name;
         if (b.unit !== undefined) patch.unit = b.unit;
-        if (b.postingGroupCode !== undefined) patch.posting_group_code = b.postingGroupCode || null;
         for (const k of ITEM_CLASS_KINDS) { const v = b[`${k}Code` as const]; if (v !== undefined) patch[COLUMN[k]] = v || null; }
         if (b.isActive !== undefined) patch.is_active = b.isActive;
         if (b.note !== undefined) patch.note = b.note;
@@ -460,21 +327,17 @@ export const productWriteActions: AnyActionDef[] = [
       let drafts: string[] = [];
       await sameTx(trx, async (trx) => {
         await ensureClasses(trx, auth.tenantId, products.flatMap((p) => ITEM_CLASS_KINDS.map((k) => ({ kind: k, code: p[`${k}Code` as const] ?? '', name: p[`${k}Name` as const] }))));
-        const groups = new Set((await trx.selectFrom('product_posting_groups').select('code').where('tenant_id', '=', auth.tenantId).execute()).map((g) => g.code));
-        const badGroups = [...new Set(products.map((p) => p.postingGroupCode).filter((g): g is string => Boolean(g) && !groups.has(g!)))];
-        if (badGroups.length) throw quyTac('GRP-BLOCK-002', { codes: String(badGroups.join(', ')) });
         for (const p of products) {
           await trx
             .insertInto('products')
             .values({
-              tenant_id: auth.tenantId, sku: p.sku, name: p.name, unit: p.unit, posting_group_code: p.postingGroupCode ?? null,
+              tenant_id: auth.tenantId, sku: p.sku, name: p.name, unit: p.unit,
               brand_code: p.brandCode || null, industry_code: p.industryCode || null, group_code: p.groupCode || null, type_code: p.typeCode || null,
               is_active: p.isActive ?? true, source_system: source,
             })
             .onConflict((oc) => oc.columns(['tenant_id', 'sku']).doUpdateSet({
               name: sql<string>`COALESCE(NULLIF(excluded.name, ''), products.name)`,
               unit: sql<string>`COALESCE(NULLIF(excluded.unit, ''), products.unit)`,
-              posting_group_code: sql<string>`COALESCE(excluded.posting_group_code, products.posting_group_code)`,
               brand_code: sql<string>`COALESCE(excluded.brand_code, products.brand_code)`,
               industry_code: sql<string>`COALESCE(excluded.industry_code, products.industry_code)`,
               group_code: sql<string>`COALESCE(excluded.group_code, products.group_code)`,
@@ -646,6 +509,7 @@ const activateDrafts = defineAction({
   input: z.object({
     skus: z.array(code.min(1)).min(1).max(500),
     unit: z.string().trim().max(32).optional(),
+    /** Không còn dùng (bỏ nhóm hạch toán 04/12/2026): nhận để không gãy máy khách cũ, bỏ qua. */
     postingGroupCode: z.string().trim().max(64).optional(),
     warnAck: warnAck.optional(),
   }),
@@ -661,18 +525,13 @@ const activateDrafts = defineAction({
     const auth = ctx.legacyAuth;
     const drafts = (await tx.selectFrom('products').select('sku').where('tenant_id', '=', auth.tenantId).where('sku', 'in', [...new Set(input.skus)]).where('is_draft', '=', true).execute()).map((r) => r.sku);
     if (!drafts.length) return { activated: [], stillDraft: [], inboxRechecked: { checked: 0, cleared: 0 } };
-    if (input.postingGroupCode) {
-      const g = await tx.selectFrom('product_posting_groups').select('code').where('tenant_id', '=', auth.tenantId).where('code', '=', input.postingGroupCode).executeTakeFirst();
-      if (!g) throw quyTac('GRP-BLOCK-002', { codes: String(input.postingGroupCode) });
-      await tx.updateTable('products').set({ posting_group_code: input.postingGroupCode }).where('tenant_id', '=', auth.tenantId).where('sku', 'in', drafts).where('posting_group_code', 'is', null).execute();
-    }
     if (input.unit) await tx.updateTable('products').set({ unit: input.unit }).where('tenant_id', '=', auth.tenantId).where('sku', 'in', drafts).where('unit', '=', '').execute();
     const res = await applyItemGateBulk(tx, auth, drafts);
     for (const sku of res.activated) {
-      const row = await tx.selectFrom('products').select(['unit', 'posting_group_code']).where('tenant_id', '=', auth.tenantId).where('sku', '=', sku).executeTakeFirstOrThrow();
-      const findings = await itemHints(tx, auth.tenantId, { sku, unit: row.unit, postingGroupCode: row.posting_group_code });
+      const row = await tx.selectFrom('products').select(['unit']).where('tenant_id', '=', auth.tenantId).where('sku', '=', sku).executeTakeFirstOrThrow();
+      const findings = await itemHints(tx, auth.tenantId, { sku, unit: row.unit });
       await recordWarnAck(tx, auth, 'product', sku, findings, input.warnAck);
-      await writeAudit(tx, { tenantId: auth.tenantId, actor: auth.actor, action: 'product.activate', objectType: 'product', objectId: sku, after: { via: 'activate-drafts', unit: row.unit, postingGroupCode: row.posting_group_code } });
+      await writeAudit(tx, { tenantId: auth.tenantId, actor: auth.actor, action: 'product.activate', objectType: 'product', objectId: sku, after: { via: 'activate-drafts', unit: row.unit } });
     }
     const left = res.drafts.length
       ? await tx.selectFrom('products').select(['sku', 'draft_codes']).where('tenant_id', '=', auth.tenantId).where('sku', 'in', res.drafts).execute()

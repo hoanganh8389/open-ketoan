@@ -31,10 +31,11 @@ describe('core.partner.upsert / core.product.upsert', () => {
     expect(p).toEqual({ name: 'Khách thử một', phone: '0900000001' });
   });
 
-  it('mặt hàng: nhóm hạch toán lạ → VALIDATION; không nhóm thì tạo được', async () => {
-    const bad = await call('POST', '/api/v1/products/upsert', { sku: 'UP-SP1', name: 'Hàng thử', unit: 'Cái', postingGroupCode: 'KHONG-CO' });
-    expect(bad.json().error.code).toBe('VALIDATION_ERROR');
-    expect((await call('POST', '/api/v1/products/upsert', { sku: 'UP-SP1', name: 'Hàng thử', unit: 'Cái' })).statusCode).toBe(200);
+  // [2026-12-04 11:40 AM Nguyễn Văn Thủy] DM10 — bỏ nhóm hạch toán: trường postingGroupCode nhận nhưng bỏ qua (đóng góp)
+  it('mặt hàng: gửi kèm nhóm hạch toán (đã bỏ) vẫn tạo được, không ghi nhóm', async () => {
+    expect((await call('POST', '/api/v1/products/upsert', { sku: 'UP-SP1', name: 'Hàng thử', unit: 'Cái', postingGroupCode: 'KHONG-CO' })).statusCode).toBe(200);
+    const g = await db.selectFrom('products').select('posting_group_code').where('tenant_id', '=', tenantId).where('sku', '=', 'UP-SP1').executeTakeFirstOrThrow();
+    expect(g.posting_group_code).toBeNull();
     const sp = await db.selectFrom('products').select(['name', 'unit']).where('tenant_id', '=', tenantId).where('sku', '=', 'UP-SP1').executeTakeFirstOrThrow();
     expect(sp).toEqual({ name: 'Hàng thử', unit: 'Cái' });
   });

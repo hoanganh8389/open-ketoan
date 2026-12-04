@@ -88,13 +88,12 @@ export async function createDraftItemsFromLines(trx: Db, tenantId: string, raw: 
 // [2026-11-03 01:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-024 — R-GATE-9 mặc định cho phép, nhắc khi sai
 /**
  * Mặt hàng vừa tự thêm từ chứng từ (chế độ on): cho vào sổ như cũ, nhưng NHẮC kế toán — mỗi chứng từ một thông báo, liệt kê mặt hàng
- * và điều cần kiểm (thiếu đơn vị tính; chưa có nhóm hạch toán nên ghi theo nhóm mặc định — R-ITEM-8). Gửi lại cùng phiên bản không nhắc lại.
+ * và điều cần kiểm (thiếu đơn vị tính, loại hàng). Gửi lại cùng phiên bản không nhắc lại.
+ * [2026-12-04 11:40 AM Nguyễn Văn Thủy] DM10 — bỏ nhóm hạch toán: tài khoản dòng hàng theo ACC41 + loại kho, không nhắc nhóm (đóng góp)
  */
 export async function remindAutoCreated(trx: Db, tenantId: string, doc: { docKey: string; docNo: string; version: number }, items: readonly { sku: string; unit: string }[]): Promise<void> {
   if (!items.length) return;
-  const def = await trx.selectFrom('product_posting_groups').select('code').where('tenant_id', '=', tenantId).where('is_default', '=', true).executeTakeFirst();
-  const group = def ? `ghi theo nhóm mặc định ${def.code}` : 'chưa có nhóm hạch toán, đơn vị chưa có nhóm mặc định';
-  const lines = items.map((i) => `${i.sku} (${[i.unit.trim() ? '' : 'thiếu đơn vị tính', group].filter(Boolean).join('; ')})`);
+  const lines = items.map((i) => (i.unit.trim() ? i.sku : `${i.sku} (thiếu đơn vị tính)`));
   const list = `${lines.slice(0, 10).join(' · ')}${lines.length > 10 ? ` · và ${lines.length - 10} mặt hàng khác` : ''}`;
   // [2026-11-03 02:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-024 — ADR-0020 / R-GATE-10: câu chữ từ mã ITEM-HINT-002 (đơn vị sửa được ở HT09), không viết tay
   const [f] = await reviewFindings(trx, tenantId, [catalogFinding('ITEM-HINT-002', { docNo: doc.docNo, count: items.length, items: list })]);

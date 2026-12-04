@@ -6,7 +6,7 @@
  *   ĐVT & giá bán    đơn vị tính + tỉ lệ quy đổi (tỉ lệ 1 = đơn vị nhỏ nhất, chọn đơn vị bán chính) và giá theo từng đơn vị ở
  *                    bảng giá công ty + các bảng giá chi nhánh (thêm cột bảng giá cần khai; nút điền theo tỉ lệ)
  *   Trạng thái       hàng chính (chỉ bán theo giá công ty), sữa < 24 tháng, không được bán, BIT1, đang theo dõi
- *   Kế toán          thuế suất GTGT (tự đặt mã VAT ra / vào chuẩn; mã chi tiết gập lại), thuế TTĐB, nhóm hạch toán.
+ *   Kế toán          thuế suất GTGT (tự đặt mã VAT ra / vào chuẩn; mã chi tiết gập lại), thuế TTĐB (tài khoản theo ACC41, không khai trên mặt hàng).
  *                    Không chịu thuế (KCT) là một lựa chọn thuế suất — máy chủ suy cờ KCT từ mã VAT ra.
  * Lưu một lần: PUT /api/v1/catalog/products/:sku (đơn vị tính thay cả bộ; ô giá để trống = chưa khai giá).
  */
@@ -44,7 +44,7 @@ interface Price { priceListCode: string; unit: string; price: number | null; isD
 interface FullProduct {
   sku: string; name: string; unit: string; note: string;
   groupCode: string | null; industryCode: string | null; brandCode: string | null; typeCode: string | null;
-  postingGroupCode: string | null; taxOutCode: string | null; taxInCode: string | null; exciseRate: number | null; isActive: boolean;
+  taxOutCode: string | null; taxInCode: string | null; exciseRate: number | null; isActive: boolean;
   barcode: string; imageUrl: string; description: string; weightKg: number | null; origin: string;
   isMain: boolean; isUnder24m: boolean; noSale: boolean; exportAdjust: boolean; isKct: boolean; trackIdentifier: boolean;
   /** Mã hàng cha (họ mã 1 cấp); null = không có. */
@@ -65,7 +65,7 @@ interface SkuPreview { sku: string; prefix: string; segments: { level: number; c
 
 const EMPTY: FullProduct = {
   sku: '', name: '', unit: '', note: '', groupCode: null, industryCode: null, brandCode: null, typeCode: null,
-  postingGroupCode: null, taxOutCode: null, taxInCode: null, exciseRate: null, isActive: true,
+  taxOutCode: null, taxInCode: null, exciseRate: null, isActive: true,
   barcode: '', imageUrl: '', description: '', weightKg: null, origin: '', shelfLife: null,
   isMain: false, isUnder24m: false, noSale: false, exportAdjust: false, isKct: false, trackIdentifier: false,
   units: [{ unit: '', ratio: 1, isDefault: true, weightKg: null, note: '' }], prices: [],
@@ -291,7 +291,7 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
   const viewAgain = useViewAgain();
   // Cổng danh mục (PHASE-024 S024-28): còn lỗi chặn → lưu NHÁP (chưa dùng được trên chứng từ); cảnh báo mềm → ghi lý do.
   const baseUnit = v.units.find((u) => Number(u.ratio) === 1 && u.unit.trim())?.unit.trim() ?? v.unit;
-  const why = useCatalogWhy('/api/v1/products/validate', { sku: v.sku.trim(), unit: baseUnit || null, postingGroupCode: v.postingGroupCode || null, taxOutCode: v.taxOutCode || null, barcode: v.barcode ?? '' }, Boolean(v.sku.trim()));
+  const why = useCatalogWhy('/api/v1/products/validate', { sku: v.sku.trim(), unit: baseUnit || null, taxOutCode: v.taxOutCode || null, barcode: v.barcode ?? '' }, Boolean(v.sku.trim()));
   const ack = useWarnAck(why.findings);
   const blockCount = why.findings.filter((f) => f.level === 'block').length;
   const save = useMutation({
