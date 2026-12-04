@@ -42,8 +42,10 @@ export default defineAction({
     for (const code of codes) {
       const row = rows.get(code) ?? null;
       const c = row ? camps.get(row.campaignId) ?? null : null;
-      const customerUsed = c ? (used.get(c.id) ?? 0) + (inOrder.get(c.id) ?? 0) : 0;
-      const r = checkCode(code, row, c, { phones, customerCode: i.customer ?? null, refId: i.refId, date: i.date, orderTotal: i.orderTotal, cart, branch: i.branch, customerUsed });
+      const sameOrder = c ? inOrder.get(c.id) ?? 0 : 0;
+      const customerUsed = c ? (used.get(c.id) ?? 0) + sameOrder : 0;
+      // [2026-12-04 11:35 AM khanhtd] NGHIEM-THU — NT-BH-086: truyền riêng số mã cùng đợt trong đơn này để câu báo nói đúng (đóng góp)
+      const r = checkCode(code, row, c, { phones, customerCode: i.customer ?? null, refId: i.refId, date: i.date, orderTotal: i.orderTotal, cart, branch: i.branch, customerUsed, inOrder: sameOrder });
       if ('problem' in r) { problems.push(r.problem); continue; }
       inOrder.set(c!.id, (inOrder.get(c!.id) ?? 0) + 1);
       vouchers.push({
