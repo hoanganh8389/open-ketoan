@@ -11,7 +11,7 @@ export default defineAction({
   permission: 'pos:promo-control', effect: 'read', idempotency: 'none',
   errors: ['VALIDATION_ERROR'],
   input: z.object({}),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'GET', path: '/manual-promo/staff' }, mcp: false, ai: 'read' },
   handler: async (ctx) => {
     ctx.meta('canEdit', ctx.can('pos:manual-promo-grant'));

@@ -12,7 +12,7 @@ export default defineAction({
   permission: 'pos:promo-control', effect: 'read', idempotency: 'none',
   errors: ['VALIDATION_ERROR', 'NOT_FOUND'],
   input: z.object({ id: z.coerce.number().int().positive().optional() }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'GET', path: '/reports/promo-control/alerts/log' }, mcp: true, ai: 'read' },
   handler: async (ctx, i) => {
     if (i.id === undefined) return (await recentAlertLog(ctx)) as unknown as Record<string, unknown>;
