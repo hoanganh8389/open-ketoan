@@ -58,25 +58,23 @@ Bảng theo ngày hoá đơn: Số HĐ đã về phần mềm · Hợp lệ · K
 (cầu nối báo) — kèm tình trạng từng cầu nối. Số "tổng HĐ trên cơ quan thuế / chưa tải được" lấy theo cầu nối báo về (heartbeat
 `counts.notDownloaded`), không bịa theo ngày khi cầu nối chưa báo.
 
-### D. Tuỳ chọn lập chứng từ (một nút, một hộp) — làm lại 04/12/2026
-Nút **Lập chứng từ** → hộp **Tuỳ chọn lập chứng từ**: chỉ đặt thông tin mặc định để KHỞI TẠO chứng từ, không phải màn chứng từ.
-Mọi thứ hiện trên một màn, ít chữ, không thu gọn:
+### D. Lập chứng từ theo mục đích — làm lại 05/12/2026 (bỏ hộp tuỳ chọn và tự khởi tạo nháp)
+Nút **Lập chứng từ** → hộp nhỏ chỉ có danh sách **mục đích mua** (ACC41), mục đích gợi ý tô đậm: lần trước của NCC → hoá đơn có
+dòng từ 30 triệu thì *Tài sản cố định* → hàng hoá / dịch vụ theo phân loại. Bấm một mục đích → **mở màn chứng từ của mục đích đó,
+điền sẵn từ hoá đơn, chưa ghi** — người dùng xem, sửa, bấm Ghi như lập phiếu thường (không nhắc lại thông tin ở hai nơi):
 
-| Vùng | Ô |
-|---|---|
-| Thông tin | Mục đích (ô chọn, mục đích mua ACC41) · Ngày hạch toán · Chi nhánh (theo MST người mua) · Kho nhập (mục đích nhập kho; gồm kho đơn vị con, phiếu lấy chi nhánh của kho) hoặc Khoản mục chi phí + Bộ phận |
-| Lựa chọn | Tên hàng (hoá đơn / danh mục) · Hạch toán (từng dòng / tổng — hàng nhập kho luôn từng dòng) · Thuế GTGT (khấu trừ / vào chi phí, chỉ chi phí) |
-| Bút toán | Nợ / Có / số tiền dự kiến theo ACC41, DM18, DM05 |
-| Chân hộp | Hỏi lại mỗi khi lập chứng từ · Huỷ · Lập chứng từ |
+| Mục đích | Màn mở ra | Điền sẵn |
+|---|---|---|
+| Nhập kho (hàng hoá, NVL, CCDC nhập kho) | Phiếu nhập mua MH11 | ngày HĐ, chi nhánh / kho (lần trước của chi nhánh → kho mặc định), NCC, dòng chi tiết theo HĐ (dòng chưa ghép mã theo mã tạm, tài liệu 39), lý do nhập ngoài đơn |
+| Tài sản cố định / CCDC xuất dùng / Chi phí chờ phân bổ | Thẻ tài sản (ACC28…) | tên, ngày ghi tăng, nguyên giá (thuế không khấu trừ thì cộng thuế), TK nguyên giá / chờ phân bổ của mục đích, chi nhánh, bộ phận, mã hàng nếu 1 dòng |
+| Chi phí khác | Chứng từ nghiệp vụ khác | Nợ TK mục đích, thuế / Có phải trả (ACC41), số / ký hiệu / MST hoá đơn trên dòng, bộ phận mặc định |
 
-Bấm **Lập chứng từ** → chứng từ **NHÁP**, không ghi sổ:
-- Nhập kho → phiếu nhập mua MH11 nháp (dòng chi tiết theo hoá đơn; dòng chưa ghép mã theo mã tạm hàng NCC, tài liệu 39).
-- Chi phí → chứng từ nghiệp vụ khác chờ duyệt (đường nhập phiếu có sẵn: kiểm như ghi sổ rồi giữ số): Có TK phải trả.
-- **Không lập thanh toán ở hộp này**: kế toán công nợ trả tiền NCC ở Tiền mặt / Tiền gửi.
-- Kế toán sửa mục đích, kho, đối tượng chi phí… và duyệt ở màn chứng từ.
+**Thẻ tài sản từ hoá đơn** (US-PBCP-08a — thẻ là chứng từ chính): bấm Ghi thẻ = cùng một giao dịch lập chứng từ ghi tăng
+Nợ TK của thẻ, thuế GTGT (TSCĐ tự vào 1332) / Có phải trả, mang số hoá đơn, rồi thẻ trỏ về dòng đầu chứng từ đó và ghi lịch sử
+ghi tăng — không phải lập thẻ rồi mới hạch toán. API: `POST /api/v1/assets` kèm `ghiTang { docDate, description, partnerCode, lines }`.
 
-Lựa chọn lưu theo người dùng (máy này); mục đích nhớ theo NCC, kho theo chi nhánh, khoản mục theo mục đích.
-Bỏ "Hỏi lại" → lần sau lập luôn khi đủ thông tin bắt buộc. Menu ▾ còn: Sửa hoá đơn / chọn mã hàng · Đánh dấu đã hạch toán.
+Tên hàng / gộp dòng / thuế không khấu trừ theo **Thiết lập › Tuỳ chọn lập chứng từ** (mục E). Không lập thanh toán ở đây: kế toán
+công nợ trả tiền NCC ở Tiền mặt / Tiền gửi. Mục đích nhớ theo NCC, kho theo chi nhánh. Menu ▾ còn: Sửa hoá đơn / chọn mã hàng · Đánh dấu đã hạch toán.
 
 **Nhận "Đã lập"**: hoá đơn có phiếu nhập cùng số (như cũ) HOẶC có chứng từ (nghiệp vụ khác / phiếu chi / UNC) mà dòng ghi đúng
 số hoá đơn + MST người bán (hoặc cùng NCC) HOẶC đánh dấu đã hạch toán. Cột "Chứng từ hạch toán" liệt kê mọi chứng từ đó.

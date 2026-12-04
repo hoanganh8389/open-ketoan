@@ -136,6 +136,7 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
     return Boolean(md && ['tool', 'fixed_asset', 'prepaid'].includes(mdQ.data?.find((x) => x.code === md)?.followUp ?? ''));
   };
   const ngoaiHH = laNgoaiHH(v.typeCode);
+  const [loaiTuChon, setLoaiTuChon] = useState(false);
   const chonLoai = (code: string | null) => {
     const t = classes.type.find((x) => x.code === code);
     set({ typeCode: code, ...(isNew && t ? { trackIdentifier: Boolean(t.trackIdentifier) } : {}), ...(isNew && laNgoaiHH(code) ? { groupCode: null, industryCode: null, brandCode: null } : {}) });
@@ -279,6 +280,9 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
       setSkuHint(r);
       const take = isNew && (force || skuAuto || !v.sku.trim());
       set({ ...(take ? { sku: r.sku } : {}), ...fromGroup(r) });
+      // Loại hàng tự suy theo nhóm (loại phổ biến của nhóm) khi người dùng chưa tự đổi loại.
+      const tl = (r as { typeCode?: string | null }).typeCode;
+      if (isNew && !loaiTuChon && tl && tl !== v.typeCode && !laNgoaiHH(tl)) chonLoai(tl);
       if (take) setSkuAuto(true);
     } catch (e) { setSkuErr(errorText(e)); clearOld(); }
   };
@@ -458,12 +462,7 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
       {tab === 'history' && !isNew && <LichSuMatHang sku={v.sku} />}
       {tab === 'info' && isNew && !kind && (
         <div className="full kieu-ma">
-          {loaiHang.length > 0 && (
-            <div className="kieu-loai" title="Loại hàng quyết định mục đích mua mặc định">
-              <span>Loại hàng</span>
-              {loaiHang.map((t) => <button type="button" key={t.code} className={v.typeCode === t.code ? 'on' : ''} title={t.name} onClick={() => chonLoai(t.code)}>{t.name}</button>)}
-            </div>
-          )}
+          {/* [2026-12-05 02:00 AM Nguyễn Văn Thủy] DM10 — bỏ hàng chọn Loại hàng ở bước đầu: loại tự suy theo nhóm hàng; CCDC / tài sản khai ở thẻ CCDC / TSCĐ, mặt hàng khác loại đổi ở ô Loại hàng (đóng góp) */}
           {ngoaiHH
             ? <button type="button" onClick={() => setKind('new')}><b>Mã mới</b><span>Không thuộc nhóm hàng, mã tự đặt. Quản lý theo thẻ (cấp phát, thu hồi, thanh lý).</span></button>
             : <>
@@ -511,8 +510,8 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
           {/* [2026-11-12 Nguyễn Văn Thủy] bỏ ô Biến thể và Gửi lên thuế: hệ thống tự suy theo mã, đuôi Z = không gửi thuế (0111) (đóng góp) */}
           {/* [2026-11-12 Nguyễn Văn Thủy] bỏ ô Loại hàng: đã có Nhóm hàng, bớt khai báo; giá trị cũ giữ nguyên (đóng góp) */}
           {/* [2026-12-04 Nguyễn Văn Thủy] HD — A5: đưa lại ô Loại hàng — loại quyết định mục đích mua gợi ý (Danh mục Loại hàng DM20), không còn trùng vai Nhóm hàng (đóng góp) */}
-          <Field truong="typeCode" label="Loại hàng" tip="Quyết định mục đích mua mặc định (DM20)">
-            <select className="select input" value={v.typeCode ?? ''} onChange={(e) => chonLoai(e.target.value || null)}>
+          <Field truong="typeCode" label="Loại hàng" tip="Tự suy theo nhóm hàng (loại phổ biến của nhóm); đổi khi khác — quyết định mục đích mua gợi ý (DM20)">
+            <select className="select input" value={v.typeCode ?? ''} onChange={(e) => { setLoaiTuChon(true); chonLoai(e.target.value || null); }}>
               <option value="">(chưa chọn)</option>
               {loaiHang.map((t) => <option key={t.code} value={t.code}>{t.name}</option>)}
             </select>

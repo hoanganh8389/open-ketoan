@@ -186,7 +186,9 @@ function ChonChungTuMua({ kind, onClose, onPick }: { kind: AssetKind; onClose: (
   );
 }
 
-function AssetForm({ value, kind, printScreen, onClose }: { value: Partial<Asset> & { isNew?: boolean }; kind: AssetKind; printScreen: string; onClose: () => void }) {
+// [2026-12-05 12:30 AM Nguyễn Văn Thủy] MH22 — mở được từ hoá đơn đầu vào (MH22 › Lập chứng từ): `ghiTang` = chứng từ ghi tăng lập cùng lần Ghi thẻ (Nợ TK của thẻ, 1331 / Có phải trả) (đóng góp)
+export interface GhiTangTuHoaDon { nhan: string; tao: (tk: string) => { docDate: string; description: string; partnerCode?: string; lines: unknown[] } }
+export function AssetForm({ value, kind, printScreen, onClose, ghiTang, onSaved }: { value: Partial<Asset> & { isNew?: boolean }; kind: AssetKind; printScreen: string; onClose: () => void; ghiTang?: GhiTangTuHoaDon; onSaved?: () => void }) {
   const qc = useQueryClient();
   const { can } = useAuth();
   const tt = useThaoTac('tai-san.the-tai-san');
@@ -255,10 +257,11 @@ function AssetForm({ value, kind, printScreen, onClose }: { value: Partial<Asset
         allocations: allocations.filter((a) => a.expenseAccount && a.percent).map((a) => ({ ...a, percent: Number(a.percent) })),
         status: v.status, disposedDate: v.disposedDate || null, note: v.note ?? '',
         sku: v.sku || null, ...(value.isNew && v.source ? { source: v.source } : {}),
+        ...(value.isNew && ghiTang ? { ghiTang: ((g) => ({ ...g, lines: g.lines.map((l) => ({ ...(l as object), ...(v.departmentCode ? { department: v.departmentCode } : {}), ...(v.costItemCode ? { costItem: v.costItemCode } : {}) })) }))(ghiTang.tao((kind === 'fixed_asset' ? v.assetAccount : v.depreciationAccount) ?? '')) } : {}),
       };
       return value.isNew ? api.post('/api/v1/assets', body) : api.put(`/api/v1/assets/${value.code}`, body);
     },
-    onSuccess: async () => { if (value.isNew && anhMoi && v.code) { try { await api.put(`/api/v1/assets/${encodeURIComponent(v.code)}/photo`, { photo: anhMoi }); } catch (e) { window.alert(`Đã ghi thẻ nhưng chưa lưu được ảnh: ${errorText(e)} — mở thẻ ${v.code} chọn lại ảnh`); } } void qc.invalidateQueries({ queryKey: ['assets'] }); if (value.isNew) onClose(); else viewAgain[1](); },
+    onSuccess: async () => { if (value.isNew && anhMoi && v.code) { try { await api.put(`/api/v1/assets/${encodeURIComponent(v.code)}/photo`, { photo: anhMoi }); } catch (e) { window.alert(`Đã ghi thẻ nhưng chưa lưu được ảnh: ${errorText(e)} — mở thẻ ${v.code} chọn lại ảnh`); } } void qc.invalidateQueries({ queryKey: ['assets'] }); if (ghiTang) void qc.invalidateQueries({ queryKey: ['documents'] }); onSaved?.(); if (value.isNew) onClose(); else viewAgain[1](); },
   });
   const remove = useMutation({
     mutationFn: () => api.delete(`/api/v1/assets/${value.code}`),
@@ -273,6 +276,7 @@ function AssetForm({ value, kind, printScreen, onClose }: { value: Partial<Asset
         {/* [2026-11-26 01:05 PM Nguyễn Văn Thủy] TSCD — #62 tab Test: thiếu ô bắt buộc (vd TK nguyên giá của TSCĐ) thì nút Ghi khoá và nói thiếu gì — trước: gửi lên mới bị chặn "Thẻ tài sản chưa đúng" (đóng góp) */}
         {!readOnly && <button className="btn btn-primary" disabled={save.isPending || Boolean(thieuGhi)} title={thieuGhi || undefined} onClick={() => save.mutate()}>Ghi</button>}
       </>}>
+      {ghiTang && value.isNew && <div className="full muted" title="Ghi thẻ là ghi sổ luôn chứng từ ghi tăng theo hoá đơn — không phải hạch toán ghi tăng lại">{ghiTang.nhan} · Ghi: lập thẻ và hạch toán Nợ <b className="mono">{(kind === 'fixed_asset' ? v.assetAccount : v.depreciationAccount) || '…'}</b>, thuế GTGT / Có phải trả</div>}
       {v.sourceDocNo && <div className="full muted" title="Thẻ lập từ chứng từ mua đã ghi sổ: không hạch toán ghi tăng lại">Chứng từ nguồn: <b>{v.sourceDocNo}</b>{v.sku ? <> · Mã hàng <b>{v.sku}</b></> : null} · giá trị đã ghi sổ ở chứng từ mua</div>}
       <Field label="Mã thẻ (*)"><input className="input mono" value={v.code ?? ''} disabled={!value.isNew} onChange={(e) => set({ code: e.target.value.trim() })} autoFocus={value.isNew} /></Field>
       {/* [2026-12-04 09:55 PM Nguyễn Văn Thủy] HD — thẻ trỏ về mặt hàng DM10 (một bảng mặt hàng, nhiều mục đích: cùng model có thể là hàng bán, CCDC hay TSCĐ) (đóng góp) */}

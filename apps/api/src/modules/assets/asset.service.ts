@@ -335,6 +335,11 @@ export const assetService = {
       const nguon = await nguonThe(trx, auth.tenantId, input);
       const r = await trx.insertInto('assets').values({ tenant_id: auth.tenantId, ...b.row, ...nguon }).returning('id').executeTakeFirstOrThrow();
       await saveAllocations(trx, r.id, b.allocRows);
+      // [2026-12-05 02:20 AM Nguyễn Văn Thủy] DM10 — loại hàng tự suy theo nơi dùng: thẻ CCDC / TSCĐ trỏ mặt hàng CHƯA có loại → gắn loại có mục đích mua cùng bước sau
+      //   (ghi tăng CCDC / TSCĐ); mặt hàng đã có loại giữ nguyên (một bảng mặt hàng, nhiều mục đích) (đóng góp)
+      if (nguon.sku) await sql`UPDATE products p SET type_code = (SELECT c.code FROM item_classes c JOIN stock_purposes s ON s.tenant_id = c.tenant_id AND s.code = c.purchase_purpose_code
+          WHERE c.tenant_id = p.tenant_id AND c.kind = 'type' AND c.is_active AND s.follow_up = ${input.kind} ORDER BY c.code LIMIT 1)
+        WHERE p.tenant_id = ${auth.tenantId} AND p.sku = ${nguon.sku} AND p.type_code IS NULL`.execute(trx);
       await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'asset.create', objectType: 'asset', objectId: b.row.code, after: input });
       return { code: b.row.code, warnings: b.warnings };
     });

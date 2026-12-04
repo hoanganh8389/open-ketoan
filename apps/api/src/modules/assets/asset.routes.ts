@@ -25,7 +25,9 @@ import { db } from '../../db/client.js';
 import { Errors } from '../../core/errors.js';
 import { writeAudit } from '../../core/audit.js';
 import { assetService, ungVienGhiTang } from './asset.service.js';
-import { defineAction, mountActions, type AnyActionDef } from '@bizcity/platform/core/actions';
+import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/platform/core/actions';
+import { voucherLineSchema } from '@ketoan/contracts';
+import { voucherService } from '../../kernel/public.js';
 
 const tags = ['Tài sản cố định, công cụ dụng cụ'];
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
@@ -174,11 +176,29 @@ export const assetWriteActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'core.asset.create', title: 'Thêm thẻ tài sản', tags,
-    permission: 'catalog:write', effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
-    input: assetSchema, output: anyOut,
+    // [2026-12-05 12:30 AM Nguyễn Văn Thủy] MH22 — thẻ lập từ hoá đơn đầu vào: kèm `ghiTang` thì cùng một lần Ghi lập chứng từ ghi tăng (Nợ TK thẻ, 1331 / Có phải trả, mang số hoá đơn)
+    //   rồi thẻ trỏ về dòng đầu của chứng từ đó (nguồn), ghi lịch sử ghi tăng — không phải lập thẻ rồi mới hạch toán (US-PBCP-08a) (đóng góp)
+    permission: 'catalog:write', effect: 'write', sideEffects: ['masterdata', 'documents', 'ledger'], idempotency: 'natural',
+    input: assetSchema.extend({ ghiTang: z.object({ docDate: date, description: z.string().trim().min(1).max(1000), partnerCode: z.string().trim().max(64).optional(), lines: z.array(voucherLineSchema).min(1).max(50) }).nullish() }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/assets', status: 201 }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'asset' },
-    handler: (ctx, input) => assetService.createIn(ctx.data.tx, ctx.legacyAuth, input),
+    handler: (ctx, { ghiTang, ...input }) => sameTx(ctx.data.tx, async (trx) => {
+      const auth = ctx.legacyAuth;
+      if (!ghiTang) return assetService.createIn(trx, auth, input);
+      if (ghiTang.lines[0]?.debitAccount !== (input.kind === 'fixed_asset' ? input.assetAccount : input.depreciationAccount)) throw Errors.validation('Dòng đầu chứng từ ghi tăng phải Nợ đúng TK của thẻ (TK nguyên giá / TK chờ phân bổ)');
+      const created = await voucherService.createIn(trx, auth, {
+        docType: 'manual', branchCode: input.branchCode, docDate: ghiTang.docDate, description: ghiTang.description, counterparty: '', reference: `Tài sản ${input.code}`,
+        partnerCode: ghiTang.partnerCode, lines: ghiTang.lines,
+      } as Parameters<typeof voucherService.createIn>[2]);
+      const kq = await assetService.createIn(trx, auth, { ...input, source: { eventId: String(created.id), lineNo: 1 } });
+      const a = await trx.selectFrom('assets').select('id').where('tenant_id', '=', auth.tenantId).where('code', '=', kq.code).executeTakeFirstOrThrow();
+      const total = ghiTang.lines.reduce((s, l) => s + l.amount + (l.taxAmount ?? 0), 0);
+      await trx.insertInto('asset_events').values({
+        tenant_id: auth.tenantId, asset_id: a.id, kind: 'increase', event_date: ghiTang.docDate, doc_no: created.docNo,
+        payload: JSON.stringify({ docKey: created.docKey, eventId: created.id, total }), note: ghiTang.description, created_by: auth.actorName,
+      }).execute();
+      return { ...kq, docNo: created.docNo };
+    }),
   }),
   defineAction({
     id: 'core.asset.upsert', title: 'Sửa thẻ tài sản (cả ghi giảm, tạm ngừng)', tags,
