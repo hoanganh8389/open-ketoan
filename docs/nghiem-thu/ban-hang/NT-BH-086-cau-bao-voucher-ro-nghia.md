@@ -7,7 +7,7 @@
 | Màn hình | BH21 Voucher; máy bán (bước thanh toán nhập mã); BH10 phiếu bán |
 | Bộ phận yêu cầu | Bán hàng (test lại luồng voucher sau bàn giao) |
 | Ngày tạo | 04/12/2026 |
-| Trạng thái | **Đã chốt 04/12/2026** — Khánh chốt (Võ Hoàng giao toàn quyền BH19 / BH21 ngày 04/12) |
+| Trạng thái | **Chờ nghiệm thu** — đã chốt 04/12/2026 (Khánh chốt; Võ Hoàng giao toàn quyền BH19 / BH21 ngày 04/12) <!-- [2026-12-04 11:50 AM khanhtd] NGHIEM-THU — đã code, test tự động đạt (đóng góp) --> |
 | Trụ cột / tiêu chí | không |
 
 ## 1. Mục đích quản trị
@@ -62,13 +62,13 @@ Khách vừa đã dùng mã ở đơn trước vừa nhập thêm mã trong đơ
 | `modules/voucher/api/domain/voucher.ts` | Khuôn kiểm `discountPercent` bỏ giới hạn 100; `campaignProblems` thêm câu "> 100"; `checkCode` nhận số mã có trong đơn này riêng với số đã dùng trước để chọn câu báo |
 | `modules/voucher/api/actions/order-quote.ts` | Truyền riêng số mã cùng đợt trong đơn này |
 | `modules/voucher/test/voucher.test.ts` | Ca câu báo mới |
-| `apps/api/test/nt-bh-086-cau-bao-voucher.test.ts` (đề xuất — tạo ở nhánh code) | Test tái hiện qua API: đỏ trước khi sửa, xanh sau khi sửa |
+| `apps/api/test/nt-bh-086-cau-bao-voucher.test.ts` | Test tái hiện qua API: đỏ trước khi sửa (bước 1, 2), xanh sau khi sửa |
 
 ## 8. Kết quả nghiệm thu
 
 | Bước | Ngày | Đạt / Không | Ghi chú |
 |---|---|---|---|
-| 1 | | | |
-| 1b | | | |
-| 2 | | | |
-| 3 | | | |
+| 1 | 04/12/2026 | Đạt (test API) | 150 % → 400, câu "Phần trăm giảm tối đa 100 (vd 10 = giảm 10 %)", không có `discountPercent`; biên 100 % lưu được. Còn xem câu hiện trên form BH21 |
+| 1b | 04/12/2026 | Đạt (test API) | Thiếu % và 0 % → câu cũ "phải nhập phần trăm giảm" |
+| 2 | 04/12/2026 | Đạt (test API) | `VOUCHER_USED`, "Đơn này đã có 1 mã của đợt Hè 50K — mỗi khách tối đa 1, bỏ bớt mã …". Còn xem câu hiện ở máy bán |
+| 3 | 04/12/2026 | Đạt (test API) | Giữ "Khách đã dùng 1 voucher của đợt Hè 50K — mỗi khách tối đa 1" |
