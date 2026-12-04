@@ -7,7 +7,7 @@
 | Màn hình | BH19 Tích điểm (cài đặt giá trị điểm); ACC41 Quy tắc hạch toán (lý do); máy bán |
 | Bộ phận yêu cầu | Kế toán TGS (04/12/2026) |
 | Ngày tạo | 04/12/2026 |
-| Trạng thái | **Đã chốt mặc định** (Khánh, 04/12/2026 — kế toán xem lại §5) · **chờ** NT-BH-088 nhả `order-service.ts` và chủ dự án duyệt §4 trước khi giữ chỗ code |
+| Trạng thái | **Đã chốt mặc định** (Khánh, 04/12/2026 — kế toán xem lại §5) · **chờ** chủ dự án duyệt §4 (đổi thuế / hoá đơn, mô hình P-0) trước khi giữ chỗ code |
 | Trụ cột / tiêu chí | không |
 
 ## 1. Kế toán đã chốt (04/12/2026)
@@ -59,7 +59,7 @@ Thay cho cách tạm NT-BH-060 (Nợ 5211 / Có 511, lý do `POS-VOUCHER-DIEM`).
 
 | Đợt | Việc | Chặn bởi |
 |---|---|---|
-| 091a | Voucher điểm thành dòng thanh toán (hình thức `VC-DIEM` → 3387), bỏ phiếu `-VD` 5211; hoá đơn đủ giá | `modules/pos/api/order-service.ts` đang giữ chỗ ở NT-BH-088 (Võ Hoàng); **chủ dự án duyệt đổi thuế / hoá đơn** |
+| 091a | Voucher điểm thành dòng thanh toán (hình thức `VC-DIEM` → 3387), bỏ phiếu `-VD` 5211; hoá đơn đủ giá | **Chủ dự án duyệt đổi thuế / hoá đơn** (NT-BH-088 đã nhả `modules/pos/api/order-service.ts` ngày 04/12) |
 | 091b | Loyalty nộp phiếu tích / hoàn / hết hạn (Nợ 5111 / Có 3387, Nợ 3387 / Có 5111); ô Giá trị 1 điểm | Phải lên **cùng lúc** với 091a (làm riêng thì 3387 chỉ tăng, phần dùng vẫn vào 5211); chủ dự án chốt mô hình P-0 (tích ở sổ A, dùng ở sổ B) |
 
 Không đợt nào đổi gói định khoản nền: ba lý do `LOYALTY-DIEM-*` và hình thức `VC-DIEM` kế toán khai ở ACC41 / DM05 của đơn vị; lý do chưa khai thì Core từ chối phiếu kế toán, đơn bán vẫn ghi (như `POS-VOUCHER-DIEM`).
