@@ -307,6 +307,9 @@ table.grid tfoot td { position: sticky; bottom: 0; background: #f1f5f9; font-wei
   .menu-search:focus-within { background: #24507c; z-index: 5; margin-left: -150px; }
 }
 .modal.wide { width: min(1560px, 100%); }
+/* [2026-12-04 Nguyễn Văn Thủy] HD — hộp nhỏ: rộng ~680px, không đặt chiều cao tối thiểu (đóng góp) */
+.modal.small { width: min(680px, 100%); }
+.modal.small .modal-body { min-height: 0; }
 .modal.wide .modal-body { grid-template-columns: repeat(4, 1fr); }
 .voucher-lines { width: 100%; border-collapse: collapse; }
 .voucher-lines th { text-align: left; font-size: 12px; font-weight: 600; color: var(--ink-500); padding: 4px 6px; border-bottom: 1px solid var(--line); }

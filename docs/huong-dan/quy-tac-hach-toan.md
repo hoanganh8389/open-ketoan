@@ -3,13 +3,12 @@
 Mỗi nghiệp vụ (bán hàng, mua hàng, chuyển kho…) ghi Nợ gì, Có gì, và tài khoản lấy từ đâu. Chứng từ từ cửa hàng, kho, mua hàng vào sổ theo đúng màn này.
 
 ## Chế độ Gọn
-<!-- [2026-12-04 Nguyễn Văn Thủy] HD — A4: thẻ Mua hàng · Xuất, nhập kho khác · Nghiệp vụ (đóng góp) -->
+<!-- [2026-12-04 Nguyễn Văn Thủy] HD — trái nhóm nghiệp vụ, phải bảng Loại · TK Nợ · TK Có (đóng góp) -->
 
-| Thẻ | Nội dung |
-|---|---|
-| Mua hàng | TK Nợ theo mục đích của dòng chứng từ mua. Loại hàng (DM20) gán mục đích mặc định. |
-| Xuất, nhập kho khác | TK đối ứng theo mục đích của phiếu xuất, nhập kho không qua bán hàng. |
-| Nghiệp vụ | TK Nợ / Có theo nghiệp vụ. **Chi tiết**: khung hạch toán đầy đủ, xem thử bút toán. |
+- **Bên trái**: nhóm nghiệp vụ — Mua hàng · Bán hàng · Kho · Tiền và công nợ. Liên kết **CCDC, TSCĐ** mở Danh mục loại tài sản (tài khoản CCDC, TSCĐ, chi phí chờ phân bổ khai ở đó).
+- **Bên phải**: một bảng **Loại · TK Nợ · TK Có** gồm nghiệp vụ, mục đích, lý do của nhóm. "theo loại kho / theo HTTT / theo loại thuế": tài khoản lấy từ danh mục đó.
+- Bấm đúp một dòng để đổi tài khoản. Nhóm Mua hàng, Kho có nút **Thêm** mục đích.
+- **Chi tiết**: khung hạch toán đầy đủ từng nghiệp vụ, xem thử bút toán.
 
 ## Mục đích mua hàng
 
