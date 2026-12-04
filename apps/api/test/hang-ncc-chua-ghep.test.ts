@@ -76,4 +76,42 @@ describe('Hàng NCC chưa ghép mã', () => {
     expect(truoc.rows.map((r) => r.code)).toEqual([c['1']]);
     expect(d['1']).not.toBe(a['1']);
   }, 60_000);
+  // [2026-12-04 11:30 PM Nguyễn Văn Thủy] HD — phiếu ghép mã (0207–0208): đề nghị → người khác duyệt → tồn mã tạm sang mã mình × tỉ lệ, sổ cái không đổi, hoá đơn sau tự nhận mã (đóng góp)
+  it('ghép mã: người đề nghị không tự duyệt; duyệt chuyển tồn sang mã mình × tỉ lệ, cùng giá trị; vào sổ chứng từ chung', async () => {
+    const ds = await call(t, 'GET', '/api/v1/purchase/provisional-items?status=cho_ghep');
+    const h = (ds.body.data as Array<Record<string, any>>).find((x) => x.nccSku === 'VD-CB800' && x.nccUnit === 'Thùng')!;
+    expect(h.ton).toBe(2);
+    const ct = await call(t, 'PUT', '/api/v1/catalog/products/CB800?new=true', { name: 'Colosbaby Gold 800g', unit: 'Lon', taxInCode: 'V08', units: [{ unit: 'Lon', ratio: 1, isDefault: true }, { unit: 'Thùng', ratio: 24, isPurchaseDefault: true }] });
+    expect(ct.status, JSON.stringify(ct.body).slice(0, 600)).toBeLessThan(300);
+    const saiDvt = await call(t, 'POST', `/api/v1/purchase/provisional-items/${h.id}/propose`, { sku: 'CB800', unit: 'Kiện' });
+    expect(saiDvt.status).toBe(400);
+    const dn = await call(t, 'POST', `/api/v1/purchase/provisional-items/${h.id}/propose`, { sku: 'CB800', unit: 'Thùng' });
+    expect(dn.status, JSON.stringify(dn.body)).toBe(200);
+    expect(dn.body.data.ratio).toBe(24);
+    expect((await call(t, 'POST', `/api/v1/purchase/provisional-items/${h.id}/approve`, {})).status).toBe(403);
+
+    expect((await call(t, 'POST', '/api/v1/users', { email: 'duyet@ketoan.local', fullName: 'Người duyệt', role: 'chief_accountant', password: 'Duyet@12345' })).status).toBeLessThan(300);
+    const lg = await t.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: t.tenantCode, email: 'duyet@ketoan.local', password: 'Duyet@12345' } });
+    const t2: TestCtx = { ...t, token: String(lg.json().data?.token ?? lg.json().token) };
+    const soCai = async () => (await sql<{ n: string }>`SELECT coalesce(sum(l.debit - l.credit), 0)::text AS n FROM ledger_lines l JOIN ledger_entries e ON e.id = l.entry_id WHERE e.tenant_id = ${tid}::bigint AND l.account_code LIKE '156%'`.execute(db)).rows[0]!.n;
+    const truoc = await soCai();
+    const d = await call(t2, 'POST', `/api/v1/purchase/provisional-items/${h.id}/approve`, {});
+    expect(d.status, JSON.stringify(d.body).slice(0, 800)).toBe(200);
+    expect(await soCai()).toBe(truoc);
+    const ton = await sql<{ sku: string; qty: string; amount: string }>`SELECT sku, sum(qty)::text AS qty, coalesce(sum(amount), 0)::text AS amount FROM inventory_movements WHERE tenant_id = ${tid}::bigint AND sku IN (${h.code}, 'CB800') GROUP BY sku ORDER BY sku`.execute(db);
+    const by = Object.fromEntries(ton.rows.map((r) => [r.sku, r]));
+    expect(Number(by[h.code]!.qty)).toBe(0);
+    expect(Number(by.CB800!.qty)).toBe(48);
+    const bd = await sql<{ status_raw: string; status: string; n: string }>`SELECT d.status_raw, d.status, (SELECT count(*) FROM document_links k WHERE k.tenant_id = d.tenant_id AND k.from_ref = d.doc_ref AND k.role = 'ledger')::text AS n
+      FROM business_documents d WHERE d.tenant_id = ${tid}::bigint AND d.doc_ref = ${'mua-hang.item_mapping:' + h.id}`.execute(db);
+    expect(bd.rows[0]).toMatchObject({ status_raw: 'da_ghep', status: 'done' });
+    expect(Number(bd.rows[0]!.n)).toBeGreaterThan(0);
+
+    // Hoá đơn sau cùng mã NCC → tự nhận CB800, không cấp mã tạm mới.
+    const id = await ghiHoaDon('506', [line()]);
+    const m = await maTam(id);
+    expect(Object.keys(m)).toHaveLength(0);
+    const hd = await call(t, 'GET', `/api/v1/purchase/invoices/${id}`);
+    expect((hd.body.data.lines ?? hd.body.data.invoice?.lines)[0], JSON.stringify(hd.body).slice(0, 300)).toMatchObject({ sku: 'CB800', unit: 'Thùng' });
+  }, 90_000);
 });

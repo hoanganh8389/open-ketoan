@@ -33,6 +33,7 @@ import { ChiTietHoaDon } from './ChiTietHoaDon';
 import { BO_LOC_TRONG, ChonKy, NutBoLoc, hopBoLoc, kyDaNho, thangCua, type BoLoc, type Ky } from './BoLocHoaDon';
 import { MenuLapChungTu, type ViecHoaDon } from './MenuLapChungTu';
 import { LapTheoMucDich } from './LapTheoMucDich';
+import { HangChuaGhep } from './HangChuaGhep';
 import { LapChungTuHoaDon, TuyChonLapChungTuHop, XemChungTuGan, type KieuLap } from './LapChungTuHoaDon';
 
 const gdtOf = (r: InvoiceRow) => (r.data?.gdt ?? {}) as { tthai?: unknown; maTraCuu?: string; linkTraCuu?: string };
@@ -98,6 +99,7 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
   const tcQ = useQuery({ queryKey: ['mua-hang', 'invoice-posting-options'], staleTime: 60_000, queryFn: () => invoiceApi.tuyChon() });
   const [hoiMuaHang, setHoiMuaHang] = useState<string | null>(null);
   const [lapMd, setLapMd] = useState<string | null>(null);
+  const [chuaGhep, setChuaGhep] = useState(false);
   const scan = useQuery({ queryKey: ['mua-hang', 'invoice-scan-config'], staleTime: 300_000, queryFn: () => invoiceApi.scanConfig() });
   const all = useMemo(() => q.data ?? [], [q.data]);
   const timDuoc = useMemo(() => {
@@ -207,6 +209,8 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
             <NutMenu label="Thiết lập" items={[
               { key: 'tuy-chon', label: 'Tuỳ chọn lập chứng từ', onClick: () => setTuyChon(true), title: 'Cách lập chứng từ từ hoá đơn: tài khoản, gộp dòng, thuế, thanh toán, diễn giải' },
               { key: 'nhan-dien', label: 'Bảng nhận diện mã hàng NCC', onClick: () => setAliases(true), title: 'Các cách NCC ghi tên / mã hàng mà phần mềm đã học' },
+              // [2026-12-04 11:55 PM Nguyễn Văn Thủy] HD — hàng nhập theo mã tạm: đề nghị ghép mã mình → người khác duyệt (đóng góp)
+              { key: 'chua-ghep', label: 'Hàng NCC chưa ghép mã', onClick: () => setChuaGhep(true), title: 'Hàng đã nhập kho theo mã tạm: đề nghị ghép vào mã mình, người khác duyệt' },
               ...(embedded ? [] : [{ key: 'mst', label: 'MST nhận hoá đơn', onClick: () => setMstNhan(true), title: 'Trang này nhận hoá đơn có MST người mua nào: nhiều công ty, chi nhánh' }]),
               { key: 'lich-su', label: 'Lịch sử nhận hoá đơn theo ngày', onClick: () => setLichSu(true) },
             ]} />
@@ -238,6 +242,7 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
         <ChiTietDong id={chonId} />
       </div>
       {chiTiet && <ChiTietHoaDon rows={rows} all={all} id={chiTiet} onMove={setChiTiet} onClose={() => setChiTiet(null)} onViec={viec} onSua={(id) => { setChiTiet(null); setOpen({ id }); }} />}
+      {chuaGhep && <HangChuaGhep onClose={() => setChuaGhep(false)} />}
       {lapMd && <LapTheoMucDich id={lapMd} onClose={() => setLapMd(null)} onSaved={() => void q.refetch()} onSua={(id) => { setLapMd(null); setOpen({ id }); }} />}
       {lap && <LapChungTuHoaDon id={lap.id} kieu={lap.kieu} onClose={() => setLap(null)} onSaved={() => void q.refetch()} />}
       {xemCt && <XemChungTuGan id={xemCt} onClose={() => { setXemCt(null); void q.refetch(); }} />}

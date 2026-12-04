@@ -603,12 +603,20 @@ export interface SupplierItemsTable {
   ncc_unit: Generated<string>;
   code: string;
   item_id: string;
-  status: Generated<'cho_ghep' | 'da_ghep'>;
+  status: Generated<'cho_ghep' | 'cho_duyet' | 'da_ghep'>;
   target_sku: string | null;
   target_unit: string | null;
   ratio: string | null;
   mapped_by: string | null;
   mapped_at: Date | null;
+  // [2026-12-04 10:45 PM Nguyễn Văn Thủy] HD — phiếu ghép mã (0207) (đóng góp)
+  proposed_sku: string | null;
+  proposed_unit: string | null;
+  proposed_ratio: string | null;
+  proposed_by: string | null;
+  proposed_at: Date | null;
+  note: Generated<string>;
+  reclass_docs: Generated<unknown>;
   created_by: Generated<string>;
   created_at: TimestampDefault;
   updated_at: TimestampDefault;

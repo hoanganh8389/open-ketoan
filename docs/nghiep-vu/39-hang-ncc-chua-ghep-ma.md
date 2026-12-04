@@ -42,13 +42,19 @@ Phiếu: hàng NCC (mã tạm) → mã mình + **tỉ lệ ĐVT** (1 Thùng NCC 
    không xử lý khác ĐVT và đụng giá vốn của lõi — để sau.)
 3. Mã tạm chuyển "đã ghép", ẩn khỏi danh sách chờ; chứng từ cũ vẫn mang mã tạm + cột NCC, hiện thêm "→ mã mình".
 
+Đã làm (04/12/2026, local): đề nghị chọn mã mình + ĐVT mình tương ứng 1 ĐVT NCC (tỉ lệ lấy ở ĐVT đã khai của mặt hàng, chưa khai → báo lỗi ô ĐVT);
+người đề nghị không tự duyệt (403); duyệt = ghi "đã học" + phiếu điều chỉnh kho hai chiều mục đích GHEP-MA (tự tạo, TK = TK hàng tồn kho ACC41) mỗi kho còn tồn,
+số `GM-<mã tạm>-<n>`, giá trị = tồn × đơn giá bình quân nhập của mã tạm; tồn âm → chặn. Từ chối phải ghi lý do, về "chờ ghép".
+Sổ chứng từ chung (Document Kernel, 0208): `mua-hang.item_mapping:<id>`, loại `inventory.item_mapping`, chờ duyệt → pending, đã ghép → done,
+bị từ chối → draft; liên kết `ledger` tới từng phiếu `mua-hang.ghep-ma:<id>-<n>`. Hoá đơn sau của hàng đã ghép không cấp lại mã tạm.
+
 ## 5. Giai đoạn
 
 | GĐ | Nội dung | Trạng thái |
 |---|---|---|
 | 1 | `supplier_items` + mã tạm; cửa lõi (tự thêm DM10, mã lạ, ĐVT); MH22 lập phiếu nhập với dòng chưa ghép (không chặn) | ĐÃ LÀM 04/12 (local), test hang-ncc-chua-ghep |
 | 2 | Cột NCC trên dòng phiếu mua, báo cáo tồn hiện "chưa ghép" | |
-| 3 | Phiếu ghép mã + duyệt + chuyển mã trong kho | |
+| 3 | Phiếu ghép mã + duyệt + chuyển mã trong kho | ĐÃ LÀM 04/12 (local): 0207–0208, MH22 › Thiết lập › Hàng NCC chưa ghép mã; test hang-ncc-chua-ghep |
 | 4 | Chuyển xuống cửa hàng: chặn mã tạm (máy bán chỉ biết mã mình) | |
 
 ## 6. Phép thử nghiệm thu

@@ -48,6 +48,8 @@ Form thẻ (màn cũ, giữ nguyên) có ô **Mặt hàng** (DM10, mọi loại 
 xoá lần gần nhất trả người giữ trước; danh sách thẻ cột Người giữ, Chứng từ nguồn; test `the-nguoi-giu`). Thanh lý / ghi giảm, điều chuyển chi nhánh, kiểm kê: đã có từ trước.
 **B6 xong** (mục đích xuất kho XDUNG-CCDC "Xuất dùng làm công cụ dụng cụ" Nợ 242 và XDUNG-TSCD "Chuyển hàng thành tài sản cố định" Nợ 211 / Có TK kho;
 dòng xuất đã ghi sổ hiện ở "Lập từ chứng từ" kèm mã hàng → thẻ cùng giá trị, một dòng một thẻ; test `ghi-tang-tu-chung-tu-mua`).
+**B7 (phần phiếu ghép mã) xong** (0207–0208: đề nghị → người khác duyệt → hoá đơn sau tự nhận mã mình, tồn mã tạm chuyển sang mã mình × tỉ lệ cùng giá trị,
+vào sổ chứng từ chung; MH22 › Thiết lập › Hàng NCC chưa ghép mã; test `hang-ncc-chua-ghep`). Còn của B7: cột NCC trên dòng phiếu mua, báo cáo tồn hiện "chưa ghép" (tài liệu 39 GĐ2).
 Giới hạn: giá trị thẻ lấy theo dòng sổ lúc lập thẻ; nếu tính giá vốn cuối tháng đổi giá trị dòng xuất thì sửa nguyên giá thẻ theo (chưa tự đồng bộ).
 
 ## 4. Lộ trình lớn của kế toán (04/12/2026) — ngoài phạm vi tài liệu này

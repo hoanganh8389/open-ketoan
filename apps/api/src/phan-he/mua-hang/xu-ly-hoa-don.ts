@@ -307,6 +307,10 @@ export async function capMaTamHoaDon(trx: Db, tenantId: string, actor: string, i
   for (const l of lines) {
     if (l.sku || !(l.ncc_sku.trim() || l.ncc_name.trim())) continue;
     const key = khoaHangNcc({ nccSku: l.ncc_sku, nccName: l.ncc_name, nccUnit: l.ncc_unit });
+    // [2026-12-04 11:45 PM Nguyễn Văn Thủy] HD — hàng NCC đã duyệt ghép (0207) → hoá đơn tự nhận mã mình, không cấp lại mã tạm (đóng góp)
+    const daGhep = await trx.selectFrom('supplier_items').select('id').where('tenant_id', '=', tenantId).where('partner_code', '=', inv.partner_code)
+      .where('match_key', '=', key).where('status', '=', 'da_ghep').executeTakeFirst();
+    if (daGhep) continue;
     const r = await sql<{ code: string }>`SELECT bizcity_supplier_item_ensure(${tenantId}::bigint, ${inv.partner_code}, ${key}, ${l.ncc_sku.trim()}, ${l.ncc_name.trim()}, ${l.ncc_unit.trim()}, ${actor}) AS code`.execute(trx);
     out[l.line_no] = r.rows[0]!.code;
   }
