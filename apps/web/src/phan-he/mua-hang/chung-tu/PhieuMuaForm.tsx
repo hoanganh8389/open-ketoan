@@ -241,6 +241,8 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
   const [tabCn, setTabCn] = useState('');
   const hier = useHierarchy();
   const cay = useCayDonVi();
+  const mucDichNhap = (useQuery({ queryKey: ['posting-purposes'], staleTime: 60_000, queryFn: () => api.get<{ code: string; name: string; direction: string; isActive: boolean; toStock?: boolean }[]>('/api/v1/posting/purposes') }).data ?? [])
+    .filter((x) => x.direction === 'purchase' && x.isActive && x.toStock);
   // Bộ phận thuộc chi nhánh của phiếu: đổi chi nhánh mà bộ phận cũ không thuộc chi nhánh mới → bộ phận mặc định của chi nhánh.
   useEffect(() => {
     if (readOnly || !cay.ready || !v.branchCode) return;
@@ -1304,6 +1306,12 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                 {showKho && <div className="field"><label title="Phân kho của phiếu: kho của chi nhánh lập chứng từ hoặc của chi nhánh con cháu (nhiều cấp) — chọn kho chi nhánh con thì hàng nhập kho, ghi sổ ở chi nhánh đó. Dòng nào để trống cột Phân kho thì vào / ra kho này">Phân kho (*){v.warehouseCode && cay.khoChu(v.warehouseCode) && cay.khoChu(v.warehouseCode) !== v.branchCode ? <span className="muted" style={{ fontWeight: 400 }} title="Chi nhánh nhập kho = chi nhánh chủ phân kho; chi nhánh lập chứng từ giữ nguyên"> · nhập kho tại {cay.khoChu(v.warehouseCode)}</span> : null}</label>
                   {/* [2026-11-11 12:00 AM Nguyễn Văn Thủy] chọn phân kho của chi nhánh đang chọn, nút + thêm phân kho ngay trên phiếu (đóng góp) */}
                   <ChonKho branchCode={v.branchCode} conCua value={v.warehouseCode ?? ''} disabled={readOnly} op={({ receipt: 'purchase_in', return: 'purchase_return_out', gift_in: 'gift_in', gift_out: 'gift_out' } as Record<string, string>)[v.kind]} onChange={(c) => set({ warehouseCode: c || undefined })} /></div>}
+                {/* [2026-12-04 09:02 PM Nguyễn Văn Thủy] HD — mục đích mua của phiếu nhập (ACC41, mục đích có nhập kho); một phiếu một mục đích (tài liệu 40 B1) (đóng góp) */}
+                {v.kind === 'receipt' && <div className="field"><label title="Hàng mua về dùng vào việc gì (Tài khoản ngầm định ACC41). Mọi dòng theo mục đích của phiếu. Mục đích không nhập kho (chi phí, CCDC xuất dùng, TSCĐ…) lập từ hoá đơn ở MH22">Mục đích mua</label>
+                  <select className="input" value={v.purposeCode ?? (mucDichNhap.some((x) => x.code === 'MUA-HH') ? 'MUA-HH' : '')} disabled={readOnly} title={readOnly ? 'Phiếu đã duyệt: không đổi mục đích' : 'Mục đích mua'} onChange={(e) => set({ purposeCode: e.target.value || undefined })}>
+                    {!mucDichNhap.some((x) => x.code === (v.purposeCode ?? 'MUA-HH')) && <option value={v.purposeCode ?? ''}>{v.purposeCode ?? '— Chọn —'}</option>}
+                    {mucDichNhap.map((x) => <option key={x.code} value={x.code}>{x.name}</option>)}
+                  </select></div>}
                 <div className="field span2"><label>Nhà cung cấp (*)</label>
                   <PartnerPicker kind="supplier" value={v.partnerCode} onChange={pickPartner} activeOnly addKind="supplier" disabled={readOnly} />
                   {/* [2026-11-25 12:00 AM Nguyễn Văn Thủy] NCC chỉ hiện tên; MST, địa chỉ rê chuột hoặc bấm (i) xem hồ sơ (đóng góp) */}

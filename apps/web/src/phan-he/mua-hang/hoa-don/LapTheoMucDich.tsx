@@ -139,6 +139,7 @@ export function LapTheoMucDich({ id, onClose, onSaved, onSua }: { id: string; on
           priceIncludesVat: false, warehouseCode: kho, invoice: p.invoice, lines: p.lines,
           // Nhập theo hoá đơn NCC (không qua đơn đặt): lý do nhập ngoài đơn ghi sẵn số hoá đơn — kế toán rà như mọi phiếu ngoài đơn.
           outsideOrder: { reason: `Nhập theo hoá đơn NCC số ${inv.no.replace(/^0+(?=\d)/, '')}` },
+          purposeCode: M.code,
         };
         const kq = await purchaseApi.save(phieu);
         so.push(kq.docNo || '(nháp)'); moPhieu = kq.id;
@@ -186,7 +187,7 @@ export function LapTheoMucDich({ id, onClose, onSaved, onSua }: { id: string; on
   );
 
   const r = <K extends keyof TuyChonLapChungTu>(k: K, val: TuyChonLapChungTu[K], chu: string, tat?: string) => (
-    <label className="tc-radio" title={tat}><input type="radio" disabled={Boolean(tat)} checked={(k === 'gopDong' ? gopDong : tc[k]) === val} onChange={() => doiTc({ [k]: val } as Partial<TuyChonLapChungTu>)} /> {chu}</label>
+    <label className="tc-radio" title={tat}><input type="radio" disabled={Boolean(tat)} title={tat || chu} checked={(k === 'gopDong' ? gopDong : tc[k]) === val} onChange={() => doiTc({ [k]: val } as Partial<TuyChonLapChungTu>)} /> {chu}</label>
   );
   const o = (label: string, el: React.ReactNode, err?: string | null) => (
     <label className={err && thu ? 'co-loi' : undefined}>{label}{el}{err && thu ? <small className="field-error">{err}</small> : null}</label>
