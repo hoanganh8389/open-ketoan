@@ -99,3 +99,18 @@ export function canChange(p: { status: Status; branchCode: string; docDate: stri
   if (p.docDate !== who.today) return { ok: false, why: 'Chỉ sửa / huỷ đề nghị lập hôm nay — đề nghị cũ nhờ người duyệt xử lý' };
   return { ok: true, why: '' };
 }
+
+// [2026-12-04 05:17 PM Võ Hoàng] NGHIEM-THU — NT-BH-093 T3: tồn lúc tạo (tồn của chi nhánh gửi) chỉ trả cho người của chi nhánh gửi / không giới hạn chi nhánh (đóng góp)
+/**
+ * Người gọi được thấy tồn lúc tạo (`lines[].stock` — tồn kho xuất của chi nhánh gửi) không: không bị giới hạn chi nhánh (`scope` null — kế toán,
+ * chủ đơn vị) hoặc phạm vi có chi nhánh gửi. Người chỉ thuộc chi nhánh nhận (hay chi nhánh khác) → không.
+ */
+export const seesSenderStock = (scope: readonly string[] | null, senderBranch: string): boolean => !scope || scope.includes(senderBranch);
+
+/** Bỏ `lines[].stock` khỏi đề nghị khi người gọi không được thấy tồn của chi nhánh gửi (seesSenderStock); được thấy → trả nguyên. */
+export function stripSenderStock<L extends { stock?: number }, P extends { branchCode: string; lines: readonly L[] }>(
+  p: P, scope: readonly string[] | null,
+): Omit<P, 'lines'> & { lines: (Omit<L, 'stock'> & { stock?: number })[] } {
+  if (seesSenderStock(scope, p.branchCode)) return { ...p, lines: [...p.lines] };
+  return { ...p, lines: p.lines.map(({ stock: _stock, ...rest }) => rest) };
+}
