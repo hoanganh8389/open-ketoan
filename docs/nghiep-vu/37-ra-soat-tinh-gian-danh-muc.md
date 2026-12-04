@@ -121,19 +121,29 @@ Nguồn xác định tài khoản khi ghi sổ (không đổi): tài khoản ch�
 | 18 | Quy tắc riêng cho có / không hoá đơn | không làm | | chỉ khi chính sách khác thực sự |
 | 19 | DM16 cây tổ chức, phòng ban | GIỮ | | không tạo cây thứ hai cho phân bổ chi phí |
 
-## 6. Phương án chứng từ Z
+## 6. Phương án chứng từ không hoá đơn (đã chốt 04/12/2026)
 
-**Đã chốt (04/12/2026):** xuất, bán, chuyển kho — **không điền thẻ Hoá đơn thì là chứng từ không hoá đơn** (bill Z). Phiếu Z có **dải số riêng**, không phụ thuộc số phiếu chính.
+**Quy tắc số phiếu:** phiếu **lên thuế** (có hoá đơn, kể cả phiếu xuất kho kiêm vận chuyển nội bộ điện tử) lấy số **dải chính** — dải chính luôn liền mạch, không gãy. Phiếu **không lên thuế** lấy số **dải riêng**, không chiếm số dải chính.
 
-Lý do (trường hợp thực tế 26/09/2026): khách chỉ đến nhận quà, không mua. Nếu bill Z = số phiếu thuế kế tiếp + Z (26001AA00020Z) thì số 26001AA00020 lại thuộc khách mua sau → bill thường và bill Z lệch đối tượng. Dải số riêng cho phiếu Z giữ dải số phiếu thuế liên tục.
+1. **Tách phiếu, không tách mã hàng.** Hàng không hoá đơn (quà, hàng tặng) đi kèm một lần bán / nhập / chuyển kho → phần mềm **tự tách phiếu riêng** ngay lúc ghi (cùng lần ghi, cùng giờ, cùng kho → không lệch tồn, thời điểm). Cửa hàng không tự lập, không mở sửa phiếu chính. Phiếu chính gửi thuế chỉ gồm hàng có hoá đơn; khi chuyển kho xuất hoá đơn nội bộ, phiếu quà nằm ngoài.
+2. Quà **có** xuất hoá đơn (khuyến mại xuất hoá đơn giá 0…) nằm luôn trong phiếu chính.
+3. Phiếu riêng sinh cùng lúc thì tự gắn phiếu chính. Phiếu riêng đứng một mình (khách chỉ nhận quà; trả quà tích luỹ nhiều đơn, ví dụ mua đủ 12 lon tặng xe) → không gắn phiếu gốc, bắt buộc chọn **chương trình / lý do**. Huỷ, trả phiếu chính → hỏi xử lý luôn phiếu riêng đi kèm.
+4. **Không sinh mã hàng Z nữa.** Một món một mã; có hoá đơn hay không theo phiếu. 5 mã Z cũ giữ nguyên (không đứt lịch sử), ngừng tạo mới; trigger suy `send_to_tax` từ đuôi Z ngừng ở P5.
+5. **Trạng thái hoá đơn của chứng từ** (4 trạng thái):
 
-1. **Không thêm ô chọn "có / không hoá đơn".** Phân loại suy từ dữ liệu: chứng từ có thông tin hoá đơn (thẻ Hoá đơn: ký hiệu, số, ngày; hoặc dòng ở `tax_invoices` / `supplier_invoices`) = có hoá đơn; không có = không hoá đơn (Z). Hoá đơn về sau gắn vào chứng từ → đổi phân loại, giữ nguyên lịch sử và số chứng từ.
-2. **Dải số Z riêng** ở bộ sinh số tập trung: bộ đếm riêng cho phiếu Z theo đơn vị / loại phiếu; số kết thúc bằng **Z**. Đề xuất dạng `{mã shop}AB{5 số}Z` (cùng kiểu dải 26001AA…, chữ B là dải Z, đuôi Z để nhận diện); không chiếm số của dải phiếu thuế. POS hiện đặt bill Z = mã cha + "Z" (`modules/pos/api/domain/codes.ts`, `tgs_pos`) → đổi sang dải riêng.
-3. Phiếu Z không bắt buộc có phiếu thuế cha (khách chỉ nhận quà). Có phiếu cha thì lưu **liên kết chứng từ nguồn**, không suy từ số.
-4. POS: dòng vào bill Z theo **chứng từ** (không lập hoá đơn cho phần đó), không theo cờ mặt hàng. Quà nhận không mua: phân loại nguồn quà (quà công ty nợ khách, quà nhãn hàng, quà tích điểm) theo chương trình / tích điểm — cần bộ phận kinh doanh, công nghệ chốt từng trường hợp.
-5. Mua hàng: `gift.hasVat`, `taxPathChecks` đọc thông tin hoá đơn của chứng từ, bỏ ràng buộc mã có thuế / không thuế.
-6. Mã hàng Z cũ (5 mã): giữ; ngừng tạo mã Z mới; gộp về mã gốc ở P5.
-7. Z không thay nghĩa vụ hoá đơn, kê khai: bán hàng vẫn phải lập hoá đơn theo NĐ 123/2020/NĐ-CP (sửa đổi bởi NĐ 70/2025/NĐ-CP); doanh thu không hoá đơn vẫn ghi nhận, kê khai.
+| Trạng thái | Ví dụ | Khấu trừ GTGT | Chi phí được trừ | Dải số |
+|---|---|---|---|---|
+| Có hoá đơn | Hoá đơn GTGT, hoá đơn bán hàng, PXK kiêm vận chuyển nội bộ | Có (hoá đơn GTGT) | Có | chính |
+| Chứng từ thay thế | Bảng kê 01/TNDN, biên lai, vé, hợp đồng + chứng từ thanh toán | Không | Có | chính |
+| Chờ hoá đơn | Hàng về trước, hoá đơn về sau (mặc định với nhập mua) | Khi hoá đơn về | Khi hoá đơn về | chính |
+| Không hoá đơn | Quà, hàng tặng không lên thuế | Không | Không | riêng |
+
+6. **Hoá đơn / bảng kê đến sau:** ghép vào chứng từ ở MH22 (bảng kê ghép một lần nhiều phiếu). Không nhập lại, không đổi tồn, thời điểm, số phiếu; chỉ đổi trạng thái hoá đơn và nguồn tồn (báo cáo xem theo ngày). Giá hoá đơn lệch giá tạm tính → ghi phần chênh lệch.
+7. Phiếu dải riêng mà sau có hoá đơn (hiếm): giữ số, ghép hoá đơn, trạng thái đổi; số không đổi.
+8. Bán không hoá đơn rồi khách xin hoá đơn: lập hoá đơn gắn đúng bill; thời điểm lập hoá đơn theo NĐ 123/2020/NĐ-CP Điều 9 — kế toán chốt khi nào được phép.
+9. Không hoá đơn không thay nghĩa vụ kê khai doanh thu.
+
+Dạng số dải riêng: đề xuất `{mã shop}AB{5 số}` (chờ chốt). POS hiện đặt bill Z = mã cha + "Z" (`modules/pos/api/domain/codes.ts`, `tgs_pos`) → đổi sang bộ đếm dải riêng; tiêu chí tách đổi từ cờ mặt hàng sang dòng quà / không hoá đơn.
 
 ## 7. Phương án nguồn gốc tồn
 
