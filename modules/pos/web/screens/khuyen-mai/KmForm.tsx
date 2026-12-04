@@ -15,6 +15,8 @@ import { BranchCheckList, DocSheet, DocSheetPanel, ErrorBox, Field, Loading, Mod
 import { M } from '../../lib';
 import { OverlapList, type Overlap } from './Drafts';
 import { KIND_INFO, V2_KINDS, emptyPriceLine, parsePriceLines, toParams, toQuota, type Form, type PriceLineForm, type TierMode } from './model';
+// [2026-12-04 02:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-088: bước Hạn mức có hạn mức số lượng quà / hàng được giảm + ngân sách (áp ngay, nhật ký); "Chọn cả chi nhánh" ở ô cửa hàng (đóng góp)
+import { ChonCaChiNhanh, HanMucSoLuong } from './HanMucForm';
 
 type ItemClass = { code: string; name: string; isActive: boolean };
 /**
@@ -197,7 +199,8 @@ export function KmForm({ initial, editing, draftId, onClose, onDone }: { initial
         <Field label="Chiến dịch từ ngày"><input className="input" type="date" value={f.validFrom} onChange={(e) => set({ validFrom: e.target.value })} /></Field>
         <Field label="đến ngày" hint="Trống = không hạn"><input className="input" type="date" value={f.validTo} onChange={(e) => set({ validTo: e.target.value })} /></Field>
         <div className="span4"><Field label="Tên / ghi chú" hint="Lưu ở lý do phát hành; lùi ngày áp về trước hôm nay phải ghi lý do"><input className="input" value={f.reason} onChange={(e) => set({ reason: e.target.value })} /></Field></div>
-        <div className="span4"><Field label="Cửa hàng áp dụng" hint="Không chọn = mọi cửa hàng"><BranchCheckList value={f.branchCodes.join(',')} onChange={(v) => set({ branchCodes: v.split(',').filter(Boolean) })} /></Field></div>
+        <div className="span4"><Field label="Cửa hàng áp dụng" hint="Không chọn = mọi cửa hàng"><BranchCheckList value={f.branchCodes.join(',')} onChange={(v) => set({ branchCodes: v.split(',').filter(Boolean) })} /></Field>
+          <ChonCaChiNhanh value={f.branchCodes} onChange={(codes) => set({ branchCodes: codes })} /></div>
       </div>
 
       <div style={{ display: 'grid', gap: 10 }}>
@@ -351,6 +354,10 @@ export function KmForm({ initial, editing, draftId, onClose, onDone }: { initial
           <Row>Mỗi khách tối đa {inp(f.quotaPerCustomer, (v) => set({ quotaPerCustomer: v }), 90, 'không giới hạn')} lần
             <span className="muted">(tính theo mã khách của đơn, mọi cửa hàng; khách lẻ không giới hạn)</span></Row>
           <span className="muted">Hết lượt: máy bán báo trước khi thanh toán và không nhận đơn còn áp chương trình này; phiếu bán BH10 không duyệt được. Trả cả đơn → trả lại lượt.</span>
+        </Box>
+        {/* NT-BH-088 (D4, D7): hạn mức số lượng quà / hàng được giảm + ngân sách — lưu riêng, áp ngay (kể cả chương trình đang chạy), có nhật ký */}
+        <Box title="Hạn mức số lượng / ngân sách (không bắt buộc)">
+          <HanMucSoLuong policyKey={/^[A-Za-z0-9][A-Za-z0-9._-]{1,63}$/.test(f.key.trim()) ? f.key : ''} />
         </Box>
       </div>
     </DocSheet>
