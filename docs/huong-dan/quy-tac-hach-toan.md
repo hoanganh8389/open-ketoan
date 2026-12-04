@@ -15,19 +15,18 @@ Mỗi nghiệp vụ (bán hàng, mua hàng, chuyển kho…) ghi Nợ gì, Có g
 
 ## Mục đích mua hàng
 
-| Mục đích | TK Nợ | Nhập kho | Hạch toán tiếp |
-|---|---|---|---|
-| Hàng hóa | Theo loại kho (156x) | ✓ | |
-| Nguyên vật liệu, bao bì | 1532 / 152 | ✓ | |
-| Công cụ dụng cụ nhập kho | 1531 | ✓ | |
-| Công cụ dụng cụ xuất dùng | 242 | | Ghi tăng CCDC |
-| Tài sản cố định | 211x | | Ghi tăng TSCĐ |
-| Chi phí chờ phân bổ | 242 | | Phân bổ chi phí |
-| Chi phí bán hàng | 641x | | |
-| Chi phí quản lý doanh nghiệp | 642x | | |
+Khai báo: **Mã · Tên · Phân loại · TK Nợ**. Hộp hiện sẵn bút toán để đối chiếu.
 
-- **Nhập kho**: ghi thẻ kho, tính giá vốn; để trống TK Nợ = TK kho theo loại kho.
-- **Bắt buộc mã hàng / khoản mục chi phí**: ràng buộc trên dòng chứng từ.
+| Phân loại | TK Nợ | Bút toán khi ghi sổ chứng từ mua | Ràng buộc dòng |
+|---|---|---|---|
+| Hàng tồn kho | 15x (trống = theo loại kho) | Nợ 15x, 1331 / Có 331 · ghi thẻ kho | Mã hàng |
+| Công cụ dụng cụ | 242 | Nợ 242, 1331 / Có 331 · ghi tăng CCDC | Khoản mục chi phí |
+| Tài sản cố định | 211, 213, 241 | Nợ 211x, 1331 / Có 331 · ghi tăng TSCĐ | Khoản mục chi phí |
+| Chi phí chờ phân bổ | 242 | Nợ 242, 1331 / Có 331 · phân bổ chi phí | Khoản mục chi phí |
+| Chi phí trong kỳ | 62x, 63x, 641, 642, 811 | Nợ 641x/642x…, 1331 / Có 331 | Khoản mục chi phí |
+
+Mục đích gieo sẵn: Hàng hóa, Nguyên vật liệu bao bì, CCDC nhập kho (Hàng tồn kho) · CCDC xuất dùng · Tài sản cố định · Chi phí chờ phân bổ · Chi phí bán hàng, Chi phí quản lý doanh nghiệp (Chi phí trong kỳ).
+
 - Phạm vi TK: 15x, 211, 213, 241, 242, 62x, 63x, 641, 642, 811.
 - Tiền đặt cọc thuê mặt bằng ghi **244 Ký quỹ, ký cược**, không ghi 242 (chi phí chờ phân bổ).
 - Hàng thiếu (Điều chỉnh, kiểm kê): chưa rõ nguyên nhân → 1381; đã có quyết định: cá nhân bồi thường → 1388, tính vào giá vốn → 632 (TT 99/2025; bảng nghiệp vụ kho của kế toán).

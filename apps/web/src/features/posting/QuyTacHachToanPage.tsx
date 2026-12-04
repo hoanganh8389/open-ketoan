@@ -311,33 +311,48 @@ function KeyDialog({ k, onClose }: { k: Key; onClose: () => void }) {
   );
 }
 
+/** Phân loại mục đích mua: một lựa chọn quyết định nhập kho, hạch toán tiếp, ràng buộc dòng và phạm vi TK Nợ. */
+const LOAI_MUA: { k: string; ten: string; tk: string[]; follow: string; stock: boolean; item: boolean; cost: boolean }[] = [
+  { k: 'kho', ten: 'Hàng tồn kho', tk: ['15'], follow: 'none', stock: true, item: true, cost: false },
+  { k: 'ccdc', ten: 'Công cụ dụng cụ', tk: ['242'], follow: 'tool', stock: false, item: false, cost: true },
+  { k: 'tscd', ten: 'Tài sản cố định', tk: ['211', '213', '241'], follow: 'fixed_asset', stock: false, item: false, cost: true },
+  { k: 'cptt', ten: 'Chi phí chờ phân bổ', tk: ['242'], follow: 'prepaid', stock: false, item: false, cost: true },
+  { k: 'cp', ten: 'Chi phí trong kỳ', tk: ['62', '63', '641', '642', '811'], follow: 'none', stock: false, item: false, cost: true },
+];
+const loaiCua = (toStock?: boolean, followUp?: string) =>
+  toStock ? 'kho' : followUp === 'tool' ? 'ccdc' : followUp === 'fixed_asset' ? 'tscd' : followUp === 'prepaid' ? 'cptt' : 'cp';
+
 /**
- * Hộp mục đích. Mua hàng (purchase): TK Nợ trong phạm vi mua hàng; nhập kho thì để trống được (TK kho theo loại kho);
- * hạch toán tiếp (ghi tăng CCDC / TSCĐ / phân bổ chi phí), ràng buộc trên dòng. Xuất, nhập kho khác: loại phiếu + TK đối ứng.
- * [2026-12-04 Nguyễn Văn Thủy] HD — gọn: 3 hàng, thuật ngữ kế toán, bỏ chữ giải thích dài (đóng góp)
+ * Hộp mục đích. Mua hàng: Mã · Tên · Phân loại · TK Nợ, dòng bút toán ngay dưới để kế toán đối chiếu.
+ * Xuất, nhập kho khác: loại phiếu + TK đối ứng.
+ * [2026-12-04 05:58 PM Nguyễn Văn Thủy] HD — gọn: bỏ "Hạch toán tiếp" + 3 ô tích, thay bằng một ô Phân loại; hiện bút toán (đóng góp)
  */
 export function PurposeDialog({ p, range, buyRange, onClose }: { p: Partial<Purpose> & { isNew?: boolean }; range: string[]; buyRange: string[]; onClose: () => void }) {
   const qc = useQueryClient();
   const [v, setV] = useState({
     code: p.code ?? '', name: p.name ?? '', direction: p.direction ?? 'decrease', accountCode: p.accountCode ?? '', isActive: p.isActive ?? true,
-    toStock: p.toStock ?? false, followUp: p.followUp ?? 'none', requireItem: p.requireItem ?? false, requireCost: p.requireCost ?? false,
+    loai: loaiCua(p.toStock, p.followUp),
   });
   const [thu, setThu] = useState(false);
   const set = (x: Partial<typeof v>) => setV((o) => ({ ...o, ...x }));
   const buy = v.direction === 'purchase';
-  const canBlank = buy && v.toStock;
+  const L = LOAI_MUA.find((x) => x.k === v.loai) ?? LOAI_MUA[LOAI_MUA.length - 1]!;
+  const tkMua = L.tk.filter((t) => buyRange.some((r) => t.startsWith(r) || r.startsWith(t)));
+  const canBlank = buy && L.stock;
   const m = useMutation({
     mutationFn: () => api.put(`/api/v1/posting/purposes/${encodeURIComponent(v.code.trim().toUpperCase())}`, {
       name: v.name, direction: v.direction, accountCode: v.accountCode || null, isActive: v.isActive,
-      ...(buy ? { toStock: v.toStock, followUp: v.followUp, requireItem: v.requireItem, requireCost: v.requireCost } : {}),
+      ...(buy ? { toStock: L.stock, followUp: L.follow, requireItem: L.item, requireCost: L.cost } : {}),
     }),
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ['posting-scheme'] }); void qc.invalidateQueries({ queryKey: ['posting-purposes'] }); onClose(); },
   });
   const loi = { code: !v.code.trim() ? 'Nhập mã' : null, name: !v.name.trim() ? 'Nhập tên' : null, accountCode: !v.accountCode && !canBlank ? 'Chọn tài khoản' : null };
   const ghi = () => { setThu(true); if (!loi.code && !loi.name && !loi.accountCode) m.mutate(); };
-  const chk = (label: string, on: boolean, change: (b: boolean) => void, tip: string) => (
-    <label className="row" style={{ gap: 6 }} title={tip}><input type="checkbox" checked={on} onChange={(e) => change(e.target.checked)} /> {label}</label>
-  );
+  const doiLoai = (k: string) => {
+    const n = LOAI_MUA.find((x) => x.k === k)!;
+    set({ loai: k, accountCode: n.tk.some((t) => v.accountCode.startsWith(t)) ? v.accountCode : '' });
+  };
+  const buSau = BUOC_SAU[L.follow];
   return (
     <Modal small title={p.isNew ? (buy ? 'Thêm mục đích mua hàng' : 'Thêm mục đích xuất, nhập kho') : `Mục đích ${p.code}`} onClose={onClose} viewFirst={!p.isNew} helpKey="quy-tac-hach-toan"
       footer={<><button className="btn" onClick={onClose}>Đóng</button><button className="btn btn-primary" disabled={m.isPending} title={m.isPending ? 'Đang ghi…' : 'Ghi'} onClick={ghi}>Ghi</button></>}>
@@ -348,13 +363,10 @@ export function PurposeDialog({ p, range, buyRange, onClose }: { p: Partial<Purp
       <Field label="Tên mục đích (*)" error={thu ? loi.name : null} truong="name">
         <input className="input" value={v.name} onChange={(e) => set({ name: e.target.value })} placeholder={buy ? 'Công cụ dụng cụ xuất dùng' : 'Hủy hàng hỏng'} />
       </Field>
-      <Field label={buy ? (canBlank ? 'TK Nợ' : 'TK Nợ (*)') : 'TK đối ứng (*)'} hint={`Tài khoản chi tiết: ${(buy ? buyRange : range).join(', ')}`} error={thu ? loi.accountCode : null} truong="accountCode">
-        <AccountPicker postingOnly prefixes={buy ? buyRange : range} value={v.accountCode} onChange={(c) => set({ accountCode: c })} />
-      </Field>
       {buy ? (
-        <Field label="Hạch toán tiếp" hint="Sau khi ghi sổ chứng từ mua">
-          <select className="input" value={v.followUp} disabled={v.toStock} title={v.toStock ? 'Hàng nhập kho: phân bổ khi xuất dùng' : 'Hạch toán tiếp'} onChange={(e) => set({ followUp: e.target.value })}>
-            <option value="none">Không</option><option value="tool">Ghi tăng CCDC</option><option value="fixed_asset">Ghi tăng TSCĐ</option><option value="prepaid">Phân bổ chi phí</option>
+        <Field label="Phân loại">
+          <select className="input" value={v.loai} onChange={(e) => doiLoai(e.target.value)}>
+            {LOAI_MUA.map((x) => <option key={x.k} value={x.k}>{x.ten}</option>)}
           </select>
         </Field>
       ) : (
@@ -364,12 +376,19 @@ export function PurposeDialog({ p, range, buyRange, onClose }: { p: Partial<Purp
           </select>
         </Field>
       )}
-      <div className="full row" style={{ gap: 20, flexWrap: 'wrap', paddingTop: 4 }}>
-        {buy && chk('Nhập kho', v.toStock, (b) => set({ toStock: b, ...(b ? { followUp: 'none' } : {}) }), 'Ghi thẻ kho, tính giá vốn. Để trống TK Nợ = TK kho theo loại kho')}
-        {buy && chk('Bắt buộc mã hàng', v.requireItem, (b) => set({ requireItem: b }), 'Dòng chứng từ phải có mã hàng')}
-        {buy && chk('Bắt buộc khoản mục chi phí', v.requireCost, (b) => set({ requireCost: b }), 'Dòng chứng từ phải có khoản mục chi phí')}
-        {chk('Đang dùng', v.isActive, (b) => set({ isActive: b }), 'Ngừng dùng: chứng từ mới không chọn được')}
-      </div>
+      <Field label={buy ? (canBlank ? 'TK Nợ' : 'TK Nợ (*)') : 'TK đối ứng (*)'} error={thu ? loi.accountCode : null} truong="accountCode">
+        <AccountPicker postingOnly prefixes={buy ? (tkMua.length ? tkMua : buyRange) : range} value={v.accountCode} onChange={(c) => set({ accountCode: c })} />
+      </Field>
+      {buy && (
+        <div className="full muted" style={{ paddingTop: 2 }}>
+          Bút toán: Nợ {v.accountCode || (canBlank ? 'TK kho theo loại kho' : L.tk.join('/'))}, 1331 / Có 331{buSau ? ` · ${buSau}` : ''}
+        </div>
+      )}
+      {!p.isNew && (
+        <label className="full row" style={{ gap: 6 }} title="Ngừng dùng: chứng từ mới không chọn được">
+          <input type="checkbox" checked={v.isActive} onChange={(e) => set({ isActive: e.target.checked })} /> Đang dùng
+        </label>
+      )}
     </Modal>
   );
 }
