@@ -46,6 +46,9 @@ màn CCDC / TSCĐ / chờ phân bổ nút "Lập từ chứng từ mua" → th�
 Form thẻ (màn cũ, giữ nguyên) có ô **Mặt hàng** (DM10, mọi loại — cùng model có thể là hàng bán / CCDC / TSCĐ), lưu khi thêm và sửa.
 **B5 xong** (0206: người giữ — nhân viên, bộ phận, vị trí; sự kiện Cấp phát / Thu hồi (tình trạng) trên cơ chế sự kiện thẻ sẵn có, không bút toán, theo thứ tự ngày,
 xoá lần gần nhất trả người giữ trước; danh sách thẻ cột Người giữ, Chứng từ nguồn; test `the-nguoi-giu`). Thanh lý / ghi giảm, điều chuyển chi nhánh, kiểm kê: đã có từ trước.
+**B6 xong** (mục đích xuất kho XDUNG-CCDC "Xuất dùng làm công cụ dụng cụ" Nợ 242 và XDUNG-TSCD "Chuyển hàng thành tài sản cố định" Nợ 211 / Có TK kho;
+dòng xuất đã ghi sổ hiện ở "Lập từ chứng từ" kèm mã hàng → thẻ cùng giá trị, một dòng một thẻ; test `ghi-tang-tu-chung-tu-mua`).
+Giới hạn: giá trị thẻ lấy theo dòng sổ lúc lập thẻ; nếu tính giá vốn cuối tháng đổi giá trị dòng xuất thì sửa nguyên giá thẻ theo (chưa tự đồng bộ).
 
 ## 4. Lộ trình lớn của kế toán (04/12/2026) — ngoài phạm vi tài liệu này
 

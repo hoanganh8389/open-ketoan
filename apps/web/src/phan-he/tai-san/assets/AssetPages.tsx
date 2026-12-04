@@ -92,7 +92,7 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
     <>
       <PageHeader title={meta.title} code={meta.code} subtitle={meta.subtitle} helpKey="tai-san"
         actions={decrease ? undefined : can('catalog:write') && tt.them ? <>
-          <button className="btn" onClick={() => setTuChungTu(true)} title="Chứng từ mua đã ghi sổ Nợ 211 / 213 / 242 chưa lập thẻ">Lập từ chứng từ mua</button>
+          <button className="btn" onClick={() => setTuChungTu(true)} title="Chứng từ mua, phiếu xuất kho (xuất dùng CCDC / chuyển thành TSCĐ) đã ghi sổ Nợ 211 / 213 / 242 chưa lập thẻ">Lập từ chứng từ</button>
           <button className="btn" onClick={() => setImporting(true)}><Upload size={16} /> Nhập từ Excel</button>
           <button className="btn btn-primary" onClick={() => setEditing({ isNew: true, kind, status: 'in_use', quantity: 1, allocations: [] })}><Plus size={16} /> Thêm</button>
         </> : undefined} />
@@ -165,7 +165,7 @@ interface UngVien { eventId: string; lineNo: number; docNo: string; docDate: str
 function ChonChungTuMua({ kind, onClose, onPick }: { kind: AssetKind; onClose: () => void; onPick: (u: UngVien) => void }) {
   const q = useQuery({ queryKey: ['assets', 'from-purchases', kind], staleTime: 0, queryFn: () => api.get<UngVien[]>('/api/v1/assets/from-purchases', { kind }) });
   return (
-    <Modal title="Lập thẻ từ chứng từ mua" onClose={onClose} footer={<button className="btn" onClick={onClose}>Đóng</button>}>
+    <Modal title="Lập thẻ từ chứng từ (mua, xuất kho)" onClose={onClose} footer={<button className="btn" onClick={onClose}>Đóng</button>}>
       <div className="full">
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : (

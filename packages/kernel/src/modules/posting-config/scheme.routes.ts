@@ -56,6 +56,10 @@ const SEED_PURPOSES: SeedPurpose[] = [
   // [2026-12-04 04:27 PM Nguyễn Văn Thủy] HD — theo bảng nghiệp vụ kho của kế toán (TT 99/2025): hàng thiếu đã có quyết định xử lý — cá nhân bồi thường (1388),
   // phần được tính vào giá vốn (632); chưa rõ nguyên nhân thì không chọn mục đích → 1381 (khoá stock_shortage) (đóng góp)
   { code: 'THIEU-BT', name: 'Hàng thiếu – cá nhân bồi thường', direction: 'decrease', account: ['13888', '1388'] },
+  // [2026-12-04 10:20 PM Nguyễn Văn Thủy] HD — chuyển mục đích hàng trong kho (tài liệu 40 B6, Universal Item Master T03): xuất dùng làm CCDC (Nợ 242 / Có kho) — kế toán: "xuất CCDC từ kho Nợ 242 / Có 153";
+  // chuyển hàng thành TSCĐ (Nợ 211 / Có kho). Sau khi ghi sổ, lập thẻ từ dòng xuất (cùng giá trị, một dòng một thẻ) (đóng góp)
+  { code: 'XDUNG-CCDC', name: 'Xuất dùng làm công cụ dụng cụ', direction: 'decrease', account: ['24218', '2421', '242'] },
+  { code: 'XDUNG-TSCD', name: 'Chuyển hàng thành tài sản cố định', direction: 'decrease', account: ['2112', '2118', '211'] },
   { code: 'THIEU-CP', name: 'Hàng thiếu – tính vào giá vốn', direction: 'decrease', account: ['6328', '632'] },
   { code: 'TANG-KH', name: 'Tặng khách dùng thử, marketing', direction: 'decrease', account: '64184' },
   { code: 'DUNG-BH', name: 'Dùng cho bộ phận bán hàng', direction: 'decrease', account: '64128' },

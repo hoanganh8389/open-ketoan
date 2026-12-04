@@ -822,6 +822,7 @@ async function postBranch(
   return { branchCode: a.branchCode, status: 'posted' as const, docNo, total };
 }
 
+// [2026-12-04 10:20 PM Nguyễn Văn Thủy] HD — B6: nhận cả dòng xuất kho (đối ứng TK kho 15x) mục đích Xuất dùng làm CCDC / Chuyển hàng thành TSCĐ (đóng góp)
 // [2026-12-04 09:35 PM Nguyễn Văn Thủy] HD — ghi tăng từ chứng từ mua (tài liệu 40 B4): ứng viên = dòng Nợ 211 / 213 / 242 của chứng từ đã ghi sổ, đối ứng phải trả / tiền /
 // tạm ứng, chưa có thẻ trỏ tới. Lập thẻ không ghi sổ lại (giá trị đã ghi ở chứng từ mua); một dòng một thẻ (chỉ mục duy nhất 0205) (đóng góp)
 const DAU_TK: Record<AssetKind, string> = { fixed_asset: '^(211|213)', tool: '^242', prepaid: '^242' };
@@ -833,7 +834,7 @@ export async function ungVienGhiTang(trx: Db, tenantId: string, kind: AssetKind,
            NULLIF(l.product_sku, '') AS product_sku, l.product_name, e.partner_name
       FROM bizcity_read.ledger_lines l JOIN bizcity_read.ledger_entries e ON e.id = l.entry_id JOIN branches b ON b.id = e.branch_id
      WHERE e.tenant_id = ${tenantId}::bigint AND e.status = 'posted' AND NOT e.is_reversal AND l.debit > 0 AND l.account_code ~ ${DAU_TK[kind]}
-       AND EXISTS (SELECT 1 FROM bizcity_read.ledger_lines c WHERE c.entry_id = l.entry_id AND c.pair_no = l.pair_no AND c.credit > 0 AND c.account_code ~ '^(331|111|112|141|338)')
+       AND EXISTS (SELECT 1 FROM bizcity_read.ledger_lines c WHERE c.entry_id = l.entry_id AND c.pair_no = l.pair_no AND c.credit > 0 AND c.account_code ~ '^(331|111|112|141|338|15)')
        AND NOT EXISTS (SELECT 1 FROM assets a WHERE a.tenant_id = e.tenant_id AND a.source_event_id = e.event_id AND a.source_line_no = l.line_no)
        ${f.eventId ? sql`AND e.event_id = ${f.eventId}::bigint AND l.line_no = ${f.lineNo ?? -1}` : sql``}
      ORDER BY e.doc_date DESC, e.doc_no, l.line_no LIMIT 500`.execute(trx);

@@ -8,12 +8,17 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { call, setupTenant, type TestCtx } from './helpers.js';
 
+const kho = (key: string, direction: string, qty: number, amount: number, purposeCode?: string) => call(t, 'POST', '/api/v1/documents', {
+  docType: 'stock_adjustment', docKey: key, branchCode: 'CN01', docNo: key, docDate: '2026-10-06', direction, ...(purposeCode ? { purposeCode } : {}),
+  lines: [{ lineKey: 'l1', sku: 'MAYTINH01', name: 'Máy tính xách tay', unit: 'Chiếc', qty, amount }], totals: { total: amount },
+});
+
 let t: TestCtx;
 const NCC = 'NCC-GT';
 let phaiTra = '';
 let tkCcdc = '';
 let tkTscd = '';
-interface UngVien { eventId: string; lineNo: number; docNo: string; account: string; amount: number }
+interface UngVien { eventId: string; lineNo: number; docNo: string; account: string; amount: number; sku: string | null }
 
 const lapChungTu = async (docNo: string, tk: string, amount: number, duyet: boolean) => {
   const voucher = { docType: 'manual', branchCode: 'CN01', docDate: '2026-10-05', docNo, description: `Mua ${docNo}`, partnerCode: NCC,
@@ -63,5 +68,22 @@ describe('Ghi tăng thẻ từ chứng từ mua', () => {
     expect(await choGhiTang('fixed_asset')).toEqual([]);
     const lai = await call(t, 'POST', '/api/v1/assets', the('MAY-GT2', ds[0]!));
     expect(lai.status).toBe(409);
+  }, 90_000);
+
+  // [2026-12-04 10:25 PM Nguyễn Văn Thủy] HD — B6 chuyển mục đích: hàng trong kho xuất "Chuyển hàng thành TSCĐ" → lập thẻ từ dòng xuất, cùng giá trị, mang mã hàng (đóng góp)
+  it('hàng trong kho chuyển thành TSCĐ: dòng xuất kho chờ ghi tăng kèm mã hàng; lập thẻ cùng giá trị, không lập trùng', async () => {
+    const md = (await call(t, 'GET', '/api/v1/posting/purposes')).body.data as { code: string; accountCode: string }[];
+    expect(md.some((x) => x.code === 'XDUNG-TSCD') && md.some((x) => x.code === 'XDUNG-CCDC')).toBe(true);
+    expect((await kho('NK-MT', 'increase', 2, 30_000_000)).status).toBe(200);
+    const x = await kho('XK-MT-TS', 'decrease', -1, 15_000_000, 'XDUNG-TSCD');
+    expect(x.status, JSON.stringify(x.body)).toBe(200);
+    const uv = (await choGhiTang('fixed_asset')).find((u) => u.docNo === 'XK-MT-TS');
+    expect(uv?.sku).toBe('MAYTINH01');
+    expect(uv?.account).toBe(md.find((m) => m.code === 'XDUNG-TSCD')!.accountCode);
+    const r = await call(t, 'POST', '/api/v1/assets', { ...the('MAY-KHO1', uv!), sku: uv!.sku });
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    const list = (await call(t, 'GET', '/api/v1/assets?code=MAY-KHO1')).body.data as { code: string; sku: string | null; originalCost: number }[];
+    expect(list.find((a) => a.code === 'MAY-KHO1')).toMatchObject({ sku: 'MAYTINH01', originalCost: uv!.amount });
+    expect((await call(t, 'POST', '/api/v1/assets', { ...the('MAY-KHO2', uv!) })).status).toBe(409);
   }, 90_000);
 });
