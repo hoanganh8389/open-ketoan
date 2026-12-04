@@ -184,7 +184,9 @@ export function DatHangPage() {
     if (byNcc.has('')) { setMsg({ ok: false, text: `${byNcc.get('')!.length} mã chưa rõ NCC (chưa nhập lần nào, chưa thiết lập NCC bán mã này) — khai ở Hồ sơ NCC → Hợp đồng & giá → Mặt hàng & giá, hoặc bỏ chọn.` }); return; }
     setBusy(true); setMsg(null);
     try {
-      const made: { id: string; docNo: string; ncc: string; n: number }[] = [];
+      // [2026-12-05 03:00 AM Nguyễn Văn Thủy] MH02 — không tự lưu đơn nháp: mở đơn đặt ĐIỀN SẴN chưa ghi (mỗi NCC một đơn ở thanh dưới), người dùng xem rồi Ghi từng đơn (đóng góp)
+      const made: PDoc[] = [];
+      let k = 0;
       for (const [ncc, list] of byNcc) {
         const lines: PLine[] = list.map((r, i) => {
           const qty = qtyOf(r);
@@ -196,16 +198,12 @@ export function DatHangPage() {
             ...stockSnapshot(new Map([[r.sku, r]]), r.sku),
           };
         });
-        const doc: PDoc = { id: `new-${Date.now()}`, kind: 'order', status: 'draft', docNo: '', docDate: today(), branchCode: parent, partnerCode: ncc, priceIncludesVat: false, lines,
+        const doc: PDoc = { id: `new-${Date.now()}-${k++}`, kind: 'order', status: 'draft', docNo: '', docDate: today(), branchCode: parent, partnerCode: ncc, priceIncludesVat: false, lines,
           deliveryWarehouse: undefined, note: `Đơn đặt theo phân tích đặt hàng (công thức ${parent})` };
-        const saved = await purchaseApi.save(doc);
-        made.push({ id: saved.id, docNo: saved.docNo, ncc, n: lines.length });
+        made.push(doc);
       }
-      setSel({}); setBuy({});
-      setMsg({ ok: true, text: <>Đã lập {made.length} đơn đặt nháp: {made.map((m) => <button key={m.id} type="button" className="btn btn-xs" style={{ marginRight: 6 }} onClick={() => void openById(m.id)}>{m.docNo} ({names.partnerName(m.ncc)}, {m.n} mã)</button>)} — chọn để xem lại đơn, thêm ngân sách, ghi chú, xem mẫu Excel gửi NCC.</> });
-      if (made.length) await openMany(made.map((m) => m.id)); // lập nhiều NCC: mở hết, mỗi đơn một ô ở thanh dưới
-      await qc.invalidateQueries({ queryKey: ['ton-max'] });
-      await qc.invalidateQueries({ queryKey: ['mua-hang'] });
+      setMsg({ ok: true, text: <>Đã mở {made.length} đơn đặt điền sẵn ({made.map((m) => names.partnerName(m.partnerCode)).join(', ')}) — xem, sửa rồi Ghi từng đơn; đơn chưa ghi thì chưa có.</> });
+      moDon(made.reverse().map((doc) => ({ doc })));
     } catch (e) { setMsg({ ok: false, text: errorText(e) }); } finally { setBusy(false); }
   };
 
@@ -259,7 +257,7 @@ export function DatHangPage() {
           <div className="muted" style={{ marginTop: 8, fontSize: 12 }}>{why.shopsWithMax} shop có max, {why.shopsBelowMax} shop đang dưới max. Đổi cách tính ở <Link to="/mua-hang/cong-thuc">Công thức đặt hàng</Link>.</div>
         </div>
       </Modal>}
-      {mh.data && openDocs.map((o) => <PhieuMuaForm key={o.doc.id} value={o.doc} khoiPhuc={o.khoiPhuc} data={mh.data!} onClose={() => setOpenDocs((cur) => cur.filter((c) => c.doc.id !== o.doc.id))} onSaved={() => void mh.refresh()} onOpen={(d) => moDon([{ doc: d }])} />)}
+      {mh.data && openDocs.map((o) => <PhieuMuaForm key={o.doc.id} value={o.doc} khoiPhuc={o.khoiPhuc} data={mh.data!} onClose={() => setOpenDocs((cur) => cur.filter((c) => c.doc.id !== o.doc.id))} onSaved={() => { void mh.refresh(); void qc.invalidateQueries({ queryKey: ['ton-max'] }); }} onOpen={(d) => moDon([{ doc: d }])} />)}
     </>
   );
 }
