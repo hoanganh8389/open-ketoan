@@ -35,7 +35,7 @@ Nguồn: yêu cầu Universal Item Master (scanpdfhopdong/opensilk-universal-ite
 | B4 | **Ghi tăng từ chứng từ mua**: chứng từ mục đích CCDC / TSCĐ / chờ phân bổ đã duyệt → lập thẻ điền sẵn (mặt hàng, nguyên giá, ngày, chứng từ nguồn); chặn lập thẻ thứ hai cho cùng dòng | thẻ trỏ về chứng từ mua; không trùng |
 | B5 | Vòng đời thẻ: cấp phát / điều chuyển người giữ, bộ phận / thu hồi / thanh lý — chứng từ sự kiện, giữ lịch sử; CCDC phân bổ hết vẫn theo dõi | truy được người giữ, vị trí, lịch sử |
 | B6 | **Chuyển mục đích** hàng trong kho → CCDC / TSCĐ (xuất kho mục đích DUNG / TSCĐ + lập thẻ cùng giá trị) | không mất / nhân đôi giá trị |
-| B7 | Hàng NCC chưa ghép: cột NCC trên dòng, phiếu ghép mã (tài liệu 39 GĐ2–3) | |
+| B7 | Hàng NCC chưa ghép: cột NCC trên dòng, phiếu ghép mã (tài liệu 39 GĐ2–3) | xong 05/12 (local) |
 
 Thứ tự làm: B1 → B2 → B3 → B4 → B5 → B6 → B7. Mỗi bước có phép thử, commit riêng.
 
@@ -49,7 +49,7 @@ xoá lần gần nhất trả người giữ trước; danh sách thẻ cột Ng
 **B6 xong** (mục đích xuất kho XDUNG-CCDC "Xuất dùng làm công cụ dụng cụ" Nợ 242 và XDUNG-TSCD "Chuyển hàng thành tài sản cố định" Nợ 211 / Có TK kho;
 dòng xuất đã ghi sổ hiện ở "Lập từ chứng từ" kèm mã hàng → thẻ cùng giá trị, một dòng một thẻ; test `ghi-tang-tu-chung-tu-mua`).
 **B7 (phần phiếu ghép mã) xong** (0207–0208: đề nghị → người khác duyệt → hoá đơn sau tự nhận mã mình, tồn mã tạm chuyển sang mã mình × tỉ lệ cùng giá trị,
-vào sổ chứng từ chung; MH22 › Thiết lập › Hàng NCC chưa ghép mã; test `hang-ncc-chua-ghep`). Còn của B7: cột NCC trên dòng phiếu mua, báo cáo tồn hiện "chưa ghép" (tài liệu 39 GĐ2).
+vào sổ chứng từ chung; MH22 › Thiết lập › Hàng NCC chưa ghép mã; test `hang-ncc-chua-ghep`). 05/12: nhãn "chưa ghép mã" trên dòng phiếu mua và Tổng hợp tồn kho; chặn chuyển mã tạm xuống cửa hàng (tài liệu 39 GĐ2, GĐ4) — **B7 xong**.
 Giới hạn: giá trị thẻ lấy theo dòng sổ lúc lập thẻ; nếu tính giá vốn cuối tháng đổi giá trị dòng xuất thì sửa nguyên giá thẻ theo (chưa tự đồng bộ).
 
 ## 4. Lộ trình lớn của kế toán (04/12/2026) — ngoài phạm vi tài liệu này

@@ -208,6 +208,11 @@ async function validate(trx: Db, tenantId: string, d: TransferInput) {
   const fromWh = await warehouseOf(trx, tenantId, from.id, d.fromWarehouse, 'Kho xuất');
   const toWh = await warehouseOf(trx, tenantId, to.id, d.toWarehouse, 'Kho nhập');
   if (from.id === to.id && fromWh === toWh) throw Errors.validation('Cùng chi nhánh thì kho xuất và kho nhập phải khác nhau');
+  // [2026-12-05 12:30 AM Nguyễn Văn Thủy] HD — mã tạm hàng NCC (~) không xuống cửa hàng: máy bán chỉ biết mã mình — ghép mã trước (docs/nghiep-vu/39 GĐ4) (đóng góp)
+  const lv = (await sql<{ level: string }>`SELECT level FROM branches WHERE id = ${to.id}::bigint`.execute(trx)).rows[0]?.level;
+  const tam = lv === 'shop' ? d.lines.filter((l) => l.sku.startsWith('~')) : [];
+  if (tam.length) throw Errors.validation(`Hàng chưa ghép mã không chuyển xuống cửa hàng: ${tam.map((l) => l.sku).join(', ')} — ghép vào mã mình ở MH22 › Thiết lập › Hàng NCC chưa ghép mã`,
+    { findings: tam.map((l) => ({ code: 'VALIDATION_ERROR', field: `lines.${l.lineKey}.sku`, title: 'Mã tạm chưa ghép' })) });
   const keys = new Set<string>();
   for (const l of d.lines) {
     if (keys.has(l.lineKey)) throw Errors.validation(`Trùng khoá dòng ${l.lineKey}`);

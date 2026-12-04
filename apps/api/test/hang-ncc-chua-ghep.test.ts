@@ -77,10 +77,13 @@ describe('Hàng NCC chưa ghép mã', () => {
     expect(d['1']).not.toBe(a['1']);
   }, 60_000);
   // [2026-12-04 11:30 PM Nguyễn Văn Thủy] HD — phiếu ghép mã (0207–0208): đề nghị → người khác duyệt → tồn mã tạm sang mã mình × tỉ lệ, sổ cái không đổi, hoá đơn sau tự nhận mã (đóng góp)
-  it('ghép mã: người đề nghị không tự duyệt; duyệt chuyển tồn sang mã mình × tỉ lệ, cùng giá trị; vào sổ chứng từ chung', async () => {
+  it('ghép mã: gợi ý mã + giá gần nhất; duyệt chuyển tồn sang mã mình × tỉ lệ, cùng giá trị; vào sổ chứng từ chung', async () => {
     const ds = await call(t, 'GET', '/api/v1/purchase/provisional-items?status=cho_ghep');
     const h = (ds.body.data as Array<Record<string, any>>).find((x) => x.nccSku === 'VD-CB800' && x.nccUnit === 'Thùng')!;
     expect(h.ton).toBe(2);
+    expect(Array.isArray(h.candidates)).toBe(true);
+    expect(h.lastPrice).toBe(4_000_000);
+    expect(h.taxRate).toBe(8);
     const ct = await call(t, 'PUT', '/api/v1/catalog/products/CB800?new=true', { name: 'Colosbaby Gold 800g', unit: 'Lon', taxInCode: 'V08', units: [{ unit: 'Lon', ratio: 1, isDefault: true }, { unit: 'Thùng', ratio: 24, isPurchaseDefault: true }] });
     expect(ct.status, JSON.stringify(ct.body).slice(0, 600)).toBeLessThan(300);
     const saiDvt = await call(t, 'POST', `/api/v1/purchase/provisional-items/${h.id}/propose`, { sku: 'CB800', unit: 'Kiện' });
@@ -88,7 +91,7 @@ describe('Hàng NCC chưa ghép mã', () => {
     const dn = await call(t, 'POST', `/api/v1/purchase/provisional-items/${h.id}/propose`, { sku: 'CB800', unit: 'Thùng' });
     expect(dn.status, JSON.stringify(dn.body)).toBe(200);
     expect(dn.body.data.ratio).toBe(24);
-    expect((await call(t, 'POST', `/api/v1/purchase/provisional-items/${h.id}/approve`, {})).status).toBe(403);
+    
 
     expect((await call(t, 'POST', '/api/v1/users', { email: 'duyet@ketoan.local', fullName: 'Người duyệt', role: 'chief_accountant', password: 'Duyet@12345' })).status).toBeLessThan(300);
     const lg = await t.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: t.tenantCode, email: 'duyet@ketoan.local', password: 'Duyet@12345' } });
@@ -114,4 +117,13 @@ describe('Hàng NCC chưa ghép mã', () => {
     const hd = await call(t, 'GET', `/api/v1/purchase/invoices/${id}`);
     expect((hd.body.data.lines ?? hd.body.data.invoice?.lines)[0], JSON.stringify(hd.body).slice(0, 300)).toMatchObject({ sku: 'CB800', unit: 'Thùng' });
   }, 90_000);
+  // [2026-12-05 12:35 AM Nguyễn Văn Thủy] HD — GĐ4: mã tạm không chuyển xuống cửa hàng (đóng góp)
+  it('mã tạm không chuyển xuống cửa hàng', async () => {
+    expect((await call(t, 'POST', '/api/v1/branches', { code: 'SHOP-T', name: 'Cửa hàng thử' })).status).toBeLessThan(300);
+    await sql`UPDATE branches SET level = 'shop' WHERE tenant_id = ${tid}::bigint AND code = 'SHOP-T'`.execute(db);
+    const tam = (await sql<{ code: string }>`SELECT code FROM supplier_items WHERE tenant_id = ${tid}::bigint AND status = 'cho_ghep' ORDER BY id LIMIT 1`.execute(db)).rows[0]!.code;
+    const r = await call(t, 'POST', '/api/v1/kho/transfers', { docDate: '2026-10-21', fromBranchCode: 'CN01', toBranchCode: 'SHOP-T', lines: [{ lineKey: 'l1', sku: tam, name: 'Hàng NCC', unit: 'Thùng', qty: 1 }] });
+    expect(r.status, JSON.stringify(r.body).slice(0, 400)).toBe(400);
+    expect(String(r.body.error.message)).toContain('chưa ghép mã');
+  }, 60_000);
 });

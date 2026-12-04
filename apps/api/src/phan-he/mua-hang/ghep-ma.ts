@@ -19,7 +19,8 @@ import type { Db } from '../../db/client.js';
 import type { AuthContext } from '../../core/auth.js';
 import { Errors } from '../../core/errors.js';
 import { postDocumentIn } from '../../kernel/public.js';
-import { learn } from './hoa-don.js';
+import { learn, matchLines, matchSources } from './hoa-don.js';
+import type { InvoiceLine, MatchCandidate } from '@bizcity/mua-hang-domain';
 
 export const deNghiSchema = z.object({ sku: z.string().trim().min(1), unit: z.string().trim().min(1), note: z.string().trim().max(500).optional() });
 export const tuChoiSchema = z.object({ note: z.string().trim().min(3, 'Ghi lý do từ chối').max(500) });
@@ -30,6 +31,8 @@ export interface HangNcc {
   id: string; partnerCode: string; partnerName: string; nccSku: string; nccName: string; nccUnit: string; code: string; status: 'cho_ghep' | 'cho_duyet' | 'da_ghep';
   ton: number; kho: string[]; proposedSku: string | null; proposedUnit: string | null; proposedRatio: number | null; proposedBy: string | null; proposedName: string | null; proposedAt: string | null;
   targetSku: string | null; targetUnit: string | null; ratio: number | null; mappedBy: string | null; mappedName: string | null; mappedAt: string | null; note: string; reclassDocs: unknown[];
+  /** Chờ ghép: gợi ý mã mình (điểm giống tên), giá / thuế lần mua gần nhất — để tạo nhanh mặt hàng. */
+  candidates?: MatchCandidate[]; lastPrice?: number | null; taxRate?: number | null;
 }
 
 export async function danhSach(trx: Db, tenantId: string, status?: string): Promise<HangNcc[]> {
@@ -38,19 +41,36 @@ export async function danhSach(trx: Db, tenantId: string, status?: string): Prom
            (SELECT u.full_name FROM users u WHERE u.tenant_id = s.tenant_id AND 'user:' || u.id = s.proposed_by) AS proposed_name,
            (SELECT u.full_name FROM users u WHERE u.tenant_id = s.tenant_id AND 'user:' || u.id = s.mapped_by) AS mapped_name, s.ncc_sku, s.ncc_name, s.ncc_unit, s.code, s.status,
            s.proposed_sku, s.proposed_unit, s.proposed_ratio::text, s.proposed_by, s.proposed_at, s.target_sku, s.target_unit, s.ratio::text, s.mapped_by, s.mapped_at, s.note, s.reclass_docs,
+           (SELECT jsonb_build_object('price', l.price, 'tax', l.tax_rate) FROM supplier_invoice_lines l JOIN supplier_invoices i ON i.id = l.invoice_id
+             WHERE l.tenant_id = s.tenant_id AND i.partner_code = s.partner_code AND lower(trim(l.ncc_unit)) = lower(s.ncc_unit)
+               AND (CASE WHEN s.ncc_sku <> '' THEN lower(trim(l.ncc_sku)) = lower(s.ncc_sku) ELSE lower(trim(l.ncc_name)) = lower(s.ncc_name) END)
+             ORDER BY i.invoice_date DESC NULLS LAST, l.id DESC LIMIT 1) AS gan_nhat,
            COALESCE((SELECT sum(m.qty) FROM inventory_movements m WHERE m.tenant_id = s.tenant_id AND m.item_id = s.item_id), 0)::text AS ton,
            COALESCE((SELECT array_agg(DISTINCT m.warehouse_code) FROM inventory_movements m WHERE m.tenant_id = s.tenant_id AND m.item_id = s.item_id AND m.warehouse_code <> ''), '{}') AS kho
       FROM supplier_items s LEFT JOIN partners p ON p.tenant_id = s.tenant_id AND p.code = s.partner_code
      WHERE s.tenant_id = ${tenantId}::bigint ${status ? sql`AND s.status = ${status}` : sql``}
      ORDER BY s.status = 'cho_duyet' DESC, s.status = 'cho_ghep' DESC, s.created_at DESC LIMIT 2000`.execute(trx);
   const n = (x: unknown) => (x === null || x === undefined ? null : Number(x));
-  return r.rows.map((x) => ({
+  const rows: HangNcc[] = r.rows.map((x) => ({
     id: String(x.id), partnerCode: String(x.partner_code), partnerName: String(x.partner_name), nccSku: String(x.ncc_sku), nccName: String(x.ncc_name), nccUnit: String(x.ncc_unit),
     code: String(x.code), status: x.status as HangNcc['status'], ton: Number(x.ton), kho: (x.kho as string[]) ?? [],
     proposedSku: (x.proposed_sku as string) ?? null, proposedUnit: (x.proposed_unit as string) ?? null, proposedRatio: n(x.proposed_ratio), proposedBy: (x.proposed_by as string) ?? null, proposedName: (x.proposed_name as string) ?? null,
     proposedAt: x.proposed_at ? new Date(x.proposed_at as string).toISOString() : null, targetSku: (x.target_sku as string) ?? null, targetUnit: (x.target_unit as string) ?? null,
     ratio: n(x.ratio), mappedBy: (x.mapped_by as string) ?? null, mappedName: (x.mapped_name as string) ?? null, mappedAt: x.mapped_at ? new Date(x.mapped_at as string).toISOString() : null, note: String(x.note ?? ''), reclassDocs: (x.reclass_docs as unknown[]) ?? [],
+    lastPrice: n((x.gan_nhat as { price?: unknown } | null)?.price), taxRate: n((x.gan_nhat as { tax?: unknown } | null)?.tax),
   }));
+  // [2026-12-05 01:00 AM Nguyễn Văn Thủy] HD — nhận diện mã chuyển về phiếu ghép: gợi ý mã giống tên (cùng bộ nhận diện của hoá đơn NCC) (đóng góp)
+  const cho = rows.filter((x) => x.status === 'cho_ghep');
+  for (const pc of [...new Set(cho.map((x) => x.partnerCode))]) {
+    const ds = cho.filter((x) => x.partnerCode === pc);
+    const src = await matchSources(trx, tenantId, pc);
+    const ls = await matchLines(trx, tenantId, src, ds.map((x, i) => ({ lineNo: i + 1, nccSku: x.nccSku, nccName: x.nccName, nccUnit: x.nccUnit, qty: 0, price: 0, discountAmount: 0, amount: 0, taxRate: null, taxAmount: 0, isGift: false, sku: null, unit: null, matchSource: 'none' }) as InvoiceLine));
+    ds.forEach((x, i) => {
+      const l = ls[i]!;
+      x.candidates = l.sku ? [{ sku: l.sku, name: src.products.find((p) => p.sku === l.sku)?.name ?? l.sku, unit: l.unit ?? undefined, score: 1, why: 'Đã học / đã khai' }, ...(l.candidates ?? [])] : (l.candidates ?? []);
+    });
+  }
+  return rows;
 }
 
 async function hang(trx: Db, tenantId: string, id: string) {
@@ -91,7 +111,7 @@ export async function duyet(trx: Db, auth: AuthContext, id: string) {
   const tenantId = auth.tenantId;
   const s = await hang(trx, tenantId, id);
   if (s.status !== 'cho_duyet' || !s.proposed_sku || !s.proposed_unit) throw Errors.conflict('Hàng NCC này không có đề nghị ghép đang chờ duyệt');
-  if (s.proposed_by === auth.actor) throw Errors.forbidden('Người đề nghị ghép không tự duyệt — nhờ người khác duyệt');
+  // [2026-12-05 01:00 AM Nguyễn Văn Thủy] HD — tạm chưa phân quyền: người đề nghị tự duyệt được (theo chỉ đạo 04/12) (đóng góp)
   const t = await tiLe(trx, tenantId, s.proposed_sku, s.proposed_unit);
   // 1. "Đã học": hoá đơn sau của NCC này có mã / tên / ĐVT này → tự nhận mã mình.
   await learn(trx, tenantId, auth.actor, s.partner_code, [{ lineNo: 1, nccSku: s.ncc_sku, nccName: s.ncc_name, nccUnit: s.ncc_unit, qty: 0, price: 0, discountAmount: 0, amount: 0, taxRate: null, taxAmount: 0, isGift: false, sku: s.proposed_sku, unit: s.proposed_unit, matchSource: 'manual' } as never], 'manual');

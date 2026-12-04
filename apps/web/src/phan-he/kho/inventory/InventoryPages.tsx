@@ -551,7 +551,8 @@ export function StockMovementPage() {
               exportName={`tong-hop-ton-kho-${f.from}-${f.to}`} exportTitle={`Tổng hợp tồn kho — ${kyText(f.from, f.to)}`}
               columns={[
                 { key: 'sku', header: 'Mã hàng', type: 'code', width: 120 },
-                { key: 'name', header: 'Tên hàng', width: 280 },
+                // [2026-12-05 12:20 AM Nguyễn Văn Thủy] HD — mã tạm hàng NCC (~): tên theo NCC + nhãn chưa ghép mã (docs/nghiep-vu/39 GĐ2) (đóng góp)
+                { key: 'name', header: 'Tên hàng', width: 280, render: (r) => (r.sku?.startsWith('~') ? <>{r.name} <span className="badge badge-warn" style={{ fontSize: 10 }} title="Mã tạm hàng NCC — ghép vào mã mình ở MH22 › Thiết lập › Hàng NCC chưa ghép mã">chưa ghép mã</span></> : r.name) },
                 { key: 'unit', header: 'ĐVT', width: 70 },
                 ...(figureCols(true, false) as Column<ItemRow>[]),
                 // [2026-11-03 09:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-025 — W1: nút Truy vết → Hành trình mặt hàng đúng mã, đúng khoảng ngày của báo cáo

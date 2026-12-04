@@ -43,7 +43,6 @@ import { chuanDanhSach, goiYMst, luuMstNhan, MAX_MST_NHAN, mstNhan } from './mst
 import { logEvents } from './log.js';
 import { capMaTamHoaDon, danhDauHoaDon, danhDauSchema, docTuyChon, luuTuyChon, tuyChonSchema } from './xu-ly-hoa-don.js';
 import { danhSach as dsHangNcc, deNghi, deNghiSchema, duyet as duyetGhep, tuChoi, tuChoiSchema } from './ghep-ma.js';
-import { quyenThaoTac } from '../../modules/access/man-hinh.js';
 import { Errors } from '../../core/errors.js';
 import { docCauHinh, trangThaiKhoa } from './ai/cau-hinh.js';
 import { chuanBiTheoMst, docHoaDonAi, docHoaDonInput, ganTepHoaDon, ganTepInput, ghiHoaDonAi, ghiHoaDonAiInput, ghiTheoMst, ghiTheoMstInput } from './ai/hoa-don-ai.js';
@@ -140,7 +139,7 @@ export const hoaDonRoutesWriteActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'mua-hang.provisional-item.approve', title: 'Duyệt ghép mã hàng NCC: ghi đã học, chuyển tồn mã tạm sang mã mình', tags,
-    get permission() { return quyenThaoTac('mua-hang.chung-tu', 'duyet'); }, effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
+    permission: 'documents:write', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
     input: idParamSchema, output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/provisional-items/:id/approve' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'item_mapping', objectId: (i) => String(i.id) },
@@ -148,7 +147,7 @@ export const hoaDonRoutesWriteActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'mua-hang.provisional-item.reject', title: 'Từ chối đề nghị ghép mã hàng NCC', tags,
-    get permission() { return quyenThaoTac('mua-hang.chung-tu', 'duyet'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    permission: 'documents:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
     input: tuChoiSchema.merge(idParamSchema), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/provisional-items/:id/reject' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'item_mapping', objectId: (i) => String(i.id) },

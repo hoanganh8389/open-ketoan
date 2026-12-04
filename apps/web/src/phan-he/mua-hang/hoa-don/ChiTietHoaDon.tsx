@@ -245,7 +245,7 @@ export function ChiTietHoaDon({ rows, all, id, onMove, onClose, onViec, onSua }:
           <span className="muted" style={{ fontSize: 12.5 }}>{i >= 0 ? `${i + 1} / ${rows.length}` : 'ngoài danh sách đang lọc'}</span>
           <button type="button" className="btn btn-sm" disabled={i < 0 || i >= rows.length - 1} title="Hoá đơn sau (phím →)" onClick={() => onMove(rows[i + 1]!.id!)}><ChevronRight size={15} /></button>
           <span style={{ flex: 1 }} />
-          {row.status !== 'cancelled' && tthai !== 4 && tthai !== 6 && <button type="button" className="btn" onClick={() => onSua(row.id!)} title="Sửa hoá đơn, chọn mã hàng cho dòng chưa nhận diện">Sửa</button>}
+          {row.status !== 'cancelled' && tthai !== 4 && tthai !== 6 && <button type="button" className="btn" onClick={() => onSua(row.id!)} title="Sửa hoá đơn; dòng chưa nhận diện thì ghép mã">Sửa</button>}
           <button type="button" className="btn" onClick={onClose}>Đóng</button>
           {(tthai === 4 || tthai === 6) && thayBang.some((n) => n.id)
             ? <button type="button" className="btn btn-primary" onClick={() => onMove(thayBang.find((n) => n.id)!.id!)}>Mở hoá đơn thay thế {thayBang.find((n) => n.id)!.label}</button>

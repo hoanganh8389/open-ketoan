@@ -22,7 +22,8 @@ const recalc = (l: InvoiceLine): InvoiceLine => {
 };
 export const blankLine = (n: number): InvoiceLine => ({ lineNo: n, nccSku: '', nccName: '', nccUnit: '', qty: 1, price: 0, discountAmount: 0, amount: 0, taxRate: 8, taxAmount: 0, isGift: false, sku: null, unit: null, matchSource: 'none' });
 
-export function BangDongHoaDon({ lines, onChange, readOnly, editNcc, partnerCode = '', names = {}, docDate }: { lines: InvoiceLine[]; onChange?: (lines: InvoiceLine[]) => void; readOnly?: boolean; editNcc?: boolean; partnerCode?: string; names?: Record<string, string>; /** Ngày hoá đơn: hiệu lực giá mua khi thêm nhanh mặt hàng. */ docDate?: string }) {
+// [2026-12-05 01:20 AM Nguyễn Văn Thủy] HD — khongChonMa: hoá đơn thôi chọn mã, nhận diện ở phiếu ghép mã (Hàng NCC chưa ghép mã) (đóng góp)
+export function BangDongHoaDon({ lines, onChange, readOnly, editNcc, partnerCode = '', names = {}, docDate, khongChonMa }: { khongChonMa?: boolean; lines: InvoiceLine[]; onChange?: (lines: InvoiceLine[]) => void; readOnly?: boolean; editNcc?: boolean; partnerCode?: string; names?: Record<string, string>; /** Ngày hoá đơn: hiệu lực giá mua khi thêm nhanh mặt hàng. */ docDate?: string }) {
   const latest = useRef(lines);
   latest.current = lines;
   // Gõ tay: dòng chưa có mã, chưa tra (candidates chưa có) → dừng gõ 0,5 giây thì hỏi máy chủ nhận diện. Cách ghi đã học / đã khai
@@ -116,9 +117,9 @@ export function BangDongHoaDon({ lines, onChange, readOnly, editNcc, partnerCode
                   <td className="num">{nhanThue(l.taxRate, l.kkknt)}</td>
                 </>}
                 <td>
-                  {readOnly ? (l.sku ? <span><b className="mono">{l.sku}</b> {names[l.sku] ?? ''}</span>
+                  {readOnly || khongChonMa ? (l.sku ? <span><b className="mono">{l.sku}</b> {names[l.sku] ?? ''}</span>
                     : l.candidates?.some((c) => c.tenKhac) ? <span className="mh-bad" title={l.candidates.find((c) => c.tenKhac)!.why}>chưa có mã — tên khác "{l.candidates.find((c) => c.tenKhac)!.name}"</span>
-                      : <span className="mh-bad">chưa chọn mã</span>) : (() => {
+                      : <span className="mh-bad">{khongChonMa ? 'chưa ghép mã' : 'chưa chọn mã'}</span>) : (() => {
                     // [2026-12-04 09:30 AM Nguyễn Văn Thủy] MH22 — tên hoá đơn khác tên mặt hàng: cảnh báo + "Đúng là cùng hàng" / "Tạo mã mới"; chưa có mã: nút Tạo mã mới rõ ràng (đóng góp)
                     const ck = !l.sku ? l.candidates?.find((c) => c.tenKhac) : undefined;
                     const tenMa = l.sku ? tenCua(l.sku) : '';
@@ -162,7 +163,7 @@ export function BangDongHoaDon({ lines, onChange, readOnly, editNcc, partnerCode
                   })()}
                 </td>
                 <td>
-                  {readOnly || !l.sku ? (l.unit ?? '') : (
+                  {readOnly || khongChonMa || !l.sku ? (l.unit ?? '') : (
                     <select className="select input" style={{ height: 28, ...(l.unit ? {} : { borderColor: 'var(--bad, #d33)' }) }} value={l.unit ?? ''} onChange={(e) => set(i, { unit: e.target.value, matchSource: 'manual' })} title="ĐVT bên mình tương ứng ĐVT NCC ghi (quy đổi theo tỉ lệ đã khai)">
                       {!us.some((u) => u.unit === l.unit) && <option value={l.unit ?? ''}>{l.unit || `— chọn ĐVT${l.nccUnit ? ` ứng với "${l.nccUnit}"` : ''} —`}</option>}
                       {us.map((u) => <option key={u.unit} value={u.unit}>{u.unit}{u.ratio !== 1 ? ` (= ${u.ratio})` : ''}</option>)}
