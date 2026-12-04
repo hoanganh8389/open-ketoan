@@ -39,6 +39,9 @@ Nguồn: yêu cầu Universal Item Master (scanpdfhopdong/opensilk-universal-ite
 
 Thứ tự làm: B1 → B2 → B3 → B4 → B5 → B6 → B7. Mỗi bước có phép thử, commit riêng.
 
+Tiến độ 04/12/2026 (local): **B1 xong** (ô Mục đích mua trên phiếu nhập, kiểm mục đích lạ / không nhập kho), **B2 xong** (test `muc-dich-mua-8`: 8/8 bút toán thật = dự kiến),
+**B3 xong** (loại hàng có mục đích mua mặc định ghi tăng CCDC / TSCĐ / chờ phân bổ: không nhóm hàng, mã tự đặt chữ số - . _; máy chủ chỉ áp luật mã khi có nhóm hàng).
+
 ## 4. Lộ trình lớn của kế toán (04/12/2026) — ngoài phạm vi tài liệu này
 
 Kho (kiểm kê, báo cáo đặc thù, đối chiếu) · Bán hàng (POS, bán buôn, CTKM) · Nhân sự – Lương (GĐ1 hạch toán lương, trả lương, bảo hiểm; GĐ2 chấm công,
