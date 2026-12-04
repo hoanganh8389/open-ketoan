@@ -20,10 +20,10 @@ Không thêm cột cơ sở dữ liệu: min đề nghị nằm trong dòng phi�
 - Công thức 08000 (MH18): lệch cho phép duyệt tự động 20%.
 
 ## 3. Các bước thao tác
-1. MH17 → "+ Phiếu shop đăng ký max" → chọn shop 08001. Bảng có thêm 2 cột **Min hiện tại** (chỉ xem) và **Min đề nghị** (để trống = giữ min hiện tại).
+1. MH17 → "+ Phiếu shop đăng ký max" → chọn shop 08001. Bảng có thêm 2 cột **Min hiện tại** (chỉ xem) và **Min đề nghị** (để trống = giữ min hiện tại), đứng trước các cột max.
 2. Gõ Max đề nghị / Min đề nghị → Gửi duyệt → Duyệt (ghi max).
-3. Phiếu hàng mới: mỗi ô shop có 2 ô nhỏ **max / min**.
-4. Máy bán: màn Đăng ký max hàng có sẵn có cột Min hiện tại, Min đề nghị; màn hàng mới có cột "Min <shop>". Chi tiết phiếu và Excel xuất / nhập có thêm cột min.
+3. Phiếu hàng mới: mỗi ô shop có 2 ô nhỏ **min / max** (min bên trái).
+4. Máy bán: màn Đăng ký max hàng có sẵn có cột Min hiện tại, Min đề nghị; màn hàng mới có cột "Min <shop>". Chi tiết phiếu và Excel xuất / nhập có thêm cột min. Mọi bảng và tệp Excel: cột min đứng trước cột max.
 
 ## 4. Số liệu đầu vào
 
