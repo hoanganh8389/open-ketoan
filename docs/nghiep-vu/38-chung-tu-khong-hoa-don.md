@@ -9,10 +9,10 @@ Phạm vi: bán hàng (POS `tgs_pos` + module POS ERP), trả hàng, nhập mua,
 2. **Phiếu không lên thuế** lấy số **dải riêng**, không chiếm số dải chính.
 3. Hàng **không hoá đơn** đi kèm một lần bán / nhập / chuyển → **tách phiếu riêng**, phần mềm tự tách ngay lúc ghi (cùng lần ghi, cùng giờ, cùng kho). Không gộp chung phiếu chính (chuyển kho xuất hoá đơn nội bộ phải né hàng không hoá đơn).
 4. Quà **có** xuất hoá đơn → nằm trong phiếu chính như hàng thường.
-8. **Chỉ hàng tặng được không hoá đơn. Hàng chính luôn có hoá đơn** — không có phiếu bán / chuyển / xuất hàng chính không hoá đơn. Nhập mua hàng chính chưa có hoá đơn = **Chờ hoá đơn** (hoặc chứng từ thay thế hợp lệ), không phải "không hoá đơn".
 5. **Tách phiếu, không tách mã hàng.** Không tạo mã hàng đuôi Z mới; một món một mã.
 6. Phiếu riêng **đứng một mình** được phép (khách chỉ nhận quà; trả quà tích luỹ nhiều đơn — mua đủ 12 lon tặng xe): không cần phiếu gốc, **bắt buộc chương trình / lý do**.
 7. Cửa hàng **không tự lập** phiếu riêng khi đi kèm phiếu chính, **không mở sửa** phiếu chính.
+8. **Chỉ hàng tặng được không hoá đơn. Hàng chính luôn có hoá đơn** — không có phiếu bán / chuyển / xuất hàng chính không hoá đơn. Nhập mua hàng chính chưa có hoá đơn = **Chờ hoá đơn** (hoặc chứng từ thay thế hợp lệ), không phải "không hoá đơn".
 
 ## 2. Hiện trạng (04/12/2026)
 
