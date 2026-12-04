@@ -67,6 +67,10 @@ export function LapTheoMucDich({ id, onClose, onSaved, onSua }: { id: string; on
     if (!inv) return '';
     const nho = doc(KHOA_NHO + inv.partnerCode);
     if (dsMd.some((x) => x.code === nho)) return nho;
+    // Lần trước của NCC (máy chủ, dùng chung mọi máy): mục đích không nhập kho có cùng đầu TK với chứng từ lần đó.
+    const tkLt = d?.lanTruoc?.debitAccount.slice(0, 3);
+    const theoLt = tkLt ? dsMd.find((x) => !x.toStock && !LOAI_THE[x.followUp ?? ''] && x.accountCode?.startsWith(tkLt)) : undefined;
+    if (theoLt) return theoLt.code;
     if (lon) { const ts = dsMd.find((x) => x.followUp === 'fixed_asset'); if (ts) return ts.code; }
     const pl = d?.phanLoai.phanLoai;
     const mac = pl === 'dich_vu' ? 'MUA-DV-QL' : 'MUA-HH';
@@ -103,9 +107,12 @@ export function LapTheoMucDich({ id, onClose, onSaved, onSua }: { id: string; on
         setMo({ loai: 'the', kind: LOAI_THE[M.followUp]!, M });
       } else {
         if (!M.accountCode) throw new Error(`Mục đích ${M.name} chưa khai TK Nợ (Tài khoản ngầm định ACC41)`);
-        const v = chungTuTuHoaDon(inv, 'dich_vu', { ...tc, tkChiPhi: M.accountCode, tkCongNo: phaiTra });
-        const bp = chiNhanh ? cay.defaultDept(chiNhanh) : '';
-        setMo({ loai: 'ct', initial: { ...v, branchCode: chiNhanh, docDate: inv.date, lines: v.lines.map((l) => ({ ...l, ...(bp ? { department: bp } : {}) })) } as VoucherTemplateInput });
+        // [2026-12-05 03:30 AM Nguyễn Văn Thủy] MH22 — học theo NCC (US-PBCP-06): lần trước cùng NCC, cùng đầu TK của mục đích → lấy TK chi tiết, khoản mục, bộ phận của lần đó (đóng góp)
+        const lt = d?.lanTruoc && d.lanTruoc.debitAccount.slice(0, 3) === M.accountCode.slice(0, 3) ? d.lanTruoc : null;
+        const v = chungTuTuHoaDon(inv, 'dich_vu', { ...tc, tkChiPhi: lt?.debitAccount ?? M.accountCode, tkCongNo: phaiTra });
+        const bp = lt?.department || (chiNhanh ? cay.defaultDept(chiNhanh) : '');
+        const km = lt?.costItem || '';
+        setMo({ loai: 'ct', initial: { ...v, branchCode: chiNhanh, docDate: inv.date, lines: v.lines.map((l) => ({ ...l, ...(bp ? { department: bp } : {}), ...(km ? { costItem: km } : {}) })) } as VoucherTemplateInput });
       }
     } catch (e) { setLoi(errorText(e)); } finally { setDang(false); }
   };
@@ -141,6 +148,7 @@ export function LapTheoMucDich({ id, onClose, onSaved, onSua }: { id: string; on
       <div className="full tc-lap">
         <div className="muted">HĐ {inv.no.replace(/^0+(?=\d)/, '')} · {inv.sellerName || inv.partnerCode} · {inv.date.split('-').reverse().join('/')} · <b>{fmt(inv.total)}</b></div>
         {loi && <ErrorBox error={loi} />}
+        {d?.lanTruoc && <div className="muted" title="Chứng từ chi phí lập từ hoá đơn lần trước của NCC này: lần này điền sẵn theo đó, sửa được">Lần trước: {d.lanTruoc.docNo} · Nợ {d.lanTruoc.debitAccount}{d.lanTruoc.costItem ? ` · khoản mục ${d.lanTruoc.costItem}` : ''}{d.lanTruoc.department ? ` · ${d.lanTruoc.department}` : ''}</div>}
         {lon && <div className="muted">Có dòng từ {fmt(NGUONG_TSCD)} trở lên: thường là tài sản cố định.</div>}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           {dsMd.map((x) => (
