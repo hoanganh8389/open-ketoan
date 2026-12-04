@@ -108,6 +108,79 @@ Khai ở nháp (ô *Hạn mức lượt theo cửa hàng*), có hiệu lực khi
 <!-- [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-028 (đóng góp) -->
 Quà là chính mặt hàng đang bán (vd mua 2 tặng 1 cùng mã) không cần mã con: chọn **kho quà** (loại KKM) của từng cửa hàng ở *Cài đặt bán hàng (BH17)*. Máy bán và phiếu bán BH10 trừ dòng quà ở kho quà, dòng bán ở kho bán; hộp chọn quà ở máy bán hiện tồn kho quà (không cộng số đang bán). Kho quà hết thì không tặng; kho bán hết thì không bán dù kho quà còn. Cửa hàng chưa chọn kho quà: như cũ (quà trừ kho bán). Thuế / hoá đơn / bill Z vẫn theo mã hàng (chờ chính sách quà của lõi).
 
+## Kiểm soát (từ 04/12/2026, phiếu NT-BH-085)
+<!-- [2026-12-04 10:55 AM Võ Hoàng] NGHIEM-THU — NT-BH-085: hướng dẫn thẻ Kiểm soát (đóng góp) -->
+
+Thẻ **Kiểm soát** (sau Nháp / chờ duyệt) chỉ để xem — người có quyền *Xem kiểm soát chương trình khuyến mại* (mặc định chủ, kế toán trưởng, kế toán; gán thêm ở màn phân quyền). Nhân viên cửa hàng được gán quyền chỉ thấy cửa hàng mình. Kỳ mặc định: đầu tháng → hôm nay.
+
+- **Ô số phía trên** (bấm để mở bảng tương ứng): chương trình đang chạy, đang chạy chưa có đơn, sắp hết hạn, hết hạn trong kỳ, hạn mức sắp hết / đã hết; đơn có áp, doanh thu đơn có áp, tiền giảm, số quà; dòng lệch phạm vi, đơn tặng thiếu quà, dòng chiết khấu tay, đơn mất mạng lệch khuyến mại chờ duyệt (duyệt ở BH13).
+- **Sắp hết hạn**: chương trình còn ≤ N ngày đến ngày kết thúc. N sửa ngay trên thẻ (ô *Báo sắp hết hạn trước … ngày*, cần quyền sửa cài đặt), mặc định 3.
+- **Hạn mức lượt**: *Sắp hết* khi đã dùng ≥ 80 % hạn mức của cửa hàng, *Đã hết* khi đủ 100 %.
+- **Đơn lệch phạm vi**: so từng đơn máy bán với chương trình đúng ngày bán — bán ở cửa hàng không thuộc chương trình, mã hàng được giảm không thuộc chương trình, bán ngoài thời gian, hoặc một đơn có chương trình *áp riêng* mà vẫn áp thêm chương trình khác (hai chương trình cùng cho áp đồng thời thì không báo).
+- **Tặng thiếu quà**: máy bán ghi số quà chương trình cho và số thực tặng (thu ngân hạ quà khi thiếu hàng lành). Chỉ có số từ khi máy bán đã cập nhật.
+- **Chiết khấu tay**: dòng thu ngân nhập chiết khấu tay — đơn, cửa hàng, thu ngân, mã hàng, tiền giảm.
+- Bấm một dòng có đơn → chi tiết đơn (dòng hàng, chương trình, tiền giảm, chiết khấu tay, quà được hưởng, lý do). Thẻ không có giá vốn (giá vốn ở thẻ Chi phí KM) — trừ bảng Quà tay cho người được xem giá vốn.
+
+### Quà tay / giảm tay trên máy bán (từ 04/12/2026, phiếu NT-BH-087)
+<!-- [2026-12-04 01:35 PM Võ Hoàng] NGHIEM-THU — NT-BH-087: hướng dẫn quà tay / giảm tay ở thẻ Kiểm soát (đóng góp) -->
+
+- **Ai được làm**: chỉ nhân viên máy bán có tên ở khối **Nhân viên được tặng quà / giảm ngoài chương trình** (cuối thẻ). Chọn trong các tài khoản đã dùng máy bán (đã bán, trả hàng hoặc mở ca). Ví dụ: chọn chị Lan (quản lý shop), không chọn thu ngân Minh → chỉ chị Lan thấy nút *Thêm quà ngoài CTKM* và nhập được ô CK(%) / CK(VNĐ). Nhân viên không cần vào phần mềm kế toán.
+- **Ai sửa danh sách**: người có quyền *Chọn nhân viên máy bán được tặng quà / giảm ngoài CTKM* (mặc định chủ, kế toán trưởng; gán thêm ở màn phân quyền) bấm **Sửa** → tick → **Lưu**. Người chỉ có quyền xem kiểm soát thấy danh sách, không sửa được. Người vừa được chọn / bỏ chọn đăng nhập lại máy bán để máy nhận quyền mới.
+- **Mức**: không giới hạn — người được chọn tự quyết, kế toán hậu kiểm ở thẻ này.
+- **Lý do**: mỗi dòng giảm tay / quà tay bắt gõ lý do (1–200 ký tự). Thu ngân hạ số quà chương trình dưới mức (kể cả về 0) cũng bắt gõ lý do — việc này không cần có tên trong danh sách.
+- **Ghi sổ**: giảm tay trừ thẳng vào giá dòng như tiền giảm khuyến mại (doanh thu sau giảm, hoá đơn ghi giảm trên dòng). Quà tay là dòng 0đ như quà khuyến mại, xuất từ **kho quà KKM** của cửa hàng, giá vốn vào tài khoản giá vốn quà chung; lý do ghi ở ghi chú dòng chứng từ. Muốn tặng hàng đang bán thì chuyển sang kho quà trước.
+- **Mất mạng**: máy bán dùng quyền đã nhớ lúc còn mạng, vẫn bắt lý do. Khi gửi bù, đơn luôn được nhận; nếu người gửi đã bị bỏ khỏi danh sách thì đơn vào **chờ duyệt** ở BH13 với lý do *không có trong danh sách được tặng quà / giảm ngoài chương trình*.
+- **Trả hàng**: hoàn đúng giá đã trả (sau giảm tay). Trả hết hàng mua của đơn thì phải trả kèm quà tay; còn giữ hàng mua thì giữ quà.
+- **Bảng Quà tay** (ô số *Quà tay*): đơn, cửa hàng, người tặng, mã quà, SL, giá bán (giá bảng giá × SL, chỉ để xem), lý do, ngày giờ. Người có quyền xem quản trị bán lẻ (có giá vốn) thấy thêm cột **Đơn giá vốn / Giá vốn** (giá vốn tháng của cửa hàng; tháng chưa tính → tháng gần nhất, ghi *tạm tính*).
+- **Chiết khấu tay** có thêm cột *Người giảm* và *Lý do*; **Tặng thiếu quà** có thêm *Lý do hạ quà*. Chi tiết đơn hiện lý do từng dòng, dòng quà tay ghi *quà tay*.
+- Chi phí khuyến mại (BH24) gom quà tay thành một dòng **Quà ngoài chương trình**.
+
+Chưa có ở thẻ này: tài khoản giá vốn riêng cho quà tay (cần Core cho lý do theo dòng). Ngân sách: mục *Ngân sách và hạn mức số lượng*; xử lý cảnh báo: mục *Xử lý cảnh báo*.
+
+## Ngân sách và hạn mức số lượng (từ 04/12/2026, phiếu NT-BH-088)
+<!-- [2026-12-04 02:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-088: hướng dẫn ngân sách / hạn mức số lượng quà và hàng được giảm (đóng góp) -->
+
+Chọn một chương trình ở thẻ **Khuyến mại** → bấm **Hạn mức SL / ngân sách** (hoặc bấm dòng ở thẻ **Có hạn mức**, hoặc khung **Hạn mức số lượng / ngân sách** trong form Thêm / Sửa — nhập mã chương trình trước):
+
+| Ô | Nghĩa |
+|---|---|
+| Tối đa SL quà tặng — tổng / mỗi cửa hàng / riêng | Số quà tặng theo chương trình, tính theo ĐVT nhỏ nhất. Riêng ghi dạng `CN01=50, CN02=20`. Trống = không giới hạn |
+| Tối đa SL hàng được giảm — tổng / mỗi cửa hàng / riêng | Số lượng hàng được giảm theo chương trình (ĐVT nhỏ nhất) |
+| Ngân sách (đ) | Một số tiền cho cả chương trình. Chỉ người được xem giá vốn mới thấy và đặt |
+
+- **Lưu hạn mức (áp ngay)**: áp ngay cả khi chương trình đang chạy, không phải duyệt lại. Mỗi lần đổi ghi **Nhật ký sửa hạn mức** (người sửa, giờ, cũ → mới). Cần quyền ghi cấu hình.
+- **Hết mức nào trước dừng mức đó**: hết mức tổng thì mọi cửa hàng dừng; hết mức của một cửa hàng thì riêng cửa hàng đó dừng.
+- **Đơn được nhiều hơn phần còn lại**: máy bán tặng / giảm tới phần còn lại, báo "hết hạn mức" và tự ghi lý do hạ quà "Hết hạn mức chương trình"; phần hàng vượt bán giá thường. Đơn sau không áp chương trình.
+- **Mất mạng**: đơn gửi bù vượt hạn mức vẫn được nhận, đếm vào đã dùng, có dấu **Vượt khi mất mạng** ở Báo cáo khuyến mại và chờ duyệt ở BH13.
+- **Trả cả đơn** trả lại số quà / hàng được giảm vào hạn mức (như lượt).
+- **Ngân sách chỉ cảnh báo**, vẫn bán: đã dùng = **Tổng chi phí** ở BH24 (tiền giảm + giá vốn quà). **Sắp hết** khi ≥ 80 %, **Vượt** khi > 100 %. Danh sách thẻ Khuyến mại có cột **% ngân sách** (xanh / vàng / đỏ); thẻ Kiểm soát có ô **Ngân sách sắp hết / vượt**, bấm dòng xem đã dùng theo từng cửa hàng. Máy bán không thấy ngân sách.
+- Thẻ Kiểm soát có ô **Hạn mức SL quà / hàng giảm sắp hết / đã hết** (≥ 80 %).
+- Phiếu bán BH10 đếm chung vào hạn mức số lượng; phiếu vượt phần còn lại không duyệt được (báo chương trình, loại hạn mức, số còn lại) — giảm số quà / số hàng được giảm hoặc bỏ khuyến mại rồi duyệt lại.
+
+**Chọn cả chi nhánh**: ở ô cửa hàng áp dụng, chọn chi nhánh (nhóm theo cơ cấu tổ chức DM16) rồi bấm **Chọn cả chi nhánh** — tick mọi cửa hàng đang có của chi nhánh và lưu đúng danh sách đó (cửa hàng mở sau không tự vào). Thẻ Kiểm soát và Báo cáo khuyến mại có cột / lọc **Chi nhánh**.
+
+## Xử lý cảnh báo (từ 04/12/2026, phiếu NT-BH-092)
+<!-- [2026-12-04 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-092: hướng dẫn xử lý cảnh báo khuyến mại ở thẻ Kiểm soát (đóng góp) -->
+
+Mỗi dòng cảnh báo của thẻ **Kiểm soát** có **trạng thái**: *Mới* → *Đã xem* → *Đã xử lý*, hoặc *Bỏ qua*. Cảnh báo gồm:
+
+- **Theo đơn**: lệch phạm vi (cửa hàng / mã hàng / ngày), chồng chương trình áp riêng, tặng thiếu quà, giảm tay, quà tay, **vượt hạn mức khi mất mạng** (ô số và bảng mới). Sinh ngay khi máy chủ nhận đơn máy bán, hoặc khi duyệt phiếu bán BH10 (cột *Nguồn* = BH10). Đơn máy bán cũ (bán trước khi có tính năng) được nạp khi mở thẻ ở kỳ chứa đơn đó; phiếu BH10 duyệt trước ngày này không có cảnh báo. Cảnh báo theo đơn **không tự đóng** — kể cả khi huỷ / trả đơn.
+- **Theo chương trình**: sắp hết hạn, hạn mức lượt / số lượng sắp hết / đã hết, ngân sách ≥ 80 % / vượt (chỉ người được xem giá vốn). Tính lại mỗi lần mở thẻ. Khi điều kiện hết, cảnh báo **tự chuyển Đã xử lý** với ghi chú **Hết điều kiện** (người xử lý: *Phần mềm (tự đóng)*). Ví dụ hạn mức 1.000 quà, đã tặng 850 (85 %) → cảnh báo *Mới*; nâng hạn mức lên 2.000 (43 %) → tự đóng; bán tiếp tới ≥ 80 % → **cảnh báo mới**. Lên mức nặng hơn (sắp hết → đã hết) cũng là cảnh báo mới. Đã bấm *Đã xử lý* / *Bỏ qua* mà điều kiện còn thì không sinh lại.
+
+Trên thẻ:
+
+| Phần | Cách dùng |
+|---|---|
+| Ô **Cảnh báo chưa xử lý** | Số cảnh báo *Mới* + *Đã xem* trong kỳ / cửa hàng đang xem (cảnh báo chương trình tính trên mọi kỳ) |
+| Hộp **Trạng thái** | Lọc các bảng cảnh báo: *Chưa xử lý (Mới + Đã xem)* (mặc định), *Đã xử lý*, *Bỏ qua*, *Tất cả*. Lọc khác *Chưa xử lý* thì bảng chương trình hiện thêm các cảnh báo đã tự đóng trong kỳ |
+| Cột **Trạng thái / Người, giờ xử lý / Ghi chú xử lý** | Có ở mọi bảng cảnh báo |
+| Bấm một dòng | Mở **chi tiết cảnh báo**: nội dung, ghi chú, **lịch sử** (lúc, người, cũ → mới, ghi chú). Người có quyền xử lý mở cảnh báo *Mới* → tự thành *Đã xem* (ghi lịch sử). Dòng đơn máy bán mở thêm chi tiết đơn |
+| Ô chọn ✓ + **Đã xử lý / Bỏ qua** | Tick nhiều dòng (hoặc *Chọn hết dòng chưa xử lý*), gõ **ghi chú** (bắt buộc, vd "shop nhầm, đã nhắc") rồi bấm. Một cảnh báo trong lô đã đóng thì cả lô không đổi. Cảnh báo đã đóng không mở lại |
+
+- **Quyền**: *Xử lý cảnh báo khuyến mại* (mặc định chủ, kế toán trưởng, kế toán; gán thêm ở màn phân quyền). Chỉ có quyền *Xem kiểm soát* thì thấy trạng thái, lịch sử, không có ô chọn / nút. Không giao cảnh báo cho người — ai có quyền đều xử lý, phần mềm ghi người xử lý.
+- **Giới hạn cửa hàng**: người bị giới hạn cửa hàng chỉ thấy cảnh báo của cửa hàng mình (và cảnh báo chương trình áp cho cửa hàng mình); chỉ xử lý được cảnh báo nằm trọn trong cửa hàng mình — cảnh báo cả chuỗi (vd ngân sách, hạn mức tổng của chương trình nhiều cửa hàng) do người không giới hạn xử lý.
+- Không gửi Zalo / email, không chạy định kỳ: mở thẻ mới tính lại.
+
 ## Báo cáo khuyến mại
 
 Thẻ **Báo cáo khuyến mại** (quyền xem quản trị bán lẻ): chọn kỳ, cửa hàng, mã → **Xem**. Mỗi dòng một chương trình × cửa hàng: số đơn áp, tiền giảm, số quà, đơn đã trả lượt, lượt đang dùng / hạn mức / còn. Bấm một dòng để xem danh sách đơn máy bán / phiếu bán đã áp. Nút xuất Excel ở góc bảng. Số liệu tính từ ngày cài bản này.

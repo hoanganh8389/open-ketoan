@@ -40,6 +40,11 @@ export type SoldLine = {
   // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-024 Q2: dòng quà đổi điểm (giftKey `lp:…`) không trả được (đóng góp)
   /** Dòng quà đổi bằng điểm (NT-BH-020, giftKey `lp:…`): không trả được, không tính vào quà vượt suất. */
   loyaltyGift?: boolean;
+  // [2026-12-04 01:35 PM Võ Hoàng] NGHIEM-THU — NT-BH-087 C11: quà tay (giftKey `tay:…`) — một nhóm mỗi đơn, hàng chính là mọi dòng hàng của đơn (đóng góp)
+  /** Dòng quà tay (NT-BH-087): trả hết hàng mua của đơn thì phải trả kèm. */
+  manualGift?: boolean;
+  /** Khoá dòng quà máy bán gửi (`tay:…`, `lp:…`, khoá quà chương trình) — trả lại cho máy bán ở dòng trả được. */
+  giftKey?: string;
 };
 
 /** Phần đã trả của một dòng ở các phiếu trước. */
@@ -64,6 +69,11 @@ export type ReturnableLine = {
   /** Quà đổi điểm: returnableQty = 0, notReturnable = 'LOYALTY_GIFT' (NT-BH-024). */
   loyaltyGift?: boolean;
   notReturnable?: 'LOYALTY_GIFT';
+  /** NT-BH-087: quà tay — trả hết hàng mua của đơn thì phải trả kèm. */
+  manualGift?: boolean;
+  // [2026-12-04 01:55 PM Võ Hoàng] NGHIEM-THU — NT-BH-087 C11: máy bán cần giftKey ở dòng trả được để nhận quà tay (đóng góp)
+  /** Khoá dòng quà của đơn bán (chỉ dòng quà có khoá). */
+  giftKey?: string;
 };
 
 export function returnableLines(lines: readonly SoldLine[], done: ReadonlyMap<string, ReturnedSoFar>): ReturnableLine[] {
@@ -76,6 +86,8 @@ export function returnableLines(lines: readonly SoldLine[], done: ReadonlyMap<st
       soldQty: l.soldQty, returnedQty: d.qty, returnableQty: l.loyaltyGift ? 0 : Math.max(0, l.soldQty - d.qty),
       lineTotal: l.net + l.tax, refundedAmount: d.refund,
       ...(l.loyaltyGift ? { loyaltyGift: true, notReturnable: 'LOYALTY_GIFT' as const } : {}),
+      ...(l.manualGift ? { manualGift: true } : {}),
+      ...(l.isGift && l.giftKey ? { giftKey: l.giftKey } : {}),
     };
   });
 }
@@ -116,17 +128,19 @@ export function requiredGiftReturns(
   const out = new Map<string, number>();
   // NT-BH-024 Q2: quà đổi điểm không phải quà chương trình — không thu lại, không tính suất.
   // NT-BH-038: quà có promotionId (khuyến mại website) nhóm theo số; quà Core (không promotionId, có policyKey) nhóm theo mã chương trình.
+  // NT-BH-087 C11: quà tay một nhóm `t:` mỗi đơn — hàng chính là mọi dòng hàng (không quà); khách còn giữ hàng mua thì giữ hết quà tay, trả hết thì trả kèm.
   const groupOf = (l: ReturnableLine): string | null =>
-    !l.isGift || l.loyaltyGift ? null : l.promotionId !== undefined ? `p:${l.promotionId}` : l.policyKey ? `k:${l.policyKey}` : null;
+    !l.isGift || l.loyaltyGift ? null : l.manualGift ? 't:' : l.promotionId !== undefined ? `p:${l.promotionId}` : l.policyKey ? `k:${l.policyKey}` : null;
   const groups = [...new Set(lines.map(groupOf).filter((g): g is string => g !== null))];
   for (const group of groups) {
-    const skus = group.startsWith('p:') ? promoSkus(Number(group.slice(2))) : policySkus(group.slice(2));
+    const skus = group === 't:' ? null : group.startsWith('p:') ? promoSkus(Number(group.slice(2))) : policySkus(group.slice(2));
     const mains = lines.filter((l) => !l.isGift && (!skus || skus.length === 0 || skus.includes(l.sku)));
     const sold = mains.reduce((t, l) => t + l.soldQty, 0);
     if (sold <= 0) continue;
     const kept = mains.reduce((t, l) => t + l.soldQty - l.returnedQty - (qty.get(l.lineId) ?? 0), 0);
     const gifts = lines.filter((l) => groupOf(l) === group);
-    const entitled = Math.floor((gifts.reduce((t, l) => t + l.soldQty, 0) * Math.max(0, kept)) / sold);
+    const giftSold = gifts.reduce((t, l) => t + l.soldQty, 0);
+    const entitled = group === 't:' ? (kept > 0 ? giftSold : 0) : Math.floor((giftSold * Math.max(0, kept)) / sold);
     let excess = gifts.reduce((t, l) => t + l.soldQty - l.returnedQty - (qty.get(l.lineId) ?? 0), 0) - entitled;
     for (const g of gifts) {
       if (excess <= 0) break;

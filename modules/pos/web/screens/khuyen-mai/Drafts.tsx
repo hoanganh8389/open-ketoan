@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { BranchCheckList, DataGrid, ErrorBox, Field, Loading, Modal, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
 import { Badge, M, time } from '../../lib';
 import { DRAFT_STATUS_LABEL, KIND_BY_CONTRACT, KIND_INFO, LOG_LABEL, fromParams, fromQuota, type DraftStatus, type Form, type Quota } from './model';
+import type { BranchGroup } from './han-muc';
 
 export type Overlap = { key: string; source: 'published' | 'draft'; status: string; name: string; branches: string[]; from: string; to: string | null; skus: string[] | null };
 export type Draft = {
@@ -183,13 +184,21 @@ function LogDialog({ draft, onClose }: { draft: Draft; onClose: () => void }) {
 }
 
 // ── Báo cáo khuyến mại đã dùng ─────────────────────────────────────────────────────────────────────────────────────────
-type ReportRow = { key: string; name: string; branchCode: string; orders: number; released: number; discount: number; gifts: number; offlineOver: number; used: number; quota: number | null; left: number | null };
+// [2026-12-04 02:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-088: cột SL quà / SL hàng được giảm (ĐVT nhỏ nhất), hạn mức số lượng còn lại, chi nhánh; lọc chi nhánh (D9) (đóng góp)
+type LimitCell = { total: number | null; shop: number | null; usedTotal: number; usedShop: number; remaining: number | null } | null;
+type ReportRow = {
+  key: string; name: string; branchCode: string; orders: number; released: number; discount: number; gifts: number; offlineOver: number; used: number; quota: number | null; left: number | null;
+  unit?: string; giftBaseQty?: number; discountQty?: number; giftLimit?: LimitCell; discountQtyLimit?: LimitCell;
+};
+const limitCell = (c: LimitCell | undefined) => (c ? `${c.remaining === null ? '' : c.remaining.toLocaleString('vi-VN')}` : '');
+const limitTitle = 'Còn lại = min(tổng chương trình còn, cửa hàng còn) — mọi kỳ; trống = không đặt hạn mức số lượng';
 type UseRow = { source: string; refId: string; code: string; businessDate: string; discount: number; gifts: number; offlineOver: boolean; released: boolean; releaseReason: string };
 
 const reportCols: GridColumn<ReportRow>[] = [
   { key: 'key', header: 'Mã chương trình', type: 'code', width: 140 },
   { key: 'name', header: 'Tên', width: 200 },
   { key: 'branchCode', header: 'Cửa hàng', type: 'code', width: 90 },
+  { key: 'unit', header: 'Chi nhánh', type: 'code', width: 90, value: (r) => r.unit ?? '', title: 'Đơn vị cấp trên của cửa hàng theo cơ cấu tổ chức (DM16)' },
   { key: 'orders', header: 'Số đơn áp', type: 'number', sum: true, width: 90 },
   { key: 'discount', header: 'Tiền giảm', type: 'money', sum: true, width: 120 },
   { key: 'gifts', header: 'Số quà', type: 'qty', sum: true, width: 80 },
@@ -197,7 +206,11 @@ const reportCols: GridColumn<ReportRow>[] = [
   { key: 'used', header: 'Lượt đang dùng', type: 'number', width: 100 },
   { key: 'quota', header: 'Hạn mức', type: 'number', width: 80 },
   { key: 'left', header: 'Còn', type: 'number', width: 70 },
-  { key: 'offlineOver', header: 'Vượt khi mất mạng', type: 'number', sum: true, width: 120, hidden: true },
+  { key: 'giftBaseQty', header: 'SL quà (ĐVT nhỏ nhất)', type: 'qty', sum: true, width: 110, value: (r) => r.giftBaseQty ?? 0, title: 'Số quà theo chương trình quy ĐVT nhỏ nhất, đơn còn tính trong kỳ' },
+  { key: 'giftLeft', header: 'Quà còn được tặng', type: 'qty', width: 110, value: (r) => limitCell(r.giftLimit), title: limitTitle },
+  { key: 'discountQty', header: 'SL hàng được giảm', type: 'qty', sum: true, width: 110, value: (r) => r.discountQty ?? 0, title: 'Số lượng hàng được giảm theo chương trình quy ĐVT nhỏ nhất, đơn còn tính trong kỳ' },
+  { key: 'dqLeft', header: 'Hàng giảm còn', type: 'qty', width: 100, value: (r) => limitCell(r.discountQtyLimit), title: limitTitle },
+  { key: 'offlineOver', header: 'Vượt khi mất mạng', type: 'number', sum: true, width: 120, title: 'Đơn bán lúc mất mạng gửi bù khi đã hết lượt / hết hạn mức số lượng — vẫn nhận, đánh dấu' },
 ];
 const useCols: GridColumn<UseRow>[] = [
   { key: 'code', header: 'Số phiếu', type: 'code', width: 130 },
@@ -206,12 +219,13 @@ const useCols: GridColumn<UseRow>[] = [
   { key: 'discount', header: 'Tiền giảm', type: 'money', sum: true, width: 110 },
   { key: 'gifts', header: 'Số quà', type: 'qty', sum: true, width: 80 },
   { key: 'released', header: 'Trả lượt', width: 140, value: (r) => (r.released ? ({ return: 'Trả cả đơn', cancel: 'Huỷ đơn', unapprove: 'Bỏ duyệt' }[r.releaseReason] ?? 'Đã trả') : '') },
-  { key: 'offlineOver', header: 'Ghi chú', width: 160, value: (r) => (r.offlineOver ? 'Mất mạng, vượt hạn mức' : '') },
+  { key: 'offlineOver', header: 'Ghi chú', width: 160, value: (r) => (r.offlineOver ? 'Vượt khi mất mạng' : '') },
 ];
 
 export function PromoReportTab({ today }: { today: string }) {
   const api = useApi();
-  const [draft, setDraft] = useState({ from: `${today.slice(0, 8)}01`, to: today, branches: '', key: '' });
+  const [draft, setDraft] = useState({ from: `${today.slice(0, 8)}01`, to: today, branches: '', key: '', unit: '' });
+  const groups = useQuery({ queryKey: ['km', 'limit-groups'], queryFn: () => api.get<{ groups: BranchGroup[] }>(`${M}/promo/limits/log`, { only: 'groups' }), staleTime: 60_000 }).data?.groups ?? [];
   const [f, setF] = useState(draft);
   const [pick, setPick] = useState<ReportRow | null>(null);
   const q = useQuery({ queryKey: ['km', 'report', f], queryFn: () => api.get<ReportRow[]>(`${M}/promo/report`, Object.fromEntries(Object.entries(f).filter(([, v]) => v))) });
@@ -226,6 +240,12 @@ export function PromoReportTab({ today }: { today: string }) {
         <Field label="Đến ngày"><input className="input" type="date" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} /></Field>
         <Field label="Mã chương trình"><input className="input" value={draft.key} onChange={(e) => setDraft({ ...draft, key: e.target.value })} /></Field>
         <Field label="Cửa hàng"><BranchCheckList value={draft.branches} onChange={(branches) => setDraft({ ...draft, branches })} /></Field>
+        {groups.length > 0 && <Field label="Chi nhánh" hint="Mọi cửa hàng của chi nhánh (cơ cấu tổ chức DM16)">
+          <select className="select input" value={draft.unit} onChange={(e) => setDraft({ ...draft, unit: e.target.value })}>
+            <option value="">Tất cả</option>
+            {groups.map((g) => <option key={g.code} value={g.code}>{g.code} — {g.name}</option>)}
+          </select>
+        </Field>}
         <button type="button" className="btn btn-primary" onClick={() => { setPick(null); setF(draft); }}>Xem</button>
       </div>
       {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : (

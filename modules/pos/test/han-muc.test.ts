@@ -1,6 +1,8 @@
 // [2026-11-15 10:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-018: hàm thuần thẻ Có hạn mức (chuyển từ BH12) (đóng góp)
 import { describe, expect, it } from 'vitest';
 import { emptyProgramForm, fromProgram, offerText, toProgramBody, type Program } from '../web/screens/khuyen-mai/han-muc.js';
+// [2026-12-04 02:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-088: ô hạn mức số lượng / ngân sách, màu % ngân sách, chọn cả chi nhánh (đóng góp)
+import { budgetColor, emptyLimitForm, limitFormOf, limitText, parseNum, pickBranchGroup, toLimits } from '../web/screens/khuyen-mai/han-muc.js';
 
 const P: Program = {
   id: '7', code: 'KM-T11-LY', name: 'Mua sữa tặng ly', programKind: 'KM-CTY', mode: 'gift', sku: 'SUA330', skuName: 'Sữa 330', buyQty: 2, giftSku: 'LY01', giftSkuName: 'Ly',
@@ -43,5 +45,33 @@ describe('NT-BH-018 — chương trình có hạn mức (thẻ Có hạn mức c
     ]);
     expect(toProgramBody({ ...fromProgram(P), mode: 'discount', discountWay: 'pct', discountValue: 120 }, new Map()).problems).toEqual(['Phần trăm giảm không quá 100']);
     expect(toProgramBody({ ...fromProgram(P), quotas: { CN01: 4, CN02: 0 } }, new Map([['CN01', 4]])).body.quotas).toEqual([{ branchCode: 'CN01', quotaQty: 4 }]);
+  });
+});
+
+describe('NT-BH-088 — hộp Hạn mức SL / ngân sách (màn BH18)', () => {
+  it('ô → limits (trống = không giới hạn), khứ hồi; ngân sách chỉ khi được xem giá vốn', () => {
+    const f = { ...emptyLimitForm(), budget: '1.000.000', giftTotal: '3', giftShops: 'pt01=1, CN02: 2', dqPerShop: '1,5' };
+    const { limits, problems } = toLimits(f);
+    expect(problems).toEqual([]);
+    expect(limits).toEqual({ budget: 1_000_000, gift: { total: 3, shops: { PT01: 1, CN02: 2 } }, discountQty: { perShop: 1.5 } });
+    expect(toLimits(limitFormOf(limits)).limits).toEqual(limits);
+    expect(toLimits(f, false).limits.budget).toBeUndefined();
+    expect(toLimits(emptyLimitForm()).limits).toEqual({});
+    expect(parseNum('')).toBeUndefined();
+  });
+  it('chặn số âm / sai dạng ở màn', () => {
+    expect(toLimits({ ...emptyLimitForm(), giftTotal: '-1', dqShops: 'CN01' }).problems).toEqual([
+      'Tối đa SL quà tặng — tổng: số ≥ 0 (để trống = không giới hạn)', 'Tối đa SL hàng được giảm — riêng cửa hàng "CN01": ghi dạng CN01=50',
+    ]);
+  });
+  it('tóm tắt, màu % ngân sách (xanh / vàng ≥ 80 % / đỏ > 100 %)', () => {
+    expect(limitText({ gift: { total: 1000, perShop: 50 }, budget: 2_000_000 })).toBe('quà ≤ 1.000 tổng, 50 / cửa hàng · ngân sách 2.000.000đ');
+    expect(limitText(null)).toBe('không giới hạn');
+    expect([budgetColor(null), budgetColor('near'), budgetColor('over')]).toEqual(['#15803d', '#a16207', '#b91c1c']);
+  });
+  it('D9: Chọn cả chi nhánh — thêm mọi cửa hàng đang có của chi nhánh, giữ cửa hàng đã chọn', () => {
+    const g = { code: 'PT', name: 'Phú Thọ', shops: [{ code: 'PT02', name: 'b' }, { code: 'PT01', name: 'a' }] };
+    expect(pickBranchGroup(['HN01'], g)).toEqual(['HN01', 'PT01', 'PT02']);
+    expect(pickBranchGroup(['HN01'], undefined)).toEqual(['HN01']);
   });
 });

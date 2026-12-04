@@ -9,6 +9,9 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { ChonCuaHang, FormPage, Modal, MucTuyChon, errorText, useApi, useCan, useMutation, useQuery } from '@bizcity/ui-kit';
 import { M } from '../../lib';
 import { OverlapList, approveAndPublish, type Draft, type Overlap } from './Drafts';
+// [2026-12-04 03:41 PM Võ Hoàng] NGHIEM-THU — NT-BH-088 (D4, D7, D9): ô hạn mức số lượng quà / hàng được giảm + ngân sách (lưu riêng, áp ngay, nhật ký) và nút "Chọn cả chi nhánh"
+// — cùng thành phần của KmForm / hộp Hạn mức SL (đóng góp)
+import { ChonCaChiNhanh, HanMucSoLuong } from './HanMucForm';
 import {
   OLD_TYPES, OLD_TYPE, PASTE_COLS, HSD_MODES, emptyCk, emptyFixed, emptyOld, emptyQty, emptyUnit, oldToParams, parsePaste, reasonOf,
   type CkRow, type FixedRow, type OldForm, type OldType, type QtyRow, type UnitRow,
@@ -321,6 +324,8 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
                     gửi như cũ: Tất cả = branchCodes rỗng, không tích = đúng các cửa hàng đang tích (đóng góp) */}
                 <ChonCuaHang name="km" branches={branchList} loading={branches.isLoading} value={{ all: allBranches, codes: f.branchCodes }} maxHeight={200}
                   onChange={(v) => { setAllBr(v.all); set({ branchCodes: v.codes }); }} />
+                {/* NT-BH-088 (D9): tick mọi cửa hàng đang có của chi nhánh (cơ cấu DM16), lưu đúng danh sách cửa hàng */}
+                <ChonCaChiNhanh value={allBranches ? [] : f.branchCodes} onChange={(codes) => { setAllBr(false); set({ branchCodes: codes }); }} />
               </div>
             </div>
           </Panel>
@@ -334,6 +339,11 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
               {f.type !== 'voucher' && <><span>Tối đa mỗi khách</span>{inp(f.perCustomer, (v) => set({ perCustomer: v }), { w: 90, ph: 'không giới hạn' })}<span>lần</span></>}
             </div>
           </details>
+
+          {/* NT-BH-088 (D4, D7): tối đa SL quà / SL hàng được giảm (tổng + mỗi cửa hàng + riêng), ngân sách — lưu riêng bằng nút của khung, áp ngay */}
+          <Panel title="Hạn mức số lượng / ngân sách (không bắt buộc)">
+            <HanMucSoLuong policyKey={/^[A-Za-z0-9][A-Za-z0-9._-]{1,63}$/.test(f.key.trim()) ? f.key : ''} />
+          </Panel>
   </>);
 
   const b3 = (<>

@@ -1061,15 +1061,33 @@
       "module": "pos"
     },
     {
+      "key": "pos:manual-promo-grant",
+      "label": "Chọn nhân viên máy bán được tặng quà / giảm ngoài CTKM (NT-BH-087, BH18 thẻ Kiểm soát) — người được chọn giảm tay / thêm quà tay trên máy bán, bắt lý do",
+      "risk": "high",
+      "module": "pos"
+    },
+    {
       "key": "pos:offline-approve",
       "label": "Duyệt đơn bán lúc mất mạng bị lệch (NT-BH-077: bản khuyến mại cũ, tính lại khác, giá / tổng khác, hết lượt, sai kênh, quá tồn) — xác nhận đã xem, chấp nhận số đã thu",
       "risk": "high",
       "module": "pos"
     },
     {
+      "key": "pos:promo-alert-handle",
+      "label": "Xử lý cảnh báo khuyến mại (BH18 thẻ Kiểm soát, NT-BH-092): đánh dấu Đã xem / Đã xử lý / Bỏ qua (bắt ghi chú), chọn nhiều dòng — chỉ có pos:promo-control thì chỉ xem trạng thái / lịch sử; người bị giới hạn cửa hàng chỉ xử lý cảnh báo của cửa hàng mình",
+      "risk": "low",
+      "module": "pos"
+    },
+    {
       "key": "pos:promo-approve",
       "label": "Duyệt / từ chối chương trình khuyến mại (BH18) — người lập không tự duyệt; duyệt xong màn phát hành vào sổ chính sách",
       "risk": "high",
+      "module": "pos"
+    },
+    {
+      "key": "pos:promo-control",
+      "label": "Xem kiểm soát chương trình khuyến mại (BH18 thẻ Kiểm soát, NT-BH-085): chương trình sắp hết hạn, hạn mức lượt sắp hết, đơn lệch phạm vi chương trình, chiết khấu tay, tặng thiếu quà — người bị giới hạn cửa hàng chỉ thấy cửa hàng mình",
+      "risk": "low",
       "module": "pos"
     },
     {
@@ -1700,6 +1718,8 @@
         "phieu-ban:write",
         "pos:kenh-ban-lap",
         "pos:kenh-ban-sua",
+        "pos:promo-alert-handle",
+        "pos:promo-control",
         "pos:report",
         "quy:bao-co-duyet",
         "quy:bao-co-huy",
@@ -2035,8 +2055,11 @@
         "pos:kenh-ban-lap",
         "pos:kenh-ban-sua",
         "pos:kenh-ban-xoa",
+        "pos:manual-promo-grant",
         "pos:offline-approve",
+        "pos:promo-alert-handle",
         "pos:promo-approve",
+        "pos:promo-control",
         "pos:report",
         "pos:return-approve",
         "quy:bao-co-duyet",

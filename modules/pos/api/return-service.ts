@@ -4,6 +4,7 @@
  */
 import { Errors, sql, z, type ActionContext } from '@bizcity/module-sdk';
 import { loyaltyGiftIndex } from './domain/order.js';
+import { isManualGift } from './domain/manual-promo.js';
 import {
   buyerTaxCodeOf, computeReturn, daysOf, giftPolicyKeys, isCrossShopOff, policyMainSkus, otherShopProblem, returnDeadline, returnDocKey, returnableLines, daysSince, taxInvoiceMessage, toSaleReturnDocument,
   type CrossShopPolicy, type PolicyListItem, type ReturnedSoFar, type SoldLine,
@@ -88,6 +89,9 @@ export async function soldLinesOf(tx: Tx, order: OrderRow): Promise<SoldLine[]> 
       ...(l.isGift === true && l.promotionId === undefined && typeof l.policyRef?.key === 'string' && l.policyRef.key ? { policyKey: l.policyRef.key } : {}),
       // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-024 Q2: quà đổi điểm (giftKey lp:…) không trả được (đóng góp)
       ...(loyaltyGiftIndex(l) !== null ? { loyaltyGift: true } : {}),
+      // [2026-12-04 01:35 PM Võ Hoàng] NGHIEM-THU — NT-BH-087 C11: quà tay (giftKey tay:…) trả kèm khi trả hết hàng mua của đơn (đóng góp)
+      ...(isManualGift(l) ? { manualGift: true } : {}),
+      ...(l.isGift === true && l.giftKey ? { giftKey: l.giftKey } : {}),
     };
   });
 }

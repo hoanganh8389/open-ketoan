@@ -12,6 +12,14 @@ import {
   SPECIAL_NAMES, costGifts, costLines, costLookup, giftProgramOf, pointVoucherAmount, voucherKey,
   type CostRow, type CostedGift, type DocRef, type GiftMove, type PointVoucherRow, type RowKind, type UseRow, type VoucherRow,
 } from './domain/promo-cost.js';
+// [2026-12-04 01:35 PM Võ Hoàng] NGHIEM-THU — NT-BH-087 C12: quà tay (giftKey tay:…) gom một nhóm "Quà ngoài chương trình" ở chi phí KM / quyết toán quà (đóng góp)
+import { isManualGift } from './domain/manual-promo.js';
+
+/** Mã dòng đặc biệt của quà tay (NT-BH-087) — không phải mã chương trình BH18. */
+export const MANUAL_GIFT = '@qua-tay';
+const NAMES: Record<string, string> = { ...SPECIAL_NAMES, [MANUAL_GIFT]: 'Quà ngoài chương trình' };
+/** Nhóm của dòng quà máy bán: quà tay → MANUAL_GIFT; còn lại theo chương trình / đổi điểm (giftProgramOf). */
+const posProgramOf = (l: SnapLine) => (isManualGift(l) ? MANUAL_GIFT : giftProgramOf({ giftKey: l.giftKey ?? null, policyKey: l.policyRef?.key ?? null }));
 
 type Tx = Parameters<Parameters<ActionContext['data']['module']>[0]>[0];
 export type Src = 'ok' | 'unavailable';
@@ -19,7 +27,7 @@ export type ReportFilter = CustomerFilter & { empty: boolean };
 
 type SnapLine = {
   lineId: string; sku: string; name?: string; unitName?: string; unitQty: number; unitRatio?: number; unitPrice?: number; amount?: number; taxAmount?: number;
-  itemId?: string; isGift?: boolean; giftKey?: string; policyRef?: { key?: string }; voucherDiscount?: number;
+  itemId?: string; isGift?: boolean; giftKey?: string; policyRef?: { key?: string }; voucherDiscount?: number; promotionId?: number;
 };
 type Snap = {
   customer?: { id?: string; name?: string; phone?: string }; lines?: SnapLine[]; zBill?: { lines?: SnapLine[] };
@@ -79,7 +87,7 @@ function posMoves(orders: readonly PosOrder[], returns: readonly PosReturnLine[]
       out.push({
         source: 'pos', kind: 'sale', refId: o.order_id, refCode: o.code, originalCode: '', date: o.d, branchCode: o.branch_code,
         customerCode: o.customer_code ?? '', customerName: o.customer_code ? (o.snapshot.customer?.name ?? '') : '', phone: o.snapshot.customer?.phone ?? '',
-        programKey: giftProgramOf({ giftKey: l.giftKey ?? null, policyKey: l.policyRef?.key ?? null }), sku: l.sku, itemId: l.itemId ?? null,
+        programKey: posProgramOf(l), sku: l.sku, itemId: l.itemId ?? null,
         name: l.name ?? l.sku, unit: l.unitName ?? '', qty, baseQty: Math.round(qty * Number(l.unitRatio ?? 1) * 10_000) / 10_000,
       });
     }
@@ -91,7 +99,7 @@ function posMoves(orders: readonly PosOrder[], returns: readonly PosReturnLine[]
     out.push({
       source: 'pos', kind: 'return', refId: r.return_id, refCode: r.code, originalCode: r.order_code, date: r.d, branchCode: r.branch_code,
       customerCode: r.customer_code ?? '', customerName: r.customer_code ? (r.snapshot.customer?.name ?? '') : '', phone: r.snapshot.customer?.phone ?? '',
-      programKey: giftProgramOf({ giftKey: l.giftKey ?? null, policyKey: l.policyRef?.key ?? null }), sku: l.sku, itemId: l.itemId ?? null,
+      programKey: posProgramOf(l), sku: l.sku, itemId: l.itemId ?? null,
       name: l.name ?? l.sku, unit: l.unitName ?? '', qty, baseQty: Math.round(qty * Number(l.unitRatio ?? 1) * 10_000) / 10_000,
     });
   }
@@ -169,7 +177,7 @@ async function retailPrices(tx: Tx, skus: readonly string[]) {
 
 /** Tên chương trình (lý do / tên ở bản nháp BH18 mới nhất) + tên dòng đặc biệt. */
 async function programNames(tx: Tx): Promise<Map<string, string>> {
-  const m = new Map<string, string>(Object.entries(SPECIAL_NAMES));
+  const m = new Map<string, string>(Object.entries(NAMES));
   for (const r of (await sql<{ policy_key: string; reason: string | null }>`
     SELECT DISTINCT ON (policy_key) policy_key, reason FROM mod_pos.promo_drafts ORDER BY policy_key, updated_at DESC`.execute(tx)).rows) {
     if (r.reason) m.set(r.policy_key, r.reason);
@@ -205,7 +213,7 @@ export const nameFrom = (names: ReadonlyMap<string, string>) => (key: string) =>
 
 /** NT-BH-069: dòng quà quyết toán (chi tiết) trong kỳ. */
 export async function giftSettlementData(ctx: ActionContext, f: ReportFilter) {
-  if (f.empty) return { gifts: [] as CostedGift[], names: new Map(Object.entries(SPECIAL_NAMES)), meta: { phieuBan: 'ok' as Src } };
+  if (f.empty) return { gifts: [] as CostedGift[], names: new Map(Object.entries(NAMES)), meta: { phieuBan: 'ok' as Src } };
   const b = await baseData(ctx, f, true);
   return { gifts: b.gifts, names: b.names, meta: { phieuBan: b.phieuBan } };
 }
@@ -214,7 +222,7 @@ export async function giftSettlementData(ctx: ActionContext, f: ReportFilter) {
  * NT-BH-068: dòng đóng góp chi phí (chương trình × chứng từ) trong kỳ. `kinds` lọc loại dòng; `program` lọc mã / tên (gõ một phần).
  */
 export async function promoCostData(ctx: ActionContext, f: ReportFilter, o: { kinds?: readonly RowKind[]; program?: string } = {}) {
-  const none = { lines: [] as ReturnType<typeof costLines>, names: new Map(Object.entries(SPECIAL_NAMES)), meta: { phieuBan: 'ok' as Src, voucher: 'ok' as Src } };
+  const none = { lines: [] as ReturnType<typeof costLines>, names: new Map(Object.entries(NAMES)), meta: { phieuBan: 'ok' as Src, voucher: 'ok' as Src } };
   if (f.empty) return none;
   const b = await baseData(ctx, f, false);
   const docs = new Map<string, DocRef>();

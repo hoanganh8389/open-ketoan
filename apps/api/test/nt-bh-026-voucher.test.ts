@@ -131,6 +131,19 @@ describe.skipIf(!HAS)('NT-BH-026 — voucher 3 loại', () => {
     const docKey = `pos:CN01:sale:${o.id}`;
     expect(await revenueTax(docKey)).toEqual({ rev: 27_778, tax: 2_222 });
     expect((await byAccount(docKey)).find((x) => x.account === '13881')).toMatchObject({ d: 30_000 });
+    // [2026-12-04 04:10 PM khanhtd] NGHIEM-THU — NT-BH-087: kế toán chốt Nợ 13881 chi tiết hãng / Có 1311 chi tiết khách (đóng góp)
+    const pay = (await sql<{ account: string; partner: string | null; d: string; c: string }>`
+      SELECT l.account_code AS account, p.code AS partner, l.debit AS d, l.credit AS c
+        FROM accounting_events a JOIN ledger_entries e ON e.event_id = a.id JOIN ledger_lines l ON l.entry_id = e.id LEFT JOIN partners p ON p.id = l.partner_id
+       WHERE a.tenant_id = ${tenantId} AND a.doc_key = ${docKey} AND e.status = 'posted' AND NOT e.is_reversal AND l.account_code IN ('13881', '1311')`.execute(db)).rows
+      .map((x) => ({ account: x.account, partner: x.partner, d: Number(x.d), c: Number(x.c) }));
+    expect(pay).toEqual(expect.arrayContaining([
+      { account: '13881', partner: 'NCC-ABBOTT', d: 30_000, c: 0 },
+      expect.objectContaining({ account: '1311', c: 30_000 }),
+    ]));
+    // 1311 phía Có gắn đúng khách của đơn (máy bán gửi khách theo SĐT), không gắn hãng.
+    expect(pay.find((x) => x.account === '1311' && x.c === 30_000)?.partner).toBe(A);
+    expect(pay.filter((x) => x.account === '13881' && x.partner !== 'NCC-ABBOTT')).toEqual([]);
     await deliver();
     expect(await lookup('ABB-001')).toMatchObject({ state: 'used', usedSource: 'pos', usedRefCode: abbOrderCode, usedBranch: 'CN01', usedOn: TODAY, usedAmount: 30_000 });
   });
