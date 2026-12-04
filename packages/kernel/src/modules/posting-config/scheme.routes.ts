@@ -104,6 +104,21 @@ async function ensurePurposes(trx: Db, tenantId: string): Promise<void> {
       to_stock: p.toStock ?? false, follow_up: p.followUp ?? 'none', require_item: p.requireItem ?? false, require_cost: p.requireCost ?? false }];
   });
   if (rows.length) await trx.insertInto('stock_purposes').values(rows).onConflict((oc) => oc.columns(['tenant_id', 'code']).doNothing()).execute();
+  await ensurePrepaidType(trx, tenantId);
+}
+
+/** [2026-12-05 09:10 AM Nguyễn Văn Thủy] HD — KHAI MỘT CHỖ: chi phí trả trước (thuê nhà, bảo hiểm, phần mềm…) cũng là MẶT HÀNG
+ *  trong bảng mặt hàng chung, như CCDC / tài sản — nên cần một loại hàng mang mục đích "chờ phân bổ" (MUA-CPTT). Đơn vị đã có
+ *  mục đích này mà chưa loại nào trỏ tới → thêm loại CP-TRA-TRUOC; đã có (kể cả loại tự khai trỏ MUA-CPTT) thì để nguyên. (đóng góp) */
+async function ensurePrepaidType(trx: Db, tenantId: string): Promise<void> {
+  const hasPurpose = await trx.selectFrom('stock_purposes').select('code').where('tenant_id', '=', tenantId).where('code', '=', 'MUA-CPTT').executeTakeFirst();
+  if (!hasPurpose) return;
+  const mapped = await trx.selectFrom('item_classes').select('code').where('tenant_id', '=', tenantId).where('kind', '=', 'type')
+    .where((eb) => eb.or([eb('purchase_purpose_code', '=', 'MUA-CPTT'), eb('code', '=', 'CP-TRA-TRUOC')])).executeTakeFirst();
+  if (mapped) return;
+  await trx.insertInto('item_classes').values({ tenant_id: tenantId, kind: 'type', code: 'CP-TRA-TRUOC', name: 'Chi phí trả trước', nature: 'service',
+    purchase_purpose_code: 'MUA-CPTT', created_by: 'system', updated_by: 'system' })
+    .onConflict((oc) => oc.columns(['tenant_id', 'kind', 'code']).doNothing()).execute();
 }
 
 /** Tài khoản phải có, đang dùng, là tài khoản chi tiết và trong phạm vi. */
