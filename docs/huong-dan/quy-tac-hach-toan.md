@@ -3,12 +3,15 @@
 Mỗi nghiệp vụ (bán hàng, mua hàng, chuyển kho…) ghi Nợ gì, Có gì, và tài khoản lấy từ đâu. Chứng từ từ cửa hàng, kho, mua hàng vào sổ theo đúng màn này.
 
 ## Chế độ Gọn
-<!-- [2026-12-04 Nguyễn Văn Thủy] HD — trái nhóm nghiệp vụ, phải bảng Loại · TK Nợ · TK Có (đóng góp) -->
+<!-- [2026-12-04 Nguyễn Văn Thủy] HD — trái nhóm nghiệp vụ, phải cây Nghiệp vụ · TK Nợ · TK Có theo bảng nghiệp vụ của kế toán (đóng góp) -->
 
-- **Bên trái**: nhóm nghiệp vụ — Mua hàng · Bán hàng · Kho · Tiền và công nợ. Liên kết **CCDC, TSCĐ** mở Danh mục loại tài sản (tài khoản CCDC, TSCĐ, chi phí chờ phân bổ khai ở đó).
-- **Bên phải**: một bảng **Loại · TK Nợ · TK Có** gồm nghiệp vụ, mục đích, lý do của nhóm. "theo loại kho / theo HTTT / theo loại thuế": tài khoản lấy từ danh mục đó.
-- Bấm đúp một dòng để đổi tài khoản. Nhóm Mua hàng, Kho có nút **Thêm** mục đích.
-- **Chi tiết**: khung hạch toán đầy đủ từng nghiệp vụ, xem thử bút toán.
+- **Bên trái**: Mua hàng · Bán hàng · Kho · Tiền và công nợ. Liên kết **CCDC, TSCĐ** mở danh mục nhóm, loại tài sản (tài khoản CCDC, TSCĐ, chi phí chờ phân bổ khai ở đó).
+- **Bên phải**: bảng **Nghiệp vụ · TK Nợ · TK Có** dạng cây. Dòng cha chỉ để nhóm, không ghi sổ; mặc định thu gọn — bấm ▸ mở, **Mở hết** / **Thu gọn** cả bảng.
+  - Mua hàng: Mua hàng nhập kho · Mua không qua kho · Nhận hàng tặng nhà cung cấp · Thanh toán ngay · Trả hàng nhà cung cấp · Chiết khấu, thưởng cuối kỳ.
+  - Kho: Nhập kho khác · Xuất kho khác · Điều chỉnh, kiểm kê · Điều chuyển kho, HO – BO.
+- Ô **Tìm** tìm cả dòng con (nghiệp vụ, mục đích, số tài khoản), không phân biệt dấu.
+- Bấm đúp một dòng con để đổi tài khoản. **+ Thêm mục đích** (nhóm Mua hàng, Kho) chỉ thêm mục đích — khung hạch toán cố định, không thêm được nghiệp vụ.
+- "theo loại kho / theo HTTT / theo loại thuế": tài khoản lấy từ danh mục đó. **Chi tiết**: khung hạch toán đầy đủ, xem thử bút toán.
 
 ## Mục đích mua hàng
 
@@ -26,6 +29,8 @@ Mỗi nghiệp vụ (bán hàng, mua hàng, chuyển kho…) ghi Nợ gì, Có g
 - **Nhập kho**: ghi thẻ kho, tính giá vốn; để trống TK Nợ = TK kho theo loại kho.
 - **Bắt buộc mã hàng / khoản mục chi phí**: ràng buộc trên dòng chứng từ.
 - Phạm vi TK: 15x, 211, 213, 241, 242, 62x, 63x, 641, 642, 811.
+- Tiền đặt cọc thuê mặt bằng ghi **244 Ký quỹ, ký cược**, không ghi 242 (chi phí chờ phân bổ).
+- Hàng thiếu (Điều chỉnh, kiểm kê): chưa rõ nguyên nhân → 1381; đã có quyết định: cá nhân bồi thường → 1388, tính vào giá vốn → 632 (TT 99/2025; bảng nghiệp vụ kho của kế toán).
 - Căn cứ: Thông tư 99/2025/TT-BTC; Thông tư 45/2013/TT-BTC sửa đổi bởi Thông tư 30/2025/TT-BTC (TSCĐ từ 30.000.000 đồng).
 
 ## Đọc màn (chế độ Chi tiết)

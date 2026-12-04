@@ -94,7 +94,7 @@ Nguồn xác định tài khoản khi ghi sổ (không đổi): tài khoản ch�
 
 ### DM10 / DM20
 
-- Loại hàng dùng `item_classes` kind = type (7 loại) + `products.type_code`; bảng `item_classification` **trống, không ai đọc**.
+- Loại hàng dùng `item_classes` kind = type (7 loại) + `products.type_code`; bảng `item_classification` (loại mặt hàng theo ngày: goods / service…) **đang được kernel kho đọc** — dòng `service` không ghi thẻ kho (0178, `bizcity_read.item_kinds`); dữ liệu hiện trống. (Sửa 04/12: bản đầu ghi nhầm "không ai đọc".)
 - Mục đích mua chọn theo dòng chứng từ (bước B); loại hàng chỉ gợi ý.
 
 ## 5. Ma trận xử lý
@@ -103,12 +103,12 @@ Nguồn xác định tài khoản khi ghi sổ (không đổi): tài khoản ch�
 |---|---|---|---|---|
 | 1 | Item Master `items` / `item_id`, đổi mã, gộp mã | GIỮ | `items`, `item_codes` | |
 | 2 | Loại hàng `item_classes` (type) | GIỮ | DM20 | đã có tính chất, mục đích gợi ý |
-| 3 | `item_classification` | NGỪNG | bảng trống | không dùng làm hệ phân loại thứ ba |
+| 3 | `item_classification` | GIỮ | kernel kho đọc (dịch vụ không ghi thẻ kho) | không dùng làm hệ phân loại thứ ba cho người dùng; cân nhắc điền từ tính chất loại hàng (DM20) |
 | 4 | Nhóm hạch toán mặt hàng | NGỪNG | `product_posting_groups`, `posting_group_code` | đã bỏ khỏi giao diện / API; gỡ bảng bằng migration riêng |
 | 5 | Z mã hàng quyết định hoá đơn | NGỪNG (theo phase) | 0092 / 0093 / 0111, POS, mua hàng | thay bằng phân loại hoá đơn của **chứng từ** (mục 6) |
 | 6 | Phân loại hoá đơn suy từ thẻ Hoá đơn + dải số Z riêng ở bộ sinh số tập trung | BỔ SUNG | chứng từ kernel, POS, mua hàng, kho | đã chốt 04/12 (mục 6) |
 | 7 | Nguồn gốc tồn có / không hoá đơn | BỔ SUNG (mở rộng lô) | `item_lots`, `inventory_lot_moves` | mục 7 |
-| 8 | Loại kho KHH, KKM, KHG, KNB | GIỮ + CHỈNH TK | DM18 | 156 → 1561, 157 → 1579 (dữ liệu) |
+| 8 | Loại kho KHH, KKM, KHG, KNB | GIỮ + CHỈNH TK | DM18 | 156 → 1561 đã làm (0202); KHG 157 chờ TK chi tiết hàng gửi đại lý (1579 của đơn vị là hàng lưu chuyển nội bộ) |
 | 9 | 8 loại kho không có kho nào dùng | NGỪNG (ẩn) | DM18, `warehouse_type_ops` | tình trạng hàng chuyển sang trạng thái / khu vực sau; không xoá |
 | 10 | Kho CCDC | BỔ SUNG 1 loại kho **CCDC (1531, không bán)** hoặc dùng mục đích — chờ kế toán | DM18, DM16 | 13 kho đang KHH |
 | 11 | Loại kho của phân kho sai (KM ↔ HH, nhập hộ, cửa hàng KKM) | CHỈNH dữ liệu sau xác nhận | `warehouses.type_code` | không sửa hàng loạt tự động |

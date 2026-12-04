@@ -52,6 +52,10 @@ const SEED_PURPOSES: SeedPurpose[] = [
   { code: 'XQUA', name: 'Xuất quà tặng khách (Mua hàng)', direction: 'decrease', account: ['64184', '64188'] },
   { code: 'HUY', name: 'Hủy hàng hỏng, hết hạn', direction: 'decrease', account: '6328' },
   { code: 'MAT', name: 'Mất, thất thoát hàng', direction: 'decrease', account: '8115' },
+  // [2026-12-04 Nguyễn Văn Thủy] HD — theo bảng nghiệp vụ kho của kế toán (TT 99/2025): hàng thiếu đã có quyết định xử lý — cá nhân bồi thường (1388),
+  // phần được tính vào giá vốn (632); chưa rõ nguyên nhân thì không chọn mục đích → 1381 (khoá stock_shortage) (đóng góp)
+  { code: 'THIEU-BT', name: 'Hàng thiếu – cá nhân bồi thường', direction: 'decrease', account: ['13888', '1388'] },
+  { code: 'THIEU-CP', name: 'Hàng thiếu – tính vào giá vốn', direction: 'decrease', account: ['6328', '632'] },
   { code: 'TANG-KH', name: 'Tặng khách dùng thử, marketing', direction: 'decrease', account: '64184' },
   { code: 'DUNG-BH', name: 'Dùng cho bộ phận bán hàng', direction: 'decrease', account: '64128' },
   { code: 'DUNG-QL', name: 'Dùng cho bộ phận quản lý', direction: 'decrease', account: '64232' },
