@@ -878,43 +878,12 @@ export function giftPlan(doc: PDoc, policies: Policy[]): GiftPlanRow[] {
 }
 
 /**
- * ĐƯỜNG THUẾ THEO MÃ ([2026-11-10 10:30 AM Nguyễn Văn Thủy] PHASE-026 — mua hàng đi đúng đường thuế theo mã (đóng góp)).
- * Mỗi mã đi trọn một đường thuế, để mã GỬI thuế không bao giờ nhận hàng không hoá đơn:
- *   - Hàng / quà KHÔNG hoá đơn (nhận quà ngoài hợp đồng, quà theo chương trình không VAT, quà tự mua không VAT): chỉ vào
- *     mã KHÔNG gửi thuế. Dùng mã gửi thuế → chặn, chỉ mã quà cùng họ; chưa có thì báo khai báo danh mục tạo sản phẩm con.
- *   - Hàng mua thường có hoá đơn (phiếu nhập, đơn đặt): chỉ vào mã GỬI thuế. Dùng mã không gửi thuế → chặn.
- *   - Quà CÓ hoá đơn (KM người tiêu dùng ghi trên hoá đơn NCC, quà tự mua có VAT) và xuất quà từ mã gửi thuế: chỉ nhắc —
- *     cách ghi sổ thuế cho quà có hoá đơn chờ kế toán chốt.
+ * ĐƯỜNG THUẾ THEO MÃ — ĐÃ BỎ.
+ * [2026-12-04 Nguyễn Văn Thủy] HD — chứng từ không hoá đơn (docs/nghiep-vu/38): mã hàng không quyết định có hoá đơn hay không;
+ * hàng nằm trong phiếu không hoá đơn (số đuôi Z) là không hoá đơn, mã nào / kho nào cũng được. Giữ hàm (trả rỗng) cho nơi gọi cũ (đóng góp)
  */
-export function taxPathChecks(doc: PDoc, c: Pick<CheckCtx, 'products' | 'noTaxFor'>): Check[] {
-  const out: Check[] = [];
-  const prod = (sku: string) => c.products.find((p) => p.sku === sku);
-  const sends = (sku: string) => prod(sku)?.sendToTax !== false;
-  const hint = (sku: string) => {
-    const alt = (c.noTaxFor?.(sku) ?? []).filter((x) => x !== sku);
-    return alt.length ? `dùng mã ${alt.slice(0, 3).join(', ')}` : `chưa có mã không gửi thuế cho ${sku}: thêm mã biến thể của ${sku} (Quản lý mặt hàng → Thêm → Mã biến thể)`;
-  };
-  const lines = doc.lines.filter((l) => l.sku && l.qty > 0 && prod(l.sku));
-  const giftDoc = doc.kind === 'gift_in' || Boolean(doc.gift);
-  const noInvoice = giftDoc && !doc.gift?.hasVat;
-  if (noInvoice && (doc.kind === 'gift_in' || doc.kind === 'receipt')) {
-    for (const l of lines.filter((x) => sends(x.sku))) {
-      out.push({ level: 'error', code: 'tax_path_gift', blocking: true, lineKey: l.lineKey, text: `${l.sku}: hàng / quà không hoá đơn phải vào mã không gửi thuế — ${hint(l.sku)}` });
-    }
-  }
-  if ((doc.kind === 'receipt' || doc.kind === 'order') && !giftDoc) {
-    for (const l of lines.filter((x) => x.lineType !== 'gift_consumer' && !sends(x.sku))) {
-      out.push({ level: 'error', code: 'tax_path_invoice', blocking: true, lineKey: l.lineKey, text: `${l.sku}: hàng mua có hoá đơn phải vào mã gửi thuế (mã này không gửi thuế) — chọn mã chuẩn của sản phẩm` });
-    }
-  }
-  const invoicedGifts = doc.kind === 'gift_out'
-    ? lines.filter((x) => sends(x.sku))
-    : (doc.kind === 'receipt' && !giftDoc ? lines.filter((x) => x.lineType === 'gift_consumer' && sends(x.sku)) : []);
-  if (invoicedGifts.length) {
-    out.push({ level: 'warn', code: 'tax_path_invoiced_gift', lineKey: invoicedGifts[0]!.lineKey,
-      text: `Quà dùng mã gửi thuế (${[...new Set(invoicedGifts.map((x) => x.sku))].slice(0, 3).join(', ')}): ở quầy chỉ tặng được mã không gửi thuế; cách ghi sổ thuế cho quà có hoá đơn chờ kế toán chốt` });
-  }
-  return out;
+export function taxPathChecks(_doc: PDoc, _c: Pick<CheckCtx, 'products' | 'noTaxFor'>): Check[] {
+  return [];
 }
 
 export function checkDoc(doc: PDoc, calc: DocCalc, c: CheckCtx): Check[] {

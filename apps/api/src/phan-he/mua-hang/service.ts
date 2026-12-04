@@ -16,7 +16,7 @@ import { documentService } from '../../kernel/public.js';
 import { analyze, isOutsideOrder, loadCtx, loadSettings, withBrands, type Analysis } from './analysis.js';
 import { postPurchase, refReceipts, spreadOverMany } from './posting.js';
 import { logEvents, type LogRow } from './log.js';
-import { dependentsOf, docInputSchema, FREEZE_KINDS, freezeOf, getDoc, listDocs, listDocsFor, nextDocNo, withUserLabels, withDebtStatus, withLedgerStatus, rowValues, ADJUST_KINDS, type AdjustInfo, type DocInput, type StoredDoc } from './store.js';
+import { dependentsOf, docInputSchema, FREEZE_KINDS, freezeOf, getDoc, khongHoaDon, listDocs, listDocsFor, nextDocNo, withUserLabels, withDebtStatus, withLedgerStatus, rowValues, ADJUST_KINDS, type AdjustInfo, type DocInput, type StoredDoc } from './store.js';
 import { checkContract } from './hop-dong.js';
 import { loadInvoices } from './hoa-don.js';
 import { resolveWarehouse } from '../../modules/warehouses/default-warehouse.js';
@@ -280,7 +280,8 @@ export const purchaseService = {
         else if (!isOrder && !STOCK_KINDS.includes(doc.kind)) delete l.warehouseCode;
         if (STOCK_KINDS.includes(doc.kind) && l.warehouseCode === doc.warehouseCode) delete l.warehouseCode;
       }
-      doc.docNo = input.docNo || cur?.docNo || (await nextDocNo(trx, auth.tenantId, input.kind, input.docDate));
+      // [2026-12-04 Nguyễn Văn Thủy] HD — phiếu không hoá đơn (quà) lấy số dải riêng đuôi Z; số đã cấp không đổi (đóng góp)
+      doc.docNo = input.docNo || cur?.docNo || (await nextDocNo(trx, auth.tenantId, input.kind, input.docDate, khongHoaDon(doc)));
       const ctx = await loadCtx(trx, auth.tenantId, docs);
       const a = await analyze(trx, auth.tenantId, doc, ctx);
       // [2026-11-26 12:10 AM Nguyễn Văn Thủy] MH-KM — ghi mã CTKM đang áp vào từng dòng (nhiều chương trình chồng nhau → đủ mã), cùng bộ chính sách đã tính

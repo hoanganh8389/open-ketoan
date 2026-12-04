@@ -94,10 +94,8 @@ describe('Đợt test 30/10', () => {
     await policy({ code: 'NS3010', kind: 'gift_budget', name: 'Ngân sách quà thử 1 triệu', validFrom: '2026-10-01', validTo: '2026-12-31', rule: { program: 'P3010', amount: 1_000_000 } });
     const gift = (qty: number) => ({ kind: 'gift_in', docDate: '2026-10-05', branchCode: 'CN-NA', partnerCode: 'NCC-QA3010', priceIncludesVat: false, gift: { source: 'ncc_program', program: 'P3010', hasVat: false },
       lines: [line(qty, 100_000, { sku: QSKU, taxCode: 'KKKN', lineType: 'gift_consumer', program: 'P3010' })] });
-    const wrong = (await analyze({ ...gift(1), lines: [line(1, 100_000, { taxCode: 'KKKN', lineType: 'gift_consumer', program: 'P3010' })] })).find((c) => c.code === 'tax_path_gift');
-    expect(wrong).toMatchObject({ level: 'error', blocking: true });
-    // mã thử không theo dạng số nên không tự gắn họ mã: gợi ý thêm mã biến thể (0112/0115)
-    expect(wrong?.text).toMatch(new RegExp(`${QSKU}|mã biến thể`));
+    // [2026-12-04 Nguyễn Văn Thủy] HD — bỏ chặn mã theo đường thuế (docs/nghiep-vu/38): mã chính vào phiếu quà không hoá đơn được (đóng góp)
+    expect((await analyze({ ...gift(1), lines: [line(1, 100_000, { taxCode: 'KKKN', lineType: 'gift_consumer', program: 'P3010' })] })).some((c) => c.code === 'tax_path_gift')).toBe(false);
     await approve((await save(gift(8))).id); // 800.000
     const w = (await analyze(gift(3))).find((c) => c.code === 'gift_budget_over');
     expect(w?.level).toBe('warn');

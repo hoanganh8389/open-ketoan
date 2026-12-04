@@ -350,10 +350,25 @@ export async function getDoc(trx: Db, tenantId: string, id: string, lock = false
 }
 
 const PREFIX: Record<string, string> = { order: 'DH', receipt: 'NM', return: 'TN', exchange: 'DO', gift_in: 'QT', gift_out: 'XQ', cost: 'CP', rebate: 'TT', prepayment: 'UT', payment: 'UC' };
-/** Số phiếu tự cấp: <tiền tố><yy><mm><4 số>, bộ đếm của Kernel (documents.numbering) theo loại + năm, khoá dãy mh:<loại> như cũ. */
-export async function nextDocNo(trx: Db, tenantId: string, kind: string, docDate: string): Promise<string> {
-  const n = await documentNumbers.next(trx, tenantId, `mh:${kind}`, Number(docDate.slice(0, 4)));
-  return `${PREFIX[kind] ?? 'MH'}${docDate.slice(2, 4)}${docDate.slice(5, 7)}${String(n).padStart(4, '0')}`;
+
+/**
+ * Phiếu KHÔNG HOÁ ĐƠN (docs/nghiep-vu/38): chỉ hàng tặng — nhận quà NCC không hoá đơn, quà tự mua không VAT, xuất quà tặng khách.
+ * Hàng chính luôn có hoá đơn (nhập chưa có hoá đơn = chờ hoá đơn, không phải "không hoá đơn").
+ * [2026-12-04 Nguyễn Văn Thủy] HD — phiếu không hoá đơn số đuôi Z, dải riêng (đóng góp)
+ */
+export function khongHoaDon(doc: Pick<PDoc, 'kind' | 'gift'>): boolean {
+  if (doc.kind === 'gift_out') return true;
+  if (doc.kind === 'gift_in') return !doc.gift?.hasVat;
+  return doc.kind === 'receipt' && Boolean(doc.gift) && !doc.gift?.hasVat;
+}
+
+/**
+ * Số phiếu tự cấp: <tiền tố><yy><mm><4 số>, bộ đếm của Kernel (documents.numbering) theo loại + năm, khoá dãy mh:<loại> như cũ.
+ * Phiếu không hoá đơn: dải riêng mh:<loại>:z, thêm đuôi "Z" — không chiếm số của dải chính (dải chính liền mạch).
+ */
+export async function nextDocNo(trx: Db, tenantId: string, kind: string, docDate: string, noInvoice = false): Promise<string> {
+  const n = await documentNumbers.next(trx, tenantId, noInvoice ? `mh:${kind}:z` : `mh:${kind}`, Number(docDate.slice(0, 4)));
+  return `${PREFIX[kind] ?? 'MH'}${docDate.slice(2, 4)}${docDate.slice(5, 7)}${String(n).padStart(4, '0')}${noInvoice ? 'Z' : ''}`;
 }
 
 /** Ghi các cột + data từ chứng từ đã tính. */

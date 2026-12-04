@@ -15,7 +15,7 @@ Bản tương ứng phía WordPress: `tgs_shop_management/docs/ma-hang-so-va-bie
 6. **Ô Gửi lên thuế là căn cứ duy nhất cho mọi việc tách khỏi thuế.** Mọi mặt hàng (cả mã cha) có ô này, mặc định bật. Tắt thì không lên hoá đơn thuế: dòng 0đ tách sang bill Z, dòng có thu tiền ở lại bill chính nhưng bị loại khỏi hoá đơn. Biến thể Nội bộ luôn tắt, khoá ở CSDL. Phần mềm không cần biết biến thể là gì để quyết định thuế. (09/11/2026, migration 0093)
 7. Mã cha luôn là hàng Thường, không có Biến thể; vẫn có ô Gửi lên thuế.
 
-**Quy tắc thuế theo mã (chốt 09–10/11/2026):**
+**Quy tắc thuế theo mã (chốt 09–10/11/2026) — ĐÃ THAY 04/12/2026** bởi [38-chung-tu-khong-hoa-don](38-chung-tu-khong-hoa-don.md): có hoá đơn hay không theo **phiếu** (phiếu không hoá đơn số đuôi Z, dải riêng), không theo mã; mua hàng đã bỏ chặn "đường thuế theo mã". POS chưa đổi (phase Z1).
 
 1. "Không gửi thuế" gắn vào **mã**, không gắn vào chương trình hay từng lần bán. Mỗi mã đi trọn một đường thuế: nhập có hoá đơn vào mã nào thì xuất có hoá đơn từ mã đó. Có vậy tồn thuế, giá vốn, ngân sách quà mới đối chiếu được.
 2. Ô **Gửi lên thuế** là căn cứ duy nhất để tách khỏi thuế. Nội bộ luôn tắt.
