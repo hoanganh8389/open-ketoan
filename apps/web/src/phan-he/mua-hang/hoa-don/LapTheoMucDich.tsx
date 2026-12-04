@@ -65,6 +65,8 @@ export function LapTheoMucDich({ id, onClose, onSaved, onSua }: { id: string; on
   const lon = (inv?.lines ?? []).some((l) => !l.isGift && Number(l.amount) >= NGUONG_TSCD);
   const goiY = (() => {
     if (!inv) return '';
+    // Khai một chỗ: mặt hàng đã ghép mang loại hàng → mục đích của loại (DM20) đứng trước mọi gợi ý khác.
+    if (d?.mucDichHang && dsMd.some((x) => x.code === d.mucDichHang)) return d.mucDichHang;
     const nho = doc(KHOA_NHO + inv.partnerCode);
     if (dsMd.some((x) => x.code === nho)) return nho;
     // Lần trước của NCC (máy chủ, dùng chung mọi máy): mục đích không nhập kho có cùng đầu TK với chứng từ lần đó.

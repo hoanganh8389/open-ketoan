@@ -243,6 +243,8 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
   const cay = useCayDonVi();
   const mucDichNhap = (useQuery({ queryKey: ['posting-purposes'], staleTime: 60_000, queryFn: () => api.get<{ code: string; name: string; direction: string; isActive: boolean; toStock?: boolean }[]>('/api/v1/posting/purposes') }).data ?? [])
     .filter((x) => x.direction === 'purchase' && x.isActive && x.toStock);
+  // [2026-12-05 09:30 AM Nguyễn Văn Thủy] HD — KHAI MỘT CHỖ: loại hàng (DM20) mang mục đích mua → phiếu nhập chưa chọn mục đích thì lấy theo loại của mặt hàng chọn đầu tiên (đóng góp)
+  const loaiHang = useQuery({ queryKey: ['item-classes', 'type'], staleTime: 60_000, queryFn: () => api.get<{ code: string; isActive: boolean; purchasePurposeCode: string | null }[]>('/api/v1/item-classes/type') }).data ?? [];
   // Bộ phận thuộc chi nhánh của phiếu: đổi chi nhánh mà bộ phận cũ không thuộc chi nhánh mới → bộ phận mặc định của chi nhánh.
   useEffect(() => {
     if (readOnly || !cay.ready || !v.branchCode) return;
@@ -509,6 +511,8 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
       const giftItem = p.variantCode === 'promo' || p.typeCode === 'QUA' || p.sendToTax === false;
       if (giftItem) setLine(key, { ...meta, price: 0, lineType: 'gift_consumer' });
       else setLine(key, { ...meta, price, lineType: isBuy || price > 0 || v.kind === 'order' ? 'buy' : autoLineType(sku, 0, { policies: data.policies, date: v.docDate, partnerCode: v.partnerCode, contractCode: v.contractCode || undefined, branchCode: v.branchCode }, undefined, item) });
+      const mdLoai = loaiHang.find((t) => t.code === p.typeCode)?.purchasePurposeCode;
+      if (v.kind === 'receipt' && mdLoai && mucDichNhap.some((x) => x.code === mdLoai)) setV((x) => (x.purposeCode ? x : { ...x, purposeCode: mdLoai }));
     } catch { /* mã chưa có trong danh mục hàng */ }
   };
   /** Nhập dòng hàng từ Excel: thêm dòng, tên / thuế / nhãn / ĐVT mặc định / giá NCC lấy như khi chọn mã, rồi ghi đè các cột tệp có ghi. */
