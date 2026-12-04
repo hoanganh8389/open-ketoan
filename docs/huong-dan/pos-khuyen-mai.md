@@ -135,7 +135,7 @@ Thẻ **Kiểm soát** (sau Nháp / chờ duyệt) chỉ để xem — người 
 - **Chiết khấu tay** có thêm cột *Người giảm* và *Lý do*; **Tặng thiếu quà** có thêm *Lý do hạ quà*. Chi tiết đơn hiện lý do từng dòng, dòng quà tay ghi *quà tay*.
 - Chi phí khuyến mại (BH24) gom quà tay thành một dòng **Quà ngoài chương trình**.
 
-Chưa có ở thẻ này: ngân sách chương trình (đợt D), đánh dấu đã xử lý cảnh báo (đợt E), tài khoản giá vốn riêng cho quà tay (cần Core cho lý do theo dòng).
+Chưa có ở thẻ này: tài khoản giá vốn riêng cho quà tay (cần Core cho lý do theo dòng). Ngân sách: mục *Ngân sách và hạn mức số lượng*; xử lý cảnh báo: mục *Xử lý cảnh báo*.
 
 ## Ngân sách và hạn mức số lượng (từ 04/12/2026, phiếu NT-BH-088)
 <!-- [2026-12-04 02:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-088: hướng dẫn ngân sách / hạn mức số lượng quà và hàng được giảm (đóng góp) -->
@@ -158,6 +158,28 @@ Chọn một chương trình ở thẻ **Khuyến mại** → bấm **Hạn mứ
 - Phiếu bán BH10 đếm chung vào hạn mức số lượng; phiếu vượt phần còn lại không duyệt được (báo chương trình, loại hạn mức, số còn lại) — giảm số quà / số hàng được giảm hoặc bỏ khuyến mại rồi duyệt lại.
 
 **Chọn cả chi nhánh**: ở ô cửa hàng áp dụng, chọn chi nhánh (nhóm theo cơ cấu tổ chức DM16) rồi bấm **Chọn cả chi nhánh** — tick mọi cửa hàng đang có của chi nhánh và lưu đúng danh sách đó (cửa hàng mở sau không tự vào). Thẻ Kiểm soát và Báo cáo khuyến mại có cột / lọc **Chi nhánh**.
+
+## Xử lý cảnh báo (từ 04/12/2026, phiếu NT-BH-092)
+<!-- [2026-12-04 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-092: hướng dẫn xử lý cảnh báo khuyến mại ở thẻ Kiểm soát (đóng góp) -->
+
+Mỗi dòng cảnh báo của thẻ **Kiểm soát** có **trạng thái**: *Mới* → *Đã xem* → *Đã xử lý*, hoặc *Bỏ qua*. Cảnh báo gồm:
+
+- **Theo đơn**: lệch phạm vi (cửa hàng / mã hàng / ngày), chồng chương trình áp riêng, tặng thiếu quà, giảm tay, quà tay, **vượt hạn mức khi mất mạng** (ô số và bảng mới). Sinh ngay khi máy chủ nhận đơn máy bán, hoặc khi duyệt phiếu bán BH10 (cột *Nguồn* = BH10). Đơn máy bán cũ (bán trước khi có tính năng) được nạp khi mở thẻ ở kỳ chứa đơn đó; phiếu BH10 duyệt trước ngày này không có cảnh báo. Cảnh báo theo đơn **không tự đóng** — kể cả khi huỷ / trả đơn.
+- **Theo chương trình**: sắp hết hạn, hạn mức lượt / số lượng sắp hết / đã hết, ngân sách ≥ 80 % / vượt (chỉ người được xem giá vốn). Tính lại mỗi lần mở thẻ. Khi điều kiện hết, cảnh báo **tự chuyển Đã xử lý** với ghi chú **Hết điều kiện** (người xử lý: *Phần mềm (tự đóng)*). Ví dụ hạn mức 1.000 quà, đã tặng 850 (85 %) → cảnh báo *Mới*; nâng hạn mức lên 2.000 (43 %) → tự đóng; bán tiếp tới ≥ 80 % → **cảnh báo mới**. Lên mức nặng hơn (sắp hết → đã hết) cũng là cảnh báo mới. Đã bấm *Đã xử lý* / *Bỏ qua* mà điều kiện còn thì không sinh lại.
+
+Trên thẻ:
+
+| Phần | Cách dùng |
+|---|---|
+| Ô **Cảnh báo chưa xử lý** | Số cảnh báo *Mới* + *Đã xem* trong kỳ / cửa hàng đang xem (cảnh báo chương trình tính trên mọi kỳ) |
+| Hộp **Trạng thái** | Lọc các bảng cảnh báo: *Chưa xử lý (Mới + Đã xem)* (mặc định), *Đã xử lý*, *Bỏ qua*, *Tất cả*. Lọc khác *Chưa xử lý* thì bảng chương trình hiện thêm các cảnh báo đã tự đóng trong kỳ |
+| Cột **Trạng thái / Người, giờ xử lý / Ghi chú xử lý** | Có ở mọi bảng cảnh báo |
+| Bấm một dòng | Mở **chi tiết cảnh báo**: nội dung, ghi chú, **lịch sử** (lúc, người, cũ → mới, ghi chú). Người có quyền xử lý mở cảnh báo *Mới* → tự thành *Đã xem* (ghi lịch sử). Dòng đơn máy bán mở thêm chi tiết đơn |
+| Ô chọn ✓ + **Đã xử lý / Bỏ qua** | Tick nhiều dòng (hoặc *Chọn hết dòng chưa xử lý*), gõ **ghi chú** (bắt buộc, vd "shop nhầm, đã nhắc") rồi bấm. Một cảnh báo trong lô đã đóng thì cả lô không đổi. Cảnh báo đã đóng không mở lại |
+
+- **Quyền**: *Xử lý cảnh báo khuyến mại* (mặc định chủ, kế toán trưởng, kế toán; gán thêm ở màn phân quyền). Chỉ có quyền *Xem kiểm soát* thì thấy trạng thái, lịch sử, không có ô chọn / nút. Không giao cảnh báo cho người — ai có quyền đều xử lý, phần mềm ghi người xử lý.
+- **Giới hạn cửa hàng**: người bị giới hạn cửa hàng chỉ thấy cảnh báo của cửa hàng mình (và cảnh báo chương trình áp cho cửa hàng mình); chỉ xử lý được cảnh báo nằm trọn trong cửa hàng mình — cảnh báo cả chuỗi (vd ngân sách, hạn mức tổng của chương trình nhiều cửa hàng) do người không giới hạn xử lý.
+- Không gửi Zalo / email, không chạy định kỳ: mở thẻ mới tính lại.
 
 ## Báo cáo khuyến mại
 

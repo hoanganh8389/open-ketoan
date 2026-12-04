@@ -115,15 +115,16 @@ export function checkOrder(o: CtlOrder, policyAt: (date: string, key: string) =>
 }
 
 /** `giver` = người gửi đơn (người giảm — NT-BH-087), `reason` = lý do giảm tay ('' với đơn trước NT-BH-087 / đơn mất mạng thiếu lý do). */
-export type ManualDiscountRow = { orderId: string; code: string; branch: string; date: string; cashier: string; giver: string; sku: string; name: string; qty: number; kind: 'amount' | 'percent'; value: number; amount: number; reason: string };
+// [2026-12-04 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-092: `lineId` của dòng giảm tay — khoá ổn định của cảnh báo giảm tay (đóng góp)
+export type ManualDiscountRow = { orderId: string; code: string; branch: string; date: string; cashier: string; giver: string; lineId: string; sku: string; name: string; qty: number; kind: 'amount' | 'percent'; value: number; amount: number; reason: string };
 
 /** Dòng có chiết khấu nhập tay (K8): tiền giảm gồm thuế của riêng phần nhập tay. */
 export function manualDiscounts(o: CtlOrder): ManualDiscountRow[] {
-  return o.lines.filter((l) => l.manualDiscount && !l.isGift).map((l) => {
+  return o.lines.map((l, i) => ({ l, i })).filter(({ l }) => l.manualDiscount && !l.isGift).map(({ l, i }) => {
     const price = Number(l.clientUnitPrice ?? l.unitPrice ?? 0);
     const md = l.manualDiscount!;
     return {
-      orderId: o.orderId, code: o.code, branch: o.branch, date: o.date, cashier: o.cashier, giver: o.cashier, sku: l.sku, name: l.name ?? l.sku, qty: l.unitQty,
+      orderId: o.orderId, code: o.code, branch: o.branch, date: o.date, cashier: o.cashier, giver: o.cashier, lineId: l.lineId ?? String(i), sku: l.sku, name: l.name ?? l.sku, qty: l.unitQty,
       kind: md.kind, value: md.value, amount: lineMoney(price, l.unitQty, 0, md, 0).discountGross, reason: reasonOf(l.manualReason),
     };
   }).filter((r) => r.amount > 0);

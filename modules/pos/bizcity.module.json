@@ -3,7 +3,7 @@
   "id": "bizcity.pos",
   "key": "pos",
   "kind": "module",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "label": "Máy bán POS",
   "description": "Phía máy chủ của máy bán POS (hợp đồng /pos/*): khởi động màn bán, cấp số phiếu, nhận đơn bán tại quầy và nộp chứng từ sale vào sổ qua cửa nạp (kế hoạch module POS).",
   "owners": [
@@ -103,6 +103,16 @@
       "risk": "low"
     },
     {
+      "key": "pos:promo-alert-handle",
+      "label": "Xử lý cảnh báo khuyến mại (BH18 thẻ Kiểm soát, NT-BH-092): đánh dấu Đã xem / Đã xử lý / Bỏ qua (bắt ghi chú), chọn nhiều dòng — chỉ có pos:promo-control thì chỉ xem trạng thái / lịch sử; người bị giới hạn cửa hàng chỉ xử lý cảnh báo của cửa hàng mình",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant"
+      ],
+      "risk": "low"
+    },
+    {
       "key": "pos:kenh-ban-lap",
       "label": "Kênh bán hàng — thêm kênh (NT-BH-031)",
       "roles": [
@@ -154,7 +164,9 @@
       "offline_reviews",
       "manual_promo_staff",
       "promo_limits",
-      "promo_limit_log"
+      "promo_limit_log",
+      "promo_alerts",
+      "promo_alert_log"
     ],
     "reads": [
       "bizcity_read.branches",
@@ -253,7 +265,9 @@
     "pos.manual-promo.staff-save",
     "pos.promo.limits",
     "pos.promo.limits.save",
-    "pos.promo.limits.log"
+    "pos.promo.limits.log",
+    "pos.promo-alert.update",
+    "pos.promo-alert.log"
   ],
   "ledger": {
     "submits": [

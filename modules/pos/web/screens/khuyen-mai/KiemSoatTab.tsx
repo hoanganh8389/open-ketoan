@@ -9,30 +9,38 @@
 // [2026-12-04 01:35 PM Võ Hoàng] NGHIEM-THU — NT-BH-087: bảng Quà tay, người giảm + lý do, lý do hạ quà, khối nhân viên quà tay / giảm tay (đóng góp)
 // [2026-12-04 02:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-088: ô số + bảng hạn mức số lượng sắp hết / đã hết, ngân sách sắp hết / vượt (đã dùng theo cửa hàng — chỉ người có pos:report),
 // cột chi nhánh, lọc chi nhánh (D3, D5, D9) (đóng góp)
+// [2026-12-04 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-092 (E7): mỗi bảng cảnh báo có cột Trạng thái / Người, giờ xử lý / Ghi chú, lọc trạng thái (mặc định Chưa xử lý),
+// ô số cảnh báo chưa xử lý, chọn nhiều dòng → Đã xử lý / Bỏ qua, chi tiết + lịch sử; bảng đơn vượt hạn mức khi mất mạng; dòng phiếu bán BH10 (đóng góp)
 import { useEffect, useState } from 'react';
 import { DataGrid, ErrorBox, KpiCards, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
 import { M, RangeLayout, useRange, vnd } from '../../lib';
 import { NhanVienQuaTay } from './NhanVienQuaTay';
+import { CanhBaoChiTiet, LocTrangThai, XuLyNhieu, alertCols, matchFilter, type StatusFilter, type WithAlert } from './CanhBaoXuLy';
 
-type PolicyRow = { key: string; name: string; from: string; to: string | null; branches: string[]; orders: number; daysLeft: number | null };
-type QuotaRow = { key: string; name: string; branch: string; quota: number; used: number; level: 'near' | 'out'; unit?: string };
-type LimitRow = { key: string; name: string; kind: 'gift' | 'discountQty'; branch: string; unit: string; max: number; used: number; level: 'near' | 'out' };
-type BudgetRow = { key: string; name: string; budget: number; used: number; pct: number | null; level: 'near' | 'over' | null; shops: { branch: string; unit: string; used: number }[] };
+type PolicyRow = WithAlert & { key: string; name: string; from: string; to: string | null; branches: string[]; orders: number; daysLeft: number | null };
+type QuotaRow = WithAlert & { key: string; name: string; branch: string; quota: number; used: number; level: 'near' | 'out'; unit?: string };
+type LimitRow = WithAlert & { key: string; name: string; kind: 'gift' | 'discountQty'; branch: string; unit: string; max: number; used: number; level: 'near' | 'out' };
+type BudgetRow = WithAlert & { key: string; name: string; budget: number; used: number; pct: number | null; level: 'near' | 'over' | null; shops: { branch: string; unit: string; used: number }[] };
+/** NT-BH-092: đơn máy bán vượt hạn mức lượt / số lượng khi mất mạng (gửi bù vẫn nhận). */
+type OfflineRow = WithAlert & { orderId: string; code: string; branch: string; date: string; key: string; name: string };
 type Group = { code: string; name: string; shops: { code: string; name: string }[] };
-type Finding = {
+type Finding = WithAlert & {
+  source?: 'phieu-ban';
   kind: 'branch' | 'sku' | 'date' | 'exclusive' | 'gift-short'; orderId: string; code: string; branch: string; date: string; cashier: string;
   key: string; name: string; sku?: string; entitled?: number; given?: number; message: string; reason?: string;
 };
-type ManualRow = { orderId: string; code: string; branch: string; date: string; cashier: string; giver?: string; sku: string; name: string; qty: number; kind: 'amount' | 'percent'; value: number; amount: number; reason?: string };
-type GiftRow = {
+type ManualRow = WithAlert & { orderId: string; code: string; branch: string; date: string; cashier: string; giver?: string; sku: string; name: string; qty: number; kind: 'amount' | 'percent'; value: number; amount: number; reason?: string };
+type GiftRow = WithAlert & {
   orderId: string; code: string; branch: string; date: string; time: string; giver: string; lineId: string; sku: string; name: string; unit: string; qty: number;
   unitPrice: number; saleValue: number; reason: string; unitCost?: number | null; costAmount?: number | null; costMonth?: string | null; provisional?: boolean;
 };
 type Result = {
   summary: Record<'running' | 'unused' | 'expiring' | 'expired' | 'orders' | 'revenue' | 'discount' | 'gifts' | 'manualLines' | 'manualAmount' | 'giftShortOrders' | 'findings' | 'offlinePending' | 'quotaNear' | 'quotaOut' | 'manualGiftLines' | 'manualGiftValue'
-    | 'limitNear' | 'limitOut' | 'budgetNear' | 'budgetOver', number>;
+    | 'limitNear' | 'limitOut' | 'budgetNear' | 'budgetOver' | 'offlineOver' | 'alertsOpen', number>;
   running: PolicyRow[]; unused: PolicyRow[]; expiring: PolicyRow[]; expired: PolicyRow[]; quotas: QuotaRow[]; findings: Finding[]; manual: ManualRow[]; manualGifts?: GiftRow[]; expiryDays: number;
   limits?: LimitRow[]; budgets?: BudgetRow[]; groups?: Group[];
+  offlineOver?: OfflineRow[]; docFindings?: Finding[]; canHandleAlerts?: boolean;
+  closedAlerts?: { expiring: PolicyRow[]; quotas: QuotaRow[]; limits: LimitRow[]; budgets: BudgetRow[] };
 };
 type OrderLine = { lineId: string; sku: string; name: string; unit: string; qty: number; unitPrice: number; promoDiscount: number; manualDiscount: number; amount: number; isGift: boolean; policyKey: string; manualGift?: boolean; reason?: string };
 type OrderView = { orderId: string; code: string; branch: string; date: string; cashier: string; total: number; lines: OrderLine[]; gifts: { policyKey: string; sku: string; entitled: number; given: number; reason?: string }[] };
@@ -41,9 +49,11 @@ const EXPIRY_KEY = 'bizcity.pos.promo_expiry_days';
 const KIND_LABEL: Record<Finding['kind'], string> = {
   branch: 'Cửa hàng ngoài phạm vi', sku: 'Mã hàng ngoài phạm vi', date: 'Ngoài thời gian chương trình', exclusive: 'Chồng CT áp riêng', 'gift-short': 'Tặng thiếu quà',
 };
-type View = 'findings' | 'gift-short' | 'manual' | 'manual-gifts' | 'quotas' | 'limits' | 'budgets' | 'expiring' | 'unused' | 'running' | 'expired';
+type View = 'findings' | 'gift-short' | 'manual' | 'manual-gifts' | 'offline-over' | 'quotas' | 'limits' | 'budgets' | 'expiring' | 'unused' | 'running' | 'expired';
+/** Bảng có cảnh báo (cột trạng thái, lọc, xử lý). */
+const ALERT_VIEWS: readonly View[] = ['findings', 'gift-short', 'manual', 'manual-gifts', 'offline-over', 'quotas', 'limits', 'budgets', 'expiring'];
 const VIEW_LABEL: Record<View, string> = {
-  findings: 'Đơn lệch phạm vi chương trình', 'gift-short': 'Đơn tặng ít hơn mức chương trình', manual: 'Chiết khấu nhập tay', 'manual-gifts': 'Quà tay (quà ngoài chương trình)', quotas: 'Hạn mức lượt sắp hết / đã hết',
+  findings: 'Đơn / phiếu lệch phạm vi chương trình', 'offline-over': 'Đơn vượt hạn mức khi mất mạng', 'gift-short': 'Đơn tặng ít hơn mức chương trình', manual: 'Chiết khấu nhập tay', 'manual-gifts': 'Quà tay (quà ngoài chương trình)', quotas: 'Hạn mức lượt sắp hết / đã hết',
   limits: 'Hạn mức số lượng quà / hàng được giảm sắp hết / đã hết', budgets: 'Ngân sách chương trình (đã dùng = tổng chi phí BH24)',
   expiring: 'Chương trình sắp hết hạn', unused: 'Chương trình đang chạy chưa phát sinh đơn trong kỳ', running: 'Chương trình đang chạy', expired: 'Chương trình đã hết hạn trong kỳ',
 };
@@ -110,6 +120,7 @@ const orderBase = <T extends { date: string; code: string; branch: string; cashi
 ];
 const findingCols: GridColumn<Finding>[] = [
   ...orderBase<Finding>(),
+  { key: 'source', header: 'Nguồn', width: 80, value: (r) => (r.source === 'phieu-ban' ? 'BH10' : 'Máy bán'), title: 'Máy bán = đơn máy bán POS; BH10 = phiếu bán nhập tay (hậu kiểm lúc duyệt phiếu)' },
   { key: 'kind', header: 'Loại', width: 170, value: (r) => KIND_LABEL[r.kind] },
   { key: 'key', header: 'Chương trình', type: 'code', width: 130 },
   { key: 'name', header: 'Tên chương trình', width: 180 },
@@ -156,6 +167,14 @@ const giftCols = (cost: boolean): GridColumn<GiftRow>[] => [
     },
   ] as GridColumn<GiftRow>[]) : []),
   { key: 'reason', header: 'Lý do', width: 240, title: 'Lý do gõ tự do khi thêm quà ngoài chương trình' },
+];
+const offlineCols: GridColumn<OfflineRow>[] = [
+  { key: 'date', header: 'Ngày', type: 'date', width: 90 },
+  { key: 'code', header: 'Đơn', type: 'code', width: 130 },
+  { key: 'branch', header: 'Cửa hàng', type: 'code', width: 80 },
+  { key: 'key', header: 'Chương trình', type: 'code', width: 130 },
+  { key: 'name', header: 'Tên chương trình', width: 220 },
+  { key: 'what', header: 'Nội dung', width: 300, value: () => 'Bán lúc mất mạng khi đã hết lượt / hết hạn mức số lượng — gửi bù vẫn nhận', title: 'Máy chủ nhận vì khách đã trả tiền; đơn vẫn đếm vào đã dùng' },
 ];
 const lineCols: GridColumn<OrderLine>[] = [
   { key: 'sku', header: 'Mã hàng', type: 'code', width: 110 },
@@ -228,13 +247,33 @@ export function KiemSoatTab({ today }: { today: string }) {
   const [view, setView] = useState<View>('findings');
   const [order, setOrder] = useState<string | null>(null);
   const [budgetKey, setBudgetKey] = useState<string | null>(null);
+  // NT-BH-092: lọc trạng thái (mặc định Chưa xử lý), dòng đã chọn, cảnh báo đang mở chi tiết.
+  const [filter, setFilter] = useState<StatusFilter>('open');
+  const [picked, setPicked] = useState<Set<number>>(new Set());
+  const [alertId, setAlertId] = useState<number | null>(null);
+  const toggle = (id: number) => setPicked((p) => { const x = new Set(p); if (x.has(id)) x.delete(id); else x.add(id); return x; });
   const [unit, setUnit] = useState('');
   const d = q.data;
   const canCost = can('pos:report');
   const budget = d?.budgets?.find((b) => b.key === budgetKey) ?? null;
   const s = d?.summary;
-  const pickView = (v: View) => { setView(v); setOrder(null); };
-  const onOrder = (x: { orderId: string }) => setOrder(x.orderId);
+  const pickView = (v: View) => { setView(v); setOrder(null); setAlertId(null); setPicked(new Set()); };
+  // Bấm dòng đơn: chi tiết đơn máy bán (phiếu BH10 không có) + chi tiết cảnh báo; dòng chương trình: chi tiết cảnh báo.
+  const onOrder = (x: { orderId: string; source?: string } & WithAlert) => { setOrder(x.source === 'phieu-ban' ? null : x.orderId); setAlertId(x.alert?.id ?? null); };
+  const onAlert = (x: WithAlert) => setAlertId(x.alert?.id ?? null);
+  const closed = d?.closedAlerts;
+  const shown = <T extends WithAlert>(live: T[], old: T[] = []) => [...live, ...(filter === 'open' ? [] : old)].filter((r) => matchFilter(r, filter));
+  const rowsOf: Partial<Record<View, WithAlert[]>> = d ? {
+    findings: shown([...d.findings, ...(d.docFindings ?? [])].filter((x) => x.kind !== 'gift-short')),
+    'gift-short': shown([...d.findings, ...(d.docFindings ?? [])].filter((x) => x.kind === 'gift-short')),
+    manual: shown(d.manual), 'manual-gifts': shown(d.manualGifts ?? []), 'offline-over': shown(d.offlineOver ?? []),
+    quotas: shown(d.quotas, closed?.quotas), limits: shown(d.limits ?? [], closed?.limits), budgets: shown((d.budgets ?? []).filter((b) => b.level), closed?.budgets),
+    expiring: shown(d.expiring, closed?.expiring),
+  } : {};
+  const viewRows = rowsOf[view] ?? [];
+  const isAlertView = ALERT_VIEWS.includes(view);
+  const ac = <T extends WithAlert>() => alertCols<T>(picked, toggle);
+  const pickAll = () => setPicked(new Set(viewRows.filter((r) => r.alert?.canHandle && (r.alert.status === 'new' || r.alert.status === 'seen')).map((r) => r.alert!.id)));
   return (
     <RangeLayout r={r} id="pos-kiem-soat-km" more={(d?.groups?.length ?? 0) > 0 && (
       <label className="rp-field" title="Chọn chi nhánh = chọn mọi cửa hàng của chi nhánh (cơ cấu tổ chức DM16) rồi bấm Tìm kiếm">
@@ -252,6 +291,7 @@ export function KiemSoatTab({ today }: { today: string }) {
       {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : d && s && (
         <>
           <KpiCards items={[
+            { key: 'alerts', label: 'Cảnh báo chưa xử lý', value: s.alertsOpen ?? 0, tone: s.alertsOpen ? 'bad' : 'ok', onClick: () => { setFilter('open'); pickView('findings'); } },
             { key: 'running', label: 'CT đang chạy', value: s.running, tone: 'info', onClick: () => pickView('running') },
             { key: 'unused', label: 'Đang chạy chưa có đơn', value: s.unused, tone: s.unused ? 'warn' : 'ok', onClick: () => pickView('unused') },
             { key: 'expiring', label: `Sắp hết hạn (≤ ${d.expiryDays} ngày)`, value: s.expiring, tone: s.expiring ? 'warn' : 'ok', onClick: () => pickView('expiring') },
@@ -270,28 +310,38 @@ export function KiemSoatTab({ today }: { today: string }) {
             { key: 'manual', label: 'Dòng chiết khấu tay', value: s.manualLines, tone: s.manualLines ? 'warn' : 'ok', onClick: () => pickView('manual') },
             { key: 'manual-gifts', label: 'Quà tay', value: s.manualGiftLines ?? 0, tone: s.manualGiftLines ? 'warn' : 'ok', onClick: () => pickView('manual-gifts') },
             { key: 'offline', label: 'Đơn mất mạng lệch KM chờ duyệt', value: s.offlinePending, tone: s.offlinePending ? 'warn' : 'ok' },
+            { key: 'offline-over', label: 'Vượt hạn mức khi mất mạng', value: s.offlineOver ?? 0, tone: s.offlineOver ? 'warn' : 'ok', onClick: () => pickView('offline-over') },
           ]} />
           <div className="row" style={{ justifyContent: 'space-between', margin: '8px 0', gap: 8, flexWrap: 'wrap' }}>
             <b>{VIEW_LABEL[view]}{view === 'manual' ? ` · ${vnd(s.manualAmount)}đ` : view === 'manual-gifts' ? ` · giá bán ${vnd(s.manualGiftValue ?? 0)}đ` : ''}</b>
-            <ExpiryDays key={d.expiryDays} value={d.expiryDays} />
+            <span className="row" style={{ gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+              {isAlertView && <LocTrangThai value={filter} onChange={(v) => { setFilter(v); setPicked(new Set()); }} />}
+              <ExpiryDays key={d.expiryDays} value={d.expiryDays} />
+            </span>
           </div>
-          {view === 'findings' && <DataGrid rows={d.findings.filter((x) => x.kind !== 'gift-short')} columns={findingCols} rowKey={(x, i) => `${x.orderId}-${x.kind}-${x.key}-${x.sku ?? ''}-${i}`} storageKey="pos.kiem-soat.lech" onRowClick={onOrder} emptyText="Không có đơn lệch phạm vi chương trình" maxHeight="40vh" exportName="kiem-soat-don-lech" />}
-          {view === 'gift-short' && <DataGrid rows={d.findings.filter((x) => x.kind === 'gift-short')} columns={shortCols} rowKey={(x, i) => `${x.orderId}-${x.key}-${x.sku ?? ''}-${i}`} storageKey="pos.kiem-soat.thieu-qua" onRowClick={onOrder} emptyText="Không có đơn tặng thiếu quà (chỉ có số từ khi máy bán gửi số quà được hưởng)" maxHeight="40vh" exportName="kiem-soat-thieu-qua" />}
-          {view === 'manual' && <DataGrid rows={d.manual} columns={manualCols} rowKey={(x, i) => `${x.orderId}-${x.sku}-${i}`} storageKey="pos.kiem-soat.ck-tay" onRowClick={onOrder} emptyText="Không có chiết khấu nhập tay" maxHeight="40vh" exportName="kiem-soat-ck-tay" />}
-          {view === 'manual-gifts' && <DataGrid rows={d.manualGifts ?? []} columns={giftCols(can('pos:report'))} rowKey={(x) => `${x.orderId}-${x.lineId}`} storageKey="pos.kiem-soat.qua-tay" onRowClick={onOrder} emptyText="Không có quà tay trong kỳ" maxHeight="40vh" exportName="kiem-soat-qua-tay" />}
-          {view === 'quotas' && <DataGrid rows={d.quotas} columns={quotaCols} rowKey={(x) => `${x.key}-${x.branch}`} storageKey="pos.kiem-soat.han-muc" emptyText="Không có hạn mức lượt sắp hết" maxHeight="40vh" exportName="kiem-soat-han-muc" />}
-          {view === 'limits' && <DataGrid rows={d.limits ?? []} columns={limitCols} rowKey={(x) => `${x.key}-${x.kind}-${x.branch}`} storageKey="pos.kiem-soat.han-muc-sl" emptyText="Không có hạn mức số lượng sắp hết" maxHeight="40vh" exportName="kiem-soat-han-muc-so-luong" />}
+          {isAlertView && d.canHandleAlerts && <XuLyNhieu ids={[...picked]} onPickAll={pickAll} onDone={() => setPicked(new Set())} />}
+          {view === 'findings' && <DataGrid rows={viewRows as Finding[]} columns={[...ac<Finding>(), ...findingCols]} rowKey={(x, i) => `${x.orderId}-${x.kind}-${x.key}-${x.sku ?? ''}-${i}`} storageKey="pos.kiem-soat.lech" onRowClick={onOrder} emptyText="Không có đơn lệch phạm vi chương trình" maxHeight="40vh" exportName="kiem-soat-don-lech" />}
+          {view === 'gift-short' && <DataGrid rows={viewRows as Finding[]} columns={[...ac<Finding>(), ...shortCols]} rowKey={(x, i) => `${x.orderId}-${x.key}-${x.sku ?? ''}-${i}`} storageKey="pos.kiem-soat.thieu-qua" onRowClick={onOrder} emptyText="Không có đơn tặng thiếu quà (chỉ có số từ khi máy bán gửi số quà được hưởng)" maxHeight="40vh" exportName="kiem-soat-thieu-qua" />}
+          {view === 'manual' && <DataGrid rows={viewRows as ManualRow[]} columns={[...ac<ManualRow>(), ...manualCols]} rowKey={(x, i) => `${x.orderId}-${x.sku}-${i}`} storageKey="pos.kiem-soat.ck-tay" onRowClick={onOrder} emptyText="Không có chiết khấu nhập tay" maxHeight="40vh" exportName="kiem-soat-ck-tay" />}
+          {view === 'offline-over' && <DataGrid rows={viewRows as OfflineRow[]} columns={[...ac<OfflineRow>(), ...offlineCols]} rowKey={(x) => `${x.orderId}-${x.key}`} storageKey="pos.kiem-soat.vuot-mat-mang" onRowClick={onOrder} emptyText="Không có đơn vượt hạn mức khi mất mạng" maxHeight="40vh" exportName="kiem-soat-vuot-mat-mang" />}
+          {view === 'manual-gifts' && <DataGrid rows={viewRows as GiftRow[]} columns={[...ac<GiftRow>(), ...giftCols(can('pos:report'))]} rowKey={(x) => `${x.orderId}-${x.lineId}`} storageKey="pos.kiem-soat.qua-tay" onRowClick={onOrder} emptyText="Không có quà tay trong kỳ" maxHeight="40vh" exportName="kiem-soat-qua-tay" />}
+          {view === 'quotas' && <DataGrid rows={viewRows as QuotaRow[]} columns={[...ac<QuotaRow>(), ...quotaCols]} rowKey={(x) => `${x.key}-${x.branch}-${x.level}-${x.alert?.id ?? ''}`} storageKey="pos.kiem-soat.han-muc" onRowClick={onAlert} emptyText="Không có hạn mức lượt sắp hết" maxHeight="40vh" exportName="kiem-soat-han-muc" />}
+          {view === 'limits' && <DataGrid rows={viewRows as LimitRow[]} columns={[...ac<LimitRow>(), ...limitCols]} rowKey={(x) => `${x.key}-${x.kind}-${x.branch}-${x.level}-${x.alert?.id ?? ''}`} storageKey="pos.kiem-soat.han-muc-sl" onRowClick={onAlert} emptyText="Không có hạn mức số lượng sắp hết" maxHeight="40vh" exportName="kiem-soat-han-muc-so-luong" />}
           {view === 'budgets' && canCost && <>
-            <DataGrid rows={d.budgets ?? []} columns={budgetCols} rowKey={(x) => x.key} storageKey="pos.kiem-soat.ngan-sach" onRowClick={(x) => setBudgetKey(x.key)}
+            <DataGrid rows={viewRows as BudgetRow[]} columns={[...ac<BudgetRow>(), ...budgetCols]} rowKey={(x) => `${x.key}-${x.level ?? ''}-${x.alert?.id ?? ''}`} storageKey="pos.kiem-soat.ngan-sach" onRowClick={(x) => { setBudgetKey(x.key); onAlert(x); }}
               rowClassName={(x) => (x.key === budgetKey ? 'selected' : '')} emptyText="Chưa có chương trình nào đặt ngân sách" maxHeight="30vh" exportName="kiem-soat-ngan-sach" />
             {budget && <div className="card" style={{ marginTop: 8, padding: 8 }}>
               <b>{budget.key} — đã dùng theo cửa hàng</b>
               <DataGrid rows={budget.shops} columns={budgetShopCols} rowKey={(x) => x.branch} storageKey="pos.kiem-soat.ngan-sach-shop" maxHeight="24vh" exportName={`ngan-sach-${budget.key}`} />
             </div>}
           </>}
-          {(view === 'expiring' || view === 'unused' || view === 'running' || view === 'expired') && (
+          {view === 'expiring' && (
+            <DataGrid rows={viewRows as PolicyRow[]} columns={[...ac<PolicyRow>(), ...policyCols]} rowKey={(x) => `${x.key}-${x.alert?.id ?? ''}`} storageKey="pos.kiem-soat.ct-het-han" onRowClick={onAlert} emptyText="Không có chương trình" maxHeight="40vh" exportName="kiem-soat-expiring" />
+          )}
+          {(view === 'unused' || view === 'running' || view === 'expired') && (
             <DataGrid rows={d[view]} columns={policyCols} rowKey={(x) => x.key} storageKey="pos.kiem-soat.ct" emptyText="Không có chương trình" maxHeight="40vh" exportName={`kiem-soat-${view}`} />
           )}
+          {alertId !== null && <CanhBaoChiTiet key={alertId} id={alertId} onClose={() => setAlertId(null)} />}
           {order && <ChiTietDon orderId={order} />}
           <NhanVienQuaTay />
         </>
