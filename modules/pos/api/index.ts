@@ -48,7 +48,7 @@ import promoDraftPublished from './actions/promo-draft-published.js';
 import promoDraftReject from './actions/promo-draft-reject.js';
 import promoDraftImport from './actions/promo-draft-import.js';
 import promoStopLog from './actions/promo-stop-log.js';
-import promoQuota from './actions/promo-quota.js';
+import promoQuota, { promoLimits } from './actions/promo-quota.js';
 import promoReport from './actions/promo-report.js';
 import promoReportOrders from './actions/promo-report-orders.js';
 import phieuBanPromoUse from './subscribers/phieu-ban-promo-use.js';
@@ -95,6 +95,9 @@ import reportPromoControl from './actions/report-promo-control.js';
 // [2026-12-04 01:35 PM Võ Hoàng] NGHIEM-THU — NT-BH-087: danh sách nhân viên quà tay / giảm tay (xem: pos:promo-control; sửa: pos:manual-promo-grant) (đóng góp)
 import manualPromoStaff from './actions/manual-promo-staff.js';
 import manualPromoStaffSave from './actions/manual-promo-staff-save.js';
+// [2026-12-04 02:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-088: hạn mức số lượng / ngân sách CTKM — máy bán đọc còn lại (pos:sell), BH18 xem + nhật ký (catalog:read), sửa ngay (settings:write) (đóng góp)
+import promoLimitsSave from './actions/promo-limits-save.js';
+import promoLimitsLog from './actions/promo-limits-log.js';
 
 export default defineModule({
   manifest,
@@ -114,6 +117,7 @@ export default defineModule({
     reportSalesLines, reportSalesSummary, reportCollections, reportByCategory, reportDaily,
     reportPromoCost, reportGiftSettlement, reportStoreAlerts,
     adminOfflineReviews, offlineReviewApprove, reportPromoControl, manualPromoStaff, manualPromoStaffSave,
+    promoLimits, promoLimitsSave, promoLimitsLog,
   ],
   subscribers: [phieuBanPromoUse],
 });

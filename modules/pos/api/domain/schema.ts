@@ -34,6 +34,9 @@ export const orderLineDraftSchema = z.object({
   policyRef: z.object({ key: z.string().trim().min(1).max(64), version: z.number().int().min(1), line: z.enum(['gift', 'discount']).optional() }).optional(),
   /** Tiền giảm theo chương trình (gồm thuế) của cả dòng — đúng `discounts[].amount` Core trả. */
   promoDiscount: vnd.min(0, 'Tiền giảm không được âm').optional(),
+  // [2026-12-04 02:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-088 (D6): máy bán hết hạn mức chỉ giảm một phần dòng — số lượng (ĐVT nhỏ nhất) được giảm; không gửi = cả dòng (đóng góp)
+  /** Số lượng ĐVT nhỏ nhất của dòng được giảm theo chương trình (≤ SL dòng × tỉ lệ ĐVT); chỉ gửi khi máy bán giảm ít hơn SL dòng. */
+  promoQty: z.number().min(0, 'Số lượng được giảm không được âm').optional(),
   // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-028: kho của dòng máy đọc từ bootstrap (quà → kho quà) — chỉ để máy hiển thị; máy chủ quyết theo cài đặt (đóng góp)
   warehouseCode: z.string().trim().max(64).optional(),
   // [2026-11-29 02:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-064: dòng giảm theo lô / hạn dùng — chép nguyên `discounts[].lots` / `discounts[].plan` Core trả;

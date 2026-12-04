@@ -8,6 +8,9 @@ import { useMemo, useState } from 'react';
 import { DataGrid, ErrorBox, KpiCards, Loading, errorText, useApi, useQuery, type GridColumn } from '@bizcity/ui-kit';
 import { Badge, vnd } from '../../lib';
 import { PROGRAM_STATE, offerText, type Program, type ProgramKind, type ProgramState, type ReportRow } from './han-muc';
+// [2026-12-04 02:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-088: chương trình khuyến mại BH18 có hạn mức số lượng / ngân sách — bấm dòng mở hộp sửa (áp ngay, nhật ký) (đóng góp)
+import { M } from '../../lib';
+import { budgetColor, limitText, type Limits } from './han-muc';
 
 const viDate = (d: string) => d.split('-').reverse().join('/');
 
@@ -24,6 +27,40 @@ const cols: GridColumn<Program>[] = [
   { key: 'state', header: 'Trạng thái', width: 100, value: (p) => PROGRAM_STATE[p.state].label, render: (p) => <Badge map={PROGRAM_STATE} value={p.state} /> },
   { key: 'version', header: 'Bản', width: 60, value: (p) => (p.version ? `v${p.version}` : '—') },
 ];
+
+type CtkmLimit = {
+  key: string; limits: Limits; used: { total: { gift: number; discountQty: number } };
+  budget?: { budget: number; used: number; pct: number | null; level: 'near' | 'over' | null };
+};
+
+/** Chương trình khuyến mại (BH18) đã khai hạn mức số lượng quà / hàng được giảm hoặc ngân sách (NT-BH-088). */
+export function HanMucCtkmList({ onOpen }: { onOpen: (key: string) => void }) {
+  const api = useApi();
+  const q = useQuery({ queryKey: ['km', 'limits-all'], queryFn: () => api.getPage<{ items: CtkmLimit[] }>(`${M}/promo/limits/log`) });
+  const cost = Boolean(q.data?.meta?.cost);
+  const cols: GridColumn<CtkmLimit>[] = [
+    { key: 'key', header: 'Mã khuyến mại', type: 'code', width: 150 },
+    { key: 'limits', header: 'Hạn mức', width: 360, value: (r) => limitText(cost ? r.limits : { ...r.limits, budget: undefined }), title: 'Tối đa SL quà / SL hàng được giảm (ĐVT nhỏ nhất): tổng, mỗi cửa hàng, riêng cửa hàng' },
+    { key: 'gift', header: 'Đã tặng', type: 'qty', width: 90, value: (r) => r.used.total.gift, title: 'Đơn máy bán + phiếu bán BH10 chưa trả, mọi kỳ' },
+    { key: 'dq', header: 'Đã giảm', type: 'qty', width: 90, value: (r) => r.used.total.discountQty, title: 'Số lượng hàng được giảm, mọi kỳ' },
+    ...(cost ? [{
+      key: 'pct', header: '% ngân sách', type: 'number', width: 100, value: (r: CtkmLimit) => r.budget?.pct ?? null,
+      render: (r: CtkmLimit) => (r.budget?.pct === null || r.budget?.pct === undefined ? '' : <b style={{ color: budgetColor(r.budget.level) }}>{r.budget.pct} %</b>),
+      title: 'Đã dùng (tổng chi phí BH24) / ngân sách',
+    } as GridColumn<CtkmLimit>] : []),
+  ];
+  if (q.isLoading) return <Loading />;
+  if (q.error) return <ErrorBox error={errorText(q.error)} />;
+  const rows = q.data?.data.items ?? [];
+  if (!rows.length) return <p className="muted">Chưa chương trình khuyến mại nào đặt hạn mức số lượng / ngân sách — chọn chương trình ở thẻ Khuyến mại, bấm <b>Hạn mức SL / ngân sách</b>.</p>;
+  return (
+    <div style={{ display: 'grid', gap: 4, marginBottom: 12 }}>
+      <b>Chương trình khuyến mại có hạn mức số lượng / ngân sách</b>
+      <DataGrid rows={rows} columns={cols} rowKey={(r) => r.key} storageKey="pos.khuyen-mai.han-muc-sl" onRowClick={(r) => onOpen(r.key)} maxHeight="30vh"
+        exportName="ctkm-han-muc-so-luong" exportTitle="Chương trình khuyến mại có hạn mức số lượng" />
+    </div>
+  );
+}
 
 const STATES: [ProgramState | '', string][] = [['', 'Tất cả'], ['running', 'Đang chạy'], ['upcoming', 'Sắp chạy'], ['ended', 'Đã hết hạn'], ['stopped', 'Đã ngừng']];
 

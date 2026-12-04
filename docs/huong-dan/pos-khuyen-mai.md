@@ -137,6 +137,28 @@ Thẻ **Kiểm soát** (sau Nháp / chờ duyệt) chỉ để xem — người 
 
 Chưa có ở thẻ này: ngân sách chương trình (đợt D), đánh dấu đã xử lý cảnh báo (đợt E), tài khoản giá vốn riêng cho quà tay (cần Core cho lý do theo dòng).
 
+## Ngân sách và hạn mức số lượng (từ 04/12/2026, phiếu NT-BH-088)
+<!-- [2026-12-04 02:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-088: hướng dẫn ngân sách / hạn mức số lượng quà và hàng được giảm (đóng góp) -->
+
+Chọn một chương trình ở thẻ **Khuyến mại** → bấm **Hạn mức SL / ngân sách** (hoặc bấm dòng ở thẻ **Có hạn mức**, hoặc ô cùng tên ở bước Hạn mức của form):
+
+| Ô | Nghĩa |
+|---|---|
+| Tối đa SL quà tặng — tổng / mỗi cửa hàng / riêng | Số quà tặng theo chương trình, tính theo ĐVT nhỏ nhất. Riêng ghi dạng `CN01=50, CN02=20`. Trống = không giới hạn |
+| Tối đa SL hàng được giảm — tổng / mỗi cửa hàng / riêng | Số lượng hàng được giảm theo chương trình (ĐVT nhỏ nhất) |
+| Ngân sách (đ) | Một số tiền cho cả chương trình. Chỉ người được xem giá vốn mới thấy và đặt |
+
+- **Lưu hạn mức (áp ngay)**: áp ngay cả khi chương trình đang chạy, không phải duyệt lại. Mỗi lần đổi ghi **Nhật ký sửa hạn mức** (người sửa, giờ, cũ → mới). Cần quyền ghi cấu hình.
+- **Hết mức nào trước dừng mức đó**: hết mức tổng thì mọi cửa hàng dừng; hết mức của một cửa hàng thì riêng cửa hàng đó dừng.
+- **Đơn được nhiều hơn phần còn lại**: máy bán tặng / giảm tới phần còn lại, báo "hết hạn mức" và tự ghi lý do hạ quà "Hết hạn mức chương trình"; phần hàng vượt bán giá thường. Đơn sau không áp chương trình.
+- **Mất mạng**: đơn gửi bù vượt hạn mức vẫn được nhận, đếm vào đã dùng, có dấu **Vượt khi mất mạng** ở Báo cáo khuyến mại và chờ duyệt ở BH13.
+- **Trả cả đơn** trả lại số quà / hàng được giảm vào hạn mức (như lượt).
+- **Ngân sách chỉ cảnh báo**, vẫn bán: đã dùng = **Tổng chi phí** ở BH24 (tiền giảm + giá vốn quà). **Sắp hết** khi ≥ 80 %, **Vượt** khi > 100 %. Danh sách thẻ Khuyến mại có cột **% ngân sách** (xanh / vàng / đỏ); thẻ Kiểm soát có ô **Ngân sách sắp hết / vượt**, bấm dòng xem đã dùng theo từng cửa hàng. Máy bán không thấy ngân sách.
+- Thẻ Kiểm soát có ô **Hạn mức SL quà / hàng giảm sắp hết / đã hết** (≥ 80 %).
+- Phiếu bán BH10 đếm chung vào hạn mức số lượng nhưng chưa bị chặn lúc duyệt khi hết hạn mức (làm ở đợt sau).
+
+**Chọn cả chi nhánh**: ở ô cửa hàng áp dụng, chọn chi nhánh (nhóm theo cơ cấu tổ chức DM16) rồi bấm **Chọn cả chi nhánh** — tick mọi cửa hàng đang có của chi nhánh và lưu đúng danh sách đó (cửa hàng mở sau không tự vào). Thẻ Kiểm soát và Báo cáo khuyến mại có cột / lọc **Chi nhánh**.
+
 ## Báo cáo khuyến mại
 
 Thẻ **Báo cáo khuyến mại** (quyền xem quản trị bán lẻ): chọn kỳ, cửa hàng, mã → **Xem**. Mỗi dòng một chương trình × cửa hàng: số đơn áp, tiền giảm, số quà, đơn đã trả lượt, lượt đang dùng / hạn mức / còn. Bấm một dòng để xem danh sách đơn máy bán / phiếu bán đã áp. Nút xuất Excel ở góc bảng. Số liệu tính từ ngày cài bản này.

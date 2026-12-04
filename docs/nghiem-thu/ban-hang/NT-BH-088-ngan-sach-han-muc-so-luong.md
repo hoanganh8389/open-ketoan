@@ -7,7 +7,7 @@
 | Mục được giao | Đợt D của kế hoạch kiểm soát / cảnh báo CTKM (`docs123/ctkm-doi-chieu-yeu-cau.html` Q1–Q4). Đợt B: [NT-BH-085](NT-BH-085-bh18-the-kiem-soat.md); đợt C: [NT-BH-087](NT-BH-087-qua-tay-giam-tay.md). Đợt E (xử lý cảnh báo + tắt plugin WP) làm sau |
 | Bộ phận yêu cầu | Bán hàng (Hoàng) |
 | Ngày tạo | 04/12/2026 |
-| Trạng thái | **Đã chốt** — Võ Hoàng chốt 03/12 (Q1–Q4) và 04/12/2026 (§2) |
+| Trạng thái | **Chờ nghiệm thu** — Võ Hoàng chốt 03/12 (Q1–Q4) và 04/12/2026 (§2); phần máy chủ + BH18 xong 04/12/2026 (§5) |
 | Liên quan | [NT-BH-025](NT-BH-025-ctkm-duyet-han-muc-bao-cao.md), [NT-BH-068](NT-BH-068-chi-phi-khuyen-mai-theo-chuong-trinh.md), [NT-BH-077](NT-BH-077-ban-khi-mat-mang.md), [NT-BH-085](NT-BH-085-bh18-the-kiem-soat.md) |
 | Trụ cột / tiêu chí | không đổi khuôn sổ / chứng từ Core; hạn mức ở bảng của module (như hạn mức lượt); không mã lỗi mới nếu dùng được mã hạn mức sẵn có |
 
@@ -50,3 +50,32 @@
 
 - Đánh dấu đã xử lý cảnh báo, giao người — đợt E.
 - Ngân sách theo từng shop.
+
+## 5. Kết quả chạy
+<!-- [2026-12-04 03:14 PM Võ Hoàng] NGHIEM-THU — NT-BH-088: kết quả chạy phần máy chủ + BH18 (đóng góp) -->
+
+Chạy trên máy local 04/12/2026 (nhánh `feat/nt-bh-088-ngan-sach-han-muc`, đã gộp `origin/main`). Máy bán (tgs_pos) làm ở PR riêng.
+
+| Bước §3 | Phần mềm |
+|---|---|
+| Ngân sách 1.000.000đ, tổng chi phí 820.000đ | Kiểm soát: ngân sách 1.000.000, đã dùng 820.000, 82 %, "Sắp hết" (`budgetNear` 1); cột % ngân sách BH18 = 82 % vàng; đơn vẫn nhận |
+| Bán tiếp vượt | đã dùng 1.020.000, 102 %, "Vượt"; đơn vẫn nhận |
+| Tối đa 3 quà tổng, đã tặng 2, đơn 2 quà | `GET /promo/limits` còn 1; đơn 2 quà bị chặn; đơn 1 quà + lý do "Hết hạn mức chương trình" nhận; đơn sau bị chặn (còn 0) |
+| Gửi thẳng API vượt phần còn lại | 400 `POS_PROMO_QUOTA`, `details = { policyKey: KM88-Q, kind: gift, remaining: 1 }`; câu "KM88-Q — SL quà tặng còn 1, đơn 2" |
+| Shop A mức 1, tổng 10 | CN01 đơn thứ hai bị chặn (còn 0); CN02 còn 9, nhận |
+| Sửa 3 → 5 khi đang chạy | áp ngay (còn 2, đơn 2 quà nhận); nhật ký "Tối đa SL quà tặng — tổng: 3 → 5", người sửa, "Sửa ngay" |
+| Mất mạng tặng vượt, gửi bù | nhận, `promoLimitOffline`, lý do chờ duyệt `PROMO_QUOTA`; báo cáo khuyến mại "Vượt khi mất mạng" = 1; trả cả đơn trả lại 1 quà |
+| Chọn cả chi nhánh Phú Thọ | nhóm PT = CN01, CN02 (theo cơ cấu DM16); báo cáo / Kiểm soát có cột và lọc chi nhánh |
+
+| Bộ test | Kết quả |
+|---|---|
+| `modules/pos/test/promo-limits.test.ts` (mức ↔ bảng, còn lại, đếm ĐVT nhỏ nhất / promoQty, chặn, mất mạng, ngân sách 80 % / 100 %, nhật ký, nhóm chi nhánh) | 9 / 9 đạt |
+| `modules/pos/test/han-muc.test.ts`, `promo.test.ts` (thêm ô hạn mức SL / ngân sách, chọn cả chi nhánh, lượt dùng có SL quy đổi) | đạt |
+| Toàn bộ `modules/pos` | 39 tệp, 356 / 356 đạt |
+| `apps/api/test/nt-bh-088-ngan-sach-han-muc.test.ts` (máy chủ thật, theo §3 + quyền, ngân sách ẩn với người không có `pos:report`, hàng được giảm / promoQty, nháp mang hạn mức đặt lúc duyệt) | 10 / 10 đạt |
+| Test máy chủ liên quan (NT-BH-003, 004, 005, 019, 025, 026, 030, 038, 067, 068, 069, 077, 081, 085, 087, pos-installation) | đạt hết (NT-BH-026 một lần lỗi khi chạy chung, chạy lại riêng 10 / 10 đạt) |
+
+Chênh lệch / lưu ý:
+- Phiếu bán BH10 đếm chung vào hạn mức số lượng (sự kiện `phieu-ban.doc.recorded`), nhưng chưa bị chặn lúc duyệt khi hết hạn mức số lượng — cần sửa module `phieu-ban` (ngoài phạm vi giữ chỗ).
+- Form chính của BH18 (form kiểu plugin cũ `PolicyForm`) chưa có ô hạn mức SL / nút "Chọn cả chi nhánh" (tệp ngoài phạm vi giữ chỗ): đặt hạn mức bằng nút **Hạn mức SL / ngân sách** ở danh sách / thẻ Có hạn mức; form loại mới (`KmForm`) đã có cả hai.
+- Ngân sách: đã dùng tính từ đơn đầu tiên áp chương trình tới hôm nay, mọi cửa hàng; người không có quyền xem giá vốn không thấy, sửa hạn mức không xoá ngân sách.

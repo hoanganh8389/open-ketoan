@@ -30,6 +30,10 @@ import { QuyetToanQuaPage } from './QuyetToanQuaPage';
 // [2026-12-04 10:55 AM Võ Hoàng] NGHIEM-THU — NT-BH-085: thẻ Kiểm soát (đóng góp)
 import { KiemSoatTab } from './khuyen-mai/KiemSoatTab';
 import { QUYEN_KM, diaChiThe, theDuocXem, theTuDiaChi, type TheBh18 } from './khuyen-mai/the-bh18';
+// [2026-12-04 02:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-088: cột % ngân sách có màu (chỉ người có pos:report), nút Hạn mức SL / ngân sách (sửa ngay, nhật ký), danh sách CTKM có hạn mức số lượng ở thẻ Có hạn mức (đóng góp)
+import { HanMucSoLuong } from './khuyen-mai/HanMucForm';
+import { HanMucCtkmList } from './khuyen-mai/HanMucTab';
+import { budgetColor } from './khuyen-mai/han-muc';
 
 type Version = { version: number; effectiveFrom: string | null; effectiveTo: string | null; status: string; scope: { branchCodes?: string[] }; reason: string | null; applied: number; publishedBy: string; publishedAt: string };
 type RegPolicy = { policyKey: string; ruleContract: string; versions: Version[]; current: number | null };
@@ -38,6 +42,14 @@ type Row = {
   key: string; kind: PromoKind; contract: string; version: number; branches: string; from: string; to: string; status: keyof typeof STATUS_LABEL; applied: number; note: string; last: Version; live: Version | null;
   /** Tên loại theo plugin cũ khi nội dung khớp một loại cũ. */
   oldLabel?: string;
+  /** NT-BH-088: % ngân sách đã dùng (BH24 tổng chi phí / ngân sách) — chỉ người có pos:report. */
+  budgetPct?: number | null; budgetLevel?: 'near' | 'over' | null;
+};
+type LimitItem = { key: string; budget?: { budget: number; used: number; pct: number | null; level: 'near' | 'over' | null } };
+const budgetCol: GridColumn<Row> = {
+  key: 'budgetPct', header: '% ngân sách', type: 'number', width: 100, value: (r) => r.budgetPct ?? null,
+  render: (r) => (r.budgetPct === undefined || r.budgetPct === null ? '' : <b style={{ color: budgetColor(r.budgetLevel) }}>{r.budgetPct} %</b>),
+  title: 'Đã dùng / ngân sách. Đã dùng = tổng chi phí BH24 (tiền giảm + giá vốn quà). Xanh < 80 %, vàng sắp hết ≥ 80 %, đỏ vượt > 100 % — chỉ cảnh báo, vẫn bán',
 };
 
 const today = () => new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);
@@ -97,7 +109,12 @@ export function KhuyenMaiPage() {
   const [trial, setTrial] = useState<string[] | null>(null);
   const [stopOf, setStopOf] = useState<Row | null>(null);
   const [msg, setMsg] = useState('');
+  const [limitOf, setLimitOf] = useState<string | null>(null);
   const d0 = today();
+  // NT-BH-088: ngân sách đã dùng theo chương trình (meta.cost = người xem được xem giá vốn; không thì không có số).
+  const limitsQ = useQuery({ queryKey: ['km', 'limits-all'], enabled: canKm, queryFn: () => api.getPage<{ items: LimitItem[] }>(`${M}/promo/limits/log`) });
+  const budgetOn = Boolean(limitsQ.data?.meta?.cost);
+  const budgetBy = useMemo(() => new Map((limitsQ.data?.data.items ?? []).filter((x) => x.budget).map((x) => [x.key, x.budget!])), [limitsQ.data]);
 
   const rows: Row[] = useMemo(() => {
     const params = new Map((cur.data?.items ?? []).map((p) => [p.policyKey, p.params ?? {}]));
@@ -115,9 +132,10 @@ export function KhuyenMaiPage() {
         branches: (shown.scope?.branchCodes ?? []).join(', ') || 'Mọi cửa hàng', from: pr.validFrom ?? shown.effectiveFrom ?? '', to: pr.validTo ?? last.effectiveTo ?? '',
         status: rowStatus({ live, last, params: pr }, d0),
         applied: p.versions.reduce((s, v) => s + (v.applied ?? 0), 0), note: noteOf(p.versions, shown.version), last, live,
+        ...(budgetBy.has(p.policyKey) ? { budgetPct: budgetBy.get(p.policyKey)!.pct, budgetLevel: budgetBy.get(p.policyKey)!.level } : {}),
       };
     }).sort((a, b) => b.from.localeCompare(a.from) || a.key.localeCompare(b.key));
-  }, [reg.data, cur.data, d0]);
+  }, [reg.data, cur.data, d0, budgetBy]);
 
   /** Nội dung bản mới nhất của một khuyến mại (đọc tại ngày áp của bản đó — bản sắp chạy chưa phủ hôm nay). */
   const loadParams = async (r: Row) => {
@@ -212,6 +230,8 @@ export function KhuyenMaiPage() {
           onClick={() => (tab === 'han-muc' ? setChooseKind(true) : void addNew())}>+ Thêm</button>}
         {tab === 'km' && writable && <button type="button" className="btn btn-sm" disabled={!pick || edit.isPending} title={pick ? '' : 'Chọn một khuyến mại ở bảng'} onClick={() => pick && edit.mutate(pick)}>Sửa</button>}
         {tab === 'km' && writable && <button type="button" className="btn btn-sm" disabled={!pick || copy.isPending} title={pick ? 'Thêm khuyến mại mới chép nội dung khuyến mại đang chọn (mã để trống)' : 'Chọn một khuyến mại ở bảng'} onClick={() => pick && copy.mutate(pick)}>Nhân bản</button>}
+        {tab === 'km' && <button type="button" className="btn btn-sm" disabled={!pick} title={pick ? 'Tối đa SL quà / SL hàng được giảm (tổng + từng cửa hàng), ngân sách — áp ngay, không duyệt lại, có nhật ký' : 'Chọn một khuyến mại ở bảng'}
+          onClick={() => pick && setLimitOf(pick.key)}>Hạn mức SL / ngân sách</button>}
         {tab === 'km' && writable && <button type="button" className="btn btn-sm" disabled={!pick || pick.status === 'stopped' || pick.status === 'ended'} title={!pick ? 'Chọn một khuyến mại ở bảng' : pick.status === 'stopped' || pick.status === 'ended' ? 'Khuyến mại đã ngừng / đã hết' : ''} onClick={() => setStopOf(pick)}>Ngừng</button>}
         <button type="button" className="btn btn-sm" title="Tính một giỏ hàng như máy bán — mọi chương trình đang chạy (cả có hạn mức), hoặc khuyến mại đang chọn; không ghi gì"
           onClick={() => setTrial(tab === 'km' && pick ? [pick.key] : [])}>Thử tính{tab === 'km' && pick ? ` ${pick.key}` : ' (mọi chương trình)'}</button>
@@ -223,7 +243,7 @@ export function KhuyenMaiPage() {
       {edit.error && <ErrorBox error={errorText(edit.error)} />}
       {copy.error && <ErrorBox error={errorText(copy.error)} />}
       {tab === 'km' && (
-        <DataGrid rows={rows} columns={cols} rowKey={(r) => r.key} storageKey="pos.khuyen-mai" onRowClick={setPick} onRowDoubleClick={(r) => writable && edit.mutate(r)}
+        <DataGrid rows={rows} columns={budgetOn ? [...cols, budgetCol] : cols} rowKey={(r) => r.key} storageKey="pos.khuyen-mai" onRowClick={setPick} onRowDoubleClick={(r) => writable && edit.mutate(r)}
           rowClassName={(r) => (r.key === pick?.key ? 'selected' : '')} emptyText="Chưa có khuyến mại — bấm Thêm" exportName="khuyen-mai" exportTitle="Khuyến mại" />
       )}
       {tab === 'nhap' && <DraftsTab today={d0} onMsg={setMsg} onEdit={(d) => {
@@ -235,6 +255,7 @@ export function KhuyenMaiPage() {
       }} />}
       {tab === 'kiem-soat' && <KiemSoatTab today={d0} />}
       {tab === 'bao-cao-km' && <PromoReportTab today={d0} />}
+      {tab === 'han-muc' && <HanMucCtkmList onOpen={setLimitOf} />}
       {tab === 'han-muc' && <HanMucList onOpen={(p) => setQuotaForm({ program: p, mode: p.mode })} />}
       {tab === 'bao-cao' && <HanMucReport today={d0} />}
       {tab === 'chi-phi-km' && <ChiPhiKmPage embedded />}
@@ -273,6 +294,11 @@ export function KhuyenMaiPage() {
         onDone={(m) => { setForm(null); setMsg(m); setTab('nhap'); void refresh(); }} />}
       {stopOf && <StopDialog row={stopOf} pending={stop.isPending} error={stop.error ? errorText(stop.error) : ''} onClose={() => setStopOf(null)} onStop={(from) => stop.mutate({ r: stopOf, from })} />}
       {trial && <TrialDialog keys={trial} onClose={() => setTrial(null)} />}
+      {limitOf && (
+        <Modal wide title={`Hạn mức số lượng / ngân sách — ${limitOf}`} onClose={() => setLimitOf(null)}>
+          <div style={{ gridColumn: '1 / -1' }}><HanMucSoLuong policyKey={limitOf} onSaved={setMsg} /></div>
+        </Modal>
+      )}
     </div>
   );
 }
