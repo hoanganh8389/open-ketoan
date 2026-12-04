@@ -36,7 +36,9 @@ import { sameTx, type ActionTx } from '@bizcity/platform/core/actions';
 
 export type AssetKind = 'fixed_asset' | 'tool' | 'prepaid';
 export const KIND_LABEL: Record<AssetKind, string> = { fixed_asset: 'Tài sản cố định', tool: 'Công cụ dụng cụ', prepaid: 'Chi phí trả trước' };
-export const EVENT_LABEL: Record<string, string> = { revaluation: 'Đánh giá lại', transfer: 'Điều chuyển', audit: 'Kiểm kê', increase: 'Hạch toán ghi tăng', decrease: 'Hạch toán ghi giảm / thanh lý' };
+export const EVENT_LABEL: Record<string, string> = { revaluation: 'Đánh giá lại', transfer: 'Điều chuyển', audit: 'Kiểm kê', increase: 'Hạch toán ghi tăng', decrease: 'Hạch toán ghi giảm / thanh lý', issue: 'Cấp phát', recall: 'Thu hồi' };
+// [2026-12-04 10:00 PM Nguyễn Văn Thủy] HD — tình trạng khi thu hồi (0206, tài liệu 40 B5) (đóng góp)
+export const RECALL_CONDITION: Record<string, string> = { good: 'Dùng tốt, tái sử dụng', repair: 'Hỏng, cần sửa chữa', dispose: 'Đề nghị thanh lý' };
 export const AUDIT_RESULT: Record<string, string> = { ok: 'Còn, đang dùng tốt', damaged: 'Hỏng, cần sửa chữa', unused: 'Không dùng đến', missing: 'Thiếu, không tìm thấy' };
 
 export interface CategoryInput {
@@ -54,7 +56,9 @@ export interface AssetInput {
   source?: { eventId: string; lineNo: number } | null; sku?: string | null;
 }
 export interface EventInput {
-  kind: 'revaluation' | 'transfer' | 'audit';
+  kind: 'revaluation' | 'transfer' | 'audit' | 'issue' | 'recall';
+  /** [2026-12-04 10:00 PM Nguyễn Văn Thủy] HD — cấp phát: người / bộ phận giữ, vị trí; thu hồi: tình trạng (đóng góp) */
+  employeeCode?: string | null; departmentCode?: string | null; location?: string | null; condition?: 'good' | 'repair' | 'dispose';
   date: string;
   docNo?: string;
   note?: string;
@@ -209,7 +213,7 @@ async function saveAllocations(trx: Db, assetId: string, rows: Awaited<ReturnTyp
 }
 
 interface AssetListRow extends CalcRow {
-  id: string; source_doc_no: string | null; sku: string | null; code: string; name: string; kind: string; category_code: string | null; category_name: string | null; branch_code: string; branch_name: string;
+  id: string; source_doc_no: string | null; sku: string | null; holder_employee_code: string | null; holder_department_code: string | null; holder_location: string | null; code: string; name: string; kind: string; category_code: string | null; category_name: string | null; branch_code: string; branch_name: string;
   unit: string; quantity: string; acquired_date: string | null; tax_monthly_amount: string | null;
   asset_account: string | null; depreciation_account: string; expense_account: string;
   cost_item_code: string | null; department_code: string | null; contract_code: string | null; tool_group_code: string | null; usage_purpose_code: string | null; specs: { name: string; value: string }[] | null; has_photo: boolean; note: string; posted: string; last_period: string | null; reval_acc: string; reval_cost: string;
@@ -281,7 +285,7 @@ export const assetService = {
       SELECT a.id, a.code, a.name, a.kind, c.code AS category_code, c.name AS category_name, b.code AS branch_code, b.name AS branch_name,
              a.unit, a.quantity, a.acquired_date::text, a.start_date::text, a.original_cost, a.depreciable_amount, a.useful_life_months, a.monthly_amount, a.tax_monthly_amount,
              a.opening_accumulated, a.opening_as_of::text, a.opening_remaining_months, a.asset_account, a.depreciation_account, a.expense_account,
-             a.cost_item_code, a.department_code, a.contract_code, a.tool_group_code, a.usage_purpose_code, a.specs, (a.photo IS NOT NULL) AS has_photo, a.status, a.disposed_date::text, a.note, a.source_doc_no, a.sku,
+             a.cost_item_code, a.department_code, a.contract_code, a.tool_group_code, a.usage_purpose_code, a.specs, (a.photo IS NOT NULL) AS has_photo, a.status, a.disposed_date::text, a.note, a.source_doc_no, a.sku, a.holder_employee_code, a.holder_department_code, a.holder_location,
              COALESCE((SELECT SUM(d.amount) FROM asset_depreciations d WHERE d.asset_id = a.id), 0) AS posted,
              (SELECT to_char(make_date(d.year, d.month, 1), 'YYYY-MM') FROM asset_depreciations d
                WHERE d.asset_id = a.id ORDER BY d.year DESC, d.month DESC LIMIT 1) AS last_period,
@@ -311,7 +315,7 @@ export const assetService = {
         openingAccumulated: toNumber(r.opening_accumulated), openingAsOf: r.opening_as_of, openingRemainingMonths: r.opening_remaining_months,
         assetAccount: r.asset_account, depreciationAccount: r.depreciation_account, expenseAccount: r.expense_account,
         costItemCode: r.cost_item_code, departmentCode: r.department_code, contractCode: r.contract_code, toolGroupCode: r.tool_group_code, usagePurposeCode: r.usage_purpose_code, specs: r.specs ?? [], hasPhoto: r.has_photo, status: r.status,
-        disposedDate: r.disposed_date, note: r.note, sourceDocNo: r.source_doc_no, sku: r.sku, accumulated: fromCents(toCents(accumulated)), remaining: fromCents(toCents(depreciable - accumulated)), lastPeriod: r.last_period,
+        disposedDate: r.disposed_date, note: r.note, sourceDocNo: r.source_doc_no, sku: r.sku, holderEmployeeCode: r.holder_employee_code, holderDepartmentCode: r.holder_department_code, holderLocation: r.holder_location, accumulated: fromCents(toCents(accumulated)), remaining: fromCents(toCents(depreciable - accumulated)), lastPeriod: r.last_period,
         allocations: allocs.filter((l) => l.asset_id === r.id).map((l) => ({ percent: toNumber(l.percent), branchCode: l.branch_code, expenseAccount: l.expense_account, costItemCode: l.cost_item_code, departmentCode: l.department_code, contractCode: l.contract_code })),
       };
     });
@@ -347,7 +351,9 @@ export const assetService = {
       if (!cur) throw Errors.notFound(`tài sản ${code}`);
       const b = await buildAssetRow(trx, auth.tenantId, { ...input, code }, await loadLookups(trx, auth.tenantId));
       if (b.problems.length) throw Errors.validation('Thẻ tài sản chưa đúng', b.problems);
-      await trx.updateTable('assets').set({ ...b.row, updated_at: new Date() }).where('id', '=', cur.id).execute();
+      // [2026-12-04 09:55 PM Nguyễn Văn Thủy] HD — sửa thẻ: đổi / bỏ mặt hàng (DM10) của thẻ; nguồn chứng từ không đổi (đóng góp)
+      const hang = input.sku === undefined ? {} : input.sku ? await nguonThe(trx, auth.tenantId, { ...input, source: null }) : { sku: null, item_id: null };
+      await trx.updateTable('assets').set({ ...b.row, ...hang, updated_at: new Date() }).where('id', '=', cur.id).execute();
       await saveAllocations(trx, cur.id, b.allocRows);
       await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'asset.update', objectType: 'asset', objectId: code, before: cur, after: input });
       return { code, warnings: b.warnings };
@@ -469,6 +475,22 @@ export const assetService = {
         const from = await trx.selectFrom('branches').select('code').where('id', '=', a.branch_id).executeTakeFirstOrThrow();
         payload = { fromBranchId: a.branch_id, fromBranchCode: from.code, toBranchId: to.id, toBranchCode: to.code };
         await trx.updateTable('assets').set({ branch_id: to.id, updated_at: new Date() }).where('id', '=', a.id).execute();
+      } else if (input.kind === 'issue' || input.kind === 'recall') {
+        // [2026-12-04 10:00 PM Nguyễn Văn Thủy] HD — cấp phát / thu hồi: đổi người giữ, không bút toán; theo thứ tự ngày (đóng góp)
+        const later = await trx.selectFrom('asset_events').select('id').where('asset_id', '=', a.id).where('kind', 'in', ['issue', 'recall']).where('event_date', '>', input.date).executeTakeFirst();
+        if (later) throw Errors.validation('Đã có lần cấp phát / thu hồi sau ngày này');
+        const truoc = { employeeCode: a.holder_employee_code, departmentCode: a.holder_department_code, location: a.holder_location };
+        if (input.kind === 'issue') {
+          if (!input.employeeCode && !input.departmentCode) throw Errors.validation('Cấp phát: chọn người giữ hoặc bộ phận giữ', { findings: [{ code: 'VALIDATION_ERROR', field: 'employeeCode', title: 'Chọn người giữ hoặc bộ phận' }] });
+          if (input.employeeCode) { const nv = await trx.selectFrom('dimensions').select('code').where('tenant_id', '=', auth.tenantId).where('kind', '=', 'employee').where('code', '=', input.employeeCode).executeTakeFirst(); if (!nv) throw Errors.validation(`Nhân viên ${input.employeeCode} không có trong danh mục`); }
+          const sau = { employeeCode: input.employeeCode || null, departmentCode: input.departmentCode || null, location: input.location || null };
+          payload = { from: truoc, to: sau };
+          await trx.updateTable('assets').set({ holder_employee_code: sau.employeeCode, holder_department_code: sau.departmentCode, holder_location: sau.location, updated_at: new Date() }).where('id', '=', a.id).execute();
+        } else {
+          if (!a.holder_employee_code && !a.holder_department_code) throw Errors.validation('Thẻ chưa cấp phát cho ai — không có gì để thu hồi');
+          payload = { from: truoc, condition: input.condition ?? 'good' };
+          await trx.updateTable('assets').set({ holder_employee_code: null, holder_department_code: null, holder_location: null, updated_at: new Date() }).where('id', '=', a.id).execute();
+        }
       } else {
         if (!input.result || !AUDIT_RESULT[input.result]) throw Errors.validation('Kiểm kê phải có kết quả');
         payload = { result: input.result, actualQuantity: input.actualQuantity ?? null, bookQuantity: toNumber(a.quantity) };
@@ -496,6 +518,12 @@ export const assetService = {
           if (d?.status === 'posted') throw Errors.conflict(`Lần điều chuyển đã hạch toán ở phiếu ${p.docNo}: huỷ phiếu trước rồi mới xoá`);
         }
         await trx.updateTable('assets').set({ branch_id: String(e.payload.fromBranchId), updated_at: new Date() }).where('id', '=', e.asset_id).execute();
+      }
+      if (e.kind === 'issue' || e.kind === 'recall') {
+        const later = await trx.selectFrom('asset_events').select('id').where('asset_id', '=', e.asset_id).where('kind', 'in', ['issue', 'recall']).where('event_date', '>=', String(e.event_date)).where('id', '<>', e.id).executeTakeFirst();
+        if (later) throw Errors.validation('Chỉ xoá được lần cấp phát / thu hồi gần nhất');
+        const f = (e.payload.from ?? {}) as { employeeCode?: string | null; departmentCode?: string | null; location?: string | null };
+        await trx.updateTable('assets').set({ holder_employee_code: f.employeeCode ?? null, holder_department_code: f.departmentCode ?? null, holder_location: f.location ?? null, updated_at: new Date() }).where('id', '=', e.asset_id).execute();
       }
       await trx.deleteFrom('asset_events').where('id', '=', e.id).execute();
       await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'asset.event.delete', objectType: 'asset_event', objectId: id, before: e });

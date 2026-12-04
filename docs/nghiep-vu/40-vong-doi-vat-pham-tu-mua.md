@@ -43,6 +43,9 @@ Tiến độ 04/12/2026 (local): **B1 xong** (ô Mục đích mua trên phiếu 
 **B3 xong** (loại hàng có mục đích mua mặc định ghi tăng CCDC / TSCĐ / chờ phân bổ: không nhóm hàng, mã tự đặt chữ số - . _; máy chủ chỉ áp luật mã khi có nhóm hàng).
 **B4 xong** (0205: thẻ nối dòng sổ chứng từ mua nguồn + mã hàng, chỉ mục duy nhất một dòng một thẻ; GET /assets/from-purchases = dòng Nợ 211 / 213 / 242 đã ghi sổ, đối ứng phải trả / tiền / tạm ứng, chưa có thẻ;
 màn CCDC / TSCĐ / chờ phân bổ nút "Lập từ chứng từ mua" → thẻ điền sẵn, không ghi sổ lại; MH22 "Ghi tăng" mở thẳng hộp này; test `ghi-tang-tu-chung-tu-mua`).
+Form thẻ (màn cũ, giữ nguyên) có ô **Mặt hàng** (DM10, mọi loại — cùng model có thể là hàng bán / CCDC / TSCĐ), lưu khi thêm và sửa.
+**B5 xong** (0206: người giữ — nhân viên, bộ phận, vị trí; sự kiện Cấp phát / Thu hồi (tình trạng) trên cơ chế sự kiện thẻ sẵn có, không bút toán, theo thứ tự ngày,
+xoá lần gần nhất trả người giữ trước; danh sách thẻ cột Người giữ, Chứng từ nguồn; test `the-nguoi-giu`). Thanh lý / ghi giảm, điều chuyển chi nhánh, kiểm kê: đã có từ trước.
 
 ## 4. Lộ trình lớn của kế toán (04/12/2026) — ngoài phạm vi tài liệu này
 

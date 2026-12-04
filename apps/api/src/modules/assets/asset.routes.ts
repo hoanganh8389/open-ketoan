@@ -120,7 +120,7 @@ export async function assetRoutes(app: FastifyInstance): Promise<void> {
 
   r.get('/api/v1/asset-events', {
     preHandler: requirePermission('catalog:read'),
-    schema: { tags, summary: 'Đánh giá lại, điều chuyển, kiểm kê', querystring: z.object({ kind: z.enum(['revaluation', 'transfer', 'audit']).optional(), assetCode: z.string().optional(), from: date.optional(), to: date.optional() }) },
+    schema: { tags, summary: 'Đánh giá lại, điều chuyển, kiểm kê', querystring: z.object({ kind: z.enum(['revaluation', 'transfer', 'audit', 'issue', 'recall']).optional(), assetCode: z.string().optional(), from: date.optional(), to: date.optional() }) },
     handler: async (req) => ok(await assetService.listEvents(authOf(req), req.query)),
   });
   r.get('/api/v1/assets/:code/photo', {
@@ -211,7 +211,8 @@ export const assetWriteActions: AnyActionDef[] = [
     id: 'core.asset.events', title: 'Thêm sự kiện tài sản (đánh giá lại, điều chuyển, kiểm kê)', tags,
     permission: 'catalog:write', effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
     input: (z.object({
-        kind: z.enum(['revaluation', 'transfer', 'audit']), date, docNo: z.string().optional(), note: z.string().optional(),
+        kind: z.enum(['revaluation', 'transfer', 'audit', 'issue', 'recall']), date, docNo: z.string().optional(), note: z.string().optional(),
+        employeeCode: z.string().trim().nullish(), departmentCode: z.string().trim().nullish(), location: z.string().trim().max(200).nullish(), condition: z.enum(['good', 'repair', 'dispose']).optional(),
         costDelta: z.coerce.number().optional(), depreciableDelta: z.coerce.number().nullish(), accumulatedDelta: z.coerce.number().optional(),
         remainingMonths: z.coerce.number().int().positive().nullish(), monthlyAmount: money.nullish(),
         toBranchCode: z.string().optional(), result: z.enum(['ok', 'damaged', 'unused', 'missing']).optional(), actualQuantity: z.coerce.number().nullish(),

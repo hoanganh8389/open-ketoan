@@ -1316,6 +1316,9 @@ export interface AssetsTable {
   source_doc_no: string | null;
   sku: string | null;
   item_id: string | null;
+  holder_employee_code: string | null;
+  holder_department_code: string | null;
+  holder_location: string | null;
   status: Generated<string>;
   disposed_date: ColumnType<string | null, string | null | undefined, string | null>;
   note: Generated<string>;
