@@ -294,7 +294,15 @@ export async function getInvoice(trx: Db, tenantId: string, id: string, docs: St
   const ncc = await trx.selectFrom('partners').select(['name', 'tax_code']).where('tenant_id', '=', tenantId).where('code', '=', inv.partnerCode).executeTakeFirst();
   const kiemTra = kiemTraHoaDon(inv, { ...(await nguCanhKiem(trx, tenantId)), ncc: ncc ? { name: ncc.name, taxCode: ncc.tax_code } : null });
   const chungTu = (await chungTuHachToan(trx, tenantId, [inv])).get(inv.id!) ?? [];
-  return { invoice: inv, receipts: recs.map((d) => ({ id: d.id, docNo: d.docNo, status: d.status, docDate: d.docDate, total: d.totals?.total ?? 0 })), reconcile, kiemTra, chungTu, phanLoai: phanLoaiHoaDon(inv, recs.length > 0) };
+  // [2026-12-05 03:30 AM Nguyễn Văn Thủy] MH22 — chứng từ chi phí lập từ hoá đơn HỌC theo NCC (US-PBCP-06: mọi dòng mang khoản mục + TTCP ngay khi nhập, cuối kỳ không gắn lại):
+  //   chứng từ nghiệp vụ khác gần nhất của cùng NCC có ghi số hoá đơn, không huỷ → TK Nợ, khoản mục, bộ phận của dòng đầu (đóng góp)
+  const lt = await sql<{ l: { debitAccount?: string; costItem?: string; department?: string } | null; doc_no: string }>`
+    SELECT e.payload->'lines'->0 AS l, e.doc_no FROM accounting_events e JOIN partners p ON p.id = e.partner_id
+     WHERE e.tenant_id = ${tenantId} AND p.code = ${inv.partnerCode} AND e.doc_type = 'manual' AND e.status <> 'cancelled' AND jsonb_path_exists(e.payload, '$.lines[*].invoiceNo')
+     ORDER BY e.doc_date DESC, e.id DESC LIMIT 1`.execute(trx);
+  const l0 = lt.rows[0]?.l;
+  const lanTruoc = l0?.debitAccount ? { docNo: lt.rows[0]!.doc_no, debitAccount: l0.debitAccount, costItem: l0.costItem || null, department: l0.department || null } : null;
+  return { lanTruoc, invoice: inv, receipts: recs.map((d) => ({ id: d.id, docNo: d.docNo, status: d.status, docDate: d.docDate, total: d.totals?.total ?? 0 })), reconcile, kiemTra, chungTu, phanLoai: phanLoaiHoaDon(inv, recs.length > 0) };
 }
 
 /* ------------------------------------------------------------------ ghi */

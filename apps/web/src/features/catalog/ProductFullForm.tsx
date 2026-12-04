@@ -6,7 +6,7 @@
  *   ĐVT & giá bán    đơn vị tính + tỉ lệ quy đổi (tỉ lệ 1 = đơn vị nhỏ nhất, chọn đơn vị bán chính) và giá theo từng đơn vị ở
  *                    bảng giá công ty + các bảng giá chi nhánh (thêm cột bảng giá cần khai; nút điền theo tỉ lệ)
  *   Trạng thái       hàng chính (chỉ bán theo giá công ty), sữa < 24 tháng, không được bán, BIT1, đang theo dõi
- *   Kế toán          thuế suất GTGT (tự đặt mã VAT ra / vào chuẩn; mã chi tiết gập lại), thuế TTĐB, nhóm hạch toán.
+ *   Kế toán          thuế suất GTGT (tự đặt mã VAT ra / vào chuẩn; mã chi tiết gập lại), thuế TTĐB (tài khoản theo ACC41, không khai trên mặt hàng).
  *                    Không chịu thuế (KCT) là một lựa chọn thuế suất — máy chủ suy cờ KCT từ mã VAT ra.
  * Lưu một lần: PUT /api/v1/catalog/products/:sku (đơn vị tính thay cả bộ; ô giá để trống = chưa khai giá).
  */
@@ -36,7 +36,7 @@ import { boKiemForm, ghiLoiForm } from '@/lib/kiemForm';
 import type { CatalogWarnAck } from '@ketoan/contracts';
 
 type ClassKind = 'brand' | 'industry' | 'group' | 'type';
-export interface ItemClassLite { code: string; name: string; parentCode: string | null; isActive: boolean; skuCode?: string }
+export interface ItemClassLite { code: string; name: string; parentCode: string | null; isActive: boolean; skuCode?: string; /** Loại hàng (0201): mặc định theo dõi lô cho mặt hàng mới. */ trackIdentifier?: boolean; nature?: string | null; purchasePurposeCode?: string | null }
 interface TaxCode { code: string; name: string; direction: string; isActive: boolean; rate?: number; isLegacy?: boolean; reportGroup: string }
 interface PriceList { code: string; name: string; isCompany: boolean; isActive: boolean; branchCodes: string[] }
 interface Unit { unit: string; ratio: number; isDefault: boolean; isPurchaseDefault?: boolean; weightKg: number | null; note: string }
@@ -44,7 +44,7 @@ interface Price { priceListCode: string; unit: string; price: number | null; isD
 interface FullProduct {
   sku: string; name: string; unit: string; note: string;
   groupCode: string | null; industryCode: string | null; brandCode: string | null; typeCode: string | null;
-  postingGroupCode: string | null; taxOutCode: string | null; taxInCode: string | null; exciseRate: number | null; isActive: boolean;
+  taxOutCode: string | null; taxInCode: string | null; exciseRate: number | null; isActive: boolean;
   barcode: string; imageUrl: string; description: string; weightKg: number | null; origin: string;
   isMain: boolean; isUnder24m: boolean; noSale: boolean; exportAdjust: boolean; isKct: boolean; trackIdentifier: boolean;
   /** Mã hàng cha (họ mã 1 cấp); null = không có. */
@@ -65,7 +65,7 @@ interface SkuPreview { sku: string; prefix: string; segments: { level: number; c
 
 const EMPTY: FullProduct = {
   sku: '', name: '', unit: '', note: '', groupCode: null, industryCode: null, brandCode: null, typeCode: null,
-  postingGroupCode: null, taxOutCode: null, taxInCode: null, exciseRate: null, isActive: true,
+  taxOutCode: null, taxInCode: null, exciseRate: null, isActive: true,
   barcode: '', imageUrl: '', description: '', weightKg: null, origin: '', shelfLife: null,
   isMain: false, isUnder24m: false, noSale: false, exportAdjust: false, isKct: false, trackIdentifier: false,
   units: [{ unit: '', ratio: 1, isDefault: true, weightKg: null, note: '' }], prices: [],
@@ -126,6 +126,22 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
   const [errMsg, setErrMsg] = useState('');
   const [taxDetail, setTaxDetail] = useState(false);
   const set = (p: Partial<FullProduct>) => setV((x) => ({ ...x, ...p }));
+  // [2026-12-04 Nguyễn Văn Thủy] HD — A5: loại hàng quyết định mục đích mua gợi ý; mặt hàng mới chọn loại → nhận mặc định theo dõi lô của loại (đóng góp)
+  const loaiHang = classes.type.filter((t) => t.isActive || t.code === v.typeCode);
+  // [2026-12-04 09:25 PM Nguyễn Văn Thủy] HD — B3 (tài liệu 40): loại hàng có mục đích mua mặc định là ghi tăng CCDC / TSCĐ / chờ phân bổ = vật phẩm quản lý theo thẻ,
+  // KHÔNG thuộc nhóm hàng, mã tự đặt (chữ, số, - . _); cùng một bảng mặt hàng (đóng góp)
+  const mdQ = useQuery({ queryKey: ['posting-purposes'], staleTime: 60_000, queryFn: () => api.get<{ code: string; followUp?: string }[]>('/api/v1/posting/purposes') });
+  const laNgoaiHH = (code: string | null) => {
+    const md = classes.type.find((x) => x.code === code)?.purchasePurposeCode;
+    return Boolean(md && ['tool', 'fixed_asset', 'prepaid'].includes(mdQ.data?.find((x) => x.code === md)?.followUp ?? ''));
+  };
+  const ngoaiHH = laNgoaiHH(v.typeCode);
+  const [loaiTuChon, setLoaiTuChon] = useState(false);
+  const chonLoai = (code: string | null) => {
+    const t = classes.type.find((x) => x.code === code);
+    set({ typeCode: code, ...(isNew && t ? { trackIdentifier: Boolean(t.trackIdentifier) } : {}), ...(isNew && laNgoaiHH(code) ? { groupCode: null, industryCode: null, brandCode: null } : {}) });
+  };
+  useEffect(() => { if (isNew && !v.typeCode && classes.type.some((t) => t.code === 'HANG-BAN')) chonLoai('HANG-BAN'); }, [classes.type.length]); // eslint-disable-line react-hooks/exhaustive-deps
   // [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng: tích ô Thời hạn sử dụng mới khai; chọn mốc tính (radio) (NSX / ngày nhập) rồi mới khai số + đơn vị; mốc / đơn vị tạm giữ khi chưa gõ số (đóng góp)
   const [batHsd, setBatHsd] = useState(false);
   const [mocTam, setMocTam] = useState<ShelfLife['basis']>('mfg');
@@ -167,7 +183,7 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
   const taxes = useQuery({ queryKey: ['tax-codes'], queryFn: () => api.get<TaxCode[]>('/api/v1/tax-codes'), staleTime: 60_000 }).data ?? [];
 
   // Mã mới chỉ gồm số (bỏ chữ cuối mã). Mã cũ có chữ vẫn sửa được, ô mã khoá.
-  const skuLetters = /[^0-9A-Z]/.test(v.sku); // [2026-11-12 Nguyễn Văn Thủy] mã gồm chữ số và chữ in hoa, không dấu cách / ký tự lạ (đóng góp)
+  const skuLetters = (ngoaiHH ? /[^0-9A-Z._-]/ : /[^0-9A-Z]/).test(v.sku); // [2026-11-12 Nguyễn Văn Thủy] mã gồm chữ số và chữ in hoa, không dấu cách / ký tự lạ (đóng góp)
   // Tên trùng: chỉ kiểm khi thêm mới / đổi tên — dữ liệu cũ đã trùng vẫn sửa được các ô khác (máy chủ kiểm y hệt).
   const norm = (s?: string) => (s ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
   const tenDai = v.name.trim().length > 50 && (isNew || norm(v.name) !== norm(loaded.data?.name));
@@ -207,7 +223,7 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
   // Tên mã biến thể = tên mã cha + chữ thêm vào mã; sửa tay rồi thì thôi không đổi theo.
   const tenBienThe = (code: string) => (parentData.data ? `${parentData.data.name} ${code.replace(parentData.data.sku, '')}`.trim() : '');
   const lockedGroup = isNew ? kind === 'variant' : Boolean(v.parentSku);
-  const skuBad = !isNew || !v.sku ? ''
+  const skuBad = !isNew || !v.sku || ngoaiHH ? ''
     // [2026-11-21 kiennt] NT-DM-018 — mã biến thể chỉ thêm ở cuối mã cha (bỏ chữ đầu) (đóng góp)
     : kind === 'variant' ? (v.parentSku && v.sku === v.parentSku ? 'Nhập mã cuối (chữ hoặc số, tối đa 2 ký tự).' : '')
     : /[A-Z]$/.test(v.sku) || (/^[A-Z]/.test(v.sku) && !/^[A-Z][0-9]{8}$/.test(v.sku)) ? 'Mã mới không được có chữ ở đầu hoặc cuối. Muốn tạo mã biến thể: bấm Đổi → Mã biến thể.' : '';
@@ -264,6 +280,9 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
       setSkuHint(r);
       const take = isNew && (force || skuAuto || !v.sku.trim());
       set({ ...(take ? { sku: r.sku } : {}), ...fromGroup(r) });
+      // Loại hàng tự suy theo nhóm (loại phổ biến của nhóm) khi người dùng chưa tự đổi loại.
+      const tl = (r as { typeCode?: string | null }).typeCode;
+      if (isNew && !loaiTuChon && tl && tl !== v.typeCode && !laNgoaiHH(tl)) chonLoai(tl);
       if (take) setSkuAuto(true);
     } catch (e) { setSkuErr(errorText(e)); clearOld(); }
   };
@@ -291,7 +310,7 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
   const viewAgain = useViewAgain();
   // Cổng danh mục (PHASE-024 S024-28): còn lỗi chặn → lưu NHÁP (chưa dùng được trên chứng từ); cảnh báo mềm → ghi lý do.
   const baseUnit = v.units.find((u) => Number(u.ratio) === 1 && u.unit.trim())?.unit.trim() ?? v.unit;
-  const why = useCatalogWhy('/api/v1/products/validate', { sku: v.sku.trim(), unit: baseUnit || null, postingGroupCode: v.postingGroupCode || null, taxOutCode: v.taxOutCode || null, barcode: v.barcode ?? '' }, Boolean(v.sku.trim()));
+  const why = useCatalogWhy('/api/v1/products/validate', { sku: v.sku.trim(), unit: baseUnit || null, taxOutCode: v.taxOutCode || null, barcode: v.barcode ?? '' }, Boolean(v.sku.trim()));
   const ack = useWarnAck(why.findings);
   const blockCount = why.findings.filter((f) => f.level === 'block').length;
   const save = useMutation({
@@ -351,7 +370,7 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
     if (k === 'info' && isNew && !kind) return 'Chọn tạo Mã mới hay Mã biến thể.';
     if (k === 'info' && kind === 'variant' && (!v.parentSku || parentErr)) return parentErr || 'Chọn mã cha.';
     if (k === 'info' && skuBad) return skuBad;
-    if (k === 'info') return !v.groupCode ? 'Chọn nhóm hàng (tới nhóm cấp 3).' : kind !== 'variant' && (depth.get(v.groupCode) ?? 0) < 3 ? 'Nhóm hàng phải chọn tới cấp 3 (nhóm sản phẩm).' : !v.sku.trim() ? 'Chưa có mã hàng (chọn nhóm là tự sinh).' : skuLetters ? 'Mã hàng chỉ gồm chữ số và chữ cái, không dấu cách.'
+    if (k === 'info') return ngoaiHH ? (!v.sku.trim() ? 'Chưa nhập mã.' : skuLetters ? 'Mã chỉ gồm chữ, số, dấu - . _' : !v.name.trim() ? 'Chưa nhập tên.' : '') : !v.groupCode ? 'Chọn nhóm hàng (tới nhóm cấp 3).' : kind !== 'variant' && (depth.get(v.groupCode) ?? 0) < 3 ? 'Nhóm hàng phải chọn tới cấp 3 (nhóm sản phẩm).' : !v.sku.trim() ? 'Chưa có mã hàng (chọn nhóm là tự sinh).' : skuLetters ? 'Mã hàng chỉ gồm chữ số và chữ cái, không dấu cách.'
       : !v.name.trim() ? 'Chưa nhập tên hàng.' : tenDai ? 'Tên hàng tối đa 50 ký tự.' : sameName ? `Tên hàng trùng với mã ${sameName.sku}.` : '';
     if (k === 'units') return !baseUnit ? 'Chưa khai đơn vị tính nhỏ nhất (vd Hộp, Lon, Cái).' : v.units.filter((u) => u.unit.trim()).length > 10 ? 'Tối đa 10 đơn vị tính.' : '';
     if (k === 'mua') return nccRows.some((r) => !r.partnerCode) ? 'Còn dòng chưa chọn nhà cung cấp (chọn hoặc bỏ dòng đó).' : '';
@@ -443,8 +462,13 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
       {tab === 'history' && !isNew && <LichSuMatHang sku={v.sku} />}
       {tab === 'info' && isNew && !kind && (
         <div className="full kieu-ma">
+          {/* [2026-12-05 02:00 AM Nguyễn Văn Thủy] DM10 — bỏ hàng chọn Loại hàng ở bước đầu: loại tự suy theo nhóm hàng; CCDC / tài sản khai ở thẻ CCDC / TSCĐ, mặt hàng khác loại đổi ở ô Loại hàng (đóng góp) */}
+          {ngoaiHH
+            ? <button type="button" onClick={() => setKind('new')}><b>Mã mới</b><span>Không thuộc nhóm hàng, mã tự đặt. Quản lý theo thẻ (cấp phát, thu hồi, thanh lý).</span></button>
+            : <>
           <button type="button" onClick={() => setKind('new')}><b>Mã mới</b><span>Mặt hàng chính: chọn nhóm hàng, mã tự sinh theo nhóm.</span></button>
           <button type="button" onClick={() => { setKind('variant'); set({ sku: '', groupCode: null }); }}><b>Mã biến thể</b><span>Đi theo một mã đã có: giữ nguyên mã cha, nhóm hàng theo mã cha.</span></button>
+            </>}
         </div>
       )}
       {tab === 'info' && (!isNew || kind) && (
@@ -458,23 +482,23 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
               {parentErr && <div className="alert alert-bad" style={{ marginTop: 6 }}>{parentErr}</div>}
             </Field>
           )}
-          {(kind !== 'variant' || v.groupCode) && <Field truong="groupCode" label={isNew ? 'Nhóm hàng (*)' : 'Nhóm hàng'} full tip={lockedGroup ? 'Theo mã cha, không đổi được' : 'Chọn nhóm là xong: mã hàng tự sinh theo nhóm'} hint={isNew && !v.groupCode ? 'Chọn nhóm hàng cấp 3 trước — mã hàng tự sinh theo nhóm, các ô khác hiện ra sau khi chọn' : undefined}>
+          {!ngoaiHH && (kind !== 'variant' || v.groupCode) && <Field truong="groupCode" label={isNew ? 'Nhóm hàng (*)' : 'Nhóm hàng'} full tip={lockedGroup ? 'Theo mã cha, không đổi được' : 'Chọn nhóm là xong: mã hàng tự sinh theo nhóm'} hint={isNew && !v.groupCode ? 'Chọn nhóm hàng cấp 3 trước — mã hàng tự sinh theo nhóm, các ô khác hiện ra sau khi chọn' : undefined}>
             {lockedGroup
               ? <div className="input" style={{ background: 'var(--surface-2, #f4f6f9)' }} title="Mã biến thể luôn cùng nhóm với mã cha">{v.groupCode ? groupPath(v.groupCode) : <span className="muted">Theo mã cha</span>}</div>
               : <ChonNhomCay classes={classes.group} value={v.groupCode} label={v.groupCode ? groupPath(v.groupCode) : ''} onChange={pickGroup} defaultOpen={isNew && !v.groupCode} />}
           </Field>}
           {/* [2026-11-12 Nguyễn Văn Thủy] thêm mới: chọn nhóm hàng trước, các ô khác hiện sau (đóng góp) */}
-          {(!isNew || v.groupCode) && <>
+          {(!isNew || v.groupCode || ngoaiHH) && <>
           {/* [2026-11-10 03:00 PM Nguyễn Văn Thủy] PHASE-026 — rà form mặt hàng (đóng góp): Nhóm → Mã → Tên lên đầu; thêm mới = mã cha toàn số, không chọn mã cha;
               tên không trùng (báo ngay); Biến thể không cho đổi sang Nội bộ khi đã có nhập xuất. */}
-          <Field truong="sku" label="Mã hàng (*)" hint={skuErr || (skuLetters ? 'Mã chỉ gồm chữ số và chữ cái, không dấu cách' : undefined)}>
+          <Field truong="sku" label="Mã hàng (*)" hint={skuErr || (skuLetters ? (ngoaiHH ? 'Mã chỉ gồm chữ, số, dấu - . _' : 'Mã chỉ gồm chữ số và chữ cái, không dấu cách') : ngoaiHH && isNew ? 'Mã tự đặt (chờ quy tắc mã CCDC / tài sản)' : undefined)}>
             <div className="row" style={{ gap: 4 }}>
-              {kind === 'variant' && isNew && v.parentSku ? <MaBienThe parent={v.parentSku} sku={v.sku} onChange={(x) => set({ sku: x, ...(!v.name.trim() || v.name === tenBienThe(v.sku) ? { name: tenBienThe(x) } : {}) })} /> : <input className="input mono" value={v.sku} placeholder={isNew ? (kind === 'variant' ? 'Mã cha + mã cuối' : 'Chọn nhóm hàng là tự sinh — gõ tay được') : ''} onChange={(e) => { set({ sku: e.target.value.trim().toUpperCase() }); setSkuAuto(false); }} style={{ flex: 1 }} />}
-              {isNew && kind === 'new' && <button type="button" className="btn btn-sm" onClick={() => void genSku(v.groupCode, true)} title="Lấy mã kế tiếp theo nhóm hàng đã chọn (thay mã đang có)">Sinh mã</button>}
+              {kind === 'variant' && isNew && v.parentSku ? <MaBienThe parent={v.parentSku} sku={v.sku} onChange={(x) => set({ sku: x, ...(!v.name.trim() || v.name === tenBienThe(v.sku) ? { name: tenBienThe(x) } : {}) })} /> : <input className="input mono" value={v.sku} placeholder={isNew ? (kind === 'variant' ? 'Mã cha + mã cuối' : (ngoaiHH ? 'Mã tự đặt, vd CCDC-MT-01' : 'Chọn nhóm hàng là tự sinh — gõ tay được')) : ''} onChange={(e) => { set({ sku: e.target.value.trim().toUpperCase() }); setSkuAuto(false); }} style={{ flex: 1 }} />}
+              {isNew && kind === 'new' && !ngoaiHH && <button type="button" className="btn btn-sm" onClick={() => void genSku(v.groupCode, true)} title="Lấy mã kế tiếp theo nhóm hàng đã chọn (thay mã đang có)">Sinh mã</button>}
               <button type="button" className="btn btn-sm btn-help" onClick={() => setHelp(true)} title="Quy tắc mã hàng, sản phẩm con, cách kiểm tra">?</button>
             </div>
             {skuBad && <div className="neg" style={{ fontSize: 12.5, marginTop: 4, fontWeight: 600 }}>{skuBad}</div>}
-            {isNew && kind === 'new' && !skuLetters && <MaHangGiaiThich sku={v.sku} hint={skuHint} auto={skuAuto} isNew={isNew} />}
+            {isNew && kind === 'new' && !skuLetters && !ngoaiHH && <MaHangGiaiThich sku={v.sku} hint={skuHint} auto={skuAuto} isNew={isNew} />}
           </Field>
           <Field truong="name" label="Tên hàng (*)" full tip="Không được trùng tên mặt hàng khác. Mã con: ghi phần phân biệt">
             <input className="input" value={v.name} maxLength={255} placeholder={kind === 'variant' && parentData.data ? `Mã cha: ${parentData.data.name}` : undefined} onChange={(e) => set({ name: e.target.value })} />
@@ -485,6 +509,13 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
           {/* [2026-11-12 Nguyễn Văn Thủy] bỏ khai báo cha – con (ô Mã hàng cha, nút Thêm sản phẩm con): phần mềm tự gom theo mã (0112) (đóng góp) */}
           {/* [2026-11-12 Nguyễn Văn Thủy] bỏ ô Biến thể và Gửi lên thuế: hệ thống tự suy theo mã, đuôi Z = không gửi thuế (0111) (đóng góp) */}
           {/* [2026-11-12 Nguyễn Văn Thủy] bỏ ô Loại hàng: đã có Nhóm hàng, bớt khai báo; giá trị cũ giữ nguyên (đóng góp) */}
+          {/* [2026-12-04 Nguyễn Văn Thủy] HD — A5: đưa lại ô Loại hàng — loại quyết định mục đích mua gợi ý (Danh mục Loại hàng DM20), không còn trùng vai Nhóm hàng (đóng góp) */}
+          <Field truong="typeCode" label="Loại hàng" tip="Tự suy theo nhóm hàng (loại phổ biến của nhóm); đổi khi khác — quyết định mục đích mua gợi ý (DM20)">
+            <select className="select input" value={v.typeCode ?? ''} onChange={(e) => { setLoaiTuChon(true); chonLoai(e.target.value || null); }}>
+              <option value="">(chưa chọn)</option>
+              {loaiHang.map((t) => <option key={t.code} value={t.code}>{t.name}</option>)}
+            </select>
+          </Field>
           <Field truong="barcode" label="Barcode" tip="Nhiều mã cách nhau dấu /"><input className="input mono" value={v.barcode} onChange={(e) => set({ barcode: e.target.value })} /></Field>
           {/* [2026-11-12 Nguyễn Văn Thủy] thẻ Thông tin tối giản: nhóm, mã, tên, barcode, xuất xứ, ảnh, mô tả; ngành / nhãn tự theo nhóm (đóng góp) */}
           {/* [2026-11-12 Nguyễn Văn Thủy] một ô Thuế suất GTGT (%) — đặt cặp mã thuế ra / vào chuẩn; bỏ thẻ Kế toán (đóng góp) */}

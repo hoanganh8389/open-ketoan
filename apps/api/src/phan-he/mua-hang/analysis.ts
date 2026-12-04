@@ -452,6 +452,12 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
   calc.lines.forEach((l, i) => { l.realUnitCost = withUnits.lines[i]?.realUnitCost ?? l.realUnitCost; });
   // Đúng quy trình mua hàng: khai mã + giá của NCC → đơn đặt (duyệt, giữ hạn mức) → phiếu nhập lập từ đơn.
   // Ngoại lệ được phép: phiếu nhập NGOÀI ĐƠN — bắt buộc ghi lý do để duyệt, đóng dấu lúc duyệt, kế toán rà soát riêng.
+  // [2026-12-04 09:02 PM Nguyễn Văn Thủy] HD — mục đích mua trên phiếu nhập: phải là mục đích mua vào đang dùng, có nhập kho (mục đích chi phí lập chứng từ chi phí) (tài liệu 40 B1) (đóng góp)
+  if (doc.purposeCode && GOODS.includes(doc.kind)) {
+    const md = await trx.selectFrom('stock_purposes').select(['name', 'direction', 'to_stock', 'is_active']).where('tenant_id', '=', tenantId).where('code', '=', doc.purposeCode).executeTakeFirst();
+    if (!md || md.direction !== 'purchase' || !md.is_active) orderChecks.push({ level: 'error', code: 'purpose_invalid', blocking: true, text: `Mục đích mua ${doc.purposeCode} không có hoặc đã ngừng dùng (Tài khoản ngầm định ACC41)` });
+    else if (!md.to_stock && doc.kind === 'receipt') orderChecks.push({ level: 'error', code: 'purpose_not_stock', blocking: true, text: `Mục đích "${md.name}" không nhập kho — lập chứng từ chi phí từ hoá đơn (MH22), không lập phiếu nhập` });
+  }
   if (isOutsideOrder(doc, refOrder)) {
     const reason = doc.outsideOrder?.reason?.trim();
     if (!reason) orderChecks.push({ level: 'error', code: 'po_none_reason', blocking: true, text: 'Phiếu nhập ngoài đơn (không theo đơn đặt nào): ghi "Lý do nhập ngoài đơn" mới duyệt được — đúng quy trình là lập đơn đặt, duyệt, rồi bấm "Lập phiếu nhập" ở đơn' });

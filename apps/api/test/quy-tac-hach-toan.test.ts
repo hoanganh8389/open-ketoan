@@ -5,6 +5,8 @@
  *   - Lý do trên chứng từ KHÔNG đổi tài khoản (không còn công tắc lý do).
  *   - Phiếu xuất kho có mục đích → Nợ TK của mục đích; không mục đích → thiếu chờ xử lý; mục đích sai chiều / không có → lỗi định khoản.
  *   - Xem thử: trả bút toán, không lưu chứng từ, không ghi sổ.
+ *   - [2026-12-04 Nguyễn Văn Thủy] Mục đích MUA VÀO (0201): gieo MUA-HH (vào kho, trống TK = theo loại kho), loại hàng chuẩn có mục đích gợi ý,
+ *     trống TK chỉ được khi vào kho, phạm vi riêng (không nhận 511), cờ chỉ giữ ở chiều mua vào, phiếu kho không dùng được mục đích mua vào (đóng góp)
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
@@ -60,11 +62,15 @@ describe('Quy tắc hạch toán', () => {
     expect((await call(ctx, 'PUT', '/api/v1/posting/scheme/accounts/revenue', { accountCode: '1111' })).status).toBe(400);
     expect((await call(ctx, 'PUT', '/api/v1/posting/scheme/accounts/revenue', { accountCode: '511' })).status).toBe(400);
     const posting = await db.selectFrom('accounts').select('code').where('tenant_id', '=', tenantId).where('is_posting', '=', true).where('code', 'like', '511%').orderBy('code').execute();
-    const target = posting.find((a) => a.code !== (posting[0]?.code))?.code ?? posting[0]!.code;
+    // R-POST-8: bút toán ghi TRƯỚC khi đổi giữ nguyên tài khoản cũ
+    expect((await sale('BH-QT0')).status).toBe(200);
+    const cu = (await lines('BH-QT0')).find((l) => l.credit === 100000)?.acc;
+    const target = posting.find((a) => a.code !== cu)?.code ?? posting[0]!.code;
     const r = await call(ctx, 'PUT', '/api/v1/posting/scheme/accounts/revenue', { accountCode: target });
     expect(r.status, JSON.stringify(r.body)).toBe(200);
     expect((await sale('BH-QT1')).status).toBe(200);
     expect((await lines('BH-QT1')).find((l) => l.credit === 100000)?.acc).toBe(target);
+    expect((await lines('BH-QT0')).find((l) => l.credit === 100000)?.acc).toBe(cu);
   });
 
   it('PUT /posting/defaults cũng chặn tài khoản ngoài phạm vi', async () => {
@@ -136,5 +142,33 @@ describe('Quy tắc hạch toán', () => {
     const after = Number((await sql<{ n: string }>`SELECT count(*) AS n FROM ledger_entries WHERE tenant_id = ${tenantId}`.execute(db)).rows[0]!.n);
     expect(after).toBe(before);
     expect(await db.selectFrom('accounting_events').select('id').where('tenant_id', '=', tenantId).where('doc_key', 'like', 'xem-thu%').executeTakeFirst()).toBeUndefined();
+  });
+  it('mục đích mua vào: gieo MUA-HH vào kho (TK theo loại kho), loại hàng chuẩn có mục đích gợi ý, kiểm TK + cờ, phiếu kho không dùng được', async () => {
+    const s = (await call(ctx, 'GET', '/api/v1/posting/scheme')).body.data as { sources: { purposes: { code: string; direction: string; accountCode: string | null; toStock: boolean; requireItem: boolean; status: string }[] }; purchaseRange: string[] };
+    const hh = s.sources.purposes.find((p) => p.code === 'MUA-HH')!;
+    expect(hh).toMatchObject({ direction: 'purchase', accountCode: null, toStock: true, requireItem: true, status: 'fallback' });
+    expect(s.purchaseRange).toEqual(expect.arrayContaining(['15', '211', '242', '641', '642']));
+    const types = await db.selectFrom('item_classes').select(['code', 'nature', 'purchase_purpose_code']).where('tenant_id', '=', tenantId).where('kind', '=', 'type').execute();
+    for (const t of types.filter((x) => ['HANG-BAN', 'CCDC', 'TAI-SAN', 'DICH-VU'].includes(x.code))) expect(t.nature, t.code).not.toBeNull();
+    expect(types.find((t) => t.code === 'DICH-VU')?.nature ?? 'service').toBe('service');
+
+    // Trống TK: chỉ được khi mua vào có vào kho
+    expect((await call(ctx, 'PUT', '/api/v1/posting/purposes/MUA-THU', { name: 'Thử mua', direction: 'purchase', accountCode: null, toStock: false })).status).toBe(400);
+    expect((await call(ctx, 'PUT', '/api/v1/posting/purposes/MUA-THU', { name: 'Thử mua', direction: 'purchase', accountCode: null, toStock: true, requireItem: true })).status).toBe(200);
+    expect((await call(ctx, 'PUT', '/api/v1/posting/purposes/XUAT-THU', { name: 'Thử xuất', direction: 'decrease', accountCode: null })).status).toBe(400);
+    // Phạm vi mua vào: không nhận doanh thu 511
+    const rev = await db.selectFrom('accounts').select('code').where('tenant_id', '=', tenantId).where('is_posting', '=', true).where('code', 'like', '511%').executeTakeFirst();
+    if (rev) expect((await call(ctx, 'PUT', '/api/v1/posting/purposes/MUA-THU', { name: 'Thử mua', direction: 'purchase', accountCode: rev.code })).status).toBe(400);
+    // Cờ mua vào chỉ giữ ở chiều mua vào
+    const acc642 = await db.selectFrom('accounts').select('code').where('tenant_id', '=', tenantId).where('is_posting', '=', true).where('is_active', '=', true).where('code', 'like', '642%').executeTakeFirst();
+    if (acc642) {
+      expect((await call(ctx, 'PUT', '/api/v1/posting/purposes/XUAT-THU', { name: 'Thử xuất', direction: 'decrease', accountCode: acc642.code, toStock: true, requireCost: true })).status).toBe(200);
+      const row = await db.selectFrom('stock_purposes').selectAll().where('tenant_id', '=', tenantId).where('code', '=', 'XUAT-THU').executeTakeFirstOrThrow();
+      expect(row).toMatchObject({ to_stock: false, require_cost: false, follow_up: 'none' });
+    }
+    // Phiếu kho chọn mục đích mua vào → thiếu định khoản (không ghi sổ)
+    const r = await stockOut('PX-MUA-VAO', 'MUA-HH');
+    expect(r.status).toBeLessThan(500);
+    expect(await lines('PX-MUA-VAO')).toEqual([]);
   });
 });

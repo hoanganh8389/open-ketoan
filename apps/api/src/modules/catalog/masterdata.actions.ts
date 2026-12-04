@@ -58,16 +58,12 @@ const productInput = z.object({
 const productOutput = z.object({ sku: z.string(), itemId: z.string() });
 async function upsertProduct(ctx: { data: { tx: Db }; tenant: { id: string }; legacyAuth: AuthContext }, i: z.infer<typeof productInput>) {
     const tx = ctx.data.tx;
-    if (i.postingGroupCode) {
-      const g = await tx.selectFrom('product_posting_groups').select('code').where('tenant_id', '=', ctx.tenant.id).where('code', '=', i.postingGroupCode).executeTakeFirst();
-      if (!g) throw Errors.validation(`Nhóm hạch toán chưa có: ${i.postingGroupCode}`);
-    }
+    // [2026-12-04 11:40 AM Nguyễn Văn Thủy] DM10 — bỏ nhóm hạch toán: cột / trường cũ nhận nhưng bỏ qua, không kiểm, không ghi (đóng góp)
     await tx.insertInto('products')
-      .values({ tenant_id: ctx.tenant.id, sku: i.sku, name: i.name, unit: i.unit, posting_group_code: i.postingGroupCode ?? null, source_system: 'api' })
+      .values({ tenant_id: ctx.tenant.id, sku: i.sku, name: i.name, unit: i.unit, source_system: 'api' })
       .onConflict((oc) => oc.columns(['tenant_id', 'sku']).doUpdateSet({
         name: sql<string>`COALESCE(NULLIF(excluded.name, ''), products.name)`,
         unit: sql<string>`COALESCE(NULLIF(excluded.unit, ''), products.unit)`,
-        posting_group_code: sql<string>`COALESCE(excluded.posting_group_code, products.posting_group_code)`,
         updated_at: new Date(),
       }))
       .execute();

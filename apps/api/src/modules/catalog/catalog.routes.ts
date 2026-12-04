@@ -24,7 +24,8 @@
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { db } from '../../db/client.js';
+import { db, type Db } from '../../db/client.js';
+import { sql } from 'kysely';
 import { authOf, requirePermission } from '../../core/auth.js';
 import { ok, queryBool } from '../../core/http.js';
 import { mountActions, defineAction, type AnyActionDef, sameTx } from '../../core/actions.js';
@@ -96,7 +97,11 @@ export async function catalogRoutes(app: FastifyInstance): Promise<void> {
   r.get('/api/v1/catalog/next-sku', {
     preHandler: requirePermission('catalog:read'),
     schema: { tags, summary: 'Mã hàng kế tiếp theo nhóm hàng', querystring: z.object({ groupCode: code.min(1) }) },
-    handler: async (req) => ok({ ...(await db.transaction().execute((trx) => nextSku(trx, authOf(req).tenantId, req.query.groupCode))), rule: SKU_RULE }),
+    // [2026-12-05 02:00 AM Nguyễn Văn Thủy] DM10 — loại hàng TỰ SUY theo nhóm: loại phổ biến nhất của các mặt hàng cùng nhóm (người dùng không phải chọn loại khi thêm) (đóng góp)
+    handler: async (req) => {
+      const tenantId = authOf(req).tenantId;
+      return ok({ ...(await db.transaction().execute((trx) => nextSku(trx, tenantId, req.query.groupCode))), rule: SKU_RULE, typeCode: await loaiTheoNhom(db, tenantId, req.query.groupCode) });
+    },
   });
 
   // [2026-11-10 03:00 PM Nguyễn Văn Thủy] PHASE-026 — tên mặt hàng không trùng: form báo ngay khi gõ (đóng góp)
@@ -142,6 +147,21 @@ export async function catalogRoutes(app: FastifyInstance): Promise<void> {
 
 // [2026-11-03 04:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 3 (SC-ACT-1): route ghi qua defineAction — quyền, kiểm input, idempotency, giao dịch, bằng chứng do runtime; đường dẫn / thân yêu cầu / mã 201 như cũ.
 // Mã cũ trong handler chạy trong giao dịch của action (sameTx); service tự mở giao dịch có bản *In.
+// [2026-12-05 02:30 AM Nguyễn Văn Thủy] DM10 — loại hàng tự suy theo cây nhóm: đi từ nhóm lên nhóm cha, cấp gần nhất có mặt hàng đã mang loại (tính cả nhóm con của cấp đó)
+//   → loại phổ biến nhất; không cấp nào có → trống (form để mặc định Hàng bán) (đóng góp)
+async function loaiTheoNhom(q: Db, tenantId: string, groupCode: string): Promise<string | null> {
+  const r = await sql<{ type_code: string }>`
+    WITH RECURSIVE len AS (
+      SELECT code, parent_code, 0 AS cap FROM item_classes WHERE tenant_id = ${tenantId} AND kind = 'group' AND code = ${groupCode}
+      UNION ALL SELECT c.code, c.parent_code, len.cap + 1 FROM item_classes c JOIN len ON c.code = len.parent_code WHERE c.tenant_id = ${tenantId} AND c.kind = 'group' AND len.cap < 10),
+    xuong AS (
+      SELECT len.code AS goc, len.cap, len.code FROM len
+      UNION ALL SELECT x.goc, x.cap, c.code FROM item_classes c JOIN xuong x ON c.parent_code = x.code WHERE c.tenant_id = ${tenantId} AND c.kind = 'group')
+    SELECT p.type_code FROM xuong x JOIN products p ON p.tenant_id = ${tenantId} AND p.group_code = x.code AND p.type_code IS NOT NULL
+    GROUP BY x.cap, p.type_code ORDER BY x.cap, count(*) DESC LIMIT 1`.execute(q);
+  return r.rows[0]?.type_code ?? null;
+}
+
 const anyOut = z.custom<object | null>((v) => typeof v === 'object');
 
 export const catalogWriteActions: AnyActionDef[] = [
@@ -235,7 +255,7 @@ export const catalogMoreWriteActions: AnyActionDef[] = [
       const pick = (f: CatalogFinding) => ({ code: f.code, level: f.level, title: f.title, ...(f.field ? { field: f.field } : {}) });
       // Lượt bị từ chối: bộ xử lý lỗi chung ghi (mọi danh mục); ở đây ghi lượt đạt / lưu nháp.
       const product = (await saveProduct(trx, auth.tenantId, auth.actor, input.sku, reqBody, { isNew: input.new, checkName: true, by: auth.actorName }))!;
-      const findings = await itemHints(trx, auth.tenantId, { sku: input.sku, unit: product.unit, postingGroupCode: product.postingGroupCode, taxOutCode: product.taxOutCode ?? null, barcode: product.barcode ?? '' });
+      const findings = await itemHints(trx, auth.tenantId, { sku: input.sku, unit: product.unit, taxOutCode: product.taxOutCode ?? null, barcode: product.barcode ?? '' });
       await ghiKiem(auth.tenantId, { entity: 'catalog/products', key: input.sku, action: input.new ? 'create' : 'update', ok: true, draft: Boolean(product.isDraft), failed: findings.map(pick), user: auth.actorName ?? auth.actor, requestId: ctx.requestId });
       await recordWarnAck(trx, auth, 'product', input.sku, findings, warnAck);
       Object.assign(ctx.meta, { gate: 'A', findings, ...(product.isDraft ? { held: { kind: 'draft', id: input.sku } } : {}) });

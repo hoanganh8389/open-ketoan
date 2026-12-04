@@ -592,6 +592,36 @@ export interface SupplierItemAliasesTable {
   updated_at: TimestampDefault;
 }
 
+// [2026-12-04 07:40 PM Nguyễn Văn Thủy] HD — hàng NCC chưa ghép mã: định danh tạm, không có dòng DM10 (0204, docs/nghiep-vu/39) (đóng góp)
+export interface SupplierItemsTable {
+  id: Generated<string>;
+  tenant_id: string;
+  partner_code: string;
+  match_key: string;
+  ncc_sku: Generated<string>;
+  ncc_name: Generated<string>;
+  ncc_unit: Generated<string>;
+  code: string;
+  item_id: string;
+  status: Generated<'cho_ghep' | 'cho_duyet' | 'da_ghep'>;
+  target_sku: string | null;
+  target_unit: string | null;
+  ratio: string | null;
+  mapped_by: string | null;
+  mapped_at: Date | null;
+  // [2026-12-04 10:45 PM Nguyễn Văn Thủy] HD — phiếu ghép mã (0207) (đóng góp)
+  proposed_sku: string | null;
+  proposed_unit: string | null;
+  proposed_ratio: string | null;
+  proposed_by: string | null;
+  proposed_at: Date | null;
+  note: Generated<string>;
+  reclass_docs: Generated<unknown>;
+  created_by: Generated<string>;
+  created_at: TimestampDefault;
+  updated_at: TimestampDefault;
+}
+
 export interface SupplierProductsTable {
   id: Generated<string>;
   tenant_id: string;
@@ -777,6 +807,14 @@ export interface ItemClassesTable {
   full_name: Generated<string>;
   /** Ghi chú (0119). */
   note: Generated<string>;
+  /** Loại hàng: goods | service (0201). */
+  nature: string | null;
+  /** Loại hàng: mặt hàng mới mặc định theo dõi mã định danh (0201). */
+  track_identifier: Generated<boolean>;
+  /** Loại hàng: mục đích mua vào gợi ý (0201). */
+  purchase_purpose_code: string | null;
+  /** Loại hàng: mục đích xuất gợi ý (0201). */
+  issue_purpose_code: string | null;
 }
 
 /** Lịch sử thêm / sửa nhóm hàng (0116). */
@@ -812,13 +850,22 @@ export interface StockPurposesTable {
   tenant_id: string;
   code: string;
   name: string;
-  /** increase | decrease | both */
+  /** increase | decrease | both | purchase (mua vào, 0201) */
   direction: Generated<string>;
-  account_code: string;
+  /** Trống chỉ khi mua vào có vào kho = tài khoản kho theo loại kho (0201). */
+  account_code: string | null;
   is_active: Generated<boolean>;
   sort_order: Generated<number>;
   updated_by: Generated<string>;
   updated_at: TimestampDefault;
+  /** Mua vào có nhập kho (0201). */
+  to_stock: Generated<boolean>;
+  /** none | tool | fixed_asset | prepaid — bước sau khi ghi sổ mua (0201). */
+  follow_up: Generated<string>;
+  /** Dòng mua phải có mã hàng (0201). */
+  require_item: Generated<boolean>;
+  /** Dòng mua phải chọn khoản mục chi phí (0201). */
+  require_cost: Generated<boolean>;
 }
 
 
@@ -1271,6 +1318,15 @@ export interface AssetsTable {
   depreciable_amount: ColumnType<string | null, number | string | null | undefined, number | string | null>;
   tax_monthly_amount: ColumnType<string | null, number | string | null | undefined, number | string | null>;
   opening_remaining_months: ColumnType<number | null, number | null | undefined, number | null>;
+  // [2026-12-04 09:35 PM Nguyễn Văn Thủy] HD — thẻ nối chứng từ mua nguồn + mặt hàng (0205) (đóng góp)
+  source_event_id: string | null;
+  source_line_no: number | null;
+  source_doc_no: string | null;
+  sku: string | null;
+  item_id: string | null;
+  holder_employee_code: string | null;
+  holder_department_code: string | null;
+  holder_location: string | null;
   status: Generated<string>;
   disposed_date: ColumnType<string | null, string | null | undefined, string | null>;
   note: Generated<string>;
@@ -1922,6 +1978,7 @@ export interface KetoanLegacyTables {
   supplier_invoices: SupplierInvoicesTable;
   supplier_invoice_lines: SupplierInvoiceLinesTable;
   supplier_item_aliases: SupplierItemAliasesTable;
+  supplier_items: SupplierItemsTable;
   stock_levels: StockLevelsTable;
   stock_sku_settings: StockSkuSettingsTable;
   print_template_settings: PrintTemplateSettingsTable;

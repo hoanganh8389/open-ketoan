@@ -24,8 +24,10 @@ import { ok } from '../../core/http.js';
 import { db } from '../../db/client.js';
 import { Errors } from '../../core/errors.js';
 import { writeAudit } from '../../core/audit.js';
-import { assetService } from './asset.service.js';
-import { defineAction, mountActions, type AnyActionDef } from '@bizcity/platform/core/actions';
+import { assetService, ungVienGhiTang } from './asset.service.js';
+import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/platform/core/actions';
+import { voucherLineSchema } from '@ketoan/contracts';
+import { voucherService } from '../../kernel/public.js';
 
 const tags = ['Tài sản cố định, công cụ dụng cụ'];
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
@@ -75,6 +77,9 @@ const assetSchema = z.object({
   /** Thông số kỹ thuật; không gửi = giữ nguyên. */
   specs: z.array(z.object({ name: z.string().trim().min(1).max(100), value: z.string().trim().max(500) })).max(40).optional(),
   usagePurposeCode: optText,
+  // [2026-12-04 09:35 PM Nguyễn Văn Thủy] HD — ghi tăng từ chứng từ mua (0205) (đóng góp)
+  source: z.object({ eventId: z.string().regex(/^\d+$/), lineNo: z.coerce.number().int().nonnegative() }).nullish(),
+  sku: optText,
   allocations: z.array(allocationSchema).optional(),
   openingAccumulated: money.optional(),
   openingAsOf: date.nullish(),
@@ -102,6 +107,13 @@ export async function assetRoutes(app: FastifyInstance): Promise<void> {
     handler: async (req) => ok(await assetService.listCategories(authOf(req))),
   });
 
+  // [2026-12-04 09:35 PM Nguyễn Văn Thủy] HD — dòng chứng từ mua chờ ghi tăng thẻ (tài liệu 40 B4) (đóng góp)
+  r.get('/api/v1/assets/from-purchases', {
+    preHandler: requirePermission('catalog:read'),
+    schema: { tags, summary: 'Dòng chứng từ mua đã ghi sổ Nợ 211 / 213 / 242 chưa có thẻ — ghi tăng từ chứng từ', querystring: z.object({ kind }) },
+    handler: async (req) => ok(await ungVienGhiTang(db, authOf(req).tenantId, req.query.kind)),
+  });
+
   r.get('/api/v1/assets', {
     preHandler: requirePermission('catalog:read'),
     schema: { tags, summary: 'Thẻ tài sản', querystring: z.object({ kind: kind.optional(), search: z.string().optional(), code: z.string().optional() }) },
@@ -110,7 +122,7 @@ export async function assetRoutes(app: FastifyInstance): Promise<void> {
 
   r.get('/api/v1/asset-events', {
     preHandler: requirePermission('catalog:read'),
-    schema: { tags, summary: 'Đánh giá lại, điều chuyển, kiểm kê', querystring: z.object({ kind: z.enum(['revaluation', 'transfer', 'audit']).optional(), assetCode: z.string().optional(), from: date.optional(), to: date.optional() }) },
+    schema: { tags, summary: 'Đánh giá lại, điều chuyển, kiểm kê', querystring: z.object({ kind: z.enum(['revaluation', 'transfer', 'audit', 'issue', 'recall']).optional(), assetCode: z.string().optional(), from: date.optional(), to: date.optional() }) },
     handler: async (req) => ok(await assetService.listEvents(authOf(req), req.query)),
   });
   r.get('/api/v1/assets/:code/photo', {
@@ -164,11 +176,29 @@ export const assetWriteActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'core.asset.create', title: 'Thêm thẻ tài sản', tags,
-    permission: 'catalog:write', effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
-    input: assetSchema, output: anyOut,
+    // [2026-12-05 12:30 AM Nguyễn Văn Thủy] MH22 — thẻ lập từ hoá đơn đầu vào: kèm `ghiTang` thì cùng một lần Ghi lập chứng từ ghi tăng (Nợ TK thẻ, 1331 / Có phải trả, mang số hoá đơn)
+    //   rồi thẻ trỏ về dòng đầu của chứng từ đó (nguồn), ghi lịch sử ghi tăng — không phải lập thẻ rồi mới hạch toán (US-PBCP-08a) (đóng góp)
+    permission: 'catalog:write', effect: 'write', sideEffects: ['masterdata', 'documents', 'ledger'], idempotency: 'natural',
+    input: assetSchema.extend({ ghiTang: z.object({ docDate: date, description: z.string().trim().min(1).max(1000), partnerCode: z.string().trim().max(64).optional(), lines: z.array(voucherLineSchema).min(1).max(50) }).nullish() }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/assets', status: 201 }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'asset' },
-    handler: (ctx, input) => assetService.createIn(ctx.data.tx, ctx.legacyAuth, input),
+    handler: (ctx, { ghiTang, ...input }) => sameTx(ctx.data.tx, async (trx) => {
+      const auth = ctx.legacyAuth;
+      if (!ghiTang) return assetService.createIn(trx, auth, input);
+      if (ghiTang.lines[0]?.debitAccount !== (input.kind === 'fixed_asset' ? input.assetAccount : input.depreciationAccount)) throw Errors.validation('Dòng đầu chứng từ ghi tăng phải Nợ đúng TK của thẻ (TK nguyên giá / TK chờ phân bổ)');
+      const created = await voucherService.createIn(trx, auth, {
+        docType: 'manual', branchCode: input.branchCode, docDate: ghiTang.docDate, description: ghiTang.description, counterparty: '', reference: `Tài sản ${input.code}`,
+        partnerCode: ghiTang.partnerCode, lines: ghiTang.lines,
+      } as Parameters<typeof voucherService.createIn>[2]);
+      const kq = await assetService.createIn(trx, auth, { ...input, source: { eventId: String(created.id), lineNo: 1 } });
+      const a = await trx.selectFrom('assets').select('id').where('tenant_id', '=', auth.tenantId).where('code', '=', kq.code).executeTakeFirstOrThrow();
+      const total = ghiTang.lines.reduce((s, l) => s + l.amount + (l.taxAmount ?? 0), 0);
+      await trx.insertInto('asset_events').values({
+        tenant_id: auth.tenantId, asset_id: a.id, kind: 'increase', event_date: ghiTang.docDate, doc_no: created.docNo,
+        payload: JSON.stringify({ docKey: created.docKey, eventId: created.id, total }), note: ghiTang.description, created_by: auth.actorName,
+      }).execute();
+      return { ...kq, docNo: created.docNo };
+    }),
   }),
   defineAction({
     id: 'core.asset.upsert', title: 'Sửa thẻ tài sản (cả ghi giảm, tạm ngừng)', tags,
@@ -201,7 +231,8 @@ export const assetWriteActions: AnyActionDef[] = [
     id: 'core.asset.events', title: 'Thêm sự kiện tài sản (đánh giá lại, điều chuyển, kiểm kê)', tags,
     permission: 'catalog:write', effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
     input: (z.object({
-        kind: z.enum(['revaluation', 'transfer', 'audit']), date, docNo: z.string().optional(), note: z.string().optional(),
+        kind: z.enum(['revaluation', 'transfer', 'audit', 'issue', 'recall']), date, docNo: z.string().optional(), note: z.string().optional(),
+        employeeCode: z.string().trim().nullish(), departmentCode: z.string().trim().nullish(), location: z.string().trim().max(200).nullish(), condition: z.enum(['good', 'repair', 'dispose']).optional(),
         costDelta: z.coerce.number().optional(), depreciableDelta: z.coerce.number().nullish(), accumulatedDelta: z.coerce.number().optional(),
         remainingMonths: z.coerce.number().int().positive().nullish(), monthlyAmount: money.nullish(),
         toBranchCode: z.string().optional(), result: z.enum(['ok', 'damaged', 'unused', 'missing']).optional(), actualQuantity: z.coerce.number().nullish(),

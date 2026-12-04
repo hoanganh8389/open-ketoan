@@ -86,7 +86,7 @@ export function TuyChonLapChungTuHop({ onClose, onDone, nutDongY = 'Đồng ý' 
     try { const kq = f ? await invoiceApi.luuTuyChon(v) : v; await qc.invalidateQueries({ queryKey: ['mua-hang', 'invoice-posting-options'] }); if (onDone) onDone(kq); else onClose(); } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
   };
   return (
-    <Modal title="Tuỳ chọn lập chứng từ" onClose={onClose} footer={<>
+    <Modal small title="Tuỳ chọn lập chứng từ" onClose={onClose} footer={<>
       <button className="btn btn-primary" disabled={busy || q.isLoading} onClick={() => void luu()}>{busy ? 'Đang lưu…' : nutDongY}</button>
       <button className="btn" onClick={onClose}>Huỷ</button>
     </>}>
@@ -98,18 +98,11 @@ export function TuyChonLapChungTuHop({ onClose, onDone, nutDongY = 'Đồng ý' 
           <section><h4 title="Mua hàng: gộp các dòng cùng mã, giá, thuế. Mua dịch vụ: gộp theo thuế suất">Cộng gộp mặt hàng trên một hoá đơn</h4><div className="tc-hang">{r('gopDong', 'tung_dong', 'Hạch toán từng dòng chi tiết')}{r('gopDong', 'tong', 'Hạch toán tổng tiền hàng')}</div></section>
           <section><h4>Lập hàng loạt</h4><div className="tc-hang">{r('gopHoaDon', 'tach', 'Mỗi hoá đơn thành 1 chứng từ')}{r('gopHoaDon', 'gop', 'Gộp các hoá đơn vào 1 chứng từ')}</div></section>
           <section><h4>Tiền thuế GTGT</h4><div className="tc-hang">{r('thue', 'khau_tru', 'Vào số thuế được khấu trừ')}{r('thue', 'vao_chi_phi', 'Vào chi phí, giá trị hàng nhập kho')}</div></section>
-          <section><h4>Phương thức thanh toán</h4><div className="tc-hang">{r('thanhToan', 'chua', 'Chưa thanh toán')}{r('thanhToan', 'tien_mat', 'Tiền mặt (phiếu chi)')}{r('thanhToan', 'chuyen_khoan', 'Chuyển khoản (uỷ nhiệm chi)')}</div></section>
-          <section><h4>Tài khoản mặc định</h4>
-            <div className="tc-tk">
-              <label>TK chi phí<input className="input mono" value={v.tkChiPhi} onChange={(e) => set({ tkChiPhi: e.target.value.trim() })} /></label>
-              <label>TK công nợ<input className="input mono" value={v.tkCongNo} onChange={(e) => set({ tkCongNo: e.target.value.trim() })} /></label>
-              <label>TK thuế GTGT<input className="input mono" value={v.tkThue} onChange={(e) => set({ tkThue: e.target.value.trim() })} /></label>
-            </div>
-          </section>
+          {/* [2026-12-04 06:40 PM Nguyễn Văn Thủy] MH22 — bỏ Phương thức thanh toán, Tài khoản mặc định (TK theo mục đích), Hỏi lại (đóng góp) */}
           <section><h4 title="Gõ các thẻ [Tên dịch vụ] [Tên NCC] [Số hoá đơn] [Ngày hoá đơn] — phần mềm thay bằng thông tin của hoá đơn">Diễn giải</h4>
             <input className="input" value={v.dienGiai} onChange={(e) => set({ dienGiai: e.target.value })} title="Thẻ dùng được: [Tên dịch vụ] [Tên NCC] [Số hoá đơn] [Ngày hoá đơn]" />
           </section>
-          <label className="tc-radio" style={{ marginTop: 6 }}><input type="checkbox" checked={v.hoiLai} onChange={(e) => set({ hoiLai: e.target.checked })} /> Hỏi lại mỗi khi lập chứng từ</label>
+          <label className="tc-radio" style={{ marginTop: 6 }} title="Bỏ chọn: bấm Lập chứng từ là lập luôn theo lựa chọn lần trước (thiếu thông tin mới hỏi)"><input type="checkbox" checked={v.hoiLai} onChange={(e) => set({ hoiLai: e.target.checked })} /> Hỏi lại mỗi khi lập chứng từ</label>
         </>}
       </div>
     </Modal>

@@ -99,18 +99,19 @@ describe('Tự thêm mặt hàng từ chứng từ (D024-3)', () => {
     expect(g.body.data).toEqual({ mode: 'on', last: null });
   });
 
-  it('bật: mã lạ tự thêm như cũ; báo cáo "tự thêm trong 7 ngày" đếm được, thiếu nhóm hạch toán', async () => {
+  it('bật: mã lạ tự thêm như cũ; báo cáo "tự thêm trong 7 ngày" đếm được', async () => {
     const res = await door(sale('AUTO-ON-1'));
     expect(res.statusCode, res.body).toBe(200);
     const r = await call(ctx, 'GET', '/api/v1/products/auto-created?days=7');
     expect(r.body.data.count).toBeGreaterThanOrEqual(1);
     expect(r.body.data.items.map((i: { sku: string }) => i.sku)).toContain('AUTO-ON-1');
-    expect(r.body.data.noGroup).toBeGreaterThanOrEqual(1);
+    expect(r.body.data.noGroup).toBeUndefined(); // [2026-12-04 11:40 AM Nguyễn Văn Thủy] DM10 — bỏ nhóm hạch toán: trường postingGroupCode nhận nhưng bỏ qua (đóng góp)
     // nhắc kế toán: một thông báo cho chứng từ, nêu mặt hàng và điều cần kiểm
     const n = await db.selectFrom('notifications').select(['title', 'body', 'link', 'audience_permission']).where('tenant_id', '=', tenantId).where('title', 'like', '%tự thêm%').execute();
     expect(n).toHaveLength(1);
     expect(n[0]).toMatchObject({ link: '/danh-muc/mat-hang', audience_permission: 'catalog:write' });
-    expect(n[0]!.body).toMatch(/AUTO-ON-1 \(ghi theo nhóm mặc định/);
+    expect(n[0]!.body).toContain('AUTO-ON-1');
+    expect(n[0]!.body).not.toMatch(/nhóm hạch toán|nhóm mặc định/);
     // R-GATE-10: câu chữ dựng từ mã ITEM-HINT-002 của thư viện (kèm mã + căn cứ), không viết tay; chứng từ mẫu có 2 mã mới (AUTO-ON-1, quà QUA01)
     expect(n[0]!.title).toMatch(/^Chứng từ HT\d+ đã tự thêm 2 mặt hàng — cần kiểm\.$/);
     expect(n[0]!.body).toContain('(mã ITEM-HINT-002)');
