@@ -6,19 +6,19 @@
  * Một phiếu một mục đích. Thanh toán lập sau ở phiếu chi / uỷ nhiệm chi (không lập ở đây).
  * Gợi ý mục đích: lần trước của NCC → hoá đơn mua hàng: Hàng hóa; mua dịch vụ: Chi phí quản lý doanh nghiệp.
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { PDoc } from '@bizcity/mua-hang-domain';
 import { api, errorText } from '@/lib/api';
-import { ErrorBox, Field, Loading, Modal } from '@/components/ui';
+import { ErrorBox, Loading, Modal } from '@/components/ui';
 import { ListPicker } from '@/components/pickers';
 import { BranchPicker } from '@/components/filters';
 import { useCayDonVi } from '@/lib/cayDonVi';
 import { useKhoanMucCay } from '@/lib/khoanMuc';
 import { workBranch } from '@/lib/workBranch';
 import { lastUsed, purchaseApi, vnd as fmt } from '../du-lieu';
-import { invoiceApi, receiptPartsFromInvoice, type InvoiceDetail } from './api';
+import { invoiceApi, receiptPartsFromInvoice, type InvoiceDetail, type TuyChonLapChungTu } from './api';
 import { TUY_CHON_MAC_DINH, chungTuTuHoaDon } from './LapChungTuHoaDon';
 
 interface MucDich { code: string; name: string; direction: string; accountCode: string | null; isActive: boolean; toStock?: boolean; followUp?: string; requireCost?: boolean }
@@ -28,6 +28,7 @@ const doc = (k: string) => { try { return localStorage.getItem(k) ?? ''; } catch
 const ghiNho = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* nuot-loi: như trên */ } };
 
 export function LapTheoMucDich({ id, onClose, onSaved, onSua }: { id: string; onClose: () => void; onSaved: () => void; onSua: (id: string) => void }) {
+  // [2026-12-04 08:20 PM Nguyễn Văn Thủy] MH22 — hộp theo khuôn "Tuỳ chọn lập chứng từ" kế toán quen (mục có tiêu đề, lựa chọn trên một dòng): Mục đích · nơi ghi · tên hàng · cộng gộp · thuế · Hỏi lại (đóng góp)
   const qc = useQueryClient();
   const navigate = useNavigate();
   const ct = useQuery({ queryKey: ['mua-hang', 'invoice', id], queryFn: () => invoiceApi.get(id) });
@@ -44,6 +45,9 @@ export function LapTheoMucDich({ id, onClose, onSaved, onSua }: { id: string; on
   const [dang, setDang] = useState(false);
   const [loi, setLoi] = useState('');
   const [xong, setXong] = useState<{ so: string; buoc?: [string, string]; moPhieu?: string } | null>(null);
+  const [tcSua, setTcSua] = useState<Partial<TuyChonLapChungTu>>({});
+  const tc: TuyChonLapChungTu = { ...TUY_CHON_MAC_DINH, ...(tcQ.data ?? {}), ...tcSua };
+  const tuDong = useRef(false);
 
   const d = ct.data as InvoiceDetail | undefined;
   const inv = d?.invoice;
@@ -94,6 +98,8 @@ export function LapTheoMucDich({ id, onClose, onSaved, onSua }: { id: string; on
     if (coLoi || !inv || !M) return;
     setDang(true);
     try {
+      // Lựa chọn tên hàng / cộng gộp / thuế / hỏi lại đổi trong hộp → lưu làm mặc định của đơn vị (phiếu nhập đọc tuỳ chọn khi dựng dòng).
+      if (Object.keys(tcSua).length) { await invoiceApi.luuTuyChon(tc); await qc.invalidateQueries({ queryKey: ['mua-hang', 'invoice-posting-options'] }); }
       let so = '';
       let moPhieu: string | undefined;
       if (nhapKho) {
@@ -108,8 +114,7 @@ export function LapTheoMucDich({ id, onClose, onSaved, onSua }: { id: string; on
         so = kq.docNo || '(nháp)'; moPhieu = kq.id;
         ghiNho(`${KHOA_NHO}kho.${chiNhanh}`, kho);
       } else {
-        const tc = { ...TUY_CHON_MAC_DINH, ...(tcQ.data ?? {}), tkChiPhi: M.accountCode!, tkCongNo: phaiTra };
-        const { name: _n, isActive: _a, ...v } = chungTuTuHoaDon(inv, 'dich_vu', tc) as unknown as Record<string, unknown> & { lines: Record<string, unknown>[] };
+        const { name: _n, isActive: _a, ...v } = chungTuTuHoaDon(inv, 'dich_vu', { ...tc, tkChiPhi: M.accountCode!, tkCongNo: phaiTra }) as unknown as Record<string, unknown> & { lines: Record<string, unknown>[] };
         const kq = await api.post<{ docNo: string }>('/api/v1/vouchers', {
           ...v, docType: 'manual', branchCode: chiNhanh, docDate: ngay,
           lines: v.lines.map((l) => ({ ...l, ...(khoanMuc ? { costItem: khoanMuc } : {}), ...(boPhan ? { department: boPhan } : {}) })),
@@ -124,8 +129,15 @@ export function LapTheoMucDich({ id, onClose, onSaved, onSua }: { id: string; on
     } catch (e) { setLoi(errorText(e)); } finally { setDang(false); }
   };
 
+  // Đã bỏ "Hỏi lại mỗi khi lập chứng từ": đủ thông tin thì lập luôn theo lựa chọn lần trước, thiếu thì mới hiện hộp.
+  useEffect(() => {
+    if (tuDong.current || !tcQ.data || tcQ.data.hoiLai || !inv || !M || coLoi || !cay.ready) return;
+    tuDong.current = true;
+    void ghi();
+  }); // eslint-disable-line react-hooks/exhaustive-deps
+
   const tieuDe = inv ? `Lập chứng từ · HĐ ${inv.no.replace(/^0+(?=\d)/, '')}` : 'Lập chứng từ';
-  if (ct.isLoading || md.isLoading) return <Modal small title={tieuDe} onClose={onClose} footer={null}><Loading /></Modal>;
+  if (ct.isLoading || md.isLoading || (dang && !tcQ.data?.hoiLai && !xong)) return <Modal small title={tieuDe} onClose={onClose} footer={null}><Loading /></Modal>;
   if (ct.isError || !inv) return <Modal small title={tieuDe} onClose={onClose} footer={<button className="btn" onClick={onClose}>Đóng</button>}><ErrorBox error={errorText(ct.error)} /></Modal>;
 
   if (xong) return (
@@ -138,52 +150,57 @@ export function LapTheoMucDich({ id, onClose, onSaved, onSua }: { id: string; on
     </Modal>
   );
 
+  const r = <K extends keyof TuyChonLapChungTu>(k: K, val: TuyChonLapChungTu[K], chu: string) => (
+    <label className="tc-radio"><input type="radio" checked={tc[k] === val} onChange={() => setTcSua((x) => ({ ...x, [k]: val }))} /> {chu}</label>
+  );
+  const o = (label: string, el: React.ReactNode, err?: string | null) => (
+    <label className={err && thu ? 'co-loi' : undefined}>{label}{el}{err && thu ? <small className="field-error">{err}</small> : null}</label>
+  );
   return (
-    <Modal small title={tieuDe} onClose={onClose} helpKey="mua-hang-hoa-don-ncc" footer={<>
-      <button className="btn" onClick={onClose}>Đóng</button>
-      <button className="btn btn-primary" disabled={dang} title={dang ? 'Đang ghi…' : 'Ghi chứng từ'} onClick={() => void ghi()}>{dang ? 'Đang ghi…' : 'Ghi'}</button>
+    <Modal title={tieuDe} onClose={onClose} helpKey="mua-hang-hoa-don-ncc" footer={<>
+      <button className="btn btn-primary" disabled={dang} title={dang ? 'Đang lập…' : 'Lập chứng từ theo lựa chọn'} onClick={() => void ghi()}>{dang ? 'Đang lập…' : 'Đồng ý, lập chứng từ'}</button>
+      <button className="btn" onClick={onClose}>Huỷ</button>
     </>}>
-      <div className="full muted">{inv.sellerName || inv.partnerCode} · {inv.date.split('-').reverse().join('/')} · Tổng thanh toán <b>{fmt(inv.total)}</b></div>
-      {loi && <div className="full"><ErrorBox error={loi} /></div>}
-      <Field label="Mục đích (*)" error={thu ? loiO.mucDich : null} truong="mucDich">
-        <select className="input" value={maMd} onChange={(e) => set({ mucDich: e.target.value })}>
-          {!M && <option value="">— Chọn —</option>}
-          {dsMd.map((x) => <option key={x.code} value={x.code}>{x.name}</option>)}
-        </select>
-      </Field>
-      <Field label="Ngày hạch toán (*)" error={thu ? loiO.ngay : null} truong="ngay">
-        <input className="input" type="date" value={ngay} onChange={(e) => set({ ngay: e.target.value })} />
-      </Field>
-      <Field label="Chi nhánh (*)" error={thu ? loiO.chiNhanh : null} truong="chiNhanh">
-        <BranchPicker activeOnly value={chiNhanh} onChange={(c) => set({ chiNhanh: c, kho: undefined, boPhan: undefined })} />
-      </Field>
-      {nhapKho ? (
-        <Field label="Kho nhập (*)" error={thu ? loiO.kho : null} truong="kho">
-          <ListPicker items={dsKho.filter((w) => w.isActive || w.code === kho).map((w) => ({ code: w.code, name: w.name }))} value={kho} onChange={(c) => set({ kho: c })} />
-        </Field>
-      ) : (
-        <Field label={M?.requireCost ? 'Khoản mục chi phí (*)' : 'Khoản mục chi phí'} error={thu ? loiO.khoanMuc : null} truong="khoanMuc">
-          <ListPicker items={km.items(khoanMuc).map((c) => ({ code: c.code, name: c.name, level: c.level, strong: c.strong }))} value={khoanMuc} onChange={(c) => set({ khoanMuc: c })} />
-        </Field>
-      )}
-      {!nhapKho && (
-        <Field label="Bộ phận" truong="boPhan">
-          <ListPicker items={dsBoPhan.filter((x) => x.isActive || x.code === boPhan).map((x) => ({ code: x.code, name: x.name }))} value={boPhan} onChange={(c) => set({ boPhan: c })} />
-        </Field>
-      )}
-      {chuaMa > 0 && (
-        <div className="full muted">{chuaMa} dòng chưa ghép mã — nhập kho theo mã, tên hàng của NCC; ghép mã sau.
-          <button type="button" className="btn btn-sm" style={{ marginLeft: 8 }} onClick={() => onSua(id)}>Ghép mã ngay</button></div>
-      )}
-      {thu && loiO.taiKhoan && <div className="full alert alert-bad">{loiO.taiKhoan}</div>}
-      <table className="full table" style={{ fontSize: 13 }}>
-        <thead><tr><th>Bút toán</th><th>TK Nợ</th><th>TK Có</th><th className="num">Số tiền</th></tr></thead>
-        <tbody>
-          <tr><td>{nhapKho ? `Nhập kho ${inv.lines.length} dòng hàng` : `${M?.name ?? 'Chi phí'} · ${dong.length} dòng`}</td><td className="mono">{tkNo || '…'}</td><td className="mono">{phaiTra}</td><td className="num">{fmt(tien)}</td></tr>
-          {thue ? <tr><td>Thuế GTGT được khấu trừ</td><td className="mono">1331</td><td className="mono">{phaiTra}</td><td className="num">{fmt(thue)}</td></tr> : null}
-        </tbody>
-      </table>
-      {M?.followUp && BUOC_TIEP[M.followUp] && <div className="full muted">Sau khi ghi: {BUOC_TIEP[M.followUp]![0]}.</div>}
+      <div className="full tc-lap">
+        <div className="muted">{inv.sellerName || inv.partnerCode} · {inv.date.split('-').reverse().join('/')} · Tổng thanh toán <b>{fmt(inv.total)}</b></div>
+        {loi && <ErrorBox error={loi} />}
+        <section><h4 title="Một phiếu một mục đích — mọi dòng hạch toán theo mục đích này">Mục đích</h4>
+          <div className="tc-hang">
+            {dsMd.map((x) => <label key={x.code} className="tc-radio"><input type="radio" checked={maMd === x.code} onChange={() => set({ mucDich: x.code })} /> {x.name}</label>)}
+          </div>
+          {thu && loiO.mucDich && <small className="field-error">{loiO.mucDich}</small>}
+        </section>
+        <section><h4>{nhapKho ? 'Nơi nhập kho' : 'Nơi ghi nhận chi phí'}</h4>
+          <div className="tc-tk tc-rong">
+            {o('Ngày hạch toán', <input className="input" type="date" value={ngay} onChange={(e) => set({ ngay: e.target.value })} />, loiO.ngay)}
+            {o('Chi nhánh', <BranchPicker activeOnly value={chiNhanh} onChange={(c) => set({ chiNhanh: c, kho: undefined, boPhan: undefined })} />, loiO.chiNhanh)}
+            {nhapKho
+              ? o('Kho nhập', <ListPicker items={dsKho.filter((w) => w.isActive || w.code === kho).map((w) => ({ code: w.code, name: w.name }))} value={kho} onChange={(c) => set({ kho: c })} />, loiO.kho)
+              : <>
+                {o(M?.requireCost ? 'Khoản mục chi phí' : 'Khoản mục chi phí (nếu có)', <ListPicker items={km.items(khoanMuc).map((c) => ({ code: c.code, name: c.name, level: c.level, strong: c.strong }))} value={khoanMuc} onChange={(c) => set({ khoanMuc: c })} />, loiO.khoanMuc)}
+                {o('Bộ phận', <ListPicker items={dsBoPhan.filter((x) => x.isActive || x.code === boPhan).map((x) => ({ code: x.code, name: x.name }))} value={boPhan} onChange={(c) => set({ boPhan: c })} />)}
+              </>}
+          </div>
+          {chuaMa > 0 && <div className="muted">{chuaMa} dòng chưa ghép mã — nhập theo mã, tên hàng của NCC, ghép mã sau.
+            <button type="button" className="btn btn-sm" style={{ marginLeft: 8 }} onClick={() => onSua(id)}>Ghép mã ngay</button></div>}
+        </section>
+        <section><h4>Cách lấy tên mặt hàng khi lập chứng từ</h4><div className="tc-hang">{r('tenDong', 'hoa_don', 'Theo tên hàng trên hoá đơn')}{r('tenDong', 'danh_muc', 'Theo tên hàng trên danh mục')}</div></section>
+        <section><h4 title="Mua hàng: gộp các dòng cùng mã, giá, thuế. Chi phí: gộp theo thuế suất">Cộng gộp mặt hàng trên một hoá đơn</h4><div className="tc-hang">{r('gopDong', 'tung_dong', 'Hạch toán từng dòng chi tiết')}{r('gopDong', 'tong', 'Hạch toán tổng tiền hàng')}</div></section>
+        {!nhapKho && <section><h4>Tiền thuế GTGT</h4><div className="tc-hang">{r('thue', 'khau_tru', 'Vào số thuế được khấu trừ')}{r('thue', 'vao_chi_phi', 'Vào chi phí')}</div></section>}
+        <section><h4>Bút toán</h4>
+          {thu && loiO.taiKhoan && <div className="alert alert-bad">{loiO.taiKhoan}</div>}
+          <table className="table" style={{ fontSize: 13 }}>
+            <thead><tr><th>Diễn giải</th><th>TK Nợ</th><th>TK Có</th><th className="num">Số tiền</th></tr></thead>
+            <tbody>
+              <tr><td>{nhapKho ? `Nhập kho ${inv.lines.length} dòng hàng` : `${M?.name ?? 'Chi phí'} · ${dong.length} dòng`}</td><td className="mono">{tkNo || '…'}</td><td className="mono">{phaiTra}</td><td className="num">{fmt(tien + (!nhapKho && tc.thue === 'vao_chi_phi' ? thue : 0))}</td></tr>
+              {thue && (nhapKho || tc.thue === 'khau_tru') ? <tr><td>Thuế GTGT được khấu trừ</td><td className="mono">1331</td><td className="mono">{phaiTra}</td><td className="num">{fmt(thue)}</td></tr> : null}
+            </tbody>
+          </table>
+          {M?.followUp && BUOC_TIEP[M.followUp] && <div className="muted">Sau khi lập: {BUOC_TIEP[M.followUp]![0]}.</div>}
+        </section>
+        <label className="tc-radio" style={{ marginTop: 6 }} title="Bỏ chọn: lần sau bấm Lập chứng từ là lập luôn theo lựa chọn này (thiếu thông tin mới hỏi)">
+          <input type="checkbox" checked={tc.hoiLai} onChange={(e) => setTcSua((x) => ({ ...x, hoiLai: e.target.checked }))} /> Hỏi lại mỗi khi lập chứng từ</label>
+      </div>
     </Modal>
   );
 }

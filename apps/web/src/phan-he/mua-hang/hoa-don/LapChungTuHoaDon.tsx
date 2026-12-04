@@ -102,6 +102,7 @@ export function TuyChonLapChungTuHop({ onClose, onDone, nutDongY = 'Đồng ý' 
           <section><h4 title="Gõ các thẻ [Tên dịch vụ] [Tên NCC] [Số hoá đơn] [Ngày hoá đơn] — phần mềm thay bằng thông tin của hoá đơn">Diễn giải</h4>
             <input className="input" value={v.dienGiai} onChange={(e) => set({ dienGiai: e.target.value })} title="Thẻ dùng được: [Tên dịch vụ] [Tên NCC] [Số hoá đơn] [Ngày hoá đơn]" />
           </section>
+          <label className="tc-radio" style={{ marginTop: 6 }} title="Bỏ chọn: bấm Lập chứng từ là lập luôn theo lựa chọn lần trước (thiếu thông tin mới hỏi)"><input type="checkbox" checked={v.hoiLai} onChange={(e) => set({ hoiLai: e.target.checked })} /> Hỏi lại mỗi khi lập chứng từ</label>
         </>}
       </div>
     </Modal>

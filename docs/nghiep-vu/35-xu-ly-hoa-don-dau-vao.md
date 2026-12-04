@@ -59,7 +59,10 @@ Bảng theo ngày hoá đơn: Số HĐ đã về phần mềm · Hợp lệ · K
 `counts.notDownloaded`), không bịa theo ngày khi cầu nối chưa báo.
 
 ### D. Lập chứng từ từ hoá đơn theo MỤC ĐÍCH (một nút, một hộp) — làm lại 04/12/2026
-Nút **Lập chứng từ** → hộp nhỏ. Mục đích chọn **một lần trên phiếu**, mọi dòng theo phiếu (không chọn theo dòng).
+Nút **Lập chứng từ** → hộp theo khuôn "Tuỳ chọn lập chứng từ" kế toán quen (mục có tiêu đề, lựa chọn nút tròn trên một dòng):
+Mục đích · Nơi nhập kho / ghi nhận chi phí · Cách lấy tên mặt hàng · Cộng gộp · Tiền thuế GTGT (chi phí) · Bút toán · Hỏi lại mỗi khi lập.
+Lựa chọn đổi trong hộp lưu làm mặc định; bỏ "Hỏi lại" thì lần sau lập luôn (thiếu thông tin mới hiện hộp).
+Mục đích chọn **một lần trên phiếu**, mọi dòng theo phiếu (không chọn theo dòng).
 
 | Ô | Điền sẵn |
 |---|---|

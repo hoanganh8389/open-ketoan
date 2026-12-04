@@ -222,3 +222,8 @@ body.dang-keo-doc { cursor: row-resize; user-select: none; }
 .hd-chi-tiet-trong { padding: 14px 4px; font-size: 13px; }
 .hd-vach-doc { margin: -6px 0 -6px; }
 .hd-chi-tiet-cuon thead th { position: sticky; top: 0; z-index: 1; background: var(--surface-2, #eef3f9); }
+/* [2026-12-04 08:20 PM Nguyễn Văn Thủy] MH22 — hộp Lập chứng từ: hàng ô chọn rộng (chi nhánh, kho, khoản mục, bộ phận) (đóng góp) */
+.tc-tk.tc-rong label { min-width: 220px; }
+.tc-tk.tc-rong label .input, .tc-tk.tc-rong label > div { width: 220px; }
+.tc-tk label.co-loi .input { border-color: var(--bad, #d92d20); }
+.tc-lap table th { text-align: left; } .tc-lap table th.num { text-align: right; }
