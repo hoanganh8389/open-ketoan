@@ -24,7 +24,7 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 | Từ ngày | `YYYY-MM-DD`; quá 3 ngày không có commit thì coi là nhả (R-FLOW-6) |
 
 ## Đang có
-<!-- [2026-12-04 05:30 PM Võ Hoàng] NGHIEM-THU — trả chỗ NT-BH-085 (feat/nt-bh-085-the-kiem-soat): đã merge vào dev (#890) và lên main; trả `modules/pos/api/index.ts`, `modules/pos/.bizcity/check-report.json` về NT-BH-053 và `bizcity.authz.json` về NT-BH-079 như đã hẹn; lịch sử còn trong git (đóng góp) -->
+<!-- [2026-12-04 11:24 AM Võ Hoàng] NGHIEM-THU — trả chỗ NT-BH-085 (feat/nt-bh-085-the-kiem-soat): đã merge vào dev (#890) và lên main; trả `modules/pos/api/index.ts`, `modules/pos/.bizcity/check-report.json` về NT-BH-053 và `bizcity.authz.json` về NT-BH-079 như đã hẹn; lịch sử còn trong git (đóng góp) -->
 <!-- [2026-12-04 10:42 AM Võ Hoàng] NGHIEM-THU — NT-BH-053 nhường tạm `modules/pos/api/index.ts`, `modules/pos/.bizcity/check-report.json`, NT-BH-079 nhường tạm `bizcity.authz.json` cho NT-BH-085 (cùng người nhận); trả lại khi nhả chỗ NT-BH-085 (đóng góp) -->
 <!-- [2026-12-03 10:41 PM Johnny Chu - Chu Hoàng Anh] PHAT-HANH-0.2.0 — trả chỗ bước phát hành (release/v0.2.0): #882 vào dev, #883 dev → main (10423fa), tag v0.2.0 + GitHub Release; lỗi còn lại theo dõi ở #804, #807, #808, #809 -->
 <!-- [2026-12-04 09:31 AM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.8 — trả chỗ (feat/doi-nguon-open-silk-0-7-8): #852 đã merge vào dev (53fac31); chủ dự án cho merge 2026-12-04 — mã NT-BH-079 đã vào (#845), không còn sửa ở modules/hoa-don-dien-tu -->
