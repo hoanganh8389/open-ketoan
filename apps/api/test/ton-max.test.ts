@@ -333,6 +333,37 @@ describe('Phân cấp, tồn max, đề xuất chuyển, công thức đặt hà
     expect(JSON.stringify(other.body)).toContain('chỉ ghi max của chính shop đó');
   });
 
+  // [2026-12-04 kiennt] NT-MH-049 — tồn min trên phiếu đăng ký (đóng góp)
+  it('phiếu đăng ký có min đề nghị: trống thì duyệt giữ min cũ; đổi min thì không tự duyệt; min > max báo lỗi; hàng mới min theo shop', async () => {
+    await ok('PUT', '/api/v1/stock/levels', { items: [{ branchCode: '08001', sku: 'SUA1', max: 16, min: 4 }] });
+    const sug = await ok('GET', '/api/v1/stock/max-requests/suggest?branchCode=08001');
+    expect(sug.find((x: { sku: string }) => x.sku === 'SUA1')).toMatchObject({ currentMax: 16, currentMin: 4 });
+    // Không đề nghị min: lệch max nhỏ → tự duyệt (công thức 08000 đang cho lệch ≤ 20%), min 4 giữ nguyên (trước đây bị xoá về 0).
+    const giu = await ok('POST', '/api/v1/stock/max-requests', { branchCode: '08001', submit: true, items: [{ key: 'SUA1', sku: 'SUA1', proposedMax: 18 }] });
+    expect(giu).toMatchObject({ status: 'approved', items: [{ currentMax: 16, currentMin: 4 }] });
+    expect((await ok('GET', '/api/v1/stock/levels?branchCodes=08001&skus=SUA1'))[0]).toMatchObject({ max: 18, min: 4 });
+    // Đổi min: phải có người duyệt; duyệt thì ghi min mới.
+    const doi = await ok('POST', '/api/v1/stock/max-requests', { branchCode: '08001', submit: true, items: [{ key: 'SUA1', sku: 'SUA1', proposedMax: 18, proposedMin: 6 }] });
+    expect(doi.status).toBe('submitted');
+    await ok('POST', `/api/v1/stock/max-requests/${doi.id}/approve`);
+    expect((await ok('GET', '/api/v1/stock/levels?branchCodes=08001&skus=SUA1'))[0]).toMatchObject({ max: 18, min: 6 });
+    // Chỉ gửi min (không gửi max): max giữ nguyên.
+    const chiMin = await ok('POST', '/api/v1/stock/max-requests', { branchCode: '08001', submit: true, items: [{ key: 'SUA1', sku: 'SUA1', proposedMin: 7 }] });
+    await ok('POST', `/api/v1/stock/max-requests/${chiMin.id}/approve`);
+    expect((await ok('GET', '/api/v1/stock/levels?branchCodes=08001&skus=SUA1'))[0]).toMatchObject({ max: 18, min: 7 });
+    const sai = await call(ctx, 'POST', '/api/v1/stock/max-requests', { branchCode: '08001', items: [{ key: 'SUA1', sku: 'SUA1', proposedMax: 10, proposedMin: 12 }] });
+    expect(sai.status).toBe(400);
+    expect(JSON.stringify(sai.body)).toContain('lớn hơn max');
+    // Hàng mới: min theo shop; shop chỉ ghi min thì giữ max đang có.
+    await ok('PUT', '/api/v1/stock/levels', { items: [{ branchCode: '08001', sku: 'SUA2', max: 6 }] });
+    const moi = await ok('POST', '/api/v1/stock/max-requests', { kind: 'new_item', branchCode: '08000', submit: true, items: [{ key: 'k1', sku: 'SUA2', name: 'SUA2', maxByShop: { '08002': 12 }, minByShop: { '08001': 2, '08002': 3 } }] });
+    await ok('POST', `/api/v1/stock/max-requests/${moi.id}/approve`);
+    const lv = await ok('GET', '/api/v1/stock/levels?skus=SUA2');
+    expect(lv.map((l: { branchCode: string; max: number; min: number }) => [l.branchCode, l.max, l.min])).toEqual([['08001', 6, 2], ['08002', 12, 3]]);
+    const minSai = await call(ctx, 'POST', '/api/v1/stock/max-requests', { kind: 'new_item', branchCode: '08000', items: [{ key: 'k2', name: 'X', maxByShop: { '08001': 2 }, minByShop: { '08001': 5 } }] });
+    expect(minSai.status).toBe(400);
+  });
+
   it('đơn đặt có dòng hàng mới chưa có mã: lưu được; phiếu nhập phải gắn mã; gắn xong ghi ngược mã vào đơn', async () => {
     const o = await ok('POST', '/api/v1/purchase/documents', { kind: 'order', docDate: '2026-10-20', branchCode: '08000', partnerCode: 'NCC-HC', priceIncludesVat: false, budget: 5000000,
       lines: [{ lineKey: 'n1', sku: '', name: 'Sữa mới NCC gửi', unit: 'Thùng', qty: 3, price: 500000, taxCode: 'V08', lineType: 'buy', newItem: true, nccSku: 'HC-77', note: 'hàng mới, gắn mã khi về' }] });

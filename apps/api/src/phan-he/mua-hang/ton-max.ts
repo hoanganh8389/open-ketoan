@@ -688,6 +688,8 @@ const itemSchema = z.object({
   pack: z.number().positive().optional(), nccSku: z.string().trim().max(64).optional(), partnerCode: z.string().trim().max(64).optional(),
   currentMax: z.number().min(0).optional(), suggestedMax: z.number().min(0).optional(), avgPerDay: z.number().min(0).optional(), windowDays: z.number().int().min(0).optional(),
   proposedMax: z.number().min(0, 'Max đề nghị không âm').optional(), maxByShop: z.record(z.number().min(0)).optional(), note: z.string().trim().max(300).optional(),
+  // [2026-12-04 kiennt] NT-MH-049 — min đề nghị (trống = giữ min đang có); hàng mới: min theo shop (đóng góp)
+  currentMin: z.number().min(0).optional(), proposedMin: z.number().min(0, 'Min đề nghị không âm').optional(), minByShop: z.record(z.number().min(0, 'Min không âm')).optional(),
   applied: z.boolean().optional(),
 });
 export const maxRequestSchema = z.object({
@@ -735,12 +737,19 @@ export async function saveMaxRequest(trx: Db, tenantId: string, actor: string, b
   if (!b) throw Errors.validation(`Không có chi nhánh ${body.branchCode}`);
   const parentCode = b.level === 'shop' ? b.parentCode ?? '' : b.level === 'branch' ? b.code : '';
   const items: StoredItem[] = body.items.map((i) => ({ ...i }));
+  // [2026-12-04 kiennt] NT-MH-049 — min > max báo ngay lúc lưu phiếu (max 0 = chưa đặt max thì không so) (đóng góp)
+  const minQuaMax = (i: StoredItem, min: number | undefined, max: number | undefined, shop = '') =>
+    min !== undefined && min > 0 && (max ?? 0) > 0 && min > max! ? Errors.validation(`Dòng "${i.name || i.sku || i.key}"${shop ? ` — shop ${shop}` : ''}: min ${min} lớn hơn max ${max}`) : null;
+  if (body.kind === 'new_item') for (const i of items) {
+    const e = Object.entries(i.minByShop ?? {}).map(([shop, mn]) => minQuaMax(i, mn, i.maxByShop?.[shop], shop)).find(Boolean);
+    if (e) throw e;
+  }
   // [2026-11-25 07:30 PM Võ Hoàng] NT-BH-035 — phiếu hàng mới lập từ một shop (máy bán): tự chuyển lên chi nhánh cha, chỉ được ghi max của chính shop đó (đóng góp, sửa tệp của Nguyễn Văn Thủy)
   if (body.kind === 'new_item' && b.level === 'shop') {
     if (!parentCode) throw Errors.validation(`${b.code} chưa xếp vào chi nhánh cha (MH15) — chưa lập được phiếu hàng mới`);
     const noMax = items.find((i) => i.maxByShop?.[b.code] === undefined);
     if (noMax) throw Errors.validation(`Dòng "${noMax.name || noMax.key}" chưa nhập max của shop ${b.code}`);
-    const other = items.find((i) => Object.keys(i.maxByShop ?? {}).some((s) => s !== b.code));
+    const other = items.find((i) => [...Object.keys(i.maxByShop ?? {}), ...Object.keys(i.minByShop ?? {})].some((s) => s !== b.code));
     if (other) throw Errors.validation(`Phiếu hàng mới lập từ shop ${b.code} chỉ ghi max của chính shop đó (dòng "${other.name || other.key}")`);
     return saveMaxRequest(trx, tenantId, actor, { ...body, branchCode: parentCode, items }, id);
   }
@@ -753,10 +762,12 @@ export async function saveMaxRequest(trx: Db, tenantId: string, actor: string, b
     const known = new Set((await trx.selectFrom('products').select('sku').where('tenant_id', '=', tenantId).where('sku', 'in', items.map((i) => i.sku)).execute()).map((r) => r.sku));
     const bad = items.find((i) => !known.has(i.sku));
     if (bad) throw Errors.validation(`Mã ${bad.sku} chưa có trong danh mục mặt hàng`);
-    // Ghi lại max hiện tại để duyệt nhìn chênh lệch.
+    // Ghi lại max / min hiện tại để duyệt nhìn chênh lệch.
     const wh = defaultWh(b);
     const cur = await listLevels(trx, tenantId, { branchCodes: [b.code], skus: items.map((i) => i.sku) });
-    for (const i of items) i.currentMax = cur.find((x) => x.sku === i.sku && x.warehouseCode === wh)?.max ?? 0;
+    for (const i of items) { const l = cur.find((x) => x.sku === i.sku && x.warehouseCode === wh); i.currentMax = l?.max ?? 0; i.currentMin = l?.min ?? 0; }
+    // Dòng chỉ đề nghị min (không gửi max): giữ max hiện tại; min so với max sẽ ghi.
+    for (const i of items) { const e = minQuaMax(i, i.proposedMin, i.proposedMax ?? i.currentMax); if (e) throw e; }
   }
   const status = body.submit ? 'submitted' : 'draft';
   let rid = id;
@@ -781,17 +792,25 @@ export async function saveMaxRequest(trx: Db, tenantId: string, actor: string, b
   return after;
 }
 
-/** Ghi max của các dòng có mã chưa ghi (dòng hàng mới chưa có mã chờ gắn mã). */
+/** Ghi max (và min nếu có đề nghị) của các dòng có mã chưa ghi (dòng hàng mới chưa có mã chờ gắn mã). */
 async function applyMaxRequest(trx: Db, tenantId: string, actor: string, id: string) {
   const req = await getMaxRequest(trx, tenantId, id);
   const { branches } = await hierarchy(trx, tenantId);
   const items = req.items as StoredItem[];
   const levels: LevelInput[] = [];
   const known = new Set((await trx.selectFrom('products').select('sku').where('tenant_id', '=', tenantId).where('sku', 'in', items.map((i) => i.sku).filter(Boolean).concat([''])).execute()).map((r) => r.sku));
+  // [2026-12-04 kiennt] NT-MH-049 — duyệt không còn xoá min về 0: dòng không đề nghị min giữ min đang có ở kho mặc định của shop (đóng góp)
+  const skus = items.filter((i) => !i.applied && i.sku && known.has(i.sku)).map((i) => i.sku);
+  const curLv = skus.length ? await listLevels(trx, tenantId, { skus }) : [];
+  const dangCo = (shop: string, sku: string) => { const b = branches.find((x) => x.code === shop); const wh = b ? defaultWh(b) : ''; return curLv.find((l) => l.branchCode === shop && l.warehouseCode === wh && l.sku === sku); };
   for (const i of items) {
     if (i.applied || !i.sku || !known.has(i.sku)) continue;
-    if (req.kind === 'existing') levels.push({ branchCode: req.branchCode, warehouseCode: '', sku: i.sku, max: i.proposedMax ?? 0, min: 0, note: `Phiếu ${req.code}` });
-    else for (const [shop, max] of Object.entries(i.maxByShop ?? {})) if (branches.some((b) => b.code === shop) && max >= 0) levels.push({ branchCode: shop, warehouseCode: '', sku: i.sku, max, min: 0, note: `Phiếu hàng mới ${req.code}` });
+    if (req.kind === 'existing') levels.push({ branchCode: req.branchCode, warehouseCode: '', sku: i.sku, max: i.proposedMax ?? dangCo(req.branchCode, i.sku)?.max ?? 0, min: i.proposedMin ?? dangCo(req.branchCode, i.sku)?.min ?? 0, note: `Phiếu ${req.code}` });
+    else for (const shop of new Set([...Object.keys(i.maxByShop ?? {}), ...Object.keys(i.minByShop ?? {})])) {
+      if (!branches.some((b) => b.code === shop)) continue;
+      const lv = dangCo(shop, i.sku);
+      levels.push({ branchCode: shop, warehouseCode: '', sku: i.sku, max: i.maxByShop?.[shop] ?? lv?.max ?? 0, min: i.minByShop?.[shop] ?? lv?.min ?? 0, note: `Phiếu hàng mới ${req.code}` });
+    }
     i.applied = true;
   }
   if (levels.length) await saveLevels(trx, tenantId, actor, levels, 'request');
@@ -823,5 +842,5 @@ export async function maxRequestSuggest(trx: Db, tenantId: string, branchCode: s
   if (!parent) throw Errors.validation(`${branchCode} chưa xếp vào chi nhánh cha (MH15)`);
   const board = await maxBoard(trx, tenantId, parent, { branchCode });
   // [2026-11-26 kiennt] NT-MH-016 — max đề nghị mặc định = max hiện tại (không điền sẵn gợi ý): phiếu chỉ đổi mã người lập sửa / bấm gợi ý (đóng góp)
-  return board.rows.map((r) => ({ key: r.sku, sku: r.sku, name: r.name, unit: r.baseUnit, pack: r.pack, currentMax: r.max, suggestedMax: r.suggested, avgPerDay: r.avgPerDay, windowDays: r.windowDays, proposedMax: r.max, ton: r.ton, shopMaxSum: r.shopMaxSum }));
+  return board.rows.map((r) => ({ key: r.sku, sku: r.sku, name: r.name, unit: r.baseUnit, pack: r.pack, currentMax: r.max, currentMin: r.min, suggestedMax: r.suggested, avgPerDay: r.avgPerDay, windowDays: r.windowDays, proposedMax: r.max, ton: r.ton, shopMaxSum: r.shopMaxSum }));
 }

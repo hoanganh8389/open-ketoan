@@ -2,6 +2,7 @@
  * PHIẾU ĐĂNG KÝ TỒN MAX (MH17) — 2 lần / tháng shop đăng ký lại max; chi nhánh đăng ký max cho hàng mới.
  *   Mã có sẵn: chọn shop → phần mềm điền sẵn mọi mã của shop (tồn, bán / ngày, max hiện tại, max gợi ý) → sửa max đề nghị → gửi duyệt.
  *     Duyệt = ghi max (Tồn max MH16). Lệch nhỏ (≤ % cài ở Công thức) thì duyệt tự động. POS gửi phiếu qua API cùng khuôn.
+ *     [2026-12-04 kiennt] NT-MH-049 — có thêm Min đề nghị: trống = giữ min đang có; dòng đổi min thì không duyệt tự động; min ≤ max (đóng góp)
  *   Hàng mới (NCC gửi mẫu, mã chưa có): bảng mặt hàng × shop, mỗi shop điền max; duyệt khi chưa có mã thì chờ — có mã (tạo ở
  *     Danh mục mặt hàng khi hàng về) thì gắn mã vào dòng, max ghi ngay cho từng shop.
  * Danh sách lọc theo ngày lập, không phân trang.
@@ -9,7 +10,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { FileDown, FileUp, Plus, Sparkles } from 'lucide-react';
-import { MAX_REQUEST_STATUS, type MaxRequestItem, type MaxRequestKind, type MaxRequestStatus } from '@bizcity/mua-hang-domain';
+import { MAX_REQUEST_STATUS, minChanged, type MaxRequestItem, type MaxRequestKind, type MaxRequestStatus } from '@bizcity/mua-hang-domain';
 import { PageHeader } from '@/components/PageHeader';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { ErrorBox, Loading, Modal } from '@/components/ui';
@@ -128,13 +129,13 @@ function PhieuDangKy({ parent, init, branches, onClose }: { parent: string; init
   const rows = items ?? (init.id ? req?.items ?? [] : kind === 'existing' ? (sug.data ?? []) : []);
   const tonOf = useMemo(() => new Map((sug.data ?? []).map((s) => [s.sku, s.ton])), [sug.data]);
   const set = (key: string, p: Partial<MaxRequestItem>) => setItems(rows.map((x) => (x.key === key ? { ...x, ...p } : x)));
-  const shown = rows.filter((r) => (!onlyChanged || (r.proposedMax ?? 0) !== (r.currentMax ?? 0)) && (!search || fold(`${r.sku} ${r.name} ${r.nccSku ?? ''}`).includes(fold(search))));
+  const shown = rows.filter((r) => (!onlyChanged || (r.proposedMax ?? 0) !== (r.currentMax ?? 0) || minChanged(r)) && (!search || fold(`${r.sku} ${r.name} ${r.nccSku ?? ''}`).includes(fold(search))));
 
   const save = async (opt: { submit?: boolean; approve?: boolean }) => {
     setBusy(true); setErr('');
     try {
-      const body = { kind, branchCode: br, title: title ?? req?.title ?? '', note: note ?? req?.note ?? '', items: rows.filter((r) => kind === 'new_item' || (r.proposedMax ?? 0) !== (r.currentMax ?? -1) || init.id), submit: opt.submit || opt.approve };
-      if (!body.items.length) throw new Error('Không có dòng nào đổi max so với hiện tại');
+      const body = { kind, branchCode: br, title: title ?? req?.title ?? '', note: note ?? req?.note ?? '', items: rows.filter((r) => kind === 'new_item' || (r.proposedMax ?? 0) !== (r.currentMax ?? -1) || minChanged(r) || init.id), submit: opt.submit || opt.approve };
+      if (!body.items.length) throw new Error('Không có dòng nào đổi max / min so với hiện tại');
       let saved = await stockApi.saveMaxRequest(body, req?.id);
       if (opt.approve && saved.status !== 'approved') saved = await stockApi.approveMaxRequest(saved.id);
       await qc.invalidateQueries({ queryKey: ['ton-max'] });
@@ -157,21 +158,21 @@ function PhieuDangKy({ parent, init, branches, onClose }: { parent: string; init
   const daCo = (co: Record<string, number>) => Object.entries(co).map(([c, m]) => `${c}: ${m}`).join('; ');
   const template = async () => {
     const XLSX = await import('@/lib/excelChuan').then((m) => m.xlsxChuan()); // [2026-11-11 Nguyễn Văn Thủy] xuất Excel định dạng chuẩn (đóng góp)
-    const head = ['Tên hàng', 'Mã bên NCC', 'Mã hàng', 'ĐVT', 'Quy cách', 'Ghi chú', ...shops.map((s) => s.code)];
+    const head = ['Tên hàng', 'Mã bên NCC', 'Mã hàng', 'ĐVT', 'Quy cách', 'Ghi chú', ...shops.map((s) => s.code), ...shops.map((s) => `Min ${s.code}`)];
     // Phiếu còn trống: tệp có sẵn mặt hàng chưa có max (cột Ghi chú ghi shop đã có max) — điền số vào cột shop là xong.
-    const body = rows.length ? rows.map((r) => [r.name, r.nccSku ?? '', r.sku, r.unit ?? '', r.pack ?? '', r.note ?? '', ...shops.map((s) => r.maxByShop?.[s.code] ?? '')])
-      : await chuaCoMax().then((ds) => ds.map((x) => [x.name, '', x.sku, x.unit, '', daCo(x.co) ? `Đã có max — ${daCo(x.co)}` : '', ...shops.map(() => '')]), (e: Error) => { window.alert(e.message); return null; });
+    const body = rows.length ? rows.map((r) => [r.name, r.nccSku ?? '', r.sku, r.unit ?? '', r.pack ?? '', r.note ?? '', ...shops.map((s) => r.maxByShop?.[s.code] ?? ''), ...shops.map((s) => r.minByShop?.[s.code] ?? '')])
+      : await chuaCoMax().then((ds) => ds.map((x) => [x.name, '', x.sku, x.unit, '', daCo(x.co) ? `Đã có max — ${daCo(x.co)}` : '', ...shops.map(() => ''), ...shops.map(() => '')]), (e: Error) => { window.alert(e.message); return null; });
     if (!body) return;
-    const ws = XLSX.utils.aoa_to_sheet([head, shops.length ? ['', '', '', '', '', 'Tên shop →', ...shops.map((s) => s.name)] : [], ...body]);
+    const ws = XLSX.utils.aoa_to_sheet([head, shops.length ? ['', '', '', '', '', 'Tên shop →', ...shops.map((s) => s.name), ...shops.map((s) => s.name)] : [], ...body]);
     ws.headerRows = shops.length ? [0, 1] : [0]; // [2026-11-25 kiennt] NT-MH-006 — chỉ rõ dòng tiêu đề (dòng 2 = tên shop), không để tự đoán (đóng góp)
-    ws['!cols'] = [{ wch: Math.min(60, Math.max(36, ...body.map((r) => String(r[0] ?? '').length + 2))) }, { wch: 14 }, { wch: 14 }, { wch: 8 }, { wch: 9 }, { wch: 24 }, ...shops.map(() => ({ wch: 12 }))];
+    ws['!cols'] = [{ wch: Math.min(60, Math.max(36, ...body.map((r) => String(r[0] ?? '').length + 2))) }, { wch: 14 }, { wch: 14 }, { wch: 8 }, { wch: 9 }, { wch: 24 }, ...shops.map(() => ({ wch: 12 })), ...shops.map(() => ({ wch: 12 }))];
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Dang ky max'); XLSX.writeFile(wb, `dang-ky-max-hang-moi-${parent}.xlsx`);
   };
   const exportExisting = async () => {
     const XLSX = await import('@/lib/excelChuan').then((m) => m.xlsxChuan()); // [2026-11-11 Nguyễn Văn Thủy] xuất Excel định dạng chuẩn (đóng góp)
-    const ws = XLSX.utils.aoa_to_sheet([['Mã hàng', 'Tên hàng', 'Tồn', 'Bán / ngày', 'Max hiện tại', 'Max gợi ý', 'Max đề nghị', 'Ghi chú'], ...rows.map((r) => [r.sku, r.name, tonOf.get(r.sku) ?? '', r.avgPerDay ?? '', r.currentMax ?? 0, r.suggestedMax ?? 0, r.proposedMax ?? 0, r.note ?? ''])]);
+    const ws = XLSX.utils.aoa_to_sheet([['Mã hàng', 'Tên hàng', 'Tồn', 'Bán / ngày', 'Max hiện tại', 'Max gợi ý', 'Max đề nghị', 'Min hiện tại', 'Min đề nghị', 'Ghi chú'], ...rows.map((r) => [r.sku, r.name, tonOf.get(r.sku) ?? '', r.avgPerDay ?? '', r.currentMax ?? 0, r.suggestedMax ?? 0, r.proposedMax ?? 0, r.currentMin ?? 0, r.proposedMin ?? '', r.note ?? ''])]);
     ws.headerRows = [0]; // [2026-11-25 kiennt] NT-MH-006 — dòng 1 là tiêu đề cột (đóng góp)
-    ws['!cols'] = [{ wch: 12 }, { wch: 40 }, { wch: 8 }, { wch: 10 }, { wch: 11 }, { wch: 10 }, { wch: 11 }, { wch: 24 }];
+    ws['!cols'] = [{ wch: 12 }, { wch: 40 }, { wch: 8 }, { wch: 10 }, { wch: 11 }, { wch: 10 }, { wch: 11 }, { wch: 11 }, { wch: 11 }, { wch: 24 }];
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Dang ky max'); XLSX.writeFile(wb, `dang-ky-max-${br}.xlsx`);
   };
 
@@ -202,7 +203,7 @@ function PhieuDangKy({ parent, init, branches, onClose }: { parent: string; init
         </div>
         <div className="full row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           <input className="input" type="search" placeholder="Tìm mã / tên…" value={search} onChange={(e) => setSearch(e.target.value)} style={{ width: 220 }} />
-          {kind === 'existing' && <label className="checkbox"><input type="checkbox" checked={onlyChanged} onChange={(e) => setOnlyChanged(e.target.checked)} /> Chỉ mã đổi max</label>}
+          {kind === 'existing' && <label className="checkbox"><input type="checkbox" checked={onlyChanged} onChange={(e) => setOnlyChanged(e.target.checked)} /> Chỉ mã đổi max / min</label>}
           <span className="grow" style={{ flex: 1 }} />
           {/* [2026-11-26 kiennt] NT-MH-016 — max đề nghị không còn điền sẵn gợi ý; muốn lấy gợi ý cho nhiều mã thì bấm nút này (các dòng đang hiện) (đóng góp) */}
           {!locked && kind === 'existing' && br && <button className="btn btn-sm" title="Điền max gợi ý (theo tốc độ bán) vào Max đề nghị cho các dòng đang hiện có gợi ý — sửa lại được trước khi lưu" onClick={() => { const on = new Set(shown.filter((r) => r.suggestedMax).map((r) => r.key)); setItems(rows.map((r) => (on.has(r.key) ? { ...r, proposedMax: r.suggestedMax } : r))); }}><Sparkles size={13} /> Điền max gợi ý</button>}
@@ -214,7 +215,7 @@ function PhieuDangKy({ parent, init, branches, onClose }: { parent: string; init
         {req && <div className="full muted" style={{ fontSize: 12 }}>Lập bởi {req.createdBy} lúc {new Date(req.createdAt).toLocaleString('vi-VN')} (nguồn {req.source.toUpperCase()}){req.approvedBy ? ` · duyệt bởi ${req.approvedBy}` : ''}{req.pendingApply ? ` · còn ${req.pendingApply} dòng chờ gắn mã mới ghi max` : ''}</div>}
         {kind === 'existing' ? (
           !br ? <div className="full empty">Chọn shop — phần mềm điền sẵn mọi mã của shop kèm max gợi ý theo tốc độ bán.</div> : sug.isLoading ? <Loading /> : (
-            <div className="full tm-matrix"><table><thead><tr><th>Mã hàng</th><th>Tên hàng</th><th className="num">Tồn</th><th className="num">Bán / ngày</th><th className="num">Max hiện tại</th><th className="num">Gợi ý</th><th className="num">Max đề nghị</th><th className="num">Chênh</th><th>Ghi chú</th></tr></thead><tbody>
+            <div className="full tm-matrix"><table><thead><tr><th>Mã hàng</th><th>Tên hàng</th><th className="num">Tồn</th><th className="num">Bán / ngày</th><th className="num">Max hiện tại</th><th className="num">Gợi ý</th><th className="num">Max đề nghị</th><th className="num">Chênh</th><th className="num">Min hiện tại</th><th className="num" title="Để trống = giữ min hiện tại">Min đề nghị</th><th>Ghi chú</th></tr></thead><tbody>
               {shown.map((r) => {
                 const d = (r.proposedMax ?? 0) - (r.currentMax ?? 0);
                 return <tr key={r.key}>
@@ -223,16 +224,18 @@ function PhieuDangKy({ parent, init, branches, onClose }: { parent: string; init
                   <td className="num">{r.suggestedMax ? <button className="tm-opt" disabled={locked} onClick={() => set(r.key, { proposedMax: r.suggestedMax })}><span className="tm-sug">{qtyFmt(r.suggestedMax)}</span></button> : ''}</td>
                   <td className="num"><OSo className={`tm-input${d ? ' dirty' : ''}`} disabled={locked} value={r.proposedMax} onChange={(v) => set(r.key, { proposedMax: v })} /></td>
                   <td className="num">{d ? <span className={d > 0 ? 'tm-sug' : 'tm-low'}>{d > 0 ? '+' : ''}{qtyFmt(d)}{r.currentMax ? ` (${Math.round((d / r.currentMax) * 100)}%)` : ''}</span> : ''}</td>
+                  <td className="num">{qtyFmt(r.currentMin)}</td>
+                  <td className="num"><OSo className={`tm-input${minChanged(r) ? ' dirty' : ''}`} disabled={locked} placeholder="giữ" title="Để trống = giữ min hiện tại; min không lớn hơn max" value={r.proposedMin} onChange={(v) => set(r.key, { proposedMin: v })} onTrong={() => set(r.key, { proposedMin: undefined })} /></td>
                   <td><input className="input" style={{ height: 26, width: 160 }} disabled={locked} value={r.note ?? ''} onChange={(e) => set(r.key, { note: e.target.value })} /></td>
                 </tr>;
               })}
-              {!shown.length && <tr><td colSpan={9} className="muted">Không có dòng nào.</td></tr>}
+              {!shown.length && <tr><td colSpan={11} className="muted">Không có dòng nào.</td></tr>}
             </tbody></table></div>
           )
         ) : (
           <div className="full tm-matrix"><table><thead><tr>
             <th className="stick">Tên hàng (theo NCC)</th><th>Mã bên NCC</th><th>Mã hàng</th><th>ĐVT</th><th>Quy cách</th><th className="num">Tổng max</th>
-            {shops.map((s) => <th key={s.code} className="num" title={s.name}>{s.code}<div className="muted" style={{ fontSize: 10, fontWeight: 400, maxWidth: 80, overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.name}</div></th>)}
+            {shops.map((s) => <th key={s.code} className="num" title={`${s.name} — ô trái max, ô phải min (trống = giữ min đang có)`}>{s.code}<div className="muted" style={{ fontSize: 10, fontWeight: 400, maxWidth: 110, overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.name}</div><div className="muted" style={{ fontSize: 10, fontWeight: 400 }}>max / min</div></th>)}
             <th /></tr></thead><tbody>
             {shown.map((r) => <tr key={r.key}>
               <td className="stick"><input className="input" style={{ height: 26, width: 230 }} disabled={locked} value={r.name} placeholder="Tên hàng" onChange={(e) => set(r.key, { name: e.target.value })} /></td>
@@ -241,7 +244,10 @@ function PhieuDangKy({ parent, init, branches, onClose }: { parent: string; init
               <td><input className="input" style={{ height: 26, width: 60 }} disabled={locked} value={r.unit ?? ''} onChange={(e) => set(r.key, { unit: e.target.value })} /></td>
               <td><input className="tm-input" style={{ width: 54 }} disabled={locked} value={r.pack ?? ''} onChange={(e) => set(r.key, { pack: num(e.target.value) || undefined })} /></td>
               <td className="num"><b>{qtyFmt(Object.values(r.maxByShop ?? {}).reduce((s, x) => s + x, 0))}</b></td>
-              {shops.map((s) => <td key={s.code}><OSo className="tm-input" style={{ width: 54 }} disabled={req?.status === 'cancelled' || (req?.status === 'approved' && Boolean(r.sku))} value={r.maxByShop?.[s.code]} onChange={(v) => set(r.key, { maxByShop: { ...(r.maxByShop ?? {}), [s.code]: v } })} /></td>)}
+              {shops.map((s) => { const khoa = req?.status === 'cancelled' || (req?.status === 'approved' && Boolean(r.sku)); return <td key={s.code}><div className="row" style={{ gap: 2, flexWrap: 'nowrap' }}>
+                <OSo className="tm-input" style={{ width: 50 }} disabled={khoa} title="Max" value={r.maxByShop?.[s.code]} onChange={(v) => set(r.key, { maxByShop: { ...(r.maxByShop ?? {}), [s.code]: v } })} />
+                <OSo className="tm-input" style={{ width: 44 }} disabled={khoa} placeholder="min" title="Min — để trống = giữ min đang có" value={r.minByShop?.[s.code]} onChange={(v) => set(r.key, { minByShop: { ...(r.minByShop ?? {}), [s.code]: v } })} onTrong={() => { const m = { ...(r.minByShop ?? {}) }; delete m[s.code]; set(r.key, { minByShop: m }); }} />
+              </div></td>; })}
               <td>{!locked && <button className="btn btn-xs" onClick={() => setItems(rows.filter((x) => x.key !== r.key))}>✕</button>}</td>
             </tr>)}
             {!shown.length && <tr><td colSpan={7 + shops.length} className="muted">Bấm "Thêm dòng" hoặc "Nhập Excel" (tệp NCC gửi / shop đã điền theo mẫu — nút Xuất Excel tải mẫu có sẵn cột từng shop).</td></tr>}
@@ -251,11 +257,11 @@ function PhieuDangKy({ parent, init, branches, onClose }: { parent: string; init
         {err && <div className="full alert alert-bad">{err}</div>}
       </>}
       {add && <ChonMatHang existing={new Map(rows.map((r) => [r.sku, '✓ đã có']))} onClose={() => setAdd(false)} onPick={(p) => setItems([...rows, { key: p.sku, sku: p.sku, name: p.name, unit: p.unit, currentMax: 0, proposedMax: 0 }])} />}
-      {impShop && <NhapExcelChung<'sku' | 'name' | 'max' | 'note', MaxRequestItem> onClose={() => setImpShop(false)} onAdd={(l) => {
+      {impShop && <NhapExcelChung<'sku' | 'name' | 'max' | 'min' | 'note', MaxRequestItem> onClose={() => setImpShop(false)} onAdd={(l) => {
         // [2026-11-25 kiennt] NT-MH-006 — mã đã có trên phiếu: thay max đề nghị (và ghi chú); mã chưa có: thêm dòng (đóng góp)
         setImpShop(false);
         const by = new Map(l.map((x) => [x.sku, x]));
-        const merged = rows.map((r) => { const x = by.get(r.sku); if (!x) return r; by.delete(r.sku); return { ...r, proposedMax: x.proposedMax, ...(x.note ? { note: x.note } : {}) }; });
+        const merged = rows.map((r) => { const x = by.get(r.sku); if (!x) return r; by.delete(r.sku); return { ...r, proposedMax: x.proposedMax, ...(x.proposedMin !== undefined ? { proposedMin: x.proposedMin } : {}), ...(x.note ? { note: x.note } : {}) }; });
         setItems([...merged, ...by.values()]);
       }} s={{
         title: `Nhập Excel max đề nghị — shop ${br}`, file: `mau-dang-ky-max-${br}.xlsx`, keyField: 'sku',
@@ -267,10 +273,11 @@ function PhieuDangKy({ parent, init, branches, onClose }: { parent: string; init
           { name: 'Bán / ngày', example: 1.5, note: 'Chỉ để xem' },
           { name: 'Max hiện tại', example: 10, note: 'Chỉ để xem' },
           { name: 'Max gợi ý', example: 11, note: 'Bán / ngày × số ngày đủ hàng — chỉ để xem' },
-          { name: 'Max đề nghị', aliases: 'Max', example: 12, note: 'Số ≥ 0 theo ĐVT nhỏ nhất. Để trống = bỏ qua dòng' },
+          { name: 'Max đề nghị', aliases: 'Max', example: 12, note: 'Số ≥ 0 theo ĐVT nhỏ nhất. Để trống = giữ max hiện tại' },
+          { name: 'Min đề nghị', aliases: 'Min', example: 3, note: 'Số ≥ 0, không lớn hơn max. Để trống = giữ min hiện tại. Trống cả max và min = bỏ qua dòng' },
           { name: 'Ghi chú', example: '', note: '' },
         ],
-        spec: [['sku', ['ma hang', 'ma sp']], ['name', ['ten hang']], ['max', ['max de nghi', 'max']], ['note', ['ghi chu']]],
+        spec: [['sku', ['ma hang', 'ma sp']], ['name', ['ten hang']], ['max', ['max de nghi', 'max']], ['min', ['min de nghi', 'min']], ['note', ['ghi chu']]],
         mau: async () => {
           // Mặt hàng đang dùng CHƯA CÓ MAX ở shop này (mã đã có max nằm sẵn trên phiếu); mã có tồn / bán kèm số của shop. Max đề nghị để trống cho shop điền.
           // Lấy số của shop ngay lúc tải (phiếu nháp mở lại không có sẵn gợi ý) — để lọc đúng mã đã có max.
@@ -281,16 +288,18 @@ function PhieuDangKy({ parent, init, branches, onClose }: { parent: string; init
           const pBy = new Map(ds.map((p) => [p.sku, p]));
           return skus.map((k) => {
             const x = sugBy.get(k); const p = pBy.get(k);
-            return [k, x?.name ?? p?.name ?? '', x?.unit ?? p?.unit ?? '', x ? x.ton : '', x?.avgPerDay ?? '', x?.currentMax ?? '', x?.suggestedMax ?? '', '', ''];
+            return [k, x?.name ?? p?.name ?? '', x?.unit ?? p?.unit ?? '', x ? x.ton : '', x?.avgPerDay ?? '', x?.currentMax ?? '', x?.suggestedMax ?? '', '', '', ''];
           });
         },
         map: (r) => {
           const sku = String(r.sku ?? '').trim();
-          const raw = String(r.max ?? '').trim();
-          if (!raw) return { skip: true };
-          const v = docSo(raw);
-          if (!Number.isFinite(v) || v < 0) return { error: `${sku}: Max đề nghị "${raw}" không phải số ≥ 0` };
-          return { value: { key: sku, sku, name: String(r.name ?? '').trim(), currentMax: 0, proposedMax: v, note: String(r.note ?? '').trim() || undefined } };
+          const raw = String(r.max ?? '').trim(), rawMin = String(r.min ?? '').trim();
+          if (!raw && !rawMin) return { skip: true };
+          const v = raw ? docSo(raw) : undefined, mn = rawMin ? docSo(rawMin) : undefined;
+          if (v !== undefined && (!Number.isFinite(v) || v < 0)) return { error: `${sku}: Max đề nghị "${raw}" không phải số ≥ 0` };
+          if (mn !== undefined && (!Number.isFinite(mn) || mn < 0)) return { error: `${sku}: Min đề nghị "${rawMin}" không phải số ≥ 0` };
+          if (v !== undefined && mn !== undefined && v > 0 && mn > v) return { error: `${sku}: Min đề nghị ${rawMin} lớn hơn max ${raw}` };
+          return { value: { key: sku, sku, name: String(r.name ?? '').trim(), currentMax: 0, proposedMax: v, proposedMin: mn, note: String(r.note ?? '').trim() || undefined } };
         },
         check: async (list) => {
           const [ds, sg] = await Promise.all([api.get<CatalogItem[]>('/api/v1/products', { status: 'all', pageSize: 1_000_000 }), stockApi.maxSuggest(br)]);
@@ -300,12 +309,14 @@ function PhieuDangKy({ parent, init, branches, onClose }: { parent: string; init
             const p = pBy.get(x.sku);
             if (!p) return `Mã ${x.sku} chưa có trong danh mục mặt hàng`;
             const cur = rows.find((r) => r.sku === x.sku) ?? sg.find((r) => r.sku === x.sku);
-            x.name = cur?.name || p.name; x.unit = cur?.unit ?? p.unit; x.currentMax = cur?.currentMax ?? 0;
+            x.name = cur?.name || p.name; x.unit = cur?.unit ?? p.unit; x.currentMax = cur?.currentMax ?? 0; x.currentMin = cur?.currentMin ?? 0;
+            // [2026-12-04 kiennt] NT-MH-049 — tệp chỉ ghi min: max giữ như trên phiếu / max hiện tại (đóng góp)
+            x.proposedMax ??= (rows.find((r) => r.sku === x.sku)?.proposedMax ?? x.currentMax);
             return undefined;
           });
         },
-        head: ['Mã hàng', 'Tên hàng', 'Max hiện tại', 'Max đề nghị', 'Ghi chú'], cells: (x) => [x.sku, x.name, qtyFmt(x.currentMax), qtyFmt(x.proposedMax), x.note ?? ''],
-        note: 'Tải file mẫu: có sẵn các mặt hàng đang dùng CHƯA CÓ MAX ở shop này (kèm tồn / bán nếu có); mã đã có max nằm sẵn trên phiếu, sửa ngay trên phiếu hoặc thêm dòng vào tệp. Chỉ điền cột Max đề nghị; dòng để trống được bỏ qua. Trùng mã trong tệp: lấy dòng sau.',
+        head: ['Mã hàng', 'Tên hàng', 'Max hiện tại', 'Max đề nghị', 'Min hiện tại', 'Min đề nghị', 'Ghi chú'], cells: (x) => [x.sku, x.name, qtyFmt(x.currentMax), qtyFmt(x.proposedMax), qtyFmt(x.currentMin), x.proposedMin === undefined ? 'giữ' : qtyFmt(x.proposedMin), x.note ?? ''],
+        note: 'Tải file mẫu: có sẵn các mặt hàng đang dùng CHƯA CÓ MAX ở shop này (kèm tồn / bán nếu có); mã đã có max nằm sẵn trên phiếu, sửa ngay trên phiếu hoặc thêm dòng vào tệp. Điền cột Max đề nghị và / hoặc Min đề nghị (trống = giữ số hiện tại); trống cả hai thì bỏ qua dòng. Trùng mã trong tệp: lấy dòng sau.',
       }} />}
       {imp && <NhapExcelChung<string, MaxRequestItem> onClose={() => setImp(false)} onAdd={(l) => { setImp(false); setItems([...rows, ...l]); }} s={{
         title: 'Nhập hàng mới từ Excel (mỗi shop một cột max)', file: `mau-dang-ky-max-hang-moi-${parent}.xlsx`, keyField: 'name',
@@ -317,10 +328,11 @@ function PhieuDangKy({ parent, init, branches, onClose }: { parent: string; init
           { name: 'Quy cách', example: 6, note: 'Số ĐVT / thùng' },
           { name: 'Đã có max ở', example: '', note: 'Chỉ để xem — shop đã có max (ô của shop đó để trống = giữ max cũ)' },
           ...shops.map((s) => ({ name: s.code, example: '', note: `Max của shop ${s.name}. Trống = không đổi` })),
+          ...shops.map((s) => ({ name: `Min ${s.code}`, example: '', note: `Min của shop ${s.name}, không lớn hơn max. Trống = giữ min đang có` })),
         ],
         // Tải file mẫu: có sẵn mặt hàng đang dùng còn shop chưa có max; chỉ điền số vào cột từng shop.
-        mau: async () => (await chuaCoMax()).map((x) => [x.name, '', x.sku, x.unit, '', daCo(x.co), ...shops.map(() => '')]),
-        spec: [['name', ['ten hang', 'ten san pham']], ['ncc', ['ma ben ncc', 'ma ncc']], ['sku', ['ma hang', 'ma sp']], ['unit', ['dvt']], ['pack', ['quy cach']], ...shops.map((s) => [s.code, [fold(s.code)]] as [string, string[]])],
+        mau: async () => (await chuaCoMax()).map((x) => [x.name, '', x.sku, x.unit, '', daCo(x.co), ...shops.map(() => ''), ...shops.map(() => '')]),
+        spec: [['name', ['ten hang', 'ten san pham']], ['ncc', ['ma ben ncc', 'ma ncc']], ['sku', ['ma hang', 'ma sp']], ['unit', ['dvt']], ['pack', ['quy cach']], ...shops.map((s) => [s.code, [fold(s.code)]] as [string, string[]]), ...shops.map((s) => [`min:${s.code}`, [fold(`min ${s.code}`)]] as [string, string[]])],
         map: (r) => {
           const name = String(r.name ?? '').trim();
           if (!name || name === 'Tên shop →') return { error: 'thiếu tên hàng' };
@@ -330,9 +342,16 @@ function PhieuDangKy({ parent, init, branches, onClose }: { parent: string; init
             const n = docSo(v); if (!Number.isFinite(n) || n < 0) return { error: `${name} — shop ${s.code}: max "${v}" không phải số ≥ 0` };
             maxByShop[s.code] = n;
           }
+          const minByShop: Record<string, number> = {};
+          for (const s of shops) {
+            const v = String(r[`min:${s.code}`] ?? '').trim(); if (!v) continue;
+            const n = docSo(v); if (!Number.isFinite(n) || n < 0) return { error: `${name} — shop ${s.code}: min "${v}" không phải số ≥ 0` };
+            if ((maxByShop[s.code] ?? 0) > 0 && n > maxByShop[s.code]!) return { error: `${name} — shop ${s.code}: min ${v} lớn hơn max ${maxByShop[s.code]}` };
+            minByShop[s.code] = n;
+          }
           // Dòng có mã (từ tệp mẫu) mà chưa điền shop nào: bỏ qua, không đưa vào phiếu.
-          if (String(r.sku ?? '').trim() && !Object.keys(maxByShop).length) return { skip: true };
-          return { value: { key: `n${Math.random().toString(36).slice(2, 8)}`, name, nccSku: String(r.ncc ?? '').trim() || undefined, sku: String(r.sku ?? '').trim(), unit: String(r.unit ?? '').trim() || undefined, pack: num(String(r.pack ?? '')) || undefined, maxByShop } };
+          if (String(r.sku ?? '').trim() && !Object.keys(maxByShop).length && !Object.keys(minByShop).length) return { skip: true };
+          return { value: { key: `n${Math.random().toString(36).slice(2, 8)}`, name, nccSku: String(r.ncc ?? '').trim() || undefined, sku: String(r.sku ?? '').trim(), unit: String(r.unit ?? '').trim() || undefined, pack: num(String(r.pack ?? '')) || undefined, maxByShop, ...(Object.keys(minByShop).length ? { minByShop } : {}) } };
         },
         check: async (list) => {
           // Dòng ghi mã: mã phải có trong danh mục (không thì phiếu chờ gắn mã mãi).
