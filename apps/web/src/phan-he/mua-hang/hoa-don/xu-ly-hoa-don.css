@@ -227,3 +227,6 @@ body.dang-keo-doc { cursor: row-resize; user-select: none; }
 .tc-tk.tc-rong label .input, .tc-tk.tc-rong label > div { width: 220px; }
 .tc-tk label.co-loi .input { border-color: var(--bad, #d92d20); }
 .tc-lap table th { text-align: left; } .tc-lap table th.num { text-align: right; }
+.tc-nhom { display: flex; gap: 16px; align-items: center; padding: 3px 0; } .tc-nhom > span { width: 90px; font-size: 13px; color: var(--ink-500); }
+/* [2026-12-04 09:05 PM Nguyễn Văn Thủy] MH22 — hộp Tuỳ chọn lập chứng từ cao theo nội dung (đóng góp) */
+.modal:has(.tc-lap) .modal-body { min-height: 0; }

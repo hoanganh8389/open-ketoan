@@ -58,29 +58,25 @@ Bảng theo ngày hoá đơn: Số HĐ đã về phần mềm · Hợp lệ · K
 (cầu nối báo) — kèm tình trạng từng cầu nối. Số "tổng HĐ trên cơ quan thuế / chưa tải được" lấy theo cầu nối báo về (heartbeat
 `counts.notDownloaded`), không bịa theo ngày khi cầu nối chưa báo.
 
-### D. Lập chứng từ từ hoá đơn theo MỤC ĐÍCH (một nút, một hộp) — làm lại 04/12/2026
-Nút **Lập chứng từ** → hộp theo khuôn "Tuỳ chọn lập chứng từ" kế toán quen (mục có tiêu đề, lựa chọn nút tròn trên một dòng):
-Mục đích · Nơi nhập kho / ghi nhận chi phí · Cách lấy tên mặt hàng · Cộng gộp · Tiền thuế GTGT (chi phí) · Bút toán · Hỏi lại mỗi khi lập.
-Lựa chọn đổi trong hộp lưu làm mặc định; bỏ "Hỏi lại" thì lần sau lập luôn (thiếu thông tin mới hiện hộp).
-Mục đích chọn **một lần trên phiếu**, mọi dòng theo phiếu (không chọn theo dòng).
+### D. Tuỳ chọn lập chứng từ (một nút, một hộp) — làm lại 04/12/2026
+Nút **Lập chứng từ** → hộp **Tuỳ chọn lập chứng từ**: chỉ đặt thông tin mặc định để KHỞI TẠO chứng từ, không phải màn chứng từ.
+Mọi thứ hiện trên một màn, ít chữ, không thu gọn:
 
-| Ô | Điền sẵn |
+| Vùng | Ô |
 |---|---|
-| Mục đích | lần trước của NCC → hoá đơn mua hàng: Hàng hóa; mua dịch vụ: Chi phí quản lý doanh nghiệp |
-| Ngày hạch toán | ngày hoá đơn |
-| Chi nhánh | chi nhánh đang làm việc → chi nhánh mang MST người mua (cấp cao nhất) → lần trước |
-| Kho nhập (mục đích nhập kho) | kho lần trước của chi nhánh → kho mặc định |
-| Khoản mục chi phí, Bộ phận (mục đích không nhập kho) | khoản mục lần trước của mục đích; bộ phận mặc định của chi nhánh |
+| Thông tin | Mục đích (ô chọn, mục đích mua ACC41) · Ngày hạch toán · Chi nhánh (theo MST người mua) · Kho nhập (mục đích nhập kho) hoặc Khoản mục chi phí + Bộ phận · Thanh toán (chưa / tiền mặt / chuyển khoản) · TK tiền (khi có thanh toán) |
+| Lựa chọn | Tên hàng (hoá đơn / danh mục) · Hạch toán (từng dòng / tổng — hàng nhập kho luôn từng dòng) · Thuế GTGT (khấu trừ / vào chi phí, chỉ chi phí) |
+| Bút toán | Nợ / Có / số tiền dự kiến theo ACC41, DM18, DM05 |
+| Chân hộp | Hỏi lại mỗi khi lập chứng từ · Huỷ · Lập chứng từ |
 
-Dưới cùng là bảng bút toán (Nợ / Có / số tiền). Bấm **Ghi**:
-- Mục đích nhập kho → phiếu nhập mua MH11 (nháp, duyệt ở MH11 để ghi sổ): Nợ TK theo loại kho của kho nhập, 1331 / Có TK phải trả.
-  Dòng chưa nhận diện mã: chặn, nút **Chọn mã hàng**.
-- Mục đích không nhập kho → chứng từ nghiệp vụ khác ghi sổ ngay: Nợ TK của mục đích, 1331 / Có TK phải trả (ACC41, ví dụ 3312);
-  dòng mang khoản mục, bộ phận, số / ký hiệu / ngày hoá đơn, MST người bán (bảng kê thuế đầu vào).
-- Mục đích CCDC / TSCĐ / chi phí chờ phân bổ: sau khi ghi có nút sang Ghi tăng CCDC / TSCĐ / Phân bổ chi phí.
+Bấm **Lập chứng từ** → chứng từ **NHÁP**, không ghi sổ:
+- Nhập kho → phiếu nhập mua MH11 nháp (dòng chi tiết theo hoá đơn; dòng chưa ghép mã theo mã tạm hàng NCC, tài liệu 39); có thanh toán → kèm phiếu trả tiền nháp gắn phiếu nhập.
+- Chi phí → chứng từ chờ duyệt (đường nhập phiếu có sẵn: kiểm như ghi sổ rồi giữ số): chưa thanh toán = nghiệp vụ khác (Có TK phải trả),
+  tiền mặt = phiếu chi, chuyển khoản = uỷ nhiệm chi.
+- Kế toán sửa mục đích, kho, đối tượng chi phí… và duyệt ở màn chứng từ.
 
-Bỏ khỏi MH22: lập phiếu chi, uỷ nhiệm chi, đổi loại hoá đơn (thanh toán lập ở Tiền mặt / Tiền gửi). Menu ▾ còn: Sửa hoá đơn / chọn
-mã hàng · Đánh dấu đã hạch toán. Hoá đơn bị thay thế / huỷ: chặn như cũ.
+Lựa chọn lưu theo người dùng (máy này); mục đích nhớ theo NCC, kho theo chi nhánh, khoản mục theo mục đích, TK tiền theo loại.
+Bỏ "Hỏi lại" → lần sau lập luôn khi đủ thông tin bắt buộc. Menu ▾ còn: Sửa hoá đơn / chọn mã hàng · Đánh dấu đã hạch toán.
 
 **Nhận "Đã lập"**: hoá đơn có phiếu nhập cùng số (như cũ) HOẶC có chứng từ (nghiệp vụ khác / phiếu chi / UNC) mà dòng ghi đúng
 số hoá đơn + MST người bán (hoặc cùng NCC) HOẶC đánh dấu đã hạch toán. Cột "Chứng từ hạch toán" liệt kê mọi chứng từ đó.

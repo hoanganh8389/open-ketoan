@@ -86,14 +86,15 @@ export const invoiceApi = {
  * Dòng + thông tin hoá đơn cho phiếu nhập lập từ hoá đơn NCC (MH11 ?tu-hoa-don, ô "Lấy từ hoá đơn NCC" trên phiếu):
  * giá CHƯA thuế, thuế suất theo hoá đơn, hàng tặng → dòng quà; chỉ lấy dòng đã nhận diện mã (unmatched = số dòng bỏ qua).
  */
-export async function receiptPartsFromInvoice(id: string, maTam: Record<number, string> = {}) {
+export async function receiptPartsFromInvoice(id: string, maTam: Record<number, string> = {}, chon: Partial<Pick<TuyChonLapChungTu, 'tenDong' | 'gopDong'>> = {}) {
   const { linesFromInvoice } = await import('@bizcity/mua-hang-domain');
   const { purchaseApi } = await import('../du-lieu');
   const { invoice: inv } = await invoiceApi.get(id);
   // [2026-12-04 09:30 AM Nguyễn Văn Thủy] MH22 — theo Tuỳ chọn lập chứng từ: tên dòng theo hoá đơn / danh mục; gộp các dòng cùng mã, ĐVT, giá, thuế (đóng góp)
-  const tc = await invoiceApi.tuyChon().catch(() => null); // nuot-loi: không đọc được tuỳ chọn thì lập phiếu theo mặc định (tên danh mục, từng dòng)
+  const tc0 = await invoiceApi.tuyChon().catch(() => null); // nuot-loi: không đọc được tuỳ chọn thì lập phiếu theo mặc định (tên danh mục, từng dòng)
   // Dòng chưa ghép mã có mã tạm hàng NCC: nhập theo mã tạm, ĐVT / tên của NCC.
   const coTam = Object.keys(maTam).length ? { ...inv, lines: inv.lines.map((l) => (!l.sku && maTam[l.lineNo] ? { ...l, sku: maTam[l.lineNo]!, unit: l.nccUnit } : l)) } : inv;
+  const tc = tc0 ? { ...tc0, ...chon } : { ...chon };
   let ls = linesFromInvoice(coTam);
   if (tc?.gopDong === 'tong') {
     const m = new Map<string, (typeof ls)[number]>();
