@@ -90,6 +90,8 @@ import reportStoreAlerts from './actions/report-store-alerts.js';
 // [2026-12-01 11:55 AM Võ Hoàng] NGHIEM-THU — NT-BH-077: đơn mất mạng chờ duyệt — danh sách, duyệt (đóng góp)
 import adminOfflineReviews from './actions/admin-offline-reviews.js';
 import offlineReviewApprove from './actions/offline-review-approve.js';
+// [2026-12-04 10:55 AM Võ Hoàng] NGHIEM-THU — NT-BH-085: BH18 thẻ Kiểm soát (quyền pos:promo-control) (đóng góp)
+import reportPromoControl from './actions/report-promo-control.js';
 
 export default defineModule({
   manifest,
@@ -108,7 +110,7 @@ export default defineModule({
     reportCustomers, reportCustomerDetail, reportCustomerItems,
     reportSalesLines, reportSalesSummary, reportCollections, reportByCategory, reportDaily,
     reportPromoCost, reportGiftSettlement, reportStoreAlerts,
-    adminOfflineReviews, offlineReviewApprove,
+    adminOfflineReviews, offlineReviewApprove, reportPromoControl,
   ],
   subscribers: [phieuBanPromoUse],
 });

@@ -27,6 +27,8 @@ import type { Draft } from './khuyen-mai/Drafts';
 // khai báo trước báo cáo sau, thanh nút chỉ ở thẻ khai báo, thẻ ghi trên địa chỉ (đóng góp)
 import { ChiPhiKmPage } from './ChiPhiKmPage';
 import { QuyetToanQuaPage } from './QuyetToanQuaPage';
+// [2026-12-04 10:55 AM Võ Hoàng] NGHIEM-THU — NT-BH-085: thẻ Kiểm soát (đóng góp)
+import { KiemSoatTab } from './khuyen-mai/KiemSoatTab';
 import { QUYEN_KM, diaChiThe, theDuocXem, theTuDiaChi, type TheBh18 } from './khuyen-mai/the-bh18';
 
 type Version = { version: number; effectiveFrom: string | null; effectiveTo: string | null; status: string; scope: { branchCodes?: string[] }; reason: string | null; applied: number; publishedBy: string; publishedAt: string };
@@ -231,6 +233,7 @@ export function KhuyenMaiPage() {
         if (!f) return setMsg('Loại khuyến mại này chưa sửa được ở màn');
         setForm({ f, editing: d.publishedVersion !== null, draftId: d.id });
       }} />}
+      {tab === 'kiem-soat' && <KiemSoatTab today={d0} />}
       {tab === 'bao-cao-km' && <PromoReportTab today={d0} />}
       {tab === 'han-muc' && <HanMucList onOpen={(p) => setQuotaForm({ program: p, mode: p.mode })} />}
       {tab === 'bao-cao' && <HanMucReport today={d0} />}
