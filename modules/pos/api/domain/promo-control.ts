@@ -4,7 +4,10 @@
  * đã hết (K4), chương trình sắp hết hạn theo cài đặt (K5). Không có giá vốn.
  */
 // [2026-12-04 10:55 AM Võ Hoàng] NGHIEM-THU — NT-BH-085: hàm thuần thẻ Kiểm soát BH18 (đóng góp)
+import { roundMoney } from '@bizcity/module-sdk';
 import { lineMoney } from './order.js';
+// [2026-12-04 01:35 PM Võ Hoàng] NGHIEM-THU — NT-BH-087 C12: bảng Quà tay, người giảm + lý do ở chiết khấu tay, lý do ở tặng thiếu quà (đóng góp)
+import { isManualGift, reasonOf } from './manual-promo.js';
 import { skusOf, windowOf } from './promo.js';
 import { addDays } from './store-alerts.js';
 
@@ -21,10 +24,13 @@ export type CtlLine = {
   sku: string; name?: string; unitQty: number; clientUnitPrice?: number; unitPrice?: number;
   isGift?: boolean; policyRef?: { key: string; line?: string }; promoDiscount?: number;
   manualDiscount?: { kind: 'amount' | 'percent'; value: number };
+  /** NT-BH-087: quà tay (giftKey `tay:…`), lý do giảm tay / quà tay; định danh + ĐVT để tra giá vốn. */
+  lineId?: string; giftKey?: string; promotionId?: number; manualReason?: string; itemId?: string; unitName?: string; unitRatio?: number;
 };
-/** Quà máy bán tính theo chương trình và số thực tặng (K7) — `draft.giftEntitlements`. */
-export type GiftEntitlement = { policyKey: string; sku: string; entitled: number; given: number };
-export type CtlOrder = { orderId: string; code: string; branch: string; date: string; cashier: string; lines: CtlLine[]; gifts?: GiftEntitlement[] };
+/** Quà máy bán tính theo chương trình và số thực tặng (K7) — `draft.giftEntitlements`; `reason` = lý do hạ quà (NT-BH-087 C6). */
+export type GiftEntitlement = { policyKey: string; sku: string; entitled: number; given: number; reason?: string };
+/** `time`: lúc máy chủ nhận đơn (ISO) — cột giờ của bảng Quà tay (NT-BH-087). */
+export type CtlOrder = { orderId: string; code: string; branch: string; date: string; cashier: string; lines: CtlLine[]; gifts?: GiftEntitlement[]; time?: string };
 
 export type FindingKind = 'branch' | 'sku' | 'date' | 'exclusive' | 'gift-short';
 export const FINDING_LABEL: Record<FindingKind, string> = {
@@ -37,6 +43,8 @@ export const FINDING_LABEL: Record<FindingKind, string> = {
 export type Finding = {
   kind: FindingKind; orderId: string; code: string; branch: string; date: string; cashier: string;
   key: string; name: string; sku?: string; entitled?: number; given?: number; message: string;
+  /** NT-BH-087 C6: lý do thu ngân hạ quà (tặng thiếu). */
+  reason?: string;
 };
 
 const vn = (n: number) => n.toLocaleString('vi-VN');
@@ -50,7 +58,8 @@ export function giftEntitlementsOf(v: unknown): GiftEntitlement[] {
     const entitled = Number(o.entitled);
     const given = Number(o.given);
     if (typeof o.policyKey !== 'string' || typeof o.sku !== 'string' || !Number.isFinite(entitled) || !Number.isFinite(given)) continue;
-    out.push({ policyKey: o.policyKey, sku: o.sku, entitled, given });
+    const reason = reasonOf(o.reason);
+    out.push({ policyKey: o.policyKey, sku: o.sku, entitled, given, ...(reason ? { reason } : {}) });
   }
   return out;
 }
@@ -99,12 +108,14 @@ export function checkOrder(o: CtlOrder, policyAt: (date: string, key: string) =>
     out.push({
       ...base, kind: 'gift-short', key: g.policyKey, name: pols.get(g.policyKey)?.name ?? '', sku: g.sku, entitled: g.entitled, given: g.given,
       message: `CT cho ${vn(g.entitled)}, tặng ${vn(g.given)}, thiếu ${vn(Math.round((g.entitled - g.given) * 10_000) / 10_000)}`,
+      ...(g.reason ? { reason: g.reason } : {}),
     });
   }
   return out;
 }
 
-export type ManualDiscountRow = { orderId: string; code: string; branch: string; date: string; cashier: string; sku: string; name: string; qty: number; kind: 'amount' | 'percent'; value: number; amount: number };
+/** `giver` = người gửi đơn (người giảm — NT-BH-087), `reason` = lý do giảm tay ('' với đơn trước NT-BH-087 / đơn mất mạng thiếu lý do). */
+export type ManualDiscountRow = { orderId: string; code: string; branch: string; date: string; cashier: string; giver: string; sku: string; name: string; qty: number; kind: 'amount' | 'percent'; value: number; amount: number; reason: string };
 
 /** Dòng có chiết khấu nhập tay (K8): tiền giảm gồm thuế của riêng phần nhập tay. */
 export function manualDiscounts(o: CtlOrder): ManualDiscountRow[] {
@@ -112,10 +123,30 @@ export function manualDiscounts(o: CtlOrder): ManualDiscountRow[] {
     const price = Number(l.clientUnitPrice ?? l.unitPrice ?? 0);
     const md = l.manualDiscount!;
     return {
-      orderId: o.orderId, code: o.code, branch: o.branch, date: o.date, cashier: o.cashier, sku: l.sku, name: l.name ?? l.sku, qty: l.unitQty,
-      kind: md.kind, value: md.value, amount: lineMoney(price, l.unitQty, 0, md, 0).discountGross,
+      orderId: o.orderId, code: o.code, branch: o.branch, date: o.date, cashier: o.cashier, giver: o.cashier, sku: l.sku, name: l.name ?? l.sku, qty: l.unitQty,
+      kind: md.kind, value: md.value, amount: lineMoney(price, l.unitQty, 0, md, 0).discountGross, reason: reasonOf(l.manualReason),
     };
   }).filter((r) => r.amount > 0);
+}
+
+// [2026-12-04 01:35 PM Võ Hoàng] NGHIEM-THU — NT-BH-087 C12: dòng quà tay (quà ngoài chương trình) của đơn (đóng góp)
+/**
+ * Dòng quà tay (NT-BH-087): giá bán = giá bảng giá máy gửi (`clientUnitPrice`, chỉ để xem — dòng quà 0đ) × SL. Giá vốn gắn ở lớp đọc
+ * (promo-control.ts) chỉ cho người được xem giá vốn.
+ */
+export type ManualGiftRow = {
+  orderId: string; code: string; branch: string; date: string; time: string; giver: string; lineId: string; sku: string; name: string; unit: string;
+  qty: number; unitRatio: number; itemId: string | null; unitPrice: number; saleValue: number; reason: string;
+};
+export function manualGifts(o: CtlOrder): ManualGiftRow[] {
+  return o.lines.filter((l) => isManualGift(l)).map((l, i) => {
+    const price = Number(l.clientUnitPrice ?? l.unitPrice ?? 0) || 0;
+    return {
+      orderId: o.orderId, code: o.code, branch: o.branch, date: o.date, time: o.time ?? '', giver: o.cashier, lineId: l.lineId ?? String(i), sku: l.sku,
+      name: l.name ?? l.sku, unit: l.unitName ?? '', qty: l.unitQty, unitRatio: Number(l.unitRatio ?? 1) || 1, itemId: l.itemId ?? null,
+      unitPrice: price, saleValue: roundMoney(price * l.unitQty), reason: reasonOf(l.manualReason),
+    };
+  });
 }
 
 /** Ngưỡng hạn mức sắp hết (K4, Hoàng chốt 04/12). */

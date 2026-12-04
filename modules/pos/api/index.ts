@@ -92,6 +92,9 @@ import adminOfflineReviews from './actions/admin-offline-reviews.js';
 import offlineReviewApprove from './actions/offline-review-approve.js';
 // [2026-12-04 10:55 AM Võ Hoàng] NGHIEM-THU — NT-BH-085: BH18 thẻ Kiểm soát (quyền pos:promo-control) (đóng góp)
 import reportPromoControl from './actions/report-promo-control.js';
+// [2026-12-04 01:35 PM Võ Hoàng] NGHIEM-THU — NT-BH-087: danh sách nhân viên quà tay / giảm tay (xem: pos:promo-control; sửa: pos:manual-promo-grant) (đóng góp)
+import manualPromoStaff from './actions/manual-promo-staff.js';
+import manualPromoStaffSave from './actions/manual-promo-staff-save.js';
 
 export default defineModule({
   manifest,
@@ -110,7 +113,7 @@ export default defineModule({
     reportCustomers, reportCustomerDetail, reportCustomerItems,
     reportSalesLines, reportSalesSummary, reportCollections, reportByCategory, reportDaily,
     reportPromoCost, reportGiftSettlement, reportStoreAlerts,
-    adminOfflineReviews, offlineReviewApprove, reportPromoControl,
+    adminOfflineReviews, offlineReviewApprove, reportPromoControl, manualPromoStaff, manualPromoStaffSave,
   ],
   subscribers: [phieuBanPromoUse],
 });

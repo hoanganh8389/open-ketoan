@@ -119,9 +119,23 @@ Thẻ **Kiểm soát** (sau Nháp / chờ duyệt) chỉ để xem — người 
 - **Đơn lệch phạm vi**: so từng đơn máy bán với chương trình đúng ngày bán — bán ở cửa hàng không thuộc chương trình, mã hàng được giảm không thuộc chương trình, bán ngoài thời gian, hoặc một đơn có chương trình *áp riêng* mà vẫn áp thêm chương trình khác (hai chương trình cùng cho áp đồng thời thì không báo).
 - **Tặng thiếu quà**: máy bán ghi số quà chương trình cho và số thực tặng (thu ngân hạ quà khi thiếu hàng lành). Chỉ có số từ khi máy bán đã cập nhật.
 - **Chiết khấu tay**: dòng thu ngân nhập chiết khấu tay — đơn, cửa hàng, thu ngân, mã hàng, tiền giảm.
-- Bấm một dòng có đơn → chi tiết đơn (dòng hàng, chương trình, tiền giảm, chiết khấu tay, quà được hưởng). Thẻ không có giá vốn (giá vốn ở thẻ Chi phí KM).
+- Bấm một dòng có đơn → chi tiết đơn (dòng hàng, chương trình, tiền giảm, chiết khấu tay, quà được hưởng, lý do). Thẻ không có giá vốn (giá vốn ở thẻ Chi phí KM) — trừ bảng Quà tay cho người được xem giá vốn.
 
-Chưa có ở thẻ này: ngân sách chương trình (đợt D), đánh dấu đã xử lý cảnh báo (đợt E).
+### Quà tay / giảm tay trên máy bán (từ 04/12/2026, phiếu NT-BH-087)
+<!-- [2026-12-04 01:35 PM Võ Hoàng] NGHIEM-THU — NT-BH-087: hướng dẫn quà tay / giảm tay ở thẻ Kiểm soát (đóng góp) -->
+
+- **Ai được làm**: chỉ nhân viên máy bán có tên ở khối **Nhân viên được tặng quà / giảm ngoài chương trình** (cuối thẻ). Chọn trong các tài khoản đã dùng máy bán (đã bán, trả hàng hoặc mở ca). Ví dụ: chọn chị Lan (quản lý shop), không chọn thu ngân Minh → chỉ chị Lan thấy nút *Thêm quà ngoài CTKM* và nhập được ô CK(%) / CK(VNĐ). Nhân viên không cần vào phần mềm kế toán.
+- **Ai sửa danh sách**: người có quyền *Chọn nhân viên máy bán được tặng quà / giảm ngoài CTKM* (mặc định chủ, kế toán trưởng; gán thêm ở màn phân quyền) bấm **Sửa** → tick → **Lưu**. Người chỉ có quyền xem kiểm soát thấy danh sách, không sửa được. Người vừa được chọn / bỏ chọn đăng nhập lại máy bán để máy nhận quyền mới.
+- **Mức**: không giới hạn — người được chọn tự quyết, kế toán hậu kiểm ở thẻ này.
+- **Lý do**: mỗi dòng giảm tay / quà tay bắt gõ lý do (1–200 ký tự). Thu ngân hạ số quà chương trình dưới mức (kể cả về 0) cũng bắt gõ lý do — việc này không cần có tên trong danh sách.
+- **Ghi sổ**: giảm tay trừ thẳng vào giá dòng như tiền giảm khuyến mại (doanh thu sau giảm, hoá đơn ghi giảm trên dòng). Quà tay là dòng 0đ như quà khuyến mại, xuất từ **kho quà KKM** của cửa hàng, giá vốn vào tài khoản giá vốn quà chung; lý do ghi ở ghi chú dòng chứng từ. Muốn tặng hàng đang bán thì chuyển sang kho quà trước.
+- **Mất mạng**: máy bán dùng quyền đã nhớ lúc còn mạng, vẫn bắt lý do. Khi gửi bù, đơn luôn được nhận; nếu người gửi đã bị bỏ khỏi danh sách thì đơn vào **chờ duyệt** ở BH13 với lý do *không có trong danh sách được tặng quà / giảm ngoài chương trình*.
+- **Trả hàng**: hoàn đúng giá đã trả (sau giảm tay). Trả hết hàng mua của đơn thì phải trả kèm quà tay; còn giữ hàng mua thì giữ quà.
+- **Bảng Quà tay** (ô số *Quà tay*): đơn, cửa hàng, người tặng, mã quà, SL, giá bán (giá bảng giá × SL, chỉ để xem), lý do, ngày giờ. Người có quyền xem quản trị bán lẻ (có giá vốn) thấy thêm cột **Đơn giá vốn / Giá vốn** (giá vốn tháng của cửa hàng; tháng chưa tính → tháng gần nhất, ghi *tạm tính*).
+- **Chiết khấu tay** có thêm cột *Người giảm* và *Lý do*; **Tặng thiếu quà** có thêm *Lý do hạ quà*. Chi tiết đơn hiện lý do từng dòng, dòng quà tay ghi *quà tay*.
+- Chi phí khuyến mại (BH24) gom quà tay thành một dòng **Quà ngoài chương trình**.
+
+Chưa có ở thẻ này: ngân sách chương trình (đợt D), đánh dấu đã xử lý cảnh báo (đợt E), tài khoản giá vốn riêng cho quà tay (cần Core cho lý do theo dòng).
 
 ## Báo cáo khuyến mại
 

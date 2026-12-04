@@ -33,6 +33,9 @@ import { deliverySettings, recordDelivery } from './delivery.js';
 // [2026-12-01 12:05 PM Võ Hoàng] NGHIEM-THU — NT-BH-077: đơn mất mạng gửi bù — không từ chối vì lệch giá / khuyến mại; ghi theo tiền đã thu + chờ duyệt (đóng góp)
 import { alignToCollected, flaggedReasons, missingRefs, receiptOf, type OfflineReason } from './domain/offline-review.js';
 import { offlineCustomer, recheckPromo, recordReview } from './offline-review.js';
+// [2026-12-04 01:35 PM Võ Hoàng] NGHIEM-THU — NT-BH-087: quà tay / giảm tay theo danh sách nhân viên (BH18 thẻ Kiểm soát), bắt lý do (đóng góp)
+import { manualLines, missingReasonMessage, missingReasons, noRightMessage, noRightOffline } from './domain/manual-promo.js';
+import { hasManualRight } from './manual-promo.js';
 
 export const EINVOICE_NONE = { required: false, lines: [] as unknown[], warnings: [] as string[] };
 
@@ -221,8 +224,16 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
     const dp = deliveryProblem(draft, ship?.feeSku ?? '', { exchange: Boolean(opts.exchange) });
     if (dp) raise(dp);
     const pc = checkPrices(priceCheckedLines(draft, ship?.feeSku ?? ''), catalog, await pricesFor(tx, branch.code, draft.lines.map((l) => l.sku)));
-    if (pc.manual.length) {
-      throw Errors.validation(`Thu ngân không giảm tay (chỉ giảm theo chương trình khuyến mại): ${pc.manual.map((m) => m.sku).join(', ')}`, { reason: 'POS_MANUAL_DISCOUNT', items: pc.manual });
+    // [2026-12-04 01:35 PM Võ Hoàng] NGHIEM-THU — NT-BH-087 C1 / C3 / C5 / C6 / C10: giảm tay / quà tay chỉ người có tên trong danh sách (BH18 thẻ Kiểm soát);
+    // mỗi dòng bắt lý do, hạ quà chương trình bắt lý do. Đơn mất mạng gửi bù: nhận theo quyền đã nhớ — không còn tên thì chờ duyệt BH13 (đóng góp)
+    const manual = manualLines(draft.lines);
+    const manualRight = manual.length ? await hasManualRight(tx, ctx.actor.id) : true;
+    if (manual.length && !manualRight && !draft.offlineCreatedAt) {
+      throw Errors.validation(noRightMessage(manual), { reason: 'POS_MANUAL_DISCOUNT', items: manual.map((m) => (m.kind === 'gift' ? { lineId: m.lineId, sku: m.sku, gift: true } : { lineId: m.lineId, sku: m.sku })) });
+    }
+    if (!draft.offlineCreatedAt) {
+      const miss = missingReasons(draft);
+      if (miss.length) throw Errors.validation(missingReasonMessage(miss), { field: miss[0]!.field, items: miss });
     }
     const priceOffline: PriceIssue[] = draft.offlineCreatedAt ? [...pc.noPrice, ...pc.changed] : [];
     if (!draft.offlineCreatedAt && pc.noPrice.length) throw Errors.validation(noPriceMessage(pc.noPrice, branch.code), { reason: 'POS_NO_PRICE', items: pc.noPrice });
@@ -303,6 +314,7 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
     if (offline) {
       const refs = missingRefs(draft);
       if (refs) offlineReasons.push(refs);
+      if (manual.length && !manualRight) offlineReasons.push(noRightOffline(manual, ctx.actor.name));
       offlineReasons.push(...await recheckPromo(ctx, draft, branch.code, saleSource.code));
       offlineReasons.push(...flaggedReasons({ price: priceOffline, quota: [...quotaShort, ...customerShort], channel: channelShort, stock: stockShort }));
     }
