@@ -55,7 +55,7 @@ Thay cho cách tạm NT-BH-060 (Nợ 5211 / Có 511, lý do `POS-VOUCHER-DIEM`).
 | 3 | Voucher đổi từ điểm hết hạn chưa dùng | **Kết chuyển Nợ 3387 / Có 5111** như điểm hết hạn | Cùng bản chất: phần điểm khách không dùng |
 | 4 | Thời điểm kết chuyển hết hạn | **Gom theo ngày**, một phiếu mỗi ngày mỗi cửa hàng | Khớp việc hết hạn chạy hằng đêm; cuối tháng không phải làm tay |
 
-## 7. Chia đợt và việc chặn
+## 6. Chia đợt và việc chặn
 
 | Đợt | Việc | Chặn bởi |
 |---|---|---|
@@ -64,7 +64,7 @@ Thay cho cách tạm NT-BH-060 (Nợ 5211 / Có 511, lý do `POS-VOUCHER-DIEM`).
 
 Không đợt nào đổi gói định khoản nền: ba lý do `LOYALTY-DIEM-*` và hình thức `VC-DIEM` kế toán khai ở ACC41 / DM05 của đơn vị; lý do chưa khai thì Core từ chối phiếu kế toán, đơn bán vẫn ghi (như `POS-VOUCHER-DIEM`).
 
-## 8. Nơi sửa (dự kiến, sau khi chốt)
+## 7. Nơi sửa (dự kiến, sau khi chốt)
 
 | Tệp | Đổi |
 |---|---|
