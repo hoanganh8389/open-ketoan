@@ -7,7 +7,7 @@
 | Mục được giao | Đợt C của kế hoạch kiểm soát / cảnh báo CTKM (`docs123/ctkm-doi-chieu-yeu-cau.html` Q5). Đợt A: [NT-BH-084](NT-BH-084-bh18-gom-man-chinh-sach.md); đợt B: [NT-BH-085](NT-BH-085-bh18-the-kiem-soat.md). Đợt D (ngân sách + hạn mức số lượng), E (xử lý cảnh báo + tắt plugin WP) làm sau |
 | Bộ phận yêu cầu | Bán hàng (Hoàng) |
 | Ngày tạo | 04/12/2026 |
-| Trạng thái | **Đã chốt** — Võ Hoàng chốt 04/12/2026 (§2) |
+| Trạng thái | **Chờ nghiệm thu** — Võ Hoàng chốt 04/12/2026 (§2); máy chủ + BH18 xong 04/12/2026 (§5), máy bán POS React ở PR riêng `tgs_pos` |
 | Liên quan | [NT-BH-022](NT-BH-022-may-ban-ban-dung-gia.md) (H3: thu ngân không giảm tay), [NT-BH-028](NT-BH-028-qua-theo-kho-khuyen-mai.md), [NT-BH-055](NT-BH-055-pham-vi-shop-tai-khoan-pos.md), [NT-BH-077](NT-BH-077-ban-khi-mat-mang.md), [NT-BH-085](NT-BH-085-bh18-the-kiem-soat.md) |
 | Trụ cột / tiêu chí | không đổi khuôn sổ / chứng từ Core; một bảng module (danh sách nhân viên), một quyền, máy bán gửi thêm lý do trên dòng; không mã lỗi mới |
 
@@ -54,3 +54,26 @@
 - Tài khoản riêng cho giá vốn quà tay (cần Core — đề nghị chủ repo).
 - Đánh dấu "đã xem / đã xử lý" cảnh báo — đợt E.
 - Ngân sách, hạn mức số lượng — đợt D.
+
+## 5. Kết quả chạy
+<!-- [2026-12-04 02:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-087: kết quả chạy phần máy chủ + BH18 (đóng góp) -->
+
+Chạy trên máy local 04/12/2026 (nhánh `feat/nt-bh-087-qua-tay-giam-tay`, đã gộp `origin/main`).
+
+| Bộ test | Kết quả |
+|---|---|
+| `modules/pos/test/manual-promo.test.ts` (luật thuần: nhận dạng, lý do, tiền / chứng từ, mất mạng, trả hàng, danh sách nhân viên, không kiểm giá quà tay) | 18 / 18 đạt |
+| `modules/pos/test/promo-control.test.ts` (thẻ Kiểm soát, thêm C12) | 16 / 16 đạt |
+| Toàn bộ `modules/pos` | 38 tệp, 343 / 343 đạt |
+| `apps/api/test/nt-bh-087-qua-tay-giam-tay.test.ts` (máy chủ thật, theo §3: chọn nhân viên, bootstrap, thiếu lý do, đơn chị Lan 450.000đ, Minh bị từ chối, hạ quà có lý do, thẻ Kiểm soát, BH24, mất mạng → BH13, trả hàng + giftKey, hạ quà chương trình Core 2 → 1 / 0) | 11 / 11 đạt |
+| Test máy chủ liên quan (NT-BH-004, 020 đổi điểm, 022, 024, 028, 030, 038, 055, 068, 069, 070, 077, 085) | đạt hết |
+| `authz-manifest.test.ts` | 2 lỗi có sẵn ở `main` (quyền AI mua hàng chưa vào `bizcity.authz.json`), không liên quan quyền `pos:*` |
+| `bizcity module check pos` | đạt luật module, kế toán, kiểu máy chủ, test hợp đồng; kiểu giao diện lỗi có sẵn ở `PolicyForm.tsx` (không sửa ở phiếu này) |
+
+Lệch so với §2 / ghi chú cho người duyệt:
+
+- Quyền `pos:manual-promo-grant` khai rủi ro `high` (khuôn module chỉ có `low` / `high`).
+- Bảng `manual_promo_staff` giữ thêm tên người được chọn / người chọn (bản chụp để hiện, không đọc bảng người dùng Core).
+- Người chọn được = tài khoản đã bán / trả hàng / mở ca ở máy bán; chưa có email (module không đọc được người dùng Core — đề nghị Core mở khung nhìn người dùng).
+- Xem bảng Quà tay / báo cáo kiểm soát cần thêm quyền xem danh mục (`catalog:read`) như trước nay.
+

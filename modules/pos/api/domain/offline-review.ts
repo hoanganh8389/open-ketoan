@@ -10,9 +10,11 @@ import type { PriceIssue } from './price.js';
 import type { QuotaShort, PromoChannelIssue } from './promo.js';
 import type { StockShort } from './stock.js';
 import { loyaltyGiftIndex } from './order.js';
+// [2026-12-04 01:35 PM Võ Hoàng] NGHIEM-THU — NT-BH-087 C10: quà tay không cần căn cứ chương trình; lý do chờ duyệt mới MANUAL_PROMO_NO_RIGHT (đóng góp)
+import { isManualGift } from './manual-promo.js';
 
-/** Lý do chờ duyệt (không phải mã lỗi: đơn đã nhận). */
-export const OFFLINE_REASONS = ['PRICE_MISMATCH', 'TOTAL_MISMATCH', 'PROMO_REF_MISSING', 'PROMO_VERSION_STALE', 'PROMO_MISMATCH', 'PROMO_QUOTA', 'PROMO_CHANNEL', 'STOCK_SHORT'] as const;
+/** Lý do chờ duyệt (không phải mã lỗi: đơn đã nhận). MANUAL_PROMO_NO_RIGHT: người gửi đơn mất mạng không còn trong danh sách quà tay / giảm tay (NT-BH-087). */
+export const OFFLINE_REASONS = ['PRICE_MISMATCH', 'TOTAL_MISMATCH', 'PROMO_REF_MISSING', 'PROMO_VERSION_STALE', 'PROMO_MISMATCH', 'PROMO_QUOTA', 'PROMO_CHANNEL', 'STOCK_SHORT', 'MANUAL_PROMO_NO_RIGHT'] as const;
 export type OfflineReasonCode = (typeof OFFLINE_REASONS)[number];
 export type OfflineReason = { reason: OfflineReasonCode; message: string; items?: unknown };
 
@@ -31,8 +33,8 @@ const vnd = (n: number) => n.toLocaleString('vi-VN');
 export type LivePolicy = { policyKey: string; version: number; contentHash: string };
 export type DraftRef = { key: string; version: number; hash?: string | undefined };
 
-/** Dòng mang chương trình (dòng quà / dòng giảm), trừ quà đổi điểm (căn cứ là module loyalty). */
-const promoLines = (lines: readonly OrderLineDraft[]) => lines.filter((l) => !loyaltyGiftIndex(l) && (l.isGift || (l.promoDiscount ?? 0) > 0));
+/** Dòng mang chương trình (dòng quà / dòng giảm), trừ quà đổi điểm (căn cứ là module loyalty) và quà tay (NT-BH-087 — căn cứ là danh sách nhân viên). */
+const promoLines = (lines: readonly OrderLineDraft[]) => lines.filter((l) => !loyaltyGiftIndex(l) && !isManualGift(l) && (l.isGift || (l.promoDiscount ?? 0) > 0));
 
 /** Dòng quà / giảm thiếu căn cứ (không có policyRefs kèm băm cùng bản) — computeOrder chặn đơn có mạng, đơn mất mạng ghi lý do. */
 export function missingRefs(draft: Pick<OrderDraft, 'lines' | 'policyRefs'>): OfflineReason | null {

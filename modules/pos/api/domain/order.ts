@@ -13,6 +13,8 @@ import { customerInvoiceInfoOf } from './schema.js';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-026: voucher TGS (chiết khấu) / hãng (dòng thanh toán) trên đơn (đóng góp)
 import { planDiscounts, planPayments, type QuotedVoucher, type VoucherUse } from './voucher.js';
 import { splitLineByLots } from './lot-split.js';
+// [2026-12-04 01:35 PM Võ Hoàng] NGHIEM-THU — NT-BH-087: quà tay (giftKey `tay:`) không cần căn cứ chương trình; lý do lên ghi chú dòng chứng từ (đóng góp)
+import { isManualGift, lineNote } from './manual-promo.js';
 
 /**
  * Mặt hàng đọc từ bizcity_read.products. `variant` (ô Biến thể) chỉ dùng cho giá 0đ của hàng Nội bộ; `sendTax` (ô Gửi lên thuế)
@@ -199,7 +201,8 @@ export function computeOrder(input: ComputeInput): ComputedOrder | { problem: Or
   // [2026-11-12 10:35 PM Võ Hoàng] POS-KM — NT-BH-003 (đóng góp): quà 0đ / tiền giảm theo chương trình phải có căn cứ — chương trình nêu ở dòng và ở policyRefs (kèm băm).
   const refs = new Map((draft.policyRefs ?? []).filter((r) => r.hash).map((r) => [r.key, r]));
   // Quà đổi điểm (giftKey lp:…, NT-BH-020) có căn cứ là phần thưởng module loyalty báo giá — kiểm riêng ở dưới, không cần chương trình Core.
-  const noPolicy = draft.lines.filter((l) => !loyaltyGiftIndex(l) && (l.isGift || (l.promoDiscount ?? 0) > 0) && (!l.policyRef || !refs.has(l.policyRef.key) || refs.get(l.policyRef.key)!.version !== l.policyRef.version));
+  // NT-BH-087: quà tay (giftKey tay:…) căn cứ là danh sách nhân viên + lý do — order-service kiểm, không cần chương trình Core.
+  const noPolicy = draft.lines.filter((l) => !loyaltyGiftIndex(l) && !isManualGift(l) && (l.isGift || (l.promoDiscount ?? 0) > 0) && (!l.policyRef || !refs.has(l.policyRef.key) || refs.get(l.policyRef.key)!.version !== l.policyRef.version));
   if (noPolicy.length && !input.offline) {
     return fail('validation', 'POS_GIFT_WITHOUT_POLICY', `Dòng quà / giảm theo chương trình thiếu căn cứ (chương trình + bản ở dòng và ở policyRefs kèm băm): ${noPolicy.map((l) => l.sku).join(', ')}`, noPolicy.map((l) => ({ lineId: l.lineId, sku: l.sku })));
   }
@@ -455,7 +458,8 @@ export function toSaleDocument(o: ComputedOrder, meta: { draft: OrderDraft; bran
       ...(l.draft.isGift || isBillZLine(l) ? { isGift: true } : {}),
       ...(lineWarehouse(l.draft, meta.warehouses) ? { warehouseCode: lineWarehouse(l.draft, meta.warehouses) } : {}),
       ...(l.draft.policyRef ? { policyRef: { key: l.draft.policyRef.key, version: l.draft.policyRef.version, line: l.draft.policyRef.line ?? (l.draft.isGift ? 'gift' : 'discount') } } : {}),
-      ...(l.draft.note ? { note: l.draft.note } : {}),
+      // NT-BH-087 C8: quà tay / giảm tay mang lý do trên ghi chú dòng (Core chưa có lý do xuất theo dòng — giá vốn quà chung một tài khoản).
+      ...(lineNote(l.draft) ? { note: lineNote(l.draft) } : {}),
     })),
     // Bản chính sách đã áp (NT-BH-003): đúng mảng Core trả, chỉ các chương trình có dòng trên phiếu — cửa nạp kiểm lại (IN-POL-001..004).
     ...(usedRefs(o, draft).length ? { policyRefs: usedRefs(o, draft) } : {}),

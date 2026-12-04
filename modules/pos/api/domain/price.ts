@@ -3,10 +3,12 @@
  *
  * - Giá dòng (gồm thuế, trước giảm) phải bằng giá bảng giá cửa hàng của mã × ĐVT (`bizcity_read.branch_prices`), hệ số ĐVT
  *   theo danh mục; lệch → POS_PRICE_CHANGED. Chưa có giá → POS_NO_PRICE.
- * - Thu ngân không giảm tay (Q6 / H3): dòng có manualDiscount → POS_MANUAL_DISCOUNT. Giảm chỉ theo chương trình khuyến mại.
+ * - Thu ngân không giảm tay (Q6 / H3): dòng có manualDiscount → `manual`. NT-BH-087: người có tên trong danh sách quà tay / giảm tay (BH18
+ *   thẻ Kiểm soát) được giảm tay kèm lý do — order-service quyết theo danh sách (không có tên → POS_MANUAL_DISCOUNT).
  * - Không cần giá: dòng quà, hàng Nội bộ, dòng 0đ của mã không gửi thuế (bill Z) — như hôm nay.
  */
 // [2026-11-17 Võ Hoàng] NGHIEM-THU — NT-BH-022 máy bán bán đúng bảng giá (đóng góp)
+// [2026-12-04 01:35 PM Võ Hoàng] NGHIEM-THU — NT-BH-087: `manual` không còn tự chặn — order-service xét danh sách nhân viên (đóng góp)
 
 export type PriceRow = { price: number | null; ratio: number };
 export type PriceIssue = { sku: string; unit: string; price: number | null; ratio: number | null; clientPrice: number; clientRatio: number };

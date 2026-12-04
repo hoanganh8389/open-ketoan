@@ -19,6 +19,8 @@ import { listChannels } from '../channels.js';
 // [2026-11-30 09:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: cài đặt đơn giao cho máy bán — mã dịch vụ phí ship (tên, ĐVT), N ngày treo (đóng góp)
 import { deliverySettings } from '../delivery.js';
 import { catalogFor } from '../read.js';
+// [2026-12-04 01:35 PM Võ Hoàng] NGHIEM-THU — NT-BH-087 C3: máy bán biết người đang đăng nhập có được tặng quà / giảm ngoài CTKM không (đóng góp)
+import { hasManualRight } from '../manual-promo.js';
 
 const codeName = z.object({ code: z.string(), name: z.string() });
 
@@ -61,6 +63,11 @@ export default defineAction({
     codeFormat: z.enum(['shop', 'legacy']),
     /** NT-BH-073: đơn giao — mã dịch vụ phí ship khai ở BH17 (null = chưa khai: chỉ giao phí ship 0), tên / ĐVT để dựng dòng phí ship; N ngày treo. */
     delivery: z.object({ feeSku: z.string().nullable(), feeName: z.string(), feeUnit: z.string(), staleDays: z.number() }),
+    /**
+     * NT-BH-087: người đang đăng nhập có tên trong danh sách được tặng quà / giảm ngoài chương trình (BH18 thẻ Kiểm soát) — máy bán mở nút
+     * "Thêm quà ngoài CTKM" và ô CK(%) / CK(VNĐ), nhớ cùng vé để dùng lúc mất mạng; máy chủ kiểm lại khi nhận đơn.
+     */
+    manualPromo: z.boolean(),
   }),
   expose: { http: { method: 'GET', path: '/bootstrap' }, mcp: false, ai: 'read' },
   handler: async (ctx, input) => {
@@ -105,6 +112,7 @@ export default defineAction({
         const fee = ds.feeSku ? (await catalogFor(tx, [ds.feeSku])).get(ds.feeSku) : undefined;
         return { feeSku: fee ? fee.sku : null, feeName: fee?.name ?? 'Phí ship', feeUnit: fee?.unit ?? '', staleDays: ds.staleDays };
       })(),
+      manualPromo: await hasManualRight(tx, ctx.actor.id),
     };
     });
   },

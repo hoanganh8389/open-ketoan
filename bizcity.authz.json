@@ -1061,6 +1061,12 @@
       "module": "pos"
     },
     {
+      "key": "pos:manual-promo-grant",
+      "label": "Chọn nhân viên máy bán được tặng quà / giảm ngoài CTKM (NT-BH-087, BH18 thẻ Kiểm soát) — người được chọn giảm tay / thêm quà tay trên máy bán, bắt lý do",
+      "risk": "high",
+      "module": "pos"
+    },
+    {
       "key": "pos:offline-approve",
       "label": "Duyệt đơn bán lúc mất mạng bị lệch (NT-BH-077: bản khuyến mại cũ, tính lại khác, giá / tổng khác, hết lượt, sai kênh, quá tồn) — xác nhận đã xem, chấp nhận số đã thu",
       "risk": "high",
@@ -2042,6 +2048,7 @@
         "pos:kenh-ban-lap",
         "pos:kenh-ban-sua",
         "pos:kenh-ban-xoa",
+        "pos:manual-promo-grant",
         "pos:offline-approve",
         "pos:promo-approve",
         "pos:promo-control",
