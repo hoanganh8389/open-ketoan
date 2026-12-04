@@ -19,7 +19,7 @@ Bấm **Thêm**, hoặc bấm đúp một dòng. Bấm **Ghi** một lần là l
 | Nhóm hàng | Chọn tới **nhóm cấp 3** (vd Sữa bột / ABBOTT / Sữa công thức trẻ em). Nhóm quyết định mã hàng; ngành, nhãn tự điền. |
 | Mã hàng | Chọn nhóm là **tự sinh** mã kế tiếp; nút **Sinh mã** để sinh lại. Sửa mã đã lưu: gõ thẳng mã mới vào ô này, bấm Ghi. |
 | Tên hàng | Tên in trên hoá đơn, hiện ở màn bán hàng. Không trùng mặt hàng khác. |
-| Loại hàng | Hàng bán, quà, vật tư, CCDC, tài sản, dịch vụ… (Danh mục Loại hàng DM20). Dòng mua của mặt hàng này **gợi ý mục đích** theo loại — tài khoản theo mục đích ở Tài khoản ngầm định (ACC41). Thêm mới: bước đầu hỏi **Khai báo gì?**, mặc định Hàng bán; loại có theo dõi lô thì mặt hàng mới bật sẵn theo dõi lô. <!-- [2026-12-04 Nguyễn Văn Thủy] HD — A5 (đóng góp) --> |
+| Loại hàng | Theo Danh mục Loại hàng (DM20); quyết định mục đích mua mặc định. Thêm mới: chọn loại ở bước đầu (mặc định Hàng bán). <!-- [2026-12-04 Nguyễn Văn Thủy] HD — A5 (đóng góp) --> |
 | Barcode | Nhiều mã cách nhau dấu `/`. |
 | Ảnh, mô tả, xuất xứ, khối lượng, ghi chú | Thông tin thêm. |
 

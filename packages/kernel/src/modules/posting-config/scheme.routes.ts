@@ -39,14 +39,14 @@ type SeedPurpose = {
 };
 const SEED_PURPOSES: SeedPurpose[] = [
   // Mua vào (0201) — hàng mua về dùng vào việc gì (TT 99/2025/TT-BTC; TSCĐ theo TT 45/2013 sửa bởi TT 30/2025)
-  { code: 'MUA-HH', name: 'Hàng hoá để bán (nhập kho)', direction: 'purchase', account: null, toStock: true, requireItem: true },
-  { code: 'MUA-VT', name: 'Vật tư, bao bì (nhập kho)', direction: 'purchase', account: ['1532', '152'], toStock: true, requireItem: true },
+  { code: 'MUA-HH', name: 'Hàng hóa', direction: 'purchase', account: null, toStock: true, requireItem: true },
+  { code: 'MUA-VT', name: 'Nguyên vật liệu, bao bì', direction: 'purchase', account: ['1532', '152'], toStock: true, requireItem: true },
   { code: 'MUA-CCDC-KHO', name: 'Công cụ dụng cụ nhập kho', direction: 'purchase', account: ['1531', '153'], toStock: true, requireItem: true },
-  { code: 'MUA-CCDC', name: 'Công cụ dụng cụ dùng ngay (phân bổ dần)', direction: 'purchase', account: ['24218', '2421', '242'], followUp: 'tool' },
-  { code: 'MUA-TSCD', name: 'Tài sản cố định (từ 30 triệu, dùng trên 1 năm)', direction: 'purchase', account: ['2112', '2114', '2118', '211'], followUp: 'fixed_asset' },
-  { code: 'MUA-CPTT', name: 'Chi phí chờ phân bổ (thuê nhà, bảo hiểm trả trước…)', direction: 'purchase', account: ['24218', '242111', '2421', '242'], followUp: 'prepaid', requireCost: true },
-  { code: 'MUA-DV-BH', name: 'Dịch vụ, chi phí cho bán hàng', direction: 'purchase', account: ['64178', '6417'], requireCost: true },
-  { code: 'MUA-DV-QL', name: 'Dịch vụ, chi phí cho quản lý', direction: 'purchase', account: ['64278', '6427'], requireCost: true },
+  { code: 'MUA-CCDC', name: 'Công cụ dụng cụ xuất dùng', direction: 'purchase', account: ['24218', '2421', '242'], followUp: 'tool' },
+  { code: 'MUA-TSCD', name: 'Tài sản cố định', direction: 'purchase', account: ['2112', '2114', '2118', '211'], followUp: 'fixed_asset' },
+  { code: 'MUA-CPTT', name: 'Chi phí chờ phân bổ', direction: 'purchase', account: ['24218', '242111', '2421', '242'], followUp: 'prepaid', requireCost: true },
+  { code: 'MUA-DV-BH', name: 'Chi phí bán hàng', direction: 'purchase', account: ['64178', '6417'], requireCost: true },
+  { code: 'MUA-DV-QL', name: 'Chi phí quản lý doanh nghiệp', direction: 'purchase', account: ['64278', '6427'], requireCost: true },
   // Xuất / tăng kho không bán (0140)
   { code: 'NQUA', name: 'Nhận quà NCC (Mua hàng)', direction: 'increase', account: ['71153', '7118'] },
   { code: 'XQUA', name: 'Xuất quà tặng khách (Mua hàng)', direction: 'decrease', account: ['64184', '64188'] },

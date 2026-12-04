@@ -26,7 +26,7 @@ interface MucDich { code: string; name: string; direction: string; accountCode: 
 
 export const useLoaiHang = () => useQuery({ queryKey: ['item-classes', 'type'], queryFn: () => api.get<LoaiHang[]>('/api/v1/item-classes/type'), staleTime: 60_000 });
 export const useMucDich = () => useQuery({ queryKey: ['posting-purposes'], queryFn: () => api.get<MucDich[]>('/api/v1/posting/purposes'), staleTime: 60_000 });
-const TINH_CHAT: Record<string, string> = { goods: 'Vật phẩm', service: 'Dịch vụ' };
+const TINH_CHAT: Record<string, string> = { goods: 'Vật tư, hàng hóa', service: 'Dịch vụ' };
 
 export function LoaiHangPage() {
   const { can } = useAuth();
@@ -41,14 +41,14 @@ export function LoaiHangPage() {
     { key: 'code', header: 'Mã', type: 'code', width: 110 },
     { key: 'name', header: 'Tên loại hàng', width: 220, render: (t) => <span className={t.isActive ? '' : 'muted'} title={t.isActive ? t.note || t.name : 'Ngừng dùng'}>{t.name}</span> },
     { key: 'nature', header: 'Tính chất', width: 100, value: (t) => TINH_CHAT[t.nature ?? ''] ?? '' },
-    { key: 'purchasePurposeCode', header: 'Mua vào để', width: 280, value: (t) => ten(t.purchasePurposeCode), title: 'Mục đích mua vào gợi ý — tài khoản theo mục đích (Tài khoản ngầm định)' },
-    { key: 'issuePurposeCode', header: 'Xuất dùng để', width: 220, value: (t) => ten(t.issuePurposeCode), title: 'Mục đích xuất gợi ý khi xuất dùng không bán' },
-    { key: 'trackIdentifier', header: 'Theo dõi lô', width: 90, value: (t) => (t.trackIdentifier ? 'Có' : ''), title: 'Mặt hàng mới thuộc loại này mặc định theo dõi lô / mã định danh' },
+    { key: 'purchasePurposeCode', header: 'Mục đích mua', width: 220, value: (t) => ten(t.purchasePurposeCode), title: 'Mục đích mua mặc định (TK theo mục đích ở ACC41)' },
+    { key: 'issuePurposeCode', header: 'Mục đích xuất', width: 200, value: (t) => ten(t.issuePurposeCode), title: 'Mục đích xuất mặc định' },
+    { key: 'trackIdentifier', header: 'Theo dõi lô', width: 90, value: (t) => (t.trackIdentifier ? '✓' : ''), title: 'Mặt hàng mới mặc định theo dõi lô' },
     { key: 'products', header: 'Số mặt hàng', type: 'number', width: 100 },
   ];
   return (
     <>
-      <PageHeader title="Loại hàng" code="DM20" subtitle="Hàng là gì, thường mua về để làm gì — tài khoản đi theo mục đích" helpKey="loai-hang" />
+      <PageHeader title="Loại hàng" code="DM20" helpKey="loai-hang" />
       <div className="card">
         <CatalogToolbar phai canWrite={canWrite} hasSelection={Boolean(sel)}
           onAdd={() => setEditing({ isNew: true, nature: 'goods', isActive: true })}
@@ -92,7 +92,7 @@ export function LoaiHangForm({ value, onClose, onSaved }: { value: Partial<LoaiH
   const ghi = () => { setThu(true); if (!loi.code && !loi.name) m.mutate(); };
   // Dịch vụ không tồn kho → mục đích mua vào có "vào kho" không hợp; gợi ý ngay dưới ô.
   const muaChon = mua.find((p) => p.code === v.purchasePurposeCode);
-  const lechTinhChat = v.nature === 'service' && muaChon?.toStock ? 'Dịch vụ không nhập kho — chọn mục đích không vào kho' : null;
+  const lechTinhChat = v.nature === 'service' && muaChon?.toStock ? 'Dịch vụ không nhập kho' : null;
   return (
     <>
       <Modal title={value.isNew ? 'Thêm loại hàng' : `Loại hàng ${value.code}`} onClose={onClose} viewFirst={!value.isNew} viewAgain={viewAgain} helpKey="loai-hang"
@@ -104,36 +104,36 @@ export function LoaiHangForm({ value, onClose, onSaved }: { value: Partial<LoaiH
         <Field label="Tên loại hàng (*)" error={thu ? loi.name : null} truong="name">
           <input className="input" value={v.name} placeholder="VD: Công cụ dụng cụ" onChange={(e) => set({ name: e.target.value })} />
         </Field>
-        <Field label="Tính chất" hint="Vật phẩm: có số lượng, nhập kho được. Dịch vụ: không tồn kho (thuê, sửa chữa, vận chuyển…)">
+        <Field label="Tính chất">
           <div className="row" style={{ gap: 16 }}>
             {(['goods', 'service'] as const).map((n) => (
               <label key={n} className="row" style={{ gap: 6 }} title={TINH_CHAT[n]}><input type="radio" name="tinh-chat" checked={v.nature === n} onChange={() => set({ nature: n, ...(n === 'service' ? { trackIdentifier: false } : {}) })} /> {TINH_CHAT[n]}</label>
             ))}
           </div>
         </Field>
-        <Field label="Mua vào để" hint="Mục đích gợi ý khi dòng mua là mặt hàng loại này; tài khoản theo mục đích (Tài khoản ngầm định). Người lập vẫn đổi được" error={lechTinhChat} truong="purchasePurposeCode">
+        <Field label="Mục đích mua" hint="Mặc định trên dòng chứng từ mua; đổi được trên từng dòng" error={lechTinhChat} truong="purchasePurposeCode">
           <div className="row" style={{ gap: 4 }}>
             <select className="input" style={{ flex: 1 }} value={v.purchasePurposeCode} onChange={(e) => set({ purchasePurposeCode: e.target.value })}>
               <option value="">(chưa chọn)</option>
               {mua.map((p) => <option key={p.code} value={p.code}>{p.name}{p.accountCode ? ` — ${p.accountCode}` : p.toStock ? ' — theo loại kho' : ''}</option>)}
             </select>
-            <button type="button" className="btn btn-sm" title="Thêm mục đích mua vào mới" onClick={() => setThemMd('purchase')}><Plus size={14} /></button>
+            <button type="button" className="btn btn-sm" title="Thêm mục đích mua" onClick={() => setThemMd('purchase')}><Plus size={14} /></button>
           </div>
         </Field>
-        <Field label="Xuất dùng để" hint="Mục đích gợi ý khi xuất dùng không bán (dùng cho bộ phận, tặng, hủy…)" truong="issuePurposeCode">
+        <Field label="Mục đích xuất" hint="Mặc định trên phiếu xuất kho không qua bán hàng" truong="issuePurposeCode">
           <div className="row" style={{ gap: 4 }}>
             <select className="input" style={{ flex: 1 }} value={v.issuePurposeCode} onChange={(e) => set({ issuePurposeCode: e.target.value })}>
               <option value="">(chưa chọn)</option>
               {xuat.map((p) => <option key={p.code} value={p.code}>{p.name}{p.accountCode ? ` — ${p.accountCode}` : ''}</option>)}
             </select>
-            <button type="button" className="btn btn-sm" title="Thêm mục đích xuất mới" onClick={() => setThemMd('decrease')}><Plus size={14} /></button>
+            <button type="button" className="btn btn-sm" title="Thêm mục đích xuất" onClick={() => setThemMd('decrease')}><Plus size={14} /></button>
           </div>
         </Field>
         <div className="row" style={{ gap: 16 }}>
-          <label className="row" style={{ gap: 6 }} title={v.nature === 'service' ? 'Dịch vụ không theo dõi lô' : 'Mặt hàng mới thuộc loại này mặc định theo dõi lô / mã định danh'}>
-            <input type="checkbox" checked={v.trackIdentifier} disabled={v.nature === 'service'} title={v.nature === 'service' ? 'Dịch vụ không theo dõi lô — chọn Tính chất Vật phẩm để bật' : 'Mặt hàng mới thuộc loại này mặc định theo dõi lô / mã định danh'} onChange={(e) => set({ trackIdentifier: e.target.checked })} /> Theo dõi lô / mã định danh
+          <label className="row" style={{ gap: 6 }} title={v.nature === 'service' ? 'Dịch vụ không theo dõi lô' : 'Mặt hàng mới mặc định theo dõi lô'}>
+            <input type="checkbox" checked={v.trackIdentifier} disabled={v.nature === 'service'} title={v.nature === 'service' ? 'Dịch vụ không theo dõi lô — chọn Tính chất Vật phẩm để bật' : 'Mặt hàng mới thuộc loại này mặc định theo dõi lô / mã định danh'} onChange={(e) => set({ trackIdentifier: e.target.checked })} /> Theo dõi lô
           </label>
-          <label className="row" style={{ gap: 6 }} title="Ngừng dùng thì mặt hàng mới không chọn được"><input type="checkbox" checked={v.isActive} onChange={(e) => set({ isActive: e.target.checked })} /> Đang dùng</label>
+          <label className="row" style={{ gap: 6 }} title="Ngừng dùng: mặt hàng mới không chọn được"><input type="checkbox" checked={v.isActive} onChange={(e) => set({ isActive: e.target.checked })} /> Đang dùng</label>
         </div>
         <Field label="Ghi chú"><input className="input" value={v.note} onChange={(e) => set({ note: e.target.value })} /></Field>
       </Modal>

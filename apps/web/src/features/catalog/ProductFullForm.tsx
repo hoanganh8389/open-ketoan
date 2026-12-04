@@ -451,8 +451,8 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
       {tab === 'info' && isNew && !kind && (
         <div className="full kieu-ma">
           {loaiHang.length > 0 && (
-            <div className="kieu-loai" title="Loại hàng quyết định mục đích mua gợi ý (tài khoản theo mục đích ở Tài khoản ngầm định)">
-              <span>Khai báo gì?</span>
+            <div className="kieu-loai" title="Loại hàng quyết định mục đích mua mặc định">
+              <span>Loại hàng</span>
               {loaiHang.map((t) => <button type="button" key={t.code} className={v.typeCode === t.code ? 'on' : ''} title={t.name} onClick={() => chonLoai(t.code)}>{t.name}</button>)}
             </div>
           )}
@@ -499,7 +499,7 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
           {/* [2026-11-12 Nguyễn Văn Thủy] bỏ ô Biến thể và Gửi lên thuế: hệ thống tự suy theo mã, đuôi Z = không gửi thuế (0111) (đóng góp) */}
           {/* [2026-11-12 Nguyễn Văn Thủy] bỏ ô Loại hàng: đã có Nhóm hàng, bớt khai báo; giá trị cũ giữ nguyên (đóng góp) */}
           {/* [2026-12-04 Nguyễn Văn Thủy] HD — A5: đưa lại ô Loại hàng — loại quyết định mục đích mua gợi ý (Danh mục Loại hàng DM20), không còn trùng vai Nhóm hàng (đóng góp) */}
-          <Field truong="typeCode" label="Loại hàng" tip="Hàng bán, vật tư, CCDC, tài sản, dịch vụ… — dòng mua của mặt hàng này gợi ý mục đích theo loại (khai ở Danh mục Loại hàng)">
+          <Field truong="typeCode" label="Loại hàng" tip="Quyết định mục đích mua mặc định (DM20)">
             <select className="select input" value={v.typeCode ?? ''} onChange={(e) => chonLoai(e.target.value || null)}>
               <option value="">(chưa chọn)</option>
               {loaiHang.map((t) => <option key={t.code} value={t.code}>{t.name}</option>)}
