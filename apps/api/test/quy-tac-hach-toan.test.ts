@@ -62,11 +62,15 @@ describe('Quy tắc hạch toán', () => {
     expect((await call(ctx, 'PUT', '/api/v1/posting/scheme/accounts/revenue', { accountCode: '1111' })).status).toBe(400);
     expect((await call(ctx, 'PUT', '/api/v1/posting/scheme/accounts/revenue', { accountCode: '511' })).status).toBe(400);
     const posting = await db.selectFrom('accounts').select('code').where('tenant_id', '=', tenantId).where('is_posting', '=', true).where('code', 'like', '511%').orderBy('code').execute();
-    const target = posting.find((a) => a.code !== (posting[0]?.code))?.code ?? posting[0]!.code;
+    // R-POST-8: bút toán ghi TRƯỚC khi đổi giữ nguyên tài khoản cũ
+    expect((await sale('BH-QT0')).status).toBe(200);
+    const cu = (await lines('BH-QT0')).find((l) => l.credit === 100000)?.acc;
+    const target = posting.find((a) => a.code !== cu)?.code ?? posting[0]!.code;
     const r = await call(ctx, 'PUT', '/api/v1/posting/scheme/accounts/revenue', { accountCode: target });
     expect(r.status, JSON.stringify(r.body)).toBe(200);
     expect((await sale('BH-QT1')).status).toBe(200);
     expect((await lines('BH-QT1')).find((l) => l.credit === 100000)?.acc).toBe(target);
+    expect((await lines('BH-QT0')).find((l) => l.credit === 100000)?.acc).toBe(cu);
   });
 
   it('PUT /posting/defaults cũng chặn tài khoản ngoài phạm vi', async () => {

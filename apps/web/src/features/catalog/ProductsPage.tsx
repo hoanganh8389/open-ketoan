@@ -145,6 +145,8 @@ export function ProductsPage() {
     { key: 'tinhTrang', header: 'Tình trạng', width: 95, hidden: true, title: 'Theo bộ quy tắc khai báo mặt hàng: Đủ / Thiếu N (rê chuột xem quy tắc chưa đạt và đã qua; mã lỗi tra ở HT19)', value: (p) => ((p.draftCodes ?? []).length ? `Thiếu ${(p.draftCodes ?? []).length}` : 'Đủ'), render: (p) => <TinhTrang codes={p.draftCodes ?? []} rules={quyTac} draft={p.isDraft} /> },
     // [2026-11-16 kiennt] dễ nhìn: Nhóm hàng hiện tên nhóm cuối (rê chuột xem đường dẫn; lọc vẫn theo cả đường dẫn); cột tạo ẩn, "Lúc" → "Ngày" (đóng góp)
     { key: 'groupCode', header: 'Nhóm hàng', width: 200, value: (p) => groupPath(p.groupCode), render: (p) => { const full = groupPath(p.groupCode); return <span title={full}>{full.split(' / ').pop()}</span>; } },
+    // [2026-12-04 Nguyễn Văn Thủy] HD — A5: cột Loại hàng (lọc theo cột) (đóng góp)
+    { key: 'typeCode', header: 'Loại hàng', width: 140, title: 'Loại hàng (Danh mục Loại hàng): quyết định mục đích mua gợi ý', value: (p) => nameOf('type', p.typeCode) },
     { key: 'unit', header: 'ĐVT', width: 70 },
     // [2026-11-20 kiennt] NT-DM-014 — cột Barcode, ẩn sẵn (bật ở nút Cột; bật thì tệp Xuất có cột này, nhập lại được) (đóng góp)
     { key: 'barcode', header: 'Barcode', type: 'code', width: 140, hidden: true, value: (p) => p.barcode ?? '' },

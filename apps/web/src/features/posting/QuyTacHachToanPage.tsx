@@ -9,6 +9,7 @@
  * Mở thẳng một nghiệp vụ: ?nghiep-vu=<mã> (vd BH17 → ?nghiep-vu=pos_cash_diff).
  */
 // [2026-11-25 11:30 PM Võ Hoàng] NT-BH-042 — C3: nghiệp vụ Chênh lệch két máy bán, khai cặp Nợ / Có của lý do ngay trên màn; ?nghiep-vu= mở thẳng nghiệp vụ (đóng góp)
+// [2026-12-04 Nguyễn Văn Thủy] HD — A4: chế độ Gọn chia 3 thẻ Mua vào · Xuất / nhập khác · Nghiệp vụ; mục đích mua vào (vào kho, bước sau, bắt mã hàng / khoản mục) (đóng góp)
 import { useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -33,12 +34,14 @@ interface ReasonRow {
 interface Business { code: string; name: string; docType: string; description: string; groups: { name: string; lines: SLine[] }[] }
 interface Key { key: string; label: string; range: string[]; help: string; suggest: string; accountCode: string | null; accountName: string | null; status: string }
 interface Src { code: string; name: string; accountCode: string | null; accountName: string | null; status: string }
-interface Purpose extends Src { direction: string; isActive: boolean; sortOrder: number }
+interface Purpose extends Src { direction: string; isActive: boolean; sortOrder: number; toStock?: boolean; followUp?: string; requireItem?: boolean; requireCost?: boolean }
 interface Scheme {
   businesses: Business[];
   keys: Key[];
   sources: { paymentMethods: (Src & { isReceivable: boolean; partnerCode: string | null })[]; warehouseTypes: (Src & { owned: boolean })[]; taxCodes: (Src & { direction: string; rate: number })[]; purposes: Purpose[] };
   purposeRange: string[];
+  /** Phạm vi tài khoản mục đích mua vào (0201). */
+  purchaseRange?: string[];
   reasons?: ReasonRow[];
 }
 interface PreviewLine { accountCode: string; accountName: string; debit: number; credit: number; description: string; sku: string | null }
@@ -46,7 +49,10 @@ interface PreviewRes { ok: boolean; error?: string; entries?: { docType: string 
 
 // [2026-11-15 Nguyễn Văn Thủy] mục đích hiện theo nghiệp vụ: nhập kho khác = tăng kho, xuất kho không bán = giảm kho, mua hàng = quà NQUA / XQUA (đóng góp)
 const purposeFor = (biz: string | undefined, p: { code: string; direction: string }) =>
-  biz === 'purchase' ? p.code === 'NQUA' || p.code === 'XQUA' : biz === 'stock_in' ? p.direction !== 'decrease' : p.direction !== 'increase';
+  p.direction !== 'purchase' && (biz === 'purchase' ? p.code === 'NQUA' || p.code === 'XQUA' : biz === 'stock_in' ? p.direction !== 'decrease' : p.direction !== 'increase');
+/** Bước sau khi ghi sổ mua (mục đích mua vào). */
+const BUOC_SAU: Record<string, string> = { none: '', tool: 'Ghi tăng CCDC', fixed_asset: 'Ghi tăng TSCĐ', prepaid: 'Chi phí chờ phân bổ' };
+const CHIEU: Record<string, string> = { decrease: 'Xuất (giảm kho)', increase: 'Nhập (tăng kho)', both: 'Cả hai', purchase: 'Mua vào' };
 const AMOUNT: Record<string, string> = { goods: 'Tiền hàng', tax: 'Tiền thuế', total: 'Tổng tiền', paid: 'Số đã thu / trả', unpaid: 'Số còn nợ', cost: 'Giá vốn', discount: 'Số chiết khấu' };
 const SOURCE: Record<Source, { label: string; tip: string; link?: string }> = {
   rule: { label: 'Tài khoản của quy tắc', tip: 'Đổi ngay ở đây, chỉ trong phạm vi đầu số cho phép' },
@@ -104,7 +110,8 @@ export function QuyTacHachToanPage() {
       {/* [2026-11-17 10:50 AM kiennt] ACC41 — thanh nút như màn danh mục: Gọn / Chi tiết bên trái, Nạp · Xuất · In bên phải (đóng góp) */}
       <PageHeader title="Tài khoản ngầm định" code="ACC41" helpKey="quy-tac-hach-toan" />
       <ErrorBox error={q.error ? errorText(q.error) : null} />
-      {q.isLoading || !data ? <Loading /> : <GonView data={data} canWrite={canWrite} nutXem={nutXem} onRefresh={() => q.refetch()} />}
+      {q.isLoading || !data ? <Loading /> : <GonView data={data} canWrite={canWrite} nutXem={nutXem} onRefresh={() => q.refetch()} onPurpose={setEditPurpose} />}
+      {editPurpose && data && <PurposeDialog p={editPurpose} range={data.purposeRange} buyRange={data.purchaseRange ?? data.purposeRange} onClose={() => setEditPurpose(null)} />}
     </>
   );
 
@@ -231,7 +238,7 @@ export function QuyTacHachToanPage() {
       )}
       {editKey && <KeyDialog k={editKey} onClose={() => setEditKey(null)} />}
       {editReason && <ReasonDialog r={editReason} onClose={() => setEditReason(null)} />}
-      {editPurpose && data && <PurposeDialog p={editPurpose} range={data.purposeRange} onClose={() => setEditPurpose(null)} />}
+      {editPurpose && data && <PurposeDialog p={editPurpose} range={data.purposeRange} buyRange={data.purchaseRange ?? data.purposeRange} onClose={() => setEditPurpose(null)} />}
       <style>{`
         .qt-head { padding: 8px 10px; border-bottom: 1px solid var(--border, #dfe4ec); font-weight: 600; }
         .qt-biz { display: block; width: 100%; text-align: left; background: none; border: 0; border-left: 3px solid transparent; padding: 8px 10px; cursor: pointer; font: inherit; }
@@ -304,26 +311,67 @@ function KeyDialog({ k, onClose }: { k: Key; onClose: () => void }) {
   );
 }
 
-function PurposeDialog({ p, range, onClose }: { p: Partial<Purpose> & { isNew?: boolean }; range: string[]; onClose: () => void }) {
+/**
+ * Hộp mục đích. Mua vào (purchase): tài khoản trong phạm vi mua vào, để trống được khi "Vào kho" (lấy TK kho theo loại kho),
+ * kèm bước sau + bắt mã hàng / khoản mục. Xuất / nhập khác: chiều giảm / tăng / cả hai, bắt buộc có tài khoản.
+ */
+export function PurposeDialog({ p, range, buyRange, onClose }: { p: Partial<Purpose> & { isNew?: boolean }; range: string[]; buyRange: string[]; onClose: () => void }) {
   const qc = useQueryClient();
-  const [v, setV] = useState({ code: p.code ?? '', name: p.name ?? '', direction: p.direction ?? 'decrease', accountCode: p.accountCode ?? '', isActive: p.isActive ?? true });
+  const [v, setV] = useState({
+    code: p.code ?? '', name: p.name ?? '', direction: p.direction ?? 'decrease', accountCode: p.accountCode ?? '', isActive: p.isActive ?? true,
+    toStock: p.toStock ?? false, followUp: p.followUp ?? 'none', requireItem: p.requireItem ?? false, requireCost: p.requireCost ?? false,
+  });
+  const [thu, setThu] = useState(false);
   const set = (x: Partial<typeof v>) => setV((o) => ({ ...o, ...x }));
+  const buy = v.direction === 'purchase';
+  const canBlank = buy && v.toStock;
   const m = useMutation({
-    mutationFn: () => api.put(`/api/v1/posting/purposes/${encodeURIComponent(v.code.trim().toUpperCase())}`, { name: v.name, direction: v.direction, accountCode: v.accountCode, isActive: v.isActive }),
+    mutationFn: () => api.put(`/api/v1/posting/purposes/${encodeURIComponent(v.code.trim().toUpperCase())}`, {
+      name: v.name, direction: v.direction, accountCode: v.accountCode || null, isActive: v.isActive,
+      ...(buy ? { toStock: v.toStock, followUp: v.followUp, requireItem: v.requireItem, requireCost: v.requireCost } : {}),
+    }),
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ['posting-scheme'] }); onClose(); },
   });
+  const loi = { code: !v.code.trim() ? 'Nhập mã' : null, name: !v.name.trim() ? 'Nhập tên mục đích' : null, accountCode: !v.accountCode && !canBlank ? 'Chọn tài khoản' : null };
+  const ghi = () => { setThu(true); if (!loi.code && !loi.name && !loi.accountCode) m.mutate(); };
   return (
-    <Modal title={p.isNew ? 'Thêm mục đích xuất' : `Mục đích ${p.code}`} onClose={onClose} viewFirst={!p.isNew} helpKey="quy-tac-hach-toan"
-      footer={<><button className="btn" onClick={onClose}>Đóng</button><button className="btn btn-primary" disabled={!v.code || !v.name || !v.accountCode || m.isPending} title={!v.code || !v.name || !v.accountCode ? 'Nhập đủ Mã, Mục đích, Tài khoản đối ứng' : m.isPending ? 'Đang ghi…' : 'Ghi mục đích'} onClick={() => m.mutate()}>Ghi</button></>}>
+    <Modal title={p.isNew ? (buy ? 'Thêm mục đích mua vào' : 'Thêm mục đích xuất / nhập') : `Mục đích ${p.code}`} onClose={onClose} viewFirst={!p.isNew} helpKey="quy-tac-hach-toan"
+      footer={<><button className="btn" onClick={onClose}>Đóng</button><button className="btn btn-primary" disabled={m.isPending} title={m.isPending ? 'Đang ghi…' : 'Ghi mục đích'} onClick={ghi}>Ghi</button></>}>
       <ErrorBox error={m.error ? errorText(m.error) : null} />
-      <Field label="Mã" hint="Hệ thống nguồn gửi kèm phiếu (purposeCode)"><input className="input" value={v.code} disabled={!p.isNew} title={p.isNew ? 'Mã gửi kèm phiếu' : 'Mã đã dùng không đổi được — thêm mục đích mới nếu cần mã khác'} onChange={(e) => set({ code: e.target.value.toUpperCase() })} placeholder="VD: HUY" /></Field>
-      <Field label="Mục đích"><input className="input" value={v.name} onChange={(e) => set({ name: e.target.value })} placeholder="VD: Hủy hàng hỏng, hết hạn" /></Field>
-      <Field label="Dùng cho">
-        <select className="input" value={v.direction} onChange={(e) => set({ direction: e.target.value })}>
-          <option value="decrease">Phiếu giảm kho (xuất)</option><option value="increase">Phiếu tăng kho (nhập)</option><option value="both">Cả hai</option>
-        </select>
+      <Field label="Mã (*)" hint="Mã gửi kèm dòng / phiếu; đã dùng thì không đổi" error={thu ? loi.code : null} truong="code">
+        <input className="input" value={v.code} disabled={!p.isNew} title={p.isNew ? 'Mã gửi kèm phiếu' : 'Mã đã dùng không đổi được — thêm mục đích mới nếu cần mã khác'} onChange={(e) => set({ code: e.target.value.toUpperCase() })} placeholder={buy ? 'VD: MUA-CCDC' : 'VD: HUY'} />
       </Field>
-      <Field label="Tài khoản đối ứng" hint={`Tài khoản chi tiết trong ${range.join(', ')}`}><AccountPicker postingOnly prefixes={range} value={v.accountCode} onChange={(c) => set({ accountCode: c })} /></Field>
+      <Field label="Mục đích (*)" error={thu ? loi.name : null} truong="name">
+        <input className="input" value={v.name} onChange={(e) => set({ name: e.target.value })} placeholder={buy ? 'VD: Công cụ dụng cụ dùng ngay' : 'VD: Hủy hàng hỏng, hết hạn'} />
+      </Field>
+      {!buy && (
+        <Field label="Dùng cho">
+          <select className="input" value={v.direction} onChange={(e) => set({ direction: e.target.value })}>
+            <option value="decrease">Phiếu giảm kho (xuất)</option><option value="increase">Phiếu tăng kho (nhập)</option><option value="both">Cả hai</option>
+          </select>
+        </Field>
+      )}
+      {buy && (
+        <label className="row" style={{ gap: 6, marginBottom: 6 }} title="Hàng nhập kho: ghi thẻ kho, tính giá vốn; được để trống tài khoản = Nợ TK kho theo loại kho nhận hàng">
+          <input type="checkbox" checked={v.toStock} onChange={(e) => set({ toStock: e.target.checked, ...(e.target.checked ? { followUp: 'none' } : {}) })} /> Vào kho
+        </label>
+      )}
+      <Field label={canBlank ? 'Tài khoản Nợ' : 'Tài khoản (*)'} hint={`Tài khoản chi tiết trong ${(buy ? buyRange : range).join(', ')}${canBlank ? '. Để trống = theo loại kho' : ''}`} error={thu ? loi.accountCode : null} truong="accountCode">
+        <AccountPicker postingOnly prefixes={buy ? buyRange : range} value={v.accountCode} onChange={(c) => set({ accountCode: c })} />
+      </Field>
+      {buy && (
+        <>
+          <Field label="Bước sau khi ghi sổ" hint="CCDC / TSCĐ / chi phí chờ phân bổ: sau khi ghi sổ mua sẽ lập thẻ để phân bổ / khấu hao">
+            <select className="input" value={v.followUp} disabled={v.toStock} title={v.toStock ? 'Hàng vào kho: phân bổ khi xuất dùng, không lập thẻ lúc mua' : 'Chọn bước sau'} onChange={(e) => set({ followUp: e.target.value })}>
+              <option value="none">Không</option><option value="tool">Ghi tăng công cụ dụng cụ</option><option value="fixed_asset">Ghi tăng tài sản cố định</option><option value="prepaid">Chi phí chờ phân bổ</option>
+            </select>
+          </Field>
+          <div className="row" style={{ gap: 16, marginBottom: 6 }}>
+            <label className="row" style={{ gap: 6 }} title="Dòng mua theo mục đích này phải có mã hàng"><input type="checkbox" checked={v.requireItem} onChange={(e) => set({ requireItem: e.target.checked })} /> Bắt mã hàng</label>
+            <label className="row" style={{ gap: 6 }} title="Dòng mua theo mục đích này phải chọn khoản mục chi phí / nơi chịu chi phí"><input type="checkbox" checked={v.requireCost} onChange={(e) => set({ requireCost: e.target.checked })} /> Bắt khoản mục chi phí</label>
+          </div>
+        </>
+      )}
       <label className="row" style={{ gap: 6 }} title="Ngừng dùng thì phiếu mới không chọn được; phiếu cũ giữ nguyên"><input type="checkbox" checked={v.isActive} onChange={(e) => set({ isActive: e.target.checked })} /> Đang dùng</label>
     </Modal>
   );
@@ -426,7 +474,66 @@ const uniq = (a: string[]) => [...new Set(a.filter(Boolean))];
  * [2026-11-17 10:45 AM kiennt] ACC41 — bảng DataGrid thay bảng tay + ô chọn loại / ô tìm (đóng góp)
  */
 interface GonRow { id: string; loai: string; nhom: string; title: string; no: string[]; co: string[]; sai: boolean; lines: SLine[]; sua: boolean }
-function GonView({ data, canWrite, nutXem, onRefresh }: { data: Scheme; canWrite: boolean; nutXem: React.ReactNode; onRefresh: () => unknown }) {
+type TheGon = 'mua-vao' | 'xuat-nhap' | 'nghiep-vu';
+const THE_GON: { id: TheGon; label: string; tip: string }[] = [
+  { id: 'mua-vao', label: 'Mua vào', tip: 'Hàng mua về dùng vào việc gì thì Nợ tài khoản nấy (hàng để bán, CCDC, TSCĐ, dịch vụ…)' },
+  { id: 'xuat-nhap', label: 'Xuất / nhập khác', tip: 'Xuất hủy, dùng cho bộ phận, tặng, nhận quà… (phiếu kho không bán) → tài khoản đối ứng' },
+  { id: 'nghiep-vu', label: 'Nghiệp vụ', tip: 'Bán, mua, trả hàng, chuyển kho, thu chi… — tài khoản Nợ / Có của từng nhóm dòng sổ' },
+];
+function GonView({ data, canWrite, nutXem, onRefresh, onPurpose }: { data: Scheme; canWrite: boolean; nutXem: React.ReactNode; onRefresh: () => unknown; onPurpose: (p: Partial<Purpose> & { isNew?: boolean }) => void }) {
+  const [the, setThe] = useState<TheGon>(() => { try { return (localStorage.getItem('acc41-the') as TheGon) || 'mua-vao'; } catch { return 'mua-vao'; } });
+  const doiThe = (t: TheGon) => { setThe(t); try { localStorage.setItem('acc41-the', t); } catch { /* nuot-loi: trình duyệt chặn lưu thì chỉ không nhớ thẻ */ } };
+  const theBar = (
+    <span className="row" style={{ gap: 0 }}>
+      {nutXem}
+      <span className="acc41-the">
+        {THE_GON.map((t) => <button key={t.id} className={the === t.id ? 'on' : ''} title={t.tip} onClick={() => doiThe(t.id)}>{t.label}</button>)}
+      </span>
+    </span>
+  );
+  const style = <style>{`.acc41-the { display: inline-flex; margin-left: 10px; border: 1px solid var(--border, #dfe4ec); border-radius: 6px; overflow: hidden; }
+    .acc41-the button { background: none; border: 0; border-right: 1px solid var(--border, #dfe4ec); padding: 4px 12px; font: inherit; cursor: pointer; }
+    .acc41-the button:last-child { border-right: 0; } .acc41-the button.on { background: var(--nav, #2457B3); color: #fff; font-weight: 600; }`}</style>;
+  if (the !== 'nghiep-vu') return <>{style}<PurposeTab data={data} canWrite={canWrite} bar={theBar} buy={the === 'mua-vao'} onRefresh={onRefresh} onEdit={onPurpose} /></>;
+  return <>{style}<NghiepVuGon data={data} canWrite={canWrite} nutXem={theBar} onRefresh={onRefresh} /></>;
+}
+
+/** Thẻ mục đích (mua vào / xuất – nhập khác): bảng như màn danh mục; bấm đúp mở hộp ở chế độ xem. */
+function PurposeTab({ data, canWrite, bar, buy, onRefresh, onEdit }: { data: Scheme; canWrite: boolean; bar: React.ReactNode; buy: boolean; onRefresh: () => unknown; onEdit: (p: Partial<Purpose> & { isNew?: boolean }) => void }) {
+  const exportRef = useRef<(() => void) | null>(null);
+  const keys = useMemo(() => new Map(data.keys.map((k) => [k.key, k])), [data]);
+  const rows = data.sources.purposes.filter((p) => (buy ? p.direction === 'purchase' : p.direction !== 'purchase'));
+  const tk = (p: Purpose) => (p.accountCode ? `${p.accountCode} ${p.accountName ?? ''}`.trim() : p.toStock ? 'Theo loại kho' : '');
+  const cols: Column<Purpose>[] = [
+    { key: 'name', header: 'Mục đích', width: 320, render: (p) => <span className={p.isActive ? '' : 'muted'} title={p.isActive ? p.code : `${p.code} — ngừng dùng`}>{p.name}</span> },
+    { key: 'account', header: 'Tài khoản', width: 260, value: tk, render: (p) => {
+      const sai = p.status !== 'ok' && p.status !== 'fallback';
+      return <span className={sai ? 'text-danger' : ''} title={sai ? STATUS_BAD[p.status] : p.accountCode ? p.accountName ?? '' : 'Nợ tài khoản kho của loại kho nhận hàng'}>{p.accountCode ? <><b className="mono">{p.accountCode}</b> {p.accountName}</> : p.toStock ? <i>Theo loại kho</i> : STATUS_BAD[p.status]}</span>;
+    } },
+    ...(buy ? [
+      { key: 'toStock', header: 'Vào kho', width: 80, value: (p: Purpose) => (p.toStock ? 'Có' : ''), render: (p: Purpose) => (p.toStock ? <span title="Ghi thẻ kho, tính giá vốn">✓</span> : '') },
+      { key: 'followUp', header: 'Bước sau', width: 160, value: (p: Purpose) => BUOC_SAU[p.followUp ?? 'none'] ?? '' },
+      { key: 'require', header: 'Bắt buộc trên dòng', width: 170, value: (p: Purpose) => [p.requireItem ? 'Mã hàng' : '', p.requireCost ? 'Khoản mục chi phí' : ''].filter(Boolean).join(', ') },
+    ] as Column<Purpose>[] : [
+      { key: 'direction', header: 'Dùng cho', width: 130, value: (p: Purpose) => CHIEU[p.direction] ?? p.direction },
+    ] as Column<Purpose>[]),
+    { key: 'isActive', header: 'Trạng thái', width: 100, value: (p) => (p.isActive ? 'Đang dùng' : 'Ngừng dùng') },
+  ];
+  return (
+    <div className="card">
+      <CatalogToolbar left={bar} canWrite={canWrite} hasSelection={false} onRefresh={onRefresh} onExport={() => exportRef.current?.()}
+        onAdd={canWrite ? () => onEdit({ isNew: true, direction: buy ? 'purchase' : 'decrease', isActive: true, toStock: false, followUp: 'none' }) : undefined} />
+      <DataGrid storageKey={buy ? 'acc41-mua-vao' : 'acc41-xuat-nhap'} exportName={buy ? 'muc-dich-mua-vao' : 'muc-dich-xuat-nhap'} exportRef={exportRef} rows={rows} rowKey={(p) => p.code} columns={cols}
+        onRowDoubleClick={(p) => onEdit(p)} />
+      <div className="muted" style={{ padding: '6px 10px', fontSize: 12 }}>
+        {buy ? 'Dòng hoá đơn / phiếu mua chọn mục đích nào thì Nợ tài khoản của mục đích đó. Loại hàng gợi ý sẵn mục đích (Danh mục loại hàng).'
+          : <>Không ghi mục đích: giảm kho vào <b className="mono">{keys.get('stock_shortage')?.accountCode}</b>, tăng kho vào <b className="mono">{keys.get('stock_surplus')?.accountCode}</b> (chờ xử lý).</>}
+      </div>
+    </div>
+  );
+}
+
+function NghiepVuGon({ data, canWrite, nutXem, onRefresh }: { data: Scheme; canWrite: boolean; nutXem: React.ReactNode; onRefresh: () => unknown }) {
   const exportRef = useRef<(() => void) | null>(null);
   const [sua, setSua] = useState<{ title: string; lines: SLine[] } | null>(null);
   const [suaLyDo, setSuaLyDo] = useState<ReasonRow | null>(null);

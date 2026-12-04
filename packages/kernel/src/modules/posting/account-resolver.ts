@@ -117,7 +117,7 @@ export class AccountResolver {
     return t;
   }
 
-  // [2026-11-19 kiennt] NT-DM-012 — loại thuế cố định (chiều 'both', không khai TK): TK theo Quy tắc hạch toán; mua TSCĐ → 1332;
+  // [2026-11-19 06:34 PM kiennt] NT-DM-012 — loại thuế cố định (chiều 'both', không khai TK): TK theo Quy tắc hạch toán; mua TSCĐ → 1332;
   // kiểm hiệu lực thuế suất theo ngày chứng từ (vd 8% đến hết 31/12/2026). Mã cũ (V…, R…) ghi sổ như trước (đóng góp)
   /** Loại thuế phải còn hiệu lực ở ngày chứng từ (không truyền ngày thì không kiểm). */
   private checkTaxDate(code: string, date?: string): void {

@@ -36,7 +36,7 @@ import { boKiemForm, ghiLoiForm } from '@/lib/kiemForm';
 import type { CatalogWarnAck } from '@ketoan/contracts';
 
 type ClassKind = 'brand' | 'industry' | 'group' | 'type';
-export interface ItemClassLite { code: string; name: string; parentCode: string | null; isActive: boolean; skuCode?: string }
+export interface ItemClassLite { code: string; name: string; parentCode: string | null; isActive: boolean; skuCode?: string; /** Loại hàng (0201): mặc định theo dõi lô cho mặt hàng mới. */ trackIdentifier?: boolean; nature?: string | null }
 interface TaxCode { code: string; name: string; direction: string; isActive: boolean; rate?: number; isLegacy?: boolean; reportGroup: string }
 interface PriceList { code: string; name: string; isCompany: boolean; isActive: boolean; branchCodes: string[] }
 interface Unit { unit: string; ratio: number; isDefault: boolean; isPurchaseDefault?: boolean; weightKg: number | null; note: string }
@@ -126,6 +126,13 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
   const [errMsg, setErrMsg] = useState('');
   const [taxDetail, setTaxDetail] = useState(false);
   const set = (p: Partial<FullProduct>) => setV((x) => ({ ...x, ...p }));
+  // [2026-12-04 Nguyễn Văn Thủy] HD — A5: loại hàng quyết định mục đích mua gợi ý; mặt hàng mới chọn loại → nhận mặc định theo dõi lô của loại (đóng góp)
+  const loaiHang = classes.type.filter((t) => t.isActive || t.code === v.typeCode);
+  const chonLoai = (code: string | null) => {
+    const t = classes.type.find((x) => x.code === code);
+    set({ typeCode: code, ...(isNew && t ? { trackIdentifier: Boolean(t.trackIdentifier) } : {}) });
+  };
+  useEffect(() => { if (isNew && !v.typeCode && classes.type.some((t) => t.code === 'HANG-BAN')) chonLoai('HANG-BAN'); }, [classes.type.length]); // eslint-disable-line react-hooks/exhaustive-deps
   // [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng: tích ô Thời hạn sử dụng mới khai; chọn mốc tính (radio) (NSX / ngày nhập) rồi mới khai số + đơn vị; mốc / đơn vị tạm giữ khi chưa gõ số (đóng góp)
   const [batHsd, setBatHsd] = useState(false);
   const [mocTam, setMocTam] = useState<ShelfLife['basis']>('mfg');
@@ -443,6 +450,12 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
       {tab === 'history' && !isNew && <LichSuMatHang sku={v.sku} />}
       {tab === 'info' && isNew && !kind && (
         <div className="full kieu-ma">
+          {loaiHang.length > 0 && (
+            <div className="kieu-loai" title="Loại hàng quyết định mục đích mua gợi ý (tài khoản theo mục đích ở Tài khoản ngầm định)">
+              <span>Khai báo gì?</span>
+              {loaiHang.map((t) => <button type="button" key={t.code} className={v.typeCode === t.code ? 'on' : ''} title={t.name} onClick={() => chonLoai(t.code)}>{t.name}</button>)}
+            </div>
+          )}
           <button type="button" onClick={() => setKind('new')}><b>Mã mới</b><span>Mặt hàng chính: chọn nhóm hàng, mã tự sinh theo nhóm.</span></button>
           <button type="button" onClick={() => { setKind('variant'); set({ sku: '', groupCode: null }); }}><b>Mã biến thể</b><span>Đi theo một mã đã có: giữ nguyên mã cha, nhóm hàng theo mã cha.</span></button>
         </div>
@@ -485,6 +498,13 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
           {/* [2026-11-12 Nguyễn Văn Thủy] bỏ khai báo cha – con (ô Mã hàng cha, nút Thêm sản phẩm con): phần mềm tự gom theo mã (0112) (đóng góp) */}
           {/* [2026-11-12 Nguyễn Văn Thủy] bỏ ô Biến thể và Gửi lên thuế: hệ thống tự suy theo mã, đuôi Z = không gửi thuế (0111) (đóng góp) */}
           {/* [2026-11-12 Nguyễn Văn Thủy] bỏ ô Loại hàng: đã có Nhóm hàng, bớt khai báo; giá trị cũ giữ nguyên (đóng góp) */}
+          {/* [2026-12-04 Nguyễn Văn Thủy] HD — A5: đưa lại ô Loại hàng — loại quyết định mục đích mua gợi ý (Danh mục Loại hàng DM20), không còn trùng vai Nhóm hàng (đóng góp) */}
+          <Field truong="typeCode" label="Loại hàng" tip="Hàng bán, vật tư, CCDC, tài sản, dịch vụ… — dòng mua của mặt hàng này gợi ý mục đích theo loại (khai ở Danh mục Loại hàng)">
+            <select className="select input" value={v.typeCode ?? ''} onChange={(e) => chonLoai(e.target.value || null)}>
+              <option value="">(chưa chọn)</option>
+              {loaiHang.map((t) => <option key={t.code} value={t.code}>{t.name}</option>)}
+            </select>
+          </Field>
           <Field truong="barcode" label="Barcode" tip="Nhiều mã cách nhau dấu /"><input className="input mono" value={v.barcode} onChange={(e) => set({ barcode: e.target.value })} /></Field>
           {/* [2026-11-12 Nguyễn Văn Thủy] thẻ Thông tin tối giản: nhóm, mã, tên, barcode, xuất xứ, ảnh, mô tả; ngành / nhãn tự theo nhóm (đóng góp) */}
           {/* [2026-11-12 Nguyễn Văn Thủy] một ô Thuế suất GTGT (%) — đặt cặp mã thuế ra / vào chuẩn; bỏ thẻ Kế toán (đóng góp) */}

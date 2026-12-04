@@ -2,7 +2,31 @@
 
 Mỗi nghiệp vụ (bán hàng, mua hàng, chuyển kho…) ghi Nợ gì, Có gì, và tài khoản lấy từ đâu. Chứng từ từ cửa hàng, kho, mua hàng vào sổ theo đúng màn này.
 
-## Đọc màn
+## Ba thẻ (chế độ Gọn)
+<!-- [2026-12-04 Nguyễn Văn Thủy] HD — A4: thẻ Mua vào · Xuất / nhập khác · Nghiệp vụ (đóng góp) -->
+
+- **Mua vào** (mở sẵn): hàng mua về **dùng vào việc gì** thì Nợ tài khoản nấy. Dòng hoá đơn / phiếu mua chọn mục đích; loại hàng gợi ý sẵn (Danh mục Loại hàng DM20).
+- **Xuất / nhập khác**: xuất hủy, dùng cho bộ phận, tặng, nhận quà… (phiếu kho không bán).
+- **Nghiệp vụ**: bán, mua, trả hàng, chuyển kho, thu chi… — TK Nợ / Có từng nhóm dòng sổ. Nút **Chi tiết** xem khung Nợ / Có đầy đủ và xem thử bút toán.
+
+## Mục đích mua vào
+
+| Mục đích | Tài khoản Nợ | Vào kho | Bước sau |
+|---|---|---|---|
+| Hàng hoá để bán | Theo loại kho (156x) | Có | — |
+| Vật tư, bao bì | 1532 / 152 | Có | — |
+| Công cụ dụng cụ nhập kho | 1531 | Có | (phân bổ khi xuất dùng) |
+| CCDC dùng ngay | 242 Chi phí chờ phân bổ | Không | Ghi tăng CCDC, phân bổ dần |
+| Tài sản cố định (từ 30 triệu, dùng trên 1 năm) | 211x | Không | Ghi tăng TSCĐ, khấu hao |
+| Chi phí chờ phân bổ (thuê nhà, bảo hiểm trả trước…) | 242 | Không | Phân bổ dần |
+| Dịch vụ, chi phí cho bán hàng / quản lý | 641x / 642x | Không | — |
+
+- **Vào kho**: ghi thẻ kho, tính giá vốn. Mục đích vào kho được **để trống tài khoản** = Nợ TK kho theo loại kho nhận hàng.
+- **Bắt mã hàng / Bắt khoản mục chi phí**: dòng mua theo mục đích đó phải có mã hàng / khoản mục.
+- Phạm vi tài khoản: 15x, 211, 213, 241, 242, 62x, 63x, 641, 642, 811. Mục đích mua vào không dùng được cho phiếu kho.
+- Căn cứ: Thông tư 99/2025/TT-BTC (TK 242 Chi phí chờ phân bổ, TK 153 là hàng tồn kho); Thông tư 45/2013/TT-BTC sửa bởi Thông tư 30/2025/TT-BTC (TSCĐ từ 30 triệu).
+
+## Đọc màn (chế độ Chi tiết)
 
 - **Bên trái**: các nghiệp vụ. Bấm một nghiệp vụ để xem.
 - **Bảng giữa**: các dòng sổ của nghiệp vụ. Mỗi dòng có:
@@ -48,7 +72,7 @@ Chốt ca máy bán đếm thiếu / thừa tiền thì phần mềm lập phi�
 
 Chỉ người có quyền ghi cấu hình thấy nút Đổi. Đổi chỉ áp cho phiếu lập sau; phiếu đã ghi giữ nguyên.
 
-## Mục đích xuất
+## Mục đích xuất / nhập khác
 
 Ở nghiệp vụ **Xuất kho không bán** và **Nhập kho khác**. Phiếu ghi mục đích nào (hủy hàng hỏng, dùng cho bộ phận bán hàng, tặng khách dùng thử…) thì ghi vào tài khoản của mục đích đó. Phiếu không ghi mục đích: thiếu / thừa chờ xử lý.
 
