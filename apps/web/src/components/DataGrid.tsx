@@ -368,13 +368,14 @@ export function DataGrid<T>(p: DataGridProps<T>) {
   const tdClass = (c: Column<T>) => [isNumeric(c.type) ? 'num' : '', c.type === 'code' ? 'mono' : '', c.type === 'check' ? 'center' : '', c.className ?? '', ghimClass(c)].join(' ').trim();
 
   // Kéo giãn cột.
-  const startResize = (key: string, e: React.MouseEvent<HTMLSpanElement>) => {
+  // [2026-12-05 01:45 AM Nguyễn Văn Thủy] MH22 — cột ghim phải (Chức năng) kéo giãn ở mép TRÁI, kéo sang trái là rộng ra (mép phải dính khung nên không kéo được) (đóng góp)
+  const startResize = (key: string, e: React.MouseEvent<HTMLSpanElement>, chieu = 1) => {
     e.preventDefault();
     e.stopPropagation();
     const th = (e.target as HTMLElement).parentElement!;
     const startX = e.clientX;
     const startW = th.getBoundingClientRect().width;
-    const move = (ev: MouseEvent) => setSaved((s) => ({ ...s, widths: { ...s.widths, [key]: Math.max(32, Math.round(startW + ev.clientX - startX)) } }));
+    const move = (ev: MouseEvent) => setSaved((s) => ({ ...s, widths: { ...s.widths, [key]: Math.max(32, Math.round(startW + chieu * (ev.clientX - startX))) } }));
     const up = () => { document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); };
     document.addEventListener('mousemove', move);
     document.addEventListener('mouseup', up);
@@ -540,7 +541,7 @@ export function DataGrid<T>(p: DataGridProps<T>) {
                         <Filter size={11} />
                       </button>
                     )}
-                    <span className="dgrid-resize" onMouseDown={(e) => startResize(c.key, e)} onClick={(e) => e.stopPropagation()} />
+                    <span className={`dgrid-resize${c.ghim === 'phai' ? ' dgrid-resize-trai' : ''}`} title="Kéo để đổi độ rộng cột" onMouseDown={(e) => startResize(c.key, e, c.ghim === 'phai' ? -1 : 1)} onClick={(e) => e.stopPropagation()} />
                   </th>
                 );
               })}
