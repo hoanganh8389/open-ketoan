@@ -9,6 +9,7 @@ Phạm vi: bán hàng (POS `tgs_pos` + module POS ERP), trả hàng, nhập mua,
 2. **Phiếu không lên thuế** lấy số **dải riêng**, không chiếm số dải chính.
 3. Hàng **không hoá đơn** đi kèm một lần bán / nhập / chuyển → **tách phiếu riêng**, phần mềm tự tách ngay lúc ghi (cùng lần ghi, cùng giờ, cùng kho). Không gộp chung phiếu chính (chuyển kho xuất hoá đơn nội bộ phải né hàng không hoá đơn).
 4. Quà **có** xuất hoá đơn → nằm trong phiếu chính như hàng thường.
+8. **Chỉ hàng tặng được không hoá đơn. Hàng chính luôn có hoá đơn** — không có phiếu bán / chuyển / xuất hàng chính không hoá đơn. Nhập mua hàng chính chưa có hoá đơn = **Chờ hoá đơn** (hoặc chứng từ thay thế hợp lệ), không phải "không hoá đơn".
 5. **Tách phiếu, không tách mã hàng.** Không tạo mã hàng đuôi Z mới; một món một mã.
 6. Phiếu riêng **đứng một mình** được phép (khách chỉ nhận quà; trả quà tích luỹ nhiều đơn — mua đủ 12 lon tặng xe): không cần phiếu gốc, **bắt buộc chương trình / lý do**.
 7. Cửa hàng **không tự lập** phiếu riêng khi đi kèm phiếu chính, **không mở sửa** phiếu chính.
@@ -50,7 +51,7 @@ Phạm vi: bán hàng (POS `tgs_pos` + module POS ERP), trả hàng, nhập mua,
 **Dòng nào "không xuất hoá đơn"** (thay cờ mặt hàng Z):
 1. Quà 0đ sữa dưới 24 tháng — luật (giữ như hiện nay).
 2. Dòng quà của chương trình khuyến mại khai "quà không xuất hoá đơn".
-3. Mặt hàng mã Z cũ — chuyển tiếp tới khi gộp mã (P5).
+3. Mặt hàng mã Z cũ (hàng tặng: sữa dưới 24 tháng, nhóm cấm tặng kèm) — chuyển tiếp tới khi gộp mã (Z6).
 Nhân viên **không tự bật / tắt** trên dòng (tránh điền lung tung); đổi bằng khai báo chương trình.
 
 ## 5. Luồng theo nghiệp vụ
@@ -80,6 +81,7 @@ Nhân viên **không tự bật / tắt** trên dòng (tránh điền lung tung)
 
 ## 7. Nguồn gốc tồn kho
 
+- Nguồn "không hoá đơn" chỉ có ở **hàng tặng** (quà NCC nhận không hoá đơn). Hàng chính: có hoá đơn / chứng từ thay thế / chờ hoá đơn.
 - Dòng nhập mang trạng thái hoá đơn của phiếu nhập → nguồn của lô: `co_hoa_don` · `chung_tu_thay_the` · `cho_hoa_don` · `khong_hoa_don` · `chua_xac_dinh` (tồn hiện có).
 - Mở rộng `item_lots` (khoá thêm nguồn), `inventory_lot_moves` giữ nguồn qua xuất / chuyển / trả. Giá vốn giữ bình quân tháng theo `item_id` (nguồn ≠ định giá).
 - Báo cáo tồn theo `item_id` × nguồn × chi nhánh / kho / lô; xem theo ngày; tổng nguồn = tổng tồn.
