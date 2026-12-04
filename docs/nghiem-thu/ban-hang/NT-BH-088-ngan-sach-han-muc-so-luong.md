@@ -75,7 +75,7 @@ Chạy trên máy local 04/12/2026 (nhánh `feat/nt-bh-088-ngan-sach-han-muc`, �
 | `apps/api/test/nt-bh-088-ngan-sach-han-muc.test.ts` (máy chủ thật, theo §3 + quyền, ngân sách ẩn với người không có `pos:report`, hàng được giảm / promoQty, nháp mang hạn mức đặt lúc duyệt) | 10 / 10 đạt |
 | Test máy chủ liên quan (NT-BH-003, 004, 005, 019, 025, 026, 030, 038, 067, 068, 069, 077, 081, 085, 087, pos-installation) | đạt hết (NT-BH-026 một lần lỗi khi chạy chung, chạy lại riêng 10 / 10 đạt) |
 
-Bổ sung cùng ngày (giữ chỗ bổ sung `docs/giu-cho-nt-bh-088-bo-sung`):
+Bổ sung cùng ngày (giữ chỗ bổ sung, PR #901):
 - Phiếu bán BH10 vượt hạn mức số lượng → duyệt bị chặn `PHIEU_BAN_PROMO_QUOTA` `{ policyKey: KM88-PB, kind: gift, remaining: 2 }` (đã tặng 1 / tổng 3, phiếu 3 quà); phiếu 2 quà duyệt được, đếm chung → máy bán còn 0 (`nt-bh-088-ngan-sach-han-muc.test.ts`, 11 / 11; `modules/phieu-ban/test/han-muc-so-luong.test.ts` 2 / 2).
 - Form chính BH18 (`PolicyForm`) có khung Hạn mức số lượng / ngân sách và nút "Chọn cả chi nhánh" (như `KmForm`).
 
