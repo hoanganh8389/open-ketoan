@@ -24,7 +24,7 @@ import { ok } from '../../core/http.js';
 import { db } from '../../db/client.js';
 import { Errors } from '../../core/errors.js';
 import { writeAudit } from '../../core/audit.js';
-import { assetService } from './asset.service.js';
+import { assetService, ungVienGhiTang } from './asset.service.js';
 import { defineAction, mountActions, type AnyActionDef } from '@bizcity/platform/core/actions';
 
 const tags = ['Tài sản cố định, công cụ dụng cụ'];
@@ -75,6 +75,9 @@ const assetSchema = z.object({
   /** Thông số kỹ thuật; không gửi = giữ nguyên. */
   specs: z.array(z.object({ name: z.string().trim().min(1).max(100), value: z.string().trim().max(500) })).max(40).optional(),
   usagePurposeCode: optText,
+  // [2026-12-04 09:35 PM Nguyễn Văn Thủy] HD — ghi tăng từ chứng từ mua (0205) (đóng góp)
+  source: z.object({ eventId: z.string().regex(/^\d+$/), lineNo: z.coerce.number().int().nonnegative() }).nullish(),
+  sku: optText,
   allocations: z.array(allocationSchema).optional(),
   openingAccumulated: money.optional(),
   openingAsOf: date.nullish(),
@@ -100,6 +103,13 @@ export async function assetRoutes(app: FastifyInstance): Promise<void> {
     preHandler: requirePermission('catalog:read'),
     schema: { tags, summary: 'Loại tài sản' },
     handler: async (req) => ok(await assetService.listCategories(authOf(req))),
+  });
+
+  // [2026-12-04 09:35 PM Nguyễn Văn Thủy] HD — dòng chứng từ mua chờ ghi tăng thẻ (tài liệu 40 B4) (đóng góp)
+  r.get('/api/v1/assets/from-purchases', {
+    preHandler: requirePermission('catalog:read'),
+    schema: { tags, summary: 'Dòng chứng từ mua đã ghi sổ Nợ 211 / 213 / 242 chưa có thẻ — ghi tăng từ chứng từ', querystring: z.object({ kind }) },
+    handler: async (req) => ok(await ungVienGhiTang(db, authOf(req).tenantId, req.query.kind)),
   });
 
   r.get('/api/v1/assets', {

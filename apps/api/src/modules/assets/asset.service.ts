@@ -50,6 +50,8 @@ export interface AssetInput {
   assetAccount?: string | null; depreciationAccount: string; expenseAccount: string;
   costItemCode?: string | null; departmentCode?: string | null; contractCode?: string | null; toolGroupCode?: string | null; usagePurposeCode?: string | null; specs?: { name: string; value: string }[]; allocations?: AllocationInput[];
   status?: 'in_use' | 'stopped' | 'disposed'; disposedDate?: string | null; note?: string;
+  /** [2026-12-04 09:35 PM Nguyễn Văn Thủy] HD — ghi tăng từ chứng từ mua: dòng sổ cái nguồn (sự kiện + số dòng) và mặt hàng (0205, tài liệu 40 B4) (đóng góp) */
+  source?: { eventId: string; lineNo: number } | null; sku?: string | null;
 }
 export interface EventInput {
   kind: 'revaluation' | 'transfer' | 'audit';
@@ -207,7 +209,7 @@ async function saveAllocations(trx: Db, assetId: string, rows: Awaited<ReturnTyp
 }
 
 interface AssetListRow extends CalcRow {
-  id: string; code: string; name: string; kind: string; category_code: string | null; category_name: string | null; branch_code: string; branch_name: string;
+  id: string; source_doc_no: string | null; sku: string | null; code: string; name: string; kind: string; category_code: string | null; category_name: string | null; branch_code: string; branch_name: string;
   unit: string; quantity: string; acquired_date: string | null; tax_monthly_amount: string | null;
   asset_account: string | null; depreciation_account: string; expense_account: string;
   cost_item_code: string | null; department_code: string | null; contract_code: string | null; tool_group_code: string | null; usage_purpose_code: string | null; specs: { name: string; value: string }[] | null; has_photo: boolean; note: string; posted: string; last_period: string | null; reval_acc: string; reval_cost: string;
@@ -279,7 +281,7 @@ export const assetService = {
       SELECT a.id, a.code, a.name, a.kind, c.code AS category_code, c.name AS category_name, b.code AS branch_code, b.name AS branch_name,
              a.unit, a.quantity, a.acquired_date::text, a.start_date::text, a.original_cost, a.depreciable_amount, a.useful_life_months, a.monthly_amount, a.tax_monthly_amount,
              a.opening_accumulated, a.opening_as_of::text, a.opening_remaining_months, a.asset_account, a.depreciation_account, a.expense_account,
-             a.cost_item_code, a.department_code, a.contract_code, a.tool_group_code, a.usage_purpose_code, a.specs, (a.photo IS NOT NULL) AS has_photo, a.status, a.disposed_date::text, a.note,
+             a.cost_item_code, a.department_code, a.contract_code, a.tool_group_code, a.usage_purpose_code, a.specs, (a.photo IS NOT NULL) AS has_photo, a.status, a.disposed_date::text, a.note, a.source_doc_no, a.sku,
              COALESCE((SELECT SUM(d.amount) FROM asset_depreciations d WHERE d.asset_id = a.id), 0) AS posted,
              (SELECT to_char(make_date(d.year, d.month, 1), 'YYYY-MM') FROM asset_depreciations d
                WHERE d.asset_id = a.id ORDER BY d.year DESC, d.month DESC LIMIT 1) AS last_period,
@@ -309,7 +311,7 @@ export const assetService = {
         openingAccumulated: toNumber(r.opening_accumulated), openingAsOf: r.opening_as_of, openingRemainingMonths: r.opening_remaining_months,
         assetAccount: r.asset_account, depreciationAccount: r.depreciation_account, expenseAccount: r.expense_account,
         costItemCode: r.cost_item_code, departmentCode: r.department_code, contractCode: r.contract_code, toolGroupCode: r.tool_group_code, usagePurposeCode: r.usage_purpose_code, specs: r.specs ?? [], hasPhoto: r.has_photo, status: r.status,
-        disposedDate: r.disposed_date, note: r.note, accumulated: fromCents(toCents(accumulated)), remaining: fromCents(toCents(depreciable - accumulated)), lastPeriod: r.last_period,
+        disposedDate: r.disposed_date, note: r.note, sourceDocNo: r.source_doc_no, sku: r.sku, accumulated: fromCents(toCents(accumulated)), remaining: fromCents(toCents(depreciable - accumulated)), lastPeriod: r.last_period,
         allocations: allocs.filter((l) => l.asset_id === r.id).map((l) => ({ percent: toNumber(l.percent), branchCode: l.branch_code, expenseAccount: l.expense_account, costItemCode: l.cost_item_code, departmentCode: l.department_code, contractCode: l.contract_code })),
       };
     });
@@ -326,7 +328,8 @@ export const assetService = {
       if (dup) throw Errors.conflict(`Mã tài sản ${input.code} đã có`);
       const b = await buildAssetRow(trx, auth.tenantId, input, await loadLookups(trx, auth.tenantId));
       if (b.problems.length) throw Errors.validation('Thẻ tài sản chưa đúng', b.problems);
-      const r = await trx.insertInto('assets').values({ tenant_id: auth.tenantId, ...b.row }).returning('id').executeTakeFirstOrThrow();
+      const nguon = await nguonThe(trx, auth.tenantId, input);
+      const r = await trx.insertInto('assets').values({ tenant_id: auth.tenantId, ...b.row, ...nguon }).returning('id').executeTakeFirstOrThrow();
       await saveAllocations(trx, r.id, b.allocRows);
       await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'asset.create', objectType: 'asset', objectId: b.row.code, after: input });
       return { code: b.row.code, warnings: b.warnings };
@@ -789,4 +792,39 @@ async function postBranch(
   await eventStore.markPosted(trx, auth, { ...ev, docKey, docType: 'depreciation', docNo, entryIds: [entry.id], reversed, total, action: existing ? 'repost' : 'post' });
   await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'depreciation.run', objectType: 'source_document', objectId: docKey, after: { version, total } });
   return { branchCode: a.branchCode, status: 'posted' as const, docNo, total };
+}
+
+// [2026-12-04 09:35 PM Nguyễn Văn Thủy] HD — ghi tăng từ chứng từ mua (tài liệu 40 B4): ứng viên = dòng Nợ 211 / 213 / 242 của chứng từ đã ghi sổ, đối ứng phải trả / tiền /
+// tạm ứng, chưa có thẻ trỏ tới. Lập thẻ không ghi sổ lại (giá trị đã ghi ở chứng từ mua); một dòng một thẻ (chỉ mục duy nhất 0205) (đóng góp)
+const DAU_TK: Record<AssetKind, string> = { fixed_asset: '^(211|213)', tool: '^242', prepaid: '^242' };
+export interface UngVienGhiTang { eventId: string; lineNo: number; docNo: string; docDate: string; docType: string; branchCode: string; account: string; amount: number; description: string; sku: string | null; productName: string | null; partnerName: string | null }
+
+export async function ungVienGhiTang(trx: Db, tenantId: string, kind: AssetKind, f: { eventId?: string; lineNo?: number } = {}): Promise<UngVienGhiTang[]> {
+  const r = await sql<{ event_id: string; line_no: number; doc_no: string; doc_date: string; doc_type: string; branch_code: string; account_code: string; debit: string; description: string; product_sku: string | null; product_name: string | null; partner_name: string | null }>`
+    SELECT e.event_id::text, l.line_no, e.doc_no, e.doc_date::text, e.doc_type, b.code AS branch_code, l.account_code, l.debit::text, COALESCE(NULLIF(l.description, ''), e.description, '') AS description,
+           NULLIF(l.product_sku, '') AS product_sku, l.product_name, e.partner_name
+      FROM bizcity_read.ledger_lines l JOIN bizcity_read.ledger_entries e ON e.id = l.entry_id JOIN branches b ON b.id = e.branch_id
+     WHERE e.tenant_id = ${tenantId}::bigint AND e.status = 'posted' AND NOT e.is_reversal AND l.debit > 0 AND l.account_code ~ ${DAU_TK[kind]}
+       AND EXISTS (SELECT 1 FROM bizcity_read.ledger_lines c WHERE c.entry_id = l.entry_id AND c.pair_no = l.pair_no AND c.credit > 0 AND c.account_code ~ '^(331|111|112|141|338)')
+       AND NOT EXISTS (SELECT 1 FROM assets a WHERE a.tenant_id = e.tenant_id AND a.source_event_id = e.event_id AND a.source_line_no = l.line_no)
+       ${f.eventId ? sql`AND e.event_id = ${f.eventId}::bigint AND l.line_no = ${f.lineNo ?? -1}` : sql``}
+     ORDER BY e.doc_date DESC, e.doc_no, l.line_no LIMIT 500`.execute(trx);
+  return r.rows.map((x) => ({ eventId: x.event_id, lineNo: x.line_no, docNo: x.doc_no, docDate: x.doc_date.slice(0, 10), docType: x.doc_type, branchCode: x.branch_code, account: x.account_code,
+    amount: Number(x.debit), description: x.description, sku: x.product_sku, productName: x.product_name, partnerName: x.partner_name }));
+}
+
+/** Cột nguồn của thẻ mới: kiểm dòng sổ còn là ứng viên (đã ghi sổ, đúng TK theo loại thẻ, chưa có thẻ); mặt hàng (nếu có) phải có trong DM10. */
+async function nguonThe(trx: Db, tenantId: string, input: AssetInput) {
+  const out: { source_event_id?: string; source_line_no?: number; source_doc_no?: string; sku?: string; item_id?: string | null } = {};
+  if (input.source) {
+    const uv = await ungVienGhiTang(trx, tenantId, input.kind, { eventId: input.source.eventId, lineNo: input.source.lineNo });
+    if (!uv.length) throw Errors.conflict('Dòng chứng từ này không còn ghi tăng được: đã có thẻ, chứng từ chưa ghi sổ / đã huỷ, hoặc tài khoản không đúng loại thẻ');
+    Object.assign(out, { source_event_id: input.source.eventId, source_line_no: input.source.lineNo, source_doc_no: uv[0]!.docNo });
+  }
+  if (input.sku) {
+    const p = await trx.selectFrom('products').select(['sku', 'item_id']).where('tenant_id', '=', tenantId).where('sku', '=', input.sku).executeTakeFirst();
+    if (!p) throw Errors.validation(`Mã hàng ${input.sku} không có trong danh mục mặt hàng`);
+    Object.assign(out, { sku: p.sku, item_id: p.item_id });
+  }
+  return out;
 }

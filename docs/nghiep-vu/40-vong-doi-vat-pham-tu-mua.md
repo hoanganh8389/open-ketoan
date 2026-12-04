@@ -41,6 +41,8 @@ Thứ tự làm: B1 → B2 → B3 → B4 → B5 → B6 → B7. Mỗi bước có
 
 Tiến độ 04/12/2026 (local): **B1 xong** (ô Mục đích mua trên phiếu nhập, kiểm mục đích lạ / không nhập kho), **B2 xong** (test `muc-dich-mua-8`: 8/8 bút toán thật = dự kiến),
 **B3 xong** (loại hàng có mục đích mua mặc định ghi tăng CCDC / TSCĐ / chờ phân bổ: không nhóm hàng, mã tự đặt chữ số - . _; máy chủ chỉ áp luật mã khi có nhóm hàng).
+**B4 xong** (0205: thẻ nối dòng sổ chứng từ mua nguồn + mã hàng, chỉ mục duy nhất một dòng một thẻ; GET /assets/from-purchases = dòng Nợ 211 / 213 / 242 đã ghi sổ, đối ứng phải trả / tiền / tạm ứng, chưa có thẻ;
+màn CCDC / TSCĐ / chờ phân bổ nút "Lập từ chứng từ mua" → thẻ điền sẵn, không ghi sổ lại; MH22 "Ghi tăng" mở thẳng hộp này; test `ghi-tang-tu-chung-tu-mua`).
 
 ## 4. Lộ trình lớn của kế toán (04/12/2026) — ngoài phạm vi tài liệu này
 

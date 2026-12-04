@@ -32,7 +32,7 @@ import { invoiceApi, receiptPartsFromInvoice, type InvoiceDetail, type TuyChonLa
 import { TUY_CHON_MAC_DINH, chungTuTuHoaDon } from './LapChungTuHoaDon';
 
 interface MucDich { code: string; name: string; direction: string; accountCode: string | null; isActive: boolean; toStock?: boolean; followUp?: string; requireCost?: boolean }
-const BUOC_TIEP: Record<string, [string, string]> = { tool: ['Ghi tăng CCDC', '/tai-san/cong-cu'], fixed_asset: ['Ghi tăng TSCĐ', '/tai-san'], prepaid: ['Lập thẻ chi phí chờ phân bổ', '/tai-san/chi-phi-tra-truoc'] };
+const BUOC_TIEP: Record<string, [string, string]> = { tool: ['Ghi tăng CCDC', '/tai-san/cong-cu?tu-chung-tu=1'], fixed_asset: ['Ghi tăng TSCĐ', '/tai-san/tscd?tu-chung-tu=1'], prepaid: ['Lập thẻ chi phí chờ phân bổ', '/tai-san/chi-phi-tra-truoc?tu-chung-tu=1'] };
 const KHOA_NHO = 'mh22.muc-dich.';
 const doc = (k: string) => { try { return localStorage.getItem(k) ?? ''; } catch { return ''; } }; // nuot-loi: trình duyệt chặn bộ nhớ thì không nhớ lựa chọn
 const ghiNho = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* nuot-loi: như trên */ } };

@@ -47,6 +47,8 @@ interface Asset {
   monthlyAmount: number | null; openingAccumulated: number; openingAsOf: string | null; openingRemainingMonths: number | null;
   assetAccount: string | null; depreciationAccount: string; expenseAccount: string; costItemCode: string | null; departmentCode: string | null; contractCode: string | null;
   toolGroupCode?: string | null; usagePurposeCode?: string | null;
+  /** [2026-12-04 09:50 PM Nguyễn Văn Thủy] HD — ghi tăng từ chứng từ mua (0205): dòng sổ nguồn, số chứng từ, mã hàng (đóng góp) */
+  source?: { eventId: string; lineNo: number } | null; sourceDocNo?: string | null; sku?: string | null;
   specs?: { name: string; value: string }[]; hasPhoto?: boolean;
   allocations: Allocation[]; status: string; disposedDate: string | null; note: string; accumulated: number; remaining: number; lastPeriod: string | null;
 }
@@ -77,6 +79,8 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
   const tt = useThaoTac('tai-san.the-tai-san');
   const [editing, setEditing] = useState<Partial<Asset> & { isNew?: boolean } | null>(null);
   const [importing, setImporting] = useState(false);
+  // ?tu-chung-tu=1 (từ MH22 sau khi lập chứng từ CCDC / TSCĐ / chờ phân bổ): mở ngay hộp chọn chứng từ mua.
+  const [tuChungTu, setTuChungTu] = useState(() => new URLSearchParams(window.location.search).get('tu-chung-tu') === '1');
   const [showDisposed, setShowDisposed] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const q = useAssets(kind);
@@ -86,6 +90,7 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
     <>
       <PageHeader title={meta.title} code={meta.code} subtitle={meta.subtitle} helpKey="tai-san"
         actions={decrease ? undefined : can('catalog:write') && tt.them ? <>
+          <button className="btn" onClick={() => setTuChungTu(true)} title="Chứng từ mua đã ghi sổ Nợ 211 / 213 / 242 chưa lập thẻ">Lập từ chứng từ mua</button>
           <button className="btn" onClick={() => setImporting(true)}><Upload size={16} /> Nhập từ Excel</button>
           <button className="btn btn-primary" onClick={() => setEditing({ isNew: true, kind, status: 'in_use', quantity: 1, allocations: [] })}><Plus size={16} /> Thêm</button>
         </> : undefined} />
@@ -123,6 +128,7 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
               },
               { key: 'code', header: 'Mã', type: 'code' },
               { key: 'name', header: 'Tên' },
+              { key: 'sourceDocNo', header: 'Chứng từ nguồn', type: 'code', width: 120, value: (r) => r.sourceDocNo ?? '' },
               { key: 'categoryName', header: 'Loại' },
               { key: 'branchCode', header: 'Chi nhánh', type: 'code' },
               { key: 'startDate', header: 'Bắt đầu trích', type: 'date' },
@@ -141,7 +147,39 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
       </div>
       {editing && <AssetForm value={editing} kind={kind} printScreen={meta.code} onClose={() => setEditing(null)} />}
       {importing && <ImportDialog onClose={() => setImporting(false)} />}
+      {tuChungTu && <ChonChungTuMua kind={kind} onClose={() => setTuChungTu(false)} onPick={(u) => {
+        setTuChungTu(false);
+        setEditing({ isNew: true, kind, status: 'in_use', quantity: 1, allocations: [], name: u.productName || u.description.replace(/\s+của\s+.*$/i, '').slice(0, 200), branchCode: u.branchCode,
+          acquiredDate: u.docDate, startDate: u.docDate, originalCost: u.amount, ...(kind === 'fixed_asset' ? { assetAccount: u.account } : { depreciationAccount: u.account }),
+          source: { eventId: u.eventId, lineNo: u.lineNo }, sourceDocNo: u.docNo, sku: u.sku });
+      }} />}
     </>
+  );
+}
+
+// [2026-12-04 09:50 PM Nguyễn Văn Thủy] HD — chọn dòng chứng từ mua đã ghi sổ (Nợ 211 / 213 / 242, đối ứng phải trả / tiền) chưa có thẻ → mở thẻ điền sẵn; lập thẻ không ghi sổ lại (tài liệu 40 B4) (đóng góp)
+interface UngVien { eventId: string; lineNo: number; docNo: string; docDate: string; branchCode: string; account: string; amount: number; description: string; sku: string | null; productName: string | null; partnerName: string | null }
+function ChonChungTuMua({ kind, onClose, onPick }: { kind: AssetKind; onClose: () => void; onPick: (u: UngVien) => void }) {
+  const q = useQuery({ queryKey: ['assets', 'from-purchases', kind], staleTime: 0, queryFn: () => api.get<UngVien[]>('/api/v1/assets/from-purchases', { kind }) });
+  return (
+    <Modal title="Lập thẻ từ chứng từ mua" onClose={onClose} footer={<button className="btn" onClick={onClose}>Đóng</button>}>
+      <div className="full">
+        <ErrorBox error={q.error ? errorText(q.error) : null} />
+        {q.isLoading ? <Loading /> : (
+          <DataGrid storageKey={`ghi-tang-tu-ct-${kind}`} rows={q.data ?? []} rowKey={(r) => `${r.eventId}-${r.lineNo}`} onRowDoubleClick={onPick}
+            emptyText="Không còn chứng từ mua nào chờ lập thẻ (chứng từ phải duyệt, ghi sổ trước)"
+            columns={[
+              { key: 'docDate', header: 'Ngày', type: 'date', width: 92 },
+              { key: 'docNo', header: 'Số chứng từ', type: 'code', width: 120 },
+              { key: 'partnerName', header: 'Nhà cung cấp', width: 200 },
+              { key: 'description', header: 'Diễn giải' },
+              { key: 'account', header: 'TK Nợ', type: 'code', width: 80 },
+              { key: 'amount', header: 'Số tiền', type: 'money', width: 120 },
+              { key: 'chon', header: '', noFilter: true, noSort: true, width: 90, value: () => '', render: (r) => <button type="button" className="btn btn-sm btn-primary" onClick={() => onPick(r)}>Lập thẻ</button> },
+            ] satisfies Column<UngVien>[]} />
+        )}
+      </div>
+    </Modal>
   );
 }
 
@@ -213,6 +251,7 @@ function AssetForm({ value, kind, printScreen, onClose }: { value: Partial<Asset
         specs: (v.specs ?? []).filter((s) => s.name.trim() && s.value.trim()),
         allocations: allocations.filter((a) => a.expenseAccount && a.percent).map((a) => ({ ...a, percent: Number(a.percent) })),
         status: v.status, disposedDate: v.disposedDate || null, note: v.note ?? '',
+        ...(value.isNew && v.source ? { source: v.source, sku: v.sku || null } : {}),
       };
       return value.isNew ? api.post('/api/v1/assets', body) : api.put(`/api/v1/assets/${value.code}`, body);
     },
@@ -231,6 +270,7 @@ function AssetForm({ value, kind, printScreen, onClose }: { value: Partial<Asset
         {/* [2026-11-26 01:05 PM Nguyễn Văn Thủy] TSCD — #62 tab Test: thiếu ô bắt buộc (vd TK nguyên giá của TSCĐ) thì nút Ghi khoá và nói thiếu gì — trước: gửi lên mới bị chặn "Thẻ tài sản chưa đúng" (đóng góp) */}
         {!readOnly && <button className="btn btn-primary" disabled={save.isPending || Boolean(thieuGhi)} title={thieuGhi || undefined} onClick={() => save.mutate()}>Ghi</button>}
       </>}>
+      {v.sourceDocNo && <div className="full muted" title="Thẻ lập từ chứng từ mua đã ghi sổ: không hạch toán ghi tăng lại">Chứng từ nguồn: <b>{v.sourceDocNo}</b>{v.sku ? <> · Mã hàng <b>{v.sku}</b></> : null} · giá trị đã ghi sổ ở chứng từ mua</div>}
       <Field label="Mã thẻ (*)"><input className="input mono" value={v.code ?? ''} disabled={!value.isNew} onChange={(e) => set({ code: e.target.value.trim() })} autoFocus={value.isNew} /></Field>
       <Field label="Tên (*)" full><input className="input" value={v.name ?? ''} onChange={(e) => set({ name: e.target.value })} /></Field>
       <Field label="Nhóm tài sản" hint="Nhóm gắn tài khoản nguyên giá / khấu hao / chi phí (khai ở ACC37) — chọn là điền sẵn tài khoản và số tháng">

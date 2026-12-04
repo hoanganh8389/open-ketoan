@@ -1310,6 +1310,12 @@ export interface AssetsTable {
   depreciable_amount: ColumnType<string | null, number | string | null | undefined, number | string | null>;
   tax_monthly_amount: ColumnType<string | null, number | string | null | undefined, number | string | null>;
   opening_remaining_months: ColumnType<number | null, number | null | undefined, number | null>;
+  // [2026-12-04 09:35 PM Nguyễn Văn Thủy] HD — thẻ nối chứng từ mua nguồn + mặt hàng (0205) (đóng góp)
+  source_event_id: string | null;
+  source_line_no: number | null;
+  source_doc_no: string | null;
+  sku: string | null;
+  item_id: string | null;
   status: Generated<string>;
   disposed_date: ColumnType<string | null, string | null | undefined, string | null>;
   note: Generated<string>;
