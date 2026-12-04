@@ -39,6 +39,10 @@ import { hasManualRight } from './manual-promo.js';
 // [2026-12-04 02:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-088: hạn mức số lượng quà / hàng được giảm — hết thì không nhận (POS_PROMO_QUOTA), mất mạng nhận + đánh dấu (đóng góp)
 import { limitMessage, promoQtyIssues, qtyUsesOf } from './domain/promo-limits.js';
 import { checkLimits } from './promo-limits.js';
+// [2026-12-04 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-092 (E6): cảnh báo khuyến mại theo đơn sinh lúc máy chủ nhận đơn — cùng hàm hậu kiểm của thẻ Kiểm soát (đóng góp)
+import { giftEntitlementsOf, type CtlLine } from './domain/promo-control.js';
+import type { AlertCandidate } from './domain/promo-alerts.js';
+import { receiveAlerts, recordAlerts } from './promo-alerts.js';
 
 export const EINVOICE_NONE = { required: false, lines: [] as unknown[], warnings: [] as string[] };
 
@@ -361,6 +365,18 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
   const pvNet = computed.lines.reduce((t, l) => t + (l.pointVoucherNet ?? 0), 0);
   const pvDoc = loyalty?.input.voucher ? pointVoucherJournal({ branchCode: branch.code, orderId: draft.id, orderCode: code, businessDate: draft.businessDate, voucherCode: loyalty.input.voucher.code, amountNet: pvNet }) : null;
   if (pvDoc) Object.assign(order, { pointVoucherJournal: await submitPointVoucherJournal(ctx, pvDoc) });
+  // NT-BH-092 (E6): cảnh báo theo đơn (lệch phạm vi, chồng áp riêng, tặng thiếu quà, giảm tay, quà tay, vượt hạn mức khi mất mạng) — ghi cùng giao dịch với đơn.
+  let alerts: AlertCandidate[] = [];
+  try {
+    const snap = order as unknown as { lines?: CtlLine[]; zBill?: { lines?: CtlLine[] } };
+    const lines = [...(snap.lines ?? []), ...(snap.zBill?.lines ?? [])].map((l) => ({ ...l, unitQty: Number(l.unitQty) || 0, promoDiscount: Number(l.promoDiscount ?? 0) || 0 }));
+    alerts = await receiveAlerts(ctx, {
+      orderId: draft.id, code, branch: branch.code, date: draft.businessDate, cashier: ctx.actor.name || ctx.actor.id, lines,
+      gifts: giftEntitlementsOf((draft as { giftEntitlements?: unknown }).giftEntitlements), time: new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 19),
+    }, [...quotaShort.map((q) => q.key), ...limitShort.map((q) => q.policyKey)]);
+  } catch {
+    alerts = []; // nuot-loi: dựng cảnh báo lỗi không được làm hỏng đơn đã thu tiền — mở thẻ Kiểm soát nạp bù cảnh báo của đơn
+  }
 
   try {
     await ctx.data.module(async (tx) => {
@@ -380,6 +396,7 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
       await recordReview(tx, ctx, { orderId: draft.id, orderCode: code, branchCode: branch.code, businessDate: draft.businessDate, offlineCreatedAt: draft.offlineCreatedAt,
         total: computed.total, clientTotal: draft.clientTotal, reasons: offlineReasons });
       await recordUses(tx, ctx.tenant.id, { source: 'pos', refId: draft.id, refCode: code, branch: branch.code, date: draft.businessDate, uses, offlineOver: [...quotaShort.map((q) => q.key), ...limitShort.map((q) => q.policyKey)], customer: computed.customer?.code ?? null });
+      if (alerts.length) await recordAlerts(tx, ctx.tenant.id, alerts);
       // Voucher TGS / hãng (NT-BH-026): mã đang dùng duy nhất (chỉ mục voucher_uses_live) — cùng giao dịch với đơn, còn giữ khoá theo mã.
       for (const v of computed.voucherUses) {
         await sql`INSERT INTO mod_pos.voucher_uses (tenant_id, code, order_id, order_code, branch_code, business_date, kind, method_code, amount, face_value, campaign_id)

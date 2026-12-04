@@ -7,7 +7,7 @@
 | Màn hình | BH21 Voucher (đợt hãng phát); DM05; máy bán (bước thanh toán nhập mã) |
 | Bộ phận yêu cầu | Kế toán (chốt cách ghi voucher hãng, 04/12/2026) |
 | Ngày tạo | 04/12/2026 |
-| Trạng thái | **Đã chốt** — kế toán TGS trả lời 04/12/2026 (Khánh hỏi, V-01 của bàn giao BH21) |
+| Trạng thái | **Chờ nghiệm thu** — kế toán TGS chốt 04/12/2026 (Khánh hỏi, V-01 của bàn giao BH21); test API đạt <!-- [2026-12-04 04:50 PM khanhtd] NGHIEM-THU — test đạt, tài liệu đã sửa (đóng góp) --> |
 | Trụ cột / tiêu chí | không |
 
 ## 1. Mục đích quản trị
@@ -53,4 +53,4 @@ Phần mềm đã ghi đúng như vậy (NT-BH-026: voucher hãng là một dòn
 
 | Bước | Ngày | Đạt / Không | Ghi chú |
 |---|---|---|---|
-| 1 | | | |
+| 1 | 04/12/2026 | Đạt (test API) | Nợ 13881 chi tiết NCC-ABBOTT 30.000 / Có 1311 chi tiết khách (SĐT) 30.000; không có dòng 13881 gắn đối tượng khác hãng |

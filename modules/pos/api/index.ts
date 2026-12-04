@@ -98,6 +98,9 @@ import manualPromoStaffSave from './actions/manual-promo-staff-save.js';
 // [2026-12-04 02:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-088: hạn mức số lượng / ngân sách CTKM — máy bán đọc còn lại (pos:sell), BH18 xem + nhật ký (catalog:read), sửa ngay (settings:write) (đóng góp)
 import promoLimitsSave from './actions/promo-limits-save.js';
 import promoLimitsLog from './actions/promo-limits-log.js';
+// [2026-12-04 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-092: xử lý cảnh báo khuyến mại — đổi trạng thái (pos:promo-alert-handle), lịch sử (pos:promo-control) (đóng góp)
+import promoAlertUpdate from './actions/promo-alert-update.js';
+import promoAlertLog from './actions/promo-alert-log.js';
 
 export default defineModule({
   manifest,
@@ -117,7 +120,7 @@ export default defineModule({
     reportSalesLines, reportSalesSummary, reportCollections, reportByCategory, reportDaily,
     reportPromoCost, reportGiftSettlement, reportStoreAlerts,
     adminOfflineReviews, offlineReviewApprove, reportPromoControl, manualPromoStaff, manualPromoStaffSave,
-    promoLimits, promoLimitsSave, promoLimitsLog,
+    promoLimits, promoLimitsSave, promoLimitsLog, promoAlertUpdate, promoAlertLog,
   ],
   subscribers: [phieuBanPromoUse],
 });

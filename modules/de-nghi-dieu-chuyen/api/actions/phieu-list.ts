@@ -4,6 +4,7 @@
  */
 // [2026-11-28 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-056: danh sách đề nghị điều chuyển (đóng góp)
 import { defineAction, z } from '@bizcity/module-sdk';
+import { stripSenderStock } from '../domain/rules.js';
 import { listPhieu, toPhieu } from '../store.js';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -22,7 +23,9 @@ export default defineAction({
     const asked = i.branchCodes ? i.branchCodes.split(',').map((s) => s.trim()).filter(Boolean) : null;
     const scope = ctx.branchScope;
     const branches = scope ? (asked ? asked.filter((b) => scope.includes(b)) : [...scope]) : asked;
-    const items = (await listPhieu(tx, { from: i.from, to: i.to, branches, status: i.status, search: i.search, side: i.side })).map(toPhieu);
+    // [2026-12-04 05:17 PM Võ Hoàng] NGHIEM-THU — NT-BH-093 T3: đề nghị của chi nhánh khác (mình là bên nhận) không kèm tồn của chi nhánh gửi (đóng góp)
+    const items = (await listPhieu(tx, { from: i.from, to: i.to, branches, status: i.status, search: i.search, side: i.side }))
+      .map((r) => stripSenderStock(toPhieu(r), scope));
     return { items, count: items.length };
   }),
 });

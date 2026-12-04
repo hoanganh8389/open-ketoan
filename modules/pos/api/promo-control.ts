@@ -21,6 +21,8 @@ import { todayVn } from './read.js';
 // [2026-12-04 02:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-088 (D3, D5, D9): hạn mức số lượng sắp hết / đã hết, ngân sách sắp hết / vượt (đã dùng = BH24, chỉ người có pos:report), cột chi nhánh (đóng góp)
 import { LIMIT_KINDS, LIMIT_EACH, LIMIT_TOTAL, hasQtyLimit, maxOf, qtyLevel, unitOf, type BranchGroup, type BudgetLevel, type LimitKind } from './domain/promo-limits.js';
 import { branchGroupsOf, budgetUsage, budgetsOf, limitRowsOf, usedByShop } from './promo-limits.js';
+// [2026-12-04 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-092 (E1): bảng đơn vượt hạn mức khi mất mạng; chế độ chỉ tính chương trình (đồng bộ cảnh báo theo chương trình cả chuỗi) (đóng góp)
+import type { OfflineOverRow } from './domain/promo-alerts.js';
 
 export const PROMO_EXPIRY_KEY = 'bizcity.pos.promo_expiry_days';
 
@@ -29,7 +31,7 @@ export type ControlFilter = { from: string; to: string; branches: string[]; empt
 type PolicyView = { policyKey: string; ruleContract: string; params: Record<string, unknown> | null; scope?: { branchCodes?: string[] }; effectiveFrom: string | null; effectiveTo?: string | null };
 
 /** Bản chương trình khuyến mại hiệu lực ở từng ngày (đệm theo ngày trong một lần gọi). */
-function policyBook(ctx: Pick<ActionContext, 'actions'>) {
+export function policyBook(ctx: Pick<ActionContext, 'actions'>) {
   const cache = new Map<string, Promise<Map<string, CtlPolicy>>>();
   const at = (date: string) => {
     let p = cache.get(date);
@@ -65,15 +67,20 @@ export type ControlResult = {
     manualGiftLines: number; manualGiftValue: number;
     /** NT-BH-088: hạn mức số lượng sắp hết / đã hết; ngân sách sắp hết / vượt (0 khi không được xem). */
     limitNear: number; limitOut: number; budgetNear: number; budgetOver: number;
+    /** NT-BH-092: số dòng đơn máy bán vượt hạn mức lượt / số lượng khi mất mạng (gửi bù vẫn nhận). */
+    offlineOver: number;
   };
   running: PolicyRow[]; unused: PolicyRow[]; expiring: PolicyRow[]; expired: PolicyRow[];
   quotas: QuotaRow[]; findings: Finding[]; manual: ManualDiscountRow[]; manualGifts: ManualGiftView[];
   expiryDays: number;
   /** NT-BH-088: hạn mức số lượng, ngân sách (rỗng khi không được xem), nhóm cửa hàng theo chi nhánh (lọc chi nhánh). */
   limits: LimitCtlRow[]; budgets: BudgetRow[]; groups: BranchGroup[];
+  /** NT-BH-092: đơn máy bán vượt hạn mức khi mất mạng (promo_uses.offline_over) trong kỳ. */
+  offlineOver: OfflineOverRow[];
 };
 
-export async function promoControl(ctx: ActionContext, f: ControlFilter, opts: { canCost?: boolean } = {}): Promise<ControlResult> {
+/** `programOnly` (NT-BH-092): bỏ phần đơn trong kỳ — chỉ cần bảng chương trình (sắp hết hạn, hạn mức, ngân sách) để đồng bộ cảnh báo. */
+export async function promoControl(ctx: ActionContext, f: ControlFilter, opts: { canCost?: boolean; programOnly?: boolean } = {}): Promise<ControlResult> {
   const today = todayVn();
   const expiryDays = expiryDaysOf(await ctx.settings.get<unknown>(PROMO_EXPIRY_KEY));
   const book = policyBook(ctx);
@@ -82,7 +89,7 @@ export async function promoControl(ctx: ActionContext, f: ControlFilter, opts: {
 
   const data = f.empty ? null : await ctx.data.module(async (tx: Tx) => {
     const bf = branches.length ? sql`AND branch_code IN (${sql.join(branches)})` : sql``;
-    const orders = (await sql<OrderRow>`
+    const orders = opts.programOnly ? [] : (await sql<OrderRow>`
       SELECT order_id, code, branch_code, business_date::text AS business_date, COALESCE(NULLIF(cashier_name, ''), created_by) AS cashier, total::text AS total,
              snapshot->'lines' AS lines, snapshot->'zBill'->'lines' AS zlines, draft->'giftEntitlements' AS gifts,
              to_char(created_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD"T"HH24:MI:SS') AS created_at
@@ -97,6 +104,10 @@ export async function promoControl(ctx: ActionContext, f: ControlFilter, opts: {
       SELECT policy_key, branch_code, count(*) AS n FROM mod_pos.promo_uses
        WHERE released_at IS NULL AND policy_key IN (${sql.join([...new Set(quotaRows.map((q) => q.policy_key))])}) ${bf}
        GROUP BY policy_key, branch_code`.execute(tx)).rows : [];
+    const offlineOver = opts.programOnly ? [] : (await sql<{ ref_id: string; ref_code: string | null; branch_code: string; business_date: string; policy_key: string }>`
+      SELECT ref_id, ref_code, branch_code, business_date::text AS business_date, policy_key FROM mod_pos.promo_uses
+       WHERE source = 'pos' AND offline_over AND business_date BETWEEN ${f.from} AND ${f.to} ${bf}
+       ORDER BY business_date, ref_code, policy_key`.execute(tx)).rows;
     const offline = (await sql<{ n: string }>`
       SELECT count(*) AS n FROM mod_pos.offline_reviews
        WHERE status = 'pending_approval' AND business_date BETWEEN ${f.from} AND ${f.to} ${bf}
@@ -107,7 +118,7 @@ export async function promoControl(ctx: ActionContext, f: ControlFilter, opts: {
     const limitRows = await limitRowsOf(tx);
     const limitUsed = await usedByShop(tx, [...limitRows.keys()]);
     const groups = await branchGroupsOf(tx);
-    return { orders, usedKeys, quotaRows, used, offline: Number(offline), names, limitRows, limitUsed, groups };
+    return { orders, usedKeys, quotaRows, used, offline: Number(offline), names, limitRows, limitUsed, groups, offlineOver };
   });
 
   const nameOf = (key: string, p?: CtlPolicy) => p?.name || data?.names.get(key) || '';
@@ -236,6 +247,9 @@ export async function promoControl(ctx: ActionContext, f: ControlFilter, opts: {
       .sort((a, b) => (b.pct ?? 0) - (a.pct ?? 0) || a.key.localeCompare(b.key))
     : [];
 
+  const offlineOver: OfflineOverRow[] = (data?.offlineOver ?? []).map((r) => ({
+    orderId: r.ref_id, code: r.ref_code ?? '', branch: r.branch_code, date: r.business_date, key: r.policy_key, name: nameOf(r.policy_key, nowList.get(r.policy_key)),
+  }));
   const round = (n: number) => roundMoney(n);
   const qty4 = (n: number) => Number(n.toFixed(4));
   return {
@@ -249,8 +263,9 @@ export async function promoControl(ctx: ActionContext, f: ControlFilter, opts: {
       manualGiftLines: mgifts.length, manualGiftValue: round(mgifts.reduce((t, g) => t + g.saleValue, 0)),
       limitNear: limits.filter((x) => x.level === 'near').length, limitOut: limits.filter((x) => x.level === 'out').length,
       budgetNear: budgets.filter((b) => b.level === 'near').length, budgetOver: budgets.filter((b) => b.level === 'over').length,
+      offlineOver: offlineOver.length,
     },
-    running, unused, expiring, expired, quotas, findings, manual, manualGifts: mgifts, expiryDays, limits, budgets, groups,
+    running, unused, expiring, expired, quotas, findings, manual, manualGifts: mgifts, expiryDays, limits, budgets, groups, offlineOver,
   };
 }
 

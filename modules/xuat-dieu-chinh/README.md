@@ -16,6 +16,13 @@ Phiếu xuất hàng không bán (dùng nội bộ, tặng, dùng thử, huỷ h
 
 Số phiếu `XDC-<chi nhánh>-<yyMM>-<số>` (bộ đếm `code_counters`), phiếu vào sổ chứng từ chung (`business_documents`, `inventory.issue`) bằng trigger.
 
+<!-- [2026-12-04 05:17 PM Võ Hoàng] NGHIEM-THU — NT-BH-093: tồn đọc như màn bán (đóng góp) -->
+**Tồn kho (NT-BH-093).** Ô tìm hàng (`GET /hang`) và kiểm quá tồn khi Lưu đọc tồn **như màn bán** (module `pos`, MH25, đề nghị điều chuyển):
+kho bán của chi nhánh cộng các dòng sổ kho **không mã kho** (ghi trước khi chi nhánh có phân kho); kho khác (kho quà KKM…) chỉ đúng mã kho.
+Kho bán theo cùng quy tắc `pos` (`saleWarehouse`): kho mặc định đang dùng; không có cờ mặc định mà chỉ một kho đang dùng → kho đó; nhiều kho
+không kho nào mặc định → không có kho bán (dòng không mã kho không cộng vào kho nào, không tự lấy kho đầu tiên). Khoá chống lọt
+`xdc:<chi nhánh>:<kho>:<mã>` giữ nguyên — dòng không mã kho chỉ thuộc kho bán nên khoá theo mã kho bán đã phủ. Không sửa sổ kho Core.
+
 Bảng lý do → mục đích (`api/domain/phieu.ts`, `PURPOSE_OF_REASON`) chép từ cầu nối PHP: chỉ mã, không tài khoản. Bỏ khi Core tự suy mục đích từ lý do (đề xuất mức 4 P1).
 
 ## Action

@@ -6,7 +6,8 @@
 // [2026-11-26 03:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-044: dòng hàng form BH06 (đóng góp)
 import { defineAction, z } from '@bizcity/module-sdk';
 import { isAccountant, todayVN } from '../service.js';
-import { catalogFor, stockOf, taxRates, unitCosts } from '../store.js';
+import { includesUnassigned, saleWarehouse } from '../domain/phieu.js';
+import { catalogFor, stockOf, taxRates, unitCosts, warehousesOf } from '../store.js';
 
 export default defineAction({
   id: 'xuat-dieu-chinh.hang.get', title: 'Dòng hàng cho phiếu xuất điều chỉnh', tags: ['Phiếu xuất điều chỉnh'],
@@ -23,7 +24,9 @@ export default defineAction({
     if (!i.branchCode || !skus.length) return { items: [] };
     const cat = await catalogFor(tx, i.branchCode, skus);
     const rates = await taxRates(tx);
-    const stock = i.warehouseCode ? await stockOf(tx, i.branchCode, i.warehouseCode, skus) : new Map<string, number>();
+    // [2026-12-04 05:17 PM Võ Hoàng] NGHIEM-THU — NT-BH-093 T1/T2: ô tìm hàng hiện tồn như màn bán — kho bán cộng dòng sổ không mã kho (đóng góp)
+    const withUnassigned = i.warehouseCode ? includesUnassigned(i.warehouseCode, saleWarehouse(await warehousesOf(tx, i.branchCode))) : false;
+    const stock = i.warehouseCode ? await stockOf(tx, i.branchCode, i.warehouseCode, withUnassigned, skus) : new Map<string, number>();
     // [2026-11-28 Võ Hoàng] NGHIEM-THU — NT-BH-054: người không có documents:write (thu ngân máy bán) không nhận giá vốn (đóng góp)
     const costs = isAccountant(ctx) ? await unitCosts(tx, i.branchCode, todayVN(), skus) : new Map<string, number>();
     return { items: [...cat.values()].map((c) => ({

@@ -12,12 +12,20 @@ import { usesOf } from '../domain/promo.js';
 import { recordUses, releaseUses, restoreReturnedUses, type Tx } from '../promo.js';
 // [2026-12-04 02:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-088 (D10): phiếu BH10 đếm chung hạn mức số lượng — quy SL dòng về ĐVT nhỏ nhất theo ĐVT của dòng (đóng góp)
 import { unitRatios } from '../promo-cost.js';
+// [2026-12-04 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-092 (E6): duyệt phiếu bán BH10 → cảnh báo khuyến mại theo phiếu (lệch phạm vi cửa hàng / mã / ngày, chồng áp riêng) theo bản chương trình
+// module phieu-ban gửi kèm sự kiện (promoPolicies, đọc lúc duyệt); không có (Core không trả lời) → không hậu kiểm phiếu đó. Bỏ duyệt không đóng cảnh báo (đóng góp)
+import { orderAlertsOf } from '../domain/promo-alerts.js';
+import { toCtlPolicy } from '../domain/promo-control.js';
+import { recordAlerts } from '../promo-alerts.js';
 
 type Line = { isGift?: boolean; qty: number; discount?: number; policyRef?: { key: string }; sku?: string; unit?: string };
 type Data = {
   docId: string; kind: string; branchCode: string; doc?: { docNo?: string; docDate?: string; lines?: Line[]; partner?: { code?: string } | null };
   /** Phiếu trả: phiếu bán gốc của module phieu-ban; originalFullyReturned = sau phiếu trả này hàng bán của phiếu gốc đã trả hết. */
   originalDocId?: string; originalFullyReturned?: boolean;
+  /** NT-BH-092: bản chương trình hiệu lực ngày phiếu của các chương trình trên phiếu (core.policy.list lúc duyệt). */
+  promoPolicies?: Parameters<typeof toCtlPolicy>[0][];
+  cashier?: { name?: string };
 };
 
 export default defineSubscriber({
@@ -44,6 +52,14 @@ export default defineSubscriber({
       const lines = d.doc?.lines ?? [];
       const promoLines = lines.filter((l) => l.policyRef?.key && l.sku);
       const ratioOf = promoLines.length ? await unitRatios(tx, [...new Set(promoLines.map((l) => l.sku!))]) : () => 1;
+      if (promoLines.length && Array.isArray(d.promoPolicies) && d.doc?.docDate) {
+        const pols = new Map(d.promoPolicies.map((p) => [p.policyKey, toCtlPolicy(p)]));
+        const alerts = orderAlertsOf({
+          orderId: d.docId, code: d.doc.docNo ?? '', branch: d.branchCode, date: d.doc.docDate, cashier: d.cashier?.name ?? '',
+          lines: promoLines.map((l) => ({ sku: l.sku!, unitQty: Number(l.qty) || 0, isGift: Boolean(l.isGift), policyRef: l.policyRef, promoDiscount: Number(l.discount ?? 0) || 0 })),
+        }, (_date, key) => pols.get(key), { source: 'phieu-ban' });
+        await recordAlerts(tx, ctx.tenantId, alerts);
+      }
       const uses = usesOf(lines.map((l) => ({ ...l, ratio: l.sku ? ratioOf(l.sku, l.unit ?? '') : 1 })));
       if (!uses.length || !d.doc?.docDate) return;
       // [2026-11-27 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-049 (K6): ghi mã khách để tính lượt theo khách (đóng góp)

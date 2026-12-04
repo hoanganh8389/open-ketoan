@@ -6,7 +6,9 @@
 // [2026-11-26 03:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-044: lưu nháp / ghi sổ / huỷ / xoá nháp phiếu xuất điều chỉnh (đóng góp)
 import { randomUUID } from 'node:crypto';
 import { AppError, Errors, roundMoney, type ActionContext } from '@bizcity/module-sdk';
-import { computeLines, docKeyOf, excludedReason, overStock, purposeOf, toLedgerDoc, totalsOf, type Finding, type LineInput } from './domain/phieu.js';
+import {
+  computeLines, docKeyOf, excludedReason, includesUnassigned, overStock, purposeOf, saleWarehouse, toLedgerDoc, totalsOf, type Finding, type LineInput,
+} from './domain/phieu.js';
 import {
   branchActive, catalogFor, getPhieu, insertPhieu, markCancelled, markDeleted, markPosted, noTaken, partnerByCode, stockOf, takeNo, taxRates, toPhieu, unitCosts,
   updateDraft, warehousesOf, type SaveRow,
@@ -82,7 +84,11 @@ export async function save(ctx: ActionContext, i: SaveInput) {
     findings.push(...lf);
     const partner = i.priced && i.partnerCode?.trim() ? await partnerByCode(tx, i.partnerCode.trim()) : null;
     if (i.priced && i.partnerCode?.trim() && !partner) findings.push({ field: 'partnerCode', title: `Người nhận ${i.partnerCode} không có trong danh mục khách hàng`, code: 'XDC_PARTNER' });
-    if (i.mode === 'post' && !findings.length) findings.push(...overStock(lines, await stockOf(tx, branch, i.warehouseCode, lines.map((l) => l.sku), true), i.warehouseCode));
+    // [2026-12-04 05:17 PM Võ Hoàng] NGHIEM-THU — NT-BH-093 T1/T2: kiểm vượt tồn như màn bán — kho bán (quy tắc pos) cộng dòng sổ không mã kho (đóng góp)
+    if (i.mode === 'post' && !findings.length) {
+      const withUnassigned = includesUnassigned(i.warehouseCode, saleWarehouse(whs));
+      findings.push(...overStock(lines, await stockOf(tx, branch, i.warehouseCode, withUnassigned, lines.map((l) => l.sku), true), i.warehouseCode));
+    }
     if (findings.length) invalid(findings);
     // C8: đơn giá dưới giá vốn bình quân → cảnh báo, vẫn lưu; ghi vào phiếu + bằng chứng của lần lưu.
     const costs = i.priced ? await unitCosts(tx, branch, i.docDate, lines.map((l) => l.sku)) : new Map<string, number>();
