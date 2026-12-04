@@ -1,6 +1,7 @@
 /** GET /api/v1/m/de-nghi-dieu-chuyen/phieu/:id — một đề nghị đầy đủ (dòng hàng, phiếu KHO01 đã lập nếu có). */
 // [2026-11-28 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-056: xem đề nghị điều chuyển (đóng góp)
 import { Errors, defineAction, z } from '@bizcity/module-sdk';
+import { stripSenderStock } from '../domain/rules.js';
 import { getPhieu, toPhieu } from '../store.js';
 
 export default defineAction({
@@ -14,6 +15,7 @@ export default defineAction({
     const scope = ctx.branchScope;
     // Phạm vi chi nhánh: bên đề nghị hoặc bên nhận (branchOf của Core so một chi nhánh nên kiểm ở đây).
     if (scope && !scope.includes(r.branch_code) && !scope.includes(r.to_branch_code)) throw Errors.forbidden(`Đề nghị ${r.doc_no} không thuộc chi nhánh của bạn`);
-    return toPhieu(r);
+    // [2026-12-04 05:17 PM Võ Hoàng] NGHIEM-THU — NT-BH-093 T3: người chỉ thuộc chi nhánh nhận không nhận tồn của chi nhánh gửi (đóng góp)
+    return stripSenderStock(toPhieu(r), scope);
   }),
 });
