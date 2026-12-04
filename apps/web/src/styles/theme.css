@@ -459,6 +459,8 @@ table.dgrid-table th.band { text-align: center; background: #eef3f8; border-bott
 table.dgrid-table th.band.empty { background: #f7f9fb; }
 .dgrid-resize { position: absolute; top: 0; right: -3px; width: 7px; height: 100%; cursor: col-resize; z-index: 2; }
 .dgrid-resize:hover { background: var(--brand-100); }
+/* [2026-12-05 01:45 AM Nguyễn Văn Thủy] MH22 — tay kéo của cột ghim phải nằm mép trái (đóng góp) */
+.dgrid-resize.dgrid-resize-trai { right: auto; left: -3px; }
 tr.dgrid-filter th { padding: 3px 4px; background: #fbfcfd; }
 tr.dgrid-filter input {
   width: 100%; min-width: 40px; height: 24px; padding: 0 6px; border: 1px solid var(--line); border-radius: 4px;
