@@ -221,7 +221,15 @@ const ttInput = z.object({ fp: z.string().regex(/^[0-9a-f]{12}$/), status: z.enu
 
 type Ai = { tenant: string; may: string; ip: string };
 // [2026-12-05 05:20 PM Nguyễn Văn Thủy] AN-TOAN — IP người gọi: lấy mục CUỐI của X-Forwarded-For (do nginx của máy chủ thêm vào); mục đầu do người gọi tự ghi, giả được (đóng góp)
-const ipOf = (req: FastifyRequest) => String(req.headers['x-forwarded-for'] ?? '').split(',').map((x) => x.trim()).filter(Boolean).pop() || req.ip;
+// Máy chủ dev có 2 lớp nginx (máy chủ → container web): lớp trong nối IP nội bộ Docker vào cuối → bỏ các IP nội bộ ở cuối, lấy mục kế tiếp
+// (IP do nginx ngoài ghi — người gọi không giả được vì chỉ ghi được ở ĐẦU chuỗi).
+const NOI_BO = /^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|::1$|f[cd]|::ffff:(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.))/i;
+export const ipTuHeader = (xff: string, ip: string) => {
+  const ds = xff.split(',').map((x) => x.trim()).filter(Boolean);
+  while (ds.length > 1 && NOI_BO.test(ds[ds.length - 1]!)) ds.pop();
+  return ds.pop() || ip;
+};
+const ipOf = (req: FastifyRequest) => ipTuHeader(String(req.headers['x-forwarded-for'] ?? ''), req.ip);
 /** Khoá kết nối (HT13 → Công cụ & giám sát) → đơn vị + máy gọi (keo-loi.mjs gửi x-ket-noi-may = "<người git>@<tên máy>"; cron máy chủ không gửi). */
 async function aiGoi(req: FastifyRequest): Promise<Ai> {
   const tenant = await donViTheoKhoa(req);

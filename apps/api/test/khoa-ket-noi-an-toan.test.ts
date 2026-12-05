@@ -34,6 +34,9 @@ describe('Khoá kết nối — chặn người ngoài', () => {
     // Kẻ gian tự ghi IP được phép ở đầu, nginx nối IP thật vào cuối → vẫn bị chặn
     expect((await goi({ 'x-ket-noi-key': KHOA, 'x-forwarded-for': '9.9.9.9, 5.5.5.5' })).statusCode).toBe(401);
     expect((await goi({ 'x-ket-noi-key': KHOA })).statusCode).toBe(401);
+    // 2 lớp nginx: lớp trong nối IP nội bộ Docker vào cuối → vẫn nhận ra IP thật; giả ở đầu vẫn bị chặn
+    expect((await goi({ 'x-ket-noi-key': KHOA, 'x-forwarded-for': '9.9.9.9, 172.23.0.1' })).statusCode).toBe(200);
+    expect((await goi({ 'x-ket-noi-key': KHOA, 'x-forwarded-for': '9.9.9.9, 5.5.5.5, 172.23.0.1' })).statusCode).toBe(401);
     await luu();
   });
 
