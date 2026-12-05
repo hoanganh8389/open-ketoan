@@ -38,3 +38,23 @@ Hệ quả khác đã thấy khi đọc mã `createServer` (chưa chạy tới):
 1. Merge giữ chỗ (#933) ⇒ đẩy B3a lên `dev` (PR riêng, chỉ `app.ts` + test).
 2. Nhờ lõi (lane R ở open-silk): V1 cửa readiness của app, V2 chính sách module bắt buộc — mở việc ở `CLAIMS` của open-silk, không vá ở app.
 3. Khi đợt B bước 2 trả `package-lock.json` và lõi có V1 / V2: giữ chỗ B3b, thêm gói, `main-uar.ts`, test khởi động hai đường.
+
+## 5. Chạy thử lại sau V1, V2 (2026-12-06): open-ketoan khởi động được qua `createServer`
+<!-- [2026-12-06 12:54 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — B3: chạy thử đường UAR với open-silk #364 (V1 readinessChecks, V2 moduleActions:false) -->
+
+V1 và V2 đã vào lõi ở open-silk #364 (`3b488aa`). Chạy lại bản nháp `main-uar.ts` trên nhánh B3a, CSDL vừa migrate, hồ sơ `dev`. Gói lõi trong `node_modules` là **bản dựng tại chỗ từ open-silk `main`** (`server` và `platform`), vì bản phát hành 0.8.0-beta.3 chưa có V1, V2, `registerMigrationSources`, registry. Đây là bản thử, không phải bằng chứng phát hành.
+
+Cấu hình của bản nháp: `moduleActions: false` (V2), `readinessChecks: [ketoan.l1]` (V1: chạy chẩn đoán L1 của app, mã `error` ⇒ không đạt), `observability: { metricsRoute: false }`, `events: true`; trong `extend` gọi `assembleApp(app, { withAuth: false })`.
+
+| # | Kết quả |
+|---|---|
+| V3 (mới) | `Method 'GET' already declared for route '/metrics'`: lõi (UAR-01b) và app cùng có `/metrics`. **Không cần sửa lõi**: tuỳ chọn có sẵn `observability: { metricsRoute: false }` để app giữ bộ thu riêng (ledger, postings, outbox, tenants) |
+| Khởi động | **ĐẠT**: trạng thái `DEGRADED`, `registry` có digest; `database: pass`, `schema: pass` (6 migration lõi nguồn `platform` không bị báo thiếu), `modules: pass`, `role: warn UAR_ROLE_PRIVILEGED` (máy thử chạy vai superuser; dev chỉ cảnh báo) |
+| V1 | `app:ketoan.l1: fail: TENANT_ISOLATION` ⇒ `health/ready` **503**. Đúng: đây là lỗi RLS `supplier_items` đã biết trên `dev` (test-baseline, chưa có bản sửa trên nhánh này). Kiểm của app đi qua readiness của lõi như thiết kế |
+| Endpoint | `/api/v1/system/health` 200 (của lõi) · `/metrics` 200 (của app) · `/api/docs/json` 200, 844 đường OpenAPI · `/api/v1/modules`, `/api/v1/ledger/entries`, `/api/v1/tenant`, `/api/v1/m/pos/catalog/search` đều **401** khi chưa đăng nhập (xác thực của lõi gác cả route của app) |
+
+Còn lại để B3b thành mã thật (không phải bản nháp):
+1. Bỏ hai route health / ready của app ở đường UAR bằng một cờ trong `modules/system/system.routes.ts` (bản nháp đang chặn `app.get`), và đưa kiểm L1 sang `readinessChecks`.
+2. Thêm gói `@bizcity/server` (cần `package-lock.json`, đang thuộc dòng đợt B bước 2) — và chỉ khi lõi **phát hành** bản có V1, V2 (sau 0.8.0-beta.3). Phát hành là việc của lane R, cần chủ dự án duyệt.
+3. Test khởi động hai đường trên cùng CSDL test; so bề mặt route / action giữa đường cũ và đường UAR.
+4. Chưa thử: đăng nhập thật và gọi action ghi sổ qua đường UAR; worker / sự kiện chạy thật; hồ sơ `production` (lock, module đã cài).
