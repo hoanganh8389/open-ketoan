@@ -12,6 +12,12 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+### Cổng sổ LEDGER của kế toán — đợt B bước 1 (LOI-0.8) <!-- [2026-12-05 12:23 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — mục CHANGELOG -->
+
+- **Thêm:** gói `@ketoan/ledger-port` (`packages/ledger-port`, lớp P): khoá `LEDGER` cho `ctx.port(LEDGER)`, kiểu `LedgerQuery` / `LedgerQueryRow` / `IngestResult` / `LedgerDocStatus` (chép từ `@bizcity/contracts` — lõi 0.8 bỏ khỏi gói chung), `provideLedgerPort` mang luật cũ của lõi: chỉ action ghi được nộp / huỷ / đối trừ, docKey phải mang tiền tố `<module>:`.
+- **Đổi:** `app.ts` cấp cổng `ledger` bằng đúng các hàm của Kernel ⇒ lõi chuyển mọi `ctx.ledger.*` của module sang cổng của app (cầu nối có sẵn ở lõi). Chưa đổi chữ `ctx.ledger` trong module — bước 2. Hành vi không đổi.
+- **Thay đổi định khoản:** — · **Nâng cấp cần làm:** `npm ci` · **Bảo mật:** —
+
 ### Lõi open-silk 0.8.0-beta.2 + zod 4 (LOI-0.8) <!-- [2026-12-04 07:39 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — mục CHANGELOG -->
 
 - **Đổi:** gói lõi trỏ Release open-silk [v0.8.0-beta.2](https://github.com/hoanganh8389/open-silk/releases/tag/v0.8.0-beta.2) (pre-release); `zod` 3.25 → **4.6.7**, `fastify-type-provider-zod` 4 → **7.0.0**, `kysely` 0.27 → **0.28.20**, `@fastify/swagger` 9.4 → 9.9.5 (bản 7 đòi ≥ 9.5.1).
