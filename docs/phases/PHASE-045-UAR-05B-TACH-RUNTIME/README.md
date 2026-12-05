@@ -1,7 +1,7 @@
 # PHASE-045 — UAR-05B: open-ketoan chạy trên Universal App Runner của Open Silk
 <!-- [2026-12-05 07:59 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — W0: mở phase từ đặc tả UAR-05B của chủ dự án (05/12); lane R nhận (chủ giao 05/12) -->
 > © 2026 Johnny Chu (Chu Hoàng Anh) / BizCity — kiến trúc Bizcity Core Framework.
-> **Việc lộ trình:** — (mở rộng PHASE-010 tách gói Kernel; LOI-0.8)
+> **Việc lộ trình:** — (mở rộng PHASE-010 tách gói Kernel)
 > **Phân hệ:** he-thong · tong-hop
 > **Checklist công bố:** —
 > **Trạng thái:** 🟡 **W0 (05/12)** — đặc tả vào `main`, giữ chỗ B0. B1a (zod 4, lõi 0.8) đã xong trên `dev`. B3–B6 chờ R2 beta của lõi và UAR-05A (open-cake).

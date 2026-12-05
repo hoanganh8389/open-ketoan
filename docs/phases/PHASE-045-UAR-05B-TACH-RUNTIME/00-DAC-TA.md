@@ -1,7 +1,7 @@
 # PHASE-045 · 00 — Đặc tả UAR-05B (chủ dự án, 05/12/2026)
 <!-- [2026-12-05 07:59 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — W0: đặc tả UAR-05B của chủ dự án, nguyên văn; khung đối chiếu ở README -->
 
-> **Đọc trước:** bản dưới là nguyên văn đặc tả chủ dự án gửi ngày 05/12/2026. Những chỗ đã lệch so với repo lúc mở phase (B1a đã xong trên `dev`, `bizcity.app.json` đã có, `tools/ma-tran-app.mjs` ở open-silk) được ghi ở [README §Đối chiếu](README.md#đối-chiếu-ngày-0512-tối-trước-khi-mở-phase). Mã B0…B6 ứng với việc `S045-*` ở [40](40-MASTER-CHECKLIST.md). Đường dẫn bằng chứng đề xuất trong §10 được đặt vào thư mục phase này.
+> **Đọc trước:** bản dưới là nguyên văn đặc tả chủ dự án gửi ngày 05/12/2026. Những chỗ đã lệch so với repo lúc mở phase (B1a đã xong trên `dev`, `bizcity.app.json` đã có, `tools/ma-tran-app.mjs` ở open-silk) được ghi ở [README §Đối chiếu](README.md#đối-chiếu-ngày-0512-tối-trước-khi-mở-phase). Mã B0…B6 ứng với việc `S045-*` ở [40](40-MASTER-CHECKLIST.md). Đường dẫn bằng chứng đề xuất trong §10 được đặt vào thư mục phase này. Một sửa chữ duy nhất so với bản gốc: ở §8, mã luật số 2 họ R-CORE của open-silk được viết thành tên luật kèm liên kết (bộ kiểm SC-CON-5 của repo này coi mọi mã `R-*` là mã cục bộ).
 
 ---
 
@@ -326,7 +326,7 @@ Tái sử dụng Trust Foundation Scoreboard, UAR Scoreboard và DX scoreboard. 
 | Generic core vendored/forked | đo B0 | 0 |
 | Generic bootstrap/lifecycle implementation trong app | đo LOC + inventory B0 | 0 implementation trùng; entrypoint generic mục tiêu ≤30 LOC, domain extensions không tính nhưng phải phân loại |
 | Platform dependency runtime instance | đo dependency graph | 1 phiên bản tương thích trong mỗi app instance |
-| Internal/deprecated subpath imports | đo B0 | 0 import mới; giảm dần theo public API plan, không ép phá R-CORE-2 |
+| Internal/deprecated subpath imports | đo B0 | 0 import mới; giảm dần theo public API plan, không ép phá luật "không phá app đang chạy" của lõi ([K-1, open-silk KERNEL.md](https://github.com/hoanganh8389/open-silk/blob/main/docs/KERNEL.md)) |
 | Accounting parity drift | đo B0 | 0 |
 | New regression / critical failure | đo B0 | 0 mới / 0 critical |
 | Duplicate posting / data loss / tenant leak | đo B0 | 0 |
