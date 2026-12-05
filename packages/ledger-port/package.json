@@ -22,7 +22,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@bizcity/platform": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.2/bizcity-platform-0.8.0-beta.2.tgz",
+    "@bizcity/platform": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.3/bizcity-platform-0.8.0-beta.3.tgz",
     "kysely": "0.28.20",
     "zod": "4.6.7"
   },
