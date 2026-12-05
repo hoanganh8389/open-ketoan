@@ -1,0 +1,40 @@
+# PHASE-045 · B3 — entrypoint Universal App Runner (bản thử song song)
+<!-- [2026-12-06 12:21 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — B3: thiết kế hai bước B3a / B3b và kết quả chạy thử đường createServer trên dev ab3f1440 -->
+
+B3 chạy **trước G0 / G1** theo chỉ đạo chủ dự án (2026-12-05): đây là bản thử song song, `main.ts` vẫn là entrypoint mặc định, không RC, không production.
+
+## 1. Hai bước
+
+| Bước | Việc | Tệp | Trạng thái |
+|---|---|---|---|
+| **B3a** | Tách `buildApp` thành Fastify + mảnh lõi + `assembleApp(app, { modulesDir, withAuth })`. Đường cũ gọi y như trước. Đường UAR gọi `assembleApp(app, { withAuth: false })` trong `extend` vì lõi đã gắn `authPlugin` | `apps/api/src/app.ts`, `apps/api/test/uar-assemble.test.ts` | mã xong ở nhánh `feat/phase-045-b3a-assemble` (từ `dev`), chờ giữ chỗ vào `main` rồi mới đẩy |
+| **B3b** | Thêm `@bizcity/server` 0.8.0-beta.3 vào `apps/api`, `src/main-uar.ts` gọi `createServer({ profile: 'dev', migrations, events: true, extend })` | `apps/api/package.json`, `package-lock.json`, `apps/api/src/main-uar.ts` | chờ dòng LOI-0.8 đợt B bước 2 trả `package-lock.json`; chờ hai việc lõi ở §3 |
+
+## 2. Bằng chứng B3a (chạy máy, LOCAL / NOT CI)
+
+- Bề mặt trước / sau khi tách, trên `dev` `ab3f1440` (lõi 0.8.0-beta.3), CSDL vừa migrate: cây route 854 dòng, 606 action, 20 phân hệ, 23 manifest. Băm sha256 của cả bề mặt **giống hệt**: `024e3081b16564c5` (trước) = `024e3081b16564c5` (sau).
+- `uar-assemble.test.ts`: dựng Fastify bên ngoài, gắn mảnh lõi + `authPlugin` ở ngoài, gọi `assembleApp(withAuth:false)` ⇒ cây route, phân hệ, manifest, add-in **bằng đúng** `buildApp()`. ĐẠT.
+- Chạy lại 12 tệp test quanh `buildApp` (authz, diagnostics, module-permissions, module-manifests, observability…): 92 xanh, 4 đỏ. Bốn ca đỏ đúng là bốn ca có sẵn ở [test-baseline](test-baseline.md) (authz-manifest 2, diagnostics 1, module-manifests 1); không ca mới.
+- `tsc --noEmit` của `apps/api`: không lỗi mới (vẫn chỉ lỗi có sẵn ở test NT-BH-093).
+
+## 3. Chạy thử B3b — hai chỗ vướng thật
+
+Cài `@bizcity/server` 0.8.0-beta.3 bằng `npm install --no-save` (không đổi `package.json`, lock), một bản `@bizcity/platform` duy nhất (0.8.0-beta.3) và `fastify` 5.12.8 — không nhân đôi lõi (B-AT-01). Chạy `main-uar.ts` (bản nháp, chưa commit) trên CSDL đã migrate, hồ sơ `dev`:
+
+| # | Lỗi khi khởi động | Nguyên nhân | Việc cần, ở đâu |
+|---|---|---|---|
+| V1 | `Method 'GET' already declared for route '/api/v1/system/health'` | lõi tự gắn `/api/v1/system/health` và `/health/ready`; open-ketoan cũng có hai route này ở `modules/system/system.routes.ts`, với kiểm L1 kế toán (migration đủ, trigger bảo vệ sổ còn, CSDL ghi được) | **Lõi (lane R, B2.6 / B2.7):** cửa để app góp kiểm vào readiness của lõi, ví dụ `createServer({ readinessChecks })`. Có cửa đó thì app bỏ hai route của mình ở đường UAR, giữ nguyên kiểm L1 kế toán. Không tự viết readiness thứ hai ở app |
+| V2 | `Trùng mã action: core.module.enable` (và `core.module.disable`) | lõi gắn `MODULE_ACTIONS` (`core.module.list / enable / disable`); open-ketoan có bản riêng ở `modules/system/module.actions.ts`, kèm bảo vệ module bắt buộc (`REQUIRED_MODULES` = `ke-toan`, `he-thong` không tắt được) | **Lõi (B2.2):** action module của lõi nhận chính sách "module bắt buộc" do app khai (đặc tả §4 B2.2: "giữ required module protection"). Xong thì app bỏ hai action riêng |
+
+Thử vượt V1 bằng cách bỏ hai route health của app trong bản nháp thì gặp ngay V2. Chưa đi xa hơn V2; còn có thể có trùng khác sau đó (swagger đăng ký sau action của lõi, add-in, module SDK).
+
+Hệ quả khác đã thấy khi đọc mã `createServer` (chưa chạy tới):
+- **Nguồn migration:** lõi đặt tên nguồn `core`, trong khi `schema_migrations` của open-ketoan ghi 6 dòng nguồn `platform`. Readiness của UAR có thể báo `UAR_SCHEMA_PENDING` cho 6 migration lõi đã áp. Thuộc S045-8 (bản đồ nguồn migration), cần ánh xạ có test, không chạy lại migration.
+- **Vòng nền (`loops`, `leased`) không có ở 0.8.0-beta.3** (UAR-01c vào sau thẻ). Đường UAR chạy sự kiện bằng `events: true`; vòng riêng của app chờ bản lõi kế.
+- **Swagger** của app đăng ký sau action của lõi nên không ghi các action `core.meta.*`; chấp nhận ở bản thử.
+
+## 4. Thứ tự đề xuất
+
+1. Merge giữ chỗ (#933) ⇒ đẩy B3a lên `dev` (PR riêng, chỉ `app.ts` + test).
+2. Nhờ lõi (lane R ở open-silk): V1 cửa readiness của app, V2 chính sách module bắt buộc — mở việc ở `CLAIMS` của open-silk, không vá ở app.
+3. Khi đợt B bước 2 trả `package-lock.json` và lõi có V1 / V2: giữ chỗ B3b, thêm gói, `main-uar.ts`, test khởi động hai đường.
