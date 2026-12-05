@@ -22,7 +22,7 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 | S045-13 | B4: đối soát P01–P12 runtime cũ ↔ UAR, tiêm lỗi; AT-27 {tong-hop} | B4 | P0 | có | ☐ |
 | S045-14 | B5: diễn tập cài mới + nâng cấp trên bản sao DB, sao lưu / khôi phục, lùi / tiến; AT-28 | B5 | P0 | có | ⛔ bản sao DB (Q045-4) |
 | S045-15 | B6: RC, canary, chuyển mặc định, gỡ runtime cũ khi không còn caller; bàn giao Open-Setup | B6 | P0 | có | ⛔ duyệt production |
-| S045-16 | B1/B3: móc migration của open-ketoan nhận cả nhãn nguồn `platform` (đường cũ) lẫn `core` (`createServer`): `runLast` của `0012` không được trượt khi đổi nhãn (M1 ở [MIGRATION-SOURCE-MAP](MIGRATION-SOURCE-MAP.md) §4); test hợp đồng cùng kế hoạch hai nhãn <!-- [2026-12-06 02:10 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-16: sửa M1, M-Q1 đề xuất (móc ở open-ketoan) --> | B3 | P0 | có | 🟡 2026-12-06: giữ chỗ |
+| S045-16 | B1/B3: móc migration của open-ketoan nhận cả nhãn nguồn `platform` (đường cũ) lẫn `core` (`createServer`): `runLast` của `0012` không được trượt khi đổi nhãn (M1 ở [MIGRATION-SOURCE-MAP](MIGRATION-SOURCE-MAP.md) §4); test hợp đồng cùng kế hoạch hai nhãn <!-- [2026-12-06 02:10 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-16: sửa M1, M-Q1 đề xuất (móc ở open-ketoan) --> | B3 | P0 | có | ✅ 2026-12-06 mã + test thuần (8 ca, đột biến đỏ); cài mới trên CSDL rỗng đường `main-uar.ts` vẫn phải chạy ở B3b (phép kiểm 3 của MIGRATION-SOURCE-MAP §6); M2 (nạp móc trước `createServer`) còn cho B3b |
 
 ## Cổng
 

@@ -58,13 +58,13 @@ Nghĩa: trên CSDL open-ketoan, lõi **chỉ thật sự chạy một tệp** (`
 
 | # | Điểm | Hệ quả nếu không xử lý | Mức |
 |---|---|---|---|
-| M1 | `runLast: (file, source) => source === 'platform' && isRun(file)` | Với nhãn `core` móc trả `false` → `0012` áp **theo thứ tự tên**, tức trước các tệp `app` tạo `event_deliveries` → **cài mới trên CSDL rỗng lỗi** (bảng chưa có). Nâng cấp từ CSDL đã áp `0012` thì không ảnh hưởng (đã ở sổ). | **cao**, chỉ lộ ở cài mới (B5, AT-17) |
+| M1 | `runLast: (file, source) => source === 'platform' && isRun(file)` | Với nhãn `core` móc trả `false` → `0012` áp **theo thứ tự tên**, tức trước các tệp `app` tạo `event_deliveries` → **cài mới trên CSDL rỗng lỗi** (bảng chưa có). Nâng cấp từ CSDL đã áp `0012` thì không ảnh hưởng (đã ở sổ). | **cao**, chỉ lộ ở cài mới (B5, AT-17). **Đã sửa ở S045-16** (2026-12-06): `packages/ketoan-legacy/src/index.ts (cuối tệp)`, test `apps/api/test/migration-hooks-nhan-nguon.test.ts` |
 | M2 | `server.migrate()` không nhận `hooks` | Móc chỉ vào qua `registerMigrationDefaults` (lõi dùng `defaults.hooks` khi lời gọi không truyền `hooks`). Nếu `main-uar.ts` không gọi `registerMigrationDefaults` / nạp `ketoan-legacy-nap` **trước** `createServer`, các móc gộp gốc, đổi tên, `coveredBy`, hoãn đều không chạy → ở CSDL mới: chạy nhầm tệp lõi "chờ"; ở CSDL cũ: dừng vì chưa ghi nhận tệp gốc hoặc tên mới. | **cao** |
 | M3 | `registerMigrationDefaults` còn đăng ký `sources` `[platform, app]` | Lời gọi có `sources` tường minh (như của server) thì **bỏ** `defaults.sources`; chỉ `hooks` được lấy từ mặc định. Không lỗi, nhưng dễ hiểu nhầm là nhãn `platform` còn dùng. | thấp |
 | M4 | Cột `schema_migrations.source` của dòng đã có | Giữ `platform`; dòng mới của lõi ghi `core`. Không ảnh hưởng chạy (khoá `name`), nhưng báo cáo nào lọc theo `source` (chẩn đoán, `schema-catalog`) sẽ thấy hai nhãn. | thấp |
 | M5 | Dấu vân dòng lõi | `0001`–`0004`, `0006` (coveredBy) và `0012` đã có dấu vân; tệp lõi sửa nội dung ở bản lõi mới → `MIGRATION_CHECKSUM_MISMATCH`. | trung bình, kiểm theo từng bản lõi |
 
-**Hướng xử lý đề xuất (cần test, chưa làm):** móc đổi thành `['platform','core'].includes(source)` (hoặc nhận cả hai nhãn) **trước** khi `main-uar.ts` dùng nhãn `core`; test hợp đồng: cùng một CSDL đi `main.ts` (nhãn `platform`) rồi `main-uar.ts` (nhãn `core`) → kế hoạch migration rỗng, 0 tệp chạy lại; cài mới trên CSDL rỗng ở cả hai đường → cùng danh sách `schema_migrations(name)`. Không đổi tên tệp, không sửa dòng `source` cũ.
+**Hướng xử lý (M1 đã làm ở S045-16; M2 còn cho B3b):** móc đổi thành `['platform','core'].includes(source)` (hoặc nhận cả hai nhãn) **trước** khi `main-uar.ts` dùng nhãn `core`; test hợp đồng: cùng một CSDL đi `main.ts` (nhãn `platform`) rồi `main-uar.ts` (nhãn `core`) → kế hoạch migration rỗng, 0 tệp chạy lại; cài mới trên CSDL rỗng ở cả hai đường → cùng danh sách `schema_migrations(name)`. Không đổi tên tệp, không sửa dòng `source` cũ.
 
 ## 5. Module `mod_<key>`: ngoài dãy chính
 
@@ -85,6 +85,6 @@ Nghĩa: trên CSDL open-ketoan, lõi **chỉ thật sự chạy một tệp** (`
 
 | ID | Câu hỏi | Đề xuất |
 |---|---|---|
-| M-Q1 | Sửa móc nhận cả `platform` lẫn `core` ở đâu: `packages/ketoan-legacy` (open-ketoan) hay hook trong lõi 0.8? | open-ketoan, vì móc "về lại open-ketoan" theo chú thích P2b-1; không đụng lõi |
+| M-Q1 | Sửa móc nhận cả `platform` lẫn `core` ở đâu: `packages/ketoan-legacy` (open-ketoan) hay hook trong lõi 0.8? | ✅ open-ketoan (làm ở S045-16, bọc `ketoanLegacyHooks`, không đụng lõi); chủ dự án chưa xác nhận bằng chữ |
 | M-Q2 | Module `mod_<key>` có đi vào `createServer({ migrations })` ở B3b không? | không ở B3b; giữ lệnh `module migrate` riêng, quyết khi B5 |
 | M-Q3 | Nhãn lõi thống nhất `core` kể từ khi nào, có cần cập nhật dòng `source` cũ? | không cập nhật (không cần, khoá theo `name`); chỉ ghi nhận hai nhãn |
