@@ -20,6 +20,12 @@ Mỗi bản ghi đủ sáu mục:
 - **Đổi (test lệch thiết kế, đổi có chủ đích):** `costing` (báo cáo nhập xuất tồn bỏ trùng chuyển kho nội bộ — NT-KHO-005), `nt-bh-035` (CTKM mua 2 tặng 1 tự áp thêm dòng quà), `phu-luc-hop-dong` (mô tả hợp đồng sau duyệt cũng chỉ sửa qua phụ lục — GĐ4), `sinh-ma-hang` (mã biến thể mới chỉ thêm chữ ở cuối — NT-DM-018), `san-pham-con` (mã đã dạy nhưng tên hoá đơn khác xa tên mặt hàng cần xác nhận, trừ mã đã xác nhận — MH22).
 - **Thay đổi định khoản:** — · **Nâng cấp cần làm:** chạy migration · **Bảo mật:** vá quyền rủi ro cao kéo theo qua khoá API (ở trên).
 
+### Lõi open-silk 0.8.0-beta.3 — đợt A xoá xong ở lõi (LOI-0.8) <!-- [2026-12-05 10:05 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — mục CHANGELOG -->
+
+- **Đổi:** gói lõi trỏ Release open-silk [v0.8.0-beta.3](https://github.com/hoanganh8389/open-silk/releases/tag/v0.8.0-beta.3) (pre-release): lõi đã xoá khu `ketoan-legacy`, 5 tệp trỏ đường cũ, gói `@bizcity/accounting-contracts` — open-ketoan dùng bản riêng (`@ketoan/legacy`, `@ketoan/contracts`, `@ketoan/ledger-port`), không đổi mã ứng dụng.
+- **Đổi (kiểm chuẩn):** SC-AUTH-04 đọc `KETOAN_PERMISSIONS` từ `@ketoan/legacy` (lõi không còn). `BIZCITY-ERRORS` §4c thêm 13 reason của lõi 0.8 (`AUTH_*`, `USER_EMAIL_TAKEN`, `EMAIL_CHANNEL_MISSING` — SC-ERR-2).
+- **Thay đổi định khoản:** — · **Nâng cấp cần làm:** `npm ci` · **Bảo mật:** —
+
 ### Cổng sổ LEDGER của kế toán — đợt B bước 1 (LOI-0.8) <!-- [2026-12-05 12:23 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — mục CHANGELOG -->
 
 - **Thêm:** gói `@ketoan/ledger-port` (`packages/ledger-port`, lớp P): khoá `LEDGER` cho `ctx.port(LEDGER)`, kiểu `LedgerQuery` / `LedgerQueryRow` / `IngestResult` / `LedgerDocStatus` (chép từ `@bizcity/contracts` — lõi 0.8 bỏ khỏi gói chung), `provideLedgerPort` mang luật cũ của lõi: chỉ action ghi được nộp / huỷ / đối trừ, docKey phải mang tiền tố `<module>:`.
