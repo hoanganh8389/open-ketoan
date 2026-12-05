@@ -17,7 +17,7 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 | S045-8 | B1: `MIGRATION-SOURCE-MAP.md`: nguồn, checksum, `runLast` / `coveredBy`, ánh xạ `platform` → `core`, không sửa migration đã áp | B1 | P0 | không | ☐ |
 | S045-9 | B2: lõi đóng lỗ UAR-01b (worker), UAR-03 (L-UAR-1…5), UAR-04 (Trust / diễn tập) và phát hành R2 beta. Làm ở open-silk | B2 | P0 | — | ⛔ open-silk lane R |
 | S045-10 | UAR-05A: open-cake chạy qua Runner, đạt parity | — | P0 | — | ⛔ open-cake |
-| S045-11 | B3: entrypoint UAR thử song song, khối `runner` trong `bizcity.app.json`, `bizcity.lock.json` sinh ra; runtime cũ vẫn mặc định | B3 | P0 | có | ☐ sau S045-7 |
+| S045-11 | B3: entrypoint UAR thử song song, khối `runner` trong `bizcity.app.json`, `bizcity.lock.json` sinh ra; runtime cũ vẫn mặc định | B3 | P0 | có | 🟡 2026-12-05: bắt đầu theo chỉ đạo chủ dự án (trước G0 / G1 — bản thử, không RC) |
 | S045-12 | B3: chuyển `suaSoDuDauKyCu` lúc boot thành thao tác bảo trì có dry-run, duyệt, audit {tong-hop} | B3 | P0 | có | ☐ |
 | S045-13 | B4: đối soát P01–P12 runtime cũ ↔ UAR, tiêm lỗi; AT-27 {tong-hop} | B4 | P0 | có | ☐ |
 | S045-14 | B5: diễn tập cài mới + nâng cấp trên bản sao DB, sao lưu / khôi phục, lùi / tiến; AT-28 | B5 | P0 | có | ⛔ bản sao DB (Q045-4) |
@@ -27,7 +27,7 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 
 | Cổng | Điều kiện (đủ chữ ở [00 §4, §11](00-DAC-TA.md)) | Trạng thái |
 |---|---|---|
-| G0 | đo nền lặp lại được, kiểm kê có chủ, không lỗi nghiêm trọng chưa xử lý | 🟡 đo xong; chặn bởi 2 lỗi thật có sẵn trên main (RLS `supplier_items`, khoá API `documents:write` mang quyền high — test-baseline.md) + fixture số dư (S045-4) |
+| G0 | đo nền lặp lại được, kiểm kê có chủ, không lỗi nghiêm trọng chưa xử lý | 🟡 đo xong; còn chặn: RLS `supplier_items` + fixture số dư (S045-4). Khoá API `documents:write` mang quyền high: chủ dự án quyết **không chặn G0, ghi nợ cho @Thuy2k** (2026-12-05) |
 | G1 | LOI-0.8 xong trên runtime cũ, build / typecheck / test không lỗi mới, sổ khớp nền | 🟡 B1a xong trên `dev` |
 | G2 | lõi R2 beta + UAR-05A parity | ⛔ |
 | G3 | UAR start trên DB test đã migrate, đủ module / API / MCP, ca âm (lock, băm, vai DB) | ☐ |
@@ -49,6 +49,7 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 
 ## Nhật ký
 
+- 2026-12-05 23:54: <!-- [2026-12-05 11:54 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — B3 bắt đầu trước G0 (chỉ đạo chủ) -->chủ dự án: (1) bỏ qua việc sửa quyền khoá API `documents:write` trong UAR-05B, ghi nợ cho @Thuy2k — lưu ý dòng giữ chỗ DON-LOI-804 (lane R, `fix/don-loi-804`) đang khai sửa đúng việc này, hai bên cần thống nhất người làm; (2) code B3 trở đi ngay. B3 chạy trước G0 / G1 nên chỉ là **bản thử song song**: entrypoint cũ vẫn mặc định, không RC, không production (đặc tả §4 B2 "prototype B3 sớm").
 - 2026-12-05: mở phase (S045-1), #926 đã merge. Chủ giao lane R. B1a, đợt B bước 1 đã vào `dev` từ trước.
 - 2026-12-05: chủ dự án giao hai lỗi chặn G0 (RLS `supplier_items`, khoá API `documents:write` mang quyền high) cho @Thuy2k; lane R không sửa (ngoài phạm vi UAR-05B). G0 chờ hai việc này + fixture số dư.
 - 2026-12-05: chủ dự án đồng ý theo đề xuất cả Q045-1…7 (Q045-7: 3 ca bảo mật / chẩn đoán chặn G0 tới khi có nguyên nhân; 10 ca còn lại ghi nợ). Lưu ý: Q045-1, Q045-4, Q045-6 còn việc làm thật (đổi tên gói; bản sao DB; cửa sổ chuyển đổi) — đồng ý hướng, chưa phải đã làm.
