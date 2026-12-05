@@ -45,7 +45,7 @@ const phanHeOf = (route: string) => [...PHAN_HE].sort((a, b) => b[0].length - a[
 const TRANG_THAI = ['moi', 'yeu_cau', 'dang_sua', 'da_sua', 'bo_qua'] as const;
 type TrangThai = (typeof TRANG_THAI)[number];
 
-type Gap = { t: 'gap'; ts: string; fp: string; phanHe: string; loai: 'phan-mem' | 'tu-choi'; errCode: string; status: number; method: string; route: string; msg: string; reqId: string; traceId?: string; actor?: string; errFp?: string; ban?: string };
+type Gap = { t: 'gap'; ts: string; fp: string; phanHe: string; loai: 'phan-mem' | 'tu-choi'; errCode: string; status: number; method: string; route: string; msg: string; reqId: string; traceId?: string; actor?: string; errFp?: string; ban?: string; anDanh?: boolean };
 type Ev = Gap
   | { t: 'trang_thai'; ts: string; fp: string; status: TrangThai; by: string; note?: string; commit?: string; may?: string; ip?: string }
   | { t: 'dung_lai_yc'; ts: string; id: string; by: string; note?: string }
@@ -80,6 +80,8 @@ export interface MucLoi {
   count: number; first: string; last: string; lastReqId: string; lastTraceId?: string;
   /** errFp + commit bản đang chạy ở lần lỗi gần nhất (nếu log có). */
   lastErrFp?: string; lastBan?: string;
+  /** Từ chối yêu cầu không đăng nhập: chữ trong mục không phải người trong đơn vị gửi — lịch tự sửa (khoá kết nối) không nhận. */
+  anDanh?: boolean;
   trangThai: TrangThai | 'tai_phat'; nguoi?: string; ghiChu?: string; commit?: string; doiLuc?: string; may?: string; ip?: string;
   /** Đang sửa và còn trong hạn giữ chỗ — máy khác né ra. */
   giuDen?: string;
@@ -92,7 +94,7 @@ function gom(evs: Ev[]) {
   for (const e of evs) {
     if (e.t === 'gap') {
       const x = m.get(e.fp);
-      if (!x) m.set(e.fp, { fp: e.fp, phanHe: e.phanHe, tenPhanHe: TEN_PHAN_HE[e.phanHe] ?? e.phanHe, loai: e.loai, errCode: e.errCode, status: e.status, method: e.method, route: e.route, msg: e.msg, count: 1, first: e.ts, last: e.ts, lastReqId: e.reqId, lastTraceId: e.traceId, lastErrFp: e.errFp, lastBan: e.ban, trangThai: 'moi' });
+      if (!x) m.set(e.fp, { fp: e.fp, phanHe: e.phanHe, tenPhanHe: TEN_PHAN_HE[e.phanHe] ?? e.phanHe, loai: e.loai, errCode: e.errCode, status: e.status, method: e.method, route: e.route, msg: e.msg, count: 1, first: e.ts, last: e.ts, lastReqId: e.reqId, lastTraceId: e.traceId, lastErrFp: e.errFp, lastBan: e.ban, ...(e.anDanh ? { anDanh: true } : {}), trangThai: 'moi' });
       else { x.count += 1; if (e.ts >= x.last) { x.last = e.ts; x.lastReqId = e.reqId; x.lastTraceId = e.traceId; x.lastErrFp = e.errFp; x.lastBan = e.ban; x.msg = e.msg; } }
     } else if (e.t === 'trang_thai') tt.set(e.fp, e);
     else if (e.t === 'dung_lai_yc') { yc = e; nhan = null; kq = null; }
@@ -155,8 +157,13 @@ export async function quetLoi(): Promise<{ moi: number }> {
   for (const [req, x] of theoReq) {
     if (!x.route && !x.errCode && x.level !== 'error') continue;
     const loai: Gap['loai'] = x.status >= 500 || x.level === 'error' || /INTERNAL/.test(x.errCode) ? 'phan-mem' : 'tu-choi';
-    const g = { phanHe: phanHeOf(x.route), errCode: x.errCode || (x.status >= 500 ? 'INTERNAL_ERROR' : ''), method: x.method, route: x.route, msg: x.msg || `${x.method} ${x.route} → ${x.status}` };
-    const ev: Gap = { t: 'gap', ts: new Date(Number(x.ns / 1_000_000n)).toISOString(), fp: vanTay(g), ...g, loai, status: x.status, reqId: req, traceId: x.traceId, actor: x.actor, ...(x.errFp ? { errFp: x.errFp } : {}), ...(x.ban ? { ban: x.ban } : {}) };
+    // [2026-12-05 05:20 PM Nguyễn Văn Thủy] AN-TOAN — chống nhét chữ vào HT20: thông báo từ chối hay trích nguyên giá trị người gọi gửi lên.
+    // Từ chối không đăng nhập → chỉ giữ mã lỗi + đường dẫn mẫu; có đăng nhập → che phần trong ngoặc kép, cắt 200 ký tự (đóng góp)
+    const anDanh = loai === 'tu-choi' && !x.actor;
+    const tho = `${x.method} ${x.route} → ${x.status}`;
+    const msg = loai === 'phan-mem' ? (x.msg || tho) : anDanh ? tho : (x.msg ? x.msg.replace(/"[^"]*"|“[^”]*”|'[^']*'/g, '"…"').slice(0, 200) : tho);
+    const g = { phanHe: phanHeOf(x.route), errCode: x.errCode || (x.status >= 500 ? 'INTERNAL_ERROR' : ''), method: x.method, route: x.route, msg };
+    const ev: Gap = { t: 'gap', ts: new Date(Number(x.ns / 1_000_000n)).toISOString(), fp: vanTay(g), ...g, loai, status: x.status, reqId: req, traceId: x.traceId, actor: x.actor, ...(x.errFp ? { errFp: x.errFp } : {}), ...(x.ban ? { ban: x.ban } : {}), ...(anDanh ? { anDanh: true } : {}) };
     (theoDonVi.get(x.tenant) ?? theoDonVi.set(x.tenant, []).get(x.tenant)!).push(ev);
   }
   let moi = 0;
@@ -191,7 +198,8 @@ async function ghiNhip(tenantId: string, ai: Ai, viec: string) {
   const n = await docNhip(tenantId); const luc = new Date().toISOString();
   if (!ai.may) n.cron = { luc, ip: ai.ip };
   else {
-    n.may = { ...(n.may ?? {}), [ai.may]: { luc, viec: viec.slice(0, 300), ip: ai.ip, may: ai.may } };
+    // Chữ "việc" do máy cầm khoá tự khai: chỉ để hiển thị, cắt ngắn, bỏ ký tự điều khiển (không phải hướng dẫn cho ai làm theo)
+    n.may = { ...(n.may ?? {}), [ai.may.replace(/[\u0000-\u001f]/g, ' ')]: { luc, viec: viec.replace(/[\u0000-\u001f]/g, ' ').slice(0, 80), ip: ai.ip, may: ai.may.replace(/[\u0000-\u001f]/g, ' ') } };
     // Bỏ máy im quá 7 ngày cho gọn.
     for (const [k, v] of Object.entries(n.may)) if (Date.now() - Date.parse(v.luc) > 7 * 86_400_000) delete n.may[k];
   }
@@ -212,7 +220,8 @@ async function danhSach(tenantId: string, q: z.infer<typeof locQuery>) {
 const ttInput = z.object({ fp: z.string().regex(/^[0-9a-f]{12}$/), status: z.enum(TRANG_THAI), note: z.string().max(1000).optional(), commit: z.string().max(80).optional() });
 
 type Ai = { tenant: string; may: string; ip: string };
-const ipOf = (req: FastifyRequest) => String(req.headers['x-forwarded-for'] ?? '').split(',')[0]?.trim() || req.ip;
+// [2026-12-05 05:20 PM Nguyễn Văn Thủy] AN-TOAN — IP người gọi: lấy mục CUỐI của X-Forwarded-For (do nginx của máy chủ thêm vào); mục đầu do người gọi tự ghi, giả được (đóng góp)
+const ipOf = (req: FastifyRequest) => String(req.headers['x-forwarded-for'] ?? '').split(',').map((x) => x.trim()).filter(Boolean).pop() || req.ip;
 /** Khoá kết nối (HT13 → Công cụ & giám sát) → đơn vị + máy gọi (keo-loi.mjs gửi x-ket-noi-may = "<người git>@<tên máy>"; cron máy chủ không gửi). */
 async function aiGoi(req: FastifyRequest): Promise<Ai> {
   const tenant = await donViTheoKhoa(req);
@@ -221,8 +230,11 @@ async function aiGoi(req: FastifyRequest): Promise<Ai> {
 async function donViTheoKhoa(req: FastifyRequest): Promise<string> {
   const key = String(req.headers['x-ket-noi-key'] ?? '').trim();
   if (key.length < 20) throw Errors.unauthorized();
-  const r = (await sql<{ id: string }>`SELECT id::text AS id FROM tenants WHERE settings->'cong_cu'->>'ketNoiKey' = ${key} LIMIT 1`.execute(db)).rows[0];
+  const r = (await sql<{ id: string; ips: string | null }>`SELECT id::text AS id, settings->'cong_cu'->>'ketNoiIps' AS ips FROM tenants WHERE settings->'cong_cu'->>'ketNoiKey' = ${key} LIMIT 1`.execute(db)).rows[0];
   if (!r) throw Errors.unauthorized();
+  // [2026-12-05 05:20 PM Nguyễn Văn Thủy] AN-TOAN — khoá chỉ dùng được từ các IP khai ở HT13 (trống = mọi IP) (đóng góp)
+  const choPhep = (r.ips ?? '').split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean);
+  if (choPhep.length && !choPhep.includes(ipOf(req))) throw Errors.unauthorized();
   const ai = { tenant: r.id, may: decodeURIComponent(String(req.headers['x-ket-noi-may'] ?? '')).slice(0, 120), ip: ipOf(req) };
   await ghiNhip(r.id, ai, decodeURIComponent(String(req.headers['x-ket-noi-viec'] ?? req.url.split('?')[0]))).catch(() => undefined); // nuot-loi: nhịp chỉ để hiển thị
   return r.id;
@@ -260,7 +272,7 @@ export async function loiHeThongRoutes(app: FastifyInstance): Promise<void> {
   // [2026-12-02 06:47 PM Johnny Chu - Chu Hoàng Anh] AN-TOAN-807 — SC-API-3 (#807): các route /ket-noi/* khai thẳng config: { public: true } (trước: trải biến pub — kiểm không nhận ra).
   //   Công khai ở tầng khung = không dùng phiên người dùng; MỖI handler xác thực bằng KHOÁ KẾT NỐI ở dòng đầu (donViTheoKhoa / aiGoi → 401 nếu sai).
   app.get('/api/v1/ket-noi/loi', { config: { public: true }, schema: { tags, summary: 'Khoá kết nối: danh sách mục lỗi', querystring: locQuery } },
-    async (req) => ok(await danhSach(await donViTheoKhoa(req), req.query as z.infer<typeof locQuery>)));
+    async (req) => { const d = await danhSach(await donViTheoKhoa(req), req.query as z.infer<typeof locQuery>); return ok({ ...d, items: d.items.filter((x) => !x.anDanh) }); });
   // @bizcity-route: giao thức máy cục bộ / lịch tự sửa / cron máy chủ — xác thực bằng khoá kết nối (donViTheoKhoa / aiGoi ở dòng đầu handler), không phải phiên người dùng
   app.post('/api/v1/ket-noi/loi/trang-thai', { config: { public: true }, schema: { tags, summary: 'Khoá kết nối: đổi trạng thái một mục lỗi', body: ttInput } }, async (req) => {
     const ai = await aiGoi(req); const t = ai.tenant; const b = req.body as z.infer<typeof ttInput>;

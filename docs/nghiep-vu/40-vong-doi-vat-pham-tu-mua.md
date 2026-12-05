@@ -66,7 +66,7 @@ tính lương) · Quản lý quỹ (dòng tiền, vay, đặt cọc, tạm ứng
 |---|---|---|---|
 | T01 | Một mặt hàng, nhiều mục đích | Đạt | cùng mã: tồn kho (hàng bán) và thẻ CCDC / TSCĐ trỏ về `assets.sku`; ACC95 khối **Đang dùng** hiện cả hai |
 | T02 | Đổi tên / mã | Đạt | `items.item_id` bất biến, `item_codes` có hiệu lực (0065, 0066), đổi mã / gộp mã (tài liệu 10) |
-| T03 | Hàng bán → CCDC / TSCĐ | Đạt | xuất kho mục đích XDUNG-CCDC / XDUNG-TSCD → lập thẻ từ dòng xuất, một dòng một thẻ (test `ghi-tang-tu-chung-tu-mua`). Còn: giá vốn cuối tháng đổi thì thẻ chưa tự cập nhật |
+| T03 | Hàng bán → CCDC / TSCĐ | Đạt | xuất kho mục đích XDUNG-CCDC / XDUNG-TSCD → lập thẻ từ dòng xuất, một dòng một thẻ (test `ghi-tang-tu-chung-tu-mua`). 05/12: thẻ so nguyên giá với sổ của dòng nguồn (phiếu giá vốn tháng khớp mã + TK); lệch → nút lọc **Lệch sổ (N)**, trên thẻ báo + **Lấy theo sổ** (người dùng bấm, không tự ghi đè) |
 | T04 | Cấp phát / thu hồi | Đạt | 0206, test `the-nguoi-giu`; ACC95 hiện người giữ |
 | T05 | CCDC phân bổ hết vẫn theo dõi | Đạt | phân bổ hết không đổi tình trạng; ACC95 ghi "Đang dùng · hết giá trị" |
 | T06 | Dịch vụ không tồn kho | Đạt | mục đích dịch vụ không nhập kho; 05/12 phiếu kho chặn mặt hàng loại tính chất Dịch vụ (`service_no_stock`) |
@@ -74,9 +74,9 @@ tính lương) · Quản lý quỹ (dòng tiền, vay, đặt cọc, tạm ứng
 | T08 | Điều chuyển khác đơn vị | Chưa rà | chuyển kho một phiếu (KHO01); chưa đối chiếu hai đầu theo tiêu chí này |
 | T09 | Không có quyền | Một phần | chặn theo quyền ở mọi đường dẫn; chưa có phép thử ghi nhật ký từ chối |
 | T10 | Kỳ đã khoá | Đạt | khoá kỳ có sẵn; không bỏ ghi sổ, sửa bằng chứng từ điều chỉnh |
-| T11 | Dữ liệu cũ | Chưa | thẻ TSCĐ / CCDC cũ chưa nối mặt hàng — cần ghép mã có duyệt (không ghép theo tên tự động) |
+| T11 | Dữ liệu cũ | Đạt | 05/12: nút lọc **Chưa gắn mặt hàng (N)** ở ACC22 / ACC28 / ACC23; mở thẻ chọn mặt hàng (không ghép theo tên tự động) |
 | T12 | Nâng cấp hợp đồng dữ liệu | Ngoài phạm vi | thuộc lõi dùng chung |
 | T13 | Trả hàng | Đạt | trả theo phiếu gốc, không quá số còn trả được |
 | T14 | Thanh lý | Đạt | ghi giảm / thanh lý (ACC30) giữ lịch sử thẻ |
 
-Việc tiếp theo theo thứ tự: T11 (ghép mặt hàng cho thẻ cũ) → T03 đồng bộ giá trị thẻ khi giá vốn đổi → phép thử T07 / T09.
+Việc tiếp theo: phép thử T07 / T09.
