@@ -676,7 +676,6 @@
     "mua-hang.purchase.documents-unapprove",
     "mua-hang.purchase.documents-adjust",
     "mua-hang.purchase.documents-adjust-cancel",
-    "mua-hang.invoice.scan",
     "mua-hang.invoice.bridge-heartbeat",
     "mua-hang.invoice.buyer-tax-codes-save",
     "mua-hang.purchase.documents-attach-invoice",
@@ -715,7 +714,18 @@
     "mua-hang.purchase.contract-submit",
     "mua-hang.purchase.contract-approve",
     "mua-hang.purchase.contract-reject",
-    "mua-hang.purchase.contract-cancel"
+    "mua-hang.purchase.contract-cancel",
+    "mua-hang.provisional-item.propose",
+    "mua-hang.provisional-item.approve",
+    "mua-hang.provisional-item.reject",
+    "mua-hang.invoice.provisional-items",
+    "mua-hang.invoice.mark",
+    "mua-hang.invoice.posting-options",
+    "mua-hang.invoice.prepare-mst",
+    "mua-hang.invoice.import-mst",
+    "mua-hang.invoice.ai-doc",
+    "mua-hang.invoice.ai-ghi",
+    "mua-hang.invoice.ai-gan-tep"
   ],
   "ui": {
     "icon": "Truck",

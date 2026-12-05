@@ -119,6 +119,36 @@
       "module": "ban-hang"
     },
     {
+      "key": "catalog:read",
+      "label": "Xem danh mục",
+      "risk": "low",
+      "module": "catalog"
+    },
+    {
+      "key": "catalog:write",
+      "label": "Thêm / sửa danh mục",
+      "risk": "low",
+      "module": "catalog"
+    },
+    {
+      "key": "de-nghi-dieu-chuyen:duyet",
+      "label": "Đề nghị điều chuyển — duyệt (lập phiếu chuyển kho KHO01), từ chối",
+      "risk": "low",
+      "module": "de-nghi-dieu-chuyen"
+    },
+    {
+      "key": "de-nghi-dieu-chuyen:lap",
+      "label": "Đề nghị điều chuyển — lập, sửa, huỷ đề nghị đang chờ",
+      "risk": "low",
+      "module": "de-nghi-dieu-chuyen"
+    },
+    {
+      "key": "de-nghi-dieu-chuyen:xem",
+      "label": "Đề nghị điều chuyển — xem, in",
+      "risk": "low",
+      "module": "de-nghi-dieu-chuyen"
+    },
+    {
       "key": "he-thong:bang-gia-sua",
       "label": "Thêm / sửa — Bảng giá",
       "risk": "low",
@@ -647,6 +677,12 @@
       "module": "kho"
     },
     {
+      "key": "ledger:read",
+      "label": "Xem sổ cái",
+      "risk": "low",
+      "module": "ledger"
+    },
+    {
       "key": "loyalty:chinh-sach-duyet",
       "label": "Chính sách tích điểm — duyệt / từ chối, duyệt = phát hành cho máy bán; người lập không tự duyệt (NT-BH-039)",
       "risk": "high",
@@ -681,6 +717,24 @@
       "label": "Xem điểm thành viên: chính sách tích điểm của cửa hàng, số dư / lô / lịch sử điểm của khách (máy bán, kế toán)",
       "risk": "low",
       "module": "loyalty"
+    },
+    {
+      "key": "mua-hang:ai-cau-hinh",
+      "label": "Sửa cấu hình AI, đặt khoá API, mẫu học (HT21)",
+      "risk": "high",
+      "module": "mua-hang"
+    },
+    {
+      "key": "mua-hang:ai-nhan-dien",
+      "label": "Nhận diện văn bản (hợp đồng…) từ bản scan bằng AI",
+      "risk": "low",
+      "module": "mua-hang"
+    },
+    {
+      "key": "mua-hang:ai-xem",
+      "label": "Xem cấu hình AI, lịch sử nhận diện, mẫu học (HT21)",
+      "risk": "low",
+      "module": "mua-hang"
     },
     {
       "key": "mua-hang:bien-the-sua",
@@ -845,6 +899,12 @@
       "module": "mua-hang"
     },
     {
+      "key": "mua-hang:doi-chieu-hoa-don-xem",
+      "label": "Xem đối chiếu hoá đơn (MH31): phiếu nhập theo tình trạng hoá đơn NCC",
+      "risk": "low",
+      "module": "mua-hang"
+    },
+    {
       "key": "mua-hang:doi-chieu-xem",
       "label": "Xem đối chiếu đơn đặt ↔ phiếu nhập",
       "risk": "low",
@@ -999,6 +1059,24 @@
       "label": "Xem phiếu trả hàng nhà cung cấp",
       "risk": "low",
       "module": "mua-hang"
+    },
+    {
+      "key": "payments:approve",
+      "label": "Duyệt yêu cầu thanh toán cấp 1",
+      "risk": "high",
+      "module": "payments"
+    },
+    {
+      "key": "payments:approve-final",
+      "label": "Duyệt yêu cầu thanh toán cấp 2 (vượt ngưỡng)",
+      "risk": "high",
+      "module": "payments"
+    },
+    {
+      "key": "periods:lock",
+      "label": "Khoá / mở kỳ kế toán",
+      "risk": "high",
+      "module": "periods"
     },
     {
       "key": "phieu-ban:ban-buon",
@@ -1567,6 +1645,9 @@
         "catalog:write",
         "conformance:read",
         "conformance:run",
+        "de-nghi-dieu-chuyen:duyet",
+        "de-nghi-dieu-chuyen:lap",
+        "de-nghi-dieu-chuyen:xem",
         "documents:read",
         "documents:write",
         "he-thong:bang-gia-sua",
@@ -1658,6 +1739,8 @@
         "kho:kiem-ke-xem",
         "ledger:read",
         "loyalty:read",
+        "mua-hang:ai-nhan-dien",
+        "mua-hang:ai-xem",
         "mua-hang:bien-the-sua",
         "mua-hang:bien-the-xem",
         "mua-hang:cai-dat-sua",
@@ -1685,6 +1768,7 @@
         "mua-hang:dang-ky-max-lap",
         "mua-hang:dang-ky-max-sua",
         "mua-hang:dang-ky-max-xem",
+        "mua-hang:doi-chieu-hoa-don-xem",
         "mua-hang:doi-chieu-xem",
         "mua-hang:gia-mua-sua",
         "mua-hang:han-muc-xem",
@@ -1830,6 +1914,7 @@
         "mua-hang:chuyen-shop-xem",
         "mua-hang:cong-thuc-xem",
         "mua-hang:dang-ky-max-xem",
+        "mua-hang:doi-chieu-hoa-don-xem",
         "mua-hang:doi-chieu-xem",
         "mua-hang:han-muc-xem",
         "mua-hang:hoa-don-ncc-xem",
@@ -1892,6 +1977,9 @@
         "conformance:approve",
         "conformance:read",
         "conformance:run",
+        "de-nghi-dieu-chuyen:duyet",
+        "de-nghi-dieu-chuyen:lap",
+        "de-nghi-dieu-chuyen:xem",
         "documents:bypass-date-lock",
         "documents:edit-all",
         "documents:read",
@@ -1991,6 +2079,9 @@
         "loyalty:dieu-chinh-duyet",
         "loyalty:dieu-chinh-lap",
         "loyalty:read",
+        "mua-hang:ai-cau-hinh",
+        "mua-hang:ai-nhan-dien",
+        "mua-hang:ai-xem",
         "mua-hang:bien-the-sua",
         "mua-hang:bien-the-xem",
         "mua-hang:cai-dat-sua",
@@ -2018,6 +2109,7 @@
         "mua-hang:dang-ky-max-lap",
         "mua-hang:dang-ky-max-sua",
         "mua-hang:dang-ky-max-xem",
+        "mua-hang:doi-chieu-hoa-don-xem",
         "mua-hang:doi-chieu-xem",
         "mua-hang:gia-mua-sua",
         "mua-hang:han-muc-xem",
@@ -2173,13 +2265,13 @@
         "mua-hang:chuyen-shop-xem",
         "mua-hang:cong-thuc-xem",
         "mua-hang:dang-ky-max-xem",
+        "mua-hang:doi-chieu-hoa-don-xem",
         "mua-hang:doi-chieu-xem",
         "mua-hang:han-muc-xem",
         "mua-hang:hoa-don-ncc-xem",
         "mua-hang:hop-dong-xem",
         "mua-hang:khoi-dau-xem",
         "mua-hang:lo-han-xem",
-        "mua-hang:nha-cung-cap-xem",
         "mua-hang:phieu-mua-xem",
         "mua-hang:qua-tang-xem",
         "mua-hang:so-kho-xem",
@@ -2214,6 +2306,8 @@
       "admin": false,
       "permissions": [
         "catalog:read",
+        "de-nghi-dieu-chuyen:lap",
+        "de-nghi-dieu-chuyen:xem",
         "xuat-dieu-chinh:phieu-lap",
         "xuat-dieu-chinh:phieu-xem"
       ]
@@ -2253,6 +2347,7 @@
         "mua-hang:chuyen-shop-xem",
         "mua-hang:cong-thuc-xem",
         "mua-hang:dang-ky-max-xem",
+        "mua-hang:doi-chieu-hoa-don-xem",
         "mua-hang:doi-chieu-xem",
         "mua-hang:han-muc-xem",
         "mua-hang:hoa-don-ncc-xem",
@@ -2429,6 +2524,7 @@
       "mua-hang:dang-ky-max-lap",
       "mua-hang:dang-ky-max-sua",
       "mua-hang:dang-ky-max-xem",
+      "mua-hang:doi-chieu-hoa-don-xem",
       "mua-hang:doi-chieu-xem",
       "mua-hang:gia-mua-sua",
       "mua-hang:han-muc-xem",
@@ -2442,7 +2538,6 @@
       "mua-hang:khoi-dau-nhap",
       "mua-hang:khoi-dau-xem",
       "mua-hang:lo-han-xem",
-      "mua-hang:nha-cung-cap-xem",
       "mua-hang:phieu-mua-huy",
       "mua-hang:phieu-mua-lap",
       "mua-hang:phieu-mua-xem",
