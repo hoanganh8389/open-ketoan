@@ -1,0 +1,33 @@
+{
+  "name": "@ketoan/ledger-port",
+  "version": "0.1.0",
+  "private": true,
+  "license": "GPL-2.0-or-later",
+  "description": "Cổng sổ của kế toán (PHASE-004 · 50 đợt B): khoá LEDGER cho ctx.port(LEDGER), kiểu IngestResult / LedgerQuery / LedgerQueryRow / LedgerDocStatus, provideLedgerPort mang luật \"action đọc không nộp / huỷ\", \"docKey mang tiền tố module\". Thay bí danh ctx.ledger của lõi open-silk (xoá ở 0.8).",
+  "type": "module",
+  "exports": {
+    ".": {
+      "development": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./*": {
+      "development": "./src/*.ts",
+      "types": "./dist/*.d.ts",
+      "default": "./dist/*.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@bizcity/platform": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.2/bizcity-platform-0.8.0-beta.2.tgz",
+    "kysely": "0.28.20",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "20.17.6",
+    "typescript": "5.6.3"
+  }
+}

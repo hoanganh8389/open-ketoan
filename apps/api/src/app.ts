@@ -65,6 +65,7 @@ import { BALANCE_DIAGNOSTICS, CLOSE_CONDITIONS, CONFORMANCE_DIAGNOSTICS, INTAKE_
 import { registerItemsActivatedHook } from './modules/products/item.hints.js';
 import { connectionService } from './modules/connections/connection.service.js';
 import { registerLedgerCancelGate, registerLedgerReader, registerLedgerSubmitter, unknownActionPermissions } from './core/actions.js';
+import { provideLedgerPort } from '@ketoan/ledger-port'; // [2026-12-05 12:07 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đợt B
 import { registerModulePermissions } from '@bizcity/platform/core/auth';
 import { registerAppManifests } from '@bizcity/platform/core/apps';
 import { APP_MANIFESTS } from './ung-dung/index.js';
@@ -173,6 +174,15 @@ export async function buildApp(opts: { modulesDir?: string } = {}): Promise<Fast
   // [2026-11-02 05:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-011 — 3.1: ctx.ledger.cancel / get đi cổng Kernel (requestCancelIn, documentStatusIn)
   registerLedgerCancelGate({ cancel: (tx, auth, docKey, reason) => requestCancelIn(tx, auth, docKey, reason), get: (tx, tenantId, docKey) => documentStatusIn(tx, tenantId, docKey),
     allocate: (tx, tenantId, input, actor) => allocateByDocKeysIn(tx, tenantId, input, actor) });
+  // [2026-12-05 12:07 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đợt B bước 1: cổng LEDGER của kế toán (@ketoan/ledger-port) — cùng các hàm trên; lõi chuyển mọi ctx.ledger.* sang cổng này.
+  //   Ba lời đăng ký register* ở trên giữ tới khi lõi bỏ ctx.ledger (đợt B, lõi 0.8).
+  provideLedgerPort({
+    read: (tx, tenantId, q) => ledgerQuery.query(tx, tenantId, q),
+    submit: (tx, auth, doc) => submitDocumentIn(tx, auth, doc),
+    cancel: (tx, auth, docKey, reason) => requestCancelIn(tx, auth, docKey, reason),
+    get: (tx, tenantId, docKey) => documentStatusIn(tx, tenantId, docKey),
+    allocate: (tx, tenantId, input, actor) => allocateByDocKeysIn(tx, tenantId, input, actor),
+  });
   // [2026-11-02 10:43 AM Johnny Chu - Chu Hoàng Anh] PHASE-011 — 3.14: app ngoài tiến trình cài trong bản này (manifest kind "app") → registry + subscriber webhook; khoá trùng phân hệ / add-in → dừng
   const sdkModules = discoverSdkModules(opts.modulesDir);
   registerAppManifests([...APP_MANIFESTS], [...MODULE_MANIFESTS.keys(), ...ADDIN_MANIFESTS.keys(), ...sdkModules.map((m) => m.key)]);
