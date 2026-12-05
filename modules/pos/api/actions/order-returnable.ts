@@ -17,7 +17,7 @@ export default defineAction({
   permission: 'pos:return', effect: 'read', idempotency: 'none',
   errors: ['VALIDATION_ERROR', 'NOT_FOUND'],
   input: z.object({ id: z.string().trim().min(1).max(64), branch: z.string().trim().max(32).optional() }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'GET', path: '/orders/:id/returnable' }, mcp: false, ai: 'read' },
   handler: async (ctx, { id, branch }) => {
     const policy = await returnDaysPolicy(ctx);

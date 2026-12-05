@@ -38,7 +38,7 @@ export const ingestXmlSchema = z.object({
     ttxly: z.coerce.number().int().optional().describe('Tình trạng xử lý trên cổng thuế'),
     maTraCuu: z.string().max(100).optional().describe('Mã tra cứu hoá đơn ở nhà cung cấp hoá đơn điện tử'),
     linkTraCuu: z.string().max(500).optional().describe('Trang tra cứu hoá đơn'),
-  }).default({}),
+  }).prefault({}),
   files: z.array(z.object({
     fileName: z.string().trim().min(1).max(200),
     mime: z.string().max(120).default('application/octet-stream'),

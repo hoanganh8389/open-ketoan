@@ -25,7 +25,7 @@ export default defineAction({
     ...customerQueryInput,
     minDaysSince: z.coerce.number().int().min(0).max(36_500).optional(), voucherExpiringDays: z.coerce.number().int().min(0).max(3650).optional(),
   }),
-  output: z.array(z.record(z.unknown())),
+  output: z.array(z.record(z.string(), z.unknown())),
   expose: { http: { method: 'GET', path: '/reports/customers' }, mcp: true, ai: 'read' },
   handler: async (ctx, i) => {
     const f = customerFilter(ctx, i);

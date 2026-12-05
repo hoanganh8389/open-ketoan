@@ -25,7 +25,7 @@ export default defineAction({
     staffName: z.string().trim().max(255).optional(), note: z.string().trim().max(2000).optional(), source: z.enum(['ketoan', 'pos']).default('ketoan'),
     lines: z.array(line).max(500).default([]),
   }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/phieu' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'de-nghi-dieu-chuyen.phieu', objectId: (_i, o) => String((o as { id?: string }).id ?? '') || undefined },
   branchOf: async (ctx, i) => (i.id ? ctx.data.module((tx) => branchOfClaim(tx, i.id!, i.branchCode)) : i.branchCode),

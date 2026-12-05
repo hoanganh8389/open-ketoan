@@ -17,7 +17,7 @@ export default defineAction({
     side: z.enum(['from', 'to', 'both']).default('both').describe('from = bên đề nghị · to = bên nhận · both = cả hai'),
     status: z.enum(['pending', 'approved', 'converted', 'rejected', 'cancelled']).optional(), search: z.string().max(100).optional(),
   }),
-  output: z.object({ items: z.array(z.record(z.unknown())), count: z.number() }),
+  output: z.object({ items: z.array(z.record(z.string(), z.unknown())), count: z.number() }),
   expose: { http: { method: 'GET', path: '/phieu' }, mcp: true, ai: 'read' },
   handler: async (ctx, i) => ctx.data.module(async (tx) => {
     const asked = i.branchCodes ? i.branchCodes.split(',').map((s) => s.trim()).filter(Boolean) : null;

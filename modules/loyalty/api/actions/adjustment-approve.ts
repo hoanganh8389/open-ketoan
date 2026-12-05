@@ -11,7 +11,7 @@ export default defineAction({
   permission: 'loyalty:dieu-chinh-duyet', effect: 'write', sideEffects: ['documents'], idempotency: 'required',
   errors: ['CONFLICT', 'NOT_FOUND', 'FORBIDDEN'],
   input: z.object({ id: z.string().trim().min(1).max(64), note: z.string().trim().max(500).optional() }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/adjustments/:id/approve' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'loyalty.adjustment', objectId: (i) => i.id },
   handler: async (ctx, i) => ctx.data.module((tx) => approveAdjustment(tx, ctx, i.id, i.note)),

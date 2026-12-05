@@ -18,7 +18,7 @@ export default defineAction({
     id: z.string().trim().min(1).max(32), branchCode: z.string().trim().max(32).optional(), step: z.enum(['prepare', 'record', 'abort']).default('prepare'), note: z.string().trim().max(500).optional(),
     transfer: z.object({ id: z.string().trim().max(32), docNo: z.string().trim().max(64), status: z.string().trim().max(32).optional() }).optional(),
   }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/phieu/:id/approve' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'de-nghi-dieu-chuyen.phieu', objectId: (i) => i.id },
   branchOf: async (ctx, i) => ctx.data.module((tx) => branchOfClaim(tx, i.id, i.branchCode)),

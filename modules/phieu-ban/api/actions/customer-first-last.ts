@@ -13,7 +13,7 @@ export default defineAction({
   id: 'phieu-ban.customer.first-last', title: 'Lần mua đầu / gần nhất theo khách (phiếu bán)', tags: ['Phiếu bán nhập tay'],
   permission: 'phieu-ban:read', effect: 'read', idempotency: 'none', errors: ['VALIDATION_ERROR'],
   input: z.object({ partnerCodes: z.string().max(200_000).optional(), to: day.optional() }),
-  output: z.object({ items: z.array(z.record(z.unknown())) }),
+  output: z.object({ items: z.array(z.record(z.string(), z.unknown())) }),
   expose: { http: { method: 'GET', path: '/reports/customer-first-last' }, mcp: false, ai: 'read' },
   handler: async (ctx, i) => ctx.data.module(async (tx) => {
     const codes = [...new Set((i.partnerCodes ?? '').split(',').map((s) => s.trim()).filter(Boolean))];

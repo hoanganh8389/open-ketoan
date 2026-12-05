@@ -16,7 +16,7 @@ export default defineAction({
     year: z.coerce.number().int().min(2000).max(2100).optional(), month: z.coerce.number().int().min(1).max(12).optional(),
     groups: z.string().max(4000).optional(), branch: z.string().trim().max(32).optional(),
   }),
-  output: z.array(z.record(z.unknown())),
+  output: z.array(z.record(z.string(), z.unknown())),
   expose: { http: { method: 'GET', path: '/reports/daily' }, mcp: false, ai: 'read' },
   branchOf: async (_ctx, i) => i.branch || null,
   handler: async (ctx, i) => {

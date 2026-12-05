@@ -17,7 +17,7 @@ export default defineAction({
     customer: z.string().trim().max(64).default(''), from: day.optional(), to: day.optional(), branchCodes: z.string().max(4000).optional(),
     channels: z.string().max(2000).optional(),
   }),
-  output: z.array(z.record(z.unknown())),
+  output: z.array(z.record(z.string(), z.unknown())),
   expose: { http: { method: 'GET', path: '/reports/customer-detail' }, mcp: false, ai: 'read' },
   handler: async (ctx, i) => {
     const f = customerFilter(ctx, i);

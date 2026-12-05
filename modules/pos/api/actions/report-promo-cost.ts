@@ -55,7 +55,7 @@ export default defineAction({
     from2: day.optional(), to2: day.optional(),
     giftAccounts: z.string().max(200).optional(), discountAccounts: z.string().max(200).optional(),
   }),
-  output: z.array(z.record(z.unknown())),
+  output: z.array(z.record(z.string(), z.unknown())),
   expose: { http: { method: 'GET', path: '/reports/promo-cost' }, mcp: true, ai: 'read' },
   handler: async (ctx, i) => {
     const f = customerFilter(ctx, { from: i.from, to: i.to, branchCodes: i.branchCodes });

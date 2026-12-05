@@ -88,7 +88,7 @@ export async function documentRoutes(app: FastifyInstance): Promise<void> {
       summary: 'Gửi một chứng từ',
       description: 'Idempotent theo docKey + version. Trả status: pending (đã lưu, chờ định khoản ở ACC14) | posted (loại chứng từ đặt định khoản ngay) | unchanged | error.',
       // [2026-11-02 08:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-021 — W2: thân thô — cửa nạp tự kiểm khuôn ingestDocumentSchema để chứng từ sai khuôn được giữ ở bể chờ (error.intake)
-      body: z.record(z.unknown()).describe('Chứng từ theo khuôn ingestDocumentSchema (bizcity_ledger_intake@1) — cửa nạp kiểm, sai khuôn trả VALIDATION_ERROR + error.intake'),
+      body: z.record(z.string(), z.unknown()).describe('Chứng từ theo khuôn ingestDocumentSchema (bizcity_ledger_intake@1) — cửa nạp kiểm, sai khuôn trả VALIDATION_ERROR + error.intake'),
     },
     // [2026-11-03 09:10 AM Johnny Chu - Chu Hoàng Anh] PHASE-024 — S024-29: header X-Preflight-Guard = dấu cấu hình từ lần Kiểm thử (Commit Guard, IN-GUARD-001)
     handler: async (req) => {

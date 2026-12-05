@@ -27,7 +27,7 @@ export default defineAction({
     items: z.array(z.object({ sku: z.string().max(64), qty: z.number(), amount: z.number() })).max(500).default([]),
     issue: z.boolean().default(false),
   }),
-  output: z.object({ vouchers: z.array(z.record(z.unknown())), problems: z.array(z.record(z.unknown())), issue: z.array(z.record(z.unknown())) }),
+  output: z.object({ vouchers: z.array(z.record(z.string(), z.unknown())), problems: z.array(z.record(z.string(), z.unknown())), issue: z.array(z.record(z.string(), z.unknown())) }),
   expose: { mcp: false, ai: 'deny' },
   handler: async (ctx, i) => ctx.data.module(async (tx) => {
     const codes = [...new Set(i.codes.map(normalizeCode))];

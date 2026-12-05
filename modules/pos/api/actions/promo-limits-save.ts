@@ -17,7 +17,7 @@ export default defineAction({
     key: z.string().trim().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{1,63}$/, 'Mã khuyến mại: 2–64 ký tự chữ, số, dấu chấm, gạch'),
     limits: limitsSchema,
   }),
-  output: z.object({ key: z.string(), limits: z.record(z.unknown()), changes: z.array(z.string()) }),
+  output: z.object({ key: z.string(), limits: z.record(z.string(), z.unknown()), changes: z.array(z.string()) }),
   expose: { http: { method: 'POST', path: '/promo/limits/save' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'pos.promo-limits', objectId: (input) => input.key },
   handler: async (ctx, { key, limits }) => {

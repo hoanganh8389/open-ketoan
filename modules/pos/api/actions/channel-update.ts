@@ -9,7 +9,7 @@ export default defineAction({
   permission: 'pos:kenh-ban-sua', effect: 'write', sideEffects: ['masterdata'], idempotency: 'required',
   errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND'],
   input: channelInput.extend({ code: z.string().trim().min(1).max(32) }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'PUT', path: '/channels/:code' }, mcp: false, ai: 'propose' },
   evidence: { objectType: 'pos.sale-channel', objectId: (input) => input.code },
   handler: async (ctx, { code, ...c }) => ctx.data.module((tx) => updateChannel(tx, ctx.tenant.id, ctx.actor, code, c)),

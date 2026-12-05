@@ -17,7 +17,7 @@ export default defineAction({
     status: z.enum(['seen', 'done', 'ignored']),
     note: z.string().max(500).optional(),
   }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/reports/promo-control/alerts' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'pos.promo-alert', objectId: (i) => i.ids.join(',').slice(0, 120) },
   handler: async (ctx, i) => {

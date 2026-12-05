@@ -91,7 +91,9 @@
       "match": [
         "EVIDENCE_*",
         "MIGRATIONS_PENDING",
-        "DB_WRITABLE"
+        "DB_WRITABLE",
+        "MIGRATION_CHECKSUM",
+        "DIAGNOSTIC_OVERRIDES"
       ],
       "pillars": [
         "VI"
@@ -279,6 +281,13 @@
       ]
     },
     {
+      "match": "MODULES_CACHE_FRESH",
+      "pillars": [
+        "VIII"
+      ],
+      "note": "đệm phân hệ bật / tắt của lõi (open-silk 0.8)"
+    },
+    {
       "match": [
         "SC-ACT-*",
         "SC-API-*",
@@ -428,6 +437,7 @@
         "DB_WRITABLE",
         "DEBT_MATCH_LEDGER",
         "DEPRECIATION_OPEN",
+        "DIAGNOSTIC_OVERRIDES",
         "ENTRY_NO_VERSION",
         "ENTRY_VERSION_UNKNOWN",
         "EVENT_DEAD",
@@ -452,6 +462,8 @@
         "LEDGER_SELF_APPROVED",
         "LEDGER_TRIGGERS",
         "MIGRATIONS_PENDING",
+        "MIGRATION_CHECKSUM",
+        "MODULES_CACHE_FRESH",
         "PERIOD_CLOSE_OPEN",
         "POLICY_VERSION",
         "PROFILE_DECLARED",

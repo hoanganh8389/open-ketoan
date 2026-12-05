@@ -47,3 +47,4 @@ export const ROLE_LABELS: Record<Role, string> = {
   auditor: 'Kiểm soát (ban kiểm soát)',
   staff: 'Nhân viên (theo chi nhánh)', // [2026-11-17 02:25 PM khanhtd] NT-HT-003 — nhãn vai trò staff
 };
+export * from './zod-patch.js'; // [2026-12-04 12:12 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — patchSchema (zod 4)

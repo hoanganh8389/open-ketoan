@@ -14,7 +14,7 @@ export default defineAction({
   permission: 'pos:sell', effect: 'write', sideEffects: ['documents'], idempotency: 'required',
   errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND'],
   input: z.object({ id: z.string().trim().min(1).max(64) }).passthrough(),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/orders/:id/qr/renew' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'pos.order', objectId: (input) => input.id },
   handler: async (ctx, { id }) => {

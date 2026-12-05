@@ -12,7 +12,7 @@ export default defineAction({
   permission: 'phieu-ban:write', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'required',
   errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'PERIOD_LOCKED'],
   input: orderInput.extend({ onDuplicate: z.enum(['ask', 'keep', 'merge']).default('ask'), mergeInto: z.string().trim().max(64).optional() }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/orders' }, mcp: false, ai: 'propose' },
   // [2026-11-25 khanhtd] NGHIEM-THU — BH20: lập đơn áp khuyến mại đang hiệu lực theo ngày đơn (trước: chỉ Copy đơn mới áp)
   handler: async (ctx, { onDuplicate, mergeInto, ...input }) => createOrderWithPromo(ctx, input, { onDuplicate, mergeInto }),

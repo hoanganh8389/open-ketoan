@@ -65,7 +65,7 @@ const result = z.object({
   ok: z.boolean(), library: z.object({ id: z.string(), version: z.string(), hash: z.string() }), at: z.string(),
   resolved: z.string().optional(), value: z.unknown().optional(), valueSource: z.enum(['library', 'tenant']).optional(), findings: z.array(finding),
 });
-const input = z.union([z.string().trim().min(1).max(120), z.record(z.unknown())]);
+const input = z.union([z.string().trim().min(1).max(120), z.record(z.string(), z.unknown())]);
 
 const list = defineAction({
   id: 'core.library.list', title: 'Danh sách thư viện dùng chung', tags,
@@ -97,7 +97,7 @@ const get = defineAction({
   description: 'Phong bì của thư viện (nguồn, phiên bản, changelog, khuôn dữ liệu, ô chọn, luật) và README hướng dẫn; không kèm danh sách mục (dùng core.library.items).',
   permission: 'catalog:read', effect: 'read', idempotency: 'none',
   input: z.object({ id }),
-  output: z.object({ library: z.record(z.unknown()), readme: z.string().nullable() }),
+  output: z.object({ library: z.record(z.string(), z.unknown()), readme: z.string().nullable() }),
   expose: { http: { method: 'GET', path: '/api/v1/libraries/:id' }, mcp: true, ai: 'read' },
   handler: async (ctx, i) => {
     const { lib } = await needFor(ctx.data.tx, ctx.tenant.id, i.id);
@@ -117,7 +117,7 @@ const items = defineAction({
   }),
   output: z.object({
     library: z.object({ id: z.string(), version: z.string(), hash: z.string() }), at: z.string(), total: z.number(),
-    rows: z.array(z.object({ value: z.unknown(), label: z.string(), group: z.string().optional(), hint: z.string().optional(), deprecated: z.boolean(), verified: z.boolean(), valueAt: z.unknown().optional(), overridden: z.boolean().optional(), item: z.record(z.unknown()) })),
+    rows: z.array(z.object({ value: z.unknown(), label: z.string(), group: z.string().optional(), hint: z.string().optional(), deprecated: z.boolean(), verified: z.boolean(), valueAt: z.unknown().optional(), overridden: z.boolean().optional(), item: z.record(z.string(), z.unknown()) })),
   }),
   expose: { http: { method: 'GET', path: '/api/v1/libraries/:id/items' }, mcp: true, ai: 'read' },
   handler: async (ctx, i) => {
@@ -312,12 +312,12 @@ const overrideEntry = z.object({ from: date, value: z.unknown(), reason: z.strin
 const libraryConfig = z.object({
   enabled: z.boolean().optional(),
   atPolicy: z.enum(['docDate', 'today']).optional(),
-  ruleLevels: z.record(z.enum(['warn', 'info'])).optional(),
-  overrides: z.record(z.array(overrideEntry).min(1).max(50)).optional(),
+  ruleLevels: z.record(z.string(), z.enum(['warn', 'info'])).optional(),
+  overrides: z.record(z.string(), z.array(overrideEntry).min(1).max(50)).optional(),
   // [2026-11-09 10:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-51b (26 §4.2): hạ / tắt từng gắn trường ↔ thư viện của cửa nạp
-  bindings: z.record(z.enum(['off', 'info'])).optional(),
+  bindings: z.record(z.string(), z.enum(['off', 'info'])).optional(),
 }).strict();
-const configVersion = z.object({ version: z.number(), config: z.record(z.unknown()), reason: z.string(), createdBy: z.string(), createdAt: z.string() });
+const configVersion = z.object({ version: z.number(), config: z.record(z.string(), z.unknown()), reason: z.string(), createdBy: z.string(), createdAt: z.string() });
 
 const config = defineAction({
   id: 'core.library.config', title: 'Cấu hình thư viện của đơn vị', tags,

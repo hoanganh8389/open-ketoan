@@ -289,7 +289,7 @@ export async function systemRoutes(app: FastifyInstance): Promise<void> {
   // @bizcity-route: tạo đơn vị mẫu (seed của Kernel) rồi nạp gói chạy nền bằng AuthContext chủ đơn vị mẫu — mỗi bản ghi có bằng chứng của action con
   app.post('/api/v1/setup/sample-tenant', {
     preHandler: requirePermission('settings:write'),
-    schema: { tags: ['Thiết lập'], summary: 'Tạo Công ty Mẫu (dữ liệu hư cấu) cho bản cài đã có; nạp gói chạy nền (BIZCITY_SAMPLE_ON_DEMAND=1)', body: z.object({ presetId: z.string().regex(/^[a-z0-9][a-z0-9-]*$/).max(64).default('thuong-mai-ban-le') }).default({}) },
+    schema: { tags: ['Thiết lập'], summary: 'Tạo Công ty Mẫu (dữ liệu hư cấu) cho bản cài đã có; nạp gói chạy nền (BIZCITY_SAMPLE_ON_DEMAND=1)', body: z.object({ presetId: z.string().regex(/^[a-z0-9][a-z0-9-]*$/).max(64).default('thuong-mai-ban-le') }).prefault({}) },
     handler: async (req, reply) => {
       const key = req.headers['idempotency-key'];
       if (!(Array.isArray(key) ? key[0] : key)?.trim()) throw Errors.validation('Thiếu Idempotency-Key');

@@ -49,7 +49,7 @@ export default defineAction({
   input: z.object({ key: z.string().trim().min(1).max(64).optional(), keys: z.string().trim().max(20_000).optional(),
     /** `groups` = chỉ nhóm cửa hàng theo chi nhánh (lọc chi nhánh ở báo cáo). */
     only: z.enum(['groups']).optional() }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'GET', path: '/promo/limits/log' }, mcp: false, ai: 'read' },
   handler: async (ctx, i) => (await limitsView(ctx, i)) as unknown as Record<string, unknown>,
 });
