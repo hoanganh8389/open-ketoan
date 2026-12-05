@@ -15,6 +15,7 @@
 | [00-DAC-TA](00-DAC-TA.md) | đặc tả UAR-05B của chủ dự án (05/12), nguyên văn, cộng khung "đối chiếu 05/12 tối" ghi chỗ đã lệch |
 | [B3-UAR-ENTRY](B3-UAR-ENTRY.md) | B3 hai bước B3a / B3b, bằng chứng B3a, hai chỗ vướng khi chạy thử createServer (V1 health, V2 core.module.*) |
 | [40-MASTER-CHECKLIST](40-MASTER-CHECKLIST.md) | việc `S045-*` gắn B0…B6, cổng G0…G6, câu hỏi Q045-*, nhật ký |
+| [50-CHIA-LANE](50-CHIA-LANE.md) | chia lane khi open-ketoan tách trước open-cake (Q045-8), việc nào ai nhận, phụ thuộc |
 
 ## Đề bài (chủ dự án, 2026-12-05)
 
