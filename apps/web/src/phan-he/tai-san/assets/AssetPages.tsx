@@ -89,7 +89,11 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
   // [2026-12-05 11:40 AM Nguyễn Văn Thủy] HD — ?the=<mã thẻ> (từ ACC95 Hành trình mặt hàng, khối "Đang dùng"): mở thẳng thẻ đó (đóng góp)
   const [moThe, setMoThe] = useState(() => new URLSearchParams(window.location.search).get('the'));
   useEffect(() => { if (!moThe || !q.data) return; const r = q.data.find((x) => x.code === moThe); if (r) setEditing(r); setMoThe(null); }, [moThe, q.data]);
-  const rows = (q.data ?? []).filter((r) => !decrease || (showDisposed ? r.status === 'disposed' : r.status !== 'disposed'));
+  // [2026-12-05 04:40 PM Nguyễn Văn Thủy] HD — T11 dữ liệu cũ: lọc thẻ chưa gắn mặt hàng; người dùng mở thẻ, chọn mặt hàng (không ghép tự động theo tên) (đóng góp)
+  const [chuaGan, setChuaGan] = useState(false);
+  const soChuaGan = decrease ? 0 : (q.data ?? []).filter((r) => !r.sku && r.status !== 'disposed').length;
+  const rows = (q.data ?? []).filter((r) => !decrease || (showDisposed ? r.status === 'disposed' : r.status !== 'disposed'))
+    .filter((r) => !chuaGan || (!r.sku && r.status !== 'disposed'));
   const picked = rows.filter((r) => selected.has(r.code));
   return (
     <>
@@ -107,6 +111,8 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
           </div>
         )}
         <div className="vf-toolbar">
+          {(soChuaGan > 0 || chuaGan) && <button className={`btn btn-sm ${chuaGan ? 'btn-primary' : ''}`} onClick={() => setChuaGan(!chuaGan)}
+            title={chuaGan ? 'Hiện mọi thẻ' : 'Thẻ chưa gắn mặt hàng: mở thẻ, chọn mặt hàng để truy vết người giữ ở Hành trình mặt hàng (ACC95)'}>Chưa gắn mặt hàng ({soChuaGan})</button>}
           <PrintButton bare screen={meta.code} templates={assetTemplates(kind, decrease ? 'first' : false)} disabled={!picked.length} label={picked.length ? `In ${picked.length} thẻ đã chọn` : 'In (tích chọn thẻ)'} getDocs={() => loadAssetCards(picked)} />
         </div>
         <div className="card-body" style={{ paddingTop: 10, paddingBottom: 6 }}>
