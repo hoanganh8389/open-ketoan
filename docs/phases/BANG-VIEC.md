@@ -39,7 +39,7 @@
 | [S045-2](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L11) | PHASE-045 | he-thong · tong-hop | B0: baseline.json gồm SHA hai nhánh, tag và checksum gói lõi, Node / npm, lockfile, quyền DB; kết quả thật np… | P0 | Johnny Chu - Chu Hoàng Anh (lane R open-silk) · `docs/phase-045-b0` |
 | [S045-3](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L12) | PHASE-045 | he-thong · tong-hop | B0: BOUNDARY-INVENTORY.md, phân loại file:symbol của apps/api/src/{main,app}.ts, core/module-lifecycle.ts, mi… | P0 | Johnny Chu - Chu Hoàng Anh (lane R open-silk) · `docs/phase-045-b0` |
 | [S045-4](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L13) | PHASE-045 | he-thong · tong-hop | B0: api-surface.json (route, action, MCP, quyền, sự kiện, job) và accounting-baseline.json (số dư theo tenant… | P0 | Johnny Chu - Chu Hoàng Anh (lane R open-silk) · `docs/phase-045-b0` |
-| [S045-11](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L20) | PHASE-045 | he-thong · tong-hop | B3: entrypoint UAR thử song song, khối runner trong bizcity.app.json, bizcity.lock.json sinh ra; runtime cũ v… | P0 | Johnny Chu - Chu Hoàng Anh (lane R open-silk) · `feat/phase-045-b3-uar-entry` |
+| [S045-11](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L20) | PHASE-045 | he-thong · tong-hop | B3: entrypoint UAR thử song song, khối runner trong bizcity.app.json, bizcity.lock.json sinh ra; runtime cũ v… | P0 | Johnny Chu - Chu Hoàng Anh (lane R open-silk) · `feat/phase-045-b3a-assemble` |
 
 ## Chờ merge (0)
 

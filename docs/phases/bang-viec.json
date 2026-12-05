@@ -10879,10 +10879,10 @@
       "column": "doing",
       "claim": {
         "who": "Johnny Chu - Chu Hoàng Anh (lane R open-silk)",
-        "branch": "feat/phase-045-b3-uar-entry",
+        "branch": "feat/phase-045-b3a-assemble",
         "state": "đang làm",
         "since": "2026-12-05",
-        "dot": "PHASE-045 · B3 bản thử — UAR-05B: entrypoint thứ hai main-uar.ts chạy open-ketoan qua createServer …"
+        "dot": "PHASE-045 · B3a bản thử — UAR-05B: tách buildApp thành phần lắp lõi + assembleApp(app) (phần nghiệp…"
       },
       "modules": [
         "he-thong",
