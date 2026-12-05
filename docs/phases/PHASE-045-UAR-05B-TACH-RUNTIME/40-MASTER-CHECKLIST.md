@@ -8,7 +8,7 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 | ID | Việc | Đợt | Ưu tiên | Code? | Trạng thái |
 |---|---|---|---|---|---|
 | S045-1 | W0: README, [00 Đặc tả](00-DAC-TA.md), checklist; đối chiếu `main` `ea7daad2` / `dev` `db6b5218`; giữ chỗ B0 | W0 | P0 | không | 🟡 2026-12-05 |
-| S045-2 | B0: `baseline.json` gồm SHA hai nhánh, tag và checksum gói lõi, Node / npm, lockfile, quyền DB; kết quả thật `npm run build`, `typecheck`, `test` trên `dev` (`test-baseline.md`), tách lỗi cũ, lỗi môi trường, lỗi mới | B0 | P0 | không | ✅ 2026-12-05 (đo): build ✅; typecheck 1 lỗi và test 13 phép thử đỏ, cả hai CÓ SẴN trên main (Q045-7) — [test-baseline](test-baseline.md), [baseline.json](evidence/baseline.json) |
+| S045-2 | B0: `baseline.json` gồm SHA hai nhánh, tag và checksum gói lõi, Node / npm, lockfile, quyền DB; kết quả thật `npm run build`, `typecheck`, `test` trên `dev` (`test-baseline.md`), tách lỗi cũ, lỗi môi trường, lỗi mới | B0 | P0 | không | ✅ 2026-12-05 (đo): build ✅; typecheck 1 lỗi và test 13 phép thử đỏ, cả hai CÓ SẴN trên main (Q045-7; nguyên nhân 3 ca chặn ở test-baseline.md) — [test-baseline](test-baseline.md), [baseline.json](evidence/baseline.json) |
 | S045-3 | B0: `BOUNDARY-INVENTORY.md`, phân loại file:symbol của `apps/api/src/{main,app}.ts`, `core/module-lifecycle.ts`, migrate, events, auth, diagnostics thành KEEP_DOMAIN · USE_CORE · EXTRACT_GENERIC · TEMP_ADAPTER · REMOVE_AFTER_PARITY; đếm import `@bizcity/*` bằng `tools/ma-tran-app.mjs` của open-silk | B0 | P0 | không | ✅ 2026-12-05 — [BOUNDARY-INVENTORY](BOUNDARY-INVENTORY.md); số import ở [evidence/import-census-dev.json](evidence/import-census-dev.json). Công cụ `ma-tran-app.mjs` của open-silk đã gỡ phần open-ketoan (0.8.0-beta.3) nên đếm bằng script chỉ đọc một lần |
 | S045-4 | B0: `api-surface.json` (route, action, MCP, quyền, sự kiện, job) và `accounting-baseline.json` (số dư theo tenant/book/tài khoản, kỳ khoá, tồn / giá vốn, outbox, digest có quy tắc chuẩn hoá) trên CSDL test {tong-hop} | B0 | P0 | không | 🟡 2026-12-05: bề mặt API ✅ ([api-surface.json](evidence/api-surface.json), 996 route, 606 action); MCP, sự kiện, job chưa chụp; số dư kế toán chờ fixture ([accounting-baseline.json](evidence/accounting-baseline.json)) |
 | S045-5 | B1a: lõi 0.8.0-beta.2 + zod 4.6.7 + kysely 0.28.20 (LOI-0.8) | B1 | P0 | có | ✅ 2026-12-05: #915 vào `dev` |
@@ -27,7 +27,7 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 
 | Cổng | Điều kiện (đủ chữ ở [00 §4, §11](00-DAC-TA.md)) | Trạng thái |
 |---|---|---|
-| G0 | đo nền lặp lại được, kiểm kê có chủ, không lỗi nghiêm trọng chưa xử lý | 🟡 đo xong; chờ Q045-7 (13 ca đỏ có sẵn) và fixture số dư (S045-4) |
+| G0 | đo nền lặp lại được, kiểm kê có chủ, không lỗi nghiêm trọng chưa xử lý | 🟡 đo xong; chặn bởi 2 lỗi thật có sẵn trên main (RLS `supplier_items`, khoá API `documents:write` mang quyền high — test-baseline.md) + fixture số dư (S045-4) |
 | G1 | LOI-0.8 xong trên runtime cũ, build / typecheck / test không lỗi mới, sổ khớp nền | 🟡 B1a xong trên `dev` |
 | G2 | lõi R2 beta + UAR-05A parity | ⛔ |
 | G3 | UAR start trên DB test đã migrate, đủ module / API / MCP, ca âm (lock, băm, vai DB) | ☐ |
@@ -39,15 +39,16 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 
 | ID | Câu hỏi | Đề xuất | Trả lời |
 |---|---|---|---|
-| Q045-1 | Tên mới cho gói `@bizcity/*` cục bộ (`kernel`, `mua-hang-domain`, …) | `@ketoan/*`, cùng họ `@ketoan/ledger-port` đã merge | — |
-| Q045-2 | Người giữ fixture và ký đối soát kế toán | @Thuy2k | — |
-| Q045-3 | Ngân sách hiệu năng (startup, p95, RSS) | không tăng quá 10% so nền B0, chốt trước khi đo | — |
-| Q045-4 | Quyền dùng bản sao DB thật cho B5 | bản sao đã che dữ liệu, máy cô lập, không đưa lên GitHub | — |
-| Q045-5 | Luồng item thứ sáu cho fixture B4 (P05) | lấy theo 6 vòng đời vàng của UIF (open-silk); không tự đặt phân loại | — |
-| Q045-6 | Cửa sổ canary / cutover, RPO / RTO | chốt khi qua G4 | — |
-| Q045-7 | 13 phép thử đỏ có sẵn trên main (3 ca bảo mật / chẩn đoán: authz-manifest, diagnostics health/ready, conformance-engine) có chặn G0 không | chặn cho tới khi người của open-ketoan đọc ra nguyên nhân; 10 ca còn lại ghi nợ, không chặn | — |
+| Q045-1 | Tên mới cho gói `@bizcity/*` cục bộ (`kernel`, `mua-hang-domain`, …) | `@ketoan/*`, cùng họ `@ketoan/ledger-port` đã merge | ✅ chủ dự án 2026-12-05: đồng ý theo đề xuất |
+| Q045-2 | Người giữ fixture và ký đối soát kế toán | @Thuy2k | ✅ chủ dự án 2026-12-05: đồng ý theo đề xuất |
+| Q045-3 | Ngân sách hiệu năng (startup, p95, RSS) | không tăng quá 10% so nền B0, chốt trước khi đo | ✅ chủ dự án 2026-12-05: đồng ý theo đề xuất |
+| Q045-4 | Quyền dùng bản sao DB thật cho B5 | bản sao đã che dữ liệu, máy cô lập, không đưa lên GitHub | ✅ chủ dự án 2026-12-05: đồng ý theo đề xuất |
+| Q045-5 | Luồng item thứ sáu cho fixture B4 (P05) | lấy theo 6 vòng đời vàng của UIF (open-silk); không tự đặt phân loại | ✅ chủ dự án 2026-12-05: đồng ý theo đề xuất |
+| Q045-6 | Cửa sổ canary / cutover, RPO / RTO | chốt khi qua G4 | ✅ chủ dự án 2026-12-05: đồng ý theo đề xuất |
+| Q045-7 | 13 phép thử đỏ có sẵn trên main (3 ca bảo mật / chẩn đoán: authz-manifest, diagnostics health/ready, conformance-engine) có chặn G0 không | chặn cho tới khi người của open-ketoan đọc ra nguyên nhân; 10 ca còn lại ghi nợ, không chặn | ✅ chủ dự án 2026-12-05: đồng ý theo đề xuất |
 
 ## Nhật ký
 
 - 2026-12-05: mở phase (S045-1), #926 đã merge. Chủ giao lane R. B1a, đợt B bước 1 đã vào `dev` từ trước.
+- 2026-12-05: chủ dự án đồng ý theo đề xuất cả Q045-1…7 (Q045-7: 3 ca bảo mật / chẩn đoán chặn G0 tới khi có nguyên nhân; 10 ca còn lại ghi nợ). Lưu ý: Q045-1, Q045-4, Q045-6 còn việc làm thật (đổi tên gói; bản sao DB; cửa sổ chuyển đổi) — đồng ý hướng, chưa phải đã làm.
 - 2026-12-05 (B0): đo trên `dev` `db6b5218`. Build ✅. Typecheck 1 lỗi có sẵn (test NT-BH-093). Test xong: 13 phép thử đỏ ở 11 tệp / 3.445, y hệt trên main 0.7.8 (không do #915). Bề mặt: 996 route + 606 action. Phát hiện: `suaSoDuDauKyCu` ghi sổ mỗi lần khởi động (BOUNDARY-INVENTORY §4). Cổng G0 chưa đạt (còn test đầy đủ, fixture số dư).

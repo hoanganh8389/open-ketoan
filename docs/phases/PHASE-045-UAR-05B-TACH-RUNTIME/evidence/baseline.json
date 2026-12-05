@@ -1,7 +1,7 @@
 {
  "schema": "phase-045-baseline@1",
  "measured_on": "2026-12-05",
- "status": "B0 đo xong trên dev; G0 chưa đạt (13 phép thử đỏ có sẵn chờ quyết Q045-7, fixture số dư chờ Q045-2)",
+ "status": "B0 đo xong trên dev; G0 chưa đạt: 2 lỗi thật có sẵn trên main (RLS supplier_items, khoá API documents:write mang quyền high) + fixture số dư chờ",
  "repos": {
   "open_ketoan": {
    "main": "43c4103e (sau #926); đo đối chiếu",
@@ -140,5 +140,22 @@
   "classification": "13 đỏ có sẵn trên main (lõi 0.7.8), cùng 11 tệp; không do #915",
   "ledger_invariant_failures": 0,
   "detail": "test-baseline.md"
- }
+ },
+ "known_defects_on_main": [
+  {
+   "id": "D1",
+   "what": "bảng supplier_items (migration 0204) có tenant_id nhưng không RLS / FORCE / policy; health/ready trả NOT_READY",
+   "blocks": "G0"
+  },
+  {
+   "id": "D2",
+   "what": "phạm vi khoá API documents:write mang 225 quyền gồm mua-hang:ai-cau-hinh (high)",
+   "blocks": "G0"
+  },
+  {
+   "id": "D3",
+   "what": "bizcity.authz.json lỗi thời so với sổ quyền",
+   "blocks": "không (sửa sau D2)"
+  }
+ ]
 }
