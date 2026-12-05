@@ -18,7 +18,7 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 | S045-9 | B2: lõi đóng lỗ UAR-01b (worker), UAR-03 (L-UAR-1…5), UAR-04 (Trust / diễn tập) và phát hành R2 beta. Làm ở open-silk | B2 | P0 | — | ⛔ open-silk lane R |
 | S045-10 | UAR-05A: open-cake chạy qua Runner, đạt parity | — | P0 | — | ⛔ open-cake |
 | S045-11 | B3: entrypoint UAR thử song song, khối `runner` trong `bizcity.app.json`, `bizcity.lock.json` sinh ra; runtime cũ vẫn mặc định | B3 | P0 | có | 🟡 2026-12-06: B3a mã xong (chờ đẩy, R-FLOW-5); V1, V2 vào lõi (open-silk #364); chạy thử: open-ketoan KHỞI ĐỘNG được qua createServer — [B3-UAR-ENTRY §5](B3-UAR-ENTRY.md) |
-| S045-12 | B3: chuyển `suaSoDuDauKyCu` lúc boot thành thao tác bảo trì có dry-run, duyệt, audit {tong-hop} | B3 | P0 | có | ☐ |
+| S045-12 | B3: chuyển `suaSoDuDauKyCu` lúc boot thành thao tác bảo trì có dry-run, duyệt, audit {tong-hop} | B3 | P0 | có | 🟡 2026-12-06: thiết kế đề xuất [S045-12-BAO-TRI-SO-DU-DAU-KY](S045-12-BAO-TRI-SO-DU-DAU-KY.md), chờ chữ chốt Q045-9…12 <!-- [2026-12-06 03:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-12: thiết kế đề xuất --> |
 | S045-13 | B4: đối soát P01–P12 runtime cũ ↔ UAR, tiêm lỗi; AT-27 {tong-hop} | B4 | P0 | có | ☐ |
 | S045-14 | B5: diễn tập cài mới + nâng cấp trên bản sao DB, sao lưu / khôi phục, lùi / tiến; AT-28 | B5 | P0 | có | ⛔ bản sao DB (Q045-4) |
 | S045-15 | B6: RC, canary, chuyển mặc định, gỡ runtime cũ khi không còn caller; bàn giao Open-Setup | B6 | P0 | có | ⛔ duyệt production |
@@ -48,6 +48,10 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 | Q045-6 | Cửa sổ canary / cutover, RPO / RTO | chốt khi qua G4 | ✅ chủ dự án 2026-12-05: đồng ý theo đề xuất |
 | Q045-7 | 13 phép thử đỏ có sẵn trên main (3 ca bảo mật / chẩn đoán: authz-manifest, diagnostics health/ready, conformance-engine) có chặn G0 không | chặn cho tới khi người của open-ketoan đọc ra nguyên nhân; 10 ca còn lại ghi nợ, không chặn | ✅ chủ dự án 2026-12-05: đồng ý theo đề xuất |
 | Q045-8 | Bỏ UAR-05A (open-cake parity) khỏi điều kiện G2 để open-ketoan chạy trên Runner trước <!-- [2026-12-06 01:05 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — Q045-8 --> | đồng ý: open-cake chạy tiếp ở repo của nó, không chặn G2; rủi ro lỗi Runner lộ ở open-ketoan trước được giảm bằng B3 song song, B4 / B5 trên bản sao DB, G4 / G5 giữ nguyên ([50-CHIA-LANE](50-CHIA-LANE.md) §1) | ✅ chủ dự án 2026-12-06: đồng ý ("mục tiêu là để open-ketoan tách trước"; "đồng ý và tiếp") |
+| Q045-9 | Bản cũ (`main.ts`) còn tự sửa số dư đầu kỳ lúc start trong thời gian chuyển đổi không? | không: bỏ lời gọi khi lệnh bảo trì có; chạy lệnh một lần cho CSDL cũ ([thiết kế §6](S045-12-BAO-TRI-SO-DU-DAU-KY.md)) | ☐ chờ chủ dự án |
+| Q045-10 | Ai được phê duyệt apply sửa số dư đầu kỳ? | chủ đơn vị hoặc kế toán trưởng của chính đơn vị | ☐ chờ chủ dự án |
+| Q045-11 | Tên lệnh bảo trì | `bizcity maintenance opening-repair` | ☐ chờ chủ dự án |
+| Q045-12 | Sửa tại chỗ `phan-he/ke-toan/sua-so-du-cu.ts` (tách hai hàm) có được không, hay chuyển sang `modules/` ngay? | sửa tại chỗ (ADR-0024 §3); chuyển cả phân hệ là đợt khác | ☐ chờ chủ dự án |
 
 ## Nhật ký
 

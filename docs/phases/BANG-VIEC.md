@@ -8,8 +8,8 @@
 | Đang làm | 4 |
 | Chờ merge | 0 |
 | Bị chặn | 35 |
-| Chưa ai nhận | 208 |
-| Chờ đủ tín hiệu | 83 |
+| Chưa ai nhận | 207 |
+| Chờ đủ tín hiệu | 84 |
 | Hoãn | 3 |
 | Xong | 376 |
 | **Tổng** | **709** |
@@ -24,7 +24,7 @@
 | ban-hang | 64 | 6 | 1 | 40 | 111 |
 | quy | 0 | 0 | 0 | 1 | 1 |
 | chung-tu | 73 | 5 | 1 | 29 | 108 |
-| tong-hop | 37 | 9 | 3 | 35 | 84 |
+| tong-hop | 37 | 10 | 3 | 34 | 84 |
 | thue | 14 | 2 | 1 | 11 | 28 |
 | he-thong | 185 | 32 | 3 | 68 | 288 |
 | *(chưa gắn phân hệ)* | 13 | 2 | 0 | 1 | 16 |
@@ -82,7 +82,7 @@
 | [S045-14](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L23) | PHASE-045 | he-thong · tong-hop | B5: diễn tập cài mới + nâng cấp trên bản sao DB, sao lưu / khôi phục, lùi / tiến; AT-28 | P0 | — |
 | [S045-15](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L24) | PHASE-045 | he-thong · tong-hop | B6: RC, canary, chuyển mặc định, gỡ runtime cũ khi không còn caller; bàn giao Open-Setup | P0 | — |
 
-## Chưa ai nhận (208)
+## Chưa ai nhận (207)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -292,10 +292,9 @@
 | [S040-19](PHASE-040-DOCUMENT-CONTINUITY-TIEN-DO-TRU-COT/40-MASTER-CHECKLIST.md#L28) | PHASE-040 | he-thong | B9 — review R2 (quá hạn từ sau PHASE-034) dùng bộ chấm B2; biên bản docs/reviews/REVIEW-R2-.md | P0 | — |
 | [S040-21](PHASE-040-DOCUMENT-CONTINUITY-TIEN-DO-TRU-COT/40-MASTER-CHECKLIST.md#L30) | PHASE-040 | kho · quy · ban-hang | Sau phase — đưa vào sổ các dòng ☐ "sau phase" ở 10 §2 | P1 | — |
 | [S045-7](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L16) | PHASE-045 | he-thong · tong-hop | B1b: đợt B bước 2 (module đổi chữ sang cổng ledger); đổi tên gói @bizcity/kernel, @bizcity/mua-hang-domain và… | P0 | — |
-| [S045-12](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L21) | PHASE-045 | tong-hop | B3: chuyển suaSoDuDauKyCu lúc boot thành thao tác bảo trì có dry-run, duyệt, audit | P0 | — |
 | [S045-13](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L22) | PHASE-045 | tong-hop | B4: đối soát P01–P12 runtime cũ ↔ UAR, tiêm lỗi; AT-27 | P0 | — |
 
-## Chờ đủ tín hiệu (83)
+## Chờ đủ tín hiệu (84)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -382,6 +381,7 @@
 | [S040-24](PHASE-040-DOCUMENT-CONTINUITY-TIEN-DO-TRU-COT/40-MASTER-CHECKLIST.md#L33) | PHASE-040 | he-thong | B10c — ranh giới: SC-DOC-7, SC-MOD-2, SC-ACT-1, -2, SC-API-2, SC-EVD-1, SC-LAYER-1, -2, DG-POLICY-1 tự kiểm —… | P1 | — |
 | [S040-25](PHASE-040-DOCUMENT-CONTINUITY-TIEN-DO-TRU-COT/40-MASTER-CHECKLIST.md#L34) | PHASE-040 | he-thong | B10d — SC-DATA-3, SC-SIG-1, -2, SC-UI-1, SC-DOC-6, SC-DATA-1; đóng B10 khi main ĐẠT | P1 | — |
 | [S045-1](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L10) | PHASE-045 | he-thong · tong-hop | W0: README, 00 Đặc tả, checklist; đối chiếu main ea7daad2 / dev db6b5218; giữ chỗ B0 | P0 | — |
+| [S045-12](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L21) | PHASE-045 | tong-hop | B3: chuyển suaSoDuDauKyCu lúc boot thành thao tác bảo trì có dry-run, duyệt, audit | P0 | — |
 
 ## Hoãn (3)
 
