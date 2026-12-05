@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 5
+      "count": 4
     },
     {
       "key": "merging",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 374
+      "count": 375
     }
   ],
   "items": [
@@ -10809,15 +10809,9 @@
       "phase": "PHASE-045",
       "title": "B1: MIGRATION-SOURCE-MAP.md: nguồn, checksum, runLast / coveredBy, ánh xạ platform → core, không sửa migration đã áp",
       "priority": "P0",
-      "status": "todo",
-      "column": "doing",
-      "claim": {
-        "who": "— chờ người nhận",
-        "branch": "docs/phase-045-s045-8-migration-source-map",
-        "state": "đang làm",
-        "since": "2026-12-06",
-        "dot": "PHASE-045 · S045-8 — UAR-05B: MIGRATION-SOURCE-MAP.md (nguồn, checksum, runLast / coveredBy, ánh xạ…"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [
         "he-thong",
         "tong-hop"

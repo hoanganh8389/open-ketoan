@@ -14,7 +14,7 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 | S045-5 | B1a: lõi 0.8.0-beta.2 + zod 4.6.7 + kysely 0.28.20 (LOI-0.8) | B1 | P0 | có | ✅ 2026-12-05: #915 vào `dev` |
 | S045-6 | B1: `@ketoan/ledger-port`, đợt B bước 1 (LOI-0.8) | B1 | P0 | có | ✅ 2026-12-05: #922 vào `dev` |
 | S045-7 | B1b: đợt B bước 2 (module đổi chữ sang cổng `ledger`); đổi tên gói `@bizcity/kernel`, `@bizcity/mua-hang-domain` và các gói cục bộ khác (Q045-1) | B1 | P0 | có | ☐ chờ NT-BH / MH22 nhả tệp |
-| S045-8 | B1: `MIGRATION-SOURCE-MAP.md`: nguồn, checksum, `runLast` / `coveredBy`, ánh xạ `platform` → `core`, không sửa migration đã áp | B1 | P0 | không | ☐ |
+| S045-8 | B1: `MIGRATION-SOURCE-MAP.md`: nguồn, checksum, `runLast` / `coveredBy`, ánh xạ `platform` → `core`, không sửa migration đã áp | B1 | P0 | không | ✅ 2026-12-06: [MIGRATION-SOURCE-MAP](MIGRATION-SOURCE-MAP.md) (bản đọc từ tệp, chưa chạy CSDL; 5 rủi ro M1…M5, 6 phép kiểm §6 còn phải chạy) <!-- [2026-12-06 01:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-8 xong bản tài liệu --> |
 | S045-9 | B2: lõi đóng lỗ UAR-01b (worker), UAR-03 (L-UAR-1…5), UAR-04 (Trust / diễn tập) và phát hành R2 beta. Làm ở open-silk | B2 | P0 | — | ⛔ open-silk lane R |
 | S045-10 | UAR-05A: open-cake chạy qua Runner, đạt parity | — | P0 | — | ⛔ open-cake |
 | S045-11 | B3: entrypoint UAR thử song song, khối `runner` trong `bizcity.app.json`, `bizcity.lock.json` sinh ra; runtime cũ vẫn mặc định | B3 | P0 | có | 🟡 2026-12-06: B3a mã xong (chờ đẩy, R-FLOW-5); V1, V2 vào lõi (open-silk #364); chạy thử: open-ketoan KHỞI ĐỘNG được qua createServer — [B3-UAR-ENTRY §5](B3-UAR-ENTRY.md) |
