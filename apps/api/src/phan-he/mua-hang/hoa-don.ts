@@ -294,7 +294,22 @@ export async function getInvoice(trx: Db, tenantId: string, id: string, docs: St
   const ncc = await trx.selectFrom('partners').select(['name', 'tax_code']).where('tenant_id', '=', tenantId).where('code', '=', inv.partnerCode).executeTakeFirst();
   const kiemTra = kiemTraHoaDon(inv, { ...(await nguCanhKiem(trx, tenantId)), ncc: ncc ? { name: ncc.name, taxCode: ncc.tax_code } : null });
   const chungTu = (await chungTuHachToan(trx, tenantId, [inv])).get(inv.id!) ?? [];
-  return { invoice: inv, receipts: recs.map((d) => ({ id: d.id, docNo: d.docNo, status: d.status, docDate: d.docDate, total: d.totals?.total ?? 0 })), reconcile, kiemTra, chungTu, phanLoai: phanLoaiHoaDon(inv, recs.length > 0) };
+  // [2026-12-05 03:30 AM Nguyễn Văn Thủy] MH22 — chứng từ chi phí lập từ hoá đơn HỌC theo NCC (US-PBCP-06: mọi dòng mang khoản mục + TTCP ngay khi nhập, cuối kỳ không gắn lại):
+  //   chứng từ nghiệp vụ khác gần nhất của cùng NCC có ghi số hoá đơn, không huỷ → TK Nợ, khoản mục, bộ phận của dòng đầu (đóng góp)
+  const lt = await sql<{ l: { debitAccount?: string; costItem?: string; department?: string } | null; doc_no: string }>`
+    SELECT e.payload->'lines'->0 AS l, e.doc_no FROM accounting_events e JOIN partners p ON p.id = e.partner_id
+     WHERE e.tenant_id = ${tenantId} AND p.code = ${inv.partnerCode} AND e.doc_type = 'manual' AND e.status <> 'cancelled' AND jsonb_path_exists(e.payload, '$.lines[*].invoiceNo')
+     ORDER BY e.doc_date DESC, e.id DESC LIMIT 1`.execute(trx);
+  const l0 = lt.rows[0]?.l;
+  const lanTruoc = l0?.debitAccount ? { docNo: lt.rows[0]!.doc_no, debitAccount: l0.debitAccount, costItem: l0.costItem || null, department: l0.department || null } : null;
+  // [2026-12-05 09:20 AM Nguyễn Văn Thủy] MH22 — KHAI MỘT CHỖ: mục đích gợi ý theo LOẠI HÀNG của mặt hàng đã ghép (DM20 → mục đích mua vào);
+  //   mọi dòng đã ghép (không quà, không mã tạm) cùng một mục đích thì trả mục đích đó, lẫn nhiều mục đích thì null (đóng góp)
+  const skuGhep = [...new Set(inv.lines.filter((l) => !l.isGift && l.sku && !l.sku.startsWith('~')).map((l) => l.sku!))];
+  const mdRows = skuGhep.length ? await trx.selectFrom('products as p').leftJoin('item_classes as ic', (j) => j.onRef('ic.tenant_id', '=', 'p.tenant_id').on('ic.kind', '=', 'type').onRef('ic.code', '=', 'p.type_code'))
+    .select(['p.sku', 'ic.purchase_purpose_code as md']).where('p.tenant_id', '=', tenantId).where('p.sku', 'in', skuGhep).execute() : [];
+  const mdSet = new Set(mdRows.map((r) => r.md ?? ''));
+  const mucDichHang = mdRows.length === skuGhep.length && mdSet.size === 1 && !mdSet.has('') ? [...mdSet][0]! : null;
+  return { lanTruoc, mucDichHang, invoice: inv, receipts: recs.map((d) => ({ id: d.id, docNo: d.docNo, status: d.status, docDate: d.docDate, total: d.totals?.total ?? 0 })), reconcile, kiemTra, chungTu, phanLoai: phanLoaiHoaDon(inv, recs.length > 0) };
 }
 
 /* ------------------------------------------------------------------ ghi */

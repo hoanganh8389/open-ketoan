@@ -307,6 +307,9 @@ table.grid tfoot td { position: sticky; bottom: 0; background: #f1f5f9; font-wei
   .menu-search:focus-within { background: #24507c; z-index: 5; margin-left: -150px; }
 }
 .modal.wide { width: min(1560px, 100%); }
+/* [2026-12-04 Nguyễn Văn Thủy] HD — hộp nhỏ: rộng ~680px, không đặt chiều cao tối thiểu (đóng góp) */
+.modal.small { width: min(680px, 100%); }
+.modal.small .modal-body { min-height: 0; }
 .modal.wide .modal-body { grid-template-columns: repeat(4, 1fr); }
 .voucher-lines { width: 100%; border-collapse: collapse; }
 .voucher-lines th { text-align: left; font-size: 12px; font-weight: 600; color: var(--ink-500); padding: 4px 6px; border-bottom: 1px solid var(--line); }
@@ -456,6 +459,8 @@ table.dgrid-table th.band { text-align: center; background: #eef3f8; border-bott
 table.dgrid-table th.band.empty { background: #f7f9fb; }
 .dgrid-resize { position: absolute; top: 0; right: -3px; width: 7px; height: 100%; cursor: col-resize; z-index: 2; }
 .dgrid-resize:hover { background: var(--brand-100); }
+/* [2026-12-05 01:45 AM Nguyễn Văn Thủy] MH22 — tay kéo của cột ghim phải nằm mép trái (đóng góp) */
+.dgrid-resize.dgrid-resize-trai { right: auto; left: -3px; }
 tr.dgrid-filter th { padding: 3px 4px; background: #fbfcfd; }
 tr.dgrid-filter input {
   width: 100%; min-width: 40px; height: 24px; padding: 0 6px; border: 1px solid var(--line); border-radius: 4px;

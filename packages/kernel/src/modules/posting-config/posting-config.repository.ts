@@ -57,7 +57,7 @@ export interface PostingConfig {
   /** Phiên bản chính sách kế toán đã dùng (chỉ khi nạp có asOf); null = cấu hình đang dùng, không chọn theo ngày. */
   policyVersion: number | null;
   /** Mục đích xuất (0140): mã → TK đối ứng của phiếu xuất kho không bán / điều chỉnh kho. */
-  purposes: Map<string, { name: string; direction: string; accountCode: string }>;
+  purposes: Map<string, { name: string; direction: string; accountCode: string | null }>;
   // [2026-11-13 Nguyễn Văn Thủy] TK kho theo loại kho (0128/0133): kho → TK kho chi tiết của loại; chi nhánh → kho mặc định (đóng góp)
   /** Mã kho → TK kho của loại kho (chỉ loại có TK kho là tài khoản chi tiết). Ưu tiên hơn TK kho ngầm định. */
   warehouseAccounts: Map<string, string>;

@@ -146,7 +146,7 @@ export function Drawer({ title, onClose, children, narrow, actions }: { title: R
  * [2026-11-11 Nguyễn Văn Thủy] `voucher`: hộp thoại CHỨNG TỪ — gần toàn màn, tổng tiền chữ lớn góc trên phải, dòng phím tắt ở chân (đóng góp).
  */
 export interface VoucherFrame { total?: number | null; totalLabel?: string; keys?: string }
-export function Modal({ title, onClose, children, footer, wide, viewFirst, viewActions, onEdit, viewAgain, voucher, helpKey }: { title: ReactNode; onClose: () => void; children: ReactNode; footer: ReactNode; wide?: boolean; viewFirst?: boolean; viewActions?: ReactNode; onEdit?: () => void; viewAgain?: ViewAgain; voucher?: VoucherFrame; /** Định danh hướng dẫn riêng; bỏ trống = tự sinh theo màn + tiêu đề. */ helpKey?: string }) {
+export function Modal({ title, onClose, children, footer, wide, small, viewFirst, viewActions, onEdit, viewAgain, voucher, helpKey }: { title: ReactNode; onClose: () => void; children: ReactNode; footer: ReactNode; wide?: boolean; /** [2026-12-04 Nguyễn Văn Thủy] HD — hộp nhỏ ~680px, cao theo nội dung (khai báo vài ô) (đóng góp) */ small?: boolean; viewFirst?: boolean; viewActions?: ReactNode; onEdit?: () => void; viewAgain?: ViewAgain; voucher?: VoucherFrame; /** Định danh hướng dẫn riêng; bỏ trống = tự sinh theo màn + tiêu đề. */ helpKey?: string }) {
   const [help, setHelp] = useState(false);
   const [locked, setLocked] = useState(() => Boolean(viewFirst) && !takeEditIntent());
   // [2026-11-17 kiennt] bấm vào ô đang khoá (chế độ xem): nhắc "bấm Sửa", nháy nút Sửa — trước đây bấm không thấy gì xảy ra (đóng góp)
@@ -198,7 +198,7 @@ export function Modal({ title, onClose, children, footer, wide, viewFirst, viewA
   return (
     <DockScope>
     <div className={`modal-mask${dock.minimized ? ' is-min' : ''}`} ref={mask} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={`modal ${wide || voucher ? 'wide' : ''} ${voucher ? 'chung-tu' : ''} ${locked ? 'is-locked' : ''}`} role="dialog" aria-modal="true">
+      <div className={`modal ${wide || voucher ? 'wide' : small ? 'small' : ''} ${voucher ? 'chung-tu' : ''} ${locked ? 'is-locked' : ''}`} role="dialog" aria-modal="true">
         <div className="modal-head" ref={(el) => { dock.headRef.current = el; }}>{title}{locked && <span className="badge badge-info modal-viewing">Chế độ xem</span>}
           {voucher && voucher.total !== undefined && <span className="ct-total" title={voucher.totalLabel ?? 'Tổng tiền thanh toán'}><small>{voucher.totalLabel ?? 'Tổng tiền thanh toán'}</small><b>{(voucher.total ?? 0).toLocaleString('vi-VN', { maximumFractionDigits: 0 })}</b></span>}
           <button type="button" className="modal-help" data-view-ok onClick={() => setHelp(true)} title="Hướng dẫn sử dụng của hộp thoại này">? Hướng dẫn</button>

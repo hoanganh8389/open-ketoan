@@ -579,5 +579,6 @@ html.gd-xanh.gd-sang .picker-opt.active .picker-code { color: var(--brand-700); 
 .gon-the-code { margin-left: 4px; font-size: 10px; color: var(--muted, #6b7686); font-family: var(--mono, ui-monospace, monospace); }
 /* [2026-11-21 Nguyễn Văn Thủy] ô chọn kho thành ô gõ tìm: nút + thêm kho nằm trong mép phải ô (đóng góp) */
 .kho-add > .picker { flex: 1; min-width: 0; }
-.kho-add > .picker input { padding-right: 30px; }
+/* [2026-12-05 01:40 AM Nguyễn Văn Thủy] MH11 — ô Phân kho có nút + không tràn sang ô bên cạnh: ô nhập co theo cột (đóng góp) */
+.kho-add > .picker input { width: 100%; min-width: 0; padding-right: 30px; }
 .kho-add > .picker ~ .picker-add { right: 4px; }

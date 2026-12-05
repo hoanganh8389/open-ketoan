@@ -178,5 +178,11 @@ export async function unitsOf(trx: Db, tenantId: string, skus: string[]): Promis
   const out: Record<string, ProductUnit[]> = {};
   for (const r of rows) (out[r.sku] ??= []).push({ unit: r.unit, ratio: toNumber(r.ratio), isDefault: r.is_default, isPurchaseDefault: r.is_purchase_default });
   for (const p of prods) if (!out[p.sku]?.length && p.unit) out[p.sku] = [{ unit: p.unit, ratio: 1, isDefault: true }];
+  // [2026-12-04 07:40 PM Nguyễn Văn Thủy] HD — mã tạm hàng NCC chưa ghép (0204): ĐVT gốc = ĐVT của NCC, tỉ lệ 1 (đóng góp)
+  const tam = list.filter((x) => !out[x]?.length && x.startsWith('~'));
+  if (tam.length) {
+    const ss = await trx.selectFrom('supplier_items').select(['code', 'ncc_unit']).where('tenant_id', '=', tenantId).where('code', 'in', tam).execute();
+    for (const r of ss) out[r.code] = [{ unit: r.ncc_unit, ratio: 1, isDefault: true }];
+  }
   return out;
 }

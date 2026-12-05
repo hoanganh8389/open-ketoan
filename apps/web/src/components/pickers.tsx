@@ -448,7 +448,8 @@ interface ItemRow { sku: string; name: string; unit: string; stock?: number | nu
 // [2026-11-19 Nguyễn Văn Thủy] khoanh vùng theo hàng hoá của hợp đồng + nút điền nhanh các mã đã khai (đóng góp)
 // [2026-11-27 03:55 PM Nguyễn Văn Thủy] MH22 — thêm nhanh mặt hàng từ dòng hoá đơn NCC: điền sẵn tên, ĐVT, thuế suất, giá mua theo NCC (đóng góp)
 /** Điền sẵn khi bấm + thêm mặt hàng (vd từ dòng hoá đơn NCC): tên, ĐVT, thuế suất, giá mua theo NCC. */
-export interface ThemHangGoiY { name?: string; unit?: string; taxRate?: number | null; ncc?: { partnerCode: string; unit: string; price: number | null; validFrom: string; nccSku: string } }
+// [2026-12-05 02:40 AM Nguyễn Văn Thủy] DM10 — typeCode: thêm mặt hàng từ thẻ CCDC / TSCĐ / chờ phân bổ thì loại hàng điền sẵn (một bảng mặt hàng) (đóng góp)
+export interface ThemHangGoiY { name?: string; unit?: string; typeCode?: string; taxRate?: number | null; ncc?: { partnerCode: string; unit: string; price: number | null; validFrom: string; nccSku: string } }
 export function ItemPicker({ canAdd, only, brands, skus, addInitial, themNgay, ...p }: BaseProps & { addInitial?: ThemHangGoiY; canAdd?: boolean; /** Đổi số này (khác 0) để mở ngay form thêm mặt hàng (nút "Tạo mã mới" bên ngoài ô). */ themNgay?: number; only?: (sku: string) => boolean; /** Chỉ mặt hàng thuộc các nhãn này (trống = mọi nhãn). */ brands?: string[]; /** Chỉ các mã này (vd hàng hoá của hợp đồng; trống = không khoanh). */ skus?: string[] }) {
   const brandKey = (brands ?? []).filter(Boolean).join(',');
   const skuKey = (skus ?? []).filter(Boolean).join(',');
@@ -480,7 +481,8 @@ export function ItemPicker({ canAdd, only, brands, skus, addInitial, themNgay, .
       {adding !== null && (
         <Suspense fallback={null}>
           <ProductEditor sku={null}
-            initial={adding.trim() || addInitial?.name || addInitial?.unit ? {
+            initial={adding.trim() || addInitial?.name || addInitial?.unit || addInitial?.typeCode ? {
+              ...(addInitial?.typeCode ? { typeCode: addInitial.typeCode, noSale: true } : {}),
               ...(adding.trim() || addInitial?.name ? { name: adding.trim() || addInitial?.name } : {}),
               ...(addInitial?.unit ? { units: [{ unit: addInitial.unit, ratio: 1, isDefault: true, isPurchaseDefault: true, weightKg: null, note: '' }] } : {}),
             } : undefined}

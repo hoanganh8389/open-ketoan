@@ -51,12 +51,12 @@ const hienThoiHan = (x: ShelfLifeInput | null) => (x ? `${x.value} ${TEN_DV_HSD[
 const hienMoc = (x: ShelfLifeInput | null) => (x ? (x.basis === 'mfg' ? 'NSX' : 'Ngày nhập') : '');
 
 // [2026-11-03 11:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 6 (action theo lô): cả tệp một giao dịch, mỗi dòng một SAVEPOINT
+// [2026-12-04 11:40 AM Nguyễn Văn Thủy] DM10 — bỏ nhóm hạch toán: cột / trường cũ nhận nhưng bỏ qua, không kiểm, không ghi (đóng góp)
 export async function importProducts(trx: ActionTx, tenantId: string, actor: string, rows: ImportRow[], dryRun: boolean, by?: string) {
-  const [products, classes, groups, taxes] = await Promise.all([
-    trx.selectFrom('products').select(['sku', 'name', 'unit', 'note', 'group_code', 'industry_code', 'brand_code', 'type_code', 'posting_group_code', 'tax_out_code', 'tax_in_code', 'is_active', 'barcode', 'shelf_life_value', 'shelf_life_unit', 'shelf_life_basis'])
+  const [products, classes, taxes] = await Promise.all([
+    trx.selectFrom('products').select(['sku', 'name', 'unit', 'note', 'group_code', 'industry_code', 'brand_code', 'type_code', 'tax_out_code', 'tax_in_code', 'is_active', 'barcode', 'shelf_life_value', 'shelf_life_unit', 'shelf_life_basis'])
       .where('tenant_id', '=', tenantId).execute(),
     trx.selectFrom('item_classes').select(['kind', 'code', 'name', 'parent_code', 'sku_code']).where('tenant_id', '=', tenantId).execute(),
-    trx.selectFrom('product_posting_groups').select('code').where('tenant_id', '=', tenantId).execute(),
     trx.selectFrom('tax_codes').select(['code', 'direction', 'is_active', 'is_legacy', 'replaced_by']).where('tenant_id', '=', tenantId).execute(),
   ]);
   const existing = new Map(products.map((p) => [p.sku, p.unit]));
@@ -69,12 +69,11 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
   const showClass = (kind: string, c: string | null | undefined) => (c ? `${maHien(kind, c)} — ${className.get(`${kind}|${c}`) ?? ''}`.replace(/ — $/, '') : '');
   const beforeOf = new Map(products.map((p) => [p.sku, {
     sku: p.sku, name: p.name, unit: p.unit, note: p.note, groupCode: showClass('group', p.group_code), industryCode: showClass('industry', p.industry_code),
-    brandCode: showClass('brand', p.brand_code), typeCode: showClass('type', p.type_code), postingGroupCode: p.posting_group_code ?? '',
+    brandCode: showClass('brand', p.brand_code), typeCode: showClass('type', p.type_code),
     taxOutCode: p.tax_out_code ?? '', taxInCode: p.tax_in_code ?? '', isActive: p.is_active ? 'Có' : 'Không', barcode: p.barcode ?? '',
     shelfLife: hienThoiHan(shelfLifeOf(p)), shelfLifeBasis: hienMoc(shelfLifeOf(p)),
   } satisfies ShowValues]));
   const hsdCu = new Map(products.map((p) => [p.sku, shelfLifeOf(p)]));
-  const groupSet = new Set(groups.map((g) => g.code));
   /** Mã (loại cố định hoặc mã cũ) → loại thuế cố định; mã cũ chưa xác định loại → lỗi. */
   const loaiThue = (raw: string): { code?: string; error?: string } => {
     const t = taxes.find((x) => x.code === raw);
@@ -217,8 +216,6 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
     }
     // [2026-11-30 04:20 PM kiennt] NT-DM-021 — thuế suất GTGT không bắt buộc (bỏ lỗi NT-DM-003 E3); mã chính mới chưa khai thì cột hiện "Chưa khai" để kế toán thấy (đóng góp)
     const chuaKhaiThue = Boolean(sku && isNew && !ps && !input.taxOutCode && !r.taxOutCode?.trim() && !vr);
-    const pg = r.postingGroupCode?.trim();
-    if (pg) { if (groupSet.has(pg)) input.postingGroupCode = pg; else errors.push(`Nhóm hạch toán "${pg}" chưa có`); }
     for (const [key, label] of [['taxOutCode', 'Mã VAT ra'], ['taxInCode', 'Mã VAT vào']] as const) {
       const v = r[key]?.trim();
       if (v) { const k = loaiThue(v); if (k.code) input[key] = k.code; else errors.push(`${label}: ${k.error}`); }
@@ -243,7 +240,7 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
     if (act) { if (YES.has(low(act))) input.isActive = true; else if (NO.has(low(act))) input.isActive = false; else errors.push(`Theo dõi "${act}" không hiểu — ghi Có / Không`); }
     if (!isNew && !errors.length && Object.keys(input).length === 0) errors.push('Không có thông tin nào để cập nhật');
     // Hiển thị: giá trị đã tra được (phân loại "mã — tên"), không tra được thì giữ chữ trong tệp.
-    const values: ShowValues = { sku, name, unit, note: r.note?.trim() ?? '', postingGroupCode: pg ?? '', taxOutCode: (input.taxOutCode as string | undefined) ?? r.taxOutCode?.trim() ?? '', taxInCode: (input.taxInCode as string | undefined) ?? r.taxInCode?.trim() ?? '',
+    const values: ShowValues = { sku, name, unit, note: r.note?.trim() ?? '', taxOutCode: (input.taxOutCode as string | undefined) ?? r.taxOutCode?.trim() ?? '', taxInCode: (input.taxInCode as string | undefined) ?? r.taxInCode?.trim() ?? '',
       isActive: input.isActive === undefined ? act ?? '' : input.isActive ? 'Có' : 'Không', barcode: r.barcode?.trim() ?? '',
       shelfLife: input.shelfLife === undefined ? r.shelfLife?.trim() ?? '' : input.shelfLife === null ? 'Không' : hienThoiHan(input.shelfLife),
       shelfLifeBasis: input.shelfLife ? hienMoc(input.shelfLife) : r.shelfLifeBasis?.trim() ?? '' };
