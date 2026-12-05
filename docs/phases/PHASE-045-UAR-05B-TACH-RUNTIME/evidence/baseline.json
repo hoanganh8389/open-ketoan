@@ -1,10 +1,10 @@
 {
  "schema": "phase-045-baseline@1",
  "measured_on": "2026-12-05",
- "status": "PARTIAL — test đầy đủ còn chạy, xem test-baseline.md",
+ "status": "B0 đo xong trên dev; G0 chưa đạt (13 phép thử đỏ có sẵn chờ quyết Q045-7, fixture số dư chờ Q045-2)",
  "repos": {
   "open_ketoan": {
-   "main": "0968c3c277fabee795916af25326b82fb528c473",
+   "main": "43c4103e (sau #926); đo đối chiếu",
    "dev": "db6b5218abe98b282c5715e655a40262889282e6",
    "measured": "dev",
    "note": "SHA là commit, không phải tree SHA. main còn lõi 0.7.8; dev lõi 0.8.0-beta.2"
@@ -47,7 +47,7 @@
   "exit": 2,
   "errors": 1,
   "detail": "apps/api/test/nt-bh-093-ton-kho-chua-phan-kho.test.ts(106,24): TS2345 \"PUT\" không gán được cho \"GET\" | \"POST\"",
-  "classification": "có sẵn trên dev, tệp của NT-BH-093; chưa xác định có trên main hay không"
+  "classification": "có sẵn: cùng 1 lỗi trên main 0.7.8 (không do #915)"
  },
  "database": {
   "engine": "postgres:16-alpine (container riêng okt-b0-pg, 127.0.0.1:55446, tmpfs)",
@@ -109,6 +109,36 @@
   "số dư theo tenant / book (cần fixture, xem accounting-baseline.json)",
   "Node 22",
   "lockfile integrity",
-  "CI GitHub (đang khoá)"
- ]
+  "CI GitHub (đang khoá)",
+  "nguyên nhân 13 phép thử đỏ"
+ ],
+ "test": {
+  "command": "npm test (ketoan_test, PostgreSQL 16)",
+  "dev": {
+   "files": {
+    "total": 451,
+    "failed": 11,
+    "passed": 433,
+    "skipped": 3
+   },
+   "tests": {
+    "total": 3445,
+    "failed": 13,
+    "passed": 3386,
+    "skipped": 24,
+    "todo": 1
+   },
+   "duration_s": 6160
+  },
+  "main_rerun_of_the_11_failed_files": {
+   "tests": {
+    "total": 116,
+    "failed": 13,
+    "passed": 103
+   }
+  },
+  "classification": "13 đỏ có sẵn trên main (lõi 0.7.8), cùng 11 tệp; không do #915",
+  "ledger_invariant_failures": 0,
+  "detail": "test-baseline.md"
+ }
 }

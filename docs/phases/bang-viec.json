@@ -10713,7 +10713,7 @@
       "phase": "PHASE-045",
       "title": "B0: baseline.json gồm SHA hai nhánh, tag và checksum gói lõi, Node / npm, lockfile, quyền DB; kết quả thật npm run build, typecheck, test trên dev (test-baseli…",
       "priority": "P0",
-      "status": "partial",
+      "status": "done",
       "column": "doing",
       "claim": {
         "who": "Johnny Chu - Chu Hoàng Anh (lane R open-silk)",
