@@ -62,7 +62,9 @@ describe('Sinh mã hàng theo nhóm', () => {
   // [2026-11-13 Nguyễn Văn Thủy] luật mã mới: biến thể phải có mã cha trước; mã chính không có chữ đầu / cuối (đóng góp)
   it('mã biến thể (chữ đầu / cuối mã cha): cần mã cha có trước, không làm lệch số tự sinh; trùng mã bị chặn; mã chính có chữ bị chặn', async () => {
     expect((await product('110054057K', 'G3')).status).toBeLessThan(300);
-    expect((await product('Z110054057', 'G3')).status).toBeLessThan(300);
+    // [2026-12-05 10:28 PM Johnny Chu - Chu Hoàng Anh] DON-LOI-804 — #804: NT-DM-018 (kiennt, 2026-11-21, catalog.service.ts): mã biến thể MỚI chỉ thêm ở cuối mã cha — chữ ở đầu bị chặn (mã có chữ đầu đã có từ trước giữ nguyên)
+    expect((await product('Z110054057', 'G3')).status).toBe(400);
+    expect((await product('110054057Z', 'G3')).status).toBeLessThan(300);
     // Số tự sinh chỉ chạy theo mã chính: biến thể của 110054057 không làm nhảy số → vẫn 110054058.
     expect(((await next('G3')).body.data as Sku).sku).toBe('110054058');
     expect((await product('110054099K', 'G3')).status).toBe(400);   // mã cha 110054099 chưa có

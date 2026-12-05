@@ -127,7 +127,9 @@ describe('Báo cáo kho', () => {
     const brand = (await call(ctx, 'GET', '/api/v1/inventory/stock-summary?from=2026-10-01&to=2026-10-31&groupBy=brand')).body.data;
     expect(brand.purchaseOnly).toBe(false);
     expect(brand.rows).toEqual([expect.objectContaining({
-      key: 'ABB', label: 'Abbott', skuCount: 1, openingQty: 10, openingValue: 700000, inQty: 15, inValue: 1125000, outQty: 11, outValue: 803000,
+      key: 'ABB', label: 'Abbott', skuCount: 1, openingQty: 10, openingValue: 700000,
+      // [2026-12-05 10:26 PM Johnny Chu - Chu Hoàng Anh] DON-LOI-804 — #804: NT-KHO-005 (76fa7c1) tách chuyển kho khỏi nhập / xuất và bỏ trùng chuyển kho nội bộ trong tổng: 5 hộp chuyển CN01 → CN02 không còn tính vào nhập 15 / xuất 11; tồn cuối giữ nguyên (700000 + 760000 − 438000 = 1022000)
+      inQty: 10, inValue: 760000, outQty: 6, outValue: 438000,
       closingQty: 14, closingValue: 1022000, purchaseQty: 10, purchaseValue: 760000, cogsQty: 5, cogsValue: 365000,
     })]);
     const byBranch = (await call(ctx, 'GET', '/api/v1/inventory/stock-summary?from=2026-10-01&to=2026-10-31&groupBy=branch')).body.data.rows;

@@ -309,7 +309,8 @@ describe.skipIf(!HAS)('NT-BH-035 — dọn việc treo bán hàng', () => {
     expect(s.statusCode, s.body).toBe(200);
     const o = s.json().data as { status: string; lines: { lineKey: string; held: number }[] };
     expect(o.status).toBe('open');
-    expect(Object.fromEntries(o.lines.map((l) => [l.lineKey, l.held]))).toEqual({ L1: 2, S1: 0 });
+    // [2026-12-05 10:26 PM Johnny Chu - Chu Hoàng Anh] DON-LOI-804 — #804: đơn mua 2 SUA330 nay tự áp CTKM CT-SUA330 (mua 2 tặng 1) ⇒ thêm dòng quà G1; việc cần kiểm là dòng bán giữ 2, dòng dịch vụ giữ 0 — chỉ lấy hai dòng của đơn
+    expect(Object.fromEntries(o.lines.filter((l) => ['L1', 'S1'].includes(l.lineKey)).map((l) => [l.lineKey, l.held]))).toEqual({ L1: 2, S1: 0 });
     expect(s.json().meta?.stockShort).toBeUndefined();
     expect(Object.keys(await movements(`phieu-ban:dh:${id}:1`))).toEqual(['SUA330']);
   });
