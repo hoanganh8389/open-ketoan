@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 2
+      "count": 4
     },
     {
       "key": "merging",
@@ -15,12 +15,12 @@
     {
       "key": "blocked",
       "label": "Bị chặn",
-      "count": 31
+      "count": 32
     },
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 205
+      "count": 209
     },
     {
       "key": "partial",
@@ -10685,6 +10685,130 @@
       "facet": "F5",
       "file": "docs/phases/PHASE-040-DOCUMENT-CONTINUITY-TIEN-DO-TRU-COT/40-MASTER-CHECKLIST.md",
       "line": 39
+    },
+    {
+      "id": "S044-1",
+      "phase": "PHASE-044",
+      "title": "README, 00, checklist; khuôn payroll §4 vào bizcityledgerintake@1 dạng đề xuất; ghi Q030-1 đã chốt ở PHASE-030",
+      "priority": "P2",
+      "status": "partial",
+      "column": "doing",
+      "claim": {
+        "who": "khanhtd (phiên Claude, nhan-su-luong)",
+        "branch": "docs/phase-044-nhan-su-luong",
+        "state": "đang làm",
+        "since": "2026-12-05",
+        "dot": "PHASE-044 · W0 — nhân sự – lương: mở phase, chữ chốt khuôn chứng từ payroll (K-030-3) trước PR code…"
+      },
+      "modules": [
+        "tong-hop",
+        "cong-no"
+      ],
+      "facet": "F7",
+      "file": "docs/phases/PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md",
+      "line": 11
+    },
+    {
+      "id": "S044-2",
+      "phase": "PHASE-044",
+      "title": "Chủ dự án duyệt D044-1..8; Nhóm Lõi trả Q044-1, Q044-2",
+      "priority": "P2",
+      "status": "blocked",
+      "column": "blocked",
+      "claim": null,
+      "modules": [
+        "tong-hop",
+        "cong-no"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md",
+      "line": 12
+    },
+    {
+      "id": "S044-3",
+      "phase": "PHASE-044",
+      "title": "B1 — npx bizcity module new nhan-su; hồ sơ nhân viên (đối tượng employee qua core.partner.), người phụ thuộc, hợp đồng lao động; quyền nhan-su:; bản đồ lỗi; go…",
+      "priority": "P2",
+      "status": "todo",
+      "column": "doing",
+      "claim": {
+        "who": "khanhtd (phiên Claude, nhan-su-luong)",
+        "branch": "feat/phase-044-b1-ho-so-nhan-su",
+        "state": "đang làm",
+        "since": "2026-12-05",
+        "dot": "PHASE-044 · B1 — module nhan-su: hồ sơ nhân viên (đối tượng employee qua core.partner.), người phụ …"
+      },
+      "modules": [
+        "tong-hop",
+        "cong-no"
+      ],
+      "facet": "F8",
+      "file": "docs/phases/PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md",
+      "line": 13
+    },
+    {
+      "id": "S044-4",
+      "phase": "PHASE-044",
+      "title": "B2 — modules/nhan-su/domain/src/luong.ts thuần (BH theo trần, TNCN 5 bậc, giảm trừ theo tháng hiệu lực), tham số đọc thư viện vn.tham-so-phap-ly; màn bảng lươn…",
+      "priority": "P2",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [
+        "tong-hop",
+        "cong-no"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md",
+      "line": 14
+    },
+    {
+      "id": "S044-5",
+      "phase": "PHASE-044",
+      "title": "B3 — Kernel: payroll vào khuôn cửa nạp (@ketoan/contracts), payroll.rule.ts, khoá payroll. của AccountResolver, danh sách loại cần duyệt, test định khoản và te…",
+      "priority": "P2",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [
+        "tong-hop",
+        "cong-no"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md",
+      "line": 15
+    },
+    {
+      "id": "S044-6",
+      "phase": "PHASE-044",
+      "title": "B4 — trạng thái bảng lương draft → computed → approved → posted → paid; gửi ctx.ledger.submit; sửa bảng = tăng version",
+      "priority": "P2",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [
+        "tong-hop",
+        "cong-no"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md",
+      "line": 16
+    },
+    {
+      "id": "S044-7",
+      "phase": "PHASE-044",
+      "title": "B5 — lập phiếu chi lương (CNV01), nộp BH (CNV02), nộp TNCN từ bảng lương; đối chiếu số dư 334 theo nhân viên = 0 sau khi chi",
+      "priority": "P2",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [
+        "tong-hop",
+        "cong-no"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md",
+      "line": 17
     }
   ]
 }

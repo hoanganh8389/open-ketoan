@@ -87,6 +87,15 @@ Dòng kho (`transfer`, `stock_adjustment`): **`lineKey`**, **`sku`**, `name`, `u
 
 **Phiếu kế toán module lập (`manual_journal`, [ADR-0015](../adr/ADR-0015-chot-sdk-v1-moi-thu-qua-be-su-kien.md) Q1, đặc tả [50-DAC-TA-MANUAL-JOURNAL](../phases/PHASE-011-MODULE-SDK/50-DAC-TA-MANUAL-JOURNAL.md)):** module (`ctx.ledger.submit`) nộp phân bổ trả trước, trích trước, kết chuyển doanh thu chưa thực hiện… Mỗi dòng ghi **Nợ** `debit_account` / **Có** `credit_account` của lý do loại `journal` (kế toán khai ở Lý do – tài khoản, ACC18, hoặc gói định khoản), cả phiếu một bút toán. Lý do lạ / khác loại `journal` → lỗi định khoản. `partnerCode` phải có sẵn (không tự thêm); không có thì dùng `partner` của phiếu; tài khoản theo dõi đối tượng mà thiếu → sổ chặn. Chế độ định khoản mặc định **chờ duyệt** như mọi loại. Lõi `ke-toan` tự chọn tài khoản bằng phiếu kế toán của mình (`/api/v1/vouchers`), không qua loại này.
 
+### 4.1 Bảng lương (`payroll`, đề xuất)
+<!-- [2026-12-05 08:34 AM khanhtd] PHASE-044 — W0 chữ chốt (S044-1, K-030-3): docType payroll đề xuất; có hiệu lực khi mã B3 merge (đóng góp) -->
+
+> **Trạng thái:** đề xuất ([PHASE-044 · 00 §4–§5](../phases/PHASE-044-NHAN-SU-LUONG/00-MASTER-PLAN.md)). Chưa thuộc enum `docType` ở §3. Có hiệu lực, kèm tăng phiên bản, khi mã B3 (S044-5) merge. Đến lúc đó cửa nạp vẫn từ chối `payroll` vì sai khuôn.
+
+Một sự việc cho một chi nhánh × một kỳ (`period` `YYYY-MM`, cùng tháng `docDate`). **`lines[]`** ≥ 1, mỗi dòng một nhân viên: **`lineKey`**, **`employeeCode`** (đối tượng `employee` đã có, không tự tạo), **`costGroup`** (`production` · `production_overhead` · `selling` · `admin`), `orgUnitCode`, **`gross`**, **`employeeContrib{bhxh, bhyt, bhtn}`**, **`employerContrib{bhxh, bhyt, bhtn, kpcd}`**, **`pit`**, `advance`, `otherDeductions[{reasonCode, amount}]`, **`net`**. **`totals{gross, employerContrib, net, total}`**, trong đó `total = gross + employerContrib`. Khuôn đóng: không có `invoice`, `payments`, số tài khoản.
+
+Cửa nạp kiểm `net` từng dòng và các tổng tới xu, và chặn hai `docKey` `payroll` cho cùng chi nhánh × kỳ. Kernel định khoản theo khoá tài khoản `payroll.*` của gói định khoản. Module chỉ gửi số tiền, không tính hộ Kernel và không gửi tài khoản.
+
 ## 5. Kiểm ở cửa
 
 1. Khuôn zod (sai → `VALIDATION_ERROR`, `details` liệt kê trường).
