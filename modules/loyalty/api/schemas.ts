@@ -14,7 +14,7 @@ export const draftPolicySchema = z.object({
   id: z.number().int().positive(), code: z.string().trim().max(100), title: z.string().trim().max(200), type: z.number().int().min(1).max(6),
   priority: z.number().int().default(0), status: z.number().int().min(0).max(1).default(1), autoApply: z.boolean().default(true),
   startDate: z.number().int().nonnegative().default(0), endDate: z.number().int().nonnegative().default(0),
-  applyToBlogIds: z.array(z.number().int()).max(500).default([]), rules: z.record(z.string(), z.unknown()).prefault({}),
+  applyToBlogIds: z.array(z.number().int()).max(500).default([]), rules: z.record(z.string(), z.unknown()).default({}), // LOI-0.8: record ⇒ .default({}) như nhau ở zod 3 / 4 (loyalty còn zod 3 tới khi package.json đổi)
 }).passthrough();
 export const draftContentSchema = z.object({
   settings: settingsSchema,
