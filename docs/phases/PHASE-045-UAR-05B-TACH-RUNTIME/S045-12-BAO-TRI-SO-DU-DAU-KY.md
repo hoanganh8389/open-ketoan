@@ -1,7 +1,7 @@
 # PHASE-045 · S045-12 — thiết kế: sửa số dư đầu kỳ cũ thành thao tác bảo trì
 <!-- [2026-12-06 03:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-12: đề xuất thiết kế chuyển suaSoDuDauKyCu khỏi lúc khởi động; CHỈ tài liệu, chờ chữ chốt (RULE-FLOW §3, chạm sổ K1+) -->
 
-> **Trạng thái: ĐỀ XUẤT, chờ chủ dự án chốt Q045-9…12 (§6).** Chưa có dòng mã nào. Sau khi chốt: một dòng giữ chỗ CLAIMS cho S045-12, rồi PR mã.
+> **Trạng thái: ĐÃ CHỐT 2026-12-06** — chủ dự án đồng ý theo đề xuất cả Q045-9…12 (§6). Mã làm theo S045-12a → b → c; giữ chỗ ở CLAIMS.md.
 > **Vì sao:** đặc tả UAR-05B §B3 cấm tự sửa dữ liệu khi start; production start không được ghi sổ. Hàm hiện ghi sổ mỗi lần API khởi động ([BOUNDARY-INVENTORY §4](BOUNDARY-INVENTORY.md)). Làm trước G3 (UAR start trên DB test).
 > **Nguồn đọc:** `apps/api/src/phan-he/ke-toan/sua-so-du-cu.ts` (46 dòng, đóng góp 27/11 của @Thuy2k), `apps/api/src/main.ts` dòng 40–45, `apps/api/test/so-du-dau-ky.test.ts`, `apps/api/src/cli/site.ts` (khuôn lệnh bảo trì có `--dry-run`).
 
