@@ -1,4 +1,5 @@
 # PHASE-044 · 00 — Kế hoạch: module `nhan-su` và chứng từ `payroll`
+<!-- [2026-12-05 08:34 AM Johnny Chu - Chu Hoàng Anh] PHASE-044 — chỉ đạo: một module `nhan-su` (Q030-1), thêm chứng từ `payroll` vào Kernel (K-030-3); khanhtd soạn (R-SIG-7) -->
 <!-- [2026-12-05 08:34 AM khanhtd] PHASE-044 — W0: quyết định D044-1..8, khuôn payroll (K-030-3), định khoản qua khoá tài khoản của gói nền, phương án manual_journal bị loại, bước thắng nhỏ B0–B6, câu hỏi Q044-1..4 (đóng góp) -->
 
 ## 1. Sự thật trên `main` hôm nay

@@ -1,4 +1,5 @@
 # PHASE-044 · 40 — Checklist
+<!-- [2026-12-05 08:34 AM Johnny Chu - Chu Hoàng Anh] PHASE-044 — chỉ đạo: một module `nhan-su` (Q030-1), thêm chứng từ `payroll` vào Kernel (K-030-3); khanhtd soạn (R-SIG-7) -->
 <!-- [2026-12-05 08:34 AM khanhtd] PHASE-044 — việc con S044-1..7, nhật ký (đóng góp) -->
 
 Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nhóm.

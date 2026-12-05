@@ -1,4 +1,5 @@
 # PHASE-044 — Nhân sự – tiền lương: module `nhan-su` và chứng từ `payroll` của Kernel
+<!-- [2026-12-05 08:34 AM Johnny Chu - Chu Hoàng Anh] PHASE-044 — chỉ đạo: một module `nhan-su` (Q030-1), thêm chứng từ `payroll` vào Kernel (K-030-3); khanhtd soạn (R-SIG-7) -->
 <!-- [2026-12-05 08:34 AM khanhtd] PHASE-044 — W0: mở phase nhân sự – lương theo S030-16; Q030-1 chủ dự án chốt một module `nhan-su` (khanhtd chuyển lời 2026-12-05); chữ chốt khuôn chứng từ `payroll` (K-030-3) theo R-FLOW-2 (đóng góp) -->
 > **Việc lộ trình:** — (mở rộng S030-16 `modules/nhan-su`, P2; lộ trình đã dự kiến Nhân sự là phân hệ mẫu viết theo `bizcity_module@1`)
 > **Phân hệ:** tong-hop · cong-no
