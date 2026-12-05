@@ -29,7 +29,7 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 |---|---|---|
 | G0 | đo nền lặp lại được, kiểm kê có chủ, không lỗi nghiêm trọng chưa xử lý | 🟡 đo xong; còn chặn: RLS `supplier_items` + fixture số dư (S045-4). Khoá API `documents:write` mang quyền high: chủ dự án quyết **không chặn G0, ghi nợ cho @Thuy2k** (2026-12-05) |
 | G1 | LOI-0.8 xong trên runtime cũ, build / typecheck / test không lỗi mới, sổ khớp nền | 🟡 B1a xong trên `dev` |
-| G2 | lõi R2 beta + UAR-05A parity | ⛔ |
+| G2 | lõi R2 beta (open-ketoan tách trước; UAR-05A open-cake parity **không còn là điều kiện** — Q045-8) <!-- [2026-12-06 01:05 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — G2: bỏ điều kiện UAR-05A parity theo chỉ đạo chủ (open-ketoan tách trước), Q045-8 đã chốt --> | ⛔ |
 | G3 | UAR start trên DB test đã migrate, đủ module / API / MCP, ca âm (lock, băm, vai DB) | ☐ |
 | G4 | AT-27 + B-AT-08…16 VERIFIED, 0 lệch sổ | ☐ |
 | G5 | AT-28 + B-AT-17…23, khôi phục thật | ☐ |
@@ -46,9 +46,11 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 | Q045-5 | Luồng item thứ sáu cho fixture B4 (P05) | lấy theo 6 vòng đời vàng của UIF (open-silk); không tự đặt phân loại | ✅ chủ dự án 2026-12-05: đồng ý theo đề xuất |
 | Q045-6 | Cửa sổ canary / cutover, RPO / RTO | chốt khi qua G4 | ✅ chủ dự án 2026-12-05: đồng ý theo đề xuất |
 | Q045-7 | 13 phép thử đỏ có sẵn trên main (3 ca bảo mật / chẩn đoán: authz-manifest, diagnostics health/ready, conformance-engine) có chặn G0 không | chặn cho tới khi người của open-ketoan đọc ra nguyên nhân; 10 ca còn lại ghi nợ, không chặn | ✅ chủ dự án 2026-12-05: đồng ý theo đề xuất |
+| Q045-8 | Bỏ UAR-05A (open-cake parity) khỏi điều kiện G2 để open-ketoan chạy trên Runner trước <!-- [2026-12-06 01:05 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — Q045-8 --> | đồng ý: open-cake chạy tiếp ở repo của nó, không chặn G2; rủi ro lỗi Runner lộ ở open-ketoan trước được giảm bằng B3 song song, B4 / B5 trên bản sao DB, G4 / G5 giữ nguyên ([50-CHIA-LANE](50-CHIA-LANE.md) §1) | ✅ chủ dự án 2026-12-06: đồng ý ("mục tiêu là để open-ketoan tách trước"; "đồng ý và tiếp") |
 
 ## Nhật ký
 
+- 2026-12-06: chủ dự án muốn open-ketoan tách trước open-cake. Sửa G2 (bỏ điều kiện UAR-05A parity), thêm Q045-8, chia lane ở [50-CHIA-LANE](50-CHIA-LANE.md); trả chỗ dòng W0 + B0 (S045-1…3 xong, S045-4 chuyển dòng riêng cho @Thuy2k).
 - 2026-12-05 23:54: <!-- [2026-12-05 11:54 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — B3 bắt đầu trước G0 (chỉ đạo chủ) -->chủ dự án: (1) bỏ qua việc sửa quyền khoá API `documents:write` trong UAR-05B, ghi nợ cho @Thuy2k — lưu ý dòng giữ chỗ DON-LOI-804 (lane R, `fix/don-loi-804`) đang khai sửa đúng việc này, hai bên cần thống nhất người làm; (2) code B3 trở đi ngay. Tách hai bước: **B3a** tách `buildApp` → `assembleApp` (không thêm gói), **B3b** thêm `@bizcity/server` 0.8.0-beta.3 + `main-uar.ts` sau khi dòng đợt B bước 2 trả `package-lock.json`. B3 chạy trước G0 / G1 nên chỉ là **bản thử song song**: entrypoint cũ vẫn mặc định, không RC, không production (đặc tả §4 B2 "prototype B3 sớm").
 - 2026-12-05: mở phase (S045-1), #926 đã merge. Chủ giao lane R. B1a, đợt B bước 1 đã vào `dev` từ trước.
 - 2026-12-05: chủ dự án giao hai lỗi chặn G0 (RLS `supplier_items`, khoá API `documents:write` mang quyền high) cho @Thuy2k; lane R không sửa (ngoài phạm vi UAR-05B). G0 chờ hai việc này + fixture số dư.
