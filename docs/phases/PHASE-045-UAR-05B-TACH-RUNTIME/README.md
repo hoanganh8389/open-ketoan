@@ -1,0 +1,38 @@
+# PHASE-045 — UAR-05B: open-ketoan chạy trên Universal App Runner của Open Silk
+<!-- [2026-12-05 07:59 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — W0: mở phase từ đặc tả UAR-05B của chủ dự án (05/12); lane R nhận (chủ giao 05/12) -->
+> © 2026 Johnny Chu (Chu Hoàng Anh) / BizCity — kiến trúc Bizcity Core Framework.
+> **Việc lộ trình:** — (mở rộng PHASE-010 tách gói Kernel; LOI-0.8)
+> **Phân hệ:** he-thong · tong-hop
+> **Checklist công bố:** —
+> **Trạng thái:** 🟡 **W0 (05/12)** — đặc tả vào `main`, giữ chỗ B0. B1a (zod 4, lõi 0.8) đã xong trên `dev`. B3–B6 chờ R2 beta của lõi và UAR-05A (open-cake).
+> **Mức Kernel:** B0–B1 K0 (tài liệu, số đo, nâng gói). B3 K1 (entrypoint thử song song). B4–B6 K2 (đối soát sổ, diễn tập, chuyển mặc định). **Không migration mới, không đổi sổ cái.**
+> **Nền:** [00 Đặc tả](00-DAC-TA.md) · open-silk [`docs/uar/`](https://github.com/hoanganh8389/open-silk/tree/main/docs/uar) (ADR-0012, 20-HOP-DONG, 30-TUONG-THICH, 40-KE-HOACH, 50-NGHIEM-THU)
+> **Phụ thuộc:** open-silk UAR-01…04 + R2 beta (lane R) · open-cake UAR-05A · PHASE-010 (gói Kernel) · LOI-0.8 (CLAIMS)
+> **Người làm chính:** lane R open-silk (Johnny Chu - Chu Hoàng Anh) · fixture và đối soát kế toán → @Thuy2k (Nguyễn Văn Thủy), chủ dự án phân công chính thức · kiểm độc lập → lane I
+
+| Tệp | Một câu |
+|---|---|
+| [00-DAC-TA](00-DAC-TA.md) | đặc tả UAR-05B của chủ dự án (05/12), nguyên văn, cộng khung "đối chiếu 05/12 tối" ghi chỗ đã lệch |
+| [40-MASTER-CHECKLIST](40-MASTER-CHECKLIST.md) | việc `S045-*` gắn B0…B6, cổng G0…G6, câu hỏi Q045-*, nhật ký |
+
+## Đề bài (chủ dự án, 2026-12-05)
+
+open-ketoan chạy bằng `@bizcity/server` phát hành độc lập, không còn bootstrap nền riêng. Accounting Kernel vẫn là nơi duy nhất ghi sổ cái. Không viết lại app, không đổi DB, không mở rộng nghiệp vụ. Bắt đầu ngay phần làm được độc lập (B0). Không đổi runtime mặc định trước khi qua cổng G0…G5.
+
+## Đối chiếu ngày 05/12 (tối, trước khi mở phase)
+
+| Đặc tả ghi | Thực tế | Hệ quả |
+|---|---|---|
+| B1a: nâng lõi 0.8, zod 4, kysely 0.28 | ✅ đã merge vào `dev`: #915 (lõi 0.8.0-beta.2, zod 4.6.7, kysely 0.28.20), #922 `@ketoan/ledger-port` (đợt B bước 1). `main` vẫn ở 0.7.8 / zod 3 | B0 đo nền trên `dev`, không đo trên `main` |
+| Snapshot ở `main` `ea7daad2` | `dev` `db6b5218` đi trước 0.8 | ghi cả hai SHA vào `baseline.json` |
+| B2 (UAR-01…03) | lane R đang giữ 5 dòng trong CLAIMS open-silk; `@bizcity/server` 0.8.0-beta.3, chưa phát hành chính thức | B3 chỉ làm bản thử, không RC |
+| UAR-05A (open-cake) | chưa có PR | chặn RC / cutover của 05B (critical path) |
+| `tools/ma-tran-app.mjs` | nằm ở open-silk, chạy trỏ sang open-ketoan | không chép công cụ sang đây |
+| LANES open-silk 05/12 ghi "open-ketoan chưa có `bizcity.app.json`" | `main` đã có (`bizcity_app@1`); chưa có khối `runner` và lockfile | sửa dòng đó ở open-silk (PR riêng, lane R) |
+
+## Bước thắng nhỏ
+
+1. **W0** (PR này): đặc tả + checklist vào `main`, giữ chỗ B0.
+2. **B0**: đo nền và kiểm kê ranh giới trên `dev` (chỉ tài liệu + số đo, không đổi mã).
+3. **B1 còn lại**: đợt B bước 2, đổi tên gói `@bizcity/*` cục bộ, bản đồ nguồn migration.
+4. B3 → B6 khi lõi qua R2 và UAR-05A xong.
