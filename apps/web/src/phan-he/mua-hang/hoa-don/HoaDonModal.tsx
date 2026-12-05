@@ -16,6 +16,7 @@ import { STATUS_LABEL, today, useNames, vnd } from '../du-lieu';
 import { dmy } from '../chung';
 import { TepDinhKem } from '../dinh-kem/TepDinhKem';
 import { BangDongHoaDon, blankLine } from './BangDongHoaDon';
+import { HangChuaGhep } from './HangChuaGhep';
 import { useHoaDonLienQuan } from './HoaDonLienQuan';
 import { SOURCE_LABEL, STATE_LABEL, invoiceApi, type InvoiceInput } from './api';
 
@@ -58,6 +59,8 @@ export function HoaDonModal({ id, partnerCode = '', lockPartner, onClose, onSave
   const thayBang = (lq.data?.nodes ?? []).filter((n) => n.id && n.id !== id && n.choNut === id);
   const sums = useMemo(() => ({ before: r2(v.lines.reduce((s, l) => s + l.amount, 0)), tax: r2(v.lines.reduce((s, l) => s + l.taxAmount, 0)) }), [v.lines]);
   const unmatched = v.lines.filter((l) => !l.sku).length;
+  const [chiMa, setChiMa] = useState<string[] | null>(null);
+  const ghepMa = async () => { try { setChiMa(Object.values(await invoiceApi.maTam(id!))); } catch (e) { setErr(errorText(e)); } };
   const prodNames = Object.fromEntries((detail.data?.reconcile?.rows ?? []).map((r) => [r.sku, r.name]));
 
   const save = async () => {
@@ -129,13 +132,18 @@ export function HoaDonModal({ id, partnerCode = '', lockPartner, onClose, onSave
         {id && <button type="button" className={`tab ${tab === 'tep' ? 'active' : ''}`} onClick={() => setTab('tep')}>Tệp đính kèm</button>}
       </div>
       {tab === 'hang' && <>
-        {unmatched > 0 && !note && v.lines.some((l) => l.nccName || l.nccSku) && <div className="alert alert-warn" style={{ margin: '6px 0' }}>{unmatched} dòng chưa biết là mã nào bên mình. {id ? 'Bấm Sửa → chọn' : 'Chọn'} mã (bấm gợi ý hoặc tìm) → Ghi. Phần mềm nhớ cách NCC ghi tên / mã này, lần sau tự nhận.</div>}
-        <BangDongHoaDon lines={v.lines} partnerCode={v.partnerCode} docDate={v.date} names={prodNames} editNcc={!id || v.source === 'manual'} onChange={(lines: InvoiceLine[]) => set({ lines })} />
+        {/* [2026-12-05 01:20 AM Nguyễn Văn Thủy] HD — dòng chưa nhận diện: ghép mã ở phiếu ghép (gợi ý %, tạo nhanh mã), không chọn mã trên hoá đơn (đóng góp) */}
+        {unmatched > 0 && !note && v.lines.some((l) => l.nccName || l.nccSku) && <div className="alert alert-warn row" style={{ margin: '6px 0', gap: 8, alignItems: 'center' }}>
+          <span>{unmatched} dòng chưa ghép mã bên mình.</span>
+          {id ? <button type="button" className="btn btn-sm btn-primary" disabled={!v.partnerCode} title={v.partnerCode ? 'Ghép các dòng này vào mã bên mình (gợi ý giống tên, tạo nhanh mã mới)' : 'Chọn nhà cung cấp trước'} onClick={() => void ghepMa()}>Ghép mã</button> : <span className="muted">Ghi hoá đơn rồi ghép mã.</span>}
+        </div>}
+        <BangDongHoaDon khongChonMa lines={v.lines} partnerCode={v.partnerCode} docDate={v.date} names={prodNames} editNcc={!id || v.source === 'manual'} onChange={(lines: InvoiceLine[]) => set({ lines })} />
       </>}
       {tab === 'doi-soat' && <DoiSoat data={detail.data} />}
       {tab === 'tep' && id && <TepDinhKem ownerType="invoice" ownerId={id} defaultKind="hoa_don" />}
       </div>
     </Modal>
+    {chiMa && <HangChuaGhep chiMa={chiMa} onClose={() => { setChiMa(null); void detail.refetch(); }} />}
     {canhBao && (
       <div className="modal-mask" style={{ zIndex: 120 }} onMouseDown={(e) => e.target === e.currentTarget && setCanhBao(false)}>
         <div className="modal" role="alertdialog" aria-modal="true" style={{ width: 'min(440px, 100%)' }}>

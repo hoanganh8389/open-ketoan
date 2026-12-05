@@ -31,6 +31,7 @@ export interface PriceInput { priceListCode: string; unit: string; price: number
 export interface ProductInput {
   name?: string; unit?: string; note?: string;
   groupCode?: string | null; industryCode?: string | null; brandCode?: string | null; typeCode?: string | null;
+  /** Không còn dùng (bỏ nhóm hạch toán 04/12/2026): nhận để tương thích, bỏ qua. */
   postingGroupCode?: string | null; taxOutCode?: string | null; taxInCode?: string | null; exciseRate?: number | null;
   isActive?: boolean;
   barcode?: string; imageUrl?: string; description?: string; weightKg?: number | null; origin?: string;
@@ -49,7 +50,7 @@ export interface ProductInput {
 
 type ProductRow = {
   sku: string; name: string; unit: string; note: string; group_code: string | null; industry_code: string | null; brand_code: string | null; type_code: string | null;
-  posting_group_code: string | null; tax_out_code: string | null; tax_in_code: string | null; excise_rate: string | null; is_active: boolean;
+  tax_out_code: string | null; tax_in_code: string | null; excise_rate: string | null; is_active: boolean;
   barcode: string; image_url: string; description: string; weight_kg: string | null; origin: string;
   is_main: boolean; is_under_24m: boolean; no_sale: boolean; export_adjust: boolean; is_kct: boolean; track_identifier: boolean; updated_at: Date; parent_sku: string | null;
   is_draft: boolean; draft_codes: string[];
@@ -69,7 +70,7 @@ export function productDto(p: ProductRow) {
   return {
     sku: p.sku, name: p.name, unit: p.unit, note: p.note,
     groupCode: p.group_code, industryCode: p.industry_code, brandCode: p.brand_code, typeCode: p.type_code,
-    postingGroupCode: p.posting_group_code, taxOutCode: p.tax_out_code, taxInCode: p.tax_in_code, exciseRate: num(p.excise_rate), isActive: p.is_active,
+    taxOutCode: p.tax_out_code, taxInCode: p.tax_in_code, exciseRate: num(p.excise_rate), isActive: p.is_active,
     barcode: p.barcode, imageUrl: p.image_url, description: p.description, weightKg: num(p.weight_kg), origin: p.origin,
     isMain: p.is_main, isUnder24m: p.is_under_24m, noSale: p.no_sale, exportAdjust: p.export_adjust, isKct: p.is_kct, trackIdentifier: p.track_identifier,
     parentSku: p.parent_sku, updatedAt: p.updated_at, isDraft: p.is_draft, draftCodes: p.draft_codes, variantCode: p.variant_code, sendToTax: p.send_to_tax ?? true, hasMovements: p.has_movements ?? false,
@@ -78,7 +79,7 @@ export function productDto(p: ProductRow) {
 }
 
 const PRODUCT_COLS = [
-  'sku', 'name', 'unit', 'note', 'group_code', 'industry_code', 'brand_code', 'type_code', 'posting_group_code', 'tax_out_code', 'tax_in_code', 'excise_rate',
+  'sku', 'name', 'unit', 'note', 'group_code', 'industry_code', 'brand_code', 'type_code', 'tax_out_code', 'tax_in_code', 'excise_rate',
   'is_active', 'barcode', 'image_url', 'description', 'weight_kg', 'origin', 'is_main', 'is_under_24m', 'no_sale', 'export_adjust', 'is_kct', 'track_identifier', 'updated_at', 'parent_sku',
   'is_draft', 'draft_codes', // [2026-11-03 12:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-024 — S024-28: mặt hàng nháp (0061)
   'shelf_life_value', 'shelf_life_unit', 'shelf_life_basis', // [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng (0194) (đóng góp)
@@ -92,7 +93,8 @@ function productPatch(b: ProductInput): Record<string, unknown> {
   const map: [keyof ProductInput, string, (v: unknown) => unknown][] = [
     ['name', 'name', (v) => v], ['unit', 'unit', (v) => v], ['note', 'note', (v) => v],
     ['groupCode', 'group_code', (v) => v || null], ['industryCode', 'industry_code', (v) => v || null], ['brandCode', 'brand_code', (v) => v || null], ['typeCode', 'type_code', (v) => v || null],
-    ['postingGroupCode', 'posting_group_code', (v) => v || null], ['taxOutCode', 'tax_out_code', (v) => v || null], ['taxInCode', 'tax_in_code', (v) => v || null],
+    // [2026-12-04 11:40 AM Nguyễn Văn Thủy] DM10 — bỏ ghi nhóm hạch toán (đóng góp)
+    ['taxOutCode', 'tax_out_code', (v) => v || null], ['taxInCode', 'tax_in_code', (v) => v || null],
     ['exciseRate', 'excise_rate', (v) => (v === null || v === undefined ? null : v)], ['isActive', 'is_active', (v) => v],
     ['barcode', 'barcode', (v) => v ?? ''], ['imageUrl', 'image_url', (v) => v ?? ''], ['description', 'description', (v) => v ?? ''],
     ['weightKg', 'weight_kg', (v) => (v === null || v === undefined ? null : v)], ['origin', 'origin', (v) => v ?? ''],
@@ -285,6 +287,11 @@ export async function saveProduct(trx: Db, tenantId: string, actor: string, sku:
     b = { ...b, units: inheritUnits(b.units, await parentUnits(trx, tenantId, parentRow.sku)) };
     const ur = b.units ? unitRule(b.units) : null;
     if (ur) throw ruleError([ruleFinding(ur.code, ur.vars)]);
+  }
+  // [2026-12-04 Nguyễn Văn Thủy] HD — mặt hàng MỚI không gửi "theo dõi mã định danh" → lấy mặc định của loại hàng (0201) (đóng góp)
+  if (!exists && b.trackIdentifier === undefined && b.typeCode) {
+    const t = await trx.selectFrom('item_classes').select('track_identifier').where('tenant_id', '=', tenantId).where('kind', '=', 'type').where('code', '=', b.typeCode).executeTakeFirst();
+    if (t?.track_identifier) b = { ...b, trackIdentifier: true };
   }
   const now = new Date();
   const patch: Record<string, unknown> = { ...productPatch(b), updated_at: now, updated_by: opts.by || actor };

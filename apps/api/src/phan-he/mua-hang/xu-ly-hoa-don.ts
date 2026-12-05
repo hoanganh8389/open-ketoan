@@ -9,7 +9,7 @@
  */
 import { sql } from 'kysely';
 import { z } from 'zod';
-import type { SupplierInvoice } from '@bizcity/mua-hang-domain';
+import { nameKey, unitKey, type SupplierInvoice } from '@bizcity/mua-hang-domain';
 import { writeTenantSection } from '@bizcity/platform/core/settings';
 import type { Db } from '../../db/client.js';
 import { Errors } from '../../core/errors.js';
@@ -186,7 +186,8 @@ export async function boSungChuKy(trx: Db, tenantId: string, inv: SupplierInvoic
 /* ------------------------------------------------------------------ phân loại */
 
 export type PhanLoai = 'hang' | 'dich_vu';
-const TU_DICH_VU = /\b(phí|cước|dịch vụ|thuê|tiền điện|tiền nước|điện năng|bảo hiểm|quảng cáo|vận chuyển|giao hàng|sửa chữa|bảo trì|bảo dưỡng|tư vấn|phần mềm|thuê bao|internet|viễn thông|lắp đặt|vệ sinh|phát chuyển|đào tạo|hoa hồng|kiểm định|xét nghiệm|in ấn)\b/iu;
+// [2026-12-04 06:43 PM Nguyễn Văn Thủy] MH22 — ranh giới từ theo chữ Unicode: mốc từ ASCII chỉ hiểu chữ ASCII nên "điện năng", "phí" không khớp (hoá đơn điện bị xếp mua hàng) (đóng góp)
+const TU_DICH_VU = /(?<![\p{L}\p{N}])(điện(?!\s*thoại)|phí|cước|dịch vụ|thuê|tiền điện|tiền nước|điện năng|bảo hiểm|quảng cáo|vận chuyển|giao hàng|sửa chữa|bảo trì|bảo dưỡng|tư vấn|phần mềm|thuê bao|internet|viễn thông|lắp đặt|vệ sinh|phát chuyển|đào tạo|hoa hồng|kiểm định|xét nghiệm|in ấn)(?![\p{L}\p{N}])/iu;
 
 /** Tự suy: có dòng nhận diện ra mặt hàng → mua hàng; mọi dòng chưa nhận diện mà tên mang chữ dịch vụ → dịch vụ. Người dùng đã chọn thì theo người dùng. */
 export function phanLoaiHoaDon(inv: Pick<SupplierInvoice, 'data' | 'lines'>, coPhieuNhap: boolean): { phanLoai: PhanLoai; tuChon: boolean } {
@@ -286,4 +287,32 @@ export async function luuTuyChon(trx: Db, tenantId: string, actor: string, input
   await writeTenantSection(trx, tenantId, 'purchaseInvoicePosting', input);
   await logEvents(tenantId, [{ event: 'invoice_posting_options_saved', docNo: '', user: actor, data: { truoc, sau: input } }]);
   return input;
+}
+
+/* ------------------------------------------------------------------ hàng NCC chưa ghép mã */
+
+// [2026-12-04 07:45 PM Nguyễn Văn Thủy] HD — dòng hoá đơn chưa nhận diện mã → mã tạm hàng NCC (0204, docs/nghiep-vu/39): nhập kho ngay, không tạo mặt hàng DM10 (đóng góp)
+/** Khoá hàng NCC: mã hàng NCC (có) hoặc tên chuẩn hoá, kèm ĐVT NCC. Cùng NCC + cùng khoá → cùng mã tạm. */
+export const khoaHangNcc = (l: { nccSku: string; nccName: string; nccUnit: string }) =>
+  `${l.nccSku.trim() ? `m:${l.nccSku.trim().toLowerCase()}` : `n:${nameKey(l.nccName)}`}|${unitKey(l.nccUnit)}`.slice(0, 150);
+
+/** Cấp / lấy mã tạm cho mọi dòng chưa có mã của hoá đơn. Trả về số dòng → mã tạm (dòng đã có mã thì không có trong kết quả). */
+export async function capMaTamHoaDon(trx: Db, tenantId: string, actor: string, id: string): Promise<Record<number, string>> {
+  const inv = await trx.selectFrom('supplier_invoices').select(['partner_code']).where('tenant_id', '=', tenantId).where('id', '=', id).executeTakeFirst();
+  if (!inv) throw Errors.notFound('hoá đơn NCC');
+  if (!inv.partner_code) throw Errors.validation('Hoá đơn chưa gắn nhà cung cấp — chọn NCC trước khi nhập kho hàng chưa ghép mã');
+  const lines = await trx.selectFrom('supplier_invoice_lines').select(['line_no', 'ncc_sku', 'ncc_name', 'ncc_unit', 'sku'])
+    .where('tenant_id', '=', tenantId).where('invoice_id', '=', id).orderBy('line_no').execute();
+  const out: Record<number, string> = {};
+  for (const l of lines) {
+    if (l.sku || !(l.ncc_sku.trim() || l.ncc_name.trim())) continue;
+    const key = khoaHangNcc({ nccSku: l.ncc_sku, nccName: l.ncc_name, nccUnit: l.ncc_unit });
+    // [2026-12-04 11:45 PM Nguyễn Văn Thủy] HD — hàng NCC đã duyệt ghép (0207) → hoá đơn tự nhận mã mình, không cấp lại mã tạm (đóng góp)
+    const daGhep = await trx.selectFrom('supplier_items').select('id').where('tenant_id', '=', tenantId).where('partner_code', '=', inv.partner_code)
+      .where('match_key', '=', key).where('status', '=', 'da_ghep').executeTakeFirst();
+    if (daGhep) continue;
+    const r = await sql<{ code: string }>`SELECT bizcity_supplier_item_ensure(${tenantId}::bigint, ${inv.partner_code}, ${key}, ${l.ncc_sku.trim()}, ${l.ncc_name.trim()}, ${l.ncc_unit.trim()}, ${actor}) AS code`.execute(trx);
+    out[l.line_no] = r.rows[0]!.code;
+  }
+  return out;
 }

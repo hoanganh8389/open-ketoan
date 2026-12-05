@@ -41,7 +41,8 @@ import { lienQuanHoaDon } from './lien-quan-hoa-don.js';
 import { bridgeStatus, heartbeatSchema, recordHeartbeat, whoami } from './cau-noi.js';
 import { chuanDanhSach, goiYMst, luuMstNhan, MAX_MST_NHAN, mstNhan } from './mst-nhan-hoa-don.js';
 import { logEvents } from './log.js';
-import { danhDauHoaDon, danhDauSchema, docTuyChon, luuTuyChon, tuyChonSchema } from './xu-ly-hoa-don.js';
+import { capMaTamHoaDon, danhDauHoaDon, danhDauSchema, docTuyChon, luuTuyChon, tuyChonSchema } from './xu-ly-hoa-don.js';
+import { danhSach as dsHangNcc, deNghi, deNghiSchema, duyet as duyetGhep, tuChoi, tuChoiSchema } from './ghep-ma.js';
 import { Errors } from '../../core/errors.js';
 import { docCauHinh, trangThaiKhoa } from './ai/cau-hinh.js';
 import { chuanBiTheoMst, docHoaDonAi, docHoaDonInput, ganTepHoaDon, ganTepInput, ghiHoaDonAi, ghiHoaDonAiInput, ghiTheoMst, ghiTheoMstInput } from './ai/hoa-don-ai.js';
@@ -58,6 +59,9 @@ export async function invoiceRoutes(app: FastifyInstance): Promise<void> {
   const read = requirePermission('documents:read');
   const write = requirePermission('documents:write');
 
+  // [2026-12-04 11:00 PM Nguyễn Văn Thủy] HD — hàng NCC chưa ghép / chờ duyệt / đã ghép + tồn còn dưới mã tạm (đóng góp)
+  r.get('/api/v1/purchase/provisional-items', { preHandler: read, schema: { tags, summary: 'Hàng NCC chưa ghép mã (mã tạm) — tồn, đề nghị ghép, đã ghép', querystring: z.object({ status: z.enum(['cho_ghep', 'cho_duyet', 'da_ghep']).optional() }) },
+    handler: async (req) => ok(await dsHangNcc(db, authOf(req).tenantId, req.query.status)) });
   r.get('/api/v1/purchase/invoices', { preHandler: read, schema: { tags, summary: 'Hoá đơn NCC + tình trạng đối soát', querystring: z.object({ partnerCode: z.string().optional(), from: day.optional(), to: day.optional(), status: z.enum(['active', 'cancelled']).optional() }) },
     handler: async (req) => { const a = authOf(req); const c = await invoiceCtx(a.tenantId, req.query.partnerCode); return ok(await listInvoices(db, a.tenantId, c.docs, c.policies, req.query)); } });
   // [2026-11-23 11:20 AM Nguyễn Văn Thủy] MH22 — cầu nối hoá đơn hỏi khoá thuộc công ty nào, MH22 đọc tình trạng cầu nối (đóng góp)
@@ -123,6 +127,41 @@ export const hoaDonRoutesWriteActions: AnyActionDef[] = [
     handler: async (ctx, input) => {
       const { id: _id, ...reqBody } = input;
       const trx = ctx.data.tx; const a = ctx.legacyAuth; await sameTx(trx, (trx) => cancelInvoice(trx, a.tenantId, a.actorName, input.id, reqBody.reason)); return { id: input.id }; },
+  }),
+  // [2026-12-04 11:00 PM Nguyễn Văn Thủy] HD — phiếu ghép mã hàng NCC: đề nghị → người khác duyệt (chuyển tồn mã tạm sang mã mình) / từ chối (docs/nghiep-vu/39 GĐ3, 0207–0208) (đóng góp)
+  defineAction({
+    id: 'mua-hang.provisional-item.propose', title: 'Đề nghị ghép hàng NCC chưa ghép vào mã mình', tags,
+    permission: 'documents:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    input: deNghiSchema.merge(idParamSchema), output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/provisional-items/:id/propose' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'item_mapping', objectId: (i) => String(i.id) },
+    handler: async (ctx, input) => { const { id, ...b } = input; const a = ctx.legacyAuth; return await sameTx(ctx.data.tx, (trx) => deNghi(trx, a.tenantId, a.actor, String(id), b)); },
+  }),
+  defineAction({
+    id: 'mua-hang.provisional-item.approve', title: 'Duyệt ghép mã hàng NCC: ghi đã học, chuyển tồn mã tạm sang mã mình', tags,
+    permission: 'documents:write', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
+    input: idParamSchema, output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/provisional-items/:id/approve' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'item_mapping', objectId: (i) => String(i.id) },
+    handler: async (ctx, input) => await sameTx(ctx.data.tx, (trx) => duyetGhep(trx, ctx.legacyAuth, String(input.id))),
+  }),
+  defineAction({
+    id: 'mua-hang.provisional-item.reject', title: 'Từ chối đề nghị ghép mã hàng NCC', tags,
+    permission: 'documents:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    input: tuChoiSchema.merge(idParamSchema), output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/provisional-items/:id/reject' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'item_mapping', objectId: (i) => String(i.id) },
+    handler: async (ctx, input) => { const { id, ...b } = input; const a = ctx.legacyAuth; return await sameTx(ctx.data.tx, (trx) => tuChoi(trx, a.tenantId, a.actor, String(id), b)); },
+  }),
+  // [2026-12-04 07:45 PM Nguyễn Văn Thủy] HD — cấp mã tạm hàng NCC cho dòng chưa ghép mã trước khi lập phiếu nhập (docs/nghiep-vu/39) (đóng góp)
+  defineAction({
+    id: 'mua-hang.invoice.provisional-items', title: 'Cấp mã tạm hàng NCC cho dòng hoá đơn chưa ghép mã', tags,
+    permission: 'documents:write', effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
+    input: idParamSchema, output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/invoices/:id/ma-tam' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'invoice', objectId: (i) => String(i.id) },
+    handler: async (ctx, input) => {
+      const trx = ctx.data.tx; const a = ctx.legacyAuth; return await sameTx(trx, (trx) => capMaTamHoaDon(trx, a.tenantId, a.actorName, String(input.id))); },
   }),
   // [2026-12-03 06:30 PM Nguyễn Văn Thủy] MH22 — đánh dấu đã hạch toán / phân loại; lưu tuỳ chọn lập chứng từ (đóng góp)
   defineAction({

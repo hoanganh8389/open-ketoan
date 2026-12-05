@@ -436,7 +436,7 @@ interface GroupRow extends StockFigures { key: string; label: string; skuCount: 
 interface GroupData { rows: GroupRow[]; uncosted: number; purchaseOnly: boolean }
 const STOCK_VIEWS: [string, string][] = [
   // [2026-11-03 04:30 PM Nguyễn Văn Thủy] NHOM — xem theo nhóm hàng cấp 1 / 2 / 3: cộng dồn cả nhánh con trên cây nhóm hàng
-  ['item', 'Mặt hàng (chi tiết)'], ['itemGroup1', 'Nhóm hàng cấp 1'], ['itemGroup2', 'Nhóm hàng cấp 2'], ['itemGroup3', 'Nhóm hàng cấp 3'], ['itemGroup', 'Nhóm hàng gắn trên mặt hàng'], ['itemType', 'Loại hàng'], ['brand', 'Nhãn hiệu'], ['industry', 'Ngành hàng'], ['postingGroup', 'Nhóm hạch toán (hàng thường, khuyến mại…)'],
+  ['item', 'Mặt hàng (chi tiết)'], ['itemGroup1', 'Nhóm hàng cấp 1'], ['itemGroup2', 'Nhóm hàng cấp 2'], ['itemGroup3', 'Nhóm hàng cấp 3'], ['itemGroup', 'Nhóm hàng gắn trên mặt hàng'], ['itemType', 'Loại hàng'], ['brand', 'Nhãn hiệu'], ['industry', 'Ngành hàng'], 
   ['branch', 'Chi nhánh'], ['supplier', 'Nhà cung cấp (mua hàng)'], ['supplierGroup', 'Nhóm nhà cung cấp (mua hàng)'],
 ];
 /** Dòng Tổng cộng: cộng cột, trừ phần chuyển kho nội bộ trong phạm vi xem (đã có ở cả kho đi lẫn kho đến). */
@@ -551,7 +551,8 @@ export function StockMovementPage() {
               exportName={`tong-hop-ton-kho-${f.from}-${f.to}`} exportTitle={`Tổng hợp tồn kho — ${kyText(f.from, f.to)}`}
               columns={[
                 { key: 'sku', header: 'Mã hàng', type: 'code', width: 120 },
-                { key: 'name', header: 'Tên hàng', width: 280 },
+                // [2026-12-05 12:20 AM Nguyễn Văn Thủy] HD — mã tạm hàng NCC (~): tên theo NCC + nhãn chưa ghép mã (docs/nghiep-vu/39 GĐ2) (đóng góp)
+                { key: 'name', header: 'Tên hàng', width: 280, render: (r) => (r.sku?.startsWith('~') ? <>{r.name} <span className="badge badge-warn" style={{ fontSize: 10 }} title="Mã tạm hàng NCC — ghép vào mã mình ở MH22 › Thiết lập › Hàng NCC chưa ghép mã">chưa ghép mã</span></> : r.name) },
                 { key: 'unit', header: 'ĐVT', width: 70 },
                 ...(figureCols(true, false) as Column<ItemRow>[]),
                 // [2026-11-03 09:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-025 — W1: nút Truy vết → Hành trình mặt hàng đúng mã, đúng khoảng ngày của báo cáo

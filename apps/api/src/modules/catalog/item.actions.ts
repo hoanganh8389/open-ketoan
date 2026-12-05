@@ -122,7 +122,7 @@ const retireCode = defineAction({
 
 const classify = defineAction({
   id: 'core.item.classify', title: 'Đổi phân loại hạch toán', tags,
-  description: 'Đổi nhóm hạch toán, thuế bán ra, thuế mua vào từ hôm nay. Chứng từ trước ngày đổi vẫn theo phân loại cũ.',
+  description: 'Đổi thuế bán ra, thuế mua vào từ hôm nay. Chứng từ trước ngày đổi vẫn theo phân loại cũ. (postingGroupCode: không còn dùng từ 04/12/2026, bỏ qua.)',
   permission: 'catalog:write', effect: 'write', idempotency: 'natural', sideEffects: ['masterdata'], dryRun: true,
   input: z.object({ ...refShape, postingGroupCode: z.string().trim().max(32).optional(), taxOutCode: z.string().trim().max(16).optional(), taxInCode: z.string().trim().max(16).optional(), reason }),
   output: z.object({ itemId: z.string(), sku: z.string() }),
@@ -131,17 +131,14 @@ const classify = defineAction({
   handler: async (ctx, i) => {
     const tx = ctx.data.tx;
     const tenantId = ctx.tenant.id;
-    if (!i.postingGroupCode && !i.taxOutCode && !i.taxInCode) throw Errors.validation('Cần ít nhất một phân loại để đổi');
+    // [2026-12-04 11:40 AM Nguyễn Văn Thủy] DM10 — bỏ nhóm hạch toán: cột / trường cũ nhận nhưng bỏ qua, không kiểm, không ghi (đóng góp)
+    if (!i.taxOutCode && !i.taxInCode) throw Errors.validation('Cần ít nhất một loại thuế để đổi');
     const cur = await resolveRef(tx, tenantId, i, 'Mặt hàng');
-    if (i.postingGroupCode && !await tx.selectFrom('product_posting_groups').select('code').where('tenant_id', '=', tenantId).where('code', '=', i.postingGroupCode).executeTakeFirst()) {
-      throw Errors.validation(`Nhóm hạch toán chưa có: ${i.postingGroupCode}`);
-    }
     for (const t of [i.taxOutCode, i.taxInCode]) {
       if (t && !await tx.selectFrom('tax_codes').select('code').where('tenant_id', '=', tenantId).where('code', '=', t).executeTakeFirst()) throw Errors.validation(`Loại thuế chưa có: ${t}`);
     }
     await setSession(tx, ctx.legacyAuth.actor, i.reason);
     await tx.updateTable('products').set({
-      ...(i.postingGroupCode ? { posting_group_code: i.postingGroupCode } : {}),
       ...(i.taxOutCode ? { tax_out_code: i.taxOutCode } : {}),
       ...(i.taxInCode ? { tax_in_code: i.taxInCode } : {}),
       updated_at: new Date(),
