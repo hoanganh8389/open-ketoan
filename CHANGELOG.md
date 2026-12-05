@@ -19,6 +19,14 @@ Mỗi bản ghi đủ sáu mục:
 - **Còn lại:** lõi open-silk xoá bí danh `ctx.ledger` ở 0.8.0-beta.4. Chú thích / tài liệu nhắc `ctx.ledger` ở README, AGENTS của module và `docs/` sẽ đổi ở lượt tài liệu riêng.
 - **Thay đổi định khoản:** — · **Nâng cấp cần làm:** `npm ci` · **Bảo mật:** —
 
+### Dọn lỗi đã biết của v0.2.0 (DON-LOI-804, #804 / #924) <!-- [2026-12-05 10:35 PM Johnny Chu - Chu Hoàng Anh] DON-LOI-804 — mục CHANGELOG -->
+
+- **Sửa:** migration `0211_supplier_items_rls.sql` — bảng `supplier_items` (0204) có `tenant_id` nhưng thiếu RLS ⇒ chẩn đoán `TENANT_ISOLATION` đỏ, `/health/ready` NOT_READY; nay bật + ép RLS, chính sách `tenant_isolation`, quyền cho `ketoan_app` (#924).
+- **Sửa:** manifest `mua-hang` khai đúng action: bỏ `mua-hang.invoice.scan` (chưa từng có action), thêm 11 action đã đăng ký (ghép mã hàng NCC, tuỳ chọn lập chứng từ, đọc hoá đơn bằng AI).
+- **Sửa (phân quyền):** màn HT21 Cấu hình AI `khongKeoTheo` — quyền `mua-hang:ai-cau-hinh` (đặt khoá API, rủi ro cao) không còn kéo theo từ `documents:write` ⇒ khoá API phạm vi `documents:write` không có quyền đổi cấu hình AI. Ba quyền AI chỉ theo vai trò ở manifest. `bizcity.authz.json` sinh lại (thêm các quyền module đã đăng ký từ trước).
+- **Đổi (test lệch thiết kế, đổi có chủ đích):** `costing` (báo cáo nhập xuất tồn bỏ trùng chuyển kho nội bộ — NT-KHO-005), `nt-bh-035` (CTKM mua 2 tặng 1 tự áp thêm dòng quà), `phu-luc-hop-dong` (mô tả hợp đồng sau duyệt cũng chỉ sửa qua phụ lục — GĐ4), `sinh-ma-hang` (mã biến thể mới chỉ thêm chữ ở cuối — NT-DM-018), `san-pham-con` (mã đã dạy nhưng tên hoá đơn khác xa tên mặt hàng cần xác nhận, trừ mã đã xác nhận — MH22).
+- **Thay đổi định khoản:** — · **Nâng cấp cần làm:** chạy migration · **Bảo mật:** vá quyền rủi ro cao kéo theo qua khoá API (ở trên).
+
 ### Lõi open-silk 0.8.0-beta.3 — đợt A xoá xong ở lõi (LOI-0.8) <!-- [2026-12-05 10:05 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — mục CHANGELOG -->
 
 - **Đổi:** gói lõi trỏ Release open-silk [v0.8.0-beta.3](https://github.com/hoanganh8389/open-silk/releases/tag/v0.8.0-beta.3) (pre-release): lõi đã xoá khu `ketoan-legacy`, 5 tệp trỏ đường cũ, gói `@bizcity/accounting-contracts` — open-ketoan dùng bản riêng (`@ketoan/legacy`, `@ketoan/contracts`, `@ketoan/ledger-port`), không đổi mã ứng dụng.

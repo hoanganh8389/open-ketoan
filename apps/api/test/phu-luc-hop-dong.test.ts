@@ -31,13 +31,16 @@ const hd = async () => (await call(ctx, 'GET', '/api/v1/purchase/contracts/detai
 const pl = (over: Record<string, unknown> = {}) => ({ contractCode: 'HD-PL-01', kind: 'thoi-han', effectiveDate: '2026-12-01', reason: 'Gia hạn theo thoả thuận', changes: [{ field: 'endDate', value: '2027-06-30' }, { field: 'paymentTermDays', value: 45 }], ...over });
 
 describe('Phụ lục hợp đồng', () => {
-  it('hợp đồng đã duyệt: sửa thẳng hiệu lực / hạn thanh toán bị chặn, nhắc dùng Phụ lục; ghi chú vẫn sửa được', async () => {
+  // [2026-12-05 10:26 PM Johnny Chu - Chu Hoàng Anh] DON-LOI-804 — #804: ed6f2e9 (GĐ4): tên, mô tả (note) và điều khoản bổ sung sau duyệt cũng chỉ qua phụ lục ⇒ sửa mô tả bị chặn như hiệu lực / hạn thanh toán
+  it('hợp đồng đã duyệt: sửa thẳng hiệu lực / hạn thanh toán / mô tả bị chặn, nhắc dùng Phụ lục', async () => {
     const c = await hd();
     const r = await call(ctx, 'PUT', '/api/v1/purchase/contracts', { code: 'HD-PL-01', contract: { partnerCode: 'NCC-PL', status: 'active', startDate: '2026-01-01', endDate: '2027-03-31', value: c.value, penaltyPct: 5, paymentTermDays: 30 } });
     expect(r.status).toBe(409);
     expect(JSON.stringify(r.body)).toContain('Phụ lục');
     const g = await call(ctx, 'PUT', '/api/v1/purchase/contracts', { code: 'HD-PL-01', contract: { partnerCode: 'NCC-PL', status: 'active', startDate: '2026-01-01', endDate: '2026-12-31', value: c.value, penaltyPct: 5, paymentTermDays: 30, note: 'ghi chú mới' } });
-    expect(g.status, JSON.stringify(g.body)).toBeLessThan(300);
+    expect(g.status, JSON.stringify(g.body)).toBe(409);
+    expect(JSON.stringify(g.body)).toContain('Mô tả hợp đồng');
+    expect(JSON.stringify(g.body)).toContain('Phụ lục');
   });
 
   it('lập phụ lục → gửi → duyệt: áp vào hợp đồng; sổ chứng từ có contract.appendix liên kết adjusts', async () => {
