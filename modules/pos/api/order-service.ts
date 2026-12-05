@@ -43,6 +43,7 @@ import { checkLimits } from './promo-limits.js';
 import { giftEntitlementsOf, type CtlLine } from './domain/promo-control.js';
 import type { AlertCandidate } from './domain/promo-alerts.js';
 import { receiveAlerts, recordAlerts } from './promo-alerts.js';
+import { LEDGER } from '@ketoan/ledger-port';
 
 export const EINVOICE_NONE = { required: false, lines: [] as unknown[], warnings: [] as string[] };
 
@@ -348,7 +349,7 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
 
   const { computed, work, branch, code, loyalty, stockShort, priceOffline, quotaShort, limitShort, issuedVouchers, warehouses, saleSource, channelShort, offlineReasons } = prepared;
   const doc = toSaleDocument(computed, { draft: work, branchCode: branch.code, code, ...(warehouses ? { warehouses } : {}) });
-  const submitted = await ctx.ledger.submit(doc);
+  const submitted = await ctx.port(LEDGER).submit(doc);
   const order = toOrderSnapshot(computed, { draft: work, code, branch, createdAt: new Date().toISOString(), ...(loyalty?.snapshot ? { loyalty: loyalty.snapshot } : {}), ...(loyalty?.input.voucher ? { usedVouchers: [loyalty.input.voucher.code] } : {}), issuedVouchers, ...(warehouses ? { warehouses } : {}), saleSource });
   if (stockShort.length) Object.assign(order, { stockShortOffline: stockShort });
   if (priceOffline.length) Object.assign(order, { priceChangedOffline: priceOffline });

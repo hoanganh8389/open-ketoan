@@ -1,6 +1,6 @@
 /**
  * manual_journal — phiếu kế toán module lập (PHASE-011 3.15, ADR-0015 Q1, đặc tả 50-DAC-TA-MANUAL-JOURNAL phương án A):
- * module nộp bằng ctx.ledger.submit, dòng chỉ mang lý do loại "journal" + số tiền; Kernel định khoản Nợ / Có theo lý do.
+ * module nộp bằng ctx.port(LEDGER).submit, dòng chỉ mang lý do loại "journal" + số tiền; Kernel định khoản Nợ / Có theo lý do.
  * Bộ tình huống §3.6 của đặc tả (1–7) + cấu hình lý do journal + chế độ chờ duyệt mặc định (K3).
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -10,6 +10,7 @@ import type { AuthContext } from '../src/core/auth.js';
 import { runAction } from '../src/core/actions.js';
 import { db } from '../src/db/client.js';
 import { call, setupTenant, type TestCtx } from './helpers.js';
+import { LEDGER } from '@ketoan/ledger-port';
 
 let ctx: TestCtx;
 let tenantId = '';
@@ -76,7 +77,7 @@ describe('Cấu hình lý do journal', () => {
   });
 });
 
-describe('manual_journal qua ctx.ledger.submit (bộ tình huống §3.6)', () => {
+describe('manual_journal qua ctx.port(LEDGER).submit (bộ tình huống §3.6)', () => {
   it('1. một dòng phân bổ trả trước → Nợ 64271 / Có 24218 đúng số, nguồn = module', async () => {
     const r = await run(submitJournal, { doc: journalDoc('PB-01', [{ lineKey: 'l1', reasonCode: 'PB-TT', amount: 1_500_000, description: 'Phần mềm kế toán 12 tháng' }]) });
     expect(r.data).toMatchObject({ status: 'posted' });
