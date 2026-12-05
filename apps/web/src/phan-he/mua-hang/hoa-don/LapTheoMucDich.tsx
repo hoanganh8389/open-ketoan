@@ -152,12 +152,16 @@ export function LapTheoMucDich({ id, onClose, onSaved, onSua }: { id: string; on
         {loi && <ErrorBox error={loi} />}
         {d?.lanTruoc && <div className="muted" title="Chứng từ chi phí lập từ hoá đơn lần trước của NCC này: lần này điền sẵn theo đó, sửa được">Lần trước: {d.lanTruoc.docNo} · Nợ {d.lanTruoc.debitAccount}{d.lanTruoc.costItem ? ` · khoản mục ${d.lanTruoc.costItem}` : ''}{d.lanTruoc.department ? ` · ${d.lanTruoc.department}` : ''}</div>}
         {lon && <div className="muted">Có dòng từ {fmt(NGUONG_TSCD)} trở lên: thường là tài sản cố định.</div>}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          {dsMd.map((x) => (
-            <button key={x.code} type="button" className={`btn ${x.code === goiY ? 'btn-primary' : ''}`} style={{ justifyContent: 'flex-start' }} autoFocus={x.code === goiY} disabled={dang}
-              title={dang ? 'Đang mở…' : `Mở ${x.toStock ? 'phiếu nhập mua' : x.followUp && LOAI_THE[x.followUp] ? 'thẻ, ghi tăng theo hoá đơn' : 'chứng từ'} điền sẵn từ hoá đơn`} onClick={() => void chon(x)}>{x.name}</button>
-          ))}
-        </div>
+        {/* [2026-12-05 04:30 PM Nguyễn Văn Thủy] HD — chia nhóm như ô Mục đích mua của phiếu nhập: Nhập kho / Không qua kho; người dùng bấm chọn, nút tô đậm chỉ là gợi ý (đóng góp) */}
+        {([['Nhập kho', dsMd.filter((x) => x.toStock)], ['Không qua kho', dsMd.filter((x) => !x.toStock)]] as const).filter(([, ds]) => ds.length).map(([nhan, ds]) => (
+          <div key={nhan} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div className="muted" style={{ fontSize: 12 }}>{nhan}</div>
+            {ds.map((x) => (
+              <button key={x.code} type="button" className={`btn ${x.code === goiY ? 'btn-primary' : ''}`} style={{ justifyContent: 'flex-start' }} autoFocus={x.code === goiY} disabled={dang}
+                title={dang ? 'Đang mở…' : `Mở ${x.toStock ? 'phiếu nhập mua' : x.followUp && LOAI_THE[x.followUp] ? 'thẻ, ghi tăng theo hoá đơn' : 'chứng từ'} điền sẵn từ hoá đơn`} onClick={() => void chon(x)}>{x.name}</button>
+            ))}
+          </div>
+        ))}
         {chuaMa > 0 && <div className="muted">{chuaMa} dòng chưa ghép mã — nhập kho theo hàng NCC.
           <button type="button" className="btn btn-sm" style={{ marginLeft: 8 }} onClick={() => onSua(id)}>Ghép mã</button></div>}
       </div>
