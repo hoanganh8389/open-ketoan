@@ -866,6 +866,8 @@ export interface StockPurposesTable {
   require_item: Generated<boolean>;
   /** Dòng mua phải chọn khoản mục chi phí (0201). */
   require_cost: Generated<boolean>;
+  /** Mua vào nhập kho: đầu TK kho hợp lệ 156 / 152 / 153 — phân kho phải thuộc nhóm (0210). */
+  stock_account_group: string | null;
 }
 
 

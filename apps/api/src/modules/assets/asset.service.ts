@@ -280,7 +280,7 @@ export const assetService = {
   },
 
   /* ---------------- Thẻ tài sản ---------------- */
-  async list(auth: AuthContext, q: { kind?: AssetKind; search?: string; code?: string }) {
+  async list(auth: AuthContext, q: { kind?: AssetKind; search?: string; code?: string; sku?: string }) {
     const res = await sql<AssetListRow>`
       SELECT a.id, a.code, a.name, a.kind, c.code AS category_code, c.name AS category_name, b.code AS branch_code, b.name AS branch_name,
              a.unit, a.quantity, a.acquired_date::text, a.start_date::text, a.original_cost, a.depreciable_amount, a.useful_life_months, a.monthly_amount, a.tax_monthly_amount,
@@ -297,6 +297,7 @@ export const assetService = {
        WHERE a.tenant_id = ${auth.tenantId}
          ${q.kind ? sql`AND a.kind = ${q.kind}` : sql``}
          ${q.code ? sql`AND a.code = ${q.code}` : sql``}
+         ${q.sku ? sql`AND a.sku = ${q.sku}` : sql``}
          ${q.search ? sql`AND (a.code ILIKE ${'%' + q.search + '%'} OR a.name ILIKE ${'%' + q.search + '%'})` : sql``}
        ORDER BY a.kind, a.code`.execute(db);
     const ids = res.rows.map((r) => r.id);

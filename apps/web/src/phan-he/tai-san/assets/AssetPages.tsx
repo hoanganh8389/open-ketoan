@@ -10,7 +10,7 @@
  */
 import { shrinkImage } from '../../../features/system/TenantPage';
 import { PlanDialog, PostingDialog } from './AssetPosting';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, Plus, Trash2, Upload } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
@@ -86,6 +86,9 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
   const [showDisposed, setShowDisposed] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const q = useAssets(kind);
+  // [2026-12-05 11:40 AM Nguyễn Văn Thủy] HD — ?the=<mã thẻ> (từ ACC95 Hành trình mặt hàng, khối "Đang dùng"): mở thẳng thẻ đó (đóng góp)
+  const [moThe, setMoThe] = useState(() => new URLSearchParams(window.location.search).get('the'));
+  useEffect(() => { if (!moThe || !q.data) return; const r = q.data.find((x) => x.code === moThe); if (r) setEditing(r); setMoThe(null); }, [moThe, q.data]);
   const rows = (q.data ?? []).filter((r) => !decrease || (showDisposed ? r.status === 'disposed' : r.status !== 'disposed'));
   const picked = rows.filter((r) => selected.has(r.code));
   return (
