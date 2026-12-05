@@ -12,6 +12,13 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+### Module dùng cổng sổ `ctx.port(LEDGER)` — đợt B bước 2 (LOI-0.8) <!-- [2026-12-06 01:13 AM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — mục CHANGELOG -->
+
+- **Đổi:** `pos`, `phieu-ban`, `xuat-dieu-chinh` gọi sổ qua `ctx.port(LEDGER).submit / query / cancel / get` (gói `@ketoan/ledger-port`) thay cho `ctx.ledger.*` — 35 lời gọi ở 15 tệp, cộng 4 test. Hành vi không đổi (cổng của app dùng đúng các hàm Kernel và luật cũ: chỉ action ghi nộp / huỷ, docKey tiền tố module). `package.json` ba module khai `@ketoan/ledger-port`.
+- **Đổi (công cụ):** `bizcity module accounting-check` nhận cả `ctx.port(LEDGER).submit` và `ctx.ledger.submit` (trước: module dùng cổng mới bị coi là không gửi chứng từ ⇒ N/A, bỏ qua kiểm docType / giá vốn). Khuôn module `templates/starter-module` hướng dẫn dạng cổng.
+- **Còn lại:** lõi open-silk xoá bí danh `ctx.ledger` ở 0.8.0-beta.4. Chú thích / tài liệu nhắc `ctx.ledger` ở README, AGENTS của module và `docs/` sẽ đổi ở lượt tài liệu riêng.
+- **Thay đổi định khoản:** — · **Nâng cấp cần làm:** `npm ci` · **Bảo mật:** —
+
 ### Dọn lỗi đã biết của v0.2.0 (DON-LOI-804, #804 / #924) <!-- [2026-12-05 10:35 PM Johnny Chu - Chu Hoàng Anh] DON-LOI-804 — mục CHANGELOG -->
 
 - **Sửa:** migration `0211_supplier_items_rls.sql` — bảng `supplier_items` (0204) có `tenant_id` nhưng thiếu RLS ⇒ chẩn đoán `TENANT_ISOLATION` đỏ, `/health/ready` NOT_READY; nay bật + ép RLS, chính sách `tenant_isolation`, quyền cho `ketoan_app` (#924).

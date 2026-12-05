@@ -2,7 +2,7 @@
  * POST /api/v1/m/pos/orders — nhận đơn bán tại quầy (kế hoạch module POS đợt W1, phiếu NT-BH-004).
  *
  * Một giao dịch (runtime bọc cả handler): kiểm + tính lại tiền theo danh mục kế toán → cấp mã phiếu → nộp chứng từ `sale`
- * (ctx.ledger.submit) → lưu đơn + dòng đơn ở mod_pos. Lỗi ở bước nào (kể cả định khoản) thì không bước nào được ghi.
+ * (ctx.port(LEDGER).submit) → lưu đơn + dòng đơn ở mod_pos. Lỗi ở bước nào (kể cả định khoản) thì không bước nào được ghi.
  * Gửi lại cùng id đơn, cùng nội dung → trả đơn cũ; cùng id mà khác nội dung → CONFLICT (không trả nhầm đơn cũ).
  * Thân xử lý dùng chung với đơn mới của đổi hàng: ../order-service.ts.
  */

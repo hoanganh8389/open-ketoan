@@ -1,7 +1,7 @@
 /**
  * @bizcity/module-sdk v0.1 + đường ghi sổ của plugin (ADR-0011 D5, D6; PHASES 3.1, 3.6, 3.14):
  *   - core.document.submit: nộp chứng từ qua runtime action — Idempotency-Key, biên nhận, dry-run, lỗi không lưu chứng từ;
- *   - module viết CHỈ bằng @bizcity/module-sdk (như plugin thật) nộp chứng từ bằng ctx.ledger.submit: docKey phải mang tiền tố
+ *   - module viết CHỈ bằng @bizcity/module-sdk (như plugin thật) nộp chứng từ bằng ctx.port(LEDGER).submit: docKey phải mang tiền tố
  *     module, dữ liệu module và sổ cùng commit / cùng huỷ, action đọc không nộp được;
  *   - ctx.settings.get: chỉ khoá module sở hữu, khoá lạ là lỗi;
  *   - defineModule bắt khai báo lệch manifest.
@@ -12,6 +12,7 @@ import type { AuthContext } from '../src/core/auth.js';
 import { runAction } from '../src/core/actions.js';
 import { db } from '../src/db/client.js';
 import { saleDoc, setupTenant, type TestCtx } from './helpers.js';
+import { LEDGER } from '@ketoan/ledger-port';
 
 let ctx: TestCtx;
 let tenantId = '';
@@ -99,7 +100,7 @@ describe('core.document.submit (HTTP, runtime action)', () => {
   });
 });
 
-describe('Module viết bằng @bizcity/module-sdk: ctx.ledger.submit', () => {
+describe('Module viết bằng @bizcity/module-sdk: ctx.port(LEDGER).submit', () => {
   it('defineModule nhận khai báo khớp manifest; bắt action sai tiền tố / chưa khai, subscriber sai module', () => {
     expect(defineModule({ manifest, actions: [recordSale, peek] }).actions).toHaveLength(2);
     expect(() => defineModule({ manifest, actions: [readSettings] })).toThrow(/phải bắt đầu "pos-demo\."[\s\S]*chưa khai trong manifest\.actions/);

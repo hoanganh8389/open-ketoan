@@ -1,10 +1,10 @@
 /**
- * Registry quyền theo module (PHASES 3.3, năng lực permissions.module) + ctx.ledger.cancel / get (PHASES 3.1):
+ * Registry quyền theo module (PHASES 3.3, năng lực permissions.module) + ctx.port(LEDGER).cancel / get (PHASES 3.1):
  *   - quyền module phải dạng `<key>:<việc>`, không trùng quyền Core / module khác;
  *   - vai trò nhận quyền module theo `roles`; chủ đơn vị nhận mọi quyền module; người xem không;
  *   - quyền risk high: người dùng làm được, trợ lý AI (call.via) bị FORBIDDEN;
  *   - GET /api/v1/system/permissions nhóm quyền theo module;
- *   - ctx.ledger.get / cancel chỉ trên chứng từ của chính module; cancel chỉ trong action ghi.
+ *   - ctx.port(LEDGER).get / cancel chỉ trên chứng từ của chính module; cancel chỉ trong action ghi.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { defineAction, z, type AnyActionDef } from '@bizcity/module-sdk';
@@ -14,6 +14,7 @@ import type { AuthContext } from '../src/core/auth.js';
 import { runAction } from '../src/core/actions.js';
 import { db } from '../src/db/client.js';
 import { saleDoc, setupTenant, type TestCtx } from './helpers.js';
+import { LEDGER } from '@ketoan/ledger-port';
 
 registerModulePermissions('thu-quyen', [
   { key: 'thu-quyen:duyet', label: 'Duyệt phiếu thử', roles: ['accountant', 'chief_accountant'], risk: 'low' },
@@ -104,7 +105,7 @@ describe('Registry quyền theo module', () => {
   });
 });
 
-describe('ctx.ledger.get / cancel (3.1)', () => {
+describe('ctx.port(LEDGER).get / cancel (3.1)', () => {
   it('nộp → get thấy posted → cancel → huỷ (hoặc chờ huỷ) chứng từ của chính module', async () => {
     const r = await run(nopVaHuy, { no: 'Q1' }, auth(['documents:write']));
     expect(r.data.before).toBe('posted');
