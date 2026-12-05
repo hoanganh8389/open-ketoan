@@ -43,7 +43,7 @@ Không phép thử nào đỏ vì bất biến sổ (kiểm `assertLedgerInvaria
 | 2 | Phạm vi khoá API `documents:write` mang **225 quyền, trong đó có `mua-hang:ai-cau-hinh`** (risk `high`: "Sửa cấu hình AI, đặt khoá API, mẫu học") | tính bằng `scopePermissions(['documents:write'])` sau `buildApp()`; `catalog:write` (2 quyền) và `reports:read` (6) không có quyền high | vi phạm điều test "khoá API không mang quyền rủi ro cao" (R-USER-13): một khoá tích hợp có thể sửa cấu hình AI / đặt khoá API của đơn vị. Nguồn kéo theo: `withImplied` của lõi mở rộng phạm vi; chưa tìm ra quy tắc kéo cụ thể |
 | 3 | `bizcity.authz.json` đã lỗi thời so với sổ quyền đang chạy | test "khớp sổ đăng ký đang chạy": tệp thiếu nhiều quyền (`catalog:*`, `de-nghi-dieu-chuyen:*`, `mua-hang:ai-*`…) | lệch tệp khai báo, không phải lỗ hổng. Sửa bằng `UPDATE_AUTHZ=1` **sau khi** quyết #2, nếu không tệp sẽ ghi luôn quyền high vào khoá API |
 
-Điểm 1 và 2 ngoài phạm vi UAR-05B nên không sửa ở đây: sửa #1 là một migration mới (R-DCL, cần giữ chỗ và số migration), sửa #2 là đổi quyền kéo theo. Cả hai chặn G0 theo Q045-7; cần chữ chốt của người giữ phân hệ mua-hang (@Thuy2k) và người giữ phân quyền trước khi B4 dùng `main` làm mốc.
+Điểm 1 và 2 ngoài phạm vi UAR-05B nên không sửa ở đây: sửa #1 là một migration mới (R-DCL, cần giữ chỗ và số migration), sửa #2 là đổi quyền kéo theo. Cả hai chặn G0 theo Q045-7; chủ dự án giao cả hai cho @Thuy2k (2026-12-05); B4 dùng `main` làm mốc sau khi hai việc này xong.
 
 **10 phép thử đỏ ghi nợ** (không chặn G0 theo Q045-7): costing, enterprise-layer, module-manifests, nt-bh-035, phu-luc-hop-dong, san-pham-con (2), sinh-ma-hang; chưa đọc nguyên nhân từng ca.
 

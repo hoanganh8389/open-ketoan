@@ -50,5 +50,6 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 ## Nhật ký
 
 - 2026-12-05: mở phase (S045-1), #926 đã merge. Chủ giao lane R. B1a, đợt B bước 1 đã vào `dev` từ trước.
+- 2026-12-05: chủ dự án giao hai lỗi chặn G0 (RLS `supplier_items`, khoá API `documents:write` mang quyền high) cho @Thuy2k; lane R không sửa (ngoài phạm vi UAR-05B). G0 chờ hai việc này + fixture số dư.
 - 2026-12-05: chủ dự án đồng ý theo đề xuất cả Q045-1…7 (Q045-7: 3 ca bảo mật / chẩn đoán chặn G0 tới khi có nguyên nhân; 10 ca còn lại ghi nợ). Lưu ý: Q045-1, Q045-4, Q045-6 còn việc làm thật (đổi tên gói; bản sao DB; cửa sổ chuyển đổi) — đồng ý hướng, chưa phải đã làm.
 - 2026-12-05 (B0): đo trên `dev` `db6b5218`. Build ✅. Typecheck 1 lỗi có sẵn (test NT-BH-093). Test xong: 13 phép thử đỏ ở 11 tệp / 3.445, y hệt trên main 0.7.8 (không do #915). Bề mặt: 996 route + 606 action. Phát hiện: `suaSoDuDauKyCu` ghi sổ mỗi lần khởi động (BOUNDARY-INVENTORY §4). Cổng G0 chưa đạt (còn test đầy đủ, fixture số dư).
