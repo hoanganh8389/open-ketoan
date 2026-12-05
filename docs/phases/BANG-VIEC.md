@@ -5,14 +5,14 @@
 
 | Cột | Số việc |
 |---|---|
-| Đang làm | 4 |
+| Đang làm | 5 |
 | Chờ merge | 0 |
 | Bị chặn | 35 |
 | Chưa ai nhận | 208 |
 | Chờ đủ tín hiệu | 83 |
 | Hoãn | 3 |
 | Xong | 375 |
-| **Tổng** | **708** |
+| **Tổng** | **709** |
 
 ## Theo phân hệ (R-FLOW-10)
 
@@ -24,12 +24,12 @@
 | ban-hang | 64 | 6 | 1 | 40 | 111 |
 | quy | 0 | 0 | 0 | 1 | 1 |
 | chung-tu | 73 | 5 | 1 | 29 | 108 |
-| tong-hop | 36 | 9 | 3 | 35 | 83 |
+| tong-hop | 36 | 9 | 4 | 35 | 84 |
 | thue | 14 | 2 | 1 | 11 | 28 |
-| he-thong | 184 | 32 | 3 | 68 | 287 |
+| he-thong | 184 | 32 | 4 | 68 | 288 |
 | *(chưa gắn phân hệ)* | 13 | 2 | 0 | 1 | 16 |
 
-## Đang làm (4)
+## Đang làm (5)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -37,6 +37,7 @@
 | [S040-30](PHASE-040-DOCUMENT-CONTINUITY-TIEN-DO-TRU-COT/40-MASTER-CHECKLIST.md#L39) | PHASE-040 | chung-tu · mua-hang · ban-hang · he-thong | B14 — nợ chuẩn: đo chỗ nợ baseline.json được trả theo PR (theo check, phần mã, người; sửa bộ kiểm = đổi thước… | P1 | hoanganh8389 (phiên Claude, PHASE-040) · `feat/phase-040-b14-no-chuan` |
 | [S045-4](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L13) | PHASE-045 | he-thong · tong-hop | B0: api-surface.json (route, action, MCP, quyền, sự kiện, job) và accounting-baseline.json (số dư theo tenant… | P0 | @Thuy2k (Nguyễn Văn Thủy) — chờ xác nhận (Q045-2) · `docs/phase-045-s045-4-fixture` |
 | [S045-11](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L20) | PHASE-045 | he-thong · tong-hop | B3: entrypoint UAR thử song song, khối runner trong bizcity.app.json, bizcity.lock.json sinh ra; runtime cũ v… | P0 | Johnny Chu - Chu Hoàng Anh (lane R open-silk) · `feat/phase-045-b3a-assemble` |
+| [S045-16](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L25) | PHASE-045 | he-thong · tong-hop | B1/B3: móc migration của open-ketoan nhận cả nhãn nguồn platform (đường cũ) lẫn core (createServer): runLast … | P0 | hoanganh8389 (phiên Claude, UAR-05B) · `feat/phase-045-s045-16-hook-nhan-nguon` |
 
 ## Chờ merge (0)
 
