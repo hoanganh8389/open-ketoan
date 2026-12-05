@@ -1,0 +1,114 @@
+{
+ "schema": "phase-045-baseline@1",
+ "measured_on": "2026-12-05",
+ "status": "PARTIAL — test đầy đủ còn chạy, xem test-baseline.md",
+ "repos": {
+  "open_ketoan": {
+   "main": "0968c3c277fabee795916af25326b82fb528c473",
+   "dev": "db6b5218abe98b282c5715e655a40262889282e6",
+   "measured": "dev",
+   "note": "SHA là commit, không phải tree SHA. main còn lõi 0.7.8; dev lõi 0.8.0-beta.2"
+  },
+  "open_silk": {
+   "main": "8645641",
+   "released_tags": [
+    "v0.8.0-beta.1",
+    "v0.8.0-beta.2",
+    "v0.8.0-beta.3"
+   ],
+   "consumed_by_dev": "v0.8.0-beta.2",
+   "server_package_on_main": "0.8.0-beta.3 (chưa phát hành chính thức, chưa app nào dùng)"
+  }
+ },
+ "core_dependency": {
+  "platform": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.2/bizcity-platform-0.8.0-beta.2.tgz",
+  "module_sdk": "0.8.0-beta.2 (cùng release)",
+  "installed_platform_version": "0.8.0-beta.2",
+  "zod": "4.6.7",
+  "kysely": "0.28.20",
+  "integrity_in_lockfile": "chưa đối chiếu ở B0 (việc S045-8)"
+ },
+ "toolchain": {
+  "node": "v24.15.0",
+  "npm": "11.12.1",
+  "engines_in_package_json": ">=22.12",
+  "note": "máy đo chạy Node 24, chưa đo trên Node 22",
+  "lockfile_sha256_16": "5b059b8b75d05c0a",
+  "packages_installed": 494,
+  "install": "npm ci, exit 0"
+ },
+ "build": {
+  "command": "npm run build",
+  "exit": 0,
+  "web": "vite built in 46s"
+ },
+ "typecheck": {
+  "command": "npm run typecheck (mọi workspace)",
+  "exit": 2,
+  "errors": 1,
+  "detail": "apps/api/test/nt-bh-093-ton-kho-chua-phan-kho.test.ts(106,24): TS2345 \"PUT\" không gán được cho \"GET\" | \"POST\"",
+  "classification": "có sẵn trên dev, tệp của NT-BH-093; chưa xác định có trên main hay không"
+ },
+ "database": {
+  "engine": "postgres:16-alpine (container riêng okt-b0-pg, 127.0.0.1:55446, tmpfs)",
+  "db_test": "ketoan_test (vitest)",
+  "db_surface": "ketoan_surface_test (chỉ in route)",
+  "migrated_empty": {
+   "tables": 144,
+   "tables_with_rls": 136,
+   "columns": 2118,
+   "columns_fingerprint_md5": "b69a6cf41887efe2f681082d78767840",
+   "migrations": {
+    "app": 207,
+    "platform": 6,
+    "total": 213,
+    "first_app": "0001_goc_nen_tang.sql",
+    "last_app": "0210_muc_dich_nhom_tk_kho.sql",
+    "last_platform": "0012_platform_giao_ban_cai_khac.sql"
+   },
+   "module_registry_rows": 0
+  },
+  "roles": {
+   "ketoan": "superuser, createrole, bypassrls (chủ sở hữu / test)",
+   "ketoan_app": "không superuser, không createrole, không bypassrls (vai API production)"
+  }
+ },
+ "api_surface": {
+  "file": "evidence/api-surface.json",
+  "routes_excluding_HEAD": 996,
+  "actions": 606,
+  "enabled_modules": 20,
+  "addins": [
+   "excel-export",
+   "spreadsheet-ai",
+   "tro-ly"
+  ],
+  "module_manifests": 23,
+  "digest_sha256_16": "24070c4dae712a35",
+  "method": "app.printRoutes() sau buildApp() trên DB đã migrate, module_registry trống (nạp như cũ + cảnh báo), NODE_ENV=test; không chạy mã khởi động nào ghi sổ",
+  "limits": "đường dẫn dựng lại từ cây radix của Fastify; chưa có schema, status, quyền theo route. Quyền theo action ở actions[].permission"
+ },
+ "imports": {
+  "file": "evidence/import-census-dev.json",
+  "files_scanned": 2049,
+  "platform_import_sites": 805,
+  "platform_distinct_subpaths": 59,
+  "note": "đặc tả ghi 62 đường con ở 0.7.8; 59 là của dev 0.8.0-beta.2"
+ },
+ "loc_assembly": {
+  "core_set": 780,
+  "with_db_cli": 1387,
+  "note": "định nghĩa ở BOUNDARY-INVENTORY.md §6; wc -l tại db6b5218"
+ },
+ "perf": {
+  "status": "CHƯA ĐO",
+  "reason": "cần cùng máy và cùng dataset cho cả hai runtime (B3); ngân sách chờ Q045-3"
+ },
+ "not_measured": [
+  "p95 / RSS / startup",
+  "số dư theo tenant / book (cần fixture, xem accounting-baseline.json)",
+  "Node 22",
+  "lockfile integrity",
+  "CI GitHub (đang khoá)"
+ ]
+}

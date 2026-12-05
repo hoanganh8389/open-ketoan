@@ -8,9 +8,9 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 | ID | Việc | Đợt | Ưu tiên | Code? | Trạng thái |
 |---|---|---|---|---|---|
 | S045-1 | W0: README, [00 Đặc tả](00-DAC-TA.md), checklist; đối chiếu `main` `ea7daad2` / `dev` `db6b5218`; giữ chỗ B0 | W0 | P0 | không | 🟡 2026-12-05 |
-| S045-2 | B0: `baseline.json` gồm SHA hai nhánh, tag và checksum gói lõi, Node / npm, lockfile, quyền DB; kết quả thật `npm run build`, `typecheck`, `test` trên `dev` (`test-baseline.md`), tách lỗi cũ, lỗi môi trường, lỗi mới | B0 | P0 | không | ☐ |
-| S045-3 | B0: `BOUNDARY-INVENTORY.md`, phân loại file:symbol của `apps/api/src/{main,app}.ts`, `core/module-lifecycle.ts`, migrate, events, auth, diagnostics thành KEEP_DOMAIN · USE_CORE · EXTRACT_GENERIC · TEMP_ADAPTER · REMOVE_AFTER_PARITY; đếm import `@bizcity/*` bằng `tools/ma-tran-app.mjs` của open-silk | B0 | P0 | không | ☐ |
-| S045-4 | B0: `api-surface.json` (route, action, MCP, quyền, sự kiện, job) và `accounting-baseline.json` (số dư theo tenant/book/tài khoản, kỳ khoá, tồn / giá vốn, outbox, digest có quy tắc chuẩn hoá) trên CSDL test {tong-hop} | B0 | P0 | không | ☐ |
+| S045-2 | B0: `baseline.json` gồm SHA hai nhánh, tag và checksum gói lõi, Node / npm, lockfile, quyền DB; kết quả thật `npm run build`, `typecheck`, `test` trên `dev` (`test-baseline.md`), tách lỗi cũ, lỗi môi trường, lỗi mới | B0 | P0 | không | 🟡 2026-12-05: build ✅, typecheck 1 lỗi có sẵn, test đang chạy — [test-baseline](test-baseline.md), [baseline.json](evidence/baseline.json) |
+| S045-3 | B0: `BOUNDARY-INVENTORY.md`, phân loại file:symbol của `apps/api/src/{main,app}.ts`, `core/module-lifecycle.ts`, migrate, events, auth, diagnostics thành KEEP_DOMAIN · USE_CORE · EXTRACT_GENERIC · TEMP_ADAPTER · REMOVE_AFTER_PARITY; đếm import `@bizcity/*` bằng `tools/ma-tran-app.mjs` của open-silk | B0 | P0 | không | ✅ 2026-12-05 — [BOUNDARY-INVENTORY](BOUNDARY-INVENTORY.md); số import ở [evidence/import-census-dev.json](evidence/import-census-dev.json). Công cụ `ma-tran-app.mjs` của open-silk đã gỡ phần open-ketoan (0.8.0-beta.3) nên đếm bằng script chỉ đọc một lần |
+| S045-4 | B0: `api-surface.json` (route, action, MCP, quyền, sự kiện, job) và `accounting-baseline.json` (số dư theo tenant/book/tài khoản, kỳ khoá, tồn / giá vốn, outbox, digest có quy tắc chuẩn hoá) trên CSDL test {tong-hop} | B0 | P0 | không | 🟡 2026-12-05: bề mặt API ✅ ([api-surface.json](evidence/api-surface.json), 996 route, 606 action); MCP, sự kiện, job chưa chụp; số dư kế toán chờ fixture ([accounting-baseline.json](evidence/accounting-baseline.json)) |
 | S045-5 | B1a: lõi 0.8.0-beta.2 + zod 4.6.7 + kysely 0.28.20 (LOI-0.8) | B1 | P0 | có | ✅ 2026-12-05: #915 vào `dev` |
 | S045-6 | B1: `@ketoan/ledger-port`, đợt B bước 1 (LOI-0.8) | B1 | P0 | có | ✅ 2026-12-05: #922 vào `dev` |
 | S045-7 | B1b: đợt B bước 2 (module đổi chữ sang cổng `ledger`); đổi tên gói `@bizcity/kernel`, `@bizcity/mua-hang-domain` và các gói cục bộ khác (Q045-1) | B1 | P0 | có | ☐ chờ NT-BH / MH22 nhả tệp |
@@ -48,4 +48,5 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 
 ## Nhật ký
 
-- 2026-12-05: mở phase (S045-1). Chủ giao lane R. B1a, đợt B bước 1 đã vào `dev` từ trước.
+- 2026-12-05: mở phase (S045-1), #926 đã merge. Chủ giao lane R. B1a, đợt B bước 1 đã vào `dev` từ trước.
+- 2026-12-05 (B0): đo trên `dev` `db6b5218`. Build ✅. Typecheck 1 lỗi có sẵn (test NT-BH-093). Test: tới 21:03 có 4 tệp / 5 phép thử đỏ, chưa phân loại. Bề mặt: 996 route + 606 action. Phát hiện: `suaSoDuDauKyCu` ghi sổ mỗi lần khởi động (BOUNDARY-INVENTORY §4). Cổng G0 chưa đạt (còn test đầy đủ, fixture số dư).
