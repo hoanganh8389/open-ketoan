@@ -17,7 +17,7 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 | S045-8 | B1: `MIGRATION-SOURCE-MAP.md`: nguồn, checksum, `runLast` / `coveredBy`, ánh xạ `platform` → `core`, không sửa migration đã áp | B1 | P0 | không | ☐ |
 | S045-9 | B2: lõi đóng lỗ UAR-01b (worker), UAR-03 (L-UAR-1…5), UAR-04 (Trust / diễn tập) và phát hành R2 beta. Làm ở open-silk | B2 | P0 | — | ⛔ open-silk lane R |
 | S045-10 | UAR-05A: open-cake chạy qua Runner, đạt parity | — | P0 | — | ⛔ open-cake |
-| S045-11 | B3: entrypoint UAR thử song song, khối `runner` trong `bizcity.app.json`, `bizcity.lock.json` sinh ra; runtime cũ vẫn mặc định | B3 | P0 | có | 🟡 2026-12-06: B3a mã xong (bề mặt trước / sau giống hệt, test mới ĐẠT), chờ giữ chỗ; B3b chạy thử vướng V1, V2 ở lõi — [B3-UAR-ENTRY](B3-UAR-ENTRY.md) |
+| S045-11 | B3: entrypoint UAR thử song song, khối `runner` trong `bizcity.app.json`, `bizcity.lock.json` sinh ra; runtime cũ vẫn mặc định | B3 | P0 | có | 🟡 2026-12-06: B3a mã xong (chờ đẩy, R-FLOW-5); V1, V2 vào lõi (open-silk #364); chạy thử: open-ketoan KHỞI ĐỘNG được qua createServer — [B3-UAR-ENTRY §5](B3-UAR-ENTRY.md) |
 | S045-12 | B3: chuyển `suaSoDuDauKyCu` lúc boot thành thao tác bảo trì có dry-run, duyệt, audit {tong-hop} | B3 | P0 | có | ☐ |
 | S045-13 | B4: đối soát P01–P12 runtime cũ ↔ UAR, tiêm lỗi; AT-27 {tong-hop} | B4 | P0 | có | ☐ |
 | S045-14 | B5: diễn tập cài mới + nâng cấp trên bản sao DB, sao lưu / khôi phục, lùi / tiến; AT-28 | B5 | P0 | có | ⛔ bản sao DB (Q045-4) |
