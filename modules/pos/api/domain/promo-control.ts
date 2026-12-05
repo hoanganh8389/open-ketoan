@@ -11,6 +11,29 @@ import { isManualGift, reasonOf } from './manual-promo.js';
 import { skusOf, windowOf } from './promo.js';
 import { addDays } from './store-alerts.js';
 
+// [2026-12-05 08:39 AM Võ Hoàng] NGHIEM-THU — NT-BH-094 S2: thẻ Kiểm soát đọc cả chương trình bán BH12 (`sale.program.*`) như chương trình BH18 (đóng góp)
+/**
+ * Khuôn luật thẻ Kiểm soát xét: khuyến mại BH18 (`sale.promo.*`) và chương trình bán BH12 (`sale.program.*`, vd `sale.program.gift@1`).
+ * Cả hai do `core.policy.list` trả theo bản hiệu lực ở ngày hỏi — cùng một cách đọc "bản đúng ngày bán".
+ */
+export const CONTROL_CONTRACT_PREFIXES: readonly string[] = ['sale.promo.', 'sale.program.'];
+export const isControlContract = (contract: string) => CONTROL_CONTRACT_PREFIXES.some((x) => contract.startsWith(x));
+
+/**
+ * Mã hàng thuộc phạm vi chương trình (xét dòng được giảm). BH12 chỉ có một mặt hàng mua `sku` (quà `giftSku` — dòng quà không xét);
+ * khuôn BH18 theo `skusOf`. `null` / rỗng = không giới hạn mã.
+ */
+export function scopeSkusOf(contract: string, params: Record<string, unknown>): string[] | null {
+  if (contract.startsWith('sale.program.')) {
+    const s = [params.sku, params.giftSku].filter((x): x is string => typeof x === 'string' && x.trim() !== '');
+    return [...new Set(s)];
+  }
+  return skusOf(contract, params);
+}
+
+/** Đầu câu của dòng hậu kiểm "không có bản hiệu lực ngày bán" — nhận ra cảnh báo nhầm cũ (NT-BH-094) để tự đóng. */
+export const NO_VERSION_PREFIX = 'Không có bản hiệu lực';
+
 /** Chương trình (bản hiệu lực ở một ngày) — từ core.policy.list. */
 export type CtlPolicy = { key: string; name: string; contract: string; params: Record<string, unknown>; branchCodes: string[]; from: string; to: string | null };
 
@@ -81,7 +104,7 @@ export function checkOrder(o: CtlOrder, policyAt: (date: string, key: string) =>
     const p = pols.get(key);
     const name = p?.name ?? '';
     if (!p) {
-      out.push({ ...base, kind: 'date', key, name, message: `Không có bản hiệu lực của ${key} ngày ${o.date}` });
+      out.push({ ...base, kind: 'date', key, name, message: `${NO_VERSION_PREFIX} của ${key} ngày ${o.date}` });
       continue;
     }
     if (o.date < p.from || (p.to !== null && o.date > p.to)) {
@@ -90,7 +113,7 @@ export function checkOrder(o: CtlOrder, policyAt: (date: string, key: string) =>
     if (p.branchCodes.length && !p.branchCodes.includes(o.branch)) {
       out.push({ ...base, kind: 'branch', key, name, message: `${key} chỉ cho ${p.branchCodes.join(', ')}, đơn bán ở ${o.branch}` });
     }
-    const scope = skusOf(p.contract, p.params);
+    const scope = scopeSkusOf(p.contract, p.params);
     if (scope && scope.length) {
       const wrong = [...new Set(o.lines.filter((l) => l.policyRef?.key === key && !l.isGift && !scope.includes(l.sku)).map((l) => l.sku))];
       for (const sku of wrong) out.push({ ...base, kind: 'sku', key, name, sku, message: `${sku} không thuộc mã hàng của ${key}` });
@@ -172,3 +195,24 @@ export function expiringSoon(p: Pick<CtlPolicy, 'to'>, today: string, days: numb
 
 /** Ngày còn lại đến hết chương trình (0 = hết hôm nay). */
 export const daysLeft = (to: string, today: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
+
+// [2026-12-05 08:39 AM Võ Hoàng] NGHIEM-THU — NT-BH-094 S2: cảnh báo nhầm "không có bản hiệu lực" còn mở mà lần tính lại không còn → tự đóng (đóng góp)
+/** Cảnh báo theo đơn đang mở (Mới / Đã xem) loại `date` mang câu "không có bản hiệu lực" (đã lưu trước NT-BH-094). */
+export type LiveNoVersionAlert = { id: number; key: string; message: string };
+/**
+ * Kế hoạch dọn cảnh báo nhầm (NT-BH-094 S2) — `current` = cảnh báo theo đơn vừa tính lại cho đúng các đơn của kỳ:
+ * - không còn khoá đó → tự Đã xử lý "Hết điều kiện" (chương trình BH12 trước đây bị bỏ khỏi sổ đọc);
+ * - còn khoá nhưng câu đã khác (vd nay đọc được bản, đơn bán ngoài thời gian chương trình) → cập nhật ảnh chụp;
+ * - vẫn "không có bản hiệu lực" (thật sự không có bản) → giữ nguyên.
+ */
+export function noVersionCleanup(live: readonly LiveNoVersionAlert[], current: readonly { key: string; detail: Record<string, unknown> }[]) {
+  const cur = new Map(current.map((c) => [c.key, c]));
+  const plan = { autoClose: [] as number[], refresh: [] as { id: number; detail: Record<string, unknown> }[] };
+  for (const a of live) {
+    if (!a.message.startsWith(NO_VERSION_PREFIX)) continue;
+    const c = cur.get(a.key);
+    if (!c) plan.autoClose.push(a.id);
+    else if (String(c.detail.message ?? '') !== a.message) plan.refresh.push({ id: a.id, detail: c.detail });
+  }
+  return plan;
+}
