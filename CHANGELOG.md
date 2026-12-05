@@ -12,6 +12,12 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+### Kiểu sổ của Kernel lấy từ `@ketoan/ledger-port` — đợt B bước 3a (LOI-0.8) <!-- [2026-12-06 01:31 AM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — mục CHANGELOG -->
+
+- **Đổi:** `packages/kernel/src/modules/ledger/ledger-query.ts` lấy `ledgerQuerySchema`, `LedgerQuery`, `LedgerQueryGroup`, `LedgerQueryRow` từ `@ketoan/ledger-port` (trước: `@ketoan/contracts`, vốn xuất lại `@bizcity/contracts` — lõi open-silk 0.8.0-beta.4 bỏ các kiểu này khỏi gói chung). `@ketoan/ledger-port` thêm `ledgerQueryGroupSchema` / `LedgerQueryGroup`; Kernel khai phụ thuộc `@ketoan/ledger-port`. Hành vi không đổi.
+- **Chưa:** bước 3b — bỏ ba lời gọi `registerLedger*` ở `apps/api/src/app.ts` (dòng PHASE-045 B3a đang giữ tệp).
+- **Thay đổi định khoản:** — · **Nâng cấp cần làm:** `npm ci` · **Bảo mật:** —
+
 ### Module dùng cổng sổ `ctx.port(LEDGER)` — đợt B bước 2 (LOI-0.8) <!-- [2026-12-06 01:13 AM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — mục CHANGELOG -->
 
 - **Đổi:** `pos`, `phieu-ban`, `xuat-dieu-chinh` gọi sổ qua `ctx.port(LEDGER).submit / query / cancel / get` (gói `@ketoan/ledger-port`) thay cho `ctx.ledger.*` — 35 lời gọi ở 15 tệp, cộng 4 test. Hành vi không đổi (cổng của app dùng đúng các hàm Kernel và luật cũ: chỉ action ghi nộp / huỷ, docKey tiền tố module). `package.json` ba module khai `@ketoan/ledger-port`.

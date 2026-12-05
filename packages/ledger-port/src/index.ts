@@ -13,6 +13,8 @@ import type { Db } from '@bizcity/platform/db/client';
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/,'Ngày dạng YYYY-MM-DD');
 /** Câu hỏi đọc sổ (ledger.query, BIZCITY-DATA §7): hỏi theo MÃ — module không thấy bảng ledger_*. Chép từ @bizcity/contracts 0.8.0-beta.2. */
+export const ledgerQueryGroupSchema = z.enum(['account', 'partner', 'branch']);
+export type LedgerQueryGroup = z.infer<typeof ledgerQueryGroupSchema>; // [2026-12-06 01:18 AM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đợt B bước 3a: Kernel lấy kiểu sổ ở đây
 export const ledgerQuerySchema = z.object({
   to: isoDate,
   from: isoDate.optional(),
@@ -21,7 +23,7 @@ export const ledgerQuerySchema = z.object({
   branchCodes: z.array(z.string().min(1).max(64)).max(100).optional(),
   dimension: z.record(z.string().min(1).max(64), z.string().min(1).max(128)).optional(),
   sku: z.string().min(1).max(64).optional(),
-  groupBy: z.array(z.enum(['account', 'partner', 'branch'])).max(3).optional(),
+  groupBy: z.array(ledgerQueryGroupSchema).max(3).optional(),
 });
 export type LedgerQuery = z.infer<typeof ledgerQuerySchema>;
 export interface LedgerQueryRow { accountCode?: string; partnerCode?: string | null; branchCode?: string; opening: number; debit: number; credit: number; closing: number }
