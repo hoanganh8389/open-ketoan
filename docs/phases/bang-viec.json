@@ -10713,7 +10713,7 @@
       "phase": "PHASE-045",
       "title": "B0: baseline.json gồm SHA hai nhánh, tag và checksum gói lõi, Node / npm, lockfile, quyền DB; kết quả thật npm run build, typecheck, test trên dev (test-baseli…",
       "priority": "P0",
-      "status": "todo",
+      "status": "done",
       "column": "doing",
       "claim": {
         "who": "Johnny Chu - Chu Hoàng Anh (lane R open-silk)",
@@ -10735,7 +10735,7 @@
       "phase": "PHASE-045",
       "title": "B0: BOUNDARY-INVENTORY.md, phân loại file:symbol của apps/api/src/{main,app}.ts, core/module-lifecycle.ts, migrate, events, auth, diagnostics thành KEEPDOMAIN …",
       "priority": "P0",
-      "status": "todo",
+      "status": "done",
       "column": "doing",
       "claim": {
         "who": "Johnny Chu - Chu Hoàng Anh (lane R open-silk)",
@@ -10757,7 +10757,7 @@
       "phase": "PHASE-045",
       "title": "B0: api-surface.json (route, action, MCP, quyền, sự kiện, job) và accounting-baseline.json (số dư theo tenant/book/tài khoản, kỳ khoá, tồn / giá vốn, outbox, d…",
       "priority": "P0",
-      "status": "todo",
+      "status": "partial",
       "column": "doing",
       "claim": {
         "who": "Johnny Chu - Chu Hoàng Anh (lane R open-silk)",
