@@ -16,6 +16,7 @@
 | [B3-UAR-ENTRY](B3-UAR-ENTRY.md) | B3 hai bước B3a / B3b, bằng chứng B3a, hai chỗ vướng khi chạy thử createServer (V1 health, V2 core.module.*) |
 | [40-MASTER-CHECKLIST](40-MASTER-CHECKLIST.md) | việc `S045-*` gắn B0…B6, cổng G0…G6, câu hỏi Q045-*, nhật ký |
 | [50-CHIA-LANE](50-CHIA-LANE.md) | chia lane khi open-ketoan tách trước open-cake (Q045-8), việc nào ai nhận, phụ thuộc |
+| [MIGRATION-SOURCE-MAP](MIGRATION-SOURCE-MAP.md) | nguồn migration (app / core / mod), móc cũ, rủi ro đổi nhãn platform → core (S045-8) |
 
 ## Đề bài (chủ dự án, 2026-12-05)
 
