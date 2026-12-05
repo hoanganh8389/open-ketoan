@@ -213,7 +213,7 @@ async function saveAllocations(trx: Db, assetId: string, rows: Awaited<ReturnTyp
 }
 
 interface AssetListRow extends CalcRow {
-  id: string; source_doc_no: string | null; sku: string | null; holder_employee_code: string | null; holder_department_code: string | null; holder_location: string | null; code: string; name: string; kind: string; category_code: string | null; category_name: string | null; branch_code: string; branch_name: string;
+  id: string; source_doc_no: string | null; so_sach: string | null; sku: string | null; holder_employee_code: string | null; holder_department_code: string | null; holder_location: string | null; code: string; name: string; kind: string; category_code: string | null; category_name: string | null; branch_code: string; branch_name: string;
   unit: string; quantity: string; acquired_date: string | null; tax_monthly_amount: string | null;
   asset_account: string | null; depreciation_account: string; expense_account: string;
   cost_item_code: string | null; department_code: string | null; contract_code: string | null; tool_group_code: string | null; usage_purpose_code: string | null; specs: { name: string; value: string }[] | null; has_photo: boolean; note: string; posted: string; last_period: string | null; reval_acc: string; reval_cost: string;
@@ -290,7 +290,18 @@ export const assetService = {
              (SELECT to_char(make_date(d.year, d.month, 1), 'YYYY-MM') FROM asset_depreciations d
                WHERE d.asset_id = a.id ORDER BY d.year DESC, d.month DESC LIMIT 1) AS last_period,
              COALESCE((SELECT SUM((e.payload->>'accumulatedDelta')::numeric) FROM asset_events e WHERE e.asset_id = a.id AND e.kind = 'revaluation'), 0) AS reval_acc,
-             COALESCE((SELECT SUM((e.payload->>'costDelta')::numeric) FROM asset_events e WHERE e.asset_id = a.id AND e.kind = 'revaluation'), 0) AS reval_cost
+             COALESCE((SELECT SUM((e.payload->>'costDelta')::numeric) FROM asset_events e WHERE e.asset_id = a.id AND e.kind = 'revaluation'), 0) AS reval_cost,
+             -- [2026-12-05 05:50 PM Nguyễn Văn Thủy] HD — T03: nguyên giá theo sổ hiện nay của dòng nguồn (bút toán còn hiệu lực). Nguồn là phiếu giá vốn tháng
+             -- (gộp theo mã) → khớp mã hàng + TK; nguồn khác → khớp đúng dòng. Tính lại giá vốn / sửa chứng từ thì thẻ thấy lệch (đóng góp)
+             CASE WHEN a.source_event_id IS NULL THEN NULL ELSE COALESCE((
+               SELECT SUM(l2.debit) FROM (
+                 SELECT l0.account_code, l0.product_sku, l0.line_no, e0.doc_type, e0.event_id
+                   FROM bizcity_read.ledger_lines l0 JOIN bizcity_read.ledger_entries e0 ON e0.id = l0.entry_id
+                  WHERE e0.tenant_id = a.tenant_id AND e0.event_id = a.source_event_id AND l0.line_no = a.source_line_no AND l0.debit > 0
+                  ORDER BY e0.id DESC LIMIT 1) s0
+               JOIN bizcity_read.ledger_entries e2 ON e2.event_id = s0.event_id AND e2.tenant_id = a.tenant_id AND e2.status = 'posted' AND NOT e2.is_reversal
+               JOIN bizcity_read.ledger_lines l2 ON l2.entry_id = e2.id AND l2.account_code = s0.account_code AND l2.debit > 0
+                AND (CASE WHEN s0.doc_type = 'cogs' THEN COALESCE(l2.product_sku, '') = COALESCE(s0.product_sku, '') ELSE l2.line_no = s0.line_no END)), 0) END AS so_sach
         FROM assets a
         JOIN branches b ON b.id = a.branch_id
         LEFT JOIN asset_categories c ON c.id = a.category_id
@@ -316,7 +327,7 @@ export const assetService = {
         openingAccumulated: toNumber(r.opening_accumulated), openingAsOf: r.opening_as_of, openingRemainingMonths: r.opening_remaining_months,
         assetAccount: r.asset_account, depreciationAccount: r.depreciation_account, expenseAccount: r.expense_account,
         costItemCode: r.cost_item_code, departmentCode: r.department_code, contractCode: r.contract_code, toolGroupCode: r.tool_group_code, usagePurposeCode: r.usage_purpose_code, specs: r.specs ?? [], hasPhoto: r.has_photo, status: r.status,
-        disposedDate: r.disposed_date, note: r.note, sourceDocNo: r.source_doc_no, sku: r.sku, holderEmployeeCode: r.holder_employee_code, holderDepartmentCode: r.holder_department_code, holderLocation: r.holder_location, accumulated: fromCents(toCents(accumulated)), remaining: fromCents(toCents(depreciable - accumulated)), lastPeriod: r.last_period,
+        disposedDate: r.disposed_date, note: r.note, sourceDocNo: r.source_doc_no, nguyenGiaSo: r.so_sach === null ? null : toNumber(r.so_sach), sku: r.sku, holderEmployeeCode: r.holder_employee_code, holderDepartmentCode: r.holder_department_code, holderLocation: r.holder_location, accumulated: fromCents(toCents(accumulated)), remaining: fromCents(toCents(depreciable - accumulated)), lastPeriod: r.last_period,
         allocations: allocs.filter((l) => l.asset_id === r.id).map((l) => ({ percent: toNumber(l.percent), branchCode: l.branch_code, expenseAccount: l.expense_account, costItemCode: l.cost_item_code, departmentCode: l.department_code, contractCode: l.contract_code })),
       };
     });
