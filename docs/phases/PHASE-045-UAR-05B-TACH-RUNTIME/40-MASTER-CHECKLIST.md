@@ -1,0 +1,51 @@
+# PHASE-045 · 40 — Checklist
+<!-- [2026-12-05 07:59 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — việc con S045-*, cổng G0..G6, câu hỏi Q045-*, nhật ký -->
+
+Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nhóm / phụ thuộc repo khác.
+
+## Việc
+
+| ID | Việc | Đợt | Ưu tiên | Code? | Trạng thái |
+|---|---|---|---|---|---|
+| S045-1 | W0: README, [00 Đặc tả](00-DAC-TA.md), checklist; đối chiếu `main` `ea7daad2` / `dev` `db6b5218`; giữ chỗ B0 | W0 | P0 | không | 🟡 2026-12-05 |
+| S045-2 | B0: `baseline.json` gồm SHA hai nhánh, tag và checksum gói lõi, Node / npm, lockfile, quyền DB; kết quả thật `npm run build`, `typecheck`, `test` trên `dev` (`test-baseline.md`), tách lỗi cũ, lỗi môi trường, lỗi mới | B0 | P0 | không | ☐ |
+| S045-3 | B0: `BOUNDARY-INVENTORY.md`, phân loại file:symbol của `apps/api/src/{main,app}.ts`, `core/module-lifecycle.ts`, migrate, events, auth, diagnostics thành KEEP_DOMAIN · USE_CORE · EXTRACT_GENERIC · TEMP_ADAPTER · REMOVE_AFTER_PARITY; đếm import `@bizcity/*` bằng `tools/ma-tran-app.mjs` của open-silk | B0 | P0 | không | ☐ |
+| S045-4 | B0: `api-surface.json` (route, action, MCP, quyền, sự kiện, job) và `accounting-baseline.json` (số dư theo tenant/book/tài khoản, kỳ khoá, tồn / giá vốn, outbox, digest có quy tắc chuẩn hoá) trên CSDL test {tong-hop} | B0 | P0 | không | ☐ |
+| S045-5 | B1a: lõi 0.8.0-beta.2 + zod 4.6.7 + kysely 0.28.20 (LOI-0.8) | B1 | P0 | có | ✅ 2026-12-05: #915 vào `dev` |
+| S045-6 | B1: `@ketoan/ledger-port`, đợt B bước 1 (LOI-0.8) | B1 | P0 | có | ✅ 2026-12-05: #922 vào `dev` |
+| S045-7 | B1b: đợt B bước 2 (module đổi chữ sang cổng `ledger`); đổi tên gói `@bizcity/kernel`, `@bizcity/mua-hang-domain` và các gói cục bộ khác (Q045-1) | B1 | P0 | có | ☐ chờ NT-BH / MH22 nhả tệp |
+| S045-8 | B1: `MIGRATION-SOURCE-MAP.md`: nguồn, checksum, `runLast` / `coveredBy`, ánh xạ `platform` → `core`, không sửa migration đã áp | B1 | P0 | không | ☐ |
+| S045-9 | B2: lõi đóng lỗ UAR-01b (worker), UAR-03 (L-UAR-1…5), UAR-04 (Trust / diễn tập) và phát hành R2 beta. Làm ở open-silk | B2 | P0 | — | ⛔ open-silk lane R |
+| S045-10 | UAR-05A: open-cake chạy qua Runner, đạt parity | — | P0 | — | ⛔ open-cake |
+| S045-11 | B3: entrypoint UAR thử song song, khối `runner` trong `bizcity.app.json`, `bizcity.lock.json` sinh ra; runtime cũ vẫn mặc định | B3 | P0 | có | ☐ sau S045-7 |
+| S045-12 | B3: chuyển `suaSoDuDauKyCu` lúc boot thành thao tác bảo trì có dry-run, duyệt, audit {tong-hop} | B3 | P0 | có | ☐ |
+| S045-13 | B4: đối soát P01–P12 runtime cũ ↔ UAR, tiêm lỗi; AT-27 {tong-hop} | B4 | P0 | có | ☐ |
+| S045-14 | B5: diễn tập cài mới + nâng cấp trên bản sao DB, sao lưu / khôi phục, lùi / tiến; AT-28 | B5 | P0 | có | ⛔ bản sao DB (Q045-4) |
+| S045-15 | B6: RC, canary, chuyển mặc định, gỡ runtime cũ khi không còn caller; bàn giao Open-Setup | B6 | P0 | có | ⛔ duyệt production |
+
+## Cổng
+
+| Cổng | Điều kiện (đủ chữ ở [00 §4, §11](00-DAC-TA.md)) | Trạng thái |
+|---|---|---|
+| G0 | đo nền lặp lại được, kiểm kê có chủ, không lỗi nghiêm trọng chưa xử lý | ☐ |
+| G1 | LOI-0.8 xong trên runtime cũ, build / typecheck / test không lỗi mới, sổ khớp nền | 🟡 B1a xong trên `dev` |
+| G2 | lõi R2 beta + UAR-05A parity | ⛔ |
+| G3 | UAR start trên DB test đã migrate, đủ module / API / MCP, ca âm (lock, băm, vai DB) | ☐ |
+| G4 | AT-27 + B-AT-08…16 VERIFIED, 0 lệch sổ | ☐ |
+| G5 | AT-28 + B-AT-17…23, khôi phục thật | ☐ |
+| G6 | duyệt, chuyển mặc định, không còn runtime trùng | ☐ |
+
+## Câu hỏi cho chủ dự án
+
+| ID | Câu hỏi | Đề xuất | Trả lời |
+|---|---|---|---|
+| Q045-1 | Tên mới cho gói `@bizcity/*` cục bộ (`kernel`, `mua-hang-domain`, …) | `@ketoan/*`, cùng họ `@ketoan/ledger-port` đã merge | — |
+| Q045-2 | Người giữ fixture và ký đối soát kế toán | @Thuy2k | — |
+| Q045-3 | Ngân sách hiệu năng (startup, p95, RSS) | không tăng quá 10% so nền B0, chốt trước khi đo | — |
+| Q045-4 | Quyền dùng bản sao DB thật cho B5 | bản sao đã che dữ liệu, máy cô lập, không đưa lên GitHub | — |
+| Q045-5 | Luồng item thứ sáu cho fixture B4 (P05) | lấy theo 6 vòng đời vàng của UIF (open-silk); không tự đặt phân loại | — |
+| Q045-6 | Cửa sổ canary / cutover, RPO / RTO | chốt khi qua G4 | — |
+
+## Nhật ký
+
+- 2026-12-05: mở phase (S045-1). Chủ giao lane R. B1a, đợt B bước 1 đã vào `dev` từ trước.
