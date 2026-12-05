@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 3
+      "count": 4
     },
     {
       "key": "merging",
@@ -20,7 +20,7 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 210
+      "count": 209
     },
     {
       "key": "partial",
@@ -10730,8 +10730,14 @@
       "title": "B1 — npx bizcity module new nhan-su; hồ sơ nhân viên (đối tượng employee qua core.partner.), người phụ thuộc, hợp đồng lao động; quyền nhan-su:; bản đồ lỗi; go…",
       "priority": "P2",
       "status": "todo",
-      "column": "todo",
-      "claim": null,
+      "column": "doing",
+      "claim": {
+        "who": "khanhtd (phiên Claude, nhan-su-luong)",
+        "branch": "feat/phase-044-b1-ho-so-nhan-su",
+        "state": "đang làm",
+        "since": "2026-12-05",
+        "dot": "PHASE-044 · B1 — module nhan-su: hồ sơ nhân viên (đối tượng employee qua core.partner.), người phụ …"
+      },
       "modules": [
         "tong-hop",
         "cong-no"
