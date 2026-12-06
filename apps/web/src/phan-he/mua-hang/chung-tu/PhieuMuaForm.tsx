@@ -1192,7 +1192,7 @@ Vẫn ${viec}?`);
             : <><span>Thuế GTGT{by.size ? ` ${TAX_LABEL[[...by.keys()][0]!] ?? ''}` : ''}</span><span>{vnd(calc.tax)}</span></>;
         })()}
         {calc.exchange && <><span>Trả đi / nhận về</span><span>{vnd(calc.exchange.outBeforeTax + calc.exchange.outTax)} / {vnd(calc.exchange.inBeforeTax + calc.exchange.inTax)}</span></>}
-        <span className="total">{v.kind === 'exchange' ? 'Chênh lệch' : v.kind === 'return' ? 'Giảm công nợ' : 'Phải trả NCC'}</span><span className="total">{vnd(calc.payable)}</span>
+        <span className="total">{v.kind === 'exchange' ? 'Chênh lệch' : v.kind === 'return' ? (v.settle === 'refund' ? 'Thu tiền' : 'Giảm công nợ') : 'Phải trả NCC'}</span><span className="total">{vnd(calc.payable)}</span>
         {calc.dueDate && <><span>Hạn thanh toán</span><span>{dmy(calc.dueDate)}</span></>}
         {calc.ckttExpected ? <><span>CKTT nếu trả đúng hạn</span><span className="mh-ok">{vnd(calc.ckttExpected)}</span></> : null}
         {(a?.prepayment ?? 0) > 0 && <><span>Đã ứng trước</span><span>− {vnd(a!.prepayment)}</span></>}
@@ -1216,12 +1216,21 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
           {(() => { const goc = nccInvoices.filter((x) => invs.some((h) => sameInvoice(x, { no: h.no, series: h.serial }))); return goc.length ? (
             <button type="button" className="btn btn-sm" title="Mở bản hoá đơn gốc (PDF + dòng hàng) ở cạnh trái để đối chiếu khi hạch toán" onClick={() => setXemHdGoc(xemHdGoc ? null : goc[0]!.id!)}>{xemHdGoc ? 'Ẩn hoá đơn gốc' : `Xem hoá đơn gốc${goc.length > 1 ? ` (${goc.length})` : ''}`}</button>) : null; })()}
           {xemHdGoc && <KhungHoaDonGoc id={xemHdGoc} onClose={() => setXemHdGoc(null)} />}
-          <span className="ct-total"><small>{v.kind === 'exchange' ? 'Chênh lệch' : v.kind === 'return' ? 'Giảm công nợ' : 'Tổng tiền thanh toán'}</small><b>{vnd(calc.payable)}</b></span>
+          <span className="ct-total"><small>{v.kind === 'exchange' ? 'Chênh lệch' : v.kind === 'return' ? (v.settle === 'refund' ? 'Thu tiền' : 'Giảm công nợ') : 'Tổng tiền thanh toán'}</small><b>{vnd(calc.payable)}</b></span>
           <button className="btn btn-sm btn-help" onClick={() => setHelp(true)}>? Hướng dẫn</button>
           {dock.top && <MinimizeButton onClick={dock.minimize} />}
           <button className="btn btn-sm btn-ghost" onClick={thoat} aria-label="Đóng">✕</button>
         </div>
         {/* [2026-12-07 Nguyễn Văn Thủy] VD bước 8 — dải 3 lựa chọn đầu chứng từ: mục đích · thanh toán · hoá đơn; chọn xong phiếu sinh chứng từ con (docs/nghiep-vu/42) (đóng góp) */}
+        {/* [2026-12-07 Nguyễn Văn Thủy] tài liệu 43 bước E — phiếu trả lại hàng mua: Giảm trừ công nợ / Thu tiền (NCC trả tiền → phiếu thu khi ghi sổ) (đóng góp) */}
+        {v.kind === 'return' && (
+          <div className="ct-chon">
+            <span className="ct-chon-o" title="Giảm trừ công nợ: trừ vào số còn nợ NCC (phiếu nhập gốc trước). Thu tiền: NCC trả lại tiền — ghi sổ là phần mềm lập phiếu thu / báo có"><b>Xử lý</b>
+              <label className="ct-radio"><input type="radio" checked={v.settle !== 'refund'} disabled={readOnly} title={readOnly ? 'Phiếu đã duyệt: không đổi' : undefined} onChange={() => set({ settle: undefined })} /> Giảm trừ công nợ</label>
+              <label className="ct-radio"><input type="radio" checked={v.settle === 'refund'} disabled={readOnly} title={readOnly ? 'Phiếu đã duyệt: không đổi' : undefined} onChange={() => set({ settle: 'refund', method: v.method ?? 'cash' })} /> Thu tiền</label>
+            </span>
+          </div>
+        )}
         {(v.kind === 'receipt' || v.kind === 'cost') && (() => {
           const cur = v.purposeCode ?? (mucDichNhap.some((x) => x.code === 'MUA-HH') ? 'MUA-HH' : '');
           const nhom = mucDichNhap.find((x) => x.code === cur)?.stockGroup;
@@ -1541,7 +1550,7 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                 {v.kind === 'gift_in' && (
                   <div className="field"><label>Nguồn quà</label><select className="select input" value={v.gift?.source ?? 'ncc_extra'} onChange={(e) => set({ gift: { source: e.target.value as 'ncc_extra', program: v.gift?.program, hasVat: false } })}><option value="ncc_extra">NCC tặng ngoài hợp đồng</option><option value="ncc_program">NCC tặng theo chương trình</option></select></div>
                 )}
-                {(v.kind === 'payment' || v.kind === 'prepayment' || (v.kind === 'exchange' && v.settle && v.settle !== 'offset')) && (
+                {(v.kind === 'payment' || v.kind === 'prepayment' || (v.kind === 'exchange' && v.settle && v.settle !== 'offset') || (v.kind === 'return' && v.settle === 'refund')) && (
                   <>
                     <div className="field"><label>Hình thức</label><select className="select input" value={v.method ?? 'bank'} onChange={(e) => set({ method: e.target.value as 'bank' | 'cash', moneyAccount: undefined })}><option value="bank">Chuyển khoản</option><option value="cash">Tiền mặt</option></select></div>
                     <TaiKhoanTien method={v.method ?? 'bank'} value={v.moneyAccount ?? ''} onChange={(x) => set({ moneyAccount: x || undefined })} />
@@ -1947,7 +1956,7 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                 return (
                   <div className="muted" style={{ display: 'flex', justifyContent: 'flex-end', gap: 14, flexWrap: 'wrap', fontSize: 12, marginTop: 4, padding: '0 4px' }} title={chiTiet}>
                     {tach.map((t) => <span key={t}>{t}</span>)}
-                    <span style={{ color: 'var(--text)' }}>{isGiftDoc ? 'Giá trị quà' : v.kind === 'exchange' ? 'Chênh lệch' : v.kind === 'return' ? 'Giảm công nợ' : 'Phải trả NCC'} <b style={{ fontSize: 13 }}>{vnd(isGiftDoc ? v.lines.reduce((t, l) => t + l.qty * l.price, 0) : calc.payable)}</b></span>
+                    <span style={{ color: 'var(--text)' }}>{isGiftDoc ? 'Giá trị quà' : v.kind === 'exchange' ? 'Chênh lệch' : v.kind === 'return' ? (v.settle === 'refund' ? 'Thu tiền' : 'Giảm công nợ') : 'Phải trả NCC'} <b style={{ fontSize: 13 }}>{vnd(isGiftDoc ? v.lines.reduce((t, l) => t + l.qty * l.price, 0) : calc.payable)}</b></span>
                   </div>
                 );
               })()}

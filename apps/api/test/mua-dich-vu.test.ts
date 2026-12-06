@@ -120,3 +120,24 @@ describe('Mua dịch vụ theo dòng', () => {
     expect(pc).toEqual([{ cp: 'Anh Nam (thu ngân điện lực)', ds: 'Chi tiền điện tháng 10 cho điện lực' }]);
   });
 });
+
+// [2026-12-07 Nguyễn Văn Thủy] tài liệu 43 bước E — trả lại hàng mua: Thu tiền (NCC trả lại tiền) → phiếu thu trừ đúng khoản phải thu của hàng trả; nợ phiếu nhập gốc giữ nguyên (đóng góp)
+describe('Trả lại hàng mua — Thu tiền', () => {
+  it('thu tiền: có phiếu thu Nợ 111 / Có 331, khoản hàng trả tất toán, phiếu nhập gốc vẫn còn nợ đủ', async () => {
+    const tid = (await sql<{ id: string }>`SELECT id FROM tenants WHERE code = ${t.tenantCode}`.execute(db)).rows[0]!.id;
+    const pn = await call(t, 'POST', '/api/v1/purchase/documents', { kind: 'receipt', outsideOrder: { reason: 'Phép thử' }, docDate: '2026-10-20', branchCode: 'CN-NA', partnerCode: 'NCC-DV', priceIncludesVat: false, orderDiscount: {},
+      lines: [{ lineKey: 'a', sku: 'DV1', name: 'x', unit: 'Hộp', qty: 10, price: 10_000, taxCode: 'V08', lineType: 'buy' }] });
+    expect((await call(t, 'POST', `/api/v1/purchase/documents/${pn.body.data.id}/approve`)).status).toBe(200);
+    const tl = await call(t, 'POST', '/api/v1/purchase/documents', { kind: 'return', docDate: '2026-10-25', branchCode: 'CN-NA', partnerCode: 'NCC-DV', priceIncludesVat: false, orderDiscount: {},
+      refIds: [pn.body.data.id], settle: 'refund', method: 'cash', reason: 'Hàng lỗi',
+      lines: [{ lineKey: 'a', sku: 'DV1', name: 'x', unit: 'Hộp', qty: 2, price: 10_000, taxCode: 'V08', lineType: 'buy' }] });
+    expect(tl.status, JSON.stringify(tl.body)).toBe(201);
+    const ap = await call(t, 'POST', `/api/v1/purchase/documents/${tl.body.data.id}/approve`);
+    expect(ap.status, JSON.stringify(ap.body)).toBe(200);
+    const thu = (await sql<{ doc_type: string; total: string }>`SELECT doc_type, total::text FROM accounting_events WHERE tenant_id = ${tid} AND doc_type IN ('receipt', 'bank_receipt') AND payload->>'reference' = ${tl.body.data.docNo}`.execute(db)).rows;
+    expect(thu.map((x) => [x.doc_type, Number(x.total)])).toEqual([['receipt', 21_600]]);
+    const no = (await sql<{ left: string }>`SELECT (i.amount - i.settled_amount)::text AS left FROM debt_items i JOIN accounting_events e ON e.id = i.event_id
+      WHERE i.tenant_id = ${tid} AND e.doc_no = ${pn.body.data.docNo} AND i.side = 'credit'`.execute(db)).rows;
+    expect(no.map((x) => Number(x.left))).toEqual([108_000]);
+  });
+});

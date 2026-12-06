@@ -56,7 +56,7 @@ export const SO_DO_V2: Record<string, SoDo> = {
           { label: 'Mua hàng (nhập kho)', path: mua('receipt') }, { label: 'Nhận / xuất quà tặng', path: mua('gift_in') },
           { label: 'Lô và hạn sử dụng', path: '/mua-hang/lo-han' }, { label: 'Điều chuyển hàng về cửa hàng', path: '/mua-hang/chuyen-shop' }] },
         { nhom: 'Hoá đơn & đối chiếu', icon: 'FileCheck2', viec: ['inv_late', 'receipt_no_invoice', 'inv_unmatched', 'inv_no_receipt', 'bridge_stale', 'inv_wait', 'costs'], lap: [{ label: 'Chi phí', path: '/mua-hang/tong-hop?moi=cost' }], items: [
-          { label: 'Xử lý hoá đơn đầu vào', path: '/mua-hang/hoa-don-ncc' }, { label: 'Đối chiếu hoá đơn', path: '/mua-hang/doi-chieu-hoa-don' }, { label: 'Tình hình thực hiện đơn mua hàng', path: '/mua-hang/doi-chieu' },
+          { label: 'Xử lý hoá đơn đầu vào', path: '/mua-hang/hoa-don-ncc' }, { label: 'Nhận hoá đơn', path: '/mua-hang/doi-chieu-hoa-don' }, { label: 'Tình hình thực hiện đơn mua hàng', path: '/mua-hang/doi-chieu' },
           { label: 'Chi phí mua hàng', path: mua('cost') }, { label: 'Phân bổ & giá vốn thực tế', path: '/mua-hang/phan-bo' }] },
         { nhom: 'Công nợ, thanh toán', icon: 'Banknote', viec: ['overdue', 'due', 'soon'], lap: [{ label: 'Trả tiền', path: '/mua-hang/tong-hop?moi=payment' }], items: [
           { label: 'Công nợ phải trả nhà cung cấp', path: '/mua-hang/han-muc' }, { label: 'Công nợ phải trả theo hợp đồng', path: '/mua-hang/cong-no-hop-dong' },

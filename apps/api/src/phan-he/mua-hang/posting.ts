@@ -306,6 +306,21 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
     case 'return': {
       const orig = docs.find((x) => x.kind === 'receipt' && (d.refIds ?? []).includes(x.id));
       links.push(await ingest(trx, auth, { ...base(d, partner, key, version), docType: 'purchase_return', originalDocKey: orig ? `mh:${orig.id}` : undefined, invoice, lines: ingestLines(calc, units), payments: [], totals: { beforeTax: calc.beforeTax, tax: calc.tax, total: calc.beforeTax + calc.tax } }, 'Trả lại hàng mua', d.warehouseCode, policyRefsOf(calc)));
+      // [2026-12-07 Nguyễn Văn Thủy] tài liệu 43 bước E — như mẫu: Giảm trừ công nợ (mặc định) / Thu tiền (NCC trả lại tiền: phiếu thu Nợ 111, 112 / Có 331
+      //   trừ đúng khoản phải thu NCC do hàng trả sinh ra) (đóng góp)
+      if (d.settle === 'refund') {
+        const money = moneyAccountOf(d, A);
+        const ev = links[links.length - 1]!.eventId;
+        const items = (await itemsOf(trx, auth.tenantId, [ev], 'debit')).filter((i) => left(i) > 0);
+        const tien = calc.beforeTax + calc.tax;
+        links.push(await voucher(trx, auth, {
+          docType: money.startsWith('112') ? 'bank_receipt' : 'receipt', branchCode: d.branchCode, docDate: d.docDate, description: d.note || `Thu tiền hàng trả lại nhà cung cấp ${d.docNo}`, partnerCode: d.partnerCode, reference: d.docNo,
+          ...(d.receiver ? { counterparty: d.receiver } : {}),
+          lines: [{ debitAccount: money, creditAccount: items[0]?.account_code ?? A.payable, amount: Math.round(tien), description: 'Thu tiền hàng trả lại' }],
+          settle: items[0] ? [{ debtItemId: String(items[0].id), amount: Math.min(Math.round(tien), left(items[0])) }] : undefined,
+        }, 'Thu tiền hàng trả lại', d.contractCode));
+        break;
+      }
       // Trừ ngay vào khoản nợ của hoá đơn gốc (phần còn nợ, đợt sớm nhất trước) — công nợ đến hạn / tuổi nợ đúng số sau trả.
       if (orig) await offset(trx, auth, [links[links.length - 1]!.eventId], orig.links.map((l) => l.eventId), d.docDate, `Trừ hàng trả ${d.docNo} vào ${orig.docNo}`);
       break;

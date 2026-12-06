@@ -1094,6 +1094,7 @@ export function postingFor(doc: PDoc, calc: DocCalc, opts: { giftValue?: (sku: s
   } else if (doc.kind === 'return') {
     if (calc.beforeTax) e.push({ debit: A.payable, credit: A.stock, amount: calc.beforeTax, text: 'Trả hàng nhà cung cấp' });
     if (calc.tax) e.push({ debit: A.payable, credit: A.vatIn, amount: calc.tax, text: 'Giảm thuế GTGT đầu vào' });
+    if (doc.settle === 'refund' && calc.beforeTax + calc.tax) e.push({ debit: money, credit: A.payable, amount: calc.beforeTax + calc.tax, text: 'Nhà cung cấp trả lại tiền (phiếu thu)' });
   } else if (doc.kind === 'exchange' && calc.exchange) {
     const x = calc.exchange;
     if (x.outBeforeTax) e.push({ debit: A.payable, credit: A.stock, amount: x.outBeforeTax, text: 'Hàng trả đi (xuất kho trả NCC)' });
