@@ -141,7 +141,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
   const [tab, setTab] = useState<Tab>(GOODS_KINDS.includes(value.kind) ? 'hang' : 'hach-toan');
   // [2026-11-20 12:00 AM Nguyễn Văn Thủy] MH — thu gọn khung Trợ lý mua hàng để bảng hàng rộng hết màn khi đặt hàng; nhớ theo máy (đóng góp)
   const [anTroLy, setAnTroLy] = useState(() => { try { return localStorage.getItem('mh.tro-ly.an') === '1'; } catch { return false; } });
-  const doiTroLy = (an: boolean) => { setAnTroLy(an); try { localStorage.setItem('mh.tro-ly.an', an ? '1' : '0'); } catch { /* chế độ riêng tư */ } };
+  const doiTroLy = (an: boolean) => { setAnTroLy(an); try { localStorage.setItem('mh.tro-ly.an', an ? '1' : '0'); } catch { /* nuot-loi: trình duyệt chặn localStorage (chế độ riêng tư) — chỉ mất thứ tự cột đã nhớ */ } };
   // [2026-11-21 12:00 AM Nguyễn Văn Thủy] MH — kéo mép trái khung Trợ lý để đổi bề rộng (nhớ theo máy) (đóng góp)
   const [rongTroLy, setRongTroLy] = useState(() => { try { const n = Number(localStorage.getItem('mh.tro-ly.w')); return n >= 260 && n <= 900 ? n : 400; } catch { return 400; } });
   const keoTroLy = (e: React.MouseEvent) => {
@@ -172,8 +172,8 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
   // Lưu ở máy; đổi thật (khác thứ tự đang dùng) thì ghi thêm một dòng lịch sử JSONL ở máy chủ để tham khảo chọn mặc định.
   const luuThuTu = (ds: string[], truoc: string[], sau: string[]) => {
     setThuTuCot(ds);
-    try { if (ds.length) localStorage.setItem(`mh.cot-thu-tu.${value.kind}`, JSON.stringify(ds)); else localStorage.removeItem(`mh.cot-thu-tu.${value.kind}`); } catch { /* chế độ riêng tư */ }
-    if (truoc.join(',') !== sau.join(',')) void api.post(`${P}/line-columns-log`, { kind: value.kind, order: sau, before: truoc, machine: maMay() }).catch(() => undefined);
+    try { if (ds.length) localStorage.setItem(`mh.cot-thu-tu.${value.kind}`, JSON.stringify(ds)); else localStorage.removeItem(`mh.cot-thu-tu.${value.kind}`); } catch { /* nuot-loi: trình duyệt chặn localStorage (chế độ riêng tư) — chỉ mất thứ tự cột đã nhớ */ }
+    if (truoc.join(',') !== sau.join(',')) void api.post(`${P}/line-columns-log`, { kind: value.kind, order: sau, before: truoc, machine: maMay() }).catch(() => undefined); // nuot-loi: nhật ký đổi thứ tự cột chỉ để thống kê, lỗi mạng không ảnh hưởng phiếu
   };
   const doiCot = (k: string) => setAnCot((x) => { const n = x.includes(k) ? x.filter((y) => y !== k) : [...x, k]; try { localStorage.setItem(`mh.cot-an.${value.kind}`, JSON.stringify(n)); } catch { /* bỏ qua */ } return n; });
   const hien = (k: string) => !anCot.includes(k);
@@ -805,7 +805,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
       coLoiLuu.current = true; return true;
     } catch { return false; }
   };
-  const xongNhapLoi = (docNo?: string) => { if (!coLoiLuu.current) return; coLoiLuu.current = false; void api.post(`${P}/save-failed/done`, { key: keyLoi.current, how: 'saved', ...(docNo ? { docNo } : {}) }).catch(() => undefined); };
+  const xongNhapLoi = (docNo?: string) => { if (!coLoiLuu.current) return; coLoiLuu.current = false; void api.post(`${P}/save-failed/done`, { key: keyLoi.current, how: 'saved', ...(docNo ? { docNo } : {}) }).catch(() => undefined); }; // nuot-loi: đánh dấu đã lưu lại phiếu lỗi; hỏng thì lần sau Nhập lỗi vẫn hiện, không mất dữ liệu
   /** Chạy một thao tác máy chủ; lưu trước nếu phiếu đang sửa dở. `laLuu`: chính thao tác là lưu phiếu. */
   const act = async (fn: (id: string) => Promise<StoredDoc>, needSave = true, laLuu = false) => {
     setBusy(true); setErr('');
