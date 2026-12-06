@@ -2,7 +2,7 @@
 
 <!-- [2026-12-06 02:40 PM Johnny Chu - Chu Hoàng Anh] UIF-KT — tài liệu chốt thiết kế (R-FLOW §3: migration và phép kiểm là thứ dùng chung ⇒ chốt trên main trước khi viết mã). Chủ dự án giao UIF-KT-2/3/4 ngày 2026-12-06; nguồn đề xuất: bizcity-platform `PHASE-002-UNIVERSAL-ITEM-FRAMEWORK/40-DE-XUAT-OPEN-KETOAN.md`. -->
 
-**Người đọc:** chủ dự án (chốt ba câu ở §5) và người / agent viết mã đợt sau. **Trạng thái:** chờ chốt; chưa có mã, chưa có migration trong repo.
+**Người đọc:** nhóm nghiệp vụ open-ketoan (Thủy, Hoàng…) — người viết mã đợt sau. **Trạng thái:** ĐÃ CHỐT thiết kế (§5); chưa có mã, chưa có migration trong repo. <!-- [2026-12-06 03:10 PM Johnny Chu - Chu Hoàng Anh] UIF-KT — chủ dự án chốt Q-KT-1/2/3 theo đề xuất và giao phần mã nghiệp vụ cho nhóm nghiệp vụ (Thủy, Hoàng…); lane T open-silk tập trung hạ tầng / lõi / khung / chuẩn UAR, không viết mã nghiệp vụ open-ketoan -->
 
 ## 1. Kết luận ngắn
 
@@ -52,13 +52,13 @@ Môi trường: PostgreSQL 16 tạm (Docker), nạp 205 migration `db/migrations
 - `holder`, `location`, `asset_id`, `qty`, `uom`, `lot`, `item_id`, `doc_ref`: đã có (bảng ở bizcity-platform 40 §2); KT-3 chỉ **kiểm** chúng đầy đủ khi cổng ghi chạy, không thêm.
 - **Cần xác minh khi lõi beta.4+ vào dev (chưa làm được):** (a) `document_links` của app (`from_ref`, `to_ref`, `role`) và liên kết do `recordItemSteps` ghi có **cùng một nguồn** không (R-STD-UIF-5 cấm hai nguồn); (b) `asset_events` ghi bước custody có đủ `keys` không.
 
-## 5. Ba câu cần chủ chốt
+## 5. Ba câu — CHỦ ĐÃ CHỐT 2026-12-06 (theo đề xuất)
 
-- **Q-KT-1.** Chấp nhận khoá thay thế `source_unit_seq` và quy tắc "n thẻ, dư vào thẻ cuối, chỉ chia khi chưa khấu hao" (đề xuất: **có**)?
-- **Q-KT-2.** Thẻ hiện có `quantity > 1`: để nguyên (đề xuất), hay có công cụ chia thủ công có duyệt?
-- **Q-KT-3.** Số đơn vị `n` của dòng mua lấy từ đâu — dòng chứng từ mua / phiếu nhập kho (cần chỉ đúng bảng) hay người lập nhập tay khi ghi tăng (đề xuất: lấy từ chứng từ, cho sửa có lý do)?
+- **Q-KT-1 = CÓ.** Chấp nhận khoá thay thế `source_unit_seq` và quy tắc "n thẻ, dư vào thẻ cuối, chỉ chia khi chưa khấu hao" (đề xuất: **có**)?
+- **Q-KT-2 = để nguyên.** Thẻ hiện có `quantity > 1`: để nguyên (đề xuất), hay có công cụ chia thủ công có duyệt?
+- **Q-KT-3 = lấy từ chứng từ, cho sửa có lý do** (nhóm nghiệp vụ chỉ đúng bảng dòng mua / phiếu nhập). Số đơn vị `n` của dòng mua lấy từ đâu — dòng chứng từ mua / phiếu nhập kho (cần chỉ đúng bảng) hay người lập nhập tay khi ghi tăng (đề xuất: lấy từ chứng từ, cho sửa có lý do)?
 
-## 6. Kế hoạch (mỗi mục tối đa 4 bước; code sau khi §5 được chốt và lõi nâng xong)
+## 6. Kế hoạch — bàn giao nhóm nghiệp vụ; lane T chỉ giữ phần lõi / công cụ (mỗi mục tối đa 4 bước; code sau khi §5 được chốt và lõi nâng xong)
 
 1. **KT-2** (khi `dev` ≥ 0.8.0-beta.4): đọc `bizcity.item-lifecycle.json` lúc khởi động (`loadItemTypes`, khai `<module>.item.stepped`) → AC-6; sáu test `apps/api/test/uif/*.test.ts` (một test mỗi hồ sơ: đường vàng + ca âm của `golden-profiles.json`, qua cổng ghi **thật** trên PostgreSQL) → AC-5; `raw_material`: ghi **chặn**, không giả PASS; trỏ `tests` của tệp khai; `kiem-uif-ung-dung` ≥ không có AC-5/AC-6 đỏ.
 2. **KT-4**: migration §4 + sửa `ghi tăng` nhận `units`; test: một dòng nhiều đơn vị, thử lại, đồng thời, bảo toàn tổng.
