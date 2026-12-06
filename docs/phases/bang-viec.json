@@ -15,17 +15,17 @@
     {
       "key": "blocked",
       "label": "Bị chặn",
-      "count": 35
+      "count": 41
     },
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 207
+      "count": 211
     },
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 84
+      "count": 85
     },
     {
       "key": "paused",
@@ -10945,6 +10945,182 @@
       "facet": "F1",
       "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
       "line": 25
+    },
+    {
+      "id": "S046-1",
+      "phase": "PHASE-046",
+      "title": "W0: README, ba bảng đo (API, web, gói), kiểm tận nơi nhận định L chính",
+      "priority": "P0",
+      "status": "partial",
+      "column": "partial",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F5",
+      "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
+      "line": 10
+    },
+    {
+      "id": "S046-2",
+      "phase": "PHASE-046",
+      "title": "Đợt 0: xoá mã chết web 314 dòng; numbering.ts → defaultNumberer (giữ kiểm năm); PhienBanLoi → OpenSilkFooter; money.check → kiem-tien; diag events/evidence → l…",
+      "priority": "P1",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F5",
+      "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
+      "line": 11
+    },
+    {
+      "id": "S046-3",
+      "phase": "PHASE-046",
+      "title": "Đợt 1: xoá runtime cũ cùng PHASE-045 B6 (S045-15): main.ts, observability, metrics.routes, module.actions, db/migrate",
+      "priority": "P0",
+      "status": "blocked",
+      "column": "blocked",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F8",
+      "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
+      "line": 12
+    },
+    {
+      "id": "S046-4",
+      "phase": "PHASE-046",
+      "title": "Lõi bổ sung cho đợt 2: module bắt buộc trong MODULEACTIONS, action api-keys, trường health của app, bí danh mã action",
+      "priority": "P0",
+      "status": "blocked",
+      "column": "blocked",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F8",
+      "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
+      "line": 13
+    },
+    {
+      "id": "S046-5",
+      "phase": "PHASE-046",
+      "title": "Đợt 2: access + auth → action lõi; notify, settings-values, settings-overview; web ThongBao, ConfigCenter, TraMa, NhapExcelWizard, KpiCards",
+      "priority": "P1",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
+      "line": 14
+    },
+    {
+      "id": "S046-6",
+      "phase": "PHASE-046",
+      "title": "Đợt 3a: khung selfcheck lên lõi (packages/conformance), app giữ check N làm plugin + baseline.json",
+      "priority": "P2",
+      "status": "blocked",
+      "column": "blocked",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F5",
+      "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
+      "line": 15
+    },
+    {
+      "id": "S046-7",
+      "phase": "PHASE-046",
+      "title": "Đợt 3b: @bizcity/cli ở lõi; app đăng ký lệnh kế toán",
+      "priority": "P2",
+      "status": "blocked",
+      "column": "blocked",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F8",
+      "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
+      "line": 16
+    },
+    {
+      "id": "S046-8",
+      "phase": "PHASE-046",
+      "title": "Đợt 3c: bộ triển khai + sao lưu chung vào templates/ lõi; vỏ gọi ở đường cũ",
+      "priority": "P2",
+      "status": "blocked",
+      "column": "blocked",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
+      "line": 17
+    },
+    {
+      "id": "S046-9",
+      "phase": "PHASE-046",
+      "title": "Đợt 3d/e/f: devtools, site provisioning, gói UI web qua web-shell, công cụ quy trình, công cụ đo tiết kiệm",
+      "priority": "P2",
+      "status": "blocked",
+      "column": "blocked",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
+      "line": 18
+    },
+    {
+      "id": "S046-10",
+      "phase": "PHASE-046",
+      "title": "Đợt 4: tách T; phân hệ thành ModuleDef; đảo chủ 26 bảng nền (diễn tập trên bản sao CSDL, đối soát 0 lệch)",
+      "priority": "P2",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F8",
+      "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
+      "line": 19
+    },
+    {
+      "id": "S046-11",
+      "phase": "PHASE-046",
+      "title": "Cổng đo: script chỉ đọc đếm dòng theo nhóm N/L/C/T/G từ bảng phân loại; chạy lại sau mỗi đợt, số vào nhật ký",
+      "priority": "P1",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F5",
+      "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
+      "line": 20
     }
   ]
 }
