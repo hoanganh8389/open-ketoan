@@ -30,7 +30,7 @@ COPY tsconfig.base.json ./
 # [2026-12-02 03:20 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — gói lớp P @ketoan/legacy (khu cách ly kế toán nhận từ lõi)
 COPY packages/accounting-contracts packages/accounting-contracts
 COPY packages/ketoan-legacy packages/ketoan-legacy
-# [2026-12-06 08:05 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — gói cổng sổ @ketoan/ledger-port (đợt B): api, kernel, module pos / phieu-ban / xuat-dieu-chinh import — chép + dựng sau contracts, trước kernel (thiếu ⇒ dựng ảnh lỗi TS2307)
+# [2026-12-06 07:15 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — gói cổng sổ @ketoan/ledger-port (đợt B): api, kernel, module pos / phieu-ban / xuat-dieu-chinh import — chép + dựng sau contracts, trước kernel (thiếu ⇒ dựng ảnh lỗi TS2307)
 COPY packages/ledger-port packages/ledger-port
 COPY packages/kernel packages/kernel
 COPY apps/api apps/api
