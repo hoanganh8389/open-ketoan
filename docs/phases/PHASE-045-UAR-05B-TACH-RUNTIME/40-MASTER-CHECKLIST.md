@@ -23,6 +23,8 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 | S045-14 | B5: diễn tập cài mới + nâng cấp trên bản sao DB, sao lưu / khôi phục, lùi / tiến; AT-28 | B5 | P0 | có | ⛔ bản sao DB (Q045-4) |
 | S045-15 | B6: RC, canary, chuyển mặc định, gỡ runtime cũ khi không còn caller; bàn giao Open-Setup | B6 | P0 | có | ⛔ duyệt production |
 | S045-16 | B1/B3: móc migration của open-ketoan nhận cả nhãn nguồn `platform` (đường cũ) lẫn `core` (`createServer`): `runLast` của `0012` không được trượt khi đổi nhãn (M1 ở [MIGRATION-SOURCE-MAP](MIGRATION-SOURCE-MAP.md) §4); test hợp đồng cùng kế hoạch hai nhãn <!-- [2026-12-06 02:10 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-16: sửa M1, M-Q1 đề xuất (móc ở open-ketoan) --> | B3 | P0 | có | ✅ 2026-12-06 mã + test thuần (8 ca, đột biến đỏ); cài mới trên CSDL rỗng đường `main-uar.ts` vẫn phải chạy ở B3b (phép kiểm 3 của MIGRATION-SOURCE-MAP §6); M2 (nạp móc trước `createServer`) còn cho B3b |
+| S045-17 | NT-UAR-4: module / `packages/kernel` khai `@bizcity/*` là `peerDependencies`, chỉ gốc repo ghim bản lõi; cổng đếm tệp nghiệp vụ (`modules/`, `phan-he/`, `packages/kernel/`) trong PR nâng lõi = 0 <!-- [2026-12-06 10:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — việc mới theo cổng nghiệm thu của chủ dự án --> | B3 | P1 | có | ☐ |
+| S045-18 | NT-UAR-5: gói phát hành Open-Kế Toán độc lập theo khuôn open-silk UAR-AT-33 (#426): tarball + `SHA256SUMS` + manifest + SBOM CycloneDX, ảnh Docker gắn bản; cài mới và nâng cấp từ gói, không cần clone repo <!-- [2026-12-06 10:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — việc mới theo cổng nghiệm thu của chủ dự án --> | B6 | P1 | có | ☐ |
 
 ## Cổng
 
@@ -35,6 +37,19 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 | G4 | AT-27 + B-AT-08…16 VERIFIED, 0 lệch sổ | ☐ |
 | G5 | AT-28 + B-AT-17…23, khôi phục thật | ☐ |
 | G6 | duyệt, chuyển mặc định, không còn runtime trùng | ☐ |
+
+### Cổng nghiệm thu của chủ dự án — "tách UAR thành công" (NT-UAR)
+<!-- [2026-12-06 10:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — chủ dự án đặt 5 điều kiện đánh giá tách UAR thành công (2026-12-06); hiện trạng đo trên dev 210bad0 -->
+
+Chủ dự án đặt ngày 2026-12-06. PHASE-045 chỉ được coi là **xong** khi cả năm đạt; G6 không thay được cổng này. `v0.3.0-rc.1` (đường cũ vẫn mặc định) **không** thuộc cổng này.
+
+| Mã | Điều kiện (lời chủ dự án) | Cách đo | Hiện trạng (dev 210bad0, 2026-12-06) | Việc / cổng |
+|---|---|---|---|---|
+| NT-UAR-1 | 100% runtime mặc định sử dụng UAR | Mọi lối khởi động gọi `main-uar` / `createServer`: `docker/api-entrypoint.sh`, `npm start`, `npm run dev`, `scripts/kiem-nang-cap.sh`, job / vòng sự kiện / đồng hồ; `git grep` không còn `dist/main.js` / `src/main.ts` | ❌ 0 / 4 — cả bốn còn `main.ts`. Thiếu V4 (CORS preflight, sửa ở lõi), `bookMode` / `envLabel` / `bugReportUrl` ở health; chưa kiểm vòng sự kiện + đồng hồ đêm (đang chạy ở `main.ts`) trên UAR | S045-15 · G6 |
+| NT-UAR-2 | Hoàn thành manifest, lockfile và loại bỏ runtime cũ | `bizcity.app.json` có khối `runner`; `bizcity.lock.json` sinh ra, khớp băm module; xoá `main.ts`, cờ `coreHealth` / `withAuth` của `assembleApp`, đường cũ trong `kiem-nang-cap.sh` | 🟡 manifest có (`bizcity.app.json`, `bizcity.module.json` từng module); `bizcity.lock.json` chưa có; runtime cũ còn | S045-11 · S045-15 |
+| NT-UAR-3 | Đối soát kế toán trước và sau chuyển đổi: 0 sai lệch | Cùng bản sao ẩn danh dữ liệu thật: chạy đường cũ rồi UAR; so số dư theo tenant / sổ / tài khoản, sổ cái, kỳ khoá, tồn / giá vốn, outbox (`accounting-baseline.json`, `scripts/doi-chieu-ke-toan.sql`) ⇒ 0 dòng lệch | ❌ chưa làm — chờ bản sao (Q045-4; script ẩn danh: dòng CLAIMS AN-DANH-CSDL) | S045-13 · S045-14 · G4 · G5 |
+| NT-UAR-4 | Nâng cấp OpenSilk mà không phải sửa mã nghiệp vụ | PR nâng lõi chạm 0 tệp dưới `modules/`, `apps/*/src/phan-he/`, `packages/kernel/` | 🟡 beta.2 (zod 4) chạm 180 tệp nghiệp vụ; beta.3 → beta.7 mỗi lần chạm đúng 12 `package.json` (ghim bản `@bizcity/*` của module / kernel), 0 tệp mã | S045-17 |
+| NT-UAR-5 | Phát hành được artifact Open-Kế Toán độc lập | Gói cài được không cần repo (tarball + `SHA256SUMS` + manifest + SBOM; ảnh Docker gắn bản); cài mới + nâng cấp từ gói trên máy sạch | ❌ `v0.2.0` chỉ có `evidence.txt`, `SCOREBOARD.md`, `SHA256SUMS` | S045-18 |
 
 ## Câu hỏi cho chủ dự án
 
@@ -55,6 +70,7 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 
 ## Nhật ký
 
+- 2026-12-06 22:38: <!-- [2026-12-06 10:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — nhật ký --> chủ dự án đặt cổng nghiệm thu NT-UAR-1…5 ("tách UAR thành công"); thêm S045-17 (nâng lõi không chạm nghiệp vụ), S045-18 (artifact độc lập).
 - 2026-12-06: chủ dự án muốn open-ketoan tách trước open-cake. Sửa G2 (bỏ điều kiện UAR-05A parity), thêm Q045-8, chia lane ở [50-CHIA-LANE](50-CHIA-LANE.md); trả chỗ dòng W0 + B0 (S045-1…3 xong, S045-4 chuyển dòng riêng cho @Thuy2k).
 - 2026-12-05 23:54: <!-- [2026-12-05 11:54 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — B3 bắt đầu trước G0 (chỉ đạo chủ) -->chủ dự án: (1) bỏ qua việc sửa quyền khoá API `documents:write` trong UAR-05B, ghi nợ cho @Thuy2k — lưu ý dòng giữ chỗ DON-LOI-804 (lane R, `fix/don-loi-804`) đang khai sửa đúng việc này, hai bên cần thống nhất người làm; (2) code B3 trở đi ngay. Tách hai bước: **B3a** tách `buildApp` → `assembleApp` (không thêm gói), **B3b** thêm `@bizcity/server` 0.8.0-beta.3 + `main-uar.ts` sau khi dòng đợt B bước 2 trả `package-lock.json`. B3 chạy trước G0 / G1 nên chỉ là **bản thử song song**: entrypoint cũ vẫn mặc định, không RC, không production (đặc tả §4 B2 "prototype B3 sớm").
 - 2026-12-05: mở phase (S045-1), #926 đã merge. Chủ giao lane R. B1a, đợt B bước 1 đã vào `dev` từ trước.

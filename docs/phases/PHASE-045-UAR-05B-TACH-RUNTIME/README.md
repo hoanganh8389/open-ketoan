@@ -5,6 +5,7 @@
 > **Phân hệ:** he-thong · tong-hop
 > **Checklist công bố:** —
 > **Trạng thái:** 🟡 **W0 (05/12)** — đặc tả vào `main`, giữ chỗ B0. B1a (zod 4, lõi 0.8) đã xong trên `dev`. B3–B6 chờ R2 beta của lõi và UAR-05A (open-cake).
+> **Nghiệm thu:** cổng NT-UAR-1…5 của chủ dự án (2026-12-06) — 100% runtime mặc định qua UAR; manifest + lockfile, bỏ runtime cũ; đối soát kế toán 0 sai lệch; nâng OpenSilk không sửa mã nghiệp vụ; artifact Open-Kế Toán độc lập. Chi tiết + hiện trạng: [40 › Cổng nghiệm thu](40-MASTER-CHECKLIST.md#cổng-nghiệm-thu-của-chủ-dự-án--tách-uar-thành-công-nt-uar) <!-- [2026-12-06 10:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — cổng nghiệm thu của chủ dự án -->
 > **Mức Kernel:** B0–B1 K0 (tài liệu, số đo, nâng gói). B3 K1 (entrypoint thử song song). B4–B6 K2 (đối soát sổ, diễn tập, chuyển mặc định). **Không migration mới, không đổi sổ cái.**
 > **Nền:** [00 Đặc tả](00-DAC-TA.md) · open-silk [`docs/uar/`](https://github.com/hoanganh8389/open-silk/tree/main/docs/uar) (ADR-0012, 20-HOP-DONG, 30-TUONG-THICH, 40-KE-HOACH, 50-NGHIEM-THU)
 > **Phụ thuộc:** open-silk UAR-01…04 + R2 beta (lane R) · open-cake UAR-05A · PHASE-010 (gói Kernel) · LOI-0.8 (CLAIMS)
