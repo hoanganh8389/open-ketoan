@@ -35,6 +35,9 @@ export const lineSchema = z.object({
   lotNo: z.string().trim().max(64).optional(),
   /** [2026-12-07 Nguyễn Văn Thủy] VD — Mua dịch vụ: TK chi phí của dòng (đóng góp) */
   account: z.string().trim().regex(/^[0-9]{3,10}$/, 'TK chi phí phải là số tài khoản').optional().or(z.literal('')).transform((x) => x || undefined),
+  /** [2026-12-07 Nguyễn Văn Thủy] Mua dịch vụ: hoá đơn của dòng; số trống = không có hoá đơn (đóng góp) */
+  invoice: z.object({ no: z.string().trim().max(32), serial: z.string().trim().max(32).optional(), date: day.optional() }).optional()
+    .transform((x) => (x?.no ? { no: x.no, ...(x.serial ? { serial: x.serial } : {}), ...(x.date ? { date: x.date } : {}) } : undefined)),
   expDate: day.optional(),
   mfgDate: day.optional(),
   program: z.string().trim().max(64).optional(),

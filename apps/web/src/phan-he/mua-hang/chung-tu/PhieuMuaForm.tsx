@@ -1245,12 +1245,12 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                 {v.payNow && <select className="select input" value={v.payNow.method} disabled={readOnly} title={khoa ?? 'Hình thức thanh toán'} onChange={(e) => { set({ payNow: { method: e.target.value as 'bank' | 'cash' } }); setTab('chi'); }}>
                   <option value="cash">Tiền mặt</option><option value="bank">Uỷ nhiệm chi</option></select>}
               </span>
-              <span className="ct-chon-o" title="Nhận kèm hoá đơn: ngày nhận hoá đơn = ngày hạch toán, số hoá đơn ghi ở thẻ Hoá đơn. Nhận hoá đơn sau: ghi ngày nhận khi hoá đơn về (mốc tính hạn thanh toán). Không có hoá đơn: dùng bảng kê / chứng từ thay thế, thuế đầu vào không khấu trừ"><b>Hoá đơn</b>
+              {v.kind !== 'cost' && <span className="ct-chon-o" title="Nhận kèm hoá đơn: ngày nhận hoá đơn = ngày hạch toán, số hoá đơn ghi ở thẻ Hoá đơn. Nhận hoá đơn sau: ghi ngày nhận khi hoá đơn về (mốc tính hạn thanh toán). Không có hoá đơn: dùng bảng kê / chứng từ thay thế, thuế đầu vào không khấu trừ"><b>Hoá đơn</b>
                 <select className="select input" value={hdMode} disabled={readOnly} title={khoa ?? 'Hoá đơn đầu vào'} onChange={(e) => { const m = e.target.value as InvoicePlan['mode']; const coThue = v.lines.some((l) => l.lineType === 'buy' && l.sku && l.taxCode !== 'KKKN'); if (m === 'none' && tab === 'hoa-don') setTab('hang'); const doiThue = m === 'none' && coThue && window.confirm('Không có hoá đơn thì thuế đầu vào không được khấu trừ. Đổi thuế suất các dòng hàng mua về "Không kê khai"?'); set({ invoicePlan: m === 'with_goods' ? undefined : { mode: m }, receivedDate: m === 'with_goods' ? v.receivedDate || v.docDate : m === 'none' ? undefined : v.receivedDate, ...(doiThue ? { lines: v.lines.map((l) => (l.lineType === 'buy' && l.sku ? { ...l, taxCode: 'KKKN' } : l)) } : {}) }); }}>
                   <option value="with_goods">Nhận kèm hoá đơn</option><option value="later">Nhận hoá đơn sau</option><option value="none">Không có hoá đơn (chứng từ thay thế)</option>
                 </select>
                 {hdMode === 'later' && <><small className="muted">ngày nhận</small><input className="input" type="date" style={{ width: 140 }} value={v.receivedDate ?? ''} disabled={readOnly} title={khoa ?? "Ngày nhận được hoá đơn — để trống khi chưa nhận"} onChange={(e) => set({ receivedDate: e.target.value || undefined })} /></>}
-              </span>
+              </span>}
               {v.kind === 'cost' && <label className="ct-radio" title="Cước vận chuyển, bốc xếp… của lô hàng mua: tích thì tiền dịch vụ phân bổ vào giá các phiếu nhập (chọn ở đầu phiếu), không ghi vào chi phí">
                 <input type="checkbox" checked={Boolean(v.purchaseCost)} disabled={readOnly} title={khoa} onChange={(e) => set({ purchaseCost: e.target.checked || undefined, ...(e.target.checked ? {} : { refIds: [] }) })} /> Là chi phí mua hàng</label>}
             </div>
@@ -1592,7 +1592,7 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
               <button type="button" className="ct-link" onClick={() => setPhu('lich-su')} title="Ai tạo, sửa, duyệt phiếu, lúc nào"><History size={14} /> Lịch sử</button>
             </span>}{!gon && <button type="button" className="btn btn-xs" data-view-ok style={{ alignSelf: 'center', marginLeft: 'auto' }} onClick={() => setHeadOpen(!headOpen)} title={headOpen ? 'Thu gọn đầu phiếu thành một dòng' : 'Mở lại đầu phiếu'}>{headOpen ? 'Thu gọn đầu phiếu ▴' : 'Mở đầu phiếu ▾'}</button>}</div>
 
-            {tab === 'hang' && v.kind === 'cost' && <DongDichVu lines={v.lines.length ? v.lines : [dongDichVuMoi('dv1')]} calc={calc.lines} readOnly={readOnly} anTk={Boolean(v.purchaseCost)} newKey={newKey} onChange={(ls) => set({ lines: ls })} />}
+            {tab === 'hang' && v.kind === 'cost' && <DongDichVu lines={v.lines.length ? v.lines : [dongDichVuMoi('dv1')]} calc={calc.lines} readOnly={readOnly} chiPhiMua={Boolean(v.purchaseCost)} ngayCt={v.docDate} newKey={newKey} onChange={(ls) => set({ lines: ls })} />}
             {tab === 'hang' && v.kind !== 'cost' && (<>
               {(v.kind === 'receipt' || v.kind === 'order') && <KhuyenMaiBar rows={board} note={promoOn ? promoNote : []} onOpen={() => setPromoOpen(true)} />}
               {isOrder && v.lines.length > 0 && <div className="row" data-view-ok style={{ gap: 6, marginBottom: 6, alignItems: 'center' }}>

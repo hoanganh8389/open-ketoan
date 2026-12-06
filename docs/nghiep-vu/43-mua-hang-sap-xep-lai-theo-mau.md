@@ -45,7 +45,7 @@ Không ghi tên phần mềm mẫu ở giao diện. Không làm nhập khẩu, n
 
 | Bước | Việc | Ghi chú |
 |---|---|---|
-| A | Mua dịch vụ hoàn chỉnh: hoá đơn theo dòng (thẻ Thuế), tích Là chi phí mua hàng → TK kho; MH22 mục đích chi phí mở form này | Dữ liệu dòng thêm `invoice` (số, ký hiệu, ngày); không migration |
+| A ✅ | Mua dịch vụ hoàn chỉnh: hoá đơn theo dòng (thẻ Thuế), tích Là chi phí mua hàng → TK kho; MH22 mục đích chi phí mở form này | **Xong 07/12.** Dòng có `invoice` (số, ký hiệu, ngày); không migration. Ghi sổ: mỗi dòng một dòng chứng từ mang thuế suất + hoá đơn → lõi ghi thuế và đưa vào sổ hoá đơn (bảng kê mua vào). MH22 coi Mua dịch vụ (cả nháp) có số hoá đơn là "Đã lập". Bỏ ô Hoá đơn đầu phiếu của Mua dịch vụ (mẫu không có). Test: `apps/api/test/mua-dich-vu.test.ts` |
 | B | Đầu phiếu mua: dòng Điều khoản TT · Số ngày được nợ · Hạn thanh toán; thẻ Phiếu chi đổi khối thông tin (người nhận, lý do chi) | Chỉ giao diện |
 | C | Chi phí mua hàng 3 lối: dòng CPMH trong phiếu nhập; phiếu nhập › Chọn chứng từ chi phí (phân bổ một phần, luỹ kế) | Máy chủ: allocation theo lần, chặn phân bổ quá tổng |
 | D | Nhận hoá đơn: chứng từ mới gom nhiều phiếu nhập (Nợ 1331 / Có 331); nút ở MH22 | Loại chứng từ mới trong `business_documents`, cha–con với phiếu nhập |

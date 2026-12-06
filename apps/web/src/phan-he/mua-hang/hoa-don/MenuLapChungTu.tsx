@@ -20,7 +20,7 @@ export function MenuLapChungTu({ row, onViec, primary }: { row: InvoiceRow; onVi
   if (row.daLap) {
     const so = [...row.receipts.map((x) => x.docNo || '(nháp)'), ...row.chungTu.map((x) => x.docNo)];
     const moTung: MucMenu[] = [
-      ...row.receipts.map((x) => ({ key: `p${x.id}`, label: `Mở phiếu nhập ${x.docNo || '(nháp)'}`, onClick: () => onViec('xem', { ...row, receipts: [x], chungTu: [] }) })),
+      ...row.receipts.map((x) => ({ key: `p${x.id}`, label: `Mở chứng từ mua ${x.docNo || '(nháp)'}`, onClick: () => onViec('xem', { ...row, receipts: [x], chungTu: [] }) })),
       ...row.chungTu.map((x) => ({ key: `c${x.id}`, label: `Mở ${LOAI_CHUNG_TU[x.docType] ?? 'chứng từ'} ${x.docNo}`, onClick: () => onViec('xem-chung-tu', { ...row, receipts: [], chungTu: [x] }) })),
     ];
     return <NutMenu className={`${cls} nut-da-lap`} label={<>✓ {so.length ? `${so[0]}${so.length > 1 ? ` +${so.length - 1}` : ''}` : 'Đã hạch toán'}</>} onClick={go('xem')}

@@ -1,5 +1,7 @@
 // [2026-12-07 Nguyễn Văn Thủy] VD — Mua dịch vụ theo mẫu: dòng dịch vụ + TK chi phí; "Là chi phí mua hàng" phân bổ vào phiếu nhập; thanh toán ngay (docs/nghiep-vu/42 mục 6) (đóng góp)
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { sql } from 'kysely';
+import { db } from '../src/db/client.js';
 import { call, setupTenant, type TestCtx } from './helpers.js';
 
 let t: TestCtx;
@@ -8,7 +10,7 @@ beforeAll(async () => {
   const s = await call(t, 'POST', '/api/v1/purchase/demo/seed', { password: 'Thuy!@#' });
   expect(s.status, JSON.stringify(s.body)).toBe(200);
   await call(t, 'PUT', '/api/v1/catalog/products/DV1?new=1', { name: 'Hàng thử dịch vụ', unit: 'Hộp', taxInCode: 'V08', units: [{ unit: 'Hộp', ratio: 1, isDefault: true }] });
-  await call(t, 'PUT', '/api/v1/partners/NCC-DV', { name: 'Công ty điện thử', kind: 'supplier' });
+  await call(t, 'PUT', '/api/v1/partners/NCC-DV', { name: 'Công ty điện thử', kind: 'supplier', taxCode: '0109876543' });
 }, 90_000);
 afterAll(async () => { await t.app.close(); });
 
@@ -52,5 +54,47 @@ describe('Mua dịch vụ theo dòng', () => {
     expect(r.body.data.allocation).toEqual([{ sku: 'DV1', name: 'x', amount: 200_000 }]);
     const ap = await call(t, 'POST', `/api/v1/purchase/documents/${r.body.data.id}/approve`);
     expect(ap.status, JSON.stringify(ap.body)).toBe(200);
+  });
+
+  // [2026-12-07 Nguyễn Văn Thủy] tài liệu 43 bước A — hoá đơn theo dòng (thẻ Thuế): hai hoá đơn trên một chứng từ → hai hoá đơn trên sổ hoá đơn (bảng kê);
+  //   hoá đơn đầu vào (MH22) có số đó hiện "Đã lập" với số chứng từ mua, kể cả khi chứng từ còn nháp (đóng góp)
+  it('hoá đơn theo dòng: hai hoá đơn lên sổ hoá đơn; MH22 nhận ra đã lập', async () => {
+    const hd = await call(t, 'POST', '/api/v1/purchase/invoices', { partnerCode: 'NCC-DV', form: '1', series: 'C26TDV', no: '0000123', date: '2026-10-25', sellerTaxCode: '0109876543',
+      totalBeforeTax: 1_000_000, totalTax: 80_000, total: 1_080_000, source: 'excel', lines: [{ nccName: 'Tiền điện tháng 10', nccUnit: 'Tháng', qty: 1, price: 1_000_000, amount: 1_000_000, taxRate: 8, taxAmount: 80_000 }] });
+    expect(hd.status, JSON.stringify(hd.body)).toBe(201);
+    const r = await call(t, 'POST', '/api/v1/purchase/documents', {
+      kind: 'cost', docDate: '2026-10-26', branchCode: 'CN-NA', partnerCode: 'NCC-DV', priceIncludesVat: false,
+      lines: [
+        dong({ name: 'Tiền điện tháng 10', price: 1_000_000, taxCode: 'V08', account: '6424', invoice: { no: '123', serial: 'C26TDV', date: '2026-10-25' } }),
+        dong({ name: 'Internet tháng 10', price: 500_000, taxCode: 'V10', invoice: { no: '456', serial: 'C26TNET', date: '2026-10-26' } }),
+        dong({ name: 'Gửi xe', price: 50_000, taxCode: 'KCT', invoice: { no: '' } }),
+      ],
+    });
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    expect(r.body.data.lines[2].invoice).toBeUndefined();
+    const ds = async () => ((await call(t, 'GET', '/api/v1/purchase/invoices?partnerCode=NCC-DV')).body.data as { no: string; daLap: boolean; receipts: { id: string }[] }[]).find((x) => x.no === '0000123');
+    const nhap = await ds();
+    expect(nhap?.daLap).toBe(true);
+    expect(nhap?.receipts.map((x) => x.id)).toEqual([r.body.data.id]);
+    const ap = await call(t, 'POST', `/api/v1/purchase/documents/${r.body.data.id}/approve`);
+    expect(ap.status, JSON.stringify(ap.body)).toBe(200);
+    const tid = (await sql<{ id: string }>`SELECT id FROM tenants WHERE code = ${t.tenantCode}`.execute(db)).rows[0]!.id;
+    const so = (await sql<{ invoice_no: string; invoice_serial: string; invoice_date: string; total_before_tax: string; total_tax: string; buyer_tax_code: string }>`
+      SELECT invoice_no, invoice_serial, invoice_date::text, total_before_tax::text, total_tax::text, buyer_tax_code FROM tax_invoices
+       WHERE tenant_id = ${tid} AND direction = 'input' AND invoice_serial IN ('C26TDV', 'C26TNET') ORDER BY invoice_no`.execute(db)).rows;
+    expect(so.map((x) => [x.invoice_no, x.invoice_serial, x.invoice_date, Number(x.total_before_tax), Number(x.total_tax), x.buyer_tax_code])).toEqual([
+      ['123', 'C26TDV', '2026-10-25', 1_000_000, 80_000, '0109876543'], ['456', 'C26TNET', '2026-10-26', 500_000, 50_000, '0109876543']]);
+    // Bút toán: Nợ TK chi phí từng dòng (dòng điện theo TK chọn 6424) + Nợ thuế / Có phải trả; tổng phải trả 1.680.000 (gồm gửi xe 50.000 không hoá đơn).
+    const bt = (await sql<{ account: string; debit: string; credit: string }>`
+      SELECT l.account_code AS account, SUM(l.debit)::text AS debit, SUM(l.credit)::text AS credit FROM ledger_lines l JOIN ledger_entries le ON le.id = l.entry_id JOIN accounting_events e ON e.id = le.event_id
+       WHERE e.tenant_id = ${tid} AND e.doc_type = 'manual' AND e.payload->>'reference' = ${r.body.data.docNo} GROUP BY l.account_code ORDER BY 1`.execute(db)).rows;
+    const so2 = Object.fromEntries(bt.map((x) => [x.account, Number(x.debit) - Number(x.credit)]));
+    expect(so2['6424']).toBe(1_000_000);
+    expect(Object.entries(so2).filter(([k]) => k.startsWith('331')).reduce((s, [, v]) => s + v, 0)).toBe(-1_680_000);
+    expect(Object.entries(so2).filter(([k]) => k.startsWith('133')).reduce((s, [, v]) => s + v, 0)).toBe(130_000);
+    // Sau ghi sổ vẫn chỉ một chứng từ (phiếu mua), không kể lại chứng từ kế toán do phiếu sinh ra.
+    const sau = await call(t, 'GET', `/api/v1/purchase/invoices/${hd.body.data.id}`);
+    expect(sau.body.data.receipts.map((x: { id: string }) => x.id)).toEqual([r.body.data.id]);
+    expect(sau.body.data.chungTu).toEqual([]);
   });
 });
