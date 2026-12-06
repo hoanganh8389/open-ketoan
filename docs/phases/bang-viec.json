@@ -25,7 +25,7 @@
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 85
+      "count": 84
     },
     {
       "key": "paused",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 377
+      "count": 378
     }
   ],
   "items": [
@@ -10951,8 +10951,8 @@
       "phase": "PHASE-046",
       "title": "W0: README, ba bảng đo (API, web, gói), kiểm tận nơi nhận định L chính",
       "priority": "P0",
-      "status": "partial",
-      "column": "partial",
+      "status": "done",
+      "column": "done",
       "claim": null,
       "modules": [
         "he-thong",
@@ -10960,7 +10960,7 @@
       ],
       "facet": "F5",
       "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
-      "line": 10
+      "line": 11
     },
     {
       "id": "S046-2",
@@ -10976,7 +10976,7 @@
       ],
       "facet": "F5",
       "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
-      "line": 11
+      "line": 12
     },
     {
       "id": "S046-3",
@@ -10992,7 +10992,7 @@
       ],
       "facet": "F8",
       "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
-      "line": 12
+      "line": 13
     },
     {
       "id": "S046-4",
@@ -11008,7 +11008,7 @@
       ],
       "facet": "F8",
       "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
-      "line": 13
+      "line": 14
     },
     {
       "id": "S046-5",
@@ -11024,7 +11024,7 @@
       ],
       "facet": "F1",
       "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
-      "line": 14
+      "line": 15
     },
     {
       "id": "S046-6",
@@ -11040,7 +11040,7 @@
       ],
       "facet": "F5",
       "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
-      "line": 15
+      "line": 16
     },
     {
       "id": "S046-7",
@@ -11056,7 +11056,7 @@
       ],
       "facet": "F8",
       "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
-      "line": 16
+      "line": 17
     },
     {
       "id": "S046-8",
@@ -11072,7 +11072,7 @@
       ],
       "facet": "F1",
       "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
-      "line": 17
+      "line": 18
     },
     {
       "id": "S046-9",
@@ -11088,7 +11088,7 @@
       ],
       "facet": "F1",
       "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
-      "line": 18
+      "line": 19
     },
     {
       "id": "S046-10",
@@ -11104,7 +11104,7 @@
       ],
       "facet": "F8",
       "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
-      "line": 19
+      "line": 20
     },
     {
       "id": "S046-11",
@@ -11120,7 +11120,7 @@
       ],
       "facet": "F5",
       "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
-      "line": 20
+      "line": 21
     }
   ]
 }

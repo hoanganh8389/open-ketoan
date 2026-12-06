@@ -1,10 +1,11 @@
 # PHASE-046 — App mỏng: phân loại hạ tầng còn nằm trong open-ketoan
 <!-- [2026-12-06 10:46 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — W0: bảng phân loại N/L/C/T/G trên API, web, gói, selfcheck, scripts; thứ tự đợt, cổng, điểm chặn. Chủ dự án: "làm phase app mỏng: phân loại kỹ khoảng 25% mã hạ tầng còn nằm trong open-ketoan" -->
+<!-- [2026-12-06 10:51 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — W0 xong; Q046-1…4 đã chốt -->
 > © 2026 Johnny Chu (Chu Hoàng Anh) / BizCity — kiến trúc Bizcity Core Framework.
 > **Việc lộ trình:** —
 > **Checklist công bố:** —
 > **Phân hệ:** he-thong · tong-hop
-> **Trạng thái:** 🟡 **W0 (06/12)**. Tài liệu phân loại vào `main`, **chưa sửa mã, chưa dời tệp**. Đợt 0 chỉ bắt đầu sau khi cắt `v0.3.0-rc.1` ([PHAT-HANH-0.3.0](../../ops/PHAT-HANH-0.3.0.md)): không dời tooling giữa lúc phát hành.
+> **Trạng thái:** ✅ **W0 xong (06/12, #992)**; Q046-1…4 chủ dự án đã chốt theo đề xuất ([checklist](40-MASTER-CHECKLIST.md#câu-hỏi-cho-chủ-dự-án)). Tài liệu phân loại vào `main`, **chưa sửa mã, chưa dời tệp**. Đợt 0 chỉ bắt đầu sau khi cắt `v0.3.0-rc.1` ([PHAT-HANH-0.3.0](../../ops/PHAT-HANH-0.3.0.md)): không dời tooling giữa lúc phát hành.
 > **Nền:** open-ketoan `dev` ≈ `0ba4952` / `a1130df` (đo 06/12) · open-silk `0.8.0-beta.7` (`0983fde`) · [PHASE-045](../PHASE-045-UAR-05B-TACH-RUNTIME/README.md) (UAR) · [BOUNDARY-INVENTORY](../PHASE-045-UAR-05B-TACH-RUNTIME/BOUNDARY-INVENTORY.md)
 > **Phụ thuộc:** PHASE-045 B6 (đợt 1) · open-silk lane R nhận phần C (đợt 3) · cổng nghiệm thu NT-UAR-2 và NT-UAR-4 của chủ dự án
 > **Người làm chính:** lane R open-silk (Johnny Chu - Chu Hoàng Anh)
@@ -75,12 +76,12 @@ Mỗi đợt đều phải qua các cổng chung: selfcheck `--strict`, typechec
 3. **Web chưa dùng `@bizcity/web-shell`.**
    - Hai bên làm khác cách: web-shell gọi action-id và chỉ nhận peer React (ADR-0005); app dùng REST, react-query, react-router, lucide, xlsx/exceljs.
    - Giao diện cũng khác: `.btn`/`.modal` với hơn 5k dòng CSS, so với token `bz-*` và `t()` vi/en của lõi.
-   - Cần chủ dự án chốt (Q046-1).
+   - Chủ dự án đã chốt (Q046-1): lõi mở gói UI mới nhận peer react-query / react-router.
 4. **Trùng tên gói `@bizcity/*`.**
-   - App dùng scope của lõi cho `ui-kit`, `cli`, `kernel`, `vn-rulepacks`, nên sẽ va tên khi lõi phát hành `@bizcity/cli` hoặc gói UI (Q046-2).
+   - App dùng scope của lõi cho `ui-kit`, `cli`, `kernel`, `vn-rulepacks`, nên sẽ va tên khi lõi phát hành `@bizcity/cli` hoặc gói UI (Q046-2 đã chốt: đổi sang `@ketoan/*`).
    - Công cụ lõi `ma-tran-app`, `be-mat`, `api-surface` quét `@ketoan/contracts`, nên đổi tên gói phải đổi cả hai phía.
 5. **Selfcheck hứa chạy bằng node trần.**
-   - CI lane selfcheck và `api.Dockerfile` dòng 44 chạy không cần `npm install`. Chuyển khung vào gói lõi thì phải cài trước (Q046-3).
+   - CI lane selfcheck và `api.Dockerfile` dòng 44 chạy không cần `npm install`. Chuyển khung vào gói lõi thì phải cài trước (Q046-3 đã chốt: chấp nhận, giữ vỏ node trần).
 6. **Máy chủ thật gọi scripts theo đường cũ.**
    - `cap-nhat.sh` (cron aaPanel qua `scripts/loi/dung-lai-theo-yeu-cau.sh`), `cap-nhat-cpanel.sh`, `cai-nhanh.sh`, `sao-luu.sh`; `readiness.tsx` và `fault-catalog.ts` nhắc đường dẫn.
    - Chuyển đi thì phải để lại vỏ gọi ở đường cũ ít nhất một bản phát hành.
