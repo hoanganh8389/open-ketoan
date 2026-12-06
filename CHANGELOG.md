@@ -12,6 +12,11 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+### Sửa ảnh Docker API — dựng gói `@ketoan/ledger-port` (LOI-0.8) <!-- [2026-12-06 07:15 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — mục CHANGELOG -->
+
+- **Sửa:** `docker/api.Dockerfile` chép và dựng `@ketoan/ledger-port` (sau `@ketoan/contracts`, trước kernel), thêm gói vào `npm ci` và ảnh chạy. Từ đợt B bước 1 (05/12), `apps/api`, kernel và module pos / phieu-ban / xuat-dieu-chinh import gói này, nên dựng ảnh từ `dev` dừng ở bước dựng kernel với lỗi `TS2307 Cannot find module '@ketoan/ledger-port'`. Test và typecheck không chạy Dockerfile nên không bắt được lỗi.
+- **Thay đổi định khoản:** — · **Nâng cấp cần làm:** dựng lại ảnh (`docker compose build`) · **Bảo mật:** —
+
 ### Lõi open-silk 0.8.0-beta.7 — bỏ ba lời gọi `registerLedger*` (LOI-0.8, đợt B bước 3b) <!-- [2026-12-06 07:22 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — mục CHANGELOG -->
 
 - **Đổi:** `apps/api/src/app.ts` bỏ dòng import và ba lời gọi `registerLedgerReader` / `registerLedgerSubmitter` / `registerLedgerCancelGate` (no-op từ lõi beta.5). Sổ chỉ đi qua cổng `ctx.port(LEDGER)` mà `provideLedgerPort` cấp, cùng các hàm Kernel như trước, nên hành vi không đổi. URL `@bizcity/*` ở 18 `package.json` và khoá: beta.6 → [beta.7](https://github.com/hoanganh8389/open-silk/releases/tag/v0.8.0-beta.7). Lõi beta.7 xoá ba hàm này, và sổ nợ ranh giới lõi về 0.

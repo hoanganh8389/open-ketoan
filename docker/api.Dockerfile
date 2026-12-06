@@ -14,6 +14,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY packages/accounting-contracts/package.json packages/accounting-contracts/
 COPY packages/ketoan-legacy/package.json packages/ketoan-legacy/
+COPY packages/ledger-port/package.json packages/ledger-port/
 COPY packages/kernel/package.json packages/kernel/
 COPY modules/mua-hang/domain/package.json modules/mua-hang/domain/
 COPY packages/vn-rulepacks packages/vn-rulepacks
@@ -29,9 +30,11 @@ COPY tsconfig.base.json ./
 # [2026-12-02 03:20 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — gói lớp P @ketoan/legacy (khu cách ly kế toán nhận từ lõi)
 COPY packages/accounting-contracts packages/accounting-contracts
 COPY packages/ketoan-legacy packages/ketoan-legacy
+# [2026-12-06 08:05 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — gói cổng sổ @ketoan/ledger-port (đợt B): api, kernel, module pos / phieu-ban / xuat-dieu-chinh import — chép + dựng sau contracts, trước kernel (thiếu ⇒ dựng ảnh lỗi TS2307)
+COPY packages/ledger-port packages/ledger-port
 COPY packages/kernel packages/kernel
 COPY apps/api apps/api
-RUN npm run build -w @ketoan/contracts && npm run build -w @bizcity/mua-hang-domain && npm run build -w @ketoan/legacy && npm run build -w @bizcity/kernel && npm run build -w @ketoan/api \
+RUN npm run build -w @ketoan/contracts && npm run build -w @ketoan/ledger-port && npm run build -w @bizcity/mua-hang-domain && npm run build -w @ketoan/legacy && npm run build -w @bizcity/kernel && npm run build -w @ketoan/api \
  && for d in modules/*/; do if [ -f "$d/bizcity.module.json" ]; then npm run build -w "./$d" || exit 1; fi; done
 
 # [2026-11-11 04:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-034 — S034-11 (D034-13): kết quả bộ kiểm của chính bản dựng — chạy lane selfcheck (tĩnh, không CSDL) trên mã của commit,
@@ -52,16 +55,18 @@ ENV LOG_DIR=/app/logs
 COPY package.json package-lock.json ./
 COPY packages/accounting-contracts/package.json packages/accounting-contracts/
 COPY packages/ketoan-legacy/package.json packages/ketoan-legacy/
+COPY packages/ledger-port/package.json packages/ledger-port/
 COPY packages/kernel/package.json packages/kernel/
 COPY modules/mua-hang/domain/package.json modules/mua-hang/domain/
 COPY packages/vn-rulepacks packages/vn-rulepacks
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 # [2026-12-01 09:41 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 — gói lõi là phụ thuộc (tgz Release) của api / kernel, npm ci kéo về node_modules gốc; không còn -w của ba gói nền riêng
-RUN npm ci --omit=dev --no-audit --no-fund -w @ketoan/api -w @ketoan/contracts -w @ketoan/legacy -w @bizcity/mua-hang-domain -w @bizcity/kernel -w @bizcity/vn-rulepacks && npm cache clean --force
+RUN npm ci --omit=dev --no-audit --no-fund -w @ketoan/api -w @ketoan/contracts -w @ketoan/legacy -w @ketoan/ledger-port -w @bizcity/mua-hang-domain -w @bizcity/kernel -w @bizcity/vn-rulepacks && npm cache clean --force
 COPY --from=build /app/modules/mua-hang/domain/dist modules/mua-hang/domain/dist
 COPY --from=build /app/packages/accounting-contracts/dist packages/accounting-contracts/dist
 COPY --from=build /app/packages/ketoan-legacy/dist packages/ketoan-legacy/dist
+COPY --from=build /app/packages/ledger-port/dist packages/ledger-port/dist
 COPY --from=build /app/packages/kernel/dist packages/kernel/dist
 COPY --from=build /app/apps/api/dist apps/api/dist
 # [2026-11-02 09:33 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W3: SDK + module SDK đã dựng (manifest, dist, migrations) — API nạp modules/<key>/dist/api/index.js
