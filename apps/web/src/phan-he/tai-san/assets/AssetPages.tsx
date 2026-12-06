@@ -75,7 +75,7 @@ const META: Record<AssetKind, { title: string; code: string; subtitle: string; c
 export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrease?: boolean }) {
   // [2026-11-26 01:55 PM Nguyễn Văn Thủy] TSCD — FA-002/003/004 (yeucauketoanlantruoc): ghi giảm / thanh lý có màn riêng cho CCDC và chi phí trả trước; điều chuyển, kiểm kê CCDC mở ACC33 / ACC35 (đã chọn được mọi loại thẻ) (đóng góp)
   const meta = decrease
-    ? { ...META[kind], title: kind === 'fixed_asset' ? 'Giảm tài sản cố định' : kind === 'tool' ? 'Ghi giảm công cụ dụng cụ' : 'Ghi giảm chi phí trả trước', code: 'ACC30',
+    ? { ...META[kind], title: kind === 'fixed_asset' ? 'Ghi giảm tài sản cố định' : kind === 'tool' ? 'Ghi giảm công cụ dụng cụ' : 'Ghi giảm chi phí trả trước', code: 'ACC30',
       subtitle: kind === 'fixed_asset' ? 'Thanh lý, nhượng bán, mất mát: chọn tài sản, ghi ngày ghi giảm; khấu hao trích tới hết ngày trước ngày đó' : 'Hỏng, mất, thanh lý, kết thúc sớm: chọn thẻ, ghi ngày ghi giảm; phân bổ tới hết ngày trước ngày đó, phần còn lại ghi một lần' }
     : META[kind];
   const { can } = useAuth();
@@ -113,7 +113,7 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
           {/* [2026-12-07 Nguyễn Văn Thủy] VD — nút tạo chung đầu thanh: ghi tăng từ chứng từ là chính, thẻ trống ở mũi tên (đóng góp) */}
           {!decrease && can('catalog:write') && tt.them && <>
             <NutTao onClick={() => setTuChungTu(true)} title="Chứng từ mua, phiếu xuất kho đã ghi sổ Nợ 211 / 213 / 242 chưa lập thẻ"
-              menu={[{ key: 'trong', label: 'Thêm thẻ trống (tài sản chuyển sổ)', onClick: () => setEditing({ isNew: true, kind, status: 'in_use', quantity: 1, allocations: [] }) }]}>Lập từ chứng từ</NutTao>
+              menu={[{ key: 'trong', label: 'Thêm thẻ trống (tài sản chuyển sổ)', onClick: () => setEditing({ isNew: true, kind, status: 'in_use', quantity: 1, allocations: [] }) }]}>Ghi tăng</NutTao>
             <button className="btn btn-sm" onClick={() => setImporting(true)}><Upload size={14} /> Nhập từ Excel</button>
           </>}
           {(soChuaGan > 0 || chuaGan) && <button className="btn btn-sm" onClick={() => setChuaGan(!chuaGan)}
@@ -128,8 +128,8 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
             {decrease
               ? <>Mở thẻ → <b>Ghi giảm / thanh lý</b>. Thu tiền thanh lý lập phiếu thu.<Hoi text="TSCĐ: Nợ 2141, Nợ 811 / Có 211x. CCDC, trả trước: Nợ TK chi phí phần còn lại / Có 242x. Thu thanh lý: Nợ 111, 112 / Có 711, 3331." /></>
               : kind === 'fixed_asset'
-              ? <>Ghi tăng từ chứng từ mua bằng <b>Lập từ chứng từ</b>; thẻ dùng để trích khấu hao hằng tháng.<Hoi text="Ghi tăng: Nợ 211x, 1331 / Có 331, 112… Đánh giá lại, điều chuyển, kiểm kê: mở thẻ, phần Lịch sử." /></>
-              : <>Ghi tăng từ chứng từ mua / xuất kho bằng <b>Lập từ chứng từ</b>; thẻ dùng để phân bổ dần vào chi phí.<Hoi text="Nợ 242x / Có 153, 111, 331… Phân bổ tới 12 tháng dùng 2421x, trên 12 tháng dùng 2422x." /></>}
+              ? <>Bấm <b>Ghi tăng</b>, chọn chứng từ mua; thẻ dùng để trích khấu hao hằng tháng.<Hoi text="Ghi tăng: Nợ 211x, 1331 / Có 331, 112… Đánh giá lại, điều chuyển, kiểm kê: mở thẻ, phần Lịch sử." /></>
+              : <>Bấm <b>Ghi tăng</b>, chọn chứng từ mua / xuất kho; thẻ dùng để phân bổ dần vào chi phí.<Hoi text="Nợ 242x / Có 153, 111, 331… Phân bổ tới 12 tháng dùng 2421x, trên 12 tháng dùng 2422x." /></>}
           </GoiY>
         </div>
         <ErrorBox error={q.error ? errorText(q.error) : null} />
@@ -151,11 +151,11 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
               { key: 'holder', header: 'Người giữ', width: 140, hidden: true, value: (r) => [r.holderEmployeeCode, r.holderDepartmentCode].filter(Boolean).join(' · ') + (r.holderLocation ? ` (${r.holderLocation})` : '') },
               { key: 'categoryName', header: 'Loại' },
               { key: 'branchCode', header: 'Chi nhánh', type: 'code' },
-              { key: 'startDate', header: 'Bắt đầu trích', type: 'date' },
-              { key: 'usefulLifeMonths', header: 'Số tháng', type: 'number' },
+              { key: 'startDate', header: 'Ngày bắt đầu tính khấu hao', type: 'date' },
+              { key: 'usefulLifeMonths', header: kind === 'fixed_asset' ? 'Thời gian sử dụng (tháng)' : 'Số kỳ phân bổ', type: 'number' },
               { key: 'currentCost', header: 'Nguyên giá', type: 'money', sum: true },
-              { key: 'accumulated', header: kind === 'fixed_asset' ? 'Hao mòn luỹ kế' : 'Đã phân bổ', type: 'money', sum: true },
-              { key: 'remaining', header: 'Còn lại', type: 'money', sum: true },
+              { key: 'accumulated', header: kind === 'fixed_asset' ? 'Hao mòn luỹ kế' : 'Giá trị đã phân bổ', type: 'money', sum: true },
+              { key: 'remaining', header: 'Giá trị còn lại', type: 'money', sum: true },
               ...(decrease ? [{ key: 'disposedDate', header: 'Ngày ghi giảm', type: 'date' } as Column<Asset>] : []),
               { key: 'lastPeriod', header: 'Trích tới tháng', type: 'code', hidden: true },
               { key: 'expenseAccount', header: 'TK chi phí', type: 'code', hidden: true, value: (r) => (r.allocations.length ? r.allocations.map((l) => l.expenseAccount).join(', ') : r.expenseAccount) },
@@ -189,7 +189,7 @@ function ChonChungTuMua({ kind, onClose, onPick }: { kind: AssetKind; onClose: (
           <DataGrid storageKey={`ghi-tang-tu-ct-${kind}`} rows={q.data ?? []} rowKey={(r) => `${r.eventId}-${r.lineNo}`} onRowDoubleClick={onPick}
             emptyText="Không còn chứng từ mua nào chờ lập thẻ (chứng từ phải duyệt, ghi sổ trước)"
             columns={[
-              { key: 'docDate', header: 'Ngày', type: 'date', width: 92 },
+              { key: 'docDate', header: 'Ngày chứng từ', type: 'date', width: 92 },
               { key: 'docNo', header: 'Số chứng từ', type: 'code', width: 120 },
               { key: 'partnerName', header: 'Nhà cung cấp', width: 200 },
               { key: 'description', header: 'Diễn giải' },
@@ -394,7 +394,7 @@ export function AssetForm({ value, kind, printScreen, onClose, ghiTang, onSaved 
           <label className="field-title">Lịch sử</label>
           {events.data?.length ? (
             <table className="grid" style={{ marginTop: 4 }}>
-              <thead><tr><th style={{ width: 100 }}>Ngày</th><th style={{ width: 120 }}>Nghiệp vụ</th><th style={{ width: 100 }}>Số phiếu</th><th>Nội dung</th></tr></thead>
+              <thead><tr><th style={{ width: 100 }}>Ngày</th><th style={{ width: 120 }}>Nghiệp vụ</th><th style={{ width: 100 }}>Số chứng từ</th><th>Nội dung</th></tr></thead>
               <tbody>{events.data.map((e) => <tr key={e.id}><td>{date(e.date)}</td><td>{e.kindLabel}</td><td className="mono">{e.docNo}</td><td>{eventText(e)}</td></tr>)}</tbody>
             </table>
           ) : <div className="muted">Chưa có đánh giá lại, điều chuyển, kiểm kê, cấp phát, thu hồi.</div>}
@@ -780,7 +780,7 @@ export function AssetEventsPage({ kind }: { kind: EventPageKind }) {
   const del = useMutation({ mutationFn: (id: string) => api.delete(`/api/v1/asset-events/${id}`), onSuccess: () => { void qc.invalidateQueries({ queryKey: ['asset-events'] }); void qc.invalidateQueries({ queryKey: ['assets'] }); } });
   const cols: Column<AssetEvent>[] = [
     { key: 'date', header: 'Ngày', type: 'date' },
-    { key: 'docNo', header: 'Số phiếu', type: 'code' },
+    { key: 'docNo', header: 'Số chứng từ', type: 'code' },
     { key: 'assetCode', header: 'Mã tài sản', type: 'code' },
     { key: 'assetName', header: 'Tên tài sản' },
     ...(kind === 'revaluation' ? ([
@@ -990,7 +990,7 @@ function RegisterGrid({ data, storageKey, onRowClick }: { data: RegisterData; st
         { key: 'name', header: 'Tên' },
         { key: 'categoryName', header: 'Loại', hidden: true },
         { key: 'branchCode', header: 'Chi nhánh', type: 'code' },
-        { key: 'startDate', header: 'Bắt đầu trích', type: 'date' },
+        { key: 'startDate', header: 'Ngày bắt đầu tính khấu hao', type: 'date' },
         { key: 'usefulLifeMonths', header: 'Số tháng', type: 'number' },
         { key: 'originalCost', header: 'Nguyên giá', type: 'money', sum: true },
         { key: 'costAdjust', header: 'Đánh giá lại NG', type: 'money', sum: true, hidden: true },

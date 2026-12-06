@@ -2,7 +2,7 @@
 import { NutMenu, type MucMenu } from '@/components/NutMenu';
 import { LOAI_CHUNG_TU, type InvoiceRow } from './api';
 
-export type ViecHoaDon = 'lap' | 'mua-hang' | 'dich_vu' | 'chi' | 'unc' | 'danh-dau' | 'bo-danh-dau' | 'doi-dich-vu' | 'doi-hang' | 'xem' | 'xem-chung-tu' | 'lien-quan' | 'sua';
+export type ViecHoaDon = 'lap' | 'mua-hang' | 'dich_vu' | 'chi' | 'unc' | 'danh-dau' | 'bo-danh-dau' | 'doi-dich-vu' | 'doi-hang' | 'xem' | 'xem-chung-tu' | 'lien-quan' | 'sua' | 'nhan-hoa-don';
 
 const khongDung = (r: InvoiceRow) => r.status === 'cancelled' || [4, 6].includes(Number(((r.data?.gdt ?? {}) as { tthai?: number }).tthai));
 
@@ -13,6 +13,8 @@ export function MenuLapChungTu({ row, onViec, primary }: { row: InvoiceRow; onVi
   // [2026-12-04 06:40 PM Nguyễn Văn Thủy] MH22 — một việc chính "Lập chứng từ" (hộp chọn mục đích); bỏ phiếu chi / UNC / đổi loại ở đây — thanh toán lập ở Tiền mặt, Tiền gửi (đóng góp)
   const items: MucMenu[] = [
     { key: 'sua', label: 'Sửa hoá đơn / chọn mã hàng', onClick: go('sua') },
+    // [2026-12-07 Nguyễn Văn Thủy] tài liệu 43 bước D — hàng về trước, hoá đơn về sau: gắn hoá đơn vào phiếu nhập đã có (đóng góp)
+    ...(row.daLap ? [] : [{ key: 'nhan-hoa-don', label: 'Nhận hoá đơn cho phiếu nhập đã có', onClick: go('nhan-hoa-don'), title: 'Hàng đã nhập kho trước, nay hoá đơn về: chọn phiếu nhập để gắn hoá đơn' }]),
     row.hachToan ? { key: 'bo-danh-dau', label: 'Bỏ đánh dấu đã hạch toán', onClick: go('bo-danh-dau') }
       : { key: 'danh-dau', label: 'Đánh dấu đã hạch toán', onClick: go('danh-dau'), title: 'Hoá đơn đã hạch toán ở nơi khác: không nhắc lập chứng từ nữa' },
   ];
@@ -20,7 +22,7 @@ export function MenuLapChungTu({ row, onViec, primary }: { row: InvoiceRow; onVi
   if (row.daLap) {
     const so = [...row.receipts.map((x) => x.docNo || '(nháp)'), ...row.chungTu.map((x) => x.docNo)];
     const moTung: MucMenu[] = [
-      ...row.receipts.map((x) => ({ key: `p${x.id}`, label: `Mở phiếu nhập ${x.docNo || '(nháp)'}`, onClick: () => onViec('xem', { ...row, receipts: [x], chungTu: [] }) })),
+      ...row.receipts.map((x) => ({ key: `p${x.id}`, label: `Mở chứng từ mua ${x.docNo || '(nháp)'}`, onClick: () => onViec('xem', { ...row, receipts: [x], chungTu: [] }) })),
       ...row.chungTu.map((x) => ({ key: `c${x.id}`, label: `Mở ${LOAI_CHUNG_TU[x.docType] ?? 'chứng từ'} ${x.docNo}`, onClick: () => onViec('xem-chung-tu', { ...row, receipts: [], chungTu: [x] }) })),
     ];
     return <NutMenu className={`${cls} nut-da-lap`} label={<>✓ {so.length ? `${so[0]}${so.length > 1 ? ` +${so.length - 1}` : ''}` : 'Đã hạch toán'}</>} onClick={go('xem')}

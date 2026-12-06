@@ -6,19 +6,19 @@
 import type { MenuItem } from '@ketoan/contracts';
 
 export const quyMenu: MenuItem[] = [
-  // Phân hệ Quỹ: như nhóm Quỹ của HTsoft (Q1 Số dư quỹ, Q2 Phiếu chuyển tiền, NH1 Số dư ngân hàng). Kế toán xác nhận
+  // Phân hệ Quỹ: như nhóm Quỹ của HTsoft (Q1 Số dư quỹ, Q2 Chuyển tiền nội bộ, NH1 Số dư ngân hàng). Kế toán xác nhận
   // phiếu chuyển tiền ở đây; phiếu thu / chi / báo nợ / báo có và báo cáo quỹ là lối tắt (vẫn nằm ở phân hệ Kế toán).
   {
     key: 'quy-nghiep-vu',
     label: 'Nghiệp vụ quỹ',
     children: [
-      { key: 'q-chuyen-tien', label: 'Phiếu chuyển tiền', path: '/quy/phieu-chuyen-tien', code: 'Q2' },
+      { key: 'q-chuyen-tien', label: 'Chuyển tiền nội bộ', path: '/quy/phieu-chuyen-tien', code: 'Q2' },
       { key: 'q-thu-chi', label: 'Thu, chi tiền', path: '/quy/thu-chi', code: 'ACC51' },
       { key: 'q-thu-chi-tg', label: 'Thu, chi tiền gửi', path: '/quy/thu-chi-tien-gui', code: 'ACC54' },
       { key: 'q-phieu-thu', label: 'Phiếu thu', path: '/nghiep-vu/phieu-thu', code: 'ACC51' },
       { key: 'q-phieu-chi', label: 'Phiếu chi', path: '/nghiep-vu/phieu-chi', code: 'ACC52' },
-      { key: 'q-phieu-bao-no', label: 'Giấy báo nợ', path: '/nghiep-vu/phieu-bao-no', code: 'ACC53' },
-      { key: 'q-phieu-bao-co', label: 'Giấy báo có', path: '/nghiep-vu/phieu-bao-co', code: 'ACC54' },
+      { key: 'q-phieu-bao-no', label: 'Uỷ nhiệm chi', path: '/nghiep-vu/phieu-bao-no', code: 'ACC53' },
+      { key: 'q-phieu-bao-co', label: 'Thu tiền gửi', path: '/nghiep-vu/phieu-bao-co', code: 'ACC54' },
     ],
   },
   {

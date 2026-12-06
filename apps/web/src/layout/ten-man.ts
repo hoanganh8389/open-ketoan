@@ -10,8 +10,8 @@ export const TEN_MAN: Record<string, TenMan> = {
   // Tiền mặt, tiền gửi
   '/nghiep-vu/phieu-thu': { label: 'Thu tiền' },
   '/nghiep-vu/phieu-chi': { label: 'Chi tiền' },
-  '/nghiep-vu/phieu-bao-co': { label: 'Giấy báo có' },
-  '/nghiep-vu/phieu-bao-no': { label: 'Giấy báo nợ' },
+  '/nghiep-vu/phieu-bao-co': { label: 'Thu tiền gửi' },
+  '/nghiep-vu/phieu-bao-no': { label: 'Uỷ nhiệm chi' },
   '/quy/phieu-chuyen-tien': { label: 'Chuyển tiền nội bộ' },
   '/quy/so-quy-tien-mat': { label: 'Sổ quỹ tiền mặt' },
   '/quy/so-tien-gui': { label: 'Sổ tiền gửi ngân hàng' },
@@ -20,8 +20,8 @@ export const TEN_MAN: Record<string, TenMan> = {
   '/quy/nhat-ky-chi-tien-khoan-muc': { label: 'Sổ nhật ký chi tiền theo khoản mục' },
   // Mua hàng
   '/mua-hang/tong-hop': { label: 'Chứng từ mua hàng' },
-  '/mua-hang/hoa-don-ncc': { label: 'Xử lý hóa đơn đầu vào' },
-  '/thue/hoa-don-co-quan-thue': { label: 'Hóa đơn từ cơ quan thuế' },
+  '/mua-hang/hoa-don-ncc': { label: 'Xử lý hoá đơn đầu vào' },
+  '/thue/hoa-don-co-quan-thue': { label: 'Hoá đơn từ cơ quan thuế' },
   '/mua-hang/bao-cao': { label: 'Sổ chi tiết mua hàng' },
   '/mua-hang/doi-chieu': { label: 'Tình hình thực hiện đơn mua hàng' },
   '/mua-hang/thuc-hien-chinh-sach': { label: 'Tình hình thực hiện chính sách mua hàng' },
@@ -66,7 +66,7 @@ export const TEN_MAN: Record<string, TenMan> = {
   '/bao-cao/so-tai-san': { label: 'Sổ tài sản cố định' },
   '/bao-cao/tai-san': { label: 'Tổng hợp tài sản cố định' },
   // Thuế
-  '/thue/hoa-don-rui-ro': { label: 'Danh sách hóa đơn, NCC có rủi ro' },
+  '/thue/hoa-don-rui-ro': { label: 'Danh sách hoá đơn, NCC có rủi ro' },
   '/thue/tong-hop': { label: 'Bảng tổng hợp quyết toán thuế GTGT năm' },
   // Tổng hợp
   '/nghiep-vu/phieu-ke-toan': { label: 'Chứng từ nghiệp vụ khác' },

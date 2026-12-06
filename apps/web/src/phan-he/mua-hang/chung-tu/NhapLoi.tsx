@@ -34,7 +34,7 @@ export function NhapLoi({ onOpen }: { onOpen: (d: PDoc) => void }) {
         <Modal title={`Nháp lỗi — ${ds.length} phiếu chưa lưu được`} wide onClose={() => setMo(false)} footer={<button className="btn" onClick={() => setMo(false)}>Đóng</button>}>
           <div className="full scroll-box" style={{ maxHeight: 520 }}>
             <table className="mh-mini">
-              <thead><tr><th>Lúc</th><th>Người làm</th><th>Loại</th><th>Số phiếu</th><th>NCC</th><th>Chi nhánh</th><th>Thao tác</th><th>Lỗi</th><th>Mã tra cứu</th><th /></tr></thead>
+              <thead><tr><th>Lúc</th><th>Người làm</th><th>Loại</th><th>Số chứng từ</th><th>NCC</th><th>Chi nhánh</th><th>Thao tác</th><th>Lỗi</th><th>Mã tra cứu</th><th /></tr></thead>
               <tbody>{ds.map((r) => (
                 <tr key={r.key}>
                   <td style={{ whiteSpace: 'nowrap' }}>{new Date(r.ts).toLocaleString('vi-VN', { hour12: false })}</td>

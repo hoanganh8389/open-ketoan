@@ -331,7 +331,7 @@ function CongThucPhanSo({ o }: { o: CtOptions }) {
       </div>
       <ul className="ct-ps-gc">
         <li><b>Giá nhập mua</b>: {GIA_NHAP[o.price][1]}</li>
-        <li><b>Trả NCC</b> trừ theo {TRA_NCC[o.purchaseReturn][0].replace(' (mặc định)', '').toLowerCase()}: {TRA_NCC[o.purchaseReturn][1]}</li>
+        <li><b>Trả lại hàng mua</b> trừ theo {TRA_NCC[o.purchaseReturn][0].replace(' (mặc định)', '').toLowerCase()}: {TRA_NCC[o.purchaseReturn][1]}</li>
         <li><b>Nhận từ chi nhánh khác</b> {NHAN_CN[o.transferIn][0].toLowerCase()}: {NHAN_CN[o.transferIn][1]}</li>
         {!o.costAlloc && <li>Không cộng chi phí mua phân bổ.</li>}
         {!o.rebateAlloc && <li>Không trừ thưởng, CK phân bổ.</li>}

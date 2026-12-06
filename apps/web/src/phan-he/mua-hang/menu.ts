@@ -13,9 +13,10 @@ export const muaHangMenu: MenuItem[] = [
     key: 'mua-hang-nghiep-vu',
     label: 'Hằng ngày',
     children: [
-      { key: 'mh-tong-hop', label: 'Chứng từ mua hàng', path: '/mua-hang/tong-hop', code: 'MH11' },
+      // [2026-12-07 Nguyễn Văn Thủy] tài liệu 43 bước F — theo trình tự việc như mẫu: hoá đơn đầu vào → chứng từ mua → nhận hoá đơn (hàng về trước) → công nợ (đóng góp)
       { key: 'mh-hoa-don-ncc', label: 'Hoá đơn đầu vào', path: '/mua-hang/hoa-don-ncc', code: 'MH22' },
-      { key: 'mh-doi-chieu-hoa-don', label: 'Đối chiếu hoá đơn', path: '/mua-hang/doi-chieu-hoa-don', code: 'MH31' },
+      { key: 'mh-tong-hop', label: 'Chứng từ mua hàng', path: '/mua-hang/tong-hop', code: 'MH11' },
+      { key: 'mh-doi-chieu-hoa-don', label: 'Nhận hoá đơn', path: '/mua-hang/doi-chieu-hoa-don', code: 'MH31' },
       { key: 'mh-han-muc', label: 'Công nợ phải trả nhà cung cấp', path: '/mua-hang/han-muc', code: 'MH05' },
     ],
   },

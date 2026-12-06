@@ -33,6 +33,7 @@ import { ChiTietHoaDon } from './ChiTietHoaDon';
 import { BO_LOC_TRONG, ChonKy, NutBoLoc, hopBoLoc, kyDaNho, thangCua, type BoLoc, type Ky } from './BoLocHoaDon';
 import { MenuLapChungTu, type ViecHoaDon } from './MenuLapChungTu';
 import { LapTheoMucDich } from './LapTheoMucDich';
+import { NhanHoaDon } from './NhanHoaDon';
 import { HangChuaGhep } from './HangChuaGhep';
 import { LapChungTuHoaDon, TuyChonLapChungTuHop, XemChungTuGan, type KieuLap } from './LapChungTuHoaDon';
 
@@ -82,6 +83,7 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
   const [chiTiet, setChiTiet] = useState<string | null>(null);
   const [chon, setChon] = useState<string | null>(null);
   const [lap, setLap] = useState<{ id: string; kieu: KieuLap } | null>(null);
+  const [nhan, setNhan] = useState<{ id?: string; no: string; series?: string; date: string; partnerCode: string; total: number } | null>(null);
   const [xemCt, setXemCt] = useState<string | null>(null);
   const [tuyChon, setTuyChon] = useState(false);
   const [lichSu, setLichSu] = useState(false);
@@ -132,6 +134,7 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
     if (v === 'xem') { if (r.receipts[0]) navigate(`/mua-hang/chung-tu?mo=${encodeURIComponent(r.receipts[0].id)}`); else if (r.chungTu[0]) setXemCt(r.chungTu[0].id); else setChiTiet(r.id!); return; }
     if (v === 'xem-chung-tu') { if (r.chungTu[0]) setXemCt(r.chungTu[0].id); return; }
     if (v === 'lien-quan') { setLienQuan(r.id!); return; }
+    if (v === 'nhan-hoa-don') { setChiTiet(null); setNhan(r); return; }
     if (v === 'sua') { setChiTiet(null); setOpen({ id: r.id }); }
   };
 
@@ -144,7 +147,7 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
     { key: 'no', header: 'Số HĐ', type: 'code', width: 100, value: (r) => invoiceNoShown(r.no), render: (r) => <button type="button" className="hd-so-link" title="Xem chi tiết hoá đơn" onClick={() => setChiTiet(r.id!)}>{invoiceNoShown(r.no)}</button> },
     ...(embedded ? [] : [
       { key: 'partnerName', header: 'Nhà cung cấp', width: 280, value: (r: InvoiceRow) => r.sellerName || r.partnerCode },
-      { key: 'partner', header: 'Mã NCC', type: 'code', width: 120, hidden: true, value: (r: InvoiceRow) => r.partnerCode, render: (r: InvoiceRow) => <span className="row" style={{ gap: 4, alignItems: 'center' }}>{r.partnerCode}<NccInfo code={r.partnerCode} showName={false} /></span> },
+      { key: 'partner', header: 'Mã nhà cung cấp', type: 'code', width: 120, hidden: true, value: (r: InvoiceRow) => r.partnerCode, render: (r: InvoiceRow) => <span className="row" style={{ gap: 4, alignItems: 'center' }}>{r.partnerCode}<NccInfo code={r.partnerCode} showName={false} /></span> },
     ] as Column<InvoiceRow>[]),
     { key: 'sellerTaxCode', header: 'Mã số thuế', type: 'code', width: 125 },
     { key: 'totalBeforeTax', header: 'Tiền hàng', type: 'money', width: 120, sum: true },
@@ -243,7 +246,9 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
       </div>
       {chiTiet && <ChiTietHoaDon rows={rows} all={all} id={chiTiet} onMove={setChiTiet} onClose={() => setChiTiet(null)} onViec={viec} onSua={(id) => { setChiTiet(null); setOpen({ id }); }} />}
       {chuaGhep && <HangChuaGhep onClose={() => setChuaGhep(false)} />}
-      {lapMd && <LapTheoMucDich id={lapMd} onClose={() => setLapMd(null)} onSaved={() => void q.refetch()} onSua={(id) => { setLapMd(null); setOpen({ id }); }} />}
+      {lapMd && <LapTheoMucDich id={lapMd} onClose={() => setLapMd(null)} onSaved={() => void q.refetch()} onSua={(id) => { setLapMd(null); setOpen({ id }); }}
+        onNhan={(r) => { setLapMd(null); setNhan(r); }} />}
+      {nhan && <NhanHoaDon inv={{ id: nhan.id!, no: nhan.no, series: nhan.series, date: nhan.date, partnerCode: nhan.partnerCode, total: nhan.total }} onClose={() => setNhan(null)} onSaved={() => void q.refetch()} />}
       {lap && <LapChungTuHoaDon id={lap.id} kieu={lap.kieu} onClose={() => setLap(null)} onSaved={() => void q.refetch()} />}
       {xemCt && <XemChungTuGan id={xemCt} onClose={() => { setXemCt(null); void q.refetch(); }} />}
       {tuyChon && <TuyChonLapChungTuHop onClose={() => setTuyChon(false)} nutDongY="Lưu" />}
@@ -308,7 +313,7 @@ function BangNhanDien({ partnerCode, onClose }: { partnerCode: string; onClose: 
       {err && <div className="alert alert-bad">{err}</div>}
       {q.isLoading ? <Loading /> : (
         <table className="mh-mini">
-          <thead><tr>{!partnerCode && <th>NCC</th>}<th>Mã NCC</th><th>Tên NCC ghi</th><th>ĐVT NCC</th><th>→ Mã bên mình</th><th>Tên hàng</th><th>ĐVT</th><th className="num">Số lần gặp</th><th>Nguồn</th><th>Người dạy</th><th>Lần gặp gần nhất</th><th /></tr></thead>
+          <thead><tr>{!partnerCode && <th>NCC</th>}<th>Mã nhà cung cấp</th><th>Tên NCC ghi</th><th>ĐVT NCC</th><th>→ Mã bên mình</th><th>Tên hàng</th><th>ĐVT</th><th className="num">Số lần gặp</th><th>Nguồn</th><th>Người dạy</th><th>Lần gặp gần nhất</th><th /></tr></thead>
           <tbody>
             {(q.data ?? []).map((a) => (
               <tr key={a.id}>

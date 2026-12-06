@@ -94,8 +94,8 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
   const open = async (row: TradeDoc) => setEditing(await svc.get(row.id));
 
   const columns: Column<TradeDoc>[] = [
-    { key: 'docDate', header: 'Ngày', type: 'date', width: 100 },
-    { key: 'docNo', header: 'Số phiếu', type: 'code', width: 120 },
+    { key: 'docDate', header: 'Ngày chứng từ', type: 'date', width: 100 },
+    { key: 'docNo', header: 'Số chứng từ', type: 'code', width: 120 },
     { key: 'branchCode', header: info.isTransfer ? 'Chi nhánh xuất' : 'Chi nhánh', type: 'code', width: 110 },
     { key: 'warehouseCode', header: info.isTransfer ? 'Kho xuất' : 'Kho', width: 150, title: 'Kho ở đầu phiếu (trống = kho mặc định của chi nhánh)', value: (r) => khoLabel(khoAll, r.warehouseCode) },
     ...(info.isTransfer ? [{ key: 'toBranchCode', header: 'Chi nhánh nhận', type: 'code', width: 110 } as Column<TradeDoc>, { key: 'toWarehouseCode', header: 'Kho nhận', width: 150, value: (r: TradeDoc) => khoLabel(khoAll, r.toWarehouseCode) } as Column<TradeDoc>] : []),

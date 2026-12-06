@@ -123,7 +123,7 @@ const listingHt: PrintTemplate<ListingSheet> = {
     <LedgerForm ctx={ctx} d={{
       title: 'BẢNG KÊ CHỨNG TỪ', branchCode: branchOf(s.branchCodes), from: s.from, to: s.to, bookNote: true, info: listingInfo(s), total: 'Tổng cộng', rows: s.rows,
       cols: [
-        { key: 'so', h: 'Số phiếu', group: 'Phiếu', w: 96, v: (r) => r.docNo },
+        { key: 'so', h: 'Số chứng từ', group: 'Phiếu', w: 96, v: (r) => r.docNo },
         { key: 'ngay', h: 'Ngày tháng', group: 'Phiếu', w: 62, center: true, v: (r) => date(r.postingDate) },
         { key: 'dg', h: 'Diễn giải', v: (r) => r.description },
         { key: 'no', h: 'Nợ', group: 'Tài khoản', w: 58, center: true, v: (r) => r.debitAccount },

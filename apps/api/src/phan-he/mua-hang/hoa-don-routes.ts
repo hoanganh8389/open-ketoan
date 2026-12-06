@@ -52,7 +52,10 @@ const tags = ['Mua hàng — Hoá đơn NCC'];
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 // [2026-11-03 04:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 3 (SC-ACT-1): trợ giúp dời ra cấp tệp để action dùng chung
-const invoiceCtx = async (tenantId: string, partnerCode?: string) => ({ docs: await listDocs(db, tenantId, { kind: 'receipt', partnerCode }), policies: await listPolicies(db, tenantId) });
+// [2026-12-07 Nguyễn Văn Thủy] thêm chứng từ Mua dịch vụ: hoá đơn dịch vụ đã lập chứng từ hiện "Đã lập" (tài liệu 43 bước A) (đóng góp)
+const invoiceCtx = async (tenantId: string, partnerCode?: string) => ({
+  docs: [...await listDocs(db, tenantId, { kind: 'receipt', partnerCode }), ...await listDocs(db, tenantId, { kind: 'cost', partnerCode })], policies: await listPolicies(db, tenantId),
+});
 
 export async function invoiceRoutes(app: FastifyInstance): Promise<void> {
   const r = app.withTypeProvider<ZodTypeProvider>();

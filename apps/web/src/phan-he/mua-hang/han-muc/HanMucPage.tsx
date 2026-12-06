@@ -161,7 +161,7 @@ function DueTab({ asOf }: { asOf: string }) {
           { key: 'branchCode', header: 'Chi nhánh', width: 100 },
           { key: 'docNo', header: 'Chứng từ', type: 'code', width: 120 },
           { key: 'seq', header: 'Đợt', width: 50, value: (r) => (r.seq ? String(r.seq) : '') },
-          { key: 'docDate', header: 'Ngày', width: 90, value: (r) => dmy(r.docDate) },
+          { key: 'docDate', header: 'Ngày chứng từ', width: 104, value: (r) => dmy(r.docDate) },
           { key: 'dueDate', header: 'Hạn', width: 100, value: (r) => (r.dueDate ? dmy(r.dueDate) : 'công nợ cố định') },
           { key: 'amount', header: 'Phải trả', type: 'money', width: 120 },
           { key: 'paid', header: 'Đã trả', type: 'money', width: 120 },

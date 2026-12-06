@@ -18,7 +18,7 @@ import { BranchSelect, DateRange } from '@/components/filters';
 import { FormTabs } from '@/components/FormBlocks';
 import { Empty, ErrorBox, Loading, Modal } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
-import { CayChungTu, HanhTrinhChungTu, type Journey } from './HanhTrinhChungTu';
+import { CayChungTu, HanhTrinhChungTu, tenLoai, type Journey } from './HanhTrinhChungTu';
 
 type Status = 'draft' | 'pending' | 'approved' | 'in_progress' | 'done' | 'cancelled';
 type Tab = Status | 'all';
@@ -46,8 +46,8 @@ const TYPES: [string, string][] = [
   ['sales.', 'Bán hàng (mọi loại)'], ['sales.order', 'Đơn bán (máy bán, đơn đặt hàng)'], ['sales.invoice', 'Phiếu bán hàng'], ['sales.return', 'Phiếu trả hàng bán'],
   ['pricing.voucher', 'Chiến dịch voucher'], ['pricing.loyalty', 'Chương trình tích điểm'],
   // [2026-12-06 10:00 PM Nguyễn Văn Thủy] VD — 0212 / 0213: thu, chi, chuyển tiền, phiếu kế toán, tài sản vào sổ chứng từ chung (đóng góp)
-  ['finance.receipt', 'Phiếu thu'], ['finance.cash_payment', 'Phiếu chi'], ['finance.bank_receipt', 'Giấy báo có'], ['finance.bank_payment', 'Giấy báo nợ'],
-  ['finance.customer_receipt', 'Thu tiền khách hàng'], ['finance.transfer', 'Phiếu chuyển tiền'],
+  ['finance.receipt', 'Phiếu thu'], ['finance.cash_payment', 'Phiếu chi'], ['finance.bank_receipt', 'Thu tiền gửi'], ['finance.bank_payment', 'Uỷ nhiệm chi'],
+  ['finance.customer_receipt', 'Thu tiền khách hàng'], ['finance.transfer', 'Chuyển tiền nội bộ'],
   ['accounting.', 'Kế toán tổng hợp (mọi loại)'], ['accounting.journal', 'Phiếu kế toán'], ['accounting.opening', 'Số dư đầu kỳ'],
   ['asset.', 'Tài sản (mọi loại)'], ['asset.increase', 'Ghi tăng tài sản'], ['asset.decrease', 'Ghi giảm tài sản'], ['asset.transfer', 'Điều chuyển tài sản'],
   ['asset.revalue', 'Đánh giá lại tài sản'], ['asset.count', 'Kiểm kê tài sản'], ['asset.issue', 'Cấp phát tài sản'], ['asset.recall', 'Thu hồi tài sản'],
@@ -102,7 +102,7 @@ function ChiTiet({ docRef, onClose, onOpen }: { docRef: string; onClose: () => v
   // cùng khoá với cây Chứng từ liên quan — một lần gọi
   const jq = useQuery({ queryKey: ['business-documents-journey', { docRef }], queryFn: () => api.get<Journey>('/api/v1/business-documents/journey', { docRef, limit: 300 }) });
   return (
-    <Modal wide title={d ? `${d.title} ${d.docNo}` : docRef} onClose={onClose} footer={<>{d ? buocTiep(d, jq.data).map((b) => <Link key={b.to} className="btn btn-primary" to={b.to} onClick={onClose} title={b.hint}>{b.text}</Link>) : null}<button onClick={onClose}>Đóng</button></>}>
+    <Modal wide title={d ? `${tenLoai(d)} ${d.docNo}` : docRef} onClose={onClose} footer={<>{d ? buocTiep(d, jq.data).map((b) => <Link key={b.to} className="btn btn-primary" to={b.to} onClick={onClose} title={b.hint}>{b.text}</Link>) : null}<button onClick={onClose}>Đóng</button></>}>
       <style>{SCT_CSS}</style>
       <ErrorBox error={q.error ? errorText(q.error) : null} />
       {q.isLoading || !q.data || !d ? <Loading /> : (
@@ -110,7 +110,7 @@ function ChiTiet({ docRef, onClose, onOpen }: { docRef: string; onClose: () => v
           <div className="sct-head" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 24px' }}>
             <div title="Định danh chứng từ (không đổi)">Mã chứng từ: <b className="mono">{d.docRef}</b></div>
             <div title="Trạng thái chuẩn và trạng thái riêng của phân hệ">Trạng thái: <b className={STATUS_CLASS[d.status]}>{STATUS_TEXT[d.status]}</b> <span className="muted">({d.statusRaw})</span></div>
-            <div>Loại: <b>{d.title}</b> <span className="muted mono">{d.docType}</span></div>
+            <div>Loại: <b>{tenLoai(d)}</b> <span className="muted mono">{d.docType}</span></div>
             <div>Ngày: <b>{d.docDate ?? '—'}</b> · Chi nhánh lập chứng từ: <b>{d.branchCode || '—'}</b>{d.workBranchCode && d.workBranchCode !== d.branchCode ? <> · Chi nhánh đang làm việc: <b>{d.workBranchCode}</b></> : null}</div>
             <div>Đối tượng: <b>{d.partnerRef || '—'}</b>{d.partnerName ? ` ${d.partnerName}` : ''}</div>
             <div>Tổng tiền: <b>{d.total.toLocaleString('vi-VN')}</b></div>
@@ -173,9 +173,9 @@ export function SoChungTuPage() {
   const tabText = (s: Status) => `${STATUS_TEXT[s]} (${counts[s] ?? 0})`;
 
   const columns: Column<Doc>[] = [
-    { key: 'docDate', header: 'Ngày', type: 'date', title: 'Ngày chứng từ' },
+    { key: 'docDate', header: 'Ngày chứng từ', type: 'date', title: 'Ngày chứng từ' },
     { key: 'docNo', header: 'Số', type: 'code', title: 'Số chứng từ', render: (r) => <>{r.docNo || '—'}{r.version > 1 ? <span className="muted" title="Số phiên bản nội dung"> (v{r.version})</span> : null}</> },
-    { key: 'title', header: 'Loại chứng từ', title: 'Loại chứng từ' },
+    { key: 'title', header: 'Loại chứng từ', title: 'Loại chứng từ', value: (r) => tenLoai(r) },
     { key: 'branchCode', header: 'Chi nhánh lập chứng từ', type: 'code', title: 'Chi nhánh lập chứng từ / chi nhánh xuất' },
     // [2026-11-21 Nguyễn Văn Thủy] chi nhánh đang làm việc của người lập (nút chi nhánh trên cùng lúc lập) (đóng góp)
     { key: 'workBranchCode', header: 'Chi nhánh đang làm việc', type: 'code', title: 'Chi nhánh người lập đang làm việc lúc lập chứng từ (chứng từ cũ: bằng chi nhánh lập chứng từ)', value: (r) => r.workBranchCode ?? r.branchCode },

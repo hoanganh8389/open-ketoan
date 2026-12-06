@@ -18,6 +18,13 @@ interface Doc {
 }
 export interface Journey { items: Doc[]; edges: { parent: string; child: string; role: string }[]; seeds: string[]; truncated: boolean }
 
+// [2026-12-07 Nguyễn Văn Thủy] VD — tên loại chứng từ theo thuật ngữ chuẩn (docs/cap-nhat-ux/16); sổ lưu tên cũ, chỉ đổi lúc hiển thị (đóng góp)
+const TEN_CHUAN: Record<string, string> = {
+  'finance.bank_receipt': 'Thu tiền gửi', 'finance.bank_payment': 'Uỷ nhiệm chi', 'finance.transfer': 'Chuyển tiền nội bộ',
+  'inventory.receipt': 'Mua hàng nhập kho', 'purchase.cost': 'Mua dịch vụ', 'asset.increase': 'Ghi tăng tài sản', 'asset.decrease': 'Ghi giảm tài sản',
+};
+/** Tên hiển thị của loại chứng từ: tên chuẩn nếu có, không thì tên sổ đang lưu. */
+export const tenLoai = (d: { docType: string; title: string }) => TEN_CHUAN[d.docType] ?? d.title;
 const STATUS_TEXT: Record<Status, string> = { draft: 'Nháp', pending: 'Chờ duyệt', approved: 'Đã duyệt', in_progress: 'Đang thực hiện', done: 'Hoàn tất', cancelled: 'Đã huỷ' };
 const STATUS_CLASS: Record<Status, string> = { draft: 'muted', pending: 'text-warn', approved: 'text-ok', in_progress: 'text-warn', done: 'text-ok', cancelled: 'text-bad' };
 /** Quan hệ nhìn từ chứng từ con tới cha. */
@@ -94,7 +101,7 @@ export function HanhTrinhChungTu({ params, onOpen }: { params: Record<string, st
                 title={open ? 'Thu gọn' : `Mở ${n.children.length} chứng từ con`}>{open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}</button>
             ) : <span className="htct-toggle" />}
             {depth > 0 && n.role ? <span className="htct-role" title="Quan hệ với chứng từ ngay trên">{ROLE_TEXT[n.role] ?? n.role}</span> : null}
-            <b>{d.title}</b> <span className="mono">{d.docNo || '—'}</span>
+            <b>{tenLoai(d)}</b> <span className="mono">{d.docNo || '—'}</span>
             {!open && n.children.length ? <span className="muted"> · {n.size - 1} chứng từ con</span> : null}
           </div>
         </td>
@@ -175,7 +182,7 @@ export function CayChungTu({ docRef, onOpen }: { docRef: string; onOpen: (ref: s
       <div key={path} className={`cct-row${self ? ' cct-self' : ''}`} style={{ paddingLeft: depth * 20 }}
         onClick={self ? undefined : () => onOpen(d.docRef)} title={self ? 'Chứng từ đang xem' : 'Mở chứng từ này'}>
         {depth > 0 && n.role ? <span className="htct-role">{ROLE_TEXT[n.role] ?? n.role}</span> : null}
-        <span>{d.title} <span className="mono">{d.docNo || '—'}</span></span>
+        <span>{tenLoai(d)} <span className="mono">{d.docNo || '—'}</span></span>
         <span className="muted">{d.docDate ?? ''}</span>
         {d.total ? <span className="num">{d.total.toLocaleString('vi-VN')}</span> : null}
         <span className={STATUS_CLASS[d.status]}>{STATUS_TEXT[d.status]}</span>

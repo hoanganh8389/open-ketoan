@@ -38,8 +38,8 @@ function quanTri(s: TaxInvoiceSheet, ctx: PrintCtx) {
   const input = s.direction === 'input';
   const t = tong(s);
   const cols: LedgerCol<Line>[] = [
-    { key: 'so', h: 'Số hóa đơn', w: 70, center: true, v: (r) => r.invoiceNo },
-    { key: 'ngay', h: 'Ngày hóa đơn', w: 66, center: true, v: (r) => date(r.invoiceDate) },
+    { key: 'so', h: 'Số hoá đơn', w: 70, center: true, v: (r) => r.invoiceNo },
+    { key: 'ngay', h: 'Ngày hoá đơn', w: 66, center: true, v: (r) => date(r.invoiceDate) },
     { key: 'ten', h: input ? 'Tên người bán' : 'Tên người mua', v: (r) => r.buyerName },
     { key: 'mst', h: input ? 'Mã số thuế người bán' : 'Mã số thuế người mua', w: 84, center: true, v: (r) => r.buyerTaxCode },
     { key: 'mh', h: 'Mặt hàng', v: itemText },

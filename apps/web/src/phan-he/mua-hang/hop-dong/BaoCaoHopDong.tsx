@@ -222,7 +222,7 @@ export function DoiChieuGiaHopDongPage() {
   const giaO = (r: PriceRow, v: number | null) => (v === null ? <span className="muted">—</span> : <span className={r.agreed !== null && Math.abs(v - r.agreed) >= 1 ? (v > r.agreed ? 'mh-bad' : 'mh-ok') : undefined}>{vnd(v)}</span>);
   const cols: Column<PriceRow>[] = [
     { key: 'docNo', header: 'Phiếu nhập', type: 'code', width: 120, render: (r) => <a href="#" className="mono" onClick={(e) => { e.preventDefault(); navigate(`/mua-hang/tong-hop?mo=${encodeURIComponent(r.docId)}`); }}>{r.docNo}</a> },
-    { key: 'docDate', header: 'Ngày', width: 90, value: (r) => dmy(r.docDate) },
+    { key: 'docDate', header: 'Ngày chứng từ', width: 104, value: (r) => dmy(r.docDate) },
     { key: 'branchCode', header: 'Chi nhánh', width: 90 },
     { key: 'partnerCode', header: 'Nhà cung cấp', width: 190, value: (r) => names.partnerName(r.partnerCode) },
     { key: 'contractCode', header: 'Hợp đồng', width: 120, value: (r) => hdText(r.contractCode), render: (r) => hdCell(r.contractCode) },
@@ -332,9 +332,9 @@ export function RaSoatHopDongPage() {
     onError: (e) => setBao(errorText(e)),
   });
   const colsNcc: Column<RsNcc>[] = [
-    { key: 'partnerCode', header: 'Mã NCC', type: 'code', width: 110 },
+    { key: 'partnerCode', header: 'Mã nhà cung cấp', type: 'code', width: 110 },
     { key: 'partnerName', header: 'Nhà cung cấp', width: 260 },
-    { key: 'docs', header: 'Số phiếu', type: 'number', width: 80, sum: true, title: 'Số phiếu mua không có hợp đồng trong kỳ' },
+    { key: 'docs', header: 'Số chứng từ', type: 'number', width: 80, sum: true, title: 'Số phiếu mua không có hợp đồng trong kỳ' },
     { key: 'total', header: 'Tổng tiền', type: 'money', width: 130, sum: true },
     { key: 'from', header: 'Từ ngày', width: 90, value: (r) => dmy(r.from) },
     { key: 'to', header: 'Đến ngày', width: 90, value: (r) => dmy(r.to) },
@@ -348,8 +348,8 @@ export function RaSoatHopDongPage() {
   const nhan = Object.fromEntries((q.data?.rules ?? []).map((r) => [r.rule, r.label]));
   const cols: Column<RsRow>[] = [
     { key: 'rule', header: 'Quy tắc', width: 220, value: (r) => nhan[r.rule] ?? r.rule },
-    { key: 'docNo', header: 'Số phiếu', width: 120, render: (r) => <a href="#" className="mono" onClick={(e) => { e.preventDefault(); navigate(`/mua-hang/tong-hop?mo=${encodeURIComponent(r.id)}`); }}>{r.docNo}</a> },
-    { key: 'docDate', header: 'Ngày', width: 90, value: (r) => dmy(r.docDate) },
+    { key: 'docNo', header: 'Số chứng từ', width: 120, render: (r) => <a href="#" className="mono" onClick={(e) => { e.preventDefault(); navigate(`/mua-hang/tong-hop?mo=${encodeURIComponent(r.id)}`); }}>{r.docNo}</a> },
+    { key: 'docDate', header: 'Ngày chứng từ', width: 104, value: (r) => dmy(r.docDate) },
     { key: 'branchCode', header: 'Chi nhánh', width: 90 },
     { key: 'partnerCode', header: 'Nhà cung cấp', width: 200, value: (r) => names.partnerName(r.partnerCode) },
     { key: 'contractCode', header: 'Hợp đồng', width: 130, value: (r) => r.contractCode || '—' },
