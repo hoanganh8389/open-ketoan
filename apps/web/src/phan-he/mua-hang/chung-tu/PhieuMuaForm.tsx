@@ -404,7 +404,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
     if (!mua.some((l) => { const n = moi.get(l.lineKey)!; return n.discountPct !== l.discountPct || n.discountAmt !== l.discountAmt; })) return;
     setV((x) => ({ ...x, lines: x.lines.map((l) => (moi.has(l.lineKey) ? { ...l, ...moi.get(l.lineKey)! } : l)) }));
   }, [v.discountMode, v.lines, readOnly]);
-  const [phu, setPhu] = useState<'hach-toan' | 'gia-von' | 'tep' | 'lich-su' | null>(null);
+  const [phu, setPhu] = useState<'hach-toan' | 'gia-von' | 'tep' | 'lich-su' | 'thanh-toan' | null>(null);
   const [fromInv, setFromInv] = useState<{ busy: boolean; note: string }>({ busy: false, note: '' });
   // [2026-11-21 12:00 AM Nguyễn Văn Thủy] MH — PHIẾU NHẬP NHIỀU HOÁ ĐƠN: danh sách hoá đơn là chuẩn, invoice = hoá đơn đầu (đóng góp)
   const invs = invoicesOf(v);
@@ -1003,8 +1003,8 @@ Vẫn ${viec}?`);
   const gon = isGoods && !isGiftDoc && v.kind !== 'order';
   const hdMode = v.invoicePlan?.mode ?? (v.id.startsWith('new-') || v.receivedDate || invs.length ? 'with_goods' : 'later');
   const theXem: Tab = gon ? (phu ?? 'hang') : tab;
-  const theTren = (k: Tab) => (gon && k === 'thanh-toan' ? 'hoa-don' : k);
-  const tabsGon: [Tab, string][] = [['hang', v.kind === 'receipt' ? `Phiếu nhập (${v.lines.filter((l) => l.sku).length} dòng)` : KIND_LABEL[v.kind]], ...(v.kind === 'receipt' && v.payNow ? [['chi', v.payNow.method === 'bank' ? 'Uỷ nhiệm chi' : 'Phiếu chi'] as [Tab, string]] : []), ['hoa-don', v.kind !== 'receipt' ? 'Hoá đơn' : hdMode === 'none' ? 'Hạn thanh toán' : hdMode === 'later' ? 'Hoá đơn (nhận sau)' : 'Hoá đơn']];
+  const theTren = (k: Tab) => k;
+  const tabsGon: [Tab, string][] = [['hang', v.kind === 'receipt' ? `Phiếu nhập (${v.lines.filter((l) => l.sku).length} dòng)` : KIND_LABEL[v.kind]], ...(v.kind === 'receipt' && v.payNow ? [['chi', v.payNow.method === 'bank' ? 'Uỷ nhiệm chi' : 'Phiếu chi'] as [Tab, string]] : []), ...(v.kind === 'receipt' && hdMode === 'none' ? [] : [['hoa-don', 'Hoá đơn'] as [Tab, string]])];
   const tabs: [Tab, string][] = gon ? tabsGon : v.kind === 'order'
     ? [['hang', `Hàng đặt (${v.lines.length})`], ...(v.id.startsWith('new-') ? [] : [['tien-do', `Tiến độ giao${deliveryBranches(v).length > 1 ? ` (${deliveryBranches(v).length} chi nhánh)` : ''}`] as [Tab, string]]), ['tep', 'Tệp đính kèm'], ['tep-ncc', 'Tệp của NCC'], ['lich-su', 'Lịch sử']]
     : isGoods && !isGiftDoc
@@ -1204,12 +1204,15 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
               </span>
               <span className="ct-chon-o" title="Thanh toán ngay: ghi sổ phiếu nhập là phần mềm tự lập và ghi sổ phiếu chi / uỷ nhiệm chi (Nợ 331 / Có 111, 112) đúng số còn nợ — xem thẻ chứng từ con bên dưới"><b>Thanh toán</b>
                 <label className="ct-radio"><input type="radio" checked={!v.payNow} disabled={readOnly} title={khoa} onChange={() => set({ payNow: undefined })} /> Chưa thanh toán</label>
+                {!v.payNow && <button type="button" className="ct-link" data-view-ok onClick={() => setPhu('thanh-toan')} title="Hạn trả tiền nhà cung cấp theo điều khoản của hợp đồng / nhà cung cấp — bấm để xem lịch trả, chiết khấu nếu trả sớm">
+                  {calc.dueDate ? <>hạn trả <b>{dmy(calc.dueDate)}</b>{(() => { const n = Math.round((Date.parse(calc.dueDate) - Date.parse(v.docDate)) / 86400000); return n > 0 ? ` (${n} ngày)` : ''; })()}</> : <span className="mh-warn">chưa có hạn trả — bấm để đặt</span>}
+                </button>}
                 <label className="ct-radio"><input type="radio" checked={Boolean(v.payNow)} disabled={readOnly} title={khoa} onChange={() => set({ payNow: { method: 'cash' } })} /> Thanh toán ngay</label>
                 {v.payNow && <select className="select input" value={v.payNow.method} disabled={readOnly} title={khoa ?? 'Hình thức thanh toán'} onChange={(e) => { set({ payNow: { method: e.target.value as 'bank' | 'cash' } }); setTab('chi'); }}>
                   <option value="cash">Tiền mặt</option><option value="bank">Uỷ nhiệm chi</option></select>}
               </span>
               <span className="ct-chon-o" title="Nhận kèm hoá đơn: ngày nhận hoá đơn = ngày hạch toán, số hoá đơn ghi ở thẻ Hoá đơn. Nhận hoá đơn sau: ghi ngày nhận khi hoá đơn về (mốc tính hạn thanh toán). Không có hoá đơn: dùng bảng kê / chứng từ thay thế, thuế đầu vào không khấu trừ"><b>Hoá đơn</b>
-                <select className="select input" value={hdMode} disabled={readOnly} title={khoa ?? 'Hoá đơn đầu vào'} onChange={(e) => { const m = e.target.value as InvoicePlan['mode']; const coThue = v.lines.some((l) => l.lineType === 'buy' && l.sku && l.taxCode !== 'KKKN'); const doiThue = m === 'none' && coThue && window.confirm('Không có hoá đơn thì thuế đầu vào không được khấu trừ. Đổi thuế suất các dòng hàng mua về "Không kê khai"?'); set({ invoicePlan: m === 'with_goods' ? undefined : { mode: m }, receivedDate: m === 'with_goods' ? v.receivedDate || v.docDate : m === 'none' ? undefined : v.receivedDate, ...(doiThue ? { lines: v.lines.map((l) => (l.lineType === 'buy' && l.sku ? { ...l, taxCode: 'KKKN' } : l)) } : {}) }); }}>
+                <select className="select input" value={hdMode} disabled={readOnly} title={khoa ?? 'Hoá đơn đầu vào'} onChange={(e) => { const m = e.target.value as InvoicePlan['mode']; const coThue = v.lines.some((l) => l.lineType === 'buy' && l.sku && l.taxCode !== 'KKKN'); if (m === 'none' && tab === 'hoa-don') setTab('hang'); const doiThue = m === 'none' && coThue && window.confirm('Không có hoá đơn thì thuế đầu vào không được khấu trừ. Đổi thuế suất các dòng hàng mua về "Không kê khai"?'); set({ invoicePlan: m === 'with_goods' ? undefined : { mode: m }, receivedDate: m === 'with_goods' ? v.receivedDate || v.docDate : m === 'none' ? undefined : v.receivedDate, ...(doiThue ? { lines: v.lines.map((l) => (l.lineType === 'buy' && l.sku ? { ...l, taxCode: 'KKKN' } : l)) } : {}) }); }}>
                   <option value="with_goods">Nhận kèm hoá đơn</option><option value="later">Nhận hoá đơn sau</option><option value="none">Không có hoá đơn (chứng từ thay thế)</option>
                 </select>
                 {hdMode === 'later' && <><small className="muted">ngày nhận</small><input className="input" type="date" style={{ width: 140 }} value={v.receivedDate ?? ''} disabled={readOnly} title={khoa ?? "Ngày nhận được hoá đơn — để trống khi chưa nhận"} onChange={(e) => set({ receivedDate: e.target.value || undefined })} /></>}
@@ -2047,7 +2050,9 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
               </fieldset>
             )}
 
-            {(tab === 'thanh-toan' || (gon && tab === 'hoa-don')) && (() => {
+            {(() => {
+              const noiDung = (<>
+            {((tab === 'thanh-toan' && !gon) || theXem === 'thanh-toan') && (() => {
               // Ba câu hỏi người dùng hay hỏi — trả lời thẳng bằng câu, chi tiết kỹ thuật để trong nút "đặt riêng".
               const due = a?.calc.dueDate ?? calc.dueDate;
               const termTrace = calc.trace.find((t) => t.kind === 'payment_term');
@@ -2111,9 +2116,6 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
               </fieldset>
               );
             })()}
-
-            {(() => {
-              const noiDung = (<>
             {theXem === 'hach-toan' && (
               <>
                 {stored?.links.length ? (
@@ -2162,7 +2164,7 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
               </div>
             )}
               </>);
-              return phu ? <Modal wide title={({ 'hach-toan': 'Hạch toán', 'gia-von': 'Giá vốn thực tế', tep: 'Đính kèm', 'lich-su': 'Lịch sử' } as Record<string, string>)[phu] ?? ''} onClose={() => setPhu(null)} footer={<button className="btn" onClick={() => setPhu(null)}>Đóng</button>}><div className="full">{noiDung}</div></Modal> : noiDung;
+              return phu ? <Modal wide title={({ 'hach-toan': 'Hạch toán', 'gia-von': 'Giá vốn thực tế', tep: 'Đính kèm', 'lich-su': 'Lịch sử', 'thanh-toan': 'Hạn thanh toán' } as Record<string, string>)[phu] ?? ''} onClose={() => setPhu(null)} footer={<button className="btn" onClick={() => setPhu(null)}>Đóng</button>}><div className="full">{noiDung}</div></Modal> : noiDung;
             })()}
           </div>
 
