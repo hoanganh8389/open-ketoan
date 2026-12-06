@@ -1035,7 +1035,7 @@ Vẫn ${viec}?`);
   const tabsGon: [Tab, string][] = v.kind === 'order'
     ? [['hang', `Hàng đặt (${v.lines.filter((l) => l.sku).length} dòng)`], ...(v.id.startsWith('new-') ? [] : [['tien-do', `Tiến độ giao${deliveryBranches(v).length > 1 ? ` (${deliveryBranches(v).length} chi nhánh)` : ''}`] as [Tab, string]])]
     : isGiftDoc ? [['hang', `Quà (${v.lines.filter((l) => l.sku).length} dòng)`]]
-    : v.kind === 'cost' ? [['hang', `Dịch vụ (${v.lines.filter((l) => l.name && l.qty > 0).length} dòng)`], ...(v.payNow ? [['chi', v.payNow.method === 'bank' ? 'Uỷ nhiệm chi' : 'Phiếu chi'] as [Tab, string]] : []), ...(hdMode === 'none' ? [] : [['hoa-don', 'Hoá đơn'] as [Tab, string]])]
+    : v.kind === 'cost' ? [['hang', `Dịch vụ (${v.lines.filter((l) => l.name && l.qty > 0).length} dòng)`], ...(v.payNow ? [['chi', v.payNow.method === 'bank' ? 'Uỷ nhiệm chi' : 'Phiếu chi'] as [Tab, string]] : [])]
     : !coHang ? [['hach-toan', 'Hạch toán']]
     : [['hang', v.kind === 'receipt' ? `Phiếu nhập (${v.lines.filter((l) => l.sku).length} dòng)` : `${KIND_LABEL[v.kind]} (${v.lines.filter((l) => l.sku).length} dòng)`], ...(v.kind === 'receipt' && v.payNow ? [['chi', v.payNow.method === 'bank' ? 'Uỷ nhiệm chi' : 'Phiếu chi'] as [Tab, string]] : []), ...(v.kind === 'receipt' && hdMode === 'none' ? [] : [['hoa-don', 'Hoá đơn'] as [Tab, string]])];
   const tabs: [Tab, string][] = gon ? tabsGon : v.kind === 'order'

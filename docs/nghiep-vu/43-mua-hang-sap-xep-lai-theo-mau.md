@@ -1,0 +1,82 @@
+# 43 — Mua hàng: sắp xếp lại toàn phân hệ theo mẫu (6 video + bài hướng dẫn)
+
+<!-- [2026-12-07 Nguyễn Văn Thủy] VD — đối chiếu toàn phân hệ Mua hàng với mẫu (nghiên cứu 09-mua-hang-6-video), lộ trình sắp xếp lại và cách test 25 tình huống theo luồng mới (đóng góp) -->
+
+Nguồn nghiên cứu: `Documents/nghien-cuu-ux-amis/09-mua-hang-6-video/README.md` (6 video, 7 bài hướng dẫn bản 2026), cùng 5 video trước (`00-TONG-HOP.md`).
+
+**Mục tiêu:**
+- Kế toán quen phần mềm phổ biến mở lên là dùng được.
+- Mỗi việc có một chỗ.
+- Lựa chọn đầu phiếu quyết định chứng từ con.
+- Hoá đơn đầu vào là cửa vào chính.
+
+**Giữ đặc thù:** hợp đồng, chính sách mua, phân kho, lô / hạn dùng, quà, thưởng, chi nhánh nhiều cấp, sổ chứng từ có phiên bản (`business_documents`).
+
+Không ghi tên phần mềm mẫu ở giao diện. Không làm nhập khẩu, ngoại tệ, Bỏ ghi.
+
+## 1. Đối chiếu
+
+| # | Mẫu | Mình (07/12/2026) | Chỉnh |
+|---|---|---|---|
+| 1 | Ba lựa chọn đầu phiếu: **Loại** (nhập kho / không qua kho) · **Thanh toán** · **Hoá đơn** | Mục đích (ACC41) · Thanh toán · Hoá đơn — đã có | Giữ. Mục đích là "Loại" của mình. **Mục đích không nhập kho** (chi phí, CCDC dùng ngay…) thì lưới đổi sang cột TK chi phí, bỏ Kho / lô |
+| 2 | Thẻ = chứng từ con; bấm thẻ thì khối thông tin chung đổi theo (Phiếu nhập: người giao, diễn giải · Phiếu chi: người nhận, lý do chi · Hoá đơn: MST, mẫu số, ký hiệu, số, ngày) | Thẻ Phiếu nhập · Phiếu chi · Hoá đơn có; thẻ Hoá đơn là bảng nhiều hoá đơn | Thẻ Phiếu chi: khối trái thành Người nhận / Lý do chi. Thẻ Hoá đơn: ô hoá đơn đơn giản ở khối phải khi một hoá đơn; bảng khi nhiều |
+| 3 | Dòng **Điều khoản TT · Số ngày được nợ · Hạn thanh toán** luôn có | Hạn trả là chữ xanh cạnh "Chưa thanh toán" | Đưa về một dòng dưới thông tin chung, như mẫu (hạn theo hợp đồng tự điền) |
+| 4 | Lưới thẻ số: **1. Hàng tiền · 2. Thuế · 3. Chi phí** | Một lưới + bánh răng cột | Thêm thẻ nhỏ của lưới: Hàng tiền · Thuế (thuế suất, tiền thuế, TK thuế) · Chi phí (phân bổ). Đây là chia cột, không phải tab chồng tab |
+| 5 | Mua dịch vụ: lưới dịch vụ, TK chi phí / TK kho, **hoá đơn theo dòng ở thẻ Thuế**, ☐ Là chi phí mua hàng → nút Phân bổ CP | Đã làm lưới dịch vụ (07/12), thẻ Hoá đơn chung | Số / ký hiệu / ngày hoá đơn chuyển vào cột thẻ Thuế của lưới dịch vụ (một chứng từ nhiều hoá đơn: tiền điện + internet). Tích Là chi phí mua hàng: cột TK thành TK kho (1561) |
+| 6 | Chi phí mua hàng **cùng hoá đơn**: dòng CPMH ngay trong lưới phiếu nhập + thẻ Chi phí phân bổ | Chưa có (phải lập phiếu Mua dịch vụ riêng) | Dòng loại "Chi phí mua hàng" trong lưới phiếu nhập (NCC dòng có thể khác — TH21 cước của nhà xe), thẻ Chi phí phân bổ |
+| 7 | Chi phí **về trước**: phiếu nhập › thẻ Chi phí › **Chọn chứng từ chi phí** (số phân bổ lần này, luỹ kế) | Chỉ có chiều Mua dịch vụ chọn phiếu nhập; không phân bổ một phần | Thêm chiều phiếu nhập chọn chứng từ chi phí; `allocation` ghi số lần này, luỹ kế = tổng các lần |
+| 8 | **Nhận hoá đơn** là chứng từ riêng: chọn NCC → tích các phiếu không kèm HĐ → nhập hoá đơn → Nợ 1331 / Có 331 | Phiếu "Nhận hoá đơn sau" → thêm hoá đơn vào thẻ Hoá đơn của chính phiếu nhập (sửa phiếu đã ghi) | Danh sách **Nhận hoá đơn**: một chứng từ gom nhiều phiếu nhập; từ MH22 có nút **Nhận hoá đơn** cho hoá đơn khớp phiếu chưa có HĐ |
+| 9 | Trả lại hàng mua: ô **Nhập số CT mua hàng** đầu phiếu · ○ Giảm trừ công nợ ○ Thu tiền · ☑ Trả lại hàng trong kho · thẻ Phiếu xuất · Hoá đơn | Có "Chọn phiếu nhập gốc" (3a), giảm công nợ cố định | Ô tìm số phiếu nhập ở đầu phiếu; thêm lựa chọn **Thu tiền** (sinh phiếu thu con như Thanh toán ngay) |
+| 10 | Giảm giá hàng mua: cùng khuôn, ☑ Giảm giá trị hàng nhập kho | "Chiết khấu / giảm giá sau mua" (rebate) | Đổi đầu phiếu như mục 9; ô ☑ giảm giá trị hàng nhập kho = phân bổ giảm 156 / 632 (đã có) |
+| 11 | Hoá đơn đầu vào › Chức năng: **Lập chứng từ mua hàng ▾** (Mua dịch vụ / Phiếu chi / UNC / Nghiệp vụ khác) · **Nhận hoá đơn** · Xem | Lập chứng từ theo **mục đích** → mở MH11 / thẻ tài sản / chứng từ nghiệp vụ khác | Giữ chọn mục đích (đặc thù). Mục đích chi phí mở **form Mua dịch vụ** (thay chứng từ nghiệp vụ khác), điền dòng từ hoá đơn. Thêm **Nhận hoá đơn** |
+| 12 | Chứng từ lập từ hoá đơn: ô hoá đơn khoá "Nhận kèm hoá đơn", link **Xem hoá đơn gốc** | Có link hoá đơn | Khoá ô Hoá đơn khi lập từ hoá đơn; link xem gốc ở khối phải |
+| 13 | Trong chứng từ: Tiện ích › **Nhập từ hoá đơn điện tử** (tệp XML / mã tra cứu) | "Lấy từ hoá đơn" chọn hoá đơn MH22 đã có | Giữ chọn từ MH22; thêm "tải tệp XML" ngay trong hộp chọn |
+| 14 | Ô chọn danh mục có **+** thêm; hộp chọn mã hiện **tồn + giá mua gần nhất** | + thêm có ở NCC, bộ phận, kho | Rà mọi ô chọn của form mua; hộp chọn mã hàng thêm cột tồn, giá mua gần nhất |
+| 15 | Một danh sách "Mua hàng hoá, dịch vụ" (Thêm ▾ 3 loại) + danh sách Nhận hoá đơn, Trả lại, Giảm giá | MH11 tổng hợp nhiều thẻ lọc; menu ~30 mục | Menu theo việc: Hoá đơn đầu vào · Đơn mua hàng · Mua hàng hoá, dịch vụ · Nhận hoá đơn · Trả lại / giảm giá · Trả tiền NCC · Công nợ · Báo cáo; cài đặt và danh mục gom một nhóm |
+
+## 2. Bỏ hẳn (sai hướng, không giữ)
+
+- Mua dịch vụ kiểu cũ (một ô số tiền + loại chi phí): đã bỏ 07/12. Chỉ còn tự đổi phiếu cũ khi mở.
+- MH22 "Chi phí khác" lập **chứng từ nghiệp vụ khác**. Thay bằng form Mua dịch vụ: có NCC, công nợ, thanh toán ngay, hoá đơn theo dòng.
+- Thêm hoá đơn về sau bằng cách **sửa phiếu nhập đã ghi sổ**. Thay bằng chứng từ Nhận hoá đơn, giữ phiếu nhập nguyên vẹn, đúng chuẩn kiểm toán.
+- Ô tự thêm không có trong mẫu, ví dụ ô "Số hoá đơn" rời trên Mua dịch vụ (đã gỡ).
+
+## 3. Lộ trình
+
+| Bước | Việc | Ghi chú |
+|---|---|---|
+| A | Mua dịch vụ hoàn chỉnh: hoá đơn theo dòng (thẻ Thuế), tích Là chi phí mua hàng → TK kho; MH22 mục đích chi phí mở form này | Dữ liệu dòng thêm `invoice` (số, ký hiệu, ngày); không migration |
+| B | Đầu phiếu mua: dòng Điều khoản TT · Số ngày được nợ · Hạn thanh toán; thẻ Phiếu chi đổi khối thông tin (người nhận, lý do chi) | Chỉ giao diện |
+| C | Chi phí mua hàng 3 lối: dòng CPMH trong phiếu nhập; phiếu nhập › Chọn chứng từ chi phí (phân bổ một phần, luỹ kế) | Máy chủ: allocation theo lần, chặn phân bổ quá tổng |
+| D | Nhận hoá đơn: chứng từ mới gom nhiều phiếu nhập (Nợ 1331 / Có 331); nút ở MH22 | Loại chứng từ mới trong `business_documents`, cha–con với phiếu nhập |
+| E | Trả lại / giảm giá: ô số phiếu gốc ở đầu phiếu, Giảm trừ công nợ / Thu tiền, ☑ trong kho | Thu tiền sinh phiếu thu con |
+| F | Menu Mua hàng theo việc (mục 1 #15), danh sách Nhận hoá đơn | Không xoá màn, chỉ sắp lối vào |
+| G | Test 25 tình huống theo luồng mới (mục 4) + chạy thật trên giao diện | Thay bộ test cũ chạy API trực tiếp |
+
+## 4. Test 25 tình huống (motamuahang) theo luồng mới
+
+**Nguyên tắc:** mỗi tình huống đi đúng lối người dùng đi: **hoá đơn đầu vào → Lập chứng từ / Nhận hoá đơn**, hoặc **Mua hàng → Thêm**. Không gọi thẳng API ghi sổ, không lập phiếu rời rồi tự nối tay. Kiểm 3 thứ:
+1. chứng từ con sinh đúng: phiếu chi, nhận hoá đơn, phân bổ;
+2. bút toán;
+3. công nợ / hạn trả.
+
+| TH | Mục đích (giữ) | Cách test mới |
+|---|---|---|
+| TH1 CK 7%, hạn 10 ngày làm việc | Công nợ đúng hạn | Hoá đơn → Lập chứng từ (nhập kho) → ô Chiết khấu "Theo % hoá đơn" 7% → Hạn thanh toán ở dòng điều khoản = 10 ngày làm việc |
+| TH2 CK tiền + quà không hoá đơn | Quà thành chứng từ riêng | Phiếu nhập: Chiết khấu "Theo số tiền"; quà: + Quà ngoài chương trình → phiếu quà con, không lên thuế |
+| TH3, 12, 13 hạn mức | Cảnh báo / chặn | Lập phiếu vượt → Trợ lý báo, Ghi sổ bị chặn; duyệt ngoại lệ có lý do |
+| TH4 CK 7% + CKTT 2% | Trả đúng hạn được hưởng | Phiếu nhập chưa thanh toán → Trả tiền theo hoá đơn trong hạn → dòng CKTT tự tính (515) |
+| TH5 ứng trước 100% | Tự đối trừ | Ứng trước theo đơn → hoá đơn → Lập chứng từ → đối trừ ứng trước tự động; phiếu không còn nợ |
+| TH8, 15, 16, 22 thưởng doanh số | Không trùng, phân bổ mã | Giảm giá hàng mua (☑ giảm giá trị hàng nhập kho) lập từ màn Tính thưởng |
+| TH11 trả nhiều đợt | Hạn riêng từng đợt | Điều khoản TT nhiều đợt → hạn từng đợt ở dòng điều khoản |
+| TH14, 19, 20 khuyến mại | Chia / không chia giá | Lưới phiếu nhập: dòng KM người bán (chia) / KM người tiêu dùng (mã KM con) |
+| TH17 hạn mức nhãn hàng | Phân bổ, điều chuyển | Như cũ (màn hạn mức) |
+| TH18 ngày làm việc, tuổi nợ | Cảnh báo khi lập phiếu mới | Chọn NCC đang nợ quá hạn → Trợ lý nhắc |
+| **TH21 cước vận chuyển nhiều phiếu** | Phân bổ theo giá trị | **3 lối:** (a) cùng hoá đơn: dòng CPMH trong phiếu nhập; (b) về sau: Mua dịch vụ ☑ Là chi phí mua hàng → Phân bổ vào phiếu nhập; (c) về trước: phiếu nhập › Chọn chứng từ chi phí, phân bổ một phần |
+| TH23 đổi / trả | Không trả quá số đã nhận | Trả lại hàng mua: ô số phiếu nhập gốc → dòng còn trả được; Thu tiền / Giảm trừ công nợ |
+| TH24 tổng hợp | Báo cáo | Như cũ |
+| TH25 CK bổ sung sau nhập | Giảm giá từng mã | Giảm giá hàng mua theo phiếu gốc |
+| **Mới — hàng về trước, hoá đơn sau** | Thuế vào kỳ nhận hoá đơn | Phiếu nhập "Nhận hoá đơn sau" → hoá đơn về → MH22 **Nhận hoá đơn** → chứng từ Nhận hoá đơn Nợ 1331 / Có 331 |
+| **Mới — dịch vụ điện, internet** | Chi phí đúng TK, công nợ | Hoá đơn → Lập chứng từ (chi phí) → form Mua dịch vụ điền dòng → thanh toán ngay → phiếu chi con |
+
+Mỗi bước làm xong thì thêm test API theo đúng luồng (`apps/api/test/`), kèm kịch bản chạy trên giao diện, chụp màn và tự xem.
