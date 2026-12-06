@@ -12,6 +12,10 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+### Tài liệu (CLL-06 — sổ học năng lực)
+
+- 2026-12-06 — **Sổ học năng lực: quan sát đầu tiên `open-ketoan:obs-0001`** (dev.cli; <!-- [2026-12-06 09:24 PM Johnny Chu - Chu Hoàng Anh] CLL-06 -->): gói `@bizcity/cli` (`packages/cli`) trộn lệnh chung với lệnh kế toán; lõi chưa có CLI, hai bên trùng tên gói. Chủ dự án duyệt ca `cll:0002` (CAP-3) ở bizcity-platform; hướng xử lý: ADR-0014 của open-silk: lõi rút phần chung lên `@bizcity/cli`; open-ketoan đổi tên gói, giữ lệnh kế toán và cắm vào CLI lõi (việc sau, theo CLAIMS). Chép khối "Lõi trước" + ô "Lõi hay app?" bản `bizcity_core_first@1` 1.3 (thêm dòng CLL; tra lõi bằng `open-silk/tools/tim-loi.mjs`). Chỉ tài liệu, không đổi mã.
+
 ### Lõi open-silk 0.7.8 — tạo site kiểm đường ứng dụng trước khi bật (DOI-NGUON-0.7.8) <!-- [2026-12-02 10:57 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.8 — mục CHANGELOG -->
 
 - **Thêm:** —
