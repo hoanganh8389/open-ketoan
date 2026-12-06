@@ -16,7 +16,7 @@ interface Doc {
   docRef: string; docType: string; docNo: string; docDate: string | null; branchCode: string; partnerRef: string; partnerName: string;
   title: string; total: number; statusRaw: string; status: Status; createdBy: string;
 }
-interface Journey { items: Doc[]; edges: { parent: string; child: string; role: string }[]; seeds: string[]; truncated: boolean }
+export interface Journey { items: Doc[]; edges: { parent: string; child: string; role: string }[]; seeds: string[]; truncated: boolean }
 
 const STATUS_TEXT: Record<Status, string> = { draft: 'Nháp', pending: 'Chờ duyệt', approved: 'Đã duyệt', in_progress: 'Đang thực hiện', done: 'Hoàn tất', cancelled: 'Đã huỷ' };
 const STATUS_CLASS: Record<Status, string> = { draft: 'muted', pending: 'text-warn', approved: 'text-ok', in_progress: 'text-warn', done: 'text-ok', cancelled: 'text-bad' };
@@ -32,7 +32,7 @@ const GOM_TU = 8;
 
 interface Node { doc: Doc; role: string | null; children: Node[]; others: { ref: string; role: string }[]; size: number; last: string }
 
-function buildForest(j: Journey): Node[] {
+export function buildForest(j: Journey): Node[] {
   const docs = new Map(j.items.map((d) => [d.docRef, d]));
   const parentsOf = new Map<string, { ref: string; role: string }[]>();
   for (const e of j.edges) parentsOf.set(e.child, [...(parentsOf.get(e.child) ?? []), { ref: e.parent, role: e.role }]);
@@ -153,4 +153,43 @@ const HTCT_CSS = `
 .htct-role { font-size: 11px; padding: 1px 6px; border-radius: 9px; background: #eef2f7; color: #4a5568; border-left: 2px solid #9fb3cc; }
 .htct-dt { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .htct-khac { font-size: 12px; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+`;
+
+// [2026-12-07 Nguyễn Văn Thủy] VD — bước 6 lộ trình: cây chứng từ liên quan của MỘT chứng từ (cha – con thụt lề), dùng trong chi tiết chứng từ (đóng góp)
+/** Cây gọn: cả họ chứng từ của docRef, dòng đang xem in đậm; bấm dòng khác để mở. */
+export function CayChungTu({ docRef, onOpen }: { docRef: string; onOpen: (ref: string) => void }) {
+  const q = useQuery({
+    queryKey: ['business-documents-journey', { docRef }],
+    queryFn: () => api.get<Journey>('/api/v1/business-documents/journey', { docRef, limit: 300 }),
+  });
+  const forest = useMemo(() => (q.data ? buildForest(q.data) : []), [q.data]);
+  if (q.isLoading) return <Loading />;
+  if (q.error) return <ErrorBox error={errorText(q.error)} />;
+  const goc = forest.filter((n) => n.size > 1 || n.doc.docRef === docRef);
+  if (!goc.length || (goc.length === 1 && goc[0]!.size === 1)) return <div className="muted">Chưa có.</div>;
+  const rows: JSX.Element[] = [];
+  const draw = (n: Node, depth: number, path: string) => {
+    const d = n.doc;
+    const self = d.docRef === docRef;
+    rows.push(
+      <div key={path} className={`cct-row${self ? ' cct-self' : ''}`} style={{ paddingLeft: depth * 20 }}
+        onClick={self ? undefined : () => onOpen(d.docRef)} title={self ? 'Chứng từ đang xem' : 'Mở chứng từ này'}>
+        {depth > 0 && n.role ? <span className="htct-role">{ROLE_TEXT[n.role] ?? n.role}</span> : null}
+        <span>{d.title} <span className="mono">{d.docNo || '—'}</span></span>
+        <span className="muted">{d.docDate ?? ''}</span>
+        {d.total ? <span className="num">{d.total.toLocaleString('vi-VN')}</span> : null}
+        <span className={STATUS_CLASS[d.status]}>{STATUS_TEXT[d.status]}</span>
+      </div>,
+    );
+    n.children.forEach((c, i) => draw(c, depth + 1, `${path}/${i}`));
+  };
+  goc.forEach((n, i) => draw(n, 0, String(i)));
+  return <><style>{HTCT_CSS + CCT_CSS}</style><div className="cct">{rows}</div></>;
+}
+
+const CCT_CSS = `
+.cct { display: grid; gap: 2px; }
+.cct-row { display: flex; gap: 10px; align-items: center; padding: 3px 6px; border-radius: 4px; cursor: pointer; white-space: nowrap; }
+.cct-row:hover { background: var(--hover, #eef4ff); }
+.cct-self { font-weight: 600; background: #eef4ff; cursor: default; }
 `;
