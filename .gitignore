@@ -35,3 +35,6 @@ tests/conformance/output/
 
 # [2026-11-25] lỗi hệ thống kéo về / log dựng lại (docs/ops/TU-DONG-SUA-LOI.md)
 .loi/
+
+# [2026-12-07 12:50 AM Nguyễn Văn Thủy] FLOW — SO-CHUAN: bản main / dev tạm của hook trước khi đẩy (scripts/moi-truong-dev.mjs) (đóng góp)
+.bizcity-tmp/
