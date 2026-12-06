@@ -5,6 +5,7 @@
 //   Trong lúc chuyển: app gọi provideLedgerPort(…) ⇒ lõi chuyển mọi ctx.ledger.* sang cổng này (cầu nối findPort('ledger') ở core/actions).
 //   Luật như bản của lõi trước đây: chỉ action ghi được nộp / huỷ / đối trừ; docKey phải mang tiền tố "<module>:" (ownDocument).
 import { z } from 'zod';
+import type { IngestResult } from '@ketoan/contracts';
 import { definePort, providePort, type PortCall } from '@bizcity/platform/core/ports';
 import { ownDocument } from '@bizcity/platform/core/actions';
 import { Errors } from '@bizcity/platform/core/errors';
@@ -27,11 +28,8 @@ export const ledgerQuerySchema = z.object({
 });
 export type LedgerQuery = z.infer<typeof ledgerQuerySchema>;
 export interface LedgerQueryRow { accountCode?: string; partnerCode?: string | null; branchCode?: string; opening: number; debit: number; credit: number; closing: number }
-/** Kết quả nộp một chứng từ (cùng khuôn IngestResult của lõi). */
-export interface IngestResult {
-  docKey: string; version: number; status: 'posted' | 'unchanged' | 'error' | 'pending';
-  entryIds?: string[]; kept?: number; updated?: number; reversed?: number; error?: { code: string; message: string }; intakeId?: string;
-}
+// [2026-12-06 10:58 AM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đợt B: IngestResult nay ở @ketoan/contracts (nguồn duy nhất, lõi 0.8.0-beta.5 bỏ khỏi @bizcity/contracts) — xuất lại cho module chỉ cần cổng sổ.
+export type { IngestResult };
 export interface LedgerDocStatus { docKey: string; version: number; status: string; postedVersion: number | null; cancelRequested: boolean; errorMessage: string | null }
 
 /** Những gì module gọi qua ctx.port(LEDGER). Cùng chữ ký ctx.ledger cũ. */

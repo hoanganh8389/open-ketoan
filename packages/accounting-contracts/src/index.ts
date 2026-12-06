@@ -5,6 +5,7 @@
 //   Chuyển tiếp: open-core phát hành cùng 0.7; giao open-ketoan ở 0.8 (Q-P4-7).
 import './dang-ky.js';
 export * from '@bizcity/contracts';
+export * from './ingest-result.js'; // [2026-12-06 01:49 AM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — IngestResult (lõi 0.8.0-beta.4 bỏ khỏi @bizcity/contracts)
 export * from './vouchers.js';
 export * from './invoices.js';
 export * from './costing-formula.js';
