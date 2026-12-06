@@ -13,7 +13,7 @@ import { dongChungTu } from '@/lib/trangThai';
 import { useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { Copy, Download, Pencil, RefreshCw, Search, X } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
-import { defaultFrom, today } from '@/lib/format';
+import { periodFrom, today } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
 import { BRANCH_NONE, BranchCheckList, KhoiGon, ReportSideLayout, SideField, SideKy, branchesPicked } from '@/components/ReportPanel';
 import { DangKyLoc } from '@/components/locChuan';
@@ -23,7 +23,8 @@ import type { ToolButton } from './VoucherModal';
 
 export interface ListFilter { from: string; to: string; branchCodes: string }
 
-export function useListFilter(from = defaultFrom()) {
+// [2026-12-07 Nguyễn Văn Thủy] VD bước 7 — kỳ mặc định đầu tháng (trước là hôm nay → danh sách thường trống) (đóng góp)
+export function useListFilter(from = periodFrom()) {
   const init: ListFilter = { from, to: today(), branchCodes: '' };
   const [draft, setDraft] = useState(init);
   const [f, setF] = useState(init);
@@ -152,7 +153,7 @@ export function VoucherListPage<R extends { id: string; docKey: string }>({
           </div>
           {notice && <div className="alert alert-ok" style={{ margin: 8 }}>{notice}</div>}
           <ErrorBox error={query.error ? errorText(query.error) : problem} />
-          {query.isLoading ? <Loading /> : rows.length === 0 ? <Empty text={emptyText ?? `Chưa có ${title.toLowerCase()} nào trong khoảng này`} actions={canWrite && addButtons[0] ? <button type="button" className="btn btn-primary" onClick={() => { setNotice(null); addButtons[0]!.onClick(); }}>+ {addButtons[0].label} {title.toLowerCase()}</button> : undefined} /> : (
+          {query.isLoading ? <Loading /> : rows.length === 0 ? <Empty text={emptyText ?? `Chưa có ${title.toLowerCase()} nào trong khoảng này`} actions={canWrite && addButtons[0] ? <button type="button" className="btn btn-primary" onClick={() => { setNotice(null); addButtons[0]!.onClick(); }}>+ {addButtons[0].label}</button> : undefined} /> : (
             <DataGrid
               storageKey={storageKey}
               rows={rows}
