@@ -72,3 +72,17 @@ Còn lại để B3b thành mã thật (không phải bản nháp):
 **Khoảng trống mới thấy (chưa có hướng, cần quyết ở B3b):** route `/api/v1/system/health` của app trả thêm `bookMode`, `envLabel`, `bugReportUrl` và số phiên bản bản dựng; giao diện web đọc các trường này (dải nhãn môi trường, nút báo lỗi ở khay Mã tra cứu). Route health của lõi không có các trường đó, nên trên đường UAR giao diện sẽ mất chúng. Hai hướng: (a) app thêm một route công khai riêng cho thông tin bản cài (không trùng đường của lõi) và web đọc route đó; (b) lõi cho app góp trường vào thân health. Đề xuất (a): không cần đổi lõi, không trộn dữ liệu app vào hợp đồng health chung.
 
 **Ghi chú về `registerLedger*`:** dòng đợt B bước 3a đề nghị bỏ ba lời gọi `registerLedger*` trong `app.ts`. Lõi 0.8.0-beta.4 vẫn còn các hàm này, `ctx.ledger` và kiểu `LedgerQuery` / `ledgerQuerySchema` trong `@bizcity/contracts`; chưa bản lõi phát hành nào bỏ chúng. Vì vậy B3a không bỏ; bỏ ở bước 3b khi lõi phát hành bản không còn `ctx.ledger`.
+
+## 7. B3b phần 2 xong (2026-12-06): `main-uar.ts` trên lõi 0.8.0-beta.7
+<!-- [2026-12-06 07:53 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — B3b phần 2: #974 vào dev (0ee06d5); V4 CORS preflight; registerLedger* đã bỏ ở đợt B bước 3b -->
+
+| Phần | Kết quả |
+|---|---|
+| Mã | `apps/api/src/main-uar.ts` (`createKetoanServer()` + `start()`), script `start:uar`, test `uar-main.test.ts` — #974 vào `dev` (`0ee06d5`). Gói `@bizcity/server` đã có trong `apps/api/package.json` từ lõi beta.5 (đợt B bước 3), nên PR này không chạm `package-lock.json` |
+| Test | `uar-main` + `uar-assemble` + `uar-readiness`: 7/7. Đường UAR giữ mọi (method, url) của đường cũ; hai route ký tự đại diện `/api/docs/*`, `OPTIONS *` kiểm bằng gọi thật (`hasRoute` không khớp `*`, sai cả trên đường cũ) |
+| Chạy thật | `node dist/main-uar.js` trên CSDL tạm vừa migrate: `health/ready` **200** (`database`, `schema`, `modules`, `app:ketoan.l1` pass; `DEGRADED` chỉ vì vai superuser của máy thử); seed đơn vị demo ⇒ đăng nhập **200**, `GET /api/v1/ledger/entries` có token **200**; `/metrics` của app 200 |
+| `registerLedger*` | đã bỏ ở `app.ts` (đợt B bước 3b, #967); lõi 0.8.0-beta.7 xoá ba hàm — ghi chú §6 hết hiệu lực |
+
+**V4 (mới):** CORS preflight `OPTIONS` trả **401** trên đường UAR (đường cũ 204): xác thực của lõi chạy trước `@fastify/cors` mà app gắn trong `extend`. Giao diện khác origin (dev Vite) bị trình duyệt chặn; bản Docker cùng origin qua nginx không bị. **Gỡ ở lõi** (app không đổi được thứ tự hook): ví dụ `createServer({ cors })` hoặc xác thực bỏ qua preflight. Test `uar-main.test.ts` giữ `it.fails` — lõi sửa xong thì đỏ, nhắc gỡ.
+
+**Còn trước khi đổi mặc định (B6):** V4; trường `bookMode` / `envLabel` / `bugReportUrl` của `/api/v1/system/health` (§6, đề xuất (a)); khối `runner` trong `bizcity.app.json` và `bizcity.lock.json` sinh ra (S045-11, chưa làm); hồ sơ `production` (lock, module đã cài); worker / sự kiện chạy thật; B4 đối soát P01–P12.
