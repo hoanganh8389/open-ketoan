@@ -64,7 +64,7 @@ import { BALANCE_DIAGNOSTICS, CLOSE_CONDITIONS, CONFORMANCE_DIAGNOSTICS, INTAKE_
 // [2026-11-03 12:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-024 — S024-29: mặt hàng kích hoạt → bể chờ kiểm lại (danh mục không import Kernel)
 import { registerItemsActivatedHook } from './modules/products/item.hints.js';
 import { connectionService } from './modules/connections/connection.service.js';
-import { registerLedgerCancelGate, registerLedgerReader, registerLedgerSubmitter, unknownActionPermissions } from './core/actions.js';
+import { unknownActionPermissions } from './core/actions.js'; // [2026-12-06 06:34 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đợt B bước 3b: bỏ registerLedger* (lõi 0.8.0-beta.7 xoá)
 import { provideLedgerPort } from '@ketoan/ledger-port'; // [2026-12-05 12:07 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đợt B
 import { registerModulePermissions } from '@bizcity/platform/core/auth';
 import { registerAppManifests } from '@bizcity/platform/core/apps';
@@ -184,19 +184,13 @@ export async function assembleApp(app: FastifyInstance, opts: AssembleAppOptions
   registerCollector('postings', () => collectPostingMetrics());
   registerCollector('outbox', collectOutboxMetrics);
   registerCollector('tenants', collectTenantMetrics, 15 * 60_000);
-  registerLedgerReader((tx, tenantId, q) => ledgerQuery.query(tx, tenantId, q));
   // [2026-11-01 12:16 AM Johnny Chu - Chu Hoàng Anh] PHASE-010 — documents.numbering: bộ đếm document_sequences của Kernel cho ctx.documents.nextNumber
   registerDocumentNumberer((tx, tenantId, key, year) => documentNumbers.next(tx, tenantId, key, year));
   // [2026-11-01 03:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-010 — adapter kết nối chuẩn hoá chứng từ đẩy vào bằng khoá API (trước: Kernel import thẳng adapter)
   registerIncomingPreparer((tenantId, raw) => connectionService.prepareIncoming(tenantId, raw));
   registerItemsActivatedHook((trx, auth, skus) => recheckInboxForSkus(trx, auth, skus));
-  // [2026-11-02 12:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-011 — ctx.ledger.submit đi đúng một cửa vào sổ của Kernel (submitDocumentIn → postDocumentIn), ADR-0011 D5
-  registerLedgerSubmitter((tx, auth, doc) => submitDocumentIn(tx, auth, doc));
-  // [2026-11-02 05:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-011 — 3.1: ctx.ledger.cancel / get đi cổng Kernel (requestCancelIn, documentStatusIn)
-  registerLedgerCancelGate({ cancel: (tx, auth, docKey, reason) => requestCancelIn(tx, auth, docKey, reason), get: (tx, tenantId, docKey) => documentStatusIn(tx, tenantId, docKey),
-    allocate: (tx, tenantId, input, actor) => allocateByDocKeysIn(tx, tenantId, input, actor) });
   // [2026-12-05 12:07 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đợt B bước 1: cổng LEDGER của kế toán (@ketoan/ledger-port) — cùng các hàm trên; lõi chuyển mọi ctx.ledger.* sang cổng này.
-  //   Ba lời đăng ký register* ở trên giữ tới khi lõi bỏ ctx.ledger (đợt B, lõi 0.8).
+  // [2026-12-06 06:34 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đợt B bước 3b: ba lời đăng ký registerLedger* (no-op từ lõi beta.5) đã bỏ — sổ chỉ đi qua cổng này (ctx.port(LEDGER)).
   provideLedgerPort({
     read: (tx, tenantId, q) => ledgerQuery.query(tx, tenantId, q),
     submit: (tx, auth, doc) => submitDocumentIn(tx, auth, doc),

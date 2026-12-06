@@ -22,7 +22,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@bizcity/platform": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.6/bizcity-platform-0.8.0-beta.6.tgz",
+    "@bizcity/platform": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.7/bizcity-platform-0.8.0-beta.7.tgz",
     "@bizcity/vn-rulepacks": "0.3.0",
     "@ketoan/contracts": "0.1.0",
     "@ketoan/ledger-port": "0.1.0",

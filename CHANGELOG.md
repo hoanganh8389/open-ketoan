@@ -12,10 +12,15 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+### Lõi open-silk 0.8.0-beta.7 — bỏ ba lời gọi `registerLedger*` (LOI-0.8, đợt B bước 3b) <!-- [2026-12-06 07:22 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — mục CHANGELOG -->
+
+- **Đổi:** `apps/api/src/app.ts` bỏ dòng import và ba lời gọi `registerLedgerReader` / `registerLedgerSubmitter` / `registerLedgerCancelGate` (no-op từ lõi beta.5). Sổ chỉ đi qua cổng `ctx.port(LEDGER)` mà `provideLedgerPort` cấp, cùng các hàm Kernel như trước, nên hành vi không đổi. URL `@bizcity/*` ở 18 `package.json` và khoá: beta.6 → [beta.7](https://github.com/hoanganh8389/open-silk/releases/tag/v0.8.0-beta.7). Lõi beta.7 xoá ba hàm này, và sổ nợ ranh giới lõi về 0.
+- **Thay đổi định khoản:** — · **Nâng cấp cần làm:** `npm ci` · **Bảo mật:** —
+
 ### Lõi open-silk 0.8.0-beta.6 — lõi xoá preset vai và hook migration kế toán (LOI-0.8, đợt C bước 2) <!-- [2026-12-06 03:52 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — mục CHANGELOG -->
 
 - **Đổi:** URL `@bizcity/*` ở 18 `package.json` và khoá: beta.5 → [beta.6](https://github.com/hoanganh8389/open-silk/releases/tag/v0.8.0-beta.6). Lõi xoá `@bizcity/platform/core/authz-ketoan-legacy` và `/db/migrate-ketoan-legacy`; open-ketoan dùng bản sao ở `@ketoan/legacy` từ đợt C bước 1, nên hành vi không đổi. Hai phép so "bản sao giống hệt bản gốc" ở `ketoan-legacy-ban-sao.test.ts` tự bỏ qua vì lõi không còn tệp gốc. Phép kiểm "mỗi migration lõi có đúng một quyết định" vẫn đạt: beta.6 không thêm migration lõi.
-- **Chưa:** bước 3b — bỏ ba lời gọi `registerLedger*` ở `apps/api/src/app.ts` (dòng PHASE-045 B3a/B3b); lõi giữ chúng là no-op tới 0.8.0-beta.7.
+- **Chưa:** bước 3b — bỏ ba lời gọi `registerLedger*` ở `apps/api/src/app.ts` (dòng PHASE-045 B3a/B3b); lõi giữ chúng là no-op tới 0.8.0-beta.7. <!-- [2026-12-06 07:22 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đã làm ở mục beta.7 -->
 - **Thay đổi định khoản:** — · **Nâng cấp cần làm:** `npm ci` · **Bảo mật:** —
 
 ### Đợt C bước 1 — open-ketoan tự giữ preset vai và hook migration kế toán (LOI-0.8) <!-- [2026-12-06 02:12 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — mục CHANGELOG -->
