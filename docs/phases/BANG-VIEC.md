@@ -8,11 +8,11 @@
 | Đang làm | 3 |
 | Chờ merge | 0 |
 | Bị chặn | 41 |
-| Chưa ai nhận | 211 |
+| Chưa ai nhận | 213 |
 | Chờ đủ tín hiệu | 84 |
 | Hoãn | 3 |
 | Xong | 378 |
-| **Tổng** | **720** |
+| **Tổng** | **722** |
 
 ## Theo phân hệ (R-FLOW-10)
 
@@ -24,9 +24,9 @@
 | ban-hang | 64 | 6 | 1 | 40 | 111 |
 | quy | 0 | 0 | 0 | 1 | 1 |
 | chung-tu | 73 | 5 | 1 | 29 | 108 |
-| tong-hop | 39 | 10 | 2 | 44 | 95 |
+| tong-hop | 39 | 10 | 2 | 46 | 97 |
 | thue | 14 | 2 | 1 | 11 | 28 |
-| he-thong | 186 | 33 | 2 | 78 | 299 |
+| he-thong | 186 | 33 | 2 | 80 | 301 |
 | *(chưa gắn phân hệ)* | 13 | 2 | 0 | 1 | 16 |
 
 ## Đang làm (3)
@@ -87,7 +87,7 @@
 | [S046-8](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L18) | PHASE-046 | he-thong · tong-hop | Đợt 3c: bộ triển khai + sao lưu chung vào templates/ lõi; vỏ gọi ở đường cũ | P2 | — |
 | [S046-9](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L19) | PHASE-046 | he-thong · tong-hop | Đợt 3d/e/f: devtools, site provisioning, gói UI web qua web-shell, công cụ quy trình, công cụ đo tiết kiệm | P2 | — |
 
-## Chưa ai nhận (211)
+## Chưa ai nhận (213)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -298,6 +298,8 @@
 | [S040-21](PHASE-040-DOCUMENT-CONTINUITY-TIEN-DO-TRU-COT/40-MASTER-CHECKLIST.md#L30) | PHASE-040 | kho · quy · ban-hang | Sau phase — đưa vào sổ các dòng ☐ "sau phase" ở 10 §2 | P1 | — |
 | [S045-7](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L16) | PHASE-045 | he-thong · tong-hop | B1b: đợt B bước 2 (module đổi chữ sang cổng ledger); đổi tên gói @bizcity/kernel, @bizcity/mua-hang-domain và… | P0 | — |
 | [S045-13](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L22) | PHASE-045 | tong-hop | B4: đối soát P01–P12 runtime cũ ↔ UAR, tiêm lỗi; AT-27 | P0 | — |
+| [S045-17](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L26) | PHASE-045 | he-thong · tong-hop | NT-UAR-4: module / packages/kernel khai @bizcity/ là peerDependencies, chỉ gốc repo ghim bản lõi; cổng đếm tệ… | P1 | — |
+| [S045-18](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L27) | PHASE-045 | he-thong · tong-hop | NT-UAR-5: gói phát hành Open-Kế Toán độc lập theo khuôn open-silk UAR-AT-33 (#426): tarball + SHA256SUMS + ma… | P1 | — |
 | [S046-2](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L12) | PHASE-046 | he-thong · tong-hop | Đợt 0: xoá mã chết web 314 dòng; numbering.ts → defaultNumberer (giữ kiểm năm); PhienBanLoi → OpenSilkFooter;… | P1 | — |
 | [S046-5](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L15) | PHASE-046 | he-thong · tong-hop | Đợt 2: access + auth → action lõi; notify, settings-values, settings-overview; web ThongBao, ConfigCenter, Tr… | P1 | — |
 | [S046-10](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L20) | PHASE-046 | he-thong · tong-hop | Đợt 4: tách T; phân hệ thành ModuleDef; đảo chủ 26 bảng nền (diễn tập trên bản sao CSDL, đối soát 0 lệch) | P2 | — |

@@ -20,7 +20,7 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 211
+      "count": 213
     },
     {
       "key": "partial",
@@ -10945,6 +10945,38 @@
       "facet": "F1",
       "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
       "line": 25
+    },
+    {
+      "id": "S045-17",
+      "phase": "PHASE-045",
+      "title": "NT-UAR-4: module / packages/kernel khai @bizcity/ là peerDependencies, chỉ gốc repo ghim bản lõi; cổng đếm tệp nghiệp vụ (modules/, phan-he/, packages/kernel/)…",
+      "priority": "P1",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F5",
+      "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
+      "line": 26
+    },
+    {
+      "id": "S045-18",
+      "phase": "PHASE-045",
+      "title": "NT-UAR-5: gói phát hành Open-Kế Toán độc lập theo khuôn open-silk UAR-AT-33 (#426): tarball + SHA256SUMS + manifest + SBOM CycloneDX, ảnh Docker gắn bản; cài m…",
+      "priority": "P1",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F8",
+      "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
+      "line": 27
     },
     {
       "id": "S046-1",
