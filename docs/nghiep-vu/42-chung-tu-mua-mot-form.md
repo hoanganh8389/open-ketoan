@@ -1,0 +1,48 @@
+# 42 — Chứng từ mua: một form, đầu phiếu quyết định chứng từ con
+
+<!-- [2026-12-07 Nguyễn Văn Thủy] VD bước 8 lộ trình (07-RA-SOAT): một phiếu mua sinh các chứng từ con thay vì lập rời từng phiếu (đóng góp) -->
+
+## 1. Vấn đề
+
+Một lần mua hàng trả tiền ngay đang phải lập hai phiếu ở hai chỗ: phiếu nhập (MH11) rồi phiếu trả tiền. Người lập phải nhớ bước sau. Liên kết giữa hai phiếu dựa vào việc người lập chọn đúng phiếu nhập.
+
+Mẫu tham khảo: đầu chứng từ mua có 3 lựa chọn (loại nghiệp vụ, thanh toán, hoá đơn). Chọn xong thì phiếu tự sinh các chứng từ con, mỗi chứng từ một số riêng.
+
+## 2. Quyết định
+
+| Lựa chọn trên đầu phiếu | Mẫu | Mình |
+|---|---|---|
+| Loại nghiệp vụ | Nhập kho / không qua kho / nhập khẩu | **Mục đích mua** (ACC41) — đã có, giữ |
+| Thanh toán | Chưa thanh toán / Thanh toán ngay | **Chưa thanh toán / Trả ngay — tiền mặt / Trả ngay — chuyển khoản** |
+| Hoá đơn | Nhận kèm / Không kèm / Không có | **Nhận kèm / Chờ hoá đơn / Chứng từ thay thế** (tài liệu 38: hàng chính luôn có hoá đơn; "không hoá đơn" chỉ phiếu quà) |
+
+Không làm: nhập khẩu, ngoại tệ, tỷ giá, Bỏ ghi.
+
+## 3. Trả ngay (GĐ1 — đã làm)
+
+- Ô **Thanh toán** trên phiếu nhập; chọn Trả ngay thì chọn thêm quỹ / tài khoản ngân hàng, trống thì dùng tài khoản mặc định.
+- **Duyệt phiếu nhập** trong cùng giao dịch:
+  1. ghi sổ phiếu nhập: Nợ 156 (hoặc theo mục đích) + 1331 / Có 331;
+  2. tính số còn nợ của chính phiếu nhập, sau đối trừ ứng trước;
+  3. lập và duyệt **phiếu trả tiền con**: Nợ 331 / Có 111 hoặc 112.
+- Phiếu con có `refIds` trỏ về phiếu nhập, nên trừ đúng khoản nợ của phiếu đó. Sổ chứng từ (HT18) thấy phiếu con trong cây "Chứng từ liên quan".
+- Không duyệt hai lần: phiếu con đi theo phiếu nhập.
+- Không tự sinh khi:
+  - phiếu đã có phiếu trả tiền theo nó;
+  - đang duyệt bản điều chỉnh;
+  - số còn nợ bằng 0.
+- Đi qua 331, không ghi thẳng Nợ 156 / Có 111, để sổ công nợ NCC thấy đủ lần mua và lần trả.
+- Lưu ở `purchase_documents.data.payNow = { method, moneyAccount? }`. Không thêm bảng, không migration.
+- Test: `apps/api/test/tra-ngay.test.ts`.
+
+## 4. Các giai đoạn tiếp
+
+| GĐ | Việc | Ghi chú |
+|---|---|---|
+| 2 | Ô **Hoá đơn** 3 lựa chọn trên phiếu nhập: Nhận kèm (hiện số / ký hiệu / ngày) · Chờ hoá đơn · Chứng từ thay thế | Gộp ô "Ngày nhận hoá đơn" + kế hoạch hoá đơn của đơn vào một chỗ |
+| 3 | **Chọn chứng từ** cho hoá đơn về sau, trả hàng, phân bổ chi phí: chọn phiếu gốc, tự điền; phiếu đã dùng hết tự rời danh sách chờ | Dùng hộp ChonChungTu có sẵn |
+| 4 | Rà gộp `supplier_items` / `supplier_products` / `supplier_item_aliases` | Kỹ thuật, không đổi màn |
+
+## 5. Việc còn để ý
+
+- Bỏ duyệt phiếu nhập khi đã có phiếu trả tiền con: luồng bỏ duyệt hiện có xử lý như phiếu trả tiền lập tay. Cân nhắc tự huỷ phiếu con ở GĐ3.

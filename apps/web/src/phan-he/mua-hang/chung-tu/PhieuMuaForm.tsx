@@ -1367,6 +1367,16 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                     <span className="muted" style={{ fontSize: 11 }}>{v.invoicePlan?.mode === 'none' ? 'Hàng không có hoá đơn (theo đơn)' : v.invoicePlan?.mode === 'later' ? `${invoicePlanText(v.invoicePlan)} — theo đơn` : !v.receivedDate ? 'Chưa nhận hoá đơn' : ''}</span>
                   </div>
                 )}
+                {/* [2026-12-07 Nguyễn Văn Thủy] VD bước 8 — thanh toán ngay trên phiếu nhập: duyệt phiếu là tự lập phiếu trả tiền con (docs/nghiep-vu/42) (đóng góp) */}
+                {v.kind === 'receipt' && (
+                  <div className="field"><label title="Trả ngay: duyệt phiếu nhập là phần mềm tự lập và ghi sổ phiếu trả tiền (Nợ 331 / Có 111 hoặc 112) đúng số còn nợ của phiếu này; xem ở Chứng từ liên quan">Thanh toán</label>
+                    <select className="select input" value={v.payNow ? v.payNow.method : ''} disabled={readOnly} title={readOnly ? 'Phiếu đã duyệt: không đổi cách thanh toán' : 'Thanh toán'}
+                      onChange={(e) => set({ payNow: e.target.value ? { method: e.target.value as 'bank' | 'cash' } : undefined })}>
+                      <option value="">Chưa thanh toán</option><option value="cash">Trả ngay — tiền mặt</option><option value="bank">Trả ngay — chuyển khoản</option>
+                    </select>
+                  </div>
+                )}
+                {v.kind === 'receipt' && v.payNow && !readOnly && <TaiKhoanTien method={v.payNow.method} value={v.payNow.moneyAccount ?? ''} onChange={(x) => set({ payNow: { ...v.payNow!, moneyAccount: x || undefined } })} />}
                 {(v.kind === 'receipt' || v.kind === 'prepayment') && (
                   <div className="field span2"><label>Theo đơn đặt hàng</label>
                     <OChonChungTu disabled={readOnly} count={orders.length} onOpen={() => setChon('don')} onClear={() => set({ refIds: [] })}

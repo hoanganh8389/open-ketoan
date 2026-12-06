@@ -159,6 +159,10 @@ async function itemsOf(trx: Db, tenantId: string, eventIds: string[], side: 'cre
     .where('event_id', 'in', eventIds).where('side', '=', side).where('account_code', 'like', '331%').execute();
 }
 const left = (i: { amount: string; settled_amount: string }) => toNumber(i.amount) - toNumber(i.settled_amount);
+/** [2026-12-07 Nguyễn Văn Thủy] VD bước 8 — số còn nợ NCC (331, bên Có) của các sự việc kế toán của một phiếu (đóng góp) */
+export async function payableLeft(trx: Db, tenantId: string, eventIds: string[]): Promise<number> {
+  return Math.round((await itemsOf(trx, tenantId, eventIds, 'credit')).reduce((s, i) => s + left(i), 0) * 100) / 100;
+}
 
 /** Phiếu chi / báo nợ trả NCC: trừ vào các khoản đang mở (ưu tiên phiếu được chọn, rồi hạn sớm trước); phần dư thành tiền trả trước. */
 async function payVoucher(trx: Db, auth: AuthContext, d: PDoc, A: Accounts, amount: number, preferEvents: string[], role: string, deposit = false): Promise<Link> {
