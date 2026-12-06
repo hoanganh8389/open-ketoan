@@ -101,12 +101,7 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
   const picked = rows.filter((r) => selected.has(r.code));
   return (
     <>
-      <PageHeader title={meta.title} code={meta.code} subtitle={meta.subtitle} helpKey="tai-san"
-        actions={decrease ? undefined : can('catalog:write') && tt.them ? <>
-          <button className="btn" onClick={() => setTuChungTu(true)} title="Chứng từ mua, phiếu xuất kho (xuất dùng CCDC / chuyển thành TSCĐ) đã ghi sổ Nợ 211 / 213 / 242 chưa lập thẻ">Lập từ chứng từ</button>
-          <button className="btn" onClick={() => setImporting(true)}><Upload size={16} /> Nhập từ Excel</button>
-          <button className="btn btn-primary" onClick={() => setEditing({ isNew: true, kind, status: 'in_use', quantity: 1, allocations: [] })}><Plus size={16} /> Thêm</button>
-        </> : undefined} />
+      <PageHeader title={meta.title} code={meta.code} subtitle={meta.subtitle} helpKey="tai-san" />
       <div className="card">
         {decrease && (
           <div className="filters">
@@ -115,6 +110,12 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
           </div>
         )}
         <div className="vf-toolbar">
+          {/* [2026-12-07 Nguyễn Văn Thủy] VD — nút tạo chung đầu thanh: ghi tăng từ chứng từ là chính, thẻ trống ở mũi tên (đóng góp) */}
+          {!decrease && can('catalog:write') && tt.them && <>
+            <NutTao onClick={() => setTuChungTu(true)} title="Chứng từ mua, phiếu xuất kho đã ghi sổ Nợ 211 / 213 / 242 chưa lập thẻ"
+              menu={[{ key: 'trong', label: 'Thêm thẻ trống (tài sản chuyển sổ)', onClick: () => setEditing({ isNew: true, kind, status: 'in_use', quantity: 1, allocations: [] }) }]}>Lập từ chứng từ</NutTao>
+            <button className="btn btn-sm" onClick={() => setImporting(true)}><Upload size={14} /> Nhập từ Excel</button>
+          </>}
           {(soChuaGan > 0 || chuaGan) && <button className="btn btn-sm" onClick={() => setChuaGan(!chuaGan)}
             title={chuaGan ? 'Hiện mọi thẻ' : 'Thẻ chưa gắn mặt hàng: mở thẻ, chọn mặt hàng để truy vết người giữ ở Hành trình mặt hàng (ACC95)'}>{chuaGan ? `Đang lọc: chưa gắn mặt hàng (${soChuaGan}) ✕` : `Chưa gắn mặt hàng (${soChuaGan})`}</button>}
           {(soLech > 0 || lechSo) && <button className="btn btn-sm" onClick={() => setLechSo(!lechSo)}

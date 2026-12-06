@@ -2359,3 +2359,16 @@ table.dgrid-table tr.dgrid-filter th.dgrid-ghim { background: #fbfcfd; }
 table.dgrid-table tbody td.dgrid-ghim, table.dgrid-table tfoot td.dgrid-ghim { background: var(--surface, #fff); }
 table.dgrid-table .dgrid-ghim-phai.dgrid-ghim-bien { box-shadow: -6px 0 8px -6px rgba(14, 42, 69, .22); border-left: 1px solid var(--line-soft); }
 table.dgrid-table .dgrid-ghim-trai.dgrid-ghim-bien { box-shadow: 6px 0 8px -6px rgba(14, 42, 69, .22); border-right: 1px solid var(--line-soft); }
+
+/* [2026-12-07 Nguyễn Văn Thủy] VD — nút tạo liền mũi tên chọn loại khác: một màu, một cỡ, mọi màn (đóng góp) */
+.nut-tao-nhom { display: inline-flex; position: relative; align-items: stretch; }
+.nut-tao-nhom + .nut-tao-nhom, .nut-tao-nhom + .nut-tao, .nut-tao + .nut-tao-nhom { margin-left: 4px; }
+.nut-tao-nhom > .nut-tao-trai { border-top-right-radius: 0 !important; border-bottom-right-radius: 0 !important; }
+.nut-tao-menu > summary.nut-tao { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; height: 100%; }
+.nut-tao-menu > summary.nut-tao::-webkit-details-marker { display: none; }
+.nut-tao-menu > summary.nut-tao-phai { padding: 0 6px; border-top-left-radius: 0 !important; border-bottom-left-radius: 0 !important; border-left: 1px solid rgba(255, 255, 255, .45) !important; }
+.nut-tao-menu > div { position: absolute; top: calc(100% + 2px); left: 0; z-index: 40; }
+.nut-tao, .nut-tao-menu > summary.nut-tao { height: 28px !important; font-weight: 600; font-size: 12.5px; }
+.nut-tao:not(.nut-tao-phai) { padding: 0 10px !important; }
+/* thanh nút trên danh sách: mọi nút cao bằng nút tạo */
+.thanh-nut .btn, .thanh-nut .select, html.gd-xanh .thanh-nut .btn-sm { height: 28px; }

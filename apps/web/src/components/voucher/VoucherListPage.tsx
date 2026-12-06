@@ -19,6 +19,7 @@ import { BRANCH_NONE, BranchCheckList, KhoiGon, ReportSideLayout, SideField, Sid
 import { DangKyLoc } from '@/components/locChuan';
 import { Empty, ErrorBox, Loading, openNextInEdit } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
+import { NutTao } from '@/components/NutTao';
 import type { ToolButton } from './VoucherModal';
 
 export interface ListFilter { from: string; to: string; branchCodes: string }
@@ -136,15 +137,11 @@ export function VoucherListPage<R extends { id: string; docKey: string }>({
       <ReportSideLayout panel={panel}>
         <div className="card" style={{ padding: 0 }}>
           <div className="vf-toolbar">
-            {addButtons.map((b, i) => b.menu ? (
-              <span key={b.key} className="vf-split">
-                <button className={i === 0 ? 'vf-add' : 'vf-add2'} disabled={!canWrite || b.disabled} title={b.title} onClick={() => { setNotice(null); b.onClick(); }}>{b.icon}{b.label}</button>
-                <details className="vf-split-menu">
-                  <summary className={i === 0 ? 'vf-add' : 'vf-add2'} aria-label="Thêm lựa chọn">▾</summary>
-                  <div>{b.menu.map((m) => <button key={m.key} disabled={!canWrite} onClick={(e) => { (e.currentTarget.closest('details') as HTMLDetailsElement).open = false; setNotice(null); m.onClick(); }}>{m.label}</button>)}</div>
-                </details>
-              </span>
-            ) : <button key={b.key} className={i === 0 ? 'vf-add' : undefined} disabled={!canWrite || b.disabled} title={b.title} onClick={() => { setNotice(null); b.onClick(); }}>{b.icon}{b.label}</button>)}
+            {/* [2026-12-07 Nguyễn Văn Thủy] VD — nút tạo dùng chung NutTao: cùng màu, mũi tên liền nút (đóng góp) */}
+            {addButtons.map((b) => (
+              <NutTao key={b.key} disabled={!canWrite || b.disabled} title={b.title} onClick={() => { setNotice(null); b.onClick(); }}
+                menu={b.menu?.map((m) => ({ key: m.key, label: m.label, disabled: !canWrite, onClick: () => { setNotice(null); m.onClick(); } }))}>{b.label}</NutTao>
+            ))}
             <button disabled={busy} onClick={() => { const r = one(); if (r) run(async () => { openNextInEdit(); await onOpen(r); }); }}><Pencil size={15} /> Sửa</button>
             {onCopy && <button disabled={!canWrite || busy} onClick={() => { const r = one(); if (r) run(async () => { setNotice(null); await onCopy(r); }); }}><Copy size={15} /> Copy</button>}
             <button className="btn-nap" onClick={() => void query.refetch()}><RefreshCw size={15} /> Làm mới</button>
