@@ -36,6 +36,8 @@ Không ghi tên phần mềm mẫu ở giao diện. Không làm nhập khẩu, n
 
 ## 2. Bỏ hẳn (sai hướng, không giữ)
 
+> Nguyên tắc (07/12): lấy **logic và thuật ngữ** theo mẫu / bài hướng dẫn mới; **giao diện chọn lọc, giản lược** — không thẻ con, không ô thừa; video có thể là bản cũ nên đối chiếu thêm bài hướng dẫn mới.
+
 - Mua dịch vụ kiểu cũ (một ô số tiền + loại chi phí): đã bỏ 07/12. Chỉ còn tự đổi phiếu cũ khi mở.
 - MH22 "Chi phí khác" lập **chứng từ nghiệp vụ khác**. Thay bằng form Mua dịch vụ: có NCC, công nợ, thanh toán ngay, hoá đơn theo dòng.
 - Thêm hoá đơn về sau bằng cách **sửa phiếu nhập đã ghi sổ**. Thay bằng chứng từ Nhận hoá đơn, giữ phiếu nhập nguyên vẹn, đúng chuẩn kiểm toán.
@@ -45,8 +47,8 @@ Không ghi tên phần mềm mẫu ở giao diện. Không làm nhập khẩu, n
 
 | Bước | Việc | Ghi chú |
 |---|---|---|
-| A ✅ | Mua dịch vụ hoàn chỉnh: hoá đơn theo dòng (thẻ Thuế), tích Là chi phí mua hàng → TK kho; MH22 mục đích chi phí mở form này | **Xong 07/12.** Dòng có `invoice` (số, ký hiệu, ngày); không migration. Ghi sổ: mỗi dòng một dòng chứng từ mang thuế suất + hoá đơn → lõi ghi thuế và đưa vào sổ hoá đơn (bảng kê mua vào). MH22 coi Mua dịch vụ (cả nháp) có số hoá đơn là "Đã lập". Bỏ ô Hoá đơn đầu phiếu của Mua dịch vụ (mẫu không có). Test: `apps/api/test/mua-dich-vu.test.ts` |
-| B | Đầu phiếu mua: dòng Điều khoản TT · Số ngày được nợ · Hạn thanh toán; thẻ Phiếu chi đổi khối thông tin (người nhận, lý do chi) | Chỉ giao diện |
+| A ✅ | Mua dịch vụ hoàn chỉnh: hoá đơn theo dòng (thẻ Thuế), tích Là chi phí mua hàng → TK kho; MH22 mục đích chi phí mở form này | **Xong 07/12.** Giao diện giản lược (góp ý người dùng: thẻ Thuế lạ, khó hiểu): MỘT bảng — Tên · TK chi phí · Tiền chưa thuế · Thuế suất · Tiền thuế · Hoá đơn (ký hiệu · số · ngày); TK chi phí chỉ nhận 6, 8, 154, 242. Dòng có `invoice` (số, ký hiệu, ngày); không migration. Ghi sổ: mỗi dòng một dòng chứng từ mang thuế suất + hoá đơn → lõi ghi thuế và đưa vào sổ hoá đơn (bảng kê mua vào). MH22 coi Mua dịch vụ (cả nháp) có số hoá đơn là "Đã lập". Bỏ ô Hoá đơn đầu phiếu của Mua dịch vụ (mẫu không có). Test: `apps/api/test/mua-dich-vu.test.ts` |
+| B ✅ | Đầu phiếu mua: dòng Điều khoản TT · Số ngày được nợ · Hạn thanh toán; thẻ Phiếu chi đổi khối thông tin (người nhận, lý do chi) | **Xong 07/12.** Phiếu nhập + Mua dịch vụ chưa thanh toán: sửa số ngày / hạn = điều khoản riêng phiếu; Mua dịch vụ cũng theo điều khoản NCC, hạn vào sổ công nợ. Thẻ Phiếu chi: Người nhận, Lý do chi xuống phiếu chi con |
 | C | Chi phí mua hàng 3 lối: dòng CPMH trong phiếu nhập; phiếu nhập › Chọn chứng từ chi phí (phân bổ một phần, luỹ kế) | Máy chủ: allocation theo lần, chặn phân bổ quá tổng |
 | D | Nhận hoá đơn: chứng từ mới gom nhiều phiếu nhập (Nợ 1331 / Có 331); nút ở MH22 | Loại chứng từ mới trong `business_documents`, cha–con với phiếu nhập |
 | E | Trả lại / giảm giá: ô số phiếu gốc ở đầu phiếu, Giảm trừ công nợ / Thu tiền, ☑ trong kho | Thu tiền sinh phiếu thu con |

@@ -30,7 +30,7 @@ import { DockScope, MinimizeButton, useDockWindow } from '@/layout/WindowDock';
 import { ChuoiChungTu } from '../thanh-phan/ChuoiChungTu';
 import { refOf } from '@ketoan/contracts';
 import {
-  COST_TYPES, TAX_RATE, amountTax, ctkmCuaDong, autoLineType, baseUnitOf, brandMix, ckttFor, computeDoc, defaultUnitFor, deliveryBranchOf, deliveryBranches, invoiceKey, invoicePlanText, invoicesOf, orderProgress, orderProgressByBranch, orderReconcile, priceFor, promoBoard, ratioOf, receiptFromOrder, skuInfo, syncGifts, termFromRule, termText,
+  COST_TYPES, TAX_RATE, amountTax, daysBetween, termBaseDate, ctkmCuaDong, autoLineType, baseUnitOf, brandMix, ckttFor, computeDoc, defaultUnitFor, deliveryBranchOf, deliveryBranches, invoiceKey, invoicePlanText, invoicesOf, orderProgress, orderProgressByBranch, orderReconcile, priceFor, promoBoard, ratioOf, receiptFromOrder, skuInfo, syncGifts, termFromRule, termText,
   type DocInvoice, type InvoicePlan, type LineType, type PDoc, type PLine, type ProductUnit, type PromoRow, type SupplierProduct,
   type Check, type TraceItem,
 } from '@bizcity/mua-hang-domain';
@@ -1238,9 +1238,7 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
               </span>}
               <span className="ct-chon-o" title="Thanh toán ngay: ghi sổ phiếu nhập là phần mềm tự lập và ghi sổ phiếu chi / uỷ nhiệm chi (Nợ 331 / Có 111, 112) đúng số còn nợ — xem thẻ chứng từ con bên dưới"><b>Thanh toán</b>
                 <label className="ct-radio"><input type="radio" checked={!v.payNow} disabled={readOnly} title={khoa} onChange={() => set({ payNow: undefined })} /> Chưa thanh toán</label>
-                {!v.payNow && <button type="button" className="ct-link" data-view-ok onClick={() => setPhu('thanh-toan')} title="Hạn trả tiền nhà cung cấp theo điều khoản của hợp đồng / nhà cung cấp — bấm để xem lịch trả, chiết khấu nếu trả sớm">
-                  {calc.dueDate ? <>hạn trả <b>{dmy(calc.dueDate)}</b>{(() => { const n = Math.round((Date.parse(calc.dueDate) - Date.parse(v.docDate)) / 86400000); return n > 0 ? ` (${n} ngày)` : ''; })()}</> : <span className="mh-warn">chưa có hạn trả — bấm để đặt</span>}
-                </button>}
+                
                 <label className="ct-radio"><input type="radio" checked={Boolean(v.payNow)} disabled={readOnly} title={khoa} onChange={() => set({ payNow: { method: 'cash' } })} /> Thanh toán ngay</label>
                 {v.payNow && <select className="select input" value={v.payNow.method} disabled={readOnly} title={khoa ?? 'Hình thức thanh toán'} onChange={(e) => { set({ payNow: { method: e.target.value as 'bank' | 'cash' } }); setTab('chi'); }}>
                   <option value="cash">Tiền mặt</option><option value="bank">Uỷ nhiệm chi</option></select>}
@@ -1434,6 +1432,24 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                       return ngoai.length ? <span className="mh-warn" style={{ fontSize: 11 }} title={`Hợp đồng ${hd.code} khai ${hd.branchCodes.length} chi nhánh — sửa ở hợp đồng (bước Thông tin hợp đồng) nếu cần áp thêm`}>Hợp đồng không áp cho chi nhánh {isOrder ? 'nhận ' : ''}{ngoai.join(', ')}</span> : null; })()}
                   </div>
                 )}
+                {/* [2026-12-07 Nguyễn Văn Thủy] tài liệu 43 bước B — như mẫu: Điều khoản TT · Số ngày được nợ · Hạn thanh toán ngay đầu phiếu chưa thanh toán; sửa số ngày / hạn
+                    là đặt điều khoản riêng phiếu này; chi tiết (CKTT, trả nhiều đợt) bấm ô Điều khoản (đóng góp) */}
+                {(v.kind === 'receipt' || v.kind === 'cost') && !v.payNow && v.partnerCode && (() => {
+                  const t = calc.term;
+                  const khoaDau = readOnly ? 'Phiếu đã duyệt: không đổi' : undefined;
+                  const mocNgay = (): NonNullable<PDoc['term']> => ({ basis: 'receipt_date', days: 0, workingDays: false, dayType: 'calendar' });
+                  const dk = t ? termText(t) : 'Chưa có';
+                  return <>
+                    <div className="field span2"><label title={v.term ? 'Đặt riêng cho phiếu này' : 'Theo hợp đồng / nhà cung cấp'}>Điều khoản TT</label>
+                      <button type="button" className="input" data-view-ok style={{ textAlign: 'left', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={`${dk}${v.term ? ' — riêng phiếu này' : ''} — bấm để xem chiết khấu thanh toán, trả nhiều đợt`} onClick={() => setPhu('thanh-toan')}>{dk}</button></div>
+                    <div className="field"><label title="Số ngày được nợ theo điều khoản — sửa là đặt hạn riêng cho phiếu này">Số ngày được nợ</label>
+                      <NumInput value={t && !t.monthDay && t.basis !== 'fixed' ? t.days : null} disabled={readOnly || t?.basis === 'fixed'} title={khoaDau ?? (t?.basis === 'fixed' ? 'Công nợ cố định: không tính hạn từng phiếu' : undefined)}
+                        onChange={(n) => set({ term: { ...(t && t.basis !== 'immediate' && t.basis !== 'prepay' ? t : mocNgay()), days: Math.max(0, Math.min(3650, n ?? 0)), monthDay: undefined, payDays: undefined } })} /></div>
+                    <div className="field"><label title="Hạn trả tiền nhà cung cấp — sửa ngày là đặt hạn riêng cho phiếu này">Hạn thanh toán</label>
+                      <input className="input" type="date" value={calc.dueDate ?? ''} disabled={readOnly || t?.basis === 'fixed'} title={khoaDau ?? (t?.basis === 'fixed' ? 'Công nợ cố định: không tính hạn từng phiếu' : undefined)}
+                        onChange={(e) => { const d = e.target.value; if (!d) { set({ term: undefined }); return; } const goc = termBaseDate(mocNgay(), v); set({ term: { ...mocNgay(), days: Math.max(0, daysBetween(goc, d)) } }); }} /></div>
+                  </>;
+                })()}
                 {/* [2026-11-20 12:00 AM Nguyễn Văn Thủy] kế hoạch hoá đơn đầu vào: khai ở đơn đặt, phiếu nhập kế thừa; quá hạn chưa nhận hoá đơn → Bàn làm việc báo (đóng góp) */}
                 {v.kind === 'order' && (
                   <div className={`field${v.invoicePlan?.mode === 'later' ? ' span2' : ''}`}><label title="Hoá đơn đầu vào: giao kèm khi giao hàng; gửi sau N ngày (tính từ ngày nhận hàng hoặc từ ngày đặt đơn); hoặc hàng không có hoá đơn. Khai ở đơn đặt, phiếu nhập lập từ đơn tự kế thừa. Quá hạn chưa có hoá đơn → Bàn làm việc báo">Hoá đơn</label>
@@ -1948,7 +1964,13 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                     <div className="field"><label>Trạng thái</label><span>{con ? <span className={`badge ${statusBadge(con.status)}`}>{STATUS_LABEL[con.status]}</span> : <span className="badge badge-gray">Tự lập khi ghi sổ</span>}</span></div>
                     {!readOnly ? <TaiKhoanTien method={v.payNow.method} value={v.payNow.moneyAccount ?? ''} onChange={(x) => set({ payNow: { ...v.payNow!, moneyAccount: x || undefined } })} />
                       : <div className="field"><label>{v.payNow.method === 'bank' ? 'Tài khoản chi' : 'Quỹ'}</label><input className="input" readOnly value={tk ?? 'Mặc định theo cài đặt'} /></div>}
-                    <div className="field span4"><label>Lý do chi</label><input className="input" readOnly value={`${v.kind === 'cost' ? 'Chi tiền mua dịch vụ theo chứng từ' : 'Trả tiền hàng theo phiếu nhập'} ${v.docNo || '(mới)'}${v.partnerCode ? ` cho ${names.partnerName(v.partnerCode)}` : ''}`} /></div>
+                    {/* [2026-12-07 Nguyễn Văn Thủy] tài liệu 43 bước B — khối thông tin của phiếu chi con như mẫu: Người nhận, Lý do chi (sửa được, in trên phiếu chi) (đóng góp) */}
+                    <div className="field span2"><label title="Người nhận tiền — in trên phiếu chi / uỷ nhiệm chi">Người nhận</label>
+                      <input className="input" value={(con ? con.receiver : v.payNow.receiver) ?? ''} placeholder={names.partnerName(v.partnerCode)} disabled={readOnly || Boolean(con)} title={con ? 'Phiếu chi đã lập — sửa ở phiếu chi' : readOnly ? 'Phiếu đã duyệt: không đổi' : undefined}
+                        onChange={(e) => set({ payNow: { ...v.payNow!, receiver: e.target.value || undefined } })} /></div>
+                    <div className="field span4"><label>Lý do chi</label>
+                      <input className="input" value={con?.note ?? v.payNow.reason ?? `${v.kind === 'cost' ? 'Chi tiền mua dịch vụ theo chứng từ' : 'Trả tiền hàng theo phiếu nhập'} ${v.docNo || '(mới)'}${v.partnerCode ? ` cho ${names.partnerName(v.partnerCode)}` : ''}`}
+                        disabled={readOnly || Boolean(con)} title={con ? 'Phiếu chi đã lập — sửa ở phiếu chi' : readOnly ? 'Phiếu đã duyệt: không đổi' : 'In trên phiếu chi'} onChange={(e) => set({ payNow: { ...v.payNow!, reason: e.target.value || undefined } })} /></div>
                   </div>
                   {con && onOpen && <button type="button" className="btn btn-sm" data-view-ok onClick={() => onOpen(con)}>Mở {ten.toLowerCase()} {con.docNo}</button>}
                 </div>

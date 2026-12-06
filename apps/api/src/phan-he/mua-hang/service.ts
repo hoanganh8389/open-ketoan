@@ -391,7 +391,7 @@ export const purchaseService = {
           const con = await purchaseService.saveIn(trx as unknown as ActionTx, auth, {
             kind: 'payment', docDate: d.docDate, branchCode: d.branchCode, workBranchCode: d.workBranchCode, departmentCode: d.departmentCode, partnerCode: d.partnerCode,
             priceIncludesVat: false, amount: conNo, method: d.payNow.method, moneyAccount: d.payNow.moneyAccount, refIds: [id], contractCode: d.contractCode,
-            note: `Trả ngay theo ${d.kind === 'cost' ? 'chứng từ mua dịch vụ' : 'phiếu nhập'} ${d.docNo}`, lines: [],
+            receiver: d.payNow.receiver, note: d.payNow.reason || `Trả ngay theo ${d.kind === 'cost' ? 'chứng từ mua dịch vụ' : 'phiếu nhập'} ${d.docNo}`, lines: [],
           });
           await purchaseService.approveIn(trx as unknown as ActionTx, auth, con.id);
         }

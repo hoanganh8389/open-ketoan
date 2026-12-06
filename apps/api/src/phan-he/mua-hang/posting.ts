@@ -187,7 +187,7 @@ async function payVoucher(trx: Db, auth: AuthContext, d: PDoc, A: Accounts, amou
   if (rest > 0.5) byAccount.set(A.payable, (byAccount.get(A.payable) ?? 0) + rest);
   return voucher(trx, auth, {
     docType: money.startsWith('112') ? 'bank_payment' : 'payment', branchCode: d.branchCode, docDate: d.docDate, docNo: undefined,
-    description: d.note || (deposit ? `Ứng trước nhà cung cấp ${d.docNo}` : `Trả tiền nhà cung cấp ${d.docNo}`), partnerCode: d.partnerCode, reference: d.docNo,
+    description: d.note || (deposit ? `Ứng trước nhà cung cấp ${d.docNo}` : `Trả tiền nhà cung cấp ${d.docNo}`), partnerCode: d.partnerCode, reference: d.docNo, ...(d.receiver ? { counterparty: d.receiver } : {}),
     purpose: deposit || (rest > 0.5 && !settle.length) ? 'deposit_paid' : undefined,
     lines: [...byAccount].map(([debitAccount, amt]) => ({ debitAccount, creditAccount: money, amount: Math.round(amt), description: deposit ? 'Ứng trước nhà cung cấp' : 'Trả tiền nhà cung cấp' })),
     settle: settle.length ? settle.map(({ debtItemId, amount: a }) => ({ debtItemId, amount: Math.round(a) })) : undefined,
@@ -344,6 +344,8 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
       if (coDongDichVu(d) && !d.purchaseCost) {
         // [2026-12-07 Nguyễn Văn Thủy] mỗi dòng dịch vụ một dòng chứng từ mang thuế suất + hoá đơn của dòng (như mẫu): lõi tự ghi Nợ TK thuế / Có phải trả
         //   và đưa dòng có số hoá đơn vào sổ hoá đơn → bảng kê mua vào, MH22 nhận ra "Đã lập" theo số hoá đơn (đóng góp)
+        const saiTk = calc.lines.filter((l) => l.account && !/^(6|8|154|242)/.test(l.account));
+        if (saiTk.length) throw Errors.validation(`TK chi phí phải là TK chi phí (6, 8), 154 hoặc 242: ${saiTk.map((l) => `${l.name || 'dòng'} — ${l.account}`).join('; ')}`);
         const hdCu = invoicesOf(d).length === 1 ? invoicesOf(d)[0] : undefined;
         const lines = calc.lines.filter((l) => Math.round(l.beforeTax) > 0).map((l) => {
           const hd = l.invoice ?? (hdCu ? { no: hdCu.no, serial: hdCu.serial, date: hdCu.date } : undefined);
@@ -355,7 +357,7 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
           };
         });
         if (!lines.length) throw Errors.validation('Chứng từ mua dịch vụ chưa có dòng có số tiền');
-        links.push(await voucher(trx, auth, { docType: 'manual', branchCode: d.branchCode, docDate: d.docDate, description: `Mua dịch vụ của ${partner.name} — ${d.docNo}`, partnerCode: d.partnerCode, reference: d.docNo, purpose: 'ap_increase', lines }, 'Mua dịch vụ', d.contractCode));
+        links.push(await voucher(trx, auth, { docType: 'manual', branchCode: d.branchCode, docDate: d.docDate, description: `Mua dịch vụ của ${partner.name} — ${d.docNo}`, partnerCode: d.partnerCode, reference: d.docNo, purpose: 'ap_increase', ...(calc.dueDate ? { dueDate: calc.dueDate } : {}), lines }, 'Mua dịch vụ', d.contractCode));
         break;
       }
       const receipts = refReceipts(d, docs);
@@ -364,7 +366,7 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
       const taxes = allocateParts(coDongDichVu(d) ? calc.tax : amountTax(d), rows.map((p) => p.amount));
       const lines = rows.map((p, i) => ({ lineKey: `cp-${p.sku}`, sku: p.sku, name: p.name, unit: p.unit, qty: 0, amountBeforeTax: p.amount, taxCode: d.taxCode || p.taxCode, taxAmount: taxes[i]!, note: `Chi phí mua hàng phân bổ (${receipts.map((r) => r.docNo).join(', ')})` }));
       const tax = taxes.reduce((s, t) => s + t, 0);
-      links.push(await ingest(trx, auth, { ...base(d, partner, key, version), docType: 'purchase', invoice: invoice ?? hdDongDau(d), dueDate: d.docDate, lines, payments: [], totals: { beforeTax: d.amount ?? 0, tax, total: (d.amount ?? 0) + tax } }, 'Chi phí phân bổ'));
+      links.push(await ingest(trx, auth, { ...base(d, partner, key, version), docType: 'purchase', invoice: invoice ?? hdDongDau(d), dueDate: calc.dueDate ?? d.docDate, lines, payments: [], totals: { beforeTax: d.amount ?? 0, tax, total: (d.amount ?? 0) + tax } }, 'Chi phí phân bổ'));
       break;
     }
     case 'rebate': {

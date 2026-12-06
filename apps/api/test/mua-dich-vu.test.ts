@@ -97,4 +97,26 @@ describe('Mua dịch vụ theo dòng', () => {
     expect(sau.body.data.receipts.map((x: { id: string }) => x.id)).toEqual([r.body.data.id]);
     expect(sau.body.data.chungTu).toEqual([]);
   });
+
+  // [2026-12-07 Nguyễn Văn Thủy] tài liệu 43 bước B — dòng Điều khoản TT · Số ngày được nợ · Hạn thanh toán (hạn vào sổ công nợ); thẻ Phiếu chi: người nhận, lý do chi (đóng góp)
+  it('số ngày được nợ trên phiếu → hạn công nợ; thanh toán ngay mang người nhận, lý do chi xuống phiếu chi con', async () => {
+    const tid = (await sql<{ id: string }>`SELECT id FROM tenants WHERE code = ${t.tenantCode}`.execute(db)).rows[0]!.id;
+    const no = await call(t, 'POST', '/api/v1/purchase/documents', { kind: 'cost', docDate: '2026-10-27', branchCode: 'CN-NA', partnerCode: 'NCC-DV', priceIncludesVat: false,
+      term: { basis: 'receipt_date', days: 15, workingDays: false, dayType: 'calendar' }, lines: [dong({ name: 'Bảo trì máy lạnh', price: 300_000, taxCode: 'V10' })] });
+    expect(no.status, JSON.stringify(no.body)).toBe(201);
+    expect((await call(t, 'POST', `/api/v1/purchase/documents/${no.body.data.id}/approve`)).status).toBe(200);
+    const han = (await sql<{ due: string }>`SELECT i.due_date::text AS due FROM debt_items i JOIN accounting_events e ON e.id = i.event_id
+      WHERE i.tenant_id = ${tid} AND e.payload->>'reference' = ${no.body.data.docNo} AND i.side = 'credit'`.execute(db)).rows;
+    expect(han.map((x) => x.due)).toEqual(['2026-11-11']);
+
+    const r = await call(t, 'POST', '/api/v1/purchase/documents', { kind: 'cost', docDate: '2026-10-28', branchCode: 'CN-NA', partnerCode: 'NCC-DV', priceIncludesVat: false,
+      payNow: { method: 'cash', receiver: 'Anh Nam (thu ngân điện lực)', reason: 'Chi tiền điện tháng 10 cho điện lực' }, lines: [dong({ name: 'Tiền điện', price: 100_000, taxCode: 'V08' })] });
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    expect((await call(t, 'POST', `/api/v1/purchase/documents/${r.body.data.id}/approve`)).status).toBe(200);
+    const con = (await conCua(r.body.data.id)) as { docNo?: string; note?: string; receiver?: string }[];
+    expect(con.map((x) => [x.receiver, x.note])).toEqual([['Anh Nam (thu ngân điện lực)', 'Chi tiền điện tháng 10 cho điện lực']]);
+    const pc = (await sql<{ cp: string; ds: string }>`SELECT payload->>'counterparty' AS cp, payload->>'description' AS ds FROM accounting_events
+      WHERE tenant_id = ${tid} AND doc_type = 'payment' AND payload->>'reference' = ${con[0]!.docNo}`.execute(db)).rows;
+    expect(pc).toEqual([{ cp: 'Anh Nam (thu ngân điện lực)', ds: 'Chi tiền điện tháng 10 cho điện lực' }]);
+  });
 });

@@ -132,7 +132,10 @@ export interface PDoc {
   method?: 'bank' | 'cash';
   /** [2026-12-07 Nguyễn Văn Thủy] VD bước 8 — phiếu nhập TRẢ NGAY: duyệt phiếu nhập thì tự lập + duyệt phiếu trả tiền con (Nợ 331 / Có 111·112),
    *  đối trừ đúng khoản nợ của phiếu nhập; trống = chưa thanh toán (docs/nghiep-vu/42) (đóng góp) */
-  payNow?: { method: 'bank' | 'cash'; moneyAccount?: string };
+  /** [2026-12-07 Nguyễn Văn Thủy] receiver = người nhận tiền, reason = lý do chi của phiếu chi / UNC con (thẻ Phiếu chi, như mẫu) (đóng góp) */
+  payNow?: { method: 'bank' | 'cash'; moneyAccount?: string; receiver?: string; reason?: string };
+  /** Trả tiền / ứng trước: người nhận tiền (in trên phiếu chi). */
+  receiver?: string;
   /** [2026-12-07 Nguyễn Văn Thủy] VD — chiết khấu trên cả hoá đơn: theo % (mọi dòng mua cùng %) hoặc một số tiền rải theo giá trị dòng; không có = theo mặt hàng (đóng góp) */
   discountMode?: { mode: 'pct' | 'amount'; value: number };
   /** Mua dịch vụ: "Là chi phí mua hàng" — phân bổ vào giá các phiếu nhập (refIds) thay vì ghi chi phí. */
@@ -625,6 +628,8 @@ export interface DocCalc {
   gross: number; lineDiscount: number; orderDiscount: number; beforeTax: number; tax: number; payable: number;
   buyQty: number; giftSellerQty: number; giftConsumerQty: number;
   dueDate?: string; ckttExpected?: number;
+  /** [2026-12-07 Nguyễn Văn Thủy] Điều khoản thanh toán đang áp (trên phiếu, không thì theo hợp đồng / NCC) — dòng Điều khoản TT · Số ngày được nợ · Hạn thanh toán (đóng góp) */
+  term?: PaymentTerm;
   /** Phiếu đổi hàng: giá trị trả đi / nhận về (gồm thuế), chênh lệch = nhận − trả (dương: TGS trả thêm NCC). */
   exchange?: { outBeforeTax: number; outTax: number; inBeforeTax: number; inTax: number; diff: number };
   trace: TraceItem[];
@@ -756,7 +761,8 @@ export function computeDoc(doc: PDoc, policies: Policy[], opts: { holidays?: str
   const payable = exchange ? exchange.diff : sum((l) => l.beforeTax + l.tax);
   // 5. Hạn thanh toán: điều khoản trên phiếu, không có thì chính sách NCC.
   let term = doc.term;
-  if (!term && commercial) {
+  // Mua dịch vụ cũng ghi nợ NCC → hạn theo điều khoản của NCC như phiếu nhập (mẫu: dòng Điều khoản TT có trên mọi chứng từ mua chưa thanh toán).
+  if (!term && (commercial || doc.kind === 'cost')) {
     const p = findPolicy(policies, 'payment_term', ctxBase);
     if (p) { term = termFromRule(p.rule); trace.push({ policy: p.code, kind: 'payment_term', text: termText(term) }); }
   }
@@ -768,7 +774,7 @@ export function computeDoc(doc: PDoc, policies: Policy[], opts: { holidays?: str
   return {
     lines, gross: sum((l) => l.gross), lineDiscount: sum((l) => l.lineDiscount), orderDiscount: orderDisc, beforeTax: sum((l) => l.beforeTax), tax: sum((l) => l.tax), payable,
     buyQty: sum((l) => (l.lineType === 'buy' ? l.qty : 0)), giftSellerQty: sum((l) => (l.lineType === 'gift_seller' ? l.qty : 0)), giftConsumerQty: sum((l) => (l.lineType === 'gift_consumer' ? l.qty : 0)),
-    dueDate, ckttExpected, exchange, trace: traceWithVersions(trace, policies),
+    dueDate, ckttExpected, exchange, term, trace: traceWithVersions(trace, policies),
   };
 }
 
