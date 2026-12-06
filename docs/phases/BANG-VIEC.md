@@ -5,11 +5,11 @@
 
 | Cột | Số việc |
 |---|---|
-| Đang làm | 4 |
+| Đang làm | 3 |
 | Chờ merge | 0 |
 | Bị chặn | 35 |
 | Chưa ai nhận | 207 |
-| Chờ đủ tín hiệu | 83 |
+| Chờ đủ tín hiệu | 84 |
 | Hoãn | 3 |
 | Xong | 377 |
 | **Tổng** | **709** |
@@ -24,19 +24,18 @@
 | ban-hang | 64 | 6 | 1 | 40 | 111 |
 | quy | 0 | 0 | 0 | 1 | 1 |
 | chung-tu | 73 | 5 | 1 | 29 | 108 |
-| tong-hop | 38 | 9 | 3 | 34 | 84 |
+| tong-hop | 38 | 10 | 2 | 34 | 84 |
 | thue | 14 | 2 | 1 | 11 | 28 |
-| he-thong | 185 | 32 | 3 | 68 | 288 |
+| he-thong | 185 | 33 | 2 | 68 | 288 |
 | *(chưa gắn phân hệ)* | 13 | 2 | 0 | 1 | 16 |
 
-## Đang làm (4)
+## Đang làm (3)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
 | [S020-25](PHASE-020-KIEM-CHUAN-PHAP-LY-VN/40-MASTER-CHECKLIST.md#L34) | PHASE-020 | thue · tong-hop | D020-11 (a)(b)(c): HT06 "Kiểm sổ" gọn — lượt kiểm lưu kết quả tự chẩn đoán cả sổ vào báo cáo (report.health, … | — | hoanganh8389 (phiên Claude, danh-gia-phase) · `feat/phase-020-s020-25-kiem-so-gon` |
 | [S040-30](PHASE-040-DOCUMENT-CONTINUITY-TIEN-DO-TRU-COT/40-MASTER-CHECKLIST.md#L39) | PHASE-040 | chung-tu · mua-hang · ban-hang · he-thong | B14 — nợ chuẩn: đo chỗ nợ baseline.json được trả theo PR (theo check, phần mã, người; sửa bộ kiểm = đổi thước… | P1 | hoanganh8389 (phiên Claude, PHASE-040) · `feat/phase-040-b14-no-chuan` |
 | [S045-4](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L13) | PHASE-045 | he-thong · tong-hop | B0: api-surface.json (route, action, MCP, quyền, sự kiện, job) và accounting-baseline.json (số dư theo tenant… | P0 | @Thuy2k (Nguyễn Văn Thủy) — chờ xác nhận (Q045-2) · `docs/phase-045-s045-4-fixture` |
-| [S045-11](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L20) | PHASE-045 | he-thong · tong-hop | B3: entrypoint UAR thử song song, khối runner trong bizcity.app.json, bizcity.lock.json sinh ra; runtime cũ v… | P0 | Johnny Chu - Chu Hoàng Anh (lane R open-silk) · `feat/phase-045-b3a-assemble` |
 
 ## Chờ merge (0)
 
@@ -294,7 +293,7 @@
 | [S045-7](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L16) | PHASE-045 | he-thong · tong-hop | B1b: đợt B bước 2 (module đổi chữ sang cổng ledger); đổi tên gói @bizcity/kernel, @bizcity/mua-hang-domain và… | P0 | — |
 | [S045-13](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L22) | PHASE-045 | tong-hop | B4: đối soát P01–P12 runtime cũ ↔ UAR, tiêm lỗi; AT-27 | P0 | — |
 
-## Chờ đủ tín hiệu (83)
+## Chờ đủ tín hiệu (84)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -381,6 +380,7 @@
 | [S040-24](PHASE-040-DOCUMENT-CONTINUITY-TIEN-DO-TRU-COT/40-MASTER-CHECKLIST.md#L33) | PHASE-040 | he-thong | B10c — ranh giới: SC-DOC-7, SC-MOD-2, SC-ACT-1, -2, SC-API-2, SC-EVD-1, SC-LAYER-1, -2, DG-POLICY-1 tự kiểm —… | P1 | — |
 | [S040-25](PHASE-040-DOCUMENT-CONTINUITY-TIEN-DO-TRU-COT/40-MASTER-CHECKLIST.md#L34) | PHASE-040 | he-thong | B10d — SC-DATA-3, SC-SIG-1, -2, SC-UI-1, SC-DOC-6, SC-DATA-1; đóng B10 khi main ĐẠT | P1 | — |
 | [S045-1](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L10) | PHASE-045 | he-thong · tong-hop | W0: README, 00 Đặc tả, checklist; đối chiếu main ea7daad2 / dev db6b5218; giữ chỗ B0 | P0 | — |
+| [S045-11](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L20) | PHASE-045 | he-thong · tong-hop | B3: entrypoint UAR thử song song, khối runner trong bizcity.app.json, bizcity.lock.json sinh ra; runtime cũ v… | P0 | — |
 
 ## Hoãn (3)
 
