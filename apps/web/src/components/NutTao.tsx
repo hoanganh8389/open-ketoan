@@ -9,7 +9,7 @@
 import type { ReactNode } from 'react';
 import { ChevronDown, Plus } from 'lucide-react';
 
-export interface NutTaoMuc { key: string; label: ReactNode; onClick: () => void; disabled?: boolean }
+export interface NutTaoMuc { key: string; label: ReactNode; onClick: () => void; disabled?: boolean; /** Lý do bị khoá + cách gỡ. */ title?: string }
 
 const dong = (e: { currentTarget: HTMLElement }) => { const d = e.currentTarget.closest('details'); if (d) d.open = false; };
 
@@ -18,7 +18,7 @@ export function NutTao({ children, onClick, disabled, title, menu }: {
 }) {
   const cls = 'btn btn-sm btn-primary nut-tao';
   const ds = menu?.length ? (
-    <div>{menu.map((m) => <button key={m.key} type="button" disabled={m.disabled} onClick={(e) => { dong(e); m.onClick(); }}>{m.label}</button>)}</div>
+    <div>{menu.map((m) => <button key={m.key} type="button" disabled={m.disabled} title={m.disabled ? m.title ?? 'Chưa có quyền lập chứng từ này — nhờ quản trị cấp quyền ở Phân quyền' : m.title} onClick={(e) => { dong(e); m.onClick(); }}>{m.label}</button>)}</div>
   ) : null;
   if (!ds) return <button type="button" className={cls} onClick={onClick} disabled={disabled} title={title}><Plus size={14} /> {children}</button>;
   if (!onClick) {
