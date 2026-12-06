@@ -58,7 +58,7 @@ Môi trường: PostgreSQL 16 tạm (Docker), nạp 205 migration `db/migrations
 - **Q-KT-2.** Thẻ hiện có `quantity > 1`: để nguyên (đề xuất), hay có công cụ chia thủ công có duyệt?
 - **Q-KT-3.** Số đơn vị `n` của dòng mua lấy từ đâu — dòng chứng từ mua / phiếu nhập kho (cần chỉ đúng bảng) hay người lập nhập tay khi ghi tăng (đề xuất: lấy từ chứng từ, cho sửa có lý do)?
 
-## 6. Kế hoạch (mỗi mục ≤ 4 bước, R-LEAN-4; code sau khi §5 được chốt và lõi nâng xong)
+## 6. Kế hoạch (mỗi mục tối đa 4 bước; code sau khi §5 được chốt và lõi nâng xong)
 
 1. **KT-2** (khi `dev` ≥ 0.8.0-beta.4): đọc `bizcity.item-lifecycle.json` lúc khởi động (`loadItemTypes`, khai `<module>.item.stepped`) → AC-6; sáu test `apps/api/test/uif/*.test.ts` (một test mỗi hồ sơ: đường vàng + ca âm của `golden-profiles.json`, qua cổng ghi **thật** trên PostgreSQL) → AC-5; `raw_material`: ghi **chặn**, không giả PASS; trỏ `tests` của tệp khai; `kiem-uif-ung-dung` ≥ không có AC-5/AC-6 đỏ.
 2. **KT-4**: migration §4 + sửa `ghi tăng` nhận `units`; test: một dòng nhiều đơn vị, thử lại, đồng thời, bảo toàn tổng.
