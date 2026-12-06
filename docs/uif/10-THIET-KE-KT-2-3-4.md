@@ -31,7 +31,7 @@ Môi trường: PostgreSQL 16 tạm (Docker), nạp 205 migration `db/migrations
 | 3 | một giao dịch: `ADD COLUMN source_unit_seq integer NOT NULL DEFAULT 1` + tạo chỉ mục `assets_nguon_don_vi_duy_nhat (tenant_id, source_event_id, source_line_no, source_unit_seq)` + `DROP INDEX assets_nguon_duy_nhat` | chạy được |
 | 3b | chạy **lần hai** cùng khối | không lỗi, không đổi (chỉ có NOTICE "already exists / does not exist, skipping") — **idempotent** |
 | 4 | backfill | thẻ cũ có `source_unit_seq = 1` (mặc định), 0 dòng NULL — **không cần UPDATE** |
-| 5 | chia dòng 10.000.000 cho 3 máy → 3 thẻ `quantity 1`, giá trị `3.333.333,33 + 3.333.333,33 + 3.333.333,34` | `SUM(quantity) = 3`, `SUM(original_cost) = 10.000.000,00` — **bảo toàn số lượng và giá trị** |
+| 5 | chia dòng 10.000.000 cho 3 máy → 3 thẻ `quantity 1`, giá trị `3.333.333,33 + 3.333.333,33 + 3.333.333,34` (phép thử dùng "dư vào thẻ cuối" để kiểm **bảo toàn**; mã thật dùng `allocate` ⇒ `3.333.333,34 + 3.333.333,33 + 3.333.333,33`, cùng tổng) | `SUM(quantity) = 3`, `SUM(original_cost) = 10.000.000,00` — **bảo toàn số lượng và giá trị** |
 | 6 | chèn lại cùng (event, line, `seq = 2`) | **bị chặn** — nhận ra thử lại, không ghi tăng đúp |
 | 7 | hai phiên cùng chèn (event 102, line 1, seq 1), phiên 1 giữ giao dịch 3 giây | đúng **1** thẻ; phiên 2 chờ rồi bị `duplicate key` |
 | 8 | chèn **không** nêu `source_unit_seq` (như mã hiện tại) | ghi được, `seq = 1` ⇒ mã hiện tại chạy nguyên |
@@ -42,7 +42,7 @@ Môi trường: PostgreSQL 16 tạm (Docker), nạp 205 migration `db/migrations
 
 **KT-4 — khoá thay thế** (một migration, additive, một giao dịch, idempotent như §3 phép thử 3):
 - thêm `assets.source_unit_seq integer NOT NULL DEFAULT 1`; chỉ mục duy nhất mới gồm `source_unit_seq`; bỏ chỉ mục cũ **trong cùng giao dịch** (không có khoảng hở không khoá);
-- ghi tăng nhận `units = n` (n ≥ 1): lập n thẻ `seq 1..n`, `quantity 1`, mã `<mã>-<seq>`; giá trị chia đều làm tròn 2 số lẻ, **phần dư vào thẻ cuối** (tổng bằng đúng giá trị dòng); `n = 1` giữ hành vi hiện tại;
+- ghi tăng nhận `units = n` (n ≥ 1): lập n thẻ `seq 1..n`, `quantity 1`, mã `<mã>-<seq>`; giá trị chia bằng `allocate` của `@bizcity/contracts` (R-MONEY-3: dư lớn nhất, **phần dư vào các thẻ đứng trước**, tổng bằng đúng giá trị dòng; **không** tự viết "thẻ cuối nhận phần dư") <!-- [2026-12-06 04:00 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-4e — SỬA: cách chia dư phải dùng `allocate` (R-MONEY-3), không tự viết "thẻ cuối nhận phần dư" (kiểu lỗi R-MONEY §1 dòng 2); chủ chốt Q-KT-1 theo đề xuất ban đầu, chỉ đổi cách chia dư cho khớp luật tiền đã có -->; `n = 1` giữ hành vi hiện tại;
 - `ungVienGhiTang` coi dòng là đã ghi tăng khi `SUM(quantity)` các thẻ của (event, line) **đủ** số đơn vị nguồn; thẻ chia chỉ khi chưa có dòng khấu hao;
 - thẻ cũ `quantity > 1`: **không tự chia** (quyết định Q-KT-2).
 
@@ -54,7 +54,7 @@ Môi trường: PostgreSQL 16 tạm (Docker), nạp 205 migration `db/migrations
 
 ## 5. Ba câu — CHỦ ĐÃ CHỐT 2026-12-06 (theo đề xuất)
 
-- **Q-KT-1 = CÓ.** Chấp nhận khoá thay thế `source_unit_seq` và quy tắc "n thẻ, dư vào thẻ cuối, chỉ chia khi chưa khấu hao" (đề xuất: **có**)?
+- **Q-KT-1 = CÓ.** Chấp nhận khoá thay thế `source_unit_seq` và quy tắc "n thẻ, chia giá trị bằng `allocate`, chỉ chia khi chưa khấu hao" (đề xuất: **có**)?
 - **Q-KT-2 = để nguyên.** Thẻ hiện có `quantity > 1`: để nguyên (đề xuất), hay có công cụ chia thủ công có duyệt?
 - **Q-KT-3 = lấy từ chứng từ, cho sửa có lý do** (nhóm nghiệp vụ chỉ đúng bảng dòng mua / phiếu nhập). Số đơn vị `n` của dòng mua lấy từ đâu — dòng chứng từ mua / phiếu nhập kho (cần chỉ đúng bảng) hay người lập nhập tay khi ghi tăng (đề xuất: lấy từ chứng từ, cho sửa có lý do)?
 
