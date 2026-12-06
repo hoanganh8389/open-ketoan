@@ -3,7 +3,7 @@
   "id": "tgs.tgs-wp",
   "key": "tgs-wp",
   "kind": "app",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "label": "Website bán hàng TGS (WordPress)",
   "description": "Nhận sự kiện của máy bán POS, phiếu bán / trả kế toán lập và đổi danh mục hàng để website TGS ghi bản sao chứng từ vào local_ledger từng shop và kéo danh mục về ngay. Kế toán là nơi ghi duy nhất; website chỉ nhận một chiều (D17).",
   "owners": ["@hoanganh8389"],
@@ -11,7 +11,7 @@
   "requires": { "capabilities": [] },
   "app": {
     "scopes": [],
-    "webhook": { "url": "http://localhost/wp-json/tgs-pos/v1/ketoan-events" }
+    "webhook": { "url": "http://localhost/wp-json/tgs-acc/v1/ketoan-events" }
   },
   "events": {
     "subscribes": [

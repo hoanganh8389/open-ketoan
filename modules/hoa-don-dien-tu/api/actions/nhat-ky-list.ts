@@ -7,7 +7,7 @@ export default defineAction({
   id: 'hoa-don-dien-tu.nhat-ky.list', title: 'Nhật ký cài đặt hoá đơn điện tử', tags: ['Hoá đơn điện tử'],
   permission: P_XEM, effect: 'read', idempotency: 'none', errors: ['FORBIDDEN'],
   input: z.object({ limit: z.coerce.number().int().min(1).max(500).default(100) }),
-  output: z.object({ items: z.array(z.record(z.unknown())) }),
+  output: z.object({ items: z.array(z.record(z.string(), z.unknown())) }),
   expose: { http: { method: 'GET', path: '/nhat-ky' }, mcp: true, ai: 'read' },
   handler: async (ctx, i) => nhatKy(ctx, i.limit),
 });

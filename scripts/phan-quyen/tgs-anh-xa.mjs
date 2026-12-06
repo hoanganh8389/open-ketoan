@@ -21,7 +21,7 @@ export const OUT_CODES = `${DIR}/tgs-ma-chuc-nang.json`;
 export const OUT_GROUPS = `${DIR}/tgs-nhom.json`;
 // [2026-12-01 08:45 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 — danh mục quyền Core đọc từ gói lõi đã cài (tgz Release có src/).
 //   Lõi open-silk tách quyền kế toán (catalog:*, ledger:read, payments:approve*, periods:lock…) ra authz-ketoan-legacy.ts (đăng ký lúc chạy) ⇒ đọc CẢ HAI tệp.
-export const CATALOG_FILES = ['node_modules/@bizcity/platform/src/core/authz/catalog.ts', 'node_modules/@bizcity/platform/src/core/authz-ketoan-legacy.ts'];
+export const CATALOG_FILES = ['node_modules/@bizcity/platform/src/core/authz/catalog.ts', 'packages/ketoan-legacy/src/authz-ke-toan.ts']; // [2026-12-06 02:08 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đợt C bước 1: preset vai kế toán nay ở app (lõi bỏ authz-ketoan-legacy.ts ở beta.6)
 /** Văn bản danh mục quyền = các tệp nối lại. */
 export const readCatalog = (root) => CATALOG_FILES.map((f) => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
 /** authz-ketoan-legacy.ts khai `{ key: 'a:b', …, aliases, risk }` — đổi về dạng `'a:b': { … }` của catalog.ts để cùng luật đọc bí danh / rủi ro. */

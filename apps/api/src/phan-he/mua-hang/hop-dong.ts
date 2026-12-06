@@ -85,9 +85,9 @@ export const contractInput = z.object({
   autoRenew: z.boolean().default(false),
   renewNoticeDays: z.number().int().min(0).max(3650).nullish(),
   /** Thông tin riêng theo loại (nhãn trường riêng của Loại hợp đồng → giá trị). */
-  custom: z.record(z.string().max(500)).default({}),
+  custom: z.record(z.string(), z.string().max(500)).prefault({}),
   // [2026-12-02 12:00 PM Nguyễn Văn Thủy] HD — tài liệu 32: JSON nhận diện từ bản scan (khung hop_dong_ai@1) — giữ mọi thông tin không có ô cố định (đóng góp)
-  aiScan: z.object({ id: z.string().max(100), luc: z.string().max(40), ketQua: z.record(z.unknown()) }).nullish()
+  aiScan: z.object({ id: z.string().max(100), luc: z.string().max(40), ketQua: z.record(z.string(), z.unknown()) }).nullish()
     .refine((v) => !v || JSON.stringify(v).length <= 400_000, 'Kết quả nhận diện quá lớn (tối đa 400 KB)'),
 }).refine((x) => !x.startDate || !x.endDate || x.endDate >= x.startDate, { message: 'Ngày "Hiệu lực đến" phải từ ngày "Hiệu lực từ" trở đi', path: ['endDate'] });
 export type ContractInput = z.infer<typeof contractInput>;

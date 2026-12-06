@@ -1,4 +1,4 @@
-// [2026-12-06 10:00 PM Nguyễn Văn Thủy] VD — 0211 / 0212: thu, chi, chuyển tiền, tài sản vào sổ chứng từ chung có vòng đời + liên kết (docs/nghiep-vu/41) (đóng góp)
+// [2026-12-06 10:00 PM Nguyễn Văn Thủy] VD — 0212 / 0213: thu, chi, chuyển tiền, tài sản vào sổ chứng từ chung có vòng đời + liên kết (docs/nghiep-vu/41) (đóng góp)
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
@@ -18,7 +18,7 @@ beforeAll(async () => {
 });
 afterAll(async () => { await ctx.app.close(); });
 
-describe('Thu, chi vào sổ chứng từ chung (0211)', () => {
+describe('Thu, chi vào sổ chứng từ chung (0212)', () => {
   it('phiếu thu lập thẳng: finance.receipt Hoàn tất, có người duyệt, nối sự việc kế toán', async () => {
     const r = await call(ctx, 'POST', '/api/v1/vouchers', { docType: 'receipt', branchCode: 'CN01', docDate: '2026-11-20', description: 'Thu khác', lines: [{ debitAccount: '1111', creditAccount: '5158', amount: 120000 }] });
     expect(r.status, JSON.stringify(r.body)).toBe(201);
@@ -45,7 +45,7 @@ describe('Thu, chi vào sổ chứng từ chung (0211)', () => {
   });
 });
 
-describe('Chuyển tiền nội bộ: xác nhận nhận tiền là bước vòng đời (0211, bỏ cash_transfer_confirmations)', () => {
+describe('Chuyển tiền nội bộ: xác nhận nhận tiền là bước vòng đời (0212, bỏ cash_transfer_confirmations)', () => {
   it('đã chuyển khác chi nhánh → Đang thực hiện; xác nhận → Hoàn tất; bỏ xác nhận → về Đang thực hiện', async () => {
     const r = await call(ctx, 'POST', '/api/v1/documents', { docType: 'cash_transfer', docKey: 'CT-SCT', branchCode: 'CN01', toBranchCode: 'CN02', docNo: 'CT-SCT', docDate: '2026-11-22', fromMethodCode: 'TM', toMethodCode: 'TM', status: 'sent', totals: { total: 300000 } });
     expect(r.body.data?.status, JSON.stringify(r.body)).toBe('posted');
@@ -65,7 +65,7 @@ describe('Chuyển tiền nội bộ: xác nhận nhận tiền là bước vòn
   });
 });
 
-describe('Phiếu tài sản (0212)', () => {
+describe('Phiếu tài sản (0213)', () => {
   async function asset(code: string): Promise<string> {
     const r = await sql<{ id: string }>`INSERT INTO assets (tenant_id, code, name, kind, branch_id, start_date, original_cost, useful_life_months, depreciation_account, expense_account, asset_account)
       SELECT ${t}, ${code}, ${'Máy ' + code}, 'fixed_asset', b.id, '2026-07-01', 12000000, 24, '2141', '6424', '2112' FROM branches b WHERE b.tenant_id = ${t} AND b.code = 'CN01' RETURNING id`.execute(db);
@@ -96,7 +96,7 @@ describe('Phiếu tài sản (0212)', () => {
   });
 });
 
-describe('Sửa tay số trích là cột của asset_depreciations (0212, bỏ asset_depreciation_overrides)', () => {
+describe('Sửa tay số trích là cột của asset_depreciations (0213, bỏ asset_depreciation_overrides)', () => {
   it('sửa tay trước khi tính: dòng amount NULL giữ số sửa; tính tháng dùng số sửa và giữ lại; bỏ sửa thì xoá cột', async () => {
     const add = await call(ctx, 'POST', '/api/v1/assets', { code: 'OV01', name: 'Biển hiệu', kind: 'fixed_asset', branchCode: 'CN01', startDate: '2026-07-01',
       originalCost: 12000000, usefulLifeMonths: 12, assetAccount: '2112', depreciationAccount: '2141', expenseAccount: '6424' });
@@ -142,5 +142,26 @@ describe('Hành trình chứng từ: cây cha – con (journey)', () => {
       { parent: `mua-hang.document:${rec}`, child: vRef, role: 'ledger' },
     ]));
     expect(j.body.data.seeds).toEqual([`mua-hang.document:${rec}`]);
+  });
+});
+
+// [2026-12-07 03:00 AM Nguyễn Văn Thủy] VD — bước 5 lộ trình: số việc dở của trang Quy trình đếm từ sổ chứng từ chung (đóng góp)
+describe('Số việc dở theo loại chứng từ (trang Quy trình)', () => {
+  it('đếm chờ duyệt / đang thực hiện theo loại; bỏ qua khoá sai khuôn; kỳ khấu hao trả về; danh sách nhận nhiều loại', async () => {
+    const imp = await call(ctx, 'POST', '/api/v1/vouchers/import', { dryRun: false, vouchers: [{ rows: [1], voucher: { docType: 'payment', branchCode: 'CN01', docDate: '2026-11-25', description: 'Chi chờ duyệt', lines: [{ debitAccount: '5158', creditAccount: '1111', amount: 70000 }] } }] });
+    expect(imp.body.data?.saved, JSON.stringify(imp.body)).toBe(1);
+    const r = await call(ctx, 'GET', `/api/v1/business-documents/counts?docTypes=${encodeURIComponent("finance.cash_payment,finance.transfer,asset.increase@tool,x';drop")}&depreciation=1`);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    const { counts, depreciation } = r.body.data;
+    expect(Object.keys(counts).sort()).toEqual(['asset.increase@tool', 'finance.cash_payment', 'finance.transfer']);
+    expect(counts['finance.cash_payment'].pending).toBe(1);
+    expect(counts['finance.cash_payment'].done).toBeUndefined();
+    expect(counts['finance.transfer'].in_progress).toBe(1);
+    expect(depreciation.period).toMatch(/^\d{4}-\d{2}$/);
+    expect(Array.isArray(depreciation.missing)).toBe(true);
+    const off = await call(ctx, 'GET', '/api/v1/business-documents/counts?docTypes=finance.transfer&depreciation=0');
+    expect(off.body.data.depreciation).toBeNull();
+    const list = await call(ctx, 'GET', '/api/v1/business-documents?docType=finance.cash_payment,finance.transfer&from=2000-01-01&limit=50');
+    expect(new Set(list.body.data.items.map((d: { docType: string }) => d.docType))).toEqual(new Set(['finance.cash_payment', 'finance.transfer']));
   });
 });

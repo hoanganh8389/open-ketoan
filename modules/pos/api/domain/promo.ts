@@ -33,7 +33,7 @@ export type Quota = z.infer<typeof quotaSchema>;
 export const draftContentSchema = z.object({
   key: z.string().trim().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{1,63}$/, 'Mã khuyến mại: 2–64 ký tự chữ, số, dấu chấm, gạch'),
   ruleContract: z.enum(PROMO_CONTRACTS),
-  params: z.record(z.unknown()),
+  params: z.record(z.string(), z.unknown()),
   branchCodes: z.array(z.string().trim().min(1).max(32)).max(500).default([]),
   effectiveFrom: day,
   reason: z.string().trim().max(500).optional(),

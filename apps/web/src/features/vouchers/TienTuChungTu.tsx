@@ -11,10 +11,10 @@ import { useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import { DataGrid, type Column } from '@/components/DataGrid';
-import { ErrorBox, Loading } from '@/components/ui';
+import { ErrorBox, Hoi, Loading } from '@/components/ui';
 import { DocumentDetail } from '@/features/documents/DocumentDetail';
 import { BranchSelect, DateRange } from '@/components/filters';
-import { defaultFrom, today } from '@/lib/format';
+import { periodFrom, today } from '@/lib/format';
 
 export interface CashMovement {
   key: string; id: string; postingDate: string; status: string; docType: string; docNo: string; docDate: string; branchCode: string; branchName: string; partnerCode: string | null;
@@ -29,7 +29,7 @@ const LOAI: Record<string, string> = {
 
 /** direction: in = chỉ tiền vào (phiếu thu / báo có), out = chỉ tiền ra (phiếu chi / báo nợ), all = cả hai (màn thu chi chung). */
 export function TienTuChungTu({ kind, direction = 'all' }: { kind: 'cash' | 'bank'; direction?: 'all' | 'in' | 'out' }) {
-  const [from, setFrom] = useState(defaultFrom());
+  const [from, setFrom] = useState(periodFrom());
   const [to, setTo] = useState(today());
   const [branchCodes, setBranchCodes] = useState('');
   const q = useQuery({
@@ -39,8 +39,6 @@ export function TienTuChungTu({ kind, direction = 'all' }: { kind: 'cash' | 'ban
   });
   const [mo, setMo] = useState<string | null>(null);
   const rows = q.data ?? [];
-  const thu = rows.reduce((s, r) => s + r.thu, 0);
-  const chi = rows.reduce((s, r) => s + r.chi, 0);
   const tk = kind === 'cash' ? '111' : '112';
   const columns: Column<CashMovement>[] = [
     { key: 'docType', header: 'Loại chứng từ', title: 'Loại chứng từ ghi tiền', width: 140, value: (r) => LOAI[r.docType] ?? r.docType },
@@ -60,10 +58,9 @@ export function TienTuChungTu({ kind, direction = 'all' }: { kind: 'cash' | 'ban
   return (
     <section className="card" style={{ marginTop: 12 }}>
       <div className="card-body" style={{ paddingBottom: 6 }}>
-        <b title={`Chứng từ ghi tiền thẳng vào TK ${tk} trong bút toán của chính nó (không có ${kind === 'cash' ? 'phiếu thu / chi' : 'giấy báo có / nợ'} riêng)`}>
-          Tiền {kind === 'cash' ? 'mặt' : 'gửi'} {direction === 'in' ? 'vào ' : direction === 'out' ? 'ra ' : ''}từ chứng từ khác — bán hàng, trả hàng, thu tiền khách…
-        </b>
-        <span className="muted"> · chỉ xem, đọc từ sổ cái; thu {thu.toLocaleString('vi-VN')} · chi {chi.toLocaleString('vi-VN')}; bấm đúp mở chứng từ</span>
+        {/* [2026-12-07 Nguyễn Văn Thủy] VD bước 7 — tiêu đề ngắn, giải thích vào dấu ? (đóng góp) */}
+        <b>{direction === 'in' ? (kind === 'cash' ? 'Thu từ chứng từ khác' : 'Tiền vào từ chứng từ khác') : direction === 'out' ? (kind === 'cash' ? 'Chi từ chứng từ khác' : 'Tiền ra từ chứng từ khác') : kind === 'cash' ? 'Thu, chi từ chứng từ khác' : 'Tiền vào, ra từ chứng từ khác'}</b>
+        <Hoi text={`Bán hàng, trả hàng, thu tiền khách… ghi tiền thẳng vào TK ${tk} trong bút toán của chính chứng từ (không có ${kind === 'cash' ? 'phiếu thu / chi' : 'giấy báo có / nợ'} riêng). Chỉ xem, đọc từ sổ cái; bấm đúp mở chứng từ.`} />
         <div className="row" style={{ gap: 8, marginTop: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           <DateRange from={from} to={to} onChange={(a, b) => { setFrom(a); setTo(b); }} />
           <BranchSelect value={branchCodes} onChange={setBranchCodes} />

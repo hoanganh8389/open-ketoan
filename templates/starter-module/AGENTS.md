@@ -31,7 +31,7 @@ Bạn đang làm trong **một module** của Bizcity Core. Phạm vi sửa: **c
 ## Không làm
 
 - Không tạo bảng khách hàng / mặt hàng / chi nhánh: đọc danh mục chuẩn (`data.reads` + `bizcity_read.*`), tạo mới qua `ctx.actions.call('core.partner.upsert')`.
-- Không ghi bảng sổ / số tài khoản: tiền vào sổ là `ctx.ledger.submit({ docType, docKey: 'mau-module:…', … })` với docType có sẵn.
+- Không ghi bảng sổ / số tài khoản: tiền vào sổ là `ctx.port(LEDGER).submit({ docType, docKey: 'mau-module:…', … })` (`import { LEDGER } from '@ketoan/ledger-port'`) với docType có sẵn.
 - Không tự đếm số chứng từ (`ctx.documents.nextNumber`), không bảng đính kèm riêng (`ctx.documents.attach`), không ghi log ra tệp, không `writeAudit`.
 - Không viết số tài khoản, không tự điền giá vốn, không chạm bảng `ledger_*` / `inventory_*`: `npx bizcity module accounting-check mau-module` báo FAIL (trụ cột I, V trong `docs/standard/tru-cot.json` của open-ketoan).
 - Không import `apps/*`, `packages/*/src`, module khác. Chỉ `@bizcity/module-sdk`, `@bizcity/module-sdk/web`, `@bizcity/ui-kit`, `react`.

@@ -17,8 +17,8 @@
 -- ── Cột mới, chuyển dữ liệu, bỏ bảng ─────────────────────────────────────────────────────────────────────────────────────
 ALTER TABLE accounting_events ADD COLUMN IF NOT EXISTS approved_by text NOT NULL DEFAULT '';
 ALTER TABLE accounting_events ADD COLUMN IF NOT EXISTS receipt_confirmation jsonb;
-COMMENT ON COLUMN accounting_events.approved_by IS 'Người duyệt (ghi sổ) chứng từ lập trong phần mềm; rỗng = chưa duyệt / chứng từ nhận từ hệ thống khác (0211).';
-COMMENT ON COLUMN accounting_events.receipt_confirmation IS 'Phiếu chuyển tiền: kế toán xác nhận đã nhận tiền {amount, toBranchCode, toBankCode, note, confirmedBy, confirmedAt}; xác nhận chỉ còn hiệu lực khi số tiền / chi nhánh nhận / ngân hàng nhận không đổi. Thay bảng cash_transfer_confirmations (0211).';
+COMMENT ON COLUMN accounting_events.approved_by IS 'Người duyệt (ghi sổ) chứng từ lập trong phần mềm; rỗng = chưa duyệt / chứng từ nhận từ hệ thống khác (0212).';
+COMMENT ON COLUMN accounting_events.receipt_confirmation IS 'Phiếu chuyển tiền: kế toán xác nhận đã nhận tiền {amount, toBranchCode, toBankCode, note, confirmedBy, confirmedAt}; xác nhận chỉ còn hiệu lực khi số tiền / chi nhánh nhận / ngân hàng nhận không đổi. Thay bảng cash_transfer_confirmations (0212).';
 
 DO $$
 BEGIN
@@ -48,7 +48,7 @@ CREATE OR REPLACE FUNCTION bizcity_ledger_doc_kind(p_doc_type text, OUT module t
   ) AS k(src, module, doc_type, ref_kind, title)
   WHERE k.src = p_doc_type
 $$;
-COMMENT ON FUNCTION bizcity_ledger_doc_kind(text) IS 'doc_type của sổ kế toán → phân hệ, loại chứng từ chuẩn, khoá định danh, tên — cho chứng từ lập thẳng trên sổ kế toán (0211). Không có dòng = loại do phân hệ khác tự ghi vào sổ chứng từ.';
+COMMENT ON FUNCTION bizcity_ledger_doc_kind(text) IS 'doc_type của sổ kế toán → phân hệ, loại chứng từ chuẩn, khoá định danh, tên — cho chứng từ lập thẳng trên sổ kế toán (0212). Không có dòng = loại do phân hệ khác tự ghi vào sổ chứng từ.';
 
 CREATE OR REPLACE FUNCTION bizcity_ledger_doc_ref(p_doc_type text, p_id bigint) RETURNS text LANGUAGE sql IMMUTABLE AS $$
   SELECT k.module || '.' || k.ref_kind || ':' || p_id FROM bizcity_ledger_doc_kind(p_doc_type) k WHERE k.module IS NOT NULL
@@ -103,7 +103,7 @@ BEGIN
     PERFORM bizcity_doc_link(e.tenant_id, v_ref, 'quy.payment_request:' || v_pr, 'source', COALESCE(e.created_by, ''));
   END LOOP;
 END $$;
-COMMENT ON FUNCTION bizcity_doc_put_ledger(accounting_events) IS 'Chứng từ lập thẳng trên sổ kế toán (thu, chi, báo có / nợ, thu tiền khách, chuyển tiền, phiếu kế toán, số dư đầu kỳ, khấu hao) → sổ chứng từ chung + liên kết (0211).';
+COMMENT ON FUNCTION bizcity_doc_put_ledger(accounting_events) IS 'Chứng từ lập thẳng trên sổ kế toán (thu, chi, báo có / nợ, thu tiền khách, chuyển tiền, phiếu kế toán, số dư đầu kỳ, khấu hao) → sổ chứng từ chung + liên kết (0212).';
 
 CREATE OR REPLACE FUNCTION bizcity_doc_sync_ledger() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
@@ -142,7 +142,7 @@ BEGIN
   PERFORM bizcity_doc_link(p_tenant, bizcity_ledger_doc_ref(d.doc_type, d.id), 'ledger.event:' || c.doc_key, 'settles', p_actor);
   PERFORM bizcity_doc_link(p_tenant, bizcity_ledger_doc_ref(c.doc_type, c.id), 'ledger.event:' || d.doc_key, 'settles', p_actor);
 END $$;
-COMMENT ON FUNCTION bizcity_doc_link_settlement(bigint, bigint, bigint, text) IS 'Một lần đối trừ công nợ: chứng từ tiền (thu / chi…) nối settles tới sự việc kế toán của chứng từ được thanh toán; phía không phải chứng từ tiền (ref NULL) bỏ qua (0211).';
+COMMENT ON FUNCTION bizcity_doc_link_settlement(bigint, bigint, bigint, text) IS 'Một lần đối trừ công nợ: chứng từ tiền (thu / chi…) nối settles tới sự việc kế toán của chứng từ được thanh toán; phía không phải chứng từ tiền (ref NULL) bỏ qua (0212).';
 
 CREATE OR REPLACE FUNCTION bizcity_doc_sync_settlement() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
@@ -163,7 +163,7 @@ BEGIN
    WHERE p_to IS NOT NULL AND p_to <> p_from AND p_to ~ '^[a-z][a-z0-9-]*\.[a-z][a-z0-9_-]*:[^\s]{1,200}$'
   ON CONFLICT (tenant_id, from_ref, to_ref, role) DO NOTHING;
 END $$;
-COMMENT ON FUNCTION bizcity_doc_link(bigint, text, text, text, text) IS 'Gắn liên kết chứng từ, bỏ qua nếu nguồn / đích rỗng, đích sai dạng, đã có (0156, 0211). SECURITY DEFINER + search_path ghim để trigger của module ghi được; p_tenant phải bằng bizcity.tenant_id của phiên (chưa gắn thì cho qua như RLS) (0167).';
+COMMENT ON FUNCTION bizcity_doc_link(bigint, text, text, text, text) IS 'Gắn liên kết chứng từ, bỏ qua nếu nguồn / đích rỗng, đích sai dạng, đã có (0156, 0212). SECURITY DEFINER + search_path ghim để trigger của module ghi được; p_tenant phải bằng bizcity.tenant_id của phiên (chưa gắn thì cho qua như RLS) (0167).';
 
 -- ── Nạp dữ liệu cũ ───────────────────────────────────────────────────────────────────────────────────────────────────────
 SELECT bizcity_doc_put_ledger(e) FROM accounting_events e

@@ -1,6 +1,6 @@
 /**
  * Nghiệp vụ thuần của đơn bán tại quầy (kế hoạch module POS đợt W1, phiếu NT-BH-004): tính tiền dòng, tách thuế, kiểm thanh toán, dựng bản
- * chụp đơn trả cho máy và chứng từ `sale` (bizcity_ledger_intake@1) nộp qua ctx.ledger.submit. Không I/O: action đọc danh mục
+ * chụp đơn trả cho máy và chứng từ `sale` (bizcity_ledger_intake@1) nộp qua ctx.port(LEDGER).submit. Không I/O: action đọc danh mục
  * rồi truyền vào đây, test thuần chạy được không cần CSDL.
  *
  * Tiền tính như máy bán và POS đang chạy (tgs_pos_react packages/pos-core: cart.ts lineNetExact / lineNet, tax.ts lineAmounts):

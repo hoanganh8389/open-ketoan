@@ -8,6 +8,7 @@
  * [2026-12-06 10:00 PM Nguyễn Văn Thủy] VD — hai cách xem: Hành trình (cây cha – con thụt lề, mặc định) · Danh sách; kỳ mặc định đầu tháng (đóng góp)
  */
 import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import { dateTime, defaultTo, periodFrom } from '@/lib/format';
@@ -17,7 +18,7 @@ import { BranchSelect, DateRange } from '@/components/filters';
 import { FormTabs } from '@/components/FormBlocks';
 import { Empty, ErrorBox, Loading, Modal } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
-import { HanhTrinhChungTu } from './HanhTrinhChungTu';
+import { CayChungTu, HanhTrinhChungTu, type Journey } from './HanhTrinhChungTu';
 
 type Status = 'draft' | 'pending' | 'approved' | 'in_progress' | 'done' | 'cancelled';
 type Tab = Status | 'all';
@@ -44,7 +45,7 @@ const TYPES: [string, string][] = [
   // [2026-11-19 10:45 AM Võ Hoàng] NT-BH-033 — loại chứng từ bán: đơn máy bán / đơn đặt hàng bán, phiếu bán, phiếu trả, voucher, tích điểm
   ['sales.', 'Bán hàng (mọi loại)'], ['sales.order', 'Đơn bán (máy bán, đơn đặt hàng)'], ['sales.invoice', 'Phiếu bán hàng'], ['sales.return', 'Phiếu trả hàng bán'],
   ['pricing.voucher', 'Chiến dịch voucher'], ['pricing.loyalty', 'Chương trình tích điểm'],
-  // [2026-12-06 10:00 PM Nguyễn Văn Thủy] VD — 0211 / 0212: thu, chi, chuyển tiền, phiếu kế toán, tài sản vào sổ chứng từ chung (đóng góp)
+  // [2026-12-06 10:00 PM Nguyễn Văn Thủy] VD — 0212 / 0213: thu, chi, chuyển tiền, phiếu kế toán, tài sản vào sổ chứng từ chung (đóng góp)
   ['finance.receipt', 'Phiếu thu'], ['finance.cash_payment', 'Phiếu chi'], ['finance.bank_receipt', 'Giấy báo có'], ['finance.bank_payment', 'Giấy báo nợ'],
   ['finance.customer_receipt', 'Thu tiền khách hàng'], ['finance.transfer', 'Phiếu chuyển tiền'],
   ['accounting.', 'Kế toán tổng hợp (mọi loại)'], ['accounting.journal', 'Phiếu kế toán'], ['accounting.opening', 'Số dư đầu kỳ'],
@@ -65,31 +66,43 @@ const META_TEXT: Record<string, string> = {
   // [2026-12-02 07:30 PM Nguyễn Văn Thủy] HD — tài liệu 33: bảng giá mua có phiên bản (đóng góp)
   lines: 'Số dòng giá', activeLines: 'Dòng đang áp dụng',
   // [2026-11-21 Nguyễn Văn Thủy] 0179: hoá đơn NCC vào sổ, phiếu nhiều hoá đơn (đóng góp)
-  // [2026-12-06 10:00 PM Nguyễn Văn Thủy] VD — thông tin thêm của thu, chi, chuyển tiền, tài sản (0211 / 0212) (đóng góp)
+  // [2026-12-06 10:00 PM Nguyễn Văn Thủy] VD — thông tin thêm của thu, chi, chuyển tiền, tài sản (0212 / 0213) (đóng góp)
   description: 'Diễn giải', reasonCode: 'Lý do', toBranchCode: 'Chi nhánh nhận', error: 'Lỗi ghi sổ', cancelRequestedAt: 'Yêu cầu huỷ lúc', assets: 'Tài sản',
+  warehouseCode: 'Kho', departmentCode: 'Bộ phận', workBranchCode: 'Chi nhánh đang làm việc',
   invoices: 'Các hoá đơn', form: 'Mẫu số', series: 'Ký hiệu', sellerTaxCode: 'MST người bán', buyerTaxCode: 'MST người mua', order: 'Đơn đặt hàng', voucherKind: 'Loại voucher', issuer: 'Bên phát', faceValue: 'Mệnh giá', issueMode: 'Cách phát', storeId: 'Mã cửa hàng web',
 };
 /** Giá trị thông tin thêm: số, có / không, mảng (mỗi phần tử có `label` thì lấy label), đối tượng → các giá trị nối lại. */
 const metaText = (v: unknown): string => (typeof v === 'number' ? v.toLocaleString('vi-VN') : v === true ? 'Có'
   : Array.isArray(v) ? v.map((x) => (x && typeof x === 'object' ? String((x as { label?: unknown }).label ?? Object.values(x).join(' ')) : metaText(x))).join('; ')
   : v && typeof v === 'object' ? Object.values(v).map(metaText).join(' ') : String(v));
-const ROLE_TEXT: Record<string, string> = { source: 'Lập từ', ledger: 'Sự việc kế toán', reverses: 'Đảo', replaces: 'Thay thế', settles: 'Thanh toán cho', attachesTo: 'Đính vào', applies: 'Áp chính sách / chương trình', uses: 'Dùng lô hàng', adjusts: 'Điều chỉnh cho' };
-/** Tên liên kết nhìn từ phía bị trỏ tới (chiều vào). */
-const ROLE_IN_TEXT: Record<string, string> = { source: 'Được lập thành', attachesTo: 'Có đính kèm', adjusts: 'Được điều chỉnh bởi', reverses: 'Bị đảo bởi', replaces: 'Bị thay bởi', settles: 'Được thanh toán bởi' };
-
-/** Chiều liên kết nhìn từ chứng từ đang xem: đi ra (lập từ X) hay đi vào (X lập từ phiếu này). */
-function linkText(l: Detail['links'][number], self: string) {
-  const out = l.from === self;
-  const other = out ? l.to : l.from;
-  const role = ROLE_TEXT[l.role] ?? l.role;
-  return { other: other.replace(/^ledger\.event:/, ''), text: out ? role : ROLE_IN_TEXT[l.role] ?? `${role} (chiều vào)` };
+// [2026-12-07 Nguyễn Văn Thủy] VD — bước 6 lộ trình: nút "Bước tiếp" ở chân chi tiết chứng từ — chỉ hiện khi phiếu còn việc phải làm tiếp (đóng góp)
+/** Việc tiếp theo của chứng từ: mở màn của phân hệ với phiếu mới lập sẵn từ phiếu này. Chưa có việc thì không có nút. */
+function buocTiep(d: Doc, j: Journey | undefined): { text: string; to: string; hint: string }[] {
+  if (!j || d.status === 'cancelled' || d.status === 'draft' || d.status === 'pending') return [];
+  const id = d.docRef.split(':')[1] ?? '';
+  const loai = new Map(j.items.map((x) => [x.docRef, x.docType]));
+  /** Đã có chứng từ con loại này nối vào phiếu chưa. */
+  const coCon = (docType: string) => j.edges.some((e) => e.parent === d.docRef && loai.get(e.child) === docType);
+  /** Phiếu đã nối vào chứng từ cha loại này chưa. */
+  const coCha = (docType: string) => j.edges.some((e) => e.child === d.docRef && loai.get(e.parent) === docType);
+  const ncc = d.partnerRef ? `&ncc=${encodeURIComponent(d.partnerRef)}` : '';
+  const out: { text: string; to: string; hint: string }[] = [];
+  if (d.docType === 'purchase.order' && (d.status === 'approved' || d.status === 'in_progress'))
+    out.push({ text: 'Nhập kho', to: `/mua-hang/tong-hop?nhan-tu=${id}`, hint: 'Lập phiếu nhập từ phần còn lại của đơn' });
+  if (d.docType === 'purchase.invoice' && !coCha('inventory.receipt') && !coCha('purchase.invoice'))
+    out.push({ text: 'Lập phiếu nhập', to: `/mua-hang/tong-hop?tu-hoa-don=${id}`, hint: 'Lập phiếu nhập kho theo dòng hàng của hoá đơn' });
+  if (d.docType === 'inventory.receipt' && d.status === 'done' && !coCon('finance.payment'))
+    out.push({ text: 'Trả tiền NCC', to: `/mua-hang/tong-hop?moi=payment${ncc}`, hint: 'Lập phiếu trả tiền cho nhà cung cấp' });
+  return out;
 }
 
 function ChiTiet({ docRef, onClose, onOpen }: { docRef: string; onClose: () => void; onOpen: (ref: string) => void }) {
   const q = useQuery({ queryKey: ['business-document', docRef], queryFn: () => api.get<Detail>('/api/v1/business-documents/detail', { docRef }) });
   const d = q.data?.document;
+  // cùng khoá với cây Chứng từ liên quan — một lần gọi
+  const jq = useQuery({ queryKey: ['business-documents-journey', { docRef }], queryFn: () => api.get<Journey>('/api/v1/business-documents/journey', { docRef, limit: 300 }) });
   return (
-    <Modal wide title={d ? `${d.title} ${d.docNo}` : docRef} onClose={onClose} footer={<button onClick={onClose}>Đóng</button>}>
+    <Modal wide title={d ? `${d.title} ${d.docNo}` : docRef} onClose={onClose} footer={<>{d ? buocTiep(d, jq.data).map((b) => <Link key={b.to} className="btn btn-primary" to={b.to} onClick={onClose} title={b.hint}>{b.text}</Link>) : null}<button onClick={onClose}>Đóng</button></>}>
       <style>{SCT_CSS}</style>
       <ErrorBox error={q.error ? errorText(q.error) : null} />
       {q.isLoading || !q.data || !d ? <Loading /> : (
@@ -107,23 +120,13 @@ function ChiTiet({ docRef, onClose, onOpen }: { docRef: string; onClose: () => v
           </div>
 
           <section>
-            <h3 style={{ margin: '0 0 6px', fontSize: 14 }} title="Mỗi lần nội dung chứng từ đổi lưu một ảnh chụp; đổi trạng thái không tính">Phiên bản ({q.data.versions.length})</h3>
-            <table className="grid full" style={{ width: '100%' }}><thead><tr><th title="Số phiên bản">Bản</th><th title="Người lưu phiên bản">Người lưu</th><th title="Thời điểm lưu">Lúc</th><th title="Băm nội dung — đổi một chữ là đổi băm">Băm nội dung</th></tr></thead>
-              <tbody>{q.data.versions.map((v) => <tr key={v.version}><td>{v.version}</td><td>{v.createdBy}</td><td>{dateTime(v.createdAt)}</td><td className="mono muted">{v.contentHash.slice(0, 12)}…</td></tr>)}</tbody></table>
-          </section>
-
-          <section>
-            <h3 style={{ margin: '0 0 6px', fontSize: 14 }} title="Chứng từ nguồn, chứng từ lập tiếp từ phiếu này, sự việc kế toán đã sinh">Chứng từ liên quan ({q.data.links.length})</h3>
-            {!q.data.links.length ? <div className="muted">Chưa có.</div> : (
-              <table className="grid full" style={{ width: '100%' }}><thead><tr><th title="Quan hệ với phiếu đang xem">Quan hệ</th><th title="Chứng từ / sự việc kế toán liên quan">Chứng từ</th><th title="Thời điểm gắn liên kết">Lúc</th></tr></thead>
-                <tbody>{q.data.links.map((l) => {
-                  const t = linkText(l, d.docRef);
-                  const other = l.from === d.docRef ? l.to : l.from;
-                  return <tr key={`${l.from}|${l.to}|${l.role}`}><td>{t.text}</td>
-                    <td title={other}>{l.openable ? <button className="link" onClick={() => onOpen(other)} title="Mở chứng từ này">{l.label}</button> : l.label}</td>
-                    <td>{dateTime(l.createdAt)}</td></tr>;
-                })}</tbody></table>
-            )}
+            <h3 style={{ margin: '0 0 6px', fontSize: 14 }} title="Cả họ chứng từ: phiếu nguồn ở trên, phiếu lập tiếp thụt vào dưới; bấm dòng để mở">Chứng từ liên quan</h3>
+            <CayChungTu docRef={d.docRef} onOpen={onOpen} />
+            {q.data.links.some((l) => !l.openable) ? (
+              <div className="muted" style={{ marginTop: 4 }} title="Sự việc kế toán / bút toán sinh từ chứng từ">
+                Sự việc kế toán: {q.data.links.filter((l) => !l.openable).map((l) => l.label).join(' · ')}
+              </div>
+            ) : null}
           </section>
 
           <section>
@@ -132,6 +135,11 @@ function ChiTiet({ docRef, onClose, onOpen }: { docRef: string; onClose: () => v
               <ul style={{ margin: 0, paddingLeft: 18 }}>{q.data.files.map((f) => <li key={f.id}><a href={`/api/v1/document-attachments/${f.id}/file`}>{f.fileName}</a> <span className="muted">· {f.kind} · {(f.sizeBytes / 1024).toFixed(0)} KB · {f.createdBy}</span></li>)}</ul>
             )}
           </section>
+          <details>
+            <summary style={{ fontSize: 14, cursor: 'pointer' }} title="Mỗi lần nội dung chứng từ đổi lưu một ảnh chụp; đổi trạng thái không tính">Phiên bản ({q.data.versions.length})</summary>
+            <table className="grid full" style={{ width: '100%' }}><thead><tr><th title="Số phiên bản">Bản</th><th title="Người lưu phiên bản">Người lưu</th><th title="Thời điểm lưu">Lúc</th><th title="Băm nội dung — đổi một chữ là đổi băm">Băm nội dung</th></tr></thead>
+              <tbody>{q.data.versions.map((v) => <tr key={v.version}><td>{v.version}</td><td>{v.createdBy}</td><td>{dateTime(v.createdAt)}</td><td className="mono muted">{v.contentHash.slice(0, 12)}…</td></tr>)}</tbody></table>
+          </details>
         </div>
       )}
     </Modal>
@@ -141,9 +149,13 @@ function ChiTiet({ docRef, onClose, onOpen }: { docRef: string; onClose: () => v
 const SCT_CSS = '.sct-head > div { flex: 1 1 300px; min-width: 0; }';
 
 export function SoChungTuPage() {
-  const [tab, setTab] = useState<Tab>('all');
-  const [f, setF] = useState({ from: periodFrom(), to: defaultTo(), branchCode: '', docType: '', q: '' });
-  const [xem, setXem] = useState<'hanh-trinh' | 'danh-sach'>('hanh-trinh');
+  // [2026-12-07 03:00 AM Nguyễn Văn Thủy] VD — mở từ số việc dở của trang Quy trình: ?loai=<các loại>&trang-thai=<trạng thái>&xem=danh-sach;
+  //   việc dở có thể lập từ lâu nên bỏ giới hạn kỳ (từ 01/01/2000) (đóng góp)
+  const [sp] = useSearchParams();
+  const tuQuyTrinh = Boolean(sp.get('loai'));
+  const [tab, setTab] = useState<Tab>(() => { const t = sp.get('trang-thai') as Tab | null; return t && (t === 'all' || t in STATUS_TEXT) ? t : 'all'; });
+  const [f, setF] = useState({ from: tuQuyTrinh ? '2000-01-01' : periodFrom(), to: defaultTo(), branchCode: '', docType: sp.get('loai') ?? '', q: '' });
+  const [xem, setXem] = useState<'hanh-trinh' | 'danh-sach'>(sp.get('xem') === 'danh-sach' ? 'danh-sach' : 'hanh-trinh');
   const [open, setOpen] = useState<string | null>(null);
   const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch }));
 
@@ -187,7 +199,10 @@ export function SoChungTuPage() {
             <DateRange from={f.from} to={f.to} onChange={(from, to) => set({ from, to })} />
             <BranchSelect multiple={false} value={f.branchCode} onChange={(branchCode) => set({ branchCode })} />
             <label className="field" title="Loại chứng từ">Loại chứng từ
-              <select value={f.docType} onChange={(e) => set({ docType: e.target.value })}>{TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+              <select value={f.docType} onChange={(e) => set({ docType: e.target.value })}>
+                {f.docType && !TYPES.some(([v]) => v === f.docType) && <option value={f.docType}>{f.docType.split(',').map((t) => TYPES.find(([v]) => v === t)?.[1] ?? t).join(', ')}</option>}
+                {TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </select>
             </label>
             <label className="field" title="Tìm theo số chứng từ hoặc mã đối tượng">Tìm số / đối tượng
               <input value={f.q} onChange={(e) => set({ q: e.target.value })} placeholder="vd DDH-2026, NCC001" />

@@ -7,6 +7,7 @@
  * không có nút Sửa — bấm đúp dòng mở hộp thoại chi tiết, sửa ở đó (Ctrl+E vẫn dùng được); nút In màn đang xem đứng cạnh Xuất
  * (nút In ở tiêu đề trang tự ẩn).
  */
+import { NutTao } from './NutTao';
 import { useEffect, useRef, useState } from 'react';
 import { Copy, FileSpreadsheet, Pencil, Plus, Printer, RefreshCw } from 'lucide-react';
 import { openNextInEdit } from '@/components/ui';
@@ -64,7 +65,7 @@ export function CatalogToolbar({ onAdd, onCopy, onEdit, onDelete, onRefresh, onE
   return (
     <div className={`catalog-toolbar${danhMuc ? ' canh-phai' : ''}`} ref={ref}>
       {/* [2026-11-18 01:40 PM kiennt] NT-DM-006 — nút chức năng bên trái; `left` (kiểu xem / lọc) sang lề phải ở cuối thanh (đóng góp) */}
-      {onAdd && <button className="btn btn-sm btn-primary" disabled={!canWrite} onClick={onAdd} title="Thêm (Ctrl+N)"><Plus size={14} /> Thêm</button>}
+      {onAdd && <NutTao disabled={!canWrite} onClick={onAdd} title="Thêm (Ctrl+N)">Thêm</NutTao>}
       {onCopy && canWrite && <button className="btn btn-sm" disabled={!hasSelection} onClick={onCopy} title={hasSelection ? 'Nhân bản: thêm mục mới chép thông tin dòng đang chọn (mã để trống)' : 'Chọn một dòng trên bảng để nhân bản'}><Copy size={14} /> Nhân bản</button>}
       {/* [2026-11-17 kiennt] màn danh mục không có nút Sửa trên thanh: bấm đúp dòng → hộp thoại → Sửa (đóng góp) */}
       {onEdit && !danhMuc && <button className="btn btn-sm" disabled={!canWrite || !hasSelection} onClick={() => { openNextInEdit(); onEdit(); }} title="Sửa dòng đang chọn (Ctrl+E) — mở thẳng chế độ sửa; bấm đúp dòng để xem"><Pencil size={14} /> Sửa</button>}

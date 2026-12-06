@@ -6,18 +6,21 @@
 import './db-types.js';
 export type { KetoanLegacyTables } from './db-types.js';
 export { resolveInstallation } from './pos-installation-auth.js';
+export { ketoanAuthzPreset } from './authz-ke-toan.js'; // [2026-12-06 02:07 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đợt C bước 1: xuất cho test / công cụ
+export { CORE_COVERED_BY_KETOAN, ketoanLegacyHooks } from './migrate-hooks.js';
 import { sql } from 'kysely';
 import { z } from 'zod';
 import { extendEnv } from '@bizcity/platform/config/env';
 import { registerAppScopes } from '@bizcity/platform/core/apps';
 import { INSTALLATION_KEY_PREFIX, registerApiKeyResolver } from '@bizcity/platform/core/auth';
-import { ketoanAuthzPreset } from '@bizcity/platform/core/authz-ketoan-legacy';
+import { ketoanAuthzPreset } from './authz-ke-toan.js'; // [2026-12-06 02:07 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đợt C bước 1: bản sao của app (lõi bỏ tệp gốc ở beta.6)
 import { providePort } from '@bizcity/platform/core/ports';
 import { MASTERDATA, type MasterdataPort, type OrgScopeInfo } from '@bizcity/platform/core/masterdata-port';
 import { registerSettingImpactSource, registerSettingScopes } from '@bizcity/platform/core/settings';
 import { registerBackupRequiredTables } from '@bizcity/platform/db/site-backup';
 import { registerMigrationDefaults, type MigrationHooks } from '@bizcity/platform/db/migrate';
-import { ketoanLegacyHooks, CORE_COVERED_BY_KETOAN } from '@bizcity/platform/db/migrate-ketoan-legacy';
+// [2026-12-06 11:45 PM Nguyễn Văn Thủy] VD — gộp main vào dev: móc lấy từ bản sao của app (LOI-0.8, lõi bỏ tệp gốc ở beta.6) + giữ ketoanMigrationHooks của S045-16 (đóng góp)
+import { ketoanLegacyHooks, CORE_COVERED_BY_KETOAN } from './migrate-hooks.js';
 import { MIGRATIONS_DIR, PLATFORM_MIGRATIONS_DIR } from '@bizcity/platform/db/paths';
 import { resolveInstallation } from './pos-installation-auth.js';
 

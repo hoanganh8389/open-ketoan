@@ -20,7 +20,7 @@ export default defineAction({
     saleType: z.enum(SALE_TYPES).optional().or(z.literal('').transform(() => undefined)),
     page: z.coerce.number().int().min(1).default(1), pageSize: z.coerce.number().int().min(1).max(500).default(50),
   }),
-  output: z.array(z.record(z.unknown())),
+  output: z.array(z.record(z.string(), z.unknown())),
   expose: { http: { method: 'GET', path: '/docs' }, mcp: true, ai: 'read' },
   handler: async (ctx, i) => ctx.data.module(async (tx) => {
     const branches = (i.branchCodes ?? '').split(',').map((s) => s.trim()).filter(Boolean);

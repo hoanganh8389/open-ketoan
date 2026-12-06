@@ -46,7 +46,8 @@ export interface PreflightResult {
   libraryFindings: LibraryFindingEntry[];
 }
 
-type ZodIssueLike = { code: string; path: (string | number)[]; received?: unknown; expected?: unknown; options?: unknown[]; validation?: unknown; type?: string };
+// [2026-12-04 05:53 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — zod 4: invalid_union (+ discriminator), invalid_value (values), invalid_format; invalid_type không còn received ⇒ xét giá trị thật
+type ZodIssueLike = { code: string; path: (string | number)[]; received?: unknown; expected?: unknown; options?: unknown[]; values?: unknown[]; discriminator?: string; validation?: unknown; type?: string; message?: string };
 
 const pathOf = (p: (string | number)[]) => p.reduce<string>((s, k) => (typeof k === 'number' ? `${s}[${k}]` : s ? `${s}.${k}` : k), '') || null;
 const isDateField = (p: (string | number)[]) => /date$/i.test(String(p[p.length - 1] ?? ''));
@@ -58,8 +59,11 @@ function shapeFinding(i: ZodIssueLike, raw: unknown): IntakeFinding {
   switch (i.code) {
     case 'invalid_union_discriminator':
       return intakeFinding('IN-SHAPE-004', path, { got, expected: (i.options ?? []).join(', ') });
+    case 'invalid_union':
+      if (i.discriminator !== undefined) return intakeFinding('IN-SHAPE-004', path, { got, expected: (i.options ?? []).join(', ') });
+      return intakeFinding('IN-SHAPE-002', path, { got });
     case 'invalid_type':
-      return i.received === 'undefined'
+      return i.received === 'undefined' || (i.received === undefined && got === undefined)
         ? intakeFinding('IN-SHAPE-001', path, { expected: String(i.expected ?? '') })
         : intakeFinding('IN-SHAPE-002', path, { got, expected: String(i.expected ?? '') });
     case 'too_small':
@@ -68,8 +72,10 @@ function shapeFinding(i: ZodIssueLike, raw: unknown): IntakeFinding {
       return intakeFinding('IN-SHAPE-005', path, { got: typeof got === 'string' ? `${got.length} ký tự` : Array.isArray(got) ? `${got.length} phần tử` : got });
     case 'invalid_enum_value':
     case 'invalid_literal':
-      return intakeFinding('IN-SHAPE-006', path, { got, expected: (i.options ?? (i.expected !== undefined ? [i.expected] : [])).join(', ') });
+    case 'invalid_value':
+      return intakeFinding('IN-SHAPE-006', path, { got, expected: (i.values ?? i.options ?? (i.expected !== undefined ? [i.expected] : [])).join(', ') });
     case 'invalid_string':
+    case 'invalid_format':
       return isDateField(i.path) ? intakeFinding('IN-SHAPE-003', path, { got, expected: 'YYYY-MM-DD' }) : intakeFinding('IN-SHAPE-002', path, { got });
     default:
       return isDateField(i.path) ? intakeFinding('IN-SHAPE-003', path, { got, expected: 'YYYY-MM-DD' }) : intakeFinding('IN-SHAPE-002', path, { got });

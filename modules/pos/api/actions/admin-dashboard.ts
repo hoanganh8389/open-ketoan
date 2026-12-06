@@ -22,7 +22,7 @@ export default defineAction({
   permission: 'pos:report', effect: 'read', idempotency: 'none',
   errors: ['VALIDATION_ERROR'],
   input: z.object({ ...range, view: z.enum(['overview', 'channels']).optional(), compare: z.enum(COMPARE_MODES).optional(), kind: z.enum(CHANNEL_KINDS).optional() }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'GET', path: '/admin/dashboard' }, mcp: false, ai: 'read' },
   handler: async (ctx, i) => {
     const f = customerFilter(ctx, { from: i.from, to: i.to, branchCodes: i.branches });

@@ -85,9 +85,10 @@ describe('T031-AP-1: Rule Contract approval.levels@1', () => {
       for (const [k, v] of Object.entries(shape)) {
         const name = `${prefix}${k}`;
         code.set(name, !v.isOptional());
-        const inner = unwrap(v) as ZodTypeAny & { _def: { typeName: string; type?: ZodTypeAny } };
-        if (inner._def.typeName === 'ZodArray') {
-          const el = unwrap(inner._def.type!) as ZodTypeAny & { shape?: Record<string, ZodTypeAny> };
+        // [2026-12-04 06:06 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — zod 4: mảng có _def.type === 'array', phần tử ở _def.element (zod 3: typeName 'ZodArray', _def.type)
+        const inner = unwrap(v) as ZodTypeAny & { _def: { typeName?: string; type?: unknown; element?: ZodTypeAny } };
+        if (inner._def.typeName === 'ZodArray' || inner._def.type === 'array') {
+          const el = unwrap((inner._def.element ?? inner._def.type) as ZodTypeAny) as ZodTypeAny & { shape?: Record<string, ZodTypeAny> };
           if (el.shape) walk(el.shape, `${name}[].`);
         }
       }

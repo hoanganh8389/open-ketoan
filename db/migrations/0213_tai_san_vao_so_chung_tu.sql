@@ -6,7 +6,7 @@
 --   revaluation → asset.revalue Đánh giá lại · audit → asset.count Kiểm kê · issue → asset.issue Cấp phát · recall → asset.recall Thu hồi
 -- Vòng đời: phiếu có chứng từ hạch toán (ghi tăng / giảm…) theo trạng thái chứng từ đó (nháp chờ duyệt → pending, đã ghi sổ → done, huỷ → cancelled);
 -- phiếu không hạch toán → done; xoá hết dòng → cancelled (không xoá dòng sổ). Liên kết: ledger → chứng từ hạch toán; source → chứng từ mua nguồn
--- của tài sản (assets.source_event_id). Khấu hao kỳ đã vào sổ ở 0211 (asset.depreciation).
+-- của tài sản (assets.source_event_id). Khấu hao kỳ đã vào sổ ở 0212 (asset.depreciation).
 -- BỎ BẢNG asset_depreciation_overrides: sửa tay số trích thành cột của asset_depreciations (override_amount, override_reason, override_by,
 -- override_at); dòng chỉ có số sửa tay (tháng chưa tính) có amount NULL. Chạy lại được. (đóng góp)
 
@@ -16,8 +16,8 @@ ALTER TABLE asset_depreciations ADD COLUMN IF NOT EXISTS override_amount numeric
 ALTER TABLE asset_depreciations ADD COLUMN IF NOT EXISTS override_reason text NOT NULL DEFAULT '';
 ALTER TABLE asset_depreciations ADD COLUMN IF NOT EXISTS override_by text NOT NULL DEFAULT '';
 ALTER TABLE asset_depreciations ADD COLUMN IF NOT EXISTS override_at timestamptz;
-COMMENT ON COLUMN asset_depreciations.amount IS 'Số đã trích của tháng (lần tính gần nhất); NULL = tháng chưa tính, dòng chỉ giữ số sửa tay (0212).';
-COMMENT ON COLUMN asset_depreciations.override_amount IS 'Kế toán sửa tay số trích tháng này (kèm lý do); lần tính tháng dùng số này thay số máy tính. NULL = không sửa (0212, thay bảng asset_depreciation_overrides).';
+COMMENT ON COLUMN asset_depreciations.amount IS 'Số đã trích của tháng (lần tính gần nhất); NULL = tháng chưa tính, dòng chỉ giữ số sửa tay (0213).';
+COMMENT ON COLUMN asset_depreciations.override_amount IS 'Kế toán sửa tay số trích tháng này (kèm lý do); lần tính tháng dùng số này thay số máy tính. NULL = không sửa (0213, thay bảng asset_depreciation_overrides).';
 
 DO $$
 BEGIN
@@ -33,7 +33,7 @@ END $$;
 
 -- ── Phiếu tài sản: định danh trên dòng ───────────────────────────────────────────────────────────────────────────────────
 ALTER TABLE asset_events ADD COLUMN IF NOT EXISTS doc_ref text;
-COMMENT ON COLUMN asset_events.doc_ref IS 'Phiếu chứa dòng này ở sổ chứng từ chung: tai-san.<loại>:<số phiếu> (không số phiếu → S<id>) (0212).';
+COMMENT ON COLUMN asset_events.doc_ref IS 'Phiếu chứa dòng này ở sổ chứng từ chung: tai-san.<loại>:<số phiếu> (không số phiếu → S<id>) (0213).';
 
 CREATE OR REPLACE FUNCTION bizcity_asset_doc_kind(p_kind text, OUT ref_kind text, OUT doc_type text, OUT title text) LANGUAGE sql IMMUTABLE AS $$
   SELECT k.ref_kind, k.doc_type, k.title FROM (VALUES
@@ -120,7 +120,7 @@ BEGIN
     END LOOP;
   END IF;
 END $$;
-COMMENT ON FUNCTION bizcity_doc_put_asset(bigint, text) IS 'Phiếu tài sản (mọi dòng asset_events cùng doc_ref) → sổ chứng từ chung asset.* + liên kết hạch toán / chứng từ mua nguồn (0212).';
+COMMENT ON FUNCTION bizcity_doc_put_asset(bigint, text) IS 'Phiếu tài sản (mọi dòng asset_events cùng doc_ref) → sổ chứng từ chung asset.* + liên kết hạch toán / chứng từ mua nguồn (0213).';
 
 CREATE OR REPLACE FUNCTION bizcity_doc_sync_asset() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN

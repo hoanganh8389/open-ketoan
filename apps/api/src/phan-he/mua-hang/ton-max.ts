@@ -261,7 +261,7 @@ export async function getFormula(trx: Db, tenantId: string, branchCode: string):
 }
 const termSchema = z.object({ key: z.enum(['maxKho', 'minKho', 'tonKho', 'diDuongKho', 'diDuongShop', 'maxShop', 'tonShop', 'banShop', 'banThangTruoc', 'dangDat']), sign: z.union([z.literal(1), z.literal(-1)]), on: z.boolean(), factor: z.number().min(0).max(100).optional(), days: z.number().int().min(1).max(90).optional() });
 export const formulaSchema = z.object({
-  stockWarehouses: z.array(z.string()).max(50).default([]), maxWarehouses: z.array(z.string()).max(50).default([]), minWarehouses: z.array(z.string()).max(50).default([]), shopWarehouses: z.record(z.string()).default({}), excludeShops: z.array(z.string().max(64)).max(2000).default([]),
+  stockWarehouses: z.array(z.string()).max(50).default([]), maxWarehouses: z.array(z.string()).max(50).default([]), minWarehouses: z.array(z.string()).max(50).default([]), shopWarehouses: z.record(z.string(), z.string()).prefault({}), excludeShops: z.array(z.string().max(64)).max(2000).default([]),
   terms: z.array(termSchema).max(20), shopGapMode: z.enum(['sum', 'positive']).default('sum'), roundBuy: z.enum(['none', 'up', 'nearest']).default('up'),
   skipSuffixes: z.array(z.string().trim().max(3)).max(20).default([]), windowDays: z.number().int().min(1).max(120).default(7), coverDays: z.number().positive().max(365).default(7),
   warehouseBufferPct: z.number().min(0).max(500).default(10), packThreshold: z.number().min(0).max(1).default(0.5), autoApprovePct: z.number().min(0).max(100).default(0),
@@ -687,7 +687,7 @@ const itemSchema = z.object({
   key: z.string().trim().min(1).max(64), sku: z.string().trim().max(64).default(''), name: z.string().trim().max(500).default(''), unit: z.string().trim().max(32).optional(),
   pack: z.number().positive().optional(), nccSku: z.string().trim().max(64).optional(), partnerCode: z.string().trim().max(64).optional(),
   currentMax: z.number().min(0).optional(), suggestedMax: z.number().min(0).optional(), avgPerDay: z.number().min(0).optional(), windowDays: z.number().int().min(0).optional(),
-  proposedMax: z.number().min(0, 'Max đề nghị không âm').optional(), maxByShop: z.record(z.number().min(0)).optional(), note: z.string().trim().max(300).optional(),
+  proposedMax: z.number().min(0, 'Max đề nghị không âm').optional(), maxByShop: z.record(z.string(), z.number().min(0)).optional(), note: z.string().trim().max(300).optional(),
   applied: z.boolean().optional(),
 });
 export const maxRequestSchema = z.object({

@@ -15,7 +15,7 @@ export default defineAction({
   id: 'loyalty.report.get', title: 'Báo cáo điểm thành viên', tags: ['Điểm thành viên'],
   permission: 'loyalty:read', effect: 'read', idempotency: 'none', errors: ['VALIDATION_ERROR'],
   input: z.object({ from: day.optional(), to: day.optional() }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'GET', path: '/report' }, mcp: false, ai: 'read' },
   handler: async (ctx, i) => ctx.data.module(async (tx) => {
     const today = vnDay(new Date());

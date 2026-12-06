@@ -30,7 +30,7 @@
 export const LAYERS = ['K', 'P', 'M', 'D', 'A', 'U'];
 /** Gốc mã nguồn có nhãn lớp. Khoá LAYER_MAP là đường dẫn tương đối với gốc (cùng bảng cho mọi gốc). packages/platform: D010-7 chặng 2. */
 // [2026-12-02 03:11 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — gói lớp P @ketoan/legacy (khu cách ly kế toán nhận từ lõi open-silk, đợt A)
-export const LAYER_ROOTS = ['apps/api/src', 'packages/platform/src', 'packages/kernel/src', 'packages/module-sdk/src', 'packages/ketoan-legacy/src'];
+export const LAYER_ROOTS = ['apps/api/src', 'packages/platform/src', 'packages/kernel/src', 'packages/module-sdk/src', 'packages/ketoan-legacy/src', 'packages/ledger-port/src']; // [2026-12-05 12:07 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đợt B: gói cổng sổ @ketoan/ledger-port
 export const TAG_RE = /^\/\/ @bizcity-layer ([KPMDAU](?:\+[KPMDAU])*) (\S+)\s*$/;
 
 /**
@@ -44,9 +44,11 @@ export const LAYER_MAP = [
   ['packages/ketoan-legacy/src/catalog-warn.ts', 'P', 'audit'],
   ['packages/ketoan-legacy/src/pos-installation-auth.ts', 'P', 'core/auth'],
   ['packages/ketoan-legacy/src/signature.routes.ts', 'P', 'documents/signatures'],
-  ['packages/ketoan-legacy/src/masterdata/', 'M', 'data/masterdata'],
+  ['packages/ketoan-legacy/src/authz-ke-toan.ts', 'P', 'permissions'], ['packages/ketoan-legacy/src/migrate-hooks.ts', 'P+A', 'data'], // [2026-12-06 02:32 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đợt C bước 1: bản sao preset vai + hook migration kế toán (cùng lớp với tệp gốc của lõi)
+  ['packages/ketoan-legacy/src/masterdata/', 'M', 'data/masterdata'], ['packages/ledger-port/src/', 'P', 'ledger-port'], // [2026-12-05 12:07 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đợt B
   ['app.ts', 'P', 'apps/api'],
   ['main.ts', 'P', 'apps/api'],
+  ['main-uar.ts', 'P', 'apps/api'], // [2026-12-06 07:47 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — B3b phần 2: đường khởi động UAR (createServer)
   ['ketoan-legacy-nap.ts', 'P', 'apps/api'], // [2026-12-01 09:41 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 — tệp nạp khu cách ly kế toán do codemod đổi nguồn tạo (apps/api, packages/kernel)
   ['config/', 'P', 'bizcity.config'],
   ['core/errors.ts', 'P', 'actions'],

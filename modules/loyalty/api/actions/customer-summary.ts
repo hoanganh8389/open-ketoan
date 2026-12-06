@@ -16,7 +16,7 @@ export default defineAction({
   id: 'loyalty.customer.summary', title: 'Điểm cuối kỳ, hạng, voucher đổi điểm theo khách', tags: ['Điểm thành viên'],
   permission: 'loyalty:read', effect: 'read', idempotency: 'none', errors: ['VALIDATION_ERROR'],
   input: z.object({ partnerCodes: z.string().max(200_000).optional(), to: day.optional() }),
-  output: z.object({ items: z.array(z.record(z.unknown())), vouchers: z.array(z.record(z.unknown())), tiers: z.array(z.record(z.unknown())) }),
+  output: z.object({ items: z.array(z.record(z.string(), z.unknown())), vouchers: z.array(z.record(z.string(), z.unknown())), tiers: z.array(z.record(z.string(), z.unknown())) }),
   expose: { http: { method: 'GET', path: '/reports/customer-summary' }, mcp: false, ai: 'read' },
   handler: async (ctx, i) => ctx.data.module(async (tx) => {
     const codes = [...new Set((i.partnerCodes ?? '').split(',').map((s) => s.trim()).filter(Boolean))];

@@ -23,7 +23,8 @@ import { NutTao } from '@/components/NutTao';
 import { PageHeader } from '@/components/PageHeader';
 import { FilterLayout } from '@/components/ReportPanel';
 import { BranchSelect, DateRange, useBranches, SearchFilter, searchRows, BranchPicker } from '@/components/filters';
-import { Empty, ErrorBox, Field, Loading, Modal, useViewAgain } from '@/components/ui';
+import { Empty, ErrorBox, Field, Hoi, Loading, Modal, useViewAgain } from '@/components/ui';
+import { GoiY } from '@/components/GoiY';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { CatalogToolbar } from '@/components/CatalogToolbar';
 import { AccountPicker, ItemPicker, ListPicker } from '@/components/pickers';
@@ -100,12 +101,7 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
   const picked = rows.filter((r) => selected.has(r.code));
   return (
     <>
-      <PageHeader title={meta.title} code={meta.code} subtitle={meta.subtitle} helpKey="tai-san"
-        actions={decrease ? undefined : can('catalog:write') && tt.them ? <>
-          <button className="btn" onClick={() => setTuChungTu(true)} title="Chứng từ mua, phiếu xuất kho (xuất dùng CCDC / chuyển thành TSCĐ) đã ghi sổ Nợ 211 / 213 / 242 chưa lập thẻ">Lập từ chứng từ</button>
-          <button className="btn" onClick={() => setImporting(true)}><Upload size={16} /> Nhập từ Excel</button>
-          <button className="btn btn-primary" onClick={() => setEditing({ isNew: true, kind, status: 'in_use', quantity: 1, allocations: [] })}><Plus size={16} /> Thêm</button>
-        </> : undefined} />
+      <PageHeader title={meta.title} code={meta.code} subtitle={meta.subtitle} helpKey="tai-san" />
       <div className="card">
         {decrease && (
           <div className="filters">
@@ -114,6 +110,12 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
           </div>
         )}
         <div className="vf-toolbar">
+          {/* [2026-12-07 Nguyễn Văn Thủy] VD — nút tạo chung đầu thanh: ghi tăng từ chứng từ là chính, thẻ trống ở mũi tên (đóng góp) */}
+          {!decrease && can('catalog:write') && tt.them && <>
+            <NutTao onClick={() => setTuChungTu(true)} title="Chứng từ mua, phiếu xuất kho đã ghi sổ Nợ 211 / 213 / 242 chưa lập thẻ"
+              menu={[{ key: 'trong', label: 'Thêm thẻ trống (tài sản chuyển sổ)', onClick: () => setEditing({ isNew: true, kind, status: 'in_use', quantity: 1, allocations: [] }) }]}>Lập từ chứng từ</NutTao>
+            <button className="btn btn-sm" onClick={() => setImporting(true)}><Upload size={14} /> Nhập từ Excel</button>
+          </>}
           {(soChuaGan > 0 || chuaGan) && <button className="btn btn-sm" onClick={() => setChuaGan(!chuaGan)}
             title={chuaGan ? 'Hiện mọi thẻ' : 'Thẻ chưa gắn mặt hàng: mở thẻ, chọn mặt hàng để truy vết người giữ ở Hành trình mặt hàng (ACC95)'}>{chuaGan ? `Đang lọc: chưa gắn mặt hàng (${soChuaGan}) ✕` : `Chưa gắn mặt hàng (${soChuaGan})`}</button>}
           {(soLech > 0 || lechSo) && <button className="btn btn-sm" onClick={() => setLechSo(!lechSo)}
@@ -121,18 +123,19 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
           <PrintButton bare screen={meta.code} templates={assetTemplates(kind, decrease ? 'first' : false)} disabled={!picked.length} label={picked.length ? `In ${picked.length} thẻ đã chọn` : 'In (tích chọn thẻ)'} getDocs={() => loadAssetCards(picked)} />
         </div>
         <div className="card-body" style={{ paddingTop: 10, paddingBottom: 6 }}>
-          <p className="muted" style={{ margin: 0 }}>
+          {/* [2026-12-07 Nguyễn Văn Thủy] VD bước 7 — một dòng gợi ý, chi tiết hạch toán vào dấu ? (đóng góp) */}
+          <GoiY style={{ margin: 0 }}>
             {decrease
-              ? 'Bấm vào thẻ → nút "Ghi giảm / thanh lý" (cuối thẻ): phần mềm lập phiếu kế toán ghi giảm (TSCĐ: Nợ 2141 hao mòn luỹ kế, Nợ 811 giá trị còn lại / Có 211x; CCDC, trả trước: Nợ TK chi phí phần còn lại / Có 242x) và chuyển thẻ sang "Đã ghi giảm". Thu tiền thanh lý (nếu có) lập phiếu thu: Nợ 111, 112 / Có 711, 3331. Xem phiếu đã ghi giảm: chọn "Tài sản đã ghi giảm".'
+              ? <>Mở thẻ → <b>Ghi giảm / thanh lý</b>. Thu tiền thanh lý lập phiếu thu.<Hoi text="TSCĐ: Nợ 2141, Nợ 811 / Có 211x. CCDC, trả trước: Nợ TK chi phí phần còn lại / Có 242x. Thu thanh lý: Nợ 111, 112 / Có 711, 3331." /></>
               : kind === 'fixed_asset'
-              ? 'Ghi tăng tài sản (Nợ 211x, 1331 / Có 331, 112…) lập bằng phiếu kế toán hoặc phiếu chi; thẻ ở đây dùng để trích khấu hao hằng tháng. Thanh lý, nhượng bán: sửa thẻ, chọn "Đã ghi giảm" kèm ngày, rồi lập phiếu kế toán ghi giảm (Nợ 2141, Nợ 811 / Có 211x). Đánh giá lại, điều chuyển, kiểm kê: mở thẻ, phần Lịch sử.'
-              : 'Xuất công cụ dụng cụ dùng hoặc trả trước (Nợ 242x / Có 153, 111, 331…) lập bằng phiếu; thẻ ở đây dùng để phân bổ dần vào chi phí hằng tháng. Phân bổ tới 12 tháng dùng 2421x, trên 12 tháng dùng 2422x.'}
-          </p>
+              ? <>Ghi tăng từ chứng từ mua bằng <b>Lập từ chứng từ</b>; thẻ dùng để trích khấu hao hằng tháng.<Hoi text="Ghi tăng: Nợ 211x, 1331 / Có 331, 112… Đánh giá lại, điều chuyển, kiểm kê: mở thẻ, phần Lịch sử." /></>
+              : <>Ghi tăng từ chứng từ mua / xuất kho bằng <b>Lập từ chứng từ</b>; thẻ dùng để phân bổ dần vào chi phí.<Hoi text="Nợ 242x / Có 153, 111, 331… Phân bổ tới 12 tháng dùng 2421x, trên 12 tháng dùng 2422x." /></>}
+          </GoiY>
         </div>
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : rows.length === 0 ? <Empty text={decrease ? 'Không có tài sản nào' : 'Chưa có thẻ nào. Bấm Thêm, hoặc Nhập từ Excel để chuyển cả danh sách tài sản sang.'} /> : (
           <DataGrid
-            storageKey={`assets-${kind}${decrease ? '-giam' : ''}`}
+            storageKey={`assets-${kind}${decrease ? '-giam' : ''}-v2`}
             rows={rows}
             rowKey={(r) => r.code}
             onRowClick={(r) => setEditing(r)}
@@ -145,7 +148,7 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
               { key: 'code', header: 'Mã', type: 'code' },
               { key: 'name', header: 'Tên' },
               { key: 'sourceDocNo', header: 'Chứng từ nguồn', type: 'code', width: 120, value: (r) => r.sourceDocNo ?? '' },
-              { key: 'holder', header: 'Người giữ', width: 140, value: (r) => [r.holderEmployeeCode, r.holderDepartmentCode].filter(Boolean).join(' · ') + (r.holderLocation ? ` (${r.holderLocation})` : '') },
+              { key: 'holder', header: 'Người giữ', width: 140, hidden: true, value: (r) => [r.holderEmployeeCode, r.holderDepartmentCode].filter(Boolean).join(' · ') + (r.holderLocation ? ` (${r.holderLocation})` : '') },
               { key: 'categoryName', header: 'Loại' },
               { key: 'branchCode', header: 'Chi nhánh', type: 'code' },
               { key: 'startDate', header: 'Bắt đầu trích', type: 'date' },
@@ -154,9 +157,9 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
               { key: 'accumulated', header: kind === 'fixed_asset' ? 'Hao mòn luỹ kế' : 'Đã phân bổ', type: 'money', sum: true },
               { key: 'remaining', header: 'Còn lại', type: 'money', sum: true },
               ...(decrease ? [{ key: 'disposedDate', header: 'Ngày ghi giảm', type: 'date' } as Column<Asset>] : []),
-              { key: 'lastPeriod', header: 'Trích tới tháng', type: 'code' },
-              { key: 'expenseAccount', header: 'TK chi phí', type: 'code', value: (r) => (r.allocations.length ? r.allocations.map((l) => l.expenseAccount).join(', ') : r.expenseAccount) },
-              { key: 'depreciationAccount', header: meta.credit, type: 'code' },
+              { key: 'lastPeriod', header: 'Trích tới tháng', type: 'code', hidden: true },
+              { key: 'expenseAccount', header: 'TK chi phí', type: 'code', hidden: true, value: (r) => (r.allocations.length ? r.allocations.map((l) => l.expenseAccount).join(', ') : r.expenseAccount) },
+              { key: 'depreciationAccount', header: meta.credit, type: 'code', hidden: true },
               { key: 'status', header: 'Trạng thái', value: (r) => STATUS_LABEL[r.status] ?? r.status, render: (r) => <span className={`badge ${r.status === 'in_use' ? 'badge-ok' : 'badge-gray'}`}>{STATUS_LABEL[r.status] ?? r.status}</span> },
             ] satisfies Column<Asset>[]}
           />
@@ -815,8 +818,8 @@ export function AssetEventsPage({ kind }: { kind: EventPageKind }) {
       >
         <div className="card">
           <div className="vf-toolbar">{/* [2026-11-25 Nguyễn Văn Thủy] nút tạo mới đứng đầu thanh nút, góc trái (quy ước NutTao) (đóng góp) */}{can('catalog:write') && tt.them && <NutTao onClick={() => setAdding(true)}>Thêm</NutTao>}</div>
-          {kind === 'revaluation' && <div className="card-body muted" style={{ paddingTop: 0 }}>Nghiệp vụ này không tự ghi sổ cái: bút toán (nếu có) lập bằng phiếu kế toán. Phần mềm dùng số liệu ở đây để tính khấu hao các tháng sau.</div>}
-          {kind === 'transfer' && <div className="card-body muted" style={{ paddingTop: 0 }}>Điều chuyển trong cùng đơn vị hạch toán không ghi sổ: tháng điều chuyển chia số trích theo ngày cho hai nơi. Điều chuyển sang đơn vị hạch toán khác: bấm <b>Hạch toán…</b> để lập phiếu kế toán ở cả bên giao và bên nhận (qua phải thu / phải trả nội bộ).</div>}
+          {kind === 'revaluation' && <div className="card-body" style={{ paddingTop: 0 }}><GoiY>Không tự ghi sổ cái; bút toán (nếu có) lập bằng phiếu kế toán.<Hoi text="Phần mềm dùng số liệu ở đây để tính khấu hao các tháng sau." /></GoiY></div>}
+          {kind === 'transfer' && <div className="card-body" style={{ paddingTop: 0 }}><GoiY>Sang đơn vị hạch toán khác: bấm <b>Hạch toán…</b> để lập phiếu ở cả hai bên.<Hoi text="Cùng đơn vị hạch toán: không ghi sổ, tháng điều chuyển chia số trích theo ngày cho hai nơi. Khác đơn vị: phiếu kế toán bên giao và bên nhận qua phải thu / phải trả nội bộ." /></GoiY></div>}
           <ErrorBox error={q.error ? errorText(q.error) : del.error ? errorText(del.error) : null} />
           {q.isLoading ? <Loading /> : !q.data?.length ? <Empty text="Chưa có dòng nào trong khoảng ngày này" /> : <DataGrid storageKey={meta.code.toLowerCase()} rows={q.data} rowKey={(r) => r.id} columns={cols} />}
         </div>
@@ -905,12 +908,10 @@ export function DepreciationPage() {
           <label className="checkbox" style={{ marginBottom: 8 }} title="Thẻ còn tháng trước chưa trích (thường do chuyển sổ): tính từng tháng thiếu và ghi dồn vào tháng này"><input type="checkbox" checked={catchUp} onChange={(e) => setCatchUp(e.target.checked)} /> Dồn các tháng chưa trích vào tháng này</label>
         </div>
         <div className="card-body" style={{ paddingTop: 8, paddingBottom: 8 }}>
-          <p className="muted" style={{ margin: 0 }}>
-            Đường thẳng: mức tháng = giá trị tính khấu hao ÷ số tháng; tháng đầu, tháng ghi giảm tính theo số ngày; tháng cuối trích nốt phần còn lại; làm tròn đồng. Ghi sổ ngày cuối tháng:
-            <b> Nợ TK chi phí / Có TK hao mòn (214x) hoặc chờ phân bổ (242x)</b>, chia theo dòng phân bổ của thẻ, ghi vào sổ nhật ký chung.
-            Tính lại bao nhiêu lần cũng được: bút toán cũ tự ghi số âm. <b>Bấm một dòng để sửa tay số trích của tháng</b> (kèm lý do), rồi tính lại.
-            Thứ tự cuối tháng: <b>tính giá vốn → tính khấu hao, phân bổ → kết chuyển → khoá sổ</b>.
-          </p>
+          <GoiY style={{ margin: 0 }}>
+            Thứ tự cuối tháng: <b>tính giá vốn → khấu hao, phân bổ → kết chuyển → khoá sổ</b>. Bấm một dòng để sửa tay số trích; tính lại bao nhiêu lần cũng được.
+            <Hoi text="Đường thẳng: mức tháng = giá trị tính khấu hao ÷ số tháng; tháng đầu, tháng ghi giảm theo số ngày; tháng cuối trích nốt phần còn lại; làm tròn đồng. Ghi sổ ngày cuối tháng: Nợ TK chi phí / Có 214x hoặc 242x, chia theo dòng phân bổ của thẻ. Tính lại: bút toán cũ tự ghi số âm." />
+          </GoiY>
         </div>
         <ErrorBox error={run.error ? errorText(run.error) : preview.error ? errorText(preview.error) : null} />
         {run.data && (

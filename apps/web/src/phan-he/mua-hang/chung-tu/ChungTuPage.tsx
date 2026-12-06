@@ -16,6 +16,7 @@ import { COST_TYPES, ORDER_INVOICE_LABEL, invoiceDueDate, invoiceKey, invoiceLab
 import { nhapMuaCuaDon } from './nhapMuaCuaDon';
 import { useDimension } from '@/components/voucher/lookups';
 import { PageHeader } from '@/components/PageHeader';
+import { NutTao } from '@/components/NutTao';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { ErrorBox, Loading } from '@/components/ui';
 import { PartnerPicker } from '@/components/pickers';
@@ -395,15 +396,23 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
               {!embedded && outside && <button className="btn btn-sm" onClick={() => setOutside('')} title="Bỏ lọc">{outside === 'cho' ? 'Nhập ngoài đơn — chờ rà soát' : outside === 'lech' ? 'Phiếu nhập lệch đơn đặt' : 'Chỉ phiếu nhập ngoài đơn'} ✕</button>}
               {onlyErr && <button className="btn btn-sm" onClick={() => setOnlyErr(false)} title="Bỏ lọc">Chỉ phiếu còn lỗi ✕</button>}
             </div>}
-        <div className="row" style={{ gap: 6, padding: '6px 12px', flexWrap: 'wrap' }}>
+        <div className="row thanh-nut" style={{ gap: 6, padding: '6px 12px', flexWrap: 'wrap' }}>
           {/* [2026-11-20 Nguyễn Văn Thủy] UX MUA HÀNG GỌN — đang ở thẻ nào thì có sẵn nút lập đúng loại của thẻ; loại khác chọn ở hộp bên cạnh (đóng góp) */}
-          {report !== 'bao-cao' && tt.them && (GROUPS.find((g) => g[0] === group)?.[2] ?? []).map((k) => (
-            <button key={k} type="button" className="btn btn-sm btn-primary" onClick={() => setEditing(newDoc(k))}>+ {k === 'rebate' ? 'Chiết khấu / giảm giá' : KIND_LABEL[k]}</button>
-          ))}
-          {report !== 'bao-cao' && tt.them && group === 'hop-dong' && !embedded && <button type="button" className="btn btn-sm btn-primary" onClick={() => navigate(hopDongMoiPath(partner || undefined))}>+ Hợp đồng mua hàng</button>}
-          {report !== 'bao-cao' && tt.them && <select className="select input" style={{ width: 180, height: 28 }} value="" onChange={(e) => { const k = e.target.value; if (!k) return; if (k === 'hop-dong') { navigate(hopDongMoiPath(partner || undefined)); return; } setEditing(newDoc(k as PDoc['kind'])); }}>
-            <option value="">{group === 'all' ? '+ Thêm chứng từ…' : '+ Loại khác…'}</option>{!embedded && <option value="hop-dong">Hợp đồng mua hàng</option>}{NEW_KINDS.map((k) => <option key={k} value={k}>{k === 'rebate' ? 'Chiết khấu / giảm giá sau mua' : KIND_LABEL[k]}</option>)}
-          </select>}
+          {/* [2026-12-07 Nguyễn Văn Thủy] VD — nút tạo chung NutTao: loại của thẻ đang mở là nút chính, loại khác ở mũi tên liền nút (thay hộp chọn) (đóng góp) */}
+          {report !== 'bao-cao' && tt.them && (() => {
+            const ten = (k: PDoc['kind']) => (k === 'rebate' ? 'Chiết khấu / giảm giá' : KIND_LABEL[k]);
+            const cuaThe = GROUPS.find((g) => g[0] === group)?.[2] ?? [];
+            const chinh = group === 'hop-dong' && !embedded ? 'hop-dong' : cuaThe[0];
+            const moHopDong = () => navigate(hopDongMoiPath(partner || undefined));
+            const thuTu = [...cuaThe, ...NEW_KINDS.filter((k) => !cuaThe.includes(k))];
+            const menu = [
+              ...(!embedded && chinh !== 'hop-dong' ? [{ key: 'hop-dong', label: 'Hợp đồng mua hàng', onClick: moHopDong }] : []),
+              ...thuTu.filter((k) => k !== chinh).map((k) => ({ key: k, label: ten(k), onClick: () => setEditing(newDoc(k)) })),
+            ];
+            return !chinh ? <NutTao menu={menu}>Thêm chứng từ</NutTao>
+              : chinh === 'hop-dong' ? <NutTao onClick={moHopDong} menu={menu}>Hợp đồng mua hàng</NutTao>
+              : <NutTao onClick={() => setEditing(newDoc(chinh))} menu={menu}>{ten(chinh)}</NutTao>;
+          })()}
           <button className="btn btn-sm" disabled={!sel} onClick={() => sel && setEditing(sel)}>{sel?.status === 'approved' ? 'Xem' : 'Mở / sửa'}</button>
           {/* In phiếu đang chọn; mẫu theo loại phiếu (đơn đặt, nhập kho, trả hàng, phiếu chi…), số liệu nạp lại từ máy chủ. */}
           <PrintButton small screen="MH03" memoryKey={`MH03:${sel?.kind ?? ''}`} templates={mauInCua(sel ?? { kind: 'receipt' })} disabled={!sel} title={sel ? `In ${KIND_LABEL[sel.kind].toLowerCase()} ${sel.docNo}` : 'Chọn một chứng từ để in'}

@@ -25,7 +25,7 @@ export default defineAction({
     receiverName: z.string().trim().max(255).optional(), employeeName: z.string().trim().max(255).optional(), description: z.string().trim().max(1000).optional(),
     lines: z.array(line).max(500).default([]),
   }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/phieu' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'xuat-dieu-chinh.phieu', objectId: (_i, o) => String((o as { id?: string }).id ?? '') || undefined },
   // Chi nhánh của phiếu đang sửa (đọc ở bảng module) + chi nhánh sẽ ghi: người bị giới hạn chi nhánh không lập / chuyển phiếu sang chi nhánh khác.

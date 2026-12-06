@@ -8,9 +8,8 @@
 import { describe, expect, it } from 'vitest';
 import { readdirSync } from 'node:fs';
 import { planMigrations } from '@bizcity/platform/db/migrate';
-import { CORE_COVERED_BY_KETOAN, ketoanLegacyHooks } from '@bizcity/platform/db/migrate-ketoan-legacy';
 import { MIGRATIONS_DIR, PLATFORM_MIGRATIONS_DIR } from '@bizcity/platform/db/paths';
-import { CORE_MIGRATION_SOURCES, ketoanMigrationHooks } from '@ketoan/legacy';
+import { CORE_COVERED_BY_KETOAN, CORE_MIGRATION_SOURCES, ketoanLegacyHooks, ketoanMigrationHooks } from '@ketoan/legacy'; // [2026-12-06 11:45 PM Nguyễn Văn Thủy] VD — gộp main vào dev: lõi beta.6 bỏ migrate-ketoan-legacy, lấy bản sao của app (đóng góp)
 
 const RUN_FILE = '0012_platform_giao_ban_cai_khac.sql';
 const coreFiles = readdirSync(PLATFORM_MIGRATIONS_DIR).filter((f) => f.endsWith('.sql')).sort();

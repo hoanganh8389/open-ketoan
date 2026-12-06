@@ -12,7 +12,7 @@ export default defineAction({
     from: date.optional(), to: date.optional(), q: z.string().trim().max(64).optional(), branch: z.string().trim().max(32).optional(),
     page: z.coerce.number().int().min(1).default(1), pageSize: z.coerce.number().int().min(1).max(200).default(50),
   }),
-  output: z.array(z.record(z.unknown())),
+  output: z.array(z.record(z.string(), z.unknown())),
   expose: { http: { method: 'GET', path: '/returns' }, mcp: false, ai: 'read' },
   handler: async (ctx, input) => ctx.data.module(async (tx) => {
     const branch = await resolveBranch(tx, input.branch);

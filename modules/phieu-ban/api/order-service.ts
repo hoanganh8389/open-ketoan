@@ -1,6 +1,6 @@
 /**
  * Nghiệp vụ đơn đặt hàng (phiếu NT-BH-023, chốt 17/11/2026). Mọi action ghi chạy trong MỘT giao dịch của runtime: phần dữ liệu module
- * (ctx.data.module) và chứng từ giữ hàng nộp sổ (ctx.ledger.submit) cùng commit hoặc cùng huỷ.
+ * (ctx.data.module) và chứng từ giữ hàng nộp sổ (ctx.port(LEDGER).submit) cùng commit hoặc cùng huỷ.
  *
  *   Nháp (= báo giá có hạn, in được) ──Gửi──► kiểm hạn mức + nợ quá hạn ──vướng──► Chờ duyệt ──Duyệt (KTT / chủ, không tự duyệt)──┐
  *                                                    └──không vướng──► Đã gửi (open) ◄───────────────────────────────────────────┘
@@ -41,6 +41,7 @@ import { channelInfo, checkPromoChannel } from './service.js';
 import { checkWholesale, savedSaleType, wholesaleReason } from './service.js';
 import { WHOLESALE_REASON, orderTypeOf, saleTypeField, saleTypeOf, type OrderType } from './domain/ban-buon.js';
 import { activeMethods, branchExists, catalogFor, deleteDoc, getDoc, partnerByCode, saleByNo, serviceSkus, taxRates, type Tx } from './store.js';
+import { LEDGER } from '@ketoan/ledger-port';
 
 export const HOLD_WAREHOUSES = 'bizcity.phieu_ban.hold_warehouses';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-032: khoá cấu hình giao hàng (chọn ở BH17) (đóng góp)
@@ -131,7 +132,7 @@ async function submitHolds(ctx: ActionContext, docs: readonly HoldDoc[]) {
   const out: { docKey: string; docNo: string; status: string }[] = [];
   for (const d of docs) {
     if (!d.lines.length) continue;
-    const r = await ctx.ledger.submit(d);
+    const r = await ctx.port(LEDGER).submit(d);
     out.push({ docKey: d.docKey, docNo: d.docNo, status: r.status });
   }
   if (out.length) ctx.meta('holdDocs', out);

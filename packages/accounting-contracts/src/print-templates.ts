@@ -36,7 +36,7 @@ export const printSettingInputSchema = z.object({
   scopeRef: z.string().trim().max(64).default(''),
   isEnabled: z.boolean().default(true),
   isDefault: z.boolean().default(false),
-  overrides: printOverridesSchema.default({}),
+  overrides: printOverridesSchema.prefault({}),
 });
 export type PrintSettingInput = z.infer<typeof printSettingInputSchema>;
 

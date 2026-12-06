@@ -1,7 +1,7 @@
 <!-- [2026-12-06 10:00 PM Nguyễn Văn Thủy] VD — mọi chứng từ có vòng đời + liên kết cha – con, nền cho phân quyền theo vòng đời (đóng góp) -->
 # 41. Vòng đời chứng từ và quyền theo vòng đời
 
-> Nền: [26 — Sổ chứng từ chung](26-so-chung-tu-quy-chuan.md). Migration **0211**, **0212** (06/12/2026).
+> Nền: [26 — Sổ chứng từ chung](26-so-chung-tu-quy-chuan.md). Migration **0212**, **0213** (06/12/2026; trước đánh số 0211 / 0212, đổi vì trùng số với 0211_supplier_items_rls).
 > Mục tiêu: **mọi chứng từ** (mua, bán, kho, thu, chi, chuyển tiền, phiếu kế toán, tài sản) có một dòng ở `business_documents`, cùng một vòng đời, nối cha – con bằng `document_links` → kiểm soát luồng một chỗ và phân quyền theo vòng đời.
 
 ## 1. Vòng đời chuẩn
@@ -37,7 +37,7 @@ Quyền = **loại chứng từ** (`doc_type`, hoặc cả nhóm `finance.*`) ×
 
 Bước này mới chốt **bảng trạng thái + hành động**; gắn vào màn Phân quyền làm ở bước sau của lộ trình.
 
-## 3. Loại chứng từ đưa vào sổ ở 0211 / 0212
+## 3. Loại chứng từ đưa vào sổ ở 0212 / 0213
 
 | Nguồn | `doc_ref` | `doc_type` | Vòng đời |
 |---|---|---|---|
