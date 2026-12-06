@@ -34,8 +34,8 @@ interface DocRow { docKey: string; docNo: string; docType: string; docDate: stri
 const num = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 4 });
 const viDate = (d: string | null) => (d ? d.split('-').reverse().join('/') : '');
 const HOW: Record<string, string> = { line: 'theo số lô trên phiếu', fifo: 'tự động: hạn sớm trước', return: 'trả về lô đã bán', transfer: 'theo lô bên xuất', shortage: 'thiếu tồn lô', nolot: 'không số lô' };
-const KIND: Record<string, string> = { purchase: 'Nhập mua', purchase_return: 'Trả NCC', sale: 'Bán', sale_return: 'Khách trả', transfer_out: 'Xuất chuyển', transfer_in: 'Nhận chuyển', adjust_in: 'Nhập điều chỉnh', adjust_out: 'Xuất điều chỉnh' };
-const DOC_TYPE: Record<string, string> = { purchase: 'Phiếu nhập mua', purchase_return: 'Trả hàng NCC', sale: 'Phiếu bán', sale_return: 'Khách trả hàng', transfer: 'Chuyển kho', stock_adjustment: 'Điều chỉnh kho' };
+const KIND: Record<string, string> = { purchase: 'Nhập mua', purchase_return: 'Trả lại hàng mua', sale: 'Bán', sale_return: 'Khách trả', transfer_out: 'Xuất chuyển', transfer_in: 'Nhận chuyển', adjust_in: 'Nhập điều chỉnh', adjust_out: 'Xuất điều chỉnh' };
+const DOC_TYPE: Record<string, string> = { purchase: 'Phiếu nhập mua', purchase_return: 'Trả lại hàng mua', sale: 'Phiếu bán', sale_return: 'Khách trả hàng', transfer: 'Chuyển kho', stock_adjustment: 'Điều chỉnh kho' };
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const monthStart = () => { const d = new Date(); return ymd(new Date(d.getFullYear(), d.getMonth(), 1)); };
 const place = (branch: string, wh: string) => `${branch}${wh ? ` · ${wh}` : ''}`;
@@ -223,8 +223,8 @@ function LoTheoPhieu({ initial }: { initial?: { docKey: string; docNo: string } 
             onRowClick={(r) => setPicked(r.docKey)}
             emptyText="Không có phiếu nào. Đổi ngày hoặc bỏ bớt điều kiện lọc."
             columns={[
-              { key: 'docDate', header: 'Ngày', title: 'Ngày chứng từ', render: (r) => viDate(r.docDate) },
-              { key: 'docNo', header: 'Số phiếu', title: 'Số phiếu', type: 'code' },
+              { key: 'docDate', header: 'Ngày chứng từ', title: 'Ngày chứng từ', render: (r) => viDate(r.docDate) },
+              { key: 'docNo', header: 'Số chứng từ', title: 'Số chứng từ', type: 'code' },
               { key: 'docType', header: 'Loại', title: 'Loại phiếu', value: (r) => DOC_TYPE[r.docType] ?? r.docType },
               { key: 'places', header: 'Chi nhánh · kho', title: 'Nơi hàng của phiếu vào / ra lô', type: 'code', value: (r) => r.places.join(', ') },
               { key: 'lines', header: 'Dòng', title: 'Số dòng hàng có theo dõi lô', type: 'number' },

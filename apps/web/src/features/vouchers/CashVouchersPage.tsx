@@ -123,7 +123,7 @@ export function CashVouchersPage({ type, pair }: { type: CashType; pair?: CashTy
   };
   const bankOf = (acc: string) => banks.find((b) => b.accountCode === acc && b.isActive)?.code ?? '';
   const columns: Column<Row>[] = type === 'manual' ? [
-                                { key: 'docNo', header: 'Số phiếu', type: 'code' },
+                                { key: 'docNo', header: 'Số chứng từ', type: 'code' },
                 { key: 'description', header: 'Diễn giải' },
                 { key: 'total', header: 'Tổng tiền', type: 'money', sum: true, showZero: true },
                 { key: 'branchCode', header: 'Chi nhánh', type: 'code' },
@@ -171,10 +171,10 @@ export function CashVouchersPage({ type, pair }: { type: CashType; pair?: CashTy
   const title = pair ? (isBank ? 'Thu, chi tiền gửi' : 'Thu, chi tiền') : meta.title;
   const moi = (t: CashType, theoHoaDon = false) => () => setForm({ seq: Date.now(), type: t, theoHoaDon });
   const addButtons: ToolButton[] = pair ? [
-    { key: 'thu', label: isBank ? 'Giấy báo có' : 'Thu tiền', icon: <Plus size={15} />, onClick: moi(type),
-      menu: [{ key: 'thu-phieu', label: isBank ? 'Giấy báo có' : 'Phiếu thu', onClick: moi(type) }, { key: 'thu-hd', label: 'Thu tiền theo hóa đơn', onClick: moi(type, true) }] },
-    { key: 'chi', label: isBank ? 'Giấy báo nợ' : 'Chi tiền', icon: <Plus size={15} />, onClick: moi(pair),
-      menu: [{ key: 'chi-phieu', label: isBank ? 'Ủy nhiệm chi' : 'Phiếu chi', onClick: moi(pair) }, { key: 'chi-hd', label: 'Trả tiền theo hóa đơn', onClick: moi(pair, true) }] },
+    { key: 'thu', label: 'Thu tiền', icon: <Plus size={15} />, onClick: moi(type),
+      menu: [{ key: 'thu-phieu', label: isBank ? 'Thu tiền gửi' : 'Phiếu thu', onClick: moi(type) }, { key: 'thu-hd', label: 'Thu tiền theo hoá đơn', onClick: moi(type, true) }] },
+    { key: 'chi', label: 'Chi tiền', icon: <Plus size={15} />, onClick: moi(pair),
+      menu: [{ key: 'chi-phieu', label: isBank ? 'Uỷ nhiệm chi' : 'Phiếu chi', onClick: moi(pair) }, { key: 'chi-hd', label: 'Trả tiền theo hoá đơn', onClick: moi(pair, true) }] },
   ] : tt.them ? [{ key: 'add', label: 'Thêm', icon: <Plus size={15} className="text-ok" />, onClick: () => setForm({ seq: Date.now() }) }] : [];
 
   return (

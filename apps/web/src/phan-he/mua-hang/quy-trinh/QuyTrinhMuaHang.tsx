@@ -82,7 +82,7 @@ const STAGES: Stage[] = [
       auto: ['Chọn NCC là tự lấy hợp đồng đang hiệu lực: giá, chiết khấu, kỳ hạn theo hợp đồng', 'Giá lệch hợp đồng: báo ngay, lệch nhiều cần cấp trên duyệt', 'Báo trước nếu vượt hạn mức công nợ'] },
     config: [],
     side: [
-      { label: 'Ứng trước NCC', icon: 'HandCoins', color: '#9b51e0', path: L('prepayment'), newPath: N('prepayment'), kinds: ['prepayment'], printText: ['Phiếu chi', 'Ủy nhiệm chi'], hint: 'Đặt cọc, trả trước — tự đối trừ khi hàng về' },
+      { label: 'Ứng trước NCC', icon: 'HandCoins', color: '#9b51e0', path: L('prepayment'), newPath: N('prepayment'), kinds: ['prepayment'], printText: ['Phiếu chi', 'Uỷ nhiệm chi'], hint: 'Đặt cọc, trả trước — tự đối trừ khi hàng về' },
     ],
   },
   {
@@ -109,7 +109,7 @@ const STAGES: Stage[] = [
     ],
   },
   {
-    node: { label: '7. Thanh toán', icon: 'Banknote', color: '#f2994a', path: L('payment'), newPath: N('payment'), kinds: ['payment'], printText: ['Phiếu chi 02-TT', 'Ủy nhiệm chi (chuyển khoản)'],
+    node: { label: '7. Thanh toán', icon: 'Banknote', color: '#f2994a', path: L('payment'), newPath: N('payment'), kinds: ['payment'], printText: ['Phiếu chi 02-TT', 'Uỷ nhiệm chi (chuyển khoản)'],
       auto: ['Chỉ trả khoản đã khớp hợp đồng, hoá đơn, đơn đặt', 'Trả đúng hạn được chiết khấu thanh toán', 'Tiền ứng trước được trừ vào nợ'] },
     config: [],
     side: [],

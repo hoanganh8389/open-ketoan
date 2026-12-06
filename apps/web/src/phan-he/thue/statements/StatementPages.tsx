@@ -81,12 +81,12 @@ export function BangKe({ rows, groups, kind }: { rows: BkRow[]; groups: string[]
     <div className="table-wrap" style={{ maxHeight: 'calc(100vh - 330px)', overflow: 'auto' }}>
       <table className="grid vat-bk">
         <thead>
-          <tr><th rowSpan={2} style={{ width: 50 }}>STT</th><th colSpan={2}>{kind === 'ban' ? 'Hóa đơn, chứng từ bán ra' : 'Hóa đơn, chứng từ, biên lai nộp thuế'}</th>
+          <tr><th rowSpan={2} style={{ width: 50 }}>STT</th><th colSpan={2}>{kind === 'ban' ? 'Hoá đơn, chứng từ bán ra' : 'Hoá đơn, chứng từ, biên lai nộp thuế'}</th>
             <th rowSpan={2}>{kind === 'ban' ? 'Tên người mua' : 'Tên người bán'}</th><th rowSpan={2} style={{ width: 130 }}>{kind === 'ban' ? 'Mã số thuế người mua' : 'MST người bán'}</th>
             <th rowSpan={2} className="num" style={{ width: 150 }}>{kind === 'ban' ? 'Doanh thu chưa có thuế GTGT' : 'Giá trị HHDV mua vào chưa có thuế'}</th>
             <th rowSpan={2} className="num" style={{ width: 130 }}>Thuế GTGT</th>
             <th rowSpan={2} style={{ width: 90 }} title="Chi nhánh / kho lập hoá đơn: xem quản trị theo nhiều chi nhánh (không có trên bảng kê nộp cơ quan thuế)">Chi nhánh</th></tr>
-          <tr><th style={{ width: 100 }}>Số hóa đơn</th><th style={{ width: 110 }}>Ngày, tháng, năm lập hóa đơn</th></tr>
+          <tr><th style={{ width: 100 }}>Số hoá đơn</th><th style={{ width: 110 }}>Ngày, tháng, năm lập hoá đơn</th></tr>
         </thead>
         <tbody>
           {groups.map((g, gi) => {

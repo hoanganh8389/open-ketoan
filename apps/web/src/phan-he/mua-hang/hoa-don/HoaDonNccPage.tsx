@@ -144,7 +144,7 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
     { key: 'no', header: 'Số HĐ', type: 'code', width: 100, value: (r) => invoiceNoShown(r.no), render: (r) => <button type="button" className="hd-so-link" title="Xem chi tiết hoá đơn" onClick={() => setChiTiet(r.id!)}>{invoiceNoShown(r.no)}</button> },
     ...(embedded ? [] : [
       { key: 'partnerName', header: 'Nhà cung cấp', width: 280, value: (r: InvoiceRow) => r.sellerName || r.partnerCode },
-      { key: 'partner', header: 'Mã NCC', type: 'code', width: 120, hidden: true, value: (r: InvoiceRow) => r.partnerCode, render: (r: InvoiceRow) => <span className="row" style={{ gap: 4, alignItems: 'center' }}>{r.partnerCode}<NccInfo code={r.partnerCode} showName={false} /></span> },
+      { key: 'partner', header: 'Mã nhà cung cấp', type: 'code', width: 120, hidden: true, value: (r: InvoiceRow) => r.partnerCode, render: (r: InvoiceRow) => <span className="row" style={{ gap: 4, alignItems: 'center' }}>{r.partnerCode}<NccInfo code={r.partnerCode} showName={false} /></span> },
     ] as Column<InvoiceRow>[]),
     { key: 'sellerTaxCode', header: 'Mã số thuế', type: 'code', width: 125 },
     { key: 'totalBeforeTax', header: 'Tiền hàng', type: 'money', width: 120, sum: true },
@@ -308,7 +308,7 @@ function BangNhanDien({ partnerCode, onClose }: { partnerCode: string; onClose: 
       {err && <div className="alert alert-bad">{err}</div>}
       {q.isLoading ? <Loading /> : (
         <table className="mh-mini">
-          <thead><tr>{!partnerCode && <th>NCC</th>}<th>Mã NCC</th><th>Tên NCC ghi</th><th>ĐVT NCC</th><th>→ Mã bên mình</th><th>Tên hàng</th><th>ĐVT</th><th className="num">Số lần gặp</th><th>Nguồn</th><th>Người dạy</th><th>Lần gặp gần nhất</th><th /></tr></thead>
+          <thead><tr>{!partnerCode && <th>NCC</th>}<th>Mã nhà cung cấp</th><th>Tên NCC ghi</th><th>ĐVT NCC</th><th>→ Mã bên mình</th><th>Tên hàng</th><th>ĐVT</th><th className="num">Số lần gặp</th><th>Nguồn</th><th>Người dạy</th><th>Lần gặp gần nhất</th><th /></tr></thead>
           <tbody>
             {(q.data ?? []).map((a) => (
               <tr key={a.id}>

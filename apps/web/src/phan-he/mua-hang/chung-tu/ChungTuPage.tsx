@@ -44,7 +44,7 @@ import { HopDongMuaPage, hopDongMoiPath } from '../hop-dong/HopDongPage';
 type HdPhieu = 'co' | 'thieu' | 'cho' | 'qua-han' | 'khong';
 const HD_PHIEU: Record<HdPhieu, string> = { co: 'Đã có HĐ', thieu: 'Thiếu HĐ', cho: 'Chờ HĐ', 'qua-han': 'Quá hạn HĐ', khong: 'Hàng không có HĐ' };
 const GROUPS: [string, string, PDoc['kind'][]][] = [
-  ['all', 'Tất cả', []], ['hop-dong', 'Hợp đồng', []], ['order', 'Đơn đặt hàng', ['order']], ['receipt', 'Nhập mua', ['receipt']], ['return', 'Trả / đổi hàng', ['return', 'exchange']],
+  ['all', 'Tất cả', []], ['hop-dong', 'Hợp đồng', []], ['order', 'Đơn đặt hàng', ['order']], ['receipt', 'Mua hàng nhập kho', ['receipt']], ['return', 'Trả / đổi hàng', ['return', 'exchange']],
   ['money', 'Ứng trước / trả tiền', ['prepayment', 'payment']], ['gift', 'Quà tặng', ['gift_in', 'gift_out']], ['adjust', 'Chi phí / thưởng', ['cost', 'rebate']],
 ];
 // [2026-11-15 Nguyễn Văn Thủy] cột mặc định theo loại phiếu — chỉ cột có nghĩa với loại đó; cột khác bật ở nút "Cột" (đóng góp)
@@ -297,11 +297,11 @@ export function ChungTuPage({ embedPartner, embedGroup, command, report, formsOn
   const LEDGER_LABEL: Record<string, string> = { none: 'Không ghi sổ', not_sent: 'Chưa vào sổ', pending: 'Chờ định khoản', posted: 'Đã ghi sổ', error: 'Lỗi định khoản', cancelled: 'Đã đảo' };
   const LEDGER_CLS: Record<string, string> = { not_sent: 'badge-gray', pending: 'badge-warn', posted: 'badge-ok', error: 'badge-bad', cancelled: 'badge-gray' };
   const columns: Column<StoredDoc>[] = [
-    { key: 'docDate', header: 'Ngày', width: 90, value: (r) => dmy(r.docDate) },
-    { key: 'docNo', header: 'Số phiếu', type: 'code', width: 110 },
+    { key: 'docDate', header: 'Ngày hạch toán', width: 104, value: (r) => dmy(r.docDate) },
+    { key: 'docNo', header: 'Số chứng từ', type: 'code', width: 110 },
     { key: 'kind', header: 'Loại', width: 130, value: (r) => KIND_LABEL[r.kind] },
-    { key: 'partner', header: 'Mã NCC', type: 'code', width: 120, value: (r) => r.partnerCode, render: (r) => <span className="row" style={{ gap: 4, alignItems: 'center' }}>{r.partnerCode}<NccInfo code={r.partnerCode} showName={false} /></span> },
-    { key: 'partnerFull', header: 'Tên NCC', width: 240, value: (r) => names.partnerName(r.partnerCode), render: (r) => <span title={names.partnerName(r.partnerCode)}>{names.partnerName(r.partnerCode)}</span> },
+    { key: 'partner', header: 'Mã nhà cung cấp', type: 'code', width: 120, value: (r) => r.partnerCode, render: (r) => <span className="row" style={{ gap: 4, alignItems: 'center' }}>{r.partnerCode}<NccInfo code={r.partnerCode} showName={false} /></span> },
+    { key: 'partnerFull', header: 'Tên nhà cung cấp', width: 240, value: (r) => names.partnerName(r.partnerCode), render: (r) => <span title={names.partnerName(r.partnerCode)}>{names.partnerName(r.partnerCode)}</span> },
     { key: 'partnerTax', header: 'MST NCC', type: 'code', width: 110, value: (r) => names.partner(r.partnerCode)?.taxCode ?? '' },
     { key: 'partnerPhone', header: 'SĐT NCC', type: 'code', width: 110, value: (r) => names.partner(r.partnerCode)?.phone ?? '' },
     { key: 'partnerAddress', header: 'Địa chỉ NCC', width: 260, value: (r) => names.partner(r.partnerCode)?.address ?? '', render: (r) => <span title={names.partner(r.partnerCode)?.address ?? ''}>{names.partner(r.partnerCode)?.address}</span> },
@@ -327,7 +327,7 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
     { key: 'disc', header: 'Chiết khấu (chưa thuế)', type: 'money', width: 120, sum: true, title: 'CK dòng + CK trên đơn = trước CK − sau CK', value: (r) => tienPhieu(r)?.disc ?? null },
     { key: 'beforeTax', header: 'Tiền hàng sau CK (chưa thuế)', type: 'money', width: 150, sum: true, title: 'Tiền hàng ghi sổ của phiếu (sau mọi chiết khấu, chưa thuế)', value: (r) => r.totals.beforeTax },
     { key: 'tax', header: 'Tiền thuế GTGT', type: 'money', width: 110, sum: true, value: (r) => r.totals.tax },
-    { key: 'total', header: 'Tổng thanh toán (gồm thuế)', type: 'money', width: 140, bold: true, sum: true, title: '= Tiền hàng sau CK + thuế — số phải trả NCC của phiếu (phiếu tiền: số tiền)', value: (r) => r.totals.total },
+    { key: 'total', header: 'Tổng tiền thanh toán', type: 'money', width: 140, bold: true, sum: true, title: '= Tiền hàng sau CK + thuế — số phải trả NCC của phiếu (phiếu tiền: số tiền)', value: (r) => r.totals.total },
     { key: 'due', header: 'Hạn TT', width: 90, value: (r) => dmy(r.dueDate) },
     { key: 'debtAmt', header: 'Công nợ phát sinh', type: 'money', width: 120, sum: true, title: 'Số ghi vào công nợ NCC (TK 331) khi duyệt: phải trả NCC, hoặc NCC nợ lại mình (ứng trước, trả hàng, thưởng)', value: (r) => congNo(r, asOf)?.amount ?? null },
     { key: 'debtPaid', header: 'Đã trả / đã đối trừ', type: 'money', width: 120, sum: true, title: 'Phiếu trả tiền, ứng trước, trả hàng… đã đối trừ vào phiếu này', value: (r) => congNo(r, asOf)?.paid ?? null },

@@ -58,8 +58,8 @@ export function SalesInvoicesPage({ direction = 'output' }: { direction?: 'outpu
     ]),
   ]);
   const columns: Column<GridRow>[] = [
-    { key: 'invoiceNo', header: 'Số hóa đơn', type: 'code', width: 110, render: (r) => (r.kind === 'data' ? <a onClick={() => r.sourceDocumentId && setDocId(r.sourceDocumentId)}>{r.invoiceNo}</a> : r.kind === 'subtotal' ? r.label : '') },
-    { key: 'invoiceDate', header: 'Ngày hóa đơn', type: 'date', width: 100 },
+    { key: 'invoiceNo', header: 'Số hoá đơn', type: 'code', width: 110, render: (r) => (r.kind === 'data' ? <a onClick={() => r.sourceDocumentId && setDocId(r.sourceDocumentId)}>{r.invoiceNo}</a> : r.kind === 'subtotal' ? r.label : '') },
+    { key: 'invoiceDate', header: 'Ngày hoá đơn', type: 'date', width: 100 },
     { key: 'buyerName', header: input ? 'Tên người bán' : 'Tên người mua', width: 230 },
     { key: 'buyerTaxCode', header: input ? 'Mã số thuế người bán' : 'Mã số thuế người mua', type: 'code', width: 130 },
     { key: 'itemName', header: 'Mặt hàng', width: 220, value: (r) => (r.kind === 'data' ? (r.itemCount && r.itemCount > 1 ? `${r.itemName} và ${r.itemCount - 1} mặt hàng khác` : r.itemName ?? '') : '') },
@@ -82,7 +82,7 @@ export function SalesInvoicesPage({ direction = 'output' }: { direction?: 'outpu
 
   return (
     <>
-      <PageHeader title={input ? 'Bảng kê hóa đơn, chứng từ hàng hóa, dịch vụ mua vào' : 'Bảng kê hóa đơn, chứng từ hàng hóa, dịch vụ bán ra'} code={input ? 'ACC64' : 'ACC65'}
+      <PageHeader title={input ? 'Bảng kê hoá đơn, chứng từ hàng hóa, dịch vụ mua vào' : 'Bảng kê hoá đơn, chứng từ hàng hóa, dịch vụ bán ra'} code={input ? 'ACC64' : 'ACC65'}
         helpKey={input ? 'bang-ke-mua-vao' : 'bang-ke-ban-ra'} />
       <FilterLayout
         boThamSo={{ value: f, onApply: setF }}
@@ -91,7 +91,7 @@ export function SalesInvoicesPage({ direction = 'output' }: { direction?: 'outpu
         filters={
           <>
             <DateRange from={f.from} to={f.to} onChange={(from, to) => setF((x) => ({ ...x, from, to }))} />
-            <label className="checkbox"><input type="checkbox" checked={f.merge} onChange={(e) => setF((x) => ({ ...x, merge: e.target.checked }))} /> Cộng gộp theo từng hóa đơn</label>
+            <label className="checkbox"><input type="checkbox" checked={f.merge} onChange={(e) => setF((x) => ({ ...x, merge: e.target.checked }))} /> Cộng gộp theo từng hoá đơn</label>
             <label className="checkbox"><input type="checkbox" checked={f.unitQty} onChange={(e) => setF((x) => ({ ...x, unitQty: e.target.checked }))} /> Lấy số liệu ĐVT, số lượng, đơn giá lên báo cáo</label>
             {multi && <BranchSelect value={f.branchCodes} onChange={(branchCodes) => setF((x) => ({ ...x, branchCodes }))} />}
             {multi && <label className="checkbox" title="Mỗi chi nhánh một khối, có cộng nhóm riêng"><input type="checkbox" checked={f.split} onChange={(e) => setF((x) => ({ ...x, split: e.target.checked }))} /> Tách theo chi nhánh</label>}
@@ -104,10 +104,10 @@ export function SalesInvoicesPage({ direction = 'output' }: { direction?: 'outpu
             <i>{ky}</i>
           </div>
           <ErrorBox error={q.error ? errorText(q.error) : null} />
-          {q.isLoading ? <Loading /> : !d || d.groups.length === 0 ? <Empty text="Không có hóa đơn trong kỳ này" /> : (
+          {q.isLoading ? <Loading /> : !d || d.groups.length === 0 ? <Empty text="Không có hoá đơn trong kỳ này" /> : (
             <DataGrid storageKey={input ? 'acc64-v3' : 'acc65-v3'} rows={rows} rowKey={(r) => r.key} rowKind={(r) => r.kind}
               groupLabel={(r) => r.label} columns={columns} footerLabel="Tổng cộng"
-              exportName={input ? 'bang-ke-mua-vao' : 'bang-ke-ban-ra'} exportTitle={`${input ? 'Bảng kê hóa đơn, chứng từ HHDV mua vào' : 'Bảng kê hóa đơn, chứng từ HHDV bán ra'} — ${ky}`} />
+              exportName={input ? 'bang-ke-mua-vao' : 'bang-ke-ban-ra'} exportTitle={`${input ? 'Bảng kê hoá đơn, chứng từ HHDV mua vào' : 'Bảng kê hoá đơn, chứng từ HHDV bán ra'} — ${ky}`} />
           )}
         </div>
       </FilterLayout>

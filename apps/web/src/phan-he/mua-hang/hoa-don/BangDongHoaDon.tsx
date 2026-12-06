@@ -86,7 +86,7 @@ export function BangDongHoaDon({ lines, onChange, readOnly, editNcc, partnerCode
       <table className="mh-mini" style={{ minWidth: 1100 }}>
         <thead>
           <tr>
-            <th>#</th><th>Mã NCC</th><th>Tên hàng (NCC ghi)</th><th>ĐVT NCC</th><th className="num">SL</th><th className="num">Đơn giá chưa thuế</th><th className="num">CK</th><th className="num">Thành tiền</th><th className="num">Thuế</th>
+            <th>#</th><th>Mã nhà cung cấp</th><th>Tên hàng (NCC ghi)</th><th>ĐVT NCC</th><th className="num">SL</th><th className="num">Đơn giá chưa thuế</th><th className="num">CK</th><th className="num">Thành tiền</th><th className="num">Thuế</th>
             <th style={{ minWidth: 300 }}>Mã hàng bên mình</th><th>ĐVT bên mình</th><th>Nhận diện</th>
           </tr>
         </thead>

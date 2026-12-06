@@ -70,7 +70,7 @@ type DongHd = NonNullable<Awaited<ReturnType<typeof invoiceApi.get>>>['invoice']
 // [2026-12-04 05:00 PM Nguyễn Văn Thủy] MH22 — dòng hàng của hoá đơn: bảng dùng chung (cuộn ngang ngay đáy khung, nút Cột ẩn / hiện) (đóng góp)
 const COT_DONG: Column<DongHd>[] = [
   { key: 'lineNo', header: '#', type: 'number', width: 44 },
-  { key: 'nccSku', header: 'Mã NCC', type: 'code', width: 100, hidden: true },
+  { key: 'nccSku', header: 'Mã nhà cung cấp', type: 'code', width: 100, hidden: true },
   { key: 'nccName', header: 'Tên hàng', width: 300, render: (l) => <>{l.nccName}{l.isGift && <span className="badge badge-info" style={{ marginLeft: 4 }}>Tặng</span>}</> },
   { key: 'nccUnit', header: 'ĐVT', width: 70 },
   { key: 'qty', header: 'Số lượng', type: 'qty', width: 90 },

@@ -103,7 +103,7 @@ export function HangChuaGhep({ onClose, chiMa }: { onClose: () => void; chiMa?: 
 
   const cols: Column<HangNcc>[] = [
     { key: 'partnerName', header: 'NCC', width: 140, hidden: true },
-    { key: 'nccSku', header: 'Mã NCC', type: 'code', width: 90 },
+    { key: 'nccSku', header: 'Mã nhà cung cấp', type: 'code', width: 90 },
     { key: 'nccName', header: 'Tên hàng NCC', width: 260, render: (r) => <>{r.nccName}<div className="muted" style={{ fontSize: 11 }}>{r.partnerName}</div></> },
     { key: 'nccUnit', header: 'ĐVT NCC', width: 60 },
     { key: 'ton', header: 'Tồn', type: 'qty', width: 60, title: 'Số lượng còn trong kho dưới mã tạm (ĐVT NCC)' },

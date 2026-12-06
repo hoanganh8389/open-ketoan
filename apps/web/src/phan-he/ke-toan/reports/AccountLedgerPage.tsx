@@ -45,7 +45,7 @@ const DOC_TYPES: DocType[] = DOC_TYPE_LIST;
 /** Loại CT của sổ quỹ / tiền gửi. */
 const CASH_DOC_TYPES: [string, string][] = [
   ['', 'Tất cả'], ['purchase', 'Phiếu trả tiền NCC'], ['sale', 'Phiếu thu tiền khách hàng'], ['receipt', 'Phiếu thu'], ['payment', 'Phiếu chi'],
-  ['bank_receipt', 'Giấy báo có'], ['bank_payment', 'Giấy báo nợ'],
+  ['bank_receipt', 'Thu tiền gửi'], ['bank_payment', 'Uỷ nhiệm chi'],
 ];
 
 export function AccountLedgerPage({ preset }: { preset?: LedgerPreset }) {
@@ -236,7 +236,7 @@ function PartnerLedgerGrid({ d, storageKey, onOpen, exportRef }: { d: Data; stor
         { key: 'counterAccounts', header: 'Tài khoản đối ứng', type: 'code' },
         { key: 'branchCode', header: 'Chi nhánh', type: 'code' },
         { key: 'employee', header: 'Mã nhân viên', type: 'code' },
-        { key: 'invoiceNo', header: 'Số hóa đơn', type: 'code' },
+        { key: 'invoiceNo', header: 'Số hoá đơn', type: 'code' },
         { key: 'docType', header: 'Loại phiếu', value: (r) => label(r.docType) },
         { key: 'partnerCode', header: 'Mã khách hàng', type: 'code' },
         { key: 'partnerName', header: 'Tên khách hàng' },
@@ -306,7 +306,7 @@ function CashTable({ d, title, from, to, detail, onOpen, storageKey, exportRef }
           { key: 'branchCode', header: 'Chi nhánh', type: 'code', width: 90, hidden: !multi },
           { key: 'counterAccounts', header: 'TK đối ứng', type: 'code', width: 90, hidden: true },
           { key: 'partnerCode', header: 'Mã đối tượng', type: 'code', width: 110, hidden: true },
-          { key: 'invoiceNo', header: 'Số hóa đơn', type: 'code', width: 100, hidden: true },
+          { key: 'invoiceNo', header: 'Số hoá đơn', type: 'code', width: 100, hidden: true },
         ]}
       />
     </>

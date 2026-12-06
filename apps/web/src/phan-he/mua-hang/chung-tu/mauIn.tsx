@@ -7,7 +7,7 @@
  *   Trả hàng NCC            rptMuahoantra.rpt (A4), rptMuahoantra_8cm.rpt (giấy cuộn 80mm)
  *   Đổi hàng NCC            không có mẫu HTsoft: hàng trả đi / hàng nhận về, chênh lệch
  *   Xuất quà tặng           Phiếu xuất kho 02-VT (TT200)
- *   Ứng trước / trả tiền    Phiếu chi 02-TT Phieuchi.rpt (A5 ngang); chuyển khoản thêm Ủy nhiệm chi rptUNC001.rpt
+ *   Ứng trước / trả tiền    Phiếu chi 02-TT Phieuchi.rpt (A5 ngang); chuyển khoản thêm Uỷ nhiệm chi rptUNC001.rpt
  *   Chi phí mua hàng        Phiếu chi chung Phieuchichung.rpt; bảng phân bổ chi phí vào mã hàng
  *   Thưởng / CK cuối kỳ     Biên bản xác nhận chiết khấu / thưởng (không có mẫu HTsoft)
  * Số liệu in lấy từ máy chủ (purchaseApi.get: phiếu đã ghi + bảng tính, bút toán) — in đúng bản đã ghi, không phải bản đang sửa.
@@ -309,7 +309,7 @@ function phieuChi(p: PhieuIn, ctx: PrintCtx): CashData {
   };
 }
 
-/** Ủy nhiệm chi (mẫu chung UncForm, rptUNC001): tài khoản bên trả để trống ghi tay, bên nhận lấy từ hồ sơ NCC. */
+/** Uỷ nhiệm chi (mẫu chung UncForm, rptUNC001): tài khoản bên trả để trống ghi tay, bên nhận lấy từ hồ sơ NCC. */
 const unc = (p: PhieuIn, ctx: PrintCtx): UncData => ({
   no: p.doc.docNo, date: p.doc.docDate, amount: p.doc.amount ?? 0, description: lyDoChi(p),
   payer: { name: ctx.org.name }, payee: { name: p.ncc.name, accountNo: p.ncc.bankAccount, bankName: p.ncc.bankName, address: p.ncc.address },
@@ -388,7 +388,7 @@ const NHAP: T[] = [
   { id: 'pnk-sl', name: 'Phiếu nhập kho không giá (cho thủ kho)', paper: 'A4', source: 'rptPhieunhapkhoM3.rpt', render: (p, c) => <StockForm s={nhapKho(p, c, { noPrice: true })} ctx={c} /> },
 ];
 const CHI: T = { id: 'chi', name: 'Phiếu chi 02-TT', paper: 'A5L', source: 'Phieuchi.rpt', render: (p, c) => <CashForm c={phieuChi(p, c)} ctx={c} /> };
-const UNC: T = { id: 'unc', name: 'Ủy nhiệm chi', paper: 'A4', source: 'rptUNC001.rpt', render: (p, c) => <UncForm u={unc(p, c)} /> };
+const UNC: T = { id: 'unc', name: 'Uỷ nhiệm chi', paper: 'A4', source: 'rptUNC001.rpt', render: (p, c) => <UncForm u={unc(p, c)} /> };
 const PHAN_BO: T = { id: 'phan-bo', name: 'Bảng phân bổ vào mã hàng', paper: 'A4', render: (p, c) => <PhanBoSheet p={p} ctx={c} /> };
 
 export const MAU_IN: Record<PDoc['kind'], T[]> = {
@@ -410,7 +410,7 @@ export const MAU_IN: Record<PDoc['kind'], T[]> = {
   rebate: [{ id: 'bb-ck', name: 'Biên bản xác nhận chiết khấu / thưởng', paper: 'A4', render: (p, c) => <ChietKhauSheet p={p} ctx={c} /> }, PHAN_BO],
 };
 
-/** Mẫu in của một phiếu: ứng trước / trả tiền chuyển khoản thì Ủy nhiệm chi đứng đầu (mặc định), sau đó Phiếu chi. */
+/** Mẫu in của một phiếu: ứng trước / trả tiền chuyển khoản thì Uỷ nhiệm chi đứng đầu (mặc định), sau đó Phiếu chi. */
 export function mauInCua(d: Pick<PDoc, 'kind' | 'method'>): T[] {
   if ((d.kind === 'payment' || d.kind === 'prepayment') && d.method === 'bank') return [UNC, CHI];
   return MAU_IN[d.kind];

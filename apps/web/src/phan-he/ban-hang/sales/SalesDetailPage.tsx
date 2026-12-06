@@ -87,7 +87,7 @@ export function SalesDetailPage() {
                 onRowClick={(r) => setDocId(r.sourceDocumentId)}
                 note={`Cả kỳ: ${d.totals.lines.toLocaleString('vi-VN')} dòng`}
                 columns={[
-                  { key: 'docDate', header: 'Ngày', type: 'date' },
+                  { key: 'docDate', header: 'Ngày chứng từ', type: 'date' },
                   { key: 'docNo', header: 'Số chứng từ', type: 'code', render: (r) => <>{r.docNo}{r.isReturn && <span className="badge badge-warn" style={{ marginLeft: 6 }}>Trả lại</span>}</> },
                   { key: 'invoiceSerial', header: 'Ký hiệu', type: 'code' },
                   { key: 'invoiceNo', header: 'Số hoá đơn', type: 'code' },

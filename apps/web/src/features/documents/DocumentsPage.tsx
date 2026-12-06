@@ -155,7 +155,7 @@ export function DocumentsPage() {
   };
   const columns: Column<DocRow>[] = [
     pickCol,
-    { key: 'docDate', header: 'Ngày', type: 'date' },
+    { key: 'docDate', header: 'Ngày chứng từ', type: 'date' },
     { key: 'docNo', header: 'Số chứng từ', type: 'code', render: (r) => <>{r.docNo}{r.version > 1 ? <span className="muted"> (v{r.version})</span> : null}</> },
     { key: 'docType', header: 'Loại', value: typeLabel },
     { key: 'branchCode', header: 'Chi nhánh', type: 'code' },

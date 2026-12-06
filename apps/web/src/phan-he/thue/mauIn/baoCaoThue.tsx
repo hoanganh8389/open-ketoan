@@ -114,7 +114,7 @@ function bangKeTemplate(id: string, name: string, title: string, kind: 'ban' | '
           <Fields rows={[['Tên người nộp thuế', <b>{ctx.org.name}</b>], ['Mã số thuế', ctx.org.taxCode]]} />
           <div className="pd-right pd-note">Đơn vị tiền: Đồng Việt Nam</div>
           <table className="pd-table compact">
-            <thead><tr><th style={{ width: 34 }}>STT</th><th style={{ width: 80 }}>Số hóa đơn</th><th style={{ width: 76 }}>Ngày, tháng, năm lập hóa đơn</th><th>{kind === 'ban' ? 'Tên người mua' : 'Tên người bán'}</th><th style={{ width: 96 }}>{kind === 'ban' ? 'Mã số thuế người mua' : 'Mã số thuế người bán'}</th><th style={{ width: 110 }}>{kind === 'ban' ? 'Doanh thu chưa có thuế GTGT' : 'Giá trị HHDV mua vào chưa có thuế'}</th><th style={{ width: 96 }}>Thuế GTGT</th></tr></thead>
+            <thead><tr><th style={{ width: 34 }}>STT</th><th style={{ width: 80 }}>Số hoá đơn</th><th style={{ width: 76 }}>Ngày, tháng, năm lập hoá đơn</th><th>{kind === 'ban' ? 'Tên người mua' : 'Tên người bán'}</th><th style={{ width: 96 }}>{kind === 'ban' ? 'Mã số thuế người mua' : 'Mã số thuế người bán'}</th><th style={{ width: 110 }}>{kind === 'ban' ? 'Doanh thu chưa có thuế GTGT' : 'Giá trị HHDV mua vào chưa có thuế'}</th><th style={{ width: 96 }}>Thuế GTGT</th></tr></thead>
             <tbody>
               {groups.map((g, gi) => {
                 const list = rows.filter((r) => r.group === gi + 1);

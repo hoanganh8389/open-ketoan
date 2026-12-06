@@ -128,7 +128,7 @@ export function StockTransfersPage() {
               exportName={`chuyen-kho-${f.from}-${f.to}`}
               columns={[
                 { key: 'outDate', header: 'Ngày xuất', type: 'date' },
-                { key: 'docNo', header: 'Số phiếu', type: 'code' },
+                { key: 'docNo', header: 'Số chứng từ', type: 'code' },
                 { key: 'fromBranch', header: 'Từ chi nhánh', type: 'code' },
                 { key: 'toBranch', header: 'Đến chi nhánh', type: 'code' },
                 { key: 'sku', header: 'Mã hàng', type: 'code' },

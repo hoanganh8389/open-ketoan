@@ -68,7 +68,7 @@ export function LoHanPage() {
             {!rows.length && <tr><td colSpan={12} className="muted" style={{ textAlign: 'center', padding: 12 }}>Chưa có lô — nhập số lô, hạn dùng trên dòng phiếu nhập (bắt buộc với mặt hàng có chính sách "Theo dõi lô / hạn dùng")</td></tr>}
           </tbody></table></div>
         </div>
-        {warn && <div className="alert alert-warn" style={{ fontSize: 13 }}>Lô cận date / hết hạn: đẩy bán hoặc làm khuyến mại, trả nhà cung cấp (phiếu <b>Trả hàng NCC</b> ghi đúng số lô), hoặc huỷ hàng có biên bản. Lọc nhanh: tích <b>Chỉ lô cần xử lý</b>.</div>}
+        {warn && <div className="alert alert-warn" style={{ fontSize: 13 }}>Lô cận date / hết hạn: đẩy bán hoặc làm khuyến mại, trả nhà cung cấp (phiếu <b>Trả lại hàng mua</b> ghi đúng số lô), hoặc huỷ hàng có biên bản. Lọc nhanh: tích <b>Chỉ lô cần xử lý</b>.</div>}
       </>}
     </>
   );

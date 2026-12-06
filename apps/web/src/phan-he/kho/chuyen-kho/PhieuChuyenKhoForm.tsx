@@ -224,7 +224,7 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
         <fieldset className="fgroup ck-box ck-side" disabled={readOnly}>
           <legend>Phiếu</legend>
           <div className="ck-grid2">
-            <label>Số phiếu</label><input className="input mono" value={v.docNo} placeholder="(tự sinh)" onChange={(e) => set({ docNo: e.target.value.trim() })} />
+            <label>Số chứng từ</label><input className="input mono" value={v.docNo} placeholder="(tự sinh)" onChange={(e) => set({ docNo: e.target.value.trim() })} />
             <label title="Ngày xuất kho">Ngày</label><input className="input" type="date" value={v.docDate} onChange={(e) => set({ docDate: e.target.value })} />
             <label>Trạng thái</label><span className={isNew ? 'ck-new' : ''}>{isNew ? 'Mới' : statusText(value)}</span>
             {value.einvoice && <><label title="Phiếu xuất kho kiêm vận chuyển nội bộ điện tử đã phát hành">Phiếu điện tử</label><span className="mono">{value.einvoice.serial ? `${value.einvoice.serial} · ` : ''}{value.einvoice.no}</span></>}

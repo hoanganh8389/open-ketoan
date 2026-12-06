@@ -87,7 +87,7 @@ export function XemMauNcc({ doc: doc0, info: info0, parts, onClose, onExport }: 
             <tr key={i}><td style={{ fontWeight: 700, width: 130 }}>{a}</td><td style={{ background: a ? '#F3F4F6' : undefined, borderBottom: a ? '1px dotted #111' : 0 }}>{b}</td><td style={{ width: 20 }} /><td style={{ fontWeight: 700, width: 140 }}>{c}</td><td style={{ background: '#F3F4F6', borderBottom: c ? '1px dotted #111' : 0, fontWeight: c === 'Ngày Giao hàng' ? 700 : 400, width: 260 }}>{d}</td></tr>
           ))}
         </tbody></table>
-        <div style={{ fontFamily: '"Times New Roman", serif', fontStyle: 'italic', fontWeight: 700, borderBottom: '1px solid #111', paddingBottom: 4, marginBottom: 6 }}>Bộ phận mua hàng đề nghị Quý Nhà phân phối xuất hàng và hóa đơn khi giao hàng :</div>
+        <div style={{ fontFamily: '"Times New Roman", serif', fontStyle: 'italic', fontWeight: 700, borderBottom: '1px solid #111', paddingBottom: 4, marginBottom: 6 }}>Bộ phận mua hàng đề nghị Quý Nhà phân phối xuất hàng và hoá đơn khi giao hàng :</div>
         <table style={{ borderCollapse: 'collapse', minWidth: 1500 }}>
           <thead>
             <tr>{hd('STT', {}, { r: 2 })}{hd('Mã SP', {}, { r: 2 })}{hd('Mã vạch', {}, { r: 2 })}{hd('Tên sản phẩm', { minWidth: 280 }, { r: 2 })}{hd(<>Quy cách<br />ĐVT/thùng</>, {}, { r: 2 })}{hd('ĐVT', {}, { r: 2 })}{hd(<>Đơn giá chưa<br />VAT</>, {}, { r: 2 })}{hd('Số lượng', {}, { c: 2 })}
@@ -174,7 +174,7 @@ function veSheet(wb: Workbook, doc: PDoc, info: MauNccInfo, sheetName: string): 
   const O = Math.max(0, Math.max(kd.trai.length, kd.phai.length) - 4);
   if (O) ws.views = [{ showGridLines: false, state: 'frozen', ySplit: 11 + O }];
   ws.getRow(7 + O).height = 22;
-  merge(7 + O, 1, 7 + O, 17, 'Bộ phận mua hàng đề nghị Quý Nhà phân phối xuất hàng và hóa đơn khi giao hàng :', { font: font({ bold: true, italic: true }), alignment: { vertical: 'middle', horizontal: 'left' }, border: { bottom: side } });
+  merge(7 + O, 1, 7 + O, 17, 'Bộ phận mua hàng đề nghị Quý Nhà phân phối xuất hàng và hoá đơn khi giao hàng :', { font: font({ bold: true, italic: true }), alignment: { vertical: 'middle', horizontal: 'left' }, border: { bottom: side } });
   ws.getRow(8 + O).height = 44; ws.getRow(9 + O).height = 24;
   const H: [number, string, string?][] = [[1, 'STT'], [2, 'Mã SP'], [3, 'Mã vạch'], [4, 'Tên sản phẩm'], [5, 'Quy cách\nĐVT/thùng'], [6, 'ĐVT'], [7, 'Đơn giá chưa\nVAT'], [10, 'Số lượng\ncần nhập\ntháng này', '#FFC000'], [11, 'Tồn kho', '#FFF200'], [12, 'SL mua\nchưa nhập kho'], [13, 'Phân tích\nthông minh'], [14, '% chiết\nkhấu'], [15, 'Thành\ntiền CK'], [16, 'Thành tiền sau\nCK'], [17, 'Ghi chú']];
   for (const [c, text, bg] of H) merge(8 + O, c, 9 + O, c, text, bg ? { ...head, fill: fill(bg) } : head);
