@@ -111,7 +111,7 @@ Mục Node / git sai thì báo dev cách cài; agent không tự cài Node.
 
 ## Vật phẩm đi theo UIF từ lõi open-silk (canon R-STD-UIF-17…22) <!-- [2026-12-06 01:20 PM Johnny Chu - Chu Hoàng Anh] UIF-CANON — luật cho agent: nghiệp vụ viết thêm dùng Universal Item Framework; chuẩn bizcity-platform `BIZCITY-ITEM-LIFECYCLE-v1.md` §2c -->
 
-Chủ dự án chỉ đạo 2026-12-06: nghiệp vụ kế toán **viết thêm từ nay** dùng Universal Item Framework của lõi (mua, nhập, xuất, cấp phát, ghi tăng, khấu hao, thanh lý hàng / vật tư / công cụ / tài sản / dịch vụ). Khuôn: `templates/item-business-app` ở open-silk. Cổng: `node <open-silk>/tools/kiem-uif-ung-dung.mjs --app .`.
+Chủ dự án chỉ đạo 2026-12-06: nghiệp vụ kế toán **viết thêm từ nay** dùng Universal Item Framework của lõi (mua, nhập, xuất, cấp phát, ghi tăng, khấu hao, thanh lý hàng / vật tư / công cụ / tài sản / dịch vụ). Khuôn: `item-business-app` (thư mục mẫu của open-silk, chưa có trong repo này). Cổng: `node <open-silk>/tools/kiem-uif-ung-dung.mjs --app .`.
 
 1. **Khai, không dựng.** Loại vật phẩm mới khai trong `bizcity.item-lifecycle.json`; không bảng theo loại (`gold_items`, `tool_items`…), không enum trạng thái vòng đời riêng.
 2. **Một cửa ghi.** Mọi chuyển trạng thái / người giữ đi qua `recordItemSteps` (cổng lõi trước, bảng của app sau, cùng giao dịch). **Không** `UPDATE … SET status/state/holder` thẳng lên bảng vật phẩm trong mã mới.
