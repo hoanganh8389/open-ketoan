@@ -109,6 +109,18 @@ Mục Node / git sai thì báo dev cách cài; agent không tự cài Node.
 - `git push --no-verify` vẫn bỏ qua được hook, nên người duyệt đòi khối bằng chứng trong PR (R-REV-17). Agent **không** dùng `--no-verify`.
 - Chỉ muốn xem kết quả hook mà không đẩy: `node scripts/moi-truong-dev.mjs --truoc-khi-day`.
 
+## Vật phẩm đi theo UIF từ lõi open-silk (canon R-STD-UIF-17…22) <!-- [2026-12-06 01:20 PM Johnny Chu - Chu Hoàng Anh] UIF-CANON — luật cho agent: nghiệp vụ viết thêm dùng Universal Item Framework; chuẩn bizcity-platform `BIZCITY-ITEM-LIFECYCLE-v1.md` §2c -->
+
+Chủ dự án chỉ đạo 2026-12-06: nghiệp vụ kế toán **viết thêm từ nay** dùng Universal Item Framework của lõi (mua, nhập, xuất, cấp phát, ghi tăng, khấu hao, thanh lý hàng / vật tư / công cụ / tài sản / dịch vụ). Khuôn: `item-business-app` (thư mục mẫu của open-silk, chưa có trong repo này). Cổng: `node <open-silk>/tools/kiem-uif-ung-dung.mjs --app .`.
+
+1. **Khai, không dựng.** Loại vật phẩm mới khai trong `bizcity.item-lifecycle.json`; không bảng theo loại (`gold_items`, `tool_items`…), không enum trạng thái vòng đời riêng.
+2. **Một cửa ghi.** Mọi chuyển trạng thái / người giữ đi qua `recordItemSteps` (cổng lõi trước, bảng của app sau, cùng giao dịch). **Không** `UPDATE … SET status/state/holder` thẳng lên bảng vật phẩm trong mã mới.
+3. **Tiền ở sổ của open-ketoan, không ở lõi.** Hạch toán theo luật bốn câu ở trên, từ chứng từ nguồn; nhận sự kiện `<module>.item.stepped` (liên kết `doc_ref` + `item_id` + `type_version`), idempotent theo id sự kiện. Không đưa giá, giá vốn, tài khoản vào khai báo hay sự kiện bước.
+4. **Thuộc tính riêng là `fields`** của loại; không `ALTER` bảng mặt hàng cho trường đơn giản.
+5. **Cần năng lực / chuyển mới** → đề xuất lên chuẩn (bizcity-platform), không thêm cục bộ.
+6. **Cũ được nợ, mới không.** [`bizcity.uif-no.json`](bizcity.uif-no.json) ghi số vi phạm của mã có trước canon theo luật và tệp; số chỉ được **giảm**. Tệp / mã mới: 0 vi phạm. Khi chuyển một chỗ ghi sang `recordItemSteps`, chạy lại `kiem-uif-ung-dung --app . --ghi` để hạ số nợ.
+7. **Chưa nối vào CI / `selfcheck`** (phép kiểm chặn mới ⇒ PR chốt thiết kế riêng). Cổng cho thấy 3 mục chưa đạt ở app này: AC-1 (khai báo mới ở mức L0, chưa khai `raw_material`, chưa trỏ test), AC-5 (chưa test sáu đường vàng — UIF-KT-2), AC-6 (chưa khai `<module>.item.stepped`).
+
 ## Bước 0: giữ chỗ trước khi nhận việc (R-FLOW)
 
 <!-- [2026-11-03 09:55 PM Johnny Chu - Chu Hoàng Anh] FLOW — Bước 0: giữ chỗ vào main trước khi code; hai phiên đã làm trùng W6 đợt 3 và đợt 4 (chủ dự án chọn: giữ chỗ phải vào main trước) -->
