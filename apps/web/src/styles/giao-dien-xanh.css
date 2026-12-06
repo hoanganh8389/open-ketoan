@@ -235,6 +235,12 @@ html.gd-xanh .catalog-toolbar .btn-primary svg { color: #fff; }
 .sd-bc > a { padding: 7px 0; border-bottom: 1px dashed var(--line-soft); color: var(--ink-900); font-size: 13px; }
 .sd-bc > a:hover { color: var(--brand-700); text-decoration: none; }
 .sd-bc > a.sd-bc-all { border-bottom: 0; margin-top: 4px; color: var(--brand-700); font-weight: 600; }
+/* [2026-12-07 03:40 AM Nguyễn Văn Thủy] VD — cột phải: Báo cáo + Cần xử lý (việc dở, chỉ hiện khi có) (đóng góp) */
+.sd-phai { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.sd-cxl > a b { font-weight: 700; margin-right: 2px; }
+.sd-cxl > a.warn b { color: var(--warn); }
+.sd-cxl > a.info b { color: #1d5fa8; }
+.sd-cxl > a.ok b { color: var(--ok); }
 @media (max-width: 1100px) { .sd-layout { grid-template-columns: 1fr; } }
 /* [2026-11-21] bàn làm việc: cột phải = Báo cáo + Cần xử lý (việc thiếu / lệch theo bước), thẻ bước chỉ còn nhãn đếm */
 .blv-phai { display: flex; flex-direction: column; gap: 12px; position: sticky; top: 0; }

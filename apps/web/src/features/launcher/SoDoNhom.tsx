@@ -40,24 +40,24 @@ function DemChip({ types, data }: { types?: string[]; data?: DemViec }) {
   if (!list.length) return null;
   return <div className="sd-dem">{list.slice(0, 2).map((x) => <Link key={x.st} to={soChungTu(types, x.st)} className={`sd-dem-chip ${x.kind}`} title={`Mở danh sách ${x.n} chứng từ ${x.text}`}><b>{x.n}</b> {x.text}</Link>)}</div>;
 }
-/** Khung Cần xử lý đầu sơ đồ: mọi việc dở của các bước + kỳ chưa tính khấu hao. */
-function CanXuLy({ soDo, data, loading }: { soDo: SoDo; data?: DemViec; loading: boolean }) {
+/**
+ * Thẻ Cần xử lý ở cột phải, dưới Báo cáo (kế toán muốn sơ đồ gọn, ít chữ): mỗi việc dở một dòng, bấm mở danh sách đã lọc.
+ * Không có việc thì không hiện gì. [2026-12-07 03:40 AM Nguyễn Văn Thủy] VD — dời khung khỏi sơ đồ theo góp ý (đóng góp)
+ */
+export function CanXuLyCard({ soDo }: { soDo: SoDo }) {
+  const q = useDemViec(soDo);
   const nodes = soDo.rows.flat().filter((n) => n.dem?.length);
-  if (!nodes.length && !soDo.khauHao) return null;
-  const items = nodes.flatMap((n) => demCua(data, n.dem!).map((x) => ({ ...x, key: `${n.label}-${x.st}`, label: n.label, path: soChungTu(n.dem!, x.st) })));
-  const thieu = data?.depreciation?.missing ?? [];
-  const ky = data?.depreciation?.period.split('-').reverse().join('/');
+  const items = nodes.flatMap((n) => demCua(q.data, n.dem!).map((x) => ({ ...x, key: `${n.label}-${x.st}`, label: n.label, path: soChungTu(n.dem!, x.st) })));
+  const thieu = q.data?.depreciation?.missing ?? [];
+  const ky = q.data?.depreciation?.period.split('-').reverse().join('/');
+  if (!items.length && !thieu.length) return null;
   return (
-    <div className="sd-can-xu-ly">
-      <b><Icons.ListTodo size={15} /> Cần xử lý</b>
-      {loading ? <span className="muted">đang đếm…</span>
-        : !items.length && !thieu.length ? <span className="text-ok"><Icons.CheckCircle2 size={14} /> Không còn chứng từ dở{soDo.khauHao && ky ? `, kỳ ${ky} đã tính khấu hao, phân bổ` : ''}</span>
-          : <>
-            {items.map((x) => <Link key={x.key} to={x.path} className={`sd-dem-chip ${x.kind}`}><b>{x.n}</b> {x.label.toLowerCase()} {x.text}</Link>)}
-            {thieu.length > 0 && <Link to="/tai-san/khau-hao" className="sd-dem-chip warn" title={thieu.map((b) => `${b.branchCode} — ${b.branchName}: ${b.assets} tài sản`).join('\n')}>
-              <b>{thieu.length}</b> chi nhánh chưa tính khấu hao, phân bổ kỳ {ky}</Link>}
-          </>}
-    </div>
+    <aside className="card sd-bc sd-cxl">
+      <b>Cần xử lý</b>
+      {items.map((x) => <Link key={x.key} to={x.path} className={x.kind} title={`Mở danh sách ${x.n} chứng từ`}><b>{x.n}</b> {x.label.toLowerCase()} {x.text}</Link>)}
+      {thieu.length > 0 && <Link to="/tai-san/khau-hao" className="warn" title={thieu.map((c) => `${c.branchCode} — ${c.branchName}: ${c.assets} tài sản`).join('\n')}>
+        <b>{thieu.length}</b> chi nhánh chưa tính kỳ {ky}</Link>}
+    </aside>
   );
 }
 
@@ -174,7 +174,6 @@ export function SoDoNhom({ soDo, canOpen, extra, sections = [], them, dau }: { s
     <>
       <div className="card sd-card">
         {dau ?? <div className="sd-title">{soDo.title}</div>}
-        <CanXuLy soDo={soDo} data={demQ.data} loading={demQ.isLoading && demQ.fetchStatus !== 'idle'} />
         {soDo.nhom ? <NhomFlow nhom={soDo.nhom} sections={sections} canOpen={canOpen} them={them} /> : <div className={`sd-rows${two ? ' two' : ''}`} style={{ ['--sd-n' as string]: cols }}>
           {rows.map((r, i) => (
             <div key={i} className={`sd-row${i === 0 ? ' top' : ' bot'}`}>

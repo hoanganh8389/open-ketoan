@@ -1876,9 +1876,6 @@ table.dgrid-table thead th { padding-top: 4px; padding-bottom: 4px; }
 .sd-dem-chip.info { background: var(--info-bg); color: #1d5fa8; border-color: #c9ddf3; }
 .sd-dem-chip.ok { background: var(--ok-bg); color: var(--ok); border-color: #bfe3cd; }
 .sd-dem-chip:hover { filter: brightness(.96); text-decoration: none; }
-.sd-can-xu-ly { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 4px 0 12px; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 6px; background: var(--surface); font-size: 13px; }
-.sd-can-xu-ly > b { display: inline-flex; align-items: center; gap: 4px; margin-right: 4px; }
-.sd-can-xu-ly .text-ok { display: inline-flex; align-items: center; gap: 4px; }
 
 /* Một hàng: đường đứt chạy ngang qua giữa hình. Hai hàng: mỗi bước có đoạn đứt xuống / lên trục giữa. */
 .sd-line-h { position: absolute; top: 44px; height: 0; border-top: 2px dashed var(--brand-600); opacity: .6; }
