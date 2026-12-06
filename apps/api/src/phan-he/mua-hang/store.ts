@@ -106,6 +106,7 @@ export const docInputSchema = z.object({
   moneyAccount: z.string().trim().max(20).regex(/^11[12]/, 'Tài khoản tiền phải là 111* (tiền mặt) hoặc 112* (ngân hàng)').optional().or(z.literal('')),
   ckttAmount: z.number().finite().min(0).optional(),
   // [2026-12-07 Nguyễn Văn Thủy] VD bước 8 — phiếu nhập trả ngay (đóng góp)
+  discountMode: z.object({ mode: z.enum(['pct', 'amount']), value: z.number().min(0) }).optional(),
   payNow: z.object({ method: z.enum(['bank', 'cash']), moneyAccount: z.string().trim().max(20).regex(/^11[12]/, 'Tài khoản tiền phải là 111* hoặc 112*').optional().or(z.literal('')).transform((x) => x || undefined) }).optional(),
   taxCode: z.string().trim().max(16).optional(),
   costType: z.enum(['van_chuyen', 'boc_xep', 'luu_kho', 'bao_hiem', 'kiem_dinh', 'khac']).optional(),
@@ -134,7 +135,7 @@ export const docInputSchema = z.object({
 export type DocInput = z.infer<typeof docInputSchema>;
 
 /** Phần lưu ở cột data (jsonb). */
-const DATA_KEYS = ['priceIncludesVat', 'orderDiscount', 'term', 'cktt', 'lines', 'schedule', 'amount', 'method', 'moneyAccount', 'ckttAmount', 'taxCode', 'costType', 'costItem', 'basis', 'settle', 'reason', 'gift', 'rebate', 'allocation', 'override', 'note', 'checks', 'policyTrace', 'invoiceTotal', 'receivedDate', 'invoiceFix', 'budget', 'deliveryDate', 'deliveryWarehouse', 'warehouseCode', 'outsideOrder', 'purposeCode', 'skipPolicies', 'adjust', 'adjustments', 'contractCode', 'contractVersion', 'invoicePlan', 'workBranchCode', 'departmentCode', 'deliveryBranch', 'invoices', 'deliveryWarehouses', 'receiveBranches', 'payNow'] as const;
+const DATA_KEYS = ['priceIncludesVat', 'orderDiscount', 'term', 'cktt', 'lines', 'schedule', 'amount', 'method', 'moneyAccount', 'ckttAmount', 'taxCode', 'costType', 'costItem', 'basis', 'settle', 'reason', 'gift', 'rebate', 'allocation', 'override', 'note', 'checks', 'policyTrace', 'invoiceTotal', 'receivedDate', 'invoiceFix', 'budget', 'deliveryDate', 'deliveryWarehouse', 'warehouseCode', 'outsideOrder', 'purposeCode', 'skipPolicies', 'adjust', 'adjustments', 'contractCode', 'contractVersion', 'invoicePlan', 'workBranchCode', 'departmentCode', 'deliveryBranch', 'invoices', 'deliveryWarehouses', 'receiveBranches', 'payNow', 'discountMode'] as const;
 
 type Row = Awaited<ReturnType<typeof selectDocs>>[number];
 function selectDocs(trx: Db, tenantId: string) {
@@ -288,7 +289,7 @@ export function toDoc(r: Row): StoredDoc {
     invoice: r.invoice_no ? { no: r.invoice_no, serial: r.invoice_serial || undefined, date: String(r.invoice_date ?? r.doc_date).slice(0, 10), total: d.invoiceTotal } : undefined,
     orderDiscount: d.orderDiscount, term: d.term, cktt: d.cktt, lines: d.lines ?? [], schedule: d.schedule, amount: d.amount, method: d.method, moneyAccount: d.moneyAccount || undefined, ckttAmount: d.ckttAmount,
     taxCode: d.taxCode, costType: d.costType, costItem: d.costItem || undefined, basis: d.basis, refIds: (r.ref_ids ?? []).map(String), settle: d.settle, reason: d.reason, gift: d.gift, rebate: d.rebate, allocation: d.allocation,
-    override: d.override, adjust: d.adjust, adjustments: d.adjustments, note: d.note, checks: d.checks, policyTrace: d.policyTrace, receivedDate: d.receivedDate, invoiceFix: d.invoiceFix, budget: d.budget, deliveryDate: d.deliveryDate, deliveryWarehouse: d.deliveryWarehouse, deliveryBranch: d.deliveryBranch || undefined, deliveryWarehouses: d.deliveryWarehouses, receiveBranches: d.receiveBranches?.length ? d.receiveBranches : undefined, invoices: d.invoices, warehouseCode: d.warehouseCode, outsideOrder: d.outsideOrder, purposeCode: d.purposeCode || undefined, skipPolicies: d.skipPolicies, contractCode: d.contractCode || undefined, contractVersion: d.contractVersion, invoicePlan: d.invoicePlan, payNow: d.payNow, workBranchCode: d.workBranchCode || undefined, departmentCode: d.departmentCode || undefined,
+    override: d.override, adjust: d.adjust, adjustments: d.adjustments, note: d.note, checks: d.checks, policyTrace: d.policyTrace, receivedDate: d.receivedDate, invoiceFix: d.invoiceFix, budget: d.budget, deliveryDate: d.deliveryDate, deliveryWarehouse: d.deliveryWarehouse, deliveryBranch: d.deliveryBranch || undefined, deliveryWarehouses: d.deliveryWarehouses, receiveBranches: d.receiveBranches?.length ? d.receiveBranches : undefined, invoices: d.invoices, warehouseCode: d.warehouseCode, outsideOrder: d.outsideOrder, purposeCode: d.purposeCode || undefined, skipPolicies: d.skipPolicies, contractCode: d.contractCode || undefined, contractVersion: d.contractVersion, invoicePlan: d.invoicePlan, payNow: d.payNow, discountMode: d.discountMode, workBranchCode: d.workBranchCode || undefined, departmentCode: d.departmentCode || undefined,
     revision: r.revision, links: (r.links ?? []) as StoredDoc['links'],
     totals: { beforeTax: toNumber(r.total_before_tax), tax: toNumber(r.total_tax), total: toNumber(r.total) },
     dueDate: r.due_date ? String(r.due_date).slice(0, 10) : undefined,

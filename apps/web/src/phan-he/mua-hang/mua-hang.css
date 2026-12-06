@@ -569,3 +569,8 @@ tr.mh-me td { font-weight: 600; }
 .ct-thu-dau { position: absolute; top: 12px; right: 18px; z-index: 2; border: 0; background: none; color: var(--muted, #5b6b7b); cursor: pointer; padding: 2px; border-radius: 4px; }
 .ct-thu-dau:hover { background: var(--surface-2, #eef2f7); }
 .ct-ck input.input { max-width: 80px; }
+/* nút phụ dạng chữ xanh (như liên kết): nút chính tô màu, nút phụ chỉ là chữ — đỡ rối mắt */
+.btn.ct-link, .ct-link { border: 0 !important; background: none !important; box-shadow: none !important; color: var(--nav, #2457B3) !important; padding: 2px 6px; font-weight: 500; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; font-size: 13px; }
+.btn.ct-link:hover, .ct-link:hover { text-decoration: underline; }
+.btn.ct-link:disabled, .ct-link:disabled { color: var(--muted, #8a97a6) !important; text-decoration: none; }
+.ct-the-link { margin-left: auto; display: inline-flex; gap: 10px; align-items: center; }

@@ -129,6 +129,8 @@ export interface PDoc {
   /** [2026-12-07 Nguyễn Văn Thủy] VD bước 8 — phiếu nhập TRẢ NGAY: duyệt phiếu nhập thì tự lập + duyệt phiếu trả tiền con (Nợ 331 / Có 111·112),
    *  đối trừ đúng khoản nợ của phiếu nhập; trống = chưa thanh toán (docs/nghiep-vu/42) (đóng góp) */
   payNow?: { method: 'bank' | 'cash'; moneyAccount?: string };
+  /** [2026-12-07 Nguyễn Văn Thủy] VD — chiết khấu trên cả hoá đơn: theo % (mọi dòng mua cùng %) hoặc một số tiền rải theo giá trị dòng; không có = theo mặt hàng (đóng góp) */
+  discountMode?: { mode: 'pct' | 'amount'; value: number };
   /** Trả tiền / ứng trước / chênh lệch đổi hàng: tài khoản tiền cụ thể (vd ngân hàng khác 11210002); trống = tài khoản mặc định theo cài đặt. */
   moneyAccount?: string;
   /** Trả tiền: chiết khấu thanh toán được hưởng (Nợ 3312 / Có 515), đã kiểm đúng hạn. */
@@ -980,7 +982,15 @@ export function checkDoc(doc: PDoc, calc: DocCalc, c: CheckCtx): Check[] {
     if (dup) out.push({ level: 'error', code: 'invoice_dup', blocking: true, text: `Hoá đơn ${doc.invoice.no} của NCC này đã nhập ở phiếu ${dup.docNo}` });
     if (doc.invoice.total && Math.abs(doc.invoice.total - calc.payable) >= 1) out.push({ level: 'warn', code: 'invoice_total', text: `Tổng hoá đơn ${doc.invoice.total.toLocaleString('vi-VN')} lệch ${(doc.invoice.total - calc.payable).toLocaleString('vi-VN')} so với tổng tính ${calc.payable.toLocaleString('vi-VN')}` });
   } else if (doc.kind === 'receipt') {
-    out.push({ level: 'info', code: 'no_invoice', text: 'Chưa có hoá đơn: hàng về trước, bổ sung hoá đơn sau (thuế đầu vào chưa khấu trừ)' });
+    // [2026-12-07 Nguyễn Văn Thủy] VD — lời kiểm tra theo ô Hoá đơn đầu phiếu: nhận kèm / nhận sau / không có hoá đơn (đóng góp)
+    const mode = doc.invoicePlan?.mode ?? 'with_goods';
+    if (mode === 'none') {
+      const coThue = doc.lines.filter((l) => l.lineType === 'buy' && l.sku && (TAX_RATE[l.taxCode] ?? 0) > 0).map((l) => l.sku);
+      out.push(coThue.length
+        ? { level: 'warn', code: 'no_invoice_tax', text: `Không có hoá đơn nhưng ${coThue.length} dòng còn thuế suất (${coThue.slice(0, 3).join(', ')}${coThue.length > 3 ? '…' : ''}) — thuế này không được khấu trừ: đổi thuế suất về "Không kê khai" hoặc chọn Nhận kèm hoá đơn` }
+        : { level: 'info', code: 'no_invoice', text: 'Không có hoá đơn: dùng bảng kê / chứng từ thay thế, không kê khai thuế đầu vào' });
+    } else if (mode === 'later') out.push({ level: 'info', code: 'no_invoice', text: 'Nhận hoá đơn sau: thuế đầu vào chưa khấu trừ — khi hoá đơn về, ghi ở thẻ Hoá đơn của phiếu hoặc nhận ở MH22' });
+    else out.push({ level: 'warn', code: 'no_invoice', text: 'Nhận kèm hoá đơn nhưng chưa ghi số hoá đơn — ghi ở thẻ Hoá đơn (hoặc đổi ô Hoá đơn thành Nhận hoá đơn sau)' });
   }
   out.push(...taxPathChecks(doc, c));
   if (c.refOrder) {
