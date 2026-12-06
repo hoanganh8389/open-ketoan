@@ -18,7 +18,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@bizcity/contracts": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.5/bizcity-contracts-0.8.0-beta.5.tgz",
+    "@bizcity/contracts": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.6/bizcity-contracts-0.8.0-beta.6.tgz",
     "zod": "4.6.7"
   },
   "devDependencies": {
