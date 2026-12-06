@@ -39,7 +39,7 @@ Không làm: nhập khẩu, ngoại tệ, tỷ giá, Bỏ ghi.
 
 | GĐ | Việc | Ghi chú |
 |---|---|---|
-| 2 | Ô **Hoá đơn** 3 lựa chọn trên phiếu nhập: Nhận kèm (hiện số / ký hiệu / ngày) · Chờ hoá đơn · Chứng từ thay thế | Gộp ô "Ngày nhận hoá đơn" + kế hoạch hoá đơn của đơn vào một chỗ |
+| 2 ✅ | Form toàn trang; dải 3 lựa chọn dưới tiêu đề: **Mục đích · Thanh toán (Chưa thanh toán / Thanh toán ngay + Tiền mặt / Uỷ nhiệm chi) · Hoá đơn (Nhận kèm hoá đơn / Nhận hoá đơn sau + ngày nhận / Không có hoá đơn)**; thẻ con **Phiếu chi / Uỷ nhiệm chi** (số, ngày, số tiền, tài khoản, lý do chi, mở phiếu con); góc phải **Tổng tiền thanh toán** | Hoá đơn lưu ở `invoicePlan` + `receivedDate` (có sẵn), bỏ ô Ngày nhận hoá đơn ở lưới đầu phiếu |
 | 3 | **Chọn chứng từ** cho hoá đơn về sau, trả hàng, phân bổ chi phí: chọn phiếu gốc, tự điền; phiếu đã dùng hết tự rời danh sách chờ | Dùng hộp ChonChungTu có sẵn |
 | 4 | Rà gộp `supplier_items` / `supplier_products` / `supplier_item_aliases` | Kỹ thuật, không đổi màn |
 
