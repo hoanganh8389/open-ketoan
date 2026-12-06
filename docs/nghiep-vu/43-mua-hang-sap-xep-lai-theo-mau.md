@@ -53,7 +53,7 @@ Không ghi tên phần mềm mẫu ở giao diện. Không làm nhập khẩu, n
 | D ✅ | Nhận hoá đơn | **Xong 07/12, theo sổ chứng từ có phiên bản:** không thêm loại chứng từ; MH22 › **Nhận hoá đơn cho phiếu nhập đã có** (và lời nhắc trong hộp Lập chứng từ khi NCC có phiếu chờ hoá đơn) → chọn một / nhiều phiếu nhập → gắn hoá đơn; phiếu đã ghi sổ thì lập phiên bản điều chỉnh, ghi sổ lại (thuế vào đúng hoá đơn). Dùng lại API gắn hoá đơn của MH31 |
 | E ✅ | Trả lại / giảm giá: Giảm trừ công nợ / Thu tiền | **Xong 07/12.** Phiếu trả lại: dải đầu phiếu **Xử lý ○ Giảm trừ công nợ ○ Thu tiền** (+ hình thức, quỹ / tài khoản); Thu tiền → ghi sổ lập phiếu thu / báo có Nợ 111, 112 / Có 331 trừ đúng khoản hàng trả, nợ phiếu gốc giữ nguyên. Ô phiếu nhập gốc đã có; ☑ trong kho bỏ (phiếu trả lại luôn xuất kho) |
 | F ✅ | Menu theo việc | **Xong 07/12.** Hằng ngày: Hoá đơn đầu vào → Chứng từ mua hàng → **Nhận hoá đơn** (MH31, đổi tên từ Đối chiếu hoá đơn) → Công nợ |
-| G | Test 25 tình huống theo luồng mới (mục 4) + chạy thật trên giao diện | Thay bộ test cũ chạy API trực tiếp |
+| G ✅ (đợt 1) | Test theo luồng mới + chạy thật trên giao diện | **07/12:** `apps/api/test/mua-hang-luong-moi.test.ts` (hàng về trước — Nhận hoá đơn; TH21 cước 3 lối), `mua-dich-vu.test.ts` (dịch vụ điện / internet hoá đơn theo dòng, điều khoản TT, người nhận / lý do chi, trả lại Thu tiền). Bấm thử giao diện: `du_an_ke_toan/test-dv.mjs`, `test-mh22-dv.mjs`, `test-cd.mjs`, `test-e.mjs`. Các tình huống khác (CK, KM, hạn mức, thưởng) vẫn chạy ở `mua-hang.test.ts` / `mua-hang-25-tinh-huong.test.ts` — luồng của chúng không đổi |
 
 ## 4. Test 25 tình huống (motamuahang) theo luồng mới
 
