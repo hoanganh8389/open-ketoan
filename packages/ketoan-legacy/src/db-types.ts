@@ -1036,6 +1036,10 @@ export interface AccountingEventsTable {
   posted_version: ColumnType<number | null, number | null | undefined, number | null>;
   cancel_requested_at: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
   cancel_reason: string | null;
+  /** Người duyệt (ghi sổ) chứng từ lập trong phần mềm (0211). */
+  approved_by: Generated<string>;
+  /** Phiếu chuyển tiền: kế toán xác nhận đã nhận tiền (0211, thay bảng cash_transfer_confirmations). */
+  receipt_confirmation: ColumnType<unknown, string | null | undefined, string | null>;
 }
 
 
@@ -1187,17 +1191,6 @@ export interface TaxInfoPatchesTable {
 }
 
 
-export interface CashTransferConfirmationsTable {
-  id: Generated<string>;
-  tenant_id: string;
-  event_id: string;
-  amount: Numeric;
-  to_branch_code: string;
-  to_bank_code: Generated<string>;
-  note: Generated<string>;
-  confirmed_by: Generated<string>;
-  confirmed_at: TimestampDefault;
-}
 
 
 export interface TaxInvoiceLinesTable {
@@ -1343,10 +1336,15 @@ export interface AssetDepreciationsTable {
   asset_id: string;
   year: number;
   month: number;
-  amount: Numeric;
+  amount: ColumnType<string | null, number | string | null, number | string | null>;
   covers_from: ColumnType<number | null, number | null | undefined, number | null>;
   event_id: string | null;
   computed_at: TimestampDefault;
+  /** Số sửa tay của tháng (0212, thay bảng asset_depreciation_overrides); amount NULL = tháng chưa tính. */
+  override_amount: ColumnType<string | null, number | string | null | undefined, number | string | null>;
+  override_reason: Generated<string>;
+  override_by: Generated<string>;
+  override_at: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
 }
 
 
@@ -1370,6 +1368,8 @@ export interface AssetEventsTable {
   kind: string;
   event_date: DateOnly;
   doc_no: Generated<string>;
+  /** Phiếu chứa dòng ở sổ chứng từ chung tai-san.<loại>:<số phiếu> — trigger tự điền (0212). */
+  doc_ref: ColumnType<string | null, string | null | undefined, string | null>;
   payload: ColumnType<Record<string, unknown>, string | undefined, string>;
   note: Generated<string>;
   created_by: Generated<string>;
@@ -1377,16 +1377,6 @@ export interface AssetEventsTable {
 }
 
 
-export interface AssetDepreciationOverridesTable {
-  id: Generated<string>;
-  asset_id: string;
-  year: number;
-  month: number;
-  amount: Numeric;
-  reason: string;
-  updated_by: Generated<string>;
-  updated_at: TimestampDefault;
-}
 
 
 export interface VatReturnsTable {
@@ -1950,7 +1940,6 @@ export interface KetoanLegacyTables {
   price_list_branches: PriceListBranchesTable;
   product_prices: ProductPricesTable;
   tax_info_patches: TaxInfoPatchesTable;
-  cash_transfer_confirmations: CashTransferConfirmationsTable;
   tax_invoice_lines: TaxInvoiceLinesTable;
   sales_lines: SalesLinesTable;
   sales_payments: SalesPaymentsTable;
@@ -1961,7 +1950,6 @@ export interface KetoanLegacyTables {
   asset_depreciations: AssetDepreciationsTable;
   asset_allocations: AssetAllocationsTable;
   asset_events: AssetEventsTable;
-  asset_depreciation_overrides: AssetDepreciationOverridesTable;
   vat_returns: VatReturnsTable;
   cit_returns: CitReturnsTable;
   taxpayer_profiles: TaxpayerProfilesTable;

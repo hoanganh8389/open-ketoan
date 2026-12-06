@@ -37,6 +37,9 @@ const RENAMED: Readonly<Record<string, string>> = {
   '0163_bo_bang_van_hanh.sql': '0161_bo_bang_van_hanh.sql',
   '0164_so_chung_tu_duyet_lien_ket.sql': '0162_so_chung_tu_duyet_lien_ket.sql',
   '0165_hop_dong_mua_xuyen_suot.sql': '0163_hop_dong_mua_xuyen_suot.sql',
+  // [2026-12-06 11:50 PM Nguyễn Văn Thủy] VD — gộp main vào dev: trùng số 0211 với 0211_supplier_items_rls.sql (R-DB-3), đổi số hai tệp mới hơn (đóng góp)
+  '0212_quy_ke_toan_vao_so_chung_tu.sql': '0211_quy_ke_toan_vao_so_chung_tu.sql',
+  '0213_tai_san_vao_so_chung_tu.sql': '0212_tai_san_vao_so_chung_tu.sql',
 };
 
 // [2026-11-28 05:08 PM Johnny Chu - Chu Hoàng Anh] PHASE-001 S001-3 — migration LÕI (open-core packages/platform/db/migrations) mà dãy của open-ketoan đã có sẵn nội dung
