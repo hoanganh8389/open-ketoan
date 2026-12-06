@@ -430,7 +430,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
     setInvs([...invs, h]);
   };
   /** Hộp chọn chứng từ đang mở: đơn đặt / hoá đơn NCC / phiếu nhập gốc. */
-  const [chon, setChon] = useState<'don' | 'hoa-don' | 'phieu' | null>(null);
+  const [chon, setChon] = useState<'don' | 'hoa-don' | 'phieu' | 'phan-bo' | null>(null);
   /** Hoá đơn còn dòng chưa nhận diện mã: mở hộp hoá đơn để chọn mã ngay (dứt điểm — phần mềm học), ghi xong mới điền phiếu. */
   const [hdFix, setHdFix] = useState<{ id: string; count: number } | null>(null);
   const takeInvoice = async (id: string, after?: 'fixed') => {
@@ -504,6 +504,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
       return { l, con: Math.round((l.qty - tru) * 10000) / 10000 };
     }).filter((x) => x.con > 0);
   };
+  const phanBoDs = v.kind === 'cost' ? data.docs.filter((d) => d.kind === 'receipt' && d.status === 'approved') : partnerDocs.filter((d) => d.kind === 'receipt');
   const receipts = partnerDocs.filter((d) => d.kind === 'receipt' && (v.kind !== 'return' || (v.refIds ?? []).includes(d.id) || conTraDuoc(d).length > 0));
   /** Trả lại hàng: chọn phiếu nhập gốc → tự điền phần còn trả được (giá, thuế, kho, lô theo phiếu nhập). */
   const layTuPhieuNhap = (d: StoredDoc) => {
@@ -1330,6 +1331,17 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
             { key: 'state', header: 'Tình trạng', width: 150, value: (x) => STATE_LABEL[x.state][0], render: (x) => <span className={`badge ${STATE_LABEL[x.state][1]}`} title={x.issues.join('\n') || STATE_LABEL[x.state][2]}>{STATE_LABEL[x.state][0]}</span> },
             { key: 'receipts', header: 'Phiếu nhập đã gắn', width: 160, value: (x) => x.receipts.map((r) => r.docNo || '(nháp)').join(', ') },
           ]} />}
+        {chon === 'phan-bo' && <ChonChungTu<StoredDoc> title={v.kind === 'cost' ? 'Chọn phiếu nhập được phân bổ chi phí mua hàng' : `Chọn phiếu nhập được giảm giá của ${names.partnerName(v.partnerCode) || v.partnerCode}`} storageKey="mh-chon-phan-bo" rows={phanBoDs} rowKey={(d) => d.id}
+          dateOf={(d) => d.docDate} searchOf={(d) => [d.docNo, d.note, d.invoice?.no, d.branchCode, names.partnerName(d.partnerCode), ...d.lines.map((l) => l.sku)].join(' ')}
+          noneLabel="Không chọn" onNone={() => set({ refIds: [] })} onPick={(d) => set({ refIds: [d.id] })} onClose={() => setChon(null)}
+          multi={{ value: v.refIds ?? [], onPickMany: (rs) => set({ refIds: rs.map((r) => r.id) }), summary: (rs) => `${rs.length} phiếu · tiền hàng ${vnd(rs.reduce((t, r) => t + r.totals.beforeTax, 0))}` }}
+          columns={[
+            { key: 'docNo', header: 'Số chứng từ', type: 'code', width: 120 },
+            { key: 'docDate', header: 'Ngày chứng từ', width: 104, value: (d) => dmy(d.docDate) },
+            { key: 'partner', header: 'Nhà cung cấp', width: 220, value: (d) => names.partnerName(d.partnerCode) || d.partnerCode },
+            { key: 'branchCode', header: 'Chi nhánh', width: 150, value: (d) => `${d.branchCode} · ${names.branchName(d.branchCode)}` },
+            { key: 'beforeTax', header: 'Tiền hàng (chưa thuế)', type: 'money', width: 140, value: (d) => d.totals.beforeTax },
+          ]} />}
         {chon === 'phieu' && <ChonChungTu<StoredDoc> title={`Chọn phiếu nhập của ${names.partnerName(v.partnerCode) || v.partnerCode}`} storageKey="mh-chon-phieu-nhap" rows={receipts} rowKey={(d) => d.id}
           dateOf={(d) => d.docDate} searchOf={(d) => [d.docNo, d.note, d.invoice?.no, d.branchCode, ...d.lines.flatMap((l) => [l.sku, l.name, l.lotNo ?? ''])].join(' ')}
           noneLabel={v.kind === 'payment' ? 'Trừ theo hạn sớm trước' : 'Không chọn'} onNone={() => set({ refIds: [] })}
@@ -1466,15 +1478,10 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                 )}
                 {(v.kind === 'cost' || (v.kind === 'rebate' && !v.rebate)) && (
                   <div className="field span4"><label>{v.kind === 'cost' ? 'Phân bổ vào phiếu nhập (*) — chọn một hay nhiều phiếu' : 'Phiếu nhập được giảm giá (*) — chọn một hay nhiều phiếu'}</label>
-                    <div className="mh-pick">
-                      {(v.kind === 'cost' ? data.docs.filter((d) => d.kind === 'receipt' && d.status === 'approved') : receipts).map((d) => (
-                        <label key={d.id} className={(v.refIds ?? []).includes(d.id) ? 'on' : ''}>
-                          <input type="checkbox" checked={(v.refIds ?? []).includes(d.id)} onChange={(e) => set({ refIds: e.target.checked ? [...(v.refIds ?? []), d.id] : (v.refIds ?? []).filter((x) => x !== d.id) })} />
-                          {d.docNo} · CN {d.branchCode} · {dmy(d.docDate)} · {vnd(d.totals.beforeTax)}{v.kind === 'cost' ? ` · ${names.partnerName(d.partnerCode)}` : ''}
-                        </label>
-                      ))}
-                      {!(v.kind === 'cost' ? data.docs.some((d) => d.kind === 'receipt' && d.status === 'approved') : receipts.length) && <span className="muted">Chưa có phiếu nhập đã duyệt{v.kind === 'rebate' ? ' của nhà cung cấp này' : ''}</span>}
-                    </div>
+                    {/* [2026-12-07 Nguyễn Văn Thủy] VD 8b — chọn phiếu nhập bằng hộp Chọn chứng từ (tìm, lọc ngày, tích nhiều) thay danh sách ô tích dài (đóng góp) */}
+                    <OChonChungTu disabled={readOnly} count={phanBoDs.length} onOpen={() => setChon('phan-bo')} onClear={() => set({ refIds: [] })}
+                      text={(v.refIds ?? []).length ? (() => { const ds = phanBoDs.filter((d) => (v.refIds ?? []).includes(d.id)); return `${ds.length} phiếu: ${ds.map((d) => d.docNo).join(', ')} · tiền hàng ${vnd(ds.reduce((t, d) => t + d.totals.beforeTax, 0))}`; })() : undefined}
+                      placeholder={phanBoDs.length ? '— chọn phiếu nhập —' : `Chưa có phiếu nhập đã duyệt${v.kind === 'rebate' ? ' của nhà cung cấp này' : ''}`} />
                   </div>
                 )}
                 {isGoods && !isGiftDoc && <>

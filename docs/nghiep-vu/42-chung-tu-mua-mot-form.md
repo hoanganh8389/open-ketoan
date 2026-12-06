@@ -43,6 +43,7 @@ Không làm: nhập khẩu, ngoại tệ, tỷ giá, Bỏ ghi.
 | 2b ✅ | Form gọn như mẫu: thẻ trên chỉ là chứng từ (**Phiếu nhập · Phiếu chi / Uỷ nhiệm chi · Hoá đơn**; Hạn trả tiền nằm trong thẻ Hoá đơn). Thẻ nhỏ của phiếu: Hàng tiền · Hạch toán · Giá vốn · Đính kèm (gồm tệp của NCC) · Lịch sử. Thanh lưới: + Thêm hàng (F3) · Lấy từ (hợp đồng / mặt hàng NCC / phiếu trước / Excel) · + Quà ngoài chương trình; ô **Chiết khấu** (Theo mặt hàng / Theo % hoá đơn / Theo số tiền trên tổng hoá đơn) thay nút Phân bổ chiết khấu; bánh răng cột (ẩn hiện, sắp xếp, xuất Excel); mũi tên thu gọn đầu phiếu | Đơn đặt, phiếu quà, phiếu tiền giữ khung cũ |
 | 2c ✅ | Mọi phiếu mua cùng khuôn: Đơn đặt hàng · Trả lại hàng mua · Mua dịch vụ · Trả tiền / Ứng trước NCC · phiếu quà | — |
 | 3a ✅ | **Trả lại hàng mua — Chọn phiếu nhập gốc**: tự điền phần còn trả được (SL nhập − SL các phiếu trả lại khác theo phiếu đó), giữ giá, thuế, chiết khấu, kho, lô; phiếu đã trả hết tự rời danh sách chọn | Chỉ ở giao diện |
+| 3b ✅ | **Mua dịch vụ / giảm giá sau mua — Chọn phiếu nhập** bằng hộp Chọn chứng từ (tìm, lọc ngày, tích nhiều, cột tiền hàng) thay danh sách ô tích dài | Chỉ ở giao diện |
 | 3 | **Chọn chứng từ** cho hoá đơn về sau, trả hàng, phân bổ chi phí: chọn phiếu gốc, tự điền; phiếu đã dùng hết tự rời danh sách chờ | Dùng hộp ChonChungTu có sẵn |
 | 4 | Rà gộp `supplier_items` / `supplier_products` / `supplier_item_aliases` | Kỹ thuật, không đổi màn |
 
