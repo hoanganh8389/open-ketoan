@@ -44,6 +44,7 @@ export const LAYER_MAP = [
   ['packages/ketoan-legacy/src/catalog-warn.ts', 'P', 'audit'],
   ['packages/ketoan-legacy/src/pos-installation-auth.ts', 'P', 'core/auth'],
   ['packages/ketoan-legacy/src/signature.routes.ts', 'P', 'documents/signatures'],
+  ['packages/ketoan-legacy/src/authz-ke-toan.ts', 'P', 'permissions'], ['packages/ketoan-legacy/src/migrate-hooks.ts', 'P+A', 'data'], // [2026-12-06 02:32 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đợt C bước 1: bản sao preset vai + hook migration kế toán (cùng lớp với tệp gốc của lõi)
   ['packages/ketoan-legacy/src/masterdata/', 'M', 'data/masterdata'], ['packages/ledger-port/src/', 'P', 'ledger-port'], // [2026-12-05 12:07 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đợt B
   ['app.ts', 'P', 'apps/api'],
   ['main.ts', 'P', 'apps/api'],
