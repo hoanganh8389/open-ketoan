@@ -144,3 +144,24 @@ describe('Hành trình chứng từ: cây cha – con (journey)', () => {
     expect(j.body.data.seeds).toEqual([`mua-hang.document:${rec}`]);
   });
 });
+
+// [2026-12-07 03:00 AM Nguyễn Văn Thủy] VD — bước 5 lộ trình: số việc dở của trang Quy trình đếm từ sổ chứng từ chung (đóng góp)
+describe('Số việc dở theo loại chứng từ (trang Quy trình)', () => {
+  it('đếm chờ duyệt / đang thực hiện theo loại; bỏ qua khoá sai khuôn; kỳ khấu hao trả về; danh sách nhận nhiều loại', async () => {
+    const imp = await call(ctx, 'POST', '/api/v1/vouchers/import', { dryRun: false, vouchers: [{ rows: [1], voucher: { docType: 'payment', branchCode: 'CN01', docDate: '2026-11-25', description: 'Chi chờ duyệt', lines: [{ debitAccount: '5158', creditAccount: '1111', amount: 70000 }] } }] });
+    expect(imp.body.data?.saved, JSON.stringify(imp.body)).toBe(1);
+    const r = await call(ctx, 'GET', `/api/v1/business-documents/counts?docTypes=${encodeURIComponent("finance.cash_payment,finance.transfer,asset.increase@tool,x';drop")}&depreciation=1`);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    const { counts, depreciation } = r.body.data;
+    expect(Object.keys(counts).sort()).toEqual(['asset.increase@tool', 'finance.cash_payment', 'finance.transfer']);
+    expect(counts['finance.cash_payment'].pending).toBe(1);
+    expect(counts['finance.cash_payment'].done).toBeUndefined();
+    expect(counts['finance.transfer'].in_progress).toBe(1);
+    expect(depreciation.period).toMatch(/^\d{4}-\d{2}$/);
+    expect(Array.isArray(depreciation.missing)).toBe(true);
+    const off = await call(ctx, 'GET', '/api/v1/business-documents/counts?docTypes=finance.transfer&depreciation=0');
+    expect(off.body.data.depreciation).toBeNull();
+    const list = await call(ctx, 'GET', '/api/v1/business-documents?docType=finance.cash_payment,finance.transfer&from=2000-01-01&limit=50');
+    expect(new Set(list.body.data.items.map((d: { docType: string }) => d.docType))).toEqual(new Set(['finance.cash_payment', 'finance.transfer']));
+  });
+});

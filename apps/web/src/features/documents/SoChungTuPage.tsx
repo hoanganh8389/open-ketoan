@@ -8,6 +8,7 @@
  * [2026-12-06 10:00 PM Nguyễn Văn Thủy] VD — hai cách xem: Hành trình (cây cha – con thụt lề, mặc định) · Danh sách; kỳ mặc định đầu tháng (đóng góp)
  */
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import { dateTime, defaultTo, periodFrom } from '@/lib/format';
@@ -141,9 +142,13 @@ function ChiTiet({ docRef, onClose, onOpen }: { docRef: string; onClose: () => v
 const SCT_CSS = '.sct-head > div { flex: 1 1 300px; min-width: 0; }';
 
 export function SoChungTuPage() {
-  const [tab, setTab] = useState<Tab>('all');
-  const [f, setF] = useState({ from: periodFrom(), to: defaultTo(), branchCode: '', docType: '', q: '' });
-  const [xem, setXem] = useState<'hanh-trinh' | 'danh-sach'>('hanh-trinh');
+  // [2026-12-07 03:00 AM Nguyễn Văn Thủy] VD — mở từ số việc dở của trang Quy trình: ?loai=<các loại>&trang-thai=<trạng thái>&xem=danh-sach;
+  //   việc dở có thể lập từ lâu nên bỏ giới hạn kỳ (từ 01/01/2000) (đóng góp)
+  const [sp] = useSearchParams();
+  const tuQuyTrinh = Boolean(sp.get('loai'));
+  const [tab, setTab] = useState<Tab>(() => { const t = sp.get('trang-thai') as Tab | null; return t && (t === 'all' || t in STATUS_TEXT) ? t : 'all'; });
+  const [f, setF] = useState({ from: tuQuyTrinh ? '2000-01-01' : periodFrom(), to: defaultTo(), branchCode: '', docType: sp.get('loai') ?? '', q: '' });
+  const [xem, setXem] = useState<'hanh-trinh' | 'danh-sach'>(sp.get('xem') === 'danh-sach' ? 'danh-sach' : 'hanh-trinh');
   const [open, setOpen] = useState<string | null>(null);
   const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch }));
 
@@ -187,7 +192,10 @@ export function SoChungTuPage() {
             <DateRange from={f.from} to={f.to} onChange={(from, to) => set({ from, to })} />
             <BranchSelect multiple={false} value={f.branchCode} onChange={(branchCode) => set({ branchCode })} />
             <label className="field" title="Loại chứng từ">Loại chứng từ
-              <select value={f.docType} onChange={(e) => set({ docType: e.target.value })}>{TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+              <select value={f.docType} onChange={(e) => set({ docType: e.target.value })}>
+                {f.docType && !TYPES.some(([v]) => v === f.docType) && <option value={f.docType}>{f.docType.split(',').map((t) => TYPES.find(([v]) => v === t)?.[1] ?? t).join(', ')}</option>}
+                {TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </select>
             </label>
             <label className="field" title="Tìm theo số chứng từ hoặc mã đối tượng">Tìm số / đối tượng
               <input value={f.q} onChange={(e) => set({ q: e.target.value })} placeholder="vd DDH-2026, NCC001" />
