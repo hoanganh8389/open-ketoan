@@ -15,7 +15,7 @@ const TGS_AUTH = 'packages/platform/src/core/auth.ts';
 // [2026-12-01 09:32 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 — §8: lõi open-silk tách quyền kế toán khỏi PERMISSIONS / catalog.ts: danh sách ở ketoan-legacy/index.ts
 //   (KETOAN_PERMISSIONS), bí danh + rủi ro ở core/authz-ketoan-legacy.ts. Nền riêng cũ không có hai tệp này ⇒ đọc được thì gộp vào.
 const TGS_LEGACY_LIST = 'packages/ketoan-legacy/src/index.ts'; // [2026-12-05 10:02 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — lõi 0.8.0-beta.3 đã xoá khu ketoan-legacy; KETOAN_PERMISSIONS nay ở gói @ketoan/legacy của repo
-const TGS_LEGACY_CATALOG = 'packages/platform/src/core/authz-ketoan-legacy.ts';
+const TGS_LEGACY_CATALOG = 'packages/ketoan-legacy/src/authz-ke-toan.ts'; // [2026-12-06 02:08 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đợt C bước 1: bản sao của app (lõi bỏ tệp gốc ở beta.6)
 const constBlock = (text, name) => { const i = (text ?? '').indexOf(`export const ${name}`); return i < 0 ? '' : text.slice(i, text.indexOf(']', i)); };
 /** Quyền chỉ đọc — báo cáo chỉ được ánh xạ ra những quyền này (hoặc quyền đề xuất chưa tồn tại). */
 const READ_ONLY = (p) => p.endsWith(':read');

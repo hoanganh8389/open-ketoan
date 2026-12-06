@@ -12,6 +12,12 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+### Đợt C bước 1 — open-ketoan tự giữ preset vai và hook migration kế toán (LOI-0.8) <!-- [2026-12-06 02:12 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — mục CHANGELOG -->
+
+- **Đổi:** `ketoanAuthzPreset` (vai / quyền / phạm vi khoá kế toán) và `ketoanLegacyHooks`, `CORE_COVERED_BY_KETOAN` (hook migration cũ: gộp file gốc, đổi tên, coveredBy, hoãn, runLast 0012) nay ở `@ketoan/legacy` (`packages/ketoan-legacy/src/authz-ke-toan.ts`, `migrate-hooks.ts`): bản sao NGUYÊN của lõi v0.8.0-beta.5, chỉ đổi import sang API công khai của `@bizcity/platform`. Hành vi không đổi. Công cụ `scripts/phan-quyen/tgs-anh-xa.mjs` và phép kiểm `authz.check.mjs` đọc bản sao. Test riêng kế toán chuyển từ lõi sang `apps/api/test/ketoan-legacy-ban-sao.test.ts` (kèm phép so bản sao với bản gốc khi lõi còn tệp gốc).
+- **Sau đó:** lõi 0.8.0-beta.6 xoá `core/authz-ketoan-legacy.ts`, `db/migrate-ketoan-legacy.ts` (sổ nợ ranh giới R-VAI 22 + R-TEP 2 → 0).
+- **Thay đổi định khoản:** — · **Nâng cấp cần làm:** — · **Bảo mật:** — (cùng bảng vai / quyền)
+
 ### Lõi open-silk 0.8.0-beta.5 — lõi xoá `ctx.ledger` và kiểu sổ (LOI-0.8, đợt B bước 3) <!-- [2026-12-06 11:09 AM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — mục CHANGELOG -->
 
 - **Đổi:** URL `@bizcity/*` ở 18 `package.json` và khoá: beta.3 → [beta.5](https://github.com/hoanganh8389/open-silk/releases/tag/v0.8.0-beta.5) (gồm UAR R2 của beta.4). Lõi bỏ `ctx.ledger`, `LedgerQuery*` và `IngestResult` khỏi `@bizcity/contracts`. `IngestResult` nay ở `@ketoan/contracts` (`packages/accounting-contracts/src/ingest-result.ts`, nguồn duy nhất; `@ketoan/ledger-port` xuất lại). Thêm `@bizcity/server` beta.5 vào `apps/api` (chưa dùng; để B3b phần 2 — `main-uar.ts` gọi `createServer` — không phải chạm khoá; phụ thuộc trùng bản đang dùng: fastify 5.12.8, kysely 0.28.20, platform beta.5). Ba test (`manual-journal`, `module-permissions`, `module-sdk`) gọi `ctx.port(LEDGER)` thay `ctx.ledger`.
