@@ -1,5 +1,6 @@
 # PHASE-045 · MIGRATION-SOURCE-MAP — nguồn migration, hook cũ, ánh xạ `platform` → `core` (S045-8)
 <!-- [2026-12-06 01:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-8: bản đồ nguồn migration cho B1 / B3 / B5; chỉ tài liệu, không đổi mã, không đổi migration đã áp -->
+<!-- [2026-12-06 06:10 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-8: ghi kết quả chạy §6 trên CSDL rỗng (§6.1); phép 3 / 5 còn chờ B3b -->
 
 > **Phạm vi:** đối chiếu cách open-ketoan đang chạy migration (lõi 0.7.8 trên `main`) với cách `@bizcity/server` 0.8.0-beta.3 chạy (UAR), để B3b và B5 không chạy lại, không bỏ sót, không đảo thứ tự migration nào. **Tài liệu thuần, không sửa migration đã áp** (R-DB, B1 của [00-DAC-TA](00-DAC-TA.md) §B1).
 > **Nguồn đọc:** `db/migrations/` và `modules/*/migrations/` của open-ketoan `origin/main` `85fa4b3a`; open-silk tag `v0.8.0-beta.3` — `packages/platform/src/db/{migrate,migrate-ketoan-legacy,paths}.ts`, `packages/platform/db/migrations/`, `packages/server/src/index.ts`; `packages/ketoan-legacy/src/index.ts`.
@@ -72,7 +73,7 @@ Nghĩa: trên CSDL open-ketoan, lõi **chỉ thật sự chạy một tệp** (`
 - `0001_mod_<key>.sql` theo từng module; số thứ tự đếm riêng từng module, không đụng dải `app`.
 - 4 thư mục rỗng (`phan-quyen`, `thiet-lap`, `thu-vien`, `tra-cuu`) không phải lỗi; module không có bảng riêng.
 
-## 6. Cần kiểm trên CSDL test trước khi tin (chưa chạy)
+## 6. Cần kiểm trên CSDL test trước khi tin (đã chạy một phần 2026-12-06 — xem §6.1)
 
 1. Đếm `schema_migrations` theo `source` trên CSDL đã nâng cấp đủ: kỳ vọng `app` = số tệp đã áp, `platform` = 6 (`0001`–`0004`, `0006`, `0012`), không dòng `core`.
 2. Cài mới trên CSDL rỗng đường `main.ts`: `0012` áp sau cùng; không có bảng từ 16 tệp hoãn.
@@ -80,6 +81,19 @@ Nghĩa: trên CSDL open-ketoan, lõi **chỉ thật sự chạy một tệp** (`
 4. Kế hoạch lần hai trên mỗi đường rỗng (idempotency, B5 bước 4).
 5. `server.pendingMigrations()` so với `pendingMigrations()` cũ trên cùng CSDL: hai danh sách giống nhau (readiness `UAR_SCHEMA_PENDING` không báo sai).
 6. Số tệp: kiểm lại 205 / 22 / 33 khi `main` đổi (migration mới đi số kế tiếp qua `node scripts/so-tiep-theo.mjs migration`).
+
+### 6.1 Kết quả chạy 2026-12-06 (CSDL rỗng `ketoan_test_mig*`, lõi `@bizcity/platform` 0.7.8 đang cài; đã xoá sau khi chạy)
+
+| # | Kết quả | Ghi chú |
+|---|---|---|
+| 1 | ✅ ĐẠT | `schema_migrations`: `app` = 205, `platform` = 6 (`0001`–`0004`, `0006`, `0012`), không dòng `core`. Tổng 211 tên. |
+| 2 | ✅ ĐẠT | cài mới đường `db:migrate` (nhãn `platform`): "Đã áp 206"; `0012` áp **sau cùng**; 16 tệp hoãn in "không chạy, không ghi nhận". |
+| 3 | ⚠ MÔ PHỎNG | chưa có `main-uar.ts` / `@bizcity/server` beta.3 trong kho. Mô phỏng bằng `runMigrations` với nguồn `core` + `ketoanMigrationHooks` (S045-16): "Đã áp 206", `0012` sau cùng, `schema_migrations` `app` 205 + `core` 6. Không tái hiện M1 sau S045-16. **M2 chưa kiểm được** (cần `createServer` thật). |
+| 4 | ✅ ĐẠT | chạy lần hai: đường `platform` "đã mới nhất"; đường `core` 0 tệp áp, `pendingMigrations` = 0. |
+| 5 | ⏳ CHƯA | cần `server.pendingMigrations()` của beta.3 (B3b). Đã kiểm `pendingMigrations` cũ = 0 ở cả hai nhãn. |
+| 6 | ✅ ĐẠT | 205 / 22 / 33 khớp với `origin/main` `08e359df`. **Lưu ý:** thư mục lõi đang cài (0.7.8) có **15** tệp, không phải 22 (22 là của beta.3); móc `CORE_COVERED_BY_KETOAN` liệt kê 22 → khi nâng lõi lên beta.3, chạy lại phép 2 và 3. |
+
+Hai CSDL cài mới (nhãn `platform` và nhãn `core`) có **cùng danh sách tên** `schema_migrations` (211 dòng, `diff` rỗng) và cùng 148 bảng `public`.
 
 ## 7. Câu hỏi mở (cho chủ dự án / lane R)
 
