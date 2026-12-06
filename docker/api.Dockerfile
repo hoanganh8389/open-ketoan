@@ -8,7 +8,8 @@
 # [2026-12-01 09:41 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 — lõi open-silk (@bizcity/platform, @bizcity/contracts, @bizcity/module-sdk, @ketoan/contracts) cài từ tgz của Release
 #   bằng npm ci (package.json trỏ URL v0.7.5) — bỏ COPY / build ba gói nền riêng; ảnh dựng cần mạng tới github.com
 # API: dựng TypeScript → chạy Node. Cùng image chạy job db-migrate (node dist/db/setup.js: migration + seed) và máy chủ API.
-FROM node:22-alpine AS build
+# [2026-12-05 12:30 PM Nguyễn Văn Thủy] HD — ghim Alpine 3.22: node:22-alpine lên Alpine 3.25 (04/12/2026) bỏ gói postgresql16-client → dựng ảnh hỏng ở bước pg_dump (đóng góp)
+FROM node:22-alpine3.22 AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY packages/accounting-contracts/package.json packages/accounting-contracts/
@@ -39,7 +40,7 @@ FROM build AS conformance
 COPY . .
 RUN node tests/conformance/selfcheck.mjs --lane selfcheck --json > /tmp/scoreboard.json 2>/dev/null || true; [ -s /tmp/scoreboard.json ] || echo '{}' > /tmp/scoreboard.json
 
-FROM node:22-alpine
+FROM node:22-alpine3.22
 WORKDIR /app
 ENV NODE_ENV=production
 # [2026-11-22 11:43 AM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B3b (R-SITE-8): pg_dump cùng bản máy chủ PostgreSQL 16 — `site migrate` sao lưu từng site trước khi nâng; thiếu thì lệnh dừng

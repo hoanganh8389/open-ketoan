@@ -3,6 +3,10 @@
  *   - 7 loại hàng chuẩn có tính chất + mục đích mua vào gợi ý sau khi mở màn Quy tắc hạch toán (gieo mục đích).
  *   - Lưu tính chất / theo dõi mã định danh / mục đích; mục đích sai chiều (mua vào ↔ xuất) bị chặn đúng ô.
  *   - Mặt hàng MỚI thuộc loại có "theo dõi mã định danh" nhận mặc định đó; gửi rõ false thì giữ false.
+ *   - [2026-12-05 09:40 AM Nguyễn Văn Thủy] KHAI MỘT CHỖ: có mục đích chờ phân bổ thì có loại hàng trỏ tới nó; hoá đơn NCC trả mục đích theo loại hàng của dòng đã ghép.
+ *   - [2026-12-05 02:40 PM Nguyễn Văn Thủy] Mục đích → nhóm TK kho (0210): CCDC nhập kho vào kho 1531, hàng hoá vào kho 156; sai nhóm bị chặn.
+ *   - [2026-12-05 03:10 PM Nguyễn Văn Thủy] Mục đích do người dùng chọn, không tự đổi: lệch mục đích của loại hàng chỉ nhắc (purpose_type_mismatch, không chặn).
+ *   - [2026-12-05 11:50 AM Nguyễn Văn Thủy] Universal Item Master: dịch vụ không nhập kho (T06); thẻ CCDC lọc theo mặt hàng cho ACC95 (truy vết người giữ).
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { call, setupTenant, type TestCtx } from './helpers.js';
@@ -48,4 +52,66 @@ describe('Loại hàng — tính chất + mục đích gợi ý', () => {
     expect(b.status, JSON.stringify(b.body)).toBe(200);
     expect((await call(ctx, 'GET', '/api/v1/catalog/products/LH-SP2')).body.data).toMatchObject({ trackIdentifier: false });
   });
+
+  it('có mục đích chờ phân bổ (MUA-CPTT) thì có loại hàng trỏ tới nó (Chi phí trả trước)', async () => {
+    const md = (await call(ctx, 'GET', '/api/v1/posting/purposes')).body.data as { code: string }[];
+    if (!md.some((x) => x.code === 'MUA-CPTT')) return; // đơn vị thử không có TK 242
+    expect((await types()).find((x) => x.purchasePurposeCode === 'MUA-CPTT')).toBeTruthy();
+  });
+
+  it('hoá đơn NCC: mọi dòng đã ghép cùng loại → trả mục đích của loại; lẫn loại → null', async () => {
+    await call(ctx, 'PUT', '/api/v1/partners/NCC-LH', { name: 'NCC thử loại hàng', kind: 'supplier' });
+    await call(ctx, 'PUT', '/api/v1/item-classes/type/LH-DV?new=1', { name: 'Loại dịch vụ thử', nature: 'service', purchasePurposeCode: 'MUA-DV-BH' });
+    expect((await call(ctx, 'PUT', '/api/v1/catalog/products/LH-SP3?new=1', { name: 'Dịch vụ thử', unit: 'Hộp', taxInCode: 'V08', typeCode: 'LH-DV' })).status).toBe(200);
+    const dong = (sku: string, n: number) => ({ nccSku: sku, nccName: sku, nccUnit: 'Hộp', qty: 1, price: 100_000, amount: 100_000, taxAmount: 8_000, taxRate: 8, sku, unit: 'Hộp', lineNo: n, matchSource: 'manual' });
+    const hd = async (no: string, ls: Record<string, unknown>[]) => {
+      const r = await call(ctx, 'POST', '/api/v1/purchase/invoices', { partnerCode: 'NCC-LH', form: '1', series: 'C26LH', no, date: '2026-10-20', sellerTaxCode: '0108888888',
+        totalBeforeTax: ls.length * 100_000, totalTax: ls.length * 8_000, total: ls.length * 108_000, source: 'excel', lines: ls });
+      expect(r.status, JSON.stringify(r.body)).toBe(201);
+      return (await call(ctx, 'GET', `/api/v1/purchase/invoices/${r.body.data.id}`)).body.data as { mucDichHang: string | null };
+    };
+    expect((await hd('701', [dong('LH-SP1', 1), dong('LH-SP2', 2)])).mucDichHang).toBe('MUA-HH');
+    expect((await hd('702', [dong('LH-SP1', 1), dong('LH-SP3', 2)])).mucDichHang).toBeNull();
+  });
+  it('dịch vụ không có tồn kho: phiếu nhập có mặt hàng loại dịch vụ bị chặn; hàng hoá thì không (T06)', async () => {
+    await call(ctx, 'PUT', '/api/v1/partners/NCC-LH', { name: 'NCC thử loại hàng', kind: 'supplier' });
+    const codes = async (sku: string) => ((await call(ctx, 'POST', '/api/v1/purchase/analyze', { kind: 'receipt', docDate: '2026-10-22', branchCode: 'CN01', partnerCode: 'NCC-LH',
+      priceIncludesVat: false, orderDiscount: {}, outsideOrder: { reason: 'thử' },
+      lines: [{ lineKey: 'a', sku, name: sku, unit: 'Hộp', qty: 1, price: 100_000, taxCode: 'V08', lineType: 'buy' }] })).body.data.checks as { code: string }[]).map((c) => c.code);
+    expect(await codes('LH-SP3')).toContain('service_no_stock');
+    expect(await codes('LH-SP1')).not.toContain('service_no_stock');
+  }, 60_000);
+
+  it('thẻ CCDC trỏ về mặt hàng: lọc được theo mã hàng (khối "Đang dùng" ở ACC95)', async () => {
+    const tk242 = ((await call(ctx, 'GET', '/api/v1/posting/purposes')).body.data as { code: string; accountCode: string }[]).find((x) => x.code === 'MUA-CCDC')?.accountCode;
+    if (!tk242) return;
+    const r = await call(ctx, 'POST', '/api/v1/assets', { code: 'CC-LH1', name: 'Máy thử', kind: 'tool', branchCode: 'CN01', startDate: '2026-10-01', sku: 'LH-SP1',
+      originalCost: 6_000_000, usefulLifeMonths: 12, depreciationAccount: tk242, expenseAccount: '6424' });
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    expect(((await call(ctx, 'GET', '/api/v1/assets?sku=LH-SP1')).body.data as { code: string }[]).map((x) => x.code)).toEqual(['CC-LH1']);
+    expect((await call(ctx, 'GET', '/api/v1/assets?sku=LH-SP2')).body.data).toEqual([]);
+  }, 60_000);
+  it('mục đích quyết định nhóm kho: CCDC nhập kho chỉ vào kho TK 1531, hàng hoá chỉ vào kho TK 156 (0210)', async () => {
+    const md = (await call(ctx, 'GET', '/api/v1/posting/purposes')).body.data as { code: string; stockGroup: string | null }[];
+    expect(md.find((x) => x.code === 'MUA-HH')?.stockGroup).toBe('156');
+    const loaiKho = ((await call(ctx, 'GET', '/api/v1/warehouse-types')).body.data as { types: { code: string }[] }).types;
+    if (!loaiKho.some((x) => x.code === 'KCCDC') || !md.some((x) => x.code === 'MUA-CCDC-KHO')) return; // đơn vị thử không có TK 1531
+    expect((await call(ctx, 'POST', '/api/v1/warehouses', { code: 'CN01-CC', branchCode: 'CN01', name: 'Kho công cụ', typeCode: 'KCCDC' })).status).toBe(201);
+    expect((await call(ctx, 'POST', '/api/v1/warehouses', { code: 'CN01-HH2', branchCode: 'CN01', name: 'Kho hàng 2', typeCode: 'KHH' })).status).toBe(201);
+    await call(ctx, 'PUT', '/api/v1/partners/NCC-LH', { name: 'NCC thử loại hàng', kind: 'supplier' });
+    const codes = async (purposeCode: string, warehouseCode: string) => ((await call(ctx, 'POST', '/api/v1/purchase/analyze', { kind: 'receipt', docDate: '2026-10-22', branchCode: 'CN01',
+      partnerCode: 'NCC-LH', purposeCode, warehouseCode, priceIncludesVat: false, orderDiscount: {}, outsideOrder: { reason: 'thử' },
+      lines: [{ lineKey: 'a', sku: 'LH-SP1', name: 'LH-SP1', unit: 'Hộp', qty: 1, price: 100_000, taxCode: 'V08', lineType: 'buy' }] })).body.data.checks as { code: string }[]).map((c) => c.code);
+    expect(await codes('MUA-CCDC-KHO', 'CN01-HH2')).toContain('purpose_warehouse');
+    expect(await codes('MUA-CCDC-KHO', 'CN01-CC')).not.toContain('purpose_warehouse');
+    expect(await codes('MUA-HH', 'CN01-CC')).toContain('purpose_warehouse');
+    expect(await codes('MUA-HH', 'CN01-HH2')).not.toContain('purpose_warehouse');
+    // mục đích do người dùng chọn: lệch mục đích của loại hàng chỉ nhắc (không chặn), không tự đổi
+    const typeSp1 = ((await call(ctx, 'GET', '/api/v1/catalog/products/LH-SP1')).body.data as { typeCode?: string | null }).typeCode;
+    const loaiSp1 = (await types()).find((t) => t.code === typeSp1)?.purchasePurposeCode;
+    if (loaiSp1 === 'MUA-HH') {
+      expect(await codes('MUA-CCDC-KHO', 'CN01-CC')).toContain('purpose_type_mismatch');
+      expect(await codes('MUA-HH', 'CN01-HH2')).not.toContain('purpose_type_mismatch');
+    }
+  }, 60_000);
 });

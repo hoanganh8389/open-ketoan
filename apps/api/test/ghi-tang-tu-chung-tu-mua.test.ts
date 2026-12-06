@@ -82,8 +82,9 @@ describe('Ghi tăng thẻ từ chứng từ mua', () => {
     expect(uv?.account).toBe(md.find((m) => m.code === 'XDUNG-TSCD')!.accountCode);
     const r = await call(t, 'POST', '/api/v1/assets', { ...the('MAY-KHO1', uv!), sku: uv!.sku });
     expect(r.status, JSON.stringify(r.body)).toBe(201);
-    const list = (await call(t, 'GET', '/api/v1/assets?code=MAY-KHO1')).body.data as { code: string; sku: string | null; originalCost: number }[];
-    expect(list.find((a) => a.code === 'MAY-KHO1')).toMatchObject({ sku: 'MAYTINH01', originalCost: uv!.amount });
+    const list = (await call(t, 'GET', '/api/v1/assets?code=MAY-KHO1')).body.data as { code: string; sku: string | null; originalCost: number; nguyenGiaSo: number | null }[];
+    // T03: nguyên giá theo sổ của dòng nguồn = nguyên giá thẻ (chưa tính lại / chưa sửa → không lệch)
+    expect(list.find((a) => a.code === 'MAY-KHO1')).toMatchObject({ sku: 'MAYTINH01', originalCost: uv!.amount, nguyenGiaSo: uv!.amount });
     expect((await call(t, 'POST', '/api/v1/assets', { ...the('MAY-KHO2', uv!) })).status).toBe(409);
   }, 90_000);
 });

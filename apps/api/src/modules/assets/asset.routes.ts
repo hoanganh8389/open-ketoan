@@ -4,7 +4,7 @@
  *   GET    /api/v1/asset-categories            loại tài sản
  *   POST   /api/v1/asset-categories            thêm loại tài sản
  *   PATCH  /api/v1/asset-categories/:code      sửa loại tài sản
- *   GET    /api/v1/assets?kind=&search=        thẻ tài sản (kèm luỹ kế, giá trị còn lại)
+ *   GET    /api/v1/assets?kind=&search=&sku=   thẻ tài sản (kèm luỹ kế, giá trị còn lại); sku = thẻ của một mặt hàng
  *   POST   /api/v1/assets                      thêm thẻ
  *   PUT    /api/v1/assets/:code                sửa thẻ (cả ghi giảm, tạm ngừng)
  *   DELETE /api/v1/assets/:code                xoá thẻ chưa trích tháng nào
@@ -116,7 +116,7 @@ export async function assetRoutes(app: FastifyInstance): Promise<void> {
 
   r.get('/api/v1/assets', {
     preHandler: requirePermission('catalog:read'),
-    schema: { tags, summary: 'Thẻ tài sản', querystring: z.object({ kind: kind.optional(), search: z.string().optional(), code: z.string().optional() }) },
+    schema: { tags, summary: 'Thẻ tài sản (sku: thẻ của một mặt hàng — truy vết ACC95)', querystring: z.object({ kind: kind.optional(), search: z.string().optional(), code: z.string().optional(), sku: z.string().optional() }) },
     handler: async (req) => ok(await assetService.list(authOf(req), req.query)),
   });
 

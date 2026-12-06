@@ -47,6 +47,40 @@ function PolicyBadges({ e }: { e: LineageEvent }) {
   ))}</>;
 }
 
+/* [2026-12-05 11:40 AM Nguyễn Văn Thủy] HD — Universal Item Master (DoD: truy vết tới người giữ): một mặt hàng có thể vừa là hàng tồn kho vừa là
+   CCDC / TSCĐ / chi phí chờ phân bổ đang dùng. Khối này liệt kê các thẻ trỏ về mặt hàng (assets.sku): loại, người giữ, nguyên giá, còn lại, tình trạng (đóng góp) */
+interface TheDangDung { code: string; name: string; kind: 'fixed_asset' | 'tool' | 'prepaid'; quantity: number; originalCost: number; remaining: number; status: string;
+  holderEmployeeCode?: string | null; holderDepartmentCode?: string | null; holderLocation?: string | null; branchCode: string; sourceDocNo?: string | null }
+const LOAI_THE: Record<TheDangDung['kind'], { ten: string; duong: string }> = {
+  tool: { ten: 'CCDC', duong: '/tai-san/cong-cu' }, fixed_asset: { ten: 'TSCĐ', duong: '/tai-san/tscd' }, prepaid: { ten: 'Chờ phân bổ', duong: '/tai-san/chi-phi-tra-truoc' },
+};
+function DangDung({ sku }: { sku: string }) {
+  const q = useQuery({ queryKey: ['the-cua-mat-hang', sku], queryFn: () => api.get<TheDangDung[]>(`/api/v1/assets?sku=${encodeURIComponent(sku)}`) });
+  const rows = q.data ?? [];
+  if (!rows.length) return null;
+  const dang = rows.filter((r) => r.status !== 'disposed');
+  const tong = (k: TheDangDung['kind']) => dang.filter((r) => r.kind === k).reduce((s, r) => s + r.quantity, 0);
+  return (
+    <div className="card card-body" style={{ margin: '6px 0' }}>
+      <div className="row" style={{ gap: 12, alignItems: 'center', flexWrap: 'wrap', marginBottom: 4 }}>
+        <b>Đang dùng</b>
+        {(['tool', 'fixed_asset', 'prepaid'] as const).filter((k) => tong(k) > 0).map((k) => <span key={k} className="badge badge-ok">{LOAI_THE[k].ten} {qty(tong(k))}</span>)}
+        {rows.length > dang.length && <span className="badge">Đã ghi giảm {rows.length - dang.length}</span>}
+      </div>
+      <table className="grid"><thead><tr><th style={{ width: 90 }}>Loại</th><th style={{ width: 150 }}>Mã thẻ</th><th>Tên thẻ</th><th style={{ width: 200 }}>Người giữ</th>
+        <th style={{ width: 120 }} className="num">Nguyên giá</th><th style={{ width: 120 }} className="num">Còn lại</th><th style={{ width: 110 }}>Tình trạng</th></tr></thead>
+        <tbody>{rows.map((r) => (
+          <tr key={r.code}><td>{LOAI_THE[r.kind].ten}</td>
+            <td><Link to={`${LOAI_THE[r.kind].duong}?the=${encodeURIComponent(r.code)}`}>{r.code}</Link></td>
+            <td>{r.name}{r.sourceDocNo ? <span className="muted"> · {r.sourceDocNo}</span> : null}</td>
+            <td>{[r.holderEmployeeCode, r.holderDepartmentCode].filter(Boolean).join(' · ') || <span className="muted">{r.branchCode}</span>}{r.holderLocation ? <span className="muted"> ({r.holderLocation})</span> : null}</td>
+            <td className="num"><Money value={r.originalCost} /></td><td className="num"><Money value={r.remaining} blankZero={false} /></td>
+            <td>{r.status === 'disposed' ? 'Đã ghi giảm' : r.status === 'stopped' ? 'Ngừng dùng' : r.remaining <= 0 ? 'Đang dùng · hết giá trị' : 'Đang dùng'}</td></tr>
+        ))}</tbody></table>
+    </div>
+  );
+}
+
 export function HanhTrinhMatHangPage() {
   const [sp, setSp] = useSearchParams();
   const sku = sp.get('sku') ?? '';
@@ -171,6 +205,7 @@ export function HanhTrinhMatHangPage() {
               </div>
             ))}
           </div>
+          <DangDung sku={d.item.sku} />
           {d.coverage.notes.map((n, i) => <div key={i} className={`alert ${i === 0 ? 'alert-info' : 'alert-warn'}`} style={{ margin: '4px 0' }}>{n}</div>)}
           {d.summary.truncated && <div className="alert alert-warn" style={{ margin: '4px 0' }}>Danh sách quá dài nên bị cắt — thu hẹp khoảng ngày để xem đủ.</div>}
 

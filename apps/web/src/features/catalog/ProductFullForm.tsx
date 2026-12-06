@@ -136,10 +136,10 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
     return Boolean(md && ['tool', 'fixed_asset', 'prepaid'].includes(mdQ.data?.find((x) => x.code === md)?.followUp ?? ''));
   };
   const ngoaiHH = laNgoaiHH(v.typeCode);
-  const [loaiTuChon, setLoaiTuChon] = useState(false);
+  const [loaiTuChon, setLoaiTuChon] = useState(Boolean(initial?.typeCode)); // loại điền sẵn (vd thêm từ thẻ CCDC) thì không tự suy đè
   const chonLoai = (code: string | null) => {
     const t = classes.type.find((x) => x.code === code);
-    set({ typeCode: code, ...(isNew && t ? { trackIdentifier: Boolean(t.trackIdentifier) } : {}), ...(isNew && laNgoaiHH(code) ? { groupCode: null, industryCode: null, brandCode: null } : {}) });
+    set({ typeCode: code, ...(isNew && t ? { trackIdentifier: Boolean(t.trackIdentifier) } : {}), ...(isNew && laNgoaiHH(code) ? { groupCode: null, industryCode: null, brandCode: null, noSale: true } : {}) });
   };
   useEffect(() => { if (isNew && !v.typeCode && classes.type.some((t) => t.code === 'HANG-BAN')) chonLoai('HANG-BAN'); }, [classes.type.length]); // eslint-disable-line react-hooks/exhaustive-deps
   // [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng: tích ô Thời hạn sử dụng mới khai; chọn mốc tính (radio) (NSX / ngày nhập) rồi mới khai số + đơn vị; mốc / đơn vị tạm giữ khi chưa gõ số (đóng góp)
@@ -151,30 +151,12 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
   const dvHsd = v.shelfLife?.unit ?? dvTam;
   const tichHsd = (on: boolean) => { setBatHsd(on); if (!on) set({ shelfLife: null }); };
   const tichMoc = (b: ShelfLife['basis']) => { setMocTam(b); if (v.shelfLife) set({ shelfLife: { ...v.shelfLife, basis: b } }); };
-  // [2026-11-19 Nguyễn Văn Thủy] tự lưu nháp (docs/nghiep-vu/25 §3.3): đang thêm mới thì mọi thay đổi giữ ở trình duyệt; thoát hỏi lưu nháp
-  // lên máy chủ (đủ mã + tên → mặt hàng Nháp, hiện ở DM10 cột Tình trạng); lần thêm sau còn bản dở thì mời mở lại (đóng góp)
-  const NHAP_KEY = 'ketoan:nhap-mat-hang';
-  const [banDo, setBanDo] = useState<{ v: FullProduct; at: string; kind: '' | 'new' | 'variant' } | null>(() => {
-    if (!isNew || initial?.sku) return null;
-    try { const x = localStorage.getItem(NHAP_KEY); return x ? JSON.parse(x) : null; } catch { return null; }
-  });
+  // [2026-12-05 02:20 AM Nguyễn Văn Thủy] DM10 — bỏ hẳn nhập dở / lưu nháp khi thêm mặt hàng: nháp giữ chỗ số mã, thêm mã mới bị nhảy số,
+  // dễ nhầm. Thêm mới chỉ ghi khi đủ thông tin; đóng giữa chừng thì hỏi bỏ phần đang nhập (đóng góp)
+  useEffect(() => { try { localStorage.removeItem('ketoan:nhap-mat-hang'); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ → không có bản cũ để dọn */ } }, []);
   const daGo = isNew && Boolean(v.name.trim() || (v.sku.trim() && !skuAuto) || v.groupCode || v.units.some((u) => u.unit.trim()));
-  useEffect(() => {
-    if (!isNew || banDo || !daGo) return;
-    const t = setTimeout(() => { try { localStorage.setItem(NHAP_KEY, JSON.stringify({ v, at: new Date().toISOString(), kind })); } catch { /* trình duyệt chặn lưu */ } }, 600);
-    return () => clearTimeout(t);
-  }, [v, kind, daGo, banDo]); // eslint-disable-line react-hooks/exhaustive-deps
-  const boNhap = () => { try { localStorage.removeItem(NHAP_KEY); } catch { /* bỏ qua */ } };
-  const dong = async () => {
-    if (isNew && daGo && !banDo && v.sku.trim() && v.name.trim() && window.confirm('Mặt hàng chưa ghi xong. Lưu thành NHÁP để làm tiếp (hiện ở danh sách với cột Tình trạng "Thiếu…")?\nBấm Huỷ: giữ bản đang nhập trên máy này, lần Thêm sau mở lại được.')) {
-      try {
-        const units = v.units.filter((u) => u.unit.trim()).map((u) => ({ unit: u.unit.trim(), ratio: Number(u.ratio), isDefault: u.isDefault, isPurchaseDefault: Boolean(u.isPurchaseDefault) }));
-        const { sku: _s, unit: _u, units: _us, prices: _ps, variantCode: _vc, sendToTax: _st, ...rest } = v;
-        await api.put(`/api/v1/catalog/products/${encodeURIComponent(v.sku.trim())}?new=1`, { ...rest, ...(units.length ? { units } : {}) });
-        boNhap();
-        void qc.invalidateQueries({ queryKey: ['products'] });
-      } catch (e) { window.alert(`Chưa lưu nháp lên máy chủ được (bản đang nhập vẫn giữ trên máy này):\n${errorText(e)}`); }
-    }
+  const dong = () => {
+    if (isNew && daGo && !window.confirm('Bỏ mặt hàng đang nhập?')) return;
     onClose();
   };
 
@@ -330,7 +312,6 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
       })();
     },
     onSuccess: () => {
-      if (isNew) boNhap();
       flashSaved(savedNote(why.findings, { draft: blockCount > 0 }));
       void qc.invalidateQueries({ queryKey: ['products'] });
       void qc.invalidateQueries({ queryKey: ['catalog-product'] });
@@ -362,7 +343,8 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
     { k: 'info', t: 'Thông tin chung' },
     { k: 'units', t: 'Đơn vị tính' },
     ...(buyTab ? [{ k: 'mua', t: 'Khai báo giá mua' }] : []),
-    { k: 'status', t: 'Bán hàng & giá' },
+    // [2026-12-05 02:40 AM Nguyễn Văn Thủy] DM10 — vật phẩm theo thẻ (CCDC / TSCĐ / chờ phân bổ) không bán: bỏ bước giá bán (đóng góp)
+    ...(ngoaiHH ? [] : [{ k: 'status', t: 'Bán hàng & giá' }]),
     { k: 'review', t: 'Xem lại & ghi' },
   ];
   const stepIdx = Math.max(0, STEPS.findIndex((x) => x.k === tab));
@@ -400,7 +382,7 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
   const mainUnit = v.units.find((u) => u.isDefault)?.unit ?? baseUnit;
   const companyPrice = companyList ? v.prices.find((pr) => pr.priceListCode === companyList.code && pr.unit === mainUnit)?.price : undefined;
   // [2026-11-17 11:52 AM kiennt] DM10 — giá ĐVT bán chính ở bảng giá công ty là bắt buộc (trừ hàng Không bán) (đóng góp)
-  const giaThieu = companyList && mainUnit && !v.noSale && !(companyPrice && companyPrice > 0) ? `Chưa nhập giá bán ${mainUnit} (ĐVT bán chính) ở ${companyList.name} — bắt buộc.` : '';
+  const giaThieu = companyList && mainUnit && !v.noSale && !ngoaiHH && !(companyPrice && companyPrice > 0) ? `Chưa nhập giá bán ${mainUnit} (ĐVT bán chính) ở ${companyList.name} — bắt buộc.` : '';
   const pick = (k: ClassKind) => classes[k].filter((c) => (c.isActive && (k !== 'group' || (depth.get(c.code) ?? 0) >= 3)) || c.code === v[`${k}Code` as const]).map((c) => ({ code: c.code, name: k === 'group' ? groupPath(c.code) : c.name }));
   const tabBtn = (k: typeof tab, label: string) => <button key={k} role="tab" className={`tab ${tab === k ? 'active' : ''}`} onClick={() => setTab(k)}>{label}</button>;
   const flag = (k: 'isMain' | 'isUnder24m' | 'noSale' | 'exportAdjust' | 'isActive', label: string, hint: string) => (
@@ -413,7 +395,7 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
   if (!isNew && loaded.isLoading) return <Modal key="dang-tai" wide title="Mặt hàng" onClose={onClose} footer={null}><Loading /></Modal>;
 
   return (<>
-    <Modal key="form" viewAgain={viewAgain} viewFirst={!isNew && !startEditing} wide title={isNew ? 'Thêm mặt hàng' : `Mặt hàng ${v.sku} — ${v.name}`} helpKey="mat-hang" onClose={() => void dong()}
+    <Modal key="form" viewAgain={viewAgain} viewFirst={!isNew && !startEditing} wide title={isNew ? 'Thêm mặt hàng' : `Mặt hàng ${v.sku} — ${v.name}`} helpKey="mat-hang" onClose={dong}
       footer={isNew ? (
         <>
           {errMsg ? <span className="neg" style={{ marginRight: 'auto', fontSize: 13, fontWeight: 600 }}>{errMsg} <span className="mono" style={{ fontWeight: 400, fontSize: 11.5 }}>({maLoiForm(errMsg)})</span></span>
@@ -423,9 +405,12 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
           {tab === 'review' && <button className="btn btn-primary" disabled={save.isPending} onClick={() => {
             const bad = ['info', 'units', 'mua', 'status'].find((k) => loiBuoc(k)); const e = bad ? stepErr(bad) : ''; setErrMsg(e);
             if (bad) { setTab(bad); return; }
+            // thêm mới: còn thiếu theo bộ quy tắc danh mục thì báo, không ghi thành nháp (nháp giữ chỗ số mã)
+            const chan = why.findings.filter((f) => f.level === 'block');
+            if (chan.length) { setErrMsg(`Còn thiếu: ${chan.map((f) => f.title).join('; ')}`); return; }
             ack.request((a) => save.mutate(a));
           }}>{save.isPending ? 'Đang ghi…' : 'Ghi mặt hàng'}</button>}
-          <button className="btn" onClick={() => void dong()}>Huỷ bỏ</button>
+          <button className="btn" onClick={dong}>Huỷ bỏ</button>
         </>
       ) : <>
         <button className="btn btn-primary" disabled={save.isPending}
@@ -443,11 +428,6 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
       {errMsg && <div className="alert alert-bad full" style={{ marginBottom: 8 }}>{errMsg} <span className="mono" style={{ fontSize: 11.5 }}>({maLoiForm(errMsg)})</span></div>}
       {/* [2026-11-19 Nguyễn Văn Thủy] lỗi máy chủ theo bộ quy tắc: N chưa đạt, ✗ / ✓, mã tra cứu + Chép (docs/nghiep-vu/25) (đóng góp) */}
       <KetQuaKiem error={save.error} entity="item" />
-      {banDo && <div className="alert alert-info full" style={{ marginBottom: 8, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-        <span>Có mặt hàng đang nhập dở lúc {new Date(banDo.at).toLocaleString('vi-VN', { hour12: false })}{banDo.v.name ? <>: <b>{banDo.v.name}</b></> : null}{banDo.v.sku ? <span className="mono"> ({banDo.v.sku})</span> : null}.</span>
-        <button type="button" className="btn btn-sm btn-primary" onClick={() => { setV(banDo.v); setKind(banDo.kind || 'new'); setSkuAuto(false); setBanDo(null); }}>Mở lại</button>
-        <button type="button" className="btn btn-sm" onClick={() => { boNhap(); setBanDo(null); }}>Bỏ, nhập mới</button>
-      </div>}
       <i className="sp-form-mark" hidden />
       {isNew ? (
         <div className="full nx-steps them-mh-steps">
