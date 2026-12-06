@@ -97,6 +97,25 @@ export async function buildApp(opts: { modulesDir?: string } = {}): Promise<Fast
   registerRequestContext(app);
   registerObservability(app);
 
+  await assembleApp(app, opts);
+  return app;
+}
+
+/**
+ * Tuỳ chọn của `assembleApp`. `withAuth: false` khi bên gọi đã gắn `authPlugin` (Universal App Runner tự gắn ở bước lắp lõi).
+ * `coreHealth: true` khi lõi đã gắn hai route health / ready; kiểm L1 kế toán khi đó đi vào `readinessChecks` của lõi
+ * qua `ketoanReadinessL1()` (modules/system/system.routes.ts).
+ */
+// [2026-12-06 10:07 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — B3b phần 1: coreHealth — lõi đã gắn /api/v1/system/health và /health/ready thì app không gắn lại (trùng route)
+export interface AssembleAppOptions { modulesDir?: string; withAuth?: boolean; coreHealth?: boolean }
+
+// [2026-12-06 12:09 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — B3a (S045-11): phần nghiệp vụ của buildApp tách thành assembleApp, dùng chung cho đường cũ (buildApp) và đường UAR (createServer({ extend })); đường cũ giữ nguyên thứ tự đăng ký
+/**
+ * Lắp phần của open-ketoan lên một Fastify đã có zod, ngữ cảnh yêu cầu, bộ xử lý lỗi, quan sát: CORS, OpenAPI, xác thực
+ * (tuỳ `withAuth`), quyền chi nhánh, subscriber, cổng, chẩn đoán, route phân hệ, add-in, module SDK. Không tạo Fastify,
+ * không mở cổng, không migrate.
+ */
+export async function assembleApp(app: FastifyInstance, opts: AssembleAppOptions = {}): Promise<FastifyInstance> {
   await app.register(cors, {
     origin: env.CORS_ORIGINS.split(',').map((s) => s.trim()),
     credentials: true,
@@ -122,7 +141,9 @@ export async function buildApp(opts: { modulesDir?: string } = {}): Promise<Fast
   });
   await app.register(swaggerUi, { routePrefix: '/api/docs' });
 
-  await app.register(authPlugin);
+  // [2026-12-06 10:07 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — B3b phần 1: cờ đọc ở systemRoutes (decorator theo từng Fastify, không biến toàn tiến trình — hai đường chạy được trong cùng một test)
+  if (opts.coreHealth) app.decorate('ketoanCoreHealth', true);
+  if (opts.withAuth !== false) await app.register(authPlugin);
   await app.register(quyenChiNhanh); // [2026-11-13 06:30 PM kiennt] PHAN-QUYEN — bản thử: quyền theo chi nhánh (móc kiểm toàn app) (đóng góp)
 
   // Sự kiện miền (core/events.ts): subscriber của Platform. Vòng dispatcher + đồng hồ chạy ở main.ts, không chạy trong test.
