@@ -1,0 +1,127 @@
+// [2026-12-06 02:09 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đợt C bước 1: test riêng kế toán chuyển từ lõi open-silk (packages/platform/test/roles.test.mjs, migrate.test.mjs) sang app
+/**
+ * open-ketoan tự giữ preset vai / quyền (authz-ke-toan.ts) và hook migration cũ (migrate-hooks.ts) — bản sao NGUYÊN của lõi v0.8.0-beta.5.
+ * Lõi 0.8.0-beta.6 xoá tệp gốc cùng các test này ⇒ app giữ:
+ *   - bảng vai / phạm vi khoá như cũ (6ad77b6);
+ *   - hook: tệp gốc / đổi tên không chạy lại trên CSDL cũ;
+ *   - mọi migration lõi của bản đang cài có đúng MỘT quyết định cho CSDL kế toán (đã có / hoãn / chạy);
+ *   - 0012 lõi ("chạy") áp sau migration app tạo event_deliveries (runLast) — CSDL mới và CSDL cũ.
+ * Phép thử CSDL dựng CSDL TẠM riêng (không đụng CSDL dùng chung), xoá ở cuối.
+ */
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import pg from 'pg';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import * as auth from '@bizcity/platform/core/auth';
+import { planMigrations, pendingMigrations, runMigrations } from '@bizcity/platform/db/migrate';
+import { PLATFORM_MIGRATIONS_DIR } from '@bizcity/platform/db/paths';
+import { CORE_COVERED_BY_KETOAN, ketoanAuthzPreset, ketoanLegacyHooks } from '@ketoan/legacy';
+import { env } from '../src/config/env.js';
+
+const sorted = (s: Iterable<string>) => [...s].sort();
+const dir = (files: Record<string, string>) => { const d = mkdtempSync(path.join(tmpdir(), 'ok-mig-')); for (const [n, s] of Object.entries(files)) writeFileSync(path.join(d, n), s); return d; };
+/** Thư mục gói @bizcity/platform đang cài (exports "./*" ánh xạ cả package.json vào dist ⇒ đi ngược từ một tệp đã resolve). */
+const PLATFORM_SRC = (() => {
+  let d = path.dirname(createRequire(import.meta.url).resolve('@bizcity/platform/db/paths'));
+  while (!existsSync(path.join(d, 'package.json')) && path.dirname(d) !== d) d = path.dirname(d);
+  return d;
+})();
+const COPY = path.resolve(__dirname, '../../../packages/ketoan-legacy/src');
+/** Thân tệp (bỏ chú thích đầu tệp và dòng import) — để so bản sao với bản gốc. */
+const body = (f: string) => readFileSync(f, 'utf8').split('\n').filter((l) => !l.startsWith('//') && !l.startsWith('import ')).join('\n').trim();
+
+describe('preset vai / quyền kế toán (bản sao authz-ke-toan.ts)', () => {
+  it('tái tạo đúng bảng vai / phạm vi khoá cũ', () => {
+    ketoanAuthzPreset(); // setup.ts đã gọi qua installKetoanLegacy(); gọi lại vô hại
+    const OLD_ACC = ['catalog:read', 'catalog:write', 'documents:read', 'documents:write', 'ledger:read', 'reports:read', 'conformance:read', 'conformance:run', 'review:read'];
+    const OLD_CHIEF = [...OLD_ACC, 'documents:edit-all', 'documents:bypass-date-lock', 'payments:approve', 'periods:lock', 'settings:write', 'conformance:approve'];
+    expect(sorted(auth.rolePermissions('accountant'))).toEqual(sorted(OLD_ACC));
+    expect(sorted(auth.rolePermissions('chief_accountant'))).toEqual(sorted(OLD_CHIEF));
+    expect(sorted(auth.rolePermissions('staff'))).toEqual(['catalog:read']);
+    expect(sorted(auth.scopePermissions(['reports:read']))).toEqual(['catalog:read', 'conformance:read', 'ledger:read', 'reports:read']);
+    expect(sorted(auth.scopePermissions(['documents:write']))).toEqual(['catalog:read', 'documents:edit-all', 'documents:read', 'documents:write']);
+    expect(auth.isHighRiskPermission('periods:lock')).toBe(true);
+  });
+
+  // Trong lúc lõi còn tệp gốc (tới beta.5): bản sao không được lệch. Lõi xoá tệp gốc (beta.6) ⇒ phép thử tự bỏ qua.
+  const goc = path.join(PLATFORM_SRC, 'src/core/authz-ketoan-legacy.ts');
+  it.skipIf(!existsSync(goc))('bản sao giống hệt bản gốc của lõi đang cài (trừ import)', () => {
+    expect(body(path.join(COPY, 'authz-ke-toan.ts'))).toBe(body(goc));
+  });
+});
+
+describe('hook migration kế toán (bản sao migrate-hooks.ts)', () => {
+  it('tệp gốc và tệp đổi tên coi như đã áp trên CSDL cũ; tệp mới thì không', () => {
+    const done = new Set(['0067_danh_muc_hang_chuan.sql', '0028_thue_kkkn.sql']);
+    expect(ketoanLegacyHooks.isApplied!('0001_goc_nen_tang.sql', done)).toBe(true);
+    expect(ketoanLegacyHooks.isApplied!('0031_thue_kkkn.sql', done)).toBe(true);
+    expect(ketoanLegacyHooks.isApplied!('0101_app.sql', done)).toBe(false);
+  });
+
+  it('mọi migration lõi của bản đang cài có đúng MỘT quyết định cho CSDL kế toán (đã có / hoãn / chạy)', () => {
+    const core = planMigrations({ sources: [{ name: 'platform', dir: PLATFORM_MIGRATIONS_DIR }] }).map((m) => m.file);
+    expect(core, 'lõi thêm migration ⇒ quyết định nó có chạy trên CSDL kế toán không (PHASE-001 R-4)').toEqual(Object.keys(CORE_COVERED_BY_KETOAN).sort());
+    for (const f of core) {
+      const chay = CORE_COVERED_BY_KETOAN[f]!.startsWith('chạy');
+      expect([Boolean(ketoanLegacyHooks.coveredBy!(f, 'platform')), Boolean(ketoanLegacyHooks.deferred!(f, 'platform')), chay].filter(Boolean).length, f).toBe(1);
+    }
+    expect(ketoanLegacyHooks.coveredBy!('0012_platform_giao_ban_cai_khac.sql', 'platform')).toBeNull();
+    expect(ketoanLegacyHooks.deferred!('0012_platform_giao_ban_cai_khac.sql', 'platform')).toBeNull();
+    expect(ketoanLegacyHooks.deferred!('0005_platform_truc_chung_tu.sql', 'platform')).toBeTruthy();
+    expect(ketoanLegacyHooks.coveredBy!('0186_doc_bao_cao_pos.sql', 'app')).toBeNull();
+  });
+
+  const goc = path.join(PLATFORM_SRC, 'src/db/migrate-ketoan-legacy.ts');
+  it.skipIf(!existsSync(goc))('bản sao giống hệt bản gốc của lõi đang cài (trừ import)', () => {
+    expect(body(path.join(COPY, 'migrate-hooks.ts'))).toBe(body(goc));
+  });
+});
+
+describe('hook migration kế toán trên CSDL tạm', () => {
+  const NAME = `ketoan_bansao_${Date.now()}${Math.floor(Math.random() * 1000)}`;
+  const withDb = (url: string, dbName: string) => { const u = new URL(url); u.pathname = `/${dbName}`; return u.toString(); };
+  const url = withDb(env.DATABASE_URL, NAME);
+  let admin: pg.Client;
+  let c: pg.Client;
+  const EVENT_COLS = "SELECT count(*)::int AS n FROM information_schema.columns WHERE table_name = 'event_deliveries' AND column_name IN ('locked_until', 'lease_token', 'receipt')";
+
+  beforeAll(async () => {
+    admin = new pg.Client({ connectionString: withDb(env.DATABASE_URL, 'postgres') });
+    await admin.connect();
+    await admin.query(`CREATE DATABASE ${NAME}`);
+    c = new pg.Client({ connectionString: url });
+    await c.connect();
+  });
+  afterAll(async () => {
+    await c?.end().catch(() => undefined);
+    await admin?.query(`DROP DATABASE IF EXISTS ${NAME} WITH (FORCE)`).catch(() => undefined);
+    await admin?.end().catch(() => undefined);
+  });
+
+  it('CSDL kế toán CŨ: không chạy lại tệp gốc / đổi tên; lõi theo quyết định; 0012 "chạy" áp sau cùng; "chờ" không ghi sổ', async () => {
+    await c.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
+    // tệp nào chạy lại sẽ lỗi (bảng đã có)
+    const ketoan = dir({ '0001_goc_nen_tang.sql': 'CREATE TABLE tenants (id bigint PRIMARY KEY);', '0031_thue_kkkn.sql': 'CREATE TABLE kkkn (id int);', '0190_moi.sql': 'CREATE TABLE moi (id int);' });
+    await c.query('CREATE TABLE tenants (id bigint PRIMARY KEY); CREATE TABLE kkkn (id int); CREATE TABLE event_deliveries (id bigint PRIMARY KEY); CREATE TABLE schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())');
+    await c.query("INSERT INTO schema_migrations (name) VALUES ('0067_danh_muc_hang_chuan.sql'), ('0028_thue_kkkn.sql')");
+    const opts = { connectionString: url, sources: [{ name: 'platform', dir: PLATFORM_MIGRATIONS_DIR }, { name: 'app', dir: ketoan }], hooks: ketoanLegacyHooks };
+    expect(await runMigrations(() => {}, opts)).toEqual(['0190_moi.sql', '0012_platform_giao_ban_cai_khac.sql']);
+    expect((await c.query(EVENT_COLS)).rows[0].n).toBe(3);
+    const names = new Set((await c.query<{ name: string }>('SELECT name FROM schema_migrations')).rows.map((r) => r.name));
+    for (const [f, why] of Object.entries(CORE_COVERED_BY_KETOAN)) expect(names.has(f), `${f}: đã có ⇒ ghi sổ; chờ ⇒ không ghi sổ`).toBe(!why.startsWith('chờ'));
+    expect(names.has('0001_goc_nen_tang.sql') && names.has('0031_thue_kkkn.sql')).toBe(true);
+    expect(await pendingMigrations(c, opts)).toEqual([]);
+    expect(await runMigrations(() => {}, opts)).toEqual([]);
+    expect((await c.query("SELECT to_regclass('document_activities')::text AS t")).rows[0].t, '0005 hoãn — chưa chạm CSDL kế toán').toBeNull();
+  }, 120_000);
+
+  it('CSDL kế toán MỚI: 0012 lõi áp sau migration app tạo event_deliveries — không lỗi, có cột', async () => {
+    await c.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
+    const ketoan = dir({ '0001_goc_nen_tang.sql': 'CREATE TABLE tenants (id bigint PRIMARY KEY);', '0050_su_kien.sql': 'CREATE TABLE event_deliveries (id bigint PRIMARY KEY);' });
+    const applied = await runMigrations(() => {}, { connectionString: url, sources: [{ name: 'platform', dir: PLATFORM_MIGRATIONS_DIR }, { name: 'app', dir: ketoan }], hooks: ketoanLegacyHooks });
+    expect(applied).toEqual(['0001_goc_nen_tang.sql', '0050_su_kien.sql', '0012_platform_giao_ban_cai_khac.sql']);
+    expect((await c.query(EVENT_COLS)).rows[0].n).toBe(3);
+  }, 120_000);
+});
