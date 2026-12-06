@@ -556,3 +556,16 @@ tr.mh-me td { font-weight: 600; }
 .ct-chon-o small { font-size: 11.5px; }
 .ct-radio { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; cursor: pointer; white-space: nowrap; }
 .ct-radio input { margin: 0; }
+/* [2026-12-07 Nguyễn Văn Thủy] VD — form gọn: thẻ chứng từ trên, thẻ nhỏ của phần chứng từ, ô chiết khấu, bánh răng cột (đóng góp) */
+.ct-the .tab { font-size: 14px; font-weight: 600; }
+.ct-the-nho { display: flex; gap: 2px; align-items: center; margin: 6px 0 8px; border-bottom: 1px solid var(--line); }
+.ct-the-nho button { border: 0; background: none; padding: 5px 12px; font-size: 13px; color: var(--muted, #5b6b7b); border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; }
+.ct-the-nho button.on { color: var(--nav, #2457B3); border-bottom-color: var(--nav, #2457B3); font-weight: 600; }
+.ct-ck { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.ct-ck b { font-weight: 600; font-size: 12.5px; color: var(--muted, #5b6b7b); }
+.ct-ck .input { height: 28px; width: auto !important; max-width: 200px; flex: none; }
+.ct-goi-y-phim { font-size: 11.5px; color: var(--ink-500, #64748b); margin: -2px 0 4px 2px; }
+.mh-main { position: relative; }
+.ct-thu-dau { position: absolute; top: 12px; right: 18px; z-index: 2; border: 0; background: none; color: var(--muted, #5b6b7b); cursor: pointer; padding: 2px; border-radius: 4px; }
+.ct-thu-dau:hover { background: var(--surface-2, #eef2f7); }
+.ct-ck input.input { max-width: 80px; }
