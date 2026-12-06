@@ -35,14 +35,14 @@ const recordSale = defineAction({
     await c.documents.saveVersion(docRef('pos-demo.sale', input.no), { no: input.no });
     const doc = saleDoc({ docKey: input.docKey ?? `pos-demo:CN01:${input.no}`, docNo: input.no });
     if (input.total) doc.totals = { ...doc.totals, total: input.total };
-    const r = await c.ledger.submit(doc);
+    const r = await c.port(LEDGER).submit(doc);
     return { status: r.status, docKey: r.docKey, version: r.version };
   },
 });
 const peek = defineAction({
   id: 'pos-demo.sale.peek', title: 'Đọc thử', permission: 'documents:read', effect: 'read', idempotency: 'none',
   input: z.object({}), output: z.object({ ok: z.boolean() }), expose: {},
-  handler: async (c) => { await c.ledger.submit(saleDoc({ docKey: 'pos-demo:CN01:PEEK', docNo: 'PEEK' })); return { ok: true }; },
+  handler: async (c) => { await c.port(LEDGER).submit(saleDoc({ docKey: 'pos-demo:CN01:PEEK', docNo: 'PEEK' })); return { ok: true }; },
 });
 const readSettings = defineAction({
   id: 'mua-hang.test.settings', title: 'Đọc cấu hình', permission: 'documents:read', effect: 'read', idempotency: 'none',

@@ -12,6 +12,12 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+### Lõi open-silk 0.8.0-beta.5 — lõi xoá `ctx.ledger` và kiểu sổ (LOI-0.8, đợt B bước 3) <!-- [2026-12-06 11:09 AM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — mục CHANGELOG -->
+
+- **Đổi:** URL `@bizcity/*` ở 18 `package.json` và khoá: beta.3 → [beta.5](https://github.com/hoanganh8389/open-silk/releases/tag/v0.8.0-beta.5) (gồm UAR R2 của beta.4). Lõi bỏ `ctx.ledger`, `LedgerQuery*` và `IngestResult` khỏi `@bizcity/contracts`. `IngestResult` nay ở `@ketoan/contracts` (`packages/accounting-contracts/src/ingest-result.ts`, nguồn duy nhất; `@ketoan/ledger-port` xuất lại). Thêm `@bizcity/server` beta.5 vào `apps/api` (chưa dùng; để B3b phần 2 — `main-uar.ts` gọi `createServer` — không phải chạm khoá; phụ thuộc trùng bản đang dùng: fastify 5.12.8, kysely 0.28.20, platform beta.5). Ba test (`manual-journal`, `module-permissions`, `module-sdk`) gọi `ctx.port(LEDGER)` thay `ctx.ledger`.
+- **Chưa:** bước 3b — bỏ ba lời gọi `registerLedger*` ở `apps/api/src/app.ts`: giao dòng PHASE-045 B3a/B3b (đang giữ `app.ts`), làm cùng khi lắp `createServer`; lõi giữ chúng là no-op tới 0.8.0-beta.6.
+- **Thay đổi định khoản:** — · **Nâng cấp cần làm:** `npm ci` · **Bảo mật:** —
+
 ### Kiểu sổ của Kernel lấy từ `@ketoan/ledger-port` — đợt B bước 3a (LOI-0.8) <!-- [2026-12-06 01:31 AM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — mục CHANGELOG -->
 
 - **Đổi:** `packages/kernel/src/modules/ledger/ledger-query.ts` lấy `ledgerQuerySchema`, `LedgerQuery`, `LedgerQueryGroup`, `LedgerQueryRow` từ `@ketoan/ledger-port` (trước: `@ketoan/contracts`, vốn xuất lại `@bizcity/contracts` — lõi open-silk 0.8.0-beta.4 bỏ các kiểu này khỏi gói chung). `@ketoan/ledger-port` thêm `ledgerQueryGroupSchema` / `LedgerQueryGroup`; Kernel khai phụ thuộc `@ketoan/ledger-port`. Hành vi không đổi.

@@ -31,14 +31,14 @@ const submitJournal = defineAction({
   id: 'phan-bo.journal.submit', title: 'Nộp phiếu phân bổ', permission: 'documents:write', effect: 'write', idempotency: 'required',
   sideEffects: ['ledger'], input: z.object({ doc: z.record(z.string(), z.unknown()) }), output: z.object({ status: z.string(), reversed: z.number().optional() }), expose: {},
   handler: async (c, { doc }) => {
-    const r = await c.ledger.submit(doc as never);
+    const r = await c.port(LEDGER).submit(doc as never);
     return { status: r.status, reversed: r.reversed };
   },
 });
 const cancelJournal = defineAction({
   id: 'phan-bo.journal.cancel', title: 'Huỷ phiếu phân bổ', permission: 'documents:write', effect: 'write', idempotency: 'required',
   sideEffects: ['ledger'], input: z.object({ docKey: z.string() }), output: z.object({ reversed: z.number() }), expose: {},
-  handler: async (c, { docKey }) => ({ reversed: (await c.ledger.cancel(docKey, 'Huỷ phiếu phân bổ thử')).reversed }),
+  handler: async (c, { docKey }) => ({ reversed: (await c.port(LEDGER).cancel(docKey, 'Huỷ phiếu phân bổ thử')).reversed }),
 });
 const run = (def: AnyActionDef, input: unknown) => { const id = Math.random().toString(36).slice(2, 12); return runAction(def, input, { auth, requestId: `test-${id}`, idempotencyKey: `mj-${id}-${Date.now()}` }); };
 
