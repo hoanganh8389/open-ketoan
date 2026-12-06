@@ -1176,7 +1176,7 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                   {!mucDichNhap.some((x) => x.code === cur) && <option value={cur}>{cur || '— Chọn —'}</option>}
                   <optgroup label="Nhập kho">{mucDichNhap.map((x) => <option key={x.code} value={x.code}>{x.name}</option>)}</optgroup>
                   {mucDichKhongKho.length > 0 && <optgroup label="Không qua kho — lập từ hoá đơn (MH22)">
-                    {mucDichKhongKho.map((x) => <option key={x.code} value={x.code} disabled>{x.name}</option>)}</optgroup>}
+                    {mucDichKhongKho.map((x) => <option key={x.code} value={x.code} disabled title="Không nhập kho: lập chứng từ từ hoá đơn ở MH22">{x.name}</option>)}</optgroup>}
                 </select>
                 {nhom && <small className="muted">kho TK {nhom.replace(/,/g, ' / ')}</small>}
               </span>
