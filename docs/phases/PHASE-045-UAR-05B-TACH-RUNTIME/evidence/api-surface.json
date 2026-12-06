@@ -1,0 +1,3549 @@
+{
+ "enabledModules": [
+  "ke-toan",
+  "quy",
+  "mua-hang",
+  "ban-hang",
+  "kho",
+  "tai-san",
+  "thue",
+  "api",
+  "he-thong",
+  "de-nghi-dieu-chuyen",
+  "hoa-don-dien-tu",
+  "loyalty",
+  "phan-quyen",
+  "phieu-ban",
+  "pos",
+  "thiet-lap",
+  "thu-vien",
+  "tra-cuu",
+  "voucher",
+  "xuat-dieu-chinh"
+ ],
+ "addins": [
+  "excel-export",
+  "spreadsheet-ai",
+  "tro-ly"
+ ],
+ "moduleManifests": [
+  {
+   "key": "ke-toan",
+   "version": "0.1.0"
+  },
+  {
+   "key": "quy",
+   "version": "0.1.0"
+  },
+  {
+   "key": "mua-hang",
+   "version": "0.1.0"
+  },
+  {
+   "key": "ban-hang",
+   "version": "0.1.0"
+  },
+  {
+   "key": "kho",
+   "version": "0.1.0"
+  },
+  {
+   "key": "tai-san",
+   "version": "0.1.0"
+  },
+  {
+   "key": "thue",
+   "version": "0.1.0"
+  },
+  {
+   "key": "api",
+   "version": "0.1.0"
+  },
+  {
+   "key": "he-thong",
+   "version": "0.1.0"
+  },
+  {
+   "key": "excel-export",
+   "version": "1.0.0"
+  },
+  {
+   "key": "spreadsheet-ai",
+   "version": "0.1.0"
+  },
+  {
+   "key": "tro-ly",
+   "version": "0.1.0"
+  },
+  {
+   "key": "de-nghi-dieu-chuyen",
+   "version": "0.1.0"
+  },
+  {
+   "key": "hoa-don-dien-tu",
+   "version": "0.2.0"
+  },
+  {
+   "key": "loyalty",
+   "version": "0.5.0"
+  },
+  {
+   "key": "phan-quyen",
+   "version": "0.1.0"
+  },
+  {
+   "key": "phieu-ban",
+   "version": "0.8.0"
+  },
+  {
+   "key": "pos",
+   "version": "0.10.0"
+  },
+  {
+   "key": "thiet-lap",
+   "version": "0.1.0"
+  },
+  {
+   "key": "thu-vien",
+   "version": "0.1.0"
+  },
+  {
+   "key": "tra-cuu",
+   "version": "0.1.0"
+  },
+  {
+   "key": "voucher",
+   "version": "0.2.0"
+  },
+  {
+   "key": "xuat-dieu-chinh",
+   "version": "0.1.0"
+  }
+ ],
+ "route_count": 996,
+ "routes": [
+  "DELETE /_sites/v1/sites/:siteId",
+  "DELETE /_sites/v1/sites/:siteId/domains/:domain",
+  "DELETE /api/v1/accounts/:code",
+  "DELETE /api/v1/addins/tro-ly/knowledge/:id",
+  "DELETE /api/v1/api-keys/:id",
+  "DELETE /api/v1/asset-categories/:code",
+  "DELETE /api/v1/asset-events/:id",
+  "DELETE /api/v1/assets/:code",
+  "DELETE /api/v1/authority-invoices",
+  "DELETE /api/v1/bank-accounts/:code",
+  "DELETE /api/v1/branches/:code",
+  "DELETE /api/v1/cash-plans/:id",
+  "DELETE /api/v1/catalog/price-lists/:code",
+  "DELETE /api/v1/catalog/products/:sku",
+  "DELETE /api/v1/debt-allocations/:id",
+  "DELETE /api/v1/dimensions/:kind/:code",
+  "DELETE /api/v1/documents/:id/confirm-receipt",
+  "DELETE /api/v1/documents/:id/signatures/:role",
+  "DELETE /api/v1/financial-statements/:id",
+  "DELETE /api/v1/help/cards/:id",
+  "DELETE /api/v1/item-classes/:kind/:code",
+  "DELETE /api/v1/m/phieu-ban/docs/:id",
+  "DELETE /api/v1/m/xuat-dieu-chinh/phieu/:id",
+  "DELETE /api/v1/partner-groups/:code",
+  "DELETE /api/v1/partners/:code",
+  "DELETE /api/v1/periods/locks/:id",
+  "DELETE /api/v1/posting/payment-methods/:code",
+  "DELETE /api/v1/posting/reasons/:code",
+  "DELETE /api/v1/print-profile",
+  "DELETE /api/v1/print-templates/settings",
+  "DELETE /api/v1/products/:sku",
+  "DELETE /api/v1/purchase/attachments/:id",
+  "DELETE /api/v1/purchase/invoice-aliases/:id",
+  "DELETE /api/v1/purchase/policies/:id",
+  "DELETE /api/v1/purchase/supplier-products/:id",
+  "DELETE /api/v1/risky-taxpayers/:id",
+  "DELETE /api/v1/tax-codes/:code",
+  "DELETE /api/v1/tax-info/:eventId",
+  "DELETE /api/v1/unit-names/:id",
+  "DELETE /api/v1/vat-returns",
+  "DELETE /api/v1/voucher-recurrences/:id",
+  "DELETE /api/v1/warehouse-types/:code",
+  "DELETE /api/v1/warehouse-types/:code/permanent",
+  "DELETE /api/v1/warehouses/:code",
+  "GET /_sites/v1/health",
+  "GET /_sites/v1/jobs/:jobId",
+  "GET /_sites/v1/sites",
+  "GET /_sites/v1/sites/:siteId",
+  "GET /_sites/v1/sites/:siteId/backups",
+  "GET /api/docs",
+  "GET /api/docs/",
+  "GET /api/docs/*",
+  "GET /api/docs/json",
+  "GET /api/docs/static/index.html",
+  "GET /api/docs/static/swagger-initializer.js",
+  "GET /api/docs/yaml",
+  "GET /api/v1/accounting/profile",
+  "GET /api/v1/accounts",
+  "GET /api/v1/accounts/:code",
+  "GET /api/v1/addins/excel-export/account-ledger.csv",
+  "GET /api/v1/addins/excel-export/balance-sheet.csv",
+  "GET /api/v1/addins/excel-export/cash-balances.csv",
+  "GET /api/v1/addins/excel-export/cash-flow.csv",
+  "GET /api/v1/addins/excel-export/cash-journal.csv",
+  "GET /api/v1/addins/excel-export/income-statement.csv",
+  "GET /api/v1/addins/excel-export/journal.csv",
+  "GET /api/v1/addins/excel-export/partner-balances.csv",
+  "GET /api/v1/addins/excel-export/posting-summary.csv",
+  "GET /api/v1/addins/excel-export/sales-detail.csv",
+  "GET /api/v1/addins/excel-export/sales-invoices.csv",
+  "GET /api/v1/addins/excel-export/sales-journal.csv",
+  "GET /api/v1/addins/excel-export/sales-payments.csv",
+  "GET /api/v1/addins/excel-export/sales-summary.csv",
+  "GET /api/v1/addins/excel-export/tax-summary.csv",
+  "GET /api/v1/addins/excel-export/trial-balance.csv",
+  "GET /api/v1/addins/excel-export/voucher-listing.csv",
+  "GET /api/v1/addins/spreadsheet-ai/config",
+  "GET /api/v1/addins/spreadsheet-ai/dataset",
+  "GET /api/v1/addins/tro-ly/images/:name",
+  "GET /api/v1/addins/tro-ly/knowledge",
+  "GET /api/v1/addins/tro-ly/knowledge/export",
+  "GET /api/v1/ai/cau-hinh",
+  "GET /api/v1/ai/mau-hoc",
+  "GET /api/v1/ai/mau-hoc/goi-y",
+  "GET /api/v1/ai/nhat-ky",
+  "GET /api/v1/ai/nhat-ky/:id",
+  "GET /api/v1/ai/trang-thai",
+  "GET /api/v1/alerts",
+  "GET /api/v1/api-keys",
+  "GET /api/v1/apps",
+  "GET /api/v1/asset-categories",
+  "GET /api/v1/asset-events",
+  "GET /api/v1/asset-events/:id/transfer-posting",
+  "GET /api/v1/assets",
+  "GET /api/v1/assets/:code/photo",
+  "GET /api/v1/assets/:code/plan",
+  "GET /api/v1/assets/:code/posting-suggestion",
+  "GET /api/v1/assets/from-purchases",
+  "GET /api/v1/assets/plan",
+  "GET /api/v1/assets/register",
+  "GET /api/v1/auth/me",
+  "GET /api/v1/auth/wp-sso",
+  "GET /api/v1/authority-invoices/reconcile",
+  "GET /api/v1/ban-hang/viec-can-lam",
+  "GET /api/v1/bank-accounts",
+  "GET /api/v1/branches",
+  "GET /api/v1/branches/sites",
+  "GET /api/v1/business-documents",
+  "GET /api/v1/business-documents/detail",
+  "GET /api/v1/cash-fund",
+  "GET /api/v1/cash-movements",
+  "GET /api/v1/cash-plans",
+  "GET /api/v1/catalog-rules",
+  "GET /api/v1/catalog-trash",
+  "GET /api/v1/catalog/feed/meta",
+  "GET /api/v1/catalog/feed/prices",
+  "GET /api/v1/catalog/feed/products",
+  "GET /api/v1/catalog/name-check",
+  "GET /api/v1/catalog/next-sku",
+  "GET /api/v1/catalog/price-lists",
+  "GET /api/v1/catalog/price-lists/:code/rows",
+  "GET /api/v1/catalog/products/:sku",
+  "GET /api/v1/cit-returns/build",
+  "GET /api/v1/closing/rules",
+  "GET /api/v1/closing/rules/versions",
+  "GET /api/v1/closing/runs",
+  "GET /api/v1/closing/runs/:id/sources",
+  "GET /api/v1/co-cau",
+  "GET /api/v1/co-cau/doi-cha",
+  "GET /api/v1/co-cau/history",
+  "GET /api/v1/conformance/advisories",
+  "GET /api/v1/conformance/rulepacks",
+  "GET /api/v1/conformance/runs",
+  "GET /api/v1/conformance/runs/latest",
+  "GET /api/v1/connections",
+  "GET /api/v1/contract-schedules",
+  "GET /api/v1/contracts/:code/schedules",
+  "GET /api/v1/cost-norms",
+  "GET /api/v1/debt-items",
+  "GET /api/v1/debt-items/:id/allocations",
+  "GET /api/v1/default-data",
+  "GET /api/v1/default-data/:key/rows",
+  "GET /api/v1/default-data/backups",
+  "GET /api/v1/default-data/backups/:id",
+  "GET /api/v1/dimensions/:kind",
+  "GET /api/v1/document-attachments",
+  "GET /api/v1/document-attachments/:id/file",
+  "GET /api/v1/document-links",
+  "GET /api/v1/document-signatures",
+  "GET /api/v1/document-versions",
+  "GET /api/v1/document-versions/:version",
+  "GET /api/v1/documents",
+  "GET /api/v1/documents/:id",
+  "GET /api/v1/documents/:id/posting-log",
+  "GET /api/v1/documents/:id/preview",
+  "GET /api/v1/documents/:id/signatures",
+  "GET /api/v1/documents/cash-transfers",
+  "GET /api/v1/documents/history",
+  "GET /api/v1/documents/receipt-confirmations",
+  "GET /api/v1/evidence/:id",
+  "GET /api/v1/evidence/verify",
+  "GET /api/v1/financial-statements",
+  "GET /api/v1/financial-statements/:id",
+  "GET /api/v1/financial-statements/build",
+  "GET /api/v1/findings",
+  "GET /api/v1/findings/:code",
+  "GET /api/v1/help/cards",
+  "GET /api/v1/help/cards/:id",
+  "GET /api/v1/help/export",
+  "GET /api/v1/help/place",
+  "GET /api/v1/intake",
+  "GET /api/v1/intake/:id",
+  "GET /api/v1/intake/score",
+  "GET /api/v1/intake/suggestions",
+  "GET /api/v1/inventory/cost-centers",
+  "GET /api/v1/inventory/costing-formulas",
+  "GET /api/v1/inventory/costing-runs",
+  "GET /api/v1/inventory/costing-runs/:id/lines",
+  "GET /api/v1/inventory/costing/formula",
+  "GET /api/v1/inventory/costs",
+  "GET /api/v1/inventory/item-ledger",
+  "GET /api/v1/inventory/items",
+  "GET /api/v1/inventory/reconcile",
+  "GET /api/v1/inventory/stock-counts",
+  "GET /api/v1/inventory/stock-movement",
+  "GET /api/v1/inventory/stock-summary",
+  "GET /api/v1/invoice-risks",
+  "GET /api/v1/item-classes/:kind",
+  "GET /api/v1/item-classes/:kind/:code/history",
+  "GET /api/v1/items/:itemId",
+  "GET /api/v1/items/resolve",
+  "GET /api/v1/items/variant-kinds",
+  "GET /api/v1/ket-noi/dung-lai",
+  "GET /api/v1/ket-noi/loi",
+  "GET /api/v1/kho/kiem-ke",
+  "GET /api/v1/kho/kiem-ke/:id",
+  "GET /api/v1/kho/kiem-ke/so-ton",
+  "GET /api/v1/kho/transfers",
+  "GET /api/v1/kho/transfers/:id",
+  "GET /api/v1/kho/transfers/stock",
+  "GET /api/v1/ledger/entries",
+  "GET /api/v1/ledger/entries/:id",
+  "GET /api/v1/ledger/entry-edits",
+  "GET /api/v1/ledger/vouchers",
+  "GET /api/v1/libraries",
+  "GET /api/v1/libraries/:id",
+  "GET /api/v1/libraries/:id/attestations",
+  "GET /api/v1/libraries/:id/config",
+  "GET /api/v1/libraries/:id/items",
+  "GET /api/v1/libraries/modules",
+  "GET /api/v1/libraries/proposals",
+  "GET /api/v1/libraries/usage",
+  "GET /api/v1/lineage/items/:sku",
+  "GET /api/v1/lineage/items/:sku/cost",
+  "GET /api/v1/lineage/items/:sku/history",
+  "GET /api/v1/lineage/items/:sku/impact",
+  "GET /api/v1/lineage/policy",
+  "GET /api/v1/lineage/search",
+  "GET /api/v1/long-term-balances",
+  "GET /api/v1/long-term-balances/rules",
+  "GET /api/v1/lots",
+  "GET /api/v1/lots/:id/moves",
+  "GET /api/v1/lots/document",
+  "GET /api/v1/lots/documents",
+  "GET /api/v1/lots/suggest",
+  "GET /api/v1/m/de-nghi-dieu-chuyen/danh-muc",
+  "GET /api/v1/m/de-nghi-dieu-chuyen/hang",
+  "GET /api/v1/m/de-nghi-dieu-chuyen/phieu",
+  "GET /api/v1/m/de-nghi-dieu-chuyen/phieu/:id",
+  "GET /api/v1/m/hoa-don-dien-tu/cai-dat",
+  "GET /api/v1/m/hoa-don-dien-tu/cai-dat/export",
+  "GET /api/v1/m/hoa-don-dien-tu/nhat-ky",
+  "GET /api/v1/m/hoa-don-dien-tu/secrets/read",
+  "GET /api/v1/m/loyalty/adjustments",
+  "GET /api/v1/m/loyalty/adjustments/:id",
+  "GET /api/v1/m/loyalty/customers/:id",
+  "GET /api/v1/m/loyalty/members",
+  "GET /api/v1/m/loyalty/members/:id/history",
+  "GET /api/v1/m/loyalty/policies",
+  "GET /api/v1/m/loyalty/program",
+  "GET /api/v1/m/loyalty/program-drafts",
+  "GET /api/v1/m/loyalty/program-drafts/:id",
+  "GET /api/v1/m/loyalty/report",
+  "GET /api/v1/m/loyalty/reports/customer-summary",
+  "GET /api/v1/m/loyalty/reports/order-points",
+  "GET /api/v1/m/loyalty/vouchers/:code",
+  "GET /api/v1/m/phieu-ban/docs",
+  "GET /api/v1/m/phieu-ban/docs/:id",
+  "GET /api/v1/m/phieu-ban/docs/:id/returnable",
+  "GET /api/v1/m/phieu-ban/order-settings",
+  "GET /api/v1/m/phieu-ban/orders",
+  "GET /api/v1/m/phieu-ban/orders/:id",
+  "GET /api/v1/m/phieu-ban/orders/:id/history",
+  "GET /api/v1/m/phieu-ban/orders/:id/transfer-sources",
+  "GET /api/v1/m/phieu-ban/quote",
+  "GET /api/v1/m/phieu-ban/reports/channels",
+  "GET /api/v1/m/phieu-ban/reports/customer-docs",
+  "GET /api/v1/m/phieu-ban/reports/customer-first-last",
+  "GET /api/v1/m/phieu-ban/return-sources",
+  "GET /api/v1/m/pos/admin/dashboard",
+  "GET /api/v1/m/pos/admin/offline-reviews",
+  "GET /api/v1/m/pos/admin/orders",
+  "GET /api/v1/m/pos/admin/return-approvals",
+  "GET /api/v1/m/pos/admin/returns",
+  "GET /api/v1/m/pos/admin/settings",
+  "GET /api/v1/m/pos/admin/shifts",
+  "GET /api/v1/m/pos/bootstrap",
+  "GET /api/v1/m/pos/catalog/barcode/:code",
+  "GET /api/v1/m/pos/catalog/search",
+  "GET /api/v1/m/pos/catalog/snapshot",
+  "GET /api/v1/m/pos/channels",
+  "GET /api/v1/m/pos/customers",
+  "GET /api/v1/m/pos/customers/:id/orders",
+  "GET /api/v1/m/pos/customers/check",
+  "GET /api/v1/m/pos/customers/lookup",
+  "GET /api/v1/m/pos/deliveries",
+  "GET /api/v1/m/pos/gift-warehouse",
+  "GET /api/v1/m/pos/manual-promo/staff",
+  "GET /api/v1/m/pos/order-lines",
+  "GET /api/v1/m/pos/orders/:id",
+  "GET /api/v1/m/pos/orders/:id/returnable",
+  "GET /api/v1/m/pos/orders/lookup",
+  "GET /api/v1/m/pos/promo/drafts",
+  "GET /api/v1/m/pos/promo/drafts/:id",
+  "GET /api/v1/m/pos/promo/drafts/:id/overlaps",
+  "GET /api/v1/m/pos/promo/limits",
+  "GET /api/v1/m/pos/promo/limits/log",
+  "GET /api/v1/m/pos/promo/quota",
+  "GET /api/v1/m/pos/promo/report",
+  "GET /api/v1/m/pos/promo/report/orders",
+  "GET /api/v1/m/pos/reports/by-category",
+  "GET /api/v1/m/pos/reports/channels",
+  "GET /api/v1/m/pos/reports/collections",
+  "GET /api/v1/m/pos/reports/customer-detail",
+  "GET /api/v1/m/pos/reports/customer-items",
+  "GET /api/v1/m/pos/reports/customers",
+  "GET /api/v1/m/pos/reports/daily",
+  "GET /api/v1/m/pos/reports/dashboard",
+  "GET /api/v1/m/pos/reports/gift-settlement",
+  "GET /api/v1/m/pos/reports/missing-codes",
+  "GET /api/v1/m/pos/reports/orders",
+  "GET /api/v1/m/pos/reports/promo-control",
+  "GET /api/v1/m/pos/reports/promo-control/alerts/log",
+  "GET /api/v1/m/pos/reports/promo-cost",
+  "GET /api/v1/m/pos/reports/sales-lines",
+  "GET /api/v1/m/pos/reports/sales-summary",
+  "GET /api/v1/m/pos/reports/store-alerts",
+  "GET /api/v1/m/pos/return-approvals/:id",
+  "GET /api/v1/m/pos/returns",
+  "GET /api/v1/m/pos/shifts/current",
+  "GET /api/v1/m/pos/stock",
+  "GET /api/v1/m/pos/stock/all",
+  "GET /api/v1/m/voucher/campaigns",
+  "GET /api/v1/m/voucher/campaigns/:id",
+  "GET /api/v1/m/voucher/codes",
+  "GET /api/v1/m/voucher/codes/:code",
+  "GET /api/v1/m/voucher/customer",
+  "GET /api/v1/m/voucher/report",
+  "GET /api/v1/m/voucher/reports/customer-codes",
+  "GET /api/v1/m/voucher/reports/usage",
+  "GET /api/v1/m/xuat-dieu-chinh/danh-muc",
+  "GET /api/v1/m/xuat-dieu-chinh/hang",
+  "GET /api/v1/m/xuat-dieu-chinh/phieu",
+  "GET /api/v1/m/xuat-dieu-chinh/phieu/:id",
+  "GET /api/v1/man-hinh",
+  "GET /api/v1/notifications",
+  "GET /api/v1/org-units/purchase-units",
+  "GET /api/v1/org-units/tree",
+  "GET /api/v1/partner-groups",
+  "GET /api/v1/partners",
+  "GET /api/v1/partners/:code/attributes",
+  "GET /api/v1/partners/:code/balances",
+  "GET /api/v1/partners/:code/children",
+  "GET /api/v1/partners/families",
+  "GET /api/v1/partners/lookup",
+  "GET /api/v1/partners/next-code",
+  "GET /api/v1/partners/tax-lookup/:taxCode",
+  "GET /api/v1/payment-request-settings",
+  "GET /api/v1/payment-requests",
+  "GET /api/v1/payment-requests/:id",
+  "GET /api/v1/periods",
+  "GET /api/v1/periods/check",
+  "GET /api/v1/periods/lock-events",
+  "GET /api/v1/periods/lock-grid",
+  "GET /api/v1/policies",
+  "GET /api/v1/policy-lineage",
+  "GET /api/v1/policy-registry",
+  "GET /api/v1/policy-registry/:policyId/applications",
+  "GET /api/v1/policy-tracking",
+  "GET /api/v1/pos-installation/blogs",
+  "GET /api/v1/pos-installations",
+  "GET /api/v1/posting-log",
+  "GET /api/v1/posting/defaults",
+  "GET /api/v1/posting/groups",
+  "GET /api/v1/posting/packs",
+  "GET /api/v1/posting/payment-methods",
+  "GET /api/v1/posting/policy/versions",
+  "GET /api/v1/posting/purposes",
+  "GET /api/v1/posting/reasons",
+  "GET /api/v1/posting/reasons/readiness",
+  "GET /api/v1/posting/reasons/suggest",
+  "GET /api/v1/posting/scheme",
+  "GET /api/v1/presence",
+  "GET /api/v1/print-profile",
+  "GET /api/v1/print-templates/effective",
+  "GET /api/v1/print-templates/settings",
+  "GET /api/v1/products",
+  "GET /api/v1/products/auto-created",
+  "GET /api/v1/products/skus-by-group",
+  "GET /api/v1/program-kinds",
+  "GET /api/v1/purchase/allocations/:id",
+  "GET /api/v1/purchase/attachments",
+  "GET /api/v1/purchase/attachments/:id/file",
+  "GET /api/v1/purchase/branch-contracts",
+  "GET /api/v1/purchase/contract-applications",
+  "GET /api/v1/purchase/contract-audit",
+  "GET /api/v1/purchase/contract-debts",
+  "GET /api/v1/purchase/contract-execution",
+  "GET /api/v1/purchase/contract-execution-units",
+  "GET /api/v1/purchase/contract-pending",
+  "GET /api/v1/purchase/contract-prices",
+  "GET /api/v1/purchase/contracts",
+  "GET /api/v1/purchase/contracts/appendices",
+  "GET /api/v1/purchase/contracts/detail",
+  "GET /api/v1/purchase/credit",
+  "GET /api/v1/purchase/db-schema",
+  "GET /api/v1/purchase/documents",
+  "GET /api/v1/purchase/documents/:id",
+  "GET /api/v1/purchase/due",
+  "GET /api/v1/purchase/gifts",
+  "GET /api/v1/purchase/internal-partner/:code",
+  "GET /api/v1/purchase/invoice-aliases",
+  "GET /api/v1/purchase/invoices",
+  "GET /api/v1/purchase/invoices/:id",
+  "GET /api/v1/purchase/invoices/:id/related",
+  "GET /api/v1/purchase/invoices/bridge/status",
+  "GET /api/v1/purchase/invoices/bridge/whoami",
+  "GET /api/v1/purchase/invoices/buyer-tax-codes",
+  "GET /api/v1/purchase/invoices/latest-date",
+  "GET /api/v1/purchase/invoices/posting-options",
+  "GET /api/v1/purchase/invoices/scan/config",
+  "GET /api/v1/purchase/logs",
+  "GET /api/v1/purchase/lots",
+  "GET /api/v1/purchase/order-reconcile",
+  "GET /api/v1/purchase/policies",
+  "GET /api/v1/purchase/policies/:id/versions",
+  "GET /api/v1/purchase/policy-execution",
+  "GET /api/v1/purchase/policy-lookup",
+  "GET /api/v1/purchase/price-history/:sku",
+  "GET /api/v1/purchase/price-lists/version",
+  "GET /api/v1/purchase/price-lists/versions",
+  "GET /api/v1/purchase/product-cost/:sku",
+  "GET /api/v1/purchase/provisional-items",
+  "GET /api/v1/purchase/real-cost/:id",
+  "GET /api/v1/purchase/rebates/overview",
+  "GET /api/v1/purchase/save-failed",
+  "GET /api/v1/purchase/scenarios",
+  "GET /api/v1/purchase/settings",
+  "GET /api/v1/purchase/stock-ledger",
+  "GET /api/v1/purchase/stock-on-hand",
+  "GET /api/v1/purchase/summary",
+  "GET /api/v1/purchase/supplier-products",
+  "GET /api/v1/purchase/suppliers",
+  "GET /api/v1/purchase/suppliers/:code",
+  "GET /api/v1/purchase/suppliers/:code/brands",
+  "GET /api/v1/purchase/todo",
+  "GET /api/v1/purchase/units",
+  "GET /api/v1/purchase/variants",
+  "GET /api/v1/queue/items",
+  "GET /api/v1/queue/mine",
+  "GET /api/v1/queue/summary",
+  "GET /api/v1/quyen-chi-nhanh",
+  "GET /api/v1/quyen-chi-nhanh/ra-soat",
+  "GET /api/v1/quyen-chi-nhanh/vai-tro-them",
+  "GET /api/v1/quyen-chi-nhanh/vung",
+  "GET /api/v1/reference-documents",
+  "GET /api/v1/reports/account-ledger",
+  "GET /api/v1/reports/aging",
+  "GET /api/v1/reports/aging-due",
+  "GET /api/v1/reports/balance-sheet",
+  "GET /api/v1/reports/cash-balances",
+  "GET /api/v1/reports/cash-flow",
+  "GET /api/v1/reports/cash-items",
+  "GET /api/v1/reports/cash-journal",
+  "GET /api/v1/reports/cash-payments-by-item",
+  "GET /api/v1/reports/cash-plan-vs-actual",
+  "GET /api/v1/reports/cost-vs-norm",
+  "GET /api/v1/reports/dashboard",
+  "GET /api/v1/reports/debt-by-employee",
+  "GET /api/v1/reports/debt-by-item",
+  "GET /api/v1/reports/debt-by-term",
+  "GET /api/v1/reports/debt-confirmation",
+  "GET /api/v1/reports/dimension-summary",
+  "GET /api/v1/reports/document-checks",
+  "GET /api/v1/reports/expense-by-dimension",
+  "GET /api/v1/reports/expense-detail",
+  "GET /api/v1/reports/expense-item-branch",
+  "GET /api/v1/reports/gross-profit",
+  "GET /api/v1/reports/income-statement",
+  "GET /api/v1/reports/journal",
+  "GET /api/v1/reports/notes",
+  "GET /api/v1/reports/partner-balances",
+  "GET /api/v1/reports/posting-summary",
+  "GET /api/v1/reports/profit-by-contract",
+  "GET /api/v1/reports/profit-by-department",
+  "GET /api/v1/reports/purchase-journal",
+  "GET /api/v1/reports/sales-detail",
+  "GET /api/v1/reports/sales-invoices",
+  "GET /api/v1/reports/sales-journal",
+  "GET /api/v1/reports/sales-payments",
+  "GET /api/v1/reports/sales-receipts",
+  "GET /api/v1/reports/sales-summary",
+  "GET /api/v1/reports/stock-transfers",
+  "GET /api/v1/reports/tax-summary",
+  "GET /api/v1/reports/trial-balance",
+  "GET /api/v1/reports/voucher-listing",
+  "GET /api/v1/risky-taxpayers",
+  "GET /api/v1/roles",
+  "GET /api/v1/roles/:id",
+  "GET /api/v1/roles/matrix",
+  "GET /api/v1/rule-contracts",
+  "GET /api/v1/rule-contracts/:id",
+  "GET /api/v1/sale-programs",
+  "GET /api/v1/sale-programs/:id/usage",
+  "GET /api/v1/sale-programs/active",
+  "GET /api/v1/sale-programs/report",
+  "GET /api/v1/settings/data-lock",
+  "GET /api/v1/settings/item-auto-create",
+  "GET /api/v1/settings/overview",
+  "GET /api/v1/settings/posting-modes",
+  "GET /api/v1/settings/values",
+  "GET /api/v1/settings/values/:key",
+  "GET /api/v1/settings/values/:key/history",
+  "GET /api/v1/settings/values/:key/impact",
+  "GET /api/v1/setup/presets",
+  "GET /api/v1/setup/presets/:id/plan",
+  "GET /api/v1/setup/runs/:id",
+  "GET /api/v1/setup/status",
+  "GET /api/v1/stock/formulas/:branchCode",
+  "GET /api/v1/stock/hierarchy",
+  "GET /api/v1/stock/levels",
+  "GET /api/v1/stock/max-board",
+  "GET /api/v1/stock/max-requests",
+  "GET /api/v1/stock/max-requests/:id",
+  "GET /api/v1/stock/max-requests/suggest",
+  "GET /api/v1/stock/order-analysis",
+  "GET /api/v1/stock/sku-settings",
+  "GET /api/v1/stock/transfer-requests",
+  "GET /api/v1/stock/transfer-suggest",
+  "GET /api/v1/sync/:axis",
+  "GET /api/v1/sync/:axis/digest",
+  "GET /api/v1/system/addins",
+  "GET /api/v1/system/authz-shadow",
+  "GET /api/v1/system/capabilities",
+  "GET /api/v1/system/cong-cu",
+  "GET /api/v1/system/cong-cu/links",
+  "GET /api/v1/system/dev-tools",
+  "GET /api/v1/system/devtools/evidence",
+  "GET /api/v1/system/devtools/logs",
+  "GET /api/v1/system/devtools/module-errors",
+  "GET /api/v1/system/devtools/ops/alerts",
+  "GET /api/v1/system/devtools/ops/health",
+  "GET /api/v1/system/devtools/requests/:requestId",
+  "GET /api/v1/system/devtools/status",
+  "GET /api/v1/system/devtools/summary",
+  "GET /api/v1/system/devtools/traces",
+  "GET /api/v1/system/devtools/traces/:traceId",
+  "GET /api/v1/system/diagnostics",
+  "GET /api/v1/system/diagnostics/runs",
+  "GET /api/v1/system/diagnostics/runs/:id",
+  "GET /api/v1/system/diagnostics/weeks",
+  "GET /api/v1/system/engines",
+  "GET /api/v1/system/events",
+  "GET /api/v1/system/foundations",
+  "GET /api/v1/system/gates",
+  "GET /api/v1/system/health",
+  "GET /api/v1/system/health/ready",
+  "GET /api/v1/system/loi",
+  "GET /api/v1/system/modules",
+  "GET /api/v1/system/permissions",
+  "GET /api/v1/system/pillars",
+  "GET /api/v1/system/review-board",
+  "GET /api/v1/system/review-board/recheck",
+  "GET /api/v1/system/schema",
+  "GET /api/v1/tax-codes",
+  "GET /api/v1/tax-info",
+  "GET /api/v1/taxpayer",
+  "GET /api/v1/tenant",
+  "GET /api/v1/tenant/image-blocks",
+  "GET /api/v1/unit-names",
+  "GET /api/v1/users",
+  "GET /api/v1/users/:id/effective-permissions",
+  "GET /api/v1/users/:id/roles",
+  "GET /api/v1/validation-log",
+  "GET /api/v1/vat-returns",
+  "GET /api/v1/vat-returns/build",
+  "GET /api/v1/voucher-recurrences",
+  "GET /api/v1/voucher-recurrences/due",
+  "GET /api/v1/voucher-templates",
+  "GET /api/v1/voucher-templates/:code",
+  "GET /api/v1/warehouse-types",
+  "GET /api/v1/warehouse-types/trash",
+  "GET /api/v1/warehouses",
+  "GET /api/v1/warehouses/:code/tax-history",
+  "GET /api/v1/warehouses/pick",
+  "GET /metrics",
+  "OPTIONS *",
+  "PATCH /api/v1/accounts/:code",
+  "PATCH /api/v1/asset-categories/:code",
+  "PATCH /api/v1/branches/:code",
+  "PATCH /api/v1/cash-plans/:id",
+  "PATCH /api/v1/co-cau/units/:code",
+  "PATCH /api/v1/contract-schedules/:id",
+  "PATCH /api/v1/contract-schedules/:id/acceptance",
+  "PATCH /api/v1/contract-schedules/:id/reconcile",
+  "PATCH /api/v1/help/cards/:id",
+  "PATCH /api/v1/reference-documents/:id",
+  "PATCH /api/v1/roles/:id",
+  "PATCH /api/v1/tax-codes/:code",
+  "PATCH /api/v1/unit-names/:id",
+  "PATCH /api/v1/users/:id",
+  "PATCH /api/v1/warehouses/:code",
+  "POST /_sites/v1/sites",
+  "POST /_sites/v1/sites/:siteId/backups",
+  "POST /_sites/v1/sites/:siteId/domains",
+  "POST /_sites/v1/sites/:siteId/owner/reset-password",
+  "POST /_sites/v1/sites/:siteId/restore",
+  "POST /_sites/v1/sites/:siteId/resume",
+  "POST /_sites/v1/sites/:siteId/suspend",
+  "POST /api/v1/accounting/profile/publish",
+  "POST /api/v1/accounts",
+  "POST /api/v1/accounts/validate",
+  "POST /api/v1/addins/tro-ly/images",
+  "POST /api/v1/addins/tro-ly/knowledge",
+  "POST /api/v1/addins/tro-ly/knowledge/import",
+  "POST /api/v1/addins/tro-ly/simulate",
+  "POST /api/v1/ai/hop-dong/gan",
+  "POST /api/v1/ai/hop-dong/nhan-dien",
+  "POST /api/v1/ai/nhat-ky/:id/ap-dung",
+  "POST /api/v1/ai/thu-ket-noi",
+  "POST /api/v1/api-keys",
+  "POST /api/v1/apps/:key/disable",
+  "POST /api/v1/apps/:key/enable",
+  "POST /api/v1/apps/:key/install",
+  "POST /api/v1/apps/:key/rotate",
+  "POST /api/v1/apps/:key/scope",
+  "POST /api/v1/apps/:key/ticket",
+  "POST /api/v1/apps/ticket/exchange",
+  "POST /api/v1/asset-categories",
+  "POST /api/v1/asset-events/:id/transfer-posting",
+  "POST /api/v1/assets",
+  "POST /api/v1/assets/:code/events",
+  "POST /api/v1/assets/:code/postings",
+  "POST /api/v1/assets/depreciation",
+  "POST /api/v1/assets/import",
+  "POST /api/v1/auth/change-password",
+  "POST /api/v1/auth/login",
+  "POST /api/v1/auth/logout-others",
+  "POST /api/v1/auth/wp-sso",
+  "POST /api/v1/authority-invoices/to-reference",
+  "POST /api/v1/branches",
+  "POST /api/v1/cash-plans",
+  "POST /api/v1/cash-plans/fill",
+  "POST /api/v1/catalog-rules/:code/review",
+  "POST /api/v1/catalog-trash/purge",
+  "POST /api/v1/catalog-trash/restore",
+  "POST /api/v1/catalog-trash/trash",
+  "POST /api/v1/catalog/import",
+  "POST /api/v1/catalog/products/import",
+  "POST /api/v1/catalog/sku-codes/infer",
+  "POST /api/v1/closing/preview",
+  "POST /api/v1/closing/run",
+  "POST /api/v1/closing/year-end",
+  "POST /api/v1/co-cau/delete",
+  "POST /api/v1/co-cau/units",
+  "POST /api/v1/conformance/advisories/ack",
+  "POST /api/v1/conformance/rulepacks/approve",
+  "POST /api/v1/conformance/rulepacks/revoke",
+  "POST /api/v1/conformance/runs",
+  "POST /api/v1/connection/ping",
+  "POST /api/v1/connections/:code/pull",
+  "POST /api/v1/connections/:code/test",
+  "POST /api/v1/cost-norms/copy",
+  "POST /api/v1/debt-allocations",
+  "POST /api/v1/debt-allocations/auto",
+  "POST /api/v1/default-data/:key/restore",
+  "POST /api/v1/default-data/all/restore",
+  "POST /api/v1/document-attachments",
+  "POST /api/v1/document-attachments/:id/archive",
+  "POST /api/v1/documents",
+  "POST /api/v1/documents/:id/confirm-receipt",
+  "POST /api/v1/documents/batch",
+  "POST /api/v1/documents/cancel",
+  "POST /api/v1/documents/confirm-receipts",
+  "POST /api/v1/documents/post",
+  "POST /api/v1/documents/submit",
+  "POST /api/v1/help/cards",
+  "POST /api/v1/help/import",
+  "POST /api/v1/help/package/import",
+  "POST /api/v1/help/package/preview",
+  "POST /api/v1/intake/:id/accept",
+  "POST /api/v1/intake/:id/dismiss",
+  "POST /api/v1/intake/:id/patch",
+  "POST /api/v1/intake/:id/resubmit",
+  "POST /api/v1/intake/preflight",
+  "POST /api/v1/inventory/costing",
+  "POST /api/v1/inventory/costing-formulas",
+  "POST /api/v1/inventory/costing/import-check",
+  "POST /api/v1/items/add-code",
+  "POST /api/v1/items/classify",
+  "POST /api/v1/items/merge",
+  "POST /api/v1/items/merge-preview",
+  "POST /api/v1/items/rename-code",
+  "POST /api/v1/items/retire-code",
+  "POST /api/v1/items/upsert",
+  "POST /api/v1/ket-noi/dung-lai",
+  "POST /api/v1/ket-noi/dung-lai/yeu-cau",
+  "POST /api/v1/ket-noi/loi/trang-thai",
+  "POST /api/v1/ket-noi/nhat-ky",
+  "POST /api/v1/kho/kiem-ke",
+  "POST /api/v1/kho/kiem-ke/:id/bo-ghi-nhan",
+  "POST /api/v1/kho/kiem-ke/:id/ghi-nhan",
+  "POST /api/v1/kho/kiem-ke/:id/huy-quyet-dinh",
+  "POST /api/v1/kho/kiem-ke/:id/quyet-dinh",
+  "POST /api/v1/kho/kiem-ke/:id/xac-minh",
+  "POST /api/v1/kho/transfers",
+  "POST /api/v1/kho/transfers/:id/adjust",
+  "POST /api/v1/kho/transfers/:id/adjust-approve",
+  "POST /api/v1/kho/transfers/:id/adjust-cancel",
+  "POST /api/v1/kho/transfers/:id/adjust-confirm",
+  "POST /api/v1/kho/transfers/:id/cancel",
+  "POST /api/v1/kho/transfers/:id/receive",
+  "POST /api/v1/kho/transfers/:id/reject",
+  "POST /api/v1/kho/transfers/:id/ship",
+  "POST /api/v1/kho/transfers/:id/unreceive",
+  "POST /api/v1/ledger/entry-edits/ack",
+  "POST /api/v1/ledger/vouchers/unpost",
+  "POST /api/v1/libraries/:id/attest",
+  "POST /api/v1/libraries/:id/config",
+  "POST /api/v1/libraries/:id/proposals",
+  "POST /api/v1/libraries/:id/validate",
+  "POST /api/v1/libraries/proposals/:pid/status",
+  "POST /api/v1/lots/rebuild",
+  "POST /api/v1/m/de-nghi-dieu-chuyen/phieu",
+  "POST /api/v1/m/de-nghi-dieu-chuyen/phieu/:id/approve",
+  "POST /api/v1/m/de-nghi-dieu-chuyen/phieu/:id/cancel",
+  "POST /api/v1/m/de-nghi-dieu-chuyen/phieu/:id/reject",
+  "POST /api/v1/m/hoa-don-dien-tu/ket-noi/thu",
+  "POST /api/v1/m/loyalty/adjustments",
+  "POST /api/v1/m/loyalty/adjustments/:id/approve",
+  "POST /api/v1/m/loyalty/adjustments/:id/reject",
+  "POST /api/v1/m/loyalty/opening",
+  "POST /api/v1/m/loyalty/policies/save",
+  "POST /api/v1/m/loyalty/program",
+  "POST /api/v1/m/loyalty/program-drafts",
+  "POST /api/v1/m/loyalty/program-drafts/approve",
+  "POST /api/v1/m/loyalty/program-drafts/reject",
+  "POST /api/v1/m/phieu-ban/docs",
+  "POST /api/v1/m/phieu-ban/docs/:id/approve",
+  "POST /api/v1/m/phieu-ban/docs/:id/unapprove",
+  "POST /api/v1/m/phieu-ban/orders",
+  "POST /api/v1/m/phieu-ban/orders/:id/approve",
+  "POST /api/v1/m/phieu-ban/orders/:id/cancel",
+  "POST /api/v1/m/phieu-ban/orders/:id/close",
+  "POST /api/v1/m/phieu-ban/orders/:id/deliver",
+  "POST /api/v1/m/phieu-ban/orders/:id/hold",
+  "POST /api/v1/m/phieu-ban/orders/:id/reject",
+  "POST /api/v1/m/phieu-ban/orders/:id/send",
+  "POST /api/v1/m/phieu-ban/orders/:id/shipments",
+  "POST /api/v1/m/phieu-ban/orders/:id/shipments/:shipmentId/status",
+  "POST /api/v1/m/phieu-ban/orders/:id/transfers",
+  "POST /api/v1/m/phieu-ban/orders/copy",
+  "POST /api/v1/m/phieu-ban/orders/import",
+  "POST /api/v1/m/phieu-ban/vouchers/check",
+  "POST /api/v1/m/pos/admin/offline-reviews/:orderId/approve",
+  "POST /api/v1/m/pos/admin/shifts/:id/journal",
+  "POST /api/v1/m/pos/channels",
+  "POST /api/v1/m/pos/channels/:code/resume",
+  "POST /api/v1/m/pos/channels/:code/stop",
+  "POST /api/v1/m/pos/deliveries/:orderId",
+  "POST /api/v1/m/pos/exchanges",
+  "POST /api/v1/m/pos/orders",
+  "POST /api/v1/m/pos/orders/:id/cancel",
+  "POST /api/v1/m/pos/orders/:id/invoice-buyer",
+  "POST /api/v1/m/pos/orders/:id/lines/:lineId/move-to-z",
+  "POST /api/v1/m/pos/orders/:id/qr/confirm",
+  "POST /api/v1/m/pos/orders/:id/qr/renew",
+  "POST /api/v1/m/pos/promo/drafts",
+  "POST /api/v1/m/pos/promo/drafts/:id/approve",
+  "POST /api/v1/m/pos/promo/drafts/:id/published",
+  "POST /api/v1/m/pos/promo/drafts/:id/reject",
+  "POST /api/v1/m/pos/promo/drafts/import",
+  "POST /api/v1/m/pos/promo/limits/save",
+  "POST /api/v1/m/pos/promo/stopped",
+  "POST /api/v1/m/pos/reports/promo-control/alerts",
+  "POST /api/v1/m/pos/return-approvals",
+  "POST /api/v1/m/pos/return-approvals/:id/approve",
+  "POST /api/v1/m/pos/return-approvals/:id/reject",
+  "POST /api/v1/m/pos/returns",
+  "POST /api/v1/m/pos/sequences/reserve",
+  "POST /api/v1/m/pos/shifts/close",
+  "POST /api/v1/m/pos/shifts/open",
+  "POST /api/v1/m/voucher/campaigns",
+  "POST /api/v1/m/voucher/campaigns/:id/batch",
+  "POST /api/v1/m/voucher/campaigns/:id/generate",
+  "POST /api/v1/m/voucher/campaigns/:id/import",
+  "POST /api/v1/m/voucher/codes/:code/revoke",
+  "POST /api/v1/m/xuat-dieu-chinh/phieu",
+  "POST /api/v1/m/xuat-dieu-chinh/phieu/:id/cancel",
+  "POST /api/v1/notifications/read",
+  "POST /api/v1/opening-balances",
+  "POST /api/v1/partners",
+  "POST /api/v1/partners/exists",
+  "POST /api/v1/partners/import",
+  "POST /api/v1/partners/upsert",
+  "POST /api/v1/partners/validate",
+  "POST /api/v1/payment-requests",
+  "POST /api/v1/payment-requests/:id/approve",
+  "POST /api/v1/payment-requests/:id/cancel",
+  "POST /api/v1/payment-requests/:id/pay",
+  "POST /api/v1/payment-requests/:id/reject",
+  "POST /api/v1/payment-requests/:id/submit",
+  "POST /api/v1/periods",
+  "POST /api/v1/periods/locks",
+  "POST /api/v1/policies",
+  "POST /api/v1/policies/evaluate",
+  "POST /api/v1/policies/sync-settings",
+  "POST /api/v1/pos-installation/blogs",
+  "POST /api/v1/pos-installation/ping",
+  "POST /api/v1/pos-installations",
+  "POST /api/v1/pos-installations/:code/revoke",
+  "POST /api/v1/pos-installations/link",
+  "POST /api/v1/posting/packs/install",
+  "POST /api/v1/posting/packs/uninstall",
+  "POST /api/v1/posting/policy/publish",
+  "POST /api/v1/posting/scheme/preview",
+  "POST /api/v1/presence/ping",
+  "POST /api/v1/products/activate",
+  "POST /api/v1/products/upsert",
+  "POST /api/v1/products/validate",
+  "POST /api/v1/program-kinds",
+  "POST /api/v1/purchase/analyze",
+  "POST /api/v1/purchase/attachments",
+  "POST /api/v1/purchase/contract-applications/:id/approve",
+  "POST /api/v1/purchase/contract-applications/:id/cancel",
+  "POST /api/v1/purchase/contract-applications/:id/reject",
+  "POST /api/v1/purchase/contract-applications/:id/submit",
+  "POST /api/v1/purchase/contract-applications/cancel-drafts",
+  "POST /api/v1/purchase/contract-applications/generate",
+  "POST /api/v1/purchase/contracts/adopt-prices",
+  "POST /api/v1/purchase/contracts/appendices/approve",
+  "POST /api/v1/purchase/contracts/appendices/cancel",
+  "POST /api/v1/purchase/contracts/appendices/reject",
+  "POST /api/v1/purchase/contracts/appendices/submit",
+  "POST /api/v1/purchase/contracts/approve",
+  "POST /api/v1/purchase/contracts/cancel",
+  "POST /api/v1/purchase/contracts/reject",
+  "POST /api/v1/purchase/contracts/retail",
+  "POST /api/v1/purchase/contracts/submit",
+  "POST /api/v1/purchase/demo/clear",
+  "POST /api/v1/purchase/demo/seed",
+  "POST /api/v1/purchase/demo/warehouses",
+  "POST /api/v1/purchase/documents",
+  "POST /api/v1/purchase/documents/:id/adjust",
+  "POST /api/v1/purchase/documents/:id/adjust-cancel",
+  "POST /api/v1/purchase/documents/:id/approve",
+  "POST /api/v1/purchase/documents/:id/attach-invoice",
+  "POST /api/v1/purchase/documents/:id/cancel",
+  "POST /api/v1/purchase/documents/:id/override",
+  "POST /api/v1/purchase/documents/:id/review-outside",
+  "POST /api/v1/purchase/documents/:id/submit",
+  "POST /api/v1/purchase/documents/:id/unapprove",
+  "POST /api/v1/purchase/invoices",
+  "POST /api/v1/purchase/invoices/:id/cancel",
+  "POST /api/v1/purchase/invoices/:id/ma-tam",
+  "POST /api/v1/purchase/invoices/:id/mark",
+  "POST /api/v1/purchase/invoices/ai/doc",
+  "POST /api/v1/purchase/invoices/ai/gan-tep",
+  "POST /api/v1/purchase/invoices/ai/ghi",
+  "POST /api/v1/purchase/invoices/bridge/heartbeat",
+  "POST /api/v1/purchase/invoices/import",
+  "POST /api/v1/purchase/invoices/import-mst",
+  "POST /api/v1/purchase/invoices/ingest-xml",
+  "POST /api/v1/purchase/invoices/prepare",
+  "POST /api/v1/purchase/invoices/prepare-mst",
+  "POST /api/v1/purchase/line-columns-log",
+  "POST /api/v1/purchase/policies",
+  "POST /api/v1/purchase/policies/:id/transfer-limit",
+  "POST /api/v1/purchase/policies/branch-share",
+  "POST /api/v1/purchase/products-lookup",
+  "POST /api/v1/purchase/provisional-items/:id/approve",
+  "POST /api/v1/purchase/provisional-items/:id/propose",
+  "POST /api/v1/purchase/provisional-items/:id/reject",
+  "POST /api/v1/purchase/rebates/preview",
+  "POST /api/v1/purchase/save-failed",
+  "POST /api/v1/purchase/save-failed/done",
+  "POST /api/v1/purchase/sku-info",
+  "POST /api/v1/purchase/supplier-products",
+  "POST /api/v1/purchase/units",
+  "POST /api/v1/queue/policy-review/:eventId/ack",
+  "POST /api/v1/roles",
+  "POST /api/v1/roles/:id/rules",
+  "POST /api/v1/roles/:id/rules/:ruleId/remove",
+  "POST /api/v1/sale-programs",
+  "POST /api/v1/sale-programs/consume",
+  "POST /api/v1/sale-programs/release",
+  "POST /api/v1/setup/presets/:id/apply",
+  "POST /api/v1/setup/sample-tenant",
+  "POST /api/v1/signatures",
+  "POST /api/v1/stock/hierarchy/auto",
+  "POST /api/v1/stock/init/max/import",
+  "POST /api/v1/stock/init/max/preview",
+  "POST /api/v1/stock/init/prices/import",
+  "POST /api/v1/stock/init/prices/preview",
+  "POST /api/v1/stock/init/reconcile/import",
+  "POST /api/v1/stock/init/reconcile/preview",
+  "POST /api/v1/stock/max-requests",
+  "POST /api/v1/stock/max-requests/:id/approve",
+  "POST /api/v1/stock/max-requests/:id/cancel",
+  "POST /api/v1/stock/transfer-requests",
+  "POST /api/v1/stock/transfer-requests/:id/cancel",
+  "POST /api/v1/stock/transfer-requests/:id/done",
+  "POST /api/v1/stock/transfer-requests/:id/reopen",
+  "POST /api/v1/system/client-errors",
+  "POST /api/v1/system/events/replay",
+  "POST /api/v1/system/loi/dung-lai",
+  "POST /api/v1/system/loi/quet",
+  "POST /api/v1/system/loi/trang-thai",
+  "POST /api/v1/system/loi/tu-sua",
+  "POST /api/v1/system/modules/:key/seed",
+  "POST /api/v1/system/modules/disable",
+  "POST /api/v1/system/modules/enable",
+  "POST /api/v1/tax-codes",
+  "POST /api/v1/unit-names",
+  "POST /api/v1/users",
+  "POST /api/v1/users/:id/roles",
+  "POST /api/v1/users/:id/roles/:assignmentId/revoke",
+  "POST /api/v1/validation-log/form",
+  "POST /api/v1/vat-returns/accept",
+  "POST /api/v1/voucher-recurrences",
+  "POST /api/v1/voucher-recurrences/generate",
+  "POST /api/v1/vouchers",
+  "POST /api/v1/vouchers/:id/approve",
+  "POST /api/v1/vouchers/import",
+  "POST /api/v1/warehouse-types/:code/restore",
+  "POST /api/v1/warehouses",
+  "POST /api/v1/warehouses/quick",
+  "POST /mcp",
+  "PUT /api/v1/addins/tro-ly/knowledge/:id",
+  "PUT /api/v1/ai/cau-hinh",
+  "PUT /api/v1/ai/mau-hoc",
+  "PUT /api/v1/assets/:code",
+  "PUT /api/v1/assets/:code/override",
+  "PUT /api/v1/assets/:code/photo",
+  "PUT /api/v1/authority-invoices",
+  "PUT /api/v1/bank-accounts/:code",
+  "PUT /api/v1/catalog/price-lists/:code",
+  "PUT /api/v1/catalog/price-lists/:code/branches",
+  "PUT /api/v1/catalog/price-lists/:code/prices",
+  "PUT /api/v1/catalog/products/:sku",
+  "PUT /api/v1/cit-returns",
+  "PUT /api/v1/closing/rules",
+  "PUT /api/v1/co-cau/departments/:code",
+  "PUT /api/v1/connections",
+  "PUT /api/v1/contracts/:code/schedules",
+  "PUT /api/v1/cost-norms",
+  "PUT /api/v1/dimensions/:kind/:code",
+  "PUT /api/v1/financial-statements",
+  "PUT /api/v1/help/place",
+  "PUT /api/v1/item-classes/:kind/:code",
+  "PUT /api/v1/kho/kiem-ke/:id",
+  "PUT /api/v1/kho/transfers/:id",
+  "PUT /api/v1/kho/transfers/:id/einvoice",
+  "PUT /api/v1/long-term-balances",
+  "PUT /api/v1/m/hoa-don-dien-tu/cai-dat/chi-nhanh/:branchCode",
+  "PUT /api/v1/m/hoa-don-dien-tu/cai-dat/so",
+  "PUT /api/v1/m/loyalty/program-drafts/:id",
+  "PUT /api/v1/m/phieu-ban/docs/:id",
+  "PUT /api/v1/m/phieu-ban/orders/:id",
+  "PUT /api/v1/m/pos/channels/:code",
+  "PUT /api/v1/m/pos/manual-promo/staff",
+  "PUT /api/v1/m/pos/promo/drafts/:id",
+  "PUT /api/v1/m/voucher/campaigns/:id",
+  "PUT /api/v1/opening-balances/:id",
+  "PUT /api/v1/partner-groups/:code",
+  "PUT /api/v1/partners",
+  "PUT /api/v1/partners/:code",
+  "PUT /api/v1/payment-request-settings",
+  "PUT /api/v1/payment-requests/:id",
+  "PUT /api/v1/periods/locks",
+  "PUT /api/v1/posting/defaults",
+  "PUT /api/v1/posting/groups/:code",
+  "PUT /api/v1/posting/payment-methods/:code",
+  "PUT /api/v1/posting/purposes/:code",
+  "PUT /api/v1/posting/reasons/:code",
+  "PUT /api/v1/posting/scheme/accounts/:key",
+  "PUT /api/v1/posting/scheme/reasons/:code",
+  "PUT /api/v1/print-profile",
+  "PUT /api/v1/print-templates/settings",
+  "PUT /api/v1/products",
+  "PUT /api/v1/products/:sku",
+  "PUT /api/v1/purchase/contract-applications",
+  "PUT /api/v1/purchase/contracts",
+  "PUT /api/v1/purchase/contracts/appendices",
+  "PUT /api/v1/purchase/documents/:id",
+  "PUT /api/v1/purchase/invoices/:id",
+  "PUT /api/v1/purchase/invoices/buyer-tax-codes",
+  "PUT /api/v1/purchase/invoices/posting-options",
+  "PUT /api/v1/purchase/policies/:id",
+  "PUT /api/v1/purchase/settings",
+  "PUT /api/v1/purchase/variants",
+  "PUT /api/v1/reference-documents",
+  "PUT /api/v1/risky-taxpayers",
+  "PUT /api/v1/sale-programs/:id",
+  "PUT /api/v1/sale-programs/:id/quotas",
+  "PUT /api/v1/settings/data-lock",
+  "PUT /api/v1/settings/item-auto-create",
+  "PUT /api/v1/settings/posting-modes",
+  "PUT /api/v1/settings/values/:key",
+  "PUT /api/v1/stock/formulas/:branchCode",
+  "PUT /api/v1/stock/hierarchy",
+  "PUT /api/v1/stock/levels",
+  "PUT /api/v1/stock/max-requests/:id",
+  "PUT /api/v1/stock/sku-settings",
+  "PUT /api/v1/system/cong-cu",
+  "PUT /api/v1/tax-info/:eventId",
+  "PUT /api/v1/taxpayer",
+  "PUT /api/v1/tenant",
+  "PUT /api/v1/tenant/image-blocks/:key",
+  "PUT /api/v1/vat-returns",
+  "PUT /api/v1/vat-returns/supplement",
+  "PUT /api/v1/voucher-recurrences/:id",
+  "PUT /api/v1/voucher-templates/:code",
+  "PUT /api/v1/vouchers/:id",
+  "PUT /api/v1/warehouse-types/:code",
+  "PUT /api/v1/warehouse-types/ops/:op"
+ ],
+ "action_count": 606,
+ "actions": [
+  {
+   "id": "accounting.balance.get",
+   "permission": "reports:read"
+  },
+  {
+   "id": "accounting.cash.balances",
+   "permission": "reports:read"
+  },
+  {
+   "id": "accounting.debts.partner-balances",
+   "permission": "reports:read"
+  },
+  {
+   "id": "accounting.document.create-draft",
+   "permission": "documents:write"
+  },
+  {
+   "id": "accounting.entry.reverse",
+   "permission": "documents:write"
+  },
+  {
+   "id": "accounting.journal.approve",
+   "permission": "documents:write"
+  },
+  {
+   "id": "accounting.journal.post",
+   "permission": "documents:write"
+  },
+  {
+   "id": "accounting.policy.list",
+   "permission": "ledger:read"
+  },
+  {
+   "id": "accounting.policy.publish",
+   "permission": "settings:write"
+  },
+  {
+   "id": "accounting.posting.reason-readiness",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "accounting.posting.reason-suggest",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "accounting.profile.get",
+   "permission": "ledger:read"
+  },
+  {
+   "id": "accounting.profile.publish",
+   "permission": "settings:write"
+  },
+  {
+   "id": "accounting.report.income-statement",
+   "permission": "reports:read"
+  },
+  {
+   "id": "accounting.report.term-rules",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "accounting.report.trial-balance",
+   "permission": "reports:read"
+  },
+  {
+   "id": "ban-hang.cash-fund.get",
+   "permission": "pos:sell"
+  },
+  {
+   "id": "ban-hang.cash-movement.list",
+   "permission": "documents:read"
+  },
+  {
+   "id": "core.account.create",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.account.delete",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.account.update",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.account.validate",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "core.api-key.create",
+   "permission": "users:write"
+  },
+  {
+   "id": "core.api-key.delete",
+   "permission": "users:write"
+  },
+  {
+   "id": "core.app.disable",
+   "permission": "users:write"
+  },
+  {
+   "id": "core.app.enable",
+   "permission": "users:write"
+  },
+  {
+   "id": "core.app.install",
+   "permission": "users:write"
+  },
+  {
+   "id": "core.app.rotate",
+   "permission": "users:write"
+  },
+  {
+   "id": "core.app.scope",
+   "permission": "users:write"
+  },
+  {
+   "id": "core.asset-category.create",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.asset-category.delete",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.asset-category.update",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.asset-event.delete",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.asset-event.transfer-posting",
+   "permission": "documents:write"
+  },
+  {
+   "id": "core.asset.create",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.asset.delete",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.asset.depreciation",
+   "permission": "periods:lock"
+  },
+  {
+   "id": "core.asset.events",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.asset.import",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.asset.override",
+   "permission": "periods:lock"
+  },
+  {
+   "id": "core.asset.photo",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.asset.posting-create",
+   "permission": "documents:write"
+  },
+  {
+   "id": "core.asset.upsert",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.bank-account.delete",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.bank-account.upsert",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.branch.create",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.branch.delete",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.branch.update",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.business-document.get",
+   "permission": "documents:read"
+  },
+  {
+   "id": "core.business-document.list",
+   "permission": "documents:read"
+  },
+  {
+   "id": "core.cash-transfer.confirm-receipt",
+   "permission": "documents:write"
+  },
+  {
+   "id": "core.cash-transfer.confirm-receipts",
+   "permission": "documents:write"
+  },
+  {
+   "id": "core.cash-transfer.unconfirm-receipt",
+   "permission": "documents:write"
+  },
+  {
+   "id": "core.catalog-product.save",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.catalog-rule.review",
+   "permission": "conformance:approve"
+  },
+  {
+   "id": "core.catalog-rules.list",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "core.catalog-trash.purge",
+   "permission": "settings:write"
+  },
+  {
+   "id": "core.catalog-trash.restore",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.catalog-trash.trash",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.catalog.import",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.catalog.price-list-delete",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.catalog.price-list-upsert",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.catalog.price-lists-branches",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.catalog.product-delete",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.catalog.products-import",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.catalog.sku-codes-infer",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.closing-rules.save",
+   "permission": "settings:write"
+  },
+  {
+   "id": "core.closing.preview",
+   "permission": "reports:read"
+  },
+  {
+   "id": "core.closing.run",
+   "permission": "periods:lock"
+  },
+  {
+   "id": "core.closing.year-end",
+   "permission": "periods:lock"
+  },
+  {
+   "id": "core.co-cau.delete",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.co-cau.dept-save",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.co-cau.unit-create",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.co-cau.unit-update",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.conformance.acknowledge",
+   "permission": "documents:write"
+  },
+  {
+   "id": "core.conformance.advisories",
+   "permission": "documents:read"
+  },
+  {
+   "id": "core.conformance.approve",
+   "permission": "conformance:approve"
+  },
+  {
+   "id": "core.conformance.latest",
+   "permission": "conformance:read"
+  },
+  {
+   "id": "core.conformance.list",
+   "permission": "conformance:read"
+  },
+  {
+   "id": "core.conformance.revoke",
+   "permission": "conformance:approve"
+  },
+  {
+   "id": "core.conformance.rulepacks",
+   "permission": "conformance:read"
+  },
+  {
+   "id": "core.conformance.run",
+   "permission": "conformance:run"
+  },
+  {
+   "id": "core.connection.save",
+   "permission": "settings:write"
+  },
+  {
+   "id": "core.connection.test",
+   "permission": "documents:read"
+  },
+  {
+   "id": "core.contract-schedule.acceptance",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.contract-schedule.reconcile",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.contract-schedule.replace",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.contract-schedule.update",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.data-lock.update",
+   "permission": "settings:write"
+  },
+  {
+   "id": "core.debt.allocate",
+   "permission": "documents:write"
+  },
+  {
+   "id": "core.debt.auto-allocate",
+   "permission": "documents:write"
+  },
+  {
+   "id": "core.debt.unallocate",
+   "permission": "documents:write"
+  },
+  {
+   "id": "core.default-data.backup",
+   "permission": "settings:write"
+  },
+  {
+   "id": "core.default-data.backups",
+   "permission": "settings:write"
+  },
+  {
+   "id": "core.default-data.restore",
+   "permission": "settings:write"
+  },
+  {
+   "id": "core.default-data.restore-all",
+   "permission": "settings:write"
+  },
+  {
+   "id": "core.devtools.evidence",
+   "permission": "devtools:read"
+  },
+  {
+   "id": "core.devtools.logs",
+   "permission": "devtools:read"
+  },
+  {
+   "id": "core.devtools.module-errors",
+   "permission": "devtools:read"
+  },
+  {
+   "id": "core.devtools.ops.alerts",
+   "permission": "devtools:read"
+  },
+  {
+   "id": "core.devtools.ops.health",
+   "permission": "devtools:read"
+  },
+  {
+   "id": "core.devtools.request",
+   "permission": "devtools:read"
+  },
+  {
+   "id": "core.devtools.status",
+   "permission": "devtools:read"
+  },
+  {
+   "id": "core.devtools.summary",
+   "permission": "devtools:read"
+  },
+  {
+   "id": "core.devtools.trace",
+   "permission": "devtools:read"
+  },
+  {
+   "id": "core.devtools.traces",
+   "permission": "devtools:read"
+  },
+  {
+   "id": "core.dimension.delete",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.dimension.upsert",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.document-attachment.add",
+   "permission": "documents:write"
+  },
+  {
+   "id": "core.document-attachment.archive",
+   "permission": "documents:write"
+  },
+  {
+   "id": "core.document-attachment.list",
+   "permission": "documents:read"
+  },
+  {
+   "id": "core.document-link.list",
+   "permission": "documents:read"
+  },
+  {
+   "id": "core.document-signature.list",
+   "permission": "documents:read"
+  },
+  {
+   "id": "core.document-version.get",
+   "permission": "documents:read"
+  },
+  {
+   "id": "core.document-version.list",
+   "permission": "documents:read"
+  },
+  {
+   "id": "core.document.cancel",
+   "permission": "documents:write"
+  },
+  {
+   "id": "core.document.post-many",
+   "permission": "documents:write"
+  },
+  {
+   "id": "core.document.signature-delete",
+   "permission": "documents:write"
+  },
+  {
+   "id": "core.document.submit",
+   "permission": "documents:write"
+  },
+  {
+   "id": "core.events.replay",
+   "permission": "settings:write"
+  },
+  {
+   "id": "core.events.status",
+   "permission": "reports:read"
+  },
+  {
+   "id": "core.evidence.get",
+   "permission": "documents:read"
+  },
+  {
+   "id": "core.evidence.verify",
+   "permission": "conformance:run"
+  },
+  {
+   "id": "core.findings.explain",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "core.findings.list",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "core.help.card-create",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "core.help.card-delete",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "core.help.card-update",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "core.help.import",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "core.help.package-import",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "core.help.place-bind",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "core.intake.accept",
+   "permission": "documents:write"
+  },
+  {
+   "id": "core.intake.dismiss",
+   "permission": "documents:edit-all"
+  },
+  {
+   "id": "core.intake.explain",
+   "permission": "documents:read"
+  },
+  {
+   "id": "core.intake.get",
+   "permission": "documents:read"
+  },
+  {
+   "id": "core.intake.list",
+   "permission": "documents:read"
+  },
+  {
+   "id": "core.intake.patch",
+   "permission": "documents:write"
+  },
+  {
+   "id": "core.intake.preflight",
+   "permission": "documents:write"
+  },
+  {
+   "id": "core.intake.resubmit",
+   "permission": "documents:write"
+  },
+  {
+   "id": "core.inventory.costing-formula-save",
+   "permission": "periods:lock"
+  },
+  {
+   "id": "core.inventory.costing-run",
+   "permission": "periods:lock"
+  },
+  {
+   "id": "core.item-class.delete",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.item-class.upsert",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.item.add-code",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.item.classify",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.item.merge",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.item.merge-preview",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "core.item.rename-code",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.item.retire-code",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.item.upsert",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.ledger.header-edit-ack",
+   "permission": "periods:lock"
+  },
+  {
+   "id": "core.ledger.unpost",
+   "permission": "documents:write"
+  },
+  {
+   "id": "core.library.attest",
+   "permission": "settings:write"
+  },
+  {
+   "id": "core.library.attestations",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "core.library.config",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "core.library.configure",
+   "permission": "settings:write"
+  },
+  {
+   "id": "core.library.get",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "core.library.items",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "core.library.list",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "core.library.modules",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "core.library.proposal.update",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.library.proposals",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "core.library.propose",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.library.usage",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "core.library.validate",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "core.lots.rebuild",
+   "permission": "settings:write"
+  },
+  {
+   "id": "core.module.disable",
+   "permission": "users:write"
+  },
+  {
+   "id": "core.module.enable",
+   "permission": "users:write"
+  },
+  {
+   "id": "core.notification.list",
+   "permission": "documents:read"
+  },
+  {
+   "id": "core.notification.read",
+   "permission": "documents:read"
+  },
+  {
+   "id": "core.opening-balance.create",
+   "permission": "documents:write"
+  },
+  {
+   "id": "core.opening-balance.update",
+   "permission": "documents:write"
+  },
+  {
+   "id": "core.partner-group.delete",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.partner-group.upsert",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.partner.create",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.partner.delete",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.partner.exists",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "core.partner.import",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.partner.save",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.partner.sync",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.partner.upsert",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.partner.validate",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "core.payment-method.delete",
+   "permission": "settings:write"
+  },
+  {
+   "id": "core.payment-method.upsert",
+   "permission": "settings:write"
+  },
+  {
+   "id": "core.period.create",
+   "permission": "periods:lock"
+  },
+  {
+   "id": "core.period.lock",
+   "permission": "periods:lock"
+  },
+  {
+   "id": "core.period.lock-batch",
+   "permission": "periods:lock"
+  },
+  {
+   "id": "core.period.unlock",
+   "permission": "periods:lock"
+  },
+  {
+   "id": "core.policy.applications",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "core.policy.evaluate",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "core.policy.lineage",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "core.policy.list",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "core.policy.publish",
+   "permission": "settings:write"
+  },
+  {
+   "id": "core.policy.registry",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "core.policy.sync-settings",
+   "permission": "settings:write"
+  },
+  {
+   "id": "core.policy.tracking",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "core.pos-installation.create",
+   "permission": "settings:write"
+  },
+  {
+   "id": "core.pos-installation.link",
+   "permission": "settings:write"
+  },
+  {
+   "id": "core.pos-installation.revoke",
+   "permission": "settings:write"
+  },
+  {
+   "id": "core.posting-defaults.update",
+   "permission": "settings:write"
+  },
+  {
+   "id": "core.posting-group.upsert",
+   "permission": "settings:write"
+  },
+  {
+   "id": "core.posting-modes.update",
+   "permission": "settings:write"
+  },
+  {
+   "id": "core.posting-reason.delete",
+   "permission": "settings:write"
+  },
+  {
+   "id": "core.posting-reason.upsert",
+   "permission": "settings:write"
+  },
+  {
+   "id": "core.posting-scheme.set-account",
+   "permission": "settings:write"
+  },
+  {
+   "id": "core.posting-scheme.set-reason-accounts",
+   "permission": "settings:write"
+  },
+  {
+   "id": "core.price-list.prices-save",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.print-profile.delete",
+   "permission": "settings:write"
+  },
+  {
+   "id": "core.print-profile.save",
+   "permission": "settings:write"
+  },
+  {
+   "id": "core.product.activate-drafts",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.product.delete",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.product.save",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.product.sync",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.product.upsert",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.product.validate",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "core.program-kind.save",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.queue.items",
+   "permission": "documents:read"
+  },
+  {
+   "id": "core.queue.mine",
+   "permission": "documents:read"
+  },
+  {
+   "id": "core.queue.policy-review.ack",
+   "permission": "documents:write"
+  },
+  {
+   "id": "core.queue.summary",
+   "permission": "documents:read"
+  },
+  {
+   "id": "core.reference-document.sync",
+   "permission": "documents:write"
+  },
+  {
+   "id": "core.reference-document.update",
+   "permission": "documents:write"
+  },
+  {
+   "id": "core.review.board",
+   "permission": "review:read"
+  },
+  {
+   "id": "core.review.recheck",
+   "permission": "review:read"
+  },
+  {
+   "id": "core.role.create",
+   "permission": "users:write"
+  },
+  {
+   "id": "core.role.rule-add",
+   "permission": "users:write"
+  },
+  {
+   "id": "core.role.rule-remove",
+   "permission": "users:write"
+  },
+  {
+   "id": "core.role.update",
+   "permission": "users:write"
+  },
+  {
+   "id": "core.rule-contract.get",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "core.rule-contract.list",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "core.sale-program.consume",
+   "permission": "documents:write"
+  },
+  {
+   "id": "core.sale-program.create",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.sale-program.quotas",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.sale-program.release",
+   "permission": "documents:write"
+  },
+  {
+   "id": "core.sale-program.update",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.settings.item-auto-create",
+   "permission": "settings:write"
+  },
+  {
+   "id": "core.settings.set",
+   "permission": "settings:write"
+  },
+  {
+   "id": "core.setup.plan",
+   "permission": "settings:write"
+  },
+  {
+   "id": "core.setup.presets",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "core.setup.run",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "core.setup.status",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "core.signature.create",
+   "permission": "documents:write"
+  },
+  {
+   "id": "core.stock-purpose.upsert",
+   "permission": "settings:write"
+  },
+  {
+   "id": "core.system.cong-cu.save",
+   "permission": "settings:write"
+  },
+  {
+   "id": "core.tax-code.create",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.tax-code.delete",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.tax-code.update",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.tax-info.remove",
+   "permission": "documents:write"
+  },
+  {
+   "id": "core.tax-info.save",
+   "permission": "documents:write"
+  },
+  {
+   "id": "core.template.install",
+   "permission": "settings:write"
+  },
+  {
+   "id": "core.template.list",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "core.template.uninstall",
+   "permission": "settings:write"
+  },
+  {
+   "id": "core.tenant.image-block",
+   "permission": "settings:write"
+  },
+  {
+   "id": "core.tenant.update",
+   "permission": "settings:write"
+  },
+  {
+   "id": "core.unit-name.create",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.unit-name.delete",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.unit-name.update",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.user.create",
+   "permission": "users:write"
+  },
+  {
+   "id": "core.user.role-assign",
+   "permission": "users:write"
+  },
+  {
+   "id": "core.user.role-revoke",
+   "permission": "users:write"
+  },
+  {
+   "id": "core.user.update",
+   "permission": "users:write"
+  },
+  {
+   "id": "core.voucher-recurrence.create",
+   "permission": "documents:write"
+  },
+  {
+   "id": "core.voucher-recurrence.delete",
+   "permission": "documents:write"
+  },
+  {
+   "id": "core.voucher-recurrence.generate",
+   "permission": "documents:write"
+  },
+  {
+   "id": "core.voucher-recurrence.update",
+   "permission": "documents:write"
+  },
+  {
+   "id": "core.voucher-template.upsert",
+   "permission": "documents:write"
+  },
+  {
+   "id": "core.voucher.create",
+   "permission": "documents:write"
+  },
+  {
+   "id": "core.voucher.import",
+   "permission": "documents:write"
+  },
+  {
+   "id": "core.voucher.update",
+   "permission": "documents:write"
+  },
+  {
+   "id": "core.warehouse-type-op.save",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.warehouse-type.purge",
+   "permission": "settings:write"
+  },
+  {
+   "id": "core.warehouse-type.restore",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.warehouse-type.save",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.warehouse-type.trash",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.warehouse.create",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.warehouse.delete",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.warehouse.quick-create",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "core.warehouse.update",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "de-nghi-dieu-chuyen.danh-muc.get",
+   "permission": "de-nghi-dieu-chuyen:xem"
+  },
+  {
+   "id": "de-nghi-dieu-chuyen.hang.get",
+   "permission": "de-nghi-dieu-chuyen:xem"
+  },
+  {
+   "id": "de-nghi-dieu-chuyen.phieu.approve",
+   "permission": "de-nghi-dieu-chuyen:duyet"
+  },
+  {
+   "id": "de-nghi-dieu-chuyen.phieu.cancel",
+   "permission": "de-nghi-dieu-chuyen:lap"
+  },
+  {
+   "id": "de-nghi-dieu-chuyen.phieu.get",
+   "permission": "de-nghi-dieu-chuyen:xem"
+  },
+  {
+   "id": "de-nghi-dieu-chuyen.phieu.list",
+   "permission": "de-nghi-dieu-chuyen:xem"
+  },
+  {
+   "id": "de-nghi-dieu-chuyen.phieu.reject",
+   "permission": "de-nghi-dieu-chuyen:duyet"
+  },
+  {
+   "id": "de-nghi-dieu-chuyen.phieu.save",
+   "permission": "de-nghi-dieu-chuyen:lap"
+  },
+  {
+   "id": "hoa-don-dien-tu.cai-dat.export",
+   "permission": "reports:read"
+  },
+  {
+   "id": "hoa-don-dien-tu.cai-dat.get",
+   "permission": "hoa-don-dien-tu:cai-dat-xem"
+  },
+  {
+   "id": "hoa-don-dien-tu.cai-dat.save-chi-nhanh",
+   "permission": "hoa-don-dien-tu:cai-dat-sua"
+  },
+  {
+   "id": "hoa-don-dien-tu.cai-dat.save-so",
+   "permission": "hoa-don-dien-tu:cai-dat-sua"
+  },
+  {
+   "id": "hoa-don-dien-tu.ket-noi.thu",
+   "permission": "hoa-don-dien-tu:cai-dat-sua"
+  },
+  {
+   "id": "hoa-don-dien-tu.nhat-ky.list",
+   "permission": "hoa-don-dien-tu:cai-dat-xem"
+  },
+  {
+   "id": "hoa-don-dien-tu.secrets.read",
+   "permission": "secrets:read:hoa-don-dien-tu"
+  },
+  {
+   "id": "ke-toan.cash-plan.create",
+   "permission": "ke-toan:ke-hoach-thu-chi-lap"
+  },
+  {
+   "id": "ke-toan.cash-plan.delete",
+   "permission": "ke-toan:ke-hoach-thu-chi-xoa"
+  },
+  {
+   "id": "ke-toan.cash-plan.fill",
+   "permission": "ke-toan:ke-hoach-thu-chi-lap"
+  },
+  {
+   "id": "ke-toan.cash-plan.update",
+   "permission": "ke-toan:ke-hoach-thu-chi-sua"
+  },
+  {
+   "id": "ke-toan.cost-norm.copy",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "ke-toan.cost-norm.update",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "ke-toan.financial-statement.delete",
+   "permission": "ke-toan:lap-bctc-xoa"
+  },
+  {
+   "id": "ke-toan.financial-statement.save",
+   "permission": "ke-toan:lap-bctc-luu"
+  },
+  {
+   "id": "kho.stock-count.create",
+   "permission": "kho:kiem-ke-lap"
+  },
+  {
+   "id": "kho.stock-count.decide",
+   "permission": "kho:kiem-ke-quyet-dinh"
+  },
+  {
+   "id": "kho.stock-count.record",
+   "permission": "kho:kiem-ke-ghi-nhan"
+  },
+  {
+   "id": "kho.stock-count.undecide",
+   "permission": "kho:kiem-ke-huy-quyet-dinh"
+  },
+  {
+   "id": "kho.stock-count.unrecord",
+   "permission": "kho:kiem-ke-bo-ghi-nhan"
+  },
+  {
+   "id": "kho.stock-count.update",
+   "permission": "kho:kiem-ke-sua"
+  },
+  {
+   "id": "kho.stock-count.verify",
+   "permission": "kho:kiem-ke-xac-minh"
+  },
+  {
+   "id": "kho.transfer.adjust",
+   "permission": "kho:chuyen-kho-sua"
+  },
+  {
+   "id": "kho.transfer.adjust-approve",
+   "permission": "kho:chuyen-kho-sua"
+  },
+  {
+   "id": "kho.transfer.adjust-cancel",
+   "permission": "kho:chuyen-kho-sua"
+  },
+  {
+   "id": "kho.transfer.adjust-confirm",
+   "permission": "kho:chuyen-kho-nhan"
+  },
+  {
+   "id": "kho.transfer.cancel",
+   "permission": "kho:chuyen-kho-huy"
+  },
+  {
+   "id": "kho.transfer.create",
+   "permission": "kho:chuyen-kho-lap"
+  },
+  {
+   "id": "kho.transfer.einvoice",
+   "permission": "kho:chuyen-kho-sua"
+  },
+  {
+   "id": "kho.transfer.receive",
+   "permission": "kho:chuyen-kho-nhan"
+  },
+  {
+   "id": "kho.transfer.reject",
+   "permission": "kho:chuyen-kho-huy"
+  },
+  {
+   "id": "kho.transfer.ship",
+   "permission": "kho:chuyen-kho-sua"
+  },
+  {
+   "id": "kho.transfer.unreceive",
+   "permission": "kho:chuyen-kho-nhan"
+  },
+  {
+   "id": "kho.transfer.update",
+   "permission": "kho:chuyen-kho-sua"
+  },
+  {
+   "id": "loyalty.adjustment.approve",
+   "permission": "loyalty:dieu-chinh-duyet"
+  },
+  {
+   "id": "loyalty.adjustment.create",
+   "permission": "loyalty:dieu-chinh-lap"
+  },
+  {
+   "id": "loyalty.adjustment.get",
+   "permission": "loyalty:read"
+  },
+  {
+   "id": "loyalty.adjustment.list",
+   "permission": "loyalty:read"
+  },
+  {
+   "id": "loyalty.adjustment.reject",
+   "permission": "loyalty:dieu-chinh-duyet"
+  },
+  {
+   "id": "loyalty.customer.get",
+   "permission": "loyalty:read"
+  },
+  {
+   "id": "loyalty.customer.summary",
+   "permission": "loyalty:read"
+  },
+  {
+   "id": "loyalty.draft.approve",
+   "permission": "loyalty:chinh-sach-duyet"
+  },
+  {
+   "id": "loyalty.draft.create",
+   "permission": "loyalty:chinh-sach-lap"
+  },
+  {
+   "id": "loyalty.draft.get",
+   "permission": "loyalty:read"
+  },
+  {
+   "id": "loyalty.draft.list",
+   "permission": "loyalty:read"
+  },
+  {
+   "id": "loyalty.draft.reject",
+   "permission": "loyalty:chinh-sach-duyet"
+  },
+  {
+   "id": "loyalty.draft.update",
+   "permission": "loyalty:chinh-sach-sua"
+  },
+  {
+   "id": "loyalty.member.history",
+   "permission": "loyalty:read"
+  },
+  {
+   "id": "loyalty.member.list",
+   "permission": "loyalty:read"
+  },
+  {
+   "id": "loyalty.opening.import",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "loyalty.order.points",
+   "permission": "loyalty:read"
+  },
+  {
+   "id": "loyalty.policy.overview",
+   "permission": "loyalty:read"
+  },
+  {
+   "id": "loyalty.policy.save",
+   "permission": "loyalty:chinh-sach-lap"
+  },
+  {
+   "id": "loyalty.program.get",
+   "permission": "loyalty:read"
+  },
+  {
+   "id": "loyalty.program.put",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "loyalty.redeem.quote",
+   "permission": "loyalty:read"
+  },
+  {
+   "id": "loyalty.report.get",
+   "permission": "loyalty:read"
+  },
+  {
+   "id": "loyalty.voucher.get",
+   "permission": "loyalty:read"
+  },
+  {
+   "id": "mua-hang.ai.ap-dung",
+   "permission": "mua-hang:ai-nhan-dien"
+  },
+  {
+   "id": "mua-hang.ai.cau-hinh",
+   "permission": "mua-hang:ai-cau-hinh"
+  },
+  {
+   "id": "mua-hang.ai.gan-hop-dong",
+   "permission": "mua-hang:ai-nhan-dien"
+  },
+  {
+   "id": "mua-hang.ai.mau-hoc",
+   "permission": "mua-hang:ai-cau-hinh"
+  },
+  {
+   "id": "mua-hang.ai.nhan-dien-hop-dong",
+   "permission": "mua-hang:ai-nhan-dien"
+  },
+  {
+   "id": "mua-hang.ai.thu-ket-noi",
+   "permission": "mua-hang:ai-cau-hinh"
+  },
+  {
+   "id": "mua-hang.attachment.add",
+   "permission": "documents:write"
+  },
+  {
+   "id": "mua-hang.invoice-alias.delete",
+   "permission": "documents:write"
+  },
+  {
+   "id": "mua-hang.invoice.ai-doc",
+   "permission": "documents:write"
+  },
+  {
+   "id": "mua-hang.invoice.ai-gan-tep",
+   "permission": "documents:write"
+  },
+  {
+   "id": "mua-hang.invoice.ai-ghi",
+   "permission": "documents:write"
+  },
+  {
+   "id": "mua-hang.invoice.bridge-heartbeat",
+   "permission": "documents:write"
+  },
+  {
+   "id": "mua-hang.invoice.buyer-tax-codes-save",
+   "permission": "settings:write"
+  },
+  {
+   "id": "mua-hang.invoice.cancel",
+   "permission": "documents:write"
+  },
+  {
+   "id": "mua-hang.invoice.create",
+   "permission": "documents:write"
+  },
+  {
+   "id": "mua-hang.invoice.import",
+   "permission": "documents:write"
+  },
+  {
+   "id": "mua-hang.invoice.import-mst",
+   "permission": "documents:write"
+  },
+  {
+   "id": "mua-hang.invoice.ingest-xml",
+   "permission": "documents:write"
+  },
+  {
+   "id": "mua-hang.invoice.mark",
+   "permission": "documents:write"
+  },
+  {
+   "id": "mua-hang.invoice.posting-options",
+   "permission": "documents:write"
+  },
+  {
+   "id": "mua-hang.invoice.prepare",
+   "permission": "documents:read"
+  },
+  {
+   "id": "mua-hang.invoice.prepare-mst",
+   "permission": "documents:read"
+  },
+  {
+   "id": "mua-hang.invoice.provisional-items",
+   "permission": "documents:write"
+  },
+  {
+   "id": "mua-hang.invoice.update",
+   "permission": "documents:write"
+  },
+  {
+   "id": "mua-hang.max-request.approve",
+   "permission": "mua-hang:dang-ky-max-duyet"
+  },
+  {
+   "id": "mua-hang.max-request.cancel",
+   "permission": "mua-hang:dang-ky-max-huy"
+  },
+  {
+   "id": "mua-hang.max-request.create",
+   "permission": "mua-hang:dang-ky-max-lap"
+  },
+  {
+   "id": "mua-hang.max-request.update",
+   "permission": "mua-hang:dang-ky-max-sua"
+  },
+  {
+   "id": "mua-hang.policy.create",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "mua-hang.policy.transfer-limit",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "mua-hang.policy.update",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "mua-hang.provisional-item.approve",
+   "permission": "documents:write"
+  },
+  {
+   "id": "mua-hang.provisional-item.propose",
+   "permission": "documents:write"
+  },
+  {
+   "id": "mua-hang.provisional-item.reject",
+   "permission": "documents:write"
+  },
+  {
+   "id": "mua-hang.purchase.analyze",
+   "permission": "documents:read"
+  },
+  {
+   "id": "mua-hang.purchase.attachment-delete",
+   "permission": "documents:write"
+  },
+  {
+   "id": "mua-hang.purchase.contract-adopt-prices",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "mua-hang.purchase.contract-appendix-approve",
+   "permission": "mua-hang:hop-dong-duyet"
+  },
+  {
+   "id": "mua-hang.purchase.contract-appendix-cancel",
+   "permission": "mua-hang:hop-dong-sua"
+  },
+  {
+   "id": "mua-hang.purchase.contract-appendix-reject",
+   "permission": "mua-hang:hop-dong-duyet"
+  },
+  {
+   "id": "mua-hang.purchase.contract-appendix-save",
+   "permission": "mua-hang:hop-dong-sua"
+  },
+  {
+   "id": "mua-hang.purchase.contract-appendix-submit",
+   "permission": "mua-hang:hop-dong-sua"
+  },
+  {
+   "id": "mua-hang.purchase.contract-application-approve",
+   "permission": "mua-hang:hop-dong-duyet"
+  },
+  {
+   "id": "mua-hang.purchase.contract-application-cancel",
+   "permission": "mua-hang:hop-dong-sua"
+  },
+  {
+   "id": "mua-hang.purchase.contract-application-cancel-drafts",
+   "permission": "mua-hang:hop-dong-sua"
+  },
+  {
+   "id": "mua-hang.purchase.contract-application-generate",
+   "permission": "mua-hang:hop-dong-sua"
+  },
+  {
+   "id": "mua-hang.purchase.contract-application-reject",
+   "permission": "mua-hang:hop-dong-duyet"
+  },
+  {
+   "id": "mua-hang.purchase.contract-application-save",
+   "permission": "mua-hang:hop-dong-sua"
+  },
+  {
+   "id": "mua-hang.purchase.contract-application-submit",
+   "permission": "mua-hang:hop-dong-sua"
+  },
+  {
+   "id": "mua-hang.purchase.contract-approve",
+   "permission": "mua-hang:hop-dong-duyet"
+  },
+  {
+   "id": "mua-hang.purchase.contract-cancel",
+   "permission": "mua-hang:hop-dong-sua"
+  },
+  {
+   "id": "mua-hang.purchase.contract-reject",
+   "permission": "mua-hang:hop-dong-duyet"
+  },
+  {
+   "id": "mua-hang.purchase.contract-retail",
+   "permission": "mua-hang:phieu-mua-lap"
+  },
+  {
+   "id": "mua-hang.purchase.contract-save",
+   "permission": "mua-hang:hop-dong-sua"
+  },
+  {
+   "id": "mua-hang.purchase.contract-submit",
+   "permission": "mua-hang:hop-dong-sua"
+  },
+  {
+   "id": "mua-hang.purchase.document-create",
+   "permission": "mua-hang:chung-tu-lap"
+  },
+  {
+   "id": "mua-hang.purchase.document-upsert",
+   "permission": "mua-hang:chung-tu-sua"
+  },
+  {
+   "id": "mua-hang.purchase.documents-adjust",
+   "permission": "documents:write"
+  },
+  {
+   "id": "mua-hang.purchase.documents-adjust-cancel",
+   "permission": "documents:write"
+  },
+  {
+   "id": "mua-hang.purchase.documents-approve",
+   "permission": "mua-hang:chung-tu-duyet"
+  },
+  {
+   "id": "mua-hang.purchase.documents-attach-invoice",
+   "permission": "mua-hang:chung-tu-duyet"
+  },
+  {
+   "id": "mua-hang.purchase.documents-cancel",
+   "permission": "mua-hang:chung-tu-huy"
+  },
+  {
+   "id": "mua-hang.purchase.documents-override",
+   "permission": "payments:approve"
+  },
+  {
+   "id": "mua-hang.purchase.documents-review-outside",
+   "permission": "payments:approve"
+  },
+  {
+   "id": "mua-hang.purchase.documents-submit",
+   "permission": "mua-hang:chung-tu-gui-duyet"
+  },
+  {
+   "id": "mua-hang.purchase.documents-unapprove",
+   "permission": "mua-hang:chung-tu-bo-duyet"
+  },
+  {
+   "id": "mua-hang.purchase.line-columns-log",
+   "permission": "documents:write"
+  },
+  {
+   "id": "mua-hang.purchase.policy-branch-share",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "mua-hang.purchase.policy-delete",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "mua-hang.purchase.products-lookup",
+   "permission": "documents:read"
+  },
+  {
+   "id": "mua-hang.purchase.save-failed",
+   "permission": "documents:write"
+  },
+  {
+   "id": "mua-hang.purchase.save-failed-done",
+   "permission": "documents:write"
+  },
+  {
+   "id": "mua-hang.purchase.settings",
+   "permission": "settings:write"
+  },
+  {
+   "id": "mua-hang.purchase.supplier-product-delete",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "mua-hang.purchase.supplier-products",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "mua-hang.purchase.variants",
+   "permission": "settings:write"
+  },
+  {
+   "id": "mua-hang.rebate.preview",
+   "permission": "mua-hang:thuong-xem"
+  },
+  {
+   "id": "mua-hang.sku-info.lookup",
+   "permission": "documents:read"
+  },
+  {
+   "id": "mua-hang.stock-formula.save",
+   "permission": "settings:write"
+  },
+  {
+   "id": "mua-hang.stock.hierarchy",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "mua-hang.stock.hierarchy-auto",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "mua-hang.stock.init-max-import",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "mua-hang.stock.init-max-preview",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "mua-hang.stock.init-prices-import",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "mua-hang.stock.init-prices-preview",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "mua-hang.stock.init-reconcile-import",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "mua-hang.stock.init-reconcile-preview",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "mua-hang.stock.levels",
+   "permission": "mua-hang:ton-max-sua"
+  },
+  {
+   "id": "mua-hang.stock.sku-settings",
+   "permission": "mua-hang:ton-max-sua"
+  },
+  {
+   "id": "mua-hang.transfer-request.cancel",
+   "permission": "mua-hang:chuyen-shop-huy"
+  },
+  {
+   "id": "mua-hang.transfer-request.create",
+   "permission": "mua-hang:chuyen-shop-lap"
+  },
+  {
+   "id": "mua-hang.transfer-request.done",
+   "permission": "mua-hang:chuyen-shop-xong"
+  },
+  {
+   "id": "mua-hang.transfer-request.reopen",
+   "permission": "mua-hang:chuyen-shop-xong"
+  },
+  {
+   "id": "mua-hang.unit.lookup",
+   "permission": "documents:read"
+  },
+  {
+   "id": "phieu-ban.channel.summary",
+   "permission": "phieu-ban:read"
+  },
+  {
+   "id": "phieu-ban.customer.docs",
+   "permission": "phieu-ban:read"
+  },
+  {
+   "id": "phieu-ban.customer.first-last",
+   "permission": "phieu-ban:read"
+  },
+  {
+   "id": "phieu-ban.doc.approve",
+   "permission": "phieu-ban:write"
+  },
+  {
+   "id": "phieu-ban.doc.create",
+   "permission": "phieu-ban:write"
+  },
+  {
+   "id": "phieu-ban.doc.delete",
+   "permission": "phieu-ban:write"
+  },
+  {
+   "id": "phieu-ban.doc.get",
+   "permission": "phieu-ban:read"
+  },
+  {
+   "id": "phieu-ban.doc.list",
+   "permission": "phieu-ban:read"
+  },
+  {
+   "id": "phieu-ban.doc.return-sources",
+   "permission": "phieu-ban:read"
+  },
+  {
+   "id": "phieu-ban.doc.returnable",
+   "permission": "phieu-ban:read"
+  },
+  {
+   "id": "phieu-ban.doc.unapprove",
+   "permission": "phieu-ban:write"
+  },
+  {
+   "id": "phieu-ban.doc.update",
+   "permission": "phieu-ban:write"
+  },
+  {
+   "id": "phieu-ban.order.approve",
+   "permission": "phieu-ban:order-approve"
+  },
+  {
+   "id": "phieu-ban.order.cancel",
+   "permission": "phieu-ban:write"
+  },
+  {
+   "id": "phieu-ban.order.close",
+   "permission": "phieu-ban:write"
+  },
+  {
+   "id": "phieu-ban.order.copy",
+   "permission": "phieu-ban:write"
+  },
+  {
+   "id": "phieu-ban.order.create",
+   "permission": "phieu-ban:write"
+  },
+  {
+   "id": "phieu-ban.order.deliver",
+   "permission": "phieu-ban:write"
+  },
+  {
+   "id": "phieu-ban.order.get",
+   "permission": "phieu-ban:read"
+  },
+  {
+   "id": "phieu-ban.order.history",
+   "permission": "phieu-ban:read"
+  },
+  {
+   "id": "phieu-ban.order.hold",
+   "permission": "phieu-ban:write"
+  },
+  {
+   "id": "phieu-ban.order.import",
+   "permission": "phieu-ban:write"
+  },
+  {
+   "id": "phieu-ban.order.list",
+   "permission": "phieu-ban:read"
+  },
+  {
+   "id": "phieu-ban.order.reject",
+   "permission": "phieu-ban:order-approve"
+  },
+  {
+   "id": "phieu-ban.order.send",
+   "permission": "phieu-ban:write"
+  },
+  {
+   "id": "phieu-ban.order.settings",
+   "permission": "phieu-ban:read"
+  },
+  {
+   "id": "phieu-ban.order.transfer-create",
+   "permission": "phieu-ban:write"
+  },
+  {
+   "id": "phieu-ban.order.transfer-sources",
+   "permission": "phieu-ban:read"
+  },
+  {
+   "id": "phieu-ban.order.update",
+   "permission": "phieu-ban:write"
+  },
+  {
+   "id": "phieu-ban.quote.get",
+   "permission": "phieu-ban:read"
+  },
+  {
+   "id": "phieu-ban.shipment.create",
+   "permission": "phieu-ban:giao-hang-lap"
+  },
+  {
+   "id": "phieu-ban.shipment.status",
+   "permission": "phieu-ban:giao-hang-sua"
+  },
+  {
+   "id": "phieu-ban.voucher.check",
+   "permission": "phieu-ban:write"
+  },
+  {
+   "id": "pos.admin.dashboard",
+   "permission": "pos:report"
+  },
+  {
+   "id": "pos.admin.orders",
+   "permission": "pos:report"
+  },
+  {
+   "id": "pos.admin.return-approvals",
+   "permission": "pos:report"
+  },
+  {
+   "id": "pos.admin.returns",
+   "permission": "pos:report"
+  },
+  {
+   "id": "pos.admin.settings",
+   "permission": "pos:report"
+  },
+  {
+   "id": "pos.admin.shift-journal",
+   "permission": "documents:write"
+  },
+  {
+   "id": "pos.admin.shifts",
+   "permission": "pos:report"
+  },
+  {
+   "id": "pos.bootstrap.get",
+   "permission": "pos:sell"
+  },
+  {
+   "id": "pos.catalog.barcode",
+   "permission": "pos:sell"
+  },
+  {
+   "id": "pos.catalog.search",
+   "permission": "pos:sell"
+  },
+  {
+   "id": "pos.catalog.snapshot",
+   "permission": "pos:sell"
+  },
+  {
+   "id": "pos.channel.create",
+   "permission": "pos:kenh-ban-lap"
+  },
+  {
+   "id": "pos.channel.list",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "pos.channel.resume",
+   "permission": "pos:kenh-ban-sua"
+  },
+  {
+   "id": "pos.channel.stop",
+   "permission": "pos:kenh-ban-xoa"
+  },
+  {
+   "id": "pos.channel.update",
+   "permission": "pos:kenh-ban-sua"
+  },
+  {
+   "id": "pos.customer.check",
+   "permission": "pos:sell"
+  },
+  {
+   "id": "pos.customer.lookup",
+   "permission": "pos:sell"
+  },
+  {
+   "id": "pos.customer.orders",
+   "permission": "pos:sell"
+  },
+  {
+   "id": "pos.customer.search",
+   "permission": "pos:sell"
+  },
+  {
+   "id": "pos.delivery.list",
+   "permission": "pos:sell"
+  },
+  {
+   "id": "pos.delivery.update",
+   "permission": "pos:sell"
+  },
+  {
+   "id": "pos.exchange.create",
+   "permission": "pos:return"
+  },
+  {
+   "id": "pos.gift-warehouse.get",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "pos.manual-promo.staff",
+   "permission": "pos:promo-control"
+  },
+  {
+   "id": "pos.manual-promo.staff-save",
+   "permission": "pos:manual-promo-grant"
+  },
+  {
+   "id": "pos.offline-review.approve",
+   "permission": "pos:offline-approve"
+  },
+  {
+   "id": "pos.offline-review.list",
+   "permission": "pos:report"
+  },
+  {
+   "id": "pos.order.cancel",
+   "permission": "pos:cancel"
+  },
+  {
+   "id": "pos.order.create",
+   "permission": "pos:sell"
+  },
+  {
+   "id": "pos.order.get",
+   "permission": "pos:sell"
+  },
+  {
+   "id": "pos.order.invoice-buyer",
+   "permission": "pos:sell"
+  },
+  {
+   "id": "pos.order.lines",
+   "permission": "pos:report"
+  },
+  {
+   "id": "pos.order.lookup",
+   "permission": "pos:sell"
+  },
+  {
+   "id": "pos.order.move-to-z",
+   "permission": "pos:sell"
+  },
+  {
+   "id": "pos.order.qr-confirm",
+   "permission": "pos:sell"
+  },
+  {
+   "id": "pos.order.qr-renew",
+   "permission": "pos:sell"
+  },
+  {
+   "id": "pos.order.returnable",
+   "permission": "pos:return"
+  },
+  {
+   "id": "pos.promo-alert.log",
+   "permission": "pos:promo-control"
+  },
+  {
+   "id": "pos.promo-alert.update",
+   "permission": "pos:promo-alert-handle"
+  },
+  {
+   "id": "pos.promo.draft.approve",
+   "permission": "pos:promo-approve"
+  },
+  {
+   "id": "pos.promo.draft.create",
+   "permission": "settings:write"
+  },
+  {
+   "id": "pos.promo.draft.get",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "pos.promo.draft.import",
+   "permission": "settings:write"
+  },
+  {
+   "id": "pos.promo.draft.list",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "pos.promo.draft.overlaps",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "pos.promo.draft.published",
+   "permission": "pos:promo-approve"
+  },
+  {
+   "id": "pos.promo.draft.reject",
+   "permission": "pos:promo-approve"
+  },
+  {
+   "id": "pos.promo.draft.update",
+   "permission": "settings:write"
+  },
+  {
+   "id": "pos.promo.limits",
+   "permission": "pos:sell"
+  },
+  {
+   "id": "pos.promo.limits.log",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "pos.promo.limits.save",
+   "permission": "settings:write"
+  },
+  {
+   "id": "pos.promo.quota",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "pos.promo.report",
+   "permission": "pos:report"
+  },
+  {
+   "id": "pos.promo.report-orders",
+   "permission": "pos:report"
+  },
+  {
+   "id": "pos.promo.stop-log",
+   "permission": "settings:write"
+  },
+  {
+   "id": "pos.report.by-category",
+   "permission": "pos:sell"
+  },
+  {
+   "id": "pos.report.channels",
+   "permission": "pos:report"
+  },
+  {
+   "id": "pos.report.collections",
+   "permission": "pos:sell"
+  },
+  {
+   "id": "pos.report.customer-detail",
+   "permission": "pos:report"
+  },
+  {
+   "id": "pos.report.customer-items",
+   "permission": "pos:report"
+  },
+  {
+   "id": "pos.report.customers",
+   "permission": "pos:report"
+  },
+  {
+   "id": "pos.report.daily",
+   "permission": "pos:sell"
+  },
+  {
+   "id": "pos.report.dashboard",
+   "permission": "pos:sell"
+  },
+  {
+   "id": "pos.report.gift-settlement",
+   "permission": "pos:report"
+  },
+  {
+   "id": "pos.report.missing-codes",
+   "permission": "pos:report"
+  },
+  {
+   "id": "pos.report.orders",
+   "permission": "pos:sell"
+  },
+  {
+   "id": "pos.report.promo-control",
+   "permission": "pos:promo-control"
+  },
+  {
+   "id": "pos.report.promo-cost",
+   "permission": "pos:report"
+  },
+  {
+   "id": "pos.report.sales-lines",
+   "permission": "pos:sell"
+  },
+  {
+   "id": "pos.report.sales-summary",
+   "permission": "pos:sell"
+  },
+  {
+   "id": "pos.report.store-alerts",
+   "permission": "pos:report"
+  },
+  {
+   "id": "pos.return.approval.approve",
+   "permission": "pos:return-approve"
+  },
+  {
+   "id": "pos.return.approval.create",
+   "permission": "pos:return"
+  },
+  {
+   "id": "pos.return.approval.get",
+   "permission": "pos:return"
+  },
+  {
+   "id": "pos.return.approval.reject",
+   "permission": "pos:return-approve"
+  },
+  {
+   "id": "pos.return.create",
+   "permission": "pos:return"
+  },
+  {
+   "id": "pos.return.list",
+   "permission": "pos:return"
+  },
+  {
+   "id": "pos.sequence.reserve",
+   "permission": "pos:sell"
+  },
+  {
+   "id": "pos.shift.close",
+   "permission": "pos:sell"
+  },
+  {
+   "id": "pos.shift.current",
+   "permission": "pos:sell"
+  },
+  {
+   "id": "pos.shift.open",
+   "permission": "pos:sell"
+  },
+  {
+   "id": "pos.stock.all",
+   "permission": "pos:sell"
+  },
+  {
+   "id": "pos.stock.get",
+   "permission": "pos:sell"
+  },
+  {
+   "id": "quy.payment-request-settings.get",
+   "permission": "documents:read"
+  },
+  {
+   "id": "quy.payment-request-settings.update",
+   "permission": "settings:write"
+  },
+  {
+   "id": "quy.payment-request.approve",
+   "permission": "documents:read"
+  },
+  {
+   "id": "quy.payment-request.cancel",
+   "permission": "documents:write"
+  },
+  {
+   "id": "quy.payment-request.create",
+   "permission": "documents:write"
+  },
+  {
+   "id": "quy.payment-request.get",
+   "permission": "documents:read"
+  },
+  {
+   "id": "quy.payment-request.list",
+   "permission": "documents:read"
+  },
+  {
+   "id": "quy.payment-request.pay",
+   "permission": "documents:write"
+  },
+  {
+   "id": "quy.payment-request.reject",
+   "permission": "documents:read"
+  },
+  {
+   "id": "quy.payment-request.submit",
+   "permission": "documents:write"
+  },
+  {
+   "id": "quy.payment-request.update",
+   "permission": "documents:write"
+  },
+  {
+   "id": "thue.authority-invoice.delete",
+   "permission": "thue:hoa-don-cqt-xoa"
+  },
+  {
+   "id": "thue.authority-invoice.to-reference",
+   "permission": "thue:hoa-don-cqt-tham-chieu"
+  },
+  {
+   "id": "thue.authority-invoice.update",
+   "permission": "thue:hoa-don-cqt-nhap"
+  },
+  {
+   "id": "thue.cit-return.save",
+   "permission": "thue:quyet-toan-tndn-luu"
+  },
+  {
+   "id": "thue.long-term-balance.update",
+   "permission": "thue:phan-loai-dai-han-luu"
+  },
+  {
+   "id": "thue.risky-taxpayer.delete",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "thue.risky-taxpayer.update",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "thue.taxpayer.update",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "thue.vat-return.accept",
+   "permission": "thue:to-khai-gtgt-chap-nhan"
+  },
+  {
+   "id": "thue.vat-return.delete",
+   "permission": "thue:to-khai-gtgt-xoa"
+  },
+  {
+   "id": "thue.vat-return.save",
+   "permission": "thue:to-khai-gtgt-luu"
+  },
+  {
+   "id": "thue.vat-return.supplement",
+   "permission": "thue:to-khai-gtgt-bo-sung"
+  },
+  {
+   "id": "tro-ly.image.upload",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "tro-ly.knowledge.create",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "tro-ly.knowledge.delete",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "tro-ly.knowledge.import",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "tro-ly.knowledge.update",
+   "permission": "catalog:write"
+  },
+  {
+   "id": "tro-ly.posting.simulate",
+   "permission": "catalog:read"
+  },
+  {
+   "id": "voucher.campaign.create",
+   "permission": "voucher:write"
+  },
+  {
+   "id": "voucher.campaign.get",
+   "permission": "voucher:read"
+  },
+  {
+   "id": "voucher.campaign.list",
+   "permission": "voucher:read"
+  },
+  {
+   "id": "voucher.campaign.update",
+   "permission": "voucher:write"
+  },
+  {
+   "id": "voucher.code.batch",
+   "permission": "voucher:write"
+  },
+  {
+   "id": "voucher.code.generate",
+   "permission": "voucher:write"
+  },
+  {
+   "id": "voucher.code.get",
+   "permission": "voucher:read"
+  },
+  {
+   "id": "voucher.code.import",
+   "permission": "voucher:write"
+  },
+  {
+   "id": "voucher.code.list",
+   "permission": "voucher:read"
+  },
+  {
+   "id": "voucher.code.revoke",
+   "permission": "voucher:write"
+  },
+  {
+   "id": "voucher.customer.available",
+   "permission": "voucher:use"
+  },
+  {
+   "id": "voucher.customer.codes",
+   "permission": "voucher:read"
+  },
+  {
+   "id": "voucher.order.quote",
+   "permission": "voucher:use"
+  },
+  {
+   "id": "voucher.report.get",
+   "permission": "voucher:read"
+  },
+  {
+   "id": "voucher.usage.list",
+   "permission": "voucher:read"
+  },
+  {
+   "id": "xuat-dieu-chinh.danh-muc.get",
+   "permission": "xuat-dieu-chinh:phieu-xem"
+  },
+  {
+   "id": "xuat-dieu-chinh.hang.get",
+   "permission": "xuat-dieu-chinh:phieu-xem"
+  },
+  {
+   "id": "xuat-dieu-chinh.phieu.cancel",
+   "permission": "xuat-dieu-chinh:phieu-huy"
+  },
+  {
+   "id": "xuat-dieu-chinh.phieu.delete",
+   "permission": "xuat-dieu-chinh:phieu-lap"
+  },
+  {
+   "id": "xuat-dieu-chinh.phieu.get",
+   "permission": "xuat-dieu-chinh:phieu-xem"
+  },
+  {
+   "id": "xuat-dieu-chinh.phieu.list",
+   "permission": "xuat-dieu-chinh:phieu-xem"
+  },
+  {
+   "id": "xuat-dieu-chinh.phieu.save",
+   "permission": "xuat-dieu-chinh:phieu-lap"
+  }
+ ]
+}

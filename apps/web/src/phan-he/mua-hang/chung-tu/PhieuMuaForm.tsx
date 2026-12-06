@@ -141,7 +141,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
   const [tab, setTab] = useState<Tab>(GOODS_KINDS.includes(value.kind) ? 'hang' : 'hach-toan');
   // [2026-11-20 12:00 AM Nguyễn Văn Thủy] MH — thu gọn khung Trợ lý mua hàng để bảng hàng rộng hết màn khi đặt hàng; nhớ theo máy (đóng góp)
   const [anTroLy, setAnTroLy] = useState(() => { try { return localStorage.getItem('mh.tro-ly.an') === '1'; } catch { return false; } });
-  const doiTroLy = (an: boolean) => { setAnTroLy(an); try { localStorage.setItem('mh.tro-ly.an', an ? '1' : '0'); } catch { /* chế độ riêng tư */ } };
+  const doiTroLy = (an: boolean) => { setAnTroLy(an); try { localStorage.setItem('mh.tro-ly.an', an ? '1' : '0'); } catch { /* nuot-loi: trình duyệt chặn localStorage (chế độ riêng tư) — chỉ mất thứ tự cột đã nhớ */ } };
   // [2026-11-21 12:00 AM Nguyễn Văn Thủy] MH — kéo mép trái khung Trợ lý để đổi bề rộng (nhớ theo máy) (đóng góp)
   const [rongTroLy, setRongTroLy] = useState(() => { try { const n = Number(localStorage.getItem('mh.tro-ly.w')); return n >= 260 && n <= 900 ? n : 400; } catch { return 400; } });
   const keoTroLy = (e: React.MouseEvent) => {
@@ -172,8 +172,8 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
   // Lưu ở máy; đổi thật (khác thứ tự đang dùng) thì ghi thêm một dòng lịch sử JSONL ở máy chủ để tham khảo chọn mặc định.
   const luuThuTu = (ds: string[], truoc: string[], sau: string[]) => {
     setThuTuCot(ds);
-    try { if (ds.length) localStorage.setItem(`mh.cot-thu-tu.${value.kind}`, JSON.stringify(ds)); else localStorage.removeItem(`mh.cot-thu-tu.${value.kind}`); } catch { /* chế độ riêng tư */ }
-    if (truoc.join(',') !== sau.join(',')) void api.post(`${P}/line-columns-log`, { kind: value.kind, order: sau, before: truoc, machine: maMay() }).catch(() => undefined);
+    try { if (ds.length) localStorage.setItem(`mh.cot-thu-tu.${value.kind}`, JSON.stringify(ds)); else localStorage.removeItem(`mh.cot-thu-tu.${value.kind}`); } catch { /* nuot-loi: trình duyệt chặn localStorage (chế độ riêng tư) — chỉ mất thứ tự cột đã nhớ */ }
+    if (truoc.join(',') !== sau.join(',')) void api.post(`${P}/line-columns-log`, { kind: value.kind, order: sau, before: truoc, machine: maMay() }).catch(() => undefined); // nuot-loi: nhật ký đổi thứ tự cột chỉ để thống kê, lỗi mạng không ảnh hưởng phiếu
   };
   const doiCot = (k: string) => setAnCot((x) => { const n = x.includes(k) ? x.filter((y) => y !== k) : [...x, k]; try { localStorage.setItem(`mh.cot-an.${value.kind}`, JSON.stringify(n)); } catch { /* bỏ qua */ } return n; });
   const hien = (k: string) => !anCot.includes(k);
@@ -241,8 +241,12 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
   const [tabCn, setTabCn] = useState('');
   const hier = useHierarchy();
   const cay = useCayDonVi();
-  const mucDichNhap = (useQuery({ queryKey: ['posting-purposes'], staleTime: 60_000, queryFn: () => api.get<{ code: string; name: string; direction: string; isActive: boolean; toStock?: boolean }[]>('/api/v1/posting/purposes') }).data ?? [])
-    .filter((x) => x.direction === 'purchase' && x.isActive && x.toStock);
+  const mucDichMua = (useQuery({ queryKey: ['posting-purposes'], staleTime: 60_000, queryFn: () => api.get<{ code: string; name: string; direction: string; isActive: boolean; toStock?: boolean; stockGroup?: string | null }[]>('/api/v1/posting/purposes') }).data ?? [])
+    .filter((x) => x.direction === 'purchase' && x.isActive);
+  const mucDichNhap = mucDichMua.filter((x) => x.toStock);
+  const mucDichKhongKho = mucDichMua.filter((x) => !x.toStock); // hiện để thấy đủ mục đích, lập từ hoá đơn ở MH22
+  // [2026-12-05 03:10 PM Nguyễn Văn Thủy] HD — MỤC ĐÍCH DO NGƯỜI DÙNG CHỌN: phần mềm không tự đổi mục đích theo loại hàng; mọi hạch toán đi theo mục đích đã chọn,
+  // chọn lệch loại hàng / sai kho thì Trợ lý mua hàng (Kiểm tra) báo để người dùng tự sửa (đóng góp)
   // Bộ phận thuộc chi nhánh của phiếu: đổi chi nhánh mà bộ phận cũ không thuộc chi nhánh mới → bộ phận mặc định của chi nhánh.
   useEffect(() => {
     if (readOnly || !cay.ready || !v.branchCode) return;
@@ -801,7 +805,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
       coLoiLuu.current = true; return true;
     } catch { return false; }
   };
-  const xongNhapLoi = (docNo?: string) => { if (!coLoiLuu.current) return; coLoiLuu.current = false; void api.post(`${P}/save-failed/done`, { key: keyLoi.current, how: 'saved', ...(docNo ? { docNo } : {}) }).catch(() => undefined); };
+  const xongNhapLoi = (docNo?: string) => { if (!coLoiLuu.current) return; coLoiLuu.current = false; void api.post(`${P}/save-failed/done`, { key: keyLoi.current, how: 'saved', ...(docNo ? { docNo } : {}) }).catch(() => undefined); }; // nuot-loi: đánh dấu đã lưu lại phiếu lỗi; hỏng thì lần sau Nhập lỗi vẫn hiện, không mất dữ liệu
   /** Chạy một thao tác máy chủ; lưu trước nếu phiếu đang sửa dở. `laLuu`: chính thao tác là lưu phiếu. */
   const act = async (fn: (id: string) => Promise<StoredDoc>, needSave = true, laLuu = false) => {
     setBusy(true); setErr('');
@@ -1306,12 +1310,21 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                 {showKho && <div className="field"><label title="Phân kho của phiếu: kho của chi nhánh lập chứng từ hoặc của chi nhánh con cháu (nhiều cấp) — chọn kho chi nhánh con thì hàng nhập kho, ghi sổ ở chi nhánh đó. Dòng nào để trống cột Phân kho thì vào / ra kho này">Phân kho (*){v.warehouseCode && cay.khoChu(v.warehouseCode) && cay.khoChu(v.warehouseCode) !== v.branchCode ? <span className="muted" style={{ fontWeight: 400 }} title="Chi nhánh nhập kho = chi nhánh chủ phân kho; chi nhánh lập chứng từ giữ nguyên"> · nhập kho tại {cay.khoChu(v.warehouseCode)}</span> : null}</label>
                   {/* [2026-11-11 12:00 AM Nguyễn Văn Thủy] chọn phân kho của chi nhánh đang chọn, nút + thêm phân kho ngay trên phiếu (đóng góp) */}
                   <ChonKho branchCode={v.branchCode} conCua value={v.warehouseCode ?? ''} disabled={readOnly} op={({ receipt: 'purchase_in', return: 'purchase_return_out', gift_in: 'gift_in', gift_out: 'gift_out' } as Record<string, string>)[v.kind]} onChange={(c) => set({ warehouseCode: c || undefined })} /></div>}
-                {/* [2026-12-04 09:02 PM Nguyễn Văn Thủy] HD — mục đích mua của phiếu nhập (ACC41, mục đích có nhập kho); một phiếu một mục đích (tài liệu 40 B1) (đóng góp) */}
-                {v.kind === 'receipt' && <div className="field"><label title="Hàng mua về dùng vào việc gì (Tài khoản ngầm định ACC41). Mọi dòng theo mục đích của phiếu. Mục đích không nhập kho (chi phí, CCDC xuất dùng, TSCĐ…) lập từ hoá đơn ở MH22">Mục đích mua</label>
-                  <select className="input" value={v.purposeCode ?? (mucDichNhap.some((x) => x.code === 'MUA-HH') ? 'MUA-HH' : '')} disabled={readOnly} title={readOnly ? 'Phiếu đã duyệt: không đổi mục đích' : 'Mục đích mua'} onChange={(e) => set({ purposeCode: e.target.value || undefined })}>
-                    {!mucDichNhap.some((x) => x.code === (v.purposeCode ?? 'MUA-HH')) && <option value={v.purposeCode ?? ''}>{v.purposeCode ?? '— Chọn —'}</option>}
-                    {mucDichNhap.map((x) => <option key={x.code} value={x.code}>{x.name}</option>)}
-                  </select></div>}
+                {/* [2026-12-05 03:10 PM Nguyễn Văn Thủy] HD — mục đích mua: người dùng chọn, không tự đổi; dưới ô ghi kho phải thuộc nhóm TK nào (đóng góp) */}
+                {v.kind === 'receipt' && (() => {
+                  const cur = v.purposeCode ?? (mucDichNhap.some((x) => x.code === 'MUA-HH') ? 'MUA-HH' : '');
+                  const nhom = mucDichNhap.find((x) => x.code === cur)?.stockGroup;
+                  return <div className="field"><label title="Hàng mua về dùng vào việc gì — hạch toán theo mục đích này (ACC41). Mục đích quyết định nhóm TK kho: phân kho phải thuộc nhóm đó. Lệch loại hàng hay sai kho thì Trợ lý (Kiểm tra) báo. Chi phí, CCDC xuất dùng, TSCĐ lập từ hoá đơn ở MH22">Mục đích mua</label>
+                    <select className="input" value={cur} disabled={readOnly} title={readOnly ? 'Phiếu đã duyệt: không đổi mục đích' : 'Mục đích mua'} onChange={(e) => set({ purposeCode: e.target.value || undefined })}>
+                      {!mucDichNhap.some((x) => x.code === cur) && <option value={cur}>{cur || '— Chọn —'}</option>}
+                      {/* [2026-12-05 03:50 PM Nguyễn Văn Thủy] HD — hiện đủ mục đích mua: nhóm Nhập kho chọn được; nhóm Không qua kho lập chứng từ từ hoá đơn ở MH22 (đóng góp) */}
+                      <optgroup label="Nhập kho">{mucDichNhap.map((x) => <option key={x.code} value={x.code}>{x.name}</option>)}</optgroup>
+                      {mucDichKhongKho.length > 0 && <optgroup label="Không qua kho — lập từ hoá đơn (MH22)">
+                        {mucDichKhongKho.map((x) => <option key={x.code} value={x.code} disabled title="Không nhập kho: lập chứng từ từ hoá đơn ở MH22">{x.name}</option>)}</optgroup>}
+                    </select>
+                    {nhom && <span className="muted" style={{ fontSize: 11.5, whiteSpace: 'nowrap' }}>kho TK {nhom.replace(/,/g, ' / ')}</span>}
+                  </div>;
+                })()}
                 <div className="field span2"><label>Nhà cung cấp (*)</label>
                   <PartnerPicker kind="supplier" value={v.partnerCode} onChange={pickPartner} activeOnly addKind="supplier" disabled={readOnly} />
                   {/* [2026-11-25 12:00 AM Nguyễn Văn Thủy] NCC chỉ hiện tên; MST, địa chỉ rê chuột hoặc bấm (i) xem hồ sơ (đóng góp) */}

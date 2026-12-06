@@ -19,9 +19,19 @@ Khai báo: **Mã · Tên · Phân loại · TK Nợ**. Hộp hiện sẵn bút t
 
 Mục đích chọn **một lần trên phiếu mua**; mọi dòng của phiếu đi theo mục đích đó. Hàng khác mục đích lập phiếu riêng.
 
+**Luồng:** người nhập **chọn mục đích** trên phiếu (phần mềm không tự đổi) → hạch toán theo mục đích: mục đích nhập kho có **Nhóm TK kho** → phân kho phải thuộc nhóm → TK chi tiết theo loại kho. Mục đích lệch với Loại hàng (DM20) thì Trợ lý nhắc; kho sai nhóm thì chặn duyệt.
+
+| Mục đích nhập kho | Nhóm TK kho | Loại kho dùng |
+|---|---|---|
+| Hàng hóa | 156 | KHH, KKM, KCL… (TK 1561) |
+| Nguyên vật liệu, bao bì | 152, 1532 | KVT Kho vật tư, bao bì (TK 1532) |
+| CCDC nhập kho | 1531 | KCCDC Kho công cụ dụng cụ (TK 1531) |
+
+Chọn sai kho → khung Kiểm tra báo lỗi, phiếu không duyệt được. Cửa hàng mua CCDC dùng ngay thì chọn **CCDC xuất dùng** (Nợ 242), không qua kho.
+
 | Phân loại | TK Nợ | Bút toán khi ghi sổ chứng từ mua | Ràng buộc |
 |---|---|---|---|
-| Hàng tồn kho | 15x (trống = theo loại kho) | Nợ 15x, 1331 / Có 331 · ghi thẻ kho | Mã hàng |
+| Hàng tồn kho | theo loại kho của phân kho (đúng nhóm TK kho) | Nợ 15x, 1331 / Có 331 · ghi thẻ kho | Mã hàng · phân kho đúng nhóm |
 | Công cụ dụng cụ | 242 | Nợ 242, 1331 / Có 331 · ghi tăng CCDC | Khoản mục chi phí |
 | Tài sản cố định | 211, 213, 241 | Nợ 211x, 1331 / Có 331 · ghi tăng TSCĐ | Khoản mục chi phí |
 | Chi phí chờ phân bổ | 242 | Nợ 242, 1331 / Có 331 · lập thẻ chi phí chờ phân bổ | Khoản mục chi phí |

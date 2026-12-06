@@ -5,17 +5,19 @@
  *   lọc ngày, chi nhánh, loại chứng từ, ô tìm số / đối tượng;
  *   bấm một dòng: đầu phiếu + các phiên bản (mỗi lần nội dung đổi) + chứng từ liên quan (lập từ, sự việc kế toán sinh ra) + tệp đính kèm.
  * Chỉ xem: lập / sửa / duyệt vẫn ở màn của từng phân hệ.
+ * [2026-12-06 10:00 PM Nguyễn Văn Thủy] VD — hai cách xem: Hành trình (cây cha – con thụt lề, mặc định) · Danh sách; kỳ mặc định đầu tháng (đóng góp)
  */
 import { useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
-import { dateTime, defaultFrom, defaultTo } from '@/lib/format';
+import { dateTime, defaultTo, periodFrom } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
 import { FilterLayout } from '@/components/ReportPanel';
 import { BranchSelect, DateRange } from '@/components/filters';
 import { FormTabs } from '@/components/FormBlocks';
 import { Empty, ErrorBox, Loading, Modal } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
+import { HanhTrinhChungTu } from './HanhTrinhChungTu';
 
 type Status = 'draft' | 'pending' | 'approved' | 'in_progress' | 'done' | 'cancelled';
 type Tab = Status | 'all';
@@ -42,6 +44,13 @@ const TYPES: [string, string][] = [
   // [2026-11-19 10:45 AM Võ Hoàng] NT-BH-033 — loại chứng từ bán: đơn máy bán / đơn đặt hàng bán, phiếu bán, phiếu trả, voucher, tích điểm
   ['sales.', 'Bán hàng (mọi loại)'], ['sales.order', 'Đơn bán (máy bán, đơn đặt hàng)'], ['sales.invoice', 'Phiếu bán hàng'], ['sales.return', 'Phiếu trả hàng bán'],
   ['pricing.voucher', 'Chiến dịch voucher'], ['pricing.loyalty', 'Chương trình tích điểm'],
+  // [2026-12-06 10:00 PM Nguyễn Văn Thủy] VD — 0211 / 0212: thu, chi, chuyển tiền, phiếu kế toán, tài sản vào sổ chứng từ chung (đóng góp)
+  ['finance.receipt', 'Phiếu thu'], ['finance.cash_payment', 'Phiếu chi'], ['finance.bank_receipt', 'Giấy báo có'], ['finance.bank_payment', 'Giấy báo nợ'],
+  ['finance.customer_receipt', 'Thu tiền khách hàng'], ['finance.transfer', 'Phiếu chuyển tiền'],
+  ['accounting.', 'Kế toán tổng hợp (mọi loại)'], ['accounting.journal', 'Phiếu kế toán'], ['accounting.opening', 'Số dư đầu kỳ'],
+  ['asset.', 'Tài sản (mọi loại)'], ['asset.increase', 'Ghi tăng tài sản'], ['asset.decrease', 'Ghi giảm tài sản'], ['asset.transfer', 'Điều chuyển tài sản'],
+  ['asset.revalue', 'Đánh giá lại tài sản'], ['asset.count', 'Kiểm kê tài sản'], ['asset.issue', 'Cấp phát tài sản'], ['asset.recall', 'Thu hồi tài sản'],
+  ['asset.depreciation', 'Khấu hao, phân bổ'],
 ];
 /** Tên tiếng Việt của thông tin thêm (meta). */
 const META_TEXT: Record<string, string> = {
@@ -56,6 +65,8 @@ const META_TEXT: Record<string, string> = {
   // [2026-12-02 07:30 PM Nguyễn Văn Thủy] HD — tài liệu 33: bảng giá mua có phiên bản (đóng góp)
   lines: 'Số dòng giá', activeLines: 'Dòng đang áp dụng',
   // [2026-11-21 Nguyễn Văn Thủy] 0179: hoá đơn NCC vào sổ, phiếu nhiều hoá đơn (đóng góp)
+  // [2026-12-06 10:00 PM Nguyễn Văn Thủy] VD — thông tin thêm của thu, chi, chuyển tiền, tài sản (0211 / 0212) (đóng góp)
+  description: 'Diễn giải', reasonCode: 'Lý do', toBranchCode: 'Chi nhánh nhận', error: 'Lỗi ghi sổ', cancelRequestedAt: 'Yêu cầu huỷ lúc', assets: 'Tài sản',
   invoices: 'Các hoá đơn', form: 'Mẫu số', series: 'Ký hiệu', sellerTaxCode: 'MST người bán', buyerTaxCode: 'MST người mua', order: 'Đơn đặt hàng', voucherKind: 'Loại voucher', issuer: 'Bên phát', faceValue: 'Mệnh giá', issueMode: 'Cách phát', storeId: 'Mã cửa hàng web',
 };
 /** Giá trị thông tin thêm: số, có / không, mảng (mỗi phần tử có `label` thì lấy label), đối tượng → các giá trị nối lại. */
@@ -131,7 +142,8 @@ const SCT_CSS = '.sct-head > div { flex: 1 1 300px; min-width: 0; }';
 
 export function SoChungTuPage() {
   const [tab, setTab] = useState<Tab>('all');
-  const [f, setF] = useState({ from: defaultFrom(), to: defaultTo(), branchCode: '', docType: '', q: '' });
+  const [f, setF] = useState({ from: periodFrom(), to: defaultTo(), branchCode: '', docType: '', q: '' });
+  const [xem, setXem] = useState<'hanh-trinh' | 'danh-sach'>('hanh-trinh');
   const [open, setOpen] = useState<string | null>(null);
   const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch }));
 
@@ -168,7 +180,7 @@ export function SoChungTuPage() {
   return (
     <>
       <PageHeader title="Sổ chứng từ" code="HT18" helpKey="so-chung-tu"
-        subtitle="Mọi chứng từ nghiệp vụ ở một chỗ: đơn đặt, phiếu nhập, chuyển kho, đề nghị thanh toán… theo trạng thái; bấm một dòng xem phiên bản và chứng từ liên quan" />
+        subtitle="Mọi chứng từ ở một chỗ theo vòng đời; Hành trình: chứng từ con thụt vào dưới chứng từ cha (lập từ, sinh từ, thanh toán cho…)" />
       <FilterLayout
         filters={
           <>
@@ -188,8 +200,17 @@ export function SoChungTuPage() {
             tabs={[['all', `Tất cả (${all})`], ['draft', tabText('draft')], ['pending', tabText('pending')], ['approved', tabText('approved')], ['in_progress', tabText('in_progress')], ['done', tabText('done')], ['cancelled', tabText('cancelled')]]}
             value={tab} onChange={setTab}
           />
+          <div className="row" style={{ gap: 6, padding: '8px 10px 0' }}>
+            <button type="button" className={`btn btn-sm${xem === 'hanh-trinh' ? ' btn-primary' : ''}`} onClick={() => setXem('hanh-trinh')}
+              title="Cây cha – con: chứng từ nào lập từ / sinh ra / thanh toán cho chứng từ nào">Hành trình</button>
+            <button type="button" className={`btn btn-sm${xem === 'danh-sach' ? ' btn-primary' : ''}`} onClick={() => setXem('danh-sach')}
+              title="Bảng phẳng mọi chứng từ, xuất Excel được">Danh sách</button>
+          </div>
           <ErrorBox error={q.error ? errorText(q.error) : null} />
-          {q.isLoading ? <Loading /> : !rows.length ? <Empty text="Không có chứng từ nào trong kỳ theo bộ lọc này" /> : (
+          {xem === 'hanh-trinh' ? (
+            <HanhTrinhChungTu onOpen={setOpen} params={{ from: f.from, to: f.to, ...(f.branchCode ? { branchCode: f.branchCode } : {}), ...(f.docType ? { docType: f.docType } : {}),
+              ...(f.q.trim() ? { q: f.q.trim() } : {}), ...(tab !== 'all' ? { status: tab } : {}), limit: 300 }} />
+          ) : q.isLoading ? <Loading /> : !rows.length ? <Empty text="Không có chứng từ nào trong kỳ theo bộ lọc này" /> : (
             <DataGrid storageKey="ht18-so-chung-tu" rows={rows} rowKey={(r) => r.docRef} onRowClick={(r) => setOpen(r.docRef)} columns={columns} exportName={`HT18-so-chung-tu-${f.from}-${f.to}`} />
           )}
         </div>

@@ -39,9 +39,7 @@ async function start(): Promise<void> {
   // Dispatcher sự kiện + đồng hồ (bizcity_event@1): chạy nhiều bản API cùng lúc vẫn đúng nhờ SKIP LOCKED + khoá chống trùng.
   const stopEvents = startEventRuntime(app.log);
   // [2026-11-27 12:05 PM Nguyễn Văn Thủy] SO-DU — sửa phiếu số dư cũ ghi phần lệch vào TK thật → TK trung gian 999 (chạy nền, lỗi không chặn khởi động) (đóng góp)
-  void import('./phan-he/ke-toan/sua-so-du-cu.js')
-    .then(({ suaSoDuDauKyCu }) => withSite(DEFAULT_SITE_ID, () => suaSoDuDauKyCu({ info: (m) => app.log.info(m), warn: (m) => app.log.warn(m) })))
-    .catch((e) => app.log.warn(`Sửa số dư đầu kỳ cũ: ${(e as Error).message}`));
+  // [2026-12-06 04:10 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-12b: không còn tự sửa số dư đầu kỳ cũ lúc khởi động (ghi sổ khi start bị cấm, UAR-05B §B3); dùng lệnh bảo trì apps/api/src/cli/maintenance.ts opening-repair (docs/ops/NANG-CAP-SO-DU-DAU-KY.md)
 
   const shutdown = async (signal: string) => {
     app.log.info(`Nhận ${signal}, đang dừng…`);

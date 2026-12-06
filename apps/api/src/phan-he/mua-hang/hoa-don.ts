@@ -302,7 +302,14 @@ export async function getInvoice(trx: Db, tenantId: string, id: string, docs: St
      ORDER BY e.doc_date DESC, e.id DESC LIMIT 1`.execute(trx);
   const l0 = lt.rows[0]?.l;
   const lanTruoc = l0?.debitAccount ? { docNo: lt.rows[0]!.doc_no, debitAccount: l0.debitAccount, costItem: l0.costItem || null, department: l0.department || null } : null;
-  return { lanTruoc, invoice: inv, receipts: recs.map((d) => ({ id: d.id, docNo: d.docNo, status: d.status, docDate: d.docDate, total: d.totals?.total ?? 0 })), reconcile, kiemTra, chungTu, phanLoai: phanLoaiHoaDon(inv, recs.length > 0) };
+  // [2026-12-05 09:20 AM Nguyễn Văn Thủy] MH22 — KHAI MỘT CHỖ: mục đích gợi ý theo LOẠI HÀNG của mặt hàng đã ghép (DM20 → mục đích mua vào);
+  //   mọi dòng đã ghép (không quà, không mã tạm) cùng một mục đích thì trả mục đích đó, lẫn nhiều mục đích thì null (đóng góp)
+  const skuGhep = [...new Set(inv.lines.filter((l) => !l.isGift && l.sku && !l.sku.startsWith('~')).map((l) => l.sku!))];
+  const mdRows = skuGhep.length ? await trx.selectFrom('products as p').leftJoin('item_classes as ic', (j) => j.onRef('ic.tenant_id', '=', 'p.tenant_id').on('ic.kind', '=', 'type').onRef('ic.code', '=', 'p.type_code'))
+    .select(['p.sku', 'ic.purchase_purpose_code as md']).where('p.tenant_id', '=', tenantId).where('p.sku', 'in', skuGhep).execute() : [];
+  const mdSet = new Set(mdRows.map((r) => r.md ?? ''));
+  const mucDichHang = mdRows.length === skuGhep.length && mdSet.size === 1 && !mdSet.has('') ? [...mdSet][0]! : null;
+  return { lanTruoc, mucDichHang, invoice: inv, receipts: recs.map((d) => ({ id: d.id, docNo: d.docNo, status: d.status, docDate: d.docDate, total: d.totals?.total ?? 0 })), reconcile, kiemTra, chungTu, phanLoai: phanLoaiHoaDon(inv, recs.length > 0) };
 }
 
 /* ------------------------------------------------------------------ ghi */

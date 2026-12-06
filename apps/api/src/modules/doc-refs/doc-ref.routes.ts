@@ -234,7 +234,109 @@ const businessDocGet = defineAction({
   },
 });
 
-export const docRefActions = [versionList, versionGet, linkList, attachmentList, attachmentAdd, attachmentArchive, signatureList, businessDocList, businessDocGet];
+// [2026-12-06 10:00 PM Nguyễn Văn Thủy] VD — HÀNH TRÌNH CHỨNG TỪ: chứng từ trong bộ lọc + mọi chứng từ cha / con nối với nó, thành cây cha – con (docs/nghiep-vu/41 §7) (đóng góp)
+/**
+ * Cạnh cha → con suy từ document_links (con là phía `from` của liên kết):
+ *   source / attachesTo / settles / adjusts / replaces / reverses / applies: chứng từ bị trỏ tới là CHA (đơn đặt → phiếu nhập; hoá đơn → phiếu chi trả cho nó).
+ *   ledger: chứng từ trỏ tới sự việc kế toán của một chứng từ khác (meta.docKey) là CHA của chứng từ đó (Thanh toán NCC → Giấy báo nợ).
+ *   Đích là sự việc kế toán `ledger.event:<k>` → quy về chứng từ sở hữu sự việc đó (meta.docKey = k, không có thì chứng từ nối ledger tới k).
+ * Không theo liên kết `applies` từ chứng từ cha xuống mọi chứng từ áp dụng (hợp đồng có hàng trăm phiếu) trừ khi chính cha nằm trong bộ lọc.
+ */
+const JOURNEY_MAX = 2000;
+const businessDocJourney = defineAction({
+  id: 'core.business-document.journey', title: 'Hành trình chứng từ', tags,
+  description: 'Chứng từ trong bộ lọc kèm mọi chứng từ cha / con nối với nó (lập từ, sinh ra, thanh toán cho, đính kèm, điều chỉnh, áp hợp đồng), trả nút + cạnh cha → con để vẽ cây.',
+  permission: 'documents:read', effect: 'read', idempotency: 'none',
+  input: z.object({
+    docType: z.string().max(60).optional(), status: z.enum(STATUS).optional(), branchCode: z.string().max(60).optional(),
+    from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    q: z.string().max(100).optional(), docRef: docRefSchema.optional().describe('Chỉ hành trình của một chứng từ'),
+    limit: z.coerce.number().int().min(1).max(1000).default(300),
+  }),
+  output: z.object({
+    items: z.array(businessDocOut),
+    edges: z.array(z.object({ parent: z.string(), child: z.string(), role: z.string() })),
+    seeds: z.array(z.string()), truncated: z.boolean(),
+  }),
+  expose: { http: { method: 'GET', path: '/api/v1/business-documents/journey' }, mcp: false, ai: 'read' },
+  handler: async (ctx, q) => {
+    const tx = ctx.data.tx;
+    const t = ctx.tenant.id;
+    let base = tx.selectFrom('business_documents').where('tenant_id', '=', t);
+    if (q.docRef) base = base.where('doc_ref', '=', q.docRef);
+    else {
+      if (q.docType) base = q.docType.endsWith('.') ? base.where('doc_type', 'like', `${q.docType}%`) : base.where('doc_type', '=', q.docType);
+      if (q.branchCode) base = base.where('branch_code', '=', q.branchCode);
+      if (q.from) base = base.where('doc_date', '>=', q.from);
+      if (q.to) base = base.where('doc_date', '<=', q.to);
+      if (q.status) base = base.where('status', '=', q.status);
+      if (q.q) { const like = `%${q.q.trim()}%`; base = base.where((eb) => eb.or([eb('doc_no', 'ilike', like), eb('partner_ref', 'ilike', like)])); }
+    }
+    const seedRows = (await base.select([...BD_COLS]).orderBy('doc_date', 'desc').orderBy('id', 'desc').limit(q.limit).execute()) as unknown as BusinessDocRow[];
+    const known = new Map(seedRows.map((r) => [r.doc_ref, r]));
+    const seeds = new Set(known.keys());
+    const links = new Map<string, { from: string; to: string; role: string }>();
+    const evKey = (r: BusinessDocRow) => (typeof (r.meta as Record<string, unknown> | null)?.docKey === 'string' ? String((r.meta as Record<string, unknown>).docKey) : null);
+    let frontier = [...known.keys()];
+    let truncated = false;
+    for (let depth = 0; depth < 8 && frontier.length; depth++) {
+      const keys = new Set(frontier.map((ref) => evKey(known.get(ref)!)).filter((k): k is string => Boolean(k)));
+      const l1 = await tx.selectFrom('document_links').select(['from_ref', 'to_ref', 'role']).where('tenant_id', '=', t)
+        .where((eb) => eb.or([eb('from_ref', 'in', frontier), eb('to_ref', 'in', frontier)])).execute();
+      for (const l of l1) if (l.to_ref.startsWith('ledger.event:')) keys.add(l.to_ref.slice('ledger.event:'.length));
+      const evRefs = [...keys].map((k) => `ledger.event:${k}`);
+      const l2 = evRefs.length ? await tx.selectFrom('document_links').select(['from_ref', 'to_ref', 'role']).where('tenant_id', '=', t).where('to_ref', 'in', evRefs).execute() : [];
+      const natives = keys.size ? ((await tx.selectFrom('business_documents').select([...BD_COLS]).where('tenant_id', '=', t)
+        .where(sql<boolean>`meta->>'docKey' = ANY(${[...keys]}::text[])`).execute()) as unknown as BusinessDocRow[]) : [];
+      const front = new Set(frontier);
+      const want = new Set<string>();
+      for (const l of [...l1, ...l2]) {
+        links.set(`${l.from_ref}|${l.to_ref}|${l.role}`, { from: l.from_ref, to: l.to_ref, role: l.role });
+        // Không đi từ cha (ngoài bộ lọc) xuống mọi chứng từ áp dụng nó.
+        if (l.role === 'applies' && front.has(l.to_ref) && !seeds.has(l.to_ref)) continue;
+        for (const ref of [l.from_ref, l.to_ref]) if (!ref.startsWith('ledger.event:') && !known.has(ref)) want.add(ref);
+      }
+      for (const n of natives) if (!known.has(n.doc_ref)) { known.set(n.doc_ref, n); want.delete(n.doc_ref); }
+      const fresh = natives.filter((n) => !front.has(n.doc_ref)).map((n) => n.doc_ref);
+      const wantList = [...want].slice(0, Math.max(0, JOURNEY_MAX - known.size));
+      if (wantList.length < want.size) truncated = true;
+      if (wantList.length) {
+        const rows = (await tx.selectFrom('business_documents').select([...BD_COLS]).where('tenant_id', '=', t).where('doc_ref', 'in', wantList).execute()) as unknown as BusinessDocRow[];
+        for (const r of rows) { known.set(r.doc_ref, r); fresh.push(r.doc_ref); }
+      }
+      frontier = [...new Set(fresh)].filter((r) => !front.has(r));
+      if (known.size >= JOURNEY_MAX) { truncated = truncated || frontier.length > 0; break; }
+    }
+    // Chủ của sự việc kế toán: chứng từ có meta.docKey; không có thì chứng từ nối ledger tới sự việc đó.
+    const nativeOf = new Map<string, string[]>();
+    for (const r of known.values()) { const k = evKey(r); if (k) nativeOf.set(k, [...(nativeOf.get(k) ?? []), r.doc_ref]); }
+    const ledgerOf = new Map<string, string[]>();
+    for (const l of links.values()) if (l.role === 'ledger' && known.has(l.from)) {
+      const k = l.to.slice('ledger.event:'.length);
+      ledgerOf.set(k, [...(ledgerOf.get(k) ?? []), l.from]);
+    }
+    const edges = new Map<string, { parent: string; child: string; role: string }>();
+    const add = (parent: string, child: string, role: string) => {
+      if (parent !== child && known.has(parent) && known.has(child)) edges.set(`${parent}|${child}`, edges.get(`${parent}|${child}`) ?? { parent, child, role });
+    };
+    // Chứng từ vừa "sinh" sự việc kế toán X (ledger) vừa "lập từ" chính X (source) — vd. ghi tăng tài sản hạch toán kèm phiếu kế toán
+    // cùng số: chỉ giữ cạnh ledger, bỏ cạnh ngược để không vòng.
+    const ownLedger = new Set([...links.values()].filter((l) => l.role === 'ledger').map((l) => `${l.from}|${l.to}`));
+    for (const l of links.values()) {
+      if (l.role === 'uses') continue;
+      if (l.role !== 'ledger' && ownLedger.has(`${l.from}|${l.to}`)) continue;
+      if (l.role === 'ledger') { for (const n of nativeOf.get(l.to.slice('ledger.event:'.length)) ?? []) add(l.from, n, 'ledger'); continue; }
+      const targets = l.to.startsWith('ledger.event:')
+        ? (nativeOf.get(l.to.slice('ledger.event:'.length)) ?? ledgerOf.get(l.to.slice('ledger.event:'.length)) ?? []) : [l.to];
+      for (const p of targets) add(p, l.from, l.role);
+    }
+    const list = [...known.values()];
+    const names = await partnerNames(tx, t, list.map((r) => r.partner_ref));
+    return { items: list.map((r) => toBusinessDoc(r, names)), edges: [...edges.values()], seeds: [...seeds], truncated };
+  },
+});
+
+export const docRefActions = [versionList, versionGet, linkList, attachmentList, attachmentAdd, attachmentArchive, signatureList, businessDocList, businessDocGet, businessDocJourney];
 
 export async function docRefRoutes(app: FastifyInstance): Promise<void> {
   mountActions(app, docRefActions);

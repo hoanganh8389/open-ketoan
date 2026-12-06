@@ -34,7 +34,7 @@ interface ReasonRow {
 interface Business { code: string; name: string; docType: string; description: string; groups: { name: string; lines: SLine[] }[] }
 interface Key { key: string; label: string; range: string[]; help: string; suggest: string; accountCode: string | null; accountName: string | null; status: string }
 interface Src { code: string; name: string; accountCode: string | null; accountName: string | null; status: string }
-interface Purpose extends Src { direction: string; isActive: boolean; sortOrder: number; toStock?: boolean; followUp?: string; requireItem?: boolean; requireCost?: boolean }
+interface Purpose extends Src { direction: string; isActive: boolean; sortOrder: number; toStock?: boolean; followUp?: string; requireItem?: boolean; requireCost?: boolean; stockGroup?: string | null }
 interface Scheme {
   businesses: Business[];
   keys: Key[];
@@ -311,12 +311,27 @@ function KeyDialog({ k, onClose }: { k: Key; onClose: () => void }) {
   );
 }
 
+/** [2026-12-05 03:30 PM Nguyễn Văn Thủy] HD — liên kết khai báo: mục đích mua ↔ Loại hàng (DM20) trỏ tới nó; hiện ở bảng và hộp mục đích (đóng góp) */
+function useLoaiTheoMucDich() {
+  const q = useQuery({ queryKey: ['item-classes', 'type'], staleTime: 60_000, queryFn: () => api.get<{ code: string; name: string; isActive: boolean; purchasePurposeCode: string | null }[]>('/api/v1/item-classes/type') });
+  return useMemo(() => {
+    const m = new Map<string, string[]>();
+    for (const t of q.data ?? []) if (t.isActive && t.purchasePurposeCode) m.set(t.purchasePurposeCode, [...(m.get(t.purchasePurposeCode) ?? []), t.name]);
+    return m;
+  }, [q.data]);
+}
+/** Gợi ý mã mục đích mua từ tên: MUA- + chữ đầu mỗi từ (bỏ dấu). */
+const goiYMa = (ten: string) => {
+  const t = ten.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 8);
+  return t ? `MUA-${t}` : '';
+};
+
 /** Phân loại mục đích mua: một lựa chọn quyết định nhập kho, hạch toán tiếp, ràng buộc dòng và phạm vi TK Nợ. */
 const LOAI_MUA: { k: string; ten: string; tk: string[]; follow: string; stock: boolean; item: boolean; cost: boolean }[] = [
-  { k: 'kho', ten: 'Hàng tồn kho', tk: ['15'], follow: 'none', stock: true, item: true, cost: false },
-  { k: 'ccdc', ten: 'Công cụ dụng cụ', tk: ['242'], follow: 'tool', stock: false, item: false, cost: true },
+  { k: 'kho', ten: 'Nhập kho (hàng, vật tư, CCDC)', tk: ['15'], follow: 'none', stock: true, item: true, cost: false },
+  { k: 'ccdc', ten: 'CCDC dùng ngay (phân bổ dần)', tk: ['242'], follow: 'tool', stock: false, item: false, cost: true },
   { k: 'tscd', ten: 'Tài sản cố định', tk: ['211', '213', '241'], follow: 'fixed_asset', stock: false, item: false, cost: true },
-  { k: 'cptt', ten: 'Chi phí chờ phân bổ', tk: ['242'], follow: 'prepaid', stock: false, item: false, cost: true },
+  { k: 'cptt', ten: 'Chi phí trả trước (phân bổ dần)', tk: ['242'], follow: 'prepaid', stock: false, item: false, cost: true },
   { k: 'cp', ten: 'Chi phí trong kỳ', tk: ['62', '63', '641', '642', '811'], follow: 'none', stock: false, item: false, cost: true },
 ];
 const loaiCua = (toStock?: boolean, followUp?: string) =>
@@ -331,23 +346,25 @@ export function PurposeDialog({ p, range, buyRange, onClose }: { p: Partial<Purp
   const qc = useQueryClient();
   const [v, setV] = useState({
     code: p.code ?? '', name: p.name ?? '', direction: p.direction ?? 'decrease', accountCode: p.accountCode ?? '', isActive: p.isActive ?? true,
-    loai: loaiCua(p.toStock, p.followUp),
+    loai: loaiCua(p.toStock, p.followUp), stockGroup: p.stockGroup ?? (p.isNew ? '156' : ''),
   });
   const [thu, setThu] = useState(false);
+  const [maTay, setMaTay] = useState(!p.isNew);
   const set = (x: Partial<typeof v>) => setV((o) => ({ ...o, ...x }));
   const buy = v.direction === 'purchase';
+  const loaiDung = useLoaiTheoMucDich().get(v.code.trim().toUpperCase()) ?? [];
   const L = LOAI_MUA.find((x) => x.k === v.loai) ?? LOAI_MUA[LOAI_MUA.length - 1]!;
   const tkMua = L.tk.filter((t) => buyRange.some((r) => t.startsWith(r) || r.startsWith(t)));
   const canBlank = buy && L.stock;
   const m = useMutation({
     mutationFn: () => api.put(`/api/v1/posting/purposes/${encodeURIComponent(v.code.trim().toUpperCase())}`, {
       name: v.name, direction: v.direction, accountCode: canBlank ? null : v.accountCode || null, isActive: v.isActive,
-      ...(buy ? { toStock: L.stock, followUp: L.follow, requireItem: L.item, requireCost: L.cost } : {}),
+      ...(buy ? { toStock: L.stock, followUp: L.follow, requireItem: L.item, requireCost: L.cost, stockGroup: L.stock ? v.stockGroup.trim() || null : null } : {}),
     }),
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ['posting-scheme'] }); void qc.invalidateQueries({ queryKey: ['posting-purposes'] }); onClose(); },
   });
-  const loi = { code: !v.code.trim() ? 'Nhập mã' : null, name: !v.name.trim() ? 'Nhập tên' : null, accountCode: !v.accountCode && !canBlank ? 'Chọn tài khoản' : null };
-  const ghi = () => { setThu(true); if (!loi.code && !loi.name && !loi.accountCode) m.mutate(); };
+  const loi = { code: !v.code.trim() ? 'Nhập mã' : null, name: !v.name.trim() ? 'Nhập tên' : null, accountCode: !v.accountCode && !canBlank ? 'Chọn tài khoản' : null, stockGroup: canBlank && !v.stockGroup ? 'Chọn nhóm TK kho' : null };
+  const ghi = () => { setThu(true); if (!loi.code && !loi.name && !loi.accountCode && !loi.stockGroup) m.mutate(); };
   const doiLoai = (k: string) => {
     const n = LOAI_MUA.find((x) => x.k === k)!;
     set({ loai: k, accountCode: n.tk.some((t) => v.accountCode.startsWith(t)) ? v.accountCode : '' });
@@ -358,10 +375,10 @@ export function PurposeDialog({ p, range, buyRange, onClose }: { p: Partial<Purp
       footer={<><button className="btn" onClick={onClose}>Đóng</button><button className="btn btn-primary" disabled={m.isPending} title={m.isPending ? 'Đang ghi…' : 'Ghi'} onClick={ghi}>Ghi</button></>}>
       <ErrorBox error={m.error ? errorText(m.error) : null} />
       <Field label="Mã (*)" error={thu ? loi.code : null} truong="code">
-        <input className="input" value={v.code} disabled={!p.isNew} title={p.isNew ? 'Mã mục đích' : 'Mã đã phát sinh không đổi được'} onChange={(e) => set({ code: e.target.value.toUpperCase() })} placeholder={buy ? 'MUA-CCDC' : 'HUY'} />
+        <input className="input" value={v.code} disabled={!p.isNew} title={p.isNew ? 'Mã mục đích' : 'Mã đã phát sinh không đổi được'} onChange={(e) => { setMaTay(true); set({ code: e.target.value.toUpperCase() }); }} placeholder={buy ? 'Tự gợi ý theo tên' : 'HUY'} />
       </Field>
       <Field label="Tên mục đích (*)" error={thu ? loi.name : null} truong="name">
-        <input className="input" value={v.name} onChange={(e) => set({ name: e.target.value })} placeholder={buy ? 'Công cụ dụng cụ xuất dùng' : 'Hủy hàng hỏng'} />
+        <input className="input" value={v.name} onChange={(e) => set({ name: e.target.value, ...(p.isNew && buy && !maTay ? { code: goiYMa(e.target.value) } : {}) })} placeholder={buy ? 'Công cụ dụng cụ xuất dùng' : 'Hủy hàng hỏng'} />
       </Field>
       {buy ? (
         <Field label="Phân loại">
@@ -376,6 +393,15 @@ export function PurposeDialog({ p, range, buyRange, onClose }: { p: Partial<Purp
           </select>
         </Field>
       )}
+      {/* [2026-12-05 02:00 PM Nguyễn Văn Thủy] HD — mục đích nhập kho: nhóm TK kho (0210) — phân kho của phiếu phải thuộc nhóm (đóng góp) */}
+      {canBlank && (
+        <Field label="Nhóm TK kho (*)" error={thu ? loi.stockGroup : null} truong="stockGroup" hint="Phiếu nhập chọn mục đích này thì phân kho phải có TK loại kho thuộc nhóm (hàng hoá 156 · vật tư 152 / 1532 · CCDC 1531)">
+          <select className="input" value={v.stockGroup} onChange={(e) => set({ stockGroup: e.target.value })}>
+            {!v.stockGroup && <option value="">— Chọn —</option>}<option value="156">156 · Hàng hoá</option><option value="152,1532">152, 1532 · Nguyên vật liệu, bao bì</option><option value="1531">1531 · Công cụ dụng cụ</option>
+            {v.stockGroup && !['156', '152,1532', '1531'].includes(v.stockGroup) && <option value={v.stockGroup}>{v.stockGroup}</option>}
+          </select>
+        </Field>
+      )}
       {!canBlank && (
         <Field label={buy ? 'TK Nợ (*)' : 'TK đối ứng (*)'} error={thu ? loi.accountCode : null} truong="accountCode">
           <AccountPicker postingOnly prefixes={buy ? (tkMua.length ? tkMua : buyRange) : range} value={v.accountCode} onChange={(c) => set({ accountCode: c })} />
@@ -383,7 +409,12 @@ export function PurposeDialog({ p, range, buyRange, onClose }: { p: Partial<Purp
       )}
       {buy && (
         <div className="full muted" style={{ paddingTop: 2 }}>
-          Bút toán: Nợ {canBlank ? 'TK theo loại kho của kho nhập' : v.accountCode || L.tk.join('/')}, 1331 / Có 331{buSau ? ` · ${buSau}` : ''}
+          Bút toán: Nợ {canBlank ? `TK theo loại kho của kho nhập${v.stockGroup ? ` (nhóm ${v.stockGroup})` : ''}` : v.accountCode || L.tk.join('/')}, 1331 / Có 331{buSau ? ` · ${buSau}` : ''}
+        </div>
+      )}
+      {buy && (
+        <div className="full muted" title="Loại hàng (DM20) khai mục đích này: phiếu nhập chọn mục đích khác với loại hàng thì Trợ lý nhắc">
+          Loại hàng dùng: {loaiDung.length ? loaiDung.join(', ') : 'chưa có'} · <Link to="/danh-muc/loai-hang">Loại hàng ›</Link>
         </div>
       )}
       {!p.isNew && (
@@ -500,7 +531,7 @@ const MD_KIEM_KE = new Set(['MAT', 'THUA-TN', 'THIEU-BT', 'THIEU-CP']);
 const MD_NHAN_QUA = new Set(['NQUA']);
 const CAY: Record<NhomId, { ten: string; nguon: Nguon[] }[]> = {
   mua: [
-    { ten: 'Mua hàng nhập kho', nguon: [{ biz: 'purchase', grp: 'Hàng vào kho' }, { md: (p) => p.direction === 'purchase' && Boolean(p.toStock) }] },
+    { ten: 'Mua hàng nhập kho', nguon: [{ md: (p) => p.direction === 'purchase' && Boolean(p.toStock) }, { biz: 'purchase', grp: 'Hàng vào kho' }] },
     { ten: 'Mua không qua kho', nguon: [{ md: (p) => p.direction === 'purchase' && !p.toStock }] },
     { ten: 'Nhận hàng tặng nhà cung cấp', nguon: [{ biz: 'purchase', grp: 'Nhận quà' }, { md: (p) => MD_NHAN_QUA.has(p.code) }] },
     { ten: 'Thanh toán ngay', nguon: [{ biz: 'purchase', grp: 'Trả tiền ngay' }] },
@@ -562,14 +593,15 @@ function GonView({ data, canWrite, nutXem, onRefresh, onPurpose }: { data: Schem
         for (const g of xepNhom(b.groups)) {
           if (n.grp && !g.name.startsWith(n.grp)) continue;
           if (g.lines.some((l) => l.source === 'reason')) continue;
-          add({ id: `${b.code}|${g.name}`, cha, title: g.name.replace(/\s*\(.*\)$/, ''), kind: 'rule', lines: g.lines,
+          const tieuDe = g.name.replace(/\s*\(.*\)$/, '');
+          add({ id: `${b.code}|${g.name}`, cha, title: b.code === 'purchase' && tieuDe === 'Hàng vào kho' ? 'Thuế GTGT, công nợ' : tieuDe, kind: 'rule', lines: g.lines,
             no: uniq(g.lines.filter((l) => l.side === 'debit').map((l) => tkCua(l, keys))).join('; '),
             co: uniq(g.lines.filter((l) => l.side === 'credit').map((l) => tkCua(l, keys))).join('; '),
             sai: g.lines.some((l) => l.source === 'rule' && l.key && keys.get(l.key)?.status !== 'ok') });
         }
       } else if ('md' in n) {
         for (const p of data.sources.purposes.filter(n.md)) {
-          const tk = p.accountCode ?? (p.toStock ? 'theo loại kho' : '');
+          const tk = p.accountCode ?? (p.toStock ? `theo loại kho${p.stockGroup ? ` ${p.stockGroup}` : ''}` : '');
           add({ id: `md|${p.code}`, cha, title: `${p.name}${p.isActive ? '' : ' (ngừng dùng)'}`, kind: 'purpose', purpose: p, muted: !p.isActive,
             no: p.direction === 'increase' ? 'theo loại kho' : tk, co: p.direction === 'purchase' ? payable : p.direction === 'increase' ? tk : 'theo loại kho',
             sai: p.status !== 'ok' && p.status !== 'fallback' });
