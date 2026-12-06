@@ -10,6 +10,7 @@
     "dev": "tsx watch --conditions=development src/main.ts",
     "build": "tsc -p tsconfig.build.json && node scripts/chep-tep-khai-bao.mjs",
     "start": "node dist/main.js",
+    "start:uar": "node dist/main-uar.js",
     "db:migrate": "tsx --conditions=development src/db/migrate.ts",
     "db:seed": "tsx --conditions=development src/db/seed.ts",
     "test": "vitest run",

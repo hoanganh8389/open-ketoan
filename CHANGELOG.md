@@ -12,6 +12,13 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+### Đường khởi động thứ hai qua Universal App Runner — `main-uar.ts` (PHASE-045 S045-11 B3b phần 2) <!-- [2026-12-06 07:48 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — mục CHANGELOG -->
+
+- **Thêm:** `apps/api/src/main-uar.ts` lắp open-ketoan lên `createServer` của `@bizcity/server` (lõi 0.8.0-beta.7). App góp phần của mình bằng `assembleApp`, cùng hàm đường cũ dùng. Kiểm L1 kế toán chạy trong readiness của lõi (`app:ketoan.l1`). App giữ `core.module.*` (`moduleActions: false`) và `/metrics` (`observability.metricsRoute: false`) của mình. Chạy thử: `npm run start:uar -w @ketoan/api`. **Đường mặc định vẫn là `main.ts` (`npm start`)**; đường UAR không tự migrate và không chạy sửa số dư đầu kỳ cũ lúc khởi động (S045-12 đã chuyển thành thao tác bảo trì).
+- **Thêm (test):** `uar-main.test.ts`: đường UAR giữ mọi route của đường cũ; kiểm L1 nằm trong readiness của lõi; health của lõi trả 200; route của app chưa đăng nhập trả 401.
+- **Chưa:** (1) V4 — CORS preflight `OPTIONS` trả 401 trên đường UAR (đường cũ 204), vì xác thực của lõi chạy trước CORS mà app gắn trong `extend`. Giao diện khác origin (dev Vite) bị chặn; bản Docker cùng origin qua nginx thì không. Phải gỡ ở lõi. (2) Thân `/api/v1/system/health` của lõi không có `bookMode`, `envLabel`, `bugReportUrl`, nên giao diện mất dải nhãn môi trường và nút báo lỗi trên đường này. Cả hai làm trước khi đổi mặc định (B6).
+- **Thay đổi định khoản:** — · **Nâng cấp cần làm:** — · **Bảo mật:** đường UAR dùng xác thực của lõi; route của app chưa đăng nhập vẫn trả 401.
+
 ### Sửa ảnh Docker API — dựng gói `@ketoan/ledger-port` (LOI-0.8) <!-- [2026-12-06 07:15 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — mục CHANGELOG -->
 
 - **Sửa:** `docker/api.Dockerfile` chép và dựng `@ketoan/ledger-port` (sau `@ketoan/contracts`, trước kernel), thêm gói vào `npm ci` và ảnh chạy. Từ đợt B bước 1 (05/12), `apps/api`, kernel và module pos / phieu-ban / xuat-dieu-chinh import gói này, nên dựng ảnh từ `dev` dừng ở bước dựng kernel với lỗi `TS2307 Cannot find module '@ketoan/ledger-port'`. Test và typecheck không chạy Dockerfile nên không bắt được lỗi.

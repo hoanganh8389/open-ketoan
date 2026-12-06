@@ -48,6 +48,7 @@ export const LAYER_MAP = [
   ['packages/ketoan-legacy/src/masterdata/', 'M', 'data/masterdata'], ['packages/ledger-port/src/', 'P', 'ledger-port'], // [2026-12-05 12:07 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đợt B
   ['app.ts', 'P', 'apps/api'],
   ['main.ts', 'P', 'apps/api'],
+  ['main-uar.ts', 'P', 'apps/api'], // [2026-12-06 07:47 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — B3b phần 2: đường khởi động UAR (createServer)
   ['ketoan-legacy-nap.ts', 'P', 'apps/api'], // [2026-12-01 09:41 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 — tệp nạp khu cách ly kế toán do codemod đổi nguồn tạo (apps/api, packages/kernel)
   ['config/', 'P', 'bizcity.config'],
   ['core/errors.ts', 'P', 'actions'],
