@@ -12,6 +12,13 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+### Vá lỗ hổng phụ thuộc: `@fastify/swagger-ui` 6, `xlsx` 0.20.3 (VA-PHU-THUOC-0.3) <!-- [2026-12-06 10:18 PM Johnny Chu - Chu Hoàng Anh] VA-PHU-THUOC-0.3 — mục CHANGELOG -->
+
+- **Bảo mật:** `@fastify/swagger-ui` 5.2.6 → **6.1.5**, kéo `@fastify/static` 10.1.12 (vá lỗi vượt quyền qua đường dẫn không chuẩn và vượt chốt route qua đường dẫn — `@fastify/static` ≤ 10.1.1). Trang `/api/docs` giữ nguyên.
+- **Bảo mật:** `xlsx` 0.18.5 → **0.20.3** cài từ `cdn.sheetjs.com` (SheetJS không còn phát hành lên npm). Vá CVE-2023-30533 (prototype pollution khi đọc tệp được dựng sẵn, ≤ 0.19.2) và CVE-2024-22363 (ReDoS, ≤ 0.20.1). API không đổi; lockfile ghim `integrity`. Thư viện đã gói sẵn các gói phụ (`cfb`, `ssf`, `codepage`, …) nên các gói này rời lockfile.
+- **Còn lại:** `react-router` 6.0.0 – 7.18.2 (mức cao) — nâng `react-router-dom` 7 ở dòng riêng; chưa xong thì `v0.3.0-rc.1` ghi ở Lỗi đã biết. `npm audit --omit=dev`: 15 → 11 lỗ hổng, mức cao 3 → 1.
+- **Thay đổi định khoản:** — · **Nâng cấp cần làm:** `npm ci`; dựng lại ảnh (`docker compose build`) — máy dựng phải tải được `https://cdn.sheetjs.com` (ngoài npm registry; mạng chặn thì thêm vào danh sách cho phép) · **Bảo mật:** như trên
+
 ### Đường khởi động thứ hai qua Universal App Runner — `main-uar.ts` (PHASE-045 S045-11 B3b phần 2) <!-- [2026-12-06 07:48 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — mục CHANGELOG -->
 
 - **Thêm:** `apps/api/src/main-uar.ts` lắp open-ketoan lên `createServer` của `@bizcity/server` (lõi 0.8.0-beta.7). App góp phần của mình bằng `assembleApp`, cùng hàm đường cũ dùng. Kiểm L1 kế toán chạy trong readiness của lõi (`app:ketoan.l1`). App giữ `core.module.*` (`moduleActions: false`) và `/metrics` (`observability.metricsRoute: false`) của mình. Chạy thử: `npm run start:uar -w @ketoan/api`. **Đường mặc định vẫn là `main.ts` (`npm start`)**; đường UAR không tự migrate và không chạy sửa số dư đầu kỳ cũ lúc khởi động (S045-12 đã chuyển thành thao tác bảo trì).
