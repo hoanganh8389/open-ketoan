@@ -7,7 +7,7 @@
 // [2026-12-04 10:55 AM Võ Hoàng] NGHIEM-THU — NT-BH-085: số liệu thẻ Kiểm soát BH18 (đóng góp)
 import { roundMoney, sql, type ActionContext } from '@bizcity/module-sdk';
 import {
-  checkOrder, daysLeft, expiringSoon, expiryDaysOf, giftEntitlementsOf, manualDiscounts, quotaLevel, toCtlPolicy,
+  checkOrder, daysLeft, expiringSoon, expiryDaysOf, giftEntitlementsOf, isControlContract, manualDiscounts, quotaLevel, toCtlPolicy,
   type CtlLine, type CtlOrder, type CtlPolicy, type Finding, type ManualDiscountRow, type QuotaLevel,
 } from './domain/promo-control.js';
 import { CUSTOMER_QUOTA, quotaFor } from './domain/promo.js';
@@ -30,14 +30,15 @@ export type ControlFilter = { from: string; to: string; branches: string[]; empt
 
 type PolicyView = { policyKey: string; ruleContract: string; params: Record<string, unknown> | null; scope?: { branchCodes?: string[] }; effectiveFrom: string | null; effectiveTo?: string | null };
 
-/** Bản chương trình khuyến mại hiệu lực ở từng ngày (đệm theo ngày trong một lần gọi). */
+/** Bản chương trình hiệu lực ở từng ngày — khuyến mại BH18 và chương trình bán BH12 (đệm theo ngày trong một lần gọi). */
 export function policyBook(ctx: Pick<ActionContext, 'actions'>) {
   const cache = new Map<string, Promise<Map<string, CtlPolicy>>>();
   const at = (date: string) => {
     let p = cache.get(date);
     if (!p) {
       p = ctx.actions.call<{ items: PolicyView[] }>('core.policy.list', { domain: 'sale', at: date })
-        .then((r) => new Map(r.items.filter((x) => x.ruleContract.startsWith('sale.promo.')).map((x) => [x.policyKey, toCtlPolicy(x)])));
+        // [2026-12-05 08:39 AM Võ Hoàng] NGHIEM-THU — NT-BH-094 S2: cả chương trình bán BH12 (sale.program.*) — hết báo nhầm "Không có bản hiệu lực" (đóng góp)
+        .then((r) => new Map(r.items.filter((x) => isControlContract(x.ruleContract)).map((x) => [x.policyKey, toCtlPolicy(x)])));
       cache.set(date, p);
     }
     return p;

@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   checkOrder, daysLeft, expiringSoon, expiryDaysOf, giftEntitlementsOf, manualDiscounts, manualGifts, quotaLevel, toCtlPolicy, type CtlOrder, type CtlPolicy,
 } from '../api/domain/promo-control.js';
+// [2026-12-05 08:39 AM Võ Hoàng] NGHIEM-THU — NT-BH-094 S2: hàm đọc chương trình bán BH12 + dọn cảnh báo nhầm (đóng góp)
+import { isControlContract, noVersionCleanup, scopeSkusOf, NO_VERSION_PREFIX } from '../api/domain/promo-control.js';
 
 const pol = (key: string, o: Partial<CtlPolicy> = {}): CtlPolicy => ({
   key, name: `CT ${key}`, contract: 'sale.promo.price_lines@2', params: { lines: [{ sku: 'SUA1' }, { sku: 'SUA2' }] }, branchCodes: [], from: '2026-12-01', to: '2026-12-31', ...o,
@@ -133,5 +135,61 @@ describe('NT-BH-087 C12 — thẻ Kiểm soát: quà tay, lý do', () => {
     expect(gifts[0]!.reason).toBe('khách không lấy');
     const f = checkOrder(order({ gifts }), at(pol('A')));
     expect(f.map((x) => [x.sku, x.reason ?? null])).toEqual([['QUA1', 'khách không lấy'], ['QUA2', null]]);
+  });
+});
+
+// [2026-12-05 08:39 AM Võ Hoàng] NGHIEM-THU — NT-BH-094 S2: chương trình bán BH12 (sale.program.*) ở thẻ Kiểm soát; dọn cảnh báo nhầm (đóng góp)
+
+describe('NT-BH-094 S2 — thẻ Kiểm soát đọc chương trình bán BH12', () => {
+  it('khuôn xét: sale.promo.* và sale.program.*; khuôn khác (giá, điểm…) không', () => {
+    expect(isControlContract('sale.promo.price_lines@2')).toBe(true);
+    expect(isControlContract('sale.program.gift@1')).toBe(true);
+    expect(isControlContract('sale.program.discount@1')).toBe(true);
+    expect(isControlContract('sale.price.list@1')).toBe(false);
+    expect(isControlContract('loyalty.points@1')).toBe(false);
+  });
+  it('bản BH12 → CtlPolicy: thời gian theo validFrom / validTo, mọi cửa hàng (BH12 không khai phạm vi cửa hàng)', () => {
+    const p = toCtlPolicy({ policyKey: 'CT-SUA', ruleContract: 'sale.program.gift@1', params: { sku: 'SUA', buyQty: 2, giftSku: 'QUA', giftQty: 1, validFrom: '2026-12-01', validTo: '2026-12-20' }, scope: {}, effectiveFrom: null });
+    expect(p).toMatchObject({ key: 'CT-SUA', contract: 'sale.program.gift@1', branchCodes: [], from: '2026-12-01', to: '2026-12-20' });
+  });
+  it('phạm vi mã BH12: mặt hàng mua (+ quà); BH18 giữ skusOf', () => {
+    expect(scopeSkusOf('sale.program.gift@1', { sku: 'SUA', giftSku: 'QUA' })).toEqual(['SUA', 'QUA']);
+    expect(scopeSkusOf('sale.program.gift@1', { sku: 'SUA', giftSku: null })).toEqual(['SUA']);
+    expect(scopeSkusOf('sale.program.discount@1', { sku: 'SUA' })).toEqual(['SUA']);
+    expect(scopeSkusOf('sale.promo.price_lines@2', { lines: [{ sku: 'A' }] })).toEqual(['A']);
+  });
+  const bh12 = (o: Partial<CtlPolicy> = {}): CtlPolicy => ({
+    key: 'CT-SUA', name: '', contract: 'sale.program.gift@1', params: { sku: 'SUA', giftSku: 'QUA', buyQty: 2, giftQty: 1 }, branchCodes: [], from: '2026-12-01', to: '2026-12-20', ...o,
+  });
+  const giftOrder = (o: Partial<CtlOrder> = {}): CtlOrder => order({ lines: [
+    { sku: 'SUA', unitQty: 2, clientUnitPrice: 330_000 },
+    { sku: 'QUA', unitQty: 1, isGift: true, policyRef: { key: 'CT-SUA' } },
+  ], ...o });
+  it('đơn có quà theo BH12, bản đúng ngày bán có → không cảnh báo (trước: "Không có bản hiệu lực")', () => {
+    expect(checkOrder(giftOrder(), at(bh12()))).toEqual([]);
+    expect(checkOrder(giftOrder(), at()).map((x) => x.message)).toEqual([`${NO_VERSION_PREFIX} của CT-SUA ngày 2026-12-04`]);
+  });
+  it('lệch phạm vi BH12 theo bản ngày bán: ngoài thời gian; dòng được giảm mã khác', () => {
+    expect(checkOrder(giftOrder({ date: '2026-12-25' }), at(bh12())).map((x) => x.kind)).toEqual(['date']);
+    const p = bh12({ contract: 'sale.program.discount@1', params: { sku: 'SUA', discountPct: 10 } });
+    const o = order({ lines: [{ sku: 'TA', unitQty: 1, clientUnitPrice: 200_000, policyRef: { key: 'CT-SUA' }, promoDiscount: 20_000 }] });
+    expect(checkOrder(o, at(p)).map((x) => [x.kind, x.sku])).toEqual([['sku', 'TA']]);
+  });
+});
+
+describe('NT-BH-094 S2 — dọn cảnh báo nhầm "Không có bản hiệu lực"', () => {
+  const msg = `${NO_VERSION_PREFIX} của CT-SUA ngày 2026-12-04`;
+  it('lần tính lại không còn → tự đóng; còn khoá câu khác → cập nhật; vẫn không có bản → giữ; câu khác loại → bỏ qua', () => {
+    const plan = noVersionCleanup([
+      { id: 1, key: 'date|pos:o1|CT-SUA|', message: msg },
+      { id: 2, key: 'date|pos:o2|CT-SUA|', message: msg },
+      { id: 3, key: 'date|pos:o3|CT-X|', message: `${NO_VERSION_PREFIX} của CT-X ngày 2026-12-04` },
+      { id: 4, key: 'date|pos:o4|CT-SUA|', message: 'CT-SUA chạy 2026-12-01 – 2026-12-20, đơn bán 2026-12-25' },
+    ], [
+      { key: 'date|pos:o2|CT-SUA|', detail: { message: 'CT-SUA chạy 2026-12-01 – 2026-12-20, đơn bán 2026-12-25' } },
+      { key: 'date|pos:o3|CT-X|', detail: { message: `${NO_VERSION_PREFIX} của CT-X ngày 2026-12-04` } },
+    ]);
+    expect(plan.autoClose).toEqual([1]);
+    expect(plan.refresh).toEqual([{ id: 2, detail: { message: 'CT-SUA chạy 2026-12-01 – 2026-12-20, đơn bán 2026-12-25' } }]);
   });
 });
