@@ -25,6 +25,7 @@ import { PhieuMuaForm } from '../chung-tu/PhieuMuaForm';
 import { lastUsed, useMuaHang, vnd as fmt } from '../du-lieu';
 import { invoiceApi, receiptPartsFromInvoice, type InvoiceDetail, type TuyChonLapChungTu } from './api';
 import { TUY_CHON_MAC_DINH, chungTuTuHoaDon } from './LapChungTuHoaDon';
+import { phieuChoHoaDon } from './NhanHoaDon';
 
 interface MucDich { code: string; name: string; direction: string; accountCode: string | null; isActive: boolean; toStock?: boolean; followUp?: string; requireCost?: boolean }
 type Mo = { loai: 'kho'; phieu: PDoc } | { loai: 'the'; kind: AssetKind; M: MucDich };
@@ -55,7 +56,7 @@ function dongDichVuTuHoaDon(inv: SupplierInvoice, tc: TuyChonLapChungTu, tk: str
   return goc.map((l, i) => dong(l.nccName || 'Dịch vụ', l.nccUnit || '', Number(l.qty) || 1, Number(l.amount) || 0, Number(l.taxAmount) || 0, l.taxRate, l.kkknt, i));
 }
 
-export function LapTheoMucDich({ id, onClose, onSaved, onSua }: { id: string; onClose: () => void; onSaved: () => void; onSua: (id: string) => void }) {
+export function LapTheoMucDich({ id, onClose, onSaved, onSua, onNhan }: { id: string; onClose: () => void; onSaved: () => void; onSua: (id: string) => void; onNhan?: (inv: SupplierInvoice) => void }) {
   const qc = useQueryClient();
   const { user } = useAuth();
   const ct = useQuery({ queryKey: ['mua-hang', 'invoice', id], queryFn: () => invoiceApi.get(id) });
@@ -170,6 +171,8 @@ export function LapTheoMucDich({ id, onClose, onSaved, onSua }: { id: string; on
       <div className="full tc-lap">
         <div className="muted">HĐ {inv.no.replace(/^0+(?=\d)/, '')} · {inv.sellerName || inv.partnerCode} · {inv.date.split('-').reverse().join('/')} · <b>{fmt(inv.total)}</b></div>
         {loi && <ErrorBox error={loi} />}
+        {/* [2026-12-07 Nguyễn Văn Thủy] bước D — NCC có phiếu nhập chờ hoá đơn: hàng về trước thì Nhận hoá đơn, không lập phiếu nhập mới (đóng góp) */}
+        {onNhan && mh.data && (() => { const n = phieuChoHoaDon(mh.data.docs, inv.partnerCode).length; return n ? <div className="alert alert-warn" style={{ display: 'flex', gap: 8, alignItems: 'center' }}><span style={{ flex: 1 }}>NCC có {n} phiếu nhập đang chờ hoá đơn — hàng đã về trước?</span><button type="button" className="btn btn-sm btn-primary" onClick={() => onNhan(inv)}>Nhận hoá đơn</button></div> : null; })()}
         {d?.lanTruoc && <div className="muted" title="Chứng từ chi phí lập từ hoá đơn lần trước của NCC này: lần này điền sẵn theo đó, sửa được">Lần trước: {d.lanTruoc.docNo} · Nợ {d.lanTruoc.debitAccount}{d.lanTruoc.costItem ? ` · khoản mục ${d.lanTruoc.costItem}` : ''}{d.lanTruoc.department ? ` · ${d.lanTruoc.department}` : ''}</div>}
         {lon && <div className="muted">Có dòng từ {fmt(NGUONG_TSCD)} trở lên: thường là tài sản cố định.</div>}
         {/* [2026-12-05 04:30 PM Nguyễn Văn Thủy] HD — chia nhóm như ô Mục đích mua của phiếu nhập: Nhập kho / Không qua kho; người dùng bấm chọn, nút tô đậm chỉ là gợi ý (đóng góp) */}
