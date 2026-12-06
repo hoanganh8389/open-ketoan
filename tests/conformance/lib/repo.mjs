@@ -22,6 +22,17 @@ export function createRepo(root, { exclude = DEFAULT_EXCLUDE } = {}) {
   //   Đường cũ không còn ⇒ đọc đúng tệp đó trong gói đã cài. contracts: phần chung ở @bizcity/contracts, phần kế toán dời sang @ketoan/contracts.
   const CORE_PKG = [['packages/platform/', ['node_modules/@bizcity/platform/']], ['packages/module-sdk/', ['node_modules/@bizcity/module-sdk/']],
     ['packages/contracts/', ['node_modules/@bizcity/contracts/', 'node_modules/@ketoan/contracts/']]];
+  // [2026-12-07 01:20 AM Nguyễn Văn Thủy] FLOW — SO-CHUAN: thư mục thật của gói lõi. Bản main / dev tạm của hook trước khi đẩy không có node_modules ⇒ đọc
+  //   gói đã cài ở repo chính (BIZCITY_CORE_NODE_MODULES, hook đặt); @ketoan/contracts là gói workspace ⇒ đọc của CHÍNH bản đang kiểm
+  //   (packages/accounting-contracts), không mượn bản của nhánh khác qua liên kết node_modules. Trước đây bản tạm thiếu hơn chục tệp lõi ⇒ mốc so sánh
+  //   đỏ giả, che mất đỏ thật của nhánh (đóng góp)
+  const NM = fs.existsSync(path.join(root, 'node_modules')) ? path.join(root, 'node_modules') : (process.env.BIZCITY_CORE_NODE_MODULES || path.join(root, 'node_modules'));
+  const OWN_KETOAN = path.join(root, 'packages', 'accounting-contracts');
+  const pkgDir = (to) => {
+    const name = to.replace(/^node_modules\//, '').replace(/\/$/, '');
+    if (name === '@ketoan/contracts' && fs.existsSync(path.join(OWN_KETOAN, 'package.json'))) return OWN_KETOAN;
+    return path.join(NM, ...name.split('/'));
+  };
   const toAbs = (rel) => {
     const abs = plain(rel);
     const hit = CORE_PKG.find(([p]) => rel.startsWith(p) || rel === p.slice(0, -1));
@@ -29,7 +40,7 @@ export function createRepo(root, { exclude = DEFAULT_EXCLUDE } = {}) {
     const tail = rel.slice(hit[0].length);
     // gói contracts / module-sdk chỉ phát hành dist/ (không src/): src/X.ts ⇒ dist/X.js (cùng khai báo, vd ERROR_CODES = { … })
     const tails = [tail, ...(/^src\/.+\.ts$/.test(tail) ? [tail.replace(/^src\//, 'dist/').replace(/\.ts$/, '.js')] : [])];
-    for (const to of hit[1]) for (const t of tails) { const alt = plain((to + t).replace(/\/$/, '')); if (fs.existsSync(alt)) return alt; }
+    for (const to of hit[1]) for (const t of tails) { const alt = path.join(pkgDir(to), ...t.split('/').filter(Boolean)); if (fs.existsSync(alt)) return alt; }
     return abs;
   };
   /**
@@ -43,7 +54,7 @@ export function createRepo(root, { exclude = DEFAULT_EXCLUDE } = {}) {
     const out = [];
     const sub = (dir, ext) => { let es; try { es = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
       for (const e of es) { const abs = path.join(dir, e.name); if (e.isDirectory()) sub(abs, ext); else if (e.name.endsWith(ext) && !e.name.endsWith('.d.ts')) out.push(fs.readFileSync(abs, 'utf8')); } };
-    for (const to of hit?.[1] ?? []) { const base = plain(to); if (fs.existsSync(path.join(base, 'src'))) sub(path.join(base, 'src'), '.ts'); else sub(path.join(base, 'dist'), '.js'); }
+    for (const to of hit?.[1] ?? []) { const base = pkgDir(to); if (fs.existsSync(path.join(base, 'src'))) sub(path.join(base, 'src'), '.ts'); else sub(path.join(base, 'dist'), '.js'); }
     return out.join('\n');
   }
   const excluded = (rel) => exclude.some((x) => rel === x || rel.startsWith(x + '/'));
