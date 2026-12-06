@@ -1190,7 +1190,7 @@ export const coDongDichVu = (d: Pick<PDoc, 'kind' | 'lines'>) => d.kind === 'cos
 /** Tiền chưa thuế (sau chiết khấu) gộp theo TK chi phí của dòng. */
 export function tienTheoTkChiPhi(lines: { account?: string; beforeTax?: number; net?: number; gross: number; lineDiscount?: number }[], macDinh: string): [string, number][] {
   const m = new Map<string, number>();
-  for (const l of lines) { const t = Math.round(l.beforeTax ?? l.net ?? (l.gross - (l.lineDiscount ?? 0))); if (t) m.set(l.account || macDinh, (m.get(l.account || macDinh) ?? 0) + t); }
+  for (const l of lines) { const t = roundMoney(l.beforeTax ?? l.net ?? (l.gross - (l.lineDiscount ?? 0))); if (t) m.set(l.account || macDinh, (m.get(l.account || macDinh) ?? 0) + t); }
   return [...m];
 }
 export const amountTax = (d: Pick<PDoc, 'amount' | 'taxCode'>) => Math.round((num(d.amount) * (TAX_RATE[d.taxCode ?? ''] ?? 0)) / 100);
