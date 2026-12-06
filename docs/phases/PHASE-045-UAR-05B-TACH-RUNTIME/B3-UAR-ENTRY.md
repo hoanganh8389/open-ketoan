@@ -58,3 +58,17 @@ Còn lại để B3b thành mã thật (không phải bản nháp):
 2. Thêm gói `@bizcity/server` (cần `package-lock.json`, đang thuộc dòng đợt B bước 2) — và chỉ khi lõi **phát hành** bản có V1, V2 (sau 0.8.0-beta.3). Phát hành là việc của lane R, cần chủ dự án duyệt.
 3. Test khởi động hai đường trên cùng CSDL test; so bề mặt route / action giữa đường cũ và đường UAR.
 4. Chưa thử: đăng nhập thật và gọi action ghi sổ qua đường UAR; worker / sự kiện chạy thật; hồ sơ `production` (lock, module đã cài).
+
+## 6. Trạng thái sau #946 (2026-12-06)
+<!-- [2026-12-06 10:18 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — B3: trạng thái sau #946 (B3a + B3b phần 1), lõi 0.8.0-beta.4 đã phát hành, khoảng trống trường health -->
+
+| Phần | Việc | Trạng thái |
+|---|---|---|
+| B3a | `assembleApp(app, { modulesDir, withAuth })`, test `uar-assemble.test.ts` | PR #946 vào `dev` |
+| B3b phần 1 | `assembleApp({ coreHealth: true })` bỏ `/api/v1/system/health` và `/health/ready` của app khi lõi đã gắn (decorator theo từng Fastify, không biến toàn tiến trình); kiểm L1 thành `ketoanReadinessL1()`, route ready của đường cũ gọi chính hàm này; test `uar-readiness.test.ts` | cùng PR #946. Kiểm máy: 2/2 test mới qua; 5 tệp có gọi route health 24/25, ca đỏ `diagnostics › health/ready` (TENANT_ISOLATION) có sẵn, giống hệt trước khi sửa |
+| Lõi | `readinessChecks`, `moduleActions: false` | có trong **0.8.0-beta.4** (đã phát hành 2026-12-06, pre-release); không còn cần bản dựng tại chỗ |
+| B3b phần 2 | thêm `@bizcity/server` 0.8.0-beta.4, `main-uar.ts` thật (`readinessChecks: [ketoan.l1 → ketoanReadinessL1]`, `moduleActions: false`, `observability: { metricsRoute: false }`, nạp `ketoan-legacy-nap` trước `createServer` — M2 ở [MIGRATION-SOURCE-MAP](MIGRATION-SOURCE-MAP.md) §4), test khởi động hai đường | chờ `package-lock.json` (dòng LOI-0.8 đợt B bước 3a) |
+
+**Khoảng trống mới thấy (chưa có hướng, cần quyết ở B3b):** route `/api/v1/system/health` của app trả thêm `bookMode`, `envLabel`, `bugReportUrl` và số phiên bản bản dựng; giao diện web đọc các trường này (dải nhãn môi trường, nút báo lỗi ở khay Mã tra cứu). Route health của lõi không có các trường đó, nên trên đường UAR giao diện sẽ mất chúng. Hai hướng: (a) app thêm một route công khai riêng cho thông tin bản cài (không trùng đường của lõi) và web đọc route đó; (b) lõi cho app góp trường vào thân health. Đề xuất (a): không cần đổi lõi, không trộn dữ liệu app vào hợp đồng health chung.
+
+**Ghi chú về `registerLedger*`:** dòng đợt B bước 3a đề nghị bỏ ba lời gọi `registerLedger*` trong `app.ts`. Lõi 0.8.0-beta.4 vẫn còn các hàm này, `ctx.ledger` và kiểu `LedgerQuery` / `ledgerQuerySchema` trong `@bizcity/contracts`; chưa bản lõi phát hành nào bỏ chúng. Vì vậy B3a không bỏ; bỏ ở bước 3b khi lõi phát hành bản không còn `ctx.ledger`.
