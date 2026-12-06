@@ -25,6 +25,8 @@ const input = z.object({
   wipePassword: s(200), seedPassword: s(200), costingPassword: s(200),
   grafanaUrl: s(), grafanaUser: s(200), grafanaPassword: s(200),
   prometheusUrl: s(), alertmanagerUrl: s(), note: s(2000), lokiUrl: s(), tempoUrl: s(), ketNoiKey: z.string().trim().max(200).regex(/^[A-Za-z0-9_-]*$/, 'Khoá chỉ gồm chữ, số, - _').optional(),
+  // [2026-12-05 05:20 PM Nguyễn Văn Thủy] AN-TOAN — IP được dùng khoá kết nối, cách nhau dấu phẩy; trống = mọi IP (đóng góp)
+  ketNoiIps: z.string().trim().max(500).regex(/^[0-9a-fA-F.:,\s]*$/, 'Chỉ ghi địa chỉ IP, cách nhau dấu phẩy').optional(),
 });
 
 /** Nạp địa chỉ Loki / Tempo khai ở HT13 vào Bàn điều tra (đơn vị nào khai trước thì dùng — đây là địa chỉ hạ tầng chung của máy chủ). */
