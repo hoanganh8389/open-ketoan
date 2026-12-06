@@ -1,0 +1,35 @@
+# PHASE-046 · 40 — Checklist
+<!-- [2026-12-06 10:46 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — việc con S046-*, đợt 0…4, câu hỏi Q046-*, nhật ký -->
+<!-- [2026-12-06 10:51 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — chủ dự án đồng ý đề xuất Q046-1…4; S046-1 xong (#992) -->
+
+Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nhóm / phụ thuộc repo khác.
+
+## Việc
+
+| ID | Việc | Đợt | Ưu tiên | Code? | Trạng thái |
+|---|---|---|---|---|---|
+| S046-1 | W0: README, ba bảng đo (API, web, gói), kiểm tận nơi nhận định L chính | W0 | P0 | không | ✅ 2026-12-06: #992 vào `main` (dfe1cea) |
+| S046-2 | Đợt 0: xoá mã chết web 314 dòng; `numbering.ts` → `defaultNumberer` (giữ kiểm năm); `PhienBanLoi` → `OpenSilkFooter`; `money.check` → `kiem-tien`; diag events/evidence → lõi; codemod shim `core/*` | 0 | P1 | có | ☐ sau `v0.3.0-rc.1` |
+| S046-3 | Đợt 1: xoá runtime cũ cùng PHASE-045 B6 (S045-15): `main.ts`, observability, metrics.routes, module.actions, db/migrate | 1 | P0 | có | ⛔ PHASE-045 B6 |
+| S046-4 | Lõi bổ sung cho đợt 2: module bắt buộc trong `MODULE_ACTIONS`, action api-keys, trường health của app, bí danh mã action | 2 | P0 | — | ⛔ open-silk lane R |
+| S046-5 | Đợt 2: `access` + `auth` → action lõi; `notify`, `settings-values`, `settings-overview`; web `ThongBao`, `ConfigCenter`, `TraMa`, `NhapExcelWizard`, `KpiCards` | 2 | P1 | có | ☐ |
+| S046-6 | Đợt 3a: khung selfcheck lên lõi (`packages/conformance`), app giữ check N làm plugin + `baseline.json` | 3 | P2 | có | ⛔ open-silk (Q046-3 đã chốt) |
+| S046-7 | Đợt 3b: `@bizcity/cli` ở lõi; app đăng ký lệnh kế toán | 3 | P2 | có | ⛔ open-silk (Q046-2 đã chốt: đổi sang `@ketoan/*` trước đợt 3) |
+| S046-8 | Đợt 3c: bộ triển khai + sao lưu chung vào `templates/` lõi; vỏ gọi ở đường cũ | 3 | P2 | có | ⛔ open-silk |
+| S046-9 | Đợt 3d/e/f: devtools, site provisioning, gói UI web qua web-shell, công cụ quy trình, công cụ đo tiết kiệm | 3 | P2 | có | ⛔ open-silk (Q046-1, Q046-4 đã chốt) |
+| S046-10 | Đợt 4: tách T; phân hệ thành ModuleDef; đảo chủ 26 bảng nền (diễn tập trên bản sao CSDL, đối soát 0 lệch) | 4 | P2 | có | ☐ |
+| S046-11 | Cổng đo: script chỉ đọc đếm dòng theo nhóm N/L/C/T/G từ bảng phân loại; chạy lại sau mỗi đợt, số vào nhật ký | — | P1 | có | ☐ |
+
+## Câu hỏi cho chủ dự án
+
+| ID | Câu hỏi | Đề xuất | Chốt |
+|---|---|---|---|
+| Q046-1 | Web open-ketoan đi theo `@bizcity/web-shell` (action-id, peer chỉ React, token `bz-*`) hay lõi mở thêm gói UI cho app REST + react-query + react-router? | gói UI mới ở lõi nhận peer react-query / react-router; chuyển dần bằng `provideUiKit` (64 tệp module chỉ đổi nguồn cung) | ✅ chủ dự án đồng ý đề xuất 2026-12-06 |
+| Q046-2 | Tên `@bizcity/ui-kit`, `@bizcity/cli`, `@bizcity/kernel`, `@bizcity/vn-rulepacks` của app đang nằm trong scope lõi: đổi sang `@ketoan/*`? | đổi sang `@ketoan/*` trước đợt 3, cùng PR với công cụ quét của lõi | ✅ chủ dự án đồng ý đề xuất 2026-12-06 |
+| Q046-3 | Selfcheck chuyển lên lõi thì CI và Docker phải `npm install` trước: chấp nhận? | chấp nhận; giữ một vỏ node trần đọc gói đã cài | ✅ chủ dự án đồng ý đề xuất 2026-12-06 |
+| Q046-4 | Công cụ quy trình (CLAIMS, bảng việc, R-SIG): vào `tools/` của open-silk hay open-hub? | open-hub (công cụ của hệ sinh thái, không phải của runtime) | ✅ chủ dự án đồng ý đề xuất 2026-12-06 |
+
+## Nhật ký
+
+- 2026-12-06 22:46 — W0: ba bảng đo; tổng 116 115 dòng quét, N 52 900 · L 3 133 · L? 2 664 · C 26 680 · T 19 214 · G 11 524. Sửa nhận định "9 bảng trùng" thành 26/26, đã có `CORE_COVERED_BY_KETOAN`.
+- 2026-12-06 22:51 — Chủ dự án: "đồng ý các đề xuất" ⇒ Q046-1 gói UI mới ở lõi nhận peer react-query / react-router, chuyển dần bằng `provideUiKit`; Q046-2 đổi gói app sang `@ketoan/*` trước đợt 3, cùng PR với công cụ quét của lõi; Q046-3 selfcheck cài trước, giữ vỏ node trần; Q046-4 công cụ quy trình về open-hub. S046-1 xong (#992).
