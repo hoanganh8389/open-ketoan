@@ -276,9 +276,11 @@ function noCo(es: Entry[]) {
   const group = (k: 'debit' | 'credit') => { const mp = new Map<string, number>(); for (const e of es) mp.set(e[k], (mp.get(e[k]) ?? 0) + e.amount); return [...mp]; };
   return { debit: group('debit'), credit: group('credit') };
 }
+/** Nội dung phiếu Mua dịch vụ: tên các dòng dịch vụ; phiếu cũ (chưa có dòng) theo loại chi phí. */
+const noiDungDv = (d: PDoc) => (d.lines.some((l) => l.name) ? d.lines.map((l) => l.name).filter(Boolean).join(', ') : COST_TYPES[d.costType ?? 'khac']);
 const lyDoChi = (p: PhieuIn) => {
   const d = p.doc;
-  const head = d.kind === 'prepayment' ? `Ứng trước tiền hàng cho ${p.ncc.name}` : d.kind === 'cost' ? `Chi phí mua hàng: ${COST_TYPES[d.costType ?? 'khac']}` : `Trả tiền hàng cho ${p.ncc.name}`;
+  const head = d.kind === 'prepayment' ? `Ứng trước tiền hàng cho ${p.ncc.name}` : d.kind === 'cost' ? `${d.purchaseCost ? 'Chi phí mua hàng' : `Chi tiền mua dịch vụ của ${p.ncc.name}`}: ${noiDungDv(d)}` : `Trả tiền hàng cho ${p.ncc.name}`;
   return [head, p.lienQuan.length ? `theo phiếu ${p.lienQuan.join(', ')}` : '', d.note].filter(Boolean).join('; ');
 };
 
@@ -294,18 +296,22 @@ function phieuChi(p: PhieuIn, ctx: PrintCtx): CashData {
     return { ...base, amount: d.amount ?? 0, attach: p.lienQuan.length ? String(p.lienQuan.length) : '',
       extraRows: opt(d.ckttAmount, 'Chiết khấu thanh toán được hưởng', <>{m(d.ckttAmount)} đồng (trừ vào công nợ, không chi tiền)</>) };
   }
-  const tax = amountTax(d);
-  const rows = [{ text: lyDoChi(p), amount: d.amount ?? 0, tax }];
+  // Mua dịch vụ: mỗi dòng dịch vụ một dòng diễn giải, thuế suất theo dòng; phiếu cũ một dòng theo số tiền
+  const coDong = p.calc.lines.some((l) => l.name);
+  const rows = coDong
+    ? p.calc.lines.filter((l) => l.name).map((l) => ({ text: l.name, amount: l.beforeTax, tax: l.tax, rate: rate(l.taxCode) }))
+    : [{ text: lyDoChi(p), amount: d.amount ?? 0, tax: amountTax(d), rate: rate(d.taxCode) }];
+  const truoc = rows.reduce((t, r) => t + r.amount, 0), tax = rows.reduce((t, r) => t + r.tax, 0);
   return {
-    ...base, amount: (d.amount ?? 0) + tax, attach: d.invoice?.no ? `Hoá đơn ${invoiceText(d.invoice)}` : '', extraRows: opt(d.invoice?.no, 'Hoá đơn', invoiceText(d.invoice)),
+    ...base, amount: truoc + tax, attach: d.invoice?.no ? `Hoá đơn ${invoiceText(d.invoice)}` : '', extraRows: opt(d.invoice?.no, 'Hoá đơn', invoiceText(d.invoice)),
     table: <Table compact rows={rows} cols={[
       { h: 'STT', w: 28, center: true, v: (_, i) => i + 1 },
       { h: 'Diễn giải', v: (r) => r.text },
       { h: 'Tiền trước thuế', w: 100, num: true, v: (r) => m(r.amount) },
-      { h: 'Thuế suất', w: 56, center: true, v: () => rate(d.taxCode) },
+      { h: 'Thuế suất', w: 56, center: true, v: (r) => r.rate },
       { h: 'Tiền thuế', w: 86, num: true, v: (r) => mb(r.tax) },
       { h: 'Cộng', w: 100, num: true, v: (r) => m(r.amount + r.tax) },
-    ]} foot={<tr><td colSpan={2} className="c">Tổng cộng</td><td className="num">{m(d.amount)}</td><td /><td className="num">{mb(tax)}</td><td className="num"><b>{m((d.amount ?? 0) + tax)}</b></td></tr>} />,
+    ]} foot={<tr><td colSpan={2} className="c">Tổng cộng</td><td className="num">{m(truoc)}</td><td /><td className="num">{mb(tax)}</td><td className="num"><b>{m(truoc + tax)}</b></td></tr>} />,
   };
 }
 
@@ -325,7 +331,7 @@ function PhanBoSheet({ p, ctx }: { p: PhieuIn; ctx: PrintCtx }) {
       <Title title={d.kind === 'cost' ? 'BẢNG PHÂN BỔ CHI PHÍ MUA HÀNG' : 'BẢNG PHÂN BỔ CHIẾT KHẤU / THƯỞNG'} date={d.docDate} no={d.docNo} />
       <Fields rows={[
         [d.kind === 'cost' ? 'Đơn vị cung cấp dịch vụ' : 'Nhà cung cấp', nccText(p)],
-        ['Nội dung', d.kind === 'cost' ? `${COST_TYPES[d.costType ?? 'khac']}${d.note ? `; ${d.note}` : ''}` : d.note ?? KIND_LABEL[d.kind]],
+        ['Nội dung', d.kind === 'cost' ? `${noiDungDv(d)}${d.note ? `; ${d.note}` : ''}` : d.note ?? KIND_LABEL[d.kind]],
         ['Số tiền phân bổ (trước thuế)', <b>{m(d.amount)}</b>],
         ['Tiêu thức phân bổ', d.basis === 'qty' ? 'Theo số lượng' : 'Theo giá trị hàng nhập'],
         ...opt(p.lienQuan.length, 'Các phiếu nhập', p.lienQuan.join(', ')),

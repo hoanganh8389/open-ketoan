@@ -50,3 +50,35 @@ Không làm: nhập khẩu, ngoại tệ, tỷ giá, Bỏ ghi.
 ## 5. Việc còn để ý
 
 - Phiếu nhập đã ghi sổ không có "bỏ duyệt", chỉ có **Lập điều chỉnh** (đảo bút toán cũ, ghi bút toán mới) → phiếu chi con vẫn đúng với lần trả đã diễn ra; chênh lệch sau điều chỉnh là công nợ còn lại, trả bằng phiếu trả tiền thường. Không cần tự huỷ phiếu con.
+
+## 6. Mua dịch vụ theo mẫu (07/12/2026)
+
+<!-- [2026-12-07 Nguyễn Văn Thủy] VD — Mua dịch vụ làm lại theo mẫu (video 6): cùng khuôn chứng từ mua, lưới dòng dịch vụ, "Là chi phí mua hàng" (đóng góp) -->
+
+**Mẫu** (nghiên cứu `06-mua-dich-vu`): Mua dịch vụ là một loại trong nhóm chứng từ mua, cùng khuôn với mua hàng hoá. Dùng cho điện, nước, internet, cước vận chuyển, thuê văn phòng…
+
+**Bỏ hẳn** (cách làm cũ, sai hướng):
+- Phiếu một ô "Số tiền chưa thuế" + "Loại chi phí" + "Thuế GTGT dịch vụ".
+- Bắt buộc chọn phiếu nhập để phân bổ: Mua dịch vụ cũ thực chất chỉ là "chi phí mua hàng".
+
+**Làm mới:**
+
+| Phần | Nội dung |
+|---|---|
+| Dải đầu phiếu | Thanh toán (Chưa thanh toán + hạn trả / Thanh toán ngay + Tiền mặt / Uỷ nhiệm chi) · Hoá đơn (Nhận kèm / Nhận sau / Không có) · ☐ **Là chi phí mua hàng** |
+| Lưới dòng dịch vụ | Tên dịch vụ · **TK chi phí** (mặc định 6427, sửa được từng dòng) · ĐVT · SL · Đơn giá · Thuế suất · Thành tiền · Tiền thuế · Khoản mục |
+| Là chi phí mua hàng | Tích thì hiện ô **Phân bổ vào phiếu nhập** (Chọn chứng từ, nhiều phiếu) + Phân bổ theo giá trị / số lượng; TK chi phí không dùng |
+| Thẻ chứng từ con | Thanh toán ngay → Phiếu chi / Uỷ nhiệm chi, tự lập khi ghi sổ (như phiếu nhập) |
+
+**Hạch toán:**
+- Không tích: Nợ TK chi phí từng dòng (gộp theo tài khoản) + Nợ 1331 / Có 3312 (theo nhà cung cấp → sinh khoản nợ phải trả).
+- Tích "Là chi phí mua hàng": như cũ, Nợ 1561 phân bổ theo mã hàng của các phiếu nhập + Nợ 1331 / Có 3312.
+- Thanh toán ngay: phiếu chi con Nợ 3312 / Có 111, 112 đúng số còn nợ.
+
+**Dữ liệu:**
+- Dòng dịch vụ lưu ở `lines` (thêm `account` cho TK chi phí); `purchaseCost` = Là chi phí mua hàng.
+- Số tiền của phiếu (`amount`) máy chủ tính lại từ dòng khi lưu, để báo cáo, phân bổ cũ đọc như trước.
+- Phiếu cũ (chỉ có `amount`, không dòng): mở ra tự đổi thành một dòng dịch vụ, tích sẵn "Là chi phí mua hàng".
+- Không thêm bảng, không migration.
+
+**Sau đó:** MH22 hoá đơn dịch vụ → "Lập chứng từ" mở đúng form Mua dịch vụ, điền sẵn dòng từ hoá đơn.

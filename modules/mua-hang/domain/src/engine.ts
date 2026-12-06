@@ -41,6 +41,8 @@ export interface PLine {
   taxCode: string;
   lineType: LineType;
   lotNo?: string;
+  /** [2026-12-07 Nguyễn Văn Thủy] VD — Mua dịch vụ: TK chi phí của dòng (Nợ), trống = TK chi phí mặc định (đóng góp) */
+  account?: string;
   expDate?: string;
   mfgDate?: string;
   /** Chương trình KM của dòng quà (đối chiếu quà theo chương trình). */
@@ -131,6 +133,8 @@ export interface PDoc {
   payNow?: { method: 'bank' | 'cash'; moneyAccount?: string };
   /** [2026-12-07 Nguyễn Văn Thủy] VD — chiết khấu trên cả hoá đơn: theo % (mọi dòng mua cùng %) hoặc một số tiền rải theo giá trị dòng; không có = theo mặt hàng (đóng góp) */
   discountMode?: { mode: 'pct' | 'amount'; value: number };
+  /** Mua dịch vụ: "Là chi phí mua hàng" — phân bổ vào giá các phiếu nhập (refIds) thay vì ghi chi phí. */
+  purchaseCost?: boolean;
   /** Trả tiền / ứng trước / chênh lệch đổi hàng: tài khoản tiền cụ thể (vd ngân hàng khác 11210002); trống = tài khoản mặc định theo cài đặt. */
   moneyAccount?: string;
   /** Trả tiền: chiết khấu thanh toán được hưởng (Nợ 3312 / Có 515), đã kiểm đúng hạn. */
@@ -1050,7 +1054,7 @@ export function rebateFor(p: Policy, sales: { total: number; byDay?: Record<numb
 
 export interface Entry { debit: string; credit: string; amount: number; text: string }
 /** Tài khoản mặc định; máy chủ truyền tài khoản thật của đơn vị (cấu hình hạch toán) qua opts.accounts. */
-export const ACC = { stock: '1561', vatIn: '1331', payable: '3312', cash: '1111', bank: '1121', giftIncome: '711', giftExpense: '6418', finIncome: '515' };
+export const ACC = { expense: '6427', stock: '1561', vatIn: '1331', payable: '3312', cash: '1111', bank: '1121', giftIncome: '711', giftExpense: '6418', finIncome: '515' };
 export type Accounts = typeof ACC;
 
 /** Giá trị quà không hoá đơn: giá trị hợp lý nhập trên dòng, không có thì giá trị khai ở mặt hàng. */
@@ -1096,9 +1100,16 @@ export function postingFor(doc: PDoc, calc: DocCalc, opts: { giftValue?: (sku: s
     if (num(doc.amount)) e.push({ debit: A.payable, credit: money, amount: num(doc.amount), text: 'Trả tiền nhà cung cấp' });
     if (num(doc.ckttAmount)) e.push({ debit: A.payable, credit: A.finIncome, amount: num(doc.ckttAmount), text: 'Chiết khấu thanh toán được hưởng (trả đúng hạn)' });
   } else if (doc.kind === 'cost') {
-    e.push({ debit: A.stock, credit: A.payable, amount: num(doc.amount), text: 'Chi phí mua hàng phân bổ vào giá vốn từng mã' });
-    const rate = TAX_RATE[doc.taxCode ?? ''] ?? 0;
-    if (rate) e.push({ debit: A.vatIn, credit: A.payable, amount: Math.round((num(doc.amount) * rate) / 100), text: 'Thuế GTGT đầu vào của dịch vụ' });
+    // [2026-12-07 Nguyễn Văn Thủy] VD — Mua dịch vụ theo dòng: Nợ TK chi phí từng dòng (hoặc 1561 khi là chi phí mua hàng) + 1331 / Có phải trả (đóng góp)
+    if (coDongDichVu(doc)) {
+      if (doc.purchaseCost) { if (calc.beforeTax) e.push({ debit: A.stock, credit: A.payable, amount: calc.beforeTax, text: 'Chi phí mua hàng phân bổ vào giá vốn từng mã của phiếu nhập' }); }
+      else for (const [acc, amt] of tienTheoTkChiPhi(calc.lines, A.expense)) e.push({ debit: acc, credit: A.payable, amount: amt, text: 'Chi phí dịch vụ mua ngoài' });
+      if (calc.tax) e.push({ debit: A.vatIn, credit: A.payable, amount: calc.tax, text: 'Thuế GTGT đầu vào của dịch vụ' });
+    } else {
+      e.push({ debit: A.stock, credit: A.payable, amount: num(doc.amount), text: 'Chi phí mua hàng phân bổ vào giá vốn từng mã' });
+      const rate = TAX_RATE[doc.taxCode ?? ''] ?? 0;
+      if (rate) e.push({ debit: A.vatIn, credit: A.payable, amount: Math.round((num(doc.amount) * rate) / 100), text: 'Thuế GTGT đầu vào của dịch vụ' });
+    }
   } else if (doc.kind === 'rebate') {
     const rate = TAX_RATE[doc.taxCode ?? ''] ?? 0;
     if (rate) e.push({ debit: A.payable, credit: A.vatIn, amount: Math.round((num(doc.amount) * rate) / 100), text: 'Giảm thuế GTGT đầu vào theo hoá đơn điều chỉnh giảm' });
@@ -1172,4 +1183,12 @@ export function splitStockSold(amount: number, purchasedQty: number, onHandQty: 
 
 export const COST_TYPES: Record<NonNullable<PDoc['costType']>, string> = { van_chuyen: 'Vận chuyển', boc_xep: 'Bốc xếp', luu_kho: 'Lưu kho, thuê kho', bao_hiem: 'Bảo hiểm hàng hoá', kiem_dinh: 'Kiểm định, kiểm nghiệm', khac: 'Chi phí mua khác' };
 /** Thuế của phiếu chỉ có số tiền (chi phí, thưởng). */
+/** Mua dịch vụ có dòng dịch vụ (cách mới); không có = phiếu cũ một số tiền. */
+export const coDongDichVu = (d: Pick<PDoc, 'kind' | 'lines'>) => d.kind === 'cost' && d.lines.some((l) => (l.name || l.sku) && l.qty > 0);
+/** Tiền chưa thuế (sau chiết khấu) gộp theo TK chi phí của dòng. */
+export function tienTheoTkChiPhi(lines: { account?: string; beforeTax?: number; net?: number; gross: number; lineDiscount?: number }[], macDinh: string): [string, number][] {
+  const m = new Map<string, number>();
+  for (const l of lines) { const t = Math.round(l.beforeTax ?? l.net ?? (l.gross - (l.lineDiscount ?? 0))); if (t) m.set(l.account || macDinh, (m.get(l.account || macDinh) ?? 0) + t); }
+  return [...m];
+}
 export const amountTax = (d: Pick<PDoc, 'amount' | 'taxCode'>) => Math.round((num(d.amount) * (TAX_RATE[d.taxCode ?? ''] ?? 0)) / 100);

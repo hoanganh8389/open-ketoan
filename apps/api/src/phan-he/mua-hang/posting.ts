@@ -10,7 +10,7 @@
  * Mỗi chứng từ kế toán sinh ra lưu ở links; bỏ duyệt = huỷ đúng các chứng từ đó (đảo bút toán bằng số âm, không xoá).
  */
 import { sql } from 'kysely';
-import { allocate as allocateParts, amountTax, baseUnitOf, computeDoc, giftLineValue, invoiceKey, invoicesOf, moneyAccountOf, ratioOf, splitLinesByInvoice, type DocCalc, type PDoc, type ProductUnit } from '@bizcity/mua-hang-domain';
+import { allocate as allocateParts, amountTax, coDongDichVu, tienTheoTkChiPhi, baseUnitOf, computeDoc, giftLineValue, invoiceKey, invoicesOf, moneyAccountOf, ratioOf, splitLinesByInvoice, type DocCalc, type PDoc, type ProductUnit } from '@bizcity/mua-hang-domain';
 import { invoiceQtyForReceipt } from './hoa-don.js';
 import { unitsOf } from './gia-mua.js';
 import { ingestDocumentSchema, voucherInputSchema, type IngestDocument } from '@ketoan/contracts';
@@ -337,10 +337,20 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
       break;
     }
     case 'cost': {
+      // [2026-12-07 Nguyễn Văn Thủy] VD — Mua dịch vụ theo dòng, không phải chi phí mua hàng: Nợ TK chi phí từng dòng + 1331 / Có phải trả NCC (đóng góp)
+      if (coDongDichVu(d) && !d.purchaseCost) {
+        const lines = [
+          ...tienTheoTkChiPhi(calc.lines, A.expense).map(([acc, amt]) => ({ debitAccount: acc, creditAccount: A.payable, amount: amt, description: `Mua dịch vụ — ${d.docNo}`, ...(d.costItem ? { costItem: d.costItem } : {}) })),
+          ...(calc.tax ? [{ debitAccount: A.vatIn, creditAccount: A.payable, amount: calc.tax, description: 'Thuế GTGT đầu vào của dịch vụ' }] : []),
+        ];
+        if (!lines.length) throw Errors.validation('Chứng từ mua dịch vụ chưa có dòng có số tiền');
+        links.push(await voucher(trx, auth, { docType: 'manual', branchCode: d.branchCode, docDate: d.docDate, description: `Mua dịch vụ của ${partner.name} — ${d.docNo}`, partnerCode: d.partnerCode, reference: d.docNo, purpose: 'ap_increase', lines }, 'Mua dịch vụ', d.contractCode));
+        break;
+      }
       const receipts = refReceipts(d, docs);
       if (!receipts.length) throw Errors.validation('Chi phí chưa gắn phiếu nhập đã duyệt để phân bổ');
       const rows = spreadOverMany(receipts, d.amount ?? 0, d.basis ?? 'value').rows;
-      const taxes = allocateParts(amountTax(d), rows.map((p) => p.amount));
+      const taxes = allocateParts(coDongDichVu(d) ? calc.tax : amountTax(d), rows.map((p) => p.amount));
       const lines = rows.map((p, i) => ({ lineKey: `cp-${p.sku}`, sku: p.sku, name: p.name, unit: p.unit, qty: 0, amountBeforeTax: p.amount, taxCode: d.taxCode || p.taxCode, taxAmount: taxes[i]!, note: `Chi phí mua hàng phân bổ (${receipts.map((r) => r.docNo).join(', ')})` }));
       const tax = taxes.reduce((s, t) => s + t, 0);
       links.push(await ingest(trx, auth, { ...base(d, partner, key, version), docType: 'purchase', invoice, dueDate: d.docDate, lines, payments: [], totals: { beforeTax: d.amount ?? 0, tax, total: (d.amount ?? 0) + tax } }, 'Chi phí phân bổ'));
