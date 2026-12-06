@@ -1181,8 +1181,8 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                 {nhom && <small className="muted">kho TK {nhom.replace(/,/g, ' / ')}</small>}
               </span>
               <span className="ct-chon-o" title="Thanh toán ngay: ghi sổ phiếu nhập là phần mềm tự lập và ghi sổ phiếu chi / uỷ nhiệm chi (Nợ 331 / Có 111, 112) đúng số còn nợ — xem thẻ chứng từ con bên dưới"><b>Thanh toán</b>
-                <label className="ct-radio"><input type="radio" checked={!v.payNow} disabled={readOnly} onChange={() => set({ payNow: undefined })} /> Chưa thanh toán</label>
-                <label className="ct-radio"><input type="radio" checked={Boolean(v.payNow)} disabled={readOnly} onChange={() => set({ payNow: { method: 'cash' } })} /> Thanh toán ngay</label>
+                <label className="ct-radio"><input type="radio" checked={!v.payNow} disabled={readOnly} title={khoa} onChange={() => set({ payNow: undefined })} /> Chưa thanh toán</label>
+                <label className="ct-radio"><input type="radio" checked={Boolean(v.payNow)} disabled={readOnly} title={khoa} onChange={() => set({ payNow: { method: 'cash' } })} /> Thanh toán ngay</label>
                 {v.payNow && <select className="select input" value={v.payNow.method} disabled={readOnly} title={khoa ?? 'Hình thức thanh toán'} onChange={(e) => { set({ payNow: { method: e.target.value as 'bank' | 'cash' } }); setTab('chi'); }}>
                   <option value="cash">Tiền mặt</option><option value="bank">Uỷ nhiệm chi</option></select>}
               </span>
@@ -1190,7 +1190,7 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                 <select className="select input" value={hdMode} disabled={readOnly} title={khoa ?? 'Hoá đơn đầu vào'} onChange={(e) => { const m = e.target.value as InvoicePlan['mode']; set({ invoicePlan: m === 'with_goods' ? undefined : { mode: m }, receivedDate: m === 'with_goods' ? v.receivedDate || v.docDate : m === 'none' ? undefined : v.receivedDate }); }}>
                   <option value="with_goods">Nhận kèm hoá đơn</option><option value="later">Nhận hoá đơn sau</option><option value="none">Không có hoá đơn (chứng từ thay thế)</option>
                 </select>
-                {hdMode === 'later' && <><small className="muted">ngày nhận</small><input className="input" type="date" style={{ width: 140 }} value={v.receivedDate ?? ''} disabled={readOnly} title="Ngày nhận được hoá đơn — để trống khi chưa nhận" onChange={(e) => set({ receivedDate: e.target.value || undefined })} /></>}
+                {hdMode === 'later' && <><small className="muted">ngày nhận</small><input className="input" type="date" style={{ width: 140 }} value={v.receivedDate ?? ''} disabled={readOnly} title={khoa ?? "Ngày nhận được hoá đơn — để trống khi chưa nhận"} onChange={(e) => set({ receivedDate: e.target.value || undefined })} /></>}
               </span>
             </div>
           );
