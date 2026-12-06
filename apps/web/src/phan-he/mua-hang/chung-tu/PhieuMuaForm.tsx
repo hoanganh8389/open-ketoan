@@ -494,7 +494,26 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
   const lineLevel = (key: string) => (checks.some((c) => c.lineKey === key && c.level === 'error') ? 'bad' : checks.some((c) => c.lineKey === key && c.level === 'warn') ? 'warn' : '');
   const partnerDocs = data.docs.filter((d) => d.partnerCode === v.partnerCode && d.id !== v.id && d.status === 'approved');
   const orders = partnerDocs.filter((d) => d.kind === 'order');
-  const receipts = partnerDocs.filter((d) => d.kind === 'receipt');
+  // [2026-12-07 Nguyễn Văn Thủy] VD 8b — trả lại hàng mua: số còn trả được của từng dòng phiếu nhập = SL nhập − SL các phiếu trả lại khác đã lập theo phiếu đó (đóng góp)
+  const conTraDuoc = (d: StoredDoc) => {
+    const da = new Map<string, number>();
+    for (const t of data.docs) if (t.kind === 'return' && t.id !== v.id && t.status !== 'cancelled' && (t.refIds ?? []).includes(d.id))
+      for (const l of t.lines) if (l.sku) da.set(`${l.sku}|${l.unit}`, (da.get(`${l.sku}|${l.unit}`) ?? 0) + l.qty);
+    return d.lines.filter((l) => l.sku && l.lineType === 'buy').map((l) => {
+      const k = `${l.sku}|${l.unit}`; const tru = Math.min(l.qty, da.get(k) ?? 0); da.set(k, (da.get(k) ?? 0) - tru);
+      return { l, con: Math.round((l.qty - tru) * 10000) / 10000 };
+    }).filter((x) => x.con > 0);
+  };
+  const receipts = partnerDocs.filter((d) => d.kind === 'receipt' && (v.kind !== 'return' || (v.refIds ?? []).includes(d.id) || conTraDuoc(d).length > 0));
+  /** Trả lại hàng: chọn phiếu nhập gốc → tự điền phần còn trả được (giá, thuế, kho, lô theo phiếu nhập). */
+  const layTuPhieuNhap = (d: StoredDoc) => {
+    const ds = conTraDuoc(d);
+    if (!linesBlank && !window.confirm(`Thay các dòng đang có bằng ${ds.length} dòng còn trả được của phiếu nhập ${d.docNo}?`)) { set({ refIds: [d.id] }); return; }
+    set({ refIds: [d.id], priceIncludesVat: d.priceIncludesVat, ...(!v.branchCode ? { branchCode: d.branchCode, ...(d.departmentCode ? { departmentCode: d.departmentCode } : {}) } : {}), ...(d.warehouseCode ? { warehouseCode: d.warehouseCode } : {}), ...(d.contractCode ? { contractCode: d.contractCode } : {}),
+      lines: ds.map(({ l, con }) => ({ lineKey: newKey(), sku: l.sku, name: l.name, unit: l.unit, qty: con, price: l.price, taxCode: l.taxCode, lineType: 'buy' as const, brandCode: l.brandCode,
+        ...(l.discountPct !== undefined ? { discountPct: l.discountPct } : l.discountAmt ? { discountAmt: Math.round((l.discountAmt * con) / l.qty) } : {}),
+        ...(l.warehouseCode ? { warehouseCode: l.warehouseCode } : {}), ...(l.lotNo ? { lotNo: l.lotNo } : {}), ...(l.expDate ? { expDate: l.expDate } : {}), ...(l.mfgDate ? { mfgDate: l.mfgDate } : {}) })) });
+  };
 
   /** Chọn mã hàng → tên, ĐVT, thuế đầu vào từ danh mục; đơn giá gợi ý = giá cố định (quy về loại giá của phiếu). */
   const pickSku = async (key: string, sku: string, lt?: LineType, wantUnit?: string) => {
@@ -1314,7 +1333,7 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
         {chon === 'phieu' && <ChonChungTu<StoredDoc> title={`Chọn phiếu nhập của ${names.partnerName(v.partnerCode) || v.partnerCode}`} storageKey="mh-chon-phieu-nhap" rows={receipts} rowKey={(d) => d.id}
           dateOf={(d) => d.docDate} searchOf={(d) => [d.docNo, d.note, d.invoice?.no, d.branchCode, ...d.lines.flatMap((l) => [l.sku, l.name, l.lotNo ?? ''])].join(' ')}
           noneLabel={v.kind === 'payment' ? 'Trừ theo hạn sớm trước' : 'Không chọn'} onNone={() => set({ refIds: [] })}
-          onPick={(d) => set({ refIds: [d.id] })} onClose={() => setChon(null)}
+          onPick={(d) => (v.kind === 'return' ? layTuPhieuNhap(d) : set({ refIds: [d.id] }))} onClose={() => setChon(null)}
           multi={v.kind === 'payment' ? { value: v.refIds ?? [], onPickMany: (rs) => set({ refIds: rs.map((r) => r.id) }),
             summary: (rs) => `${rs.length} phiếu · ${[...new Set(rs.map((r) => r.branchCode))].length} chi nhánh · còn nợ ${vnd(rs.reduce((t, r) => t + (r.status === 'approved' ? debtOf(r) : 0), 0))}` } : undefined}
           columns={[

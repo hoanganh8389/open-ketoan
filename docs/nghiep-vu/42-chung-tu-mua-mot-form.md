@@ -41,9 +41,11 @@ Không làm: nhập khẩu, ngoại tệ, tỷ giá, Bỏ ghi.
 |---|---|---|
 | 2 ✅ | Form toàn trang; dải 3 lựa chọn dưới tiêu đề: **Mục đích · Thanh toán (Chưa thanh toán / Thanh toán ngay + Tiền mặt / Uỷ nhiệm chi) · Hoá đơn (Nhận kèm hoá đơn / Nhận hoá đơn sau + ngày nhận / Không có hoá đơn)**; thẻ con **Phiếu chi / Uỷ nhiệm chi** (số, ngày, số tiền, tài khoản, lý do chi, mở phiếu con); góc phải **Tổng tiền thanh toán** | Hoá đơn lưu ở `invoicePlan` + `receivedDate` (có sẵn), bỏ ô Ngày nhận hoá đơn ở lưới đầu phiếu |
 | 2b ✅ | Form gọn như mẫu: thẻ trên chỉ là chứng từ (**Phiếu nhập · Phiếu chi / Uỷ nhiệm chi · Hoá đơn**; Hạn trả tiền nằm trong thẻ Hoá đơn). Thẻ nhỏ của phiếu: Hàng tiền · Hạch toán · Giá vốn · Đính kèm (gồm tệp của NCC) · Lịch sử. Thanh lưới: + Thêm hàng (F3) · Lấy từ (hợp đồng / mặt hàng NCC / phiếu trước / Excel) · + Quà ngoài chương trình; ô **Chiết khấu** (Theo mặt hàng / Theo % hoá đơn / Theo số tiền trên tổng hoá đơn) thay nút Phân bổ chiết khấu; bánh răng cột (ẩn hiện, sắp xếp, xuất Excel); mũi tên thu gọn đầu phiếu | Đơn đặt, phiếu quà, phiếu tiền giữ khung cũ |
+| 2c ✅ | Mọi phiếu mua cùng khuôn: Đơn đặt hàng · Trả lại hàng mua · Mua dịch vụ · Trả tiền / Ứng trước NCC · phiếu quà | — |
+| 3a ✅ | **Trả lại hàng mua — Chọn phiếu nhập gốc**: tự điền phần còn trả được (SL nhập − SL các phiếu trả lại khác theo phiếu đó), giữ giá, thuế, chiết khấu, kho, lô; phiếu đã trả hết tự rời danh sách chọn | Chỉ ở giao diện |
 | 3 | **Chọn chứng từ** cho hoá đơn về sau, trả hàng, phân bổ chi phí: chọn phiếu gốc, tự điền; phiếu đã dùng hết tự rời danh sách chờ | Dùng hộp ChonChungTu có sẵn |
 | 4 | Rà gộp `supplier_items` / `supplier_products` / `supplier_item_aliases` | Kỹ thuật, không đổi màn |
 
 ## 5. Việc còn để ý
 
-- Bỏ duyệt phiếu nhập khi đã có phiếu trả tiền con: luồng bỏ duyệt hiện có xử lý như phiếu trả tiền lập tay. Cân nhắc tự huỷ phiếu con ở GĐ3.
+- Phiếu nhập đã ghi sổ không có "bỏ duyệt", chỉ có **Lập điều chỉnh** (đảo bút toán cũ, ghi bút toán mới) → phiếu chi con vẫn đúng với lần trả đã diễn ra; chênh lệch sau điều chỉnh là công nợ còn lại, trả bằng phiếu trả tiền thường. Không cần tự huỷ phiếu con.
