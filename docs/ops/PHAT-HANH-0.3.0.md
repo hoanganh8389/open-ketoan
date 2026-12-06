@@ -79,12 +79,11 @@ Stack Docker riêng `ok-nang` (cổng 8102), CSDL trống + dữ liệu mẫu đ
 
 ## 3. Quyết định của chủ dự án
 
-1. **`npm audit` (B-7):** cả ba cần đổi phụ thuộc lớn:
-   - `@fastify/static`: lên `@fastify/swagger-ui` 6 (major), hoặc tắt Swagger UI ở bản chạy thật.
-   - `react-router`: lên bản đã vá (vượt 7.18.2).
-   - `xlsx`: không có bản vá. Thay thư viện, hoặc chỉ đọc tệp tin cậy và giới hạn cỡ.
-   Cách khác: phát hành rc kèm "Lỗi đã biết" như 0.2.0.
-2. **Bản sao dữ liệu thật (B-6):** nguồn và người ẩn danh. Không có thì rc không qua được cổng 2.
+<!-- [2026-12-06 10:15 PM Johnny Chu - Chu Hoàng Anh] PHAT-HANH-0.3.0 — chủ dự án chốt B-6, B-7 -->
+**Đã chốt 2026-12-06:**
+
+1. **B-7 (`npm audit`):** vá ngay `@fastify/swagger-ui` 6.1.5 (kéo `@fastify/static` đã vá) và `xlsx` 0.20.3 từ cdn.sheetjs.com — dòng CLAIMS VA-PHU-THUOC-0.3. `react-router-dom` 7.18.7 (major, 140 tệp) làm dòng riêng; chưa xong thì rc.1 ghi vào CHANGELOG › Lỗi đã biết.
+2. **B-6 (bản sao dữ liệu thật):** cắt rc.1 trước, cổng 2 ghi "chưa làm" trong CHANGELOG › Lỗi đã biết; song song lane R viết script ẩn danh (dòng CLAIMS AN-DANH-CSDL), chủ dự án tự `pg_dump` một CSDL thật. **Bắt buộc** qua cổng 2 trên bản sao trước `0.3.0` ổn định và trước B6 (diễn tập B5 dùng cùng bản sao).
 
 ## 4. Thứ tự đề xuất
 
