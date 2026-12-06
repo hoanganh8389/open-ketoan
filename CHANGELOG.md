@@ -12,6 +12,14 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+### Gộp `main` vào `dev` trước `v0.3.0-rc.1` (DONG-BO-MAIN-DEV) <!-- [2026-12-06 09:15 PM Johnny Chu - Chu Hoàng Anh] DONG-BO-MAIN-DEV — mục CHANGELOG -->
+
+- **Gộp:** các PR chỉ có trên `main` về `dev`, trong đó #942 (S045-16 móc migration nhận nhãn `core`), #945 (S045-12 sửa số dư đầu kỳ cũ thành lệnh bảo trì), #953 (UIF-CANON đợt 1), #961 (FL-04), #977 (vòng đời chứng từ — migration 0211, 0212).
+- **Sửa (gộp):** `ketoanMigrationHooks` (S045-16) bọc bản sao móc của app `./migrate-hooks.js` thay cho tệp lõi `migrate-ketoan-legacy` đã xoá ở 0.8.0-beta.6; test `migration-hooks-nhan-nguon` lấy móc từ `@ketoan/legacy`.
+- **Sửa (gộp):** migration RLS `supplier_items` đổi số `0211_supplier_items_rls.sql` → `0213_supplier_items_rls.sql` — #977 đã dùng số 0211; hai tệp cùng số làm trình chạy migration dừng (R-DB-3).
+- **Chưa:** #977 chưa có mục CHANGELOG riêng (0211 đưa thu, chi, chuyển tiền, phiếu kế toán vào sổ chứng từ chung; 0212 tài sản) — người giữ dòng VD bổ sung trước khi cắt rc, gồm ô Thay đổi định khoản.
+- **Thay đổi định khoản:** — · **Nâng cấp cần làm:** chạy migration. CSDL đã áp `0211_supplier_items_rls.sql` sẽ áp lại `0213_…` — tệp chạy lại vô hại (`DROP POLICY IF EXISTS` rồi tạo lại, `GRANT` có điều kiện) · **Bảo mật:** —
+
 ### Đường khởi động thứ hai qua Universal App Runner — `main-uar.ts` (PHASE-045 S045-11 B3b phần 2) <!-- [2026-12-06 07:48 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — mục CHANGELOG -->
 
 - **Thêm:** `apps/api/src/main-uar.ts` lắp open-ketoan lên `createServer` của `@bizcity/server` (lõi 0.8.0-beta.7). App góp phần của mình bằng `assembleApp`, cùng hàm đường cũ dùng. Kiểm L1 kế toán chạy trong readiness của lõi (`app:ketoan.l1`). App giữ `core.module.*` (`moduleActions: false`) và `/metrics` (`observability.metricsRoute: false`) của mình. Chạy thử: `npm run start:uar -w @ketoan/api`. **Đường mặc định vẫn là `main.ts` (`npm start`)**; đường UAR không tự migrate và không chạy sửa số dư đầu kỳ cũ lúc khởi động (S045-12 đã chuyển thành thao tác bảo trì).
@@ -62,7 +70,7 @@ Mỗi bản ghi đủ sáu mục:
 
 ### Dọn lỗi đã biết của v0.2.0 (DON-LOI-804, #804 / #924) <!-- [2026-12-05 10:35 PM Johnny Chu - Chu Hoàng Anh] DON-LOI-804 — mục CHANGELOG -->
 
-- **Sửa:** migration `0211_supplier_items_rls.sql` — bảng `supplier_items` (0204) có `tenant_id` nhưng thiếu RLS ⇒ chẩn đoán `TENANT_ISOLATION` đỏ, `/health/ready` NOT_READY; nay bật + ép RLS, chính sách `tenant_isolation`, quyền cho `ketoan_app` (#924).
+- **Sửa:** migration `0213_supplier_items_rls.sql` (trước là `0211_…`, đổi số khi gộp `main` — DONG-BO-MAIN-DEV) — bảng `supplier_items` (0204) có `tenant_id` nhưng thiếu RLS ⇒ chẩn đoán `TENANT_ISOLATION` đỏ, `/health/ready` NOT_READY; nay bật + ép RLS, chính sách `tenant_isolation`, quyền cho `ketoan_app` (#924).
 - **Sửa:** manifest `mua-hang` khai đúng action: bỏ `mua-hang.invoice.scan` (chưa từng có action), thêm 11 action đã đăng ký (ghép mã hàng NCC, tuỳ chọn lập chứng từ, đọc hoá đơn bằng AI).
 - **Sửa (phân quyền):** màn HT21 Cấu hình AI `khongKeoTheo` — quyền `mua-hang:ai-cau-hinh` (đặt khoá API, rủi ro cao) không còn kéo theo từ `documents:write` ⇒ khoá API phạm vi `documents:write` không có quyền đổi cấu hình AI. Ba quyền AI chỉ theo vai trò ở manifest. `bizcity.authz.json` sinh lại (thêm các quyền module đã đăng ký từ trước).
 - **Đổi (test lệch thiết kế, đổi có chủ đích):** `costing` (báo cáo nhập xuất tồn bỏ trùng chuyển kho nội bộ — NT-KHO-005), `nt-bh-035` (CTKM mua 2 tặng 1 tự áp thêm dòng quà), `phu-luc-hop-dong` (mô tả hợp đồng sau duyệt cũng chỉ sửa qua phụ lục — GĐ4), `sinh-ma-hang` (mã biến thể mới chỉ thêm chữ ở cuối — NT-DM-018), `san-pham-con` (mã đã dạy nhưng tên hoá đơn khác xa tên mặt hàng cần xác nhận, trừ mã đã xác nhận — MH22).

@@ -1,3 +1,4 @@
+-- [2026-12-06 09:15 PM Johnny Chu - Chu Hoàng Anh] DONG-BO-MAIN-DEV — đổi số 0211 → 0213: #977 (main) đã dùng 0211 cho 0211_quy_ke_toan_vao_so_chung_tu.sql. Tệp chạy lại vô hại ⇒ CSDL đã áp tên cũ 0211_supplier_items_rls.sql áp lại không đổi gì
 -- [2026-12-05 10:18 PM Johnny Chu - Chu Hoàng Anh] SUPPLIER-ITEMS-RLS — #924: supplier_items (0204) có tenant_id nhưng thiếu RLS ⇒ chẩn đoán TENANT_ISOLATION đỏ, /health/ready NOT_READY.
 --   Thêm đúng khuôn các bảng cùng loại (0189, 0197): bật + ép RLS, chính sách tenant_isolation theo bizcity_tenant_visible, quyền cho vai ketoan_app.
 --   Không sửa 0204 (đã khoá băm khi phát hành). Hàm bizcity_is_provisional_code / bizcity_provisional_code của 0204 đọc supplier_items theo tenant truyền vào — chạy trong giao dịch có ngữ cảnh đơn vị như mọi bảng khác.

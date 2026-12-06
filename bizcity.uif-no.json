@@ -1,0 +1,8 @@
+{
+  "AC-3": {
+    "apps/api/src/modules/assets/asset-plan.ts": 1,
+    "apps/api/src/modules/assets/asset.service.ts": 3,
+    "apps/api/src/modules/catalog-trash/catalog-trash.ts": 1,
+    "apps/api/src/phan-he/mua-hang/ghep-ma.ts": 3
+  }
+}

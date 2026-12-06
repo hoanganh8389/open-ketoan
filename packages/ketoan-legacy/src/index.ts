@@ -18,8 +18,9 @@ import { providePort } from '@bizcity/platform/core/ports';
 import { MASTERDATA, type MasterdataPort, type OrgScopeInfo } from '@bizcity/platform/core/masterdata-port';
 import { registerSettingImpactSource, registerSettingScopes } from '@bizcity/platform/core/settings';
 import { registerBackupRequiredTables } from '@bizcity/platform/db/site-backup';
-import { registerMigrationDefaults } from '@bizcity/platform/db/migrate';
-import { ketoanLegacyHooks } from './migrate-hooks.js'; // [2026-12-06 02:07 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đợt C bước 1: bản sao của app (lõi bỏ tệp gốc ở beta.6)
+import { registerMigrationDefaults, type MigrationHooks } from '@bizcity/platform/db/migrate';
+import { ketoanLegacyHooks, CORE_COVERED_BY_KETOAN } from './migrate-hooks.js'; // [2026-12-06 02:07 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đợt C bước 1: bản sao của app (lõi bỏ tệp gốc ở beta.6)
+// [2026-12-06 08:49 PM Johnny Chu - Chu Hoàng Anh] DONG-BO-MAIN-DEV — gộp main: ketoanMigrationHooks của S045-16 (#942) bọc bản sao ./migrate-hooks.js, không còn trỏ tệp lõi đã xoá
 import { MIGRATIONS_DIR, PLATFORM_MIGRATIONS_DIR } from '@bizcity/platform/db/paths';
 import { resolveInstallation } from './pos-installation-auth.js';
 
@@ -78,7 +79,7 @@ export function installKetoanLegacy(): void {
   registerSettingScopes([{ key: 'accounting_unit', between: { wider: 'tenant', narrower: 'branch' }, alias: 'accountingUnitId',
     exists: async (trx, tenantId, id) => ((await sql<{ n: number }>`SELECT count(*)::int AS n FROM accounting_units WHERE tenant_id = ${tenantId} AND id = ${id}::bigint`.execute(trx)).rows[0]?.n ?? 0) > 0 }]);
   // [2026-11-29 04:01 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8 (G-1) — lời gọi không tham số runMigrations() / pendingMigrations() của open-ketoan: nguồn LÕI + app, hook gộp tệp gốc / đổi tên / coveredBy / hoãn
-  registerMigrationDefaults({ sources: [{ name: 'platform', dir: PLATFORM_MIGRATIONS_DIR }, { name: 'app', dir: MIGRATIONS_DIR }], hooks: ketoanLegacyHooks });
+  registerMigrationDefaults({ sources: [{ name: 'platform', dir: PLATFORM_MIGRATIONS_DIR }, { name: 'app', dir: MIGRATIONS_DIR }], hooks: ketoanMigrationHooks }); // [2026-12-06 02:25 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-16: móc nhận cả nhãn platform / core (migration-hooks.ts)
 }
 // [2026-11-29 12:45 AM Johnny Chu - Chu Hoàng Anh] S004-W1-7a (E-7) — danh sách vai TĨNH của kế toán như core/authz/legacy cũ (lõi nay đọc sổ vai lúc chạy: systemRoleKeys()).
 //   Lõi không giữ danh sách vai cứng (R-VAI) — lõi dùng systemRoleKeys() đọc sổ vai; codemod đổi nguồn trỏ import cũ về đây. 0.8: về open-ketoan.
@@ -91,3 +92,22 @@ export const KETOAN_PERMISSIONS = [
   'payments:approve', 'payments:approve-final', 'periods:lock', 'settings:write', 'users:write', 'conformance:read', 'conformance:run', 'conformance:approve',
   'review:read', 'devtools:read',
 ] as const;
+
+// [2026-12-06 02:55 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-16: móc migration nhận cả nhãn nguồn lõi platform (đường cũ) lẫn core (@bizcity/server); sửa M1 của MIGRATION-SOURCE-MAP
+/**
+ * Nhãn của nguồn migration LÕI: `platform` ở đường cũ (`registerMigrationDefaults`), `core` ở `createServer` / `migrate()` của @bizcity/server.
+ * Khoá "đã áp" của trình chạy là tên tệp nên đổi nhãn không chạy lại tệp nào; chỉ móc đọc nhãn (`runLast`) mới trượt.
+ */
+export const CORE_MIGRATION_SOURCES: readonly string[] = ['platform', 'core'];
+
+/** Mục `CORE_COVERED_BY_KETOAN` bắt đầu bằng "chạy" = tệp lõi mà kế toán KHÔNG có bản tương đương, phải chạy (hiện: 0012). */
+const isRunFile = (file: string): boolean => CORE_COVERED_BY_KETOAN[file]?.startsWith('chạy') ?? false;
+
+/**
+ * Móc của lõi (`ketoanLegacyHooks`) với `runLast` nhận cả hai nhãn. Mọi móc khác (gộp gốc, đổi tên, coveredBy, hoãn, isApplied) giữ
+ * nguyên: chúng khoá theo tên tệp, không đọc nhãn nguồn. Không đổi tên tệp, không sửa dòng `schema_migrations.source` đã có.
+ */
+export const ketoanMigrationHooks: MigrationHooks = {
+  ...ketoanLegacyHooks,
+  runLast: (file, source) => CORE_MIGRATION_SOURCES.includes(source) && isRunFile(file),
+};

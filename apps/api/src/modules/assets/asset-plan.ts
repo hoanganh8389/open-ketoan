@@ -61,9 +61,10 @@ export async function buildPlans(trx: Db, tenantId: string, filter: { code?: str
   const ids = assets.rows.map((a) => a.id);
   if (!ids.length) return [];
   const [posted, events, overrides] = await Promise.all([
-    trx.selectFrom('asset_depreciations').select(['asset_id', 'year', 'month', 'amount', 'covers_from']).where('asset_id', 'in', ids).execute(),
+    trx.selectFrom('asset_depreciations').select(['asset_id', 'year', 'month', 'amount', 'covers_from']).where('asset_id', 'in', ids).where('amount', 'is not', null).execute(),
     trx.selectFrom('asset_events').select(['asset_id', 'kind', 'event_date', 'payload']).where('asset_id', 'in', ids).where('kind', '=', 'revaluation').orderBy('event_date').orderBy('id').execute(),
-    trx.selectFrom('asset_depreciation_overrides').select(['asset_id', 'year', 'month', 'amount']).where('asset_id', 'in', ids).execute(),
+    // [2026-12-06 10:00 PM Nguyễn Văn Thủy] VD — số sửa tay là cột của asset_depreciations (0212) (đóng góp)
+    trx.selectFrom('asset_depreciations').select(['asset_id', 'year', 'month', 'override_amount as amount']).where('asset_id', 'in', ids).where('override_amount', 'is not', null).execute(),
   ]);
   const nowIdx = today.getFullYear() * 12 + today.getMonth();
   return assets.rows.map((a) => {
