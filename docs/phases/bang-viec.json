@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 5
+      "count": 6
     },
     {
       "key": "merging",
@@ -11103,6 +11103,22 @@
       "line": 27
     },
     {
+      "id": "S045-19",
+      "phase": "PHASE-045",
+      "title": "Lên lõi open-silk 0.8.0-beta.11 (V4 CORS preflight; @bizcity/cli lõi có trong bản): một dòng URL ở 18 package.json + khoá; ghi số tệp nghiệp vụ bị chạm (số đo …",
+      "priority": "P0",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F8",
+      "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
+      "line": 28
+    },
+    {
       "id": "S046-1",
       "phase": "PHASE-046",
       "title": "W0: README, ba bảng đo (API, web, gói), kiểm tận nơi nhận định L chính",
@@ -11116,23 +11132,29 @@
       ],
       "facet": "F5",
       "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
-      "line": 11
+      "line": 12
     },
     {
       "id": "S046-2",
       "phase": "PHASE-046",
-      "title": "Đợt 0: xoá mã chết web 314 dòng; numbering.ts → defaultNumberer (giữ kiểm năm); PhienBanLoi → OpenSilkFooter; money.check → kiem-tien; diag events/evidence → l…",
+      "title": "Đợt 0 (đo lại 07/12): xoá mã chết web 314 dòng (BlockedHint, ExcelImport, ChonNhieuTaiKhoan); numbering.ts → defaultNumberer của lõi. Ba mục cũ dời đợt: PhienB…",
       "priority": "P1",
-      "status": "todo",
-      "column": "todo",
-      "claim": null,
+      "status": "partial",
+      "column": "doing",
+      "claim": {
+        "who": "Johnny Chu - Chu Hoàng Anh (lane R open-silk)",
+        "branch": "feat/s046-2-dot-0",
+        "state": "đang làm",
+        "since": "2026-12-07",
+        "dot": "PHASE-046 · S046-2 — Đợt 0 app mỏng (phạm vi đo lại 07/12): xoá mã chết web BlockedHint, ExcelImpor…"
+      },
       "modules": [
         "he-thong",
         "tong-hop"
       ],
-      "facet": "F5",
+      "facet": "F1",
       "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
-      "line": 12
+      "line": 13
     },
     {
       "id": "S046-3",
@@ -11148,7 +11170,7 @@
       ],
       "facet": "F8",
       "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
-      "line": 13
+      "line": 14
     },
     {
       "id": "S046-4",
@@ -11164,7 +11186,7 @@
       ],
       "facet": "F8",
       "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
-      "line": 14
+      "line": 15
     },
     {
       "id": "S046-5",
@@ -11180,7 +11202,7 @@
       ],
       "facet": "F1",
       "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
-      "line": 15
+      "line": 16
     },
     {
       "id": "S046-6",
@@ -11196,7 +11218,7 @@
       ],
       "facet": "F5",
       "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
-      "line": 16
+      "line": 17
     },
     {
       "id": "S046-7",
@@ -11212,7 +11234,7 @@
       ],
       "facet": "F8",
       "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
-      "line": 17
+      "line": 18
     },
     {
       "id": "S046-8",
@@ -11228,7 +11250,7 @@
       ],
       "facet": "F1",
       "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
-      "line": 18
+      "line": 19
     },
     {
       "id": "S046-9",
@@ -11244,7 +11266,7 @@
       ],
       "facet": "F1",
       "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
-      "line": 19
+      "line": 20
     },
     {
       "id": "S046-10",
@@ -11260,7 +11282,7 @@
       ],
       "facet": "F8",
       "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
-      "line": 20
+      "line": 21
     },
     {
       "id": "S046-11",
@@ -11276,7 +11298,7 @@
       ],
       "facet": "F5",
       "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
-      "line": 21
+      "line": 22
     }
   ]
 }
