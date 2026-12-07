@@ -68,14 +68,16 @@ Stack Docker riêng `ok-nang` (cổng 8102), CSDL trống + dữ liệu mẫu đ
 | <a id="b-1"></a>B-1 | ~~`main` có PR chưa về `dev` (#942, #945, #953, #961, #977); gộp xung đột ở `packages/ketoan-legacy/src/index.ts`; bản sao móc trên `dev` chưa nhận nhãn `core` (S045-16)~~ | **đã gỡ** — Nguyễn Văn Thủy gộp `main` vào `dev` (ed3f2dd): `ketoanMigrationHooks` bọc bản sao `./migrate-hooks.js`. PR song song #985 (lane R) đóng không merge | — |
 | <a id="b-2"></a>B-2 | ~~SC-FLOW-1: NT-DM-021 ~ NT-MH-033 cùng giữ `DienMatHang.tsx`~~ | **đã gỡ** trên dev 210bad0 | — |
 | <a id="b-3"></a>B-3 | ~~SC-LOG-2: 3 chỗ nuốt lỗi ở `PhieuMuaForm.tsx`~~ | **đã gỡ** — 55fcca3 (Nguyễn Văn Thủy) | — |
-| <a id="b-4"></a>B-4 | Typecheck + 8 ca bỏ qua ở `nt-bh-093-ton-kho-chua-phan-kho.test.ts` | chưa có (dòng NT-BH-093 đã trả chỗ 04/12) | Dòng CLAIMS mới; người làm NT-BH-093 (Võ Hoàng) được hỏi trước |
+| <a id="b-4"></a>B-4 | ~~Typecheck + 8 ca bỏ qua ở `nt-bh-093-ton-kho-chua-phan-kho.test.ts`~~ | **đã gỡ** — CONG-RC1 #1002 (eb93476): kiểu `method` của `req` thêm `PUT`; typecheck exit 0 <!-- [2026-12-07 09:10 AM Johnny Chu - Chu Hoàng Anh] PHAT-HANH-0.3.0 — B-4, B-11 gỡ; thêm B-12, B-13; bài học §7 --> | — |
 | <a id="b-5"></a>B-5 | `db-rules`: `supplier_items` thiếu ở danh mục bảng (RLS đã có ở `0211_supplier_items_rls.sql`; dev 210bad0 vẫn thiếu) | dòng MH22 (#924) | thêm dòng nhóm bảng `supplier_items` ở `schema-catalog.ts` |
 | <a id="b-6"></a>B-6 | Chưa có bản sao ẩn danh dữ liệu thật (Q045-4) — chặn cổng 2 của rc và diễn tập B5 | **chủ dự án** | chọn nguồn bản sao + người ẩn danh |
 | <a id="b-7"></a>B-7 | 3 lỗ hổng mức cao | **chủ dự án** (quyết) → lane R (làm) | xem §3 |
 | <a id="b-8"></a>B-8 | Thẻ `v0.2.0` không dựng lại được ảnh API (Alpine 3.25 bỏ `postgresql16-client`) | lane R (lúc cắt rc) | CHANGELOG `[0.3.0-rc.1]` › Nâng cấp cần làm: ghim `node:22-alpine3.22` nếu tự dựng v0.2.0, hoặc nâng thẳng lên 0.3.0 |
 | <a id="b-10"></a>B-10 | Tên tệp migration VD (#977) khác nhau: `main` có `0211_quy_ke_toan_vao_so_chung_tu.sql`, `0212_tai_san_vao_so_chung_tu.sql`; `dev` (sau gộp) có `0212_quy_…`, `0213_tai_san_…` (giữ `0211_supplier_items_rls.sql`). Môi trường nào chạy từ `main` đã áp tên cũ thì khi gộp `dev` → `main` hai tệp chuyển dữ liệu / bỏ bảng này chạy **lại** dưới tên mới — chưa chứng minh chạy lại vô hại | dòng VD (Nguyễn Văn Thủy) | xác nhận không môi trường nào áp tên cũ từ `main`, hoặc chứng minh hai tệp chạy lại vô hại (test chạy hai lần trên cùng CSDL) |
-| <a id="b-11"></a>B-11 | `baseline.json` còn 167 mục nợ đã hết ⇒ `--strict` KHÔNG ĐẠT dù 0 kiểm đỏ. 158 mục là SC-SIG-1 / SC-SIG-2 ở migration 0093 – 0101 … — cần rà vì sao hết (sửa thật hay đổi tên tệp / dòng) trước khi dọn | lane R (lúc cắt rc) | rà 158 mục SIG; dọn mục đã hết khỏi `baseline.json`; đo lại `--strict` |
+| <a id="b-11"></a>B-11 | ~~`baseline.json` còn mục nợ đã hết ⇒ `--strict` KHÔNG ĐẠT~~ | **đã gỡ** — CONG-RC1 #1002: bỏ đúng 168 dấu vân tay `fixed` (SC-SIG-1 86, SC-SIG-2 72 — migration đã phát hành được R-SIG-6 miễn dấu; SC-LOG-2 4, SC-DATA-3 2, SC-UI-1 2, SC-DATA-5 1, SC-STD-5 1); `--strict` ĐẠT | — |
 | <a id="b-9"></a>B-9 | DG-CONF-1 truy bảng đã bỏ `conformance_runs` ⇒ diagnostics luôn có 1 lỗi | chưa có — người giữ `tests/conformance/diagnostics/balance.diag.mjs` | bỏ kiểm hoặc trỏ nguồn mới của lượt Kiểm chuẩn; dòng CLAIMS mới |
+| <a id="b-12"></a>B-12 | Bộ test trượt 0h–7h (giờ VN) khi máy chủ PostgreSQL chạy UTC: mã dùng `CURRENT_DATE`, test dùng `todayVN()` (item-master 2, xuong-ca-dinh-danh 2, nt-bh-026 1 lúc 01:30 07/12; ban ngày đạt). Bản cài theo compose / CI chạy `Asia/Ho_Chi_Minh` nên **không phải lỗi sản phẩm**; `install.diag` đã báo bản cài lệch múi giờ | lane R | #1010 vào `dev`: global-setup đặt `timezone = Asia/Ho_Chi_Minh` cho CSDL test |
+| <a id="b-13"></a>B-13 | `cong-ty-mau` "hai lệnh cùng lúc chỉ tạo một" trượt cả khi chạy riêng, cả ban ngày (07/12, dev b357ad5); lần đo 210bad0 đạt | chưa có | tra nguyên nhân (`cong-ty-mau.test.ts:142`); dòng CLAIMS mới |
 
 ## 3. Quyết định của chủ dự án
 
@@ -88,7 +90,7 @@ Stack Docker riêng `ok-nang` (cổng 8102), CSDL trống + dữ liệu mẫu đ
 ## 4. Thứ tự đề xuất
 
 1. Hồ sơ này vào `main`.
-2. B-4, B-5, B-9, B-10, B-11 song song theo người giữ; B-6, B-7 theo quyết định §3; B-8 lúc cắt rc.
+2. B-5, B-9, B-10, B-12, B-13 song song theo người giữ (B-4, B-11 đã gỡ); B-6, B-7 theo quyết định §3; B-8 lúc cắt rc.
 3. Đo lại toàn bộ §1 trên `dev`; gộp `dev` → `main`; nhánh `release/v0.3.0-rc.1`; CHANGELOG `[0.3.0-rc.1]`; khoá migration; tag; tài sản như 0.2.0 (evidence.txt, SCOREBOARD.md, SHA256SUMS).
 
 ## 5. Sau rc — UAR làm mặc định (PHASE-045 B6)
@@ -107,4 +109,16 @@ Không thuộc rc.1; ghi để theo dõi (chi tiết: `docs/phases/PHASE-045-UAR
 |---|---|
 | Hồ sơ cổng | PR vào `main` |
 | B-1, B-2, B-3 | ✅ đã gỡ trên `dev` (ed3f2dd, 55fcca3) |
-| B-4 … B-11 | ☐ |
+| B-4, B-11 | ✅ đã gỡ trên `dev` (#1002, eb93476) |
+| B-7 | 🟡 2 / 3 lỗ hổng cao đã vá (#989); `react-router` dòng riêng |
+| B-12 | 🟡 #1010 vào `dev` |
+| B-5, B-6, B-8, B-9, B-10, B-13 | ☐ |
+
+## 7. Bài học khi đo cổng
+<!-- [2026-12-07 09:10 AM Johnny Chu - Chu Hoàng Anh] PHAT-HANH-0.3.0 — bài học đợt đo rc.1 (06–07/12) -->
+
+1. **Test luôn đặt `DATABASE_URL` riêng.** Bỏ trống thì vitest dùng `localhost:5434/ketoan_test`: CSDL dev cục bộ, có thể đang được phiên khác dùng để chạy test. Hai lần chạy giẫm nhau sinh hàng loạt lỗi quá giờ 120 s ở `beforeAll`. Đặt tên CSDL riêng cho mỗi lượt, có chữ `test`.
+2. **Kéo `dev` xong thì `npm run build` ở gốc** trước typecheck / test (không dùng `--workspaces`: sai thứ tự). `dist` cũ của gói domain sinh lỗi TS giả.
+3. **Không dùng `selfcheck --update-baseline` để dọn nợ đã hết.** Lệnh này dựng lại cả tệp: có thể mất nợ của check bị bỏ qua (thiếu CSDL) hoặc nhận cảnh báo mới. Chỉ bỏ dấu vân tay `fixed` trong `tests/conformance/output/latest/selfcheck.json`, kiểm bằng `git diff --diff-algorithm=patience` (chỉ có xoá).
+4. **Lỗi theo giờ chạy:** trước khi kết luận một test trượt là lỗi, ghi giờ chạy. Muốn chứng minh sửa lỗi ngày giữa ban ngày thì đặt CSDL test múi `Etc/GMT+12`.
+
