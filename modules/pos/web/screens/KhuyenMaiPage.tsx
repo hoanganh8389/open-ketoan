@@ -5,6 +5,8 @@
  * 15/11 (phiếu NT-BH-018): một màn *Chương trình khuyến mại* — gộp Chương trình bán có hạn mức (trước là BH12): thẻ *Có hạn mức*, *Báo cáo hạn
  * mức* (API /api/v1/sale-programs giữ nguyên), Thêm có 8 loại (6 khuyến mại + tặng hàng / giảm giá có hạn mức), Thử tính chung mọi chương trình.
  * Đường cũ /ban-hang/chuong-trinh chuyển về đây, thẻ Có hạn mức (?the=han-muc).
+ * 07/12 (NT-BH-096): một giao diện duy nhất — thêm / sửa / nhân bản / sửa nháp chỉ mở PolicyForm (8 loại cũ), bỏ form KmForm; nội dung đọc theo mã
+ * (?key=, không lọc thời gian trong nội dung) nên chương trình đã ngừng / hết hạn mở sửa được; chương trình không chuyển được thì ẩn khỏi danh sách.
  */
 // [2026-11-14 01:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-016: màn Khuyến mại BH18 (đóng góp)
 // [2026-11-15 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-018: gộp BH12 vào BH18 thành một màn Chương trình khuyến mại (đóng góp)
@@ -12,16 +14,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BranchPicker, DataGrid, ErrorBox, Field, Loading, Modal, PageHeader, errorText, useApi, useCan, useFormParam, useMutation, useQuery, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
 import { Badge, M, vnd } from '../lib';
-import { DraftsTab, PromoReportTab, draftToForm } from './khuyen-mai/Drafts';
+import { DraftsTab, PromoReportTab } from './khuyen-mai/Drafts';
 import { HanMucForm } from './khuyen-mai/HanMucForm';
 import { HanMucList, HanMucReport } from './khuyen-mai/HanMucTab';
 import { QUOTA_KINDS, type Program } from './khuyen-mai/han-muc';
-import { KmForm } from './khuyen-mai/KmForm';
-import { KIND_BY_CONTRACT, KIND_INFO, STATUS_LABEL, STOP_REASON, editEffectiveFrom, emptyForm, fromParams, liveVersion, noteOf, rowStatus, stopParams, type Form, type PromoKind } from './khuyen-mai/model';
+// [2026-12-07 10:09 AM Võ Hoàng] NGHIEM-THU — NT-BH-096 (M2, M3, M4): bỏ hẳn form KmForm (mẫu dựng sẵn, chọn 9 loại mới) — mọi đường mở chỉ dùng PolicyForm; đọc nội dung theo mã
+// (GET /api/v1/policies?key=) nên chương trình đã ngừng / hết hạn mở được; chương trình không chuyển được sang 8 loại cũ ẩn khỏi danh sách (đóng góp)
+import { KIND_BY_CONTRACT, KIND_INFO, STATUS_LABEL, STOP_REASON, editEffectiveFrom, liveVersion, noteOf, paramsAt, rowStatus, stopParams, type PromoKind } from './khuyen-mai/model';
 // [2026-11-27 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-049 (S-CD-14, S-CD-15, S-CD-18): Thêm mở form kiểu plugin cũ (loại chọn trong form, chỉ 7 loại cũ);
 // loại mới của màn (bậc, combo món, flash sale, hạn mức…) ẩn khỏi Thêm — chương trình đã có vẫn mở bằng form cũ; thanh nút như màn danh mục (đóng góp)
 import { PolicyForm } from './khuyen-mai/PolicyForm';
-import { OLD_TYPE, emptyOld, nextPolicyCode, oldFromParams, type OldForm } from './khuyen-mai/old-types';
+import { OLD_TYPE, emptyOld, hienTrenBh18, nextPolicyCode, oldFromParams, type OldForm } from './khuyen-mai/old-types';
 import type { Draft } from './khuyen-mai/Drafts';
 // [2026-12-03 08:50 PM Võ Hoàng] NGHIEM-THU — NT-BH-084: BH18 gom mọi màn chính sách khuyến mại — BH24 Chi phí KM, BH25 Quyết toán quà thành thẻ; thẻ theo quyền,
 // khai báo trước báo cáo sau, thanh nút chỉ ở thẻ khai báo, thẻ ghi trên địa chỉ (đóng góp)
@@ -53,17 +56,6 @@ const budgetCol: GridColumn<Row> = {
 };
 
 const today = () => new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);
-
-/** Mẫu dựng sẵn (NT-BH-049, K10) — ẨN khỏi Thêm từ 27/11 (S-CD-14: chỉ loại plugin cũ đang chạy); giữ code để bật lại sau. */
-const SHOW_PRESETS = false;
-const PRESETS: { id: string; label: string; hint: string; make: (d: string) => Form }[] = [
-  { id: 'flash', label: 'Flash sale (giá sốc theo giờ)', hint: 'Giá riêng từng mã trong khung giờ, giới hạn số lượng mỗi phiếu và số lượt mỗi cửa hàng',
-    make: (d) => ({ ...emptyForm('price_lines', d), reason: 'Flash sale', validTo: d, timeFrom: '11:00', timeTo: '13:00', quotaPerBranch: '50', exclusive: true }) },
-  { id: 'khai-truong', label: 'Khai trương cửa hàng', hint: 'Giảm % theo tổng đơn trong vài ngày đầu, chỉ cửa hàng mới (chọn cửa hàng)',
-    make: (d) => ({ ...emptyForm('order_discount', d), reason: 'Khai trương', validTo: new Date(Date.parse(`${d}T00:00:00Z`) + 6 * 86_400_000).toISOString().slice(0, 10), orderTiers: [{ minOrder: '0', mode: 'pct', value: '10', maxDiscount: '100000' }] }) },
-  { id: 'sinh-nhat', label: 'Sinh nhật khách hàng', hint: 'Giảm % tổng đơn cho khách có sinh nhật (chọn theo ngày / tuần / tháng ở Điều kiện)',
-    make: (d) => ({ ...emptyForm('order_discount', d), reason: 'Sinh nhật khách hàng', birthdayScope: 'week', orderTiers: [{ minOrder: '0', mode: 'pct', value: '10', maxDiscount: '' }] }) },
-];
 
 const cols: GridColumn<Row>[] = [
   { key: 'key', header: 'Mã', type: 'code', width: 150 },
@@ -99,7 +91,6 @@ export function KhuyenMaiPage() {
   const reg = useQuery({ queryKey: ['km', 'registry'], enabled: canKm, queryFn: () => api.get<{ items: RegPolicy[] }>('/api/v1/policy-registry') });
   const cur = useQuery({ queryKey: ['km', 'current'], enabled: canKm, queryFn: () => api.get<{ items: PolicyView[] }>('/api/v1/policies', { domain: 'sale' }) });
   const [pick, setPick] = useState<Row | null>(null);
-  const [form, setForm] = useState<{ f: Form; editing: boolean; draftId?: string } | null>(null);
   const [oldForm, setOldFormState] = useState<{ f: OldForm; editing: boolean; draftId?: string } | null>(null);
   // [2026-11-29 04:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-066: Thêm / mở chương trình → form ngay trên màn (như MH29), URL ?ct=<mã> | ?ct=moi để tải lại /
   // Back của trình duyệt về danh sách (đóng góp)
@@ -116,9 +107,27 @@ export function KhuyenMaiPage() {
   const budgetOn = Boolean(limitsQ.data?.meta?.cost);
   const budgetBy = useMemo(() => new Map((limitsQ.data?.data.items ?? []).filter((x) => x.budget).map((x) => [x.key, x.budget!])), [limitsQ.data]);
 
+  // [2026-12-07 10:09 AM Võ Hoàng] NGHIEM-THU — NT-BH-096 (M4): chương trình không có nội dung ở danh sách hôm nay (đã ngừng / hết hạn / sắp chạy) → đọc theo mã tại ngày
+  // paramsAt của bản mới nhất (mỗi mã một lần gọi ?key=), để biết có chuyển được sang 8 loại cũ không — không phụ thuộc hôm nay (đóng góp)
+  const missing = useMemo(() => {
+    const has = new Set((cur.data?.items ?? []).filter((p) => p.params).map((p) => p.policyKey));
+    return (reg.data?.items ?? []).filter((p) => KIND_BY_CONTRACT[p.ruleContract] && !has.has(p.policyKey))
+      .map((p) => ({ key: p.policyKey, at: paramsAt(p.versions[p.versions.length - 1]!, d0) }));
+  }, [reg.data, cur.data, d0]);
+  const byKey = useQuery({
+    queryKey: ['km', 'params-by-key', missing.map((m) => `${m.key}@${m.at}`).join(',')], enabled: canKm && Boolean(reg.data && cur.data),
+    queryFn: () => Promise.all(missing.map((m) => api.get<{ items: PolicyView[] }>('/api/v1/policies', { domain: 'sale', key: m.key, at: m.at })
+      // nuot-loi: một mã đọc lỗi thì coi như không có nội dung (ẩn khỏi danh sách), các mã khác vẫn hiện
+      .then((x) => x.items.find((i) => i.policyKey === m.key) ?? null).catch(() => null))),
+  });
+
   const rows: Row[] = useMemo(() => {
     const params = new Map((cur.data?.items ?? []).map((p) => [p.policyKey, p.params ?? {}]));
-    return (reg.data?.items ?? []).filter((p) => KIND_BY_CONTRACT[p.ruleContract]).map((p) => {
+    const content = new Map<string, Record<string, unknown> | null>([
+      ...(cur.data?.items ?? []).filter((p) => p.params).map((p) => [p.policyKey, p.params] as [string, Record<string, unknown> | null]),
+      ...(byKey.data ?? []).filter((p): p is PolicyView => Boolean(p)).map((p) => [p.policyKey, p.params] as [string, Record<string, unknown> | null]),
+    ]);
+    return (reg.data?.items ?? []).filter((p) => KIND_BY_CONTRACT[p.ruleContract] && hienTrenBh18(p.ruleContract, content.get(p.policyKey), d0)).map((p) => {
       const last = p.versions[p.versions.length - 1]!;
       // [2026-12-03 11:05 AM Võ Hoàng] NGHIEM-THU — NT-BH-081: trạng thái + tên theo bản đang chạy hôm nay (trước: trạng thái theo bản mới
       // nhất → "Sắp chạy" khi bản sửa áp từ ngày mai; tên luôn của bản 1) (đóng góp)
@@ -135,12 +144,16 @@ export function KhuyenMaiPage() {
         ...(budgetBy.has(p.policyKey) ? { budgetPct: budgetBy.get(p.policyKey)!.pct, budgetLevel: budgetBy.get(p.policyKey)!.level } : {}),
       };
     }).sort((a, b) => b.from.localeCompare(a.from) || a.key.localeCompare(b.key));
-  }, [reg.data, cur.data, d0, budgetBy]);
+  }, [reg.data, cur.data, byKey.data, d0, budgetBy]);
 
-  /** Nội dung bản mới nhất của một khuyến mại (đọc tại ngày áp của bản đó — bản sắp chạy chưa phủ hôm nay). */
+  /**
+   * Nội dung bản mới nhất của một khuyến mại, đọc theo mã (NT-BH-096): không lọc theo thời gian trong nội dung → chương trình đã ngừng / hết hạn
+   * mở được như đang chạy. Ngày hỏi: bản sắp chạy → ngày áp; bản đã đóng trước hôm nay → ngày áp đến của bản đó; còn lại hôm nay.
+   */
+  // [2026-12-07 10:09 AM Võ Hoàng] NGHIEM-THU — NT-BH-096 (M2): đọc ?key= tại paramsAt (đóng góp)
   const loadParams = async (r: Row) => {
-    const at = r.last.effectiveFrom && r.last.effectiveFrom > d0 ? r.last.effectiveFrom : d0;
-    const list = (await api.get<{ items: PolicyView[] }>('/api/v1/policies', { domain: 'sale', at })).items;
+    const at = paramsAt(r.last, d0);
+    const list = (await api.get<{ items: PolicyView[] }>('/api/v1/policies', { domain: 'sale', key: r.key, at })).items;
     const p = list.find((x) => x.policyKey === r.key);
     if (!p?.params) throw new Error(`Không đọc được nội dung khuyến mại ${r.key} tại ngày ${at}`);
     return p;
@@ -158,43 +171,40 @@ export function KhuyenMaiPage() {
     setOldForm({ f: { ...emptyOld('ck', d0), key }, editing: false });
   };
   const edit = useMutation({
-    mutationFn: async (r: Row): Promise<{ old?: OldForm; f?: Form }> => {
+    mutationFn: async (r: Row): Promise<OldForm> => {
       const p = await loadParams(r);
       // [2026-12-03 11:05 AM Võ Hoàng] NGHIEM-THU — NT-BH-081: sửa chương trình đang chạy → bản mới áp từ hôm nay (Hoàng chốt 03/12) (đóng góp)
       const eff = editEffectiveFrom(r.last.effectiveFrom, d0);
       // nuot-loi: chưa có bản đã phát hành (chương trình mới) thì lấy nội dung từ dòng đang chọn
       const pub = await lastPublished(r.key).catch(() => undefined);
       const old = oldFromParams(r.contract, p.params!, { key: r.key, reason: pub?.reason ?? r.note, branchCodes: p.scope?.branchCodes, quota: pub?.quota ?? null, today: d0, effectiveFrom: eff });
-      if (old) return { old };
-      const f = fromParams(r.contract, p.params!, { key: r.key, branchCodes: p.scope?.branchCodes, today: d0 });
-      if (!f) throw new Error('Loại khuyến mại này chưa sửa được ở màn');
-      return { f: { ...f, effectiveFrom: eff, reason: '' } };
+      // NT-BH-096 (M3): không chuyển được sang 8 loại cũ thì không mở form nào (danh sách đã ẩn các chương trình này)
+      if (!old) throw new Error(`Chương trình ${r.key} không thuộc 8 loại của form — không mở được ở màn`);
+      return old;
     },
-    onSuccess: (x) => (x.old ? setOldForm({ f: x.old, editing: true }) : setForm({ f: x.f!, editing: true })),
+    onSuccess: (old) => setOldForm({ f: old, editing: true }),
   });
   // [2026-11-27 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-049 (K11): nhân bản — mở form Thêm chép nội dung khuyến mại đang chọn, mã để trống, áp từ hôm nay (đóng góp)
   const copy = useMutation({
-    mutationFn: async (r: Row): Promise<{ old?: OldForm; f?: Form }> => {
+    mutationFn: async (r: Row): Promise<OldForm> => {
       const p = await loadParams(r);
       const old = oldFromParams(r.contract, p.params!, { key: '', reason: `${r.note || r.key} (bản sao)`, branchCodes: p.scope?.branchCodes, today: d0, effectiveFrom: d0 });
-      if (old) return { old: { ...old, key: '', validFrom: old.validFrom && old.validFrom < d0 ? d0 : old.validFrom } };
-      const f = fromParams(r.contract, p.params!, { key: '', branchCodes: p.scope?.branchCodes, today: d0 });
-      if (!f) throw new Error('Loại khuyến mại này chưa nhân bản được ở màn');
-      return { f: { ...f, key: '', effectiveFrom: d0, validFrom: f.validFrom && f.validFrom < d0 ? d0 : f.validFrom, reason: `Nhân bản từ ${r.key}` } };
+      if (!old) throw new Error(`Chương trình ${r.key} không thuộc 8 loại của form — không nhân bản được ở màn`);
+      return { ...old, key: '', validFrom: old.validFrom && old.validFrom < d0 ? d0 : old.validFrom };
     },
-    onSuccess: (x) => (x.old ? setOldForm({ f: x.old, editing: false }) : setForm({ f: x.f!, editing: false })),
+    onSuccess: (old) => setOldForm({ f: old, editing: false }),
   });
   // Back của trình duyệt (URL hết ?ct) → về danh sách; tải lại trang đang mở form → mở lại đúng chương trình.
   const reopened = useRef(false);
   useEffect(() => {
     if (!ct) { if (oldForm) setOldFormState(null); return; }
-    if (oldForm || reopened.current || !reg.data || !cur.data) return;
+    if (oldForm || reopened.current || !reg.data || !cur.data || !byKey.data) return;
     reopened.current = true;
     if (ct === 'moi') { if (writable) void addNew(); else setCt(null); return; }
     const r = rows.find((x) => x.key === ct);
     if (r && writable) edit.mutate(r); else setCt(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ chạy khi URL / dữ liệu đổi
-  }, [ct, reg.data, cur.data]);
+  }, [ct, reg.data, cur.data, byKey.data]);
   const stop = useMutation({
     mutationFn: async ({ r, from }: { r: Row; from: string }) => {
       const p = await loadParams(r);
@@ -206,7 +216,7 @@ export function KhuyenMaiPage() {
     onSuccess: (_x, v) => { setStopOf(null); setMsg(`Đã ngừng ${v.r.key} từ ${v.from}.`); void refresh(); },
   });
 
-  if (reg.isLoading || cur.isLoading) return <Loading />;
+  if (reg.isLoading || cur.isLoading || byKey.isLoading) return <Loading />;
   if (reg.error || cur.error) return <ErrorBox error={errorText(reg.error ?? cur.error)} />;
   const canAdd = writable || quotaWritable;
   if (oldForm) {
@@ -220,7 +230,7 @@ export function KhuyenMaiPage() {
   }
   return (
     <div>
-      <PageHeader title="Chương trình khuyến mại" code="BH18" subtitle="Mọi ưu đãi bán hàng ở một chỗ — máy bán và phiếu bán áp tự động, Core tính chung. Khuyến mại theo đơn / nhóm hàng (6 loại) và chương trình tặng hàng / giảm giá có hạn mức từng cửa hàng." />
+      <PageHeader title="Chương trình khuyến mại" code="BH18" subtitle="Mọi ưu đãi bán hàng ở một chỗ — máy bán và phiếu bán áp tự động, Core tính chung. Khuyến mại theo 8 loại như plugin cũ và chương trình tặng hàng / giảm giá có hạn mức từng cửa hàng." />
       <div className="tabs" role="tablist" style={{ margin: '8px 0' }}>
         {xem.map((t) => <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className={`tab ${tab === t.key ? 'active' : ''}`} title={t.title} onClick={() => setTab(t.key)}>{t.label}</button>)}
       </div>
@@ -248,10 +258,9 @@ export function KhuyenMaiPage() {
       )}
       {tab === 'nhap' && <DraftsTab today={d0} onMsg={setMsg} onEdit={(d) => {
         const old = oldFromParams(d.ruleContract, d.params, { key: d.key, reason: d.reason, branchCodes: d.branchCodes, quota: d.quota, today: d0, effectiveFrom: d.effectiveFrom });
-        if (old) return setOldForm({ f: old, editing: d.publishedVersion !== null, draftId: d.id });
-        const f = draftToForm(d, d0);
-        if (!f) return setMsg('Loại khuyến mại này chưa sửa được ở màn');
-        setForm({ f, editing: d.publishedVersion !== null, draftId: d.id });
+        // NT-BH-096 (M3): chỉ PolicyForm; nháp không chuyển được đã ẩn khỏi thẻ — không mở form nào
+        if (old) setOldForm({ f: old, editing: d.publishedVersion !== null, draftId: d.id });
+        else setMsg(`Nháp ${d.key} không thuộc 8 loại của form — không mở được ở màn`);
       }} />}
       {tab === 'kiem-soat' && <KiemSoatTab today={d0} />}
       {tab === 'bao-cao-km' && <PromoReportTab today={d0} />}
@@ -264,19 +273,6 @@ export function KhuyenMaiPage() {
       {chooseKind && (
         <Modal title="Thêm chương trình có hạn mức — chọn loại" onClose={() => setChooseKind(false)}>
           <div style={{ display: 'grid', gap: 6, gridColumn: '1 / -1' }}>
-            {/* NT-BH-049 (K10): mẫu dựng sẵn từ loại có sẵn — flash sale = giá riêng từng mã + khung giờ + số lượng tối đa / phiếu + hạn mức lượt */}
-            {SHOW_PRESETS && PRESETS.map((pr) => (
-              <button key={pr.id} type="button" className="btn" style={{ textAlign: 'left' }} disabled={!writable} title={writable ? pr.hint : 'Cần quyền ghi cấu hình (settings:write)'}
-                onClick={() => { setChooseKind(false); setForm({ f: pr.make(d0), editing: false }); }}>
-                <b>{pr.label}</b><br /><span className="muted">{pr.hint}</span>
-              </button>
-            ))}
-            {SHOW_PRESETS && (Object.keys(KIND_INFO) as PromoKind[]).map((k) => (
-              <button key={k} type="button" className="btn" style={{ textAlign: 'left' }} disabled={!writable} title={writable ? '' : 'Cần quyền ghi cấu hình (settings:write)'}
-                onClick={() => { setChooseKind(false); setForm({ f: emptyForm(k, d0), editing: false }); }}>
-                <b>{KIND_INFO[k].label}</b><br /><span className="muted">{KIND_INFO[k].hint}</span>
-              </button>
-            ))}
             {(Object.keys(QUOTA_KINDS) as (keyof typeof QUOTA_KINDS)[]).map((m) => (
               <button key={m} type="button" className="btn" style={{ textAlign: 'left' }} disabled={!quotaWritable} title={quotaWritable ? '' : 'Cần quyền ghi danh mục (catalog:write)'}
                 onClick={() => { setChooseKind(false); setTab('han-muc'); setQuotaForm({ program: null, mode: m }); }}>
@@ -290,8 +286,6 @@ export function KhuyenMaiPage() {
         <HanMucForm key={quotaForm.program?.id ?? `new-${quotaForm.mode}`} program={quotaForm.program} mode={quotaForm.mode} today={d0} writable={quotaWritable}
           onClose={() => setQuotaForm(null)} onDone={(code) => { setQuotaForm(null); setMsg(`Đã lưu chương trình ${code}.`); void refresh(); }} />
       )}
-      {form && <KmForm initial={form.f} editing={form.editing} {...(form.draftId ? { draftId: form.draftId } : {})} onClose={() => setForm(null)}
-        onDone={(m) => { setForm(null); setMsg(m); setTab('nhap'); void refresh(); }} />}
       {stopOf && <StopDialog row={stopOf} pending={stop.isPending} error={stop.error ? errorText(stop.error) : ''} onClose={() => setStopOf(null)} onStop={(from) => stop.mutate({ r: stopOf, from })} />}
       {trial && <TrialDialog keys={trial} onClose={() => setTrial(null)} />}
       {limitOf && (

@@ -2,6 +2,7 @@
 <!-- [2026-11-14 01:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-016: hướng dẫn màn Khuyến mại (đóng góp) -->
 <!-- [2026-11-15 10:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-018: một màn Chương trình khuyến mại — gộp Chương trình bán BH12 (đóng góp) -->
 <!-- [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-025: nháp → duyệt → phát hành, cảnh báo trùng, hạn mức lượt, báo cáo khuyến mại, chuyển chương trình cũ (đóng góp) -->
+<!-- [2026-12-07 10:16 AM Võ Hoàng] NGHIEM-THU — NT-BH-096: một form duy nhất (8 loại cũ), mở được chương trình đã ngừng / hết hạn, ẩn chương trình không chuyển được; sửa câu "+ Thêm có 8 loại", "Người lập không tự duyệt" (đóng góp) -->
 
 Khai báo khuyến mại cho máy bán POS (và phiếu bán): mua nhiều giảm nhiều, giảm theo tổng đơn / mã giảm giá, quà theo tổng đơn, combo, mua bất kỳ tặng món rẻ nhất, mua X tặng Y. Phát hành xong máy bán áp từ ngày áp dụng, không phải cài lại máy.
 
@@ -11,13 +12,13 @@ Từ 15/11/2026 đây là **màn duy nhất** khai ưu đãi bán hàng — màn
 
 | Thẻ | Nội dung |
 |---|---|
-| **Khuyến mại** | 6 loại khuyến mại theo đơn / nhóm hàng (bên dưới) |
+| **Khuyến mại** | Chương trình khuyến mại theo 8 loại như plugin cũ (bên dưới) |
 | **Có hạn mức** | Tặng hàng / giảm giá (kể cả cận date) trên **một mặt hàng**, mỗi cửa hàng một số suất — quà của nhà cung cấp, hàng xả. Bấm một dòng để xem, **Sửa** hạn mức. Chi tiết: [Chương trình có hạn mức](bh-chuong-trinh.md) |
 | **Báo cáo hạn mức** | Hạn mức / đã dùng / còn lại từng cửa hàng, tốc độ dùng, số dùng trong kỳ |
 | **Nháp / chờ duyệt** | Khuyến mại mới / bản sửa chưa phát hành: gửi duyệt, duyệt, từ chối, nhật ký (từ 18/11/2026, bên dưới) |
 | **Báo cáo khuyến mại** | Khuyến mại đã dùng theo chương trình × cửa hàng × kỳ (bên dưới) |
 
-**+ Thêm** có 8 loại: 6 loại khuyến mại và *Tặng hàng có hạn mức cửa hàng*, *Giảm giá có hạn mức cửa hàng*. **Thử tính** (không chọn dòng nào) tính một giỏ hàng với **mọi** chương trình đang chạy, cả hai kiểu — đúng kết quả máy bán và phiếu bán nhập tay nhận.
+**+ Thêm** ở thẻ *Khuyến mại* mở form chương trình, loại chọn trong form — **8 loại như plugin cũ**: Chiết khấu, Mua X tặng Y, Giảm giá cố định, Theo lô hàng, Voucher / Mã giảm giá, Combo bộ sản phẩm, Quà tặng theo giá trị đơn hàng, Mua đủ sản phẩm tặng sản phẩm giá thấp nhất. Chương trình **có hạn mức cửa hàng** (*Tặng hàng có hạn mức cửa hàng*, *Giảm giá có hạn mức cửa hàng*) thêm ở thẻ riêng *Có hạn mức* (**+ Thêm** của thẻ đó). **Thử tính** (không chọn dòng nào) tính một giỏ hàng với **mọi** chương trình đang chạy, cả hai kiểu — đúng kết quả máy bán và phiếu bán nhập tay nhận.
 
 ## Danh sách
 
@@ -32,31 +33,23 @@ Từ 15/11/2026 đây là **màn duy nhất** khai ưu đãi bán hàng — màn
 
 ## Thêm
 
-1. **+ Thêm** → chọn loại.
-2. Điền **Mã**, **Áp dụng từ ngày**, tên / ghi chú, cửa hàng, thời gian chiến dịch.
-3. Điền phần riêng của loại:
-
-   | Loại | Điền |
-   |---|---|
-   | Giảm theo bậc | nhóm mã hàng; tính bậc theo số lượng hoặc tiền; mỗi bậc: từ … giảm % / giá chương trình / giảm tiền mỗi cái |
-   | Giảm theo tổng đơn / mã giảm giá | (tuỳ chọn) chỉ tính các mã; mỗi bậc: đơn từ … giảm % hoặc tiền, giảm tối đa … |
-   | Quà theo tổng đơn | mỗi bậc: đơn từ … tặng `QUA01:1, QUA02:2` |
-   | Combo | các món (mã, số lượng); giá cả bộ / giảm % / giảm tiền mỗi bộ; tối đa bao nhiêu bộ |
-   | Mua bất kỳ tặng món rẻ nhất | nhóm mã; mua N món tặng M món rẻ nhất; lặp lại |
-   | Mua X tặng Y | mua mã, số lượng → tặng mã, số lượng; lặp lại; trần quà mỗi phiếu |
-
-4. **Điều kiện và cách cộng** (trừ Mua X tặng Y):
+<!-- [2026-12-07 10:16 AM Võ Hoàng] NGHIEM-THU — NT-BH-096: bỏ form cũ chọn 9 loại mới — chỉ còn form 8 loại như plugin cũ (đóng góp) -->
+1. **+ Thêm** → form chương trình (mã điền sẵn `TGS_<MMYY>_<NN>`, sửa được); chọn **loại** ở thẻ *Thông tin chương trình* (8 loại như plugin cũ, xem trên).
+2. Điền **Mã**, **Áp dụng từ ngày**, tên / mô tả, cửa hàng, thời gian chiến dịch.
+3. Điền bảng mặt hàng của loại ở thẻ *Khuyến mãi theo mặt hàng* (bảng nhiều dòng, **Thêm dòng**, dán / nhập từ Excel).
+4. **Điều kiện và cách cộng**:
    - thứ trong tuần, khung giờ, đơn tối thiểu;
    - mã giảm giá khách đọc, chỉ khách có sinh nhật trong tháng, hạng thành viên;
    - **Ưu tiên**: số lớn tính trước;
    - **Áp riêng**: dòng đã được khuyến mại này giảm thì khuyến mại tính sau không áp lên dòng đó;
    - **Trần khuyến mại** theo NĐ81: mặc định 50 % tiền dòng. Miễn trần thì tích ô và ghi lý do.
 5. (Tuỳ chọn) **Hạn mức lượt theo cửa hàng**: mỗi cửa hàng tối đa bao nhiêu đơn được áp, hoặc riêng từng cửa hàng `CN01=2, CN02=5`.
-6. Ô sai hiện ngay dưới hộp; sửa xong bấm **Lưu nháp** hoặc **Lưu và gửi duyệt**. Máy bán **chưa** áp cho tới khi được duyệt.
+6. Ô sai hiện ở chân form; sửa xong bấm **Ghi** (nháp), **Gửi duyệt** hoặc **Duyệt (phát hành)** (người có quyền duyệt). Máy bán **chưa** áp cho tới khi được duyệt.
 
 ## Sửa, ngừng
 
-- **Sửa** (hoặc bấm đúp một dòng): mở nội dung đang có, đổi rồi lưu thành bản nháp từ ngày chọn (mặc định ngày mai) — được duyệt mới phát hành.
+- **Sửa** (hoặc bấm đúp một dòng): mở nội dung đang có, đổi rồi lưu thành bản nháp áp từ hôm nay (NT-BH-081) — được duyệt mới phát hành.
+- <!-- [2026-12-07 10:16 AM Võ Hoàng] NGHIEM-THU — NT-BH-096 (đóng góp) -->**Chương trình đã ngừng / đã hết** (từ 07/12/2026, phiếu NT-BH-096) mở form sửa được như chương trình đang chạy: màn đọc nội dung **bản mới nhất** của mã, không lọc theo Từ / Đến ngày trong nội dung. Ví dụ sửa *Đến ngày* thành 31/12 rồi lưu + duyệt → bản mới áp từ hôm nay, danh sách thành *Đang chạy*, máy bán áp lại. **Nhân bản**, **Ngừng** cũng đọc như vậy.
   - Từ ngày đó áp nội dung mới; bản cũ kết thúc hôm trước.
   - Chứng từ đã bán giữ đúng bản đã áp.
 - **Ngừng**: chọn *Ngừng từ ngày* (hôm nay = ngừng ngay). Từ ngày đó máy bán không giảm nữa.
@@ -77,7 +70,7 @@ Chỉ thử được khuyến mại **đã phát hành**. Muốn thử trước 
 
 ## Duyệt (từ 18/11/2026, phiếu NT-BH-025)
 
-Thêm / sửa khuyến mại 6 loại ở màn này lưu thành **bản nháp**, chưa áp ở máy bán / phiếu bán. Thẻ **Nháp / chờ duyệt**:
+Thêm / sửa khuyến mại ở màn này lưu thành **bản nháp**, chưa áp ở máy bán / phiếu bán. Thẻ **Nháp / chờ duyệt**:
 
 | Nút | Ai | Làm gì |
 |---|---|---|
@@ -86,7 +79,7 @@ Thêm / sửa khuyến mại 6 loại ở màn này lưu thành **bản nháp**,
 | **Từ chối** | như Duyệt | ghi lý do; người lập sửa rồi gửi lại |
 | **Nhật ký** | mọi người xem | lập, sửa, gửi duyệt, duyệt, phát hành, từ chối, ngừng — ai, lúc nào |
 
-- **Người lập không tự duyệt / từ chối** (máy chủ chặn).
+- <!-- [2026-12-07 10:16 AM Võ Hoàng] NGHIEM-THU — NT-BH-096 (đóng góp) -->Từ 28/11/2026 (NT-BH-049) **người lập có quyền Duyệt khuyến mại tự duyệt được** nháp của mình (nút *Duyệt (phát hành)* ngay trong form); người không có quyền duyệt thì gửi duyệt. Nhật ký ghi người duyệt.
 - Duyệt xong mà phát hành lỗi (mạng, sai nội dung): dòng ở trạng thái *Đã duyệt, chưa phát hành* → bấm **Phát hành lại**.
 - Giới hạn: người có quyền ghi chính sách của Core vẫn gọi thẳng API chính sách được — màn này không đi đường đó.
 
@@ -199,7 +192,7 @@ Quản trị website chạy một lần: `wp tgs-pos promo-migrate --dry-run` (x
 - **Mã giảm giá**: có khai mã = chỉ áp khi khách đọc mã; không khai = tự áp khi đủ điều kiện.
 - **Mỗi khách tối đa N lần** (ở khung Hạn mức lượt): tính theo mã khách của đơn, mọi cửa hàng; khách lẻ không giới hạn. Hết lượt → máy bán báo, bỏ khuyến mại đó rồi thanh toán.
 - **Hàng dưới 24 tháng**: form cảnh báo khi chương trình có mã hàng dưới 24 tháng (NĐ100/2014 không cho khuyến mại sản phẩm dinh dưỡng cho trẻ dưới 24 tháng).
-- **Mẫu dựng sẵn** khi Thêm: Flash sale (giá riêng theo khung giờ, hạn mức lượt), Khai trương, Sinh nhật khách hàng.
+- <!-- [2026-12-07 10:16 AM Võ Hoàng] NGHIEM-THU — NT-BH-096 (đóng góp) -->~~Mẫu dựng sẵn khi Thêm~~ (Flash sale, Khai trương, Sinh nhật): đã ẩn từ 27/11, **bỏ hẳn** từ 07/12/2026 (NT-BH-096).
 - **Nhân bản**: chọn một khuyến mại → Nhân bản → form Thêm điền sẵn, gõ mã mới.
 - Chưa có: nhóm (bộ) chương trình, nhập cả chương trình từ Excel.
 
@@ -211,3 +204,11 @@ Quản trị website chạy một lần: `wp tgs-pos promo-migrate --dry-run` (x
 - Máy chủ tự chọn lô xuất theo hạn gần trước; thu ngân / kế toán không chọn lô. Máy bán mất mạng không áp chương trình có lọc lô.
 - **Kênh bán** (Tất cả / Chỉ offline / Chỉ online / Chọn kênh): máy bán, phiếu bán BH10 (nút Áp khuyến mại) và đơn đặt hàng BH20 (khi Ghi) đều tính theo kênh của chứng từ; không chọn kênh = *Gần shop* (offline).
 - Máy chủ kiểm lại khi ghi: dòng khuyến mại của chương trình theo kênh mà kênh của đơn / phiếu không khớp → báo lỗi kiểm dữ liệu ở ô Kênh bán (`field: saleChannel`) (vd "KM-ONL — chỉ áp kênh online"), không ghi; đổi đúng kênh hoặc áp khuyến mại lại. Đơn máy bán mất mạng gửi bù vẫn nhận, đánh dấu cho kế toán xem.
+
+## Một form duy nhất (từ 07/12/2026, phiếu NT-BH-096)
+<!-- [2026-12-07 10:16 AM Võ Hoàng] NGHIEM-THU — NT-BH-096: hướng dẫn một giao diện, chương trình đã ngừng, ẩn chương trình không chuyển được (đóng góp) -->
+
+- Thêm, Sửa, Nhân bản, Sửa nháp, mở lại bằng địa chỉ `?ct=<mã>` — **chỉ** mở form chương trình 8 loại như plugin cũ. Form khác (giảm theo bậc, mua X tặng Y bản 1, mua bất kỳ / mua đủ nhiều mã, nhiều cách giảm lẫn nhau, mẫu dựng sẵn) **đã bỏ**.
+- Chương trình / nháp **không chuyển được** sang 8 loại đó (chỉ có ở dữ liệu thử, vd `KM-THU-BAC`, `KM-THU-QUA`, `E2E-QUA-CHON-*`, `E2E-NHIEU-DONG-*`) **không hiện** ở thẻ *Khuyến mại* và *Nháp / chờ duyệt*. Chúng vẫn ở sổ chính sách (Hệ thống → Chính sách nghiệp vụ); máy bán vẫn áp nếu còn hạn — luật tính không đổi.
+- Chương trình **Có hạn mức** (thẻ *Có hạn mức*) giữ form hạn mức riêng như cũ.
+- Cho người viết tích hợp: `GET /api/v1/policies` thêm tham số tuỳ chọn `key` — chỉ trả mã đó (bản phủ ngày `at` theo hiệu lực sổ) kèm nội dung, **không** lọc theo Từ / Đến ngày trong nội dung. Không gửi `key` thì như cũ (máy bán, plugin, `etag` không đổi).
