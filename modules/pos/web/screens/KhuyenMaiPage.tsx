@@ -7,6 +7,8 @@
  * Đường cũ /ban-hang/chuong-trinh chuyển về đây, thẻ Có hạn mức (?the=han-muc).
  * 07/12 (NT-BH-096): một giao diện duy nhất — thêm / sửa / nhân bản / sửa nháp chỉ mở PolicyForm (8 loại cũ), bỏ form KmForm; nội dung đọc theo mã
  * (?key=, không lọc thời gian trong nội dung) nên chương trình đã ngừng / hết hạn mở sửa được; chương trình không chuyển được thì ẩn khỏi danh sách.
+ * 07/12 (NT-BH-099): còn 3 thẻ Tổng quan · CTKM · Báo cáo. CTKM: chương trình đã phát hành + nháp / chờ duyệt / bị từ chối + chương trình có hạn mức
+ * cửa hàng cũ (thôi tạo mới); bấm đúp xem đủ khai báo (?xem=), Sửa mới mở form. Báo cáo: ô chọn báo cáo ở cột trái (gồm BH24, BH25).
  */
 // [2026-11-14 01:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-016: màn Khuyến mại BH18 (đóng góp)
 // [2026-11-15 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-018: gộp BH12 vào BH18 thành một màn Chương trình khuyến mại (đóng góp)
@@ -16,35 +18,36 @@ import { BranchPicker, DataGrid, ErrorBox, Field, Loading, Modal, PageHeader, er
 import { Badge, M, RangeLayout, SideStats, ngay, useRange, vnd } from '../lib';
 // [2026-12-07 11:18 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G5: thẻ Khuyến mại / Nháp khung hai cột — lọc chi nhánh + kỳ hiệu lực chạm kỳ (mặc định trống), số tổng theo trạng thái bấm để lọc (đóng góp)
 import { THU_TU_TRANG_THAI, demTrangThai, locChuongTrinh, locKyChiNhanh } from './khuyen-mai/loc-chuong-trinh';
-import { DraftsTab, PromoReportTab } from './khuyen-mai/Drafts';
+import { DraftsTab, nhapTheoLoc } from './khuyen-mai/Drafts';
 import { HanMucForm } from './khuyen-mai/HanMucForm';
-import { HanMucList, HanMucReport } from './khuyen-mai/HanMucTab';
-import { QUOTA_KINDS, type Program } from './khuyen-mai/han-muc';
+import { HanMucList } from './khuyen-mai/HanMucTab';
+import type { Program } from './khuyen-mai/han-muc';
 // [2026-12-07 10:09 AM Võ Hoàng] NGHIEM-THU — NT-BH-096 (M2, M3, M4): bỏ hẳn form KmForm (mẫu dựng sẵn, chọn 9 loại mới) — mọi đường mở chỉ dùng PolicyForm; đọc nội dung theo mã
 // (GET /api/v1/policies?key=) nên chương trình đã ngừng / hết hạn mở được; chương trình không chuyển được sang 8 loại cũ ẩn khỏi danh sách (đóng góp)
-import { KIND_BY_CONTRACT, KIND_INFO, STATUS_LABEL, STOP_REASON, editEffectiveFrom, liveVersion, noteOf, paramsAt, rowStatus, stopParams, type PromoKind } from './khuyen-mai/model';
+import { DRAFT_STATUS_LABEL, KIND_BY_CONTRACT, KIND_INFO, STATUS_LABEL, STOP_REASON, editEffectiveFrom, liveVersion, noteOf, paramsAt, rowStatus, stopParams, type DraftStatus, type PromoKind, type Status } from './khuyen-mai/model';
 // [2026-11-27 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-049 (S-CD-14, S-CD-15, S-CD-18): Thêm mở form kiểu plugin cũ (loại chọn trong form, chỉ 7 loại cũ);
 // loại mới của màn (bậc, combo món, flash sale, hạn mức…) ẩn khỏi Thêm — chương trình đã có vẫn mở bằng form cũ; thanh nút như màn danh mục (đóng góp)
 import { PolicyForm } from './khuyen-mai/PolicyForm';
 import { OLD_TYPE, emptyOld, hienTrenBh18, nextPolicyCode, oldFromParams, type OldForm } from './khuyen-mai/old-types';
 import type { Draft } from './khuyen-mai/Drafts';
-// [2026-12-03 08:50 PM Võ Hoàng] NGHIEM-THU — NT-BH-084: BH18 gom mọi màn chính sách khuyến mại — BH24 Chi phí KM, BH25 Quyết toán quà thành thẻ; thẻ theo quyền,
-// khai báo trước báo cáo sau, thanh nút chỉ ở thẻ khai báo, thẻ ghi trên địa chỉ (đóng góp)
-import { ChiPhiKmPage } from './ChiPhiKmPage';
-import { QuyetToanQuaPage } from './QuyetToanQuaPage';
 // [2026-12-04 10:55 AM Võ Hoàng] NGHIEM-THU — NT-BH-085: thẻ Kiểm soát (đóng góp)
 import { KiemSoatTab } from './khuyen-mai/KiemSoatTab';
-import { QUYEN_KM, diaChiThe, theDuocXem, theTuDiaChi, type TheBh18 } from './khuyen-mai/the-bh18';
-// [2026-12-04 02:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-088: cột % ngân sách có màu (chỉ người có pos:report), nút Hạn mức SL / ngân sách (sửa ngay, nhật ký), danh sách CTKM có hạn mức số lượng ở thẻ Có hạn mức (đóng góp)
+// [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-099: BH18 còn 3 thẻ Tổng quan (thay Kiểm soát) · CTKM · Báo cáo. CTKM gồm nháp / chờ duyệt / bị từ chối và chương trình
+// có hạn mức cửa hàng cũ (xem / sửa hạn mức / ngừng, thôi tạo mới — hạn mức khai trong mọi chương trình); bấm đúp xem đủ khai báo, Sửa mới sửa;
+// Báo cáo chọn trong ô ở cột trái (BH24 Chi phí KM, BH25 Quyết toán quà là báo cáo của thẻ) (đóng góp)
+import { LOC_NHAP, QUYEN_KM, baoCaoDuocXem, diaChiViTri, nhanTheCtkm, theDuocXem, viTriTuDiaChi, type BaoCaoBh18, type LocCtkm, type ViTri } from './khuyen-mai/the-bh18';
+import { BaoCaoTab } from './khuyen-mai/BaoCaoTab';
+import { ChiTietCtkm } from './khuyen-mai/ChiTietCtkm';
+import { demNhap, locHanMucCu } from './khuyen-mai/loc-chuong-trinh';
+// [2026-12-04 02:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-088: cột % ngân sách có màu (chỉ người có pos:report), nút Hạn mức SL / ngân sách (sửa ngay, nhật ký) (đóng góp)
 import { HanMucSoLuong } from './khuyen-mai/HanMucForm';
-import { HanMucCtkmList } from './khuyen-mai/HanMucTab';
 import { budgetColor } from './khuyen-mai/han-muc';
 
 type Version = { version: number; effectiveFrom: string | null; effectiveTo: string | null; status: string; scope: { branchCodes?: string[] }; reason: string | null; applied: number; publishedBy: string; publishedAt: string };
 type RegPolicy = { policyKey: string; ruleContract: string; versions: Version[]; current: number | null };
 type PolicyView = { policyKey: string; version: number; ruleContract: string; params: Record<string, unknown> | null; scope: { branchCodes?: string[] }; effectiveFrom: string | null };
 type Row = {
-  key: string; kind: PromoKind; contract: string; version: number; branches: string; branchCodes: string[]; from: string; to: string; status: keyof typeof STATUS_LABEL; applied: number; note: string; last: Version; live: Version | null;
+  key: string; kind: PromoKind; contract: string; version: number; branches: string; branchCodes: string[]; from: string; to: string; status: keyof typeof STATUS_LABEL; applied: number; note: string; last: Version; live: Version | null; versions: Version[];
   /** Tên loại theo plugin cũ khi nội dung khớp một loại cũ. */
   oldLabel?: string;
   /** NT-BH-088: % ngân sách đã dùng (BH24 tổng chi phí / ngân sách) — chỉ người có pos:report. */
@@ -72,34 +75,43 @@ const cols: GridColumn<Row>[] = [
   { key: 'note', header: 'Tên / ghi chú', width: 260 },
 ];
 
-type Tab = TheBh18;
+/** Lọc trạng thái sau khi lưu form: duyệt luôn → mọi chương trình; gửi duyệt → Chờ duyệt; ghi nháp → Nháp. */
+const locSauLuu = (act?: 'draft' | 'submit' | 'approve'): LocCtkm => (act === 'approve' ? '' : act === 'submit' ? 'pending' : act === 'draft' ? 'draft' : '');
 
 export function KhuyenMaiPage() {
   const api = useApi();
   const can = useCan();
   const qc = useQueryClient();
   const writable = can('settings:write');
-  /** Chương trình có hạn mức ghi qua /api/v1/sale-programs — quyền ghi danh mục. */
+  /** Chương trình có hạn mức cửa hàng (loại cũ) ghi qua /api/v1/sale-programs — quyền ghi danh mục. */
   const quotaWritable = can('catalog:write');
   const xem = theDuocXem(can);
+  const bcXem = baoCaoDuocXem(can);
   const canKm = can(QUYEN_KM);
-  const [tab, setTabState] = useState<Tab>(() => theTuDiaChi(window.location.pathname, window.location.search, xem) ?? 'km');
-  const setTab = (k: Tab) => {
-    setTabState(k);
+  const [viTri, setViTriState] = useState<ViTri>(() => viTriTuDiaChi(window.location.pathname, window.location.search, can) ?? { the: 'ctkm', baoCao: null, loc: '' });
+  const setViTri = (v: ViTri) => {
+    setViTriState(v);
     // nuot-loi: không ghi được địa chỉ (trình duyệt chặn) thì thẻ vẫn đổi, chỉ mất ?the= khi tải lại
-    try { window.history.replaceState(window.history.state, '', diaChiThe(k, window.location.search)); } catch { /* bỏ qua */ }
+    try { window.history.replaceState(window.history.state, '', diaChiViTri(v, window.location.search)); } catch { /* bỏ qua */ }
   };
-  const khaiBao = xem.find((t) => t.key === tab)?.khaiBao ?? false;
+  const tab = viTri.the;
+  const st = viTri.loc;
+  const setSt = (loc: LocCtkm) => setViTri({ the: 'ctkm', baoCao: null, loc });
   const [quotaForm, setQuotaForm] = useState<{ program: Program | null; mode: 'gift' | 'discount' } | null>(null);
   const reg = useQuery({ queryKey: ['km', 'registry'], enabled: canKm, queryFn: () => api.get<{ items: RegPolicy[] }>('/api/v1/policy-registry') });
   const cur = useQuery({ queryKey: ['km', 'current'], enabled: canKm, queryFn: () => api.get<{ items: PolicyView[] }>('/api/v1/policies', { domain: 'sale' }) });
+  // NT-BH-099 B3: bản chưa phát hành (đếm Nháp / Chờ duyệt / Bị từ chối, tên thẻ kèm số chờ duyệt) — cùng khoá với thẻ nháp nên dùng chung bộ đệm.
+  const drafts = useQuery({ queryKey: ['km', 'drafts', ''], enabled: canKm, queryFn: () => api.get<Draft[]>(`${M}/promo/drafts`, {}) });
+  // NT-BH-099 B4: chương trình có hạn mức cửa hàng (loại BH12 cũ) — chỉ hiện mục ở cột trái khi còn chương trình loại này.
+  const cu = useQuery({ queryKey: ['km', 'sale-programs', '', ''], enabled: canKm, queryFn: () => api.get<Program[]>('/api/v1/sale-programs', {}) });
   const [pick, setPick] = useState<Row | null>(null);
   const [oldForm, setOldFormState] = useState<{ f: OldForm; editing: boolean; draftId?: string } | null>(null);
   // [2026-11-29 04:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-066: Thêm / mở chương trình → form ngay trên màn (như MH29), URL ?ct=<mã> | ?ct=moi để tải lại /
   // Back của trình duyệt về danh sách (đóng góp)
   const [ct, setCt] = useFormParam('ct');
   const setOldForm = (x: { f: OldForm; editing: boolean; draftId?: string } | null) => { setOldFormState(x); setCt(x ? x.f.key.trim() || 'moi' : null); };
-  const [chooseKind, setChooseKind] = useState(false);
+  // NT-BH-099 B3: xem đủ khai báo một chương trình (?xem=<mã>) — chế độ xem, Sửa mới mở form.
+  const [xemKey, setXem] = useFormParam('xem');
   const [trial, setTrial] = useState<string[] | null>(null);
   const [stopOf, setStopOf] = useState<Row | null>(null);
   const [msg, setMsg] = useState('');
@@ -109,9 +121,8 @@ export function KhuyenMaiPage() {
   const limitsQ = useQuery({ queryKey: ['km', 'limits-all'], enabled: canKm, queryFn: () => api.getPage<{ items: LimitItem[] }>(`${M}/promo/limits/log`) });
   const budgetOn = Boolean(limitsQ.data?.meta?.cost);
   const budgetBy = useMemo(() => new Map((limitsQ.data?.data.items ?? []).filter((x) => x.budget).map((x) => [x.key, x.budget!])), [limitsQ.data]);
-  // NT-BH-097 G5: bảng lọc thẻ Khuyến mại / Nháp — kỳ mặc định trống (thấy mọi chương trình, không giấu chương trình sắp chạy), mọi chi nhánh.
+  // NT-BH-097 G5: bảng lọc thẻ CTKM — kỳ mặc định trống (thấy mọi chương trình, không giấu chương trình sắp chạy), mọi chi nhánh.
   const loc = useRange({ from: '', to: '' });
-  const [st, setSt] = useState<keyof typeof STATUS_LABEL | ''>('');
 
   // [2026-12-07 10:09 AM Võ Hoàng] NGHIEM-THU — NT-BH-096 (M4): chương trình không có nội dung ở danh sách hôm nay (đã ngừng / hết hạn / sắp chạy) → đọc theo mã tại ngày
   // paramsAt của bản mới nhất (mỗi mã một lần gọi ?key=), để biết có chuyển được sang 8 loại cũ không — không phụ thuộc hôm nay (đóng góp)
@@ -146,7 +157,7 @@ export function KhuyenMaiPage() {
         key: p.policyKey, kind: KIND_BY_CONTRACT[p.ruleContract]!, contract: p.ruleContract, version: last.version,
         branches: (shown.scope?.branchCodes ?? []).join(', ') || 'Mọi cửa hàng', branchCodes: shown.scope?.branchCodes ?? [], from: pr.validFrom ?? shown.effectiveFrom ?? '', to: pr.validTo ?? last.effectiveTo ?? '',
         status: rowStatus({ live, last, params: pr }, d0),
-        applied: p.versions.reduce((s, v) => s + (v.applied ?? 0), 0), note: noteOf(p.versions, shown.version), last, live,
+        applied: p.versions.reduce((s, v) => s + (v.applied ?? 0), 0), note: noteOf(p.versions, shown.version), last, live, versions: p.versions,
         ...(budgetBy.has(p.policyKey) ? { budgetPct: budgetBy.get(p.policyKey)!.pct, budgetLevel: budgetBy.get(p.policyKey)!.level } : {}),
       };
     }).sort((a, b) => b.from.localeCompare(a.from) || a.key.localeCompare(b.key));
@@ -172,22 +183,23 @@ export function KhuyenMaiPage() {
   };
   // [2026-11-28 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-049: Thêm điền sẵn mã TGS_<MMYY>_<NN> kế tiếp (chương trình + nháp đang có), sửa được (đóng góp)
   const addNew = async () => {
-    const drafts = await api.get<Draft[] | { items?: Draft[] }>(`${M}/promo/drafts`, { q: 'TGS_' }).then((x) => (Array.isArray(x) ? x : x.items ?? [])).catch(() => [] as Draft[]);
-    const key = nextPolicyCode([...rows.map((r) => r.key), ...drafts.map((d) => d.key)], d0);
+    const all = await api.get<Draft[] | { items?: Draft[] }>(`${M}/promo/drafts`, { q: 'TGS_' }).then((x) => (Array.isArray(x) ? x : x.items ?? [])).catch(() => [] as Draft[]);
+    const key = nextPolicyCode([...rows.map((r) => r.key), ...all.map((d) => d.key)], d0);
     setOldForm({ f: { ...emptyOld('ck', d0), key }, editing: false });
   };
+  /** Nội dung đọc thành form (để sửa / xem): không chuyển được sang 8 loại cũ → lỗi. */
+  const formOf = async (r: Row, effectiveFrom: string): Promise<OldForm> => {
+    const p = await loadParams(r);
+    // nuot-loi: chưa có bản đã phát hành (chương trình mới) thì lấy nội dung từ dòng đang chọn
+    const pub = await lastPublished(r.key).catch(() => undefined);
+    const old = oldFromParams(r.contract, p.params!, { key: r.key, reason: pub?.reason ?? r.note, branchCodes: p.scope?.branchCodes, quota: pub?.quota ?? null, today: d0, effectiveFrom });
+    // NT-BH-096 (M3): không chuyển được sang 8 loại cũ thì không mở form nào (danh sách đã ẩn các chương trình này)
+    if (!old) throw new Error(`Chương trình ${r.key} không thuộc 8 loại của form — không mở được ở màn`);
+    return old;
+  };
   const edit = useMutation({
-    mutationFn: async (r: Row): Promise<OldForm> => {
-      const p = await loadParams(r);
-      // [2026-12-03 11:05 AM Võ Hoàng] NGHIEM-THU — NT-BH-081: sửa chương trình đang chạy → bản mới áp từ hôm nay (Hoàng chốt 03/12) (đóng góp)
-      const eff = editEffectiveFrom(r.last.effectiveFrom, d0);
-      // nuot-loi: chưa có bản đã phát hành (chương trình mới) thì lấy nội dung từ dòng đang chọn
-      const pub = await lastPublished(r.key).catch(() => undefined);
-      const old = oldFromParams(r.contract, p.params!, { key: r.key, reason: pub?.reason ?? r.note, branchCodes: p.scope?.branchCodes, quota: pub?.quota ?? null, today: d0, effectiveFrom: eff });
-      // NT-BH-096 (M3): không chuyển được sang 8 loại cũ thì không mở form nào (danh sách đã ẩn các chương trình này)
-      if (!old) throw new Error(`Chương trình ${r.key} không thuộc 8 loại của form — không mở được ở màn`);
-      return old;
-    },
+    // [2026-12-03 11:05 AM Võ Hoàng] NGHIEM-THU — NT-BH-081: sửa chương trình đang chạy → bản mới áp từ hôm nay (Hoàng chốt 03/12) (đóng góp)
+    mutationFn: (r: Row): Promise<OldForm> => formOf(r, editEffectiveFrom(r.last.effectiveFrom, d0)),
     onSuccess: (old) => setOldForm({ f: old, editing: true }),
   });
   // [2026-11-27 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-049 (K11): nhân bản — mở form Thêm chép nội dung khuyến mại đang chọn, mã để trống, áp từ hôm nay (đóng góp)
@@ -200,6 +212,9 @@ export function KhuyenMaiPage() {
     },
     onSuccess: (old) => setOldForm({ f: old, editing: false }),
   });
+  // NT-BH-099 B3: chi tiết đang xem — nội dung đọc như khi Sửa (không ghi gì).
+  const xemRow = xemKey ? rows.find((x) => x.key === xemKey) ?? null : null;
+  const xemForm = useQuery({ queryKey: ['km', 'xem', xemRow?.key, xemRow?.version], enabled: Boolean(xemRow), retry: false, queryFn: () => formOf(xemRow!, d0) });
   // Back của trình duyệt (URL hết ?ct) → về danh sách; tải lại trang đang mở form → mở lại đúng chương trình.
   const reopened = useRef(false);
   useEffect(() => {
@@ -224,97 +239,108 @@ export function KhuyenMaiPage() {
 
   if (reg.isLoading || cur.isLoading || byKey.isLoading) return <Loading />;
   if (reg.error || cur.error) return <ErrorBox error={errorText(reg.error ?? cur.error)} />;
-  const canAdd = writable || quotaWritable;
   if (oldForm) {
     return (
       <div>
         <PageHeader title="Chương trình khuyến mại" code="BH18" />
         <PolicyForm initial={oldForm.f} editing={oldForm.editing} {...(oldForm.draftId ? { draftId: oldForm.draftId } : {})} onClose={() => setOldForm(null)}
-          onDone={(m) => { setOldForm(null); setMsg(m); setTab('nhap'); void refresh(); }} />
+          onDone={(m, act) => { setOldForm(null); setMsg(m); setSt(locSauLuu(act)); void refresh(); }} />
       </div>
     );
   }
   const a = loc.applied;
   const theoKy = locKyChiNhanh(rows, a);
   const dem = demTrangThai(theoKy);
-  const rowsShown = locChuongTrinh(rows, { ...a, status: st });
-  const toolbar = khaiBao ? <div className="catalog-toolbar canh-phai" style={{ border: '1px solid var(--line-soft, #e3e8ee)', borderRadius: 6 }}>
-        {canAdd && <button type="button" className="btn btn-sm btn-primary" title={tab === 'han-muc' ? 'Thêm chương trình có hạn mức cửa hàng' : 'Thêm chương trình khuyến mại (loại chọn trong form, như plugin cũ)'}
-          onClick={() => (tab === 'han-muc' ? setChooseKind(true) : void addNew())}>+ Thêm</button>}
-        {tab === 'km' && writable && <button type="button" className="btn btn-sm" disabled={!pick || edit.isPending} title={pick ? '' : 'Chọn một khuyến mại ở bảng'} onClick={() => pick && edit.mutate(pick)}>Sửa</button>}
-        {tab === 'km' && writable && <button type="button" className="btn btn-sm" disabled={!pick || copy.isPending} title={pick ? 'Thêm khuyến mại mới chép nội dung khuyến mại đang chọn (mã để trống)' : 'Chọn một khuyến mại ở bảng'} onClick={() => pick && copy.mutate(pick)}>Nhân bản</button>}
-        {tab === 'km' && <button type="button" className="btn btn-sm" disabled={!pick} title={pick ? 'Tối đa SL quà / SL hàng được giảm (tổng + từng cửa hàng), ngân sách — áp ngay, không duyệt lại, có nhật ký' : 'Chọn một khuyến mại ở bảng'}
-          onClick={() => pick && setLimitOf(pick.key)}>Hạn mức SL / ngân sách</button>}
-        {tab === 'km' && writable && <button type="button" className="btn btn-sm" disabled={!pick || pick.status === 'stopped' || pick.status === 'ended'} title={!pick ? 'Chọn một khuyến mại ở bảng' : pick.status === 'stopped' || pick.status === 'ended' ? 'Khuyến mại đã ngừng / đã hết' : ''} onClick={() => setStopOf(pick)}>Ngừng</button>}
-        <button type="button" className="btn btn-sm" title="Tính một giỏ hàng như máy bán — mọi chương trình đang chạy (cả có hạn mức), hoặc khuyến mại đang chọn; không ghi gì"
-          onClick={() => setTrial(tab === 'km' && pick ? [pick.key] : [])}>Thử tính{tab === 'km' && pick ? ` ${pick.key}` : ' (mọi chương trình)'}</button>
-        {tab === 'han-muc' && <span className="muted">Bấm một dòng để xem / sửa hạn mức.</span>}
-        {msg && <span className="muted">{msg}</span>}
-        {!canAdd && <span className="muted">Thêm / sửa cần quyền ghi cấu hình (khuyến mại) hoặc ghi danh mục (chương trình có hạn mức).</span>}
-      </div> : null;
-  const notes = (
+  const nhapAll = (drafts.data ?? []).filter((d) => hienTrenBh18(d.ruleContract, d.params, d0));
+  const demNhapKy = demNhap(nhapAll.filter((d) => nhapTheoLoc(d, a)));
+  const choDuyet = demNhap(nhapAll).pending;
+  const cuKy = locHanMucCu(cu.data ?? [], a);
+  const coCu = (cu.data?.length ?? 0) > 0 || st === 'han-muc-cu';
+  const laNhap = LOC_NHAP.includes(st);
+  const laDs = !laNhap && st !== 'han-muc-cu';
+  const rowsShown = locChuongTrinh(rows, { ...a, status: laDs ? st as Status | '' : '' });
+  /** Nút thao tác một chương trình (danh sách và chi tiết dùng chung). */
+  const nutChuongTrinh = (r: Row | null) => (
     <>
-      {!khaiBao && msg && <div className="muted">{msg}</div>}
-      {edit.error && <ErrorBox error={errorText(edit.error)} />}
-      {copy.error && <ErrorBox error={errorText(copy.error)} />}
+      {writable && <button type="button" className="btn btn-sm" disabled={!r || edit.isPending} title={r ? 'Mở form sửa — lưu thành bản nháp, duyệt rồi mới áp' : 'Chọn một khuyến mại ở bảng'} onClick={() => r && edit.mutate(r)}>Sửa</button>}
+      {writable && <button type="button" className="btn btn-sm" disabled={!r || copy.isPending} title={r ? 'Thêm khuyến mại mới chép nội dung khuyến mại đang chọn (mã để trống)' : 'Chọn một khuyến mại ở bảng'} onClick={() => r && copy.mutate(r)}>Nhân bản</button>}
+      <button type="button" className="btn btn-sm" disabled={!r} title={r ? 'Tối đa SL quà / SL hàng được giảm (tổng + từng cửa hàng), ngân sách — áp ngay, không duyệt lại, có nhật ký' : 'Chọn một khuyến mại ở bảng'}
+        onClick={() => r && setLimitOf(r.key)}>Hạn mức SL / ngân sách</button>
+      {writable && <button type="button" className="btn btn-sm" disabled={!r || r.status === 'stopped' || r.status === 'ended'} title={!r ? 'Chọn một khuyến mại ở bảng' : r.status === 'stopped' || r.status === 'ended' ? 'Khuyến mại đã ngừng / đã hết' : ''} onClick={() => r && setStopOf(r)}>Ngừng</button>}
+      <button type="button" className="btn btn-sm" title="Tính một giỏ hàng như máy bán — mọi chương trình đang chạy, hoặc khuyến mại đang chọn; không ghi gì"
+        onClick={() => setTrial(r ? [r.key] : [])}>Thử tính{r ? ` ${r.key}` : ' (mọi chương trình)'}</button>
     </>
+  );
+  const toolbar = (
+    <div className="catalog-toolbar canh-phai" style={{ border: '1px solid var(--line-soft, #e3e8ee)', borderRadius: 6 }}>
+      {writable && <button type="button" className="btn btn-sm btn-primary" title="Thêm chương trình khuyến mại (loại chọn trong form, như plugin cũ); hạn mức số lượng / ngân sách / lượt khai ngay trong form" onClick={() => void addNew()}>+ Thêm</button>}
+      {laDs && <button type="button" className="btn btn-sm" disabled={!pick} title={pick ? 'Xem đủ khai báo (hoặc bấm đúp dòng)' : 'Chọn một khuyến mại ở bảng'} onClick={() => pick && setXem(pick.key)}>Xem</button>}
+      {laDs && nutChuongTrinh(pick)}
+      {st === 'han-muc-cu' && <span className="muted">Chương trình có hạn mức cửa hàng (loại cũ): bấm một dòng để xem / sửa hạn mức / ngừng. Không tạo mới loại này — hạn mức nay khai ngay trong chương trình.</span>}
+      {msg && <span className="muted">{msg}</span>}
+      {!writable && <span className="muted">Thêm / sửa cần quyền ghi cấu hình (khuyến mại).</span>}
+    </div>
+  );
+  const sideCtkm = (
+    <SideStats title="Chương trình" items={[
+      ...THU_TU_TRANG_THAI.map((k) => ({
+        key: k, label: STATUS_LABEL[k].label, value: dem[k], active: st === k,
+        tone: (k === 'running' ? 'ok' : k === 'upcoming' ? 'info' : k === 'stopped' ? 'warn' : undefined) as 'ok' | 'info' | 'warn' | undefined,
+        hint: `Số chương trình ${STATUS_LABEL[k].label.toLowerCase()} theo kỳ / chi nhánh đang lọc — bấm để chỉ xem nhóm này, bấm lại để bỏ lọc`,
+        onClick: () => setSt(st === k ? '' : k),
+      })),
+      ...(['draft', 'pending', 'rejected'] as const).map((k) => ({
+        key: k, label: k === 'rejected' ? 'Bị từ chối' : DRAFT_STATUS_LABEL[k].label, value: demNhapKy[k], active: st === k,
+        tone: (k === 'pending' ? 'warn' : k === 'rejected' ? 'bad' : undefined) as 'warn' | 'bad' | undefined,
+        hint: `Bản ${DRAFT_STATUS_LABEL[k].label.toLowerCase()} chưa phát hành (máy bán chưa áp) theo kỳ / chi nhánh — bấm để xem, gửi duyệt / duyệt / từ chối`,
+        onClick: () => setSt(st === k ? '' : k),
+      })),
+      ...(coCu ? [{
+        key: 'han-muc-cu', label: 'Có hạn mức cửa hàng (cũ)', value: cuKy.length, active: st === 'han-muc-cu',
+        hint: 'Chương trình tặng hàng / giảm giá có hạn mức từng cửa hàng khai ở màn cũ (BH12) — xem, sửa hạn mức, ngừng; không tạo mới', onClick: () => setSt(st === 'han-muc-cu' ? '' : 'han-muc-cu'),
+      }] : []),
+    ]} />
   );
   return (
     <div>
-      <PageHeader title="Chương trình khuyến mại" code="BH18" subtitle="Mọi ưu đãi bán hàng ở một chỗ — máy bán và phiếu bán áp tự động, Core tính chung. Khuyến mại theo 8 loại như plugin cũ và chương trình tặng hàng / giảm giá có hạn mức từng cửa hàng." />
+      <PageHeader title="Chương trình khuyến mại" code="BH18" subtitle="Mọi ưu đãi bán hàng ở một chỗ — máy bán và phiếu bán áp tự động, Core tính chung. Tổng quan để kiểm soát, CTKM để khai báo / duyệt, Báo cáo để xem số." />
       <div className="tabs" role="tablist" style={{ margin: '8px 0' }}>
-        {xem.map((t) => <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className={`tab ${tab === t.key ? 'active' : ''}`} title={t.title} onClick={() => setTab(t.key)}>{t.label}</button>)}
+        {xem.map((t) => (
+          <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className={`tab ${tab === t.key ? 'active' : ''}`} title={t.title}
+            onClick={() => { setXem(null); setViTri({ the: t.key, baoCao: t.key === 'bao-cao' ? viTri.baoCao ?? bcXem[0]?.key ?? null : null, loc: t.key === 'ctkm' ? st : '' }); }}>
+            {t.key === 'ctkm' ? nhanTheCtkm(choDuyet) : t.label}
+          </button>
+        ))}
       </div>
-      {!xem.length && <div className="muted">Cần quyền đọc khuyến mại hoặc quyền báo cáo máy bán.</div>}
-      {(tab === 'km' || tab === 'nhap') ? (
-        // NT-BH-097 G5: khung hai cột như các thẻ báo cáo — cột trái: Kỳ (hiệu lực chạm kỳ), chi nhánh, Tìm kiếm + số tổng theo trạng thái; phải: nút + bảng
-        <RangeLayout r={loc} id="pos-bh18-chuong-trinh" ghim side={tab === 'km' ? (
-          <SideStats title="Chương trình" items={THU_TU_TRANG_THAI.map((k) => ({
-            key: k, label: STATUS_LABEL[k].label, value: dem[k], active: st === k,
-            tone: k === 'running' ? 'ok' : k === 'upcoming' ? 'info' : k === 'stopped' ? 'warn' : undefined,
-            hint: `Số chương trình ${STATUS_LABEL[k].label.toLowerCase()} theo kỳ / chi nhánh đang lọc — bấm để chỉ xem nhóm này, bấm lại để bỏ lọc`,
-            onClick: () => setSt(st === k ? '' : k),
-          }))} />
-        ) : undefined}>
+      {!xem.length && <div className="muted">Cần quyền đọc khuyến mại, quyền báo cáo máy bán hoặc quyền xem kiểm soát khuyến mại.</div>}
+      {tab === 'ctkm' && xemKey && (
+        <ChiTietCtkm policyKey={xemKey} form={xemForm.data ?? null} loading={!xemRow ? false : xemForm.isLoading} error={xemRow ? xemForm.error : new Error(`Không thấy chương trình ${xemKey} ở danh sách`)}
+          versions={xemRow?.versions ?? []} from={xemRow?.from ?? ''} today={d0} onBack={() => setXem(null)} actions={<>{nutChuongTrinh(xemRow)}{msg && <span className="muted">{msg}</span>}</>} />
+      )}
+      {tab === 'ctkm' && !xemKey && (
+        // NT-BH-097 G5 / NT-BH-099 B3: khung hai cột — cột trái Kỳ (hiệu lực chạm kỳ), chi nhánh, Tìm kiếm + số tổng theo trạng thái (cả nháp); phải: nút + bảng
+        <RangeLayout r={loc} id="pos-bh18-chuong-trinh" ghim side={sideCtkm}>
           {toolbar}
-          {notes}
-          {tab === 'km' && (
-            <DataGrid rows={rowsShown} columns={budgetOn ? [...cols, budgetCol] : cols} rowKey={(r) => r.key} storageKey="pos.khuyen-mai" onRowClick={setPick} onRowDoubleClick={(r) => writable && edit.mutate(r)}
-              rowClassName={(r) => (r.key === pick?.key ? 'selected' : '')} emptyText={rows.length ? 'Không có khuyến mại theo bộ lọc — đổi kỳ / chi nhánh rồi bấm Tìm kiếm' : 'Chưa có khuyến mại — bấm Thêm'} exportName="khuyen-mai" exportTitle="Khuyến mại" />
+          {edit.error && <ErrorBox error={errorText(edit.error)} />}
+          {copy.error && <ErrorBox error={errorText(copy.error)} />}
+          {laDs && (
+            <DataGrid rows={rowsShown} columns={budgetOn ? [...cols, budgetCol] : cols} rowKey={(r) => r.key} storageKey="pos.khuyen-mai" onRowClick={setPick} onRowDoubleClick={(r) => setXem(r.key)}
+              rowClassName={(r) => (r.key === pick?.key ? 'selected' : '')} emptyText={rows.length ? 'Không có khuyến mại theo bộ lọc — đổi kỳ / chi nhánh / trạng thái rồi bấm Tìm kiếm' : 'Chưa có khuyến mại — bấm Thêm'} exportName="khuyen-mai" exportTitle="Khuyến mại" />
           )}
-          {tab === 'nhap' && <DraftsTab today={d0} loc={a} onMsg={setMsg} onEdit={(d) => {
+          {laNhap && <DraftsTab key={st} today={d0} loc={a} fixedStatus={st as DraftStatus} onMsg={setMsg} onEdit={(d) => {
             const old = oldFromParams(d.ruleContract, d.params, { key: d.key, reason: d.reason, branchCodes: d.branchCodes, quota: d.quota, today: d0, effectiveFrom: d.effectiveFrom });
             // NT-BH-096 (M3): chỉ PolicyForm; nháp không chuyển được đã ẩn khỏi thẻ — không mở form nào
             if (old) setOldForm({ f: old, editing: d.publishedVersion !== null, draftId: d.id });
             else setMsg(`Nháp ${d.key} không thuộc 8 loại của form — không mở được ở màn`);
           }} />}
+          {st === 'han-muc-cu' && <HanMucList onOpen={(p) => setQuotaForm({ program: p, mode: p.mode })} />}
         </RangeLayout>
-      ) : (
-        <>
-          {toolbar}
-          {notes}
-        </>
       )}
-      {tab === 'kiem-soat' && <KiemSoatTab today={d0} />}
-      {tab === 'bao-cao-km' && <PromoReportTab today={d0} />}
-      {tab === 'han-muc' && <HanMucCtkmList onOpen={setLimitOf} />}
-      {tab === 'han-muc' && <HanMucList onOpen={(p) => setQuotaForm({ program: p, mode: p.mode })} />}
-      {tab === 'bao-cao' && <HanMucReport today={d0} />}
-      {tab === 'chi-phi-km' && <ChiPhiKmPage embedded />}
-      {tab === 'quyet-toan-qua' && <QuyetToanQuaPage embedded />}
+      {tab === 'tong-quan' && <KiemSoatTab today={d0} />}
+      {tab === 'bao-cao' && viTri.baoCao && (
+        <BaoCaoTab today={d0} baoCao={viTri.baoCao} list={bcXem} onChon={(b: BaoCaoBh18) => setViTri({ the: 'bao-cao', baoCao: b, loc: '' })} onOpenLimit={setLimitOf} />
+      )}
 
-      {chooseKind && (
-        <Modal title="Thêm chương trình có hạn mức — chọn loại" onClose={() => setChooseKind(false)}>
-          <div style={{ display: 'grid', gap: 6, gridColumn: '1 / -1' }}>
-            {(Object.keys(QUOTA_KINDS) as (keyof typeof QUOTA_KINDS)[]).map((m) => (
-              <button key={m} type="button" className="btn" style={{ textAlign: 'left' }} disabled={!quotaWritable} title={quotaWritable ? '' : 'Cần quyền ghi danh mục (catalog:write)'}
-                onClick={() => { setChooseKind(false); setTab('han-muc'); setQuotaForm({ program: null, mode: m }); }}>
-                <b>{QUOTA_KINDS[m].label}</b><br /><span className="muted">{QUOTA_KINDS[m].hint}</span>
-              </button>
-            ))}
-          </div>
-        </Modal>
-      )}
       {quotaForm && (
         <HanMucForm key={quotaForm.program?.id ?? `new-${quotaForm.mode}`} program={quotaForm.program} mode={quotaForm.mode} today={d0} writable={quotaWritable}
           onClose={() => setQuotaForm(null)} onDone={(code) => { setQuotaForm(null); setMsg(`Đã lưu chương trình ${code}.`); void refresh(); }} />

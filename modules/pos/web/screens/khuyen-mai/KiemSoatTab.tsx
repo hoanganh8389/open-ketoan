@@ -1,5 +1,5 @@
 /**
- * BH18 thẻ Kiểm soát (phiếu NT-BH-085) — chỉ xem: tổng quan chương trình khuyến mại, hạn mức lượt sắp hết (≥ 80 %) / đã hết, chương trình sắp hết
+ * BH18 thẻ Tổng quan (NT-BH-099, trước là thẻ Kiểm soát — phiếu NT-BH-085) — chỉ xem: tổng quan chương trình khuyến mại, hạn mức lượt sắp hết (≥ 80 %) / đã hết, chương trình sắp hết
  * hạn (cài đặt số ngày, mặc định 3), đơn máy bán lệch phạm vi chương trình, chiết khấu nhập tay, tặng ít hơn mức chương trình. Bấm ô số → bảng
  * tương ứng; bấm dòng có đơn → chi tiết đơn. Kỳ mặc định tháng này.
  * NT-BH-087 C12: bảng Quà tay (giá bán; giá vốn chỉ khi có quyền xem giá vốn pos:report), người giảm + lý do ở Chiết khấu tay, lý do hạ quà ở
@@ -15,7 +15,7 @@ import { useEffect, useState } from 'react';
 import { DataGrid, ErrorBox, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
 import { M, RangeLayout, SideStats, ngay, time, useRange, vnd } from '../../lib';
 // [2026-12-07 11:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G4: bỏ 18 ô thẻ — cột trái 4 số theo kỳ + ô chọn Mục kiểm soát, bên phải khối số liệu của mục + bảng (đóng góp)
-import { MUC_MAC_DINH, mucDangChon, mucKiemSoat, nhanMuc, soTheoKy, type MucKiemSoat, type View } from './kiem-soat-muc';
+import { MUC_MAC_DINH, mucDangChon, mucKiemSoat, soTheoKy, type MucKiemSoat, type View } from './kiem-soat-muc';
 import { NhanVienQuaTay } from './NhanVienQuaTay';
 import { CanhBaoChiTiet, LocTrangThai, XuLyNhieu, alertCols, matchFilter, type StatusFilter, type WithAlert } from './CanhBaoXuLy';
 
@@ -239,6 +239,27 @@ function ExpiryDays({ value }: { value: number }) {
 /** Màu chữ theo cảnh báo (ô chọn, khối số liệu) — như viền ô thẻ cũ. */
 const TONE_INK: Record<string, string | undefined> = { bad: '#d93036', warn: '#d9790f', info: '#2b6cb0', ok: undefined };
 
+// [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-099 B2: thẻ Tổng quan (thay Kiểm soát) — bỏ ô chọn ở cột trái, số cảnh báo thành khối ô bấm được ở bên phải (đỏ / cam theo mức), bấm ra bảng ngay dưới (đóng góp)
+/** Khối số cảnh báo (NT-BH-099 B2): mỗi mục một ô bấm được — tên + số, màu theo mức; ô đang chọn viền đậm. */
+function KhoiSoCanhBao({ list, chon, onChon }: { list: readonly MucKiemSoat[]; chon: string; onChon: (key: string) => void }) {
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: 6, marginBottom: 8 }}>
+      {list.map((m) => {
+        const on = m.key === chon;
+        return (
+          <button key={m.key} type="button" title={`${m.hint}${m.view === null ? '. Mục này chỉ có số, không có bảng chi tiết ở đây.' : ' — bấm để xem bảng'}`} onClick={() => onChon(m.key)}
+            className="card" style={{ textAlign: 'left', padding: '6px 10px', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 2,
+              border: on ? '2px solid var(--brand-500, #2f7d5b)' : '1px solid var(--line-soft, #e3e8ee)', borderLeft: `4px solid ${TONE_BORDER[m.tone]}`, background: on ? 'var(--brand-50, #eef7f2)' : undefined }}>
+            <small className="muted" style={{ lineHeight: 1.2 }}>{m.label}</small>
+            <b style={{ fontSize: 18, fontVariantNumeric: 'tabular-nums', color: TONE_INK[m.tone] }}>{vnd(m.count)}</b>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+const TONE_BORDER: Record<string, string> = { bad: '#e5484d', warn: '#f0901d', info: '#3b82c4', ok: 'var(--line-soft, #e3e8ee)' };
+
 /** Khối số liệu của mục đang chọn (NT-BH-097 G4): tên, số chính, số phụ (sắp hết / đã hết, tiền), nghĩa + cách tính. */
 function KhoiMuc({ muc }: { muc: MucKiemSoat }) {
   const border = { bad: '#e5484d', warn: '#f0901d', info: '#3b82c4', ok: 'var(--brand-500, #2f7d5b)' }[muc.tone];
@@ -309,15 +330,7 @@ export function KiemSoatTab({ today }: { today: string }) {
   const pickAll = () => setPicked(new Set(viewRows.filter((r) => r.alert?.canHandle && (r.alert.status === 'new' || r.alert.status === 'seen')).map((r) => r.alert!.id)));
   return (
     <RangeLayout r={r} id="pos-kiem-soat-km" ghim side={d && s ? (
-      <>
-        <SideStats title="Theo kỳ đang xem" items={soTheoKy(s)} />
-        <label style={{ display: 'flex', flexDirection: 'column', gap: 2, marginTop: 4 }} title="Chọn mục để xem số liệu và bảng chi tiết bên phải. Số trong ngoặc = số của mục trong kỳ">
-          <b style={{ fontSize: 12, color: 'var(--ink-700)' }}>Mục kiểm soát</b>
-          <select className="select input" style={{ width: '100%', height: 28, fontSize: 12, color: muc ? TONE_INK[muc.tone] : undefined }} value={muc?.key ?? ''} onChange={(e) => chonMuc(e.target.value)}>
-            {list.map((m) => <option key={m.key} value={m.key} style={{ color: TONE_INK[m.tone] }}>{nhanMuc(m)}</option>)}
-          </select>
-        </label>
-      </>
+      <SideStats title="Theo kỳ đang xem" items={soTheoKy(s)} />
     ) : undefined} more={(d?.groups?.length ?? 0) > 0 && (
       <label className="rp-field" title="Chọn chi nhánh = chọn mọi cửa hàng của chi nhánh (cơ cấu tổ chức DM16) rồi bấm Tìm kiếm">
         <span>Chi nhánh</span>
@@ -333,7 +346,9 @@ export function KiemSoatTab({ today }: { today: string }) {
     )}>
       {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : d && s && (
         <>
-          {muc && <KhoiMuc muc={muc} />}
+          {/* NT-BH-099 B2: khối số cảnh báo — bấm một số → bảng tương ứng ngay dưới */}
+          <KhoiSoCanhBao list={list} chon={muc?.key ?? ''} onChon={chonMuc} />
+          {muc?.parts?.length ? <KhoiMuc muc={muc} /> : null}
           <div className="row" style={{ justifyContent: 'space-between', margin: '8px 0', gap: 8, flexWrap: 'wrap' }}>
             <b>{view ? VIEW_LABEL[view] : ''}</b>
             <span className="row" style={{ gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>

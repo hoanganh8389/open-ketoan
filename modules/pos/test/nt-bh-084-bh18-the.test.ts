@@ -1,42 +1,37 @@
 // [2026-12-03 09:05 PM Võ Hoàng] NGHIEM-THU — NT-BH-084: thẻ BH18 theo quyền, thứ tự khai báo trước báo cáo sau, thẻ mở từ địa chỉ (đóng góp)
+// [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-099 B1: 8 thẻ thu còn 3 — giữ nghĩa quyền C5 (BH24 / BH25 chỉ với pos:report) và đường cũ C4 / C6 theo chỗ mới (đóng góp)
 import { describe, expect, it } from 'vitest';
-import { QUYEN_BAO_CAO, QUYEN_KIEM_SOAT, QUYEN_KM, THE_BH18, diaChiThe, theDuocXem, theTuDiaChi } from '../web/screens/khuyen-mai/the-bh18.js';
+import { QUYEN_BAO_CAO, QUYEN_KIEM_SOAT, QUYEN_KM, baoCaoDuocXem, diaChiViTri, theDuocXem, viTriTuDiaChi } from '../web/screens/khuyen-mai/the-bh18.js';
 
 const co = (...q: string[]) => (p: string) => q.includes(p);
 
-describe('NT-BH-084 — BH18 các thẻ', () => {
-  it('C2: khai báo trước, báo cáo sau; BH24 / BH25 ở cuối', () => {
-    // [2026-12-04 10:55 AM Võ Hoàng] NGHIEM-THU — NT-BH-085 K1: thẻ Kiểm soát sau 3 thẻ khai báo, trước báo cáo (đóng góp)
-    expect(THE_BH18.map((t) => t.key)).toEqual(['km', 'han-muc', 'nhap', 'kiem-soat', 'bao-cao-km', 'bao-cao', 'chi-phi-km', 'quyet-toan-qua']);
-    const kb = THE_BH18.map((t) => t.khaiBao);
-    expect(kb.lastIndexOf(true)).toBeLessThan(kb.indexOf(false));
-  });
-
-  it('C5: thẻ theo quyền — đủ hai quyền thấy 7 thẻ, chỉ báo cáo thấy 2, chỉ khuyến mại thấy 5, không quyền thì không thẻ', () => {
-    expect(theDuocXem(co(QUYEN_KM, QUYEN_BAO_CAO))).toHaveLength(7);
-    expect(theDuocXem(co(QUYEN_KM, QUYEN_BAO_CAO, QUYEN_KIEM_SOAT))).toHaveLength(8);
-    expect(theDuocXem(co(QUYEN_KIEM_SOAT)).map((t) => t.key)).toEqual(['kiem-soat']);
-    expect(theDuocXem(co(QUYEN_BAO_CAO)).map((t) => t.key)).toEqual(['chi-phi-km', 'quyet-toan-qua']);
-    expect(theDuocXem(co(QUYEN_KM)).map((t) => t.key)).not.toContain('chi-phi-km');
+describe('NT-BH-084 (theo NT-BH-099) — BH18 thẻ theo quyền, mở từ địa chỉ', () => {
+  it('C5: quyền không đổi — chỉ báo cáo máy bán thấy Chi phí KM + Quyết toán quà; chỉ khuyến mại không thấy hai báo cáo đó; không quyền không thẻ', () => {
+    expect(theDuocXem(co(QUYEN_BAO_CAO)).map((t) => t.key)).toEqual(['bao-cao']);
+    expect(baoCaoDuocXem(co(QUYEN_BAO_CAO)).map((b) => b.key)).toEqual(['chi-phi-km', 'quyet-toan-qua']);
+    expect(baoCaoDuocXem(co(QUYEN_KM)).map((b) => b.key)).not.toContain('chi-phi-km');
+    expect(theDuocXem(co(QUYEN_KIEM_SOAT)).map((t) => t.key)).toEqual(['tong-quan']);
     expect(theDuocXem(co())).toEqual([]);
   });
 
-  it('C4: đường cũ BH24 / BH25 mở đúng thẻ; ?the= mở thẻ; thẻ không được xem → thẻ đầu được xem', () => {
-    const tat = theDuocXem(co(QUYEN_KM, QUYEN_BAO_CAO));
-    expect(theTuDiaChi('/app/pos/chi-phi-km', '', tat)).toBe('chi-phi-km');
-    expect(theTuDiaChi('/app/pos/quyet-toan-qua/', '?x=1', tat)).toBe('quyet-toan-qua');
-    expect(theTuDiaChi('/app/pos/khuyen-mai', '?the=nhap', tat)).toBe('nhap');
-    expect(theTuDiaChi('/app/pos/khuyen-mai', '?the=la', tat)).toBe('km');
-    expect(theTuDiaChi('/app/pos/khuyen-mai', '?the=chi-phi-km', theDuocXem(co(QUYEN_KM)))).toBe('km');
-    expect(theTuDiaChi('/app/pos/khuyen-mai', '', theDuocXem(co(QUYEN_BAO_CAO)))).toBe('chi-phi-km');
-    expect(theTuDiaChi('/app/pos/khuyen-mai', '', [])).toBeNull();
+  it('C4: đường cũ BH24 / BH25 mở Báo cáo tương ứng; ?the= cũ mở chỗ mới; không được xem → thẻ đầu được xem', () => {
+    const tat = co(QUYEN_KM, QUYEN_BAO_CAO);
+    expect(viTriTuDiaChi('/app/pos/chi-phi-km', '', tat)).toEqual({ the: 'bao-cao', baoCao: 'chi-phi-km', loc: '' });
+    expect(viTriTuDiaChi('/app/pos/quyet-toan-qua/', '?x=1', tat)).toEqual({ the: 'bao-cao', baoCao: 'quyet-toan-qua', loc: '' });
+    expect(viTriTuDiaChi('/app/pos/khuyen-mai', '?the=nhap', tat)).toEqual({ the: 'ctkm', baoCao: null, loc: 'pending' });
+    expect(viTriTuDiaChi('/app/pos/khuyen-mai', '?the=la', tat)?.the).toBe('ctkm');
+    // chỉ quyền khuyến mại: ?the=chi-phi-km → Báo cáo, báo cáo đầu được xem
+    expect(viTriTuDiaChi('/app/pos/khuyen-mai', '?the=chi-phi-km', co(QUYEN_KM))).toEqual({ the: 'bao-cao', baoCao: 'theo-ct', loc: '' });
+    expect(viTriTuDiaChi('/app/pos/khuyen-mai', '', co(QUYEN_BAO_CAO))).toEqual({ the: 'bao-cao', baoCao: 'chi-phi-km', loc: '' });
+    expect(viTriTuDiaChi('/app/pos/khuyen-mai', '', co())).toBeNull();
   });
 
-  it('C6: địa chỉ thẻ — BH24 / BH25 giữ đường cũ, thẻ khác ?the=, thẻ đầu không ghi; giữ tham số khác', () => {
-    expect(diaChiThe('km')).toBe('/app/pos/khuyen-mai');
-    expect(diaChiThe('nhap', '?the=km')).toBe('/app/pos/khuyen-mai?the=nhap');
-    expect(diaChiThe('chi-phi-km', '?the=nhap&ct=TGS_01')).toBe('/app/pos/chi-phi-km?ct=TGS_01');
-    expect(diaChiThe('quyet-toan-qua')).toBe('/app/pos/quyet-toan-qua');
-    expect(diaChiThe('kiem-soat')).toBe('/app/pos/khuyen-mai?the=kiem-soat');
+  it('C6: địa chỉ — Chi phí KM / Quyết toán quà giữ đường BH24 / BH25; chỗ khác ?the= (+ ?bao-cao= / ?trang-thai=); giữ tham số khác', () => {
+    expect(diaChiViTri({ the: 'ctkm', baoCao: null, loc: '' })).toBe('/app/pos/khuyen-mai?the=ctkm');
+    expect(diaChiViTri({ the: 'ctkm', baoCao: null, loc: 'pending' }, '?the=tong-quan')).toBe('/app/pos/khuyen-mai?the=ctkm&trang-thai=pending');
+    expect(diaChiViTri({ the: 'bao-cao', baoCao: 'chi-phi-km', loc: '' }, '?the=ctkm&ct=TGS_01')).toBe('/app/pos/chi-phi-km?ct=TGS_01');
+    expect(diaChiViTri({ the: 'bao-cao', baoCao: 'quyet-toan-qua', loc: '' })).toBe('/app/pos/quyet-toan-qua');
+    expect(diaChiViTri({ the: 'bao-cao', baoCao: 'han-muc', loc: '' })).toBe('/app/pos/khuyen-mai?the=bao-cao&bao-cao=han-muc');
+    expect(diaChiViTri({ the: 'tong-quan', baoCao: null, loc: '' })).toBe('/app/pos/khuyen-mai?the=tong-quan');
   });
 });
