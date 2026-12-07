@@ -51,9 +51,9 @@ const GROUPS: [string, string, PDoc['kind'][]][] = [
 ];
 // [2026-11-15 Nguyễn Văn Thủy] cột mặc định theo loại phiếu — chỉ cột có nghĩa với loại đó; cột khác bật ở nút "Cột" (đóng góp)
 const COT_MAC_DINH: Record<string, string[]> = {
-  all: ['docDate', 'docNo', 'status', 'ledgerState', 'kind', 'partnerFull', 'contract', 'branch', 'total', 'checks'],
-  order: ['docDate', 'docNo', 'status', 'receiptState', 'progress', 'invoiceState', 'invPlan', 'partnerFull', 'contract', 'branch', 'workBranch', 'kho', 'total', 'checks'],
-  receipt: ['docDate', 'docNo', 'status', 'ledgerState', 'kind', 'partnerFull', 'contract', 'branch', 'ref', 'invPlan', 'invoice', 'beforeTax', 'tax', 'total', 'due', 'debtLeft', 'checks'],
+  all: ['docDate', 'docNo', 'status', 'ledgerState', 'kind', 'partnerFull', 'contract', 'branch', 'nhan', 'total', 'checks'],
+  order: ['docDate', 'docNo', 'status', 'receiptState', 'progress', 'invoiceState', 'invPlan', 'partnerFull', 'contract', 'branch', 'nhan', 'workBranch', 'kho', 'total', 'checks'],
+  receipt: ['docDate', 'docNo', 'status', 'ledgerState', 'kind', 'partnerFull', 'contract', 'branch', 'nhan', 'ref', 'invPlan', 'invoice', 'beforeTax', 'tax', 'total', 'due', 'debtLeft', 'checks'],
   return: ['docDate', 'docNo', 'status', 'ledgerState', 'kind', 'partnerFull', 'contract', 'branch', 'ref', 'total', 'checks'],
   cost: ['docDate', 'docNo', 'status', 'ledgerState', 'costItem', 'partnerFull', 'contract', 'branch', 'ref', 'beforeTax', 'tax', 'total', 'due', 'debtLeft'],
   rebate: ['docDate', 'docNo', 'status', 'ledgerState', 'partnerFull', 'contract', 'branch', 'ref', 'total'],
@@ -219,6 +219,8 @@ export function ChungTuPage({ embedPartner, embedGroup, command, report, formsOn
     if (HD_PHIEU[hd as HdPhieu]) return hdPhieu(d)?.state === hd;
     const x = invOf.get(d.id); return Boolean(x) && (hd === 'chua_du' ? x!.state === 'chua_co' || x!.state === 'mot_phan' : x!.state === hd);
   };
+  /** Chi nhánh nhận của chứng từ: đơn đặt = chi nhánh nhận ở đầu đơn (đơn cũ nhiều nơi: cả các chi nhánh dòng); còn lại = chi nhánh của phiếu. */
+  const nhanCua = (d: PDoc) => (d.kind === 'order' ? [...new Set([d.deliveryBranch || d.branchCode, ...d.lines.map((l) => l.branchCode ?? '')].filter(Boolean))] : [d.branchCode]);
   const rows = useMemo(() => {
     if (!data) return [];
     const kinds = GROUPS.find((g) => g[0] === group)?.[2] ?? [];
@@ -228,7 +230,7 @@ export function ChungTuPage({ embedPartner, embedGroup, command, report, formsOn
       && (!outside || (outside === 'lech' ? lechDon(d).length > 0 : nhapNgoaiDon(d) && (outside !== 'cho' || (d.status === 'approved' && !d.outsideOrder?.reviewedBy))))
       && (!onlyErr || ((d.status === 'draft' || d.status === 'pending_approval') && (d.checks ?? []).some((c) => c.level === 'error')))
       && (!from || d.docDate >= from) && (!to || d.docDate <= to)
-      && matchKho(khoFilter, d.branchCode, khoOf(d.branchCode, d.kind === 'order' ? d.deliveryWarehouse : d.warehouseCode))
+      && (matchKho(khoFilter, d.branchCode, khoOf(d.branchCode, d.kind === 'order' ? d.deliveryWarehouse : d.warehouseCode)) || (!whCodes && nhanCua(d).some((b) => b !== d.branchCode && matchKho(khoFilter, b, khoOf(b, d.deliveryWarehouse)))))
       && (!s || [d.docNo, d.note, ...invoicesOf(d).map(invoiceKey), d.partnerCode, names.partnerName(d.partnerCode), names.partner(d.partnerCode)?.taxCode, names.partner(d.partnerCode)?.phone, names.partner(d.partnerCode)?.address].some((x) => x?.toLowerCase().includes(s))));
   }, [data, group, status, onlyErr, outside, partner, from, to, search, names, khoOf, branchCodes, whCodes, hd, km, invOf]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -307,6 +309,8 @@ export function ChungTuPage({ embedPartner, embedGroup, command, report, formsOn
     { key: 'partnerPhone', header: 'SĐT NCC', type: 'code', width: 110, value: (r) => names.partner(r.partnerCode)?.phone ?? '' },
     { key: 'partnerAddress', header: 'Địa chỉ NCC', width: 260, value: (r) => names.partner(r.partnerCode)?.address ?? '', render: (r) => <span title={names.partner(r.partnerCode)?.address ?? ''}>{names.partner(r.partnerCode)?.address}</span> },
     { key: 'branch', header: 'Chi nhánh lập chứng từ', width: 170, title: 'Mã · tên chi nhánh (có chi nhánh trùng tên, vd chi nhánh mẫu CN-PT và chi nhánh thật 08000 cùng tên CN Phú Thọ)', value: (r) => `${r.branchCode} · ${names.branchName(r.branchCode)}` },
+    // [2026-12-07 Nguyễn Văn Thủy] MH-NHAN — cột Chi nhánh nhận: đơn đặt = chi nhánh nhận ở đầu đơn (mặc định chi nhánh lập); phiếu hàng = chi nhánh nhập kho (đóng góp)
+    { key: 'nhan', header: 'Chi nhánh nhận', width: 170, title: 'Chi nhánh nhận hàng — đơn đặt: chi nhánh lập hoặc chi nhánh con cháu chọn ở đơn; phiếu nhập: chi nhánh nhập kho', value: (r) => nhanCua(r).map((b) => `${b} · ${names.branchName(b)}`).join('; ') },
     // [2026-11-21 Nguyễn Văn Thủy] nơi lập = chi nhánh đang làm việc của người lập (lập hộ chi nhánh khác thì khác cột Chi nhánh) (đóng góp)
     { key: 'workBranch', header: 'Chi nhánh đang làm việc', width: 150, title: 'Chi nhánh đang làm việc của người lập phiếu (chọn ở nút chi nhánh trên cùng). Phiếu cũ: bằng chi nhánh của phiếu', value: (r) => { const w = r.workBranchCode ?? r.branchCode; return `${w} · ${names.branchName(w)}`; },
       render: (r) => { const w = r.workBranchCode ?? r.branchCode; return <span className={w === r.branchCode ? 'muted' : ''} title={names.branchName(w)}>{w} · {names.branchName(w)}</span>; } },

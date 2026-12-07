@@ -45,6 +45,18 @@ async function khoTrongNhanh(trx: Db, tenantId: string, goc: string[], whCode: s
   throw Errors.validation(`Phân kho ${whCode} (thuộc chi nhánh ${w.bcode}) không nằm trong chi nhánh nhận ${[...goc1].join(', ')} hay chi nhánh con của nó`);
 }
 
+/** `code` là chi nhánh con cháu (nhiều cấp) của `goc` theo cây DM16. */
+async function laNhanhCon(trx: Db, tenantId: string, goc: string, code: string): Promise<boolean> {
+  const bs = (await sql<{ id: string; code: string; unit_parent_id: string | null }>`SELECT id, code, unit_parent_id FROM branches WHERE tenant_id = ${tenantId}`.execute(trx)).rows;
+  const byId = new Map(bs.map((b) => [String(b.id), b]));
+  const seen = new Set<string>();
+  for (let cur = bs.find((b) => b.code === code); cur && !seen.has(String(cur.id)); cur = cur.unit_parent_id ? byId.get(String(cur.unit_parent_id)) : undefined) {
+    seen.add(String(cur.id));
+    if (cur.code === goc) return true;
+  }
+  return false;
+}
+
 /** Kho thuộc một chi nhánh CON CHÁU của `branchCode` (không phải chính nó) → mã chi nhánh chủ kho; còn lại undefined. */
 async function nhanhConCuaKho(trx: Db, tenantId: string, branchCode: string, whCode: string): Promise<string | undefined> {
   const w = await trx.selectFrom('warehouses as w').innerJoin('branches as b', 'b.id', 'w.branch_id').select(['b.id as bid', 'b.code as bcode'])
@@ -268,15 +280,22 @@ export const purchaseService = {
       doc.workBranchCode = cur?.workBranchCode ?? doc.workBranchCode ?? currentRequest()?.workBranch ?? doc.branchCode;
       const isOrder = doc.kind === 'order';
       // Đơn đặt: "Giao tại kho" có thể là kho của chi nhánh con → deliveryBranch = chi nhánh đó (phiếu nhập lập ở chi nhánh con).
+      // [2026-12-07 Nguyễn Văn Thủy] MH-NHAN — đơn đặt chỉ MỘT chi nhánh nhận (chi nhánh lập hoặc con cháu, đệ quy); mọi dòng về chi nhánh đó, không phân kho
+      // từng dòng, không báo lỗi phân kho — kho giao = kho đã chọn nếu nằm trong nhánh, không thì kho mặc định của chi nhánh nhận (đóng góp)
+      if (isOrder) {
+        const nhan = doc.receiveBranches?.[0] || doc.deliveryBranch || doc.branchCode;
+        if (nhan !== doc.branchCode && !(await laNhanhCon(trx, auth.tenantId, doc.branchCode, nhan))) throw Errors.validation(`Chi nhánh nhận ${nhan} không phải ${doc.branchCode} hay chi nhánh con của nó`);
+        doc.receiveBranches = nhan !== doc.branchCode ? [nhan] : undefined;
+        doc.deliveryBranch = nhan;
+        delete doc.deliveryWarehouses;
+        const kho = doc.deliveryWarehouse ? await khoTrongNhanh(trx, auth.tenantId, [nhan], doc.deliveryWarehouse).catch(() => undefined) : undefined;
+        doc.deliveryWarehouse = kho || (await resolveWarehouse(trx, auth.tenantId, nhan, undefined).catch(() => undefined)) || undefined;
+        for (const l of doc.lines) { delete l.branchCode; delete l.warehouseCode; }
+      }
       if (!isOrder || doc.deliveryBranch === doc.branchCode) delete doc.deliveryBranch;
-      const nhanCuaDon = [doc.deliveryBranch ?? doc.branchCode, doc.branchCode, ...(doc.receiveBranches ?? []), ...doc.lines.map((l) => l.branchCode ?? '')];
-      if (isOrder && doc.deliveryWarehouse) doc.deliveryWarehouse = await khoTrongNhanh(trx, auth.tenantId, nhanCuaDon, doc.deliveryWarehouse);
-      const nhanMacDinh = doc.deliveryBranch ?? doc.branchCode;
       for (const l of doc.lines) {
         if (!isOrder) delete l.branchCode;
-        else if (l.branchCode === nhanMacDinh) delete l.branchCode;
-        if (l.warehouseCode && isOrder) l.warehouseCode = await khoTrongNhanh(trx, auth.tenantId, [l.branchCode ?? nhanMacDinh], l.warehouseCode);
-        else if (l.warehouseCode && STOCK_KINDS.includes(doc.kind)) l.warehouseCode = await resolveWarehouse(trx, auth.tenantId, l.branchCode ?? (isOrder ? nhanMacDinh : doc.branchCode), l.warehouseCode);
+        if (l.warehouseCode && STOCK_KINDS.includes(doc.kind)) l.warehouseCode = await resolveWarehouse(trx, auth.tenantId, doc.branchCode, l.warehouseCode);
         else if (!isOrder && !STOCK_KINDS.includes(doc.kind)) delete l.warehouseCode;
         if (STOCK_KINDS.includes(doc.kind) && l.warehouseCode === doc.warehouseCode) delete l.warehouseCode;
       }

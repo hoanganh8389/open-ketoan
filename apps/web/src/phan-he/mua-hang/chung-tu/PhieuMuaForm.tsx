@@ -1043,7 +1043,7 @@ Vẫn ${viec}?`);
     : isGiftDoc ? [['hang', `Quà (${v.lines.length})`], ['hach-toan', 'Hạch toán'], ['tep', 'Tệp đính kèm'], ['lich-su', 'Lịch sử']] : [['hach-toan', 'Hạch toán'], ['tep', 'Tệp đính kèm'], ['lich-su', 'Lịch sử']];
   const priceLabel = isGiftDoc ? 'Giá trị / ĐVT' : v.priceIncludesVat ? 'Đơn giá gồm thuế' : 'Đơn giá chưa thuế';
   // [2026-11-21 12:00 AM Nguyễn Văn Thủy] MH — CỘT BẢNG HÀNG: cột tuỳ chọn ẩn / hiện theo người dùng; dòng có chi nhánh nhận (đơn), phân kho, khoản mục riêng (đóng góp)
-  const coKhoDong = isOrder || showKho;
+  const coKhoDong = !isOrder && showKho;
   const coKmDong = isGoods && !isGiftDoc;
   const COT_TUY: [string, string, boolean][] = [
     ['loai', 'Loại hàng', !isGiftDoc], ['cn', 'Chi nhánh nhận', isOrder], ['kho', isOrder ? 'Giao tại kho' : 'Phân kho', coKhoDong], ['km', 'Khoản mục', coKmDong], ['ton', 'Phân tích tồn', isOrder], ['conlai', 'Còn phải nhập theo đơn (chi nhánh này)', v.kind === 'receipt' && Boolean(donGoc)], ['theohd', 'SL theo hoá đơn', v.kind === 'receipt' && invs.length > 0],
@@ -1085,9 +1085,10 @@ Vẫn ${viec}?`);
   const branchOfLine = (l: PLine) => l.branchCode || nhanMacDinh;
   /** Tab chi nhánh nhận: chi nhánh đã chọn ở đầu đơn; chưa chọn thì một tab = nơi nhận mặc định. */
   // [2026-11-25 11:10 PM Nguyễn Văn Thủy] MH-NHAN — đơn mới chưa chọn chi nhánh nhận → phải chọn ở dưới mới mở bảng hàng; một chi nhánh thì không có tab Tất cả (đóng góp)
-  const chuaChonNhan = isOrder && !v.receiveBranches?.length && !v.lines.some((l) => l.sku);
+  // [2026-12-07 Nguyễn Văn Thủy] MH-NHAN — đơn chỉ MỘT chi nhánh nhận, mặc định = chi nhánh lập chứng từ (đóng góp)
+  const chuaChonNhan = isOrder && !v.branchCode;
   const cnTabs = nhanDs.length ? nhanDs : chuaChonNhan ? [] : [nhanMacDinh];
-  const cnTab = !isOrder ? '' : cnTabs.includes(tabCn) ? tabCn : cnTabs.length === 1 ? cnTabs[0]! : '';
+  const cnTab = !isOrder ? '' : cnTabs.length > 1 ? '' : cnTabs[0] ?? '';
   /** Dòng mới thêm ở tab chi nhánh → thuộc chi nhánh đó (chi nhánh nhận chính thì để trống như cũ). */
   const cnMoi = (): Partial<PLine> => (cnTab && cnTab !== nhanMacDinh ? { branchCode: cnTab } : {});
   // [2026-11-25 11:05 PM Nguyễn Văn Thủy] MH-NHAN — đang ở tab chi nhánh: mọi dòng MỚI (thêm bằng bất kỳ nút nào) thuộc chi nhánh của tab + kho gợi ý của
@@ -1116,6 +1117,13 @@ Vẫn ${viec}?`);
   // [2026-11-25 11:45 PM Nguyễn Văn Thủy] MH-NHAN — đặt lại danh sách chi nhánh nhận (tab): chi nhánh bị bỏ thì bỏ HẲN cả dòng hàng của nó (hỏi trước);
   // bỏ hết → đơn về bước chọn chi nhánh nhận (đóng góp)
   const datNhan = (ds: string[]) => {
+    if (isOrder) {
+      const c = ds[0] || v.branchCode;
+      set({ receiveBranches: c !== v.branchCode ? [c] : undefined, deliveryBranch: c !== v.branchCode ? c : undefined, deliveryWarehouses: undefined, deliveryWarehouse: cay.khoMacDinh(c) || undefined,
+        lines: v.lines.map((l) => ({ ...l, branchCode: undefined, warehouseCode: undefined })) });
+      setTabCn('');
+      return;
+    }
     const bo = cnTabs.filter((c) => !ds.includes(c));
     const xoa = v.lines.filter((l) => bo.includes(branchOfLine(l)));
     const coHang = xoa.filter((l) => l.sku);
@@ -1134,6 +1142,7 @@ Vẫn ${viec}?`);
   const refReceipt = receipts.find((r) => (v.refIds ?? []).includes(r.id));
   // Đơn đặt: dòng chưa có phân kho → điền kho gợi ý theo chi nhánh nhận của dòng (phân kho lưu ở từng dòng).
   useEffect(() => {
+    if (true as boolean) return; // đơn một chi nhánh nhận: không phân kho từng dòng
     if (!isOrder || readOnly || !cay.ready || tatTuDien.current) return;
     const doi = new Map<string, string>();
     for (const l of v.lines) if (l.sku && !l.warehouseCode) { const c = khoGoiY(l.branchCode || nhanMacDinh); if (c) doi.set(l.lineKey, c); }
@@ -1645,16 +1654,12 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
               {isOrder && <>
                 {/* [2026-11-25 10:50 PM Nguyễn Văn Thủy] MH-NHAN — tab chi nhánh nhận (như các hoá đơn ở màn bán hàng): một đơn, khuyến mại tính trên cả đơn; mỗi tab
                     xem / thêm dòng của chi nhánh đó, quà tự áp đi theo hàng mua về đúng chi nhánh (đóng góp) */}
-                <div className="tabs" data-view-ok style={{ padding: 0, marginBottom: 4, alignItems: 'center', flexWrap: 'wrap' }}>
-                  <span title="Mỗi tab là một chi nhánh nhận hàng của đơn — hàng thêm ở tab nào giao cho chi nhánh đó" style={{ fontWeight: 600, fontSize: 13, marginRight: 8, color: 'var(--nav, #2457B3)', whiteSpace: 'nowrap' }}>Chi nhánh nhận hàng:</span>
-                  {cnTabs.length > 1 && <button type="button" className={`tab ${!cnTab ? 'active' : ''}`} onClick={() => setTabCn('')} title="Mọi dòng của đơn (mọi chi nhánh nhận) — xem gộp; thêm hàng ở tab chi nhánh">Tất cả <span className="badge badge-gray">{v.lines.filter((l) => l.sku).length}</span></button>}
-                  {chuaChonNhan && <span className="muted" style={{ fontSize: 13, marginRight: 8 }}>{v.branchCode ? `chưa chọn — chọn ${v.branchCode} hoặc chi nhánh con của nó, chọn xong mới nhập hàng` : 'Bước 1: chọn Chi nhánh lập chứng từ (*) ở đầu đơn — chi nhánh nhận là chi nhánh đó hoặc chi nhánh con.'}</span>}
-                  {cnTabs.map((b) => <button key={b} type="button" className={`tab ${cnTab === b ? 'active' : ''}`} onClick={() => setTabCn(b)} title={`Dòng giao cho ${names.branchName(b)} (${b}) — thêm hàng ở tab này thì hàng thuộc chi nhánh này`}>
-                    {b} · {names.branchName(b)} <span className="badge badge-gray">{v.lines.filter((l) => l.sku && branchOfLine(l) === b).length}</span>
-                    {!readOnly && <span role="button" aria-label={`Bỏ chi nhánh nhận ${b}`} title="Bỏ hẳn chi nhánh nhận này (cả các dòng hàng của nó) — bỏ hết thì chọn lại chi nhánh nhận" style={{ marginLeft: 6, color: '#b91c1c', fontWeight: 700 }} onClick={(e) => { e.stopPropagation(); boCn(b); }}>×</span>}
-                  </button>)}
-                  {!readOnly && v.branchCode && <span style={{ marginLeft: 6 }} title={`Chi nhánh nhận hàng: ${v.branchCode} (chi nhánh lập chứng từ) hoặc chi nhánh con của nó (đệ quy) — tích nhiều chi nhánh thành nhiều tab`}>
-                    <ChonNhieuChiNhanh goc={v.branchCode} value={cnTabs} nutXanh placeholder={chuaChonNhan ? 'Chọn chi nhánh nhận hàng' : '+ Thêm / bớt chi nhánh nhận'} onChange={datNhan} /></span>}
+                <div className="row" data-view-ok style={{ gap: 8, marginBottom: 4, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <span title="Một chi nhánh nhận hàng cho cả đơn: chi nhánh lập chứng từ hoặc chi nhánh con cháu của nó (nhiều cấp). Mọi dòng hàng giao về chi nhánh này" style={{ fontWeight: 600, fontSize: 13, color: 'var(--nav, #2457B3)', whiteSpace: 'nowrap' }}>Chi nhánh nhận hàng (*)</span>
+                  {chuaChonNhan ? <span className="muted" style={{ fontSize: 13 }}>chọn Chi nhánh lập chứng từ ở đầu đơn trước</span>
+                    : readOnly || !v.branchCode ? <span><span className="mono">{nhanMacDinh}</span> {names.branchName(nhanMacDinh)}</span>
+                    : <span style={{ minWidth: 320 }}><ChonNhieuChiNhanh mot goc={v.branchCode} value={[nhanMacDinh]} placeholder="Chọn chi nhánh nhận hàng" onChange={datNhan} /></span>}
+                  {cnTabs.length > 1 && <span className="badge badge-warn" title="Đơn lập trước khi đổi sang một chi nhánh nhận — chọn lại chi nhánh nhận để gộp mọi dòng về một nơi">đơn cũ {cnTabs.length} chi nhánh nhận: {cnTabs.join(', ')}</span>}
                 </div>
                 {cnTab && (() => {
                   const khos = [...new Set(v.lines.filter((l) => branchOfLine(l) === cnTab).map((l) => l.warehouseCode ?? '').filter(Boolean))];
@@ -1664,9 +1669,9 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                   </div>;
                 })()}
               </>}
-              {chuaChonNhan ? <div className="empty" style={{ padding: 24 }}>Chọn <b>chi nhánh nhận hàng</b> ở trên — phân kho tự điền theo kho mặc định của chi nhánh, sửa được ở từng dòng. Đơn giao nhiều nơi: thêm chi nhánh nhận thành nhiều tab.</div> : <>
+              {chuaChonNhan ? <div className="empty" style={{ padding: 24 }}>Chọn <b>Chi nhánh lập chứng từ</b> ở đầu đơn — chi nhánh nhận hàng mặc định là chi nhánh đó, đổi được sang chi nhánh con cháu.</div> : <>
               <fieldset disabled={readOnly} className="mh-lines-wrap" style={{ border: 0, padding: 0, margin: 0 }}>
-                {!readOnly && isOrder && !cnTab && <div className="muted" style={{ fontSize: 12.5, margin: '2px 0 6px' }}>Đang xem gộp mọi chi nhánh — bấm tab một chi nhánh để thêm hàng cho chi nhánh đó.</div>}
+                {!readOnly && isOrder && !cnTab && <div className="muted" style={{ fontSize: 12.5, margin: '2px 0 6px' }}>Đơn cũ giao nhiều chi nhánh — chọn lại Chi nhánh nhận hàng ở trên để gộp về một nơi rồi mới thêm hàng.</div>}
                 {!readOnly && (!isOrder || cnTab) && (
                   <div className="lines-bar">
                     <button className="btn btn-sm btn-primary" onClick={() => setPickGoods({ text: '', lineType: 'buy' })} title="Mở danh mục mặt hàng: gõ tên không dấu / mã hoặc quét mã, bấm vào dòng là thêm (phím tắt F3)">+ Thêm {isGiftDoc ? 'quà' : 'hàng'} <kbd>F3</kbd></button>
@@ -1813,9 +1818,7 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                               </div>; })()}</td>
                           </>],
                           ['cn', <>
-                          {co('cn') && <td style={{ minWidth: 130 }}>{readOnly || cnTab ? <span className="mono" title={cnTab && !readOnly ? 'Đang xem tab một chi nhánh — muốn chuyển dòng sang chi nhánh khác thì đổi ở tab Tất cả' : undefined}>{branchOfLine(l)}</span>
-                            : <ListPicker items={nhanDs.map((b) => ({ code: b, name: names.branchName(b) }))} value={branchOfLine(l)} style={{ width: 110 }} emptyText="Chọn chi nhánh nhận ở đầu đơn"
-                              onChange={(c) => setLine(l.lineKey, { branchCode: c && c !== nhanMacDinh ? c : undefined, warehouseCode: isOrder ? khoGoiY(c || nhanMacDinh) || undefined : undefined })} />}</td>}
+                          {co('cn') && <td style={{ minWidth: 130 }}><span className="mono" title="Theo Chi nhánh nhận hàng ở đầu bảng hàng — đổi ở đó">{branchOfLine(l)}</span></td>}
                           </>],
                           ['kho', <>
                           {co('kho') && <td style={{ whiteSpace: 'nowrap' }}>{(() => {
