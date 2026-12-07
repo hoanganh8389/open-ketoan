@@ -1535,8 +1535,9 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                     <datalist id="ly-do-ngoai-don">{['NCC giao bổ sung hàng thiếu của đợt trước', 'Mua gấp hàng bán chạy, chưa kịp lập đơn', 'Hàng khuyến mại / hàng mẫu NCC giao trước', 'Nhập lại chứng từ cũ (trước khi dùng phần mềm)', 'NCC giao hàng thay thế / đổi quy cách'].map((x) => <option key={x} value={x} />)}</datalist>
                   </div>
                 )}
-                {(v.kind === 'return' || v.kind === 'exchange' || v.kind === 'payment') && (
-                  <div className="field span2"><label>{v.kind === 'payment' ? 'Trả cho phiếu nhập (chọn nhiều phiếu, ưu tiên trừ trước)' : 'Phiếu nhập gốc'}</label>
+                {/* [2026-12-07 11:05 PM Nguyễn Văn Thủy] VD — TH2: quà không hoá đơn chọn phiếu nhập đi kèm → sổ chứng từ thụt dưới phiếu nhập (đóng góp) */}
+                {(v.kind === 'return' || v.kind === 'exchange' || v.kind === 'payment' || v.kind === 'gift_in') && (
+                  <div className="field span2"><label>{v.kind === 'payment' ? 'Trả cho phiếu nhập (chọn nhiều phiếu, ưu tiên trừ trước)' : v.kind === 'gift_in' ? 'Đi kèm phiếu nhập' : 'Phiếu nhập gốc'}</label>
                     <OChonChungTu disabled={readOnly} count={receipts.length} onOpen={() => setChon('phieu')} onClear={() => set({ refIds: [] })}
                       text={(() => {
                         if (v.kind === 'payment') return refList.length ? `${refList.length} phiếu: ${refList.map((d) => `${d.docNo} (CN ${d.branchCode})`).join(', ')} · còn nợ ${vnd(debtRef)}` : undefined;

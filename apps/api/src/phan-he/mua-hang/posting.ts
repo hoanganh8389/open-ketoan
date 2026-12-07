@@ -166,7 +166,7 @@ export async function payableLeft(trx: Db, tenantId: string, eventIds: string[])
 }
 
 /** Phiếu chi / báo nợ trả NCC: trừ vào các khoản đang mở (ưu tiên phiếu được chọn, rồi hạn sớm trước); phần dư thành tiền trả trước. */
-async function payVoucher(trx: Db, auth: AuthContext, d: PDoc, A: Accounts, amount: number, preferEvents: string[], role: string, deposit = false): Promise<Link> {
+async function payVoucher(trx: Db, auth: AuthContext, d: PDoc, A: Accounts, amount: number, preferEvents: string[], role: string, deposit = false, paidEvents?: Set<string>): Promise<Link> {
   const money = moneyAccountOf(d, A);
   const settle: { debtItemId: string; amount: number; account: string }[] = [];
   if (!deposit) {
@@ -179,7 +179,7 @@ async function payVoucher(trx: Db, auth: AuthContext, d: PDoc, A: Accounts, amou
     for (const i of ordered) {
       if (rest <= 0) break;
       const take = Math.min(rest, left(i));
-      if (take > 0) { settle.push({ debtItemId: String(i.id), amount: take, account: i.account_code }); rest -= take; }
+      if (take > 0) { settle.push({ debtItemId: String(i.id), amount: take, account: i.account_code }); rest -= take; paidEvents?.add(String(i.event_id)); }
     }
   }
   const byAccount = new Map<string, number>();
@@ -429,7 +429,15 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
       break;
     case 'payment': {
       const prefer = (d.refIds ?? []).flatMap(evOf);
-      if (d.amount) links.push(await payVoucher(trx, auth, d, A, d.amount, prefer, 'Trả tiền'));
+      const paid = new Set<string>();
+      if (d.amount) links.push(await payVoucher(trx, auth, d, A, d.amount, prefer, 'Trả tiền', false, paid));
+      // [2026-12-07 Nguyễn Văn Thủy] VD — sổ chứng từ: phiếu trả tiền "Thanh toán cho" đúng các chứng từ mua nó đã trừ nợ
+      // (kể cả "trừ theo hạn sớm trước") → HT18 hiện phiếu trả tiền thụt dưới phiếu nhập / chi phí được trả (đóng góp)
+      for (const x of docs) {
+        if (x.id !== d.id && x.links.some((l) => paid.has(String(l.eventId)) || prefer.includes(l.eventId))) {
+          await sql`SELECT bizcity_doc_link(${auth.tenantId}::bigint, ${'mua-hang.document:' + d.id}, ${'mua-hang.document:' + x.id}, 'settles', ${auth.actor})`.execute(trx);
+        }
+      }
       if (d.ckttAmount) {
         const items = (await itemsOf(trx, auth.tenantId, prefer, 'credit')).filter((i) => left(i) > 0);
         const it = items[0];
