@@ -1,12 +1,13 @@
 # NT-BH-099 · BH18 còn 3 thẻ: Tổng quan · CTKM · Báo cáo; hạn mức là cài đặt thêm của mọi chương trình (thôi tạo mới chương trình có hạn mức riêng)
 <!-- [2026-12-07 11:32 AM Võ Hoàng] NGHIEM-THU — NT-BH-099: tạo phiếu, Đã chốt 07/12: 3 thẻ (Tổng quan thay Kiểm soát, CTKM gồm nháp / chờ duyệt, Báo cáo chọn báo cáo); hạn mức là cài đặt thêm cho mọi loại chương trình, thôi tạo mới loại BH12; kiểm tra và báo cáo mới của file kế toán làm ở phiếu sau (đóng góp) -->
+<!-- [2026-12-07 07:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-099: đã lên main (#1048 vào dev, #1052 dev → main), trả chỗ (đóng góp) -->
 
 | | |
 |---|---|
 | Phân hệ | Bán hàng — BH18 Chương trình khuyến mại (module `pos`, giao diện) |
 | Bộ phận yêu cầu | Bán hàng + Kế toán (file kế toán "Báo cáo kiểm soát cảnh báo CTKM": DASHBOARD, 06_CANH_BAO, 05_BAO_CAO_*) |
 | Ngày tạo | 07/12/2026 |
-| Trạng thái | **Chờ nghiệm thu** — chốt 07/12/2026 (§2, B7, B8 chốt 07/12 sau góp ý thử máy local), code + test xong 07/12/2026 (§5) |
+| Trạng thái | **Chờ nghiệm thu** — chốt 07/12/2026 (§2, B7, B8); code + test xong 07/12/2026 (§5); **đã lên main** 07/12/2026: PR #1048 vào dev, #1052 dev → main; đã trả chỗ |
 | Liên quan | [NT-BH-084](NT-BH-084-bh18-gom-man-chinh-sach.md) (gom 8 thẻ), [NT-BH-085](NT-BH-085-bh18-the-kiem-soat.md), [NT-BH-088](NT-BH-088-ngan-sach-han-muc-so-luong.md) (hạn mức SL / ngân sách của chương trình), [NT-BH-097](NT-BH-097-bh18-giao-dien-thong-nhat-hai-cot.md) (khung hai cột), [NT-BH-098](NT-BH-098-ngay-thang-nam-trong-bang.md) (ngày) |
 | Trụ cột / tiêu chí | không đổi sổ / chứng từ / API / máy bán; chỉ giao diện BH18 |
 
