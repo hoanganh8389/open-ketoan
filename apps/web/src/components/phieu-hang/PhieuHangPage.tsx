@@ -30,6 +30,8 @@ import { advisoryText, useDocumentGate } from '@/components/PostingGate';
 // [2026-11-26 09:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-045: nút theo quyền thao tác của màn (như KHO01), Duyệt trong phiếu; NT-BH-047: cột người lập / duyệt, phiếu gốc, đã thu (đóng góp)
 import { useThaoTac } from '@/lib/manHinh';
 import { useAuth } from '@/lib/auth';
+// [2026-12-07 05:30 PM Võ Hoàng] NGHIEM-THU — phiếu bán kế toán lập hiện ở Đơn hàng máy bán: cột Nguồn = nguồn thật của phiếu (đóng góp)
+import { nguonPhieuBan, type KenhBan } from '@/lib/nguonChungTu';
 
 const STATUS: Record<string, string> = { draft: 'Nháp', approved: 'Đã duyệt' };
 
@@ -53,6 +55,11 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
       .then((rows) => { const r = rows.find((x) => x.code === kh); setEditing({ ...d, partner: { code: kh, name: r?.name ?? kh, taxCode: r?.taxCode ?? undefined } }); });
   });
   const exportRef = useRef<(() => void) | null>(null);
+  // Danh mục kênh (loại online / offline) cho cột Nguồn — cùng khoá với ô Kênh bán của form; không đọc được thì để trống (luật dự phòng của hàm).
+  const kenh = useQuery({
+    queryKey: ['pos-channels'], enabled: kind === 'sale', staleTime: 300_000,
+    queryFn: () => api.get<{ items: KenhBan[] }>('/api/v1/m/pos/channels').then((r) => r.items).catch(() => [] as KenhBan[]),
+  }).data ?? [];
   const key = ['trade', kind, svc.source, f];
   const q = useQuery({ queryKey: key, queryFn: () => svc.list({ ...f, status: f.status || undefined, search: f.search || undefined }) });
   const refresh = () => qc.invalidateQueries({ queryKey: ['trade', kind] });
@@ -103,6 +110,8 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
     ...(info.hasInvoice ? [{ key: 'invoice', header: 'Số hoá đơn', type: 'code', width: 110, value: (r: TradeDoc) => r.invoice?.no ?? '' } as Column<TradeDoc>] : []),
     // [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079: cột Loại bán của phiếu bán (lọc ở ô lọc cột) (đóng góp)
     ...(kind === 'sale' ? [{ key: 'saleType', header: 'Loại bán', width: 85, title: 'Bán lẻ / Bán buôn (phiếu cũ = Bán lẻ)', value: (r: TradeDoc) => ((r as TradeDoc & { saleType?: string }).saleType === 'wholesale' ? 'Bán buôn' : 'Bán lẻ') } as Column<TradeDoc>] : []),
+    // Nguồn thật: lập ở kế toán → "Kế toán"; kênh online (Website, Shopee…) → tên kênh.
+    ...(kind === 'sale' ? [{ key: 'nguon', header: 'Nguồn', width: 110, title: 'Nguồn thật của phiếu: Kế toán (lập ở kế toán) hoặc tên kênh online (Website, Shopee…)', value: (r: TradeDoc) => nguonPhieuBan(r as TradeDoc & { saleChannel?: string; saleChannelName?: string }, kenh) } as Column<TradeDoc>] : []),
     { key: 'lines', header: 'Số dòng', type: 'number', width: 70, value: (r) => r.lines.length },
     ...(!info.isTransfer ? [
       { key: 'beforeTax', header: 'Tiền hàng', type: 'money', width: 120, sum: true, value: (r: TradeDoc) => r.totals.beforeTax } as Column<TradeDoc>,
@@ -152,7 +161,9 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
           onRefresh={() => q.refetch()}
           onExport={tt.xuat ? () => exportRef.current?.() : undefined}
           extra={<>
-            {TRADE_TEMPLATES[kind] && <PrintButton small screen={code} templates={TRADE_TEMPLATES[kind]!} disabled={!sel} title="In phiếu đang chọn" getDocs={async () => (sel ? [await svc.get(sel.id)] : [])} />}
+            {/* NT-BH-099 B8 (16): "In phiếu" in phiếu đang chọn theo mẫu in của màn; ▾ cạnh nút = chọn mẫu in khác (danh sách mẫu ở HT05, nhớ mặc định). Chưa chọn dòng → mờ, chú thích nói cách dùng.
+                In cả danh sách / màn đang xem là nút In chung của thanh. */}
+            {TRADE_TEMPLATES[kind] && <PrintButton small screen={code} label="In phiếu" templates={TRADE_TEMPLATES[kind]!} disabled={!sel} title={sel ? `In phiếu ${sel.docNo ?? ''} theo mẫu — ▾ chọn mẫu in khác` : 'Chọn một dòng để in phiếu'} getDocs={async () => (sel ? [await svc.get(sel.id)] : [])} />}
             <span style={{ flex: 1 }} />
             <form className="row" style={{ gap: 4 }} data-no-search onSubmit={(e) => { e.preventDefault(); setF((x) => ({ ...x, search: search.trim() })); }}>
               <input className="input" style={{ width: 240, height: 28 }} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Tìm: số phiếu, đối tượng, hoá đơn" title="Tìm theo số phiếu, tên / mã đối tượng, số hoá đơn, ghi chú" />

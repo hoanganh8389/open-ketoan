@@ -18,6 +18,7 @@ import { date as fmtDate, dateTime, today } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { ErrorBox, Field, Loading, Modal, useViewAgain } from '@/components/ui';
+import { NgayInput } from '@/components/NgayInput';
 
 interface RiskRow { key: string; serial: string; no: string; date: string; taxCode: string; name: string; beforeTax: number; tax: number; inBooks: boolean; docNo: string; eventId: string | null; branchCode: string; reasons: { code: string; text: string }[] }
 interface Risky { id: string; taxCode: string; name: string; risk: RiskKind; effectiveDate: string | null; source: string; note: string; updatedBy: string; updatedAt: string }
@@ -65,8 +66,8 @@ function RisksTab() {
   return (
     <div>
       <div className="filters">
-        <div className="field"><label>Từ ngày</label><input type="date" className="input" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
-        <div className="field"><label>Đến ngày</label><input type="date" className="input" value={to} onChange={(e) => setTo(e.target.value)} /></div>
+        <div className="field"><label>Từ ngày</label><NgayInput className="input" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
+        <div className="field"><label>Đến ngày</label><NgayInput className="input" value={to} onChange={(e) => setTo(e.target.value)} /></div>
         <div className="field"><label>Loại cảnh báo</label>
           <select className="select input" value={reason} onChange={(e) => setReason(e.target.value)}>
             <option value="">Tất cả</option>
@@ -182,7 +183,7 @@ function RiskyListTab() {
           <Field label="Mã số thuế (*)" hint={taxCodeProblem(editing.taxCode) ?? undefined}><input className="input mono" value={editing.taxCode} onChange={(e) => setEditing({ ...editing, taxCode: e.target.value.trim() })} /></Field>
           <Field label="Tên"><input className="input" value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} /></Field>
           <Field label="Loại rủi ro"><select className="select input" value={editing.risk} onChange={(e) => setEditing({ ...editing, risk: e.target.value as RiskKind })}>{(Object.keys(RISK_KINDS) as RiskKind[]).map((k) => <option key={k} value={k}>{RISK_KINDS[k]}</option>)}</select></Field>
-          <Field label="Từ ngày" hint="Trống = cảnh báo mọi hoá đơn của người bán này"><input type="date" className="input" value={editing.effectiveDate ?? ''} onChange={(e) => setEditing({ ...editing, effectiveDate: e.target.value || null })} /></Field>
+          <Field label="Từ ngày" hint="Trống = cảnh báo mọi hoá đơn của người bán này"><NgayInput className="input" value={editing.effectiveDate ?? ''} onChange={(e) => setEditing({ ...editing, effectiveDate: e.target.value || null })} /></Field>
           <Field label="Nguồn / căn cứ" full><input className="input" value={editing.source} onChange={(e) => setEditing({ ...editing, source: e.target.value })} placeholder="Ví dụ: Thông báo số … của Cục thuế …" /></Field>
           <Field label="Ghi chú" full><input className="input" value={editing.note} onChange={(e) => setEditing({ ...editing, note: e.target.value })} /></Field>
           {save.error && <div className="alert alert-bad full">{errorText(save.error)}</div>}

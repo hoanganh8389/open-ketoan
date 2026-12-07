@@ -32,6 +32,7 @@ import { downloadTemplate, readAssetFile, type ParsedRow } from './assetImport';
 import { PrintButton } from '@/components/print';
 import { assetTemplates, loadAssetCards } from './assetPrint';
 import { registerTemplates, type RegisterSheet } from './mauIn/soTaiSan';
+import { NgayInput } from '@/components/NgayInput';
 
 export type AssetKind = 'fixed_asset' | 'tool' | 'prepaid';
 const KIND_LABEL: Record<AssetKind, string> = { fixed_asset: 'Tài sản cố định', tool: 'Công cụ dụng cụ', prepaid: 'Chi phí chờ phân bổ' };
@@ -327,15 +328,15 @@ export function AssetForm({ value, kind, printScreen, onClose, ghiTang, onSaved 
           <input className="input num" style={{ width: 80 }} inputMode="numeric" value={v.quantity ?? 1} onChange={(e) => set({ quantity: num(e.target.value) ?? 1 })} />
         </div>
       </Field>
-      <Field label="Ngày ghi tăng"><input type="date" className="input" value={v.acquiredDate ?? ''} onChange={(e) => set({ acquiredDate: e.target.value || null })} /></Field>
-      <Field label="Ngày bắt đầu trích (*)" hint="Tháng đầu trích theo số ngày còn lại"><input type="date" className="input" value={v.startDate ?? ''} onChange={(e) => set({ startDate: e.target.value })} /></Field>
+      <Field label="Ngày ghi tăng"><NgayInput className="input" value={v.acquiredDate ?? ''} onChange={(e) => set({ acquiredDate: e.target.value || null })} /></Field>
+      <Field label="Ngày bắt đầu trích (*)" hint="Tháng đầu trích theo số ngày còn lại"><NgayInput className="input" value={v.startDate ?? ''} onChange={(e) => set({ startDate: e.target.value })} /></Field>
       <Field label="Nguyên giá (*)"><input className="input num" inputMode="numeric" value={v.originalCost ? money(v.originalCost) : ''} onChange={(e) => set({ originalCost: num(e.target.value) })} /></Field>
       <Field label="Giá trị tính khấu hao" hint="Trống = nguyên giá"><input className="input num" inputMode="numeric" value={v.depreciableAmount ? money(v.depreciableAmount) : ''} onChange={(e) => set({ depreciableAmount: num(e.target.value) ?? null })} /></Field>
       <Field label={kind === 'fixed_asset' ? 'Số tháng khấu hao (*)' : 'Số tháng phân bổ (*)'} hint={kind === 'fixed_asset' ? 'Theo khung Phụ lục I Thông tư 45/2013/TT-BTC' : undefined}>
         <input className="input num" inputMode="numeric" value={v.usefulLifeMonths ?? ''} onChange={(e) => set({ usefulLifeMonths: num(e.target.value) })} />
       </Field>
       <Field label={kind === 'fixed_asset' ? 'KH luỹ kế' : 'Luỹ kế đã phân bổ'} hint="Đã trích trước khi dùng phần mềm (tài sản chuyển từ sổ cũ)"><input className="input num" inputMode="numeric" value={v.openingAccumulated ? money(v.openingAccumulated) : ''} onChange={(e) => set({ openingAccumulated: num(e.target.value) ?? 0 })} /></Field>
-      <Field label="Luỹ kế tính tới ngày" hint="KH luỹ kế đã gồm cả tháng của ngày này — phần mềm trích từ tháng sau (vd ngày 31/10 → trích từ tháng 11)"><input type="date" className="input" value={v.openingAsOf ?? ''} onChange={(e) => set({ openingAsOf: e.target.value || null })} /></Field>
+      <Field label="Luỹ kế tính tới ngày" hint="KH luỹ kế đã gồm cả tháng của ngày này — phần mềm trích từ tháng sau (vd ngày 31/10 → trích từ tháng 11)"><NgayInput className="input" value={v.openingAsOf ?? ''} onChange={(e) => set({ openingAsOf: e.target.value || null })} /></Field>
       <Field label="Giá trị còn lại" hint="= Giá trị tính khấu hao − KH luỹ kế (tự tính)"><input className="input num" disabled title="Ô tự tính = Giá trị tính khấu hao − KH luỹ kế; sửa nguyên giá / giá trị tính KH / KH luỹ kế để đổi" value={giaTriConLai ? money(giaTriConLai) : ''} /></Field>
       <Field label="Số tháng còn lại" hint={`= Số tháng khấu hao − số tháng đã trích (Ngày bắt đầu trích → Luỹ kế tính tới ngày, ÷ 30)${thangDaTrich ? ` = ${v.usefulLifeMonths} − ${thangDaTrich}` : ''}; trống = tự tính, sửa tay được`}><input className="input num" inputMode="numeric" value={v.openingRemainingMonths ?? ''} placeholder={thangConLaiTu ? String(thangConLaiTu) : ''} onChange={(e) => set({ openingRemainingMonths: e.target.value === '' ? null : num(e.target.value) ?? null })} /></Field>
       {/* [2026-11-26 10:15 AM Nguyễn Văn Thủy] TSCD — đổi tên theo yêu cầu kế toán: Mức trích mỗi tháng → Khấu hao mỗi tháng, Luỹ kế đã trích → KH luỹ kế (đóng góp) */}
@@ -356,7 +357,7 @@ export function AssetForm({ value, kind, printScreen, onClose, ghiTang, onSaved 
           {Object.entries(STATUS_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </select>
       </Field>
-      {v.status === 'disposed' && <Field label="Ngày ghi giảm (*)" hint="Trích tới hết ngày trước ngày này"><input type="date" className="input" value={v.disposedDate ?? ''} onChange={(e) => set({ disposedDate: e.target.value || null })} /></Field>}
+      {v.status === 'disposed' && <Field label="Ngày ghi giảm (*)" hint="Trích tới hết ngày trước ngày này"><NgayInput className="input" value={v.disposedDate ?? ''} onChange={(e) => set({ disposedDate: e.target.value || null })} /></Field>}
       <Field label="Ghi chú" full><input className="input" value={v.note ?? ''} onChange={(e) => set({ note: e.target.value })} /></Field>
 
       <div className="full">
@@ -546,7 +547,7 @@ function EventDialog({ kind, assetCode, onClose }: { kind: AssetEvent['kind']; a
       <Field label="Tài sản" full>
         <ListPicker items={(assets.data ?? []).map((a) => ({ code: a.code, name: `${a.name} (${a.branchCode})` }))} value={f.assetCode} disabled={Boolean(assetCode)} onChange={(c) => set({ assetCode: c })} placeholder="Bấm để chọn tài sản" />
       </Field>
-      <Field label="Ngày"><input type="date" className="input" value={f.date} onChange={(e) => set({ date: e.target.value })} /></Field>
+      <Field label="Ngày"><NgayInput className="input" value={f.date} onChange={(e) => set({ date: e.target.value })} /></Field>
       <Field label="Số phiếu / biên bản"><input className="input mono" value={f.docNo} onChange={(e) => set({ docNo: e.target.value })} /></Field>
       {kind === 'revaluation' && <>
         <Field label="Chênh lệch nguyên giá" hint="Tăng ghi số dương, giảm ghi số âm"><input className="input num" value={f.costDelta} onChange={(e) => set({ costDelta: e.target.value })} /></Field>
@@ -853,7 +854,7 @@ function TransferPostingDialog({ event, onClose }: { event: AssetEvent; onClose:
         <button className="btn" onClick={onClose}>Đóng</button>
         <button className="btn btn-primary" disabled={!canPost || save.isPending} onClick={() => save.mutate()}>Lập 2 phiếu kế toán</button>
       </>}>
-      <div className="field"><label>Ngày hạch toán</label><input type="date" className="input" value={docDate} onChange={(e) => setDocDate(e.target.value || event.date)} /></div>
+      <div className="field"><label>Ngày hạch toán</label><NgayInput className="input" value={docDate} onChange={(e) => setDocDate(e.target.value || event.date)} /></div>
       <ErrorBox error={q.error ? errorText(q.error) : save.error ? errorText(save.error) : null} />
       {q.isLoading || !s ? <Loading /> : (
         <div className="full">

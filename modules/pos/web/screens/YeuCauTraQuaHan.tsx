@@ -82,7 +82,7 @@ export function YeuCauTraQuaHan() {
       <div className="row" style={{ gap: 8, margin: '4px 0 8px', alignItems: 'center', flexWrap: 'wrap' }}>
         {approver && <button type="button" className="btn btn-primary" disabled={pick?.status !== 'pending'} title="Người gửi không tự duyệt" onClick={() => setDialog('approve')}>Duyệt</button>}
         {approver && <button type="button" className="btn" disabled={pick?.status !== 'pending'} onClick={() => setDialog('reject')}>Từ chối</button>}
-        {!approver && <span className="muted">Duyệt cần quyền "Duyệt trả quá hạn" (kế toán trưởng, chủ đơn vị).</span>}
+        {!approver && <span className="muted" title='Duyệt cần quyền "Duyệt trả quá hạn" (kế toán trưởng, chủ đơn vị)'>Không có quyền duyệt</span>}
         {msg && <span className="muted">{msg}</span>}
       </div>
       {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : (

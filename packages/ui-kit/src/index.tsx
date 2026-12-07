@@ -9,6 +9,8 @@
  *   Quyền        useCan()(permission) — ẩn nút theo quyền (máy chủ vẫn kiểm lại)
  *   Bảng / lọc   DataGrid · KpiCards · FilterLayout · PeriodField · BranchCheckList · ItemPicker · BranchPicker (1.4.0-draft, §3b)
  *   Khung phiếu  DocSheet · DocSheetPanel — form chứng từ cùng mẫu phiếu mua, cột Trợ lý (1.5.0-draft, §3c; chữ ký ở src/doc-sheet.tsx)
+ *   Ô ngày giờ   NgayInput · GioInput · NgayGioInput — dd/mm/yyyy, 24 giờ, lịch tiếng Việt; thay ô gốc type="date|time|datetime-local"
+ *                (1.6.0-draft, §3d; chữ ký ở src/o-ngay.tsx)
  *   Lớp CSS      `btn` `btn-primary` `btn-xs` · `card` `card-body` · `grid` (bảng) · `input` · `badge` `badge-ok|warn|bad|info|gray` · `muted`
  *
  * Mặt tiền mỏng: mỗi thành phần chuyển sang bản thật khung giao diện đăng ký bằng provideUiKit lúc khởi động — giao diện của
@@ -17,10 +19,12 @@
 import { createElement, type ComponentType, type ReactElement, type ReactNode } from 'react';
 // [2026-11-12 10:00 PM Võ Hoàng] POS-UIKIT — 1.4.0-draft §3b: kiểu bảng lưới / bộ tham số / ô chọn (đóng góp)
 import type {
-  BranchCheckListProps, DataGridProps, FilterLayoutProps, KpiCardsProps, PeriodFieldProps, PickerProps, UiKitGridImpl,
+  BranchCheckListProps, CatalogToolbarProps, DataGridProps, FilterLayoutProps, KpiCardsProps, PeriodFieldProps, PickerProps, UiKitGridImpl,
 } from './grid';
 // [2026-11-22 10:40 PM Võ Hoàng] NT-BH-037 — 1.5.0-draft §3c: kiểu khung phiếu DocSheet / DocSheetPanel (đóng góp)
 import type { DocSheetPanelProps, DocSheetProps, UiKitDocSheetImpl } from './doc-sheet';
+// [2026-12-07 10:30 PM Võ Hoàng] O-NGAY — 1.6.0-draft §3d: kiểu ô ngày / giờ / ngày giờ (đóng góp)
+import type { OThoiGianProps, UiKitONgayImpl } from './o-ngay';
 
 export type ApiQuery = Record<string, string | number | boolean | null | undefined>;
 
@@ -35,14 +39,16 @@ export interface UiKitApi {
   getPage<T>(path: string, query?: ApiQuery): Promise<{ data: T; meta?: Record<string, unknown> }>;
 }
 
-export interface PageHeaderProps { title: string; code?: string; subtitle?: string; actions?: ReactNode }
+// [2026-12-07 08:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (17): helpKey — nút "Hướng dẫn" mở docs/huong-dan/<helpKey>.md như màn của khung (đóng góp)
+export interface PageHeaderProps { title: string; code?: string; subtitle?: string; actions?: ReactNode; /** Khoá tài liệu hướng dẫn (docs/huong-dan/<helpKey>.md) → nút Hướng dẫn. */ helpKey?: string }
 export interface FieldProps { label: string; children: ReactNode; full?: boolean; hint?: string }
 export interface ModalProps { title: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean }
 export interface MoneyProps { value: number | null | undefined; blankZero?: boolean; bold?: boolean }
 
 /** Bản thật khung giao diện cung cấp. */
 // [2026-11-22 10:40 PM Võ Hoàng] NT-BH-037 — 1.5.0-draft §3c: bản thật phải cung cấp DocSheet / DocSheetPanel (đóng góp)
-export interface UiKitImpl extends UiKitGridImpl, UiKitDocSheetImpl {
+// [2026-12-07 10:30 PM Võ Hoàng] O-NGAY — 1.6.0-draft §3d: bản thật phải cung cấp NgayInput / GioInput / NgayGioInput (đóng góp)
+export interface UiKitImpl extends UiKitGridImpl, UiKitDocSheetImpl, UiKitONgayImpl {
   PageHeader: ComponentType<PageHeaderProps>;
   Loading: ComponentType<{ text?: string }>;
   ErrorBox: ComponentType<{ error: string | null | undefined }>;
@@ -87,14 +93,30 @@ export const PeriodField = (p: PeriodFieldProps) => createElement(kit().PeriodFi
 export const BranchCheckList = (p: BranchCheckListProps) => createElement(kit().BranchCheckList, p);
 export const ItemPicker = (p: PickerProps) => createElement(kit().ItemPicker, p);
 export const BranchPicker = (p: PickerProps) => createElement(kit().BranchPicker, p);
+// [2026-12-07 05:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (11): thanh nút danh mục; khung chưa có thì vẽ thanh cùng lớp CSS với nút chung + nút riêng (đóng góp)
+/** Chi nhánh dạng cây theo sơ đồ tổ chức trong phạm vi người dùng (NT-BH-099 B8); khung chưa có → danh sách tích chọn. */
+export const BranchTreeCheck = (p: BranchCheckListProps): ReactElement => createElement(kit().BranchTreeCheck ?? kit().BranchCheckList, p);
+export const CatalogToolbar = (p: CatalogToolbarProps): ReactElement => {
+  const T = kit().CatalogToolbar;
+  if (T) return createElement(T, p);
+  return createElement('div', { className: `catalog-toolbar${p.left || p.phai ? ' canh-phai' : ''}` },
+    p.onAdd ? createElement('button', { type: 'button', className: 'btn btn-sm btn-primary', disabled: !p.canWrite, onClick: p.onAdd }, '+ Thêm') : null,
+    p.extra, p.left);
+};
 export type {
-  BranchCheckListProps, DataGridProps, FilterLayoutProps, GridColType, GridColumn, KpiCardsProps, KpiItem, PeriodFieldProps, PickerProps, SavedParams,
+  BranchCheckListProps, CatalogToolbarProps, DataGridProps, FilterLayoutProps, GridColType, GridColumn, KpiCardsProps, KpiItem, PeriodFieldProps, PickerProps, SavedParams,
 } from './grid';
 
 // [2026-11-22 10:40 PM Võ Hoàng] NT-BH-037 — 1.5.0-draft §3c: hàm chuyển tới khung phiếu Core KhungPhieu và khối Trợ lý (đóng góp)
 export const DocSheet = (p: DocSheetProps) => createElement(kit().DocSheet, p);
 export const DocSheetPanel = (p: DocSheetPanelProps) => createElement(kit().DocSheetPanel, p);
 export type { DocSheetPanelProps, DocSheetProps } from './doc-sheet';
+
+// [2026-12-07 10:30 PM Võ Hoàng] O-NGAY — 1.6.0-draft §3d: hàm chuyển tới ô ngày / giờ / ngày giờ của Core (đóng góp)
+export const NgayInput = (p: OThoiGianProps) => createElement(kit().NgayInput, p);
+export const GioInput = (p: OThoiGianProps) => createElement(kit().GioInput, p);
+export const NgayGioInput = (p: OThoiGianProps) => createElement(kit().NgayGioInput, p);
+export type { OThoiGianChangeEvent, OThoiGianProps } from './o-ngay';
 
 /** Client API có phiên đăng nhập. Đường dẫn module: `/api/v1/m/<key>/…`. */
 export function useApi(): UiKitApi {

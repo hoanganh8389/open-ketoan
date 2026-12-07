@@ -12,6 +12,7 @@ import { ErrorBox, Loading } from '@/components/ui';
 import { P, today, useNames, vnd } from '../du-lieu';
 import { dmy } from '../chung';
 import '../mua-hang.css';
+import { NgayInput } from '@/components/NgayInput';
 
 type Lot = LotStock & { received: number; days: number; level: 'ok' | 'm30' | 'm15' | 'm7' | 'expired' };
 const LEVEL: Record<string, [string, string]> = { expired: ['Đã hết hạn', 'badge-bad'], m7: ['≤ 7 ngày', 'badge-bad'], m15: ['≤ 15 ngày', 'badge-warn'], m30: ['≤ 30 ngày', 'badge-warn'], ok: ['Còn hạn', 'badge-ok'] };
@@ -55,7 +56,7 @@ export function LoHanPage() {
             <select className="select input" value={sku} onChange={(e) => setSku(e.target.value)}><option value="">Mọi mã hàng</option>{skus.map((s) => <option key={s} value={s}>{s}</option>)}</select>
             <select className="select input" value={partner} onChange={(e) => setPartner(e.target.value)}><option value="">Mọi nhà cung cấp</option>{partners.map((c) => <option key={c} value={c}>{names.partnerName(c)}</option>)}</select>
             <label className="row" style={{ gap: 4, fontSize: 13 }}><input type="checkbox" checked={onlyWarn} onChange={(e) => setOnlyWarn(e.target.checked)} /> Chỉ lô cần xử lý</label>
-            <span style={{ fontSize: 12 }}>Tính đến <input className="input" type="date" value={asOf} onChange={(e) => setAsOf(e.target.value || today())} /></span>
+            <span style={{ fontSize: 12 }}>Tính đến <NgayInput className="input" value={asOf} onChange={(e) => setAsOf(e.target.value || today())} /></span>
           </div>
           <div className="table-wrap"><table className="grid"><thead><tr><th>Mã hàng</th><th>Lô</th><th>NSX</th><th>Hạn dùng</th><th className="num">Còn (ngày)</th><th>Chi nhánh</th><th className="num">Đã nhập</th><th className="num">Còn tồn</th><th title="Cùng mã, cùng chi nhánh: lô hạn dùng sớm hơn xuất trước (FEFO)">Xuất trước</th><th className="num">Giá trị</th><th>Nguồn nhập</th><th>Tình trạng</th></tr></thead><tbody>
             {rows.map((l, i) => (

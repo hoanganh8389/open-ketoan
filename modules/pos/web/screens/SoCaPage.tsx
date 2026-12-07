@@ -67,7 +67,7 @@ export function SoCaPage() {
   const diff = rows.reduce((s, x) => s + (x.difference ?? 0), 0);
   return (
     <div>
-      <PageHeader title="Sổ ca bán" code="BH15" subtitle="Ca bán của các cửa hàng: tiền két phải có, đếm được, chênh lệch. Ca lệch két tự lập phiếu kế toán thiếu / thừa (Cài đặt bán hàng BH17); phiếu chưa lập được thì chọn ca, bấm Lập lại phiếu." />
+      <PageHeader helpKey="pos-ca-ban" title="Sổ ca bán" code="BH15" subtitle="Ca bán của các cửa hàng: tiền két phải có, đếm được, chênh lệch. Ca lệch két tự lập phiếu kế toán thiếu / thừa (Cài đặt bán hàng BH17); phiếu chưa lập được thì chọn ca, bấm Lập lại phiếu." />
       <RangeLayout r={r} id="pos-so-ca" more={(
         <label className="rp-field">
           <span>Chỉ ca có chênh lệch</span>

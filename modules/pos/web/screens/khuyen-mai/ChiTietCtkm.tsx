@@ -1,11 +1,11 @@
 /**
  * Thẻ CTKM — xem đủ khai báo một chương trình (NT-BH-099 B3), chế độ xem trước rồi mới sửa (§7): thông tin chung, phạm vi cửa hàng,
  * phạm vi hàng / quà / điều kiện, hạn mức + ngân sách, lịch sử (các bản đã phát hành + nhật ký lập / gửi / duyệt), đơn đã áp theo cửa hàng.
- * Nút Sửa / Nhân bản / Ngừng / Thử tính do màn truyền vào (cùng thanh nút danh sách).
+ * Nút Sửa / Nhân bản / Dừng / Thử tính do màn truyền vào (cùng thanh nút danh sách).
  */
 // [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-099 B3: chi tiết chương trình ở chế độ xem (đóng góp)
 import { useState, type ReactNode } from 'react';
-import { DataGrid, ErrorBox, Loading, errorText, useApi, useCan, useQuery, type GridColumn } from '@bizcity/ui-kit';
+import { CatalogToolbar, DataGrid, ErrorBox, Loading, errorText, useApi, useCan, useQuery, type GridColumn } from '@bizcity/ui-kit';
 import { M, ngay, vnd } from '../../lib';
 import { phamViCuaHang, phamViHang, thongTinChung, type DongXem } from './chi-tiet';
 import { HanMucSoLuong } from './HanMucForm';
@@ -92,15 +92,16 @@ export function ChiTietCtkm({ policyKey, form, loading, error, versions, from, t
   const canOrders = can('pos:report');
   const orders = useQuery({
     queryKey: ['km', 'chi-tiet-don-shop', policyKey, shop, kyFrom, today], enabled: the === 'don' && Boolean(shop) && canOrders,
-    queryFn: () => api.get<UseRow[]>(`${M}/promo/report/orders`, { key: policyKey, branch: shop!, from: kyFrom, to: today }),
+    queryFn: () => api.get<UseRow[]>(`${M}/promo/report/orders`, { key: policyKey, branchCodes: shop!, from: kyFrom, to: today }),
   });
   return (
     <div style={{ display: 'grid', gap: 8 }}>
-      <div className="catalog-toolbar canh-phai" style={{ border: '1px solid var(--line-soft, #e3e8ee)', borderRadius: 6 }}>
+      {/* NT-BH-099 B8 (11): thanh nút danh mục của Core — cùng cỡ nút với danh sách CTKM */}
+      <CatalogToolbar phai canWrite={false} hasSelection extra={<>
         <button type="button" className="btn btn-sm" onClick={onBack} title="Về danh sách chương trình">← Danh sách</button>
-        <b style={{ marginRight: 8 }}>{policyKey}{form?.name ? ` — ${form.name}` : ''}</b>
+        <b style={{ marginRight: 8, alignSelf: 'center' }}>{policyKey}{form?.name ? ` — ${form.name}` : ''}</b>
         {actions}
-      </div>
+      </>} />
       <div className="tabs" role="tablist">
         {THE.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={the === k} className={`tab ${the === k ? 'active' : ''}`} onClick={() => setThe(k)}>{l}</button>)}
       </div>
@@ -123,7 +124,7 @@ export function ChiTietCtkm({ policyKey, form, loading, error, versions, from, t
       )}
       {the === 'don' && (
         <>
-          <span className="muted">Từ {ngay(kyFrom)} đến {ngay(today)} — đơn còn tính lượt (không gồm đơn đã trả cả đơn, đã huỷ, phiếu đã bỏ duyệt). Bấm một cửa hàng để xem đơn{canOrders ? '' : ' (cần quyền báo cáo máy bán)'}.</span>
+          <span className="muted" title={`Đơn còn tính lượt (không gồm đơn đã trả cả đơn, đã huỷ, phiếu đã bỏ duyệt). Bấm một cửa hàng để xem đơn${canOrders ? '' : ' (cần quyền báo cáo máy bán)'}`}>Từ {ngay(kyFrom)} đến {ngay(today)}</span>
           {shops.isLoading ? <Loading /> : shops.error ? <ErrorBox error={errorText(shops.error)} /> : (
             <DataGrid rows={(shops.data ?? []).filter((r) => r.key === policyKey)} columns={shopCols} rowKey={(r) => r.branchCode} storageKey="pos.ctkm.chi-tiet.shop" onRowClick={(r) => setShop(r.branchCode)}
               rowClassName={(r) => (r.branchCode === shop ? 'selected' : '')} maxHeight="30vh" emptyText="Chưa có đơn áp chương trình" exportName={`don-ap-${policyKey}`} />

@@ -51,12 +51,14 @@ Phiếu bán hàng (mới), ô "Mã hàng" trên dòng hàng mở bảng chọn 
 | 3 | Chi nhánh chỉ có một kho nhưng không đánh dấu mặc định | Số tồn như báo cáo tồn kho hiện (không cộng biến động không mã kho) |
 
 ## 5. Kết quả chạy
+<!-- [2026-12-07 06:44 PM Võ Hoàng] NGHIEM-THU — NT-BH-101: kết quả kiểm lần cuối trước khi đẩy nhánh (đóng góp) -->
 
 | | |
 |---|---|
 | Ngày chạy | 07/12/2026 (thử trên máy local) |
 | Bản code | nhánh `feat/nt-bh-099-bh18-ba-the` |
 | Test tự động | ô chọn hàng 12/12, API tồn theo kho 3/3, giá vốn cũ 22/22; module pos + web 431/431; typecheck 0 lỗi |
+| Kiểm lần cuối trước khi đẩy | typecheck 0 lỗi; test module 69 tệp 638 / 638 đạt; test web 44 / 44 đạt (gồm rào ô gốc ngày / giờ); test tích hợp API 13 tệp 102 / 102 đạt (NT-BH-099 phạm vi khuyến mại, tồn chọn hàng theo kho, đơn kế toán trên POS, NT-BH-025 / 030 / 085 / 088, giá vốn, tồn kho); dựng web (vite build) được; selfcheck 70 đạt · 24 nợ cũ · 3 cảnh báo · 1 không đạt cũ (SC-FLOW-1 dòng lạc ở `docs/phases/CLAIMS.md`, có sẵn trên main); gộp thử với dev: 1 xung đột `apps/web/src/phan-he/kho/phieu/PhieuKhoPage.tsx` (giữ bản dev, đổi 2 ô ngày sang NgayInput), sau gộp typecheck 0 lỗi, module 638 / 638, web 44 / 44 |
 
 ## 6. Câu đã chốt
 <!-- [2026-12-07 05:21 PM Võ Hoàng] NGHIEM-THU — NT-BH-101: chốt 07/12 — tồn theo "Kho xuất hàng" (không chỉ chi nhánh); chi nhánh chưa có kho hiện "–" (đóng góp) -->

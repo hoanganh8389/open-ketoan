@@ -13,6 +13,39 @@
 > **Số:** minor — từ `v0.2.0` có thêm tính năng (đường UAR, cổng sổ `LEDGER`, lõi 0.8). Bản thử đặt tên `v0.3.0-rc.N` (RELEASE.md §1).
 > Hồ sơ này **chỉ đo và ghi**: không sửa mã, không gắn tag. Tag / gộp `dev` → `main` chỉ khi cổng đạt và chủ dự án duyệt.
 
+## 0. `v0.3.0-rc.1` đã cắt (2026-12-07)
+<!-- [2026-12-07 07:05 PM Johnny Chu - Chu Hoàng Anh] PHAT-HANH-0.3.0 — rc.1 đã cắt từ dev 0114072: kết quả cổng, B-14, việc còn lại trước 0.3.0 -->
+
+**Bản phát hành:** [Release `v0.3.0-rc.1`](https://github.com/hoanganh8389/open-ketoan/releases/tag/v0.3.0-rc.1), bản thử.
+- Thẻ trên 7d3a22e (nhánh `release/v0.3.0-rc.1`), chưa ký, như `v0.2.0`.
+- Đã gộp vào `main` qua #1047.
+- Tài sản đi kèm: `evidence.txt`, `SCOREBOARD.md`, `SHA256SUMS`.
+
+**Mốc cắt:**
+- Chủ dự án chọn cắt từ `dev` **0114072**, là mốc đã đo đủ cổng.
+- 0114072 đã là tổ tiên của `main`, vì #1043 gộp `dev` vào `main` sau mốc này. Nên nhánh rc không tách từ đỉnh `main` như RELEASE.md bước 0.
+- Không thuộc rc.1: migration kho 0214 trở đi, NT-BH-099, react-router 7 (#1042), script ẩn danh (#1037).
+
+Kết quả đo, máy cục bộ, KHÔNG phải CI:
+
+| Cổng | Kết quả |
+|---|---|
+| `npm ci`, build, typecheck | ✅ trên nhánh rc |
+| selfcheck `--strict`, `--self-test` | ✅ ĐẠT. `--strict` đạt sau khi bỏ 1 nợ SC-UI-1 đã hết, như #1024 |
+| Test PostgreSQL đầy đủ (0114072) | ✅ 3456 ca đạt, 1 ca đỏ |
+| ↳ ca đỏ | NT-BH-062 ghi cứng số bản manifest `tgs-wp`, trong khi #999 đã nâng lên 0.2.1. Đã sửa ở nhánh rc |
+| ↳ 3 tệp quá giờ lúc máy nặng | `ctkm-giai-doan`, `doi-tuong-cha-con`, `intake-trial`: chạy riêng đạt 25/25 |
+| Nâng cấp `v0.2.0` → 0114072 | ✅ chạy tay theo đúng các bước của script: 13 migration app không lỗi; diagnostics 50 đạt / 9 cảnh báo / 0 lỗi; `health` 200, đăng nhập 200 |
+| selfcheck đầy đủ tại 7d3a22e | ✅ ĐẠT: 121 đạt, 24 nợ cũ, 12 cảnh báo, 0 không đạt. Diagnostics chạy trên CSDL vừa nâng cấp |
+| `npm audit --omit=dev --audit-level=high` | ❌ 1 lỗ hổng: `react-router`. Đã vá trên `dev` (#1042); ghi vào Lỗi đã biết |
+| Diagnostics trên bản sao ẩn danh dữ liệu thật | ⛔ chưa làm (B-6). Ghi vào Lỗi đã biết |
+| Khoá migration | ✅ 0201–0213 |
+
+**Còn trước `0.3.0` ổn định:**
+- B-6: chủ dự án `pg_dump`, rồi chạy theo [BAN-SAO-AN-DANH.md](BAN-SAO-AN-DANH.md).
+- #1028: tách quyền duyệt phiếu ghép mã (Nguyễn Văn Thủy).
+- Bản rc sau mang react-router 7 và đợt kho 0214 trở đi. Đợt kho cần dòng K2.
+
 ## 1. Kết quả rà cổng (dev 0ee06d5, 2026-12-06)
 
 Máy cục bộ, KHÔNG phải CI (GitHub Actions đang khoá). Cây mã 0ee06d5 trùng df6de23 (#974).
@@ -79,6 +112,7 @@ Stack Docker riêng `ok-nang` (cổng 8102), CSDL trống + dữ liệu mẫu đ
 | <a id="b-11"></a>B-11 | ~~`baseline.json` còn mục nợ đã hết ⇒ `--strict` KHÔNG ĐẠT~~ | **đã gỡ** — CONG-RC1 #1002: bỏ đúng 168 dấu vân tay `fixed` (SC-SIG-1 86, SC-SIG-2 72 — migration đã phát hành được R-SIG-6 miễn dấu; SC-LOG-2 4, SC-DATA-3 2, SC-UI-1 2, SC-DATA-5 1, SC-STD-5 1); `--strict` ĐẠT | — |
 | <a id="b-9"></a>B-9 | DG-CONF-1 truy bảng đã bỏ `conformance_runs` ⇒ diagnostics luôn có 1 lỗi | chưa có — người giữ `tests/conformance/diagnostics/balance.diag.mjs` | bỏ kiểm hoặc trỏ nguồn mới của lượt Kiểm chuẩn; dòng CLAIMS mới |
 | <a id="b-12"></a>B-12 | Bộ test trượt 0h–7h (giờ VN) khi máy chủ PostgreSQL chạy UTC: mã dùng `CURRENT_DATE`, test dùng `todayVN()` (item-master 2, xuong-ca-dinh-danh 2, nt-bh-026 1 lúc 01:30 07/12; ban ngày đạt). Bản cài theo compose / CI chạy `Asia/Ho_Chi_Minh` nên **không phải lỗi sản phẩm**; `install.diag` đã báo bản cài lệch múi giờ | lane R | #1010 vào `dev`: global-setup đặt `timezone = Asia/Ho_Chi_Minh` cho CSDL test |
+| <a id="b-14"></a>B-14 | ~~`scripts/kiem-nang-cap.sh` bước 1 chỉ build `@ketoan/contracts` + `mua-hang-domain`: API `v0.2.0` thiếu `@ketoan/legacy/dist` nên không khởi động, cổng báo nhầm "không nạp được dữ liệu mẫu"~~ | **đã gỡ** ở nhánh rc (#1047): build cả repo bản trước | — |
 | <a id="b-13"></a>B-13 | `cong-ty-mau` "hai lệnh cùng lúc chỉ tạo một" trượt cả khi chạy riêng, cả ban ngày (07/12, dev b357ad5); lần đo 210bad0 đạt | chưa có | tra nguyên nhân (`cong-ty-mau.test.ts:142`); dòng CLAIMS mới |
 
 ## 3. Quyết định của chủ dự án
@@ -114,8 +148,11 @@ Không thuộc rc.1; ghi để theo dõi (chi tiết: `docs/phases/PHASE-045-UAR
 | B-4, B-11 | ✅ đã gỡ trên `dev` (#1002, eb93476) |
 | B-7 | 🟡 2 / 3 lỗ hổng cao đã vá (#989); `react-router` dòng riêng |
 | B-5, B-9, B-10, B-12, B-13 | ✅ đã gỡ trên `dev` (#1019, #1016, #1015, #1010, #1014) |
-| Đo lại toàn bộ §1 trên `dev` 0114072 | 🟡 đang chạy (07/12) |
-| B-6, B-8 | ghi CHANGELOG `[0.3.0-rc.1]` lúc cắt rc (§3) |
+| Đo lại toàn bộ §1 trên `dev` 0114072 | ✅ xong (07/12), xem §0 |
+| `v0.3.0-rc.1` | ✅ đã cắt (#1047, thẻ trên 7d3a22e) |
+| B-7 `react-router` | ✅ vá trên `dev` (#1042), vào bản rc sau |
+| B-6 | ⛔ chờ chủ dự án `pg_dump`; script đã có (#1037) |
+| B-8, B-14 | ✅ CHANGELOG `[0.3.0-rc.1]`; B-14 sửa ở nhánh rc |
 | N-1, N-2 | nợ test, không chặn |
 
 ## 7. Bài học khi đo cổng

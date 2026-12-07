@@ -24,6 +24,7 @@ import { DataGrid, type Column } from '@/components/DataGrid';
 import { Empty, ErrorBox, Field, Loading, Modal, Money, StatusBadge, useViewAgain } from '@/components/ui';
 import { DocumentDetail } from '../../../features/documents/DocumentDetail';
 import { AccountPicker, PartnerPicker } from '@/components/pickers';
+import { NgayInput } from '@/components/NgayInput';
 
 interface Row { id: string; docKey: string; docNo: string; docDate: string; total: number; status: string; branchCode: string; description: string; version: number }
 interface Existing { id: string; docKey: string; docNo: string; status: string; version: number; payload: OpeningInput }
@@ -277,7 +278,7 @@ function OpeningForm({ existing, goiY, ngayChung, onClose, onSaved }: { existing
       </Field>
       <Field label="Ngày chốt số dư" hint="Ngày cuối cùng TRƯỚC khi bắt đầu dùng phần mềm (thường là cuối tháng). Dùng từ 01/11 → chốt 31/10. Sổ, báo cáo luôn hiện số này ở dòng Số dư đầu kỳ."
         error={ngayKhac ? `Các phiếu số dư khác đang chốt ngày ${date(ngayChung)} — nên cùng một ngày` : !readOnly && h.docDate && !laCuoiThang(h.docDate) ? 'Ngày chốt thường là ngày cuối tháng' : null}>
-        <input type="date" className="input" value={h.docDate} disabled={readOnly} onChange={(e) => set({ docDate: e.target.value })} />
+        <NgayInput className="input" value={h.docDate} disabled={readOnly} onChange={(e) => set({ docDate: e.target.value })} />
       </Field>
 
       <div className="full">

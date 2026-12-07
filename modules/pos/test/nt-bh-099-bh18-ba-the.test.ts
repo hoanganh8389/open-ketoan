@@ -1,9 +1,11 @@
 // [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-099: BH18 còn 3 thẻ — thẻ theo quyền, địa chỉ cũ → chỗ mới, báo cáo theo quyền, nháp trong CTKM, tên thẻ kèm số chờ duyệt, chi tiết xem (đóng góp)
 import { describe, expect, it } from 'vitest';
-import { QUYEN_BAO_CAO, QUYEN_KIEM_SOAT, QUYEN_KM, baoCaoDuocXem, nhanTheCtkm, theDuocXem, viTriTuDiaChi } from '../web/screens/khuyen-mai/the-bh18.js';
+import { QUYEN_BAO_CAO, QUYEN_KIEM_SOAT, QUYEN_KM, baoCaoDuocXem, chuyenThe, diaChiViTri, moCtkmTuTongQuan, nhanTheCtkm, theDuocXem, viTriTuDiaChi } from '../web/screens/khuyen-mai/the-bh18.js';
 import { demNhap, locHanMucCu } from '../web/screens/khuyen-mai/loc-chuong-trinh.js';
 import { phamViCuaHang, phamViHang, thongTinChung } from '../web/screens/khuyen-mai/chi-tiet.js';
-import { emptyFixed, emptyOld, emptyQty } from '../web/screens/khuyen-mai/old-types.js';
+import { coTheDung, emptyFixed, emptyOld, emptyQty, formDung } from '../web/screens/khuyen-mai/old-types.js';
+// [2026-12-07 01:38 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B7: ô chọn cột trái thay ô thẻ số (đóng góp)
+import { mucTrangThaiCtkm, nhanMucChon } from '../web/screens/khuyen-mai/muc-chon.js';
 
 const co = (...q: string[]) => (p: string) => q.includes(p);
 const du = co(QUYEN_KM, QUYEN_BAO_CAO, QUYEN_KIEM_SOAT);
@@ -65,5 +67,56 @@ describe('NT-BH-099 — BH18 ba thẻ Tổng quan · CTKM · Báo cáo', () => {
     expect(phamViHang(f)[0]).toEqual({ muc: 'SUA330', giaTri: 'từ 1: giá mới 50.000đ · HSD còn ≤ N ngày: 30' });
     const g = { ...emptyOld('bxgy', '2026-12-07'), buyRows: [{ ...emptyQty(), sku: 'A', qty: '2' }], giftRows: [{ ...emptyQty(), sku: 'B', qty: '1' }] };
     expect(phamViHang(g)).toEqual([{ muc: 'Mua → tặng', giaTri: 'Mua 2 A → tặng 1 B' }]);
+  });
+
+  // [2026-12-07 01:38 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B7: CTKM chọn trạng thái ở một ô xổ xuống, số trong ngoặc; loại cũ chỉ hiện khi còn (đóng góp)
+  it('B7 ô chọn Trạng thái của CTKM: đủ 8 mục + loại cũ khi còn, nhãn kèm số, màu chữ chờ duyệt / bị từ chối', () => {
+    const list = mucTrangThaiCtkm({ running: 3, upcoming: 1, stopped: 2 }, { draft: 1, pending: 2, rejected: 0 }, 4);
+    expect(list.map(nhanMucChon)).toEqual(['Tất cả (6)', 'Đang chạy (3)', 'Sắp chạy (1)', 'Đã ngừng (2)', 'Đã hết (0)', 'Nháp (1)', 'Chờ duyệt (2)', 'Bị từ chối (0)', 'Có hạn mức cửa hàng (4)']);
+    expect(list.map((m) => m.key)).toEqual(['', 'running', 'upcoming', 'stopped', 'ended', 'draft', 'pending', 'rejected', 'han-muc-cu']);
+    expect(list.find((m) => m.key === 'pending')?.tone).toBe('warn');
+    expect(list.find((m) => m.key === 'rejected')?.tone).toBe('bad');
+    expect(mucTrangThaiCtkm({}, { draft: 0, pending: 0, rejected: 0 }, null).map((m) => m.key)).not.toContain('han-muc-cu');
+    expect(nhanMucChon({ key: 'x', label: 'Theo hạn mức' })).toBe('Theo hạn mức');
+    expect(nhanMucChon({ key: 'x', label: 'Tiền giảm', count: 1250000 })).toBe('Tiền giảm (1.250.000)');
+  });
+
+  // [2026-12-07 03:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8: đổi thẻ giữ trạng thái từng thẻ; bấm đúp ở Tổng quan mở CTKM (đóng góp)
+  it('B8 đổi thẻ giữ báo cáo đã chọn và lọc trạng thái CTKM; địa chỉ chỉ ghi phần của thẻ đang xem', () => {
+    const bc = viTriTuDiaChi('/app/pos/khuyen-mai', '?the=bao-cao&bao-cao=han-muc', du)!;
+    const sangCtkm = chuyenThe(bc, 'ctkm', 'theo-ct');
+    expect(sangCtkm).toEqual({ the: 'ctkm', baoCao: 'han-muc', loc: '' });
+    const loc = { ...sangCtkm, loc: 'pending' as const };
+    expect(diaChiViTri(loc)).toBe('/app/pos/khuyen-mai?the=ctkm&trang-thai=pending');
+    const sangTq = chuyenThe(loc, 'tong-quan', 'theo-ct');
+    expect(diaChiViTri(sangTq)).toBe('/app/pos/khuyen-mai?the=tong-quan');
+    expect(chuyenThe(sangTq, 'bao-cao', 'theo-ct')).toEqual({ the: 'bao-cao', baoCao: 'han-muc', loc: 'pending' });
+    expect(chuyenThe(sangTq, 'ctkm', 'theo-ct').loc).toBe('pending');
+    // Chưa chọn báo cáo nào → báo cáo mặc định (đầu tiên được xem)
+    expect(chuyenThe({ the: 'ctkm', baoCao: null, loc: '' }, 'bao-cao', 'chi-phi-km')).toEqual({ the: 'bao-cao', baoCao: 'chi-phi-km', loc: '' });
+    // Báo cáo Chi phí KM giữ đường BH24 khi đang xem; sang thẻ khác về đường BH18
+    const cp = chuyenThe({ the: 'tong-quan', baoCao: 'chi-phi-km', loc: '' }, 'bao-cao', null);
+    expect(diaChiViTri(cp)).toBe('/app/pos/chi-phi-km');
+    expect(diaChiViTri(chuyenThe(cp, 'ctkm', null), '?xem=KM1')).toBe('/app/pos/khuyen-mai?xem=KM1&the=ctkm');
+  });
+
+  it('B8 bấm đúp dòng có mã chương trình ở Tổng quan → thẻ CTKM giữ lọc / báo cáo; mã trống → không đổi', () => {
+    const tq = { the: 'tong-quan' as const, baoCao: 'han-muc' as const, loc: 'running' as const };
+    expect(moCtkmTuTongQuan(tq, 'TGS_1226_01')).toEqual({ the: 'ctkm', baoCao: 'han-muc', loc: 'running' });
+    expect(moCtkmTuTongQuan(tq, '')).toBeNull();
+    expect(moCtkmTuTongQuan(tq, '  ')).toBeNull();
+    expect(moCtkmTuTongQuan(tq, undefined)).toBeNull();
+  });
+
+  // [2026-12-07 04:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (6): nút Dừng thay ô tích Hủy/dừng (đóng góp)
+  it('B8 (6) Dừng: bản dừng kết thúc hôm qua; nút chỉ khi sửa chương trình chưa dừng / hết', () => {
+    const f = { ...emptyOld('ck', '2026-12-01'), key: 'TGS_1226_01' };
+    expect(formDung(f, '2026-12-06')).toMatchObject({ dateOn: true, validFrom: '2026-12-01', validTo: '2026-12-06' });
+    // Chưa chạy (Từ ngày sau hôm qua) → Từ ngày kéo về hôm qua (không Đến trước Từ)
+    expect(formDung({ ...f, validFrom: '2026-12-10' }, '2026-12-06')).toMatchObject({ validFrom: '2026-12-06', validTo: '2026-12-06' });
+    expect(coTheDung(f, true, '2026-12-07')).toBe(true);
+    expect(coTheDung(f, false, '2026-12-07')).toBe(false);
+    expect(coTheDung({ ...f, dateOn: true, validTo: '2026-12-06' }, true, '2026-12-07')).toBe(false);
+    expect(coTheDung({ ...f, dateOn: true, validTo: '2026-12-07' }, true, '2026-12-07')).toBe(true);
   });
 });

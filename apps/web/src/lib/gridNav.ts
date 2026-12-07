@@ -2,11 +2,11 @@
  * Đi lại giữa các ô nhập của bảng bằng phím mũi tên, như Excel: gắn `onKeyDown={gridNav}` vào <tbody>.
  *   ↑ / ↓ : sang ô cùng cột ở dòng trên / dưới (cả ô chọn — mở danh sách bằng Alt+↓).
  *   ← / → : sang ô trước / sau trong dòng khi con trỏ đã ở đầu / cuối chữ (ô đang bôi đen cả = sang luôn).
- * Bỏ qua ô ngày, ô tích, phím có Ctrl / Alt / Shift.
+ * Bỏ qua ô ngày / giờ (NgayInput — data-o-tg), ô tích, phím có Ctrl / Alt / Shift.
  */
 import type { KeyboardEvent } from 'react';
 
-const FOCUSABLE = 'input:not([type="checkbox"]):not([type="radio"]):not([type="date"]):not([disabled]):not([readonly]), select:not([disabled])';
+const FOCUSABLE = 'input:not([type="checkbox"]):not([type="radio"]):not([data-o-tg]):not([disabled]):not([readonly]), select:not([disabled])';
 
 const focusEl = (f: HTMLElement | undefined) => {
   if (!f) return false;

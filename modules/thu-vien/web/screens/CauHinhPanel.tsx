@@ -4,7 +4,7 @@
  * phiên bản mới (chỉ thêm), lý do bắt buộc; ghi đè rơi vào kỳ đã khoá bị chặn. Không đổi thư viện gốc.
  */
 import { useEffect, useState } from 'react';
-import { ErrorBox, Field, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient } from '@bizcity/ui-kit';
+import { ErrorBox, Field, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, NgayInput } from '@bizcity/ui-kit';
 import { LEVEL_LABEL, showValue, type LibraryEnvelope, type LibraryConfig, type LibraryConfigVersion } from '../lib/thu-vien';
 
 interface ConfigResult { library: { id: string; version: string; optional: boolean }; current: LibraryConfigVersion | null; history: LibraryConfigVersion[]; bindings: { id: string; path: string; label: string }[] }
@@ -109,7 +109,7 @@ export function CauHinhPanel({ lib }: { lib: LibraryEnvelope & { optional?: bool
           <tbody>{rows.map((r, i) => (
             <tr key={i}>
               <td><input className="input" value={r.code} disabled={!canWrite} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, code: e.target.value } : x)))} placeholder="vd GIO_LAM_VIEC_NGAY" /></td>
-              <td><input className="input" type="date" value={r.from} disabled={!canWrite} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, from: e.target.value } : x)))} /></td>
+              <td><NgayInput className="input" value={r.from} disabled={!canWrite} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, from: e.target.value } : x)))} /></td>
               <td><input className="input" value={r.value} disabled={!canWrite} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)))} /></td>
               <td><input className="input" value={r.reason} disabled={!canWrite} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, reason: e.target.value } : x)))} /></td>
               {canWrite ? <td><button type="button" className="btn btn-xs" onClick={() => setRows(rows.filter((_, j) => j !== i))}>Bỏ</button></td> : null}

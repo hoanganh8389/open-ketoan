@@ -36,6 +36,7 @@ import { VOUCHER_TEMPLATES, type PrintSheet, type SignatureInfo } from '../../..
 import { PrintButton, type PrintTemplate } from '@/components/print';
 import type { DebtItem } from './DebtItemsPage';
 import { ReferencePicker, type ReferenceDoc } from './ReferenceDocsPage';
+import { NgayInput } from '@/components/NgayInput';
 
 type Mode = 'ar' | 'ap' | 'deposit';
 interface PurposeDef { debtDefault: string; counterDefault: string; counterLabel: string; debtLabel: string; money: boolean; debtSide: 'debit' | 'credit'; tax?: 'input' | 'output' }
@@ -242,13 +243,13 @@ function DebtVoucherForm({ mode, onClose, onSaved }: { mode: Mode; onClose: () =
       <Field label="Loại phiếu">
         <select className="select input" value={purpose} onChange={(e) => changePurpose(e.target.value as typeof purpose)}>{m.purposes.map((p) => <option key={p} value={p}>{VOUCHER_PURPOSES[p]}</option>)}</select>
       </Field>
-      <Field label="Ngày phiếu"><input type="date" className="input" value={v.docDate} onChange={(e) => set({ docDate: e.target.value })} /></Field>
+      <Field label="Ngày phiếu"><NgayInput className="input" value={v.docDate} onChange={(e) => set({ docDate: e.target.value })} /></Field>
       <Field label="Chi nhánh lập chứng từ">
         <BranchPicker activeOnly value={branchCode} onChange={(c) => set({ branchCode: c })} />
       </Field>
       <Field label="Đối tượng (bắt buộc)"><PartnerPicker activeOnly value={v.partnerCode} onChange={(partnerCode) => set({ partnerCode })} placeholder="Gõ mã, tên hoặc mã số thuế" /></Field>
       <Field label={def.debtLabel}><AccountPicker postingOnly className="input mono" value={v.debt} onChange={(debt) => set({ debt })} /></Field>
-      <Field label="Hạn thanh toán" hint="Trống = ngày phiếu + hạn thanh toán của đối tượng"><input type="date" className="input" value={v.dueDate} onChange={(e) => set({ dueDate: e.target.value })} /></Field>
+      <Field label="Hạn thanh toán" hint="Trống = ngày phiếu + hạn thanh toán của đối tượng"><NgayInput className="input" value={v.dueDate} onChange={(e) => set({ dueDate: e.target.value })} /></Field>
       <Field label="Chứng từ nguồn" hint={source ? 'Phiếu ghi xong thì chứng từ nguồn chuyển sang "đã lập phiếu"' : 'Số đơn đặt hàng, báo giá, phiếu nhập / xuất, hợp đồng…'}>
         <div className="row" style={{ gap: 6 }}>
           <input className="input" style={{ flex: 1 }} value={v.reference} onChange={(e) => { set({ reference: e.target.value }); setSource(null); }} />
@@ -288,7 +289,7 @@ function DebtVoucherForm({ mode, onClose, onSaved }: { mode: Mode; onClose: () =
         <>
           <Field label="Ký hiệu hoá đơn"><input className="input mono" value={v.invoiceSerial} onChange={(e) => set({ invoiceSerial: e.target.value })} /></Field>
           <Field label="Số hoá đơn"><input className="input mono" value={v.invoiceNo} onChange={(e) => set({ invoiceNo: e.target.value })} /></Field>
-          <Field label="Ngày hoá đơn"><input type="date" className="input" value={v.invoiceDate} onChange={(e) => set({ invoiceDate: e.target.value })} /></Field>
+          <Field label="Ngày hoá đơn"><NgayInput className="input" value={v.invoiceDate} onChange={(e) => set({ invoiceDate: e.target.value })} /></Field>
         </>
       )}
       {(taxAmount > 0 || dongDu.length > 1) && <div className="full muted">Tổng công nợ ghi nhận: <b>{money(amount + taxAmount)}</b>{taxAmount > 0 ? ` (chưa thuế ${money(amount)} + thuế ${money(taxAmount)})` : ''} · {dongDu.length} dòng</div>}

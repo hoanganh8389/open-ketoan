@@ -17,6 +17,7 @@ import { purchaseApi, today, vnd, type ContractInput } from '../du-lieu';
 import { api } from '@/lib/api';
 import { XemJson } from './ChiTietNhanDien';
 import { hopDongTrong } from './mau';
+import { NgayInput } from '@/components/NgayInput';
 
 type Form = ContractInput & { code: string };
 export interface ApDungAi { patch: Partial<Form>; aiScan: { id: string; luc: string; ketQua: Record<string, unknown> }; tep: File[]; apVao: string[]; /** Ô đã sửa so với AI đọc — tự lưu vào nhật ký làm dữ liệu huấn luyện. */ suaLai: SuaLai[] }
@@ -229,7 +230,7 @@ function XemLai({ kq: res, tep, loaiDangLap, onClose, onApply, ganVao, onGan, on
     const v = gt[x.k];
     const setV = (y: GiaTri) => { setGt((p) => ({ ...p, [x.k]: y })); setChon((p) => ({ ...p, [x.k]: true })); };
     if (x.kieu === 'bool') return <select className="select input" value={v === null ? '' : v ? '1' : '0'} onChange={(e) => setV(e.target.value === '' ? null : e.target.value === '1')}><option value="">—</option><option value="1">Có</option><option value="0">Không</option></select>;
-    if (x.kieu === 'ngay') return <input className="input" type="date" value={typeof v === 'string' ? v : ''} onChange={(e) => setV(e.target.value || null)} />;
+    if (x.kieu === 'ngay') return <NgayInput className="input" value={typeof v === 'string' ? v : ''} onChange={(e) => setV(e.target.value || null)} />;
     if (x.kieu === 'so' || x.kieu === 'tien' || x.kieu === 'pct') return <NumInput value={typeof v === 'number' ? v : null} onChange={(y) => setV(y)} />;
     if (x.kieu === 'dai') return <textarea className="input" rows={2} value={typeof v === 'string' ? v : ''} onChange={(e) => setV(e.target.value)} />;
     return <input className="input" value={typeof v === 'string' ? v : ''} onChange={(e) => setV(e.target.value)} />;
@@ -276,7 +277,7 @@ function XemLai({ kq: res, tep, loaiDangLap, onClose, onApply, ganVao, onGan, on
                 <label className="muted" style={{ fontSize: 12.5 }}>Số hợp đồng</label>
                 <input className="input mono" style={{ width: 220 }} value={moiSo} placeholder={goiYSo} title="Số in trên hợp đồng giấy; để trống thì dùng số gợi ý" onChange={(e) => setMoiSo(e.target.value)} />
                 <label className="muted" style={{ fontSize: 12.5 }}>Hiệu lực từ</label>
-                <input className="input" type="date" style={{ width: 150 }} value={moiTu} onChange={(e) => setMoiTu(e.target.value)} />
+                <NgayInput className="input" style={{ width: 150 }} value={moiTu} onChange={(e) => setMoiTu(e.target.value)} />
                 <button type="button" className="btn btn-primary btn-sm" disabled={lapNhanh.isPending || gan.isPending} onClick={() => lapNhanh.mutate()}>{lapNhanh.isPending || gan.isPending ? 'Đang lập…' : `Lập hợp đồng với ${doiTac} và gắn`}</button>
               </div>
               <ErrorBox error={lapNhanh.error ? errorText(lapNhanh.error) : null} />
