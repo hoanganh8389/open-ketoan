@@ -19,6 +19,7 @@
 | [50-CHIA-LANE](50-CHIA-LANE.md) | chia lane khi open-ketoan tách trước open-cake (Q045-8), việc nào ai nhận, phụ thuộc |
 | [MIGRATION-SOURCE-MAP](MIGRATION-SOURCE-MAP.md) | nguồn migration (app / core / mod), móc cũ, rủi ro đổi nhãn platform → core (S045-8) |
 | [S045-12-BAO-TRI-SO-DU-DAU-KY](S045-12-BAO-TRI-SO-DU-DAU-KY.md) | thiết kế đề xuất: đưa sửa số dư đầu kỳ khỏi lúc khởi động thành lệnh bảo trì có dry-run / duyệt / audit (S045-12, chờ chốt) |
+| [60-PHAN-TICH-NANG-LUC-LOI-CHUA-DUNG](60-PHAN-TICH-NANG-LUC-LOI-CHUA-DUNG.md) | <!-- [2026-12-07 11:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — phân tích năng lực lõi chưa dùng --> phân tích: lõi có gì mà app chưa dùng (23 migration lõi nhận 5, hoãn 18); so đăng nhập / người dùng từng điểm; UIF và danh mục; thứ tự đề xuất, 5 câu hỏi chờ chốt |
 
 ## Đề bài (chủ dự án, 2026-12-05)
 

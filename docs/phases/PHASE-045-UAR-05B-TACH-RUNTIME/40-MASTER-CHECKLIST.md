@@ -71,6 +71,7 @@ Chủ dự án đặt ngày 2026-12-06. PHASE-045 chỉ được coi là **xong*
 
 ## Nhật ký
 
+- 2026-12-07 23:15: <!-- [2026-12-07 11:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — phân tích năng lực lõi chưa dùng --> Chủ dự án: "lập tài liệu phân tích kỹ cho phase 0.45 vấn đề này". Thêm [60-PHAN-TICH-NANG-LUC-LOI-CHUA-DUNG](60-PHAN-TICH-NANG-LUC-LOI-CHUA-DUNG.md): open-ketoan nhận 5 / 23 migration lõi; đăng nhập riêng lệch lõi ở đăng xuất, tạm khoá, mật khẩu, lời mời; UIF chưa gọi `recordItemSteps`; `@bizcity/catalog` không nhận. **Chưa thêm việc `S045-*` nào** — chờ chủ chốt Q-60-1…5 trong tài liệu đó.
 - 2026-12-07 20:49: <!-- [2026-12-07 08:49 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — nhật ký 07/12 --> `v0.3.0` phát hành (đường cũ mặc định, không thuộc cổng NT-UAR). Lõi: V4 CORS preflight đã merge (open-silk #465), `@bizcity/cli` có trong 0.8.0-beta.10. Chủ dự án: phát hành beta.11 có V4 rồi nâng open-ketoan beta.7 → beta.11 ⇒ thêm S045-19. NT-UAR đo lại: -1 vẫn 0/4, -2 🟡, -3 ❌, -4 🟡 (tụt 3 bản lõi), -5 ❌. Lộ trình tiếp chung với app mỏng: [PHASE-046 §Tiến độ · lộ trình tiếp](../PHASE-046-APP-MONG/README.md#tiến-độ--lộ-trình-tiếp).
 
 - 2026-12-06 22:38: <!-- [2026-12-06 10:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — nhật ký --> chủ dự án đặt cổng nghiệm thu NT-UAR-1…5 ("tách UAR thành công"); thêm S045-17 (nâng lõi không chạm nghiệp vụ), S045-18 (artifact độc lập).
