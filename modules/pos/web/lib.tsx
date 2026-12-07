@@ -101,5 +101,31 @@ export function Badge({ map, value }: { map: Record<string, { label: string; ton
   return <span className={`badge badge-${m.tone}`}>{m.label}</span>;
 }
 
-export const time = (iso: string) => new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
+// [2026-12-07 11:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 H2: ngày dd/mm/yyyy, ngày giờ dd/mm/yyyy HH:mm theo giờ Việt Nam (cùng luật hàm date / dateTime của Core — module không import apps/web) (đóng góp)
+const VN_MS = 7 * 3600 * 1000;
+const p2 = (n: number) => String(n).padStart(2, '0');
+/** Phần ngày giờ giờ Việt Nam: `YYYY-MM-DD` giữ nguyên ngày; có giờ không múi giữ nguyên chữ số; có múi (`Z`, `+07:00`) đổi về giờ Việt Nam. */
+function phanVN(v: string | null | undefined): { y: number; m: number; d: number; hh: number; mi: number; gio: boolean } | null {
+  if (!v) return null;
+  const s = String(v).trim();
+  const a = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (a) return { y: +a[1]!, m: +a[2]!, d: +a[3]!, hh: 0, mi: 0, gio: false };
+  const b = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?$/.exec(s);
+  if (b) return { y: +b[1]!, m: +b[2]!, d: +b[3]!, hh: +b[4]!, mi: +b[5]!, gio: true };
+  if (!/^\d{4}-\d{2}-\d{2}T/.test(s)) return null;
+  const t = new Date(s).getTime();
+  if (!Number.isFinite(t)) return null;
+  const x = new Date(t + VN_MS);
+  return { y: x.getUTCFullYear(), m: x.getUTCMonth() + 1, d: x.getUTCDate(), hh: x.getUTCHours(), mi: x.getUTCMinutes(), gio: true };
+}
+/** Ngày dd/mm/yyyy (giờ Việt Nam); không phải ngày → giữ nguyên chữ. */
+export const ngay = (v: string | null | undefined): string => { const p = phanVN(v); return p ? `${p2(p.d)}/${p2(p.m)}/${p.y}` : (v ?? ''); };
+/** Ngày giờ dd/mm/yyyy HH:mm (giờ Việt Nam, 24 giờ, không giây); chỉ có ngày → dd/mm/yyyy. */
+export const time = (iso: string | null | undefined): string => {
+  const p = phanVN(iso);
+  if (!p) return iso ?? '';
+  return p.gio ? `${p2(p.d)}/${p2(p.m)}/${p.y} ${p2(p.hh)}:${p2(p.mi)}` : `${p2(p.d)}/${p2(p.m)}/${p.y}`;
+};
+/** Kỳ cho tiêu đề Excel / dòng chú thích: "01/12/2026 – 07/12/2026"; thiếu một đầu thì chỉ ghi đầu có. */
+export const ky = (from?: string | null, to?: string | null): string => [from, to].filter(Boolean).map((x) => ngay(x)).join(' – ');
 export const vnd = (n: number | null | undefined) => (n === null || n === undefined ? '' : new Intl.NumberFormat('vi-VN').format(n));

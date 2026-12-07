@@ -7,7 +7,7 @@
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-031: màn Kênh bán hàng + báo cáo bán theo kênh (đóng góp)
 import { useState } from 'react';
 import { BranchCheckList, DataGrid, ErrorBox, Field, KpiCards, Loading, Modal, PageHeader, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
-import { M, time } from '../lib';
+import { M, ky } from '../lib';
 
 type Kind = 'online' | 'offline';
 type Channel = { code: string; name: string; kind: Kind; sortOrder: number; active: boolean; used: boolean; seeded: boolean; updatedAt: string; updatedByName: string };
@@ -29,7 +29,8 @@ const cols: GridColumn<Channel>[] = [
     render: (r) => <span className={`badge badge-${r.active ? 'ok' : 'gray'}`}>{r.active ? 'Đang dùng' : 'Ngừng dùng'}</span> },
   { key: 'used', header: 'Đã có đơn', width: 90, value: (r) => (r.used ? 'Có' : '') },
   { key: 'updatedByName', header: 'Người sửa', width: 160 },
-  { key: 'updatedAt', header: 'Lúc sửa', width: 110, value: (r) => r.updatedAt, render: (r) => time(r.updatedAt) },
+// [2026-12-07 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T4: Lúc sửa kiểu datetime; kỳ trong tiêu đề Excel dd/mm/yyyy (đóng góp)
+  { key: 'updatedAt', header: 'Lúc sửa', type: 'datetime', width: 130 },
 ];
 
 const reportCols: GridColumn<ReportRow>[] = [
@@ -173,7 +174,7 @@ function ChannelReport() {
       )}
       {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : (
         <DataGrid rows={q.data?.data ?? []} columns={reportCols} rowKey={(r) => `${r.channelCode}|${r.branchCode}`} storageKey="pos.kenh-ban.bao-cao"
-          emptyText="Không có đơn / phiếu trong kỳ" exportName="ban-hang-theo-kenh" exportTitle={`Bán hàng theo kênh ${f.from} – ${f.to}`} />
+          emptyText="Không có đơn / phiếu trong kỳ" exportName="ban-hang-theo-kenh" exportTitle={`Bán hàng theo kênh ${ky(f.from, f.to)}`} />
       )}
       <p className="muted">
         Doanh thu = tiền khách phải trả sau khuyến mại (gồm thuế) của đơn máy bán đã hoàn tất và phiếu bán BH10 đã duyệt; Khuyến mại = tiền giảm theo

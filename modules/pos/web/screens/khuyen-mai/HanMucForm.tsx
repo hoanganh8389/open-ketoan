@@ -10,7 +10,8 @@ import { useState, type ReactNode } from 'react';
 import { DocSheet, DocSheetPanel, ErrorBox, Field, ItemPicker, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient } from '@bizcity/ui-kit';
 import { QUOTA_KINDS, emptyProgramForm, fromProgram, toProgramBody, type Program, type ProgramForm, type ProgramKind } from './han-muc';
 import { budgetColor, limitFormOf, pickBranchGroup, toLimits, type BranchGroup, type LimitForm, type Limits } from './han-muc';
-import { M } from '../../lib';
+// [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T4 (P9): hiệu lực dd/mm/yyyy, nhật ký hạn mức dd/mm/yyyy HH:mm giờ Việt Nam (đóng góp)
+import { M, ngay, time } from '../../lib';
 
 type Branch = { code: string; name: string; isActive?: boolean };
 const Row = ({ children }: { children: ReactNode }) => <div className="row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>{children}</div>;
@@ -73,7 +74,7 @@ export function HanMucForm({ program, mode, today, writable, onClose, onDone }: 
           <div className="mh-kv">
             <span>Mặt hàng chính</span><span>{f.sku || '—'}</span>
             <span>Ưu đãi</span><span>{offer}</span>
-            <span>Hiệu lực</span><span>{f.validFrom || '…'} – {f.validTo || '…'}</span>
+            <span>Hiệu lực</span><span>{f.validFrom ? ngay(f.validFrom) : '…'} – {f.validTo ? ngay(f.validTo) : '…'}</span>
             <span>Cửa hàng có hạn mức</span><span>{branchCount}</span>
             <span className="total">Tổng hạn mức</span><span className="total">{money(total)}</span>
             {usedTotal > 0 && <><span>Đã dùng</span><span>{money(usedTotal)}</span></>}
@@ -224,7 +225,7 @@ export function HanMucSoLuong({ policyKey, onSaved }: { policyKey: string; onSav
           <table className="grid-table" style={{ width: '100%' }}>
             <thead><tr><th>Lúc</th><th>Người sửa</th><th>Cách</th><th>Cũ → mới</th></tr></thead>
             <tbody>{log.map((l, i) => (
-              <tr key={i}><td>{new Date(l.at).toLocaleString('vi-VN')}</td><td>{l.actorName || l.actor}</td><td>{l.source === 'approve' ? 'Theo bản duyệt' : 'Sửa ngay'}</td><td>{l.note}</td></tr>
+              <tr key={i}><td>{time(l.at)}</td><td>{l.actorName || l.actor}</td><td>{l.source === 'approve' ? 'Theo bản duyệt' : 'Sửa ngay'}</td><td>{l.note}</td></tr>
             ))}</tbody>
           </table>
         </details>

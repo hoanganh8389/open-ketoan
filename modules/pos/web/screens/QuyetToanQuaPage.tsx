@@ -5,7 +5,8 @@
  */
 // [2026-11-29 01:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-069: màn Quyết toán quà (đóng góp)
 import { DataGrid, ErrorBox, Loading, PageHeader, errorText, useApi, useQuery, type GridColumn } from '@bizcity/ui-kit';
-import { M, RangeLayout, SideStats, useRange } from '../lib';
+// [2026-12-07 11:58 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 H5 (P10): kỳ trong tiêu đề Excel dd/mm/yyyy (đóng góp)
+import { M, RangeLayout, SideStats, ky, useRange } from '../lib';
 
 type Col<T> = GridColumn<T> & { title?: string };
 type Detail = {
@@ -114,11 +115,11 @@ export function QuyetToanQuaPage({ embedded = false }: { embedded?: boolean } = 
       )}>
         {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : view === 'summary' ? (
           <DataGrid rows={(q.data?.data ?? []) as Summary[]} columns={summaryCols(by) as GridColumn<Summary>[]} rowKey={(x) => x.key || '-'} storageKey={`pos.quyet-toan-qua.${by}`}
-            maxHeight="60vh" emptyText="Không có quà trong kỳ" exportName={`quyet-toan-qua-tong-hop-${by}`} exportTitle={`Quyết toán quà — tổng hợp theo ${({ customer: 'khách', program: 'chương trình', sku: 'mã quà', shop: 'cửa hàng' } as Record<string, string>)[by]} ${a.from} – ${a.to}`} />
+            maxHeight="60vh" emptyText="Không có quà trong kỳ" exportName={`quyet-toan-qua-tong-hop-${by}`} exportTitle={`Quyết toán quà — tổng hợp theo ${({ customer: 'khách', program: 'chương trình', sku: 'mã quà', shop: 'cửa hàng' } as Record<string, string>)[by]} ${ky(a.from, a.to)}`} />
         ) : (
           <DataGrid rows={(q.data?.data ?? []) as Detail[]} columns={detailCols as GridColumn<Detail>[]} rowKey={(x, i) => `${x.source}|${x.refId}|${x.sku}|${i}`} storageKey="pos.quyet-toan-qua.ct"
             rowClassName={(x) => (x.kind === 'return' ? 'muted' : '')} maxHeight="60vh" emptyText="Không có quà trong kỳ"
-            exportName="quyet-toan-qua-chi-tiet" exportTitle={`Quyết toán quà — chi tiết từng lần nhận ${a.from} – ${a.to}`} />
+            exportName="quyet-toan-qua-chi-tiet" exportTitle={`Quyết toán quà — chi tiết từng lần nhận ${ky(a.from, a.to)}`} />
         )}
         <p className="muted">
           Một lần nhận = một chứng từ bán có quà. Quà trả lại (phiếu trả) là dòng âm, ghi ở ngày trả. Giá bán lẻ theo giá hiện hành của cửa hàng; giá vốn bình quân tháng của cửa hàng,

@@ -2,7 +2,7 @@
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-024: cột Tình trạng / Kho nhận của dòng trả, cột Hàng lỗi của phiếu (đóng góp)
 import { useState } from 'react';
 import { DataGrid, ErrorBox, KpiCards, Loading, PageHeader, errorText, type GridColumn } from '@bizcity/ui-kit';
-import { Badge, DOC_STATUS, RangeLayout, SideInput, time, usePage, useRange } from '../lib';
+import { Badge, DOC_STATUS, RangeLayout, SideInput, usePage, useRange } from '../lib';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-030: thẻ Yêu cầu trả quá hạn (duyệt / từ chối); cột cửa hàng bán của đơn gốc (trả khác shop cùng MST) (đóng góp)
 import { YeuCauTraQuaHan } from './YeuCauTraQuaHan';
 
@@ -19,7 +19,8 @@ type Row = {
 
 const cols: GridColumn<Row>[] = [
   { key: 'code', header: 'Mã phiếu trả', type: 'code', width: 130 },
-  { key: 'createdAt', header: 'Ngày giờ', width: 110, value: (r) => r.createdAt, render: (r) => time(r.createdAt) },
+// [2026-12-07 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T4: cột Ngày giờ kiểu datetime (đóng góp)
+  { key: 'createdAt', header: 'Ngày giờ', type: 'datetime', width: 130 },
   { key: 'orderCode', header: 'Đơn gốc', type: 'code', width: 130 },
   // [2026-11-29 03:25 PM Võ Hoàng] NGHIEM-THU — NT-BH-070 T4: cột Shop nhận trả / Shop bán gốc / Trả khác shop (đóng góp)
   { key: 'branchCode', header: 'Shop nhận trả', type: 'code', width: 100 },

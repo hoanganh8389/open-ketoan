@@ -6,7 +6,8 @@
 // [2026-12-04 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-092: cột trạng thái, lọc, xử lý nhiều dòng, chi tiết + lịch sử cảnh báo khuyến mại (đóng góp)
 import { useEffect, useRef, useState } from 'react';
 import { ErrorBox, Loading, errorText, useApi, useMutation, useQuery, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
-import { M } from '../../lib';
+// [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T4 (P8): giờ xử lý / lịch sử cảnh báo dd/mm/yyyy HH:mm giờ Việt Nam (đóng góp)
+import { M, time } from '../../lib';
 
 export type AlertStatus = 'new' | 'seen' | 'done' | 'ignored';
 export type AlertInfo = {
@@ -43,7 +44,7 @@ export function alertCols<T extends WithAlert>(picked: ReadonlySet<number>, togg
       title: 'Mới → Đã xem (người xử lý mở chi tiết) → Đã xử lý / Bỏ qua (bắt ghi chú). Cảnh báo theo chương trình tự Đã xử lý khi hết điều kiện',
     },
     {
-      key: 'alertBy', header: 'Người / giờ xử lý', width: 170, value: (r) => (r.alert?.handledBy ? `${r.alert.handledBy} ${r.alert.handledAt ?? ''}` : ''),
+      key: 'alertBy', header: 'Người / giờ xử lý', width: 170, value: (r) => (r.alert?.handledBy ? `${r.alert.handledBy} ${time(r.alert.handledAt)}` : ''),
       title: 'Người đổi trạng thái gần nhất và lúc đổi (không giao người — ai có quyền xử lý đều làm được)',
     },
     { key: 'alertNote', header: 'Ghi chú xử lý', width: 200, value: (r) => r.alert?.note ?? '', title: 'Ghi chú lúc Đã xử lý / Bỏ qua; "Hết điều kiện" khi tự đóng' },
@@ -136,7 +137,7 @@ export function CanhBaoChiTiet({ id, onClose }: { id: number; onClose: () => voi
         <button type="button" className="btn btn-sm" onClick={onClose}>Đóng</button>
       </div>
       {msg && <div className="muted">{msg}</div>}
-      {d.alert.note && <div>Ghi chú: {d.alert.note}{d.alert.handledBy ? ` — ${d.alert.handledBy} ${d.alert.handledAt ?? ''}` : ''}</div>}
+      {d.alert.note && <div>Ghi chú: {d.alert.note}{d.alert.handledBy ? ` — ${d.alert.handledBy} ${time(d.alert.handledAt)}` : ''}</div>}
       {d.alert.canHandle && (d.alert.status === 'new' || d.alert.status === 'seen') && <div style={{ margin: '6px 0' }}><NutXuLy ids={[d.alert.id]} /></div>}
       {!d.alert.canHandle && (d.alert.status === 'new' || d.alert.status === 'seen') && (
         <div className="muted" title="Cần quyền pos:promo-alert-handle (gán ở màn phân quyền); người bị giới hạn cửa hàng chỉ xử lý cảnh báo của cửa hàng mình">Chỉ xem — không có quyền xử lý cảnh báo này</div>
@@ -146,7 +147,7 @@ export function CanhBaoChiTiet({ id, onClose }: { id: number; onClose: () => voi
         <tbody>
           {d.history.map((h, i) => (
             <tr key={i}>
-              <td>{h.at}</td><td>{h.actor}</td>
+              <td>{time(h.at)}</td><td>{h.actor}</td>
               <td>{h.from ? `${STATUS_LABEL[h.from]} → ` : ''}{STATUS_LABEL[h.to]}</td>
               <td>{h.note ?? ''}</td>
             </tr>

@@ -6,13 +6,12 @@
 // [2026-11-15 09:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-018: danh sách + báo cáo chương trình có hạn mức trong module pos (đóng góp)
 import { useMemo, useState } from 'react';
 import { DataGrid, ErrorBox, Loading, errorText, useApi, useQuery, type GridColumn } from '@bizcity/ui-kit';
-import { Badge, RangeLayout, SideStats, useRange, vnd } from '../../lib';
+import { Badge, RangeLayout, SideStats, ngay, useRange, vnd } from '../../lib';
 import { PROGRAM_STATE, offerText, type Program, type ProgramKind, type ProgramState, type ReportRow } from './han-muc';
 // [2026-12-04 02:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-088: chương trình khuyến mại BH18 có hạn mức số lượng / ngân sách — bấm dòng mở hộp sửa (áp ngay, nhật ký) (đóng góp)
 import { M } from '../../lib';
 import { budgetColor, limitText, type Limits } from './han-muc';
 
-const viDate = (d: string) => d.split('-').reverse().join('/');
 
 const cols: GridColumn<Program>[] = [
   { key: 'code', header: 'Mã', type: 'code', width: 140 },
@@ -20,7 +19,8 @@ const cols: GridColumn<Program>[] = [
   { key: 'programKind', header: 'Loại', width: 90 },
   { key: 'sku', header: 'Mặt hàng', width: 220, value: (p) => `${p.sku} ${p.skuName ?? ''}` },
   { key: 'offer', header: 'Ưu đãi', width: 190, value: (p) => offerText(p) },
-  { key: 'validFrom', header: 'Thời gian', width: 170, value: (p) => `${viDate(p.validFrom)} → ${viDate(p.validTo)}` },
+  // [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 H4 (P6): cột Thời gian sắp theo ngày gốc (trước sắp theo chữ dd/mm nên 01/12 đứng trước 30/11) (đóng góp)
+  { key: 'validFrom', header: 'Thời gian', width: 170, value: (p) => p.validFrom, render: (p) => `${ngay(p.validFrom)} → ${ngay(p.validTo)}` },
   { key: 'quotaTotal', header: 'Hạn mức', type: 'number', sum: true, width: 90 },
   { key: 'usedTotal', header: 'Đã dùng', type: 'number', sum: true, width: 90 },
   { key: 'remainingTotal', header: 'Còn lại', type: 'number', sum: true, width: 90 },
@@ -134,7 +134,7 @@ export function HanMucReport({ today }: { today: string }) {
             <tbody>
               {groups.map(([code, rows]) => rows.map((r, i) => (
                 <tr key={`${code}-${r.branchCode}`}>
-                  {i === 0 && <td rowSpan={rows.length} title={`${r.sku} ${r.skuName ?? ''} · ${viDate(r.validFrom)} → ${viDate(r.validTo)}`}><b className="mono">{code}</b><div className="muted">{r.name}</div></td>}
+                  {i === 0 && <td rowSpan={rows.length} title={`${r.sku} ${r.skuName ?? ''} · ${ngay(r.validFrom)} → ${ngay(r.validTo)}`}><b className="mono">{code}</b><div className="muted">{r.name}</div></td>}
                   <td className="mono">{r.branchCode}</td>
                   <td className="num">{vnd(r.quota)}</td><td className="num">{vnd(r.used)}</td>
                   <td className="num"><b style={r.remaining ? undefined : { color: '#b91c1c' }}>{vnd(r.remaining)}</b></td>
