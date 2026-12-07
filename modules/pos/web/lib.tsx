@@ -17,9 +17,12 @@ export function useRange(extra: Record<string, string> = {}) {
 }
 
 /** Khung trang danh sách / báo cáo: bảng tham số (kỳ, chi nhánh, ô riêng của màn) + nội dung. */
-export function RangeLayout({ r, id, children, more }: { r: ReturnType<typeof useRange>; id: string; children: ReactNode; more?: ReactNode }) {
+// [2026-12-07 10:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G1: `ghim` (luôn ghim bảng lọc bên trái) + `side` (số liệu tổng dưới nút Tìm kiếm) cho các thẻ BH18; màn khác không truyền → như cũ (đóng góp)
+export function RangeLayout({ r, id, children, more, ghim, side }: { r: ReturnType<typeof useRange>; id: string; children: ReactNode; more?: ReactNode; ghim?: boolean; side?: ReactNode }) {
   return (
     <FilterLayout
+      ghim={ghim}
+      side={side}
       onSearch={r.apply}
       boThamSo={{ value: r.draft, onApply: ((v: Range) => r.setDraft({ ...r.draft, ...v })) as never, id }}
       filters={(
@@ -32,6 +35,32 @@ export function RangeLayout({ r, id, children, more }: { r: ReturnType<typeof us
     >
       {children}
     </FilterLayout>
+  );
+}
+
+/** Một số liệu tổng ở cột trái (NT-BH-097): nhãn, số, màu cảnh báo, chú thích rê chuột, bấm được nếu có `onClick`. */
+export type SideStat = { key: string; label: string; value: number | null | undefined; tone?: 'ok' | 'warn' | 'bad' | 'info'; hint?: string; sub?: string; onClick?: () => void; active?: boolean };
+const TONE_COLOR: Record<string, string> = { bad: '#e5484d', warn: '#f0901d', info: '#3b82c4', ok: 'var(--brand-500, #2f7d5b)' };
+const fmtStat = (v: number | null | undefined) => (v === null || v === undefined ? '…' : new Intl.NumberFormat('vi-VN').format(v));
+
+/**
+ * Số liệu tổng xếp dọc ở cột trái (NT-BH-097 G1): thay hàng thẻ ngang chiếm nửa màn; vừa bảng lọc 240px.
+ * Viền trái theo màu cảnh báo như thẻ số liệu của Core; số đỏ khi tone `bad` và khác 0.
+ */
+export function SideStats({ items, title }: { items: SideStat[]; title?: string }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+      {title && <b style={{ fontSize: 12, color: 'var(--ink-700)' }}>{title}</b>}
+      {items.map((k) => (
+        <button key={k.key} type="button" title={k.hint ?? k.label} onClick={k.onClick} disabled={!k.onClick}
+          style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 0, width: '100%', padding: '4px 8px', border: '1px solid var(--line)', borderLeft: `4px solid ${TONE_COLOR[k.tone ?? 'ok']}`,
+            borderRadius: 6, background: k.active ? 'var(--brand-50, #eef6f1)' : 'var(--surface)', color: 'var(--ink-900)', font: 'inherit', textAlign: 'left', cursor: k.onClick ? 'pointer' : 'default' }}>
+          <small style={{ fontSize: 11.5, color: 'var(--ink-500)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{k.label}</small>
+          <b style={{ fontSize: 15, fontVariantNumeric: 'tabular-nums', color: k.tone === 'bad' && k.value ? '#d93036' : undefined }}>{fmtStat(k.value)}</b>
+          {k.sub && <em style={{ fontStyle: 'normal', fontSize: 11, color: 'var(--ink-500)' }}>{k.sub}</em>}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -72,5 +101,31 @@ export function Badge({ map, value }: { map: Record<string, { label: string; ton
   return <span className={`badge badge-${m.tone}`}>{m.label}</span>;
 }
 
-export const time = (iso: string) => new Date(iso).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
+// [2026-12-07 11:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 H2: ngày dd/mm/yyyy, ngày giờ dd/mm/yyyy HH:mm theo giờ Việt Nam (cùng luật hàm date / dateTime của Core — module không import apps/web) (đóng góp)
+const VN_MS = 7 * 3600 * 1000;
+const p2 = (n: number) => String(n).padStart(2, '0');
+/** Phần ngày giờ giờ Việt Nam: `YYYY-MM-DD` giữ nguyên ngày; có giờ không múi giữ nguyên chữ số; có múi (`Z`, `+07:00`) đổi về giờ Việt Nam. */
+function phanVN(v: string | null | undefined): { y: number; m: number; d: number; hh: number; mi: number; gio: boolean } | null {
+  if (!v) return null;
+  const s = String(v).trim();
+  const a = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (a) return { y: +a[1]!, m: +a[2]!, d: +a[3]!, hh: 0, mi: 0, gio: false };
+  const b = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?$/.exec(s);
+  if (b) return { y: +b[1]!, m: +b[2]!, d: +b[3]!, hh: +b[4]!, mi: +b[5]!, gio: true };
+  if (!/^\d{4}-\d{2}-\d{2}T/.test(s)) return null;
+  const t = new Date(s).getTime();
+  if (!Number.isFinite(t)) return null;
+  const x = new Date(t + VN_MS);
+  return { y: x.getUTCFullYear(), m: x.getUTCMonth() + 1, d: x.getUTCDate(), hh: x.getUTCHours(), mi: x.getUTCMinutes(), gio: true };
+}
+/** Ngày dd/mm/yyyy (giờ Việt Nam); không phải ngày → giữ nguyên chữ. */
+export const ngay = (v: string | null | undefined): string => { const p = phanVN(v); return p ? `${p2(p.d)}/${p2(p.m)}/${p.y}` : (v ?? ''); };
+/** Ngày giờ dd/mm/yyyy HH:mm (giờ Việt Nam, 24 giờ, không giây); chỉ có ngày → dd/mm/yyyy. */
+export const time = (iso: string | null | undefined): string => {
+  const p = phanVN(iso);
+  if (!p) return iso ?? '';
+  return p.gio ? `${p2(p.d)}/${p2(p.m)}/${p.y} ${p2(p.hh)}:${p2(p.mi)}` : `${p2(p.d)}/${p2(p.m)}/${p.y}`;
+};
+/** Kỳ cho tiêu đề Excel / dòng chú thích: "01/12/2026 – 07/12/2026"; thiếu một đầu thì chỉ ghi đầu có. */
+export const ky = (from?: string | null, to?: string | null): string => [from, to].filter(Boolean).map((x) => ngay(x)).join(' – ');
 export const vnd = (n: number | null | undefined) => (n === null || n === undefined ? '' : new Intl.NumberFormat('vi-VN').format(n));

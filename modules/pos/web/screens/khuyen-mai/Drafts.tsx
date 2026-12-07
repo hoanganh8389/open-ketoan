@@ -6,7 +6,9 @@
 import { useState } from 'react';
 import { BranchCheckList, DataGrid, ErrorBox, Field, Loading, Modal, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
 import { Badge, M, time } from '../../lib';
-import { DRAFT_STATUS_LABEL, KIND_BY_CONTRACT, KIND_INFO, LOG_LABEL, fromParams, fromQuota, type DraftStatus, type Form, type Quota } from './model';
+import { DRAFT_STATUS_LABEL, KIND_BY_CONTRACT, KIND_INFO, LOG_LABEL, type DraftStatus, type Quota } from './model';
+// [2026-12-07 10:09 AM Võ Hoàng] NGHIEM-THU — NT-BH-096 (M3, M4): bỏ draftToForm (form KmForm đã bỏ); nháp không chuyển được sang 8 loại cũ ẩn khỏi thẻ (đóng góp)
+import { hienTrenBh18 } from './old-types';
 import type { BranchGroup } from './han-muc';
 
 export type Overlap = { key: string; source: 'published' | 'draft'; status: string; name: string; branches: string[]; from: string; to: string | null; skus: string[] | null };
@@ -31,12 +33,6 @@ export function OverlapList({ overlaps }: { overlaps: Overlap[] }) {
       ))}
     </div>
   );
-}
-
-/** Nháp → form để sửa (nội dung + ngày áp + ghi chú + hạn mức). */
-export function draftToForm(d: Draft, today: string): Form | null {
-  const f = fromParams(d.ruleContract, d.params, { key: d.key, branchCodes: d.branchCodes, today });
-  return f && { ...f, effectiveFrom: d.effectiveFrom, reason: d.reason, ...fromQuota(d.quota) };
 }
 
 const quotaText = (q: Quota | null) => {
@@ -96,7 +92,7 @@ export function DraftsTab({ today, onEdit, onMsg }: { today: string; onEdit: (d:
       </div>
       {submit.error && <ErrorBox error={errorText(submit.error)} />}
       {list.isLoading ? <Loading /> : list.error ? <ErrorBox error={errorText(list.error)} /> : (
-        <DataGrid rows={list.data ?? []} columns={cols} rowKey={(r) => r.id} storageKey="pos.khuyen-mai.nhap" onRowClick={setPick}
+        <DataGrid rows={(list.data ?? []).filter((d) => hienTrenBh18(d.ruleContract, d.params, today))} columns={cols} rowKey={(r) => r.id} storageKey="pos.khuyen-mai.nhap" onRowClick={setPick}
           onRowDoubleClick={(r) => writable && ['draft', 'pending', 'rejected'].includes(r.status) && onEdit(r)}
           rowClassName={(r) => (r.id === pick?.id ? 'selected' : '')} emptyText="Không có bản nháp" exportName="khuyen-mai-nhap" exportTitle="Khuyến mại — nháp / chờ duyệt" />
       )}

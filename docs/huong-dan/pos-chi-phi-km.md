@@ -8,6 +8,10 @@ Menu **Bán hàng** → **Chính sách bán** → **Chi phí khuyến mại** (`
 
 Người được gán vai trò theo **chi nhánh** chỉ thấy cửa hàng trong phạm vi của mình.
 
+## Bố cục (NT-BH-097)
+<!-- [2026-12-07 11:25 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G3: bố cục hai cột của thẻ BH18 (đóng góp) -->
+Màn là một thẻ của BH18, **hai cột**: bên trái là bảng tham số (luôn ghim, kéo thanh giữa để đổi bề rộng hoặc thu gọn), nút **Tìm kiếm**, rồi **số tổng trong kỳ** xếp dọc (Số đơn có áp, Doanh thu đơn có áp, Tổng chi phí (% doanh thu), Giá vốn quà, Dòng quà tạm tính / chưa có giá vốn; rê chuột lên số để xem cách tính); bên phải là bảng.
+
 ## Bảng tham số
 | Ô | Ý nghĩa |
 |---|---|

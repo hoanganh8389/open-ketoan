@@ -7,8 +7,9 @@
  */
 import type { ComponentType, ReactNode } from 'react';
 
-/** Kiểu cột — đúng ColType của DataGrid Core. */
-export type GridColType = 'text' | 'code' | 'number' | 'money' | 'price' | 'qty' | 'date' | 'check';
+// [2026-12-07 11:32 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 H1: thêm kiểu `datetime` (thời điểm: dd/mm/yyyy HH:mm giờ Việt Nam, Excel ô ngày giờ thật); giá trị cũ không đổi (đóng góp)
+/** Kiểu cột — đúng ColType của DataGrid Core. `date`: dd/mm/yyyy; `datetime`: dd/mm/yyyy HH:mm giờ Việt Nam; cả hai sắp / lọc theo giá trị gốc, Excel ô ngày thật. */
+export type GridColType = 'text' | 'code' | 'number' | 'money' | 'price' | 'qty' | 'date' | 'datetime' | 'check';
 
 export interface GridColumn<T> {
   key: string;
@@ -60,7 +61,14 @@ export interface KpiCardsProps { items: KpiItem[]; at?: string | number | Date |
 
 /** Bộ tham số đã lưu (docs/cap-nhat-ux/07-bo-tham-so-bao-cao.md): màn đưa state đang xem và hàm đặt lại. */
 export interface SavedParams { value: object; onApply: (v: never) => void; id?: string }
-export interface FilterLayoutProps { filters: ReactNode; children: ReactNode; onSearch?: () => void; boThamSo?: SavedParams }
+// [2026-12-07 10:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G2: hai tham số tuỳ chọn `ghim`, `side`; không truyền thì khung như cũ (đóng góp)
+export interface FilterLayoutProps {
+  filters: ReactNode; children: ReactNode; onSearch?: () => void; boThamSo?: SavedParams;
+  /** Màn này luôn ghim bảng lọc bên trái (không theo lựa chọn ghim / ngăn kéo chung của máy, không có nút Bỏ ghim). Mặc định: theo máy. */
+  ghim?: boolean;
+  /** Khối đặt dưới nút Tìm kiếm ở bảng lọc (vd số liệu tổng xếp dọc). Chỉ hiện khi bảng lọc ghim bên trái. */
+  side?: ReactNode;
+}
 export interface PeriodFieldProps { from: string; to: string; onChange: (from: string, to: string) => void }
 /** `value`: mã chi nhánh cách nhau dấu phẩy (rỗng = tất cả). */
 export interface BranchCheckListProps { value: string; onChange: (v: string) => void }

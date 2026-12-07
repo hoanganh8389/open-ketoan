@@ -6,7 +6,8 @@
 // [2026-12-04 01:35 PM Võ Hoàng] NGHIEM-THU — NT-BH-087: khối nhân viên quà tay / giảm tay ở BH18 thẻ Kiểm soát (đóng góp)
 import { useMemo, useState } from 'react';
 import { DataGrid, ErrorBox, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
-import { M } from '../../lib';
+// [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T4 (P7): Lúc chọn kiểu datetime theo giờ Việt Nam (trước cắt chuỗi UTC, chậm 7 tiếng); lần gần nhất dd/mm/yyyy (đóng góp)
+import { M, ngay } from '../../lib';
 
 type Staff = { userId: string; name: string; email: string | null; grantedAt: string; grantedBy: string };
 type Candidate = { userId: string; name: string; email: string | null; lastSeen: string | null };
@@ -16,7 +17,7 @@ const staffCols: GridColumn<Staff>[] = [
   { key: 'name', header: 'Nhân viên', width: 200, title: 'Tên tài khoản máy bán' },
   { key: 'userId', header: 'Tài khoản', type: 'code', width: 110, title: 'Định danh người dùng (không đổi khi đổi tên)' },
   { key: 'grantedBy', header: 'Người chọn', width: 160 },
-  { key: 'grantedAt', header: 'Lúc chọn', width: 140, value: (r) => r.grantedAt.slice(0, 16).replace('T', ' ') },
+  { key: 'grantedAt', header: 'Lúc chọn', type: 'datetime', width: 140 },
 ];
 
 export function NhanVienQuaTay() {
@@ -69,7 +70,7 @@ export function NhanVienQuaTay() {
               <label key={c.userId} className="row" style={{ gap: 6, alignItems: 'center', padding: '2px 0' }}>
                 <input type="checkbox" checked={picked.has(c.userId)} onChange={() => toggle(c.userId)} />
                 <span>{c.name || c.userId}</span>
-                <span className="muted">{c.userId}{c.email ? ` · ${c.email}` : ''}{c.lastSeen ? ` · lần gần nhất ${c.lastSeen.slice(0, 10)}` : ''}</span>
+                <span className="muted">{c.userId}{c.email ? ` · ${c.email}` : ''}{c.lastSeen ? ` · lần gần nhất ${ngay(c.lastSeen)}` : ''}</span>
               </label>
             ))}
           </div>
