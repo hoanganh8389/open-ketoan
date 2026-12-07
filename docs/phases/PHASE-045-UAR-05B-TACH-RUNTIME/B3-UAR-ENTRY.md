@@ -86,3 +86,29 @@ Còn lại để B3b thành mã thật (không phải bản nháp):
 **V4 (mới):** CORS preflight `OPTIONS` trả **401** trên đường UAR (đường cũ 204): xác thực của lõi chạy trước `@fastify/cors` mà app gắn trong `extend`. Giao diện khác origin (dev Vite) bị trình duyệt chặn; bản Docker cùng origin qua nginx không bị. **Gỡ ở lõi** (app không đổi được thứ tự hook): ví dụ `createServer({ cors })` hoặc xác thực bỏ qua preflight. Test `uar-main.test.ts` giữ `it.fails` — lõi sửa xong thì đỏ, nhắc gỡ.
 
 **Còn trước khi đổi mặc định (B6):** V4; trường `bookMode` / `envLabel` / `bugReportUrl` của `/api/v1/system/health` (§6, đề xuất (a)); khối `runner` trong `bizcity.app.json` và `bizcity.lock.json` sinh ra (S045-11, chưa làm); hồ sơ `production` (lock, module đã cài); worker / sự kiện chạy thật; B4 đối soát P01–P12.
+
+## 8. S045-11 phần 3 — khối `runner` và `bizcity.lock.json` (thiết kế, R-FLOW-2)
+<!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-11 phần 3: giữ chỗ + thiết kế trước khi code (chủ dự án cho phép lane R sửa open-ketoan 2026-12-07) -->
+
+**Đích:** bước còn lại của S045-11 trên đường tới B6. Không đổi runtime mặc định: `npm start` vẫn là `main.ts`, `start:uar` vẫn là bản thử.
+
+**Sự thật về lõi hôm nay (open-silk `main` 1384ae7):**
+- Lõi **chưa đọc** khối `runner`: hợp đồng chỉ có trong tài liệu open-silk `docs/uar/20-HOP-DONG.md` §1. Khối `runner` ở bước này là **khai báo**.
+- Lõi chưa có lệnh `opensilk plan`. Lock sinh bằng hàm `computeLock` của `@bizcity/server`; `verifyLock` so lock đã khoá với lock tính lại và trả danh sách lệch có mã (`UAR_LOCK_DRIFT`).
+- Hai việc lõi còn thiếu (Runner đọc `runner`, lệnh `plan`) ghi sang lane R open-silk; không chặn bước này.
+
+**Làm gì:**
+
+| # | Việc | Tệp |
+|---|---|---|
+| 1 | Một hàm chung `ketoanUarInputs()` trả **đúng** tham số mà `createKetoanServer()` đưa cho lõi: app id / version, nguồn migration (`app`, `MIGRATIONS_DIR`), danh sách module SDK (manifest + thư mục, từ `discoverSdkModules`). `createKetoanServer()` và bộ sinh lock cùng gọi hàm này, nên lock không thể lệch tham số chạy | `apps/api/src/main-uar.ts` |
+| 2 | Bộ sinh lock: `node scripts/uar-lock.mjs` ghi `bizcity.lock.json` (`bizcity_app_lock@1`) bằng `computeLock`; `--check` tính lại, so bằng `verifyLock`, lệch ⇒ in từng mục lệch + lệnh sửa, thoát 1. Không thêm script npm (`apps/api/package.json` đang thuộc dòng S045-19) | `scripts/uar-lock.mjs` (mới) |
+| 3 | `bizcity.lock.json` sinh ra và commit: lõi, vân mã lõi (`coreDigest`), 12 module với băm thư mục (`hashModuleDir`), tệp migration với `sha256`, phiên bản Node, `digest` | `bizcity.lock.json` (mới) |
+| 4 | Khối `runner` trong `bizcity.app.json`: `core` (khoảng lõi), `distribution: null`, `migrations: [{ name: "app", dir, legacy: true }]`, `profile: "standard"`, `web.dist`. **Chưa** khai `runner.modules`: module vẫn nạp qua đường cũ trong `assembleApp`; khai khi UAR nạp module bằng danh sách tĩnh (sau B4) | `bizcity.app.json` |
+| 5 | Test: lock đã commit khớp lock tính lại từ mã trong git; đột biến (sửa một dòng mã module, đổi một tệp migration, sửa tay `digest`) ⇒ test đỏ và nêu đúng mục lệch | `apps/api/test/uar-lock.test.ts` (mới) |
+
+**Thứ tự với S045-19 (lên lõi beta.11, đang làm):** lock ghi phiên bản và vân mã của lõi đang cài, nên PR nào vào `dev` sau thì sinh lại lock trong chính PR đó (`node scripts/uar-lock.mjs`). Test ở bước 5 bắt trường hợp quên.
+
+**Ngoài phạm vi:** đưa `lock` vào `createServer` ở hồ sơ `production` (chặn khởi động khi lệch) — làm cùng "hồ sơ production" trước B6; B4 / B5 của lane I; chuyển mặc định (S045-15).
+
+**Nghiệm thu bước này:** `node scripts/uar-lock.mjs --check` thoát 0 trên `dev` sạch; test bước 5 xanh, mọi đột biến đỏ; `npm run build`, `typecheck` và `selfcheck --strict` (mã thoát) không đỏ thêm so với `baseline`.
