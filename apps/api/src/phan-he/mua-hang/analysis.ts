@@ -89,6 +89,7 @@ export async function resolveAccounts(trx: Db, tenantId: string, _s?: PurchaseSe
     giftIncome: pick('71153', '7118', '711'),
     giftExpense: def('promotion_expense') ?? pick('64184', '64188', '6418', '6428'),
     finIncome: def('payment_discount_income') ?? pick('5152', '5158', '515'),
+    otherIncome: def('other_income') ?? pick('7118', '711'),
   };
 }
 
@@ -568,7 +569,7 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
     if (!ci) checks.push({ level: 'error', code: 'cost_item_unknown', blocking: true, text: `Khoản mục ${doc.costItem} không có trong Danh mục khoản mục` });
     else if (!ci.is_active && doc.status !== 'approved') checks.push({ level: 'error', code: 'cost_item_inactive', blocking: true, text: `Khoản mục ${doc.costItem} đã ngừng theo dõi — chọn khoản mục khác` });
   }
-  if (doc.kind === 'rebate' && !doc.rebate && !doc.allocation?.length && !refRcpt.length) checks.push({ level: 'error', code: 'rebate_unassigned', blocking: true, text: 'Chiết khấu bổ sung chưa gắn phiếu nhập — chọn phiếu nhập được giảm giá để phân bổ giảm giá vốn' });
+  if (doc.kind === 'rebate' && doc.rebateAs !== 'other_income' && !doc.rebate && !doc.allocation?.length && !refRcpt.length) checks.push({ level: 'error', code: 'rebate_unassigned', blocking: true, text: 'Chiết khấu bổ sung chưa gắn phiếu nhập — chọn phiếu nhập được giảm giá để phân bổ giảm giá vốn' });
   checks.push(...orderChecks);
   checks.push(...(await extraChecks(trx, tenantId, doc, docs, settings)));
   for (const b of blockedOut) { const p = policies.find((x) => x.code === b.code); checks.push(b.wouldApply

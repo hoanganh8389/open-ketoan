@@ -157,6 +157,9 @@ export interface PDoc {
   costItem?: string;
   /** Chi phí / thưởng: tiêu thức phân bổ vào các mã hàng. */
   basis?: 'value' | 'qty';
+  /** [2026-12-07 Nguyễn Văn Thủy] VD — Thưởng / hỗ trợ NCC: 'goods' (mặc định) = giảm giá hàng mua (Có 156, giá vốn bình quân tự chia tồn / đã bán sang 632);
+   *  'other_income' = hỗ trợ thuần tiền không gắn hàng (trưng bày, marketing không xuất hoá đơn) → Nợ 331 / Có 711 (tài liệu kế toán, docs/nghiep-vu/46) (đóng góp) */
+  rebateAs?: 'goods' | 'other_income';
   /** Thưởng: chính sách + kỳ đã tính (chặn tính trùng). */
   rebate?: { policyCode: string; period: string; base: number; rate: number; detail: string[] };
   /** [2026-11-18 12:00 AM Nguyễn Văn Thủy] Thuộc hợp đồng mua (mã trong Danh mục hợp đồng): đơn đặt chọn / tự gợi ý, phiếu lập từ đơn kế thừa; bút toán mang mã hợp đồng (đóng góp). */
@@ -1070,7 +1073,7 @@ export function rebateFor(p: Policy, sales: { total: number; byDay?: Record<numb
 
 export interface Entry { debit: string; credit: string; amount: number; text: string }
 /** Tài khoản mặc định; máy chủ truyền tài khoản thật của đơn vị (cấu hình hạch toán) qua opts.accounts. */
-export const ACC = { expense: '6427', stock: '1561', vatIn: '1331', payable: '3312', cash: '1111', bank: '1121', giftIncome: '711', giftExpense: '6418', finIncome: '515' };
+export const ACC = { expense: '6427', stock: '1561', vatIn: '1331', payable: '3312', cash: '1111', bank: '1121', giftIncome: '711', giftExpense: '6418', finIncome: '515', otherIncome: '711' };
 export type Accounts = typeof ACC;
 
 /** Giá trị quà không hoá đơn: giá trị hợp lý nhập trên dòng, không có thì giá trị khai ở mặt hàng. */
@@ -1127,6 +1130,8 @@ export function postingFor(doc: PDoc, calc: DocCalc, opts: { giftValue?: (sku: s
       const rate = TAX_RATE[doc.taxCode ?? ''] ?? 0;
       if (rate) e.push({ debit: A.vatIn, credit: A.payable, amount: Math.round((num(doc.amount) * rate) / 100), text: 'Thuế GTGT đầu vào của dịch vụ' });
     }
+  } else if (doc.kind === 'rebate' && doc.rebateAs === 'other_income') {
+    e.push({ debit: A.payable, credit: A.otherIncome, amount: num(doc.amount), text: 'Hỗ trợ của nhà cung cấp không gắn hàng (trưng bày, marketing) — thu nhập khác, trừ vào công nợ' });
   } else if (doc.kind === 'rebate') {
     const rate = TAX_RATE[doc.taxCode ?? ''] ?? 0;
     if (rate) e.push({ debit: A.payable, credit: A.vatIn, amount: Math.round((num(doc.amount) * rate) / 100), text: 'Giảm thuế GTGT đầu vào theo hoá đơn điều chỉnh giảm' });

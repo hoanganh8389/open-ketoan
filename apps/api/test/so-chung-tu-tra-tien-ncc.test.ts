@@ -76,4 +76,19 @@ describe('HT18 — phiếu trả tiền NCC "Thanh toán cho" phiếu nhập', (
     expect(s.status, JSON.stringify(s.body)).toBe(201);
     expect(await lienKet(String(s.body.data.id))).toEqual([{ to_ref: `mua-hang.document:${n3}`, role: 'source' }]);
   }, 90_000);
+
+  it('hỗ trợ NCC không gắn hàng (trưng bày, marketing) → Nợ 331 / Có 711, không cần phiếu nhập', async () => {
+    const tong = async (p: string, cot: 'debit' | 'credit') => Number((await sql<{ v: string | null }>`SELECT SUM(${sql.ref(cot)}) AS v FROM ledger_balances_daily
+      WHERE tenant_id = ${tid}::bigint AND account_code LIKE ${p + '%'}`.execute(db)).rows[0]?.v ?? 0);
+    const truoc711 = await tong('711', 'credit');
+    const truoc331 = await tong('331', 'debit');
+    const s = await call(t, 'POST', '/api/v1/purchase/documents', { kind: 'rebate', rebateAs: 'other_income', docDate: '2026-10-26', branchCode: 'CN01', partnerCode: NCC, amount: 3_000_000, lines: [] });
+    expect(s.status, JSON.stringify(s.body)).toBe(201);
+    const id = String(s.body.data.id);
+    await call(t, 'POST', `/api/v1/purchase/documents/${id}/submit`, {});
+    const a = await call(t, 'POST', `/api/v1/purchase/documents/${id}/approve`, {});
+    expect(a.status, JSON.stringify(a.body).slice(0, 600)).toBe(200);
+    expect(await tong('711', 'credit') - truoc711).toBe(3_000_000);
+    expect(await tong('331', 'debit') - truoc331).toBe(3_000_000);
+  }, 90_000);
 });

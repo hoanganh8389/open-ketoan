@@ -415,6 +415,15 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
       break;
     }
     case 'rebate': {
+      if (d.rebateAs === 'other_income') {
+        // [2026-12-07 Nguyễn Văn Thủy] VD — hỗ trợ NCC không gắn hàng (trưng bày, marketing thuần tiền): Nợ 331 / Có 711, không giảm giá vốn (đóng góp)
+        if (!(d.amount ?? 0)) throw Errors.validation('Phiếu hỗ trợ chưa có số tiền');
+        links.push(await voucher(trx, auth, {
+          docType: 'manual', branchCode: d.branchCode, docDate: d.docDate, description: `Hỗ trợ của ${partner.name} — ${d.docNo}`, partnerCode: d.partnerCode, reference: d.docNo, purpose: 'ap_decrease',
+          lines: [{ debitAccount: A.payable, creditAccount: A.otherIncome, amount: Math.round(d.amount ?? 0), description: 'Hỗ trợ NCC không gắn hàng (thu nhập khác)' }],
+        }, 'Hỗ trợ NCC', d.contractCode));
+        break;
+      }
       const alloc = d.allocation?.length ? d.allocation : spreadOverMany(refReceipts(d, docs), d.amount ?? 0, d.basis ?? 'value').rows.map((r) => ({ sku: r.sku, name: r.name, amount: r.amount }));
       if (!alloc.length) throw Errors.validation('Phiếu thưởng / chiết khấu bổ sung chưa có phân bổ theo mã hàng: chọn phiếu nhập được giảm giá, hoặc tính ở màn Tính thưởng cuối kỳ');
       const taxes = allocateParts(amountTax(d), alloc.map((a) => a.amount));
