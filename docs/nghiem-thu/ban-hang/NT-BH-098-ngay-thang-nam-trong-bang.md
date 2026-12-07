@@ -6,7 +6,7 @@
 | Phân hệ | Bán hàng — các màn module `pos` (BH18 và các thẻ, đơn bán, trả hàng, sổ ca, kênh bán, khách hàng, cảnh báo) + tầng hiển thị dùng chung của giao diện (hàm định dạng ngày, bảng lưới `DataGrid`, xuất Excel) |
 | Bộ phận yêu cầu | Bán hàng / kế toán — góp ý giao diện 07/12 |
 | Ngày tạo | 07/12/2026 |
-| Trạng thái | **Đã chốt** 07/12/2026 — C1–C5 theo đề xuất (§6); chờ code sau khi NT-BH-097 vào main |
+| Trạng thái | **Chờ nghiệm thu** — chốt 07/12/2026 C1–C5 (§6); code + test xong 07/12/2026 (§5): T1–T5, H1–H5. H6–H7 (KhuyenMaiPage, Drafts) làm trong G5 của NT-BH-097 |
 | Liên quan | [NT-BH-097](NT-BH-097-bh18-giao-dien-thong-nhat-hai-cot.md) (đang giữ khung bảng của ui-kit, `lib.tsx` của module pos, các thẻ BH18), [NT-BH-096](NT-BH-096-bh18-mot-giao-dien-mo-ct-da-ngung.md) (đang giữ màn Khuyến mại, Nháp) |
 | Trụ cột / tiêu chí | không đổi sổ / chứng từ / API; chỉ cách hiện và cách xuất Excel. Kiểu cột của bảng lưới thêm một giá trị (`datetime`), không đổi giá trị cũ |
 
@@ -112,10 +112,21 @@ Các cột đã khai `type: 'date'` (19 cột trong module pos: Cảnh báo, Chi
 
 | | |
 |---|---|
-| Ngày chạy | |
-| Bản code (commit) | |
-| Test tự động | đề xuất: apps/api/test/nt-bh-098-ngay-trong-bang.test.ts (hàm `date` / `dateTime` theo L1–L3 và lệch chuẩn 1, 4, 5; rà mã module pos: không còn cột ngày thiếu kiểu, không còn `toLocaleString` / cắt chuỗi ngày trong bảng) |
+| Ngày chạy | 07/12/2026 |
+| Bản code (commit) | nhánh `fix/nt-bh-098-ngay-thang-nam-trong-bang` (gộp main 6d447c1f) |
+| Test tự động | `apps/api/test/nt-bh-098-ngay-trong-bang.test.ts` — 13/13 đạt: hàm `date` / `dateTime` / `kyNgay` / `ngayExcel` theo L1–L3, L6, L7 và lệch chuẩn 1, 3, 5, 6; hàm `ngay` / `time` / `ky` của module pos cùng kết quả với hàm chung; rà mã: kiểu `datetime` ở bảng lưới Core + hợp đồng ui-kit, Excel ô ngày thật, 16 màn pos trong phạm vi không còn cắt chuỗi giờ UTC / `toLocaleString` trên ngày / kỳ ISO trong tiêu đề Excel |
 | Tiêu chí lên mức | không đổi mức (chỉ hiển thị) |
+
+<!-- [2026-12-07 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-098: kết quả chạy §5 (đóng góp) -->
+| Kiểm | Nhánh (gộp main) | Bản gộp thử với dev (dev không có commit nào ngoài main lúc chạy — gộp ra đúng nhánh) |
+|---|---|---|
+| Test phiếu `nt-bh-098-ngay-trong-bang` | 13/13 đạt | 13/13 đạt |
+| Test module pos | 43 tệp, 405/405 đạt | như nhánh |
+| `npm run typecheck` | 0 lỗi | như nhánh |
+| selfcheck | ĐẠT (71 đạt · 24 nợ cũ · 3 cảnh báo · 0 không đạt) | như nhánh |
+| Dựng web (vite build) | được | — |
+
+Ghi chú: lệch chuẩn 4 (máy đặt múi giờ khác) — hàm đổi bằng cộng 7 giờ trên giờ UTC, không đọc múi giờ máy. Màn kế toán dùng `dateTime` (24 màn) và `dateTimeShort` (6 màn) đổi theo, không sửa từng màn. Sắp xếp ở màn đặt chữ đã đổi làm giá trị cột (vd Người dùng → Đăng nhập gần nhất) vẫn sắp theo chữ — ngoài phạm vi (§1 c).
 
 ## 6. Câu cần chốt
 <!-- [2026-12-07 10:51 AM Võ Hoàng] NGHIEM-THU — NT-BH-098: chốt 07/12 C1–C5 theo đề xuất (ngày giờ dd/mm/yyyy HH:mm; tầng chung + bán hàng; Excel ô ngày thật; code sau khi NT-BH-097 vào main; giữ chữ "không hạn") (đóng góp) -->

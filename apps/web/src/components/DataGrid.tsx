@@ -22,11 +22,12 @@
 import { isValidElement, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, ChevronRight, Columns3, FileSpreadsheet, Filter, FilterX, X } from 'lucide-react';
-import { date as fmtDate, money, price } from '@/lib/format';
+import { date as fmtDate, dateTime as fmtDateTime, money, ngayExcel, price } from '@/lib/format';
 import { Money } from './ui';
 
 /** price: đơn giá — như money nhưng giữ số lẻ (tới 4 chữ số); thành tiền vẫn dùng money (tròn đồng). */
-export type ColType = 'text' | 'code' | 'number' | 'money' | 'price' | 'qty' | 'date' | 'check';
+// [2026-12-07 11:25 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T3: kiểu cột `datetime` (thời điểm): hiện dd/mm/yyyy HH:mm giờ Việt Nam, sắp / lọc theo giá trị gốc, Excel ô ngày giờ thật (đóng góp)
+export type ColType = 'text' | 'code' | 'number' | 'money' | 'price' | 'qty' | 'date' | 'datetime' | 'check';
 
 // [2026-11-25 Nguyễn Văn Thủy] #4 tab Test: ô không có dữ liệu để trống — giá trị chỉ là "—", "-", "_" (hoặc thẻ chỉ chứa dấu đó) không hiện, không xuất Excel (đóng góp)
 const DAU_TRONG = new Set(['—', '–', '-', '_']);
@@ -168,6 +169,7 @@ function matcher(text: string, type?: ColType): (v: string | number | null | und
     return () => true;
   }
   if (type === 'date') return (v) => fold(fmtDate(String(v ?? ''))).includes(f) || String(v ?? '').includes(q);
+  if (type === 'datetime') return (v) => fold(fmtDateTime(String(v ?? ''))).includes(f) || String(v ?? '').includes(q);
   return (v) => fold(String(v ?? '')).includes(f);
 }
 
@@ -177,6 +179,7 @@ function textOf<T>(c: Column<T>, r: T): string {
   if (c.type === 'check') return v ? 'Có' : 'Không';
   if (v === null || v === undefined || v === '') return '';
   if (c.type === 'date') return fmtDate(String(v));
+  if (c.type === 'datetime') return fmtDateTime(String(v));
   if (c.type === 'money') return money(Number(v));
   if (c.type === 'price') return price(Number(v));
   if (c.type === 'number') return Number(v).toLocaleString('vi-VN');
@@ -347,6 +350,7 @@ export function DataGrid<T>(p: DataGridProps<T>) {
       case 'number': return v === null || v === undefined || (v === 0 && !c.showZero) ? '' : Number(v).toLocaleString('vi-VN');
       case 'qty': return v || (v === 0 && c.showZero) ? qtyFmt.format(Number(v)) : '';
       case 'date': return fmtDate(v === null || v === undefined ? '' : String(v));
+      case 'datetime': return fmtDateTime(v === null || v === undefined ? '' : String(v));
       case 'check': return <input type="checkbox" className="dgrid-check" checked={Boolean(v)} readOnly tabIndex={-1} />;
       default: return v === null || v === undefined ? '' : String(v);
     }
@@ -402,15 +406,17 @@ export function DataGrid<T>(p: DataGridProps<T>) {
   const exportExcel = async () => {
     const xcols = cols.filter((c) => !c.noExport);
     const { luuExcel } = await import('@/lib/excelChuan');
-    const cellValue = (c: Column<T>, r: T): string | number => {
+    // [2026-12-07 11:25 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T3: ô ngày / ngày giờ ra Excel là ngày thật (định dạng dd/mm/yyyy, dd/mm/yyyy hh:mm); chuỗi không phải ngày giữ nguyên chữ (đóng góp)
+    const cellValue = (c: Column<T>, r: T): string | number | Date => {
       const v = valueOf(c, r);
       if (v === null || v === undefined || oTrong(v)) return '';
       if (isNumeric(c.type)) return Number(v);
       if (c.type === 'check') return v ? 'x' : '';
-      if (c.type === 'date') return fmtDate(String(v));
+      if (c.type === 'date') return ngayExcel(String(v)) ?? fmtDate(String(v));
+      if (c.type === 'datetime') return ngayExcel(String(v), true) ?? fmtDateTime(String(v));
       return String(v);
     };
-    const aoa: (string | number)[][] = [];
+    const aoa: (string | number | Date)[][] = [];
     const merges: [number, number, number, number][] = [];
     // Dòng đầu tệp: tiêu đề báo cáo (lấy theo tên màn đang mở nếu không truyền riêng).
     const title = p.exportTitle ?? rootRef.current?.closest('.ws-panel, .page')?.querySelector('.page-title h1')?.textContent ?? '';
@@ -438,7 +444,10 @@ export function DataGrid<T>(p: DataGridProps<T>) {
       }));
     }
     const numFmt: Record<number, string> = {};
-    xcols.forEach((c, ci) => { if (c.type === 'qty') numFmt[ci] = '#,##0.###;(#,##0.###)'; else if (c.type === 'price') numFmt[ci] = '#,##0.####;(#,##0.####)'; });
+    xcols.forEach((c, ci) => {
+      if (c.type === 'qty') numFmt[ci] = '#,##0.###;(#,##0.###)'; else if (c.type === 'price') numFmt[ci] = '#,##0.####;(#,##0.####)';
+      else if (c.type === 'date') numFmt[ci] = 'dd/mm/yyyy'; else if (c.type === 'datetime') numFmt[ci] = 'dd/mm/yyyy hh:mm';
+    });
     const widths = xcols.map((c) => Math.min(60, Math.max(8, Math.round((saved.widths[c.key] ?? c.width ?? (isNumeric(c.type) ? 110 : 140)) / 7))));
     const stamp = new Date().toISOString().slice(0, 10);
     await luuExcel(`${p.exportName ?? p.storageKey ?? 'bang'}-${stamp}.xlsx`, [{ name: (title || 'Bang').slice(0, 31), rows: aoa, headerRows, merges, numFmt, widths, plainBody: true }]);

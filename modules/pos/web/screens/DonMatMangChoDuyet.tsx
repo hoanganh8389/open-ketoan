@@ -6,7 +6,7 @@
 // [2026-12-01 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-077: thẻ đơn mất mạng chờ duyệt ở BH13 (đóng góp)
 import { useState } from 'react';
 import { DataGrid, ErrorBox, Field, Loading, Modal, errorText, useApi, useCan, useMutation, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
-import { Badge, M, RangeLayout, time, usePage, useRange, vnd } from '../lib';
+import { Badge, M, RangeLayout, usePage, useRange, vnd } from '../lib';
 
 type Status = 'pending_approval' | 'approved';
 type Reason = { reason: string; message: string };
@@ -28,9 +28,10 @@ const cols: GridColumn<Row>[] = [
   { key: 'status', header: 'Trạng thái', width: 100, value: (r) => STATUS[r.status].label, render: (r) => <Badge map={STATUS} value={r.status} /> },
   { key: 'orderCode', header: 'Mã phiếu', type: 'code', width: 130 },
   { key: 'branchCode', header: 'Cửa hàng', type: 'code', width: 90 },
-  { key: 'businessDate', header: 'Ngày bán', width: 95 },
-  { key: 'offlineCreatedAt', header: 'Lúc bán (máy)', width: 110, value: (r) => r.offlineCreatedAt ?? '', render: (r) => (r.offlineCreatedAt ? time(r.offlineCreatedAt) : '') },
-  { key: 'receivedAt', header: 'Lúc gửi bù', width: 110, value: (r) => r.receivedAt ?? '', render: (r) => (r.receivedAt ? time(r.receivedAt) : '') },
+// [2026-12-07 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T4: Ngày bán kiểu date, Lúc bán / Lúc gửi bù kiểu datetime (đóng góp)
+  { key: 'businessDate', header: 'Ngày bán', type: 'date', width: 95 },
+  { key: 'offlineCreatedAt', header: 'Lúc bán (máy)', type: 'datetime', width: 130 },
+  { key: 'receivedAt', header: 'Lúc gửi bù', type: 'datetime', width: 130 },
   { key: 'cashierName', header: 'Thu ngân', width: 130 },
   { key: 'clientTotal', header: 'Tiền đã thu', type: 'money', sum: true, width: 110 },
   { key: 'reasonNames', header: 'Lý do', width: 220, value: (r) => r.reasons.map((x) => REASON[x.reason] ?? x.reason).join(', ') },

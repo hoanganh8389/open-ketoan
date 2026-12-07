@@ -4,7 +4,7 @@
  */
 import { useState } from 'react';
 import { DataGrid, ErrorBox, KpiCards, Loading, PageHeader, errorText, useApi, useQuery, type GridColumn } from '@bizcity/ui-kit';
-import { Badge, DOC_STATUS, GiftBadge, M, ORDER_STATUS, RangeLayout, SideInput, time, usePage, useRange, vnd } from '../lib';
+import { Badge, DOC_STATUS, GiftBadge, M, ORDER_STATUS, RangeLayout, SideInput, usePage, useRange, vnd } from '../lib';
 // [2026-12-01 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-077: thẻ "Đơn mất mạng chờ duyệt" (đóng góp)
 import { DonMatMangChoDuyet } from './DonMatMangChoDuyet';
 
@@ -29,7 +29,8 @@ type Row = {
 
 const cols: GridColumn<Row>[] = [
   { key: 'code', header: 'Mã phiếu', type: 'code', width: 130 },
-  { key: 'createdAt', header: 'Ngày giờ', width: 110, value: (r) => r.createdAt, render: (r) => time(r.createdAt) },
+// [2026-12-07 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T4: cột Ngày giờ kiểu datetime (dd/mm/yyyy HH:mm giờ Việt Nam, Excel ô ngày giờ thật) (đóng góp)
+  { key: 'createdAt', header: 'Ngày giờ', type: 'datetime', width: 130 },
   { key: 'branchCode', header: 'Chi nhánh', type: 'code', width: 90 },
   { key: 'cashier', header: 'Thu ngân', width: 130 },
   // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-031: kênh bán của đơn (tên lúc bán) (đóng góp)

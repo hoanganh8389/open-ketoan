@@ -8,7 +8,8 @@
 //   hạng, voucher 4 cột, tên cửa hàng, cửa hàng / kênh mua nhiều nhất, gộp cửa hàng; thẻ mới Khách × mặt hàng; lọc nhóm / loại khách; nối Quyết toán quà (đóng góp)
 import { useState, type ReactNode } from 'react';
 import { DataGrid, ErrorBox, KpiCards, Loading, PageHeader, errorText, useApi, useCan, useQuery, type GridColumn } from '@bizcity/ui-kit';
-import { M, RangeLayout, useRange } from '../lib';
+// [2026-12-07 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T4: kỳ trong tiêu đề Excel dd/mm/yyyy (đóng góp)
+import { M, RangeLayout, ky, useRange } from '../lib';
 import { TungLanMua } from './lich-su-mua';
 
 type Row = {
@@ -209,14 +210,14 @@ export function KhachHangPage() {
               <>
                 <DataGrid rows={q.data?.data ?? []} columns={cols} rowKey={(x) => `${x.customerCode}|${x.branchCode}|${x.period}`} storageKey="pos.khach-hang"
                   onRowClick={setPickRow} rowClassName={(x) => (pickRow && x.customerCode === pickRow.customerCode ? 'selected' : '')} maxHeight="44vh"
-                  emptyText="Không có khách mua trong kỳ" exportName="bao-cao-khach-hang" exportTitle={`Báo cáo khách hàng ${query.from} – ${query.to}`} />
+                  emptyText="Không có khách mua trong kỳ" exportName="bao-cao-khach-hang" exportTitle={`Báo cáo khách hàng ${ky(query.from, query.to)}`} />
                 {pickRow && <Detail row={pickRow} range={base} />}
               </>
             )}
           </>
         ) : qi.isLoading ? <Loading /> : qi.error ? <ErrorBox error={errorText(qi.error)} /> : (
           <DataGrid rows={qi.data?.data ?? []} columns={itemCols} rowKey={(x) => `${x.customerCode}|${x.sku}|${x.unit}`} storageKey="pos.khach-hang.mat-hang" maxHeight="56vh"
-            emptyText="Không có khách mua mặt hàng trong kỳ" exportName="khach-x-mat-hang" exportTitle={`Khách × mặt hàng ${itemQuery.from} – ${itemQuery.to}`} />
+            emptyText="Không có khách mua mặt hàng trong kỳ" exportName="khach-x-mat-hang" exportTitle={`Khách × mặt hàng ${ky(itemQuery.from, itemQuery.to)}`} />
         )}
         <p className="muted">
           Tiền gồm thuế. Tiền hàng = đơn giá × số lượng của dòng hàng (không gồm quà); Giảm giá = khuyến mại + voucher TGS + giảm khác; Thực trả = tiền khách phải trả;

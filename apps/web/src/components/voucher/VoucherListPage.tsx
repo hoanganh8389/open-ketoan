@@ -13,7 +13,7 @@ import { dongChungTu } from '@/lib/trangThai';
 import { useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { Copy, Download, Pencil, RefreshCw, Search, X } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
-import { periodFrom, today } from '@/lib/format';
+import { dateTime, periodFrom, today } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
 import { BRANCH_NONE, BranchCheckList, KhoiGon, ReportSideLayout, SideField, SideKy, branchesPicked } from '@/components/ReportPanel';
 import { DangKyLoc } from '@/components/locChuan';
@@ -173,4 +173,5 @@ export function VoucherListPage<R extends { id: string; docKey: string }>({
 }
 
 /** Ngày giờ ngắn cho cột Ngày tạo / Ngày sửa. */
-export const dateTimeShort = (s: string | null) => (s ? new Date(s).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
+// [2026-12-07 11:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T2: dùng lại dateTime chung (dd/mm/yyyy HH:mm giờ Việt Nam), bỏ kiểu thứ ba (đóng góp)
+export const dateTimeShort = (s: string | null) => dateTime(s);
