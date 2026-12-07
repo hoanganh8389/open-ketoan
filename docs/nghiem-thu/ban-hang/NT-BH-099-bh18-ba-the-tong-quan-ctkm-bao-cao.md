@@ -6,7 +6,7 @@
 | Phân hệ | Bán hàng — BH18 Chương trình khuyến mại (module `pos`, giao diện) |
 | Bộ phận yêu cầu | Bán hàng + Kế toán (file kế toán "Báo cáo kiểm soát cảnh báo CTKM": DASHBOARD, 06_CANH_BAO, 05_BAO_CAO_*) |
 | Ngày tạo | 07/12/2026 |
-| Trạng thái | **Chờ nghiệm thu** — chốt 07/12/2026 (§2), code + test xong 07/12/2026 (§5) |
+| Trạng thái | **Chờ nghiệm thu** — chốt 07/12/2026 (§2, B7 chốt 07/12 sau góp ý thử máy local), code + test xong 07/12/2026 (§5) |
 | Liên quan | [NT-BH-084](NT-BH-084-bh18-gom-man-chinh-sach.md) (gom 8 thẻ), [NT-BH-085](NT-BH-085-bh18-the-kiem-soat.md), [NT-BH-088](NT-BH-088-ngan-sach-han-muc-so-luong.md) (hạn mức SL / ngân sách của chương trình), [NT-BH-097](NT-BH-097-bh18-giao-dien-thong-nhat-hai-cot.md) (khung hai cột), [NT-BH-098](NT-BH-098-ngay-thang-nam-trong-bang.md) (ngày) |
 | Trụ cột / tiêu chí | không đổi sổ / chứng từ / API / máy bán; chỉ giao diện BH18 |
 
@@ -19,6 +19,7 @@
 - Hạn mức đã là **cài đặt thêm của mọi chương trình**: nút *Hạn mức SL / ngân sách* (tổng, mỗi cửa hàng, riêng cửa hàng; ngân sách) và *Hạn mức lượt theo cửa hàng* ở nháp — không cần một loại chương trình riêng.
 
 ## 2. Cách làm (chốt 07/12)
+<!-- [2026-12-07 01:39 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B7: góp ý thử máy local — một ô chọn cột trái, bỏ bộ lọc cột trái, thanh ngang Tìm kiếm · In · Tất cả bộ lọc (đóng góp) -->
 
 | # | Việc | Chốt |
 |---|---|---|
@@ -28,6 +29,7 @@
 | B4 | Hạn mức = cài đặt thêm | Hạn mức SL quà / SL hàng được giảm / ngân sách / lượt theo cửa hàng khai **trong form của mọi loại chương trình** (khung Hạn mức đã có) và nút *Hạn mức SL / ngân sách*. **Thôi tạo mới** chương trình có hạn mức riêng (loại BH12): bỏ "Thêm chương trình có hạn mức"; chương trình loại đó đang có vẫn hiện trong danh sách CTKM (cột Loại "Có hạn mức cửa hàng (cũ)") để xem / sửa hạn mức / ngừng tới khi hết; máy bán không đổi |
 | B5 | Thẻ Báo cáo | Cột trái: ô chọn **Báo cáo** + bộ lọc đổi theo báo cáo + số tổng của báo cáo; bên phải bảng. Gồm 4 báo cáo đã có: **Theo chương trình × cửa hàng** (Báo cáo khuyến mại), **Theo hạn mức** (Báo cáo hạn mức + thống kê hạn mức SL / ngân sách của chương trình — bảng trên thẻ Có hạn mức cũ), **Chi phí khuyến mại**, **Quyết toán quà** (hai báo cáo sau chỉ hiện với người có `pos:report`). Số liệu, cột, Excel không đổi |
 | B6 | Phiếu sau | Kiểm tra mới của file kế toán (tặng quà vượt tỷ lệ, một mã hàng áp nhiều CTKM, dòng giá 0 cần kiểm tra, sửa sau khi duyệt, CTKM chưa phát sinh) và 3 báo cáo mới (Theo giai đoạn — từng phiếu có KM + kết luận / cảnh báo, Theo mã hàng, Theo shop / chi nhánh) làm ở **NT-BH-100**, đổ vào Tổng quan / Báo cáo |
+| B7 | Bố cục (chốt 07/12, góp ý thử máy local) | **Bỏ mọi ô thẻ số** trong BH18. Cột trái mỗi thẻ chỉ **một ô chọn xổ xuống**: Tổng quan ô **Mục** kèm số (vd "Cảnh báo chưa xử lý (3)"); CTKM ô **Trạng thái** kèm số (Tất cả, Đang chạy, Sắp chạy, Đã ngừng, Đã hết, Nháp, Chờ duyệt, Bị từ chối, Có hạn mức cửa hàng (cũ)); Báo cáo ô chọn báo cáo. Dưới ô chọn là dòng chữ gọn "nhãn … số" cho số tổng; khối chi tiết bên phải của mục đang chọn là chữ thường, không khung; màu cảnh báo chỉ ở chữ. **Bỏ bảng lọc ở cột trái**: chi nhánh / kỳ ở thanh ngang trên cùng, thanh có nút **Tìm kiếm**, **In**, **Tất cả bộ lọc** (ngăn kéo chứa bộ lọc riêng của báo cáo + bộ lọc đã lưu). Khung báo cáo chung thêm tuỳ chọn `cotTrai` cho chế độ này; màn không truyền giữ nguyên |
 
 ## 3. Kiểm thử nghiệm thu
 
@@ -59,7 +61,7 @@
 |---|---|
 | Ngày chạy | 07/12/2026 (thử trên máy local) |
 | Bản code (commit) | nhánh `feat/nt-bh-099-bh18-ba-the` |
-| Test tự động | `modules/pos/test/nt-bh-099-bh18-ba-the.test.ts` (6 tình huống: 3.1, 3.2 + lệch chuẩn 3, 3.8 / 3.9 + lệch chuẩn 2, 3.4 + lệch chuẩn 4, 3.7, 3.5), `modules/pos/test/nt-bh-084-bh18-the.test.ts` (sửa theo 3 thẻ, giữ nghĩa quyền / đường cũ) |
+| Test tự động | `modules/pos/test/nt-bh-099-bh18-ba-the.test.ts` (7 tình huống: 3.1, 3.2 + lệch chuẩn 3, 3.8 / 3.9 + lệch chuẩn 2, 3.4 + lệch chuẩn 4, 3.7, 3.5, B7), `modules/pos/test/nt-bh-084-bh18-the.test.ts` (sửa theo 3 thẻ, giữ nghĩa quyền / đường cũ) |
 | Tiêu chí lên mức | không đổi mức (chỉ giao diện) |
 
 | Mục | Mong đợi | Phần mềm | Chênh | Giải thích |
@@ -70,7 +72,10 @@
 | B4 hạn mức | Thôi tạo mới loại có hạn mức cửa hàng; chương trình cũ xem / sửa hạn mức / ngừng | Bỏ hộp "Thêm chương trình có hạn mức"; mục *Có hạn mức cửa hàng (cũ)* ở cột trái CTKM (chỉ hiện khi còn chương trình loại này) mở danh sách cũ, bấm dòng mở form hạn mức | 0 | Loại cũ hiện như một mục lọc ở cột trái (bảng riêng, cột của loại cũ) thay vì trộn vào bảng chương trình. Giá chương trình một mặt hàng (kể cả cận date) khai bằng loại **Giảm giá cố định** (giá mới + lọc HSD / lô) + hạn mức SL hàng được giảm từng cửa hàng; tặng hàng bằng **Mua X tặng Y** + hạn mức SL quà |
 | B5 Báo cáo | Ô chọn 4 báo cáo, bộ lọc đổi theo; Chi phí / Quyết toán quà theo `pos:report` | Ô **Báo cáo** đầu bảng lọc (ngữ cảnh `DauBangLoc` của `RangeLayout`); *Theo hạn mức* = thống kê hạn mức SL / ngân sách + báo cáo hạn mức cửa hàng cũ | 0 | Số liệu, cột, Excel không đổi |
 
+| B7 bố cục | Một ô chọn cột trái mỗi thẻ + số tổng dạng chữ; bộ lọc ở thanh ngang Tìm kiếm · In · Tất cả bộ lọc | `ReportSideLayout` / `FilterLayout` thêm `cotTrai` (cột trái cố định của màn, thanh ngang thêm **In**, không có nút Ghim); `RangeLayout` của BH18 dùng chế độ này. Tổng quan: ô **Mục** + 4 số theo kỳ, bên phải một dòng chữ tóm tắt mục; CTKM: ô **Trạng thái** (`muc-chon.ts` `mucTrangThaiCtkm`); Báo cáo: ô **Báo cáo** + số tổng của báo cáo; ô lọc riêng (cửa hàng, mã CT…) trong ngăn kéo | 0 | Nút **In** ở thanh ngang bấm nút In của bảng lọc (màn tự đặt cách in), không có thì in trang. Màn ngoài BH18 không đổi |
 Kiểm chạy máy: test module pos 44 tệp, 415 / 415 đạt; `npm run typecheck` 0 lỗi; selfcheck ĐẠT (71 đạt · 24 nợ cũ · 3 cảnh báo · 0 không đạt); dựng web (vite build) được.
+
+Kiểm chạy máy B7: test module pos 44 tệp, 416 / 416 đạt (thêm tình huống B7 ô chọn Trạng thái CTKM); `npm run typecheck` 0 lỗi; selfcheck 70 đạt · 24 nợ cũ · 3 cảnh báo · 1 không đạt — SC-FLOW-1 do dòng lạc trong `docs/phases/CLAIMS.md` (dòng 141, đã có sẵn trên main, ngoài phạm vi phiếu); dựng web (vite build) được.
 
 ## 6. Biên bản nghiệm thu
 | Ngày | Bộ phận | Kết quả | Ghi chú |
@@ -81,3 +86,4 @@ Kiểm chạy máy: test module pos 44 tệp, 415 / 415 đạt; `npm run typeche
 |---|---|
 | 07/12/2026 | Tạo phiếu, chốt B1–B6 |
 | 07/12/2026 | Code + test B1–B5, chuyển Chờ nghiệm thu |
+| 07/12/2026 | Chốt + code B7 (góp ý thử máy local: một ô chọn cột trái, bỏ bộ lọc cột trái, thanh ngang Tìm kiếm · In · Tất cả bộ lọc) |

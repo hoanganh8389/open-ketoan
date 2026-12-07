@@ -76,10 +76,13 @@ function tomTat(panel: HTMLElement | null, bo: { ky?: boolean; cn?: boolean } = 
 }
 
 // [2026-12-07 10:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G2: `ghim` = màn luôn ghim bảng lọc bên trái, không đổi lựa chọn chung của máy (đóng góp)
-export function ReportSideLayout({ panel, children, boThamSo, ghim: ghimCo }: { panel: ReactNode; children: ReactNode; /** Bộ tham số đã lưu (đầu bảng tham số). */ boThamSo?: BoThamSoProps; /** Màn luôn ghim bảng lọc bên trái (không có nút Bỏ ghim). */ ghim?: boolean }) {
+// [2026-12-07 01:26 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B7: `cotTrai` = cột trái chỉ chứa nội dung của màn (ô chọn, số tổng); bộ lọc ở thanh ngang (Tìm kiếm · In · Tất cả bộ lọc), ô lọc riêng + bộ tham số trong ngăn kéo; không truyền → như cũ (đóng góp)
+export function ReportSideLayout({ panel, children, boThamSo, ghim: ghimCo, cotTrai }: { panel: ReactNode; children: ReactNode; /** Bộ tham số đã lưu (đầu bảng tham số). */ boThamSo?: BoThamSoProps; /** Màn luôn ghim bảng lọc bên trái (không có nút Bỏ ghim). */ ghim?: boolean;
+  /** Cột trái cố định của màn (ô chọn, số tổng…); có thì bộ lọc chỉ ở thanh ngang + ngăn kéo "Tất cả bộ lọc", bỏ qua `ghim`. */ cotTrai?: ReactNode }) {
   const [width, setWidth] = useState(readWidth);
   const [ghimMay, setGhim] = useState(readGhim);
-  const ghim = Boolean(ghimCo) || ghimMay;
+  const coCot = cotTrai !== undefined && cotTrai !== null;
+  const ghim = !coCot && (Boolean(ghimCo) || ghimMay);
   const [mo, setMo] = useState(false);
   const [tt, setTt] = useState<string[]>([]);
   // [2026-11-25 Nguyễn Văn Thủy] UX TOÀN HỆ THỐNG — ô lọc chuẩn (chi nhánh · kỳ · nhóm hàng) đăng ký về đây, hiện ở thanh ngoài (đóng góp)
@@ -174,6 +177,8 @@ export function ReportSideLayout({ panel, children, boThamSo, ghim: ghimCo }: { 
     document.addEventListener('mouseup', up);
   };
 
+  // NT-BH-099 B7: nút In ở thanh ngang = nút In của bảng lọc (nút phụ cuối cùng — sau Xuất; màn có thể tự đặt cách in), không có thì in trang.
+  const inNgoai = () => { const ds = panelRef.current?.querySelectorAll<HTMLButtonElement>('.rp-actions .btn:not(.btn-primary)'); const b = ds?.[ds.length - 1]; if (b) b.click(); else window.print(); };
   if (!ghim) {
     return (
       <LocChuanCtx.Provider value={locCtx}>
@@ -184,6 +189,7 @@ export function ReportSideLayout({ panel, children, boThamSo, ghim: ghimCo }: { 
           // [2026-11-26 06:45 PM Nguyễn Văn Thủy] UX — nút Tìm kiếm ra ngay thanh lọc (bấm nút Tìm kiếm của bảng lọc), Tất cả bộ lọc chỉ để lọc nâng cao (đóng góp)
           nutThamSo={<><button type="button" className="btn btn-sm btn-primary rp-tim-ngoai" title="Tìm kiếm theo bộ lọc đang chọn (lấy số liệu mới nhất)"
             onClick={() => { const b = panelRef.current?.querySelector<HTMLButtonElement>('.rp-actions .btn-primary'); if (b) { b.click(); setTimeout(() => setTt(doc()), 50); } }}><Search size={14} /> Tìm kiếm</button>
+            {coCot && <button type="button" className="btn btn-sm" onClick={inNgoai} title="In báo cáo đang xem"><Printer size={14} /> In</button>}
             <button type="button" className="btn btn-sm rp-chon" onClick={() => setMo(true)}
             title={['Mọi bộ lọc của màn xếp dọc (chi nhánh, kỳ, nhà cung cấp, trạng thái…) và bộ lọc đã lưu', ...(tt.length ? ['', 'Đang chọn:', ...tt] : [])].join('\n')}>
             <SlidersHorizontal size={14} /> Tất cả bộ lọc{ttLoc.length ? <span className="tlc-dem">{ttLoc.length}</span> : null}</button></>} />
@@ -191,13 +197,21 @@ export function ReportSideLayout({ panel, children, boThamSo, ghim: ghimCo }: { 
         <aside className={`rp-panel rp-keo-panel${mo ? ' mo' : ''}`} ref={panelRef} onClickCapture={onPanelClick} aria-hidden={!mo}>
           <div className="rp-keo-head">
             <b>Tất cả bộ lọc</b>
-            <button type="button" className="btn btn-sm btn-ghost" onClick={doiGhim} title="Ghim bảng tham số bên trái màn (như trước)"><Pin size={14} /> Ghim bên trái</button>
+            {!coCot && <button type="button" className="btn btn-sm btn-ghost" onClick={doiGhim} title="Ghim bảng tham số bên trái màn (như trước)"><Pin size={14} /> Ghim bên trái</button>}
             <button type="button" className="btn btn-sm btn-ghost" onClick={() => setMo(false)} aria-label="Đóng" title="Đóng (Esc)"><X size={16} /></button>
           </div>
           {khoiBo}
           {panel}
         </aside>
-        <div className="rp-main">{children}</div>
+        {coCot ? (
+          <div className={`rp-layout${collapsed ? ' collapsed' : ''}`} style={{ display: 'grid', gridTemplateColumns: `${width}px 12px minmax(0, 1fr)`, alignItems: 'start' }}>
+            <aside className="rp-cot-trai" style={{ display: collapsed ? 'none' : 'flex', flexDirection: 'column', gap: 8, minWidth: 0, position: 'sticky', top: 0, maxHeight: maxH, overflowY: 'auto', paddingRight: 2 }}>{cotTrai}</aside>
+            <div className="rp-split" onMouseDown={startDrag} onDoubleClick={toggle} title="Kéo để đổi bề rộng cột trái; kéo hết sang trái hoặc bấm nút để thu gọn">
+              <button type="button" className="rp-toggle" onClick={toggle} title={collapsed ? 'Mở cột trái' : 'Thu gọn cột trái'}>{collapsed ? '›' : '‹'}</button>
+            </div>
+            <div className="rp-main">{children}</div>
+          </div>
+        ) : <div className="rp-main">{children}</div>}
       </div>
       </LocChuanCtx.Provider>
     );
@@ -368,7 +382,7 @@ export function SideActions({ onSearch, onExport, busy, print }: { onSearch: () 
  *   Tìm kiếm : áp dụng chi nhánh đã tích rồi tải lại số liệu; In: in trang.
  */
 // [2026-12-07 10:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G2: `ghim` (luôn ghim bên trái) và `side` (khối dưới nút Tìm kiếm, vd số liệu tổng) — không truyền thì như cũ (đóng góp)
-export function FilterLayout({ filters, children, onSearch, print, boThamSo, ghim, side }: { filters: ReactNode; children: ReactNode; onSearch?: () => void; print?: ReactNode; boThamSo?: BoThamSoProps; ghim?: boolean; side?: ReactNode }) {
+export function FilterLayout({ filters, children, onSearch, print, boThamSo, ghim, side, cotTrai }: { filters: ReactNode; children: ReactNode; onSearch?: () => void; print?: ReactNode; boThamSo?: BoThamSoProps; ghim?: boolean; side?: ReactNode; cotTrai?: ReactNode }) {
   const appliers = useRef(new Set<() => boolean | void>());
   const box = useRef<HTMLDivElement>(null);
   const qc = useQueryClient();
@@ -385,6 +399,7 @@ export function FilterLayout({ filters, children, onSearch, print, boThamSo, ghi
       <ReportSideLayout
         boThamSo={boThamSo}
         ghim={ghim}
+        cotTrai={cotTrai}
         panel={
           <>
             <div className="rp-filters" ref={box}>{filters}</div>

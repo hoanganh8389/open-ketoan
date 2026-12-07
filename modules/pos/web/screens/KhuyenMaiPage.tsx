@@ -15,16 +15,16 @@
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-025: Thêm / Sửa lưu nháp → duyệt → phát hành; thẻ Nháp / chờ duyệt, Báo cáo khuyến mại; ngừng ghi nhật ký (đóng góp)
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BranchPicker, DataGrid, ErrorBox, Field, Loading, Modal, PageHeader, errorText, useApi, useCan, useFormParam, useMutation, useQuery, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
-import { Badge, M, RangeLayout, SideStats, ngay, useRange, vnd } from '../lib';
+import { Badge, ChonMuc, M, RangeLayout, ngay, useRange, vnd } from '../lib';
 // [2026-12-07 11:18 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G5: thẻ Khuyến mại / Nháp khung hai cột — lọc chi nhánh + kỳ hiệu lực chạm kỳ (mặc định trống), số tổng theo trạng thái bấm để lọc (đóng góp)
-import { THU_TU_TRANG_THAI, demTrangThai, locChuongTrinh, locKyChiNhanh } from './khuyen-mai/loc-chuong-trinh';
+import { demTrangThai, locChuongTrinh, locKyChiNhanh } from './khuyen-mai/loc-chuong-trinh';
 import { DraftsTab, nhapTheoLoc } from './khuyen-mai/Drafts';
 import { HanMucForm } from './khuyen-mai/HanMucForm';
 import { HanMucList } from './khuyen-mai/HanMucTab';
 import type { Program } from './khuyen-mai/han-muc';
 // [2026-12-07 10:09 AM Võ Hoàng] NGHIEM-THU — NT-BH-096 (M2, M3, M4): bỏ hẳn form KmForm (mẫu dựng sẵn, chọn 9 loại mới) — mọi đường mở chỉ dùng PolicyForm; đọc nội dung theo mã
 // (GET /api/v1/policies?key=) nên chương trình đã ngừng / hết hạn mở được; chương trình không chuyển được sang 8 loại cũ ẩn khỏi danh sách (đóng góp)
-import { DRAFT_STATUS_LABEL, KIND_BY_CONTRACT, KIND_INFO, STATUS_LABEL, STOP_REASON, editEffectiveFrom, liveVersion, noteOf, paramsAt, rowStatus, stopParams, type DraftStatus, type PromoKind, type Status } from './khuyen-mai/model';
+import { KIND_BY_CONTRACT, KIND_INFO, STATUS_LABEL, STOP_REASON, editEffectiveFrom, liveVersion, noteOf, paramsAt, rowStatus, stopParams, type DraftStatus, type PromoKind, type Status } from './khuyen-mai/model';
 // [2026-11-27 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-049 (S-CD-14, S-CD-15, S-CD-18): Thêm mở form kiểu plugin cũ (loại chọn trong form, chỉ 7 loại cũ);
 // loại mới của màn (bậc, combo món, flash sale, hạn mức…) ẩn khỏi Thêm — chương trình đã có vẫn mở bằng form cũ; thanh nút như màn danh mục (đóng góp)
 import { PolicyForm } from './khuyen-mai/PolicyForm';
@@ -39,6 +39,7 @@ import { LOC_NHAP, QUYEN_KM, baoCaoDuocXem, diaChiViTri, nhanTheCtkm, theDuocXem
 import { BaoCaoTab } from './khuyen-mai/BaoCaoTab';
 import { ChiTietCtkm } from './khuyen-mai/ChiTietCtkm';
 import { demNhap, locHanMucCu } from './khuyen-mai/loc-chuong-trinh';
+import { mucTrangThaiCtkm } from './khuyen-mai/muc-chon';
 // [2026-12-04 02:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-088: cột % ngân sách có màu (chỉ người có pos:report), nút Hạn mức SL / ngân sách (sửa ngay, nhật ký) (đóng góp)
 import { HanMucSoLuong } from './khuyen-mai/HanMucForm';
 import { budgetColor } from './khuyen-mai/han-muc';
@@ -281,25 +282,10 @@ export function KhuyenMaiPage() {
       {!writable && <span className="muted">Thêm / sửa cần quyền ghi cấu hình (khuyến mại).</span>}
     </div>
   );
+  // [2026-12-07 01:28 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B7: trạng thái chọn ở một ô xổ xuống cột trái (thay các ô thẻ số), số trong ngoặc theo kỳ / chi nhánh đang lọc (đóng góp)
   const sideCtkm = (
-    <SideStats title="Chương trình" items={[
-      ...THU_TU_TRANG_THAI.map((k) => ({
-        key: k, label: STATUS_LABEL[k].label, value: dem[k], active: st === k,
-        tone: (k === 'running' ? 'ok' : k === 'upcoming' ? 'info' : k === 'stopped' ? 'warn' : undefined) as 'ok' | 'info' | 'warn' | undefined,
-        hint: `Số chương trình ${STATUS_LABEL[k].label.toLowerCase()} theo kỳ / chi nhánh đang lọc — bấm để chỉ xem nhóm này, bấm lại để bỏ lọc`,
-        onClick: () => setSt(st === k ? '' : k),
-      })),
-      ...(['draft', 'pending', 'rejected'] as const).map((k) => ({
-        key: k, label: k === 'rejected' ? 'Bị từ chối' : DRAFT_STATUS_LABEL[k].label, value: demNhapKy[k], active: st === k,
-        tone: (k === 'pending' ? 'warn' : k === 'rejected' ? 'bad' : undefined) as 'warn' | 'bad' | undefined,
-        hint: `Bản ${DRAFT_STATUS_LABEL[k].label.toLowerCase()} chưa phát hành (máy bán chưa áp) theo kỳ / chi nhánh — bấm để xem, gửi duyệt / duyệt / từ chối`,
-        onClick: () => setSt(st === k ? '' : k),
-      })),
-      ...(coCu ? [{
-        key: 'han-muc-cu', label: 'Có hạn mức cửa hàng (cũ)', value: cuKy.length, active: st === 'han-muc-cu',
-        hint: 'Chương trình tặng hàng / giảm giá có hạn mức từng cửa hàng khai ở màn cũ (BH12) — xem, sửa hạn mức, ngừng; không tạo mới', onClick: () => setSt(st === 'han-muc-cu' ? '' : 'han-muc-cu'),
-      }] : []),
-    ]} />
+    <ChonMuc label="Trạng thái" value={st} onChange={(k) => setSt(k as typeof st)} title="Chọn nhóm chương trình — số trong ngoặc theo kỳ / chi nhánh đang lọc"
+      items={mucTrangThaiCtkm(dem, demNhapKy, coCu ? cuKy.length : null)} />
   );
   return (
     <div>

@@ -1,10 +1,10 @@
 /**
- * BH18 thẻ Báo cáo (NT-BH-099 B5): ô chọn "Báo cáo" đầu bảng lọc bên trái; bộ lọc + số tổng đổi theo báo cáo đang chọn; bảng bên phải.
+ * BH18 thẻ Báo cáo (NT-BH-099 B5 / B7): ô chọn "Báo cáo" ở cột trái + số tổng của báo cáo dạng chữ; bộ lọc ở thanh ngang (ô riêng ở "Tất cả bộ lọc"); bảng bên phải.
  * Gồm 4 báo cáo đã có (số liệu, cột, Excel không đổi): Theo chương trình × cửa hàng, Theo hạn mức, Chi phí khuyến mại, Quyết toán quà
  * (hai cái sau chỉ người có quyền báo cáo máy bán `pos:report`).
  */
 // [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-099 B5: thẻ Báo cáo — chọn báo cáo ở cột trái (đóng góp)
-import { DauBangLoc } from '../../lib';
+import { ChonMuc, DauBangLoc } from '../../lib';
 import { ChiPhiKmPage } from '../ChiPhiKmPage';
 import { QuyetToanQuaPage } from '../QuyetToanQuaPage';
 import { PromoReportTab } from './Drafts';
@@ -15,13 +15,11 @@ export function BaoCaoTab({ today, baoCao, list, onChon, onOpenLimit }: {
   today: string; baoCao: BaoCaoBh18; list: readonly BaoCaoInfo[]; onChon: (b: BaoCaoBh18) => void; onOpenLimit: (key: string) => void;
 }) {
   const info = list.find((b) => b.key === baoCao);
+  // [2026-12-07 01:28 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B7: ô chọn báo cáo ở cột trái cùng kiểu ô chọn của thẻ Tổng quan / CTKM; bộ lọc ở thanh ngang (đóng góp)
   const chon = (
-    <label className="rp-field" title={info ? `${info.title}. Đổi báo cáo: bộ lọc và số tổng bên dưới đổi theo` : 'Chọn báo cáo'}>
-      <span>Báo cáo</span>
-      <select className="select input" value={baoCao} onChange={(e) => onChon(e.target.value as BaoCaoBh18)}>
-        {list.map((b) => <option key={b.key} value={b.key}>{b.label}</option>)}
-      </select>
-    </label>
+    <ChonMuc label="Báo cáo" value={baoCao} onChange={(k) => onChon(k as BaoCaoBh18)}
+      title={info ? `${info.title}. Đổi báo cáo: số tổng bên dưới và bảng đổi theo; ô lọc riêng của báo cáo ở "Tất cả bộ lọc"` : 'Chọn báo cáo'}
+      items={list.map((b) => ({ key: b.key, label: b.label, hint: b.title }))} />
   );
   return (
     <DauBangLoc.Provider value={chon}>

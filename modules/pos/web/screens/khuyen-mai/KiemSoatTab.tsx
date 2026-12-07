@@ -13,7 +13,7 @@
 // ô số cảnh báo chưa xử lý, chọn nhiều dòng → Đã xử lý / Bỏ qua, chi tiết + lịch sử; bảng đơn vượt hạn mức khi mất mạng; dòng phiếu bán BH10 (đóng góp)
 import { useEffect, useState } from 'react';
 import { DataGrid, ErrorBox, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
-import { M, RangeLayout, SideStats, ngay, time, useRange, vnd } from '../../lib';
+import { ChonMuc, M, RangeLayout, SideStats, ngay, time, useRange, vnd } from '../../lib';
 // [2026-12-07 11:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G4: bỏ 18 ô thẻ — cột trái 4 số theo kỳ + ô chọn Mục kiểm soát, bên phải khối số liệu của mục + bảng (đóng góp)
 import { MUC_MAC_DINH, mucDangChon, mucKiemSoat, soTheoKy, type MucKiemSoat, type View } from './kiem-soat-muc';
 import { NhanVienQuaTay } from './NhanVienQuaTay';
@@ -239,43 +239,16 @@ function ExpiryDays({ value }: { value: number }) {
 /** Màu chữ theo cảnh báo (ô chọn, khối số liệu) — như viền ô thẻ cũ. */
 const TONE_INK: Record<string, string | undefined> = { bad: '#d93036', warn: '#d9790f', info: '#2b6cb0', ok: undefined };
 
-// [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-099 B2: thẻ Tổng quan (thay Kiểm soát) — bỏ ô chọn ở cột trái, số cảnh báo thành khối ô bấm được ở bên phải (đỏ / cam theo mức), bấm ra bảng ngay dưới (đóng góp)
-/** Khối số cảnh báo (NT-BH-099 B2): mỗi mục một ô bấm được — tên + số, màu theo mức; ô đang chọn viền đậm. */
-function KhoiSoCanhBao({ list, chon, onChon }: { list: readonly MucKiemSoat[]; chon: string; onChon: (key: string) => void }) {
+// [2026-12-07 __T__ Võ Hoàng] NGHIEM-THU — NT-BH-099 B7: bỏ khối ô số cảnh báo; mục chọn ở ô xổ xuống cột trái, số của mục là một dòng chữ trên bảng (không khung thẻ) (đóng góp)
+/** Một dòng chữ tóm tắt mục đang chọn: "Dòng chiết khấu tay 0 · Tiền chiết khấu tay 0đ — nghĩa + cách tính". */
+function DongMuc({ muc }: { muc: MucKiemSoat }) {
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: 6, marginBottom: 8 }}>
-      {list.map((m) => {
-        const on = m.key === chon;
-        return (
-          <button key={m.key} type="button" title={`${m.hint}${m.view === null ? '. Mục này chỉ có số, không có bảng chi tiết ở đây.' : ' — bấm để xem bảng'}`} onClick={() => onChon(m.key)}
-            className="card" style={{ textAlign: 'left', padding: '6px 10px', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 2,
-              border: on ? '2px solid var(--brand-500, #2f7d5b)' : '1px solid var(--line-soft, #e3e8ee)', borderLeft: `4px solid ${TONE_BORDER[m.tone]}`, background: on ? 'var(--brand-50, #eef7f2)' : undefined }}>
-            <small className="muted" style={{ lineHeight: 1.2 }}>{m.label}</small>
-            <b style={{ fontSize: 18, fontVariantNumeric: 'tabular-nums', color: TONE_INK[m.tone] }}>{vnd(m.count)}</b>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-const TONE_BORDER: Record<string, string> = { bad: '#e5484d', warn: '#f0901d', info: '#3b82c4', ok: 'var(--line-soft, #e3e8ee)' };
-
-/** Khối số liệu của mục đang chọn (NT-BH-097 G4): tên, số chính, số phụ (sắp hết / đã hết, tiền), nghĩa + cách tính. */
-function KhoiMuc({ muc }: { muc: MucKiemSoat }) {
-  const border = { bad: '#e5484d', warn: '#f0901d', info: '#3b82c4', ok: 'var(--brand-500, #2f7d5b)' }[muc.tone];
-  return (
-    <div className="card" title={muc.hint} style={{ display: 'flex', alignItems: 'center', gap: 24, flexWrap: 'wrap', padding: '8px 14px', marginBottom: 8, borderLeft: `4px solid ${border}` }}>
-      <span style={{ display: 'flex', flexDirection: 'column' }}>
-        <small className="muted">{muc.label}</small>
-        <b style={{ fontSize: 22, fontVariantNumeric: 'tabular-nums', color: TONE_INK[muc.tone] }}>{vnd(muc.count)}</b>
-      </span>
+    <div title={muc.hint} style={{ display: 'flex', alignItems: 'baseline', gap: 14, flexWrap: 'wrap', margin: '2px 0 6px', fontSize: 13 }}>
+      <span>{muc.label}: <b style={{ fontVariantNumeric: 'tabular-nums', color: muc.count ? TONE_INK[muc.tone] : undefined }}>{vnd(muc.count)}</b></span>
       {muc.parts?.map((p) => (
-        <span key={p.label} style={{ display: 'flex', flexDirection: 'column' }}>
-          <small className="muted">{p.label}</small>
-          <b style={{ fontSize: 16, fontVariantNumeric: 'tabular-nums', color: p.value ? TONE_INK[p.tone ?? 'ok'] : undefined }}>{vnd(p.value)}{p.money ? 'đ' : ''}</b>
-        </span>
+        <span key={p.label}>{p.label}: <b style={{ fontVariantNumeric: 'tabular-nums', color: p.value ? TONE_INK[p.tone ?? 'ok'] : undefined }}>{vnd(p.value)}{p.money ? 'đ' : ''}</b></span>
       ))}
-      <span className="muted" style={{ flex: '1 1 260px', fontSize: 12 }}>{muc.hint}{muc.view === null ? '. Mục này chỉ có số, không có bảng chi tiết ở đây.' : ''}</span>
+      <span className="muted" style={{ fontSize: 12 }}>{muc.hint}{muc.view === null ? '. Mục này chỉ có số, không có bảng chi tiết ở đây.' : ''}</span>
     </div>
   );
 }
@@ -299,7 +272,6 @@ export function KiemSoatTab({ today }: { today: string }) {
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const [alertId, setAlertId] = useState<number | null>(null);
   const toggle = (id: number) => setPicked((p) => { const x = new Set(p); if (x.has(id)) x.delete(id); else x.add(id); return x; });
-  const [unit, setUnit] = useState('');
   const d = q.data;
   const canCost = can('pos:report');
   const budget = d?.budgets?.find((b) => b.key === budgetKey) ?? null;
@@ -330,25 +302,15 @@ export function KiemSoatTab({ today }: { today: string }) {
   const pickAll = () => setPicked(new Set(viewRows.filter((r) => r.alert?.canHandle && (r.alert.status === 'new' || r.alert.status === 'seen')).map((r) => r.alert!.id)));
   return (
     <RangeLayout r={r} id="pos-kiem-soat-km" ghim side={d && s ? (
-      <SideStats title="Theo kỳ đang xem" items={soTheoKy(s)} />
-    ) : undefined} more={(d?.groups?.length ?? 0) > 0 && (
-      <label className="rp-field" title="Chọn chi nhánh = chọn mọi cửa hàng của chi nhánh (cơ cấu tổ chức DM16) rồi bấm Tìm kiếm">
-        <span>Chi nhánh</span>
-        <select className="select input" value={unit} onChange={(e) => {
-          setUnit(e.target.value);
-          const g = d?.groups?.find((x) => x.code === e.target.value);
-          r.setDraft({ ...r.draft, branches: g ? g.shops.map((x) => x.code).join(',') : '' });
-        }}>
-          <option value="">Tất cả</option>
-          {d?.groups?.map((g) => <option key={g.code} value={g.code}>{g.code} — {g.name} ({g.shops.length} cửa hàng)</option>)}
-        </select>
-      </label>
-    )}>
+      <>
+        <ChonMuc label="Mục" value={muc?.key ?? ''} onChange={chonMuc} title="Chọn mục kiểm soát — bảng chi tiết hiện bên phải"
+          items={list.map((m) => ({ key: m.key, label: m.label, count: m.count, tone: m.tone, hint: m.hint }))} />
+        <SideStats title="Theo kỳ đang xem" items={soTheoKy(s)} />
+      </>
+    ) : undefined}>
       {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : d && s && (
         <>
-          {/* NT-BH-099 B2: khối số cảnh báo — bấm một số → bảng tương ứng ngay dưới */}
-          <KhoiSoCanhBao list={list} chon={muc?.key ?? ''} onChon={chonMuc} />
-          {muc?.parts?.length ? <KhoiMuc muc={muc} /> : null}
+          {muc && <DongMuc muc={muc} />}
           <div className="row" style={{ justifyContent: 'space-between', margin: '8px 0', gap: 8, flexWrap: 'wrap' }}>
             <b>{view ? VIEW_LABEL[view] : ''}</b>
             <span className="row" style={{ gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>

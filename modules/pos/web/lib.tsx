@@ -1,6 +1,7 @@
 /** Dùng chung cho các màn quản trị bán lẻ (NT-BH-008): bảng tham số kỳ / chi nhánh, gọi API module, nhãn trạng thái. */
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { BranchCheckList, FilterLayout, PeriodField, useApi, useQuery } from '@bizcity/ui-kit';
+import { nhanMucChon, type MucChon } from './screens/khuyen-mai/muc-chon';
 
 export const M = '/api/v1/m/pos';
 
@@ -24,15 +25,15 @@ export const DauBangLoc = createContext<ReactNode>(null);
 
 export function RangeLayout({ r, id, children, more, ghim, side }: { r: ReturnType<typeof useRange>; id: string; children: ReactNode; more?: ReactNode; ghim?: boolean; side?: ReactNode }) {
   const dau = useContext(DauBangLoc);
+  // [2026-12-07 01:27 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B7: thẻ BH18 (`ghim`) → cột trái chỉ có ô chọn + số tổng dạng chữ; bộ lọc ở thanh ngang (Tìm kiếm · In · Tất cả bộ lọc) (đóng góp)
   return (
     <FilterLayout
-      ghim={ghim}
-      side={side}
+      cotTrai={ghim ? <>{dau}{side}</> : undefined}
       onSearch={r.apply}
       boThamSo={{ value: r.draft, onApply: ((v: Range) => r.setDraft({ ...r.draft, ...v })) as never, id }}
       filters={(
         <>
-          {dau}
+          {!ghim && dau}
           <PeriodField from={r.draft.from} to={r.draft.to} onChange={(from, to) => r.setDraft({ ...r.draft, from, to })} />
           <BranchCheckList value={r.draft.branches} onChange={(branches) => r.setDraft({ ...r.draft, branches })} />
           {more}
@@ -49,24 +50,37 @@ export type SideStat = { key: string; label: string; value: number | null | unde
 const TONE_COLOR: Record<string, string> = { bad: '#e5484d', warn: '#f0901d', info: '#3b82c4', ok: 'var(--brand-500, #2f7d5b)' };
 const fmtStat = (v: number | null | undefined) => (v === null || v === undefined ? '…' : new Intl.NumberFormat('vi-VN').format(v));
 
-/**
- * Số liệu tổng xếp dọc ở cột trái (NT-BH-097 G1): thay hàng thẻ ngang chiếm nửa màn; vừa bảng lọc 240px.
- * Viền trái theo màu cảnh báo như thẻ số liệu của Core; số đỏ khi tone `bad` và khác 0.
- */
+// [2026-12-07 01:27 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B7: số tổng là dòng chữ gọn "nhãn … số" (không khung thẻ); màu cảnh báo chỉ ở chữ số (đóng góp)
+/** Số liệu tổng ở cột trái: mỗi dòng "nhãn …… số", không khung; số đỏ / cam theo `tone`; rê chuột xem cách tính. */
 export function SideStats({ items, title }: { items: SideStat[]; title?: string }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       {title && <b style={{ fontSize: 12, color: 'var(--ink-700)' }}>{title}</b>}
       {items.map((k) => (
-        <button key={k.key} type="button" title={k.hint ?? k.label} onClick={k.onClick} disabled={!k.onClick}
-          style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 0, width: '100%', padding: '4px 8px', border: '1px solid var(--line)', borderLeft: `4px solid ${TONE_COLOR[k.tone ?? 'ok']}`,
-            borderRadius: 6, background: k.active ? 'var(--brand-50, #eef6f1)' : 'var(--surface)', color: 'var(--ink-900)', font: 'inherit', textAlign: 'left', cursor: k.onClick ? 'pointer' : 'default' }}>
-          <small style={{ fontSize: 11.5, color: 'var(--ink-500)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{k.label}</small>
-          <b style={{ fontSize: 15, fontVariantNumeric: 'tabular-nums', color: k.tone === 'bad' && k.value ? '#d93036' : undefined }}>{fmtStat(k.value)}</b>
+        <div key={k.key} title={k.hint ?? k.label} onClick={k.onClick} role={k.onClick ? 'button' : undefined}
+          style={{ display: 'flex', alignItems: 'baseline', gap: 6, fontSize: 12.5, lineHeight: '20px', cursor: k.onClick ? 'pointer' : 'default', fontWeight: k.active ? 600 : undefined }}>
+          <span style={{ color: 'var(--ink-600, #555)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>{k.label}</span>
+          <span style={{ flex: 1, borderBottom: '1px dotted var(--line, #ccc)', transform: 'translateY(-3px)', minWidth: 8 }} />
+          <b style={{ fontVariantNumeric: 'tabular-nums', color: k.value && (k.tone === 'bad' || k.tone === 'warn') ? TONE_COLOR[k.tone] : undefined }}>{fmtStat(k.value)}</b>
           {k.sub && <em style={{ fontStyle: 'normal', fontSize: 11, color: 'var(--ink-500)' }}>{k.sub}</em>}
-        </button>
+        </div>
       ))}
     </div>
+  );
+}
+
+export type { MucChon } from './screens/khuyen-mai/muc-chon';
+/** Ô chọn xổ xuống ở cột trái (thay hàng ô thẻ số liệu): mục có cảnh báo tô chữ đỏ / cam. */
+export function ChonMuc({ label, value, items, onChange, title }: { label: string; value: string; items: MucChon[]; onChange: (key: string) => void; title?: string }) {
+  const cur = items.find((m) => m.key === value);
+  const mau = (m?: MucChon) => (m && m.count && (m.tone === 'bad' || m.tone === 'warn') ? TONE_COLOR[m.tone] : undefined);
+  return (
+    <label className="rp-field" title={title ?? cur?.hint} style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 2 }}>
+      <span style={{ fontWeight: 600, fontSize: 12 }}>{label}</span>
+      <select className="select input" value={value} onChange={(e) => onChange(e.target.value)} style={{ color: mau(cur), width: '100%' }}>
+        {items.map((m) => <option key={m.key} value={m.key} title={m.hint} style={{ color: mau(m) ?? 'var(--ink-900, #111)' }}>{nhanMucChon(m)}</option>)}
+      </select>
+    </label>
   );
 }
 

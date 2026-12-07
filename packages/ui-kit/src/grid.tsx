@@ -68,6 +68,9 @@ export interface FilterLayoutProps {
   ghim?: boolean;
   /** Khối đặt dưới nút Tìm kiếm ở bảng lọc (vd số liệu tổng xếp dọc). Chỉ hiện khi bảng lọc ghim bên trái. */
   side?: ReactNode;
+  // [2026-12-07 01:26 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B7: cột trái chỉ chứa nội dung của màn, bộ lọc ở thanh ngang (đóng góp)
+  /** Cột trái cố định của màn (ô chọn xổ xuống, số tổng dạng chữ…). Có thì bộ lọc chỉ ở thanh lọc ngang (Tìm kiếm · In · Tất cả bộ lọc — ngăn kéo chứa ô lọc riêng + bộ tham số), bỏ qua `ghim` / `side`. */
+  cotTrai?: ReactNode;
 }
 export interface PeriodFieldProps { from: string; to: string; onChange: (from: string, to: string) => void }
 /** `value`: mã chi nhánh cách nhau dấu phẩy (rỗng = tất cả). */
