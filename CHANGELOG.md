@@ -12,6 +12,13 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+### App mỏng đợt 0 — bỏ mã chết web và bộ đếm số chứng từ chép của lõi (PHASE-046 · S046-2) <!-- [2026-12-07 08:56 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-2 mục CHANGELOG -->
+
+- **Bỏ:** `apps/web/src/components/ExcelImport.tsx`, `ChonNhieuTaiKhoan.tsx` (0 nơi import, 258 dòng). Nhập Excel đi qua `NhapExcelWizard` / `NhapExcelChung` như trước.
+- **Đổi:** `documentNumbers.next` của Kernel nay là `defaultNumberer` của lõi open-silk (`@bizcity/platform/core/documents`): cùng câu upsert `document_sequences`, cùng khoá dãy, cùng kiểm năm 2000–2100 ⇒ số chứng từ không đổi. `numbering.ts` chỉ còn lớp keo giữ tên.
+- **Giữ:** `BlockedHint` — chưa nơi nào import nhưng là thành phần chuẩn của R-BLOCK-2 / SC-UI-1; thay bằng `Locked` của lõi khi web lên gói UI lõi (S046-9).
+- **Thay đổi định khoản:** — · **Nâng cấp cần làm:** — · **Bảo mật:** —
+
 ### Ô nhập ngày / giờ dd/mm/yyyy, 24 giờ trên toàn app (O-NGAY, tiếp NT-BH-098) <!-- [2026-12-07 10:30 PM Võ Hoàng] O-NGAY — mục CHANGELOG (đóng góp) -->
 
 - **Thêm:** `NgayInput` · `GioInput` · `NgayGioInput` (`apps/web/src/components/NgayInput.tsx`, hàm thuần `lib/ngayNhap.ts`), có ở `@bizcity/ui-kit` cho module (BIZCITY-EXTENSION 1.6.0-draft §3d). Hiện / gõ dd/mm/yyyy, HH:mm 24 giờ không theo ngôn ngữ trình duyệt; tự chèn dấu; lịch tiếng Việt T2 … CN, tuần bắt đầu thứ Hai; ngày sai / ngoài min–max viền đỏ, không gửi.
