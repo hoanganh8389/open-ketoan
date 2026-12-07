@@ -66,9 +66,11 @@ Cách ẩn ở thẻ Khuyến mại (M4): danh sách hôm nay (`/api/v1/policies
 | Test máy chủ liên quan (apps/api): nt-bh-016, nt-bh-081, nt-bh-038, nt-bh-025, nt-bh-012, policy-api, phase-031-purchase-contracts | đạt hết (31 / 31 lượt 1 gồm test mới; 97 / 97 lượt 2) |
 | `tsc` `apps/api` | không lỗi |
 | `tsc` `modules/pos/web` | 1 lỗi có sẵn trên `main` (`PolicyForm.tsx` TS2418, kiểu `QtyRow` của cột HSD) — không do phiếu này |
-| `node tests/conformance/selfcheck.mjs` | KHÔNG ĐẠT vì 1 phát hiện mới SC-DOC-4: phiếu NT-BH-037 dòng 29 còn ghi đường dẫn tệp KmForm đã xoá (tệp ngoài dòng giữ chỗ — chưa sửa, xem ghi chú) |
+| `node tests/conformance/selfcheck.mjs` | ĐẠT (71 đạt · 24 nợ cũ · 3 cảnh báo · 0 không đạt) — sau khi bỏ nhắc KmForm ở NT-BH-037 và README module pos |
+| Lượt 2 (nhánh đã gộp `origin/main` mới nhất; và bản gộp thử thêm `origin/dev`) | `modules/pos` 400 / 400; `nt-bh-096` 5 / 5; policy-api, policy, policy-retire, policy-review, policy-registry, policy-events, policy-insight + nt-bh-096: 8 tệp, 63 / 63 đạt; `npm run typecheck` 0 lỗi trên nhánh (bản gộp dev: 6 lỗi `buyMode` ở tệp mua-hang đến từ dev, phiếu này không đụng) |
+<!-- [2026-12-07 10:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-096: selfcheck đạt, kết quả lượt 2 (đóng góp) -->
 
 Ghi chú / lệch:
-- Phiếu NT-BH-037 (dòng 29) và `modules/pos/README.md` (dòng 49) còn nhắc KmForm; hai tệp ngoài dòng giữ chỗ nên chưa sửa. NT-BH-037 làm selfcheck SC-DOC-4 không đạt — cần thêm tệp vào giữ chỗ rồi ghi rõ "đã bỏ ở NT-BH-096" (bỏ dấu huyền quanh đường dẫn).
+- Phiếu NT-BH-037 (dòng 29) và `modules/pos/README.md` (dòng 49) đã sửa: bỏ dấu huyền quanh đường dẫn KmForm, ghi rõ "đã bỏ ở NT-BH-096, nay chỉ còn PolicyForm" (hai tệp đã thêm vào dòng giữ chỗ).
 - Hàm của form cũ trong `model.ts` (`emptyForm`, `toParams`, `fromParams`…) giữ lại vì test có sẵn (khuyen-mai, khuyen-mai-du-nhu-cu, promo của modules/pos; nt-bh-016, nt-bh-081 của apps/api) còn dùng; chỉ bỏ `draftToForm` ở `Drafts.tsx` (không còn ai dùng).
 - Mỗi lần mở thẻ Khuyến mại gọi thêm một lần `?key=` cho mỗi chương trình không chạy hôm nay (đã ngừng / hết hạn / sắp chạy). Số chương trình lớn dần thì nên gộp thành một lần gọi (vd `key` nhận nhiều mã) — đề xuất, chưa làm.
