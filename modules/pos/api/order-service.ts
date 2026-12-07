@@ -43,6 +43,11 @@ import { checkLimits } from './promo-limits.js';
 import { giftEntitlementsOf, type CtlLine } from './domain/promo-control.js';
 import type { AlertCandidate } from './domain/promo-alerts.js';
 import { receiveAlerts, recordAlerts } from './promo-alerts.js';
+// [2026-12-07 11:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-100 (D1, D3): tặng thừa → đơn có mạng không nhận; đơn mất mạng nhận + cảnh báo; dòng giá 0 không có chương trình → cảnh báo (đóng góp)
+import { giftOverMessage } from './domain/gift-check.js';
+import { checkGifts, type GiftCheck } from './gift-check.js';
+import { checkLinesOfDraft, giftCheckAlerts } from './domain/gift-check-pos.js';
+import { vnClock } from './domain/offline-review.js';
 import { LEDGER } from '@ketoan/ledger-port';
 
 export const EINVOICE_NONE = { required: false, lines: [] as unknown[], warnings: [] as string[] };
@@ -321,6 +326,16 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
     if (channelShort.length && !draft.offlineCreatedAt) {
       throw Errors.validation(promoChannelMessage(channelShort), { field: 'saleChannel', items: channelShort });
     }
+    // NT-BH-100 (D1): máy chủ tự tính lại quà theo đúng bản chương trình trên đơn (Core), lựa chọn "khách chọn N" = mã quà trên đơn. Quà vượt →
+    // đơn có mạng không nhận (lỗi kiểm dữ liệu `field: giftQty` — ERROR_REASONS ở lõi, không thêm mã); đơn mất mạng gửi bù → nhận như cũ, cảnh báo.
+    const giftCheck: GiftCheck = await checkGifts(ctx, {
+      docDate: draft.businessDate, branchCode: branch.code, channel: saleSource.code, lines: checkLinesOfDraft(work.lines, catalog),
+      versions: new Map((work.policyRefs ?? []).map((r) => [r.key, r.version])),
+      at: vnClock(draft.offlineCreatedAt ?? new Date().toISOString()), coupons: couponCodes(work),
+    });
+    if (giftCheck.giftOver?.length && !draft.offlineCreatedAt) {
+      throw Errors.validation(giftOverMessage(giftCheck.giftOver), { field: 'giftQty', items: giftCheck.giftOver });
+    }
 
     // Mã phiếu: dùng số máy đã được cấp trước (đúng khuôn, đã cấp, chưa dùng); không thì cấp số mới. Khoá theo số để hai máy
     // cùng dùng một số đã cấp không cùng qua bước "chưa dùng".
@@ -343,11 +358,11 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
       offlineReasons.push(...await recheckPromo(ctx, draft, branch.code, saleSource.code));
       offlineReasons.push(...flaggedReasons({ price: priceOffline, quota: [...quotaShort, ...customerShort], channel: channelShort, stock: stockShort, limits: limitShort }));
     }
-    return { kind: 'new', computed, work, branch, code, loyalty, stockShort, priceOffline, quotaShort, limitShort, issuedVouchers: vq.issue, warehouses, saleSource, channelShort, offlineReasons } as const;
+    return { kind: 'new', computed, work, branch, code, loyalty, stockShort, priceOffline, quotaShort, limitShort, issuedVouchers: vq.issue, warehouses, saleSource, channelShort, offlineReasons, giftCheck } as const;
   });
   if (prepared.kind === 'replay') return { order: prepared.snapshot, nextReservedCodes: [], einvoiceReview: EINVOICE_NONE, replayed: true };
 
-  const { computed, work, branch, code, loyalty, stockShort, priceOffline, quotaShort, limitShort, issuedVouchers, warehouses, saleSource, channelShort, offlineReasons } = prepared;
+  const { computed, work, branch, code, loyalty, stockShort, priceOffline, quotaShort, limitShort, issuedVouchers, warehouses, saleSource, channelShort, offlineReasons, giftCheck } = prepared;
   const doc = toSaleDocument(computed, { draft: work, branchCode: branch.code, code, ...(warehouses ? { warehouses } : {}) });
   const submitted = await ctx.port(LEDGER).submit(doc);
   const order = toOrderSnapshot(computed, { draft: work, code, branch, createdAt: new Date().toISOString(), ...(loyalty?.snapshot ? { loyalty: loyalty.snapshot } : {}), ...(loyalty?.input.voucher ? { usedVouchers: [loyalty.input.voucher.code] } : {}), issuedVouchers, ...(warehouses ? { warehouses } : {}), saleSource });
@@ -375,6 +390,8 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
       orderId: draft.id, code, branch: branch.code, date: draft.businessDate, cashier: ctx.actor.name || ctx.actor.id, lines,
       gifts: giftEntitlementsOf((draft as { giftEntitlements?: unknown }).giftEntitlements), time: new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 19),
     }, [...quotaShort.map((q) => q.key), ...limitShort.map((q) => q.policyKey)]);
+    // NT-BH-100: tặng thừa (đơn mất mạng gửi bù — đơn có mạng đã bị chặn) và dòng giá 0 không có chương trình — máy chủ tự tính, không dùng số máy gửi.
+    alerts = [...alerts, ...giftCheckAlerts('pos', { orderId: draft.id, code, branch: branch.code, date: draft.businessDate }, giftCheck)];
   } catch {
     alerts = []; // nuot-loi: dựng cảnh báo lỗi không được làm hỏng đơn đã thu tiền — mở thẻ Kiểm soát nạp bù cảnh báo của đơn
   }
