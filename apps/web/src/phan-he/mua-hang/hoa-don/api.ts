@@ -46,7 +46,7 @@ export interface DeXuatHoaDonAi {
 export type PreparedMst = Prepared & { nccTen: string; nccMoi: { mst: string; ten: string } | null };
 export interface KetQuaDocAi { ref: string; bam: string; tuBoNho: boolean; moHinh: string; hoaDon: DeXuatHoaDonAi[] }
 export interface InvoiceFileRef { id: string; kind: string; fileName: string; mime: string; size: number }
-export interface InvoiceDetail { /** Mục đích mua vào theo loại hàng của mọi dòng đã ghép (cùng một mục đích), null khi lẫn / chưa ghép. */ mucDichHang?: string | null; /** Chứng từ chi phí gần nhất của cùng NCC (học khoản mục, bộ phận, TK). */ lanTruoc?: { docNo: string; debitAccount: string; costItem: string | null; department: string | null } | null; invoice: SupplierInvoice; receipts: { id: string; docNo: string; status: string; docDate: string; total: number }[]; reconcile: ReconcileResult | null; kiemTra: { trangThai: TrangThaiKiem; nhom: NhomKiem[]; loi: string[] }; chungTu: ChungTuGan[]; phanLoai: { phanLoai: PhanLoai; tuChon: boolean } }
+export interface InvoiceDetail { /** Tên / ĐVT / loại hàng bên mình của mã đã ghép. */ tenMinh?: Record<string, { name: string; unit: string; loai: string }>; /** Gợi ý mục đích từng dòng (máy chủ). */ goiYDong?: { lineNo: number; code: string; why: string; chuaChac?: boolean }[]; /** Mục đích mua vào theo loại hàng của mọi dòng đã ghép (cùng một mục đích), null khi lẫn / chưa ghép. */ mucDichHang?: string | null; /** Chứng từ chi phí gần nhất của cùng NCC (học khoản mục, bộ phận, TK). */ lanTruoc?: { docNo: string; debitAccount: string; costItem: string | null; department: string | null } | null; invoice: SupplierInvoice; receipts: { id: string; docNo: string; status: string; docDate: string; total: number }[]; reconcile: ReconcileResult | null; kiemTra: { trangThai: TrangThaiKiem; nhom: NhomKiem[]; loi: string[] }; chungTu: ChungTuGan[]; phanLoai: { phanLoai: PhanLoai; tuChon: boolean } }
 export type Prepared = Omit<SupplierInvoice, 'source' | 'status' | 'note'> & { duplicateOf?: string; warnings: string[] };
 export type InvoiceInput = Omit<SupplierInvoice, 'id' | 'status' | 'createdBy' | 'updatedBy' | 'createdAt' | 'updatedAt' | 'cancelledBy' | 'cancelledAt' | 'cancelReason'>;
 export type IngestStatus = 'saved' | 'duplicate' | 'replaced_or_cancelled' | 'previously_cancelled' | 'wrong_buyer' | 'partner_ambiguous';
@@ -79,6 +79,8 @@ export const invoiceApi = {
   tuyChon: () => api.get<TuyChonLapChungTu>(`${P}/invoices/posting-options`),
   // [2026-12-04 07:45 PM Nguyễn Văn Thủy] HD — mã tạm hàng NCC cho dòng chưa ghép mã (docs/nghiep-vu/39) (đóng góp)
   maTam: (id: string) => api.post<Record<number, string>>(`${P}/invoices/${id}/ma-tam`, {}),
+  // [2026-12-07 Nguyễn Văn Thủy] VD — ghép mã các dòng ở màn rà soát (phiếu ghép mã, tạm tự duyệt) (đóng góp)
+  ghepDong: (id: string, lines: { lineNo: number; sku: string; unit?: string }[]) => api.post<{ lines: { lineNo: number; sku: string; phieu: string }[] }>(`${P}/invoices/${id}/ghep-dong`, { lines }),
   luuTuyChon: (b: TuyChonLapChungTu) => api.put<TuyChonLapChungTu>(`${P}/invoices/posting-options`, b),
 };
 
@@ -86,7 +88,8 @@ export const invoiceApi = {
  * Dòng + thông tin hoá đơn cho phiếu nhập lập từ hoá đơn NCC (MH11 ?tu-hoa-don, ô "Lấy từ hoá đơn NCC" trên phiếu):
  * giá CHƯA thuế, thuế suất theo hoá đơn, hàng tặng → dòng quà; chỉ lấy dòng đã nhận diện mã (unmatched = số dòng bỏ qua).
  */
-export async function receiptPartsFromInvoice(id: string, maTam: Record<number, string> = {}, chon: Partial<Pick<TuyChonLapChungTu, 'tenDong' | 'gopDong'>> = {}) {
+/** [2026-12-07 Nguyễn Văn Thủy] VD — `dong`: mục đích + TK của từng dòng hoá đơn (theo số dòng), chọn ở màn rà soát lập chứng từ (đóng góp) */
+export async function receiptPartsFromInvoice(id: string, maTam: Record<number, string> = {}, chon: Partial<Pick<TuyChonLapChungTu, 'tenDong' | 'gopDong'>> = {}, dong: Record<number, { purposeCode?: string; account?: string }> = {}) {
   const { linesFromInvoice } = await import('@bizcity/mua-hang-domain');
   const { purchaseApi } = await import('../du-lieu');
   const { invoice: inv } = await invoiceApi.get(id);
@@ -112,6 +115,6 @@ export async function receiptPartsFromInvoice(id: string, maTam: Record<number, 
     inv,
     unmatched: coTam.lines.filter((l) => !l.sku).length,
     invoice: { no: inv.no, serial: inv.series || undefined, date: inv.date, total: inv.total },
-    lines: ls.map((l, i) => ({ lineKey: `hd-${Date.now()}-${i + 1}`, sku: l.sku, name: (tenTheoHd && l.nccName) || nameOf.get(l.sku) || l.name, unit: l.unit, qty: l.qty, price: l.price, ...(l.discountAmt ? { discountAmt: l.discountAmt } : {}), taxCode: l.taxCode, lineType: (l.gift ? 'gift_seller' : 'buy') as 'buy' | 'gift_seller', nccSku: l.nccSku, nccName: l.nccName })),
+    lines: ls.map((l, i) => ({ lineKey: `hd-${Date.now()}-${i + 1}`, sku: l.sku, name: (tenTheoHd && l.nccName) || nameOf.get(l.sku) || l.name, unit: l.unit, qty: l.qty, price: l.price, ...(l.discountAmt ? { discountAmt: l.discountAmt } : {}), taxCode: l.taxCode, lineType: (l.gift ? 'gift_seller' : 'buy') as 'buy' | 'gift_seller', nccSku: l.nccSku, nccName: l.nccName, ...(dong[l.lineNo]?.purposeCode ? { purposeCode: dong[l.lineNo]!.purposeCode } : {}), ...(dong[l.lineNo]?.account ? { account: dong[l.lineNo]!.account } : {}) })),
   };
 }

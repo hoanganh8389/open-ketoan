@@ -490,6 +490,10 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
       ? { level: 'error', code: 'po_none', blocking: true, text: `Nhập ngoài đơn — lý do: ${reason}. Đơn vị bật "Phiếu nhập phải lập từ đơn đặt" (MH12): cần người có quyền bấm Duyệt ngoại lệ` }
       : { level: 'warn', code: 'po_none', text: `Nhập ngoài đơn — lý do: ${reason}` });
   }
+  // [2026-12-07 Nguyễn Văn Thủy] VD — xuyên suốt hợp đồng ↔ đơn đặt: phiếu theo đơn thì hợp đồng của phiếu = hợp đồng của đơn (đóng góp)
+  if (refOrder && (doc.kind === 'receipt' || doc.kind === 'prepayment') && (doc.contractCode ?? '') !== (refOrder.contractCode ?? '')) {
+    orderChecks.push({ level: 'error', code: 'contract_order_mismatch', blocking: true, text: `Phiếu theo đơn ${refOrder.docNo} (${refOrder.contractCode ? `hợp đồng ${refOrder.contractCode}` : 'không hợp đồng'}) nhưng đang chọn ${doc.contractCode ? `hợp đồng ${doc.contractCode}` : 'không hợp đồng'} — chọn lại đơn để lấy hợp đồng theo đơn, hoặc bỏ đơn để mua lẻ theo hợp đồng` });
+  }
   if (refOrder && doc.kind === 'receipt') {
     // Đúng quy trình: đơn đặt phải được duyệt (kể cả duyệt ngoại lệ hạn mức) rồi mới nhập kho theo đơn.
     if (refOrder.status !== 'approved') orderChecks.push({ level: 'error', code: 'po_not_approved', blocking: true, text: `Đơn đặt ${refOrder.docNo} chưa duyệt (${refOrder.status === 'pending_approval' ? 'đang chờ duyệt' : refOrder.status === 'cancelled' ? 'đã huỷ' : 'còn nháp'}) — duyệt đơn trước rồi mới duyệt phiếu nhập theo đơn` });
@@ -611,7 +615,10 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
     const sw = codeSwaps(refOrder, doc);
     if (sw.length) checks.push({ level: 'error', code: 'code_swap', blocking: true, text: `Nhập đổi mã so với đơn ${refOrder.docNo}: ${sw.map((x) => `${x.from} → ${x.to}`).join(', ')} — theo quy tắc mã hàng phải được duyệt (Duyệt ngoại lệ, ghi lý do)` });
   }
-  const entries = postingFor(doc, calc, { accounts });
+  // [2026-12-07 Nguyễn Văn Thủy] VD — mục đích từng dòng: dòng không nhập kho ghi Nợ TK của mục đích (muc-dich-dong.ts) (đóng góp)
+  const mdd = doc.kind === 'receipt' ? await (await import('./muc-dich-dong.js')).mucDichCuaDong(trx, tenantId, doc.lines) : null;
+  for (const x of mdd?.loi ?? []) checks.push({ level: 'error', code: 'line_purpose', blocking: true, text: `${x} — chọn lại cột Mục đích của dòng` });
+  const entries = postingFor(doc, calc, { accounts, ...(mdd ? { lineAccount: mdd.tkDong } : {}) });
   let invoiceQty: Analysis['invoiceQty'];
   if (doc.kind === 'receipt' && invoicesOf(doc).length) {
     const q = await invoiceQtyForReceipt(trx, tenantId, doc, docs);

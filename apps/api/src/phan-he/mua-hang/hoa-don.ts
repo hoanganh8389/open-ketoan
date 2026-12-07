@@ -321,7 +321,33 @@ export async function getInvoice(trx: Db, tenantId: string, id: string, docs: St
     .select(['p.sku', 'ic.purchase_purpose_code as md']).where('p.tenant_id', '=', tenantId).where('p.sku', 'in', skuGhep).execute() : [];
   const mdSet = new Set(mdRows.map((r) => r.md ?? ''));
   const mucDichHang = mdRows.length === skuGhep.length && mdSet.size === 1 && !mdSet.has('') ? [...mdSet][0]! : null;
-  return { lanTruoc, mucDichHang, invoice: inv, receipts: [...recs, ...dv].map((d) => ({ id: d.id, docNo: d.docNo, status: d.status, docDate: d.docDate, total: d.totals?.total ?? 0 })), reconcile, kiemTra, chungTu, phanLoai: phanLoaiHoaDon(inv, recs.length > 0) };
+  // [2026-12-07 Nguyễn Văn Thủy] VD — màn rà soát: GỢI Ý MỤC ĐÍCH TỪNG DÒNG (người dùng chọn lại được):
+  //   1. loại hàng của mã đã ghép → mục đích mua của loại (DM20); 2. lần trước NCC này bán mã này → mục đích phiếu lần đó;
+  //   3. dòng từ 30 triệu → TSCĐ; 4. hoá đơn dịch vụ → chi phí; còn lại → Hàng hoá, đánh dấu "chưa chắc" (đóng góp)
+  const mds = await trx.selectFrom('stock_purposes').select(['code', 'follow_up', 'to_stock']).where('tenant_id', '=', tenantId).where('direction', '=', 'purchase').where('is_active', '=', true).execute();
+  const coMd = (c: string | null | undefined) => (c && mds.some((m) => m.code === c) ? c : null);
+  const skus = [...new Set(inv.lines.filter((l) => l.sku && !l.sku.startsWith('~')).map((l) => l.sku!))];
+  const theoLoai = new Map((skus.length ? await trx.selectFrom('products as p').leftJoin('item_classes as ic', (j) => j.onRef('ic.tenant_id', '=', 'p.tenant_id').on('ic.kind', '=', 'type').onRef('ic.code', '=', 'p.type_code'))
+    .select(['p.sku', 'p.name', 'p.unit', 'ic.purchase_purpose_code as md', 'ic.name as loai']).where('p.tenant_id', '=', tenantId).where('p.sku', 'in', skus).execute() : []).map((r) => [r.sku, r]));
+  /** Tên / ĐVT gốc bên mình của các mã đã ghép — màn rà soát hiện cạnh mã. */
+  const tenMinh = Object.fromEntries([...theoLoai.values()].map((r) => [r.sku, { name: r.name, unit: r.unit, loai: r.loai ?? '' }]));
+  const lanTruocMa = new Map<string, string>();
+  for (const x of [...docs].filter((x) => x.partnerCode === inv.partnerCode && x.status === 'approved' && x.kind === 'receipt').sort((a, b) => a.docDate.localeCompare(b.docDate))) {
+    for (const l of x.lines) if (l.sku) lanTruocMa.set(l.sku, x.purposeCode || 'MUA-HH');
+  }
+  const tscd = mds.find((m) => m.follow_up === 'fixed_asset')?.code ?? null;
+  const laDv = phanLoaiHoaDon(inv, recs.length > 0).phanLoai === 'dich_vu';
+  const goiYDong = inv.lines.map((l) => {
+    const r = l.sku ? theoLoai.get(l.sku) : undefined;
+    const a = coMd(r?.md);
+    if (a) return { lineNo: l.lineNo, code: a, why: `Loại hàng ${r?.loai ?? ''}`.trim() };
+    const b = l.sku ? coMd(lanTruocMa.get(l.sku)) : null;
+    if (b) return { lineNo: l.lineNo, code: b, why: 'Như lần mua trước' };
+    if (!l.isGift && Number(l.amount) >= 30_000_000 && tscd) return { lineNo: l.lineNo, code: tscd, why: 'Từ 30 triệu' };
+    if (laDv && !l.sku) { const c = coMd('MUA-DV-QL'); if (c) return { lineNo: l.lineNo, code: c, why: 'Hoá đơn dịch vụ' }; }
+    return { lineNo: l.lineNo, code: coMd('MUA-HH') ?? '', why: '', chuaChac: true };
+  });
+  return { lanTruoc, mucDichHang, goiYDong, tenMinh, invoice: inv, receipts: [...recs, ...dv].map((d) => ({ id: d.id, docNo: d.docNo, status: d.status, docDate: d.docDate, total: d.totals?.total ?? 0 })), reconcile, kiemTra, chungTu, phanLoai: phanLoaiHoaDon(inv, recs.length > 0) };
 }
 
 /* ------------------------------------------------------------------ ghi */

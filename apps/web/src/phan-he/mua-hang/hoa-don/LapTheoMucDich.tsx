@@ -26,6 +26,7 @@ import { lastUsed, useMuaHang, vnd as fmt } from '../du-lieu';
 import { invoiceApi, receiptPartsFromInvoice, type InvoiceDetail, type TuyChonLapChungTu } from './api';
 import { TUY_CHON_MAC_DINH, chungTuTuHoaDon } from './LapChungTuHoaDon';
 import { phieuChoHoaDon } from './NhanHoaDon';
+import { RaSoatLapChungTu, type DongChon } from './RaSoatLapChungTu';
 
 interface MucDich { code: string; name: string; direction: string; accountCode: string | null; isActive: boolean; toStock?: boolean; followUp?: string; requireCost?: boolean }
 type Mo = { loai: 'kho'; phieu: PDoc } | { loai: 'the'; kind: AssetKind; M: MucDich };
@@ -163,40 +164,35 @@ export function LapTheoMucDich({ id, onClose, onSaved, onSua, onNhan }: { id: st
         tao: (tk) => { const v = chungTuTuHoaDon(inv, 'dich_vu', { ...tc, gopDong: 'tong', tkChiPhi: tk, tkCongNo: phaiTra }); return { docDate: inv.date, description: v.description, partnerCode: v.partnerCode, lines: v.lines }; } }} />;
   }
 
-  const tatCa = (md.data ?? []).filter((x) => x.direction === 'purchase' && x.isActive);
-  const mdKho = dsMd.find((x) => x.code === goiY && x.toStock) ?? dsMd.find((x) => x.code === 'MUA-HH') ?? dsMd.find((x) => x.toStock);
-  const laChiPhi = (x: MucDich) => !x.toStock && !LOAI_THE[x.followUp ?? ''];
-  const mdDv = dsMd.find((x) => x.code === goiY && laChiPhi(x)) ?? dsMd.find((x) => x.code === 'MUA-DV-QL') ?? dsMd.find(laChiPhi);
-  const mdHang = tatCa.find((x) => x.followUp === (lon ? 'fixed_asset' : 'tool')) ?? tatCa.find((x) => x.followUp === 'fixed_asset');
-  const goiYMd = dsMd.find((x) => x.code === goiY);
-  const goiYHinh: 'kho' | 'hang' | 'dv' = lon ? 'hang' : goiYMd?.toStock ? 'kho' : goiYMd && laChiPhi(goiYMd) ? 'dv' : goiYMd ? 'hang' : 'kho';
-  const HINH: ['kho' | 'hang' | 'dv', string, string, MucDich | undefined][] = [
-    ['kho', 'Mua hàng nhập kho', 'Hàng hoá, nguyên vật liệu, CCDC dự trữ — mở chứng từ mua hàng nhập kho điền sẵn từ hoá đơn', mdKho],
-    ['hang', 'Mua hàng không qua kho', `Mua về dùng ngay (CCDC, tài sản cố định) — TK dòng gợi ý ${mdHang?.accountCode ?? ''}, sửa được; ghi tăng sau ở phân hệ tương ứng`, mdHang],
-    ['dv', 'Mua dịch vụ, chi phí', `Điện, nước, thuê, vận chuyển… — TK chi phí gợi ý ${mdDv?.accountCode ?? ''}, sửa được từng dòng`, mdDv],
-  ];
-  const tieuDe = 'Lập chứng từ mua hàng';
-  if (ct.isLoading || md.isLoading) return <Modal small title={tieuDe} onClose={onClose} footer={null}><Loading /></Modal>;
-  if (ct.isError || !inv) return <Modal small title={tieuDe} onClose={onClose} footer={<button className="btn" onClick={onClose}>Đóng</button>}><ErrorBox error={errorText(ct.error)} /></Modal>;
-  const chuaMa = inv.lines.filter((l) => !l.sku).length;
+  // [2026-12-07 Nguyễn Văn Thủy] VD — MÀN RÀ SOÁT thay hộp chọn hình thức: từng dòng có mã mình (bắt buộc với dòng nhập kho, ghép = phiếu ghép mã),
+  //   mục đích (gợi ý), TK Nợ trong nhóm của mục đích; Lập → một chứng từ điền sẵn, chưa ghi (RaSoatLapChungTu.tsx) (đóng góp)
+  const tkKho = tkMd.data?.find((x) => x.key === 'inventory')?.accountCode || '156';
+  const lap = async (dong: DongChon[], tenHienThi: 'minh' | 'ncc', contractCode: string) => {
+    if (!inv) return;
+    setLoi(''); setDang(true);
+    try {
+      const moi = dong.filter((x) => x.moi && x.sku);
+      if (moi.length) await invoiceApi.ghepDong(id, moi.map((x) => ({ lineNo: x.lineNo, sku: x.sku, ...(x.unit ? { unit: x.unit } : {}) })));
+      const moiNhat = moi.length ? await qc.fetchQuery({ queryKey: ['mua-hang', 'invoice', id, 'sau-ghep', Date.now()], queryFn: () => invoiceApi.get(id) }) : d!;
+      const hd = moiNhat.invoice;
+      // Mọi hoá đơn đầu vào → PHIẾU NHẬP MUA (CCDC, dịch vụ cũng là mã hàng); dòng không nhập kho ghi Nợ TK theo mục đích dòng.
+      const chuaMa = hd.lines.some((l) => !l.sku);
+      const map = Object.fromEntries(dong.map((x) => [x.lineNo, { ...(x.purposeCode && x.purposeCode !== 'MUA-HH' ? { purposeCode: x.purposeCode } : {}), ...(x.account ? { account: x.account } : {}) }]));
+      const p = await receiptPartsFromInvoice(id, chuaMa ? await invoiceApi.maTam(id) : {}, { tenDong: 'danh_muc', gopDong: 'tung_dong' }, map);
+      const dsKho = khoCua(chiNhanh);
+      const kho = dsKho.find((w) => w.code === doc(nhoKho(chiNhanh)))?.code || (chiNhanh ? cay.khoMacDinh(chiNhanh) : '') || dsKho.find((w) => w.isActive)?.code || '';
+      setMo({ loai: 'kho', phieu: {
+        id: `new-${Date.now()}`, kind: 'receipt', status: 'draft', docNo: '', docDate: hd.date, branchCode: dsKho.find((w) => w.code === kho)?.branchCode || chiNhanh,
+        partnerCode: hd.partnerCode, priceIncludesVat: false, warehouseCode: kho, invoice: p.invoice, lines: p.lines,
+        outsideOrder: { reason: `Nhập theo hoá đơn NCC số ${hd.no.replace(/^0+(?=\d)/, '')}` }, ...(tenHienThi === 'ncc' ? { tenHienThi } : {}), ...(contractCode ? { contractCode } : {}),
+      } });
+    } catch (e) { setLoi(errorText(e)); } finally { setDang(false); }
+  };
+  if (ct.isLoading || md.isLoading) return <Modal small title="Lập chứng từ từ hoá đơn" onClose={onClose} footer={null}><Loading /></Modal>;
+  if (ct.isError || !inv || !d) return <Modal small title="Lập chứng từ từ hoá đơn" onClose={onClose} footer={<button className="btn" onClick={onClose}>Đóng</button>}><ErrorBox error={errorText(ct.error)} /></Modal>;
+  const nPhieuCho = onNhan && mh.data ? phieuChoHoaDon(mh.data.docs, inv.partnerCode).length : 0;
   return (
-    <Modal small title={tieuDe} onClose={onClose} helpKey="mua-hang-hoa-don-ncc" footer={<button className="btn" onClick={onClose}>Huỷ</button>}>
-      <div className="full tc-lap">
-        <div className="muted">HĐ {inv.no.replace(/^0+(?=\d)/, '')} · {inv.sellerName || inv.partnerCode} · {inv.date.split('-').reverse().join('/')} · <b>{fmt(inv.total)}</b></div>
-        {loi && <ErrorBox error={loi} />}
-        {/* [2026-12-07 Nguyễn Văn Thủy] bước D — NCC có phiếu nhập chờ hoá đơn: hàng về trước thì Nhận hoá đơn, không lập phiếu nhập mới (đóng góp) */}
-        {onNhan && mh.data && (() => { const n = phieuChoHoaDon(mh.data.docs, inv.partnerCode).length; return n ? <div className="alert alert-warn" style={{ display: 'flex', gap: 8, alignItems: 'center' }}><span style={{ flex: 1 }}>NCC có {n} phiếu nhập đang chờ hoá đơn — hàng đã về trước?</span><button type="button" className="btn btn-sm btn-primary" onClick={() => onNhan(inv)}>Nhận hoá đơn</button></div> : null; })()}
-        {d?.lanTruoc && <div className="muted" title="Chứng từ chi phí lập từ hoá đơn lần trước của NCC này: lần này điền sẵn theo đó, sửa được">Lần trước: {d.lanTruoc.docNo} · Nợ {d.lanTruoc.debitAccount}{d.lanTruoc.costItem ? ` · khoản mục ${d.lanTruoc.costItem}` : ''}{d.lanTruoc.department ? ` · ${d.lanTruoc.department}` : ''}</div>}
-        {lon && <div className="muted">Có dòng từ {fmt(NGUONG_TSCD)} trở lên: thường là tài sản cố định.</div>}
-        {/* [2026-12-07 Nguyễn Văn Thủy] ba HÌNH THỨC MUA như chứng từ Mua hàng (thay danh sách mục đích): nút tô đậm là gợi ý, người dùng bấm chọn.
-              Không qua kho: TK dòng gợi ý 211 (dòng từ 30 triệu) hoặc 242 — ghi tăng TSCĐ / CCDC làm sau ở phân hệ tương ứng (đóng góp) */}
-        {HINH.map(([k, nhan, goi, M]) => (
-          <button key={k} type="button" className={`btn ${k === goiYHinh ? 'btn-primary' : ''}`} style={{ justifyContent: 'flex-start' }} autoFocus={k === goiYHinh} disabled={dang || !M}
-            title={!M ? 'Chưa khai mục đích / TK ngầm định cho hình thức này (ACC41)' : dang ? 'Đang mở…' : goi} onClick={() => M && void chon(M, k === 'kho' ? undefined : k)}>{nhan}</button>
-        ))}
-        {chuaMa > 0 && <div className="muted">{chuaMa} dòng chưa ghép mã — nhập kho theo hàng NCC.
-          <button type="button" className="btn btn-sm" style={{ marginLeft: 8 }} onClick={() => onSua(id)}>Ghép mã</button></div>}
-      </div>
-    </Modal>
+    <RaSoatLapChungTu d={d} mucDich={md.data ?? []} tkKho={tkKho} dang={dang} loi={loi} onClose={onClose} onLap={(x, t, h) => void lap(x, t, h)}
+      dauTrang={nPhieuCho ? <div className="alert alert-warn" style={{ display: 'flex', gap: 8, alignItems: 'center' }}><span style={{ flex: 1 }}>NCC có {nPhieuCho} phiếu nhập đang chờ hoá đơn — hàng về trước thì nhận hoá đơn vào phiếu đó.</span><button type="button" className="btn btn-sm" onClick={() => onNhan!(inv)}>Nhận hoá đơn</button></div> : null} />
   );
 }
