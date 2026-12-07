@@ -17,7 +17,7 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 | S046-6 | Đợt 3a: khung selfcheck lên lõi (`packages/conformance`), app giữ check N làm plugin + `baseline.json` | 3 | P2 | có | ⛔ open-silk (Q046-3 đã chốt) |
 | S046-7 | Đợt 3b: `@bizcity/cli` ở lõi; app đăng ký lệnh kế toán | 3 | P2 | có | ⛔ open-silk (Q046-2 đã chốt: đổi sang `@ketoan/*` trước đợt 3) |
 | S046-8 | Đợt 3c: bộ triển khai + sao lưu chung vào `templates/` lõi; vỏ gọi ở đường cũ | 3 | P2 | có | ⛔ open-silk |
-| S046-9 | Đợt 3d/e/f: devtools, site provisioning, gói UI web qua web-shell, công cụ quy trình, công cụ đo tiết kiệm | 3 | P2 | có | ⛔ open-silk (Q046-1, Q046-4 đã chốt) |
+| S046-9 | Đợt 3d/e/f: devtools, site provisioning, gói UI web qua web-shell, công cụ quy trình, công cụ đo tiết kiệm | 3 | P2 | có | ⛔ open-silk (Q046-1, Q046-4 đã chốt); phần đăng nhập / người dùng: bảng chuyển [CHUYEN-DANG-NHAP.md](CHUYEN-DANG-NHAP.md) <!-- [2026-12-07 11:00 PM Johnny Chu - Chu Hoàng Anh] S046-9 — chuyển đăng nhập sang lõi --> |
 | S046-10 | Đợt 4: tách T; phân hệ thành ModuleDef; đảo chủ 26 bảng nền (diễn tập trên bản sao CSDL, đối soát 0 lệch) | 4 | P2 | có | ☐ |
 | S046-11 | Cổng đo: script chỉ đọc đếm dòng theo nhóm N/L/C/T/G từ bảng phân loại; chạy lại sau mỗi đợt, số vào nhật ký | — | P1 | có | 🟡 2026-12-08: nhánh `feat/s046-11-do-app-mong` — `phan-loai.json` (đường dẫn → nhóm) + `scripts/do-app-mong.mjs` (chỉ đọc) |
 
@@ -32,6 +32,8 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 | Q046-5 | Codemod shim `core/*`, `db/*`, `config/env` (18 tệp, 4 dòng mỗi tệp) → import thẳng `@bizcity/platform`? | **không làm**; xếp lại các shim là nhóm G (keo). Giữ một chỗ để đổi đường lõi thì app chỉ sửa tệp keo, đúng NT-UAR-4; codemod chạm ~520 tệp, gồm `phan-he/` đóng băng. Chỉ xoá shim khi không còn nơi import | ☐ chờ chủ dự án |
 
 ## Nhật ký
+
+- 2026-12-07 23:00 — <!-- [2026-12-07 11:00 PM Johnny Chu - Chu Hoàng Anh] S046-9 — chuyển đăng nhập sang lõi --> Chủ: "lưu ý để ko bị duplicate với open-ketoan, quá trình làm nên move từ open-ketoan sang". Lõi open-silk lấy `LoginPage`, `ChangePasswordModal`, `UserMenu`, `UsersPage` làm điểm xuất phát cho màn đăng nhập / người dùng; open-ketoan xoá bản riêng sau khi lõi phát hành. Chủ chọn: đội open-ketoan làm phía open-ketoan theo [CHUYEN-DANG-NHAP.md](CHUYEN-DANG-NHAP.md). Lỗi tìm thấy: Đăng xuất chỉ xoá vé ở trình duyệt (không có route `/api/v1/auth/logout`).
 
 - 2026-12-07 21:50 — <!-- [2026-12-07 09:50 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-2 xong --> S046-2 xong: #1061 vào `dev` (0d64e42d). Xoá `ExcelImport`, `ChonNhieuTaiKhoan` (258 dòng) + 2 mục nợ SC-UI-1 đã hết ở baseline; `numbering.ts` thành keo trỏ `defaultNumberer` của lõi. Kiểm: build, typecheck 0 lỗi; 10 tệp test cấp số chứng từ 73/73; selfcheck `--strict` không mục mới. **Dòng app bỏ được: 287 / ~63,2k.**
 
