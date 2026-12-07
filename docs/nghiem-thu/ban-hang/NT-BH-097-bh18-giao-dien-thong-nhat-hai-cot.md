@@ -6,7 +6,7 @@
 | Phân hệ | Bán hàng — BH18 Chương trình khuyến mại (module `pos`, giao diện) + khung báo cáo dùng chung (`FilterLayout` của `@bizcity/ui-kit`) |
 | Bộ phận yêu cầu | Bán hàng — góp ý giao diện 07/12 |
 | Ngày tạo | 07/12/2026 |
-| Trạng thái | **Chờ nghiệm thu** G1–G4 — code + test xong 07/12/2026 (§5); **G5 chờ** NT-BH-096 trả chỗ `KhuyenMaiPage.tsx`, `Drafts.tsx` (cùng thẻ Báo cáo khuyến mại — `PromoReportTab` ở `Drafts.tsx`) |
+| Trạng thái | **Chờ nghiệm thu** — G1–G4 và G5 (thẻ Khuyến mại, Nháp / chờ duyệt, Báo cáo khuyến mại) code + test xong 07/12/2026 (§5); riêng lọc chi nhánh / kỳ thẻ **Có hạn mức** chờ (danh sách ở `HanMucTab.tsx`, đang thuộc NT-BH-098) |
 | Liên quan | [NT-BH-084](NT-BH-084-bh18-gom-man-chinh-sach.md) (gom thẻ BH18), [NT-BH-085](NT-BH-085-bh18-the-kiem-soat.md) (thẻ Kiểm soát), [NT-BH-092](NT-BH-092-xu-ly-canh-bao-km.md) (xử lý cảnh báo), [NT-BH-096](NT-BH-096-bh18-mot-giao-dien-mo-ct-da-ngung.md) (một form) |
 | Trụ cột / tiêu chí | không đổi sổ / chứng từ / API; chỉ giao diện. Khung báo cáo dùng chung thêm hai tham số tuỳ chọn, mặc định giữ nguyên (mọi màn sổ / báo cáo khác không đổi) |
 
@@ -59,7 +59,7 @@
 |---|---|
 | Ngày chạy | 07/12/2026, thử trên máy local |
 | Bản code (commit) | nhánh `feat/nt-bh-097-bh18-hai-cot` |
-| Test tự động | `modules/pos/test/nt-bh-097-bh18-hai-cot.test.ts` — 5 tình huống (danh sách mục Kiểm soát, mục mặc định, màu cảnh báo, mục Ngân sách theo quyền, 4 số theo kỳ) |
+| Test tự động | `modules/pos/test/nt-bh-097-bh18-hai-cot.test.ts` — 10 tình huống: G4 5 (danh sách mục Kiểm soát, mục mặc định, màu cảnh báo, mục Ngân sách theo quyền, 4 số theo kỳ) + G5 5 (3.5, 3.6, 3.7, lệch chuẩn 1–3, chi nhánh) |
 | Tiêu chí lên mức | không đổi mức (chỉ giao diện) |
 
 | Mục | Mong đợi | Phần mềm | Chênh | Giải thích |
@@ -72,7 +72,19 @@
 | 3.3 Kiểm soát: mục mặc định | "Cảnh báo chưa xử lý (3)", bảng lệch phạm vi lọc Chưa xử lý | đúng (test) | 0 | |
 | Lệch chuẩn 4: không có `pos:report` | không có mục Ngân sách | đúng (test) | 0 | |
 | G2: màn khác | không đổi | `ghim` / `side` không truyền → khung như cũ (chỉ thẻ BH18 truyền) | 0 | |
-| G5 | lọc chi nhánh / kỳ thẻ Khuyến mại / Có hạn mức / Nháp; Báo cáo khuyến mại hai cột | **chưa làm** | — | tệp còn thuộc NT-BH-096; làm bằng giữ chỗ bổ sung sau khi 096 trả chỗ |
+| G5 — lượt 2 (07/12, sau khi NT-BH-096 trả chỗ) <!-- [2026-12-07 11:22 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G5: kết quả chạy (đóng góp) --> | | | | |
+| Test module pos (nhánh gộp main; dev = main lúc chạy) | đạt hết | 43 tệp, 410 / 410 đạt | 0 | |
+| `npm run typecheck` | 0 lỗi | 0 lỗi | 0 | `tsc` riêng module pos web còn lỗi TS2418 cũ ở PolicyForm.tsx (có sẵn trên main) |
+| selfcheck | ĐẠT | ĐẠT (71 đạt · 24 nợ cũ · 3 cảnh báo · 0 không đạt) | 0 | |
+| Dựng web (vite build) | dựng được | dựng được | 0 | |
+| 3.5 kỳ trống | mọi chương trình; số tổng khớp trạng thái | đúng (test) | 0 | |
+| 3.6 kỳ 01/12–07/12, CN02 | chạm kỳ + áp CN02 / mọi cửa hàng; từ 10/12 và chỉ CN03 không hiện | đúng (test) | 0 | |
+| 3.7 bấm Đã ngừng | chỉ chương trình đã ngừng; bấm lại bỏ lọc | đúng (test lọc); bấm lại bỏ lọc ở màn | 0 | |
+| Lệch chuẩn 1–3 | không hạn hiện; bắt đầu sau kỳ không hiện; chỉ Đến ngày lọc một đầu | đúng (test) | 0 | |
+| 3.8 Nháp / chờ duyệt | cùng bộ lọc chi nhánh / kỳ (hiệu lực từ ngày áp / Từ ngày trong nội dung đến Đến ngày) | có | 0 | |
+| 3.8 Có hạn mức | cùng bộ lọc | **chưa** | — | danh sách ở `HanMucTab.tsx` (đang thuộc NT-BH-098) — làm khi 098 trả chỗ; thẻ giữ ô tìm + lọc trạng thái riêng |
+| Báo cáo khuyến mại | hai cột, số tổng dưới nút | có (Kỳ, cửa hàng, Mã, Chi nhánh; Tìm kiếm; 4 số tổng) | 0 | |
+| NT-BH-098 H6–H7 | Từ / Đến ngày `date` ("không hạn"), Sửa lúc / Lúc `datetime`, Ngày bán `date`, kỳ tiêu đề Excel dd/mm/yyyy | có | 0 | |
 
 ## 6. Biên bản nghiệm thu
 | Ngày | Bộ phận | Kết quả | Ghi chú |

@@ -176,7 +176,7 @@ Trên thẻ:
 
 ## Báo cáo khuyến mại
 
-Thẻ **Báo cáo khuyến mại** (quyền xem quản trị bán lẻ): chọn kỳ, cửa hàng, mã → **Xem**. Mỗi dòng một chương trình × cửa hàng: số đơn áp, tiền giảm, số quà, đơn đã trả lượt, lượt đang dùng / hạn mức / còn. Bấm một dòng để xem danh sách đơn máy bán / phiếu bán đã áp. Nút xuất Excel ở góc bảng. Số liệu tính từ ngày cài bản này.
+Thẻ **Báo cáo khuyến mại** (quyền xem quản trị bán lẻ): bảng lọc ghim bên trái — chọn kỳ (mặc định đầu tháng → hôm nay), cửa hàng, mã chương trình, chi nhánh → **Tìm kiếm**; số tổng trong kỳ (số đơn áp, tiền giảm, số quà, đơn đã trả lượt) xếp dọc dưới nút (từ 07/12/2026, phiếu NT-BH-097). Mỗi dòng một chương trình × cửa hàng: số đơn áp, tiền giảm, số quà, đơn đã trả lượt, lượt đang dùng / hạn mức / còn. Bấm một dòng để xem danh sách đơn máy bán / phiếu bán đã áp. Nút xuất Excel ở góc bảng. Số liệu tính từ ngày cài bản này.
 
 ## Chuyển chương trình cũ của website
 
@@ -212,3 +212,15 @@ Quản trị website chạy một lần: `wp tgs-pos promo-migrate --dry-run` (x
 - Chương trình / nháp **không chuyển được** sang 8 loại đó (chỉ có ở dữ liệu thử, vd `KM-THU-BAC`, `KM-THU-QUA`, `E2E-QUA-CHON-*`, `E2E-NHIEU-DONG-*`) **không hiện** ở thẻ *Khuyến mại* và *Nháp / chờ duyệt*. Chúng vẫn ở sổ chính sách (Hệ thống → Chính sách nghiệp vụ); máy bán vẫn áp nếu còn hạn — luật tính không đổi.
 - Chương trình **Có hạn mức** (thẻ *Có hạn mức*) giữ form hạn mức riêng như cũ.
 - Cho người viết tích hợp: `GET /api/v1/policies` thêm tham số tuỳ chọn `key` — chỉ trả mã đó (bản phủ ngày `at` theo hiệu lực sổ) kèm nội dung, **không** lọc theo Từ / Đến ngày trong nội dung. Không gửi `key` thì như cũ (máy bán, plugin, `etag` không đổi).
+
+## Bảng lọc thẻ Khuyến mại / Nháp (từ 07/12/2026, phiếu NT-BH-097)
+<!-- [2026-12-07 11:18 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G5: hướng dẫn bảng lọc chi nhánh + kỳ, số tổng theo trạng thái (đóng góp) -->
+
+Thẻ **Khuyến mại** và **Nháp / chờ duyệt** cùng khung với các thẻ báo cáo: bảng lọc ghim bên trái, nút Thêm / Sửa / Nhân bản / Hạn mức SL / Ngừng / Thử tính và bảng bên phải.
+
+- **Kỳ**: hiện chương trình có thời gian hiệu lực **chạm kỳ** (Từ ngày ≤ cuối kỳ và Đến ngày trống hoặc ≥ đầu kỳ). Mặc định **để trống** = mọi chương trình (không giấu chương trình sắp chạy). Chỉ chọn một đầu thì lọc một đầu (vd chỉ Đến ngày → chương trình bắt đầu trước hoặc đúng ngày đó).
+- **Chi nhánh**: chương trình áp cho cửa hàng đã chọn, hoặc áp mọi cửa hàng.
+- Bấm **Tìm kiếm** để áp bộ lọc.
+- Thẻ Khuyến mại: số tổng **Đang chạy / Sắp chạy / Đã ngừng / Đã hết** theo kỳ / chi nhánh đang lọc; bấm một số để chỉ xem nhóm đó, bấm lại để bỏ.
+- Cột Từ ngày / Đến ngày hiện `dd/mm/yyyy` (sắp theo ngày); Đến ngày trống ghi **không hạn**.
+- Thẻ **Có hạn mức** giữ ô tìm + lọc trạng thái riêng như cũ.
