@@ -1,6 +1,6 @@
 // @bizcity-layer K kernel/config
 // [2026-11-23 09:01 AM Johnny Chu - Chu Hoàng Anh] PHASE-040 — B10f (R-SIG-1, R-SIG-7): chữ ký kiến trúc — chủ dự án duyệt tệp framework do người đóng góp tạo
-// [2026-11-15 Nguyễn Văn Thủy] API Quy tắc hạch toán: đọc khung + tài khoản, đổi tài khoản trong phạm vi, mục đích xuất, xem thử bút toán (đóng góp)
+// [2026-11-15 12:00 AM Nguyễn Văn Thủy] HT — API Quy tắc hạch toán: đọc khung + tài khoản, đổi tài khoản trong phạm vi, mục đích xuất, xem thử bút toán (đóng góp)
 // [2026-12-04 11:33 AM Nguyễn Văn Thủy] HD — A3: mục đích MUA VÀO (direction purchase + vào kho / bước sau / bắt mã hàng / bắt khoản mục), gieo theo TT 99/2025; loại hàng chuẩn nhận mục đích mặc định (đóng góp)
 // [2026-11-25 11:30 PM Võ Hoàng] NT-BH-042 — C3/C4: đọc + đổi cặp Nợ / Có của lý do journal ở ACC41 (Chênh lệch két máy bán), kiểm TK chi tiết + phạm vi đầu số (đóng góp)
 /**
@@ -31,7 +31,7 @@ const tags = ['Quy tắc hạch toán'];
 
 /**
  * Mục đích xuất gốc — nạp mã còn thiếu khi mở màn (mã đã có, kể cả đã ngừng, giữ nguyên); tài khoản lấy ứng viên chi tiết đầu tiên có trong hệ thống tài khoản.
- * [2026-11-15 Nguyễn Văn Thủy] thêm NQUA / XQUA (quà NCC không hoá đơn, xuất quà tặng khách — phân hệ Mua hàng) để kế toán cài trước khi có phiếu quà (đóng góp)
+ * [2026-11-15 12:00 AM Nguyễn Văn Thủy] HT — thêm NQUA / XQUA (quà NCC không hoá đơn, xuất quà tặng khách — phân hệ Mua hàng) để kế toán cài trước khi có phiếu quà (đóng góp)
  */
 type FollowUp = 'none' | 'tool' | 'fixed_asset' | 'prepaid';
 type SeedPurpose = {

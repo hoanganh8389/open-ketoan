@@ -104,7 +104,7 @@ export function buildStockAdjustmentLines(doc: StockAdjustmentDocument, ctx: Rul
   // Chiều của từng dòng: theo chứng từ, riêng 'mixed' theo dấu số lượng. Tài khoản đối ứng tra theo chiều (3381 / 1381…).
   const incOf = (qty: number) => (doc.direction === 'mixed' ? qty > 0 : doc.direction === 'increase');
   const counters = new Map<boolean, string>();
-  // [2026-11-15 Nguyễn Văn Thủy] TK đối ứng: Mục đích xuất của phiếu → không có thì thừa / thiếu chờ xử lý của quy tắc (đóng góp)
+  // [2026-11-15 12:00 AM Nguyễn Văn Thủy] HT — TK đối ứng: Mục đích xuất của phiếu → không có thì thừa / thiếu chờ xử lý của quy tắc (đóng góp)
   const counterOf = (increase: boolean) => {
     if (!counters.has(increase)) {
       // [2026-12-07 06:00 PM Nguyễn Văn Thủy] HT — kế toán thấy và chọn TK đối ứng trên phiếu (extra.counterAccount) — thắng TK của mục đích (đóng góp)
