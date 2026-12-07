@@ -24,6 +24,7 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 | Từ ngày | `YYYY-MM-DD`; quá 3 ngày không có commit thì coi là nhả (R-FLOW-6) |
 
 ## Đang có
+<!-- [2026-12-07 07:05 PM Johnny Chu - Chu Hoàng Anh] CAT-RC1 — trả chỗ (release/v0.3.0-rc.1): #1047 đã merge vào main (67889f7); thẻ v0.3.0-rc.1 trên 7d3a22e, Release bản thử có evidence.txt, SCOREBOARD.md, SHA256SUMS -->
 <!-- [2026-12-07 05:51 PM Johnny Chu - Chu Hoàng Anh] REACT-ROUTER-7 — trả chỗ (fix/react-router-7): #1042 đã merge vào dev (a3c3ee4); `apps/web/package.json`, `package-lock.json` chuyển sang CAT-RC1 -->
 <!-- [2026-12-07 05:21 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 bổ sung phạm vi lần 2 (thử máy local 07/12, B8 điểm 1–18): BH18 cột trái như DM10, bộ lọc ở cột trái, cây chi nhánh theo quyền, chặn phạm vi chi nhánh ở API khuyến mại, thanh nút danh mục + tiêu đề chuẩn cho các màn bán hàng, nút Dừng; cùng nhánh thêm NT-BH-101 (ô chọn hàng tồn theo kho xuất, API tồn tham số kho), NT-BH-102 (phiếu BH10 bán lẻ hiện ở máy bán, cột Nguồn BH10 / BH13), NT-BH-103 (ô ngày / giờ dd/mm/yyyy, 24h toàn app); mượn tạm 4 tệp của NT-DM-021, NT-MH-036, NT-MH-032 (đóng góp) -->
 <!-- [2026-12-07 01:24 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 bổ sung phạm vi (góp ý thử máy local 07/12, B7): khung báo cáo chung `ReportPanel.tsx`, `ThanhLocChuan.tsx`, `ui-kit grid.tsx`, `uiKitHost.ts`, hợp đồng BIZCITY-EXTENSION — màn BH18 bỏ bộ lọc ở cột trái, thanh lọc ngang thêm Tìm kiếm / In / Tất cả bộ lọc (đóng góp) -->

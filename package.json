@@ -1,7 +1,7 @@
 {
   "name": "tgs-ketoan",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0-rc.1",
   "license": "GPL-2.0-or-later",
   "description": "Phần mềm kế toán doanh nghiệp: sổ cái trung tâm, nhiều đơn vị, nhận chứng từ qua API, mở rộng bằng add-in.",
   "workspaces": [
