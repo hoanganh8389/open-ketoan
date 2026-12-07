@@ -720,6 +720,8 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
   const recon = prog ? orderReconcile(v, data.docs, { ...data.units, ...(a?.units ?? {}) }) : null;
   /** Phiếu gần nhất của NCC này (đơn đặt / nhập mua) để chép dòng hàng — hàng mua lặp lại thì khỏi gõ lại. */
   const lastOfPartner = v.partnerCode ? data.docs.filter((d) => d.partnerCode === v.partnerCode && d.id !== v.id && d.status !== 'cancelled' && (d.kind === 'receipt' || d.kind === 'order') && d.lines.some((l) => l.sku)).sort((x, y) => y.docDate.localeCompare(x.docDate))[0] : undefined;
+  // [2026-12-07 Nguyễn Văn Thủy] VD — nói rõ chép từ đâu: đơn đặt / phiếu nhập trước của NCC này (đóng góp)
+  const tenPhieuTruoc = lastOfPartner?.kind === 'order' ? 'đơn đặt trước' : 'phiếu nhập trước';
   const linesBlank = v.lines.every((l) => !l.sku);
   /** Trả tiền NCC: nợ còn phải trả theo sổ để gợi ý số tiền (trả hết / trả phần đến hạn / trả phiếu đã chọn). */
   const due = useQuery({
@@ -1699,7 +1701,7 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                       const lay = [
                         ...(hd && (v.kind === 'order' || v.kind === 'receipt') ? [{ key: 'hd', label: `Hợp đồng ${hd.code} (giá theo hợp đồng)`, onClick: () => setFillHd(true) }] : []),
                         ...(!isGiftDoc && v.partnerCode && (v.kind === 'order' || v.kind === 'receipt' || v.kind === 'return') ? [{ key: 'ncc', label: 'Mặt hàng của nhà cung cấp', onClick: () => setFill(true) }] : []),
-                        ...(!isGiftDoc && lastOfPartner && linesBlank ? [{ key: 'truoc', label: `Phiếu trước ${lastOfPartner.docNo} (${dmy(lastOfPartner.docDate)})`, onClick: () => copyLines(lastOfPartner) }] : []),
+                        ...(!isGiftDoc && lastOfPartner && linesBlank ? [{ key: 'truoc', label: `Chép dòng hàng của ${tenPhieuTruoc} ${lastOfPartner.docNo} (${dmy(lastOfPartner.docDate)})`, onClick: () => copyLines(lastOfPartner) }] : []),
                         ...(v.kind === 'receipt' && !v.refIds?.length ? [{ key: 'nk', label: 'Phiếu nhập kho đã nhập trước (hàng về trước chứng từ)', onClick: () => setChonNk(true) }] : []),
                         { key: 'excel', label: 'Tệp Excel', onClick: () => setExcelLines(true) },
                       ];
@@ -1967,7 +1969,7 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                           <div className="row" style={{ gap: 8, justifyContent: 'center', marginTop: 8 }}>
                             <button className="btn btn-primary" onClick={() => setPickGoods({ text: '', lineType: 'buy' })}>+ Thêm {isGiftDoc ? 'quà' : 'hàng'} từ danh mục</button>
                             {!isGiftDoc && v.partnerCode && (v.kind === 'order' || v.kind === 'receipt' || v.kind === 'return') && <button className="btn" onClick={() => setFill(true)}>Điền mặt hàng của NCC</button>}
-                            {!isGiftDoc && lastOfPartner && <button className="btn" onClick={() => copyLines(lastOfPartner)}>Chép từ phiếu {lastOfPartner.docNo}</button>}
+                            {!isGiftDoc && lastOfPartner && <button className="btn" onClick={() => copyLines(lastOfPartner)} title={`Chép mã hàng, số lượng, giá của ${tenPhieuTruoc} gần nhất với nhà cung cấp này — sửa lại cho lần này`}>Chép dòng hàng của {tenPhieuTruoc} {lastOfPartner.docNo} ({dmy(lastOfPartner.docDate)})</button>}
                           </div>
                         </>}
                       </td></tr>}
