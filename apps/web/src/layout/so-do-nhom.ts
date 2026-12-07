@@ -197,8 +197,8 @@ export const SO_DO: Record<string, SoDo> = {
     title: 'Nghiệp vụ kho',
     rows: [
       // [2026-11-26 03:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-044: Xuất kho → màn BH06 của module (đóng góp)
-      [{ label: 'Xuất kho', icon: 'PackageMinus', path: '/app/xuat-dieu-chinh' }, { label: 'Chuyển kho', icon: 'ArrowLeftRight', path: '/kho/chuyen-kho' }],
-      [{ label: 'Nhập kho', icon: 'PackagePlus', path: '/mua-hang/tong-hop' }, { label: 'Tính giá vốn', icon: 'Calculator', path: '/nghiep-vu/tinh-gia-von' }, { label: 'Kiểm kê', icon: 'ListChecks', path: '/kho/kiem-ke' }],
+      [{ label: 'Xuất kho', icon: 'PackageMinus', path: '/kho/phieu-xuat' }, { label: 'Chuyển kho', icon: 'ArrowLeftRight', path: '/kho/chuyen-kho' }],
+      [{ label: 'Nhập kho', icon: 'PackagePlus', path: '/kho/phieu-nhap' }, { label: 'Tính giá vốn', icon: 'Calculator', path: '/nghiep-vu/tinh-gia-von' }, { label: 'Kiểm kê', icon: 'ListChecks', path: '/kho/kiem-ke' }],
     ],
     reports: [
       { label: 'Sổ chi tiết vật tư hàng hóa', path: '/bao-cao/so-chi-tiet-hang-hoa' }, { label: 'Tổng hợp tồn kho', path: '/bao-cao/nhap-xuat-ton' },

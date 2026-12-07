@@ -11,6 +11,9 @@ export const khoMenu: MenuItem[] = [
     key: 'kho-nghiep-vu',
     label: 'Nghiệp vụ kho',
     children: [
+      // [2026-12-07 Nguyễn Văn Thủy] phiếu nhập / xuất kho chuẩn: mọi lần hàng vào / ra kho (docs/nghiep-vu/44) (đóng góp)
+      { key: 'kho-phieu-nhap', label: 'Phiếu nhập kho', path: '/kho/phieu-nhap', code: 'KHO08' },
+      { key: 'kho-phieu-xuat', label: 'Phiếu xuất kho', path: '/kho/phieu-xuat', code: 'KHO09' },
       { key: 'kho-chuyen-kho', label: 'Phiếu chuyển kho', path: '/kho/chuyen-kho', code: 'KHO01' },
       // [2026-11-12 03:30 PM kiennt] NT-KHO-002 — biên bản kiểm kê kho
       { key: 'kiem-ke-kho', label: 'Kiểm kê kho', path: '/kho/kiem-ke', code: 'KHO02' },

@@ -39,7 +39,7 @@ const STATUS_CLASS: Record<Status, string> = { draft: 'muted', pending: 'text-wa
 const TYPES: [string, string][] = [
   // [2026-11-19 Nguyễn Văn Thủy] loại <nghiệp vụ>.<loại> theo chứng từ là gì (0166) (đóng góp)
   ['', 'Mọi loại'], ['purchase.', 'Mua hàng (mọi loại)'], ['purchase.contract', 'Hợp đồng mua hàng'], ['purchase.order', 'Đơn đặt hàng'], ['purchase.invoice', 'Hoá đơn NCC'],
-  ['pricing.policy', 'Chính sách mua hàng'], ['pricing.price_list', 'Bảng giá mua'], ['inventory.', 'Kho (mọi loại)'], ['inventory.receipt', 'Phiếu nhập kho'], ['inventory.issue', 'Phiếu xuất (trả NCC, xuất tặng)'],
+  ['pricing.policy', 'Chính sách mua hàng'], ['pricing.price_list', 'Bảng giá mua'], ['inventory.', 'Kho (mọi loại)'], ['stock.receipt', 'Phiếu nhập kho'], ['stock.issue', 'Phiếu xuất kho'], ['inventory.receipt', 'Mua hàng nhập kho'], ['inventory.issue', 'Trả hàng NCC, xuất khác'],
   ['inventory.transfer', 'Chuyển kho'], ['finance.', 'Tiền (mọi loại)'], ['finance.payment', 'Thanh toán NCC'], ['finance.payment_request', 'Đề nghị thanh toán'],
   ['contract.', 'Hợp đồng khác (thuê, dịch vụ…)'],
   // [2026-11-19 10:45 AM Võ Hoàng] NT-BH-033 — loại chứng từ bán: đơn máy bán / đơn đặt hàng bán, phiếu bán, phiếu trả, voucher, tích điểm

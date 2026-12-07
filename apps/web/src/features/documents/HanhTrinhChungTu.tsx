@@ -22,6 +22,7 @@ export interface Journey { items: Doc[]; edges: { parent: string; child: string;
 const TEN_CHUAN: Record<string, string> = {
   'finance.bank_receipt': 'Thu tiền gửi', 'finance.bank_payment': 'Uỷ nhiệm chi', 'finance.transfer': 'Chuyển tiền nội bộ',
   'inventory.receipt': 'Mua hàng nhập kho', 'purchase.cost': 'Mua dịch vụ', 'asset.increase': 'Ghi tăng tài sản', 'asset.decrease': 'Ghi giảm tài sản',
+  'stock.receipt': 'Phiếu nhập kho', 'stock.issue': 'Phiếu xuất kho', 'inventory.issue': 'Trả hàng / xuất kho khác',
 };
 /** Tên hiển thị của loại chứng từ: tên chuẩn nếu có, không thì tên sổ đang lưu. */
 export const tenLoai = (d: { docType: string; title: string }) => TEN_CHUAN[d.docType] ?? d.title;

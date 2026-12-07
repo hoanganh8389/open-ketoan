@@ -1,6 +1,7 @@
 // [2026-12-07 11:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G4: thẻ Kiểm soát — mục kiểm soát cho ô chọn xổ xuống, 4 số theo kỳ, mục mặc định (đóng góp)
 import { describe, expect, it } from 'vitest';
 import { MUC_MAC_DINH, mucDangChon, mucKiemSoat, nhanMuc, soTheoKy, type KiemSoatSummary } from '../web/screens/khuyen-mai/kiem-soat-muc.js';
+import { apChiNhanh, chamKy, chiNhanhDaChon, demTrangThai, locChuongTrinh, locKyChiNhanh, type MucLoc } from '../web/screens/khuyen-mai/loc-chuong-trinh.js';
 
 /** Số liệu như ảnh góp ý 07/12: 3 cảnh báo chưa xử lý, 21 CT đang chạy, 18 chưa có đơn, 4 hết hạn, 6 đơn có áp, 3 dòng lệch. */
 const S: KiemSoatSummary = {
@@ -49,5 +50,50 @@ describe('NT-BH-097 G4 — thẻ Kiểm soát: ô chọn Mục kiểm soát', ()
     expect(soTheoKy(S).map((x) => [x.label, x.value])).toEqual([['Đơn có áp', 6], ['Doanh thu đơn có áp', 1_034_000], ['Tiền giảm theo CT', 100_000], ['Số quà theo CT', 3]]);
     expect(soTheoKy({}).map((x) => x.value)).toEqual([0, 0, 0, 0]);
     expect(mucKiemSoat({}, { expiryDays: 5, canCost: false }).every((m) => m.count === 0)).toBe(true);
+  });
+});
+
+// [2026-12-07 11:18 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G5: lọc chương trình theo kỳ hiệu lực chạm kỳ + chi nhánh, số tổng theo trạng thái (đóng góp)
+
+const CT: (MucLoc & { key: string })[] = [
+  { key: 'CHAY-CN02', from: '2026-11-20', to: '2026-12-31', branchCodes: ['CN02'], status: 'running' },
+  { key: 'MOI-CH', from: '2026-11-01', to: '', branchCodes: [], status: 'running' },
+  { key: 'SAP-1012', from: '2026-12-10', to: '2026-12-20', branchCodes: [], status: 'upcoming' },
+  { key: 'CHI-CN03', from: '2026-12-01', to: '2026-12-31', branchCodes: ['CN03'], status: 'running' },
+  { key: 'NGUNG', from: '2026-11-01', to: '2026-12-02', branchCodes: ['CN02', 'CN04'], status: 'stopped' },
+  { key: 'HET-T10', from: '2026-10-01', to: '2026-10-31', branchCodes: [], status: 'ended' },
+];
+const keys = (r: { key: string }[]) => r.map((x) => x.key);
+
+describe('NT-BH-097 G5 — thẻ Khuyến mại / Nháp: lọc chi nhánh + kỳ hiệu lực', () => {
+  it('3.5: kỳ trống, mọi chi nhánh → thấy mọi chương trình; số tổng khớp từng trạng thái', () => {
+    expect(keys(locChuongTrinh(CT, {}))).toEqual(keys(CT));
+    expect(demTrangThai(locKyChiNhanh(CT, { from: '', to: '', branches: '' }))).toEqual({ running: 3, upcoming: 1, stopped: 1, ended: 1 });
+  });
+
+  it('3.6: kỳ 01/12–07/12, CN02 → chạm kỳ và áp CN02 hoặc mọi cửa hàng; chạy từ 10/12 và chỉ CN03 không hiện', () => {
+    expect(keys(locChuongTrinh(CT, { from: '2026-12-01', to: '2026-12-07', branches: 'CN02' }))).toEqual(['CHAY-CN02', 'MOI-CH', 'NGUNG']);
+  });
+
+  it('3.7: bấm "Đã ngừng" → chỉ chương trình đã ngừng; số tổng vẫn theo kỳ / chi nhánh, không theo trạng thái đang chọn', () => {
+    const loc = { from: '2026-12-01', to: '2026-12-07', branches: '' };
+    expect(keys(locChuongTrinh(CT, { ...loc, status: 'stopped' }))).toEqual(['NGUNG']);
+    expect(demTrangThai(locKyChiNhanh(CT, loc))).toEqual({ running: 3, upcoming: 0, stopped: 1, ended: 0 });
+  });
+
+  it('lệch chuẩn 1–3: không hạn vẫn chạm kỳ; bắt đầu sau kỳ không hiện; chỉ chọn Đến ngày → bắt đầu trước hoặc đúng ngày đó', () => {
+    expect(chamKy('2026-11-01', '', { from: '2026-12-01', to: '2026-12-07' })).toBe(true);
+    expect(chamKy('2026-12-08', '2026-12-31', { from: '2026-12-01', to: '2026-12-07' })).toBe(false);
+    expect(chamKy('2026-12-07', '2026-12-31', { from: '2026-12-01', to: '2026-12-07' })).toBe(true);
+    expect(chamKy('2026-10-01', '2026-10-31', { to: '2026-12-07' })).toBe(true);
+    expect(chamKy('2026-12-10', '', { to: '2026-12-07' })).toBe(false);
+    expect(chamKy('2026-10-01', '2026-10-31', { from: '2026-12-01' })).toBe(false);
+  });
+
+  it('chi nhánh: chương trình áp mọi cửa hàng hiện ở mọi chi nhánh; chọn nhiều chi nhánh → áp một trong số đó', () => {
+    expect(chiNhanhDaChon(' CN02, ,CN03 ')).toEqual(['CN02', 'CN03']);
+    expect(apChiNhanh([], ['CN05'])).toBe(true);
+    expect(apChiNhanh(['CN03'], ['CN02'])).toBe(false);
+    expect(keys(locChuongTrinh(CT, { branches: 'CN03,CN04' }))).toEqual(['MOI-CH', 'SAP-1012', 'CHI-CN03', 'NGUNG', 'HET-T10']);
   });
 });
