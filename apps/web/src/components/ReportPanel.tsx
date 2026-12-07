@@ -311,7 +311,7 @@ export function SideKy({ from, to, onChange, dangKy = true }: { from: string; to
   return (
     <>
       <SideField label="Kỳ">
-        <select className="select input" value={presetOf(from, to)} onChange={(e) => { const p = PERIOD_PRESETS.find((x) => x.key === e.target.value); if (p) onChange(...p.range()); }}>
+        <select className="select input chon-ky" value={presetOf(from, to)} onChange={(e) => { const p = PERIOD_PRESETS.find((x) => x.key === e.target.value); if (p) onChange(...p.range()); }}>
           <option value="">Tuỳ chọn</option>
           {PERIOD_PRESETS.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
         </select>

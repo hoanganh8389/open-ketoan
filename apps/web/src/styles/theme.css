@@ -2209,6 +2209,9 @@ td.o-loi { background: color-mix(in srgb, var(--bad) 8%, transparent); }
 .tlc-ky { height: 28px; padding: 0 6px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink-500, #6b7280); }
 .tlc-ky .input, .tlc-ky .select { height: 24px; border: 0; padding: 0 4px; font-size: 12.5px; background-color: transparent; }
 .tlc-ky .select { width: 132px; }
+/* [2026-12-07 11:30 PM Võ Hoàng] O-NGAY — ô chọn nhanh kỳ: rộng theo nhãn dài nhất ("Đầu tháng đến nay"), không cắt chữ; không giãn quá khung (đóng góp) */
+.tlc-ky .select.chon-ky, select.select.chon-ky { width: auto; min-width: 0; max-width: 100%; flex: none; }
+.rp-field select.select.chon-ky { width: 100%; } /* cột trái báo cáo: ô kín bề rộng cột như các ô khác */
 .tlc-ky input.o-tg { width: 122px; font-weight: 600; color: var(--ink-800, inherit); }
 .tlc-tha { position: absolute; top: 100%; left: 0; margin-top: 4px; max-width: 92vw; padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow-pop); z-index: 60; }
 .tlc-ds { max-height: 320px; overflow: auto; display: flex; flex-direction: column; gap: 2px; }
