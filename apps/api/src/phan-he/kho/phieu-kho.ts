@@ -17,7 +17,8 @@
  *   POST /api/v1/kho/phieu-xuat/huy {docKey, reason}                         huỷ phiếu xuất kho lập ở Kho
  *
  * [2026-12-07 Nguyễn Văn Thủy] Nhập trước / xuất trước (đóng góp): lý do NHAP-CHO-MUA (bắt buộc NCC) — chứng từ mua lập sau hoàn thiện phiếu
- * (Mua hàng › Lấy từ phiếu nhập kho), không ghi kho lần hai; XUAT-CHO-BAN (bắt buộc khách) — hàng ra trước, chứng từ bán lập sau.
+ * (Mua hàng › Lấy từ phiếu nhập kho), không ghi kho lần hai. Hàng chưa hoá đơn xuống cửa hàng bằng phiếu chuyển kho lý do KHONG-HD (Chuyển / Nhận kho không hoá đơn) —
+ * Kho không bán thẳng cho khách; chỉ cửa hàng nhận hàng rồi mới bán.
  * Dòng phiếu: mã định danh mặt hàng (itemId, lõi gắn theo mã tại ngày chứng từ) · chi nhánh · phân kho từng dòng.
  *
  * Chống trùng: phiếu nhập lập ở Kho mang khoá `key` của form (sinh khi bấm Tạo mới); gửi lại cùng khoá trả phiếu đã ghi, không ghi lần hai.
@@ -71,10 +72,10 @@ export type PhieuNhapInput = z.input<typeof phieuNhapSchema>;
 
 /** Mục đích hệ thống của nhập trước / xuất trước (0217) — đơn vị chưa có thì tự thêm lúc lập phiếu (TK sửa được ở danh mục, không ghi đè). */
 export const NHAP_CHO_MUA = 'NHAP-CHO-MUA';
-export const XUAT_CHO_BAN = 'XUAT-CHO-BAN';
+/** Lý do phiếu chuyển kho: hàng chưa có hoá đơn mua (nhập trước) chuyển xuống cửa hàng — đầu nhận ghi Nhận kho không hoá đơn. */
+export const CHUYEN_KHONG_HD = 'KHONG-HD';
 const MUC_HE_THONG: Record<string, { name: string; direction: 'increase' | 'decrease'; accountCode: string; doiTuong: string }> = {
   [NHAP_CHO_MUA]: { name: 'Nhập mua chưa có chứng từ (tạm tính)', direction: 'increase', accountCode: '33888', doiTuong: 'nhà cung cấp' },
-  [XUAT_CHO_BAN]: { name: 'Xuất bán chưa có chứng từ', direction: 'decrease', accountCode: '13888', doiTuong: 'khách hàng' },
   // [2026-12-07 Nguyễn Văn Thủy] thanh lý CCDC / tài sản = phiếu xuất kho chọn lý do này (kế toán chốt 07/12, tài liệu 44 §5 câu 9) (đóng góp)
   'THANH-LY': { name: 'Thanh lý CCDC / tài sản', direction: 'decrease', accountCode: '8111', doiTuong: '' },
 };
@@ -265,15 +266,17 @@ export async function dsPhieu(trx: Db, tenantId: string, q: { huong: 'nhap' | 'x
      ORDER BY b.doc_date DESC, b.doc_no DESC LIMIT 1000`.execute(trx)).rows;
   const purposes = new Map((await sql<{ code: string; name: string }>`SELECT code, name FROM stock_purposes WHERE tenant_id = ${tenantId}`.execute(trx)).rows.map((r) => [r.code, r.name]));
   const docKeys = rows.map((r) => String(r.meta.docKey ?? ''));
-  const purposeOf = new Map((await sql<{ doc_key: string; p: string | null }>`
-    SELECT doc_key, payload->>'purposeCode' AS p FROM accounting_events WHERE tenant_id = ${tenantId} AND doc_key = ANY(${docKeys}::text[])`.execute(trx)).rows.map((r) => [r.doc_key, r.p]));
+  const evRows = (await sql<{ doc_key: string; p: string | null; rc: string | null }>`
+    SELECT doc_key, payload->>'purposeCode' AS p, payload->>'reasonCode' AS rc FROM accounting_events WHERE tenant_id = ${tenantId} AND doc_key = ANY(${docKeys}::text[])`.execute(trx)).rows;
+  const purposeOf = new Map(evRows.map((r) => [r.doc_key, r.p]));
+  const khongHd = new Set(evRows.filter((r) => r.rc === CHUYEN_KHONG_HD).map((r) => r.doc_key));
   return rows.map((r) => {
     const src = String(r.meta.sourceDocType ?? '');
     const p = purposeOf.get(String(r.meta.docKey ?? ''));
     return {
       ref: r.doc_ref, docKey: String(r.meta.docKey ?? ''), docNo: r.doc_no, docDate: r.doc_date, branchCode: r.branch_code, partner: r.partner_ref,
       total: toNumber(r.total), status: r.status, lines: Number(r.meta.n ?? 0), source: src,
-      reason: p ? purposes.get(p) ?? p : SRC_LABEL[src] ?? src, purposeCode: p ?? null,
+      reason: p ? purposes.get(p) ?? p : khongHd.has(String(r.meta.docKey ?? '')) ? (q.huong === 'nhap' ? 'Nhận kho không hoá đơn' : 'Chuyển kho không hoá đơn') : SRC_LABEL[src] ?? src, purposeCode: p ?? null,
       direct: /^kho:(nk|xk):/.test(String(r.meta.docKey ?? '')), parents: r.parents ?? [],
       // 0215: số dòng chưa có giá trị (chờ tính giá vốn định giá) — không coi 0 là giá nhập chính thức
       unpriced: Number(r.meta.unpriced ?? 0), parentNo: String(r.meta.parentNo ?? ''),
@@ -339,17 +342,22 @@ export async function lyDo(trx: Db, tenantId: string, huong: 'nhap' | 'xuat') {
   return rows;
 }
 
-// [2026-12-07 Nguyễn Văn Thủy] KHO10 — phiếu xuất "Xuất bán chưa có chứng từ" chưa có chứng từ bán làm cha (báo cáo chờ xuất) (đóng góp)
-export async function phieuXuatChoBan(trx: Db, tenantId: string, q: { branchCode?: string }) {
-  const rows = (await sql<{ doc_key: string; doc_no: string; doc_date: string; payload: { branchCode: string; partner?: { code?: string }; description?: string; lines: { sku: string; name?: string; unit?: string; qty: number; warehouseCode?: string; itemId?: string }[] } }>`
-    SELECT e.doc_key, e.doc_no, e.doc_date::text AS doc_date, e.payload FROM accounting_events e
-     WHERE e.tenant_id = ${tenantId} AND e.doc_key LIKE 'kho:xk:%' AND e.payload->>'purposeCode' = ${XUAT_CHO_BAN} AND e.status <> 'cancelled'
-       AND (${q.branchCode ?? null}::text IS NULL OR e.payload->>'branchCode' = ${q.branchCode ?? null})
-       AND NOT EXISTS (SELECT 1 FROM document_links l JOIN business_documents p ON p.tenant_id = l.tenant_id AND p.doc_ref = l.to_ref
-                        WHERE l.tenant_id = e.tenant_id AND l.from_ref = 'kho.xuat:' || e.doc_key AND l.role = 'source' AND p.status NOT IN ('cancelled', 'draft'))
-     ORDER BY e.doc_date, e.doc_no LIMIT 500`.execute(trx)).rows;
-  return rows.map((e) => ({ docKey: e.doc_key, docNo: e.doc_no, docDate: e.doc_date, branchCode: e.payload.branchCode, partnerCode: e.payload.partner?.code ?? '', description: String(e.payload.description ?? ''),
-    lines: e.payload.lines.map((l) => ({ sku: l.sku, name: l.name ?? '', unit: l.unit ?? '', qty: l.qty, warehouseCode: l.warehouseCode ?? '', itemId: l.itemId ?? null })) }));
+// [2026-12-07 Nguyễn Văn Thủy] KHO10 — phiếu chuyển kho "không hoá đơn" còn hàng chờ hoá đơn mua (đóng góp)
+/** Phiếu chuyển kho lý do KHONG-HD (chưa huỷ) có mã hàng còn nằm trong phiếu nhập "Nhập mua chưa có chứng từ" chưa có chứng từ mua. Có hoá đơn → tự rời danh sách. */
+export async function chuyenKhongHoaDon(trx: Db, tenantId: string, q: { branchCode?: string }) {
+  const rows = (await sql<{ id: string; doc_no: string; doc_date: string; from_branch_code: string; from_warehouse: string; to_branch_code: string; to_warehouse: string; status: string; note: string; lines: { sku: string; name?: string; unit?: string; qty: number }[] }>`
+    SELECT t.id::text, t.doc_no, t.doc_date::text AS doc_date, t.from_branch_code, t.from_warehouse, t.to_branch_code, t.to_warehouse, t.status, t.note, t.lines
+      FROM stock_transfer_docs t
+     WHERE t.tenant_id = ${tenantId} AND t.reason_code = ${CHUYEN_KHONG_HD} AND t.status <> 'cancelled'
+       AND (${q.branchCode ?? null}::text IS NULL OR t.from_branch_code = ${q.branchCode ?? null} OR t.to_branch_code = ${q.branchCode ?? null})
+     ORDER BY t.doc_date, t.doc_no LIMIT 500`.execute(trx)).rows;
+  const cho = new Set((await sql<{ sku: string }>`
+    SELECT DISTINCT l->>'sku' AS sku FROM accounting_events e, jsonb_array_elements(e.payload->'lines') l
+     WHERE e.tenant_id = ${tenantId} AND e.doc_key LIKE 'kho:nk:%' AND e.payload->>'purposeCode' = ${NHAP_CHO_MUA} AND e.status <> 'cancelled'
+       AND NOT EXISTS (SELECT 1 FROM purchase_documents p WHERE p.tenant_id = e.tenant_id AND p.data->>'stockReceiptKey' = e.doc_key AND p.status = 'approved')`.execute(trx)).rows.map((r) => r.sku));
+  return rows.map((t) => ({ id: t.id, docNo: t.doc_no, docDate: t.doc_date, fromBranchCode: t.from_branch_code, fromWarehouse: t.from_warehouse, toBranchCode: t.to_branch_code,
+    toWarehouse: t.to_warehouse, status: t.status, note: t.note, lines: t.lines.map((l) => ({ sku: l.sku, name: l.name ?? '', unit: l.unit ?? '', qty: Number(l.qty), choHoaDon: cho.has(l.sku) })) }))
+    .filter((t) => t.lines.some((l) => l.choHoaDon));
 }
 
 export async function phieuKhoRoutes(app: FastifyInstance) {
@@ -371,10 +379,10 @@ export async function phieuKhoRoutes(app: FastifyInstance) {
     schema: { tags, summary: 'Lý do nhập / xuất (danh mục Mục đích nhập xuất)', querystring: z.object({ huong }) },
     handler: async (req) => ok(await lyDo(db, authOf(req).tenantId, req.query.huong)),
   });
-  r.get('/api/v1/kho/phieu/xuat-cho-ban', {
+  r.get('/api/v1/kho/phieu/chuyen-khong-hoa-don', {
     preHandler: read,
-    schema: { tags, summary: 'Phiếu xuất "Xuất bán chưa có chứng từ" chờ lập chứng từ bán', querystring: z.object({ branchCode: z.string().max(64).optional() }) },
-    handler: async (req) => { const rows = await phieuXuatChoBan(db, authOf(req).tenantId, req.query); return ok(rows, { total: rows.length, page: 1, pageSize: rows.length }); },
+    schema: { tags, summary: 'Phiếu chuyển kho không hoá đơn còn hàng chờ hoá đơn mua', querystring: z.object({ branchCode: z.string().max(64).optional() }) },
+    handler: async (req) => { const rows = await chuyenKhongHoaDon(db, authOf(req).tenantId, req.query); return ok(rows, { total: rows.length, page: 1, pageSize: rows.length }); },
   });
   r.get('/api/v1/kho/truy-vet', {
     preHandler: read,

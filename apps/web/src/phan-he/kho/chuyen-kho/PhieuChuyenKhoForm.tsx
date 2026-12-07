@@ -52,6 +52,8 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
   const branches = useBranches().data ?? [];
   const bname = (c: string) => branches.find((b) => b.code === c)?.name ?? '';
   const set = (p: Partial<CkDoc>) => setV((x) => ({ ...x, ...p }));
+  const khongHd = useQuery({ queryKey: ['kho', 'nhap-chua-hd', v.fromBranchCode], enabled: Boolean(v.fromBranchCode),
+    queryFn: () => api.get<{ docNo: string; lines: { sku: string }[] }[]>('/api/v1/purchase/stock-receipts-pending', { branchCode: v.fromBranchCode }) });
   const sameBranch = Boolean(v.fromBranchCode) && v.fromBranchCode === v.toBranchCode;
   const receiving = receiveNow ?? sameBranch;
   const fromWh = khoCodeOf(khoAll, v.fromBranchCode, v.fromWarehouse);
@@ -217,6 +219,16 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
             <ChonKho branchCode={v.fromBranchCode} value={v.fromWarehouse} disabled={readOnly} onChange={(c) => set({ fromWarehouse: c })} />
             <label title="Phân kho nhập — chỉ các kho của chi nhánh nhập">Kho nhập</label>
             <ChonKho branchCode={v.toBranchCode} value={v.toWarehouse} disabled={readOnly} avoid={sameBranch ? fromWh : undefined} onChange={(c) => set({ toWarehouse: c })} />
+            {/* [2026-12-07 Nguyễn Văn Thủy] lý do chuyển: hàng chưa hoá đơn mua (nhập trước) xuống cửa hàng — đầu nhận ghi Nhận kho không hoá đơn (đóng góp) */}
+            <label title="Chuyển kho không hoá đơn: hàng nhập trước, chưa có hoá đơn mua — cửa hàng nhận ghi Nhận kho không hoá đơn; theo dõi ở Chờ nhập / chờ xuất (KHO10) đến khi có hoá đơn">Lý do</label>
+            <div>
+              <select className="select input" value={v.reasonCode ?? ''} onChange={(e) => set({ reasonCode: e.target.value || undefined })}>
+                <option value="">Chuyển kho</option>
+                <option value="KHONG-HD">Chuyển kho không hoá đơn</option>
+              </select>
+              {!readOnly && (khongHd.data?.length ?? 0) > 0 && v.reasonCode !== 'KHONG-HD' && <small className="muted" title={(khongHd.data ?? []).map((x) => `${x.docNo}: ${x.lines.map((l) => l.sku).join(', ')}`).join(', ')}>Chi nhánh xuất có {khongHd.data!.length} phiếu nhập chưa có hoá đơn mua</small>}
+            </div>
+            <span /><span />
             <label>Diễn giải</label>
             <textarea className="input ck-note" rows={2} value={v.note} placeholder={v.toBranchCode ? `Chuyển hàng sang ${v.toBranchCode}${bname(v.toBranchCode) ? ` — ${bname(v.toBranchCode)}` : ''}` : ''} onChange={(e) => set({ note: e.target.value })} />
           </div>

@@ -49,12 +49,11 @@
 **Đã làm (07/12/2026, local + dev):**
 - **Nhập trước, mua sau**: lý do NHAP-CHO-MUA (đối ứng 33888, bắt NCC); chứng từ mua *Lấy từ → Phiếu nhập kho đã nhập trước* (`stockReceiptKey`). Duyệt: ghi lại phiếu nhập cùng ngày, cùng lô, giá thực (chia theo SL); chứng từ mua chỉ ghi Nợ 33888 + 133 / Có 331. Không ghi kho lần hai; SL lệch chặn; một phiếu nhập một chứng từ mua; bỏ duyệt trả giá tạm tính; phiếu đã có chứng từ mua không huỷ được (test `phieu-kho`).
 - **KHO09 lập phiếu xuất khác tại Kho** (`POST /api/v1/kho/phieu-xuat`, số XK<yy><số>): phân kho từng dòng, chặn xuất quá tồn theo mã + phân kho, giá vốn khi tính giá vốn cuối kỳ.
-- **Xuất trước** (phía Kho): lý do XUAT-CHO-BAN (đối ứng 13888, bắt khách hàng).
-- **KHO10 Chờ nhập / chờ xuất**: đơn mua chưa nhận đủ, nhập chờ chứng từ mua, xuất chờ chứng từ bán, đơn bán chưa giao đủ.
+- **Chuyển kho không hoá đơn**: phiếu chuyển kho KHO01 lý do KHONG-HD (hàng nhập trước chưa hoá đơn xuống cửa hàng); đầu nhận ghi *Nhận kho không hoá đơn*. Hạch toán như chuyển kho thường. Bỏ hẳn "xuất trước, lập bán sau" (0219 tắt XUAT-CHO-BAN): người dùng chốt 07/12 — Kho không bán thẳng, chỉ cửa hàng nhận hàng rồi mới bán.
+- **KHO10 Chờ nhập / chờ xuất**: đơn mua chưa nhận đủ, nhập chờ chứng từ mua, chuyển kho không hoá đơn (còn chờ hoá đơn), đơn bán chưa giao đủ.
 - Dòng phiếu kho hiện chi nhánh + phân kho, item_id ở chú thích; sổ chứng từ (0217) ghi chi nhánh trên từng dòng.
 
 **Còn:**
-- Lập chứng từ bán từ phiếu xuất XUAT-CHO-BAN có sẵn (phân hệ bán): chứng từ bán ghi doanh thu + phải thu, giá vốn kết chuyển từ phiếu xuất — chờ câu hỏi 7 và nhóm bán hàng.
 - Biên bản kiểm kê vào HT18 (`inventory.count`) để phiếu chênh lệch có cha.
 - Đổi tên loại chứng từ cha `inventory.receipt` → `purchase.receipt` (migration + test).
 - Thu hồi CCDC về kho (tài liệu 40 B5 hiện chỉ đổi người giữ, không phiếu nhập) — chờ câu hỏi 8.
@@ -67,6 +66,6 @@
 4. Hàng **hư hỏng trong vận chuyển**: phần chênh trên TK hàng đang chuyển xử lý vào đâu (1381 chờ xử lý, 632, cá nhân bồi thường)?
 5. Phiếu nhập / xuất kho có dùng **số riêng** (NK…, XK…) khác số chứng từ mua / bán không? Hiện phiếu sinh từ chứng từ cha dùng chung số của chứng từ cha; phiếu lập ở Kho dùng NK<yy><số>.
 6. **Nhập mua chưa có chứng từ** (hàng về trước): đối ứng tạm **33888** (phải trả khác, theo dõi NCC) đến khi có hoá đơn — đúng ý kế toán chưa? Cuối tháng còn số dư 33888 = hàng đã nhập chưa có hoá đơn.
-7. **Xuất bán chưa có chứng từ** (hàng đi trước): đối ứng tạm **13888** (theo dõi khách hàng) hay **157 hàng gửi bán**? Khi lập chứng từ bán: giá vốn Nợ 632 / Có 13888 (hoặc 157) theo giá vốn cuối kỳ?
+7. ~~Xuất bán chưa có chứng từ: 13888 hay 157?~~ **Không áp dụng** (07/12/2026): Kho không bán thẳng — hàng chuyển xuống cửa hàng (chuyển kho không hoá đơn nếu chưa có hoá đơn), cửa hàng nhận rồi mới bán.
 8. **Thu hồi CCDC về kho** (đã xuất dùng, còn giá trị chưa phân bổ trên 242): nhập lại kho theo giá trị còn lại (Nợ 153 / Có 242) hay chỉ theo dõi người giữ, không nhập kho?
 9. ~~Thanh lý CCDC / TSCĐ có cần phiếu xuất kho?~~ **Kế toán chốt 07/12/2026: CÓ** — lập phiếu xuất kho KHO09, chọn lý do **Thanh lý CCDC / tài sản** (THANH-LY, Nợ 8111; 0218). Đã làm.

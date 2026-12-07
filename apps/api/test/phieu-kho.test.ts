@@ -209,23 +209,26 @@ describe('Phiếu xuất kho khác lập ngay tại Kho (KHO09)', () => {
     expect(await ton('PK1')).toBe(truoc);
   });
 
-  it('xuất bán chưa có chứng từ (XUAT-CHO-BAN): bắt buộc khách, phiếu mang khách; mục đích hệ thống tự thêm khi đơn vị chưa có', async () => {
-    await call(t, 'PUT', '/api/v1/partners/KH-PK', { name: 'Khách phiếu kho', kind: 'customer' });
-    const thieu = await call(t, 'POST', '/api/v1/kho/phieu-xuat', { key: 'thu-xkcb-000-abcd', docDate: '2026-11-03', branchCode: 'CN-NA', purposeCode: 'XUAT-CHO-BAN', lines: [{ lineKey: '1', sku: 'PK1', qty: 1 }] });
-    expect(thieu.status).toBe(400);
-    const r = await call(t, 'POST', '/api/v1/kho/phieu-xuat', { key: 'thu-xkcb-001-abcd', docDate: '2026-11-03', branchCode: 'CN-NA', purposeCode: 'XUAT-CHO-BAN', partnerCode: 'KH-PK', lines: [{ lineKey: '1', sku: 'PK1', qty: 1 }] });
-    expect(r.status, JSON.stringify(r.body)).toBe(200);
-    const ev = (await sql<{ p: string | null }>`SELECT p.code AS p FROM accounting_events e LEFT JOIN partners p ON p.id = e.partner_id WHERE e.tenant_id = ${tid} AND e.doc_key = ${r.body.data.docKey}`.execute(db)).rows[0]!;
-    expect(ev.p).toBe('KH-PK');
-    const ds = await call(t, 'GET', '/api/v1/kho/phieu?huong=xuat');
-    expect(ds.body.data.find((x: { ref: string }) => x.ref === r.body.data.ref)).toMatchObject({ reason: 'Xuất bán chưa có chứng từ', purposeCode: 'XUAT-CHO-BAN' });
-    // KHO10: phiếu nằm ở thẻ Xuất chờ chứng từ bán, mang mã hàng + phân kho
-    const cho = await call(t, 'GET', '/api/v1/kho/phieu/xuat-cho-ban?branchCode=CN-NA');
-    expect(cho.status).toBe(200);
-    expect(cho.body.data.find((x: { docKey: string }) => x.docKey === r.body.data.docKey)).toMatchObject({ partnerCode: 'KH-PK', lines: [{ sku: 'PK1', qty: 1 }] });
-    const dm = await call(t, 'GET', '/api/v1/purchase/orders-open');
-    expect(dm.status).toBe(200);
+  it('chuyển kho không hoá đơn (KHONG-HD): hàng nhập trước chưa hoá đơn xuống cửa hàng — KHO10 theo dõi, đầu nhận ghi Nhận kho không hoá đơn; không còn lý do xuất bán', async () => {
+    const ly = await call(t, 'GET', '/api/v1/kho/phieu/ly-do?huong=xuat');
+    expect(ly.body.data.find((x: { code: string }) => x.code === 'XUAT-CHO-BAN')).toBeUndefined();
+    expect((await call(t, 'POST', '/api/v1/branches', { code: 'SHOP-PK', name: 'Cửa hàng phiếu kho' })).status).toBeLessThan(300);
+    expect((await call(t, 'POST', '/api/v1/warehouses', { code: 'SPK', branchCode: 'SHOP-PK', name: 'Kho cửa hàng', isDefault: true })).status).toBeLessThan(300);
+    const nk = await call(t, 'POST', '/api/v1/kho/phieu-nhap', { key: 'thu-nkhd-0001-abcd', docDate: '2026-11-05', branchCode: 'CN-NA', purposeCode: 'NHAP-CHO-MUA', partnerCode: NCC,
+      lines: [{ lineKey: '1', sku: 'PK1', name: 'Sữa thử phiếu kho', unit: 'Hộp', qty: 5, price: 40_000 }] });
+    expect(nk.status, JSON.stringify(nk.body)).toBe(200);
+    const ck = await call<{ data: { id: string; docNo: string } }>(t, 'POST', '/api/v1/kho/transfers', { docDate: '2026-11-06', fromBranchCode: 'CN-NA', toBranchCode: 'SHOP-PK', reasonCode: 'KHONG-HD',
+      lines: [{ lineKey: 'a', sku: 'PK1', name: 'Sữa thử phiếu kho', unit: 'Hộp', qty: 2 }], receiveNow: true });
+    expect(ck.status, JSON.stringify(ck.body)).toBeLessThan(300);
+    const cho = await call(t, 'GET', '/api/v1/kho/phieu/chuyen-khong-hoa-don?branchCode=SHOP-PK');
+    expect(cho.body.data.find((x: { id: string }) => x.id === ck.body.data.id)).toMatchObject({ toBranchCode: 'SHOP-PK', lines: [{ sku: 'PK1', qty: 2, choHoaDon: true }] });
+    const nhan = await call(t, 'GET', '/api/v1/kho/phieu?huong=nhap&branchCodes=SHOP-PK');
+    expect(nhan.body.data.map((x: { reason: string }) => x.reason)).toContain('Nhận kho không hoá đơn');
+    const xuat = await call(t, 'GET', '/api/v1/kho/phieu?huong=xuat&branchCodes=CN-NA');
+    expect(xuat.body.data.map((x: { reason: string }) => x.reason)).toContain('Chuyển kho không hoá đơn');
+    expect((await call(t, 'GET', '/api/v1/purchase/orders-open')).status).toBe(200);
   });
+
   it('thanh lý CCDC / tài sản: phiếu xuất kho lý do THANH-LY, không bắt đối tượng, hiện trong danh sách lý do', async () => {
     const ly = await call(t, 'GET', '/api/v1/kho/phieu/ly-do?huong=xuat');
     expect(ly.body.data.find((x: { code: string }) => x.code === 'THANH-LY')).toMatchObject({ name: 'Thanh lý CCDC / tài sản', doiTuong: null });
