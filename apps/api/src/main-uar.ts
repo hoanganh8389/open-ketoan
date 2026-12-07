@@ -56,6 +56,9 @@ export async function createKetoanServer(opts: KetoanServerOptions = {}): Promis
   await import('./ketoan-legacy-nap.js'); // vai / quyền, hook migration, cổng MASTERDATA… — trước khi lõi nạp phần còn lại
   const { createServer } = await import('@bizcity/server');
   const inputs = await ketoanUarInputs();
+  // [2026-12-08 01:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-20: kiểm lock phía app TRƯỚC khi lắp server (production lệch / thiếu ⇒ dừng ở đây).
+  const { checkKetoanLock, resolveKetoanProfile } = await import('./uar-lock-check.js');
+  const lock = await checkKetoanLock({ profile: resolveKetoanProfile(opts.profile), inputs });
   const { DEFAULT_SITE_ID, withSite } = await import('@bizcity/platform/db/site');
   const { assembleApp } = await import('./app.js');
   const { ketoanReadinessL1 } = await import('./modules/system/system.routes.js');
@@ -70,6 +73,10 @@ export async function createKetoanServer(opts: KetoanServerOptions = {}): Promis
     readinessChecks: [{
       name: 'ketoan.l1',
       run: async () => { const r = await ketoanReadinessL1(); return { ok: r.ok, ...(r.detail ? { detail: r.detail } : {}) }; },
+    }, {
+      // kết quả kiểm lock lúc khởi động: production đã dừng nếu lệch, nên ở đây chỉ còn pass / skip / warn (dev)
+      name: 'ketoan.lock',
+      run: async () => ({ ok: true, detail: `${lock.status}: ${lock.detail}` }),
     }],
     extend: (app) => withSite(DEFAULT_SITE_ID, async () => { await assembleApp(app, { withAuth: false, coreHealth: true }); }),
   });
