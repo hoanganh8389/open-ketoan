@@ -6,7 +6,7 @@
 | Phân hệ | Bán hàng — BH18 Chương trình khuyến mại (module `pos`, giao diện) |
 | Bộ phận yêu cầu | Bán hàng + Kế toán (file kế toán "Báo cáo kiểm soát cảnh báo CTKM": DASHBOARD, 06_CANH_BAO, 05_BAO_CAO_*) |
 | Ngày tạo | 07/12/2026 |
-| Trạng thái | **Chờ nghiệm thu** — chốt 07/12/2026 (§2, B7 chốt 07/12 sau góp ý thử máy local), code + test xong 07/12/2026 (§5) |
+| Trạng thái | **Chờ nghiệm thu** — chốt 07/12/2026 (§2, B7, B8 chốt 07/12 sau góp ý thử máy local), code + test xong 07/12/2026 (§5) |
 | Liên quan | [NT-BH-084](NT-BH-084-bh18-gom-man-chinh-sach.md) (gom 8 thẻ), [NT-BH-085](NT-BH-085-bh18-the-kiem-soat.md), [NT-BH-088](NT-BH-088-ngan-sach-han-muc-so-luong.md) (hạn mức SL / ngân sách của chương trình), [NT-BH-097](NT-BH-097-bh18-giao-dien-thong-nhat-hai-cot.md) (khung hai cột), [NT-BH-098](NT-BH-098-ngay-thang-nam-trong-bang.md) (ngày) |
 | Trụ cột / tiêu chí | không đổi sổ / chứng từ / API / máy bán; chỉ giao diện BH18 |
 
@@ -20,6 +20,7 @@
 
 ## 2. Cách làm (chốt 07/12)
 <!-- [2026-12-07 01:39 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B7: góp ý thử máy local — một ô chọn cột trái, bỏ bộ lọc cột trái, thanh ngang Tìm kiếm · In · Tất cả bộ lọc (đóng góp) -->
+<!-- [2026-12-07 03:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8: góp ý thử máy local lần 2 — cột trái như DM10, bấm đúp Tổng quan mở CTKM, giữ trạng thái từng thẻ, Kỳ + Chi nhánh ở cột trái (đóng góp) -->
 
 | # | Việc | Chốt |
 |---|---|---|
@@ -30,6 +31,7 @@
 | B5 | Thẻ Báo cáo | Cột trái: ô chọn **Báo cáo** + bộ lọc đổi theo báo cáo + số tổng của báo cáo; bên phải bảng. Gồm 4 báo cáo đã có: **Theo chương trình × cửa hàng** (Báo cáo khuyến mại), **Theo hạn mức** (Báo cáo hạn mức + thống kê hạn mức SL / ngân sách của chương trình — bảng trên thẻ Có hạn mức cũ), **Chi phí khuyến mại**, **Quyết toán quà** (hai báo cáo sau chỉ hiện với người có `pos:report`). Số liệu, cột, Excel không đổi |
 | B6 | Phiếu sau | Kiểm tra mới của file kế toán (tặng quà vượt tỷ lệ, một mã hàng áp nhiều CTKM, dòng giá 0 cần kiểm tra, sửa sau khi duyệt, CTKM chưa phát sinh) và 3 báo cáo mới (Theo giai đoạn — từng phiếu có KM + kết luận / cảnh báo, Theo mã hàng, Theo shop / chi nhánh) làm ở **NT-BH-100**, đổ vào Tổng quan / Báo cáo |
 | B7 | Bố cục (chốt 07/12, góp ý thử máy local) | **Bỏ mọi ô thẻ số** trong BH18. Cột trái mỗi thẻ chỉ **một ô chọn xổ xuống**: Tổng quan ô **Mục** kèm số (vd "Cảnh báo chưa xử lý (3)"); CTKM ô **Trạng thái** kèm số (Tất cả, Đang chạy, Sắp chạy, Đã ngừng, Đã hết, Nháp, Chờ duyệt, Bị từ chối, Có hạn mức cửa hàng (cũ)); Báo cáo ô chọn báo cáo. Dưới ô chọn là dòng chữ gọn "nhãn … số" cho số tổng; khối chi tiết bên phải của mục đang chọn là chữ thường, không khung; màu cảnh báo chỉ ở chữ. **Bỏ bảng lọc ở cột trái**: chi nhánh / kỳ ở thanh ngang trên cùng, thanh có nút **Tìm kiếm**, **In**, **Tất cả bộ lọc** (ngăn kéo chứa bộ lọc riêng của báo cáo + bộ lọc đã lưu). Khung báo cáo chung thêm tuỳ chọn `cotTrai` cho chế độ này; màn không truyền giữ nguyên |
+| B8 | Sửa sau thử máy local (chốt 07/12, Hoàng) | (1) **Cột trái như DM10** (khung Nhóm hàng của Quản lý mặt hàng): hai cột, mỗi cột một thẻ nền riêng; đầu cột trái có nút nhỏ **«** *Thu gọn khung …*; thu gọn còn nút dọc **» …** để mở lại; kéo mép phải để giãn / co; nhớ theo máy. Bỏ nút thu gọn trên thanh kéo giữa (làm vỡ bố cục). Sửa ở khung báo cáo chung nên mọi màn dùng `cotTrai` đều theo; màn không truyền giữ nguyên. (2) **Tổng quan: bấm đúp dòng có mã chương trình** (lệch phạm vi, tặng thiếu quà, vượt hạn mức khi mất mạng, hạn mức lượt / SL, ngân sách, sắp hết hạn, đang chạy, chưa có đơn, hết hạn) → sang thẻ **CTKM** mở **chi tiết** chương trình đó. (3) **Đổi qua lại 3 thẻ giữ nguyên trạng thái** từng thẻ: mục / trạng thái / báo cáo đang chọn, chi tiết đang mở, bộ lọc, ô tìm, cuộn bảng (thẻ và báo cáo đã mở chỉ ẩn, không dựng lại; mở form Thêm / Sửa rồi đóng cũng về đúng chỗ). (4) **Kỳ + Chi nhánh ở đầu cột trái** cả 3 thẻ (Kỳ chọn nhanh + Từ / Đến ngày, Chi nhánh một dòng tóm tắt bấm mở danh sách tích chọn, nút **Tìm kiếm**), cùng giá trị với thanh lọc ngang; ngăn kéo *Tất cả bộ lọc* chỉ còn ô lọc riêng của báo cáo |
 
 ## 3. Kiểm thử nghiệm thu
 
@@ -73,9 +75,12 @@
 | B5 Báo cáo | Ô chọn 4 báo cáo, bộ lọc đổi theo; Chi phí / Quyết toán quà theo `pos:report` | Ô **Báo cáo** đầu bảng lọc (ngữ cảnh `DauBangLoc` của `RangeLayout`); *Theo hạn mức* = thống kê hạn mức SL / ngân sách + báo cáo hạn mức cửa hàng cũ | 0 | Số liệu, cột, Excel không đổi |
 
 | B7 bố cục | Một ô chọn cột trái mỗi thẻ + số tổng dạng chữ; bộ lọc ở thanh ngang Tìm kiếm · In · Tất cả bộ lọc | `ReportSideLayout` / `FilterLayout` thêm `cotTrai` (cột trái cố định của màn, thanh ngang thêm **In**, không có nút Ghim); `RangeLayout` của BH18 dùng chế độ này. Tổng quan: ô **Mục** + 4 số theo kỳ, bên phải một dòng chữ tóm tắt mục; CTKM: ô **Trạng thái** (`muc-chon.ts` `mucTrangThaiCtkm`); Báo cáo: ô **Báo cáo** + số tổng của báo cáo; ô lọc riêng (cửa hàng, mã CT…) trong ngăn kéo | 0 | Nút **In** ở thanh ngang bấm nút In của bảng lọc (màn tự đặt cách in), không có thì in trang. Màn ngoài BH18 không đổi |
+| B8 sửa sau thử máy | Cột trái như DM10; bấm đúp Tổng quan mở chi tiết CTKM; đổi thẻ giữ trạng thái; Kỳ + Chi nhánh ở cột trái | (1) `ReportSideLayout` chế độ `cotTrai` dùng CSS chung `.acc17` của DM10 (không có thành phần dùng chung cho khung Nhóm hàng — DM10 tự dựng trong `ProductsPage.tsx`): thẻ cột trái + thẻ bảng, nút **«** đầu cột, nút dọc **» Chọn xem** mở lại, kéo mép giãn / co; nhớ theo máy (khoá `ketoan.rp.cot-mo`, `ketoan.rp.cot-rong`); thêm tuỳ chọn `tenCotTrai`. (2) `KiemSoatTab` nhận `onMoCtkm`, bấm đúp dòng có mã → `the-bh18.ts` `moCtkmTuTongQuan` + mở `?xem=`. (3) Thẻ / báo cáo đã mở dựng một lần, chỉ ẩn; `chuyenThe` giữ báo cáo + trạng thái đã chọn của thẻ kia, địa chỉ chỉ ghi phần thẻ đang xem. (4) `RangeLayout` (`modules/pos/web/lib.tsx`) chế độ BH18 đặt Kỳ + Chi nhánh (gọn) + Tìm kiếm ở đầu cột trái | 0 | Thu gọn cột trái chỉ ẩn (ô chọn, kỳ, chi nhánh giữ giá trị). Chi nhánh / kỳ ở cột trái là bản nháp như bảng lọc: bấm Tìm kiếm (cột trái hoặc thanh ngang) mới áp |
 Kiểm chạy máy: test module pos 44 tệp, 415 / 415 đạt; `npm run typecheck` 0 lỗi; selfcheck ĐẠT (71 đạt · 24 nợ cũ · 3 cảnh báo · 0 không đạt); dựng web (vite build) được.
 
 Kiểm chạy máy B7: test module pos 44 tệp, 416 / 416 đạt (thêm tình huống B7 ô chọn Trạng thái CTKM); `npm run typecheck` 0 lỗi; selfcheck 70 đạt · 24 nợ cũ · 3 cảnh báo · 1 không đạt — SC-FLOW-1 do dòng lạc trong `docs/phases/CLAIMS.md` (dòng 141, đã có sẵn trên main, ngoài phạm vi phiếu); dựng web (vite build) được.
+
+Kiểm chạy máy B8: test module pos 44 tệp, 418 / 418 đạt (thêm 2 tình huống B8: đổi thẻ giữ trạng thái, bấm đúp Tổng quan mở CTKM); `npm run typecheck` 0 lỗi.
 
 ## 6. Biên bản nghiệm thu
 | Ngày | Bộ phận | Kết quả | Ghi chú |
@@ -87,3 +92,4 @@ Kiểm chạy máy B7: test module pos 44 tệp, 416 / 416 đạt (thêm tình h
 | 07/12/2026 | Tạo phiếu, chốt B1–B6 |
 | 07/12/2026 | Code + test B1–B5, chuyển Chờ nghiệm thu |
 | 07/12/2026 | Chốt + code B7 (góp ý thử máy local: một ô chọn cột trái, bỏ bộ lọc cột trái, thanh ngang Tìm kiếm · In · Tất cả bộ lọc) |
+| 07/12/2026 | Chốt + code B8 (góp ý thử máy local: cột trái như DM10, bấm đúp Tổng quan mở CTKM, giữ trạng thái từng thẻ, Kỳ + Chi nhánh ở cột trái) |

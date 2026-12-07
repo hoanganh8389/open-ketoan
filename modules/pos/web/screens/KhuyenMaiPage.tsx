@@ -35,7 +35,7 @@ import { KiemSoatTab } from './khuyen-mai/KiemSoatTab';
 // [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-099: BH18 còn 3 thẻ Tổng quan (thay Kiểm soát) · CTKM · Báo cáo. CTKM gồm nháp / chờ duyệt / bị từ chối và chương trình
 // có hạn mức cửa hàng cũ (xem / sửa hạn mức / ngừng, thôi tạo mới — hạn mức khai trong mọi chương trình); bấm đúp xem đủ khai báo, Sửa mới sửa;
 // Báo cáo chọn trong ô ở cột trái (BH24 Chi phí KM, BH25 Quyết toán quà là báo cáo của thẻ) (đóng góp)
-import { LOC_NHAP, QUYEN_KM, baoCaoDuocXem, diaChiViTri, nhanTheCtkm, theDuocXem, viTriTuDiaChi, type BaoCaoBh18, type LocCtkm, type ViTri } from './khuyen-mai/the-bh18';
+import { LOC_NHAP, QUYEN_KM, baoCaoDuocXem, diaChiViTri, nhanTheCtkm, theDuocXem, viTriTuDiaChi, type BaoCaoBh18, type LocCtkm, type TheBh18, type ViTri, chuyenThe, moCtkmTuTongQuan } from './khuyen-mai/the-bh18';
 import { BaoCaoTab } from './khuyen-mai/BaoCaoTab';
 import { ChiTietCtkm } from './khuyen-mai/ChiTietCtkm';
 import { demNhap, locHanMucCu } from './khuyen-mai/loc-chuong-trinh';
@@ -97,7 +97,10 @@ export function KhuyenMaiPage() {
   };
   const tab = viTri.the;
   const st = viTri.loc;
-  const setSt = (loc: LocCtkm) => setViTri({ the: 'ctkm', baoCao: null, loc });
+  const setSt = (loc: LocCtkm) => setViTri({ ...viTri, the: 'ctkm', loc });
+  // [2026-12-07 03:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8: thẻ đã mở giữ nguyên (chỉ ẩn) — quay lại thẻ thấy đúng mục, chi tiết, báo cáo, bộ lọc đang xem (đóng góp)
+  const daMo = useRef(new Set<TheBh18>()).current;
+  daMo.add(viTri.the);
   const [quotaForm, setQuotaForm] = useState<{ program: Program | null; mode: 'gift' | 'discount' } | null>(null);
   const reg = useQuery({ queryKey: ['km', 'registry'], enabled: canKm, queryFn: () => api.get<{ items: RegPolicy[] }>('/api/v1/policy-registry') });
   const cur = useQuery({ queryKey: ['km', 'current'], enabled: canKm, queryFn: () => api.get<{ items: PolicyView[] }>('/api/v1/policies', { domain: 'sale' }) });
@@ -240,15 +243,14 @@ export function KhuyenMaiPage() {
 
   if (reg.isLoading || cur.isLoading || byKey.isLoading) return <Loading />;
   if (reg.error || cur.error) return <ErrorBox error={errorText(reg.error ?? cur.error)} />;
-  if (oldForm) {
-    return (
-      <div>
-        <PageHeader title="Chương trình khuyến mại" code="BH18" />
-        <PolicyForm initial={oldForm.f} editing={oldForm.editing} {...(oldForm.draftId ? { draftId: oldForm.draftId } : {})} onClose={() => setOldForm(null)}
-          onDone={(m, act) => { setOldForm(null); setMsg(m); setSt(locSauLuu(act)); void refresh(); }} />
-      </div>
-    );
-  }
+  // NT-BH-099 B8: mở form thì chỉ ẩn các thẻ (không gỡ) — đóng form về đúng chỗ đang xem.
+  const form = oldForm && (
+    <div>
+      <PageHeader title="Chương trình khuyến mại" code="BH18" />
+      <PolicyForm initial={oldForm.f} editing={oldForm.editing} {...(oldForm.draftId ? { draftId: oldForm.draftId } : {})} onClose={() => setOldForm(null)}
+        onDone={(m, act) => { setOldForm(null); setMsg(m); setSt(locSauLuu(act)); void refresh(); }} />
+    </div>
+  );
   const a = loc.applied;
   const theoKy = locKyChiNhanh(rows, a);
   const dem = demTrangThai(theoKy);
@@ -287,24 +289,32 @@ export function KhuyenMaiPage() {
     <ChonMuc label="Trạng thái" value={st} onChange={(k) => setSt(k as typeof st)} title="Chọn nhóm chương trình — số trong ngoặc theo kỳ / chi nhánh đang lọc"
       items={mucTrangThaiCtkm(dem, demNhapKy, coCu ? cuKy.length : null)} />
   );
+  /** Thẻ đã mở: dựng một lần, thẻ không chọn thì ẩn (giữ trạng thái). */
+  const an = (t: TheBh18) => (tab === t ? undefined : { display: 'none' });
+  // NT-BH-099 B8: bấm đúp dòng có chương trình ở Tổng quan → thẻ CTKM, mở chi tiết chương trình đó.
+  const moCtkm = (key: string) => { const v = moCtkmTuTongQuan(viTri, key); if (!v) return; setViTri(v); setXem(key); };
   return (
-    <div>
+    <>
+    {form}
+    <div style={oldForm ? { display: 'none' } : undefined}>
       <PageHeader title="Chương trình khuyến mại" code="BH18" subtitle="Mọi ưu đãi bán hàng ở một chỗ — máy bán và phiếu bán áp tự động, Core tính chung. Tổng quan để kiểm soát, CTKM để khai báo / duyệt, Báo cáo để xem số." />
       <div className="tabs" role="tablist" style={{ margin: '8px 0' }}>
         {xem.map((t) => (
           <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className={`tab ${tab === t.key ? 'active' : ''}`} title={t.title}
-            onClick={() => { setXem(null); setViTri({ the: t.key, baoCao: t.key === 'bao-cao' ? viTri.baoCao ?? bcXem[0]?.key ?? null : null, loc: t.key === 'ctkm' ? st : '' }); }}>
+            onClick={() => setViTri(chuyenThe(viTri, t.key, bcXem[0]?.key ?? null))}>
             {t.key === 'ctkm' ? nhanTheCtkm(choDuyet) : t.label}
           </button>
         ))}
       </div>
       {!xem.length && <div className="muted">Cần quyền đọc khuyến mại, quyền báo cáo máy bán hoặc quyền xem kiểm soát khuyến mại.</div>}
-      {tab === 'ctkm' && xemKey && (
+      {daMo.has('ctkm') && <div style={an('ctkm')}>
+      {xemKey && (
         <ChiTietCtkm policyKey={xemKey} form={xemForm.data ?? null} loading={!xemRow ? false : xemForm.isLoading} error={xemRow ? xemForm.error : new Error(`Không thấy chương trình ${xemKey} ở danh sách`)}
           versions={xemRow?.versions ?? []} from={xemRow?.from ?? ''} today={d0} onBack={() => setXem(null)} actions={<>{nutChuongTrinh(xemRow)}{msg && <span className="muted">{msg}</span>}</>} />
       )}
-      {tab === 'ctkm' && !xemKey && (
-        // NT-BH-097 G5 / NT-BH-099 B3: khung hai cột — cột trái Kỳ (hiệu lực chạm kỳ), chi nhánh, Tìm kiếm + số tổng theo trạng thái (cả nháp); phải: nút + bảng
+      {/* NT-BH-097 G5 / NT-BH-099 B3: khung hai cột — cột trái Kỳ (hiệu lực chạm kỳ), chi nhánh, Tìm kiếm + số tổng theo trạng thái (cả nháp); phải: nút + bảng.
+          B8: mở chi tiết chỉ ẩn danh sách (giữ ô tìm, cuộn, dòng đang chọn). */}
+      <div style={xemKey ? { display: 'none' } : undefined}>
         <RangeLayout r={loc} id="pos-bh18-chuong-trinh" ghim side={sideCtkm}>
           {toolbar}
           {edit.error && <ErrorBox error={errorText(edit.error)} />}
@@ -321,10 +331,13 @@ export function KhuyenMaiPage() {
           }} />}
           {st === 'han-muc-cu' && <HanMucList onOpen={(p) => setQuotaForm({ program: p, mode: p.mode })} />}
         </RangeLayout>
-      )}
-      {tab === 'tong-quan' && <KiemSoatTab today={d0} />}
-      {tab === 'bao-cao' && viTri.baoCao && (
-        <BaoCaoTab today={d0} baoCao={viTri.baoCao} list={bcXem} onChon={(b: BaoCaoBh18) => setViTri({ the: 'bao-cao', baoCao: b, loc: '' })} onOpenLimit={setLimitOf} />
+      </div>
+      </div>}
+      {daMo.has('tong-quan') && <div style={an('tong-quan')}><KiemSoatTab today={d0} onMoCtkm={canKm ? moCtkm : undefined} /></div>}
+      {daMo.has('bao-cao') && (viTri.baoCao ?? bcXem[0]) && (
+        <div style={an('bao-cao')}>
+          <BaoCaoTab today={d0} baoCao={viTri.baoCao ?? bcXem[0]!.key} list={bcXem} onChon={(b: BaoCaoBh18) => setViTri({ ...viTri, the: 'bao-cao', baoCao: b })} onOpenLimit={setLimitOf} />
+        </div>
       )}
 
       {quotaForm && (
@@ -339,6 +352,7 @@ export function KhuyenMaiPage() {
         </Modal>
       )}
     </div>
+    </>
   );
 }
 

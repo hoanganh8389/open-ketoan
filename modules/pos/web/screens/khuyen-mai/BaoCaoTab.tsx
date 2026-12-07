@@ -4,6 +4,7 @@
  * (hai cái sau chỉ người có quyền báo cáo máy bán `pos:report`).
  */
 // [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-099 B5: thẻ Báo cáo — chọn báo cáo ở cột trái (đóng góp)
+import { useRef } from 'react';
 import { ChonMuc, DauBangLoc } from '../../lib';
 import { ChiPhiKmPage } from '../ChiPhiKmPage';
 import { QuyetToanQuaPage } from '../QuyetToanQuaPage';
@@ -21,12 +22,16 @@ export function BaoCaoTab({ today, baoCao, list, onChon, onOpenLimit }: {
       title={info ? `${info.title}. Đổi báo cáo: số tổng bên dưới và bảng đổi theo; ô lọc riêng của báo cáo ở "Tất cả bộ lọc"` : 'Chọn báo cáo'}
       items={list.map((b) => ({ key: b.key, label: b.label, hint: b.title }))} />
   );
+  // [2026-12-07 03:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8: báo cáo đã mở giữ nguyên (chỉ ẩn) — đổi báo cáo rồi quay lại thấy đúng bộ lọc, bảng đang xem (đóng góp)
+  const daMo = useRef(new Set<BaoCaoBh18>()).current;
+  daMo.add(baoCao);
+  const an = (b: BaoCaoBh18) => (b === baoCao ? undefined : { display: 'none' });
   return (
     <DauBangLoc.Provider value={chon}>
-      {baoCao === 'theo-ct' && <PromoReportTab key="theo-ct" today={today} />}
-      {baoCao === 'han-muc' && <HanMucReport key="han-muc" today={today} dauBang={<HanMucCtkmList onOpen={onOpenLimit} />} />}
-      {baoCao === 'chi-phi-km' && <ChiPhiKmPage key="chi-phi-km" embedded />}
-      {baoCao === 'quyet-toan-qua' && <QuyetToanQuaPage key="quyet-toan-qua" embedded />}
+      {daMo.has('theo-ct') && <div style={an('theo-ct')}><PromoReportTab today={today} /></div>}
+      {daMo.has('han-muc') && <div style={an('han-muc')}><HanMucReport today={today} dauBang={<HanMucCtkmList onOpen={onOpenLimit} />} /></div>}
+      {daMo.has('chi-phi-km') && <div style={an('chi-phi-km')}><ChiPhiKmPage embedded /></div>}
+      {daMo.has('quyet-toan-qua') && <div style={an('quyet-toan-qua')}><QuyetToanQuaPage embedded /></div>}
     </DauBangLoc.Provider>
   );
 }

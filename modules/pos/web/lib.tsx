@@ -23,25 +23,57 @@ export function useRange(extra: Record<string, string> = {}) {
 /** Ô đặt trên cùng bảng lọc của mọi RangeLayout bên trong (thẻ Báo cáo BH18 đặt ô chọn báo cáo). Ngoài Provider → không có gì. */
 export const DauBangLoc = createContext<ReactNode>(null);
 
-export function RangeLayout({ r, id, children, more, ghim, side }: { r: ReturnType<typeof useRange>; id: string; children: ReactNode; more?: ReactNode; ghim?: boolean; side?: ReactNode }) {
+export function RangeLayout({ r, id, children, more, ghim, side, tenCot }: { r: ReturnType<typeof useRange>; id: string; children: ReactNode; more?: ReactNode; ghim?: boolean; side?: ReactNode; tenCot?: string }) {
   const dau = useContext(DauBangLoc);
   // [2026-12-07 01:27 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B7: thẻ BH18 (`ghim`) → cột trái chỉ có ô chọn + số tổng dạng chữ; bộ lọc ở thanh ngang (Tìm kiếm · In · Tất cả bộ lọc) (đóng góp)
+  // [2026-12-07 03:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8: Kỳ + Chi nhánh lên đầu cột trái (cùng giá trị bảng lọc, Tìm kiếm mới áp); ngăn kéo chỉ còn ô lọc riêng (đóng góp)
+  const kyCn = (
+    <>
+      <PeriodField from={r.draft.from} to={r.draft.to} onChange={(from, to) => r.setDraft({ ...r.draft, from, to })} />
+      {ghim ? (
+        <ChiNhanhGon value={r.draft.branches} onChange={(branches) => r.setDraft({ ...r.draft, branches })} />
+      ) : <BranchCheckList value={r.draft.branches} onChange={(branches) => r.setDraft({ ...r.draft, branches })} />}
+    </>
+  );
   return (
     <FilterLayout
-      cotTrai={ghim ? <>{dau}{side}</> : undefined}
+      cotTrai={ghim ? (
+        <>
+          {kyCn}
+          <button type="button" className="btn btn-sm btn-primary" onClick={r.apply} title="Áp kỳ / chi nhánh đang chọn (như nút Tìm kiếm trên thanh lọc)">Tìm kiếm</button>
+          <hr style={{ border: 0, borderTop: '1px solid var(--line-soft, #e3e8ee)', margin: '2px 0', width: '100%' }} />
+          {dau}{side}
+        </>
+      ) : undefined}
+      {...(ghim ? { tenCotTrai: tenCot ?? 'Chọn xem' } : {})}
       onSearch={r.apply}
       boThamSo={{ value: r.draft, onApply: ((v: Range) => r.setDraft({ ...r.draft, ...v })) as never, id }}
       filters={(
         <>
           {!ghim && dau}
-          <PeriodField from={r.draft.from} to={r.draft.to} onChange={(from, to) => r.setDraft({ ...r.draft, from, to })} />
-          <BranchCheckList value={r.draft.branches} onChange={(branches) => r.setDraft({ ...r.draft, branches })} />
+          {!ghim && kyCn}
           {more}
         </>
       )}
     >
       {children}
     </FilterLayout>
+  );
+}
+
+/** Chi nhánh ở cột trái (NT-BH-099 B8): một dòng "Chi nhánh: Tất cả / n chi nhánh", bấm mở danh sách tích chọn (luôn dựng, chỉ ẩn). */
+function ChiNhanhGon({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const [mo, setMo] = useState(false);
+  const n = value && value !== '-' ? value.split(',').filter(Boolean).length : 0;
+  const tomTat = value === '-' ? 'chưa chọn' : n ? `${n} chi nhánh` : 'Tất cả';
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <button type="button" className="btn btn-sm" aria-expanded={mo} onClick={() => setMo((x) => !x)} title={n ? value : 'Bấm để chọn chi nhánh'}
+        style={{ display: 'flex', justifyContent: 'space-between', width: '100%' }}>
+        <span>Chi nhánh: <b>{tomTat}</b></span><span>{mo ? '▴' : '▾'}</span>
+      </button>
+      <div style={mo ? undefined : { display: 'none' }}><BranchCheckList value={value} onChange={onChange} /></div>
+    </div>
   );
 }
 

@@ -103,5 +103,19 @@ export function diaChiViTri(v: ViTri, search = ''): string {
   return s ? `${path}?${s}` : path;
 }
 
+// [2026-12-07 03:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8: đổi thẻ giữ báo cáo / trạng thái đã chọn của thẻ kia; bấm đúp ở Tổng quan mở CTKM (đóng góp)
+/**
+ * Đổi sang thẻ `the`: giữ báo cáo đang chọn (thẻ Báo cáo) và trạng thái đang lọc (thẻ CTKM) để quay lại thấy như cũ — địa chỉ chỉ ghi phần
+ * của thẻ đang xem (`diaChiViTri`). Vào thẻ Báo cáo lần đầu → `baoCaoMacDinh` (báo cáo đầu tiên được xem).
+ */
+export function chuyenThe(v: ViTri, the: TheBh18, baoCaoMacDinh: BaoCaoBh18 | null): ViTri {
+  return { ...v, the, baoCao: the === 'bao-cao' ? v.baoCao ?? baoCaoMacDinh : v.baoCao };
+}
+
+/** Bấm đúp dòng có mã chương trình ở thẻ Tổng quan → thẻ CTKM (giữ lọc trạng thái, báo cáo); mã trống → null (không đổi gì). */
+export function moCtkmTuTongQuan(v: ViTri, key: string | null | undefined): ViTri | null {
+  return key && key.trim() ? chuyenThe(v, 'ctkm', null) : null;
+}
+
 /** Tên thẻ CTKM kèm số bản chờ duyệt, vd "CTKM (2 chờ duyệt)"; không có thì chỉ "CTKM". */
 export const nhanTheCtkm = (choDuyet: number): string => (choDuyet > 0 ? `CTKM (${choDuyet} chờ duyệt)` : 'CTKM');
