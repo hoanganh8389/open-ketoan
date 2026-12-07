@@ -288,8 +288,8 @@ export const purchaseService = {
         doc.receiveBranches = nhan !== doc.branchCode ? [nhan] : undefined;
         doc.deliveryBranch = nhan;
         delete doc.deliveryWarehouses;
-        const kho = doc.deliveryWarehouse ? await khoTrongNhanh(trx, auth.tenantId, [nhan], doc.deliveryWarehouse).catch(() => undefined) : undefined;
-        doc.deliveryWarehouse = kho || (await resolveWarehouse(trx, auth.tenantId, nhan, undefined).catch(() => undefined)) || undefined;
+        const kho = doc.deliveryWarehouse ? await khoTrongNhanh(trx, auth.tenantId, [nhan], doc.deliveryWarehouse).catch(() => undefined) : undefined; // nuot-loi: kho ngoài nhánh chi nhánh nhận → dùng kho mặc định, không báo lỗi phân kho
+        doc.deliveryWarehouse = kho || (await resolveWarehouse(trx, auth.tenantId, nhan, undefined).catch(() => undefined)) || undefined; // nuot-loi: chi nhánh chưa có kho → để trống, nhập kho chọn sau
         for (const l of doc.lines) { delete l.branchCode; delete l.warehouseCode; }
       }
       if (!isOrder || doc.deliveryBranch === doc.branchCode) delete doc.deliveryBranch;
