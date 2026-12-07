@@ -42,7 +42,8 @@ describe.skipIf(!HAS)('NT-BH-093 — tồn kho chưa phân kho (xuất điều c
   let k = 0;
   const tok: Record<string, string> = {};
   const bid: Record<string, string> = {};
-  const req = async (who: string | null, method: 'GET' | 'POST', url: string, payload?: unknown): Promise<R> => {
+  // [2026-12-06 10:59 PM Johnny Chu - Chu Hoàng Anh] PHAT-HANH-0.3.0 — B-4: dòng bật branch_scope gọi PUT nhưng kiểu method thiếu 'PUT' (typecheck đỏ)
+  const req = async (who: string | null, method: 'GET' | 'POST' | 'PUT', url: string, payload?: unknown): Promise<R> => {
     const r = await app.inject({
       method, url, ...(payload ? { payload: payload as never } : {}),
       headers: { authorization: `Bearer ${who ? tok[who] : ctx.token}`, ...(method === 'GET' ? {} : { 'idempotency-key': `nt-bh-093-${++k}-${Date.now()}` }) },
