@@ -5,8 +5,8 @@
   "derived_from": null,
   "kind": "accounting-engine",
   "summary": {
-    "en": "Open-Kế Toán is an open-source Vietnamese accounting engine (TT99): sales, purchases and stock moves post to a double-entry ledger, with accounting rules checked inside its verified scope.",
-    "vi": "Open-Kế Toán là lõi kế toán Việt Nam mã nguồn mở (TT99): bán hàng, mua hàng và kho hạch toán vào sổ kép, quy tắc kế toán được kiểm trong phạm vi đã kiểm chứng."
+    "en": "Open-Kế Toán is the Business & Accounting Trust layer of OpenSilk: an open-source Vietnamese accounting engine (TT99) for any business software, not only ERP. Sales, purchases and stock moves post to a double-entry ledger, with accounting rules checked inside its verified scope.",
+    "vi": "Open-Kế Toán là lớp Business & Accounting Trust của OpenSilk: lõi kế toán Việt Nam mã nguồn mở (TT99) cho mọi phần mềm doanh nghiệp, không chỉ ERP. Bán hàng, mua hàng và kho hạch toán vào sổ kép, quy tắc kế toán được kiểm trong phạm vi đã kiểm chứng."
   },
   "domain": "accounting",
   "intents": [

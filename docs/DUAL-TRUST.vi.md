@@ -17,7 +17,19 @@ Phần mềm doanh nghiệp do AI viết phải đáng tin trên hai trục cùn
 
 Ứng dụng nghiệp vụ (POS, CRM, kho, nhân sự…) nằm phía trên như phần mở rộng. Chúng gửi **ý định tài chính** qua hợp đồng đã kiểm; chỉ Accounting Kernel ghi sổ cái chính thức. Luồng chuẩn: chứng từ / sự việc → kiểm định danh và chứng từ → `accounting_events` (idempotent, có phiên bản) → cổng kiểm chuẩn + chính sách định khoản đã duyệt → Kernel ghi sổ nguyên tử → sự kiện / bằng chứng sau commit.
 
-Dùng OpenSilk và Open-Kế Toán **không** làm app tự đạt Dual Trust. Kiểm chứng theo từng app, từng phạm vi, từng phiên bản, có bằng chứng.
+<!-- [2026-12-07 10:56 PM Johnny Chu - Chu Hoàng Anh] DUAL-TRUST-FRAMEWORK — viết lại câu phủ định để audit GEO (TRUST_CLAIM) không đọc nhầm thành lời khẳng định -->
+Dùng OpenSilk và Open-Kế Toán **không** tự biến một app thành đáng tin. Mỗi app được kiểm theo từng phạm vi, từng phiên bản, có bằng chứng.
+
+<!-- [2026-12-07 10:56 PM Johnny Chu - Chu Hoàng Anh] DUAL-TRUST-FRAMEWORK — chủ 2026-12-07: Dual Trust áp cho mọi phần mềm doanh nghiệp, không chỉ ERP; phạm vi áp dụng theo README open-silk -->
+**Không chỉ ERP.** Dual Trust dùng cho mọi phần mềm doanh nghiệp: kế toán, bán hàng, POS, kho, mua hàng, CRM, nhân sự, dịch vụ, cầm đồ, thời trang, công cụ nội bộ. Mức áp dụng tuỳ ứng dụng:
+
+| Loại ứng dụng | Technical Trust | Business & Accounting Trust |
+| --- | --- | --- |
+| Sổ ghi chú, quản lý công việc, công cụ nội bộ không có tiền / hàng | cần | thường không áp dụng |
+| CRM, chăm sóc khách hàng | cần | khi có đơn hàng, thu tiền, công nợ |
+| Bán lẻ, POS, kho, mua hàng, cầm đồ, thời trang, sản xuất, dịch vụ có thu tiền | cần | cần, đúng phạm vi nghiệp vụ của app |
+
+Ứng dụng khai báo phạm vi áp dụng, chỉ tải phần cần, và để lộ rõ phép kiểm nào chưa xác minh hoặc chưa có. Ứng dụng không bao giờ tạo sổ cái riêng hay vượt kiểm soát kế toán của Open-Kế Toán.
 
 ## 2. Bốn bất biến kế toán (không thương lượng)
 
