@@ -129,6 +129,7 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 <!-- [2026-12-06 11:10 PM Võ Hoàng] NGHIEM-THU — trả chỗ NT-BH-094 (fix/nt-bh-094-sua-loi-kiem-thu-pos): đã merge vào dev (#999) và dev đã lên main; phần phiếu kho về website (S4) chưa làm, giữ chỗ lại khi chốt hướng; lịch sử còn trong git (đóng góp) -->
 <!-- [2026-12-07 09:09 AM Võ Hoàng] NGHIEM-THU — trả chỗ NT-BH-095 (fix/nt-bh-095-xdc-kho-goi-y): đã merge vào dev (#1007) và dev đã lên main; lịch sử còn trong git (đóng góp) -->
 <!-- [2026-12-07 09:11 AM Võ Hoàng] NGHIEM-THU — trả chỗ NT-BH-079 (feat/nt-bh-079-ban-buon-dot-1): đã merge vào dev (#845) và lên main; trả `apps/web/src/components/phieu-hang/PhieuHangForm.tsx`, `modules/phieu-ban/api/order-service.ts` về NT-DM-021 và `modules/phieu-ban/.bizcity/check-report.json` về NT-BH-045 / 046 / 047 như đã hẹn; lịch sử còn trong git (đóng góp) -->
+<!-- [2026-12-07 10:19 AM Võ Hoàng] NGHIEM-THU — NT-BH-096 bổ sung phạm vi: `docs/nghiem-thu/ban-hang/NT-BH-037-mau-phieu-mua-cho-module-ban.md` (đường dẫn tới KmForm.tsx đã xoá — SC-DOC-4), `modules/pos/README.md` (câu nhắc KmForm) (đóng góp) -->
 <!-- [2026-12-02 01:57 PM Võ Hoàng] NGHIEM-THU — dòng NT-BH-045 / 046 / 047 (của Võ Hoàng, quá hạn) nhường `modules/phieu-ban/.bizcity/check-report.json` cho NT-BH-079 (đóng góp) -->
 | Đợt | Việc | Phạm vi | Người nhận | Nhánh | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|---|
