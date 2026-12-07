@@ -18,7 +18,7 @@
 | Nội dung | Hiện trạng | Việc làm |
 |---|---|---|
 | Cơ chế ghi biến động tồn | **Đã có, dùng chung**: `inventory_movements` ghi từ chứng từ hiệu lực (mua, trả NCC, bán, trả lại, chuyển kho hai đầu, điều chỉnh). Sửa = xoá dòng cũ rồi ghi theo phiên bản mới; huỷ = gỡ dòng; khoá `doc_key` nên gửi lại không ghi trùng | giữ nguyên |
-| Item thực nhập / xuất là chứng từ riêng | **Thiếu**: chứng từ mua (`inventory.receipt`) vừa là chứng từ mua vừa là "phiếu nhập"; HT18 không có phiếu nhập / xuất kho riêng | **0215**: phiếu nhập kho `kho.nhap:<docKey>` (`stock.receipt`) / phiếu xuất kho `kho.xuat:<docKey>` (`stock.issue`) tự sinh theo dòng sổ kho, nối `source` → chứng từ cha, `ledger` → bút toán. Không bảng dòng thứ hai |
+| Item thực nhập / xuất là chứng từ riêng | **Thiếu**: chứng từ mua (`inventory.receipt`) vừa là chứng từ mua vừa là "phiếu nhập"; HT18 không có phiếu nhập / xuất kho riêng | **0214**: phiếu nhập kho `kho.nhap:<docKey>` (`stock.receipt`) / phiếu xuất kho `kho.xuat:<docKey>` (`stock.issue`) tự sinh theo dòng sổ kho, nối `source` → chứng từ cha, `ledger` → bút toán. Không bảng dòng thứ hai |
 | Liên kết cấp Item | Dòng sổ kho mang `event_id + line_no`; dòng phiếu lưu tham chiếu `lineNo + lineKey` dòng chứng từ cha + `movementId` | dùng sẵn, không nhân bản |
 | Truy vết hàng xuyên kho | **Có dữ liệu** (lô đi theo chuyển kho, bán, trả) nhưng chưa có lối xem | `GET /api/v1/kho/truy-vet`: một dòng → các lô → mọi lần lô vào / ra mọi đơn vị. Lô không số: báo "không xác định được nguồn", **không gán nguồn giả định** |
 | Màn Nhập kho / Xuất kho | **Thiếu**: nút Nhập kho mở Mua hàng; Xuất kho mở BH06 | **KHO08 / KHO09** một màn hai hướng: mọi phiếu (lập ở Kho + sinh từ phân hệ khác), xem dòng / lô / nguồn / hành trình / truy vết |

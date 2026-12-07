@@ -1,5 +1,5 @@
 -- [2026-12-07 05:00 PM Johnny Chu - Chu Hoàng Anh] VD — duyệt migration phiếu nhập kho / phiếu xuất kho vào sổ chứng từ chung theo dòng sổ kho (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
--- [2026-12-07 Nguyễn Văn Thủy] PHIẾU NHẬP KHO / PHIẾU XUẤT KHO là chứng từ riêng ở sổ chứng từ chung (HT18), dữ liệu gốc MỘT nơi (đóng góp)
+-- [2026-12-07 05:00 PM Nguyễn Văn Thủy] VD — PHIẾU NHẬP KHO / PHIẾU XUẤT KHO là chứng từ riêng ở sổ chứng từ chung (HT18), dữ liệu gốc MỘT nơi (đóng góp)
 --
 -- Nguyên tắc (docs/nghiep-vu/44): mỗi lần hàng vào / ra kho chỉ ghi ở MỘT nơi — dòng sổ kho inventory_movements (do cửa ghi sổ của lõi
 -- trải từ chứng từ đang hiệu lực, có phân lô inventory_lot_moves). Không lập thêm bảng dòng nhập / xuất thứ hai.
@@ -65,7 +65,7 @@ BEGIN
     END;
   END LOOP;
 END $$;
-COMMENT ON FUNCTION bizcity_doc_put_stock(bigint, bigint) IS 'Dòng sổ kho của một sự việc kế toán → Phiếu nhập kho (kho.nhap:<doc_key>, stock.receipt) / Phiếu xuất kho (kho.xuat:<doc_key>, stock.issue) ở sổ chứng từ chung + liên kết ledger / source tới chứng từ cha (0215). Dữ liệu gốc vẫn là inventory_movements.';
+COMMENT ON FUNCTION bizcity_doc_put_stock(bigint, bigint) IS 'Dòng sổ kho của một sự việc kế toán → Phiếu nhập kho (kho.nhap:<doc_key>, stock.receipt) / Phiếu xuất kho (kho.xuat:<doc_key>, stock.issue) ở sổ chứng từ chung + liên kết ledger / source tới chứng từ cha (0214). Dữ liệu gốc vẫn là inventory_movements.';
 
 -- Dòng sổ kho ghi / xoá (cửa ghi sổ: xoá rồi ghi lại theo phiên bản mới) → phiếu cập nhật. Một lần mỗi câu lệnh, mỗi sự việc.
 CREATE OR REPLACE FUNCTION bizcity_doc_sync_stock_ins() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -137,7 +137,7 @@ BEGIN
     IF COALESCE(v_key, '') <> '' THEN PERFORM bizcity_doc_link(p_tenant, v_ref, 'ledger.event:' || v_key, 'ledger', COALESCE(r.updated_by, '')); END IF;
   END LOOP;
 END $$;
-COMMENT ON FUNCTION bizcity_doc_put_count(bigint, bigint) IS 'Biên bản kiểm kê (stock_counts) → sổ chứng từ chung kho.kiem-ke:<id> (inventory.count) + liên kết ledger tới chứng từ chênh lệch (0215).';
+COMMENT ON FUNCTION bizcity_doc_put_count(bigint, bigint) IS 'Biên bản kiểm kê (stock_counts) → sổ chứng từ chung kho.kiem-ke:<id> (inventory.count) + liên kết ledger tới chứng từ chênh lệch (0214).';
 CREATE OR REPLACE FUNCTION bizcity_doc_sync_count() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   PERFORM bizcity_doc_put_count(NEW.tenant_id, NEW.id);

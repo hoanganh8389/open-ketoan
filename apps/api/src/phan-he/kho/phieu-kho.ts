@@ -4,7 +4,7 @@
  * PHIẾU NHẬP KHO / PHIẾU XUẤT KHO — hai chứng từ chuẩn của phân hệ Kho.
  *
  *   Dữ liệu gốc của hàng thực nhập / thực xuất là dòng sổ kho `inventory_movements` (cửa ghi sổ của lõi trải từ chứng từ đang
- *   hiệu lực, phân lô `inventory_lot_moves`). Phiếu là chứng từ ở sổ chứng từ chung (0215: kho.nhap:<docKey> / kho.xuat:<docKey>),
+ *   hiệu lực, phân lô `inventory_lot_moves`). Phiếu là chứng từ ở sổ chứng từ chung (0214: kho.nhap:<docKey> / kho.xuat:<docKey>),
  *   tự sinh theo dòng sổ kho — mua hàng, bán hàng, chuyển kho, kiểm kê, xuất điều chỉnh… không lập bản sao dòng nhập / xuất thứ hai.
  *
  *   GET  /api/v1/kho/phieu?huong=nhap|xuat&from=&to=&branchCodes=&search=   danh sách mọi phiếu (lập ở Kho + sinh từ phân hệ khác)
@@ -231,7 +231,8 @@ const huyBody = z.object({ docKey: z.string().min(3).max(160), reason: z.string(
 export const phieuKhoActions: AnyActionDef[] = [
   defineAction({
     id: 'kho.stock-receipt.create', title: 'Lập phiếu nhập kho khác (không qua mua hàng) — ghi sổ ngay; gửi lại cùng khoá không ghi lần hai', tags,
-    permission: 'kho:dieu-chinh-lap', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    permission: 'kho:dieu-chinh-lap', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
+    errors: ['NOT_FOUND', 'CONFLICT', 'FORBIDDEN', 'VALIDATION_ERROR', 'PERIOD_LOCKED', 'POSTING_FAILED'],
     input: phieuNhapSchema, output: z.any(),
     expose: { http: { method: 'POST', path: '/api/v1/kho/phieu-nhap' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'stock_receipt', objectId: (i) => i.key },
@@ -239,7 +240,8 @@ export const phieuKhoActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'kho.stock-receipt.cancel', title: 'Huỷ phiếu nhập kho lập ở Kho (bút toán đảo, gỡ thẻ kho)', tags,
-    permission: 'kho:dieu-chinh-huy', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    permission: 'kho:dieu-chinh-huy', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
+    errors: ['NOT_FOUND', 'CONFLICT', 'FORBIDDEN', 'VALIDATION_ERROR', 'PERIOD_LOCKED', 'POSTING_FAILED'],
     input: huyBody, output: z.any(),
     expose: { http: { method: 'POST', path: '/api/v1/kho/phieu-nhap/huy' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'stock_receipt', objectId: (i) => i.docKey },
