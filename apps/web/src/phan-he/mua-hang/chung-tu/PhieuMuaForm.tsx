@@ -36,7 +36,7 @@ import {
   type DocInvoice, type InvoicePlan, type LineType, type PDoc, type PLine, type ProductUnit, type PromoRow, type SupplierProduct,
   type Check, type TraceItem,
 } from '@bizcity/mua-hang-domain';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { api, errorText, type ApiError } from '@/lib/api';
 import { Modal, NumInput, openNextInEdit } from '@/components/ui';
 import { roundPrice } from '@/lib/format';
@@ -387,6 +387,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
   const policiesDung = useMemo(() => { const bl = new Set((a?.blockedPolicies ?? []).map((b) => b.code)); return bl.size ? data.policies.filter((p) => !bl.has(p.code)) : data.policies; }, [a, data.policies]);
   const calc = useMemo(() => computeDoc(v, policiesDung, { holidays: holidays ?? [], units: allUnits }), [v, policiesDung, holidays, allUnits]);
   // Lấy dòng hàng từ hoá đơn NCC đã nhập ở MH22 (cùng NCC): thay dòng hàng hiện có (hỏi trước), ghi số / ngày hoá đơn, giá chưa thuế.
+  const [xemHd, setXemHd] = useState<string | null>(null);
   const invQ = useQuery({ queryKey: ['mua-hang', 'invoices', v.partnerCode, 'for-receipt'], enabled: v.kind === 'receipt' && Boolean(v.partnerCode), staleTime: 30_000, queryFn: () => invoiceApi.list({ partnerCode: v.partnerCode, status: 'active' }) });
   const nccInvoices = (invQ.data ?? []).filter((x) => x.state !== 'da_huy');
   // [2026-12-04 09:30 AM Nguyễn Văn Thủy] MH22 — xem hoá đơn gốc cạnh phiếu khi hạch toán: hoá đơn MH22 trùng số / ký hiệu với hoá đơn của phiếu (đóng góp)
@@ -1336,6 +1337,7 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
             <hr />
             <button type="button" className="danger" onClick={() => { lineOps.del(l.lineKey); setCtx(null); }}>Xoá dòng <kbd>Ctrl+Delete</kbd></button>
           </div>; })()}
+        {xemHd && <HoaDonModal id={xemHd} partnerCode={v.partnerCode} lockPartner onClose={() => setXemHd(null)} onSaved={() => { setXemHd(null); void invQ.refetch(); }} />}
         {hdFix && <HoaDonModal id={hdFix.id} partnerCode={v.partnerCode} lockPartner onClose={() => setHdFix(null)}
           onSaved={() => { const id = hdFix.id; setHdFix(null); void takeInvoice(id, 'fixed'); }}
           note={<>Hoá đơn còn <b>{hdFix.count} dòng chưa biết là mã nào bên mình</b> — chọn mã (bấm gợi ý hoặc tìm) và ĐVT tương ứng rồi bấm <b>Ghi</b>. Phần mềm nhớ cách NCC ghi các dòng này (lần sau tự nhận) và điền đủ dòng vào phiếu nhập. Đóng hộp này thì phiếu chưa lấy hoá đơn.</>} />}
@@ -1741,7 +1743,7 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                       ['cn', co('cn') && <th title="Chi nhánh nhận hàng của dòng — trống = chi nhánh đầu đơn. Đơn giao nhiều chi nhánh: mỗi chi nhánh nhận lập phiếu nhập riêng phần của mình">Chi nhánh nhận</th>],
                       ['kho', co('kho') && <th title="Kho của dòng — trống = theo đầu phiếu (Phân kho / Giao tại kho)">{isOrder ? 'Giao tại kho' : 'Phân kho'}</th>],
                       ['km', co('km') && <th title="Khoản mục chi phí của dòng — trống = theo khoản mục đầu phiếu">Khoản mục</th>],
-                      ['sl', <th className="num">SL</th>],
+                      ['sl', <th className="num" data-minw="104" style={{ minWidth: 104 }}>SL</th>],
                       ['ton', co('ton') && <th title="Phân tích thông minh: số liệu tồn chụp lúc thêm hàng / lưu đơn (Phân tích đặt hàng MH02)">Phân tích tồn</th>],
                       ['conlai', co('conlai') && <th className="num" title={`SL đơn ${donGoc?.docNo ?? ''} còn phải nhập${donNhieuCN ? ` ở chi nhánh ${v.branchCode}` : ''} sau khi trừ SL đang nhập trên phiếu này, theo ĐVT của dòng (rê chuột từng ô xem trước / sau)`}>Còn phải nhập (đơn)</th>],
                       ['theohd', co('theohd') && <th className="num" title="Cộng dồn SL các hoá đơn của phiếu (hoá đơn đã lưu ở MH22), theo ĐVT của dòng">SL hoá đơn</th>],
@@ -1850,7 +1852,7 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                           
                           </>],
                           ['sl', <>
-                          <td className={oDong(l, 'qty')} title={oDong(l, 'qty') ? 'Số lượng phải lớn hơn 0' : undefined}><NumInput style={{ width: 82 }} step={1} blankZero={false} value={l.qty} title="Số lượng — bấm ▲▼ (hoặc Ctrl + ↑ ↓) để tăng giảm 1" onChange={(n) => setLine(l.lineKey, { qty: n ?? 0, ...(l.autoGift ? { autoGift: false } : {}) })} /></td>
+                          <td style={{ minWidth: 104 }} className={oDong(l, 'qty')} title={oDong(l, 'qty') ? 'Số lượng phải lớn hơn 0' : undefined}><NumInput style={{ width: 82 }} step={1} blankZero={false} value={l.qty} title="Số lượng — bấm ▲▼ (hoặc Ctrl + ↑ ↓) để tăng giảm 1" onChange={(n) => setLine(l.lineKey, { qty: n ?? 0, ...(l.autoGift ? { autoGift: false } : {}) })} /></td>
                           </>],
                           ['ton', <>
                           {co('ton') && <>
@@ -2053,7 +2055,7 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
             {tab === 'hoa-don' && !(gon && (v.kind === 'receipt' || v.kind === 'cost') && hdMode === 'none') && (
               <fieldset disabled={readOnly} style={{ border: 0, padding: 0, margin: 0 }}>
                 {(v.kind === 'receipt' || v.kind === 'cost') && <div className="mh-panel">
-                  <h4 style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>Hoá đơn của phiếu <span className={`badge ${invs.length > 1 ? 'badge-info' : 'badge-gray'}`}>{invs.length ? `${invs.length} hoá đơn` : 'chưa có'}</span><span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>{invs.length > 1 ? `phiếu này gồm ${invs.length} hoá đơn — SL, tiền đối soát cộng dồn các hoá đơn` : 'một phiếu nhập có thể gồm nhiều hoá đơn'}</span>
+                  <h4 style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>Hoá đơn của phiếu <span className={`badge ${invs.length ? 'badge-info' : 'badge-gray'}`}>{invs.length ? (invs.length > 1 ? `${invs.length} hoá đơn` : 'đã có') : 'chưa có'}</span>{invs.length > 1 && <span className="muted" style={{ fontWeight: 400, fontSize: 12 }} title="Dữ liệu cũ / hoá đơn điều chỉnh">gồm hoá đơn điều chỉnh</span>}
                     <button type="button" className="btn btn-xs" data-view-ok style={{ marginLeft: 'auto' }} disabled={!v.docNo || v.id.startsWith('new-')} onClick={() => setLsHd(true)} title="Ai thêm / bỏ hoá đơn nào, lúc nào; hoá đơn điều chỉnh cho hoá đơn nào">Lịch sử hoá đơn</button></h4>
                   <table className="mh-mini"><thead><tr><th>#</th><th>Ký hiệu</th><th>Số hoá đơn</th><th>Ngày HĐ</th><th className="num">Tổng tiền HĐ</th>{dangDieuChinhHd && <th title="Hoá đơn điều chỉnh / thay thế: chọn hoá đơn bị điều chỉnh — xem chuỗi gốc → điều chỉnh">Điều chỉnh cho HĐ</th>}<th>Ghi chú</th><th title="Hoá đơn đã lưu ở MH22 (có dòng hàng để đối soát SL)">MH22</th><th>Người thêm</th><th /></tr></thead><tbody>
                     {invs.map((h, i) => { const k = invoiceKey(h); const o22 = nccInvoices.some((x) => sameInvoice(x, { no: h.no, series: h.serial })); const chuoi = chuoiDieuChinh(h); const dc = hdDieuChinhDuoc(k); return (
@@ -2070,7 +2072,8 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                         <td className="muted" style={{ fontSize: 11 }}>{h.by ? <>{h.by}{h.at ? <><br />{new Date(h.at).toLocaleString('vi-VN', { hour12: false })}</> : null}</> : 'chưa ghi'}</td>
                         <td>{!readOnly && <button type="button" className="btn btn-xs" title="Bỏ hoá đơn khỏi phiếu (ghi vào lịch sử)" onClick={() => setInvs(invs.filter((_, j) => j !== i))}>×</button>}</td>
                       </tr>); })}
-                    {!readOnly && <tr>
+                    {/* [2026-12-07 11:20 PM Nguyễn Văn Thủy] VD — MỘT phiếu nhập MỘT hoá đơn (hoá đơn = chứng từ con của phiếu ở HT18); thêm hoá đơn thứ hai chỉ khi lập điều chỉnh (đóng góp) */}
+                    {!readOnly && (!invs.length || dangDieuChinhHd) && <tr>
                       <td className="muted">+</td>
                       <td><input className="input mono" style={{ width: 90 }} placeholder="Ký hiệu" value={hdMoi.serial} onChange={(e) => setHdMoi({ ...hdMoi, serial: e.target.value.trim() })} /></td>
                       <td style={{ position: 'relative' }}><input className="input mono" style={{ width: 160 }} placeholder="Gõ / chọn số HĐ" value={hdMoi.no}
@@ -2091,9 +2094,11 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                     </tr>}
                     {!invs.length && readOnly && <tr><td colSpan={10} className="muted">Phiếu chưa có hoá đơn{v.invoicePlan?.mode === 'none' ? ' (hàng không có hoá đơn)' : ''}.</td></tr>}
                   </tbody></table>
+                  {v.kind === 'receipt' && invs[0] && <div style={{ marginTop: 8 }}><DongHoaDon hd={invs[0]} mh22Id={invs[0].supplierInvoiceId ?? nccInvoices.find((x) => sameInvoice(x, { no: invs[0]!.no, series: invs[0]!.serial }))?.id}
+                    phieu={v} dong={calc.lines} onOpen={(id) => setXemHd(id)} onCreated={() => void invQ.refetch()} /></div>}
                   {a?.invoiceQty?.missing.length ? <div className="mh-warn" style={{ fontSize: 12, marginTop: 4 }}>Chưa đối soát SL được: {a.invoiceQty.missing.join('; ')}</div> : null}
                   {v.status === 'approved' && !stored?.adjust && <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>Hoá đơn sai / NCC xuất hoá đơn điều chỉnh: bấm <b>Lập điều chỉnh</b> (cuối phiếu) rồi sửa hoá đơn ở đây — có cột "Điều chỉnh cho HĐ" và ngày báo HĐ sai; mọi lần thêm / bỏ / điều chỉnh xem ở <b>Lịch sử hoá đơn</b>.</div>}
-                  {!readOnly && <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>Thêm hoá đơn: bấm vào ô <b>Số HĐ</b> ở dòng cuối — hiện hoá đơn của NCC đã có ở MH22 (chưa gán phiếu nhập), gõ để tìm, bấm là thêm. Hoá đơn chưa có ở MH22 thì điền đủ rồi bấm <b>Thêm</b>. Một phiếu thêm được nhiều hoá đơn.</div>}
+                  {!readOnly && !invs.length && <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>Thêm hoá đơn: bấm vào ô <b>Số HĐ</b> ở dòng cuối — hiện hoá đơn của NCC đã có ở MH22 (chưa gán phiếu nhập), gõ để tìm, bấm là thêm. Hoá đơn chưa có ở MH22 thì điền đủ rồi bấm <b>Thêm</b>.</div>}
                   {a?.invoiceQty?.shared.length ? <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>Hoá đơn dùng chung với phiếu nhập khác (NCC giao nhiều lần một hoá đơn): {a.invoiceQty.shared.join(', ')} — không so SL phiếu này với cả hoá đơn.</div> : null}
                 </div>}
                 {/* [2026-11-25 12:00 AM Nguyễn Văn Thủy] ngày báo HĐ sai / nhận HĐ điều chỉnh: chỉ khi đang lập bản điều chỉnh phiếu (Sửa sau duyệt) (đóng góp) */}
@@ -2436,5 +2441,47 @@ function LichSuHoaDon({ docNo, onClose }: { docNo: string; onClose: () => void }
     <Modal title={`Lịch sử hoá đơn — phiếu ${docNo}`} onClose={onClose} footer={<button className="btn" onClick={onClose}>Đóng</button>}>
       <div className="full">{q.isLoading ? <div className="muted">Đang tải…</div> : <LichSu rows={rows} title="" empty="Chưa có lần thêm / bỏ hoá đơn nào." />}</div>
     </Modal>
+  );
+}
+
+/**
+ * [2026-12-07 11:20 PM Nguyễn Văn Thủy] VD — dòng hàng trên HOÁ ĐƠN của phiếu nhập (như hoá đơn đầu vào). Hoá đơn đã có ở MH22 thì hiện đúng dòng hoá đơn;
+ * chưa có thì lập hoá đơn từ dòng phiếu → hoá đơn thành chứng từ (purchase.invoice) đính vào phiếu nhập ở HT18 (trigger 0179 tự nối) (đóng góp)
+ */
+function DongHoaDon({ hd, mh22Id, phieu, dong, onOpen, onCreated }: {
+  hd: { no: string; serial?: string; date: string; total?: number }; mh22Id?: string; phieu: PDoc;
+  dong: { lineKey: string; sku: string; name: string; unit: string; qty: number; price: number; lineDiscount: number; beforeTax: number; tax: number; taxCode: string; lineType: string }[];
+  onOpen: (id: string) => void; onCreated: () => void;
+}) {
+  const q = useQuery({ queryKey: ['mua-hang', 'invoice', mh22Id], enabled: Boolean(mh22Id), queryFn: () => invoiceApi.get(mh22Id!) });
+  const lap = useMutation({
+    mutationFn: () => {
+      const lines = dong.filter((l) => l.sku && l.qty).map((l, i) => ({
+        lineNo: i + 1, nccSku: l.sku, nccName: l.name, nccUnit: l.unit, qty: l.qty, price: l.price, discountAmount: l.lineDiscount, amount: Math.round(l.beforeTax),
+        taxRate: TAX_RATE[l.taxCode] ?? null, taxAmount: Math.round(l.tax), isGift: l.lineType !== 'buy', sku: l.sku, unit: l.unit, matchSource: 'own_sku' as const,
+      }));
+      const tb = lines.reduce((t, l) => t + l.amount, 0); const tt = lines.reduce((t, l) => t + l.taxAmount, 0);
+      return invoiceApi.save({ partnerCode: phieu.partnerCode, form: '', series: hd.serial ?? '', no: hd.no, date: hd.date || phieu.docDate, sellerTaxCode: '', sellerName: '', buyerTaxCode: '',
+        totalBeforeTax: tb, totalDiscount: 0, totalTax: tt, total: hd.total || tb + tt, source: 'manual', note: `Lập từ phiếu nhập ${phieu.docNo ?? ''}`.trim(), data: {}, lines } as Parameters<typeof invoiceApi.save>[0]);
+    },
+    onSuccess: () => onCreated(),
+  });
+  const lines = q.data?.invoice.lines ?? [];
+  return (
+    <div>
+      <div className="row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <h4 style={{ margin: 0 }}>Dòng hàng trên hoá đơn {hd.serial ? `${hd.serial}-` : ''}{hd.no}</h4>
+        {mh22Id ? <a href="#" role="button" onClick={(e) => { e.preventDefault(); onOpen(mh22Id); }} title="Mở hoá đơn (MH22)">Mở hoá đơn ›</a>
+          : <a href="#" role="button" aria-disabled={lap.isPending || !phieu.partnerCode} title={!phieu.partnerCode ? 'Chọn nhà cung cấp trước' : 'Lập hoá đơn đầu vào từ các dòng của phiếu (sửa lại theo hoá đơn giấy / XML ở MH22 nếu khác)'} onClick={(e) => { e.preventDefault(); if (!lap.isPending && phieu.partnerCode) lap.mutate(); }}>{lap.isPending ? 'Đang lập…' : 'Lập hoá đơn từ dòng phiếu'}</a>}
+      </div>
+      {lap.error ? <div className="mh-bad" style={{ fontSize: 12 }}>{errorText(lap.error)}</div> : null}
+      {!mh22Id ? <div className="muted" style={{ fontSize: 12 }}>Hoá đơn chưa có ở MH22 — chưa có dòng hàng.</div>
+        : q.isLoading ? <div className="muted">Đang tải…</div>
+        : <table className="mh-mini"><thead><tr><th>#</th><th>Mã hàng</th><th>Tên hàng trên hoá đơn</th><th>ĐVT</th><th className="num">SL</th><th className="num">Đơn giá</th><th className="num">Thành tiền</th><th className="num">Thuế suất</th><th className="num">Tiền thuế</th></tr></thead><tbody>
+            {lines.map((l) => <tr key={l.lineNo}><td>{l.lineNo}</td><td className="mono">{l.sku ?? <span className="mh-warn" title="Chưa nhận diện mã — ghép ở MH22">{l.nccSku || '—'}</span>}</td><td>{l.nccName}{l.isGift && <span className="badge badge-gray" style={{ marginLeft: 4 }}>KM</span>}</td>
+              <td>{l.unit ?? l.nccUnit}</td><td className="num">{fmt(l.qty)}</td><td className="num">{fmt(l.price)}</td><td className="num">{fmt(l.amount)}</td><td className="num">{l.taxRate === null ? (l.kkknt ? 'KKKNT' : 'KCT') : `${l.taxRate}%`}</td><td className="num">{fmt(l.taxAmount)}</td></tr>)}
+            <tr><td colSpan={6}><b>Cộng</b></td><td className="num"><b>{fmt(lines.reduce((t, l) => t + l.amount, 0))}</b></td><td /><td className="num"><b>{fmt(lines.reduce((t, l) => t + l.taxAmount, 0))}</b></td></tr>
+          </tbody></table>}
+    </div>
   );
 }

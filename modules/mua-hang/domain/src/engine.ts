@@ -992,6 +992,10 @@ export function checkDoc(doc: PDoc, calc: DocCalc, c: CheckCtx): Check[] {
     if (cs.exceeded > 0) out.push({ level: 'error', code: 'credit_exceeded', blocking: !doc.override, text: `${cs.scope}: vượt hạn mức ${cs.exceeded.toLocaleString('vi-VN')} (nợ sau phiếu ${cs.after.toLocaleString('vi-VN')} / hạn mức ${cs.limit.toLocaleString('vi-VN')})${doc.override ? ` — đã duyệt ngoại lệ bởi ${doc.override.by}` : ' — cần duyệt ngoại lệ'}` });
     else if (cs.warn) out.push({ level: 'warn', code: 'credit_near', text: `${cs.scope}: đã dùng ${Math.round((cs.after / cs.limit) * 100)}% hạn mức, còn ${cs.remaining.toLocaleString('vi-VN')}` });
   }
+  // [2026-12-07 11:30 PM Nguyễn Văn Thủy] VD — một phiếu nhập MỘT hoá đơn gốc (hoá đơn là chứng từ con của phiếu); hoá đơn thứ hai chỉ được khi là hoá đơn điều chỉnh / thay thế (đóng góp)
+  if (doc.kind === 'receipt' && (doc.invoices?.length ?? 0) > 1 && doc.invoices!.slice(1).some((h) => !h.adjusts)) {
+    out.push({ level: 'error', code: 'invoice_one', blocking: true, text: 'Một phiếu nhập chỉ một hoá đơn — NCC tách hoá đơn thì tách phiếu nhập; hoá đơn thứ hai chỉ được khi là hoá đơn điều chỉnh (chọn "Điều chỉnh cho HĐ")' });
+  }
   // Hoá đơn: trùng số cùng NCC, lệch tổng.
   if (doc.invoice?.no) {
     const dup = c.otherDocs.find((d) => d.id !== doc.id && (d.status === 'approved' || d.status === 'pending_approval') && d.partnerCode === doc.partnerCode && d.invoice?.no === doc.invoice?.no && (d.invoice?.serial ?? '') === (doc.invoice?.serial ?? ''));
