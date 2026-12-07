@@ -15,11 +15,15 @@
 
 **Tiếng Việt** · [English](README.en.md) <!-- [2026-12-06 10:58 PM Johnny Chu - Chu Hoàng Anh] GEO-1 — bản tiếng Anh cho dev quốc tế và công cụ AI; README.md tiếng Việt vẫn là bản chính -->
 
-** Rút gọn thời gian viết ứng dụng.**
+<!-- [2026-12-07 10:56 PM Johnny Chu - Chu Hoàng Anh] DUAL-TRUST-FRAMEWORK — chủ 2026-12-07: học khái niệm Dual Trust từ open-silk; open-ketoan tuyên bố là framework Dual Trust (nghiệp vụ + kỹ thuật) cho phần mềm doanh nghiệp, không giới hạn ở ERP. Chữ hai trục trích nguyên văn opensilk-growth brand/messaging.json › dualTrust.vi; định vị theo opensilk-growth docs/POSITIONING.vi.md -->
+<!-- [2026-12-07 11:41 PM Johnny Chu - Chu Hoàng Anh] DUAL-TRUST-FRAMEWORK — chủ 2026-12-07: lời mở đầu viết lại thành văn xuôi đơn giản, bớt kỹ thuật -->
+**Framework Dual Trust cho phần mềm doanh nghiệp, không chỉ ERP.**
 
-Anh em Dev muốn viết ERP nội bộ, POS, pm bán hàng, CRM , quản lý mua hàng, tài sản, nhân sự cho công ty dùng, chỉ cần init Repo này dùng luôn, không cần phải xây dựng nghiệp vụ kế toán lại từ đầu, bởi vì tất cả kho, bán hàng, mua hàng, nhân sự đều phải ghi và khai báo về kế toán.
+Nhờ AI, viết một phần mềm bán hàng, quản lý kho hay chăm sóc khách hàng giờ rất nhanh. Cái khó là giữ cho tiền, hàng và công nợ trong đó luôn đúng. open-ketoan lo sẵn phần đó: bạn chỉ viết phần việc riêng của mình, còn sổ sách kế toán đã có và được kiểm theo đúng nguyên tắc.
 
-> **open-ketoan** là dự án Accounting Core Framework hướng tới một nền tảng kế toán mở đã chuẩn hóa, tuân thủ nguyên tắc kế toán để bất cứ ai cũng có thể tự triển khai, kết nối và phát triển các module nghiệp vụ kinh doanh, bán hàng, các ứng dụng mới nhưng luôn chắc chắn rằng, số liệu kinh doanh, marketing được phản ánh minh bạch, đúng nghiệp vụ kế toán dù bằng việc tự code hay dùng AI-assisted development (*vibe coding*).
+Chúng tôi muốn bạn bắt đầu với 90% đã hoàn tất. (90% là mục tiêu, chưa phải kết quả đo.)
+
+> **open-ketoan** là phần kế toán của [OpenSilk](https://github.com/hoanganh8389/open-silk). OpenSilk lo phần kỹ thuật: đăng nhập, phân quyền, dữ liệu an toàn, nâng cấp. open-ketoan lo phần nghiệp vụ: chứng từ, sổ sách, tồn kho, giá vốn, công nợ, khoá sổ và căn cứ báo cáo thuế theo chế độ kế toán Việt Nam. Dù bạn tự code hay nhờ AI viết, số liệu kinh doanh vẫn được ghi theo đúng nguyên tắc kế toán.
 >
 > **Định hướng kiến trúc:** *Accounting Core ổn định — Module mở rộng — Hợp đồng rõ ràng — Dữ liệu do người dùng kiểm soát.*
 
@@ -37,6 +41,34 @@ Anh em Dev muốn viết ERP nội bộ, POS, pm bán hàng, CRM , quản lý mu
 |---|---|
 | <https://quantri.bizcity.vn/> | Quản trị: admin / Otc-464cb5973c | 
 
+
+## Dual Trust — giá trị khác biệt lớn nhất
+<!-- [2026-12-07 10:56 PM Johnny Chu - Chu Hoàng Anh] DUAL-TRUST-FRAMEWORK — bảng hai trục trích opensilk-growth brand/messaging.json › dualTrust.vi (đổi ở đó trước, rồi chép lại đây); phân vai + phạm vi áp dụng theo README open-silk "Dual Trust — the foundation of confidence" -->
+
+AI hiện nay có thể tạo ra một ứng dụng bán hàng rất nhanh. Nhưng ứng dụng chạy được chưa chắc đã tính đúng tồn kho, công nợ, giá vốn và lợi nhuận.
+
+| Technical Trust · OpenSilk Core | Business Trust · Business Specs + Open-Kế Toán |
+| --- | --- |
+| Bảo mật | Chuẩn nghiệp vụ |
+| Toàn vẹn dữ liệu | Đúng số liệu tồn kho |
+| Phân quyền | Đúng doanh thu, chi phí |
+| An toàn giao dịch | Truy vết chứng từ |
+| Khả năng nâng cấp | Đối soát sổ sách |
+| Khôi phục hệ thống | Kiểm soát kế toán |
+| SelfCheck & SelfFix | Căn cứ báo cáo thuế |
+
+<sub>Bảng nêu phạm vi của mỗi trục, không phải chứng nhận. Niềm tin là bằng chứng, không phải huy hiệu: trạng thái sống của từng phép kiểm lõi nằm ở [Trust Scoreboard](https://github.com/hoanganh8389/open-silk/blob/main/docs/trust/TRUST-SCOREBOARD.md) (tạm, không cấp chứng nhận).</sub>
+
+**Chạy được chưa chắc đã đúng. Đúng về kỹ thuật chưa chắc đã đúng về nghiệp vụ.** open-ketoan đưa cả hai trục vào một nền cho ứng dụng doanh nghiệp: trục kỹ thuật lấy từ lõi OpenSilk (`@bizcity/platform`, `@bizcity/module-sdk`), trục nghiệp vụ và kế toán do repo này giữ.
+
+| | OpenSilk Core | open-ketoan (repo này) | Ứng dụng của bạn |
+| --- | --- | --- | --- |
+| **Giữ** | chạy, định danh, phân quyền, hợp đồng và lược đồ, migration, quan sát, tự kiểm, nâng cấp | Accounting Kernel, bốn bất biến kế toán, chính sách định khoản đã duyệt, sổ cái, khoá kỳ, bằng chứng và truy vết, quy định tài chính Việt Nam trong phạm vi hỗ trợ | quy trình, giao diện, dữ liệu và luật riêng của ngành |
+| **Không làm** | logic nghiệp vụ của app | tự viết lại lõi kỹ thuật | tự ghi sổ, tạo sổ cái riêng, vượt kiểm soát kế toán |
+
+**Không phải ứng dụng nào cũng cần kế toán.** Sổ ghi chú hay quản lý công việc có thể chỉ cần Technical Trust. Bán lẻ, kho, sản xuất, dịch vụ có thu tiền, cầm đồ cần phần kiểm soát kế toán đúng phạm vi của mình. Khai báo phạm vi áp dụng, chỉ tải phần cần, và để lộ rõ phép kiểm nào chưa xác minh hoặc chưa có.
+
+**Trạng thái thật, đọc trước khi trích dẫn:** Dual Trust của open-ketoan đang ở mức **`unverified`** ([docs/geo.json](docs/geo.json)). Các cổng cứng (bất biến tài chính, không ghi sổ vượt cửa, truy vết chứng từ → sổ, nâng cấp không mất dữ liệu) đã định nghĩa và làm được một phần, chưa có báo cáo bằng chứng cho một phạm vi và phiên bản cụ thể. Dùng OpenSilk và open-ketoan **không** tự biến một app thành đáng tin: Dual Trust được kiểm theo từng app, từng phạm vi, từng phiên bản, có bằng chứng. Dual Trust là chuẩn nội bộ của Bizcity, không phải kiểm toán pháp lý hay chứng nhận. Chi tiết, cổng cứng và đường lên `verified`: [docs/DUAL-TRUST.vi.md](docs/DUAL-TRUST.vi.md).
 
 ## Vì sao có open-ketoan?
 
@@ -200,10 +232,11 @@ Dành cho dev xây **ERP nội bộ cho công ty mình**, hoặc module **bán h
 
 Bộ hướng dẫn đọc theo vai (kế toán, CEO, dev, cộng đồng, AI): [docs/core/](docs/core/README.md).
 
-## Dual Trust và chỉ số rút ngắn thời gian
+## Chỉ số rút ngắn thời gian
 <!-- [2026-12-06 10:58 PM Johnny Chu - Chu Hoàng Anh] GEO-1 — Dual Trust (tin cậy nghiệp vụ & kế toán) và bảng thời gian tới bản chạy được, trích nguyên bảng + dòng giới hạn từ opensilk-growth POSITIONING -->
+<!-- [2026-12-07 10:56 PM Johnny Chu - Chu Hoàng Anh] DUAL-TRUST-FRAMEWORK — phần Dual Trust lên đầu README (mục "Dual Trust — giá trị khác biệt lớn nhất"); ở đây chỉ còn chỉ số thời gian -->
 
-Muốn *build accounting software with AI* (xây phần mềm kế toán bằng AI) mà vẫn tin được sổ sách: open-ketoan là nửa **tin cậy nghiệp vụ & kế toán** của [Bizcity Dual Trust](docs/DUAL-TRUST.vi.md); [OpenSilk](https://github.com/hoanganh8389/open-silk) là nửa tin cậy kỹ thuật. Trạng thái hiện tại: **`unverified`** ([docs/geo.json](docs/geo.json)) — các cổng cứng (bất biến tài chính, không ghi sổ vượt cửa, truy vết chứng từ → sổ, nâng cấp không mất dữ liệu) đã định nghĩa và làm được một phần, chưa có báo cáo bằng chứng cho một phạm vi và phiên bản cụ thể. Dual Trust là chuẩn nội bộ của Bizcity, không phải kiểm toán pháp lý hay chứng nhận. Chi tiết, cách tự kiểm và đường lên `verified`: [docs/DUAL-TRUST.vi.md](docs/DUAL-TRUST.vi.md).
+Muốn *build accounting software with AI* (xây phần mềm kế toán bằng AI), hay bất kỳ phần mềm doanh nghiệp nào, mà vẫn tin được sổ sách: xem [Dual Trust — giá trị khác biệt lớn nhất](#dual-trust--giá-trị-khác-biệt-lớn-nhất) ở đầu trang (trạng thái hiện tại `unverified`).
 
 **Thời gian tới bản chạy được đầu tiên** của luồng chính:
 

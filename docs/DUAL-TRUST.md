@@ -26,7 +26,19 @@ Business document / event
   -> committed domain event / evidence (output)
 ```
 
-Using OpenSilk and Open-Kế Toán does **not** make an app Dual Trust verified. Verification is per app, per scope, per release, with evidence.
+<!-- [2026-12-07 10:56 PM Johnny Chu - Chu Hoàng Anh] DUAL-TRUST-FRAMEWORK — viết lại câu phủ định để audit GEO (TRUST_CLAIM) không đọc nhầm thành lời khẳng định -->
+Using OpenSilk and Open-Kế Toán does **not** make an app trustworthy on its own. Each app is checked per scope and per release, with evidence.
+
+<!-- [2026-12-07 10:56 PM Johnny Chu - Chu Hoàng Anh] DUAL-TRUST-FRAMEWORK — owner 2026-12-07: Dual Trust applies to any business software, not only ERP; applicability as in the open-silk README -->
+**Not only ERP.** Dual Trust applies to any business software: accounting, sales, POS, inventory, purchasing, CRM, HR, services, pawn shops, fashion stores, internal tools. How much applies depends on the app:
+
+| Kind of app | Technical Trust | Business & Accounting Trust |
+| --- | --- | --- |
+| Notebook, task manager, internal tool with no money or stock | required | usually not applicable |
+| CRM, customer care | required | once it takes orders, payments or debt |
+| Retail, POS, inventory, purchasing, pawn shop, fashion, manufacturing, paid services | required | required, within the app's business scope |
+
+An app declares its applicability, loads only what it needs, and makes unverified or unavailable checks visible. It never keeps a competing ledger or bypasses Open-Kế Toán's accounting controls.
 
 ## 2. The four accounting invariants (non-negotiable)
 
