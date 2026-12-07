@@ -944,7 +944,7 @@ async function postBranch(
       case 'adjust_in': {
         const increase = m.kind === 'adjust_in';
         // [2026-11-15 Nguyễn Văn Thủy] TK đối ứng theo Mục đích xuất của phiếu, không có thì thừa / thiếu chờ xử lý (đóng góp)
-        // [2026-12-07 Nguyễn Văn Thủy] HT — TK đối ứng kế toán chọn trên phiếu thắng TK của mục đích (đóng góp)
+        // [2026-12-07 06:00 PM Nguyễn Văn Thủy] HT — TK đối ứng kế toán chọn trên phiếu thắng TK của mục đích (đóng góp)
         const counter = m.counterAccount ? resolver.chosenAccount(m.counterAccount, 'TK đối ứng trên phiếu kho') : m.purposeCode ? resolver.purposeAccount(m.purposeCode, increase)
           : increase ? resolver.counterOr(undefined, 'stock_surplus', 'tài khoản hàng thừa chờ xử lý') : resolver.counterOr(undefined, 'stock_shortage', 'tài khoản hàng thiếu chờ xử lý');
         const tags = { biz: increase ? 'stock_increase' : 'stock_decrease', reason: m.reasonCode, ...lockInv(increase) };
