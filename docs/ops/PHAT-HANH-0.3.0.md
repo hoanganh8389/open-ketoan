@@ -23,10 +23,12 @@
 - `db:migrate` + `db:seed` trên CSDL sạch: 503 tài khoản, gói định khoản TT99.
 - API: `/system/health` 200 (`version 0.3.0`, kernel `0.8.0-beta.7`), đăng nhập 200; `accounts`, `partners`, `products`, `reports/trial-balance` 200.
 - Web: `vite preview` bản build, trang và gói JS 200, proxy `/api` tới API đạt.
+- Dùng thử trên web: màn Phiếu bán hàng, Xuất điều chỉnh báo **500 "Lỗi kỹ thuật"** (`relation "mod_phieu_ban.docs" does not exist`, tương tự `mod_xuat_dieu_chinh.phieu`, `mod_loyalty.entries`) — lỗi cách chạy của người thử, xem B-16. Chạy `node dist/db/setup.js` (job `db-migrate` của compose) rồi bật lại API: hai màn trả 200, nhật ký API không còn lỗi. <!-- [2026-12-07 08:22 PM Johnny Chu - Chu Hoàng Anh] PHAT-HANH-0.3.0 — B-16: db:migrate không áp migration module -->
 
 | Mã | Lỗi | Người giữ | Cách gỡ |
 |---|---|---|---|
 | <a id="b-15"></a>B-15 (không chặn bản Docker) | Chạy từ mã nguồn: `npm run build` ở gốc **không build** các module `modules/*/` ⇒ `npm start` (`node dist/main.js`) dừng với `Cannot find module …/modules/de-nghi-dieu-chuyen/api/actions/danh-muc-get.js`. Ảnh Docker không bị: `docker/api.Dockerfile` có vòng build từng module | chưa có | cho `npm run build` gốc build cả `modules/*` có `bizcity.module.json`, hoặc ghi bước này vào hướng dẫn cài; dòng CLAIMS mới |
+| <a id="b-16"></a>B-16 (không chặn bản Docker) | Chạy từ mã nguồn: `npm run db:migrate` + `db:seed` chỉ áp migration **lõi**; 11 module (`mod_pos`, `mod_phieu_ban`, `mod_loyalty`…) không có bảng ⇒ API vẫn lên, nhưng màn module trả 500 và việc nền `loyalty.expire-daily` chết sau 8 lượt. API chỉ ghi "registry module trống — nạp như cũ" (mức thông tin), không chặn. Docker không bị: compose chạy `node dist/db/setup.js` trước API | chưa có | hướng dẫn cài từ mã nguồn dùng `node dist/db/setup.js`; hoặc `db:migrate` áp luôn migration module; API khởi động thấy module chưa cài bảng thì báo lỗi rõ thay vì 500 lúc dùng; dòng CLAIMS mới |
 
 ## 0. `v0.3.0-rc.1` đã cắt (2026-12-07)
 <!-- [2026-12-07 07:05 PM Johnny Chu - Chu Hoàng Anh] PHAT-HANH-0.3.0 — rc.1 đã cắt từ dev 0114072: kết quả cổng, B-14, việc còn lại trước 0.3.0 -->
