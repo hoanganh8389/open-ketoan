@@ -48,7 +48,7 @@ const SEED_PURPOSES: SeedPurpose[] = [
   // [2026-12-04 06:22 PM Nguyễn Văn Thủy] HD — mục đích nhập kho không mang TK: Nợ = TK theo loại kho của kho nhập (một nguồn, khớp giá vốn khi xuất) (đóng góp)
   { code: 'MUA-VT', name: 'Nguyên vật liệu, bao bì', direction: 'purchase', account: null, toStock: true, requireItem: true, stockGroup: '152,1532' },
   { code: 'MUA-CCDC-KHO', name: 'Công cụ dụng cụ nhập kho', direction: 'purchase', account: null, toStock: true, requireItem: true, stockGroup: '1531' },
-  { code: 'MUA-CCDC', name: 'Công cụ dụng cụ xuất dùng', direction: 'purchase', account: ['24218', '2421', '242'], followUp: 'tool' },
+  { code: 'MUA-CCDC', name: 'Mua CCDC sử dụng ngay', direction: 'purchase', account: ['24218', '2421', '242'], followUp: 'tool' },
   { code: 'MUA-TSCD', name: 'Tài sản cố định', direction: 'purchase', account: ['2112', '2114', '2118', '211'], followUp: 'fixed_asset' },
   { code: 'MUA-CPTT', name: 'Chi phí chờ phân bổ', direction: 'purchase', account: ['24218', '242111', '2421', '242'], followUp: 'prepaid', requireCost: true },
   { code: 'MUA-DV-BH', name: 'Chi phí bán hàng', direction: 'purchase', account: ['64178', '6417'], requireCost: true },

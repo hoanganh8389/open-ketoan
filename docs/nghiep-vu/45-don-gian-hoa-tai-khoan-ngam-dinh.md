@@ -26,6 +26,14 @@
    - Hàng còn chờ hoá đơn mua thì phần mềm tự ghi "Chuyển / Nhận kho không hoá đơn".
    - KHO10 tự theo dõi theo chứng từ thực tế.
 
+6. **ACC41 (chốt giao diện 07/12):** nhóm theo nghiệp vụ, mở / thu gọn; màn Gọn chỉ Nghiệp vụ · TK Nợ · TK Có · Trạng thái (Đang dùng / Chưa thiết lập / Chờ xác nhận / Ngừng dùng) · Sửa.
+   - Một hộp Thêm / Xem / Sửa: Tên cột · Lọc tài khoản · TK ngầm định. Lọc TK chỉ ở hộp.
+   - Chuyển kho ghi rõ Kho gửi / Kho nhận; chuyển tiền ghi rõ Nơi chuyển tiền / Nơi nhận tiền.
+   - TK tiền hiện "Theo HTTT", hộp xem liệt kê từng hình thức → TK.
+   - Bỏ dòng "Hàng nhập kho" trùng bản chất với từng mục đích mua nhập kho; "Công cụ dụng cụ xuất dùng" (MUA-CCDC) đổi tên "Mua CCDC sử dụng ngay" (migration 0220, chỉ đổi tên).
+   - Thẻ **CCDC, TSCĐ** đọc và sửa thẳng nhóm / loại tài sản ACC37: TSCĐ có TK nguyên giá + TK khấu hao (214); CCDC, chi phí chờ phân bổ có TK chờ phân bổ (242). Không cấu hình trùng.
+7. **Phiếu mua — tab Hạch toán từng dòng:** mỗi mã hàng một cặp Nợ / Có tiền hàng và một cặp thuế; cộng các dòng = bảng tổng hợp.
+
 ## Không làm
 
 - Không khai TK ở mặt hàng, nhóm hàng, loại hàng. Lý do: thêm nguồn cấu hình thứ hai thì lại phải trả lời "ưu tiên bên nào".
