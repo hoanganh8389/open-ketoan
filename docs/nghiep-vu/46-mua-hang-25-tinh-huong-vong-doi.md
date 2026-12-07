@@ -72,7 +72,12 @@ Kiểm vai liên kết của Trả tiền NCC: `so-chung-tu-tra-tien-ncc.test.ts
 ## Còn lại (thứ tự ưu tiên)
 
 1. **P0 — Hoá đơn đầu vào chưa xử lý** (MH22): hoá đơn tải từ cơ quan thuế chưa lập phiếu thì còn đứng riêng. Đây là việc cần làm, không phải lỗi. Bàn làm việc mua hàng đã đếm số này.
-2. **P2 — Chờ kế toán chốt:**
-   - CK thương mại với hàng đã bán: giảm 632 hay giảm 156.
-   - Hỗ trợ trưng bày / marketing.
-   - Vật tư, CCDC nhập kho (152 / 153). Xem tài liệu 45.
+2. **P2 — Đã chốt theo tài liệu kế toán (07/12/2026):**
+
+| Việc | Chốt | Phần mềm |
+|---|---|---|
+| CK thương mại / thưởng sau mua với hàng đã bán | Hàng còn tồn giảm 156, hàng đã bán giảm 632 (TT200 Điều 27) | Phiếu "Thưởng / CK sau mua" → **Loại khoản: Giảm giá hàng mua**. Ghi Nợ 331 / Có 156. Tính giá vốn bình quân tháng tự chia: phần đã bán trong tháng giảm giá vốn hàng bán; hàng đã bán hết từ trước thì vào 632 ở phiếu giá vốn (chênh lệch). NCC hỗ trợ cước gắn phiếu nhập cũng dùng loại này. |
+| Hỗ trợ trưng bày / marketing | Có làm dịch vụ, xuất hoá đơn cho NCC → doanh thu 5113 (hoặc 711); hỗ trợ thuần tiền, không hoá đơn → 711 | Không xuất hoá đơn: phiếu "Thưởng / CK sau mua" → **Loại khoản: Hỗ trợ không gắn hàng**. Ghi Nợ 331 / Có 711, không cần phiếu nhập. Có xuất hoá đơn: lập ở Bán hàng (bán dịch vụ cho NCC). |
+| Vật tư, CCDC (152 / 153) | 152: tiêu hao một lần, bao bì; 153: dùng nhiều lần, dưới 30 triệu; dùng ngay không qua kho → 242 (nhỏ thì thẳng 641 / 642) | Đã có ở mục đích mua: MUA-VT (152), MUA-CCDC-KHO (153), MUA-CCDC dùng ngay (242), MUA-DV-BH / QL (641 / 642). Loại hàng VẬT-TƯ, CCDC, TRƯNG-BÀY trỏ sẵn. |
+
+Kiểm: `so-chung-tu-tra-tien-ncc.test.ts` — "hỗ trợ NCC không gắn hàng → Nợ 331 / Có 711".

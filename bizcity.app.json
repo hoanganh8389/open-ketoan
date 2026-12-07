@@ -24,6 +24,13 @@
     "bizcity_event@1",
     "bizcity_mcp@1"
   ],
+  "runner": {
+    "core": "^0.8.0-beta.7",
+    "distribution": null,
+    "migrations": [{ "name": "app", "dir": "db/migrations", "legacy": true }],
+    "profile": "standard",
+    "web": { "dist": "apps/web/dist" }
+  },
   "docs": { "canon": "docs/canon/README.md", "public": "docs/public/" },
   "notes": "Chủ của item / uom / branch / partner và sổ cái (bút toán Nợ = Có, chỉ thêm). tenant_id bigint và partner_id bigint là nội bộ, không lộ ra dây: ngoài dùng slug và code. Q-SPINE-3 (chủ duyệt 2026-11-24): mở changefeed since + digest cho items, partners, branches — giữ chỗ ở docs/phases/CLAIMS.md."
 }
