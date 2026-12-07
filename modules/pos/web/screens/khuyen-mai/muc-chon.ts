@@ -26,7 +26,7 @@ export function mucTrangThaiCtkm(dem: Partial<Record<Status, number>>, nhap: { d
       tone: k === 'pending' ? 'warn' : k === 'rejected' ? 'bad' : undefined,
       hint: `Bản ${DRAFT_STATUS_LABEL[k].label.toLowerCase()} chưa phát hành (máy bán chưa áp) — gửi duyệt / duyệt / từ chối`,
     })),
-    ...(hanMucCu === null ? [] : [{ key: 'han-muc-cu', label: 'Có hạn mức cửa hàng (cũ)', count: hanMucCu,
-      hint: 'Chương trình tặng hàng / giảm giá có hạn mức từng cửa hàng khai ở màn cũ (BH12) — xem, sửa hạn mức, ngừng; không tạo mới' }]),
+    ...(hanMucCu === null ? [] : [{ key: 'han-muc-cu', label: 'Có hạn mức cửa hàng', count: hanMucCu,
+      hint: 'Chương trình tặng hàng / giảm giá có hạn mức từng cửa hàng — xem, sửa hạn mức, ngừng' }]),
   ];
 }

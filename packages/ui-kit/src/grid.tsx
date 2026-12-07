@@ -74,6 +74,18 @@ export interface FilterLayoutProps {
   // [2026-12-07 03:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8: cột trái là thẻ riêng như khung Nhóm hàng DM10, nút « thu gọn ở đầu thẻ (đóng góp)
   /** Tên đầu thẻ cột trái (có `cotTrai`); nút « thu gọn / nút dọc mở lại dùng tên này. Mặc định "Chọn xem". */
   tenCotTrai?: string;
+  // [2026-12-07 05:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (8): ô lọc chính ở đầu cột trái, bỏ thanh lọc ngang (đóng góp)
+  /** Ô lọc chính (kỳ, chi nhánh…) đặt đầu cột trái — chỉ dùng cùng `cotTrai`. Có thì không còn thanh lọc ngang: dưới ô lọc là Tìm kiếm · In, "Bộ lọc khác" (ô lọc riêng + bộ lọc đã lưu), Nhóm hàng nếu màn có. */
+  locTrai?: ReactNode;
+}
+// [2026-12-07 05:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (11): thanh nút danh mục của Core (đóng góp)
+/** Thanh nút chung của màn danh mục (Thêm · Nhân bản · Làm mới · Xuất · In) — cùng cỡ nút với DM08 / DM10. `phai`: bố cục danh mục (có nút In). */
+export interface CatalogToolbarProps {
+  onAdd?: () => void; onCopy?: () => void; onRefresh?: () => unknown; onExport?: () => void;
+  canWrite: boolean; hasSelection: boolean; busy?: boolean;
+  /** Nút riêng của màn, đặt sau nút chung. */ extra?: ReactNode;
+  /** Phần dồn sang lề phải (kiểu xem, lọc). */ left?: ReactNode;
+  phai?: boolean;
 }
 export interface PeriodFieldProps { from: string; to: string; onChange: (from: string, to: string) => void }
 /** `value`: mã chi nhánh cách nhau dấu phẩy (rỗng = tất cả). */
@@ -90,4 +102,9 @@ export interface UiKitGridImpl {
   BranchCheckList: ComponentType<BranchCheckListProps>;
   ItemPicker: ComponentType<PickerProps>;
   BranchPicker: ComponentType<PickerProps>;
+  /** Không có (khung cũ) → module vẽ thanh nút đơn giản cùng lớp CSS. */
+  CatalogToolbar?: ComponentType<CatalogToolbarProps>;
+  // [2026-12-07 05:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (12): chi nhánh dạng cây theo sơ đồ tổ chức, trong phạm vi quyền (đóng góp)
+  /** Chi nhánh dạng cây (cùng giá trị BranchCheckList), chỉ chi nhánh trong phạm vi người dùng. Không có → BranchCheckList. */
+  BranchTreeCheck?: ComponentType<BranchCheckListProps>;
 }

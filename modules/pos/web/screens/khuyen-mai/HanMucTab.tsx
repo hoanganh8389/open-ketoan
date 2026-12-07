@@ -80,7 +80,7 @@ export function HanMucList({ onOpen }: { onOpen: (p: Program) => void }) {
       {q.error && <ErrorBox error={errorText(q.error)} />}
       {q.isLoading ? <Loading /> : (
         <DataGrid rows={q.data ?? []} columns={cols} rowKey={(p) => p.id} storageKey="pos.khuyen-mai.han-muc" onRowClick={onOpen}
-          emptyText="Không có chương trình có hạn mức cửa hàng (loại cũ) — hạn mức nay khai ngay trong chương trình (khung Hạn mức / nút Hạn mức SL / ngân sách)" exportName="chuong-trinh-han-muc" exportTitle="Chương trình có hạn mức" />
+          emptyText="Không có chương trình có hạn mức cửa hàng" exportName="chuong-trinh-han-muc" exportTitle="Chương trình có hạn mức" />
       )}
     </div>
   );
@@ -126,7 +126,7 @@ export function HanMucReport({ today, dauBang }: { today: string; /** Khối đ�
       {q.error && <ErrorBox error={errorText(q.error)} />}
       {q.isLoading ? <Loading /> : (
         <div style={{ overflowX: 'auto' }}>
-          <b>Chương trình có hạn mức cửa hàng (loại cũ) — theo cửa hàng</b>
+          <b>Chương trình có hạn mức cửa hàng — theo cửa hàng</b>
           <table className="grid-table" style={{ width: '100%' }}>
             <thead><tr>
               <th>Chương trình</th><th>Cửa hàng</th><th className="num" title="Hạn mức của cửa hàng">Hạn mức</th><th className="num" title="Đã dùng từ đầu chương trình">Đã dùng</th>

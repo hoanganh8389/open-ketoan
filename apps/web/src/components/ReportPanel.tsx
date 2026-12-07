@@ -22,10 +22,12 @@ import { useBranches } from './filters';
 import { FilterPanelCtx, useFilterPanel, type FilterPanelContext } from './filterPanel';
 // [2026-11-03 10:39 AM Nguyễn Văn Thủy] SDTC — bảng lọc chi nhánh / kho thêm thẻ Cây theo sơ đồ tổ chức (tích cha tích hết con, tới kho)
 import { CayDonVi } from './CayDonVi';
-import { tatCaCn, useCayTheoLamViec, useGioiHanCn } from '@/lib/orgUnits';
+import { catTheoPhamVi, duongMo, tatCaCn, useCayTheoLamViec, useGioiHanCn } from '@/lib/orgUnits';
+import { useAuth } from '@/lib/auth';
+import { useWorkBranch } from '@/lib/workBranch';
 import { BoThamSo, BranchBridgeCtx, type BoThamSoProps, type BranchBridge } from './BoThamSo';
 import { LocChuanCtx, useDangKyLoc, type LocChuan, type LocChuanContext } from './locChuan';
-import { ThanhLocChuan } from './ThanhLocChuan';
+import { ONhom, ThanhLocChuan } from './ThanhLocChuan';
 
 /**
  * Bề rộng bảng lọc (nhớ theo máy): mặc định 240px để nhường chỗ cho bảng số liệu; kéo rộng tới 600px,
@@ -112,9 +114,10 @@ function tomTat(panel: HTMLElement | null, bo: { ky?: boolean; cn?: boolean } = 
 
 // [2026-12-07 10:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G2: `ghim` = màn luôn ghim bảng lọc bên trái, không đổi lựa chọn chung của máy (đóng góp)
 // [2026-12-07 01:26 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B7: `cotTrai` = cột trái chỉ chứa nội dung của màn (ô chọn, số tổng); bộ lọc ở thanh ngang (Tìm kiếm · In · Tất cả bộ lọc), ô lọc riêng + bộ tham số trong ngăn kéo; không truyền → như cũ (đóng góp)
-export function ReportSideLayout({ panel, children, boThamSo, ghim: ghimCo, cotTrai, tenCotTrai = 'Chọn xem' }: { panel: ReactNode; children: ReactNode; /** Bộ tham số đã lưu (đầu bảng tham số). */ boThamSo?: BoThamSoProps; /** Màn luôn ghim bảng lọc bên trái (không có nút Bỏ ghim). */ ghim?: boolean;
+export function ReportSideLayout({ panel, children, boThamSo, ghim: ghimCo, cotTrai, tenCotTrai = 'Chọn xem', locTrai }: { panel: ReactNode; children: ReactNode; /** Bộ tham số đã lưu (đầu bảng tham số). */ boThamSo?: BoThamSoProps; /** Màn luôn ghim bảng lọc bên trái (không có nút Bỏ ghim). */ ghim?: boolean;
   /** Cột trái cố định của màn (ô chọn, số tổng…); có thì bộ lọc chỉ ở thanh ngang + ngăn kéo "Tất cả bộ lọc", bỏ qua `ghim`. */ cotTrai?: ReactNode;
-  /** Tên đầu thẻ cột trái (nút thu gọn / mở lại dùng tên này). */ tenCotTrai?: string }) {
+  /** Tên đầu thẻ cột trái (nút thu gọn / mở lại dùng tên này). */ tenCotTrai?: string;
+  /** Ô lọc chính đặt đầu cột trái (có `cotTrai`): có thì bỏ thanh lọc ngang — Tìm kiếm · In · Bộ lọc khác · Nhóm hàng nằm ở cột trái. */ locTrai?: ReactNode }) {
   const cot = useCotTrai();
   const [width, setWidth] = useState(readWidth);
   const [ghimMay, setGhim] = useState(readGhim);
@@ -215,25 +218,28 @@ export function ReportSideLayout({ panel, children, boThamSo, ghim: ghimCo, cotT
   };
 
   // NT-BH-099 B7: nút In ở thanh ngang = nút In của bảng lọc (nút phụ cuối cùng — sau Xuất; màn có thể tự đặt cách in), không có thì in trang.
+  const timNgoai = () => { const b = panelRef.current?.querySelector<HTMLButtonElement>('.rp-actions .btn-primary'); if (b) { b.click(); setTimeout(() => setTt(doc()), 50); } };
+  // [2026-12-07 05:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (8, 9): `locTrai` — bỏ thanh lọc ngang; cột trái: ô lọc, hàng nút Tìm kiếm + In (có biểu tượng), Bộ lọc khác (ngăn kéo: ô lọc riêng + bộ lọc đã lưu), Nhóm hàng nếu màn có (đóng góp)
+  const coLocTrai = coCot && locTrai !== undefined && locTrai !== null;
   const inNgoai = () => { const ds = panelRef.current?.querySelectorAll<HTMLButtonElement>('.rp-actions .btn:not(.btn-primary)'); const b = ds?.[ds.length - 1]; if (b) b.click(); else window.print(); };
   if (!ghim) {
     return (
       <LocChuanCtx.Provider value={locCtx}>
       <div className="rp-layout rp-keo">
         {/* [2026-11-25 Nguyễn Văn Thủy] thanh gọn một dòng: chỉ hiện bộ lọc khác mặc định; đủ bộ lọc ở "Tất cả bộ lọc" (đóng góp) */}
-        <ThanhLocChuan loc={loc}
+        {!coLocTrai && <ThanhLocChuan loc={loc}
           khac={<div className="rp-tt" title="Bộ lọc khác đang áp — sửa ở Tất cả bộ lọc">{ttLoc.map((x) => <span key={x}>{x}</span>)}</div>}
           // [2026-11-26 06:45 PM Nguyễn Văn Thủy] UX — nút Tìm kiếm ra ngay thanh lọc (bấm nút Tìm kiếm của bảng lọc), Tất cả bộ lọc chỉ để lọc nâng cao (đóng góp)
           nutThamSo={<><button type="button" className="btn btn-sm btn-primary rp-tim-ngoai" title="Tìm kiếm theo bộ lọc đang chọn (lấy số liệu mới nhất)"
-            onClick={() => { const b = panelRef.current?.querySelector<HTMLButtonElement>('.rp-actions .btn-primary'); if (b) { b.click(); setTimeout(() => setTt(doc()), 50); } }}><Search size={14} /> Tìm kiếm</button>
+            onClick={timNgoai}><Search size={14} /> Tìm kiếm</button>
             {coCot && <button type="button" className="btn btn-sm" onClick={inNgoai} title="In báo cáo đang xem"><Printer size={14} /> In</button>}
             <button type="button" className="btn btn-sm rp-chon" onClick={() => setMo(true)}
             title={['Mọi bộ lọc của màn xếp dọc (chi nhánh, kỳ, nhà cung cấp, trạng thái…) và bộ lọc đã lưu', ...(tt.length ? ['', 'Đang chọn:', ...tt] : [])].join('\n')}>
-            <SlidersHorizontal size={14} /> Tất cả bộ lọc{ttLoc.length ? <span className="tlc-dem">{ttLoc.length}</span> : null}</button></>} />
+            <SlidersHorizontal size={14} /> Tất cả bộ lọc{ttLoc.length ? <span className="tlc-dem">{ttLoc.length}</span> : null}</button></>} />}
         {mo && <div className="rp-keo-mask" onMouseDown={() => setMo(false)} />}
         <aside className={`rp-panel rp-keo-panel${mo ? ' mo' : ''}`} ref={panelRef} onClickCapture={onPanelClick} aria-hidden={!mo}>
           <div className="rp-keo-head">
-            <b>Tất cả bộ lọc</b>
+            <b>{coLocTrai ? 'Bộ lọc khác' : 'Tất cả bộ lọc'}</b>
             {!coCot && <button type="button" className="btn btn-sm btn-ghost" onClick={doiGhim} title="Ghim bảng tham số bên trái màn (như trước)"><Pin size={14} /> Ghim bên trái</button>}
             <button type="button" className="btn btn-sm btn-ghost" onClick={() => setMo(false)} aria-label="Đóng" title="Đóng (Esc)"><X size={16} /></button>
           </div>
@@ -248,7 +254,23 @@ export function ReportSideLayout({ panel, children, boThamSo, ghim: ghimCo, cotT
                 <span>{tenCotTrai}</span>
                 <button type="button" className="btn btn-xs" style={{ marginLeft: 'auto' }} title={`Thu gọn khung ${tenCotTrai.toLowerCase()}`} onClick={() => cot.luu(false, cot.w)}>«</button>
               </div>
-              <BranchBridgeCtx.Provider value={reg}>{cotTrai}</BranchBridgeCtx.Provider>
+              <BranchBridgeCtx.Provider value={reg}>
+                {coLocTrai && (
+                  <>
+                    {locTrai}
+                    {loc.nhom && <div className="rp-cot-nhom"><ONhom nguon={loc.nhom} /></div>}
+                    <div className="row" style={{ gap: 6, alignItems: 'center' }}>
+                      <button type="button" className="btn btn-sm btn-primary" onClick={timNgoai} title="Tìm kiếm theo bộ lọc đang chọn (lấy số liệu mới nhất)"><Search size={14} /> Tìm kiếm</button>
+                      <button type="button" className="btn btn-xs" onClick={inNgoai} title="In báo cáo đang xem"><Printer size={12} /> In</button>
+                    </div>
+                    <button type="button" className="btn btn-xs btn-ghost" style={{ alignSelf: 'flex-start' }} onClick={() => setMo(true)}
+                      title={['Bộ lọc riêng của báo cáo và bộ lọc đã lưu', ...(ttLoc.length ? ['', 'Đang chọn:', ...ttLoc] : [])].join('\n')}>
+                      <SlidersHorizontal size={12} /> Bộ lọc khác{ttLoc.length ? <span className="tlc-dem">{ttLoc.length}</span> : null}</button>
+                    <hr style={{ border: 0, borderTop: '1px solid var(--line-soft, #e3e8ee)', margin: '2px 0', width: '100%' }} />
+                  </>
+                )}
+                {cotTrai}
+              </BranchBridgeCtx.Provider>
               <div title="Kéo để giãn / co" onMouseDown={cot.keo} style={{ position: 'absolute', top: 0, right: -6, width: 10, height: '100%', cursor: 'col-resize' }} />
             </aside>
             {!cot.mo && (
@@ -405,6 +427,33 @@ export function BranchCheckList({ value, onChange, onRestore }: { value: string;
   );
 }
 
+// [2026-12-07 05:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (12): chi nhánh dạng cây theo sơ đồ tổ chức, cắt theo chi nhánh đang làm việc ∩ phạm vi quyền (đóng góp)
+/**
+ * Chi nhánh dạng cây (cùng giá trị BranchCheckList: mã cách nhau dấu phẩy, rỗng = tất cả, BRANCH_NONE = không chi nhánh nào).
+ * Chỉ hiện chi nhánh trong phạm vi: cây chi nhánh đang làm việc (useCayTheoLamViec) ∩ phạm vi quyền của người dùng (quyền gán theo chi nhánh).
+ * Tích nút cha = cả nhánh con; ô gạch ngang khi chọn một phần; ô tìm giữ nút cha của dòng khớp; chỉ vẽ nhánh đang mở (400+ cửa hàng vẫn nhẹ).
+ * Mở sẵn đường tới chi nhánh đang chọn (khi không chọn tất cả) hoặc chi nhánh đang làm việc. Danh sách ẩn bên dưới giữ việc nhớ chọn theo màn + Bộ tham số.
+ */
+export function CayChiNhanhLoc({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const { tree: cayLamViec, allowed } = useCayTheoLamViec();
+  const phamVi = useAuth().user?.branches ?? null;
+  const tree = useMemo(() => catTheoPhamVi(cayLamViec, phamVi), [cayLamViec, phamVi]);
+  const all = useMemo(() => (tree?.branches ?? []).filter((b) => b.orgCode).map((b) => b.code), [tree]);
+  /** Có cắt (phạm vi quyền hoặc chi nhánh đang làm việc) → "tất cả" = đúng các mã trong cây; không cắt → '' (mọi chi nhánh). */
+  const gioiHan = phamVi || allowed ? all : null;
+  const w = useWorkBranch();
+  const picked = value === BRANCH_NONE ? [] : value ? value.split(',') : all;
+  const moSan = useMemo(() => duongMo(tree, value && value !== BRANCH_NONE ? value.split(',') : w ? [w] : []), [tree, value === '' ? '' : 'x', w]); // eslint-disable-line react-hooks/exhaustive-deps
+  useGioiHanCn(value, onChange, all, gioiHan, BRANCH_NONE);
+  return (
+    <>
+      <CayDonVi key={tree ? 'co' : 'chua'} tree={tree} showBranches checkable height={360} openLevel={1} moSan={moSan} nhanChonTat="Chọn tất cả trong phạm vi" picked={picked}
+        onPick={(b) => onChange(b.length === 0 ? BRANCH_NONE : b.length === all.length ? tatCaCn(gioiHan, all) : all.filter((c) => b.includes(c)).join(','))} />
+      <div style={{ display: 'none' }}><BranchCheckList value={value} onChange={onChange} /></div>
+    </>
+  );
+}
+
 /** print: nút In có chọn mẫu (PrintButton) của màn; không truyền thì In là in nguyên màn hình. */
 export function SideActions({ onSearch, onExport, busy, print }: { onSearch: () => void; onExport?: () => void; busy?: boolean; print?: ReactNode }) {
   const qc = useQueryClient();
@@ -429,7 +478,7 @@ export function SideActions({ onSearch, onExport, busy, print }: { onSearch: () 
  */
 // [2026-12-07 10:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G2: `ghim` (luôn ghim bên trái) và `side` (khối dưới nút Tìm kiếm, vd số liệu tổng) — không truyền thì như cũ (đóng góp)
 // [2026-12-07 03:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8: `tenCotTrai` = tên đầu thẻ cột trái (đóng góp)
-export function FilterLayout({ filters, children, onSearch, print, boThamSo, ghim, side, cotTrai, tenCotTrai }: { filters: ReactNode; children: ReactNode; onSearch?: () => void; print?: ReactNode; boThamSo?: BoThamSoProps; ghim?: boolean; side?: ReactNode; cotTrai?: ReactNode; tenCotTrai?: string }) {
+export function FilterLayout({ filters, children, onSearch, print, boThamSo, ghim, side, cotTrai, tenCotTrai, locTrai }: { filters: ReactNode; children: ReactNode; onSearch?: () => void; print?: ReactNode; boThamSo?: BoThamSoProps; ghim?: boolean; side?: ReactNode; cotTrai?: ReactNode; tenCotTrai?: string; locTrai?: ReactNode }) {
   const appliers = useRef(new Set<() => boolean | void>());
   const box = useRef<HTMLDivElement>(null);
   const qc = useQueryClient();
@@ -448,6 +497,7 @@ export function FilterLayout({ filters, children, onSearch, print, boThamSo, ghi
         ghim={ghim}
         cotTrai={cotTrai}
         {...(tenCotTrai ? { tenCotTrai } : {})}
+        locTrai={locTrai}
         panel={
           <>
             <div className="rp-filters" ref={box}>{filters}</div>

@@ -137,7 +137,7 @@ const shortCols: GridColumn<Finding>[] = [
   { key: 'entitled', header: 'CT cho', type: 'qty', sum: true, width: 70, value: (r) => r.entitled ?? 0 },
   { key: 'given', header: 'Đã tặng', type: 'qty', sum: true, width: 70, value: (r) => r.given ?? 0 },
   { key: 'short', header: 'Thiếu', type: 'qty', sum: true, width: 70, value: (r) => (r.entitled ?? 0) - (r.given ?? 0) },
-  { key: 'reason', header: 'Lý do hạ quà', width: 220, value: (r) => r.reason ?? '', title: 'Lý do thu ngân gõ khi tặng ít hơn mức chương trình (bắt buộc từ NT-BH-087; đơn cũ để trống)' },
+  { key: 'reason', header: 'Lý do hạ quà', width: 220, value: (r) => r.reason ?? '', title: 'Lý do thu ngân gõ khi tặng ít hơn mức chương trình' },
 ];
 const manualCols: GridColumn<ManualRow>[] = [
   ...orderBase<ManualRow>(),
@@ -147,7 +147,7 @@ const manualCols: GridColumn<ManualRow>[] = [
   { key: 'how', header: 'Nhập tay', width: 100, value: (r) => (r.kind === 'percent' ? `${r.value} %` : vnd(r.value)) },
   { key: 'amount', header: 'Tiền giảm', type: 'money', sum: true, width: 110 },
   { key: 'giver', header: 'Người giảm', width: 130, value: (r) => r.giver ?? r.cashier, title: 'Tài khoản máy bán gửi đơn (người có tên trong danh sách được giảm tay)' },
-  { key: 'reason', header: 'Lý do', width: 220, value: (r) => r.reason ?? '', title: 'Lý do gõ tự do khi giảm tay (bắt buộc từ NT-BH-087; đơn cũ để trống)' },
+  { key: 'reason', header: 'Lý do', width: 220, value: (r) => r.reason ?? '', title: 'Lý do gõ tự do khi giảm tay' },
 ];
 /** Bảng Quà tay: cột giá vốn chỉ thêm khi người xem có quyền xem giá vốn (pos:report). */
 const giftCols = (cost: boolean): GridColumn<GiftRow>[] => [
@@ -189,7 +189,7 @@ const lineCols: GridColumn<OrderLine>[] = [
   { key: 'promoDiscount', header: 'Giảm theo CT', type: 'money', sum: true, width: 100 },
   { key: 'manualDiscount', header: 'CK tay', type: 'money', sum: true, width: 90 },
   { key: 'amount', header: 'Thành tiền', type: 'money', sum: true, width: 110 },
-  { key: 'reason', header: 'Lý do', width: 200, value: (l) => l.reason ?? '', title: 'Lý do giảm tay / quà tay của dòng (NT-BH-087)' },
+  { key: 'reason', header: 'Lý do', width: 200, value: (l) => l.reason ?? '', title: 'Lý do giảm tay / quà tay của dòng' },
 ];
 
 function ChiTietDon({ orderId }: { orderId: string }) {

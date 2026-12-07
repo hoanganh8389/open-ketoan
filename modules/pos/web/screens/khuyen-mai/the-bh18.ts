@@ -35,10 +35,10 @@ export const THE_BH18: readonly TheInfo[] = [
 ];
 
 export const BAO_CAO_BH18: readonly BaoCaoInfo[] = [
-  { key: 'theo-ct', label: 'Theo chương trình × cửa hàng', title: 'Khuyến mại đã dùng theo chương trình × cửa hàng × kỳ: số đơn, tiền giảm, số quà, lượt / hạn mức; bấm xem đơn (trước là thẻ Báo cáo khuyến mại)', quyen: QUYEN_KM, path: BH18 },
-  { key: 'han-muc', label: 'Theo hạn mức', title: 'Hạn mức số lượng / ngân sách của chương trình (đã tặng, đã giảm, % ngân sách) và hạn mức cửa hàng của chương trình có hạn mức cũ: đã dùng, còn lại, tốc độ (trước là thẻ Báo cáo hạn mức)', quyen: QUYEN_KM, path: BH18 },
-  { key: 'chi-phi-km', label: 'Chi phí khuyến mại', title: 'Chi phí từng chương trình / đợt voucher / đổi điểm: tiền giảm, quà theo giá vốn, % chi phí / doanh thu (trước là màn BH24)', quyen: QUYEN_BAO_CAO, path: '/app/pos/chi-phi-km' },
-  { key: 'quyet-toan-qua', label: 'Quyết toán quà', title: 'Quà khách đã nhận theo từng lần nhận, trừ quà trả lại; tổng hợp theo khách / chương trình / mã quà / cửa hàng (trước là màn BH25)', quyen: QUYEN_BAO_CAO, path: '/app/pos/quyet-toan-qua' },
+  { key: 'theo-ct', label: 'Theo chương trình × cửa hàng', title: 'Khuyến mại đã dùng theo chương trình × cửa hàng × kỳ: số đơn, tiền giảm, số quà, lượt / hạn mức; bấm xem đơn', quyen: QUYEN_KM, path: BH18 },
+  { key: 'han-muc', label: 'Theo hạn mức', title: 'Hạn mức số lượng / ngân sách của chương trình (đã tặng, đã giảm, % ngân sách) và hạn mức theo cửa hàng của chương trình có hạn mức cửa hàng: đã dùng, còn lại, tốc độ', quyen: QUYEN_KM, path: BH18 },
+  { key: 'chi-phi-km', label: 'Chi phí khuyến mại', title: 'Chi phí từng chương trình / đợt voucher / đổi điểm: tiền giảm, quà theo giá vốn, % chi phí / doanh thu', quyen: QUYEN_BAO_CAO, path: '/app/pos/chi-phi-km' },
+  { key: 'quyet-toan-qua', label: 'Quyết toán quà', title: 'Quà khách đã nhận theo từng lần nhận, trừ quà trả lại; tổng hợp theo khách / chương trình / mã quà / cửa hàng', quyen: QUYEN_BAO_CAO, path: '/app/pos/quyet-toan-qua' },
 ];
 
 /** Thẻ người dùng được xem: có ít nhất một quyền của thẻ. */

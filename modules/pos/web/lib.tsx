@@ -1,6 +1,6 @@
 /** Dùng chung cho các màn quản trị bán lẻ (NT-BH-008): bảng tham số kỳ / chi nhánh, gọi API module, nhãn trạng thái. */
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import { BranchCheckList, FilterLayout, PeriodField, useApi, useQuery } from '@bizcity/ui-kit';
+import { BranchCheckList, BranchTreeCheck, FilterLayout, PeriodField, useApi, useQuery } from '@bizcity/ui-kit';
 import { nhanMucChon, type MucChon } from './screens/khuyen-mai/muc-chon';
 
 export const M = '/api/v1/m/pos';
@@ -37,14 +37,9 @@ export function RangeLayout({ r, id, children, more, ghim, side, tenCot }: { r: 
   );
   return (
     <FilterLayout
-      cotTrai={ghim ? (
-        <>
-          {kyCn}
-          <button type="button" className="btn btn-sm btn-primary" onClick={r.apply} title="Áp kỳ / chi nhánh đang chọn (như nút Tìm kiếm trên thanh lọc)">Tìm kiếm</button>
-          <hr style={{ border: 0, borderTop: '1px solid var(--line-soft, #e3e8ee)', margin: '2px 0', width: '100%' }} />
-          {dau}{side}
-        </>
-      ) : undefined}
+      // NT-BH-099 B8 (8, 9): Kỳ + Chi nhánh là ô lọc đầu cột trái (khung chung đặt Tìm kiếm · In · Bộ lọc khác ngay dưới, bỏ thanh lọc ngang)
+      cotTrai={ghim ? <>{dau}{side}</> : undefined}
+      locTrai={ghim ? kyCn : undefined}
       {...(ghim ? { tenCotTrai: tenCot ?? 'Chọn xem' } : {})}
       onSearch={r.apply}
       boThamSo={{ value: r.draft, onApply: ((v: Range) => r.setDraft({ ...r.draft, ...v })) as never, id }}
@@ -72,7 +67,8 @@ function ChiNhanhGon({ value, onChange }: { value: string; onChange: (v: string)
         style={{ display: 'flex', justifyContent: 'space-between', width: '100%' }}>
         <span>Chi nhánh: <b>{tomTat}</b></span><span>{mo ? '▴' : '▾'}</span>
       </button>
-      <div style={mo ? undefined : { display: 'none' }}><BranchCheckList value={value} onChange={onChange} /></div>
+      {/* NT-BH-099 B8 (12): cây theo sơ đồ tổ chức, chỉ chi nhánh trong phạm vi người dùng */}
+      <div style={mo ? undefined : { display: 'none' }}><BranchTreeCheck value={value} onChange={onChange} /></div>
     </div>
   );
 }

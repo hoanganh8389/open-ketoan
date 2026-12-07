@@ -320,7 +320,7 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
               </div>
               <div style={{ display: 'grid', gap: 4, alignContent: 'start' }}>
                 <b style={{ fontSize: 13 }}>Chỉ áp dụng cho các nhóm khách hàng</b>
-                <Check label="Khách mua lẻ" checked={false} disabled onChange={() => {}} title="Plugin cũ cũng chưa dùng ô này" />
+                <Check label="Khách mua lẻ" checked={false} disabled onChange={() => {}} title="Chưa dùng" />
               </div>
               <div style={{ display: 'grid', gap: 4, alignContent: 'start' }}>
                 <b style={{ fontSize: 13 }}>Chỉ áp dụng cho</b>
@@ -341,7 +341,7 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
           </Panel>
 
           <details>
-            <summary className="muted" style={{ cursor: 'pointer' }}>Thêm của kế toán (không có ở plugin cũ): ưu tiên, trần NĐ81, tối đa mỗi khách</summary>
+            <summary className="muted" style={{ cursor: 'pointer' }}>Thêm: ưu tiên, trần NĐ81, tối đa mỗi khách</summary>
             <div className="row" style={{ gap: 14, flexWrap: 'wrap', alignItems: 'center', marginTop: 8 }}>
               <span>Ưu tiên</span><input className="input" type="number" style={{ width: 90 }} value={f.priority} onChange={(e) => set({ priority: Math.round(Number(e.target.value) || 0) })} title="Số lớn tính trước" />
               <span>Trần khuyến mại (NĐ81)</span>{inp(f.legalCapPct, (v) => set({ legalCapPct: v }), { w: 70, ph: '50' })}<span>% tiền dòng</span>

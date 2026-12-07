@@ -142,7 +142,7 @@ function OKy({ nguon }: { nguon?: LocChuan['ky'] }) {
   );
 }
 
-function ONhom({ nguon }: { nguon?: LocChuan['nhom'] }) {
+export function ONhom({ nguon }: { nguon?: LocChuan['nhom'] }) {
   const q = useNhomHang();
   const ix = useMemo(() => indexNhom(q.data), [q.data]);
   const codes = nguon?.value ? nguon.value.split(',').filter(Boolean) : [];

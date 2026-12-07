@@ -652,6 +652,9 @@ table.dgrid-table tbody tr.row-changed td { background: #fff8e1; }
 /* [2026-12-07 03:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8: khung cột trái của báo cáo (cotTrai) theo .acc17 — màn hẹp bỏ khung cố định, in chỉ in bảng (đóng góp) */
 @media (max-width: 900px) { .acc17.rp-cot { grid-template-columns: 1fr !important; } .acc17.rp-cot .rp-cot-trai { position: static !important; max-height: none !important; } }
 @media print { .acc17.rp-cot { display: block; } .rp-cot-trai, .rp-cot-mo { display: none !important; } }
+/* [2026-12-07 05:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (10): thẻ bảng bên phải có lề trong như khung cột trái (.acc17-tree 8px) — chữ, bảng không dính mép thẻ (đóng góp) */
+.acc17.rp-cot > .acc17-main { padding: 8px 10px; }
+.rp-cot-nhom .tlc-o, .rp-cot-nhom > * { max-width: 100%; }
 
 /* ---------------- Khung làm việc vừa màn hình ----------------
    Thanh trên, dải thẻ, menu trái đứng yên; chỉ phần thân thẻ cuộn. Bảng lưới tự tính chiều cao theo chỗ còn lại

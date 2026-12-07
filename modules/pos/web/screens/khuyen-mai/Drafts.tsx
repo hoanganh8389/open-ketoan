@@ -281,7 +281,7 @@ export function PromoReportTab({ today }: { today: string }) {
             exportName={`khuyen-mai-${pick.key}-${pick.branchCode}`} exportTitle={`Đơn áp ${pick.key} ở ${pick.branchCode} ${ky(f.from, f.to)}`} />
         ))}
       </div>
-      <GoiY text="Số đơn / tiền giảm / số quà tính các đơn còn tính lượt (không gồm đơn đã trả cả đơn, đã huỷ, phiếu đã bỏ duyệt). Lượt đang dùng / hạn mức / còn: mọi kỳ. Dữ liệu từ ngày cài bản NT-BH-025." />
+      <GoiY text="Số đơn / tiền giảm / số quà tính các đơn còn tính lượt (không gồm đơn đã trả cả đơn, đã huỷ, phiếu đã bỏ duyệt). Lượt đang dùng / hạn mức / còn: mọi kỳ." />
     </RangeLayout>
   );
 }

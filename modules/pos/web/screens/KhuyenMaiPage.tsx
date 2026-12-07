@@ -14,7 +14,7 @@
 // [2026-11-15 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-018: gộp BH12 vào BH18 thành một màn Chương trình khuyến mại (đóng góp)
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-025: Thêm / Sửa lưu nháp → duyệt → phát hành; thẻ Nháp / chờ duyệt, Báo cáo khuyến mại; ngừng ghi nhật ký (đóng góp)
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BranchPicker, DataGrid, ErrorBox, Field, Loading, Modal, PageHeader, errorText, useApi, useCan, useFormParam, useMutation, useQuery, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
+import { BranchPicker, CatalogToolbar, DataGrid, ErrorBox, Field, Loading, Modal, PageHeader, errorText, useApi, useCan, useFormParam, useMutation, useQuery, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
 import { Badge, ChonMuc, GoiY, M, RangeLayout, ngay, useRange, vnd } from '../lib';
 // [2026-12-07 11:18 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G5: thẻ Khuyến mại / Nháp khung hai cột — lọc chi nhánh + kỳ hiệu lực chạm kỳ (mặc định trống), số tổng theo trạng thái bấm để lọc (đóng góp)
 import { demTrangThai, locChuongTrinh, locKyChiNhanh } from './khuyen-mai/loc-chuong-trinh';
@@ -263,10 +263,10 @@ export function KhuyenMaiPage() {
   const laDs = !laNhap && st !== 'han-muc-cu';
   const rowsShown = locChuongTrinh(rows, { ...a, status: laDs ? st as Status | '' : '' });
   /** Nút thao tác một chương trình (danh sách và chi tiết dùng chung). */
-  const nutChuongTrinh = (r: Row | null) => (
+  const nutChuongTrinh = (r: Row | null, nhanBan = true) => (
     <>
       {writable && <button type="button" className="btn btn-sm" disabled={!r || edit.isPending} title={r ? 'Mở form sửa — lưu thành bản nháp, duyệt rồi mới áp' : 'Chọn một khuyến mại ở bảng'} onClick={() => r && edit.mutate(r)}>Sửa</button>}
-      {writable && <button type="button" className="btn btn-sm" disabled={!r || copy.isPending} title={r ? 'Thêm khuyến mại mới chép nội dung khuyến mại đang chọn (mã để trống)' : 'Chọn một khuyến mại ở bảng'} onClick={() => r && copy.mutate(r)}>Nhân bản</button>}
+      {writable && nhanBan && <button type="button" className="btn btn-sm" disabled={!r || copy.isPending} title={r ? 'Thêm khuyến mại mới chép nội dung khuyến mại đang chọn (mã để trống)' : 'Chọn một khuyến mại ở bảng'} onClick={() => r && copy.mutate(r)}>Nhân bản</button>}
       <button type="button" className="btn btn-sm" disabled={!r} title={r ? 'Tối đa SL quà / SL hàng được giảm (tổng + từng cửa hàng), ngân sách — áp ngay, không duyệt lại, có nhật ký' : 'Chọn một khuyến mại ở bảng'}
         onClick={() => r && setLimitOf(r.key)}>Hạn mức SL / ngân sách</button>
       {writable && <button type="button" className="btn btn-sm" disabled={!r || r.status === 'stopped' || r.status === 'ended'} title={!r ? 'Chọn một khuyến mại ở bảng' : r.status === 'stopped' || r.status === 'ended' ? 'Khuyến mại đã ngừng / đã hết' : ''} onClick={() => r && setStopOf(r)}>Ngừng</button>}
@@ -275,14 +275,15 @@ export function KhuyenMaiPage() {
     </>
   );
   const toolbar = (
-    <div className="catalog-toolbar canh-phai" style={{ border: '1px solid var(--line-soft, #e3e8ee)', borderRadius: 6 }}>
-      {writable && <button type="button" className="btn btn-sm btn-primary" title="Thêm chương trình khuyến mại (loại chọn trong form, như plugin cũ); hạn mức số lượng / ngân sách / lượt khai ngay trong form" onClick={() => void addNew()}>+ Thêm</button>}
+    // [2026-12-07 05:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (11): thanh nút danh mục của Core (cùng cỡ nút DM08 / DM10): Thêm · Nhân bản · Làm mới · In + nút riêng (đóng góp)
+    <CatalogToolbar phai canWrite={writable} hasSelection={laDs && Boolean(pick)} onAdd={() => void addNew()}
+      {...(laDs ? { onCopy: () => { if (pick) copy.mutate(pick); } } : {})} onRefresh={refresh} extra={<>
       {laDs && <button type="button" className="btn btn-sm" disabled={!pick} title={pick ? 'Xem đủ khai báo (hoặc bấm đúp dòng)' : 'Chọn một khuyến mại ở bảng'} onClick={() => pick && setXem(pick.key)}>Xem</button>}
-      {laDs && nutChuongTrinh(pick)}
-      {st === 'han-muc-cu' && <GoiY nhan="Loại cũ" text="Chương trình có hạn mức cửa hàng (loại cũ): bấm một dòng để xem / sửa hạn mức / ngừng. Không tạo mới loại này — hạn mức nay khai ngay trong chương trình." />}
+      {laDs && nutChuongTrinh(pick, false)}
+      {st === 'han-muc-cu' && <GoiY nhan="Lưu ý" text="Bấm một dòng để xem / sửa hạn mức / ngừng. Chương trình mới khai hạn mức ngay trong form chương trình." />}
       {msg && <span className="muted">{msg}</span>}
       {!writable && <span className="muted" title="Thêm / sửa cần quyền ghi cấu hình (khuyến mại)">Chỉ xem</span>}
-    </div>
+    </>} />
   );
   // [2026-12-07 01:28 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B7: trạng thái chọn ở một ô xổ xuống cột trái (thay các ô thẻ số), số trong ngoặc theo kỳ / chi nhánh đang lọc (đóng góp)
   const sideCtkm = (
