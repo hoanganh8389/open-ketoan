@@ -11,8 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { computeLock } from '@bizcity/server';
 import { afterAll, describe, expect, it } from 'vitest';
-import { checkKetoanLock, KetoanLockError, resolveKetoanProfile } from '../src/uar-lock-check.js';
-import { createKetoanServer } from '../src/main-uar.js';
+import { checkKetoanLock, createKetoanServer, KetoanLockError, resolveKetoanProfile } from '../src/main-uar.js';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const TMP = mkdtempSync(path.join(os.tmpdir(), 'uar-lock-check-'));
@@ -75,12 +74,6 @@ describe('S045-20 · kiểm lock phía app', () => {
   });
 
   it('createKetoanServer ở production với lock thiếu ⇒ dừng bằng UAR_LOCK_MISSING trước khi lắp server', async () => {
-    const old = process.env.BIZCITY_LOCK_FILE;
-    process.env.BIZCITY_LOCK_FILE = path.join(TMP, 'khong-co-trong-anh.json');
-    try {
-      expect(await code(createKetoanServer({ profile: 'production', logger: false }))).toMatch(/^UAR_LOCK_MISSING/);
-    } finally {
-      if (old === undefined) delete process.env.BIZCITY_LOCK_FILE; else process.env.BIZCITY_LOCK_FILE = old;
-    }
+    expect(await code(createKetoanServer({ profile: 'production', logger: false, lockFile: path.join(TMP, 'khong-co-trong-anh.json') }))).toMatch(/^UAR_LOCK_MISSING/);
   });
 });
