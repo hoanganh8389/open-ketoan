@@ -389,6 +389,18 @@ export function editEffectiveFrom(lastEffectiveFrom: string | null | undefined, 
   return lastEffectiveFrom && lastEffectiveFrom > today ? lastEffectiveFrom : today;
 }
 
+// [2026-12-07 10:09 AM Võ Hoàng] NGHIEM-THU — NT-BH-096 (M2): ngày `at` để đọc nội dung bản mới nhất theo mã (GET /api/v1/policies?key=) (đóng góp)
+/**
+ * Ngày hỏi nội dung bản mới nhất của một chương trình: bản chờ áp từ sau hôm nay → ngày áp của bản đó; bản đã đóng trước hôm nay (áp đến < hôm
+ * nay) → ngày áp đến của bản đó; còn lại hôm nay. API có `key` không lọc theo thời gian Từ / Đến trong nội dung, nên chương trình đã ngừng /
+ * hết hạn vẫn đọc được.
+ */
+export function paramsAt(last: { effectiveFrom: string | null; effectiveTo: string | null }, today: string): string {
+  if (last.effectiveFrom && last.effectiveFrom > today) return last.effectiveFrom;
+  if (last.effectiveTo && last.effectiveTo < today) return last.effectiveTo;
+  return today;
+}
+
 type RegVersion = { version: number; effectiveFrom: string | null; effectiveTo: string | null; status?: string; reason: string | null };
 
 /** Bản đang chạy tại `today`: bản đã phát hành mới nhất có áp từ ≤ today ≤ áp đến. Không có → null. */
