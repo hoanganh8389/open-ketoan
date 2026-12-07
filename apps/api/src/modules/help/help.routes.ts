@@ -66,7 +66,7 @@ const pkgCard = z.object({
   places: z.array(z.object({ key: keySchema, label: z.string().trim().max(300).default('') })).max(500).default([]),
 });
 const pkgSchema = z.object({
-  kind: z.literal(PKG_KIND, { errorMap: () => ({ message: 'Không phải tệp thẻ hướng dẫn (kind phải là bizcity.help-cards)' }) }),
+  kind: z.literal(PKG_KIND, { error: 'Không phải tệp thẻ hướng dẫn (kind phải là bizcity.help-cards)' }),
   version: z.number().int().min(1).max(1),
   exportedAt: z.string().optional(),
   cards: z.array(pkgCard).max(3000),

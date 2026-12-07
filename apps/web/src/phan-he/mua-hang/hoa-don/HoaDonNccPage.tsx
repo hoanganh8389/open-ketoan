@@ -33,6 +33,7 @@ import { ChiTietHoaDon } from './ChiTietHoaDon';
 import { BO_LOC_TRONG, ChonKy, NutBoLoc, hopBoLoc, kyDaNho, thangCua, type BoLoc, type Ky } from './BoLocHoaDon';
 import { MenuLapChungTu, type ViecHoaDon } from './MenuLapChungTu';
 import { LapTheoMucDich } from './LapTheoMucDich';
+import { NhanHoaDon } from './NhanHoaDon';
 import { HangChuaGhep } from './HangChuaGhep';
 import { LapChungTuHoaDon, TuyChonLapChungTuHop, XemChungTuGan, type KieuLap } from './LapChungTuHoaDon';
 
@@ -82,6 +83,7 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
   const [chiTiet, setChiTiet] = useState<string | null>(null);
   const [chon, setChon] = useState<string | null>(null);
   const [lap, setLap] = useState<{ id: string; kieu: KieuLap } | null>(null);
+  const [nhan, setNhan] = useState<{ id?: string; no: string; series?: string; date: string; partnerCode: string; total: number } | null>(null);
   const [xemCt, setXemCt] = useState<string | null>(null);
   const [tuyChon, setTuyChon] = useState(false);
   const [lichSu, setLichSu] = useState(false);
@@ -132,6 +134,7 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
     if (v === 'xem') { if (r.receipts[0]) navigate(`/mua-hang/chung-tu?mo=${encodeURIComponent(r.receipts[0].id)}`); else if (r.chungTu[0]) setXemCt(r.chungTu[0].id); else setChiTiet(r.id!); return; }
     if (v === 'xem-chung-tu') { if (r.chungTu[0]) setXemCt(r.chungTu[0].id); return; }
     if (v === 'lien-quan') { setLienQuan(r.id!); return; }
+    if (v === 'nhan-hoa-don') { setChiTiet(null); setNhan(r); return; }
     if (v === 'sua') { setChiTiet(null); setOpen({ id: r.id }); }
   };
 
@@ -144,7 +147,7 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
     { key: 'no', header: 'Số HĐ', type: 'code', width: 100, value: (r) => invoiceNoShown(r.no), render: (r) => <button type="button" className="hd-so-link" title="Xem chi tiết hoá đơn" onClick={() => setChiTiet(r.id!)}>{invoiceNoShown(r.no)}</button> },
     ...(embedded ? [] : [
       { key: 'partnerName', header: 'Nhà cung cấp', width: 280, value: (r: InvoiceRow) => r.sellerName || r.partnerCode },
-      { key: 'partner', header: 'Mã NCC', type: 'code', width: 120, hidden: true, value: (r: InvoiceRow) => r.partnerCode, render: (r: InvoiceRow) => <span className="row" style={{ gap: 4, alignItems: 'center' }}>{r.partnerCode}<NccInfo code={r.partnerCode} showName={false} /></span> },
+      { key: 'partner', header: 'Mã nhà cung cấp', type: 'code', width: 120, hidden: true, value: (r: InvoiceRow) => r.partnerCode, render: (r: InvoiceRow) => <span className="row" style={{ gap: 4, alignItems: 'center' }}>{r.partnerCode}<NccInfo code={r.partnerCode} showName={false} /></span> },
     ] as Column<InvoiceRow>[]),
     { key: 'sellerTaxCode', header: 'Mã số thuế', type: 'code', width: 125 },
     { key: 'totalBeforeTax', header: 'Tiền hàng', type: 'money', width: 120, sum: true },
@@ -162,7 +165,7 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
         {r.chungTu.map((x) => <button key={x.id} type="button" className="hd-so-link" title={`${LOAI_CHUNG_TU[x.docType] ?? x.docType} · ${dmy(x.docDate)}`} onClick={() => setXemCt(x.id)}>{x.docNo}</button>)}
         {r.hachToan && !r.receipts.length && !r.chungTu.length && <span className="muted" title={`Đánh dấu bởi ${r.hachToan.by}`}>Đã đánh dấu</span>}
       </span> },
-    { key: 'chucNang', header: 'Chức năng', width: 235, ghim: 'phai', noFilter: true, value: (r) => (khongDung(r) ? 'Không hạch toán' : r.daLap ? `Đã lập ${[...r.receipts.map((x) => x.docNo), ...r.chungTu.map((x) => x.docNo)].filter(Boolean).join(', ') || '(đánh dấu)'}` : 'Chưa lập'), render: (r) => <MenuLapChungTu row={r} onViec={viec} /> },
+    { key: 'chucNang', header: 'Chức năng', width: 165, ghim: 'phai', noFilter: true, value: (r) => (khongDung(r) ? 'Không hạch toán' : r.daLap ? `Đã lập ${[...r.receipts.map((x) => x.docNo), ...r.chungTu.map((x) => x.docNo)].filter(Boolean).join(', ') || '(đánh dấu)'}` : 'Chưa lập'), render: (r) => <MenuLapChungTu row={r} onViec={viec} /> },
     // Cột phụ: bật ở nút Cột.
     { key: 'buyerTaxCode', header: 'MST người mua', type: 'code', width: 130, hidden: true },
     { key: 'gdtStatus', header: 'Trên cổng thuế', width: 105, hidden: true, value: (r) => gdtStatusOf(r)?.label ?? '' },
@@ -183,8 +186,8 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
   ];
   const chonId = chon && rows.some((r) => r.id === chon) ? chon : null;
   // [2026-12-03 08:30 PM Nguyễn Văn Thủy] MH22 — trang cuộn tự do (Chi tiết hiện đủ dòng, không cuộn trong ô nhỏ); bảng hoá đơn cao cố định
-  // (mặc định ~38% màn hình, kéo thanh giữa để đổi, nhớ ở trình duyệt) — không tự tính lại chiều cao nên không giật (đóng góp)
-  const [caoBang, setCaoBang] = useState<number>(() => { try { const n = Number(localStorage.getItem(KHOA_CAO_BANG)); if (n >= 120) return n; } catch { /* nuot-loi: không đọc được bộ nhớ trình duyệt → mặc định */ } return Math.max(200, Math.round(window.innerHeight * 0.38)); });
+  // (mặc định ~28% màn hình, kéo thanh giữa để đổi, nhớ ở trình duyệt) — không tự tính lại chiều cao nên không giật (đóng góp)
+  const [caoBang, setCaoBang] = useState<number>(() => { try { const n = Number(localStorage.getItem(KHOA_CAO_BANG)); if (n >= 120) return n; } catch { /* nuot-loi: không đọc được bộ nhớ trình duyệt → mặc định */ } return caoMacDinh(); });
   const keoVach = (e: ReactMouseEvent<HTMLDivElement>) => {
     e.preventDefault();
     const y0 = e.clientY, c0 = caoBang; let f = 0; let moi = c0;
@@ -238,12 +241,14 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
             emptyText={loc === 'chua_lap' && all.length ? 'Mọi hoá đơn trong kỳ đã lập chứng từ.' : 'Chưa có hoá đơn trong kỳ — bấm Lấy hoá đơn'} />
         )}
         <div className="hd-vach-doc" role="separator" aria-orientation="horizontal" title="Kéo lên / xuống để đổi chiều cao bảng hoá đơn · bấm đúp: trả mặc định"
-          onMouseDown={keoVach} onDoubleClick={() => { const n = Math.max(200, Math.round(window.innerHeight * 0.38)); setCaoBang(n); try { localStorage.removeItem(KHOA_CAO_BANG); } catch { /* nuot-loi: như trên */ } }}><span /></div>
+          onMouseDown={keoVach} onDoubleClick={() => { const n = caoMacDinh(); setCaoBang(n); try { localStorage.removeItem(KHOA_CAO_BANG); } catch { /* nuot-loi: như trên */ } }}><span /></div>
         <ChiTietDong id={chonId} />
       </div>
       {chiTiet && <ChiTietHoaDon rows={rows} all={all} id={chiTiet} onMove={setChiTiet} onClose={() => setChiTiet(null)} onViec={viec} onSua={(id) => { setChiTiet(null); setOpen({ id }); }} />}
       {chuaGhep && <HangChuaGhep onClose={() => setChuaGhep(false)} />}
-      {lapMd && <LapTheoMucDich id={lapMd} onClose={() => setLapMd(null)} onSaved={() => void q.refetch()} onSua={(id) => { setLapMd(null); setOpen({ id }); }} />}
+      {lapMd && <LapTheoMucDich id={lapMd} onClose={() => setLapMd(null)} onSaved={() => void q.refetch()} onSua={(id) => { setLapMd(null); setOpen({ id }); }}
+        onNhan={(r) => { setLapMd(null); setNhan(r); }} />}
+      {nhan && <NhanHoaDon inv={{ id: nhan.id!, no: nhan.no, series: nhan.series, date: nhan.date, partnerCode: nhan.partnerCode, total: nhan.total }} onClose={() => setNhan(null)} onSaved={() => void q.refetch()} />}
       {lap && <LapChungTuHoaDon id={lap.id} kieu={lap.kieu} onClose={() => setLap(null)} onSaved={() => void q.refetch()} />}
       {xemCt && <XemChungTuGan id={xemCt} onClose={() => { setXemCt(null); void q.refetch(); }} />}
       {tuyChon && <TuyChonLapChungTuHop onClose={() => setTuyChon(false)} nutDongY="Lưu" />}
@@ -262,7 +267,9 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
 }
 
 /** Khung chi tiết dưới lưới: dòng hàng của hoá đơn đang chọn (bấm một dòng). */
-const KHOA_CAO_BANG = 'ketoan.mh22.cao-bang';
+// [2026-12-05 02:00 AM Nguyễn Văn Thủy] MH22 — lúc mở bảng cao vừa (~28% màn hình, tối thiểu 220px ≈ 7 dòng) để thấy luôn Chi tiết, không phải cuộn; đổi khoá để bỏ độ cao đã kéo to trước đây (đóng góp)
+const KHOA_CAO_BANG = 'ketoan.mh22.cao-bang-2';
+const caoMacDinh = () => Math.max(220, Math.round(window.innerHeight * 0.28));
 function ChiTietDong({ id }: { id: string | null }) {
   const q = useQuery({ queryKey: ['mua-hang', 'invoice', id], enabled: Boolean(id), queryFn: () => invoiceApi.get(id!) });
   const ls = q.data?.invoice.lines ?? [];
@@ -306,7 +313,7 @@ function BangNhanDien({ partnerCode, onClose }: { partnerCode: string; onClose: 
       {err && <div className="alert alert-bad">{err}</div>}
       {q.isLoading ? <Loading /> : (
         <table className="mh-mini">
-          <thead><tr>{!partnerCode && <th>NCC</th>}<th>Mã NCC</th><th>Tên NCC ghi</th><th>ĐVT NCC</th><th>→ Mã bên mình</th><th>Tên hàng</th><th>ĐVT</th><th className="num">Số lần gặp</th><th>Nguồn</th><th>Người dạy</th><th>Lần gặp gần nhất</th><th /></tr></thead>
+          <thead><tr>{!partnerCode && <th>NCC</th>}<th>Mã nhà cung cấp</th><th>Tên NCC ghi</th><th>ĐVT NCC</th><th>→ Mã bên mình</th><th>Tên hàng</th><th>ĐVT</th><th className="num">Số lần gặp</th><th>Nguồn</th><th>Người dạy</th><th>Lần gặp gần nhất</th><th /></tr></thead>
           <tbody>
             {(q.data ?? []).map((a) => (
               <tr key={a.id}>

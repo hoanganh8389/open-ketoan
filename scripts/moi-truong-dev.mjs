@@ -13,7 +13,7 @@
  * So với origin/main: chạy selfcheck trên một worktree tạm của origin/main (đệm theo SHA ở .git/bizcity/), so tập dấu vân tay `fp` của các phát hiện
  * thuộc kiểm đỏ. Đỏ có sẵn trên main không chặn — chỉ phần nhánh này làm thêm. `git push --no-verify` vẫn bỏ qua được: người duyệt đòi khối bằng chứng (R-REV-17).
  */
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { randomBytes } from 'node:crypto';
 import path from 'node:path';
@@ -154,8 +154,19 @@ function checks({ quick }) {
 }
 
 /* ── selfcheck so với main ── */
+// [2026-12-07 12:50 AM Nguyễn Văn Thủy] FLOW — SO-CHUAN: dựng lại dist của @ketoan/contracts (packages/accounting-contracts) từ nguồn của chính bản sắp kiểm.
+//   SC-ERR-1 / SC-ERR-2 / SC-FIND-1 đọc danh mục qua dist (lib/core-data.mjs); dist không nằm trong git nên đổi nhánh / worktree tạm thì dist là của nhánh khác
+//   hoặc không có ⇒ đỏ giả (dist cũ) hay xanh giả (không có dist). Dựng bằng tsc của repo chính (đã cài); lỗi kiểu vẫn ra tệp (tsc mặc định không noEmitOnError) (đóng góp)
+function dungHopDong(cwd) {
+  const tsc = path.join(ROOT, 'node_modules', 'typescript', 'bin', 'tsc');
+  const proj = path.join(cwd, 'packages', 'accounting-contracts', 'tsconfig.json');
+  if (!existsSync(tsc) || !existsSync(proj)) return;
+  const r = run(process.execPath, [tsc, '-p', proj], { cwd, timeout: 300_000 });
+  if (!r.ok && !existsSync(path.join(cwd, 'packages', 'accounting-contracts', 'dist', 'index.js'))) console.log(`   ! không dựng được packages/accounting-contracts/dist ở ${cwd} — kiểm dữ liệu lõi có thể sai:\n${r.out.split('\n').slice(0, 5).join('\n')}`);
+}
 function selfcheckJson(cwd, outDir) {
   rmSync(outDir, { recursive: true, force: true });
+  dungHopDong(cwd); // SO-CHUAN
   // [2026-12-02 11:30 PM Nguyễn Văn Thủy] FLOW — HOOK-NEN: worktree tạm đọc gói lõi đã cài ở repo chính (xem tests/conformance/lib/core-data.mjs) (đóng góp)
   process.env.BIZCITY_CORE_NODE_MODULES = path.join(ROOT, 'node_modules');
   run(process.execPath, ['tests/conformance/selfcheck.mjs', '--out', outDir], { cwd, timeout: 300_000 });
@@ -167,18 +178,28 @@ function mainSelfcheck(base = 'main') {
   const sha = run('git', ['rev-parse', `origin/${base}`]).out;
   const cacheDir = path.join(run('git', ['rev-parse', '--git-common-dir']).out || '.git', 'bizcity');
   // HOOK-NEN: đổi tên đệm (v2) — kết quả đệm cũ tính sai kiểm dữ liệu lõi trên worktree thiếu node_modules
-  const cache = path.resolve(ROOT, cacheDir, `selfcheck-main-v2-${sha.slice(0, 12)}.json`);
+  // SO-CHUAN: v3 — v2 tính trên dist của nhánh khác / không có dist (đóng góp)
+  const cache = path.resolve(ROOT, cacheDir, `selfcheck-main-v3-${sha.slice(0, 12)}.json`);
   if (existsSync(cache)) return { sha, sc: JSON.parse(readFileSync(cache, 'utf8')) };
-  const wt = path.join(tmpdir(), `bizcity-main-${sha.slice(0, 12)}-${process.pid}`);
+  // SO-CHUAN: worktree tạm nằm TRONG repo (.bizcity-tmp/, bỏ qua ở .gitignore) để Node / tsc tìm thấy gói đã cài ở node_modules của repo chính
+  //   khi dựng và nạp dist — để ở thư mục tạm của máy thì không tìm được thư viện nào (đóng góp)
+  const wt = path.join(ROOT, '.bizcity-tmp', `${base}-${sha.slice(0, 12)}-${process.pid}`);
+  mkdirSync(path.dirname(wt), { recursive: true });
   run('git', ['worktree', 'add', '--detach', '-q', wt, sha]);
   try {
     // HOOK-NEN: bộ đọc dữ liệu lõi của nhánh hiện tại (biết đọc gói đã cài ở repo chính); nhánh gốc cũ chưa có bản này
-    const loader = path.join(ROOT, 'tests', 'conformance', 'lib', 'core-data.mjs');
-    if (existsSync(loader)) copyFileSync(loader, path.join(wt, 'tests', 'conformance', 'lib', 'core-data.mjs'));
+    // SO-CHUAN: chép cả chỉ mục tệp repo.mjs (đọc gói lõi qua BIZCITY_CORE_NODE_MODULES khi bản tạm không có node_modules) (đóng góp)
+    for (const lib of ['core-data.mjs', 'repo.mjs']) {
+      const loader = path.join(ROOT, 'tests', 'conformance', 'lib', lib);
+      if (existsSync(loader)) copyFileSync(loader, path.join(wt, 'tests', 'conformance', 'lib', lib));
+    }
     const sc = selfcheckJson(wt, path.join(wt, '.selfcheck-out'));
     if (sc) { mkdirSync(path.dirname(cache), { recursive: true }); writeFileSync(cache, JSON.stringify(sc)); }
     return { sha, sc };
-  } finally { run('git', ['worktree', 'remove', '--force', wt]); }
+  } finally {
+    run('git', ['worktree', 'remove', '--force', wt]);
+    try { rmdirSync(path.dirname(wt)); } catch { /* nuot-loi: còn worktree tạm của lần đẩy khác đang chạy — để nguyên thư mục */ }
+  }
 }
 function compareWithMain(base = 'main') {
   const { sha, sc: mainSc } = mainSelfcheck(base);

@@ -124,8 +124,8 @@ export function ChiTietChinhSachPage() {
 
   const columns: Column<Row>[] = [
     { key: 'stt', header: 'STT', type: 'number', width: 55 },
-    { key: 'partnerCode', header: 'Mã NCC', type: 'code', width: 100, value: (r) => r.p.scope.partnerCode ?? '', render: (r) => r.p.scope.partnerCode ? <Link to={`/danh-muc/nha-cung-cap?ma=${encodeURIComponent(r.p.scope.partnerCode)}`}>{r.p.scope.partnerCode}</Link> : <span className="muted">Mọi NCC</span> },
-    { key: 'partnerName', header: 'Tên NCC', width: 170, value: (r) => (r.p.scope.partnerCode ? names.partnerName(r.p.scope.partnerCode) : ''), render: (r) => (r.p.scope.partnerCode ? <span title={names.partnerName(r.p.scope.partnerCode)}>{names.partnerName(r.p.scope.partnerCode)}</span> : null) },
+    { key: 'partnerCode', header: 'Mã nhà cung cấp', type: 'code', width: 100, value: (r) => r.p.scope.partnerCode ?? '', render: (r) => r.p.scope.partnerCode ? <Link to={`/danh-muc/nha-cung-cap?ma=${encodeURIComponent(r.p.scope.partnerCode)}`}>{r.p.scope.partnerCode}</Link> : <span className="muted">Mọi NCC</span> },
+    { key: 'partnerName', header: 'Tên nhà cung cấp', width: 170, value: (r) => (r.p.scope.partnerCode ? names.partnerName(r.p.scope.partnerCode) : ''), render: (r) => (r.p.scope.partnerCode ? <span title={names.partnerName(r.p.scope.partnerCode)}>{names.partnerName(r.p.scope.partnerCode)}</span> : null) },
     // [2026-12-02 11:00 PM Nguyễn Văn Thủy] HD — KHAI MỘT CHỖ: chính sách đi theo hợp đồng — báo cáo có cột hợp đồng (lọc / nhóm theo hợp đồng), bấm mở hợp đồng (đóng góp)
     { key: 'contractCode', header: 'Hợp đồng', type: 'code', width: 140, value: (r) => r.p.scope.contractCode ?? '', render: (r) => (r.p.scope.contractCode
       ? <Link to={`/mua-hang/hop-dong/chi-tiet?so=${encodeURIComponent(r.p.scope.contractCode)}&the=gia`} onClick={(e) => e.stopPropagation()}>{r.p.scope.contractCode}</Link>

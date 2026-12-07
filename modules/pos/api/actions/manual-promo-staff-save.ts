@@ -11,7 +11,7 @@ export default defineAction({
   permission: 'pos:manual-promo-grant', effect: 'write', sideEffects: ['settings'], idempotency: 'required',
   errors: ['VALIDATION_ERROR', 'FORBIDDEN'],
   input: z.object({ userIds: z.array(z.string().trim().min(1).max(64)).max(500) }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'PUT', path: '/manual-promo/staff' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'pos.manual-promo-staff', objectId: () => 'staff' },
   handler: async (ctx, { userIds }) => {

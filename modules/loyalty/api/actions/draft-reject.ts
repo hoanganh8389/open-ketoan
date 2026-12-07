@@ -9,7 +9,7 @@ export default defineAction({
   permission: 'loyalty:chinh-sach-duyet', effect: 'write', sideEffects: ['masterdata'], idempotency: 'required',
   errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'FORBIDDEN'],
   input: z.object({ ids: idsSchema, reason: z.string().trim().min(1, 'Ghi lý do từ chối').max(500) }),
-  output: z.object({ items: z.array(z.record(z.unknown())) }),
+  output: z.object({ items: z.array(z.record(z.string(), z.unknown())) }),
   expose: { http: { method: 'POST', path: '/program-drafts/reject' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'loyalty.program-draft', objectId: (i) => i.ids.join(',') },
   branchOf: async (ctx, i) => ctx.data.module((tx) => draftBranches(tx, i.ids)),

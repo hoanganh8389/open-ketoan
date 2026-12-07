@@ -61,7 +61,7 @@ import { taxInvoiceRepository } from '../tax-invoices/tax-invoice.repository.js'
 import { settleByInvoiceKeys, settleLinkedTo, settleOffsets } from '../debts/debt.service.js';
 import { documentRepository, type DocumentListFilter } from './document.repository.js';
 import { applyTaxFlags, applyTaxPatch, loadTaxPatch } from '../tax-info/tax-patch.js';
-import { applyReceiptConfirmation, confirmationMatches, isoTime, loadReceiptConfirmation } from './receipt-confirmation.js';
+import { applyReceiptConfirmation, confirmationMatches, loadReceiptConfirmation, toReceiptConfirmation } from './receipt-confirmation.js';
 import { policyFindings, policyHold } from '../intake/policy-check.js';
 // [2026-11-09 08:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-51b (26 §4.2, K1): cửa nạp đếm lượt dùng thư viện theo kênh (không từ chối, không hold)
 import { countLibraryUsage } from '../intake/library-check.js';
@@ -717,9 +717,9 @@ export const documentService = {
     if (doc.status === 'received') throw Errors.validation('Hệ thống nguồn đã báo nơi nhận nhận tiền: không cần xác nhận');
     const before = await loadReceiptConfirmation(trx, row.id);
     if (before && confirmationMatches(doc, before)) throw Errors.conflict(`Phiếu ${row.doc_no} đã được xác nhận lúc ${before.confirmedAt} bởi ${before.confirmedBy}`);
-    const values = { amount: doc.totals.total, to_branch_code: doc.toBranchCode, to_bank_code: doc.toBankCode ?? '', note: note.trim(), confirmed_by: auth.actorName, confirmed_at: new Date() };
-    await trx.insertInto('cash_transfer_confirmations').values({ tenant_id: auth.tenantId, event_id: row.id, ...values })
-      .onConflict((oc) => oc.column('event_id').doUpdateSet(values)).execute();
+    // [2026-12-06 10:00 PM Nguyễn Văn Thủy] VD — xác nhận lưu ở cột accounting_events.receipt_confirmation (0211, bỏ bảng cash_transfer_confirmations) (đóng góp)
+    const values = { amount: doc.totals.total, toBranchCode: doc.toBranchCode, toBankCode: doc.toBankCode ?? '', note: note.trim(), confirmedBy: auth.actorName, confirmedAt: new Date().toISOString() };
+    await trx.updateTable('accounting_events').set({ receipt_confirmation: JSON.stringify(values) }).where('tenant_id', '=', auth.tenantId).where('id', '=', row.id).execute();
     await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'cash_transfer.confirm_receipt', objectType: 'accounting_event', objectId: row.doc_no, before: before ?? null, after: values });
     return { confirmed: true, posting: await documentService.postManyIn(trx, auth, [row.id], true) };
   },
@@ -736,7 +736,7 @@ export const documentService = {
     if (!row) throw Errors.notFound('chứng từ');
     const before = await loadReceiptConfirmation(trx, row.id);
     if (!before) throw Errors.validation(`Phiếu ${row.doc_no} chưa được xác nhận`);
-        await trx.deleteFrom('cash_transfer_confirmations').where('event_id', '=', row.id).execute();
+    await trx.updateTable('accounting_events').set({ receipt_confirmation: null }).where('tenant_id', '=', auth.tenantId).where('id', '=', row.id).execute();
     await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'cash_transfer.unconfirm_receipt', objectType: 'accounting_event', objectId: row.doc_no, before, after: null });
     const posting = row.status === 'cancelled' ? null : await documentService.postManyIn(trx, auth, [row.id], true);
     return { confirmed: false, posting };
@@ -750,13 +750,11 @@ export const documentService = {
   async listCashTransfers(auth: AuthContext, q: { from: string; to: string; branchCodes?: string[]; receipt?: 'waiting' | 'confirmed' | 'all' }) {
     const rows = await sql<{ id: string; doc_key: string; doc_no: string; doc_date: string; status: string; version: number; posted_version: number | null; error_message: string | null;
       cancel_requested_at: Date | null; branch_code: string; branch_name: string; payload: Record<string, unknown>; total: string;
-      c_amount: string | null; c_to_branch: string | null; c_to_bank: string | null; c_note: string | null; c_by: string | null; c_at: Date | null }>`
+      receipt_confirmation: unknown }>`
       SELECT d.id, d.doc_key, d.doc_no, d.doc_date::text AS doc_date, d.status, d.version, d.posted_version, d.error_message, d.cancel_requested_at,
-             b.code AS branch_code, b.name AS branch_name, d.payload, d.total,
-             c.amount AS c_amount, c.to_branch_code AS c_to_branch, c.to_bank_code AS c_to_bank, c.note AS c_note, c.confirmed_by AS c_by, c.confirmed_at AS c_at
+             b.code AS branch_code, b.name AS branch_name, d.payload, d.total, d.receipt_confirmation
         FROM accounting_events d
         JOIN branches b ON b.id = d.branch_id
-        LEFT JOIN cash_transfer_confirmations c ON c.event_id = d.id
        WHERE d.tenant_id = ${auth.tenantId} AND d.doc_type = 'cash_transfer' AND d.status <> 'cancelled'
          AND d.doc_date BETWEEN ${q.from}::date AND ${q.to}::date
          ${q.branchCodes?.length ? sql`AND (b.code IN (${sql.join(q.branchCodes)}) OR d.payload->>'toBranchCode' IN (${sql.join(q.branchCodes)}))` : sql``}
@@ -766,7 +764,7 @@ export const documentService = {
     const out = rows.rows.map((r) => {
       const p = r.payload as Record<string, string | undefined>;
       const parsed = ingestDocumentSchema.safeParse(r.payload);
-      const c = r.c_by !== null ? { amount: toNumber(r.c_amount ?? 0), toBranchCode: r.c_to_branch ?? '', toBankCode: r.c_to_bank ?? '', note: r.c_note ?? '', confirmedBy: r.c_by, confirmedAt: isoTime(r.c_at) } : null;
+      const c = toReceiptConfirmation(r.receipt_confirmation) ?? null;
       const valid = Boolean(c && parsed.success && confirmationMatches(parsed.data, c));
       const sameBranch = p.toBranchCode === r.branch_code;
       const receipt = p.status === 'received' || sameBranch ? 'source' : valid ? 'confirmed' : c ? 'invalid' : 'waiting';
@@ -807,16 +805,17 @@ export const documentService = {
   async receiptConfirmations(auth: AuthContext, docKeys: string[]) {
     if (!docKeys.length) return [];
     const rows = await db
-      .selectFrom('cash_transfer_confirmations as c')
-      .innerJoin('accounting_events as d', 'd.id', 'c.event_id')
-      .select(['d.doc_key', 'd.payload', 'c.amount', 'c.to_branch_code', 'c.to_bank_code', 'c.note', 'c.confirmed_by', 'c.confirmed_at'])
-      .where('c.tenant_id', '=', auth.tenantId)
+      .selectFrom('accounting_events as d')
+      .select(['d.doc_key', 'd.payload', 'd.receipt_confirmation'])
+      .where('d.tenant_id', '=', auth.tenantId)
       .where('d.doc_key', 'in', docKeys)
+      .where('d.receipt_confirmation', 'is not', null)
       .execute();
-    return rows.map((r) => {
+    return rows.flatMap((r) => {
+      const c = toReceiptConfirmation(r.receipt_confirmation);
+      if (!c) return [];
       const parsed = ingestDocumentSchema.safeParse(r.payload);
-      const c = { amount: toNumber(r.amount), toBranchCode: r.to_branch_code, toBankCode: r.to_bank_code, note: r.note, confirmedBy: r.confirmed_by, confirmedAt: isoTime(r.confirmed_at) };
-      return { docKey: r.doc_key, ...c, valid: parsed.success && confirmationMatches(parsed.data, c) };
+      return [{ docKey: r.doc_key, ...c, valid: parsed.success && confirmationMatches(parsed.data, c) }];
     });
   },
 

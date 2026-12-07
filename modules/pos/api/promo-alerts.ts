@@ -1,7 +1,8 @@
 /**
  * Cảnh báo khuyến mại của BH18 thẻ Kiểm soát (phiếu NT-BH-092) — lưu / đồng bộ / gắn trạng thái vào dòng của thẻ, đổi trạng thái, lịch sử.
  * - Theo đơn: ghi lúc máy chủ nhận đơn máy bán (order-service) / nhận sự kiện duyệt phiếu bán BH10 (subscriber); mở thẻ nạp bù đơn trong kỳ
- *   chưa có cảnh báo (đơn cũ trước ngày chạy, hoặc lúc nhận đơn không đọc được sổ chính sách). Không tự đóng.
+ *   chưa có cảnh báo (đơn cũ trước ngày chạy, hoặc lúc nhận đơn không đọc được sổ chính sách). Không tự đóng — trừ cảnh báo nhầm
+ *   "Không có bản hiệu lực" của chương trình BH12 (NT-BH-094 S2, `closeNoVersionAlerts`).
  * - Theo chương trình: tính lại khi mở thẻ trên cả chuỗi (không theo bộ lọc của người mở) — điều kiện mới → dòng Mới; điều kiện hết → tự Đã xử lý
  *   "Hết điều kiện" (đang mở) / kết thúc đợt (đã đóng); quay lại → dòng mới. Ngân sách chỉ tính khi người mở được xem giá vốn (pos:report).
  * Không cron, không gửi tin. Không lên sổ.
@@ -14,6 +15,8 @@ import {
   type AlertCandidate, type AlertStatus, type LiveProgramAlert, type ProgramAlertKind, type TargetStatus,
 } from './domain/promo-alerts.js';
 import type { CtlOrder, CtlPolicy } from './domain/promo-control.js';
+// [2026-12-05 08:39 AM Võ Hoàng] NGHIEM-THU — NT-BH-094 S2: tự đóng cảnh báo nhầm "Không có bản hiệu lực" của chương trình BH12 (đóng góp)
+import { NO_VERSION_PREFIX, noVersionCleanup } from './domain/promo-control.js';
 import { policyBook, promoControl, type ControlFilter, type ControlResult } from './promo-control.js';
 import type { Tx } from './promo.js';
 
@@ -90,6 +93,39 @@ export async function syncProgramAlerts(tx: Tx, tenantId: string | number, cands
 }
 
 /**
+ * NT-BH-094 S2: trước bản này thẻ Kiểm soát không đọc chương trình bán BH12 (`sale.program.*`) nên mỗi đơn dùng chương trình đó có cảnh báo
+ * "Không có bản hiệu lực". Mở thẻ (kỳ `f`, đúng các đơn máy bán vừa tính lại) → cảnh báo nhầm đang mở mà lần tính lại không còn thì tự
+ * Đã xử lý "Hết điều kiện" (ghi lịch sử); còn khoá mà câu khác thì cập nhật ảnh chụp; vẫn không có bản thật thì giữ. Đơn đã huỷ không xét.
+ */
+export async function closeNoVersionAlerts(tx: Tx, tenantId: string | number, cands: readonly AlertCandidate[], f: ControlFilter) {
+  if (f.empty) return { autoClosed: 0, refreshed: 0 };
+  const bf = f.branches.length ? sql`AND a.branch_code = ANY(${f.branches}::text[])` : sql``;
+  const live = (await sql<{ id: string; alert_key: string; message: string | null }>`
+    SELECT a.id::text AS id, a.alert_key, a.detail->>'message' AS message FROM mod_pos.promo_alerts a
+     WHERE a.scope = 'order' AND a.source = 'pos' AND a.kind = 'date' AND a.status IN ('new', 'seen')
+       AND a.business_date BETWEEN ${f.from} AND ${f.to} ${bf}
+       AND a.detail->>'message' LIKE ${`${NO_VERSION_PREFIX}%`}
+       AND EXISTS (SELECT 1 FROM mod_pos.orders o WHERE o.order_id = a.ref_id AND o.status <> 'cancelled')`.execute(tx)).rows;
+  if (!live.length) return { autoClosed: 0, refreshed: 0 };
+  const plan = noVersionCleanup(live.map((r) => ({ id: Number(r.id), key: r.alert_key, message: r.message ?? '' })), cands.filter((c) => c.scope === 'order'));
+  for (const x of plan.refresh) {
+    await sql`UPDATE mod_pos.promo_alerts SET detail = ${JSON.stringify(x.detail)}::jsonb WHERE id = ${x.id}`.execute(tx);
+  }
+  let autoClosed = 0;
+  if (plan.autoClose.length) {
+    const closed = (await sql<{ id: string; old: AlertStatus }>`
+      UPDATE mod_pos.promo_alerts a SET status = 'done', note = ${AUTO_NOTE}, handled_by = ${SYSTEM_ACTOR}, handled_by_name = ${SYSTEM_NAME}, handled_at = now(),
+             closed_reason = 'auto'
+        FROM (SELECT id, status AS old FROM mod_pos.promo_alerts WHERE id IN (${sql.join(plan.autoClose)}) AND status IN ('new', 'seen') FOR UPDATE) o
+       WHERE a.id = o.id
+      RETURNING a.id::text AS id, o.old`.execute(tx)).rows;
+    for (const c of closed) await log(tx, tenantId, c.id, c.old, 'done', AUTO_NOTE, SYSTEM_ACTOR, SYSTEM_NAME);
+    autoClosed = closed.length;
+  }
+  return { autoClosed, refreshed: plan.refresh.length };
+}
+
+/**
  * Cảnh báo theo đơn lúc máy chủ nhận đơn máy bán (E6): đọc bản chương trình ngày bán; không đọc được → chỉ ghi phần không cần chính sách
  * (giảm tay, quà tay, vượt hạn mức khi mất mạng); mở thẻ sẽ nạp bù phần còn lại.
  */
@@ -152,6 +188,7 @@ export async function withAlerts(ctx: ActionContext, r: ControlResult, f: Contro
   const loaded = await ctx.data.module(async (tx: Tx) => {
     const tenantId = ctx.tenant.id;
     const added = await recordAlerts(tx, tenantId, orderCands);
+    const stale = await closeNoVersionAlerts(tx, tenantId, orderCands, f);
     const sync = await syncProgramAlerts(tx, tenantId, progCands, kinds);
     const keys = [...orderCands.map((c) => c.key), ...progCands.map((c) => c.key)];
     const byKey = keys.length ? (await sql<AlertRow>`SELECT ${COLS} FROM mod_pos.promo_alerts
@@ -164,10 +201,10 @@ export async function withAlerts(ctx: ActionContext, r: ControlResult, f: Contro
       WHERE scope = 'program' AND cleared_at IS NOT NULL AND kind IN (${sql.join([...kinds])})
         AND (cleared_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date BETWEEN ${fromTo.from} AND ${fromTo.to}
       ORDER BY cleared_at DESC, id DESC LIMIT 500`.execute(tx)).rows;
-    return { added, sync, byKey, docs, closed };
+    return { added, sync, stale, byKey, docs, closed };
   });
   ctx.meta('alertsAdded', loaded.added + loaded.sync.added);
-  ctx.meta('alertsAutoClosed', loaded.sync.autoClosed);
+  ctx.meta('alertsAutoClosed', loaded.sync.autoClosed + loaded.stale.autoClosed);
   const view = new Map(loaded.byKey.map((a) => [a.alert_key, toView(a, canHandle, scope)]));
   const at = <T>(row: T, key: string): WithAlert<T> => ({ ...row, alert: view.get(key) ?? null });
   const seeIn = f.branches.length ? f.branches : scope;

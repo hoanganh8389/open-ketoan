@@ -21,7 +21,8 @@
  * lập bằng phiếu kế toán; thẻ tài sản lo phần trích hằng tháng và lịch sử tài sản.
  */
 import { fromCents, toCents } from '@ketoan/contracts';
-import { sql } from 'kysely';
+import { sql, type Insertable } from 'kysely';
+import type { AssetDepreciationsTable } from '@ketoan/legacy/db-types';
 import { db, toNumber, type Db } from '../../db/client.js';
 import { Errors } from '../../core/errors.js';
 import { writeAudit } from '../../core/audit.js';
@@ -213,7 +214,7 @@ async function saveAllocations(trx: Db, assetId: string, rows: Awaited<ReturnTyp
 }
 
 interface AssetListRow extends CalcRow {
-  id: string; source_doc_no: string | null; sku: string | null; holder_employee_code: string | null; holder_department_code: string | null; holder_location: string | null; code: string; name: string; kind: string; category_code: string | null; category_name: string | null; branch_code: string; branch_name: string;
+  id: string; source_doc_no: string | null; so_sach: string | null; sku: string | null; holder_employee_code: string | null; holder_department_code: string | null; holder_location: string | null; code: string; name: string; kind: string; category_code: string | null; category_name: string | null; branch_code: string; branch_name: string;
   unit: string; quantity: string; acquired_date: string | null; tax_monthly_amount: string | null;
   asset_account: string | null; depreciation_account: string; expense_account: string;
   cost_item_code: string | null; department_code: string | null; contract_code: string | null; tool_group_code: string | null; usage_purpose_code: string | null; specs: { name: string; value: string }[] | null; has_photo: boolean; note: string; posted: string; last_period: string | null; reval_acc: string; reval_cost: string;
@@ -280,7 +281,7 @@ export const assetService = {
   },
 
   /* ---------------- Thẻ tài sản ---------------- */
-  async list(auth: AuthContext, q: { kind?: AssetKind; search?: string; code?: string }) {
+  async list(auth: AuthContext, q: { kind?: AssetKind; search?: string; code?: string; sku?: string }) {
     const res = await sql<AssetListRow>`
       SELECT a.id, a.code, a.name, a.kind, c.code AS category_code, c.name AS category_name, b.code AS branch_code, b.name AS branch_name,
              a.unit, a.quantity, a.acquired_date::text, a.start_date::text, a.original_cost, a.depreciable_amount, a.useful_life_months, a.monthly_amount, a.tax_monthly_amount,
@@ -288,15 +289,27 @@ export const assetService = {
              a.cost_item_code, a.department_code, a.contract_code, a.tool_group_code, a.usage_purpose_code, a.specs, (a.photo IS NOT NULL) AS has_photo, a.status, a.disposed_date::text, a.note, a.source_doc_no, a.sku, a.holder_employee_code, a.holder_department_code, a.holder_location,
              COALESCE((SELECT SUM(d.amount) FROM asset_depreciations d WHERE d.asset_id = a.id), 0) AS posted,
              (SELECT to_char(make_date(d.year, d.month, 1), 'YYYY-MM') FROM asset_depreciations d
-               WHERE d.asset_id = a.id ORDER BY d.year DESC, d.month DESC LIMIT 1) AS last_period,
+               WHERE d.asset_id = a.id AND d.amount IS NOT NULL ORDER BY d.year DESC, d.month DESC LIMIT 1) AS last_period,
              COALESCE((SELECT SUM((e.payload->>'accumulatedDelta')::numeric) FROM asset_events e WHERE e.asset_id = a.id AND e.kind = 'revaluation'), 0) AS reval_acc,
-             COALESCE((SELECT SUM((e.payload->>'costDelta')::numeric) FROM asset_events e WHERE e.asset_id = a.id AND e.kind = 'revaluation'), 0) AS reval_cost
+             COALESCE((SELECT SUM((e.payload->>'costDelta')::numeric) FROM asset_events e WHERE e.asset_id = a.id AND e.kind = 'revaluation'), 0) AS reval_cost,
+             -- [2026-12-05 05:50 PM Nguyễn Văn Thủy] HD — T03: nguyên giá theo sổ hiện nay của dòng nguồn (bút toán còn hiệu lực). Nguồn là phiếu giá vốn tháng
+             -- (gộp theo mã) → khớp mã hàng + TK; nguồn khác → khớp đúng dòng. Tính lại giá vốn / sửa chứng từ thì thẻ thấy lệch (đóng góp)
+             CASE WHEN a.source_event_id IS NULL THEN NULL ELSE COALESCE((
+               SELECT SUM(l2.debit) FROM (
+                 SELECT l0.account_code, l0.product_sku, l0.line_no, e0.doc_type, e0.event_id
+                   FROM bizcity_read.ledger_lines l0 JOIN bizcity_read.ledger_entries e0 ON e0.id = l0.entry_id
+                  WHERE e0.tenant_id = a.tenant_id AND e0.event_id = a.source_event_id AND l0.line_no = a.source_line_no AND l0.debit > 0
+                  ORDER BY e0.id DESC LIMIT 1) s0
+               JOIN bizcity_read.ledger_entries e2 ON e2.event_id = s0.event_id AND e2.tenant_id = a.tenant_id AND e2.status = 'posted' AND NOT e2.is_reversal
+               JOIN bizcity_read.ledger_lines l2 ON l2.entry_id = e2.id AND l2.account_code = s0.account_code AND l2.debit > 0
+                AND (CASE WHEN s0.doc_type = 'cogs' THEN COALESCE(l2.product_sku, '') = COALESCE(s0.product_sku, '') ELSE l2.line_no = s0.line_no END)), 0) END AS so_sach
         FROM assets a
         JOIN branches b ON b.id = a.branch_id
         LEFT JOIN asset_categories c ON c.id = a.category_id
        WHERE a.tenant_id = ${auth.tenantId}
          ${q.kind ? sql`AND a.kind = ${q.kind}` : sql``}
          ${q.code ? sql`AND a.code = ${q.code}` : sql``}
+         ${q.sku ? sql`AND a.sku = ${q.sku}` : sql``}
          ${q.search ? sql`AND (a.code ILIKE ${'%' + q.search + '%'} OR a.name ILIKE ${'%' + q.search + '%'})` : sql``}
        ORDER BY a.kind, a.code`.execute(db);
     const ids = res.rows.map((r) => r.id);
@@ -315,7 +328,7 @@ export const assetService = {
         openingAccumulated: toNumber(r.opening_accumulated), openingAsOf: r.opening_as_of, openingRemainingMonths: r.opening_remaining_months,
         assetAccount: r.asset_account, depreciationAccount: r.depreciation_account, expenseAccount: r.expense_account,
         costItemCode: r.cost_item_code, departmentCode: r.department_code, contractCode: r.contract_code, toolGroupCode: r.tool_group_code, usagePurposeCode: r.usage_purpose_code, specs: r.specs ?? [], hasPhoto: r.has_photo, status: r.status,
-        disposedDate: r.disposed_date, note: r.note, sourceDocNo: r.source_doc_no, sku: r.sku, holderEmployeeCode: r.holder_employee_code, holderDepartmentCode: r.holder_department_code, holderLocation: r.holder_location, accumulated: fromCents(toCents(accumulated)), remaining: fromCents(toCents(depreciable - accumulated)), lastPeriod: r.last_period,
+        disposedDate: r.disposed_date, note: r.note, sourceDocNo: r.source_doc_no, nguyenGiaSo: r.so_sach === null ? null : toNumber(r.so_sach), sku: r.sku, holderEmployeeCode: r.holder_employee_code, holderDepartmentCode: r.holder_department_code, holderLocation: r.holder_location, accumulated: fromCents(toCents(accumulated)), remaining: fromCents(toCents(depreciable - accumulated)), lastPeriod: r.last_period,
         allocations: allocs.filter((l) => l.asset_id === r.id).map((l) => ({ percent: toNumber(l.percent), branchCode: l.branch_code, expenseAccount: l.expense_account, costItemCode: l.cost_item_code, departmentCode: l.department_code, contractCode: l.contract_code })),
       };
     });
@@ -547,10 +560,17 @@ export const assetService = {
     return sameTx(trx, async (trx) => {
       const a = await trx.selectFrom('assets').select('id').where('tenant_id', '=', auth.tenantId).where('code', '=', code).executeTakeFirst();
       if (!a) throw Errors.notFound(`tài sản ${code}`);
-      await trx.deleteFrom('asset_depreciation_overrides').where('asset_id', '=', a.id).where('year', '=', p.year).where('month', '=', p.month).execute();
+      // [2026-12-06 10:00 PM Nguyễn Văn Thủy] VD — số sửa tay là cột của asset_depreciations (0212, bỏ bảng asset_depreciation_overrides);
+      // tháng chưa tính có dòng amount NULL chỉ giữ số sửa tay (đóng góp)
       if (q.amount !== null) {
         if (!q.reason?.trim()) throw Errors.validation('Sửa tay số trích phải ghi lý do');
-        await trx.insertInto('asset_depreciation_overrides').values({ asset_id: a.id, year: p.year, month: p.month, amount: q.amount, reason: q.reason.trim(), updated_by: auth.actor }).execute();
+        const ov = { override_amount: q.amount, override_reason: q.reason.trim(), override_by: auth.actor, override_at: new Date() };
+        await trx.insertInto('asset_depreciations').values({ tenant_id: auth.tenantId, asset_id: a.id, year: p.year, month: p.month, amount: null, ...ov })
+          .onConflict((oc) => oc.columns(['asset_id', 'year', 'month']).doUpdateSet(ov)).execute();
+      } else {
+        await trx.updateTable('asset_depreciations').set({ override_amount: null, override_reason: '', override_by: '', override_at: null })
+          .where('asset_id', '=', a.id).where('year', '=', p.year).where('month', '=', p.month).execute();
+        await trx.deleteFrom('asset_depreciations').where('asset_id', '=', a.id).where('year', '=', p.year).where('month', '=', p.month).where('amount', 'is', null).execute();
       }
       await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'asset.override', objectType: 'asset', objectId: code, after: q });
       return { code, period: q.period, amount: q.amount };
@@ -582,7 +602,7 @@ export const assetService = {
              a.original_cost, a.opening_accumulated, a.asset_account, a.depreciation_account, a.expense_account, a.status, a.disposed_date::text, a.acquired_date::text, a.opening_as_of::text,
              COALESCE((SELECT SUM(d.amount) FROM asset_depreciations d WHERE d.asset_id = a.id AND to_char(make_date(d.year, d.month, 1), 'YYYY-MM') < ${fromIdx}), 0) AS before,
              COALESCE((SELECT SUM(d.amount) FROM asset_depreciations d WHERE d.asset_id = a.id AND to_char(make_date(d.year, d.month, 1), 'YYYY-MM') BETWEEN ${fromIdx} AND ${toIdx}), 0) AS within,
-             (SELECT COUNT(*) FROM asset_depreciation_overrides o WHERE o.asset_id = a.id AND to_char(make_date(o.year, o.month, 1), 'YYYY-MM') BETWEEN ${fromIdx} AND ${toIdx}) AS overrides,
+             (SELECT COUNT(*) FROM asset_depreciations o WHERE o.asset_id = a.id AND o.override_amount IS NOT NULL AND to_char(make_date(o.year, o.month, 1), 'YYYY-MM') BETWEEN ${fromIdx} AND ${toIdx}) AS overrides,
              COALESCE((SELECT SUM((e.payload->>'costDelta')::numeric) FROM asset_events e WHERE e.asset_id = a.id AND e.kind = 'revaluation' AND e.event_date < ${q.from}::date), 0) AS cost_adj_before,
              COALESCE((SELECT SUM((e.payload->>'costDelta')::numeric) FROM asset_events e WHERE e.asset_id = a.id AND e.kind = 'revaluation' AND e.event_date BETWEEN ${q.from}::date AND ${q.to}::date), 0) AS cost_adj_within,
              COALESCE((SELECT SUM((e.payload->>'accumulatedDelta')::numeric) FROM asset_events e WHERE e.asset_id = a.id AND e.kind = 'revaluation' AND e.event_date < ${q.from}::date), 0) AS acc_adj_before,
@@ -670,10 +690,10 @@ async function runPeriod(trx: Db, auth: AuthContext, p: Period, catchUp = false)
   const ids = assets.rows.map((a) => a.id);
   const [posted, events, allocations, overrides, branchRows] = ids.length
     ? await Promise.all([
-        trx.selectFrom('asset_depreciations').select(['asset_id', 'year', 'month', 'amount', 'covers_from']).where('asset_id', 'in', ids).execute(),
+        trx.selectFrom('asset_depreciations').select(['asset_id', 'year', 'month', 'amount', 'covers_from']).where('asset_id', 'in', ids).where('amount', 'is not', null).execute(),
         trx.selectFrom('asset_events').select(['asset_id', 'kind', 'event_date', 'payload']).where('asset_id', 'in', ids).where('kind', 'in', ['revaluation', 'transfer']).orderBy('event_date').orderBy('id').execute(),
         trx.selectFrom('asset_allocations').selectAll().where('asset_id', 'in', ids).orderBy('line_no').execute(),
-        trx.selectFrom('asset_depreciation_overrides').select(['asset_id', 'amount']).where('year', '=', p.year).where('month', '=', p.month).where('asset_id', 'in', ids).execute(),
+        trx.selectFrom('asset_depreciations').select(['asset_id', 'override_amount as amount']).where('year', '=', p.year).where('month', '=', p.month).where('asset_id', 'in', ids).where('override_amount', 'is not', null).execute(),
         trx.selectFrom('branches').select(['id', 'code']).where('tenant_id', '=', auth.tenantId).execute(),
       ])
     : [[], [], [], [], await trx.selectFrom('branches').select(['id', 'code']).where('tenant_id', '=', auth.tenantId).execute()];
@@ -748,12 +768,17 @@ async function runPeriod(trx: Db, auth: AuthContext, p: Period, catchUp = false)
     }
   }
 
-  // Tính lại tháng: xoá số trích cũ của tháng, ghi lại.
+  // Tính lại tháng: xoá số trích cũ của tháng, ghi lại; giữ số sửa tay (cột override_*, 0212) của mọi tài sản trong tháng.
+  const keptOv = new Map((await trx.selectFrom('asset_depreciations').select(['asset_id', 'override_amount', 'override_reason', 'override_by', 'override_at'])
+    .where('tenant_id', '=', auth.tenantId).where('year', '=', p.year).where('month', '=', p.month).where('override_amount', 'is not', null).execute())
+    .map((o) => [o.asset_id, { override_amount: o.override_amount, override_reason: o.override_reason, override_by: o.override_by, override_at: o.override_at }]));
   await trx.deleteFrom('asset_depreciations').where('tenant_id', '=', auth.tenantId).where('year', '=', p.year).where('month', '=', p.month).execute();
   const toInsert = items.filter((i) => i.cents > 0 || i.overridden);
-  if (toInsert.length) {
-    await trx.insertInto('asset_depreciations').values(toInsert.map((i) => ({ tenant_id: auth.tenantId, asset_id: i.a.id, year: p.year, month: p.month, amount: fromCents(i.cents), covers_from: i.coversFrom, event_id: null }))).execute();
-  }
+  const rowsIn: Insertable<AssetDepreciationsTable>[] = toInsert.map((i) => ({ tenant_id: auth.tenantId, asset_id: i.a.id, year: p.year, month: p.month, amount: fromCents(i.cents), covers_from: i.coversFrom, event_id: null, ...(keptOv.get(i.a.id) ?? {}) }));
+  for (const id of toInsert.map((i) => i.a.id)) keptOv.delete(id);
+  // Tài sản có số sửa tay nhưng tháng này không tính (chưa / không còn trong danh sách): giữ dòng chỉ có số sửa tay.
+  for (const [assetId, ov] of keptOv) rowsIn.push({ tenant_id: auth.tenantId, asset_id: assetId, year: p.year, month: p.month, amount: null, covers_from: null, event_id: null, ...ov });
+  if (rowsIn.length) await trx.insertInto('asset_depreciations').values(rowsIn).execute();
 
   const accounts = await accountRepository.mapByCode(trx, auth.tenantId);
   const byBranch = new Map<string, PostLine[]>();

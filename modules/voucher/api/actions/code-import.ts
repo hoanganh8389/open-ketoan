@@ -7,7 +7,7 @@ import { defineAction, z } from '@bizcity/module-sdk';
 import { issueCodes } from '../store.js';
 import { todayVn } from '../today.js';
 
-const issued = z.object({ campaignId: z.string(), created: z.array(z.object({ code: z.string(), phone: z.string() })), skipped: z.array(z.record(z.unknown())) });
+const issued = z.object({ campaignId: z.string(), created: z.array(z.object({ code: z.string(), phone: z.string() })), skipped: z.array(z.record(z.string(), z.unknown())) });
 
 export default defineAction({
   id: 'voucher.code.import', title: 'Nạp danh sách mã voucher có sẵn', tags: ['Voucher'],

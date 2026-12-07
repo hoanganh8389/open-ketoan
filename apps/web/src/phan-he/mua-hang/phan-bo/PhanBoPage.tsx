@@ -57,8 +57,8 @@ function Costs({ data }: { data: MhData }) {
         {pick && <ChonChungTu<StoredDoc> title="Chọn phiếu chi phí mua hàng" storageKey="mh-chon-chi-phi" rows={costs} rowKey={(d) => d.id} dateOf={(d) => d.docDate}
           searchOf={(d) => [d.docNo, d.note, d.partnerCode, names.partnerName(d.partnerCode)].join(' ')} onPick={(d) => setId(d.id)} onClose={() => setPick(false)}
           columns={[
-            { key: 'docNo', header: 'Số phiếu', type: 'code', width: 120 },
-            { key: 'docDate', header: 'Ngày', width: 90, value: (d) => dmy(d.docDate) },
+            { key: 'docNo', header: 'Số chứng từ', type: 'code', width: 120 },
+            { key: 'docDate', header: 'Ngày chứng từ', width: 104, value: (d) => dmy(d.docDate) },
             { key: 'partner', header: 'Đơn vị nhận tiền', width: 220, value: (d) => names.partnerName(d.partnerCode) },
             cotChiNhanh<StoredDoc>(names), cotHopDong<StoredDoc>(),
             { key: 'refs', header: 'Phân bổ vào phiếu nhập', width: 200, value: (d) => data.docs.filter((x) => (d.refIds ?? []).includes(x.id)).map((x) => `${x.docNo} (CN ${x.branchCode})`).join(', ') },
@@ -112,8 +112,8 @@ function RealCost({ data }: { data: MhData }) {
         searchOf={(d) => [d.docNo, d.note, d.invoice?.no, d.partnerCode, names.partnerName(d.partnerCode), d.branchCode, ...d.lines.flatMap((l) => [l.sku, l.name])].join(' ')}
         onPick={(d) => setId(d.id)} onClose={() => setPick(false)}
         columns={[
-          { key: 'docNo', header: 'Số phiếu', type: 'code', width: 120 },
-          { key: 'docDate', header: 'Ngày', width: 90, value: (d) => dmy(d.docDate) },
+          { key: 'docNo', header: 'Số chứng từ', type: 'code', width: 120 },
+          { key: 'docDate', header: 'Ngày chứng từ', width: 104, value: (d) => dmy(d.docDate) },
           { key: 'partner', header: 'Nhà cung cấp', width: 220, value: (d) => names.partnerName(d.partnerCode) },
           cotChiNhanh<StoredDoc>(names), cotHopDong<StoredDoc>(),
           { key: 'invoice', header: 'Số HĐ', type: 'code', width: 110, value: (d) => d.invoice?.no ?? '' },

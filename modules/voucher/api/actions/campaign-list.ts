@@ -9,7 +9,7 @@ export default defineAction({
   permission: 'voucher:read', effect: 'read', idempotency: 'none',
   errors: ['VALIDATION_ERROR'],
   input: z.object({ q: z.string().trim().max(100).optional(), status: z.enum(['active', 'stopped']).optional(), issuer: z.enum(['tgs', 'brand']).optional() }),
-  output: z.array(z.record(z.unknown())),
+  output: z.array(z.record(z.string(), z.unknown())),
   expose: { http: { method: 'GET', path: '/campaigns' }, mcp: true, ai: 'read' },
   handler: async (ctx, i) => ctx.data.module(async (tx) => {
     const today = todayVn();

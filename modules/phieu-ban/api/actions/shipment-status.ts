@@ -18,7 +18,7 @@ export default defineAction({
     note: z.string().trim().max(500).optional(), trackingNo: z.string().trim().max(64).optional(), carrier: z.string().trim().max(32).optional(),
     docDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal('').transform(() => undefined)),
   }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/orders/:id/shipments/:shipmentId/status' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'phieu-ban.order', objectId: (input) => input.id },
   handler: async (ctx, { id, shipmentId, ...i }) => setShipmentStatus(ctx, id, shipmentId, i),

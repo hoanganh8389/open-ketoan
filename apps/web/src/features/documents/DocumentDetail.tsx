@@ -28,7 +28,7 @@ interface DocDetail {
   docKey: string;
   sourceSystem: string;
   cancelRequestedAt?: string | null;
-  /** Phiếu chuyển tiền: kế toán xác nhận nơi nhận đã nhận tiền (valid = còn khớp nội dung mới nhất). */
+  /** Chuyển tiền nội bộ: kế toán xác nhận nơi nhận đã nhận tiền (valid = còn khớp nội dung mới nhất). */
   receiptConfirmation?: { amount: number; toBranchCode: string; toBankCode: string; note: string; confirmedBy: string; confirmedAt: string; valid: boolean } | null;
   cancelReason?: string | null;
   linkedPayments?: LinkedPayment[];
@@ -64,7 +64,7 @@ export function DocumentDetail({ id, onClose }: { id: string; onClose: () => voi
     mutationFn: (repost: boolean) => api.post<{ posted: number; unchanged?: number; skipped: { message: string }[]; errors: { message: string }[] }>('/api/v1/documents/post', { ids: [id], repost }),
     onSettled: () => { void qc.invalidateQueries(); },
   });
-  // Phiếu chuyển tiền: kế toán xác nhận / bỏ xác nhận nơi nhận đã nhận tiền (định khoản ngay phía nơi nhận).
+  // Chuyển tiền nội bộ: kế toán xác nhận / bỏ xác nhận nơi nhận đã nhận tiền (định khoản ngay phía nơi nhận).
   const receipt = useMutation({
     mutationFn: (confirm: boolean) => (confirm ? api.post(`/api/v1/documents/${id}/confirm-receipt`, {}) : api.delete(`/api/v1/documents/${id}/confirm-receipt`)),
     onSettled: () => { void qc.invalidateQueries(); },
@@ -90,7 +90,7 @@ export function DocumentDetail({ id, onClose }: { id: string; onClose: () => voi
 
   return (
     <Drawer
-      title={d ? `${d.docType === 'sale' ? (p.extra?.exportAdjust ? (p.sourceRef?.label ?? 'Phiếu xuất điều chỉnh') : 'Hóa đơn bán lẻ') : d.docType === 'sale_return' ? 'Hàng bán trả lại' : DOC_TYPE_LABELS[d.docType] ?? d.docType} ${d.docNo}` : 'Chứng từ'}
+      title={d ? `${d.docType === 'sale' ? (p.extra?.exportAdjust ? (p.sourceRef?.label ?? 'Phiếu xuất điều chỉnh') : 'Hoá đơn bán lẻ') : d.docType === 'sale_return' ? 'Hàng bán trả lại' : DOC_TYPE_LABELS[d.docType] ?? d.docType} ${d.docNo}` : 'Chứng từ'}
       onClose={onClose}
     >
       {q.isLoading && <Loading />}
@@ -166,7 +166,7 @@ export function DocumentDetail({ id, onClose }: { id: string; onClose: () => voi
               <h3 style={{ fontSize: 14, margin: '6px 0 8px' }}>Thanh toán cho {d.docType === 'supplier_payment' ? 'chứng từ' : 'hoá đơn'}</h3>
               <div className="card" style={{ marginBottom: 14 }}>
                 <table className="grid">
-                  <thead><tr><th>Loại</th><th>Số phiếu</th><th>Ngày</th><th>Số hoá đơn</th><th className="num">Tổng phiếu</th><th className="num">Phiếu này thanh toán</th><th>Trạng thái phiếu</th></tr></thead>
+                  <thead><tr><th>Loại</th><th>Số chứng từ</th><th>Ngày</th><th>Số hoá đơn</th><th className="num">Tổng phiếu</th><th className="num">Phiếu này thanh toán</th><th>Trạng thái phiếu</th></tr></thead>
                   <tbody>
                     {d.linkedInvoices!.map((x, i) => (
                       <tr key={i} className={x.id ? 'clickable' : ''} onClick={() => x.id && setSubId(x.id)} title={x.id ? 'Bấm để mở phiếu' : 'Phiếu chưa có trong phần mềm kế toán'}>

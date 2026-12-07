@@ -16,6 +16,7 @@ import { COST_TYPES, ORDER_INVOICE_LABEL, invoiceDueDate, invoiceKey, invoiceLab
 import { nhapMuaCuaDon } from './nhapMuaCuaDon';
 import { useDimension } from '@/components/voucher/lookups';
 import { PageHeader } from '@/components/PageHeader';
+import { NutTao } from '@/components/NutTao';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { ErrorBox, Loading } from '@/components/ui';
 import { PartnerPicker } from '@/components/pickers';
@@ -43,7 +44,7 @@ import { HopDongMuaPage, hopDongMoiPath } from '../hop-dong/HopDongPage';
 type HdPhieu = 'co' | 'thieu' | 'cho' | 'qua-han' | 'khong';
 const HD_PHIEU: Record<HdPhieu, string> = { co: 'Đã có HĐ', thieu: 'Thiếu HĐ', cho: 'Chờ HĐ', 'qua-han': 'Quá hạn HĐ', khong: 'Hàng không có HĐ' };
 const GROUPS: [string, string, PDoc['kind'][]][] = [
-  ['all', 'Tất cả', []], ['hop-dong', 'Hợp đồng', []], ['order', 'Đơn đặt hàng', ['order']], ['receipt', 'Nhập mua', ['receipt']], ['return', 'Trả / đổi hàng', ['return', 'exchange']],
+  ['all', 'Tất cả', []], ['hop-dong', 'Hợp đồng', []], ['order', 'Đơn đặt hàng', ['order']], ['receipt', 'Mua hàng nhập kho', ['receipt']], ['return', 'Trả / đổi hàng', ['return', 'exchange']],
   ['money', 'Ứng trước / trả tiền', ['prepayment', 'payment']], ['gift', 'Quà tặng', ['gift_in', 'gift_out']], ['adjust', 'Chi phí / thưởng', ['cost', 'rebate']],
 ];
 // [2026-11-15 Nguyễn Văn Thủy] cột mặc định theo loại phiếu — chỉ cột có nghĩa với loại đó; cột khác bật ở nút "Cột" (đóng góp)
@@ -296,11 +297,11 @@ export function ChungTuPage({ embedPartner, embedGroup, command, report, formsOn
   const LEDGER_LABEL: Record<string, string> = { none: 'Không ghi sổ', not_sent: 'Chưa vào sổ', pending: 'Chờ định khoản', posted: 'Đã ghi sổ', error: 'Lỗi định khoản', cancelled: 'Đã đảo' };
   const LEDGER_CLS: Record<string, string> = { not_sent: 'badge-gray', pending: 'badge-warn', posted: 'badge-ok', error: 'badge-bad', cancelled: 'badge-gray' };
   const columns: Column<StoredDoc>[] = [
-    { key: 'docDate', header: 'Ngày', width: 90, value: (r) => dmy(r.docDate) },
-    { key: 'docNo', header: 'Số phiếu', type: 'code', width: 110 },
+    { key: 'docDate', header: 'Ngày hạch toán', width: 104, value: (r) => dmy(r.docDate) },
+    { key: 'docNo', header: 'Số chứng từ', type: 'code', width: 110 },
     { key: 'kind', header: 'Loại', width: 130, value: (r) => KIND_LABEL[r.kind] },
-    { key: 'partner', header: 'Mã NCC', type: 'code', width: 120, value: (r) => r.partnerCode, render: (r) => <span className="row" style={{ gap: 4, alignItems: 'center' }}>{r.partnerCode}<NccInfo code={r.partnerCode} showName={false} /></span> },
-    { key: 'partnerFull', header: 'Tên NCC', width: 240, value: (r) => names.partnerName(r.partnerCode), render: (r) => <span title={names.partnerName(r.partnerCode)}>{names.partnerName(r.partnerCode)}</span> },
+    { key: 'partner', header: 'Mã nhà cung cấp', type: 'code', width: 120, value: (r) => r.partnerCode, render: (r) => <span className="row" style={{ gap: 4, alignItems: 'center' }}>{r.partnerCode}<NccInfo code={r.partnerCode} showName={false} /></span> },
+    { key: 'partnerFull', header: 'Tên nhà cung cấp', width: 240, value: (r) => names.partnerName(r.partnerCode), render: (r) => <span title={names.partnerName(r.partnerCode)}>{names.partnerName(r.partnerCode)}</span> },
     { key: 'partnerTax', header: 'MST NCC', type: 'code', width: 110, value: (r) => names.partner(r.partnerCode)?.taxCode ?? '' },
     { key: 'partnerPhone', header: 'SĐT NCC', type: 'code', width: 110, value: (r) => names.partner(r.partnerCode)?.phone ?? '' },
     { key: 'partnerAddress', header: 'Địa chỉ NCC', width: 260, value: (r) => names.partner(r.partnerCode)?.address ?? '', render: (r) => <span title={names.partner(r.partnerCode)?.address ?? ''}>{names.partner(r.partnerCode)?.address}</span> },
@@ -326,7 +327,7 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
     { key: 'disc', header: 'Chiết khấu (chưa thuế)', type: 'money', width: 120, sum: true, title: 'CK dòng + CK trên đơn = trước CK − sau CK', value: (r) => tienPhieu(r)?.disc ?? null },
     { key: 'beforeTax', header: 'Tiền hàng sau CK (chưa thuế)', type: 'money', width: 150, sum: true, title: 'Tiền hàng ghi sổ của phiếu (sau mọi chiết khấu, chưa thuế)', value: (r) => r.totals.beforeTax },
     { key: 'tax', header: 'Tiền thuế GTGT', type: 'money', width: 110, sum: true, value: (r) => r.totals.tax },
-    { key: 'total', header: 'Tổng thanh toán (gồm thuế)', type: 'money', width: 140, bold: true, sum: true, title: '= Tiền hàng sau CK + thuế — số phải trả NCC của phiếu (phiếu tiền: số tiền)', value: (r) => r.totals.total },
+    { key: 'total', header: 'Tổng tiền thanh toán', type: 'money', width: 140, bold: true, sum: true, title: '= Tiền hàng sau CK + thuế — số phải trả NCC của phiếu (phiếu tiền: số tiền)', value: (r) => r.totals.total },
     { key: 'due', header: 'Hạn TT', width: 90, value: (r) => dmy(r.dueDate) },
     { key: 'debtAmt', header: 'Công nợ phát sinh', type: 'money', width: 120, sum: true, title: 'Số ghi vào công nợ NCC (TK 331) khi duyệt: phải trả NCC, hoặc NCC nợ lại mình (ứng trước, trả hàng, thưởng)', value: (r) => congNo(r, asOf)?.amount ?? null },
     { key: 'debtPaid', header: 'Đã trả / đã đối trừ', type: 'money', width: 120, sum: true, title: 'Phiếu trả tiền, ứng trước, trả hàng… đã đối trừ vào phiếu này', value: (r) => congNo(r, asOf)?.paid ?? null },
@@ -395,15 +396,23 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
               {!embedded && outside && <button className="btn btn-sm" onClick={() => setOutside('')} title="Bỏ lọc">{outside === 'cho' ? 'Nhập ngoài đơn — chờ rà soát' : outside === 'lech' ? 'Phiếu nhập lệch đơn đặt' : 'Chỉ phiếu nhập ngoài đơn'} ✕</button>}
               {onlyErr && <button className="btn btn-sm" onClick={() => setOnlyErr(false)} title="Bỏ lọc">Chỉ phiếu còn lỗi ✕</button>}
             </div>}
-        <div className="row" style={{ gap: 6, padding: '6px 12px', flexWrap: 'wrap' }}>
+        <div className="row thanh-nut" style={{ gap: 6, padding: '6px 12px', flexWrap: 'wrap' }}>
           {/* [2026-11-20 Nguyễn Văn Thủy] UX MUA HÀNG GỌN — đang ở thẻ nào thì có sẵn nút lập đúng loại của thẻ; loại khác chọn ở hộp bên cạnh (đóng góp) */}
-          {report !== 'bao-cao' && tt.them && (GROUPS.find((g) => g[0] === group)?.[2] ?? []).map((k) => (
-            <button key={k} type="button" className="btn btn-sm btn-primary" onClick={() => setEditing(newDoc(k))}>+ {k === 'rebate' ? 'Chiết khấu / giảm giá' : KIND_LABEL[k]}</button>
-          ))}
-          {report !== 'bao-cao' && tt.them && group === 'hop-dong' && !embedded && <button type="button" className="btn btn-sm btn-primary" onClick={() => navigate(hopDongMoiPath(partner || undefined))}>+ Hợp đồng mua hàng</button>}
-          {report !== 'bao-cao' && tt.them && <select className="select input" style={{ width: 180, height: 28 }} value="" onChange={(e) => { const k = e.target.value; if (!k) return; if (k === 'hop-dong') { navigate(hopDongMoiPath(partner || undefined)); return; } setEditing(newDoc(k as PDoc['kind'])); }}>
-            <option value="">{group === 'all' ? '+ Thêm chứng từ…' : '+ Loại khác…'}</option>{!embedded && <option value="hop-dong">Hợp đồng mua hàng</option>}{NEW_KINDS.map((k) => <option key={k} value={k}>{k === 'rebate' ? 'Chiết khấu / giảm giá sau mua' : KIND_LABEL[k]}</option>)}
-          </select>}
+          {/* [2026-12-07 Nguyễn Văn Thủy] VD — nút tạo chung NutTao: loại của thẻ đang mở là nút chính, loại khác ở mũi tên liền nút (thay hộp chọn) (đóng góp) */}
+          {report !== 'bao-cao' && tt.them && (() => {
+            const ten = (k: PDoc['kind']) => (k === 'rebate' ? 'Chiết khấu / giảm giá' : KIND_LABEL[k]);
+            const cuaThe = GROUPS.find((g) => g[0] === group)?.[2] ?? [];
+            const chinh = group === 'hop-dong' && !embedded ? 'hop-dong' : cuaThe[0];
+            const moHopDong = () => navigate(hopDongMoiPath(partner || undefined));
+            const thuTu = [...cuaThe, ...NEW_KINDS.filter((k) => !cuaThe.includes(k))];
+            const menu = [
+              ...(!embedded && chinh !== 'hop-dong' ? [{ key: 'hop-dong', label: 'Hợp đồng mua hàng', onClick: moHopDong }] : []),
+              ...thuTu.filter((k) => k !== chinh).map((k) => ({ key: k, label: ten(k), onClick: () => setEditing(newDoc(k)) })),
+            ];
+            return !chinh ? <NutTao menu={menu}>Thêm chứng từ</NutTao>
+              : chinh === 'hop-dong' ? <NutTao onClick={moHopDong} menu={menu}>Hợp đồng mua hàng</NutTao>
+              : <NutTao onClick={() => setEditing(newDoc(chinh))} menu={menu}>{ten(chinh)}</NutTao>;
+          })()}
           <button className="btn btn-sm" disabled={!sel} onClick={() => sel && setEditing(sel)}>{sel?.status === 'approved' ? 'Xem' : 'Mở / sửa'}</button>
           {/* In phiếu đang chọn; mẫu theo loại phiếu (đơn đặt, nhập kho, trả hàng, phiếu chi…), số liệu nạp lại từ máy chủ. */}
           <PrintButton small screen="MH03" memoryKey={`MH03:${sel?.kind ?? ''}`} templates={mauInCua(sel ?? { kind: 'receipt' })} disabled={!sel} title={sel ? `In ${KIND_LABEL[sel.kind].toLowerCase()} ${sel.docNo}` : 'Chọn một chứng từ để in'}

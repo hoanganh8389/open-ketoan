@@ -6,7 +6,7 @@
  * (documents.workflow, PHASES 3.5) — runtime core/workflow.ts.
  */
 import { sql } from 'kysely';
-import { computeDoc, computeExpDate, ganCtkm, invoiceKey, invoicesOf, isInboundLine, promoBoard, toShelfLife, type PDoc, type PLine } from '@bizcity/mua-hang-domain';
+import { coDongDichVu, computeDoc, computeExpDate, ganCtkm, invoiceKey, invoicesOf, isInboundLine, promoBoard, toShelfLife, type PDoc, type PLine } from '@bizcity/mua-hang-domain';
 import { db, type Db } from '../../db/client.js';
 import type { AuthContext } from '../../core/auth.js';
 import { Errors } from '../../core/errors.js';
@@ -14,7 +14,7 @@ import { writeAudit } from '../../core/audit.js';
 import { loadWorkflow, workflowActor } from '../../core/workflow.js';
 import { documentService } from '../../kernel/public.js';
 import { analyze, isOutsideOrder, loadCtx, loadSettings, withBrands, type Analysis } from './analysis.js';
-import { postPurchase, refReceipts, spreadOverMany } from './posting.js';
+import { payableLeft, postPurchase, refReceipts, spreadOverMany } from './posting.js';
 import { logEvents, type LogRow } from './log.js';
 import { dependentsOf, docInputSchema, FREEZE_KINDS, freezeOf, getDoc, khongHoaDon, listDocs, listDocsFor, nextDocNo, withUserLabels, withDebtStatus, withLedgerStatus, rowValues, ADJUST_KINDS, type AdjustInfo, type DocInput, type StoredDoc } from './store.js';
 import { checkContract } from './hop-dong.js';
@@ -291,7 +291,9 @@ export const purchaseService = {
         doc.lines = ganCtkm(doc, promoBoard(doc, ctx.policies.filter((x) => !chan.has(x.code)), a.calc));
       }
       const extra: Record<string, unknown> = { checks: checksOf(a), policyTrace: a.calc.trace };
-      if (doc.kind === 'cost' || (doc.kind === 'rebate' && !doc.rebate && doc.refIds?.length)) {
+      // [2026-12-07 Nguyễn Văn Thủy] VD — Mua dịch vụ theo dòng: số tiền phiếu = tiền dòng (chưa thuế); không phải chi phí mua hàng thì bỏ phiếu nhập gắn kèm (đóng góp)
+      if (coDongDichVu(doc)) { doc.amount = a.calc.beforeTax; if (!doc.purchaseCost) doc.refIds = []; }
+      if ((doc.kind === 'cost' && (!coDongDichVu(doc) || doc.purchaseCost)) || (doc.kind === 'rebate' && !doc.rebate && doc.refIds?.length)) {
         const receipts = refReceipts(doc, docs);
         if (receipts.length) extra.allocation = spreadOverMany(receipts, doc.amount ?? 0, doc.basis ?? 'value').rows.map((p) => ({ sku: p.sku, name: p.name, amount: p.amount }));
       }
@@ -381,6 +383,19 @@ export const purchaseService = {
       }).where('id', '=', id).execute();
       if (adjustDone) await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'purchase.adjust_approved', objectType: 'purchase_document', objectId: id, after: { docNo: d.docNo, reason: adjustDone.reason, fromRevision: adjustDone.fromRevision, changes: adjustDone.changes } });
       if (ov) await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'purchase.override_credit', objectType: 'purchase_document', objectId: id, after: { docNo: d.docNo, reason: ov.reason, credit: a.credit } });
+      // [2026-12-07 Nguyễn Văn Thủy] VD bước 8 — PHIẾU NHẬP TRẢ NGAY: lập + duyệt phiếu trả tiền con trong cùng giao dịch, số tiền = số còn nợ
+      //   của chính phiếu nhập (sau đối trừ ứng trước); phiếu con trỏ refIds về phiếu nhập → payVoucher trừ đúng khoản nợ đó (docs/nghiep-vu/42) (đóng góp)
+      if ((d.kind === 'receipt' || d.kind === 'cost') && d.payNow && !d.adjust && !docs.some((x) => x.kind === 'payment' && x.status !== 'cancelled' && (x.refIds ?? []).includes(id))) {
+        const conNo = await payableLeft(trx, auth.tenantId, links.map((l) => l.eventId));
+        if (conNo > 0) {
+          const con = await purchaseService.saveIn(trx as unknown as ActionTx, auth, {
+            kind: 'payment', docDate: d.docDate, branchCode: d.branchCode, workBranchCode: d.workBranchCode, departmentCode: d.departmentCode, partnerCode: d.partnerCode,
+            priceIncludesVat: false, amount: conNo, method: d.payNow.method, moneyAccount: d.payNow.moneyAccount, refIds: [id], contractCode: d.contractCode,
+            receiver: d.payNow.receiver, note: d.payNow.reason || `Trả ngay theo ${d.kind === 'cost' ? 'chứng từ mua dịch vụ' : 'phiếu nhập'} ${d.docNo}`, lines: [],
+          });
+          await purchaseService.approveIn(trx as unknown as ActionTx, auth, con.id);
+        }
+      }
       return { doc: await getDoc(trx, auth.tenantId, id), a, ov, outside };
     }).catch((e: { code?: string }) => { if (e?.code === '23505') throw Errors.conflict('Hoá đơn này đã có ở chứng từ khác đã duyệt'); throw e; });
     const user = auth.actorName;

@@ -9,7 +9,7 @@ export default defineAction({
   permission: 'catalog:read', effect: 'read', idempotency: 'none',
   errors: ['VALIDATION_ERROR'],
   input: z.object({ status: z.enum(DRAFT_STATUS).optional(), q: z.string().trim().max(64).optional() }),
-  output: z.array(z.record(z.unknown())),
+  output: z.array(z.record(z.string(), z.unknown())),
   expose: { http: { method: 'GET', path: '/promo/drafts' }, mcp: false, ai: 'read' },
   handler: async (ctx, i) => ctx.data.module((tx) => listDrafts(tx, i)),
 });

@@ -1,0 +1,110 @@
+# Phát hành 0.3.0 — hồ sơ cổng cho `v0.3.0-rc.1`
+<!-- [2026-12-06 08:39 PM Johnny Chu - Chu Hoàng Anh] PHAT-HANH-0.3.0 — rà cổng phát hành (RELEASE.md §2, R-REL-4) trên dev 0ee06d5; điểm chặn + người giữ; chủ dự án đặt mục tiêu 2026-12-06 "phát hành UAR trên main" -->
+<!-- [2026-12-06 10:11 PM Johnny Chu - Chu Hoàng Anh] PHAT-HANH-0.3.0 — đo lại sau khi dev gộp main (210bad0): B-1, B-2, B-3 đã gỡ; thêm B-10 (tên migration VD lệch main / dev) -->
+
+> **Mục tiêu (chủ dự án, 2026-12-06):** phát hành open-ketoan từ `main` chạy qua Universal App Runner (`createServer` của `@bizcity/server`).
+> Hai mốc:
+>
+> 1. **`v0.3.0-rc.1`** — bản thử trên `main`: lõi open-silk 0.8.0-beta.7 (tách lõi đợt A / B / C xong, nợ ranh giới 0), có `npm run start:uar`; **đường cũ (`npm start`, `main.ts`) vẫn mặc định**.
+> 2. **UAR làm mặc định** — PHASE-045 B6 (S045-15), sau các việc ở §5.
+>
+> **Số:** minor — từ `v0.2.0` có thêm tính năng (đường UAR, cổng sổ `LEDGER`, lõi 0.8). Bản thử đặt tên `v0.3.0-rc.N` (RELEASE.md §1).
+> Hồ sơ này **chỉ đo và ghi**: không sửa mã, không gắn tag. Tag / gộp `dev` → `main` chỉ khi cổng đạt và chủ dự án duyệt.
+
+## 1. Kết quả rà cổng (dev 0ee06d5, 2026-12-06)
+
+Máy cục bộ, KHÔNG phải CI (GitHub Actions đang khoá). Cây mã 0ee06d5 trùng df6de23 (#974).
+
+| # | Cổng ([RELEASE.md §2](RELEASE.md)) | Kết quả | Điểm chặn |
+|---|---|---|---|
+| 0 | Gộp thử `dev` → `main` (`git merge-tree`) | ✅ dev 210bad0: không xung đột (0ee06d5: 1 xung đột — B-1, đã gỡ). ⚠️ tên tệp migration VD khác nhau giữa hai nhánh | [B-10](#b-10) |
+| 1 | `selfcheck --self-test` | ✅ đạt | |
+| 1 | `selfcheck --strict` | dev 210bad0: **0 kiểm không đạt** · 71 đạt · 24 nợ cũ (baseline) · 3 cảnh báo; tổng vẫn "KHÔNG ĐẠT" vì `--strict` đòi baseline sạch: **167 mục nợ đã hết vẫn nằm trong `baseline.json`** (SC-SIG-1 86, SC-SIG-2 72, SC-LOG-2 4, SC-DATA-3 2, SC-DATA-5 1, SC-STD-5 1, SC-UI-1 1). (0ee06d5: SC-FLOW-1, SC-LOG-2 đỏ — B-2, B-3, đã gỡ) | [B-11](#b-11) |
+| 1 | `npm run typecheck` | ❌ 1 lỗi: `apps/api/test/nt-bh-093-ton-kho-chua-phan-kho.test.ts(106,24)` TS2345 — `'PUT'` không thuộc `'GET' \| 'POST'` | [B-4](#b-4) |
+| 1 | `npm test` (PostgreSQL) | ❌ 1 lỗi thật (`db-rules` › `supplier_items`, #924); 4 tệp hỏng khác do máy quá tải — chạy riêng đều đạt — §1.1 | [B-5](#b-5) |
+| 2 | Diagnostics trên bản sao ẩn danh dữ liệu thật | ⛔ chưa có bản sao (Q045-4) | [B-6](#b-6) |
+| 3 | Nâng cấp `v0.2.0` → dev trên Docker | ✅ migrate 11 tệp app + 3 tệp module pos, không lỗi; khoẻ; đăng nhập 200. Diagnostics sau nâng cấp: 56 đạt, 1 lỗi DG-CONF-1 (lỗi của bộ kiểm, có từ trước) — §1.2. ⚠️ thẻ `v0.2.0` không dựng lại được ảnh | [B-8](#b-8) |
+| 4 | `npm audit --omit=dev --audit-level=high` | ❌ 15 lỗ hổng, **3 mức cao**: `@fastify/static` ≤ 10.1.1 (qua `@fastify/swagger-ui`), `react-router` 6.0.0 – 7.18.2, `xlsx` (không có bản vá) | [B-7](#b-7) |
+| 5 | Hiệu năng | — chưa có bench | |
+| 6 | Khoá migration | ✅ SC-DATA-2 đạt; khoá migration mới lúc phát hành (`--update-lock`) | |
+| 7 | CHANGELOG + số | ☐ `[Chưa phát hành]` có 13 mục `###`; `package.json` còn `0.2.0` — chuyển lúc cắt rc | |
+| 8 | Thay đổi định khoản (K2+) | ☐ 12 / 13 mục ghi "—" (đổi lõi / hạ tầng, không đổi bút toán); mục "Lõi open-silk 0.8.0-beta.2 + zod 4" thiếu dòng này — bổ sung lúc cắt rc | |
+| 9 | Nâng cấp cần làm tay | ☐ `npm ci`; dựng lại ảnh (`docker compose build`); migration lõi 0016 – 0020 (chỉ thêm). Kiểm ở §1.2 | |
+
+### 1.1 Test PostgreSQL
+
+Toàn bộ `apps/api` trên lõi beta.7 (df6de23): `Test Files 5 failed | 444 passed | 1 skipped (454)` · `Tests 3 failed | 3382 passed | 33 skipped | 1 todo` · ~3 giờ 10 phút (máy đồng thời dựng Docker + đo Trust; 4 × "Worker exited unexpectedly"). Tệp hỏng / bỏ qua chạy lại riêng trên CSDL test mới:
+
+| Tệp | Lần chạy đầy đủ | Chạy riêng | Phân loại |
+|---|---|---|---|
+| `db-rules.test.ts` | 1 hỏng / 19 — `supplier_items` thiếu ở danh mục bảng (`schema-catalog.ts`) | vẫn hỏng | **lỗi thật** — #924, dòng MH22 ([B-5](#b-5)) |
+| `site-provisioning-lifecycle.test.ts` | 2 hỏng / 6 (quá 60 s; `SITE_BUSY`) | 6 / 6 đạt | máy quá tải |
+| `entity-codes.test.ts` | lỗi nạp `Trùng mã action` | 9 / 9 đạt | worker dùng lại sau khi tiến trình test chết |
+| `nt-bh-093-ton-kho-chua-phan-kho.test.ts` | lỗi nạp `Trùng mã action` | 8 / 8 đạt | như trên (tệp vẫn có lỗi typecheck B-4) |
+| `tra-chinh-sach.test.ts` | hook quá 60 s | 10 / 10 đạt | máy quá tải |
+
+`db-rules` chạy riêng còn hỏng thêm ca `allow_ledger_purge` — cả trên `dev`: bảng sổ trống nên trigger theo dòng không kích; trong bộ đầy đủ ca này đạt. Nên cho test tự chèn một dòng trước khi thử xoá (chưa có người giữ).
+
+### 1.2 Thử nâng cấp v0.2.0 → dev
+
+Stack Docker riêng `ok-nang` (cổng 8102), CSDL trống + dữ liệu mẫu đơn vị `demo`. Dựng v0.2.0 → kiểm → dựng dev 0ee06d5 trên **cùng ổ `pgdata`** → kiểm lại.
+
+| Bước | Readiness | `version` | Đăng nhập | `schema_migrations` |
+|---|---|---|---|---|
+| B1 — v0.2.0 (lõi 0.7.7) | ready; 4 / 4 pass | 0.2.0 | 200 | 233 |
+| B2 — dev (lõi 0.8.0-beta.7) | ready; thêm `MIGRATION_CHECKSUM` pass | 0.2.0 (chưa đổi số) | 200 | 247 |
+
+- Job `db-migrate` của B2: áp 11 migration app (… 0206 – 0211, gồm `0211_supplier_items_rls.sql`), 3 migration module `pos` (0016 – 0018) bằng vai `mod_pos_owner`, rehash registry module; **0 dòng lỗi**.
+- Diagnostics sau nâng cấp (`selfcheck --lane diagnostics` trỏ CSDL `ok-nang`): 56 đạt · 2 cảnh báo · **1 lỗi**: DG-CONF-1 truy bảng `conformance_runs` đã bị `0163_bo_bang_van_hanh.sql` bỏ (trước v0.2.0) ⇒ lỗi của **bộ kiểm**, không phải của bản nâng cấp (cùng loại #805). Cần sửa để cổng 2 / 3 ra 0 lỗi — [B-9](#b-9).
+- Đây là CSDL mẫu, **không thay** cổng 2 (diagnostics trên bản sao dữ liệu thật, B-6).
+
+**Phát hiện khi dựng (B-8):** thẻ `v0.2.0` **không dựng lại được ảnh API** từ mã nguồn: `node:22-alpine` lên Alpine 3.25 (04/12/2026) bỏ gói `postgresql16-client` ⇒ `apk add` hỏng. `dev` đã ghim `node:22-alpine3.22` (đóng góp HD, 05/12). Để thử nâng cấp, bản v0.2.0 dựng với đúng một dòng `FROM` đã ghim (bản nháp, không commit); mã app giữ nguyên.
+⇒ CHANGELOG `[0.3.0-rc.1]` › Nâng cấp cần làm phải ghi: ai tự dựng ảnh từ thẻ `v0.2.0` cần ghim Alpine 3.22, hoặc nâng thẳng lên 0.3.0.
+
+## 2. Điểm chặn và người giữ
+
+| Mã | Điểm chặn | Người giữ | Cách gỡ |
+|---|---|---|---|
+| <a id="b-1"></a>B-1 | ~~`main` có PR chưa về `dev` (#942, #945, #953, #961, #977); gộp xung đột ở `packages/ketoan-legacy/src/index.ts`; bản sao móc trên `dev` chưa nhận nhãn `core` (S045-16)~~ | **đã gỡ** — Nguyễn Văn Thủy gộp `main` vào `dev` (ed3f2dd): `ketoanMigrationHooks` bọc bản sao `./migrate-hooks.js`. PR song song #985 (lane R) đóng không merge | — |
+| <a id="b-2"></a>B-2 | ~~SC-FLOW-1: NT-DM-021 ~ NT-MH-033 cùng giữ `DienMatHang.tsx`~~ | **đã gỡ** trên dev 210bad0 | — |
+| <a id="b-3"></a>B-3 | ~~SC-LOG-2: 3 chỗ nuốt lỗi ở `PhieuMuaForm.tsx`~~ | **đã gỡ** — 55fcca3 (Nguyễn Văn Thủy) | — |
+| <a id="b-4"></a>B-4 | Typecheck + 8 ca bỏ qua ở `nt-bh-093-ton-kho-chua-phan-kho.test.ts` | chưa có (dòng NT-BH-093 đã trả chỗ 04/12) | Dòng CLAIMS mới; người làm NT-BH-093 (Võ Hoàng) được hỏi trước |
+| <a id="b-5"></a>B-5 | `db-rules`: `supplier_items` thiếu ở danh mục bảng (RLS đã có ở `0211_supplier_items_rls.sql`; dev 210bad0 vẫn thiếu) | dòng MH22 (#924) | thêm dòng nhóm bảng `supplier_items` ở `schema-catalog.ts` |
+| <a id="b-6"></a>B-6 | Chưa có bản sao ẩn danh dữ liệu thật (Q045-4) — chặn cổng 2 của rc và diễn tập B5 | **chủ dự án** | chọn nguồn bản sao + người ẩn danh |
+| <a id="b-7"></a>B-7 | 3 lỗ hổng mức cao | **chủ dự án** (quyết) → lane R (làm) | xem §3 |
+| <a id="b-8"></a>B-8 | Thẻ `v0.2.0` không dựng lại được ảnh API (Alpine 3.25 bỏ `postgresql16-client`) | lane R (lúc cắt rc) | CHANGELOG `[0.3.0-rc.1]` › Nâng cấp cần làm: ghim `node:22-alpine3.22` nếu tự dựng v0.2.0, hoặc nâng thẳng lên 0.3.0 |
+| <a id="b-10"></a>B-10 | Tên tệp migration VD (#977) khác nhau: `main` có `0211_quy_ke_toan_vao_so_chung_tu.sql`, `0212_tai_san_vao_so_chung_tu.sql`; `dev` (sau gộp) có `0212_quy_…`, `0213_tai_san_…` (giữ `0211_supplier_items_rls.sql`). Môi trường nào chạy từ `main` đã áp tên cũ thì khi gộp `dev` → `main` hai tệp chuyển dữ liệu / bỏ bảng này chạy **lại** dưới tên mới — chưa chứng minh chạy lại vô hại | dòng VD (Nguyễn Văn Thủy) | xác nhận không môi trường nào áp tên cũ từ `main`, hoặc chứng minh hai tệp chạy lại vô hại (test chạy hai lần trên cùng CSDL) |
+| <a id="b-11"></a>B-11 | `baseline.json` còn 167 mục nợ đã hết ⇒ `--strict` KHÔNG ĐẠT dù 0 kiểm đỏ. 158 mục là SC-SIG-1 / SC-SIG-2 ở migration 0093 – 0101 … — cần rà vì sao hết (sửa thật hay đổi tên tệp / dòng) trước khi dọn | lane R (lúc cắt rc) | rà 158 mục SIG; dọn mục đã hết khỏi `baseline.json`; đo lại `--strict` |
+| <a id="b-9"></a>B-9 | DG-CONF-1 truy bảng đã bỏ `conformance_runs` ⇒ diagnostics luôn có 1 lỗi | chưa có — người giữ `tests/conformance/diagnostics/balance.diag.mjs` | bỏ kiểm hoặc trỏ nguồn mới của lượt Kiểm chuẩn; dòng CLAIMS mới |
+
+## 3. Quyết định của chủ dự án
+
+<!-- [2026-12-06 10:15 PM Johnny Chu - Chu Hoàng Anh] PHAT-HANH-0.3.0 — chủ dự án chốt B-6, B-7 -->
+**Đã chốt 2026-12-06:**
+
+1. **B-7 (`npm audit`):** vá ngay `@fastify/swagger-ui` 6.1.5 (kéo `@fastify/static` đã vá) và `xlsx` 0.20.3 từ cdn.sheetjs.com — dòng CLAIMS VA-PHU-THUOC-0.3. `react-router-dom` 7.18.7 (major, 140 tệp) làm dòng riêng; chưa xong thì rc.1 ghi vào CHANGELOG › Lỗi đã biết.
+2. **B-6 (bản sao dữ liệu thật):** cắt rc.1 trước, cổng 2 ghi "chưa làm" trong CHANGELOG › Lỗi đã biết; song song lane R viết script ẩn danh (dòng CLAIMS AN-DANH-CSDL), chủ dự án tự `pg_dump` một CSDL thật. **Bắt buộc** qua cổng 2 trên bản sao trước `0.3.0` ổn định và trước B6 (diễn tập B5 dùng cùng bản sao).
+
+## 4. Thứ tự đề xuất
+
+1. Hồ sơ này vào `main`.
+2. B-4, B-5, B-9, B-10, B-11 song song theo người giữ; B-6, B-7 theo quyết định §3; B-8 lúc cắt rc.
+3. Đo lại toàn bộ §1 trên `dev`; gộp `dev` → `main`; nhánh `release/v0.3.0-rc.1`; CHANGELOG `[0.3.0-rc.1]`; khoá migration; tag; tài sản như 0.2.0 (evidence.txt, SCOREBOARD.md, SHA256SUMS).
+
+## 5. Sau rc — UAR làm mặc định (PHASE-045 B6)
+
+Không thuộc rc.1; ghi để theo dõi (chi tiết: `docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/B3-UAR-ENTRY.md` §6 – §7):
+
+- **V4** — CORS preflight trên đường UAR trả 401, đường cũ trả 204. Phải sửa ở **lõi**: open-silk, bản beta kế tiếp.
+- Thân `/api/v1/system/health` của lõi thiếu `bookMode`, `envLabel`, `bugReportUrl`.
+- Khối runner + `bizcity.lock.json`.
+- B4 — so khớp hai đường; B5 — diễn tập trên bản sao (B-6).
+- rc chạy ≥ 3 ngày làm việc; chủ dự án duyệt bản chạy thật.
+
+## 6. Theo dõi
+
+| Việc | Trạng thái |
+|---|---|
+| Hồ sơ cổng | PR vào `main` |
+| B-1, B-2, B-3 | ✅ đã gỡ trên `dev` (ed3f2dd, 55fcca3) |
+| B-4 … B-11 | ☐ |

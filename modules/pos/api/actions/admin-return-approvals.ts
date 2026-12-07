@@ -17,7 +17,7 @@ export default defineAction({
     status: z.enum(['pending', 'approved', 'rejected', 'used']).optional(), from: day.optional(), to: day.optional(), branches: z.string().max(4000).optional(),
     page: z.coerce.number().int().min(1).default(1), pageSize: z.coerce.number().int().min(1).max(500).default(100),
   }),
-  output: z.array(z.record(z.unknown())),
+  output: z.array(z.record(z.string(), z.unknown())),
   expose: { http: { method: 'GET', path: '/admin/return-approvals' }, mcp: false, ai: 'read' },
   handler: async (ctx, i) => ctx.data.module(async (tx) => {
     const r = await listApprovals(tx, { ...i, branches: branchList(i.branches) });

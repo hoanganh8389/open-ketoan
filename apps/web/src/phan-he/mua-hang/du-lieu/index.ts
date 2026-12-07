@@ -83,12 +83,12 @@ export function useSupplierBrands(code: string | undefined) {
 export const vnd = (n: number | undefined | null) => (n ? Math.round(n).toLocaleString('vi-VN') : '0');
 
 export const KIND_LABEL: Record<PDoc['kind'], string> = {
-  order: 'Đơn đặt hàng', receipt: 'Nhập mua', return: 'Trả lại hàng mua', exchange: 'Đổi hàng mua', gift_in: 'Nhận hàng khuyến mại ngoài hợp đồng', gift_out: 'Xuất hàng khuyến mại',
-  cost: 'Chi phí mua hàng', rebate: 'Chiết khấu thương mại, thưởng cuối kỳ', prepayment: 'Ứng trước cho nhà cung cấp', payment: 'Trả tiền nhà cung cấp',
+  order: 'Đơn đặt hàng', receipt: 'Mua hàng nhập kho', return: 'Trả lại hàng mua', exchange: 'Đổi hàng mua', gift_in: 'Nhận hàng khuyến mại ngoài hợp đồng', gift_out: 'Xuất hàng khuyến mại',
+  cost: 'Mua dịch vụ', rebate: 'Chiết khấu thương mại, thưởng cuối kỳ', prepayment: 'Ứng trước cho nhà cung cấp', payment: 'Trả tiền nhà cung cấp',
 };
 export const STATUS_LABEL: Record<PDoc['status'], string> = { draft: 'Nháp', pending_approval: 'Chờ duyệt', approved: 'Đã duyệt', cancelled: 'Đã huỷ' };
 export const GOODS_KINDS: PDoc['kind'][] = ['order', 'receipt', 'return', 'exchange', 'gift_in', 'gift_out'];
-export const GIFT_SOURCE: Record<string, string> = { ncc_program: 'NCC tặng theo chương trình', ncc_extra: 'NCC tặng ngoài hợp đồng', self_buy: 'TGS tự mua', promo_consumer: 'KM người tiêu dùng (kèm HĐ mua)' };
+export const GIFT_SOURCE: Record<string, string> = { ncc_program: 'NCC tặng theo chương trình', ncc_extra: 'NCC tặng ngoài hợp đồng', self_buy: 'Đơn vị tự mua', promo_consumer: 'KM người tiêu dùng (kèm HĐ mua)' };
 
 /** Chứng từ + chính sách (mọi màn dùng chung, nạp lại sau mỗi lần ghi). */
 export function useMuaHang() {

@@ -20,6 +20,7 @@ import {
   activeMethods, approvedReturnsOf, approvedSales, lockVoucher, voucherHeldByOther, lockedStock, serviceSkus, branchExists, catalogFor, getDoc, noTaken, partnerByCode, saleByNo, saveDoc, setStatus, takeNo, taxRates, toTradeDoc,
   type DocRow, type Tx,
 } from './store.js';
+import { LEDGER } from '@ketoan/ledger-port';
 
 const fail = (problems: string[]): never => { throw Errors.validation(problems.join(' · '), { items: problems }); };
 
@@ -384,11 +385,11 @@ export async function approve(ctx: ActionContext, id: string) {
   const reasonCode = prepared.r.kind === 'sale' && saleTypeOf(body.saleType) === 'wholesale' ? (await wholesaleReason(ctx)) || null : null;
   // Đã từng nộp rồi bỏ duyệt: chứng từ trong sổ phải đã huỷ xong (chế độ chờ duyệt: kế toán duyệt huỷ ở ACC14) mới nộp lại.
   if (prepared.r.ledger_version > 0) {
-    const st = await ctx.ledger.get(docKeyOf(id));
+    const st = await ctx.port(LEDGER).get(docKeyOf(id));
     if (st && st.status !== 'cancelled') throw Errors.conflict(`Chứng từ trong sổ đang ở trạng thái "${st.status}" — chờ huỷ xong ở Trạm chứng từ ACC14 rồi duyệt lại`);
   }
   const version = prepared.r.ledger_version + 1;
-  const submitted = await ctx.ledger.submit(toLedgerDoc({
+  const submitted = await ctx.port(LEDGER).submit(toLedgerDoc({
     docId: id, kind: prepared.r.kind, branchCode: prepared.r.branch_code, docNo: prepared.r.doc_no, docDate: prepared.r.doc_date, body,
     version, originalDocId: prepared.original?.doc_id ?? null, catalog: prepared.catalog, reasonCode,
   }));
@@ -421,7 +422,7 @@ export async function unapprove(ctx: ActionContext, id: string, reason: string) 
     }
     return row;
   });
-  const res = await ctx.ledger.cancel(docKeyOf(id), reason);
+  const res = await ctx.port(LEDGER).cancel(docKeyOf(id), reason);
   return ctx.data.module(async (tx) => {
     await setStatus(tx, id, { status: 'draft', ledgerStatus: res.cancelled ? 'cancelled' : res.requested ? 'cancel_requested' : r.ledger_status, actor: ctx.actor.id });
     // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-026: phiếu về nháp → gỡ phần voucher đã áp (giữ mã ở nháp); module voucher trả mã theo sự kiện (đóng góp)

@@ -16,7 +16,7 @@ export default defineAction({
     prefix: z.string().trim().max(12).default(''),
     qty: z.number().int('Số lượng là số nguyên').min(1, 'Số lượng tối thiểu 1').max(5000, 'Mỗi lần tối đa 5.000 mã'),
   }),
-  output: z.object({ campaignId: z.string(), created: z.array(z.object({ code: z.string(), phone: z.string().nullable() })), skipped: z.array(z.record(z.unknown())) }),
+  output: z.object({ campaignId: z.string(), created: z.array(z.object({ code: z.string(), phone: z.string().nullable() })), skipped: z.array(z.record(z.string(), z.unknown())) }),
   expose: { http: { method: 'POST', path: '/campaigns/:id/batch' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'voucher.campaign', objectId: (input) => input.id },
   handler: async (ctx, i) => ctx.data.module((tx) => issueBatch(tx, ctx, i.id, i.prefix, i.qty, todayVn())),

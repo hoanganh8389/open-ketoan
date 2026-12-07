@@ -51,7 +51,7 @@ export function QuaTangPage() {
       {q.isLoading ? <Loading /> : <>
         <div className="kpis">
           <div className="card kpi"><div className="label" title="Quà NCC tặng theo chương trình, ngoài hợp đồng và quà kèm hoá đơn mua (KM người tiêu dùng)">Quà NCC tặng (chương trình, ngoài HĐ, kèm HĐ mua)</div><div className="value">{rows.filter((r) => r.source.startsWith('ncc') || r.source === 'promo_consumer').reduce((s, r) => s + r.inQty, 0)}</div></div>
-          <div className="card kpi"><div className="label">TGS tự mua — có VAT / không VAT</div><div className="value">{rows.filter((r) => r.source === 'self_buy' && r.hasVat).reduce((s, r) => s + r.inQty, 0)} / {rows.filter((r) => r.source === 'self_buy' && !r.hasVat).reduce((s, r) => s + r.inQty, 0)}</div></div>
+          <div className="card kpi"><div className="label">Đơn vị tự mua — có VAT / không VAT</div><div className="value">{rows.filter((r) => r.source === 'self_buy' && r.hasVat).reduce((s, r) => s + r.inQty, 0)} / {rows.filter((r) => r.source === 'self_buy' && !r.hasVat).reduce((s, r) => s + r.inQty, 0)}</div></div>
           <div className="card kpi"><div className="label">Đã xuất tặng</div><div className="value">{rows.reduce((s, r) => s + r.outQty, 0)}</div></div>
           <div className="card kpi"><div className="label">Giá trị tồn quà</div><div className="value">{vnd(rows.reduce((s, r) => s + Math.max(0, r.onHand) * r.unitValue, 0))}</div></div>
         </div>

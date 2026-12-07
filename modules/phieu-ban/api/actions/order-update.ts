@@ -9,7 +9,7 @@ export default defineAction({
   permission: 'phieu-ban:write', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'required',
   errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'PERIOD_LOCKED'],
   input: orderInput.extend({ id: z.string().trim().min(1).max(64) }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'PUT', path: '/orders/:id' }, mcp: false, ai: 'propose' },
   evidence: { objectType: 'phieu-ban.order', objectId: (input) => input.id },
   handler: async (ctx, { id, ...input }) => updateOrderFlow(ctx, id, input),

@@ -13,17 +13,19 @@ import { dongChungTu } from '@/lib/trangThai';
 import { useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { Copy, Download, Pencil, RefreshCw, Search, X } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
-import { defaultFrom, today } from '@/lib/format';
+import { periodFrom, today } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
 import { BRANCH_NONE, BranchCheckList, KhoiGon, ReportSideLayout, SideField, SideKy, branchesPicked } from '@/components/ReportPanel';
 import { DangKyLoc } from '@/components/locChuan';
 import { Empty, ErrorBox, Loading, openNextInEdit } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
+import { NutTao } from '@/components/NutTao';
 import type { ToolButton } from './VoucherModal';
 
 export interface ListFilter { from: string; to: string; branchCodes: string }
 
-export function useListFilter(from = defaultFrom()) {
+// [2026-12-07 Nguyễn Văn Thủy] VD bước 7 — kỳ mặc định đầu tháng (trước là hôm nay → danh sách thường trống) (đóng góp)
+export function useListFilter(from = periodFrom()) {
   const init: ListFilter = { from, to: today(), branchCodes: '' };
   const [draft, setDraft] = useState(init);
   const [f, setF] = useState(init);
@@ -135,15 +137,11 @@ export function VoucherListPage<R extends { id: string; docKey: string }>({
       <ReportSideLayout panel={panel}>
         <div className="card" style={{ padding: 0 }}>
           <div className="vf-toolbar">
-            {addButtons.map((b, i) => b.menu ? (
-              <span key={b.key} className="vf-split">
-                <button className={i === 0 ? 'vf-add' : 'vf-add2'} disabled={!canWrite || b.disabled} title={b.title} onClick={() => { setNotice(null); b.onClick(); }}>{b.icon}{b.label}</button>
-                <details className="vf-split-menu">
-                  <summary className={i === 0 ? 'vf-add' : 'vf-add2'} aria-label="Thêm lựa chọn">▾</summary>
-                  <div>{b.menu.map((m) => <button key={m.key} disabled={!canWrite} onClick={(e) => { (e.currentTarget.closest('details') as HTMLDetailsElement).open = false; setNotice(null); m.onClick(); }}>{m.label}</button>)}</div>
-                </details>
-              </span>
-            ) : <button key={b.key} className={i === 0 ? 'vf-add' : undefined} disabled={!canWrite || b.disabled} title={b.title} onClick={() => { setNotice(null); b.onClick(); }}>{b.icon}{b.label}</button>)}
+            {/* [2026-12-07 Nguyễn Văn Thủy] VD — nút tạo dùng chung NutTao: cùng màu, mũi tên liền nút (đóng góp) */}
+            {addButtons.map((b) => (
+              <NutTao key={b.key} disabled={!canWrite || b.disabled} title={b.title} onClick={() => { setNotice(null); b.onClick(); }}
+                menu={b.menu?.map((m) => ({ key: m.key, label: m.label, disabled: !canWrite, onClick: () => { setNotice(null); m.onClick(); } }))}>{b.label}</NutTao>
+            ))}
             <button disabled={busy} onClick={() => { const r = one(); if (r) run(async () => { openNextInEdit(); await onOpen(r); }); }}><Pencil size={15} /> Sửa</button>
             {onCopy && <button disabled={!canWrite || busy} onClick={() => { const r = one(); if (r) run(async () => { setNotice(null); await onCopy(r); }); }}><Copy size={15} /> Copy</button>}
             <button className="btn-nap" onClick={() => void query.refetch()}><RefreshCw size={15} /> Làm mới</button>
@@ -152,7 +150,7 @@ export function VoucherListPage<R extends { id: string; docKey: string }>({
           </div>
           {notice && <div className="alert alert-ok" style={{ margin: 8 }}>{notice}</div>}
           <ErrorBox error={query.error ? errorText(query.error) : problem} />
-          {query.isLoading ? <Loading /> : rows.length === 0 ? <Empty text={emptyText ?? `Chưa có ${title.toLowerCase()} nào trong khoảng này`} actions={canWrite && addButtons[0] ? <button type="button" className="btn btn-primary" onClick={() => { setNotice(null); addButtons[0]!.onClick(); }}>+ {addButtons[0].label} {title.toLowerCase()}</button> : undefined} /> : (
+          {query.isLoading ? <Loading /> : rows.length === 0 ? <Empty text={emptyText ?? `Chưa có ${title.toLowerCase()} nào trong khoảng này`} actions={canWrite && addButtons[0] ? <button type="button" className="btn btn-primary" onClick={() => { setNotice(null); addButtons[0]!.onClick(); }}>+ {addButtons[0].label}</button> : undefined} /> : (
             <DataGrid
               storageKey={storageKey}
               rows={rows}

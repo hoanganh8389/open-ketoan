@@ -542,3 +542,35 @@ tr.mh-me td { font-weight: 600; }
 .hd-tt-dong { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--line-soft); font-size: 12.5px; }
 .mo-ta-gon { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .gvc-trong { padding: 10px 12px; font-size: 13px; }
+
+/* [2026-12-07 Nguyễn Văn Thủy] VD bước 8 — form chứng từ mua toàn trang + dải 3 lựa chọn đầu chứng từ (đóng góp) */
+.mh-sheet.toan-trang { padding: 0; background: var(--bg, #f3f5f8); }
+.mh-sheet.toan-trang .mh-sheet-box { width: 100%; height: 100%; max-height: none; border-radius: 0; box-shadow: none; }
+.mh-sheet.toan-trang .mh-sheet-head { padding: 8px 16px; background: var(--surface); }
+.mh-sheet.toan-trang .mh-sheet-head h2 { font-size: 18px; }
+.mh-sheet.toan-trang .ct-total b { font-size: 26px; }
+.ct-chon { display: flex; flex-wrap: wrap; gap: 6px 28px; align-items: center; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--surface-2, #f7f9fb); flex: none; }
+.ct-chon-o { display: inline-flex; align-items: center; gap: 8px; }
+.ct-chon-o > b { font-size: 12px; font-weight: 600; color: var(--muted, #5b6b7b); }
+.ct-chon-o .input { height: 28px; width: auto !important; min-width: 0; max-width: 230px; flex: none; }
+.ct-chon-o small { font-size: 11.5px; }
+.ct-radio { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.ct-radio input { margin: 0; }
+/* [2026-12-07 Nguyễn Văn Thủy] VD — form gọn: thẻ chứng từ trên, thẻ nhỏ của phần chứng từ, ô chiết khấu, bánh răng cột (đóng góp) */
+.ct-the .tab { font-size: 14px; font-weight: 600; }
+.ct-the-nho { display: flex; gap: 2px; align-items: center; margin: 6px 0 8px; border-bottom: 1px solid var(--line); }
+.ct-the-nho button { border: 0; background: none; padding: 5px 12px; font-size: 13px; color: var(--muted, #5b6b7b); border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; }
+.ct-the-nho button.on { color: var(--nav, #2457B3); border-bottom-color: var(--nav, #2457B3); font-weight: 600; }
+.ct-ck { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.ct-ck b { font-weight: 600; font-size: 12.5px; color: var(--muted, #5b6b7b); }
+.ct-ck .input { height: 28px; width: auto !important; max-width: 200px; flex: none; }
+.ct-goi-y-phim { font-size: 11.5px; color: var(--ink-500, #64748b); margin: -2px 0 4px 2px; }
+.mh-main { position: relative; }
+.ct-thu-dau { position: absolute; top: 12px; right: 18px; z-index: 2; border: 0; background: none; color: var(--muted, #5b6b7b); cursor: pointer; padding: 2px; border-radius: 4px; }
+.ct-thu-dau:hover { background: var(--surface-2, #eef2f7); }
+.ct-ck input.input { max-width: 80px; }
+/* nút phụ dạng chữ xanh (như liên kết): nút chính tô màu, nút phụ chỉ là chữ — đỡ rối mắt */
+.btn.ct-link, .ct-link { border: 0 !important; background: none !important; box-shadow: none !important; color: var(--nav, #2457B3) !important; padding: 2px 6px; font-weight: 500; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; font-size: 13px; }
+.btn.ct-link:hover, .ct-link:hover { text-decoration: underline; }
+.btn.ct-link:disabled, .ct-link:disabled { color: var(--muted, #8a97a6) !important; text-decoration: none; }
+.ct-the-link { margin-left: auto; display: inline-flex; gap: 10px; align-items: center; }

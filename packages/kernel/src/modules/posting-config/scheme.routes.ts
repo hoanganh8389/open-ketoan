@@ -36,13 +36,15 @@ type SeedPurpose = {
   /** Ứng viên tài khoản chi tiết (lấy cái đầu tiên có); null = mua vào có vào kho, tài khoản theo loại kho. */
   account: string | string[] | null;
   toStock?: boolean; followUp?: FollowUp; requireItem?: boolean; requireCost?: boolean;
+  /** [2026-12-05 01:30 PM Nguyễn Văn Thủy] HD — nhập kho: đầu TK kho hợp lệ (nhiều nhóm cách dấu phẩy), phân kho phải thuộc nhóm (0210) (đóng góp) */
+  stockGroup?: string;
 };
 const SEED_PURPOSES: SeedPurpose[] = [
   // Mua vào (0201) — hàng mua về dùng vào việc gì (TT 99/2025/TT-BTC; TSCĐ theo TT 45/2013 sửa bởi TT 30/2025)
-  { code: 'MUA-HH', name: 'Hàng hóa', direction: 'purchase', account: null, toStock: true, requireItem: true },
+  { code: 'MUA-HH', name: 'Hàng hóa', direction: 'purchase', account: null, toStock: true, requireItem: true, stockGroup: '156' },
   // [2026-12-04 06:22 PM Nguyễn Văn Thủy] HD — mục đích nhập kho không mang TK: Nợ = TK theo loại kho của kho nhập (một nguồn, khớp giá vốn khi xuất) (đóng góp)
-  { code: 'MUA-VT', name: 'Nguyên vật liệu, bao bì', direction: 'purchase', account: null, toStock: true, requireItem: true },
-  { code: 'MUA-CCDC-KHO', name: 'Công cụ dụng cụ nhập kho', direction: 'purchase', account: null, toStock: true, requireItem: true },
+  { code: 'MUA-VT', name: 'Nguyên vật liệu, bao bì', direction: 'purchase', account: null, toStock: true, requireItem: true, stockGroup: '152,1532' },
+  { code: 'MUA-CCDC-KHO', name: 'Công cụ dụng cụ nhập kho', direction: 'purchase', account: null, toStock: true, requireItem: true, stockGroup: '1531' },
   { code: 'MUA-CCDC', name: 'Công cụ dụng cụ xuất dùng', direction: 'purchase', account: ['24218', '2421', '242'], followUp: 'tool' },
   { code: 'MUA-TSCD', name: 'Tài sản cố định', direction: 'purchase', account: ['2112', '2114', '2118', '211'], followUp: 'fixed_asset' },
   { code: 'MUA-CPTT', name: 'Chi phí chờ phân bổ', direction: 'purchase', account: ['24218', '242111', '2421', '242'], followUp: 'prepaid', requireCost: true },
@@ -101,9 +103,24 @@ async function ensurePurposes(trx: Db, tenantId: string): Promise<void> {
     const acc = p.account === null ? null : cands(p).find((c) => posting.has(c));
     if (acc === undefined) return [];
     return [{ tenant_id: tenantId, code: p.code, name: p.name, direction: p.direction, account_code: acc, sort_order: SEED_PURPOSES.indexOf(p) + 1, updated_by: 'system',
-      to_stock: p.toStock ?? false, follow_up: p.followUp ?? 'none', require_item: p.requireItem ?? false, require_cost: p.requireCost ?? false }];
+      to_stock: p.toStock ?? false, follow_up: p.followUp ?? 'none', require_item: p.requireItem ?? false, require_cost: p.requireCost ?? false, stock_account_group: p.stockGroup ?? null }];
   });
   if (rows.length) await trx.insertInto('stock_purposes').values(rows).onConflict((oc) => oc.columns(['tenant_id', 'code']).doNothing()).execute();
+  await ensurePrepaidType(trx, tenantId);
+}
+
+/** [2026-12-05 09:10 AM Nguyễn Văn Thủy] HD — KHAI MỘT CHỖ: chi phí trả trước (thuê nhà, bảo hiểm, phần mềm…) cũng là MẶT HÀNG
+ *  trong bảng mặt hàng chung, như CCDC / tài sản — nên cần một loại hàng mang mục đích "chờ phân bổ" (MUA-CPTT). Đơn vị đã có
+ *  mục đích này mà chưa loại nào trỏ tới → thêm loại CP-TRA-TRUOC; đã có (kể cả loại tự khai trỏ MUA-CPTT) thì để nguyên. (đóng góp) */
+async function ensurePrepaidType(trx: Db, tenantId: string): Promise<void> {
+  const hasPurpose = await trx.selectFrom('stock_purposes').select('code').where('tenant_id', '=', tenantId).where('code', '=', 'MUA-CPTT').executeTakeFirst();
+  if (!hasPurpose) return;
+  const mapped = await trx.selectFrom('item_classes').select('code').where('tenant_id', '=', tenantId).where('kind', '=', 'type')
+    .where((eb) => eb.or([eb('purchase_purpose_code', '=', 'MUA-CPTT'), eb('code', '=', 'CP-TRA-TRUOC')])).executeTakeFirst();
+  if (mapped) return;
+  await trx.insertInto('item_classes').values({ tenant_id: tenantId, kind: 'type', code: 'CP-TRA-TRUOC', name: 'Chi phí trả trước', nature: 'service',
+    purchase_purpose_code: 'MUA-CPTT', created_by: 'system', updated_by: 'system' })
+    .onConflict((oc) => oc.columns(['tenant_id', 'kind', 'code']).doNothing()).execute();
 }
 
 /** Tài khoản phải có, đang dùng, là tài khoản chi tiết và trong phạm vi. */
@@ -145,6 +162,8 @@ const purposeBody = z.object({
   followUp: z.enum(['none', 'tool', 'fixed_asset', 'prepaid']).default('none'),
   requireItem: z.boolean().default(false),
   requireCost: z.boolean().default(false),
+  /** Mua vào nhập kho: đầu TK kho hợp lệ, nhiều nhóm cách dấu phẩy (156 / 152,1532 / 1531); trống = không kiểm phân kho (0210). */
+  stockGroup: z.string().trim().regex(/^[0-9]{3,8}(,[0-9]{3,8})*$/, 'Nhóm TK kho: đầu số TK, nhiều nhóm cách dấu phẩy (vd 152,1532)').nullable().optional(),
 });
 
 export const schemeActions: AnyActionDef[] = [
@@ -218,8 +237,8 @@ export const schemeActions: AnyActionDef[] = [
           { findings: [{ code: 'VALIDATION_ERROR', field: 'accountCode', title: 'Chọn tài khoản' }] });
       }
       if (account) await assertAccount(trx, ctx.tenant.id, account, buy ? PURCHASE_RANGE : PURPOSE_RANGE, `Mục đích ${b.code}`);
-      const flags = buy ? { to_stock: b.toStock, follow_up: b.followUp, require_item: b.requireItem, require_cost: b.requireCost }
-        : { to_stock: false, follow_up: 'none', require_item: false, require_cost: false };
+      const flags = buy ? { to_stock: b.toStock, follow_up: b.followUp, require_item: b.requireItem, require_cost: b.requireCost, ...(b.stockGroup !== undefined ? { stock_account_group: b.toStock ? b.stockGroup || null : null } : {}) }
+        : { to_stock: false, follow_up: 'none', require_item: false, require_cost: false, stock_account_group: null };
       const values = { name: b.name, direction: b.direction, account_code: account, is_active: b.isActive, ...flags, updated_by: ctx.actor.id, updated_at: new Date(), ...(b.sortOrder !== undefined ? { sort_order: b.sortOrder } : {}) };
       await trx.insertInto('stock_purposes').values({ tenant_id: ctx.tenant.id, code: b.code, ...values })
         .onConflict((oc) => oc.columns(['tenant_id', 'code']).doUpdateSet(values)).execute();
@@ -260,7 +279,7 @@ export async function schemeRoutes(app: FastifyInstance): Promise<void> {
           warehouseTypes: whTypes.map((w) => ({ code: w.code, name: w.name, accountCode: w.account_prefix || null, accountName: name(w.account_prefix), owned: w.owned, canSell: w.can_sell, status: w.account_prefix ? status(w.account_prefix) : 'fallback' })),
           taxCodes: taxes.map((t) => ({ code: t.code, name: t.name, rate: Number(t.rate), direction: t.direction, accountCode: t.account_code, accountName: name(t.account_code), status: t.account_code ? status(t.account_code) : 'fallback' })),
           purposes: purposes.map((p) => ({ code: p.code, name: p.name, direction: p.direction, accountCode: p.account_code, accountName: name(p.account_code), isActive: p.is_active, sortOrder: p.sort_order,
-            toStock: p.to_stock, followUp: p.follow_up, requireItem: p.require_item, requireCost: p.require_cost,
+            toStock: p.to_stock, followUp: p.follow_up, requireItem: p.require_item, requireCost: p.require_cost, stockGroup: p.stock_account_group,
             status: !p.account_code && p.direction === 'purchase' && p.to_stock ? 'fallback' : status(p.account_code) })),
         },
         purposeRange: PURPOSE_RANGE,
@@ -285,7 +304,7 @@ export async function schemeRoutes(app: FastifyInstance): Promise<void> {
       const tenantId = authOf(req).tenantId;
       await db.transaction().execute((trx) => ensurePurposes(trx, tenantId));
       const rows = await db.selectFrom('stock_purposes').selectAll().where('tenant_id', '=', tenantId).orderBy('sort_order').orderBy('code').execute();
-      return ok(rows.map((p) => ({ code: p.code, name: p.name, direction: p.direction, accountCode: p.account_code, isActive: p.is_active, toStock: p.to_stock, followUp: p.follow_up, requireItem: p.require_item, requireCost: p.require_cost })));
+      return ok(rows.map((p) => ({ code: p.code, name: p.name, direction: p.direction, accountCode: p.account_code, isActive: p.is_active, toStock: p.to_stock, followUp: p.follow_up, requireItem: p.require_item, requireCost: p.require_cost, stockGroup: p.stock_account_group })));
     },
   });
 

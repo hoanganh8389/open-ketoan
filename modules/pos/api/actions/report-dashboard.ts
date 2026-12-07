@@ -15,7 +15,7 @@ export default defineAction({
   permission: 'pos:sell', effect: 'read', idempotency: 'none',
   errors: ['VALIDATION_ERROR'],
   input: z.object({ from: day.optional(), to: day.optional(), branch: z.string().trim().max(32).optional() }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'GET', path: '/reports/dashboard' }, mcp: false, ai: 'read' },
   handler: async (ctx, { from, to, branch }) => ctx.data.module(async (tx) => {
     const f = from ?? todayVn();

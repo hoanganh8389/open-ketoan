@@ -30,7 +30,7 @@ export const heartbeatSchema = z.object({
   lastRunAt: iso,
   nextRunAt: iso.nullable().default(null),
   intervalMinutes: z.number().int().min(1).max(1440).nullable().default(null),
-  counts: z.object({ saved: count, duplicate: count, errors: count, pending: count, notDownloaded: count, onErp: count }).partial().default({}),
+  counts: z.object({ saved: count, duplicate: count, errors: count, pending: count, notDownloaded: count, onErp: count }).partial().prefault({}),
 });
 export type Heartbeat = z.infer<typeof heartbeatSchema>;
 export interface BridgeState extends Heartbeat { keyName: string; receivedAt: string; ageHours: number; stale: boolean }

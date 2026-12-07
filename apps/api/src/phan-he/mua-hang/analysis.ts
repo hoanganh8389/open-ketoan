@@ -13,7 +13,7 @@ import { sql } from 'kysely';
 import {
   ACC, brandMix, brandShare, checkDoc, codeSwaps, computeDoc, creditStatus, docBrand, fefoCheck, findPolicy, termFromRule, orderProgress, postingFor, ratioIn, receiptsOfOrder, scheduleStatus, type OrderLineProgress,
   type Accounts, type Check, type CreditStatus, type ProductUnit, type SupplierProduct, type DocCalc, type Entry, type PDoc, type Policy, type PriceRow, type Product, deliveryBranches, invoicesOf, invoiceQtyBySku, invoiceGrossBySku,
-  TAX_RATE, activationOf, activationResult, activationText, contractApplies, periodRange, scopeBranches } from '@bizcity/mua-hang-domain';
+  TAX_RATE, coDongDichVu, activationOf, activationResult, activationText, contractApplies, periodRange, scopeBranches } from '@bizcity/mua-hang-domain';
 import { toNumber, type Db } from '../../db/client.js';
 import { FREEZE_KINDS, FREEZE_VERSION, freezeOf, listPolicies, noDueDate, receiptsWithSku, toDoc, type StoredDoc } from './store.js';
 import { listSupplierProducts, unitsOf } from './gia-mua.js';
@@ -79,6 +79,8 @@ export async function resolveAccounts(trx: Db, tenantId: string, _s?: PurchaseSe
   // [2026-11-26 05:20 PM Nguyễn Văn Thủy] MH — bút toán xem trước dùng ĐÚNG tài khoản sẽ ghi (kể cả khi ACC41 đang trỏ TK tổng hợp — kiểm tra báo lỗi chặn riêng), không tự đổi sang TK con (đóng góp)
   const def = (key: string) => defaults.get(key) || undefined;
   return {
+    // [2026-12-07 Nguyễn Văn Thủy] VD — TK chi phí mặc định của Mua dịch vụ: chi phí dịch vụ mua ngoài (đóng góp)
+    expense: def('service_expense') ?? pick('6427', '6422', '642'),
     stock: def('inventory') ?? pick('1561', '156'),
     vatIn: def('tax_input') ?? pick('1331', '133'),
     payable: def('payable') ?? pick('3312', '33111', '3311', '331'),
@@ -454,9 +456,31 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
   // Ngoại lệ được phép: phiếu nhập NGOÀI ĐƠN — bắt buộc ghi lý do để duyệt, đóng dấu lúc duyệt, kế toán rà soát riêng.
   // [2026-12-04 09:02 PM Nguyễn Văn Thủy] HD — mục đích mua trên phiếu nhập: phải là mục đích mua vào đang dùng, có nhập kho (mục đích chi phí lập chứng từ chi phí) (tài liệu 40 B1) (đóng góp)
   if (doc.purposeCode && GOODS.includes(doc.kind)) {
-    const md = await trx.selectFrom('stock_purposes').select(['name', 'direction', 'to_stock', 'is_active']).where('tenant_id', '=', tenantId).where('code', '=', doc.purposeCode).executeTakeFirst();
+    const md = await trx.selectFrom('stock_purposes').select(['name', 'direction', 'to_stock', 'is_active', 'stock_account_group']).where('tenant_id', '=', tenantId).where('code', '=', doc.purposeCode).executeTakeFirst();
     if (!md || md.direction !== 'purchase' || !md.is_active) orderChecks.push({ level: 'error', code: 'purpose_invalid', blocking: true, text: `Mục đích mua ${doc.purposeCode} không có hoặc đã ngừng dùng (Tài khoản ngầm định ACC41)` });
     else if (!md.to_stock && doc.kind === 'receipt') orderChecks.push({ level: 'error', code: 'purpose_not_stock', blocking: true, text: `Mục đích "${md.name}" không nhập kho — lập chứng từ chi phí từ hoá đơn (MH22), không lập phiếu nhập` });
+    // [2026-12-05 01:40 PM Nguyễn Văn Thủy] HD — mục đích quyết định nhóm TK kho (0210): phân kho (đầu phiếu và từng dòng) phải có TK loại kho thuộc nhóm —
+    // Hàng hóa → kho TK 156, Nguyên vật liệu → 152, CCDC nhập kho → 153. Chọn mục đích là đổi hạch toán thật, không lệch giá vốn khi xuất (đóng góp)
+    else if (doc.kind === 'receipt' && md.stock_account_group) {
+      const khos = [...new Set([doc.warehouseCode, ...doc.lines.map((l) => l.warehouseCode)].filter((x): x is string => Boolean(x)))];
+      const ws = khos.length ? await trx.selectFrom('warehouses as w').innerJoin('warehouse_types as t', (j) => j.onRef('t.tenant_id', '=', 'w.tenant_id').onRef('t.code', '=', 'w.type_code'))
+        .select(['w.code', 't.name', 't.account_prefix']).where('w.tenant_id', '=', tenantId).where('w.code', 'in', khos).execute() : [];
+      const nhom = md.stock_account_group.split(',').map((x) => x.trim()).filter(Boolean);
+      for (const w of ws) if (w.account_prefix && !nhom.some((g) => w.account_prefix.startsWith(g))) orderChecks.push({ level: 'error', code: 'purpose_warehouse', blocking: true,
+        text: `Mục đích "${md.name}" nhập vào kho TK ${nhom.join(' / ')}, nhưng kho ${w.code} (${w.name}) ghi TK ${w.account_prefix} — chọn kho đúng loại (thêm kho bằng nút + ở Phân kho), hoặc đổi mục đích` });
+    }
+    // [2026-12-05 03:10 PM Nguyễn Văn Thủy] HD — mục đích do người dùng chọn, phần mềm không tự đổi; mặt hàng có Loại hàng (DM20) khai mục đích khác
+    // thì chỉ NHẮC (không chặn) — hàng mua về dùng việc khác là bình thường, hạch toán vẫn theo mục đích của phiếu (đóng góp)
+    if (md && md.is_active && md.direction === 'purchase' && doc.kind === 'receipt') {
+      const skus = [...new Set(doc.lines.map((l) => l.sku).filter(Boolean))];
+      const lech = skus.length ? await trx.selectFrom('products as p').innerJoin('item_classes as ic', (j) => j.onRef('ic.tenant_id', '=', 'p.tenant_id').on('ic.kind', '=', 'type').onRef('ic.code', '=', 'p.type_code'))
+        .innerJoin('stock_purposes as sp', (j) => j.onRef('sp.tenant_id', '=', 'ic.tenant_id').onRef('sp.code', '=', 'ic.purchase_purpose_code'))
+        .select(['ic.name as loai', 'sp.name as mucDich']).select((eb) => eb.fn.count<number>('p.sku').as('n'))
+        .where('p.tenant_id', '=', tenantId).where('p.sku', 'in', skus).where('ic.purchase_purpose_code', '!=', doc.purposeCode)
+        .groupBy(['ic.name', 'sp.name']).execute() : [];
+      for (const r of lech) orderChecks.push({ level: 'warn', code: 'purpose_type_mismatch', blocking: false,
+        text: `${Number(r.n)} mã loại "${r.loai}" thường mua với mục đích "${r.mucDich}", phiếu đang chọn "${md.name}" — đúng ý thì bỏ qua, nhầm thì đổi mục đích (hạch toán theo mục đích của phiếu)` });
+    }
   }
   if (isOutsideOrder(doc, refOrder)) {
     const reason = doc.outsideOrder?.reason?.trim();
@@ -532,9 +556,12 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
     const why = await ckttCheck(trx, tenantId, doc, docs);
     if (why) checks.push({ level: 'error', code: 'cktt_invalid', blocking: true, text: why });
   }
-  if ((doc.kind === 'cost' || doc.kind === 'rebate') && !(doc.amount && doc.amount > 0)) checks.push({ level: 'error', code: 'amount_missing', blocking: true, text: 'Chưa nhập số tiền' });
+  // [2026-12-07 Nguyễn Văn Thủy] VD — Mua dịch vụ theo dòng: tiền lấy từ dòng; chỉ "Là chi phí mua hàng" mới bắt chọn phiếu nhập (đóng góp)
+  const dongCp = coDongDichVu(doc);
+  const tienCp = dongCp ? doc.lines.reduce((t, l) => t + l.qty * l.price, 0) : doc.amount ?? 0;
+  if ((doc.kind === 'cost' || doc.kind === 'rebate') && !(tienCp > 0)) checks.push({ level: 'error', code: 'amount_missing', blocking: true, text: dongCp || doc.kind === 'cost' ? 'Chưa có dòng dịch vụ có số tiền' : 'Chưa nhập số tiền' });
   const refRcpt = docs.filter((x) => x.kind === 'receipt' && x.status === 'approved' && (doc.refIds ?? []).includes(x.id));
-  if (doc.kind === 'cost' && !refRcpt.length) checks.push({ level: 'error', code: 'cost_unassigned', blocking: true, text: 'Chi phí chưa gắn phiếu nhập đã duyệt — chọn phiếu nhập để phân bổ vào giá vốn' });
+  if (doc.kind === 'cost' && (!dongCp || doc.purchaseCost) && !refRcpt.length) checks.push({ level: 'error', code: 'cost_unassigned', blocking: true, text: 'Chi phí chưa gắn phiếu nhập đã duyệt — chọn phiếu nhập để phân bổ vào giá vốn' });
   // [2026-11-20 khanhtd] MUA-HANG — khoản mục của phiếu chi phí phải có trong Danh mục khoản mục; chưa duyệt thì phải đang theo dõi (đóng góp)
   if (doc.kind === 'cost' && doc.costItem) {
     const ci = await trx.selectFrom('dimensions').select(['is_active']).where('tenant_id', '=', tenantId).where('kind', '=', 'cost_item').where('code', '=', doc.costItem).executeTakeFirst();
@@ -682,6 +709,14 @@ async function extraChecks(trx: Db, tenantId: string, doc: PDoc, docs: StoredDoc
     if (!us?.length) { out.push({ level: 'error', code: 'sku_unknown', blocking: true, lineKey: l.lineKey, text: `${l.sku}: mã chưa có trong danh mục mặt hàng — chọn mã có sẵn hoặc khai mặt hàng trước` }); continue; }
     if (!l.unit.trim()) { out.push({ level: 'error', code: 'unit_unknown', blocking: true, lineKey: l.lineKey, text: `${l.sku}: chưa chọn ĐVT (có: ${us.map((u) => u.unit).join(', ')})` }); continue; }
     if (!us.some((u) => fold(u.unit) === fold(l.unit))) out.push({ level: 'error', code: 'unit_unknown', blocking: true, lineKey: l.lineKey, text: `${l.sku}: ĐVT "${l.unit}" chưa khai cho mặt hàng (đang có: ${us.map((u) => u.unit).join(', ')})` });
+  }
+  // [2026-12-05 11:20 AM Nguyễn Văn Thủy] HD — dịch vụ dùng chung bảng mặt hàng nhưng KHÔNG có tồn kho (Universal Item Master T06): phiếu có nhập / xuất kho
+  // chứa mặt hàng thuộc loại tính chất Dịch vụ → chặn, hướng sang chứng từ chi phí từ hoá đơn (MH22) (đóng góp)
+  if (doc.kind !== 'order' && goods.length) {
+    const dv = await trx.selectFrom('products as p').innerJoin('item_classes as ic', (j) => j.onRef('ic.tenant_id', '=', 'p.tenant_id').on('ic.kind', '=', 'type').onRef('ic.code', '=', 'p.type_code'))
+      .select(['p.sku', 'ic.name']).where('p.tenant_id', '=', tenantId).where('ic.nature', '=', 'service').where('p.sku', 'in', [...new Set(goods.map((l) => l.sku))]).execute();
+    const loaiDv = new Map(dv.map((r) => [r.sku, r.name]));
+    for (const l of goods) if (loaiDv.has(l.sku)) out.push({ level: 'error', code: 'service_no_stock', blocking: true, lineKey: l.lineKey, text: `${l.sku}: loại hàng "${loaiDv.get(l.sku)}" là dịch vụ, không có tồn kho — lập chứng từ chi phí từ hoá đơn (MH22), không lập phiếu kho` });
   }
   if ((doc.kind === 'receipt' || doc.kind === 'order') && doc.partnerCode) {
     const overdue = await overdueOf(trx, tenantId, doc.partnerCode, docs, doc.docDate);

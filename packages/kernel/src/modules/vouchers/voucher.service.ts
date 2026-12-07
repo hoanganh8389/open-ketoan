@@ -306,6 +306,8 @@ async function postManual(trx: Db, auth: AuthContext, ev: ManualEvent, doc: Manu
     if (!Number(res.numUpdatedRows)) throw Errors.validation(`Chứng từ nguồn ${sourceDocKey} không tồn tại`);
   }
   await eventStore.markPosted(trx, auth, { id: ev.id, version: ev.version, docKey: ev.docKey, docType: doc.docType, docNo: ev.docNo, entryIds, total: doc.total, action: 'post' });
+  // [2026-12-06 10:00 PM Nguyễn Văn Thủy] VD — người duyệt (ghi sổ) vào sổ chứng từ chung qua cột approved_by (0211, docs/nghiep-vu/41) (đóng góp)
+  await trx.updateTable('accounting_events').set({ approved_by: auth.actorName || auth.actor }).where('tenant_id', '=', auth.tenantId).where('id', '=', ev.id).execute();
   return entryIds;
 }
 

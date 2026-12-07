@@ -116,7 +116,7 @@ export function KhoiDauPage() {
 
 type PriceKey = 'supplierCode' | 'supplierName' | 'sku' | 'name' | 'unit' | 'qty' | 'total' | 'pack' | 'date';
 const PRICE_SPEC: Spec<PriceKey> = [
-  { key: 'supplierCode', label: 'Mã NCC', names: ['Mã NCC', 'Ma NCC', 'NCC', 'Supplier code'], required: true },
+  { key: 'supplierCode', label: 'Mã nhà cung cấp', names: ['Mã nhà cung cấp', 'Mã NCC', 'Ma NCC', 'NCC', 'Supplier code'], required: true },
   { key: 'supplierName', label: 'Nhà cung cấp', names: ['Nhà cung cấp', 'Tên NCC', 'Supplier', 'Supplier name'] },
   { key: 'sku', label: 'Mã hàng', names: ['Mã hàng', 'Mã SKU', 'SKU', 'Mã SP'], required: true },
   { key: 'name', label: 'Tên hàng', names: ['Tên hàng', 'Tên sản phẩm'] },
@@ -169,7 +169,7 @@ function GiaMua() {
   const shown = (pv?.rows ?? []).filter((r) => !filter || r.status === filter);
   const cols: Column<PriceRow>[] = [
     { key: 'status', header: 'Kết quả', width: 96, value: (r) => STATUS_CHIP[r.status]?.[1] ?? r.status, render: (r) => chip(r.status) },
-    { key: 'supplierCode', header: 'Mã NCC', type: 'code', width: 100, render: (r) => <span>{r.supplierCode}{!r.supplierExists && <span className="tm-chip info" style={{ marginLeft: 4 }}>NCC mới</span>}</span> },
+    { key: 'supplierCode', header: 'Mã nhà cung cấp', type: 'code', width: 100, render: (r) => <span>{r.supplierCode}{!r.supplierExists && <span className="tm-chip info" style={{ marginLeft: 4 }}>NCC mới</span>}</span> },
     { key: 'supplierName', header: 'Nhà cung cấp', width: 200 },
     { key: 'sku', header: 'Mã hàng', type: 'code', width: 110 },
     { key: 'name', header: 'Tên hàng', width: 230 },

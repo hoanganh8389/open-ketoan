@@ -119,7 +119,7 @@ export async function postingConfigRoutes(app: FastifyInstance): Promise<void> {
 // [2026-11-03 03:05 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 2 (SC-ACT-1): ghi cấu hình hạch toán (lý do, nhóm hạch toán, hình thức thanh toán, tài khoản ngầm định) qua defineAction —
 // quyền settings:write, giao dịch, bằng chứng do runtime; đường dẫn / thân yêu cầu như cũ.
 /** Thân PUT /posting/defaults: từng khoá ngầm định (tuỳ chọn) → tài khoản; khoá lạ bị từ chối như bản record cũ. */
-const defaultsBody = z.object(Object.fromEntries(Object.keys(DEFAULT_KEYS).map((k) => [k, defaultsSchema.valueSchema.optional()]))).strict();
+const defaultsBody = z.object(Object.fromEntries(Object.keys(DEFAULT_KEYS).map((k) => [k, defaultsSchema.valueType.optional()]))).strict();
 
 export const postingConfigActions: AnyActionDef[] = [
   defineAction({

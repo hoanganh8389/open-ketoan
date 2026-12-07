@@ -41,7 +41,7 @@ export function TongQuanMuaPage() {
       {docs.some((d) => d.note?.startsWith('VD')) && (
         <div className="card" style={{ marginBottom: 10 }}>
           <div className="card-head" style={{ padding: '8px 12px', fontWeight: 700 }}>Ví dụ bổ sung ngoài tài liệu</div>
-          <div className="table-wrap" style={{ maxHeight: 'none' }}><table className="grid"><thead><tr><th style={{ width: 110 }}>Số phiếu</th><th style={{ width: 120 }}>Loại</th><th>Ví dụ</th><th style={{ width: 90 }}>Trạng thái</th><th style={{ width: 80 }} /></tr></thead><tbody>
+          <div className="table-wrap" style={{ maxHeight: 'none' }}><table className="grid"><thead><tr><th style={{ width: 110 }}>Số chứng từ</th><th style={{ width: 120 }}>Loại</th><th>Ví dụ</th><th style={{ width: 90 }}>Trạng thái</th><th style={{ width: 80 }} /></tr></thead><tbody>
             {docs.filter((d) => d.note?.startsWith('VD')).sort((a, b) => (a.note ?? '').localeCompare(b.note ?? '', 'vi', { numeric: true })).map((d) => (
               <tr key={d.id}><td className="mono">{d.docNo}</td><td>{d.kind === 'rebate' && !d.rebate ? 'Chiết khấu sau mua' : KIND_LABEL[d.kind]}</td><td style={{ fontSize: 12.5 }}>{d.note}</td><td>{STATUS_LABEL[d.status]}</td><td><Link className="btn btn-xs" to={`/mua-hang/chung-tu?mo=${encodeURIComponent(d.docNo)}`}>Mở phiếu</Link></td></tr>
             ))}

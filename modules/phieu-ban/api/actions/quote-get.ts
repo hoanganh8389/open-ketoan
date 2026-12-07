@@ -13,7 +13,7 @@ export default defineAction({
     branch: z.string().trim().max(32).default(''), warehouse: z.string().trim().max(64).optional(),
     skus: z.string().trim().max(4000).default(''),
   }),
-  output: z.array(z.record(z.unknown())),
+  output: z.array(z.record(z.string(), z.unknown())),
   expose: { http: { method: 'GET', path: '/quote' }, mcp: true, ai: 'read' },
   handler: async (ctx, i) => ctx.data.module(async (tx) => {
     const skus = [...new Set(i.skus.split(',').map((s) => s.trim()).filter(Boolean))].slice(0, 200);

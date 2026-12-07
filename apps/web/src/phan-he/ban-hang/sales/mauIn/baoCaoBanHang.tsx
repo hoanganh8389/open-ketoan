@@ -97,7 +97,7 @@ const documentList: PrintTemplate<SummarySheet> = {
     cols: [
       { key: 'stt', h: 'STT', w: 28, center: true, v: (_, i) => i + 1 },
       { key: 'ngay', h: 'Ngày', w: 56, center: true, v: (r) => date(r.docDate) },
-      { key: 'so', h: 'Số phiếu', w: 90, v: (r) => <>{r.docNo ?? r.label}{r.isReturn ? <i> (trả lại)</i> : null}</> },
+      { key: 'so', h: 'Số chứng từ', w: 90, v: (r) => <>{r.docNo ?? r.label}{r.isReturn ? <i> (trả lại)</i> : null}</> },
       { key: 'hd', h: 'Số hoá đơn', w: 72, v: (r) => (r.invoiceNo ? `${r.invoiceSerial ? `${r.invoiceSerial}-` : ''}${r.invoiceNo}` : '') },
       { key: 'cn', h: 'CN', w: 40, center: true, v: (r) => r.branchCode ?? '' },
       { key: 'kh', h: 'Khách hàng', v: (r) => <>{r.partnerCode ? <b>{r.partnerCode} </b> : null}{r.partnerName}</> },
@@ -172,9 +172,9 @@ export interface ReceiptsSheet { from: string; to: string; branchCodes: string; 
 
 const receiptCols = (byMethod: boolean): LedgerCol<ReceiptLine>[] => [
   { key: 'stt', h: 'STT', w: 28, center: true, v: (_, i) => i + 1 },
-  { key: 'pt', h: 'Số phiếu', group: 'Phiếu thu tiền', w: 92, v: (r) => r.payNo },
+  { key: 'pt', h: 'Số chứng từ', group: 'Phiếu thu tiền', w: 92, v: (r) => r.payNo },
   { key: 'nt', h: 'Ngày', group: 'Phiếu thu tiền', w: 58, center: true, v: (r) => date(r.payDate) },
-  { key: 'pb', h: 'Số phiếu', group: 'Phiếu bán hàng', w: 92, v: (r) => r.invNo },
+  { key: 'pb', h: 'Số chứng từ', group: 'Phiếu bán hàng', w: 92, v: (r) => r.invNo },
   { key: 'nb', h: 'Ngày', group: 'Phiếu bán hàng', w: 58, center: true, v: (r) => date(r.invDate) },
   { key: 'kh', h: 'Khách hàng', v: (r) => <>{r.partnerCode ? <b>{r.partnerCode} </b> : null}{r.partnerName}</> },
   { key: 'cn', h: 'Chi nhánh', w: 96, v: (r) => r.branchName },

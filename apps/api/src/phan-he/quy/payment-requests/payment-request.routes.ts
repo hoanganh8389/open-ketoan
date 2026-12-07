@@ -176,13 +176,13 @@ const reasonBody = z.object({ reason: z.string().trim().min(1, 'Cần ghi lý do
  * và việc chạm sổ. Mặc định idempotency 'natural': gửi lại thì trạng thái đã đổi, workflow chặn, không tạo thêm gì. Bằng chứng
  * (audit_logs, mã action, chuyển "từ → sang") do runtime action ghi.
  */
-function transition<B extends z.AnyZodObject>(def: {
+function transition<B extends z.ZodObject>(def: {
   verb: string; body?: B;
   idempotency?: 'required' | 'natural'; dryRun?: boolean; errors?: ActionDef['errors']; sideEffects?: ActionSideEffect[];
   run?: (ctx: ActionContext, cur: Current, body: z.infer<B>, step: WorkflowStep) => Promise<Patch>;
 }): AnyActionDef {
   const t = wf.transition(def.verb);
-  const body = (def.body ?? (wf.requiresReason(def.verb) ? reasonBody : z.object({}))) as z.AnyZodObject;
+  const body = (def.body ?? (wf.requiresReason(def.verb) ? reasonBody : z.object({}))) as z.ZodObject;
   return defineAction({
     id: `quy.payment-request.${def.verb}`, title: t.title, tags, permission: wf.gate(def.verb), effect: 'write',
     idempotency: def.idempotency ?? 'natural', dryRun: def.dryRun, errors: def.errors ?? ['NOT_FOUND', 'CONFLICT', 'FORBIDDEN'],

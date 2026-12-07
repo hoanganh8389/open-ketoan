@@ -20,7 +20,7 @@ export default defineAction({
     page: z.coerce.number().int().min(1).default(1), pageSize: z.coerce.number().int().min(1).max(PAGE_MAX).default(PAGE_MAX),
     branch: z.string().trim().max(32).optional(),
   }),
-  output: z.array(z.record(z.unknown())),
+  output: z.array(z.record(z.string(), z.unknown())),
   expose: { http: { method: 'GET', path: '/reports/collections' }, mcp: false, ai: 'read' },
   branchOf: async (_ctx, i) => i.branch || null,
   handler: async (ctx, i) => {

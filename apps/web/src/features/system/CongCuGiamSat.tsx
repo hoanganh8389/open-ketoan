@@ -10,7 +10,7 @@ import { useAuth } from '@/lib/auth';
 interface CongCu {
   wipePassword?: string; seedPassword?: string; costingPassword?: string;
   grafanaUrl?: string; grafanaUser?: string; grafanaPassword?: string;
-  prometheusUrl?: string; alertmanagerUrl?: string; note?: string; lokiUrl?: string; tempoUrl?: string; ketNoiKey?: string; tuSua?: boolean;
+  prometheusUrl?: string; alertmanagerUrl?: string; note?: string; lokiUrl?: string; tempoUrl?: string; ketNoiKey?: string; ketNoiIps?: string; tuSua?: boolean;
   envDefaults?: { grafanaUrl: string; wipeFromEnv: boolean; seedFromEnv: boolean };
 }
 type K = Exclude<keyof CongCu, 'envDefaults' | 'tuSua'>;
@@ -73,6 +73,10 @@ export function CongCuGiamSat() {
             <button type="button" className="btn btn-sm" onClick={() => { if (!v.ketNoiKey || window.confirm('Tạo khoá mới? Khoá cũ sẽ hết dùng được (máy local / cron phải đổi sang khoá mới).')) { const b = new Uint8Array(24); crypto.getRandomValues(b); setV({ ...v, ketNoiKey: `kn_${[...b].map((x) => x.toString(16).padStart(2, '0')).join('')}` }); setMsg({ ok: true, text: 'Đã tạo khoá — bấm Ghi để lưu' }); } }}>Tạo khoá</button>
             <a className="btn btn-sm" href="/he-thong/loi">Lỗi hệ thống (HT20)</a>
           </div>
+        </div>
+        {/* [2026-12-05 05:30 PM Nguyễn Văn Thủy] AN-TOAN — giới hạn IP dùng khoá kết nối (đóng góp) */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(260px, 2fr) 1fr', gap: 8, marginTop: 8 }}>
+          {o('ketNoiIps', 'IP được dùng khoá', 'Chỉ các IP này gọi được bằng khoá kết nối (máy chủ dev, văn phòng), cách nhau dấu phẩy. Trống = mọi IP. IP nhà mạng hay đổi thì để trống, tránh tự khoá mình', '103.20.96.106, 1.55.2.235')}
         </div>
         <div className="field" style={{ marginTop: 8 }}><label>Ghi chú (tài khoản khác, cách mở cổng…)</label>
           <textarea className="input" rows={2} value={v.note ?? ''} onChange={(e) => { setV({ ...v, note: e.target.value }); setMsg(null); }} /></div>

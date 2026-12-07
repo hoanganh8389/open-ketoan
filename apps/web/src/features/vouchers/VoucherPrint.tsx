@@ -112,7 +112,7 @@ function uncData(s: PrintSheet, ctx: PrintCtx): UncData {
     no: s.docNo, date: v.docDate, amount: totalOf(v), description: v.description,
     payer: { name: payer?.holder || ctx.org.name, accountNo: payer?.accountNo, bankName: payer?.bankName, bankBranch: payer?.bankBranch },
     payee: { name: v.partnerName || v.counterparty, address: v.address ?? '' },
-    note: `Hạch toán: Nợ ${uniq(v.lines.map((l) => l.debitAccount)).join(', ')} / Có ${payAcc} · Giấy báo nợ ${s.docNo}`,
+    note: `Hạch toán: Nợ ${uniq(v.lines.map((l) => l.debitAccount)).join(', ')} / Có ${payAcc} · Uỷ nhiệm chi ${s.docNo}`,
   };
 }
 
@@ -160,7 +160,7 @@ export const VOUCHER_TEMPLATES: Record<VoucherType, PrintTemplate<PrintSheet>[]>
   bank_receipt: [tpl({ id: 'bc', name: 'Phiếu thu tiền gửi', paper: 'A5L', source: 'rdlcPhieuBaoCo.rdlc', render: (s, ctx) => <BankSheet s={s} ctx={ctx} /> })],
   bank_payment: [
     tpl({ id: 'bn', name: 'Phiếu chi tiền gửi', paper: 'A5L', source: 'rdlcPhieuBaoNo.rdlc', render: (s, ctx) => <BankSheet s={s} ctx={ctx} /> }),
-    tpl({ id: 'unc', name: 'Ủy nhiệm chi', paper: 'A4', source: 'rdlcPhieuBaoNoVCBCP.rdlc, rptUNC001.rpt', render: (s, ctx) => <UncForm u={uncData(s, ctx)} /> }),
+    tpl({ id: 'unc', name: 'Uỷ nhiệm chi', paper: 'A4', source: 'rdlcPhieuBaoNoVCBCP.rdlc, rptUNC001.rpt', render: (s, ctx) => <UncForm u={uncData(s, ctx)} /> }),
   ],
   manual: [tpl({ id: 'pk', name: 'Chứng từ nghiệp vụ khác', paper: 'A4', source: 'rdlcPhieuketoan.rdlc', render: (s, ctx) => <ManualSheet s={s} ctx={ctx} /> })],
 };

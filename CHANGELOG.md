@@ -12,6 +12,94 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+### Vá lỗ hổng phụ thuộc: `@fastify/swagger-ui` 6, `xlsx` 0.20.3 (VA-PHU-THUOC-0.3) <!-- [2026-12-06 10:18 PM Johnny Chu - Chu Hoàng Anh] VA-PHU-THUOC-0.3 — mục CHANGELOG -->
+
+- **Bảo mật:** `@fastify/swagger-ui` 5.2.6 → **6.1.5**, kéo `@fastify/static` 10.1.12 (vá lỗi vượt quyền qua đường dẫn không chuẩn và vượt chốt route qua đường dẫn — `@fastify/static` ≤ 10.1.1). Trang `/api/docs` giữ nguyên.
+- **Bảo mật:** `xlsx` 0.18.5 → **0.20.3** cài từ `cdn.sheetjs.com` (SheetJS không còn phát hành lên npm). Vá CVE-2023-30533 (prototype pollution khi đọc tệp được dựng sẵn, ≤ 0.19.2) và CVE-2024-22363 (ReDoS, ≤ 0.20.1). API không đổi; lockfile ghim `integrity`. Thư viện đã gói sẵn các gói phụ (`cfb`, `ssf`, `codepage`, …) nên các gói này rời lockfile.
+- **Còn lại:** `react-router` 6.0.0 – 7.18.2 (mức cao) — nâng `react-router-dom` 7 ở dòng riêng; chưa xong thì `v0.3.0-rc.1` ghi ở Lỗi đã biết. `npm audit --omit=dev`: 15 → 11 lỗ hổng, mức cao 3 → 1.
+- **Thay đổi định khoản:** — · **Nâng cấp cần làm:** `npm ci`; dựng lại ảnh (`docker compose build`) — máy dựng phải tải được `https://cdn.sheetjs.com` (ngoài npm registry; mạng chặn thì thêm vào danh sách cho phép) · **Bảo mật:** như trên
+
+### Đường khởi động thứ hai qua Universal App Runner — `main-uar.ts` (PHASE-045 S045-11 B3b phần 2) <!-- [2026-12-06 07:48 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — mục CHANGELOG -->
+
+- **Thêm:** `apps/api/src/main-uar.ts` lắp open-ketoan lên `createServer` của `@bizcity/server` (lõi 0.8.0-beta.7). App góp phần của mình bằng `assembleApp`, cùng hàm đường cũ dùng. Kiểm L1 kế toán chạy trong readiness của lõi (`app:ketoan.l1`). App giữ `core.module.*` (`moduleActions: false`) và `/metrics` (`observability.metricsRoute: false`) của mình. Chạy thử: `npm run start:uar -w @ketoan/api`. **Đường mặc định vẫn là `main.ts` (`npm start`)**; đường UAR không tự migrate và không chạy sửa số dư đầu kỳ cũ lúc khởi động (S045-12 đã chuyển thành thao tác bảo trì).
+- **Thêm (test):** `uar-main.test.ts`: đường UAR giữ mọi route của đường cũ; kiểm L1 nằm trong readiness của lõi; health của lõi trả 200; route của app chưa đăng nhập trả 401.
+- **Chưa:** (1) V4 — CORS preflight `OPTIONS` trả 401 trên đường UAR (đường cũ 204), vì xác thực của lõi chạy trước CORS mà app gắn trong `extend`. Giao diện khác origin (dev Vite) bị chặn; bản Docker cùng origin qua nginx thì không. Phải gỡ ở lõi. (2) Thân `/api/v1/system/health` của lõi không có `bookMode`, `envLabel`, `bugReportUrl`, nên giao diện mất dải nhãn môi trường và nút báo lỗi trên đường này. Cả hai làm trước khi đổi mặc định (B6).
+- **Thay đổi định khoản:** — · **Nâng cấp cần làm:** — · **Bảo mật:** đường UAR dùng xác thực của lõi; route của app chưa đăng nhập vẫn trả 401.
+
+### Sửa ảnh Docker API — dựng gói `@ketoan/ledger-port` (LOI-0.8) <!-- [2026-12-06 07:15 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — mục CHANGELOG -->
+
+- **Sửa:** `docker/api.Dockerfile` chép và dựng `@ketoan/ledger-port` (sau `@ketoan/contracts`, trước kernel), thêm gói vào `npm ci` và ảnh chạy. Từ đợt B bước 1 (05/12), `apps/api`, kernel và module pos / phieu-ban / xuat-dieu-chinh import gói này, nên dựng ảnh từ `dev` dừng ở bước dựng kernel với lỗi `TS2307 Cannot find module '@ketoan/ledger-port'`. Test và typecheck không chạy Dockerfile nên không bắt được lỗi.
+- **Thay đổi định khoản:** — · **Nâng cấp cần làm:** dựng lại ảnh (`docker compose build`) · **Bảo mật:** —
+
+### Lõi open-silk 0.8.0-beta.7 — bỏ ba lời gọi `registerLedger*` (LOI-0.8, đợt B bước 3b) <!-- [2026-12-06 07:22 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — mục CHANGELOG -->
+
+- **Đổi:** `apps/api/src/app.ts` bỏ dòng import và ba lời gọi `registerLedgerReader` / `registerLedgerSubmitter` / `registerLedgerCancelGate` (no-op từ lõi beta.5). Sổ chỉ đi qua cổng `ctx.port(LEDGER)` mà `provideLedgerPort` cấp, cùng các hàm Kernel như trước, nên hành vi không đổi. URL `@bizcity/*` ở 18 `package.json` và khoá: beta.6 → [beta.7](https://github.com/hoanganh8389/open-silk/releases/tag/v0.8.0-beta.7). Lõi beta.7 xoá ba hàm này, và sổ nợ ranh giới lõi về 0.
+- **Thay đổi định khoản:** — · **Nâng cấp cần làm:** `npm ci` · **Bảo mật:** —
+
+### Lõi open-silk 0.8.0-beta.6 — lõi xoá preset vai và hook migration kế toán (LOI-0.8, đợt C bước 2) <!-- [2026-12-06 03:52 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — mục CHANGELOG -->
+
+- **Đổi:** URL `@bizcity/*` ở 18 `package.json` và khoá: beta.5 → [beta.6](https://github.com/hoanganh8389/open-silk/releases/tag/v0.8.0-beta.6). Lõi xoá `@bizcity/platform/core/authz-ketoan-legacy` và `/db/migrate-ketoan-legacy`; open-ketoan dùng bản sao ở `@ketoan/legacy` từ đợt C bước 1, nên hành vi không đổi. Hai phép so "bản sao giống hệt bản gốc" ở `ketoan-legacy-ban-sao.test.ts` tự bỏ qua vì lõi không còn tệp gốc. Phép kiểm "mỗi migration lõi có đúng một quyết định" vẫn đạt: beta.6 không thêm migration lõi.
+- **Chưa:** bước 3b — bỏ ba lời gọi `registerLedger*` ở `apps/api/src/app.ts` (dòng PHASE-045 B3a/B3b); lõi giữ chúng là no-op tới 0.8.0-beta.7. <!-- [2026-12-06 07:22 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đã làm ở mục beta.7 -->
+- **Thay đổi định khoản:** — · **Nâng cấp cần làm:** `npm ci` · **Bảo mật:** —
+
+### Đợt C bước 1 — open-ketoan tự giữ preset vai và hook migration kế toán (LOI-0.8) <!-- [2026-12-06 02:12 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — mục CHANGELOG -->
+
+- **Đổi:** `ketoanAuthzPreset` (vai / quyền / phạm vi khoá kế toán) và `ketoanLegacyHooks`, `CORE_COVERED_BY_KETOAN` (hook migration cũ: gộp file gốc, đổi tên, coveredBy, hoãn, runLast 0012) nay ở `@ketoan/legacy` (`packages/ketoan-legacy/src/authz-ke-toan.ts`, `migrate-hooks.ts`): bản sao NGUYÊN của lõi v0.8.0-beta.5, chỉ đổi import sang API công khai của `@bizcity/platform`. Hành vi không đổi. Công cụ `scripts/phan-quyen/tgs-anh-xa.mjs` và phép kiểm `authz.check.mjs` đọc bản sao. Test riêng kế toán chuyển từ lõi sang `apps/api/test/ketoan-legacy-ban-sao.test.ts` (kèm phép so bản sao với bản gốc khi lõi còn tệp gốc).
+- **Sau đó:** lõi 0.8.0-beta.6 xoá `core/authz-ketoan-legacy.ts`, `db/migrate-ketoan-legacy.ts` (sổ nợ ranh giới R-VAI 22 + R-TEP 2 → 0).
+- **Thay đổi định khoản:** — · **Nâng cấp cần làm:** — · **Bảo mật:** — (cùng bảng vai / quyền)
+
+### Lõi open-silk 0.8.0-beta.5 — lõi xoá `ctx.ledger` và kiểu sổ (LOI-0.8, đợt B bước 3) <!-- [2026-12-06 11:09 AM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — mục CHANGELOG -->
+
+- **Đổi:** URL `@bizcity/*` ở 18 `package.json` và khoá: beta.3 → [beta.5](https://github.com/hoanganh8389/open-silk/releases/tag/v0.8.0-beta.5) (gồm UAR R2 của beta.4). Lõi bỏ `ctx.ledger`, `LedgerQuery*` và `IngestResult` khỏi `@bizcity/contracts`. `IngestResult` nay ở `@ketoan/contracts` (`packages/accounting-contracts/src/ingest-result.ts`, nguồn duy nhất; `@ketoan/ledger-port` xuất lại). Thêm `@bizcity/server` beta.5 vào `apps/api` (chưa dùng; để B3b phần 2 — `main-uar.ts` gọi `createServer` — không phải chạm khoá; phụ thuộc trùng bản đang dùng: fastify 5.12.8, kysely 0.28.20, platform beta.5). Ba test (`manual-journal`, `module-permissions`, `module-sdk`) gọi `ctx.port(LEDGER)` thay `ctx.ledger`.
+- **Chưa:** bước 3b — bỏ ba lời gọi `registerLedger*` ở `apps/api/src/app.ts`: giao dòng PHASE-045 B3a/B3b (đang giữ `app.ts`), làm cùng khi lắp `createServer`; lõi giữ chúng là no-op tới 0.8.0-beta.6. <!-- [2026-12-06 03:52 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — lõi dời việc xoá no-op sang 0.8.0-beta.7 (xem mục beta.6) -->
+- **Thay đổi định khoản:** — · **Nâng cấp cần làm:** `npm ci` · **Bảo mật:** —
+
+### Kiểu sổ của Kernel lấy từ `@ketoan/ledger-port` — đợt B bước 3a (LOI-0.8) <!-- [2026-12-06 01:31 AM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — mục CHANGELOG -->
+
+- **Đổi:** `packages/kernel/src/modules/ledger/ledger-query.ts` lấy `ledgerQuerySchema`, `LedgerQuery`, `LedgerQueryGroup`, `LedgerQueryRow` từ `@ketoan/ledger-port` (trước: `@ketoan/contracts`, vốn xuất lại `@bizcity/contracts` — lõi open-silk 0.8.0-beta.4 bỏ các kiểu này khỏi gói chung). `@ketoan/ledger-port` thêm `ledgerQueryGroupSchema` / `LedgerQueryGroup`; Kernel khai phụ thuộc `@ketoan/ledger-port`. Hành vi không đổi.
+- **Chưa:** bước 3b — bỏ ba lời gọi `registerLedger*` ở `apps/api/src/app.ts` (dòng PHASE-045 B3a đang giữ tệp).
+- **Thay đổi định khoản:** — · **Nâng cấp cần làm:** `npm ci` · **Bảo mật:** —
+
+### Module dùng cổng sổ `ctx.port(LEDGER)` — đợt B bước 2 (LOI-0.8) <!-- [2026-12-06 01:13 AM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — mục CHANGELOG -->
+
+- **Đổi:** `pos`, `phieu-ban`, `xuat-dieu-chinh` gọi sổ qua `ctx.port(LEDGER).submit / query / cancel / get` (gói `@ketoan/ledger-port`) thay cho `ctx.ledger.*` — 35 lời gọi ở 15 tệp, cộng 4 test. Hành vi không đổi (cổng của app dùng đúng các hàm Kernel và luật cũ: chỉ action ghi nộp / huỷ, docKey tiền tố module). `package.json` ba module khai `@ketoan/ledger-port`.
+- **Đổi (công cụ):** `bizcity module accounting-check` nhận cả `ctx.port(LEDGER).submit` và `ctx.ledger.submit` (trước: module dùng cổng mới bị coi là không gửi chứng từ ⇒ N/A, bỏ qua kiểm docType / giá vốn). Khuôn module `templates/starter-module` hướng dẫn dạng cổng.
+- **Còn lại:** lõi open-silk xoá bí danh `ctx.ledger` ở 0.8.0-beta.4. Chú thích / tài liệu nhắc `ctx.ledger` ở README, AGENTS của module và `docs/` sẽ đổi ở lượt tài liệu riêng.
+- **Thay đổi định khoản:** — · **Nâng cấp cần làm:** `npm ci` · **Bảo mật:** —
+
+### Dọn lỗi đã biết của v0.2.0 (DON-LOI-804, #804 / #924) <!-- [2026-12-05 10:35 PM Johnny Chu - Chu Hoàng Anh] DON-LOI-804 — mục CHANGELOG -->
+
+- **Sửa:** migration `0211_supplier_items_rls.sql` — bảng `supplier_items` (0204) có `tenant_id` nhưng thiếu RLS ⇒ chẩn đoán `TENANT_ISOLATION` đỏ, `/health/ready` NOT_READY; nay bật + ép RLS, chính sách `tenant_isolation`, quyền cho `ketoan_app` (#924).
+- **Sửa:** manifest `mua-hang` khai đúng action: bỏ `mua-hang.invoice.scan` (chưa từng có action), thêm 11 action đã đăng ký (ghép mã hàng NCC, tuỳ chọn lập chứng từ, đọc hoá đơn bằng AI).
+- **Sửa (phân quyền):** màn HT21 Cấu hình AI `khongKeoTheo` — quyền `mua-hang:ai-cau-hinh` (đặt khoá API, rủi ro cao) không còn kéo theo từ `documents:write` ⇒ khoá API phạm vi `documents:write` không có quyền đổi cấu hình AI. Ba quyền AI chỉ theo vai trò ở manifest. `bizcity.authz.json` sinh lại (thêm các quyền module đã đăng ký từ trước).
+- **Đổi (test lệch thiết kế, đổi có chủ đích):** `costing` (báo cáo nhập xuất tồn bỏ trùng chuyển kho nội bộ — NT-KHO-005), `nt-bh-035` (CTKM mua 2 tặng 1 tự áp thêm dòng quà), `phu-luc-hop-dong` (mô tả hợp đồng sau duyệt cũng chỉ sửa qua phụ lục — GĐ4), `sinh-ma-hang` (mã biến thể mới chỉ thêm chữ ở cuối — NT-DM-018), `san-pham-con` (mã đã dạy nhưng tên hoá đơn khác xa tên mặt hàng cần xác nhận, trừ mã đã xác nhận — MH22).
+- **Thay đổi định khoản:** — · **Nâng cấp cần làm:** chạy migration · **Bảo mật:** vá quyền rủi ro cao kéo theo qua khoá API (ở trên).
+
+### Lõi open-silk 0.8.0-beta.3 — đợt A xoá xong ở lõi (LOI-0.8) <!-- [2026-12-05 10:05 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — mục CHANGELOG -->
+
+- **Đổi:** gói lõi trỏ Release open-silk [v0.8.0-beta.3](https://github.com/hoanganh8389/open-silk/releases/tag/v0.8.0-beta.3) (pre-release): lõi đã xoá khu `ketoan-legacy`, 5 tệp trỏ đường cũ, gói `@bizcity/accounting-contracts` — open-ketoan dùng bản riêng (`@ketoan/legacy`, `@ketoan/contracts`, `@ketoan/ledger-port`), không đổi mã ứng dụng.
+- **Đổi (kiểm chuẩn):** SC-AUTH-04 đọc `KETOAN_PERMISSIONS` từ `@ketoan/legacy` (lõi không còn). `BIZCITY-ERRORS` §4c thêm 13 reason của lõi 0.8 (`AUTH_*`, `USER_EMAIL_TAKEN`, `EMAIL_CHANNEL_MISSING` — SC-ERR-2).
+- **Thay đổi định khoản:** — · **Nâng cấp cần làm:** `npm ci` · **Bảo mật:** —
+
+### Cổng sổ LEDGER của kế toán — đợt B bước 1 (LOI-0.8) <!-- [2026-12-05 12:23 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — mục CHANGELOG -->
+
+- **Thêm:** gói `@ketoan/ledger-port` (`packages/ledger-port`, lớp P): khoá `LEDGER` cho `ctx.port(LEDGER)`, kiểu `LedgerQuery` / `LedgerQueryRow` / `IngestResult` / `LedgerDocStatus` (chép từ `@bizcity/contracts` — lõi 0.8 bỏ khỏi gói chung), `provideLedgerPort` mang luật cũ của lõi: chỉ action ghi được nộp / huỷ / đối trừ, docKey phải mang tiền tố `<module>:`.
+- **Đổi:** `app.ts` cấp cổng `ledger` bằng đúng các hàm của Kernel ⇒ lõi chuyển mọi `ctx.ledger.*` của module sang cổng của app (cầu nối có sẵn ở lõi). Chưa đổi chữ `ctx.ledger` trong module — bước 2. Hành vi không đổi.
+- **Thay đổi định khoản:** — · **Nâng cấp cần làm:** `npm ci` · **Bảo mật:** —
+
+### Lõi open-silk 0.8.0-beta.2 + zod 4 (LOI-0.8) <!-- [2026-12-04 07:39 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — mục CHANGELOG -->
+
+- **Đổi:** gói lõi trỏ Release open-silk [v0.8.0-beta.2](https://github.com/hoanganh8389/open-silk/releases/tag/v0.8.0-beta.2) (pre-release); `zod` 3.25 → **4.6.7**, `fastify-type-provider-zod` 4 → **7.0.0**, `kysely` 0.27 → **0.28.20**, `@fastify/swagger` 9.4 → 9.9.5 (bản 7 đòi ≥ 9.5.1).
+- **Đổi (máy móc, giữ nghĩa zod 3):** `z.record(x)` một đối số → `z.record(z.string(), x)` (≈ 200 chỗ); `.default({…})` của object → `.prefault({…})` (zod 4 không chạy khuôn con cho giá trị mặc định); `z.record(z.enum(…), v)` → `z.partialRecord` (zod 4 bắt đủ khoá); `errorMap` → `error`; bỏ `AnyZodObject` / `ZodTypeDef` / `.innerType()` / `.valueSchema`.
+- **Sửa:** khuôn PATCH tài khoản / kho dùng `patchSchema()` mới (`@ketoan/contracts`) — zod 4 `.partial()` vẫn áp mặc định ⇒ sửa một trường sẽ ghi đè các cờ khác. Công cụ MCP / bảng năng lực: `zodToJson` dùng `z.toJSONSchema` (bản cũ đọc nội bộ zod 3 ⇒ mọi schema ra `{}`). Cửa nạp: mã IN-SHAPE theo issue zod 4 (`invalid_union`, `invalid_value`, `invalid_format`). Input action `core.connection.save` không kèm `superRefine` ở gốc (`mountActions` gọi `.omit()`).
+- **Đổi (test):** `site-migrate` không sửa tệp migration đã áp (lõi 0.8 TE-1 cấm) — lỗi cố ý bật / tắt bằng bảng đánh dấu; `phase-031-approval-levels` đọc khuôn mảng zod 4; `cong-kiem.json` gắn trụ cột ba mã chẩn đoán mới của lõi.
+- **Nâng cấp cần làm:** `npm ci`. Không migration mới của app; lõi 0.8 có migration 0016 – 0020 (chỉ thêm).
+- **Bảo mật:** vá GHSA-mrhx-c7xc-m3w5 (`zod`) và lỗ hổng SQL đường dẫn JSON của `kysely` (#809).
+
+### Tài liệu (CLL-06 — sổ học năng lực)
+
+- 2026-12-06 — **Sổ học năng lực: quan sát đầu tiên `open-ketoan:obs-0001`** (dev.cli; <!-- [2026-12-06 09:24 PM Johnny Chu - Chu Hoàng Anh] CLL-06 -->): gói `@bizcity/cli` (`packages/cli`) trộn lệnh chung với lệnh kế toán; lõi chưa có CLI, hai bên trùng tên gói. Chủ dự án duyệt ca `cll:0002` (CAP-3) ở bizcity-platform; hướng xử lý: ADR-0014 của open-silk: lõi rút phần chung lên `@bizcity/cli`; open-ketoan đổi tên gói, giữ lệnh kế toán và cắm vào CLI lõi (việc sau, theo CLAIMS). Chép khối "Lõi trước" + ô "Lõi hay app?" bản `bizcity_core_first@1` 1.3 (thêm dòng CLL; tra lõi bằng `open-silk/tools/tim-loi.mjs`). Chỉ tài liệu, không đổi mã.
+
 ### Lõi open-silk 0.7.8 — tạo site kiểm đường ứng dụng trước khi bật (DOI-NGUON-0.7.8) <!-- [2026-12-02 10:57 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.8 — mục CHANGELOG -->
 
 - **Thêm:** —

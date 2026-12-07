@@ -131,7 +131,7 @@ export function OpeningBalancesPage() {
     { key: 'debit', header: 'Dư Nợ', type: 'money', width: 140, sum: true, title: 'Số dư bên Nợ tại ngày chốt' },
     { key: 'credit', header: 'Dư Có', type: 'money', width: 140, sum: true, title: 'Số dư bên Có tại ngày chốt' },
     { key: 'docDate', header: 'Ngày chốt', type: 'date', width: 100, title: 'Ngày chốt số dư của phiếu' },
-    { key: 'docNo', header: 'Số phiếu', type: 'code', width: 120, title: 'Bấm để mở phiếu số dư', render: (r) => <a href="#" onClick={(e) => { e.preventDefault(); void open(r.docId); }}>{r.docNo}</a> },
+    { key: 'docNo', header: 'Số chứng từ', type: 'code', width: 120, title: 'Bấm để mở phiếu số dư', render: (r) => <a href="#" onClick={(e) => { e.preventDefault(); void open(r.docId); }}>{r.docNo}</a> },
   ];
   const coQuyen = can('documents:write') && tt.them;
   const demBtn = (k: string) => (dong.length > 0 ? <span className="so-du-dem">{demNhom(k)}</span> : null);
@@ -172,7 +172,7 @@ export function OpeningBalancesPage() {
         ) : (
           <div className="table-wrap">
             <table className="grid">
-              <thead><tr><th>Ngày chốt số dư</th><th>Số phiếu</th><th>Chi nhánh</th><th>Diễn giải</th><th className="num">Tổng số dư</th><th>Trạng thái</th><th /></tr></thead>
+              <thead><tr><th>Ngày chốt số dư</th><th>Số chứng từ</th><th>Chi nhánh</th><th>Diễn giải</th><th className="num">Tổng số dư</th><th>Trạng thái</th><th /></tr></thead>
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.id} className={`clickable${r.status === 'cancelled' ? ' muted' : ''}`} onClick={() => void open(r.id)}>

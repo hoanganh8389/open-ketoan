@@ -58,7 +58,6 @@ export const SCHEMA_TABLES: Record<string, SchemaTableInfo> = {
   // ① Sự kiện
   accounting_events: { group: 'events', label: 'Sự kiện kế toán', term: 'Chứng từ gốc', module: 'documents', purpose: 'Mỗi phiếu nguồn (bán, hoàn, thanh toán khách hàng, nhập, chuyển kho…) là một dòng; payload giữ nguyên JSON đã gửi. doc_key chống trùng khi gửi lại. Cờ: status = pending và posted_version rỗng → mới, chờ định khoản; version > posted_version → đã sửa, chờ định khoản lại; posted / error / cancelled.' },
   accounting_event_versions: { group: 'events', label: 'Phiên bản cũ của sự kiện', term: 'Lịch sử chứng từ', module: 'documents', purpose: 'Bên gửi sửa phiếu thì gửi phiên bản mới; bản trước được cất ở đây để tra lại.' },
-  cash_transfer_confirmations: { group: 'events', label: 'Xác nhận nhận tiền chuyển tiền', term: 'Kế toán xác nhận đã nhận tiền', module: 'documents', purpose: 'Kế toán xác nhận nơi nhận đã nhận tiền của phiếu chuyển tiền (gửi ở trạng thái đã chuyển), thay bước duyệt của HTsoft. Áp mỗi lần định khoản: ghi thêm bút toán nơi nhận nếu số tiền, chi nhánh nhận, ngân hàng nhận còn khớp lúc xác nhận.' },
   posting_log: { group: 'events', label: 'Nhật ký định khoản', term: 'Nhật ký định khoản', module: 'documents', purpose: 'Mỗi lần nhận, định khoản, định khoản lại, lỗi, huỷ một chứng từ ghi một dòng (bút toán ghi, số bút toán đảo, người làm). Chỉ ghi thêm, không sửa, không xoá.' },
 
   // ② Quy tắc
@@ -162,7 +161,6 @@ export const SCHEMA_TABLES: Record<string, SchemaTableInfo> = {
   asset_depreciations: { group: 'assets', label: 'Khấu hao, phân bổ từng tháng', term: 'Trích khấu hao', module: 'assets', purpose: 'Số trích của từng thẻ theo tháng và chứng từ "Khấu hao, phân bổ" đã ghi sổ. Tính lại tháng thì dòng của tháng đó được tính lại, bút toán cũ ghi số âm.' },
   asset_allocations: { group: 'assets', label: 'Phân bổ chi phí tài sản', module: 'assets', purpose: 'Chia số trích hằng tháng của một tài sản cho nhiều chi nhánh, tài khoản chi phí, khoản mục, bộ phận theo tỷ lệ phần trăm.' },
   asset_events: { group: 'assets', label: 'Lịch sử tài sản', term: 'Đánh giá lại, điều chuyển, kiểm kê', module: 'assets', purpose: 'Đánh giá lại (chênh lệch nguyên giá, luỹ kế, thời gian còn lại), điều chuyển chi nhánh, kết quả kiểm kê. Không tự ghi sổ cái; khấu hao các tháng sau đọc theo các sự kiện này.' },
-  asset_depreciation_overrides: { group: 'assets', label: 'Sửa tay số trích', module: 'assets', purpose: 'Kế toán sửa số trích của một tài sản trong một tháng, kèm lý do và người sửa.' },
   cit_returns: { group: 'tax', label: 'Quyết toán thuế TNDN', term: 'Mẫu 03/TNDN', module: 'statements', purpose: 'Tờ khai quyết toán thuế thu nhập doanh nghiệp đã lưu theo năm: chỉ tiêu tính từ báo cáo kết quả kinh doanh và phần kế toán nhập tay (điều chỉnh tăng, giảm, lỗ chuyển, ưu đãi).' },
   taxpayer_profiles: { group: 'tax', label: 'Thông tin người nộp thuế', term: 'Người nộp thuế', module: 'statements', purpose: 'Tên, mã số thuế, địa chỉ, cơ quan thuế quản lý, đại lý thuế, người ký: in ở phần đầu các tờ khai.' },
   // [2026-11-11 12:00 AM Nguyễn Văn Thủy] DB — danh mục bảng: financial_statements (0106) (đóng góp)

@@ -7,7 +7,7 @@ export default defineAction({
   id: 'hoa-don-dien-tu.cai-dat.get', title: 'Xem cài đặt hoá đơn điện tử', tags: ['Hoá đơn điện tử'],
   permission: P_XEM, effect: 'read', idempotency: 'none', errors: ['FORBIDDEN'],
   input: z.object({}),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'GET', path: '/cai-dat' }, mcp: true, ai: 'read' },
   handler: async (ctx) => readAll(ctx),
 });

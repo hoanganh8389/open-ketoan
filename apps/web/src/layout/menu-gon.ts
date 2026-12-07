@@ -140,7 +140,7 @@ export const GON_DEFS: GonDef[] = [
     reports: [{ label: 'Tài sản cố định', paths: ['/bao-cao/so-tai-san', '/bao-cao/tai-san', '/bao-cao/theo-doi-tscd-ccdc'] }],
   },
   {
-    key: 'thue', label: 'Thuế', icon: 'Percent', description: 'Khai thuế GTGT, quyết toán TNDN, bảng kê hóa đơn', color: '#5d4037', module: 'thue',
+    key: 'thue', label: 'Thuế', icon: 'Percent', description: 'Khai thuế GTGT, quyết toán TNDN, bảng kê hoá đơn', color: '#5d4037', module: 'thue',
     the: ['/thue/to-khai-gtgt', '/thue/quyet-toan-tndn', '/thue/hoa-don-rui-ro'],
     sections: [
       { label: 'Khai thuế', paths: ['/thue/to-khai-gtgt', '/thue/quyet-toan-tndn', '/thue/bo-sung-thong-tin', '/thue/nguoi-nop-thue'], soon: ['Giấy nộp tiền vào ngân sách'] },
@@ -236,7 +236,7 @@ export const GON_DEFS: GonDef[] = [
 const KHONG_LIET_KE = ['/nghiep-vu/phieu-thu', '/nghiep-vu/phieu-chi', '/nghiep-vu/phieu-bao-co', '/nghiep-vu/phieu-bao-no'];
 
 // [2026-11-26 07:55 PM Nguyễn Văn Thủy] HT — sơ đồ Tiền mặt / Tiền gửi mất nút Thu / Chi: màn lập phiếu không liệt kê ở menu vẫn mở được nếu có quyền (đóng góp)
-/** Màn lập phiếu không liệt kê ở menu nhưng người dùng có quyền mở — sơ đồ quy trình (Thu tiền, Chi tiền, Giấy báo có / nợ) vẫn hiện nút. */
+/** Màn lập phiếu không liệt kê ở menu nhưng người dùng có quyền mở — sơ đồ quy trình (Thu tiền, Chi tiền, Thu tiền gửi / Uỷ nhiệm chi) vẫn hiện nút. */
 export const moDuocNgoaiMenu = (menu: MenuItem[]): string[] => { const flat = flatten(menu); return KHONG_LIET_KE.filter((p) => flat.has(p)); };
 
 /** Mọi màn người dùng được thấy, theo đường dẫn (một màn khai ở nhiều phân hệ thì lấy lần đầu). */

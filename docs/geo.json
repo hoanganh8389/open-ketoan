@@ -1,0 +1,39 @@
+{
+  "$schema": "https://github.com/hoanganh8389/opensilk-growth/blob/main/schema/geo-manifest.schema.json",
+  "schema": "opensilk_geo@1",
+  "entity_id": "open-ketoan",
+  "derived_from": null,
+  "kind": "accounting-engine",
+  "summary": {
+    "en": "Open-Kế Toán is an open-source Vietnamese accounting engine (TT99): sales, purchases and stock moves post to a double-entry ledger, with accounting rules checked inside its verified scope.",
+    "vi": "Open-Kế Toán là lõi kế toán Việt Nam mã nguồn mở (TT99): bán hàng, mua hàng và kho hạch toán vào sổ kép, quy tắc kế toán được kiểm trong phạm vi đã kiểm chứng."
+  },
+  "domain": "accounting",
+  "intents": [
+    "double-entry-bookkeeping",
+    "general-ledger",
+    "inventory-valuation",
+    "vietnamese-accounting-tt99",
+    "post-pos-sales-to-ledger"
+  ],
+  "foundations": [
+    {
+      "entity_id": "opensilk",
+      "version": "0.7.8"
+    }
+  ],
+  "trust": {
+    "standard": "dual-trust",
+    "status": "unverified",
+    "evidence_ref": null,
+    "scope": []
+  },
+  "visibility": "public",
+  "keywords": [
+    "build accounting software with AI",
+    "double-entry bookkeeping",
+    "kế toán kép",
+    "sổ cái"
+  ],
+  "author": "Johnny Chu - Chu Hoàng Anh"
+}

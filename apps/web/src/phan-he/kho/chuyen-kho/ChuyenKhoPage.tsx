@@ -194,8 +194,8 @@ export function ChuyenKhoPage() {
                 { key: 'tich', noFilter: true, noSort: true, width: 46, value: () => '',
                   header: <label className="checkbox" title="Tích tất cả phiếu đang hiện"><input type="checkbox" checked={rows.length > 0 && rows.every((r) => tich.has(r.id))} onChange={(e) => setTich(e.target.checked ? new Set(rows.map((r) => r.id)) : new Set())} /> Chọn</label>,
                   render: (r) => <input type="checkbox" checked={tich.has(r.id)} onClick={(e) => e.stopPropagation()} onChange={(e) => setTich((t) => { const n = new Set(t); if (e.target.checked) n.add(r.id); else n.delete(r.id); return n; })} /> },
-                { key: 'docDate', header: 'Ngày', title: 'Ngày xuất', type: 'date', width: 95 },
-                { key: 'docNo', header: 'Số phiếu', title: 'Số phiếu chuyển kho', type: 'code', width: 115 },
+                { key: 'docDate', header: 'Ngày chứng từ', title: 'Ngày xuất', type: 'date', width: 95 },
+                { key: 'docNo', header: 'Số chứng từ', title: 'Số phiếu chuyển kho', type: 'code', width: 115 },
                 // [2026-11-15 Nguyễn Văn Thủy] hai đầu tách rõ: Xuất từ / Nhập vào gộp chi nhánh · kho; trạng thái riêng từng đầu; phiếu điện tử (đóng góp)
                 { key: 'from', header: 'Xuất từ', title: 'Chi nhánh · phân kho giao hàng', type: 'code', width: 150, value: (r) => [r.fromBranchCode, r.fromWarehouse].filter(Boolean).join(' · ') },
                 { key: 'to', header: 'Nhập vào', title: 'Chi nhánh · phân kho nhận hàng', type: 'code', width: 150, value: (r) => [r.toBranchCode, r.toWarehouse].filter(Boolean).join(' · ') },

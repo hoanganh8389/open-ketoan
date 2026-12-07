@@ -54,7 +54,7 @@ export function DangKyMaxPage() {
   const batDauLap = (kind: MaxRequestKind) => (parent ? lap(kind, parent) : setHoiCN({ kind, code: '' }));
   const moPhieu = (r: MaxRequest) => setOpen({ id: r.id, kind: r.kind, parent: r.parentCode || r.branchCode });
   const cols: Column<MaxRequest>[] = [
-    { key: 'code', header: 'Số phiếu', type: 'code', width: 120 },
+    { key: 'code', header: 'Số chứng từ', type: 'code', width: 120 },
     { key: 'createdAt', header: 'Ngày lập', width: 130, value: (r) => r.createdAt, render: (r) => new Date(r.createdAt).toLocaleString('vi-VN') },
     { key: 'kind', header: 'Loại', width: 110, value: (r) => (r.kind === 'new_item' ? 'Hàng mới' : 'Mã có sẵn'), render: (r) => <span className={`tm-chip ${r.kind === 'new_item' ? 'warn' : 'info'}`}>{r.kind === 'new_item' ? 'Hàng mới' : 'Mã có sẵn'}</span> },
     { key: 'branch', header: 'Chi nhánh / shop', width: 200, value: (r) => `${r.branchCode} ${r.branchName}`, render: (r) => <><b className="mono">{r.branchCode}</b> {r.branchName}</> },

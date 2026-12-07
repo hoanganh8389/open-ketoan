@@ -274,7 +274,7 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, the
       const acc = accountMap.get(r.account);
       if (!acc) return `${row}tài khoản không có trong danh mục`;
       if (!parseAmount(r.amount)) return `${row}chưa nhập số tiền`;
-      if (r.settleRemaining && parseAmount(r.amount) > r.settleRemaining) return `${row}số tiền phải nhỏ hơn hoặc bằng số tiền còn nợ trên hóa đơn`;
+      if (r.settleRemaining && parseAmount(r.amount) > r.settleRemaining) return `${row}số tiền phải nhỏ hơn hoặc bằng số tiền còn nợ trên hoá đơn`;
       if (parseAmount(r.taxAmount) > 0 && !r.taxCode) return `${row}bạn chưa chọn loại thuế.`;
       if ((acc.trackPartner || acc.isDebt || acc.normalSide === 'both') && !(r.partner || h.partnerCode)) return `${row}tài khoản bắt buộc phải chọn đối tượng`;
       // [2026-11-26 09:50 AM Nguyễn Văn Thủy] HT — #59 tab Test: tài khoản tiền ở đầu phiếu bật theo dõi cũng bắt buộc chiều đó trên dòng (như máy chủ) (đóng góp)
@@ -383,7 +383,7 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, the
     });
   };
 
-  const title = (isBank ? (isReceipt ? 'Giấy báo có' : 'Giấy báo nợ') : meta.title) + (theoHoaDon && !existing ? ' theo hóa đơn' : '');
+  const title = (isBank ? (isReceipt ? 'Thu tiền gửi' : 'Uỷ nhiệm chi') : meta.title) + (theoHoaDon && !existing ? ' theo hoá đơn' : '');
   const bankAcc = banks.find((b) => b.accountCode === moneyAccount && b.isActive);
   return (
     <>
@@ -581,7 +581,7 @@ function FindDocuments({ partnerCode, side, taken, onClose, onPick }: { partnerC
                 <thead>
                   <tr>
                     <th className="vf-act"><input type="checkbox" checked={items.every((i) => picked.has(i.id))} onChange={(e) => setPicked(e.target.checked ? new Set(items.map((i) => i.id)) : new Set())} /></th>
-                    <th>Số hóa đơn</th><th>Ngày hóa đơn</th><th>Hạn TT</th><th>Tài khoản</th><th>Diễn giải</th><th>Tổng tiền HĐ</th><th>Số còn nợ</th>
+                    <th>Số hoá đơn</th><th>Ngày hoá đơn</th><th>Hạn TT</th><th>Tài khoản</th><th>Diễn giải</th><th>Tổng tiền HĐ</th><th>Số còn nợ</th>
                   </tr>
                 </thead>
                 <tbody>

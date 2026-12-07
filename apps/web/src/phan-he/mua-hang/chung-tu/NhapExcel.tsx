@@ -26,7 +26,7 @@ const COLS: GuideColumn[] = [
   { name: 'Số lượng', required: true, aliases: 'SL, Số lượng của ĐVCB', example: 14400, note: 'Số lượng theo ĐVT; dòng SL ≤ 0 bị bỏ qua' },
   { name: 'Đơn giá', aliases: 'Giá, Đơn giá chưa thuế', example: 5389.8125, note: 'Đơn giá 0 (hoặc trống) = HÀNG TẶNG — phần mềm tự chia giá theo chính sách KM của NCC' },
   { name: 'CK(%)', aliases: 'CK %, Chiết khấu (%)', example: 2.5, note: 'Chiết khấu % trên dòng; trống = tự áp theo chính sách' },
-  { name: 'Mã NCC', aliases: 'Mã nhà cung cấp', example: 'NC100227', note: 'Có cột này thì mỗi NCC thành phiếu riêng; không có thì dùng NCC chọn ở trên' },
+  { name: 'Mã nhà cung cấp', aliases: 'Mã NCC', example: 'NC100227', note: 'Có cột này thì mỗi NCC thành phiếu riêng; không có thì dùng NCC chọn ở trên' },
   { name: 'Chi nhánh', aliases: 'Mã chi nhánh', example: 'CN-NA', note: 'Không có thì dùng chi nhánh chọn ở trên' },
   { name: 'Mã kho', aliases: 'Phân kho, Kho', example: '', note: 'Không bắt buộc — trống = kho mặc định của chi nhánh; có thì mỗi kho một phiếu (đơn đặt: kho giao). Kho phải thuộc chi nhánh của dòng' },
   { name: 'Số HĐ', aliases: 'Số hoá đơn', example: '4430', note: 'Phiếu nhập: mỗi số hoá đơn một phiếu' },
@@ -131,7 +131,7 @@ export function NhapExcel({ data, partnerCode = '', onClose, onDone }: { data: M
         </div>
         <div className="full" style={{ maxHeight: 360, overflow: 'auto' }}>
           <table className="mh-mini">
-            <thead><tr><th>Dòng</th><th>Mã NCC</th><th>Mã hàng</th><th>Tên (theo danh mục)</th><th>ĐVT</th><th className="num">SL</th><th className="num">Đơn giá</th><th className="num">CK %</th><th>Số HĐ</th><th>Lô</th><th>Hạn dùng</th><th>Chi nhánh</th><th title="Cột Mã kho trong tệp; trống = kho mặc định của chi nhánh">Phân kho</th><th>Kiểm tra</th></tr></thead>
+            <thead><tr><th>Dòng</th><th>Mã nhà cung cấp</th><th>Mã hàng</th><th>Tên (theo danh mục)</th><th>ĐVT</th><th className="num">SL</th><th className="num">Đơn giá</th><th className="num">CK %</th><th>Số HĐ</th><th>Lô</th><th>Hạn dùng</th><th>Chi nhánh</th><th title="Cột Mã kho trong tệp; trống = kho mặc định của chi nhánh">Phân kho</th><th>Kiểm tra</th></tr></thead>
             <tbody>
               {rows.map((r) => {
                 const c = cat.get(r.sku);

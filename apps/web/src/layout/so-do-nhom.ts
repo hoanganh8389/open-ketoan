@@ -5,7 +5,9 @@
  * liên quan ở dưới. Bước có nhiều loại phiếu thì khai `sub`, nút thành danh sách xổ. Icon lấy tên biểu tượng lucide.
  * Bước chưa có màn: bỏ `path` (hiện mờ, ghi "đang phát triển"). Bước có màn mà người dùng không có quyền thì ẩn.
  */
-export interface SoDoNode { label: string; icon: string; path?: string; sub?: { label: string; path: string }[] }
+// [2026-12-07 03:00 AM Nguyễn Văn Thủy] VD — bước 5 lộ trình: `dem` = loại chứng từ đếm việc dở dưới ô (sổ chứng từ chung, /api/v1/business-documents/counts);
+//   `asset.x@tool` / `@fixed_asset` tách phiếu tài sản theo CCDC / TSCĐ (đóng góp)
+export interface SoDoNode { label: string; icon: string; path?: string; sub?: { label: string; path: string }[]; dem?: string[] }
 export interface SoDoLink { label: string; icon: string; path: string }
 export interface SoDoReport { label: string; path?: string }
 /** Bước của sơ đồ nhóm chức năng: trỏ tới một mục của menu gọn (menu-gon.ts) theo nhãn, thẻ liệt kê các màn trong mục đó. */
@@ -16,7 +18,9 @@ export interface SoDoNhomBuoc { nhom: string; icon: string; ghiChu?: string; /**
  * `nhom`: sơ đồ theo nhóm chức năng thay cho `rows` — các nhóm `chuoi` làm lần lượt, xong thì các nhóm `nhanh` làm song song.
  * Màn trong từng nhóm lấy đúng như menu (đã lọc theo quyền), khỏi khai hai nơi.
  */
-export interface SoDo { title: string; rows: SoDoNode[][]; nhom?: { chuoi: SoDoNhomBuoc[]; nhanh: SoDoNhomBuoc[] }; reports?: SoDoReport[]; links: SoDoLink[] }
+export interface SoDo { title: string; rows: SoDoNode[][]; nhom?: { chuoi: SoDoNhomBuoc[]; nhanh: SoDoNhomBuoc[] }; reports?: SoDoReport[]; links: SoDoLink[];
+  /** [2026-12-07 03:00 AM Nguyễn Văn Thủy] VD — báo chi nhánh chưa tính khấu hao / phân bổ kỳ trước ở khung Cần xử lý (đóng góp) */
+  khauHao?: boolean }
 
 const mua = (loai: string) => `/mua-hang/tong-hop?loai=${loai}`;
 const L = {
@@ -52,7 +56,7 @@ export const SO_DO_V2: Record<string, SoDo> = {
           { label: 'Mua hàng (nhập kho)', path: mua('receipt') }, { label: 'Nhận / xuất quà tặng', path: mua('gift_in') },
           { label: 'Lô và hạn sử dụng', path: '/mua-hang/lo-han' }, { label: 'Điều chuyển hàng về cửa hàng', path: '/mua-hang/chuyen-shop' }] },
         { nhom: 'Hoá đơn & đối chiếu', icon: 'FileCheck2', viec: ['inv_late', 'receipt_no_invoice', 'inv_unmatched', 'inv_no_receipt', 'bridge_stale', 'inv_wait', 'costs'], lap: [{ label: 'Chi phí', path: '/mua-hang/tong-hop?moi=cost' }], items: [
-          { label: 'Xử lý hoá đơn đầu vào', path: '/mua-hang/hoa-don-ncc' }, { label: 'Đối chiếu hoá đơn', path: '/mua-hang/doi-chieu-hoa-don' }, { label: 'Tình hình thực hiện đơn mua hàng', path: '/mua-hang/doi-chieu' },
+          { label: 'Xử lý hoá đơn đầu vào', path: '/mua-hang/hoa-don-ncc' }, { label: 'Nhận hoá đơn', path: '/mua-hang/doi-chieu-hoa-don' }, { label: 'Tình hình thực hiện đơn mua hàng', path: '/mua-hang/doi-chieu' },
           { label: 'Chi phí mua hàng', path: mua('cost') }, { label: 'Phân bổ & giá vốn thực tế', path: '/mua-hang/phan-bo' }] },
         { nhom: 'Công nợ, thanh toán', icon: 'Banknote', viec: ['overdue', 'due', 'soon'], lap: [{ label: 'Trả tiền', path: '/mua-hang/tong-hop?moi=payment' }], items: [
           { label: 'Công nợ phải trả nhà cung cấp', path: '/mua-hang/han-muc' }, { label: 'Công nợ phải trả theo hợp đồng', path: '/mua-hang/cong-no-hop-dong' },
@@ -84,7 +88,7 @@ export const SO_DO_V2: Record<string, SoDo> = {
           { label: 'Ca bán', path: '/app/pos/ca-ban' }, { label: 'Tổng quan máy bán', path: '/app/pos/tong-quan' }] },
         { nhom: 'Thu tiền & công nợ', icon: 'Wallet', ghiChu: 'Thu theo hình thức, đối chiếu', items: [
           { label: 'Thu tiền theo hình thức thanh toán', path: '/ban-hang/thu-tien' }, { label: 'Thu tiền mặt', path: '/nghiep-vu/phieu-thu' },
-          { label: 'Giấy báo có', path: '/nghiep-vu/phieu-bao-co' }, { label: 'Đối chiếu công nợ', path: '/cong-no/doi-chieu' }] },
+          { label: 'Thu tiền gửi', path: '/nghiep-vu/phieu-bao-co' }, { label: 'Đối chiếu công nợ', path: '/cong-no/doi-chieu' }] },
       ],
       nhanh: [
         { nhom: 'Trả lại hàng', icon: 'RotateCcw', items: [
@@ -107,8 +111,9 @@ export const SO_DO: Record<string, SoDo> = {
   'tien-mat': {
     title: 'Nghiệp vụ tiền mặt',
     rows: [
-      [{ label: 'Thu tiền', icon: 'ArrowDownLeft', path: '/nghiep-vu/phieu-thu' }, { label: 'Kiểm kê quỹ', icon: 'ListChecks' }],
-      [{ label: 'Đề nghị chi tiền', icon: 'Send', path: '/cong-no/yeu-cau-thanh-toan' }, { label: 'Chi tiền', icon: 'ArrowUpRight', path: '/nghiep-vu/phieu-chi' }],
+      // [2026-12-07 03:00 AM Nguyễn Văn Thủy] VD — số việc dở dưới ô (đóng góp)
+      [{ label: 'Thu tiền', icon: 'ArrowDownLeft', path: '/nghiep-vu/phieu-thu', dem: ['finance.receipt', 'finance.customer_receipt'] }, { label: 'Kiểm kê quỹ', icon: 'ListChecks' }],
+      [{ label: 'Đề nghị chi tiền', icon: 'Send', path: '/cong-no/yeu-cau-thanh-toan', dem: ['finance.payment_request'] }, { label: 'Chi tiền', icon: 'ArrowUpRight', path: '/nghiep-vu/phieu-chi', dem: ['finance.cash_payment'] }],
     ],
     reports: [
       { label: 'Bảng kê số dư tiền theo ngày', path: '/quy/so-du-tien' }, { label: 'Dòng tiền', path: '/quy/dong-tien' }, { label: 'Sổ nhật ký thu tiền', path: '/quy/nhat-ky-thu-tien' },
@@ -119,8 +124,8 @@ export const SO_DO: Record<string, SoDo> = {
   'tien-gui': {
     title: 'Nghiệp vụ tiền gửi',
     rows: [
-      [{ label: 'Giấy báo có', icon: 'ArrowDownLeft', path: '/nghiep-vu/phieu-bao-co' }, { label: 'Đối chiếu ngân hàng', icon: 'ListChecks' }],
-      [{ label: 'Chuyển tiền nội bộ', icon: 'ArrowLeftRight', path: '/quy/phieu-chuyen-tien' }, { label: 'Giấy báo nợ', icon: 'ArrowUpRight', path: '/nghiep-vu/phieu-bao-no' }],
+      [{ label: 'Thu tiền gửi', icon: 'ArrowDownLeft', path: '/nghiep-vu/phieu-bao-co', dem: ['finance.bank_receipt'] }, { label: 'Đối chiếu ngân hàng', icon: 'ListChecks' }],
+      [{ label: 'Chuyển tiền nội bộ', icon: 'ArrowLeftRight', path: '/quy/phieu-chuyen-tien', dem: ['finance.transfer'] }, { label: 'Uỷ nhiệm chi', icon: 'ArrowUpRight', path: '/nghiep-vu/phieu-bao-no', dem: ['finance.bank_payment'] }],
     ],
     reports: [
       { label: 'Bảng kê số dư tiền theo ngày', path: '/quy/so-du-tien' }, { label: 'Sổ tiền gửi ngân hàng', path: '/quy/so-tien-gui' },
@@ -164,8 +169,8 @@ export const SO_DO: Record<string, SoDo> = {
         { label: 'Phân tích đặt hàng', icon: 'ChartColumn', path: '/mua-hang/dat-hang' },
         { label: 'Đơn mua hàng', icon: 'ClipboardList', path: mua('order') },
         { label: 'Nhận hàng hóa, dịch vụ', icon: 'PackageCheck', path: mua('receipt'), sub: [{ label: 'Mua hàng', path: mua('receipt') }, { label: 'Quà tặng', path: mua('gift_in') }, { label: 'Chi phí mua hàng', path: mua('cost') }] },
-        { label: 'Xử lý hóa đơn đầu vào', icon: 'FileText', path: '/mua-hang/hoa-don-ncc' },
-        { label: 'Trả tiền theo hóa đơn', icon: 'Banknote', path: mua('payment'), sub: [{ label: 'Trả tiền', path: mua('payment') }, { label: 'Ứng trước', path: mua('prepayment') }] },
+        { label: 'Xử lý hoá đơn đầu vào', icon: 'FileText', path: '/mua-hang/hoa-don-ncc' },
+        { label: 'Trả tiền theo hoá đơn', icon: 'Banknote', path: mua('payment'), sub: [{ label: 'Trả tiền', path: mua('payment') }, { label: 'Ứng trước', path: mua('prepayment') }] },
       ],
       [
         { label: 'Điều chuyển hàng về cửa hàng', icon: 'Store', path: '/mua-hang/chuyen-shop' },
@@ -187,7 +192,7 @@ export const SO_DO: Record<string, SoDo> = {
     rows: [
       [
         { label: 'Bán hàng', icon: 'Receipt', path: '/ban-hang/phieu-ban' },
-        { label: 'Thu tiền theo hóa đơn', icon: 'ArrowDownLeft', path: '/nghiep-vu/phieu-thu', sub: [{ label: 'Thu tiền mặt', path: '/nghiep-vu/phieu-thu' }, { label: 'Giấy báo có', path: '/nghiep-vu/phieu-bao-co' }] },
+        { label: 'Thu tiền theo hoá đơn', icon: 'ArrowDownLeft', path: '/nghiep-vu/phieu-thu', sub: [{ label: 'Thu tiền mặt', path: '/nghiep-vu/phieu-thu' }, { label: 'Thu tiền gửi', path: '/nghiep-vu/phieu-bao-co' }] },
       ],
       [{ label: 'Trả lại hàng bán', icon: 'RotateCcw', path: '/ban-hang/tra-lai' }],
     ],
@@ -214,10 +219,12 @@ export const SO_DO: Record<string, SoDo> = {
   },
   ccdc: {
     title: 'Nghiệp vụ công cụ dụng cụ, chi phí trả trước',
+    // [2026-12-07 03:00 AM Nguyễn Văn Thủy] VD — số việc dở dưới ô (phiếu tài sản tách CCDC bằng @tool) + báo kỳ chưa phân bổ (đóng góp)
+    khauHao: true,
     rows: [
-      [{ label: 'Ghi tăng', icon: 'CirclePlus', path: '/tai-san/cong-cu' }, { label: 'Phân bổ chi phí trả trước', icon: 'Timer', path: '/tai-san/chi-phi-tra-truoc' }],
+      [{ label: 'Ghi tăng', icon: 'CirclePlus', path: '/tai-san/cong-cu', dem: ['asset.increase@tool'] }, { label: 'Phân bổ chi phí trả trước', icon: 'Timer', path: '/tai-san/chi-phi-tra-truoc' }],
       // [2026-11-26 03:40 PM Nguyễn Văn Thủy] TSCD — sơ đồ CCDC gắn màn đã có (Điều chuyển ACC33, Ghi giảm CCDC, Kiểm kê ACC35) — trước để trống nên trang Đang phát triển còn liệt kê (đóng góp)
-      [{ label: 'Điều chuyển', icon: 'ArrowLeftRight', path: '/tai-san/dieu-chuyen' }, { label: 'Ghi giảm', icon: 'CircleMinus', path: '/tai-san/ghi-giam-ccdc' }, { label: 'Kiểm kê', icon: 'ListChecks', path: '/tai-san/kiem-ke' }],
+      [{ label: 'Điều chuyển', icon: 'ArrowLeftRight', path: '/tai-san/dieu-chuyen', dem: ['asset.transfer@tool', 'asset.issue@tool', 'asset.recall@tool'] }, { label: 'Ghi giảm', icon: 'CircleMinus', path: '/tai-san/ghi-giam-ccdc', dem: ['asset.decrease@tool'] }, { label: 'Kiểm kê', icon: 'ListChecks', path: '/tai-san/kiem-ke', dem: ['asset.count@tool'] }],
     ],
     reports: [
       { label: 'Bảng tính phân bổ chi phí trả trước', path: '/bao-cao/phan-bo-chi-phi' }, { label: 'Bảng tính phân bổ công cụ dụng cụ', path: '/bao-cao/phan-bo-chi-phi' },
@@ -227,9 +234,11 @@ export const SO_DO: Record<string, SoDo> = {
   },
   tscd: {
     title: 'Nghiệp vụ tài sản cố định',
+    // [2026-12-07 03:00 AM Nguyễn Văn Thủy] VD — số việc dở dưới ô (phiếu tài sản tách TSCĐ bằng @fixed_asset) + báo kỳ chưa tính khấu hao (đóng góp)
+    khauHao: true,
     rows: [
-      [{ label: 'Ghi tăng', icon: 'CirclePlus', path: '/tai-san/tscd' }, { label: 'Điều chuyển', icon: 'ArrowLeftRight', path: '/tai-san/dieu-chuyen' }, { label: 'Tính khấu hao', icon: 'Timer', path: '/tai-san/khau-hao' }],
-      [{ label: 'Đánh giá lại', icon: 'Star', path: '/tai-san/danh-gia-lai' }, { label: 'Ghi giảm', icon: 'CircleMinus', path: '/tai-san/ghi-giam' }, { label: 'Kiểm kê tài sản', icon: 'ListChecks', path: '/tai-san/kiem-ke' }],
+      [{ label: 'Ghi tăng', icon: 'CirclePlus', path: '/tai-san/tscd', dem: ['asset.increase@fixed_asset'] }, { label: 'Điều chuyển', icon: 'ArrowLeftRight', path: '/tai-san/dieu-chuyen', dem: ['asset.transfer@fixed_asset'] }, { label: 'Tính khấu hao', icon: 'Timer', path: '/tai-san/khau-hao' }],
+      [{ label: 'Đánh giá lại', icon: 'Star', path: '/tai-san/danh-gia-lai', dem: ['asset.revalue@fixed_asset'] }, { label: 'Ghi giảm', icon: 'CircleMinus', path: '/tai-san/ghi-giam', dem: ['asset.decrease@fixed_asset'] }, { label: 'Kiểm kê tài sản', icon: 'ListChecks', path: '/tai-san/kiem-ke', dem: ['asset.count@fixed_asset'] }],
     ],
     reports: [
       { label: 'Sổ tài sản cố định', path: '/bao-cao/so-tai-san' }, { label: 'Bảng tính khấu hao tài sản cố định', path: '/tai-san/khau-hao' },
@@ -242,10 +251,10 @@ export const SO_DO: Record<string, SoDo> = {
     title: 'Nghiệp vụ thuế',
     rows: [
       [{ label: 'Tờ khai thuế GTGT', icon: 'FileText', path: '/thue/to-khai-gtgt' }, { label: 'Quyết toán thuế TNDN', icon: 'FileCheck', path: '/thue/quyet-toan-tndn' }, { label: 'Giấy nộp tiền', icon: 'Banknote' }],
-      [{ label: 'Bổ sung thông tin thuế', icon: 'FilePen', path: '/thue/bo-sung-thong-tin' }, { label: 'Hóa đơn, NCC có rủi ro', icon: 'ShieldAlert', path: '/thue/hoa-don-rui-ro' }],
+      [{ label: 'Bổ sung thông tin thuế', icon: 'FilePen', path: '/thue/bo-sung-thong-tin' }, { label: 'Hoá đơn, NCC có rủi ro', icon: 'ShieldAlert', path: '/thue/hoa-don-rui-ro' }],
     ],
     reports: [
-      { label: 'Bảng kê hóa đơn, chứng từ bán ra', path: '/thue/bang-ke-ban-ra' }, { label: 'Bảng kê hóa đơn, chứng từ mua vào', path: '/thue/bang-ke-mua-vao' },
+      { label: 'Bảng kê hoá đơn, chứng từ bán ra', path: '/thue/bang-ke-ban-ra' }, { label: 'Bảng kê hoá đơn, chứng từ mua vào', path: '/thue/bang-ke-mua-vao' },
       { label: 'Bảng tổng hợp quyết toán thuế GTGT năm', path: '/thue/tong-hop' },
     ],
     links: [{ label: 'Thông tin người nộp thuế', icon: 'Building2', path: '/thue/nguoi-nop-thue' }, { label: 'Biểu thuế', icon: 'Percent', path: '/danh-muc/loai-thue' }],

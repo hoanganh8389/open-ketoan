@@ -57,3 +57,26 @@ Giới hạn: giá trị thẻ lấy theo dòng sổ lúc lập thẻ; nếu tí
 Kho (kiểm kê, báo cáo đặc thù, đối chiếu) · Bán hàng (POS, bán buôn, CTKM) · Nhân sự – Lương (GĐ1 hạch toán lương, trả lương, bảo hiểm; GĐ2 chấm công,
 tính lương) · Quản lý quỹ (dòng tiền, vay, đặt cọc, tạm ứng, kế hoạch thanh toán) · Tài sản (B4–B6 ở trên) · Tổng hợp (phân bổ chi phí, kết chuyển)
 · Thuế (GTGT, TNCN, TNDN, BCTC) · Phân tích tài chính.
+
+## 5. Đối chiếu bảng nghiệm thu Universal Item Master (rà 05/12/2026)
+
+<!-- [2026-12-05 12:00 PM Nguyễn Văn Thủy] HD — đối chiếu T01–T14 của opensilk-universal-item-master.md với mã hiện có (đóng góp) -->
+
+| ID | Việc | Mức | Bằng chứng / còn thiếu |
+|---|---|---|---|
+| T01 | Một mặt hàng, nhiều mục đích | Đạt | cùng mã: tồn kho (hàng bán) và thẻ CCDC / TSCĐ trỏ về `assets.sku`; ACC95 khối **Đang dùng** hiện cả hai |
+| T02 | Đổi tên / mã | Đạt | `items.item_id` bất biến, `item_codes` có hiệu lực (0065, 0066), đổi mã / gộp mã (tài liệu 10) |
+| T03 | Hàng bán → CCDC / TSCĐ | Đạt | xuất kho mục đích XDUNG-CCDC / XDUNG-TSCD → lập thẻ từ dòng xuất, một dòng một thẻ (test `ghi-tang-tu-chung-tu-mua`). 05/12: thẻ so nguyên giá với sổ của dòng nguồn (phiếu giá vốn tháng khớp mã + TK); lệch → nút lọc **Lệch sổ (N)**, trên thẻ báo + **Lấy theo sổ** (người dùng bấm, không tự ghi đè) |
+| T04 | Cấp phát / thu hồi | Đạt | 0206, test `the-nguoi-giu`; ACC95 hiện người giữ |
+| T05 | CCDC phân bổ hết vẫn theo dõi | Đạt | phân bổ hết không đổi tình trạng; ACC95 ghi "Đang dùng · hết giá trị" |
+| T06 | Dịch vụ không tồn kho | Đạt | mục đích dịch vụ không nhập kho; 05/12 phiếu kho chặn mặt hàng loại tính chất Dịch vụ (`service_no_stock`) |
+| T07 | Gửi lại / trùng | Một phần | chỉ mục duy nhất một dòng sổ một thẻ, số chứng từ duy nhất; chưa có phép thử gửi lại riêng |
+| T08 | Điều chuyển khác đơn vị | Chưa rà | chuyển kho một phiếu (KHO01); chưa đối chiếu hai đầu theo tiêu chí này |
+| T09 | Không có quyền | Một phần | chặn theo quyền ở mọi đường dẫn; chưa có phép thử ghi nhật ký từ chối |
+| T10 | Kỳ đã khoá | Đạt | khoá kỳ có sẵn; không bỏ ghi sổ, sửa bằng chứng từ điều chỉnh |
+| T11 | Dữ liệu cũ | Đạt | 05/12: nút lọc **Chưa gắn mặt hàng (N)** ở ACC22 / ACC28 / ACC23; mở thẻ chọn mặt hàng (không ghép theo tên tự động) |
+| T12 | Nâng cấp hợp đồng dữ liệu | Ngoài phạm vi | thuộc lõi dùng chung |
+| T13 | Trả hàng | Đạt | trả theo phiếu gốc, không quá số còn trả được |
+| T14 | Thanh lý | Đạt | ghi giảm / thanh lý (ACC30) giữ lịch sử thẻ |
+
+Việc tiếp theo: phép thử T07 / T09.

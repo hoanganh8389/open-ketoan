@@ -131,7 +131,7 @@ const bang = (name: string, title: string, source?: string): PrintTemplate<Regis
           { key: 'ma', h: 'Mã', w: 76, v: (r) => r.code },
           { key: 'ten', h: 'Tên tài sản', v: (r) => r.name },
           { key: 'cn', h: 'Chi nhánh', w: 54, center: true, v: (r) => r.branchCode },
-          { key: 'bd', h: 'Bắt đầu trích', w: 62, center: true, v: (r) => date(r.startDate) },
+          { key: 'bd', h: 'Ngày bắt đầu tính khấu hao', w: 62, center: true, v: (r) => date(r.startDate) },
           { key: 'th', h: 'Số tháng', w: 40, center: true, v: (r) => r.usefulLifeMonths || '' },
           { key: 'ng', h: 'Nguyên giá', w: 96, num: true, v: (r) => m(r.originalCost), sum: (r) => r.originalCost },
           { key: 'dk', h: 'Đầu kỳ', group: 'Luỹ kế khấu hao, phân bổ', w: 92, num: true, v: (r) => mb(r.opening), sum: (r) => r.opening },

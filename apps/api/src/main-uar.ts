@@ -1,0 +1,76 @@
+// @bizcity-layer P apps/api
+// [2026-12-06 07:25 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-11 B3b phần 2: đường khởi động thứ hai qua Universal App Runner (createServer của @bizcity/server).
+//   Chạy THỬ song song: `npm run start:uar`. Đường mặc định vẫn là main.ts (`npm start`) cho tới B6 (S045-15).
+/**
+ * open-ketoan trên Universal App Runner (UAR-05B, docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/B3-UAR-ENTRY.md).
+ *
+ * Lõi lắp Fastify, ngữ cảnh yêu cầu, xác thực, lỗi, quan sát, readiness, sự kiện; app góp phần của mình qua `extend` = `assembleApp`
+ * (cùng hàm đường cũ dùng — B3a). Khác đường cũ, có chủ ý:
+ *   - Lõi giữ `/api/v1/system/health` và `/health/ready` (`coreHealth`); kiểm L1 kế toán chạy trong readiness của lõi (`ketoan.l1`, V1).
+ *   - `moduleActions: false`: app giữ `core.module.*` riêng (bảo vệ module bắt buộc `ke-toan`, `he-thong` — V2).
+ *   - `observability.metricsRoute: false`: app giữ `/metrics` riêng (bộ thu ledger, postings, outbox, tenants — V3).
+ *   - Không tự migrate: thao tác migrate riêng (job db-migrate / `migrate()`); readiness báo khi còn tệp chưa áp.
+ *   - Không gọi `suaSoDuDauKyCu` lúc boot: S045-12 đã chuyển thành thao tác bảo trì có dry-run.
+ *   - Chưa có: `bookMode`, `envLabel`, `bugReportUrl` trong thân `/api/v1/system/health` (route của lõi) — giao diện mất dải nhãn
+ *     môi trường / nút báo lỗi trên đường này; hướng xử lý ghi ở B3-UAR-ENTRY §6, làm trước khi đổi mặc định.
+ */
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { ServerHandle } from '@bizcity/server';
+
+const SERVICE = 'api';
+
+export interface KetoanServerOptions {
+  /** 'production' bắt băm module khớp sổ (UAR). Mặc định theo NODE_ENV như lõi. */
+  profile?: 'production' | 'dev';
+  /** false trong test. */
+  logger?: boolean;
+}
+
+/** Lắp open-ketoan trên lõi, chưa mở cổng. Test gọi trực tiếp (`handle.app.inject`, `handle.readiness()`). */
+export async function createKetoanServer(opts: KetoanServerOptions = {}): Promise<ServerHandle> {
+  await import('./ketoan-legacy-nap.js'); // vai / quyền, hook migration, cổng MASTERDATA… — trước khi lõi nạp phần còn lại
+  const { createServer } = await import('@bizcity/server');
+  const { MIGRATIONS_DIR } = await import('@bizcity/platform/db/paths');
+  const { DEFAULT_SITE_ID, withSite } = await import('@bizcity/platform/db/site');
+  const { assembleApp } = await import('./app.js');
+  const { ketoanReadinessL1 } = await import('./modules/system/system.routes.js');
+  return createServer({
+    ...(opts.profile ? { profile: opts.profile } : {}),
+    logger: opts.logger ?? true,
+    service: SERVICE,
+    migrations: [{ name: 'app', dir: MIGRATIONS_DIR }],
+    events: true,
+    moduleActions: false,
+    observability: { metricsRoute: false },
+    readinessChecks: [{
+      name: 'ketoan.l1',
+      run: async () => { const r = await ketoanReadinessL1(); return { ok: r.ok, ...(r.detail ? { detail: r.detail } : {}) }; },
+    }],
+    extend: (app) => withSite(DEFAULT_SITE_ID, async () => { await assembleApp(app, { withAuth: false, coreHealth: true }); }),
+  });
+}
+
+async function start(): Promise<void> {
+  const { preflightConfig } = await import('@bizcity/server');
+  preflightConfig(); // thiếu DATABASE_URL ⇒ dừng, không rơi về CSDL mặc định (UAR-AT-06)
+  const { env } = await import('./config/env.js');
+  const handle = await createKetoanServer();
+  const shutdown = async (signal: string) => {
+    handle.app.log.info(`Nhận ${signal}, đang dừng…`);
+    await handle.close();
+    process.exit(0);
+  };
+  process.on('SIGINT', () => void shutdown('SIGINT'));
+  process.on('SIGTERM', () => void shutdown('SIGTERM'));
+  await handle.start({ port: env.PORT, host: env.HOST });
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+  const { installProcessHandlers, logStartFailure } = await import('@bizcity/platform/core/logger');
+  installProcessHandlers({ service: SERVICE });
+  start().catch((err) => {
+    logStartFailure(err, { service: SERVICE });
+    process.exit(1);
+  });
+}

@@ -5272,7 +5272,7 @@
           "ref": "PHASE-040 · B10f (S040-26), 35-MAIN-SACH-SELFCHECK.md"
         },
         {
-          "fp": "SC-SIG-2|docs/contracts/BIZCITY-ERRORS-v1.md|format:docs/contracts/BIZCITY-ERRORS-v1.md:367",
+          "fp": "SC-SIG-2|docs/contracts/BIZCITY-ERRORS-v1.md|format:docs/contracts/BIZCITY-ERRORS-v1.md:381",
           "file": "docs/contracts/BIZCITY-ERRORS-v1.md",
           "message": "dấu sai khuôn (cần [YYYY-MM-DD HH:MM AM/PM <người>] <MÃ> — <mô tả>): <!-- [2026-11-17 Võ Hoàng] NGHIEM-THU — 1.13.0-draft (đóng góp, chờ chủ dự án duyệt) -->",
           "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
@@ -5734,7 +5734,7 @@
           "ref": "PHASE-040 · B10f (S040-26), 35-MAIN-SACH-SELFCHECK.md"
         },
         {
-          "fp": "SC-SIG-2|tests/conformance/lib/layers.mjs|format:tests/conformance/lib/layers.mjs:148",
+          "fp": "SC-SIG-2|tests/conformance/lib/layers.mjs|format:tests/conformance/lib/layers.mjs:150",
           "file": "tests/conformance/lib/layers.mjs",
           "message": "dấu sai khuôn (cần [YYYY-MM-DD HH:MM AM/PM <người>] <MÃ> — <mô tả>): // [2026-11-20 Nguyễn Văn Thủy] modules/co-cau/ (cơ cấu tổ chức một bảng đơn vị, 0174 thay org-units) cùng lớp M danh mụ",
           "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",

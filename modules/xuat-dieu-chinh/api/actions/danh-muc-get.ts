@@ -14,7 +14,7 @@ export default defineAction({
   input: z.object({ branchCode: z.string().trim().max(32).optional() }),
   output: z.object({
     today: z.string(), canBackdate: z.boolean(), canEditOthers: z.boolean(), defaultReason: z.string(), excludedReasons: z.array(z.string()),
-    purposeOfReason: z.record(z.string()), warehouses: z.array(z.object({ code: z.string(), name: z.string(), isDefault: z.boolean(), isPromo: z.boolean() })),
+    purposeOfReason: z.record(z.string(), z.string()), warehouses: z.array(z.object({ code: z.string(), name: z.string(), isDefault: z.boolean(), isPromo: z.boolean() })),
     defaultWarehouse: z.string().nullable(),
   }),
   expose: { http: { method: 'GET', path: '/danh-muc' }, mcp: false, ai: 'read' },

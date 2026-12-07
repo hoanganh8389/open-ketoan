@@ -7,7 +7,7 @@ export default defineAction({
   errors: ['VALIDATION_ERROR', 'NOT_FOUND'],
   // id: id đơn (UUID máy sinh) hoặc mã phiếu. Mã phiếu chỉ duy nhất trong một chi nhánh → tra theo mã thì kèm branch.
   input: z.object({ id: z.string().trim().min(1).max(64), branch: z.string().trim().max(32).optional() }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'GET', path: '/orders/:id' }, mcp: false, ai: 'read' },
   handler: async (ctx, { id, branch }) => ctx.data.module(async (tx) => {
     const byId = (await sql<{ snapshot: Record<string, unknown> }>`

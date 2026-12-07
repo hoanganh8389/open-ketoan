@@ -9,7 +9,7 @@ export default defineAction({
   id: 'phieu-ban.doc.create', title: 'Thêm phiếu bán / trả nhập tay (nháp)', tags: ['Phiếu bán nhập tay'],
   permission: 'phieu-ban:write', effect: 'write', sideEffects: ['documents'], idempotency: 'required', errors: ['VALIDATION_ERROR', 'CONFLICT'],
   input: docInput.extend({ docType: z.enum(KINDS) }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/docs' }, mcp: false, ai: 'propose' },
   handler: async (ctx, input) => saveSaleDraft(ctx, input.docType, input),
 });

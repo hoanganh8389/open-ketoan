@@ -15,7 +15,7 @@ export default defineAction({
     page: z.coerce.number().int().min(1).default(1), pageSize: z.coerce.number().int().min(1).max(200).default(50),
     branch: z.string().trim().max(32).optional(),
   }),
-  output: z.array(z.record(z.unknown())),
+  output: z.array(z.record(z.string(), z.unknown())),
   expose: { http: { method: 'GET', path: '/reports/orders' }, mcp: false, ai: 'read' },
   handler: async (ctx, input) => ctx.data.module(async (tx) => {
     const today = todayVn();

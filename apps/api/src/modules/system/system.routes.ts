@@ -69,6 +69,15 @@ const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
 const IMAGE_BLOCK_MAX = 900_000;
 const IMAGE_DATA_URL = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
 
+// [2026-12-06 10:07 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — B3b phần 1: kiểm L1 kế toán thành một hàm dùng chung cho route ready của app (đường cũ) và readinessChecks của lõi (đường UAR)
+/** Kiểm sẵn sàng L1 kế toán: migration đã áp, trigger bảo vệ sổ còn và bật, CSDL ghi được. Chỉ trả mã kiểm, không số liệu. */
+export async function ketoanReadinessL1(): Promise<{ ok: boolean; detail?: string; at: string; checks: { code: string; level: string; count: number }[] }> {
+  const r = await runDiagnostics({ tenantId: '' }, { layer: 'L1' });
+  const checks = r.checks.map((c) => ({ code: c.code, level: c.level, count: c.count }));
+  const failed = r.checks.filter((c) => c.level === 'error').map((c) => c.code);
+  return failed.length ? { ok: false, detail: failed.join(', '), at: r.at, checks } : { ok: true, at: r.at, checks };
+}
+
 export async function systemRoutes(app: FastifyInstance): Promise<void> {
   const r = app.withTypeProvider<ZodTypeProvider>();
 
@@ -113,6 +122,8 @@ export async function systemRoutes(app: FastifyInstance): Promise<void> {
     },
   });
 
+  // [2026-12-06 10:07 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — B3b phần 1: đường UAR (assembleApp coreHealth) — lõi giữ hai route này, app chỉ góp kiểm L1 qua readinessChecks
+  if (!app.hasDecorator('ketoanCoreHealth')) {
   app.get('/api/v1/system/health', {
     config: { public: true },
     schema: { tags: ['Hệ thống'], summary: 'Kiểm tra sống', security: [] },
@@ -128,13 +139,12 @@ export async function systemRoutes(app: FastifyInstance): Promise<void> {
     config: { public: true },
     schema: { tags: ['Hệ thống'], summary: 'Kiểm sẵn sàng (L1): migration đã áp, trigger bảo vệ sổ còn và bật, CSDL ghi được', security: [] },
     handler: async () => {
-      const r = await runDiagnostics({ tenantId: '' }, { layer: 'L1' });
-      const checks = r.checks.map((c) => ({ code: c.code, level: c.level, count: c.count }));
-      const failed = r.checks.filter((c) => c.level === 'error');
-      if (failed.length) throw Errors.notReady(`Bản cài chưa sẵn sàng: ${failed.map((c) => c.code).join(', ')}`, { checks });
-      return ok({ status: 'ready', time: r.at, checks, ...BUILD_VERSION });
+      const r = await ketoanReadinessL1();
+      if (!r.ok) throw Errors.notReady(`Bản cài chưa sẵn sàng: ${r.detail}`, { checks: r.checks });
+      return ok({ status: 'ready', time: r.at, checks: r.checks, ...BUILD_VERSION });
     },
   });
+  }
 
   r.get('/api/v1/system/diagnostics', {
     preHandler: requirePermission('reports:read'),
@@ -289,7 +299,7 @@ export async function systemRoutes(app: FastifyInstance): Promise<void> {
   // @bizcity-route: tạo đơn vị mẫu (seed của Kernel) rồi nạp gói chạy nền bằng AuthContext chủ đơn vị mẫu — mỗi bản ghi có bằng chứng của action con
   app.post('/api/v1/setup/sample-tenant', {
     preHandler: requirePermission('settings:write'),
-    schema: { tags: ['Thiết lập'], summary: 'Tạo Công ty Mẫu (dữ liệu hư cấu) cho bản cài đã có; nạp gói chạy nền (BIZCITY_SAMPLE_ON_DEMAND=1)', body: z.object({ presetId: z.string().regex(/^[a-z0-9][a-z0-9-]*$/).max(64).default('thuong-mai-ban-le') }).default({}) },
+    schema: { tags: ['Thiết lập'], summary: 'Tạo Công ty Mẫu (dữ liệu hư cấu) cho bản cài đã có; nạp gói chạy nền (BIZCITY_SAMPLE_ON_DEMAND=1)', body: z.object({ presetId: z.string().regex(/^[a-z0-9][a-z0-9-]*$/).max(64).default('thuong-mai-ban-le') }).prefault({}) },
     handler: async (req, reply) => {
       const key = req.headers['idempotency-key'];
       if (!(Array.isArray(key) ? key[0] : key)?.trim()) throw Errors.validation('Thiếu Idempotency-Key');
