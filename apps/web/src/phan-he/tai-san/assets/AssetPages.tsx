@@ -226,11 +226,11 @@ export function AssetForm({ value, kind, printScreen, onClose, ghiTang, onSaved 
   const { data: contracts = [] } = useDim('contract');
   const { data: toolGroups = [] } = useDim('tool_group');
   const { data: usagePurposes = [] } = useDim('usage_purpose');
-  // [2026-12-05 02:50 AM Nguyễn Văn Thủy] DM10 — một bảng mặt hàng: thẻ mới phải trỏ về mặt hàng; thêm mặt hàng ngay ở đây thì loại hàng điền sẵn
-  // theo loại thẻ (loại có mục đích mua ghi tăng đúng loại thẻ, khai ở DM20) (đóng góp)
-  const loaiQ = useQuery({ queryKey: ['item-classes', 'type'], staleTime: 60_000, queryFn: () => api.get<{ code: string; isActive: boolean; purchasePurposeCode: string | null }[]>('/api/v1/item-classes/type') });
-  const mdQ = useQuery({ queryKey: ['posting-purposes'], staleTime: 60_000, queryFn: () => api.get<{ code: string; followUp?: string }[]>('/api/v1/posting/purposes') });
-  const loaiTheoThe = (loaiQ.data ?? []).find((t) => t.isActive && mdQ.data?.find((m) => m.code === t.purchasePurposeCode)?.followUp === kind)?.code;
+  // [2026-12-08 Nguyễn Văn Thủy] DM — tài sản THAM CHIẾU danh mục hàng hoá, dịch vụ: thêm mặt hàng ngay ở thẻ thì điền sẵn nhóm cố định
+  //   cùng vai trò (CCDC / Chi phí trả trước / TSCĐ / TSCĐ vô hình khi TK 213), mã tự sinh theo tiền tố nhóm (0222) (đóng góp)
+  const nhomQ = useQuery({ queryKey: ['item-classes', 'group'], staleTime: 60_000, queryFn: () => api.get<{ code: string; groupRole?: string | null }[]>('/api/v1/item-classes/group') });
+  const vaiTro = kind === 'fixed_asset' && String(v.assetAccount ?? '').startsWith('213') ? 'intangible_asset' : kind;
+  const nhomTheoThe = (nhomQ.data ?? []).find((g) => g.groupRole === vaiTro)?.code;
   const events = useQuery({ queryKey: ['asset-events', value.code], enabled: !value.isNew, queryFn: () => api.get<AssetEvent[]>('/api/v1/asset-events', { assetCode: value.code }) });
   const cats = categories.filter((c) => c.kind === kind && (c.isActive || c.code === v.categoryCode));
   const branchItems = branches.map((b) => ({ code: b.code, name: b.name }));
@@ -309,7 +309,7 @@ export function AssetForm({ value, kind, printScreen, onClose, ghiTang, onSaved 
       <Field label="Mã thẻ (*)"><input className="input mono" value={v.code ?? ''} disabled={!value.isNew} onChange={(e) => set({ code: e.target.value.trim() })} autoFocus={value.isNew} /></Field>
       {/* [2026-12-04 09:55 PM Nguyễn Văn Thủy] HD — thẻ trỏ về mặt hàng DM10 (một bảng mặt hàng, nhiều mục đích: cùng model có thể là hàng bán, CCDC hay TSCĐ) (đóng góp) */}
       <Field label={value.isNew ? "Mặt hàng (*)" : "Mặt hàng"} hint="Mặt hàng ở danh mục (DM10) — chọn là điền tên, đơn vị tính; chưa có thì bấm + thêm, loại hàng điền sẵn">
-        <ItemPicker canAdd addInitial={{ name: v.name?.trim() || undefined, unit: v.unit?.trim() || undefined, typeCode: loaiTheoThe }} value={v.sku ?? ''} onChange={(c) => { set({ sku: c || null }); if (c) void api.get<{ sku: string; name: string; unit: string }[]>('/api/v1/inventory/items', { search: c, limit: 5 }).then((ds) => { const it = ds.find((x) => x.sku === c); if (it) setV((o) => ({ ...o, name: o.name?.trim() ? o.name : it.name, unit: o.unit?.trim() ? o.unit : it.unit })); }).catch(() => undefined); }} placeholder="Gõ mã hoặc tên mặt hàng" />{/* nuot-loi: không lấy được tên / ĐVT mặt hàng thì người dùng tự gõ */}
+        <ItemPicker canAdd addInitial={{ name: v.name?.trim() || undefined, unit: v.unit?.trim() || undefined, groupCode: nhomTheoThe }} value={v.sku ?? ''} onChange={(c) => { set({ sku: c || null }); if (c) void api.get<{ sku: string; name: string; unit: string }[]>('/api/v1/inventory/items', { search: c, limit: 5 }).then((ds) => { const it = ds.find((x) => x.sku === c); if (it) setV((o) => ({ ...o, name: o.name?.trim() ? o.name : it.name, unit: o.unit?.trim() ? o.unit : it.unit })); }).catch(() => undefined); }} placeholder="Gõ mã hoặc tên mặt hàng" />{/* nuot-loi: không lấy được tên / ĐVT mặt hàng thì người dùng tự gõ */}
       </Field>
       <Field label="Tên (*)" full><input className="input" value={v.name ?? ''} onChange={(e) => set({ name: e.target.value })} /></Field>
       <Field label="Nhóm tài sản" hint="Nhóm gắn tài khoản nguyên giá / khấu hao / chi phí (khai ở ACC37) — chọn là điền sẵn tài khoản và số tháng">

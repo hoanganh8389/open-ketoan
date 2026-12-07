@@ -47,7 +47,6 @@ import { BankAccountsPage } from './features/catalog/BankAccountsPage';
 import { ContractSchedulesPage } from './features/catalog/ContractSchedulesPage';
 import { ProductsPage } from './features/catalog/ProductsPage';
 import { NhomHangPage } from './features/catalog/NhomHangPage';
-import { LoaiHangPage } from './features/catalog/LoaiHangPage';
 import { PriceListsPage } from './features/catalog/PriceListsPage';
 import { VoucherRecurrencesPage, VoucherTemplatesPage } from './features/vouchers/TemplatesPage';
 import { OffsetPage } from './features/vouchers/OffsetPage';
@@ -164,7 +163,6 @@ export const pageRoutes = (
     <Route path="he-thong/ban-danh-gia" element={<ReviewBoardPage />} />
     <Route path="danh-muc/phan-loai-hang" element={<NhomHangPage />} />
     {/* [2026-12-04 Nguyễn Văn Thủy] HD — A2: Loại hàng DM20 (đóng góp) */}
-    <Route path="danh-muc/loai-hang" element={<LoaiHangPage />} />
     <Route path="danh-muc/bang-gia" element={<PriceListsPage />} />
     <Route path="bao-cao/lich-thanh-toan-hop-dong" element={<ContractSchedulesPage />} />
     <Route path="danh-muc/loai-thue" element={<TaxCodesPage />} />

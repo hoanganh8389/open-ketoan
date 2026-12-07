@@ -24,8 +24,8 @@ const ProductEditor = lazy(() => import('@/features/catalog/ProductsPage').then(
 
 export interface MucDichMua { code: string; name: string; direction: string; accountCode: string | null; isActive: boolean; toStock?: boolean; followUp?: string; requireItem?: boolean }
 export interface DongChon { lineNo: number; sku: string; unit: string; moi: boolean; purposeCode: string; account?: string }
-interface SanPham { sku: string; name: string; unit: string; typeCode?: string | null }
-interface LoaiHang { code: string; name: string; purchasePurposeCode: string | null }
+interface SanPham { sku: string; name: string; unit: string; purchasePurposeCode?: string | null }
+interface NhomMd { code: string; name: string; parentCode: string | null; isActive: boolean; isFixed?: boolean; purchasePurposeCode: string | null }
 type Chon = Partial<DongChon> & { purposeTheoLoai?: string; doi?: boolean };
 
 const laMaTam = (s: string | null | undefined) => !s || s.startsWith('~');
@@ -63,7 +63,12 @@ export function RaSoatLapChungTu({ d, mucDich, tkKho, dang, loi, onLap, onClose,
   const co = (k: CotK) => cot.has(k);
   const md = (c: string) => mucDich.find((m) => m.code === c);
   const choMd = useMemo(() => mucDich.filter((m) => m.direction === 'purchase' && m.isActive), [mucDich]);
-  const loai = useQuery({ queryKey: ['item-classes', 'type'], staleTime: 300_000, queryFn: () => api.get<LoaiHang[]>('/api/v1/item-classes/type') });
+  // [2026-12-08 Nguyễn Văn Thủy] DM — thêm nhanh mã theo MỤC ĐÍCH MUA của dòng: nhóm hàng khai đúng mục đích đó (ưu tiên nhóm cố định) điền sẵn (đóng góp)
+  const nhom = useQuery({ queryKey: ['item-classes', 'group'], staleTime: 300_000, queryFn: () => api.get<NhomMd[]>('/api/v1/item-classes/group') });
+  const nhomTheoMd = (code: string): string | undefined => {
+    const ds2 = (nhom.data ?? []).filter((g) => g.isActive && g.purchasePurposeCode === code);
+    return (ds2.find((g) => g.isFixed) ?? ds2[0])?.code;
+  };
 
   const dong = (l: InvoiceLine): DongChon => {
     const c = chon[l.lineNo] ?? {};
@@ -105,15 +110,15 @@ export function RaSoatLapChungTu({ d, mucDich, tkKho, dang, loi, onLap, onClose,
 
   const thieu = tatCa.filter((x) => !x.sku);
   const sua = (lineNo: number, p: Chon) => setChon((s) => ({ ...s, [lineNo]: { ...s[lineNo], ...p } }));
-  // Chọn mã → mục đích theo loại hàng của mã (trừ khi đã chọn tay mục đích dòng đó).
+  // Chọn mã → mục đích theo nhóm hàng của mã (trừ khi đã chọn tay mục đích dòng đó).
   const chonMa = async (lineNo: number, sku: string) => {
     sua(lineNo, { sku, unit: '' });
     if (!sku || chon[lineNo]?.purposeCode) return;
     try {
       const p = await api.get<SanPham>(`/api/v1/catalog/products/${encodeURIComponent(sku)}`);
-      const c = loai.data?.find((t) => t.code === p.typeCode)?.purchasePurposeCode;
+      const c = p.purchasePurposeCode;
       if (c && md(c)) setChon((s) => (s[lineNo]?.purposeCode ? s : { ...s, [lineNo]: { ...s[lineNo], purposeTheoLoai: c } }));
-    } catch { /* nuot-loi: không lấy được loại hàng thì giữ gợi ý cũ, người dùng tự chọn mục đích */ }
+    } catch { /* nuot-loi: không lấy được nhóm hàng thì giữ gợi ý cũ, người dùng tự chọn mục đích */ }
   };
   const apNhanh = () => {
     if (!apMd) return;
@@ -199,7 +204,7 @@ export function RaSoatLapChungTu({ d, mucDich, tkKho, dang, loi, onLap, onClose,
                 const g = goiY.get(l.lineNo);
                 const theoLoai = c.purposeTheoLoai;
                 const vang = g?.chuaChac && !c.purposeCode && !theoLoai;
-                const lyDo = c.purposeCode ? '' : theoLoai ? 'Theo loại hàng của mã' : g?.why ?? '';
+                const lyDo = c.purposeCode ? '' : theoLoai ? 'Theo nhóm hàng của mã' : g?.why ?? '';
                 const ngoai = m && m.toStock === false && m.accountCode;
                 const daHoc = !laMaTam(l.sku) && !c.doi && (!c.sku || c.sku === l.sku);
                 const us = x.sku ? dvt.data?.[x.sku] ?? [] : [];
@@ -222,7 +227,7 @@ export function RaSoatLapChungTu({ d, mucDich, tkKho, dang, loi, onLap, onClose,
                           <button type="button" className="ct-link" style={{ fontSize: 11 }} title="Huấn luyện lại: chọn mã khác cho hàng này của NCC" onClick={() => sua(l.lineNo, { doi: true })}>Đổi mã</button></div>
                         : <>
                           <ItemPicker canAdd hideName={false} value={x.sku} placeholder="Chọn mã / + thêm"
-                            addInitial={{ name: l.nccName, unit: l.nccUnit, ...(l.taxRate !== null ? { taxRate: l.taxRate } : {}), ncc: { partnerCode: inv.partnerCode, unit: l.nccUnit, price: l.price || null, validFrom: inv.date, nccSku: l.nccSku } }}
+                            addInitial={{ name: l.nccName, unit: l.nccUnit, ...(nhomTheoMd(x.purposeCode) ? { groupCode: nhomTheoMd(x.purposeCode) } : {}), ...(l.taxRate !== null ? { taxRate: l.taxRate } : {}), ncc: { partnerCode: inv.partnerCode, unit: l.nccUnit, price: l.price || null, validFrom: inv.date, nccSku: l.nccSku } }}
                             onChange={(s) => void chonMa(l.lineNo, s)} style={{ width: 230 }} />
                           {!x.sku && l.candidates?.[0] && l.candidates[0].score >= 0.6 && <button type="button" className="ct-link" style={{ fontSize: 11 }} title={`Giống ${Math.round(l.candidates[0].score * 100)}% — ${l.candidates[0].why}`}
                             onClick={() => void chonMa(l.lineNo, l.candidates![0]!.sku)}>Gợi ý: {l.candidates[0].sku} {l.candidates[0].name}</button>}

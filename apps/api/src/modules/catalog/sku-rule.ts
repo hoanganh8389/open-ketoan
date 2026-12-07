@@ -60,7 +60,33 @@ export function parentFromSku(sku: string): string | null {
   const d = /^([0-9]{9})[A-Z0-9]{1,3}$/.exec(s);
   if (d) return d[1]!;
   const g = /^([A-Z][0-9]{8})[A-Z]{1,3}$/.exec(s);
-  return g ? g[1]! : null;
+  if (g) return g[1]!;
+  // [2026-12-08 Nguyễn Văn Thủy] DM — mã linh động (DV000001, CCDCVP000001…): mã biến thể = mã chính + "-" + 1–2 ký tự — trùng hàm SQL 0222 (đóng góp)
+  const t = /^([A-Z]{2,30}[0-9]{6})-[A-Z0-9]{1,2}$/.exec(s);
+  return t ? t[1]! : null;
+}
+
+/** Mã linh động (mã chính hoặc mã biến thể "-đuôi") — không áp luật mã số theo ngành / nhãn / nhóm. */
+export const laMaTienTo = (sku: string) => /^[A-Z]{2,30}[0-9]{6}(-[A-Z0-9]{1,2})?$/.test(sku.trim().toUpperCase());
+
+/** Tiền tố mã linh động của một nhóm: ghép mã hoá các nhóm MÃ LINH ĐỘNG từ cấp 1 xuống nhóm đó; null = nhóm theo luật mã số. */
+export async function tienToNhom(trx: Db, tenantId: string, groupCode: string | null | undefined): Promise<string | null> {
+  if (!groupCode) return null;
+  const rows = await trx.selectFrom('item_classes').select(['code', 'parent_code', 'sku_code', 'flexible_code']).where('tenant_id', '=', tenantId).where('kind', '=', 'group').execute();
+  const by = new Map(rows.map((r) => [r.code, r]));
+  const up: typeof rows = [];
+  for (let x = by.get(groupCode), n = 0; x && n < 50; x = x.parent_code ? by.get(x.parent_code) : undefined, n++) up.unshift(x);
+  const tt = up.filter((x) => x.flexible_code && x.sku_code).map((x) => x.sku_code).join('');
+  return tt || null;
+}
+
+export async function nextPrefixSku(trx: Db, tenantId: string, prefix: string, giu: Set<string> = new Set()): Promise<SkuPreview> {
+  const row = await sql<{ n: string | null }>`
+    SELECT MAX(right(sku, 6)::int)::text AS n FROM products WHERE tenant_id = ${tenantId} AND sku ~ ${`^${prefix}[0-9]{6}$`}`.execute(trx);
+  let next = Number(row.rows[0]?.n ?? 0) + 1;
+  for (const x of giu) { const m = new RegExp(`^${prefix}([0-9]{6})$`).exec(x); if (m) next = Math.max(next, Number(m[1]) + 1); }
+  if (next > 999_999) throw Errors.conflict(`Tiền tố ${prefix} đã hết số thứ tự (6 chữ số)`);
+  return { prefix, next, sku: prefix + String(next).padStart(6, '0'), segments: [], industryCode: '', brandCode: '' } as SkuPreview;
 }
 
 export interface SkuPreview {

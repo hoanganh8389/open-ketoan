@@ -311,9 +311,9 @@ function KeyDialog({ k, onClose }: { k: Key; onClose: () => void }) {
   );
 }
 
-/** [2026-12-05 03:30 PM Nguyễn Văn Thủy] HD — liên kết khai báo: mục đích mua ↔ Loại hàng (DM20) trỏ tới nó; hiện ở bảng và hộp mục đích (đóng góp) */
+/** [2026-12-08 Nguyễn Văn Thủy] DM — liên kết khai báo: mục đích mua ↔ NHÓM của danh mục hàng hoá, dịch vụ khai mục đích này (thay Loại hàng — 0222) (đóng góp) */
 function useLoaiTheoMucDich() {
-  const q = useQuery({ queryKey: ['item-classes', 'type'], staleTime: 60_000, queryFn: () => api.get<{ code: string; name: string; isActive: boolean; purchasePurposeCode: string | null }[]>('/api/v1/item-classes/type') });
+  const q = useQuery({ queryKey: ['item-classes', 'group'], staleTime: 60_000, queryFn: () => api.get<{ code: string; name: string; isActive: boolean; purchasePurposeCode?: string | null }[]>('/api/v1/item-classes/group') });
   return useMemo(() => {
     const m = new Map<string, string[]>();
     for (const t of q.data ?? []) if (t.isActive && t.purchasePurposeCode) m.set(t.purchasePurposeCode, [...(m.get(t.purchasePurposeCode) ?? []), t.name]);
@@ -413,8 +413,8 @@ export function PurposeDialog({ p, range, buyRange, onClose }: { p: Partial<Purp
         </div>
       )}
       {buy && (
-        <div className="full muted" title="Loại hàng (DM20) khai mục đích này: phiếu nhập chọn mục đích khác với loại hàng thì Trợ lý nhắc">
-          Loại hàng dùng: {loaiDung.length ? loaiDung.join(', ') : 'chưa có'} · <Link to="/danh-muc/loai-hang">Loại hàng ›</Link>
+        <div className="full muted" title="Nhóm hàng (DM11) khai mục đích này: phiếu nhập chọn mục đích khác với nhóm thì Trợ lý nhắc">
+          Nhóm hàng dùng: {loaiDung.length ? loaiDung.join(', ') : 'chưa có'} · <Link to="/danh-muc/phan-loai-hang">Danh mục hàng hoá, dịch vụ ›</Link>
         </div>
       )}
       {!p.isNew && (

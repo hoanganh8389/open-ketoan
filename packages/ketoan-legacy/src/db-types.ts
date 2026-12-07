@@ -815,6 +815,11 @@ export interface ItemClassesTable {
   purchase_purpose_code: string | null;
   /** Loại hàng: mục đích xuất gợi ý (0201). */
   issue_purpose_code: string | null;
+  /** Nhóm hàng MÃ LINH ĐỘNG: sku_code là tiền tố chữ, mã hàng = ghép tiền tố + 6 số (0222). */
+  flexible_code: Generated<boolean>;
+  /** Nhóm hàng CỐ ĐỊNH do hệ thống sinh — không đổi, không xoá (0222). */
+  is_fixed: Generated<boolean>;
+  group_role: string | null;
 }
 
 /** Lịch sử thêm / sửa nhóm hàng (0116). */

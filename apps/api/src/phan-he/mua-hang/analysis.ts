@@ -9,6 +9,7 @@
  *   - Tài khoản         = tài khoản thật của đơn vị (cài đặt mua hàng, không khai thì chọn theo hệ thống tài khoản).
  */
 import { writeTenantSection } from '@bizcity/platform/core/settings';
+import { maDichVu, mucDichTheoNhom } from '../../modules/catalog/muc-dich-nhom.js';
 import { sql } from 'kysely';
 import {
   ACC, brandMix, brandShare, checkDoc, codeSwaps, computeDoc, creditStatus, docBrand, fefoCheck, findPolicy, termFromRule, orderProgress, postingFor, ratioIn, receiptsOfOrder, scheduleStatus, type OrderLineProgress,
@@ -474,13 +475,18 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
     // thì chỉ NHẮC (không chặn) — hàng mua về dùng việc khác là bình thường, hạch toán vẫn theo mục đích của phiếu (đóng góp)
     if (md && md.is_active && md.direction === 'purchase' && doc.kind === 'receipt') {
       const skus = [...new Set(doc.lines.map((l) => l.sku).filter(Boolean))];
-      const lech = skus.length ? await trx.selectFrom('products as p').innerJoin('item_classes as ic', (j) => j.onRef('ic.tenant_id', '=', 'p.tenant_id').on('ic.kind', '=', 'type').onRef('ic.code', '=', 'p.type_code'))
-        .innerJoin('stock_purposes as sp', (j) => j.onRef('sp.tenant_id', '=', 'ic.tenant_id').onRef('sp.code', '=', 'ic.purchase_purpose_code'))
-        .select(['ic.name as loai', 'sp.name as mucDich']).select((eb) => eb.fn.count<number>('p.sku').as('n'))
-        .where('p.tenant_id', '=', tenantId).where('p.sku', 'in', skus).where('ic.purchase_purpose_code', '!=', doc.purposeCode)
-        .groupBy(['ic.name', 'sp.name']).execute() : [];
+      const mdMa = await mucDichTheoNhom(trx, tenantId, skus);
+      const tenMd = new Map((await trx.selectFrom('stock_purposes').select(['code', 'name']).where('tenant_id', '=', tenantId).execute()).map((x) => [x.code, x.name]));
+      const dem = new Map<string, { loai: string; mucDich: string; n: number }>();
+      for (const x of mdMa.values()) {
+        if (!x.md || x.md === doc.purposeCode || !tenMd.has(x.md)) continue;
+        const k = `${x.nhom}|${x.md}`;
+        const c = dem.get(k) ?? { loai: x.nhom ?? '', mucDich: tenMd.get(x.md)!, n: 0 };
+        c.n += 1; dem.set(k, c);
+      }
+      const lech = [...dem.values()];
       for (const r of lech) orderChecks.push({ level: 'warn', code: 'purpose_type_mismatch', blocking: false,
-        text: `${Number(r.n)} mã loại "${r.loai}" thường mua với mục đích "${r.mucDich}", phiếu đang chọn "${md.name}" — đúng ý thì bỏ qua, nhầm thì đổi mục đích (hạch toán theo mục đích của phiếu)` });
+        text: `${Number(r.n)} mã nhóm "${r.loai}" thường mua với mục đích "${r.mucDich}", phiếu đang chọn "${md.name}" — đúng ý thì bỏ qua, nhầm thì đổi mục đích (hạch toán theo mục đích của phiếu)` });
     }
   }
   if (isOutsideOrder(doc, refOrder)) {
@@ -721,10 +727,8 @@ async function extraChecks(trx: Db, tenantId: string, doc: PDoc, docs: StoredDoc
   // [2026-12-05 11:20 AM Nguyễn Văn Thủy] HD — dịch vụ dùng chung bảng mặt hàng nhưng KHÔNG có tồn kho (Universal Item Master T06): phiếu có nhập / xuất kho
   // chứa mặt hàng thuộc loại tính chất Dịch vụ → chặn, hướng sang chứng từ chi phí từ hoá đơn (MH22) (đóng góp)
   if (doc.kind !== 'order' && goods.length) {
-    const dv = await trx.selectFrom('products as p').innerJoin('item_classes as ic', (j) => j.onRef('ic.tenant_id', '=', 'p.tenant_id').on('ic.kind', '=', 'type').onRef('ic.code', '=', 'p.type_code'))
-      .select(['p.sku', 'ic.name']).where('p.tenant_id', '=', tenantId).where('ic.nature', '=', 'service').where('p.sku', 'in', [...new Set(goods.map((l) => l.sku))]).execute();
-    const loaiDv = new Map(dv.map((r) => [r.sku, r.name]));
-    for (const l of goods) if (loaiDv.has(l.sku)) out.push({ level: 'error', code: 'service_no_stock', blocking: true, lineKey: l.lineKey, text: `${l.sku}: loại hàng "${loaiDv.get(l.sku)}" là dịch vụ, không có tồn kho — lập chứng từ chi phí từ hoá đơn (MH22), không lập phiếu kho` });
+    const loaiDv = await maDichVu(trx, tenantId, goods.map((l) => l.sku));
+    for (const l of goods) if (loaiDv.has(l.sku)) out.push({ level: 'error', code: 'service_no_stock', blocking: true, lineKey: l.lineKey, text: `${l.sku}: nhóm "${loaiDv.get(l.sku)}" là dịch vụ, không có tồn kho — lập chứng từ chi phí từ hoá đơn (MH22), không lập phiếu kho` });
   }
   if ((doc.kind === 'receipt' || doc.kind === 'order') && doc.partnerCode) {
     const overdue = await overdueOf(trx, tenantId, doc.partnerCode, docs, doc.docDate);

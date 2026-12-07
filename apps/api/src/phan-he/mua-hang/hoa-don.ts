@@ -20,6 +20,7 @@ import { toNumber, type Db } from '../../db/client.js';
 import { Errors } from '../../core/errors.js';
 import { logEvents } from './log.js';
 import { unitsOf } from './gia-mua.js';
+import { mucDichTheoNhom } from '../../modules/catalog/muc-dich-nhom.js';
 import type { StoredDoc } from './store.js';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -317,8 +318,9 @@ export async function getInvoice(trx: Db, tenantId: string, id: string, docs: St
   // [2026-12-05 09:20 AM Nguyễn Văn Thủy] MH22 — KHAI MỘT CHỖ: mục đích gợi ý theo LOẠI HÀNG của mặt hàng đã ghép (DM20 → mục đích mua vào);
   //   mọi dòng đã ghép (không quà, không mã tạm) cùng một mục đích thì trả mục đích đó, lẫn nhiều mục đích thì null (đóng góp)
   const skuGhep = [...new Set(inv.lines.filter((l) => !l.isGift && l.sku && !l.sku.startsWith('~')).map((l) => l.sku!))];
-  const mdRows = skuGhep.length ? await trx.selectFrom('products as p').leftJoin('item_classes as ic', (j) => j.onRef('ic.tenant_id', '=', 'p.tenant_id').on('ic.kind', '=', 'type').onRef('ic.code', '=', 'p.type_code'))
-    .select(['p.sku', 'ic.purchase_purpose_code as md']).where('p.tenant_id', '=', tenantId).where('p.sku', 'in', skuGhep).execute() : [];
+  // [2026-12-08 Nguyễn Văn Thủy] DM — mục đích gợi ý theo NHÓM HÀNG (danh mục hàng hoá, dịch vụ), bỏ dùng loại hàng (đóng góp)
+  const mdNhom = await mucDichTheoNhom(trx, tenantId, skuGhep);
+  const mdRows = [...mdNhom.values()];
   const mdSet = new Set(mdRows.map((r) => r.md ?? ''));
   const mucDichHang = mdRows.length === skuGhep.length && mdSet.size === 1 && !mdSet.has('') ? [...mdSet][0]! : null;
   // [2026-12-07 Nguyễn Văn Thủy] VD — màn rà soát: GỢI Ý MỤC ĐÍCH TỪNG DÒNG (người dùng chọn lại được):
@@ -327,8 +329,9 @@ export async function getInvoice(trx: Db, tenantId: string, id: string, docs: St
   const mds = await trx.selectFrom('stock_purposes').select(['code', 'follow_up', 'to_stock']).where('tenant_id', '=', tenantId).where('direction', '=', 'purchase').where('is_active', '=', true).execute();
   const coMd = (c: string | null | undefined) => (c && mds.some((m) => m.code === c) ? c : null);
   const skus = [...new Set(inv.lines.filter((l) => l.sku && !l.sku.startsWith('~')).map((l) => l.sku!))];
-  const theoLoai = new Map((skus.length ? await trx.selectFrom('products as p').leftJoin('item_classes as ic', (j) => j.onRef('ic.tenant_id', '=', 'p.tenant_id').on('ic.kind', '=', 'type').onRef('ic.code', '=', 'p.type_code'))
-    .select(['p.sku', 'p.name', 'p.unit', 'ic.purchase_purpose_code as md', 'ic.name as loai']).where('p.tenant_id', '=', tenantId).where('p.sku', 'in', skus).execute() : []).map((r) => [r.sku, r]));
+  const mdMa = await mucDichTheoNhom(trx, tenantId, skus);
+  const theoLoai = new Map((skus.length ? await trx.selectFrom('products as p').select(['p.sku', 'p.name', 'p.unit']).where('p.tenant_id', '=', tenantId).where('p.sku', 'in', skus).execute() : [])
+    .map((r) => [r.sku, { ...r, md: mdMa.get(r.sku)?.md ?? null, loai: mdMa.get(r.sku)?.nhom ?? null }]));
   /** Tên / ĐVT gốc bên mình của các mã đã ghép — màn rà soát hiện cạnh mã. */
   const tenMinh = Object.fromEntries([...theoLoai.values()].map((r) => [r.sku, { name: r.name, unit: r.unit, loai: r.loai ?? '' }]));
   const lanTruocMa = new Map<string, string>();
@@ -340,7 +343,7 @@ export async function getInvoice(trx: Db, tenantId: string, id: string, docs: St
   const goiYDong = inv.lines.map((l) => {
     const r = l.sku ? theoLoai.get(l.sku) : undefined;
     const a = coMd(r?.md);
-    if (a) return { lineNo: l.lineNo, code: a, why: `Loại hàng ${r?.loai ?? ''}`.trim() };
+    if (a) return { lineNo: l.lineNo, code: a, why: `Nhóm ${r?.loai ?? ''}`.trim() };
     const b = l.sku ? coMd(lanTruocMa.get(l.sku)) : null;
     if (b) return { lineNo: l.lineNo, code: b, why: 'Như lần mua trước' };
     if (!l.isGift && Number(l.amount) >= 30_000_000 && tscd) return { lineNo: l.lineNo, code: tscd, why: 'Từ 30 triệu' };

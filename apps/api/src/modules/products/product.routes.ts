@@ -163,13 +163,22 @@ export async function productRoutes(app: FastifyInstance): Promise<void> {
     handler: async (req) => {
       const auth = authOf(req);
       const kind = req.params.kind;
+      // [2026-12-08 Nguyễn Văn Thủy] DM — đơn vị chưa đủ nhóm cấp 1 cố định (Dịch vụ, CCDC, Chi phí trả trước, TSCĐ, TSCĐ vô hình — 0222): gieo ở lần đọc đầu (đóng góp)
+      if (kind === 'group' && !(await db.selectFrom('item_classes').select('code').where('tenant_id', '=', auth.tenantId).where('kind', '=', 'group').where('group_role', '=', 'intangible_asset').limit(1).executeTakeFirst())) {
+        await sql`SELECT bizcity_seed_fixed_groups(${auth.tenantId}::bigint)`.execute(db);
+      }
       const counts = await db.selectFrom('products').select([COLUMN[kind], (eb) => eb.fn.countAll<string>().as('n')]).where('tenant_id', '=', auth.tenantId).where(COLUMN[kind], 'is not', null).groupBy(COLUMN[kind]).execute();
       const n = new Map(counts.map((c) => [(c as Record<string, unknown>)[COLUMN[kind]] as string, Number(c.n)]));
       const rows = await db.selectFrom('item_classes').selectAll().where('tenant_id', '=', auth.tenantId).where('kind', '=', kind).orderBy('code').execute();
+      // Vai trò cố định của cây (group_role ở nhóm cấp 1; nhóm con kế thừa) — tài sản, phiếu kho, báo cáo đọc qua đây.
+      const cha = new Map(rows.map((c) => [c.code, c]));
+      const vaiTro = (c: (typeof rows)[number]): string | null => { for (let x: typeof c | undefined = c, n = 0; x && n < 50; x = x.parent_code ? cha.get(x.parent_code) : undefined, n++) if (x.group_role) return x.group_role; return null; };
       return ok(rows.map((c) => ({ code: c.code, name: c.name, parentCode: c.parent_code, isActive: c.is_active, skuCode: c.sku_code, products: n.get(c.code) ?? 0,
         createdBy: c.created_by, createdAt: c.created_at, updatedBy: c.updated_by, updatedAt: c.updated_at, fullName: c.full_name, note: c.note,
         // [2026-12-04 Nguyễn Văn Thủy] HD — loại hàng: tính chất + mục đích gợi ý (0201); loại hàng không mang tài khoản (đóng góp)
-        ...(kind === 'type' ? { nature: c.nature, trackIdentifier: c.track_identifier, purchasePurposeCode: c.purchase_purpose_code, issuePurposeCode: c.issue_purpose_code } : {}) })));
+        ...(kind === 'type' ? { nature: c.nature, trackIdentifier: c.track_identifier, purchasePurposeCode: c.purchase_purpose_code, issuePurposeCode: c.issue_purpose_code } : {}),
+        // [2026-12-08 Nguyễn Văn Thủy] DM — nhóm hàng: mã linh động, cố định, mục đích mua gợi ý (0222) (đóng góp)
+        ...(kind === 'group' ? { flexibleCode: c.flexible_code, isFixed: c.is_fixed, groupRole: c.group_role, role: vaiTro(c), purchasePurposeCode: c.purchase_purpose_code } : {}) })));
     },
   });
 
@@ -403,7 +412,9 @@ export const productWriteActions: AnyActionDef[] = [
     input: (z.object({ name: z.string().trim().min(1).max(255), parentCode: code.optional(), isActive: z.boolean().default(true), fullName: z.string().trim().max(500).optional(), note: z.string().max(2000).optional(), skuCode: z.string().trim().max(20).regex(/^[0-9A-Za-z]*$/, 'Mã SKU chỉ gồm chữ và số').optional(),
       // Chỉ loại hàng (kind = type, 0201): tính chất, mặc định theo dõi mã định danh, mục đích mua vào / xuất gợi ý — kind khác bỏ qua.
       nature: z.enum(['goods', 'service']).nullable().optional(), trackIdentifier: z.boolean().optional(),
-      purchasePurposeCode: z.string().trim().toUpperCase().max(32).nullable().optional(), issuePurposeCode: z.string().trim().toUpperCase().max(32).nullable().optional() })).merge(z.object({ new: queryBool })).merge(z.object({ kind: z.enum(ITEM_CLASS_KINDS), code: z.string().trim().min(1).max(64) })), output: anyOut,
+      purchasePurposeCode: z.string().trim().toUpperCase().max(32).nullable().optional(), issuePurposeCode: z.string().trim().toUpperCase().max(32).nullable().optional(),
+      // Chỉ nhóm hàng (0222): mã linh động — mã hoá là tiền tố chữ, mặt hàng trong nhóm có mã = tiền tố + 6 số.
+      flexibleCode: z.boolean().optional() })).merge(z.object({ new: queryBool })).merge(z.object({ kind: z.enum(ITEM_CLASS_KINDS), code: z.string().trim().min(1).max(64) })), output: anyOut,
     expose: { http: { method: 'PUT', path: '/api/v1/item-classes/:kind/:code', query: z.object({ new: queryBool }) }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'item_class', objectId: (i) => String(i.kind) },
     handler: async (ctx, input) => {
@@ -426,7 +437,7 @@ export const productWriteActions: AnyActionDef[] = [
         const up = new Map(all.map((x) => [x.code, x.parent_code]));
         for (let x: string | null | undefined = b.parentCode, n = 0; x && n < 50; x = up.get(x), n++) if (x === c) throw quyTac('GRP-BLOCK-005', { detail: `${LABEL[kind]} ${c} không chuyển vào nhóm con của chính nó (${b.parentCode})` });
       }
-      const old = await trx.selectFrom('item_classes').select(['name', 'parent_code', 'is_active', 'sku_code', 'full_name', 'note', 'nature', 'track_identifier', 'purchase_purpose_code', 'issue_purpose_code']).where('tenant_id', '=', auth.tenantId).where('kind', '=', kind).where('code', '=', c).executeTakeFirst();
+      const old = await trx.selectFrom('item_classes').select(['name', 'parent_code', 'is_active', 'sku_code', 'full_name', 'note', 'nature', 'track_identifier', 'purchase_purpose_code', 'issue_purpose_code', 'flexible_code', 'is_fixed']).where('tenant_id', '=', auth.tenantId).where('kind', '=', kind).where('code', '=', c).executeTakeFirst();
       // [2026-12-04 Nguyễn Văn Thủy] HD — loại hàng: mục đích gợi ý phải có, đang dùng, đúng chiều (mua vào / xuất); báo đúng ô (đóng góp)
       const typeVals: { nature?: string | null; track_identifier?: boolean; purchase_purpose_code?: string | null; issue_purpose_code?: string | null } = {};
       if (kind === 'type') {
@@ -448,9 +459,41 @@ export const productWriteActions: AnyActionDef[] = [
         if (b.issuePurposeCode !== undefined) typeVals.issue_purpose_code = b.issuePurposeCode || null;
       }
       // [2026-11-12 Nguyễn Văn Thủy] mã nhóm hàng (đoạn ghép vào mã hàng): đủ độ dài theo cấp, chữ hoặc số, cấp 1 không bắt đầu bằng 0 (đóng góp)
+      const groupVals: { flexible_code?: boolean; purchase_purpose_code?: string | null } = {};
       if (kind === 'group') {
-        const all = await trx.selectFrom('item_classes').select(['code', 'name', 'parent_code']).where('tenant_id', '=', auth.tenantId).where('kind', '=', 'group').execute();
+        const all = await trx.selectFrom('item_classes').select(['code', 'name', 'parent_code', 'flexible_code']).where('tenant_id', '=', auth.tenantId).where('kind', '=', 'group').execute();
         const by = new Map(all.map((x) => [x.code, x]));
+        // [2026-12-08 Nguyễn Văn Thủy] DM — nhóm CỐ ĐỊNH (0222): không đổi tên / mã hoá / cờ mã linh động / nhóm cha / ngừng dùng (đóng góp)
+        if (old?.is_fixed) {
+          const doi = [b.name.trim() !== old.name.trim() && 'tên', b.skuCode !== undefined && b.skuCode.toUpperCase() !== (old.sku_code ?? '') && 'mã hoá', b.flexibleCode === false && 'mã linh động',
+            (b.parentCode || null) !== (old.parent_code ?? null) && 'nhóm cha', !b.isActive && 'trạng thái'].filter(Boolean);
+          if (doi.length) throw quyTac('GRP-BLOCK-005', { detail: `Nhóm "${old.name}" là nhóm cố định của hệ thống — không đổi ${doi.join(', ')} (sửa mô tả, ghi chú, mục đích mua được)` });
+        }
+        // Mã linh động: nhóm này bật, hoặc nằm dưới nhóm linh động (nhóm con không bật thì không có mã hoá riêng, dùng tiền tố của cha).
+        const flex = b.flexibleCode ?? old?.flexible_code ?? false;
+        let trongCayLinhDong = false;
+        for (let x = b.parentCode ? by.get(b.parentCode) : undefined, n = 0; x && n < 50; x = x.parent_code ? by.get(x.parent_code) : undefined, n++) if (x.flexible_code) trongCayLinhDong = true;
+        if (old && flex !== old.flexible_code) {
+          const sub = new Set([c]);
+          for (let grew = true; grew;) { grew = false; for (const x of all) if (x.parent_code && sub.has(x.parent_code) && !sub.has(x.code)) { sub.add(x.code); grew = true; } }
+          const used = await trx.selectFrom('products').select('sku').where('tenant_id', '=', auth.tenantId).where('group_code', 'in', [...sub]).limit(1).executeTakeFirst();
+          if (used) throw quyTac('GRP-BLOCK-007', { sku: String(used.sku) }, 'conflict');
+        }
+        if (b.flexibleCode !== undefined) groupVals.flexible_code = b.flexibleCode;
+        if (b.purchasePurposeCode !== undefined) {
+          if (b.purchasePurposeCode && b.purchasePurposeCode !== old?.purchase_purpose_code) { // giữ nguyên giá trị đang có thì không kiểm lại
+            const p = await trx.selectFrom('stock_purposes').select(['direction', 'is_active']).where('tenant_id', '=', auth.tenantId).where('code', '=', b.purchasePurposeCode).executeTakeFirst();
+            if (!p || !p.is_active || p.direction !== 'purchase') throw Errors.validation(`Mục đích mua ${b.purchasePurposeCode} không có, đã ngừng hoặc không phải mục đích mua vào`, { findings: [{ code: 'VALIDATION_ERROR', field: 'purchasePurposeCode', title: 'Mục đích mua không hợp lệ' }] });
+          }
+          groupVals.purchase_purpose_code = b.purchasePurposeCode || null;
+        }
+        if (flex || trongCayLinhDong) {
+          const v = (b.skuCode ?? old?.sku_code ?? '').toUpperCase();
+          if (flex) {
+            if (!/^[A-Z]{2,10}$/.test(v)) throw quyTac('GRP-BLOCK-008', { detail: 'Mã linh động: mã hoá là tiền tố 2–10 chữ cái không dấu (vd CCDC, DV)' });
+            b.skuCode = v;
+          } else b.skuCode = '';
+        } else {
         let lv = 1;
         for (let x = b.parentCode ? by.get(b.parentCode) : undefined, n = 0; x && n < 50; x = x.parent_code ? by.get(x.parent_code) : undefined, n++) {
           if (x.parent_code || !/^nhóm hàng$/i.test(x.name.trim())) lv++;
@@ -488,6 +531,7 @@ export const productWriteActions: AnyActionDef[] = [
           b.skuCode = v;
         }
         if (!len) b.skuCode = '';
+        }
       }
       if (kind === 'group' && b.skuCode) {
         const before = old;
@@ -498,7 +542,7 @@ export const productWriteActions: AnyActionDef[] = [
           if (dup) throw quyTac('GRP-BLOCK-006', { detail: `Mã nhóm hàng ${b.skuCode} đã dùng cho nhóm "${dup.name}" cùng cấp — chọn mã khác` }, 'conflict');
         }
       }
-      const values = { name: b.name, parent_code: b.parentCode || null, is_active: b.isActive, updated_at: new Date(), updated_by: auth.actorName || auth.actor, ...(b.skuCode !== undefined ? { sku_code: b.skuCode } : {}), ...(b.fullName !== undefined ? { full_name: b.fullName } : {}), ...(b.note !== undefined ? { note: b.note } : {}), ...typeVals };
+      const values = { name: b.name, parent_code: b.parentCode || null, is_active: b.isActive, updated_at: new Date(), updated_by: auth.actorName || auth.actor, ...(b.skuCode !== undefined ? { sku_code: b.skuCode } : {}), ...(b.fullName !== undefined ? { full_name: b.fullName } : {}), ...(b.note !== undefined ? { note: b.note } : {}), ...typeVals, ...groupVals };
       // Lịch sử: thêm mới / từng ô đổi (trước → sau).
       const nameOf = async (x: string | null) => (x ? (await trx.selectFrom('item_classes').select('name').where('tenant_id', '=', auth.tenantId).where('kind', '=', kind).where('code', '=', x).executeTakeFirst())?.name ?? x : '(gốc)');
       const diff: string[] = [];

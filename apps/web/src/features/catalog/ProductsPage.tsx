@@ -105,7 +105,6 @@ export function ProductsPage() {
   const params = { page, pageSize: TRANG_MAT_HANG, group: group ?? undefined, status: 'all' };
   const q = useQuery({ queryKey: ['products', params], queryFn: () => api.getPage<Product[]>('/api/v1/products', params), placeholderData: keepPreviousData });
   const groupPath = useMemo(() => pathOf(classes.group.data ?? []), [classes.group.data]);
-  const nameOf = (k: ClassKind, c: string | null) => (c ? classes[k].data?.find((x) => x.code === c)?.name ?? c : '');
   const del = useMutation({ mutationFn: (sku: string) => api.delete(`/api/v1/products/${encodeURIComponent(sku)}`), onSuccess: () => { setSel(null); void qc.invalidateQueries({ queryKey: ['products'] }); } });
 
   // HỌ MÃ (1 cấp, mã cha lưu ở mặt hàng — quét theo mã hoặc chọn tay): mã con xếp ngay dưới mã cha, thụt vào; mã cha ghi số mã con.
@@ -145,8 +144,8 @@ export function ProductsPage() {
     { key: 'tinhTrang', header: 'Tình trạng', width: 95, hidden: true, title: 'Theo bộ quy tắc khai báo mặt hàng: Đủ / Thiếu N (rê chuột xem quy tắc chưa đạt và đã qua; mã lỗi tra ở HT19)', value: (p) => ((p.draftCodes ?? []).length ? `Thiếu ${(p.draftCodes ?? []).length}` : 'Đủ'), render: (p) => <TinhTrang codes={p.draftCodes ?? []} rules={quyTac} draft={p.isDraft} /> },
     // [2026-11-16 kiennt] dễ nhìn: Nhóm hàng hiện tên nhóm cuối (rê chuột xem đường dẫn; lọc vẫn theo cả đường dẫn); cột tạo ẩn, "Lúc" → "Ngày" (đóng góp)
     { key: 'groupCode', header: 'Nhóm hàng', width: 200, value: (p) => groupPath(p.groupCode), render: (p) => { const full = groupPath(p.groupCode); return <span title={full}>{full.split(' / ').pop()}</span>; } },
-    // [2026-12-04 Nguyễn Văn Thủy] HD — A5: cột Loại hàng (lọc theo cột) (đóng góp)
-    { key: 'typeCode', header: 'Loại hàng', width: 140, title: 'Loại hàng (Danh mục Loại hàng): quyết định mục đích mua gợi ý', value: (p) => nameOf('type', p.typeCode) },
+    // [2026-12-08 Nguyễn Văn Thủy] DM — bỏ cột Loại hàng: cột Phân loại = nhóm cấp 1 của danh mục hàng hoá, dịch vụ (ngành hàng / Dịch vụ / CCDC / TSCĐ…), lọc theo cột (đóng góp)
+    { key: 'phanLoai', header: 'Phân loại', width: 150, title: 'Nhóm cấp 1 của danh mục hàng hoá, dịch vụ (ngành hàng, Dịch vụ, CCDC, TSCĐ…)', value: (p) => { const x = groupPath(p.groupCode).split(' / '); return (/^nhóm hàng$/i.test(x[0] ?? '') ? x[1] : x[0]) ?? ''; } },
     { key: 'unit', header: 'ĐVT', width: 70 },
     // [2026-11-20 kiennt] NT-DM-014 — cột Barcode, ẩn sẵn (bật ở nút Cột; bật thì tệp Xuất có cột này, nhập lại được) (đóng góp)
     { key: 'barcode', header: 'Barcode', type: 'code', width: 140, hidden: true, value: (p) => p.barcode ?? '' },
@@ -181,7 +180,7 @@ export function ProductsPage() {
   };
   return (
     <>
-      <PageHeader title="Quản lý mặt hàng" code="DM10" subtitle="Danh mục hàng chuẩn: thông tin, đơn vị tính + tỉ lệ quy đổi, giá bán bảng giá công ty / chi nhánh, trạng thái bán — hệ thống bán hàng kéo về" helpKey="mat-hang"
+      <PageHeader title="Danh sách hàng hoá, dịch vụ" code="DM10" subtitle="Danh mục hàng chuẩn: thông tin, đơn vị tính + tỉ lệ quy đổi, giá bán bảng giá công ty / chi nhánh, trạng thái bán — hệ thống bán hàng kéo về" helpKey="mat-hang"
         actions={<NutQuyTac entity="item" logEntity="catalog/products" ten="mặt hàng" />} />
       {/* [2026-11-17 Nguyễn Văn Thủy] khung Nhóm hàng kéo giãn được (mép phải) và thu gọn / mở; nhớ theo trình duyệt (đóng góp) */}
       <div className="acc17" style={{ gridTemplateColumns: `${treeOpen ? treeW : 28}px minmax(0, 1fr)` }}>
