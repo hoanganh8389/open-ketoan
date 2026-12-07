@@ -13,7 +13,9 @@
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-025: Thêm / Sửa lưu nháp → duyệt → phát hành; thẻ Nháp / chờ duyệt, Báo cáo khuyến mại; ngừng ghi nhật ký (đóng góp)
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BranchPicker, DataGrid, ErrorBox, Field, Loading, Modal, PageHeader, errorText, useApi, useCan, useFormParam, useMutation, useQuery, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
-import { Badge, M, vnd } from '../lib';
+import { Badge, M, RangeLayout, SideStats, ngay, useRange, vnd } from '../lib';
+// [2026-12-07 11:18 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G5: thẻ Khuyến mại / Nháp khung hai cột — lọc chi nhánh + kỳ hiệu lực chạm kỳ (mặc định trống), số tổng theo trạng thái bấm để lọc (đóng góp)
+import { THU_TU_TRANG_THAI, demTrangThai, locChuongTrinh, locKyChiNhanh } from './khuyen-mai/loc-chuong-trinh';
 import { DraftsTab, PromoReportTab } from './khuyen-mai/Drafts';
 import { HanMucForm } from './khuyen-mai/HanMucForm';
 import { HanMucList, HanMucReport } from './khuyen-mai/HanMucTab';
@@ -42,7 +44,7 @@ type Version = { version: number; effectiveFrom: string | null; effectiveTo: str
 type RegPolicy = { policyKey: string; ruleContract: string; versions: Version[]; current: number | null };
 type PolicyView = { policyKey: string; version: number; ruleContract: string; params: Record<string, unknown> | null; scope: { branchCodes?: string[] }; effectiveFrom: string | null };
 type Row = {
-  key: string; kind: PromoKind; contract: string; version: number; branches: string; from: string; to: string; status: keyof typeof STATUS_LABEL; applied: number; note: string; last: Version; live: Version | null;
+  key: string; kind: PromoKind; contract: string; version: number; branches: string; branchCodes: string[]; from: string; to: string; status: keyof typeof STATUS_LABEL; applied: number; note: string; last: Version; live: Version | null;
   /** Tên loại theo plugin cũ khi nội dung khớp một loại cũ. */
   oldLabel?: string;
   /** NT-BH-088: % ngân sách đã dùng (BH24 tổng chi phí / ngân sách) — chỉ người có pos:report. */
@@ -61,8 +63,9 @@ const cols: GridColumn<Row>[] = [
   { key: 'key', header: 'Mã', type: 'code', width: 150 },
   { key: 'kind', header: 'Loại', width: 230, value: (r) => r.oldLabel ?? KIND_INFO[r.kind].label },
   { key: 'branches', header: 'Cửa hàng', width: 150 },
-  { key: 'from', header: 'Từ ngày', width: 100 },
-  { key: 'to', header: 'Đến ngày', width: 100 },
+  // [2026-12-07 11:18 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 H6 (làm trong NT-BH-097 G5): Từ ngày / Đến ngày kiểu ngày dd/mm/yyyy, sắp theo ngày gốc; Đến ngày trống → "không hạn" (đóng góp)
+  { key: 'from', header: 'Từ ngày', type: 'date', width: 100 },
+  { key: 'to', header: 'Đến ngày', type: 'date', width: 100, render: (r) => (r.to ? ngay(r.to) : <span className="muted">không hạn</span>), title: 'Ngày cuối chương trình áp; trống = không hạn' },
   { key: 'status', header: 'Trạng thái', width: 100, value: (r) => STATUS_LABEL[r.status].label, render: (r) => <Badge map={STATUS_LABEL} value={r.status} /> },
   { key: 'version', header: 'Bản', type: 'number', width: 60 },
   { key: 'applied', header: 'Chứng từ đã áp', type: 'number', sum: true, width: 110 },
@@ -106,6 +109,9 @@ export function KhuyenMaiPage() {
   const limitsQ = useQuery({ queryKey: ['km', 'limits-all'], enabled: canKm, queryFn: () => api.getPage<{ items: LimitItem[] }>(`${M}/promo/limits/log`) });
   const budgetOn = Boolean(limitsQ.data?.meta?.cost);
   const budgetBy = useMemo(() => new Map((limitsQ.data?.data.items ?? []).filter((x) => x.budget).map((x) => [x.key, x.budget!])), [limitsQ.data]);
+  // NT-BH-097 G5: bảng lọc thẻ Khuyến mại / Nháp — kỳ mặc định trống (thấy mọi chương trình, không giấu chương trình sắp chạy), mọi chi nhánh.
+  const loc = useRange({ from: '', to: '' });
+  const [st, setSt] = useState<keyof typeof STATUS_LABEL | ''>('');
 
   // [2026-12-07 10:09 AM Võ Hoàng] NGHIEM-THU — NT-BH-096 (M4): chương trình không có nội dung ở danh sách hôm nay (đã ngừng / hết hạn / sắp chạy) → đọc theo mã tại ngày
   // paramsAt của bản mới nhất (mỗi mã một lần gọi ?key=), để biết có chuyển được sang 8 loại cũ không — không phụ thuộc hôm nay (đóng góp)
@@ -138,7 +144,7 @@ export function KhuyenMaiPage() {
       return {
         ...(old ? { oldLabel: OLD_TYPE[old.type].label } : {}),
         key: p.policyKey, kind: KIND_BY_CONTRACT[p.ruleContract]!, contract: p.ruleContract, version: last.version,
-        branches: (shown.scope?.branchCodes ?? []).join(', ') || 'Mọi cửa hàng', from: pr.validFrom ?? shown.effectiveFrom ?? '', to: pr.validTo ?? last.effectiveTo ?? '',
+        branches: (shown.scope?.branchCodes ?? []).join(', ') || 'Mọi cửa hàng', branchCodes: shown.scope?.branchCodes ?? [], from: pr.validFrom ?? shown.effectiveFrom ?? '', to: pr.validTo ?? last.effectiveTo ?? '',
         status: rowStatus({ live, last, params: pr }, d0),
         applied: p.versions.reduce((s, v) => s + (v.applied ?? 0), 0), note: noteOf(p.versions, shown.version), last, live,
         ...(budgetBy.has(p.policyKey) ? { budgetPct: budgetBy.get(p.policyKey)!.pct, budgetLevel: budgetBy.get(p.policyKey)!.level } : {}),
@@ -228,14 +234,11 @@ export function KhuyenMaiPage() {
       </div>
     );
   }
-  return (
-    <div>
-      <PageHeader title="Chương trình khuyến mại" code="BH18" subtitle="Mọi ưu đãi bán hàng ở một chỗ — máy bán và phiếu bán áp tự động, Core tính chung. Khuyến mại theo 8 loại như plugin cũ và chương trình tặng hàng / giảm giá có hạn mức từng cửa hàng." />
-      <div className="tabs" role="tablist" style={{ margin: '8px 0' }}>
-        {xem.map((t) => <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className={`tab ${tab === t.key ? 'active' : ''}`} title={t.title} onClick={() => setTab(t.key)}>{t.label}</button>)}
-      </div>
-      {!xem.length && <div className="muted">Cần quyền đọc khuyến mại hoặc quyền báo cáo máy bán.</div>}
-      {khaiBao && <div className="catalog-toolbar canh-phai" style={{ border: '1px solid var(--line-soft, #e3e8ee)', borderRadius: 6 }}>
+  const a = loc.applied;
+  const theoKy = locKyChiNhanh(rows, a);
+  const dem = demTrangThai(theoKy);
+  const rowsShown = locChuongTrinh(rows, { ...a, status: st });
+  const toolbar = khaiBao ? <div className="catalog-toolbar canh-phai" style={{ border: '1px solid var(--line-soft, #e3e8ee)', borderRadius: 6 }}>
         {canAdd && <button type="button" className="btn btn-sm btn-primary" title={tab === 'han-muc' ? 'Thêm chương trình có hạn mức cửa hàng' : 'Thêm chương trình khuyến mại (loại chọn trong form, như plugin cũ)'}
           onClick={() => (tab === 'han-muc' ? setChooseKind(true) : void addNew())}>+ Thêm</button>}
         {tab === 'km' && writable && <button type="button" className="btn btn-sm" disabled={!pick || edit.isPending} title={pick ? '' : 'Chọn một khuyến mại ở bảng'} onClick={() => pick && edit.mutate(pick)}>Sửa</button>}
@@ -248,20 +251,50 @@ export function KhuyenMaiPage() {
         {tab === 'han-muc' && <span className="muted">Bấm một dòng để xem / sửa hạn mức.</span>}
         {msg && <span className="muted">{msg}</span>}
         {!canAdd && <span className="muted">Thêm / sửa cần quyền ghi cấu hình (khuyến mại) hoặc ghi danh mục (chương trình có hạn mức).</span>}
-      </div>}
+      </div> : null;
+  const notes = (
+    <>
       {!khaiBao && msg && <div className="muted">{msg}</div>}
       {edit.error && <ErrorBox error={errorText(edit.error)} />}
       {copy.error && <ErrorBox error={errorText(copy.error)} />}
-      {tab === 'km' && (
-        <DataGrid rows={rows} columns={budgetOn ? [...cols, budgetCol] : cols} rowKey={(r) => r.key} storageKey="pos.khuyen-mai" onRowClick={setPick} onRowDoubleClick={(r) => writable && edit.mutate(r)}
-          rowClassName={(r) => (r.key === pick?.key ? 'selected' : '')} emptyText="Chưa có khuyến mại — bấm Thêm" exportName="khuyen-mai" exportTitle="Khuyến mại" />
+    </>
+  );
+  return (
+    <div>
+      <PageHeader title="Chương trình khuyến mại" code="BH18" subtitle="Mọi ưu đãi bán hàng ở một chỗ — máy bán và phiếu bán áp tự động, Core tính chung. Khuyến mại theo 8 loại như plugin cũ và chương trình tặng hàng / giảm giá có hạn mức từng cửa hàng." />
+      <div className="tabs" role="tablist" style={{ margin: '8px 0' }}>
+        {xem.map((t) => <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className={`tab ${tab === t.key ? 'active' : ''}`} title={t.title} onClick={() => setTab(t.key)}>{t.label}</button>)}
+      </div>
+      {!xem.length && <div className="muted">Cần quyền đọc khuyến mại hoặc quyền báo cáo máy bán.</div>}
+      {(tab === 'km' || tab === 'nhap') ? (
+        // NT-BH-097 G5: khung hai cột như các thẻ báo cáo — cột trái: Kỳ (hiệu lực chạm kỳ), chi nhánh, Tìm kiếm + số tổng theo trạng thái; phải: nút + bảng
+        <RangeLayout r={loc} id="pos-bh18-chuong-trinh" ghim side={tab === 'km' ? (
+          <SideStats title="Chương trình" items={THU_TU_TRANG_THAI.map((k) => ({
+            key: k, label: STATUS_LABEL[k].label, value: dem[k], active: st === k,
+            tone: k === 'running' ? 'ok' : k === 'upcoming' ? 'info' : k === 'stopped' ? 'warn' : undefined,
+            hint: `Số chương trình ${STATUS_LABEL[k].label.toLowerCase()} theo kỳ / chi nhánh đang lọc — bấm để chỉ xem nhóm này, bấm lại để bỏ lọc`,
+            onClick: () => setSt(st === k ? '' : k),
+          }))} />
+        ) : undefined}>
+          {toolbar}
+          {notes}
+          {tab === 'km' && (
+            <DataGrid rows={rowsShown} columns={budgetOn ? [...cols, budgetCol] : cols} rowKey={(r) => r.key} storageKey="pos.khuyen-mai" onRowClick={setPick} onRowDoubleClick={(r) => writable && edit.mutate(r)}
+              rowClassName={(r) => (r.key === pick?.key ? 'selected' : '')} emptyText={rows.length ? 'Không có khuyến mại theo bộ lọc — đổi kỳ / chi nhánh rồi bấm Tìm kiếm' : 'Chưa có khuyến mại — bấm Thêm'} exportName="khuyen-mai" exportTitle="Khuyến mại" />
+          )}
+          {tab === 'nhap' && <DraftsTab today={d0} loc={a} onMsg={setMsg} onEdit={(d) => {
+            const old = oldFromParams(d.ruleContract, d.params, { key: d.key, reason: d.reason, branchCodes: d.branchCodes, quota: d.quota, today: d0, effectiveFrom: d.effectiveFrom });
+            // NT-BH-096 (M3): chỉ PolicyForm; nháp không chuyển được đã ẩn khỏi thẻ — không mở form nào
+            if (old) setOldForm({ f: old, editing: d.publishedVersion !== null, draftId: d.id });
+            else setMsg(`Nháp ${d.key} không thuộc 8 loại của form — không mở được ở màn`);
+          }} />}
+        </RangeLayout>
+      ) : (
+        <>
+          {toolbar}
+          {notes}
+        </>
       )}
-      {tab === 'nhap' && <DraftsTab today={d0} onMsg={setMsg} onEdit={(d) => {
-        const old = oldFromParams(d.ruleContract, d.params, { key: d.key, reason: d.reason, branchCodes: d.branchCodes, quota: d.quota, today: d0, effectiveFrom: d.effectiveFrom });
-        // NT-BH-096 (M3): chỉ PolicyForm; nháp không chuyển được đã ẩn khỏi thẻ — không mở form nào
-        if (old) setOldForm({ f: old, editing: d.publishedVersion !== null, draftId: d.id });
-        else setMsg(`Nháp ${d.key} không thuộc 8 loại của form — không mở được ở màn`);
-      }} />}
       {tab === 'kiem-soat' && <KiemSoatTab today={d0} />}
       {tab === 'bao-cao-km' && <PromoReportTab today={d0} />}
       {tab === 'han-muc' && <HanMucCtkmList onOpen={setLimitOf} />}
