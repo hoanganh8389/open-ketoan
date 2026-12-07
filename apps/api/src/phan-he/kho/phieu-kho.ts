@@ -75,6 +75,8 @@ export const XUAT_CHO_BAN = 'XUAT-CHO-BAN';
 const MUC_HE_THONG: Record<string, { name: string; direction: 'increase' | 'decrease'; accountCode: string; doiTuong: string }> = {
   [NHAP_CHO_MUA]: { name: 'Nhập mua chưa có chứng từ (tạm tính)', direction: 'increase', accountCode: '33888', doiTuong: 'nhà cung cấp' },
   [XUAT_CHO_BAN]: { name: 'Xuất bán chưa có chứng từ', direction: 'decrease', accountCode: '13888', doiTuong: 'khách hàng' },
+  // [2026-12-07 Nguyễn Văn Thủy] thanh lý CCDC / tài sản = phiếu xuất kho chọn lý do này (kế toán chốt 07/12, tài liệu 44 §5 câu 9) (đóng góp)
+  'THANH-LY': { name: 'Thanh lý CCDC / tài sản', direction: 'decrease', accountCode: '8111', doiTuong: '' },
 };
 async function coMucHeThong(trx: Db, auth: AuthContext, code: string) {
   const m = MUC_HE_THONG[code];
@@ -84,7 +86,7 @@ async function coMucHeThong(trx: Db, auth: AuthContext, code: string) {
 }
 async function doiTuongPhieu(trx: Db, auth: AuthContext, purposeCode: string, partnerCode?: string) {
   const m = MUC_HE_THONG[purposeCode];
-  if (m && !partnerCode) throw Errors.validation(`Lý do "${m.name}": chọn ${m.doiTuong} (chứng từ lập sau đối chiếu theo đối tượng)`);
+  if (m?.doiTuong && !partnerCode) throw Errors.validation(`Lý do "${m.name}": chọn ${m.doiTuong} (chứng từ lập sau đối chiếu theo đối tượng)`);
   if (!partnerCode) return undefined;
   const p = (await sql<{ code: string; name: string; tax_code: string | null; address: string | null }>`
     SELECT code, name, tax_code, address FROM partners WHERE tenant_id = ${auth.tenantId} AND code = ${partnerCode}`.execute(trx)).rows[0];
@@ -330,10 +332,10 @@ export async function lyDo(trx: Db, tenantId: string, huong: 'nhap' | 'xuat') {
   const dir = huong === 'nhap' ? 'increase' : 'decrease';
   const rows = (await sql<{ code: string; name: string; account_code: string | null }>`
     SELECT code, name, account_code FROM stock_purposes WHERE tenant_id = ${tenantId} AND is_active AND direction IN (${dir}, 'both')
-     ORDER BY sort_order, code`.execute(trx)).rows.map((r) => ({ code: r.code, name: r.name, account: r.account_code, doiTuong: MUC_HE_THONG[r.code]?.doiTuong ?? null }));
+     ORDER BY sort_order, code`.execute(trx)).rows.map((r) => ({ code: r.code, name: r.name, account: r.account_code, doiTuong: MUC_HE_THONG[r.code]?.doiTuong || null }));
   // Mục đích hệ thống chưa có ở đơn vị (tạo sau 0217): vẫn chọn được — lập phiếu thì tự thêm vào danh mục.
   const daCo = new Set((await sql<{ code: string }>`SELECT code FROM stock_purposes WHERE tenant_id = ${tenantId}`.execute(trx)).rows.map((r) => r.code));
-  for (const [code, m] of Object.entries(MUC_HE_THONG)) if (m.direction === dir && !daCo.has(code)) rows.push({ code, name: m.name, account: m.accountCode, doiTuong: m.doiTuong });
+  for (const [code, m] of Object.entries(MUC_HE_THONG)) if (m.direction === dir && !daCo.has(code)) rows.push({ code, name: m.name, account: m.accountCode, doiTuong: m.doiTuong || null });
   return rows;
 }
 

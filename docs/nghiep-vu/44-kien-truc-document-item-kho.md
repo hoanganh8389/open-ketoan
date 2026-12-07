@@ -69,4 +69,4 @@
 6. **Nhập mua chưa có chứng từ** (hàng về trước): đối ứng tạm **33888** (phải trả khác, theo dõi NCC) đến khi có hoá đơn — đúng ý kế toán chưa? Cuối tháng còn số dư 33888 = hàng đã nhập chưa có hoá đơn.
 7. **Xuất bán chưa có chứng từ** (hàng đi trước): đối ứng tạm **13888** (theo dõi khách hàng) hay **157 hàng gửi bán**? Khi lập chứng từ bán: giá vốn Nợ 632 / Có 13888 (hoặc 157) theo giá vốn cuối kỳ?
 8. **Thu hồi CCDC về kho** (đã xuất dùng, còn giá trị chưa phân bổ trên 242): nhập lại kho theo giá trị còn lại (Nợ 153 / Có 242) hay chỉ theo dõi người giữ, không nhập kho?
-9. **Thanh lý CCDC / TSCĐ** có thu tiền: thu nhập 711, giá trị còn lại 811 — có cần phiếu xuất kho không, hay chỉ ghi giảm thẻ?
+9. ~~Thanh lý CCDC / TSCĐ có cần phiếu xuất kho?~~ **Kế toán chốt 07/12/2026: CÓ** — lập phiếu xuất kho KHO09, chọn lý do **Thanh lý CCDC / tài sản** (THANH-LY, Nợ 8111; 0218). Đã làm.
