@@ -561,6 +561,8 @@ One Business Document. One App. 10 Minutes.
 
 **[Powered by OpenSilk](https://github.com/hoanganh8389/open-silk).**
 
+⭐ [Star OpenSilk on GitHub](https://github.com/hoanganh8389/open-silk) · [Report an issue](https://github.com/hoanganh8389/open-ketoan/issues) — Built in the open by the OpenSilk maintainers.
+
 <sub>The 90% figure is a design target, not a measured result.</sub>
 
 ## [Clone Everything](https://github.com/hoanganh8389/clone-everything)
@@ -575,5 +577,13 @@ Phát triển nhanh. Tin cậy. Kết nối xuyên suốt.
 
 **[Powered by OpenSilk](https://github.com/hoanganh8389/open-silk).**
 
+⭐ [Star OpenSilk trên GitHub](https://github.com/hoanganh8389/open-silk) · [Báo lỗi](https://github.com/hoanganh8389/open-ketoan/issues) — Được xây dựng công khai bởi nhóm OpenSilk.
+
 <sub>Con số 90% là mục tiêu thiết kế, chưa phải kết quả đo.</sub>
 <!-- opensilk:footer:end -->
+
+<!-- opensilk:contact:start -->
+**Contact · Liên hệ:** Johnny Chu (Chu Hoàng Anh)
+
+📞 0931576886 · ✉️ [hoanganh.itm@gmail.com](mailto:hoanganh.itm@gmail.com) · [x.com/hlvchu](https://x.com/hlvchu) · [x.com/johnnychubiz](https://x.com/johnnychubiz) · [bizcity.vn](https://bizcity.vn)
+<!-- opensilk:contact:end -->
