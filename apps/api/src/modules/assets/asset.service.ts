@@ -1,6 +1,6 @@
 // @bizcity-layer D modules/tai-san
 /**
- * Tài sản cố định, công cụ dụng cụ, chi phí trả trước.
+ * Tài sản cố định, công cụ dụng cụ, chi phí chờ phân bổ.
  *
  *  - Loại tài sản và thẻ tài sản: thêm, sửa, xoá (chỉ xoá được thẻ chưa trích tháng nào), nhập hàng loạt.
  *  - Phân bổ chi phí: một thẻ chia số trích cho nhiều dòng (tỷ lệ %, chi nhánh chịu chi phí, TK chi phí,
@@ -36,7 +36,7 @@ import {
 import { sameTx, type ActionTx } from '@bizcity/platform/core/actions';
 
 export type AssetKind = 'fixed_asset' | 'tool' | 'prepaid';
-export const KIND_LABEL: Record<AssetKind, string> = { fixed_asset: 'Tài sản cố định', tool: 'Công cụ dụng cụ', prepaid: 'Chi phí trả trước' };
+export const KIND_LABEL: Record<AssetKind, string> = { fixed_asset: 'Tài sản cố định', tool: 'Công cụ dụng cụ', prepaid: 'Chi phí chờ phân bổ' };
 export const EVENT_LABEL: Record<string, string> = { revaluation: 'Đánh giá lại', transfer: 'Điều chuyển', audit: 'Kiểm kê', increase: 'Hạch toán ghi tăng', decrease: 'Hạch toán ghi giảm / thanh lý', issue: 'Cấp phát', recall: 'Thu hồi' };
 // [2026-12-04 10:00 PM Nguyễn Văn Thủy] HD — tình trạng khi thu hồi (0206, tài liệu 40 B5) (đóng góp)
 export const RECALL_CONDITION: Record<string, string> = { good: 'Dùng tốt, tái sử dụng', repair: 'Hỏng, cần sửa chữa', dispose: 'Đề nghị thanh lý' };
@@ -651,7 +651,7 @@ export const assetService = {
   },
 
   /**
-   * Phần chờ phân bổ còn lại của các thẻ công cụ / chi phí trả trước tại hết ngày `asOf`,
+   * Phần chờ phân bổ còn lại của các thẻ công cụ / chi phí chờ phân bổ tại hết ngày `asOf`,
    * tách phần sẽ phân bổ trong 12 tháng tới (ngắn hạn) và phần sau đó (dài hạn), theo tài khoản 242x.
    */
   async prepaidSplit(trx: Db, tenantId: string, asOf: string) {
@@ -849,7 +849,7 @@ async function postBranch(
   const total = fromCents(draft.reduce((s, l) => s + toCents(l.debit), 0));
   const docNo = `KH ${mm} ${a.branchCode}`;
   const docDate = lastDayOf(a.p);
-  const description = `Khấu hao TSCĐ, phân bổ CCDC và chi phí trả trước tháng ${mm}`;
+  const description = `Khấu hao TSCĐ, phân bổ CCDC và chi phí chờ phân bổ tháng ${mm}`;
   const ev = await eventStore.saveVersion(trx, auth, existing, {
     docKey, docType: 'depreciation', docNo,
     fields: { branch_id: a.branchId, doc_date: docDate, total, payload: JSON.stringify({ period: label, branchCode: a.branchCode, description, method: 'duong-thang' }) },

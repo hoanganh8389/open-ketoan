@@ -1,7 +1,7 @@
 // @bizcity-layer K kernel/posting
 // [2026-10-29 10:24 PM Johnny Chu - Chu Hoàng Anh] INIT — khởi tạo Bizcity Core Framework: sổ cái chỉ thêm, cửa nạp sự việc, CANON, hợp đồng, bộ kiểm chuẩn.
 // [2026-11-01 04:39 PM Johnny Chu - Chu Hoàng Anh] PHASE-010 — dời sang packages/kernel (@bizcity/kernel, D010-7 chặng 3)
-// [2026-11-15 Nguyễn Văn Thủy] Tài khoản chỉ lấy từ 5 nguồn của Quy tắc hạch toán; bỏ tài khoản trên lý do, theo mặt hàng, công tắc lý do (đóng góp)
+// [2026-11-15 12:00 AM Nguyễn Văn Thủy] HT — Tài khoản chỉ lấy từ 5 nguồn của Quy tắc hạch toán; bỏ tài khoản trên lý do, theo mặt hàng, công tắc lý do (đóng góp)
 /**
  * TRA TÀI KHOẢN cho bộ định khoản. Khung Nợ / Có của từng loại chứng từ nằm ở rules/*.rule.ts (bất biến); tài khoản của
  * từng chân lấy từ đúng MỘT trong năm nguồn (docs/nghiep-vu/24-quy-tac-hach-toan.md):
@@ -89,6 +89,13 @@ export class AccountResolver {
   cogsAccount(_reason: PostingReason, group: ProductPostingGroup, isGift: boolean): string {
     if (isGift) return this.cfg.defaults.get('gift_cogs') || group.cogs_account;
     return group.cogs_account;
+  }
+
+  /** TK kế toán chọn trên chứng từ (ghi đè TK ngầm định): phải là TK chi tiết có trong hệ thống tài khoản; sai → lỗi gộp. */
+  chosenAccount(code: string, what: string): string {
+    const a = this.cfg.accounts.get(code);
+    if (!a || !a.is_posting) { this.missing.add(`${what} ${code} không phải tài khoản chi tiết đang dùng`); return ''; }
+    return code;
   }
 
   /** Mục đích xuất theo mã (đang dùng); không có → lỗi gộp. */

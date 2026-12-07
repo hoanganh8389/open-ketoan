@@ -14,8 +14,8 @@ export function TheBieuDo({ title, hint, table, children }: { title: string; hin
   return (
     <section className="card card-body" style={{ margin: 0, display: 'grid', gridTemplateRows: 'auto 1fr', gap: 8, minWidth: 0 }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-        <b title={hint}>{title}</b>
-        <span className="muted" style={{ fontSize: 12, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{hint}</span>
+        {/* NT-BH-099 B8 (5): bớt chữ — giải thích ở chú thích rê chuột của tiêu đề */}
+        <b title={hint} style={{ flex: 1, minWidth: 0, cursor: 'help' }}>{title} <span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>ⓘ</span></b>
         <button type="button" className="btn btn-sm" onClick={() => setMo(true)} title="Mở bảng đầy đủ (lọc, tổng cộng, Xuất Excel)">Xem bảng</button>
       </div>
       <div style={{ minWidth: 0 }}>{children}</div>

@@ -20,7 +20,7 @@ import { DataGrid, type Column } from '@/components/DataGrid';
 import { CatalogToolbar } from '@/components/CatalogToolbar';
 import { nhapLoai } from '@/lib/nhapExcel';
 import { NutNhapExcel } from '@/components/NhapExcelWizard';
-import { ErrorBox, Field, Loading, Modal, useViewAgain } from '@/components/ui';
+import { ErrorBox, Field, Loading, Modal, openNextInEdit, useViewAgain } from '@/components/ui';
 import { AccountPicker, ItemPicker } from '@/components/pickers';
 import { useBranches } from '@/components/filters';
 
@@ -331,7 +331,7 @@ const LOAI_MUA: { k: string; ten: string; tk: string[]; follow: string; stock: b
   { k: 'kho', ten: 'Nhập kho (hàng, vật tư, CCDC)', tk: ['15'], follow: 'none', stock: true, item: true, cost: false },
   { k: 'ccdc', ten: 'CCDC dùng ngay (phân bổ dần)', tk: ['242'], follow: 'tool', stock: false, item: false, cost: true },
   { k: 'tscd', ten: 'Tài sản cố định', tk: ['211', '213', '241'], follow: 'fixed_asset', stock: false, item: false, cost: true },
-  { k: 'cptt', ten: 'Chi phí trả trước (phân bổ dần)', tk: ['242'], follow: 'prepaid', stock: false, item: false, cost: true },
+  { k: 'cptt', ten: 'Chi phí chờ phân bổ (phân bổ dần)', tk: ['242'], follow: 'prepaid', stock: false, item: false, cost: true },
   { k: 'cp', ten: 'Chi phí trong kỳ', tk: ['62', '63', '641', '642', '811'], follow: 'none', stock: false, item: false, cost: true },
 ];
 const loaiCua = (toStock?: boolean, followUp?: string) =>
@@ -378,7 +378,7 @@ export function PurposeDialog({ p, range, buyRange, onClose }: { p: Partial<Purp
         <input className="input" value={v.code} disabled={!p.isNew} title={p.isNew ? 'Mã mục đích' : 'Mã đã phát sinh không đổi được'} onChange={(e) => { setMaTay(true); set({ code: e.target.value.toUpperCase() }); }} placeholder={buy ? 'Tự gợi ý theo tên' : 'HUY'} />
       </Field>
       <Field label="Tên mục đích (*)" error={thu ? loi.name : null} truong="name">
-        <input className="input" value={v.name} onChange={(e) => set({ name: e.target.value, ...(p.isNew && buy && !maTay ? { code: goiYMa(e.target.value) } : {}) })} placeholder={buy ? 'Công cụ dụng cụ xuất dùng' : 'Hủy hàng hỏng'} />
+        <input className="input" value={v.name} onChange={(e) => set({ name: e.target.value, ...(p.isNew && buy && !maTay ? { code: goiYMa(e.target.value) } : {}) })} placeholder={buy ? 'Mua CCDC sử dụng ngay' : 'Hủy hàng hỏng'} />
       </Field>
       {buy ? (
         <Field label="Phân loại">
@@ -395,7 +395,7 @@ export function PurposeDialog({ p, range, buyRange, onClose }: { p: Partial<Purp
       )}
       {/* [2026-12-05 02:00 PM Nguyễn Văn Thủy] HD — mục đích nhập kho: nhóm TK kho (0210) — phân kho của phiếu phải thuộc nhóm (đóng góp) */}
       {canBlank && (
-        <Field label="Nhóm TK kho (*)" error={thu ? loi.stockGroup : null} truong="stockGroup" hint="Phiếu nhập chọn mục đích này thì phân kho phải có TK loại kho thuộc nhóm (hàng hoá 156 · vật tư 152 / 1532 · CCDC 1531)">
+        <Field label="Nhóm TK kho (*)" error={thu ? loi.stockGroup : null} truong="stockGroup" hint="TK kho của hàng mua theo mục đích này. Kho không quyết định TK: ghi sổ theo TK kho của Quy tắc hạch toán — nhóm khác TK đó thì phiếu mua báo chặn">
           <select className="input" value={v.stockGroup} onChange={(e) => set({ stockGroup: e.target.value })}>
             {!v.stockGroup && <option value="">— Chọn —</option>}<option value="156">156 · Hàng hoá</option><option value="152,1532">152, 1532 · Nguyên vật liệu, bao bì</option><option value="1531">1531 · Công cụ dụng cụ</option>
             {v.stockGroup && !['156', '152,1532', '1531'].includes(v.stockGroup) && <option value={v.stockGroup}>{v.stockGroup}</option>}
@@ -409,7 +409,7 @@ export function PurposeDialog({ p, range, buyRange, onClose }: { p: Partial<Purp
       )}
       {buy && (
         <div className="full muted" style={{ paddingTop: 2 }}>
-          Bút toán: Nợ {canBlank ? `TK theo loại kho của kho nhập${v.stockGroup ? ` (nhóm ${v.stockGroup})` : ''}` : v.accountCode || L.tk.join('/')}, 1331 / Có 331{buSau ? ` · ${buSau}` : ''}
+          Bút toán: Nợ {canBlank ? `TK kho (nhóm ${v.stockGroup || '156'})` : v.accountCode || L.tk.join('/')}, 1331 / Có 331{buSau ? ` · ${buSau}` : ''}
         </div>
       )}
       {buy && (
@@ -518,14 +518,60 @@ function PreviewCard({ biz, scheme }: { biz: Business; scheme: Scheme }) {
  * Cách nhóm bám bảng nghiệp vụ của kế toán (tài liệu quy trình mua – bán – kho): Kho = Nhập kho · Xuất kho · Điều chỉnh, kiểm kê · HO – BO.
  * [2026-12-04 Nguyễn Văn Thủy] HD — cây nghiệp vụ, cột "Nghiệp vụ", nút "Thêm mục đích", tìm cả dòng con (đóng góp)
  */
-type GonKind = 'nhom' | 'rule' | 'purpose' | 'reason' | 'key';
+// [2026-12-07 07:00 PM Nguyễn Văn Thủy] HT — ACC41 làm lại (tài liệu 45): mỗi thành phần hạch toán một dòng Nợ / Có (không gộp "a; b"), cột Trạng thái
+// riêng (không chèn chữ vào tên), bấm tên xem — nút Sửa sửa nhanh, MỘT form chung cho quy tắc / mục đích / lý do; phạm vi TK do lõi giữ, chỉ hiện (đóng góp)
+type GonKind = 'nhom' | 'pair' | 'purpose' | 'reason' | 'asset';
+/** Nhóm, loại tài sản (ACC37) — TK khấu hao / phân bổ khai ở đó, ACC41 chỉ hiện và sửa đúng bản ghi ấy (không cấu hình thêm). */
+interface TsLoai { code: string; name: string; kind: 'fixed_asset' | 'tool' | 'prepaid'; assetAccount: string | null; depreciationAccount: string; expenseAccount: string; usefulLifeMonths: number | null; parentCode: string | null; isActive: boolean }
+type TrangThai = 'ok' | 'missing' | 'confirm' | 'off';
+const TRANG_THAI: Record<TrangThai, { text: string; cls: string; tip: string }> = {
+  ok: { text: 'Đang dùng', cls: '', tip: 'Đã có tài khoản, chứng từ tự điền' },
+  missing: { text: 'Chưa thiết lập', cls: 'text-danger', tip: 'Chưa có tài khoản — chứng từ phải chọn tay, hoặc ghi sổ báo thiếu' },
+  confirm: { text: 'Chờ xác nhận', cls: 'text-warn', tip: 'Tài khoản là TK tổng hợp, ngoài phạm vi hoặc chưa có trong hệ thống tài khoản — kế toán xác nhận lại' },
+  off: { text: 'Ngừng dùng', cls: 'muted', tip: 'Không hiện ở chứng từ mới; chứng từ cũ giữ nguyên' },
+};
 interface GonRow {
-  id: string; title: string; no: string; co: string; sai: boolean; kind: GonKind; cha?: string; soCon?: number;
-  lines?: SLine[]; purpose?: Purpose; reason?: ReasonRow; khoa?: Key; muted?: boolean;
+  id: string; title: string; no: string; co: string; kind: GonKind; cha?: string; soCon?: number; tt: TrangThai;
+  /** Thành phần của quy tắc: dòng Nợ / dòng Có (một bên có thể trống). */
+  noLine?: SLine; coLine?: SLine; when?: string; docType?: string;
+  /** Lọc TK: các đầu TK được chọn ở chứng từ (do lõi giữ). */
+  locNo?: string; locCo?: string;
+  purpose?: Purpose; reason?: ReasonRow; muted?: boolean; ts?: TsLoai;
 }
-type NhomId = 'mua' | 'ban' | 'kho' | 'tien';
+const LOAI_CT: Record<string, string> = {
+  purchase: 'Phiếu nhập mua', purchase_return: 'Phiếu trả hàng nhà cung cấp', sale: 'Phiếu bán', sale_return: 'Phiếu khách trả hàng', stock_adjustment: 'Phiếu nhập / xuất kho',
+  stock_in: 'Phiếu nhập kho', stock_out: 'Phiếu xuất kho', transfer: 'Phiếu chuyển kho', customer_payment: 'Phiếu thu', supplier_payment: 'Phiếu chi', cash_transfer: 'Phiếu chuyển tiền', manual_journal: 'Phiếu kế toán',
+};
+const loaiCtCua = (biz?: Business) => (biz ? LOAI_CT[biz.code] ?? LOAI_CT[biz.docType] ?? biz.name : '');
+/** Tách khung một nhóm dòng sổ thành các cặp Nợ / Có: 1 Nợ – n Có, n Nợ – 1 Có, còn lại ghép theo số tiền. */
+function tachCap(lines: SLine[]): { no?: SLine; co?: SLine; role: string }[] {
+  const d = lines.filter((l) => l.side === 'debit'); const c = lines.filter((l) => l.side === 'credit');
+  if (d.length === 1 && c.length) return c.map((x) => ({ no: d[0], co: x, role: x.role }));
+  if (c.length === 1 && d.length) return d.map((x) => ({ no: x, co: c[0], role: x.role }));
+  const out: { no?: SLine; co?: SLine; role: string }[] = []; const dung = new Set<number>();
+  for (const x of d) { const j = c.findIndex((y, i) => !dung.has(i) && y.amount === x.amount); if (j >= 0) { dung.add(j); out.push({ no: x, co: c[j], role: x.role }); } else out.push({ no: x, role: x.role }); }
+  c.forEach((y, i) => { if (!dung.has(i)) out.push({ co: y, role: y.role }); });
+  return out;
+}
+/** Trạng thái một bên: TK của quy tắc (kể cả TK kho, TK thuế ngầm định) theo trạng thái khoá; bên theo danh mục khác coi như đã có. */
+const ttBen = (l: SLine | undefined, keys: Map<string, Key>): TrangThai => {
+  if (!l || !l.key || !['rule', 'warehouse', 'tax'].includes(l.source)) return 'ok';
+  const st = keys.get(l.key)?.status;
+  return !st || st === 'ok' || st === 'fallback' ? 'ok' : st === 'missing' ? 'missing' : 'confirm';
+};
+/** Nhóm cho thêm lý do (nghiệp vụ mở rộng) và phạm vi tự suy: nhập / xuất kho khác dùng mục đích tăng / giảm kho, mua dùng mục đích mua vào. */
+const THEM_O: Record<string, { direction: 'increase' | 'decrease' | 'purchase'; toStock?: boolean }> = {
+  'Nhập kho khác': { direction: 'increase' }, 'Xuất kho khác': { direction: 'decrease' },
+  'Mua hàng nhập kho': { direction: 'purchase', toStock: true }, 'Mua không qua kho': { direction: 'purchase', toStock: false },
+};
+/** Tên bên của nhóm dòng sổ (chuyển kho, chuyển tiền): ghi rõ kho gửi / kho nhận, nơi chuyển / nơi nhận tiền. */
+const TEN_BEN: Record<string, string> = { 'Chi nhánh xuất': 'Kho gửi', 'Chi nhánh nhận (khi xác nhận nhận hàng)': 'Kho nhận', 'Nơi chuyển': 'Nơi chuyển tiền', 'Nơi nhận': 'Nơi nhận tiền' };
+const TS_LOC_CP = '154;241;627;632;641;642;811';
+const NHAN_THEM: Record<string, string> = { 'Mua hàng nhập kho': 'Mua nhập kho', 'Mua không qua kho': 'Mua không qua kho', 'Nhập kho khác': 'Lý do nhập', 'Xuất kho khác': 'Lý do xuất' };
+const xauHon = (a: TrangThai, b: TrangThai): TrangThai => (['off', 'missing', 'confirm', 'ok'].find((x) => x === a || x === b) as TrangThai);
+type NhomId = 'mua' | 'ban' | 'kho' | 'tien' | 'ts';
 /** Nguồn một dòng con: nhóm dòng sổ của nghiệp vụ (mã + tên nhóm bắt đầu bằng), mục đích (lọc), lý do của nghiệp vụ, khoá tài khoản. */
-type Nguon = { biz: string; grp?: string } | { md: (p: Purpose) => boolean } | { lyDo: string } | { khoa: string; ten: string; side: 'debit' | 'credit' };
+type Nguon = { ts: TsLoai['kind'] } | { biz: string; grp?: string } | { md: (p: Purpose) => boolean } | { lyDo: string } | { khoa: string; ten: string; side: 'debit' | 'credit' };
 /** Mục đích thuộc "Điều chỉnh, kiểm kê" (thừa / thiếu đã xác định cách xử lý); mục đích nhận quà NCC thuộc nhóm Mua hàng. */
 const MD_KIEM_KE = new Set(['MAT', 'THUA-TN', 'THIEU-BT', 'THIEU-CP']);
 const MD_NHAN_QUA = new Set(['NQUA']);
@@ -540,7 +586,6 @@ const CAY: Record<NhomId, { ten: string; nguon: Nguon[] }[]> = {
   ],
   ban: [
     { ten: 'Bán hàng', nguon: [{ biz: 'sale' }] },
-    { ten: 'Bán nội bộ', nguon: [{ biz: 'sale_internal' }] },
     { ten: 'Hàng bán trả lại', nguon: [{ biz: 'sale_return' }] },
   ],
   kho: [
@@ -553,6 +598,11 @@ const CAY: Record<NhomId, { ten: string; nguon: Nguon[] }[]> = {
     ] },
     { ten: 'Điều chuyển kho, HO – BO', nguon: [{ biz: 'transfer' }] },
   ],
+  ts: [
+    { ten: 'Khấu hao TSCĐ', nguon: [{ ts: 'fixed_asset' }] },
+    { ten: 'Phân bổ CCDC', nguon: [{ ts: 'tool' }] },
+    { ten: 'Phân bổ chi phí chờ phân bổ', nguon: [{ ts: 'prepaid' }] },
+  ],
   tien: [
     { ten: 'Thu tiền khách hàng', nguon: [{ biz: 'customer_payment' }] },
     { ten: 'Trả tiền nhà cung cấp', nguon: [{ biz: 'supplier_payment' }] },
@@ -561,10 +611,13 @@ const CAY: Record<NhomId, { ten: string; nguon: Nguon[] }[]> = {
   ],
 };
 const NHOM: { id: NhomId; label: string }[] = [
-  { id: 'mua', label: 'Mua hàng' }, { id: 'ban', label: 'Bán hàng' }, { id: 'kho', label: 'Kho' }, { id: 'tien', label: 'Tiền và công nợ' },
+  { id: 'mua', label: 'Mua hàng' }, { id: 'ban', label: 'Bán hàng' }, { id: 'kho', label: 'Kho' }, { id: 'tien', label: 'Tiền và công nợ' }, { id: 'ts', label: 'CCDC, TSCĐ' },
 ];
-const NGUON_NGAN: Record<Source, string> = { rule: '', payment: 'theo HTTT', warehouse: 'theo loại kho', tax: 'theo loại thuế', purpose: 'theo mục đích', reason: 'theo lý do' };
-const tkCua = (l: SLine, keys: Map<string, Key>) => (l.source === 'rule' && l.key ? keys.get(l.key)?.accountCode ?? '' : NGUON_NGAN[l.source]);
+const NGUON_NGAN: Record<Source, string> = { rule: '', payment: '111/112', warehouse: 'theo loại kho', tax: 'theo loại thuế', purpose: 'theo mục đích', reason: 'theo lý do' };
+// [2026-12-07 Nguyễn Văn Thủy] HT — kho không quyết định TK (tài liệu 45): chỗ nào trước ghi "theo loại kho" nay hiện thẳng TK kho của quy tắc (đóng góp)
+const tkCua = (l: SLine, keys: Map<string, Key>) => ((l.source === 'rule' || l.source === 'tax') && l.key && keys.get(l.key)?.accountCode ? keys.get(l.key)!.accountCode! : l.source === 'warehouse' ? keys.get('inventory')?.accountCode ?? '' : NGUON_NGAN[l.source]);
+const locCua = (l: SLine | undefined, keys: Map<string, Key>) => (!l ? '' : l.source === 'payment' ? '111;112;113'
+  : (keys.get(l.source === 'warehouse' ? 'inventory' : l.key ?? '')?.range ?? []).join(';'));
 const uniq = (a: string[]) => [...new Set(a.filter(Boolean))];
 const boDau = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 
@@ -575,18 +628,33 @@ function GonView({ data, canWrite, nutXem, onRefresh, onPurpose }: { data: Schem
   const [mo, setMo] = useState<Set<string>>(new Set());
   const [moHet, setMoHet] = useState(false);
   const [tim, setTim] = useState('');
-  const [sua, setSua] = useState<{ title: string; lines: SLine[] } | null>(null);
-  const [suaLyDo, setSuaLyDo] = useState<ReasonRow | null>(null);
-  const [suaKhoa, setSuaKhoa] = useState<Key | null>(null);
   const keys = useMemo(() => new Map(data.keys.map((k) => [k.key, k])), [data]);
+  const tsQ = useQuery({ queryKey: ['asset-categories'], queryFn: () => api.get<TsLoai[]>('/api/v1/asset-categories'), staleTime: 60_000 });
   const payable = keys.get('payable')?.accountCode ?? '';
+  const kho = keys.get('inventory')?.accountCode ?? '';
+  const locKho = (keys.get('inventory')?.range ?? []).join(';');
+  // TK động theo hình thức thanh toán: bảng hiện "Theo HTTT", hộp xem liệt kê từng hình thức → TK đang khai
+  const hien = (l?: SLine) => (!l ? '' : l.source === 'payment' ? 'Theo HTTT' : tkCua(l, keys));
+  const locPay = (keys.get('payable')?.range ?? []).join(';');
+  const locMd = (p: Purpose) => ((p.direction === 'purchase' ? data.purchaseRange ?? data.purposeRange : data.purposeRange) ?? []).join(';');
 
-  /** Dòng con của một nhóm cha (theo nguồn), không trùng. */
+  /** Dòng con của một nhóm cha (theo nguồn), không trùng: mỗi thành phần hạch toán một dòng. */
   const conCua = (cha: string, nguon: Nguon[]): GonRow[] => {
     const out: GonRow[] = [];
     const seen = new Set<string>();
     const add = (r: GonRow) => { if (!seen.has(r.id)) { seen.add(r.id); out.push(r); } };
+    const capRow = (id: string, title: string, no: SLine | undefined, co: SLine | undefined, docType: string, when?: string): GonRow => ({
+      id, cha, title, kind: 'pair', noLine: no, coLine: co, when, docType,
+      no: hien(no), co: hien(co), locNo: locCua(no, keys), locCo: locCua(co, keys), tt: xauHon(ttBen(no, keys), ttBen(co, keys)) });
     for (const n of nguon) {
+      if ('ts' in n) {
+        for (const c of (tsQ.data ?? []).filter((x) => x.kind === n.ts && !(tsQ.data ?? []).some((y) => y.parentCode === x.code))) {
+          add({ id: `ts|${c.code}`, cha, title: c.name, kind: 'asset', ts: c, muted: !c.isActive, docType: n.ts === 'fixed_asset' ? 'Bảng tính khấu hao' : 'Bảng phân bổ',
+            no: c.expenseAccount, co: c.depreciationAccount, locNo: TS_LOC_CP, locCo: n.ts === 'fixed_asset' ? '214' : '242',
+            tt: !c.isActive ? 'off' : !c.expenseAccount || !c.depreciationAccount ? 'missing' : 'ok' });
+        }
+        continue;
+      }
       if ('biz' in n) {
         const b = data.businesses.find((x) => x.code === n.biz);
         if (!b) continue;
@@ -594,57 +662,81 @@ function GonView({ data, canWrite, nutXem, onRefresh, onPurpose }: { data: Schem
           if (n.grp && !g.name.startsWith(n.grp)) continue;
           if (g.lines.some((l) => l.source === 'reason')) continue;
           const tieuDe = g.name.replace(/\s*\(.*\)$/, '');
-          add({ id: `${b.code}|${g.name}`, cha, title: b.code === 'purchase' && tieuDe === 'Hàng vào kho' ? 'Thuế GTGT, công nợ' : tieuDe, kind: 'rule', lines: g.lines,
-            no: uniq(g.lines.filter((l) => l.side === 'debit').map((l) => tkCua(l, keys))).join('; '),
-            co: uniq(g.lines.filter((l) => l.side === 'credit').map((l) => tkCua(l, keys))).join('; '),
-            sai: g.lines.some((l) => l.source === 'rule' && l.key && keys.get(l.key)?.status !== 'ok') });
+          const caps = tachCap(g.lines);
+          // dòng TK theo mục đích đã có ở dòng mục đích — không lặp (VD quà NCC)
+          const nhan = TEN_BEN[g.name];
+          caps.filter((c) => c.no?.source !== 'purpose' && c.co?.source !== 'purpose')
+            // mua nhập kho: dòng TK kho chung trùng bản chất với từng mục đích mua nhập kho (cùng Nợ TK kho / Có phải trả) — chỉ hiện ở mục đích
+            .filter((c) => !(n.grp === 'Hàng vào kho' && b.code === 'purchase' && c.no?.source === 'warehouse'))
+            .forEach((c, i) => add(capRow(`${b.code}|${g.name}|${i}`, caps.length === 1 ? (nhan ?? tieuDe) : nhan ? `${nhan}: ${c.role.toLowerCase()}` : c.role, c.no, c.co, loaiCtCua(b), c.no?.when ?? c.co?.when)));
         }
       } else if ('md' in n) {
         for (const p of data.sources.purposes.filter(n.md)) {
-          const tk = p.accountCode ?? (p.toStock ? `theo loại kho${p.stockGroup ? ` ${p.stockGroup}` : ''}` : '');
-          add({ id: `md|${p.code}`, cha, title: `${p.name}${p.isActive ? '' : ' (ngừng dùng)'}`, kind: 'purpose', purpose: p, muted: !p.isActive,
-            no: p.direction === 'increase' ? 'theo loại kho' : tk, co: p.direction === 'purchase' ? payable : p.direction === 'increase' ? tk : 'theo loại kho',
-            sai: p.status !== 'ok' && p.status !== 'fallback' });
+          // mục đích nhập kho đòi nhóm TK kho khác TK kho của quy tắc (152 / 153): phiếu mua đang chặn → không hiện ở màn Gọn
+          if (!p.accountCode && p.toStock && p.stockGroup && !p.stockGroup.split(',').some((g) => kho.startsWith(g.trim()))) continue;
+          const tk = p.accountCode ?? (p.toStock ? kho : '');
+          const tt: TrangThai = !p.isActive ? 'off' : !tk ? 'missing' : p.status !== 'ok' && p.status !== 'fallback' && p.accountCode ? 'confirm' : 'ok';
+          add({ id: `md|${p.code}`, cha, title: p.name, kind: 'purpose', purpose: p, muted: !p.isActive, tt,
+            docType: p.direction === 'purchase' ? 'Phiếu nhập mua / hoá đơn mua' : p.direction === 'increase' ? 'Phiếu nhập kho' : 'Phiếu xuất kho',
+            no: p.direction === 'increase' ? kho : tk, co: p.direction === 'purchase' ? payable : p.direction === 'increase' ? tk : kho,
+            locNo: p.direction === 'increase' ? locKho : p.toStock ? locKho : locMd(p), locCo: p.direction === 'purchase' ? locPay : p.direction === 'increase' ? locMd(p) : locKho });
         }
       } else if ('lyDo' in n) {
         const b = data.businesses.find((x) => x.code === n.lyDo);
         for (const r of (data.reasons ?? []).filter((x) => b?.groups.some((g) => g.lines.some((l) => l.reason === x.code)))) {
-          add({ id: `ly-do|${r.code}`, cha, title: r.label, no: r.debitAccount ?? '', co: r.creditAccount ?? '', kind: 'reason', reason: r, sai: r.debitStatus !== 'ok' || r.creditStatus !== 'ok' });
+          const tt: TrangThai = r.debitStatus === 'missing' || r.creditStatus === 'missing' ? 'missing' : r.debitStatus !== 'ok' || r.creditStatus !== 'ok' ? 'confirm' : 'ok';
+          add({ id: `ly-do|${r.code}`, cha, title: r.label, no: r.debitAccount ?? '', co: r.creditAccount ?? '', locNo: r.debitRange.join(';'), locCo: r.creditRange.join(';'), kind: 'reason', reason: r, tt, docType: 'Phiếu kế toán' });
         }
       } else {
         const k = keys.get(n.khoa);
         if (!k) continue;
-        add({ id: `khoa|${n.khoa}`, cha, title: n.ten, kind: 'key', khoa: k, sai: k.status !== 'ok',
-          no: n.side === 'debit' ? k.accountCode ?? '' : 'theo loại kho', co: n.side === 'credit' ? k.accountCode ?? '' : 'theo loại kho' });
+        const ben: SLine = { side: n.side, role: n.ten, amount: 'cost', source: 'rule', key: n.khoa };
+        const khoLine: SLine = { side: n.side === 'debit' ? 'credit' : 'debit', role: 'Hàng trong kho', amount: 'cost', source: 'warehouse', key: 'inventory' };
+        add(capRow(`khoa|${n.khoa}`, n.ten, n.side === 'debit' ? ben : khoLine, n.side === 'credit' ? ben : khoLine, 'Phiếu kiểm kê'));
       }
     }
     return out;
   };
-  const cay = useMemo(() => CAY[nhom].map((g) => ({ ten: g.ten, con: conCua(g.ten, g.nguon) })), [data, nhom, keys]); // eslint-disable-line react-hooks/exhaustive-deps
-  const dem = useMemo(() => Object.fromEntries(NHOM.map((g) => [g.id, CAY[g.id].reduce((t, x) => t + conCua(x.ten, x.nguon).length, 0)])), [data, keys]); // eslint-disable-line react-hooks/exhaustive-deps
+  const cay = useMemo(() => CAY[nhom].map((g) => ({ ten: g.ten, con: conCua(g.ten, g.nguon) })), [data, nhom, keys, tsQ.data]); // eslint-disable-line react-hooks/exhaustive-deps
+  const dem = useMemo(() => Object.fromEntries(NHOM.map((g) => [g.id, CAY[g.id].reduce((t, x) => t + conCua(x.ten, x.nguon).length, 0)])), [data, keys, tsQ.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const q = boDau(tim.trim());
   const khop = (r: GonRow) => !q || boDau(`${r.title} ${r.no} ${r.co} ${r.cha ?? ''}`).includes(q);
   const rows: GonRow[] = cay.flatMap((g) => {
     const con = g.con.filter(khop);
     if (q && !con.length && !boDau(g.ten).includes(q)) return [];
     const dangMo = moHet || Boolean(q) || mo.has(g.ten);
-    const cha: GonRow = { id: `nhom|${g.ten}`, title: g.ten, no: '', co: '', kind: 'nhom', soCon: g.con.length, sai: g.con.some((x) => x.sai) };
+    const cha: GonRow = { id: `nhom|${g.ten}`, title: g.ten, no: '', co: '', kind: 'nhom', soCon: g.con.length, tt: g.con.reduce<TrangThai>((t, x) => (x.tt === 'off' ? t : xauHon(t, x.tt)), 'ok') };
     return [cha, ...(dangMo ? (q ? con : g.con) : [])];
   });
   const doiMo = (ten: string) => setMo((s) => { const n = new Set(s); if (n.has(ten)) n.delete(ten); else n.add(ten); return n; });
-  const moDong = (r: GonRow) => {
-    if (!canWrite) return;
-    if (r.kind === 'rule' && r.lines) setSua({ title: `${r.cha} – ${r.title}`, lines: r.lines });
-    else if (r.kind === 'purpose' && r.purpose) onPurpose(r.purpose);
-    else if (r.kind === 'reason' && r.reason) setSuaLyDo(r.reason);
-    else if (r.kind === 'key' && r.khoa) setSuaKhoa(r.khoa);
-  };
+  const [xem, setXem] = useState<GonRow | null>(null);
+  const moDong = (r: GonRow, sua = false) => { if (r.kind === 'nhom') return; if (sua) openNextInEdit(); setXem(r); };
   const cols: Column<GonRow>[] = [
-    { key: 'title', header: 'Nghiệp vụ', width: 460, render: (r) => <span style={{ paddingLeft: 22 }} className={r.sai ? 'text-danger' : r.muted ? 'muted' : ''} title={r.sai ? 'Có tài khoản chưa đặt / chưa đúng' : undefined}>{r.title}</span> },
-    { key: 'no', header: 'TK Nợ', type: 'code', width: 220 },
-    { key: 'co', header: 'TK Có', type: 'code', width: 220 },
+    { key: 'title', header: 'Nghiệp vụ / mục đích', width: 420, render: (r) => (
+      <button type="button" className={`acc41-ten${r.muted ? ' muted' : ''}`} onClick={() => moDong(r)} title="Xem">{r.title}</button>) },
+    { key: 'no', header: 'TK Nợ', type: 'code', width: 150 },
+    { key: 'co', header: 'TK Có', type: 'code', width: 150 },
+    { key: 'tt', header: 'Trạng thái', width: 120, value: (r) => (r.kind === 'nhom' ? '' : TRANG_THAI[r.tt].text),
+      render: (r) => (r.kind === 'nhom' ? null : <span className={TRANG_THAI[r.tt].cls} title={TRANG_THAI[r.tt].tip}>{TRANG_THAI[r.tt].text}</span>) },
+    { key: 'sua', header: '', width: 70, render: (r) => (canWrite && r.kind !== 'nhom'
+      ? <button type="button" className="btn btn-xs" title="Sửa" onClick={() => moDong(r, true)}>Sửa</button> : null) },
   ];
-  const coMucDich = nhom === 'mua' || nhom === 'kho';
+  const [themMd, setThemMd] = useState<GonRow | null>(null);
+  /** Thêm lý do ngay ở nhóm đang xem: phạm vi (chiều, nhập kho hay không) tự theo nhóm — người dùng không chọn lại. */
+  const themLyDo = (ten: string) => {
+    const o = THEM_O[ten];
+    if (!o) return;
+    if (o.direction === 'purchase') {
+      // cùng một hộp với Sửa: mua nhập kho → Nợ TK kho của quy tắc; mua không qua kho → chọn TK Nợ
+      setThemMd({ id: 'moi', cha: ten, title: '', kind: 'purpose', tt: 'ok', no: o.toStock ? kho : '', co: payable, docType: 'Phiếu nhập mua / hoá đơn mua',
+        locNo: o.toStock ? locKho : locMd({ direction: 'purchase' } as Purpose), locCo: locPay,
+        purpose: { code: '', name: '', direction: 'purchase', isActive: true, sortOrder: 0, accountCode: null, accountName: null, status: 'missing', toStock: o.toStock, requireItem: o.toStock, followUp: 'none', isNew: true } as Purpose & { isNew: boolean } });
+      return;
+    }
+    setThemMd({ id: 'moi', cha: ten, title: '', kind: 'purpose', tt: 'ok', no: '', co: '', docType: o.direction === 'increase' ? 'Phiếu nhập kho' : 'Phiếu xuất kho',
+      locNo: o.direction === 'increase' ? locKho : (data.purposeRange ?? []).join(';'), locCo: o.direction === 'increase' ? (data.purposeRange ?? []).join(';') : locKho,
+      purpose: { code: '', name: '', direction: o.direction, isActive: true, sortOrder: 0, accountCode: null, accountName: null, status: 'missing', isNew: true } as Purpose & { isNew: boolean } });
+  };
   const xuat = () => { setMoHet(true); setTimeout(() => { exportRef.current?.(); setMoHet(false); }, 60); };
   return (
     <div className="acc41-gon">
@@ -652,30 +744,27 @@ function GonView({ data, canWrite, nutXem, onRefresh, onPurpose }: { data: Schem
         {NHOM.map((g) => (
           <button key={g.id} className={g.id === nhom ? 'on' : ''} onClick={() => chonNhom(g.id)} title={g.label}>{g.label}<span>{dem[g.id]}</span></button>
         ))}
-        <hr />
-        <Link to="/danh-muc/loai-tai-san" title="Tài khoản CCDC, TSCĐ, chi phí chờ phân bổ khai theo nhóm, loại tài sản">CCDC, TSCĐ ›</Link>
       </div>
       <div className="card acc41-md">
         <CatalogToolbar left={nutXem} canWrite={canWrite} hasSelection={false} onRefresh={onRefresh} onExport={xuat}
           extra={<>
-            {canWrite && coMucDich && <button className="btn btn-sm btn-primary" title={nhom === 'mua' ? 'Thêm mục đích mua hàng (khung hạch toán cố định, chỉ thêm mục đích)' : 'Thêm mục đích xuất, nhập kho (khung hạch toán cố định, chỉ thêm mục đích)'}
-              onClick={() => onPurpose({ isNew: true, direction: nhom === 'mua' ? 'purchase' : 'decrease', isActive: true, toStock: false, followUp: 'none' })}>+ Thêm mục đích</button>}
-            <input className="input" style={{ width: 220 }} value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm nghiệp vụ, tài khoản…" title="Tìm cả trong dòng con; đang tìm thì mở hết nhóm" />
+            <input className="input" style={{ width: 220 }} value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm chứng từ, tài khoản…" />
             <button className="btn btn-sm" title={moHet ? 'Thu gọn mọi nhóm' : 'Mở mọi nhóm'} onClick={() => { setMoHet(!moHet); setMo(new Set()); }}>{moHet ? 'Thu gọn' : 'Mở hết'}</button>
+            {canWrite && CAY[nhom].filter((g) => THEM_O[g.ten]).map((g) => <button key={g.ten} className="btn btn-sm" title={`Thêm lý do: ${g.ten}`} onClick={() => themLyDo(g.ten)}>+ {NHAN_THEM[g.ten] ?? g.ten}</button>)}
             {canWrite && <NutNhapExcel loai={nhapLoai('tai-khoan-ngam-dinh')!} />}
           </>} />
-        <DataGrid compact storageKey="acc41-gon-v3" exportName="tai-khoan-ngam-dinh" exportRef={exportRef} rows={rows} rowKey={(r) => r.id} columns={cols}
+        <DataGrid compact storageKey="acc41-gon-v5" exportName="tai-khoan-ngam-dinh" exportRef={exportRef} rows={rows} rowKey={(r) => r.id} columns={cols}
           rowKind={(r) => (r.kind === 'nhom' ? 'group' : 'data')}
           groupLabel={(r) => {
             const dangMo = moHet || Boolean(q) || mo.has(r.title);
-            return <button type="button" className={`acc41-cha${r.sai ? ' text-danger' : ''}`} onClick={() => doiMo(r.title)} title={dangMo ? 'Thu gọn' : 'Mở dòng con'}>
+            return <button type="button" className={`acc41-cha${r.tt === 'missing' ? ' text-danger' : ''}`} onClick={() => doiMo(r.title)} title={dangMo ? 'Thu gọn' : 'Mở'}>
               <span className="acc41-mui">{dangMo ? '▾' : '▸'}</span>{r.title}<span className="muted"> ({r.soCon})</span></button>;
           }}
-          onRowDoubleClick={moDong} footerLabel={false} emptyText={q ? 'Không có nghiệp vụ, tài khoản khớp từ tìm' : undefined} />
+          onRowDoubleClick={(r) => moDong(r)} footerLabel={false} emptyText={q ? 'Không có nghiệp vụ, tài khoản khớp từ tìm' : undefined} />
       </div>
-      {sua && <SuaGon title={sua.title} lines={sua.lines} keys={keys} onClose={() => setSua(null)} />}
-      {suaLyDo && <ReasonDialog r={suaLyDo} onClose={() => setSuaLyDo(null)} />}
-      {suaKhoa && <KeyDialog k={suaKhoa} onClose={() => setSuaKhoa(null)} />}
+      {xem && xem.kind === 'asset' && <FormTaiSan row={xem} onClose={() => setXem(null)} />}
+      {xem && xem.kind !== 'asset' && <FormNghiepVu row={xem} phanHe={NHOM.find((g) => g.id === nhom)?.label ?? ''} keys={keys} data={data} onClose={() => setXem(null)} />}
+      {themMd && <FormNghiepVu row={themMd} phanHe={NHOM.find((g) => g.id === nhom)?.label ?? ''} keys={keys} data={data} onClose={() => setThemMd(null)} />}
       <style>{`
         .acc41-gon { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 10px; align-items: start; }
         .acc41-nhom { padding: 4px 0; }
@@ -689,8 +778,163 @@ function GonView({ data, canWrite, nutXem, onRefresh, onPurpose }: { data: Schem
         .acc41-md .dgrid.compact table.dgrid-table thead th { font-size: 13px; padding: 6px 10px; }
         .acc41-cha { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; cursor: pointer; text-align: left; width: 100%; }
         .acc41-mui { display: inline-block; width: 18px; color: var(--muted, #6b7686); }
+        .acc41-ten { background: none; border: 0; padding: 0 0 0 22px; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+        .acc41-ten:hover { color: var(--nav, #2457B3); text-decoration: underline; }
+        .text-warn { color: #b26a00; }
+        .acc41-loc { display: block; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       `}</style>
     </div>
+  );
+}
+
+/**
+ * [2026-12-07 10:30 PM Nguyễn Văn Thủy] HT — CCDC, TSCĐ trong ACC41: đọc và sửa thẳng nhóm / loại tài sản ACC37 (không cấu hình trùng), cùng kiểu hộp
+ * Tên cột · Lọc TK · TK ngầm định. TSCĐ: TK nguyên giá + TK khấu hao (214); CCDC, chi phí chờ phân bổ: TK chờ phân bổ (242) (đóng góp)
+ */
+function FormTaiSan({ row, onClose }: { row: GonRow; onClose: () => void }) {
+  const qc = useQueryClient();
+  const viewAgain = useViewAgain();
+  const c = row.ts!;
+  const tscd = c.kind === 'fixed_asset';
+  const [v, setV] = useState({ assetAccount: c.assetAccount ?? '', depreciationAccount: c.depreciationAccount, expenseAccount: c.expenseAccount });
+  const [thu, setThu] = useState(false);
+  const loi = { assetAccount: tscd && !v.assetAccount ? 'Chọn TK nguyên giá' : null, depreciationAccount: !v.depreciationAccount ? 'Chọn tài khoản' : null, expenseAccount: !v.expenseAccount ? 'Chọn TK chi phí' : null };
+  const m = useMutation({
+    mutationFn: () => api.patch(`/api/v1/asset-categories/${encodeURIComponent(c.code)}`, { code: c.code, name: c.name, kind: c.kind, assetAccount: tscd ? v.assetAccount || null : null,
+      depreciationAccount: v.depreciationAccount, expenseAccount: v.expenseAccount, usefulLifeMonths: c.usefulLifeMonths || null, parentCode: c.parentCode || null, isActive: c.isActive }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['asset-categories'] }); viewAgain[1](); },
+  });
+  const ghi = () => { setThu(true); if (!Object.values(loi).some(Boolean)) m.mutate(); };
+  const dong = (ten: string, loc: string, k: keyof typeof v) => (
+    <tr><td>{ten}</td><td className="mono">{loc}</td><td><Field label={ten} error={thu ? loi[k] : null} truong={k}><AccountPicker postingOnly prefixes={loc.split(';')} value={v[k]} onChange={(a) => setV((o) => ({ ...o, [k]: a }))} /></Field></td></tr>);
+  return (
+    <Modal small viewFirst viewAgain={viewAgain} title={`${row.cha} – ${row.title}`} onClose={onClose} helpKey="quy-tac-hach-toan"
+      footer={<><button className="btn btn-primary" disabled={m.isPending} title={m.isPending ? 'Đang ghi…' : 'Ghi'} onClick={ghi}>Ghi</button><button className="btn" onClick={onClose}>Đóng</button></>}>
+      <ErrorBox error={m.error ? errorText(m.error) : null} />
+      <div className="acc41-form">
+        <div className="acc41-dau">
+          <Field label="Loại chứng từ"><input className="input" readOnly value={row.docType ?? ''} /></Field>
+          <Field label={tscd ? 'Loại tài sản' : 'Loại'}><input className="input" readOnly value={c.name} /></Field>
+        </div>
+        <table className="grid full acc41-bang">
+          <thead><tr><th style={{ width: 170 }}>Tên cột</th><th>Lọc tài khoản</th><th style={{ width: 240 }}>TK ngầm định</th></tr></thead>
+          <tbody>
+            {tscd && dong('TK nguyên giá', '211;213', 'assetAccount')}
+            {dong(tscd ? 'TK Nợ chi phí khấu hao' : 'TK Nợ chi phí phân bổ', TS_LOC_CP, 'expenseAccount')}
+            {dong(tscd ? 'TK Có khấu hao' : 'TK Có chờ phân bổ', tscd ? '214' : '242', 'depreciationAccount')}
+          </tbody>
+        </table>
+        <Link to="/danh-muc/loai-tai-san" target="_blank">Thời gian sử dụng, nhóm cha – con: Nhóm, loại tài sản (ACC37) ›</Link>
+      </div>
+      <style>{`.acc41-form { grid-column: 1 / -1; width: 100%; display: flex; flex-direction: column; gap: 10px; } .acc41-dau { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; } .acc41-bang td { vertical-align: middle; } .acc41-bang td .field { margin: 0; } .acc41-bang td .field > label { display: none; }`}</style>
+    </Modal>
+  );
+}
+
+/**
+ * [2026-12-07 07:00 PM Nguyễn Văn Thủy] HT — MỘT FORM cho mọi dòng ACC41 (thành phần quy tắc, mục đích nhập xuất, lý do phiếu kế toán): mở ở chế độ xem,
+ * bấm Sửa mới sửa. Phân hệ, loại chứng từ, điều kiện áp dụng, phạm vi TK chỉ để xem (lõi giữ). Bên theo danh mục khác (hình thức thanh toán,
+ * mã thuế) chỉ xem, có đường sang danh mục. TK để trống được ở mục đích mới khi chưa có TK phù hợp? Không — ghi sổ cần TK; trống thì báo tại ô (đóng góp)
+ */
+function FormNghiepVu({ row, phanHe, keys, data, onClose }: { row: GonRow; phanHe: string; keys: Map<string, Key>; data: Scheme; onClose: () => void }) {
+  const qc = useQueryClient();
+  const viewAgain = useViewAgain();
+  const p = row.purpose as (Purpose & { isNew?: boolean }) | undefined;
+  const moi = Boolean(p?.isNew);
+  const r = row.reason;
+  // bên sửa được của thành phần quy tắc: TK của khoá (quy tắc, TK kho, TK thuế ngầm định)
+  const khoaCua = (l?: SLine) => (l?.key && ['rule', 'warehouse', 'tax'].includes(l.source) && keys.get(l.key) ? keys.get(l.key)! : undefined);
+  const kNo = row.kind === 'pair' ? khoaCua(row.noLine) : undefined;
+  const kCo = row.kind === 'pair' ? khoaCua(row.coLine) : undefined;
+  const pRange = p?.direction === 'purchase' ? data.purchaseRange ?? data.purposeRange : data.purposeRange;
+  const [v, setV] = useState({
+    code: p?.code ?? '', name: p?.name ?? '', isActive: p?.isActive ?? true,
+    no: row.kind === 'reason' ? r?.debitAccount ?? '' : kNo?.accountCode ?? '',
+    co: row.kind === 'reason' ? r?.creditAccount ?? '' : kCo?.accountCode ?? '',
+    md: p?.accountCode ?? '',
+  });
+  const set = (x: Partial<typeof v>) => setV((o) => ({ ...o, ...x }));
+  const [thu, setThu] = useState(false);
+  const mdBen = p ? (p.direction === 'increase' ? 'co' : 'no') : null; // bên của TK mục đích (bên kia là TK kho)
+  const mdBatBuoc = Boolean(p) && !(p!.direction === 'purchase' && p!.toStock);
+  const loi = {
+    code: moi && !v.code.trim() ? 'Nhập mã' : moi && !/^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/.test(v.code.trim()) ? 'Mã chỉ gồm chữ, số, - _' : null,
+    name: p && !v.name.trim() ? 'Nhập tên lý do' : null,
+    md: mdBatBuoc && !v.md ? 'Chọn tài khoản' : null,
+    no: row.kind === 'reason' && !v.no ? 'Chọn TK Nợ' : null,
+    co: row.kind === 'reason' && !v.co ? 'Chọn TK Có' : null,
+  };
+  const coLoi = Object.values(loi).some(Boolean);
+  const m = useMutation({
+    mutationFn: async () => {
+      if (row.kind === 'pair') {
+        for (const [k, a] of [[kNo, v.no], [kCo, v.co]] as const) if (k && a && a !== (k.accountCode ?? '')) await api.put(`/api/v1/posting/scheme/accounts/${encodeURIComponent(k.key)}`, { accountCode: a });
+      } else if (row.kind === 'reason' && r) {
+        await api.put(`/api/v1/posting/scheme/reasons/${encodeURIComponent(r.code)}`, { debitAccount: v.no, creditAccount: v.co, expected: { debitAccount: r.debitAccount, creditAccount: r.creditAccount } });
+      } else if (p) {
+        await api.put(`/api/v1/posting/purposes/${encodeURIComponent((moi ? v.code : p.code).trim().toUpperCase())}`, {
+          name: v.name.trim(), direction: p.direction, accountCode: v.md || null, isActive: v.isActive, ...(p.sortOrder ? { sortOrder: p.sortOrder } : {}),
+          toStock: p.toStock ?? false, followUp: p.followUp ?? 'none', requireItem: p.requireItem ?? false, requireCost: p.requireCost ?? false, ...(p.stockGroup !== undefined ? { stockGroup: p.stockGroup } : {}),
+        });
+      }
+    },
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['posting-scheme'] }); void qc.invalidateQueries({ queryKey: ['posting-purposes'] }); if (moi) onClose(); else viewAgain[1](); },
+  });
+  const ghi = () => { setThu(true); if (!coLoi) m.mutate(); };
+  const benXem = (l?: SLine) => {
+    if (!l) return <span className="muted">—</span>;
+    const link = SOURCE[l.source]?.link;
+    const tk = tkCua(l, keys);
+    return <span title={SOURCE[l.source]?.tip}><b className="mono">{tk}</b>{l.source === 'payment' || l.source === 'purpose' ? <>{' · '}{link ? <Link to={link} target="_blank">{SOURCE[l.source].label}</Link> : SOURCE[l.source].label}</> : null}</span>;
+  };
+  const tieuDe = moi ? `Thêm — ${row.cha}` : row.cha ? `${row.cha} – ${row.title}` : row.title;
+  const o = (x: string | undefined) => <input className="input mono" readOnly value={x ?? ''} />;
+  const chon = (val: string, loc: string | undefined, f: (c: string) => void) => <AccountPicker postingOnly prefixes={loc ? loc.split(';') : undefined} value={val} onChange={f} />;
+  const mdLoc = mdBen === 'no' ? row.locNo : row.locCo;
+  const ben = (b: 'no' | 'co') => {
+    const nhan = b === 'no' ? 'TK Nợ ngầm định' : 'TK Có ngầm định';
+    const loc = b === 'no' ? row.locNo : row.locCo;
+    if (row.kind === 'reason') return <Field label={`${nhan} (*)`} error={thu ? loi[b] : null} truong={b}>{chon(v[b], loc, (c) => set({ [b]: c }))}</Field>;
+    if (p) return b === mdBen && mdBatBuoc ? <Field label={`${nhan} (*)`} error={thu ? loi.md : null} truong="md">{chon(v.md, mdLoc, (c) => set({ md: c }))}</Field>
+      : <Field label={nhan}>{o(b === 'no' ? row.no : row.co)}</Field>;
+    const k = b === 'no' ? kNo : kCo;
+    return <Field label={nhan} truong={b}>{k ? chon(v[b], loc, (c) => set({ [b]: c })) : o(b === 'no' ? row.no : row.co)}</Field>;
+  };
+  return (
+    <Modal small viewFirst={!moi} viewAgain={viewAgain} title={tieuDe} onClose={onClose} helpKey="quy-tac-hach-toan"
+      footer={<><button className="btn btn-primary" disabled={m.isPending} title={m.isPending ? 'Đang ghi…' : 'Ghi'} onClick={ghi}>Ghi</button><button className="btn" onClick={onClose}>Đóng</button></>}>
+      <ErrorBox error={m.error ? errorText(m.error) : null} />
+      <div className="acc41-form">
+        <div className="acc41-dau">
+          <Field label="Loại chứng từ">{o(row.docType)}</Field>
+          {p && moi && <Field label="Mã (*)" error={thu ? loi.code : null} truong="code"><input className="input mono" value={v.code} onChange={(e) => set({ code: e.target.value.toUpperCase() })} /></Field>}
+          {p ? <Field label="Tên (*)" error={thu ? loi.name : null} truong="name"><input className="input" value={v.name} onChange={(e) => set({ name: e.target.value })} /></Field>
+            : <Field label="Nghiệp vụ">{o(row.title)}</Field>}
+        </div>
+        <table className="grid full acc41-bang">
+          <thead><tr><th style={{ width: 110 }}>Tên cột</th><th>Lọc tài khoản</th><th style={{ width: 240 }}>TK ngầm định</th></tr></thead>
+          <tbody>
+            <tr><td>TK Nợ</td><td className="mono" title={row.locNo}>{row.locNo}</td><td>{ben('no')}</td></tr>
+            <tr><td>TK Có</td><td className="mono" title={row.locCo}>{row.locCo}</td><td>{ben('co')}</td></tr>
+          </tbody>
+        </table>
+        {(row.noLine?.source === 'payment' || row.coLine?.source === 'payment') && (
+          <table className="grid full">
+            <thead><tr><th>Hình thức thanh toán</th><th style={{ width: 240 }}>TK tiền</th></tr></thead>
+            <tbody>{data.sources.paymentMethods.filter((m) => !m.isReceivable).map((m) => <tr key={m.code}><td>{m.name}</td><td className="mono">{m.accountCode ?? ''}</td></tr>)}</tbody>
+            <tfoot><tr><td colSpan={2}><Link to="/cau-hinh/hinh-thuc-thanh-toan" target="_blank">Sửa ở Hình thức thanh toán ›</Link></td></tr></tfoot>
+          </table>)}
+        {p && <label className="checkbox" title="Bỏ tích = ngừng dùng"><input type="checkbox" checked={v.isActive} onChange={(e) => set({ isActive: e.target.checked })} /> Đang dùng</label>}
+      </div>
+      <style>{`
+        .acc41-form { grid-column: 1 / -1; width: 100%; display: flex; flex-direction: column; gap: 10px; }
+        .acc41-dau { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+        .acc41-dau:has(> :nth-child(3)) { grid-template-columns: 1fr 1fr 2fr; }
+        .acc41-bang td { vertical-align: middle; }
+        .acc41-bang td .field { margin: 0; }
+        .acc41-bang td .field > label { display: none; }
+      `}</style>
+    </Modal>
   );
 }
 
@@ -746,41 +990,6 @@ function ReasonDialog({ r, onClose }: { r: ReasonRow; onClose: () => void }) {
         <AccountPicker postingOnly prefixes={r.creditRange} value={credit} onChange={setCredit} />
       </Field>
       <p className="muted" style={{ fontSize: 12 }}>Áp cho phiếu chênh lệch két lập từ bây giờ (kể cả "Lập lại phiếu" ở Sổ ca). Phiếu đã ghi không tự đổi.</p>
-    </Modal>
-  );
-}
-
-/** Sửa tài khoản ngầm định: Tên cột · Lọc tài khoản (đầu số được chọn) · TK ngầm định. Dòng lấy theo danh mục khác chỉ xem. */
-function SuaGon({ title, lines, keys, onClose }: { title: string; lines: SLine[]; keys: Map<string, Key>; onClose: () => void }) {
-  const qc = useQueryClient();
-  const dong = lines.filter((l, i) => !l.key || lines.findIndex((x) => x.key === l.key && x.side === l.side) === i);
-  const [v, setV] = useState<Record<string, string>>(() => Object.fromEntries(dong.filter((l) => l.source === 'rule' && l.key).map((l) => [l.key!, keys.get(l.key!)?.accountCode ?? ''])));
-  const doi = Object.entries(v).filter(([k, a]) => a && a !== (keys.get(k)?.accountCode ?? ''));
-  const viewAgain = useViewAgain();
-  const m = useMutation({
-    mutationFn: async () => { for (const [k, a] of doi) await api.put(`/api/v1/posting/scheme/accounts/${encodeURIComponent(k)}`, { accountCode: a }); },
-    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['posting-scheme'] }); viewAgain[1](); },
-  });
-  return (
-    <Modal small viewFirst viewAgain={viewAgain} title={title} onClose={onClose} helpKey="quy-tac-hach-toan"
-      // [2026-11-17 11:28 AM kiennt] ACC41 — chân hộp thoại như các màn khác: Ghi và thoát · Ghi · Thoát (đóng góp)
-      footer={<><button className="btn btn-primary" disabled={!doi.length || m.isPending} title={!doi.length ? 'Chưa đổi tài khoản nào' : m.isPending ? 'Đang ghi…' : 'Ghi các tài khoản đã đổi'} onClick={() => m.mutate()}>Ghi</button><button className="btn" onClick={onClose}>Thoát</button></>}>
-      <ErrorBox error={m.error ? errorText(m.error) : null} />
-      <table className="grid full">
-        {/* [2026-11-17 10:55 AM kiennt] ACC41 — Tên cột rút gọn TK Nợ / TK Có như màn tài khoản ngầm định phổ biến; dòng sổ để ở chú thích (đóng góp) */}
-        <thead><tr><th style={{ width: 120 }}>Tên cột</th><th>Lọc tài khoản</th><th style={{ width: 300 }}>TK ngầm định</th></tr></thead>
-        <tbody>{dong.map((l, i) => {
-          const k = l.key ? keys.get(l.key) : undefined;
-          return (
-            <tr key={i}>
-              <td title={l.role}>{l.side === 'debit' ? 'TK Nợ' : 'TK Có'}</td>
-              <td className="mono">{l.source === 'rule' ? k?.range.join('; ') : <span className="muted">theo {SOURCE[l.source].label.toLowerCase()}</span>}</td>
-              <td>{l.source === 'rule' && l.key ? <AccountPicker postingOnly prefixes={k?.range} value={v[l.key] ?? ''} onChange={(a) => setV((o) => ({ ...o, [l.key!]: a }))} />
-                : <span className="mono">{k?.accountCode ?? ''}</span>}</td>
-            </tr>
-          );
-        })}</tbody>
-      </table>
     </Modal>
   );
 }

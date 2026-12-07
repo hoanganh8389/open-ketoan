@@ -34,6 +34,7 @@ import { flashSaved, savedNote, useCatalogWhy, useWarnAck } from '@/components/W
 import { KetQuaKiem } from '@/components/KetQuaKiem';
 import { boKiemForm, ghiLoiForm } from '@/lib/kiemForm';
 import type { CatalogWarnAck } from '@ketoan/contracts';
+import { NgayInput } from '@/components/NgayInput';
 
 type ClassKind = 'brand' | 'industry' | 'group' | 'type';
 export interface ItemClassLite { code: string; name: string; parentCode: string | null; isActive: boolean; skuCode?: string; /** Loại hàng (0201): mặc định theo dõi lô cho mặt hàng mới. */ trackIdentifier?: boolean; nature?: string | null; purchasePurposeCode?: string | null }
@@ -727,7 +728,7 @@ function NccTamBang({ rows, setRows, units, mainUnit, taxCode, rateOf }: { rows:
               <td><ChonThue value={thue(r) || null} trong onChange={(c) => set(i, { taxCode: c })} title={thue(r) ? (r.taxCode === undefined ? 'Theo thuế suất ở bước 1 — đổi được' : 'Đã đổi riêng cho dòng này') : 'Chưa có thuế suất — chọn để tự tính ô còn lại'} /></td>
               <td><NumInput value={gross(r)} onChange={(n) => set(i, { price: n, incVat: true })} /></td>
               <td><HopDongNcc r={r} onChange={(c) => set(i, { contractCode: c })} /></td>
-              <td><input className="input" type="date" value={r.validFrom} onChange={(e) => set(i, { validFrom: e.target.value })} /></td>
+              <td><NgayInput className="input" value={r.validFrom} onChange={(e) => set(i, { validFrom: e.target.value })} /></td>
               <td><button type="button" className="btn btn-xs" title="Bỏ dòng" onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}>✕</button></td>
             </tr>
           ))}</tbody>

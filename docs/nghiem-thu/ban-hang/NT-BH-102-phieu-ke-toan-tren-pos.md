@@ -53,12 +53,14 @@ Kế toán lập BH10 bán lẻ cho chi nhánh CN02 (vd BH2612000003), tồn c�
 | 3 | Giờ trên dòng | Là giờ duyệt phiếu; ngày luôn đúng ngày chứng từ |
 
 ## 5. Kết quả chạy
+<!-- [2026-12-07 06:44 PM Võ Hoàng] NGHIEM-THU — NT-BH-102: kết quả kiểm lần cuối trước khi đẩy nhánh (đóng góp) -->
 
 | | |
 |---|---|
 | Ngày chạy | 07/12/2026 (thử trên máy local) |
 | Kế toán | test mới 6/6; module pos 415/415; typecheck đạt |
 | Máy bán | test PHP 22/22 với 3 phiếu BH2612000003 / 04 / 05 (người dùng shop, không phải quản trị); vitest đơn hàng 19/19 |
+| Kiểm lần cuối trước khi đẩy | typecheck 0 lỗi; test module 69 tệp 638 / 638 đạt; test web 44 / 44 đạt (gồm rào ô gốc ngày / giờ); test tích hợp API 13 tệp 102 / 102 đạt (NT-BH-099 phạm vi khuyến mại, tồn chọn hàng theo kho, đơn kế toán trên POS, NT-BH-025 / 030 / 085 / 088, giá vốn, tồn kho); dựng web (vite build) được; selfcheck 70 đạt · 24 nợ cũ · 3 cảnh báo · 1 không đạt cũ (SC-FLOW-1 dòng lạc ở `docs/phases/CLAIMS.md`, có sẵn trên main); gộp thử với dev: 1 xung đột `apps/web/src/phan-he/kho/phieu/PhieuKhoPage.tsx` (giữ bản dev, đổi 2 ô ngày sang NgayInput), sau gộp typecheck 0 lỗi, module 638 / 638, web 44 / 44 |
 
 ## 6. Câu đã chốt
 <!-- [2026-12-07 05:21 PM Võ Hoàng] NGHIEM-THU — NT-BH-102: chốt 07/12 C1–C7 (đóng góp) -->

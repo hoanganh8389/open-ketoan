@@ -3,7 +3,7 @@
 // [2026-10-30 09:58 AM Johnny Chu - Chu Hoàng Anh] PHASE-002 — nhãn lớp @bizcity-layer, đồ thị phụ thuộc mốc, bản nháp API module-sdk.
 // [2026-10-30 09:03 PM Johnny Chu - Chu Hoàng Anh] PHASE-005 — chính sách kế toán có phiên bản + ngày hiệu lực (ADR-0009).
 // [2026-11-01 04:39 PM Johnny Chu - Chu Hoàng Anh] PHASE-010 — dời từ apps/api/src/modules/posting-config/posting-config.repository.ts sang packages/kernel (@bizcity/kernel, D010-7 chặng 3); import Platform qua @bizcity/platform
-// [2026-11-15 Nguyễn Văn Thủy] bỏ bảng quy tắc định khoản (0096) và công tắc lý do; nạp Mục đích xuất (0140) (đóng góp)
+// [2026-11-15 12:00 AM Nguyễn Văn Thủy] HT — bỏ bảng quy tắc định khoản (0096) và công tắc lý do; nạp Mục đích xuất (0140) (đóng góp)
 /**
  * Cấu hình hạch toán: lý do, nhóm hạch toán mặt hàng, hình thức thanh toán,
  * tài khoản ngầm định, loại thuế, mặt hàng.
@@ -26,7 +26,7 @@ export interface TaxCodeConfig {
   direction: string;
   accountCode: string | null;
   reportGroup: string;
-  // [2026-11-19 kiennt] NT-DM-012 — loại thuế cố định: hiệu lực, mã cũ (đóng góp)
+  // [2026-11-19 12:00 AM kiennt] NT-DM-012 — loại thuế cố định: hiệu lực, mã cũ (đóng góp)
   /** Hiệu lực của thuế suất (YYYY-MM-DD, trống = không giới hạn). */
   validFrom?: string | null;
   validTo?: string | null;
@@ -58,7 +58,7 @@ export interface PostingConfig {
   policyVersion: number | null;
   /** Mục đích xuất (0140): mã → TK đối ứng của phiếu xuất kho không bán / điều chỉnh kho. */
   purposes: Map<string, { name: string; direction: string; accountCode: string | null }>;
-  // [2026-11-13 Nguyễn Văn Thủy] TK kho theo loại kho (0128/0133): kho → TK kho chi tiết của loại; chi nhánh → kho mặc định (đóng góp)
+  // [2026-11-13 12:00 AM Nguyễn Văn Thủy] HT — TK kho theo loại kho (0128/0133): kho → TK kho chi tiết của loại; chi nhánh → kho mặc định (đóng góp)
   /** Mã kho → TK kho của loại kho (chỉ loại có TK kho là tài khoản chi tiết). Ưu tiên hơn TK kho ngầm định. */
   warehouseAccounts: Map<string, string>;
   /** Mã chi nhánh → mã kho mặc định (dòng không ghi mã kho). */
@@ -126,15 +126,14 @@ export const postingConfigRepository = {
       loadPolicyRaw(db, tenantId),
       loadProducts(db, tenantId, skus, opts.asOf),
       db.selectFrom('stock_purposes').select(['code', 'name', 'direction', 'account_code']).where('tenant_id', '=', tenantId).where('is_active', '=', true).execute(),
+      // [2026-12-07 06:00 PM Nguyễn Văn Thủy] HT — kho chỉ là nơi để hàng: loại kho KHÔNG còn quyết định TK kho (TK kho theo Quy tắc hạch toán ACC41, kế toán chọn lại trên phiếu) (đóng góp)
       sql<{ code: string; branch_code: string; is_default: boolean; account: string | null }>`
-        SELECT w.code, b.code AS branch_code, w.is_default,
-               (SELECT a.code FROM warehouse_types t JOIN accounts a ON a.tenant_id = t.tenant_id AND a.code = t.account_prefix AND a.is_posting
-                 WHERE t.tenant_id = w.tenant_id AND t.code = w.type_code AND t.account_prefix <> '' AND t.deleted_at IS NULL) AS account
+        SELECT w.code, b.code AS branch_code, w.is_default, NULL::text AS account
           FROM warehouses w JOIN branches b ON b.id = w.branch_id WHERE w.tenant_id = ${tenantId}`.execute(db),
     ]);
     const picked = opts.asOf ? await selectPolicy(db, tenantId, live, opts.asOf, opts.actor ?? 'system') : { raw: live, version: null };
     const { reasons, groups, paymentMethods: methods, taxCodes: snapTaxes, defaults, bankAccounts: banks } = picked.raw;
-    // [2026-11-19 kiennt] NT-DM-012 — loại thuế cố định (nhà nước quy định, không thuộc chính sách đơn vị): bản chụp chính sách cũ
+    // [2026-11-19 12:00 AM kiennt] NT-DM-012 — loại thuế cố định (nhà nước quy định, không thuộc chính sách đơn vị): bản chụp chính sách cũ
     // (trước 0169) chưa có thì lấy từ cấu hình đang dùng, để chứng từ ghi lùi ngày vẫn chọn được KCT · 0 · 5 · 8 · 10 · KKKN (đóng góp)
     const taxes = [...snapTaxes, ...live.taxCodes.filter((t) => t.is_legacy === false && t.direction === 'both' && !snapTaxes.some((x) => x.code === t.code))];
     const partnerCodes = [...new Set(methods.map((m) => m.partner_code).filter((c): c is string => !!c))];

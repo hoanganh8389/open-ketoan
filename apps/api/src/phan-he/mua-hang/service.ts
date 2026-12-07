@@ -15,6 +15,7 @@ import { loadWorkflow, workflowActor } from '../../core/workflow.js';
 import { documentService } from '../../kernel/public.js';
 import { analyze, isOutsideOrder, loadCtx, loadSettings, withBrands, type Analysis } from './analysis.js';
 import { payableLeft, postPurchase, refReceipts, spreadOverMany } from './posting.js';
+import { ROLE_NHAP_TRUOC, kiemNhapTruoc, traTamTinhPhieuNhap } from './nhap-truoc.js';
 import { logEvents, type LogRow } from './log.js';
 import { dependentsOf, docInputSchema, FREEZE_KINDS, freezeOf, getDoc, khongHoaDon, listDocs, listDocsFor, nextDocNo, withUserLabels, withDebtStatus, withLedgerStatus, rowValues, ADJUST_KINDS, type AdjustInfo, type DocInput, type StoredDoc } from './store.js';
 import { checkContract } from './hop-dong.js';
@@ -43,6 +44,18 @@ async function khoTrongNhanh(trx: Db, tenantId: string, goc: string[], whCode: s
     if (goc1.has(cur.code)) return w.code;
   }
   throw Errors.validation(`Phân kho ${whCode} (thuộc chi nhánh ${w.bcode}) không nằm trong chi nhánh nhận ${[...goc1].join(', ')} hay chi nhánh con của nó`);
+}
+
+/** `code` là chi nhánh con cháu (nhiều cấp) của `goc` theo cây DM16. */
+async function laNhanhCon(trx: Db, tenantId: string, goc: string, code: string): Promise<boolean> {
+  const bs = (await sql<{ id: string; code: string; unit_parent_id: string | null }>`SELECT id, code, unit_parent_id FROM branches WHERE tenant_id = ${tenantId}`.execute(trx)).rows;
+  const byId = new Map(bs.map((b) => [String(b.id), b]));
+  const seen = new Set<string>();
+  for (let cur = bs.find((b) => b.code === code); cur && !seen.has(String(cur.id)); cur = cur.unit_parent_id ? byId.get(String(cur.unit_parent_id)) : undefined) {
+    seen.add(String(cur.id));
+    if (cur.code === goc) return true;
+  }
+  return false;
 }
 
 /** Kho thuộc một chi nhánh CON CHÁU của `branchCode` (không phải chính nó) → mã chi nhánh chủ kho; còn lại undefined. */
@@ -266,17 +279,27 @@ export const purchaseService = {
       else delete doc.warehouseCode;
       // [2026-11-21 12:00 AM Nguyễn Văn Thủy] MH — chi nhánh đang làm việc ghi một lần lúc lập; phân kho từng dòng phải thuộc chi nhánh nhận của dòng (đóng góp)
       doc.workBranchCode = cur?.workBranchCode ?? doc.workBranchCode ?? currentRequest()?.workBranch ?? doc.branchCode;
+      // [2026-12-07 Nguyễn Văn Thủy] KHO — nhập trước, mua sau: chứng từ mua hoàn thiện phiếu nhập kho có sẵn — kiểm cùng chi nhánh / NCC, phiếu chưa có chứng từ mua khác (đóng góp)
+      if (doc.kind === 'receipt' && doc.stockReceiptKey) await kiemNhapTruoc(trx, auth.tenantId, { id, stockReceiptKey: doc.stockReceiptKey, branchCode: doc.branchCode, partnerCode: doc.partnerCode });
+      else delete doc.stockReceiptKey;
       const isOrder = doc.kind === 'order';
       // Đơn đặt: "Giao tại kho" có thể là kho của chi nhánh con → deliveryBranch = chi nhánh đó (phiếu nhập lập ở chi nhánh con).
+      // [2026-12-07 Nguyễn Văn Thủy] MH-NHAN — đơn đặt chỉ MỘT chi nhánh nhận (chi nhánh lập hoặc con cháu, đệ quy); mọi dòng về chi nhánh đó, không phân kho
+      // từng dòng, không báo lỗi phân kho — kho giao = kho đã chọn nếu nằm trong nhánh, không thì kho mặc định của chi nhánh nhận (đóng góp)
+      if (isOrder) {
+        const nhan = doc.receiveBranches?.[0] || doc.deliveryBranch || doc.branchCode;
+        if (nhan !== doc.branchCode && !(await laNhanhCon(trx, auth.tenantId, doc.branchCode, nhan))) throw Errors.validation(`Chi nhánh nhận ${nhan} không phải ${doc.branchCode} hay chi nhánh con của nó`);
+        doc.receiveBranches = nhan !== doc.branchCode ? [nhan] : undefined;
+        doc.deliveryBranch = nhan;
+        delete doc.deliveryWarehouses;
+        const kho = doc.deliveryWarehouse ? await khoTrongNhanh(trx, auth.tenantId, [nhan], doc.deliveryWarehouse).catch(() => undefined) : undefined; // nuot-loi: kho ngoài nhánh chi nhánh nhận → dùng kho mặc định, không báo lỗi phân kho
+        doc.deliveryWarehouse = kho || (await resolveWarehouse(trx, auth.tenantId, nhan, undefined).catch(() => undefined)) || undefined; // nuot-loi: chi nhánh chưa có kho → để trống, nhập kho chọn sau
+        for (const l of doc.lines) { delete l.branchCode; delete l.warehouseCode; }
+      }
       if (!isOrder || doc.deliveryBranch === doc.branchCode) delete doc.deliveryBranch;
-      const nhanCuaDon = [doc.deliveryBranch ?? doc.branchCode, doc.branchCode, ...(doc.receiveBranches ?? []), ...doc.lines.map((l) => l.branchCode ?? '')];
-      if (isOrder && doc.deliveryWarehouse) doc.deliveryWarehouse = await khoTrongNhanh(trx, auth.tenantId, nhanCuaDon, doc.deliveryWarehouse);
-      const nhanMacDinh = doc.deliveryBranch ?? doc.branchCode;
       for (const l of doc.lines) {
         if (!isOrder) delete l.branchCode;
-        else if (l.branchCode === nhanMacDinh) delete l.branchCode;
-        if (l.warehouseCode && isOrder) l.warehouseCode = await khoTrongNhanh(trx, auth.tenantId, [l.branchCode ?? nhanMacDinh], l.warehouseCode);
-        else if (l.warehouseCode && STOCK_KINDS.includes(doc.kind)) l.warehouseCode = await resolveWarehouse(trx, auth.tenantId, l.branchCode ?? (isOrder ? nhanMacDinh : doc.branchCode), l.warehouseCode);
+        if (l.warehouseCode && STOCK_KINDS.includes(doc.kind)) l.warehouseCode = await resolveWarehouse(trx, auth.tenantId, doc.branchCode, l.warehouseCode);
         else if (!isOrder && !STOCK_KINDS.includes(doc.kind)) delete l.warehouseCode;
         if (STOCK_KINDS.includes(doc.kind) && l.warehouseCode === doc.warehouseCode) delete l.warehouseCode;
       }
@@ -371,7 +394,7 @@ export const purchaseService = {
       // chứng từ kế toán bản cũ có mà bản mới không còn (vd bỏ hết dòng hàng nhận về) thì huỷ (đảo) (đóng góp)
       if (d.adjust) {
         const keep = new Set(links.map((l) => l.docKey));
-        for (const l of d.links.filter((x) => !keep.has(x.docKey))) await documentService.cancelIn(trx, auth, l.docKey, `Điều chỉnh ${d.docNo}: ${d.adjust.reason}`);
+        for (const l of d.links.filter((x) => !keep.has(x.docKey))) { if (l.role === ROLE_NHAP_TRUOC) await traTamTinhPhieuNhap(trx, auth, l.docKey); else await documentService.cancelIn(trx, auth, l.docKey, `Điều chỉnh ${d.docNo}: ${d.adjust.reason}`); }
       }
       const rowData = (await trx.selectFrom('purchase_documents').select('data').where('id', '=', id).executeTakeFirstOrThrow()).data as Record<string, unknown>;
       const adjustDone = d.adjust ? { ...d.adjust, snapshot: undefined, approvedBy: auth.actorName, approvedAt: new Date().toISOString(), changes: d.adjust.snapshot?.doc ? docChanges(d.adjust.snapshot.doc as StoredDoc, d) : [] } : undefined;
@@ -511,7 +534,8 @@ export const purchaseService = {
     if (dependents.length) throw Errors.conflict(d.kind === 'order'
       ? `Đơn ${d.docNo} đã có phiếu nhập theo đơn (${dependents.map((x) => x.docNo || '(nháp)').join(', ')}) — không mở lại đơn để sửa được. Huỷ các phiếu nhập đó trước; NCC giao thiếu thì đóng phần còn lại của đơn`
       : `Phiếu ${dependents.map((x) => x.docNo).join(', ')} đang dựa trên phiếu này — bỏ duyệt các phiếu đó trước`);
-    for (const l of [...d.links].reverse()) await documentService.cancelIn(trx, auth, l.docKey, `${reason} ${d.docNo}`);
+    // [2026-12-07 Nguyễn Văn Thủy] KHO — phiếu nhập kho có sẵn (nhập trước, mua sau) KHÔNG huỷ: hàng vẫn trong kho, trả về giá tạm tính (đóng góp)
+    for (const l of [...d.links].reverse()) { if (l.role === ROLE_NHAP_TRUOC) await traTamTinhPhieuNhap(trx, auth, l.docKey); else await documentService.cancelIn(trx, auth, l.docKey, `${reason} ${d.docNo}`); }
     // Về nháp: xoá dấu duyệt ngoại lệ (lịch sử vẫn ở nhật ký mua hàng MH10 và nhật ký thao tác).
     await trx.updateTable('purchase_documents').set({ status: step.to, links: '[]', approved_by: null, approved_at: null, data: sql`data - 'override'`, updated_at: new Date() }).where('tenant_id', '=', auth.tenantId).where('id', '=', id).execute();
     await logEvents(auth.tenantId, [{ event: 'doc_unapproved', docNo: d.docNo, user: auth.actorName, data: { reason, cancelled: d.links.map((l) => l.docNo) } }]);

@@ -1,11 +1,11 @@
 /**
- * Tài sản cố định, công cụ dụng cụ, chi phí trả trước:
- *   AssetsPage           danh sách thẻ + thêm / sửa / ghi giảm / nhập từ Excel (ACC28, ACC30 TSCĐ; ACC22 CCDC; ACC23 chi phí trả trước)
+ * Tài sản cố định, công cụ dụng cụ, chi phí chờ phân bổ:
+ *   AssetsPage           danh sách thẻ + thêm / sửa / ghi giảm / nhập từ Excel (ACC28, ACC30 TSCĐ; ACC22 CCDC; ACC23 chi phí chờ phân bổ)
  *   AssetCategoriesPage  loại tài sản (ACC37)
  *   AssetEventsPage      đánh giá lại (ACC32), điều chuyển (ACC33), kiểm kê (ACC35)
  *   DepreciationPage     tính khấu hao, phân bổ trong tháng, sửa tay số trích (ACC31)
  *   AssetRegisterPage    sổ tài sản / bảng tính khấu hao, phân bổ (ACC29, ACC27, ACC42, ACC85)
- * In (assetPrint.tsx): thẻ TSCĐ S23-DN / thẻ CCDC / thẻ chi phí trả trước, biên bản thanh lý 02-TSCĐ — tích nhiều thẻ ở
+ * In (assetPrint.tsx): thẻ TSCĐ S23-DN / thẻ CCDC / thẻ chi phí chờ phân bổ, biên bản thanh lý 02-TSCĐ — tích nhiều thẻ ở
  * danh sách, hoặc nút In trong hộp thẻ.
  */
 import { shrinkImage } from '../../../features/system/TenantPage';
@@ -32,9 +32,10 @@ import { downloadTemplate, readAssetFile, type ParsedRow } from './assetImport';
 import { PrintButton } from '@/components/print';
 import { assetTemplates, loadAssetCards } from './assetPrint';
 import { registerTemplates, type RegisterSheet } from './mauIn/soTaiSan';
+import { NgayInput } from '@/components/NgayInput';
 
 export type AssetKind = 'fixed_asset' | 'tool' | 'prepaid';
-const KIND_LABEL: Record<AssetKind, string> = { fixed_asset: 'Tài sản cố định', tool: 'Công cụ dụng cụ', prepaid: 'Chi phí trả trước' };
+const KIND_LABEL: Record<AssetKind, string> = { fixed_asset: 'Tài sản cố định', tool: 'Công cụ dụng cụ', prepaid: 'Chi phí chờ phân bổ' };
 const STATUS_LABEL: Record<string, string> = { in_use: 'Đang dùng', stopped: 'Tạm ngừng trích', disposed: 'Đã ghi giảm' };
 const AUDIT_RESULT: Record<string, string> = { ok: 'Còn, đang dùng tốt', damaged: 'Hỏng, cần sửa chữa', unused: 'Không dùng đến', missing: 'Thiếu, không tìm thấy' };
 const thisMonth = () => new Date().toISOString().slice(0, 7);
@@ -68,14 +69,14 @@ const useAssets = (kind?: AssetKind) => useQuery({ queryKey: ['assets', kind ?? 
 const META: Record<AssetKind, { title: string; code: string; subtitle: string; credit: string }> = {
   fixed_asset: { title: 'Tài sản cố định', code: 'ACC28', subtitle: 'Thẻ tài sản cố định: nguyên giá, thời gian khấu hao, khấu hao luỹ kế, phân bổ chi phí, ghi giảm', credit: 'TK hao mòn' },
   tool: { title: 'Công cụ dụng cụ', code: 'ACC22', subtitle: 'Công cụ dụng cụ đã xuất dùng, phân bổ dần vào chi phí theo số tháng', credit: 'TK chờ phân bổ' },
-  prepaid: { title: 'Chi phí trả trước', code: 'ACC23', subtitle: 'Khoản đã trả trước (thuê nhà, bảo hiểm, phần mềm…) phân bổ dần theo số tháng', credit: 'TK chờ phân bổ' },
+  prepaid: { title: 'Chi phí chờ phân bổ', code: 'ACC23', subtitle: 'Khoản đã trả trước (thuê nhà, bảo hiểm, phần mềm…) phân bổ dần theo số tháng', credit: 'TK chờ phân bổ' },
 };
 
 /* ------------------------------------------------------------------ Danh sách thẻ */
 export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrease?: boolean }) {
-  // [2026-11-26 01:55 PM Nguyễn Văn Thủy] TSCD — FA-002/003/004 (yeucauketoanlantruoc): ghi giảm / thanh lý có màn riêng cho CCDC và chi phí trả trước; điều chuyển, kiểm kê CCDC mở ACC33 / ACC35 (đã chọn được mọi loại thẻ) (đóng góp)
+  // [2026-11-26 01:55 PM Nguyễn Văn Thủy] TSCD — FA-002/003/004 (yeucauketoanlantruoc): ghi giảm / thanh lý có màn riêng cho CCDC và chi phí chờ phân bổ; điều chuyển, kiểm kê CCDC mở ACC33 / ACC35 (đã chọn được mọi loại thẻ) (đóng góp)
   const meta = decrease
-    ? { ...META[kind], title: kind === 'fixed_asset' ? 'Ghi giảm tài sản cố định' : kind === 'tool' ? 'Ghi giảm công cụ dụng cụ' : 'Ghi giảm chi phí trả trước', code: 'ACC30',
+    ? { ...META[kind], title: kind === 'fixed_asset' ? 'Ghi giảm tài sản cố định' : kind === 'tool' ? 'Ghi giảm công cụ dụng cụ' : 'Ghi giảm chi phí chờ phân bổ', code: 'ACC30',
       subtitle: kind === 'fixed_asset' ? 'Thanh lý, nhượng bán, mất mát: chọn tài sản, ghi ngày ghi giảm; khấu hao trích tới hết ngày trước ngày đó' : 'Hỏng, mất, thanh lý, kết thúc sớm: chọn thẻ, ghi ngày ghi giảm; phân bổ tới hết ngày trước ngày đó, phần còn lại ghi một lần' }
     : META[kind];
   const { can } = useAuth();
@@ -126,7 +127,7 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
           {/* [2026-12-07 Nguyễn Văn Thủy] VD bước 7 — một dòng gợi ý, chi tiết hạch toán vào dấu ? (đóng góp) */}
           <GoiY style={{ margin: 0 }}>
             {decrease
-              ? <>Mở thẻ → <b>Ghi giảm / thanh lý</b>. Thu tiền thanh lý lập phiếu thu.<Hoi text="TSCĐ: Nợ 2141, Nợ 811 / Có 211x. CCDC, trả trước: Nợ TK chi phí phần còn lại / Có 242x. Thu thanh lý: Nợ 111, 112 / Có 711, 3331." /></>
+              ? <>Mở thẻ → <b>Ghi giảm / thanh lý</b>. Thu tiền thanh lý lập phiếu thu.<Hoi text="TSCĐ: Nợ 2141, Nợ 811 / Có 211x. CCDC, chờ phân bổ: Nợ TK chi phí phần còn lại / Có 242x. Thu thanh lý: Nợ 111, 112 / Có 711, 3331." /></>
               : kind === 'fixed_asset'
               ? <>Bấm <b>Ghi tăng</b>, chọn chứng từ mua; thẻ dùng để trích khấu hao hằng tháng.<Hoi text="Ghi tăng: Nợ 211x, 1331 / Có 331, 112… Đánh giá lại, điều chuyển, kiểm kê: mở thẻ, phần Lịch sử." /></>
               : <>Bấm <b>Ghi tăng</b>, chọn chứng từ mua / xuất kho; thẻ dùng để phân bổ dần vào chi phí.<Hoi text="Nợ 242x / Có 153, 111, 331… Phân bổ tới 12 tháng dùng 2421x, trên 12 tháng dùng 2422x." /></>}
@@ -327,15 +328,15 @@ export function AssetForm({ value, kind, printScreen, onClose, ghiTang, onSaved 
           <input className="input num" style={{ width: 80 }} inputMode="numeric" value={v.quantity ?? 1} onChange={(e) => set({ quantity: num(e.target.value) ?? 1 })} />
         </div>
       </Field>
-      <Field label="Ngày ghi tăng"><input type="date" className="input" value={v.acquiredDate ?? ''} onChange={(e) => set({ acquiredDate: e.target.value || null })} /></Field>
-      <Field label="Ngày bắt đầu trích (*)" hint="Tháng đầu trích theo số ngày còn lại"><input type="date" className="input" value={v.startDate ?? ''} onChange={(e) => set({ startDate: e.target.value })} /></Field>
+      <Field label="Ngày ghi tăng"><NgayInput className="input" value={v.acquiredDate ?? ''} onChange={(e) => set({ acquiredDate: e.target.value || null })} /></Field>
+      <Field label="Ngày bắt đầu trích (*)" hint="Tháng đầu trích theo số ngày còn lại"><NgayInput className="input" value={v.startDate ?? ''} onChange={(e) => set({ startDate: e.target.value })} /></Field>
       <Field label="Nguyên giá (*)"><input className="input num" inputMode="numeric" value={v.originalCost ? money(v.originalCost) : ''} onChange={(e) => set({ originalCost: num(e.target.value) })} /></Field>
       <Field label="Giá trị tính khấu hao" hint="Trống = nguyên giá"><input className="input num" inputMode="numeric" value={v.depreciableAmount ? money(v.depreciableAmount) : ''} onChange={(e) => set({ depreciableAmount: num(e.target.value) ?? null })} /></Field>
       <Field label={kind === 'fixed_asset' ? 'Số tháng khấu hao (*)' : 'Số tháng phân bổ (*)'} hint={kind === 'fixed_asset' ? 'Theo khung Phụ lục I Thông tư 45/2013/TT-BTC' : undefined}>
         <input className="input num" inputMode="numeric" value={v.usefulLifeMonths ?? ''} onChange={(e) => set({ usefulLifeMonths: num(e.target.value) })} />
       </Field>
       <Field label={kind === 'fixed_asset' ? 'KH luỹ kế' : 'Luỹ kế đã phân bổ'} hint="Đã trích trước khi dùng phần mềm (tài sản chuyển từ sổ cũ)"><input className="input num" inputMode="numeric" value={v.openingAccumulated ? money(v.openingAccumulated) : ''} onChange={(e) => set({ openingAccumulated: num(e.target.value) ?? 0 })} /></Field>
-      <Field label="Luỹ kế tính tới ngày" hint="KH luỹ kế đã gồm cả tháng của ngày này — phần mềm trích từ tháng sau (vd ngày 31/10 → trích từ tháng 11)"><input type="date" className="input" value={v.openingAsOf ?? ''} onChange={(e) => set({ openingAsOf: e.target.value || null })} /></Field>
+      <Field label="Luỹ kế tính tới ngày" hint="KH luỹ kế đã gồm cả tháng của ngày này — phần mềm trích từ tháng sau (vd ngày 31/10 → trích từ tháng 11)"><NgayInput className="input" value={v.openingAsOf ?? ''} onChange={(e) => set({ openingAsOf: e.target.value || null })} /></Field>
       <Field label="Giá trị còn lại" hint="= Giá trị tính khấu hao − KH luỹ kế (tự tính)"><input className="input num" disabled title="Ô tự tính = Giá trị tính khấu hao − KH luỹ kế; sửa nguyên giá / giá trị tính KH / KH luỹ kế để đổi" value={giaTriConLai ? money(giaTriConLai) : ''} /></Field>
       <Field label="Số tháng còn lại" hint={`= Số tháng khấu hao − số tháng đã trích (Ngày bắt đầu trích → Luỹ kế tính tới ngày, ÷ 30)${thangDaTrich ? ` = ${v.usefulLifeMonths} − ${thangDaTrich}` : ''}; trống = tự tính, sửa tay được`}><input className="input num" inputMode="numeric" value={v.openingRemainingMonths ?? ''} placeholder={thangConLaiTu ? String(thangConLaiTu) : ''} onChange={(e) => set({ openingRemainingMonths: e.target.value === '' ? null : num(e.target.value) ?? null })} /></Field>
       {/* [2026-11-26 10:15 AM Nguyễn Văn Thủy] TSCD — đổi tên theo yêu cầu kế toán: Mức trích mỗi tháng → Khấu hao mỗi tháng, Luỹ kế đã trích → KH luỹ kế (đóng góp) */}
@@ -356,7 +357,7 @@ export function AssetForm({ value, kind, printScreen, onClose, ghiTang, onSaved 
           {Object.entries(STATUS_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </select>
       </Field>
-      {v.status === 'disposed' && <Field label="Ngày ghi giảm (*)" hint="Trích tới hết ngày trước ngày này"><input type="date" className="input" value={v.disposedDate ?? ''} onChange={(e) => set({ disposedDate: e.target.value || null })} /></Field>}
+      {v.status === 'disposed' && <Field label="Ngày ghi giảm (*)" hint="Trích tới hết ngày trước ngày này"><NgayInput className="input" value={v.disposedDate ?? ''} onChange={(e) => set({ disposedDate: e.target.value || null })} /></Field>}
       <Field label="Ghi chú" full><input className="input" value={v.note ?? ''} onChange={(e) => set({ note: e.target.value })} /></Field>
 
       <div className="full">
@@ -546,7 +547,7 @@ function EventDialog({ kind, assetCode, onClose }: { kind: AssetEvent['kind']; a
       <Field label="Tài sản" full>
         <ListPicker items={(assets.data ?? []).map((a) => ({ code: a.code, name: `${a.name} (${a.branchCode})` }))} value={f.assetCode} disabled={Boolean(assetCode)} onChange={(c) => set({ assetCode: c })} placeholder="Bấm để chọn tài sản" />
       </Field>
-      <Field label="Ngày"><input type="date" className="input" value={f.date} onChange={(e) => set({ date: e.target.value })} /></Field>
+      <Field label="Ngày"><NgayInput className="input" value={f.date} onChange={(e) => set({ date: e.target.value })} /></Field>
       <Field label="Số phiếu / biên bản"><input className="input mono" value={f.docNo} onChange={(e) => set({ docNo: e.target.value })} /></Field>
       {kind === 'revaluation' && <>
         <Field label="Chênh lệch nguyên giá" hint="Tăng ghi số dương, giảm ghi số âm"><input className="input num" value={f.costDelta} onChange={(e) => set({ costDelta: e.target.value })} /></Field>
@@ -624,7 +625,7 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
       </>}>
       <div className="full">
         <p className="muted" style={{ marginTop: 0 }}>
-          Chọn tệp .xlsx hoặc .csv theo tệp mẫu (một dòng một tài sản, gồm cả công cụ dụng cụ và chi phí trả trước). Tài sản chuyển sổ ghi luỹ kế đã khấu hao, tính tới ngày và số tháng còn lại:
+          Chọn tệp .xlsx hoặc .csv theo tệp mẫu (một dòng một tài sản, gồm cả công cụ dụng cụ và chi phí chờ phân bổ). Tài sản chuyển sổ ghi luỹ kế đã khấu hao, tính tới ngày và số tháng còn lại:
           phần mềm trích từ tháng sau ngày đó. Bấm <b>Kiểm tra</b> trước (chưa ghi gì), không có lỗi thì bấm <b>Nhập</b>. Có dòng sai thì không ghi dòng nào. Mã đã có mà chưa trích tháng nào thì được cập nhật.
         </p>
         <input type="file" accept=".xlsx,.xls,.csv" onChange={(e) => void pick(e.target.files?.[0])} />
@@ -853,7 +854,7 @@ function TransferPostingDialog({ event, onClose }: { event: AssetEvent; onClose:
         <button className="btn" onClick={onClose}>Đóng</button>
         <button className="btn btn-primary" disabled={!canPost || save.isPending} onClick={() => save.mutate()}>Lập 2 phiếu kế toán</button>
       </>}>
-      <div className="field"><label>Ngày hạch toán</label><input type="date" className="input" value={docDate} onChange={(e) => setDocDate(e.target.value || event.date)} /></div>
+      <div className="field"><label>Ngày hạch toán</label><NgayInput className="input" value={docDate} onChange={(e) => setDocDate(e.target.value || event.date)} /></div>
       <ErrorBox error={q.error ? errorText(q.error) : save.error ? errorText(save.error) : null} />
       {q.isLoading || !s ? <Loading /> : (
         <div className="full">
@@ -900,8 +901,8 @@ export function DepreciationPage() {
   const preview = useQuery({ queryKey: ['asset-register', 'month', period], queryFn: () => api.get<RegisterData>('/api/v1/assets/register', { from: `${period}-01`, to: lastDay(period) }) });
   return (
     <>
-      <PageHeader title="Tính khấu hao, phân bổ" code="ACC31" subtitle="Khấu hao tài sản cố định, phân bổ công cụ dụng cụ và chi phí trả trước trong tháng; ghi sổ một chứng từ cho mỗi chi nhánh" helpKey="tai-san"
-        actions={<button className="btn btn-primary" disabled={run.isPending || !can('periods:lock') || !tt.tinh} title={!can('periods:lock') || !tt.tinh ? 'Tài khoản chưa được quyền tính khấu hao, phân bổ (cần quyền khoá sổ + thao tác Tính ở ACC31) — nhờ quản trị cấp quyền' : 'Tính khấu hao TSCĐ, phân bổ CCDC và chi phí trả trước của tháng, ghi sổ một chứng từ cho mỗi chi nhánh'} onClick={() => run.mutate()}>{run.isPending ? 'Đang tính…' : `Tính và ghi sổ tháng ${mm}`}</button>} />
+      <PageHeader title="Tính khấu hao, phân bổ" code="ACC31" subtitle="Khấu hao tài sản cố định, phân bổ công cụ dụng cụ và chi phí chờ phân bổ trong tháng; ghi sổ một chứng từ cho mỗi chi nhánh" helpKey="tai-san"
+        actions={<button className="btn btn-primary" disabled={run.isPending || !can('periods:lock') || !tt.tinh} title={!can('periods:lock') || !tt.tinh ? 'Tài khoản chưa được quyền tính khấu hao, phân bổ (cần quyền khoá sổ + thao tác Tính ở ACC31) — nhờ quản trị cấp quyền' : 'Tính khấu hao TSCĐ, phân bổ CCDC và chi phí chờ phân bổ của tháng, ghi sổ một chứng từ cho mỗi chi nhánh'} onClick={() => run.mutate()}>{run.isPending ? 'Đang tính…' : `Tính và ghi sổ tháng ${mm}`}</button>} />
       <div className="card">
         <div className="filters">
           <div className="field"><label>Tháng</label><input type="month" className="input w-md" value={period} onChange={(e) => e.target.value && setPeriod(e.target.value)} /></div>

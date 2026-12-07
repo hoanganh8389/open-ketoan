@@ -142,6 +142,8 @@ export interface PDoc {
   purchaseCost?: boolean;
   /** Hình thức mua của chứng từ không qua kho (kind cost): 'goods' = mua hàng không qua kho (CCDC dùng ngay, TSCĐ…), 'service' / trống = mua dịch vụ, chi phí. */
   buyMode?: 'goods' | 'service';
+  /** [2026-12-07 Nguyễn Văn Thủy] KHO — nhập trước, mua sau: phiếu nhập kho có sẵn (docKey kho:nk:<khoá>) chứng từ mua này hoàn thiện — hàng đã vào kho ở phiếu đó, chứng từ mua không ghi kho lần hai (đóng góp) */
+  stockReceiptKey?: string;
   /** Trả tiền / ứng trước / chênh lệch đổi hàng: tài khoản tiền cụ thể (vd ngân hàng khác 11210002); trống = tài khoản mặc định theo cài đặt. */
   moneyAccount?: string;
   /** Trả tiền: chiết khấu thanh toán được hưởng (Nợ 3312 / Có 515), đã kiểm đúng hạn. */
@@ -989,6 +991,10 @@ export function checkDoc(doc: PDoc, calc: DocCalc, c: CheckCtx): Check[] {
   for (const cs of c.credit ?? []) {
     if (cs.exceeded > 0) out.push({ level: 'error', code: 'credit_exceeded', blocking: !doc.override, text: `${cs.scope}: vượt hạn mức ${cs.exceeded.toLocaleString('vi-VN')} (nợ sau phiếu ${cs.after.toLocaleString('vi-VN')} / hạn mức ${cs.limit.toLocaleString('vi-VN')})${doc.override ? ` — đã duyệt ngoại lệ bởi ${doc.override.by}` : ' — cần duyệt ngoại lệ'}` });
     else if (cs.warn) out.push({ level: 'warn', code: 'credit_near', text: `${cs.scope}: đã dùng ${Math.round((cs.after / cs.limit) * 100)}% hạn mức, còn ${cs.remaining.toLocaleString('vi-VN')}` });
+  }
+  // [2026-12-07 11:30 PM Nguyễn Văn Thủy] VD — một phiếu nhập MỘT hoá đơn gốc (hoá đơn là chứng từ con của phiếu); hoá đơn thứ hai chỉ được khi là hoá đơn điều chỉnh / thay thế (đóng góp)
+  if (doc.kind === 'receipt' && (doc.invoices?.length ?? 0) > 1 && doc.invoices!.slice(1).some((h) => !h.adjusts)) {
+    out.push({ level: 'error', code: 'invoice_one', blocking: true, text: 'Một phiếu nhập chỉ một hoá đơn — NCC tách hoá đơn thì tách phiếu nhập; hoá đơn thứ hai chỉ được khi là hoá đơn điều chỉnh (chọn "Điều chỉnh cho HĐ")' });
   }
   // Hoá đơn: trùng số cùng NCC, lệch tổng.
   if (doc.invoice?.no) {

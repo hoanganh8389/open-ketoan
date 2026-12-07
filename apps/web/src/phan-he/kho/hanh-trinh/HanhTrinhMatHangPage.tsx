@@ -18,6 +18,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Loading, Money } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
 import { dateTime } from '@/lib/format';
+import { NgayInput } from '@/components/NgayInput';
 
 interface SearchRow { sku: string; name: string; unit: string; barcode: string; isActive: boolean; isDraft: boolean }
 const LANES: { key: 'in' | 'out' | 'return' | 'move'; title: string }[] = [
@@ -149,8 +150,8 @@ export function HanhTrinhMatHangPage() {
             {d.item.isDraft && <span className="badge badge-warn">Nháp</span>}
             {!d.item.isActive && <span className="badge">Ngừng</span>}
             <span className="spacer" />
-            <label className="muted">Từ <input className="input" type="date" value={from} onChange={(e) => setSp({ sku, ...(e.target.value ? { from: e.target.value } : {}), ...(to ? { to } : {}) })} /></label>
-            <label className="muted">Đến <input className="input" type="date" value={to} onChange={(e) => setSp({ sku, ...(from ? { from } : {}), ...(e.target.value ? { to: e.target.value } : {}) })} /></label>
+            <label className="muted">Từ <NgayInput className="input" value={from} onChange={(e) => setSp({ sku, ...(e.target.value ? { from: e.target.value } : {}), ...(to ? { to } : {}) })} /></label>
+            <label className="muted">Đến <NgayInput className="input" value={to} onChange={(e) => setSp({ sku, ...(from ? { from } : {}), ...(e.target.value ? { to: e.target.value } : {}) })} /></label>
             <button className="btn btn-sm" onClick={() => go('')}>Đổi mặt hàng</button>
             <Link className="btn btn-sm" to={`/bao-cao/so-chi-tiet-hang-hoa?sku=${encodeURIComponent(d.item.sku)}`}>Sổ chi tiết hàng hoá</Link>
           </div>

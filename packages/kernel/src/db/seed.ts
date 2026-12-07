@@ -89,7 +89,7 @@ const ASSET_CATEGORIES = [
   { code: 'TS-PM', name: 'Phần mềm', kind: 'fixed_asset', asset_account: '2135', depreciation_account: '2143', expense_account: '6424', useful_life_months: 36 },
   { code: 'CCDC', name: 'Công cụ dụng cụ phân bổ tới 12 tháng', kind: 'tool', asset_account: null, depreciation_account: '24218', expense_account: '64231', useful_life_months: 12 },
   { code: 'CCDC-DH', name: 'Công cụ dụng cụ phân bổ trên 12 tháng', kind: 'tool', asset_account: null, depreciation_account: '24228', expense_account: '64231', useful_life_months: 24 },
-  { code: 'TRUOC', name: 'Chi phí trả trước (thuê nhà, bảo hiểm…)', kind: 'prepaid', asset_account: null, depreciation_account: '24218', expense_account: '64278', useful_life_months: 12 },
+  { code: 'TRUOC', name: 'Chi phí chờ phân bổ (thuê nhà, bảo hiểm…)', kind: 'prepaid', asset_account: null, depreciation_account: '24218', expense_account: '64278', useful_life_months: 12 },
 ];
 
 /**

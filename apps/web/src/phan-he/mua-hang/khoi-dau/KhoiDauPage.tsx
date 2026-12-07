@@ -17,6 +17,7 @@ import { today } from '../du-lieu';
 import { KhoiSo } from '../ton-max/chung';
 import { num, qtyFmt } from '../ton-max/api';
 import '../ton-max/ton-max.css';
+import { NgayInput } from '@/components/NgayInput';
 
 const S = '/api/v1/stock/init';
 /** Số dòng tối đa mỗi lần gửi (tệp hàng trăm nghìn dòng vượt giới hạn một lần gửi của máy chủ). */
@@ -290,7 +291,7 @@ function CanTon() {
       <TaiTep spec={STOCK_SPEC} keyField="sku" onRead={(r, i) => { setRows(r); setInfo(i); setPv(null); setMsg(null); setWh(''); }}
         hint={<>Tệp <b>tồn kho theo mặt hàng</b> (cột Kho = mã kho, Số lượng = tồn đúng). Phần mềm so với <b>tồn trên sổ ERP của đúng kho</b>, chênh bao nhiêu thì ghi phiếu điều chỉnh bấy nhiêu (mỗi kho một phiếu, dòng + tăng / − giảm).</>} />
       <div className="tm-bar">
-        <label className="tm-parent"><span>Ngày phiếu</span><input type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} /></label>
+        <label className="tm-parent"><span>Ngày phiếu</span><NgayInput className="input" value={date} onChange={(e) => setDate(e.target.value)} /></label>
         <label className="checkbox chk-explain"><input type="checkbox" checked={zero} onChange={(e) => { setZero(e.target.checked); setPv(null); }} /> <span><b>Mã không có trong tệp → cân về 0</b><small>Mã có tồn trên sổ ở kho đó mà tệp không có</small></span></label>
         <input className="input" style={{ width: 260 }} placeholder="Ghi chú phiếu (tuỳ chọn)" value={note} onChange={(e) => setNote(e.target.value)} />
         <span className="grow" />

@@ -8,7 +8,7 @@
  */
 // [2026-11-26 03:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-044: form lập phiếu xuất điều chỉnh BH06 (đóng góp)
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BranchPicker, ErrorBox, Field, ItemPicker, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@bizcity/ui-kit';
+import { BranchPicker, ErrorBox, Field, ItemPicker, Modal, errorText, useApi, useCan, useQuery, useQueryClient, NgayInput } from '@bizcity/ui-kit';
 import { M, P_HUY, P_LAP, STATUS, excluded, fieldErrors, money, type DanhMuc, type HangInfo, type Phieu, type Reason } from '../lib';
 import { inPhieu02VT } from './In02VT';
 
@@ -208,7 +208,7 @@ export function PhieuXuatForm({ phieu, copyFrom, branchCode, reasons, onClose, o
               {(d?.warehouses ?? []).map((w) => <option key={w.code} value={w.code}>{w.code} — {w.name}{w.isPromo ? ' (kho quà)' : ''}</option>)}
             </select></Field>{msg('warehouseCode')}</div>
           <div data-field="docDate"><Field label="Ngày phiếu" hint={d && !d.canBackdate ? 'Thu ngân chỉ lập ngày hôm nay' : undefined}>
-            <input type="date" className="input" name="docDate" value={head.docDate} max={d?.today} disabled={readOnly || (!!d && !d.canBackdate)} onChange={(e) => set('docDate', e.target.value)} style={bad('docDate')} />
+            <NgayInput className="input" name="docDate" value={head.docDate} max={d?.today} disabled={readOnly || (!!d && !d.canBackdate)} onChange={(e) => set('docDate', e.target.value)} style={bad('docDate')} />
           </Field>{msg('docDate')}</div>
           <div data-field="reasonCode"><Field label="Lý do xuất">
             <select className="input" name="reasonCode" value={head.reasonCode} disabled={readOnly} onChange={(e) => set('reasonCode', e.target.value)} style={bad('reasonCode')}>
@@ -270,7 +270,7 @@ export function PhieuXuatForm({ phieu, copyFrom, branchCode, reasons, onClose, o
                           </select>
                         : <input className="input" name="lotNo" value={r.lotNo} disabled={readOnly} placeholder="Trống = tự chọn" onChange={(e) => setRow(r.key, { lotNo: e.target.value })} style={{ width: 100 }} />}
                     </td>
-                    <td><input type="date" className="input" name="expDate" value={r.expDate} disabled={readOnly} onChange={(e) => setRow(r.key, { expDate: e.target.value })} /></td>
+                    <td><NgayInput className="input" name="expDate" value={r.expDate} disabled={readOnly} onChange={(e) => setRow(r.key, { expDate: e.target.value })} /></td>
                     {head.priced && <>
                       <td data-field={`lines[${i}].unitPrice`}>
                         <input className="input" name="unitPrice" inputMode="numeric" value={r.unitPrice || (price != null && !readOnly ? String(price) : r.unitPrice)} disabled={readOnly}

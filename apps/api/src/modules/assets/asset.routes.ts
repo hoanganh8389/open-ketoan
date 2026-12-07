@@ -1,6 +1,6 @@
 // @bizcity-layer D modules/tai-san
 /**
- * Tài sản cố định, công cụ dụng cụ, chi phí trả trước.
+ * Tài sản cố định, công cụ dụng cụ, chi phí chờ phân bổ.
  *   GET    /api/v1/asset-categories            loại tài sản
  *   POST   /api/v1/asset-categories            thêm loại tài sản
  *   PATCH  /api/v1/asset-categories/:code      sửa loại tài sản

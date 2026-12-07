@@ -12,6 +12,12 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+### Ô nhập ngày / giờ dd/mm/yyyy, 24 giờ trên toàn app (O-NGAY, tiếp NT-BH-098) <!-- [2026-12-07 10:30 PM Võ Hoàng] O-NGAY — mục CHANGELOG (đóng góp) -->
+
+- **Thêm:** `NgayInput` · `GioInput` · `NgayGioInput` (`apps/web/src/components/NgayInput.tsx`, hàm thuần `lib/ngayNhap.ts`), có ở `@bizcity/ui-kit` cho module (BIZCITY-EXTENSION 1.6.0-draft §3d). Hiện / gõ dd/mm/yyyy, HH:mm 24 giờ không theo ngôn ngữ trình duyệt; tự chèn dấu; lịch tiếng Việt T2 … CN, tuần bắt đầu thứ Hai; ngày sai / ngoài min–max viền đỏ, không gửi.
+- **Đổi:** mọi ô gốc `type="date|time|datetime-local"` ở `apps/web/src`, `modules/*/web` thay bằng ô mới (giá trị gửi API giữ nguyên `yyyy-mm-dd`, `HH:mm`). Test rào `o-ngay-goc.test.ts` chặn ô gốc mới.
+- **Thay đổi định khoản:** — · **Nâng cấp cần làm:** dựng lại ảnh web · **Bảo mật:** —
+
 ## [0.3.0-rc.1] - 2026-12-07
 <!-- [2026-12-07 06:31 PM Johnny Chu - Chu Hoàng Anh] CAT-RC1 — chuyển [Chưa phát hành] thành 0.3.0-rc.1, cắt từ dev 0114072; phần tóm gom từ 74 PR v0.2.0..0114072; hồ sơ cổng docs/ops/PHAT-HANH-0.3.0.md -->
 Bản thử đầu tiên của 0.3.0. Ứng dụng chạy trên lõi open-silk **0.8.0-beta.7** (`@bizcity/platform`, `@bizcity/module-sdk`, `@bizcity/server` từ GitHub Release), cùng `zod` 4 (#915, #931, #959, #964, #967). Lần tách lõi đợt A / B / C đã xong: sổ đi qua cổng `ctx.port(LEDGER)` của gói `@ketoan/ledger-port` (#922, #937, #941, #967); preset vai và móc migration kế toán nằm ở `@ketoan/legacy` (#942, #960). Bản này có thêm **đường khởi động thứ hai qua Universal App Runner**: `npm run start:uar -w @ketoan/api` (`main-uar.ts`, #946, #974). **Đường cũ (`npm start`, `main.ts`) vẫn là mặc định.** Các phân hệ, add-in và màn nghiệm thu mới ghi ở từng mục tính năng bên dưới.
