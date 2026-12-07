@@ -127,7 +127,7 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
   const [errMsg, setErrMsg] = useState('');
   const [taxDetail, setTaxDetail] = useState(false);
   const set = (p: Partial<FullProduct>) => setV((x) => ({ ...x, ...p }));
-  // [2026-12-08 Nguyễn Văn Thủy] DM — DANH MỤC HÀNG HOÁ, DỊCH VỤ (0222), bỏ Loại hàng: thêm mới hỏi "Khai báo gì" — Hàng hoá (nhóm 3 cấp,
+  // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — DANH MỤC HÀNG HOÁ, DỊCH VỤ (0222), bỏ Loại hàng: thêm mới hỏi "Khai báo gì" — Hàng hoá (nhóm 3 cấp,
   //   mã số theo nhóm, có giá bán) hoặc một nhóm MÃ LINH ĐỘNG cấp 1 (Dịch vụ, CCDC, Chi phí trả trước, TSCĐ, TSCĐ vô hình, nhóm tự tạo…):
   //   chọn là điền sẵn nhóm, mã = ghép tiền tố + số thứ tự kế tiếp, không bắt khai giá bán (đóng góp)
   const byNhom = useMemo(() => new Map(classes.group.map((c) => [c.code, c])), [classes.group]);
@@ -736,7 +736,7 @@ const thuTuVaiTro = (r?: string | null) => { const i = VAI_TRO.indexOf(r ?? '');
 const laMaLinhDong = (sku: string) => /^[A-Z]{2,30}[0-9]{6}$/.test(sku);
 function parentFromSku(sku: string): string | null {
   const t = sku.trim().toUpperCase();
-  // [2026-12-08 Nguyễn Văn Thủy] DM — mã linh động: tiền tố + 6 số + "-" + 1–2 ký tự → mã cha = phần trước "-" (0222) (đóng góp)
+  // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — mã linh động: tiền tố + 6 số + "-" + 1–2 ký tự → mã cha = phần trước "-" (0222) (đóng góp)
   const ld = /^([A-Z]{2,30}[0-9]{6})-[A-Z0-9]{1,2}$/.exec(t);
   if (ld) return ld[1]!;
   const m = /^([A-Z]{0,3})([0-9]{9})([A-Z]{0,3})$/.exec(t);

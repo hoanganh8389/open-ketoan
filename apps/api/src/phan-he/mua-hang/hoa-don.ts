@@ -318,7 +318,7 @@ export async function getInvoice(trx: Db, tenantId: string, id: string, docs: St
   // [2026-12-05 09:20 AM Nguyễn Văn Thủy] MH22 — KHAI MỘT CHỖ: mục đích gợi ý theo LOẠI HÀNG của mặt hàng đã ghép (DM20 → mục đích mua vào);
   //   mọi dòng đã ghép (không quà, không mã tạm) cùng một mục đích thì trả mục đích đó, lẫn nhiều mục đích thì null (đóng góp)
   const skuGhep = [...new Set(inv.lines.filter((l) => !l.isGift && l.sku && !l.sku.startsWith('~')).map((l) => l.sku!))];
-  // [2026-12-08 Nguyễn Văn Thủy] DM — mục đích gợi ý theo NHÓM HÀNG (danh mục hàng hoá, dịch vụ), bỏ dùng loại hàng (đóng góp)
+  // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — mục đích gợi ý theo NHÓM HÀNG (danh mục hàng hoá, dịch vụ), bỏ dùng loại hàng (đóng góp)
   const mdNhom = await mucDichTheoNhom(trx, tenantId, skuGhep);
   const mdRows = [...mdNhom.values()];
   const mdSet = new Set(mdRows.map((r) => r.md ?? ''));

@@ -51,7 +51,7 @@ const SEED_PURPOSES: SeedPurpose[] = [
   { code: 'MUA-CCDC-KHO', name: 'Công cụ dụng cụ nhập kho', direction: 'purchase', account: null, toStock: true, requireItem: true, stockGroup: '1531' },
   { code: 'MUA-CCDC', name: 'Mua CCDC sử dụng ngay', direction: 'purchase', account: ['24218', '2421', '242'], followUp: 'tool' },
   { code: 'MUA-TSCD', name: 'Tài sản cố định', direction: 'purchase', account: ['2112', '2114', '2118', '211'], followUp: 'fixed_asset' },
-  // [2026-12-08 Nguyễn Văn Thủy] DM — TSCĐ vô hình (213: phần mềm, quyền sử dụng đất…) — nhóm cố định "TSCĐ vô hình" trỏ tới (0222) (đóng góp)
+  // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — TSCĐ vô hình (213: phần mềm, quyền sử dụng đất…) — nhóm cố định "TSCĐ vô hình" trỏ tới (0222) (đóng góp)
   { code: 'MUA-TSCD-VH', name: 'Tài sản cố định vô hình', direction: 'purchase', account: ['2135', '2138', '213'], followUp: 'fixed_asset' },
   { code: 'MUA-CPTT', name: 'Chi phí chờ phân bổ', direction: 'purchase', account: ['24218', '242111', '2421', '242'], followUp: 'prepaid', requireCost: true },
   { code: 'MUA-DV-BH', name: 'Chi phí bán hàng', direction: 'purchase', account: ['64178', '6417'], requireCost: true },
@@ -115,7 +115,7 @@ async function ensurePurposes(trx: Db, tenantId: string): Promise<void> {
   await ensurePrepaidType(trx, tenantId);
 }
 
-/** [2026-12-08 Nguyễn Văn Thủy] DM — bỏ loại hàng (DM20): chi phí chờ phân bổ, CCDC, TSCĐ… là NHÓM CỐ ĐỊNH cấp 1 của danh mục hàng hoá,
+/** [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — bỏ loại hàng (DM20): chi phí chờ phân bổ, CCDC, TSCĐ… là NHÓM CỐ ĐỊNH cấp 1 của danh mục hàng hoá,
  *  dịch vụ (0222, cột group_role) — gieo lại an toàn sau khi có mục đích. (đóng góp) */
 async function ensurePrepaidType(trx: Db, tenantId: string): Promise<void> {
   await sql`SELECT bizcity_seed_fixed_groups(${tenantId}::bigint)`.execute(trx);

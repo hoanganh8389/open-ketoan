@@ -348,7 +348,7 @@ export const assetService = {
       const nguon = await nguonThe(trx, auth.tenantId, input);
       const r = await trx.insertInto('assets').values({ tenant_id: auth.tenantId, ...b.row, ...nguon }).returning('id').executeTakeFirstOrThrow();
       await saveAllocations(trx, r.id, b.allocRows);
-      // [2026-12-08 Nguyễn Văn Thủy] DM — tài sản THAM CHIẾU nhóm cố định của danh mục hàng hoá, dịch vụ (0222 group_role): thẻ CCDC / TSCĐ /
+      // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — tài sản THAM CHIẾU nhóm cố định của danh mục hàng hoá, dịch vụ (0222 group_role): thẻ CCDC / TSCĐ /
       //   chờ phân bổ trỏ mặt hàng CHƯA có nhóm → gắn nhóm cố định cùng vai trò (TK 213 → TSCĐ vô hình); đã có nhóm giữ nguyên (đóng góp)
       if (nguon.sku) {
         const vaiTro = input.kind === 'fixed_asset' && String(input.assetAccount ?? '').startsWith('213') ? 'intangible_asset' : input.kind;

@@ -311,7 +311,7 @@ function KeyDialog({ k, onClose }: { k: Key; onClose: () => void }) {
   );
 }
 
-/** [2026-12-08 Nguyễn Văn Thủy] DM — liên kết khai báo: mục đích mua ↔ NHÓM của danh mục hàng hoá, dịch vụ khai mục đích này (thay Loại hàng — 0222) (đóng góp) */
+/** [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — liên kết khai báo: mục đích mua ↔ NHÓM của danh mục hàng hoá, dịch vụ khai mục đích này (thay Loại hàng — 0222) (đóng góp) */
 function useLoaiTheoMucDich() {
   const q = useQuery({ queryKey: ['item-classes', 'group'], staleTime: 60_000, queryFn: () => api.get<{ code: string; name: string; isActive: boolean; purchasePurposeCode?: string | null }[]>('/api/v1/item-classes/group') });
   return useMemo(() => {

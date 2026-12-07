@@ -144,7 +144,7 @@ export function ProductsPage() {
     { key: 'tinhTrang', header: 'Tình trạng', width: 95, hidden: true, title: 'Theo bộ quy tắc khai báo mặt hàng: Đủ / Thiếu N (rê chuột xem quy tắc chưa đạt và đã qua; mã lỗi tra ở HT19)', value: (p) => ((p.draftCodes ?? []).length ? `Thiếu ${(p.draftCodes ?? []).length}` : 'Đủ'), render: (p) => <TinhTrang codes={p.draftCodes ?? []} rules={quyTac} draft={p.isDraft} /> },
     // [2026-11-16 kiennt] dễ nhìn: Nhóm hàng hiện tên nhóm cuối (rê chuột xem đường dẫn; lọc vẫn theo cả đường dẫn); cột tạo ẩn, "Lúc" → "Ngày" (đóng góp)
     { key: 'groupCode', header: 'Nhóm hàng', width: 200, value: (p) => groupPath(p.groupCode), render: (p) => { const full = groupPath(p.groupCode); return <span title={full}>{full.split(' / ').pop()}</span>; } },
-    // [2026-12-08 Nguyễn Văn Thủy] DM — bỏ cột Loại hàng: cột Phân loại = nhóm cấp 1 của danh mục hàng hoá, dịch vụ (ngành hàng / Dịch vụ / CCDC / TSCĐ…), lọc theo cột (đóng góp)
+    // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — bỏ cột Loại hàng: cột Phân loại = nhóm cấp 1 của danh mục hàng hoá, dịch vụ (ngành hàng / Dịch vụ / CCDC / TSCĐ…), lọc theo cột (đóng góp)
     { key: 'phanLoai', header: 'Phân loại', width: 150, title: 'Nhóm cấp 1 của danh mục hàng hoá, dịch vụ (ngành hàng, Dịch vụ, CCDC, TSCĐ…)', value: (p) => { const x = groupPath(p.groupCode).split(' / '); return (/^nhóm hàng$/i.test(x[0] ?? '') ? x[1] : x[0]) ?? ''; } },
     { key: 'unit', header: 'ĐVT', width: 70 },
     // [2026-11-20 kiennt] NT-DM-014 — cột Barcode, ẩn sẵn (bật ở nút Cột; bật thì tệp Xuất có cột này, nhập lại được) (đóng góp)

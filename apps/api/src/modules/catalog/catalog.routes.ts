@@ -99,7 +99,7 @@ export async function catalogRoutes(app: FastifyInstance): Promise<void> {
     schema: { tags, summary: 'Mã hàng kế tiếp theo nhóm hàng', querystring: z.object({ groupCode: code.min(1) }) },
     handler: async (req) => {
       const tenantId = authOf(req).tenantId;
-      // [2026-12-08 Nguyễn Văn Thủy] DM — nhóm MÃ LINH ĐỘNG (Dịch vụ, TSCĐ, CCDC…): mã = ghép tiền tố các nhóm linh động + 6 số, không bắt tới cấp 3 (0222) (đóng góp)
+      // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — nhóm MÃ LINH ĐỘNG (Dịch vụ, TSCĐ, CCDC…): mã = ghép tiền tố các nhóm linh động + 6 số, không bắt tới cấp 3 (0222) (đóng góp)
       const tt = await tienToNhom(db, tenantId, req.query.groupCode);
       if (tt) return ok({ ...(await nextPrefixSku(db, tenantId, tt)), rule: SKU_RULE, flexible: true });
       return ok({ ...(await db.transaction().execute((trx) => nextSku(trx, tenantId, req.query.groupCode))), rule: SKU_RULE });

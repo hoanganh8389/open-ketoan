@@ -163,7 +163,7 @@ export async function productRoutes(app: FastifyInstance): Promise<void> {
     handler: async (req) => {
       const auth = authOf(req);
       const kind = req.params.kind;
-      // [2026-12-08 Nguyễn Văn Thủy] DM — đơn vị chưa đủ nhóm cấp 1 cố định (Dịch vụ, CCDC, Chi phí trả trước, TSCĐ, TSCĐ vô hình — 0222): gieo ở lần đọc đầu (đóng góp)
+      // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — đơn vị chưa đủ nhóm cấp 1 cố định (Dịch vụ, CCDC, Chi phí trả trước, TSCĐ, TSCĐ vô hình — 0222): gieo ở lần đọc đầu (đóng góp)
       if (kind === 'group' && !(await db.selectFrom('item_classes').select('code').where('tenant_id', '=', auth.tenantId).where('kind', '=', 'group').where('group_role', '=', 'intangible_asset').limit(1).executeTakeFirst())) {
         await sql`SELECT bizcity_seed_fixed_groups(${auth.tenantId}::bigint)`.execute(db);
       }
@@ -177,7 +177,7 @@ export async function productRoutes(app: FastifyInstance): Promise<void> {
         createdBy: c.created_by, createdAt: c.created_at, updatedBy: c.updated_by, updatedAt: c.updated_at, fullName: c.full_name, note: c.note,
         // [2026-12-04 Nguyễn Văn Thủy] HD — loại hàng: tính chất + mục đích gợi ý (0201); loại hàng không mang tài khoản (đóng góp)
         ...(kind === 'type' ? { nature: c.nature, trackIdentifier: c.track_identifier, purchasePurposeCode: c.purchase_purpose_code, issuePurposeCode: c.issue_purpose_code } : {}),
-        // [2026-12-08 Nguyễn Văn Thủy] DM — nhóm hàng: mã linh động, cố định, mục đích mua gợi ý (0222) (đóng góp)
+        // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — nhóm hàng: mã linh động, cố định, mục đích mua gợi ý (0222) (đóng góp)
         ...(kind === 'group' ? { flexibleCode: c.flexible_code, isFixed: c.is_fixed, groupRole: c.group_role, role: vaiTro(c), purchasePurposeCode: c.purchase_purpose_code } : {}) })));
     },
   });
@@ -463,7 +463,7 @@ export const productWriteActions: AnyActionDef[] = [
       if (kind === 'group') {
         const all = await trx.selectFrom('item_classes').select(['code', 'name', 'parent_code', 'flexible_code']).where('tenant_id', '=', auth.tenantId).where('kind', '=', 'group').execute();
         const by = new Map(all.map((x) => [x.code, x]));
-        // [2026-12-08 Nguyễn Văn Thủy] DM — nhóm CỐ ĐỊNH (0222): không đổi tên / mã hoá / cờ mã linh động / nhóm cha / ngừng dùng (đóng góp)
+        // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — nhóm CỐ ĐỊNH (0222): không đổi tên / mã hoá / cờ mã linh động / nhóm cha / ngừng dùng (đóng góp)
         if (old?.is_fixed) {
           const doi = [b.name.trim() !== old.name.trim() && 'tên', b.skuCode !== undefined && b.skuCode.toUpperCase() !== (old.sku_code ?? '') && 'mã hoá', b.flexibleCode === false && 'mã linh động',
             (b.parentCode || null) !== (old.parent_code ?? null) && 'nhóm cha', !b.isActive && 'trạng thái'].filter(Boolean);

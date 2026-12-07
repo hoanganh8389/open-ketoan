@@ -61,7 +61,7 @@ export function parentFromSku(sku: string): string | null {
   if (d) return d[1]!;
   const g = /^([A-Z][0-9]{8})[A-Z]{1,3}$/.exec(s);
   if (g) return g[1]!;
-  // [2026-12-08 Nguyễn Văn Thủy] DM — mã linh động (DV000001, CCDCVP000001…): mã biến thể = mã chính + "-" + 1–2 ký tự — trùng hàm SQL 0222 (đóng góp)
+  // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — mã linh động (DV000001, CCDCVP000001…): mã biến thể = mã chính + "-" + 1–2 ký tự — trùng hàm SQL 0222 (đóng góp)
   const t = /^([A-Z]{2,30}[0-9]{6})-[A-Z0-9]{1,2}$/.exec(s);
   return t ? t[1]! : null;
 }

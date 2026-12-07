@@ -63,7 +63,7 @@ export function RaSoatLapChungTu({ d, mucDich, tkKho, dang, loi, onLap, onClose,
   const co = (k: CotK) => cot.has(k);
   const md = (c: string) => mucDich.find((m) => m.code === c);
   const choMd = useMemo(() => mucDich.filter((m) => m.direction === 'purchase' && m.isActive), [mucDich]);
-  // [2026-12-08 Nguyễn Văn Thủy] DM — thêm nhanh mã theo MỤC ĐÍCH MUA của dòng: nhóm hàng khai đúng mục đích đó (ưu tiên nhóm cố định) điền sẵn (đóng góp)
+  // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — thêm nhanh mã theo MỤC ĐÍCH MUA của dòng: nhóm hàng khai đúng mục đích đó (ưu tiên nhóm cố định) điền sẵn (đóng góp)
   const nhom = useQuery({ queryKey: ['item-classes', 'group'], staleTime: 300_000, queryFn: () => api.get<NhomMd[]>('/api/v1/item-classes/group') });
   const nhomTheoMd = (code: string): string | undefined => {
     const ds2 = (nhom.data ?? []).filter((g) => g.isActive && g.purchasePurposeCode === code);

@@ -207,7 +207,7 @@ export async function getProduct(trx: Db, tenantId: string, sku: string) {
   ]);
   return {
     ...productDto(p as ProductRow),
-    // [2026-12-08 Nguyễn Văn Thủy] DM — mục đích mua gợi ý theo nhóm hàng gần nhất có khai (0222), thay loại hàng (đóng góp)
+    // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — mục đích mua gợi ý theo nhóm hàng gần nhất có khai (0222), thay loại hàng (đóng góp)
     purchasePurposeCode: md.get(sku)?.md ?? null, purposeGroupName: md.get(sku)?.nhom ?? null,
     units: units.map((u) => ({ unit: u.unit, ratio: Number(u.ratio), isDefault: u.is_default, isPurchaseDefault: u.is_purchase_default, weightKg: num(u.weight_kg), note: u.note })),
     prices: prices.map((r) => ({ priceListCode: r.price_list_code, unit: r.unit, price: num(r.price), isDefaultUnit: r.is_default_unit, note: r.note })),
@@ -274,7 +274,7 @@ export async function saveProduct(trx: Db, tenantId: string, actor: string, sku:
     if (ps && sku.length - ps.length > 2) loi.push(ruleFinding('ITEM-BLOCK-008', { sku, detail: `chỉ thêm tối đa 2 ký tự quanh mã cha ${ps}` }));
     // [2026-11-21 kiennt] NT-DM-018 — mã biến thể MỚI chỉ thêm ở cuối mã cha; mã có chữ đầu đã có từ trước giữ nguyên (đóng góp)
     if (ps && !sku.toUpperCase().startsWith(ps)) loi.push(ruleFinding('ITEM-BLOCK-008', { sku, detail: `chỉ thêm ở cuối mã cha ${ps}, không thêm chữ ở đầu` }));
-    // [2026-12-08 Nguyễn Văn Thủy] DM — mã tiền tố của loại hàng (CCDC000001, DV000001-A…) không theo luật mã nhóm hàng (0222) (đóng góp)
+    // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — mã tiền tố của loại hàng (CCDC000001, DV000001-A…) không theo luật mã nhóm hàng (0222) (đóng góp)
     if (!ps && !laMaTienTo(sku) && (/[A-Z]$/i.test(sku) || (/^[A-Z]/i.test(sku) && !/^[A-Z][0-9]{8}$/i.test(sku)))) loi.push(ruleFinding('ITEM-BLOCK-007', { sku }));
   }
   // Giá bán: bảng giá phải có, ĐVT của giá phải có trong bộ ĐVT gửi lên (hoặc đang lưu) — kiểm trước khi ghi.

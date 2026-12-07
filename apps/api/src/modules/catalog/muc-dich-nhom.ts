@@ -1,5 +1,5 @@
 // @bizcity-layer M data/masterdata
-// [2026-12-08 Nguyễn Văn Thủy] DM — MỤC ĐÍCH MUA GỢI Ý THEO NHÓM HÀNG (0222): danh mục hàng hoá, dịch vụ (cây nhóm hàng) là nơi
+// [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — MỤC ĐÍCH MUA GỢI Ý THEO NHÓM HÀNG (0222): danh mục hàng hoá, dịch vụ (cây nhóm hàng) là nơi
 //   duy nhất phân loại mặt hàng — nhóm gần nhất (từ nhóm của mặt hàng đi lên) có khai mục đích mua thì mặt hàng nhận mục đích đó.
 //   Dữ liệu cũ chỉ có loại hàng (type_code, bỏ dùng) thì lấy theo loại để không mất gợi ý. (đóng góp)
 import { sql } from 'kysely';

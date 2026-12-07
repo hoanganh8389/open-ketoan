@@ -114,7 +114,7 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
   const isKind = (kind: string, code: string | undefined) => Boolean(code && classes.some((c) => c.kind === kind && c.code === code));
   const inFile = new Set(rows.map((r) => (r.sku ?? '').trim().toUpperCase()).filter(Boolean));
   const seen = new Map<string, number>();
-  // [2026-12-08 Nguyễn Văn Thủy] DM — nhóm MÃ LINH ĐỘNG (Dịch vụ, TSCĐ, CCDC… — 0222): mã = ghép tiền tố nhóm linh động + 6 số, để trống
+  // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — nhóm MÃ LINH ĐỘNG (Dịch vụ, TSCĐ, CCDC… — 0222): mã = ghép tiền tố nhóm linh động + 6 số, để trống
   //   mã thì tự cấp (chạy tiếp mã đang có + mã đã cấp trong tệp); không bắt nhóm tới cấp 3, không áp luật mã số ngành / nhãn / nhóm (đóng góp)
   const tienTo = (g: string | undefined) => { if (!g) return null; const up: typeof classes = []; for (let x = groupBy.get(g), n = 0; x && n < 50; x = x.parent_code ? groupBy.get(x.parent_code) : undefined, n++) up.unshift(x); return up.filter((x) => x.flexible_code && x.sku_code).map((x) => x.sku_code).join('') || null; };
   const soCuoi = new Map<string, number>();
@@ -205,7 +205,7 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
         errors.push(`Nhóm hàng "${gv || gsku}" không có dưới ${nhan ? `nhãn ${ten(nhan)}${nganh ? ` (ngành ${ten(nganh)})` : ''}` : `ngành ${ten(nganh!)}`} — sửa cột Nhóm hàng / Ngành / Nhãn cho khớp danh mục`);
       } else errors.push(`Nhóm hàng "${gv || gsku}" chưa có trong danh mục`);
     } else if (!errors.length && !ngoaiCay && tienTo(nhan ?? nganh)) {
-      // [2026-12-08 Nguyễn Văn Thủy] DM — chỉ ghi ngành / nhãn thuộc cây MÃ LINH ĐỘNG (vd Ngành = Dịch vụ): nhóm = nút sâu nhất đã ghi (đóng góp)
+      // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — chỉ ghi ngành / nhãn thuộc cây MÃ LINH ĐỘNG (vd Ngành = Dịch vụ): nhóm = nút sâu nhất đã ghi (đóng góp)
       input.groupCode = nhan ?? nganh;
     } else if (!errors.length && !ngoaiCay) {
       // Chỉ ghi ngành / nhãn (không nhóm): ghi ngành / nhãn theo cây cho mặt hàng đã có.

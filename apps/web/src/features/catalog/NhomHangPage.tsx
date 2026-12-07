@@ -247,7 +247,7 @@ export function NhomForm({ ix, list, form, onClose, onSaved }: { ix: NhomIndex; 
   const [dung, setDung] = useState(old?.isActive ?? true);
   const [moving, setMoving] = useState(false);
   const [err, setErr] = useState('');
-  // [2026-12-08 Nguyễn Văn Thủy] DM — DANH MỤC HÀNG HOÁ, DỊCH VỤ (0222): tích MÃ LINH ĐỘNG (không bắt buộc) — mã hoá là tiền tố chữ,
+  // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — DANH MỤC HÀNG HOÁ, DỊCH VỤ (0222): tích MÃ LINH ĐỘNG (không bắt buộc) — mã hoá là tiền tố chữ,
   //   mặt hàng trong nhóm có mã = ghép tiền tố các nhóm linh động từ cấp 1 + số thứ tự; nhóm CỐ ĐỊNH của hệ thống khoá tên / mã / cờ;
   //   mục đích mua gợi ý (nhóm con kế thừa) — thêm nhanh mã từ hoá đơn theo mục đích mua sẽ chọn sẵn nhóm này (đóng góp)
   const coDinh = Boolean(old?.isFixed);
@@ -320,7 +320,7 @@ export function NhomForm({ ix, list, form, onClose, onSaved }: { ix: NhomIndex; 
             : (!len || khoa || coDinh) ? <div className="nh-chi-xem mono">{linh || len ? ma || '—' : '—'}</div> : <input className="input mono" value={ma} maxLength={len || 1} placeholder={len ? QUY_TAC[lv] : ''}
             onChange={(e) => { setMa(e.target.value.replace(/[^0-9A-Za-z]/g, '').toUpperCase()); setErr(''); }} />}
           <label className="checkbox" style={{ marginTop: 4 }} title={coDinh ? 'Nhóm cố định luôn mã linh động' : khoa ? 'Nhóm đã có mặt hàng — không đổi kiểu mã' : 'Mã hàng trong nhóm = tiền tố + số thứ tự (không theo mã số ngành – nhãn – nhóm)'}>
-            <input type="checkbox" checked={linh} disabled={coDinh || khoaChuyen} onChange={(e) => { setLinh(e.target.checked); setMa(e.target.checked ? '' : goiYMa(ix, parent)); setErr(''); }} /> Mã linh động</label>
+            <input type="checkbox" checked={linh} disabled={coDinh || khoaChuyen} title={coDinh ? 'Nhóm cố định của hệ thống luôn mã linh động' : khoaChuyen ? 'Nhóm đã có mặt hàng — chuyển mặt hàng sang nhóm khác rồi mới đổi kiểu mã' : undefined} onChange={(e) => { setLinh(e.target.checked); setMa(e.target.checked ? '' : goiYMa(ix, parent)); setErr(''); }} /> Mã linh động</label>
           {khoa
             ? <div className="muted" style={{ fontSize: 12, marginTop: 3 }}>🔒 Đã có {soMH} mặt hàng — giữ nguyên mã hoá</div>
             : loiMa
@@ -337,7 +337,7 @@ export function NhomForm({ ix, list, form, onClose, onSaved }: { ix: NhomIndex; 
           <input className="input" value={full} onChange={(e) => { setFull(e.target.value); setErr(''); }} onKeyDown={(e) => { if (e.key === 'Enter') ghi(); }} />
         </Field>
         <Field label="Ghi chú" full><textarea className="input" rows={2} value={ghiChu} onChange={(e) => setGhiChu(e.target.value)} /></Field>
-        <Field label=" "><label className="checkbox" title={coDinh ? 'Nhóm cố định luôn dùng' : undefined}><input type="checkbox" checked={dung} disabled={coDinh} onChange={(e) => setDung(e.target.checked)} /> Đang dùng</label></Field>
+        <Field label=" "><label className="checkbox" title={coDinh ? 'Nhóm cố định luôn dùng' : undefined}><input type="checkbox" checked={dung} disabled={coDinh} title={coDinh ? 'Nhóm cố định của hệ thống luôn đang dùng — không ngừng được' : undefined} onChange={(e) => setDung(e.target.checked)} /> Đang dùng</label></Field>
       </Modal>
       {moving && old && (
         <ChuyenNhom list={list} self={old.code} current={parent} onClose={() => setMoving(false)}

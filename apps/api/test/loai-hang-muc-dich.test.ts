@@ -56,7 +56,7 @@ describe('Loại hàng — tính chất + mục đích gợi ý', () => {
   it('có mục đích chờ phân bổ (MUA-CPTT) thì có loại hàng trỏ tới nó (Chi phí trả trước)', async () => {
     const md = (await call(ctx, 'GET', '/api/v1/posting/purposes')).body.data as { code: string }[];
     if (!md.some((x) => x.code === 'MUA-CPTT')) return; // đơn vị thử không có TK 242
-    // [2026-12-08 Nguyễn Văn Thủy] DM — bỏ loại hàng: chờ phân bổ là NHÓM CỐ ĐỊNH cấp 1 (0222 group_role prepaid) trỏ MUA-CPTT (đóng góp)
+    // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — bỏ loại hàng: chờ phân bổ là NHÓM CỐ ĐỊNH cấp 1 (0222 group_role prepaid) trỏ MUA-CPTT (đóng góp)
     const nhom = (await call(ctx, 'GET', '/api/v1/item-classes/group')).body.data as { groupRole?: string | null; purchasePurposeCode?: string | null }[];
     expect(nhom.find((x) => x.groupRole === 'prepaid')?.purchasePurposeCode).toBe('MUA-CPTT');
   });
@@ -109,7 +109,7 @@ describe('Loại hàng — tính chất + mục đích gợi ý', () => {
     expect(await codes('MUA-HH', 'CN01-CC')).not.toContain('purpose_stock_account');
     expect(await codes('MUA-HH', 'CN01-HH2')).not.toContain('purpose_stock_account');
     // mục đích do người dùng chọn: lệch mục đích gợi ý của NHÓM hàng chỉ nhắc (không chặn), không tự đổi.
-    // [2026-12-08 Nguyễn Văn Thủy] DM — LH-SP1 đã có thẻ CCDC ở bước trước → tự vào nhóm cố định CCDC (0222); gợi ý theo nhóm (đóng góp)
+    // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — LH-SP1 đã có thẻ CCDC ở bước trước → tự vào nhóm cố định CCDC (0222); gợi ý theo nhóm (đóng góp)
     const mdSp1 = ((await call(ctx, 'GET', '/api/v1/catalog/products/LH-SP1')).body.data as { purchasePurposeCode?: string | null }).purchasePurposeCode;
     expect(mdSp1).toBe('MUA-CCDC-KHO');
     expect(await codes('MUA-HH', 'CN01-HH2')).toContain('purpose_type_mismatch');

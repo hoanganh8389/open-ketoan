@@ -366,7 +366,7 @@ export async function purchaseSummary(trx: Db, tenantId: string, ctx: Ctx, f: { 
       classNames.set(r.code, up ? `${r.name} · ${up}` : r.name);
     }
   }
-  // [2026-12-08 Nguyễn Văn Thủy] DM — gom theo NGÀNH: mặt hàng thuộc nhóm cấp 1 không phải ngành hàng (Dịch vụ, CCDC, TSCĐ… — 0222) gom theo nhóm cấp 1 đó (đóng góp)
+  // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — gom theo NGÀNH: mặt hàng thuộc nhóm cấp 1 không phải ngành hàng (Dịch vụ, CCDC, TSCĐ… — 0222) gom theo nhóm cấp 1 đó (đóng góp)
   const capMot = new Map<string, [string, string]>();
   if (f.groupBy === 'industry') {
     const gs = await trx.selectFrom('item_classes').select(['code', 'name', 'parent_code']).where('tenant_id', '=', tenantId).where('kind', '=', 'group').execute();

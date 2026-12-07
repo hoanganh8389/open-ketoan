@@ -1,5 +1,5 @@
 /**
- * [2026-12-08 Nguyễn Văn Thủy] DM — danh mục hàng hoá, dịch vụ (0222): nhóm cấp 1 cố định (Dịch vụ, CCDC, Chi phí trả trước, TSCĐ,
+ * [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — danh mục hàng hoá, dịch vụ (0222): nhóm cấp 1 cố định (Dịch vụ, CCDC, Chi phí trả trước, TSCĐ,
  *   TSCĐ vô hình) mã linh động; mã hàng = ghép tiền tố + 6 số; nhóm con tích linh động (không bắt buộc); mã biến thể "-đuôi";
  *   nhóm cố định không đổi / không xoá; nhập Excel tự cấp mã; mục đích mua theo nhóm (đóng góp)
  */

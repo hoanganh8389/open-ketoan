@@ -226,7 +226,7 @@ export function AssetForm({ value, kind, printScreen, onClose, ghiTang, onSaved 
   const { data: contracts = [] } = useDim('contract');
   const { data: toolGroups = [] } = useDim('tool_group');
   const { data: usagePurposes = [] } = useDim('usage_purpose');
-  // [2026-12-08 Nguyễn Văn Thủy] DM — tài sản THAM CHIẾU danh mục hàng hoá, dịch vụ: thêm mặt hàng ngay ở thẻ thì điền sẵn nhóm cố định
+  // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — tài sản THAM CHIẾU danh mục hàng hoá, dịch vụ: thêm mặt hàng ngay ở thẻ thì điền sẵn nhóm cố định
   //   cùng vai trò (CCDC / Chi phí trả trước / TSCĐ / TSCĐ vô hình khi TK 213), mã tự sinh theo tiền tố nhóm (0222) (đóng góp)
   const nhomQ = useQuery({ queryKey: ['item-classes', 'group'], staleTime: 60_000, queryFn: () => api.get<{ code: string; groupRole?: string | null }[]>('/api/v1/item-classes/group') });
   const vaiTro = kind === 'fixed_asset' && String(v.assetAccount ?? '').startsWith('213') ? 'intangible_asset' : kind;
