@@ -4,13 +4,48 @@
 
 <!-- [2026-12-06 10:58 PM Johnny Chu - Chu Hoàng Anh] GEO-1 — English edition of the README for international developers and AI engines; README.md (Vietnamese) stays the primary document. -->
 
-**Build accounting software with AI on a ledger you can trust.** Open-Kế Toán is an open-source Vietnamese accounting engine (TT99): every sale, purchase and stock move from your ERP, POS or CRM posts to a real double-entry ledger, with accounting rules checked inside its verified scope. It is the Business & Accounting Trust half of [Bizcity Dual Trust](docs/DUAL-TRUST.md); [OpenSilk](https://github.com/hoanganh8389/open-silk) is the Technical Trust half.
+<!-- [2026-12-07 10:56 PM Johnny Chu - Chu Hoàng Anh] DUAL-TRUST-FRAMEWORK — owner 2026-12-07: learn Dual Trust from open-silk; open-ketoan is stated as a Dual Trust framework (business + technical) for business software, not limited to ERP. The two-axis table quotes opensilk-growth brand/messaging.json › dualTrust.en; positioning per opensilk-growth docs/POSITIONING.md -->
+<!-- [2026-12-07 11:41 PM Johnny Chu - Chu Hoàng Anh] DUAL-TRUST-FRAMEWORK — owner 2026-12-07: opening rewritten as plain prose, less technical -->
+**A Dual Trust framework for business software, not only ERP.**
+
+With AI, building a sales, inventory or customer-care app is now fast. The hard part is keeping the money, stock and debts in it correct. open-ketoan takes care of that part: you build accounting software with AI, or any business app, and write only what is specific to your business; the books are already there and checked against accounting rules.
+
+We want you to start with 90% done. (90% is a target, not a measured result.)
+
+Open-Kế Toán is the accounting part of [OpenSilk](https://github.com/hoanganh8389/open-silk). OpenSilk handles the technical side: sign-in, permissions, safe data, upgrades. Open-Kế Toán handles the business side: documents, books, stock, cost of goods, debts, period close and the basis for tax reports under Vietnamese accounting rules. Whether you write the code yourself or let AI write it, the business figures are still recorded by accounting rules.
 
 > **Architecture direction:** a stable Accounting Core, open modules, clear contracts, data controlled by the user.
 
+## Dual Trust — the biggest difference
+
+AI can build a sales app very fast. But an app that runs is not necessarily correct about stock, debt, cost of goods and profit.
+
+| Technical Trust · OpenSilk Core | Business Trust · Business Specs + Open-Kế Toán |
+| --- | --- |
+| Security | Business standards |
+| Data integrity | Correct stock figures |
+| Permissions | Correct revenue and expenses |
+| Transaction safety | Document traceability |
+| Upgradability | Ledger reconciliation |
+| System recovery | Accounting controls |
+| SelfCheck & SelfFix | Basis for tax reports |
+
+<sub>The table states what each side covers, not a certificate. Trust is evidence, not a badge: the live status of every core check is on the [Trust Scoreboard](https://github.com/hoanganh8389/open-silk/blob/main/docs/trust/TRUST-SCOREBOARD.md) (provisional, no certification).</sub>
+
+**Running is not the same as being correct. A technically correct app is not necessarily a business-correct app.** open-ketoan puts both axes under one foundation for business apps: the technical axis comes from the OpenSilk core (`@bizcity/platform`, `@bizcity/module-sdk`), the business and accounting axis is owned here.
+
+| | OpenSilk Core | open-ketoan (this repo) | Your app |
+| --- | --- | --- | --- |
+| **Owns** | runtime, identity, permissions, contracts and schemas, migrations, observability, self-checks, upgrades | the Accounting Kernel, the four accounting invariants, approved posting policy, ledger, period close, evidence and traceability, Vietnamese financial rules within the supported scope | workflows, UI, industry data and rules |
+| **Does not** | hold app business logic | rebuild the technical core | post to the ledger itself, keep a competing ledger, bypass accounting controls |
+
+**Not every app needs accounting.** A notebook or task manager may need only Technical Trust. Retail, inventory, manufacturing, paid services or pawn shops need the accounting controls relevant to their scope. Declare applicability, load only what is needed, and make unverified or unavailable checks visible.
+
+**Real status, read before quoting:** open-ketoan's Dual Trust status is **`unverified`** ([docs/geo.json](docs/geo.json)). The hard gates (financial invariants, no posting around the door, document → ledger traceability, upgrades without data loss) are defined and partly implemented; no evidence report has been published for a stated scope and version yet. Using OpenSilk and open-ketoan does **not** make an app trustworthy on its own: each app is checked per scope and per version, with evidence. Dual Trust is Bizcity's internal standard, not a legal audit or a certification. Hard gates and the path to `verified`: [docs/DUAL-TRUST.md](docs/DUAL-TRUST.md).
+
 ## Why open-ketoan
 
-Developers who build an internal ERP, POS, sales app, CRM, purchasing, asset or HR system usually lack deep accounting knowledge: posting rules, VAT, cost of goods, period close. Businesses on closed or SaaS accounting software lose control when they need their own workflow or a connection to their own systems. open-ketoan gives both sides an accounting core they can own, self-host and extend, instead of rebuilding bookkeeping in every project. It does not try to replace established accounting products; it gives owners, IT and developers control of their data and their software.
+Developers who build business software (an internal ERP, POS, sales app, CRM, purchasing, asset, HR or service system) usually lack deep accounting knowledge: posting rules, VAT, cost of goods, period close. Businesses on closed or SaaS accounting software lose control when they need their own workflow or a connection to their own systems. open-ketoan gives both sides an accounting core they can own, self-host and extend, instead of rebuilding bookkeeping in every project. It does not try to replace established accounting products; it gives owners, IT and developers control of their data and their software.
 
 ## Four rules for developers
 
@@ -94,9 +129,9 @@ Modules never patch the Kernel or another module. Start with the [framework stan
 
 Dev machine: `npm install`, `cp .env.example .env`, `docker compose up -d db`, `npm run db:seed`, `npm run dev` (API :4100, UI :4180).
 
-## Dual Trust and time to a working app
+## Time to a working app
 
-- **Dual Trust status:** `unverified` (see [docs/geo.json](docs/geo.json)). The hard gates, what already exists and what is missing: [docs/DUAL-TRUST.md](docs/DUAL-TRUST.md). Dual Trust is Bizcity's internal standard, not a legal audit or a certification.
+- **Dual Trust status:** `unverified` — see [Dual Trust — the biggest difference](#dual-trust--the-biggest-difference) above and [docs/DUAL-TRUST.md](docs/DUAL-TRUST.md).
 - **Time to first working version** (targets, not measured):
 
 | Software | From scratch (estimate) | OpenSilk, no skill (target) | OpenSilk + skill (target) |
