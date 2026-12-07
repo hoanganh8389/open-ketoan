@@ -1007,21 +1007,9 @@
           "message": "<button disabled={!ks.length}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
         },
         {
-          "fp": "SC-UI-1|apps/web/src/components/ChonNhieuTaiKhoan.tsx|Boolean(parent)#1",
-          "file": "apps/web/src/components/ChonNhieuTaiKhoan.tsx",
-          "message": "<input disabled={Boolean(parent)}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
           "fp": "SC-UI-1|apps/web/src/components/DataGrid.tsx|sel.size === 0#1",
           "file": "apps/web/src/components/DataGrid.tsx",
           "message": "<button disabled={sel.size === 0}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/components/ExcelImport.tsx|busy || !parsed?.rows.length || (onCheck ? !check?.ok : false)#1",
-          "file": "apps/web/src/components/ExcelImport.tsx",
-          "message": "<button disabled={busy || !parsed?.rows.length || (onCheck ? !check?.ok : false)}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
         },
         {
           "fp": "SC-UI-1|apps/web/src/components/MaTraCuu.tsx|i >= ds.length - 1#1",
