@@ -40,7 +40,7 @@ const Lbl = ({ label, children, hint }: { label: string; children: ReactNode; hi
   <label style={{ display: 'grid', gap: 3 }} title={hint}><span className="muted" style={{ fontSize: 12.5 }}>{label}</span>{children}</label>
 );
 
-export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { initial: OldForm; editing: boolean; draftId?: string; onClose: () => void; onDone: (msg: string) => void }) {
+export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { initial: OldForm; editing: boolean; draftId?: string; onClose: () => void; onDone: (msg: string, act?: 'draft' | 'submit' | 'approve') => void }) {
   const api = useApi();
   const can = useCan();
   const [f, setF] = useState<OldForm>(initial);
@@ -48,7 +48,8 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
   // [2026-12-03 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-082: bỏ trạng thái bước đang mở — 4 phần hiện liền như MH29, bấm bước ở menu thì cuộn tới (đóng góp)
   const [stop, setStop] = useState(false);
   const [paste, setPaste] = useState<{ target: string; text: string } | null>(null);
-  const [warn, setWarn] = useState<{ msg: string; overlaps: Overlap[] } | null>(null);
+  // [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-099 B3: báo việc vừa làm (Ghi / Gửi duyệt / Duyệt) để thẻ CTKM mở đúng lọc trạng thái sau khi lưu (đóng góp)
+  const [warn, setWarn] = useState<{ msg: string; act: 'draft' | 'submit' | 'approve'; overlaps: Overlap[] } | null>(null);
   const [hidden, setHidden] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('pos.km.cot-an') ?? '[]') as string[]; } catch { return []; } });
   const [colMenu, setColMenu] = useState(false);
   const set = (p: Partial<OldForm>) => setF((x) => ({ ...x, ...p }));
@@ -93,12 +94,12 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
     onSuccess: (r, act) => {
       const msg = act === 'approve' ? `Đã duyệt và phát hành ${f.key.trim()} (bản ${r.version}) — máy bán áp từ ${apTu}.`
         : `Đã lưu ${f.key.trim()}${act === 'submit' ? ', đã gửi duyệt' : ' (nháp)'} — máy bán áp sau khi được duyệt.`;
-      if (r.overlaps.length) setWarn({ msg, overlaps: r.overlaps }); else onDone(msg);
+      if (r.overlaps.length) setWarn({ msg, act, overlaps: r.overlaps }); else onDone(msg, act);
     },
   });
   if (warn) {
     return (
-      <Modal title={`Đã lưu ${f.key.trim()} — có chương trình trùng`} onClose={() => onDone(warn.msg)} footer={<button type="button" className="btn btn-primary" onClick={() => onDone(warn.msg)}>Đã hiểu</button>}>
+      <Modal title={`Đã lưu ${f.key.trim()} — có chương trình trùng`} onClose={() => onDone(warn.msg, warn.act)} footer={<button type="button" className="btn btn-primary" onClick={() => onDone(warn.msg, warn.act)}>Đã hiểu</button>}>
         <div style={{ gridColumn: '1 / -1', display: 'grid', gap: 8 }}><span>{warn.msg}</span><OverlapList overlaps={warn.overlaps} /></div>
       </Modal>
     );

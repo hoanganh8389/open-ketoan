@@ -6,7 +6,7 @@
 | Phân hệ | Bán hàng — BH18 Chương trình khuyến mại (module `pos`, giao diện) |
 | Bộ phận yêu cầu | Bán hàng + Kế toán (file kế toán "Báo cáo kiểm soát cảnh báo CTKM": DASHBOARD, 06_CANH_BAO, 05_BAO_CAO_*) |
 | Ngày tạo | 07/12/2026 |
-| Trạng thái | **Đã chốt** 07/12/2026 (§2) — chờ code |
+| Trạng thái | **Chờ nghiệm thu** — chốt 07/12/2026 (§2), code + test xong 07/12/2026 (§5) |
 | Liên quan | [NT-BH-084](NT-BH-084-bh18-gom-man-chinh-sach.md) (gom 8 thẻ), [NT-BH-085](NT-BH-085-bh18-the-kiem-soat.md), [NT-BH-088](NT-BH-088-ngan-sach-han-muc-so-luong.md) (hạn mức SL / ngân sách của chương trình), [NT-BH-097](NT-BH-097-bh18-giao-dien-thong-nhat-hai-cot.md) (khung hai cột), [NT-BH-098](NT-BH-098-ngay-thang-nam-trong-bang.md) (ngày) |
 | Trụ cột / tiêu chí | không đổi sổ / chứng từ / API / máy bán; chỉ giao diện BH18 |
 
@@ -53,13 +53,24 @@
 | 4 | Không có chương trình chờ duyệt | Tên thẻ chỉ "CTKM" |
 
 ## 5. Kết quả chạy
+<!-- [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-099: kết quả chạy B1–B5 (đóng góp) -->
 
 | | |
 |---|---|
-| Ngày chạy | |
-| Bản code (commit) | |
-| Test tự động | đề xuất: modules/pos/test/nt-bh-099-bh18-ba-the.test.ts (thẻ theo quyền, địa chỉ cũ → thẻ mới, danh sách báo cáo theo quyền, trạng thái nháp trong CTKM) |
+| Ngày chạy | 07/12/2026 (thử trên máy local) |
+| Bản code (commit) | nhánh `feat/nt-bh-099-bh18-ba-the` |
+| Test tự động | `modules/pos/test/nt-bh-099-bh18-ba-the.test.ts` (6 tình huống: 3.1, 3.2 + lệch chuẩn 3, 3.8 / 3.9 + lệch chuẩn 2, 3.4 + lệch chuẩn 4, 3.7, 3.5), `modules/pos/test/nt-bh-084-bh18-the.test.ts` (sửa theo 3 thẻ, giữ nghĩa quyền / đường cũ) |
 | Tiêu chí lên mức | không đổi mức (chỉ giao diện) |
+
+| Mục | Mong đợi | Phần mềm | Chênh | Giải thích |
+|---|---|---|---|---|
+| B1 ba thẻ | Tổng quan · CTKM · Báo cáo theo quyền; địa chỉ cũ mở đúng chỗ | Như mong đợi (`the-bh18.ts`: `viTriTuDiaChi`, `diaChiViTri`) | 0 | `?the=bao-cao` không kèm `?bao-cao=` hiểu là địa chỉ cũ thẻ Báo cáo hạn mức |
+| B2 Tổng quan | 4 số theo kỳ, ô số cảnh báo bấm ra bảng, xử lý cảnh báo | Thẻ Kiểm soát cũ: bỏ ô chọn ở cột trái, các mục thành ô số bấm được bên phải (đỏ / cam), bảng + xử lý như NT-BH-092 | 0 | |
+| B3 CTKM | Trạng thái Nháp / Chờ duyệt / Bị từ chối, tên thẻ kèm số chờ duyệt, xem đủ khai báo, Sửa mới sửa | Số ở cột trái gồm cả 3 trạng thái nháp (bấm → bảng nháp với Sửa nháp / Gửi duyệt / Duyệt / Từ chối / Nhật ký); bấm đúp hoặc **Xem** → màn chi tiết 5 thẻ con (Thông tin chung, Hàng / quà / điều kiện, Hạn mức + ngân sách, Lịch sử, Đơn đã áp); lưu form xong mở đúng lọc (Nháp / Chờ duyệt / mọi chương trình) | 0 | Duyệt / Từ chối ở bảng nháp (chọn dòng), không trong màn chi tiết của chương trình đã phát hành |
+| B4 hạn mức | Thôi tạo mới loại có hạn mức cửa hàng; chương trình cũ xem / sửa hạn mức / ngừng | Bỏ hộp "Thêm chương trình có hạn mức"; mục *Có hạn mức cửa hàng (cũ)* ở cột trái CTKM (chỉ hiện khi còn chương trình loại này) mở danh sách cũ, bấm dòng mở form hạn mức | 0 | Loại cũ hiện như một mục lọc ở cột trái (bảng riêng, cột của loại cũ) thay vì trộn vào bảng chương trình. Giá chương trình một mặt hàng (kể cả cận date) khai bằng loại **Giảm giá cố định** (giá mới + lọc HSD / lô) + hạn mức SL hàng được giảm từng cửa hàng; tặng hàng bằng **Mua X tặng Y** + hạn mức SL quà |
+| B5 Báo cáo | Ô chọn 4 báo cáo, bộ lọc đổi theo; Chi phí / Quyết toán quà theo `pos:report` | Ô **Báo cáo** đầu bảng lọc (ngữ cảnh `DauBangLoc` của `RangeLayout`); *Theo hạn mức* = thống kê hạn mức SL / ngân sách + báo cáo hạn mức cửa hàng cũ | 0 | Số liệu, cột, Excel không đổi |
+
+Kiểm chạy máy: test module pos 44 tệp, 415 / 415 đạt; `npm run typecheck` 0 lỗi; selfcheck ĐẠT (71 đạt · 24 nợ cũ · 3 cảnh báo · 0 không đạt); dựng web (vite build) được.
 
 ## 6. Biên bản nghiệm thu
 | Ngày | Bộ phận | Kết quả | Ghi chú |
@@ -69,3 +80,4 @@
 | Ngày | Thay đổi |
 |---|---|
 | 07/12/2026 | Tạo phiếu, chốt B1–B6 |
+| 07/12/2026 | Code + test B1–B5, chuyển Chờ nghiệm thu |
