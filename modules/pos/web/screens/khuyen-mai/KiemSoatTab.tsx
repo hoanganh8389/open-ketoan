@@ -12,8 +12,10 @@
 // [2026-12-04 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-092 (E7): mỗi bảng cảnh báo có cột Trạng thái / Người, giờ xử lý / Ghi chú, lọc trạng thái (mặc định Chưa xử lý),
 // ô số cảnh báo chưa xử lý, chọn nhiều dòng → Đã xử lý / Bỏ qua, chi tiết + lịch sử; bảng đơn vượt hạn mức khi mất mạng; dòng phiếu bán BH10 (đóng góp)
 import { useEffect, useState } from 'react';
-import { DataGrid, ErrorBox, KpiCards, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
-import { M, RangeLayout, useRange, vnd } from '../../lib';
+import { DataGrid, ErrorBox, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
+import { M, RangeLayout, SideStats, useRange, vnd } from '../../lib';
+// [2026-12-07 11:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G4: bỏ 18 ô thẻ — cột trái 4 số theo kỳ + ô chọn Mục kiểm soát, bên phải khối số liệu của mục + bảng (đóng góp)
+import { MUC_MAC_DINH, mucDangChon, mucKiemSoat, nhanMuc, soTheoKy, type MucKiemSoat, type View } from './kiem-soat-muc';
 import { NhanVienQuaTay } from './NhanVienQuaTay';
 import { CanhBaoChiTiet, LocTrangThai, XuLyNhieu, alertCols, matchFilter, type StatusFilter, type WithAlert } from './CanhBaoXuLy';
 
@@ -49,7 +51,6 @@ const EXPIRY_KEY = 'bizcity.pos.promo_expiry_days';
 const KIND_LABEL: Record<Finding['kind'], string> = {
   branch: 'Cửa hàng ngoài phạm vi', sku: 'Mã hàng ngoài phạm vi', date: 'Ngoài thời gian chương trình', exclusive: 'Chồng CT áp riêng', 'gift-short': 'Tặng thiếu quà',
 };
-type View = 'findings' | 'gift-short' | 'manual' | 'manual-gifts' | 'offline-over' | 'quotas' | 'limits' | 'budgets' | 'expiring' | 'unused' | 'running' | 'expired';
 /** Bảng có cảnh báo (cột trạng thái, lọc, xử lý). */
 const ALERT_VIEWS: readonly View[] = ['findings', 'gift-short', 'manual', 'manual-gifts', 'offline-over', 'quotas', 'limits', 'budgets', 'expiring'];
 const VIEW_LABEL: Record<View, string> = {
@@ -233,6 +234,29 @@ function ExpiryDays({ value }: { value: number }) {
   );
 }
 
+/** Màu chữ theo cảnh báo (ô chọn, khối số liệu) — như viền ô thẻ cũ. */
+const TONE_INK: Record<string, string | undefined> = { bad: '#d93036', warn: '#d9790f', info: '#2b6cb0', ok: undefined };
+
+/** Khối số liệu của mục đang chọn (NT-BH-097 G4): tên, số chính, số phụ (sắp hết / đã hết, tiền), nghĩa + cách tính. */
+function KhoiMuc({ muc }: { muc: MucKiemSoat }) {
+  const border = { bad: '#e5484d', warn: '#f0901d', info: '#3b82c4', ok: 'var(--brand-500, #2f7d5b)' }[muc.tone];
+  return (
+    <div className="card" title={muc.hint} style={{ display: 'flex', alignItems: 'center', gap: 24, flexWrap: 'wrap', padding: '8px 14px', marginBottom: 8, borderLeft: `4px solid ${border}` }}>
+      <span style={{ display: 'flex', flexDirection: 'column' }}>
+        <small className="muted">{muc.label}</small>
+        <b style={{ fontSize: 22, fontVariantNumeric: 'tabular-nums', color: TONE_INK[muc.tone] }}>{vnd(muc.count)}</b>
+      </span>
+      {muc.parts?.map((p) => (
+        <span key={p.label} style={{ display: 'flex', flexDirection: 'column' }}>
+          <small className="muted">{p.label}</small>
+          <b style={{ fontSize: 16, fontVariantNumeric: 'tabular-nums', color: p.value ? TONE_INK[p.tone ?? 'ok'] : undefined }}>{vnd(p.value)}{p.money ? 'đ' : ''}</b>
+        </span>
+      ))}
+      <span className="muted" style={{ flex: '1 1 260px', fontSize: 12 }}>{muc.hint}{muc.view === null ? '. Mục này chỉ có số, không có bảng chi tiết ở đây.' : ''}</span>
+    </div>
+  );
+}
+
 export function KiemSoatTab({ today }: { today: string }) {
   const base = useRange({});
   // K11: kỳ mặc định tháng này (đầu tháng → hôm nay) cho tới lần bấm Tìm kiếm đầu tiên.
@@ -244,7 +268,7 @@ export function KiemSoatTab({ today }: { today: string }) {
   const a = first ? { ...base.applied, from: monthStart(today), to: today } : base.applied;
   const query = Object.fromEntries(Object.entries({ from: a.from, to: a.to, branchCodes: a.branches }).filter(([, x]) => x));
   const q = useQuery({ queryKey: ['pos-admin', 'promo-control', query], queryFn: () => api.get<Result>(`${M}/reports/promo-control`, query) });
-  const [view, setView] = useState<View>('findings');
+  const [mucKey, setMucKey] = useState<string>(MUC_MAC_DINH);
   const [order, setOrder] = useState<string | null>(null);
   const [budgetKey, setBudgetKey] = useState<string | null>(null);
   // NT-BH-092: lọc trạng thái (mặc định Chưa xử lý), dòng đã chọn, cảnh báo đang mở chi tiết.
@@ -257,7 +281,14 @@ export function KiemSoatTab({ today }: { today: string }) {
   const canCost = can('pos:report');
   const budget = d?.budgets?.find((b) => b.key === budgetKey) ?? null;
   const s = d?.summary;
-  const pickView = (v: View) => { setView(v); setOrder(null); setAlertId(null); setPicked(new Set()); };
+  const list: MucKiemSoat[] = d && s ? mucKiemSoat(s, { expiryDays: d.expiryDays, canCost }) : [];
+  const muc = mucDangChon(list, mucKey);
+  const view: View | null = muc?.view ?? null;
+  const chonMuc = (key: string) => {
+    setMucKey(key);
+    if (list.find((m) => m.key === key)?.openFilter) setFilter('open');
+    setOrder(null); setAlertId(null); setPicked(new Set());
+  };
   // Bấm dòng đơn: chi tiết đơn máy bán (phiếu BH10 không có) + chi tiết cảnh báo; dòng chương trình: chi tiết cảnh báo.
   const onOrder = (x: { orderId: string; source?: string } & WithAlert) => { setOrder(x.source === 'phieu-ban' ? null : x.orderId); setAlertId(x.alert?.id ?? null); };
   const onAlert = (x: WithAlert) => setAlertId(x.alert?.id ?? null);
@@ -270,12 +301,22 @@ export function KiemSoatTab({ today }: { today: string }) {
     quotas: shown(d.quotas, closed?.quotas), limits: shown(d.limits ?? [], closed?.limits), budgets: shown((d.budgets ?? []).filter((b) => b.level), closed?.budgets),
     expiring: shown(d.expiring, closed?.expiring),
   } : {};
-  const viewRows = rowsOf[view] ?? [];
-  const isAlertView = ALERT_VIEWS.includes(view);
+  const viewRows = (view && rowsOf[view]) || [];
+  const isAlertView = view !== null && ALERT_VIEWS.includes(view);
   const ac = <T extends WithAlert>() => alertCols<T>(picked, toggle);
   const pickAll = () => setPicked(new Set(viewRows.filter((r) => r.alert?.canHandle && (r.alert.status === 'new' || r.alert.status === 'seen')).map((r) => r.alert!.id)));
   return (
-    <RangeLayout r={r} id="pos-kiem-soat-km" more={(d?.groups?.length ?? 0) > 0 && (
+    <RangeLayout r={r} id="pos-kiem-soat-km" ghim side={d && s ? (
+      <>
+        <SideStats title="Theo kỳ đang xem" items={soTheoKy(s)} />
+        <label style={{ display: 'flex', flexDirection: 'column', gap: 2, marginTop: 4 }} title="Chọn mục để xem số liệu và bảng chi tiết bên phải. Số trong ngoặc = số của mục trong kỳ">
+          <b style={{ fontSize: 12, color: 'var(--ink-700)' }}>Mục kiểm soát</b>
+          <select className="select input" style={{ width: '100%', height: 28, fontSize: 12, color: muc ? TONE_INK[muc.tone] : undefined }} value={muc?.key ?? ''} onChange={(e) => chonMuc(e.target.value)}>
+            {list.map((m) => <option key={m.key} value={m.key} style={{ color: TONE_INK[m.tone] }}>{nhanMuc(m)}</option>)}
+          </select>
+        </label>
+      </>
+    ) : undefined} more={(d?.groups?.length ?? 0) > 0 && (
       <label className="rp-field" title="Chọn chi nhánh = chọn mọi cửa hàng của chi nhánh (cơ cấu tổ chức DM16) rồi bấm Tìm kiếm">
         <span>Chi nhánh</span>
         <select className="select input" value={unit} onChange={(e) => {
@@ -290,30 +331,9 @@ export function KiemSoatTab({ today }: { today: string }) {
     )}>
       {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : d && s && (
         <>
-          <KpiCards items={[
-            { key: 'alerts', label: 'Cảnh báo chưa xử lý', value: s.alertsOpen ?? 0, tone: s.alertsOpen ? 'bad' : 'ok', onClick: () => { setFilter('open'); pickView('findings'); } },
-            { key: 'running', label: 'CT đang chạy', value: s.running, tone: 'info', onClick: () => pickView('running') },
-            { key: 'unused', label: 'Đang chạy chưa có đơn', value: s.unused, tone: s.unused ? 'warn' : 'ok', onClick: () => pickView('unused') },
-            { key: 'expiring', label: `Sắp hết hạn (≤ ${d.expiryDays} ngày)`, value: s.expiring, tone: s.expiring ? 'warn' : 'ok', onClick: () => pickView('expiring') },
-            { key: 'expired', label: 'Hết hạn trong kỳ', value: s.expired, onClick: () => pickView('expired') },
-            { key: 'quota', label: 'Hạn mức sắp hết / đã hết', value: s.quotaNear + s.quotaOut, tone: s.quotaOut ? 'bad' : s.quotaNear ? 'warn' : 'ok', onClick: () => pickView('quotas') },
-            { key: 'limit', label: 'Hạn mức SL quà / hàng giảm sắp hết / đã hết', value: (s.limitNear ?? 0) + (s.limitOut ?? 0), tone: s.limitOut ? 'bad' : s.limitNear ? 'warn' : 'ok', onClick: () => pickView('limits') },
-            ...(canCost ? [{ key: 'budget', label: 'Ngân sách sắp hết / vượt', value: (s.budgetNear ?? 0) + (s.budgetOver ?? 0), tone: (s.budgetOver ? 'bad' : s.budgetNear ? 'warn' : 'ok') as 'bad' | 'warn' | 'ok', onClick: () => pickView('budgets') }] : []),
-          ]} />
-          <KpiCards items={[
-            { key: 'orders', label: 'Đơn có áp', value: s.orders },
-            { key: 'revenue', label: 'Doanh thu đơn có áp', value: s.revenue, tone: 'info' },
-            { key: 'discount', label: 'Tiền giảm theo CT', value: s.discount },
-            { key: 'gifts', label: 'Số quà theo CT', value: s.gifts },
-            { key: 'findings', label: 'Dòng lệch phạm vi CT', value: s.findings, tone: s.findings ? 'bad' : 'ok', onClick: () => pickView('findings') },
-            { key: 'short', label: 'Đơn tặng thiếu quà', value: s.giftShortOrders, tone: s.giftShortOrders ? 'warn' : 'ok', onClick: () => pickView('gift-short') },
-            { key: 'manual', label: 'Dòng chiết khấu tay', value: s.manualLines, tone: s.manualLines ? 'warn' : 'ok', onClick: () => pickView('manual') },
-            { key: 'manual-gifts', label: 'Quà tay', value: s.manualGiftLines ?? 0, tone: s.manualGiftLines ? 'warn' : 'ok', onClick: () => pickView('manual-gifts') },
-            { key: 'offline', label: 'Đơn mất mạng lệch KM chờ duyệt', value: s.offlinePending, tone: s.offlinePending ? 'warn' : 'ok' },
-            { key: 'offline-over', label: 'Vượt hạn mức khi mất mạng', value: s.offlineOver ?? 0, tone: s.offlineOver ? 'warn' : 'ok', onClick: () => pickView('offline-over') },
-          ]} />
+          {muc && <KhoiMuc muc={muc} />}
           <div className="row" style={{ justifyContent: 'space-between', margin: '8px 0', gap: 8, flexWrap: 'wrap' }}>
-            <b>{VIEW_LABEL[view]}{view === 'manual' ? ` · ${vnd(s.manualAmount)}đ` : view === 'manual-gifts' ? ` · giá bán ${vnd(s.manualGiftValue ?? 0)}đ` : ''}</b>
+            <b>{view ? VIEW_LABEL[view] : ''}</b>
             <span className="row" style={{ gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
               {isAlertView && <LocTrangThai value={filter} onChange={(v) => { setFilter(v); setPicked(new Set()); }} />}
               <ExpiryDays key={d.expiryDays} value={d.expiryDays} />

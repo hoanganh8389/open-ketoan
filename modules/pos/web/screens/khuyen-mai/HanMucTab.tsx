@@ -5,8 +5,8 @@
  */
 // [2026-11-15 09:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-018: danh sách + báo cáo chương trình có hạn mức trong module pos (đóng góp)
 import { useMemo, useState } from 'react';
-import { DataGrid, ErrorBox, KpiCards, Loading, errorText, useApi, useQuery, type GridColumn } from '@bizcity/ui-kit';
-import { Badge, vnd } from '../../lib';
+import { DataGrid, ErrorBox, Loading, errorText, useApi, useQuery, type GridColumn } from '@bizcity/ui-kit';
+import { Badge, RangeLayout, SideStats, useRange, vnd } from '../../lib';
 import { PROGRAM_STATE, offerText, type Program, type ProgramKind, type ProgramState, type ReportRow } from './han-muc';
 // [2026-12-04 02:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-088: chương trình khuyến mại BH18 có hạn mức số lượng / ngân sách — bấm dòng mở hộp sửa (áp ngay, nhật ký) (đóng góp)
 import { M } from '../../lib';
@@ -86,39 +86,42 @@ export function HanMucList({ onOpen }: { onOpen: (p: Program) => void }) {
   );
 }
 
+// [2026-12-07 11:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G3: khung báo cáo chung ghim bên trái (Kỳ, chi nhánh tích chọn, Loại; Tìm kiếm mới tải), số tổng xếp dọc dưới nút, bảng bên phải (đóng góp)
 export function HanMucReport({ today }: { today: string }) {
   const api = useApi();
-  const [from, setFrom] = useState(`${today.slice(0, 8)}01`);
-  const [to, setTo] = useState(today);
-  const [kind, setKind] = useState('');
-  const [branch, setBranch] = useState('');
+  const r = useRange({ from: `${today.slice(0, 8)}01`, to: today, kind: '' });
+  const { from, to } = r.applied;
+  const kind = r.applied.kind ?? '';
+  // API nhận một cửa hàng: tích đúng một → lọc ở máy chủ; tích nhiều → lọc dòng ở đây (số tổng = cộng các dòng, như máy chủ tính).
+  const picked = (r.applied.branches ?? '').split(',').filter((x) => x && x !== '-');
+  const branch = picked.length === 1 ? picked[0]! : '';
   const kinds = useQuery({ queryKey: ['km', 'program-kinds'], queryFn: () => api.get<ProgramKind[]>('/api/v1/program-kinds'), staleTime: 60_000 }).data ?? [];
-  const branches = useQuery({ queryKey: ['km', 'branches'], queryFn: () => api.get<{ code: string; name: string }[]>('/api/v1/branches'), staleTime: 60_000 }).data ?? [];
   const q = useQuery({
     queryKey: ['km', 'sale-programs', 'report', from, to, kind, branch],
     queryFn: () => api.get<{ items: ReportRow[]; totals: { quota: number; used: number; periodQty: number; periodAmount: number } }>('/api/v1/sale-programs/report', { from, to, ...(kind ? { kind } : {}), ...(branch ? { branchCode: branch } : {}) }),
   });
-  const items = q.data?.items ?? [];
+  const items = useMemo(() => (q.data?.items ?? []).filter((x) => picked.length <= 1 || picked.includes(x.branchCode)), [q.data, picked.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
+  const totals = useMemo(() => ({
+    quota: items.reduce((a, x) => a + x.quota, 0), used: items.reduce((a, x) => a + x.used, 0),
+    periodQty: items.reduce((a, x) => a + x.periodQty, 0), periodAmount: items.reduce((a, x) => a + x.periodAmount, 0),
+  }), [items]);
   const groups = useMemo(() => {
     const m = new Map<string, ReportRow[]>();
     for (const r of items) m.set(r.program, [...(m.get(r.program) ?? []), r]);
     return [...m.entries()];
   }, [items]);
   return (
-    <div style={{ display: 'grid', gap: 8 }}>
-      <div className="row" style={{ gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>
-        <label className="rp-field"><span>Từ ngày</span><input type="date" className="input" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
-        <label className="rp-field"><span>Đến ngày</span><input type="date" className="input" value={to} onChange={(e) => setTo(e.target.value)} /></label>
-        <label className="rp-field"><span>Loại</span><select className="select input" value={kind} onChange={(e) => setKind(e.target.value)}><option value="">Tất cả</option>{kinds.map((k) => <option key={k.code} value={k.code}>{k.name}</option>)}</select></label>
-        <label className="rp-field"><span>Cửa hàng</span><select className="select input" value={branch} onChange={(e) => setBranch(e.target.value)}><option value="">Tất cả</option>{branches.map((b) => <option key={b.code} value={b.code}>{b.code} — {b.name}</option>)}</select></label>
-      </div>
+    <RangeLayout r={r} id="pos-bao-cao-han-muc" ghim more={(
+      <label className="rp-field"><span>Loại</span><select className="select input" value={r.draft.kind ?? ''} onChange={(e) => r.setDraft({ ...r.draft, kind: e.target.value })}><option value="">Tất cả</option>{kinds.map((k) => <option key={k.code} value={k.code}>{k.name}</option>)}</select></label>
+    )} side={q.data ? (
+      <SideStats title="Số tổng" items={[
+        { key: 'quota', label: 'Hạn mức', value: totals.quota, hint: 'Cộng hạn mức của các cửa hàng đang xem' },
+        { key: 'used', label: 'Đã dùng (tổng)', value: totals.used, hint: 'Đã dùng từ đầu chương trình (mọi ngày), các cửa hàng đang xem' },
+        { key: 'periodQty', label: 'Dùng trong kỳ', value: totals.periodQty, tone: 'info', hint: 'Số lượng dùng trong khoảng ngày lọc' },
+        { key: 'periodAmount', label: 'Giá trị trong kỳ (đ)', value: totals.periodAmount, tone: 'info', hint: 'Giá trị quà / tiền giảm trong khoảng ngày lọc' },
+      ]} />
+    ) : undefined}>
       {q.error && <ErrorBox error={errorText(q.error)} />}
-      {q.data && <KpiCards items={[
-        { key: 'quota', label: 'Hạn mức', value: q.data.totals.quota },
-        { key: 'used', label: 'Đã dùng (tổng)', value: q.data.totals.used },
-        { key: 'periodQty', label: 'Dùng trong kỳ', value: q.data.totals.periodQty, tone: 'info' },
-        { key: 'periodAmount', label: 'Giá trị trong kỳ (đ)', value: q.data.totals.periodAmount, tone: 'info' },
-      ]} />}
       {q.isLoading ? <Loading /> : (
         <div style={{ overflowX: 'auto' }}>
           <table className="grid-table" style={{ width: '100%' }}>
@@ -145,6 +148,6 @@ export function HanMucReport({ today }: { today: string }) {
           </table>
         </div>
       )}
-    </div>
+    </RangeLayout>
   );
 }
