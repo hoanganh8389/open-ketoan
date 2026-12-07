@@ -20,11 +20,12 @@
 **Framework Dual Trust cho phần mềm doanh nghiệp, không chỉ ERP.**
 
 <!-- [2026-12-07 11:44 PM Johnny Chu - Chu Hoàng Anh] DUAL-TRUST-FRAMEWORK — chủ 2026-12-07: lời mở đầu nói với anh em dev, giọng tự nhiên -->
+<!-- [2026-12-07 11:46 PM Johnny Chu - Chu Hoàng Anh] DUAL-TRUST-FRAMEWORK — đoạn trích dẫn: câu chữ của chủ dự án (open-ketoan là ứng dụng nghiệp vụ kế toán trên nền Open Silk) -->
 Anh em dev giờ dùng AI viết một app bán hàng, quản lý kho hay CRM nhanh lắm. Nhưng app chạy rồi mới thấy cái khó: tiền, hàng, công nợ có khớp không, cuối tháng kế toán có chốt sổ được không. open-ketoan làm sẵn phần đó. Anh em cứ tập trung viết nghiệp vụ riêng của mình, còn sổ sách kế toán đã có sẵn và được kiểm theo đúng nguyên tắc.
 
 Mục tiêu là anh em bắt đầu với 90% đã xong. (90% là mục tiêu, chưa phải kết quả đo.)
 
-> **open-ketoan** là phần kế toán của [OpenSilk](https://github.com/hoanganh8389/open-silk). OpenSilk lo phần kỹ thuật: đăng nhập, phân quyền, dữ liệu an toàn, nâng cấp. open-ketoan lo phần nghiệp vụ: chứng từ, sổ sách, tồn kho, giá vốn, công nợ, khoá sổ, căn cứ báo cáo thuế theo chế độ kế toán Việt Nam. Anh em tự code hay để AI viết cũng được, mọi số liệu kinh doanh vẫn đi qua một cửa ghi sổ, đúng nguyên tắc kế toán.
+> **open-ketoan** là phần ứng dụng nghiệp vụ kế toán dựa trên nền [Open Silk](https://github.com/hoanganh8389/open-silk) framework, đảm bảo phần nghiệp vụ: chứng từ, sổ sách, tồn kho, giá vốn, công nợ, khoá sổ, căn cứ báo cáo thuế theo chế độ kế toán Việt Nam. Anh em tự code hay để AI viết cũng được, mọi số liệu kinh doanh vẫn đi qua một cửa ghi sổ, đúng nguyên tắc kế toán.
 >
 > **Định hướng kiến trúc:** *Accounting Core ổn định — Module mở rộng — Hợp đồng rõ ràng — Dữ liệu do người dùng kiểm soát.*
 
