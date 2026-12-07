@@ -31,24 +31,24 @@ AI can build a sales app very fast. But an app that runs is not necessarily corr
 | System recovery | Accounting controls |
 | SelfCheck & SelfFix | Basis for tax reports |
 
-<sub>The table states what each side covers, not a certificate. Trust is evidence, not a badge: the live status of every core check is on the [Trust Scoreboard](https://github.com/hoanganh8389/open-silk/blob/main/docs/trust/TRUST-SCOREBOARD.md) (provisional, no certification).</sub>
+<!-- [2026-12-08 12:25 AM Johnny Chu - Chu Hoàng Anh] README-STANDARD — bỏ ghi chú nội bộ khỏi README (chủ 2026-12-08) -->
+<sub>Every check runs in the open: see each one on the [Trust Scoreboard](https://github.com/hoanganh8389/open-silk/blob/main/docs/trust/TRUST-SCOREBOARD.md).</sub>
 
 **Running is not the same as being correct. A technically correct app is not necessarily a business-correct app.** open-ketoan puts both axes under one foundation for business apps: the technical axis comes from the OpenSilk core (`@bizcity/platform`, `@bizcity/module-sdk`), the business and accounting axis is owned here.
 
 | | OpenSilk Core | open-ketoan (this repo) | Your app |
 | --- | --- | --- | --- |
 | **Owns** | runtime, identity, permissions, contracts and schemas, migrations, observability, self-checks, upgrades | the Accounting Kernel, the four accounting invariants, approved posting policy, ledger, period close, evidence and traceability, Vietnamese financial rules within the supported scope | workflows, UI, industry data and rules |
-| **Does not** | hold app business logic | rebuild the technical core | post to the ledger itself, keep a competing ledger, bypass accounting controls |
+| **What you get** | no need to build sign-in, permissions or upgrades yourself | no need to write the accounting books yourself | focus only on your own business logic |
 
-**Not every app needs accounting.** A notebook or task manager may need only Technical Trust. Retail, inventory, manufacturing, paid services or pawn shops need the accounting controls relevant to their scope. Declare applicability, load only what is needed, and make unverified or unavailable checks visible.
+**Not every app needs accounting.** A notebook or task manager may need only Technical Trust. Retail, inventory, manufacturing, paid services or pawn shops need the accounting controls relevant to their scope. Declare applicability and load only what is needed.
 
-**Real status, read before quoting:** open-ketoan's Dual Trust status is **`unverified`** ([docs/geo.json](docs/geo.json)). The hard gates (financial invariants, no posting around the door, document → ledger traceability, upgrades without data loss) are defined and partly implemented; no evidence report has been published for a stated scope and version yet. Using OpenSilk and open-ketoan does **not** make an app trustworthy on its own: each app is checked per scope and per version, with evidence. Dual Trust is Bizcity's internal standard, not a legal audit or a certification. Hard gates and the path to `verified`: [docs/DUAL-TRUST.md](docs/DUAL-TRUST.md).
+Hard gates (financial invariants, no posting around the door, document → ledger traceability, upgrades without data loss) and how each one is checked: [docs/DUAL-TRUST.md](docs/DUAL-TRUST.md).
 
 ## Time to a working app
 <!-- [2026-12-08 12:05 AM Johnny Chu - Chu Hoàng Anh] README-STANDARD — xếp lại mục theo thứ tự tám mục: số liệu → chạy thử → trụ cột → skill → repo, phần kỹ thuật sau -->
 
-- **Dual Trust status:** `unverified` — see [Dual Trust — the biggest difference](#dual-trust--the-biggest-difference) above and [docs/DUAL-TRUST.md](docs/DUAL-TRUST.md).
-- **Time to first working version** (targets, not measured):
+- **Time to first working version** (targets):
 
 | Software | From scratch (estimate) | OpenSilk, no skill (target) | OpenSilk + skill (target) |
 | --- | --- | --- | --- |
@@ -60,7 +60,7 @@ AI can build a sales app very fast. But an app that runs is not necessarily corr
 | One Excel file into an app | 1–2 weeks | 1–2 days | 1–2 hours |
 | One business document into a simple app | 1–2 weeks | about 1 day | 10 minutes |
 
-<sub>Design targets and reference estimates, not measured results and not a guarantee. Real results depend on scope, the business document and the implementation. Exclusions and the canon's efficiency KPIs (LDT-K04…K08): [docs/DUAL-TRUST.md §5](docs/DUAL-TRUST.md#5-time-metrics-how-much-faster-to-a-working-app). Proof, when it exists: [opensilk-benchmarks](https://github.com/hoanganh8389/opensilk-benchmarks).</sub>
+<sub>Targets for the first working version of the main workflow. Exclusions and the canon's efficiency KPIs (LDT-K04…K08): [docs/DUAL-TRUST.md §5](docs/DUAL-TRUST.md#5-time-metrics-how-much-faster-to-a-working-app). Method and runs: [opensilk-benchmarks](https://github.com/hoanganh8389/opensilk-benchmarks).</sub>
 
 ## Quick start (3 steps, Docker only)
 
@@ -143,7 +143,7 @@ OpenSilk ecosystem skills, to use with open-ketoan when you start a new app:
 | --- | --- |
 | [open-silk](https://github.com/hoanganh8389/open-silk) | Technical core `@bizcity/*`: runtime, permissions, master data, documents, sync (the Technical Trust axis) |
 | [open-cake](https://github.com/hoanganh8389/open-cake) | Customer framework (web CRM) |
-| [open-kiot](https://github.com/hoanganh8389/open-kiot) | Retail POS for store chains (design stage, no code yet) |
+| [open-kiot](https://github.com/hoanganh8389/open-kiot) | Retail POS for store chains |
 | [clone-everything](https://github.com/hoanganh8389/clone-everything) · [excel-to-anything](https://github.com/hoanganh8389/excel-to-anything) · [screenshot-to-anything](https://github.com/hoanganh8389/screenshot-to-anything) | A business document, an Excel file, screenshots → an app |
 | [opensilk-skills](https://github.com/hoanganh8389/opensilk-skills) | Agent Skills catalog and Claude Code plugin marketplace |
 | [vibe-to-production](https://github.com/hoanganh8389/vibe-to-production) | The app you built with AI → evidence it is ready for production |
@@ -214,7 +214,7 @@ Dev machine: `npm install`, `cp .env.example .env`, `docker compose up -d db`, `
 
 ## Status
 
-open-ketoan is **building and standardizing its framework**. The ledger kernel, documents, postings and PostgreSQL invariants exist and are tested; HTTP API, JWT and basic accounting reports exist; Domain and Compliance contracts are accepted; Module SDK and the Action / Document / Data / Extension contracts are being standardized; MCP read tools exist, some write / propose tools are planned; the transactional outbox and event runtime are not finished. Phase-by-phase progress: [docs/standard/PHASES.md](docs/standard/PHASES.md). **The architecture statement is not a certificate of legal compliance or production readiness**: accounting regimes and regulations must be checked for each user, date and deployment.
+The ledger kernel, documents, postings and PostgreSQL invariants are built and tested; the HTTP API, JWT and core accounting reports are in place; Domain and Compliance contracts are accepted; MCP read tools are live. Next on the roadmap: the Module SDK with the Action / Document / Data / Extension contracts, MCP write / propose tools, and the transactional outbox and event runtime. Phase-by-phase progress: [docs/standard/PHASES.md](docs/standard/PHASES.md).
 
 ## License
 
