@@ -5,13 +5,14 @@
 <!-- [2026-12-06 10:58 PM Johnny Chu - Chu Hoàng Anh] GEO-1 — English edition of the README for international developers and AI engines; README.md (Vietnamese) stays the primary document. -->
 
 <!-- [2026-12-07 10:56 PM Johnny Chu - Chu Hoàng Anh] DUAL-TRUST-FRAMEWORK — owner 2026-12-07: learn Dual Trust from open-silk; open-ketoan is stated as a Dual Trust framework (business + technical) for business software, not limited to ERP. The two-axis table quotes opensilk-growth brand/messaging.json › dualTrust.en; positioning per opensilk-growth docs/POSITIONING.md -->
-**A Dual Trust framework for business software: business trust and technical trust on one foundation. Not only ERP.**
+<!-- [2026-12-07 11:41 PM Johnny Chu - Chu Hoàng Anh] DUAL-TRUST-FRAMEWORK — owner 2026-12-07: opening rewritten as plain prose, less technical -->
+**A Dual Trust framework for business software, not only ERP.**
 
-**Start with 90% done. Build with Dual Trust.** <sub>90% is a design target for the reusable foundation, not a measured result.</sub>
+With AI, building a sales, inventory or customer-care app is now fast. The hard part is keeping the money, stock and debts in it correct. open-ketoan takes care of that part: you build accounting software with AI, or any business app, and write only what is specific to your business; the books are already there and checked against accounting rules.
 
-**Build accounting software with AI on a ledger you can trust** — and any business software around it: sales, POS, inventory, purchasing, CRM, HR, assets, services, pawn shops, fashion stores, internal tools or ERP. Every sale, purchase and stock move posts to a real double-entry ledger (Vietnam TT99), with accounting rules checked inside its verified scope.
+We want you to start with 90% done. (90% is a target, not a measured result.)
 
-Open-Kế Toán is the **Business & Accounting Trust** layer of [OpenSilk](https://github.com/hoanganh8389/open-silk). Built on the OpenSilk core (Technical Trust), it owns what a running app does not guarantee by itself: documents, postings, the ledger, stock, cost of goods, receivables and payables, period close, reconciliation and the basis for tax reports.
+Open-Kế Toán is the accounting part of [OpenSilk](https://github.com/hoanganh8389/open-silk). OpenSilk handles the technical side: sign-in, permissions, safe data, upgrades. Open-Kế Toán handles the business side: documents, books, stock, cost of goods, debts, period close and the basis for tax reports under Vietnamese accounting rules. Whether you write the code yourself or let AI write it, the business figures are still recorded by accounting rules.
 
 > **Architecture direction:** a stable Accounting Core, open modules, clear contracts, data controlled by the user.
 

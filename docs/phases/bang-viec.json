@@ -15,17 +15,17 @@
     {
       "key": "blocked",
       "label": "Bị chặn",
-      "count": 42
+      "count": 41
     },
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 216
+      "count": 219
     },
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 83
+      "count": 84
     },
     {
       "key": "paused",
@@ -11016,12 +11016,13 @@
     {
       "id": "S045-13",
       "phase": "PHASE-045",
-      "title": "B4: đối soát P01–P12 runtime cũ ↔ UAR, tiêm lỗi; AT-27",
+      "title": "B4: đối soát P01–P12 runtime cũ ↔ UAR, tiêm lỗi; AT-27 {tong-hop} — lane R làm thay lane I (chủ dự án 2026-12-07, Q045-13)",
       "priority": "P0",
       "status": "todo",
       "column": "todo",
       "claim": null,
       "modules": [
+        "he-thong",
         "tong-hop"
       ],
       "facet": "F1",
@@ -11031,7 +11032,7 @@
     {
       "id": "S045-14",
       "phase": "PHASE-045",
-      "title": "B5: diễn tập cài mới + nâng cấp trên bản sao DB, sao lưu / khôi phục, lùi / tiến; AT-28",
+      "title": "B5: diễn tập cài mới + nâng cấp trên bản sao DB, sao lưu / khôi phục, lùi / tiến; AT-28 — lane R làm thay lane I (chủ dự án 2026-12-07, Q045-13)",
       "priority": "P0",
       "status": "blocked",
       "column": "blocked",
@@ -11049,8 +11050,8 @@
       "phase": "PHASE-045",
       "title": "B6: RC, canary, chuyển mặc định, gỡ runtime cũ khi không còn caller; bàn giao Open-Setup",
       "priority": "P0",
-      "status": "blocked",
-      "column": "blocked",
+      "status": "partial",
+      "column": "partial",
       "claim": null,
       "modules": [
         "he-thong",
@@ -11129,6 +11130,54 @@
       "facet": "F8",
       "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
       "line": 28
+    },
+    {
+      "id": "S045-20",
+      "phase": "PHASE-045",
+      "title": "Lock ở bước build / chạy: docker/api.Dockerfile sinh bizcity.lock.json sau khi build module (node scripts/uar-lock.mjs), chép vào ảnh; main-uar.ts hồ sơ produc…",
+      "priority": "P0",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F8",
+      "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
+      "line": 29
+    },
+    {
+      "id": "S045-21",
+      "phase": "PHASE-045",
+      "title": "Health trên đường UAR trả bookMode, envLabel, bugReportUrl, phiên bản bản dựng như đường cũ (B3-UAR-ENTRY §6) — giao diện không mất dải nhãn môi trường / nút b…",
+      "priority": "P0",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
+      "line": 30
+    },
+    {
+      "id": "S045-22",
+      "phase": "PHASE-045",
+      "title": "Worker / sự kiện chạy thật trên đường UAR (events: true): outbox dispatcher, đồng hồ, subscriber miền; không chạy hai dispatcher cùng lúc khi đối soát",
+      "priority": "P0",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
+      "line": 31
     },
     {
       "id": "S046-1",
