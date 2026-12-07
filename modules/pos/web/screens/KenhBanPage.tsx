@@ -84,7 +84,7 @@ function ChannelList() {
         {can('pos:kenh-ban-sua') && <button type="button" className="btn" disabled={!pick} title={pick ? undefined : "Bấm chọn một kênh ở bảng rồi Sửa"} onClick={() => setForm({ edit: pick })}>Sửa</button>}
         {pick?.active && can('pos:kenh-ban-xoa') && <button type="button" className="btn" disabled={toggle.isPending} onClick={() => toggle.mutate(pick)}>Ngừng dùng</button>}
         {pick && !pick.active && can('pos:kenh-ban-sua') && <button type="button" className="btn" disabled={toggle.isPending} onClick={() => toggle.mutate(pick)}>Dùng lại</button>}
-        <span className="muted">Không xoá kênh: kênh đã dùng chỉ ngừng dùng. Máy bán lấy danh sách kênh đang dùng khi khởi động.</span>
+        <span className="muted" title="Không xoá kênh: kênh đã dùng chỉ ngừng dùng. Máy bán lấy danh sách kênh đang dùng khi khởi động." style={{ cursor: 'help', fontSize: 12 }}>ⓘ Lưu ý</span>
         {msg && <span className="muted">{msg}</span>}
       </div>
       {toggle.error && <ErrorBox error={errorText(toggle.error)} />}

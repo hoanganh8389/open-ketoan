@@ -11,7 +11,7 @@ import { DocSheet, DocSheetPanel, ErrorBox, Field, ItemPicker, Loading, errorTex
 import { QUOTA_KINDS, emptyProgramForm, fromProgram, toProgramBody, type Program, type ProgramForm, type ProgramKind } from './han-muc';
 import { budgetColor, limitFormOf, pickBranchGroup, toLimits, type BranchGroup, type LimitForm, type Limits } from './han-muc';
 // [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T4 (P9): hiệu lực dd/mm/yyyy, nhật ký hạn mức dd/mm/yyyy HH:mm giờ Việt Nam (đóng góp)
-import { M, ngay, time } from '../../lib';
+import { GoiY, M, ngay, time } from '../../lib';
 
 type Branch = { code: string; name: string; isActive?: boolean };
 const Row = ({ children }: { children: ReactNode }) => <div className="row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>{children}</div>;
@@ -81,7 +81,7 @@ export function HanMucForm({ program, mode, today, writable, onClose, onDone }: 
           </div>
         </DocSheetPanel>
       </>}>
-      <p className="muted" style={{ margin: '0 0 8px' }}>Hàng tặng / giảm giá vẫn là <b>mặt hàng chính, không sinh mã mới</b>. Cửa hàng chỉ bán theo chương trình khi còn hạn và còn hạn mức; phiếu bán ghi sổ thì hạn mức tự trừ, huỷ thì tự trả.</p>
+      <div style={{ margin: '0 0 8px' }}><GoiY nhan="Lưu ý" text="Hàng tặng / giảm giá vẫn là mặt hàng chính, không sinh mã mới. Cửa hàng chỉ bán theo chương trình khi còn hạn và còn hạn mức; phiếu bán ghi sổ thì hạn mức tự trừ, huỷ thì tự trả." /></div>
       <div className="mh-head">
         <Field label="Mã chương trình (*)" hint="Không đổi được sau khi lưu"><input className="input mono" disabled={ro || Boolean(program)} value={f.code} placeholder="vd KM-T11-LY" onChange={(e) => set({ code: e.target.value.toUpperCase().trim() })} /></Field>
         <div className="span2"><Field label="Tên chương trình (*)"><input className="input" disabled={ro} value={f.name} placeholder="vd Mua sữa tặng ly tháng 11" onChange={(e) => set({ name: e.target.value })} /></Field></div>
@@ -215,7 +215,7 @@ export function HanMucSoLuong({ policyKey, onSaved }: { policyKey: string; onSav
         {writable
           ? <button type="button" className="btn btn-sm btn-primary" disabled={save.isPending || problems.length > 0 || f === null} title="Áp ngay cho máy bán, không cần duyệt lại; ghi nhật ký" onClick={() => save.mutate()}>{save.isPending ? 'Đang lưu…' : 'Lưu hạn mức (áp ngay)'}</button>
           : <span className="muted">Sửa cần quyền ghi cấu hình (settings:write).</span>}
-        <span className="muted">Trống = không giới hạn. Hạn mức lượt (số đơn) giữ nguyên ở ô riêng.</span>
+        <span className="muted" title="Hạn mức lượt (số đơn) giữ nguyên ở ô riêng">Trống = không giới hạn.</span>
         {problems.length > 0 && <span className="mh-bad">{problems.join(' · ')}</span>}
         {save.error && <span className="mh-bad">{errorText(save.error)}</span>}
       </Row>

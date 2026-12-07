@@ -7,7 +7,7 @@
 // [2026-11-30 03:38 PM Võ Hoàng] NGHIEM-THU — NT-BH-076: màn Cảnh báo cửa hàng (đóng góp)
 import { useMemo, useState } from 'react';
 import { DataGrid, ErrorBox, KpiCards, Loading, PageHeader, errorText, useApi, useQuery, type GridColumn } from '@bizcity/ui-kit';
-import { M, RangeLayout, ky, useRange, vnd } from '../lib';
+import { GoiY, M, RangeLayout, ky, useRange, vnd } from '../lib';
 
 type Level = 'red' | 'yellow' | 'green' | 'na';
 type Cell = { level: Level; value: number | null; text: string; count?: number };
@@ -270,7 +270,6 @@ export function CanhBaoPage() {
                   </>
                 ) : <p className="muted">Không đọc được tồn max (cần quyền xem Tồn kho ở Mua hàng) — chỉ xét theo số ngày bán đủ.</p>)}
                 {pick.kind === 'cost' && detail.data?.meta?.ledger === 'unavailable' && <p className="muted">Không đọc được sổ cái (thiếu quyền đọc sổ).</p>}
-                {pick.kind === 'cost' && <p className="muted">Chứng từ chi phí lớn nhất: chờ chủ repo mở mã chi nhánh ở khung nhìn sổ — hiện xem theo tài khoản và đối tượng.</p>}
                 <DataGrid rows={pick.kind === 'high' && picked?.overMax ? (detail.data?.data ?? []).filter((x) => !picked.overMax!.skus.has(x.sku)).map((x) => ({ ...x, max: null }))
                   : pick.kind === 'high' ? (detail.data?.data ?? []).map((x) => ({ ...x, max: undefined })) : (detail.data?.data ?? [])} columns={DETAIL_COLS[pick.kind as Exclude<Kind, 'expiry'>] as GridColumn<Record<string, any>>[]}
                   rowKey={(x, i) => `${x.by ?? ''}|${x.key ?? x.sku ?? x.code ?? x.shiftId ?? ''}|${x.warehouse ?? ''}|${i}`} storageKey={`pos.canh-bao.${pick.kind}`}
@@ -279,15 +278,14 @@ export function CanhBaoPage() {
             )}
           </div>
         )}
-        <p className="muted">
-          Kỳ mặc định 30 ngày gần nhất (tối đa 92 ngày), tính khi mở màn; so với cùng kỳ tháng trước{meta?.compare ? ` (${ky(meta.compare.from, meta.compare.to)})` : ''}.
-          Doanh thu gồm đơn máy bán hoàn tất và phiếu BH10 / BH11 đã duyệt, gồm thuế. Chi phí: <b>chỉ tính chi phí có ghi chi nhánh</b>; chi phí chung công ty không phân bổ.
-          Ngưỡng khai ở <a href="/app/pos/cai-dat">Cài đặt bán hàng (BH17)</a> — bộ chung, sửa riêng được từng cửa hàng.
+        <div className="muted" style={{ fontSize: 12 }}>
+          {/* NT-BH-099 B8 (5): bớt chữ — cách tính ở chú thích rê chuột; còn hiện các dòng báo thiếu dữ liệu */}
+          <GoiY text={`Kỳ mặc định 30 ngày gần nhất (tối đa 92 ngày), tính khi mở màn; so với cùng kỳ tháng trước${meta?.compare ? ` (${ky(meta.compare.from, meta.compare.to)})` : ''}. Doanh thu gồm đơn máy bán hoàn tất và phiếu BH10 / BH11 đã duyệt, gồm thuế. Chi phí: chỉ tính chi phí có ghi chi nhánh; chi phí chung công ty không phân bổ. Ngưỡng khai ở Cài đặt bán hàng (BH17) — bộ chung, sửa riêng được từng cửa hàng.`} />
           {meta?.phieuBan === 'unavailable' && <b> Chưa gồm phiếu BH10 (module Phiếu bán nhập tay chưa bật hoặc bạn chưa có quyền xem).</b>}
           {meta?.ledger === 'unavailable' && <b> Không đọc được sổ cái — ô chi phí để "—".</b>}
           {maxList === null && <b> Không đọc được tồn max (cần quyền xem Tồn kho ở Mua hàng) — ô Tồn cao chỉ xét số ngày bán đủ.</b>}
           {lotList === null && !lots.isLoading && <b> Không đọc được Tồn theo lô (cần quyền xem lô / hạn dùng ở Mua hàng) — ô cận date để "—".</b>}
-        </p>
+        </div>
       </RangeLayout>
     </div>
   );

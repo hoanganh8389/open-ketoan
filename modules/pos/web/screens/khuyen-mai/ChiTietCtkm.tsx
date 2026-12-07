@@ -123,7 +123,7 @@ export function ChiTietCtkm({ policyKey, form, loading, error, versions, from, t
       )}
       {the === 'don' && (
         <>
-          <span className="muted">Từ {ngay(kyFrom)} đến {ngay(today)} — đơn còn tính lượt (không gồm đơn đã trả cả đơn, đã huỷ, phiếu đã bỏ duyệt). Bấm một cửa hàng để xem đơn{canOrders ? '' : ' (cần quyền báo cáo máy bán)'}.</span>
+          <span className="muted" title={`Đơn còn tính lượt (không gồm đơn đã trả cả đơn, đã huỷ, phiếu đã bỏ duyệt). Bấm một cửa hàng để xem đơn${canOrders ? '' : ' (cần quyền báo cáo máy bán)'}`}>Từ {ngay(kyFrom)} đến {ngay(today)}</span>
           {shops.isLoading ? <Loading /> : shops.error ? <ErrorBox error={errorText(shops.error)} /> : (
             <DataGrid rows={(shops.data ?? []).filter((r) => r.key === policyKey)} columns={shopCols} rowKey={(r) => r.branchCode} storageKey="pos.ctkm.chi-tiet.shop" onRowClick={(r) => setShop(r.branchCode)}
               rowClassName={(r) => (r.branchCode === shop ? 'selected' : '')} maxHeight="30vh" emptyText="Chưa có đơn áp chương trình" exportName={`don-ap-${policyKey}`} />

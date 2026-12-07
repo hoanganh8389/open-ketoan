@@ -9,7 +9,7 @@
 import { useState, type ReactNode } from 'react';
 import { DataGrid, ErrorBox, KpiCards, Loading, PageHeader, errorText, useApi, useCan, useQuery, type GridColumn } from '@bizcity/ui-kit';
 // [2026-12-07 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T4: kỳ trong tiêu đề Excel dd/mm/yyyy (đóng góp)
-import { M, RangeLayout, ky, useRange } from '../lib';
+import { GoiY, M, RangeLayout, ky, useRange } from '../lib';
 import { TungLanMua } from './lich-su-mua';
 
 type Row = {
@@ -219,18 +219,15 @@ export function KhachHangPage() {
           <DataGrid rows={qi.data?.data ?? []} columns={itemCols} rowKey={(x) => `${x.customerCode}|${x.sku}|${x.unit}`} storageKey="pos.khach-hang.mat-hang" maxHeight="56vh"
             emptyText="Không có khách mua mặt hàng trong kỳ" exportName="khach-x-mat-hang" exportTitle={`Khách × mặt hàng ${ky(itemQuery.from, itemQuery.to)}`} />
         )}
-        <p className="muted">
-          Tiền gồm thuế. Tiền hàng = đơn giá × số lượng của dòng hàng (không gồm quà); Giảm giá = khuyến mại + voucher TGS + giảm khác; Thực trả = tiền khách phải trả;
-          trả hàng tính theo ngày trả. Quà: <b>KM</b> = dòng quà có chương trình khuyến mại; <b>Đổi điểm</b> = quà khách lấy bằng điểm; <b>Hàng 0đ khác</b> = dòng 0đ không chương trình (bill Z, hàng nội bộ);
-          giá trị theo giá bán hiện hành của cửa hàng. Giá vốn quà theo khách xem ở <a href="/app/pos/quyet-toan-qua">BH25 Quyết toán quà</a>.
-          Khách <b>Mới</b> = lần mua đầu tiên trên toàn hệ thống rơi vào kỳ. Voucher, điểm cuối kỳ, hạng là của khách (mọi cửa hàng), tính tới {meta?.asOf ?? 'cuối kỳ'}.
-          {tab === 'mat-hang' && ' Khách × mặt hàng: chỉ dòng hàng có tiền, chưa trừ hàng trả; kỳ tối đa 92 ngày.'}
+        <div className="muted" style={{ fontSize: 12 }}>
+          {/* NT-BH-099 B8 (5): bớt chữ — cách tính ở chú thích rê chuột; còn hiện các dòng báo thiếu dữ liệu */}
+          <GoiY text={`Tiền gồm thuế. Tiền hàng = đơn giá × số lượng của dòng hàng (không gồm quà); Giảm giá = khuyến mại + voucher TGS + giảm khác; Thực trả = tiền khách phải trả; trả hàng tính theo ngày trả. Quà: KM = dòng quà có chương trình khuyến mại; Đổi điểm = quà khách lấy bằng điểm; Hàng 0đ khác = dòng 0đ không chương trình (bill Z, hàng nội bộ); giá trị theo giá bán hiện hành của cửa hàng. Giá vốn quà theo khách xem ở BH25 Quyết toán quà. Khách Mới = lần mua đầu tiên trên toàn hệ thống rơi vào kỳ. Voucher, điểm cuối kỳ, hạng là của khách (mọi cửa hàng), tính tới ${meta?.asOf ?? 'cuối kỳ'}.${tab === 'mat-hang' ? ' Khách × mặt hàng: chỉ dòng hàng có tiền, chưa trừ hàng trả; kỳ tối đa 92 ngày.' : ''}`} />
           {meta?.phieuBan === 'unavailable' && <b> Chưa gồm phiếu BH10 (module Phiếu bán nhập tay chưa bật hoặc bạn chưa có quyền xem).</b>}
           {meta?.voucher === 'unavailable' && <b> Voucher theo bản chụp đơn (chưa đọc được module Voucher).</b>}
           {meta?.loyalty === 'unavailable' && <b> Điểm theo bản chụp đơn (chưa đọc được module Điểm thành viên).</b>}
           {meta?.vouchers === 'unavailable' && <b> Chưa có cột voucher được phát / còn hạn / hết hạn (chưa đọc được module Voucher hoặc Điểm thành viên).</b>}
           {meta?.points === 'unavailable' && <b> Chưa có số dư điểm cuối kỳ, hạng (chưa đọc được module Điểm thành viên).</b>}
-        </p>
+        </div>
       </RangeLayout>
     </div>
   );

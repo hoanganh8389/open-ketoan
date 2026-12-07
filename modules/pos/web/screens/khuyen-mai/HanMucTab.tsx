@@ -52,7 +52,7 @@ export function HanMucCtkmList({ onOpen }: { onOpen: (key: string) => void }) {
   if (q.isLoading) return <Loading />;
   if (q.error) return <ErrorBox error={errorText(q.error)} />;
   const rows = q.data?.data.items ?? [];
-  if (!rows.length) return <p className="muted">Chưa chương trình khuyến mại nào đặt hạn mức số lượng / ngân sách — chọn chương trình ở thẻ CTKM, bấm <b>Hạn mức SL / ngân sách</b>.</p>;
+  if (!rows.length) return <p className="muted" title="Chọn chương trình ở thẻ CTKM, bấm Hạn mức SL / ngân sách">Chưa chương trình nào đặt hạn mức số lượng / ngân sách.</p>;
   return (
     <div style={{ display: 'grid', gap: 4, marginBottom: 12 }}>
       <b>Chương trình khuyến mại có hạn mức số lượng / ngân sách</b>

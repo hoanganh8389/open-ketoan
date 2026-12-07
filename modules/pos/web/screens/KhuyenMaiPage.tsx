@@ -15,7 +15,7 @@
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-025: Thêm / Sửa lưu nháp → duyệt → phát hành; thẻ Nháp / chờ duyệt, Báo cáo khuyến mại; ngừng ghi nhật ký (đóng góp)
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BranchPicker, DataGrid, ErrorBox, Field, Loading, Modal, PageHeader, errorText, useApi, useCan, useFormParam, useMutation, useQuery, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
-import { Badge, ChonMuc, M, RangeLayout, ngay, useRange, vnd } from '../lib';
+import { Badge, ChonMuc, GoiY, M, RangeLayout, ngay, useRange, vnd } from '../lib';
 // [2026-12-07 11:18 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G5: thẻ Khuyến mại / Nháp khung hai cột — lọc chi nhánh + kỳ hiệu lực chạm kỳ (mặc định trống), số tổng theo trạng thái bấm để lọc (đóng góp)
 import { demTrangThai, locChuongTrinh, locKyChiNhanh } from './khuyen-mai/loc-chuong-trinh';
 import { DraftsTab, nhapTheoLoc } from './khuyen-mai/Drafts';
@@ -279,9 +279,9 @@ export function KhuyenMaiPage() {
       {writable && <button type="button" className="btn btn-sm btn-primary" title="Thêm chương trình khuyến mại (loại chọn trong form, như plugin cũ); hạn mức số lượng / ngân sách / lượt khai ngay trong form" onClick={() => void addNew()}>+ Thêm</button>}
       {laDs && <button type="button" className="btn btn-sm" disabled={!pick} title={pick ? 'Xem đủ khai báo (hoặc bấm đúp dòng)' : 'Chọn một khuyến mại ở bảng'} onClick={() => pick && setXem(pick.key)}>Xem</button>}
       {laDs && nutChuongTrinh(pick)}
-      {st === 'han-muc-cu' && <span className="muted">Chương trình có hạn mức cửa hàng (loại cũ): bấm một dòng để xem / sửa hạn mức / ngừng. Không tạo mới loại này — hạn mức nay khai ngay trong chương trình.</span>}
+      {st === 'han-muc-cu' && <GoiY nhan="Loại cũ" text="Chương trình có hạn mức cửa hàng (loại cũ): bấm một dòng để xem / sửa hạn mức / ngừng. Không tạo mới loại này — hạn mức nay khai ngay trong chương trình." />}
       {msg && <span className="muted">{msg}</span>}
-      {!writable && <span className="muted">Thêm / sửa cần quyền ghi cấu hình (khuyến mại).</span>}
+      {!writable && <span className="muted" title="Thêm / sửa cần quyền ghi cấu hình (khuyến mại)">Chỉ xem</span>}
     </div>
   );
   // [2026-12-07 01:28 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B7: trạng thái chọn ở một ô xổ xuống cột trái (thay các ô thẻ số), số trong ngoặc theo kỳ / chi nhánh đang lọc (đóng góp)

@@ -13,7 +13,7 @@
 // ô số cảnh báo chưa xử lý, chọn nhiều dòng → Đã xử lý / Bỏ qua, chi tiết + lịch sử; bảng đơn vượt hạn mức khi mất mạng; dòng phiếu bán BH10 (đóng góp)
 import { useEffect, useState } from 'react';
 import { DataGrid, ErrorBox, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
-import { ChonMuc, M, RangeLayout, SideStats, ngay, time, useRange, vnd } from '../../lib';
+import { ChonMuc, GoiY, M, RangeLayout, SideStats, ngay, time, useRange, vnd } from '../../lib';
 // [2026-12-07 11:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G4: bỏ 18 ô thẻ — cột trái 4 số theo kỳ + ô chọn Mục kiểm soát, bên phải khối số liệu của mục + bảng (đóng góp)
 import { MUC_MAC_DINH, mucDangChon, mucKiemSoat, soTheoKy, type MucKiemSoat, type View } from './kiem-soat-muc';
 import { NhanVienQuaTay } from './NhanVienQuaTay';
@@ -248,7 +248,7 @@ function DongMuc({ muc }: { muc: MucKiemSoat }) {
       {muc.parts?.map((p) => (
         <span key={p.label}>{p.label}: <b style={{ fontVariantNumeric: 'tabular-nums', color: p.value ? TONE_INK[p.tone ?? 'ok'] : undefined }}>{vnd(p.value)}{p.money ? 'đ' : ''}</b></span>
       ))}
-      <span className="muted" style={{ fontSize: 12 }}>{muc.hint}{muc.view === null ? '. Mục này chỉ có số, không có bảng chi tiết ở đây.' : ''}</span>
+      <GoiY nhan="Cách tính" text={`${muc.hint}${muc.view === null ? '. Mục này chỉ có số, không có bảng chi tiết ở đây.' : ''}`} />
     </div>
   );
 }
@@ -315,7 +315,7 @@ export function KiemSoatTab({ today, onMoCtkm }: { today: string; /** Bấm đú
         <>
           {muc && <DongMuc muc={muc} />}
           <div className="row" style={{ justifyContent: 'space-between', margin: '8px 0', gap: 8, flexWrap: 'wrap' }}>
-            <b>{view ? VIEW_LABEL[view] : ''}{onMoCtkm && view && view !== 'manual' && view !== 'manual-gifts' && <span className="muted" style={{ fontWeight: 400, fontSize: 12 }}> — bấm đúp dòng để mở chương trình ở thẻ CTKM</span>}</b>
+            <b title={onMoCtkm && view && view !== 'manual' && view !== 'manual-gifts' ? 'Bấm đúp dòng để mở chương trình ở thẻ CTKM' : undefined}>{view ? VIEW_LABEL[view] : ''}</b>
             <span className="row" style={{ gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
               {isAlertView && <LocTrangThai value={filter} onChange={(v) => { setFilter(v); setPicked(new Set()); }} />}
               <ExpiryDays key={d.expiryDays} value={d.expiryDays} />

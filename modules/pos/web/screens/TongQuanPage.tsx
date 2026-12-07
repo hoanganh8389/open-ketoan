@@ -299,7 +299,7 @@ function TheoKenh({ query }: { query: Record<string, string> }) {
   const sel = d.channels.find((x) => x.code === pick) ?? null;
   return (
     <>
-      <div className="muted" style={{ fontSize: 12 }}>Kỳ {rangeText(d.range)} · so {COMPARE[d.compare.mode].toLowerCase()} {rangeText(d.compare)}. Gồm đơn máy bán và phiếu bán BH10 (cùng số BH22).</div>
+      <div className="muted" style={{ fontSize: 12 }} title="Gồm đơn máy bán và phiếu bán BH10 (cùng số BH22)">Kỳ {rangeText(d.range)} · so {COMPARE[d.compare.mode].toLowerCase()} {rangeText(d.compare)}</div>
       <Tiles compare={d.compare} items={[
         { key: 'net', label: 'Doanh thu thuần', value: vnd(k.net) || '0', prev: vnd(p.net) || '0', change: ch('net'), hasPrev: p.net !== 0, title: 'Doanh thu (gồm thuế, sau khuyến mại) − trả hàng' },
         { key: 'orders', label: 'Số đơn', value: vnd(k.orders) || '0', prev: vnd(p.orders) || '0', change: ch('orders'), hasPrev: p.orders !== 0, title: 'Đơn máy bán hoàn tất + phiếu bán BH10 đã duyệt' },
@@ -317,7 +317,7 @@ function TheoKenh({ query }: { query: Record<string, string> }) {
         <section className="card card-body" style={{ margin: 0 }}><b title="Doanh thu (gồm thuế, chưa trừ trả hàng) mỗi ngày, tách online / offline">Doanh thu theo ngày</b><DayStack days={d.byDay} /></section>
       </div>
       <section className="card card-body" style={{ marginTop: 10 }}><b title="Thuần của từng kênh ở từng cửa hàng; ô càng đậm càng cao">Kênh × cửa hàng</b><HeatMap rows={d.channels} /></section>
-      <h3 style={{ margin: '10px 0 4px' }}>Theo kênh <span className="muted" style={{ fontSize: 12, fontWeight: 400 }}>— bấm một kênh để xem mặt hàng bán chạy và từng cửa hàng</span></h3>
+      <h3 style={{ margin: '10px 0 4px' }} title="Bấm một kênh để xem mặt hàng bán chạy và từng cửa hàng">Theo kênh</h3>
       <DataGrid rows={d.channels} columns={channelCols} rowKey={(x) => x.code} storageKey="pos.tq.kenh" exportName="tong-quan-theo-kenh" emptyText="Không có đơn trong kỳ"
         onRowClick={(x) => setPick(x.code === pick ? null : x.code)} rowClassName={(x) => (x.code === pick ? 'row-selected' : '')} />
       <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
@@ -356,7 +356,7 @@ export function SoBillThieu() {
   });
   return (
     <section className="card card-body" style={{ marginTop: 14, display: 'grid', gap: 8 }}>
-      <div><b>Số bill bị thiếu</b><div className="muted">Số máy bán đã xin trước (dùng khi mất mạng) mà chưa đơn / phiếu hoàn nào dùng, theo cửa hàng × ngày. Đơn huỷ giữ số, không tính là thiếu.</div></div>
+      <div><b title="Số máy bán đã xin trước (dùng khi mất mạng) mà chưa đơn / phiếu hoàn nào dùng, theo cửa hàng × ngày. Đơn huỷ giữ số, không tính là thiếu." style={{ cursor: 'help' }}>Số bill bị thiếu <span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>ⓘ</span></b></div>
       <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
         <label className="row" style={{ gap: 4 }}>Cửa hàng <input className="input" style={{ width: 110 }} value={branch} placeholder="08022" onChange={(e) => setBranch(e.target.value.trim())} /></label>
         <label className="row" style={{ gap: 4 }}>Ngày <input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>

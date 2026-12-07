@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { QUYEN_BAO_CAO, QUYEN_KIEM_SOAT, QUYEN_KM, baoCaoDuocXem, chuyenThe, diaChiViTri, moCtkmTuTongQuan, nhanTheCtkm, theDuocXem, viTriTuDiaChi } from '../web/screens/khuyen-mai/the-bh18.js';
 import { demNhap, locHanMucCu } from '../web/screens/khuyen-mai/loc-chuong-trinh.js';
 import { phamViCuaHang, phamViHang, thongTinChung } from '../web/screens/khuyen-mai/chi-tiet.js';
-import { emptyFixed, emptyOld, emptyQty } from '../web/screens/khuyen-mai/old-types.js';
+import { coTheDung, emptyFixed, emptyOld, emptyQty, formDung } from '../web/screens/khuyen-mai/old-types.js';
 // [2026-12-07 01:38 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B7: ô chọn cột trái thay ô thẻ số (đóng góp)
 import { mucTrangThaiCtkm, nhanMucChon } from '../web/screens/khuyen-mai/muc-chon.js';
 
@@ -106,5 +106,17 @@ describe('NT-BH-099 — BH18 ba thẻ Tổng quan · CTKM · Báo cáo', () => {
     expect(moCtkmTuTongQuan(tq, '')).toBeNull();
     expect(moCtkmTuTongQuan(tq, '  ')).toBeNull();
     expect(moCtkmTuTongQuan(tq, undefined)).toBeNull();
+  });
+
+  // [2026-12-07 04:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (6): nút Dừng thay ô tích Hủy/dừng (đóng góp)
+  it('B8 (6) Dừng: bản dừng kết thúc hôm qua; nút chỉ khi sửa chương trình chưa dừng / hết', () => {
+    const f = { ...emptyOld('ck', '2026-12-01'), key: 'TGS_1226_01' };
+    expect(formDung(f, '2026-12-06')).toMatchObject({ dateOn: true, validFrom: '2026-12-01', validTo: '2026-12-06' });
+    // Chưa chạy (Từ ngày sau hôm qua) → Từ ngày kéo về hôm qua (không Đến trước Từ)
+    expect(formDung({ ...f, validFrom: '2026-12-10' }, '2026-12-06')).toMatchObject({ validFrom: '2026-12-06', validTo: '2026-12-06' });
+    expect(coTheDung(f, true, '2026-12-07')).toBe(true);
+    expect(coTheDung(f, false, '2026-12-07')).toBe(false);
+    expect(coTheDung({ ...f, dateOn: true, validTo: '2026-12-06' }, true, '2026-12-07')).toBe(false);
+    expect(coTheDung({ ...f, dateOn: true, validTo: '2026-12-07' }, true, '2026-12-07')).toBe(true);
   });
 });

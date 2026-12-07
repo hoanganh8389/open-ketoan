@@ -6,7 +6,7 @@
 import { useState } from 'react';
 import { DataGrid, ErrorBox, Field, Loading, Modal, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
 // [2026-12-07 11:18 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G5: thẻ Nháp lọc theo chi nhánh + kỳ hiệu lực (bảng lọc của màn), Báo cáo khuyến mại khung hai cột; NT-BH-098 H7: cột ngày / ngày giờ khai kiểu, kỳ tiêu đề Excel dd/mm/yyyy (đóng góp)
-import { Badge, M, RangeLayout, SideInput, SideStats, ky, useRange } from '../../lib';
+import { Badge, GoiY, M, RangeLayout, SideInput, SideStats, ky, useRange } from '../../lib';
 import { apChiNhanh, chamKy, chiNhanhDaChon, type KyLoc } from './loc-chuong-trinh';
 import { DRAFT_STATUS_LABEL, KIND_BY_CONTRACT, KIND_INFO, LOG_LABEL, type DraftStatus, type Quota } from './model';
 // [2026-12-07 10:09 AM Võ Hoàng] NGHIEM-THU — NT-BH-096 (M3, M4): bỏ draftToForm (form KmForm đã bỏ); nháp không chuyển được sang 8 loại cũ ẩn khỏi thẻ (đóng góp)
@@ -102,7 +102,7 @@ export function DraftsTab({ today, onEdit, onMsg, loc, fixedStatus }: {
           onClick={() => setDialog('approve')}>{pick?.status === 'approved' ? 'Phát hành lại' : 'Duyệt'}</button>}
         {approver && <button type="button" className="btn" disabled={!pick || !['draft', 'pending', 'approved'].includes(pick.status)} onClick={() => setDialog('reject')}>Từ chối</button>}
         <button type="button" className="btn" disabled={!pick} onClick={() => setDialog('log')}>Nhật ký</button>
-        {!approver && <span className="muted">Duyệt cần quyền "Duyệt khuyến mại" (chủ đơn vị, kế toán trưởng).</span>}
+        {!approver && <span className="muted" title='Duyệt cần quyền "Duyệt khuyến mại" (chủ đơn vị, kế toán trưởng)'>Không có quyền duyệt</span>}
       </div>
       {submit.error && <ErrorBox error={errorText(submit.error)} />}
       {list.isLoading ? <Loading /> : list.error ? <ErrorBox error={errorText(list.error)} /> : (
@@ -281,7 +281,7 @@ export function PromoReportTab({ today }: { today: string }) {
             exportName={`khuyen-mai-${pick.key}-${pick.branchCode}`} exportTitle={`Đơn áp ${pick.key} ở ${pick.branchCode} ${ky(f.from, f.to)}`} />
         ))}
       </div>
-      <p className="muted">Số đơn / tiền giảm / số quà tính các đơn còn tính lượt (không gồm đơn đã trả cả đơn, đã huỷ, phiếu đã bỏ duyệt). Lượt đang dùng / hạn mức / còn: mọi kỳ. Dữ liệu từ ngày cài bản NT-BH-025.</p>
+      <GoiY text="Số đơn / tiền giảm / số quà tính các đơn còn tính lượt (không gồm đơn đã trả cả đơn, đã huỷ, phiếu đã bỏ duyệt). Lượt đang dùng / hạn mức / còn: mọi kỳ. Dữ liệu từ ngày cài bản NT-BH-025." />
     </RangeLayout>
   );
 }

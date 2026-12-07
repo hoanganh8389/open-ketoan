@@ -77,6 +77,12 @@ function ChiNhanhGon({ value, onChange }: { value: string; onChange: (v: string)
   );
 }
 
+// [2026-12-07 04:20 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (5): bớt chữ trên màn — đoạn giải thích dài thành chú thích rê chuột (đóng góp)
+/** Chú thích rê chuột thay đoạn giải thích dài: chỉ hiện "ⓘ nhãn", rê chuột xem đủ. */
+export function GoiY({ text, nhan = 'Cách tính' }: { text: string; nhan?: string }) {
+  return <span className="muted" title={text} style={{ cursor: 'help', fontSize: 12 }}>ⓘ {nhan}</span>;
+}
+
 /** Một số liệu tổng ở cột trái (NT-BH-097): nhãn, số, màu cảnh báo, chú thích rê chuột, bấm được nếu có `onClick`. */
 export type SideStat = { key: string; label: string; value: number | null | undefined; tone?: 'ok' | 'warn' | 'bad' | 'info'; hint?: string; sub?: string; onClick?: () => void; active?: boolean };
 const TONE_COLOR: Record<string, string> = { bad: '#e5484d', warn: '#f0901d', info: '#3b82c4', ok: 'var(--brand-500, #2f7d5b)' };
