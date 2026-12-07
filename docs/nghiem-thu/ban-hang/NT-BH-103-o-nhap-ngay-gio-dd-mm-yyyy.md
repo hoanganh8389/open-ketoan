@@ -52,11 +52,13 @@
 | 3 | Thêm ô gốc `type="date"` ở màn mới | Test rào báo đỏ |
 
 ## 5. Kết quả chạy
+<!-- [2026-12-07 06:44 PM Võ Hoàng] NGHIEM-THU — NT-BH-103: kết quả kiểm lần cuối trước khi đẩy nhánh (đóng góp) -->
 
 | | |
 |---|---|
 | Ngày chạy | 07/12/2026 (thử trên máy local, trình duyệt tiếng Anh) |
 | Test tự động | ngayNhap 30 test; test rào; web 44/44; modules 638/638; typecheck 0 lỗi; dựng web được |
+| Kiểm lần cuối trước khi đẩy | typecheck 0 lỗi; test module 69 tệp 638 / 638 đạt; test web 44 / 44 đạt (gồm rào ô gốc ngày / giờ); test tích hợp API 13 tệp 102 / 102 đạt (NT-BH-099 phạm vi khuyến mại, tồn chọn hàng theo kho, đơn kế toán trên POS, NT-BH-025 / 030 / 085 / 088, giá vốn, tồn kho); dựng web (vite build) được; selfcheck 70 đạt · 24 nợ cũ · 3 cảnh báo · 1 không đạt cũ (SC-FLOW-1 dòng lạc ở `docs/phases/CLAIMS.md`, có sẵn trên main); gộp thử với dev: 1 xung đột `apps/web/src/phan-he/kho/phieu/PhieuKhoPage.tsx` (giữ bản dev, đổi 2 ô ngày sang NgayInput), sau gộp typecheck 0 lỗi, module 638 / 638, web 44 / 44 |
 
 ## 6. Câu đã chốt
 <!-- [2026-12-07 05:21 PM Võ Hoàng] NGHIEM-THU — NT-BH-103: chốt 07/12 — thay toàn app, kể cả voucher / điểm (báo Khánh) (đóng góp) -->

@@ -82,6 +82,9 @@ Kiểm chạy máy B7: test module pos 44 tệp, 416 / 416 đạt (thêm tình h
 
 Kiểm chạy máy B8: test module pos 44 tệp, 419 / 419 đạt (thêm 3 tình huống B8: đổi thẻ giữ trạng thái, bấm đúp Tổng quan mở CTKM, nút Dừng); `npm run typecheck` 0 lỗi. Đợt 2 (7–12): test module pos 419 / 419 đạt, `npm run typecheck` 0 lỗi; hàm cắt cây `catTheoPhamVi` / `duongMo` chưa có test tự động (khung web chưa có bộ test). Đợt 3 (13): test tích hợp `apps/api/test/nt-bh-099-pham-vi-khuyen-mai.test.ts` 5 / 5 đạt (quản trị; người gán vai trò tại nút PT — cây con CN01; xin CN02 ngoài phạm vi → 403; tham số cũ `branch` ngoài phạm vi → rỗng), test NT-BH-025 / 030 / 085 / 088 31 / 31 đạt; test module pos 419 / 419 đạt; `npm run typecheck` 0 lỗi. Đợt 4 (14, 15): test module pos 419 / 419 đạt; `npm run typecheck` 0 lỗi. Đợt 5 (16, 17): test module pos 419 / 419 đạt; `npm run typecheck` 0 lỗi.
 
+<!-- [2026-12-07 06:44 PM Võ Hoàng] NGHIEM-THU — NT-BH-099: kết quả chạy lần cuối trước khi đẩy nhánh (đóng góp) -->
+Kiểm chạy lần cuối trước khi đẩy (07/12, thử trên máy local, nhánh đã gộp main mới nhất): typecheck 0 lỗi; test module 69 tệp 638 / 638 đạt; test web 44 / 44 đạt (gồm rào ô gốc ngày / giờ); test tích hợp API 13 tệp 102 / 102 đạt (NT-BH-099 phạm vi khuyến mại, tồn chọn hàng theo kho, đơn kế toán trên POS, NT-BH-025 / 030 / 085 / 088, giá vốn, tồn kho); dựng web (vite build) được; selfcheck 70 đạt · 24 nợ cũ · 3 cảnh báo · 1 không đạt cũ (SC-FLOW-1 dòng lạc ở `docs/phases/CLAIMS.md`, có sẵn trên main); gộp thử với dev: 1 xung đột `apps/web/src/phan-he/kho/phieu/PhieuKhoPage.tsx` (giữ bản dev, đổi 2 ô ngày sang NgayInput), sau gộp typecheck 0 lỗi, module 638 / 638, web 44 / 44.
+
 ## 6. Biên bản nghiệm thu
 | Ngày | Bộ phận | Kết quả | Ghi chú |
 |---|---|---|---|

@@ -62,7 +62,7 @@ function useCotTrai() {
   }, []);
   const luu = (mo: boolean, w: number) => {
     setCot({ mo, w });
-    try { localStorage.setItem(COT_MO_KEY, mo ? '1' : '0'); localStorage.setItem(COT_RONG_KEY, String(w)); } catch { /* bỏ qua */ }
+    try { localStorage.setItem(COT_MO_KEY, mo ? '1' : '0'); localStorage.setItem(COT_RONG_KEY, String(w)); } catch { /* máy chặn lưu: chỉ nhớ phiên này */ } // nuot-loi: trình duyệt chặn bộ nhớ — cột trái chỉ nhớ trong phiên
     window.dispatchEvent(new Event(COT_EVENT));
   };
   const keo = (e: React.MouseEvent) => {
