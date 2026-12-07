@@ -21,6 +21,7 @@ import { zodIssueTexts } from '@bizcity/platform/core/http';
 import { postDocumentIn, voucherService, allocateDebt, ensurePostingReason, ensureStockPurpose } from '../../kernel/public.js';
 import type { Accounts } from '@bizcity/mua-hang-domain';
 import type { StoredDoc } from './store.js';
+import { NHAP_CHO_MUA, giaThucPhieuNhap } from './nhap-truoc.js';
 
 export interface Link { docKey: string; docNo: string; eventId: string; role: string }
 
@@ -244,6 +245,27 @@ const base = (d: PDoc, partner: Awaited<ReturnType<typeof partnerInfo>>, key: st
 /** Hoá đơn của dòng dịch vụ đầu tiên có số (chi phí mua hàng phân bổ: một chứng từ kế toán mang một hoá đơn). */
 const hdDongDau = (d: PDoc) => { const l = d.lines.find((x) => x.invoice?.no); return l?.invoice ? { no: l.invoice.no, serial: l.invoice.serial ?? '', date: l.invoice.date ?? d.docDate } : undefined; };
 
+/** Nhập trước, mua sau: phiếu công nợ (Nợ TK của mục đích NHAP-CHO-MUA / Có phải trả, thuế + hoá đơn từng dòng) + ghi lại phiếu nhập theo giá thực. */
+async function postNhapTruoc(trx: Db, auth: AuthContext, d: StoredDoc, calc: DocCalc, A: Accounts, partner: Awaited<ReturnType<typeof partnerInfo>>, units: Units): Promise<Link[]> {
+  const invs = invoicesOf(d);
+  if (invs.length > 1) throw Errors.validation('Chứng từ mua hoàn thiện phiếu nhập kho có sẵn chỉ một hoá đơn — nhiều hoá đơn thì nhập kho thành nhiều phiếu');
+  const tk = (await sql<{ account_code: string | null }>`SELECT account_code FROM stock_purposes WHERE tenant_id = ${auth.tenantId} AND code = ${NHAP_CHO_MUA}`.execute(trx)).rows[0]?.account_code;
+  if (!tk) throw Errors.validation('Chưa khai TK của mục đích "Nhập mua chưa có chứng từ" (NHAP-CHO-MUA) ở danh mục Mục đích nhập xuất');
+  const ls = ingestLines(calc, units);
+  const nk = await giaThucPhieuNhap(trx, auth, d.stockReceiptKey!, ls.map((l) => ({ sku: l.sku, qty: l.qty, amount: Math.round(l.amountBeforeTax) })), { id: d.id, docNo: d.docNo });
+  const hd = invs[0] ?? (d.invoice ? { no: d.invoice.no, serial: d.invoice.serial ?? '', date: d.invoice.date } : undefined);
+  const lines = ls.filter((l) => Math.round(l.amountBeforeTax) > 0).map((l) => ({
+    debitAccount: tk, creditAccount: A.payable, amount: Math.round(l.amountBeforeTax),
+    description: `${l.sku} ${l.name ?? ''} — theo phiếu nhập kho ${nk.docNo}`.slice(0, 500),
+    taxCode: l.taxCode, taxAmount: Math.round(l.taxAmount ?? 0),
+    ...(hd?.no ? { invoiceNo: hd.no, invoiceSerial: hd.serial || undefined, invoiceDate: hd.date || d.docDate, invoicePartnerName: partner.name, invoicePartnerTaxCode: partner.taxCode } : {}),
+  }));
+  if (!lines.length) return [nk];
+  const cn = await voucher(trx, auth, { docType: 'manual', branchCode: d.branchCode, docDate: d.docDate, description: `Mua hàng của ${partner.name} — ${d.docNo} (hàng đã nhập kho ${nk.docNo})`,
+    partnerCode: d.partnerCode, reference: d.docNo, purpose: 'ap_increase', ...(receiptDue(d, calc.dueDate) ? { dueDate: receiptDue(d, calc.dueDate) } : {}), lines }, 'Nhập mua — công nợ, hoá đơn', d.contractCode);
+  return [cn, nk];
+}
+
 /** Ghi sổ một chứng từ mua hàng đã qua kiểm tra. Trả về các chứng từ kế toán đã sinh. */
 export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, calc: DocCalc, A: Accounts, docs: StoredDoc[]): Promise<Link[]> {
   const version = d.revision + 1;
@@ -257,6 +279,14 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
   switch (d.kind) {
     case 'order': break;
     case 'receipt': {
+      // [2026-12-07 Nguyễn Văn Thủy] KHO — nhập trước, mua sau: hàng đã vào kho ở phiếu nhập kho có sẵn → ghi lại phiếu nhập theo giá thực,
+      // chứng từ mua chỉ ghi công nợ + thuế + hoá đơn (Nợ TK của mục đích nhập / Có phải trả NCC) — không ghi kho lần hai (nhap-truoc.ts) (đóng góp)
+      if (d.stockReceiptKey) {
+        links.push(...await postNhapTruoc(trx, auth, d, calc, A, partner, units));
+        const preNt = docs.filter((x) => x.kind === 'prepayment' && x.status === 'approved' && (x.refIds ?? []).some((r) => (d.refIds ?? []).includes(r)));
+        if (preNt.length) await offset(trx, auth, preNt.flatMap((x) => x.links.map((l) => l.eventId)), [links[0]!.eventId], d.docDate, `Đối trừ ứng trước — phiếu nhập ${d.docNo}`);
+        break;
+      }
       const lines = ingestLines(calc, units);
       const invs = invoicesOf(d);
       if (invs.length > 1) {

@@ -11,6 +11,7 @@
  *   Đính kèm   GET/POST /api/v1/purchase/attachments · GET /…/attachments/:id/file · DELETE /…/attachments/:id
  *   Hợp đồng   GET /api/v1/purchase/contracts · GET /…/contracts/detail?code= · PUT /…/contracts?code= · GET /…/contract-debts (0163)
  */
+import { phieuNhapChoMua } from './nhap-truoc.js';
 import { sql } from 'kysely';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
@@ -23,7 +24,7 @@ import { idParamSchema, ok } from '../../core/http.js';
 import { loadCtx, loadSettings, priceHistory, resolveAccounts, saveSettings } from './analysis.js';
 import { checkSeedPassword, clearDemo, ensureDemoWarehouses, seedDemo } from './demo.js';
 import { readLog, logEvents } from './log.js';
-import { contractExecutionByUnit, contractPendingList, brandBranchUsage, costAllocation, creditOverview, dueList, giftLedger, lotStock, orderReconcileReport, purchaseSummary, purchaseTodo, realCost, rebateOverview, rebatePreview, contractExecution, contractPriceCheck, policyExecution } from './reports.js';
+import { contractExecutionByUnit, contractPendingList, brandBranchUsage, costAllocation, creditOverview, dueList, giftLedger, lotStock, openOrdersReport, orderReconcileReport, purchaseSummary, purchaseTodo, realCost, rebateOverview, rebatePreview, contractExecution, contractPriceCheck, policyExecution } from './reports.js';
 import { ATTACHMENT_KINDS, addAttachment, deleteAttachment, listAttachments, readAttachment, supplierBrandList, supplierList, supplierProfile } from './ncc.js';
 import { purchaseSchema } from './csdl.js';
 import { branchContracts, shareBranchPolicy } from './chi-nhanh-hop-dong.js';
@@ -74,6 +75,12 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
       const rows = await purchaseService.list(authOf(req), req.query);
       return ok(rows, { total: rows.length, page: 1, pageSize: rows.length });
     } });
+  // [2026-12-07 Nguyễn Văn Thủy] KHO — nhập trước, mua sau: phiếu nhập kho "Nhập mua chưa có chứng từ" còn chờ chứng từ mua (đóng góp)
+  r.get('/api/v1/purchase/stock-receipts-pending', { preHandler: xemCT, schema: { tags, summary: 'Phiếu nhập kho (nhập mua chưa có chứng từ) chờ lập chứng từ mua', querystring: z.object({ branchCode: z.string().max(64).optional(), partnerCode: z.string().max(64).optional() }) },
+    handler: async (req) => { const rows = await phieuNhapChoMua(db, authOf(req).tenantId, req.query); return ok(rows, { total: rows.length, page: 1, pageSize: rows.length }); } });
+  // [2026-12-07 Nguyễn Văn Thủy] KHO10 — đơn đặt hàng đã duyệt chưa nhận đủ (báo cáo chờ nhập) (đóng góp)
+  r.get('/api/v1/purchase/orders-open', { preHandler: xemCT, schema: { tags, summary: 'Đơn đặt hàng đã duyệt chưa nhận đủ hàng', querystring: z.object({ branchCode: z.string().max(64).optional() }) },
+    handler: async (req) => { const a = authOf(req); const rows = await openOrdersReport(db, a.tenantId, await ctxOf(a.tenantId), req.query); return ok(rows, { total: rows.length, page: 1, pageSize: rows.length }); } });
   r.get('/api/v1/purchase/documents/:id', { preHandler: xemCT, schema: { tags, summary: 'Một chứng từ + kết quả bộ máy', params: idParamSchema }, handler: async (req) => ok(await purchaseService.get(authOf(req), req.params.id)) });
 
   // ---------------- Nhà cung cấp (mọi việc mua hàng đi từ NCC)

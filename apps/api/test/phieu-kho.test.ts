@@ -21,6 +21,7 @@ afterAll(async () => { await t.app.close(); });
 
 const ton = async (sku: string) => Number((await sql<{ q: string }>`SELECT COALESCE(SUM(qty), 0)::text AS q FROM inventory_movements WHERE tenant_id = ${tid} AND sku = ${sku}`.execute(db)).rows[0]!.q);
 const bd = async (ref: string) => (await sql<{ doc_type: string; status: string; doc_no: string }>`SELECT doc_type, status, doc_no FROM business_documents WHERE tenant_id = ${tid} AND doc_ref = ${ref}`.execute(db)).rows[0];
+const links_ = async (from: string) => links(from);
 const links = async (from: string) => (await sql<{ role: string; to_ref: string }>`SELECT role, to_ref FROM document_links WHERE tenant_id = ${tid} AND from_ref = ${from} ORDER BY role, to_ref`.execute(db)).rows;
 
 describe('Mua hàng nhập kho → Phiếu nhập kho ở HT18 (không nhân bản dòng)', () => {
@@ -118,5 +119,111 @@ describe('Phiếu nhập kho khác lập ở Kho (lý do theo danh mục Mục �
     expect(a.status).toBe(400);
     const b = await call(t, 'POST', '/api/v1/kho/phieu-nhap', { key: 'thu-nk-0003-abcdef', docDate: '2026-10-21', branchCode: 'CN-NA', purposeCode: 'KHONG-CO', lines: [{ lineKey: '1', sku: 'PK1', qty: 1 }] });
     expect(b.status).toBe(400);
+  });
+});
+
+// [2026-12-07 Nguyễn Văn Thủy] tài liệu 44 §4 — nhập trước, mua sau: chứng từ mua hoàn thiện phiếu nhập có sẵn, KHÔNG ghi kho lần hai (đóng góp)
+const butToan = async (docKeys: string[]) => (await sql<{ a: string; d: string; c: string }>`SELECT l.account_code AS a, SUM(l.debit)::text AS d, SUM(l.credit)::text AS c
+  FROM ledger_lines l JOIN ledger_entries le ON le.id = l.entry_id JOIN accounting_events e ON e.id = le.event_id
+  WHERE e.tenant_id = ${tid} AND e.doc_key = ANY(${docKeys}::text[]) GROUP BY 1 ORDER BY 1`.execute(db)).rows
+  .map((x) => [x.a.slice(0, 3), Number(x.d) - Number(x.c)] as [string, number]).filter(([, n]) => Math.abs(n) > 0.001);
+const tienKho = async (docKey: string) => Number((await sql<{ t: string }>`SELECT COALESCE(SUM(m.amount), 0)::text AS t FROM inventory_movements m JOIN accounting_events e ON e.id = m.event_id
+  WHERE e.tenant_id = ${tid} AND e.doc_key = ${docKey}`.execute(db)).rows[0]!.t);
+
+describe('Nhập trước, hoàn thiện mua sau (NHAP-CHO-MUA)', () => {
+  it('phiếu nhập chờ chứng từ (có NCC, giá tạm tính) → chứng từ mua lấy từ phiếu nhập: tồn không đổi, giá kho = giá mua, 33888 về 0, phải trả đủ thuế; bỏ duyệt trả giá tạm tính', async () => {
+    // Thiếu NCC → chặn.
+    const thieu = await call(t, 'POST', '/api/v1/kho/phieu-nhap', { key: 'thu-nkcm-0000-abcd', docDate: '2026-10-25', branchCode: 'CN-NA', purposeCode: 'NHAP-CHO-MUA', lines: [{ lineKey: '1', sku: 'PK1', qty: 1 }] });
+    expect(thieu.status).toBe(400);
+    const truoc = await ton('PK1');
+    const nk = await call(t, 'POST', '/api/v1/kho/phieu-nhap', { key: 'thu-nkcm-0001-abcd', docDate: '2026-10-25', branchCode: 'CN-NA', purposeCode: 'NHAP-CHO-MUA', partnerCode: NCC,
+      lines: [{ lineKey: '1', sku: 'PK1', name: 'Sữa thử phiếu kho', unit: 'Hộp', qty: 6, price: 40_000, lotNo: 'LOT-CM1', expDate: '2027-08-31' }, { lineKey: '2', sku: 'PK1', name: 'Sữa thử phiếu kho', unit: 'Hộp', qty: 4, price: 40_000, lotNo: 'LOT-CM2', expDate: '2027-09-30' }] });
+    expect(nk.status, JSON.stringify(nk.body)).toBe(200);
+    const nkKey = nk.body.data.docKey as string;
+    expect(await ton('PK1') - truoc).toBe(10);
+    expect(await butToan([nkKey])).toEqual([['156', 400_000], ['338', -400_000]]);
+    // Chờ chứng từ mua.
+    const cho = await call(t, 'GET', `/api/v1/purchase/stock-receipts-pending?branchCode=CN-NA&partnerCode=${NCC}`);
+    expect(cho.status, JSON.stringify(cho.body)).toBe(200);
+    expect(cho.body.data.map((x: { docKey: string }) => x.docKey)).toContain(nkKey);
+    // Chứng từ mua: sai SL → không duyệt được; đúng SL → duyệt.
+    const tao = (qty: number) => call(t, 'POST', '/api/v1/purchase/documents', { kind: 'receipt', stockReceiptKey: nkKey, outsideOrder: { reason: 'Hàng về trước chứng từ' }, docDate: '2026-10-28', branchCode: 'CN-NA', partnerCode: NCC, priceIncludesVat: false, orderDiscount: {},
+      invoice: { no: '0001234', serial: 'C26TAA', date: '2026-10-28' },
+      lines: [{ lineKey: 'a', sku: 'PK1', name: 'Sữa thử phiếu kho', unit: 'Hộp', qty, price: 45_000, taxCode: 'V08', lineType: 'buy' }] });
+    const sai = await tao(9);
+    expect(sai.status, JSON.stringify(sai.body)).toBe(201);
+    const duyetSai = await call(t, 'POST', `/api/v1/purchase/documents/${sai.body.data.id}/approve`);
+    expect(duyetSai.status, JSON.stringify(duyetSai.body)).toBe(400);
+    expect(JSON.stringify(duyetSai.body)).toContain('chứng từ mua 9, phiếu nhập 10');
+    // Một phiếu nhập một chứng từ mua: phiếu thứ hai chặn khi lưu.
+    expect((await tao(10)).status).toBe(409);
+    expect((await call(t, 'POST', `/api/v1/purchase/documents/${sai.body.data.id}/cancel`)).status).toBe(200);
+    const mua = await tao(10);
+    expect(mua.status, JSON.stringify(mua.body)).toBe(201);
+    const ok = await call(t, 'POST', `/api/v1/purchase/documents/${mua.body.data.id}/approve`);
+    expect(ok.status, JSON.stringify(ok.body)).toBe(200);
+    // Kho: không ghi lần hai, giá trị = giá mua (theo lô, chia theo SL), cùng số phiếu nhập.
+    expect(await ton('PK1') - truoc).toBe(10);
+    expect(await tienKho(nkKey)).toBe(450_000);
+    const links = ok.body.data.links as { docKey: string; role: string }[];
+    expect(links.map((l) => l.docKey)).toContain(nkKey);
+    const tatCa = links.map((l) => l.docKey);
+    // Sổ: 156 = 450.000, 1331 = 36.000, 33888 về 0, phải trả NCC 486.000.
+    expect(await butToan(tatCa)).toEqual([['133', 36_000], ['156', 450_000], ['331', -486_000]]);
+    expect((await bd(`kho.nhap:${nkKey}`))!.doc_no).toBe(nk.body.data.docNo);
+    // HT18: phiếu nhập kho có chứng từ cha là chứng từ mua.
+    expect((await links_(`kho.nhap:${nkKey}`)).some((l) => l.role === 'source' && l.to_ref === `mua-hang.document:${mua.body.data.id}`)).toBe(true);
+    // Không còn ở danh sách chờ; huỷ phiếu nhập bị chặn khi còn chứng từ mua.
+    expect((await call(t, 'GET', '/api/v1/purchase/stock-receipts-pending?branchCode=CN-NA')).body.data.map((x: { docKey: string }) => x.docKey)).not.toContain(nkKey);
+    expect((await call(t, 'POST', '/api/v1/kho/phieu-nhap/huy', { docKey: nkKey, reason: 'thử' })).status).toBe(409);
+    // Bỏ duyệt chứng từ mua: hàng vẫn trong kho, phiếu nhập về giá tạm tính, công nợ đảo.
+    const bo = await call(t, 'POST', `/api/v1/purchase/documents/${mua.body.data.id}/unapprove`, { reason: 'Sai hoá đơn' });
+    expect(bo.status, JSON.stringify(bo.body)).toBe(200);
+    expect(await ton('PK1') - truoc).toBe(10);
+    expect(await tienKho(nkKey)).toBe(400_000);
+    expect(await butToan([nkKey])).toEqual([['156', 400_000], ['338', -400_000]]);
+  });
+});
+
+describe('Phiếu xuất kho khác lập ngay tại Kho (KHO09)', () => {
+  it('ghi sổ: tồn giảm theo phân kho, số XK riêng, giá vốn lõi tính; quá tồn chặn; gửi lại cùng khoá không ghi hai lần; huỷ trả tồn', async () => {
+    await sql`INSERT INTO stock_purposes (tenant_id, code, name, direction, account_code, is_active) VALUES (${tid}, 'XK-HUY', 'Huỷ hàng', 'decrease', '6328', true) ON CONFLICT DO NOTHING`.execute(db);
+    const truoc = await ton('PK1');
+    const qua = await call(t, 'POST', '/api/v1/kho/phieu-xuat', { key: 'thu-xk-0000-abcdef', docDate: '2026-11-02', branchCode: 'CN-NA', purposeCode: 'XK-HUY', lines: [{ lineKey: '1', sku: 'PK1', qty: truoc + 100 }] });
+    expect(qua.status).toBe(400);
+    expect(JSON.stringify(qua.body)).toContain('Xuất quá tồn');
+    const body = { key: 'thu-xk-0001-abcdef', docDate: '2026-11-02', branchCode: 'CN-NA', purposeCode: 'XK-HUY', receiverName: 'Kho huỷ', lines: [{ lineKey: '1', sku: 'PK1', name: 'Sữa thử phiếu kho', unit: 'Hộp', qty: 2 }] };
+    const r = await call(t, 'POST', '/api/v1/kho/phieu-xuat', body);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.data.docNo).toMatch(/^XK26\d{5}$/);
+    expect(truoc - await ton('PK1')).toBe(2);
+    const ref = r.body.data.ref as string;
+    expect(await bd(ref)).toMatchObject({ doc_type: 'stock.issue', status: 'done', doc_no: r.body.data.docNo });
+    // Phiếu xuất 0 đ: lõi ghi giá vốn khi tính giá vốn cuối kỳ (bình quân) — chưa có bút toán, phiếu đánh dấu chưa định giá.
+    expect(await butToan([r.body.data.docKey])).toEqual([]);
+    expect((await call(t, 'POST', '/api/v1/kho/phieu-xuat', body)).body.data.duplicate).toBe(true);
+    expect(truoc - await ton('PK1')).toBe(2);
+    const ds = await call(t, 'GET', '/api/v1/kho/phieu?huong=xuat');
+    expect(ds.body.data.find((x: { ref: string }) => x.ref === ref)).toMatchObject({ reason: 'Huỷ hàng', direct: true });
+    expect((await call(t, 'POST', '/api/v1/kho/phieu-xuat/huy', { docKey: r.body.data.docKey, reason: 'Lập nhầm' })).status).toBe(200);
+    expect(await ton('PK1')).toBe(truoc);
+  });
+
+  it('xuất bán chưa có chứng từ (XUAT-CHO-BAN): bắt buộc khách, phiếu mang khách; mục đích hệ thống tự thêm khi đơn vị chưa có', async () => {
+    await call(t, 'PUT', '/api/v1/partners/KH-PK', { name: 'Khách phiếu kho', kind: 'customer' });
+    const thieu = await call(t, 'POST', '/api/v1/kho/phieu-xuat', { key: 'thu-xkcb-000-abcd', docDate: '2026-11-03', branchCode: 'CN-NA', purposeCode: 'XUAT-CHO-BAN', lines: [{ lineKey: '1', sku: 'PK1', qty: 1 }] });
+    expect(thieu.status).toBe(400);
+    const r = await call(t, 'POST', '/api/v1/kho/phieu-xuat', { key: 'thu-xkcb-001-abcd', docDate: '2026-11-03', branchCode: 'CN-NA', purposeCode: 'XUAT-CHO-BAN', partnerCode: 'KH-PK', lines: [{ lineKey: '1', sku: 'PK1', qty: 1 }] });
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    const ev = (await sql<{ p: string | null }>`SELECT p.code AS p FROM accounting_events e LEFT JOIN partners p ON p.id = e.partner_id WHERE e.tenant_id = ${tid} AND e.doc_key = ${r.body.data.docKey}`.execute(db)).rows[0]!;
+    expect(ev.p).toBe('KH-PK');
+    const ds = await call(t, 'GET', '/api/v1/kho/phieu?huong=xuat');
+    expect(ds.body.data.find((x: { ref: string }) => x.ref === r.body.data.ref)).toMatchObject({ reason: 'Xuất bán chưa có chứng từ', purposeCode: 'XUAT-CHO-BAN' });
+    // KHO10: phiếu nằm ở thẻ Xuất chờ chứng từ bán, mang mã hàng + phân kho
+    const cho = await call(t, 'GET', '/api/v1/kho/phieu/xuat-cho-ban?branchCode=CN-NA');
+    expect(cho.status).toBe(200);
+    expect(cho.body.data.find((x: { docKey: string }) => x.docKey === r.body.data.docKey)).toMatchObject({ partnerCode: 'KH-PK', lines: [{ sku: 'PK1', qty: 1 }] });
+    const dm = await call(t, 'GET', '/api/v1/purchase/orders-open');
+    expect(dm.status).toBe(200);
   });
 });

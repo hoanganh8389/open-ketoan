@@ -14,3 +14,11 @@ Phiếu sinh từ chứng từ nào thì cột **Chứng từ nguồn** ghi ch�
 3. Ngày, đơn vị, kho nhập; dòng hàng: mã, số lượng, đơn giá (để 0 thì tính giá vốn định giá), số lô, hạn dùng.
 4. **Ghi**: tăng tồn kho, hạch toán Nợ TK kho / Có TK của lý do. Bấm Ghi hai lần không ghi trùng.
 5. Lập nhầm: chọn phiếu → **Huỷ phiếu** (nhập lý do): đảo bút toán, gỡ tồn. Phiếu sinh từ mua, bán, chuyển kho… huỷ ở chứng từ gốc.
+
+<!-- [2026-12-07 Nguyễn Văn Thủy] VD — nhập trước, mua sau (đóng góp) -->
+## Hàng về trước, chứng từ mua sau
+1. Kho lập phiếu nhập lý do **Nhập mua chưa có chứng từ**: bắt buộc chọn nhà cung cấp, đơn giá tạm tính (giá dự kiến). Hàng vào tồn ngay; đối ứng TK phải trả tạm.
+2. Khi có hoá đơn: mở phiếu → **Lập chứng từ mua** (hoặc ở chứng từ mua: *Lấy từ → Phiếu nhập kho đã nhập trước…*). Dòng hàng, lô, phân kho đổ sẵn; gõ giá thực + hoá đơn.
+3. Duyệt chứng từ mua: phiếu nhập được cập nhật giá thực, chứng từ mua chỉ ghi công nợ + thuế — **không nhập kho lần hai**. SL chứng từ mua phải bằng SL phiếu nhập.
+4. Phiếu đã có chứng từ mua thì không huỷ được; bỏ duyệt chứng từ mua thì phiếu về giá tạm tính.
+Phiếu đang chờ chứng từ mua xem ở *Chờ nhập / chờ xuất* (KHO10).

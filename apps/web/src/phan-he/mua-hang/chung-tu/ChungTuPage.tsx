@@ -6,6 +6,7 @@
  * ?nhan-tu=<id đơn đặt> lập phiếu nhập từ đơn (chép phần còn lại) · ?tu-hoa-don=<id hoá đơn NCC> lập phiếu nhập từ hoá đơn NCC (MH22) · ?nhap-excel=1 mở hộp nhập Excel.
  * Nút In (mẫu theo loại phiếu, mauIn.tsx): bảng chưa chọn được nhiều dòng nên in phiếu đang chọn.
  */
+import { dongTuPhieuNhap, dsPhieuNhapCho } from './NhapTruoc';
 import { dongChungTu } from '@/lib/trangThai';
 import { RefreshCw } from 'lucide-react';
 import { workBranch } from '@/lib/workBranch';
@@ -167,7 +168,7 @@ export function ChungTuPage({ embedPartner, embedGroup, command, report, formsOn
   const [excel, setExcel] = useState(params.get('nhap-excel') === '1');
   const [notice, setNotice] = useState('');
   // Mở bằng liên kết có lọc / mở phiếu sẵn (sơ đồ quy trình, việc cần làm, màn khác) → không giới hạn kỳ để không lọt phiếu cũ.
-  const linked = ['loai', 'trang-thai', 'loi', 'ngoai-don', 'ncc', 'mo', 'moi', 'nhan-tu', 'tu-hoa-don', 'hoa-don', 'khoan-muc'].some((k) => params.has(k));
+  const linked = ['loai', 'trang-thai', 'loi', 'ngoai-don', 'ncc', 'mo', 'moi', 'nhan-tu', 'tu-hoa-don', 'tu-phieu-nhap', 'hoa-don', 'khoan-muc'].some((k) => params.has(k));
   const [from, setFrom] = useState(report && !linked ? `${today().slice(0, 7)}-01` : '');
   const [to, setTo] = useState(report && !linked ? today() : '');
   const [search, setSearch] = useState('');
@@ -262,6 +263,21 @@ export function ChungTuPage({ embedPartner, embedGroup, command, report, formsOn
         setPartner(inv.partnerCode);
         setEditing({ ...newDoc('receipt', inv.partnerCode), priceIncludesVat: false, invoice, lines });
         if (unmatched) setNotice(`Hoá đơn ${invoiceLabel(inv)} còn dòng chưa nhận diện mã — phiếu chỉ lấy các dòng đã có mã. Mở hoá đơn ở MH22 để chọn mã còn thiếu.`);
+      } catch (e) { setNotice(errorText(e)); }
+    })();
+  }, [params, navKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    // [2026-12-07 Nguyễn Văn Thủy] KHO — nhập trước, mua sau: từ Phiếu nhập kho (KHO08) bấm "Lập chứng từ mua" → chứng từ mua điền sẵn dòng phiếu nhập (đóng góp)
+    const key = params.get('tu-phieu-nhap');
+    if (!key || opened.current === `nk-${key}-${navKey}`) return;
+    opened.current = `nk-${key}-${navKey}`;
+    void (async () => {
+      try {
+        const nk = (await dsPhieuNhapCho({})).find((x) => x.docKey === key);
+        if (!nk) { setNotice('Phiếu nhập kho này không còn chờ chứng từ mua (đã có chứng từ mua hoặc đã huỷ).'); return; }
+        fromLink();
+        setPartner(nk.partnerCode);
+        setEditing({ ...newDoc('receipt', nk.partnerCode), branchCode: nk.branchCode, priceIncludesVat: false, stockReceiptKey: nk.docKey, lines: await dongTuPhieuNhap(nk) });
       } catch (e) { setNotice(errorText(e)); }
     })();
   }, [params, navKey]); // eslint-disable-line react-hooks/exhaustive-deps

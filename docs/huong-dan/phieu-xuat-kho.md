@@ -9,5 +9,9 @@ Cột **Chứng từ nguồn** ghi chứng từ sinh ra phiếu.
 - **Truy vết** từng dòng: lô xuất ra đã nhập từ đâu (nhập mua, nhận chuyển kho…), đi qua những kho nào.
 
 ## Lập
-- **+ Phiếu xuất kho**: xuất dùng nội bộ, huỷ hàng, tặng, xuất khác — chọn lý do xuất (form Xuất kho điều chỉnh BH06).
+<!-- [2026-12-07 Nguyễn Văn Thủy] VD — KHO09 lập phiếu xuất khác ngay tại Kho (đóng góp) -->
+- **+ Phiếu xuất kho**: xuất dùng nội bộ, huỷ hàng, tặng, xuất khác — chọn **Lý do xuất**, chi nhánh, từng dòng: mã hàng, số lượng, **phân kho** (mặc định kho của chi nhánh). Không nhập giá: giá vốn lấy khi tính giá vốn cuối kỳ (ACC49).
+  Xuất quá tồn của phân kho bị chặn. Phiếu số XK…; huỷ phiếu: chọn phiếu → **Huỷ phiếu**.
+- Lý do **Xuất bán chưa có chứng từ** (hàng đi trước, lập bán sau): bắt buộc chọn khách hàng; phiếu nằm ở *Chờ nhập / chờ xuất* (KHO10) đến khi có chứng từ bán.
+- Xuất có giá (bán nội bộ): mũi tên ▾ → *Xuất kho có giá (BH06)*.
 - Mũi tên ▾: Xuất chuyển kho (KHO01), Trả hàng nhà cung cấp, Thiếu kiểm kê (KHO02).
