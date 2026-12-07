@@ -6,8 +6,8 @@
  */
 // [2026-11-29 01:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-068: màn Chi phí khuyến mại (đóng góp)
 import { useState } from 'react';
-import { DataGrid, ErrorBox, KpiCards, Loading, PageHeader, errorText, useApi, useQuery, type GridColumn } from '@bizcity/ui-kit';
-import { M, RangeLayout, useRange, vnd } from '../lib';
+import { DataGrid, ErrorBox, Loading, PageHeader, errorText, useApi, useQuery, type GridColumn } from '@bizcity/ui-kit';
+import { M, RangeLayout, SideStats, useRange, vnd } from '../lib';
 
 type Col<T> = GridColumn<T> & { title?: string };
 type Metrics = {
@@ -161,7 +161,16 @@ export function ChiPhiKmPage({ embedded = false }: { embedded?: boolean } = {}) 
     <div>
       {embedded ? <div className="muted" style={{ fontSize: 12, margin: '0 0 6px' }}>Mỗi chương trình khuyến mại / đợt voucher / đổi điểm: số đơn, doanh thu đơn có áp, tiền giảm, quà (giá vốn tháng), voucher, đổi điểm, tổng chi phí, % chi phí / doanh thu. Bấm dòng để xem theo cửa hàng, rồi theo chứng từ.</div>
         : <PageHeader title="Chi phí khuyến mại" code="BH24" subtitle="Mỗi chương trình khuyến mại / đợt voucher / đổi điểm: số đơn, doanh thu đơn có áp, tiền giảm, quà (giá vốn tháng), voucher, đổi điểm, tổng chi phí, % chi phí / doanh thu. Bấm dòng để xem theo cửa hàng, rồi theo chứng từ." />}
-      <RangeLayout r={r} id="pos-chi-phi-km" more={(
+      {/* [2026-12-07 10:55 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G3: bảng lọc ghim bên trái, số tổng xếp dọc dưới nút Tìm kiếm, bảng bên phải (đóng góp) */}
+      <RangeLayout r={r} id="pos-chi-phi-km" ghim side={t && view !== 'compare' ? (
+        <SideStats title="Số tổng trong kỳ" items={[
+          { key: 'o', label: 'Số đơn có áp', value: t.orders, hint: 'Số đơn (trừ đơn trả) có áp ít nhất một chương trình / voucher / đổi điểm trong kỳ, theo chi nhánh đã chọn' },
+          { key: 'r', label: 'Doanh thu đơn có áp', value: t.revenue, hint: 'Tổng tiền hàng sau giảm của các đơn có áp' },
+          { key: 'c', label: `Tổng chi phí (${pctText(t.ratio) || '—'} doanh thu)`, value: t.cost, tone: 'warn', hint: 'Tiền giảm + giá vốn quà + voucher + đổi điểm; % = tổng chi phí / doanh thu đơn có áp' },
+          { key: 'g', label: `Giá vốn quà (${t.giftQty} quà)`, value: t.giftCost, hint: 'Số quà × giá vốn tháng của mã quà' },
+          { key: 'u', label: 'Dòng quà tạm tính / chưa có giá vốn', value: t.provisional + t.uncosted, tone: t.provisional + t.uncosted ? 'warn' : 'ok', hint: 'Dòng quà chưa có giá vốn tháng (tạm tính theo giá gần nhất hoặc chưa có giá)' },
+        ]} />
+      ) : undefined} more={(
         <>
           <label className="rp-field">
             <span>Kiểu xem</span>
@@ -201,13 +210,6 @@ export function ChiPhiKmPage({ embedded = false }: { embedded?: boolean } = {}) 
           )}
         </>
       )}>
-        {t && view !== 'compare' && (
-          <KpiCards items={[
-            { key: 'o', label: 'Số đơn có áp', value: t.orders }, { key: 'r', label: 'Doanh thu đơn có áp', value: t.revenue },
-            { key: 'c', label: `Tổng chi phí (${pctText(t.ratio) || '—'} doanh thu)`, value: t.cost, tone: 'warn' }, { key: 'g', label: `Giá vốn quà (${t.giftQty} quà)`, value: t.giftCost },
-            { key: 'u', label: 'Dòng quà tạm tính / chưa có giá vốn', value: t.provisional + t.uncosted, tone: t.provisional + t.uncosted ? 'warn' : 'ok' },
-          ]} />
-        )}
         {view === 'compare' && !(a.from2 && a.to2) && <p className="muted">Chọn <b>Kỳ 2</b> (từ ngày – đến ngày) ở bảng tham số rồi bấm Tìm kiếm. Kỳ 1 là kỳ ở trên.</p>}
         {main.isLoading ? <Loading /> : main.error ? <ErrorBox error={errorText(main.error)} /> : view === 'period' ? (
           <DataGrid rows={(main.data?.data ?? []) as PivotRow[]} columns={pivotCols as GridColumn<PivotRow>[]} rowKey={(x) => `${x.key}|${x.branchCode}`} storageKey={`pos.chi-phi-km.gd.${periods.length}`}
