@@ -534,14 +534,16 @@ interface CogsMovement {
   warehouseCode: string;
   /** Mục đích xuất của phiếu điều chỉnh kho (purposeCode trên chứng từ). */
   purposeCode: string | null;
+  /** TK đối ứng kế toán chọn trên phiếu kho (extra.counterAccount, ưu tiên hơn TK của mục đích) (0220). */
+  counterAccount?: string | null;
 }
 
 async function unvaluedMovements(trx: Db, tenantId: string, p: Period, sep: string[] = []): Promise<CogsMovement[]> {
-  const res = await sql<{ event_id: string; branch_id: string; code: string; name: string; grp: string; kind: string; sku: string; ikey: string; reason_code: string | null; is_gift: boolean; counter_branch_id: string | null; ccode: string | null; cname: string | null; cgrp: string | null; qty: string; wh: string; purpose: string | null }>`
+  const res = await sql<{ event_id: string; branch_id: string; code: string; name: string; grp: string; kind: string; sku: string; ikey: string; reason_code: string | null; is_gift: boolean; counter_branch_id: string | null; ccode: string | null; cname: string | null; cgrp: string | null; qty: string; wh: string; purpose: string | null; cacc: string | null }>`
     SELECT m.event_id::text, m.branch_id, b.code, b.name, ${GRP} AS grp, m.kind, m.sku, COALESCE(m.item_id, m.sku) AS ikey, m.reason_code, m.is_gift, COALESCE(m.warehouse_code, '') AS wh,
            m.counter_branch_id, cb.code AS ccode, cb.name AS cname,
            CASE WHEN cb.id IS NULL THEN NULL ELSE ${CGRP} END AS cgrp,
-           SUM(m.qty) AS qty, NULLIF(ev.payload->>'purposeCode', '') AS purpose
+           SUM(m.qty) AS qty, NULLIF(ev.payload->>'purposeCode', '') AS purpose, NULLIF(ev.payload->'extra'->>'counterAccount', '') AS cacc
       FROM inventory_movements m
       JOIN branches b ON b.id = m.branch_id
       LEFT JOIN branches cb ON cb.id = m.counter_branch_id
@@ -551,9 +553,9 @@ async function unvaluedMovements(trx: Db, tenantId: string, p: Period, sep: stri
      WHERE m.tenant_id = ${tenantId} AND m.amount IS NULL
        AND m.kind IN ('sale', 'sale_return', 'transfer_out', 'transfer_in', 'adjust_out', 'adjust_in')
        AND m.doc_date BETWEEN ${firstDay(p)}::date AND ${lastDay(p)}::date
-     GROUP BY m.event_id, m.branch_id, b.code, b.name, 5, m.kind, m.sku, 8, m.reason_code, m.is_gift, 11, m.counter_branch_id, cb.code, cb.name, 15, 17
+     GROUP BY m.event_id, m.branch_id, b.code, b.name, 5, m.kind, m.sku, 8, m.reason_code, m.is_gift, 11, m.counter_branch_id, cb.code, cb.name, 15, 17, 18
      HAVING SUM(m.qty) <> 0`.execute(trx);
-  return res.rows.map((r) => ({ eventId: r.event_id, branchId: r.branch_id, branchCode: r.code, branchName: r.name, group: r.grp, kind: r.kind, sku: r.sku, ikey: r.ikey, reasonCode: r.reason_code, isGift: r.is_gift, counterBranchId: r.counter_branch_id, counterCode: r.ccode, counterName: r.cname, counterGroup: r.cgrp, qty: Number(r.qty), warehouseCode: r.wh, purposeCode: r.purpose }));
+  return res.rows.map((r) => ({ eventId: r.event_id, branchId: r.branch_id, branchCode: r.code, branchName: r.name, group: r.grp, kind: r.kind, sku: r.sku, ikey: r.ikey, reasonCode: r.reason_code, isGift: r.is_gift, counterBranchId: r.counter_branch_id, counterCode: r.ccode, counterName: r.cname, counterGroup: r.cgrp, qty: Number(r.qty), warehouseCode: r.wh, purposeCode: r.purpose, counterAccount: r.cacc }));
 }
 
 export interface CostingResult {
@@ -942,7 +944,8 @@ async function postBranch(
       case 'adjust_in': {
         const increase = m.kind === 'adjust_in';
         // [2026-11-15 Nguyễn Văn Thủy] TK đối ứng theo Mục đích xuất của phiếu, không có thì thừa / thiếu chờ xử lý (đóng góp)
-        const counter = m.purposeCode ? resolver.purposeAccount(m.purposeCode, increase)
+        // [2026-12-07 Nguyễn Văn Thủy] HT — TK đối ứng kế toán chọn trên phiếu thắng TK của mục đích (đóng góp)
+        const counter = m.counterAccount ? resolver.chosenAccount(m.counterAccount, 'TK đối ứng trên phiếu kho') : m.purposeCode ? resolver.purposeAccount(m.purposeCode, increase)
           : increase ? resolver.counterOr(undefined, 'stock_surplus', 'tài khoản hàng thừa chờ xử lý') : resolver.counterOr(undefined, 'stock_shortage', 'tài khoản hàng thiếu chờ xử lý');
         const tags = { biz: increase ? 'stock_increase' : 'stock_decrease', reason: m.reasonCode, ...lockInv(increase) };
         if (increase) b.add({ tags, part: 'goods', productSku, debitAccount: inventory, creditAccount: counter, amount, creditPartnerId: own, description: 'Điều chỉnh tăng kho (theo giá vốn)' });

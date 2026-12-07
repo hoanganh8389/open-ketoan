@@ -319,9 +319,23 @@ async function touch(trx: Db, auth: AuthContext, id: string, patch: Record<strin
   await sql`UPDATE stock_transfer_docs SET ${sql.join([...sets, sql`updated_by = ${auth.actorName || auth.actor}`, sql`updated_at = now()`])} WHERE tenant_id = ${auth.tenantId} AND id = ${id}::bigint`.execute(trx);
 }
 
+/** [2026-12-07 Nguyễn Văn Thủy] KHO — lý do chuyển kho do phần mềm suy theo chứng từ thực tế, người lập không chọn: mã hàng còn trong phiếu nhập
+ *  "Nhập mua chưa có chứng từ" của chi nhánh xuất mà chưa có chứng từ mua duyệt → KHONG-HD (Chuyển / Nhận kho không hoá đơn); hết thì bỏ nhãn (đóng góp) */
+async function lyDoTuSuy(trx: Db, tenantId: string, branchCode: string, skus: string[], given: string | undefined): Promise<string | undefined> {
+  const kept = given === 'KHONG-HD' ? undefined : given;
+  if (!skus.length) return kept;
+  const r = await sql<{ n: number }>`
+    SELECT count(*)::int AS n FROM accounting_events e JOIN branches b ON b.id = e.branch_id, jsonb_array_elements(e.payload->'lines') l
+     WHERE e.tenant_id = ${tenantId} AND b.code = ${branchCode} AND e.doc_key LIKE 'kho:nk:%' AND e.payload->>'purposeCode' = 'NHAP-CHO-MUA' AND e.status <> 'cancelled'
+       AND l->>'sku' = ANY(${skus}::text[])
+       AND NOT EXISTS (SELECT 1 FROM purchase_documents p WHERE p.tenant_id = e.tenant_id AND p.data->>'stockReceiptKey' = e.doc_key AND p.status = 'approved')`.execute(trx);
+  return (r.rows[0]?.n ?? 0) > 0 ? 'KHONG-HD' : kept;
+}
+
 /** Lập phiếu = xuất ngay; cùng chi nhánh (hoặc receiveNow) thì nhận luôn. */
 export async function createTransfer(trx: Db, auth: AuthContext, input: TransferInput) {
   const d = transferInputSchema.parse(input);
+  d.reasonCode = await lyDoTuSuy(trx, auth.tenantId, d.fromBranchCode, [...new Set(d.lines.map((l) => l.sku))], d.reasonCode);
   const { fromWh, toWh, sameBranch } = await validate(trx, auth.tenantId, d);
   let docNo = d.docNo;
   if (!docNo) docNo = `CK${d.docDate.slice(2, 4)}${String(await documentNumbers.next(trx, auth.tenantId, 'kho:transfer', Number(d.docDate.slice(0, 4)))).padStart(5, '0')}`;
@@ -382,7 +396,7 @@ export async function updateTransfer(trx: Db, auth: AuthContext, id: string, inp
   });
   await touch(trx, auth, id, {
     doc_no: docNo, doc_date: d.docDate, from_branch_code: d.fromBranchCode, from_warehouse: fromWh, to_branch_code: d.toBranchCode, to_warehouse: toWh,
-    reason_code: d.reasonCode ?? null, note: d.note, lines,
+    reason_code: (await lyDoTuSuy(trx, auth.tenantId, d.fromBranchCode, [...new Set(d.lines.map((l) => l.sku))], d.reasonCode)) ?? null, note: d.note, lines,
   });
   if (cur.status === 'received' && cur.received_date && cur.received_date < d.docDate) await touch(trx, auth, id, { received_date: d.docDate });
   if (cur.status === 'draft' && d.mode === 'ship') return shipTransfer(trx, auth, id, d.receiveNow);

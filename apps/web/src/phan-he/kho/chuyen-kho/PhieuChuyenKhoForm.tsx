@@ -68,6 +68,7 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
     queryFn: () => ckApi.stock({ branchCode: v.fromBranchCode, warehouse: fromWh, date: v.docDate, skus, exceptId: value.id || undefined }),
   });
   const stock = stockQ.data?.stock ?? {};
+  const khongHdSkus = useMemo(() => { const cho = new Set((khongHd.data ?? []).flatMap((x) => x.lines.map((l) => l.sku))); return skus.filter((s) => cho.has(s)); }, [khongHd.data, skus]);
   const usedBySku = useMemo(() => { const m = new Map<string, number>(); for (const l of v.lines) m.set(l.sku, round4((m.get(l.sku) ?? 0) + (l.qty || 0))); return m; }, [v.lines]);
   const over = skus.filter((s) => stock[s] !== undefined && (usedBySku.get(s) ?? 0) > stock[s]!);
   // [2026-11-27 kiennt] NT-KHO-003 — công tắc bizcity.kho.negative_stock (HT13): block = không duyệt xuất được khi vượt tồn (máy chủ cũng
@@ -159,7 +160,7 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
     if (over.length && !chanXuatAm && !window.confirm(`Vượt tồn ở kho xuất: ${over.map((s) => `${s} (cần ${qtyText(usedBySku.get(s))}, tồn ${qtyText(stock[s])})`).join(', ')}.\nVẫn ghi phiếu?`)) return;
     onSave({
       docNo: v.docNo, docDate: v.docDate, fromBranchCode: v.fromBranchCode, fromWarehouse: v.fromWarehouse, toBranchCode: v.toBranchCode, toWarehouse: v.toWarehouse,
-      reasonCode: v.reasonCode, note: v.note, lines: v.lines, receiveNow: draftLike ? receiving : undefined, mode: draftLike ? mode ?? 'ship' : undefined,
+      reasonCode: khongHdSkus.length ? 'KHONG-HD' : v.reasonCode === 'KHONG-HD' ? undefined : v.reasonCode, note: v.note, lines: v.lines, receiveNow: draftLike ? receiving : undefined, mode: draftLike ? mode ?? 'ship' : undefined,
     }, close);
   };
   const totalQty = round4(v.lines.reduce((s, l) => s + (l.qty || 0), 0));
@@ -219,16 +220,12 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
             <ChonKho branchCode={v.fromBranchCode} value={v.fromWarehouse} disabled={readOnly} onChange={(c) => set({ fromWarehouse: c })} />
             <label title="Phân kho nhập — chỉ các kho của chi nhánh nhập">Kho nhập</label>
             <ChonKho branchCode={v.toBranchCode} value={v.toWarehouse} disabled={readOnly} avoid={sameBranch ? fromWh : undefined} onChange={(c) => set({ toWarehouse: c })} />
-            {/* [2026-12-07 Nguyễn Văn Thủy] lý do chuyển: hàng chưa hoá đơn mua (nhập trước) xuống cửa hàng — đầu nhận ghi Nhận kho không hoá đơn (đóng góp) */}
-            <label title="Chuyển kho không hoá đơn: hàng nhập trước, chưa có hoá đơn mua — cửa hàng nhận ghi Nhận kho không hoá đơn; theo dõi ở Chờ nhập / chờ xuất (KHO10) đến khi có hoá đơn">Lý do</label>
-            <div>
-              <select className="select input" value={v.reasonCode ?? ''} onChange={(e) => set({ reasonCode: e.target.value || undefined })}>
-                <option value="">Chuyển kho</option>
-                <option value="KHONG-HD">Chuyển kho không hoá đơn</option>
-              </select>
-              {!readOnly && (khongHd.data?.length ?? 0) > 0 && v.reasonCode !== 'KHONG-HD' && <small className="muted" title={(khongHd.data ?? []).map((x) => `${x.docNo}: ${x.lines.map((l) => l.sku).join(', ')}`).join(', ')}>Chi nhánh xuất có {khongHd.data!.length} phiếu nhập chưa có hoá đơn mua</small>}
-            </div>
-            <span /><span />
+            {/* [2026-12-07 Nguyễn Văn Thủy] KHO — chuyển kho KHÔNG chọn lý do: hàng còn chờ hoá đơn mua (nhập trước) thì phần mềm tự đánh dấu
+                "Chuyển kho không hoá đơn" theo chứng từ thực tế, đầu nhận ghi "Nhận kho không hoá đơn", theo dõi ở KHO10 (đóng góp) */}
+            {khongHdSkus.length > 0 && <>
+              <label title="Tự nhận ra theo phiếu nhập kho chưa có hoá đơn mua của chi nhánh xuất — không phải chọn">Hàng chưa hoá đơn</label>
+              <small className="muted" style={{ gridColumn: 'span 3', alignSelf: 'center' }} title={khongHdSkus.join(', ')}>{khongHdSkus.length} mã chưa có hoá đơn mua — phiếu ghi "Chuyển kho không hoá đơn", cửa hàng nhận ghi "Nhận kho không hoá đơn", theo dõi ở KHO10 đến khi có hoá đơn</small>
+            </>}
             <label>Diễn giải</label>
             <textarea className="input ck-note" rows={2} value={v.note} placeholder={v.toBranchCode ? `Chuyển hàng sang ${v.toBranchCode}${bname(v.toBranchCode) ? ` — ${bname(v.toBranchCode)}` : ''}` : ''} onChange={(e) => set({ note: e.target.value })} />
           </div>

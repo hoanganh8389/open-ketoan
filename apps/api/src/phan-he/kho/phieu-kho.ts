@@ -64,6 +64,7 @@ export const phieuNhapSchema = z.object({
   warehouseCode: z.string().trim().max(64).optional(),
   purposeCode: z.string().trim().min(1).max(32),
   partnerName: z.string().trim().max(255).default(''),
+  counterAccount: z.string().trim().regex(/^[0-9]{3,12}$/, 'TK đối ứng chỉ gồm số').optional().or(z.literal('')).transform((x) => x || undefined), // TK kế toán chọn trên phiếu (trống = theo mục đích)
   partnerCode: z.string().trim().max(64).optional().or(z.literal('')).transform((x) => x || undefined),
   description: z.string().trim().max(1000).default(''),
   lines: z.array(lineSchema).min(1).max(2000),
@@ -127,7 +128,7 @@ export async function lapPhieuNhap(trx: Db, auth: AuthContext, input: PhieuNhapI
   const raw = {
     docType: 'stock_adjustment', direction: 'increase', purposeCode: d.purposeCode, docKey, version: (had?.version ?? 0) + 1,
     branchCode: d.branchCode, docNo, docDate: d.docDate, sourceSystem: 'erp',
-    sourceRef: { type: 'stock_receipt', id: d.key, label: docNo }, ...(partner ? { partner } : {}),
+    sourceRef: { type: 'stock_receipt', id: d.key, label: docNo }, ...(partner ? { partner } : {}), ...(d.counterAccount ? { extra: { counterAccount: d.counterAccount } } : {}),
     description: d.description || `${md.name}${partner || d.partnerName ? ` — ${partner?.name ?? d.partnerName}` : ''}`,
     lines, totals: { total: roundMoney(lines.reduce((s, l) => s + l.amount, 0)) },
   };
@@ -174,6 +175,7 @@ export const phieuXuatSchema = z.object({
   purposeCode: z.string().trim().min(1).max(32),
   partnerCode: z.string().trim().max(64).optional().or(z.literal('')).transform((x) => x || undefined),
   receiverName: z.string().trim().max(255).default(''),
+  counterAccount: z.string().trim().regex(/^[0-9]{3,12}$/, 'TK đối ứng chỉ gồm số').optional().or(z.literal('')).transform((x) => x || undefined), // TK kế toán chọn trên phiếu (trống = theo mục đích)
   description: z.string().trim().max(1000).default(''),
   lines: z.array(xuatLineSchema).min(1).max(2000),
 });
@@ -224,7 +226,7 @@ export async function lapPhieuXuat(trx: Db, auth: AuthContext, input: PhieuXuatI
     branchCode: d.branchCode, docNo, docDate: d.docDate, sourceSystem: 'erp',
     sourceRef: { type: 'stock_issue', id: d.key, label: docNo }, ...(partner ? { partner } : {}),
     description: d.description || `${md.name}${partner || d.receiverName ? ` — ${partner?.name ?? d.receiverName}` : ''}`,
-    ...(d.receiverName ? { extra: { receiver: d.receiverName } } : {}),
+    ...(d.receiverName || d.counterAccount ? { extra: { ...(d.receiverName ? { receiver: d.receiverName } : {}), ...(d.counterAccount ? { counterAccount: d.counterAccount } : {}) } } : {}),
     lines: ls.map((l) => ({ lineKey: l.lineKey, sku: l.sku, name: l.name, unit: l.unit, qty: l.qty, amount: 0, warehouseCode: l.warehouseCode,
       ...(l.lotNo ? { lotNo: l.lotNo } : {}), ...(l.expDate ? { expDate: l.expDate } : {}) })),
     totals: { total: 0 },
@@ -348,15 +350,17 @@ export async function chuyenKhongHoaDon(trx: Db, tenantId: string, q: { branchCo
   const rows = (await sql<{ id: string; doc_no: string; doc_date: string; from_branch_code: string; from_warehouse: string; to_branch_code: string; to_warehouse: string; status: string; note: string; lines: { sku: string; name?: string; unit?: string; qty: number }[] }>`
     SELECT t.id::text, t.doc_no, t.doc_date::text AS doc_date, t.from_branch_code, t.from_warehouse, t.to_branch_code, t.to_warehouse, t.status, t.note, t.lines
       FROM stock_transfer_docs t
-     WHERE t.tenant_id = ${tenantId} AND t.reason_code = ${CHUYEN_KHONG_HD} AND t.status <> 'cancelled'
+     WHERE t.tenant_id = ${tenantId} AND t.status <> 'cancelled'
        AND (${q.branchCode ?? null}::text IS NULL OR t.from_branch_code = ${q.branchCode ?? null} OR t.to_branch_code = ${q.branchCode ?? null})
      ORDER BY t.doc_date, t.doc_no LIMIT 500`.execute(trx)).rows;
-  const cho = new Set((await sql<{ sku: string }>`
-    SELECT DISTINCT l->>'sku' AS sku FROM accounting_events e, jsonb_array_elements(e.payload->'lines') l
+  // [2026-12-07 Nguyễn Văn Thủy] KHO — không dựa vào lý do người chọn: phiếu chuyển nào mang mã còn chờ hoá đơn mua (phiếu nhập
+  // "Nhập mua chưa có chứng từ" của CHI NHÁNH XUẤT chưa có chứng từ mua duyệt) là chuyển kho không hoá đơn — theo chứng từ thực tế (đóng góp)
+  const cho = new Set((await sql<{ k: string }>`
+    SELECT DISTINCT b.code || '|' || (l->>'sku') AS k FROM accounting_events e JOIN branches b ON b.id = e.branch_id, jsonb_array_elements(e.payload->'lines') l
      WHERE e.tenant_id = ${tenantId} AND e.doc_key LIKE 'kho:nk:%' AND e.payload->>'purposeCode' = ${NHAP_CHO_MUA} AND e.status <> 'cancelled'
-       AND NOT EXISTS (SELECT 1 FROM purchase_documents p WHERE p.tenant_id = e.tenant_id AND p.data->>'stockReceiptKey' = e.doc_key AND p.status = 'approved')`.execute(trx)).rows.map((r) => r.sku));
+       AND NOT EXISTS (SELECT 1 FROM purchase_documents p WHERE p.tenant_id = e.tenant_id AND p.data->>'stockReceiptKey' = e.doc_key AND p.status = 'approved')`.execute(trx)).rows.map((r) => r.k));
   return rows.map((t) => ({ id: t.id, docNo: t.doc_no, docDate: t.doc_date, fromBranchCode: t.from_branch_code, fromWarehouse: t.from_warehouse, toBranchCode: t.to_branch_code,
-    toWarehouse: t.to_warehouse, status: t.status, note: t.note, lines: t.lines.map((l) => ({ sku: l.sku, name: l.name ?? '', unit: l.unit ?? '', qty: Number(l.qty), choHoaDon: cho.has(l.sku) })) }))
+    toWarehouse: t.to_warehouse, status: t.status, note: t.note, lines: t.lines.map((l) => ({ sku: l.sku, name: l.name ?? '', unit: l.unit ?? '', qty: Number(l.qty), choHoaDon: cho.has(`${t.from_branch_code}|${l.sku}`) })) }))
     .filter((t) => t.lines.some((l) => l.choHoaDon));
 }
 

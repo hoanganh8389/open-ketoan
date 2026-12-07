@@ -209,7 +209,7 @@ describe('Phiếu xuất kho khác lập ngay tại Kho (KHO09)', () => {
     expect(await ton('PK1')).toBe(truoc);
   });
 
-  it('chuyển kho không hoá đơn (KHONG-HD): hàng nhập trước chưa hoá đơn xuống cửa hàng — KHO10 theo dõi, đầu nhận ghi Nhận kho không hoá đơn; không còn lý do xuất bán', async () => {
+  it('chuyển kho không hoá đơn (tự nhận ra, không chọn lý do): hàng nhập trước chưa hoá đơn xuống cửa hàng — KHO10 theo dõi, đầu nhận ghi Nhận kho không hoá đơn; không còn lý do xuất bán', async () => {
     const ly = await call(t, 'GET', '/api/v1/kho/phieu/ly-do?huong=xuat');
     expect(ly.body.data.find((x: { code: string }) => x.code === 'XUAT-CHO-BAN')).toBeUndefined();
     expect((await call(t, 'POST', '/api/v1/branches', { code: 'SHOP-PK', name: 'Cửa hàng phiếu kho' })).status).toBeLessThan(300);
@@ -217,9 +217,11 @@ describe('Phiếu xuất kho khác lập ngay tại Kho (KHO09)', () => {
     const nk = await call(t, 'POST', '/api/v1/kho/phieu-nhap', { key: 'thu-nkhd-0001-abcd', docDate: '2026-11-05', branchCode: 'CN-NA', purposeCode: 'NHAP-CHO-MUA', partnerCode: NCC,
       lines: [{ lineKey: '1', sku: 'PK1', name: 'Sữa thử phiếu kho', unit: 'Hộp', qty: 5, price: 40_000 }] });
     expect(nk.status, JSON.stringify(nk.body)).toBe(200);
-    const ck = await call<{ data: { id: string; docNo: string } }>(t, 'POST', '/api/v1/kho/transfers', { docDate: '2026-11-06', fromBranchCode: 'CN-NA', toBranchCode: 'SHOP-PK', reasonCode: 'KHONG-HD',
+    const ck = await call<{ data: { id: string; docNo: string } }>(t, 'POST', '/api/v1/kho/transfers', { docDate: '2026-11-06', fromBranchCode: 'CN-NA', toBranchCode: 'SHOP-PK',
       lines: [{ lineKey: 'a', sku: 'PK1', name: 'Sữa thử phiếu kho', unit: 'Hộp', qty: 2 }], receiveNow: true });
     expect(ck.status, JSON.stringify(ck.body)).toBeLessThan(300);
+    // không chọn lý do: phần mềm tự nhận ra hàng chưa hoá đơn theo phiếu nhập trước
+    expect((await call(t, 'GET', `/api/v1/kho/transfers/${ck.body.data.id}`)).body.data.reasonCode).toBe('KHONG-HD');
     const cho = await call(t, 'GET', '/api/v1/kho/phieu/chuyen-khong-hoa-don?branchCode=SHOP-PK');
     expect(cho.body.data.find((x: { id: string }) => x.id === ck.body.data.id)).toMatchObject({ toBranchCode: 'SHOP-PK', lines: [{ sku: 'PK1', qty: 2, choHoaDon: true }] });
     const nhan = await call(t, 'GET', '/api/v1/kho/phieu?huong=nhap&branchCodes=SHOP-PK');
@@ -234,5 +236,31 @@ describe('Phiếu xuất kho khác lập ngay tại Kho (KHO09)', () => {
     expect(ly.body.data.find((x: { code: string }) => x.code === 'THANH-LY')).toMatchObject({ name: 'Thanh lý CCDC / tài sản', doiTuong: null });
     const r = await call(t, 'POST', '/api/v1/kho/phieu-xuat', { key: 'thu-thly-001-abcd', docDate: '2026-11-04', branchCode: 'CN-NA', purposeCode: 'THANH-LY', lines: [{ lineKey: '1', sku: 'PK1', qty: 1 }] });
     expect(r.status, JSON.stringify(r.body)).toBe(200);
+  });
+  // [2026-12-07 06:00 PM Nguyễn Văn Thủy] HT — tài liệu 45: kho không quyết định TK; TK ngầm định một nơi ACC41;
+  // kế toán thấy và chọn TK đối ứng trên phiếu (đóng góp)
+  it('TK Nợ / Có: gợi ý theo mục đích (ACC41), đổi mục đích đổi theo, TK đối ứng kế toán chọn trên phiếu thắng mục đích', async () => {
+    const goiY = (body: Record<string, unknown>) => call<{ data: { counter: { code: string; source: string }; lines: { sku: string; debit: string; credit: string }[]; errors: string[] } }>(t, 'POST', '/api/v1/posting/goi-y-tai-khoan', body);
+    // chưa khai gì ở mặt hàng: TK kho = Quy tắc hạch toán, đối ứng = mục đích
+    let g = await goiY({ direction: 'decrease', purposeCode: 'THANH-LY', skus: ['PK1'] });
+    expect(g.status, JSON.stringify(g.body)).toBe(200);
+    expect(g.body.data.lines[0]).toMatchObject({ sku: 'PK1', debit: '8111', credit: '1561' });
+    // đổi mục đích → đối ứng đổi theo
+    g = await goiY({ direction: 'increase', purposeCode: 'NK-THUA', skus: ['PK1'] });
+    expect(g.body.data.lines[0]).toMatchObject({ debit: '1561', credit: '7118' });
+    // TK đối ứng không phải TK chi tiết → báo ngay trên phiếu
+    g = await goiY({ direction: 'increase', purposeCode: 'NK-THUA', counterAccount: '338', skus: ['PK1'] });
+    expect(g.body.data.errors.join(' ')).toContain('338');
+    // phiếu nhập kho có giá: ghi sổ Nợ 1561 / Có TK kế toán chọn (3381) — không theo mục đích 7118
+    g = await goiY({ direction: 'increase', purposeCode: 'NK-THUA', counterAccount: '3381', skus: ['PK1'] });
+    expect(g.body.data.counter).toMatchObject({ code: '3381', source: 'Kế toán chọn' });
+    const nk = await call(t, 'POST', '/api/v1/kho/phieu-nhap', { key: 'thu-tkdu-0001-abcd', docDate: '2026-11-07', branchCode: 'CN-NA', purposeCode: 'NK-THUA', counterAccount: '3381',
+      lines: [{ lineKey: '1', sku: 'PK1', name: 'Sữa thử phiếu kho', unit: 'Hộp', qty: 2, price: 100_000 }] });
+    expect(nk.status, JSON.stringify(nk.body)).toBe(200);
+    const so = (await sql<{ account_code: string; debit: string; credit: string }>`
+      SELECT l.account_code, l.debit::text, l.credit::text FROM ledger_lines l JOIN ledger_entries e ON e.id = l.entry_id
+       WHERE e.tenant_id = ${tid} AND e.status = 'posted' AND e.event_id IN (SELECT id FROM accounting_events WHERE tenant_id = ${tid} AND doc_key = 'kho:nk:thu-tkdu-0001-abcd')
+       ORDER BY l.account_code`.execute(db)).rows;
+    expect(so.map((r) => [r.account_code, Number(r.debit), Number(r.credit)])).toEqual([['1561', 200000, 0], ['3381', 0, 200000]]);
   });
 });

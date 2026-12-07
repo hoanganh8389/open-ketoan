@@ -126,10 +126,9 @@ export const postingConfigRepository = {
       loadPolicyRaw(db, tenantId),
       loadProducts(db, tenantId, skus, opts.asOf),
       db.selectFrom('stock_purposes').select(['code', 'name', 'direction', 'account_code']).where('tenant_id', '=', tenantId).where('is_active', '=', true).execute(),
+      // [2026-12-07 06:00 PM Nguyễn Văn Thủy] HT — kho chỉ là nơi để hàng: loại kho KHÔNG còn quyết định TK kho (TK kho theo Quy tắc hạch toán ACC41, kế toán chọn lại trên phiếu) (đóng góp)
       sql<{ code: string; branch_code: string; is_default: boolean; account: string | null }>`
-        SELECT w.code, b.code AS branch_code, w.is_default,
-               (SELECT a.code FROM warehouse_types t JOIN accounts a ON a.tenant_id = t.tenant_id AND a.code = t.account_prefix AND a.is_posting
-                 WHERE t.tenant_id = w.tenant_id AND t.code = w.type_code AND t.account_prefix <> '' AND t.deleted_at IS NULL) AS account
+        SELECT w.code, b.code AS branch_code, w.is_default, NULL::text AS account
           FROM warehouses w JOIN branches b ON b.id = w.branch_id WHERE w.tenant_id = ${tenantId}`.execute(db),
     ]);
     const picked = opts.asOf ? await selectPolicy(db, tenantId, live, opts.asOf, opts.actor ?? 'system') : { raw: live, version: null };

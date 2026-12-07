@@ -21,7 +21,7 @@ import { DataGrid } from '@/components/DataGrid';
 import { ErrorBox, Loading, Modal } from '@/components/ui';
 import { NutTao } from '@/components/NutTao';
 import { ChonKho } from '@/components/phieu-hang/ChonKho';
-import { PartnerPicker } from '@/components/pickers';
+import { AccountPicker, PartnerPicker } from '@/components/pickers';
 import { HanhTrinhChungTu } from '@/features/documents/HanhTrinhChungTu';
 
 type Huong = 'nhap' | 'xuat';
@@ -193,16 +193,26 @@ function HuyPhieu({ phieu, onClose, onDone }: { phieu: Phieu; onClose: () => voi
 interface DongPhieu { lineKey: string; sku: string; name: string; unit: string; qty: number; price: number; warehouseCode: string; lotNo: string; expDate: string }
 const dongMoi = (): DongPhieu => ({ lineKey: newIdempotencyKey().slice(0, 12), sku: '', name: '', unit: '', qty: 1, price: 0, warehouseCode: '', lotNo: '', expDate: '' });
 
+interface GoiYTk { counter: { code: string; name: string; source: string }; lines: { sku: string; debit: string; credit: string; debitName: string; creditName: string}[]; errors: string[] }
+
 function PhieuKhoForm({ huong, onClose, onSaved }: { huong: Huong; onClose: () => void; onSaved: () => void }) {
   const nhap = huong === 'nhap';
   const [key] = useState(() => `${nhap ? 'nk' : 'xk'}-${newIdempotencyKey()}`);
   const ly = useQuery({ queryKey: ['kho-ly-do', huong], queryFn: () => api.get<LyDo[]>('/api/v1/kho/phieu/ly-do', { huong }) });
-  const [v, setV] = useState({ docDate: today(), branchCode: workBranch.get() || '', warehouseCode: '', purposeCode: '', partnerCode: '', partnerName: '', description: '' });
+  const [v, setV] = useState({ docDate: today(), branchCode: workBranch.get() || '', warehouseCode: '', purposeCode: '', partnerCode: '', partnerName: '', description: '', counterAccount: '' });
   const [lines, setLines] = useState<DongPhieu[]>([dongMoi()]);
   const [loi, setLoi] = useState<Record<string, string>>({});
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const md = (ly.data ?? []).find((x) => x.code === v.purposeCode);
+  // [2026-12-07 06:00 PM Nguyễn Văn Thủy] HT — kế toán NHÌN THẤY Nợ / Có trên từng dòng: TK kho theo Quy tắc hạch toán (ACC41),
+  // TK đối ứng theo mục đích, sửa được ở ô "TK đối ứng". Đổi lý do / mã hàng / TK là tính lại ngay (không lưu) (đóng góp)
+  const skus = [...new Set(lines.map((l) => l.sku.trim()).filter(Boolean))].sort();
+  const goiY = useQuery({
+    queryKey: ['kho-goi-y-tk', huong, v.purposeCode, v.counterAccount, v.docDate, skus.join(',')], enabled: Boolean(v.purposeCode || v.counterAccount),
+    queryFn: () => api.post<GoiYTk>('/api/v1/posting/goi-y-tai-khoan', { direction: nhap ? 'increase' : 'decrease', purposeCode: v.purposeCode || undefined, counterAccount: v.counterAccount || undefined, skus, docDate: v.docDate }),
+  });
+  const tkDong = (sku: string) => goiY.data?.lines.find((x) => x.sku === sku.trim());
   const setLine = (i: number, p: Partial<DongPhieu>) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...p } : l)));
   const theoMa = async (i: number, sku: string) => {
     if (!sku.trim()) return;
@@ -223,7 +233,7 @@ function PhieuKhoForm({ huong, onClose, onSaved }: { huong: Huong; onClose: () =
     if (Object.keys(e).length) return;
     setBusy(true); setErr(null);
     try {
-      const dau = { key, docDate: v.docDate, branchCode: v.branchCode, warehouseCode: v.warehouseCode || undefined, purposeCode: v.purposeCode, partnerCode: v.partnerCode || undefined, description: v.description };
+      const dau = { key, docDate: v.docDate, branchCode: v.branchCode, warehouseCode: v.warehouseCode || undefined, purposeCode: v.purposeCode, partnerCode: v.partnerCode || undefined, description: v.description, counterAccount: v.counterAccount || undefined };
       const ls = dung.map((l) => ({ lineKey: l.lineKey, sku: l.sku.trim(), name: l.name, unit: l.unit, qty: l.qty, lotNo: l.lotNo || undefined, expDate: l.expDate || undefined, warehouseCode: l.warehouseCode || undefined }));
       if (nhap) await api.post('/api/v1/kho/phieu-nhap', { ...dau, partnerName: v.partnerName, lines: ls.map((l, i) => ({ ...l, price: dung[i]!.price })) });
       else await api.post('/api/v1/kho/phieu-xuat', { ...dau, receiverName: v.partnerName, lines: ls });
@@ -252,12 +262,17 @@ function PhieuKhoForm({ huong, onClose, onSaved }: { huong: Huong; onClose: () =
               {loi.partnerCode && <small className="text-bad">{loi.partnerCode}</small>}</div>
           : <div className="field"><label>{nhap ? 'Người giao' : 'Người nhận'}</label><input className="input" value={v.partnerName} onChange={(e) => setV({ ...v, partnerName: e.target.value })} /></div>}
         <div className="field"><label>Diễn giải</label><input className="input" value={v.description} onChange={(e) => setV({ ...v, description: e.target.value })} /></div>
+        <div className="field"><label title={`TK ${nhap ? 'Có' : 'Nợ'} đối ứng với TK kho — để trống thì theo lý do (Mục đích nhập xuất); chọn TK khác khi nghiệp vụ thực tế khác`}>TK đối ứng</label>
+          <AccountPicker postingOnly value={v.counterAccount} onChange={(c) => setV({ ...v, counterAccount: c })} placeholder={goiY.data?.counter.code ? `${goiY.data.counter.code} — ${goiY.data.counter.source}` : 'Theo lý do'} />
+          {goiY.data?.errors.length ? <small className="text-bad">{goiY.data.errors[0]}</small> : v.counterAccount ? <small><button type="button" className="btn btn-sm btn-link" title="Bỏ TK tự chọn, lấy lại TK theo lý do" onClick={() => setV({ ...v, counterAccount: '' })}>Lấy lại theo lý do</button></small> : null}
+        </div>
       </div>
       {v.purposeCode === 'NHAP-CHO-MUA' && <div className="muted" style={{ fontSize: 12.5, marginTop: 6 }}>Hàng về trước chứng từ: ghi giá tạm tính (để 0 nếu chưa biết). Có hoá đơn thì bấm <b>Lập chứng từ mua</b> ở phiếu này — giá thực cập nhật vào phiếu, không nhập kho lần hai.</div>}
       <table className="grid-table" style={{ marginTop: 8 }}>
         <thead><tr><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th><th title="Phân kho của dòng — trống = phân kho đầu phiếu">Phân kho</th><th className="num">Số lượng</th>
           {nhap && <><th className="num" title="Đơn giá nhập (giá vốn) — để 0 nếu chưa biết, tính giá vốn sẽ định giá">Đơn giá</th><th className="num">Thành tiền</th></>}
-          <th title={nhap ? 'Số lô hàng nhập' : 'Lô xuất — trống thì tự lấy lô hạn sớm nhất'}>Số lô</th><th>Hạn dùng</th></tr></thead>
+          <th title={nhap ? 'Số lô hàng nhập' : 'Lô xuất — trống thì tự lấy lô hạn sớm nhất'}>Số lô</th><th>Hạn dùng</th>
+          <th title="TK Nợ tự điền: nhập kho = TK kho (Quy tắc hạch toán); xuất kho = TK đối ứng">TK Nợ</th><th title="TK Có tự điền: nhập kho = TK đối ứng; xuất kho = TK kho (Quy tắc hạch toán)">TK Có</th></tr></thead>
         <tbody>{lines.map((l, i) => (
           <tr key={l.lineKey}>
             <td><input className={`input${loi[`sku${i}`] ? ' input-error' : ''}`} value={l.sku} title={loi[`sku${i}`]} onChange={(e) => { setLine(i, { sku: e.target.value }); setLoi((o) => ({ ...o, [`sku${i}`]: '' })); }} onBlur={(e) => void theoMa(i, e.target.value)} /></td>
@@ -269,9 +284,11 @@ function PhieuKhoForm({ huong, onClose, onSaved }: { huong: Huong; onClose: () =
               <td className="num">{n0(Math.round(l.qty * l.price))}</td></>}
             <td><input className="input" style={{ width: 100 }} value={l.lotNo} onChange={(e) => setLine(i, { lotNo: e.target.value })} /></td>
             <td><input type="date" className="input" value={l.expDate} onChange={(e) => setLine(i, { expDate: e.target.value })} /></td>
+            <td className="mono" title={tkDong(l.sku) ? `${tkDong(l.sku)!.debit} ${tkDong(l.sku)!.debitName}` : 'Chọn lý do và mã hàng để xem TK'}>{tkDong(l.sku)?.debit ?? ''}</td>
+            <td className="mono" title={tkDong(l.sku) ? `${tkDong(l.sku)!.credit} ${tkDong(l.sku)!.creditName}` : 'Chọn lý do và mã hàng để xem TK'}>{tkDong(l.sku)?.credit ?? ''}</td>
           </tr>))}
         </tbody>
-        <tfoot><tr><td colSpan={nhap ? 6 : 5}><button className="btn btn-sm btn-link" onClick={() => setLines((ls) => [...ls, dongMoi()])}>+ Thêm dòng</button></td>{nhap && <td className="num"><b>{n0(tong)}</b></td>}<td colSpan={2} /></tr></tfoot>
+        <tfoot><tr><td colSpan={nhap ? 6 : 5}><button className="btn btn-sm btn-link" onClick={() => setLines((ls) => [...ls, dongMoi()])}>+ Thêm dòng</button></td>{nhap && <td className="num"><b>{n0(tong)}</b></td>}<td colSpan={4} /></tr></tfoot>
       </table>
       {err && <ErrorBox error={err} />}
       </div>

@@ -107,7 +107,9 @@ export function buildStockAdjustmentLines(doc: StockAdjustmentDocument, ctx: Rul
   // [2026-11-15 Nguyễn Văn Thủy] TK đối ứng: Mục đích xuất của phiếu → không có thì thừa / thiếu chờ xử lý của quy tắc (đóng góp)
   const counterOf = (increase: boolean) => {
     if (!counters.has(increase)) {
-      counters.set(increase, doc.purposeCode
+      // [2026-12-07 Nguyễn Văn Thủy] HT — kế toán thấy và chọn TK đối ứng trên phiếu (extra.counterAccount) — thắng TK của mục đích (đóng góp)
+      const chosen = typeof doc.extra?.counterAccount === 'string' && doc.extra.counterAccount ? doc.extra.counterAccount : null;
+      counters.set(increase, chosen ? resolver.chosenAccount(chosen, 'TK đối ứng trên phiếu kho') : doc.purposeCode
         ? resolver.purposeAccount(doc.purposeCode, increase)
         : increase
           ? resolver.counterOr(undefined, 'stock_surplus', 'tài khoản hàng thừa chờ xử lý')

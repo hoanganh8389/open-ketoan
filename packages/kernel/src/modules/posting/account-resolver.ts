@@ -91,6 +91,13 @@ export class AccountResolver {
     return group.cogs_account;
   }
 
+  /** TK kế toán chọn trên chứng từ (ghi đè TK ngầm định): phải là TK chi tiết có trong hệ thống tài khoản; sai → lỗi gộp. */
+  chosenAccount(code: string, what: string): string {
+    const a = this.cfg.accounts.get(code);
+    if (!a || !a.is_posting) { this.missing.add(`${what} ${code} không phải tài khoản chi tiết đang dùng`); return ''; }
+    return code;
+  }
+
   /** Mục đích xuất theo mã (đang dùng); không có → lỗi gộp. */
   purposeAccount(code: string, increase: boolean): string {
     const p = this.cfg.purposes?.get(code);

@@ -11,6 +11,7 @@
  *   GET  /api/v1/posting/purposes               mục đích (mua vào + xuất / tăng kho)
  *   PUT  /api/v1/posting/purposes/:code         thêm / sửa mục đích (ngừng dùng bằng isActive=false, không xoá)
  *   POST /api/v1/posting/scheme/preview         xem thử bút toán của một chứng từ (không lưu gì)
+ *   POST /api/v1/posting/goi-y-tai-khoan        TK Nợ / Có gợi ý cho từng dòng phiếu kho (mục đích, mặt hàng) — hiện ngay trên phiếu
  */
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
@@ -23,6 +24,8 @@ import { Errors } from '@bizcity/platform/core/errors';
 import { defineAction, mountActions, type AnyActionDef } from '@bizcity/platform/core/actions';
 import { PURCHASE_RANGE, PURPOSE_RANGE, REASON_KEYS, RULE_KEYS, SCHEME, inRange } from './scheme.js';
 import { documentService } from '../documents/document.service.js';
+import { postingConfigRepository } from './posting-config.repository.js';
+import { AccountResolver } from '../posting/account-resolver.js';
 
 const tags = ['Quy tắc hạch toán'];
 
@@ -305,6 +308,36 @@ export async function schemeRoutes(app: FastifyInstance): Promise<void> {
       await db.transaction().execute((trx) => ensurePurposes(trx, tenantId));
       const rows = await db.selectFrom('stock_purposes').selectAll().where('tenant_id', '=', tenantId).orderBy('sort_order').orderBy('code').execute();
       return ok(rows.map((p) => ({ code: p.code, name: p.name, direction: p.direction, accountCode: p.account_code, isActive: p.is_active, toStock: p.to_stock, followUp: p.follow_up, requireItem: p.require_item, requireCost: p.require_cost, stockGroup: p.stock_account_group })));
+    },
+  });
+
+  // [2026-12-07 06:00 PM Nguyễn Văn Thủy] HT — kế toán NHÌN THẤY Nợ / Có trên từng dòng phiếu kho: TK kho theo Quy tắc hạch toán (ACC41 — kho không quyết định TK),
+  // TK đối ứng theo TK chọn trên phiếu → mục đích → thừa / thiếu chờ xử lý. Đổi mục đích là gọi lại, không lưu gì (đóng góp)
+  // @bizcity-route: chỉ đọc — tra tài khoản theo cấu hình hiện tại, không lưu
+  r.post('/api/v1/posting/goi-y-tai-khoan', {
+    preHandler: read,
+    schema: { tags, summary: 'TK Nợ / Có gợi ý cho từng dòng phiếu nhập / xuất kho (không lưu)',
+      body: z.object({ direction: z.enum(['increase', 'decrease']), purposeCode: z.string().max(32).optional(), counterAccount: z.string().max(20).optional(),
+        skus: z.array(z.string().max(64)).max(2000).default([]), docDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }) },
+    handler: async (req) => {
+      const tenantId = authOf(req).tenantId;
+      const b = req.body;
+      const skus = [...new Set(b.skus.filter(Boolean))];
+      const cfg = await postingConfigRepository.loadPostingConfig(db, tenantId, skus, b.docDate ? { asOf: b.docDate } : {});
+      const rs = new AccountResolver(cfg);
+      const inc = b.direction === 'increase';
+      const counter = b.counterAccount ? rs.chosenAccount(b.counterAccount, 'TK đối ứng')
+        : b.purposeCode ? rs.purposeAccount(b.purposeCode, inc)
+        : rs.counterOr(undefined, inc ? 'stock_surplus' : 'stock_shortage', inc ? 'tài khoản hàng thừa chờ xử lý' : 'tài khoản hàng thiếu chờ xử lý');
+      const nguon = b.counterAccount ? 'Kế toán chọn' : b.purposeCode ? 'Theo mục đích' : inc ? 'Hàng thừa chờ xử lý' : 'Hàng thiếu chờ xử lý';
+      const lines = skus.map((sku) => {
+        const kho = rs.groupForSku(sku).inventory_account;
+        return { sku, debit: inc ? kho : counter, credit: inc ? counter : kho };
+      });
+      const name = (c: string) => cfg.accounts.get(c)?.name ?? '';
+      let errors: string[] = [];
+      try { rs.assertComplete(); } catch (e) { errors = [e instanceof Error ? e.message : String(e)]; } // nuot-loi: thiếu TK trả về để hiện ngay trên phiếu, không chặn gợi ý
+      return ok({ counter: { code: counter, name: name(counter), source: nguon }, lines: lines.map((l) => ({ ...l, debitName: name(l.debit), creditName: name(l.credit) })), errors });
     },
   });
 
