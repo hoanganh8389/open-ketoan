@@ -12,6 +12,12 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+### Cổng đo app mỏng — đếm dòng theo nhóm N / L / L? / C / T / G (PHASE-046 · S046-11) <!-- [2026-12-08 12:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-11 mục CHANGELOG -->
+
+- **Thêm:** `docs/phases/PHASE-046-APP-MONG/phan-loai.json` — bảng máy đọc đường dẫn → nhóm, dựng từ ba bảng PHAN-LOAI của W0; quy tắc khớp đầu tiên thắng, đánh dấu `chac: false` chỗ chưa chắc. `node scripts/do-app-mong.mjs` (chỉ đọc, không cần `npm install`) in bảng khu × nhóm so với số W0; `--json`, `--chi-tiet <nhóm>`. Test thuần `scripts/do-app-mong.test.mjs` (6 ca).
+- **Số đo đầu (dev b14f0e7a):** 120 063 dòng trong ba khu; không phải nghiệp vụ 67 580 (L 2 934 · L? 3 194 · C 32 096 · T 19 927 · G 9 429); N 52 483; chưa phân loại 0; phân loại "chưa chắc" 18 068.
+- **Thay đổi định khoản:** — · **Nâng cấp cần làm:** — · **Bảo mật:** —
+
 ### Ô nhập ngày / giờ dd/mm/yyyy, 24 giờ trên toàn app (O-NGAY, tiếp NT-BH-098) <!-- [2026-12-07 10:30 PM Võ Hoàng] O-NGAY — mục CHANGELOG (đóng góp) -->
 
 - **Thêm:** `NgayInput` · `GioInput` · `NgayGioInput` (`apps/web/src/components/NgayInput.tsx`, hàm thuần `lib/ngayNhap.ts`), có ở `@bizcity/ui-kit` cho module (BIZCITY-EXTENSION 1.6.0-draft §3d). Hiện / gõ dd/mm/yyyy, HH:mm 24 giờ không theo ngôn ngữ trình duyệt; tự chèn dấu; lịch tiếng Việt T2 … CN, tuần bắt đầu thứ Hai; ngày sai / ngoài min–max viền đỏ, không gửi.
