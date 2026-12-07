@@ -42,7 +42,7 @@ import { bridgeStatus, heartbeatSchema, recordHeartbeat, whoami } from './cau-no
 import { chuanDanhSach, goiYMst, luuMstNhan, MAX_MST_NHAN, mstNhan } from './mst-nhan-hoa-don.js';
 import { logEvents } from './log.js';
 import { capMaTamHoaDon, danhDauHoaDon, danhDauSchema, docTuyChon, luuTuyChon, tuyChonSchema } from './xu-ly-hoa-don.js';
-import { danhSach as dsHangNcc, deNghi, deNghiSchema, duyet as duyetGhep, tuChoi, tuChoiSchema } from './ghep-ma.js';
+import { danhSach as dsHangNcc, deNghi, deNghiSchema, duyet as duyetGhep, ghepDongHoaDon, ghepDongSchema, tuChoi, tuChoiSchema } from './ghep-ma.js';
 import { Errors } from '../../core/errors.js';
 import { docCauHinh, trangThaiKhoa } from './ai/cau-hinh.js';
 import { chuanBiTheoMst, docHoaDonAi, docHoaDonInput, ganTepHoaDon, ganTepInput, ghiHoaDonAi, ghiHoaDonAiInput, ghiTheoMst, ghiTheoMstInput } from './ai/hoa-don-ai.js';
@@ -155,6 +155,15 @@ export const hoaDonRoutesWriteActions: AnyActionDef[] = [
     expose: { http: { method: 'POST', path: '/api/v1/purchase/provisional-items/:id/reject' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'item_mapping', objectId: (i) => String(i.id) },
     handler: async (ctx, input) => { const { id, ...b } = input; const a = ctx.legacyAuth; return await sameTx(ctx.data.tx, (trx) => tuChoi(trx, a.tenantId, a.actor, String(id), b)); },
+  }),
+  // [2026-12-07 Nguyễn Văn Thủy] VD — màn rà soát lập chứng từ: ghép mã các dòng hoá đơn (phiếu ghép mã, tạm tự duyệt) (đóng góp)
+  defineAction({
+    id: 'mua-hang.invoice.map-lines', title: 'Ghép mã mình cho các dòng hoá đơn NCC (phiếu ghép mã, duyệt)', tags,
+    permission: 'documents:write', effect: 'write', sideEffects: ['documents', 'masterdata'], idempotency: 'natural',
+    input: ghepDongSchema.merge(idParamSchema), output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/invoices/:id/ghep-dong' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'invoice', objectId: (i) => String(i.id) },
+    handler: async (ctx, input) => { const { id, ...b } = input; return await sameTx(ctx.data.tx, (trx) => ghepDongHoaDon(trx, ctx.legacyAuth, String(id), b)); },
   }),
   // [2026-12-04 07:45 PM Nguyễn Văn Thủy] HD — cấp mã tạm hàng NCC cho dòng chưa ghép mã trước khi lập phiếu nhập (docs/nghiep-vu/39) (đóng góp)
   defineAction({

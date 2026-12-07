@@ -6,6 +6,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
+import { readRunLog } from '@bizcity/platform/core/run-log';
 import { call, setupTenant, type TestCtx } from './helpers.js';
 
 let t: TestCtx;
@@ -126,4 +127,49 @@ describe('Hàng NCC chưa ghép mã', () => {
     expect(r.status, JSON.stringify(r.body).slice(0, 400)).toBe(400);
     expect(String(r.body.error.message)).toContain('chưa ghép mã');
   }, 60_000);
+});
+
+describe('Màn rà soát lập chứng từ (MH22) — ghép mã các dòng + gợi ý mục đích', () => {
+  it('ghép dòng → phiếu ghép mã đã duyệt, dòng hoá đơn mang mã mình, hoá đơn sau tự nhận; gợi ý mục đích theo loại hàng', async () => {
+    const SKU = 'RS-SP01';
+    await call(t, 'GET', '/api/v1/posting/purposes'); // gieo mục đích mua mặc định
+    const p = await call(t, 'PUT', `/api/v1/catalog/products/${SKU}?new=1`, { name: 'Sữa rà soát', unit: 'Hộp', taxInCode: 'V08', taxOutCode: 'R08', units: [{ unit: 'Hộp', ratio: 1, isDefault: true, isPurchaseDefault: true }, { unit: 'Thùng', ratio: 48 }], warnAck: { reason: 'thử rà soát', codes: ['ITEM-HINT-001', 'ITEM-HINT-003'] } });
+    expect(p.status, JSON.stringify(p.body)).toBe(200);
+    const id = await ghiHoaDon('601', [line({ nccSku: 'RS-NCC-1', nccName: 'Sữa rà soát (NCC)' })]);
+    const g = await call(t, 'POST', `/api/v1/purchase/invoices/${id}/ghep-dong`, { lines: [{ lineNo: 1, sku: SKU }] });
+    expect(g.status, JSON.stringify(g.body)).toBe(200);
+    expect(g.body.data.lines[0].phieu).toMatch(/^mua-hang.item_mapping:/);
+    // ĐVT tự khớp theo tên ĐVT NCC (Thùng = 48 Hộp)
+    const si = await sql<{ status: string; target_sku: string; ratio: string }>`SELECT status, target_sku, ratio::text FROM supplier_items WHERE tenant_id = ${tid}::bigint AND ncc_sku = 'RS-NCC-1'`.execute(db);
+    expect(si.rows[0]).toMatchObject({ status: 'da_ghep', target_sku: SKU });
+    expect(Number(si.rows[0]!.ratio)).toBe(48);
+    const bd = await sql<{ status: string }>`SELECT status FROM business_documents WHERE tenant_id = ${tid}::bigint AND doc_ref LIKE 'mua-hang.item_mapping:%'`.execute(db).catch(() => ({ rows: [] as { status: string }[] }));
+    expect(bd.rows.length).toBeGreaterThan(0);
+    const d1 = await call(t, 'GET', `/api/v1/purchase/invoices/${id}`);
+    expect(d1.body.data.invoice.lines[0].sku).toBe(SKU);
+    expect(d1.body.data.goiYDong[0]).toMatchObject({ lineNo: 1, code: 'MUA-HH' });
+    // hoá đơn sau cùng NCC, cùng mã hàng NCC → tự nhận mã mình
+    const id2 = await ghiHoaDon('602', [line({ nccSku: 'RS-NCC-1', nccName: 'Sữa rà soát (NCC)' })]);
+    const d2 = await call(t, 'GET', `/api/v1/purchase/invoices/${id2}`);
+    expect(d2.body.data.invoice.lines[0].sku).toBe(SKU);
+  }, 120_000);
+
+  it('huấn luyện lại: hàng NCC đã học đổi sang mã khác → duyệt lại, hoá đơn sau nhận mã mới; mỗi lần ghi nhật ký JSONL', async () => {
+    const SKU2 = 'RS-SP02';
+    const p = await call(t, 'PUT', `/api/v1/catalog/products/${SKU2}?new=1`, { name: 'Sữa rà soát 2', unit: 'Thùng', taxInCode: 'V08', taxOutCode: 'R08', units: [{ unit: 'Thùng', ratio: 1, isDefault: true, isPurchaseDefault: true }], warnAck: { reason: 'thử rà soát', codes: ['ITEM-HINT-001', 'ITEM-HINT-003'] } });
+    expect(p.status, JSON.stringify(p.body)).toBe(200);
+    const id = await ghiHoaDon('603', [line({ nccSku: 'RS-NCC-1', nccName: 'Sữa rà soát (NCC)' })]);
+    const truoc = await call(t, 'GET', `/api/v1/purchase/invoices/${id}`);
+    expect(truoc.body.data.invoice.lines[0].sku).toBe('RS-SP01');
+    expect(truoc.body.data.tenMinh['RS-SP01'].name).toBe('Sữa rà soát');
+    const g = await call(t, 'POST', `/api/v1/purchase/invoices/${id}/ghep-dong`, { lines: [{ lineNo: 1, sku: SKU2 }] });
+    expect(g.status, JSON.stringify(g.body)).toBe(200);
+    const si = await sql<{ status: string; target_sku: string }>`SELECT status, target_sku FROM supplier_items WHERE tenant_id = ${tid}::bigint AND ncc_sku = 'RS-NCC-1'`.execute(db);
+    expect(si.rows[0]).toMatchObject({ status: 'da_ghep', target_sku: SKU2 });
+    const id2 = await ghiHoaDon('604', [line({ nccSku: 'RS-NCC-1', nccName: 'Sữa rà soát (NCC)' })]);
+    expect((await call(t, 'GET', `/api/v1/purchase/invoices/${id2}`)).body.data.invoice.lines[0].sku).toBe(SKU2);
+    const log = await readRunLog<{ viec: string; tu: string | null; sku: string }>('mua-hang-huan-luyen', { tenantId: tid });
+    expect(log.map((e) => e.data.viec)).toEqual(expect.arrayContaining(['ghep', 'hoc_lai']));
+    expect(log.find((e) => e.data.viec === 'hoc_lai')!.data).toMatchObject({ tu: 'RS-SP01', sku: SKU2 });
+  }, 120_000);
 });
