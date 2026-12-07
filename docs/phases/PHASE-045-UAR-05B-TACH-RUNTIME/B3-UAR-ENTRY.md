@@ -88,7 +88,7 @@ Còn lại để B3b thành mã thật (không phải bản nháp):
 **Còn trước khi đổi mặc định (B6):** V4; trường `bookMode` / `envLabel` / `bugReportUrl` của `/api/v1/system/health` (§6, đề xuất (a)); khối `runner` trong `bizcity.app.json` và `bizcity.lock.json` sinh ra (S045-11, chưa làm); hồ sơ `production` (lock, module đã cài); worker / sự kiện chạy thật; B4 đối soát P01–P12.
 
 ## 8. S045-11 phần 3 — khối `runner` và `bizcity.lock.json` (thiết kế, R-FLOW-2)
-<!-- [2026-12-07 Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-11 phần 3: giữ chỗ + thiết kế trước khi code (chủ dự án cho phép lane R sửa open-ketoan 2026-12-07) -->
+<!-- [2026-12-07 10:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-11 phần 3: giữ chỗ + thiết kế trước khi code (chủ dự án cho phép lane R sửa open-ketoan 2026-12-07) -->
 
 **Đích:** bước còn lại của S045-11 trên đường tới B6. Không đổi runtime mặc định: `npm start` vẫn là `main.ts`, `start:uar` vẫn là bản thử.
 
