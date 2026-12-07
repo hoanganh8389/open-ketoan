@@ -159,7 +159,7 @@ export const hoaDonRoutesWriteActions: AnyActionDef[] = [
   // [2026-12-07 Nguyễn Văn Thủy] VD — màn rà soát lập chứng từ: ghép mã các dòng hoá đơn (phiếu ghép mã, tạm tự duyệt) (đóng góp)
   defineAction({
     id: 'mua-hang.invoice.map-lines', title: 'Ghép mã mình cho các dòng hoá đơn NCC (phiếu ghép mã, duyệt)', tags,
-    permission: 'documents:write', effect: 'write', sideEffects: ['documents', 'masterdata'], idempotency: 'natural',
+    permission: 'documents:write', effect: 'write', sideEffects: ['documents', 'masterdata', 'ledger'], idempotency: 'natural',
     input: ghepDongSchema.merge(idParamSchema), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/invoices/:id/ghep-dong' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'invoice', objectId: (i) => String(i.id) },

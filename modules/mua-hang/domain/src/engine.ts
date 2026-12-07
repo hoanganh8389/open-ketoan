@@ -1102,9 +1102,9 @@ export function postingFor(doc: PDoc, calc: DocCalc, opts: { giftValue?: (sku: s
     // [2026-12-07 Nguyễn Văn Thủy] VD — dòng có mục đích không nhập kho: Nợ TK của mục đích dòng, phần còn lại vào kho (đóng góp)
     const ngoai = new Map<string, number>();
     for (const l of calc.lines) { const tk = opts.lineAccount?.(l); if (tk && l.beforeTax) ngoai.set(tk, (ngoai.get(tk) ?? 0) + l.beforeTax); }
-    const vaoKho = Math.round((calc.beforeTax - [...ngoai.values()].reduce((t, x) => t + x, 0)) * 100) / 100;
+    const vaoKho = roundMoney(calc.beforeTax - [...ngoai.values()].reduce((t, x) => t + x, 0));
     if (vaoKho) e.push({ debit: A.stock, credit: A.payable, amount: vaoKho, text: 'Giá trị hàng nhập (đã trừ chiết khấu thương mại; hàng KM nhập kho giá 0, chia vào giá vốn)' });
-    for (const [tk, tien] of ngoai) e.push({ debit: tk, credit: A.payable, amount: Math.round(tien), text: 'Dòng không nhập kho (theo mục đích của dòng)' });
+    for (const [tk, tien] of ngoai) e.push({ debit: tk, credit: A.payable, amount: roundMoney(tien), text: 'Dòng không nhập kho (theo mục đích của dòng)' });
     if (calc.tax) e.push({ debit: A.vatIn, credit: A.payable, amount: calc.tax, text: 'Thuế GTGT đầu vào' });
   } else if (doc.kind === 'gift_in') {
     const v = calc.lines.reduce((s, l) => s + giftLineValue(l, opts.giftValue), 0);
