@@ -83,9 +83,9 @@ Còn lại để B3b thành mã thật (không phải bản nháp):
 | Chạy thật | `node dist/main-uar.js` trên CSDL tạm vừa migrate: `health/ready` **200** (`database`, `schema`, `modules`, `app:ketoan.l1` pass; `DEGRADED` chỉ vì vai superuser của máy thử); seed đơn vị demo ⇒ đăng nhập **200**, `GET /api/v1/ledger/entries` có token **200**; `/metrics` của app 200 |
 | `registerLedger*` | đã bỏ ở `app.ts` (đợt B bước 3b, #967); lõi 0.8.0-beta.7 xoá ba hàm — ghi chú §6 hết hiệu lực |
 
-**V4 (mới):** CORS preflight `OPTIONS` trả **401** trên đường UAR (đường cũ 204): xác thực của lõi chạy trước `@fastify/cors` mà app gắn trong `extend`. Giao diện khác origin (dev Vite) bị trình duyệt chặn; bản Docker cùng origin qua nginx không bị. **Gỡ ở lõi** (app không đổi được thứ tự hook): ví dụ `createServer({ cors })` hoặc xác thực bỏ qua preflight. Test `uar-main.test.ts` giữ `it.fails` — lõi sửa xong thì đỏ, nhắc gỡ. **✅ Đã gỡ 08/12** <!-- [2026-12-08 12:05 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-19: V4 xong --> : lõi sửa ở open-silk #465, phát hành 0.8.0-beta.11; open-ketoan lên beta.11 ở #1074 (b14f0e7a), test thành `it` thường, 204 trên cả hai đường.
+**V4 (mới):** CORS preflight `OPTIONS` trả **401** trên đường UAR (đường cũ 204): xác thực của lõi chạy trước `@fastify/cors` mà app gắn trong `extend`. Giao diện khác origin (dev Vite) bị trình duyệt chặn; bản Docker cùng origin qua nginx không bị. **Gỡ ở lõi** (app không đổi được thứ tự hook): ví dụ `createServer({ cors })` hoặc xác thực bỏ qua preflight. Test `uar-main.test.ts` giữ `it.fails` — lõi sửa xong thì đỏ, nhắc gỡ.
 
-**Còn trước khi đổi mặc định (B6):** ~~V4~~ (xong 08/12, #1074); trường `bookMode` / `envLabel` / `bugReportUrl` của `/api/v1/system/health` (§6, đề xuất (a)); khối `runner` trong `bizcity.app.json` và `bizcity.lock.json` sinh ra (S045-11, chưa làm); hồ sơ `production` (lock, module đã cài); worker / sự kiện chạy thật; B4 đối soát P01–P12.
+**Còn trước khi đổi mặc định (B6):** V4; trường `bookMode` / `envLabel` / `bugReportUrl` của `/api/v1/system/health` (§6, đề xuất (a)); khối `runner` trong `bizcity.app.json` và `bizcity.lock.json` sinh ra (S045-11, chưa làm); hồ sơ `production` (lock, module đã cài); worker / sự kiện chạy thật; B4 đối soát P01–P12.
 
 ## 8. S045-11 phần 3 — khối `runner` và `bizcity.lock.json` (thiết kế, R-FLOW-2)
 <!-- [2026-12-07 10:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-11 phần 3: giữ chỗ + thiết kế trước khi code (chủ dự án cho phép lane R sửa open-ketoan 2026-12-07) -->
@@ -118,3 +118,24 @@ Còn lại để B3b thành mã thật (không phải bản nháp):
 **Ngoài phạm vi:** đưa `lock` vào `createServer` ở hồ sơ `production` (chặn khởi động khi lệch) — làm cùng "hồ sơ production" trước B6; B4 / B5 của lane I; chuyển mặc định (S045-15).
 
 **Nghiệm thu bước này:** sau khi build `apps/api` và 11 module, `node scripts/uar-lock.mjs` rồi `--check` thoát 0; phá thật (sửa mã module, sửa tay lock, bỏ `dist` một module) ⇒ thoát 1 / 1 / 2; test bước 5 xanh, mọi đột biến đỏ; `npm run build`, `typecheck` và `selfcheck --strict` (mã thoát) không đỏ thêm so với `baseline`.
+
+## 9. S045-20 — lock ở bước build / chạy (thiết kế, R-FLOW-2)
+<!-- [2026-12-08 01:10 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-20: điều kiện thứ nhất của G5 (Q045-13) -->
+
+**Đích:** ảnh Docker mang `bizcity.lock.json` sinh từ đúng mã trong ảnh; khi chạy bằng đường UAR ở hồ sơ `production`, mã lệch lock thì **không khởi động**. Đường cũ (`main.ts`, `npm start`) chưa đổi — đổi mặc định là S045-15.
+
+**Sự thật đo được trước khi thiết kế:**
+- `createServer({ lock })` của lõi beta.7 tính lock "thật" chỉ từ module **truyền vào** `createServer`; open-ketoan chưa truyền (module nạp qua `assembleApp`). Đưa lock cho lõi ⇒ lõi thấy "11 module locked but not present" và từ chối khởi động production. Vì vậy **kiểm phía app**, cùng phép của lõi (`computeLock` + `verifyLock`), cùng tham số (`ketoanUarInputs()`). Ghi sang lane R open-silk: lõi cần so lock với module do app tự nạp (hoặc app chuyển sang `createServer({ modules })`).
+- Ảnh chạy **không chép `bizcity.app.json`**, nên `ketoanUarInputs()` (đọc id app) sẽ hỏng khi chạy `start:uar` trong Docker. Sửa trong việc này.
+- Build stage chưa có `bizcity.app.json`, `db/migrations`, `scripts/uar-lock.mjs` — bộ sinh lock cần cả ba.
+
+**Làm gì:**
+
+| # | Việc | Tệp |
+|---|---|---|
+| 1 | `checkKetoanLock({ profile, file })`: đọc lock (mặc định `<gốc>/bizcity.lock.json`, đổi bằng `BIZCITY_LOCK_FILE`), tính lại bằng `computeLock(await ketoanUarInputs())`, so `verifyLock`. `production`: thiếu ⇒ lỗi `UAR_LOCK_MISSING`, lệch ⇒ `UAR_LOCK_DRIFT` kèm từng mục, dừng trước khi lắp server. `dev`: thiếu thì bỏ qua, lệch thì cảnh báo | `apps/api/src/uar-lock-check.ts` (mới) |
+| 2 | `createKetoanServer()` gọi `checkKetoanLock` trước `createServer`; readiness thêm mục `ketoan.lock` (`pass` / `warn: …` / `skip: không có lock`) | `apps/api/src/main-uar.ts` |
+| 3 | Dockerfile, build stage: chép `bizcity.app.json`, `db/migrations`, `scripts/uar-lock.mjs`; sau vòng build module chạy `node scripts/uar-lock.mjs`. Ảnh chạy: chép `bizcity.app.json` và `bizcity.lock.json` từ build stage | `docker/api.Dockerfile` |
+| 4 | Test: `production` + thiếu lock ⇒ `UAR_LOCK_MISSING`; + lock bị sửa (mã module / migration / sửa tay) ⇒ `UAR_LOCK_DRIFT` nêu đúng mục; + lock đúng ⇒ qua; `dev` + lệch ⇒ chỉ cảnh báo | `apps/api/test/uar-lock-check.test.ts` (mới) |
+
+**Nghiệm thu:** test bước 4 xanh, đột biến (bỏ chặn production, bỏ so lock, đổi sang chỉ cảnh báo) đỏ; `docker build -f docker/api.Dockerfile` thật ra ảnh có `/app/bizcity.lock.json`; trong ảnh `NODE_ENV=production node dist/main-uar.js` kiểm lock đạt, sửa một byte mã module trong container ⇒ không khởi động, nêu `UAR_LOCK_DRIFT`; `selfcheck --strict` không đỏ thêm.
