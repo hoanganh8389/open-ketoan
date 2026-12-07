@@ -122,6 +122,29 @@ describe('Mua dịch vụ theo dòng', () => {
 });
 
 // [2026-12-07 Nguyễn Văn Thủy] tài liệu 43 bước E — trả lại hàng mua: Thu tiền (NCC trả lại tiền) → phiếu thu trừ đúng khoản phải thu của hàng trả; nợ phiếu nhập gốc giữ nguyên (đóng góp)
+describe('Mua hàng không qua kho — hoá đơn ở đầu chứng từ (như phiếu nhập)', () => {
+  it('mục đích chi phí QLDN, hoá đơn ở thẻ Hoá đơn: TK Nợ theo dòng, lên sổ hoá đơn, MH22 Đã lập; không đòi phiếu nhập', async () => {
+    const hd = await call(t, 'POST', '/api/v1/purchase/invoices', { partnerCode: 'NCC-DV', form: '1', series: 'C26TKQ', no: '0000901', date: '2026-10-26', sellerTaxCode: '0109876543',
+      totalBeforeTax: 2_000_000, totalTax: 200_000, total: 2_200_000, source: 'excel', lines: [{ nccName: 'Văn phòng phẩm', nccUnit: 'Bộ', qty: 4, price: 500_000, amount: 2_000_000, taxRate: 10, taxAmount: 200_000 }] });
+    expect(hd.status, JSON.stringify(hd.body)).toBe(201);
+    const r = await call(t, 'POST', '/api/v1/purchase/documents', {
+      kind: 'cost', docDate: '2026-10-26', branchCode: 'CN-NA', partnerCode: 'NCC-DV', priceIncludesVat: false, purposeCode: 'MUA-DV-QL',
+      invoice: { no: '901', serial: 'C26TKQ', date: '2026-10-26', total: 2_200_000 },
+      lines: [dong({ name: 'Văn phòng phẩm', unit: 'Bộ', qty: 4, price: 500_000, taxCode: 'V10', account: '6424' })],
+    });
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    const ap = await call(t, 'POST', `/api/v1/purchase/documents/${r.body.data.id}/approve`);
+    expect(ap.status, JSON.stringify(ap.body)).toBe(200);
+    const tid = (await sql<{ id: string }>`SELECT id FROM tenants WHERE code = ${t.tenantCode}`.execute(db)).rows[0]!.id;
+    const so = (await sql<{ n: string }>`SELECT count(*)::text AS n FROM tax_invoices WHERE tenant_id = ${tid} AND direction = 'input' AND ltrim(invoice_no, '0') = '901'`.execute(db)).rows[0]!.n;
+    expect(Number(so)).toBe(1);
+    const no = (await sql<{ v: string }>`SELECT COALESCE(SUM(debit), 0)::text AS v FROM ledger_lines WHERE tenant_id = ${tid} AND account_code = '6424'`.execute(db)).rows[0]!.v;
+    expect(Number(no)).toBeGreaterThanOrEqual(2_000_000);
+    const ds = (await call(t, 'GET', '/api/v1/purchase/invoices?partnerCode=NCC-DV')).body.data.find((x: { no: string }) => x.no === '0000901');
+    expect(ds.daLap).toBe(true);
+  });
+});
+
 describe('Trả lại hàng mua — Thu tiền', () => {
   it('thu tiền: có phiếu thu Nợ 111 / Có 331, khoản hàng trả tất toán, phiếu nhập gốc vẫn còn nợ đủ', async () => {
     const tid = (await sql<{ id: string }>`SELECT id FROM tenants WHERE code = ${t.tenantCode}`.execute(db)).rows[0]!.id;

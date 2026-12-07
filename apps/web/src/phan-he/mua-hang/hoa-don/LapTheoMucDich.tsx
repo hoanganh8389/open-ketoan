@@ -39,14 +39,13 @@ const ghiNho = (k: string, v: string) => { try { localStorage.setItem(k, v); } c
 /** Dòng Mua dịch vụ theo hoá đơn: tên theo tuỳ chọn, thuế suất, hoá đơn của dòng; "Hạch toán tổng tiền" = một dòng mỗi thuế suất. */
 function dongDichVuTuHoaDon(inv: SupplierInvoice, tc: TuyChonLapChungTu, tk: string): PLine[] {
   const ma = (rate: number | null, kk?: boolean) => (kk ? 'KKKN' : rate === null ? 'KCT' : rate >= 10 ? 'V10' : rate >= 8 ? 'V08' : rate >= 5 ? 'V05' : 'V00');
-  const hd = { no: inv.no.replace(/^0+(?=\d)/, ''), ...(inv.series ? { serial: inv.series } : {}), date: inv.date };
   const voChiPhi = tc.thue === 'vao_chi_phi';
   const ls = inv.lines.filter((l) => !l.isGift && (l.amount || l.taxAmount));
   const goc = ls.length ? ls : [{ nccName: inv.sellerName || 'Dịch vụ', nccUnit: '', qty: 1, price: inv.totalBeforeTax, amount: inv.totalBeforeTax, taxRate: null as number | null, taxAmount: inv.totalTax, kkknt: false }];
   const dong = (ten: string, unit: string, qty: number, tien: number, thue: number, rate: number | null, kk?: boolean, i = 0): PLine => {
     const t = voChiPhi ? tien + thue : tien;
     const sl = qty > 0 && Math.abs(Math.round(t / qty * 100) / 100 * qty - t) < 1 ? qty : 1;
-    return { lineKey: `dv${i + 1}`, sku: '', name: ten.slice(0, 500), unit, qty: sl, price: Math.round((t / sl) * 100) / 100, taxCode: voChiPhi ? 'KKKN' : ma(rate, kk), lineType: 'buy', account: tk, invoice: hd };
+    return { lineKey: `dv${i + 1}`, sku: '', name: ten.slice(0, 500), unit, qty: sl, price: Math.round((t / sl) * 100) / 100, taxCode: voChiPhi ? 'KKKN' : ma(rate, kk), lineType: 'buy', account: tk };
   };
   if (tc.gopDong === 'tong') {
     const nhom = new Map<string, { ten: string; tien: number; thue: number; rate: number | null; kk: boolean }>();
@@ -81,7 +80,7 @@ export function LapTheoMucDich({ id, onClose, onSaved, onSua, onNhan }: { id: st
 
   const d = ct.data as InvoiceDetail | undefined;
   const inv = d?.invoice;
-  const dsMd = useMemo(() => (md.data ?? []).filter((x) => x.direction === 'purchase' && x.isActive), [md.data]);
+  const dsMd = useMemo(() => (md.data ?? []).filter((x) => x.direction === 'purchase' && x.isActive && x.followUp !== 'tool' && x.followUp !== 'prepaid'), [md.data]);
   const lon = (inv?.lines ?? []).some((l) => !l.isGift && Number(l.amount) >= NGUONG_TSCD);
   const goiY = (() => {
     if (!inv) return '';
@@ -135,6 +134,8 @@ export function LapTheoMucDich({ id, onClose, onSaved, onSua, onNhan }: { id: st
         const tk = lt?.debitAccount ?? M.accountCode;
         setMo({ loai: 'kho', phieu: {
           id: `new-${Date.now()}`, kind: 'cost', status: 'draft', docNo: '', docDate: inv.date, branchCode: chiNhanh, partnerCode: inv.partnerCode, priceIncludesVat: false,
+          // hoá đơn ghi ở đầu chứng từ (thẻ Hoá đơn) như phiếu nhập; mục đích theo lựa chọn ở hộp này
+          invoice: { no: inv.no.replace(/^0+(?=\d)/, ''), ...(inv.series ? { serial: inv.series } : {}), date: inv.date, total: inv.total }, buyMode: 'service',
           lines: dongDichVuTuHoaDon(inv, tc, tk), ...(lt?.costItem ? { costItem: lt.costItem } : {}),
         } });
       }

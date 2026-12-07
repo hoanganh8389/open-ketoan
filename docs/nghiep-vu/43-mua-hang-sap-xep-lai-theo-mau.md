@@ -114,3 +114,18 @@ Còn phải làm ở Quỹ (bước Quỹ trong lộ trình): chiết khấu tha
 - Menu "Thêm chứng từ": Hợp đồng mua hàng · Đơn đặt hàng · Mua hàng · Trả lại hàng mua · Giảm giá hàng mua. Thẻ MH11 bỏ thẻ Mua dịch vụ (gộp vào Mua hàng, cột Loại phân biệt).
 - Chi phí mua hàng (cước vận chuyển…) vẫn lập từ phiếu nhập: "+ Chi phí mua hàng".
 - Menu trái: **Quỹ** thay hai menu Tiền mặt, Tiền gửi (thu, chi tiền mặt và tiền gửi, chuyển tiền nội bộ, sổ quỹ, sổ tiền gửi một chỗ).
+
+### H3. Hình thức mua thay Mục đích (07/12/2026) ✅
+
+Đối chiếu mẫu (video Mua hàng, Mua dịch vụ, CCDC & chi phí trả trước, TSCĐ + bài hướng dẫn chính thức): ô đầu chứng từ chỉ còn **Hình thức mua**:
+
+| Hình thức mua | Lưu trong sổ chứng từ | Ghi chú |
+|---|---|---|
+| Mua hàng nhập kho | `receipt` | hàng hoá, NVL, CCDC dự trữ; TK kho theo kho / mặt hàng; CCDC xuất dùng sau bằng phiếu xuất kho theo mục đích |
+| Mua hàng không qua kho | `cost`, `buyMode: goods` | dùng ngay: CCDC (242), TSCĐ (211…) — TK ở từng dòng; sau đó ghi tăng ở phân hệ tương ứng |
+| Mua dịch vụ, chi phí | `cost`, `buyMode: service` | điện, nước, thuê… TK chi phí ở từng dòng; ☑ **Là chi phí mua hàng** (như mẫu) → phân bổ vào giá phiếu nhập |
+
+- Lưới "không qua kho" giống phiếu nhập: Mã hàng · Tên hàng · TK · ĐVT · SL · Đơn giá · Thành tiền · Thuế; hoá đơn ở thẻ Hoá đơn (đầu chứng từ), một chứng từ nhiều dòng nhiều TK.
+- Bỏ khỏi ô chọn: Hàng hoá / NVL / CCDC (tính chất mặt hàng — danh mục), Chi phí bán hàng / quản lý / chờ phân bổ (TK dòng), CCDC xuất dùng (phiếu xuất kho).
+- TK dòng cho phép 6xx, 8xx, 154, 211, 213, 241, 242 (máy chủ kiểm lại).
+- Còn làm: gợi ý TK theo mã hàng trong danh mục; MH22 "Lập chứng từ" đổi sang 3 hình thức; ghi tăng TSCĐ / CCDC lấy nguồn chứng từ mua.
