@@ -90,3 +90,18 @@ ON CONFLICT (tenant_id, from_ref, to_ref, role) DO NOTHING;
 DELETE FROM document_links l USING business_documents b
  WHERE b.tenant_id = l.tenant_id AND b.doc_ref = l.from_ref
    AND l.role = 'source' AND b.doc_type = 'finance.payment' AND b.module = 'mua-hang';
+
+-- Phiếu trả tiền đã duyệt theo "hạn sớm trước": nối bù theo sổ trừ nợ (phiếu chi trừ khoản nợ của phiếu nào → thanh toán cho phiếu đó).
+INSERT INTO document_links (tenant_id, from_ref, to_ref, role, created_by)
+SELECT DISTINCT p.tenant_id, 'mua-hang.document:' || p.id, 'mua-hang.document:' || x.id, 'settles', 'system'
+  FROM purchase_documents p
+  CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(p.links) = 'array' THEN p.links ELSE '[]'::jsonb END) pl
+  JOIN accounting_events e1 ON e1.tenant_id = p.tenant_id AND e1.doc_key = pl->>'docKey'
+  JOIN debt_items dd ON dd.tenant_id = p.tenant_id AND dd.event_id = e1.id AND dd.side = 'debit'
+  JOIN debt_allocations a ON a.tenant_id = p.tenant_id AND a.debit_item_id = dd.id
+  JOIN debt_items dc ON dc.id = a.credit_item_id
+  JOIN accounting_events e2 ON e2.id = dc.event_id
+  JOIN purchase_documents x ON x.tenant_id = p.tenant_id AND x.id <> p.id
+   AND EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(x.links) = 'array' THEN x.links ELSE '[]'::jsonb END) xl WHERE xl->>'docKey' = e2.doc_key)
+ WHERE p.kind = 'payment'
+ON CONFLICT (tenant_id, from_ref, to_ref, role) DO NOTHING;
