@@ -43,9 +43,11 @@ import { HopDongMuaPage, hopDongMoiPath } from '../hop-dong/HopDongPage';
 /** Hoá đơn của phiếu nhập theo kế hoạch của đơn. */
 type HdPhieu = 'co' | 'thieu' | 'cho' | 'qua-han' | 'khong';
 const HD_PHIEU: Record<HdPhieu, string> = { co: 'Đã có HĐ', thieu: 'Thiếu HĐ', cho: 'Chờ HĐ', 'qua-han': 'Quá hạn HĐ', khong: 'Hàng không có HĐ' };
+// [2026-12-07 Nguyễn Văn Thủy] gọn theo mẫu: chỉ lập 5 loại chứng từ mua (đổi hàng = trả lại + mua; quà ngoài HĐ = mua hàng; ứng trước / trả tiền NCC ở Quỹ;
+//   xuất quà sau này là chuyển kho theo mục đích). Chứng từ cũ các loại đã bỏ vẫn xem ở Tất cả / thẻ gần nghĩa (đóng góp)
 const GROUPS: [string, string, PDoc['kind'][]][] = [
-  ['all', 'Tất cả', []], ['hop-dong', 'Hợp đồng', []], ['order', 'Đơn đặt hàng', ['order']], ['receipt', 'Mua hàng nhập kho', ['receipt']], ['return', 'Trả / đổi hàng', ['return', 'exchange']],
-  ['money', 'Ứng trước / trả tiền', ['prepayment', 'payment']], ['gift', 'Quà tặng', ['gift_in', 'gift_out']], ['adjust', 'Chi phí / thưởng', ['cost', 'rebate']],
+  ['all', 'Tất cả', []], ['hop-dong', 'Hợp đồng', []], ['order', 'Đơn đặt hàng', ['order']], ['receipt', 'Mua hàng', ['receipt', 'gift_in', 'exchange']], ['cost', 'Mua dịch vụ', ['cost']],
+  ['return', 'Trả lại hàng mua', ['return']], ['rebate', 'Giảm giá hàng mua', ['rebate']],
 ];
 // [2026-11-15 Nguyễn Văn Thủy] cột mặc định theo loại phiếu — chỉ cột có nghĩa với loại đó; cột khác bật ở nút "Cột" (đóng góp)
 const COT_MAC_DINH: Record<string, string[]> = {
@@ -53,9 +55,8 @@ const COT_MAC_DINH: Record<string, string[]> = {
   order: ['docDate', 'docNo', 'status', 'receiptState', 'progress', 'invoiceState', 'invPlan', 'partnerFull', 'contract', 'branch', 'workBranch', 'kho', 'total', 'checks'],
   receipt: ['docDate', 'docNo', 'status', 'ledgerState', 'partnerFull', 'contract', 'branch', 'ref', 'invPlan', 'invoice', 'beforeTax', 'tax', 'total', 'due', 'debtLeft', 'checks'],
   return: ['docDate', 'docNo', 'status', 'ledgerState', 'kind', 'partnerFull', 'contract', 'branch', 'ref', 'total', 'checks'],
-  money: ['docDate', 'docNo', 'status', 'ledgerState', 'kind', 'partnerFull', 'contract', 'branch', 'total', 'debtLeft'],
-  gift: ['docDate', 'docNo', 'status', 'ledgerState', 'kind', 'partnerFull', 'contract', 'branch', 'kho', 'total'],
-  adjust: ['docDate', 'docNo', 'status', 'ledgerState', 'kind', 'costItem', 'partnerFull', 'contract', 'branch', 'ref', 'total'],
+  cost: ['docDate', 'docNo', 'status', 'ledgerState', 'costItem', 'partnerFull', 'contract', 'branch', 'ref', 'beforeTax', 'tax', 'total', 'due', 'debtLeft'],
+  rebate: ['docDate', 'docNo', 'status', 'ledgerState', 'partnerFull', 'contract', 'branch', 'ref', 'total'],
 };
 /** Cột theo loại phiếu: cột mặc định đứng trước theo đúng thứ tự khai, cột khác ẩn (bật ở nút "Cột"). */
 function cotTheoLoai<T extends { key: string; hidden?: boolean }>(cols: T[], group: string): T[] {
@@ -67,7 +68,7 @@ function cotTheoLoai<T extends { key: string; hidden?: boolean }>(cols: T[], gro
 // Trong hồ sơ NCC mọi phiếu cùng một NCC → ẩn các cột thông tin NCC cho rộng chỗ.
 const NCC_COLS = ['partner', 'partnerFull', 'partnerTax', 'partnerPhone', 'partnerAddress'];
 const dt = (iso: string) => { const d = new Date(iso); return `${d.toLocaleTimeString('vi-VN', { hour12: false })} ${d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })}`; };
-export const NEW_KINDS: PDoc['kind'][] = ['order', 'receipt', 'return', 'exchange', 'gift_in', 'gift_out', 'prepayment', 'payment', 'cost', 'rebate'];
+export const NEW_KINDS: PDoc['kind'][] = ['order', 'receipt', 'cost', 'return', 'rebate'];
 
 /** Tên ngắn của từng loại kiểm tra (cột "Cần xử lý" — thay ký hiệu ⛔ / ⚠ bằng chữ). */
 const CHECK_SHORT: Record<string, string> = {
@@ -400,7 +401,7 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
           {/* [2026-11-20 Nguyễn Văn Thủy] UX MUA HÀNG GỌN — đang ở thẻ nào thì có sẵn nút lập đúng loại của thẻ; loại khác chọn ở hộp bên cạnh (đóng góp) */}
           {/* [2026-12-07 Nguyễn Văn Thủy] VD — nút tạo chung NutTao: loại của thẻ đang mở là nút chính, loại khác ở mũi tên liền nút (thay hộp chọn) (đóng góp) */}
           {report !== 'bao-cao' && tt.them && (() => {
-            const ten = (k: PDoc['kind']) => (k === 'rebate' ? 'Chiết khấu / giảm giá' : KIND_LABEL[k]);
+            const ten = (k: PDoc['kind']) => KIND_LABEL[k];
             const cuaThe = GROUPS.find((g) => g[0] === group)?.[2] ?? [];
             const chinh = group === 'hop-dong' && !embedded ? 'hop-dong' : cuaThe[0];
             const moHopDong = () => navigate(hopDongMoiPath(partner || undefined));
@@ -427,7 +428,7 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
         </div>
         {notice && <div className="alert alert-ok" style={{ margin: '0 12px 6px' }}>{notice}</div>}
         {/* [2026-11-20 khanhtd] MUA-HANG — cộng chi phí mua theo khoản mục của các phiếu đang lọc; bấm để lọc khoản mục đó (đóng góp) */}
-        {!embedded && (group === 'adjust' || km) && view === 'phieu' && (() => {
+        {!embedded && (group === 'cost' || km) && view === 'phieu' && (() => {
           const by = new Map<string, { n: number; amount: number }>();
           for (const d of rows) if (d.kind === 'cost' && d.status !== 'cancelled') { const k = d.costItem ?? '-'; const x = by.get(k) ?? { n: 0, amount: 0 }; x.n++; x.amount += d.amount ?? 0; by.set(k, x); }
           if (!by.size) return null;
@@ -465,7 +466,7 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
             {(group === 'all' || group === 'order') && <div className="field"><label title="Hoá đơn NCC của đơn đặt, gom từ các phiếu nhập theo đơn">Hoá đơn của đơn đặt</label>
               <select className="select input" value={hd} onChange={(e) => setHd(e.target.value)}><option value="">Tất cả</option><option value="chua_du">Chưa đủ hoá đơn (chưa có + một phần)</option>
                 {Object.entries(ORDER_INVOICE_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>}
-            {(group === 'all' || group === 'adjust') && <div className="field"><label title="Khoản mục của phiếu chi phí mua (Danh mục khoản mục)">Khoản mục chi phí</label>
+            {(group === 'all' || group === 'cost') && <div className="field"><label title="Khoản mục của phiếu chi phí mua (Danh mục khoản mục)">Khoản mục chi phí</label>
               <select className="select input" value={km} onChange={(e) => setKm(e.target.value)}><option value="">Tất cả</option><option value="-">Chưa chọn khoản mục</option>
                 {costItems.map((c) => <option key={c.code} value={c.code}>{c.code} · {c.name}</option>)}</select></div>}
           </>}>{body}</FilterLayout>

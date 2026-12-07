@@ -82,3 +82,25 @@ Không ghi tên phần mềm mẫu ở giao diện. Không làm nhập khẩu, n
 | **Mới — dịch vụ điện, internet** | Chi phí đúng TK, công nợ | Hoá đơn → Lập chứng từ (chi phí) → form Mua dịch vụ điền dòng → thanh toán ngay → phiếu chi con |
 
 Mỗi bước làm xong thì thêm test API theo đúng luồng (`apps/api/test/`), kèm kịch bản chạy trên giao diện, chụp màn và tự xem.
+
+## H. Gọn loại chứng từ mua (07/12/2026) ✅
+
+Theo góp ý: kế toán quen mẫu, cần ít loại. Phân hệ Mua hàng **chỉ lập 5 loại** (thêm Hợp đồng mua hàng):
+
+| Lập ở Mua hàng | Ghi chú |
+|---|---|
+| Đơn đặt hàng | như cũ |
+| Mua hàng (nhập kho) | quà ngoài hợp đồng = dòng hàng tặng / "+ Quà ngoài chương trình" trên phiếu nhập |
+| Mua dịch vụ | ☑ Là chi phí mua hàng khi là cước vận chuyển, bốc xếp… |
+| Trả lại hàng mua | Giảm trừ công nợ / Thu tiền |
+| Giảm giá hàng mua | giảm giá sau mua (đổi tên từ "Chiết khấu / giảm giá") |
+
+Đã bỏ khỏi chỗ lập (chứng từ cũ vẫn xem được ở thẻ Tất cả / Mua hàng):
+- **Đổi hàng mua** = Trả lại hàng mua + Mua hàng.
+- **Nhận hàng khuyến mại ngoài hợp đồng** = Mua hàng. Sau này hàng tặng không hoá đơn: đổi **mục đích mua**.
+- **Xuất hàng khuyến mại**: sau này là **chuyển kho theo mục đích** (phân hệ Kho).
+- **Ứng trước / Trả tiền nhà cung cấp**: ở **Quỹ** — Phiếu chi (ACC52) / Uỷ nhiệm chi (ACC53), cột "Chứng từ thanh toán" chọn khoản còn nợ. Trả tiền ngay khi mua vẫn ở thẻ Phiếu chi của chứng từ mua.
+
+Thẻ MH11: Tất cả · Hợp đồng · Đơn đặt hàng · Mua hàng · Mua dịch vụ · Trả lại hàng mua · Giảm giá hàng mua.
+
+Còn phải làm ở Quỹ (bước Quỹ trong lộ trình): chiết khấu thanh toán (TH4, Nợ 331 / Có 515) và ứng trước gắn đơn đặt (TH5) trên Phiếu chi / Uỷ nhiệm chi — hiện hai việc này vẫn chạy được bằng chứng từ cũ qua API, giao diện Mua hàng không lập nữa.

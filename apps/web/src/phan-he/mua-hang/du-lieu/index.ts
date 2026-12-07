@@ -84,7 +84,7 @@ export const vnd = (n: number | undefined | null) => (n ? Math.round(n).toLocale
 
 export const KIND_LABEL: Record<PDoc['kind'], string> = {
   order: 'Đơn đặt hàng', receipt: 'Mua hàng nhập kho', return: 'Trả lại hàng mua', exchange: 'Đổi hàng mua', gift_in: 'Nhận hàng khuyến mại ngoài hợp đồng', gift_out: 'Xuất hàng khuyến mại',
-  cost: 'Mua dịch vụ', rebate: 'Chiết khấu thương mại, thưởng cuối kỳ', prepayment: 'Ứng trước cho nhà cung cấp', payment: 'Trả tiền nhà cung cấp',
+  cost: 'Mua dịch vụ', rebate: 'Giảm giá hàng mua', prepayment: 'Ứng trước cho nhà cung cấp', payment: 'Trả tiền nhà cung cấp',
 };
 export const STATUS_LABEL: Record<PDoc['status'], string> = { draft: 'Nháp', pending_approval: 'Chờ duyệt', approved: 'Đã duyệt', cancelled: 'Đã huỷ' };
 export const GOODS_KINDS: PDoc['kind'][] = ['order', 'receipt', 'return', 'exchange', 'gift_in', 'gift_out'];
