@@ -5,7 +5,8 @@
 
 > Tài liệu nền cho cả người và AI: [docs/core/](../docs/core/README.md) (trụ cột 0–VIII, công cụ kiểm, mã hàng và vòng đời, [hướng dẫn cho AI](../docs/core/04-huong-dan-cho-ai.md)). <!-- [2026-11-03 07:23 PM Johnny Chu - Chu Hoàng Anh] ADR-0020 — trỏ tới bộ hướng dẫn docs/core/ -->
 
-Tám skill giúp AI (Claude Code, Codex, Cursor, Copilot…) xây POS, bán hàng online, CRM, MRP, kho vật tư, quản lý tài sản, ERP ghi sổ qua open-ketoan **mà không cần biết kế toán**, và luôn đạt sáu chuẩn kế toán. AI đọc hợp đồng, sinh code tích hợp, chạy lệnh kiểm. AI **không** tự nghĩ tài khoản, bút toán hay luật thuế: Kernel và danh mục của đơn vị quyết định những thứ đó.
+<!-- [2026-12-08 12:05 AM Johnny Chu - Chu Hoàng Anh] README-STANDARD — đếm lại: bảng dưới có chín skill -->
+Chín skill giúp AI (Claude Code, Codex, Cursor, Copilot…) xây POS, bán hàng online, CRM, MRP, kho vật tư, quản lý tài sản, ERP ghi sổ qua open-ketoan **mà không cần biết kế toán**, và luôn đạt sáu chuẩn kế toán. AI đọc hợp đồng, sinh code tích hợp, chạy lệnh kiểm. AI **không** tự nghĩ tài khoản, bút toán hay luật thuế: Kernel và danh mục của đơn vị quyết định những thứ đó.
 
 | Skill | Khi nào AI dùng | Lệnh nó chạy |
 |---|---|---|

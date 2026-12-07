@@ -161,17 +161,17 @@ So với bảng ưu tiên chủ gửi (UAR & Auth → DataGrid → Form / Filter
 
 | # | Câu hỏi | Đề xuất | Trả lời |
 |---|---|---|---|
-| Q-60-1 | Thêm việc "đăng nhập về lõi" (B14) vào checklist PHASE-045, làm **sau S045-19, trước B6**? Hay để ở đợt 2 PHASE-046 (sau B6)? | thêm vào PHASE-045, trước B6: B6 chuyển runtime mặc định, không nên mang theo một bản đăng nhập riêng sang runtime mới | ✅ đồng ý ⇒ S045-20 |
-| Q-60-2 | Trong lúc chờ, có vá riêng lỗi đăng xuất không thu hồi phiên ở open-ketoan không? | có nếu bước 2 còn xa hơn hai tuần: thêm route tăng `session_version` khi đăng xuất (cơ chế có sẵn ở `logout-others`; tác dụng như đăng xuất mọi thiết bị của người đó) | ✅ đồng ý ⇒ S045-21 (có điều kiện) |
+| Q-60-1 | Thêm việc "đăng nhập về lõi" (B14) vào checklist PHASE-045, làm **sau S045-19, trước B6**? Hay để ở đợt 2 PHASE-046 (sau B6)? | thêm vào PHASE-045, trước B6: B6 chuyển runtime mặc định, không nên mang theo một bản đăng nhập riêng sang runtime mới | ✅ đồng ý ⇒ S045-23 |
+| Q-60-2 | Trong lúc chờ, có vá riêng lỗi đăng xuất không thu hồi phiên ở open-ketoan không? | có nếu bước 2 còn xa hơn hai tuần: thêm route tăng `session_version` khi đăng xuất (cơ chế có sẵn ở `logout-others`; tác dụng như đăng xuất mọi thiết bị của người đó) | ✅ đồng ý ⇒ S045-24 (có điều kiện) |
 | Q-60-3 | 18 migration đang hoãn: chốt từng cái *nhận / không nhận / để sau*? | nhận: 0021–0023 (đăng nhập), 0011 (thông báo), 0017 (tuỳ chọn cá nhân), 0020 (nhập từ tệp). Để sau (đợt 4): 0005, 0008, 0009, 0010, 0013–0015, 0018–0019. Không nhận: 0006, 0007, 0016 khi kế toán còn là chủ danh mục | ✅ đồng ý ⇒ bảng §7.1 |
-| Q-60-4 | UIF: nhóm nghiệp vụ bắt đầu KT-2 ngay trên beta.7, hay chờ S045-19? | chờ S045-19 (đang làm) để không viết test trên bản lõi sắp đổi | ✅ đồng ý ⇒ S045-22 |
+| Q-60-4 | UIF: nhóm nghiệp vụ bắt đầu KT-2 ngay trên beta.7, hay chờ S045-19? | chờ S045-19 (đang làm) để không viết test trên bản lõi sắp đổi | ✅ đồng ý ⇒ S045-25 |
 | Q-60-5 | Màn danh mục (tổ chức, nhóm hàng, ĐVT): yêu cầu lõi tách màn khỏi kho `cc_*` để kế toán dùng chung giao diện? | có, ghi yêu cầu sang LANES của open-silk; không làm trong PHASE-045 | ✅ đồng ý ⇒ yêu cầu ở LANES open-silk |
 
 ### 7.1 Quyết định cho 18 migration lõi đang hoãn (Q-60-3) <!-- [2026-12-07 11:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — chủ dự án chốt Q-60-1…5 theo đề xuất -->
 
 | Quyết định | Migration | Đi cùng việc |
 |---|---|---|
-| nhận | 0021, 0022, 0023 (người dùng + phiên, mã một lần + bộ hãm, chỉ mục) | S045-20 |
+| nhận | 0021, 0022, 0023 (người dùng + phiên, mã một lần + bộ hãm, chỉ mục) | S045-23 |
 | nhận | 0011 (quy tắc thông báo), 0017 (tuỳ chọn cá nhân), 0020 (việc nhập từ tệp) | đợt 2 PHASE-046 (thông báo, nhập Excel) |
 | để sau (đợt 4, đảo chủ bảng nền) | 0005, 0008, 0009, 0010, 0013, 0014, 0015, 0018, 0019 | PHASE-046 đợt 4 |
 | không nhận khi kế toán còn là chủ danh mục | 0006, 0007, 0016 | — |
