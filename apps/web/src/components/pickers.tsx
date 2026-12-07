@@ -454,7 +454,8 @@ interface ItemRow { sku: string; name: string; unit: string; stock?: number | nu
 // [2026-12-05 02:40 AM Nguyễn Văn Thủy] DM10 — typeCode: thêm mặt hàng từ thẻ CCDC / TSCĐ / chờ phân bổ thì loại hàng điền sẵn (một bảng mặt hàng) (đóng góp)
 export interface ThemHangGoiY { name?: string; unit?: string; typeCode?: string; taxRate?: number | null; ncc?: { partnerCode: string; unit: string; price: number | null; validFrom: string; nccSku: string } }
 // [2026-12-07 09:00 PM Võ Hoàng] Sửa BH10 — stockBranch: tồn theo chi nhánh đang chọn trên phiếu (đổi chi nhánh → nạp lại), phiếu chưa chọn chi nhánh → "–" (đóng góp)
-export function ItemPicker({ canAdd, only, brands, skus, addInitial, themNgay, stockBranch, ...p }: BaseProps & { /** Chi nhánh của phiếu đang lập: cột Tồn theo chi nhánh này ('' = phiếu chưa chọn chi nhánh → không hiện tồn). Không truyền = chi nhánh đang làm việc. */ stockBranch?: string; addInitial?: ThemHangGoiY; canAdd?: boolean; /** Đổi số này (khác 0) để mở ngay form thêm mặt hàng (nút "Tạo mã mới" bên ngoài ô). */ themNgay?: number; only?: (sku: string) => boolean; /** Chỉ mặt hàng thuộc các nhãn này (trống = mọi nhãn). */ brands?: string[]; /** Chỉ các mã này (vd hàng hoá của hợp đồng; trống = không khoanh). */ skus?: string[] }) {
+// [2026-12-07 09:40 PM Võ Hoàng] Sửa BH10 (chốt Hoàng) — stockWarehouse: tồn theo phân kho đang chọn trên phiếu, nhãn "Tồn (CN02-K1)" (đóng góp)
+export function ItemPicker({ canAdd, only, brands, skus, addInitial, themNgay, stockBranch, stockWarehouse, ...p }: BaseProps & { /** Chi nhánh của phiếu đang lập: cột Tồn theo chi nhánh này ('' = phiếu chưa chọn chi nhánh → không hiện tồn). Không truyền = chi nhánh đang làm việc. */ stockBranch?: string; /** Phân kho của phiếu (kho xuất / nhận / kiểm): tồn theo kho này ('' = chưa có kho → "–"). Không truyền = cả chi nhánh. */ stockWarehouse?: string; addInitial?: ThemHangGoiY; canAdd?: boolean; /** Đổi số này (khác 0) để mở ngay form thêm mặt hàng (nút "Tạo mã mới" bên ngoài ô). */ themNgay?: number; only?: (sku: string) => boolean; /** Chỉ mặt hàng thuộc các nhãn này (trống = mọi nhãn). */ brands?: string[]; /** Chỉ các mã này (vd hàng hoá của hợp đồng; trống = không khoanh). */ skus?: string[] }) {
   const brandKey = (brands ?? []).filter(Boolean).join(',');
   const skuKey = (skus ?? []).filter(Boolean).join(',');
   const [q, setQ] = useState('');
@@ -464,9 +465,10 @@ export function ItemPicker({ canAdd, only, brands, skus, addInitial, themNgay, s
   useEffect(() => { const t = setTimeout(() => setDebounced(q), 250); return () => clearTimeout(t); }, [q]);
   // [2026-12-04 09:30 AM Nguyễn Văn Thủy] MH22 — nút "Tạo mã mới" ngoài ô (dòng hoá đơn chưa có mã) mở form thêm mặt hàng điền sẵn (đóng góp)
   useEffect(() => { if (themNgay && canAdd) setAdding(''); }, [themNgay]); // eslint-disable-line react-hooks/exhaustive-deps
-  const ton = cotTon(stockBranch, workBranch.get());
+  const ton = cotTon(stockBranch, workBranch.get(), stockWarehouse);
   const branchCode = ton.branch;
-  const list = useQuery({ queryKey: ['inventory-items', debounced, branchCode, brandKey, skuKey], queryFn: () => api.get<ItemRow[]>('/api/v1/inventory/items', { search: debounced, limit: 50, branchCode, brands: brandKey || undefined, skus: skuKey || undefined }), staleTime: 60_000 });
+  const warehouseCode = ton.warehouse;
+  const list = useQuery({ queryKey: ['inventory-items', debounced, branchCode, warehouseCode, brandKey, skuKey], queryFn: () => api.get<ItemRow[]>('/api/v1/inventory/items', { search: debounced, limit: 50, branchCode, warehouseCode, brands: brandKey || undefined, skus: skuKey || undefined }), staleTime: 60_000 });
   const current = useQuery({ queryKey: ['inventory-items', 'name', p.value], enabled: Boolean(p.value), queryFn: () => api.get<ItemRow[]>('/api/v1/inventory/items', { search: p.value, limit: 5 }), staleTime: 5 * 60_000 });
   const options = useMemo(() => (list.data ?? []).filter((x) => !only || only(x.sku)).map<PickOption>((x) => ({ code: x.sku, name: x.name, hint: x.unit || undefined, cells: [x.unit, ton.show ? x.stock ?? null : '–'] })), [list.data, ton.show]);
   return (

@@ -4,27 +4,37 @@
  * Hàm thuần (không React) cho ô chọn mã hàng (`ItemPicker`, components/pickers.tsx) — có test `ton-chon-hang.test.ts`.
  */
 
-/** Cột Tồn của danh sách chọn mã hàng: lấy tồn của chi nhánh nào, nhãn tiêu đề, có hiện số hay không. */
+/** Cột Tồn của danh sách chọn mã hàng: lấy tồn của chi nhánh / phân kho nào, nhãn tiêu đề, có hiện số hay không. */
 export interface CotTon {
   /** Mã chi nhánh gửi API tồn; undefined = cộng mọi chi nhánh. */
   branch: string | undefined;
+  /** Mã phân kho gửi API tồn (`warehouseCode`); undefined = cả chi nhánh. */
+  warehouse: string | undefined;
   /** Tiêu đề cột. */
   label: string;
-  /** false = không hiện số tồn (phiếu chưa chọn chi nhánh) — ô hiện "–". */
+  /** false = không hiện số tồn (phiếu chưa chọn chi nhánh / kho) — ô hiện "–". */
   show: boolean;
 }
 
+// [2026-12-07 09:40 PM Võ Hoàng] Sửa BH10 (chốt Hoàng) — tồn theo phân kho đang chọn trên phiếu (Kho xuất hàng / kho nhận / kho xuất chuyển / kho kiểm) (đóng góp)
+/** Nhãn "CN02-K1": mã kho đã mang mã chi nhánh ở đầu thì giữ nguyên mã kho. */
+export const nhanKho = (branch: string, kho: string): string => (kho.startsWith(branch) ? kho : `${branch}-${kho}`);
+
 /**
- * Chi nhánh lấy tồn:
+ * Chi nhánh / kho lấy tồn:
  *   - `phieu` undefined: ô chọn không gắn phiếu (bộ lọc, danh mục…) → chi nhánh đang làm việc (`lamViec`), không có thì cộng mọi chi nhánh.
  *   - `phieu` = '' : phiếu chưa chọn chi nhánh → không hiện tồn của chi nhánh khác (ô "–").
- *   - `phieu` = mã: tồn của đúng chi nhánh đang chọn trên phiếu (đổi chi nhánh → đổi theo).
- * Tồn tính theo chi nhánh (sổ kho cả chi nhánh, gồm kho mặc định khi chi nhánh chưa thiết lập kho) — API chưa tách theo kho.
+ *   - `phieu` = mã, `kho` undefined (phiếu không có ô kho): tồn cả chi nhánh đang chọn, nhãn "Tồn (CN02)".
+ *   - `phieu` = mã, `kho` = '' (phiếu có ô kho nhưng chưa có kho — chi nhánh chưa thiết lập kho): ô "–", nhãn "Tồn (chưa chọn kho)".
+ *   - `phieu` = mã, `kho` = mã: tồn của đúng phân kho, nhãn "Tồn (CN02-K1)". Đổi chi nhánh / kho → đổi theo.
  */
-export function cotTon(phieu: string | undefined, lamViec: string): CotTon {
-  if (phieu === undefined) { const b = lamViec.trim() || undefined; return { branch: b, label: b ? `Tồn (${b})` : 'Tồn', show: true }; }
+export function cotTon(phieu: string | undefined, lamViec: string, kho?: string): CotTon {
+  if (phieu === undefined) { const b = lamViec.trim() || undefined; return { branch: b, warehouse: undefined, label: b ? `Tồn (${b})` : 'Tồn', show: true }; }
   const b = phieu.trim();
-  return b ? { branch: b, label: `Tồn (${b})`, show: true } : { branch: undefined, label: 'Tồn (chưa chọn CN)', show: false };
+  if (!b) return { branch: undefined, warehouse: undefined, label: 'Tồn (chưa chọn CN)', show: false };
+  if (kho === undefined) return { branch: b, warehouse: undefined, label: `Tồn (${b})`, show: true };
+  const k = kho.trim();
+  return k ? { branch: b, warehouse: k, label: `Tồn (${nhanKho(b, k)})`, show: true } : { branch: b, warehouse: undefined, label: 'Tồn (chưa chọn kho)', show: false };
 }
 
 /** Bề rộng thanh cuộn dọc chừa sẵn (trình duyệt Windows 17px) + viền 2 bên. */

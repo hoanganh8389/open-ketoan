@@ -17,7 +17,7 @@ import { ItemPicker, PartnerPicker } from '@/components/pickers';
 import { Modal, NumInput } from '@/components/ui';
 import { FormTabs } from '@/components/FormBlocks';
 import { HelpDrawer } from '@/components/HelpDrawer';
-import { ChonKho } from '@/components/phieu-hang/ChonKho';
+import { ChonKho, khoCodeOf, useKho } from '@/components/phieu-hang/ChonKho';
 import { TepChungTu } from '@/components/dinh-kem/TepChungTu';
 import { useThaoTac } from '@/lib/manHinh';
 import { CAUSE_TEXT, STATUS_CLASS, causesFor, diffOf, kkApi, qty, viDate, type CauseKind, type KkCause, type KkDoc, type KkInput, type KkLine } from './api';
@@ -28,6 +28,8 @@ const lotKey = (l: Pick<KkLine, 'sku' | 'lotNo'>) => `${l.sku}|${l.lotNo}`;
 export function BienBanKiemKe({ value, onClose, onChanged }: { value: KkDoc; onClose: () => void; onChanged: (d: KkDoc) => void }) {
   const tt = useThaoTac('kho.kiem-ke'); // [2026-11-13 05:30 PM kiennt] PHAN-QUYEN — bản thử: nút theo thao tác đã đăng ký của màn KHO02 (đóng góp)
   const [v, setV] = useState<KkDoc>(value);
+  // [2026-12-07 09:40 PM Võ Hoàng] Sửa BH10 (chốt Hoàng) — ô chọn mã hàng hiện tồn của kho đang kiểm (trống = kho mặc định của chi nhánh) (đóng góp)
+  const khoKiem = khoCodeOf(useKho(), v.branchCode, v.warehouseCode);
   const [tab, setTab] = useState<Tab>(value.status === 'verified' ? 'qd' : value.status === 'recorded' ? 'xm' : 'bb');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -173,8 +175,8 @@ export function BienBanKiemKe({ value, onClose, onChanged }: { value: KkDoc; onC
                 <tr key={l.lineKey} className={d ? 'kk-diff' : ''}>
                   {tayOf(l) ? <>
                     <td><span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>{i + 1}<button type="button" className="kk-xoa" title="Xoá dòng thêm tay" onClick={() => set({ lines: v.lines.filter((_, j) => j !== i) })}>×</button></span></td>
-                    <td><ItemPicker stockBranch={v.branchCode ?? ''} value={l.sku} onChange={(c) => void chonMa(i, c)} placeholder="Mã hàng" style={{ minWidth: 120 }} /></td>
-                    <td><ItemPicker stockBranch={v.branchCode ?? ''} value={l.sku} nameFirst onChange={(c) => void chonMa(i, c)} placeholder="Tên hàng — gõ tên để tìm" style={{ minWidth: 200 }} /></td>
+                    <td><ItemPicker stockBranch={v.branchCode ?? ''} stockWarehouse={khoKiem} value={l.sku} onChange={(c) => void chonMa(i, c)} placeholder="Mã hàng" style={{ minWidth: 120 }} /></td>
+                    <td><ItemPicker stockBranch={v.branchCode ?? ''} stockWarehouse={khoKiem} value={l.sku} nameFirst onChange={(c) => void chonMa(i, c)} placeholder="Tên hàng — gõ tên để tìm" style={{ minWidth: 200 }} /></td>
                     <td>{l.unit}</td>
                     <td><input className="input mono" value={l.lotNo ?? ''} onChange={(e) => setLine(i, { lotNo: e.target.value })} placeholder="Số lô" style={{ minWidth: 80 }} /></td>
                     <td><input className="input" type="date" value={l.expDate ?? ''} title="Hạn dùng của lô (thêm tay)" onChange={(e) => setLine(i, { expDate: e.target.value || undefined, actualExpDate: e.target.value || undefined })} /></td>
