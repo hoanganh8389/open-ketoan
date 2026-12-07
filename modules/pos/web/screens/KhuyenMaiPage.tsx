@@ -246,7 +246,7 @@ export function KhuyenMaiPage() {
   // NT-BH-099 B8: mở form thì chỉ ẩn các thẻ (không gỡ) — đóng form về đúng chỗ đang xem.
   const form = oldForm && (
     <div>
-      <PageHeader title="Chương trình khuyến mại" code="BH18" />
+      <PageHeader helpKey="pos-khuyen-mai" title="Chương trình khuyến mại" code="BH18" />
       <PolicyForm initial={oldForm.f} editing={oldForm.editing} {...(oldForm.draftId ? { draftId: oldForm.draftId } : {})} onClose={() => setOldForm(null)}
         onDone={(m, act) => { setOldForm(null); setMsg(m); setSt(locSauLuu(act)); void refresh(); }} />
     </div>
@@ -299,7 +299,7 @@ export function KhuyenMaiPage() {
     <>
     {form}
     <div style={oldForm ? { display: 'none' } : undefined}>
-      <PageHeader title="Chương trình khuyến mại" code="BH18" subtitle="Mọi ưu đãi bán hàng ở một chỗ — máy bán và phiếu bán áp tự động, Core tính chung. Tổng quan để kiểm soát, CTKM để khai báo / duyệt, Báo cáo để xem số." />
+      <PageHeader helpKey="pos-khuyen-mai" title="Chương trình khuyến mại" code="BH18" subtitle="Mọi ưu đãi bán hàng ở một chỗ — máy bán và phiếu bán áp tự động, Core tính chung. Tổng quan để kiểm soát, CTKM để khai báo / duyệt, Báo cáo để xem số." />
       <div className="tabs" role="tablist" style={{ margin: '8px 0' }}>
         {xem.map((t) => (
           <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className={`tab ${tab === t.key ? 'active' : ''}`} title={t.title}

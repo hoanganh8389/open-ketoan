@@ -91,7 +91,7 @@ export function DonBanPage() {
   const pending = (usePage<unknown[]>('offline-reviews', '/admin/offline-reviews', { status: 'pending_approval', pageSize: 1 }).data?.meta as { pending?: number } | undefined)?.pending ?? 0;
   return (
     <div>
-      <PageHeader title="Đơn bán máy POS" code="BH13" subtitle="Đơn bán tại quầy của mọi cửa hàng — đối chiếu với chứng từ đã vào sổ. Đơn lập ở máy bán, màn này chỉ xem." />
+      <PageHeader helpKey="pos-don-ban" title="Đơn bán máy POS" code="BH13" subtitle="Đơn bán tại quầy của mọi cửa hàng — đối chiếu với chứng từ đã vào sổ. Đơn lập ở máy bán, màn này chỉ xem." />
       <div className="tabs" role="tablist" style={{ margin: '8px 0' }}>
         <button type="button" role="tab" className={`tab ${tab === 'orders' ? 'active' : ''}`} onClick={() => setTab('orders')}>Đơn bán</button>
         <button type="button" role="tab" className={`tab ${tab === 'offline' ? 'active' : ''}`} onClick={() => setTab('offline')}

@@ -162,7 +162,7 @@ export function ChiPhiKmPage({ embedded = false }: { embedded?: boolean } = {}) 
     <div>
       {/* NT-BH-099 B8 (5): trong BH18 không còn dòng mô tả (mô tả ở chú thích ô chọn Báo cáo) */}
       {embedded ? null
-        : <PageHeader title="Chi phí khuyến mại" code="BH24" subtitle="Mỗi chương trình khuyến mại / đợt voucher / đổi điểm: số đơn, doanh thu đơn có áp, tiền giảm, quà (giá vốn tháng), voucher, đổi điểm, tổng chi phí, % chi phí / doanh thu. Bấm dòng để xem theo cửa hàng, rồi theo chứng từ." />}
+        : <PageHeader helpKey="pos-chi-phi-km" title="Chi phí khuyến mại" code="BH24" subtitle="Mỗi chương trình khuyến mại / đợt voucher / đổi điểm: số đơn, doanh thu đơn có áp, tiền giảm, quà (giá vốn tháng), voucher, đổi điểm, tổng chi phí, % chi phí / doanh thu. Bấm dòng để xem theo cửa hàng, rồi theo chứng từ." />}
       {/* [2026-12-07 10:55 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G3: bảng lọc ghim bên trái, số tổng xếp dọc dưới nút Tìm kiếm, bảng bên phải (đóng góp) */}
       <RangeLayout r={r} id="pos-chi-phi-km" ghim side={t && view !== 'compare' ? (
         <SideStats title="Số tổng trong kỳ" items={[

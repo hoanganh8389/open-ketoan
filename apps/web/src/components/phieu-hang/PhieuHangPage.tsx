@@ -152,7 +152,9 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
           onRefresh={() => q.refetch()}
           onExport={tt.xuat ? () => exportRef.current?.() : undefined}
           extra={<>
-            {TRADE_TEMPLATES[kind] && <PrintButton small screen={code} templates={TRADE_TEMPLATES[kind]!} disabled={!sel} title="In phiếu đang chọn" getDocs={async () => (sel ? [await svc.get(sel.id)] : [])} />}
+            {/* NT-BH-099 B8 (16): "In phiếu" in phiếu đang chọn theo mẫu in của màn; ▾ cạnh nút = chọn mẫu in khác (danh sách mẫu ở HT05, nhớ mặc định). Chưa chọn dòng → mờ, chú thích nói cách dùng.
+                In cả danh sách / màn đang xem là nút In chung của thanh. */}
+            {TRADE_TEMPLATES[kind] && <PrintButton small screen={code} label="In phiếu" templates={TRADE_TEMPLATES[kind]!} disabled={!sel} title={sel ? `In phiếu ${sel.docNo ?? ''} theo mẫu — ▾ chọn mẫu in khác` : 'Chọn một dòng để in phiếu'} getDocs={async () => (sel ? [await svc.get(sel.id)] : [])} />}
             <span style={{ flex: 1 }} />
             <form className="row" style={{ gap: 4 }} data-no-search onSubmit={(e) => { e.preventDefault(); setF((x) => ({ ...x, search: search.trim() })); }}>
               <input className="input" style={{ width: 240, height: 28 }} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Tìm: số phiếu, đối tượng, hoá đơn" title="Tìm theo số phiếu, tên / mã đối tượng, số hoá đơn, ghi chú" />

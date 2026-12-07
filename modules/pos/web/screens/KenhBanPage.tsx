@@ -54,7 +54,7 @@ export function KenhBanPage() {
   const report = can('pos:report');
   return (
     <div>
-      <PageHeader title="Kênh bán hàng" subtitle="Danh mục kênh (nguồn bán) máy bán và phiếu bán BH10 chọn; báo cáo bán theo kênh. Kênh là thông tin nội bộ, không lên sổ." />
+      <PageHeader helpKey="pos-kenh-ban" title="Kênh bán hàng" subtitle="Danh mục kênh (nguồn bán) máy bán và phiếu bán BH10 chọn; báo cáo bán theo kênh. Kênh là thông tin nội bộ, không lên sổ." />
       <div className="tabs" role="tablist" style={{ margin: '8px 0' }}>
         <button type="button" role="tab" className={`tab ${tab === 'danh-muc' ? 'active' : ''}`} onClick={() => setTab('danh-muc')}>Danh mục kênh</button>
         {report && <button type="button" role="tab" className={`tab ${tab === 'bao-cao' ? 'active' : ''}`} onClick={() => setTab('bao-cao')}>Bán hàng theo kênh</button>}

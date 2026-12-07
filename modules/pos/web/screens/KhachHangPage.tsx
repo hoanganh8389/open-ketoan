@@ -189,7 +189,7 @@ export function KhachHangPage() {
   );
   return (
     <div>
-      <PageHeader title="Báo cáo khách hàng" code="BH23" subtitle="Mỗi khách: đơn, tiền, quà (khuyến mại / đổi điểm / hàng 0đ), voucher (phát / dùng / còn / hết hạn), điểm, hạng, mới / cũ, nơi mua — gồm đơn máy bán và phiếu bán BH10. Bấm khách để xem từng lần mua." />
+      <PageHeader helpKey="pos-bao-cao-khach" title="Báo cáo khách hàng" code="BH23" subtitle="Mỗi khách: đơn, tiền, quà (khuyến mại / đổi điểm / hàng 0đ), voucher (phát / dùng / còn / hết hạn), điểm, hạng, mới / cũ, nơi mua — gồm đơn máy bán và phiếu bán BH10. Bấm khách để xem từng lần mua." />
       <div className="tabs" role="tablist" style={{ margin: '8px 0' }}>
         <button type="button" role="tab" className={`tab ${tab === 'khach' ? 'active' : ''}`} onClick={() => setTab('khach')}>Theo khách</button>
         <button type="button" role="tab" className={`tab ${tab === 'mat-hang' ? 'active' : ''}`} onClick={() => setTab('mat-hang')}>Khách × mặt hàng</button>

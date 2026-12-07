@@ -216,7 +216,7 @@ export function CanhBaoPage() {
   const total = rows.length;
   return (
     <div>
-      <PageHeader title="Cảnh báo cửa hàng" code="BH26" subtitle="Mỗi cửa hàng một dòng, mỗi loại cảnh báo một ô đỏ / vàng / xanh theo ngưỡng ở Cài đặt bán hàng (BH17). Điểm rủi ro = ô đỏ × 2 + ô vàng. Bấm ô để xem chi tiết." />
+      <PageHeader helpKey="pos-canh-bao" title="Cảnh báo cửa hàng" code="BH26" subtitle="Mỗi cửa hàng một dòng, mỗi loại cảnh báo một ô đỏ / vàng / xanh theo ngưỡng ở Cài đặt bán hàng (BH17). Điểm rủi ro = ô đỏ × 2 + ô vàng. Bấm ô để xem chi tiết." />
       <RangeLayout r={r} id="pos-canh-bao" more={(
         <>
           <label className="rp-field">

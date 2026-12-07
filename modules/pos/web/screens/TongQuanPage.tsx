@@ -113,7 +113,7 @@ export function TongQuanPage() {
   );
   return (
     <div>
-      <PageHeader title="Tổng quan bán lẻ" code="BH16" subtitle="Bảng điều hành bán lẻ: thẻ số so kỳ trước, biểu đồ theo giờ, hình thức thanh toán, chi nhánh, mặt hàng; theo kênh bán (lãi gộp); số bill bị thiếu. Kỳ tối đa 92 ngày." />
+      <PageHeader helpKey="pos-tong-quan" title="Tổng quan bán lẻ" code="BH16" subtitle="Bảng điều hành bán lẻ: thẻ số so kỳ trước, biểu đồ theo giờ, hình thức thanh toán, chi nhánh, mặt hàng; theo kênh bán (lãi gộp); số bill bị thiếu. Kỳ tối đa 92 ngày." />
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', margin: '8px 0' }}>
         <div className="tabs" role="tablist" style={{ flex: 1, minWidth: 0 }}>
           {TABS.map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={`tab ${tab === k ? 'active' : ''}`} onClick={() => setTab(k)}>{label}</button>)}

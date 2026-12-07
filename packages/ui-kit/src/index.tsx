@@ -35,7 +35,8 @@ export interface UiKitApi {
   getPage<T>(path: string, query?: ApiQuery): Promise<{ data: T; meta?: Record<string, unknown> }>;
 }
 
-export interface PageHeaderProps { title: string; code?: string; subtitle?: string; actions?: ReactNode }
+// [2026-12-07 08:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (17): helpKey — nút "Hướng dẫn" mở docs/huong-dan/<helpKey>.md như màn của khung (đóng góp)
+export interface PageHeaderProps { title: string; code?: string; subtitle?: string; actions?: ReactNode; /** Khoá tài liệu hướng dẫn (docs/huong-dan/<helpKey>.md) → nút Hướng dẫn. */ helpKey?: string }
 export interface FieldProps { label: string; children: ReactNode; full?: boolean; hint?: string }
 export interface ModalProps { title: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean }
 export interface MoneyProps { value: number | null | undefined; blankZero?: boolean; bold?: boolean }

@@ -147,7 +147,7 @@ export function CaiDatPage() {
 
   return (
     <div style={{ display: 'grid', gap: 14 }}>
-      <PageHeader title="Cài đặt bán hàng" code="BH17" subtitle="Một chỗ cho cài đặt bán lẻ: máy bán tại quầy, cách ghi sổ chứng từ bán, chênh lệch két, tài khoản hạch toán. Đổi có hiệu lực từ hôm nay, lưu lịch sử ai đổi lúc nào." />
+      <PageHeader helpKey="pos-cai-dat" title="Cài đặt bán hàng" code="BH17" subtitle="Một chỗ cho cài đặt bán lẻ: máy bán tại quầy, cách ghi sổ chứng từ bán, chênh lệch két, tài khoản hạch toán. Đổi có hiệu lực từ hôm nay, lưu lịch sử ai đổi lúc nào." />
 
       <Block title="① Máy bán tại quầy" hint="Áp cho mọi cửa hàng của đơn vị.">
         <Field label="Hạn trả hàng không cần duyệt (ngày, tính từ ngày bán)" hint={err.returnDays ?? 'Áp cho cả công ty; cửa hàng nào khác thì khai riêng ở bảng dưới. Quá hạn: máy bán gửi yêu cầu trả quá hạn, người có quyền "Duyệt trả quá hạn" (kế toán trưởng) duyệt ở BH14. Mặc định 3 ngày.'}>

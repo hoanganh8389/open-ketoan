@@ -77,7 +77,7 @@ export function QuyetToanQuaPage({ embedded = false }: { embedded?: boolean } = 
     <div>
       {/* NT-BH-099 B8 (5): trong BH18 không còn dòng mô tả (mô tả ở chú thích ô chọn Báo cáo) */}
       {embedded ? null
-        : <PageHeader title="Quyết toán quà" code="BH25" subtitle="Quà khách đã nhận theo từng lần nhận (đơn máy bán, phiếu bán BH10), trừ quà trả lại; tổng hợp theo khách / chương trình / mã quà / cửa hàng; giá bán lẻ và giá vốn tháng. Xuất Excel từ bảng." />}
+        : <PageHeader helpKey="pos-quyet-toan-qua" title="Quyết toán quà" code="BH25" subtitle="Quà khách đã nhận theo từng lần nhận (đơn máy bán, phiếu bán BH10), trừ quà trả lại; tổng hợp theo khách / chương trình / mã quà / cửa hàng; giá bán lẻ và giá vốn tháng. Xuất Excel từ bảng." />}
       {/* [2026-12-07 10:55 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G3: bảng lọc ghim bên trái, số tổng xếp dọc dưới nút Tìm kiếm, bảng bên phải (đóng góp) */}
       <RangeLayout r={r} id="pos-quyet-toan-qua" ghim side={t ? (
         <SideStats title="Số tổng trong kỳ" items={[

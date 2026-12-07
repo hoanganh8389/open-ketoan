@@ -232,7 +232,7 @@ export function ReportSideLayout({ panel, children, boThamSo, ghim: ghimCo, cotT
           // [2026-11-26 06:45 PM Nguyễn Văn Thủy] UX — nút Tìm kiếm ra ngay thanh lọc (bấm nút Tìm kiếm của bảng lọc), Tất cả bộ lọc chỉ để lọc nâng cao (đóng góp)
           nutThamSo={<><button type="button" className="btn btn-sm btn-primary rp-tim-ngoai" title="Tìm kiếm theo bộ lọc đang chọn (lấy số liệu mới nhất)"
             onClick={timNgoai}><Search size={14} /> Tìm kiếm</button>
-            {coCot && <button type="button" className="btn btn-sm" onClick={inNgoai} title="In báo cáo đang xem"><Printer size={14} /> In</button>}
+            {coCot && <button type="button" className="btn btn-sm nut-in-thanh" onClick={inNgoai} title="In báo cáo đang xem"><Printer size={14} /> In</button>}
             <button type="button" className="btn btn-sm rp-chon" onClick={() => setMo(true)}
             title={['Mọi bộ lọc của màn xếp dọc (chi nhánh, kỳ, nhà cung cấp, trạng thái…) và bộ lọc đã lưu', ...(tt.length ? ['', 'Đang chọn:', ...tt] : [])].join('\n')}>
             <SlidersHorizontal size={14} /> Tất cả bộ lọc{ttLoc.length ? <span className="tlc-dem">{ttLoc.length}</span> : null}</button></>} />}
@@ -261,7 +261,7 @@ export function ReportSideLayout({ panel, children, boThamSo, ghim: ghimCo, cotT
                     {loc.nhom && <div className="rp-cot-nhom"><ONhom nguon={loc.nhom} /></div>}
                     <div className="row" style={{ gap: 6, alignItems: 'center' }}>
                       <button type="button" className="btn btn-sm btn-primary" onClick={timNgoai} title="Tìm kiếm theo bộ lọc đang chọn (lấy số liệu mới nhất)"><Search size={14} /> Tìm kiếm</button>
-                      <button type="button" className="btn btn-xs" onClick={inNgoai} title="In báo cáo đang xem"><Printer size={12} /> In</button>
+                      <button type="button" className="btn btn-xs nut-in-thanh" onClick={inNgoai} title="In báo cáo đang xem"><Printer size={12} /> In</button>
                     </div>
                     <button type="button" className="btn btn-xs btn-ghost" style={{ alignSelf: 'flex-start' }} onClick={() => setMo(true)}
                       title={['Bộ lọc riêng của báo cáo và bộ lọc đã lưu', ...(ttLoc.length ? ['', 'Đang chọn:', ...ttLoc] : [])].join('\n')}>
@@ -464,7 +464,7 @@ export function SideActions({ onSearch, onExport, busy, print }: { onSearch: () 
       <button type="button" className="btn btn-primary" onClick={search} disabled={busy}><Search size={14} /> Tìm kiếm</button>
       <div className="rp-actions-row">
         <button type="button" className="btn" onClick={onExport} disabled={!onExport}><FileSpreadsheet size={14} /> Xuất</button>
-        {print ?? <button type="button" className="btn" onClick={() => window.print()}><Printer size={14} /> In</button>}
+        {print ?? <button type="button" className="btn nut-in-thanh" onClick={() => window.print()}><Printer size={14} /> In</button>}
       </div>
     </div>
   );
@@ -503,7 +503,7 @@ export function FilterLayout({ filters, children, onSearch, print, boThamSo, ghi
             <div className="rp-filters" ref={box}>{filters}</div>
             <div className="rp-actions">
               <button type="button" className="btn btn-primary" onClick={search}><Search size={14} /> Tìm kiếm</button>
-              {print ?? <button type="button" className="btn" onClick={() => window.print()}><Printer size={14} /> In</button>}
+              {print ?? <button type="button" className="btn nut-in-thanh" onClick={() => window.print()}><Printer size={14} /> In</button>}
             </div>
             {ghim && side ? <div className="rp-side" style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8 }}>{side}</div> : null}
           </>
