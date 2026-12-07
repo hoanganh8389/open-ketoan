@@ -10,7 +10,8 @@
 
 With AI, building a sales, inventory or customer-care app is now fast. The hard part is keeping the money, stock and debts in it correct. open-ketoan takes care of that part: you build accounting software with AI, or any business app, and write only what is specific to your business; the books are already there and checked against accounting rules.
 
-We want you to start with 90% done. (90% is a target, not a measured result.)
+<!-- [2026-12-07 11:59 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — aside next to the goal sentence removed; the "target" label sits once in "Time to a working app" -->
+We want you to start with 90% done.
 
 Open-Kế Toán is the accounting part of [OpenSilk](https://github.com/hoanganh8389/open-silk). OpenSilk handles the technical side: sign-in, permissions, safe data, upgrades. Open-Kế Toán handles the business side: documents, books, stock, cost of goods, debts, period close and the basis for tax reports under Vietnamese accounting rules. Whether you write the code yourself or let AI write it, the business figures are still recorded by accounting rules.
 
@@ -150,6 +151,70 @@ Dev machine: `npm install`, `cp .env.example .env`, `docker compose up -d db`, `
 
 open-ketoan is **building and standardizing its framework**. The ledger kernel, documents, postings and PostgreSQL invariants exist and are tested; HTTP API, JWT and basic accounting reports exist; Domain and Compliance contracts are accepted; Module SDK and the Action / Document / Data / Extension contracts are being standardized; MCP read tools exist, some write / propose tools are planned; the transactional outbox and event runtime are not finished. Phase-by-phase progress: [docs/standard/PHASES.md](docs/standard/PHASES.md). **The architecture statement is not a certificate of legal compliance or production readiness**: accounting regimes and regulations must be checked for each user, date and deployment.
 
+## Pillars already in place
+<!-- [2026-12-07 11:59 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — section 5: pillars already in place, status taken from the roadmap table in README.md (30/10 and 20/11/2026); planned is never shown as shipped -->
+
+You do not have to rewrite these. Status is stated as it is: ✅ shipped · 🟡 partial · ⬜ planned. Phase detail (Vietnamese): [roadmap and status](README.md#lộ-trình-và-trạng-thái-dự-án).
+
+| Pillar | Status | See |
+| --- | --- | --- |
+| Ledger kernel: append-only ledger, balanced debit / credit, invariants tested on a real PostgreSQL | ✅ shipped | [RULE-LEDGER](docs/rules/RULE-LEDGER.md) · [RULE-KERNEL](docs/rules/RULE-KERNEL.md) |
+| Documents and one intake door (POS, apps and API send events, the Kernel posts) | ✅ shipped | [bizcity_ledger_intake@1](docs/contracts/BIZCITY-LEDGER-INTAKE-v1.md) · [intake API](docs/api/README.md) |
+| Posting owned by accountants, versioned policies | ✅ posting · 🟡 Policy Registry ~85% (purchase Rule Contract missing) | [RULE-POSTING](docs/rules/RULE-POSTING.md) · [posting packs](docs/contracts/BIZCITY-POSTING-TEMPLATE-v1.md) |
+| Period lock and close | 🟡 period lock in the database, close checklist; FIFO / specific-identification costing core planned | [accounting periods](docs/huong-dan/ky-ke-toan.md) · [PHASE-032](docs/phases/PHASE-032-INVENTORY-ENGINE-GIA-VON-KHO/README.md) |
+| Document → ledger traceability, document history | 🟡 ~40% | [PHASE-029](docs/phases/PHASE-029-CHUAN-HOA-CHUNG-TU-GOC-TRUY-VET/README.md) |
+| Permissions, Role Editor, branch scope | 🟡 ~85% | [PHASE-028](docs/phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/README.md) |
+| Conformance `selfcheck` (scoreboard, compliance matrix) | ✅ runs · on `main` 2026-12-07: 61 pass, 12 fail | [CONFORMANCE](docs/standard/CONFORMANCE.md) · [tests/conformance](tests/conformance/README.md) |
+| `bizcity` CLI (check a document, check a flow, explain an error code) and agent skills | ✅ shipped | [CLI](docs/ops/CLI.md) · [skills/](skills/README.md) |
+| MCP tools for AI assistants | 🟡 read tools shipped · some write / propose tools planned | [bizcity_mcp@1](docs/contracts/BIZCITY-MCP-v1.md) |
+| Prometheus / Grafana / Loki monitoring (9 dashboards, 14 alerts) | ✅ shipped · SLOs planned | [monitoring](infrastructure/monitoring/README.md) |
+| 3-step quick install, industry sample data | ✅ quick install · 🟡 quick setup ~80% | [scripts/cai-nhanh.sh](scripts/cai-nhanh.sh) · [PHASE-036](docs/phases/PHASE-036-THIET-LAP-NHANH-DU-LIEU-MAU/README.md) |
+| Transactional outbox, domain event runtime | ⬜ planned | [Event Contract](docs/contracts/BIZCITY-EVENT-v1.md) |
+
+## Skills and how to use them
+<!-- [2026-12-07 11:59 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — section 6: this repo's skills plus ecosystem skills, each with "use it when…" and one sample prompt or command -->
+
+Skills make your coding agent (Claude Code, Codex, Cursor, Copilot…) get it right the first time, so you spend fewer tokens on rework. Install this repo's accounting skills into your project:
+
+```bash
+npx bizcity skills install --to ../my-app     # before npm install: node packages/cli/bin/bizcity.mjs skills install --to ../my-app
+```
+
+| Skill | Use it when… | Sample prompt / command |
+| --- | --- | --- |
+| [open-ketoan-standard](skills/open-ketoan-standard/SKILL.md) | always, before connecting any app to the ledger | *"Does my inventory app meet the six accounting standards?"* |
+| [build-business-app-with-open-ketoan](skills/build-business-app-with-open-ketoan/SKILL.md) | you build a CRM, MRP, materials stock, asset, online sales or ERP app that posts through open-ketoan | *"Connect my CRM to open-ketoan so customer debts are recorded."* |
+| [build-pos-with-open-ketoan](skills/build-pos-with-open-ketoan/SKILL.md) | your point-of-sale app should send sales to accounting | *"Connect my POS to open-ketoan until I see the journal entry."* |
+| [validate-accounting-event](skills/validate-accounting-event/SKILL.md) | you check a document before posting, or it was rejected | `npx bizcity event check build/don-1.json` |
+| [check-accounting-flow](skills/check-accounting-flow/SKILL.md) | you check one item end to end: purchase → stock → sale → cost of goods → profit | *"Check the flow of item SP001 for November up to gross profit."* |
+| [explain-accounting-error](skills/explain-accounting-error/SKILL.md) | the API returns an error code and you do not know the fix | `npx bizcity explain PERIOD_LOCKED` |
+| [tu-duy-nguoc](skills/tu-duy-nguoc/SKILL.md) | you build or fix a screen with Add, Edit, Delete, Save, Post or Approve | *"Does this goods receipt screen cover every failure case?"* |
+
+All nine skills and the six-standard table: [skills/README.md](skills/README.md) (Vietnamese).
+
+OpenSilk ecosystem skills, to use with open-ketoan when you start a new app:
+
+| Skill | Use it when… | Install and sample prompt |
+| --- | --- | --- |
+| [Clone Everything](https://github.com/hoanganh8389/clone-everything) | you have a business document and want a working app | `npx skills add hoanganh8389/clone-everything`, then *"Build the app from this business document."* |
+| [Excel to Anything](https://github.com/hoanganh8389/excel-to-anything) | you run the business on one Excel file and want an app | `npx skills add hoanganh8389/excel-to-anything`, then *"Turn sales.xlsx into a sales app."* |
+| [Screenshot to Anything](https://github.com/hoanganh8389/screenshot-to-anything) | you rent software and want your own version, rebuilt from screenshots | `npx skills add hoanganh8389/screenshot-to-anything`, then *"Rebuild this software from the screenshots in shots/."* |
+| [OpenSilk Skills](https://github.com/hoanganh8389/opensilk-skills) | you start a new business app on OpenSilk and do not know which skill to pick | `npx skills add hoanganh8389/opensilk-skills --skill opensilk-start` |
+
+## Related repositories
+<!-- [2026-12-07 11:59 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — section 7: hand-written table (the open-ketoan profile has no generated ecosystem block), public repositories only -->
+
+| Repository | Role |
+| --- | --- |
+| [open-silk](https://github.com/hoanganh8389/open-silk) | Technical core `@bizcity/*`: runtime, permissions, master data, documents, sync (the Technical Trust axis) |
+| [open-cake](https://github.com/hoanganh8389/open-cake) | Customer framework (web CRM) |
+| [open-kiot](https://github.com/hoanganh8389/open-kiot) | Retail POS for store chains (design stage, no code yet) |
+| [clone-everything](https://github.com/hoanganh8389/clone-everything) · [excel-to-anything](https://github.com/hoanganh8389/excel-to-anything) · [screenshot-to-anything](https://github.com/hoanganh8389/screenshot-to-anything) | A business document, an Excel file, screenshots → an app |
+| [opensilk-skills](https://github.com/hoanganh8389/opensilk-skills) | Agent Skills catalog and Claude Code plugin marketplace |
+| [vibe-to-production](https://github.com/hoanganh8389/vibe-to-production) | The app you built with AI → evidence it is ready for production |
+| [opensilk-benchmarks](https://github.com/hoanganh8389/opensilk-benchmarks) | Proof: reproducible token and cost benchmarks |
+| [opensilk-growth](https://github.com/hoanganh8389/opensilk-growth) | Value statement, keywords, README standard |
+
 ## License
 
 GNU GPL version 2 or later (GPL-2.0-or-later), © 2026 Johnny Chu (Chu Hoàng Anh) / BizCity: [LICENSE](LICENSE). GPL grants no trademark rights: [TRADEMARK.md](TRADEMARK.md). Provided without warranty; whoever deploys it checks the accounting and tax regime before using it for real books. Cite it with [CITATION.cff](CITATION.cff).
@@ -157,3 +222,8 @@ GNU GPL version 2 or later (GPL-2.0-or-later), © 2026 Johnny Chu (Chu Hoàng An
 > *The community is free to build modules, but not free to change accounting truth.*
 
 Part of the OpenSilk ecosystem: [OpenSilk](https://github.com/hoanganh8389/open-silk) · [Clone Everything](https://github.com/hoanganh8389/clone-everything) · [OpenSilk Agent Skills](https://github.com/hoanganh8389/opensilk-skills) · [OpenSilk GEO standard](https://github.com/hoanganh8389/opensilk-growth/blob/main/docs/GEO.md).
+
+## Contact
+<!-- [2026-12-07 11:59 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — section 8: plain contact section copied from opensilk-growth brand/messaging.json › contact; the readme-blocks generator only writes README.md / README.vi.md, so this edition carries no marker -->
+
+Johnny Chu (Chu Hoàng Anh) · 0931576886 · [hoanganh.itm@gmail.com](mailto:hoanganh.itm@gmail.com) · [x.com/hlvchu](https://x.com/hlvchu) · [x.com/johnnychubiz](https://x.com/johnnychubiz) · [bizcity.vn](https://bizcity.vn)
