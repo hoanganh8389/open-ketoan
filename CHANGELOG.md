@@ -18,6 +18,33 @@ Mỗi bản ghi đủ sáu mục:
 - **Đổi:** mọi ô gốc `type="date|time|datetime-local"` ở `apps/web/src`, `modules/*/web` thay bằng ô mới (giá trị gửi API giữ nguyên `yyyy-mm-dd`, `HH:mm`). Test rào `o-ngay-goc.test.ts` chặn ô gốc mới.
 - **Thay đổi định khoản:** — · **Nâng cấp cần làm:** dựng lại ảnh web · **Bảo mật:** —
 
+## [0.3.0] - 2026-12-07
+<!-- [2026-12-07 10:45 PM Johnny Chu - Chu Hoàng Anh] CAT-0.3.0 — nâng v0.3.0-rc.1 lên 0.3.0, không đổi mã; chủ dự án bỏ qua cổng 2 (B-6) và #1028 -->
+
+Bản chính thức 0.3.0 có **đúng mã của `v0.3.0-rc.1`** (7d3a22e): chỉ đổi số phiên bản. Phần Thêm · Đổi · Sửa, Thay đổi định khoản (K2+), Nâng cấp cần làm và Bảo mật giữ như mục [0.3.0-rc.1] bên dưới.
+
+### Thêm · Đổi · Sửa
+- Như [0.3.0-rc.1]. Không có thay đổi mã sau rc.1.
+
+### Thay đổi định khoản (K2+) — áp cho chứng từ ghi sau khi cập nhật; bút toán cũ không đổi
+- Như [0.3.0-rc.1].
+
+### Nâng cấp cần làm
+- Như [0.3.0-rc.1]: từ `v0.2.0` chạy 13 migration app (tới `0213`) và 3 migration module `pos`. Từ `v0.3.0-rc.1`: chỉ `npm ci` và dựng lại ảnh, không có migration mới.
+
+### Bảo mật
+- Như [0.3.0-rc.1]. **Chưa vá** `react-router` (xem Lỗi đã biết).
+
+### Lỗi đã biết
+Chủ dự án chọn ngày 2026-12-07 phát hành 0.3.0 mà **bỏ qua hai việc** trước đây đặt là điều kiện của bản ổn định:
+- **Chưa chạy diagnostics trên bản sao ẩn danh dữ liệu thật** (cổng 2, B-6). Diagnostics mới chỉ chạy trên CSDL nâng cấp từ dữ liệu mẫu `v0.2.0`: 50 đạt, 0 lỗi. Script ẩn danh có sẵn trên `dev` (`scripts/an-danh-csdl.mjs`, #1037).
+- **Phiếu ghép mã hàng NCC: người đề nghị vẫn tự duyệt được phiếu của mình** (#1028). Nên giao việc duyệt cho kế toán trưởng / thủ kho và rà các phiếu đã duyệt ở màn ghép mã.
+
+Các lỗi đã biết khác giữ như [0.3.0-rc.1]:
+- `react-router` mức cao chưa vá (đã vá trên `dev`, #1042);
+- hai test phụ thuộc thứ tự chạy;
+- các lỗi của đường UAR (chưa phải mặc định).
+
 ## [0.3.0-rc.1] - 2026-12-07
 <!-- [2026-12-07 06:31 PM Johnny Chu - Chu Hoàng Anh] CAT-RC1 — chuyển [Chưa phát hành] thành 0.3.0-rc.1, cắt từ dev 0114072; phần tóm gom từ 74 PR v0.2.0..0114072; hồ sơ cổng docs/ops/PHAT-HANH-0.3.0.md -->
 Bản thử đầu tiên của 0.3.0. Ứng dụng chạy trên lõi open-silk **0.8.0-beta.7** (`@bizcity/platform`, `@bizcity/module-sdk`, `@bizcity/server` từ GitHub Release), cùng `zod` 4 (#915, #931, #959, #964, #967). Lần tách lõi đợt A / B / C đã xong: sổ đi qua cổng `ctx.port(LEDGER)` của gói `@ketoan/ledger-port` (#922, #937, #941, #967); preset vai và móc migration kế toán nằm ở `@ketoan/legacy` (#942, #960). Bản này có thêm **đường khởi động thứ hai qua Universal App Runner**: `npm run start:uar -w @ketoan/api` (`main-uar.ts`, #946, #974). **Đường cũ (`npm start`, `main.ts`) vẫn là mặc định.** Các phân hệ, add-in và màn nghiệm thu mới ghi ở từng mục tính năng bên dưới.
