@@ -82,7 +82,7 @@ const STAGES: Stage[] = [
       auto: ['Chọn NCC là tự lấy hợp đồng đang hiệu lực: giá, chiết khấu, kỳ hạn theo hợp đồng', 'Giá lệch hợp đồng: báo ngay, lệch nhiều cần cấp trên duyệt', 'Báo trước nếu vượt hạn mức công nợ'] },
     config: [],
     side: [
-      { label: 'Ứng trước NCC', icon: 'HandCoins', color: '#9b51e0', path: L('prepayment'), newPath: N('prepayment'), kinds: ['prepayment'], printText: ['Phiếu chi', 'Uỷ nhiệm chi'], hint: 'Đặt cọc, trả trước — tự đối trừ khi hàng về' },
+      { label: 'Ứng trước NCC', icon: 'HandCoins', color: '#9b51e0', path: '/nghiep-vu/phieu-chi', newPath: '/nghiep-vu/phieu-chi', printText: ['Phiếu chi', 'Uỷ nhiệm chi'], hint: 'Lập ở Quỹ: Phiếu chi / Uỷ nhiệm chi cho NCC — tự đối trừ khi có hoá đơn' },
     ],
   },
   {
@@ -93,7 +93,7 @@ const STAGES: Stage[] = [
     ],
     side: [
       { label: 'Lô và hạn sử dụng', code: 'MH08', icon: 'CalendarClock', color: '#b7791f', path: '/mua-hang/lo-han', todo: ['expired', 'near'], hint: 'Tồn theo lô, nhắc cận date' },
-      { label: 'Quà tặng', code: 'MH09', icon: 'Gift', color: '#e05a8c', path: L('gift_in'), newPath: N('gift_in'), kinds: ['gift_in', 'gift_out'], todo: ['gifts'], printText: ['Phiếu nhập quà', 'Phiếu xuất kho 02-VT'], hint: 'Nhận quà không hoá đơn, xuất tặng' },
+      { label: 'Quà tặng', code: 'MH09', icon: 'Gift', color: '#e05a8c', path: L('gift_in'), kinds: ['gift_in', 'gift_out'], todo: ['gifts'], printText: ['Phiếu nhập quà', 'Phiếu xuất kho 02-VT'], hint: 'Nhận quà không hoá đơn, xuất tặng' },
       { label: 'Điều chuyển hàng về cửa hàng', code: 'MH19', icon: 'Store', color: '#16a085', path: '/mua-hang/chuyen-shop', hint: 'Từ kho chi nhánh về shop theo tồn max' },
     ],
   },
@@ -109,7 +109,7 @@ const STAGES: Stage[] = [
     ],
   },
   {
-    node: { label: '7. Thanh toán', icon: 'Banknote', color: '#f2994a', path: L('payment'), newPath: N('payment'), kinds: ['payment'], printText: ['Phiếu chi 02-TT', 'Uỷ nhiệm chi (chuyển khoản)'],
+    node: { label: '7. Thanh toán', icon: 'Banknote', color: '#f2994a', path: '/nghiep-vu/phieu-chi', newPath: '/nghiep-vu/phieu-chi', printText: ['Phiếu chi 02-TT', 'Uỷ nhiệm chi (chuyển khoản)'],
       auto: ['Chỉ trả khoản đã khớp hợp đồng, hoá đơn, đơn đặt', 'Trả đúng hạn được chiết khấu thanh toán', 'Tiền ứng trước được trừ vào nợ'] },
     config: [],
     side: [],
@@ -119,7 +119,7 @@ const STAGES: Stage[] = [
       auto: ['Thưởng, chiết khấu tự tính theo số mua thực tế', 'Trả hàng tham chiếu phiếu nhập gốc', 'Thanh lý hợp đồng khi hết hiệu lực'] },
     config: [],
     side: [
-      { label: 'Trả lại / đổi hàng', icon: 'RotateCcw', color: '#eb5757', path: L('return'), newPath: N('return'), kinds: ['return', 'exchange'], print: ['return', 'exchange'], hint: 'Gắn phiếu nhập gốc' },
+      { label: 'Trả lại hàng mua', icon: 'RotateCcw', color: '#eb5757', path: L('return'), newPath: N('return'), kinds: ['return', 'exchange'], print: ['return', 'exchange'], hint: 'Gắn phiếu nhập gốc' },
       { label: 'Chiết khấu sau mua', icon: 'BadgePercent', color: '#d4a017', path: L('rebate'), newPath: N('rebate'), kinds: ['rebate'], print: ['rebate'], hint: 'NCC giảm thêm, hỗ trợ' },
       { label: 'Phân bổ & giá vốn thực tế', code: 'MH07', icon: 'Calculator', color: '#34495e', path: '/mua-hang/phan-bo', hint: 'Chi phí, thưởng, quà → giá từng mã' },
       { label: 'Thanh lý hợp đồng', code: 'MH29', icon: 'FileX2', color: '#64748b', path: '/mua-hang/hop-dong', hint: 'Mở hợp đồng → Trạng thái "Đã thanh lý"' },

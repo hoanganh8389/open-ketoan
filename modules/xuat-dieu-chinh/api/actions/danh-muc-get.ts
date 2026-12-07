@@ -4,7 +4,7 @@
  */
 // [2026-11-26 03:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-044: danh mục form BH06 (đóng góp)
 import { defineAction, z } from '@bizcity/module-sdk';
-import { DEFAULT_REASON, PURPOSE_OF_REASON } from '../domain/phieu.js';
+import { DEFAULT_REASON, PURPOSE_OF_REASON, saleWarehouse } from '../domain/phieu.js';
 import { isAccountant, todayVN } from '../service.js';
 import { warehousesOf } from '../store.js';
 
@@ -24,7 +24,8 @@ export default defineAction({
     return {
       today: todayVN(), canBackdate: isAccountant(ctx), canEditOthers: isAccountant(ctx), defaultReason: DEFAULT_REASON,
       excludedReasons: ['XBA', 'XBB', 'XCKho', 'XKK', 'XCN', 'XCN3', 'XNB*'], purposeOfReason: { ...PURPOSE_OF_REASON },
-      warehouses, defaultWarehouse: warehouses.find((w) => w.isDefault)?.code ?? warehouses[0]?.code ?? null,
+      // [2026-12-07 09:05 AM Võ Hoàng] NGHIEM-THU — NT-BH-095 K1: gợi ý kho theo quy tắc kho bán (như kiểm tồn NT-BH-093), không tự lấy kho đầu tiên (có thể ra kho quà) (đóng góp)
+      warehouses, defaultWarehouse: saleWarehouse(warehouses) || null,
     };
   },
 });

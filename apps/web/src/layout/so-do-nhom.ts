@@ -53,18 +53,18 @@ export const SO_DO_V2: Record<string, SoDo> = {
         { nhom: 'Đơn đặt hàng', icon: 'ClipboardList', viec: ['order_pending', 'credit_over', 'blocked', 'order_no_contract', 'price_diff'], lap: [{ label: 'Đơn đặt', path: '/mua-hang/tong-hop?moi=order' }], items: [
           { label: 'Đơn mua hàng', path: mua('order') }, { label: 'Đơn chờ duyệt', path: '/mua-hang/tong-hop?loai=order&trang-thai=pending_approval' }] },
         { nhom: 'Nhận hàng, nhập kho', icon: 'PackageCheck', viec: ['orders', 'outside', 'expired', 'near'], lap: [{ label: 'Phiếu nhập', path: '/mua-hang/tong-hop?moi=receipt' }], items: [
-          { label: 'Mua hàng (nhập kho)', path: mua('receipt') }, { label: 'Nhận / xuất quà tặng', path: mua('gift_in') },
+          { label: 'Mua hàng', path: mua('receipt') },
           { label: 'Lô và hạn sử dụng', path: '/mua-hang/lo-han' }, { label: 'Điều chuyển hàng về cửa hàng', path: '/mua-hang/chuyen-shop' }] },
-        { nhom: 'Hoá đơn & đối chiếu', icon: 'FileCheck2', viec: ['inv_late', 'receipt_no_invoice', 'inv_unmatched', 'inv_no_receipt', 'bridge_stale', 'inv_wait', 'costs'], lap: [{ label: 'Chi phí', path: '/mua-hang/tong-hop?moi=cost' }], items: [
+        { nhom: 'Hoá đơn & đối chiếu', icon: 'FileCheck2', viec: ['inv_late', 'receipt_no_invoice', 'inv_unmatched', 'inv_no_receipt', 'bridge_stale', 'inv_wait', 'costs'], lap: [{ label: 'Mua hàng', path: '/mua-hang/tong-hop?moi=receipt' }], items: [
           { label: 'Xử lý hoá đơn đầu vào', path: '/mua-hang/hoa-don-ncc' }, { label: 'Nhận hoá đơn', path: '/mua-hang/doi-chieu-hoa-don' }, { label: 'Tình hình thực hiện đơn mua hàng', path: '/mua-hang/doi-chieu' },
           { label: 'Chi phí mua hàng', path: mua('cost') }, { label: 'Phân bổ & giá vốn thực tế', path: '/mua-hang/phan-bo' }] },
-        { nhom: 'Công nợ, thanh toán', icon: 'Banknote', viec: ['overdue', 'due', 'soon'], lap: [{ label: 'Trả tiền', path: '/mua-hang/tong-hop?moi=payment' }], items: [
+        { nhom: 'Công nợ, thanh toán', icon: 'Banknote', viec: ['overdue', 'due', 'soon'], lap: [{ label: 'Phiếu chi', path: '/nghiep-vu/phieu-chi' }], items: [
           { label: 'Công nợ phải trả nhà cung cấp', path: '/mua-hang/han-muc' }, { label: 'Công nợ phải trả theo hợp đồng', path: '/mua-hang/cong-no-hop-dong' },
-          { label: 'Trả tiền nhà cung cấp', path: mua('payment') }, { label: 'Ứng trước nhà cung cấp', path: mua('prepayment') }] },
+          { label: 'Trả tiền, ứng trước NCC — Phiếu chi', path: '/nghiep-vu/phieu-chi' }, { label: 'Trả tiền, ứng trước NCC — Uỷ nhiệm chi', path: '/nghiep-vu/phieu-bao-no' }] },
       ],
       nhanh: [
-        { nhom: 'Trả / đổi hàng', icon: 'RotateCcw', viec: ['return_no_ref'], lap: [{ label: 'Trả hàng', path: '/mua-hang/tong-hop?moi=return' }], items: [
-          { label: 'Trả lại hàng mua', path: mua('return') }, { label: 'Đổi hàng nhà cung cấp', path: mua('exchange') }] },
+        { nhom: 'Trả lại hàng mua', icon: 'RotateCcw', viec: ['return_no_ref'], lap: [{ label: 'Trả hàng', path: '/mua-hang/tong-hop?moi=return' }], items: [
+          { label: 'Trả lại hàng mua', path: mua('return') }] },
         { nhom: 'Quyết toán, thanh lý', icon: 'Award', viec: ['rebates', 'contract_expired', 'gifts'], items: [
           { label: 'Tính chiết khấu, thưởng cuối kỳ', path: '/mua-hang/thuong' }, { label: 'Giảm giá hàng mua', path: mua('rebate') },
           { label: 'Quà tặng', path: '/mua-hang/qua-tang' }, { label: 'Thanh lý hợp đồng', path: '/mua-hang/hop-dong' }] },
@@ -108,29 +108,19 @@ export const SO_DO_V2: Record<string, SoDo> = {
 };
 
 export const SO_DO: Record<string, SoDo> = {
-  'tien-mat': {
-    title: 'Nghiệp vụ tiền mặt',
+  // [2026-12-07 Nguyễn Văn Thủy] sơ đồ QUỸ: tiền mặt + tiền gửi một chỗ (đóng góp)
+  quy: {
+    title: 'Nghiệp vụ quỹ',
     rows: [
-      // [2026-12-07 03:00 AM Nguyễn Văn Thủy] VD — số việc dở dưới ô (đóng góp)
-      [{ label: 'Thu tiền', icon: 'ArrowDownLeft', path: '/nghiep-vu/phieu-thu', dem: ['finance.receipt', 'finance.customer_receipt'] }, { label: 'Kiểm kê quỹ', icon: 'ListChecks' }],
-      [{ label: 'Đề nghị chi tiền', icon: 'Send', path: '/cong-no/yeu-cau-thanh-toan', dem: ['finance.payment_request'] }, { label: 'Chi tiền', icon: 'ArrowUpRight', path: '/nghiep-vu/phieu-chi', dem: ['finance.cash_payment'] }],
+      [{ label: 'Thu tiền', icon: 'ArrowDownLeft', path: '/nghiep-vu/phieu-thu', dem: ['finance.receipt', 'finance.customer_receipt'] }, { label: 'Thu tiền gửi', icon: 'ArrowDownLeft', path: '/nghiep-vu/phieu-bao-co', dem: ['finance.bank_receipt'] }, { label: 'Kiểm kê quỹ', icon: 'ListChecks' }],
+      [{ label: 'Đề nghị chi tiền', icon: 'Send', path: '/cong-no/yeu-cau-thanh-toan', dem: ['finance.payment_request'] }, { label: 'Chi tiền', icon: 'ArrowUpRight', path: '/nghiep-vu/phieu-chi', dem: ['finance.cash_payment'] }, { label: 'Uỷ nhiệm chi', icon: 'ArrowUpRight', path: '/nghiep-vu/phieu-bao-no', dem: ['finance.bank_payment'] }],
+      [{ label: 'Chuyển tiền nội bộ', icon: 'ArrowLeftRight', path: '/quy/phieu-chuyen-tien', dem: ['finance.transfer'] }, { label: 'Đối chiếu ngân hàng', icon: 'ListChecks' }],
     ],
     reports: [
       { label: 'Bảng kê số dư tiền theo ngày', path: '/quy/so-du-tien' }, { label: 'Dòng tiền', path: '/quy/dong-tien' }, { label: 'Sổ nhật ký thu tiền', path: '/quy/nhat-ky-thu-tien' },
-      { label: 'Sổ kế toán chi tiết quỹ tiền mặt', path: '/quy/so-chi-tiet-quy' }, { label: 'Sổ nhật ký chi tiền', path: '/quy/nhat-ky-chi-tien' },
-    ],
-    links: [L.khach, L.ncc, L.nhanVien],
-  },
-  'tien-gui': {
-    title: 'Nghiệp vụ tiền gửi',
-    rows: [
-      [{ label: 'Thu tiền gửi', icon: 'ArrowDownLeft', path: '/nghiep-vu/phieu-bao-co', dem: ['finance.bank_receipt'] }, { label: 'Đối chiếu ngân hàng', icon: 'ListChecks' }],
-      [{ label: 'Chuyển tiền nội bộ', icon: 'ArrowLeftRight', path: '/quy/phieu-chuyen-tien', dem: ['finance.transfer'] }, { label: 'Uỷ nhiệm chi', icon: 'ArrowUpRight', path: '/nghiep-vu/phieu-bao-no', dem: ['finance.bank_payment'] }],
-    ],
-    reports: [
-      { label: 'Bảng kê số dư tiền theo ngày', path: '/quy/so-du-tien' }, { label: 'Sổ tiền gửi ngân hàng', path: '/quy/so-tien-gui' },
-      { label: 'Bảng kê số dư ngân hàng', path: '/quy/so-du-ngan-hang' }, { label: 'Sổ chi tiết chuyển tiền nội bộ', path: '/quy/chuyen-tien-noi-bo' },
-      { label: 'Sổ chi tiết tiền vay', path: '/bao-cao/tien-vay' },
+      { label: 'Sổ nhật ký chi tiền', path: '/quy/nhat-ky-chi-tien' }, { label: 'Sổ kế toán chi tiết quỹ tiền mặt', path: '/quy/so-chi-tiet-quy' },
+      { label: 'Sổ tiền gửi ngân hàng', path: '/quy/so-tien-gui' }, { label: 'Bảng kê số dư ngân hàng', path: '/quy/so-du-ngan-hang' },
+      { label: 'Sổ chi tiết chuyển tiền nội bộ', path: '/quy/chuyen-tien-noi-bo' }, { label: 'Sổ chi tiết tiền vay', path: '/bao-cao/tien-vay' },
     ],
     links: [L.tkNganHang, L.khach, L.ncc, L.nhanVien],
   },
@@ -168,13 +158,13 @@ export const SO_DO: Record<string, SoDo> = {
         { label: 'Tồn max', icon: 'Gauge', path: '/mua-hang/ton-max', sub: [{ label: 'Định mức tồn kho tối đa', path: '/mua-hang/ton-max' }, { label: 'Phiếu đăng ký định mức tồn kho tối đa', path: '/mua-hang/dang-ky-max' }] },
         { label: 'Phân tích đặt hàng', icon: 'ChartColumn', path: '/mua-hang/dat-hang' },
         { label: 'Đơn mua hàng', icon: 'ClipboardList', path: mua('order') },
-        { label: 'Nhận hàng hóa, dịch vụ', icon: 'PackageCheck', path: mua('receipt'), sub: [{ label: 'Mua hàng', path: mua('receipt') }, { label: 'Quà tặng', path: mua('gift_in') }, { label: 'Chi phí mua hàng', path: mua('cost') }] },
+        { label: 'Nhận hàng hóa, dịch vụ', icon: 'PackageCheck', path: mua('receipt'), sub: [{ label: 'Mua hàng', path: mua('receipt') }, { label: 'Chi phí mua hàng', path: mua('cost') }] },
         { label: 'Xử lý hoá đơn đầu vào', icon: 'FileText', path: '/mua-hang/hoa-don-ncc' },
-        { label: 'Trả tiền theo hoá đơn', icon: 'Banknote', path: mua('payment'), sub: [{ label: 'Trả tiền', path: mua('payment') }, { label: 'Ứng trước', path: mua('prepayment') }] },
+        { label: 'Trả tiền nhà cung cấp', icon: 'Banknote', path: '/nghiep-vu/phieu-chi', sub: [{ label: 'Phiếu chi', path: '/nghiep-vu/phieu-chi' }, { label: 'Uỷ nhiệm chi', path: '/nghiep-vu/phieu-bao-no' }] },
       ],
       [
         { label: 'Điều chuyển hàng về cửa hàng', icon: 'Store', path: '/mua-hang/chuyen-shop' },
-        { label: 'Trả lại hàng mua', icon: 'RotateCcw', path: mua('return'), sub: [{ label: 'Trả lại hàng mua', path: mua('return') }, { label: 'Đổi hàng', path: mua('exchange') }] },
+        { label: 'Trả lại hàng mua', icon: 'RotateCcw', path: mua('return') },
         { label: 'Giảm giá, thưởng', icon: 'BadgePercent', path: mua('rebate'), sub: [{ label: 'Giảm giá hàng mua', path: mua('rebate') }, { label: 'Tính chiết khấu, thưởng cuối kỳ', path: '/mua-hang/thuong' }] },
         { label: 'Công nợ đến hạn', icon: 'CalendarClock', path: '/mua-hang/han-muc' },
         { label: 'Giá vốn thực tế', icon: 'Calculator', path: '/mua-hang/phan-bo' },

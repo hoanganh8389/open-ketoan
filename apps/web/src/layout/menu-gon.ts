@@ -57,18 +57,15 @@ export const GON_DEFS: GonDef[] = [
     the: ['/app/tra-cuu/chinh-sach'],
     sections: [{ paths: ['/app/tra-cuu/chinh-sach'] }],
   },
+  // [2026-12-07 Nguyễn Văn Thủy] một menu QUỸ thay Tiền mặt + Tiền gửi: thu, chi tiền mặt và tiền gửi, chuyển tiền nội bộ ở một chỗ (đóng góp)
   {
-    key: 'tien-mat', label: 'Tiền mặt', icon: 'Banknote', description: 'Thu tiền, chi tiền, sổ quỹ tiền mặt', color: '#0f9d58', module: 'quy', homeLabel: 'Quy trình',
-    the: ['/quy/thu-chi'],
-    // [2026-11-26 01:40 PM Nguyễn Văn Thủy] HT — rà yeucauketoanlantruoc (AP/AR, RP-002, RP-003, thuế): màn công nợ có lối vào ở nhóm nghiệp vụ (không chỉ Phần riêng); bỏ mục mờ "đang phát triển" khi màn đã có (đóng góp)
-    sections: [{ paths: ['/quy/thu-chi', '/cong-no/yeu-cau-thanh-toan'], soon: ['Kiểm kê quỹ'] }],
-    reports: [{ label: 'Tiền mặt', paths: ['/quy/so-du-tien', '/quy/nhat-ky-thu-tien', '/quy/so-chi-tiet-quy', '/quy/nhat-ky-chi-tien', '/quy/so-quy-tien-mat', '/quy/dong-tien'] }],
-  },
-  {
-    key: 'tien-gui', label: 'Tiền gửi', icon: 'Landmark', description: 'Thu, chi tiền gửi, chuyển tiền nội bộ, sổ tiền gửi', color: '#0b8a7a', module: 'quy', homeLabel: 'Quy trình',
-    the: ['/quy/thu-chi-tien-gui', '/quy/phieu-chuyen-tien'],
-    sections: [{ paths: ['/quy/thu-chi-tien-gui', '/quy/phieu-chuyen-tien'], soon: ['Đối chiếu ngân hàng'] }],
-    reports: [{ label: 'Tiền gửi', paths: ['/quy/so-tien-gui', '/quy/so-du-ngan-hang', '/quy/so-du-tien', '/quy/chuyen-tien-noi-bo', '/bao-cao/tien-vay'] }],
+    key: 'quy', label: 'Quỹ', icon: 'Banknote', description: 'Thu, chi tiền mặt và tiền gửi, chuyển tiền nội bộ, sổ quỹ, sổ tiền gửi', color: '#0f9d58', module: 'quy', homeLabel: 'Quy trình',
+    the: ['/quy/thu-chi', '/quy/thu-chi-tien-gui', '/quy/phieu-chuyen-tien'],
+    sections: [{ paths: ['/quy/thu-chi', '/quy/thu-chi-tien-gui', '/quy/phieu-chuyen-tien', '/cong-no/yeu-cau-thanh-toan'], soon: ['Kiểm kê quỹ', 'Đối chiếu ngân hàng'] }],
+    reports: [
+      { label: 'Tiền mặt', paths: ['/quy/so-du-tien', '/quy/nhat-ky-thu-tien', '/quy/so-chi-tiet-quy', '/quy/nhat-ky-chi-tien', '/quy/so-quy-tien-mat', '/quy/dong-tien'] },
+      { label: 'Tiền gửi', paths: ['/quy/so-tien-gui', '/quy/so-du-ngan-hang', '/quy/chuyen-tien-noi-bo', '/bao-cao/tien-vay'] },
+    ],
   },
   {
     key: 'mua-hang', label: 'Mua hàng', icon: 'ShoppingBag', description: 'Đơn đặt, nhập hàng, hoá đơn NCC, trả hàng, công nợ và thanh toán NCC', color: '#e8710a', module: 'mua-hang', homeLabel: 'Bàn làm việc',
@@ -232,7 +229,7 @@ export const GON_DEFS: GonDef[] = [
   },
 ];
 
-/** Màn lập phiếu mở từ danh sách (Thu, chi tiền ở Tiền mặt; Thu, chi tiền gửi ở Tiền gửi) — không liệt kê lại ở mục Khác. */
+/** Màn lập phiếu mở từ danh sách (Thu, chi tiền mặt và tiền gửi ở Quỹ) — không liệt kê lại ở mục Khác. */
 const KHONG_LIET_KE = ['/nghiep-vu/phieu-thu', '/nghiep-vu/phieu-chi', '/nghiep-vu/phieu-bao-co', '/nghiep-vu/phieu-bao-no'];
 
 // [2026-11-26 07:55 PM Nguyễn Văn Thủy] HT — sơ đồ Tiền mặt / Tiền gửi mất nút Thu / Chi: màn lập phiếu không liệt kê ở menu vẫn mở được nếu có quyền (đóng góp)
@@ -315,8 +312,8 @@ export const groupCount = (g: GonGroup) => new Set([...g.sections, ...g.reports]
 /** Trang chủ phân hệ cũ / nhóm cũ chuyển sang trang chủ nhóm mới (liên kết cũ, thẻ còn nhớ trong phiên). */
 export const OLD_HOME_ALIASES: Record<string, string> = {
   ...Object.fromEntries(
-    Object.entries({ 'ke-toan': 'tong-hop', quy: 'tien-mat', 'mua-hang': 'mua-hang', 'ban-hang': 'ban-hang', kho: 'kho', 'danh-muc': 'danh-muc', 'tai-san': 'tscd', thue: 'thue', 'he-thong': THIET_LAP, api: THIET_LAP, dev: THIET_LAP })
+    Object.entries({ 'ke-toan': 'tong-hop', quy: 'quy', 'mua-hang': 'mua-hang', 'ban-hang': 'ban-hang', kho: 'kho', 'danh-muc': 'danh-muc', 'tai-san': 'tscd', thue: 'thue', 'he-thong': THIET_LAP, api: THIET_LAP, dev: THIET_LAP })
       .map(([mod, nhom]) => [`/app/${mod}`, groupHome(nhom)]),
   ),
-  ...Object.fromEntries(Object.entries({ tien: 'tien-mat', 'tai-san': 'tscd', 'cong-no': 'phan-rieng', 'tien-ich': THIET_LAP }).map(([cu, moi]) => [groupHome(cu), groupHome(moi)])),
+  ...Object.fromEntries(Object.entries({ tien: 'quy', 'tien-mat': 'quy', 'tien-gui': 'quy', 'tai-san': 'tscd', 'cong-no': 'phan-rieng', 'tien-ich': THIET_LAP }).map(([cu, moi]) => [groupHome(cu), groupHome(moi)])),
 };

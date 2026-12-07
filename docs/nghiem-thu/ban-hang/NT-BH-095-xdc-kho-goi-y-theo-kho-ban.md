@@ -6,7 +6,7 @@
 | Phân hệ | Kho — xuất điều chỉnh (module `xuat-dieu-chinh`, NT-BH-054) |
 | Bộ phận yêu cầu | Bán hàng (Hoàng) — việc còn lại ghi ở [NT-BH-093](NT-BH-093-ton-kho-chua-phan-kho.md) §5 "Chênh lệch / lưu ý" |
 | Ngày tạo | 07/12/2026 |
-| Trạng thái | **Đã chốt** — Võ Hoàng chốt 04/12/2026 (NT-BH-093 T2: không tự chọn kho đầu tiên, dùng cùng quy tắc kho bán như module `pos`) |
+| Trạng thái | **Chờ nghiệm thu** — Võ Hoàng chốt 04/12/2026 (NT-BH-093 T2: không tự chọn kho đầu tiên, dùng cùng quy tắc kho bán như module `pos`); code + test xong 07/12/2026 (§5) |
 | Liên quan | [NT-BH-093](NT-BH-093-ton-kho-chua-phan-kho.md), [NT-BH-054](NT-BH-054-xuat-dieu-chinh-quy-ket-chuyen-tien-o-pos.md), [NT-BH-028](NT-BH-028-qua-theo-kho-khuyen-mai.md) |
 | Trụ cột / tiêu chí | không sửa sổ / chứng từ; không đổi khuôn dữ liệu trả về (`defaultWarehouse` vẫn `string \| null`) |
 
@@ -35,3 +35,23 @@
 
 - Đặt kho mặc định cho chi nhánh (khai ở danh mục kho).
 - Lỗi kiểu `'PUT'` ở test NT-BH-093 — Johnny đã sửa ở `fix/cong-rc1` (PHAT-HANH-0.3.0 · CONG-RC1).
+
+## 5. Kết quả chạy
+<!-- [2026-12-07 09:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-095: kết quả chạy (đóng góp) -->
+
+Chạy trên máy local 07/12/2026 (nhánh `fix/nt-bh-095-xdc-kho-goi-y`, từ `origin/main`).
+
+| Bước §3 | Phần mềm |
+|---|---|
+| CN02 có kho mặc định | `defaultWarehouse` = `CN02-K1` |
+| CN03 nhiều kho, không mặc định | `defaultWarehouse` = `null`; danh sách `CN03-AKM` (kho quà, xếp đầu), `CN03-K1` |
+| CN04 một kho | `defaultWarehouse` = `CN04-K1` |
+| CN05 chưa có kho | `warehouses` rỗng, `defaultWarehouse` = `null` |
+
+| Bộ test | Kết quả |
+|---|---|
+| `apps/api/test/nt-bh-095-xdc-kho-goi-y.test.ts` (máy chủ thật, theo §3) | 4 / 4 đạt; chạy trên mã cũ thì §3.2 trượt (gợi ý `CN03-AKM`) |
+| `apps/api/test/nt-bh-093-ton-kho-chua-phan-kho.test.ts` | 8 / 8 đạt |
+| `modules/xuat-dieu-chinh` | 3 / 3 đạt |
+
+Ghi chú: danh sách kho của module xếp kho quà trước kho thường khi không có kho mặc định (`ORDER BY is_default DESC, is_promo DESC, code`), nên bản cũ gợi ý **kho quà ở mọi chi nhánh nhiều kho chưa đặt mặc định**, không chỉ khi mã kho quà đứng trước.
