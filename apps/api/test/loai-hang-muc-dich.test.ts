@@ -91,7 +91,7 @@ describe('Loại hàng — tính chất + mục đích gợi ý', () => {
     expect(((await call(ctx, 'GET', '/api/v1/assets?sku=LH-SP1')).body.data as { code: string }[]).map((x) => x.code)).toEqual(['CC-LH1']);
     expect((await call(ctx, 'GET', '/api/v1/assets?sku=LH-SP2')).body.data).toEqual([]);
   }, 60_000);
-  it('mục đích quyết định nhóm kho: CCDC nhập kho chỉ vào kho TK 1531, hàng hoá chỉ vào kho TK 156 (0210)', async () => {
+  it('kho không quyết định TK (tài liệu 45): hàng hoá vào kho nào cũng được; CCDC nhập kho (153) lệch TK kho của ACC41 (1561) thì chặn rõ', async () => {
     const md = (await call(ctx, 'GET', '/api/v1/posting/purposes')).body.data as { code: string; stockGroup: string | null }[];
     expect(md.find((x) => x.code === 'MUA-HH')?.stockGroup).toBe('156');
     const loaiKho = ((await call(ctx, 'GET', '/api/v1/warehouse-types')).body.data as { types: { code: string }[] }).types;
@@ -102,10 +102,10 @@ describe('Loại hàng — tính chất + mục đích gợi ý', () => {
     const codes = async (purposeCode: string, warehouseCode: string) => ((await call(ctx, 'POST', '/api/v1/purchase/analyze', { kind: 'receipt', docDate: '2026-10-22', branchCode: 'CN01',
       partnerCode: 'NCC-LH', purposeCode, warehouseCode, priceIncludesVat: false, orderDiscount: {}, outsideOrder: { reason: 'thử' },
       lines: [{ lineKey: 'a', sku: 'LH-SP1', name: 'LH-SP1', unit: 'Hộp', qty: 1, price: 100_000, taxCode: 'V08', lineType: 'buy' }] })).body.data.checks as { code: string }[]).map((c) => c.code);
-    expect(await codes('MUA-CCDC-KHO', 'CN01-HH2')).toContain('purpose_warehouse');
-    expect(await codes('MUA-CCDC-KHO', 'CN01-CC')).not.toContain('purpose_warehouse');
-    expect(await codes('MUA-HH', 'CN01-CC')).toContain('purpose_warehouse');
-    expect(await codes('MUA-HH', 'CN01-HH2')).not.toContain('purpose_warehouse');
+    expect(await codes('MUA-CCDC-KHO', 'CN01-HH2')).toContain('purpose_stock_account');
+    expect(await codes('MUA-CCDC-KHO', 'CN01-CC')).toContain('purpose_stock_account');
+    expect(await codes('MUA-HH', 'CN01-CC')).not.toContain('purpose_stock_account');
+    expect(await codes('MUA-HH', 'CN01-HH2')).not.toContain('purpose_stock_account');
     // mục đích do người dùng chọn: lệch mục đích của loại hàng chỉ nhắc (không chặn), không tự đổi
     const typeSp1 = ((await call(ctx, 'GET', '/api/v1/catalog/products/LH-SP1')).body.data as { typeCode?: string | null }).typeCode;
     const loaiSp1 = (await types()).find((t) => t.code === typeSp1)?.purchasePurposeCode;

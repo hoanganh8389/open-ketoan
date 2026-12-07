@@ -43,7 +43,7 @@ export const groupHome = (key: string) => `/nhom/${key}`;
 /** Nhóm Thiết lập: không ở menu trái, mở bằng nút bánh răng; màn chưa xếp nhóm nào cũng vào đây. */
 export const THIET_LAP = 'he-thong';
 export const DANG_PHAT_TRIEN = 'đang phát triển';
-// [2026-11-26 04:10 PM Nguyễn Văn Thủy] HT — 'Đang phát triển' chỉ giữ việc THẬT chưa có màn; việc đã có ở chỗ khác bỏ khỏi soon: Nhập / Xuất kho (phiếu nhập ở Mua hàng, xuất ở BH06), Thẻ TSCĐ (ACC28), Bảng tính khấu hao (ACC31, ACC29), Điều khoản thanh toán (Giới hạn ngày nợ ở đối tượng + hình thức TT), số dư ngân hàng / công nợ (ACC15 theo tài khoản + đối tượng), TSCĐ / CCDC / trả trước đầu kỳ (khai luỹ kế ở thẻ) (đóng góp)
+// [2026-11-26 04:10 PM Nguyễn Văn Thủy] HT — 'Đang phát triển' chỉ giữ việc THẬT chưa có màn; việc đã có ở chỗ khác bỏ khỏi soon: Nhập / Xuất kho (phiếu nhập ở Mua hàng, xuất ở BH06), Thẻ TSCĐ (ACC28), Bảng tính khấu hao (ACC31, ACC29), Điều khoản thanh toán (Giới hạn ngày nợ ở đối tượng + hình thức TT), số dư ngân hàng / công nợ (ACC15 theo tài khoản + đối tượng), TSCĐ / CCDC / chờ phân bổ đầu kỳ (khai luỹ kế ở thẻ) (đóng góp)
 // [2026-11-25 12:00 AM Nguyễn Văn Thủy] việc chưa có màn (`soon`) không hiện ở menu / trang nhóm nữa — gom ở trang /dang-phat-trien (đóng góp)
 /** true: ẩn mọi mục "đang phát triển" khỏi menu, trang nhóm, sơ đồ; xem đủ ở trang DANG_PHAT_TRIEN_PAGE. */
 export const AN_DANG_PHAT_TRIEN = true;
@@ -115,16 +115,17 @@ export const GON_DEFS: GonDef[] = [
     key: 'kho', label: 'Kho', icon: 'Warehouse', description: 'Nhập kho, xuất kho, chuyển kho, tính giá xuất kho', color: '#7b1fa2', module: 'kho', homeLabel: 'Quy trình',
     // [2026-11-26 03:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-044: BH06 nay ở /app/xuat-dieu-chinh (module) (đóng góp)
     // [2026-11-28 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-056: KHO04 Đề nghị điều chuyển (module de-nghi-dieu-chuyen) cạnh Chuyển kho (đóng góp)
-    the: ['/app/xuat-dieu-chinh', '/kho/chuyen-kho', '/app/de-nghi-dieu-chuyen', '/nghiep-vu/tinh-gia-von'],
+    // [2026-12-07 Nguyễn Văn Thủy] Nhập kho / Xuất kho chung đứng đầu; BH06 là cách lập phiếu xuất khác (đóng góp)
+    the: ['/kho/phieu-nhap', '/kho/phieu-xuat', '/kho/chuyen-kho', '/app/de-nghi-dieu-chuyen', '/nghiep-vu/tinh-gia-von'],
     sections: [
-      { paths: ['/app/xuat-dieu-chinh', '/kho/chuyen-kho', '/app/de-nghi-dieu-chuyen', '/kho/kiem-ke', '/nghiep-vu/tinh-gia-von'] },
+      { paths: ['/kho/phieu-nhap', '/kho/phieu-xuat', '/app/xuat-dieu-chinh', '/kho/chuyen-kho', '/app/de-nghi-dieu-chuyen', '/kho/kiem-ke', '/nghiep-vu/tinh-gia-von'] },
       { label: 'Danh mục', paths: ['/danh-muc/mat-hang', '/danh-muc/so-do-to-chuc', '/danh-muc/loai-kho', '/danh-muc/don-vi-tinh'] },
     ],
     // [2026-11-25 12:00 AM Nguyễn Văn Thủy] #56 tab Test: Sổ kho (MH24) và Tồn kho theo mặt hàng (MH25) về báo cáo của Kho — đủ mọi luồng nhập / xuất, không riêng mua hàng (đóng góp)
     reports: [{ label: 'Kho', paths: ['/mua-hang/so-kho', '/mua-hang/ton-kho', '/bao-cao/so-chi-tiet-hang-hoa', '/bao-cao/nhap-xuat-ton', '/bao-cao/ton-nhieu-kho', '/kho/the-kho', '/kho/ton-theo-lo', '/bao-cao/chuyen-kho', '/kho/doi-chieu-so-cai'] }],
   },
   {
-    key: 'ccdc', label: 'Công cụ dụng cụ', icon: 'Hammer', description: 'Ghi tăng, phân bổ công cụ dụng cụ, chi phí trả trước', color: '#00838f', module: 'tai-san', homeLabel: 'Quy trình',
+    key: 'ccdc', label: 'Công cụ dụng cụ', icon: 'Hammer', description: 'Ghi tăng, phân bổ công cụ dụng cụ, chi phí chờ phân bổ', color: '#00838f', module: 'tai-san', homeLabel: 'Quy trình',
     // [2026-11-26 01:05 PM Nguyễn Văn Thủy] TSCD — #63 tab Test: nhóm CCDC có lối vào Tính khấu hao, phân bổ (ACC31) — trước chỉ ở nhóm TSCĐ nên tưởng chưa có chức năng (đóng góp)
     the: ['/tai-san/cong-cu', '/tai-san/chi-phi-tra-truoc', '/tai-san/khau-hao', '/tai-san/dieu-chuyen', '/tai-san/ghi-giam-ccdc'],
     sections: [{ paths: ['/tai-san/cong-cu', '/tai-san/chi-phi-tra-truoc', '/tai-san/khau-hao', '/tai-san/dieu-chuyen', '/tai-san/ghi-giam-ccdc', '/tai-san/ghi-giam-tra-truoc', '/tai-san/kiem-ke'] }],

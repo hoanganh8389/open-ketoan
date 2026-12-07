@@ -1,6 +1,6 @@
 // @bizcity-layer D modules/tai-san
 /**
- * Tài sản cố định, công cụ dụng cụ, chi phí trả trước.
+ * Tài sản cố định, công cụ dụng cụ, chi phí chờ phân bổ.
  *   GET    /api/v1/asset-categories            loại tài sản
  *   POST   /api/v1/asset-categories            thêm loại tài sản
  *   PATCH  /api/v1/asset-categories/:code      sửa loại tài sản
@@ -191,12 +191,7 @@ export const assetWriteActions: AnyActionDef[] = [
         partnerCode: ghiTang.partnerCode, lines: ghiTang.lines,
       } as Parameters<typeof voucherService.createIn>[2]);
       const kq = await assetService.createIn(trx, auth, { ...input, source: { eventId: String(created.id), lineNo: 1 } });
-      const a = await trx.selectFrom('assets').select('id').where('tenant_id', '=', auth.tenantId).where('code', '=', kq.code).executeTakeFirstOrThrow();
-      const total = ghiTang.lines.reduce((s, l) => s + l.amount + (l.taxAmount ?? 0), 0);
-      await trx.insertInto('asset_events').values({
-        tenant_id: auth.tenantId, asset_id: a.id, kind: 'increase', event_date: ghiTang.docDate, doc_no: created.docNo,
-        payload: JSON.stringify({ docKey: created.docKey, eventId: created.id, total }), note: ghiTang.description, created_by: auth.actorName,
-      }).execute();
+      // phiếu ghi tăng (asset_events increase) do createIn lập theo nguồn — không lập lần hai
       return { ...kq, docNo: created.docNo };
     }),
   }),

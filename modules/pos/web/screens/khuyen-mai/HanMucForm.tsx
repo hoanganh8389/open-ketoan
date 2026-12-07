@@ -7,10 +7,11 @@
 // [2026-11-15 09:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-018: form chương trình có hạn mức trong module pos (đóng góp)
 // [2026-11-22 Võ Hoàng] NGHIEM-THU — NT-BH-037: form chương trình có hạn mức dựng lại bằng DocSheet cùng mẫu phiếu mua (đóng góp)
 import { useState, type ReactNode } from 'react';
-import { DocSheet, DocSheetPanel, ErrorBox, Field, ItemPicker, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient } from '@bizcity/ui-kit';
+import { DocSheet, DocSheetPanel, ErrorBox, Field, ItemPicker, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, NgayInput } from '@bizcity/ui-kit';
 import { QUOTA_KINDS, emptyProgramForm, fromProgram, toProgramBody, type Program, type ProgramForm, type ProgramKind } from './han-muc';
 import { budgetColor, limitFormOf, pickBranchGroup, toLimits, type BranchGroup, type LimitForm, type Limits } from './han-muc';
-import { M } from '../../lib';
+// [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T4 (P9): hiệu lực dd/mm/yyyy, nhật ký hạn mức dd/mm/yyyy HH:mm giờ Việt Nam (đóng góp)
+import { GoiY, M, ngay, time } from '../../lib';
 
 type Branch = { code: string; name: string; isActive?: boolean };
 const Row = ({ children }: { children: ReactNode }) => <div className="row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>{children}</div>;
@@ -73,14 +74,14 @@ export function HanMucForm({ program, mode, today, writable, onClose, onDone }: 
           <div className="mh-kv">
             <span>Mặt hàng chính</span><span>{f.sku || '—'}</span>
             <span>Ưu đãi</span><span>{offer}</span>
-            <span>Hiệu lực</span><span>{f.validFrom || '…'} – {f.validTo || '…'}</span>
+            <span>Hiệu lực</span><span>{f.validFrom ? ngay(f.validFrom) : '…'} – {f.validTo ? ngay(f.validTo) : '…'}</span>
             <span>Cửa hàng có hạn mức</span><span>{branchCount}</span>
             <span className="total">Tổng hạn mức</span><span className="total">{money(total)}</span>
             {usedTotal > 0 && <><span>Đã dùng</span><span>{money(usedTotal)}</span></>}
           </div>
         </DocSheetPanel>
       </>}>
-      <p className="muted" style={{ margin: '0 0 8px' }}>Hàng tặng / giảm giá vẫn là <b>mặt hàng chính, không sinh mã mới</b>. Cửa hàng chỉ bán theo chương trình khi còn hạn và còn hạn mức; phiếu bán ghi sổ thì hạn mức tự trừ, huỷ thì tự trả.</p>
+      <div style={{ margin: '0 0 8px' }}><GoiY nhan="Lưu ý" text="Hàng tặng / giảm giá vẫn là mặt hàng chính, không sinh mã mới. Cửa hàng chỉ bán theo chương trình khi còn hạn và còn hạn mức; phiếu bán ghi sổ thì hạn mức tự trừ, huỷ thì tự trả." /></div>
       <div className="mh-head">
         <Field label="Mã chương trình (*)" hint="Không đổi được sau khi lưu"><input className="input mono" disabled={ro || Boolean(program)} value={f.code} placeholder="vd KM-T11-LY" onChange={(e) => set({ code: e.target.value.toUpperCase().trim() })} /></Field>
         <div className="span2"><Field label="Tên chương trình (*)"><input className="input" disabled={ro} value={f.name} placeholder="vd Mua sữa tặng ly tháng 11" onChange={(e) => set({ name: e.target.value })} /></Field></div>
@@ -91,8 +92,8 @@ export function HanMucForm({ program, mode, today, writable, onClose, onDone }: 
           </select>
         </Field></div>
         <Field label="Trạng thái"><label className="checkbox" title="Bỏ tích để ngừng sớm"><input type="checkbox" disabled={ro} checked={f.isActive} onChange={(e) => set({ isActive: e.target.checked })} /> Đang áp dụng</label></Field>
-        <Field label="Từ ngày (*)"><input type="date" className="input" disabled={ro} value={f.validFrom} onChange={(e) => set({ validFrom: e.target.value })} /></Field>
-        <Field label="Đến ngày (*)" hint="Gồm cả ngày này"><input type="date" className="input" disabled={ro} value={f.validTo} onChange={(e) => set({ validTo: e.target.value })} /></Field>
+        <Field label="Từ ngày (*)"><NgayInput className="input" disabled={ro} value={f.validFrom} onChange={(e) => set({ validFrom: e.target.value })} /></Field>
+        <Field label="Đến ngày (*)" hint="Gồm cả ngày này"><NgayInput className="input" disabled={ro} value={f.validTo} onChange={(e) => set({ validTo: e.target.value })} /></Field>
         <div style={{ gridColumn: 'span 4' }}><Field label="Ghi chú"><input className="input" disabled={ro} value={f.note} onChange={(e) => set({ note: e.target.value })} /></Field></div>
       </div>
       <div style={{ display: 'grid', gap: 10 }}>
@@ -214,7 +215,7 @@ export function HanMucSoLuong({ policyKey, onSaved }: { policyKey: string; onSav
         {writable
           ? <button type="button" className="btn btn-sm btn-primary" disabled={save.isPending || problems.length > 0 || f === null} title="Áp ngay cho máy bán, không cần duyệt lại; ghi nhật ký" onClick={() => save.mutate()}>{save.isPending ? 'Đang lưu…' : 'Lưu hạn mức (áp ngay)'}</button>
           : <span className="muted">Sửa cần quyền ghi cấu hình (settings:write).</span>}
-        <span className="muted">Trống = không giới hạn. Hạn mức lượt (số đơn) giữ nguyên ở ô riêng.</span>
+        <span className="muted" title="Hạn mức lượt (số đơn) giữ nguyên ở ô riêng">Trống = không giới hạn.</span>
         {problems.length > 0 && <span className="mh-bad">{problems.join(' · ')}</span>}
         {save.error && <span className="mh-bad">{errorText(save.error)}</span>}
       </Row>
@@ -224,7 +225,7 @@ export function HanMucSoLuong({ policyKey, onSaved }: { policyKey: string; onSav
           <table className="grid-table" style={{ width: '100%' }}>
             <thead><tr><th>Lúc</th><th>Người sửa</th><th>Cách</th><th>Cũ → mới</th></tr></thead>
             <tbody>{log.map((l, i) => (
-              <tr key={i}><td>{new Date(l.at).toLocaleString('vi-VN')}</td><td>{l.actorName || l.actor}</td><td>{l.source === 'approve' ? 'Theo bản duyệt' : 'Sửa ngay'}</td><td>{l.note}</td></tr>
+              <tr key={i}><td>{time(l.at)}</td><td>{l.actorName || l.actor}</td><td>{l.source === 'approve' ? 'Theo bản duyệt' : 'Sửa ngay'}</td><td>{l.note}</td></tr>
             ))}</tbody>
           </table>
         </details>

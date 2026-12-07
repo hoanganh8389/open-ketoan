@@ -30,6 +30,7 @@ import { VOUCHER_SCREEN, VOUCHER_TEMPLATES, signRolesOf, type PrintSheet } from 
 import { PrintButton } from '@/components/print';
 import { SignaturePanel, useSignatures } from './Signatures';
 import { AccountPicker, ListPicker, PartnerPicker } from '@/components/pickers';
+import { NgayInput } from '@/components/NgayInput';
 
 export const VOUCHER_META: Record<VoucherType, { title: string; code: string; path: string; helpKey: string; party: string; moneyLabel: string; counterLabel: string }> = {
   receipt: { title: 'Phiếu thu', code: 'ACC51', path: '/nghiep-vu/phieu-thu', helpKey: 'phieu-thu-chi', party: 'Người nộp tiền', moneyLabel: 'Thu vào quỹ tiền mặt (TK Nợ)', counterLabel: 'TK ghi Có' },
@@ -297,7 +298,7 @@ export function VoucherForm({ type, existing, initial, template, onClose, onSave
       <Field label="Chi nhánh lập chứng từ">
         <BranchPicker activeOnly value={template ? h.branchCode : branchCode} disabled={readOnly} onChange={(c) => set({ branchCode: c })} placeholder={template ? '(Chọn khi lập phiếu)' : 'Gõ mã hoặc tên chi nhánh'} />
       </Field>
-      {!template && <Field label="Ngày phiếu"><input type="date" className="input" value={h.docDate} disabled={readOnly} onChange={(e) => set({ docDate: e.target.value })} /></Field>}
+      {!template && <Field label="Ngày phiếu"><NgayInput className="input" value={h.docDate} disabled={readOnly} onChange={(e) => set({ docDate: e.target.value })} /></Field>}
       <Field label={meta.party}><input className="input" value={h.counterparty} disabled={readOnly} onChange={(e) => set({ counterparty: e.target.value })} /></Field>
       <Field label="Chứng từ kèm theo"><input className="input" value={h.reference} disabled={readOnly} onChange={(e) => set({ reference: e.target.value })} placeholder="Số hoá đơn, giấy báo…" /></Field>
 
@@ -308,7 +309,7 @@ export function VoucherForm({ type, existing, initial, template, onClose, onSave
       <Field label={`Đối tượng công nợ${needsPartner ? ' (bắt buộc)' : ''}`} hint={partnerName ?? (h.partnerCode ? 'Gõ mã hoặc tên rồi chọn trong danh sách' : undefined)}>
         <PartnerPicker activeOnly={!existing} addKind="customer" value={h.partnerCode} disabled={readOnly} onChange={(partnerCode) => set({ partnerCode })} placeholder="Gõ mã, tên hoặc mã số thuế" />
       </Field>
-      {!template && (needsPartner || dueDate) && <Field label="Hạn thanh toán" hint="Trống = ngày phiếu + hạn của đối tượng"><input type="date" className="input" value={dueDate} disabled={readOnly} onChange={(e) => setDueDate(e.target.value)} /></Field>}
+      {!template && (needsPartner || dueDate) && <Field label="Hạn thanh toán" hint="Trống = ngày phiếu + hạn của đối tượng"><NgayInput className="input" value={dueDate} disabled={readOnly} onChange={(e) => setDueDate(e.target.value)} /></Field>}
 
       {cash && (
         <div className="field" style={{ gridColumn: 'span 2' }}>
@@ -390,7 +391,7 @@ export function VoucherForm({ type, existing, initial, template, onClose, onSave
                               <label className="sub-field"><span>Tiền thuế</span><input className="input num" inputMode="numeric" value={l.taxAmount} disabled={readOnly || !l.taxCode} onChange={(e) => setLine(i, { taxAmount: e.target.value })} onBlur={() => setLine(i, { taxAmount: showAmount(l.taxAmount) })} /></label>
                               <label className="sub-field"><span>Ký hiệu HĐ</span><input className="input mono" value={l.invoiceSerial} disabled={readOnly || !l.taxCode} onChange={(e) => setLine(i, { invoiceSerial: e.target.value })} /></label>
                               <label className="sub-field"><span>Số hoá đơn</span><input className="input mono" value={l.invoiceNo} disabled={readOnly || !l.taxCode} onChange={(e) => setLine(i, { invoiceNo: e.target.value })} /></label>
-                              <label className="sub-field"><span>Ngày hoá đơn</span><input type="date" className="input" value={l.invoiceDate} disabled={readOnly || !l.taxCode} onChange={(e) => setLine(i, { invoiceDate: e.target.value })} /></label>
+                              <label className="sub-field"><span>Ngày hoá đơn</span><NgayInput className="input" value={l.invoiceDate} disabled={readOnly || !l.taxCode} onChange={(e) => setLine(i, { invoiceDate: e.target.value })} /></label>
                               <label className="sub-field wide"><span>Đơn vị trên hoá đơn</span><input className="input" value={l.invoicePartnerName} disabled={readOnly || !l.taxCode} onChange={(e) => setLine(i, { invoicePartnerName: e.target.value })} placeholder={h.counterparty || 'Tên người bán'} /></label>
                               <label className="sub-field"><span>Mã số thuế</span><input className="input mono" value={l.invoicePartnerTaxCode} disabled={readOnly || !l.taxCode} onChange={(e) => setLine(i, { invoicePartnerTaxCode: e.target.value })} /></label>
                             </>

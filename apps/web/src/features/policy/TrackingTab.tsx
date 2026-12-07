@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ErrorBox, Loading } from '@/components/ui';
 import { errorText } from '@/lib/api';
 import { pct, useTracking } from './api';
+import { NgayInput } from '@/components/NgayInput';
 
 function Cell({ title, big, sub, children }: { title: string; big?: string; sub?: string; children?: React.ReactNode }) {
   return (
@@ -19,12 +20,12 @@ function Cell({ title, big, sub, children }: { title: string; big?: string; sub?
 export function TrackingTab() {
   const [f, setF] = useState<{ from?: string; to?: string; source?: string; owner?: string; branch?: string }>({});
   const q = useTracking(f);
-  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value || undefined });
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value || undefined });
   return (
     <div>
       <div className="row" style={{ gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
-        <label className="muted">Từ <input className="input" type="date" value={f.from ?? ''} onChange={set('from')} /></label>
-        <label className="muted">Đến <input className="input" type="date" value={f.to ?? ''} onChange={set('to')} /></label>
+        <label className="muted">Từ <NgayInput className="input" value={f.from ?? ''} onChange={set('from')} /></label>
+        <label className="muted">Đến <NgayInput className="input" value={f.to ?? ''} onChange={set('to')} /></label>
         <input className="input" placeholder="Chi nhánh" value={f.branch ?? ''} onChange={set('branch')} style={{ width: 110 }} />
         <input className="input" placeholder="Nguồn" value={f.source ?? ''} onChange={set('source')} style={{ width: 130 }} />
         <input className="input" placeholder="Module chủ" value={f.owner ?? ''} onChange={set('owner')} style={{ width: 130 }} />

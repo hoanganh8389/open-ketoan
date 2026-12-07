@@ -12,6 +12,12 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+### Ô nhập ngày / giờ dd/mm/yyyy, 24 giờ trên toàn app (O-NGAY, tiếp NT-BH-098) <!-- [2026-12-07 10:30 PM Võ Hoàng] O-NGAY — mục CHANGELOG (đóng góp) -->
+
+- **Thêm:** `NgayInput` · `GioInput` · `NgayGioInput` (`apps/web/src/components/NgayInput.tsx`, hàm thuần `lib/ngayNhap.ts`), có ở `@bizcity/ui-kit` cho module (BIZCITY-EXTENSION 1.6.0-draft §3d). Hiện / gõ dd/mm/yyyy, HH:mm 24 giờ không theo ngôn ngữ trình duyệt; tự chèn dấu; lịch tiếng Việt T2 … CN, tuần bắt đầu thứ Hai; ngày sai / ngoài min–max viền đỏ, không gửi.
+- **Đổi:** mọi ô gốc `type="date|time|datetime-local"` ở `apps/web/src`, `modules/*/web` thay bằng ô mới (giá trị gửi API giữ nguyên `yyyy-mm-dd`, `HH:mm`). Test rào `o-ngay-goc.test.ts` chặn ô gốc mới.
+- **Thay đổi định khoản:** — · **Nâng cấp cần làm:** dựng lại ảnh web · **Bảo mật:** —
+
 ## [0.3.0] - 2026-12-07
 <!-- [2026-12-07 10:45 PM Johnny Chu - Chu Hoàng Anh] CAT-0.3.0 — nâng v0.3.0-rc.1 lên 0.3.0, không đổi mã; chủ dự án bỏ qua cổng 2 (B-6) và #1028 -->
 

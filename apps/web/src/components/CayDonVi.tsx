@@ -37,13 +37,17 @@ export interface CayDonViProps {
   height?: number | string;
   /** Mở sẵn tới cấp này (0 = chỉ gốc). */
   openLevel?: number;
+  /** [2026-12-07 05:40 PM Võ Hoàng] NT-BH-099 B8 (12): mở sẵn thêm các nút này (vd đường tới chi nhánh đang chọn / đang làm việc) (đóng góp) */
+  moSan?: string[];
+  /** Nhãn nút chọn tất (mặc định "Chọn tất"). */
+  nhanChonTat?: string;
   /** [2026-11-17 Nguyễn Văn Thủy] ẩn ô "Đang dùng" (luôn chỉ hiện chi nhánh đang dùng) (đóng góp) */
   hideActiveToggle?: boolean;
 }
 
 export function CayDonVi({
   tree, showBranches = false, showWarehouses = false, checkable = false, picked = [], pickedWarehouses = [], onPick,
-  selected, onSelect, onSelectBranch, nodeExtra, height = 420, openLevel = 1, hideActiveToggle = false,
+  selected, onSelect, onSelectBranch, nodeExtra, height = 420, openLevel = 1, hideActiveToggle = false, moSan, nhanChonTat = 'Chọn tất',
 }: CayDonViProps) {
   const ix = useMemo(() => indexOrg(tree), [tree]);
   const [q, setQ] = useState('');
@@ -53,7 +57,7 @@ export function CayDonVi({
   useEffect(() => {
     if (inited.current || !tree?.nodes.length) return;
     inited.current = true;
-    setOpen(new Set(tree.nodes.filter((n) => n.level < openLevel).map((n) => n.code)));
+    setOpen(new Set([...tree.nodes.filter((n) => n.level < openLevel).map((n) => n.code), ...(moSan ?? [])]));
   }, [tree, openLevel]);
 
   const pickedSet = useMemo(() => new Set(picked), [picked]);
@@ -182,7 +186,7 @@ export function CayDonVi({
       </div>
       {checkable && (
         <div className="cdv-tools">
-          <button type="button" className="btn btn-sm" onClick={() => emit(new Set(allVisible.map((b) => b.code)), new Set())}>Chọn tất</button>
+          <button type="button" className="btn btn-sm" onClick={() => emit(new Set(allVisible.map((b) => b.code)), new Set())}>{nhanChonTat}</button>
           <button type="button" className="btn btn-sm" onClick={() => emit(new Set(), new Set())}>Bỏ chọn</button>
           <button type="button" className="btn btn-sm btn-ghost" onClick={() => setOpen(new Set((tree?.nodes ?? []).map((n) => n.code)))}>Mở hết</button>
           <button type="button" className="btn btn-sm btn-ghost" onClick={() => setOpen(new Set(ix.roots.map((r) => r.code)))}>Thu gọn</button>

@@ -197,8 +197,8 @@ export const SO_DO: Record<string, SoDo> = {
     title: 'Nghiệp vụ kho',
     rows: [
       // [2026-11-26 03:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-044: Xuất kho → màn BH06 của module (đóng góp)
-      [{ label: 'Xuất kho', icon: 'PackageMinus', path: '/app/xuat-dieu-chinh' }, { label: 'Chuyển kho', icon: 'ArrowLeftRight', path: '/kho/chuyen-kho' }],
-      [{ label: 'Nhập kho', icon: 'PackagePlus', path: '/mua-hang/tong-hop' }, { label: 'Tính giá vốn', icon: 'Calculator', path: '/nghiep-vu/tinh-gia-von' }, { label: 'Kiểm kê', icon: 'ListChecks', path: '/kho/kiem-ke' }],
+      [{ label: 'Xuất kho', icon: 'PackageMinus', path: '/kho/phieu-xuat' }, { label: 'Chuyển kho', icon: 'ArrowLeftRight', path: '/kho/chuyen-kho' }],
+      [{ label: 'Nhập kho', icon: 'PackagePlus', path: '/kho/phieu-nhap' }, { label: 'Tính giá vốn', icon: 'Calculator', path: '/nghiep-vu/tinh-gia-von' }, { label: 'Kiểm kê', icon: 'ListChecks', path: '/kho/kiem-ke' }],
     ],
     reports: [
       { label: 'Sổ chi tiết vật tư hàng hóa', path: '/bao-cao/so-chi-tiet-hang-hoa' }, { label: 'Tổng hợp tồn kho', path: '/bao-cao/nhap-xuat-ton' },
@@ -208,16 +208,16 @@ export const SO_DO: Record<string, SoDo> = {
     links: [{ label: 'Cơ cấu tổ chức (kho)', icon: 'Network', path: '/danh-muc/so-do-to-chuc' }, { label: 'Loại kho', icon: 'Layers', path: '/danh-muc/loai-kho' }, L.vthh, { label: 'Đơn vị tính', icon: 'Ruler', path: '/danh-muc/don-vi-tinh' }],
   },
   ccdc: {
-    title: 'Nghiệp vụ công cụ dụng cụ, chi phí trả trước',
+    title: 'Nghiệp vụ công cụ dụng cụ, chi phí chờ phân bổ',
     // [2026-12-07 03:00 AM Nguyễn Văn Thủy] VD — số việc dở dưới ô (phiếu tài sản tách CCDC bằng @tool) + báo kỳ chưa phân bổ (đóng góp)
     khauHao: true,
     rows: [
-      [{ label: 'Ghi tăng', icon: 'CirclePlus', path: '/tai-san/cong-cu', dem: ['asset.increase@tool'] }, { label: 'Phân bổ chi phí trả trước', icon: 'Timer', path: '/tai-san/chi-phi-tra-truoc' }],
+      [{ label: 'Ghi tăng', icon: 'CirclePlus', path: '/tai-san/cong-cu', dem: ['asset.increase@tool'] }, { label: 'Chi phí chờ phân bổ', icon: 'Timer', path: '/tai-san/chi-phi-tra-truoc' }],
       // [2026-11-26 03:40 PM Nguyễn Văn Thủy] TSCD — sơ đồ CCDC gắn màn đã có (Điều chuyển ACC33, Ghi giảm CCDC, Kiểm kê ACC35) — trước để trống nên trang Đang phát triển còn liệt kê (đóng góp)
       [{ label: 'Điều chuyển', icon: 'ArrowLeftRight', path: '/tai-san/dieu-chuyen', dem: ['asset.transfer@tool', 'asset.issue@tool', 'asset.recall@tool'] }, { label: 'Ghi giảm', icon: 'CircleMinus', path: '/tai-san/ghi-giam-ccdc', dem: ['asset.decrease@tool'] }, { label: 'Kiểm kê', icon: 'ListChecks', path: '/tai-san/kiem-ke', dem: ['asset.count@tool'] }],
     ],
     reports: [
-      { label: 'Bảng tính phân bổ chi phí trả trước', path: '/bao-cao/phan-bo-chi-phi' }, { label: 'Bảng tính phân bổ công cụ dụng cụ', path: '/bao-cao/phan-bo-chi-phi' },
+      { label: 'Bảng tính phân bổ chi phí chờ phân bổ', path: '/bao-cao/phan-bo-chi-phi' }, { label: 'Bảng tính phân bổ công cụ dụng cụ', path: '/bao-cao/phan-bo-chi-phi' },
       { label: 'Sổ theo dõi tài sản, công cụ dụng cụ', path: '/bao-cao/theo-doi-tscd-ccdc' }, { label: 'Báo cáo chi tiết giảm công cụ dụng cụ' },
     ],
     links: [L.coCau, { label: 'Loại công cụ dụng cụ', icon: 'Hammer', path: '/danh-muc/nhom-ccdc' }],

@@ -6,8 +6,8 @@
  */
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-031: màn Kênh bán hàng + báo cáo bán theo kênh (đóng góp)
 import { useState } from 'react';
-import { BranchCheckList, DataGrid, ErrorBox, Field, KpiCards, Loading, Modal, PageHeader, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
-import { M, time } from '../lib';
+import { BranchCheckList, DataGrid, ErrorBox, Field, KpiCards, Loading, Modal, PageHeader, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn, NgayInput } from '@bizcity/ui-kit';
+import { M, ky } from '../lib';
 
 type Kind = 'online' | 'offline';
 type Channel = { code: string; name: string; kind: Kind; sortOrder: number; active: boolean; used: boolean; seeded: boolean; updatedAt: string; updatedByName: string };
@@ -29,7 +29,8 @@ const cols: GridColumn<Channel>[] = [
     render: (r) => <span className={`badge badge-${r.active ? 'ok' : 'gray'}`}>{r.active ? 'Đang dùng' : 'Ngừng dùng'}</span> },
   { key: 'used', header: 'Đã có đơn', width: 90, value: (r) => (r.used ? 'Có' : '') },
   { key: 'updatedByName', header: 'Người sửa', width: 160 },
-  { key: 'updatedAt', header: 'Lúc sửa', width: 110, value: (r) => r.updatedAt, render: (r) => time(r.updatedAt) },
+// [2026-12-07 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T4: Lúc sửa kiểu datetime; kỳ trong tiêu đề Excel dd/mm/yyyy (đóng góp)
+  { key: 'updatedAt', header: 'Lúc sửa', type: 'datetime', width: 130 },
 ];
 
 const reportCols: GridColumn<ReportRow>[] = [
@@ -53,7 +54,7 @@ export function KenhBanPage() {
   const report = can('pos:report');
   return (
     <div>
-      <PageHeader title="Kênh bán hàng" subtitle="Danh mục kênh (nguồn bán) máy bán và phiếu bán BH10 chọn; báo cáo bán theo kênh. Kênh là thông tin nội bộ, không lên sổ." />
+      <PageHeader helpKey="pos-kenh-ban" title="Kênh bán hàng" subtitle="Danh mục kênh (nguồn bán) máy bán và phiếu bán BH10 chọn; báo cáo bán theo kênh. Kênh là thông tin nội bộ, không lên sổ." />
       <div className="tabs" role="tablist" style={{ margin: '8px 0' }}>
         <button type="button" role="tab" className={`tab ${tab === 'danh-muc' ? 'active' : ''}`} onClick={() => setTab('danh-muc')}>Danh mục kênh</button>
         {report && <button type="button" role="tab" className={`tab ${tab === 'bao-cao' ? 'active' : ''}`} onClick={() => setTab('bao-cao')}>Bán hàng theo kênh</button>}
@@ -83,7 +84,7 @@ function ChannelList() {
         {can('pos:kenh-ban-sua') && <button type="button" className="btn" disabled={!pick} title={pick ? undefined : "Bấm chọn một kênh ở bảng rồi Sửa"} onClick={() => setForm({ edit: pick })}>Sửa</button>}
         {pick?.active && can('pos:kenh-ban-xoa') && <button type="button" className="btn" disabled={toggle.isPending} onClick={() => toggle.mutate(pick)}>Ngừng dùng</button>}
         {pick && !pick.active && can('pos:kenh-ban-sua') && <button type="button" className="btn" disabled={toggle.isPending} onClick={() => toggle.mutate(pick)}>Dùng lại</button>}
-        <span className="muted">Không xoá kênh: kênh đã dùng chỉ ngừng dùng. Máy bán lấy danh sách kênh đang dùng khi khởi động.</span>
+        <span className="muted" title="Không xoá kênh: kênh đã dùng chỉ ngừng dùng. Máy bán lấy danh sách kênh đang dùng khi khởi động." style={{ cursor: 'help', fontSize: 12 }}>ⓘ Lưu ý</span>
         {msg && <span className="muted">{msg}</span>}
       </div>
       {toggle.error && <ErrorBox error={errorText(toggle.error)} />}
@@ -139,8 +140,8 @@ function ChannelReport() {
   return (
     <div>
       <div className="row" style={{ gap: 8, margin: '4px 0 8px', alignItems: 'flex-end', flexWrap: 'wrap' }}>
-        <Field label="Từ ngày"><input className="input" type="date" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} /></Field>
-        <Field label="Đến ngày"><input className="input" type="date" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} /></Field>
+        <Field label="Từ ngày"><NgayInput className="input" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} /></Field>
+        <Field label="Đến ngày"><NgayInput className="input" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} /></Field>
         <Field label="Cửa hàng"><BranchCheckList value={draft.branchCodes} onChange={(branchCodes) => setDraft({ ...draft, branchCodes })} /></Field>
         <Field label="Nhóm khách (mã DM08)" hint="Cách nhau dấu phẩy; - = chưa phân nhóm">
           <input className="input" value={draft.groups} placeholder="KLE,KBUON" onChange={(e) => setDraft({ ...draft, groups: e.target.value })} />
@@ -173,7 +174,7 @@ function ChannelReport() {
       )}
       {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : (
         <DataGrid rows={q.data?.data ?? []} columns={reportCols} rowKey={(r) => `${r.channelCode}|${r.branchCode}`} storageKey="pos.kenh-ban.bao-cao"
-          emptyText="Không có đơn / phiếu trong kỳ" exportName="ban-hang-theo-kenh" exportTitle={`Bán hàng theo kênh ${f.from} – ${f.to}`} />
+          emptyText="Không có đơn / phiếu trong kỳ" exportName="ban-hang-theo-kenh" exportTitle={`Bán hàng theo kênh ${ky(f.from, f.to)}`} />
       )}
       <p className="muted">
         Doanh thu = tiền khách phải trả sau khuyến mại (gồm thuế) của đơn máy bán đã hoàn tất và phiếu bán BH10 đã duyệt; Khuyến mại = tiền giảm theo

@@ -22,6 +22,7 @@ import { ChonKho, khoCodeOf, useKho } from '@/components/phieu-hang/ChonKho';
 import { DocumentGateBanner, useDocumentGate } from '@/components/PostingGate';
 import { TepChungTu, docRefOf } from '@/components/dinh-kem/TepChungTu';
 import { ckApi, newLineKey, qtyText, statusClass, statusText, toPrintDoc, viDate, type CkDoc, type CkInput, type CkLine } from './api';
+import { NgayInput } from '@/components/NgayInput';
 
 interface ItemRow { sku: string; name: string; unit: string }
 
@@ -52,6 +53,8 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
   const branches = useBranches().data ?? [];
   const bname = (c: string) => branches.find((b) => b.code === c)?.name ?? '';
   const set = (p: Partial<CkDoc>) => setV((x) => ({ ...x, ...p }));
+  const khongHd = useQuery({ queryKey: ['kho', 'nhap-chua-hd', v.fromBranchCode], enabled: Boolean(v.fromBranchCode),
+    queryFn: () => api.get<{ docNo: string; lines: { sku: string }[] }[]>('/api/v1/purchase/stock-receipts-pending', { branchCode: v.fromBranchCode }) });
   const sameBranch = Boolean(v.fromBranchCode) && v.fromBranchCode === v.toBranchCode;
   const receiving = receiveNow ?? sameBranch;
   const fromWh = khoCodeOf(khoAll, v.fromBranchCode, v.fromWarehouse);
@@ -66,6 +69,7 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
     queryFn: () => ckApi.stock({ branchCode: v.fromBranchCode, warehouse: fromWh, date: v.docDate, skus, exceptId: value.id || undefined }),
   });
   const stock = stockQ.data?.stock ?? {};
+  const khongHdSkus = useMemo(() => { const cho = new Set((khongHd.data ?? []).flatMap((x) => x.lines.map((l) => l.sku))); return skus.filter((s) => cho.has(s)); }, [khongHd.data, skus]);
   const usedBySku = useMemo(() => { const m = new Map<string, number>(); for (const l of v.lines) m.set(l.sku, round4((m.get(l.sku) ?? 0) + (l.qty || 0))); return m; }, [v.lines]);
   const over = skus.filter((s) => stock[s] !== undefined && (usedBySku.get(s) ?? 0) > stock[s]!);
   // [2026-11-27 kiennt] NT-KHO-003 — công tắc bizcity.kho.negative_stock (HT13): block = không duyệt xuất được khi vượt tồn (máy chủ cũng
@@ -157,7 +161,7 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
     if (over.length && !chanXuatAm && !window.confirm(`Vượt tồn ở kho xuất: ${over.map((s) => `${s} (cần ${qtyText(usedBySku.get(s))}, tồn ${qtyText(stock[s])})`).join(', ')}.\nVẫn ghi phiếu?`)) return;
     onSave({
       docNo: v.docNo, docDate: v.docDate, fromBranchCode: v.fromBranchCode, fromWarehouse: v.fromWarehouse, toBranchCode: v.toBranchCode, toWarehouse: v.toWarehouse,
-      reasonCode: v.reasonCode, note: v.note, lines: v.lines, receiveNow: draftLike ? receiving : undefined, mode: draftLike ? mode ?? 'ship' : undefined,
+      reasonCode: khongHdSkus.length ? 'KHONG-HD' : v.reasonCode === 'KHONG-HD' ? undefined : v.reasonCode, note: v.note, lines: v.lines, receiveNow: draftLike ? receiving : undefined, mode: draftLike ? mode ?? 'ship' : undefined,
     }, close);
   };
   const totalQty = round4(v.lines.reduce((s, l) => s + (l.qty || 0), 0));
@@ -217,6 +221,12 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
             <ChonKho branchCode={v.fromBranchCode} value={v.fromWarehouse} disabled={readOnly} onChange={(c) => set({ fromWarehouse: c })} />
             <label title="Phân kho nhập — chỉ các kho của chi nhánh nhập">Kho nhập</label>
             <ChonKho branchCode={v.toBranchCode} value={v.toWarehouse} disabled={readOnly} avoid={sameBranch ? fromWh : undefined} onChange={(c) => set({ toWarehouse: c })} />
+            {/* [2026-12-07 Nguyễn Văn Thủy] KHO — chuyển kho KHÔNG chọn lý do: hàng còn chờ hoá đơn mua (nhập trước) thì phần mềm tự đánh dấu
+                "Chuyển kho không hoá đơn" theo chứng từ thực tế, đầu nhận ghi "Nhận kho không hoá đơn", theo dõi ở KHO10 (đóng góp) */}
+            {khongHdSkus.length > 0 && <>
+              <label title="Tự nhận ra theo phiếu nhập kho chưa có hoá đơn mua của chi nhánh xuất — không phải chọn">Hàng chưa hoá đơn</label>
+              <small className="muted" style={{ gridColumn: 'span 3', alignSelf: 'center' }} title={khongHdSkus.join(', ')}>{khongHdSkus.length} mã chưa có hoá đơn mua — phiếu ghi "Chuyển kho không hoá đơn", cửa hàng nhận ghi "Nhận kho không hoá đơn", theo dõi ở KHO10 đến khi có hoá đơn</small>
+            </>}
             <label>Diễn giải</label>
             <textarea className="input ck-note" rows={2} value={v.note} placeholder={v.toBranchCode ? `Chuyển hàng sang ${v.toBranchCode}${bname(v.toBranchCode) ? ` — ${bname(v.toBranchCode)}` : ''}` : ''} onChange={(e) => set({ note: e.target.value })} />
           </div>
@@ -225,7 +235,7 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
           <legend>Phiếu</legend>
           <div className="ck-grid2">
             <label>Số chứng từ</label><input className="input mono" value={v.docNo} placeholder="(tự sinh)" onChange={(e) => set({ docNo: e.target.value.trim() })} />
-            <label title="Ngày xuất kho">Ngày</label><input className="input" type="date" value={v.docDate} onChange={(e) => set({ docDate: e.target.value })} />
+            <label title="Ngày xuất kho">Ngày</label><NgayInput className="input" value={v.docDate} onChange={(e) => set({ docDate: e.target.value })} />
             <label>Trạng thái</label><span className={isNew ? 'ck-new' : ''}>{isNew ? 'Mới' : statusText(value)}</span>
             {value.einvoice && <><label title="Phiếu xuất kho kiêm vận chuyển nội bộ điện tử đã phát hành">Phiếu điện tử</label><span className="mono">{value.einvoice.serial ? `${value.einvoice.serial} · ` : ''}{value.einvoice.no}</span></>}
             {draftLike && <>
@@ -242,7 +252,7 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
         <b>Chi tiết phiếu</b>
         {!readOnly && <>
           <div style={{ width: 300 }} title="Gõ mã / tên / mã vạch rồi Enter để thêm dòng; trùng mã thì cộng số lượng">
-            <ItemPicker key={pickKey} value="" onChange={(c) => void onPick(c)} placeholder="Mã hàng: gõ mã / tên / mã vạch — Enter" />
+            <ItemPicker key={pickKey} stockBranch={v.fromBranchCode ?? ''} stockWarehouse={fromWh} value="" onChange={(c) => void onPick(c)} placeholder="Mã hàng: gõ mã / tên / mã vạch — Enter" />
           </div>
           <button type="button" className="btn btn-sm" onClick={() => setPaste('')} title="Dán nhiều dòng từ Excel: Mã hàng, Số lượng, Ghi chú">Dán từ Excel</button>
           <button type="button" className="btn btn-sm" disabled={!v.lines.length || !v.fromBranchCode} title="Điền lô hạn dùng sớm trước ở kho xuất cho các dòng chưa ghi lô tay" onClick={async () => set({ lines: await suggest(v.lines.map((l) => (l.lotNo && !l.lotAuto ? l : { ...l, lotAuto: true }))) })}>Gợi ý lô</button>
@@ -281,7 +291,7 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
                   <td>{l.unit}</td>
                   <td className={`num ${bad ? 'ck-over' : ''}`} title={bad ? `Cả phiếu chuyển ${qtyText(usedBySku.get(l.sku))}, tồn ${qtyText(stock[l.sku])}` : undefined}>{stockQ.isFetching && stock[l.sku] === undefined ? '…' : qtyText(stock[l.sku])}</td>
                   <td><input className={`input mono ${l.lotAuto && l.lotNo ? 'ck-auto' : ''}`} value={l.lotNo ?? ''} disabled={readOnly} placeholder="tự chọn" title={l.lotAuto && l.lotNo ? 'Lô phần mềm gợi ý (hạn sớm trước) — sửa được' : undefined} onChange={(e) => setLine(i, { lotNo: e.target.value.trim() || undefined, lotAuto: false })} /></td>
-                  <td><input className="input" type="date" value={l.expDate ?? ''} disabled={readOnly} onChange={(e) => setLine(i, { expDate: e.target.value || undefined, lotAuto: false })} /></td>
+                  <td><NgayInput className="input" value={l.expDate ?? ''} disabled={readOnly} onChange={(e) => setLine(i, { expDate: e.target.value || undefined, lotAuto: false })} /></td>
                   <td><NumInput value={l.qty} disabled={readOnly} onChange={(n) => setLine(i, { qty: n ?? 0 })} onBlur={() => void reSuggestLine(i)} /></td>
                   <td className="num">{showRec ? qtyText(l.receivedQty ?? l.qty) : ''}</td>
                   <td><input className="input" value={l.note ?? ''} disabled={readOnly} onChange={(e) => setLine(i, { note: e.target.value || undefined })} /></td>

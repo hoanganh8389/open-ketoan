@@ -23,6 +23,7 @@ import { PrintButton } from '@/components/print';
 import { CayDonVi } from '@/components/CayDonVi';
 import { useOrgTree } from '@/lib/orgUnits';
 import { COST_TEMPLATES, ITEM_LEDGER_TEMPLATES, STOCK_TEMPLATES, type StockSheet } from './mauIn/khoHang';
+import { NgayInput } from '@/components/NgayInput';
 
 const thisMonth = () => new Date().toISOString().slice(0, 7);
 
@@ -170,9 +171,9 @@ export function CostingPage() {
           <aside className="gv-ls">
             <div className="gv-ls-head"><b>Lịch sử tính</b></div>
             <div className="gv-ls-loc">
-              <input type="date" className="input" value={ngay.from} title="Ngày tính từ" onChange={(e) => setNgay((x) => ({ ...x, from: e.target.value }))} />
+              <NgayInput className="input" value={ngay.from} title="Ngày tính từ" onChange={(e) => setNgay((x) => ({ ...x, from: e.target.value }))} />
               <span>–</span>
-              <input type="date" className="input" value={ngay.to} title="Ngày tính đến" onChange={(e) => setNgay((x) => ({ ...x, to: e.target.value }))} />
+              <NgayInput className="input" value={ngay.to} title="Ngày tính đến" onChange={(e) => setNgay((x) => ({ ...x, to: e.target.value }))} />
             </div>
             <div className="gv-ls-list">
               {runs.isLoading ? <Loading /> : !runs.data?.length ? <div className="muted" style={{ padding: 12, fontSize: 12.5 }}>{cn ? 'Phạm vi này chưa có lần tính trong khoảng ngày — chọn tháng rồi bấm Tính giá vốn.' : 'Chưa có lần tính trong khoảng ngày.'}</div>

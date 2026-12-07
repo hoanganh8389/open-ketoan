@@ -65,3 +65,11 @@ Mọi lần điều chỉnh, biên bản chênh lệch đều nằm ở bảng *
 ## Phiếu từ website bán hàng
 
 Phiếu chuyển kho lập trên website vẫn tự vào sổ qua cầu nối như trước. Xem chung mọi phiếu chuyển, cả phần còn trên đường, ở **Bảng kê chuyển kho (HH01)**.
+
+<!-- [2026-12-07 Nguyễn Văn Thủy] VD — chuyển kho không hoá đơn (đóng góp) -->
+## Chuyển kho không hoá đơn
+Hàng đã nhập kho trước nhưng **chưa có hoá đơn mua** (phiếu nhập lý do *Nhập mua chưa có chứng từ*) vẫn chuyển xuống cửa hàng để bán:
+1. Ở phiếu chuyển kho chọn **Lý do: Chuyển kho không hoá đơn**. Chi nhánh xuất còn phiếu nhập chưa có hoá đơn thì form nhắc dưới ô Lý do.
+2. Cửa hàng nhận hàng như thường; phiếu nhập kho của cửa hàng ghi *Nhận kho không hoá đơn*. Hạch toán như chuyển kho thường (giá vốn theo giá tạm tính, cập nhật khi có giá thực).
+3. Theo dõi ở *Chờ nhập / chờ xuất* (KHO10), thẻ **Chuyển kho không hoá đơn**. Có hoá đơn → lập chứng từ mua từ phiếu nhập → phiếu chuyển tự rời danh sách.
+Kho không bán thẳng cho khách: chỉ cửa hàng nhận hàng rồi mới bán.

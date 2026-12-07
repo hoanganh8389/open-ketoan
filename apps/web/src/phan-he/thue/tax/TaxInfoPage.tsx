@@ -15,6 +15,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { FilterLayout } from '@/components/ReportPanel';
 import { BranchSelect, DateRange } from '@/components/filters';
 import { Empty, ErrorBox, Field, Loading, Modal } from '@/components/ui';
+import { NgayInput } from '@/components/NgayInput';
 import { DataGrid, type Column } from '@/components/DataGrid';
 
 interface Patch { invoice: Record<string, string>; declareMonth: string; deductible: boolean; paymentRef: string; note: string; updatedBy: string; updatedAt: string }
@@ -139,8 +140,12 @@ function TaxInfoDialog({ row, onClose }: { row: Row; onClose: () => void }) {
   const who = input ? 'người bán' : 'người mua';
   const invField = (k: string, label: string, current: string, opts: { type?: string; mono?: boolean; full?: boolean } = {}) => (
     <Field label={label} full={opts.full} hint={current ? `Hiện tại: ${opts.type === 'date' ? date(current) : current}` : 'Hiện tại: trống'}>
-      <input type={opts.type ?? 'text'} className={`input ${opts.mono ? 'mono' : ''}`} value={inv[k] ?? ''} disabled={!canInvoice}
-        onChange={(e) => setInv((x) => ({ ...x, [k]: e.target.value }))} placeholder={canInvoice ? 'Để trống = giữ như hiện tại' : ''} />
+      {opts.type === 'date'
+        ? <NgayInput className={`input ${opts.mono ? 'mono' : ''}`} value={inv[k] ?? ''} disabled={!canInvoice}
+          title={canInvoice ? undefined : 'Chứng từ không phải mua bán có hoá đơn, chứng từ nhập tay hoặc đang chỉ xem — không sửa thông tin hoá đơn ở đây'}
+          onChange={(e) => setInv((x) => ({ ...x, [k]: e.target.value }))} placeholder={canInvoice ? 'Để trống = giữ như hiện tại' : ''} />
+        : <input type={opts.type ?? 'text'} className={`input ${opts.mono ? 'mono' : ''}`} value={inv[k] ?? ''} disabled={!canInvoice}
+          onChange={(e) => setInv((x) => ({ ...x, [k]: e.target.value }))} placeholder={canInvoice ? 'Để trống = giữ như hiện tại' : ''} />}
     </Field>
   );
   const big = input && row.hasInvoice && row.amount + row.tax >= 5_000_000;

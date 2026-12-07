@@ -111,7 +111,7 @@ export function LoaiHangForm({ value, onClose, onSaved }: { value: Partial<LoaiH
             ))}
           </div>
         </Field>
-        <Field label="Mục đích mua" hint="Mặc định trên dòng chứng từ mua; đổi được trên từng dòng" error={lechTinhChat} truong="purchasePurposeCode">
+        <Field label="Gợi ý mục đích mua" hint="Chỉ để gợi ý khi lập phiếu — người lập chọn mục đích đúng thực tế, phần mềm không khoá" error={lechTinhChat} truong="purchasePurposeCode">
           <div className="row" style={{ gap: 4 }}>
             <select className="input" style={{ flex: 1 }} value={v.purchasePurposeCode} onChange={(e) => set({ purchasePurposeCode: e.target.value })}>
               <option value="">(chưa chọn)</option>
@@ -120,7 +120,7 @@ export function LoaiHangForm({ value, onClose, onSaved }: { value: Partial<LoaiH
             <button type="button" className="btn btn-sm" title="Thêm mục đích mua" onClick={() => setThemMd('purchase')}><Plus size={14} /></button>
           </div>
         </Field>
-        <Field label="Mục đích xuất" hint="Mặc định trên phiếu xuất kho không qua bán hàng" truong="issuePurposeCode">
+        <Field label="Gợi ý mục đích xuất" hint="Chỉ để gợi ý trên phiếu xuất kho — xuất bán, tặng, dùng, huỷ… vẫn chọn được" truong="issuePurposeCode">
           <div className="row" style={{ gap: 4 }}>
             <select className="input" style={{ flex: 1 }} value={v.issuePurposeCode} onChange={(e) => set({ issuePurposeCode: e.target.value })}>
               <option value="">(chưa chọn)</option>

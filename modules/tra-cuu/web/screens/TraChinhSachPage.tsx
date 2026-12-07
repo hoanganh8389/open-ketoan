@@ -4,7 +4,7 @@
  * giả một dòng, chạy đúng bộ máy phiếu nhập thật (GET /api/v1/purchase/policy-lookup) — chỉ đọc, không lưu.
  */
 import { useState, type KeyboardEvent } from 'react';
-import { BranchPicker, DataGrid, ErrorBox, Field, ItemPicker, KpiCards, Loading, Money, PageHeader, errorText, useApi, useQuery, type GridColumn } from '@bizcity/ui-kit';
+import { BranchPicker, DataGrid, ErrorBox, Field, ItemPicker, KpiCards, Loading, Money, PageHeader, errorText, useApi, useQuery, type GridColumn, NgayInput } from '@bizcity/ui-kit';
 import { EMPTY_FORM, STATUS_TEXT, countBy, lookupQuery, priceNote, summaryText, type TraForm, type TraResult, type TraRow } from '../lib/tra-chinh-sach';
 
 const dmy = (d: string | null) => (d ? d.split('-').reverse().join('/') : '');
@@ -66,7 +66,7 @@ export function TraChinhSachPage() {
           <input className="input" inputMode="decimal" value={price} placeholder={d ? d.input.price.toLocaleString('vi-VN', { maximumFractionDigits: 2 }) : ''} onChange={(e) => setPrice(e.target.value)} onBlur={commit} onKeyDown={enter} />
         </Field>
         <Field label="Chi nhánh" hint="Trống: chính sách khai theo chi nhánh sẽ không khớp"><BranchPicker value={f.branchCode} onChange={(branchCode) => set({ branchCode })} placeholder="Chọn chi nhánh nhập" /></Field>
-        <Field label="Ngày phiếu" hint="Trống = hôm nay"><input className="input" type="date" value={f.date} onChange={(e) => set({ date: e.target.value })} /></Field>
+        <Field label="Ngày phiếu" hint="Trống = hôm nay"><NgayInput className="input" value={f.date} onChange={(e) => set({ date: e.target.value })} /></Field>
       </div>
 
       {!query && <div className="card muted" style={{ padding: 16, marginTop: 10 }}>Chọn một mã hàng để tra.</div>}
