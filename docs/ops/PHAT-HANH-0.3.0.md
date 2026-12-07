@@ -1,4 +1,6 @@
-# Phát hành 0.3.0 — hồ sơ cổng cho `v0.3.0-rc.1`
+| <a id="b-13"></a>B-13 | ~~`cong-ty-mau` "hai lệnh cùng lúc chỉ tạo một"~~ — **lỗi thật**: gói Công ty Mẫu nạp dưới phiên đơn vị người bấm (việc nền `setImmediate` thừa hưởng ngữ cảnh yêu cầu) ⇒ sổ chứng từ chung (0167) chặn 8 bản ghi, lượt nạp vẫn báo "xong" | **đã gỡ** — #1014 (7a19775): `executeRun` chạy trong ngữ cảnh đơn vị được nạp | — |
+| <a id="n-1"></a>N-1 (nợ test, không chặn) | `db-rules` S004-12 `allow_ledger_purge`: chạy riêng trên CSDL có `accounting_event_versions` rỗng thì `DELETE` không kích hoạt trigger theo dòng ⇒ đỏ; chạy cả bộ thì đạt | chưa có | test tự chèn một dòng trước khi thử; dòng CLAIMS mới |
+| <a id="n-2"></a>N-2 (nợ test, không chặn) | `nt-bh-094-sua-loi-kiem-thu-pos` 3/4 đỏ khi chạy cả bộ (dữ liệu khuyến mại cùng ngày của tệp khác), chạy riêng 4/4 | vùng POS (Võ Hoàng) | cô lập dữ liệu theo đơn vị / mã riêng của tệp || <a id="b-12"></a>B-12 | ~~Bộ test trượt 0h–7h khi PostgreSQL chạy UTC~~ (không phải lỗi sản phẩm: compose / CI chạy `Asia/Ho_Chi_Minh`) | **đã gỡ** — #1010 (070fc6a): global-setup đặt múi giờ CSDL test | — || <a id="b-10"></a>B-10 | ~~Tên tệp migration VD khác nhau giữa `main` (0211/0212) và `dev` (0212/0213)~~ | **đã gỡ, không cần sửa mã** — #1015 (85d93d2): test trên CSDL thật chứng minh CSDL đã áp tên cũ không chạy lại hai tệp (`RENAMED`), `0211_supplier_items_rls` vẫn áp; hai tệp chạy lại cũng vô hại; đột biến ⇒ đỏ (lane R nhận thay dòng VD, chủ dự án 07/12) | — || <a id="b-9"></a>B-9 | ~~DG-CONF-1 truy bảng đã bỏ `conformance_runs`~~ | **đã gỡ** — #1016 (76c48d1): đọc nhật ký JSONL `kiem-chuan` như bản app; thiếu `DATA_DIR` thì ghi chú | — || <a id="b-5"></a>B-5 | ~~`db-rules`: `supplier_items` thiếu ở danh mục bảng~~ | **đã gỡ** — #1019 (0114072): khai bảng trong `schema-catalog.ts`; `db-rules` 19/19 trên CSDL đủ dữ liệu (lane R nhận thay MH22, chủ dự án 07/12) <!-- [2026-12-07 10:33 AM Johnny Chu - Chu Hoàng Anh] PHAT-HANH-0.3.0 — B-5, B-9, B-10, B-12, B-13 gỡ; nợ test N-1, N-2 --> | — |# Phát hành 0.3.0 — hồ sơ cổng cho `v0.3.0-rc.1`
 <!-- [2026-12-06 08:39 PM Johnny Chu - Chu Hoàng Anh] PHAT-HANH-0.3.0 — rà cổng phát hành (RELEASE.md §2, R-REL-4) trên dev 0ee06d5; điểm chặn + người giữ; chủ dự án đặt mục tiêu 2026-12-06 "phát hành UAR trên main" -->
 <!-- [2026-12-06 10:11 PM Johnny Chu - Chu Hoàng Anh] PHAT-HANH-0.3.0 — đo lại sau khi dev gộp main (210bad0): B-1, B-2, B-3 đã gỡ; thêm B-10 (tên migration VD lệch main / dev) -->
 
@@ -90,7 +92,7 @@ Stack Docker riêng `ok-nang` (cổng 8102), CSDL trống + dữ liệu mẫu đ
 ## 4. Thứ tự đề xuất
 
 1. Hồ sơ này vào `main`.
-2. B-5, B-9, B-10, B-12, B-13 song song theo người giữ (B-4, B-11 đã gỡ); B-6, B-7 theo quyết định §3; B-8 lúc cắt rc.
+2. Mọi chặn có mã đã gỡ (B-4, B-5, B-9 … B-13); B-6, B-7 theo quyết định §3; B-8 lúc cắt rc.
 3. Đo lại toàn bộ §1 trên `dev`; gộp `dev` → `main`; nhánh `release/v0.3.0-rc.1`; CHANGELOG `[0.3.0-rc.1]`; khoá migration; tag; tài sản như 0.2.0 (evidence.txt, SCOREBOARD.md, SHA256SUMS).
 
 ## 5. Sau rc — UAR làm mặc định (PHASE-045 B6)
@@ -111,8 +113,10 @@ Không thuộc rc.1; ghi để theo dõi (chi tiết: `docs/phases/PHASE-045-UAR
 | B-1, B-2, B-3 | ✅ đã gỡ trên `dev` (ed3f2dd, 55fcca3) |
 | B-4, B-11 | ✅ đã gỡ trên `dev` (#1002, eb93476) |
 | B-7 | 🟡 2 / 3 lỗ hổng cao đã vá (#989); `react-router` dòng riêng |
-| B-12 | 🟡 #1010 vào `dev` |
-| B-5, B-6, B-8, B-9, B-10, B-13 | ☐ |
+| B-5, B-9, B-10, B-12, B-13 | ✅ đã gỡ trên `dev` (#1019, #1016, #1015, #1010, #1014) |
+| Đo lại toàn bộ §1 trên `dev` 0114072 | 🟡 đang chạy (07/12) |
+| B-6, B-8 | ghi CHANGELOG `[0.3.0-rc.1]` lúc cắt rc (§3) |
+| N-1, N-2 | nợ test, không chặn |
 
 ## 7. Bài học khi đo cổng
 <!-- [2026-12-07 09:10 AM Johnny Chu - Chu Hoàng Anh] PHAT-HANH-0.3.0 — bài học đợt đo rc.1 (06–07/12) -->
