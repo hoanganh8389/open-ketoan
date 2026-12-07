@@ -20,7 +20,7 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 218
+      "count": 220
     },
     {
       "key": "partial",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 379
+      "count": 380
     }
   ],
   "items": [
@@ -11108,15 +11108,9 @@
       "phase": "PHASE-045",
       "title": "Lên lõi open-silk 0.8.0-beta.11 (V4 CORS preflight; @bizcity/cli lõi có trong bản): một dòng URL ở 18 package.json + khoá; ghi số tệp nghiệp vụ bị chạm (số đo …",
       "priority": "P0",
-      "status": "partial",
-      "column": "doing",
-      "claim": {
-        "who": "Johnny Chu - Chu Hoàng Anh (lane R open-silk)",
-        "branch": "feat/doi-nguon-0-8-beta-11",
-        "state": "đang làm",
-        "since": "2026-12-07",
-        "dot": "PHASE-045 · S045-19 — lên lõi open-silk 0.8.0-beta.11 (V4 CORS preflight trên đường UAR, open-silk …"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [
         "he-thong",
         "tong-hop"
@@ -11178,6 +11172,54 @@
       "facet": "F1",
       "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
       "line": 31
+    },
+    {
+      "id": "S045-23",
+      "phase": "PHASE-045",
+      "title": "Đăng nhập, người dùng, vai về lõi (việc B14 của open-silk thiết kế 50): gắn AUTHACTIONS / USERADMINACTIONS / ROLEACTIONS; nhận migration lõi 0021–0023 trên bản…",
+      "priority": "P0",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
+      "line": 32
+    },
+    {
+      "id": "S045-24",
+      "phase": "PHASE-045",
+      "title": "Vá tạm: Đăng xuất thu hồi phiên ở máy chủ — route POST /api/v1/auth/logout tăng sessionversion (cơ chế của logout-others, đăng xuất mọi thiết bị của người đó);…",
+      "priority": "P1",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F8",
+      "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
+      "line": 33
+    },
+    {
+      "id": "S045-25",
+      "phase": "PHASE-045",
+      "title": "UIF: đối chiếu sổ nợ (bizcity.uif-no.json ghi 8 chỗ, claim UIF-CANON ghi 18) ⇒ KT-2 sáu test đường vàng trên lõi đã nâng ⇒ chuyển chỗ ghi thẳng trạng thái sang…",
+      "priority": "P1",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F7",
+      "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
+      "line": 34
     },
     {
       "id": "S046-1",
@@ -11344,9 +11386,15 @@
       "phase": "PHASE-046",
       "title": "Cổng đo: script chỉ đọc đếm dòng theo nhóm N/L/C/T/G từ bảng phân loại; chạy lại sau mỗi đợt, số vào nhật ký",
       "priority": "P1",
-      "status": "todo",
-      "column": "todo",
-      "claim": null,
+      "status": "partial",
+      "column": "doing",
+      "claim": {
+        "who": "Johnny Chu - Chu Hoàng Anh (lane R open-silk)",
+        "branch": "feat/s046-11-do-app-mong",
+        "state": "đang làm",
+        "since": "2026-12-08",
+        "dot": "PHASE-046 · S046-11 — cổng đo app mỏng: docs/phases/PHASE-046-APP-MONG/phan-loai.json ánh xạ đường …"
+      },
       "modules": [
         "he-thong",
         "tong-hop"

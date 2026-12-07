@@ -23,13 +23,14 @@
 <!-- [2026-12-07 11:46 PM Johnny Chu - Chu Hoàng Anh] DUAL-TRUST-FRAMEWORK — đoạn trích dẫn: câu chữ của chủ dự án (open-ketoan là ứng dụng nghiệp vụ kế toán trên nền Open Silk) -->
 Anh em dev giờ dùng AI viết một app bán hàng, quản lý kho hay CRM nhanh lắm. Nhưng app chạy rồi mới thấy cái khó: tiền, hàng, công nợ có khớp không, cuối tháng kế toán có chốt sổ được không. open-ketoan làm sẵn phần đó. Anh em cứ tập trung viết nghiệp vụ riêng của mình, còn sổ sách kế toán đã có sẵn và được kiểm theo đúng nguyên tắc.
 
-Mục tiêu là anh em bắt đầu với 90% đã xong. (90% là mục tiêu, chưa phải kết quả đo.)
+<!-- [2026-12-07 11:57 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — bỏ câu chú thích cạnh câu mục tiêu; nhãn "mục tiêu" nằm một lần ở mục Chỉ số rút ngắn thời gian -->
+Mục tiêu là anh em bắt đầu với 90% đã xong.
 
 > **open-ketoan** là phần ứng dụng nghiệp vụ kế toán dựa trên nền [Open Silk](https://github.com/hoanganh8389/open-silk) framework, đảm bảo phần nghiệp vụ: chứng từ, sổ sách, tồn kho, giá vốn, công nợ, khoá sổ, căn cứ báo cáo thuế theo chế độ kế toán Việt Nam. Anh em tự code hay để AI viết cũng được, mọi số liệu kinh doanh vẫn đi qua một cửa ghi sổ, đúng nguyên tắc kế toán.
 >
 > **Định hướng kiến trúc:** *Accounting Core ổn định — Module mở rộng — Hợp đồng rõ ràng — Dữ liệu do người dùng kiểm soát.*
 
-**Đi nhanh:** [Cài nhanh 3 bước](#cài-nhanh-3-bước-trên-máy-của-bạn) · [Kết nối API và trợ lý AI](#kết-nối-api-và-trợ-lý-ai-với-bizcity) · [Giám sát](#giám-sát-vận-hành-prometheus--grafana--loki) · [Sử dụng](#sử-dụng) · [Viết module](#phát-triển-và-viết-module) · [Vận hành](#vận-hành) · [Đóng góp](CONTRIBUTING.md) · [Bản công bố kiến trúc](docs/CONG-BO-KIEN-TRUC.md )
+**Đi nhanh:** [Cài nhanh 3 bước](#cài-nhanh-3-bước-trên-máy-của-bạn) · [Kết nối API và trợ lý AI](#kết-nối-api-và-trợ-lý-ai-với-bizcity) · [Giám sát](#giám-sát-vận-hành-prometheus--grafana--loki) · [Sử dụng](#sử-dụng) · [Viết module](#phát-triển-và-viết-module) · [Vận hành](#vận-hành) · [Đóng góp](CONTRIBUTING.md) · [Bản công bố kiến trúc](docs/CONG-BO-KIEN-TRUC.md ) · [Trụ cột đã có](#trụ-cột-đã-có-để-anh-em-yên-tâm) · [Skill đi kèm](#skill-đi-kèm-và-cách-dùng) · [Repo liên quan](#các-repo-liên-quan)
 [Cài đặt](#cài-đặt)
 
 **Xem thử** (hệ thống chung, đừng nhập dữ liệu thật; dữ liệu có thể được đặt lại; bản demo có thể chạy phiên bản cũ hơn repo):
@@ -320,6 +321,70 @@ BIZCITY_PASSWORD='Admin@123' node scripts/cai-preset.mjs thuong-mai-ban-le \
 | Cài nhanh theo ngành, dữ liệu mẫu | [presets/README.md](presets/README.md) · [bizcity_preset@1](docs/contracts/BIZCITY-PRESET-v1.md) |
 | Bật giám sát Prometheus / Grafana / Loki | [infrastructure/monitoring](infrastructure/monitoring/README.md) |
 | Cơ sở dữ liệu, migration | [db/README.md](db/README.md) · [RULE-DATABASE](docs/rules/RULE-DATABASE.md) |
+
+## Trụ cột đã có để anh em yên tâm
+<!-- [2026-12-07 11:58 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — mục 5: trụ cột đã có, trạng thái lấy từ bảng "Lộ trình và trạng thái dự án" (30/10 và 20/11/2026), không nâng dự kiến thành đã có -->
+
+Những phần dưới đây anh em không phải tự viết lại. Trạng thái ghi thật: ✅ có · 🟡 một phần · ⬜ dự kiến. Chi tiết từng phase ở [Lộ trình và trạng thái dự án](#lộ-trình-và-trạng-thái-dự-án).
+
+| Trụ cột | Trạng thái | Xem |
+|---|---|---|
+| Kernel sổ cái: sổ chỉ thêm, Nợ / Có cân, bất biến kiểm bằng test trên PostgreSQL thật | ✅ có | [RULE-LEDGER](docs/rules/RULE-LEDGER.md) · [RULE-KERNEL](docs/rules/RULE-KERNEL.md) |
+| Chứng từ và một cửa nạp chứng từ (POS, app, API gửi sự việc, Kernel ghi sổ) | ✅ có | [bizcity_ledger_intake@1](docs/contracts/BIZCITY-LEDGER-INTAKE-v1.md) · [API nhận chứng từ](docs/api/README.md) |
+| Định khoản do kế toán giữ, chính sách có phiên bản | ✅ có định khoản · 🟡 Policy Registry ~85% (thiếu Rule Contract mua hàng) | [RULE-POSTING](docs/rules/RULE-POSTING.md) · [gói định khoản](docs/contracts/BIZCITY-POSTING-TEMPLATE-v1.md) |
+| Khoá kỳ, đóng kỳ | 🟡 khoá kỳ ở CSDL, bảng điều kiện khoá sổ; lõi giá vốn FIFO / đích danh còn dự kiến | [Kỳ kế toán](docs/huong-dan/ky-ke-toan.md) · [PHASE-032](docs/phases/PHASE-032-INVENTORY-ENGINE-GIA-VON-KHO/README.md) |
+| Truy vết chứng từ → sổ, lịch sử chứng từ | 🟡 ~40% | [PHASE-029](docs/phases/PHASE-029-CHUAN-HOA-CHUNG-TU-GOC-TRUY-VET/README.md) |
+| Phân quyền, Role Editor, phạm vi chi nhánh | 🟡 ~85% | [PHASE-028](docs/phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/README.md) |
+| Bộ kiểm chuẩn `selfcheck` (bảng điểm, ma trận tuân thủ) | ✅ chạy được · ngày 08/12/2026 trên `main` (6946286b): 71 đạt, 0 không đạt, 24 nợ cũ còn ghi sổ | [CONFORMANCE](docs/standard/CONFORMANCE.md) · [tests/conformance](tests/conformance/README.md) |
+| CLI `bizcity` (kiểm chứng từ, kiểm luồng, giải thích mã lỗi) và skill cho AI | ✅ có | [CLI](docs/ops/CLI.md) · [skills/](skills/README.md) |
+| Công cụ MCP cho trợ lý AI | 🟡 có công cụ đọc · một số công cụ ghi / đề xuất còn dự kiến | [bizcity_mcp@1](docs/contracts/BIZCITY-MCP-v1.md) |
+| Giám sát Prometheus / Grafana / Loki (9 dashboard, 14 cảnh báo) | ✅ có · SLO còn dự kiến | [bộ giám sát](infrastructure/monitoring/README.md) |
+| Cài nhanh 3 bước, dữ liệu mẫu theo ngành | ✅ cài nhanh · 🟡 thiết lập nhanh ~80% | [scripts/cai-nhanh.sh](scripts/cai-nhanh.sh) · [PHASE-036](docs/phases/PHASE-036-THIET-LAP-NHANH-DU-LIEU-MAU/README.md) |
+| Transactional outbox, domain event runtime | ⬜ dự kiến | [Event Contract](docs/contracts/BIZCITY-EVENT-v1.md) |
+
+## Skill đi kèm và cách dùng
+<!-- [2026-12-07 11:58 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — mục 6: skill của repo + skill hệ sinh thái, mỗi skill "dùng khi…" và một câu lệnh / prompt mẫu -->
+
+Skill giúp AI coding agent (Claude Code, Codex, Cursor, Copilot…) làm đúng ngay từ đầu, nên anh em đỡ tốn token sửa đi sửa lại. Cài skill kế toán của repo này vào dự án của anh em:
+
+```bash
+npx bizcity skills install --to ../app-cua-toi     # chưa npm install thì: node packages/cli/bin/bizcity.mjs skills install --to ../app-cua-toi
+```
+
+| Skill | Dùng khi… | Prompt / lệnh mẫu |
+|---|---|---|
+| [open-ketoan-standard](skills/open-ketoan-standard/SKILL.md) | luôn đọc trước khi nối bất kỳ app nào vào sổ | *"App kho của tôi đã đạt sáu chuẩn kế toán chưa?"* |
+| [build-business-app-with-open-ketoan](skills/build-business-app-with-open-ketoan/SKILL.md) | xây CRM, MRP, kho vật tư, tài sản, bán online, ERP ghi sổ qua open-ketoan | *"Nối CRM của tôi vào open-ketoan để ghi công nợ khách hàng."* |
+| [build-pos-with-open-ketoan](skills/build-pos-with-open-ketoan/SKILL.md) | POS tại quầy muốn đẩy đơn sang kế toán | *"Nối POS của tôi vào open-ketoan, làm tới lúc thấy bút toán trong sổ."* |
+| [validate-accounting-event](skills/validate-accounting-event/SKILL.md) | kiểm một chứng từ trước khi nộp, hoặc khi bị từ chối | `npx bizcity event check build/don-1.json` |
+| [check-accounting-flow](skills/check-accounting-flow/SKILL.md) | kiểm một mặt hàng liền mạch mua → kho → bán → giá vốn → lãi lỗ | *"Kiểm luồng mã hàng SP001 tháng 11 tới lãi gộp."* |
+| [explain-accounting-error](skills/explain-accounting-error/SKILL.md) | API trả mã lỗi, không biết sửa sao | `npx bizcity explain PERIOD_LOCKED` |
+| [tu-duy-nguoc](skills/tu-duy-nguoc/SKILL.md) | làm hay sửa màn có Thêm, Sửa, Xoá, Lưu, Ghi sổ, Duyệt | *"Màn phiếu nhập này đã đủ tình huống lỗi chưa?"* |
+
+Danh sách đủ chín skill và bảng sáu chuẩn: [skills/README.md](skills/README.md).
+
+Skill của hệ sinh thái OpenSilk, dùng cùng open-ketoan khi anh em dựng app mới:
+
+| Skill | Dùng khi… | Cài và prompt mẫu |
+|---|---|---|
+| [Clone Everything](https://github.com/hoanganh8389/clone-everything) | có một tài liệu nghiệp vụ, muốn ra một ứng dụng chạy được | `npx skills add hoanganh8389/clone-everything` rồi *"Dựng app từ tài liệu nghiep-vu.md này."* |
+| [Excel to Anything](https://github.com/hoanganh8389/excel-to-anything) | đang quản lý bằng một file Excel, muốn thành app | `npx skills add hoanganh8389/excel-to-anything` rồi *"Biến ban-hang.xlsx thành app bán hàng."* |
+| [Screenshot to Anything](https://github.com/hoanganh8389/screenshot-to-anything) | đang thuê một phần mềm, muốn dựng lại bản của mình từ ảnh chụp màn hình | `npx skills add hoanganh8389/screenshot-to-anything` rồi *"Dựng lại phần mềm này từ các ảnh trong thư mục chup/."* |
+| [OpenSilk Skills](https://github.com/hoanganh8389/opensilk-skills) | bắt đầu một app doanh nghiệp mới trên OpenSilk, chưa biết chọn skill nào | `npx skills add hoanganh8389/opensilk-skills --skill opensilk-start` |
+
+## Các repo liên quan
+<!-- [2026-12-07 11:58 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — mục 7: bảng tay (hồ sơ open-ketoan chưa có khối ecosystem tự sinh), chỉ repo công khai -->
+
+| Repo | Vai trò |
+|---|---|
+| [open-silk](https://github.com/hoanganh8389/open-silk) | Lõi kỹ thuật `@bizcity/*`: chạy, phân quyền, dữ liệu gốc, chứng từ, đồng bộ (trục Technical Trust) |
+| [open-cake](https://github.com/hoanganh8389/open-cake) | Khung khách hàng (CRM web) |
+| [open-kiot](https://github.com/hoanganh8389/open-kiot) | POS bán lẻ cho chuỗi cửa hàng (đang thiết kế, chưa có mã) |
+| [clone-everything](https://github.com/hoanganh8389/clone-everything) · [excel-to-anything](https://github.com/hoanganh8389/excel-to-anything) · [screenshot-to-anything](https://github.com/hoanganh8389/screenshot-to-anything) | Tài liệu nghiệp vụ, file Excel, ảnh chụp màn hình → ứng dụng |
+| [opensilk-skills](https://github.com/hoanganh8389/opensilk-skills) | Danh mục Agent Skills và plugin cho Claude Code |
+| [vibe-to-production](https://github.com/hoanganh8389/vibe-to-production) | Ứng dụng làm cùng AI → bằng chứng sẵn sàng đưa vào sử dụng |
+| [opensilk-benchmarks](https://github.com/hoanganh8389/opensilk-benchmarks) | Bằng chứng: benchmark token và chi phí tái lập được |
+| [opensilk-growth](https://github.com/hoanganh8389/opensilk-growth) | Tuyên bố giá trị, từ khoá, chuẩn README |
 
 ## Giám sát vận hành: Prometheus · Grafana · Loki
 
