@@ -160,6 +160,19 @@ describe('Mua hàng không qua kho — TSCĐ rồi ghi tăng từ chứng từ',
     // Số chứng từ ở hộp ghi tăng là số chứng từ kế toán do chứng từ mua sinh ra; lọc theo diễn giải dòng.
     const cua = (uv.body.data as { description: string; amount: number; account: string }[]).filter((x) => x.description === 'Máy photocopy thử' || x.description === 'Giấy in');
     expect(cua.map((x) => [x.account, x.amount])).toEqual([['2112', 45_000_000]]);
+    // Ghi tăng từ chứng từ mua → sổ chứng từ: phiếu ghi tăng nối về chứng từ mua (Hành trình HT18)
+    const uv1 = (uv.body.data as { eventId: string; lineNo: number; description: string }[]).find((x) => x.description === 'Máy photocopy thử')!;
+    const the = await call(t, 'POST', '/api/v1/assets', { code: 'TS-PHOTO-01', name: 'Máy photocopy thử', kind: 'fixed_asset', branchCode: 'CN-NA', startDate: '2026-11-01',
+      originalCost: 45_000_000, usefulLifeMonths: 60, assetAccount: '2112', depreciationAccount: '2141', expenseAccount: '6424', source: { eventId: uv1.eventId, lineNo: uv1.lineNo } });
+    expect(the.status, JSON.stringify(the.body)).toBe(201);
+    const ht = await call(t, 'GET', `/api/v1/business-documents/journey?q=${encodeURIComponent(r.body.data.docNo)}`);
+    expect(ht.status, JSON.stringify(ht.body)).toBe(200);
+    const tu = (ht.body.data.items as { docRef: string; docType: string }[]);
+    const gt = tu.find((x) => x.docType === 'asset.increase');
+    expect(gt, JSON.stringify(tu)).toBeTruthy();
+    // phiếu ghi tăng nối về phiếu kế toán do chứng từ mua sinh ra → cùng một hành trình với chứng từ mua
+    const ht2 = await call(t, 'GET', `/api/v1/business-documents/journey?docRef=${encodeURIComponent(gt!.docRef)}`);
+    expect((ht2.body.data.items as { docType: string }[]).map((x) => x.docType)).toEqual(expect.arrayContaining(['asset.increase', 'accounting.journal', 'purchase.cost']));
   });
 });
 

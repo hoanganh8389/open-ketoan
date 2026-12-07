@@ -353,6 +353,15 @@ export const assetService = {
       if (nguon.sku) await sql`UPDATE products p SET type_code = (SELECT c.code FROM item_classes c JOIN stock_purposes s ON s.tenant_id = c.tenant_id AND s.code = c.purchase_purpose_code
           WHERE c.tenant_id = p.tenant_id AND c.kind = 'type' AND c.is_active AND s.follow_up = ${input.kind} ORDER BY c.code LIMIT 1)
         WHERE p.tenant_id = ${auth.tenantId} AND p.sku = ${nguon.sku} AND p.type_code IS NULL`.execute(trx);
+      // [2026-12-07 Nguyễn Văn Thủy] GHI TĂNG TỪ CHỨNG TỪ MUA là một phiếu ghi tăng ở sổ chứng từ chung (0213): dòng asset_events loại increase mang số chứng từ
+      //   nguồn → sổ chứng từ có phiếu "Ghi tăng tài sản", nối về phiếu kế toán nguồn (và qua đó chứng từ mua hàng) ở Hành trình HT18. Nhiều thẻ từ
+      //   cùng một chứng từ mua = một phiếu ghi tăng nhiều dòng. Trước đây chỉ lập thẻ, sổ chứng từ không thấy (đóng góp)
+      if (nguon.source_event_id) {
+        await trx.insertInto('asset_events').values({
+          tenant_id: auth.tenantId, asset_id: r.id, kind: 'increase', event_date: input.acquiredDate ?? input.startDate, doc_no: nguon.source_doc_no ?? '',
+          payload: JSON.stringify({ eventId: nguon.source_event_id, lineNo: nguon.source_line_no, total: input.originalCost }), note: `Ghi tăng từ chứng từ ${nguon.source_doc_no ?? ''}`.trim(), created_by: auth.actorName,
+        }).execute();
+      }
       await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'asset.create', objectType: 'asset', objectId: b.row.code, after: input });
       return { code: b.row.code, warnings: b.warnings };
     });
