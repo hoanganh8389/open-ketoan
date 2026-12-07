@@ -13,7 +13,7 @@
 // ô số cảnh báo chưa xử lý, chọn nhiều dòng → Đã xử lý / Bỏ qua, chi tiết + lịch sử; bảng đơn vượt hạn mức khi mất mạng; dòng phiếu bán BH10 (đóng góp)
 import { useEffect, useState } from 'react';
 import { DataGrid, ErrorBox, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
-import { M, RangeLayout, SideStats, useRange, vnd } from '../../lib';
+import { M, RangeLayout, SideStats, ngay, time, useRange, vnd } from '../../lib';
 // [2026-12-07 11:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G4: bỏ 18 ô thẻ — cột trái 4 số theo kỳ + ô chọn Mục kiểm soát, bên phải khối số liệu của mục + bảng (đóng góp)
 import { MUC_MAC_DINH, mucDangChon, mucKiemSoat, nhanMuc, soTheoKy, type MucKiemSoat, type View } from './kiem-soat-muc';
 import { NhanVienQuaTay } from './NhanVienQuaTay';
@@ -68,7 +68,8 @@ const policyCols: GridColumn<PolicyRow>[] = [
   { key: 'key', header: 'Mã', type: 'code', width: 130 },
   { key: 'name', header: 'Chương trình', width: 240 },
   { key: 'from', header: 'Từ ngày', type: 'date', width: 90 },
-  { key: 'to', header: 'Đến ngày', type: 'date', width: 90, value: (r) => r.to ?? '', render: (r) => r.to ?? 'không hạn' },
+  // [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 H3 (P3): Đến ngày dd/mm/yyyy như Từ ngày (trước hiện chuỗi gốc); trống = "không hạn", sắp cùng ô trống (đóng góp)
+  { key: 'to', header: 'Đến ngày', type: 'date', width: 90, value: (r) => r.to ?? '', render: (r) => (r.to ? ngay(r.to) : 'không hạn') },
   { key: 'daysLeft', header: 'Còn (ngày)', type: 'number', width: 80, value: (r) => r.daysLeft },
   { key: 'branches', header: 'Cửa hàng', width: 160, value: (r) => (r.branches.length ? r.branches.join(', ') : 'Mọi cửa hàng') },
   { key: 'orders', header: 'Số đơn trong kỳ', type: 'number', sum: true, width: 90 },
@@ -151,7 +152,8 @@ const manualCols: GridColumn<ManualRow>[] = [
 /** Bảng Quà tay: cột giá vốn chỉ thêm khi người xem có quyền xem giá vốn (pos:report). */
 const giftCols = (cost: boolean): GridColumn<GiftRow>[] => [
   { key: 'date', header: 'Ngày', type: 'date', width: 90 },
-  { key: 'time', header: 'Giờ', width: 60, value: (r) => r.time.slice(11, 16), title: 'Giờ máy chủ nhận đơn' },
+  // [2026-12-07 11:55 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 H3: giờ theo giờ Việt Nam (thời điểm UTC không còn cắt chuỗi lệch 7 tiếng), sắp theo giá trị gốc (đóng góp)
+  { key: 'time', header: 'Giờ', width: 60, value: (r) => r.time, render: (r) => time(r.time).slice(11), title: 'Giờ máy chủ nhận đơn (giờ Việt Nam)' },
   { key: 'code', header: 'Đơn', type: 'code', width: 130 },
   { key: 'branch', header: 'Cửa hàng', type: 'code', width: 80 },
   { key: 'giver', header: 'Người tặng', width: 130, title: 'Tài khoản máy bán gửi đơn' },

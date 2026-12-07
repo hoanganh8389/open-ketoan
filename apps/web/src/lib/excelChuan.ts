@@ -9,7 +9,8 @@
  * KHÔNG thêm / bớt / dời dòng, cột: tệp mẫu nhập liệu vẫn đọc lại đúng vị trí.
  * Cách dùng: luuExcel('ten-tep.xlsx', [{ name: 'Sheet', rows: aoa }]) — rows là mảng hai chiều như trước (aoa).
  */
-export type O = string | number | boolean | null | undefined;
+// [2026-12-07 11:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T3: ô Date là ngày thật của Excel (mặc định dd/mm/yyyy; cột có numFmt riêng, vd dd/mm/yyyy hh:mm) (đóng góp)
+export type O = string | number | boolean | Date | null | undefined;
 export interface SheetChuan {
   name: string;
   rows: O[][];
@@ -106,7 +107,10 @@ export async function luuExcel(file: string, sheets: SheetChuan[]) {
           continue;
         }
         c.font = { name: FONT, size: 11, bold: rl === 'total' };
-        if (typeof c.value === 'number') {
+        if (c.value instanceof Date) {
+          c.numFmt = sh.numFmt?.[ci - 1] ?? 'dd/mm/yyyy';
+          c.alignment = { horizontal: 'center', vertical: 'middle' };
+        } else if (typeof c.value === 'number') {
           c.numFmt = sh.numFmt?.[ci - 1] ?? (Number.isInteger(c.value) ? '#,##0;(#,##0)' : '#,##0.##;(#,##0.##)');
           c.alignment = { horizontal: 'right', vertical: 'middle' };
         } else c.alignment = { vertical: 'middle', wrapText: true };
@@ -125,7 +129,7 @@ export async function luuExcel(file: string, sheets: SheetChuan[]) {
           if (empty(v)) return;
           // Dòng tổng: chỉ tính ô số (nhãn "Tổng doanh thu …" dài không kéo giãn cột).
           if (role[i] === 'total' && typeof v !== 'number') return;
-          const len = typeof v === 'number' ? Math.abs(Math.round(v)).toLocaleString('vi-VN').length + 2 : String(v).length;
+          const len = v instanceof Date ? (sh.numFmt?.[ci]?.includes('h') ? 17 : 11) : typeof v === 'number' ? Math.abs(Math.round(v)).toLocaleString('vi-VN').length + 2 : String(v).length;
           w = Math.max(w!, role[i] === 'head' ? Math.min(len, 22) : len);
         });
         w = Math.min(60, w + 2);

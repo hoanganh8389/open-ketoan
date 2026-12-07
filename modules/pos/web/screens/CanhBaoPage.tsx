@@ -7,7 +7,7 @@
 // [2026-11-30 03:38 PM Võ Hoàng] NGHIEM-THU — NT-BH-076: màn Cảnh báo cửa hàng (đóng góp)
 import { useMemo, useState } from 'react';
 import { DataGrid, ErrorBox, KpiCards, Loading, PageHeader, errorText, useApi, useQuery, type GridColumn } from '@bizcity/ui-kit';
-import { M, RangeLayout, useRange, vnd } from '../lib';
+import { M, RangeLayout, ky, useRange, vnd } from '../lib';
 
 type Level = 'red' | 'yellow' | 'green' | 'na';
 type Cell = { level: Level; value: number | null; text: string; count?: number };
@@ -39,6 +39,7 @@ const KINDS: { key: Kind; label: string; title: string }[] = [
 const TONE: Record<Level, string> = { red: 'bad', yellow: 'warn', green: 'ok', na: 'gray' };
 const LEVEL_TEXT: Record<Level, string> = { red: 'Đỏ', yellow: 'Vàng', green: 'Ổn', na: '—' };
 const RANK: Record<Level, number> = { na: 0, green: 1, yellow: 2, red: 3 };
+// [2026-12-07 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T4: kỳ trong tiêu đề Excel / dòng chú thích dd/mm/yyyy (đóng góp)
 const pctText = (n: number | null | undefined) => (n === null || n === undefined ? '' : `${n.toLocaleString('vi-VN')} %`);
 const vnDay = (offset = 0) => new Date(Date.now() + 7 * 3600_000 + offset * 86_400_000).toISOString().slice(0, 10);
 
@@ -241,14 +242,14 @@ export function CanhBaoPage() {
             ]} />
             <DataGrid rows={rows} columns={columns as GridColumn<(typeof rows)[number]>[]} rowKey={(x) => x.branchCode} storageKey={`pos.canh-bao.${shown.length}`}
               rowClassName={(x) => (pick?.branch === x.branchCode ? 'selected' : '')} maxHeight="50vh"
-              emptyText="Không có cửa hàng nào phát sinh / có cảnh báo trong kỳ" exportName="canh-bao-cua-hang" exportTitle={`Cảnh báo cửa hàng ${a.from} – ${a.to}`} />
+              emptyText="Không có cửa hàng nào phát sinh / có cảnh báo trong kỳ" exportName="canh-bao-cua-hang" exportTitle={`Cảnh báo cửa hàng ${ky(a.from, a.to)}`} />
           </>
         )}
         {pick && (
           <div className="card" style={{ marginTop: 8, padding: 8 }}>
             <div className="row" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
               <b>{KINDS.find((k) => k.key === pick.kind)?.label} · {pick.branch}{picked ? ` — ${picked.branchName}` : ''}</b>
-              {picked && pick.kind === 'revenue' && <span className="muted">Kỳ này {vnd(picked.net)} · cùng kỳ tháng trước ({meta?.compare?.from} – {meta?.compare?.to}) {vnd(picked.prevNet)}</span>}
+              {picked && pick.kind === 'revenue' && <span className="muted">Kỳ này {vnd(picked.net)} · cùng kỳ tháng trước ({ky(meta?.compare?.from, meta?.compare?.to)}) {vnd(picked.prevNet)}</span>}
               {picked && pick.kind === 'cost' && <span className="muted">Chi phí {vnd(picked.cost)} / doanh thu thuần {vnd(picked.net)} — <b>chỉ tính chi phí có ghi chi nhánh</b> (TK {meta?.costAccounts?.join(', ')})</span>}
               {DETAIL_LINK[pick.kind] && <a className="btn btn-xs" href={DETAIL_LINK[pick.kind]!.href}>{DETAIL_LINK[pick.kind]!.label}</a>}
               <button type="button" className="btn btn-xs" onClick={() => setPick(null)}>Đóng</button>
@@ -273,13 +274,13 @@ export function CanhBaoPage() {
                 <DataGrid rows={pick.kind === 'high' && picked?.overMax ? (detail.data?.data ?? []).filter((x) => !picked.overMax!.skus.has(x.sku)).map((x) => ({ ...x, max: null }))
                   : pick.kind === 'high' ? (detail.data?.data ?? []).map((x) => ({ ...x, max: undefined })) : (detail.data?.data ?? [])} columns={DETAIL_COLS[pick.kind as Exclude<Kind, 'expiry'>] as GridColumn<Record<string, any>>[]}
                   rowKey={(x, i) => `${x.by ?? ''}|${x.key ?? x.sku ?? x.code ?? x.shiftId ?? ''}|${x.warehouse ?? ''}|${i}`} storageKey={`pos.canh-bao.${pick.kind}`}
-                  maxHeight="40vh" emptyText="Không có dòng chi tiết" exportName={`canh-bao-${pick.kind}`} exportTitle={`Cảnh báo ${pick.kind} — ${pick.branch} ${a.from} – ${a.to}`} />
+                  maxHeight="40vh" emptyText="Không có dòng chi tiết" exportName={`canh-bao-${pick.kind}`} exportTitle={`Cảnh báo ${pick.kind} — ${pick.branch} ${ky(a.from, a.to)}`} />
               </>
             )}
           </div>
         )}
         <p className="muted">
-          Kỳ mặc định 30 ngày gần nhất (tối đa 92 ngày), tính khi mở màn; so với cùng kỳ tháng trước{meta?.compare ? ` (${meta.compare.from} – ${meta.compare.to})` : ''}.
+          Kỳ mặc định 30 ngày gần nhất (tối đa 92 ngày), tính khi mở màn; so với cùng kỳ tháng trước{meta?.compare ? ` (${ky(meta.compare.from, meta.compare.to)})` : ''}.
           Doanh thu gồm đơn máy bán hoàn tất và phiếu BH10 / BH11 đã duyệt, gồm thuế. Chi phí: <b>chỉ tính chi phí có ghi chi nhánh</b>; chi phí chung công ty không phân bổ.
           Ngưỡng khai ở <a href="/app/pos/cai-dat">Cài đặt bán hàng (BH17)</a> — bộ chung, sửa riêng được từng cửa hàng.
           {meta?.phieuBan === 'unavailable' && <b> Chưa gồm phiếu BH10 (module Phiếu bán nhập tay chưa bật hoặc bạn chưa có quyền xem).</b>}

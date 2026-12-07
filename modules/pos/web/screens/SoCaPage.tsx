@@ -22,8 +22,9 @@ const JOURNAL: Record<string, [string, string]> = {
 
 const cols: GridColumn<Row>[] = [
   { key: 'branchCode', header: 'Chi nhánh', type: 'code', width: 90 },
-  { key: 'openedAt', header: 'Mở ca', width: 110, value: (r) => r.openedAt, render: (r) => time(r.openedAt) },
-  { key: 'closedAt', header: 'Chốt ca', width: 110, value: (r) => r.closedAt ?? '', render: (r) => (r.closedAt ? time(r.closedAt) : <span className="badge badge-info">Đang mở</span>) },
+// [2026-12-07 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T4: Mở ca / Chốt ca kiểu datetime (đóng góp)
+  { key: 'openedAt', header: 'Mở ca', type: 'datetime', width: 130 },
+  { key: 'closedAt', header: 'Chốt ca', type: 'datetime', width: 130, value: (r) => r.closedAt ?? '', render: (r) => (r.closedAt ? time(r.closedAt) : <span className="badge badge-info">Đang mở</span>) },
   { key: 'cashier', header: 'Người mở', width: 120 },
   { key: 'orderCount', header: 'Số đơn', type: 'number', sum: true, width: 70 },
   { key: 'total', header: 'Doanh thu', type: 'money', sum: true, width: 110 },

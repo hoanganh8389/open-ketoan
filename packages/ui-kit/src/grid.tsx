@@ -7,8 +7,9 @@
  */
 import type { ComponentType, ReactNode } from 'react';
 
-/** Kiểu cột — đúng ColType của DataGrid Core. */
-export type GridColType = 'text' | 'code' | 'number' | 'money' | 'price' | 'qty' | 'date' | 'check';
+// [2026-12-07 11:32 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 H1: thêm kiểu `datetime` (thời điểm: dd/mm/yyyy HH:mm giờ Việt Nam, Excel ô ngày giờ thật); giá trị cũ không đổi (đóng góp)
+/** Kiểu cột — đúng ColType của DataGrid Core. `date`: dd/mm/yyyy; `datetime`: dd/mm/yyyy HH:mm giờ Việt Nam; cả hai sắp / lọc theo giá trị gốc, Excel ô ngày thật. */
+export type GridColType = 'text' | 'code' | 'number' | 'money' | 'price' | 'qty' | 'date' | 'datetime' | 'check';
 
 export interface GridColumn<T> {
   key: string;
