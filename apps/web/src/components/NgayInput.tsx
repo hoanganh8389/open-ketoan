@@ -60,20 +60,27 @@ function OThoiGian({ kieu, value, onChange, onValueChange, min, max, className, 
   const [dangXem, setDangXem] = useState('');
   const khoa = !!readOnly || !!disabled;
 
+  // Giá trị đã gửi mà màn chưa trả về qua `value` (màn cập nhật chậm, vd qua URL): giá trị cũ về muộn không đè chữ đang gõ.
+  const choVe = useRef<string[]>([]);
+
   // Giá trị đổi từ ngoài (chọn kỳ nhanh, nạp phiếu…) → hiện lại.
   useEffect(() => {
-    if (giaTri !== daGui.current) { daGui.current = giaTri; setChu(vietTheoKieu(kieu, giaTri)); setLoi(null); }
+    if (giaTri === daGui.current) { choVe.current = []; return; }
+    if (choVe.current.includes(giaTri)) return; // giá trị mình gửi trước đó, về muộn
+    daGui.current = giaTri; choVe.current = []; setChu(vietTheoKieu(kieu, giaTri)); setLoi(null);
   }, [giaTri, kieu]);
   // Ô sai → báo không hợp lệ với form (form.checkValidity / reportValidity như ô gốc).
   useEffect(() => { ref.current?.setCustomValidity(loi ?? ''); }, [loi]);
 
+  // So với giá trị gửi gần nhất (không so với `value` — `value` có thể chưa kịp đổi theo lần gửi trước).
   const gui = useCallback((v: string) => {
+    if (v === daGui.current) return;
+    choVe.current.push(v);
     daGui.current = v;
-    if (v === giaTri) return;
     const t = { value: v, name: rest.name ?? '', id: rest.id ?? '' };
     onChange?.({ target: t, currentTarget: t });
     onValueChange?.(v);
-  }, [giaTri, onChange, onValueChange, rest.name, rest.id]);
+  }, [onChange, onValueChange, rest.name, rest.id]);
 
   /** Xét chữ: `chot` = rời ô / Enter (nhận dạng gọn, viết lại chữ chuẩn). */
   const xet = (s: string, chot: boolean) => {
