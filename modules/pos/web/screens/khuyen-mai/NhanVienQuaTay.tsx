@@ -62,8 +62,7 @@ export function NhanVienQuaTay() {
       )}
       {d && edit && (
         <div style={{ marginTop: 6 }}>
-          <div className="muted">Chọn trong các tài khoản đã dùng máy bán (đã bán / trả hàng / mở ca). Người vừa được chọn đăng nhập lại máy bán để mở nút.</div>
-          <input className="input" style={{ width: 260, margin: '6px 0' }} placeholder="Tìm tên / tài khoản" value={find} onChange={(e) => setFind(e.target.value)} />
+          <input title="Chọn trong các tài khoản đã dùng máy bán (đã bán / trả hàng / mở ca). Người vừa được chọn đăng nhập lại máy bán để mở nút." className="input" style={{ width: 260, margin: '6px 0' }} placeholder="Tìm tên / tài khoản" value={find} onChange={(e) => setFind(e.target.value)} />
           <div style={{ maxHeight: '30vh', overflow: 'auto', border: '1px solid var(--border, #ddd)', padding: 6 }}>
             {options.length === 0 && <div className="muted">Chưa có tài khoản nào dùng máy bán</div>}
             {options.map((c) => (

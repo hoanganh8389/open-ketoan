@@ -35,10 +35,10 @@ export const THE_BH18: readonly TheInfo[] = [
 ];
 
 export const BAO_CAO_BH18: readonly BaoCaoInfo[] = [
-  { key: 'theo-ct', label: 'Theo chương trình × cửa hàng', title: 'Khuyến mại đã dùng theo chương trình × cửa hàng × kỳ: số đơn, tiền giảm, số quà, lượt / hạn mức; bấm xem đơn (trước là thẻ Báo cáo khuyến mại)', quyen: QUYEN_KM, path: BH18 },
-  { key: 'han-muc', label: 'Theo hạn mức', title: 'Hạn mức số lượng / ngân sách của chương trình (đã tặng, đã giảm, % ngân sách) và hạn mức cửa hàng của chương trình có hạn mức cũ: đã dùng, còn lại, tốc độ (trước là thẻ Báo cáo hạn mức)', quyen: QUYEN_KM, path: BH18 },
-  { key: 'chi-phi-km', label: 'Chi phí khuyến mại', title: 'Chi phí từng chương trình / đợt voucher / đổi điểm: tiền giảm, quà theo giá vốn, % chi phí / doanh thu (trước là màn BH24)', quyen: QUYEN_BAO_CAO, path: '/app/pos/chi-phi-km' },
-  { key: 'quyet-toan-qua', label: 'Quyết toán quà', title: 'Quà khách đã nhận theo từng lần nhận, trừ quà trả lại; tổng hợp theo khách / chương trình / mã quà / cửa hàng (trước là màn BH25)', quyen: QUYEN_BAO_CAO, path: '/app/pos/quyet-toan-qua' },
+  { key: 'theo-ct', label: 'Theo chương trình × cửa hàng', title: 'Khuyến mại đã dùng theo chương trình × cửa hàng × kỳ: số đơn, tiền giảm, số quà, lượt / hạn mức; bấm xem đơn', quyen: QUYEN_KM, path: BH18 },
+  { key: 'han-muc', label: 'Theo hạn mức', title: 'Hạn mức số lượng / ngân sách của chương trình (đã tặng, đã giảm, % ngân sách) và hạn mức theo cửa hàng của chương trình có hạn mức cửa hàng: đã dùng, còn lại, tốc độ', quyen: QUYEN_KM, path: BH18 },
+  { key: 'chi-phi-km', label: 'Chi phí khuyến mại', title: 'Chi phí từng chương trình / đợt voucher / đổi điểm: tiền giảm, quà theo giá vốn, % chi phí / doanh thu', quyen: QUYEN_BAO_CAO, path: '/app/pos/chi-phi-km' },
+  { key: 'quyet-toan-qua', label: 'Quyết toán quà', title: 'Quà khách đã nhận theo từng lần nhận, trừ quà trả lại; tổng hợp theo khách / chương trình / mã quà / cửa hàng', quyen: QUYEN_BAO_CAO, path: '/app/pos/quyet-toan-qua' },
 ];
 
 /** Thẻ người dùng được xem: có ít nhất một quyền của thẻ. */
@@ -101,6 +101,20 @@ export function diaChiViTri(v: ViTri, search = ''): string {
   }
   const s = q.toString();
   return s ? `${path}?${s}` : path;
+}
+
+// [2026-12-07 03:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8: đổi thẻ giữ báo cáo / trạng thái đã chọn của thẻ kia; bấm đúp ở Tổng quan mở CTKM (đóng góp)
+/**
+ * Đổi sang thẻ `the`: giữ báo cáo đang chọn (thẻ Báo cáo) và trạng thái đang lọc (thẻ CTKM) để quay lại thấy như cũ — địa chỉ chỉ ghi phần
+ * của thẻ đang xem (`diaChiViTri`). Vào thẻ Báo cáo lần đầu → `baoCaoMacDinh` (báo cáo đầu tiên được xem).
+ */
+export function chuyenThe(v: ViTri, the: TheBh18, baoCaoMacDinh: BaoCaoBh18 | null): ViTri {
+  return { ...v, the, baoCao: the === 'bao-cao' ? v.baoCao ?? baoCaoMacDinh : v.baoCao };
+}
+
+/** Bấm đúp dòng có mã chương trình ở thẻ Tổng quan → thẻ CTKM (giữ lọc trạng thái, báo cáo); mã trống → null (không đổi gì). */
+export function moCtkmTuTongQuan(v: ViTri, key: string | null | undefined): ViTri | null {
+  return key && key.trim() ? chuyenThe(v, 'ctkm', null) : null;
 }
 
 /** Tên thẻ CTKM kèm số bản chờ duyệt, vd "CTKM (2 chờ duyệt)"; không có thì chỉ "CTKM". */

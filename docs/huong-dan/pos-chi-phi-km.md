@@ -12,6 +12,9 @@ Người được gán vai trò theo **chi nhánh** chỉ thấy cửa hàng tro
 <!-- [2026-12-07 11:25 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G3: bố cục hai cột của thẻ BH18 (đóng góp) -->
 Màn là một thẻ của BH18, **hai cột**: bên trái là bảng tham số (luôn ghim, kéo thanh giữa để đổi bề rộng hoặc thu gọn), nút **Tìm kiếm**, rồi **số tổng trong kỳ** xếp dọc (Số đơn có áp, Doanh thu đơn có áp, Tổng chi phí (% doanh thu), Giá vốn quà, Dòng quà tạm tính / chưa có giá vốn; rê chuột lên số để xem cách tính); bên phải là bảng.
 
+<!-- [2026-12-07 01:39 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B7: cột trái chỉ một ô chọn + số tổng dạng chữ; bộ lọc ở thanh ngang Tìm kiếm · In · Tất cả bộ lọc (đóng góp) -->
+**Từ NT-BH-099 B7**: bộ lọc (kỳ, chi nhánh) ở **thanh ngang trên cùng** với nút **Tìm kiếm**, **In**, **Tất cả bộ lọc** — ngăn kéo này chứa bộ lọc riêng của báo cáo và bộ lọc đã lưu. Cột trái chỉ còn ô **Báo cáo** và số tổng dạng dòng chữ *nhãn …… số* (Số đơn có áp, Doanh thu đơn có áp, Tổng chi phí (% doanh thu), Giá vốn quà, Dòng quà tạm tính / chưa có giá vốn), không khung thẻ.
+
 ## Bảng tham số
 | Ô | Ý nghĩa |
 |---|---|

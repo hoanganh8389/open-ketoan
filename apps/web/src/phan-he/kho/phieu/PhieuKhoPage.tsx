@@ -23,6 +23,7 @@ import { NutTao } from '@/components/NutTao';
 import { ChonKho } from '@/components/phieu-hang/ChonKho';
 import { AccountPicker, PartnerPicker } from '@/components/pickers';
 import { HanhTrinhChungTu } from '@/features/documents/HanhTrinhChungTu';
+import { NgayInput } from '@/components/NgayInput';
 
 type Huong = 'nhap' | 'xuat';
 interface Parent { ref: string; type: string; no: string; title: string }

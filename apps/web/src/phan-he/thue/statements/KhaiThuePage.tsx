@@ -25,6 +25,7 @@ import { DataGrid, type Column } from '@/components/DataGrid';
 import { PrintButton } from '@/components/print';
 import { VAT_RETURN_TEMPLATES } from '../mauIn/baoCaoThue';
 import { BangKe, BKBR_GROUPS, BKMV_GROUPS, MANUAL, SupplementDialog, computeForm, type BkRow, type FormLine, type Manual } from './StatementPages';
+import { NgayInput } from '@/components/NgayInput';
 
 type Kind = 'month' | 'quarter';
 type Appx = 'BKBR' | 'BKMV' | 'PL204';
@@ -311,7 +312,7 @@ function ToKhai({ o, existing, onClose, onSaved }: { o: Open; existing?: Saved; 
             <Field label="Họ và tên"><input className="input" disabled={final} value={info.agentStaff ?? ''} onChange={(e) => setInfo({ ...info, agentStaff: e.target.value })} /></Field>
             <Field label="Người ký (*)"><input className="input" disabled={final} value={info.signer ?? ''} onChange={(e) => setInfo({ ...info, signer: e.target.value })} /></Field>
             <Field label="Chứng chỉ hành nghề số"><input className="input" disabled={final} value={info.agentCert ?? ''} onChange={(e) => setInfo({ ...info, agentCert: e.target.value })} /></Field>
-            <Field label="Ngày ký (*)"><input className="input" type="date" disabled={final} value={info.signDate ?? ''} onChange={(e) => setInfo({ ...info, signDate: e.target.value })} /></Field>
+            <Field label="Ngày ký (*)"><NgayInput className="input" disabled={final} value={info.signDate ?? ''} onChange={(e) => setInfo({ ...info, signDate: e.target.value })} /></Field>
           </div>
         </div>
       )}

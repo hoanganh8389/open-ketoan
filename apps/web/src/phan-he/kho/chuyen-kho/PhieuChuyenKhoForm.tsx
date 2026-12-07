@@ -22,6 +22,7 @@ import { ChonKho, khoCodeOf, useKho } from '@/components/phieu-hang/ChonKho';
 import { DocumentGateBanner, useDocumentGate } from '@/components/PostingGate';
 import { TepChungTu, docRefOf } from '@/components/dinh-kem/TepChungTu';
 import { ckApi, newLineKey, qtyText, statusClass, statusText, toPrintDoc, viDate, type CkDoc, type CkInput, type CkLine } from './api';
+import { NgayInput } from '@/components/NgayInput';
 
 interface ItemRow { sku: string; name: string; unit: string }
 
@@ -234,7 +235,7 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
           <legend>Phiếu</legend>
           <div className="ck-grid2">
             <label>Số chứng từ</label><input className="input mono" value={v.docNo} placeholder="(tự sinh)" onChange={(e) => set({ docNo: e.target.value.trim() })} />
-            <label title="Ngày xuất kho">Ngày</label><input className="input" type="date" value={v.docDate} onChange={(e) => set({ docDate: e.target.value })} />
+            <label title="Ngày xuất kho">Ngày</label><NgayInput className="input" value={v.docDate} onChange={(e) => set({ docDate: e.target.value })} />
             <label>Trạng thái</label><span className={isNew ? 'ck-new' : ''}>{isNew ? 'Mới' : statusText(value)}</span>
             {value.einvoice && <><label title="Phiếu xuất kho kiêm vận chuyển nội bộ điện tử đã phát hành">Phiếu điện tử</label><span className="mono">{value.einvoice.serial ? `${value.einvoice.serial} · ` : ''}{value.einvoice.no}</span></>}
             {draftLike && <>
@@ -251,7 +252,7 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
         <b>Chi tiết phiếu</b>
         {!readOnly && <>
           <div style={{ width: 300 }} title="Gõ mã / tên / mã vạch rồi Enter để thêm dòng; trùng mã thì cộng số lượng">
-            <ItemPicker key={pickKey} value="" onChange={(c) => void onPick(c)} placeholder="Mã hàng: gõ mã / tên / mã vạch — Enter" />
+            <ItemPicker key={pickKey} stockBranch={v.fromBranchCode ?? ''} stockWarehouse={fromWh} value="" onChange={(c) => void onPick(c)} placeholder="Mã hàng: gõ mã / tên / mã vạch — Enter" />
           </div>
           <button type="button" className="btn btn-sm" onClick={() => setPaste('')} title="Dán nhiều dòng từ Excel: Mã hàng, Số lượng, Ghi chú">Dán từ Excel</button>
           <button type="button" className="btn btn-sm" disabled={!v.lines.length || !v.fromBranchCode} title="Điền lô hạn dùng sớm trước ở kho xuất cho các dòng chưa ghi lô tay" onClick={async () => set({ lines: await suggest(v.lines.map((l) => (l.lotNo && !l.lotAuto ? l : { ...l, lotAuto: true }))) })}>Gợi ý lô</button>
@@ -290,7 +291,7 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
                   <td>{l.unit}</td>
                   <td className={`num ${bad ? 'ck-over' : ''}`} title={bad ? `Cả phiếu chuyển ${qtyText(usedBySku.get(l.sku))}, tồn ${qtyText(stock[l.sku])}` : undefined}>{stockQ.isFetching && stock[l.sku] === undefined ? '…' : qtyText(stock[l.sku])}</td>
                   <td><input className={`input mono ${l.lotAuto && l.lotNo ? 'ck-auto' : ''}`} value={l.lotNo ?? ''} disabled={readOnly} placeholder="tự chọn" title={l.lotAuto && l.lotNo ? 'Lô phần mềm gợi ý (hạn sớm trước) — sửa được' : undefined} onChange={(e) => setLine(i, { lotNo: e.target.value.trim() || undefined, lotAuto: false })} /></td>
-                  <td><input className="input" type="date" value={l.expDate ?? ''} disabled={readOnly} onChange={(e) => setLine(i, { expDate: e.target.value || undefined, lotAuto: false })} /></td>
+                  <td><NgayInput className="input" value={l.expDate ?? ''} disabled={readOnly} onChange={(e) => setLine(i, { expDate: e.target.value || undefined, lotAuto: false })} /></td>
                   <td><NumInput value={l.qty} disabled={readOnly} onChange={(n) => setLine(i, { qty: n ?? 0 })} onBlur={() => void reSuggestLine(i)} /></td>
                   <td className="num">{showRec ? qtyText(l.receivedQty ?? l.qty) : ''}</td>
                   <td><input className="input" value={l.note ?? ''} disabled={readOnly} onChange={(e) => setLine(i, { note: e.target.value || undefined })} /></td>

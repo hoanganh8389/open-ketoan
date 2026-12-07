@@ -16,6 +16,7 @@ import { CayDonVi } from './CayDonVi';
 import { CayNhomHang, indexNhom, useNhomHang } from './CayNhomHang';
 import type { LocChuan } from './locChuan';
 import { useKhoLoc, WarehouseCheckList } from './ReportPanel';
+import { NgayInput } from '@/components/NgayInput';
 
 /** Giá trị "không chi nhánh nào" (trùng BRANCH_NONE của bảng tham số). */
 const CN_NONE = '-';
@@ -125,24 +126,24 @@ function OKy({ nguon }: { nguon?: LocChuan['ky'] }) {
   if (nguon.chiDen) return (
     <div className="tlc-o tlc-ky" title="Báo cáo số dư tại ngày">
       <CalendarDays size={14} /><span>Đến ngày</span>
-      <input type="date" className="input" value={to} onChange={(e) => e.target.value && nguon.onChange('', e.target.value)} />
+      <NgayInput className="input" value={to} onChange={(e) => e.target.value && nguon.onChange('', e.target.value)} />
     </div>
   );
   return (
     <div className="tlc-o tlc-ky">
       <CalendarDays size={14} />
-      <select className="select input" value={p} title="Chọn nhanh kỳ xem" onChange={(e) => { const x = PERIOD_PRESETS.find((k) => k.key === e.target.value); if (x) doi(...x.range()); }}>
+      <select className="select input chon-ky" value={p} title="Chọn nhanh kỳ xem" onChange={(e) => { const x = PERIOD_PRESETS.find((k) => k.key === e.target.value); if (x) doi(...x.range()); }}>
         <option value="">Tuỳ chọn</option>
         {PERIOD_PRESETS.map((k) => <option key={k.key} value={k.key}>{k.label}</option>)}
       </select>
-      <input type="date" className="input" value={from} title={`Từ ngày ${dmy(from)}`} onChange={(e) => doi(e.target.value, to)} />
+      <NgayInput className="input" value={from} title={`Từ ngày ${dmy(from)}`} onChange={(e) => doi(e.target.value, to)} />
       <span className="muted">–</span>
-      <input type="date" className="input" value={to} min={from} title={`Đến ngày ${dmy(to)}`} onChange={(e) => doi(from, e.target.value)} />
+      <NgayInput className="input" value={to} min={from} title={`Đến ngày ${dmy(to)}`} onChange={(e) => doi(from, e.target.value)} />
     </div>
   );
 }
 
-function ONhom({ nguon }: { nguon?: LocChuan['nhom'] }) {
+export function ONhom({ nguon }: { nguon?: LocChuan['nhom'] }) {
   const q = useNhomHang();
   const ix = useMemo(() => indexNhom(q.data), [q.data]);
   const codes = nguon?.value ? nguon.value.split(',').filter(Boolean) : [];

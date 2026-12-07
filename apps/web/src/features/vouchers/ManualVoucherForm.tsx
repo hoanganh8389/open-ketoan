@@ -33,6 +33,7 @@ import { parseAmount, showAmount } from './CashVoucherForm';
 import { C, L, VoucherModal, readOnlyReason, useVoucherSave } from '@/components/voucher/VoucherModal';
 import { useDimension } from '@/components/voucher/lookups';
 import { LOAI_KE_TOAN } from './loaiPhieu';
+import { NgayInput } from '@/components/NgayInput';
 
 interface Account { code: string; name: string; trackPartner: boolean; isDebt?: boolean; normalSide: string; trackCostItem: boolean; trackDepartment: boolean; trackContract: boolean }
 interface Dimension { code: string; name: string; isActive: boolean }
@@ -363,7 +364,7 @@ export function ManualVoucherForm({ existing, initial, onClose, onSaved }: {
             <L c={1} r={1} req>Số chứng từ</L>
             <C c={1} r={1}><input className="input mono" value={h.docNo} disabled={dis || Boolean(existing)} placeholder="Tự cấp khi ghi" onChange={(e) => set({ docNo: e.target.value })} /></C>
             <L c={1} r={2} req>Ngày chứng từ</L>
-            <C c={1} r={2}><input type="date" className="input" style={{ fontWeight: 700 }} value={h.docDate} disabled={dis} onChange={(e) => set({ docDate: e.target.value })} /></C>
+            <C c={1} r={2}><NgayInput className="input" style={{ fontWeight: 700 }} value={h.docDate} disabled={dis} onChange={(e) => set({ docDate: e.target.value })} /></C>
             <L c={1} r={3}>Diễn giải</L>
             <div className="vf-cell" style={{ gridColumn: '2 / 5', gridRow: 3 }}><input className="input" value={h.description} disabled={dis} onChange={(e) => set({ description: e.target.value })} /></div>
 
@@ -431,7 +432,7 @@ export function ManualVoucherForm({ existing, initial, onClose, onSaved }: {
                     </td>
                     <td>{text(r, 'invoicePartnerTaxCode', 'input mono')}</td>
                     <td>{money2(r, 'taxAmount')}</td>
-                    <td><input type="date" className="input" value={r.invoiceDate} disabled={dis} onChange={(e) => setRow(r.key, { invoiceDate: e.target.value })} /></td>
+                    <td><NgayInput className="input" value={r.invoiceDate} disabled={dis} onChange={(e) => setRow(r.key, { invoiceDate: e.target.value })} /></td>
                     <td className="mono ro">{r.counters.map((c) => c.account).filter(Boolean).join(', ')}</td>
                     <td>{text(r, 'invoiceNo', 'input mono')}</td>
                     <td>{text(r, 'invoiceSerial', 'input mono')}</td>

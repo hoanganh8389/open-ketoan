@@ -64,7 +64,7 @@ export function DonMatMangChoDuyet() {
     <RangeLayout r={r} id="pos-don-mat-mang" more={status}>
       <div className="row" style={{ gap: 8, margin: '4px 0 8px', alignItems: 'center', flexWrap: 'wrap' }}>
         {approver && <button type="button" className="btn btn-primary" disabled={pick?.status !== 'pending_approval'} onClick={() => setOpen(true)}>Duyệt</button>}
-        {!approver && <span className="muted">Duyệt cần quyền "Duyệt đơn bán lúc mất mạng bị lệch" (chủ đơn vị, kế toán trưởng).</span>}
+        {!approver && <span className="muted" title='Duyệt cần quyền "Duyệt đơn bán lúc mất mạng bị lệch" (chủ đơn vị, kế toán trưởng)'>Không có quyền duyệt</span>}
         {msg && <span className="muted">{msg}</span>}
       </div>
       {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : (

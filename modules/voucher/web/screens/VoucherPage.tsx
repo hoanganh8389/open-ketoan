@@ -14,7 +14,7 @@
 //   bộ lọc FilterLayout, khối card / card-body (đóng góp)
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  BranchCheckList, ChonCuaHang, DataGrid, DocSheetPanel, ErrorBox, Field, FilterLayout, FormGrid, FormPage, useFormParam, Loading, Modal, PageHeader, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn,
+  BranchCheckList, ChonCuaHang, DataGrid, DocSheetPanel, ErrorBox, Field, FilterLayout, FormGrid, FormPage, useFormParam, Loading, Modal, PageHeader, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn, NgayInput
 } from '@bizcity/ui-kit';
 
 const M = '/api/v1/m/voucher';
@@ -154,8 +154,8 @@ function CampaignForm({ initial, id, onClose }: { initial: Form; id?: string; on
   );
   const b1 = (
         <FormGrid>
-          <Field label="Từ ngày"><input className="input" type="date" value={f.validFrom} onChange={set('validFrom')} /></Field>
-          <Field label="Hết hạn ngày"><input className="input" type="date" value={f.validTo} onChange={set('validTo')} /></Field>
+          <Field label="Từ ngày"><NgayInput className="input" value={f.validFrom} onChange={set('validFrom')} /></Field>
+          <Field label="Hết hạn ngày"><NgayInput className="input" value={f.validTo} onChange={set('validTo')} /></Field>
           <div><Field label="Hạn mỗi mã (ngày từ ngày phát)"><input className="input" type="number" value={f.validDays} onChange={set('validDays')} /></Field></div>
           {/* [2026-12-03 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-082 (C3): ô chọn cửa hàng dùng chung (Tất cả tích hết, bỏ được từng cái) thay ô lọc chi nhánh (đóng góp) */}
           <div style={{ gridColumn: '1 / -1' }}><Field label="Cửa hàng áp dụng" hint="Tất cả cửa hàng = mọi cửa hàng (như cũ); bỏ tích cửa hàng nào thì đợt không dùng ở cửa hàng đó">
@@ -441,8 +441,8 @@ function ReportTab() {
   const q = useQuery({ queryKey: ['voucher', 'report', f], queryFn: () => api.get<{ campaigns: RepCampaign[]; byBranch: RepBranch[] }>(`${M}/report`, Object.fromEntries(Object.entries(f).filter(([, v]) => v))) });
   return (
     <FilterLayout onSearch={() => setF(draft)} filters={<>
-      <Field label="Từ ngày"><input className="input" type="date" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} /></Field>
-      <Field label="Đến ngày"><input className="input" type="date" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} /></Field>
+      <Field label="Từ ngày"><NgayInput className="input" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} /></Field>
+      <Field label="Đến ngày"><NgayInput className="input" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} /></Field>
       <Field label="Người phát">
         <select className="input" value={draft.issuer} onChange={(e) => setDraft({ ...draft, issuer: e.target.value })}><option value="">Tất cả</option><option value="tgs">TGS</option><option value="brand">Hãng / NCC</option></select>
       </Field>

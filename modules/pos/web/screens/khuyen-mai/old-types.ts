@@ -466,3 +466,14 @@ export function channelForm(cond: Record<string, unknown>): Pick<OldForm, 'chann
   if (kinds.length === 1 && (kinds[0] === 'online' || kinds[0] === 'offline')) return { channelMode: kinds[0], channels: [] };
   return { channelMode: 'all', channels: [] };
 }
+
+// [2026-12-07 04:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (6): nút Dừng ở thanh nút form thay ô tích "Hủy/dừng chương trình" — cùng cách dừng (kết thúc hôm qua) (đóng góp)
+/** Form của bản dừng: chương trình kết thúc hôm qua (`homQua`); Từ ngày sau hôm qua thì kéo về hôm qua. Như ô tích "Hủy/dừng chương trình" cũ. */
+export function formDung(f: OldForm, homQua: string): OldForm {
+  return { ...f, dateOn: true, validTo: homQua, validFrom: f.validFrom && f.validFrom <= homQua ? f.validFrom : homQua };
+}
+
+/** Hiện nút Dừng: đang sửa chương trình đã phát hành (`editing`) và chưa dừng / hết (Đến ngày trước hôm nay). */
+export function coTheDung(f: OldForm, editing: boolean, homNay: string): boolean {
+  return editing && !(f.dateOn && f.validTo !== '' && f.validTo < homNay);
+}

@@ -246,7 +246,7 @@ table.grid tfoot td { position: sticky; bottom: 0; background: #f1f5f9; font-wei
   .filters { padding: 0 0 6px; border: 0; gap: 4px 16px; }
   .filters .input, .filters .select { border: 0; padding: 0; height: auto; width: auto !important; background: none; appearance: none; font-weight: 600; }
   .filters .field { flex-direction: row; gap: 4px; align-items: baseline; }
-  .filters .checkbox, .filters input[type=date]::-webkit-calendar-picker-indicator { display: none; }
+  .filters .checkbox { display: none; }
   .table-wrap { overflow: visible !important; max-height: none !important; }
   table.grid { font-size: 10.5px; }
   table.grid th, table.grid td { border: 1px solid #999 !important; padding: 3px 5px !important; position: static !important; background: #fff !important; }
@@ -565,6 +565,8 @@ td .picker, .modal-body .picker, .field.full .picker { display: block; }
 td .picker > .input, .modal-body .picker > .input { width: 100%; }
 .picker-name { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--ink-400); pointer-events: none; }
 .picker-drop { position: fixed; z-index: 1000; max-height: 320px; overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow-pop); padding: 4px 0; font-size: 13px; }
+/* [2026-12-07 09:00 PM Võ Hoàng] Sửa BH10 — chừa chỗ thanh cuộn dọc (bề rộng danh sách đã tính phần này — ton-chon-hang.ts): cột cuối không bị che (đóng góp) */
+.picker-drop { scrollbar-gutter: stable; }
 .picker-opt { display: flex; align-items: baseline; gap: 8px; padding: 5px 8px; cursor: pointer; }
 .picker-opt.active { background: var(--brand-50); }
 .picker-opt.strong .picker-code, .picker-opt.strong .picker-label { font-weight: 600; }
@@ -598,7 +600,10 @@ td .picker > .input, .modal-body .picker > .input { width: 100%; }
 .catalog-toolbar { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 10px; border-bottom: 1px solid var(--line-soft); background: #fbfcfd; }
 /* Bố cục danh mục: phần chọn kiểu xem bên trái, nút chức năng lề phải, nút cao 28px. */
 .catalog-toolbar.canh-phai { align-items: center; }
-.catalog-toolbar.canh-phai .btn { height: 28px; }
+/* [2026-12-07 07:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (15): mọi thanh nút danh mục (cả thanh không canh-phai như BH10 / BH11, nút btn-sm, nút tách In ▾)
+   cao 28px như DM12 — trước chỉ canh-phai nên Thêm (nut-tao 28px) cao hơn các nút btn-sm (gd-xanh 24px). :root để thắng html.gd-xanh .btn-sm (đóng góp) */
+:root .catalog-toolbar .btn { height: 28px; }
+.catalog-toolbar .btn > svg { width: 14px; height: 14px; flex: 0 0 auto; }
 /* Nhóm nút chọn kiểu xem (Danh sách / Cây…, Cây / Sơ đồ… ở DM16) nằm bên trái thanh, không tự dạt sang phải. */
 .catalog-toolbar .cc-xem { margin-left: 0; display: inline-flex; gap: 4px; flex-wrap: wrap; }
 /* In tem (DM10): một nút mở bảng nhỏ chọn phạm vi, số tem, mẫu. */
@@ -618,6 +623,9 @@ td .picker > .input, .modal-body .picker > .input { width: 100%; }
 .help-extra > div { padding: 0 !important; }
 /* Nút In đã nằm trên thanh công cụ danh mục (cạnh Xuất): ẩn nút In ở tiêu đề trang của thẻ đó. */
 .ws-panel:has(.catalog-toolbar.canh-phai) .page-header .nut-in-man { display: none; }
+/* [2026-12-07 08:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (17): màn đã có nút In riêng (thanh nút chung CatalogToolbar, thanh lọc / cột trái báo cáo — lớp nut-in-thanh)
+   thì tiêu đề trang không lặp nút In — như DM12 (đóng góp) */
+.ws-panel:has(.nut-in-thanh) .page-header .nut-in-man { display: none; }
 /* [2026-11-26 Nguyễn Văn Thủy] màn đã có nút Nạp riêng (thanh công cụ / danh sách) thì ẩn nút Nạp ở tiêu đề — không hai nút (đóng góp) */
 .ws-panel:has(.btn-nap) .page-header .nut-nap-man { display: none; }
 .fgroup { grid-column: 1 / -1; min-width: 0; border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px 10px; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
@@ -649,6 +657,12 @@ td .picker > .input, .modal-body .picker > .input { width: 100%; }
 .cell-edit.num { text-align: right; }
 table.dgrid-table tbody tr.row-changed td { background: #fff8e1; }
 @media (max-width: 900px) { .acc17 { grid-template-columns: 1fr; } }
+/* [2026-12-07 03:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8: khung cột trái của báo cáo (cotTrai) theo .acc17 — màn hẹp bỏ khung cố định, in chỉ in bảng (đóng góp) */
+@media (max-width: 900px) { .acc17.rp-cot { grid-template-columns: 1fr !important; } .acc17.rp-cot .rp-cot-trai { position: static !important; max-height: none !important; } }
+@media print { .acc17.rp-cot { display: block; } .rp-cot-trai, .rp-cot-mo { display: none !important; } }
+/* [2026-12-07 05:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (10): thẻ bảng bên phải có lề trong như khung cột trái (.acc17-tree 8px) — chữ, bảng không dính mép thẻ (đóng góp) */
+.acc17.rp-cot > .acc17-main { padding: 8px 10px; }
+.rp-cot-nhom .tlc-o, .rp-cot-nhom > * { max-width: 100%; }
 
 /* ---------------- Khung làm việc vừa màn hình ----------------
    Thanh trên, dải thẻ, menu trái đứng yên; chỉ phần thân thẻ cuộn. Bảng lưới tự tính chiều cao theo chỗ còn lại
@@ -859,7 +873,7 @@ tr.sbx-total td { font-weight: 700; border-top: 2px solid var(--line); }
 .rp-filters .field:has(.checkbox) { display: flex; flex-direction: column; align-items: stretch; gap: 2px; }
 .rp-filters .field:has(.checkbox) > div { display: flex; flex-direction: column; gap: 2px !important; }
 .rp-filters .checkbox { display: flex; align-items: center; gap: 6px; font-size: 12px; height: auto !important; line-height: 1.3; }
-.rp-filters .field input[type=date] { min-width: 0; padding-right: 2px; }
+.rp-filters .field input.o-tg { min-width: 0; }
 /* Nhãn ô lọc dài (Tài khoản tiền, Cột tài khoản đối ứng…): xuống dòng thay vì bị cắt. */
 .rp-filters .field { grid-template-columns: 84px minmax(0, 1fr); }
 .rp-filters .field > label { white-space: normal; line-height: 1.2; overflow: visible; }
@@ -2195,7 +2209,10 @@ td.o-loi { background: color-mix(in srgb, var(--bad) 8%, transparent); }
 .tlc-ky { height: 28px; padding: 0 6px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink-500, #6b7280); }
 .tlc-ky .input, .tlc-ky .select { height: 24px; border: 0; padding: 0 4px; font-size: 12.5px; background-color: transparent; }
 .tlc-ky .select { width: 132px; }
-.tlc-ky input[type=date] { width: 122px; font-weight: 600; color: var(--ink-800, inherit); }
+/* [2026-12-07 11:30 PM Võ Hoàng] O-NGAY — ô chọn nhanh kỳ: rộng theo nhãn dài nhất ("Đầu tháng đến nay"), không cắt chữ; không giãn quá khung (đóng góp) */
+.tlc-ky .select.chon-ky, select.select.chon-ky { width: auto; min-width: 0; max-width: 100%; flex: none; }
+.rp-field select.select.chon-ky { width: 100%; } /* cột trái báo cáo: ô kín bề rộng cột như các ô khác */
+.tlc-ky input.o-tg { width: 122px; font-weight: 600; color: var(--ink-800, inherit); }
 .tlc-tha { position: absolute; top: 100%; left: 0; margin-top: 4px; max-width: 92vw; padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow-pop); z-index: 60; }
 .tlc-ds { max-height: 320px; overflow: auto; display: flex; flex-direction: column; gap: 2px; }
 .tlc-chan { gap: 6px; justify-content: flex-end; align-items: center; margin-top: 6px; }

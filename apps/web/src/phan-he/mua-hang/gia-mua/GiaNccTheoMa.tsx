@@ -18,6 +18,7 @@ import { errorText } from '@/lib/api';
 import { price as donGia, roundPrice } from '@/lib/format';
 import { purchaseApi, today, useNames } from '../du-lieu';
 import { ChonThue, nhanLoai, useLoaiThue, type LoaiThue } from '@/lib/thueGtgt';
+import { NgayInput } from '@/components/NgayInput';
 
 const dmy = (iso?: string | null) => (iso ? iso.slice(0, 10).split('-').reverse().join('/') : '');
 const SHOW = 3;
@@ -178,8 +179,8 @@ function HopGia({ v: init, units, thueMh, loaiThue, onClose, onDone }: { v: Form
       <Field label="Thuế suất (*)" tip="Mặc định theo thuế của mặt hàng, đổi được; mặt hàng chưa khai thuế thì phải chọn. Lưu riêng cho đợt giá này"><ChonThue value={thue || null} trong={!thue} onChange={(c) => set({ taxCode: c })} title={loai ? nhanLoai(loai) : 'Chọn thuế suất cho đợt giá này'} /></Field>
       <Field label="Giá chưa thuế" tip="Gõ ô nào cũng được, ô kia tự quy đổi"><NumInput blankZero={false} value={pAs(false)} onChange={(n) => set({ price: n, priceIncludesVat: false })} /></Field>
       <Field label="Giá gồm thuế (quy đổi)" tip="Chỉ để đối chiếu với báo giá gồm thuế — lưu luôn là giá chưa thuế"><NumInput blankZero={false} value={pAs(true)} onChange={(n) => set({ price: n, priceIncludesVat: true })} /></Field>
-      <Field label="Hiệu lực từ"><input className="input" type="date" value={v.validFrom ?? ''} onChange={(e) => set({ validFrom: e.target.value || undefined })} /></Field>
-      <Field label="Đến" tip="Trống = tới khi có giá mới"><input className="input" type="date" value={v.validTo ?? ''} onChange={(e) => set({ validTo: e.target.value || undefined })} /></Field>
+      <Field label="Hiệu lực từ"><NgayInput className="input" value={v.validFrom ?? ''} onChange={(e) => set({ validFrom: e.target.value || undefined })} /></Field>
+      <Field label="Đến" tip="Trống = tới khi có giá mới"><NgayInput className="input" value={v.validTo ?? ''} onChange={(e) => set({ validTo: e.target.value || undefined })} /></Field>
       <Field label="Mã hàng bên NCC"><input className="input mono" value={v.nccSku ?? ''} onChange={(e) => set({ nccSku: e.target.value })} /></Field>
       <Field label="Tên hàng bên NCC"><input className="input" value={v.nccName ?? ''} onChange={(e) => set({ nccName: e.target.value })} placeholder="Tên NCC ghi trên hoá đơn" /></Field>
       <Field label="Ghi chú" full><input className="input" value={v.note ?? ''} maxLength={300} onChange={(e) => set({ note: e.target.value })} /></Field>

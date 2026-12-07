@@ -40,6 +40,7 @@ import { PrintButton } from '@/components/print';
 import { layPhieuIn, mauInCua } from './mauIn';
 import { useThaoTac } from '@/lib/manHinh';
 import { HopDongMuaPage, hopDongMoiPath } from '../hop-dong/HopDongPage';
+import { NgayInput } from '@/components/NgayInput';
 
 /** Hoá đơn của phiếu nhập theo kế hoạch của đơn. */
 type HdPhieu = 'co' | 'thieu' | 'cho' | 'qua-han' | 'khong';
@@ -406,8 +407,8 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
             {group === 'hop-dong' && !embedded ? <HopDongMuaPage embedded partner={partner} /> : <>
             {/* Nhúng trong hồ sơ NCC (chỗ hẹp): bộ lọc gọn trên một hàng thay cho bảng lọc bên trái. */}
             {embedded && <div className="filters" style={{ paddingBottom: 0 }}>
-              <input className="input" type="date" style={{ width: 140 }} value={from} onChange={(e) => setFrom(e.target.value)} title="Từ ngày" />
-              <input className="input" type="date" style={{ width: 140 }} value={to} onChange={(e) => setTo(e.target.value)} title="Đến ngày" />
+              <NgayInput className="input" style={{ width: 140 }} value={from} onChange={(e) => setFrom(e.target.value)} title="Từ ngày" />
+              <NgayInput className="input" style={{ width: 140 }} value={to} onChange={(e) => setTo(e.target.value)} title="Đến ngày" />
               <LocKho value={khoFilter} onChange={(v) => { setBranchCodes(v.branches.join(',')); setWhCodes(v.warehouses.join(',')); }} />
               {cloneElement(statusSel, { style: { width: 150 } })}
               {cloneElement(outsideSel, { style: { width: 210 } })}

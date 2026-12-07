@@ -154,7 +154,7 @@ export function LichSuMuaTab({ code, name }: { code: string; name: string }) {
     <div style={{ display: 'grid', gap: 8 }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
         <PeriodField from={range.from} to={range.to} onChange={(from, to) => setRange({ from, to })} />
-        <span className="muted" style={{ fontSize: 12 }}>Đơn máy bán và phiếu bán BH10 của khách ở mọi cửa hàng bạn được xem. Chi tiết, lọc cửa hàng / kênh: BH23 Báo cáo khách hàng.</span>
+        <span className="muted" style={{ fontSize: 12, cursor: 'help' }} title="Đơn máy bán và phiếu bán BH10 của khách ở mọi cửa hàng bạn được xem. Chi tiết, lọc cửa hàng / kênh: BH23 Báo cáo khách hàng.">ⓘ Phạm vi</span>
       </div>
       {!q.isLoading && !q.error && (
         <KpiCards items={[

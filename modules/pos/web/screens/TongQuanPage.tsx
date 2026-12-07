@@ -1,7 +1,7 @@
 /** BH16 Tổng quan bán lẻ (NT-BH-008 §5 dòng 7): doanh thu, trả, thuần của nhiều cửa hàng; theo chi nhánh, hình thức, giờ, mặt hàng bán chạy. */
 // [2026-11-30 03:05 PM Võ Hoàng] NGHIEM-THU — NT-BH-075: BH16 thành bảng điều hành — thẻ số so kỳ (3 lựa chọn), thẻ "Theo kênh" có biểu đồ tự vẽ, lãi gộp tạm tính, trần 92 ngày (đóng góp)
 import { useState } from 'react';
-import { DataGrid, ErrorBox, Loading, PageHeader, errorText, useApi, useQuery, type GridColumn } from '@bizcity/ui-kit';
+import { DataGrid, ErrorBox, Loading, PageHeader, errorText, useApi, useQuery, type GridColumn, NgayInput } from '@bizcity/ui-kit';
 import { M, RangeLayout, usePage, useRange, vnd } from '../lib';
 import { duGio, thanhNgang } from './tong-quan/bieu-do';
 import { CotGio, TheBieuDo, ThanhNgang } from './tong-quan/TheBieuDo';
@@ -113,7 +113,7 @@ export function TongQuanPage() {
   );
   return (
     <div>
-      <PageHeader title="Tổng quan bán lẻ" code="BH16" subtitle="Bảng điều hành bán lẻ: thẻ số so kỳ trước, biểu đồ theo giờ, hình thức thanh toán, chi nhánh, mặt hàng; theo kênh bán (lãi gộp); số bill bị thiếu. Kỳ tối đa 92 ngày." />
+      <PageHeader helpKey="pos-tong-quan" title="Tổng quan bán lẻ" code="BH16" subtitle="Bảng điều hành bán lẻ: thẻ số so kỳ trước, biểu đồ theo giờ, hình thức thanh toán, chi nhánh, mặt hàng; theo kênh bán (lãi gộp); số bill bị thiếu. Kỳ tối đa 92 ngày." />
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', margin: '8px 0' }}>
         <div className="tabs" role="tablist" style={{ flex: 1, minWidth: 0 }}>
           {TABS.map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={`tab ${tab === k ? 'active' : ''}`} onClick={() => setTab(k)}>{label}</button>)}
@@ -299,7 +299,7 @@ function TheoKenh({ query }: { query: Record<string, string> }) {
   const sel = d.channels.find((x) => x.code === pick) ?? null;
   return (
     <>
-      <div className="muted" style={{ fontSize: 12 }}>Kỳ {rangeText(d.range)} · so {COMPARE[d.compare.mode].toLowerCase()} {rangeText(d.compare)}. Gồm đơn máy bán và phiếu bán BH10 (cùng số BH22).</div>
+      <div className="muted" style={{ fontSize: 12 }} title="Gồm đơn máy bán và phiếu bán BH10 (cùng số BH22)">Kỳ {rangeText(d.range)} · so {COMPARE[d.compare.mode].toLowerCase()} {rangeText(d.compare)}</div>
       <Tiles compare={d.compare} items={[
         { key: 'net', label: 'Doanh thu thuần', value: vnd(k.net) || '0', prev: vnd(p.net) || '0', change: ch('net'), hasPrev: p.net !== 0, title: 'Doanh thu (gồm thuế, sau khuyến mại) − trả hàng' },
         { key: 'orders', label: 'Số đơn', value: vnd(k.orders) || '0', prev: vnd(p.orders) || '0', change: ch('orders'), hasPrev: p.orders !== 0, title: 'Đơn máy bán hoàn tất + phiếu bán BH10 đã duyệt' },
@@ -317,7 +317,7 @@ function TheoKenh({ query }: { query: Record<string, string> }) {
         <section className="card card-body" style={{ margin: 0 }}><b title="Doanh thu (gồm thuế, chưa trừ trả hàng) mỗi ngày, tách online / offline">Doanh thu theo ngày</b><DayStack days={d.byDay} /></section>
       </div>
       <section className="card card-body" style={{ marginTop: 10 }}><b title="Thuần của từng kênh ở từng cửa hàng; ô càng đậm càng cao">Kênh × cửa hàng</b><HeatMap rows={d.channels} /></section>
-      <h3 style={{ margin: '10px 0 4px' }}>Theo kênh <span className="muted" style={{ fontSize: 12, fontWeight: 400 }}>— bấm một kênh để xem mặt hàng bán chạy và từng cửa hàng</span></h3>
+      <h3 style={{ margin: '10px 0 4px' }} title="Bấm một kênh để xem mặt hàng bán chạy và từng cửa hàng">Theo kênh</h3>
       <DataGrid rows={d.channels} columns={channelCols} rowKey={(x) => x.code} storageKey="pos.tq.kenh" exportName="tong-quan-theo-kenh" emptyText="Không có đơn trong kỳ"
         onRowClick={(x) => setPick(x.code === pick ? null : x.code)} rowClassName={(x) => (x.code === pick ? 'row-selected' : '')} />
       <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
@@ -356,10 +356,10 @@ export function SoBillThieu() {
   });
   return (
     <section className="card card-body" style={{ marginTop: 14, display: 'grid', gap: 8 }}>
-      <div><b>Số bill bị thiếu</b><div className="muted">Số máy bán đã xin trước (dùng khi mất mạng) mà chưa đơn / phiếu hoàn nào dùng, theo cửa hàng × ngày. Đơn huỷ giữ số, không tính là thiếu.</div></div>
+      <div><b title="Số máy bán đã xin trước (dùng khi mất mạng) mà chưa đơn / phiếu hoàn nào dùng, theo cửa hàng × ngày. Đơn huỷ giữ số, không tính là thiếu." style={{ cursor: 'help' }}>Số bill bị thiếu <span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>ⓘ</span></b></div>
       <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
         <label className="row" style={{ gap: 4 }}>Cửa hàng <input className="input" style={{ width: 110 }} value={branch} placeholder="08022" onChange={(e) => setBranch(e.target.value.trim())} /></label>
-        <label className="row" style={{ gap: 4 }}>Ngày <input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
+        <label className="row" style={{ gap: 4 }}>Ngày <NgayInput className="input" value={date} onChange={(e) => setDate(e.target.value)} /></label>
       </div>
       {!branch ? <span className="muted">Nhập mã cửa hàng để xem.</span> : q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : q.data && (
         <DataGrid rows={q.data.ranges} columns={missCols} rowKey={(x) => `${x.kind}-${x.from}`} storageKey="pos.tq.thieu" exportName="so-bill-bi-thieu" emptyText="Không thiếu số nào" />

@@ -3,7 +3,7 @@
  * (gọi đúng bộ kiểm của máy chủ core.library.validate) · Căn cứ (B3a: căn cứ từng mục, đơn vị xác nhận) · Cấu hình, Đề xuất (B3b). Nơi dùng có ở B5.
  */
 import { useState } from 'react';
-import { Empty, ErrorBox, Field, LibraryPicker, Loading, errorText, useApi, useMutation, useQuery, type LibraryItemsResult } from '@bizcity/ui-kit';
+import { Empty, ErrorBox, Field, LibraryPicker, Loading, errorText, useApi, useMutation, useQuery, type LibraryItemsResult, NgayInput } from '@bizcity/ui-kit';
 import { LEVEL_LABEL, conditionText, parseTestInput, shortHash, showValue, type LibraryEnvelope } from '../lib/thu-vien';
 import { today, useLibraries } from './OverviewTab';
 import { CanCuPanel } from './CanCuPanel';
@@ -72,7 +72,7 @@ function ItemsPanel({ lib }: { lib: LibraryEnvelope }) {
     <div className="card"><div className="card-body">
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10, marginBottom: 10 }}>
         <Field label="Ô chọn (LibraryPicker)" hint="Ô chọn mọi màn dùng chung; gõ không dấu cũng được."><LibraryPicker library={lib.id} value={picked} onChange={(v) => setPicked(v)} at={at} /></Field>
-        <Field label="Ngày đọc giá trị"><input className="input" type="date" value={at} onChange={(e) => setAt(e.target.value)} /></Field>
+        <Field label="Ngày đọc giá trị"><NgayInput className="input" value={at} onChange={(e) => setAt(e.target.value)} /></Field>
         <Field label="Lọc"><input className="input" value={q} placeholder="mã, tên…" onChange={(e) => setQ(e.target.value)} /></Field>
       </div>
       {items.isLoading ? <Loading /> : items.error ? <ErrorBox error={errorText(items.error)} /> : (
@@ -152,7 +152,7 @@ function TestPanel({ lib }: { lib: LibraryEnvelope }) {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 10 }}>
         <Field label="Mã"><input className="input" value={code} onChange={(e) => setCode(e.target.value)} placeholder="vd LUONG_CO_SO" /></Field>
         <Field label="Giá trị (tuỳ chọn)" hint="số, chữ, hoặc {…} để kiểm khuôn dữ liệu"><input className="input" value={value} onChange={(e) => setValue(e.target.value)} /></Field>
-        <Field label="Ngày chứng từ"><input className="input" type="date" value={at} onChange={(e) => setAt(e.target.value)} /></Field>
+        <Field label="Ngày chứng từ"><NgayInput className="input" value={at} onChange={(e) => setAt(e.target.value)} /></Field>
         <Field label="Ghi đè"><label><input type="checkbox" checked={override} onChange={(e) => setOverride(e.target.checked)} /> đơn vị ghi đè giá trị</label></Field>
       </div>
       <button type="button" className="btn btn-primary" disabled={!code.trim() || run.isPending} onClick={() => run.mutate()}>Kiểm</button>
