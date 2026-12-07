@@ -12,6 +12,13 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+### Lên lõi open-silk 0.8.0-beta.11 — CORS preflight trên đường UAR (PHASE-045 · S045-19) <!-- [2026-12-07 10:03 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-19 mục CHANGELOG -->
+
+- **Đổi:** `@bizcity/platform`, `server`, `module-sdk`, `contracts` từ 0.8.0-beta.7 lên 0.8.0-beta.11 (một dòng URL ở 18 `package.json` + khoá; mỗi gói lõi một bản trong `node_modules`).
+- **Sửa:** đường UAR (`npm run start:uar`) trả 204 cho CORS preflight như đường cũ, không còn 401 (lõi V4, open-silk #465). Test `apps/api/test/uar-main.test.ts` bỏ `it.fails`.
+- **NT-UAR-4:** PR chạm 12 tệp nghiệp vụ, đều là dòng ghim lõi trong `package.json`; 0 tệp mã.
+- **Thay đổi định khoản:** — · **Nâng cấp cần làm:** `npm ci` (gói lõi mới) · **Bảo mật:** —
+
 ### App mỏng đợt 0 — bỏ mã chết web và bộ đếm số chứng từ chép của lõi (PHASE-046 · S046-2) <!-- [2026-12-07 08:56 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-2 mục CHANGELOG -->
 
 - **Bỏ:** `apps/web/src/components/ExcelImport.tsx`, `ChonNhieuTaiKhoan.tsx` (0 nơi import, 258 dòng). Nhập Excel đi qua `NhapExcelWizard` / `NhapExcelChung` như trước.
