@@ -254,7 +254,7 @@ function PhieuKhoForm({ huong, onClose, onSaved }: { huong: Huong; onClose: () =
           </select>
           {loi.purposeCode ? <small className="text-bad">{loi.purposeCode}</small> : <small><Link to="/cau-hinh/quy-tac-hach-toan" target="_blank" title="Thêm lý do mới ở Quy tắc hạch toán → Mục đích nhập xuất">+ Thêm lý do</Link></small>}
         </div>
-        <div className="field"><label>Ngày {nhap ? 'nhập' : 'xuất'}</label><input type="date" className="input" value={v.docDate} onChange={(e) => setV({ ...v, docDate: e.target.value })} /></div>
+        <div className="field"><label>Ngày {nhap ? 'nhập' : 'xuất'}</label><NgayInput className="input" value={v.docDate} onChange={(e) => setV({ ...v, docDate: e.target.value })} /></div>
         <div className="field"><label title="Chi nhánh của phiếu — mọi dòng thuộc chi nhánh này">Chi nhánh</label><BranchPicker activeOnly className={loi.branchCode ? 'input-error' : undefined} value={v.branchCode} onChange={(c) => { setV({ ...v, branchCode: c.trim(), warehouseCode: '' }); setLines((ls) => ls.map((l) => ({ ...l, warehouseCode: '' }))); setLoi((o) => ({ ...o, branchCode: '' })); }} />{loi.branchCode && <small className="text-bad">{loi.branchCode}</small>}</div>
         <div className="field"><label title="Kho đầu phiếu: dòng không chọn phân kho riêng thì theo kho này">Phân kho (đầu phiếu)</label><ChonKho branchCode={v.branchCode} value={v.warehouseCode} onChange={(c) => setV({ ...v, warehouseCode: c })} /></div>
         {md?.doiTuong
@@ -284,7 +284,7 @@ function PhieuKhoForm({ huong, onClose, onSaved }: { huong: Huong; onClose: () =
             {nhap && <><td><input className="input num" style={{ width: 110 }} type="number" value={l.price} onChange={(e) => setLine(i, { price: Number(e.target.value) })} /></td>
               <td className="num">{n0(Math.round(l.qty * l.price))}</td></>}
             <td><input className="input" style={{ width: 100 }} value={l.lotNo} onChange={(e) => setLine(i, { lotNo: e.target.value })} /></td>
-            <td><input type="date" className="input" value={l.expDate} onChange={(e) => setLine(i, { expDate: e.target.value })} /></td>
+            <td><NgayInput className="input" value={l.expDate} onChange={(e) => setLine(i, { expDate: e.target.value })} /></td>
             <td className="mono" title={tkDong(l.sku) ? `${tkDong(l.sku)!.debit} ${tkDong(l.sku)!.debitName}` : 'Chọn lý do và mã hàng để xem TK'}>{tkDong(l.sku)?.debit ?? ''}</td>
             <td className="mono" title={tkDong(l.sku) ? `${tkDong(l.sku)!.credit} ${tkDong(l.sku)!.creditName}` : 'Chọn lý do và mã hàng để xem TK'}>{tkDong(l.sku)?.credit ?? ''}</td>
           </tr>))}
