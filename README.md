@@ -16,13 +16,14 @@
 **Tiếng Việt** · [English](README.en.md) <!-- [2026-12-06 10:58 PM Johnny Chu - Chu Hoàng Anh] GEO-1 — bản tiếng Anh cho dev quốc tế và công cụ AI; README.md tiếng Việt vẫn là bản chính -->
 
 <!-- [2026-12-07 10:56 PM Johnny Chu - Chu Hoàng Anh] DUAL-TRUST-FRAMEWORK — chủ 2026-12-07: học khái niệm Dual Trust từ open-silk; open-ketoan tuyên bố là framework Dual Trust (nghiệp vụ + kỹ thuật) cho phần mềm doanh nghiệp, không giới hạn ở ERP. Chữ hai trục trích nguyên văn opensilk-growth brand/messaging.json › dualTrust.vi; định vị theo opensilk-growth docs/POSITIONING.vi.md -->
-**Framework Dual Trust cho phần mềm doanh nghiệp: tin cậy nghiệp vụ và tin cậy kỹ thuật trong cùng một nền. Không chỉ ERP.**
+<!-- [2026-12-07 11:41 PM Johnny Chu - Chu Hoàng Anh] DUAL-TRUST-FRAMEWORK — chủ 2026-12-07: lời mở đầu viết lại thành văn xuôi đơn giản, bớt kỹ thuật -->
+**Framework Dual Trust cho phần mềm doanh nghiệp, không chỉ ERP.**
 
-**Bắt đầu với 90% đã hoàn tất. Xây với Dual Trust.** <sub>90% là mục tiêu thiết kế cho phần nền dùng lại được, chưa phải kết quả đo.</sub>
+Nhờ AI, viết một phần mềm bán hàng, quản lý kho hay chăm sóc khách hàng giờ rất nhanh. Cái khó là giữ cho tiền, hàng và công nợ trong đó luôn đúng. open-ketoan lo sẵn phần đó: bạn chỉ viết phần việc riêng của mình, còn sổ sách kế toán đã có và được kiểm theo đúng nguyên tắc.
 
-**Rút gọn thời gian viết ứng dụng.** Anh em Dev muốn viết phần mềm cho doanh nghiệp, hộ kinh doanh: bán hàng, POS, kho, mua hàng, CRM, nhân sự, tài sản, dịch vụ, cầm đồ, thời trang, công cụ nội bộ hay ERP, chỉ cần init repo này dùng luôn, không phải xây lại nghiệp vụ kế toán từ đầu, bởi vì mọi việc có tiền, hàng và công nợ đều phải ghi và khai báo về kế toán.
+Chúng tôi muốn bạn bắt đầu với 90% đã hoàn tất. (90% là mục tiêu, chưa phải kết quả đo.)
 
-> **open-ketoan** là lớp **Business & Accounting Trust** của [OpenSilk](https://github.com/hoanganh8389/open-silk). Xây trên lõi OpenSilk (Technical Trust), open-ketoan giữ phần mà một ứng dụng chạy được vẫn chưa chắc làm đúng: chứng từ, định khoản, sổ cái, tồn kho, giá vốn, công nợ, khoá kỳ, đối soát và căn cứ báo cáo thuế theo chế độ kế toán Việt Nam. Ứng dụng của bạn, dù tự code hay dùng AI-assisted development (*vibe coding*), chỉ cần kể sự việc theo hợp đồng; số liệu kinh doanh, marketing được phản ánh minh bạch, đúng nghiệp vụ kế toán.
+> **open-ketoan** là phần kế toán của [OpenSilk](https://github.com/hoanganh8389/open-silk). OpenSilk lo phần kỹ thuật: đăng nhập, phân quyền, dữ liệu an toàn, nâng cấp. open-ketoan lo phần nghiệp vụ: chứng từ, sổ sách, tồn kho, giá vốn, công nợ, khoá sổ và căn cứ báo cáo thuế theo chế độ kế toán Việt Nam. Dù bạn tự code hay nhờ AI viết, số liệu kinh doanh vẫn được ghi theo đúng nguyên tắc kế toán.
 >
 > **Định hướng kiến trúc:** *Accounting Core ổn định — Module mở rộng — Hợp đồng rõ ràng — Dữ liệu do người dùng kiểm soát.*
 
