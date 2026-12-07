@@ -1257,7 +1257,8 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                 <select className="select input" value={hinhThuc} disabled={readOnly} title={khoa ?? HINH_THUC.find((x) => x[0] === hinhThuc)?.[2]} onChange={(e) => doiHinhThuc(e.target.value as typeof hinhThuc)}>
                   {HINH_THUC.map(([k, l, t]) => <option key={k} value={k} disabled={!moiLap && (k === 'kho') !== (hinhThuc === 'kho')} title={!moiLap && (k === 'kho') !== (hinhThuc === 'kho') ? 'Chứng từ đã lưu: đổi nhập kho / không qua kho thì lập chứng từ mới' : t}>{l}</option>)}
                 </select>
-                {sau && <small className="muted" title="Ghi sổ chứng từ mua xong thì ghi tăng ở phân hệ Tài sản / Công cụ dụng cụ, lấy nguồn từ chứng từ này">sau đó ghi tăng {sau}</small>}
+                {sau && <a className="ct-link" style={{ fontSize: 12 }} href={sau === 'tài sản cố định' ? '/tai-san/tscd' : '/tai-san/cong-cu'} target="_blank" rel="noreferrer"
+                  title="Ghi sổ chứng từ mua xong: ở màn Ghi tăng bấm Ghi tăng › chọn chứng từ mua — thẻ điền sẵn từ dòng của chứng từ này">sau đó ghi tăng {sau} →</a>}
               </span>
               {hinhThuc === 'dv' && <label className="ct-radio" title="Cước vận chuyển, bốc xếp… của lô hàng mua: phân bổ vào giá hàng các phiếu nhập (chọn ở đầu chứng từ), không ghi vào chi phí">
                 <input type="checkbox" checked={Boolean(v.purchaseCost)} disabled={readOnly} title={khoa} onChange={(e) => set({ purchaseCost: e.target.checked || undefined, ...(e.target.checked ? {} : { refIds: [] }) })} /> Là chi phí mua hàng</label>}

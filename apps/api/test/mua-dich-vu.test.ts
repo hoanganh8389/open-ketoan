@@ -145,6 +145,24 @@ describe('Mua hàng không qua kho — hoá đơn ở đầu chứng từ (như 
   });
 });
 
+describe('Mua hàng không qua kho — TSCĐ rồi ghi tăng từ chứng từ', () => {
+  it('dòng TK 2112 ghi sổ xong hiện ở Ghi tăng TSCĐ (lập thẻ từ chứng từ mua), dòng 6424 thì không', async () => {
+    const r = await call(t, 'POST', '/api/v1/purchase/documents', {
+      kind: 'cost', buyMode: 'goods', docDate: '2026-10-27', branchCode: 'CN-NA', partnerCode: 'NCC-DV', priceIncludesVat: false,
+      lines: [dong({ name: 'Máy photocopy thử', unit: 'Cái', qty: 1, price: 45_000_000, taxCode: 'V10', account: '2112' }), dong({ name: 'Giấy in', unit: 'Ram', qty: 10, price: 60_000, taxCode: 'V10', account: '6424' })],
+    });
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    expect(r.body.data.buyMode).toBe('goods');
+    const ap = await call(t, 'POST', `/api/v1/purchase/documents/${r.body.data.id}/approve`);
+    expect(ap.status, JSON.stringify(ap.body)).toBe(200);
+    const uv = await call(t, 'GET', '/api/v1/assets/from-purchases?kind=fixed_asset');
+    expect(uv.status, JSON.stringify(uv.body)).toBe(200);
+    // Số chứng từ ở hộp ghi tăng là số chứng từ kế toán do chứng từ mua sinh ra; lọc theo diễn giải dòng.
+    const cua = (uv.body.data as { description: string; amount: number; account: string }[]).filter((x) => x.description === 'Máy photocopy thử' || x.description === 'Giấy in');
+    expect(cua.map((x) => [x.account, x.amount])).toEqual([['2112', 45_000_000]]);
+  });
+});
+
 describe('Trả lại hàng mua — Thu tiền', () => {
   it('thu tiền: có phiếu thu Nợ 111 / Có 331, khoản hàng trả tất toán, phiếu nhập gốc vẫn còn nợ đủ', async () => {
     const tid = (await sql<{ id: string }>`SELECT id FROM tenants WHERE code = ${t.tenantCode}`.execute(db)).rows[0]!.id;

@@ -9,7 +9,7 @@
 import type { LineCalc, PLine } from '@bizcity/mua-hang-domain';
 import { NumInput } from '@/components/ui';
 import { useAccountList } from '@/components/pickers';
-import { TAX_LABEL, vnd } from '../du-lieu';
+import { TAX_LABEL, purchaseApi, vnd } from '../du-lieu';
 
 const THUE = ['V10', 'V08', 'V05', 'V00', 'KCT', 'KKKN'];
 /** TK ghi Nợ của khoản mua không qua kho: chi phí (6, 8), SXKD dở dang 154, TSCĐ 211 / 213, XDCB 241, chi phí trả trước (CCDC) 242. */
@@ -23,6 +23,14 @@ export function DongDichVu({ lines, calc, onChange, readOnly, chiPhiMua, newKey 
   const tk = (acc.data ?? []).filter((a) => a.isPosting && a.isActive !== false && TK_CHI_PHI.test(a.code));
   const sua = (k: string, p: Partial<PLine>) => onChange(lines.map((l) => (l.lineKey === k ? { ...l, ...p } : l)));
   const cOf = (k: string) => calc.find((c) => c.lineKey === k);
+  // Gõ Mã hàng có trong danh mục: điền tên, ĐVT, thuế suất đầu vào (ô đang trống mới điền) — không bắt nhập lại
+  const theoMa = async (l: PLine) => {
+    if (!l.sku) return;
+    try {
+      const p = (await purchaseApi.lookupProducts([l.sku]))[0];
+      if (p) sua(l.lineKey, { name: l.name || p.name, unit: l.unit || p.unit, ...(p.taxInCode ? { taxCode: p.taxInCode } : {}) });
+    } catch { /* nuot-loi: không tra được danh mục thì người dùng tự gõ tên */ }
+  };
   const khoa = readOnly ? 'Chứng từ đã ghi sổ: muốn sửa thì Lập điều chỉnh' : undefined;
   const o = (w: number | string) => ({ width: w });
   return (
@@ -40,7 +48,7 @@ export function DongDichVu({ lines, calc, onChange, readOnly, chiPhiMua, newKey 
             return (
               <tr key={l.lineKey}>
                 <td>{i + 1}</td>
-                <td><input className="input mono" style={o('100%')} value={l.sku} disabled={readOnly} title={khoa ?? 'Không bắt buộc'} onChange={(e) => sua(l.lineKey, { sku: e.target.value.trim() })} /></td>
+                <td><input className="input mono" style={o('100%')} value={l.sku} disabled={readOnly} title={khoa ?? 'Không bắt buộc'} onChange={(e) => sua(l.lineKey, { sku: e.target.value.trim() })} onBlur={() => void theoMa(l)} /></td>
                 <td><input className="input" style={o('100%')} value={l.name} disabled={readOnly} title={khoa} placeholder="Tên hàng, dịch vụ" onChange={(e) => sua(l.lineKey, { name: e.target.value })} />
                   {l.invoice?.no && <small className="muted" title="Hoá đơn riêng của dòng (chứng từ cũ)">HĐ {l.invoice.serial ? `${l.invoice.serial}-` : ''}{l.invoice.no}</small>}</td>
                 <td>{chiPhiMua
