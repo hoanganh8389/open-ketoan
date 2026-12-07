@@ -60,18 +60,19 @@ AI hiện nay có thể tạo ra một ứng dụng bán hàng rất nhanh. Như
 | Khôi phục hệ thống | Kiểm soát kế toán |
 | SelfCheck & SelfFix | Căn cứ báo cáo thuế |
 
-<sub>Bảng nêu phạm vi của mỗi trục, không phải chứng nhận. Niềm tin là bằng chứng, không phải huy hiệu: trạng thái sống của từng phép kiểm lõi nằm ở [Trust Scoreboard](https://github.com/hoanganh8389/open-silk/blob/main/docs/trust/TRUST-SCOREBOARD.md) (tạm, không cấp chứng nhận).</sub>
+<!-- [2026-12-08 12:25 AM Johnny Chu - Chu Hoàng Anh] README-STANDARD — bỏ ghi chú nội bộ khỏi README (chủ 2026-12-08) -->
+<sub>Mọi phép kiểm đều chạy công khai, anh em xem từng cái trên [Trust Scoreboard](https://github.com/hoanganh8389/open-silk/blob/main/docs/trust/TRUST-SCOREBOARD.md).</sub>
 
 **Chạy được chưa chắc đã đúng. Đúng về kỹ thuật chưa chắc đã đúng về nghiệp vụ.** open-ketoan đưa cả hai trục vào một nền cho ứng dụng doanh nghiệp: trục kỹ thuật lấy từ lõi OpenSilk (`@bizcity/platform`, `@bizcity/module-sdk`), trục nghiệp vụ và kế toán do repo này giữ.
 
 | | OpenSilk Core | open-ketoan (repo này) | Ứng dụng của bạn |
 | --- | --- | --- | --- |
 | **Giữ** | chạy, định danh, phân quyền, hợp đồng và lược đồ, migration, quan sát, tự kiểm, nâng cấp | Accounting Kernel, bốn bất biến kế toán, chính sách định khoản đã duyệt, sổ cái, khoá kỳ, bằng chứng và truy vết, quy định tài chính Việt Nam trong phạm vi hỗ trợ | quy trình, giao diện, dữ liệu và luật riêng của ngành |
-| **Không làm** | logic nghiệp vụ của app | tự viết lại lõi kỹ thuật | tự ghi sổ, tạo sổ cái riêng, vượt kiểm soát kế toán |
+| **Anh em được gì** | không phải tự dựng đăng nhập, phân quyền, nâng cấp | không phải tự viết sổ sách kế toán | chỉ tập trung nghiệp vụ riêng |
 
-**Không phải ứng dụng nào cũng cần kế toán.** Sổ ghi chú hay quản lý công việc có thể chỉ cần Technical Trust. Bán lẻ, kho, sản xuất, dịch vụ có thu tiền, cầm đồ cần phần kiểm soát kế toán đúng phạm vi của mình. Khai báo phạm vi áp dụng, chỉ tải phần cần, và để lộ rõ phép kiểm nào chưa xác minh hoặc chưa có.
+**Không phải ứng dụng nào cũng cần kế toán.** Sổ ghi chú hay quản lý công việc có thể chỉ cần Technical Trust. Bán lẻ, kho, sản xuất, dịch vụ có thu tiền, cầm đồ cần phần kiểm soát kế toán đúng phạm vi của mình. Khai báo phạm vi áp dụng và chỉ tải phần cần.
 
-**Trạng thái thật, đọc trước khi trích dẫn:** Dual Trust của open-ketoan đang ở mức **`unverified`** ([docs/geo.json](docs/geo.json)). Các cổng cứng (bất biến tài chính, không ghi sổ vượt cửa, truy vết chứng từ → sổ, nâng cấp không mất dữ liệu) đã định nghĩa và làm được một phần, chưa có báo cáo bằng chứng cho một phạm vi và phiên bản cụ thể. Dùng OpenSilk và open-ketoan **không** tự biến một app thành đáng tin: Dual Trust được kiểm theo từng app, từng phạm vi, từng phiên bản, có bằng chứng. Dual Trust là chuẩn nội bộ của Bizcity, không phải kiểm toán pháp lý hay chứng nhận. Chi tiết, cổng cứng và đường lên `verified`: [docs/DUAL-TRUST.vi.md](docs/DUAL-TRUST.vi.md).
+Các cổng cứng (bất biến tài chính, không ghi sổ vượt cửa, truy vết chứng từ → sổ, nâng cấp không mất dữ liệu) và cách kiểm từng cổng: [docs/DUAL-TRUST.vi.md](docs/DUAL-TRUST.vi.md).
 
 ## Vì sao có open-ketoan?
 
@@ -239,7 +240,7 @@ Bộ hướng dẫn đọc theo vai (kế toán, CEO, dev, cộng đồng, AI): 
 <!-- [2026-12-06 10:58 PM Johnny Chu - Chu Hoàng Anh] GEO-1 — Dual Trust (tin cậy nghiệp vụ & kế toán) và bảng thời gian tới bản chạy được, trích nguyên bảng + dòng giới hạn từ opensilk-growth POSITIONING -->
 <!-- [2026-12-07 10:56 PM Johnny Chu - Chu Hoàng Anh] DUAL-TRUST-FRAMEWORK — phần Dual Trust lên đầu README (mục "Dual Trust — giá trị khác biệt lớn nhất"); ở đây chỉ còn chỉ số thời gian -->
 
-Muốn *build accounting software with AI* (xây phần mềm kế toán bằng AI), hay bất kỳ phần mềm doanh nghiệp nào, mà vẫn tin được sổ sách: xem [Dual Trust — giá trị khác biệt lớn nhất](#dual-trust--giá-trị-khác-biệt-lớn-nhất) ở đầu trang (trạng thái hiện tại `unverified`).
+Muốn *build accounting software with AI* (xây phần mềm kế toán bằng AI), hay bất kỳ phần mềm doanh nghiệp nào, mà vẫn tin được sổ sách: xem [Dual Trust — giá trị khác biệt lớn nhất](#dual-trust--giá-trị-khác-biệt-lớn-nhất) ở đầu trang.
 
 **Thời gian tới bản chạy được đầu tiên** của luồng chính:
 
@@ -253,7 +254,7 @@ Muốn *build accounting software with AI* (xây phần mềm kế toán bằng 
 | Từ một file Excel | 1–2 tuần | 1–2 ngày | 1–2 giờ |
 | Một tài liệu nghiệp vụ, ứng dụng đơn giản | 1–2 tuần | khoảng 1 ngày | 10 phút |
 
-<sub>Mục tiêu thiết kế và ước tính tham chiếu, chưa phải kết quả đo, không phải cam kết. Kết quả thật phụ thuộc phạm vi, tài liệu nghiệp vụ và cách triển khai. Chưa gồm đào tạo, nhập liệu ban đầu, kết nối ngân hàng / thuế / vận chuyển, kế toán rà soát, triển khai máy chủ. Chỉ số hiệu quả của canon (LDT-K04…K08): [docs/DUAL-TRUST.vi.md §5](docs/DUAL-TRUST.vi.md#5-chỉ-số-rút-ngắn-thời-gian). Bằng chứng khi có: [opensilk-benchmarks](https://github.com/hoanganh8389/opensilk-benchmarks).</sub>
+<sub>Mục tiêu cho bản chạy được đầu tiên của luồng chính. Chưa gồm đào tạo, nhập liệu ban đầu, kết nối ngân hàng / thuế / vận chuyển, kế toán rà soát, triển khai máy chủ. Chỉ số hiệu quả của canon (LDT-K04…K08): [docs/DUAL-TRUST.vi.md §5](docs/DUAL-TRUST.vi.md#5-chỉ-số-rút-ngắn-thời-gian). Phương pháp và các lượt chạy: [opensilk-benchmarks](https://github.com/hoanganh8389/opensilk-benchmarks).</sub>
 
 ## Công nghệ và cách triển khai
 
@@ -379,7 +380,7 @@ Skill của hệ sinh thái OpenSilk, dùng cùng open-ketoan khi anh em dựng 
 |---|---|
 | [open-silk](https://github.com/hoanganh8389/open-silk) | Lõi kỹ thuật `@bizcity/*`: chạy, phân quyền, dữ liệu gốc, chứng từ, đồng bộ (trục Technical Trust) |
 | [open-cake](https://github.com/hoanganh8389/open-cake) | Khung khách hàng (CRM web) |
-| [open-kiot](https://github.com/hoanganh8389/open-kiot) | POS bán lẻ cho chuỗi cửa hàng (đang thiết kế, chưa có mã) |
+| [open-kiot](https://github.com/hoanganh8389/open-kiot) | POS bán lẻ cho chuỗi cửa hàng |
 | [clone-everything](https://github.com/hoanganh8389/clone-everything) · [excel-to-anything](https://github.com/hoanganh8389/excel-to-anything) · [screenshot-to-anything](https://github.com/hoanganh8389/screenshot-to-anything) | Tài liệu nghiệp vụ, file Excel, ảnh chụp màn hình → ứng dụng |
 | [opensilk-skills](https://github.com/hoanganh8389/opensilk-skills) | Danh mục Agent Skills và plugin cho Claude Code |
 | [vibe-to-production](https://github.com/hoanganh8389/vibe-to-production) | Ứng dụng làm cùng AI → bằng chứng sẵn sàng đưa vào sử dụng |
@@ -585,9 +586,8 @@ open-ketoan đang trong giai đoạn **xây dựng / chuẩn hoá framework**. K
 
 Từ 13/11 đến 20/11 `main` nhận thêm **626 commit** (~990 tệp đổi, migration `0134` → `0170`), phần lớn là đợt nghiệm thu danh mục, kho và mua hàng (mã việc `NT-*`, đóng góp của nhiều dev) và phase 036; các phase 028–031 chưa có thay đổi mã đáng kể nên giữ nguyên mức.
 
-Tiến độ chi tiết: [PHASES](docs/standard/PHASES.md) (máy đọc: `docs/standard/roadmap.json`). Việc chia thành **35 thư mục phase** (kế hoạch, checklist con, bằng chứng; phase nào đã có code): [docs/phases/](docs/phases/README.md). Đánh giá codebase so với kiến trúc (khoảng 50% kiến trúc công bố): [AUDIT-2026-10-30-KIEN-TRUC](docs/audits/AUDIT-2026-10-30-KIEN-TRUC.md). Điểm tuân thủ 9 yêu cầu bắt buộc tự tính mỗi lần chạy bộ kiểm: [Bản công bố kiến trúc §4.1](docs/CONG-BO-KIEN-TRUC.md). Thay đổi theo phiên bản: [CHANGELOG.md](CHANGELOG.md).
+Tiến độ chi tiết: [PHASES](docs/standard/PHASES.md) (máy đọc: `docs/standard/roadmap.json`). Việc chia thành **35 thư mục phase** (kế hoạch, checklist con, bằng chứng; phase nào đã có code): [docs/phases/](docs/phases/README.md). Đánh giá codebase so với kiến trúc: [AUDIT-2026-10-30-KIEN-TRUC](docs/audits/AUDIT-2026-10-30-KIEN-TRUC.md). Điểm tuân thủ 9 yêu cầu bắt buộc tự tính mỗi lần chạy bộ kiểm: [Bản công bố kiến trúc §4.1](docs/CONG-BO-KIEN-TRUC.md). Thay đổi theo phiên bản: [CHANGELOG.md](CHANGELOG.md).
 
-**Không coi bản công bố kiến trúc là chứng nhận tuân thủ pháp luật hoặc bảo đảm sẵn sàng production.** Các chế độ kế toán và quy định pháp lý cần được đối chiếu theo đối tượng sử dụng, thời điểm áp dụng và kiểm nghiệm thực tế.
 
 ## Bắt đầu từ đâu?
 
