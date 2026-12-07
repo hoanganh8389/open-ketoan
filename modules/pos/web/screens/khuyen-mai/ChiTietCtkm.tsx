@@ -92,7 +92,7 @@ export function ChiTietCtkm({ policyKey, form, loading, error, versions, from, t
   const canOrders = can('pos:report');
   const orders = useQuery({
     queryKey: ['km', 'chi-tiet-don-shop', policyKey, shop, kyFrom, today], enabled: the === 'don' && Boolean(shop) && canOrders,
-    queryFn: () => api.get<UseRow[]>(`${M}/promo/report/orders`, { key: policyKey, branch: shop!, from: kyFrom, to: today }),
+    queryFn: () => api.get<UseRow[]>(`${M}/promo/report/orders`, { key: policyKey, branchCodes: shop!, from: kyFrom, to: today }),
   });
   return (
     <div style={{ display: 'grid', gap: 8 }}>

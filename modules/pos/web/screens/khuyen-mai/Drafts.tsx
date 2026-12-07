@@ -242,7 +242,7 @@ export function PromoReportTab({ today }: { today: string }) {
   const q = useQuery({ queryKey: ['km', 'report', f], queryFn: () => api.get<ReportRow[]>(`${M}/promo/report`, Object.fromEntries(Object.entries(f).filter(([, v]) => v))) });
   const orders = useQuery({
     queryKey: ['km', 'report-orders', f, pick?.key, pick?.branchCode], enabled: Boolean(pick),
-    queryFn: () => api.get<UseRow[]>(`${M}/promo/report/orders`, { key: pick!.key, branch: pick!.branchCode, from: f.from, to: f.to }),
+    queryFn: () => api.get<UseRow[]>(`${M}/promo/report/orders`, { key: pick!.key, branchCodes: pick!.branchCode, from: f.from, to: f.to }),
   });
   const rows = q.data ?? [];
   const sum = (k: 'orders' | 'discount' | 'gifts' | 'released') => (q.data ? rows.reduce((s, x) => s + (x[k] ?? 0), 0) : null);

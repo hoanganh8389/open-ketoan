@@ -359,12 +359,14 @@ export async function promoReport(tx: Tx, f: { from: string; to: string; branche
 }
 
 /** Đơn / phiếu đã áp một chương trình ở một cửa hàng trong kỳ (bấm xem đơn ở báo cáo). */
-export async function promoReportOrders(tx: Tx, f: { key: string; branch: string; from: string; to: string }) {
-  return (await sql<{ source: string; ref_id: string; ref_code: string | null; business_date: string; discount: string; gift_qty: string; offline_over: boolean; released_at: Date | null; release_reason: string | null }>`
-    SELECT source, ref_id, ref_code, business_date::text AS business_date, discount, gift_qty, offline_over, released_at, release_reason FROM mod_pos.promo_uses
-     WHERE policy_key = ${f.key} AND branch_code = ${f.branch} AND business_date BETWEEN ${f.from} AND ${f.to} ORDER BY business_date, id`.execute(tx)).rows
+// [2026-12-07 06:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (13): `branches` = danh sách cửa hàng (null = mọi cửa hàng); mỗi dòng mang `branch` (đóng góp)
+export async function promoReportOrders(tx: Tx, f: { key: string; branches: readonly string[] | null; from: string; to: string }) {
+  return (await sql<{ branch_code: string; source: string; ref_id: string; ref_code: string | null; business_date: string; discount: string; gift_qty: string; offline_over: boolean; released_at: Date | null; release_reason: string | null }>`
+    SELECT branch_code, source, ref_id, ref_code, business_date::text AS business_date, discount, gift_qty, offline_over, released_at, release_reason FROM mod_pos.promo_uses
+     WHERE policy_key = ${f.key} ${f.branches ? sql`AND branch_code = ANY(${[...f.branches]}::text[])` : sql``} AND business_date BETWEEN ${f.from} AND ${f.to}
+     ORDER BY business_date, id`.execute(tx)).rows
     .map((r) => ({
-      source: r.source, refId: r.ref_id, code: r.ref_code ?? '', businessDate: r.business_date, discount: Number(r.discount), gifts: Number(r.gift_qty),
+      branch: r.branch_code, source: r.source, refId: r.ref_id, code: r.ref_code ?? '', businessDate: r.business_date, discount: Number(r.discount), gifts: Number(r.gift_qty),
       offlineOver: r.offline_over, released: r.released_at !== null, releaseReason: r.release_reason ?? '',
     }));
 }
