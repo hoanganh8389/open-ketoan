@@ -10727,7 +10727,7 @@
     {
       "id": "S044-3",
       "phase": "PHASE-044",
-      "title": "B1 — npx bizcity module new nhan-su; hồ sơ nhân viên (đối tượng employee qua core.partner.), người phụ thuộc, hợp đồng lao động; quyền nhan-su:; bản đồ lỗi; go…",
+      "title": "B1 — npx bizcity module new nhan-su; hồ sơ nhân viên (mã ở Danh mục nhân viên DM04) , người phụ thuộc, hợp đồng lao động; quyền nhan-su:; bản đồ lỗi; golden T0…",
       "priority": "P2",
       "status": "todo",
       "column": "doing",
@@ -10736,13 +10736,13 @@
         "branch": "feat/phase-044-b1-ho-so-nhan-su",
         "state": "đang làm",
         "since": "2026-12-05",
-        "dot": "PHASE-044 · B1 — module nhan-su: hồ sơ nhân viên (đối tượng employee qua core.partner.), người phụ …"
+        "dot": "PHASE-044 · B1 — module nhan-su: hồ sơ nhân viên (mã ở DM04), người phụ thuộc, hợp đồng lao động, q…"
       },
       "modules": [
         "tong-hop",
         "cong-no"
       ],
-      "facet": "F8",
+      "facet": "F5",
       "file": "docs/phases/PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md",
       "line": 13
     },

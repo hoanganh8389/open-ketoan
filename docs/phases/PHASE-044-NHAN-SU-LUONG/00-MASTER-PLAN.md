@@ -6,7 +6,7 @@
 
 - Không có `modules/nhan-su/`, không có màn hay bảng lương nào.
 - Cửa nạp có 10 loại chứng từ (`sale` … `manual_journal`, [bizcity_ledger_intake@1 §4](../../contracts/BIZCITY-LEDGER-INTAKE-v1.md)). Danh sách loại là **đóng**, nên module không tự thêm được ([PHASE-030 · 15 #17](../PHASE-030-THU-VIEN-NGHIEP-VU-ERP-VN/15-KINH-NGHIEM-COT-LOI.md)).
-- Có `partners.kind = employee`, dùng làm đối tượng công nợ của nhân viên.
+- Nhân viên trong Core là **Danh mục nhân viên DM04** (`dimensions` kind `employee`, đọc qua `bizcity_read.dimensions`); tài khoản bật `track_employee` (vd 141) theo dõi chi tiết theo mã ở đây. Bảng `partners` không có loại `employee`. <!-- [2026-12-07 08:45 AM khanhtd] PHASE-044 — sửa sự thật: nhân viên là DM04, không phải partners kind employee (đóng góp) -->
 - Gói nền có lý do chi `CNV01` (tài khoản đối ứng 33411, "Lương, thưởng, ăn ca") và `CNV02` (trả BHXH / BHYT / BHTN), xem `db/seeds/ly-do.jsonl`.
 - Thư viện `vn.tham-so-phap-ly` có tham số lương – bảo hiểm theo ngày hiệu lực, kèm căn cứ pháp lý.
 
@@ -15,7 +15,7 @@
 | Mã | Quyết định | Vì sao |
 |---|---|---|
 | D044-1 | **Một module `modules/nhan-su/`** (Q030-1, chủ dự án chốt 2026-12-05, khanhtd chuyển lời). Module gồm hồ sơ nhân viên, hợp đồng lao động, thành phần lương, chấm công và bảng lương. Domain thuần đặt ở `modules/nhan-su/domain/src/` (`luong.ts`, `bao-hiem.ts`, `tncn.ts`). | Phần tính lương là gốc mà các phần khác phụ thuộc. Tách ba module thì module này phải import module kia, trái luật phân hệ không import nhau. |
-| D044-2 | **Nhân viên dùng danh mục đối tượng chuẩn.** Mỗi nhân viên có một `partner_id` (`kind = employee`), tạo / sửa qua `core.partner.*`. Module chỉ thêm bảng hồ sơ riêng (CCCD, người phụ thuộc, hợp đồng) trong schema `mod_nhan_su`, trỏ tới `partner_id`. | ADR-0017: liên kết trỏ định danh, không tạo bảng đối tượng thứ hai. |
+| D044-2 | **Nhân viên dùng Danh mục nhân viên DM04 của Core** (`dimensions` kind `employee`). Mã nhân viên của hồ sơ = mã DM04, là chiều nhân viên trên sổ. Module không tự ghi danh mục Core: màn thêm mã vào DM04 qua `PUT /api/v1/dimensions/employee/:code` bằng phiên người dùng (quyền `catalog:write`). Module chỉ thêm bảng hồ sơ riêng (CCCD, người phụ thuộc, hợp đồng) trong schema `mod_nhan_su`, khoá theo mã DM04. <!-- [2026-12-07 08:45 AM khanhtd] PHASE-044 — D044-2 sửa: bản trước ghi partners kind employee / core.partner.*, nhưng Core không có loại đó; nhân viên là DM04 (B1, đóng góp) --> | ADR-0017: không tạo bảng đối tượng thứ hai. |
 | D044-3 | **Thêm `docType` `payroll` vào Kernel** (K-030-3), khuôn ở §4. Một sự việc = một chi nhánh × một tháng. Sửa bảng lương thì tăng `version`, sổ tự đảo rồi ghi lại. | Sổ cần một sự việc kiểm được: tổng phải trả, bảo hiểm, TNCN, thực lĩnh phải khớp nhau tới xu. |
 | D044-4 | **Module không gửi số tài khoản.** Kernel tra tài khoản qua `AccountResolver` theo khoá của gói định khoản (`payroll.*`, §5). Gói nền TT99 khai giá trị mặc định, kế toán trưởng xác nhận (S030-12) và đổi được ở Lý do – tài khoản. | Câu không thương lượng số 4. |
 | D044-5 | **Kernel không tính lương.** Lương, bảo hiểm, TNCN đều do `luong.ts` tính. Kernel chỉ kiểm phép cộng (§4.3) rồi định khoản. | Small Core (CANON §0.8). Luật lương đổi theo năm và không nằm trong sổ. |
@@ -42,7 +42,7 @@ Vì vậy phương án này bị loại. `manual_journal` vẫn dùng cho các k
 | `period` | `YYYY-MM` | ✓ | Kỳ lương; phải cùng tháng với `docDate` |
 | `lines[]` | ≥ 1 | ✓ | Một dòng cho một nhân viên trong kỳ |
 | `lines[].lineKey` | chuỗi ≤ 64 | ✓ | Khoá dòng, duy nhất trong phiếu |
-| `lines[].employeeCode` | chuỗi ≤ 64 | ✓ | Mã đối tượng `kind = employee` **đã có**. Cửa nạp không tự tạo đối tượng; mã lạ thì báo lỗi |
+| `lines[].employeeCode` | chuỗi ≤ 64 | ✓ | Mã nhân viên **đã có** ở DM04 (`dimensions` kind `employee`). Cửa nạp không tự tạo mã; mã lạ thì báo lỗi <!-- [2026-12-07 08:45 AM khanhtd] PHASE-044 — DM04 thay partners (đóng góp) --> |
 | `lines[].costGroup` | `production` · `production_overhead` · `selling` · `admin` | ✓ | Nhóm chi phí, quyết định tài khoản chi phí (§5) |
 | `lines[].orgUnitCode` | chuỗi ≤ 32 | | Phòng ban; ghi vào chiều `org_unit` của dòng chi phí |
 | `lines[].gross` | tiền ≥ 0 | ✓ | Tổng thu nhập phải trả (lương, phụ cấp, làm thêm, thưởng trong bảng) |
@@ -89,7 +89,7 @@ Số trong ví dụ chỉ để minh hoạ khuôn, không phải ca kiểm công
 1. Từng dòng: `net = gross − Σ employeeContrib − pit − advance − Σ otherDeductions.amount`, tính tới xu bằng `toCents`.
 2. Tổng: `totals.gross = Σ gross`, `totals.employerContrib = Σ Σ employerContrib`, `totals.net = Σ net`, `totals.total = totals.gross + totals.employerContrib`.
 3. `period` cùng tháng với `docDate`; kỳ đã khoá thì bị chặn như mọi chứng từ.
-4. `employeeCode` phải có trong danh mục, đúng `kind = employee`, và không trùng giữa hai dòng của cùng phiếu.
+4. `employeeCode` phải có ở DM04 (`dimensions` kind `employee`, đang dùng), và không trùng giữa hai dòng của cùng phiếu. <!-- [2026-12-07 08:45 AM khanhtd] PHASE-044 — DM04 thay partners (đóng góp) -->
 5. Một chi nhánh × một kỳ chỉ có **một** `docKey` `payroll` còn hiệu lực. Gửi `docKey` thứ hai thì trả `CONFLICT` (Q044-2).
 
 ## 5. Định khoản (Kernel, `payroll.rule.ts`)
@@ -107,6 +107,7 @@ Tài khoản lấy qua `AccountResolver` theo khoá của gói định khoản. 
 
 - Cả phiếu là một bút toán ở chi nhánh của chứng từ. Dòng chi phí mang chiều `org_unit` khi có `orgUnitCode`.
 - Khoá tài khoản thiếu giá trị thì báo lỗi định khoản và chứng từ nằm ở `error`. Kernel không đoán tài khoản.
+- "Nhân viên ở phía 334" là chiều `employee` (DM04) trên dòng sổ. Seed hiện tại chỉ bật `track_employee` cho 141; 334 / 3341 / 33411 chưa theo dõi nhân viên, nên B3 phải chốt Q044-5 trước. <!-- [2026-12-07 08:45 AM khanhtd] PHASE-044 — ghi chỗ hở: 334 chưa track_employee (đóng góp) -->
 - Số dư 334 theo từng nhân viên sau khi ghi đúng bằng Σ `net`. Phiếu chi lương lý do `CNV01` (đối tượng là nhân viên) sẽ tất toán số dư này.
 
 ## 6. Bước thắng nhỏ (R-FLOW-9)
@@ -114,7 +115,7 @@ Tài khoản lấy qua `AccountResolver` theo khoá của gói định khoản. 
 | Bước | Sau bước này ai dùng được gì | Việc | Mức K | Câu hỏi / mặc định tạm |
 |---|---|---|---|---|
 | B0 | Chủ dự án và Nhóm Lõi đọc được thiết kế, duyệt hoặc sửa | S044-1, S044-2 | K0 | — |
-| B1 | Nhân sự lập hồ sơ nhân viên (tạo đối tượng `employee`), người phụ thuộc, hợp đồng lao động; chặn thử việc > 60 ngày, lương < tối thiểu vùng | S044-3 | K0 | vùng lương mặc định I đến khi đơn vị khai |
+| B1 | Nhân sự lập hồ sơ nhân viên (mã ở DM04), người phụ thuộc, hợp đồng lao động; chặn thử việc > 60 ngày, lương < tối thiểu vùng | S044-3 | K0 | vùng lương mặc định I đến khi đơn vị khai |
 | B2 | Kế toán xem bảng lương **tính thử** một tháng: BH, TNCN, thực lĩnh từng người, đúng các ca mẫu T030-LUONG / NSU. Chưa ghi sổ | S044-4 | K0 | tham số đọc từ thư viện, ghi rõ "chưa được kế toán trưởng xác nhận" trên màn |
 | B3 | Kernel nhận `payroll`: chạy thử (`dryRun`) thấy bút toán, ghi sổ thật khi đơn vị bật | S044-5 | K2–K3 | chờ S030-12 mới seed tài khoản mặc định; trước đó đơn vị tự khai khoá `payroll.*` |
 | B4 | Kế toán duyệt bảng lương rồi ghi sổ từ màn `nhan-su`; sửa bảng thì sổ tự đảo và ghi lại | S044-6 | K0 | — |
@@ -130,3 +131,4 @@ Mỗi bước là một nhánh ngắn, một PR. B1–B2 không chạm Kernel n�
 | Q044-2 | Kernel có chặn `docKey` thứ hai cho cùng chi nhánh × kỳ không, hay để module tự giữ? | Kernel chặn (§4.3 mục 5): rẻ và giữ được sổ khi module lỗi | Nhóm Lõi |
 | Q044-3 | Thêm khoá phân hệ `nhan-su` vào `docs/standard/modules.json` không? | Có, ở B1 (đổi `docs/standard/*` theo phiên bản) | chủ dự án |
 | Q044-4 | Tài khoản 334 hay 33411, 3382 có dùng không (đơn vị không có công đoàn) | Theo S030-12 | kế toán trưởng |
+| Q044-5 | Bật `track_employee` cho 334 (và tài khoản con) ở gói nền để số dư 334 theo từng nhân viên? Hiện seed chỉ bật cho 141. <!-- [2026-12-07 08:45 AM khanhtd] PHASE-044 — câu hỏi mới từ B1 (đóng góp) --> | Có, ở B3 cùng seed khoá `payroll.*` | Nhóm Lõi + kế toán trưởng |
