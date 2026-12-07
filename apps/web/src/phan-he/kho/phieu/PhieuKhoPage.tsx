@@ -122,7 +122,7 @@ function ChiTietPhieu({ phieu, onChanged }: { phieu: Phieu; onChanged: () => voi
       </div>
       <ErrorBox error={q.error ? errorText(q.error) : null} />
       {the === 'dong' ? (q.isLoading || !d ? <Loading /> : (
-        <table className="table" style={{ marginTop: 6 }}>
+        <table className="grid" style={{ marginTop: 6, width: "100%" }}>
           <thead><tr><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th><th>Kho</th><th className="num" title="Số lượng thực nhập / thực xuất theo sổ kho">Số lượng</th><th className="num" title="Giá trị theo sổ kho">Giá trị</th><th title="Lô, hạn dùng và số lượng phân vào từng lô">Lô</th><th /></tr></thead>
           <tbody>{d.lines.map((l) => (
             <tr key={l.movementId}>
@@ -149,7 +149,7 @@ function TruyVetLo({ dong, onClose }: { dong: Dong; onClose: () => void }) {
         <div key={`${l.lotNo}-${l.expDate}`} style={{ marginBottom: 12 }}>
           <div><b>Lô {l.lotNo || 'không số'}</b>{l.expDate ? ` · HSD ${vi(l.expDate)}` : ''} · dòng này {n0(l.qty)}{l.purchaseName ? ` · tên lúc mua: ${l.purchaseName}` : ''}</div>
           {!l.traceable ? <div className="muted">{l.note}</div> : (
-            <table className="table">
+            <table className="grid" style={{ width: "100%" }}>
               <thead><tr><th>Ngày</th><th>Nghiệp vụ</th><th>Đơn vị</th><th>Kho</th><th className="num" title="Dương = vào kho, âm = ra kho">Số lượng</th><th>Chứng từ</th></tr></thead>
               <tbody>{l.moves.map((m, i) => <tr key={i}><td>{vi(m.date)}</td><td>{KIND[m.kind] ?? m.kind}</td><td className="mono">{m.branch}</td><td className="mono">{m.warehouse}</td><td className="num">{n0(m.qty)}</td><td className="mono">{m.docNo}</td></tr>)}</tbody>
             </table>
@@ -231,7 +231,7 @@ function NhapKhoForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =>
         <div className="field"><label>Người giao</label><input className="input" value={v.partnerName} onChange={(e) => setV({ ...v, partnerName: e.target.value })} /></div>
         <div className="field"><label>Diễn giải</label><input className="input" value={v.description} onChange={(e) => setV({ ...v, description: e.target.value })} /></div>
       </div>
-      <table className="table" style={{ marginTop: 8 }}>
+      <table className="grid-table" style={{ marginTop: 8 }}>
         <thead><tr><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th><th className="num">Số lượng</th><th className="num" title="Đơn giá nhập (giá vốn) — để 0 nếu chưa biết, tính giá vốn sẽ định giá">Đơn giá</th><th className="num">Thành tiền</th><th>Số lô</th><th>Hạn dùng</th></tr></thead>
         <tbody>{lines.map((l, i) => (
           <tr key={l.lineKey}>
