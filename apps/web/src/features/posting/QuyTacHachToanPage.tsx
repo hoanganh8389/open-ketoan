@@ -395,7 +395,7 @@ export function PurposeDialog({ p, range, buyRange, onClose }: { p: Partial<Purp
       )}
       {/* [2026-12-05 02:00 PM Nguyễn Văn Thủy] HD — mục đích nhập kho: nhóm TK kho (0210) — phân kho của phiếu phải thuộc nhóm (đóng góp) */}
       {canBlank && (
-        <Field label="Nhóm TK kho (*)" error={thu ? loi.stockGroup : null} truong="stockGroup" hint="Phiếu nhập chọn mục đích này thì phân kho phải có TK loại kho thuộc nhóm (hàng hoá 156 · vật tư 152 / 1532 · CCDC 1531)">
+        <Field label="Nhóm TK kho (*)" error={thu ? loi.stockGroup : null} truong="stockGroup" hint="TK kho của hàng mua theo mục đích này. Kho không quyết định TK: ghi sổ theo TK kho của Quy tắc hạch toán — nhóm khác TK đó thì phiếu mua báo chặn">
           <select className="input" value={v.stockGroup} onChange={(e) => set({ stockGroup: e.target.value })}>
             {!v.stockGroup && <option value="">— Chọn —</option>}<option value="156">156 · Hàng hoá</option><option value="152,1532">152, 1532 · Nguyên vật liệu, bao bì</option><option value="1531">1531 · Công cụ dụng cụ</option>
             {v.stockGroup && !['156', '152,1532', '1531'].includes(v.stockGroup) && <option value={v.stockGroup}>{v.stockGroup}</option>}
@@ -409,7 +409,7 @@ export function PurposeDialog({ p, range, buyRange, onClose }: { p: Partial<Purp
       )}
       {buy && (
         <div className="full muted" style={{ paddingTop: 2 }}>
-          Bút toán: Nợ {canBlank ? `TK theo loại kho của kho nhập${v.stockGroup ? ` (nhóm ${v.stockGroup})` : ''}` : v.accountCode || L.tk.join('/')}, 1331 / Có 331{buSau ? ` · ${buSau}` : ''}
+          Bút toán: Nợ {canBlank ? `TK kho (nhóm ${v.stockGroup || '156'})` : v.accountCode || L.tk.join('/')}, 1331 / Có 331{buSau ? ` · ${buSau}` : ''}
         </div>
       )}
       {buy && (
@@ -564,7 +564,8 @@ const NHOM: { id: NhomId; label: string }[] = [
   { id: 'mua', label: 'Mua hàng' }, { id: 'ban', label: 'Bán hàng' }, { id: 'kho', label: 'Kho' }, { id: 'tien', label: 'Tiền và công nợ' },
 ];
 const NGUON_NGAN: Record<Source, string> = { rule: '', payment: 'theo HTTT', warehouse: 'theo loại kho', tax: 'theo loại thuế', purpose: 'theo mục đích', reason: 'theo lý do' };
-const tkCua = (l: SLine, keys: Map<string, Key>) => (l.source === 'rule' && l.key ? keys.get(l.key)?.accountCode ?? '' : NGUON_NGAN[l.source]);
+// [2026-12-07 Nguyễn Văn Thủy] HT — kho không quyết định TK (tài liệu 45): chỗ nào trước ghi "theo loại kho" nay hiện thẳng TK kho của quy tắc (đóng góp)
+const tkCua = (l: SLine, keys: Map<string, Key>) => ((l.source === 'rule' || l.source === 'tax') && l.key && keys.get(l.key)?.accountCode ? keys.get(l.key)!.accountCode! : l.source === 'warehouse' ? keys.get('inventory')?.accountCode ?? '' : NGUON_NGAN[l.source]);
 const uniq = (a: string[]) => [...new Set(a.filter(Boolean))];
 const boDau = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 
@@ -580,6 +581,7 @@ function GonView({ data, canWrite, nutXem, onRefresh, onPurpose }: { data: Schem
   const [suaKhoa, setSuaKhoa] = useState<Key | null>(null);
   const keys = useMemo(() => new Map(data.keys.map((k) => [k.key, k])), [data]);
   const payable = keys.get('payable')?.accountCode ?? '';
+  const kho = keys.get('inventory')?.accountCode ?? '';
 
   /** Dòng con của một nhóm cha (theo nguồn), không trùng. */
   const conCua = (cha: string, nguon: Nguon[]): GonRow[] => {
@@ -601,9 +603,12 @@ function GonView({ data, canWrite, nutXem, onRefresh, onPurpose }: { data: Schem
         }
       } else if ('md' in n) {
         for (const p of data.sources.purposes.filter(n.md)) {
-          const tk = p.accountCode ?? (p.toStock ? `theo loại kho${p.stockGroup ? ` ${p.stockGroup}` : ''}` : '');
+          // mục đích nhập kho đòi nhóm TK kho khác TK kho của quy tắc (152 / 153): phiếu mua bị chặn → ẩn khỏi màn Gọn cho gọn (còn ở Chi tiết)
+          const lech = !p.accountCode && p.toStock && Boolean(p.stockGroup) && !(p.stockGroup ?? '').split(',').some((g) => kho.startsWith(g.trim()));
+          if (lech) continue;
+          const tk = p.accountCode ?? (p.toStock ? kho : '');
           add({ id: `md|${p.code}`, cha, title: `${p.name}${p.isActive ? '' : ' (ngừng dùng)'}`, kind: 'purpose', purpose: p, muted: !p.isActive,
-            no: p.direction === 'increase' ? 'theo loại kho' : tk, co: p.direction === 'purchase' ? payable : p.direction === 'increase' ? tk : 'theo loại kho',
+            no: p.direction === 'increase' ? kho : tk, co: p.direction === 'purchase' ? payable : p.direction === 'increase' ? tk : kho,
             sai: p.status !== 'ok' && p.status !== 'fallback' });
         }
       } else if ('lyDo' in n) {
@@ -615,7 +620,7 @@ function GonView({ data, canWrite, nutXem, onRefresh, onPurpose }: { data: Schem
         const k = keys.get(n.khoa);
         if (!k) continue;
         add({ id: `khoa|${n.khoa}`, cha, title: n.ten, kind: 'key', khoa: k, sai: k.status !== 'ok',
-          no: n.side === 'debit' ? k.accountCode ?? '' : 'theo loại kho', co: n.side === 'credit' ? k.accountCode ?? '' : 'theo loại kho' });
+          no: n.side === 'debit' ? k.accountCode ?? '' : kho, co: n.side === 'credit' ? k.accountCode ?? '' : kho });
       }
     }
     return out;
