@@ -5,10 +5,10 @@
 
 | Cột | Số việc |
 |---|---|
-| Đang làm | 5 |
+| Đang làm | 6 |
 | Chờ merge | 0 |
 | Bị chặn | 42 |
-| Chưa ai nhận | 217 |
+| Chưa ai nhận | 216 |
 | Chờ đủ tín hiệu | 84 |
 | Hoãn | 3 |
 | Xong | 379 |
@@ -25,12 +25,12 @@
 | quy | 0 | 0 | 0 | 1 | 1 |
 | chung-tu | 73 | 5 | 1 | 29 | 108 |
 | cong-no | 0 | 0 | 2 | 5 | 7 |
-| tong-hop | 40 | 10 | 4 | 51 | 105 |
+| tong-hop | 40 | 10 | 5 | 50 | 105 |
 | thue | 14 | 2 | 1 | 11 | 28 |
-| he-thong | 187 | 33 | 2 | 80 | 302 |
+| he-thong | 187 | 33 | 3 | 79 | 302 |
 | *(chưa gắn phân hệ)* | 13 | 2 | 0 | 1 | 16 |
 
-## Đang làm (5)
+## Đang làm (6)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -39,6 +39,7 @@
 | [S044-1](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L11) | PHASE-044 | tong-hop · cong-no | README, 00, checklist; khuôn payroll §4 vào bizcityledgerintake@1 dạng đề xuất; ghi Q030-1 đã chốt ở PHASE-030 | P2 | khanhtd (phiên Claude, nhan-su-luong) · `docs/phase-044-nhan-su-luong` |
 | [S044-3](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L13) | PHASE-044 | tong-hop · cong-no | B1 — npx bizcity module new nhan-su; hồ sơ nhân viên (đối tượng employee qua core.partner.), người phụ thuộc,… | P2 | khanhtd (phiên Claude, nhan-su-luong) · `feat/phase-044-b1-ho-so-nhan-su` |
 | [S045-4](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L13) | PHASE-045 | he-thong · tong-hop | B0: api-surface.json (route, action, MCP, quyền, sự kiện, job) và accounting-baseline.json (số dư theo tenant… | P0 | @Thuy2k (Nguyễn Văn Thủy) — chờ xác nhận (Q045-2) · `docs/phase-045-s045-4-fixture` |
+| [S045-19](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L28) | PHASE-045 | he-thong · tong-hop | Lên lõi open-silk 0.8.0-beta.11 (V4 CORS preflight; @bizcity/cli lõi có trong bản): một dòng URL ở 18 package… | P0 | Johnny Chu - Chu Hoàng Anh (lane R open-silk) · `feat/doi-nguon-0-8-beta-11` |
 
 ## Chờ merge (0)
 
@@ -91,7 +92,7 @@
 | [S046-8](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L19) | PHASE-046 | he-thong · tong-hop | Đợt 3c: bộ triển khai + sao lưu chung vào templates/ lõi; vỏ gọi ở đường cũ | P2 | — |
 | [S046-9](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L20) | PHASE-046 | he-thong · tong-hop | Đợt 3d/e/f: devtools, site provisioning, gói UI web qua web-shell, công cụ quy trình, công cụ đo tiết kiệm | P2 | — |
 
-## Chưa ai nhận (217)
+## Chưa ai nhận (216)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -308,7 +309,6 @@
 | [S045-13](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L22) | PHASE-045 | tong-hop | B4: đối soát P01–P12 runtime cũ ↔ UAR, tiêm lỗi; AT-27 | P0 | — |
 | [S045-17](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L26) | PHASE-045 | he-thong · tong-hop | NT-UAR-4: module / packages/kernel khai @bizcity/ là peerDependencies, chỉ gốc repo ghim bản lõi; cổng đếm tệ… | P1 | — |
 | [S045-18](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L27) | PHASE-045 | he-thong · tong-hop | NT-UAR-5: gói phát hành Open-Kế Toán độc lập theo khuôn open-silk UAR-AT-33 (#426): tarball + SHA256SUMS + ma… | P1 | — |
-| [S045-19](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L28) | PHASE-045 | he-thong · tong-hop | Lên lõi open-silk 0.8.0-beta.11 (V4 CORS preflight; @bizcity/cli lõi có trong bản): một dòng URL ở 18 package… | P0 | — |
 | [S046-5](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L16) | PHASE-046 | he-thong · tong-hop | Đợt 2: access + auth → action lõi; notify, settings-values, settings-overview; web ThongBao, ConfigCenter, Tr… | P1 | — |
 | [S046-10](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L21) | PHASE-046 | he-thong · tong-hop | Đợt 4: tách T; phân hệ thành ModuleDef; đảo chủ 26 bảng nền (diễn tập trên bản sao CSDL, đối soát 0 lệch) | P2 | — |
 | [S046-11](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L22) | PHASE-046 | he-thong · tong-hop | Cổng đo: script chỉ đọc đếm dòng theo nhóm N/L/C/T/G từ bảng phân loại; chạy lại sau mỗi đợt, số vào nhật ký | P1 | — |
