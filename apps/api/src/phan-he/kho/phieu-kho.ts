@@ -143,6 +143,8 @@ export async function dsPhieu(trx: Db, tenantId: string, q: { huong: 'nhap' | 'x
       total: toNumber(r.total), status: r.status, lines: Number(r.meta.n ?? 0), source: src,
       reason: p ? purposes.get(p) ?? p : SRC_LABEL[src] ?? src, purposeCode: p ?? null,
       direct: String(r.meta.docKey ?? '').startsWith('kho:nk:'), parents: r.parents ?? [],
+      // 0215: số dòng chưa có giá trị (chờ tính giá vốn định giá) — không coi 0 là giá nhập chính thức
+      unpriced: Number(r.meta.unpriced ?? 0), parentNo: String(r.meta.parentNo ?? ''),
     };
   });
 }

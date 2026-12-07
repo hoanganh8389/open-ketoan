@@ -64,13 +64,19 @@ export const nhapTheoLoc = (d: Pick<Draft, 'effectiveFrom' | 'params' | 'branchC
   return chamKy(p.validFrom || d.effectiveFrom, p.validTo, loc) && apChiNhanh(d.branchCodes, chiNhanhDaChon(loc.branches));
 };
 
-export function DraftsTab({ today, onEdit, onMsg, loc }: { today: string; onEdit: (d: Draft) => void; onMsg: (m: string) => void; loc?: KyLoc & { branches?: string } }) {
+// [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-099 B3: thẻ Nháp / chờ duyệt gộp vào thẻ CTKM — trạng thái chọn ở cột trái của CTKM (fixedStatus), ẩn ô chọn trạng thái riêng (đóng góp)
+export function DraftsTab({ today, onEdit, onMsg, loc, fixedStatus }: {
+  today: string; onEdit: (d: Draft) => void; onMsg: (m: string) => void; loc?: KyLoc & { branches?: string };
+  /** NT-BH-099: trạng thái do thẻ CTKM chọn (Nháp / Chờ duyệt / Bị từ chối) — có thì không hiện ô chọn trạng thái. */
+  fixedStatus?: DraftStatus;
+}) {
   const api = useApi();
   const can = useCan();
   const qc = useQueryClient();
   const writable = can('settings:write');
   const approver = can('pos:promo-approve');
-  const [status, setStatus] = useState<'' | DraftStatus>('');
+  const [ownStatus, setStatus] = useState<'' | DraftStatus>('');
+  const status = fixedStatus ?? ownStatus;
   const [pick, setPick] = useState<Draft | null>(null);
   const [dialog, setDialog] = useState<'approve' | 'reject' | 'log' | null>(null);
   const list = useQuery({ queryKey: ['km', 'drafts', status], queryFn: () => api.get<Draft[]>(`${M}/promo/drafts`, status ? { status } : {}) });
@@ -86,10 +92,10 @@ export function DraftsTab({ today, onEdit, onMsg, loc }: { today: string; onEdit
   return (
     <div>
       <div className="row" style={{ gap: 8, margin: '4px 0 8px', alignItems: 'center', flexWrap: 'wrap' }}>
-        <select className="input" value={status} onChange={(e) => setStatus(e.target.value as '' | DraftStatus)}>
+        {!fixedStatus && <select className="input" value={status} onChange={(e) => setStatus(e.target.value as '' | DraftStatus)}>
           <option value="">Chưa phát hành (nháp, chờ duyệt, từ chối)</option>
           {(Object.keys(DRAFT_STATUS_LABEL) as DraftStatus[]).map((s) => <option key={s} value={s}>{DRAFT_STATUS_LABEL[s].label}</option>)}
-        </select>
+        </select>}
         {writable && <button type="button" className="btn" disabled={!editable} onClick={() => pick && onEdit(pick)}>Sửa nháp</button>}
         {writable && <button type="button" className="btn" disabled={!pick || !['draft', 'rejected'].includes(pick.status) || submit.isPending} onClick={() => pick && submit.mutate(pick)}>Gửi duyệt</button>}
         {approver && <button type="button" className="btn btn-primary" disabled={!pick || !['draft', 'pending', 'approved', 'rejected'].includes(pick.status)} title="Duyệt và phát hành bản nháp đang chọn (người có quyền Duyệt khuyến mại, kể cả người lập)"

@@ -155,6 +155,42 @@ function locLoai<T extends { where: (...a: never[]) => T }>(base: T, docType: st
   if (list.length > 1) return b.where('doc_type', 'in', list);
   return docType.endsWith('.') ? b.where('doc_type', 'like', `${docType}%`) : b.where('doc_type', '=', docType);
 }
+// [2026-12-07 08:00 PM Nguyễn Văn Thủy] VD — HT18 tra theo MẶT HÀNG / LÔ / MÃ TÀI SẢN (docs/nghiep-vu/44 §8): tìm từ dữ liệu Item thật — dòng sổ kho
+//   (→ phiếu nhập / xuất kho + chứng từ cha nối ledger tới cùng sự việc), nội dung chứng từ không qua kho (đơn đặt, hợp đồng, chính sách,
+//   hoá đơn: ảnh chụp phiên bản hiện hành có dòng mang mã), phiếu tài sản có mã tài sản. Không suy quan hệ nguồn gốc từ việc cùng mã (đóng góp)
+const itemInput = {
+  item: z.string().trim().max(100).optional().describe('Mã hàng, mã vạch, tên hàng hoặc mã tài sản / CCDC'),
+  lot: z.string().trim().max(64).optional().describe('Số lô'),
+};
+async function itemRefs(tx: Db, t: string, q: { item?: string; lot?: string; from?: string; to?: string }): Promise<{ refs: string[]; skus: string[] } | null> {
+  const item = q.item?.trim() || '';
+  const lot = q.lot?.trim() || null;
+  if (!item && !lot) return null;
+  let skus: string[] = [];
+  if (item) {
+    skus = (await sql<{ sku: string }>`SELECT sku FROM products WHERE tenant_id = ${t} AND (sku = ${item} OR barcode = ${item})`.execute(tx)).rows.map((r) => r.sku);
+    if (!skus.length) skus = (await sql<{ sku: string }>`SELECT sku FROM products WHERE tenant_id = ${t} AND name ILIKE ${`%${item}%`} ORDER BY sku LIMIT 50`.execute(tx)).rows.map((r) => r.sku);
+    if (!skus.length) skus = [item];
+  }
+  const from = q.from ?? null;
+  const to = q.to ?? null;
+  const rows = (await sql<{ ref: string }>`
+    WITH mv AS (
+      SELECT DISTINCT e.doc_key, (m.qty > 0) AS vao FROM inventory_movements m JOIN accounting_events e ON e.id = m.event_id
+       WHERE m.tenant_id = ${t} AND (${skus.length === 0} OR m.sku = ANY(${skus}::text[]))
+         AND (${from}::date IS NULL OR m.doc_date >= ${from}::date) AND (${to}::date IS NULL OR m.doc_date <= ${to}::date)
+         AND (${lot}::text IS NULL OR EXISTS (SELECT 1 FROM inventory_lot_moves lm JOIN item_lots il ON il.id = lm.lot_id WHERE lm.movement_id = m.id AND il.lot_no = ${lot}))
+    )
+    SELECT 'kho.' || CASE WHEN vao THEN 'nhap' ELSE 'xuat' END || ':' || doc_key AS ref FROM mv
+    UNION SELECT l.from_ref FROM document_links l JOIN mv ON l.to_ref = 'ledger.event:' || mv.doc_key WHERE l.tenant_id = ${t} AND l.role = 'ledger'
+    UNION SELECT b.doc_ref FROM business_documents b JOIN document_versions v ON v.tenant_id = b.tenant_id AND v.doc_ref = b.doc_ref AND v.version = b.version
+     WHERE b.tenant_id = ${t} AND ${lot}::text IS NULL AND b.doc_type NOT LIKE 'stock.%'
+       AND (${from}::date IS NULL OR b.doc_date >= ${from}::date) AND (${to}::date IS NULL OR b.doc_date <= ${to}::date)
+       AND (EXISTS (SELECT 1 FROM jsonb_path_query(v.snapshot, 'lax $.**.sku') x(s) WHERE x.s #>> '{}' = ANY(${skus}::text[]))
+            OR (b.meta->'assets') ? ${item})
+    LIMIT 5000`.execute(tx)).rows;
+  return { refs: rows.map((r) => r.ref), skus };
+}
 const businessDocList = defineAction({
   id: 'core.business-document.list', title: 'Sổ chứng từ chung', tags,
   description: 'Mọi chứng từ nghiệp vụ (đơn đặt, phiếu nhập, chuyển kho, đề nghị thanh toán…) ở một chỗ, theo trạng thái chuẩn draft / pending / approved / done / cancelled. Mới → cũ.',
@@ -164,9 +200,10 @@ const businessDocList = defineAction({
     status: z.enum(STATUS).optional(), branchCode: z.string().max(60).optional(),
     from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     q: z.string().max(100).optional().describe('Tìm theo số chứng từ hoặc đối tượng'),
+    ...itemInput,
     limit: z.coerce.number().int().min(1).max(1000).default(200),
   }),
-  output: z.object({ items: z.array(businessDocOut), counts: z.record(z.string(), z.number()) }),
+  output: z.object({ items: z.array(businessDocOut), counts: z.record(z.string(), z.number()), itemSkus: z.array(z.string()).optional() }),
   expose: { http: { method: 'GET', path: '/api/v1/business-documents' }, mcp: false, ai: 'read' },
   handler: async (ctx, q) => {
     let base = ctx.data.tx.selectFrom('business_documents').where('tenant_id', '=', ctx.tenant.id);
@@ -175,12 +212,14 @@ const businessDocList = defineAction({
     if (q.from) base = base.where('doc_date', '>=', q.from);
     if (q.to) base = base.where('doc_date', '<=', q.to);
     if (q.q) { const like = `%${q.q.trim()}%`; base = base.where((eb) => eb.or([eb('doc_no', 'ilike', like), eb('partner_ref', 'ilike', like)])); }
+    const it = await itemRefs(ctx.data.tx, ctx.tenant.id, q);
+    if (it) base = base.where(sql<boolean>`doc_ref = ANY(${it.refs}::text[])`);
     const counts = await base.select(['status', sql<string>`count(*)`.as('n')]).groupBy('status').execute();
     const rows = await (q.status ? base.where('status', '=', q.status) : base).select([...BD_COLS])
       .orderBy('doc_date', 'desc').orderBy('id', 'desc').limit(q.limit).execute();
     const list = rows as unknown as BusinessDocRow[];
     const names = await partnerNames(ctx.data.tx, ctx.tenant.id, list.map((r) => r.partner_ref));
-    return { items: list.map((r) => toBusinessDoc(r, names)), counts: Object.fromEntries(counts.map((c) => [c.status, Number(c.n)])) };
+    return { items: list.map((r) => toBusinessDoc(r, names)), counts: Object.fromEntries(counts.map((c) => [c.status, Number(c.n)])), ...(it ? { itemSkus: it.skus } : {}) };
   },
 });
 
@@ -316,13 +355,13 @@ const businessDocJourney = defineAction({
   input: z.object({
     docType: z.string().max(600).optional(), status: z.enum(STATUS).optional(), branchCode: z.string().max(60).optional(),
     from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-    q: z.string().max(100).optional(), docRef: docRefSchema.optional().describe('Chỉ hành trình của một chứng từ'),
+    q: z.string().max(100).optional(), docRef: docRefSchema.optional().describe('Chỉ hành trình của một chứng từ'), ...itemInput,
     limit: z.coerce.number().int().min(1).max(1000).default(300),
   }),
   output: z.object({
     items: z.array(businessDocOut),
     edges: z.array(z.object({ parent: z.string(), child: z.string(), role: z.string() })),
-    seeds: z.array(z.string()), truncated: z.boolean(),
+    seeds: z.array(z.string()), truncated: z.boolean(), itemSkus: z.array(z.string()).optional(),
   }),
   expose: { http: { method: 'GET', path: '/api/v1/business-documents/journey' }, mcp: false, ai: 'read' },
   handler: async (ctx, q) => {
@@ -338,6 +377,8 @@ const businessDocJourney = defineAction({
       if (q.status) base = base.where('status', '=', q.status);
       if (q.q) { const like = `%${q.q.trim()}%`; base = base.where((eb) => eb.or([eb('doc_no', 'ilike', like), eb('partner_ref', 'ilike', like)])); }
     }
+    const it = q.docRef ? null : await itemRefs(tx, t, q);
+    if (it) base = base.where(sql<boolean>`doc_ref = ANY(${it.refs}::text[])`);
     const seedRows = (await base.select([...BD_COLS]).orderBy('doc_date', 'desc').orderBy('id', 'desc').limit(q.limit).execute()) as unknown as BusinessDocRow[];
     const known = new Map(seedRows.map((r) => [r.doc_ref, r]));
     const seeds = new Set(known.keys());
@@ -398,7 +439,7 @@ const businessDocJourney = defineAction({
     }
     const list = [...known.values()];
     const names = await partnerNames(tx, t, list.map((r) => r.partner_ref));
-    return { items: list.map((r) => toBusinessDoc(r, names)), edges: [...edges.values()], seeds: [...seeds], truncated };
+    return { items: list.map((r) => toBusinessDoc(r, names)), edges: [...edges.values()], seeds: [...seeds], truncated, ...(it ? { itemSkus: it.skus } : {}) };
   },
 });
 

@@ -38,6 +38,25 @@ describe('Mua hàng nhập kho → Phiếu nhập kho ở HT18 (không nhân b�
     expect(ct.status, JSON.stringify(ct.body)).toBe(200);
     expect(ct.body.data.lines.map((l: { sku: string; qty: number }) => [l.sku, l.qty])).toEqual([['PK1', 12]]);
     expect(ct.body.data.parents.map((p: { ref: string }) => p.ref)).toEqual([parent]);
+    // 0215: số riêng NK, số chứng từ mua ở meta.parentNo; dựng lại (sửa / ghi lại / chạy lại migration) không đổi số, không sinh trùng.
+    const bdRow = (await sql<{ doc_no: string; meta: { parentNo: string } }>`SELECT doc_no, meta FROM business_documents WHERE tenant_id = ${tid} AND doc_ref = ${nhap[0]!.from_ref}`.execute(db)).rows[0]!;
+    expect(bdRow.doc_no).toMatch(/^NK26\d{5}$/);
+    expect(bdRow.meta.parentNo).toBe(r.body.data.docNo);
+    const ev = (await sql<{ id: string }>`SELECT id FROM accounting_events WHERE tenant_id = ${tid} AND doc_key = ${nhap[0]!.from_ref.slice('kho.nhap:'.length)}`.execute(db)).rows[0]!.id;
+    await sql`SELECT bizcity_doc_put_stock(${tid}::bigint, ${ev}::bigint)`.execute(db);
+    await sql`SELECT bizcity_doc_put_stock(${tid}::bigint, ${ev}::bigint)`.execute(db);
+    const lai = (await sql<{ doc_no: string; n: string }>`SELECT min(doc_no) AS doc_no, count(*)::text AS n FROM business_documents WHERE tenant_id = ${tid} AND doc_ref LIKE ${`kho.%:${nhap[0]!.from_ref.slice('kho.nhap:'.length)}`}`.execute(db)).rows[0]!;
+    expect([lai.doc_no, Number(lai.n)]).toEqual([bdRow.doc_no, 1]);
+    // HT18 tra theo mặt hàng: thấy phiếu nhập kho VÀ chứng từ mua (dòng của chứng từ), danh sách lẫn hành trình.
+    const tra = await call(t, 'GET', '/api/v1/business-documents?item=PK1&from=2026-01-01&to=2026-12-31');
+    expect(tra.status, JSON.stringify(tra.body)).toBe(200);
+    const refs = tra.body.data.items.map((x: { docRef: string }) => x.docRef);
+    expect(refs).toEqual(expect.arrayContaining([nhap[0]!.from_ref, parent]));
+    expect(tra.body.data.itemSkus).toEqual(['PK1']);
+    const traHt = await call(t, 'GET', '/api/v1/business-documents/journey?item=PK1&from=2026-01-01&to=2026-12-31');
+    expect(traHt.body.data.seeds).toEqual(expect.arrayContaining([nhap[0]!.from_ref, parent]));
+    // Mã không có chứng từ nào → rỗng (không tự gán).
+    expect((await call(t, 'GET', '/api/v1/business-documents?item=KHONG-CO-MA&from=2026-01-01&to=2026-12-31')).body.data.items).toEqual([]);
     // Hành trình HT18 từ chứng từ mua thấy phiếu nhập kho.
     const j = await call(t, 'GET', `/api/v1/business-documents/journey?docRef=${encodeURIComponent(parent)}`);
     expect(j.status, JSON.stringify(j.body)).toBe(200);
@@ -76,11 +95,21 @@ describe('Phiếu nhập kho khác lập ở Kho (lý do theo danh mục Mục �
     const tv = await call(t, 'GET', `/api/v1/kho/truy-vet?movementId=${ct.body.data.lines[0].movementId}`);
     expect(tv.body.data[0]).toMatchObject({ lotNo: 'LOT-PK', traceable: true });
     expect(tv.body.data[0].moves.map((m: { qty: number; ref: string }) => [m.qty, m.ref])).toEqual([[3, ref]]);
+    // HT18 tra theo lô: chỉ phiếu có lô đó.
+    const theoLo = await call(t, 'GET', '/api/v1/business-documents?lot=LOT-PK&from=2026-01-01&to=2026-12-31');
+    expect(theoLo.body.data.items.map((x: { docRef: string }) => x.docRef)).toEqual([ref]);
     // Huỷ.
     const h = await call(t, 'POST', '/api/v1/kho/phieu-nhap/huy', { docKey: r.body.data.docKey, reason: 'Lập nhầm' });
     expect(h.status, JSON.stringify(h.body)).toBe(200);
     expect(await ton('PK1') - truoc).toBe(0);
     expect((await bd(ref))!.status).toBe('cancelled');
+  });
+
+  it('phiếu nhập chưa có giá: ghi được, đánh dấu Chưa định giá (không coi 0 là giá nhập)', async () => {
+    const r = await call(t, 'POST', '/api/v1/kho/phieu-nhap', { key: 'thu-nk-0004-abcdef', docDate: '2026-10-22', branchCode: 'CN-NA', purposeCode: 'NK-THUA', lines: [{ lineKey: '1', sku: 'PK1', qty: 2 }] });
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    const ds = await call(t, 'GET', '/api/v1/kho/phieu?huong=nhap');
+    expect(ds.body.data.find((x: { ref: string }) => x.ref === r.body.data.ref)).toMatchObject({ unpriced: 1, docNo: r.body.data.docNo });
   });
 
   it('chặn: lý do xuất dùng cho phiếu nhập, lý do không có trong danh mục', async () => {

@@ -50,3 +50,6 @@ Chỉ tham khảo: tiền giảm của báo cáo gồm thuế, sổ chưa thuế
 
 ## Xuất Excel
 Nút **Xuất Excel** trên mỗi bảng (theo chương trình, theo cửa hàng, theo chứng từ, theo giai đoạn, so hai kỳ) — đúng cột, dòng đang lọc.
+
+<!-- [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-099: BH18 còn 3 thẻ Tổng quan · CTKM · Báo cáo (đóng góp) -->
+Trong màn **Chương trình khuyến mại (BH18)**: thẻ **Báo cáo** → ô *Báo cáo* chọn **Chi phí khuyến mại** (từ 07/12/2026, NT-BH-099; đường `/app/pos/chi-phi-km` mở thẳng báo cáo này).

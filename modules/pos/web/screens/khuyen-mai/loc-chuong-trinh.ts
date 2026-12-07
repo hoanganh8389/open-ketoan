@@ -57,3 +57,17 @@ export function demTrangThai(rows: readonly Pick<MucLoc, 'status'>[]): Record<St
   for (const r of rows) out[r.status] += 1;
   return out;
 }
+
+// [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-099 B3 / B4: thẻ CTKM đếm bản nháp / chờ duyệt / bị từ chối và lọc chương trình có hạn mức cửa hàng cũ theo kỳ + chi nhánh (đóng góp)
+/** Đếm bản chưa phát hành theo trạng thái (Nháp / Chờ duyệt / Bị từ chối) — bản khác (đã duyệt chưa phát hành, đã phát hành) không đếm. */
+export function demNhap(rows: readonly { status: string }[]): { draft: number; pending: number; rejected: number } {
+  const out = { draft: 0, pending: 0, rejected: 0 };
+  for (const r of rows) if (r.status === 'draft' || r.status === 'pending' || r.status === 'rejected') out[r.status] += 1;
+  return out;
+}
+
+/** Chương trình có hạn mức cửa hàng (loại BH12 cũ) chạm kỳ + thuộc chi nhánh đã chọn (cửa hàng = các cửa hàng có hạn mức). */
+export function locHanMucCu<T extends { validFrom: string; validTo: string; quotas: readonly { branchCode: string }[] }>(rows: readonly T[], loc: LocChuongTrinh): T[] {
+  const chon = chiNhanhDaChon(loc.branches);
+  return rows.filter((r) => chamKy(r.validFrom, r.validTo, loc) && apChiNhanh(r.quotas.map((q) => q.branchCode), chon));
+}

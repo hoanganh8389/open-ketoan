@@ -24,10 +24,10 @@ import { HanhTrinhChungTu } from '@/features/documents/HanhTrinhChungTu';
 
 type Huong = 'nhap' | 'xuat';
 interface Parent { ref: string; type: string; no: string; title: string }
-interface Phieu { ref: string; docKey: string; docNo: string; docDate: string; branchCode: string; partner: string; total: number; status: string; lines: number; source: string; reason: string; purposeCode: string | null; direct: boolean; parents: Parent[] }
+interface Phieu { ref: string; docKey: string; docNo: string; docDate: string; branchCode: string; partner: string; total: number; status: string; lines: number; source: string; reason: string; purposeCode: string | null; direct: boolean; parents: Parent[]; unpriced: number; parentNo: string }
 interface Lot { lotNo: string; expDate: string | null; qty: number }
 interface Dong { movementId: string; lineNo: number; sku: string; name: string; unit: string; warehouse: string; qty: number; amount: number | null; lots: Lot[] }
-interface ChiTiet extends Omit<Phieu, 'lines' | 'reason' | 'purposeCode' | 'direct'> { type: string; lines: Dong[] }
+interface ChiTiet extends Omit<Phieu, 'lines' | 'reason' | 'purposeCode' | 'direct' | 'unpriced' | 'parentNo'> { type: string; lines: Dong[] }
 interface TruyVet { lotNo: string; expDate: string | null; sku: string; qty: number; traceable: boolean; note?: string; purchaseName?: string; moves: { date: string; kind: string; branch: string; warehouse: string; qty: number; docNo: string; ref: string }[] }
 interface LyDo { code: string; name: string; account: string | null }
 
@@ -88,7 +88,9 @@ export function PhieuKhoPage({ huong }: { huong: Huong }) {
                 { key: 'parent', header: 'Chứng từ nguồn', title: 'Chứng từ cha sinh ra phiếu (mua, bán, chuyển kho, kiểm kê…); trống = lập thẳng ở Kho', width: 170, value: (r) => r.parents.map((p) => p.no || p.title).join(', ') },
                 { key: 'branchCode', header: 'Đơn vị', type: 'code', width: 100 },
                 { key: 'lines', header: 'Số dòng', type: 'number', width: 70 },
-                { key: 'total', header: 'Giá trị', title: 'Giá trị hàng theo sổ kho (giá vốn chưa tính thì 0)', type: 'money', width: 120, sum: true },
+                { key: 'total', header: 'Giá trị', title: 'Giá trị hàng theo sổ kho', type: 'money', width: 120, sum: true },
+                { key: 'unpriced', header: 'Định giá', title: 'Dòng chưa có giá trị: chờ Tính giá vốn định giá theo bình quân (không coi 0 là giá nhập)', width: 120,
+                  value: (r) => (r.unpriced ? `Chưa định giá ${r.unpriced} dòng` : ''), render: (r) => (r.unpriced ? <span className="text-warn">Chưa định giá ({r.unpriced})</span> : null) },
                 { key: 'status', header: 'Trạng thái', width: 110, value: (r) => STATUS[r.status]?.[0] ?? r.status, render: (r) => <span className={`badge ${STATUS[r.status]?.[1] ?? ''}`}>{STATUS[r.status]?.[0] ?? r.status}</span> },
               ]} />
           )}
@@ -129,7 +131,10 @@ function ChiTietPhieu({ phieu, onChanged }: { phieu: Phieu; onChanged: () => voi
               <td className="mono">{l.sku}</td><td>{l.name}</td><td>{l.unit}</td><td className="mono">{l.warehouse}</td>
               <td className="num">{n0(l.qty)}</td><td className="num">{l.amount ? n0(l.amount) : ''}</td>
               <td>{l.lots.map((x) => `${x.lotNo || 'không số'}${x.expDate ? ` (HSD ${vi(x.expDate)})` : ''}: ${n0(x.qty)}`).join('; ')}</td>
-              <td><button className="btn btn-sm btn-link" onClick={() => setTv(l)} title="Lô của dòng này đã vào / ra những kho nào, theo chứng từ nào">Truy vết</button></td>
+              <td style={{ whiteSpace: 'nowrap' }}>
+                <button className="btn btn-sm btn-link" onClick={() => setTv(l)} title="Lô của dòng này đã vào / ra những kho nào, theo chứng từ nào">Truy vết lô</button>
+                <Link className="btn btn-sm btn-link" to={`/he-thong/so-chung-tu?mat-hang=${encodeURIComponent(l.sku)}&xem=hanh-trinh`} title="Mọi chứng từ của mặt hàng này ở Sổ chứng từ (mua, nhập, xuất, chuyển kho, bán, kiểm kê…)">Chứng từ mặt hàng</Link>
+              </td>
             </tr>))}
           </tbody>
         </table>
