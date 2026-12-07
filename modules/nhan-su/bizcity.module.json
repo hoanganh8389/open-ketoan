@@ -1,0 +1,58 @@
+{
+  "contract": "bizcity_module@1",
+  "id": "bizcity.nhan-su",
+  "key": "nhan-su",
+  "kind": "module",
+  "version": "0.1.0",
+  "label": "Nhân sự",
+  "description": "Nhân sự – tiền lương (PHASE-044). B1: hồ sơ nhân viên (mã theo Danh mục nhân viên DM04), người phụ thuộc, hợp đồng lao động có duyệt; kiểm lương tối thiểu vùng, thời hạn thử việc, hợp đồng xác định thời hạn theo thư viện vn.tham-so-phap-ly. Chưa ghi sổ (bảng lương ở B2–B4).",
+  "owners": ["@hoanganh8389"],
+  "standard": "^1.0",
+  "requires": {
+    "capabilities": ["data.tenant-tx", "data.read-views", "data.migrations.module", "actions.runtime", "actions.idempotency", "evidence.receipt"]
+  },
+  "permissions": [
+    { "key": "nhan-su:nhan-vien-xem", "label": "Hồ sơ nhân viên — xem", "roles": ["owner", "chief_accountant", "accountant"], "risk": "low" },
+    { "key": "nhan-su:nhan-vien-lap", "label": "Hồ sơ nhân viên — thêm", "roles": ["owner", "chief_accountant", "accountant"], "risk": "low" },
+    { "key": "nhan-su:nhan-vien-sua", "label": "Hồ sơ nhân viên — sửa, ngừng dùng", "roles": ["owner", "chief_accountant", "accountant"], "risk": "low" },
+    { "key": "nhan-su:hop-dong-xem", "label": "Hợp đồng lao động — xem", "roles": ["owner", "chief_accountant", "accountant"], "risk": "low" },
+    { "key": "nhan-su:hop-dong-lap", "label": "Hợp đồng lao động — thêm, sửa bản nháp", "roles": ["owner", "chief_accountant", "accountant"], "risk": "low" },
+    { "key": "nhan-su:hop-dong-duyet", "label": "Hợp đồng lao động — duyệt (có hiệu lực)", "roles": ["owner", "chief_accountant"], "risk": "high" },
+    { "key": "nhan-su:hop-dong-huy", "label": "Hợp đồng lao động — huỷ bản nháp, chấm dứt", "roles": ["owner", "chief_accountant"], "risk": "high" }
+  ],
+  "data": {
+    "schema": "mod_nhan_su",
+    "tables": ["employees", "dependents", "contracts"],
+    "reads": ["bizcity_read.branches", "bizcity_read.dimensions"]
+  },
+  "libraries": [
+    { "id": "vn.tham-so-phap-ly", "at": "docDate", "required": true }
+  ],
+  "actions": [
+    "nhan-su.danh-muc.get",
+    "nhan-su.nhan-vien.list",
+    "nhan-su.nhan-vien.get",
+    "nhan-su.nhan-vien.save",
+    "nhan-su.nhan-vien.ngung",
+    "nhan-su.hop-dong.list",
+    "nhan-su.hop-dong.save",
+    "nhan-su.hop-dong.duyet",
+    "nhan-su.hop-dong.huy"
+  ],
+  "extensions": {
+    "screens": [
+      { "key": "nhan-su.nhan-vien", "code": "NSU02", "group": "Nhân sự", "label": "Hồ sơ nhân viên", "path": "/app/nhan-su",
+        "operations": {
+          "xem": { "permission": "nhan-su:nhan-vien-xem", "label": "Xem", "kind": "xem" },
+          "them": { "permission": "nhan-su:nhan-vien-lap", "label": "Thêm", "kind": "ghi" },
+          "sua": { "permission": "nhan-su:nhan-vien-sua", "label": "Sửa, ngừng dùng", "kind": "ghi" } } },
+      { "key": "nhan-su.hop-dong", "code": "NSU03", "group": "Nhân sự", "label": "Hợp đồng lao động", "path": "/app/nhan-su/hop-dong",
+        "operations": {
+          "xem": { "permission": "nhan-su:hop-dong-xem", "label": "Xem", "kind": "xem" },
+          "them": { "permission": "nhan-su:hop-dong-lap", "label": "Thêm, sửa bản nháp", "kind": "ghi" },
+          "duyet": { "permission": "nhan-su:hop-dong-duyet", "label": "Duyệt", "kind": "ghi" },
+          "huy": { "permission": "nhan-su:hop-dong-huy", "label": "Huỷ, chấm dứt", "kind": "huy" } } }
+    ]
+  },
+  "ui": { "icon": "Users", "color": "#0f766e", "order": 70 }
+}

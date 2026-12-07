@@ -1,0 +1,297 @@
+/**
+ * Nghiệp vụ B1 của module nhan-su (PHASE-044): hồ sơ nhân viên, người phụ thuộc, hợp đồng lao động.
+ *
+ * - Nhân viên nhận diện bằng mã Danh mục nhân viên DM04 (chiều `employee` trên dòng sổ). Module không ghi được danh mục của Core
+ *   (ctx.actions.call chỉ gọi action đọc): màn thêm mã vào DM04 bằng phiên người dùng (`PUT /api/v1/dimensions/employee/:code`, quyền
+ *   catalog:write) rồi mới lưu hồ sơ; máy chủ kiểm lại mã có trong DM04, thiếu thì chặn NS_NV_DM04_MISSING.
+ * - Hồ sơ không xoá, chỉ ngừng dùng (ECP-13). Mã không đổi sau khi lập.
+ * - Hợp đồng: draft → running (duyệt) → terminated; draft → cancelled. Đã duyệt thì không sửa — lập hợp đồng mới.
+ * - Tham số pháp lý đọc ở thư viện vn.tham-so-phap-ly tại ngày bắt đầu hợp đồng; thư viện không có giá trị thì chặn, không lấy mặc định.
+ */
+// [2026-12-07 08:28 AM khanhtd] PHASE-044 — B1 (S044-3): nghiệp vụ hồ sơ nhân viên, hợp đồng lao động (đóng góp)
+import { Errors, type ActionContext } from '@bizcity/module-sdk';
+import {
+  FIXED_TERM_PARAM, MIN_WAGE_PARAM, PROBATION_PARAM, canTransit, checkContract, checkContractShape, checkEmployee, expiringSoon, monthsOverlap,
+  type ContractIn, type ContractParams, type EmployeeIn, type Finding, type ProbationLevel,
+} from './domain/rules.js';
+import {
+  branches, contractNoTaken, dependentTaxClash, dependentsOf, dm04, employeeByCode, getContract, getEmployee, insertContract, insertEmployee,
+  listContracts, listEmployees, otherContracts, replaceDependents, sameIdentity, setActive, setContractStatus, toContract, toEmployee, updateContract,
+  updateEmployee, type EmployeeValues, type Tx,
+} from './store.js';
+
+export const LIB = 'vn.tham-so-phap-ly';
+export const P = {
+  nvXem: 'nhan-su:nhan-vien-xem', nvLap: 'nhan-su:nhan-vien-lap', nvSua: 'nhan-su:nhan-vien-sua',
+  hdXem: 'nhan-su:hop-dong-xem', hdLap: 'nhan-su:hop-dong-lap', hdDuyet: 'nhan-su:hop-dong-duyet', hdHuy: 'nhan-su:hop-dong-huy',
+} as const;
+
+const blocks = (f: Finding[]) => f.filter((x) => x.level === 'block');
+const warns = (f: Finding[]) => f.filter((x) => x.level === 'warn');
+function throwIfBlocked(message: string, f: Finding[]) {
+  const b = blocks(f);
+  if (b.length) throw Errors.validation(b.length === 1 ? b[0]!.title : message, { findings: f });
+}
+const oneBlock = (field: string, code: string, title: string) => Errors.validation(title, { findings: [{ field, code, title, level: 'block' }] });
+
+export const vnToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+
+/** Phạm vi chi nhánh của người gọi giao với bộ lọc; null = mọi chi nhánh. */
+function scopeOf(ctx: ActionContext, asked: string[] | null): readonly string[] | null {
+  const scope = ctx.branchScope;
+  if (!scope) return asked;
+  return asked ? asked.filter((b) => scope.includes(b)) : [...scope];
+}
+function assertBranch(ctx: ActionContext, branch: string) {
+  if (ctx.branchScope && !ctx.branchScope.includes(branch)) throw Errors.forbidden(`Không có quyền với nhân viên của chi nhánh ${branch}`);
+}
+
+/** Một tham số số của thư viện tại ngày `at`. Không có giá trị (thư viện tắt / chưa có khoảng hiệu lực) → chặn, không đoán. */
+async function param(ctx: ActionContext, code: string, at: string, field: string): Promise<{ value: number; version: string }> {
+  const r = await ctx.libraries.validate('vn.tham-so-phap-ly', code, { at, field: `nhan-su.hop-dong#${field}` });
+  const v = r?.value;
+  if (!r || typeof v !== 'number' || !Number.isFinite(v)) {
+    throw oneBlock(field, 'NS_LIB_PARAM_MISSING', `Thư viện ${LIB} chưa có giá trị ${code} tại ngày ${at} — kiểm tra ở Kho thư viện (HT14)`);
+  }
+  return { value: v, version: r.library.version };
+}
+
+/** Tham số kiểm hợp đồng tại ngày bắt đầu + bản ghi căn cứ (lưu vào contracts.checks). */
+async function contractParams(ctx: ActionContext, c: ContractIn, wageRegion: number): Promise<{ p: ContractParams; checks: Record<string, unknown> }> {
+  const minCode = MIN_WAGE_PARAM[wageRegion - 1]!;
+  const min = await param(ctx, minCode, c.startDate, 'baseSalary');
+  const p: ContractParams = { minWage: min.value };
+  const used: Record<string, number> = { [minCode]: min.value };
+  if (c.kind === 'probation' && c.probationLevel) {
+    const code = PROBATION_PARAM[c.probationLevel as ProbationLevel];
+    p.probationMaxDays = (await param(ctx, code, c.startDate, 'endDate')).value;
+    used[code] = p.probationMaxDays;
+  }
+  if (c.kind === 'fixed_term') {
+    p.fixedTermMaxMonths = (await param(ctx, FIXED_TERM_PARAM, c.startDate, 'endDate')).value;
+    used[FIXED_TERM_PARAM] = p.fixedTermMaxMonths;
+  }
+  return { p, checks: { library: LIB, libraryVersion: min.version, at: c.startDate, params: used } };
+}
+
+// ── Danh mục cho màn ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+export async function danhMuc(ctx: ActionContext) {
+  return ctx.data.module(async (tx) => {
+    const all = await branches(tx);
+    const scope = ctx.branchScope;
+    return {
+      branches: scope ? all.filter((b) => scope.includes(b.code)) : all,
+      today: vnToday(),
+      can: {
+        nvLap: ctx.can(P.nvLap), nvSua: ctx.can(P.nvSua), hdLap: ctx.can(P.hdLap), hdDuyet: ctx.can(P.hdDuyet), hdHuy: ctx.can(P.hdHuy),
+        dm04Write: ctx.can('catalog:write'),
+      },
+    };
+  });
+}
+
+// ── Hồ sơ nhân viên ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+export async function dsNhanVien(ctx: ActionContext, i: { q?: string; branchCodes?: string; active?: 'true' | 'false' | 'all' }) {
+  const asked = i.branchCodes ? i.branchCodes.split(',').map((s) => s.trim()).filter(Boolean) : null;
+  return ctx.data.module(async (tx) => {
+    const rows = await listEmployees(tx, { q: i.q, branches: scopeOf(ctx, asked), active: i.active === 'all' ? undefined : i.active !== 'false' });
+    // Danh sách không trả CCCD / MST / tài khoản ngân hàng: chỉ màn chi tiết (một hồ sơ) mới có.
+    const items = rows.map((r) => { const e = toEmployee(r); return { ...e, idNumber: null, personalTaxCode: null, socialInsuranceNo: null, bankAccount: null }; });
+    return { items, count: items.length };
+  });
+}
+
+export async function chiTietNhanVien(ctx: ActionContext, id: string) {
+  return ctx.data.module(async (tx) => {
+    const r = await getEmployee(tx, id);
+    if (!r) throw Errors.notFound(`hồ sơ nhân viên ${id}`);
+    assertBranch(ctx, r.branch_code);
+    const today = vnToday();
+    const contracts = (await listContracts(tx, { employeeId: id, branches: null })).map((c) => ({ ...toContract(c), expiringSoon: expiringSoon({ status: c.status, endDate: c.end_date }, today) }));
+    return { ...toEmployee(r), dependents: await dependentsOf(tx, id), contracts };
+  });
+}
+
+export type SaveEmployeeInput = EmployeeIn & { id?: string; version?: number };
+
+const clean = (s: string | null | undefined) => (s && s.trim() ? s.trim() : null);
+
+export async function luuNhanVien(ctx: ActionContext, i: SaveEmployeeInput) {
+  const findings = checkEmployee(i);
+  throwIfBlocked('Hồ sơ nhân viên chưa đúng — xem các ô được đánh dấu', findings);
+  assertBranch(ctx, i.branchCode);
+  if (i.id && !ctx.can(P.nvSua)) throw Errors.forbidden('Cần quyền sửa hồ sơ nhân viên (nhan-su:nhan-vien-sua)');
+  return ctx.data.module(async (tx) => {
+    const v: EmployeeValues = {
+      code: i.code.trim(), fullName: i.fullName.trim(), branchCode: i.branchCode.trim(), hireDate: i.hireDate, wageRegion: i.wageRegion,
+      idNumber: clean(i.idNumber), personalTaxCode: clean(i.personalTaxCode), socialInsuranceNo: clean(i.socialInsuranceNo),
+      bankAccount: clean(i.bankAccount), bankName: clean(i.bankName), status: i.status, note: (i.note ?? '').trim(),
+    };
+    const allBranches = await branches(tx);
+    if (!allBranches.some((b) => b.code === v.branchCode)) throw oneBlock('branchCode', 'NS_NV_BRANCH_UNKNOWN', `Không có chi nhánh ${v.branchCode} trong danh mục`);
+
+    let id = i.id ?? null;
+    if (id) {
+      const cur = await getEmployee(tx, id, true);
+      if (!cur) throw Errors.notFound(`hồ sơ nhân viên ${id}`);
+      assertBranch(ctx, cur.branch_code);
+      if (cur.code !== v.code) throw oneBlock('code', 'NS_NV_CODE_IMMUTABLE', `Không đổi mã nhân viên ${cur.code} — mã đã dùng trên sổ và Danh mục nhân viên`);
+      if (i.version !== cur.row_version) throw Errors.conflict(`Hồ sơ ${cur.code} vừa được người khác sửa — tải lại rồi sửa tiếp`, { cause: 'version' });
+    } else {
+      const dm = await dm04(tx, v.code);
+      if (!dm) throw oneBlock('code', 'NS_NV_DM04_MISSING', `Mã ${v.code} chưa có trong Danh mục nhân viên (DM04) — thêm vào danh mục trước rồi lưu hồ sơ`);
+      if (!dm.isActive) throw oneBlock('code', 'NS_NV_DM04_INACTIVE', `Mã ${v.code} đang ngừng dùng ở Danh mục nhân viên (DM04)`);
+      const dup = await employeeByCode(tx, v.code);
+      if (dup) throw Errors.conflict(`Đã có hồ sơ nhân viên mã ${v.code} (${dup.full_name})`, { findings: [{ field: 'code', code: 'NS_NV_CODE_TAKEN', title: `Đã có hồ sơ mã ${v.code}`, level: 'block' }] });
+    }
+    const same = await sameIdentity(tx, id, v.idNumber, v.personalTaxCode);
+    const idClash = same.find((s) => v.idNumber && s.id_number === v.idNumber);
+    const taxClash = same.find((s) => v.personalTaxCode && s.personal_tax_code === v.personalTaxCode);
+    const clash: Finding[] = [];
+    if (idClash) clash.push({ field: 'idNumber', code: 'NS_NV_ID_TAKEN', title: `Số CCCD đã thuộc hồ sơ ${idClash.code} (${idClash.full_name})`, level: 'block' });
+    if (taxClash) clash.push({ field: 'personalTaxCode', code: 'NS_NV_TAX_TAKEN', title: `MST cá nhân đã thuộc hồ sơ ${taxClash.code} (${taxClash.full_name})`, level: 'block' });
+    if (clash.length) throw Errors.conflict(clash[0]!.title, { findings: clash });
+
+    if (id) {
+      if (!(await updateEmployee(tx, id, i.version!, v, ctx.actor.id))) throw Errors.conflict(`Hồ sơ ${v.code} vừa được người khác sửa — tải lại rồi sửa tiếp`, { cause: 'version' });
+    } else {
+      id = await insertEmployee(tx, ctx.tenant.id, v, ctx.actor.id);
+    }
+    await replaceDependents(tx, ctx.tenant.id, id, i.dependents, ctx.actor.id);
+
+    // Người phụ thuộc đã được nhân viên khác đăng ký giảm trừ trùng tháng → cảnh báo (một người phụ thuộc chỉ giảm trừ cho một người / kỳ).
+    const taxes = i.dependents.map((d) => clean(d.taxCode)).filter((x): x is string => !!x);
+    const others = await dependentTaxClash(tx, id, taxes);
+    i.dependents.forEach((d, k) => {
+      const hit = others.find((o) => o.tax_code === clean(d.taxCode) && monthsOverlap(d, { fromMonth: o.from_month, toMonth: o.to_month }));
+      if (hit) findings.push({ field: `dependents[${k}].taxCode`, code: 'NS_NPT_TAX_SHARED', title: `Người phụ thuộc dòng ${k + 1} đã được nhân viên ${hit.employee_code} đăng ký giảm trừ trùng thời gian`, level: 'warn' });
+    });
+    const saved = await getEmployee(tx, id);
+    return { employee: { ...toEmployee(saved!), dependents: await dependentsOf(tx, id) }, warnings: warns(findings) };
+  });
+}
+
+export async function ngungNhanVien(ctx: ActionContext, i: { id: string; version: number; active: boolean }) {
+  return ctx.data.module(async (tx) => {
+    const cur = await getEmployee(tx, i.id, true);
+    if (!cur) throw Errors.notFound(`hồ sơ nhân viên ${i.id}`);
+    assertBranch(ctx, cur.branch_code);
+    if (!(await setActive(tx, i.id, i.version, i.active, ctx.actor.id))) throw Errors.conflict(`Hồ sơ ${cur.code} vừa được người khác sửa — tải lại`, { cause: 'version' });
+    return toEmployee((await getEmployee(tx, i.id))!);
+  });
+}
+
+// ── Hợp đồng lao động ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+export async function dsHopDong(ctx: ActionContext, i: { employeeId?: string; status?: 'draft' | 'running' | 'terminated' | 'cancelled'; branchCodes?: string; q?: string }) {
+  const asked = i.branchCodes ? i.branchCodes.split(',').map((s) => s.trim()).filter(Boolean) : null;
+  return ctx.data.module(async (tx) => {
+    const today = vnToday();
+    const items = (await listContracts(tx, { employeeId: i.employeeId, status: i.status, branches: scopeOf(ctx, asked), q: i.q }))
+      .map((c) => ({ ...toContract(c), expiringSoon: expiringSoon({ status: c.status, endDate: c.end_date }, today) }));
+    return { items, count: items.length };
+  });
+}
+
+export type SaveContractInput = ContractIn & { id?: string; version?: number; employeeId: string; contractNo: string; note?: string };
+
+export async function luuHopDong(ctx: ActionContext, i: SaveContractInput) {
+  throwIfBlocked('Hợp đồng chưa đúng — xem các ô được đánh dấu', checkContractShape(i));
+  // Thư viện đọc NGOÀI ctx.data.module: trong khối, giao dịch chạy bằng vai trò mod_nhan_su_rw, không đọc được bảng cấu hình thư viện của Core.
+  const region = await ctx.data.module(async (tx) => (await getEmployee(tx, i.employeeId))?.wage_region);
+  if (region === undefined) throw oneBlock('employeeId', 'NS_HD_EMPLOYEE_UNKNOWN', `Không có hồ sơ nhân viên ${i.employeeId}`);
+  const { p, checks } = await contractParams(ctx, i, region);
+  return ctx.data.module(async (tx) => {
+    const emp = await getEmployee(tx, i.employeeId, true); // khoá hồ sơ: hai hợp đồng cùng nhân viên lưu / duyệt lần lượt
+    if (!emp) throw oneBlock('employeeId', 'NS_HD_EMPLOYEE_UNKNOWN', `Không có hồ sơ nhân viên ${i.employeeId}`);
+    if (emp.wage_region !== region) throw Errors.conflict(`Vùng lương của nhân viên ${emp.code} vừa đổi — tải lại rồi lưu`, { cause: 'version' });
+    assertBranch(ctx, emp.branch_code);
+    if (!emp.is_active) throw oneBlock('employeeId', 'NS_HD_EMPLOYEE_INACTIVE', `Nhân viên ${emp.code} đang ngừng dùng — không lập hợp đồng mới`);
+    const contractNo = i.contractNo.trim();
+    if (i.id) {
+      const cur = await getContract(tx, i.id, true);
+      if (!cur) throw Errors.notFound(`hợp đồng ${i.id}`);
+      const t = canTransit(cur.status, 'sua');
+      if (!t.ok) throw Errors.conflict(t.why, { cause: 'state', status: cur.status });
+      if (cur.employee_id !== i.employeeId) throw oneBlock('employeeId', 'NS_HD_EMPLOYEE_IMMUTABLE', 'Không đổi nhân viên của hợp đồng — huỷ bản nháp rồi lập hợp đồng mới');
+      if (i.version !== cur.row_version) throw Errors.conflict(`Hợp đồng ${cur.contract_no} vừa được người khác sửa — tải lại rồi sửa tiếp`, { cause: 'version' });
+    }
+    if (await contractNoTaken(tx, contractNo, i.id ?? null)) {
+      throw Errors.conflict(`Số hợp đồng ${contractNo} đã có`, { findings: [{ field: 'contractNo', code: 'NS_HD_NO_TAKEN', title: `Số hợp đồng ${contractNo} đã có`, level: 'block' }] });
+    }
+    const findings = checkContract(i, p, await otherContracts(tx, i.employeeId, i.id ?? null));
+    throwIfBlocked('Hợp đồng chưa đúng luật lao động — xem các ô được đánh dấu', findings);
+    const values = {
+      employeeId: i.employeeId, contractNo, kind: i.kind, probationLevel: i.kind === 'probation' ? i.probationLevel ?? null : null, startDate: i.startDate,
+      endDate: i.endDate || null, baseSalary: i.baseSalary, insured: i.insured, note: (i.note ?? '').trim(), checks,
+    };
+    let id = i.id ?? null;
+    if (id) {
+      if (!(await updateContract(tx, id, i.version!, values, ctx.actor.id))) throw Errors.conflict(`Hợp đồng ${contractNo} vừa được người khác sửa — tải lại`, { cause: 'version' });
+    } else {
+      id = await insertContract(tx, ctx.tenant.id, values, ctx.actor.id);
+    }
+    return { contract: toContract((await getContract(tx, id))!), warnings: warns(findings) };
+  });
+}
+
+/** Duyệt: kiểm lại toàn bộ luật với tham số và hợp đồng khác tại thời điểm duyệt (bản nháp có thể đã cũ). */
+export async function duyetHopDong(ctx: ActionContext, i: { id: string; version: number }) {
+  const toIn = (r: { kind: ContractIn['kind']; probation_level: ContractIn['probationLevel']; start_date: string; end_date: string | null; base_salary: string; insured: boolean }): ContractIn =>
+    ({ kind: r.kind, probationLevel: r.probation_level, startDate: r.start_date, endDate: r.end_date, baseSalary: Number(r.base_salary), insured: r.insured });
+  // Tham số thư viện lấy ngoài khối module (xem luuHopDong); trong khối khoá rồi kiểm lại bản nháp / vùng lương chưa đổi.
+  const snap = await ctx.data.module(async (tx) => {
+    const h = await getContract(tx, i.id);
+    return h ? { c: h, region: (await getEmployee(tx, h.employee_id))?.wage_region ?? 1 } : null;
+  });
+  if (!snap) throw Errors.notFound(`hợp đồng ${i.id}`);
+  const { p, checks } = await contractParams(ctx, toIn(snap.c), snap.region);
+  return ctx.data.module(async (tx) => {
+    const emp = await getEmployee(tx, snap.c.employee_id, true);
+    const cur = await getContract(tx, i.id, true);
+    if (!emp || !cur) throw Errors.notFound(`hợp đồng ${i.id}`);
+    assertBranch(ctx, emp.branch_code);
+    const t = canTransit(cur.status, 'duyet');
+    if (!t.ok) throw Errors.conflict(t.why, { cause: 'state', status: cur.status });
+    if (i.version !== cur.row_version || cur.row_version !== snap.c.row_version || emp.wage_region !== snap.region) {
+      throw Errors.conflict(`Hợp đồng ${cur.contract_no} vừa được người khác sửa — tải lại rồi duyệt`, { cause: 'version' });
+    }
+    if (!emp.is_active) throw oneBlock('employeeId', 'NS_HD_EMPLOYEE_INACTIVE', `Nhân viên ${emp.code} đang ngừng dùng — không duyệt hợp đồng`);
+    const c = toIn(cur);
+    throwIfBlocked('Hợp đồng chưa đúng luật lao động — không duyệt được', checkContract(c, p, await otherContracts(tx, cur.employee_id, cur.id)));
+    if (!(await setContractStatus(tx, i.id, i.version, { status: 'running', checks, approvedBy: ctx.actor.id }, ctx.actor.id))) {
+      throw Errors.conflict(`Hợp đồng ${cur.contract_no} vừa được người khác sửa — tải lại`, { cause: 'version' });
+    }
+    return toContract((await getContract(tx, i.id))!);
+  });
+}
+
+/** Huỷ bản nháp (draft → cancelled) hoặc chấm dứt hợp đồng đang hiệu lực (running → terminated, cần ngày chấm dứt). Lý do bắt buộc. */
+export async function huyHopDong(ctx: ActionContext, i: { id: string; version: number; reason: string; endedOn?: string }) {
+  return ctx.data.module(async (tx) => {
+    const cur = await getContract(tx, i.id, true);
+    if (!cur) throw Errors.notFound(`hợp đồng ${i.id}`);
+    assertBranch(ctx, cur.branch_code);
+    if (i.version !== cur.row_version) throw Errors.conflict(`Hợp đồng ${cur.contract_no} vừa được người khác sửa — tải lại`, { cause: 'version' });
+    if (cur.status === 'draft') {
+      await setContractStatus(tx, i.id, i.version, { status: 'cancelled', endedReason: i.reason }, ctx.actor.id);
+    } else {
+      const t = canTransit(cur.status, 'cham-dut');
+      if (!t.ok) throw Errors.conflict(t.why, { cause: 'state', status: cur.status });
+      if (!i.endedOn) throw oneBlock('endedOn', 'NS_HD_ENDED_ON_REQUIRED', 'Chấm dứt hợp đồng đang hiệu lực cần ngày chấm dứt');
+      if (i.endedOn < cur.start_date) throw oneBlock('endedOn', 'NS_HD_ENDED_ON_ORDER', `Ngày chấm dứt trước ngày bắt đầu hợp đồng (${cur.start_date})`);
+      await setContractStatus(tx, i.id, i.version, { status: 'terminated', endedOn: i.endedOn, endedReason: i.reason }, ctx.actor.id);
+    }
+    return toContract((await getContract(tx, i.id))!);
+  });
+}
+
+/** Chi nhánh của bản ghi cho `branchOf` (Core so với phạm vi chi nhánh người gọi). */
+export async function branchOfEmployee(tx: Tx, id: string): Promise<string | undefined> {
+  return (await getEmployee(tx, id))?.branch_code;
+}
+export async function branchOfContract(tx: Tx, id: string): Promise<string | undefined> {
+  return (await getContract(tx, id))?.branch_code;
+}
