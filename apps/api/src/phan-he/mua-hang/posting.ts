@@ -359,7 +359,7 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
       if (coDongDichVu(d) && !d.purchaseCost) {
         // [2026-12-07 Nguyễn Văn Thủy] mỗi dòng dịch vụ một dòng chứng từ mang thuế suất + hoá đơn của dòng (như mẫu): lõi tự ghi Nợ TK thuế / Có phải trả
         //   và đưa dòng có số hoá đơn vào sổ hoá đơn → bảng kê mua vào, MH22 nhận ra "Đã lập" theo số hoá đơn (đóng góp)
-        const saiTk = calc.lines.filter((l) => l.account && !/^(6|8|154|242)/.test(l.account));
+        const saiTk = calc.lines.filter((l) => l.account && !/^(6|8|154|211|213|241|242)/.test(l.account));
         if (saiTk.length) throw Errors.validation(`TK chi phí phải là TK chi phí (6, 8), 154 hoặc 242: ${saiTk.map((l) => `${l.name || 'dòng'} — ${l.account}`).join('; ')}`);
         const hdCu = invoicesOf(d).length === 1 ? invoicesOf(d)[0] : undefined;
         const lines = calc.lines.filter((l) => Math.round(l.beforeTax) > 0).map((l) => {

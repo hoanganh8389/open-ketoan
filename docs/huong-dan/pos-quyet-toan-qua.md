@@ -6,6 +6,10 @@ Quà khách đã nhận **theo từng lần nhận** và **theo khách**, trừ 
 ## Mở màn
 Menu **Bán hàng** → **Báo cáo** → **Quyết toán quà** (`/app/pos/quyet-toan-qua`, mã BH25). Quyền xem `pos:report`. Máy bán POS **không** có màn này vì có giá vốn.
 
+## Bố cục (NT-BH-097)
+<!-- [2026-12-07 11:25 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G3: bố cục hai cột của thẻ BH18 (đóng góp) -->
+Màn là một thẻ của BH18, **hai cột**: bên trái là bảng tham số (luôn ghim, kéo thanh giữa để đổi bề rộng hoặc thu gọn), nút **Tìm kiếm**, rồi **số tổng trong kỳ** xếp dọc (Số lần nhận, Số khách, SL thực nhận, Trị giá bán lẻ, Giá vốn; rê chuột lên số để xem cách tính); bên phải là bảng.
+
 ## Bảng tham số
 | Ô | Ý nghĩa |
 |---|---|

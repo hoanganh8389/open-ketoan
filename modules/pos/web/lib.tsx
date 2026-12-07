@@ -17,9 +17,12 @@ export function useRange(extra: Record<string, string> = {}) {
 }
 
 /** Khung trang danh sách / báo cáo: bảng tham số (kỳ, chi nhánh, ô riêng của màn) + nội dung. */
-export function RangeLayout({ r, id, children, more }: { r: ReturnType<typeof useRange>; id: string; children: ReactNode; more?: ReactNode }) {
+// [2026-12-07 10:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G1: `ghim` (luôn ghim bảng lọc bên trái) + `side` (số liệu tổng dưới nút Tìm kiếm) cho các thẻ BH18; màn khác không truyền → như cũ (đóng góp)
+export function RangeLayout({ r, id, children, more, ghim, side }: { r: ReturnType<typeof useRange>; id: string; children: ReactNode; more?: ReactNode; ghim?: boolean; side?: ReactNode }) {
   return (
     <FilterLayout
+      ghim={ghim}
+      side={side}
       onSearch={r.apply}
       boThamSo={{ value: r.draft, onApply: ((v: Range) => r.setDraft({ ...r.draft, ...v })) as never, id }}
       filters={(
@@ -32,6 +35,32 @@ export function RangeLayout({ r, id, children, more }: { r: ReturnType<typeof us
     >
       {children}
     </FilterLayout>
+  );
+}
+
+/** Một số liệu tổng ở cột trái (NT-BH-097): nhãn, số, màu cảnh báo, chú thích rê chuột, bấm được nếu có `onClick`. */
+export type SideStat = { key: string; label: string; value: number | null | undefined; tone?: 'ok' | 'warn' | 'bad' | 'info'; hint?: string; sub?: string; onClick?: () => void; active?: boolean };
+const TONE_COLOR: Record<string, string> = { bad: '#e5484d', warn: '#f0901d', info: '#3b82c4', ok: 'var(--brand-500, #2f7d5b)' };
+const fmtStat = (v: number | null | undefined) => (v === null || v === undefined ? '…' : new Intl.NumberFormat('vi-VN').format(v));
+
+/**
+ * Số liệu tổng xếp dọc ở cột trái (NT-BH-097 G1): thay hàng thẻ ngang chiếm nửa màn; vừa bảng lọc 240px.
+ * Viền trái theo màu cảnh báo như thẻ số liệu của Core; số đỏ khi tone `bad` và khác 0.
+ */
+export function SideStats({ items, title }: { items: SideStat[]; title?: string }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+      {title && <b style={{ fontSize: 12, color: 'var(--ink-700)' }}>{title}</b>}
+      {items.map((k) => (
+        <button key={k.key} type="button" title={k.hint ?? k.label} onClick={k.onClick} disabled={!k.onClick}
+          style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 0, width: '100%', padding: '4px 8px', border: '1px solid var(--line)', borderLeft: `4px solid ${TONE_COLOR[k.tone ?? 'ok']}`,
+            borderRadius: 6, background: k.active ? 'var(--brand-50, #eef6f1)' : 'var(--surface)', color: 'var(--ink-900)', font: 'inherit', textAlign: 'left', cursor: k.onClick ? 'pointer' : 'default' }}>
+          <small style={{ fontSize: 11.5, color: 'var(--ink-500)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{k.label}</small>
+          <b style={{ fontSize: 15, fontVariantNumeric: 'tabular-nums', color: k.tone === 'bad' && k.value ? '#d93036' : undefined }}>{fmtStat(k.value)}</b>
+          {k.sub && <em style={{ fontStyle: 'normal', fontSize: 11, color: 'var(--ink-500)' }}>{k.sub}</em>}
+        </button>
+      ))}
+    </div>
   );
 }
 

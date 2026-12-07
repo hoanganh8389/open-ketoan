@@ -122,6 +122,60 @@ describe('Mua dịch vụ theo dòng', () => {
 });
 
 // [2026-12-07 Nguyễn Văn Thủy] tài liệu 43 bước E — trả lại hàng mua: Thu tiền (NCC trả lại tiền) → phiếu thu trừ đúng khoản phải thu của hàng trả; nợ phiếu nhập gốc giữ nguyên (đóng góp)
+describe('Mua hàng không qua kho — hoá đơn ở đầu chứng từ (như phiếu nhập)', () => {
+  it('mục đích chi phí QLDN, hoá đơn ở thẻ Hoá đơn: TK Nợ theo dòng, lên sổ hoá đơn, MH22 Đã lập; không đòi phiếu nhập', async () => {
+    const hd = await call(t, 'POST', '/api/v1/purchase/invoices', { partnerCode: 'NCC-DV', form: '1', series: 'C26TKQ', no: '0000901', date: '2026-10-26', sellerTaxCode: '0109876543',
+      totalBeforeTax: 2_000_000, totalTax: 200_000, total: 2_200_000, source: 'excel', lines: [{ nccName: 'Văn phòng phẩm', nccUnit: 'Bộ', qty: 4, price: 500_000, amount: 2_000_000, taxRate: 10, taxAmount: 200_000 }] });
+    expect(hd.status, JSON.stringify(hd.body)).toBe(201);
+    const r = await call(t, 'POST', '/api/v1/purchase/documents', {
+      kind: 'cost', docDate: '2026-10-26', branchCode: 'CN-NA', partnerCode: 'NCC-DV', priceIncludesVat: false, purposeCode: 'MUA-DV-QL',
+      invoice: { no: '901', serial: 'C26TKQ', date: '2026-10-26', total: 2_200_000 },
+      lines: [dong({ name: 'Văn phòng phẩm', unit: 'Bộ', qty: 4, price: 500_000, taxCode: 'V10', account: '6424' })],
+    });
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    const ap = await call(t, 'POST', `/api/v1/purchase/documents/${r.body.data.id}/approve`);
+    expect(ap.status, JSON.stringify(ap.body)).toBe(200);
+    const tid = (await sql<{ id: string }>`SELECT id FROM tenants WHERE code = ${t.tenantCode}`.execute(db)).rows[0]!.id;
+    const so = (await sql<{ n: string }>`SELECT count(*)::text AS n FROM tax_invoices WHERE tenant_id = ${tid} AND direction = 'input' AND ltrim(invoice_no, '0') = '901'`.execute(db)).rows[0]!.n;
+    expect(Number(so)).toBe(1);
+    const no = (await sql<{ v: string }>`SELECT COALESCE(SUM(debit), 0)::text AS v FROM ledger_lines WHERE tenant_id = ${tid} AND account_code = '6424'`.execute(db)).rows[0]!.v;
+    expect(Number(no)).toBeGreaterThanOrEqual(2_000_000);
+    const ds = (await call(t, 'GET', '/api/v1/purchase/invoices?partnerCode=NCC-DV')).body.data.find((x: { no: string }) => x.no === '0000901');
+    expect(ds.daLap).toBe(true);
+  });
+});
+
+describe('Mua hàng không qua kho — TSCĐ rồi ghi tăng từ chứng từ', () => {
+  it('dòng TK 2112 ghi sổ xong hiện ở Ghi tăng TSCĐ (lập thẻ từ chứng từ mua), dòng 6424 thì không', async () => {
+    const r = await call(t, 'POST', '/api/v1/purchase/documents', {
+      kind: 'cost', buyMode: 'goods', docDate: '2026-10-27', branchCode: 'CN-NA', partnerCode: 'NCC-DV', priceIncludesVat: false,
+      lines: [dong({ name: 'Máy photocopy thử', unit: 'Cái', qty: 1, price: 45_000_000, taxCode: 'V10', account: '2112' }), dong({ name: 'Giấy in', unit: 'Ram', qty: 10, price: 60_000, taxCode: 'V10', account: '6424' })],
+    });
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    expect(r.body.data.buyMode).toBe('goods');
+    const ap = await call(t, 'POST', `/api/v1/purchase/documents/${r.body.data.id}/approve`);
+    expect(ap.status, JSON.stringify(ap.body)).toBe(200);
+    const uv = await call(t, 'GET', '/api/v1/assets/from-purchases?kind=fixed_asset');
+    expect(uv.status, JSON.stringify(uv.body)).toBe(200);
+    // Số chứng từ ở hộp ghi tăng là số chứng từ kế toán do chứng từ mua sinh ra; lọc theo diễn giải dòng.
+    const cua = (uv.body.data as { description: string; amount: number; account: string }[]).filter((x) => x.description === 'Máy photocopy thử' || x.description === 'Giấy in');
+    expect(cua.map((x) => [x.account, x.amount])).toEqual([['2112', 45_000_000]]);
+    // Ghi tăng từ chứng từ mua → sổ chứng từ: phiếu ghi tăng nối về chứng từ mua (Hành trình HT18)
+    const uv1 = (uv.body.data as { eventId: string; lineNo: number; description: string }[]).find((x) => x.description === 'Máy photocopy thử')!;
+    const the = await call(t, 'POST', '/api/v1/assets', { code: 'TS-PHOTO-01', name: 'Máy photocopy thử', kind: 'fixed_asset', branchCode: 'CN-NA', startDate: '2026-11-01',
+      originalCost: 45_000_000, usefulLifeMonths: 60, assetAccount: '2112', depreciationAccount: '2141', expenseAccount: '6424', source: { eventId: uv1.eventId, lineNo: uv1.lineNo } });
+    expect(the.status, JSON.stringify(the.body)).toBe(201);
+    const ht = await call(t, 'GET', `/api/v1/business-documents/journey?q=${encodeURIComponent(r.body.data.docNo)}`);
+    expect(ht.status, JSON.stringify(ht.body)).toBe(200);
+    const tu = (ht.body.data.items as { docRef: string; docType: string }[]);
+    const gt = tu.find((x) => x.docType === 'asset.increase');
+    expect(gt, JSON.stringify(tu)).toBeTruthy();
+    // phiếu ghi tăng nối về phiếu kế toán do chứng từ mua sinh ra → cùng một hành trình với chứng từ mua
+    const ht2 = await call(t, 'GET', `/api/v1/business-documents/journey?docRef=${encodeURIComponent(gt!.docRef)}`);
+    expect((ht2.body.data.items as { docType: string }[]).map((x) => x.docType)).toEqual(expect.arrayContaining(['asset.increase', 'accounting.journal', 'purchase.cost']));
+  });
+});
+
 describe('Trả lại hàng mua — Thu tiền', () => {
   it('thu tiền: có phiếu thu Nợ 111 / Có 331, khoản hàng trả tất toán, phiếu nhập gốc vẫn còn nợ đủ', async () => {
     const tid = (await sql<{ id: string }>`SELECT id FROM tenants WHERE code = ${t.tenantCode}`.execute(db)).rows[0]!.id;

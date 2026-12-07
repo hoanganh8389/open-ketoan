@@ -168,7 +168,7 @@ export const receiptsOfInvoice = (inv: Pick<SupplierInvoice, 'partnerCode' | 'no
 
 /** [2026-12-07 Nguyễn Văn Thủy] Mua dịch vụ (chưa huỷ, cả nháp) cùng NCC có dòng mang số / ký hiệu hoá đơn này — hoá đơn đã lập chứng từ (đóng góp) */
 export const dichVuOfInvoice = (inv: Pick<SupplierInvoice, 'partnerCode' | 'no' | 'series'>, docs: StoredDoc[]) =>
-  docs.filter((d) => d.kind === 'cost' && d.status !== 'cancelled' && d.partnerCode === inv.partnerCode && d.lines.some((l) => l.invoice?.no && sameInvoice({ no: l.invoice.no, series: l.invoice.serial }, inv)));
+  docs.filter((d) => d.kind === 'cost' && d.status !== 'cancelled' && d.partnerCode === inv.partnerCode && (d.lines.some((l) => l.invoice?.no && sameInvoice({ no: l.invoice.no, series: l.invoice.serial }, inv)) || invoicesOf(d).some((h) => sameInvoice({ no: h.no, series: h.serial }, inv))));
 /** Chứng từ kế toán do các phiếu mua sinh ra — không kể lại ở "chứng từ hạch toán" (đã hiện số phiếu mua). */
 const suKienCua = (ds: StoredDoc[]) => new Set(ds.flatMap((d) => d.links.map((l) => l.eventId)));
 

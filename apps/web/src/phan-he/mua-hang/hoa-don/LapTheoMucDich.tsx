@@ -39,14 +39,13 @@ const ghiNho = (k: string, v: string) => { try { localStorage.setItem(k, v); } c
 /** Dòng Mua dịch vụ theo hoá đơn: tên theo tuỳ chọn, thuế suất, hoá đơn của dòng; "Hạch toán tổng tiền" = một dòng mỗi thuế suất. */
 function dongDichVuTuHoaDon(inv: SupplierInvoice, tc: TuyChonLapChungTu, tk: string): PLine[] {
   const ma = (rate: number | null, kk?: boolean) => (kk ? 'KKKN' : rate === null ? 'KCT' : rate >= 10 ? 'V10' : rate >= 8 ? 'V08' : rate >= 5 ? 'V05' : 'V00');
-  const hd = { no: inv.no.replace(/^0+(?=\d)/, ''), ...(inv.series ? { serial: inv.series } : {}), date: inv.date };
   const voChiPhi = tc.thue === 'vao_chi_phi';
   const ls = inv.lines.filter((l) => !l.isGift && (l.amount || l.taxAmount));
   const goc = ls.length ? ls : [{ nccName: inv.sellerName || 'Dịch vụ', nccUnit: '', qty: 1, price: inv.totalBeforeTax, amount: inv.totalBeforeTax, taxRate: null as number | null, taxAmount: inv.totalTax, kkknt: false }];
   const dong = (ten: string, unit: string, qty: number, tien: number, thue: number, rate: number | null, kk?: boolean, i = 0): PLine => {
     const t = voChiPhi ? tien + thue : tien;
     const sl = qty > 0 && Math.abs(Math.round(t / qty * 100) / 100 * qty - t) < 1 ? qty : 1;
-    return { lineKey: `dv${i + 1}`, sku: '', name: ten.slice(0, 500), unit, qty: sl, price: Math.round((t / sl) * 100) / 100, taxCode: voChiPhi ? 'KKKN' : ma(rate, kk), lineType: 'buy', account: tk, invoice: hd };
+    return { lineKey: `dv${i + 1}`, sku: '', name: ten.slice(0, 500), unit, qty: sl, price: Math.round((t / sl) * 100) / 100, taxCode: voChiPhi ? 'KKKN' : ma(rate, kk), lineType: 'buy', account: tk };
   };
   if (tc.gopDong === 'tong') {
     const nhom = new Map<string, { ten: string; tien: number; thue: number; rate: number | null; kk: boolean }>();
@@ -81,7 +80,7 @@ export function LapTheoMucDich({ id, onClose, onSaved, onSua, onNhan }: { id: st
 
   const d = ct.data as InvoiceDetail | undefined;
   const inv = d?.invoice;
-  const dsMd = useMemo(() => (md.data ?? []).filter((x) => x.direction === 'purchase' && x.isActive), [md.data]);
+  const dsMd = useMemo(() => (md.data ?? []).filter((x) => x.direction === 'purchase' && x.isActive && x.followUp !== 'tool' && x.followUp !== 'prepaid'), [md.data]);
   const lon = (inv?.lines ?? []).some((l) => !l.isGift && Number(l.amount) >= NGUONG_TSCD);
   const goiY = (() => {
     if (!inv) return '';
@@ -109,12 +108,12 @@ export function LapTheoMucDich({ id, onClose, onSaved, onSua, onNhan }: { id: st
   const chiNhanh = [wb, theoMst, lastUsed.get().branchCode].find((b) => b && khoCua(b).some((w) => w.isActive)) || wb || theoMst || '';
   const nhoKho = (b: string) => `${KHOA_NHO}kho.${b}`;
 
-  const chon = async (M: MucDich) => {
+  const chon = async (M: MucDich, che?: 'hang' | 'dv') => {
     if (!inv) return;
     setLoi(''); setDang(true);
     try {
       ghiNho(KHOA_NHO + inv.partnerCode, M.code);
-      if (M.toStock) {
+      if (M.toStock && !che) {
         const chuaMa = inv.lines.some((l) => !l.sku);
         const p = await receiptPartsFromInvoice(id, chuaMa ? await invoiceApi.maTam(id) : {}, { tenDong: tc.tenDong, gopDong: 'tung_dong' });
         const dsKho = khoCua(chiNhanh);
@@ -125,7 +124,7 @@ export function LapTheoMucDich({ id, onClose, onSaved, onSua, onNhan }: { id: st
           // Nhập theo hoá đơn NCC (không qua đơn đặt): lý do nhập ngoài đơn ghi sẵn số hoá đơn.
           outsideOrder: { reason: `Nhập theo hoá đơn NCC số ${inv.no.replace(/^0+(?=\d)/, '')}` }, purposeCode: M.code,
         } });
-      } else if (M.followUp && LOAI_THE[M.followUp]) {
+      } else if (!che && M.followUp && LOAI_THE[M.followUp]) {
         setMo({ loai: 'the', kind: LOAI_THE[M.followUp]!, M });
       } else {
         if (!M.accountCode) throw new Error(`Mục đích ${M.name} chưa khai TK Nợ (Tài khoản ngầm định ACC41)`);
@@ -135,6 +134,8 @@ export function LapTheoMucDich({ id, onClose, onSaved, onSua, onNhan }: { id: st
         const tk = lt?.debitAccount ?? M.accountCode;
         setMo({ loai: 'kho', phieu: {
           id: `new-${Date.now()}`, kind: 'cost', status: 'draft', docNo: '', docDate: inv.date, branchCode: chiNhanh, partnerCode: inv.partnerCode, priceIncludesVat: false,
+          // hoá đơn ghi ở đầu chứng từ (thẻ Hoá đơn) như phiếu nhập; mục đích theo lựa chọn ở hộp này
+          invoice: { no: inv.no.replace(/^0+(?=\d)/, ''), ...(inv.series ? { serial: inv.series } : {}), date: inv.date, total: inv.total }, buyMode: che === 'hang' ? 'goods' : 'service',
           lines: dongDichVuTuHoaDon(inv, tc, tk), ...(lt?.costItem ? { costItem: lt.costItem } : {}),
         } });
       }
@@ -162,7 +163,19 @@ export function LapTheoMucDich({ id, onClose, onSaved, onSua, onNhan }: { id: st
         tao: (tk) => { const v = chungTuTuHoaDon(inv, 'dich_vu', { ...tc, gopDong: 'tong', tkChiPhi: tk, tkCongNo: phaiTra }); return { docDate: inv.date, description: v.description, partnerCode: v.partnerCode, lines: v.lines }; } }} />;
   }
 
-  const tieuDe = 'Lập chứng từ theo mục đích';
+  const tatCa = (md.data ?? []).filter((x) => x.direction === 'purchase' && x.isActive);
+  const mdKho = dsMd.find((x) => x.code === goiY && x.toStock) ?? dsMd.find((x) => x.code === 'MUA-HH') ?? dsMd.find((x) => x.toStock);
+  const laChiPhi = (x: MucDich) => !x.toStock && !LOAI_THE[x.followUp ?? ''];
+  const mdDv = dsMd.find((x) => x.code === goiY && laChiPhi(x)) ?? dsMd.find((x) => x.code === 'MUA-DV-QL') ?? dsMd.find(laChiPhi);
+  const mdHang = tatCa.find((x) => x.followUp === (lon ? 'fixed_asset' : 'tool')) ?? tatCa.find((x) => x.followUp === 'fixed_asset');
+  const goiYMd = dsMd.find((x) => x.code === goiY);
+  const goiYHinh: 'kho' | 'hang' | 'dv' = lon ? 'hang' : goiYMd?.toStock ? 'kho' : goiYMd && laChiPhi(goiYMd) ? 'dv' : goiYMd ? 'hang' : 'kho';
+  const HINH: ['kho' | 'hang' | 'dv', string, string, MucDich | undefined][] = [
+    ['kho', 'Mua hàng nhập kho', 'Hàng hoá, nguyên vật liệu, CCDC dự trữ — mở chứng từ mua hàng nhập kho điền sẵn từ hoá đơn', mdKho],
+    ['hang', 'Mua hàng không qua kho', `Mua về dùng ngay (CCDC, tài sản cố định) — TK dòng gợi ý ${mdHang?.accountCode ?? ''}, sửa được; ghi tăng sau ở phân hệ tương ứng`, mdHang],
+    ['dv', 'Mua dịch vụ, chi phí', `Điện, nước, thuê, vận chuyển… — TK chi phí gợi ý ${mdDv?.accountCode ?? ''}, sửa được từng dòng`, mdDv],
+  ];
+  const tieuDe = 'Lập chứng từ mua hàng';
   if (ct.isLoading || md.isLoading) return <Modal small title={tieuDe} onClose={onClose} footer={null}><Loading /></Modal>;
   if (ct.isError || !inv) return <Modal small title={tieuDe} onClose={onClose} footer={<button className="btn" onClick={onClose}>Đóng</button>}><ErrorBox error={errorText(ct.error)} /></Modal>;
   const chuaMa = inv.lines.filter((l) => !l.sku).length;
@@ -175,15 +188,11 @@ export function LapTheoMucDich({ id, onClose, onSaved, onSua, onNhan }: { id: st
         {onNhan && mh.data && (() => { const n = phieuChoHoaDon(mh.data.docs, inv.partnerCode).length; return n ? <div className="alert alert-warn" style={{ display: 'flex', gap: 8, alignItems: 'center' }}><span style={{ flex: 1 }}>NCC có {n} phiếu nhập đang chờ hoá đơn — hàng đã về trước?</span><button type="button" className="btn btn-sm btn-primary" onClick={() => onNhan(inv)}>Nhận hoá đơn</button></div> : null; })()}
         {d?.lanTruoc && <div className="muted" title="Chứng từ chi phí lập từ hoá đơn lần trước của NCC này: lần này điền sẵn theo đó, sửa được">Lần trước: {d.lanTruoc.docNo} · Nợ {d.lanTruoc.debitAccount}{d.lanTruoc.costItem ? ` · khoản mục ${d.lanTruoc.costItem}` : ''}{d.lanTruoc.department ? ` · ${d.lanTruoc.department}` : ''}</div>}
         {lon && <div className="muted">Có dòng từ {fmt(NGUONG_TSCD)} trở lên: thường là tài sản cố định.</div>}
-        {/* [2026-12-05 04:30 PM Nguyễn Văn Thủy] HD — chia nhóm như ô Mục đích mua của phiếu nhập: Nhập kho / Không qua kho; người dùng bấm chọn, nút tô đậm chỉ là gợi ý (đóng góp) */}
-        {([['Nhập kho', dsMd.filter((x) => x.toStock)], ['Không qua kho', dsMd.filter((x) => !x.toStock)]] as const).filter(([, ds]) => ds.length).map(([nhan, ds]) => (
-          <div key={nhan} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <div className="muted" style={{ fontSize: 12 }}>{nhan}</div>
-            {ds.map((x) => (
-              <button key={x.code} type="button" className={`btn ${x.code === goiY ? 'btn-primary' : ''}`} style={{ justifyContent: 'flex-start' }} autoFocus={x.code === goiY} disabled={dang}
-                title={dang ? 'Đang mở…' : `Mở ${x.toStock ? 'phiếu nhập mua' : x.followUp && LOAI_THE[x.followUp] ? 'thẻ, ghi tăng theo hoá đơn' : 'chứng từ'} điền sẵn từ hoá đơn`} onClick={() => void chon(x)}>{x.name}</button>
-            ))}
-          </div>
+        {/* [2026-12-07 Nguyễn Văn Thủy] ba HÌNH THỨC MUA như chứng từ Mua hàng (thay danh sách mục đích): nút tô đậm là gợi ý, người dùng bấm chọn.
+              Không qua kho: TK dòng gợi ý 211 (dòng từ 30 triệu) hoặc 242 — ghi tăng TSCĐ / CCDC làm sau ở phân hệ tương ứng (đóng góp) */}
+        {HINH.map(([k, nhan, goi, M]) => (
+          <button key={k} type="button" className={`btn ${k === goiYHinh ? 'btn-primary' : ''}`} style={{ justifyContent: 'flex-start' }} autoFocus={k === goiYHinh} disabled={dang || !M}
+            title={!M ? 'Chưa khai mục đích / TK ngầm định cho hình thức này (ACC41)' : dang ? 'Đang mở…' : goi} onClick={() => M && void chon(M, k === 'kho' ? undefined : k)}>{nhan}</button>
         ))}
         {chuaMa > 0 && <div className="muted">{chuaMa} dòng chưa ghép mã — nhập kho theo hàng NCC.
           <button type="button" className="btn btn-sm" style={{ marginLeft: 8 }} onClick={() => onSua(id)}>Ghép mã</button></div>}

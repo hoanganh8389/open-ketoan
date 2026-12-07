@@ -1,9 +1,12 @@
 /**
  * BH18 theo mẫu plugin chính sách cũ (tgs_selling_policy) — phần thuần: các LOẠI CHƯƠNG TRÌNH plugin cũ đang cho tạo (ACTIVE_POLICY_TYPES = 1, 2, 4,
  * 5, 10, 12, 13, 14, 15), form 2 thẻ "Thông tin chương trình" / "Khuyến mãi theo mặt hàng" ↔ `params` của khuôn Core (Core kiểm lại khi phát hành).
- * Loại cũ chưa có khuôn (4 theo lô hàng, 12 JSON thủ công của IT) không hiện; loại mới của màn (bậc, combo món, flash sale, hạn mức…) ẨN, code giữ nguyên
- * (chương trình đã lưu của các loại đó vẫn mở bằng form cũ KmForm). Không gọi API, không React — test ở modules/pos/test/khuyen-mai-du-nhu-cu.test.ts.
+ * Loại cũ chưa có khuôn (12 JSON thủ công của IT) không hiện; loại mới của màn (bậc, combo món, flash sale, hạn mức…) ẨN khỏi Thêm.
+ * Không gọi API, không React — test ở modules/pos/test/khuyen-mai-du-nhu-cu.test.ts.
+ * 07/12 (NT-BH-096): bỏ hẳn form KmForm — `PolicyForm` là giao diện duy nhất; chương trình / nháp không chuyển được sang 8 loại cũ thì ẩn khỏi
+ * danh sách BH18 (`hienTrenBh18`), vẫn ở sổ chính sách, máy bán vẫn áp nếu còn hạn.
  */
+// [2026-12-07 10:09 AM Võ Hoàng] NGHIEM-THU — NT-BH-096 (M3): bỏ KmForm, chú thích theo một giao diện duy nhất (đóng góp)
 // [2026-11-27 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-049 (S-CD-14, S-CD-16, S-CD-17): form chính sách như plugin cũ — 7 loại cũ, bảng nhiều dòng mọi loại (đóng góp)
 import { list, num } from './model';
 
@@ -307,7 +310,7 @@ export function splitReason(r: string): { name: string; description: string } {
 const s = (v: unknown) => (v === undefined || v === null ? '' : String(v));
 /**
  * Chương trình đã có (khuôn + params) → form kiểu cũ. Khuôn / nội dung form kiểu cũ không biểu diễn được (bậc khác loại, mua any / all…) → null:
- * màn mở bằng form KmForm như trước.
+ * NT-BH-096 — không mở form nào (KmForm đã bỏ), chương trình ẩn khỏi danh sách BH18 (`hienTrenBh18`).
  */
 export function oldFromParams(contract: string, p: Params, meta: { key: string; reason?: string; branchCodes?: string[]; quota?: { perBranch?: number; perCustomer?: number } | null; today: string; effectiveFrom?: string }): OldForm | null {
   const cond = (p.conditions ?? {}) as Record<string, unknown>;
@@ -405,6 +408,16 @@ export function oldFromParams(contract: string, p: Params, meta: { key: string; 
     f.lowRequired = s(p.buyQty); f.lowGift = s(p.freeQty ?? 1);
   }
   return f;
+}
+
+// [2026-12-07 10:09 AM Võ Hoàng] NGHIEM-THU — NT-BH-096 (M4): chương trình / nháp không chuyển được sang 8 loại cũ thì ẩn khỏi danh sách (đóng góp)
+/**
+ * Có hiện ở danh sách BH18 (thẻ Khuyến mại, thẻ Nháp / chờ duyệt) không: có nội dung và chuyển được sang form kiểu cũ (`oldFromParams` khác
+ * null). Không có nội dung (chưa đọc được) hoặc khuôn / nội dung form không biểu diễn được → ẩn (vẫn ở sổ chính sách, máy bán vẫn áp nếu còn hạn).
+ */
+export function hienTrenBh18(contract: string, params: Params | null | undefined, today: string): boolean {
+  if (!params) return false;
+  return oldFromParams(contract, params, { key: '', today }) !== null;
 }
 
 /** Dán từ Excel (Tab / ; / ,) vào bảng của loại — cột theo thứ tự bảng; dòng tiêu đề (cột 1 không phải mã) tự bỏ. */

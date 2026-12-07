@@ -75,9 +75,11 @@ function tomTat(panel: HTMLElement | null, bo: { ky?: boolean; cn?: boolean } = 
   return out.slice(0, 8);
 }
 
-export function ReportSideLayout({ panel, children, boThamSo }: { panel: ReactNode; children: ReactNode; /** Bộ tham số đã lưu (đầu bảng tham số). */ boThamSo?: BoThamSoProps }) {
+// [2026-12-07 10:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G2: `ghim` = màn luôn ghim bảng lọc bên trái, không đổi lựa chọn chung của máy (đóng góp)
+export function ReportSideLayout({ panel, children, boThamSo, ghim: ghimCo }: { panel: ReactNode; children: ReactNode; /** Bộ tham số đã lưu (đầu bảng tham số). */ boThamSo?: BoThamSoProps; /** Màn luôn ghim bảng lọc bên trái (không có nút Bỏ ghim). */ ghim?: boolean }) {
   const [width, setWidth] = useState(readWidth);
-  const [ghim, setGhim] = useState(readGhim);
+  const [ghimMay, setGhim] = useState(readGhim);
+  const ghim = Boolean(ghimCo) || ghimMay;
   const [mo, setMo] = useState(false);
   const [tt, setTt] = useState<string[]>([]);
   // [2026-11-25 Nguyễn Văn Thủy] UX TOÀN HỆ THỐNG — ô lọc chuẩn (chi nhánh · kỳ · nhóm hàng) đăng ký về đây, hiện ở thanh ngoài (đóng góp)
@@ -206,8 +208,8 @@ export function ReportSideLayout({ panel, children, boThamSo }: { panel: ReactNo
     <ThanhLocChuan loc={loc} />
     <div className={`rp-layout${collapsed ? ' collapsed' : ''}${mOpen ? '' : ' m-closed'}`} style={{ gridTemplateColumns: `${width}px 12px minmax(0, 1fr)` }}>
       <button type="button" className="rp-mtoggle" onClick={() => setMOpen((x) => !x)}>{mOpen ? '▾' : '▸'} Bộ lọc</button>
-      <aside className="rp-panel" ref={panelRef} style={{ height: maxH }}>
-        <button type="button" className="rp-boghim" onClick={doiGhim} title="Bỏ ghim: bảng tham số thành ngăn kéo bên phải, báo cáo rộng hết màn"><PinOff size={12} /> Bỏ ghim</button>
+      <aside className="rp-panel" ref={panelRef} style={ghimCo ? { height: maxH, overflowY: 'auto' } : { height: maxH }}>
+        {!ghimCo && <button type="button" className="rp-boghim" onClick={doiGhim} title="Bỏ ghim: bảng tham số thành ngăn kéo bên phải, báo cáo rộng hết màn"><PinOff size={12} /> Bỏ ghim</button>}
         {khoiBo}
         {panel}
       </aside>
@@ -365,7 +367,8 @@ export function SideActions({ onSearch, onExport, busy, print }: { onSearch: () 
  *              BranchSelect nhiều chi nhánh thành danh sách tích chọn, áp dụng khi bấm Tìm kiếm.
  *   Tìm kiếm : áp dụng chi nhánh đã tích rồi tải lại số liệu; In: in trang.
  */
-export function FilterLayout({ filters, children, onSearch, print, boThamSo }: { filters: ReactNode; children: ReactNode; onSearch?: () => void; print?: ReactNode; boThamSo?: BoThamSoProps }) {
+// [2026-12-07 10:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G2: `ghim` (luôn ghim bên trái) và `side` (khối dưới nút Tìm kiếm, vd số liệu tổng) — không truyền thì như cũ (đóng góp)
+export function FilterLayout({ filters, children, onSearch, print, boThamSo, ghim, side }: { filters: ReactNode; children: ReactNode; onSearch?: () => void; print?: ReactNode; boThamSo?: BoThamSoProps; ghim?: boolean; side?: ReactNode }) {
   const appliers = useRef(new Set<() => boolean | void>());
   const box = useRef<HTMLDivElement>(null);
   const qc = useQueryClient();
@@ -381,6 +384,7 @@ export function FilterLayout({ filters, children, onSearch, print, boThamSo }: {
     <FilterPanelCtx.Provider value={ctx}>
       <ReportSideLayout
         boThamSo={boThamSo}
+        ghim={ghim}
         panel={
           <>
             <div className="rp-filters" ref={box}>{filters}</div>
@@ -388,6 +392,7 @@ export function FilterLayout({ filters, children, onSearch, print, boThamSo }: {
               <button type="button" className="btn btn-primary" onClick={search}><Search size={14} /> Tìm kiếm</button>
               {print ?? <button type="button" className="btn" onClick={() => window.print()}><Printer size={14} /> In</button>}
             </div>
+            {ghim && side ? <div className="rp-side" style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8 }}>{side}</div> : null}
           </>
         }
       >

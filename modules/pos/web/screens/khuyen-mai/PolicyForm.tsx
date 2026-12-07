@@ -1,8 +1,10 @@
 /**
  * BH18 — hộp "Tạo chương trình mới" theo mẫu plugin chính sách cũ (tgs_selling_policy, partials/policy-edit-modal.php): hai thẻ
  * "Thông tin chương trình" / "Khuyến mãi theo mặt hàng", bảng nhiều dòng cho MỌI loại (cả Mua X tặng Y), Thêm dòng, Import Excel (dán / tệp CSV),
- * Chọn cột, tên sản phẩm + đơn vị tự điền theo danh mục. Lưu = bản nháp ở module pos → người có quyền duyệt → phát hành (như KmForm).
+ * Chọn cột, tên sản phẩm + đơn vị tự điền theo danh mục. Lưu = bản nháp ở module pos → người có quyền duyệt → phát hành.
+ * 07/12 (NT-BH-096): form DUY NHẤT của chương trình khuyến mại ở BH18 (form KmForm đã bỏ) — thêm, sửa, nhân bản, sửa nháp đều mở ở đây.
  */
+// [2026-12-07 10:09 AM Võ Hoàng] NGHIEM-THU — NT-BH-096 (M3): bỏ nhắc KmForm — PolicyForm là giao diện duy nhất (đóng góp)
 // [2026-11-27 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-049 (S-CD-15…17): form chính sách như plugin cũ (đóng góp)
 import { useMemo, useState, type ReactNode } from 'react';
 // [2026-12-03 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-082: ô chọn cửa hàng + mục tuỳ chọn dùng chung từ ui-kit (đóng góp)

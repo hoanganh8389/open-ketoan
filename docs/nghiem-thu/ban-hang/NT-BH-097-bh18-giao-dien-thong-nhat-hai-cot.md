@@ -6,7 +6,7 @@
 | Phân hệ | Bán hàng — BH18 Chương trình khuyến mại (module `pos`, giao diện) + khung báo cáo dùng chung (`FilterLayout` của `@bizcity/ui-kit`) |
 | Bộ phận yêu cầu | Bán hàng — góp ý giao diện 07/12 |
 | Ngày tạo | 07/12/2026 |
-| Trạng thái | **Đã chốt** 07/12/2026 (§2) — chờ code |
+| Trạng thái | **Chờ nghiệm thu** G1–G4 — code + test xong 07/12/2026 (§5); **G5 chờ** NT-BH-096 trả chỗ `KhuyenMaiPage.tsx`, `Drafts.tsx` (cùng thẻ Báo cáo khuyến mại — `PromoReportTab` ở `Drafts.tsx`) |
 | Liên quan | [NT-BH-084](NT-BH-084-bh18-gom-man-chinh-sach.md) (gom thẻ BH18), [NT-BH-085](NT-BH-085-bh18-the-kiem-soat.md) (thẻ Kiểm soát), [NT-BH-092](NT-BH-092-xu-ly-canh-bao-km.md) (xử lý cảnh báo), [NT-BH-096](NT-BH-096-bh18-mot-giao-dien-mo-ct-da-ngung.md) (một form) |
 | Trụ cột / tiêu chí | không đổi sổ / chứng từ / API; chỉ giao diện. Khung báo cáo dùng chung thêm hai tham số tuỳ chọn, mặc định giữ nguyên (mọi màn sổ / báo cáo khác không đổi) |
 
@@ -53,13 +53,26 @@
 | 5 | Kéo bảng lọc hẹp hẳn (thu gọn) | Thu gọn được như các báo cáo khác; mở lại còn nguyên ô đã chọn |
 
 ## 5. Kết quả chạy
+<!-- [2026-12-07 11:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-097: kết quả chạy G1–G4 (đóng góp) -->
 
 | | |
 |---|---|
-| Ngày chạy | |
-| Bản code (commit) | |
-| Test tự động | đề xuất: modules/pos/test/nt-bh-097-bh18-hai-cot.test.ts (lọc hiệu lực chạm kỳ, chi nhánh, số tổng trạng thái, danh sách mục Kiểm soát) |
+| Ngày chạy | 07/12/2026, thử trên máy local |
+| Bản code (commit) | nhánh `feat/nt-bh-097-bh18-hai-cot` |
+| Test tự động | `modules/pos/test/nt-bh-097-bh18-hai-cot.test.ts` — 5 tình huống (danh sách mục Kiểm soát, mục mặc định, màu cảnh báo, mục Ngân sách theo quyền, 4 số theo kỳ) |
 | Tiêu chí lên mức | không đổi mức (chỉ giao diện) |
+
+| Mục | Mong đợi | Phần mềm | Chênh | Giải thích |
+|---|---|---|---|---|
+| Test module pos (nhánh gộp main) | đạt hết | 42 tệp, 385 / 385 đạt | 0 | |
+| Test module pos (bản gộp thử với dev) | đạt hết | 42 tệp, 385 / 385 đạt | 0 | |
+| Kiểm kiểu (pos, web, ui-kit) | 0 lỗi | 0 lỗi ở nhánh và ở bản gộp thử với dev | 0 | |
+| Dựng web (vite build) | dựng được | dựng được | 0 | |
+| selfcheck | ĐẠT | ĐẠT (nhánh và bản gộp thử với dev) | 0 | |
+| 3.3 Kiểm soát: mục mặc định | "Cảnh báo chưa xử lý (3)", bảng lệch phạm vi lọc Chưa xử lý | đúng (test) | 0 | |
+| Lệch chuẩn 4: không có `pos:report` | không có mục Ngân sách | đúng (test) | 0 | |
+| G2: màn khác | không đổi | `ghim` / `side` không truyền → khung như cũ (chỉ thẻ BH18 truyền) | 0 | |
+| G5 | lọc chi nhánh / kỳ thẻ Khuyến mại / Có hạn mức / Nháp; Báo cáo khuyến mại hai cột | **chưa làm** | — | tệp còn thuộc NT-BH-096; làm bằng giữ chỗ bổ sung sau khi 096 trả chỗ |
 
 ## 6. Biên bản nghiệm thu
 | Ngày | Bộ phận | Kết quả | Ghi chú |

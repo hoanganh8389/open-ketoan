@@ -300,7 +300,7 @@ export function ChungTuPage({ embedPartner, embedGroup, command, report, formsOn
   const columns: Column<StoredDoc>[] = [
     { key: 'docDate', header: 'Ngày hạch toán', width: 104, value: (r) => dmy(r.docDate) },
     { key: 'docNo', header: 'Số chứng từ', type: 'code', width: 110 },
-    { key: 'kind', header: 'Loại', width: 130, value: (r) => KIND_LABEL[r.kind] },
+    { key: 'kind', header: 'Loại', width: 130, value: (r) => (r.kind === 'cost' ? (r.purchaseCost ? 'Chi phí mua hàng' : r.buyMode === 'goods' ? 'Mua hàng không qua kho' : 'Mua dịch vụ, chi phí') : r.kind === 'receipt' ? 'Mua hàng nhập kho' : KIND_LABEL[r.kind]) },
     { key: 'partner', header: 'Mã nhà cung cấp', type: 'code', width: 120, value: (r) => r.partnerCode, render: (r) => <span className="row" style={{ gap: 4, alignItems: 'center' }}>{r.partnerCode}<NccInfo code={r.partnerCode} showName={false} /></span> },
     { key: 'partnerFull', header: 'Tên nhà cung cấp', width: 240, value: (r) => names.partnerName(r.partnerCode), render: (r) => <span title={names.partnerName(r.partnerCode)}>{names.partnerName(r.partnerCode)}</span> },
     { key: 'partnerTax', header: 'MST NCC', type: 'code', width: 110, value: (r) => names.partner(r.partnerCode)?.taxCode ?? '' },
