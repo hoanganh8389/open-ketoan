@@ -103,12 +103,18 @@ Còn lại để B3b thành mã thật (không phải bản nháp):
 |---|---|---|
 | 1 | Một hàm chung `ketoanUarInputs()` trả **đúng** tham số mà `createKetoanServer()` đưa cho lõi: app id / version, nguồn migration (`app`, `MIGRATIONS_DIR`), danh sách module SDK (manifest + thư mục, từ `discoverSdkModules`). `createKetoanServer()` và bộ sinh lock cùng gọi hàm này, nên lock không thể lệch tham số chạy | `apps/api/src/main-uar.ts` |
 | 2 | Bộ sinh lock: `node scripts/uar-lock.mjs` ghi `bizcity.lock.json` (`bizcity_app_lock@1`) bằng `computeLock`; `--check` tính lại, so bằng `verifyLock`, lệch ⇒ in từng mục lệch + lệnh sửa, thoát 1. Không thêm script npm (`apps/api/package.json` đang thuộc dòng S045-19) | `scripts/uar-lock.mjs` (mới) |
-| 3 | `bizcity.lock.json` sinh ra và commit: lõi, vân mã lõi (`coreDigest`), 12 module với băm thư mục (`hashModuleDir`), tệp migration với `sha256`, phiên bản Node, `digest` | `bizcity.lock.json` (mới) |
+| 3 | ~~`bizcity.lock.json` sinh ra và commit~~ **Sửa theo số đo (xem dưới): lock là sản phẩm của bước build / phát hành, KHÔNG commit.** Lock khoá lõi đã cài, 11 module với băm thư mục (`hashModuleDir`, gồm `dist/` đã build), tệp migration với `sha256`, bản Node, `digest`. Lõi 0.8.0-beta.7 chưa có `coreDigest` | (không có tệp commit) |
 | 4 | Khối `runner` trong `bizcity.app.json`: `core` (khoảng lõi), `distribution: null`, `migrations: [{ name: "app", dir, legacy: true }]`, `profile: "standard"`, `web.dist`. **Chưa** khai `runner.modules`: module vẫn nạp qua đường cũ trong `assembleApp`; khai khi UAR nạp module bằng danh sách tĩnh (sau B4) | `bizcity.app.json` |
-| 5 | Test: lock đã commit khớp lock tính lại từ mã trong git; đột biến (sửa một dòng mã module, đổi một tệp migration, sửa tay `digest`) ⇒ test đỏ và nêu đúng mục lệch | `apps/api/test/uar-lock.test.ts` (mới) |
+| 5 | Test: ① tham số lock = tham số chạy (`ketoanUarInputs`, khối `runner` khớp); ② cơ chế khoá trên bản sao module / migration tạm: sửa mã, thêm tệp, đổi migration, mất module, sửa tay lock ⇒ `verifyLock` nêu đúng mục lệch | `apps/api/test/uar-lock.test.ts` (mới) |
 
-**Thứ tự với S045-19 (lên lõi beta.11, đang làm):** lock ghi phiên bản và vân mã của lõi đang cài, nên PR nào vào `dev` sau thì sinh lại lock trong chính PR đó (`node scripts/uar-lock.mjs`). Test ở bước 5 bắt trường hợp quên.
+**Thứ tự với S045-19 (lên lõi beta.11, đang làm):** không còn ràng buộc, vì lock không commit; lock sinh ở bước build theo lõi đang cài.
+
+**Sửa theo số đo (2026-12-07, worktree từ `dev` 3376acc8):** <!-- [2026-12-07 11:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-11 phần 3: sửa §8 theo số đo thật trước khi đẩy mã -->
+- **Băm module phụ thuộc trạng thái build.** `hashModuleDir` của lõi băm mọi tệp trong thư mục module trừ `node_modules`, kể cả `dist/`. Với 11 module, băm nguồn sạch khác hẳn băm sau `npm run build -w ./modules/<key>`. Hai lần build liên tiếp ra cùng băm; `dist` dùng LF, sourcemap đường dẫn tương đối ⇒ ổn định giữa các máy.
+- **Hệ quả:** lock commit từ nguồn sạch lệch bản chạy thật (có `dist`). Lock commit sau build buộc mọi PR sửa module của nhóm khác phải build lại và sinh lại lock, trong khi CI không build module (gốc `npm run build` bỏ qua module — L-196).
+- **Hợp đồng UAR** (open-silk `docs/uar/20-HOP-DONG.md` §2: lock có `app.sourceCommit`, `opensilk start` đọc ở production) cũng đặt lock ở bước build / phát hành.
+- **Vì vậy:** `scripts/uar-lock.mjs` từ chối (thoát 2) khi còn module chưa build; `--check` so trong cùng trạng thái. Đưa bước sinh lock vào `docker/api.Dockerfile` / gói phát hành (NT-UAR-5) và cho `createServer` đọc lock ở hồ sơ `production` là việc tiếp theo, trước B6.
 
 **Ngoài phạm vi:** đưa `lock` vào `createServer` ở hồ sơ `production` (chặn khởi động khi lệch) — làm cùng "hồ sơ production" trước B6; B4 / B5 của lane I; chuyển mặc định (S045-15).
 
-**Nghiệm thu bước này:** `node scripts/uar-lock.mjs --check` thoát 0 trên `dev` sạch; test bước 5 xanh, mọi đột biến đỏ; `npm run build`, `typecheck` và `selfcheck --strict` (mã thoát) không đỏ thêm so với `baseline`.
+**Nghiệm thu bước này:** sau khi build `apps/api` và 11 module, `node scripts/uar-lock.mjs` rồi `--check` thoát 0; phá thật (sửa mã module, sửa tay lock, bỏ `dist` một module) ⇒ thoát 1 / 1 / 2; test bước 5 xanh, mọi đột biến đỏ; `npm run build`, `typecheck` và `selfcheck --strict` (mã thoát) không đỏ thêm so với `baseline`.
