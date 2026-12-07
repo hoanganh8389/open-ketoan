@@ -12,7 +12,7 @@ import { useAccountList } from '@/components/pickers';
 import { TAX_LABEL, purchaseApi, vnd } from '../du-lieu';
 
 const THUE = ['V10', 'V08', 'V05', 'V00', 'KCT', 'KKKN'];
-/** TK ghi Nợ của khoản mua không qua kho: chi phí (6, 8), SXKD dở dang 154, TSCĐ 211 / 213, XDCB 241, chi phí trả trước (CCDC) 242. */
+/** TK ghi Nợ của khoản mua không qua kho: chi phí (6, 8), SXKD dở dang 154, TSCĐ 211 / 213, XDCB 241, chi phí chờ phân bổ (CCDC) 242. */
 const TK_CHI_PHI = /^(6|8|154|211|213|241|242)/;
 export const dongDichVuMoi = (key: string): PLine => ({ lineKey: key, sku: '', name: '', unit: '', qty: 1, price: 0, taxCode: 'V08', lineType: 'buy' });
 

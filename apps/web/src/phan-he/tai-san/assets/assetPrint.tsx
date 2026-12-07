@@ -1,10 +1,10 @@
 /**
- * MẪU IN thẻ tài sản (ACC28 tăng TSCĐ, ACC30 giảm TSCĐ, ACC22 công cụ dụng cụ, ACC23 chi phí trả trước):
+ * MẪU IN thẻ tài sản (ACC28 tăng TSCĐ, ACC30 giảm TSCĐ, ACC22 công cụ dụng cụ, ACC23 chi phí chờ phân bổ):
  *   Thẻ tài sản cố định       rdlcTheTaiSan.rdlc (HTsoft ghi S11-DNN TT133; ở đây in số mẫu S23-DN TT200, bố cục như HTsoft):
  *                             căn cứ biên bản giao nhận, tên / số hiệu / nước, năm sản xuất, bộ phận sử dụng, năm đưa vào
  *                             sử dụng, công suất, đình chỉ sử dụng; bảng nguyên giá theo chứng từ + giá trị hao mòn theo năm;
  *                             dụng cụ phụ tùng kèm theo; ghi giảm TSCĐ.
- *   Thẻ công cụ dụng cụ / thẻ chi phí trả trước   cùng bố cục, cột "giá trị phân bổ" thay cho hao mòn (mẫu nội bộ).
+ *   Thẻ công cụ dụng cụ / thẻ chi phí chờ phân bổ   cùng bố cục, cột "giá trị phân bổ" thay cho hao mòn (mẫu nội bộ).
  *   Biên bản thanh lý TSCĐ    mẫu 02-TSCĐ (TT200), cho tài sản đã ghi giảm (ACC30).
  * Hao mòn theo năm cộng từ các tháng đã ghi sổ ở lịch khấu hao (/assets/:code/plan) và luỹ kế đầu kỳ chuyển từ sổ cũ.
  */
@@ -61,7 +61,7 @@ function costRows(s: AssetCardSheet): { docNo: string; date: string; text: strin
   return rows;
 }
 
-const TITLE: Record<AssetKind, string> = { fixed_asset: 'THẺ TÀI SẢN CỐ ĐỊNH', tool: 'THẺ CÔNG CỤ DỤNG CỤ', prepaid: 'THẺ CHI PHÍ TRẢ TRƯỚC' };
+const TITLE: Record<AssetKind, string> = { fixed_asset: 'THẺ TÀI SẢN CỐ ĐỊNH', tool: 'THẺ CÔNG CỤ DỤNG CỤ', prepaid: 'THẺ CHI PHÍ CHỜ PHÂN BỔ' };
 
 function CardSheet({ s, ctx }: { s: AssetCardSheet; ctx: PrintCtx }) {
   const a = s.asset;
@@ -158,7 +158,7 @@ function DisposalSheet({ s, ctx }: { s: AssetCardSheet; ctx: PrintCtx }) {
 }
 
 const CARD = (k: AssetKind): PrintTemplate<AssetCardSheet> => ({
-  id: 'the', name: k === 'fixed_asset' ? 'Thẻ tài sản cố định S23-DN' : k === 'tool' ? 'Thẻ công cụ dụng cụ' : 'Thẻ chi phí trả trước', paper: 'A4',
+  id: 'the', name: k === 'fixed_asset' ? 'Thẻ tài sản cố định S23-DN' : k === 'tool' ? 'Thẻ công cụ dụng cụ' : 'Thẻ chi phí chờ phân bổ', paper: 'A4',
   source: k === 'fixed_asset' ? 'rdlcTheTaiSan.rdlc' : 'rdlcTheTaiSan.rdlc (mẫu nội bộ)', render: (s, c) => <CardSheet s={s} ctx={c} />,
 });
 const DISPOSAL: PrintTemplate<AssetCardSheet> = { id: 'thanhly', name: 'Biên bản thanh lý TSCĐ 02-TSCĐ', paper: 'A4', source: 'mẫu 02-TSCĐ', render: (s, c) => <DisposalSheet s={s} ctx={c} /> };

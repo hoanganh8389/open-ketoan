@@ -331,7 +331,7 @@ const LOAI_MUA: { k: string; ten: string; tk: string[]; follow: string; stock: b
   { k: 'kho', ten: 'Nhập kho (hàng, vật tư, CCDC)', tk: ['15'], follow: 'none', stock: true, item: true, cost: false },
   { k: 'ccdc', ten: 'CCDC dùng ngay (phân bổ dần)', tk: ['242'], follow: 'tool', stock: false, item: false, cost: true },
   { k: 'tscd', ten: 'Tài sản cố định', tk: ['211', '213', '241'], follow: 'fixed_asset', stock: false, item: false, cost: true },
-  { k: 'cptt', ten: 'Chi phí trả trước (phân bổ dần)', tk: ['242'], follow: 'prepaid', stock: false, item: false, cost: true },
+  { k: 'cptt', ten: 'Chi phí chờ phân bổ (phân bổ dần)', tk: ['242'], follow: 'prepaid', stock: false, item: false, cost: true },
   { k: 'cp', ten: 'Chi phí trong kỳ', tk: ['62', '63', '641', '642', '811'], follow: 'none', stock: false, item: false, cost: true },
 ];
 const loaiCua = (toStock?: boolean, followUp?: string) =>

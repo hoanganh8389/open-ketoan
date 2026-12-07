@@ -27,7 +27,7 @@ Ví dụ tài khoản 131: khách còn nợ lên "Phải thu ngắn hạn của 
 
 - **Ngắn hạn / dài hạn**:
   - Phải thu, phải trả, vay mặc định là ngắn hạn. Phần còn trên 12 tháng khai ở màn **Phân loại dài hạn (B01D)**; báo cáo đúng ngày đó sẽ chuyển số sang chỉ tiêu dài hạn.
-  - Chi phí chờ phân bổ: 2421x lên mã 161, 2422x lên mã 271, rồi tách lại theo lịch phân bổ của thẻ công cụ dụng cụ / chi phí trả trước.
+  - Chi phí chờ phân bổ: 2421x lên mã 161, 2422x lên mã 271, rồi tách lại theo lịch phân bổ của thẻ công cụ dụng cụ / chi phí chờ phân bổ.
   - Vay dài hạn 34112 lên thẳng mã 339.
   - Chỉ tách khi xem cả đơn vị (không lọc chi nhánh). Dòng "Đã tách ngắn hạn / dài hạn…" phía trên bảng liệt kê từng khoản đã chuyển.
 - Mẫu đã gồm các chỉ tiêu mới của Thông tư 99: tài sản sinh học (150, 230), phải trả cổ tức, lợi nhuận (313), quỹ bình ổn giá (324), trái phiếu chuyển đổi (340)… và bỏ mục "Nguồn kinh phí và quỹ khác".

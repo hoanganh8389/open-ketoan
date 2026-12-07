@@ -988,7 +988,7 @@ Vẫn ${viec}?`);
       if (pd && nhanMua < pd.remainingBase - 1e-6) ghi.push(`còn ${sl(pd.remainingBase - nhanMua)} giao sau`);
       if (hd !== undefined && Math.abs(hd - nhanAll) > 1e-6) loi.push(`lệch hoá đơn ${hd > nhanAll ? '+' : ''}${sl(hd - nhanAll)}`);
       const dong = v.lines.find((l) => l.sku === sku);
-      return { sku, name: dong?.name ?? pd?.name ?? '', bu: baseUnitOf(unitsOf(sku)) || pd?.baseUnit || dong?.unit || '', p: pd, nhanAll, hd, loi, ghi };
+      return { sku, name: dong?.name ?? pd?.name ?? '', bu: baseUnitOf(unitsOf(sku)) || pd?.baseUnit || dong?.unit || '', p: pd, nhanMua, nhanAll, hd, loi, ghi };
     }) : [];
   const lech3 = doiSoat3.filter((x) => x.loi.length);
   // [2026-11-25 12:00 AM Nguyễn Văn Thủy] MH — CHUỖI GIÁ / SL: hợp đồng → đơn đặt → phiếu nhập → hoá đơn — mọi giá quy cùng loại giá của phiếu và ĐVT của dòng (đóng góp)
@@ -1259,7 +1259,7 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
             ['dv', 'Mua dịch vụ, chi phí', 'Điện, nước, thuê mặt bằng, vận chuyển… — TK chi phí ở từng dòng; cước vận chuyển, bốc xếp hàng mua thì tích Là chi phí mua hàng'],
           ];
           const tkDong = v.kind === 'cost' ? v.lines.map((l) => l.account ?? '') : [];
-          const sau = tkDong.some((t) => t.startsWith('211') || t.startsWith('213')) ? 'tài sản cố định' : tkDong.some((t) => t.startsWith('242') || t.startsWith('153')) ? 'công cụ dụng cụ / chi phí trả trước' : '';
+          const sau = tkDong.some((t) => t.startsWith('211') || t.startsWith('213')) ? 'tài sản cố định' : tkDong.some((t) => t.startsWith('242') || t.startsWith('153')) ? 'công cụ dụng cụ / chi phí chờ phân bổ' : '';
           return (
             <div className="ct-chon">
               <span className="ct-chon-o"><b>Hình thức mua</b>
@@ -2126,10 +2126,10 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                 {doiSoat3.length > 0 && (
                   <div className="mh-panel">
                     <h4>Đối soát 3 bên theo từng mã: {donGoc ? <>đơn đặt {donGoc.docNo}{donNhieuCN ? ` (phần chi nhánh ${v.branchCode})` : ''}</> : 'nhập ngoài đơn'} ↔ thực nhận ↔ hoá đơn{invs.length > 1 ? ` (${invs.length} hoá đơn cộng dồn)` : ''} <span className="muted" style={{ fontWeight: 400 }}>· theo ĐVT nhỏ nhất</span></h4>
-                    <table className="mh-mini"><thead><tr><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th>{donGoc && <><th className="num" title="SL đặt giao chi nhánh này">Đặt</th><th className="num" title="Phiếu nhập khác theo đơn (cùng chi nhánh, chưa huỷ)">Đã nhận phiếu khác</th><th className="num">Còn phải nhập</th></>}<th className="num">Thực nhận (phiếu này)</th><th className="num" title="Cộng dồn SL các hoá đơn của phiếu (MH22)">Theo hoá đơn</th><th>Kết quả</th></tr></thead><tbody>
+                    <table className="mh-mini"><thead><tr><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th>{donGoc && <><th className="num" title="SL đặt giao chi nhánh này">Đặt</th><th className="num" title="Phiếu nhập khác theo đơn (cùng chi nhánh, chưa huỷ)">Đã nhận phiếu khác</th><th className="num" title="SL đơn còn phải nhập sau khi trừ SL mua đang nhập trên phiếu này (tính lại khi gõ SL)">Còn phải nhập</th></>}<th className="num">Thực nhận (phiếu này)</th><th className="num" title="Cộng dồn SL các hoá đơn của phiếu (MH22)">Theo hoá đơn</th><th>Kết quả</th></tr></thead><tbody>
                       {doiSoat3.map((x) => <tr key={x.sku} className={x.loi.length ? 'mh-row-warn' : ''}>
                         <td className="mono">{x.sku}</td><td>{x.name}</td><td>{x.bu}</td>
-                        {donGoc && <><td className="num">{x.p ? sl(x.p.orderedBase) : ''}</td><td className="num">{x.p ? sl(x.p.receivedBase) : ''}</td><td className="num">{x.p ? sl(x.p.remainingBase) : ''}</td></>}
+                        {donGoc && <><td className="num">{x.p ? sl(x.p.orderedBase) : ''}</td><td className="num">{x.p ? sl(x.p.receivedBase) : ''}</td><td className="num" title={x.p ? `Trước phiếu này còn ${sl(x.p.remainingBase)} − phiếu này nhập ${sl(x.nhanMua)}` : undefined}>{x.p ? sl(x.p.remainingBase - x.nhanMua) : ''}</td></>}
                         <td className="num"><b>{sl(x.nhanAll)}</b></td><td className={`num ${x.hd !== undefined && Math.abs(x.hd - x.nhanAll) > 1e-6 ? 'mh-bad' : ''}`}>{x.hd === undefined ? <span className="muted">—</span> : sl(x.hd)}</td>
                         <td style={{ fontSize: 11.5 }}>{x.loi.length ? <span className="mh-bad">⚠ {x.loi.join(' · ')}</span> : <span className="mh-ok">✓ khớp</span>}{x.ghi.length ? <span className="muted"> · {x.ghi.join(' · ')}</span> : null}</td></tr>)}
                     </tbody></table>
@@ -2288,7 +2288,7 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
             )}
             {v.kind === 'receipt' && doiSoat3.length > 0 && <div className="mh-panel">
               <h4>Đối soát đơn · nhận · hoá đơn {lech3.length ? <span className="badge badge-bad">{lech3.length} mã lệch</span> : <span className="badge badge-ok">khớp</span>}</h4>
-              {donGoc && <div className="muted" style={{ fontSize: 11.5 }}>Đơn {donGoc.docNo}{donNhieuCN ? ` — phần chi nhánh ${v.branchCode}` : ''}{tienDoCN ? ` · còn phải nhập ${sl(tienDoCN.remaining)} (ĐVT nhỏ nhất, trước phiếu này)` : ''}</div>}
+              {donGoc && <div className="muted" style={{ fontSize: 11.5 }}>Đơn {donGoc.docNo}{donNhieuCN ? ` — phần chi nhánh ${v.branchCode}` : ''}{tienDoCN ? ` · còn phải nhập ${sl(tienDoCN.remaining - v.lines.filter((l) => l.lineType === 'buy' && l.sku && conLaiCua(l.sku)).reduce((t, l) => t + baseQ(l), 0))} (ĐVT nhỏ nhất, sau phiếu này)` : ''}</div>}
               <div className="muted" style={{ fontSize: 11.5 }}>Hoá đơn: {invs.length ? invs.map(invoiceKey).join(', ') : v.invoicePlan?.mode === 'none' ? 'hàng không có hoá đơn' : 'chưa có'}</div>
               {lech3.slice(0, 8).map((x) => <div key={x.sku} className="mh-bad" style={{ fontSize: 12 }}>⚠ <span className="mono">{x.sku}</span>: {x.loi.join(' · ')}</div>)}
               {lech3.length > 8 && <div className="muted" style={{ fontSize: 11 }}>… còn {lech3.length - 8} mã</div>}

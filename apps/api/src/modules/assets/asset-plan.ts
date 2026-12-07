@@ -10,9 +10,9 @@
  *
  * Gợi ý định khoản (sửa được trước khi ghi):
  *   - Ghi tăng TSCĐ: Nợ TK nguyên giá / Có TK đối ứng (331, 112, 241…) = nguyên giá.
- *     Ghi tăng CCDC, chi phí trả trước: Nợ TK chờ phân bổ (242…) / Có TK đối ứng = giá trị phân bổ.
+ *     Ghi tăng CCDC, chi phí chờ phân bổ: Nợ TK chờ phân bổ (242…) / Có TK đối ứng = giá trị phân bổ.
  *   - Ghi giảm TSCĐ: Nợ TK hao mòn / Có TK nguyên giá = hao mòn luỹ kế; Nợ 8111 / Có TK nguyên giá = giá trị còn lại.
- *     Ghi giảm CCDC, chi phí trả trước: Nợ TK chi phí của thẻ / Có TK chờ phân bổ = phần chưa phân bổ.
+ *     Ghi giảm CCDC, chi phí chờ phân bổ: Nợ TK chi phí của thẻ / Có TK chờ phân bổ = phần chưa phân bổ.
  *   - Thanh lý, nhượng bán (thêm ở giao diện): Nợ 131 / Có 7111 giá bán (kèm thuế GTGT đầu ra); Nợ 8111 / Có 111… chi phí thanh lý.
  *
  *   GET  /api/v1/asset-events/:id/transfer-posting              gợi ý hạch toán một lần điều chuyển (FA-004)
@@ -21,7 +21,7 @@
  * Điều chuyển giữa hai chi nhánh KHÁC đơn vị hạch toán (mỗi bên tự ghi sổ), số liệu đến hết tháng trước tháng điều chuyển:
  *   - Bên giao TSCĐ: Nợ TK hao mòn / Có TK nguyên giá = hao mòn luỹ kế; Nợ phải thu nội bộ (13681, đối tượng chi nhánh nhận) / Có TK nguyên giá = giá trị còn lại.
  *     Bên nhận TSCĐ: Nợ TK nguyên giá / Có TK hao mòn = hao mòn luỹ kế; Nợ TK nguyên giá / Có phải trả nội bộ (33681, đối tượng chi nhánh giao) = giá trị còn lại.
- *   - CCDC, chi phí trả trước: bên giao Nợ 13681 / Có TK chờ phân bổ; bên nhận Nợ TK chờ phân bổ / Có 33681 = phần chưa phân bổ.
+ *   - CCDC, chi phí chờ phân bổ: bên giao Nợ 13681 / Có TK chờ phân bổ; bên nhận Nợ TK chờ phân bổ / Có 33681 = phần chưa phân bổ.
  *   Cùng đơn vị hạch toán: không ghi sổ (tài sản chỉ đổi nơi dùng, khấu hao tháng chia theo ngày như cũ).
  */
 import type { FastifyInstance } from 'fastify';
@@ -250,7 +250,7 @@ async function transferSuggestion(trx: Db, tenantId: string, eventId: string) {
     if (d?.status === 'posted') posted.push({ branchCode: p.branchCode, docNo: p.docNo });
   }
   if (posted.length) warnings.push(`Đã hạch toán ở phiếu ${posted.map((p) => p.docNo).join(', ')}`);
-  const label = fa ? 'tài sản' : a.kind === 'tool' ? 'công cụ dụng cụ' : 'chi phí trả trước';
+  const label = fa ? 'tài sản' : a.kind === 'tool' ? 'công cụ dụng cụ' : 'chi phí chờ phân bổ';
   return {
     eventId: e.id, date, docNo: e.doc_no, sameUnit, posted, warnings, accumulated, remaining: left,
     asset: { code: a.code, name: a.name, kind: a.kind, cost },

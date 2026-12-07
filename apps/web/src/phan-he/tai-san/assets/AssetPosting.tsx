@@ -170,12 +170,12 @@ export function AssetPlanPage() {
   ], [q.data]);
   return (
     <>
-      <PageHeader title="Kế hoạch khấu hao, phân bổ" code="TS01" subtitle="Số khấu hao / phân bổ từng tháng của mọi tài sản, công cụ, chi phí trả trước: tháng đã ghi sổ và kế hoạch các tháng tới" helpKey="tai-san" />
+      <PageHeader title="Kế hoạch khấu hao, phân bổ" code="TS01" subtitle="Số khấu hao / phân bổ từng tháng của mọi tài sản, công cụ, chi phí chờ phân bổ: tháng đã ghi sổ và kế hoạch các tháng tới" helpKey="tai-san" />
       <div className="card">
         <div className="filters">
           <div className="field"><label>Từ tháng</label><input type="month" className="input" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
           <div className="field"><label>Số tháng</label><select className="select input" value={months} onChange={(e) => setMonths(Number(e.target.value))}>{[3, 6, 12, 24, 36].map((n) => <option key={n} value={n}>{n} tháng</option>)}</select></div>
-          <div className="field"><label>Nhóm</label><select className="select input" value={kind} onChange={(e) => setKind(e.target.value)}><option value="">Tất cả</option><option value="fixed_asset">Tài sản cố định</option><option value="tool">Công cụ dụng cụ</option><option value="prepaid">Chi phí trả trước</option></select></div>
+          <div className="field"><label>Nhóm</label><select className="select input" value={kind} onChange={(e) => setKind(e.target.value)}><option value="">Tất cả</option><option value="fixed_asset">Tài sản cố định</option><option value="tool">Công cụ dụng cụ</option><option value="prepaid">Chi phí chờ phân bổ</option></select></div>
         </div>
         <div style={{ padding: '0 16px 16px' }}>
           <div className="muted" style={{ marginBottom: 6 }}>Số đen: đã ghi sổ · số xám: kế hoạch (tính theo thẻ hiện tại) · số đỏ: tháng đã qua chưa trích. Bấm một dòng để xem lịch cả vòng đời.</div>

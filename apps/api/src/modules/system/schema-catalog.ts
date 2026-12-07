@@ -48,7 +48,7 @@ export const SCHEMA_GROUPS: SchemaGroup[] = [
   { key: 'tax', label: '⑥ Sổ hoá đơn và thuế', summary: 'Danh sách hoá đơn bán ra / mua vào tách theo thuế suất; thông tin thuế kế toán bổ sung (kỳ kê khai, khấu trừ); tờ khai GTGT (lần đầu, bổ sung), quyết toán TNDN, thông tin người nộp thuế.' },
   { key: 'sales', label: '⑦ Số liệu bán hàng và kho', summary: 'Mọi lần hàng vào / ra kho (số lượng), giá vốn bình quân; dòng hàng và tiền thu của phiếu bán / trả lại đọc qua bảng ảo từ chứng từ đã định khoản. Dựng lại được từ sự kiện.' },
   { key: 'periods', label: '⑧ Kỳ và khoá sổ', summary: 'Kỳ kế toán theo tháng; khoá theo chi nhánh × loại chứng từ. Kỳ đã khoá thì không ghi, không sửa.' },
-  { key: 'assets', label: '⑨ Tài sản và báo cáo năm', summary: 'Thẻ tài sản cố định, công cụ dụng cụ, chi phí trả trước và số trích từng tháng; phần dài hạn khai cho Báo cáo tình hình tài chính.' },
+  { key: 'assets', label: '⑨ Tài sản và báo cáo năm', summary: 'Thẻ tài sản cố định, công cụ dụng cụ, chi phí chờ phân bổ và số trích từng tháng; phần dài hạn khai cho Báo cáo tình hình tài chính.' },
   { key: 'catalog', label: 'Danh mục', summary: 'Đối tượng mà định khoản nhắc tới: tài khoản, khách hàng / nhà cung cấp, hàng hoá, thuế, hình thức thanh toán, chiều phân tích.' },
   { key: 'platform', label: 'Nền tảng', summary: 'Đơn vị sử dụng, người dùng, khoá API, chi nhánh, nhật ký thao tác.' },
   { key: 'other', label: 'Khác', summary: 'Bảng kỹ thuật hoặc chưa khai báo nhóm.' },
@@ -157,7 +157,7 @@ export const SCHEMA_TABLES: Record<string, SchemaTableInfo> = {
 
   // ⑦ Tài sản, tờ khai, báo cáo năm
   asset_categories: { group: 'assets', label: 'Loại tài sản', module: 'assets', purpose: 'Tài khoản nguyên giá, tài khoản hao mòn / chờ phân bổ, tài khoản chi phí và số tháng ngầm định của một nhóm tài sản.' },
-  assets: { group: 'assets', label: 'Thẻ tài sản', term: 'TSCĐ, CCDC, chi phí trả trước', module: 'assets', purpose: 'Mỗi tài sản cố định, công cụ dụng cụ đã xuất dùng hoặc khoản chi phí trả trước cần phân bổ: nguyên giá, ngày bắt đầu, số tháng, luỹ kế đầu, tài khoản, chi nhánh, khoản mục.' },
+  assets: { group: 'assets', label: 'Thẻ tài sản', term: 'TSCĐ, CCDC, chi phí chờ phân bổ', module: 'assets', purpose: 'Mỗi tài sản cố định, công cụ dụng cụ đã xuất dùng hoặc khoản chi phí chờ phân bổ cần phân bổ: nguyên giá, ngày bắt đầu, số tháng, luỹ kế đầu, tài khoản, chi nhánh, khoản mục.' },
   asset_depreciations: { group: 'assets', label: 'Khấu hao, phân bổ từng tháng', term: 'Trích khấu hao', module: 'assets', purpose: 'Số trích của từng thẻ theo tháng và chứng từ "Khấu hao, phân bổ" đã ghi sổ. Tính lại tháng thì dòng của tháng đó được tính lại, bút toán cũ ghi số âm.' },
   asset_allocations: { group: 'assets', label: 'Phân bổ chi phí tài sản', module: 'assets', purpose: 'Chia số trích hằng tháng của một tài sản cho nhiều chi nhánh, tài khoản chi phí, khoản mục, bộ phận theo tỷ lệ phần trăm.' },
   asset_events: { group: 'assets', label: 'Lịch sử tài sản', term: 'Đánh giá lại, điều chuyển, kiểm kê', module: 'assets', purpose: 'Đánh giá lại (chênh lệch nguyên giá, luỹ kế, thời gian còn lại), điều chuyển chi nhánh, kết quả kiểm kê. Không tự ghi sổ cái; khấu hao các tháng sau đọc theo các sự kiện này.' },
