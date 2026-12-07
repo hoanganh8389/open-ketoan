@@ -461,13 +461,13 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
     else if (!md.to_stock && doc.kind === 'receipt') orderChecks.push({ level: 'error', code: 'purpose_not_stock', blocking: true, text: `Mục đích "${md.name}" không nhập kho — lập chứng từ chi phí từ hoá đơn (MH22), không lập phiếu nhập` });
     // [2026-12-05 01:40 PM Nguyễn Văn Thủy] HD — mục đích quyết định nhóm TK kho (0210): phân kho (đầu phiếu và từng dòng) phải có TK loại kho thuộc nhóm —
     // Hàng hóa → kho TK 156, Nguyên vật liệu → 152, CCDC nhập kho → 153. Chọn mục đích là đổi hạch toán thật, không lệch giá vốn khi xuất (đóng góp)
+    // [2026-12-07 06:00 PM Nguyễn Văn Thủy] HT — kho chỉ là nơi để hàng, không quyết định TK (tài liệu 45): TK kho = TK kho của Quy tắc hạch toán (ACC41).
+    // Mục đích mua nhập kho đòi nhóm TK kho khác (152 / 153) thì chặn rõ — không để sổ ghi 156 rồi lệch giá vốn khi xuất (đóng góp)
     else if (doc.kind === 'receipt' && md.stock_account_group) {
-      const khos = [...new Set([doc.warehouseCode, ...doc.lines.map((l) => l.warehouseCode)].filter((x): x is string => Boolean(x)))];
-      const ws = khos.length ? await trx.selectFrom('warehouses as w').innerJoin('warehouse_types as t', (j) => j.onRef('t.tenant_id', '=', 'w.tenant_id').onRef('t.code', '=', 'w.type_code'))
-        .select(['w.code', 't.name', 't.account_prefix']).where('w.tenant_id', '=', tenantId).where('w.code', 'in', khos).execute() : [];
       const nhom = md.stock_account_group.split(',').map((x) => x.trim()).filter(Boolean);
-      for (const w of ws) if (w.account_prefix && !nhom.some((g) => w.account_prefix.startsWith(g))) orderChecks.push({ level: 'error', code: 'purpose_warehouse', blocking: true,
-        text: `Mục đích "${md.name}" nhập vào kho TK ${nhom.join(' / ')}, nhưng kho ${w.code} (${w.name}) ghi TK ${w.account_prefix} — chọn kho đúng loại (thêm kho bằng nút + ở Phân kho), hoặc đổi mục đích` });
+      const tkKho = (await trx.selectFrom('posting_defaults').select('account_code').where('tenant_id', '=', tenantId).where('key', '=', 'inventory').executeTakeFirst())?.account_code ?? '';
+      if (tkKho && !nhom.some((g) => tkKho.startsWith(g))) orderChecks.push({ level: 'error', code: 'purpose_stock_account', blocking: true,
+        text: `Mục đích "${md.name}" nhập kho TK ${nhom.join(' / ')}, nhưng TK kho ở Quy tắc hạch toán (ACC41) là ${tkKho} — chưa ghi được: chọn mục đích khác (ví dụ xuất dùng ngay), hoặc nhờ kế toán chốt TK kho cho loại hàng này` });
     }
     // [2026-12-05 03:10 PM Nguyễn Văn Thủy] HD — mục đích do người dùng chọn, phần mềm không tự đổi; mặt hàng có Loại hàng (DM20) khai mục đích khác
     // thì chỉ NHẮC (không chặn) — hàng mua về dùng việc khác là bình thường, hạch toán vẫn theo mục đích của phiếu (đóng góp)

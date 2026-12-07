@@ -941,3 +941,16 @@ export async function contractPendingList(trx: Db, tenantId: string) {
     .map((r) => ({ kind: 'application', contractCode: r.contract_code, ref: r.branch_code, title: `Đăng ký áp dụng — ${r.branch_code}`, by: r.submitted_by, at: r.submitted_at ? new Date(r.submitted_at as unknown as string).toISOString() : '' }));
   return [...hd, ...pl, ...dk].sort((a, b) => a.at.localeCompare(b.at));
 }
+
+// [2026-12-07 Nguyễn Văn Thủy] KHO — báo cáo chờ nhập: đơn đặt hàng đã duyệt chưa nhận đủ (SL đặt / đã nhận / còn phải nhập theo ĐVT nhỏ nhất) (đóng góp)
+export async function openOrdersReport(trx: Db, tenantId: string, ctx: Ctx, f: { branchCode?: string } = {}) {
+  const units = await unitsForOrders(trx, tenantId, ctx.docs);
+  return ctx.docs.filter((d) => d.kind === 'order' && d.status === 'approved' && (!f.branchCode || d.branchCode === f.branchCode || deliveryBranches(d).includes(f.branchCode)))
+    .map((d) => ({ d, p: orderProgress(d, ctx.docs, undefined, units) })).filter((x) => !x.p.done)
+    .map(({ d, p }) => ({
+      id: d.id, docNo: d.docNo, docDate: d.docDate, branchCode: d.branchCode, receiveBranch: deliveryBranches(d)[0] ?? d.branchCode, partnerCode: d.partnerCode,
+      deliveryDate: d.deliveryDate ?? null, ordered: p.ordered, received: p.received, remaining: p.remaining,
+      remainingValue: Math.round(p.lines.reduce((t, l) => t + l.price * l.remaining, 0)),
+      lines: p.lines.filter((l) => l.remainingBase > 1e-9).map((l) => ({ sku: l.sku, name: l.name, unit: l.baseUnit, ordered: l.orderedBase, received: l.receivedBase, remaining: l.remainingBase })),
+    }));
+}

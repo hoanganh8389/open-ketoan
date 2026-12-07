@@ -20,6 +20,7 @@ import { ChonHopDong } from '../hop-dong/ChonHopDong';
 import { hopDongPath } from '../hop-dong/HopDongPage';
 import { ChonNhieuChiNhanh } from '@/components/phieu-hang/ChonNhieuChiNhanh';
 import { ChonNhieuKho } from '@/components/phieu-hang/ChonNhieuKho';
+import { ChonPhieuNhapCho, dongTuPhieuNhap } from './NhapTruoc';
 import { ThemBoPhanNhanh, ThemDanhMucNhanh, ThemKhoNhanh } from '@/components/phieu-hang/ThemDanhMucNhanh';
 import { useKiemLoi } from '@/components/useKiemLoi';
 import { bangDan, soDan } from '@/lib/danExcel';
@@ -35,7 +36,7 @@ import {
   type DocInvoice, type InvoicePlan, type LineType, type PDoc, type PLine, type ProductUnit, type PromoRow, type SupplierProduct,
   type Check, type TraceItem,
 } from '@bizcity/mua-hang-domain';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { api, errorText, type ApiError } from '@/lib/api';
 import { Modal, NumInput, openNextInEdit } from '@/components/ui';
 import { roundPrice } from '@/lib/format';
@@ -200,6 +201,9 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
   const [help, setHelp] = useState(false);
   const [fill, setFill] = useState(false);
   const [fillHd, setFillHd] = useState(false);
+  // [2026-12-07 Nguyễn Văn Thủy] KHO — nhập trước, mua sau: hộp chọn phiếu nhập kho chờ chứng từ mua (đóng góp)
+  const [chonNk, setChonNk] = useState(false);
+  const [nkNo, setNkNo] = useState('');
   const [busy, setBusy] = useState(false);
   const [pickGoods, setPickGoods] = useState<{ text: string; lineType: LineType } | null>(null);
   const [promoOpen, setPromoOpen] = useState(false);
@@ -384,6 +388,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
   const policiesDung = useMemo(() => { const bl = new Set((a?.blockedPolicies ?? []).map((b) => b.code)); return bl.size ? data.policies.filter((p) => !bl.has(p.code)) : data.policies; }, [a, data.policies]);
   const calc = useMemo(() => computeDoc(v, policiesDung, { holidays: holidays ?? [], units: allUnits }), [v, policiesDung, holidays, allUnits]);
   // Lấy dòng hàng từ hoá đơn NCC đã nhập ở MH22 (cùng NCC): thay dòng hàng hiện có (hỏi trước), ghi số / ngày hoá đơn, giá chưa thuế.
+  const [xemHd, setXemHd] = useState<string | null>(null);
   const invQ = useQuery({ queryKey: ['mua-hang', 'invoices', v.partnerCode, 'for-receipt'], enabled: v.kind === 'receipt' && Boolean(v.partnerCode), staleTime: 30_000, queryFn: () => invoiceApi.list({ partnerCode: v.partnerCode, status: 'active' }) });
   const nccInvoices = (invQ.data ?? []).filter((x) => x.state !== 'da_huy');
   // [2026-12-04 09:30 AM Nguyễn Văn Thủy] MH22 — xem hoá đơn gốc cạnh phiếu khi hạch toán: hoá đơn MH22 trùng số / ký hiệu với hoá đơn của phiếu (đóng góp)
@@ -989,7 +994,7 @@ Vẫn ${viec}?`);
       if (pd && nhanMua < pd.remainingBase - 1e-6) ghi.push(`còn ${sl(pd.remainingBase - nhanMua)} giao sau`);
       if (hd !== undefined && Math.abs(hd - nhanAll) > 1e-6) loi.push(`lệch hoá đơn ${hd > nhanAll ? '+' : ''}${sl(hd - nhanAll)}`);
       const dong = v.lines.find((l) => l.sku === sku);
-      return { sku, name: dong?.name ?? pd?.name ?? '', bu: baseUnitOf(unitsOf(sku)) || pd?.baseUnit || dong?.unit || '', p: pd, nhanAll, hd, loi, ghi };
+      return { sku, name: dong?.name ?? pd?.name ?? '', bu: baseUnitOf(unitsOf(sku)) || pd?.baseUnit || dong?.unit || '', p: pd, nhanMua, nhanAll, hd, loi, ghi };
     }) : [];
   const lech3 = doiSoat3.filter((x) => x.loi.length);
   // [2026-11-25 12:00 AM Nguyễn Văn Thủy] MH — CHUỖI GIÁ / SL: hợp đồng → đơn đặt → phiếu nhập → hoá đơn — mọi giá quy cùng loại giá của phiếu và ĐVT của dòng (đóng góp)
@@ -1044,7 +1049,7 @@ Vẫn ${viec}?`);
     : isGiftDoc ? [['hang', `Quà (${v.lines.length})`], ['hach-toan', 'Hạch toán'], ['tep', 'Tệp đính kèm'], ['lich-su', 'Lịch sử']] : [['hach-toan', 'Hạch toán'], ['tep', 'Tệp đính kèm'], ['lich-su', 'Lịch sử']];
   const priceLabel = isGiftDoc ? 'Giá trị / ĐVT' : v.priceIncludesVat ? 'Đơn giá gồm thuế' : 'Đơn giá chưa thuế';
   // [2026-11-21 12:00 AM Nguyễn Văn Thủy] MH — CỘT BẢNG HÀNG: cột tuỳ chọn ẩn / hiện theo người dùng; dòng có chi nhánh nhận (đơn), phân kho, khoản mục riêng (đóng góp)
-  const coKhoDong = isOrder || showKho;
+  const coKhoDong = !isOrder && showKho;
   const coKmDong = isGoods && !isGiftDoc;
   const COT_TUY: [string, string, boolean][] = [
     ['loai', 'Loại hàng', !isGiftDoc], ['cn', 'Chi nhánh nhận', isOrder], ['kho', isOrder ? 'Giao tại kho' : 'Phân kho', coKhoDong], ['km', 'Khoản mục', coKmDong], ['ton', 'Phân tích tồn', isOrder], ['conlai', 'Còn phải nhập theo đơn (chi nhánh này)', v.kind === 'receipt' && Boolean(donGoc)], ['theohd', 'SL theo hoá đơn', v.kind === 'receipt' && invs.length > 0],
@@ -1086,9 +1091,10 @@ Vẫn ${viec}?`);
   const branchOfLine = (l: PLine) => l.branchCode || nhanMacDinh;
   /** Tab chi nhánh nhận: chi nhánh đã chọn ở đầu đơn; chưa chọn thì một tab = nơi nhận mặc định. */
   // [2026-11-25 11:10 PM Nguyễn Văn Thủy] MH-NHAN — đơn mới chưa chọn chi nhánh nhận → phải chọn ở dưới mới mở bảng hàng; một chi nhánh thì không có tab Tất cả (đóng góp)
-  const chuaChonNhan = isOrder && !v.receiveBranches?.length && !v.lines.some((l) => l.sku);
+  // [2026-12-07 Nguyễn Văn Thủy] MH-NHAN — đơn chỉ MỘT chi nhánh nhận, mặc định = chi nhánh lập chứng từ (đóng góp)
+  const chuaChonNhan = isOrder && !v.branchCode;
   const cnTabs = nhanDs.length ? nhanDs : chuaChonNhan ? [] : [nhanMacDinh];
-  const cnTab = !isOrder ? '' : cnTabs.includes(tabCn) ? tabCn : cnTabs.length === 1 ? cnTabs[0]! : '';
+  const cnTab = !isOrder ? '' : cnTabs.length > 1 ? '' : cnTabs[0] ?? '';
   /** Dòng mới thêm ở tab chi nhánh → thuộc chi nhánh đó (chi nhánh nhận chính thì để trống như cũ). */
   const cnMoi = (): Partial<PLine> => (cnTab && cnTab !== nhanMacDinh ? { branchCode: cnTab } : {});
   // [2026-11-25 11:05 PM Nguyễn Văn Thủy] MH-NHAN — đang ở tab chi nhánh: mọi dòng MỚI (thêm bằng bất kỳ nút nào) thuộc chi nhánh của tab + kho gợi ý của
@@ -1117,6 +1123,13 @@ Vẫn ${viec}?`);
   // [2026-11-25 11:45 PM Nguyễn Văn Thủy] MH-NHAN — đặt lại danh sách chi nhánh nhận (tab): chi nhánh bị bỏ thì bỏ HẲN cả dòng hàng của nó (hỏi trước);
   // bỏ hết → đơn về bước chọn chi nhánh nhận (đóng góp)
   const datNhan = (ds: string[]) => {
+    if (isOrder) {
+      const c = ds[0] || v.branchCode;
+      set({ receiveBranches: c !== v.branchCode ? [c] : undefined, deliveryBranch: c !== v.branchCode ? c : undefined, deliveryWarehouses: undefined, deliveryWarehouse: cay.khoMacDinh(c) || undefined,
+        lines: v.lines.map((l) => ({ ...l, branchCode: undefined, warehouseCode: undefined })) });
+      setTabCn('');
+      return;
+    }
     const bo = cnTabs.filter((c) => !ds.includes(c));
     const xoa = v.lines.filter((l) => bo.includes(branchOfLine(l)));
     const coHang = xoa.filter((l) => l.sku);
@@ -1135,6 +1148,7 @@ Vẫn ${viec}?`);
   const refReceipt = receipts.find((r) => (v.refIds ?? []).includes(r.id));
   // Đơn đặt: dòng chưa có phân kho → điền kho gợi ý theo chi nhánh nhận của dòng (phân kho lưu ở từng dòng).
   useEffect(() => {
+    if (true as boolean) return; // đơn một chi nhánh nhận: không phân kho từng dòng
     if (!isOrder || readOnly || !cay.ready || tatTuDien.current) return;
     const doi = new Map<string, string>();
     for (const l of v.lines) if (l.sku && !l.warehouseCode) { const c = khoGoiY(l.branchCode || nhanMacDinh); if (c) doi.set(l.lineKey, c); }
@@ -1251,7 +1265,7 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
             ['dv', 'Mua dịch vụ, chi phí', 'Điện, nước, thuê mặt bằng, vận chuyển… — TK chi phí ở từng dòng; cước vận chuyển, bốc xếp hàng mua thì tích Là chi phí mua hàng'],
           ];
           const tkDong = v.kind === 'cost' ? v.lines.map((l) => l.account ?? '') : [];
-          const sau = tkDong.some((t) => t.startsWith('211') || t.startsWith('213')) ? 'tài sản cố định' : tkDong.some((t) => t.startsWith('242') || t.startsWith('153')) ? 'công cụ dụng cụ / chi phí trả trước' : '';
+          const sau = tkDong.some((t) => t.startsWith('211') || t.startsWith('213')) ? 'tài sản cố định' : tkDong.some((t) => t.startsWith('242') || t.startsWith('153')) ? 'công cụ dụng cụ / chi phí chờ phân bổ' : '';
           return (
             <div className="ct-chon">
               <span className="ct-chon-o"><b>Hình thức mua</b>
@@ -1324,6 +1338,7 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
             <hr />
             <button type="button" className="danger" onClick={() => { lineOps.del(l.lineKey); setCtx(null); }}>Xoá dòng <kbd>Ctrl+Delete</kbd></button>
           </div>; })()}
+        {xemHd && <HoaDonModal id={xemHd} partnerCode={v.partnerCode} lockPartner onClose={() => setXemHd(null)} onSaved={() => { setXemHd(null); void invQ.refetch(); }} />}
         {hdFix && <HoaDonModal id={hdFix.id} partnerCode={v.partnerCode} lockPartner onClose={() => setHdFix(null)}
           onSaved={() => { const id = hdFix.id; setHdFix(null); void takeInvoice(id, 'fixed'); }}
           note={<>Hoá đơn còn <b>{hdFix.count} dòng chưa biết là mã nào bên mình</b> — chọn mã (bấm gợi ý hoặc tìm) và ĐVT tương ứng rồi bấm <b>Ghi</b>. Phần mềm nhớ cách NCC ghi các dòng này (lần sau tự nhận) và điền đủ dòng vào phiếu nhập. Đóng hộp này thì phiếu chưa lấy hoá đơn.</>} />}
@@ -1403,6 +1418,8 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
         {themKm && <ThemDanhMucNhanh kind="cost_item" text={themKm.text} onClose={() => setThemKm(null)} onSaved={(c) => themKm.chon(c)} />}
         {xepMo && <SapXepCot cot={thuTu.filter((k) => cotHien[k])} onClose={() => setXepMo(false)} kind={v.kind} onSave={(ds) => { const moi = ds.length ? [...ds, ...thuTu.filter((k) => !ds.includes(k))] : []; const sau = moi.length ? moi : COT_MAC_DINH.filter((k) => k !== '#' && k !== 'xoa'); luuThuTu(moi, thuTu, sau); }} />}
         {fill && <DienMatHang doc={v} data={data} onClose={() => setFill(false)} onAdd={(ls) => { setFill(false); set({ lines: [...v.lines.filter((l) => l.sku), ...ls] }); setTab('hang'); }} />}
+        {chonNk && <ChonPhieuNhapCho branchCode={v.branchCode} partnerCode={v.partnerCode || undefined} onClose={() => setChonNk(false)}
+          onPick={(nk) => { setChonNk(false); void dongTuPhieuNhap(nk).then((ls) => { setNkNo(nk.docNo); set({ stockReceiptKey: nk.docKey, partnerCode: nk.partnerCode || v.partnerCode, branchCode: nk.branchCode, lines: ls }); setTab('hang'); }); }} />}
         {fillHd && hd && <DienMatHang doc={v} data={data} theoHopDong={{ code: hd.code, skus: hd.skus }} onClose={() => setFillHd(false)} onAdd={(ls) => { setFillHd(false); set({ lines: [...v.lines.filter((l) => l.sku), ...ls] }); setTab('hang'); }} />}
         {/* [2026-11-20 12:00 AM Nguyễn Văn Thủy] chuỗi chứng từ của phiếu: hợp đồng → đơn → phiếu nhập → hoá đơn → thanh toán, báo mắt xích thiếu / lệch (đóng góp) */}
         <div className={`mh-sheet-body ${readOnly ? 'view-plain' : ''}${anTroLy ? ' an-tro-ly' : ''}`} ref={kl.body} {...kl.bodyProps} style={anTroLy ? undefined : { gridTemplateColumns: `minmax(0, 1fr) ${rongTroLy}px` }}>
@@ -1638,6 +1655,10 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
             {tab === 'hang' && v.kind === 'cost' && <DongDichVu lines={v.lines.length ? v.lines : [dongDichVuMoi('dv1')]} calc={calc.lines} readOnly={readOnly} chiPhiMua={Boolean(v.purchaseCost)} ngayCt={v.docDate} newKey={newKey} onChange={(ls) => set({ lines: ls })} />}
             {tab === 'hang' && v.kind !== 'cost' && (<>
               {(v.kind === 'receipt' || v.kind === 'order') && <KhuyenMaiBar rows={board} note={promoOn ? promoNote : []} onOpen={() => setPromoOpen(true)} />}
+              {v.kind === 'receipt' && v.stockReceiptKey && <div className="alert alert-info" data-view-ok style={{ margin: '0 0 6px', fontSize: 12.5, display: 'flex', gap: 8, alignItems: 'center' }}>
+                <span>Hoàn thiện <b>phiếu nhập kho {nkNo || '(đã nhập trước)'}</b> — hàng đã vào kho ở phiếu đó. Chứng từ này ghi giá thực, hoá đơn, công nợ; duyệt thì phiếu nhập cập nhật giá, <b>không nhập kho lần hai</b>. Mã và số lượng phải đúng phiếu nhập.</span>
+                {!readOnly && <button type="button" className="btn btn-xs" style={{ marginLeft: 'auto' }} title="Bỏ liên kết phiếu nhập kho — chứng từ trở thành mua hàng nhập kho bình thường" onClick={() => { setNkNo(''); set({ stockReceiptKey: undefined }); }}>Bỏ liên kết</button>}
+              </div>}
               {isOrder && v.lines.length > 0 && <div className="row" data-view-ok style={{ gap: 6, marginBottom: 6, alignItems: 'center' }}>
                 <button type="button" className="btn btn-sm" disabled={!v.partnerCode} onClick={() => setMauNcc(true)} title="Xem đơn theo mẫu Excel gửi NCC (màu, cột như mẫu quen dùng)">Xem mẫu đơn gửi NCC</button>
                 <button type="button" className="btn btn-sm" disabled={!v.partnerCode} onClick={() => void xuatMauNcc(v, mauInfo(), mauParts())} title={deliveryBranches(v).length > 1 ? `Tải tệp Excel đúng mẫu gửi NCC — mỗi chi nhánh nhận một sheet (${deliveryBranches(v).length} sheet)` : 'Tải tệp Excel đúng mẫu để gửi NCC'}>Xuất Excel mẫu NCC</button>
@@ -1646,16 +1667,12 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
               {isOrder && <>
                 {/* [2026-11-25 10:50 PM Nguyễn Văn Thủy] MH-NHAN — tab chi nhánh nhận (như các hoá đơn ở màn bán hàng): một đơn, khuyến mại tính trên cả đơn; mỗi tab
                     xem / thêm dòng của chi nhánh đó, quà tự áp đi theo hàng mua về đúng chi nhánh (đóng góp) */}
-                <div className="tabs" data-view-ok style={{ padding: 0, marginBottom: 4, alignItems: 'center', flexWrap: 'wrap' }}>
-                  <span title="Mỗi tab là một chi nhánh nhận hàng của đơn — hàng thêm ở tab nào giao cho chi nhánh đó" style={{ fontWeight: 600, fontSize: 13, marginRight: 8, color: 'var(--nav, #2457B3)', whiteSpace: 'nowrap' }}>Chi nhánh nhận hàng:</span>
-                  {cnTabs.length > 1 && <button type="button" className={`tab ${!cnTab ? 'active' : ''}`} onClick={() => setTabCn('')} title="Mọi dòng của đơn (mọi chi nhánh nhận) — xem gộp; thêm hàng ở tab chi nhánh">Tất cả <span className="badge badge-gray">{v.lines.filter((l) => l.sku).length}</span></button>}
-                  {chuaChonNhan && <span className="muted" style={{ fontSize: 13, marginRight: 8 }}>{v.branchCode ? `chưa chọn — chọn ${v.branchCode} hoặc chi nhánh con của nó, chọn xong mới nhập hàng` : 'Bước 1: chọn Chi nhánh lập chứng từ (*) ở đầu đơn — chi nhánh nhận là chi nhánh đó hoặc chi nhánh con.'}</span>}
-                  {cnTabs.map((b) => <button key={b} type="button" className={`tab ${cnTab === b ? 'active' : ''}`} onClick={() => setTabCn(b)} title={`Dòng giao cho ${names.branchName(b)} (${b}) — thêm hàng ở tab này thì hàng thuộc chi nhánh này`}>
-                    {b} · {names.branchName(b)} <span className="badge badge-gray">{v.lines.filter((l) => l.sku && branchOfLine(l) === b).length}</span>
-                    {!readOnly && <span role="button" aria-label={`Bỏ chi nhánh nhận ${b}`} title="Bỏ hẳn chi nhánh nhận này (cả các dòng hàng của nó) — bỏ hết thì chọn lại chi nhánh nhận" style={{ marginLeft: 6, color: '#b91c1c', fontWeight: 700 }} onClick={(e) => { e.stopPropagation(); boCn(b); }}>×</span>}
-                  </button>)}
-                  {!readOnly && v.branchCode && <span style={{ marginLeft: 6 }} title={`Chi nhánh nhận hàng: ${v.branchCode} (chi nhánh lập chứng từ) hoặc chi nhánh con của nó (đệ quy) — tích nhiều chi nhánh thành nhiều tab`}>
-                    <ChonNhieuChiNhanh goc={v.branchCode} value={cnTabs} nutXanh placeholder={chuaChonNhan ? 'Chọn chi nhánh nhận hàng' : '+ Thêm / bớt chi nhánh nhận'} onChange={datNhan} /></span>}
+                <div className="row" data-view-ok style={{ gap: 8, marginBottom: 4, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <span title="Một chi nhánh nhận hàng cho cả đơn: chi nhánh lập chứng từ hoặc chi nhánh con cháu của nó (nhiều cấp). Mọi dòng hàng giao về chi nhánh này" style={{ fontWeight: 600, fontSize: 13, color: 'var(--nav, #2457B3)', whiteSpace: 'nowrap' }}>Chi nhánh nhận hàng (*)</span>
+                  {chuaChonNhan ? <span className="muted" style={{ fontSize: 13 }}>chọn Chi nhánh lập chứng từ ở đầu đơn trước</span>
+                    : readOnly || !v.branchCode ? <span><span className="mono">{nhanMacDinh}</span> {names.branchName(nhanMacDinh)}</span>
+                    : <span style={{ minWidth: 320 }}><ChonNhieuChiNhanh mot goc={v.branchCode} value={[nhanMacDinh]} placeholder="Chọn chi nhánh nhận hàng" onChange={datNhan} /></span>}
+                  {cnTabs.length > 1 && <span className="badge badge-warn" title="Đơn lập trước khi đổi sang một chi nhánh nhận — chọn lại chi nhánh nhận để gộp mọi dòng về một nơi">đơn cũ {cnTabs.length} chi nhánh nhận: {cnTabs.join(', ')}</span>}
                 </div>
                 {cnTab && (() => {
                   const khos = [...new Set(v.lines.filter((l) => branchOfLine(l) === cnTab).map((l) => l.warehouseCode ?? '').filter(Boolean))];
@@ -1665,9 +1682,9 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                   </div>;
                 })()}
               </>}
-              {chuaChonNhan ? <div className="empty" style={{ padding: 24 }}>Chọn <b>chi nhánh nhận hàng</b> ở trên — phân kho tự điền theo kho mặc định của chi nhánh, sửa được ở từng dòng. Đơn giao nhiều nơi: thêm chi nhánh nhận thành nhiều tab.</div> : <>
+              {chuaChonNhan ? <div className="empty" style={{ padding: 24 }}>Chọn <b>Chi nhánh lập chứng từ</b> ở đầu đơn — chi nhánh nhận hàng mặc định là chi nhánh đó, đổi được sang chi nhánh con cháu.</div> : <>
               <fieldset disabled={readOnly} className="mh-lines-wrap" style={{ border: 0, padding: 0, margin: 0 }}>
-                {!readOnly && isOrder && !cnTab && <div className="muted" style={{ fontSize: 12.5, margin: '2px 0 6px' }}>Đang xem gộp mọi chi nhánh — bấm tab một chi nhánh để thêm hàng cho chi nhánh đó.</div>}
+                {!readOnly && isOrder && !cnTab && <div className="muted" style={{ fontSize: 12.5, margin: '2px 0 6px' }}>Đơn cũ giao nhiều chi nhánh — chọn lại Chi nhánh nhận hàng ở trên để gộp về một nơi rồi mới thêm hàng.</div>}
                 {!readOnly && (!isOrder || cnTab) && (
                   <div className="lines-bar">
                     <button className="btn btn-sm btn-primary" onClick={() => setPickGoods({ text: '', lineType: 'buy' })} title="Mở danh mục mặt hàng: gõ tên không dấu / mã hoặc quét mã, bấm vào dòng là thêm (phím tắt F3)">+ Thêm {isGiftDoc ? 'quà' : 'hàng'} <kbd>F3</kbd></button>
@@ -1676,6 +1693,7 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                         ...(hd && (v.kind === 'order' || v.kind === 'receipt') ? [{ key: 'hd', label: `Hợp đồng ${hd.code} (giá theo hợp đồng)`, onClick: () => setFillHd(true) }] : []),
                         ...(!isGiftDoc && v.partnerCode && (v.kind === 'order' || v.kind === 'receipt' || v.kind === 'return') ? [{ key: 'ncc', label: 'Mặt hàng của nhà cung cấp', onClick: () => setFill(true) }] : []),
                         ...(!isGiftDoc && lastOfPartner && linesBlank ? [{ key: 'truoc', label: `Phiếu trước ${lastOfPartner.docNo} (${dmy(lastOfPartner.docDate)})`, onClick: () => copyLines(lastOfPartner) }] : []),
+                        ...(v.kind === 'receipt' && !v.refIds?.length ? [{ key: 'nk', label: 'Phiếu nhập kho đã nhập trước (hàng về trước chứng từ)', onClick: () => setChonNk(true) }] : []),
                         { key: 'excel', label: 'Tệp Excel', onClick: () => setExcelLines(true) },
                       ];
                       return <NutMenu className="btn btn-sm ct-link" align="left" label="Lấy từ" title="Đổ dòng hàng từ hợp đồng, mặt hàng của NCC, phiếu trước hoặc tệp Excel" items={lay} />;
@@ -1726,7 +1744,7 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                       ['cn', co('cn') && <th title="Chi nhánh nhận hàng của dòng — trống = chi nhánh đầu đơn. Đơn giao nhiều chi nhánh: mỗi chi nhánh nhận lập phiếu nhập riêng phần của mình">Chi nhánh nhận</th>],
                       ['kho', co('kho') && <th title="Kho của dòng — trống = theo đầu phiếu (Phân kho / Giao tại kho)">{isOrder ? 'Giao tại kho' : 'Phân kho'}</th>],
                       ['km', co('km') && <th title="Khoản mục chi phí của dòng — trống = theo khoản mục đầu phiếu">Khoản mục</th>],
-                      ['sl', <th className="num">SL</th>],
+                      ['sl', <th className="num" data-minw="104" style={{ minWidth: 104 }}>SL</th>],
                       ['ton', co('ton') && <th title="Phân tích thông minh: số liệu tồn chụp lúc thêm hàng / lưu đơn (Phân tích đặt hàng MH02)">Phân tích tồn</th>],
                       ['conlai', co('conlai') && <th className="num" title={`SL đơn ${donGoc?.docNo ?? ''} còn phải nhập${donNhieuCN ? ` ở chi nhánh ${v.branchCode}` : ''} sau khi trừ SL đang nhập trên phiếu này, theo ĐVT của dòng (rê chuột từng ô xem trước / sau)`}>Còn phải nhập (đơn)</th>],
                       ['theohd', co('theohd') && <th className="num" title="Cộng dồn SL các hoá đơn của phiếu (hoá đơn đã lưu ở MH22), theo ĐVT của dòng">SL hoá đơn</th>],
@@ -1814,9 +1832,7 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                               </div>; })()}</td>
                           </>],
                           ['cn', <>
-                          {co('cn') && <td style={{ minWidth: 130 }}>{readOnly || cnTab ? <span className="mono" title={cnTab && !readOnly ? 'Đang xem tab một chi nhánh — muốn chuyển dòng sang chi nhánh khác thì đổi ở tab Tất cả' : undefined}>{branchOfLine(l)}</span>
-                            : <ListPicker items={nhanDs.map((b) => ({ code: b, name: names.branchName(b) }))} value={branchOfLine(l)} style={{ width: 110 }} emptyText="Chọn chi nhánh nhận ở đầu đơn"
-                              onChange={(c) => setLine(l.lineKey, { branchCode: c && c !== nhanMacDinh ? c : undefined, warehouseCode: isOrder ? khoGoiY(c || nhanMacDinh) || undefined : undefined })} />}</td>}
+                          {co('cn') && <td style={{ minWidth: 130 }}><span className="mono" title="Theo Chi nhánh nhận hàng ở đầu bảng hàng — đổi ở đó">{branchOfLine(l)}</span></td>}
                           </>],
                           ['kho', <>
                           {co('kho') && <td style={{ whiteSpace: 'nowrap' }}>{(() => {
@@ -1837,7 +1853,7 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                           
                           </>],
                           ['sl', <>
-                          <td className={oDong(l, 'qty')} title={oDong(l, 'qty') ? 'Số lượng phải lớn hơn 0' : undefined}><NumInput style={{ width: 82 }} step={1} blankZero={false} value={l.qty} title="Số lượng — bấm ▲▼ (hoặc Ctrl + ↑ ↓) để tăng giảm 1" onChange={(n) => setLine(l.lineKey, { qty: n ?? 0, ...(l.autoGift ? { autoGift: false } : {}) })} /></td>
+                          <td style={{ minWidth: 104 }} className={oDong(l, 'qty')} title={oDong(l, 'qty') ? 'Số lượng phải lớn hơn 0' : undefined}><NumInput style={{ width: 82 }} step={1} blankZero={false} value={l.qty} title="Số lượng — bấm ▲▼ (hoặc Ctrl + ↑ ↓) để tăng giảm 1" onChange={(n) => setLine(l.lineKey, { qty: n ?? 0, ...(l.autoGift ? { autoGift: false } : {}) })} /></td>
                           </>],
                           ['ton', <>
                           {co('ton') && <>
@@ -2040,7 +2056,7 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
             {tab === 'hoa-don' && !(gon && (v.kind === 'receipt' || v.kind === 'cost') && hdMode === 'none') && (
               <fieldset disabled={readOnly} style={{ border: 0, padding: 0, margin: 0 }}>
                 {(v.kind === 'receipt' || v.kind === 'cost') && <div className="mh-panel">
-                  <h4 style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>Hoá đơn của phiếu <span className={`badge ${invs.length > 1 ? 'badge-info' : 'badge-gray'}`}>{invs.length ? `${invs.length} hoá đơn` : 'chưa có'}</span><span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>{invs.length > 1 ? `phiếu này gồm ${invs.length} hoá đơn — SL, tiền đối soát cộng dồn các hoá đơn` : 'một phiếu nhập có thể gồm nhiều hoá đơn'}</span>
+                  <h4 style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>Hoá đơn của phiếu <span className={`badge ${invs.length ? 'badge-info' : 'badge-gray'}`}>{invs.length ? (invs.length > 1 ? `${invs.length} hoá đơn` : 'đã có') : 'chưa có'}</span>{invs.length > 1 && <span className="muted" style={{ fontWeight: 400, fontSize: 12 }} title="Dữ liệu cũ / hoá đơn điều chỉnh">gồm hoá đơn điều chỉnh</span>}
                     <button type="button" className="btn btn-xs" data-view-ok style={{ marginLeft: 'auto' }} disabled={!v.docNo || v.id.startsWith('new-')} onClick={() => setLsHd(true)} title="Ai thêm / bỏ hoá đơn nào, lúc nào; hoá đơn điều chỉnh cho hoá đơn nào">Lịch sử hoá đơn</button></h4>
                   <table className="mh-mini"><thead><tr><th>#</th><th>Ký hiệu</th><th>Số hoá đơn</th><th>Ngày HĐ</th><th className="num">Tổng tiền HĐ</th>{dangDieuChinhHd && <th title="Hoá đơn điều chỉnh / thay thế: chọn hoá đơn bị điều chỉnh — xem chuỗi gốc → điều chỉnh">Điều chỉnh cho HĐ</th>}<th>Ghi chú</th><th title="Hoá đơn đã lưu ở MH22 (có dòng hàng để đối soát SL)">MH22</th><th>Người thêm</th><th /></tr></thead><tbody>
                     {invs.map((h, i) => { const k = invoiceKey(h); const o22 = nccInvoices.some((x) => sameInvoice(x, { no: h.no, series: h.serial })); const chuoi = chuoiDieuChinh(h); const dc = hdDieuChinhDuoc(k); return (
@@ -2057,7 +2073,8 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                         <td className="muted" style={{ fontSize: 11 }}>{h.by ? <>{h.by}{h.at ? <><br />{new Date(h.at).toLocaleString('vi-VN', { hour12: false })}</> : null}</> : 'chưa ghi'}</td>
                         <td>{!readOnly && <button type="button" className="btn btn-xs" title="Bỏ hoá đơn khỏi phiếu (ghi vào lịch sử)" onClick={() => setInvs(invs.filter((_, j) => j !== i))}>×</button>}</td>
                       </tr>); })}
-                    {!readOnly && <tr>
+                    {/* [2026-12-07 11:20 PM Nguyễn Văn Thủy] VD — MỘT phiếu nhập MỘT hoá đơn (hoá đơn = chứng từ con của phiếu ở HT18); thêm hoá đơn thứ hai chỉ khi lập điều chỉnh (đóng góp) */}
+                    {!readOnly && (!invs.length || dangDieuChinhHd) && <tr>
                       <td className="muted">+</td>
                       <td><input className="input mono" style={{ width: 90 }} placeholder="Ký hiệu" value={hdMoi.serial} onChange={(e) => setHdMoi({ ...hdMoi, serial: e.target.value.trim() })} /></td>
                       <td style={{ position: 'relative' }}><input className="input mono" style={{ width: 160 }} placeholder="Gõ / chọn số HĐ" value={hdMoi.no}
@@ -2078,9 +2095,11 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                     </tr>}
                     {!invs.length && readOnly && <tr><td colSpan={10} className="muted">Phiếu chưa có hoá đơn{v.invoicePlan?.mode === 'none' ? ' (hàng không có hoá đơn)' : ''}.</td></tr>}
                   </tbody></table>
+                  {v.kind === 'receipt' && invs[0] && <div style={{ marginTop: 8 }}><DongHoaDon hd={invs[0]} mh22Id={invs[0].supplierInvoiceId ?? nccInvoices.find((x) => sameInvoice(x, { no: invs[0]!.no, series: invs[0]!.serial }))?.id}
+                    phieu={v} dong={calc.lines} onOpen={(id) => setXemHd(id)} onCreated={() => void invQ.refetch()} /></div>}
                   {a?.invoiceQty?.missing.length ? <div className="mh-warn" style={{ fontSize: 12, marginTop: 4 }}>Chưa đối soát SL được: {a.invoiceQty.missing.join('; ')}</div> : null}
                   {v.status === 'approved' && !stored?.adjust && <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>Hoá đơn sai / NCC xuất hoá đơn điều chỉnh: bấm <b>Lập điều chỉnh</b> (cuối phiếu) rồi sửa hoá đơn ở đây — có cột "Điều chỉnh cho HĐ" và ngày báo HĐ sai; mọi lần thêm / bỏ / điều chỉnh xem ở <b>Lịch sử hoá đơn</b>.</div>}
-                  {!readOnly && <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>Thêm hoá đơn: bấm vào ô <b>Số HĐ</b> ở dòng cuối — hiện hoá đơn của NCC đã có ở MH22 (chưa gán phiếu nhập), gõ để tìm, bấm là thêm. Hoá đơn chưa có ở MH22 thì điền đủ rồi bấm <b>Thêm</b>. Một phiếu thêm được nhiều hoá đơn.</div>}
+                  {!readOnly && !invs.length && <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>Thêm hoá đơn: bấm vào ô <b>Số HĐ</b> ở dòng cuối — hiện hoá đơn của NCC đã có ở MH22 (chưa gán phiếu nhập), gõ để tìm, bấm là thêm. Hoá đơn chưa có ở MH22 thì điền đủ rồi bấm <b>Thêm</b>.</div>}
                   {a?.invoiceQty?.shared.length ? <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>Hoá đơn dùng chung với phiếu nhập khác (NCC giao nhiều lần một hoá đơn): {a.invoiceQty.shared.join(', ')} — không so SL phiếu này với cả hoá đơn.</div> : null}
                 </div>}
                 {/* [2026-11-25 12:00 AM Nguyễn Văn Thủy] ngày báo HĐ sai / nhận HĐ điều chỉnh: chỉ khi đang lập bản điều chỉnh phiếu (Sửa sau duyệt) (đóng góp) */}
@@ -2124,10 +2143,10 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                 {doiSoat3.length > 0 && (
                   <div className="mh-panel">
                     <h4>Đối soát 3 bên theo từng mã: {donGoc ? <>đơn đặt {donGoc.docNo}{donNhieuCN ? ` (phần chi nhánh ${v.branchCode})` : ''}</> : 'nhập ngoài đơn'} ↔ thực nhận ↔ hoá đơn{invs.length > 1 ? ` (${invs.length} hoá đơn cộng dồn)` : ''} <span className="muted" style={{ fontWeight: 400 }}>· theo ĐVT nhỏ nhất</span></h4>
-                    <table className="mh-mini"><thead><tr><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th>{donGoc && <><th className="num" title="SL đặt giao chi nhánh này">Đặt</th><th className="num" title="Phiếu nhập khác theo đơn (cùng chi nhánh, chưa huỷ)">Đã nhận phiếu khác</th><th className="num">Còn phải nhập</th></>}<th className="num">Thực nhận (phiếu này)</th><th className="num" title="Cộng dồn SL các hoá đơn của phiếu (MH22)">Theo hoá đơn</th><th>Kết quả</th></tr></thead><tbody>
+                    <table className="mh-mini"><thead><tr><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th>{donGoc && <><th className="num" title="SL đặt giao chi nhánh này">Đặt</th><th className="num" title="Phiếu nhập khác theo đơn (cùng chi nhánh, chưa huỷ)">Đã nhận phiếu khác</th><th className="num" title="SL đơn còn phải nhập sau khi trừ SL mua đang nhập trên phiếu này (tính lại khi gõ SL)">Còn phải nhập</th></>}<th className="num">Thực nhận (phiếu này)</th><th className="num" title="Cộng dồn SL các hoá đơn của phiếu (MH22)">Theo hoá đơn</th><th>Kết quả</th></tr></thead><tbody>
                       {doiSoat3.map((x) => <tr key={x.sku} className={x.loi.length ? 'mh-row-warn' : ''}>
                         <td className="mono">{x.sku}</td><td>{x.name}</td><td>{x.bu}</td>
-                        {donGoc && <><td className="num">{x.p ? sl(x.p.orderedBase) : ''}</td><td className="num">{x.p ? sl(x.p.receivedBase) : ''}</td><td className="num">{x.p ? sl(x.p.remainingBase) : ''}</td></>}
+                        {donGoc && <><td className="num">{x.p ? sl(x.p.orderedBase) : ''}</td><td className="num">{x.p ? sl(x.p.receivedBase) : ''}</td><td className="num" title={x.p ? `Trước phiếu này còn ${sl(x.p.remainingBase)} − phiếu này nhập ${sl(x.nhanMua)}` : undefined}>{x.p ? sl(x.p.remainingBase - x.nhanMua) : ''}</td></>}
                         <td className="num"><b>{sl(x.nhanAll)}</b></td><td className={`num ${x.hd !== undefined && Math.abs(x.hd - x.nhanAll) > 1e-6 ? 'mh-bad' : ''}`}>{x.hd === undefined ? <span className="muted">—</span> : sl(x.hd)}</td>
                         <td style={{ fontSize: 11.5 }}>{x.loi.length ? <span className="mh-bad">⚠ {x.loi.join(' · ')}</span> : <span className="mh-ok">✓ khớp</span>}{x.ghi.length ? <span className="muted"> · {x.ghi.join(' · ')}</span> : null}</td></tr>)}
                     </tbody></table>
@@ -2210,8 +2229,30 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                     Đã ghi sổ: {stored.links.map((l) => `${l.role} ${l.docNo}`).join(' · ')} — xem bút toán ở <b>Chứng từ kế toán</b> (ACC14) theo số chứng từ.
                   </div>
                 ) : null}
+                {/* [2026-12-07 10:50 PM Nguyễn Văn Thủy] HT — hạch toán TỪNG DÒNG: mỗi mã hàng một cặp Nợ / Có tiền hàng và một cặp thuế, kế toán soát được
+                    dòng nào ghi TK nào (tài liệu 45). Cộng các dòng = bảng tổng hợp bên dưới (đóng góp) */}
+                {a && ['receipt', 'return', 'cost'].includes(v.kind) && calc.lines.some((l) => l.beforeTax || l.tax) && (() => {
+                  const A = a.accounts;
+                  const tra = v.kind === 'return';
+                  const tkHang = (l: (typeof calc.lines)[number]) => (v.kind === 'cost' ? (v.purchaseCost ? A.stock : (l as { account?: string }).account || A.expense) : A.stock);
+                  const dong = calc.lines.filter((l) => l.beforeTax || l.tax);
+                  return (
+                    <div className="mh-panel">
+                      <h4>Hạch toán từng dòng</h4>
+                      <table className="mh-mini"><thead><tr><th>#</th><th>Mã hàng</th><th>Tên hàng</th><th>Diễn giải</th><th>TK Nợ</th><th>TK Có</th><th className="num">Số tiền</th></tr></thead><tbody>
+                        {dong.flatMap((l, i) => [
+                          l.beforeTax ? <tr key={`${l.lineKey}-h`}><td rowSpan={l.tax ? 2 : 1}>{i + 1}</td><td className="mono" rowSpan={l.tax ? 2 : 1}>{l.sku}</td><td rowSpan={l.tax ? 2 : 1}>{l.name}</td>
+                            <td>{tra ? 'Trả hàng' : v.kind === 'cost' ? 'Chi phí' : 'Tiền hàng'}</td><td className="mono">{tra ? A.payable : tkHang(l)}</td><td className="mono">{tra ? A.stock : A.payable}</td><td className="num">{vnd(l.beforeTax)}</td></tr> : null,
+                          l.tax ? <tr key={`${l.lineKey}-t`}>{!l.beforeTax && <><td>{i + 1}</td><td className="mono">{l.sku}</td><td>{l.name}</td></>}
+                            <td>Thuế GTGT {l.taxCode ?? ''}</td><td className="mono">{tra ? A.payable : A.vatIn}</td><td className="mono">{tra ? A.vatIn : A.payable}</td><td className="num">{vnd(l.tax)}</td></tr> : null,
+                        ])}
+                        <tr><td colSpan={6}><b>Cộng</b></td><td className="num"><b>{vnd(dong.reduce((t, l) => t + l.beforeTax + l.tax, 0))}</b></td></tr>
+                      </tbody></table>
+                    </div>
+                  );
+                })()}
                 <div className="mh-panel">
-                  <h4>Bút toán {v.status === 'cancelled' ? 'của phiếu (đã huỷ — không ghi sổ, không tính vào công nợ, thưởng)' : `${stored?.links.length ? 'đã ghi' : 'sẽ ghi khi duyệt'} (tài khoản theo cấu hình của đơn vị)`}</h4>
+                  <h4>Tổng hợp bút toán {v.status === 'cancelled' ? 'của phiếu (đã huỷ — không ghi sổ, không tính vào công nợ, thưởng)' : `${stored?.links.length ? 'đã ghi' : 'sẽ ghi khi duyệt'} (tài khoản theo cấu hình của đơn vị)`}</h4>
                   <table className="mh-mini"><thead><tr><th>Nợ</th><th>Có</th><th className="num">Số tiền</th><th>Diễn giải</th></tr></thead><tbody>
                     {(a?.entries ?? []).map((e, i) => <tr key={i}><td className="mono">{e.debit}</td><td className="mono">{e.credit}</td><td className="num">{vnd(e.amount)}</td><td>{e.text}</td></tr>)}
                     {!(a?.entries ?? []).length && <tr><td colSpan={4} className="muted">{v.kind === 'order' ? 'Đơn đặt hàng không ghi sổ (chỉ giữ hạn mức).' : analyzing ? 'Đang tính…' : 'Chưa đủ thông tin.'}</td></tr>}
@@ -2286,7 +2327,7 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
             )}
             {v.kind === 'receipt' && doiSoat3.length > 0 && <div className="mh-panel">
               <h4>Đối soát đơn · nhận · hoá đơn {lech3.length ? <span className="badge badge-bad">{lech3.length} mã lệch</span> : <span className="badge badge-ok">khớp</span>}</h4>
-              {donGoc && <div className="muted" style={{ fontSize: 11.5 }}>Đơn {donGoc.docNo}{donNhieuCN ? ` — phần chi nhánh ${v.branchCode}` : ''}{tienDoCN ? ` · còn phải nhập ${sl(tienDoCN.remaining)} (ĐVT nhỏ nhất, trước phiếu này)` : ''}</div>}
+              {donGoc && <div className="muted" style={{ fontSize: 11.5 }}>Đơn {donGoc.docNo}{donNhieuCN ? ` — phần chi nhánh ${v.branchCode}` : ''}{tienDoCN ? ` · còn phải nhập ${sl(tienDoCN.remaining - v.lines.filter((l) => l.lineType === 'buy' && l.sku && conLaiCua(l.sku)).reduce((t, l) => t + baseQ(l), 0))} (ĐVT nhỏ nhất, sau phiếu này)` : ''}</div>}
               <div className="muted" style={{ fontSize: 11.5 }}>Hoá đơn: {invs.length ? invs.map(invoiceKey).join(', ') : v.invoicePlan?.mode === 'none' ? 'hàng không có hoá đơn' : 'chưa có'}</div>
               {lech3.slice(0, 8).map((x) => <div key={x.sku} className="mh-bad" style={{ fontSize: 12 }}>⚠ <span className="mono">{x.sku}</span>: {x.loi.join(' · ')}</div>)}
               {lech3.length > 8 && <div className="muted" style={{ fontSize: 11 }}>… còn {lech3.length - 8} mã</div>}
@@ -2401,5 +2442,47 @@ function LichSuHoaDon({ docNo, onClose }: { docNo: string; onClose: () => void }
     <Modal title={`Lịch sử hoá đơn — phiếu ${docNo}`} onClose={onClose} footer={<button className="btn" onClick={onClose}>Đóng</button>}>
       <div className="full">{q.isLoading ? <div className="muted">Đang tải…</div> : <LichSu rows={rows} title="" empty="Chưa có lần thêm / bỏ hoá đơn nào." />}</div>
     </Modal>
+  );
+}
+
+/**
+ * [2026-12-07 11:20 PM Nguyễn Văn Thủy] VD — dòng hàng trên HOÁ ĐƠN của phiếu nhập (như hoá đơn đầu vào). Hoá đơn đã có ở MH22 thì hiện đúng dòng hoá đơn;
+ * chưa có thì lập hoá đơn từ dòng phiếu → hoá đơn thành chứng từ (purchase.invoice) đính vào phiếu nhập ở HT18 (trigger 0179 tự nối) (đóng góp)
+ */
+function DongHoaDon({ hd, mh22Id, phieu, dong, onOpen, onCreated }: {
+  hd: { no: string; serial?: string; date: string; total?: number }; mh22Id?: string; phieu: PDoc;
+  dong: { lineKey: string; sku: string; name: string; unit: string; qty: number; price: number; lineDiscount: number; beforeTax: number; tax: number; taxCode: string; lineType: string }[];
+  onOpen: (id: string) => void; onCreated: () => void;
+}) {
+  const q = useQuery({ queryKey: ['mua-hang', 'invoice', mh22Id], enabled: Boolean(mh22Id), queryFn: () => invoiceApi.get(mh22Id!) });
+  const lap = useMutation({
+    mutationFn: () => {
+      const lines = dong.filter((l) => l.sku && l.qty).map((l, i) => ({
+        lineNo: i + 1, nccSku: l.sku, nccName: l.name, nccUnit: l.unit, qty: l.qty, price: l.price, discountAmount: l.lineDiscount, amount: Math.round(l.beforeTax),
+        taxRate: TAX_RATE[l.taxCode] ?? null, taxAmount: Math.round(l.tax), isGift: l.lineType !== 'buy', sku: l.sku, unit: l.unit, matchSource: 'own_sku' as const,
+      }));
+      const tb = lines.reduce((t, l) => t + l.amount, 0); const tt = lines.reduce((t, l) => t + l.taxAmount, 0);
+      return invoiceApi.save({ partnerCode: phieu.partnerCode, form: '', series: hd.serial ?? '', no: hd.no, date: hd.date || phieu.docDate, sellerTaxCode: '', sellerName: '', buyerTaxCode: '',
+        totalBeforeTax: tb, totalDiscount: 0, totalTax: tt, total: hd.total || tb + tt, source: 'manual', note: `Lập từ phiếu nhập ${phieu.docNo ?? ''}`.trim(), data: {}, lines } as Parameters<typeof invoiceApi.save>[0]);
+    },
+    onSuccess: () => onCreated(),
+  });
+  const lines = q.data?.invoice.lines ?? [];
+  return (
+    <div>
+      <div className="row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <h4 style={{ margin: 0 }}>Dòng hàng trên hoá đơn {hd.serial ? `${hd.serial}-` : ''}{hd.no}</h4>
+        {mh22Id ? <a href="#" role="button" onClick={(e) => { e.preventDefault(); onOpen(mh22Id); }} title="Mở hoá đơn (MH22)">Mở hoá đơn ›</a>
+          : <a href="#" role="button" aria-disabled={lap.isPending || !phieu.partnerCode} title={!phieu.partnerCode ? 'Chọn nhà cung cấp trước' : 'Lập hoá đơn đầu vào từ các dòng của phiếu (sửa lại theo hoá đơn giấy / XML ở MH22 nếu khác)'} onClick={(e) => { e.preventDefault(); if (!lap.isPending && phieu.partnerCode) lap.mutate(); }}>{lap.isPending ? 'Đang lập…' : 'Lập hoá đơn từ dòng phiếu'}</a>}
+      </div>
+      {lap.error ? <div className="mh-bad" style={{ fontSize: 12 }}>{errorText(lap.error)}</div> : null}
+      {!mh22Id ? <div className="muted" style={{ fontSize: 12 }}>Hoá đơn chưa có ở MH22 — chưa có dòng hàng.</div>
+        : q.isLoading ? <div className="muted">Đang tải…</div>
+        : <table className="mh-mini"><thead><tr><th>#</th><th>Mã hàng</th><th>Tên hàng trên hoá đơn</th><th>ĐVT</th><th className="num">SL</th><th className="num">Đơn giá</th><th className="num">Thành tiền</th><th className="num">Thuế suất</th><th className="num">Tiền thuế</th></tr></thead><tbody>
+            {lines.map((l) => <tr key={l.lineNo}><td>{l.lineNo}</td><td className="mono">{l.sku ?? <span className="mh-warn" title="Chưa nhận diện mã — ghép ở MH22">{l.nccSku || '—'}</span>}</td><td>{l.nccName}{l.isGift && <span className="badge badge-gray" style={{ marginLeft: 4 }}>KM</span>}</td>
+              <td>{l.unit ?? l.nccUnit}</td><td className="num">{fmt(l.qty)}</td><td className="num">{fmt(l.price)}</td><td className="num">{fmt(l.amount)}</td><td className="num">{l.taxRate === null ? (l.kkknt ? 'KKKNT' : 'KCT') : `${l.taxRate}%`}</td><td className="num">{fmt(l.taxAmount)}</td></tr>)}
+            <tr><td colSpan={6}><b>Cộng</b></td><td className="num"><b>{fmt(lines.reduce((t, l) => t + l.amount, 0))}</b></td><td /><td className="num"><b>{fmt(lines.reduce((t, l) => t + l.taxAmount, 0))}</b></td></tr>
+          </tbody></table>}
+    </div>
   );
 }

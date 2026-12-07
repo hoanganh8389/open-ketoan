@@ -35,7 +35,7 @@ export const REQ_GROUPS: { key: ReqGroup; label: string }[] = [
   { key: 'FI', label: 'FI — Kế toán tổng hợp' },
   { key: 'AP', label: 'AP — Quản lý công nợ phải trả' },
   { key: 'AR', label: 'AR — Quản lý công nợ phải thu' },
-  { key: 'FA', label: 'FA — Quản lý TSCĐ / CCDC / CP trả trước' },
+  { key: 'FA', label: 'FA — Quản lý TSCĐ / CCDC / CP chờ phân bổ' },
   { key: 'RP', label: 'RP — Quản lý thanh toán' },
   { key: 'TAX', label: 'Quản lý thuế và in ấn' },
   { key: 'REPORT', label: 'Báo cáo yêu cầu chung' },
@@ -93,7 +93,7 @@ export const FINANCE_REQUIREMENTS: Requirement[] = [
     screens: ['DM09', 'DM05', 'ACC56'], guides: ['hinh-thuc-thanh-toan', 'so-quy'],
   },
   {
-    code: 'DM-008', group: 'DM', name: 'Danh mục TSCĐ / CCDC / CP trả trước', updated: D,
+    code: 'DM-008', group: 'DM', name: 'Danh mục TSCĐ / CCDC / CP chờ phân bổ', updated: D,
     features: [
       f('Hiển thị danh sách', 'done'),
       f('Import hình ảnh, kích thước, điện năng… tương ứng từng mã tài sản', 'done', 'Thẻ có phần thông số kỹ thuật (tên – giá trị) và ảnh; Excel có cột Kích thước, Điện năng tiêu thụ, Thông số khác. Ảnh chọn trên thẻ, chưa nhập ảnh hàng loạt từ Excel'),
@@ -103,7 +103,7 @@ export const FINANCE_REQUIREMENTS: Requirement[] = [
       f('Phân loại nhóm tài sản, loại tài sản', 'done'),
       f('Ghi nhận giá trị khấu hao đã chạy và kế hoạch khấu hao trong tương lai', 'done', 'Số đã trích từng tháng; lịch khấu hao cả vòng đời ở thẻ; màn Kế hoạch khấu hao, phân bổ (TS01)'),
     ],
-    solution: 'Thẻ tài sản cố định, công cụ dụng cụ, chi phí trả trước: nguyên giá, giá trị còn lại, số tháng, loại tài sản, chi nhánh, bộ phận, khoản mục, hợp đồng, phân bổ nhiều nơi, mức trích theo thuế, nhóm công cụ dụng cụ, mục đích sử dụng, thông số kỹ thuật, ảnh; nhập đầu kỳ từ Excel.',
+    solution: 'Thẻ tài sản cố định, công cụ dụng cụ, chi phí chờ phân bổ: nguyên giá, giá trị còn lại, số tháng, loại tài sản, chi nhánh, bộ phận, khoản mục, hợp đồng, phân bổ nhiều nơi, mức trích theo thuế, nhóm công cụ dụng cụ, mục đích sử dụng, thông số kỹ thuật, ảnh; nhập đầu kỳ từ Excel.',
     screens: ['ACC28', 'ACC22', 'ACC23', 'ACC29'], guides: ['tai-san'], plan: 'Đợt 4',
   },
   {
@@ -266,15 +266,15 @@ export const FINANCE_REQUIREMENTS: Requirement[] = [
   {
     code: 'FA-001', group: 'FA', name: 'Nhập giao dịch tăng tài sản, chi phí', updated: D,
     features: [
-      f('Hiển thị danh sách các phiếu ghi tăng TSCĐ / CCDC / CP trả trước', 'done'),
+      f('Hiển thị danh sách các phiếu ghi tăng TSCĐ / CCDC / CP chờ phân bổ', 'done'),
       f('Tìm kiếm các phiếu ghi tăng', 'done'),
-      f('Nhập mới phiếu ghi tăng TSCĐ / CCDC / CP trả trước', 'done'),
-      f('Nhập mới phiếu ghi tăng CP trả trước', 'done'),
+      f('Nhập mới phiếu ghi tăng TSCĐ / CCDC / CP chờ phân bổ', 'done'),
+      f('Nhập mới phiếu ghi tăng CP chờ phân bổ', 'done'),
       f('Sửa / xoá phiếu (theo phân quyền)', 'done'),
       f('Đẩy giá trị nguyên giá sang danh mục, đưa ra bảng khấu hao / phân bổ kế hoạch', 'done', 'Lịch khấu hao cả vòng đời ở thẻ; màn Kế hoạch khấu hao, phân bổ (TS01) các tháng tới'),
       f('Đẩy dữ liệu hạch toán sang sổ cái', 'done', 'Nút Hạch toán ghi tăng ở thẻ: gợi ý Nợ TK nguyên giá / chờ phân bổ, lập phiếu kế toán'),
     ],
-    solution: 'Thêm thẻ tài sản / công cụ / chi phí trả trước, nhập đầu kỳ từ Excel; hạch toán ghi tăng thành phiếu kế toán; lịch khấu hao cả vòng đời và kế hoạch các tháng tới.',
+    solution: 'Thêm thẻ tài sản / công cụ / chi phí chờ phân bổ, nhập đầu kỳ từ Excel; hạch toán ghi tăng thành phiếu kế toán; lịch khấu hao cả vòng đời và kế hoạch các tháng tới.',
     screens: ['ACC28', 'ACC22', 'ACC23', 'TS01'], guides: ['tai-san'], plan: 'Đợt 4',
   },
   {
@@ -282,7 +282,7 @@ export const FINANCE_REQUIREMENTS: Requirement[] = [
     features: [
       f('Hiển thị danh sách các phiếu đã ghi giảm', 'done'),
       f('Tìm kiếm các phiếu ghi giảm', 'done'),
-      f('Nhập mới phiếu ghi giảm CP trả trước', 'done', 'Nút Ghi giảm / thanh lý ở thẻ: Nợ TK chi phí / Có 242 phần chưa phân bổ'),
+      f('Nhập mới phiếu ghi giảm CP chờ phân bổ', 'done', 'Nút Ghi giảm / thanh lý ở thẻ: Nợ TK chi phí / Có 242 phần chưa phân bổ'),
       f('Sửa / xoá phiếu (theo phân quyền)', 'done'),
       f('Cập nhật nguyên giá sang danh mục, đưa ra bảng khấu hao kế hoạch đã điều chỉnh', 'done', 'Đánh giá lại cập nhật thẻ; lịch khấu hao tính lại theo thẻ'),
       f('Đẩy dữ liệu hạch toán sang sổ cái', 'done', 'Gợi ý Nợ hao mòn / Có nguyên giá, Nợ 8111 / Có nguyên giá phần còn lại; lập phiếu kế toán, thẻ chuyển sang đã ghi giảm'),
@@ -331,13 +331,13 @@ export const FINANCE_REQUIREMENTS: Requirement[] = [
       f('Hiển thị danh sách', 'done'), f('Tìm kiếm', 'done'), f('Nhập mới', 'done'), f('Sửa / xoá (theo phân quyền)', 'done'),
       f('Cập nhật giá trị khấu hao sang danh mục', 'done'), f('Đẩy dữ liệu hạch toán sang sổ cái', 'done'),
     ],
-    solution: 'Tính khấu hao / phân bổ hằng tháng cho cả TSCĐ, CCDC, chi phí trả trước (tháng đầu theo ngày, tháng cuối trích nốt), tự ghi sổ; tính lại thì đảo bút toán cũ; dồn các tháng chưa trích.',
+    solution: 'Tính khấu hao / phân bổ hằng tháng cho cả TSCĐ, CCDC, chi phí chờ phân bổ (tháng đầu theo ngày, tháng cuối trích nốt), tự ghi sổ; tính lại thì đảo bút toán cũ; dồn các tháng chưa trích.',
     screens: ['ACC31', 'ACC27'], guides: ['tai-san'],
   },
   {
     code: 'FA-007', group: 'FA', name: 'Thay đổi năm tài chính tài sản', updated: D,
     features: [
-      f('Đóng năm tài chính trước của TSCĐ / CCDC / CP trả trước', 'done', 'Khoá kỳ các tháng của năm cũ, loại chứng từ Khấu hao, phân bổ (ACC2)'),
+      f('Đóng năm tài chính trước của TSCĐ / CCDC / CP chờ phân bổ', 'done', 'Khoá kỳ các tháng của năm cũ, loại chứng từ Khấu hao, phân bổ (ACC2)'),
       f('Kết chuyển số dư từ năm tài chính tài sản cũ sang năm mới', 'done', 'Không cần bước kết chuyển: nguyên giá, luỹ kế tính liên tục qua các năm'),
     ],
     solution: 'Số dư tài sản tính liên tục từ thẻ và số đã trích qua các năm, đầu năm cứ tính khấu hao tháng 1; chốt năm cũ bằng khoá kỳ.',
