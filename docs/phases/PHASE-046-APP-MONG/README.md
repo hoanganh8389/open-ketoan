@@ -6,7 +6,7 @@
 > **Việc lộ trình:** —
 > **Checklist công bố:** —
 > **Phân hệ:** he-thong · tong-hop
-> **Trạng thái:** 🟡 W0 xong (06/12, #992); Q046-1…4 đã chốt. **Đợt 0 đang làm** (S046-2, nhánh `feat/s046-2-dot-0`) vì `v0.3.0` đã phát hành 07/12. Dòng app bỏ được tới nay: **0** / ~63,2k dòng không phải nghiệp vụ. Xem [§Tiến độ · lộ trình tiếp](#tiến-độ--lộ-trình-tiếp).
+> **Trạng thái:** 🟡 W0 xong (06/12, #992); Q046-1…4 đã chốt. **Đợt 0 xong** (S046-2, #1061 vào `dev` 07/12). Dòng app bỏ được tới nay: **287** / ~63,2k dòng không phải nghiệp vụ (S046-2 đợt 0 xong 07/12, #1061). Xem [§Tiến độ · lộ trình tiếp](#tiến-độ--lộ-trình-tiếp).
 > **Nền:** open-ketoan `dev` ≈ `0ba4952` / `a1130df` (đo 06/12) · open-silk `0.8.0-beta.7` (`0983fde`) · [PHASE-045](../PHASE-045-UAR-05B-TACH-RUNTIME/README.md) (UAR) · [BOUNDARY-INVENTORY](../PHASE-045-UAR-05B-TACH-RUNTIME/BOUNDARY-INVENTORY.md)
 > **Phụ thuộc:** PHASE-045 B6 (đợt 1) · open-silk lane R nhận phần C (đợt 3) · cổng nghiệm thu NT-UAR-2 và NT-UAR-4 của chủ dự án
 > **Người làm chính:** lane R open-silk (Johnny Chu - Chu Hoàng Anh)
@@ -137,14 +137,14 @@ Các nhận định còn lại trong ba bảng đo là số của agent, **chưa
 | NT-UAR-3 — đối soát 0 lệch | ❌ chờ bản sao CSDL ẩn danh + fixture số dư (S045-4) |
 | NT-UAR-4 — nâng lõi 0 tệp nghiệp vụ | 🟡 beta.3 → beta.7 chạm 12 `package.json`, 0 tệp mã; open-ketoan tụt 3 bản lõi (beta.7 so với beta.10) |
 | NT-UAR-5 — gói phát hành độc lập | ❌ `v0.3.0` chỉ có `evidence.txt`, `SCOREBOARD.md`, `SHA256SUMS` |
-| App mỏng — dòng đã bỏ | 0 / ~63,2k |
+| App mỏng — dòng đã bỏ | 287 / ~63,2k (đợt 0) |
 
 **Lộ trình tiếp (thứ tự đề xuất):**
 
 | # | Việc | Repo | Mở khoá |
 |---|---|---|---|
-| 1 | S046-2 đợt 0 (đang làm) | open-ketoan | ~0,28k dòng đầu tiên |
-| 2 | Phát hành open-silk 0.8.0-beta.11 (V4) → S045-19 nâng open-ketoan beta.7 → beta.11, đếm tệp nghiệp vụ bị chạm | open-silk → open-ketoan | V4 cho UAR; số đo NT-UAR-4 |
+| 1 | ✅ S046-2 đợt 0 (#1061) | open-ketoan | 287 dòng đầu tiên |
+| 2 | ✅ open-silk 0.8.0-beta.11 đã phát hành (open-silk #480) → ☐ S045-19 nâng open-ketoan beta.7 → beta.11, đếm tệp nghiệp vụ bị chạm | open-silk → open-ketoan | V4 cho UAR; số đo NT-UAR-4 |
 | 3 | S046-11 script đo N/L/C/T/G | open-ketoan | báo tiến độ bằng số dòng mỗi đợt |
 | 4 | S045-11 phần cuối: khối `runner` + `bizcity.lock.json`; trường health `bookMode` / `envLabel` / `bugReportUrl` (lõi nhận qua claim open-silk) | open-silk + open-ketoan | NT-UAR-2; điều kiện B6 |
 | 5 | S045-17 module / kernel khai `@bizcity/*` là `peerDependencies` + cổng đếm tệp nghiệp vụ = 0 | open-ketoan | NT-UAR-4 đạt hẳn |
