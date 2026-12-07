@@ -49,9 +49,9 @@ git worktree add --detach "$WT" "$REF" >/dev/null
 (
   cd "$WT"
   npm ci --no-audit --no-fund --loglevel=error >/dev/null
-  npm run build -w @ketoan/contracts >/dev/null
-  # [2026-11-02 08:12 PM Johnny Chu - Chu Hoàng Anh] PHASE-010 — 2.8: bản có gói mua-hang-domain thì build gói đó
-  if [ -d modules/mua-hang/domain ]; then npm run build -w @bizcity/mua-hang-domain >/dev/null; fi
+  # [2026-12-07 06:31 PM Johnny Chu - Chu Hoàng Anh] CAT-RC1 — B-14: build cả repo của bản trước (v0.2.0 cần @ketoan/legacy/dist,
+  # chỉ build contracts + mua-hang-domain thì API cũ không khởi động, cổng báo nhầm "không nạp được dữ liệu mẫu")
+  npm run build >/dev/null
   DATABASE_URL="$URL" SEED_TENANT_CODE=nangcap SEED_ADMIN_PASSWORD='NangCap@123' npm run db:seed >/dev/null
 )
 OLD="$(cd "$WT" && git ls-files db/migrations | grep -c '\.sql$' || true)"

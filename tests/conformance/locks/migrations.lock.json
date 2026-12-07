@@ -1,7 +1,7 @@
 {
   "contract": "bizcity_migration_lock@1",
   "note": "Băm (LF) các migration đã phát hành. Tệp trong đây không được sửa — R-DB-1. Cập nhật: --update-lock khi phát hành.",
-  "updatedAt": "2026-12-03",
+  "updatedAt": "2026-12-07",
   "files": {
     "0001_goc_nen_tang.sql": "sha256:ac78674b5139710f74c944f0c937b8da6ca4165e29c9943de7a5b9f4c4f9ca7b",
     "0002_goc_danh_muc.sql": "sha256:c657d86bc4aaa5f7a65da4e09a5710f80202254afea8f7e666a27d6a6e84f834",
@@ -199,6 +199,19 @@
     "0197_ai_nhan_dien.sql": "sha256:00d3fafdf54bfa13e6cbb5a62fe7050efda21e3a097c993b14bd14064ce420f8",
     "0198_bang_gia_mua_phien_ban.sql": "sha256:2ecf9fd010d213a80e8fc0990bfd6788504b208502964678a86d756e3ebc1b80",
     "0199_doc_chi_nhanh_cap_tren_co_cau.sql": "sha256:4ab8c505b0a9d36ce4b7a53fce8cb18f3417c9a28a955ec3567d154e91adeaaf",
-    "0200_muc_rang_buoc_chi_tiet_tai_khoan.sql": "sha256:f9afa767cbdb0ac746f6513856972bf0c1ed541c3a053516b80f3269241d36b1"
+    "0200_muc_rang_buoc_chi_tiet_tai_khoan.sql": "sha256:f9afa767cbdb0ac746f6513856972bf0c1ed541c3a053516b80f3269241d36b1",
+    "0201_muc_dich_mua_vao_loai_hang.sql": "sha256:734b617011049b66a0ef962067c6254784600e3969d96290fa1effeccecfd136",
+    "0202_tk_loai_kho_chi_tiet.sql": "sha256:9994791d95de6c8cbc97080ceda2afee60416cccac646f97bec598aed88ae424",
+    "0203_muc_dich_nhap_kho_tk_loai_kho.sql": "sha256:7506e766c81ccbae0e71c4da29646b5cd79094e07f2f2f896777152e4eaaa6b0",
+    "0204_hang_ncc_chua_ghep.sql": "sha256:ca85a95c0d5ac37607411536f3b29f762e098a68cbb967ba5117215d2860ab0d",
+    "0205_the_tai_san_chung_tu_nguon.sql": "sha256:db1b0c81638e1a57ff5b50f890ddfd2792ba42d19e1a091ca62a6b86311268eb",
+    "0206_the_nguoi_giu_cap_phat_thu_hoi.sql": "sha256:2c61f760ee350cdf3cb20fb5e6e4daa8cd1a4133fed85d7e2af91da84b9ce284",
+    "0207_phieu_ghep_ma_hang_ncc.sql": "sha256:b72e9309d46f65b8b653d713dde4e945c137e36663e4bc642e83a2d3e0a849c4",
+    "0208_phieu_ghep_ma_so_chung_tu.sql": "sha256:07dbe6de5551dc8cfc9b55e54b03bce89dfa86202ee17543472938efe744ccba",
+    "0209_loai_hang_chi_phi_tra_truoc.sql": "sha256:870eaa4eb2089a1a2bf00a0acbdd8c72215d8d272a16975e609dafca5a816ddb",
+    "0210_muc_dich_nhom_tk_kho.sql": "sha256:ac10f9be80be0dae21ee7cea8b4e8d963a4407ca7b527a18471d90b84e6ce500",
+    "0211_supplier_items_rls.sql": "sha256:665392616315abd09c57e26aadabf12c34f0cae6f5c98ca2df537520e2d5c673",
+    "0212_quy_ke_toan_vao_so_chung_tu.sql": "sha256:176d9acfad2f471a2915026c361aaf3ea58ae5944ae1873101484184548d68d2",
+    "0213_tai_san_vao_so_chung_tu.sql": "sha256:490feff2b603c01bc7d2551f7f4f905aa28b9147e00c82769a2fb6a5823dff54"
   }
 }
