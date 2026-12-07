@@ -57,7 +57,7 @@ Chủ dự án (06/12): "làm phase 'app mỏng': phân loại kỹ khoảng 25%
 
 | Đợt | Nội dung | Dòng app bỏ (ước) | Chờ ai | Cổng thêm |
 |---|---|---|---|---|
-| **0** | Xoá mã chết web (`BlockedHint`, `ExcelImport`, `ChonNhieuTaiKhoan`, 314 dòng). Thay bản L: `numbering.ts` → `defaultNumberer`. *(Đo lại 07/12: `PhienBanLoi` dời 3e, `money.check` + diag `events`/`evidence` dời 3a, codemod shim thành Q046-5 — [nhật ký](40-MASTER-CHECKLIST.md#nhật-ký).)* | ~0,34k | không ai (v0.3.0 đã phát hành) | selfcheck `--strict`, typecheck, test |
+| **0** | Xoá mã chết web (`ExcelImport`, `ChonNhieuTaiKhoan`, 258 dòng). Thay bản L: `numbering.ts` → `defaultNumberer`. *(Đo lại 07/12: `BlockedHint` giữ — chuẩn R-BLOCK-2; `PhienBanLoi` dời 3e, `money.check` + diag `events`/`evidence` dời 3a, codemod shim thành Q046-5 — [nhật ký](40-MASTER-CHECKLIST.md#nhật-ký).)* | ~0,28k | không ai (v0.3.0 đã phát hành) | selfcheck `--strict`, typecheck, test |
 | **1** | Gắn với **PHASE-045 B6**. Xoá `main.ts`, `core/observability.ts`, `system/metrics.routes.ts` (chuyển collector sang `registerCollector`), `module.actions`, `db/migrate`. Thêm khoảng 438 dòng khi phân hệ thành ModuleDef | ~0,4k (+0,4k) | PHASE-045: V4 CORS, trường health, B4, B5 | B4 đối soát P01–P12 = 0 lệch; **NT-UAR-1, NT-UAR-2** |
 | **2** | Chuyển bề mặt action sang lõi: `access` + `auth` → `USER_ADMIN_ACTIONS` / `ROLE_ACTIONS` / `AUTH_ACTIONS` (~1,1k, đang chạy song song logic bảo mật); `notify`, `settings-values`, `settings-overview`. Web L? sau đó: `ThongBao`, `ConfigCenter`, `TraMa`, `NhapExcelWizard`, `KpiCards` | ~2,1k + 2,7k web | lõi: module bắt buộc cho `MODULE_ACTIONS`, action api-keys, trường health của app | đổi đường route **một lần**, không gắn song song; bí danh mã action cũ (bằng chứng, idempotency, tên công cụ MCP) |
 | **3** | Lõi nhận phần C, mỗi khối một claim ở open-silk: (a) khung selfcheck thành gói `packages/conformance`, app giữ check N làm plugin; (b) `@bizcity/cli`, app chỉ đăng ký lệnh kế toán; (c) bộ triển khai (`cai-nhanh`, `cap-nhat`, sao lưu, giám sát) vào `templates/`, app thêm móc "Nợ = Có"; (d) devtools (proxy Tempo/Loki/Prometheus), site provisioning `/_sites/v1/*`; (e) gói UI cho web (DataGrid, ReportPanel, filters, PageHeader, khung app) qua `@bizcity/web-shell`; (f) công cụ quy trình (CLAIMS, bảng việc, R-SIG) → tools lõi hoặc open-hub; công cụ đo tiết kiệm → opensilk-benchmarks | đến ~26k | open-silk lane R; chủ dự án chốt Q046-1…4 | mỗi khối: lõi phát hành trước, app nâng gói rồi xoá; **NT-UAR-4** (nâng lõi 0 tệp nghiệp vụ) |
@@ -143,7 +143,7 @@ Các nhận định còn lại trong ba bảng đo là số của agent, **chưa
 
 | # | Việc | Repo | Mở khoá |
 |---|---|---|---|
-| 1 | S046-2 đợt 0 (đang làm) | open-ketoan | ~0,34k dòng đầu tiên |
+| 1 | S046-2 đợt 0 (đang làm) | open-ketoan | ~0,28k dòng đầu tiên |
 | 2 | Phát hành open-silk 0.8.0-beta.11 (V4) → S045-19 nâng open-ketoan beta.7 → beta.11, đếm tệp nghiệp vụ bị chạm | open-silk → open-ketoan | V4 cho UAR; số đo NT-UAR-4 |
 | 3 | S046-11 script đo N/L/C/T/G | open-ketoan | báo tiến độ bằng số dòng mỗi đợt |
 | 4 | S045-11 phần cuối: khối `runner` + `bizcity.lock.json`; trường health `bookMode` / `envLabel` / `bugReportUrl` (lõi nhận qua claim open-silk) | open-silk + open-ketoan | NT-UAR-2; điều kiện B6 |

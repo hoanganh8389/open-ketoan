@@ -11137,7 +11137,7 @@
     {
       "id": "S046-2",
       "phase": "PHASE-046",
-      "title": "Đợt 0 (đo lại 07/12): xoá mã chết web 314 dòng (BlockedHint, ExcelImport, ChonNhieuTaiKhoan); numbering.ts → defaultNumberer của lõi. Ba mục cũ dời đợt: PhienB…",
+      "title": "Đợt 0 (đo lại 07/12): xoá mã chết web 258 dòng (ExcelImport, ChonNhieuTaiKhoan; giữ BlockedHint — thành phần chuẩn của R-BLOCK-2 / SC-UI-1, thay khi web lên gó…",
       "priority": "P1",
       "status": "partial",
       "column": "doing",
@@ -11146,13 +11146,13 @@
         "branch": "feat/s046-2-dot-0",
         "state": "đang làm",
         "since": "2026-12-07",
-        "dot": "PHASE-046 · S046-2 — Đợt 0 app mỏng (phạm vi đo lại 07/12): xoá mã chết web BlockedHint, ExcelImpor…"
+        "dot": "PHASE-046 · S046-2 — Đợt 0 app mỏng (phạm vi đo lại 07/12): xoá mã chết web ExcelImport, ChonNhieuT…"
       },
       "modules": [
         "he-thong",
         "tong-hop"
       ],
-      "facet": "F1",
+      "facet": "F5",
       "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
       "line": 13
     },

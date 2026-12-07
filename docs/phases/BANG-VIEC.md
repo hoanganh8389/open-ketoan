@@ -39,7 +39,7 @@
 | [S044-1](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L11) | PHASE-044 | tong-hop · cong-no | README, 00, checklist; khuôn payroll §4 vào bizcityledgerintake@1 dạng đề xuất; ghi Q030-1 đã chốt ở PHASE-030 | P2 | khanhtd (phiên Claude, nhan-su-luong) · `docs/phase-044-nhan-su-luong` |
 | [S044-3](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L13) | PHASE-044 | tong-hop · cong-no | B1 — npx bizcity module new nhan-su; hồ sơ nhân viên (đối tượng employee qua core.partner.), người phụ thuộc,… | P2 | khanhtd (phiên Claude, nhan-su-luong) · `feat/phase-044-b1-ho-so-nhan-su` |
 | [S045-4](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L13) | PHASE-045 | he-thong · tong-hop | B0: api-surface.json (route, action, MCP, quyền, sự kiện, job) và accounting-baseline.json (số dư theo tenant… | P0 | @Thuy2k (Nguyễn Văn Thủy) — chờ xác nhận (Q045-2) · `docs/phase-045-s045-4-fixture` |
-| [S046-2](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L13) | PHASE-046 | he-thong · tong-hop | Đợt 0 (đo lại 07/12): xoá mã chết web 314 dòng (BlockedHint, ExcelImport, ChonNhieuTaiKhoan); numbering.ts → … | P1 | Johnny Chu - Chu Hoàng Anh (lane R open-silk) · `feat/s046-2-dot-0` |
+| [S046-2](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L13) | PHASE-046 | he-thong · tong-hop | Đợt 0 (đo lại 07/12): xoá mã chết web 258 dòng (ExcelImport, ChonNhieuTaiKhoan; giữ BlockedHint — thành phần … | P1 | Johnny Chu - Chu Hoàng Anh (lane R open-silk) · `feat/s046-2-dot-0` |
 
 ## Chờ merge (0)
 
