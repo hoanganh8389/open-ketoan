@@ -1,5 +1,5 @@
 /** Dùng chung cho các màn quản trị bán lẻ (NT-BH-008): bảng tham số kỳ / chi nhánh, gọi API module, nhãn trạng thái. */
-import { useState, type ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import { BranchCheckList, FilterLayout, PeriodField, useApi, useQuery } from '@bizcity/ui-kit';
 
 export const M = '/api/v1/m/pos';
@@ -18,7 +18,12 @@ export function useRange(extra: Record<string, string> = {}) {
 
 /** Khung trang danh sách / báo cáo: bảng tham số (kỳ, chi nhánh, ô riêng của màn) + nội dung. */
 // [2026-12-07 10:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G1: `ghim` (luôn ghim bảng lọc bên trái) + `side` (số liệu tổng dưới nút Tìm kiếm) cho các thẻ BH18; màn khác không truyền → như cũ (đóng góp)
+// [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-099 B5: ô đầu bảng lọc (vd ô chọn Báo cáo của thẻ Báo cáo BH18) qua ngữ cảnh — màn báo cáo không phải sửa (đóng góp)
+/** Ô đặt trên cùng bảng lọc của mọi RangeLayout bên trong (thẻ Báo cáo BH18 đặt ô chọn báo cáo). Ngoài Provider → không có gì. */
+export const DauBangLoc = createContext<ReactNode>(null);
+
 export function RangeLayout({ r, id, children, more, ghim, side }: { r: ReturnType<typeof useRange>; id: string; children: ReactNode; more?: ReactNode; ghim?: boolean; side?: ReactNode }) {
+  const dau = useContext(DauBangLoc);
   return (
     <FilterLayout
       ghim={ghim}
@@ -27,6 +32,7 @@ export function RangeLayout({ r, id, children, more, ghim, side }: { r: ReturnTy
       boThamSo={{ value: r.draft, onApply: ((v: Range) => r.setDraft({ ...r.draft, ...v })) as never, id }}
       filters={(
         <>
+          {dau}
           <PeriodField from={r.draft.from} to={r.draft.to} onChange={(from, to) => r.setDraft({ ...r.draft, from, to })} />
           <BranchCheckList value={r.draft.branches} onChange={(branches) => r.setDraft({ ...r.draft, branches })} />
           {more}

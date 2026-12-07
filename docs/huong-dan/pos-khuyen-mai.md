@@ -8,17 +8,20 @@ Khai báo khuyến mại cho máy bán POS (và phiếu bán): mua nhiều giả
 
 Mở: **Bán hàng → Chính sách bán → Chương trình khuyến mại**. Ai cũng xem và thử tính được; thêm / sửa / ngừng khuyến mại cần quyền ghi cấu hình (kế toán trưởng, quản trị), chương trình có hạn mức cần quyền ghi danh mục.
 
-Từ 15/11/2026 đây là **màn duy nhất** khai ưu đãi bán hàng — màn *Chương trình bán (BH12)* đã gộp vào đây (đường cũ tự chuyển sang thẻ *Có hạn mức*). Ba thẻ:
+<!-- [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-099: BH18 còn 3 thẻ Tổng quan · CTKM · Báo cáo (đóng góp) -->
+Từ 15/11/2026 đây là **màn duy nhất** khai ưu đãi bán hàng (màn *Chương trình bán (BH12)* đã gộp vào). Từ 07/12/2026 (NT-BH-099) màn còn **ba thẻ**:
 
-| Thẻ | Nội dung |
-|---|---|
-| **Khuyến mại** | Chương trình khuyến mại theo 8 loại như plugin cũ (bên dưới) |
-| **Có hạn mức** | Tặng hàng / giảm giá (kể cả cận date) trên **một mặt hàng**, mỗi cửa hàng một số suất — quà của nhà cung cấp, hàng xả. Bấm một dòng để xem, **Sửa** hạn mức. Chi tiết: [Chương trình có hạn mức](bh-chuong-trinh.md) |
-| **Báo cáo hạn mức** | Hạn mức / đã dùng / còn lại từng cửa hàng, tốc độ dùng, số dùng trong kỳ |
-| **Nháp / chờ duyệt** | Khuyến mại mới / bản sửa chưa phát hành: gửi duyệt, duyệt, từ chối, nhật ký (từ 18/11/2026, bên dưới) |
-| **Báo cáo khuyến mại** | Khuyến mại đã dùng theo chương trình × cửa hàng × kỳ (bên dưới) |
+| Thẻ | Nội dung | Quyền |
+|---|---|---|
+| **Tổng quan** | Bộ lọc chi nhánh + kỳ, 4 số theo kỳ (Đơn có áp, Doanh thu đơn có áp, Tiền giảm, Số quà); bên phải các ô số cảnh báo (lệch phạm vi, tặng thiếu quà, chiết khấu tay, quà tay, hạn mức / ngân sách sắp hết / vượt, chương trình sắp hết hạn…) — bấm một ô ra bảng ngay dưới; cảnh báo xử lý được như trước (trước là thẻ *Kiểm soát*, bên dưới) | Xem kiểm soát chương trình khuyến mại |
+| **CTKM** | Danh sách chương trình. Cột trái: Kỳ (hiệu lực chạm kỳ, để trống = mọi chương trình), Chi nhánh, số **Đang chạy / Sắp chạy / Đã ngừng / Đã hết / Nháp / Chờ duyệt / Bị từ chối** — bấm để lọc. Tên thẻ kèm số chờ duyệt, vd *CTKM (2 chờ duyệt)*. **Bấm đúp** (hoặc chọn dòng → **Xem**) mở đủ khai báo ở chế độ xem; **Sửa** mới mở form | Đọc danh mục |
+| **Báo cáo** | Ô **Báo cáo** đầu bảng lọc bên trái: *Theo chương trình × cửa hàng*, *Theo hạn mức*, *Chi phí khuyến mại*, *Quyết toán quà* — bộ lọc và số tổng đổi theo báo cáo | Hai báo cáo đầu: đọc danh mục; Chi phí, Quyết toán quà: báo cáo máy bán |
 
-**+ Thêm** ở thẻ *Khuyến mại* mở form chương trình, loại chọn trong form — **8 loại như plugin cũ**: Chiết khấu, Mua X tặng Y, Giảm giá cố định, Theo lô hàng, Voucher / Mã giảm giá, Combo bộ sản phẩm, Quà tặng theo giá trị đơn hàng, Mua đủ sản phẩm tặng sản phẩm giá thấp nhất. Chương trình **có hạn mức cửa hàng** (*Tặng hàng có hạn mức cửa hàng*, *Giảm giá có hạn mức cửa hàng*) thêm ở thẻ riêng *Có hạn mức* (**+ Thêm** của thẻ đó). **Thử tính** (không chọn dòng nào) tính một giỏ hàng với **mọi** chương trình đang chạy, cả hai kiểu — đúng kết quả máy bán và phiếu bán nhập tay nhận.
+Địa chỉ cũ vẫn mở đúng chỗ: `?the=kiem-soat` → Tổng quan, `?the=nhap` → CTKM lọc Chờ duyệt, `?the=han-muc` → CTKM lọc *Có hạn mức cửa hàng (cũ)*, `?the=bao-cao-km` / `?the=bao-cao` → Báo cáo theo chương trình / theo hạn mức, `/app/pos/chi-phi-km`, `/app/pos/quyet-toan-qua` → Báo cáo Chi phí / Quyết toán quà.
+
+**Hạn mức là cài đặt thêm của mọi chương trình**: tối đa SL quà / SL hàng được giảm / ngân sách (tổng, mỗi cửa hàng, riêng cửa hàng) và hạn mức lượt theo cửa hàng khai ngay trong form chương trình (khung Hạn mức) hoặc nút **Hạn mức SL / ngân sách**. Không tạo mới *chương trình có hạn mức cửa hàng* kiểu BH12 nữa — giá chương trình một mặt hàng (kể cả cận date) khai bằng loại **Giảm giá cố định** (giá mới, lọc HSD / lô), tặng hàng bằng **Mua X tặng Y**, rồi đặt hạn mức từng cửa hàng. Chương trình loại cũ đang có vẫn ở CTKM (mục *Có hạn mức cửa hàng (cũ)* ở cột trái) để xem / sửa hạn mức / ngừng tới khi hết.
+
+**+ Thêm** ở thẻ *CTKM* mở form chương trình, loại chọn trong form — **8 loại như plugin cũ**: Chiết khấu, Mua X tặng Y, Giảm giá cố định, Theo lô hàng, Voucher / Mã giảm giá, Combo bộ sản phẩm, Quà tặng theo giá trị đơn hàng, Mua đủ sản phẩm tặng sản phẩm giá thấp nhất. Chương trình **có hạn mức cửa hàng** (*Tặng hàng có hạn mức cửa hàng*, *Giảm giá có hạn mức cửa hàng*) thêm ở thẻ riêng *Có hạn mức* (**+ Thêm** của thẻ đó). **Thử tính** (không chọn dòng nào) tính một giỏ hàng với **mọi** chương trình đang chạy, cả hai kiểu — đúng kết quả máy bán và phiếu bán nhập tay nhận.
 
 ## Danh sách
 
@@ -224,3 +227,19 @@ Thẻ **Khuyến mại** và **Nháp / chờ duyệt** cùng khung với các th
 - Thẻ Khuyến mại: số tổng **Đang chạy / Sắp chạy / Đã ngừng / Đã hết** theo kỳ / chi nhánh đang lọc; bấm một số để chỉ xem nhóm đó, bấm lại để bỏ.
 - Cột Từ ngày / Đến ngày hiện `dd/mm/yyyy` (sắp theo ngày); Đến ngày trống ghi **không hạn**.
 - Thẻ **Có hạn mức** giữ ô tìm + lọc trạng thái riêng như cũ.
+
+## Chi tiết chương trình (từ 07/12/2026, NT-BH-099)
+<!-- [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-099: BH18 còn 3 thẻ Tổng quan · CTKM · Báo cáo (đóng góp) -->
+
+Ở thẻ **CTKM**, bấm đúp một chương trình (hoặc chọn → **Xem**): màn chi tiết ở chế độ xem, các thẻ con:
+
+| Thẻ con | Nội dung |
+|---|---|
+| Thông tin chung | Mã, tên, mô tả, loại, thời gian, giờ / ngày trong tuần, loại đơn, kênh bán, điều kiện khách, lượt, áp đồng thời, cửa hàng áp |
+| Hàng / quà / điều kiện | Từng mặt hàng / combo / quà / mã voucher theo loại chương trình (kèm lọc HSD / lô) |
+| Hạn mức + ngân sách | Như nút *Hạn mức SL / ngân sách* (sửa ngay, có nhật ký — cần quyền ghi cấu hình) |
+| Lịch sử | Các bản đã phát hành (áp từ / đến, người, lúc, số chứng từ đã áp) + nhật ký lập / gửi duyệt / duyệt / từ chối / ngừng |
+| Đơn đã áp | Theo cửa hàng từ ngày bắt đầu chương trình tới hôm nay; bấm cửa hàng xem từng đơn (cần quyền báo cáo máy bán) |
+
+Nút **Sửa / Nhân bản / Hạn mức SL / ngân sách / Ngừng / Thử tính** ở đầu màn chi tiết như ở danh sách; **← Danh sách** quay lại.
+Bản nháp / chờ duyệt / bị từ chối: chọn số tương ứng ở cột trái thẻ CTKM → bảng nháp với nút Sửa nháp, Gửi duyệt, Duyệt, Từ chối, Nhật ký như thẻ *Nháp / chờ duyệt* cũ.

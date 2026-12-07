@@ -39,3 +39,6 @@ Khách lẻ (không mã khách) gộp một dòng **Khách lẻ**. Chương trì
 
 ## Xuất Excel
 Nút **Xuất Excel** của bảng (cả bản chi tiết và tổng hợp) — đúng cột, dòng đang lọc.
+
+<!-- [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-099: BH18 còn 3 thẻ Tổng quan · CTKM · Báo cáo (đóng góp) -->
+Trong màn **Chương trình khuyến mại (BH18)**: thẻ **Báo cáo** → ô *Báo cáo* chọn **Quyết toán quà** (từ 07/12/2026, NT-BH-099; đường `/app/pos/quyet-toan-qua` mở thẳng báo cáo này).

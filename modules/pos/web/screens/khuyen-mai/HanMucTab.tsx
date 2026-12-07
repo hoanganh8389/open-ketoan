@@ -4,7 +4,7 @@
  * Đọc `/api/v1/sale-programs` và `/api/v1/sale-programs/report` (giữ nguyên API).
  */
 // [2026-11-15 09:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-018: danh sách + báo cáo chương trình có hạn mức trong module pos (đóng góp)
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { DataGrid, ErrorBox, Loading, errorText, useApi, useQuery, type GridColumn } from '@bizcity/ui-kit';
 import { Badge, RangeLayout, SideStats, ngay, useRange, vnd } from '../../lib';
 import { PROGRAM_STATE, offerText, type Program, type ProgramKind, type ProgramState, type ReportRow } from './han-muc';
@@ -52,7 +52,7 @@ export function HanMucCtkmList({ onOpen }: { onOpen: (key: string) => void }) {
   if (q.isLoading) return <Loading />;
   if (q.error) return <ErrorBox error={errorText(q.error)} />;
   const rows = q.data?.data.items ?? [];
-  if (!rows.length) return <p className="muted">Chưa chương trình khuyến mại nào đặt hạn mức số lượng / ngân sách — chọn chương trình ở thẻ Khuyến mại, bấm <b>Hạn mức SL / ngân sách</b>.</p>;
+  if (!rows.length) return <p className="muted">Chưa chương trình khuyến mại nào đặt hạn mức số lượng / ngân sách — chọn chương trình ở thẻ CTKM, bấm <b>Hạn mức SL / ngân sách</b>.</p>;
   return (
     <div style={{ display: 'grid', gap: 4, marginBottom: 12 }}>
       <b>Chương trình khuyến mại có hạn mức số lượng / ngân sách</b>
@@ -80,14 +80,15 @@ export function HanMucList({ onOpen }: { onOpen: (p: Program) => void }) {
       {q.error && <ErrorBox error={errorText(q.error)} />}
       {q.isLoading ? <Loading /> : (
         <DataGrid rows={q.data ?? []} columns={cols} rowKey={(p) => p.id} storageKey="pos.khuyen-mai.han-muc" onRowClick={onOpen}
-          emptyText="Chưa có chương trình có hạn mức — bấm Thêm, chọn Tặng hàng / Giảm giá có hạn mức" exportName="chuong-trinh-han-muc" exportTitle="Chương trình có hạn mức" />
+          emptyText="Không có chương trình có hạn mức cửa hàng (loại cũ) — hạn mức nay khai ngay trong chương trình (khung Hạn mức / nút Hạn mức SL / ngân sách)" exportName="chuong-trinh-han-muc" exportTitle="Chương trình có hạn mức" />
       )}
     </div>
   );
 }
 
 // [2026-12-07 11:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G3: khung báo cáo chung ghim bên trái (Kỳ, chi nhánh tích chọn, Loại; Tìm kiếm mới tải), số tổng xếp dọc dưới nút, bảng bên phải (đóng góp)
-export function HanMucReport({ today }: { today: string }) {
+// [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-099 B5: báo cáo "Theo hạn mức" của thẻ Báo cáo — đầu bảng là thống kê hạn mức SL / ngân sách của chương trình (bảng trên thẻ Có hạn mức cũ) (đóng góp)
+export function HanMucReport({ today, dauBang }: { today: string; /** Khối đặt trên bảng (NT-BH-099: thống kê hạn mức SL / ngân sách). */ dauBang?: ReactNode }) {
   const api = useApi();
   const r = useRange({ from: `${today.slice(0, 8)}01`, to: today, kind: '' });
   const { from, to } = r.applied;
@@ -121,9 +122,11 @@ export function HanMucReport({ today }: { today: string }) {
         { key: 'periodAmount', label: 'Giá trị trong kỳ (đ)', value: totals.periodAmount, tone: 'info', hint: 'Giá trị quà / tiền giảm trong khoảng ngày lọc' },
       ]} />
     ) : undefined}>
+      {dauBang}
       {q.error && <ErrorBox error={errorText(q.error)} />}
       {q.isLoading ? <Loading /> : (
         <div style={{ overflowX: 'auto' }}>
+          <b>Chương trình có hạn mức cửa hàng (loại cũ) — theo cửa hàng</b>
           <table className="grid-table" style={{ width: '100%' }}>
             <thead><tr>
               <th>Chương trình</th><th>Cửa hàng</th><th className="num" title="Hạn mức của cửa hàng">Hạn mức</th><th className="num" title="Đã dùng từ đầu chương trình">Đã dùng</th>

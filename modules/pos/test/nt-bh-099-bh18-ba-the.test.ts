@@ -1,0 +1,69 @@
+// [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-099: BH18 còn 3 thẻ — thẻ theo quyền, địa chỉ cũ → chỗ mới, báo cáo theo quyền, nháp trong CTKM, tên thẻ kèm số chờ duyệt, chi tiết xem (đóng góp)
+import { describe, expect, it } from 'vitest';
+import { QUYEN_BAO_CAO, QUYEN_KIEM_SOAT, QUYEN_KM, baoCaoDuocXem, nhanTheCtkm, theDuocXem, viTriTuDiaChi } from '../web/screens/khuyen-mai/the-bh18.js';
+import { demNhap, locHanMucCu } from '../web/screens/khuyen-mai/loc-chuong-trinh.js';
+import { phamViCuaHang, phamViHang, thongTinChung } from '../web/screens/khuyen-mai/chi-tiet.js';
+import { emptyFixed, emptyOld, emptyQty } from '../web/screens/khuyen-mai/old-types.js';
+
+const co = (...q: string[]) => (p: string) => q.includes(p);
+const du = co(QUYEN_KM, QUYEN_BAO_CAO, QUYEN_KIEM_SOAT);
+
+describe('NT-BH-099 — BH18 ba thẻ Tổng quan · CTKM · Báo cáo', () => {
+  it('3.1 đủ quyền thấy 3 thẻ theo thứ tự; lệch chuẩn 1: không có quyền kiểm soát → không có Tổng quan, mở CTKM', () => {
+    expect(theDuocXem(du).map((t) => t.label)).toEqual(['Tổng quan', 'CTKM', 'Báo cáo']);
+    expect(theDuocXem(co(QUYEN_KM)).map((t) => t.key)).toEqual(['ctkm', 'bao-cao']);
+    expect(viTriTuDiaChi('/app/pos/khuyen-mai', '', co(QUYEN_KM))?.the).toBe('ctkm');
+    expect(viTriTuDiaChi('/app/pos/khuyen-mai', '', du)?.the).toBe('tong-quan');
+  });
+
+  it('3.2 địa chỉ cũ: kiem-soat → Tổng quan, nhap → CTKM Chờ duyệt, bao-cao → Báo cáo Theo hạn mức, bao-cao-km → Theo chương trình, BH24 → Chi phí; lệch chuẩn 3: han-muc → CTKM loại cũ', () => {
+    const at = (s: string, p = '/app/pos/khuyen-mai') => viTriTuDiaChi(p, s, du);
+    expect(at('?the=kiem-soat')).toEqual({ the: 'tong-quan', baoCao: null, loc: '' });
+    expect(at('?the=nhap')).toEqual({ the: 'ctkm', baoCao: null, loc: 'pending' });
+    expect(at('?the=km')).toEqual({ the: 'ctkm', baoCao: null, loc: '' });
+    expect(at('?the=han-muc')).toEqual({ the: 'ctkm', baoCao: null, loc: 'han-muc-cu' });
+    expect(at('?the=bao-cao')).toEqual({ the: 'bao-cao', baoCao: 'han-muc', loc: '' });
+    expect(at('?the=bao-cao-km')).toEqual({ the: 'bao-cao', baoCao: 'theo-ct', loc: '' });
+    expect(at('', '/app/pos/chi-phi-km')).toEqual({ the: 'bao-cao', baoCao: 'chi-phi-km', loc: '' });
+    // tham số mới; trạng thái lạ bỏ qua; trạng thái chỉ ở thẻ CTKM
+    expect(at('?the=bao-cao&bao-cao=quyet-toan-qua')).toEqual({ the: 'bao-cao', baoCao: 'quyet-toan-qua', loc: '' });
+    expect(at('?the=ctkm&trang-thai=rejected')).toEqual({ the: 'ctkm', baoCao: null, loc: 'rejected' });
+    expect(at('?the=ctkm&trang-thai=xoa')).toEqual({ the: 'ctkm', baoCao: null, loc: '' });
+    expect(at('?the=tong-quan&trang-thai=pending')).toEqual({ the: 'tong-quan', baoCao: null, loc: '' });
+  });
+
+  it('3.8 / 3.9 báo cáo theo quyền: đủ quyền 4 báo cáo; không có pos:report thì không có Chi phí, Quyết toán quà; lệch chuẩn 2: chỉ pos:report', () => {
+    expect(baoCaoDuocXem(du).map((b) => b.label)).toEqual(['Theo chương trình × cửa hàng', 'Theo hạn mức', 'Chi phí khuyến mại', 'Quyết toán quà']);
+    expect(baoCaoDuocXem(co(QUYEN_KM)).map((b) => b.key)).toEqual(['theo-ct', 'han-muc']);
+    expect(viTriTuDiaChi('/app/pos/khuyen-mai', '?the=bao-cao&bao-cao=chi-phi-km', co(QUYEN_KM))?.baoCao).toBe('theo-ct');
+    expect(theDuocXem(co(QUYEN_BAO_CAO)).map((t) => t.key)).toEqual(['bao-cao']);
+  });
+
+  it('3.4 / lệch chuẩn 4: tên thẻ kèm số chờ duyệt; đếm nháp theo trạng thái (đã duyệt chưa phát hành, đã phát hành không đếm)', () => {
+    expect(nhanTheCtkm(2)).toBe('CTKM (2 chờ duyệt)');
+    expect(nhanTheCtkm(0)).toBe('CTKM');
+    expect(demNhap([{ status: 'pending' }, { status: 'pending' }, { status: 'draft' }, { status: 'rejected' }, { status: 'approved' }, { status: 'published' }]))
+      .toEqual({ draft: 1, pending: 2, rejected: 1 });
+  });
+
+  it('3.7 chương trình có hạn mức cửa hàng cũ lọc theo kỳ + chi nhánh (cửa hàng = các cửa hàng có hạn mức)', () => {
+    const p = (code: string, validFrom: string, validTo: string, shops: string[]) => ({ code, validFrom, validTo, quotas: shops.map((branchCode) => ({ branchCode })) });
+    const rows = [p('A', '2026-11-01', '2026-11-30', ['CN01']), p('B', '2026-12-01', '2026-12-31', ['CN02']), p('C', '2026-12-05', '2026-12-20', ['CN01', 'CN03'])];
+    expect(locHanMucCu(rows, {}).map((r) => r.code)).toEqual(['A', 'B', 'C']);
+    expect(locHanMucCu(rows, { from: '2026-12-01', to: '2026-12-07' }).map((r) => r.code)).toEqual(['B', 'C']);
+    expect(locHanMucCu(rows, { from: '2026-12-01', to: '2026-12-07', branches: 'CN01' }).map((r) => r.code)).toEqual(['C']);
+  });
+
+  it('3.5 chi tiết xem: thông tin chung + phạm vi cửa hàng + hàng / quà theo loại', () => {
+    const f = { ...emptyOld('fixed', '2026-12-07'), key: 'TGS_1226_01', name: 'Sữa cận date', dateOn: true, validFrom: '2026-12-01', validTo: '',
+      fixedRows: [{ ...emptyFixed(), sku: 'SUA330', price: '50000', hsdMode: 'days' as const, hsdValue: '30' }], branchCodes: ['CN01', 'CN02'] };
+    const chung = thongTinChung(f);
+    expect(chung.find((x) => x.muc === 'Loại')?.giaTri).toBe('Giảm giá cố định');
+    expect(chung.find((x) => x.muc === 'Thời gian')?.giaTri).toBe('01/12/2026 → không hạn');
+    expect(phamViCuaHang(f)).toBe('CN01, CN02');
+    expect(phamViCuaHang({ branchCodes: [] })).toBe('Mọi cửa hàng');
+    expect(phamViHang(f)[0]).toEqual({ muc: 'SUA330', giaTri: 'từ 1: giá mới 50.000đ · HSD còn ≤ N ngày: 30' });
+    const g = { ...emptyOld('bxgy', '2026-12-07'), buyRows: [{ ...emptyQty(), sku: 'A', qty: '2' }], giftRows: [{ ...emptyQty(), sku: 'B', qty: '1' }] };
+    expect(phamViHang(g)).toEqual([{ muc: 'Mua → tặng', giaTri: 'Mua 2 A → tặng 1 B' }]);
+  });
+});
