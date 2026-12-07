@@ -335,7 +335,7 @@ Những phần dưới đây anh em không phải tự viết lại. Trạng th�
 | Khoá kỳ, đóng kỳ | 🟡 khoá kỳ ở CSDL, bảng điều kiện khoá sổ; lõi giá vốn FIFO / đích danh còn dự kiến | [Kỳ kế toán](docs/huong-dan/ky-ke-toan.md) · [PHASE-032](docs/phases/PHASE-032-INVENTORY-ENGINE-GIA-VON-KHO/README.md) |
 | Truy vết chứng từ → sổ, lịch sử chứng từ | 🟡 ~40% | [PHASE-029](docs/phases/PHASE-029-CHUAN-HOA-CHUNG-TU-GOC-TRUY-VET/README.md) |
 | Phân quyền, Role Editor, phạm vi chi nhánh | 🟡 ~85% | [PHASE-028](docs/phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/README.md) |
-| Bộ kiểm chuẩn `selfcheck` (bảng điểm, ma trận tuân thủ) | ✅ chạy được · ngày 07/12/2026 trên `main`: 61 đạt, 12 không đạt | [CONFORMANCE](docs/standard/CONFORMANCE.md) · [tests/conformance](tests/conformance/README.md) |
+| Bộ kiểm chuẩn `selfcheck` (bảng điểm, ma trận tuân thủ) | ✅ chạy được · ngày 08/12/2026 trên `main` (6946286b): 71 đạt, 0 không đạt, 24 nợ cũ còn ghi sổ | [CONFORMANCE](docs/standard/CONFORMANCE.md) · [tests/conformance](tests/conformance/README.md) |
 | CLI `bizcity` (kiểm chứng từ, kiểm luồng, giải thích mã lỗi) và skill cho AI | ✅ có | [CLI](docs/ops/CLI.md) · [skills/](skills/README.md) |
 | Công cụ MCP cho trợ lý AI | 🟡 có công cụ đọc · một số công cụ ghi / đề xuất còn dự kiến | [bizcity_mcp@1](docs/contracts/BIZCITY-MCP-v1.md) |
 | Giám sát Prometheus / Grafana / Loki (9 dashboard, 14 cảnh báo) | ✅ có · SLO còn dự kiến | [bộ giám sát](infrastructure/monitoring/README.md) |

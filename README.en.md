@@ -164,7 +164,7 @@ You do not have to rewrite these. Status is stated as it is: ✅ shipped · 🟡
 | Period lock and close | 🟡 period lock in the database, close checklist; FIFO / specific-identification costing core planned | [accounting periods](docs/huong-dan/ky-ke-toan.md) · [PHASE-032](docs/phases/PHASE-032-INVENTORY-ENGINE-GIA-VON-KHO/README.md) |
 | Document → ledger traceability, document history | 🟡 ~40% | [PHASE-029](docs/phases/PHASE-029-CHUAN-HOA-CHUNG-TU-GOC-TRUY-VET/README.md) |
 | Permissions, Role Editor, branch scope | 🟡 ~85% | [PHASE-028](docs/phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/README.md) |
-| Conformance `selfcheck` (scoreboard, compliance matrix) | ✅ runs · on `main` 2026-12-07: 61 pass, 12 fail | [CONFORMANCE](docs/standard/CONFORMANCE.md) · [tests/conformance](tests/conformance/README.md) |
+| Conformance `selfcheck` (scoreboard, compliance matrix) | ✅ runs · on `main` (6946286b) 2026-12-08: 71 pass, 0 fail, 24 known legacy items still tracked | [CONFORMANCE](docs/standard/CONFORMANCE.md) · [tests/conformance](tests/conformance/README.md) |
 | `bizcity` CLI (check a document, check a flow, explain an error code) and agent skills | ✅ shipped | [CLI](docs/ops/CLI.md) · [skills/](skills/README.md) |
 | MCP tools for AI assistants | 🟡 read tools shipped · some write / propose tools planned | [bizcity_mcp@1](docs/contracts/BIZCITY-MCP-v1.md) |
 | Prometheus / Grafana / Loki monitoring (9 dashboards, 14 alerts) | ✅ shipped · SLOs planned | [monitoring](infrastructure/monitoring/README.md) |
