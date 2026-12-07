@@ -6,7 +6,7 @@
  */
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-031: màn Kênh bán hàng + báo cáo bán theo kênh (đóng góp)
 import { useState } from 'react';
-import { BranchCheckList, DataGrid, ErrorBox, Field, KpiCards, Loading, Modal, PageHeader, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
+import { BranchCheckList, DataGrid, ErrorBox, Field, KpiCards, Loading, Modal, PageHeader, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn, NgayInput } from '@bizcity/ui-kit';
 import { M, ky } from '../lib';
 
 type Kind = 'online' | 'offline';
@@ -140,8 +140,8 @@ function ChannelReport() {
   return (
     <div>
       <div className="row" style={{ gap: 8, margin: '4px 0 8px', alignItems: 'flex-end', flexWrap: 'wrap' }}>
-        <Field label="Từ ngày"><input className="input" type="date" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} /></Field>
-        <Field label="Đến ngày"><input className="input" type="date" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} /></Field>
+        <Field label="Từ ngày"><NgayInput className="input" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} /></Field>
+        <Field label="Đến ngày"><NgayInput className="input" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} /></Field>
         <Field label="Cửa hàng"><BranchCheckList value={draft.branchCodes} onChange={(branchCodes) => setDraft({ ...draft, branchCodes })} /></Field>
         <Field label="Nhóm khách (mã DM08)" hint="Cách nhau dấu phẩy; - = chưa phân nhóm">
           <input className="input" value={draft.groups} placeholder="KLE,KBUON" onChange={(e) => setDraft({ ...draft, groups: e.target.value })} />

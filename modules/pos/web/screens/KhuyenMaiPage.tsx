@@ -14,7 +14,7 @@
 // [2026-11-15 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-018: gộp BH12 vào BH18 thành một màn Chương trình khuyến mại (đóng góp)
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-025: Thêm / Sửa lưu nháp → duyệt → phát hành; thẻ Nháp / chờ duyệt, Báo cáo khuyến mại; ngừng ghi nhật ký (đóng góp)
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BranchPicker, CatalogToolbar, DataGrid, ErrorBox, Field, Loading, Modal, PageHeader, errorText, useApi, useCan, useFormParam, useMutation, useQuery, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
+import { BranchPicker, CatalogToolbar, DataGrid, ErrorBox, Field, Loading, Modal, PageHeader, errorText, useApi, useCan, useFormParam, useMutation, useQuery, useQueryClient, type GridColumn, GioInput, NgayInput } from '@bizcity/ui-kit';
 import { Badge, ChonMuc, GoiY, KIEU_NUT_DUNG, M, RangeLayout, ngay, useRange, vnd } from '../lib';
 // [2026-12-07 11:18 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G5: thẻ Khuyến mại / Nháp khung hai cột — lọc chi nhánh + kỳ hiệu lực chạm kỳ (mặc định trống), số tổng theo trạng thái bấm để lọc (đóng góp)
 import { demTrangThai, locChuongTrinh, locKyChiNhanh } from './khuyen-mai/loc-chuong-trinh';
@@ -364,7 +364,7 @@ function StopDialog({ row, pending, error, onClose, onStop }: { row: Row; pendin
     <Modal title={`Dừng khuyến mại ${row.key}`} onClose={onClose} footer={<div className="row" style={{ gap: 8 }}>
       <button type="button" className="btn btn-danger" style={KIEU_NUT_DUNG} disabled={pending || !from} onClick={() => onStop(from)}>Dừng</button><button type="button" className="btn" onClick={onClose}>Đóng</button></div>}>
       <div style={{ gridColumn: '1 / -1', display: 'grid', gap: 8 }}>
-      <Field label="Dừng từ ngày" hint="Hôm nay = dừng ngay: đơn từ ngày này không còn được giảm. Chứng từ đã bán giữ nguyên."><input className="input" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
+      <Field label="Dừng từ ngày" hint="Hôm nay = dừng ngay: đơn từ ngày này không còn được giảm. Chứng từ đã bán giữ nguyên."><NgayInput className="input" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
       {error && <ErrorBox error={error} />}
       </div>
     </Modal>
@@ -406,12 +406,12 @@ function TrialDialog({ keys, onClose }: { keys: string[]; onClose: () => void })
       <button type="button" className="btn btn-primary" disabled={run.isPending || !lines.some((l) => l.sku.trim())} onClick={() => run.mutate()}>Tính</button><button type="button" className="btn" onClick={onClose}>Đóng</button></div>}>
       <div style={{ display: 'grid', gap: 8, gridColumn: '1 / -1' }}>
         <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-          <Field label="Ngày bán"><input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+          <Field label="Ngày bán"><NgayInput className="input" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
           <Field label="Cửa hàng"><BranchPicker value={branch} onChange={setBranch} /></Field>
-          <Field label="Giờ bán"><input className="input" type="time" value={time} onChange={(e) => setTime(e.target.value)} /></Field>
+          <Field label="Giờ bán"><GioInput className="input" value={time} onChange={(e) => setTime(e.target.value)} /></Field>
           <Field label="Mã giảm giá khách đọc"><input className="input" value={coupon} onChange={(e) => setCoupon(e.target.value)} /></Field>
           <Field label="Loại đơn"><select className="input" value={orderType} onChange={(e) => setOrderType(e.target.value as 'retail')}><option value="retail">Bán lẻ</option><option value="wholesale">Bán sỉ</option><option value="so">Đặt hàng</option></select></Field>
-          <Field label="Ngày sinh khách"><input className="input" type="date" value={birthday} onChange={(e) => setBirthday(e.target.value)} /></Field>
+          <Field label="Ngày sinh khách"><NgayInput className="input" value={birthday} onChange={(e) => setBirthday(e.target.value)} /></Field>
         </div>
         <b>Giỏ hàng</b>
         {lines.map((l, i) => (

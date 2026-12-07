@@ -11,6 +11,8 @@ import { BranchPicker } from '@/components/filters';
 import { CatalogToolbar } from '@/components/CatalogToolbar';
 import { ItemPicker } from '@/components/pickers';
 import { Empty, ErrorBox, Field, Loading, Modal, Money, StatusBadge } from '@/components/ui';
+// [2026-12-07 10:30 PM Võ Hoàng] O-NGAY — BIZCITY-EXTENSION 1.6.0-draft §3d: ô ngày / giờ / ngày giờ dd/mm/yyyy (đóng góp)
+import { GioInput, NgayGioInput, NgayInput } from '@/components/NgayInput';
 import { api, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 
@@ -38,6 +40,7 @@ export function installUiKit(): void {
     DocSheet: ({ total, ...p }) => createElement(Suspense, { fallback: null },
       createElement(KhungPhieu, { ...p, ...(total ? { totalLabel: total.label, total: total.value } : {}) })),
     DocSheetPanel: (p) => createElement(Suspense, { fallback: null }, createElement(KhoiTroLy, p)),
+    NgayInput, GioInput, NgayGioInput,
     api: {
       get: (path, query) => api.get(path, query),
       getPage: (path, query) => api.getPage(path, query),

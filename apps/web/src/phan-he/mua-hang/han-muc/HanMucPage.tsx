@@ -15,6 +15,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Loading } from '@/components/ui';
 import { P, purchaseApi, today, useNames, vnd } from '../du-lieu';
 import { UsageBar, dmy } from '../chung';
+import { NgayInput } from '@/components/NgayInput';
 
 interface Credit {
   asOf: string;
@@ -35,7 +36,7 @@ export function HanMucPage() {
         <div className="tabs">
           <button className={`tab ${tab === 'han-muc' ? 'active' : ''}`} onClick={() => setParams({})}>Hạn mức công nợ</button>
           <button className={`tab ${tab === 'den-han' ? 'active' : ''}`} onClick={() => setParams({ tab: 'den-han' })}>Đến hạn / quá hạn / tuổi nợ</button>
-          <span style={{ marginLeft: 'auto', alignSelf: 'center', fontSize: 12 }}>Tính đến ngày <input className="input" type="date" value={asOf} onChange={(e) => setAsOf(e.target.value || today())} /></span>
+          <span style={{ marginLeft: 'auto', alignSelf: 'center', fontSize: 12 }}>Tính đến ngày <NgayInput className="input" value={asOf} onChange={(e) => setAsOf(e.target.value || today())} /></span>
         </div>
         <div className="card-body">{tab === 'han-muc' ? <Limits asOf={asOf} /> : <DueTab asOf={asOf} />}</div>
       </div>

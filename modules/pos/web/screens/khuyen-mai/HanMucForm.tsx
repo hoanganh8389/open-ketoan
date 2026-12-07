@@ -7,7 +7,7 @@
 // [2026-11-15 09:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-018: form chương trình có hạn mức trong module pos (đóng góp)
 // [2026-11-22 Võ Hoàng] NGHIEM-THU — NT-BH-037: form chương trình có hạn mức dựng lại bằng DocSheet cùng mẫu phiếu mua (đóng góp)
 import { useState, type ReactNode } from 'react';
-import { DocSheet, DocSheetPanel, ErrorBox, Field, ItemPicker, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient } from '@bizcity/ui-kit';
+import { DocSheet, DocSheetPanel, ErrorBox, Field, ItemPicker, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, NgayInput } from '@bizcity/ui-kit';
 import { QUOTA_KINDS, emptyProgramForm, fromProgram, toProgramBody, type Program, type ProgramForm, type ProgramKind } from './han-muc';
 import { budgetColor, limitFormOf, pickBranchGroup, toLimits, type BranchGroup, type LimitForm, type Limits } from './han-muc';
 // [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T4 (P9): hiệu lực dd/mm/yyyy, nhật ký hạn mức dd/mm/yyyy HH:mm giờ Việt Nam (đóng góp)
@@ -92,8 +92,8 @@ export function HanMucForm({ program, mode, today, writable, onClose, onDone }: 
           </select>
         </Field></div>
         <Field label="Trạng thái"><label className="checkbox" title="Bỏ tích để ngừng sớm"><input type="checkbox" disabled={ro} checked={f.isActive} onChange={(e) => set({ isActive: e.target.checked })} /> Đang áp dụng</label></Field>
-        <Field label="Từ ngày (*)"><input type="date" className="input" disabled={ro} value={f.validFrom} onChange={(e) => set({ validFrom: e.target.value })} /></Field>
-        <Field label="Đến ngày (*)" hint="Gồm cả ngày này"><input type="date" className="input" disabled={ro} value={f.validTo} onChange={(e) => set({ validTo: e.target.value })} /></Field>
+        <Field label="Từ ngày (*)"><NgayInput className="input" disabled={ro} value={f.validFrom} onChange={(e) => set({ validFrom: e.target.value })} /></Field>
+        <Field label="Đến ngày (*)" hint="Gồm cả ngày này"><NgayInput className="input" disabled={ro} value={f.validTo} onChange={(e) => set({ validTo: e.target.value })} /></Field>
         <div style={{ gridColumn: 'span 4' }}><Field label="Ghi chú"><input className="input" disabled={ro} value={f.note} onChange={(e) => set({ note: e.target.value })} /></Field></div>
       </div>
       <div style={{ display: 'grid', gap: 10 }}>

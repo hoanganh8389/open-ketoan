@@ -38,6 +38,7 @@ import { TaxCodeField } from '@/components/TaxCodeField';
 import type { CatalogWarnAck } from '@ketoan/contracts';
 import { CayDoiTuong, DonViCon, LichSuDoiTuong, LichSuThuocTinh, ODonViCha } from './DoiTuongChaCon';
 import { ArrowLeft } from 'lucide-react';
+import { NgayInput } from '@/components/NgayInput';
 
 interface Partner {
   code: string; name: string; kind: string; taxCode: string | null; address: string | null; email: string | null; phone: string | null;
@@ -418,7 +419,7 @@ function PartnerForm({ value, groups, employees, onClose, onSaved, onSwitch, onB
       {/* [2026-11-26 12:55 AM Nguyễn Văn Thủy] PART-CHA — ô Thuộc đơn vị cha dời xuống ngay dưới Thuộc nhóm (oCha), không còn khoá chờ nhóm (đóng góp) */}
       {doiThuocTinh && <div className="alert full" style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
         <span>Đang đổi <b>{[(v.taxCode ?? '').trim() !== goc.taxCode && 'MST', (v.name ?? '').trim() !== goc.name && 'tên', (v.address ?? '').trim() !== goc.address && 'địa chỉ'].filter(Boolean).join(', ')}</b>. Hiệu lực từ ngày</span>
-        <input type="date" className="input" style={{ width: 160 }} value={validFrom} max={homNay()} onChange={(e) => setValidFrom(e.target.value)} title="Trống = từ hôm nay. Không chọn ngày sau hôm nay; phải sau ngày bắt đầu của phiên bản đang dùng" />
+        <NgayInput className="input" style={{ width: 160 }} value={validFrom} max={homNay()} onChange={(e) => setValidFrom(e.target.value)} title="Trống = từ hôm nay. Không chọn ngày sau hôm nay; phải sau ngày bắt đầu của phiên bản đang dùng" />
         <span className="muted" style={{ fontSize: 12 }}>Trống = từ hôm nay. Chứng từ đã lập không bị sửa; hoá đơn từ ngày này còn mang MST cũ được liệt kê để rà (mục Lịch sử MST, Bàn làm việc kế toán). Nhiều thay đổi ở các ngày khác nhau: ghi từng lần, ngày cũ trước.</span>
       </div>}
       {suggest && <div className="alert full" style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
@@ -466,7 +467,7 @@ function PartnerForm({ value, groups, employees, onClose, onSaved, onSwitch, onB
             {/* [2026-11-16 kiennt] một ô Di động thay cho Mobile + Telephone: ghi vào cả hai trường để tra cứu, máy bán hàng dùng chung (đóng góp) */}
             {/* [2026-11-20 kiennt] NT-DM-016 — đổi nhãn "Di động" → "Điện thoại" (vẫn ghi cả hai trường) (đóng góp) */}
             <Field label="Điện thoại"><input className="input mono" value={v.mobile || v.phone || ''} onChange={(e) => set({ mobile: e.target.value, phone: e.target.value })} onBlur={(e) => void checkDuplicate('phone', e.target.value.trim(), 'Số di động')} /></Field>
-            <Field label="Ngày sinh"><input type="date" className="input" value={v.birthDate ?? ''} onChange={(e) => set({ birthDate: e.target.value || null })} /></Field>
+            <Field label="Ngày sinh"><NgayInput className="input" value={v.birthDate ?? ''} onChange={(e) => set({ birthDate: e.target.value || null })} /></Field>
             <Field label="Giới tính">
               <select className="select input" value={v.gender ?? ''} onChange={(e) => set({ gender: e.target.value })}><option value="">—</option><option value="male">Nam</option><option value="female">Nữ</option></select>
             </Field>

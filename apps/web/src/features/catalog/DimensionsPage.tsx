@@ -23,6 +23,7 @@ import { NutNhapExcel } from '@/components/NhapExcelWizard';
 import { ListPicker, PartnerPicker } from '@/components/pickers';
 import { useBranches } from '@/components/filters';
 import { ChonSoDoToChuc } from '@/components/CayDonVi';
+import { NgayInput } from '@/components/NgayInput';
 
 interface Extra {
   /** [2026-11-26 10:55 AM Nguyễn Văn Thủy] HT — #60 tab Test: Loại hợp đồng = Khác thì ghi tên loại cụ thể (typeOther) (đóng góp) */
@@ -257,7 +258,7 @@ export function DimensionForm({ kind, value, parents, onClose, onSaved }: { kind
       <Field label={kind === 'cash_item' ? 'Diễn giải' : kind === 'cost_item' || kind === 'department' ? 'Chi chú' : 'Ghi chú'} full={!isContract}><input className="input" value={v.note ?? ''} onChange={(e) => set({ note: e.target.value })} /></Field>
       {isContract && (
         <>
-          <Field label="Ngày ký HĐ"><input type="date" className="input" value={v.extra?.signedDate ?? ''} onChange={(e) => setExtra({ signedDate: e.target.value })} /></Field>
+          <Field label="Ngày ký HĐ"><NgayInput className="input" value={v.extra?.signedDate ?? ''} onChange={(e) => setExtra({ signedDate: e.target.value })} /></Field>
           <Field label="Giá trị"><input className="input num" inputMode="numeric" value={v.extra?.value ? money(v.extra.value) : ''} onChange={(e) => setExtra({ value: n(e.target.value) || undefined })} /></Field>
           <Field label="Nhân viên"><ListPicker items={employees.filter((e) => e.isActive || e.code === v.extra?.employeeCode).map((e) => ({ code: e.code, name: e.name }))} value={v.extra?.employeeCode ?? ''} onChange={(employeeCode) => setExtra({ employeeCode })} placeholder={employees.length ? 'Bấm để chọn' : 'Chưa khai danh mục'} /></Field>
         </>
@@ -300,7 +301,7 @@ export function DimensionForm({ kind, value, parents, onClose, onSaved }: { kind
             </select>
           </Field>
           {v.extra?.type === 'other' && <Field label="Tên loại hợp đồng khác (*)"><input className="input" autoFocus maxLength={100} value={v.extra?.typeOther ?? ''} placeholder="vd: Hợp đồng quảng cáo" onChange={(e) => setExtra({ typeOther: e.target.value })} /></Field>}
-          <Field label="Ngày kết thúc"><input type="date" className="input" value={v.extra?.endDate ?? ''} onChange={(e) => setExtra({ endDate: e.target.value })} /></Field>
+          <Field label="Ngày kết thúc"><NgayInput className="input" value={v.extra?.endDate ?? ''} onChange={(e) => setExtra({ endDate: e.target.value })} /></Field>
           {v.extra?.type === 'rent' && (
             <Field label="Thuế chủ nhà" hint="Đơn vị kê khai, nộp thay thuế GTGT, TNCN của cá nhân cho thuê">
               <label className="checkbox"><input type="checkbox" checked={Boolean(v.extra?.landlordTax)} onChange={(e) => setExtra({ landlordTax: e.target.checked })} /> Nộp thuế thay chủ nhà</label>
@@ -312,7 +313,7 @@ export function DimensionForm({ kind, value, parents, onClose, onSaved }: { kind
         <div className="full">
           <div className="field-title">Thông tin thanh toán {sched.length > 0 && <span className="muted">({sched.length} kỳ, tổng {money(total)})</span>}</div>
           <div className="row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end', margin: '6px 0' }}>
-            <label className="sub-field"><span>Kỳ đầu đến hạn</span><input type="date" className="input" value={gen.first} onChange={(e) => setGen({ ...gen, first: e.target.value })} /></label>
+            <label className="sub-field"><span>Kỳ đầu đến hạn</span><NgayInput className="input" value={gen.first} onChange={(e) => setGen({ ...gen, first: e.target.value })} /></label>
             <label className="sub-field"><span>Số kỳ</span><input className="input num" style={{ width: 70 }} value={gen.periods} onChange={(e) => setGen({ ...gen, periods: e.target.value.replace(/\D/g, '') })} /></label>
             <label className="sub-field"><span>Mỗi kỳ (tháng)</span><input className="input num" style={{ width: 70 }} value={gen.months} onChange={(e) => setGen({ ...gen, months: e.target.value.replace(/\D/g, '') })} /></label>
             <label className="sub-field"><span>Số tiền mỗi kỳ</span><input className="input num" style={{ width: 140 }} value={gen.amount ? money(n(gen.amount)) : ''} onChange={(e) => setGen({ ...gen, amount: e.target.value })} /></label>
@@ -333,7 +334,7 @@ export function DimensionForm({ kind, value, parents, onClose, onSaved }: { kind
                   {sched.map((x, i) => (
                     <tr key={i}>
                       <td className="num">{x.seq}</td>
-                      <td><input type="date" className="input" value={x.dueDate} onChange={(e) => setRow(i, { dueDate: e.target.value })} /></td>
+                      <td><NgayInput className="input" value={x.dueDate} onChange={(e) => setRow(i, { dueDate: e.target.value })} /></td>
                       <td><input className="input num" style={{ width: 130 }} value={money(x.amount, { blankZero: false })} onChange={(e) => setRow(i, { amount: n(e.target.value) })} /></td>
                       <td><input className="input num" style={{ width: 120 }} value={money(x.taxAmount)} onChange={(e) => setRow(i, { taxAmount: n(e.target.value) })} /></td>
                       <td><input className="input" value={x.description} onChange={(e) => setRow(i, { description: e.target.value })} /></td>

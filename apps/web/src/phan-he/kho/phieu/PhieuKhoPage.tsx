@@ -21,6 +21,7 @@ import { ErrorBox, Loading, Modal } from '@/components/ui';
 import { NutTao } from '@/components/NutTao';
 import { ChonKho } from '@/components/phieu-hang/ChonKho';
 import { HanhTrinhChungTu } from '@/features/documents/HanhTrinhChungTu';
+import { NgayInput } from '@/components/NgayInput';
 
 type Huong = 'nhap' | 'xuat';
 interface Parent { ref: string; type: string; no: string; title: string }
@@ -230,7 +231,7 @@ function NhapKhoForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =>
           </select>
           {loi.purposeCode ? <small className="text-bad">{loi.purposeCode}</small> : <small><Link to="/cau-hinh/quy-tac-hach-toan" target="_blank" title="Thêm lý do nhập mới ở Quy tắc hạch toán → Mục đích nhập xuất">+ Thêm lý do</Link></small>}
         </div>
-        <div className="field"><label>Ngày nhập</label><input type="date" className="input" value={v.docDate} onChange={(e) => setV({ ...v, docDate: e.target.value })} /></div>
+        <div className="field"><label>Ngày nhập</label><NgayInput className="input" value={v.docDate} onChange={(e) => setV({ ...v, docDate: e.target.value })} /></div>
         <div className="field"><label>Đơn vị</label><input className={`input${loi.branchCode ? ' input-error' : ''}`} value={v.branchCode} onChange={(e) => setV({ ...v, branchCode: e.target.value.trim(), warehouseCode: '' })} placeholder="Mã đơn vị" />{loi.branchCode && <small className="text-bad">{loi.branchCode}</small>}</div>
         <div className="field"><label>Kho nhập</label><ChonKho branchCode={v.branchCode} value={v.warehouseCode} onChange={(c) => setV({ ...v, warehouseCode: c })} /></div>
         <div className="field"><label>Người giao</label><input className="input" value={v.partnerName} onChange={(e) => setV({ ...v, partnerName: e.target.value })} /></div>
@@ -247,7 +248,7 @@ function NhapKhoForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =>
             <td><input className="input num" style={{ width: 110 }} type="number" value={l.price} onChange={(e) => setLine(i, { price: Number(e.target.value) })} /></td>
             <td className="num">{n0(Math.round(l.qty * l.price))}</td>
             <td><input className="input" style={{ width: 100 }} value={l.lotNo} onChange={(e) => setLine(i, { lotNo: e.target.value })} /></td>
-            <td><input type="date" className="input" value={l.expDate} onChange={(e) => setLine(i, { expDate: e.target.value })} /></td>
+            <td><NgayInput className="input" value={l.expDate} onChange={(e) => setLine(i, { expDate: e.target.value })} /></td>
           </tr>))}
         </tbody>
         <tfoot><tr><td colSpan={5}><button className="btn btn-sm btn-link" onClick={() => setLines((ls) => [...ls, dongMoi()])}>+ Thêm dòng</button></td><td className="num"><b>{n0(tong)}</b></td><td colSpan={2} /></tr></tfoot>

@@ -16,6 +16,7 @@ import { ExcelGuide, type GuideColumn } from '../thanh-phan/ExcelGuide';
 import { docNgay } from '../thanh-phan/NhapExcelChung';
 import { BangDongHoaDon } from './BangDongHoaDon';
 import { invoiceApi, type InvoiceInput, type Prepared, type PreparedMst } from './api';
+import { NgayInput } from '@/components/NgayInput';
 
 const COLS: GuideColumn[] = [
   { name: 'Ký hiệu mẫu hoá đơn', aliases: 'Mẫu số', example: '1', note: 'Tuỳ chọn' },
@@ -166,7 +167,7 @@ export function NhapHoaDon({ mode, partnerCode = '', lockPartner, onClose, onDon
           {!partner && <div style={{ fontSize: 12.5, margin: '2px 0' }}>NCC: {x.partnerCode ? <b>{(x as PreparedMst).nccTen || x.partnerCode} ({x.partnerCode})</b>
             : (x as PreparedMst).nccMoi ? <span className="badge badge-info" title="Chưa có NCC mang MST này: phần mềm tạo NCC mới khi ghi">NCC mới · MST {(x as PreparedMst).nccMoi!.mst}{(x as PreparedMst).nccMoi!.ten ? ` · ${(x as PreparedMst).nccMoi!.ten}` : ''} — tạo khi ghi</span>
             : <span className="badge badge-bad">Chưa biết NCC</span>}</div>}
-          {!x.date && !x.duplicateOf && <div style={{ fontSize: 12, margin: '4px 0' }}>Ngày hoá đơn (tệp không có): <input className="input" type="date" style={{ height: 26, width: 150 }} onChange={(e) => setList(list.map((y, i) => (i === k ? { ...y, date: e.target.value, warnings: y.warnings.filter((w) => w !== 'Thiếu ngày hoá đơn') } : y)))} /></div>}
+          {!x.date && !x.duplicateOf && <div style={{ fontSize: 12, margin: '4px 0' }}>Ngày hoá đơn (tệp không có): <NgayInput className="input" style={{ height: 26, width: 150 }} onChange={(e) => setList(list.map((y, i) => (i === k ? { ...y, date: e.target.value, warnings: y.warnings.filter((w) => w !== 'Thiếu ngày hoá đơn') } : y)))} /></div>}
           {!!x.warnings.length && <div className="mh-warn" style={{ fontSize: 12 }}>{x.warnings.join(' · ')}</div>}
           <BangDongHoaDon lines={x.lines} partnerCode={partner || x.partnerCode} docDate={x.date} readOnly={Boolean(x.duplicateOf)} onChange={(lines) => setList(list.map((y, i) => (i === k ? { ...y, lines } : y)))} />
         </div>

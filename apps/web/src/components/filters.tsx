@@ -14,6 +14,7 @@ import { CayDonVi } from './CayDonVi';
 import { useOrgTree } from '@/lib/orgUnits';
 import { useCayDonVi } from '@/lib/cayDonVi';
 import { useDangKyLoc } from './locChuan';
+import { NgayInput } from '@/components/NgayInput';
 
 /**
  * Khoảng ngày kèm ô "Kỳ" chọn nhanh (tháng này, tháng trước, quý, năm…).
@@ -36,11 +37,11 @@ export function DateRange({ from, to, onChange, remember = true }: { from: strin
       </div>
       <div className="field">
         <label>Từ ngày</label>
-        <input type="date" className="input w-md" value={from} onChange={(e) => change(e.target.value, to)} />
+        <NgayInput className="input w-md" value={from} onChange={(e) => change(e.target.value, to)} />
       </div>
       <div className="field">
         <label>Đến ngày</label>
-        <input type="date" className="input w-md" value={to} min={from} onChange={(e) => change(from, e.target.value)} />
+        <NgayInput className="input w-md" value={to} min={from} onChange={(e) => change(from, e.target.value)} />
       </div>
     </>
   );
@@ -49,7 +50,7 @@ export function DateRange({ from, to, onChange, remember = true }: { from: strin
 /** Ô "Đến ngày" của báo cáo số dư tại một ngày (công nợ, tồn…): hiện ở thanh lọc chuẩn như ô kỳ. */
 export function DenNgay({ value, onChange, label = 'Đến ngày' }: { value: string; onChange: (v: string) => void; label?: string }) {
   useDangKyLoc('ky', useFilterPanel() ? { from: '', to: value, onChange: (_a: string, b: string) => { if (b) onChange(b); }, chiDen: true } : null, value);
-  return <div className="field"><label>{label}</label><input type="date" className="input" value={value} onChange={(e) => e.target.value && onChange(e.target.value)} /></div>;
+  return <div className="field"><label>{label}</label><NgayInput className="input" value={value} onChange={(e) => e.target.value && onChange(e.target.value)} /></div>;
 }
 
 export interface BranchOption { code: string; name: string; isActive: boolean }

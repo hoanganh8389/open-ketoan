@@ -1,7 +1,7 @@
 /** BH16 Tổng quan bán lẻ (NT-BH-008 §5 dòng 7): doanh thu, trả, thuần của nhiều cửa hàng; theo chi nhánh, hình thức, giờ, mặt hàng bán chạy. */
 // [2026-11-30 03:05 PM Võ Hoàng] NGHIEM-THU — NT-BH-075: BH16 thành bảng điều hành — thẻ số so kỳ (3 lựa chọn), thẻ "Theo kênh" có biểu đồ tự vẽ, lãi gộp tạm tính, trần 92 ngày (đóng góp)
 import { useState } from 'react';
-import { DataGrid, ErrorBox, Loading, PageHeader, errorText, useApi, useQuery, type GridColumn } from '@bizcity/ui-kit';
+import { DataGrid, ErrorBox, Loading, PageHeader, errorText, useApi, useQuery, type GridColumn, NgayInput } from '@bizcity/ui-kit';
 import { M, RangeLayout, usePage, useRange, vnd } from '../lib';
 import { duGio, thanhNgang } from './tong-quan/bieu-do';
 import { CotGio, TheBieuDo, ThanhNgang } from './tong-quan/TheBieuDo';
@@ -359,7 +359,7 @@ export function SoBillThieu() {
       <div><b title="Số máy bán đã xin trước (dùng khi mất mạng) mà chưa đơn / phiếu hoàn nào dùng, theo cửa hàng × ngày. Đơn huỷ giữ số, không tính là thiếu." style={{ cursor: 'help' }}>Số bill bị thiếu <span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>ⓘ</span></b></div>
       <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
         <label className="row" style={{ gap: 4 }}>Cửa hàng <input className="input" style={{ width: 110 }} value={branch} placeholder="08022" onChange={(e) => setBranch(e.target.value.trim())} /></label>
-        <label className="row" style={{ gap: 4 }}>Ngày <input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
+        <label className="row" style={{ gap: 4 }}>Ngày <NgayInput className="input" value={date} onChange={(e) => setDate(e.target.value)} /></label>
       </div>
       {!branch ? <span className="muted">Nhập mã cửa hàng để xem.</span> : q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : q.data && (
         <DataGrid rows={q.data.ranges} columns={missCols} rowKey={(x) => `${x.kind}-${x.from}`} storageKey="pos.tq.thieu" exportName="so-bill-bi-thieu" emptyText="Không thiếu số nào" />

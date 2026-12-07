@@ -6,7 +6,7 @@
  */
 // [2026-11-29 01:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-068: màn Chi phí khuyến mại (đóng góp)
 import { useState } from 'react';
-import { DataGrid, ErrorBox, Loading, PageHeader, errorText, useApi, useQuery, type GridColumn } from '@bizcity/ui-kit';
+import { DataGrid, ErrorBox, Loading, PageHeader, errorText, useApi, useQuery, type GridColumn, NgayInput } from '@bizcity/ui-kit';
 // [2026-12-07 11:58 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 H5 (P10): kỳ trong tiêu đề Excel dd/mm/yyyy (đóng góp)
 import { GoiY, M, RangeLayout, SideStats, ky, useRange, vnd } from '../lib';
 
@@ -206,8 +206,8 @@ export function ChiPhiKmPage({ embedded = false }: { embedded?: boolean } = {}) 
           )}
           {r.draft.view === 'compare' && (
             <>
-              <label className="rp-field"><span>Kỳ 2 — từ ngày</span><input className="input" type="date" value={r.draft.from2 ?? ''} onChange={(e) => set('from2', e.target.value)} /></label>
-              <label className="rp-field"><span>Kỳ 2 — đến ngày</span><input className="input" type="date" value={r.draft.to2 ?? ''} onChange={(e) => set('to2', e.target.value)} /></label>
+              <label className="rp-field"><span>Kỳ 2 — từ ngày</span><NgayInput className="input" value={r.draft.from2 ?? ''} onChange={(e) => set('from2', e.target.value)} /></label>
+              <label className="rp-field"><span>Kỳ 2 — đến ngày</span><NgayInput className="input" value={r.draft.to2 ?? ''} onChange={(e) => set('to2', e.target.value)} /></label>
             </>
           )}
         </>

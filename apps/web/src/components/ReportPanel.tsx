@@ -28,6 +28,7 @@ import { useWorkBranch } from '@/lib/workBranch';
 import { BoThamSo, BranchBridgeCtx, type BoThamSoProps, type BranchBridge } from './BoThamSo';
 import { LocChuanCtx, useDangKyLoc, type LocChuan, type LocChuanContext } from './locChuan';
 import { ONhom, ThanhLocChuan } from './ThanhLocChuan';
+import { NgayInput } from '@/components/NgayInput';
 
 /**
  * Bề rộng bảng lọc (nhớ theo máy): mặc định 240px để nhường chỗ cho bảng số liệu; kéo rộng tới 600px,
@@ -315,8 +316,8 @@ export function SideKy({ from, to, onChange, dangKy = true }: { from: string; to
           {PERIOD_PRESETS.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
         </select>
       </SideField>
-      <SideField label="Từ ngày"><input type="date" className="input" value={from} onChange={(e) => onChange(e.target.value, to)} /></SideField>
-      <SideField label="Đến ngày"><input type="date" className="input" value={to} min={from} onChange={(e) => onChange(from, e.target.value)} /></SideField>
+      <SideField label="Từ ngày"><NgayInput className="input" value={from} onChange={(e) => onChange(e.target.value, to)} /></SideField>
+      <SideField label="Đến ngày"><NgayInput className="input" value={to} min={from} onChange={(e) => onChange(from, e.target.value)} /></SideField>
     </>
   );
 }

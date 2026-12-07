@@ -9,6 +9,8 @@
  *   Quyền        useCan()(permission) — ẩn nút theo quyền (máy chủ vẫn kiểm lại)
  *   Bảng / lọc   DataGrid · KpiCards · FilterLayout · PeriodField · BranchCheckList · ItemPicker · BranchPicker (1.4.0-draft, §3b)
  *   Khung phiếu  DocSheet · DocSheetPanel — form chứng từ cùng mẫu phiếu mua, cột Trợ lý (1.5.0-draft, §3c; chữ ký ở src/doc-sheet.tsx)
+ *   Ô ngày giờ   NgayInput · GioInput · NgayGioInput — dd/mm/yyyy, 24 giờ, lịch tiếng Việt; thay ô gốc type="date|time|datetime-local"
+ *                (1.6.0-draft, §3d; chữ ký ở src/o-ngay.tsx)
  *   Lớp CSS      `btn` `btn-primary` `btn-xs` · `card` `card-body` · `grid` (bảng) · `input` · `badge` `badge-ok|warn|bad|info|gray` · `muted`
  *
  * Mặt tiền mỏng: mỗi thành phần chuyển sang bản thật khung giao diện đăng ký bằng provideUiKit lúc khởi động — giao diện của
@@ -21,6 +23,8 @@ import type {
 } from './grid';
 // [2026-11-22 10:40 PM Võ Hoàng] NT-BH-037 — 1.5.0-draft §3c: kiểu khung phiếu DocSheet / DocSheetPanel (đóng góp)
 import type { DocSheetPanelProps, DocSheetProps, UiKitDocSheetImpl } from './doc-sheet';
+// [2026-12-07 10:30 PM Võ Hoàng] O-NGAY — 1.6.0-draft §3d: kiểu ô ngày / giờ / ngày giờ (đóng góp)
+import type { OThoiGianProps, UiKitONgayImpl } from './o-ngay';
 
 export type ApiQuery = Record<string, string | number | boolean | null | undefined>;
 
@@ -43,7 +47,8 @@ export interface MoneyProps { value: number | null | undefined; blankZero?: bool
 
 /** Bản thật khung giao diện cung cấp. */
 // [2026-11-22 10:40 PM Võ Hoàng] NT-BH-037 — 1.5.0-draft §3c: bản thật phải cung cấp DocSheet / DocSheetPanel (đóng góp)
-export interface UiKitImpl extends UiKitGridImpl, UiKitDocSheetImpl {
+// [2026-12-07 10:30 PM Võ Hoàng] O-NGAY — 1.6.0-draft §3d: bản thật phải cung cấp NgayInput / GioInput / NgayGioInput (đóng góp)
+export interface UiKitImpl extends UiKitGridImpl, UiKitDocSheetImpl, UiKitONgayImpl {
   PageHeader: ComponentType<PageHeaderProps>;
   Loading: ComponentType<{ text?: string }>;
   ErrorBox: ComponentType<{ error: string | null | undefined }>;
@@ -106,6 +111,12 @@ export type {
 export const DocSheet = (p: DocSheetProps) => createElement(kit().DocSheet, p);
 export const DocSheetPanel = (p: DocSheetPanelProps) => createElement(kit().DocSheetPanel, p);
 export type { DocSheetPanelProps, DocSheetProps } from './doc-sheet';
+
+// [2026-12-07 10:30 PM Võ Hoàng] O-NGAY — 1.6.0-draft §3d: hàm chuyển tới ô ngày / giờ / ngày giờ của Core (đóng góp)
+export const NgayInput = (p: OThoiGianProps) => createElement(kit().NgayInput, p);
+export const GioInput = (p: OThoiGianProps) => createElement(kit().GioInput, p);
+export const NgayGioInput = (p: OThoiGianProps) => createElement(kit().NgayGioInput, p);
+export type { OThoiGianChangeEvent, OThoiGianProps } from './o-ngay';
 
 /** Client API có phiên đăng nhập. Đường dẫn module: `/api/v1/m/<key>/…`. */
 export function useApi(): UiKitApi {

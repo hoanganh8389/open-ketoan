@@ -8,7 +8,7 @@
 // [2026-11-27 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-049 (S-CD-15…17): form chính sách như plugin cũ (đóng góp)
 import { useMemo, useState, type ReactNode } from 'react';
 // [2026-12-03 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-082: ô chọn cửa hàng + mục tuỳ chọn dùng chung từ ui-kit (đóng góp)
-import { ChonCuaHang, FormPage, Modal, MucTuyChon, errorText, useApi, useCan, useMutation, useQuery } from '@bizcity/ui-kit';
+import { ChonCuaHang, FormPage, GioInput, Modal, MucTuyChon, NgayInput, errorText, useApi, useCan, useMutation, useQuery } from '@bizcity/ui-kit';
 import { GoiY, KIEU_NUT_DUNG, M } from '../../lib';
 import { OverlapList, approveAndPublish, type Draft, type Overlap } from './Drafts';
 // [2026-12-04 03:41 PM Võ Hoàng] NGHIEM-THU — NT-BH-088 (D4, D7, D9): ô hạn mức số lượng quà / hàng được giảm + ngân sách (lưu riêng, áp ngay, nhật ký) và nút "Chọn cả chi nhánh"
@@ -114,9 +114,12 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
   }
 
   // ── ô dùng chung của bảng ──
-  const inp = (v: string, on: (s: string) => void, o: { w?: number | string; ph?: string; right?: boolean; type?: string; title?: string } = {}) => (
-    <input className="input" type={o.type ?? 'text'} style={{ width: o.w ?? '100%', textAlign: o.right ? 'right' : undefined }} value={v} placeholder={o.ph} title={o.title} onChange={(e) => on(e.target.value)} />
-  );
+  const inp = (v: string, on: (s: string) => void, o: { w?: number | string; ph?: string; right?: boolean; type?: 'date' | 'time'; title?: string } = {}) => {
+    const O = o.type === 'date' ? NgayInput : o.type === 'time' ? GioInput : null; // ô ngày / giờ dd/mm/yyyy, 24 giờ (không theo ngôn ngữ trình duyệt)
+    const style = { width: o.w ?? '100%', textAlign: o.right ? 'right' as const : undefined };
+    return O ? <O className="input" style={style} value={v} placeholder={o.ph} title={o.title} onChange={(e) => on(e.target.value)} />
+      : <input className="input" type="text" style={style} value={v} placeholder={o.ph} title={o.title} onChange={(e) => on(e.target.value)} />;
+  };
   const unitSel = <R extends UnitRow>(r: R, on: (p: Partial<UnitRow>) => void) => {
     const us = units.data?.[r.sku.trim()] ?? [];
     const base = us.find((u) => u.ratio === 1)?.unit ?? prodOf(r.sku)?.unit ?? '';

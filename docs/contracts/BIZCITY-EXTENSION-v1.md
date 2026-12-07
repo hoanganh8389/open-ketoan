@@ -9,7 +9,8 @@
 
 <!-- [2026-11-21 07:58 PM Võ Hoàng] NT-BH-037 — 1.5.0-draft: §3c khung phiếu DocSheet / DocSheetPanel ở @bizcity/ui-kit cho form chứng từ của module, cùng mẫu phiếu mua (đóng góp, chờ chủ dự án duyệt) -->
 
-> **Phiên bản:** 1.5.0-draft · 2026-11-21 · **Trạng thái:** Đề xuất · **Thuộc:** [Standard v1](../standard/README.md) (hợp đồng 7/7)
+<!-- [2026-12-07 10:30 PM Võ Hoàng] O-NGAY — 1.6.0-draft: §3d ô ngày / giờ / ngày giờ dd/mm/yyyy, 24 giờ (NgayInput · GioInput · NgayGioInput) ở @bizcity/ui-kit, thay ô gốc type="date|time|datetime-local" (đóng góp, chờ chủ dự án duyệt) -->
+> **Phiên bản:** 1.6.0-draft · 2026-12-07 · **Trạng thái:** Đề xuất · **Thuộc:** [Standard v1](../standard/README.md) (hợp đồng 7/7)
 > **Luật nền:** [R-BOUND](../rules/RULE-MODULE-BOUNDARY.md) · **Năng lực:** `ui.menu`, `ui.kit`, `ui.slots`, `permissions.module`, `settings.registry`, `ai.cell`
 
 ## 1. Mục đích
@@ -89,6 +90,25 @@ Chữ ký ở `packages/ui-kit/src/doc-sheet.tsx` (`total.value: number`, `title
 **Ảnh hưởng.** Thêm vào `packages/ui-kit`, `uiKitHost.ts`; `KhungPhieu` nới `total`, `side` thành không bắt buộc (BH10 / BH11 không đổi). Module cũ dùng `Modal` không đổi.
 
 **Kiểm bằng.** typecheck (`UiKitImpl` thiếu `DocSheet` / `DocSheetPanel` → không biên dịch); màn đầu tiên dùng: BH20, form khuyến mại, đợt voucher — chạy thật trên giao diện (NT-BH-037 §5).
+
+## 3d. Ô ngày / giờ / ngày giờ ở `@bizcity/ui-kit` (1.6.0-draft)
+<!-- [2026-12-07 10:30 PM Võ Hoàng] O-NGAY — 1.6.0-draft §3d (đóng góp, chờ chủ dự án duyệt) -->
+
+**Vấn đề.** Ô gốc `<input type="date|time|datetime-local">` hiện theo ngôn ngữ trình duyệt: trình duyệt tiếng Anh ra mm/dd/yyyy và giờ 12 tiếng AM/PM (bộ lọc BH11 "12/01/2026 – 12/31/2026", form CTKM "Từ giờ --:-- --"); mã không ép được định dạng. Bảng đã hiện dd/mm/yyyy (NT-BH-098) nên ô nhập phải cùng kiểu. Màn của module chỉ import được `@bizcity/ui-kit`.
+
+**Lựa chọn.** Ba thành phần cùng cách §3b: chữ ký ở `packages/ui-kit/src/o-ngay.tsx`, bản thật `apps/web/src/components/NgayInput.tsx` đăng ký ở `uiKitHost.ts`. Hợp đồng `value` / `onChange` **giữ đúng ô gốc** để thay máy móc, API không đổi. Đã loại: (a) đặt `lang="vi"` cho ô gốc (Chrome / Edge theo ngôn ngữ máy, không theo `lang`); (b) thư viện lịch ngoài (thêm phụ thuộc, khác giao diện); (c) mỗi màn tự xử lý (lệch nhau).
+
+| Thành phần ui-kit | Bản thật (`apps/web`) | Props hợp đồng |
+|---|---|---|
+| `NgayInput` | `components/NgayInput` | `value` `'yyyy-mm-dd'` (trống `''`), `onChange(e)` với `e.target.value` như ô gốc, hoặc `onValueChange(v)`; `min?`, `max?` (`'yyyy-mm-dd'`), cùng mọi thuộc tính `<input>` khác (`className`, `style`, `disabled`, `readOnly`, `required`, `title`, `placeholder`, `autoFocus`, `id`, `name`, `data-*`…) |
+| `GioInput` | `components/NgayInput` | như trên, `value` `'HH:mm'` 24 giờ |
+| `NgayGioInput` | `components/NgayInput` | như trên, `value` `'yyyy-mm-ddTHH:mm'` |
+
+Hành vi: hiện / gõ dd/mm/yyyy, HH:mm; tự chèn `/`, `:` (gõ liền `01122026` → 01/12/2026; `1/12/2026`, `1-12-2026` cũng được); rời ô / Enter nhận dạng gọn (năm 2 chữ số, thiếu năm = năm nay; giờ `8`, `830`, `8h30`). Ngày không có thật hoặc ngoài `min` / `max` → viền đỏ, **không gửi giá trị**, ô báo không hợp lệ với form. Lịch bật ra (biểu tượng ở mép phải ô, hoặc ↓ / Alt+↓ / F4): tuần bắt đầu thứ Hai, đầu cột T2 … CN, hôm nay tô viền, « ‹ › » đổi năm / tháng, ← → ↑ ↓ đi ngày, PageUp / PageDown đổi tháng (Shift: năm), Enter chọn, Esc đóng, Tab đi tiếp. Vẫn là **một** thẻ `<input class="…">` (lớp thêm `o-tg`, thuộc tính `data-o-tg`) nên chiều cao, lớp `.input`, bố cục giữ nguyên; khi in ẩn biểu tượng và lịch.
+
+**Ảnh hưởng.** Thêm vào `packages/ui-kit`, `uiKitHost.ts`; `UiKitImpl` thêm ba trường. Mọi ô gốc ngày / giờ ở `apps/web/src` và `modules/*/web` đã thay (giá trị gửi API không đổi). Màn mới không dùng ô gốc nữa.
+
+**Kiểm bằng.** typecheck (`UiKitImpl` thiếu trường → không biên dịch); `apps/web/src/lib/ngayNhap.test.ts` (đọc / viết / kiểm, năm nhuận, min / max, giờ 24, lịch tuần bắt đầu thứ Hai); rào `apps/web/src/components/o-ngay-goc.test.ts` đỏ khi có ô gốc `type="date|time|datetime-local"` mới ở `apps/web/src`, `modules/*/web`.
 
 ## 3a. Khung nhúng app ngoài tiến trình (ADR-0011 mức 2)
 
