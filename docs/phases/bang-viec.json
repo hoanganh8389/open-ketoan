@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 6
+      "count": 5
     },
     {
       "key": "merging",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 378
+      "count": 379
     }
   ],
   "items": [
@@ -11139,15 +11139,9 @@
       "phase": "PHASE-046",
       "title": "Đợt 0 (đo lại 07/12): xoá mã chết web 258 dòng (ExcelImport, ChonNhieuTaiKhoan; giữ BlockedHint — thành phần chuẩn của R-BLOCK-2 / SC-UI-1, thay khi web lên gó…",
       "priority": "P1",
-      "status": "partial",
-      "column": "doing",
-      "claim": {
-        "who": "Johnny Chu - Chu Hoàng Anh (lane R open-silk)",
-        "branch": "feat/s046-2-dot-0",
-        "state": "đang làm",
-        "since": "2026-12-07",
-        "dot": "PHASE-046 · S046-2 — Đợt 0 app mỏng (phạm vi đo lại 07/12): xoá mã chết web ExcelImport, ChonNhieuT…"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [
         "he-thong",
         "tong-hop"
