@@ -173,8 +173,8 @@ export function BienBanKiemKe({ value, onClose, onChanged }: { value: KkDoc; onC
                 <tr key={l.lineKey} className={d ? 'kk-diff' : ''}>
                   {tayOf(l) ? <>
                     <td><span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>{i + 1}<button type="button" className="kk-xoa" title="Xoá dòng thêm tay" onClick={() => set({ lines: v.lines.filter((_, j) => j !== i) })}>×</button></span></td>
-                    <td><ItemPicker value={l.sku} onChange={(c) => void chonMa(i, c)} placeholder="Mã hàng" style={{ minWidth: 120 }} /></td>
-                    <td><ItemPicker value={l.sku} nameFirst onChange={(c) => void chonMa(i, c)} placeholder="Tên hàng — gõ tên để tìm" style={{ minWidth: 200 }} /></td>
+                    <td><ItemPicker stockBranch={v.branchCode ?? ''} value={l.sku} onChange={(c) => void chonMa(i, c)} placeholder="Mã hàng" style={{ minWidth: 120 }} /></td>
+                    <td><ItemPicker stockBranch={v.branchCode ?? ''} value={l.sku} nameFirst onChange={(c) => void chonMa(i, c)} placeholder="Tên hàng — gõ tên để tìm" style={{ minWidth: 200 }} /></td>
                     <td>{l.unit}</td>
                     <td><input className="input mono" value={l.lotNo ?? ''} onChange={(e) => setLine(i, { lotNo: e.target.value })} placeholder="Số lô" style={{ minWidth: 80 }} /></td>
                     <td><input className="input" type="date" value={l.expDate ?? ''} title="Hạn dùng của lô (thêm tay)" onChange={(e) => setLine(i, { expDate: e.target.value || undefined, actualExpDate: e.target.value || undefined })} /></td>

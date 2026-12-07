@@ -242,7 +242,7 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
         <b>Chi tiết phiếu</b>
         {!readOnly && <>
           <div style={{ width: 300 }} title="Gõ mã / tên / mã vạch rồi Enter để thêm dòng; trùng mã thì cộng số lượng">
-            <ItemPicker key={pickKey} value="" onChange={(c) => void onPick(c)} placeholder="Mã hàng: gõ mã / tên / mã vạch — Enter" />
+            <ItemPicker key={pickKey} stockBranch={v.fromBranchCode ?? ''} value="" onChange={(c) => void onPick(c)} placeholder="Mã hàng: gõ mã / tên / mã vạch — Enter" />
           </div>
           <button type="button" className="btn btn-sm" onClick={() => setPaste('')} title="Dán nhiều dòng từ Excel: Mã hàng, Số lượng, Ghi chú">Dán từ Excel</button>
           <button type="button" className="btn btn-sm" disabled={!v.lines.length || !v.fromBranchCode} title="Điền lô hạn dùng sớm trước ở kho xuất cho các dòng chưa ghi lô tay" onClick={async () => set({ lines: await suggest(v.lines.map((l) => (l.lotNo && !l.lotAuto ? l : { ...l, lotAuto: true }))) })}>Gợi ý lô</button>
