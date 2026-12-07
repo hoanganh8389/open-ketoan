@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 5
+      "count": 7
     },
     {
       "key": "merging",
@@ -15,12 +15,12 @@
     {
       "key": "blocked",
       "label": "Bị chặn",
-      "count": 42
+      "count": 41
     },
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 217
+      "count": 219
     },
     {
       "key": "partial",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 378
+      "count": 379
     }
   ],
   "items": [
@@ -10982,8 +10982,14 @@
       "title": "B3: entrypoint UAR thử song song, khối runner trong bizcity.app.json, bizcity.lock.json sinh ra; runtime cũ vẫn mặc định",
       "priority": "P0",
       "status": "partial",
-      "column": "partial",
-      "claim": null,
+      "column": "doing",
+      "claim": {
+        "who": "Johnny Chu - Chu Hoàng Anh (lane R, phiên Claude, s045-11-lock)",
+        "branch": "feat/phase-045-s045-11-lock",
+        "state": "đang làm",
+        "since": "2026-12-07",
+        "dot": "PHASE-045 · S045-11 phần 3 — khối runner trong bizcity.app.json + bizcity.lock.json sinh bằng compu…"
+      },
       "modules": [
         "he-thong",
         "tong-hop"
@@ -11010,12 +11016,13 @@
     {
       "id": "S045-13",
       "phase": "PHASE-045",
-      "title": "B4: đối soát P01–P12 runtime cũ ↔ UAR, tiêm lỗi; AT-27",
+      "title": "B4: đối soát P01–P12 runtime cũ ↔ UAR, tiêm lỗi; AT-27 {tong-hop} — lane R làm thay lane I (chủ dự án 2026-12-07, Q045-13)",
       "priority": "P0",
       "status": "todo",
       "column": "todo",
       "claim": null,
       "modules": [
+        "he-thong",
         "tong-hop"
       ],
       "facet": "F1",
@@ -11025,7 +11032,7 @@
     {
       "id": "S045-14",
       "phase": "PHASE-045",
-      "title": "B5: diễn tập cài mới + nâng cấp trên bản sao DB, sao lưu / khôi phục, lùi / tiến; AT-28",
+      "title": "B5: diễn tập cài mới + nâng cấp trên bản sao DB, sao lưu / khôi phục, lùi / tiến; AT-28 — lane R làm thay lane I (chủ dự án 2026-12-07, Q045-13)",
       "priority": "P0",
       "status": "blocked",
       "column": "blocked",
@@ -11043,8 +11050,8 @@
       "phase": "PHASE-045",
       "title": "B6: RC, canary, chuyển mặc định, gỡ runtime cũ khi không còn caller; bàn giao Open-Setup",
       "priority": "P0",
-      "status": "blocked",
-      "column": "blocked",
+      "status": "partial",
+      "column": "partial",
       "claim": null,
       "modules": [
         "he-thong",
@@ -11103,6 +11110,76 @@
       "line": 27
     },
     {
+      "id": "S045-19",
+      "phase": "PHASE-045",
+      "title": "Lên lõi open-silk 0.8.0-beta.11 (V4 CORS preflight; @bizcity/cli lõi có trong bản): một dòng URL ở 18 package.json + khoá; ghi số tệp nghiệp vụ bị chạm (số đo …",
+      "priority": "P0",
+      "status": "partial",
+      "column": "doing",
+      "claim": {
+        "who": "Johnny Chu - Chu Hoàng Anh (lane R open-silk)",
+        "branch": "feat/doi-nguon-0-8-beta-11",
+        "state": "đang làm",
+        "since": "2026-12-07",
+        "dot": "PHASE-045 · S045-19 — lên lõi open-silk 0.8.0-beta.11 (V4 CORS preflight trên đường UAR, open-silk …"
+      },
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F8",
+      "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
+      "line": 28
+    },
+    {
+      "id": "S045-20",
+      "phase": "PHASE-045",
+      "title": "Lock ở bước build / chạy: docker/api.Dockerfile sinh bizcity.lock.json sau khi build module (node scripts/uar-lock.mjs), chép vào ảnh; main-uar.ts hồ sơ produc…",
+      "priority": "P0",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F8",
+      "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
+      "line": 29
+    },
+    {
+      "id": "S045-21",
+      "phase": "PHASE-045",
+      "title": "Health trên đường UAR trả bookMode, envLabel, bugReportUrl, phiên bản bản dựng như đường cũ (B3-UAR-ENTRY §6) — giao diện không mất dải nhãn môi trường / nút b…",
+      "priority": "P0",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
+      "line": 30
+    },
+    {
+      "id": "S045-22",
+      "phase": "PHASE-045",
+      "title": "Worker / sự kiện chạy thật trên đường UAR (events: true): outbox dispatcher, đồng hồ, subscriber miền; không chạy hai dispatcher cùng lúc khi đối soát",
+      "priority": "P0",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
+      "line": 31
+    },
+    {
       "id": "S046-1",
       "phase": "PHASE-046",
       "title": "W0: README, ba bảng đo (API, web, gói), kiểm tận nơi nhận định L chính",
@@ -11116,15 +11193,15 @@
       ],
       "facet": "F5",
       "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
-      "line": 11
+      "line": 12
     },
     {
       "id": "S046-2",
       "phase": "PHASE-046",
-      "title": "Đợt 0: xoá mã chết web 314 dòng; numbering.ts → defaultNumberer (giữ kiểm năm); PhienBanLoi → OpenSilkFooter; money.check → kiem-tien; diag events/evidence → l…",
+      "title": "Đợt 0 (đo lại 07/12): xoá mã chết web 258 dòng (ExcelImport, ChonNhieuTaiKhoan; giữ BlockedHint — thành phần chuẩn của R-BLOCK-2 / SC-UI-1, thay khi web lên gó…",
       "priority": "P1",
-      "status": "todo",
-      "column": "todo",
+      "status": "done",
+      "column": "done",
       "claim": null,
       "modules": [
         "he-thong",
@@ -11132,7 +11209,7 @@
       ],
       "facet": "F5",
       "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
-      "line": 12
+      "line": 13
     },
     {
       "id": "S046-3",
@@ -11148,7 +11225,7 @@
       ],
       "facet": "F8",
       "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
-      "line": 13
+      "line": 14
     },
     {
       "id": "S046-4",
@@ -11164,7 +11241,7 @@
       ],
       "facet": "F8",
       "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
-      "line": 14
+      "line": 15
     },
     {
       "id": "S046-5",
@@ -11180,7 +11257,7 @@
       ],
       "facet": "F1",
       "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
-      "line": 15
+      "line": 16
     },
     {
       "id": "S046-6",
@@ -11196,7 +11273,7 @@
       ],
       "facet": "F5",
       "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
-      "line": 16
+      "line": 17
     },
     {
       "id": "S046-7",
@@ -11212,7 +11289,7 @@
       ],
       "facet": "F8",
       "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
-      "line": 17
+      "line": 18
     },
     {
       "id": "S046-8",
@@ -11228,7 +11305,7 @@
       ],
       "facet": "F1",
       "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
-      "line": 18
+      "line": 19
     },
     {
       "id": "S046-9",
@@ -11244,7 +11321,7 @@
       ],
       "facet": "F1",
       "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
-      "line": 19
+      "line": 20
     },
     {
       "id": "S046-10",
@@ -11260,7 +11337,7 @@
       ],
       "facet": "F8",
       "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
-      "line": 20
+      "line": 21
     },
     {
       "id": "S046-11",
@@ -11276,7 +11353,7 @@
       ],
       "facet": "F5",
       "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
-      "line": 21
+      "line": 22
     }
   ]
 }

@@ -1,11 +1,12 @@
 # PHASE-046 — App mỏng: phân loại hạ tầng còn nằm trong open-ketoan
 <!-- [2026-12-06 10:46 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — W0: bảng phân loại N/L/C/T/G trên API, web, gói, selfcheck, scripts; thứ tự đợt, cổng, điểm chặn. Chủ dự án: "làm phase app mỏng: phân loại kỹ khoảng 25% mã hạ tầng còn nằm trong open-ketoan" -->
 <!-- [2026-12-06 10:51 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — W0 xong; Q046-1…4 đã chốt -->
+<!-- [2026-12-07 08:49 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — tiến độ 07/12, đợt 0 đo lại, lộ trình tiếp app mỏng + tách UAR -->
 > © 2026 Johnny Chu (Chu Hoàng Anh) / BizCity — kiến trúc Bizcity Core Framework.
 > **Việc lộ trình:** —
 > **Checklist công bố:** —
 > **Phân hệ:** he-thong · tong-hop
-> **Trạng thái:** ✅ **W0 xong (06/12, #992)**; Q046-1…4 chủ dự án đã chốt theo đề xuất ([checklist](40-MASTER-CHECKLIST.md#câu-hỏi-cho-chủ-dự-án)). Tài liệu phân loại vào `main`, **chưa sửa mã, chưa dời tệp**. Đợt 0 chỉ bắt đầu sau khi cắt `v0.3.0-rc.1` ([PHAT-HANH-0.3.0](../../ops/PHAT-HANH-0.3.0.md)): không dời tooling giữa lúc phát hành.
+> **Trạng thái:** 🟡 W0 xong (06/12, #992); Q046-1…4 đã chốt. **Đợt 0 xong** (S046-2, #1061 vào `dev` 07/12). Dòng app bỏ được tới nay: **287** / ~63,2k dòng không phải nghiệp vụ (S046-2 đợt 0 xong 07/12, #1061). Xem [§Tiến độ · lộ trình tiếp](#tiến-độ--lộ-trình-tiếp).
 > **Nền:** open-ketoan `dev` ≈ `0ba4952` / `a1130df` (đo 06/12) · open-silk `0.8.0-beta.7` (`0983fde`) · [PHASE-045](../PHASE-045-UAR-05B-TACH-RUNTIME/README.md) (UAR) · [BOUNDARY-INVENTORY](../PHASE-045-UAR-05B-TACH-RUNTIME/BOUNDARY-INVENTORY.md)
 > **Phụ thuộc:** PHASE-045 B6 (đợt 1) · open-silk lane R nhận phần C (đợt 3) · cổng nghiệm thu NT-UAR-2 và NT-UAR-4 của chủ dự án
 > **Người làm chính:** lane R open-silk (Johnny Chu - Chu Hoàng Anh)
@@ -56,7 +57,7 @@ Chủ dự án (06/12): "làm phase 'app mỏng': phân loại kỹ khoảng 25%
 
 | Đợt | Nội dung | Dòng app bỏ (ước) | Chờ ai | Cổng thêm |
 |---|---|---|---|---|
-| **0** | Xoá mã chết web (`BlockedHint`, `ExcelImport`, `ChonNhieuTaiKhoan`, 314 dòng). Thay ngay bản L: `numbering.ts` → `defaultNumberer`; `PhienBanLoi` → `OpenSilkFooter`; `money.check` → `kiem-tien`; diag `events`/`evidence` → `system/diagnostics.ts` (sửa SC-DIAG-1 theo); codemod shim `core/*` → import thẳng `@bizcity/platform` | ~0,8k | không ai (sau rc.1) | SC-DIAG-1, SC-STD-5 chuyển nợ |
+| **0** | Xoá mã chết web (`ExcelImport`, `ChonNhieuTaiKhoan`, 258 dòng). Thay bản L: `numbering.ts` → `defaultNumberer`. *(Đo lại 07/12: `BlockedHint` giữ — chuẩn R-BLOCK-2; `PhienBanLoi` dời 3e, `money.check` + diag `events`/`evidence` dời 3a, codemod shim thành Q046-5 — [nhật ký](40-MASTER-CHECKLIST.md#nhật-ký).)* | ~0,28k | không ai (v0.3.0 đã phát hành) | selfcheck `--strict`, typecheck, test |
 | **1** | Gắn với **PHASE-045 B6**. Xoá `main.ts`, `core/observability.ts`, `system/metrics.routes.ts` (chuyển collector sang `registerCollector`), `module.actions`, `db/migrate`. Thêm khoảng 438 dòng khi phân hệ thành ModuleDef | ~0,4k (+0,4k) | PHASE-045: V4 CORS, trường health, B4, B5 | B4 đối soát P01–P12 = 0 lệch; **NT-UAR-1, NT-UAR-2** |
 | **2** | Chuyển bề mặt action sang lõi: `access` + `auth` → `USER_ADMIN_ACTIONS` / `ROLE_ACTIONS` / `AUTH_ACTIONS` (~1,1k, đang chạy song song logic bảo mật); `notify`, `settings-values`, `settings-overview`. Web L? sau đó: `ThongBao`, `ConfigCenter`, `TraMa`, `NhapExcelWizard`, `KpiCards` | ~2,1k + 2,7k web | lõi: module bắt buộc cho `MODULE_ACTIONS`, action api-keys, trường health của app | đổi đường route **một lần**, không gắn song song; bí danh mã action cũ (bằng chứng, idempotency, tên công cụ MCP) |
 | **3** | Lõi nhận phần C, mỗi khối một claim ở open-silk: (a) khung selfcheck thành gói `packages/conformance`, app giữ check N làm plugin; (b) `@bizcity/cli`, app chỉ đăng ký lệnh kế toán; (c) bộ triển khai (`cai-nhanh`, `cap-nhat`, sao lưu, giám sát) vào `templates/`, app thêm móc "Nợ = Có"; (d) devtools (proxy Tempo/Loki/Prometheus), site provisioning `/_sites/v1/*`; (e) gói UI cho web (DataGrid, ReportPanel, filters, PageHeader, khung app) qua `@bizcity/web-shell`; (f) công cụ quy trình (CLAIMS, bảng việc, R-SIG) → tools lõi hoặc open-hub; công cụ đo tiết kiệm → opensilk-benchmarks | đến ~26k | open-silk lane R; chủ dự án chốt Q046-1…4 | mỗi khối: lõi phát hành trước, app nâng gói rồi xoá; **NT-UAR-4** (nâng lõi 0 tệp nghiệp vụ) |
@@ -109,8 +110,47 @@ Mỗi đợt đều phải qua các cổng chung: selfcheck `--strict`, typechec
 
 | Nhận định | Cách kiểm | Kết quả |
 |---|---|---|
-| `kernel/.../numbering.ts` trùng lõi | đọc hai tệp | ✅ cùng câu upsert `document_sequences`, cùng `KEY_RE`; lõi có dấu "chép đúng". Lõi không kiểm khoảng năm 2000–2100 như app: khi thay phải giữ phép kiểm này ở app hoặc đưa lên lõi |
+| `kernel/.../numbering.ts` trùng lõi | đọc hai tệp | ✅ cùng câu upsert `document_sequences`, cùng `KEY_RE`; lõi có dấu "chép đúng". ~~Lõi không kiểm khoảng năm~~ — sửa 07/12: `defaultNumberer` của lõi (beta.7) **có** kiểm năm 2000–2100, thay thẳng được |
 | "9 bảng cùng tạo ở lõi 0001 và app" | grep `CREATE TABLE` cả hai dãy | ⚠️ sửa thành **26/26 bảng**; đã được `CORE_COVERED_BY_KETOAN` xử lý (điểm chặn 1) |
 | app web chưa phụ thuộc `@bizcity/web-shell` | `apps/web/package.json` | ✅ (agent web) |
 
 Các nhận định còn lại trong ba bảng đo là số của agent, **chưa kiểm tận nơi**. Mỗi claim đợt sau phải kiểm lại phần mình đụng trước khi sửa.
+
+## Tiến độ · lộ trình tiếp
+<!-- [2026-12-07 08:49 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — bảng tiến độ chung app mỏng + tách UAR (chủ dự án 07/12: "update tiến độ, roadmap, checklist và dự kiến tiếp theo") -->
+
+Đo ngày 07/12 trên open-ketoan `dev` `871c9978`, open-silk `main` `ceb71e9`. App mỏng (PHASE-046) và tách UAR (PHASE-045) là một con đường: đợt 1 của app mỏng **là** B6 của UAR.
+
+**Đã có:**
+
+- Bảng phân loại N/L/C/T/G (W0); bốn câu Q046 đã chốt.
+- Đường UAR chạy song song: `main-uar.ts`, `start:uar` (#974); sửa số dư đầu kỳ thành lệnh bảo trì (S045-12); móc migration hai nhãn (S045-16).
+- Lõi: V4 CORS preflight đã merge (open-silk #465, chưa phát hành); `@bizcity/cli` của lõi đã phát hành trong 0.8.0-beta.10 (phía lõi của đợt 3b xong).
+- open-ketoan `v0.3.0` phát hành 07/12 (đường cũ vẫn mặc định).
+
+**Còn thiếu (theo cổng):**
+
+| Cổng | Hiện trạng 07/12 |
+|---|---|
+| NT-UAR-1 — 100% lối khởi động qua UAR | ❌ 0/4 (`docker/api-entrypoint.sh`, `npm start`, `npm run dev`, `scripts/kiem-nang-cap.sh` còn `main.ts`) |
+| NT-UAR-2 — manifest + lock, bỏ runtime cũ | 🟡 manifest có; chưa có khối `runner`, `bizcity.lock.json`; `main.ts` còn |
+| NT-UAR-3 — đối soát 0 lệch | ❌ chờ bản sao CSDL ẩn danh + fixture số dư (S045-4) |
+| NT-UAR-4 — nâng lõi 0 tệp nghiệp vụ | 🟡 beta.3 → beta.7 chạm 12 `package.json`, 0 tệp mã; open-ketoan tụt 3 bản lõi (beta.7 so với beta.10) |
+| NT-UAR-5 — gói phát hành độc lập | ❌ `v0.3.0` chỉ có `evidence.txt`, `SCOREBOARD.md`, `SHA256SUMS` |
+| App mỏng — dòng đã bỏ | 287 / ~63,2k (đợt 0) |
+
+**Lộ trình tiếp (thứ tự đề xuất):**
+
+| # | Việc | Repo | Mở khoá |
+|---|---|---|---|
+| 1 | ✅ S046-2 đợt 0 (#1061) | open-ketoan | 287 dòng đầu tiên |
+| 2 | ✅ open-silk 0.8.0-beta.11 đã phát hành (open-silk #480) → ☐ S045-19 nâng open-ketoan beta.7 → beta.11, đếm tệp nghiệp vụ bị chạm | open-silk → open-ketoan | V4 cho UAR; số đo NT-UAR-4 |
+| 3 | S046-11 script đo N/L/C/T/G | open-ketoan | báo tiến độ bằng số dòng mỗi đợt |
+| 4 | S045-11 phần cuối: khối `runner` + `bizcity.lock.json`; trường health `bookMode` / `envLabel` / `bugReportUrl` (lõi nhận qua claim open-silk) | open-silk + open-ketoan | NT-UAR-2; điều kiện B6 |
+| 5 | S045-17 module / kernel khai `@bizcity/*` là `peerDependencies` + cổng đếm tệp nghiệp vụ = 0 | open-ketoan | NT-UAR-4 đạt hẳn |
+| 6 | Đổi gói app sang `@ketoan/*` (Q045-1, Q046-2; S045-7) | open-ketoan | đợt 3b (dùng CLI lõi), tránh va tên |
+| 7 | S046-4: lõi thêm module bắt buộc cho `MODULE_ACTIONS`, action api-keys, bí danh mã action | open-silk | đợt 2 (~2,1k API + 2,7k web) |
+| 8 | B4 đối soát P01–P12, B5 diễn tập trên bản sao CSDL (chờ S045-4, AN-DANH-CSDL) → rc có UAR mặc định → B6 + S046-3 xoá runtime cũ | open-ketoan | NT-UAR-1, -2, -3; đợt 1 |
+| 9 | S045-18 gói phát hành độc lập theo khuôn UAR-AT-33 | open-ketoan | NT-UAR-5 |
+| 10 | Đợt 3 (C, ~26,7k) rồi đợt 4 (T, ~19,2k) — mỗi khối một claim ở open-silk trước | open-silk → open-ketoan | phần lớn độ mỏng |
+
