@@ -244,7 +244,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
   const [tabCn, setTabCn] = useState('');
   const hier = useHierarchy();
   const cay = useCayDonVi();
-  const mucDichMua = (useQuery({ queryKey: ['posting-purposes'], staleTime: 60_000, queryFn: () => api.get<{ code: string; name: string; direction: string; isActive: boolean; toStock?: boolean; stockGroup?: string | null }[]>('/api/v1/posting/purposes') }).data ?? [])
+  const mucDichMua = (useQuery({ queryKey: ['posting-purposes'], staleTime: 60_000, queryFn: () => api.get<{ code: string; name: string; direction: string; isActive: boolean; toStock?: boolean; stockGroup?: string | null; accountCode?: string | null; followUp?: string | null }[]>('/api/v1/posting/purposes') }).data ?? [])
     .filter((x) => x.direction === 'purchase' && x.isActive);
   const mucDichNhap = mucDichMua.filter((x) => x.toStock);
   const mucDichKhongKho = mucDichMua.filter((x) => !x.toStock); // hiện để thấy đủ mục đích, lập từ hoá đơn ở MH22
@@ -1209,7 +1209,7 @@ Vẫn ${viec}?`);
     <div className={`mh-sheet toan-trang${dock.minimized ? ' is-min' : ''}`} onMouseDown={(e) => e.target === e.currentTarget && thoat()}>
       <div className="mh-sheet-box" role="dialog" aria-modal="true" onDoubleClick={viewing && !frozen ? (e) => { if (!(e.target as HTMLElement).closest('button, a, .tab, .tabs')) setViewing(false); } : undefined}>
         <div className="mh-sheet-head" ref={(el) => { dock.headRef.current = el; }}>
-          <h2>{v.kind === 'rebate' && !v.rebate ? 'Chiết khấu / giảm giá sau mua' : KIND_LABEL[v.kind]} {v.docNo || '(mới)'} {stored?.adjust ? <span className="badge badge-warn" title="Phiếu đã ghi sổ đang sửa; sổ còn theo bản đã duyệt">Đang điều chỉnh</span> : <span className={`badge ${statusBadge(v.status)}`}>{STATUS_LABEL[v.status]}</span>}{(() => { const x = v.kind === 'order' && !v.id.startsWith('new-') ? nhapMuaCuaDon(v, data.docs) : null; return x && x.state !== 'chua' ? <span className={`badge ${x.cls}`} style={{ marginLeft: 6 }} title={`Phiếu nhập: ${x.docNos.join(', ')}`}>{x.text}</span> : null; })()}{v.override && <span className="badge badge-warn" style={{ marginLeft: 6 }}>Duyệt ngoại lệ: {v.override.by}</span>}{outside && <span className="badge badge-warn" style={{ marginLeft: 6 }} title={v.outsideOrder?.by ? `Lý do: ${v.outsideOrder.reason}
+          <h2>{v.kind === 'cost' ? (v.purchaseCost ? 'Chi phí mua hàng' : 'Mua hàng') : KIND_LABEL[v.kind]} {v.docNo || '(mới)'} {stored?.adjust ? <span className="badge badge-warn" title="Phiếu đã ghi sổ đang sửa; sổ còn theo bản đã duyệt">Đang điều chỉnh</span> : <span className={`badge ${statusBadge(v.status)}`}>{STATUS_LABEL[v.status]}</span>}{(() => { const x = v.kind === 'order' && !v.id.startsWith('new-') ? nhapMuaCuaDon(v, data.docs) : null; return x && x.state !== 'chua' ? <span className={`badge ${x.cls}`} style={{ marginLeft: 6 }} title={`Phiếu nhập: ${x.docNos.join(', ')}`}>{x.text}</span> : null; })()}{v.override && <span className="badge badge-warn" style={{ marginLeft: 6 }}>Duyệt ngoại lệ: {v.override.by}</span>}{outside && <span className="badge badge-warn" style={{ marginLeft: 6 }} title={v.outsideOrder?.by ? `Lý do: ${v.outsideOrder.reason}
 Duyệt: ${v.outsideOrder.by} · ${new Date(v.outsideOrder.at!).toLocaleString('vi-VN', { hour12: false })}${v.outsideOrder.reviewedBy ? `
 Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.outsideOrder.reviewNote}` : ''}` : ''}` : 'Phiếu nhập không theo đơn đặt nào — phải ghi lý do'}>Nhập ngoài đơn{v.outsideOrder?.reviewedBy ? ' · đã rà soát' : v.outsideOrder?.by ? ' · chờ rà soát' : ''}</span>}{dirty && !readOnly && <span className="badge badge-gray" style={{ marginLeft: 6 }}>chưa ghi</span>}{viewing && !frozen && <span className="badge badge-info" style={{ marginLeft: 6 }}>Chế độ xem — bấm Sửa để chỉnh sửa</span>}</h2>
           {/* [2026-11-11 12:00 AM Nguyễn Văn Thủy] tổng tiền chữ lớn ở đầu phiếu như các form chứng từ khác (đóng góp) */}
@@ -1232,17 +1232,38 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
           </div>
         )}
         {(v.kind === 'receipt' || v.kind === 'cost') && (() => {
-          const cur = v.purposeCode ?? (mucDichNhap.some((x) => x.code === 'MUA-HH') ? 'MUA-HH' : '');
+          const cur = v.purposeCode ?? (v.kind === 'receipt' && mucDichNhap.some((x) => x.code === 'MUA-HH') ? 'MUA-HH' : '');
           const nhom = mucDichNhap.find((x) => x.code === cur)?.stockGroup;
           const khoa = readOnly ? 'Phiếu đã duyệt: không đổi' : undefined;
+          // [2026-12-07 Nguyễn Văn Thủy] MỘT chứng từ Mua hàng như mẫu: mục đích quyết định nhập kho hay không. Mục đích không qua kho (chi phí bán hàng,
+          //   quản lý…) = mua dịch vụ: lưới thành dòng dịch vụ, TK Nợ theo mục đích. Đổi qua lại chỉ khi chứng từ chưa lưu (đã lưu thì lập chứng từ mới) (đóng góp)
+          const moiLap = v.id.startsWith('new-');
+          const LAP_THE: Record<string, string> = { fixed_asset: 'tài sản cố định', tool: 'công cụ dụng cụ', prepaid: 'chi phí trả trước' };
+          const doiMucDich = (code: string) => {
+            const M = mucDichMua.find((x) => x.code === code);
+            if (!M) { set({ purposeCode: code || undefined }); return; }
+            const tkCu = mucDichMua.find((x) => x.code === v.purposeCode)?.accountCode;
+            const coDong = v.lines.some((l) => l.sku || l.name || l.price);
+            if (M.toStock && v.kind === 'cost') {
+              if (coDong && !window.confirm('Đổi sang mua hàng nhập kho: các dòng dịch vụ đang nhập sẽ bỏ. Tiếp tục?')) return;
+              set({ kind: 'receipt', purposeCode: code, lines: [], purchaseCost: undefined });
+            } else if (!M.toStock && v.kind === 'receipt') {
+              if (coDong && !window.confirm('Đổi sang mua dịch vụ (không qua kho): các dòng hàng đang nhập sẽ bỏ. Tiếp tục?')) return;
+              set({ kind: 'cost', purposeCode: code, lines: [{ ...dongDichVuMoi('dv1'), account: M.accountCode ?? undefined }], warehouseCode: undefined, invoicePlan: undefined });
+            } else if (!M.toStock) {
+              set({ purposeCode: code, lines: (v.lines.length ? v.lines : [dongDichVuMoi('dv1')]).map((l) => (!l.account || l.account === tkCu ? { ...l, account: M.accountCode ?? undefined } : l)) });
+            } else set({ purposeCode: code });
+          };
+          const tatMd = (x: { toStock?: boolean; followUp?: string | null }) => x.followUp && LAP_THE[x.followUp] ? `Ghi tăng ${LAP_THE[x.followUp]}: lập từ hoá đơn ở Xử lý hoá đơn đầu vào (MH22)`
+            : !moiLap && Boolean(x.toStock) !== (v.kind === 'receipt') ? 'Chứng từ đã lưu: muốn đổi nhập kho / không qua kho thì lập chứng từ mới' : '';
           return (
             <div className="ct-chon">
-              {v.kind === 'receipt' && <span className="ct-chon-o"><b>Mục đích</b>
-                <select className="select input" value={cur} disabled={readOnly} title={khoa ?? 'Hàng mua về dùng vào việc gì — hạch toán theo mục đích này (ACC41); phân kho phải thuộc nhóm TK kho của mục đích'} onChange={(e) => set({ purposeCode: e.target.value || undefined })}>
-                  {!mucDichNhap.some((x) => x.code === cur) && <option value={cur}>{cur || '— Chọn —'}</option>}
-                  <optgroup label="Nhập kho">{mucDichNhap.map((x) => <option key={x.code} value={x.code}>{x.name}</option>)}</optgroup>
-                  {mucDichKhongKho.length > 0 && <optgroup label="Không qua kho — lập từ hoá đơn (MH22)">
-                    {mucDichKhongKho.map((x) => <option key={x.code} value={x.code} disabled title="Không nhập kho: lập chứng từ từ hoá đơn ở MH22">{x.name}</option>)}</optgroup>}
+              {!v.purchaseCost && <span className="ct-chon-o"><b>Mục đích</b>
+                <select className="select input" value={cur} disabled={readOnly} title={khoa ?? 'Mua vào dùng vào việc gì — nhập kho (hàng hoá, vật tư…) hay không qua kho (dịch vụ, chi phí); hạch toán theo mục đích (ACC41)'} onChange={(e) => doiMucDich(e.target.value)}>
+                  {!mucDichMua.some((x) => x.code === cur) && <option value={cur}>{cur || (v.kind === 'cost' ? '— Theo TK từng dòng —' : '— Chọn —')}</option>}
+                  <optgroup label="Nhập kho">{mucDichNhap.map((x) => <option key={x.code} value={x.code} disabled={Boolean(tatMd(x))} title={tatMd(x) || undefined}>{x.name}</option>)}</optgroup>
+                  {mucDichKhongKho.length > 0 && <optgroup label="Không qua kho (dịch vụ, chi phí)">
+                    {mucDichKhongKho.map((x) => <option key={x.code} value={x.code} disabled={Boolean(tatMd(x))} title={tatMd(x) || undefined}>{x.name}</option>)}</optgroup>}
                 </select>
                 {nhom && <small className="muted">kho TK {nhom.replace(/,/g, ' / ')}</small>}
               </span>}

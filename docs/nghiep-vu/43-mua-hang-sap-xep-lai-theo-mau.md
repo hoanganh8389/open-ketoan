@@ -104,3 +104,13 @@ Theo góp ý: kế toán quen mẫu, cần ít loại. Phân hệ Mua hàng **ch
 Thẻ MH11: Tất cả · Hợp đồng · Đơn đặt hàng · Mua hàng · Mua dịch vụ · Trả lại hàng mua · Giảm giá hàng mua.
 
 Còn phải làm ở Quỹ (bước Quỹ trong lộ trình): chiết khấu thanh toán (TH4, Nợ 331 / Có 515) và ứng trước gắn đơn đặt (TH5) trên Phiếu chi / Uỷ nhiệm chi — hiện hai việc này vẫn chạy được bằng chứng từ cũ qua API, giao diện Mua hàng không lập nữa.
+
+### H2. Một chứng từ Mua hàng, một menu Quỹ (07/12/2026) ✅
+
+- **Mua hàng** = một chứng từ. Ô **Mục đích** ở đầu phiếu quyết định: nhóm *Nhập kho* (hàng hoá, vật tư, CCDC nhập kho) → lưới hàng nhập kho;
+  nhóm *Không qua kho* (chi phí bán hàng, quản lý…) → lưới dòng dịch vụ, TK Nợ theo mục đích (sửa được từng dòng). Lưu vẫn là hai loại trong sổ
+  chứng từ (`receipt` / `cost`) vì bút toán khác nhau; người dùng chỉ thấy "Mua hàng". Đổi qua lại chỉ khi chứng từ chưa lưu.
+  Mục đích TSCĐ / CCDC xuất dùng / chi phí trả trước vẫn ghi tăng thẻ từ hoá đơn ở MH22.
+- Menu "Thêm chứng từ": Hợp đồng mua hàng · Đơn đặt hàng · Mua hàng · Trả lại hàng mua · Giảm giá hàng mua. Thẻ MH11 bỏ thẻ Mua dịch vụ (gộp vào Mua hàng, cột Loại phân biệt).
+- Chi phí mua hàng (cước vận chuyển…) vẫn lập từ phiếu nhập: "+ Chi phí mua hàng".
+- Menu trái: **Quỹ** thay hai menu Tiền mặt, Tiền gửi (thu, chi tiền mặt và tiền gửi, chuyển tiền nội bộ, sổ quỹ, sổ tiền gửi một chỗ).
