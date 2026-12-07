@@ -75,6 +75,10 @@ function ChiNhanhGon({ value, onChange }: { value: string; onChange: (v: string)
 
 // [2026-12-07 04:20 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (5): bớt chữ trên màn — đoạn giải thích dài thành chú thích rê chuột (đóng góp)
 /** Chú thích rê chuột thay đoạn giải thích dài: chỉ hiện "ⓘ nhãn", rê chuột xem đủ. */
+// [2026-12-07 07:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (14): nút Dừng nền đỏ chữ trắng dùng chung (form chương trình, danh sách + chi tiết CTKM) (đóng góp)
+/** Kiểu nút Dừng: nền đỏ (var(--bad)), chữ trắng — đặt cùng lớp `btn btn-danger`. */
+export const KIEU_NUT_DUNG = { background: 'var(--bad)', borderColor: 'var(--bad)', color: '#fff' } as const;
+
 export function GoiY({ text, nhan = 'Cách tính' }: { text: string; nhan?: string }) {
   return <span className="muted" title={text} style={{ cursor: 'help', fontSize: 12 }}>ⓘ {nhan}</span>;
 }

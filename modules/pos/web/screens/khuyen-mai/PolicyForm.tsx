@@ -9,7 +9,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 // [2026-12-03 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-082: ô chọn cửa hàng + mục tuỳ chọn dùng chung từ ui-kit (đóng góp)
 import { ChonCuaHang, FormPage, Modal, MucTuyChon, errorText, useApi, useCan, useMutation, useQuery } from '@bizcity/ui-kit';
-import { GoiY, M } from '../../lib';
+import { GoiY, KIEU_NUT_DUNG, M } from '../../lib';
 import { OverlapList, approveAndPublish, type Draft, type Overlap } from './Drafts';
 // [2026-12-04 03:41 PM Võ Hoàng] NGHIEM-THU — NT-BH-088 (D4, D7, D9): ô hạn mức số lượng quà / hàng được giảm + ngân sách (lưu riêng, áp ngay, nhật ký) và nút "Chọn cả chi nhánh"
 // — cùng thành phần của KmForm / hộp Hạn mức SL (đóng góp)
@@ -534,7 +534,7 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
         {approver && <button type="button" className="btn btn-primary" disabled={out.problems.length > 0 || save.isPending} title={out.problems.join('; ') || 'Ghi, duyệt và phát hành ngay — máy bán áp từ ngày áp dụng'}
           onClick={() => save.mutate('approve')}>Duyệt (phát hành)</button>}
         {/* NT-BH-099 B8 (6): Dừng thay ô tích "Hủy/dừng chương trình" — kết thúc hôm qua; người duyệt dừng ngay, người khác gửi duyệt bản dừng */}
-        {coTheDung(initial, editing, today()) && <button type="button" className="btn btn-danger" style={{ background: 'var(--bad)', borderColor: 'var(--bad)', color: '#fff' }} disabled={save.isPending} title={approver ? 'Dừng chương trình: kết thúc hôm qua, phát hành ngay' : 'Dừng chương trình: gửi duyệt bản kết thúc hôm qua'}
+        {coTheDung(initial, editing, today()) && <button type="button" className="btn btn-danger" style={KIEU_NUT_DUNG} disabled={save.isPending} title={approver ? 'Dừng chương trình: kết thúc hôm qua, phát hành ngay' : 'Dừng chương trình: gửi duyệt bản kết thúc hôm qua'}
           onClick={() => { if (window.confirm(`Dừng chương trình ${f.key.trim()}? Chương trình kết thúc ${yesterday()}${approver ? ' — máy bán thôi áp ngay' : ' sau khi được duyệt'}.`)) save.mutate({ act: approver ? 'approve' : 'submit', dung: true }); }}>Dừng</button>}
         <button type="button" className="btn" onClick={close}>Thoát</button></>}
       note={<span className="muted" style={{ fontSize: 12.5 }}>{save.error ? <span className="mh-bad">{errorText(save.error)}</span> : out.problems.length ? `Chưa lưu được: ${out.problems.slice(0, 3).join(' · ')}${out.problems.length > 3 ? ` (+${out.problems.length - 3})` : ''}` : (approver ? 'Ghi = nháp · Gửi duyệt = chờ người duyệt · Duyệt = phát hành ngay.' : 'Ghi = nháp · Gửi duyệt = chờ người có quyền Duyệt khuyến mại.')}</span>}

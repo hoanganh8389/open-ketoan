@@ -1,7 +1,7 @@
 /**
  * Thẻ CTKM — xem đủ khai báo một chương trình (NT-BH-099 B3), chế độ xem trước rồi mới sửa (§7): thông tin chung, phạm vi cửa hàng,
  * phạm vi hàng / quà / điều kiện, hạn mức + ngân sách, lịch sử (các bản đã phát hành + nhật ký lập / gửi / duyệt), đơn đã áp theo cửa hàng.
- * Nút Sửa / Nhân bản / Ngừng / Thử tính do màn truyền vào (cùng thanh nút danh sách).
+ * Nút Sửa / Nhân bản / Dừng / Thử tính do màn truyền vào (cùng thanh nút danh sách).
  */
 // [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-099 B3: chi tiết chương trình ở chế độ xem (đóng góp)
 import { useState, type ReactNode } from 'react';

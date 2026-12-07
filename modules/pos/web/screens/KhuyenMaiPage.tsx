@@ -15,7 +15,7 @@
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-025: Thêm / Sửa lưu nháp → duyệt → phát hành; thẻ Nháp / chờ duyệt, Báo cáo khuyến mại; ngừng ghi nhật ký (đóng góp)
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BranchPicker, CatalogToolbar, DataGrid, ErrorBox, Field, Loading, Modal, PageHeader, errorText, useApi, useCan, useFormParam, useMutation, useQuery, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
-import { Badge, ChonMuc, GoiY, M, RangeLayout, ngay, useRange, vnd } from '../lib';
+import { Badge, ChonMuc, GoiY, KIEU_NUT_DUNG, M, RangeLayout, ngay, useRange, vnd } from '../lib';
 // [2026-12-07 11:18 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G5: thẻ Khuyến mại / Nháp khung hai cột — lọc chi nhánh + kỳ hiệu lực chạm kỳ (mặc định trống), số tổng theo trạng thái bấm để lọc (đóng góp)
 import { demTrangThai, locChuongTrinh, locKyChiNhanh } from './khuyen-mai/loc-chuong-trinh';
 import { DraftsTab, nhapTheoLoc } from './khuyen-mai/Drafts';
@@ -262,14 +262,15 @@ export function KhuyenMaiPage() {
   const laNhap = LOC_NHAP.includes(st);
   const laDs = !laNhap && st !== 'han-muc-cu';
   const rowsShown = locChuongTrinh(rows, { ...a, status: laDs ? st as Status | '' : '' });
-  /** Nút thao tác một chương trình (danh sách và chi tiết dùng chung). */
-  const nutChuongTrinh = (r: Row | null, nhanBan = true) => (
+  /** Nút thao tác một chương trình (danh sách và chi tiết dùng chung). `chiTiet`: Sửa là nút chính (xanh) ở màn chi tiết. */
+  // [2026-12-07 07:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (14): chi tiết — Sửa nút xanh; Ngừng → Dừng nền đỏ (cả danh sách) (đóng góp)
+  const nutChuongTrinh = (r: Row | null, nhanBan = true, chiTiet = false) => (
     <>
-      {writable && <button type="button" className="btn btn-sm" disabled={!r || edit.isPending} title={r ? 'Mở form sửa — lưu thành bản nháp, duyệt rồi mới áp' : 'Chọn một khuyến mại ở bảng'} onClick={() => r && edit.mutate(r)}>Sửa</button>}
+      {writable && <button type="button" className={`btn btn-sm${chiTiet ? ' btn-primary' : ''}`} disabled={!r || edit.isPending} title={r ? 'Mở form sửa — lưu thành bản nháp, duyệt rồi mới áp' : 'Chọn một khuyến mại ở bảng'} onClick={() => r && edit.mutate(r)}>Sửa</button>}
       {writable && nhanBan && <button type="button" className="btn btn-sm" disabled={!r || copy.isPending} title={r ? 'Thêm khuyến mại mới chép nội dung khuyến mại đang chọn (mã để trống)' : 'Chọn một khuyến mại ở bảng'} onClick={() => r && copy.mutate(r)}>Nhân bản</button>}
       <button type="button" className="btn btn-sm" disabled={!r} title={r ? 'Tối đa SL quà / SL hàng được giảm (tổng + từng cửa hàng), ngân sách — áp ngay, không duyệt lại, có nhật ký' : 'Chọn một khuyến mại ở bảng'}
         onClick={() => r && setLimitOf(r.key)}>Hạn mức SL / ngân sách</button>
-      {writable && <button type="button" className="btn btn-sm" disabled={!r || r.status === 'stopped' || r.status === 'ended'} title={!r ? 'Chọn một khuyến mại ở bảng' : r.status === 'stopped' || r.status === 'ended' ? 'Khuyến mại đã ngừng / đã hết' : ''} onClick={() => r && setStopOf(r)}>Ngừng</button>}
+      {writable && <button type="button" className="btn btn-sm btn-danger" style={KIEU_NUT_DUNG} disabled={!r || r.status === 'stopped' || r.status === 'ended'} title={!r ? 'Chọn một khuyến mại ở bảng' : r.status === 'stopped' || r.status === 'ended' ? 'Khuyến mại đã dừng / đã hết' : 'Dừng khuyến mại từ ngày chọn'} onClick={() => r && setStopOf(r)}>Dừng</button>}
       <button type="button" className="btn btn-sm" title="Tính một giỏ hàng như máy bán — mọi chương trình đang chạy, hoặc khuyến mại đang chọn; không ghi gì"
         onClick={() => setTrial(r ? [r.key] : [])}>Thử tính{r ? ` ${r.key}` : ' (mọi chương trình)'}</button>
     </>
@@ -311,7 +312,7 @@ export function KhuyenMaiPage() {
       {daMo.has('ctkm') && <div style={an('ctkm')}>
       {xemKey && (
         <ChiTietCtkm policyKey={xemKey} form={xemForm.data ?? null} loading={!xemRow ? false : xemForm.isLoading} error={xemRow ? xemForm.error : new Error(`Không thấy chương trình ${xemKey} ở danh sách`)}
-          versions={xemRow?.versions ?? []} from={xemRow?.from ?? ''} today={d0} onBack={() => setXem(null)} actions={<>{nutChuongTrinh(xemRow)}{msg && <span className="muted">{msg}</span>}</>} />
+          versions={xemRow?.versions ?? []} from={xemRow?.from ?? ''} today={d0} onBack={() => setXem(null)} actions={<>{nutChuongTrinh(xemRow, true, true)}{msg && <span className="muted">{msg}</span>}</>} />
       )}
       {/* NT-BH-097 G5 / NT-BH-099 B3: khung hai cột — cột trái Kỳ (hiệu lực chạm kỳ), chi nhánh, Tìm kiếm + số tổng theo trạng thái (cả nháp); phải: nút + bảng.
           B8: mở chi tiết chỉ ẩn danh sách (giữ ô tìm, cuộn, dòng đang chọn). */}
@@ -360,10 +361,10 @@ export function KhuyenMaiPage() {
 function StopDialog({ row, pending, error, onClose, onStop }: { row: Row; pending: boolean; error: string; onClose: () => void; onStop: (from: string) => void }) {
   const [from, setFrom] = useState(today());
   return (
-    <Modal title={`Ngừng khuyến mại ${row.key}`} onClose={onClose} footer={<div className="row" style={{ gap: 8 }}>
-      <button type="button" className="btn btn-primary" disabled={pending || !from} onClick={() => onStop(from)}>Ngừng</button><button type="button" className="btn" onClick={onClose}>Đóng</button></div>}>
+    <Modal title={`Dừng khuyến mại ${row.key}`} onClose={onClose} footer={<div className="row" style={{ gap: 8 }}>
+      <button type="button" className="btn btn-danger" style={KIEU_NUT_DUNG} disabled={pending || !from} onClick={() => onStop(from)}>Dừng</button><button type="button" className="btn" onClick={onClose}>Đóng</button></div>}>
       <div style={{ gridColumn: '1 / -1', display: 'grid', gap: 8 }}>
-      <Field label="Ngừng từ ngày" hint="Hôm nay = ngừng ngay: đơn từ ngày này không còn được giảm. Chứng từ đã bán giữ nguyên."><input className="input" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
+      <Field label="Dừng từ ngày" hint="Hôm nay = dừng ngay: đơn từ ngày này không còn được giảm. Chứng từ đã bán giữ nguyên."><input className="input" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
       {error && <ErrorBox error={error} />}
       </div>
     </Modal>

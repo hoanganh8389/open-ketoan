@@ -598,7 +598,10 @@ td .picker > .input, .modal-body .picker > .input { width: 100%; }
 .catalog-toolbar { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 10px; border-bottom: 1px solid var(--line-soft); background: #fbfcfd; }
 /* Bố cục danh mục: phần chọn kiểu xem bên trái, nút chức năng lề phải, nút cao 28px. */
 .catalog-toolbar.canh-phai { align-items: center; }
-.catalog-toolbar.canh-phai .btn { height: 28px; }
+/* [2026-12-07 07:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (15): mọi thanh nút danh mục (cả thanh không canh-phai như BH10 / BH11, nút btn-sm, nút tách In ▾)
+   cao 28px như DM12 — trước chỉ canh-phai nên Thêm (nut-tao 28px) cao hơn các nút btn-sm (gd-xanh 24px). :root để thắng html.gd-xanh .btn-sm (đóng góp) */
+:root .catalog-toolbar .btn { height: 28px; }
+.catalog-toolbar .btn > svg { width: 14px; height: 14px; flex: 0 0 auto; }
 /* Nhóm nút chọn kiểu xem (Danh sách / Cây…, Cây / Sơ đồ… ở DM16) nằm bên trái thanh, không tự dạt sang phải. */
 .catalog-toolbar .cc-xem { margin-left: 0; display: inline-flex; gap: 4px; flex-wrap: wrap; }
 /* In tem (DM10): một nút mở bảng nhỏ chọn phạm vi, số tem, mẫu. */
