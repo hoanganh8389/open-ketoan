@@ -6,7 +6,7 @@
 | Phân hệ | Bán hàng — các màn module `pos` (BH18 và các thẻ, đơn bán, trả hàng, sổ ca, kênh bán, khách hàng, cảnh báo) + tầng hiển thị dùng chung của giao diện (hàm định dạng ngày, bảng lưới `DataGrid`, xuất Excel) |
 | Bộ phận yêu cầu | Bán hàng / kế toán — góp ý giao diện 07/12 |
 | Ngày tạo | 07/12/2026 |
-| Trạng thái | **Nháp — chờ chốt** (§6) |
+| Trạng thái | **Đã chốt** 07/12/2026 — C1–C5 theo đề xuất (§6); chờ code sau khi NT-BH-097 vào main |
 | Liên quan | [NT-BH-097](NT-BH-097-bh18-giao-dien-thong-nhat-hai-cot.md) (đang giữ khung bảng của ui-kit, `lib.tsx` của module pos, các thẻ BH18), [NT-BH-096](NT-BH-096-bh18-mot-giao-dien-mo-ct-da-ngung.md) (đang giữ màn Khuyến mại, Nháp) |
 | Trụ cột / tiêu chí | không đổi sổ / chứng từ / API; chỉ cách hiện và cách xuất Excel. Kiểu cột của bảng lưới thêm một giá trị (`datetime`), không đổi giá trị cũ |
 
@@ -118,6 +118,7 @@ Các cột đã khai `type: 'date'` (19 cột trong module pos: Cảnh báo, Chi
 | Tiêu chí lên mức | không đổi mức (chỉ hiển thị) |
 
 ## 6. Câu cần chốt
+<!-- [2026-12-07 10:51 AM Võ Hoàng] NGHIEM-THU — NT-BH-098: chốt 07/12 C1–C5 theo đề xuất (ngày giờ dd/mm/yyyy HH:mm; tầng chung + bán hàng; Excel ô ngày thật; code sau khi NT-BH-097 vào main; giữ chữ "không hạn") (đóng góp) -->
 
 | # | Câu | Đề xuất (chọn trước) | Cách khác |
 |---|---|---|---|
