@@ -18,6 +18,7 @@ import { NutNhapExcel } from '@/components/NhapExcelWizard';
 import { nhapLoai } from '@/lib/nhapExcel';
 import { BranchPicker } from '@/components/filters';
 import { useWarehouseTypes } from './WarehouseTypesPage';
+import { NgayInput } from '@/components/NgayInput';
 
 export interface Warehouse {
   code: string; branchCode: string; branchName: string; name: string; address: string;
@@ -147,7 +148,7 @@ export function WarehouseForm({ value, onClose, onSaved }: { value: Partial<Ware
         </Field>}
         {!value.isNew && (v.taxId ?? '') !== (value.taxId ?? '') && (
           <Field label="MST mới áp dụng từ ngày" tip="Chứng từ từ ngày này ghi MST mới; chứng từ trước ngày này giữ MST cũ">
-            <input className="input" type="date" value={v.taxValidFrom ?? new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10)} onChange={(e) => set({ taxValidFrom: e.target.value })} />
+            <NgayInput className="input" value={v.taxValidFrom ?? new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10)} onChange={(e) => set({ taxValidFrom: e.target.value })} />
           </Field>
         )}
         {txt('address', 'Địa chỉ', true)}

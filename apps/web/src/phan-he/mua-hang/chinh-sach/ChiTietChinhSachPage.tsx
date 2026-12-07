@@ -20,6 +20,7 @@ import { P, purchaseApi, today, useBrands, useMuaHang, useNames } from '../du-li
 import { api } from '@/lib/api';
 import { dmy } from '../chung';
 import '../mua-hang.css';
+import { NgayInput } from '@/components/NgayInput';
 
 type R = Record<string, any>;
 /** Một dòng ưu đãi của chính sách. */
@@ -166,7 +167,7 @@ export function ChiTietChinhSachPage() {
         subtitle="Mỗi chính sách: điều kiện, quyền lợi và số thực hiện trong kỳ (đơn đặt, doanh số, được hưởng, đã nhận, còn phải nhận)" />
       <div className="card">
         <div className="row" style={{ gap: 8, padding: '8px 12px', flexWrap: 'wrap', alignItems: 'center' }}>
-          <label className="row" style={{ gap: 4, alignItems: 'center' }} title="Kỳ tính số đơn đặt, doanh số, quyền lợi">Từ <input type="date" className="input" value={tu} onChange={(e) => setTu(e.target.value || tu)} /> đến <input type="date" className="input" value={den} onChange={(e) => setDen(e.target.value || den)} /></label>
+          <label className="row" style={{ gap: 4, alignItems: 'center' }} title="Kỳ tính số đơn đặt, doanh số, quyền lợi">Từ <NgayInput className="input" value={tu} onChange={(e) => setTu(e.target.value || tu)} /> đến <NgayInput className="input" value={den} onChange={(e) => setDen(e.target.value || den)} /></label>
           <div style={{ width: 260 }}><PartnerPicker kind="supplier" value={partner} onChange={setPartner} placeholder="Lọc theo nhà cung cấp" /></div>
           <select className="select input" style={{ width: 230 }} value={kind} onChange={(e) => setKind(e.target.value as PolicyKind | '')}><option value="">Mọi loại chính sách</option>{ALL_KINDS.map((k) => <option key={k} value={k}>{POLICY_LABEL[k]}</option>)}</select>
           <select className="select input" style={{ width: 170 }} value={state} onChange={(e) => setState(e.target.value)}><option value="">Mọi trạng thái</option><option>Đang áp dụng</option><option>Hết hiệu lực</option><option>Chưa tới hiệu lực</option><option>Tắt</option></select>

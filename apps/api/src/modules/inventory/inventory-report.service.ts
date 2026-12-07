@@ -275,11 +275,15 @@ export const inventoryReportService = {
   // [2026-11-11 Nguyễn Văn Thủy] ô chọn hàng có cột Tồn (theo chi nhánh đang làm việc nếu gửi lên) (đóng góp)
   /** Mặt hàng để chọn ở ô "Mã hàng" (tìm theo mã hoặc tên, tối đa `limit` dòng): mã, tên, ĐVT, thuế; `stock` = tồn hiện tại (ĐVT nhỏ nhất) cộng mọi kho, hoặc của chi nhánh `branchCode`. */
   // [2026-11-19 Nguyễn Văn Thủy] đã chọn nhãn hàng (nhóm cấp 2) thì chỉ tìm / chọn được mặt hàng thuộc nhãn đó (đóng góp)
-  async items(auth: AuthContext, q: { search?: string; limit?: number; branchCode?: string; brands?: string; skus?: string }) {
+  // [2026-12-07 09:40 PM Võ Hoàng] Sửa BH10 — warehouseCode (tuỳ chọn): tồn theo một phân kho, cùng luật lọc kho của báo cáo tồn (warehouseScope: dòng ghi đúng mã kho,
+  //   cộng dòng không ghi mã kho nếu là kho mặc định của chi nhánh); không truyền = như cũ (đóng góp)
+  async items(auth: AuthContext, q: { search?: string; limit?: number; branchCode?: string; warehouseCode?: string; brands?: string; skus?: string }) {
     const like = `%${(q.search ?? '').trim().toLowerCase()}%`;
     const brands = (q.brands ?? '').split(',').map((x) => x.trim()).filter(Boolean);
     const onlySkus = (q.skus ?? '').split(',').map((x) => x.trim()).filter(Boolean);
     const branch = q.branchCode?.trim() || undefined;
+    const kho = q.warehouseCode?.trim() || undefined;
+    const wh = kho ? await warehouseScope(auth.tenantId, [kho]) : null;
     const res = await sql<{ sku: string; name: string; unit: string; taxOutCode: string | null; taxInCode: string | null; stock: string | null }>`
       WITH pick AS (
         SELECT sku, max(name) AS name, max(unit) AS unit, max(tax_out_code) AS "taxOutCode", max(tax_in_code) AS "taxInCode" FROM (
@@ -293,7 +297,8 @@ export const inventoryReportService = {
          GROUP BY sku ORDER BY sku LIMIT ${q.limit ?? 50})
       SELECT p.*, (SELECT SUM(m.qty) FROM inventory_movements m
                     ${branch ? sql`JOIN branches b ON b.id = m.branch_id AND b.code = ${branch}` : sql``}
-                   WHERE m.tenant_id = ${auth.tenantId} AND m.sku = p.sku) AS stock
+                   WHERE m.tenant_id = ${auth.tenantId} AND m.sku = p.sku
+                     ${wh ? sql`AND (m.warehouse_code = ANY(${wh.codes}::text[]) OR (m.warehouse_code = '' AND m.branch_id = ANY(${wh.defaultBranchIds}::bigint[])))` : sql``}) AS stock
         FROM pick p ORDER BY p.sku`.execute(db);
     return res.rows.map((r) => ({ ...r, stock: r.stock === null ? null : Number(r.stock) }));
   },

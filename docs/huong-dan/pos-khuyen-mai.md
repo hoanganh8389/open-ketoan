@@ -13,9 +13,17 @@ Từ 15/11/2026 đây là **màn duy nhất** khai ưu đãi bán hàng (màn *C
 
 | Thẻ | Nội dung | Quyền |
 |---|---|---|
-| **Tổng quan** | Bộ lọc chi nhánh + kỳ, 4 số theo kỳ (Đơn có áp, Doanh thu đơn có áp, Tiền giảm, Số quà); bên phải các ô số cảnh báo (lệch phạm vi, tặng thiếu quà, chiết khấu tay, quà tay, hạn mức / ngân sách sắp hết / vượt, chương trình sắp hết hạn…) — bấm một ô ra bảng ngay dưới; cảnh báo xử lý được như trước (trước là thẻ *Kiểm soát*, bên dưới) | Xem kiểm soát chương trình khuyến mại |
-| **CTKM** | Danh sách chương trình. Cột trái: Kỳ (hiệu lực chạm kỳ, để trống = mọi chương trình), Chi nhánh, số **Đang chạy / Sắp chạy / Đã ngừng / Đã hết / Nháp / Chờ duyệt / Bị từ chối** — bấm để lọc. Tên thẻ kèm số chờ duyệt, vd *CTKM (2 chờ duyệt)*. **Bấm đúp** (hoặc chọn dòng → **Xem**) mở đủ khai báo ở chế độ xem; **Sửa** mới mở form | Đọc danh mục |
-| **Báo cáo** | Ô **Báo cáo** đầu bảng lọc bên trái: *Theo chương trình × cửa hàng*, *Theo hạn mức*, *Chi phí khuyến mại*, *Quyết toán quà* — bộ lọc và số tổng đổi theo báo cáo | Hai báo cáo đầu: đọc danh mục; Chi phí, Quyết toán quà: báo cáo máy bán |
+| **Tổng quan** | Bộ lọc chi nhánh + kỳ, 4 số theo kỳ (Đơn có áp, Doanh thu đơn có áp, Tiền giảm, Số quà); ô chọn **Mục** các cảnh báo kèm số (lệch phạm vi, tặng thiếu quà, chiết khấu tay, quà tay, hạn mức / ngân sách sắp hết / vượt, chương trình sắp hết hạn…) — chọn một mục ra bảng bên phải; cảnh báo xử lý được như trước (trước là thẻ *Kiểm soát*, bên dưới) | Xem kiểm soát chương trình khuyến mại |
+| **CTKM** | Danh sách chương trình. Cột trái: Kỳ (hiệu lực chạm kỳ, để trống = mọi chương trình), Chi nhánh (thanh ngang); ô chọn **Trạng thái** ở cột trái: Tất cả / Đang chạy / Sắp chạy / Đã ngừng / Đã hết / Nháp / Chờ duyệt / Bị từ chối, kèm số. Tên thẻ kèm số chờ duyệt, vd *CTKM (2 chờ duyệt)*. **Bấm đúp** (hoặc chọn dòng → **Xem**) mở đủ khai báo ở chế độ xem; **Sửa** mới mở form | Đọc danh mục |
+| **Báo cáo** | Ô **Báo cáo** ở cột trái: *Theo chương trình × cửa hàng*, *Theo hạn mức*, *Chi phí khuyến mại*, *Quyết toán quà* — bộ lọc và số tổng đổi theo báo cáo | Hai báo cáo đầu: đọc danh mục; Chi phí, Quyết toán quà: báo cáo máy bán |
+
+
+<!-- [2026-12-07 01:39 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B7: cột trái chỉ một ô chọn + số tổng dạng chữ; bộ lọc ở thanh ngang Tìm kiếm · In · Tất cả bộ lọc (đóng góp) -->
+**Bố cục ba thẻ (từ 07/12/2026, NT-BH-099 B7)**: bộ lọc chi nhánh / kỳ ở **thanh ngang trên cùng** với các nút **Tìm kiếm**, **In**, **Tất cả bộ lọc** (ngăn kéo bên phải chứa bộ lọc riêng của báo cáo và bộ lọc đã lưu). Cột trái chỉ có **một ô chọn** và dưới đó các dòng số tổng dạng chữ *nhãn …… số* (không khung thẻ; số cảnh báo tô chữ đỏ / cam):
+
+- **Tổng quan**: ô **Mục**, mỗi mục kèm số, vd *Cảnh báo chưa xử lý (3)*, *Dòng lệch phạm vi CT (3)*; dưới là 4 số theo kỳ. Bên phải một dòng chữ tóm tắt mục đang chọn rồi bảng của mục.
+- **CTKM**: ô **Trạng thái** — *Tất cả*, *Đang chạy*, *Sắp chạy*, *Đã ngừng*, *Đã hết*, *Nháp*, *Chờ duyệt*, *Bị từ chối*, *Có hạn mức cửa hàng (cũ)* (chỉ khi còn chương trình loại này), số trong ngoặc theo kỳ / chi nhánh đang lọc.
+- **Báo cáo**: ô **Báo cáo** chọn báo cáo; dưới là số tổng của báo cáo đó.
 
 Địa chỉ cũ vẫn mở đúng chỗ: `?the=kiem-soat` → Tổng quan, `?the=nhap` → CTKM lọc Chờ duyệt, `?the=han-muc` → CTKM lọc *Có hạn mức cửa hàng (cũ)*, `?the=bao-cao-km` / `?the=bao-cao` → Báo cáo theo chương trình / theo hạn mức, `/app/pos/chi-phi-km`, `/app/pos/quyet-toan-qua` → Báo cáo Chi phí / Quyết toán quà.
 
@@ -224,7 +232,7 @@ Thẻ **Khuyến mại** và **Nháp / chờ duyệt** cùng khung với các th
 - **Kỳ**: hiện chương trình có thời gian hiệu lực **chạm kỳ** (Từ ngày ≤ cuối kỳ và Đến ngày trống hoặc ≥ đầu kỳ). Mặc định **để trống** = mọi chương trình (không giấu chương trình sắp chạy). Chỉ chọn một đầu thì lọc một đầu (vd chỉ Đến ngày → chương trình bắt đầu trước hoặc đúng ngày đó).
 - **Chi nhánh**: chương trình áp cho cửa hàng đã chọn, hoặc áp mọi cửa hàng.
 - Bấm **Tìm kiếm** để áp bộ lọc.
-- Thẻ Khuyến mại: số tổng **Đang chạy / Sắp chạy / Đã ngừng / Đã hết** theo kỳ / chi nhánh đang lọc; bấm một số để chỉ xem nhóm đó, bấm lại để bỏ.
+- Thẻ Khuyến mại: số tổng **Đang chạy / Sắp chạy / Đã ngừng / Đã hết** theo kỳ / chi nhánh đang lọc; bấm một số để chỉ xem nhóm đó, bấm lại để bỏ. *(Từ NT-BH-099 B7: chọn ở ô **Trạng thái** cột trái thẻ CTKM; chi nhánh / kỳ ở thanh ngang.)*
 - Cột Từ ngày / Đến ngày hiện `dd/mm/yyyy` (sắp theo ngày); Đến ngày trống ghi **không hạn**.
 - Thẻ **Có hạn mức** giữ ô tìm + lọc trạng thái riêng như cũ.
 
@@ -242,4 +250,4 @@ Thẻ **Khuyến mại** và **Nháp / chờ duyệt** cùng khung với các th
 | Đơn đã áp | Theo cửa hàng từ ngày bắt đầu chương trình tới hôm nay; bấm cửa hàng xem từng đơn (cần quyền báo cáo máy bán) |
 
 Nút **Sửa / Nhân bản / Hạn mức SL / ngân sách / Ngừng / Thử tính** ở đầu màn chi tiết như ở danh sách; **← Danh sách** quay lại.
-Bản nháp / chờ duyệt / bị từ chối: chọn số tương ứng ở cột trái thẻ CTKM → bảng nháp với nút Sửa nháp, Gửi duyệt, Duyệt, Từ chối, Nhật ký như thẻ *Nháp / chờ duyệt* cũ.
+Bản nháp / chờ duyệt / bị từ chối: chọn mục tương ứng ở ô **Trạng thái** cột trái thẻ CTKM → bảng nháp với nút Sửa nháp, Gửi duyệt, Duyệt, Từ chối, Nhật ký như thẻ *Nháp / chờ duyệt* cũ.

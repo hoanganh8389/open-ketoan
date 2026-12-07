@@ -13,6 +13,7 @@ import { useAuth } from '@/lib/auth';
 import { PageHeader } from '@/components/PageHeader';
 import { Drawer, Empty, ErrorBox, Loading } from '@/components/ui';
 import { EntryOpen } from '@/features/ledger/EntriesPage';
+import { NgayInput } from '@/components/NgayInput';
 
 interface Change { column: string; before: unknown; after: unknown }
 interface EditRow {
@@ -84,8 +85,8 @@ export function SuaDauButToanPage() {
 
       <div className="card" style={{ margin: '0 12px 12px' }}>
         <div className="card-body" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
-          <label>Từ ngày<br /><input type="date" value={f.from} onChange={(e) => setF('from', e.target.value)} /></label>
-          <label>Đến ngày<br /><input type="date" value={f.to} onChange={(e) => setF('to', e.target.value)} /></label>
+          <label>Từ ngày<br /><NgayInput value={f.from} onChange={(e) => setF('from', e.target.value)} /></label>
+          <label>Đến ngày<br /><NgayInput value={f.to} onChange={(e) => setF('to', e.target.value)} /></label>
           <label>Nguồn<br /><select value={f.source} onChange={(e) => setF('nguon', e.target.value)}><option value="">Tất cả</option><option value="app">Ứng dụng</option><option value="db">Ngoài ứng dụng</option></select></label>
           <label>Cột<br /><select value={f.column} onChange={(e) => setF('cot', e.target.value)}><option value="">Tất cả</option>{COLUMNS.filter((c) => tech || !TECH.has(c)).map((c) => <option key={c} value={c}>{c}</option>)}</select></label>
           <label>Số bút toán<br /><input value={f.entry} onChange={(e) => setF('butToan', e.target.value.trim())} placeholder="vd PT-2026-000187" /></label>

@@ -8,7 +8,7 @@
  * Máy chủ trả mọi lỗi một lần, tô đỏ đúng ô (đường dẫn policies.0.…, target).
  */
 import { useMemo, useState, type ReactNode } from 'react';
-import { FormPage, errorText, useApi, useCan, useMutation, useQuery } from '@bizcity/ui-kit';
+import { FormPage, errorText, useApi, useCan, useMutation, useQuery, NgayInput } from '@bizcity/ui-kit';
 import { ApDungCho } from './ApDungCho';
 import { Err } from './parts';
 import {
@@ -243,9 +243,9 @@ export function ChuongTrinhModal({ initial, target, isNew, published, group, bra
           <div style={{ display: 'grid', gap: 12 }}>
             <Panel title="Thời gian và cách chạy">
               <div className="row" style={{ gap: 10, flexWrap: 'wrap' }}>
-                <Lbl label="Từ ngày" hint="Trống = áp ngay khi duyệt"><input className="input" type="date" name={`${AT}.startDate`} value={startToDay(p.startDate)} onChange={(e) => set({ startDate: dayToStart(e.target.value) })} /></Lbl>
+                <Lbl label="Từ ngày" hint="Trống = áp ngay khi duyệt"><NgayInput className="input" name={`${AT}.startDate`} value={startToDay(p.startDate)} onChange={(e) => set({ startDate: dayToStart(e.target.value) })} /></Lbl>
                 <Lbl label="Ngừng từ ngày" hint="Chương trình đã phát hành không xoá — đặt ngày ngừng; trống = không hạn">
-                  <span style={{ display: 'grid' }}><input className="input" type="date" name={`${AT}.endDate`} value={endToStopDay(p.endDate)} onChange={(e) => set({ endDate: stopDayToEnd(e.target.value) })} /><Err errs={errs} path={`${AT}.endDate`} /></span>
+                  <span style={{ display: 'grid' }}><NgayInput className="input" name={`${AT}.endDate`} value={endToStopDay(p.endDate)} onChange={(e) => set({ endDate: stopDayToEnd(e.target.value) })} /><Err errs={errs} path={`${AT}.endDate`} /></span>
                 </Lbl>
                 <Lbl label="Ưu tiên" hint={group === 'earn' ? 'Số nhỏ tính trước' : 'Số nhỏ hiện trước ở máy bán'}>{num(p.priority, (v) => set({ priority: Math.round(v) }), { w: 90, path: `${AT}.priority` })}</Lbl>
               </div>

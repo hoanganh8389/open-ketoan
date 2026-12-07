@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import { PERIOD_PRESETS, presetOf } from '@/lib/format';
 import { SOURCE_LABEL, type InvoiceRow } from './api';
+import { NgayInput } from '@/components/NgayInput';
 
 /* ------------------------------------------------------------------ kỳ */
 
@@ -47,9 +48,9 @@ export function ChonKy({ ky, onChange }: { ky: Ky; onChange: (k: Ky) => void }) 
         <option value="">Tuỳ chọn</option>
         {PERIOD_PRESETS.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
       </select>
-      <input className="input hd-ngay" type="date" value={ky.from} max={ky.to || undefined} onChange={(e) => e.target.value && doi({ ...ky, from: e.target.value })} title="Từ ngày hoá đơn" />
+      <NgayInput className="input hd-ngay" value={ky.from} max={ky.to || undefined} onChange={(e) => e.target.value && doi({ ...ky, from: e.target.value })} title="Từ ngày hoá đơn" />
       <span className="muted">–</span>
-      <input className="input hd-ngay" type="date" value={ky.to} min={ky.from || undefined} onChange={(e) => e.target.value && doi({ ...ky, to: e.target.value })} title="Đến ngày hoá đơn" />
+      <NgayInput className="input hd-ngay" value={ky.to} min={ky.from || undefined} onChange={(e) => e.target.value && doi({ ...ky, to: e.target.value })} title="Đến ngày hoá đơn" />
     </div>
   );
 }

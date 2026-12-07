@@ -15,6 +15,7 @@ import { XemCot } from '@/components/XemNhom';
 import { ChonDonViCay } from '@/components/ChonDonViCay';
 import { useCayDonVi } from '@/lib/cayDonVi';
 import { useWorkBranch } from '@/lib/workBranch';
+import { NgayInput } from '@/components/NgayInput';
 
 interface DangKy {
   id: string; contractCode: string; branchCode: string; branchName: string; allocatedValue: number | null; creditLimit: number | null; purchaseLimit: number | null; purchasePeriod: string; orderLimit: number | null;
@@ -186,8 +187,8 @@ export function DangKyForm({ contract, value, daCo, onClose, khoaDonVi }: { cont
         </Field>
         <Field label="Hạn mức đặt hàng" tip="Giá trị đơn đặt chưa nhận + đang chờ duyệt tối đa (bỏ trống = không đặt)"><NumInput value={v.orderLimit ?? 0} decimals={0} onChange={(n) => set({ orderLimit: n || null })} /></Field>
       </> : <div className="field"><label>&nbsp;</label><button type="button" className="btn btn-sm" style={{ alignSelf: 'flex-start', width: 'auto' }} title="Giới hạn giá trị nhập trong tuần / tháng / quý, hoặc giá trị đơn đặt đang mở của đơn vị" onClick={() => setThemHm(true)}>+ Hạn mức mua / đặt hàng</button></div>}
-      <Field label="Áp dụng từ"><input className="input" type="date" value={v.validFrom ?? ''} min={contract.startDate ?? undefined} max={contract.endDate ?? undefined} onChange={(e) => set({ validFrom: e.target.value || null })} /></Field>
-      <Field label="Áp dụng đến" error={loiNgay}><input className="input" type="date" value={v.validTo ?? ''} min={contract.startDate ?? undefined} max={contract.endDate ?? undefined} onChange={(e) => set({ validTo: e.target.value || null })} /></Field>
+      <Field label="Áp dụng từ"><NgayInput className="input" value={v.validFrom ?? ''} min={contract.startDate ?? undefined} max={contract.endDate ?? undefined} onChange={(e) => set({ validFrom: e.target.value || null })} /></Field>
+      <Field label="Áp dụng đến" error={loiNgay}><NgayInput className="input" value={v.validTo ?? ''} min={contract.startDate ?? undefined} max={contract.endDate ?? undefined} onChange={(e) => set({ validTo: e.target.value || null })} /></Field>
       {/* [2026-11-30 08:45 AM Nguyễn Văn Thủy] chính sách áp dụng: bảng gọn (loại, nội dung, hiệu lực) + nút Xem mở ngay chính sách; nhiều thì tìm + chọn tất cả (đóng góp) */}
       {khung.length > 0 && <div className="field full">
         <label>Chính sách áp dụng (trong khung hợp đồng) — đã chọn {v.policyCodes.filter((c) => khung.some((p) => p.code === c)).length}/{khung.length}</label>

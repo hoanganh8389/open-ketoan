@@ -8,6 +8,7 @@ import { ListPicker } from '@/components/pickers';
 import { TaxCodeField } from '@/components/TaxCodeField';
 import { LoaiKhoForm, useWarehouseTypes } from '../WarehouseTypesPage';
 import { type BoPhan, type CC, MST_OK, OIc, duongCua, duongTen, homNay, iconDonVi, ngung, useLamMoi } from './du-lieu';
+import { NgayInput } from '@/components/NgayInput';
 
 /* ------------------------------------------------------------------ hộp thoại đơn vị */
 
@@ -86,7 +87,7 @@ export function DonViModal({ cc, code, cha, onClose, onSaved }: { cc: CC; code: 
         ? <Field label="Tên bộ phận mặc định" tip="Tạo đơn vị là tự có một bộ phận (vd Kế toán). Trống = theo tên đơn vị"><input className="input" value={f.departmentName} placeholder={f.name || 'Theo tên đơn vị'} onChange={(e) => set({ departmentName: e.target.value })} /></Field>
         : <Field label="Bộ phận mặc định" tip="Chứng từ của đơn vị chưa chọn bộ phận thì tính vào bộ phận này"><ListPicker items={bpList} value={f.departmentCode} onChange={(c) => set({ departmentCode: c })} /></Field>}
       {(doiCha || doiMst) && (
-        <Field label="Áp dụng từ ngày" tip="Chứng từ từ ngày này theo nơi thuộc / MST mới; trước đó giữ như cũ"><input className="input" type="date" value={f.validFrom} onChange={(e) => set({ validFrom: e.target.value })} /></Field>
+        <Field label="Áp dụng từ ngày" tip="Chứng từ từ ngày này theo nơi thuộc / MST mới; trước đó giữ như cũ"><NgayInput className="input" value={f.validFrom} onChange={(e) => set({ validFrom: e.target.value })} /></Field>
       )}
       <Field label="Ghi chú" full><input className="input" value={f.note} onChange={(e) => set({ note: e.target.value })} /></Field>
       {luu.error && <div className="alert alert-bad full">{errorText(luu.error)}</div>}

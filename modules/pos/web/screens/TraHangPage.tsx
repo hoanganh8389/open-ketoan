@@ -60,11 +60,11 @@ export function TraHangPage() {
   const [tab, setTab] = useState<'returns' | 'origin' | 'approvals'>('returns');
   return (
     <div>
-      <PageHeader title="Phiếu trả hàng máy POS" code="BH14" subtitle="Phiếu trả / đổi hàng tại quầy, nối về đơn gốc (trả được ở cửa hàng cùng MST nếu Cài đặt bán hàng BH17 cho phép). Sổ ghi ở shop nhận trả; thẻ Theo shop bán gốc để chấm doanh số theo shop bán. Quá hạn thì máy bán gửi yêu cầu, duyệt ở thẻ Yêu cầu trả quá hạn." />
+      <PageHeader helpKey="pos-tra-hang" title="Phiếu trả hàng máy POS" code="BH14" subtitle="Phiếu trả / đổi hàng tại quầy, nối về đơn gốc (trả được ở cửa hàng cùng MST nếu Cài đặt bán hàng BH17 cho phép). Sổ ghi ở shop nhận trả; thẻ Theo shop bán gốc để chấm doanh số theo shop bán. Quá hạn thì máy bán gửi yêu cầu, duyệt ở thẻ Yêu cầu trả quá hạn." />
       <div className="tabs" role="tablist" style={{ margin: '8px 0' }}>
         <button type="button" role="tab" className={`tab ${tab === 'returns' ? 'active' : ''}`} onClick={() => setTab('returns')}>Phiếu trả</button>
         <button type="button" role="tab" className={`tab ${tab === 'origin' ? 'active' : ''}`} onClick={() => setTab('origin')} title="Gom phiếu trả theo shop bán gốc × shop nhận — chấm doanh số theo shop bán">Theo shop bán gốc</button>
-        <button type="button" role="tab" className={`tab ${tab === 'approvals' ? 'active' : ''}`} onClick={() => setTab('approvals')} title="Yêu cầu trả quá hạn và yêu cầu trả / đổi khác shop (NT-BH-070) chờ kế toán trưởng duyệt">Yêu cầu cần duyệt</button>
+        <button type="button" role="tab" className={`tab ${tab === 'approvals' ? 'active' : ''}`} onClick={() => setTab('approvals')} title="Yêu cầu trả quá hạn và yêu cầu trả / đổi khác shop chờ kế toán trưởng duyệt">Yêu cầu cần duyệt</button>
       </div>
       {tab === 'approvals' ? <YeuCauTraQuaHan /> : <PhieuTra byOrigin={tab === 'origin'} />}
     </div>

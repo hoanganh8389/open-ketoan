@@ -13,7 +13,7 @@
 // [2026-11-22 Võ Hoàng] NGHIEM-THU — NT-BH-037: hộp Lập / sửa đơn dựng lại bằng DocSheet cùng mẫu phiếu mua (đóng góp)
 // [2026-11-25 Võ Hoàng] NGHIEM-THU — NT-BH-041: nút Lập chuyển kho + Giữ lại hàng ở khung Giữ hàng (đóng góp)
 import { useEffect, useState } from 'react';
-import { BranchPicker, DocSheet, DocSheetPanel, ErrorBox, Field, ItemPicker, Loading, Modal, errorText, useApi, useCan, useMutation, useQuery, useQueryClient } from '@bizcity/ui-kit';
+import { BranchPicker, DocSheet, DocSheetPanel, ErrorBox, Field, ItemPicker, Loading, Modal, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, NgayInput } from '@bizcity/ui-kit';
 import { ACTION, KHO01_PATH, KHO_STATUS, KHO_TRANSFERS, M, SELF_CARRIER, SHIP_NEXT, SHIP_STATUS, STATUS, fmt, printQuote, remaining, time, today, vnd, type HistoryEvent, type Order, type PolicyRef, type ShipStatus } from '../lib';
 import { LapChuyenKhoDialog } from './LapChuyenKhoDialog';
 
@@ -309,8 +309,8 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
       <div className="mh-head">
         <div className="span2"><Field label="Cửa hàng"><BranchPicker value={d.branchCode} onChange={(v) => setD({ ...d, branchCode: v })} disabled={!editable || lockedHead} /></Field></div>
         <Field label="Kho bán" hint="Trống = kho mặc định"><input className="input" value={d.warehouseCode} disabled={!editable || lockedHead} title={lockedHead ? 'Đơn đang giữ hàng — không đổi kho' : ''} onChange={on('warehouseCode')} /></Field>
-        <Field label="Ngày đơn"><input className="input" type="date" value={d.orderDate} disabled={!editable} onChange={on('orderDate')} /></Field>
-        <Field label="Hiệu lực đến" hint="Báo giá có hạn"><input className="input" type="date" value={d.validUntil} disabled={!editable} onChange={on('validUntil')} /></Field>
+        <Field label="Ngày đơn"><NgayInput className="input" value={d.orderDate} disabled={!editable} onChange={on('orderDate')} /></Field>
+        <Field label="Hiệu lực đến" hint="Báo giá có hạn"><NgayInput className="input" value={d.validUntil} disabled={!editable} onChange={on('validUntil')} /></Field>
         <Field label="Nguồn">
           <select className="input" value={d.source} disabled={Boolean(cur)} title={cur ? 'Nguồn chọn lúc lập đơn' : ''} onChange={(e) => setD({ ...d, source: e.target.value as Draft['source'] })}>
             <option value="manual">Lập tay</option><option value="livestream">Livestream</option>

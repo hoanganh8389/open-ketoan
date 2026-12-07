@@ -20,6 +20,7 @@ import { DataGrid, type Column } from '@/components/DataGrid';
 import { AccountPicker, PartnerPicker } from '@/components/pickers';
 import { DocumentDetail } from '../../../features/documents/DocumentDetail';
 import type { DebtItem } from '@/lib/debts';
+import { NgayInput } from '@/components/NgayInput';
 
 export type { DebtItem } from '@/lib/debts';
 interface Meta { total: number; debitRemaining: number; creditRemaining: number; overdue: number }
@@ -64,7 +65,7 @@ export function DebtItemsPage() {
             <label>Trạng thái</label>
             <select className="select input" value={f.status} onChange={(e) => set({ status: e.target.value })}><option value="open">Còn mở</option><option value="settled">Đã đối trừ hết</option><option value="all">Tất cả</option></select>
           </div>
-          <div className="field"><label>Hạn thanh toán đến</label><input type="date" className="input" value={f.dueTo} onChange={(e) => set({ dueTo: e.target.value })} /></div>
+          <div className="field"><label>Hạn thanh toán đến</label><NgayInput className="input" value={f.dueTo} onChange={(e) => set({ dueTo: e.target.value })} /></div>
           <div className="field"><label>Số chứng từ</label><input className="input w-md" value={f.search} onChange={(e) => set({ search: e.target.value })} /></div>
         </div>
         <ErrorBox error={q.error ? errorText(q.error) : auto.error ? errorText(auto.error) : null} />

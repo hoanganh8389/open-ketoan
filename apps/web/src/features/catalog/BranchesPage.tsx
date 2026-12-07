@@ -23,6 +23,7 @@ import { useDimension } from '@/components/voucher/lookups';
 // [2026-11-03 10:39 AM Nguyễn Văn Thủy] SDTC — chi nhánh thuộc nút sơ đồ tổ chức: cột C1 / C2 / C3, ô chọn nút ở form
 import { indexOrg, invalidateOrg, useOrgTree } from '@/lib/orgUnits';
 import { CayDonVi, ChonSoDoToChuc } from '@/components/CayDonVi';
+import { NgayInput } from '@/components/NgayInput';
 
 interface SourceSite { blogId: number; name: string; url: string; siteCode: string; branchCode: string | null; isMain: boolean; active: boolean }
 interface BranchSites { connection: { code: string; name: string } | null; sites: SourceSite[]; error?: string }
@@ -181,7 +182,7 @@ export function BranchForm({ value, onClose, onSaved }: { value: Partial<Branch>
         {/* [2026-11-13 Nguyễn Văn Thủy] đổi cơ cấu: chọn ngày có hiệu lực; chứng từ trước ngày giữ cơ cấu cũ (đóng góp) */}
         {!value.isNew && (v.orgUnitCode ?? null) !== (value.orgUnitCode ?? null) && (
           <Field label="Cơ cấu mới áp dụng từ ngày" tip="Chứng từ từ ngày này tính vào nút cơ cấu mới; chứng từ trước ngày này giữ nút cũ">
-            <input className="input" type="date" value={v.validFrom ?? new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10)} onChange={(e) => set({ validFrom: e.target.value })} />
+            <NgayInput className="input" value={v.validFrom ?? new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10)} onChange={(e) => set({ validFrom: e.target.value })} />
           </Field>
         )}
         {!value.isNew && (

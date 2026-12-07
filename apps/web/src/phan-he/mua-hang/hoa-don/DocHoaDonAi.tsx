@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { FileUp, ScanLine } from 'lucide-react';
 import { invoiceLabel, type InvoiceLine } from '@bizcity/mua-hang-domain';
 import { Modal } from '@/components/ui';
+import { NgayInput } from '@/components/NgayInput';
 import { PartnerPicker } from '@/components/pickers';
 import { errorText } from '@/lib/api';
 import { vnd } from '../du-lieu';
@@ -195,8 +196,10 @@ function TheXemLai({ t, h, nhieu, onSua, onGhi, onGan, onMo }: { t: Tep; h: Hd; 
           const goc = String(ai[f.k] ?? ''); const v = String(h.form[f.k] ?? '');
           return (
             <label key={f.k} className={`dai-o${f.rong ? ' dai-o-2' : ''}${goc !== v ? ' dai-da-sua' : ''}`} title={goc !== v ? `AI đọc: ${goc || '(trống)'}` : undefined}><span>{f.ten}</span>
-              <input className={`input${f.so ? ' num' : ''}`} type={f.k === 'date' ? 'date' : 'text'} disabled={khoa} title={khoa ? 'Hoá đơn đã ghi — sửa ở màn chi tiết hoá đơn (Mở hoá đơn)' : undefined} value={f.so ? (v ? Number(v).toLocaleString('vi-VN') : '') : v}
-                onChange={(e) => dat(f.k, f.so ? so(e.target.value) : f.k === 'series' ? e.target.value.toUpperCase() : e.target.value)} />
+              {f.k === 'date'
+                ? <NgayInput className="input" disabled={khoa} title={khoa ? 'Hoá đơn đã ghi — sửa ở màn chi tiết hoá đơn (Mở hoá đơn)' : undefined} value={v} onChange={(e) => dat(f.k, e.target.value)} />
+                : <input className={`input${f.so ? ' num' : ''}`} type="text" disabled={khoa} title={khoa ? 'Hoá đơn đã ghi — sửa ở màn chi tiết hoá đơn (Mở hoá đơn)' : undefined} value={f.so ? (v ? Number(v).toLocaleString('vi-VN') : '') : v}
+                  onChange={(e) => dat(f.k, f.so ? so(e.target.value) : f.k === 'series' ? e.target.value.toUpperCase() : e.target.value)} />}
             </label>
           );
         })}

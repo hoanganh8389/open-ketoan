@@ -8,6 +8,7 @@ import { DataGrid, type Column } from '@/components/DataGrid';
 import { ErrorBox, Loading } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
 import { ChiTietLoi, type DongLoi } from '@/components/ChiTietLoi';
+import { NgayInput } from '@/components/NgayInput';
 
 type Row = { id: string; at: string; data: { entity: string; key: string; action: string; ok: boolean; draft?: boolean; source?: 'form' | 'server'; failed: { code: string; level: string; title: string; field?: string }[]; user: string; requestId?: string } };
 const ENTITY: Record<string, string> = {
@@ -51,7 +52,7 @@ export function NhatKyKiemPage() {
       <PageHeader title="Nhật ký kiểm khai báo" code="HT19" helpKey="nhat-ky-kiem" subtitle="Mỗi lần lưu danh mục / chứng từ: đạt hay bị chặn, quy tắc nào chưa đạt, ai làm, mã tra cứu" />
       <div className="card">
         <div className="filters">
-          <div className="field"><label>Từ ngày</label><input className="input" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
+          <div className="field"><label>Từ ngày</label><NgayInput className="input" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
           <div className="field"><label>Đối tượng</label><select className="select input" value={entity} onChange={(e) => setEntity(e.target.value)}><option value="">Tất cả</option>{Object.entries(ENTITY).filter(([k]) => k !== 'products').map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
           <div className="field"><label>Mã lỗi</label><input className="input mono" style={{ width: 150 }} placeholder="vd ITEM-BLOCK-003" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} /></div>
           <div className="field"><label>Tìm</label><input className="input" style={{ width: 240 }} placeholder="Mã bản ghi, người làm, mã tra cứu" value={find} onChange={(e) => setFind(e.target.value)} /></div>

@@ -21,6 +21,7 @@ import { useBranches, BranchPicker } from '@/components/filters';
 import { PartnerPicker } from '@/components/pickers';
 import { PrintButton } from '@/components/print';
 import { OFFSET_TEMPLATES, withParties, type OffsetItem, type OffsetSheet } from './OffsetPrint';
+import { NgayInput } from '@/components/NgayInput';
 
 interface Balances { code: string; name: string; asOf: string; accounts: { accountCode: string; accountName: string; balance: number }[] }
 const parseAmount = (s: string): number => Number(s.replace(/[.,\s]/g, '')) || 0;
@@ -226,7 +227,7 @@ export function OffsetPage() {
               <option value="two">Giữa hai đối tượng</option>
             </select>
           </div>
-          <div className="field"><label>Ngày cấn trừ</label><input type="date" className="input" value={f.docDate} onChange={(e) => set({ docDate: e.target.value })} /></div>
+          <div className="field"><label>Ngày cấn trừ</label><NgayInput className="input" value={f.docDate} onChange={(e) => set({ docDate: e.target.value })} /></div>
           <div className="field">
             <label>Chi nhánh</label>
             <BranchPicker activeOnly value={branchCode} onChange={(c) => set({ branchCode: c })} />

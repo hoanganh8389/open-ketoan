@@ -8,6 +8,7 @@ import { ErrorBox, Field, Loading, Modal, NumInput } from '@/components/ui';
 import { P, today, vnd, type ContractRow } from '../du-lieu';
 import { ghiLoiForm } from '@/lib/kiemForm';
 import { useHoiLyDo } from '@/components/HopLyDo';
+import { NgayInput } from '@/components/NgayInput';
 
 interface Truong { label: string; kieu: 'date' | 'number' | 'int' | 'pct' | 'text' | 'bool' | 'enum'; max?: number; options?: Record<string, string> }
 interface PhuLuc {
@@ -104,7 +105,7 @@ function PhuLucForm({ contract, fields, kinds, value, onClose }: { contract: Con
     const f = fields[dong[i]!.field];
     const v = dong[i]!.value;
     if (!f) return null;
-    if (f.kieu === 'date') return <input className="input" type="date" value={String(v ?? '')} onChange={(e) => set(i, { value: e.target.value })} />;
+    if (f.kieu === 'date') return <NgayInput className="input" value={String(v ?? '')} onChange={(e) => set(i, { value: e.target.value })} />;
     if (f.kieu === 'bool') return <label className="checkbox"><input type="checkbox" checked={Boolean(v)} onChange={(e) => set(i, { value: e.target.checked })} /> Có</label>;
     if (f.kieu === 'enum') return <select className="select input" value={String(v ?? '')} onChange={(e) => set(i, { value: e.target.value })}>{Object.entries(f.options ?? {}).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>;
     if (f.kieu === 'text') return <input className="input" value={String(v ?? '')} onChange={(e) => set(i, { value: e.target.value })} />;
@@ -116,7 +117,7 @@ function PhuLucForm({ contract, fields, kinds, value, onClose }: { contract: Con
       footer={<>{thieu && <span className="muted" style={{ marginRight: 'auto', fontSize: 12 }}>{thieu}</span>}<button className="btn btn-primary" disabled={Boolean(thieu) || ghi.isPending} title={thieu || undefined} onClick={() => ghi.mutate()}>Lưu nháp</button><button className="btn" onClick={onClose}>Thoát</button></>}>
       <ErrorBox error={ghi.error ? errorText(ghi.error) : null} />
       <Field label="Loại điều chỉnh"><select className="select input" value={kind} onChange={(e) => setKind(e.target.value)}>{Object.entries(kinds).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
-      <Field label="Hiệu lực từ (*)" tip="Ngày phụ lục bắt đầu áp dụng; chứng từ đã lập trước giữ nguyên"><input className="input" type="date" value={hieuLuc} onChange={(e) => setHieuLuc(e.target.value)} /></Field>
+      <Field label="Hiệu lực từ (*)" tip="Ngày phụ lục bắt đầu áp dụng; chứng từ đã lập trước giữ nguyên"><NgayInput className="input" value={hieuLuc} onChange={(e) => setHieuLuc(e.target.value)} /></Field>
       <Field label="Lý do điều chỉnh (*)" full><input className="input" value={lyDo} placeholder="vd Theo thoả thuận bổ sung với nhà cung cấp ngày …" onChange={(e) => setLyDo(e.target.value)} /></Field>
       <div className="field full">
         <label>Thay đổi</label>

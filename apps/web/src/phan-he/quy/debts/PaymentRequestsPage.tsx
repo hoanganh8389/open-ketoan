@@ -21,6 +21,7 @@ import { DocumentDetail } from '../../../features/documents/DocumentDetail';
 import type { DebtItem } from '@/lib/debts';
 import { PrintButton } from '@/components/print';
 import { PAYMENT_REQUEST_TEMPLATES } from './paymentRequestPrint';
+import { NgayInput } from '@/components/NgayInput';
 
 interface ReqItem { debtItemId: string; docNo: string; accountCode: string; amount: number }
 interface Req {
@@ -153,12 +154,12 @@ function RequestForm({ value, onClose, onOpenDoc }: { value: Partial<Req>; onClo
         {canApprove && <button className="btn btn-primary" disabled={act.isPending} onClick={() => act.mutate({ action: 'approve' })}>Duyệt{value.status === 'approved1' ? ' cấp 2' : value.levelsRequired === 2 ? ' cấp 1' : ''}</button>}
         {value.status === 'approved' && can('documents:write') && <button className="btn btn-primary" disabled={act.isPending || !pay.moneyAccount} onClick={() => act.mutate({ action: 'pay', body: pay })}>{pay.moneyAccount.startsWith('112') ? 'Lập phiếu chi tiền gửi' : 'Lập phiếu chi'}</button>}
       </>}>
-      <Field label="Ngày yêu cầu"><input type="date" className="input" value={v.requestDate} disabled={!editable} onChange={(e) => set({ requestDate: e.target.value })} /></Field>
+      <Field label="Ngày yêu cầu"><NgayInput className="input" value={v.requestDate} disabled={!editable} onChange={(e) => set({ requestDate: e.target.value })} /></Field>
       <Field label="Chi nhánh">
         <BranchPicker activeOnly value={branchCode} disabled={!editable} onChange={(c) => set({ branchCode: c })} />
       </Field>
       <Field label="Đối tượng nhận tiền" hint={value.partnerName}><PartnerPicker activeOnly={isNew} disabled={!editable} value={v.partnerCode} onChange={(partnerCode) => { set({ partnerCode }); setPicked({}); }} placeholder="Gõ mã, tên hoặc mã số thuế" /></Field>
-      <Field label="Hạn chi"><input type="date" className="input" value={v.dueDate} disabled={!editable} onChange={(e) => set({ dueDate: e.target.value })} /></Field>
+      <Field label="Hạn chi"><NgayInput className="input" value={v.dueDate} disabled={!editable} onChange={(e) => set({ dueDate: e.target.value })} /></Field>
       <Field label="Hình thức">
         <select className="select input" value={v.method} disabled={!editable} onChange={(e) => set({ method: e.target.value as 'cash' | 'bank' })}><option value="bank">Chuyển khoản</option><option value="cash">Tiền mặt</option></select>
       </Field>
@@ -210,7 +211,7 @@ function RequestForm({ value, onClose, onOpenDoc }: { value: Partial<Req>; onClo
       )}
       {value.status === 'approved' && can('documents:write') && (
         <>
-          <Field label="Ngày chi"><input type="date" className="input" value={pay.docDate} onChange={(e) => setPay((p) => ({ ...p, docDate: e.target.value }))} /></Field>
+          <Field label="Ngày chi"><NgayInput className="input" value={pay.docDate} onChange={(e) => setPay((p) => ({ ...p, docDate: e.target.value }))} /></Field>
           <Field label="Chi từ tài khoản tiền" hint="111… lập phiếu chi; 112… lập phiếu chi tiền gửi">
             <select className="select input" value={pay.moneyAccount} onChange={(e) => setPay((p) => ({ ...p, moneyAccount: e.target.value }))}>
               <option value="">— Chọn tài khoản tiền —</option>
