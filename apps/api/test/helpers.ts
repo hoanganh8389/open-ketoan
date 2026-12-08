@@ -13,6 +13,25 @@ import { env } from '../src/config/env.js';
 import type { Database } from '../src/db/types.js';
 import { registerDiagnostics, runDiagnostics } from '../src/modules/system/diagnostics.js';
 import { LEDGER_DIAGNOSTICS } from '@bizcity/kernel/modules/ledger/ledger.diagnostics';
+import { inject } from 'vitest';
+
+// [2026-12-08 06:50 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-13 B4a (B4-PARITY §1): một chỗ dựng app cho test, chọn đường chạy.
+//   Mặc định đường cũ (buildApp). vitest.uar.config.ts cấp inject('ketoanRuntime') = 'uar' ⇒ dựng qua createKetoanServer (lõi @bizcity/server),
+//   events: false (không dispatcher nền — test tự gọi dispatchOnce như đường cũ). Không biến môi trường (SC-CON-7).
+declare module 'vitest' {
+  export interface ProvidedContext { ketoanRuntime?: 'cu' | 'uar' }
+}
+
+/** Đường chạy của lượt test này: 'uar' khi chạy bằng vitest.uar.config.ts, còn lại 'cu'. */
+export const testRuntime = (): 'cu' | 'uar' => (inject('ketoanRuntime') === 'uar' ? 'uar' : 'cu');
+
+/** Dựng app theo đường chạy của lượt test (đã ready ở đường UAR; đường cũ như buildApp()). */
+export async function appForTest(): Promise<FastifyInstance> {
+  if (testRuntime() !== 'uar') return buildApp();
+  const { createKetoanServer } = await import('../src/main-uar.js');
+  const handle = await createKetoanServer({ logger: false, profile: 'dev', events: false });
+  return handle.app as unknown as FastifyInstance;
+}
 
 export interface TestCtx {
   app: FastifyInstance;
@@ -63,7 +82,7 @@ export async function setupTenant(): Promise<TestCtx> {
   } finally {
     console.log = log;
   }
-  const app = await buildApp();
+  const app = await appForTest();
   const res = await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode, email: 'tester@ketoan.local', password: 'Test@123' } });
   const token = res.json().data.token as string;
   // Mặc định chứng từ chờ định khoản ở trạm ACC14; phép thử cần ghi sổ ngay để kiểm định khoản → bật "định khoản ngay"
