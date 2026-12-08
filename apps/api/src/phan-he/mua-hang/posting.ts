@@ -285,6 +285,8 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
       // [2026-12-08 02:30 PM Nguyễn Văn Thủy] MH — mục đích ở đầu phiếu: không qua kho / dịch vụ → mọi dòng Nợ TK mục đích (sửa được từng dòng), không ghi kho (đóng góp)
       const mdd = await (await import('./muc-dich-dong.js')).mucDichPhieu(trx, auth.tenantId, d);
       if (mdd.loi.length) throw Errors.validation(mdd.loi.join('; '));
+      const loiThe = await (await import('./muc-dich-dong.js')).kiemTheDong(trx, auth.tenantId, d, mdd.loaiThe);
+      if (loiThe.length) throw Errors.validation(loiThe.join('; '));
       const dongNgoai = calc.lines.filter((l) => mdd.tkDong(l) && (l.beforeTax || l.tax));
       if (dongNgoai.length && (d.stockReceiptKey || invoicesOf(d).length > 1)) throw Errors.validation(`Mục đích "${mdd.ten}" không qua kho chỉ ghi được khi phiếu có một hoá đơn và không theo phiếu nhập kho có sẵn — đổi mục đích nhập kho hoặc tách chứng từ`);
       if (d.stockReceiptKey) {

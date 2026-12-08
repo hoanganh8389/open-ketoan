@@ -49,7 +49,8 @@ function O({ icon, nhan, tomTat, khongDung, children, rong = 420 }: { icon: Reac
   );
 }
 
-function OChiNhanh({ nguon }: { nguon?: LocChuan['cn'] }) {
+// [2026-12-02 11:31 AM kiennt] NT-MH-039 — xuất ra để MH11 (kiểu gọn) dùng đúng ô chi nhánh dạng cây này trên thanh nút (đóng góp)
+export function OChiNhanh({ nguon }: { nguon?: LocChuan['cn'] }) {
   // [2026-11-26 07:00 PM Nguyễn Văn Thủy] UX — cây / danh sách chỉ chi nhánh đang làm việc và con cháu (cấp cha không tích được) (đóng góp)
   const { data: raw = [] } = useBranches();
   const { tree: cay, allowed } = useCayTheoLamViec();

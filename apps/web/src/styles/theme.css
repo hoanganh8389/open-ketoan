@@ -1993,6 +1993,12 @@ table.dgrid-table thead th { padding-top: 4px; padding-bottom: 4px; }
 .rail-tb { display: flex; flex-direction: column; gap: 2px; width: 100%; margin-bottom: 5px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: none; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .rail-tb:hover { background: var(--brand-50); }
 .rail-tb-head { display: flex; align-items: center; gap: 6px; }
+/* [2026-12-08 kiennt] NT-KHO-009 — thanh công cụ mép phải chạy hết chiều cao màn hình (từ dưới dải môi trường), thanh ngang trên cùng
+   dừng trước nó — không còn góc thanh trên chen vào đầu thanh mép phải (máy tính; điện thoại giữ nút nổi như cũ) (đóng góp) */
+@media screen and (min-width: 901px) {
+  .rail-icons, .rail-panel { top: var(--env-h); }
+  .topbar { margin-right: var(--rail-w); }
+}
 @media (max-width: 900px) {
   .rail-icons { top: auto; bottom: 76px; width: 44px; padding: 6px 0; border: 1px solid var(--line); border-right: 0; border-radius: 10px 0 0 10px; box-shadow: 0 4px 14px rgba(15, 35, 60, .16); }
   .rail-panel { right: 0; width: 100vw; }

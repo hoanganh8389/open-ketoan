@@ -740,5 +740,13 @@
       "adr": "ADR-0005",
       "expires": "2027-03-31"
     }
-  ]
+  ],
+  "events": {
+    "emits": [
+      {
+        "type": "mua-hang.receipt.asset-cards-posted",
+        "version": 1
+      }
+    ]
+  }
 }

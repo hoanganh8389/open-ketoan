@@ -34,6 +34,7 @@ import {
   type DepreciableAsset, type Period, type Revaluation,
 } from './depreciation.js';
 import { sameTx, type ActionTx } from '@bizcity/platform/core/actions';
+import { defineSubscriber } from '../../core/events.js';
 import { MAX_TEN_HANG, saveProduct, sameNameProduct } from '../catalog/catalog.service.js';
 import { nextPrefixSku, nextSku, tienToNhom } from '../catalog/sku-rule.js';
 
@@ -878,7 +879,7 @@ export async function ungVienGhiTang(trx: Db, tenantId: string, kind: AssetKind,
       FROM bizcity_read.ledger_lines l JOIN bizcity_read.ledger_entries e ON e.id = l.entry_id JOIN branches b ON b.id = e.branch_id
      WHERE e.tenant_id = ${tenantId}::bigint AND e.status = 'posted' AND NOT e.is_reversal AND l.debit > 0 AND l.account_code ~ ${DAU_TK[kind]}
        AND EXISTS (SELECT 1 FROM bizcity_read.ledger_lines c WHERE c.entry_id = l.entry_id AND c.pair_no = l.pair_no AND c.credit > 0 AND c.account_code ~ '^(331|111|112|141|338|15)')
-       AND NOT EXISTS (SELECT 1 FROM assets a WHERE a.tenant_id = e.tenant_id AND a.source_event_id = e.event_id AND a.source_line_no = l.line_no)
+       AND NOT EXISTS (SELECT 1 FROM assets a WHERE a.tenant_id = e.tenant_id AND a.source_event_id = e.event_id AND (a.source_line_no = l.line_no OR a.source_line_no IS NULL))
        ${f.eventId ? sql`AND e.event_id = ${f.eventId}::bigint AND l.line_no = ${f.lineNo ?? -1}` : sql``}
      ORDER BY e.doc_date DESC, e.doc_no, l.line_no LIMIT 500`.execute(trx);
   return r.rows.map((x) => ({ eventId: x.event_id, lineNo: x.line_no, docNo: x.doc_no, docDate: x.doc_date.slice(0, 10), docType: x.doc_type, branchCode: x.branch_code, account: x.account_code,
@@ -925,3 +926,26 @@ async function hangNgamCuaThe(trx: Db, tenantId: string, actor: string, input: A
   await saveProduct(trx, tenantId, actor, sku, { name: ten, unit: input.unit?.trim() || 'Cái', groupCode: nhom.code, noSale: true }, { isNew: true, source: 'tai-san', quiet: true });
   return daCo(sku);
 }
+
+/**
+ * [2026-12-08 10:00 PM Nguyễn Văn Thủy] TS — phiếu mua (CCDC / TSCĐ / chờ phân bổ) ghi sổ xong: thẻ khai trên dòng nối về chứng từ kế toán nguồn
+ *   + phiếu Ghi tăng ở sổ chứng từ (HT18), không hạch toán lại (tài liệu 48) (đóng góp)
+ */
+export async function ganTheChungTuMua(trx: Db, tenantId: string, actor: string, d: { docNo: string; docDate: string; lines: { assetCodes?: string[] }[] }, eventId: string) {
+  const ma = [...new Set(d.lines.flatMap((l) => l.assetCodes ?? []))];
+  if (!ma.length) return;
+  const the = await trx.updateTable('assets').set({ source_event_id: eventId, source_line_no: null, source_doc_no: d.docNo, updated_at: new Date() })
+    .where('tenant_id', '=', tenantId).where('code', 'in', ma).where((eb) => eb.or([eb('source_event_id', 'is', null), eb('source_event_id', '<>', eventId)])).returning(['id', 'original_cost']).execute();
+  if (the.length) await trx.insertInto('asset_events').values(the.map((t) => ({ tenant_id: tenantId, asset_id: t.id, kind: 'increase', event_date: d.docDate, doc_no: d.docNo,
+    payload: JSON.stringify({ eventId, lineNo: null, total: Number(t.original_cost) }), note: `Ghi tăng theo chứng từ mua ${d.docNo}`, created_by: actor }))).execute();
+}
+
+/** [2026-12-08 10:30 PM Nguyễn Văn Thủy] TS — nghe phiếu mua ghi sổ có thẻ khai trên dòng → nối thẻ về chứng từ mua + phiếu Ghi tăng. Giao lại không ghi trùng (đóng góp) */
+export const theTuPhieuMuaSubscriber = defineSubscriber({
+  id: 'tai-san.asset-cards-from-purchase', module: 'tai-san', on: ['mua-hang.receipt.asset-cards-posted'],
+  handle: async (ctx, evt) => {
+    const d = evt.data as { docNo: string; docDate: string; eventId: string; codes: string[] };
+    if (!d.codes?.length) return;
+    await ganTheChungTuMua(ctx.tx as unknown as Db, ctx.tenantId, 'subscriber:tai-san.asset-cards-from-purchase', { docNo: d.docNo, docDate: d.docDate, lines: [{ assetCodes: d.codes }] }, d.eventId);
+  },
+});

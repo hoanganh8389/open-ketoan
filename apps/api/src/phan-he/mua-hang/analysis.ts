@@ -625,6 +625,8 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
   // [2026-12-08 02:30 PM Nguyễn Văn Thủy] MH — một mục đích ở đầu phiếu, không còn mục đích từng dòng (đóng góp)
   const mdd = doc.kind === 'receipt' ? await (await import('./muc-dich-dong.js')).mucDichPhieu(trx, tenantId, doc) : null;
   for (const x of mdd?.loi ?? []) checks.push({ level: 'error', code: 'purpose_account', blocking: true, text: x });
+  // [2026-12-08 10:00 PM Nguyễn Văn Thủy] TS — CCDC / TSCĐ / chờ phân bổ: dòng chưa khai đủ thẻ thì không duyệt (đóng góp)
+  if (mdd?.loaiThe) for (const x of await (await import('./muc-dich-dong.js')).kiemTheDong(trx, tenantId, doc, mdd.loaiThe)) checks.push({ level: 'error', code: 'asset_cards', blocking: true, text: x });
   const entries = postingFor(doc, calc, { accounts, ...(mdd ? { lineAccount: mdd.tkDong } : {}) });
   let invoiceQty: Analysis['invoiceQty'];
   if (doc.kind === 'receipt' && invoicesOf(doc).length) {

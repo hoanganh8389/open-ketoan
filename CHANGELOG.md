@@ -12,6 +12,18 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+### Kho: phiếu nhập / xuất kho lập ở Kho phải duyệt; giao diện khung chung KHO08 / KHO09 / KHO01 / KHO02 (NT-KHO-010, NT-KHO-009) <!-- [2026-12-08 kiennt] NT-KHO-010 -->
+
+- **Đổi:** phiếu nhập / xuất kho lập thẳng ở Kho bấm Ghi = **Chờ duyệt** (chưa đổi tồn, chưa bút toán); **Duyệt** mới ghi sổ — quyền mới `kho:dieu-chinh-duyet` (chủ sở hữu, kế toán trưởng, kế toán). Đã ghi sổ thì **Bỏ duyệt** (đảo bút toán, gỡ tồn) rồi mới sửa / huỷ; huỷ chỉ khi chờ duyệt. Phiếu nhập "Nhập mua chưa có chứng từ" chỉ lập được chứng từ mua khi đã duyệt.
+- **Thêm:** KHO08 / KHO09 lập, sửa, xem cùng một form; chứng từ nguồn mở thẳng form gốc; cột Chức năng ghim mép phải; mã / tên hàng dùng ô chọn hàng chung (hết nháy TK).
+- **Thay đổi định khoản:** không (chỉ dời thời điểm ghi sang lúc Duyệt) · **Nâng cấp cần làm:** cấp quyền `kho:dieu-chinh-duyet` cho vai trò tuỳ biến cần duyệt · **Bảo mật:** —
+
+### Nhận diện giấy phép trên GitHub và mục Câu hỏi thường gặp (GEO) <!-- [2026-12-08 08:04 PM Johnny Chu - Chu Hoàng Anh] GEO-2 -->
+
+- **Đổi:** `LICENSE` chỉ còn đúng văn bản GPL-2.0 để GitHub nhận ra giấy phép (trước hiện "Other / NOASSERTION"). Phần mở đầu (SPDX GPL-2.0-or-later, ghi nhận tác giả, phạm vi, nhãn hiệu, liên hệ) chuyển nguyên văn sang `NOTICE`; điều khoản giấy phép không đổi.
+- **Thêm:** mục "Câu hỏi thường gặp" sinh tự động trong README.md (tiếng Việt) và README.en.md (opensilk-growth `brand/messaging.json › faq`). Các khối sinh tự động trong README.md nay bằng tiếng Việt, README.en.md có đủ khối tiếng Anh (thay mục Contact viết tay).
+- **Thay đổi định khoản:** — · **Nâng cấp cần làm:** — · **Bảo mật:** —
+
 ### Cổng đo app mỏng — đếm dòng theo nhóm N / L / L? / C / T / G (PHASE-046 · S046-11) <!-- [2026-12-08 12:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-11 mục CHANGELOG -->
 
 - **Thêm:** `docs/phases/PHASE-046-APP-MONG/phan-loai.json` — bảng máy đọc đường dẫn → nhóm, dựng từ ba bảng PHAN-LOAI của W0; quy tắc khớp đầu tiên thắng, đánh dấu `chac: false` chỗ chưa chắc. `node scripts/do-app-mong.mjs` (chỉ đọc, không cần `npm install`) in bảng khu × nhóm so với số W0; `--json`, `--chi-tiet <nhóm>`. Test thuần `scripts/do-app-mong.test.mjs` (6 ca).

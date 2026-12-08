@@ -102,8 +102,8 @@ export function LapTheoMucDich({ id, mucDich, onClose, onSaved, onNhan }: { id: 
     if (!M) return;
     daMo.current = true;
     ghiNho(KHOA_NHO + inv.partnerCode, M.code);
-    if (M.followUp && LOAI_THE[M.followUp] && !M.toStock) setMo({ loai: 'the', kind: LOAI_THE[M.followUp]!, M });
-    else void lap(M.code);
+    // [2026-12-08 10:00 PM Nguyễn Văn Thủy] TS — CCDC / TSCĐ / chờ phân bổ cũng lập PHIẾU MUA; thẻ khai ngay trên dòng (+ Khai thẻ), đủ thẻ mới duyệt (đóng góp)
+    void lap(M.code);
   });
   if (mo?.loai === 'kho') {
     if (!mh.data) return <Modal small title="Lập chứng từ" onClose={onClose} footer={null}><Loading /></Modal>;

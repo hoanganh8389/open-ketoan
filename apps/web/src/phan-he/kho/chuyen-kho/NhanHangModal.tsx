@@ -4,10 +4,14 @@
  * nhập: tồn chi nhánh + kho nhập tăng theo số thực nhận, vào đúng các lô bên xuất đã xuất. Phần chênh còn trên tài khoản hàng đang
  * chuyển để kế toán xử lý.
  */
+// [2026-12-08 kiennt] NT-KHO-009 — hộp nhận hàng theo khung phiếu chung (toàn màn, Thông tin · Hàng hoá BangDong) (đóng góp)
 import { useState } from 'react';
 import { errorText } from '@/lib/api';
 import { today } from '@/lib/format';
-import { Modal, NumInput } from '@/components/ui';
+import { NumInput } from '@/components/ui';
+import { HopThoaiChung } from '@/components/khung/HopThoaiChung';
+import { KhungThongTin, NhomThongTin, PhanPhieu } from '@/components/khung/DauPhieu';
+import { BangDong } from '@/components/khung/BangDong';
 import { qtyText, viDate, type CkDoc } from './api';
 import { NgayInput } from '@/components/NgayInput';
 
@@ -23,48 +27,42 @@ export function NhanHangModal({ doc, saving, error, onOk, onClose }: {
   const got = doc.lines.reduce((s, l) => s + (rec[l.lineKey] ?? 0), 0);
   const over = doc.lines.filter((l) => (rec[l.lineKey] ?? 0) > l.qty);
   const short = got < total;
+  type Dg = CkDoc['lines'][number];
   return (
-    <Modal wide title={`Nhận hàng — phiếu chuyển kho ${doc.docNo}`} onClose={onClose}
-      footer={<>
-        <button className="btn" onClick={() => setRec(Object.fromEntries(doc.lines.map((l) => [l.lineKey, l.qty])))} title="Điền số thực nhận = số xuất cho mọi dòng">Nhận đủ</button>
+    <HopThoaiChung toanMan phieu onClose={onClose} title={<>Nhận hàng chuyển kho <span className="mono">{doc.docNo}</span></>}
+      chanTrai={<button className="btn" onClick={() => setRec(Object.fromEntries(doc.lines.map((l) => [l.lineKey, l.qty])))} title="Điền số thực nhận = số xuất cho mọi dòng">Nhận đủ</button>}
+      chanPhai={<>
         <button className="btn btn-primary" disabled={saving || over.length > 0 || date < doc.docDate || (short && !note.trim())}
-          title={over.length ? 'Có dòng nhận nhiều hơn số xuất' : date < doc.docDate ? 'Ngày nhận trước ngày xuất' : short && !note.trim() ? 'Nhận thiếu: ghi lý do ở ô Ghi chú' : 'Cộng tồn bên nhận theo số thực nhận'}
+          title={saving ? 'Đang ghi…' : over.length ? 'Có dòng nhận nhiều hơn số xuất' : date < doc.docDate ? 'Ngày nhận trước ngày xuất' : short && !note.trim() ? 'Nhận thiếu: ghi lý do ở ô Ghi chú' : 'Cộng tồn bên nhận theo số thực nhận'}
           onClick={() => onOk({ receivedDate: date, note: note.trim(), lines: doc.lines.map((l) => ({ lineKey: l.lineKey, receivedQty: rec[l.lineKey] ?? 0 })) })}>Xác nhận nhận hàng</button>
-        <button className="btn" onClick={onClose}>Thoát</button>
+        <button className="btn" onClick={onClose}>Đóng</button>
       </>}>
-      <div className="full muted" style={{ fontSize: 12 }}>
-        Từ <b>{doc.fromBranchCode}{doc.fromWarehouse ? ` · ${doc.fromWarehouse}` : ''}</b> → <b>{doc.toBranchCode}{doc.toWarehouse ? ` · ${doc.toWarehouse}` : ''}</b>, xuất ngày {viDate(doc.docDate)}.
-        Hàng vào đúng lô bên xuất đã xuất. Nhận thiếu thì phần chênh còn ở hàng đang chuyển.
+      {Boolean(error) && <div className="alert alert-bad">{errorText(error)}</div>}
+      <div className="ph-the-gop">
+        <KhungThongTin tomTat={[['Phiếu', doc.docNo], ['Xuất', `${doc.fromBranchCode}${doc.fromWarehouse ? ` · ${doc.fromWarehouse}` : ''}`], ['Nhập', `${doc.toBranchCode}${doc.toWarehouse ? ` · ${doc.toWarehouse}` : ''}`], ['Ngày nhận', viDate(date)]]}>
+          <NhomThongTin ten="Chuyển kho" className="nhom-ncc">
+            <div className="field"><label>Xuất từ</label><input className="input mono" readOnly value={`${doc.fromBranchCode}${doc.fromWarehouse ? ` · ${doc.fromWarehouse}` : ''}`} /></div>
+            <div className="field"><label>Nhập vào</label><input className="input mono" readOnly value={`${doc.toBranchCode}${doc.toWarehouse ? ` · ${doc.toWarehouse}` : ''}`} /></div>
+            <div className="field span4"><label title="Nhận thiếu thì phần chênh còn ở hàng đang chuyển">Ghi chú{short ? ' (*)' : ''}</label><input className="input" value={note} placeholder={short ? 'Nhận thiếu: thiếu do đâu' : ''} onChange={(e) => setNote(e.target.value)} /></div>
+          </NhomThongTin>
+          <NhomThongTin ten="Chứng từ" className="nhom-ct">
+            <div className="field"><label>Ngày xuất</label><input className="input" readOnly value={viDate(doc.docDate)} /></div>
+            <div className="field"><label>Ngày nhận</label><NgayInput className="input" value={date} min={doc.docDate} onChange={(e) => setDate(e.target.value)} /></div>
+          </NhomThongTin>
+        </KhungThongTin>
+        <PhanPhieu ten="Hàng hoá" so={doc.lines.length} khongDau>
+          <BangDong<Dg> rows={doc.lines} rowKey={(l) => l.lineKey} rongToiThieu={820} cot={[
+            { key: 'stt', ten: '#', o: (_, i) => i + 1, cong: 'Cộng' },
+            { key: 'sku', ten: 'Mã hàng', oClass: () => 'mono', o: (l) => l.sku },
+            { key: 'name', ten: 'Tên hàng', o: (l) => l.name },
+            { key: 'unit', ten: 'ĐVT', o: (l) => l.unit },
+            { key: 'lot', ten: 'Lô đã xuất', title: 'Hàng nhận vào đúng các lô bên xuất đã xuất', rong: 200, o: (l) => lotsOf(l.lineKey) || (l.lotNo ? `${l.lotNo}${l.expDate ? ` (${viDate(l.expDate)})` : ''}` : '') },
+            { key: 'qty', ten: 'Số lượng xuất', so: true, o: (l) => qtyText(l.qty), cong: qtyText(total) },
+            { key: 'rec', ten: 'Thực nhận', so: true, title: 'Số thủ kho đếm được khi nhận', rong: 100, o: (l) => <NumInput value={rec[l.lineKey] ?? 0} blankZero={false} onChange={(n) => setRec((x) => ({ ...x, [l.lineKey]: n ?? 0 }))} />, cong: qtyText(got) },
+            { key: 'diff', ten: 'Chênh lệch', so: true, o: (l) => { const r = rec[l.lineKey] ?? 0; return r !== l.qty ? qtyText(r - l.qty) : ''; }, cong: got !== total ? qtyText(got - total) : '' },
+          ]} />
+        </PhanPhieu>
       </div>
-      <div className="full row" style={{ gap: 16 }}>
-        <label className="row" style={{ gap: 6 }}>Ngày nhận <NgayInput className="input" value={date} min={doc.docDate} onChange={(e) => setDate(e.target.value)} /></label>
-        <label className="row" style={{ gap: 6, flex: 1 }}>Ghi chú <input className="input" style={{ flex: 1 }} value={note} placeholder={short ? 'Bắt buộc khi nhận thiếu: thiếu do đâu' : 'Không bắt buộc'} onChange={(e) => setNote(e.target.value)} /></label>
-      </div>
-      <div className="full" style={{ overflowX: 'auto' }}>
-        <table className="grid-table" style={{ width: '100%', minWidth: 820 }}>
-          <thead><tr>
-            <th style={{ width: 34 }}>#</th><th style={{ width: 120 }}>Mã hàng</th><th>Tên hàng</th><th style={{ width: 60 }}>ĐVT</th>
-            <th style={{ width: 230 }} title="Lô bên xuất đã xuất cho dòng này — hàng nhận vào đúng các lô này">Lô đã xuất</th>
-            <th style={{ width: 90 }}>SL xuất</th><th style={{ width: 110 }} title="Số thủ kho đếm được khi nhận">Thực nhận</th><th style={{ width: 80 }}>Chênh</th>
-          </tr></thead>
-          <tbody>
-            {doc.lines.map((l, i) => {
-              const r = rec[l.lineKey] ?? 0;
-              return (
-                <tr key={l.lineKey}>
-                  <td style={{ textAlign: 'center' }}>{i + 1}</td><td className="mono">{l.sku}</td><td>{l.name}</td><td>{l.unit}</td>
-                  <td className="muted" style={{ fontSize: 12 }}>{lotsOf(l.lineKey) || (l.lotNo ? `${l.lotNo}${l.expDate ? ` (${viDate(l.expDate)})` : ''}` : '')}</td>
-                  <td className="num">{qtyText(l.qty)}</td>
-                  <td><NumInput value={r} blankZero={false} onChange={(n) => setRec((x) => ({ ...x, [l.lineKey]: n ?? 0 }))} /></td>
-                  <td className={`num ${r !== l.qty ? 'ck-over' : ''}`}>{r !== l.qty ? qtyText(r - l.qty) : ''}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-          <tfoot><tr className="ck-total"><td colSpan={5} style={{ textAlign: 'right' }}><b>Tổng</b></td><td className="num"><b>{qtyText(total)}</b></td><td className="num"><b>{qtyText(got)}</b></td><td className="num ck-over"><b>{got !== total ? qtyText(got - total) : ''}</b></td></tr></tfoot>
-        </table>
-      </div>
-      {Boolean(error) && <div className="alert alert-bad full">{errorText(error)}</div>}
-    </Modal>
+    </HopThoaiChung>
   );
 }
