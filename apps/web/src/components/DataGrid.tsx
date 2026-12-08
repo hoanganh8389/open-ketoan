@@ -143,8 +143,8 @@ function valueOf<T>(c: Column<T>, r: T): string | number | null | undefined {
   return v as string | number | null | undefined;
 }
 
-/** Điều kiện lọc của một ô lọc → hàm kiểm tra. */
-function matcher(text: string, type?: ColType): (v: string | number | null | undefined) => boolean {
+/** Điều kiện lọc của một ô lọc → hàm kiểm tra (dùng chung cho bảng tự dựng: cùng cú pháp >, <, =, a..b). */
+export function matcher(text: string, type?: ColType): (v: string | number | null | undefined) => boolean {
   const q = text.trim();
   if (!q) return () => true;
   if (isNumeric(type)) {

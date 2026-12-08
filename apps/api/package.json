@@ -21,10 +21,10 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",
     "@bizcity/kernel": "0.1.0",
-    "@bizcity/module-sdk": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.7/bizcity-module-sdk-0.8.0-beta.7.tgz",
+    "@bizcity/module-sdk": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.11/bizcity-module-sdk-0.8.0-beta.11.tgz",
     "@bizcity/mua-hang-domain": "0.1.0",
-    "@bizcity/platform": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.7/bizcity-platform-0.8.0-beta.7.tgz",
-    "@bizcity/server": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.7/bizcity-server-0.8.0-beta.7.tgz",
+    "@bizcity/platform": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.11/bizcity-platform-0.8.0-beta.11.tgz",
+    "@bizcity/server": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.11/bizcity-server-0.8.0-beta.11.tgz",
     "@fastify/cors": "10.0.1",
     "@fastify/swagger": "9.9.5",
     "@fastify/swagger-ui": "6.1.5",

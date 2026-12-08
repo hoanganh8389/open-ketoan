@@ -12,6 +12,20 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+### Lên lõi open-silk 0.8.0-beta.11 — CORS preflight trên đường UAR (PHASE-045 · S045-19) <!-- [2026-12-07 10:03 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-19 mục CHANGELOG -->
+
+- **Đổi:** `@bizcity/platform`, `server`, `module-sdk`, `contracts` từ 0.8.0-beta.7 lên 0.8.0-beta.11 (một dòng URL ở 18 `package.json` + khoá; mỗi gói lõi một bản trong `node_modules`).
+- **Sửa:** đường UAR (`npm run start:uar`) trả 204 cho CORS preflight như đường cũ, không còn 401 (lõi V4, open-silk #465). Test `apps/api/test/uar-main.test.ts` bỏ `it.fails`.
+- **NT-UAR-4:** PR chạm 12 tệp nghiệp vụ, đều là dòng ghim lõi trong `package.json`; 0 tệp mã.
+- **Thay đổi định khoản:** — · **Nâng cấp cần làm:** `npm ci` (gói lõi mới) · **Bảo mật:** —
+
+### App mỏng đợt 0 — bỏ mã chết web và bộ đếm số chứng từ chép của lõi (PHASE-046 · S046-2) <!-- [2026-12-07 08:56 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-2 mục CHANGELOG -->
+
+- **Bỏ:** `apps/web/src/components/ExcelImport.tsx`, `ChonNhieuTaiKhoan.tsx` (0 nơi import, 258 dòng). Nhập Excel đi qua `NhapExcelWizard` / `NhapExcelChung` như trước.
+- **Đổi:** `documentNumbers.next` của Kernel nay là `defaultNumberer` của lõi open-silk (`@bizcity/platform/core/documents`): cùng câu upsert `document_sequences`, cùng khoá dãy, cùng kiểm năm 2000–2100 ⇒ số chứng từ không đổi. `numbering.ts` chỉ còn lớp keo giữ tên.
+- **Giữ:** `BlockedHint` — chưa nơi nào import nhưng là thành phần chuẩn của R-BLOCK-2 / SC-UI-1; thay bằng `Locked` của lõi khi web lên gói UI lõi (S046-9).
+- **Thay đổi định khoản:** — · **Nâng cấp cần làm:** — · **Bảo mật:** —
+
 ### Ô nhập ngày / giờ dd/mm/yyyy, 24 giờ trên toàn app (O-NGAY, tiếp NT-BH-098) <!-- [2026-12-07 10:30 PM Võ Hoàng] O-NGAY — mục CHANGELOG (đóng góp) -->
 
 - **Thêm:** `NgayInput` · `GioInput` · `NgayGioInput` (`apps/web/src/components/NgayInput.tsx`, hàm thuần `lib/ngayNhap.ts`), có ở `@bizcity/ui-kit` cho module (BIZCITY-EXTENSION 1.6.0-draft §3d). Hiện / gõ dd/mm/yyyy, HH:mm 24 giờ không theo ngôn ngữ trình duyệt; tự chèn dấu; lịch tiếng Việt T2 … CN, tuần bắt đầu thứ Hai; ngày sai / ngoài min–max viền đỏ, không gửi.

@@ -311,9 +311,9 @@ function KeyDialog({ k, onClose }: { k: Key; onClose: () => void }) {
   );
 }
 
-/** [2026-12-05 03:30 PM Nguyễn Văn Thủy] HD — liên kết khai báo: mục đích mua ↔ Loại hàng (DM20) trỏ tới nó; hiện ở bảng và hộp mục đích (đóng góp) */
+/** [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — liên kết khai báo: mục đích mua ↔ NHÓM của danh mục hàng hoá, dịch vụ khai mục đích này (thay Loại hàng — 0222) (đóng góp) */
 function useLoaiTheoMucDich() {
-  const q = useQuery({ queryKey: ['item-classes', 'type'], staleTime: 60_000, queryFn: () => api.get<{ code: string; name: string; isActive: boolean; purchasePurposeCode: string | null }[]>('/api/v1/item-classes/type') });
+  const q = useQuery({ queryKey: ['item-classes', 'group'], staleTime: 60_000, queryFn: () => api.get<{ code: string; name: string; isActive: boolean; purchasePurposeCode?: string | null }[]>('/api/v1/item-classes/group') });
   return useMemo(() => {
     const m = new Map<string, string[]>();
     for (const t of q.data ?? []) if (t.isActive && t.purchasePurposeCode) m.set(t.purchasePurposeCode, [...(m.get(t.purchasePurposeCode) ?? []), t.name]);
@@ -413,8 +413,8 @@ export function PurposeDialog({ p, range, buyRange, onClose }: { p: Partial<Purp
         </div>
       )}
       {buy && (
-        <div className="full muted" title="Loại hàng (DM20) khai mục đích này: phiếu nhập chọn mục đích khác với loại hàng thì Trợ lý nhắc">
-          Loại hàng dùng: {loaiDung.length ? loaiDung.join(', ') : 'chưa có'} · <Link to="/danh-muc/loai-hang">Loại hàng ›</Link>
+        <div className="full muted" title="Nhóm hàng (DM11) khai mục đích này: phiếu nhập chọn mục đích khác với nhóm thì Trợ lý nhắc">
+          Nhóm hàng dùng: {loaiDung.length ? loaiDung.join(', ') : 'chưa có'} · <Link to="/danh-muc/phan-loai-hang">Danh mục hàng hoá, dịch vụ ›</Link>
         </div>
       )}
       {!p.isNew && (
@@ -562,12 +562,12 @@ const ttBen = (l: SLine | undefined, keys: Map<string, Key>): TrangThai => {
 /** Nhóm cho thêm lý do (nghiệp vụ mở rộng) và phạm vi tự suy: nhập / xuất kho khác dùng mục đích tăng / giảm kho, mua dùng mục đích mua vào. */
 const THEM_O: Record<string, { direction: 'increase' | 'decrease' | 'purchase'; toStock?: boolean }> = {
   'Nhập kho khác': { direction: 'increase' }, 'Xuất kho khác': { direction: 'decrease' },
-  'Mua hàng nhập kho': { direction: 'purchase', toStock: true }, 'Mua không qua kho': { direction: 'purchase', toStock: false },
+  'Mua hàng (theo mục đích mua)': { direction: 'purchase', toStock: true },
 };
 /** Tên bên của nhóm dòng sổ (chuyển kho, chuyển tiền): ghi rõ kho gửi / kho nhận, nơi chuyển / nơi nhận tiền. */
 const TEN_BEN: Record<string, string> = { 'Chi nhánh xuất': 'Kho gửi', 'Chi nhánh nhận (khi xác nhận nhận hàng)': 'Kho nhận', 'Nơi chuyển': 'Nơi chuyển tiền', 'Nơi nhận': 'Nơi nhận tiền' };
 const TS_LOC_CP = '154;241;627;632;641;642;811';
-const NHAN_THEM: Record<string, string> = { 'Mua hàng nhập kho': 'Mua nhập kho', 'Mua không qua kho': 'Mua không qua kho', 'Nhập kho khác': 'Lý do nhập', 'Xuất kho khác': 'Lý do xuất' };
+const NHAN_THEM: Record<string, string> = { 'Mua hàng (theo mục đích mua)': 'Mục đích mua', 'Nhập kho khác': 'Lý do nhập', 'Xuất kho khác': 'Lý do xuất' };
 const xauHon = (a: TrangThai, b: TrangThai): TrangThai => (['off', 'missing', 'confirm', 'ok'].find((x) => x === a || x === b) as TrangThai);
 type NhomId = 'mua' | 'ban' | 'kho' | 'tien' | 'ts';
 /** Nguồn một dòng con: nhóm dòng sổ của nghiệp vụ (mã + tên nhóm bắt đầu bằng), mục đích (lọc), lý do của nghiệp vụ, khoá tài khoản. */
@@ -577,8 +577,9 @@ const MD_KIEM_KE = new Set(['MAT', 'THUA-TN', 'THIEU-BT', 'THIEU-CP']);
 const MD_NHAN_QUA = new Set(['NQUA']);
 const CAY: Record<NhomId, { ten: string; nguon: Nguon[] }[]> = {
   mua: [
-    { ten: 'Mua hàng nhập kho', nguon: [{ md: (p) => p.direction === 'purchase' && Boolean(p.toStock) }, { biz: 'purchase', grp: 'Hàng vào kho' }] },
-    { ten: 'Mua không qua kho', nguon: [{ md: (p) => p.direction === 'purchase' && !p.toStock }] },
+    // [2026-12-08 11:40 AM Nguyễn Văn Thủy] HT — gộp "Mua hàng nhập kho" + "Mua không qua kho": mọi chứng từ mua là nhập kho (Nợ TK kho / Có phải trả);
+    //   mục đích mua chỉ ghi việc dùng — dùng ngay hạch toán ở phiếu xuất kho (nhóm Xuất kho khác) (đóng góp)
+    { ten: 'Mua hàng (theo mục đích mua)', nguon: [{ md: (p) => p.direction === 'purchase' }, { biz: 'purchase', grp: 'Hàng vào kho' }] },
     { ten: 'Nhận hàng tặng nhà cung cấp', nguon: [{ biz: 'purchase', grp: 'Nhận quà' }, { md: (p) => MD_NHAN_QUA.has(p.code) }] },
     { ten: 'Thanh toán ngay', nguon: [{ biz: 'purchase', grp: 'Trả tiền ngay' }] },
     { ten: 'Trả hàng nhà cung cấp', nguon: [{ biz: 'purchase_return', grp: 'Hàng ra kho' }, { biz: 'purchase_return', grp: 'Chênh lệch' }] },
@@ -674,12 +675,12 @@ function GonView({ data, canWrite, nutXem, onRefresh, onPurpose }: { data: Schem
         for (const p of data.sources.purposes.filter(n.md)) {
           // mục đích nhập kho đòi nhóm TK kho khác TK kho của quy tắc (152 / 153): phiếu mua đang chặn → không hiện ở màn Gọn
           if (!p.accountCode && p.toStock && p.stockGroup && !p.stockGroup.split(',').some((g) => kho.startsWith(g.trim()))) continue;
-          const tk = p.accountCode ?? (p.toStock ? kho : '');
+          const tk = p.direction === 'purchase' ? kho : p.accountCode ?? (p.toStock ? kho : '');
           const tt: TrangThai = !p.isActive ? 'off' : !tk ? 'missing' : p.status !== 'ok' && p.status !== 'fallback' && p.accountCode ? 'confirm' : 'ok';
           add({ id: `md|${p.code}`, cha, title: p.name, kind: 'purpose', purpose: p, muted: !p.isActive, tt,
             docType: p.direction === 'purchase' ? 'Phiếu nhập mua / hoá đơn mua' : p.direction === 'increase' ? 'Phiếu nhập kho' : 'Phiếu xuất kho',
             no: p.direction === 'increase' ? kho : tk, co: p.direction === 'purchase' ? payable : p.direction === 'increase' ? tk : kho,
-            locNo: p.direction === 'increase' ? locKho : p.toStock ? locKho : locMd(p), locCo: p.direction === 'purchase' ? locPay : p.direction === 'increase' ? locMd(p) : locKho });
+            locNo: p.direction === 'increase' || p.direction === 'purchase' ? locKho : p.toStock ? locKho : locMd(p), locCo: p.direction === 'purchase' ? locPay : p.direction === 'increase' ? locMd(p) : locKho });
         }
       } else if ('lyDo' in n) {
         const b = data.businesses.find((x) => x.code === n.lyDo);

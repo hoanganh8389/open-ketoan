@@ -3,7 +3,7 @@
  * 1. (07/12/2026) Một phiếu một hoá đơn gốc: 2 hoá đơn gốc trên một phiếu bị chặn (invoice_one); tách 2 phiếu thì mỗi phiếu ghi đúng hoá đơn thuế của nó.
  * 2. Hoá đơn chỉ 9 Thùng → lệch SL thực nhận ↔ hoá đơn: chặn duyệt (inv_qty_diff), Duyệt ngoại lệ được.
  * 3. Hoá đơn thứ hai chưa có ở MH22 → chặn (inv_split_unknown), không cho duyệt ngoại lệ.
- * 4. Đơn giao 2 chi nhánh cùng mã: phiếu nhập chi nhánh B đối chiếu phần của B (nhận vượt phần B thì báo, không lấy phần A bù).
+ * 4. (07/12/2026) Đơn đặt một chi nhánh nhận: phiếu nhập vượt SL còn lại của đơn thì báo.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
@@ -78,20 +78,22 @@ describe('Phiếu nhập — một hoá đơn', () => {
   });
 });
 
-describe('Đơn giao nhiều chi nhánh — phiếu nhập đối chiếu theo chi nhánh của phiếu', () => {
-  it('nhận vượt phần của chi nhánh B thì báo, không lấy phần chi nhánh A bù', async () => {
+// [2026-12-07 11:55 PM Nguyễn Văn Thủy] VD — đơn đặt chỉ MỘT chi nhánh nhận (b40cbed4): bỏ đơn giao nhiều chi nhánh từng dòng; phiếu nhập đối chiếu SL còn
+// lại của đơn ở chi nhánh nhận của đơn (đóng góp)
+describe('Đơn đặt một chi nhánh nhận — phiếu nhập đối chiếu SL còn lại', () => {
+  it('đơn chi nhánh CN02 đặt 3 Thùng: phiếu nhập 5 Thùng báo vượt (còn 3), nhập 3 Thùng thì hết báo; dòng gửi chi nhánh riêng bị bỏ', async () => {
     const order = await call(t, 'POST', '/api/v1/purchase/documents', {
-      kind: 'order', docDate: '2026-11-10', branchCode: 'CN01', partnerCode: NCC, priceIncludesVat: false, invoicePlan: { mode: 'later', days: 5, from: 'order' },
-      lines: [{ lineKey: 'a', sku: SKU, name: 'Hàng A', unit: 'Thùng', qty: 10, price: 100_000, taxCode: 'V08', lineType: 'buy' },
-        { lineKey: 'b', sku: SKU, name: 'Hàng A', unit: 'Thùng', qty: 3, price: 100_000, taxCode: 'V08', lineType: 'buy', branchCode: 'CN02' }],
+      kind: 'order', docDate: '2026-11-10', branchCode: 'CN02', partnerCode: NCC, priceIncludesVat: false, invoicePlan: { mode: 'later', days: 5, from: 'order' },
+      lines: [{ lineKey: 'b', sku: SKU, name: 'Hàng A', unit: 'Thùng', qty: 3, price: 100_000, taxCode: 'V08', lineType: 'buy', branchCode: 'CN01' }],
     });
     expect(order.status, JSON.stringify(order.body)).toBe(201);
     expect(order.body.data.invoicePlan).toEqual({ mode: 'later', days: 5, from: 'order' });
+    expect(order.body.data.lines[0].branchCode).toBeUndefined();
     expect((await call(t, 'POST', `/api/v1/purchase/documents/${order.body.data.id}/approve`, {})).status).toBe(200);
     const rec = { kind: 'receipt', docDate: '2026-11-11', branchCode: 'CN02', partnerCode: NCC, priceIncludesVat: false, refIds: [order.body.data.id],
       lines: [{ lineKey: 'r', sku: SKU, name: 'Hàng A', unit: 'Thùng', qty: 5, price: 100_000, taxCode: 'V08', lineType: 'buy' }] };
     const checks = (await call(t, 'POST', '/api/v1/purchase/analyze', rec)).body.data.checks as Check[];
-    expect(checks.find((c) => c.code === 'po_over')?.text).toContain('còn 3 Thùng');
+    expect(checks.find((c) => c.code === 'po_over')?.text, JSON.stringify(checks.map((c) => c.code))).toContain('còn 3 Thùng');
     const ok = (await call(t, 'POST', '/api/v1/purchase/analyze', { ...rec, lines: [{ ...rec.lines[0], qty: 3 }] })).body.data.checks as Check[];
     expect(ok.some((c) => c.code === 'po_over')).toBe(false);
   });
