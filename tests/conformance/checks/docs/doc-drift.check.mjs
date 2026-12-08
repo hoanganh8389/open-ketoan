@@ -52,11 +52,14 @@ function codeRoutes(ctx) {
       patterns.push(new RegExp('^' + re + '$'));
     } else exact.add(norm(raw));
   };
-  for (const f of src) {
-    const t = ctx.repo.read(f) ?? '';
+  const scan = (t) => {
     for (const m of t.matchAll(/\b(?:r|app|router|fastify|server)\.(?:get|post|put|patch|delete)\(\s*(['"`])(\/api\/[^'"`]+)\1/g)) add(m[2]);
     for (const m of t.matchAll(/path:\s*(['"`])(\/api\/[^'"`]+)\1/g)) add(m[2]);
-  }
+  };
+  for (const f of src) scan(ctx.repo.read(f) ?? '');
+  // [2026-12-08 10:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-12 A3: app gắn route / action của LÕI (vd core.findings.*, presence) — mã nằm ở gói
+  //   @bizcity/platform đã cài, không ở apps/api/src. Route lõi cũng là "route trong mã" (coreText đọc src của gói, không có thì dist).
+  if (typeof ctx.repo.coreText === 'function') scan(ctx.repo.coreText('platform'));
   return { has: (p) => exact.has(p) || patterns.some((re) => re.test(p)), size: exact.size + patterns.length };
 }
 const normSeg = (s) => s.replace(/:[A-Za-z_]+/g, ':p').replace(/\{[A-Za-z_]+\}/g, ':p');

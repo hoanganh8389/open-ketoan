@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CRITERIA, computeCriteria } from '../tests/conformance/checks/devtools/devtools.lib.mjs';
+import { createRepo } from '../tests/conformance/lib/repo.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FILE = 'docs/standard/cong-cu-dev.json';
@@ -22,6 +23,8 @@ const r = {
   read: (rel) => { try { return fs.readFileSync(abs(rel), 'utf8'); } catch { return null; } },
   exists: (rel) => fs.existsSync(abs(rel)),
   files: ({ under, ext }) => under.flatMap((u) => walk(u)).filter((f) => !ext || ext.some((x) => f.endsWith(x))),
+  // [2026-12-08 10:25 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-12 A3: cùng bộ đọc mã lõi đã cài với selfcheck (route lõi app gắn vẫn tính "có API")
+  coreText: (pkg) => createRepo(root).coreText(pkg),
 };
 const board = JSON.parse(r.read(FILE));
 for (const t of board.tools) t.criteria = computeCriteria(r, t);
