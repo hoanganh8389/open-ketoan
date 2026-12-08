@@ -60,6 +60,8 @@ Phạm vi: chỉ 4 màn ở nhóm *Nghiệp vụ kho*. Báo cáo kho (ACC83, ACC
 
 19. Chứng từ nguồn bấm được (danh sách KHO08 / KHO09 và trong phiếu): mỗi chứng từ cha là liên kết mở hộp xem chứng từ của Sổ chứng từ (HT18); bấm dòng ở Hành trình chứng từ cũng mở hộp này.
 
+20. Bấm chứng từ nguồn / dòng Hành trình mở THẲNG form gốc: chứng từ mua → MH11 (`?mo=<id>`), phiếu chuyển kho → KHO01, biên bản kiểm kê → KHO02, phiếu nhập / xuất kho → KHO08 / KHO09 (`?mo=<mã chứng từ>`). KHO01 / KHO02 thêm mở phiếu theo `?mo=`. Loại chưa có màn mở theo đường dẫn → hộp xem của Sổ chứng từ.
+
 ## 4. Số liệu đầu vào
 Dùng dữ liệu sẵn có ở CSDL local; không thêm dữ liệu.
 

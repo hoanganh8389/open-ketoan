@@ -90,6 +90,14 @@ export function ChuyenKhoPage() {
       setFormKey((k) => k + 1);
     }).catch((e) => setBao(`Không mở được đề nghị chuyển hàng: ${errorText(e)}`));
   }, [urlParams, tt.them]); // eslint-disable-line react-hooks/exhaustive-deps
+  // [2026-12-08 kiennt] NT-KHO-009 — mở thẳng phiếu từ liên kết ?mo=<id> (vd chứng từ nguồn của phiếu nhập / xuất kho) (đóng góp)
+  const daMoPhieu = useRef('');
+  useEffect(() => {
+    const id = urlParams.get('mo');
+    if (!id || daMoPhieu.current === id) return;
+    daMoPhieu.current = id;
+    void ckApi.get(id).then((d) => { setEditing(d); setFormKey((k) => k + 1); }).catch((e) => setBao(`Không mở được phiếu chuyển kho: ${errorText(e)}`));
+  }, [urlParams]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Phiếu lập từ đề nghị đã duyệt xuất → đề nghị "Đã lên phiếu" (một lần). */
   const danhDauDeNghi = (d: CkDoc) => {
     const dn = tuDeNghi.current; if (!dn) return;

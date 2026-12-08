@@ -8,10 +8,11 @@
  */
 // [2026-12-08 kiennt] NT-KHO-009 — giao diện khung chung như mua hàng: thanh nút một hàng (ThanhDanhSach), chip Trạng thái, bảng gọn có cột Chức năng;
 //   chi tiết phiếu thành hộp xem toàn màn (Thông tin phiếu · Hàng hoá · Hành trình); form lập theo khung phiếu, bảng dòng BangDong; huỷ hỏi lý do bằng hoiNhap (đóng góp)
-import { Fragment, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { duongDanChungTu } from '../moChungTu';
 import { api, errorText, newIdempotencyKey } from '@/lib/api';
 import { today } from '@/lib/format';
 import { workBranch } from '@/lib/workBranch';
@@ -65,18 +66,30 @@ export function PhieuKhoPage({ huong }: { huong: Huong }) {
   const [sel, setSel] = useState<Phieu | null>(null);
   const [lap, setLap] = useState(false);
   const [xemCt, setXemCt] = useState<string | null>(null);
+  /** Mở chứng từ nguồn: thẳng form gốc của phân hệ; loại chưa có màn mở theo đường dẫn → hộp xem của Sổ chứng từ. */
+  const moCt = (ref: string) => { const u = duongDanChungTu(ref); if (u) nav(u); else setXemCt(ref); };
   const nb = useNutBang();
   const params = { huong, from: f.from, to: f.to, ...(f.branchCodes && f.branchCodes !== '-' ? { branchCodes: f.branchCodes } : {}) };
   const q = useQuery({ queryKey: ['kho-phieu', params], queryFn: () => api.get<Phieu[]>('/api/v1/kho/phieu', params) });
   const all = q.data ?? [];
   const rows = tt ? all.filter((r) => r.status === tt) : all;
+  // [2026-12-08 kiennt] NT-KHO-009 — ?mo=<doc_ref>: mở thẳng phiếu (từ chứng từ nguồn / hành trình ở màn khác); ngoài kỳ đang xem → hộp xem Sổ chứng từ (đóng góp)
+  const [sp] = useSearchParams();
+  const daMo = useRef('');
+  useEffect(() => {
+    const ref = sp.get('mo');
+    if (!ref || !q.data || daMo.current === ref) return;
+    daMo.current = ref;
+    const p = q.data.find((r) => r.ref === ref);
+    if (p) setSel(p); else setXemCt(ref);
+  }, [sp, q.data]);
   const dem = (s: string) => all.filter((r) => r.status === s).length;
   const title = nhap ? 'Phiếu nhập kho' : 'Phiếu xuất kho';
   const cols: Column<Phieu>[] = [
     { key: 'docDate', header: 'Ngày hạch toán', type: 'date', width: 100 },
     { key: 'docNo', header: 'Số chứng từ', type: 'code', width: 130 },
     { key: 'reason', header: nhap ? 'Lý do nhập' : 'Lý do xuất', title: 'Theo chứng từ nguồn, hoặc Mục đích nhập xuất khi lập ở Kho', width: 210 },
-    { key: 'parent', header: 'Chứng từ nguồn', title: 'Chứng từ sinh ra phiếu (bấm để mở); trống = lập ở Kho', width: 170, value: (r) => r.parents.map((p) => p.no || p.title).join(', '), render: (r) => <LinkNguon parents={r.parents} onOpen={setXemCt} trong="" /> },
+    { key: 'parent', header: 'Chứng từ nguồn', title: 'Chứng từ sinh ra phiếu (bấm để mở); trống = lập ở Kho', width: 170, value: (r) => r.parents.map((p) => p.no || p.title).join(', '), render: (r) => <LinkNguon parents={r.parents} onOpen={moCt} trong="" /> },
     { key: 'branchCode', header: 'Chi nhánh', type: 'code', width: 100 },
     { key: 'partner', header: 'Đối tượng', width: 180, hidden: true },
     { key: 'lines', header: 'Số dòng', type: 'number', width: 70 },
@@ -185,6 +198,7 @@ function PhieuKhoForm({ huong, phieu, onClose, onSaved }: { huong: Huong; /** C�
   const [busy, setBusy] = useState(false);
   const [tv, setTv] = useState<Dong | null>(null);
   const [xemCt, setXemCt] = useState<string | null>(null);
+  const moCt = (ref: string) => { const u = duongDanChungTu(ref); if (u) nav(u); else setXemCt(ref); };
   // Xem: dòng đọc từ sổ kho, quy về cùng dạng dòng của form.
   const lines: DongHang[] = useMemo(() => (xem
     ? (ct.data?.lines ?? []).map((l) => ({ lineKey: l.movementId, sku: l.sku, name: l.name, unit: l.unit, qty: l.qty, price: l.amount && l.qty ? l.amount / l.qty : 0,
@@ -290,7 +304,7 @@ function PhieuKhoForm({ huong, phieu, onClose, onSaved }: { huong: Huong; /** C�
                 <div className="field"><label>Tên {nhanDt.toLowerCase()}</label><input className="input" readOnly tabIndex={-1} value={tenDt} placeholder="Theo mã đã chọn" /></div></>
               : <div className="field"><label>{nhap ? 'Người giao' : 'Người nhận'}</label><input className="input" value={v.partnerName} onChange={(e) => setV({ ...v, partnerName: e.target.value })} /></div>}
             {!xem && <div className="field"><label>Diễn giải</label><input className="input" value={v.description} onChange={(e) => setV({ ...v, description: e.target.value })} /></div>}
-            <div className="field span4"><label title="Chứng từ sinh ra phiếu — bấm để mở xem">Chứng từ nguồn</label><div className="input o-nguon" title={nguon} style={{ display: 'flex', alignItems: 'center', gap: 4, overflow: 'hidden', whiteSpace: 'nowrap' }}><LinkNguon parents={phieu?.parents ?? []} onOpen={setXemCt} /></div></div>
+            <div className="field span4"><label title="Chứng từ sinh ra phiếu — bấm để mở xem">Chứng từ nguồn</label><div className="input o-nguon" title={nguon} style={{ display: 'flex', alignItems: 'center', gap: 4, overflow: 'hidden', whiteSpace: 'nowrap' }}><LinkNguon parents={phieu?.parents ?? []} onOpen={moCt} /></div></div>
           </NhomThongTin>
           <NhomThongTin ten="Chứng từ" className="nhom-ct">
             <div className="field"><label>Số chứng từ</label><input className="input" readOnly tabIndex={-1} value={phieu?.docNo ?? ''} placeholder="Tự cấp khi ghi" /></div>
@@ -326,7 +340,7 @@ function PhieuKhoForm({ huong, phieu, onClose, onSaved }: { huong: Huong; /** C�
         </PhanPhieu>
       </div>
       {phieu && <PhanPhieu ten="Hành trình chứng từ" moSan={false}>
-        <HanhTrinhChungTu params={{ docRef: phieu.ref, limit: 300 }} onOpen={(r) => { if (r !== phieu.ref) setXemCt(r); }} />
+        <HanhTrinhChungTu params={{ docRef: phieu.ref, limit: 300 }} onOpen={(r) => { if (r !== phieu.ref) moCt(r); }} />
       </PhanPhieu>}
       {tv && <TruyVetLo dong={tv} onClose={() => setTv(null)} />}
       {xemCt && <ChiTietChungTu key={xemCt} docRef={xemCt} onClose={() => setXemCt(null)} onOpen={setXemCt} />}

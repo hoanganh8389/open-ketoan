@@ -5,7 +5,8 @@
  */
 // [2026-12-08 kiennt] NT-KHO-009 — thanh nút một hàng (ThanhDanhSach): Chi nhánh · Kỳ · chip Trạng thái ‖ Thêm · Làm mới · Xuất Excel · In · Thiết lập cột · Hướng dẫn;
 //   bảng gọn có cột Chức năng (Xem / Sửa); bỏ khung lọc trái, ô tìm chung, nút Mở, dòng "Đang chọn" (đóng góp)
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { errorText } from '@/lib/api';
 import { today } from '@/lib/format';
@@ -39,6 +40,16 @@ export function KiemKePage() {
   const nb = useNutBang();
   const q = useQuery({ queryKey: ['kho-kiem-ke', { from: f.from, to: f.to }], queryFn: () => kkApi.list({ from: f.from, to: f.to }) });
   const open = async (row: KkDoc) => { setEditing(await kkApi.get(row.id)); setFormKey((k) => k + 1); };
+  // [2026-12-08 kiennt] NT-KHO-009 — mở thẳng biên bản từ liên kết ?mo=<id> (vd chứng từ nguồn của phiếu nhập / xuất kho) (đóng góp)
+  const [sp] = useSearchParams();
+  const [loiMo, setLoiMo] = useState<string | null>(null);
+  const daMo = useRef('');
+  useEffect(() => {
+    const id = sp.get('mo');
+    if (!id || daMo.current === id) return;
+    daMo.current = id;
+    void kkApi.get(id).then((d) => { setEditing(d); setFormKey((k) => k + 1); }).catch((e) => setLoiMo(`Không mở được biên bản kiểm kê: ${errorText(e)}`));
+  }, [sp]);
   const cn = f.branchCodes && f.branchCodes !== '-' ? new Set(f.branchCodes.split(',')) : null;
   const theoCn = (q.data ?? []).filter((r) => (f.branchCodes === '-' ? false : !cn || cn.has(r.branchCode)));
   const rows = trangThai ? theoCn.filter((r) => r.status === trangThai) : theoCn;
@@ -66,7 +77,7 @@ export function KiemKePage() {
           ky={{ from: f.from, to: f.to, onChange: (from, to) => setF((o) => ({ ...o, from, to })) }}
           trai={<ChipTrangThai chon={trangThai} onChon={setTrangThai} ds={[{ key: '', ten: 'Tất cả', so: theoCn.length }, ...TRANG_THAI.map(([k, ten]) => ({ key: k, ten: theoCn.find((r) => r.status === k)?.statusText ?? ten, so: theoCn.filter((r) => r.status === k).length }))]} />}
           them={tt.them ? { chinh: { key: 'moi', label: 'Biên bản kiểm kê', onClick: () => { setEditing(emptyDoc()); setFormKey((k) => k + 1); } }, luaChon: [] } : undefined} />
-        <ErrorBox error={q.error ? errorText(q.error) : null} />
+        <ErrorBox error={q.error ? errorText(q.error) : loiMo} />
         {q.isLoading ? <Loading /> : (
           <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="kho02-kiem-ke-v2" exportName={`kiem-ke-${f.from}-${f.to}`}
             rows={rows} rowKey={(r) => r.id} onRowDoubleClick={(r) => void open(r)} emptyText="Chưa có biên bản kiểm kê trong khoảng này" columns={cols} />
