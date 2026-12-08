@@ -148,5 +148,19 @@ describe('Mua hàng luôn nhập kho — mục đích chỉ ghi việc dùng, xu
       FROM assets a WHERE a.tenant_id = ${tid}::bigint AND a.code IN ('CC90001', 'CC90002', 'CC90003') ORDER BY 1`.execute(db);
     expect(the.rows.map((r) => [r.source_doc_no, r.n])).toEqual(ma.map(() => [so, '1']));
   }, 120_000);
+
+  // [2026-12-09 09:00 AM Nguyễn Văn Thủy] HT — cột TK trên lưới: dòng nhập kho chọn TK kho 1562, TK công nợ 3319, TK thuế 1332 → bút toán theo TK đã chọn;
+  //   để thả: không khoá nhóm TK, không chặn duyệt (đóng góp)
+  it('cột TK trên lưới: TK kho / TK công nợ / TK thuế chọn trên dòng thắng TK gợi ý (để thả, kế toán tự chọn)', async () => {
+    const k1562 = await tong('1562', 'debit'), c3319 = await tong('3319', 'credit'), k1332 = await tong('1332', 'debit'), k1561 = await tong('1561', 'debit');
+    await lapDuyet({ docDate: '2026-10-12', invoice: { no: 'MDD-TK1', date: '2026-10-12' }, lines: [
+      { lineKey: 'a', sku: SKU, name: 'Hàng thử', unit: 'Hộp', qty: 10, price: 100_000, taxCode: 'V08', lineType: 'buy', account: '1562', accounts: { payable: '3319', tax: '1332' } },
+      { lineKey: 'b', sku: SKU, name: 'Hàng thử', unit: 'Hộp', qty: 1, price: 50_000, taxCode: 'V08', lineType: 'buy' },
+    ] });
+    expect(await tong('1562', 'debit') - k1562).toBe(1_000_000);
+    expect(await tong('1332', 'debit') - k1332).toBe(80_000);
+    expect(await tong('3319', 'credit') - c3319).toBe(1_080_000);
+    expect(await tong('1561', 'debit') - k1561).toBe(50_000);
+  }, 120_000);
 });
 void lienKet; void nhapDuyet; void traDuyet;

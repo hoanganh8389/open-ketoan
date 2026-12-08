@@ -150,7 +150,7 @@ Các nhận định còn lại trong ba bảng đo là số của agent, **chưa
 | 4 | S045-11 phần cuối: khối `runner` + `bizcity.lock.json`; trường health `bookMode` / `envLabel` / `bugReportUrl` (lõi nhận qua claim open-silk) | open-silk + open-ketoan | NT-UAR-2; điều kiện B6 |
 | 5 | S045-17 module / kernel khai `@bizcity/*` là `peerDependencies` + cổng đếm tệp nghiệp vụ = 0 | open-ketoan | NT-UAR-4 đạt hẳn |
 | 6 | Đổi gói app sang `@ketoan/*` (Q045-1, Q046-2; S045-7) | open-ketoan | đợt 3b (dùng CLI lõi), tránh va tên |
-| 7 | S046-4: lõi thêm module bắt buộc cho `MODULE_ACTIONS`, action api-keys, bí danh mã action | open-silk | đợt 2 (~2,1k API + 2,7k web) |
+| 7 | ✅ S046-4: lõi thêm module bắt buộc cho `MODULE_ACTIONS`, action api-keys, bí danh mã action (open-silk #514, #519, #525) <!-- [2026-12-08 09:57 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-4 lõi xong (open-silk #514, #519, #525) --> | open-silk | đợt 2 (~2,1k API + 2,7k web) |
 | 8 | B4 đối soát P01–P12, B5 diễn tập trên bản sao CSDL (chờ S045-4, AN-DANH-CSDL) → rc có UAR mặc định → B6 + S046-3 xoá runtime cũ | open-ketoan | NT-UAR-1, -2, -3; đợt 1 |
 | 9 | S045-18 gói phát hành độc lập theo khuôn UAR-AT-33 | open-ketoan | NT-UAR-5 |
 | 10 | Đợt 3 (C, ~26,7k) rồi đợt 4 (T, ~19,2k) — mỗi khối một claim ở open-silk trước | open-silk → open-ketoan | phần lớn độ mỏng |

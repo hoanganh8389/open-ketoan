@@ -67,3 +67,28 @@ Không ghi giờ vào manifest hay SBOM, để dựng lại được. Ảnh Dock
 - Đẩy ảnh lên registry (ghcr): cần quyết riêng về nơi lưu và quyền.
 - Ký số (cosign / GPG).
 - Gói cho chế độ nhiều site (`SITE_MODE=multi`): bộ cài chỉ dành cho bản cài một công ty, như `cai-nhanh.sh`.
+
+## 6. Kết quả (2026-12-08)
+
+<!-- [2026-12-08 09:24 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-18: §6 kết quả diễn tập trên máy (cài A, nâng A → B, sửa byte bị từ chối); image ID lấy từ bản lưu -->
+
+**Test.** `node --test scripts/phat-hanh/phat-hanh.test.mjs`: 9/9 đạt. Các test phủ dựng lại trùng byte, từng kiểu hỏng, SBOM, tar, image ID và `bash -n`.
+
+**Diễn tập trên Docker Desktop 29.9.2.** Thư mục cài ở ngoài repo, chỉ chứa tệp phát hành. Dự án compose `okt-goi-thu`, cổng web 8131, cổng CSDL 55631. Ảnh đã dựng được xoá trước khi cài, để buộc nạp lại từ tệp.
+
+- Gói A `0.3.0-thu.1` dựng từ commit `a4e3e988` (migration tới 0221, lõi `0.8.0-beta.7`). Gói B `0.3.0-thu.2` dựng từ nhánh này (tới 0223, lõi `0.8.0-beta.11`). Ảnh nén: api 80 MB, web 24 MB. `kiem-goi` ĐẠT cả hai.
+
+| # | Phép | Kết quả |
+|---|---|---|
+| 1 | `sha256sum -c SHA256SUMS` trên gói A | 5/5 OK |
+| 2 | `./cai-dat.sh` trên máy trống | 1 phút 18 giây; `/health/ready` ready (bảy kiểm pass, `MIGRATIONS_PENDING` 0); đăng nhập HTTP 200 |
+| 3 | Dữ liệu trước khi nâng | 99 bút toán (Công ty Mẫu), 2 đơn vị, 257 migration; thêm một dòng đánh dấu |
+| 4 | `./cai-dat.sh` lần nữa khi đã có volume | DỪNG, exit 1, không cài đè |
+| 5 | Sửa một byte `sbom.cdx.json` của gói B | `nang-cap.sh`, `cai-dat.sh` và `kiem-goi` đều từ chối (exit 1) |
+| 6 | `DRY_RUN=1 ./nang-cap.sh` | in A → B và hai migration mới 0222, 0223; không đổi gì |
+| 7 | `./nang-cap.sh` | 53 giây: sao lưu `ketoan-*.sql.gz` 416K và tệp dữ liệu, rồi `db-migrate` "Đã áp 2 migration". Sau đó `/health/ready` ready, lõi `0.8.0-beta.11`. Còn đủ 99 bút toán, 2 đơn vị và dòng đánh dấu; 260 migration; api và web chạy ảnh `0.3.0-thu.2` |
+| 8 | Nâng lại cùng bản B, rồi hạ về A | B: exit 0, không làm gì. Hạ về A: DỪNG, exit 1 |
+
+Gỡ sau diễn tập: `docker compose down -v` và xoá bốn ảnh. Không đụng dự án `ketoan`.
+
+**Phát hiện khi diễn tập.** Trên kho ảnh containerd (Docker Desktop), `docker image inspect .Id` trả digest danh sách manifest. Digest này khác image ID mà bản lưu và máy cài thấy. `kiem-goi` đã bắt được chỗ lệch. Cách sửa: `dong-goi` lấy image ID từ `manifest.json` của bản `docker save`, tức digest cấu hình.

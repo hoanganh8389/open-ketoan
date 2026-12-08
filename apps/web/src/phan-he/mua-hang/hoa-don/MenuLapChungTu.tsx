@@ -9,10 +9,12 @@ export type ViecHoaDon = 'lap' | 'mua-hang' | 'dich_vu' | 'chi' | 'unc' | 'danh-
 const khongDung = (r: InvoiceRow) => r.status === 'cancelled' || [4, 6].includes(Number(((r.data?.gdt ?? {}) as { tthai?: number }).tthai));
 
 interface MdMua { code: string; name: string; direction: string; isActive: boolean; toStock?: boolean; followUp?: string; accountCode: string | null }
+// [2026-12-09 09:00 AM Nguyễn Văn Thủy] MH22 — như mẫu: "Lập chứng từ mua hàng ▾" / "Lập chứng từ mua dịch vụ ▾" (hoá đơn dịch vụ tự gợi ý mua dịch vụ);
+//   menu theo việc: mua hàng nhập kho · mua dịch vụ · mua CCDC, TSCĐ, chi phí trả trước · nhận hoá đơn · đánh dấu; không lập phiếu chi / UNC ở đây (đóng góp)
 const NHOM_MD: { nhan: string; la: (m: MdMua) => boolean }[] = [
-  { nhan: 'Mua nhập kho', la: (m) => m.toStock !== false },
-  { nhan: 'Mua không qua kho', la: (m) => !m.toStock && Boolean(m.followUp) && m.followUp !== 'none' },
-  { nhan: 'Mua dịch vụ, chi phí', la: (m) => !m.toStock && (!m.followUp || m.followUp === 'none') },
+  { nhan: 'Lập chứng từ mua hàng (nhập kho)', la: (m) => m.toStock !== false },
+  { nhan: 'Lập chứng từ mua dịch vụ', la: (m) => !m.toStock && (!m.followUp || m.followUp === 'none') },
+  { nhan: 'Mua CCDC, TSCĐ, chi phí trả trước (không qua kho)', la: (m) => !m.toStock && Boolean(m.followUp) && m.followUp !== 'none' },
 ];
 
 export function MenuLapChungTu({ row, onViec, primary }: { row: InvoiceRow; onViec: (v: ViecHoaDon, row: InvoiceRow, mucDich?: string) => void; primary?: boolean }) {
@@ -46,5 +48,6 @@ export function MenuLapChungTu({ row, onViec, primary }: { row: InvoiceRow; onVi
     key: `md-${m.code}`, tach: i === 0, onClick: () => onViec('lap', row, m.code),
     label: <>{i === 0 && <div className="muted" style={{ fontSize: 11 }}>{g.nhan}</div>}{m.name}{!m.toStock && m.accountCode ? <span className="muted"> · Nợ {m.accountCode}</span> : null}</>,
   })));
-  return <NutMenu className={cls} label="Lập chứng từ" onClick={go('lap')} title="Bấm: lập theo mục đích gợi ý · mũi tên: chọn mục đích" items={[...theoMd, ...items.map((m, k) => (k === 0 && theoMd.length ? { ...m, tach: true } : m))]} />;
+  const dichVu = row.phanLoai === 'dich_vu';
+  return <NutMenu className={cls} label={dichVu ? 'Lập chứng từ mua dịch vụ' : 'Lập chứng từ mua hàng'} onClick={go('lap')} title={`Bấm: lập ${dichVu ? 'chứng từ mua dịch vụ (hoá đơn nhận diện là dịch vụ)' : 'chứng từ mua hàng'} theo mục đích gợi ý · mũi tên: chọn loại chứng từ khác`} items={[...theoMd, ...items.map((m, k) => (k === 0 && theoMd.length ? { ...m, tach: true } : m))]} />;
 }

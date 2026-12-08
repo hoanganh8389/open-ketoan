@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 9
+      "count": 8
     },
     {
       "key": "merging",
@@ -15,7 +15,7 @@
     {
       "key": "blocked",
       "label": "Bị chặn",
-      "count": 42
+      "count": 41
     },
     {
       "key": "todo",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 385
+      "count": 387
     }
   ],
   "items": [
@@ -11104,15 +11104,9 @@
       "phase": "PHASE-045",
       "title": "NT-UAR-5: gói phát hành Open-Kế Toán độc lập theo khuôn open-silk UAR-AT-33 (#426): tarball + SHA256SUMS + manifest + SBOM CycloneDX, ảnh Docker gắn bản; cài m…",
       "priority": "P1",
-      "status": "partial",
-      "column": "doing",
-      "claim": {
-        "who": "Johnny Chu - Chu Hoàng Anh (lane R, phiên Claude, s045-18-goi)",
-        "branch": "feat/s045-18-goi-phat-hanh",
-        "state": "đang làm",
-        "since": "2026-12-08",
-        "dot": "PHASE-045 · S045-18 — NT-UAR-5: gói phát hành Open-Kế Toán độc lập (bộ cài không mã nguồn + ảnh Doc…"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [
         "he-thong",
         "tong-hop"
@@ -11286,8 +11280,8 @@
       "phase": "PHASE-046",
       "title": "Lõi bổ sung cho đợt 2: module bắt buộc trong MODULEACTIONS, action api-keys, trường health của app, bí danh mã action",
       "priority": "P0",
-      "status": "blocked",
-      "column": "blocked",
+      "status": "done",
+      "column": "done",
       "claim": null,
       "modules": [
         "he-thong",
