@@ -22,7 +22,7 @@ import { BranchPicker } from '@/components/filters';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { ErrorBox, Loading, NumInput } from '@/components/ui';
 import { ChonKho } from '@/components/phieu-hang/ChonKho';
-import { AccountPicker, PartnerPicker } from '@/components/pickers';
+import { AccountPicker, ListPicker, PartnerPicker } from '@/components/pickers';
 import { HanhTrinhChungTu } from '@/features/documents/HanhTrinhChungTu';
 import { NgayInput } from '@/components/NgayInput';
 import { ThanhDanhSach } from '@/components/khung/ThanhDanhSach';
@@ -157,11 +157,8 @@ function ChiTietPhieu({ phieu, title, onClose, onChanged }: { phieu: Phieu; titl
           <NhomThongTin ten="Đối tượng" className="nhom-ncc">
             <div className="field"><label>{laNhap ? 'Lý do nhập' : 'Lý do xuất'}</label><input className="input" readOnly value={phieu.reason} /></div>
             <div className="field"><label>Đối tượng</label><input className="input" readOnly value={phieu.partner ?? ''} /></div>
-            <div className="field span4"><label>Chứng từ nguồn</label>
-              <div className="row" style={{ gap: 6, flexWrap: 'wrap', minHeight: 30, alignItems: 'center' }} data-view-ok>
-                {phieu.parents.length ? phieu.parents.map((p) => <Link key={p.ref} to={`/he-thong/so-chung-tu?q=${encodeURIComponent(p.no)}`} title={`Mở ${p.title} ${p.no} ở Sổ chứng từ`}>{p.title} {p.no}</Link>) : <span className="muted">Lập ở Kho</span>}
-              </div>
-            </div>
+            <div className="field span4"><label title="Chứng từ sinh ra phiếu — mở ở phần Hành trình chứng từ">Chứng từ nguồn</label>
+              <input className="input" readOnly value={phieu.parents.length ? phieu.parents.map((p) => `${p.title} ${p.no}`.trim()).join(', ') : 'Lập ở Kho'} /></div>
           </NhomThongTin>
           <NhomThongTin ten="Chứng từ" className="nhom-ct">
             <div className="field"><label>Số chứng từ</label><input className="input" readOnly value={phieu.docNo} /></div>
@@ -285,12 +282,13 @@ function PhieuKhoForm({ huong, onClose, onSaved }: { huong: Huong; onClose: () =
       <div className="ph-the-gop">
         <KhungThongTin tomTat={[['Lý do', md?.name ?? ''], ['Ngày', vi(v.docDate)], ['Chi nhánh', v.branchCode], ['Phân kho', v.warehouseCode], ['Diễn giải', v.description]]}>
           <NhomThongTin ten="Đối tượng" className="nhom-ncc">
+            {/* [2026-12-08 kiennt] NT-KHO-009 — Lý do dùng ô chọn chung (ListPicker): gõ tìm, nút + trong ô (F9) mở Quy tắc hạch toán để thêm lý do; bỏ link dưới ô (đóng góp) */}
             <div className="field"><label title="Danh mục Mục đích nhập xuất (tài khoản đối ứng khai ở đó)">Lý do {nhap ? 'nhập' : 'xuất'} (*)</label>
-              <select className={`input${loiO('purposeCode')}`} title={loi.purposeCode} value={v.purposeCode} onChange={(e) => { setV({ ...v, purposeCode: e.target.value }); setLoi((o) => ({ ...o, purposeCode: '', partnerCode: '' })); }}>
-                <option value="">— Chọn —</option>
-                {(ly.data ?? []).map((x) => <option key={x.code} value={x.code}>{x.name}</option>)}
-              </select>
-              {loi.purposeCode ? <small className="text-bad">{loi.purposeCode}</small> : <small><Link to="/cau-hinh/quy-tac-hach-toan" target="_blank" title="Thêm lý do ở Quy tắc hạch toán → Mục đích nhập xuất">+ Thêm lý do</Link></small>}
+              <div className={loi.purposeCode ? 'input-error' : ''} title={loi.purposeCode || undefined}>
+                <ListPicker nameFirst items={(ly.data ?? []).map((x) => ({ code: x.code, name: x.name }))} value={v.purposeCode} placeholder="Chọn lý do"
+                  onChange={(c) => { setV({ ...v, purposeCode: c }); setLoi((o) => ({ ...o, purposeCode: '', partnerCode: '' })); }}
+                  onAdd={() => window.open('/cau-hinh/quy-tac-hach-toan', '_blank')} addLabel="Thêm lý do (Quy tắc hạch toán → Mục đích nhập xuất)" />
+              </div>
             </div>
             {md?.doiTuong
               ? <div className="field"><label title={`Chứng từ ${nhap ? 'mua' : 'bán'} lập sau đối chiếu theo đối tượng này`}>{md.doiTuong === 'nhà cung cấp' ? 'Nhà cung cấp (*)' : 'Khách hàng (*)'}</label>
