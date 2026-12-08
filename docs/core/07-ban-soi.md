@@ -2,6 +2,8 @@
 
 <!-- [2026-12-08 11:39 PM Johnny Chu - Chu Hoàng Anh] BAN-SOI-OKT — phân tích Bàn soi của open-silk đã làm tới đâu, vì sao open-ketoan chưa bật, cách bật bốn bước và nút "Mở Bàn soi" từ khay Mã tra cứu -->
 
+> **Chủ chốt 2026-12-08:** chọn **cách A** ở bước 4, và Bàn soi **bật mặc định** cho mọi app viết trên Open Silk (open-silk phục vụ dev viết code). Lõi làm ở open-silk `S006-I5-4` (nhánh `feat/s006-i5-4-ban-soi-mac-dinh`); open-ketoan dùng được khi lane R phát hành bản lõi có S006-I5-4. Các bước dưới đã viết theo bản đó. <!-- [2026-12-09 12:07 AM Johnny Chu - Chu Hoàng Anh] BAN-SOI-OKT — chủ chốt 2026-12-08: cách A; Bàn soi bật mặc định cho mọi app trên Open Silk -->
+
 **Người đọc:** dev viết module / app trong open-ketoan, và AI agent sửa lỗi trong repo này.
 **Đo trên:** open-ketoan `origin/main` @ `a69718e` · open-silk `origin/main` @ `f9be270`, bản phát hành open-ketoan đang dùng: `v0.8.0-beta.11`.
 **Nguồn chuẩn ở lõi:** open-silk [ADR-0006](https://github.com/hoanganh8389/open-silk/blob/main/docs/adr/ADR-0006-ban-soi.md), [PHASE-006](https://github.com/hoanganh8389/open-silk/tree/main/docs/phases/PHASE-006-BAN-SOI/) (README, CHECKLIST, 40-HOAN-THIEN-LANE-I), mockup [ban-soi.html](https://github.com/hoanganh8389/open-silk/blob/main/docs/ui/mockup-src/ban-soi.html) (khung i1…i5).
@@ -55,6 +57,8 @@ Mỗi bước một PR nhỏ, theo R-FLOW (giữ chỗ ở `docs/phases/CLAIMS.m
 
 ### Bước 1 · Môi trường (máy dev)
 
+Từ bản lõi có S006-I5-4: **không cần đặt gì**. `INSPECTOR` trống / không đặt ⇒ lõi tự bật `dev` khi `NODE_ENV=development` (mặc định của máy dev), và tắt khi `test` / `production`. Muốn tắt trên máy dev: `INSPECTOR=off`. Bản lõi cũ hơn (≤ `0.8.0-beta.12`) thì đặt tay:
+
 ```dotenv
 # apps/api/.env — CHỈ máy dev / máy thử. Lõi từ chối INSPECTOR=dev khi NODE_ENV=production.
 INSPECTOR=dev
@@ -106,12 +110,15 @@ export const banSoiCall = (id: string, input: Record<string, unknown>): Promise<
 };
 ```
 
+Từ bản lõi có S006-I5-4, **chân trang chung `OpenSilkFooter` gắn sẵn thanh** (luật chân trang chung của lõi: mọi app đã phải có chân trang này). open-ketoan chỉ đặt chân trang chung ở cuối khung:
+
 ```tsx
-// apps/web/src/layout/… — ngay trên chân trang, một lần cho cả app, chỉ người có devtools:read
-import { InspectorBar } from '@bizcity/web-shell/inspector-bar';
-import { InspectorStyles } from '@bizcity/web-shell/inspector-css';
-{can('devtools:read') && (<><InspectorStyles /><InspectorBar call={banSoiCall} /></>)}
+// apps/web/src/layout/… — một lần cho cả app
+import { OpenSilkFooter } from '@bizcity/web-shell/footer';
+<OpenSilkFooter call={banSoiCall} />   // banSoiCall cần thêm nhánh 'core.meta.about' cho số phiên bản
 ```
+
+Thanh tự ẩn khi Bàn soi tắt, máy chủ chưa gắn `core.inspect.*`, hoặc người dùng không có `devtools:read` — không cần `can(...)` bọc ngoài, không cần `InspectorStyles` (thanh tự mang CSS). Một trang chỉ một thanh. Muốn đặt thanh chỗ khác: `<OpenSilkFooter call={…} inspector={false} />` rồi tự đặt `<InspectorBar call={…} />`.
 
 `api.get` / `api.getQuiet` theo `apps/web/src/lib/api.ts` @ `a69718e`; đọc lại tệp đó lúc làm.
 Bàn soi tắt ⇒ thanh không vẽ gì (lõi lo). Phím: `Ctrl+\`` mở / đóng, `Esc` đóng.
@@ -120,12 +127,27 @@ Bàn soi tắt ⇒ thanh không vẽ gì (lõi lo). Phím: `Ctrl+\`` mở / đó
 
 Đây là việc người dùng thấy: lỗi hiện ở khay Mã tra cứu (`MaTraCuu.tsx`), dòng lỗi có `traceId` ⇒ thêm nút **Mở Bàn soi** cạnh nút "Mở trong Bàn điều tra", chỉ hiện khi: có `traceId` · người dùng có `devtools:read` · Bàn soi đang bật (`core.inspect.traces` trả `enabled:true`). Bấm ⇒ thanh mở ở **đúng lượt đó**, thẻ **Lỗi** (mockup i3) nếu lượt có lỗi, thẻ **Tổng quan** (i1) nếu không.
 
-Lõi **chưa** có cách mở thanh ở một `traceId` cho trước (`InspectorBar` chỉ nhận `initial` để vẽ sẵn, và khi có `initial` thì thanh thôi tự đọc). Hai đường:
+Chủ chọn **cách A** (2026-12-08). Lõi (S006-I5-4) cho:
+
+- URL `?soi=<traceId>&soi_the=<thẻ>` — thẻ: `overview` · `errors` · `sql` · `actions` · `events` · `cache`; F5 / mở tab mới vẫn về đúng lượt, Back đóng bảng (R-ROUTE);
+- `openInspector(traceId, tab?)` (đẩy lịch sử + báo thanh mở) và `inspectorHref(traceId, tab?)` (cho `<a href>`), từ `@bizcity/web-shell/inspector-bar`;
+- bỏ trống thẻ ⇒ thẻ Lỗi nếu lượt có lỗi, không thì Tổng quan.
+
+Nút ở `MaTraCuu.tsx`, cạnh "Mở trong Bàn điều tra":
+
+```tsx
+import { openInspector } from '@bizcity/web-shell/inspector-bar';
+{can('devtools:read') && e.traceId && (
+  <button type="button" className="btn btn-xs" onClick={() => openInspector(e.traceId!)}>Mở Bàn soi</button>
+)}
+```
+
+Bảng so sánh lúc chưa chốt (giữ để biết vì sao):
 
 | | Cách | Được | Mất |
 |---|---|---|---|
-| **A (đề xuất)** | Xin lane I open-silk thêm vào web-shell: thanh đọc tham số URL `?soi=<traceId>&soi_the=loi` (R-ROUTE: F5 vẫn ở đúng lượt) **và** hàm `openInspector(traceId, tab?)` cho nút bấm. open-ketoan chỉ cần nút `navigate('?soi=…')`. | đúng một nguồn, mọi app (open-cake, open-kiot) dùng chung | chờ một bản phát hành lõi |
-| B (tạm, trong lúc chờ A) | Nút gọi `core.inspect.trace` + `core.inspect.links` rồi mở `ActionSheet` chứa `<InspectorBar call={banSoiCall} initial={{ enabled: true, detail, links, traces: [detail], open: true, tab: 'errors' }} />` | làm ngay được | ảnh tĩnh của một lượt: không bước ◀ ▶, không đọc lại; phải gỡ khi có A |
+| **A (chủ chọn)** | Xin lane I open-silk thêm vào web-shell: thanh đọc tham số URL `?soi=<traceId>&soi_the=loi` (R-ROUTE: F5 vẫn ở đúng lượt) **và** hàm `openInspector(traceId, tab?)` cho nút bấm. open-ketoan chỉ cần nút `navigate('?soi=…')`. | đúng một nguồn, mọi app (open-cake, open-kiot) dùng chung | chờ một bản phát hành lõi |
+| B (bỏ) | Nút gọi `core.inspect.trace` + `core.inspect.links` rồi mở `ActionSheet` chứa `<InspectorBar call={banSoiCall} initial={{ enabled: true, detail, links, traces: [detail], open: true, tab: 'errors' }} />` | làm ngay được | ảnh tĩnh của một lượt: không bước ◀ ▶, không đọc lại; phải gỡ khi có A |
 
 Lượt cũ đã bị đẩy khỏi bộ đệm (giữ 200 lượt) ⇒ lõi trả lỗi `INSPECTOR_TRACE_GONE` và thanh hiện khung lỗi i4 ("Mở lượt mới nhất"). Lượt của lời gọi `core.inspect.*` không bao giờ được thu.
 
@@ -133,8 +155,8 @@ Lượt cũ đã bị đẩy khỏi bộ đệm (giữ 200 lượt) ⇒ lõi tr�
 
 | Việc | Ai | Ghi chú |
 |---|---|---|
-| Bước 1–3, phương án B của bước 4 | open-ketoan | sau khi giữ chỗ CLAIMS |
-| Tham số `?soi=` + `openInspector()` trong web-shell (phương án A) | lane I của open-silk | ghi vào LANES / CHECKLIST PHASE-006 của open-silk; open-ketoan chỉ gửi yêu cầu, không sửa lõi |
+| Bàn soi bật mặc định + `?soi=` + `openInspector()` + chân trang gắn sẵn thanh | lane I của open-silk | S006-I5-4, CHECKLIST PHASE-006 |
+| Bước 2 (gắn action đọc ở `buildApp`), bước 3 (`@bizcity/web-shell` + `OpenSilkFooter`), bước 4 (nút trong `MaTraCuu.tsx`) | open-ketoan | sau khi giữ chỗ CLAIMS, trên bản lõi có S006-I5-4 |
 | Nâng bản lõi khi A phát hành | lane R của open-silk (người phát hành duy nhất) | open-ketoan đổi URL `.tgz` cả `platform` lẫn `web-shell` cùng lúc |
 | Span yêu cầu HTTP, chứng từ ⇒ phiên bản, đồng bộ / epoch trên Bàn soi | lane R / T của open-silk | chưa có; thẻ tương ứng hiện "chờ" |
 
