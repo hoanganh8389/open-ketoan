@@ -12,6 +12,12 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+### Kho: phiếu nhập / xuất kho lập ở Kho phải duyệt; giao diện khung chung KHO08 / KHO09 / KHO01 / KHO02 (NT-KHO-010, NT-KHO-009) <!-- [2026-12-08 kiennt] NT-KHO-010 -->
+
+- **Đổi:** phiếu nhập / xuất kho lập thẳng ở Kho bấm Ghi = **Chờ duyệt** (chưa đổi tồn, chưa bút toán); **Duyệt** mới ghi sổ — quyền mới `kho:dieu-chinh-duyet` (chủ sở hữu, kế toán trưởng, kế toán). Đã ghi sổ thì **Bỏ duyệt** (đảo bút toán, gỡ tồn) rồi mới sửa / huỷ; huỷ chỉ khi chờ duyệt. Phiếu nhập "Nhập mua chưa có chứng từ" chỉ lập được chứng từ mua khi đã duyệt.
+- **Thêm:** KHO08 / KHO09 lập, sửa, xem cùng một form; chứng từ nguồn mở thẳng form gốc; cột Chức năng ghim mép phải; mã / tên hàng dùng ô chọn hàng chung (hết nháy TK).
+- **Thay đổi định khoản:** không (chỉ dời thời điểm ghi sang lúc Duyệt) · **Nâng cấp cần làm:** cấp quyền `kho:dieu-chinh-duyet` cho vai trò tuỳ biến cần duyệt · **Bảo mật:** —
+
 ### Nhận diện giấy phép trên GitHub và mục Câu hỏi thường gặp (GEO) <!-- [2026-12-08 08:04 PM Johnny Chu - Chu Hoàng Anh] GEO-2 -->
 
 - **Đổi:** `LICENSE` chỉ còn đúng văn bản GPL-2.0 để GitHub nhận ra giấy phép (trước hiện "Other / NOASSERTION"). Phần mở đầu (SPDX GPL-2.0-or-later, ghi nhận tác giả, phạm vi, nhãn hiệu, liên hệ) chuyển nguyên văn sang `NOTICE`; điều khoản giấy phép không đổi.
