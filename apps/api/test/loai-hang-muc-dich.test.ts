@@ -1,4 +1,5 @@
 /**
+ * [2026-12-09 09:00 AM Nguyễn Văn Thủy] HT — theo 0224: còn 4 mục đích mua, dịch vụ trỏ MUA-DV-QL, Hàng hoá nhóm TK kho 15 (đóng góp)
  * [2026-12-04 Nguyễn Văn Thủy] HD — Loại hàng (kind = type) mang tính chất + mục đích gợi ý, KHÔNG mang tài khoản (0201) (đóng góp)
  *   - 7 loại hàng chuẩn có tính chất + mục đích mua vào gợi ý sau khi mở màn Quy tắc hạch toán (gieo mục đích).
  *   - Lưu tính chất / theo dõi mã định danh / mục đích; mục đích sai chiều (mua vào ↔ xuất) bị chặn đúng ô.
@@ -27,7 +28,7 @@ describe('Loại hàng — tính chất + mục đích gợi ý', () => {
     const by = new Map(t.map((x) => [x.code, x]));
     if (!by.has('HANG-BAN')) return; // đơn vị thử không nạp bộ loại hàng chuẩn
     expect(by.get('HANG-BAN')).toMatchObject({ nature: 'goods', purchasePurposeCode: 'MUA-HH' });
-    expect(by.get('DICH-VU')).toMatchObject({ nature: 'service', purchasePurposeCode: 'MUA-DV-BH' });
+    expect(by.get('DICH-VU')).toMatchObject({ nature: 'service', purchasePurposeCode: 'MUA-DV-QL' }); // 0224: còn 4 mục đích
     expect(by.get('TAI-SAN')).toMatchObject({ purchasePurposeCode: 'MUA-TSCD' });
   });
 
@@ -63,7 +64,7 @@ describe('Loại hàng — tính chất + mục đích gợi ý', () => {
 
   it('hoá đơn NCC: mọi dòng đã ghép cùng loại → trả mục đích của loại; lẫn loại → null', async () => {
     await call(ctx, 'PUT', '/api/v1/partners/NCC-LH', { name: 'NCC thử loại hàng', kind: 'supplier' });
-    await call(ctx, 'PUT', '/api/v1/item-classes/type/LH-DV?new=1', { name: 'Loại dịch vụ thử', nature: 'service', purchasePurposeCode: 'MUA-DV-BH' });
+    await call(ctx, 'PUT', '/api/v1/item-classes/type/LH-DV?new=1', { name: 'Loại dịch vụ thử', nature: 'service', purchasePurposeCode: 'MUA-DV-QL' });
     expect((await call(ctx, 'PUT', '/api/v1/catalog/products/LH-SP3?new=1', { name: 'Dịch vụ thử', unit: 'Hộp', taxInCode: 'V08', typeCode: 'LH-DV' })).status).toBe(200);
     const dong = (sku: string, n: number) => ({ nccSku: sku, nccName: sku, nccUnit: 'Hộp', qty: 1, price: 100_000, amount: 100_000, taxAmount: 8_000, taxRate: 8, sku, unit: 'Hộp', lineNo: n, matchSource: 'manual' });
     const hd = async (no: string, ls: Record<string, unknown>[]) => {
@@ -96,7 +97,7 @@ describe('Loại hàng — tính chất + mục đích gợi ý', () => {
   }, 60_000);
   it('kho không quyết định TK (tài liệu 45): hàng hoá vào kho nào cũng được; CCDC nhập kho (153) lệch TK kho của ACC41 (1561) thì chặn rõ', async () => {
     const md = (await call(ctx, 'GET', '/api/v1/posting/purposes')).body.data as { code: string; stockGroup: string | null }[];
-    expect(md.find((x) => x.code === 'MUA-HH')?.stockGroup).toBe('156');
+    expect(md.find((x) => x.code === 'MUA-HH')?.stockGroup).toBe('15'); // 0224: Hàng hoá vào mọi TK kho 15…
     const loaiKho = ((await call(ctx, 'GET', '/api/v1/warehouse-types')).body.data as { types: { code: string }[] }).types;
     if (!loaiKho.some((x) => x.code === 'KCCDC') || !md.some((x) => x.code === 'MUA-CCDC-KHO')) return; // đơn vị thử không có TK 1531
     expect((await call(ctx, 'POST', '/api/v1/warehouses', { code: 'CN01-CC', branchCode: 'CN01', name: 'Kho công cụ', typeCode: 'KCCDC' })).status).toBe(201);

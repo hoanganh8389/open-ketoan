@@ -266,6 +266,8 @@ export const tuyChonSchema = z.object({
   gopHoaDon: z.enum(['gop', 'tach']).default('tach').describe('Lập hàng loạt: gộp các hoá đơn vào 1 chứng từ / mỗi hoá đơn 1 chứng từ'),
   gopDong: z.enum(['tong', 'tung_dong']).default('tung_dong').describe('Hạch toán tổng tiền hàng / từng dòng chi tiết'),
   thue: z.enum(['khau_tru', 'vao_chi_phi']).default('khau_tru').describe('Thuế GTGT được khấu trừ / tính vào chi phí'),
+  // [2026-12-09 09:00 AM Nguyễn Văn Thủy] MH22 — hạch toán thuế GTGT theo thuế suất trên hoá đơn (mặc định) hay theo thuế suất khai ở danh mục mặt hàng (đóng góp)
+  thueTheo: z.enum(['hoa_don', 'danh_muc']).default('hoa_don').describe('Thuế suất GTGT trên chứng từ: theo hoá đơn / theo danh mục mặt hàng'),
   tkChiPhi: z.string().trim().max(20).default('6422').describe('TK chi phí mặc định khi lập chứng từ mua dịch vụ'),
   tkCongNo: z.string().trim().max(20).default('331'),
   tkThue: z.string().trim().max(20).default('1331'),

@@ -12,7 +12,8 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { api } from '@/lib/api';
+import { api, errorText } from '@/lib/api';
+import { Modal } from './ui';
 import { useAuth } from '@/lib/auth';
 import { workBranch } from '@/lib/workBranch';
 import { cotTon, rongBangChon } from './ton-chon-hang';
@@ -453,10 +454,10 @@ interface ItemRow { sku: string; name: string; unit: string; stock?: number | nu
 /** Điền sẵn khi bấm + thêm mặt hàng (vd từ dòng hoá đơn NCC): tên, ĐVT, thuế suất, giá mua theo NCC. */
 // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — groupCode: thêm mặt hàng từ thẻ CCDC / TSCĐ / dòng hoá đơn theo mục đích mua thì NHÓM HÀNG (danh mục
 //   hàng hoá, dịch vụ) điền sẵn, mã tự sinh theo nhóm; bỏ loại hàng (đóng góp)
-export interface ThemHangGoiY { name?: string; unit?: string; groupCode?: string; taxRate?: number | null; ncc?: { partnerCode: string; unit: string; price: number | null; validFrom: string; nccSku: string } }
+export interface ThemHangGoiY { /** Khai sẵn loại khi thêm nhanh: 'HH' hàng hoá, 'DICH_VU' dịch vụ — bỏ bước "Khai báo gì?". */ khai?: string; name?: string; unit?: string; groupCode?: string; taxRate?: number | null; ncc?: { partnerCode: string; unit: string; price: number | null; validFrom: string; nccSku: string } }
 // [2026-12-07 09:00 PM Võ Hoàng] Sửa BH10 — stockBranch: tồn theo chi nhánh đang chọn trên phiếu (đổi chi nhánh → nạp lại), phiếu chưa chọn chi nhánh → "–" (đóng góp)
 // [2026-12-07 09:40 PM Võ Hoàng] Sửa BH10 (chốt Hoàng) — stockWarehouse: tồn theo phân kho đang chọn trên phiếu, nhãn "Tồn (CN02-K1)" (đóng góp)
-export function ItemPicker({ canAdd, only, brands, skus, addInitial, themNgay, stockBranch, stockWarehouse, ...p }: BaseProps & { /** Chi nhánh của phiếu đang lập: cột Tồn theo chi nhánh này ('' = phiếu chưa chọn chi nhánh → không hiện tồn). Không truyền = chi nhánh đang làm việc. */ stockBranch?: string; /** Phân kho của phiếu (kho xuất / nhận / kiểm): tồn theo kho này ('' = chưa có kho → "–"). Không truyền = cả chi nhánh. */ stockWarehouse?: string; addInitial?: ThemHangGoiY; canAdd?: boolean; /** Đổi số này (khác 0) để mở ngay form thêm mặt hàng (nút "Tạo mã mới" bên ngoài ô). */ themNgay?: number; only?: (sku: string) => boolean; /** Chỉ mặt hàng thuộc các nhãn này (trống = mọi nhãn). */ brands?: string[]; /** Chỉ các mã này (vd hàng hoá của hợp đồng; trống = không khoanh). */ skus?: string[] }) {
+export function ItemPicker({ canAdd, only, brands, skus, addInitial, themNgay, stockBranch, stockWarehouse, groupRole, ...p }: BaseProps & { /** Chỉ mặt hàng thuộc cây nhóm có vai trò này (vd 'service' = nhóm Dịch vụ). */ groupRole?: string; /** Chi nhánh của phiếu đang lập: cột Tồn theo chi nhánh này ('' = phiếu chưa chọn chi nhánh → không hiện tồn). Không truyền = chi nhánh đang làm việc. */ stockBranch?: string; /** Phân kho của phiếu (kho xuất / nhận / kiểm): tồn theo kho này ('' = chưa có kho → "–"). Không truyền = cả chi nhánh. */ stockWarehouse?: string; addInitial?: ThemHangGoiY; canAdd?: boolean; /** Đổi số này (khác 0) để mở ngay form thêm mặt hàng (nút "Tạo mã mới" bên ngoài ô). */ themNgay?: number; only?: (sku: string) => boolean; /** Chỉ mặt hàng thuộc các nhãn này (trống = mọi nhãn). */ brands?: string[]; /** Chỉ các mã này (vd hàng hoá của hợp đồng; trống = không khoanh). */ skus?: string[] }) {
   const brandKey = (brands ?? []).filter(Boolean).join(',');
   const skuKey = (skus ?? []).filter(Boolean).join(',');
   const [q, setQ] = useState('');
@@ -469,7 +470,7 @@ export function ItemPicker({ canAdd, only, brands, skus, addInitial, themNgay, s
   const ton = cotTon(stockBranch, workBranch.get(), stockWarehouse);
   const branchCode = ton.branch;
   const warehouseCode = ton.warehouse;
-  const list = useQuery({ queryKey: ['inventory-items', debounced, branchCode, warehouseCode, brandKey, skuKey], queryFn: () => api.get<ItemRow[]>('/api/v1/inventory/items', { search: debounced, limit: 50, branchCode, warehouseCode, brands: brandKey || undefined, skus: skuKey || undefined }), staleTime: 60_000 });
+  const list = useQuery({ queryKey: ['inventory-items', debounced, branchCode, warehouseCode, brandKey, skuKey, groupRole], queryFn: () => api.get<ItemRow[]>('/api/v1/inventory/items', { search: debounced, limit: 50, branchCode, warehouseCode, brands: brandKey || undefined, skus: skuKey || undefined, groupRole }), staleTime: 60_000 });
   const current = useQuery({ queryKey: ['inventory-items', 'name', p.value], enabled: Boolean(p.value), queryFn: () => api.get<ItemRow[]>('/api/v1/inventory/items', { search: p.value, limit: 5 }), staleTime: 5 * 60_000 });
   const options = useMemo(() => (list.data ?? []).filter((x) => !only || only(x.sku)).map<PickOption>((x) => ({ code: x.sku, name: x.name, hint: x.unit || undefined, cells: [x.unit, ton.show ? x.stock ?? null : '–'] })), [list.data, ton.show]);
   return (
@@ -486,7 +487,10 @@ export function ItemPicker({ canAdd, only, brands, skus, addInitial, themNgay, s
         onAdd={canAdd && can('catalog:write') ? (t) => setAdding(t) : undefined}
         addLabel="Thêm mặt hàng"
       />
-      {adding !== null && (
+      {adding !== null && addInitial?.khai === 'DICH_VU' && (
+        <ThemNhanhDichVu ten={adding.trim() || addInitial?.name || ''} onSaved={(sku) => { setAdding(null); p.onChange(sku); }} onClose={() => setAdding(null)} />
+      )}
+      {adding !== null && addInitial?.khai !== 'DICH_VU' && (
         <Suspense fallback={null}>
           <ProductEditor sku={null}
             initial={adding.trim() || addInitial?.name || addInitial?.unit || addInitial?.groupCode ? {
@@ -495,6 +499,7 @@ export function ItemPicker({ canAdd, only, brands, skus, addInitial, themNgay, s
               ...(addInitial?.unit ? { units: [{ unit: addInitial.unit, ratio: 1, isDefault: true, isPurchaseDefault: true, weightKg: null, note: '' }] } : {}),
             } : undefined}
             goiY={addInitial ? { taxRate: addInitial.taxRate, ncc: addInitial.ncc?.partnerCode ? [{ ...addInitial.ncc, incVat: false }] : undefined } : undefined}
+            {...(addInitial?.khai ? { khaiBanDau: addInitial.khai } : {})}
             onSaved={(sku) => { if (sku) p.onChange(sku); }} onClose={() => setAdding(null)} />
         </Suspense>
       )}
@@ -523,4 +528,34 @@ export function ListPicker({ items, emptyText, strict = true, onAdd, addLabel, .
   }, [items, q, p.value]);
   const names = useMemo(() => new Map(items.map((x) => [x.code, x.name])), [items]);
   return <CodePicker {...p} strict={strict} options={options} nameOf={(c) => names.get(c)} onSearch={setQ} emptyText={emptyText} onAdd={onAdd} addLabel={addLabel} />;
+}
+
+// [2026-12-09 09:00 AM Nguyễn Văn Thủy] DM — thêm nhanh MÃ DỊCH VỤ (vd Dịch vụ điện, nước) từ dòng chứng từ chi phí: chỉ cần tên, mã tự sinh theo nhóm Dịch vụ;
+//   không ĐVT, giá bán, giá mua, không qua thẻ khai báo — tăng tốc khai báo (người dùng chốt 09/12). Khai thêm sau ở Danh mục nếu cần (đóng góp)
+function ThemNhanhDichVu({ ten, onSaved, onClose }: { ten: string; onSaved: (sku: string) => void; onClose: () => void }) {
+  const [name, setName] = useState(ten.slice(0, 500));
+  const [err, setErr] = useState<string | null>(null);
+  const [dang, setDang] = useState(false);
+  const qc = useQueryClient();
+  const ghi = async () => {
+    if (!name.trim()) { setErr('Nhập tên dịch vụ'); return; }
+    setDang(true); setErr(null);
+    try {
+      const nhom = (await api.get<{ code: string; role?: string | null; isActive: boolean }[]>('/api/v1/item-classes/group')).find((c) => c.role === 'service' && c.isActive);
+      if (!nhom) throw new Error('Chưa có nhóm Dịch vụ ở Danh mục hàng hoá, dịch vụ (DM11)');
+      const { sku } = await api.get<{ sku: string }>('/api/v1/catalog/next-sku', { groupCode: nhom.code });
+      await api.put(`/api/v1/catalog/products/${encodeURIComponent(sku)}?new=1`, { name: name.trim(), groupCode: nhom.code });
+      void qc.invalidateQueries({ queryKey: ['inventory-items'] });
+      onSaved(sku);
+    } catch (e) { setErr(errorText(e)); setDang(false); }
+  };
+  return (
+    <Modal small title="Thêm nhanh mã dịch vụ" onClose={onClose}
+      footer={<><button className="btn" onClick={onClose}>Đóng</button><button className="btn btn-primary" disabled={dang} title={dang ? "Đang ghi mã dịch vụ — chờ xong" : "Ghi mã dịch vụ mới"} onClick={() => void ghi()}>Ghi</button></>}>
+      <label>Tên dịch vụ (*)</label>
+      <input className={`input${err ? ' input-error' : ''}`} style={{ width: '100%' }} autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void ghi(); }} placeholder="vd Dịch vụ điện" />
+      {err && <small className="text-bad">{err}</small>}
+      <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>Mã tự sinh theo nhóm Dịch vụ. Không cần ĐVT, giá — khai thêm ở Danh mục khi cần.</div>
+    </Modal>
+  );
 }

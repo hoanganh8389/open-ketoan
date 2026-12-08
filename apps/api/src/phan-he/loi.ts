@@ -21,10 +21,10 @@
 import type { Routes } from './types.js';
 import { authRoutes } from '../modules/auth/auth.routes.js';
 import { systemRoutes } from '../modules/system/system.routes.js';
-import { evidenceRoutes } from '../modules/system/evidence.routes.js';
-import { eventRoutes } from '../modules/system/events.routes.js';
+import { EVIDENCE_ACTIONS } from '@bizcity/platform/core/evidence-actions'; // S046-12 A3: bản của lõi
+import { EVENTS_ACTIONS } from '@bizcity/platform/core/events-actions'; // S046-12 A3: bản của lõi
 // [2026-11-02 11:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-024 — CORE_ROUTES thêm findingsRoutes (thư viện mã hai cổng, ADR-0019)
-import { findingsRoutes } from '../modules/system/findings.routes.js';
+import { findingsActions } from '@bizcity/platform/core/findings-actions'; // S046-12 A3: bản của lõi
 // [2026-11-10 10:50 PM Johnny Chu - Chu Hoàng Anh] PHASE-034 — B3a (S034-5): GET /api/v1/system/gates cho thẻ Cổng & bộ kiểm ở HT10
 import { gatesRoutes } from '../modules/system/gates.routes.js';
 // [2026-11-10 11:50 PM Johnny Chu - Chu Hoàng Anh] PHASE-034 — B4 (S034-7): GET /api/v1/system/engines cho thẻ Bộ máy ở HT10
@@ -32,19 +32,19 @@ import { enginesRoutes } from '../modules/system/engines.routes.js';
 // [2026-11-11 12:45 AM Johnny Chu - Chu Hoàng Anh] PHASE-034 — B5a (S034-8): GET /api/v1/system/dev-tools cho thẻ Nhà phát triển ở HT10
 import { devToolsBoardRoutes } from '../modules/system/dev-tools-board.routes.js';
 // [2026-11-07 10:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-45: CORE_ROUTES thêm librariesRoutes (thư viện dùng chung bizcity_library@1, ADR-0032)
-import { librariesRoutes } from '../modules/system/libraries.routes.js';
+import { libraryActions, mountLibraryRoutes } from '@bizcity/platform/core/library-actions'; // S046-13: bản của lõi
 // [2026-11-03 11:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-024 — CORE_ROUTES thêm catalogRulesRoutes (HT09 Quy định dữ liệu danh mục)
 import { catalogRulesRoutes } from '../modules/system/catalog-rules.routes.js';
 // [2026-11-01 10:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-019 — W2: CORE_ROUTES thêm devtoolsRoutes (Bàn điều tra — API trung gian chỉ đọc)
 import { devtoolsRoutes } from '../modules/system/devtools.routes.js';
 import { congCuRoutes } from '../modules/system/cong-cu.routes.js';
 import { loiHeThongRoutes } from '../modules/system/loi-he-thong.js'; // [2026-11-25 Nguyễn Văn Thủy] HT20 Lỗi hệ thống (đóng góp) // [2026-11-25 Nguyễn Văn Thủy] HT13 Công cụ & giám sát (đóng góp)
-import { mcpRoutes } from '../modules/system/mcp.routes.js';
+import { mountMcpRoutes } from '@bizcity/platform/core/mcp'; // S046-13: bản của lõi
 import { metricsRoutes } from '../modules/system/metrics.routes.js';
-import { presenceRoutes } from '../modules/system/presence.js';
-import { clientErrorsRoutes } from '../modules/system/client-errors.routes.js'; // [2026-11-22 04:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-038 — B4b: lỗi giao diện về logs/web-client.log
+import { mountPresenceRoutes } from '@bizcity/platform/core/presence'; // S046-12 A3: bản của lõi
+import { mountClientErrorRoutes } from '@bizcity/platform/core/client-errors'; // S046-12 A3: bản của lõi (route lỗi giao diện PHASE-038 B4b)
 import { accessRoutes } from '../modules/access/access.routes.js';
-import { appsRoutes } from '../modules/apps/apps.routes.js';
+import { mountAppRoutes } from '@bizcity/platform/core/apps-actions'; // S046-13: bản của lõi
 // [2026-11-22 10:48 AM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B5a: CORE_ROUTES thêm provisioningRoutes (Provisioning API /_sites/v1, chỉ chế độ multi + tên miền điều hành)
 import { provisioningRoutes } from '../modules/sites/provisioning.routes.js';
 // [2026-11-02 03:10 AM Johnny Chu - Chu Hoàng Anh] PHASE-020 — gắn route Kiểm chuẩn (conformanceRoutes) vào nhóm Core
@@ -91,6 +91,33 @@ import { phieuKhoRoutes } from './kho/phieu-kho.js';
 import { inventoryReportRoutes } from '../modules/inventory/inventory-report.routes.js';
 // [2026-11-24 07:10 PM Johnny Chu - Chu Hoàng Anh] SPINE-3 — Q-SPINE-3: changefeed + digest danh mục (bizcity_sync@1)
 import { syncRoutes } from '../modules/sync/sync.routes.js';
+// [2026-12-08 08:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-12 A3 (LUOT-A §2): khối 1–3 lượt A gắn BẢN CỦA LÕI (@bizcity/platform 0.8.0-beta.12, open-silk #513) — cùng mã action,
+//   đường, quyền như năm tệp đã xoá (system/{events,evidence,findings}.routes.ts, presence.ts, client-errors.routes.ts). Một chỗ gắn cho cả đường cũ lẫn UAR.
+//   Mã phát hiện: lõi để app chọn quyền đọc (luật ranh giới lõi của open-silk) — kế toán dùng quyền danh mục như trước.
+import { mountActions } from '@bizcity/platform/core/actions';
+
+const evidenceRoutes: Routes = async (app) => { mountActions(app, [...EVIDENCE_ACTIONS]); };
+const eventRoutes: Routes = async (app) => { mountActions(app, [...EVENTS_ACTIONS]); };
+// Tạo MỘT lần: sổ action là của tiến trình, dựng app lần hai (test, UAR) với đối tượng mới ⇒ "Trùng mã action".
+const KETOAN_FINDINGS_ACTIONS = findingsActions('catalog:read');
+const findingsRoutes: Routes = async (app) => { mountActions(app, [...KETOAN_FINDINGS_ACTIONS]); };
+const presenceRoutes: Routes = mountPresenceRoutes;
+const clientErrorsRoutes: Routes = mountClientErrorRoutes;
+// [2026-12-08 10:50 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-13 (lượt B, bước 5): thư viện / MCP / quản lý ứng dụng gắn BẢN CỦA LÕI; phần theo app đi qua tuỳ chọn
+//   (giá trị open-ketoan ghi sẵn trong chú thích của lõi). Bộ action thư viện tạo MỘT lần (dựng app lần hai ⇒ "Trùng mã action").
+import { discoverSdkModules } from '../core/sdk-modules.js';
+import { KETOAN_PERMISSIONS } from '@ketoan/legacy/index';
+const KETOAN_LIBRARY_ACTIONS = libraryActions({
+  read: 'catalog:read', write: 'catalog:write', basisLibrary: 'vn.can-cu-phap-ly',
+  modules: () => discoverSdkModules().map((m) => ({ key: m.key, label: m.manifest.label, libraries: (m.manifest as { libraries?: never[] }).libraries ?? [] })),
+});
+const librariesRoutes: Routes = (app) => mountLibraryRoutes(app, KETOAN_LIBRARY_ACTIONS);
+const mcpRoutes: Routes = (app) => mountMcpRoutes(app, {
+  name: 'bizcity-core-ketoan', title: 'Bizcity Core kế toán',
+  instructions: 'Công cụ kế toán của một đơn vị: đọc sổ, báo cáo, công nợ; lập chứng từ nháp. Mọi thao tác ghi phải xem trước rồi người dùng xác nhận (confirm_token). Số tiền là đồng (number). data.as_of là thời điểm số liệu.',
+  mode: { read: 'accounting', write: 'accounting_entry' }, aliasPrefix: 'kt_',
+});
+const appsRoutes: Routes = (app) => mountAppRoutes(app, { reportedPermissions: () => KETOAN_PERMISSIONS });
 
 export const CORE_ROUTES: Routes[] = [
   authRoutes, systemRoutes, evidenceRoutes, eventRoutes, findingsRoutes, gatesRoutes, enginesRoutes, devToolsBoardRoutes, librariesRoutes, catalogRulesRoutes, devtoolsRoutes, congCuRoutes, loiHeThongRoutes, mcpRoutes, metricsRoutes, presenceRoutes, clientErrorsRoutes, accessRoutes, appsRoutes, provisioningRoutes,

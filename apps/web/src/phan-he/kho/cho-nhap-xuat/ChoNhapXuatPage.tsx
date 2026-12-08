@@ -8,11 +8,18 @@
  *  - Đơn bán chưa giao đủ   — GET /api/v1/m/phieu-ban/orders?status=open (dòng SL đặt > đã giao)
  * Mọi dòng mang mã hàng (item xuyên suốt) + chi nhánh; phiếu kho mang thêm phân kho.
  */
+// [2026-12-08 kiennt] NT-KHO-009 — bảng chung: thẻ kiểu xem (TheDanhSach) + thanh nút một hàng (ThanhDanhSach: Chi nhánh ‖ Làm mới · Xuất Excel · In ·
+//   Thiết lập cột · Hướng dẫn), mỗi thẻ một DataGrid gọn (phễu + tìm theo cột, chân Tổng số), mở chứng từ ở cột Chức năng; bỏ bảng tự dựng (đóng góp)
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import { PageHeader } from '@/components/PageHeader';
+import { DataGrid, type Column } from '@/components/DataGrid';
+import { ErrorBox, Loading } from '@/components/ui';
+import { ThanhDanhSach, TheDanhSach } from '@/components/khung/ThanhDanhSach';
+import { useNutBang } from '@/components/khung/HopThoaiChung';
+import { ChucNangDong } from '@/components/khung/NutMenu';
 import { useWorkBranch } from '@/lib/workBranch';
 
 type The = 'mua' | 'nhap' | 'ck' | 'ban';
@@ -21,96 +28,102 @@ const TT_CK: Record<string, string> = { draft: 'Nháp', shipped: 'Đã xuất, c
 interface DonMua { id: string; docNo: string; docDate: string; branchCode: string; receiveBranch: string; partnerCode: string; deliveryDate: string | null; ordered: number; received: number; remaining: number; remainingValue: number; lines: { sku: string; name: string; unit: string; ordered: number; received: number; remaining: number }[] }
 interface PhieuCho { docKey: string; docNo: string; docDate: string; branchCode: string; partnerCode: string; description: string; lines: { sku: string; name: string; unit: string; qty: number; warehouseCode?: string; amount?: number }[] }
 interface DonBan { id: string; orderNo: string; orderDate: string; branchCode: string; partner?: { code?: string; name?: string }; customer?: { name?: string }; lines?: { sku: string; name: string; unit: string; qty: number; delivered: number; unitPrice: number; isGift: boolean }[] }
+type DonBanCon = DonBan & { con: NonNullable<DonBan['lines']> };
 
-const vi = (d?: string | null) => (d ? d.slice(0, 10).split('-').reverse().join('/') : '');
 const so = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 3 });
 const mangOf = <T,>(x: unknown): T[] => (Array.isArray(x) ? (x as T[]) : Array.isArray((x as { data?: unknown })?.data) ? ((x as { data: T[] }).data) : []);
 const hangTitle = (ls: { sku: string; name: string; unit: string; qty?: number; remaining?: number; warehouseCode?: string }[]) =>
   ls.map((l) => `${l.sku} ${l.name}: ${so(l.remaining ?? l.qty ?? 0)} ${l.unit}${l.warehouseCode ? ` · kho ${l.warehouseCode}` : ''}`).join('\n');
 const hangTom = (ls: { sku: string; qty?: number; remaining?: number }[]) => `${ls.length} dòng — ${ls.slice(0, 2).map((l) => `${l.sku} × ${so(l.remaining ?? l.qty ?? 0)}`).join(', ')}${ls.length > 2 ? '…' : ''}`;
+const ngay = (d?: string | null) => (d ? d.slice(0, 10) : '');
 
 export function ChoNhapXuatPage() {
+  const nav = useNavigate();
   const [the, setThe] = useState<The>('mua');
-  const [tatCa, setTatCa] = useState(false);
   const wb = useWorkBranch();
-  const cn = tatCa ? undefined : wb || undefined;
-  const p = cn ? { branchCode: cn } : {};
-  const mua = useQuery({ queryKey: ['kho10', 'mua', cn], queryFn: () => api.get<DonMua[]>('/api/v1/purchase/orders-open', p) });
-  const nhap = useQuery({ queryKey: ['kho10', 'nhap', cn], queryFn: () => api.get<PhieuCho[]>('/api/v1/purchase/stock-receipts-pending', p) });
-  const ck = useQuery({ queryKey: ['kho10', 'ck', cn], queryFn: () => api.get<ChuyenKhd[]>('/api/v1/kho/phieu/chuyen-khong-hoa-don', p) });
-  const ban = useQuery({ queryKey: ['kho10', 'ban', cn], queryFn: () => api.get<unknown>('/api/v1/m/phieu-ban/orders', { status: 'open', pageSize: 500, ...(cn ? { branchCodes: cn } : {}) }) });
-  const dsMua = mangOf<DonMua>(mua.data);
-  const dsNhap = mangOf<PhieuCho>(nhap.data);
-  const dsCk = mangOf<ChuyenKhd>(ck.data);
-  const dsBan = mangOf<DonBan>(ban.data).map((o) => ({ ...o, con: (o.lines ?? []).filter((l) => l.qty - (l.delivered ?? 0) > 1e-9) })).filter((o) => o.con.length);
-  const tab = (k: The, label: string, n: number, title: string) => (
-    <button role="tab" className={`tab ${the === k ? 'active' : ''}`} onClick={() => setThe(k)} title={title}>{label} ({n})</button>
-  );
+  // Mặc định chi nhánh đang làm việc (như trước); chọn nhiều / tất cả ở ô Chi nhánh, lọc ở trình duyệt.
+  const [cnChon, setCnChon] = useState<string | null>(null);
+  const cnGt = cnChon ?? (wb || '');
+  const cnSet = cnGt && cnGt !== '-' ? new Set(cnGt.split(',')) : null;
+  const motCn = cnSet && cnSet.size === 1 ? [...cnSet][0] : undefined;
+  const p = motCn ? { branchCode: motCn } : {};
+  // Một chi nhánh: máy chủ đã lọc (gồm cả chi nhánh con như trước); nhiều chi nhánh: lọc ở trình duyệt.
+  const hop = (...codes: (string | undefined)[]) => (cnGt === '-' ? false : !cnSet || Boolean(motCn) || codes.some((c) => c && cnSet.has(c)));
+  const mua = useQuery({ queryKey: ['kho10', 'mua', motCn], queryFn: () => api.get<DonMua[]>('/api/v1/purchase/orders-open', p) });
+  const nhap = useQuery({ queryKey: ['kho10', 'nhap', motCn], queryFn: () => api.get<PhieuCho[]>('/api/v1/purchase/stock-receipts-pending', p) });
+  const ck = useQuery({ queryKey: ['kho10', 'ck', motCn], queryFn: () => api.get<ChuyenKhd[]>('/api/v1/kho/phieu/chuyen-khong-hoa-don', p) });
+  const ban = useQuery({ queryKey: ['kho10', 'ban', motCn], queryFn: () => api.get<unknown>('/api/v1/m/phieu-ban/orders', { status: 'open', pageSize: 500, ...(motCn ? { branchCodes: motCn } : {}) }) });
+  const dsMua = mangOf<DonMua>(mua.data).filter((r) => hop(r.branchCode, r.receiveBranch));
+  const dsNhap = mangOf<PhieuCho>(nhap.data).filter((r) => hop(r.branchCode));
+  const dsCk = mangOf<ChuyenKhd>(ck.data).filter((r) => hop(r.fromBranchCode, r.toBranchCode));
+  const dsBan: DonBanCon[] = mangOf<DonBan>(ban.data).filter((o) => hop(o.branchCode)).map((o) => ({ ...o, con: (o.lines ?? []).filter((l) => l.qty - (l.delivered ?? 0) > 1e-9) })).filter((o) => o.con.length);
   const q = { mua, nhap, ck, ban }[the];
+  const nb = useNutBang();
+  const lamMoi = () => { void mua.refetch(); void nhap.refetch(); void ck.refetch(); void ban.refetch(); };
+
+  const cotMua: Column<DonMua>[] = [
+    { key: 'docDate', header: 'Ngày chứng từ', type: 'date', width: 100, value: (r) => ngay(r.docDate) },
+    { key: 'docNo', header: 'Số chứng từ', type: 'code', width: 120 },
+    { key: 'branchCode', header: 'Chi nhánh lập', type: 'code', width: 100 },
+    { key: 'receiveBranch', header: 'Chi nhánh nhận', type: 'code', width: 100 },
+    { key: 'partnerCode', header: 'Mã NCC', type: 'code', width: 110 },
+    { key: 'deliveryDate', header: 'Hạn giao', type: 'date', width: 95, value: (r) => ngay(r.deliveryDate) },
+    { key: 'hang', header: 'Hàng còn phải nhập', width: 260, value: (r) => hangTom(r.lines), render: (r) => <span title={hangTitle(r.lines)}>{hangTom(r.lines)}</span> },
+    { key: 'ordered', header: 'Số lượng đặt', title: 'ĐVT nhỏ nhất', type: 'number', width: 90, sum: true },
+    { key: 'received', header: 'Đã nhận', title: 'ĐVT nhỏ nhất', type: 'number', width: 90, sum: true },
+    { key: 'remaining', header: 'Còn lại', title: 'ĐVT nhỏ nhất', type: 'number', width: 90, sum: true },
+    { key: 'remainingValue', header: 'Giá trị còn lại', title: 'Chưa thuế', type: 'money', width: 120, sum: true },
+    { key: 'cn', header: 'Chức năng', width: 80, ghim: 'phai', noFilter: true, noSort: true, noExport: true, value: () => '', render: (r) => <ChucNangDong chinh="Xem" onChinh={() => nav(`/mua-hang/tong-hop?mo=${r.id}`)} /> },
+  ];
+  const cotNhap: Column<PhieuCho>[] = [
+    { key: 'docDate', header: 'Ngày chứng từ', type: 'date', width: 100, value: (r) => ngay(r.docDate) },
+    { key: 'docNo', header: 'Số chứng từ', type: 'code', width: 120 },
+    { key: 'branchCode', header: 'Chi nhánh', type: 'code', width: 100 },
+    { key: 'partnerCode', header: 'Mã NCC', type: 'code', width: 110 },
+    { key: 'hang', header: 'Hàng', width: 260, value: (r) => hangTom(r.lines), render: (r) => <span title={hangTitle(r.lines)}>{hangTom(r.lines)}</span> },
+    { key: 'description', header: 'Diễn giải', width: 240 },
+    { key: 'cn', header: 'Chức năng', width: 140, ghim: 'phai', noFilter: true, noSort: true, noExport: true, value: () => '',
+      render: (r) => <ChucNangDong chinh="Lập chứng từ mua" onChinh={() => nav(`/mua-hang/tong-hop?tu-phieu-nhap=${encodeURIComponent(r.docKey)}`)} /> },
+  ];
+  const cotCk: Column<ChuyenKhd>[] = [
+    { key: 'docDate', header: 'Ngày chứng từ', type: 'date', width: 100, value: (r) => ngay(r.docDate) },
+    { key: 'docNo', header: 'Số chứng từ', type: 'code', width: 120 },
+    { key: 'from', header: 'Xuất từ', title: 'Chi nhánh · phân kho xuất', type: 'code', width: 150, value: (r) => [r.fromBranchCode, r.fromWarehouse].filter(Boolean).join(' · ') },
+    { key: 'to', header: 'Nhận tại', title: 'Chi nhánh · phân kho nhận', type: 'code', width: 150, value: (r) => [r.toBranchCode, r.toWarehouse].filter(Boolean).join(' · ') },
+    { key: 'status', header: 'Trạng thái', width: 130, value: (r) => TT_CK[r.status] ?? r.status },
+    { key: 'hang', header: 'Hàng chờ hoá đơn', width: 260, value: (r) => hangTom(r.lines.filter((l) => l.choHoaDon)), render: (r) => <span title={hangTitle(r.lines.filter((l) => l.choHoaDon))}>{hangTom(r.lines.filter((l) => l.choHoaDon))}</span> },
+    { key: 'note', header: 'Diễn giải', width: 220 },
+    { key: 'cn', header: 'Chức năng', width: 80, ghim: 'phai', noFilter: true, noSort: true, noExport: true, value: () => '', render: () => <ChucNangDong chinh="Xem" onChinh={() => nav('/kho/chuyen-kho')} /> },
+  ];
+  const conLai = (o: DonBanCon) => Math.round(o.con.reduce((s, l) => s + (l.isGift ? 0 : l.unitPrice * (l.qty - l.delivered)), 0));
+  const cotBan: Column<DonBanCon>[] = [
+    { key: 'orderDate', header: 'Ngày chứng từ', type: 'date', width: 100, value: (r) => ngay(r.orderDate) },
+    { key: 'orderNo', header: 'Số chứng từ', type: 'code', width: 120 },
+    { key: 'branchCode', header: 'Chi nhánh', type: 'code', width: 100 },
+    { key: 'kh', header: 'Khách hàng', width: 180, value: (o) => o.partner?.code ?? o.partner?.name ?? o.customer?.name ?? '' },
+    { key: 'hang', header: 'Hàng còn phải giao', width: 260, value: (o) => hangTom(o.con.map((l) => ({ sku: l.sku, remaining: l.qty - l.delivered }))),
+      render: (o) => <span title={hangTitle(o.con.map((l) => ({ ...l, remaining: l.qty - l.delivered })))}>{hangTom(o.con.map((l) => ({ sku: l.sku, remaining: l.qty - l.delivered })))}</span> },
+    { key: 'val', header: 'Giá trị còn lại', title: 'Chưa thuế', type: 'money', width: 120, sum: true, value: conLai },
+  ];
+  const chung = { gon: true, exportRef: nb.xuat, columnsRef: nb.cot } as const;
   return (
-    <div className="page">
-      <PageHeader title="Chờ nhập / chờ xuất" code="KHO10" helpKey="kho-cho-nhap-xuat" subtitle="Chứng từ mua, bán chưa nhập / xuất đủ và phiếu kho đang chờ chứng từ" />
-      <div className="row" style={{ alignItems: 'center', gap: 12, marginBottom: 8 }}>
-        <div className="tabs" role="tablist">
-          {tab('mua', 'Đơn mua chưa nhận đủ', dsMua.length, 'Đơn đặt hàng đã duyệt, còn hàng chưa nhập kho')}
-          {tab('nhap', 'Nhập chờ chứng từ mua', dsNhap.length, 'Hàng về trước: Kho đã nhập, chưa có chứng từ mua')}
-          {tab('ck', 'Chuyển kho không hoá đơn', dsCk.length, 'Hàng chưa có hoá đơn mua đã chuyển xuống cửa hàng — có hoá đơn thì tự rời danh sách')}
-          {tab('ban', 'Đơn bán chưa giao đủ', dsBan.length, 'Đơn đặt hàng bán đang thực hiện, còn hàng chưa giao')}
-        </div>
-        <label className="muted" style={{ fontSize: 12.5 }} title="Bỏ chọn: chỉ chi nhánh đang làm việc">
-          <input type="checkbox" checked={tatCa} onChange={(e) => setTatCa(e.target.checked)} /> Mọi chi nhánh
-        </label>
-      </div>
+    <>
+      <PageHeader title="Chờ nhập / chờ xuất" code="KHO10" helpKey="kho-cho-nhap-xuat" />
       <div className="card">
-        {q.error ? <div className="text-bad">{errorText(q.error)}</div> : q.isLoading ? <div className="muted">Đang tải…</div>
-          : the === 'mua' ? (!dsMua.length ? <div className="empty">Không có đơn đặt hàng nào còn chờ nhập.</div> : (
-            <table className="grid" style={{ width: '100%' }}>
-              <thead><tr><th>Ngày</th><th>Số đơn</th><th title="Chi nhánh lập chứng từ">CN lập</th><th title="Chi nhánh nhận hàng">CN nhận</th><th>Nhà cung cấp</th><th>Hạn giao</th><th>Hàng còn phải nhập</th>
-                <th className="num" title="Tổng SL đặt (ĐVT nhỏ nhất)">SL đặt</th><th className="num" title="Đã nhập kho (ĐVT nhỏ nhất)">Đã nhận</th><th className="num" title="Còn phải nhập (ĐVT nhỏ nhất)">Còn lại</th><th className="num" title="Giá trị còn lại chưa thuế">Giá trị còn lại</th></tr></thead>
-              <tbody>{dsMua.map((r) => (
-                <tr key={r.id}>
-                  <td>{vi(r.docDate)}</td><td className="mono"><Link to={`/mua-hang/tong-hop?mo=${r.id}`} title="Mở đơn đặt hàng">{r.docNo}</Link></td>
-                  <td className="mono">{r.branchCode}</td><td className="mono">{r.receiveBranch}</td><td className="mono">{r.partnerCode}</td><td>{vi(r.deliveryDate)}</td>
-                  <td title={hangTitle(r.lines)}>{hangTom(r.lines)}</td>
-                  <td className="num">{so(r.ordered)}</td><td className="num">{so(r.received)}</td><td className="num">{so(r.remaining)}</td><td className="num">{so(r.remainingValue)}</td>
-                </tr>))}
-              </tbody>
-            </table>))
-          : the === 'nhap' ? (!dsNhap.length ? <div className="empty">Không có phiếu nhập kho nào chờ chứng từ mua.</div> : (
-            <table className="grid" style={{ width: '100%' }}>
-              <thead><tr><th>Ngày</th><th>Số phiếu</th><th>Chi nhánh</th><th>Nhà cung cấp</th><th>Hàng</th><th>Diễn giải</th><th /></tr></thead>
-              <tbody>{dsNhap.map((r) => (
-                <tr key={r.docKey}>
-                  <td>{vi(r.docDate)}</td><td className="mono">{r.docNo}</td><td className="mono">{r.branchCode}</td><td className="mono">{r.partnerCode}</td>
-                  <td title={hangTitle(r.lines)}>{hangTom(r.lines)}</td><td>{r.description}</td>
-                  <td><Link className="btn btn-sm btn-primary" to={`/mua-hang/tong-hop?tu-phieu-nhap=${encodeURIComponent(r.docKey)}`} title="Lập chứng từ mua từ phiếu này — ghi giá thực, hoá đơn, công nợ; không nhập kho lần hai">Lập chứng từ mua</Link></td>
-                </tr>))}
-              </tbody>
-            </table>))
-          : the === 'ck' ? (!dsCk.length ? <div className="empty">Không có phiếu chuyển kho không hoá đơn nào còn chờ hoá đơn.</div> : (
-            <table className="grid" style={{ width: '100%' }}>
-              <thead><tr><th>Ngày</th><th>Số phiếu</th><th title="Chi nhánh · phân kho xuất">Xuất từ</th><th title="Chi nhánh · phân kho nhận">Nhận tại</th><th>Trạng thái</th><th title="Mã hàng còn chờ hoá đơn mua">Hàng chờ hoá đơn</th><th>Diễn giải</th></tr></thead>
-              <tbody>{dsCk.map((r) => (
-                <tr key={r.id}>
-                  <td>{vi(r.docDate)}</td><td className="mono"><Link to="/kho/chuyen-kho" title="Mở Phiếu chuyển kho (KHO01)">{r.docNo}</Link></td>
-                  <td className="mono">{r.fromBranchCode}{r.fromWarehouse ? ` · ${r.fromWarehouse}` : ''}</td><td className="mono">{r.toBranchCode}{r.toWarehouse ? ` · ${r.toWarehouse}` : ''}</td>
-                  <td>{TT_CK[r.status] ?? r.status}</td>
-                  <td title={hangTitle(r.lines.filter((l) => l.choHoaDon))}>{hangTom(r.lines.filter((l) => l.choHoaDon))}</td><td>{r.note}</td>
-                </tr>))}
-              </tbody>
-            </table>))
-          : (!dsBan.length ? <div className="empty">Không có đơn bán nào còn chờ giao.</div> : (
-            <table className="grid" style={{ width: '100%' }}>
-              <thead><tr><th>Ngày</th><th>Số đơn</th><th>Chi nhánh</th><th>Khách hàng</th><th>Hàng còn phải giao</th><th className="num" title="Giá trị còn phải giao chưa thuế">Giá trị còn lại</th></tr></thead>
-              <tbody>{dsBan.map((o) => (
-                <tr key={o.id}>
-                  <td>{vi(o.orderDate)}</td><td className="mono">{o.orderNo}</td><td className="mono">{o.branchCode}</td><td>{o.partner?.code ?? o.partner?.name ?? o.customer?.name ?? ''}</td>
-                  <td title={hangTitle(o.con.map((l) => ({ ...l, remaining: l.qty - l.delivered })))}>{hangTom(o.con.map((l) => ({ sku: l.sku, remaining: l.qty - l.delivered })))}</td>
-                  <td className="num">{so(Math.round(o.con.reduce((s, l) => s + (l.isGift ? 0 : l.unitPrice * (l.qty - l.delivered)), 0)))}</td>
-                </tr>))}
-              </tbody>
-            </table>))}
+        <TheDanhSach chon={the} onChon={setThe} ds={[
+          ['mua', <span title="Đơn đặt hàng đã duyệt, còn hàng chưa nhập kho">Đơn mua chưa nhận đủ ({dsMua.length})</span>],
+          ['nhap', <span title="Hàng về trước: Kho đã nhập, chưa có chứng từ mua">Nhập chờ chứng từ mua ({dsNhap.length})</span>],
+          ['ck', <span title="Hàng chưa có hoá đơn mua đã chuyển xuống cửa hàng — có hoá đơn thì tự rời danh sách">Chuyển kho không hoá đơn ({dsCk.length})</span>],
+          ['ban', <span title="Đơn đặt hàng bán đang thực hiện, còn hàng chưa giao">Đơn bán chưa giao đủ ({dsBan.length})</span>],
+        ] as const} />
+        <ThanhDanhSach huongDan="kho-cho-nhap-xuat" lamMoi={lamMoi} bang={nb} chiNhanh={{ value: cnGt, onChange: setCnChon }} />
+        <ErrorBox error={q.error ? errorText(q.error) : null} />
+        {q.isLoading ? <Loading />
+          : the === 'mua' ? <DataGrid key="mua" {...chung} storageKey="kho10-mua-v2" exportName="kho10-don-mua-chua-nhan-du" rows={dsMua} rowKey={(r) => r.id} columns={cotMua} emptyText="Không có đơn đặt hàng nào còn chờ nhập" />
+          : the === 'nhap' ? <DataGrid key="nhap" {...chung} storageKey="kho10-nhap-v2" exportName="kho10-nhap-cho-chung-tu" rows={dsNhap} rowKey={(r) => r.docKey} columns={cotNhap} emptyText="Không có phiếu nhập kho nào chờ chứng từ mua" />
+          : the === 'ck' ? <DataGrid key="ck" {...chung} storageKey="kho10-ck-v2" exportName="kho10-chuyen-khong-hoa-don" rows={dsCk} rowKey={(r) => r.id} columns={cotCk} emptyText="Không có phiếu chuyển kho không hoá đơn nào còn chờ hoá đơn" />
+          : <DataGrid key="ban" {...chung} storageKey="kho10-ban-v2" exportName="kho10-don-ban-chua-giao-du" rows={dsBan} rowKey={(r) => r.id} columns={cotBan} emptyText="Không có đơn bán nào còn chờ giao" />}
       </div>
-    </div>
+    </>
   );
 }

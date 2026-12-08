@@ -34,7 +34,14 @@ export const lineSchema = z.object({
   lineType: z.enum(['buy', 'gift_seller', 'gift_consumer']).default('buy'),
   lotNo: z.string().trim().max(64).optional(),
   /** [2026-12-07 Nguyễn Văn Thủy] VD — Mua dịch vụ: TK chi phí của dòng (đóng góp) */
+  /** [2026-12-08 10:00 PM Nguyễn Văn Thủy] TS — mã thẻ CCDC / TSCĐ / chờ phân bổ khai trên dòng (đóng góp) */
+  assetCodes: z.array(z.string().trim().min(1).max(64)).max(1000).optional(),
   account: z.string().trim().regex(/^[0-9]{3,10}$/, 'TK Nợ phải là số tài khoản').optional().or(z.literal('')).transform((x) => x || undefined),
+  /** [2026-12-09 09:00 AM Nguyễn Văn Thủy] HT — cột TK trên lưới phiếu mua (như mẫu): TK công nợ (Có) và TK thuế GTGT của dòng kế toán chọn; trống = theo ACC41 (đóng góp) */
+  accounts: z.object({
+    payable: z.string().trim().regex(/^[0-9]{3,10}$/, 'TK công nợ phải là số tài khoản').optional().or(z.literal('')).transform((x) => x || undefined),
+    tax: z.string().trim().regex(/^[0-9]{3,10}$/, 'TK thuế GTGT phải là số tài khoản').optional().or(z.literal('')).transform((x) => x || undefined),
+  }).optional().transform((x) => (x?.payable || x?.tax ? { ...(x.payable ? { payable: x.payable } : {}), ...(x.tax ? { tax: x.tax } : {}) } : undefined)),
   /** [2026-12-07 Nguyễn Văn Thủy] Mua dịch vụ: hoá đơn của dòng; số trống = không có hoá đơn (đóng góp) */
   invoice: z.object({ no: z.string().trim().max(32), serial: z.string().trim().max(32).optional(), date: day.optional() }).optional()
     .transform((x) => (x?.no ? { no: x.no, ...(x.serial ? { serial: x.serial } : {}), ...(x.date ? { date: x.date } : {}) } : undefined)),
@@ -52,6 +59,7 @@ export const lineSchema = z.object({
   // [2026-12-08 02:30 PM Nguyễn Văn Thủy] MH — bỏ mục đích từng dòng: chỉ một mục đích ở đầu phiếu (purposeCode của phiếu); dữ liệu cũ gửi lên thì bỏ qua (đóng góp)
   nccSku: z.string().trim().max(64).optional(),
   nccName: z.string().trim().max(500).optional(),
+  nccUnit: z.string().trim().max(50).optional(),
   barcode: z.string().trim().max(500).optional(),
   newItem: z.boolean().optional(),
   refLineKey: z.string().trim().max(64).optional(),

@@ -489,7 +489,9 @@ function fromVoucher(input: VoucherInput): ManualDoc {
             if (tax.validFrom && input.docDate < tax.validFrom) problems.push(`${row}: loại thuế ${l.taxCode} chỉ có hiệu lực từ ngày ${vnDate(tax.validFrom)}`);
           }
           if (tax && taxAmount > 0) {
-            const t = taxOfLine(tax, l, taxDefaults);
+            // [2026-12-09 09:00 AM Nguyễn Văn Thủy] HT — TK thuế kế toán chọn trên dòng thắng TK của loại thuế (đóng góp)
+            const t0 = taxOfLine(tax, l, taxDefaults);
+            const t = l.taxAccount ? { ...t0, account: l.taxAccount } : t0;
             if (!t.account) problems.push(`${row}: chưa đặt tài khoản thuế GTGT ${t.direction === 'input' ? 'đầu vào' : 'đầu ra'} ở Quy tắc hạch toán (ACC41)`);
             else {
               pairNo += 1;

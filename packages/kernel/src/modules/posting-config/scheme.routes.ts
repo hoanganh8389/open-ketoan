@@ -45,17 +45,12 @@ type SeedPurpose = {
 };
 const SEED_PURPOSES: SeedPurpose[] = [
   // Mua vào (0201) — hàng mua về dùng vào việc gì (TT 99/2025/TT-BTC; TSCĐ theo TT 45/2013 sửa bởi TT 30/2025)
-  { code: 'MUA-HH', name: 'Hàng hóa', direction: 'purchase', account: null, toStock: true, requireItem: true, stockGroup: '156' },
-  // [2026-12-04 06:22 PM Nguyễn Văn Thủy] HD — mục đích nhập kho không mang TK: Nợ = TK theo loại kho của kho nhập (một nguồn, khớp giá vốn khi xuất) (đóng góp)
-  { code: 'MUA-VT', name: 'Nguyên vật liệu, bao bì', direction: 'purchase', account: null, toStock: true, requireItem: true, stockGroup: '152,1532' },
-  { code: 'MUA-CCDC-KHO', name: 'Công cụ dụng cụ nhập kho', direction: 'purchase', account: null, toStock: true, requireItem: true, stockGroup: '1531' },
-  { code: 'MUA-CCDC', name: 'Mua CCDC sử dụng ngay', direction: 'purchase', account: ['24218', '2421', '242'], followUp: 'tool' },
+  // [2026-12-09 09:00 AM Nguyễn Văn Thủy] HT — CHỈ 4 MỤC ĐÍCH MUA (người dùng chốt 09/12): Hàng hoá · Công cụ dụng cụ · Tài sản cố định · Chi phí.
+  //   Chi tiết hơn (vật liệu, TSCĐ vô hình, chi phí bán hàng / quản lý, chờ phân bổ…) kế toán sửa TK trên dòng chứng từ; mục đích cũ ngừng dùng (0224) (đóng góp)
+  { code: 'MUA-HH', name: 'Hàng hoá', direction: 'purchase', account: null, toStock: true, requireItem: true, stockGroup: '15' },
+  { code: 'MUA-CCDC', name: 'Công cụ dụng cụ', direction: 'purchase', account: ['24218', '2421', '242'], followUp: 'tool' },
   { code: 'MUA-TSCD', name: 'Tài sản cố định', direction: 'purchase', account: ['2112', '2114', '2118', '211'], followUp: 'fixed_asset' },
-  // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — TSCĐ vô hình (213: phần mềm, quyền sử dụng đất…) — nhóm cố định "TSCĐ vô hình" trỏ tới (0222) (đóng góp)
-  { code: 'MUA-TSCD-VH', name: 'Tài sản cố định vô hình', direction: 'purchase', account: ['2135', '2138', '213'], followUp: 'fixed_asset' },
-  { code: 'MUA-CPTT', name: 'Chi phí chờ phân bổ', direction: 'purchase', account: ['24218', '242111', '2421', '242'], followUp: 'prepaid', requireCost: true },
-  { code: 'MUA-DV-BH', name: 'Chi phí bán hàng', direction: 'purchase', account: ['64178', '6417'], requireCost: true },
-  { code: 'MUA-DV-QL', name: 'Chi phí quản lý doanh nghiệp', direction: 'purchase', account: ['64278', '6427'], requireCost: true },
+  { code: 'MUA-DV-QL', name: 'Chi phí', direction: 'purchase', account: ['64278', '6427'], requireCost: true },
   // Xuất / tăng kho không bán (0140)
   { code: 'NQUA', name: 'Nhận quà NCC (Mua hàng)', direction: 'increase', account: ['71153', '7118'] },
   { code: 'XQUA', name: 'Xuất quà tặng khách (Mua hàng)', direction: 'decrease', account: ['64184', '64188'] },
@@ -82,11 +77,11 @@ const SEED_PURPOSES: SeedPurpose[] = [
 const TYPE_DEFAULTS: Record<string, { nature: 'goods' | 'service'; buy: string; issue: string | null }> = {
   'HANG-BAN': { nature: 'goods', buy: 'MUA-HH', issue: null },
   QUA: { nature: 'goods', buy: 'MUA-HH', issue: 'XQUA' },
-  'VAT-TU': { nature: 'goods', buy: 'MUA-VT', issue: 'DUNG-BH' },
+  'VAT-TU': { nature: 'goods', buy: 'MUA-HH', issue: 'DUNG-BH' },
   'TRUNG-BAY': { nature: 'goods', buy: 'MUA-CCDC', issue: null },
   CCDC: { nature: 'goods', buy: 'MUA-CCDC', issue: null },
   'TAI-SAN': { nature: 'goods', buy: 'MUA-TSCD', issue: null },
-  'DICH-VU': { nature: 'service', buy: 'MUA-DV-BH', issue: null },
+  'DICH-VU': { nature: 'service', buy: 'MUA-DV-QL', issue: null },
 };
 
 async function ensurePurposes(trx: Db, tenantId: string): Promise<void> {

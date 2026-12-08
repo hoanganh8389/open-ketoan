@@ -238,6 +238,16 @@ export function ChungTuPage({ embedPartner, embedGroup, command, report, formsOn
       && (!s || [d.docNo, d.note, ...invoicesOf(d).map(invoiceKey), d.partnerCode, names.partnerName(d.partnerCode), names.partner(d.partnerCode)?.taxCode, names.partner(d.partnerCode)?.phone, names.partner(d.partnerCode)?.address].some((x) => x?.toLowerCase().includes(s))));
   }, [data, group, status, onlyErr, outside, partner, from, to, search, names, khoOf, branchCodes, whCodes, hd, km, invOf]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // [2026-12-09 09:00 AM Nguyễn Văn Thủy] MH — chứng từ LẬP trong kỳ đang lọc nhưng ngày hạch toán ngoài kỳ (lập từ hoá đơn tháng trước ở MH22: ngày hạch toán =
+  //   ngày hoá đơn) → không lọt mất: báo + nút mở rộng khoảng ngày. Danh sách vẫn lọc theo ngày hạch toán (đúng sổ) (đóng góp)
+  const ngoaiKy = useMemo(() => {
+    if (!data || (!from && !to)) return [];
+    const kinds = GROUPS.find((g) => g[0] === group)?.[2] ?? [];
+    const ngayLap = (iso?: string) => { if (!iso) return ''; const t = new Date(iso); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
+    return data.docs.filter((d) => (!kinds.length || kinds.includes(d.kind)) && d.status !== 'cancelled' && !((!from || d.docDate >= from) && (!to || d.docDate <= to))
+      && ((n) => Boolean(n) && (!from || n >= from) && (!to || n <= to))(ngayLap(d.createdAt)));
+  }, [data, group, from, to]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     // Khoá theo từng lần chuyển trang (location.key): thẻ MH11 đang mở sẵn, bấm lại liên kết vẫn mở phiếu (không bị bỏ qua).
     const id = params.get('mo');
@@ -448,6 +458,10 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
             {VIEWS[report ?? ''].map(([k, l]) => <button key={k} type="button" className={`btn btn-sm ${view === k ? 'btn-primary' : ''}`} onClick={() => setView(k)}>{l}</button>)}
           </span>
           {view !== 'nhom' && <span className="muted" style={{ fontSize: 12, alignSelf: 'center' }}>{rows.length} chứng từ · <span className="ct-cho-chu">chữ cam = chưa duyệt</span></span>}
+          {view !== 'nhom' && ngoaiKy.length > 0 && <button type="button" className="btn btn-sm" style={{ color: 'var(--warn, #b45309)' }}
+            title={`Lập trong khoảng ngày đang xem nhưng ngày hạch toán ngoài kỳ (thường là lập từ hoá đơn tháng trước): ${ngoaiKy.slice(0, 8).map((d) => `${d.docNo || '(nháp)'} ${dmy(d.docDate)}`).join(', ')}${ngoaiKy.length > 8 ? '…' : ''}`}
+            onClick={() => { const min = ngoaiKy.reduce((m, d) => (d.docDate < m ? d.docDate : m), from || ngoaiKy[0]!.docDate); const max = ngoaiKy.reduce((m, d) => (d.docDate > m ? d.docDate : m), to || ngoaiKy[0]!.docDate); setFrom(min); setTo(max); }}>
+            + {ngoaiKy.length} chứng từ lập trong kỳ, ngày hạch toán ngoài kỳ — hiện</button>}
         </div>
         {notice && <div className="alert alert-ok" style={{ margin: '0 12px 6px' }}>{notice}</div>}
         {/* [2026-11-20 khanhtd] MUA-HANG — cộng chi phí mua theo khoản mục của các phiếu đang lọc; bấm để lọc khoản mục đó (đóng góp) */}

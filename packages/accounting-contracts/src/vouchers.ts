@@ -78,6 +78,8 @@ export const voucherLineSchema = z.object({
   /** Mã loại thuế (V10, V08… cho thuế đầu vào; R10… cho thuế đầu ra). */
   taxCode: z.string().trim().max(16).optional(),
   taxAmount: z.number().finite().min(0).default(0),
+  /** [2026-12-09 09:00 AM Nguyễn Văn Thủy] HT — TK thuế GTGT kế toán chọn trên dòng (cột TK thuế GTGT của lưới chứng từ mua); trống = theo loại thuế / ACC41 (đóng góp) */
+  taxAccount: z.string().trim().regex(/^[0-9]{3,10}$/).optional(),
   invoiceNo: z.string().trim().max(32).optional(),
   invoiceSerial: z.string().trim().max(32).optional(),
   invoiceForm: z.string().trim().max(32).optional(),

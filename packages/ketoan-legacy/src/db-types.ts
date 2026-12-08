@@ -7,6 +7,9 @@
 //   0.8: open-ketoan mang tệp này về Kernel kế toán; lõi xoá (S004-W2-7).
 import type { ColumnType, Generated, Insertable, Selectable } from 'kysely';
 import type { DateOnly, Json, JsonDefault, JsonNullable, Numeric, Timestamp, TimestampDefault } from '@bizcity/platform/db/types';
+// [2026-12-08 10:05 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-12 A3 (nâng lõi 0.8.0-beta.12): bốn bảng hướng dẫn / mẫu in (0113, 0103, 0028) thuộc lõi từ lượt C (open-silk #516, migration lõi 0024, Q046-7).
+//   Kiểu ở lõi giống hệt bản ở đây (đối chiếu từng trường); hai nơi cùng `export *` qua apps/api/src/db/types.ts ⇒ TS2308 mơ hồ ⇒ bỏ bản app, dùng bản lõi.
+import type { HelpCardsTable, HelpPlacesTable, PrintProfilesTable, PrintTemplateSettingsTable } from '@bizcity/platform/db/types';
 
 
 /** Bể chờ đầu vào (0054, ADR-0014): chứng từ bị cửa nạp từ chối. */
@@ -497,28 +500,6 @@ export interface UnitNamesTable {
 }
 
 
-// [2026-11-12 Nguyễn Văn Thủy] thẻ hướng dẫn (0113) (đóng góp)
-export interface HelpCardsTable {
-  id: Generated<string>;
-  tenant_id: string;
-  title: Generated<string>;
-  body: Generated<string>;
-  format: Generated<string>;
-  source_key: Generated<string>;
-  created_by: Generated<string>;
-  updated_by: Generated<string>;
-  created_at: TimestampDefault;
-  updated_at: TimestampDefault;
-}
-
-export interface HelpPlacesTable {
-  tenant_id: string;
-  place_key: string;
-  label: Generated<string>;
-  card_id: string | null;
-  updated_by: Generated<string>;
-  updated_at: TimestampDefault;
-}
 
 
 /** Hoá đơn đầu vào của NCC (0030). */
@@ -670,29 +651,7 @@ export interface StockLevelsTable {
 }
 
 
-export interface PrintTemplateSettingsTable {
-  id: Generated<string>;
-  tenant_id: string;
-  template_code: string;
-  scope: string;
-  scope_ref: Generated<string>;
-  is_enabled: Generated<boolean>;
-  is_default: Generated<boolean>;
-  overrides: ColumnType<Record<string, unknown>, string | undefined, string>;
-  updated_by: Generated<string>;
-  updated_at: TimestampDefault;
-}
 
-
-// [2026-11-11 Nguyễn Văn Thủy] 0103 hồ sơ in (đóng góp)
-export interface PrintProfilesTable {
-  id: Generated<string>;
-  tenant_id: string;
-  branch_code: Generated<string>;
-  profile: ColumnType<Record<string, unknown>, string | undefined, string>;
-  updated_by: Generated<string>;
-  updated_at: TimestampDefault;
-}
 
 
 export interface StockSkuSettingsTable {
@@ -1327,6 +1286,10 @@ export interface AssetsTable {
   holder_employee_code: string | null;
   holder_department_code: string | null;
   holder_location: string | null;
+  /** Định danh đối tượng (ULID, 0223) — không đổi suốt vòng đời; code chỉ là nhãn in tem. */
+  seri_item_id: Generated<string>;
+  /** unit = một cái; quantity = theo số lượng (0223). */
+  track_mode: Generated<string>;
   status: Generated<string>;
   disposed_date: ColumnType<string | null, string | null | undefined, string | null>;
   note: Generated<string>;
@@ -1343,6 +1306,8 @@ export interface AssetDepreciationsTable {
   month: number;
   amount: ColumnType<string | null, number | string | null, number | string | null>;
   covers_from: ColumnType<number | null, number | null | undefined, number | null>;
+  /** Định danh đối tượng của thẻ cha (0223, trigger tự điền). */
+  seri_item_id: Generated<string | null>;
   event_id: string | null;
   computed_at: TimestampDefault;
   /** Số sửa tay của tháng (0212, thay bảng asset_depreciation_overrides); amount NULL = tháng chưa tính. */
@@ -1363,6 +1328,8 @@ export interface AssetAllocationsTable {
   cost_item_code: string | null;
   department_code: string | null;
   contract_code: string | null;
+  /** Định danh đối tượng của thẻ cha (0223, trigger tự điền). */
+  seri_item_id: Generated<string | null>;
 }
 
 
@@ -1376,6 +1343,8 @@ export interface AssetEventsTable {
   /** Phiếu chứa dòng ở sổ chứng từ chung tai-san.<loại>:<số phiếu> — trigger tự điền (0212). */
   doc_ref: ColumnType<string | null, string | null | undefined, string | null>;
   payload: ColumnType<Record<string, unknown>, string | undefined, string>;
+  /** Định danh đối tượng của thẻ cha (0223, trigger tự điền). */
+  seri_item_id: Generated<string | null>;
   note: Generated<string>;
   created_by: Generated<string>;
   created_at: TimestampDefault;

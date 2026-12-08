@@ -25,11 +25,12 @@ afterAll(async () => { await t.app.close(); });
 
 describe('Danh mục hàng hoá, dịch vụ — nhóm cố định, mã linh động', () => {
   it('gieo sẵn 5 nhóm cấp 1 cố định, mã linh động, có mục đích mua', () => {
+    // [2026-12-09 09:00 AM Nguyễn Văn Thủy] HT — 0224: nhóm cố định trỏ 4 mục đích mới (đóng góp)
     expect(nhom['service']).toMatchObject({ name: 'Dịch vụ', skuCode: 'DV', flexibleCode: true, isFixed: true, purchasePurposeCode: 'MUA-DV-QL' });
     expect(nhom['tool']).toMatchObject({ skuCode: 'CCDC', isFixed: true });
-    expect(nhom['prepaid']).toMatchObject({ skuCode: 'CPTT', purchasePurposeCode: 'MUA-CPTT' });
+    expect(nhom['prepaid']).toMatchObject({ skuCode: 'CPTT', purchasePurposeCode: 'MUA-CCDC' });
     expect(nhom['fixed_asset']).toMatchObject({ skuCode: 'TSCD', purchasePurposeCode: 'MUA-TSCD' });
-    expect(nhom['intangible_asset']).toMatchObject({ skuCode: 'TSVH', purchasePurposeCode: 'MUA-TSCD-VH' });
+    expect(nhom['intangible_asset']).toMatchObject({ skuCode: 'TSVH', purchasePurposeCode: 'MUA-TSCD' });
   });
 
   it('next-sku theo tiền tố; ghi mặt hàng; mã biến thể "-A" nhận mã cha; mục đích mua theo nhóm', async () => {

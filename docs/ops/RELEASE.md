@@ -52,14 +52,25 @@ node tests/conformance/selfcheck.mjs --update-lock
 
 ## 3. Đóng gói và hồ sơ (R-REL-1, 8, 10)
 
+<!-- [2026-12-08 08:44 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-18 (NT-UAR-5): §3 đóng gói bằng scripts/phat-hanh (bộ cài không mã nguồn, ảnh, manifest, SBOM, SHA256SUMS); §6 lùi bộ cài -->
+
 1. `git tag -s vX.Y.Z -m "Bizcity Core vX.Y.Z"` rồi đẩy tag.
-2. Image `api`, `web` có nhãn OCI `version` / `revision`. Ghi **digest** vào ghi chú phát hành; bản cài kéo theo digest.
-3. Đính kèm vào GitHub Release:
-   - `SCOREBOARD.md`, `evidence.txt` (bộ kiểm);
-   - kết quả diagnostics bản sao;
-   - nhật ký thử nâng cấp;
-   - SBOM `sbom.cdx.json`;
+2. Dựng bộ phát hành từ cây sạch đúng tag (thiết kế: [B6-GOI-PHAT-HANH](../phases/PHASE-045-UAR-05B-TACH-RUNTIME/B6-GOI-PHAT-HANH.md)):
+
+   ```bash
+   node scripts/phat-hanh/dong-goi.mjs X.Y.Z --build     # dist-release/X.Y.Z/ — dựng ảnh api, web (nhãn OCI version / revision)
+   node scripts/phat-hanh/kiem-goi.mjs dist-release/X.Y.Z  # phải ĐẠT
+   ```
+
+   Số bản phải trùng `package.json`. Cây bẩn thì công cụ từ chối. Dựng hai lần từ cùng commit cho ra cùng sha256 bộ cài, SBOM và manifest; ảnh Docker thì không bảo đảm trùng byte, nên được khoá bằng image ID ghi trong manifest.
+3. Đính kèm vào GitHub Release mọi tệp trong `dist-release/X.Y.Z/`:
+   - `open-ketoan-X.Y.Z.tar.gz`: bộ cài không mã nguồn (compose dùng ảnh gắn bản, `cai-dat.sh`, `nang-cap.sh`, `scripts/sao-luu.sh`, README);
+   - `open-ketoan-{api,web}-X.Y.Z.image.tar.gz`: ảnh Docker (`docker save`);
+   - `release-manifest.json`: commit, bản Core, image ID, migration, băm;
+   - `sbom.cdx.json`: CycloneDX, đủ mọi gói chạy thật của `package-lock.json`;
    - `SHA256SUMS`.
+
+   Kèm thêm `SCOREBOARD.md`, `evidence.txt` (bộ kiểm), kết quả diagnostics bản sao và nhật ký thử nâng cấp bằng `nang-cap.sh` từ bộ của bản trước.
 4. rc chạy ở ít nhất một bản cài thử ≥ 3 ngày làm việc trước khi gắn stable (minor / major). Patch bảo mật được bỏ qua bước này.
 
 ## 4. Ghi chú phát hành (mẫu)
@@ -95,5 +106,7 @@ nhận báo cáo (SECURITY.md) → đánh giá mức (CVSS) → nhánh riêng, k
 2. Khôi phục bản sao lưu mà `cap-nhat.sh` đã tạo ngay trước cập nhật, theo chú thích đầu `scripts/sao-luu.sh`: `gunzip -c backups/ketoan-<thời điểm>.sql.gz | docker compose exec -T db psql -U ketoan -d ketoan`. Lệnh `bizcity restore` có kiểm checksum là việc của Phase 4.
 3. Đặt lại image theo **digest** của bản trước, khởi động.
 4. Chạy diagnostics. Ghi sự cố vào `docs/audits/`.
+
+Bản cài từ bộ phát hành: nếu `nang-cap.sh` không lên được, nó in sẵn các lệnh lùi. Lùi gồm chép lại `docker-compose.yml.<bản cũ>` và `release-manifest.json.<bản cũ>`, khôi phục tệp sao lưu vừa tạo, rồi `docker compose up -d`. Ảnh của bản cũ vẫn còn trong Docker.
 
 Không bao giờ sửa tay migration hay bảng `ledger_*` để "lùi" (R-REL-5, R-LEDGER-1).

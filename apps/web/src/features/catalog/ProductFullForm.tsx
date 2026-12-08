@@ -11,7 +11,7 @@
  * Lưu một lần: PUT /api/v1/catalog/products/:sku (đơn vị tính thay cả bộ; ô giá để trống = chưa khai giá).
  */
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { CayNhomHang, indexNhom, useNhomHang } from '@/components/CayNhomHang';
+import { CayNhomHang, VAI_TRO_TAI_SAN, indexNhom, useNhomHang } from '@/components/CayNhomHang';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import { ErrorBox, Field, Loading, Modal, NumInput, useViewAgain } from '@/components/ui';
@@ -137,7 +137,8 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
   const tienTo = (code: string | null | undefined) => duongLen(code).filter((x) => x.flexibleCode && x.skuCode).map((x) => x.skuCode).join('');
   /** Nhóm linh động trên cùng của cây chứa nhóm này ('' = nhóm hàng hoá thường). */
   const gocLinhDong = (code: string | null | undefined) => duongLen(code).find((x) => x.flexibleCode)?.code ?? '';
-  const nhomKhai = classes.group.filter((c) => c.flexibleCode && c.isActive && !tienTo(c.parentCode)).sort((a, b) => thuTuVaiTro(a.role) - thuTuVaiTro(b.role) || a.name.localeCompare(b.name, 'vi'));
+  // [2026-12-08 09:00 PM Nguyễn Văn Thủy] DM — CCDC / TSCĐ / chi phí trả trước khai ở phân hệ Tài sản, không có ở đây (tài liệu 48) (đóng góp)
+  const nhomKhai = classes.group.filter((c) => c.flexibleCode && c.isActive && !tienTo(c.parentCode) && !VAI_TRO_TAI_SAN.has(c.role ?? '')).sort((a, b) => thuTuVaiTro(a.role) - thuTuVaiTro(b.role) || a.name.localeCompare(b.name, 'vi'));
   const [khai, setKhai] = useState<string>(() => (isNew ? gocLinhDong(initial?.groupCode) || (initial?.groupCode ? 'HH' : '') : ''));
   const ngoaiHH = isNew && kind !== 'variant' ? Boolean(khai && khai !== 'HH') : Boolean(tienTo(v.groupCode));
   const cayKhai = ngoaiHH ? classes.group.filter((c) => gocLinhDong(c.code) === (gocLinhDong(v.groupCode) || khai)) : classes.group.filter((c) => !gocLinhDong(c.code));
@@ -146,7 +147,14 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
     if (code !== 'HH') { set({ groupCode: code, industryCode: null, brandCode: null, noSale: true }); void genSku(code, true); }
   };
   const chonBienThe = () => { setKhai(''); setKind('variant'); set({ sku: '', groupCode: null }); };
-  useEffect(() => { if (!isNew || !khaiBanDau) return; if (khaiBanDau === 'BT') chonBienThe(); else chonKhai(khaiBanDau); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // [2026-12-09 09:00 AM Nguyễn Văn Thủy] DM — thêm nhanh từ phiếu mua: khai sẵn theo mục đích ('HH' hàng hoá, 'DICH_VU' = nhóm vai trò dịch vụ), bỏ bước "Khai báo gì?"; muốn đổi bấm Đổi (đóng góp)
+  const daKhaiDau = useRef(false);
+  useEffect(() => {
+    if (!isNew || !khaiBanDau || daKhaiDau.current) return;
+    if (khaiBanDau === 'BT') { daKhaiDau.current = true; chonBienThe(); return; }
+    if (khaiBanDau === 'DICH_VU') { const dv = nhomKhai.find((c) => c.role === 'service'); if (!dv) return; daKhaiDau.current = true; chonKhai(dv.code); return; }
+    daKhaiDau.current = true; chonKhai(khaiBanDau);
+  }, [nhomKhai.length]); // eslint-disable-line react-hooks/exhaustive-deps
   // [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng: tích ô Thời hạn sử dụng mới khai; chọn mốc tính (radio) (NSX / ngày nhập) rồi mới khai số + đơn vị; mốc / đơn vị tạm giữ khi chưa gõ số (đóng góp)
   const [batHsd, setBatHsd] = useState(false);
   const [mocTam, setMocTam] = useState<ShelfLife['basis']>('mfg');
