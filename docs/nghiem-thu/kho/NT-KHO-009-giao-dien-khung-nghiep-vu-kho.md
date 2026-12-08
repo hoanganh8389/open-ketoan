@@ -54,9 +54,13 @@ Phạm vi: chỉ 4 màn ở nhóm *Nghiệp vụ kho*. Báo cáo kho (ACC83, ACC
 **Bổ sung 08/12/2026 — lập và xem phiếu nhập / xuất cùng một mẫu (người dùng yêu cầu)**
 16. KHO08 / KHO09: hộp lập phiếu và hộp xem phiếu là MỘT form (hộp toàn màn, cùng ô đầu phiếu, cùng bảng dòng). Xem = ô khoá, dòng đọc từ sổ kho;
     thêm cột Chức năng (Truy vết lô / Chứng từ mặt hàng), phần Hành trình chứng từ, nút Huỷ phiếu / Lập chứng từ mua. Phiếu kho không có sửa (sai thì huỷ, lập lại).
-17. Đầu phiếu có thêm Số chứng từ (lập: "Tự cấp khi ghi"), Trạng thái (lập: "Mới"), Chứng từ nguồn (lập: "Lập ở Kho").
-    Phiếu sinh từ chứng từ khác (không có mục đích nhập xuất): Lý do hiện dạng chữ, ẩn TK đối ứng và cột TK Nợ / Có.
-18. Nhà cung cấp / khách hàng hiện kèm ô Tên (chỉ đọc, tự điền theo mã) ở cả lập và xem.
+17. Bố cục phiếu nhập / xuất (theo mẫu người dùng đưa 08/12/2026):
+    - thanh trên cùng: Lý do nhập / xuất · Chứng từ nguồn · trạng thái phiếu;
+    - đầu phiếu trái: Mã đối tượng (không bắt buộc, trừ lý do cần đối tượng) · Tên đối tượng · Địa chỉ (theo danh mục) · Người giao / nhận hàng · Diễn giải;
+      giữa: Ngày hạch toán · Số chứng từ (trống = tự cấp) · Chi nhánh · Phân kho · TK đối ứng; phải: Tổng tiền chữ lớn (phiếu xuất lúc lập: Tổng số lượng);
+    - bảng: # · Mã hàng · Tên hàng · Kho · TK Nợ · TK Có · ĐVT · Số lượng · Đơn giá · Thành tiền · Số lô · Hạn dùng · xoá dòng; dưới bảng: Thêm dòng · Xoá hết dòng.
+    - Phiếu sinh từ chứng từ khác (không có mục đích nhập xuất): ẩn TK đối ứng và cột TK Nợ / Có.
+    - Chưa làm (API chưa có chỗ lưu): Ngày chứng từ, Kèm theo … chứng từ gốc, Tham chiếu, Đính kèm tệp.
 
 ## 4. Số liệu đầu vào
 Dùng dữ liệu sẵn có ở CSDL local; không thêm dữ liệu.

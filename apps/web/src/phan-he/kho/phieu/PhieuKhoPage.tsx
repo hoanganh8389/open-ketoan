@@ -10,7 +10,7 @@
 //   chi tiết phiếu thành hộp xem toàn màn (Thông tin phiếu · Hàng hoá · Hành trình); form lập theo khung phiếu, bảng dòng BangDong; huỷ hỏi lý do bằng hoiNhap (đóng góp)
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Plus } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText, newIdempotencyKey } from '@/lib/api';
 import { today } from '@/lib/format';
@@ -31,7 +31,8 @@ import { HopThoaiChung, useNutBang } from '@/components/khung/HopThoaiChung';
 import { KhungThongTin, NhomThongTin, PhanPhieu, ThanhBang } from '@/components/khung/DauPhieu';
 import { BangDong } from '@/components/khung/BangDong';
 import { ChucNangDong } from '@/components/khung/NutMenu';
-import { hoiNhap, thongBao } from '@/components/khung/HopXacNhan';
+import { hoiNhap, hoiXacNhan, thongBao } from '@/components/khung/HopXacNhan';
+import './phieu-kho.css';
 
 type Huong = 'nhap' | 'xuat';
 interface Parent { ref: string; type: string; no: string; title: string }
@@ -112,10 +113,11 @@ export function PhieuKhoPage({ huong }: { huong: Huong }) {
 }
 
 // [2026-12-08 kiennt] NT-KHO-009 — tên đối tượng (nhà cung cấp / khách hàng) cạnh mã; dùng chung bộ nhớ đệm với ô chọn đối tượng (đóng góp)
-function useTenDoiTuong(code: string | null | undefined): string {
+function useDoiTuong(code: string | null | undefined): { name: string; address: string } {
   const q = useQuery({ queryKey: ['partners', 'picker-name', code], enabled: Boolean(code), staleTime: 5 * 60_000,
-    queryFn: () => api.get<{ code: string; name: string }[]>('/api/v1/partners', { search: code ?? '', pageSize: 5 }) });
-  return q.data?.find((x) => x.code === code)?.name ?? '';
+    queryFn: () => api.get<{ code: string; name: string; address?: string | null }[]>('/api/v1/partners', { search: code ?? '', pageSize: 5 }) });
+  const p = q.data?.find((x) => x.code === code);
+  return { name: p?.name ?? '', address: p?.address ?? '' };
 }
 
 function TruyVetLo({ dong, onClose }: { dong: Dong; onClose: () => void }) {
@@ -165,8 +167,8 @@ function PhieuKhoForm({ huong, phieu, onClose, onSaved }: { huong: Huong; /** C�
   const ly = useQuery({ queryKey: ['kho-ly-do', huong], queryFn: () => api.get<LyDo[]>('/api/v1/kho/phieu/ly-do', { huong }) });
   const ct = useQuery({ queryKey: ['kho-phieu-ct', phieu?.ref], enabled: xem, queryFn: () => api.get<ChiTiet>('/api/v1/kho/phieu/chi-tiet', { ref: phieu!.ref }) });
   const [v, setV] = useState(() => (phieu
-    ? { docDate: phieu.docDate, branchCode: phieu.branchCode, warehouseCode: '', purposeCode: phieu.purposeCode ?? '', partnerCode: phieu.partner ?? '', partnerName: '', description: '', counterAccount: '' }
-    : { docDate: today(), branchCode: workBranch.get() || '', warehouseCode: '', purposeCode: '', partnerCode: '', partnerName: '', description: '', counterAccount: '' }));
+    ? { docNo: phieu.docNo, docDate: phieu.docDate, branchCode: phieu.branchCode, warehouseCode: '', purposeCode: phieu.purposeCode ?? '', partnerCode: phieu.partner ?? '', partnerName: '', description: '', counterAccount: '' }
+    : { docNo: '', docDate: today(), branchCode: workBranch.get() || '', warehouseCode: '', purposeCode: '', partnerCode: '', partnerName: '', description: '', counterAccount: '' }));
   const [moi, setLines] = useState<DongPhieu[]>([dongMoi()]);
   const [loi, setLoi] = useState<Record<string, string>>({});
   const [err, setErr] = useState<string | null>(null);
@@ -179,7 +181,7 @@ function PhieuKhoForm({ huong, phieu, onClose, onSaved }: { huong: Huong; /** C�
     : moi), [xem, ct.data, moi]);
   const khoChung = xem && lines.length > 0 && lines.every((l) => l.warehouseCode === lines[0]!.warehouseCode) ? lines[0]!.warehouseCode : '';
   const md = (ly.data ?? []).find((x) => x.code === v.purposeCode);
-  const tenDt = useTenDoiTuong(v.partnerCode);
+  const dt = useDoiTuong(v.partnerCode);
   const coMd = !xem || Boolean(phieu?.purposeCode);
   // [2026-12-07 06:00 PM Nguyễn Văn Thủy] HT — kế toán NHÌN THẤY Nợ / Có trên từng dòng: TK kho theo Quy tắc hạch toán (ACC41),
   // TK đối ứng theo mục đích, sửa được ở ô "TK đối ứng". Đổi lý do / mã hàng / TK là tính lại ngay (không lưu) (đóng góp)
@@ -209,7 +211,7 @@ function PhieuKhoForm({ huong, phieu, onClose, onSaved }: { huong: Huong; /** C�
     if (Object.keys(e).length) return;
     setBusy(true); setErr(null);
     try {
-      const dau = { key, docDate: v.docDate, branchCode: v.branchCode, warehouseCode: v.warehouseCode || undefined, purposeCode: v.purposeCode, partnerCode: v.partnerCode || undefined, description: v.description, counterAccount: v.counterAccount || undefined };
+      const dau = { key, docNo: v.docNo.trim() || undefined, docDate: v.docDate, branchCode: v.branchCode, warehouseCode: v.warehouseCode || undefined, purposeCode: v.purposeCode, partnerCode: v.partnerCode || undefined, description: v.description, counterAccount: v.counterAccount || undefined };
       const ls = dung.map((l) => ({ lineKey: l.lineKey, sku: l.sku.trim(), name: l.name, unit: l.unit, qty: l.qty, lotNo: l.lotNo || undefined, expDate: l.expDate || undefined, warehouseCode: l.warehouseCode || undefined }));
       if (nhap) await api.post('/api/v1/kho/phieu-nhap', { ...dau, partnerName: v.partnerName, lines: ls.map((l, i) => ({ ...l, price: dung[i]!.price })) });
       else await api.post('/api/v1/kho/phieu-xuat', { ...dau, receiverName: v.partnerName, lines: ls });
@@ -234,13 +236,34 @@ function PhieuKhoForm({ huong, phieu, onClose, onSaved }: { huong: Huong; /** C�
   const tongSl = lines.reduce((s, l) => s + (l.qty || 0), 0);
   const tkTitle = (sku: string, no: boolean) => { const t = tkDong(sku); return t ? (no ? `${t.debit} ${t.debitName}` : `${t.credit} ${t.creditName}`) : 'Chọn lý do và mã hàng để xem TK'; };
   const loiO = (k: string) => (loi[k] ? ' input-error' : '');
+  // [2026-12-08 kiennt] NT-KHO-009 — bố cục phiếu nhập / xuất theo mẫu người dùng đưa: thanh trên cùng Lý do + Chứng từ nguồn;
+  //   trái Mã / Tên đối tượng, Địa chỉ, Người giao (nhận) hàng, Diễn giải; giữa Ngày hạch toán, Số chứng từ, Chi nhánh, Phân kho;
+  //   phải Tổng tiền chữ lớn; bảng # · Mã · Tên · Kho · TK Nợ · TK Có · ĐVT · SL · Đơn giá · Thành tiền; dưới bảng Thêm dòng / Xoá hết dòng (đóng góp)
   const loaiDt = md?.doiTuong ?? null;
-  const coDt = xem ? Boolean(phieu?.partner) || Boolean(loaiDt) : Boolean(loaiDt);
-  const nhanDt = loaiDt === 'nhà cung cấp' ? 'Nhà cung cấp' : loaiDt ? 'Khách hàng' : 'Đối tượng';
+  const batBuocDt = !xem && Boolean(loaiDt);
   const trangThai = phieu ? (STATUS[phieu.status]?.[0] ?? phieu.status) : 'Mới';
   const nguon = phieu?.parents.length ? phieu.parents.map((p) => `${p.title} ${p.no}`.trim()).join(', ') : 'Lập ở Kho';
+  const coTien = nhap || xem;
+  const xoaHet = async () => {
+    if (!moi.some((l) => l.sku.trim())) return;
+    if (await hoiXacNhan({ tieuDe: 'Xoá hết dòng', noiDung: 'Bỏ mọi dòng hàng đang nhập trên phiếu?', dongY: 'Xoá hết', nguyHiem: true })) { setLines([dongMoi()]); setLoi({}); }
+  };
   return (
     <HopThoaiChung toanMan phieu onClose={onClose} title={phieu ? <>{tieuDe} <span className="mono">{phieu.docNo}</span></> : tieuDe}
+      thanh={<div className="pk-thanh">
+        <label className="pk-ly-do" title="Danh mục Mục đích nhập xuất (tài khoản đối ứng khai ở đó)">
+          <span>Lý do {nhap ? 'nhập' : 'xuất'}{xem ? '' : ' (*)'}</span>
+          {xem
+            ? <input className="input" readOnly value={md?.name ?? phieu?.reason ?? ''} />
+            : <span className={loi.purposeCode ? 'input-error' : ''} title={loi.purposeCode || undefined}>
+                <ListPicker nameFirst items={(ly.data ?? []).map((x) => ({ code: x.code, name: x.name }))} value={v.purposeCode} placeholder="Chọn lý do"
+                  onChange={(c) => { setV({ ...v, purposeCode: c }); setLoi((o) => ({ ...o, purposeCode: '', partnerCode: '' })); }}
+                  onAdd={() => window.open('/cau-hinh/quy-tac-hach-toan', '_blank')} addLabel="Thêm lý do (Quy tắc hạch toán → Mục đích nhập xuất)" />
+              </span>}
+        </label>
+        <label className="pk-nguon" title="Chứng từ sinh ra phiếu — mở ở phần Hành trình chứng từ"><span>Chứng từ nguồn</span><input className="input" readOnly tabIndex={-1} value={nguon} /></label>
+        <span className="pk-trang-thai" title="Trạng thái phiếu">{trangThai}</span>
+      </div>}
       chanTrai={phieu && <>
         {phieu.direct && <button className="btn btn-danger" disabled={!coHuy || busy} title={busy ? 'Đang huỷ…' : phieu.status === 'cancelled' ? 'Phiếu đã huỷ' : !coHuy ? 'Chưa có quyền huỷ phiếu điều chỉnh kho (kho:dieu-chinh-huy)' : undefined} onClick={() => void huy()}>Huỷ phiếu</button>}
         {choMua && (daCoMua
@@ -253,62 +276,52 @@ function PhieuKhoForm({ huong, phieu, onClose, onSaved }: { huong: Huong; /** C�
       {err && <ErrorBox error={err} />}
       <ErrorBox error={ct.error ? errorText(ct.error) : null} />
       <div className="ph-the-gop">
-        <KhungThongTin khoa={xem} tomTat={[['Số', phieu?.docNo ?? ''], ['Lý do', md?.name ?? phieu?.reason ?? ''], ['Ngày', vi(v.docDate)], ['Chi nhánh', v.branchCode], ['Trạng thái', trangThai]]}>
+        <KhungThongTin khoa={xem} tomTat={[['Số', v.docNo], ['Lý do', md?.name ?? phieu?.reason ?? ''], ['Đối tượng', dt.name || v.partnerCode], ['Ngày', vi(v.docDate)], ['Chi nhánh', v.branchCode], [coTien ? 'Tổng tiền' : 'Tổng SL', coTien ? n0(tong) : n0(tongSl)]]}>
           <NhomThongTin ten="Đối tượng" className="nhom-ncc">
-            {/* [2026-12-08 kiennt] NT-KHO-009 — Lý do dùng ô chọn chung (ListPicker): gõ tìm, nút + trong ô (F9) mở Quy tắc hạch toán để thêm lý do; bỏ link dưới ô (đóng góp) */}
-            <div className="field"><label title="Danh mục Mục đích nhập xuất (tài khoản đối ứng khai ở đó)">Lý do {nhap ? 'nhập' : 'xuất'}{xem ? '' : ' (*)'}</label>
-              {coMd
-                ? <div className={loi.purposeCode ? 'input-error' : ''} title={loi.purposeCode || undefined}>
-                    <ListPicker nameFirst items={(ly.data ?? []).map((x) => ({ code: x.code, name: x.name }))} value={v.purposeCode} placeholder="Chọn lý do"
-                      onChange={(c) => { setV({ ...v, purposeCode: c }); setLoi((o) => ({ ...o, purposeCode: '', partnerCode: '' })); }}
-                      onAdd={() => window.open('/cau-hinh/quy-tac-hach-toan', '_blank')} addLabel="Thêm lý do (Quy tắc hạch toán → Mục đích nhập xuất)" />
-                  </div>
-                : <input className="input" readOnly value={phieu?.reason ?? ''} />}
-            </div>
-            {coDt
-              ? <><div className="field"><label title={`Chứng từ ${nhap ? 'mua' : 'bán'} lập sau đối chiếu theo đối tượng này`}>{nhanDt}{xem ? '' : ' (*)'}</label>
-                  <div className={loi.partnerCode ? 'input-error' : ''}><PartnerPicker kind={loaiDt === 'nhà cung cấp' ? 'supplier' : loaiDt ? 'customer' : undefined} value={v.partnerCode} onChange={(c) => { setV({ ...v, partnerCode: c }); setLoi((o) => ({ ...o, partnerCode: '' })); }} placeholder={`Chọn ${loaiDt ?? 'đối tượng'}`} /></div>
-                  {loi.partnerCode && <small className="text-bad">{loi.partnerCode}</small>}</div>
-                <div className="field"><label>Tên {nhanDt.toLowerCase()}</label><input className="input" readOnly tabIndex={-1} value={tenDt} placeholder="Theo mã đã chọn" /></div></>
-              : <div className="field"><label>{nhap ? 'Người giao' : 'Người nhận'}</label><input className="input" value={v.partnerName} onChange={(e) => setV({ ...v, partnerName: e.target.value })} /></div>}
-            {coMd && <div className="field"><label title={`TK ${nhap ? 'Có' : 'Nợ'} đối ứng với TK kho — trống thì theo lý do`}>TK đối ứng</label>
-              <AccountPicker postingOnly value={v.counterAccount} onChange={(c) => setV({ ...v, counterAccount: c })} placeholder={goiY.data?.counter.code ? `${goiY.data.counter.code} — ${goiY.data.counter.source}` : 'Theo lý do'} />
-              {goiY.data?.errors.length ? <small className="text-bad">{goiY.data.errors[0]}</small> : v.counterAccount && !xem ? <small><button type="button" className="btn btn-sm btn-link" title="Bỏ TK tự chọn, lấy lại TK theo lý do" onClick={() => setV({ ...v, counterAccount: '' })}>Lấy lại theo lý do</button></small> : null}
-            </div>}
-            {!xem && <div className="field"><label>Diễn giải</label><input className="input" value={v.description} onChange={(e) => setV({ ...v, description: e.target.value })} /></div>}
-            <div className="field span4"><label title="Chứng từ sinh ra phiếu — mở ở phần Hành trình chứng từ">Chứng từ nguồn</label><input className="input" readOnly tabIndex={-1} value={nguon} /></div>
+            <div className="field"><label title={loaiDt ? `Chứng từ ${nhap ? 'mua' : 'bán'} lập sau đối chiếu theo ${loaiDt} này` : 'Nhà cung cấp / khách hàng / nhân viên của phiếu (không bắt buộc)'}>Mã đối tượng{batBuocDt ? ' (*)' : ''}</label>
+              <div className={loi.partnerCode ? 'input-error' : ''} title={loi.partnerCode || undefined}><PartnerPicker kind={loaiDt === 'nhà cung cấp' ? 'supplier' : loaiDt ? 'customer' : undefined} value={v.partnerCode} onChange={(c) => { setV({ ...v, partnerCode: c }); setLoi((o) => ({ ...o, partnerCode: '' })); }} placeholder={loaiDt ? `Chọn ${loaiDt}` : ''} /></div></div>
+            <div className="field"><label>Tên đối tượng</label><input className="input" readOnly tabIndex={-1} value={dt.name} /></div>
+            <div className="field span4"><label>Địa chỉ</label><input className="input" readOnly tabIndex={-1} value={dt.address} /></div>
+            <div className="field"><label>{nhap ? 'Người giao hàng' : 'Người nhận hàng'}</label><input className="input" value={v.partnerName} onChange={(e) => setV({ ...v, partnerName: e.target.value })} /></div>
+            <div className="field"><label>Diễn giải</label><input className="input" value={v.description} placeholder={md?.name ?? ''} onChange={(e) => setV({ ...v, description: e.target.value })} /></div>
           </NhomThongTin>
           <NhomThongTin ten="Chứng từ" className="nhom-ct">
-            <div className="field"><label>Số chứng từ</label><input className="input" readOnly tabIndex={-1} value={phieu?.docNo ?? ''} placeholder="Tự cấp khi ghi" /></div>
             <div className="field"><label>Ngày hạch toán</label><NgayInput className="input" value={v.docDate} onChange={(e) => setV({ ...v, docDate: e.target.value })} /></div>
-            <div className="field"><label title="Mọi dòng thuộc chi nhánh này">Chi nhánh{xem ? '' : ' (*)'}</label><BranchPicker activeOnly={!xem} className={loi.branchCode ? 'input-error' : undefined} value={v.branchCode} onChange={(c) => { setV({ ...v, branchCode: c.trim(), warehouseCode: '' }); setLines((ls) => ls.map((l) => ({ ...l, warehouseCode: '' }))); setLoi((o) => ({ ...o, branchCode: '' })); }} />{loi.branchCode && <small className="text-bad">{loi.branchCode}</small>}</div>
-            <div className="field"><label title="Dòng không chọn phân kho riêng thì theo kho này">Phân kho</label><ChonKho branchCode={v.branchCode} value={xem ? khoChung : v.warehouseCode} onChange={(c) => setV({ ...v, warehouseCode: c })} /></div>
-            <div className="field"><label>Trạng thái</label><input className="input" readOnly tabIndex={-1} value={trangThai} /></div>
+            <div className="field"><label title="Trống = phần mềm tự cấp số khi ghi">Số chứng từ</label><input className="input mono" value={v.docNo} placeholder="Tự cấp khi ghi" onChange={(e) => setV({ ...v, docNo: e.target.value })} /></div>
+            <div className="field"><label title="Mọi dòng thuộc chi nhánh này">Chi nhánh{xem ? '' : ' (*)'}</label><BranchPicker activeOnly={!xem} className={loi.branchCode ? 'input-error' : undefined} value={v.branchCode} onChange={(c) => { setV({ ...v, branchCode: c.trim(), warehouseCode: '' }); setLines((ls) => ls.map((l) => ({ ...l, warehouseCode: '' }))); setLoi((o) => ({ ...o, branchCode: '' })); }} /></div>
+            <div className="field"><label title="Dòng không chọn kho riêng thì theo kho này">Phân kho</label><ChonKho branchCode={v.branchCode} value={xem ? khoChung : v.warehouseCode} onChange={(c) => setV({ ...v, warehouseCode: c })} /></div>
+            {coMd && <div className="field span4"><label title={`TK ${nhap ? 'Có' : 'Nợ'} đối ứng với TK kho — trống thì theo lý do`}>TK đối ứng</label>
+              <AccountPicker postingOnly value={v.counterAccount} onChange={(c) => setV({ ...v, counterAccount: c })} placeholder={goiY.data?.counter.code ? `${goiY.data.counter.code} — ${goiY.data.counter.source}` : 'Theo lý do'} />
+              {goiY.data?.errors.length ? <small className="text-bad">{goiY.data.errors[0]}</small> : null}</div>}
           </NhomThongTin>
+          <div className="pk-tong"><span>{coTien ? 'Tổng tiền' : 'Tổng số lượng'}</span><b>{coTien ? n0(tong) || '0' : n0(tongSl) || '0'}</b></div>
         </KhungThongTin>
         <PhanPhieu ten="Hàng hoá" so={lines.length} khongDau>
-          {!xem && <ThanhBang trai={<button type="button" className="btn btn-sm btn-primary" onClick={() => setLines((ls) => [...ls, dongMoi()])}><Plus size={13} /> Thêm dòng</button>}
-            phai={v.purposeCode === 'NHAP-CHO-MUA' && <span className="muted" title="Có hoá đơn thì bấm Lập chứng từ mua ở phiếu này — giá thực cập nhật vào phiếu, không nhập kho lần hai">Hàng về trước chứng từ: giá tạm tính (để 0 nếu chưa biết)</span>} />}
+          {!xem && v.purposeCode === 'NHAP-CHO-MUA' && <ThanhBang trai={<span className="muted" title="Có hoá đơn thì bấm Lập chứng từ mua ở phiếu này — giá thực cập nhật vào phiếu, không nhập kho lần hai">Hàng về trước chứng từ: giá tạm tính (để 0 nếu chưa biết)</span>} />}
           {xem && (ct.isLoading || !ct.data) ? <Loading /> : (
-            <BangDong<DongHang> rows={lines} rowKey={(l) => l.lineKey} dinhCotCuoi rongToiThieu={1100} trong="Không có dòng nào" cot={[
+            <BangDong<DongHang> rows={lines} rowKey={(l) => l.lineKey} dinhCotCuoi rongToiThieu={1200} trong="Không có dòng nào" cot={[
+              { key: 'stt', ten: '#', rong: 36, oClass: () => 'muted', o: (_, i) => i + 1 },
               { key: 'sku', ten: 'Mã hàng', rong: 120, oClass: () => (xem ? 'mono' : undefined), oTitle: (l) => (l.goc ? (l.goc.itemId ? `Mã định danh mặt hàng: ${l.goc.itemId}` : 'Chưa gắn mã định danh') : undefined),
-                o: (l, i) => (xem ? l.sku : <input className={`input${loiO(`sku${i}`)}`} value={l.sku} title={loi[`sku${i}`] || loi.sku0} onChange={(e) => { setLine(i, { sku: e.target.value }); setLoi((o) => ({ ...o, [`sku${i}`]: '', sku0: '' })); }} onBlur={(e) => void theoMa(i, e.target.value)} />),
-                cong: `Cộng — ${lines.filter((l) => l.sku.trim()).length} dòng` },
-              { key: 'name', ten: 'Tên hàng', rong: 220, o: (l, i) => (xem ? l.name : <input className="input" value={l.name} onChange={(e) => setLine(i, { name: e.target.value })} />) },
+                o: (l, i) => (xem ? l.sku : <input className={`input${loiO(`sku${i}`)}`} value={l.sku} title={loi[`sku${i}`] || loi.sku0} onChange={(e) => { setLine(i, { sku: e.target.value }); setLoi((o) => ({ ...o, [`sku${i}`]: '', sku0: '' })); }} onBlur={(e) => void theoMa(i, e.target.value)} />) },
+              { key: 'name', ten: 'Tên hàng', rong: 240, o: (l, i) => (xem ? l.name : <input className="input" value={l.name} onChange={(e) => setLine(i, { name: e.target.value })} />) },
+              { key: 'wh', ten: 'Kho', title: 'Phân kho của dòng — trống = phân kho đầu phiếu', rong: 120, oClass: () => (xem ? 'mono' : undefined), o: (l, i) => (xem ? l.warehouseCode : <ChonKho branchCode={v.branchCode} value={l.warehouseCode} onChange={(c) => setLine(i, { warehouseCode: c })} />) },
+              { key: 'no', ten: 'TK Nợ', an: !coMd, rong: 70, title: 'Nhập kho = TK kho (Quy tắc hạch toán); xuất kho = TK đối ứng', oClass: () => 'mono', oTitle: (l) => tkTitle(l.sku, true), o: (l) => tkDong(l.sku)?.debit ?? '' },
+              { key: 'co', ten: 'TK Có', an: !coMd, rong: 70, title: 'Nhập kho = TK đối ứng; xuất kho = TK kho (Quy tắc hạch toán)', oClass: () => 'mono', oTitle: (l) => tkTitle(l.sku, false), o: (l) => tkDong(l.sku)?.credit ?? '' },
               { key: 'unit', ten: 'ĐVT', rong: 70, o: (l, i) => (xem ? l.unit : <input className="input" value={l.unit} onChange={(e) => setLine(i, { unit: e.target.value })} />) },
-              { key: 'wh', ten: 'Phân kho', title: 'Trống = phân kho đầu phiếu', rong: 130, oClass: () => (xem ? 'mono' : undefined), o: (l, i) => (xem ? l.warehouseCode : <ChonKho branchCode={v.branchCode} value={l.warehouseCode} onChange={(c) => setLine(i, { warehouseCode: c })} />) },
               { key: 'qty', ten: 'Số lượng', so: true, rong: 90, o: (l, i) => (xem ? n0(l.qty) : <NumInput className={`input num${loiO(`qty${i}`)}`} title={loi[`qty${i}`]} value={l.qty} onChange={(n) => setLine(i, { qty: n ?? 0 })} />), cong: n0(tongSl) },
-              { key: 'price', ten: 'Đơn giá', so: true, an: !nhap, title: 'Đơn giá nhập (giá vốn) — để 0 nếu chưa biết, tính giá vốn sẽ định giá', rong: 110, o: (l, i) => (xem ? n0(Math.round(l.price * 100) / 100) : <NumInput value={l.price} decimals={2} onChange={(n) => setLine(i, { price: n ?? 0 })} />) },
-              { key: 'amount', ten: nhap ? 'Thành tiền' : 'Giá trị', so: true, an: !nhap && !xem, title: nhap ? undefined : 'Giá vốn theo sổ kho', o: (l) => n0(tien(l)), cong: n0(tong) },
+              { key: 'price', ten: 'Đơn giá', so: true, an: !coTien, title: 'Đơn giá nhập (giá vốn) — để 0 nếu chưa biết, tính giá vốn sẽ định giá', rong: 110, o: (l, i) => (xem ? n0(Math.round(l.price * 100) / 100) : <NumInput value={l.price} decimals={2} onChange={(n) => setLine(i, { price: n ?? 0 })} />) },
+              { key: 'amount', ten: 'Thành tiền', so: true, an: !coTien, rong: 110, title: nhap ? undefined : 'Giá vốn theo sổ kho', o: (l) => n0(tien(l)), cong: n0(tong) },
               { key: 'lot', ten: 'Số lô', title: xem ? 'Lô, hạn dùng và số lượng phân vào từng lô' : nhap ? 'Số lô hàng nhập' : 'Trống thì tự lấy lô hạn sớm nhất', rong: 100, o: (l, i) => (l.goc ? loLine(l.goc) : <input className="input" value={l.lotNo} onChange={(e) => setLine(i, { lotNo: e.target.value })} />) },
               { key: 'exp', ten: 'Hạn dùng', an: xem, rong: 120, o: (l, i) => <NgayInput className="input" value={l.expDate} onChange={(e) => setLine(i, { expDate: e.target.value })} /> },
-              { key: 'no', ten: 'TK Nợ', an: !coMd, title: 'Nhập kho = TK kho (Quy tắc hạch toán); xuất kho = TK đối ứng', oClass: () => 'mono', oTitle: (l) => tkTitle(l.sku, true), o: (l) => tkDong(l.sku)?.debit ?? '' },
-              { key: 'co', ten: 'TK Có', an: !coMd, title: 'Nhập kho = TK đối ứng; xuất kho = TK kho (Quy tắc hạch toán)', oClass: () => 'mono', oTitle: (l) => tkTitle(l.sku, false), o: (l) => tkDong(l.sku)?.credit ?? '' },
-              { key: 'xoa', ten: '', an: xem, o: (_, i) => <button type="button" className="btn btn-sm btn-ghost" title={moi.length < 2 ? 'Phiếu cần ít nhất một dòng' : 'Xoá dòng'} disabled={moi.length < 2} onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>✕</button> },
+              { key: 'xoa', ten: '', an: xem, o: (_, i) => <button type="button" className="btn btn-sm btn-ghost text-bad" title={moi.length < 2 ? 'Phiếu cần ít nhất một dòng' : 'Xoá dòng'} disabled={moi.length < 2} onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}><Trash2 size={14} /></button> },
               { key: 'cn', ten: 'Chức năng', an: !xem, o: (l) => l.goc && <ChucNangDong chinh="Truy vết lô" onChinh={() => setTv(l.goc!)}
                 phu={<button type="button" className="ct-dong-muc" title="Mọi chứng từ của mặt hàng này ở Sổ chứng từ" onClick={() => nav(`/he-thong/so-chung-tu?mat-hang=${encodeURIComponent(l.sku)}&xem=hanh-trinh`)}>Chứng từ mặt hàng</button>} /> },
             ]} />
           )}
+          {!xem && <div className="pk-duoi-bang">
+            <button type="button" className="btn btn-sm" onClick={() => setLines((ls) => [...ls, dongMoi()])}><Plus size={13} /> Thêm dòng</button>
+            <button type="button" className="btn btn-sm" disabled={!moi.some((l) => l.sku.trim())} title={moi.some((l) => l.sku.trim()) ? undefined : 'Chưa có dòng hàng nào'} onClick={() => void xoaHet()}><Trash2 size={13} className="text-bad" /> Xoá hết dòng</button>
+          </div>}
         </PhanPhieu>
       </div>
       {phieu && <PhanPhieu ten="Hành trình chứng từ" moSan={false}>
