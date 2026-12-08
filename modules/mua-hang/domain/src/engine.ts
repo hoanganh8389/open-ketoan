@@ -43,6 +43,8 @@ export interface PLine {
   lotNo?: string;
   /** [2026-12-07 Nguyễn Văn Thủy] VD — Mua dịch vụ: TK chi phí của dòng (Nợ), trống = TK chi phí mặc định (đóng góp) */
   account?: string;
+  /** [2026-12-08 10:00 PM Nguyễn Văn Thủy] TS — mục đích CCDC / TSCĐ / chờ phân bổ: mã thẻ khai ngay trên dòng (mỗi thẻ một seri_item_id); đủ thẻ mới duyệt (tài liệu 48) (đóng góp) */
+  assetCodes?: string[];
   /** [2026-12-07 Nguyễn Văn Thủy] Mua dịch vụ: hoá đơn của dòng (thẻ Thuế của lưới, như mẫu — một chứng từ nhiều hoá đơn: điện, internet…); trống = dòng không có hoá đơn (đóng góp) */
   invoice?: { no: string; serial?: string; date?: string };
   expDate?: string;

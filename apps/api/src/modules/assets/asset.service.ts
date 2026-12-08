@@ -878,7 +878,7 @@ export async function ungVienGhiTang(trx: Db, tenantId: string, kind: AssetKind,
       FROM bizcity_read.ledger_lines l JOIN bizcity_read.ledger_entries e ON e.id = l.entry_id JOIN branches b ON b.id = e.branch_id
      WHERE e.tenant_id = ${tenantId}::bigint AND e.status = 'posted' AND NOT e.is_reversal AND l.debit > 0 AND l.account_code ~ ${DAU_TK[kind]}
        AND EXISTS (SELECT 1 FROM bizcity_read.ledger_lines c WHERE c.entry_id = l.entry_id AND c.pair_no = l.pair_no AND c.credit > 0 AND c.account_code ~ '^(331|111|112|141|338|15)')
-       AND NOT EXISTS (SELECT 1 FROM assets a WHERE a.tenant_id = e.tenant_id AND a.source_event_id = e.event_id AND a.source_line_no = l.line_no)
+       AND NOT EXISTS (SELECT 1 FROM assets a WHERE a.tenant_id = e.tenant_id AND a.source_event_id = e.event_id AND (a.source_line_no = l.line_no OR a.source_line_no IS NULL))
        ${f.eventId ? sql`AND e.event_id = ${f.eventId}::bigint AND l.line_no = ${f.lineNo ?? -1}` : sql``}
      ORDER BY e.doc_date DESC, e.doc_no, l.line_no LIMIT 500`.execute(trx);
   return r.rows.map((x) => ({ eventId: x.event_id, lineNo: x.line_no, docNo: x.doc_no, docDate: x.doc_date.slice(0, 10), docType: x.doc_type, branchCode: x.branch_code, account: x.account_code,

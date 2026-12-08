@@ -111,5 +111,31 @@ describe('Mua hàng luôn nhập kho — mục đích chỉ ghi việc dùng, xu
     const g = await call(t, 'GET', `/api/v1/purchase/documents/${id}`);
     expect(JSON.stringify(g.body)).not.toContain('K-MDD');
   }, 120_000);
+
+  // [2026-12-08 10:00 PM Nguyễn Văn Thủy] TS — mục đích CCDC dùng ngay: thẻ khai ngay trên dòng phiếu mua; chưa đủ thẻ thì không duyệt,
+  //   duyệt xong thẻ nối về chứng từ mua + phiếu ghi tăng (tài liệu 48) (đóng góp)
+  it('CCDC dùng ngay: dòng chưa khai thẻ thì không duyệt; khai đủ 3 thẻ (mỗi chiếc một thẻ) thì duyệt, thẻ nối về phiếu mua', async () => {
+    const dong = (codes?: string[]) => [{ lineKey: 'a', sku: SKU, name: 'Máy khoan', unit: 'Hộp', qty: 3, price: 800_000, taxCode: 'V08', lineType: 'buy', ...(codes ? { assetCodes: codes } : {}) }];
+    const s0 = await call(t, 'POST', '/api/v1/purchase/documents', { kind: 'receipt', branchCode: 'CN01', partnerCode: NCC, priceIncludesVat: false, orderDiscount: {}, outsideOrder: { reason: 'thử' },
+      docDate: '2026-10-08', invoice: { no: 'MDD-04', date: '2026-10-08' }, purposeCode: 'MUA-CCDC', lines: dong() });
+    expect(s0.status, JSON.stringify(s0.body)).toBe(201);
+    const id0 = String(s0.body.data.id);
+    await call(t, 'POST', `/api/v1/purchase/documents/${id0}/submit`, {});
+    const a0 = await call(t, 'POST', `/api/v1/purchase/documents/${id0}/approve`, {});
+    expect(a0.status).not.toBe(200);
+    expect(JSON.stringify(a0.body)).toContain('chưa khai');
+    const ma = ['CC90001', 'CC90002', 'CC90003'];
+    for (const code of ma) {
+      const c = await call(t, 'POST', '/api/v1/assets', { code, name: 'Máy khoan', kind: 'tool', branchCode: 'CN01', unit: 'Cái', quantity: 1, startDate: '2026-10-08', originalCost: 800_000,
+        usefulLifeMonths: 12, depreciationAccount: '24218', expenseAccount: '64278' });
+      expect(c.status, JSON.stringify(c.body)).toBe(201);
+    }
+    const id = await lapDuyet({ docDate: '2026-10-08', invoice: { no: 'MDD-05', date: '2026-10-08' }, purposeCode: 'MUA-CCDC', lines: dong(ma) });
+    const so = (await sql<{ doc_no: string }>`SELECT doc_no FROM purchase_documents WHERE id = ${id}::bigint`.execute(db)).rows[0]!.doc_no;
+    expect(so).not.toBe('');
+    const the = await sql<{ code: string; source_doc_no: string | null; n: string }>`SELECT a.code, a.source_doc_no, (SELECT COUNT(*) FROM asset_events e WHERE e.asset_id = a.id AND e.kind = 'increase')::text AS n
+      FROM assets a WHERE a.tenant_id = ${tid}::bigint AND a.code IN ('CC90001', 'CC90002', 'CC90003') ORDER BY 1`.execute(db);
+    expect(the.rows.map((r) => [r.source_doc_no, r.n])).toEqual(ma.map(() => [so, '1']));
+  }, 120_000);
 });
 void lienKet; void nhapDuyet; void traDuyet;
