@@ -266,6 +266,15 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
   // [2026-12-08 10:00 PM Nguyễn Văn Thủy] TS — mục đích CCDC / TSCĐ / chờ phân bổ: khai thẻ ngay trên dòng (+ Khai thẻ), đủ thẻ mới duyệt (tài liệu 48) (đóng góp)
   /** Đang khai thẻ: một dòng (lineKey) hoặc '*' = mọi dòng chưa khai. */
   const [khaiThe, setKhaiThe] = useState<string | null>(null);
+  // [2026-12-09 09:00 AM Nguyễn Văn Thủy] TS — bấm mã thẻ trên dòng mở lại thẻ (xem, bấm Sửa để sửa) ngay trên phiếu (đóng góp)
+  const [theMo, setTheMo] = useState<Record<string, unknown> | null>(null);
+  const moThe = (code: string) => {
+    if (!loaiThe) return;
+    void api.get<Record<string, unknown>[]>('/api/v1/assets', { kind: loaiThe }).then((ds) => {
+      const a = ds.find((x) => x.code === code);
+      if (a) setTheMo(a); else window.alert(`Không tìm thấy thẻ ${code} — có thể đã bị xoá ở phân hệ`);
+    }).catch((e: unknown) => window.alert(errorText(e)));
+  };
   /** Vừa ghi xong thẻ của một dòng (modal tự đóng) — khai cả phiếu thì mở tiếp dòng sau. */
   const theVuaXong = useRef(false);
   const [mauNcc, setMauNcc] = useState(false);
@@ -1381,6 +1390,7 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
             dongMua={{ qty: l.qty, onXong: (codes) => { theVuaXong.current = true; setV((x) => ({ ...x, lines: x.lines.map((y) => (y.lineKey === l.lineKey ? { ...y, assetCodes: codes } : y)) })); } }}
             onClose={() => { if (theVuaXong.current && khaiThe === '*') { theVuaXong.current = false; return; } theVuaXong.current = false; setKhaiThe(null); }} />;
         })()}
+        {theMo && loaiThe && <TheTaiSan kind={loaiThe} printScreen="" value={theMo as never} onClose={() => setTheMo(null)} />}
         {ctx && (() => { const l = v.lines.find((x) => x.lineKey === ctx.key); if (!l) return null; const us = unitsOf(l.sku); const b = baseUnitOf(us);
           return <div className="ctx-menu" style={{ left: ctx.x, top: ctx.y }} onClick={(e) => e.stopPropagation()} onContextMenu={(e) => e.preventDefault()}>
             <div className="ctx-h">Dòng {v.lines.indexOf(l) + 1}{l.sku ? ` · ${l.sku}` : ''}</div>
@@ -1908,7 +1918,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                           ['ten', <>
                           <td style={{ minWidth: 240 }} title={l.sku ? 'Tên theo danh mục mặt hàng — không sửa trên phiếu' : 'Hàng mới: ghi tên theo NCC'}>{v.tenHienThi === 'ncc' && l.sku ? <>{l.nccName || l.name}<div className="muted" style={{ fontSize: 10.5 }}>{l.name}</div></> : !l.sku && !readOnly ? <div className="row" style={{ gap: 4 }}><input className="input" style={{ flex: 1 }} value={l.name} placeholder="Tên hàng (theo NCC)" onChange={(e) => setLine(l.lineKey, { name: e.target.value })} /><input className="input mono" style={{ width: 90 }} value={l.nccSku ?? ''} placeholder="Mã NCC" onChange={(e) => setLine(l.lineKey, { nccSku: e.target.value || undefined })} /></div> : l.name || <span className="muted">—</span>}{l.nccSku && l.sku && <div className="muted" style={{ fontSize: 10.5 }}>Mã NCC: {l.nccSku}</div>}{(l.program || l.autoGift) && <div className="muted" style={{ fontSize: 11 }}>{l.autoGift && <span className="badge badge-ok" title="Phần mềm tự thêm theo chương trình — số lượng tự chạy theo hàng mua; sửa số lượng thì thôi tự chạy">tự</span>} {l.program ? `CT: ${l.program}` : ''}</div>}
                             {loaiThe && l.lineType === 'buy' && <div className="row" style={{ gap: 4, marginTop: 3, flexWrap: 'wrap' }}>
-                              {(l.assetCodes ?? []).length ? <span className="badge badge-ok" title={(l.assetCodes ?? []).join(', ')}>{TEN_THE[loaiThe]}: {(l.assetCodes ?? []).length > 2 ? `${l.assetCodes![0]} … ${l.assetCodes!.slice(-1)[0]} (${l.assetCodes!.length})` : (l.assetCodes ?? []).join(', ')}</span>
+                              {(l.assetCodes ?? []).length ? <span className="badge badge-ok">{TEN_THE[loaiThe]}:{(l.assetCodes ?? []).map((c) => <button key={c} type="button" className="mono" style={{ marginLeft: 4, background: 'none', border: 0, padding: 0, color: 'inherit', textDecoration: 'underline', cursor: 'pointer', font: 'inherit' }} title={`Mở thẻ ${c}`} onClick={(e) => { e.stopPropagation(); moThe(c); }}>{c}</button>)}</span>
                                 : <span className="badge badge-warn" title="Chưa khai thẻ thì chưa duyệt được phiếu">chưa khai {TEN_THE[loaiThe]}</span>}
                               {/* [2026-12-09 09:00 AM Nguyễn Văn Thủy] TS — đã có thẻ thì không hiện nút khai (bấm lại sinh thêm thẻ trùng); sửa thẻ ở phân hệ CCDC / TSCĐ (đóng góp) */}
                               {!readOnly && !(l.assetCodes ?? []).length && <button type="button" className="btn btn-xs" title={(l.assetCodes ?? []).length ? 'Khai lại thẻ cho dòng này (thẻ cũ giữ ở phân hệ, bỏ khỏi dòng)' : `Khai ${TEN_THE[loaiThe]} cho dòng này: tên, SL, nguyên giá điền sẵn`} disabled={!(l.qty > 0)} onClick={(e) => { e.stopPropagation(); setKhaiThe(l.lineKey); }}>{(l.assetCodes ?? []).length ? 'Khai lại' : '+ Khai thẻ'}</button>}
