@@ -53,7 +53,7 @@ export const LAYER_MAP = [
   ['config/', 'P', 'bizcity.config'],
   ['core/errors.ts', 'P', 'actions'],
   ['core/http.ts', 'P', 'actions'],
-  ['core/json-schema.ts', 'P', 'actions'],
+  // core/json-schema.ts: lên lõi (@bizcity/platform/core/mcp › zodToJson) — S046-13
   ['core/actions.ts', 'P', 'actions'],
   ['core/quy-tac.ts', 'P', 'actions'], // [2026-11-23 01:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-040 — B10c-lõi (SC-LAYER-1): phủ tệp mới theo nhãn đang có
   ['core/metrics.ts', 'P', 'observability'],
@@ -191,7 +191,7 @@ export const LAYER_MAP = [
   ['index.ts', 'K', 'kernel/public'],
   ['fastify-swagger.d.ts', 'K', 'kernel/public'],
   ['modules/system/catalog-rules.routes.ts', 'P', 'bizcity.config'], // [2026-11-03 11:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-024 — HT09 duyệt luật nhắc, công tắc tự thêm mặt hàng
-  ['modules/system/mcp.routes.ts', 'P', 'mcp'],
+  // modules/system/mcp.routes.ts: lên lõi (mountMcpRoutes) — S046-13
   ['modules/system/metrics.routes.ts', 'P', 'observability'],
   // [2026-11-01 10:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-019 — W2: Bàn điều tra (API trung gian đọc trace / log) → P observability
   ['modules/system/devtools.routes.ts', 'P', 'observability'],
