@@ -22,6 +22,7 @@ import { useCayDonVi } from '@/lib/cayDonVi';
 import { workBranch } from '@/lib/workBranch';
 import { TheTaiSan as AssetForm, type AssetKind } from '../../the-tai-san';
 import { PhieuMuaForm } from '../chung-tu/PhieuMuaForm';
+import { MD_CHINH } from '../chung-tu/mucDichChinh';
 import { lastUsed, useMuaHang, vnd as fmt } from '../du-lieu';
 import { invoiceApi, receiptPartsFromInvoice, type InvoiceDetail, type TuyChonLapChungTu } from './api';
 import { TUY_CHON_MAC_DINH, TuyChonLapChungTuHop, chungTuTuHoaDon, dienGiaiTheoMau } from './LapChungTuHoaDon';
@@ -66,7 +67,8 @@ export function LapTheoMucDich({ id, mucDich, onClose, onSaved, onNhan }: { id: 
 
   const d = ct.data as InvoiceDetail | undefined;
   const inv = d?.invoice;
-  const dsMd = useMemo(() => (md.data ?? []).filter((x) => x.direction === 'purchase' && x.isActive && x.followUp !== 'tool' && x.followUp !== 'prepaid'), [md.data]);
+  // [2026-12-09 09:00 AM Nguyễn Văn Thủy] MH22 — gợi ý chỉ trong 4 mục đích chính (đóng góp)
+  const dsMd = useMemo(() => (md.data ?? []).filter((x) => x.direction === 'purchase' && x.isActive && MD_CHINH.some(([c]) => c === x.code)), [md.data]);
   const lon = (inv?.lines ?? []).some((l) => !l.isGift && Number(l.amount) >= NGUONG_TSCD);
   const goiY = (() => {
     if (!inv) return '';

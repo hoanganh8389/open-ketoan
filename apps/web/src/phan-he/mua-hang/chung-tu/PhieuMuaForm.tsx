@@ -44,11 +44,12 @@ import { roundPrice } from '@/lib/format';
 import { HelpDrawer } from '@/components/HelpDrawer';
 import { BranchPicker } from '@/components/filters';
 import { useCayDonVi } from '@/lib/cayDonVi';
-import { KhaiTheNhanh, type AssetKind } from '../../the-tai-san';
+import { TheTaiSan, type AssetKind } from '../../the-tai-san';
 
 const TEN_THE: Record<AssetKind, string> = { tool: 'Thẻ CCDC', fixed_asset: 'Thẻ TS', prepaid: 'Thẻ CPTT' };
 import { useKhoanMucCay } from '@/lib/khoanMuc';
 import { workBranch } from '@/lib/workBranch';
+import { MD_CHINH } from './mucDichChinh';
 import { AccountPicker, ItemPicker, ListPicker, PartnerPicker, useAccountList } from '@/components/pickers';
 import { GOODS_KINDS, KIND_LABEL, P, STATUS_LABEL, TAX_LABEL, contractFor, lastUsed, today, purchaseApi, useBrands, useNames, useSupplierBrands, vnd, type Analysis, type MhData, type StoredDoc } from '../du-lieu';
 import { CheckList, UsageBar, dmy, statusBadge } from '../chung';
@@ -266,6 +267,8 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
   // [2026-12-08 10:00 PM Nguyễn Văn Thủy] TS — mục đích CCDC / TSCĐ / chờ phân bổ: khai thẻ ngay trên dòng (+ Khai thẻ), đủ thẻ mới duyệt (tài liệu 48) (đóng góp)
   /** Đang khai thẻ: một dòng (lineKey) hoặc '*' = mọi dòng chưa khai. */
   const [khaiThe, setKhaiThe] = useState<string | null>(null);
+  /** Vừa ghi xong thẻ của một dòng (modal tự đóng) — khai cả phiếu thì mở tiếp dòng sau. */
+  const theVuaXong = useRef(false);
   const [mauNcc, setMauNcc] = useState(false);
   // [2026-11-25 10:50 PM Nguyễn Văn Thủy] MH-NHAN — đơn đặt giao nhiều chi nhánh: mỗi chi nhánh nhận một tab ('' = Tất cả); dòng thêm ở tab nào thuộc chi nhánh đó (đóng góp)
   const [tabCn, setTabCn] = useState('');
@@ -1269,7 +1272,7 @@ Vẫn ${viec}?`);
     <div className={`mh-sheet toan-trang${dock.minimized ? ' is-min' : ''}`} onMouseDown={(e) => e.target === e.currentTarget && thoat()}>
       <div className="mh-sheet-box" role="dialog" aria-modal="true" onDoubleClick={viewing && !frozen ? (e) => { if (!(e.target as HTMLElement).closest('button, a, .tab, .tabs')) setViewing(false); } : undefined}>
         <div className="mh-sheet-head" ref={(el) => { dock.headRef.current = el; }}>
-          <h2>{v.kind === 'cost' ? (v.purchaseCost ? 'Chi phí mua hàng' : 'Mua hàng') : khongQuaKho ? (mdPhieu?.followUp && mdPhieu.followUp !== 'none' ? `Chứng từ mua ${mdPhieu.name.replace(/^mua\s+/i, '').toLowerCase()}` : 'Chứng từ mua dịch vụ') : KIND_LABEL[v.kind]} {v.docNo || '(mới)'} {stored?.adjust ? <span className="badge badge-warn" title="Phiếu đã ghi sổ đang sửa; sổ còn theo bản đã duyệt">Đang điều chỉnh</span> : <span className={`badge ${statusBadge(v.status)}`}>{STATUS_LABEL[v.status]}</span>}{(() => { const x = v.kind === 'order' && !v.id.startsWith('new-') ? nhapMuaCuaDon(v, data.docs) : null; return x && x.state !== 'chua' ? <span className={`badge ${x.cls}`} style={{ marginLeft: 6 }} title={`Phiếu nhập: ${x.docNos.join(', ')}`}>{x.text}</span> : null; })()}{v.override && <span className="badge badge-warn" style={{ marginLeft: 6 }}>Duyệt ngoại lệ: {v.override.by}</span>}{outside && <span className="badge badge-warn" style={{ marginLeft: 6 }} title={v.outsideOrder?.by ? `Lý do: ${v.outsideOrder.reason}
+          <h2>{v.kind === 'cost' ? (v.purchaseCost ? 'Chi phí mua hàng' : 'Mua hàng') : khongQuaKho ? `Chứng từ mua ${(MD_CHINH.find(([c]) => c === v.purposeCode)?.[1] ?? mdPhieu?.name.replace(/^mua\s+/i, '') ?? 'dịch vụ').toLowerCase()}` : KIND_LABEL[v.kind]} {v.docNo || '(mới)'} {stored?.adjust ? <span className="badge badge-warn" title="Phiếu đã ghi sổ đang sửa; sổ còn theo bản đã duyệt">Đang điều chỉnh</span> : <span className={`badge ${statusBadge(v.status)}`}>{STATUS_LABEL[v.status]}</span>}{(() => { const x = v.kind === 'order' && !v.id.startsWith('new-') ? nhapMuaCuaDon(v, data.docs) : null; return x && x.state !== 'chua' ? <span className={`badge ${x.cls}`} style={{ marginLeft: 6 }} title={`Phiếu nhập: ${x.docNos.join(', ')}`}>{x.text}</span> : null; })()}{v.override && <span className="badge badge-warn" style={{ marginLeft: 6 }}>Duyệt ngoại lệ: {v.override.by}</span>}{outside && <span className="badge badge-warn" style={{ marginLeft: 6 }} title={v.outsideOrder?.by ? `Lý do: ${v.outsideOrder.reason}
 Duyệt: ${v.outsideOrder.by} · ${new Date(v.outsideOrder.at!).toLocaleString('vi-VN', { hour12: false })}${v.outsideOrder.reviewedBy ? `
 Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.outsideOrder.reviewNote}` : ''}` : ''}` : 'Phiếu nhập không theo đơn đặt nào — phải ghi lý do'}>Nhập ngoài đơn{v.outsideOrder?.reviewedBy ? ' · đã rà soát' : v.outsideOrder?.by ? ' · chờ rà soát' : ''}</span>}{dirty && !readOnly && <span className="badge badge-gray" style={{ marginLeft: 6 }}>chưa ghi</span>}{viewing && !frozen && <span className="badge badge-info" style={{ marginLeft: 6 }}>Chế độ xem — bấm Sửa để chỉnh sửa</span>}</h2>
           {/* [2026-11-11 12:00 AM Nguyễn Văn Thủy] tổng tiền chữ lớn ở đầu phiếu như các form chứng từ khác (đóng góp) */}
@@ -1301,18 +1304,14 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
           const laChiPhiMua = v.kind === 'cost';
           const mdDau = v.purposeCode ?? 'MUA-HH';
           const doiMd = (c: string) => set({ purposeCode: c === 'MUA-HH' ? undefined : c, lines: v.lines.map((l) => ({ ...l, account: undefined, assetCodes: undefined })) });
-          const NHOM_MD: [string, (m: (typeof mdMua)[number]) => boolean][] = [
-            ['Mua nhập kho (theo dõi tồn)', (m) => m.toStock !== false],
-            ['Mua không qua kho', (m) => m.toStock === false && Boolean(m.followUp && m.followUp !== 'none')],
-            ['Mua dịch vụ, chi phí', (m) => m.toStock === false && !(m.followUp && m.followUp !== 'none')],
-          ];
           return (
             <div className="ct-chon">
               {laChiPhiMua ? <span className="ct-chon-o"><b>{v.purchaseCost ? 'Chi phí mua hàng' : 'Chứng từ mua cũ (không qua kho)'}</b></span>
                 : <span className="ct-chon-o" title="Mua để làm gì — gợi ý tài khoản ngầm định (ACC41). Nhóm nhập kho: bắt buộc phân kho, theo dõi tồn. Nhóm không qua kho, dịch vụ: không phân kho, Nợ TK theo mục đích (sửa được ở thẻ Hạch toán)"><b>Mục đích mua</b>
                 <select className="select input" value={mdDau} disabled={readOnly || (v.status !== 'draft' && Boolean(stored))} title={readOnly ? khoa : v.status !== 'draft' && stored ? 'Phiếu đã ghi — đổi mục đích là đổi hạch toán' : 'Chọn một lần cho cả phiếu'} onChange={(e) => doiMd(e.target.value)}>
-                  {!mdMua.some((m) => m.code === mdDau) && <option value={mdDau}>{mdDau === 'MUA-HH' ? 'Hàng hóa' : mdDau}</option>}
-                  {NHOM_MD.map(([ten, loc]) => { const ds = mdMua.filter(loc); return ds.length ? <optgroup key={ten} label={ten}>{ds.map((m) => <option key={m.code} value={m.code}>{m.name}{!m.toStock && m.accountCode ? ` (Nợ ${m.accountCode})` : ''}</option>)}</optgroup> : null; })}
+                  {/* [2026-12-09 09:00 AM Nguyễn Văn Thủy] MH — mục đích mua chỉ 4 lựa chọn (người dùng chốt 09/12): Hàng hoá · Công cụ dụng cụ · Tài sản cố định · Chi phí; TK sửa trên dòng (đóng góp) */}
+                  {MD_CHINH.filter(([c]) => mdMua.some((m) => m.code === c) || c === 'MUA-HH').map(([c, ten]) => <option key={c} value={c}>{ten}</option>)}
+                  {!MD_CHINH.some(([c]) => c === mdDau) && <option value={mdDau}>{mdMua.find((m) => m.code === mdDau)?.name ?? mdDau}</option>}
                 </select>
                 {v.kind === 'receipt' && v.status === 'approved' && !khongQuaKho && <button type="button" className="btn btn-sm" data-view-ok title="Mua về dùng ngay: lập phiếu xuất kho theo mục đích xuất — phiếu nhập này là chứng từ cha" onClick={() => setXuatDung(true)}>Xuất dùng</button>}
                 {xuatDung && <XuatDungTuPhieu docId={v.id} docNo={v.docNo} purposeName={mdPhieu?.name} onClose={() => setXuatDung(false)} />}
@@ -1368,13 +1367,19 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
           existing={new Map(v.lines.filter((l) => l.sku && l.lineType === (isGiftDoc ? 'gift_consumer' : pickGoods.lineType)).map((l) => [l.sku, `đang ${fmt(l.qty)} ${l.unit}`]))}
           onPick={(p) => addProduct(p, pickGoods.lineType)} />}
         {productSku && <ProductEditor sku={productSku} startTab="units" startEditing onClose={() => void closeProduct()} />}
+        {/* [2026-12-09 09:00 AM Nguyễn Văn Thủy] TS — khai thẻ bằng MODAL ĐẦY ĐỦ của phân hệ (người dùng chốt 09/12), điền sẵn từ dòng mua; "Khai thẻ cả phiếu"
+            mở lần lượt từng dòng chưa khai; tích "Mỗi chiếc một thẻ" ra N thẻ mã liên tiếp (đóng góp) */}
         {khaiThe && loaiThe && (() => {
-          const ls = v.lines.filter((l) => l.lineType === 'buy' && l.qty > 0 && (khaiThe === '*' ? !(l.assetCodes ?? []).length : l.lineKey === khaiThe));
-          if (!ls.length) return null;
-          return <KhaiTheNhanh kind={loaiThe} branchCode={v.branchCode ?? ''} docDate={v.docDate} departmentCode={v.departmentCode || (v.branchCode ? cay.defaultDept(v.branchCode) : '') || null}
-            dong={ls.map((l) => ({ lineKey: l.lineKey, name: (l.name || l.nccName || '').slice(0, 200), unit: l.unit, qty: l.qty, cost: Math.round(calc.lines.find((x) => x.lineKey === l.lineKey)?.beforeTax ?? l.qty * l.price),
-              sku: l.sku && !l.sku.startsWith('~') ? l.sku : null, debitAccount: tkMd(l) }))}
-            onClose={() => setKhaiThe(null)} onXong={(m, tkd) => setV((x) => ({ ...x, lines: x.lines.map((l) => (m[l.lineKey] ? { ...l, assetCodes: m[l.lineKey], ...(tkd[l.lineKey] ? { account: tkd[l.lineKey] } : {}) } : l)) }))} />;
+          const l = v.lines.find((x) => x.lineType === 'buy' && x.qty > 0 && (khaiThe === '*' ? !(x.assetCodes ?? []).length : x.lineKey === khaiThe));
+          if (!l) return null;
+          const fa = loaiThe === 'fixed_asset';
+          return <TheTaiSan key={l.lineKey} kind={loaiThe} printScreen=""
+            value={{ isNew: true, kind: loaiThe, status: 'in_use', allocations: [], name: (l.name || l.nccName || '').slice(0, 200), unit: l.unit, quantity: l.qty,
+              originalCost: Math.round(calc.lines.find((x) => x.lineKey === l.lineKey)?.beforeTax ?? l.qty * l.price), acquiredDate: v.docDate, startDate: v.docDate,
+              branchCode: v.branchCode ?? '', departmentCode: v.departmentCode || (v.branchCode ? cay.defaultDept(v.branchCode) : '') || null, sku: null,
+              ...(fa ? { assetAccount: tkMd(l) ?? null } : { depreciationAccount: tkMd(l) ?? '' }) }}
+            dongMua={{ qty: l.qty, onXong: (codes) => { theVuaXong.current = true; setV((x) => ({ ...x, lines: x.lines.map((y) => (y.lineKey === l.lineKey ? { ...y, assetCodes: codes } : y)) })); } }}
+            onClose={() => { if (theVuaXong.current && khaiThe === '*') { theVuaXong.current = false; return; } theVuaXong.current = false; setKhaiThe(null); }} />;
         })()}
         {ctx && (() => { const l = v.lines.find((x) => x.lineKey === ctx.key); if (!l) return null; const us = unitsOf(l.sku); const b = baseUnitOf(us);
           return <div className="ctx-menu" style={{ left: ctx.x, top: ctx.y }} onClick={(e) => e.stopPropagation()} onContextMenu={(e) => e.preventDefault()}>
@@ -1895,10 +1900,10 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                           </>],
                           // [2026-12-05 12:15 AM Nguyễn Văn Thủy] HD — dòng mã tạm hàng NCC (~): nhãn chưa ghép mã (docs/nghiep-vu/39 GĐ2) (đóng góp)
                           ['ma', <>
-                          <td style={{ width: 130 }} className={oDong(l, 'sku')} title={oDong(l, 'sku') ? 'Dòng chưa có mã hàng' : undefined}>{v.tenHienThi === 'ncc' && l.sku ? <span className="mono" title={`Mã mình: ${l.sku}`}>{l.nccSku || '—'}<div className="muted" style={{ fontSize: 10.5 }}>{l.sku}</div></span> : l.sku || readOnly ? <span className="mono">{l.sku || <span className="badge badge-warn">Hàng mới</span>}{l.sku.startsWith('~') && (!readOnly && ghepHoaDon?.lineNoOf[l.lineKey]
-                            ? <div title="Chọn mã mình (hoặc + tạo mã mới): phần mềm ghi nhớ cho NCC này, lần sau tự nhận"><ItemPicker canAdd addInitial={{ name: l.nccName || l.name || undefined, unit: l.unit || undefined }} value="" placeholder="Ghép mã…" hideName style={{ width: 125 }}
+                          <td style={{ width: 130 }} className={oDong(l, 'sku')} title={oDong(l, 'sku') ? 'Dòng chưa có mã hàng' : undefined}>{v.tenHienThi === 'ncc' && l.sku ? <span className="mono" title={`Mã mình: ${l.sku}`}>{l.nccSku || '—'}<div className="muted" style={{ fontSize: 10.5 }}>{l.sku}</div></span> : l.sku || readOnly ? <span className="mono">{l.sku || <span className="badge badge-warn">Hàng mới</span>}{l.sku.startsWith('~') && (!readOnly && !khongQuaKho && ghepHoaDon?.lineNoOf[l.lineKey]
+                            ? <div title="Chọn mã mình (hoặc + tạo mã mới): phần mềm ghi nhớ cho NCC này, lần sau tự nhận"><ItemPicker canAdd addInitial={{ khai: !khongQuaKho ? 'HH' : loaiThe ? undefined : 'DICH_VU', name: l.nccName || l.name || undefined, unit: l.unit || undefined }} value="" placeholder="Ghép mã…" hideName style={{ width: 125 }}
                                 onChange={(c) => { if (!c) return; void invoiceApi.ghepDong(ghepHoaDon.id, [{ lineNo: ghepHoaDon.lineNoOf[l.lineKey]!, sku: c }]).then(() => pickSku(l.lineKey, c)).catch((e: unknown) => setErr(errorText(e))); }} /></div>
-                            : <div><span className="badge badge-warn" style={{ fontSize: 10 }} title="Mã tạm hàng NCC: nhập kho được, ghép vào mã mình ở MH22 › Thiết lập › Hàng NCC chưa ghép mã">chưa ghép mã</span></div>)}</span> : <>{(l.newItem || l.refLineKey) && <span className="badge badge-warn" style={{ fontSize: 10 }} title="Chưa có mã: chọn mã đã tạo ở Danh mục mặt hàng để gắn">Hàng mới — gắn mã</span>}<ItemPicker canAdd stockBranch={v.branchCode ?? ''} stockWarehouse={showKho ? v.warehouseCode || defaultWh : undefined} value={l.sku} onChange={(c) => void pickSku(l.lineKey, c)} hideName style={{ width: 125 }} /></>}{l.newItem && l.sku && <div className="muted" style={{ fontSize: 10.5 }}>đã gắn mã (hàng mới)</div>}</td>
+                            : khongQuaKho ? null : <div><span className="badge badge-warn" style={{ fontSize: 10 }} title="Mã tạm hàng NCC: phải ghép vào mã mình mới duyệt được phiếu (bấm Ghép mã… hoặc + tạo mã)">chưa ghép mã</span></div>)}</span> : <>{(l.newItem || l.refLineKey) && <span className="badge badge-warn" style={{ fontSize: 10 }} title="Chưa có mã: chọn mã đã tạo ở Danh mục mặt hàng để gắn">Hàng mới — gắn mã</span>}<ItemPicker canAdd stockBranch={v.branchCode ?? ''} stockWarehouse={showKho ? v.warehouseCode || defaultWh : undefined} value={l.sku} onChange={(c) => void pickSku(l.lineKey, c)} hideName style={{ width: 125 }} /></>}{l.newItem && l.sku && <div className="muted" style={{ fontSize: 10.5 }}>đã gắn mã (hàng mới)</div>}</td>
                           </>],
                           ['ten', <>
                           <td style={{ minWidth: 240 }} title={l.sku ? 'Tên theo danh mục mặt hàng — không sửa trên phiếu' : 'Hàng mới: ghi tên theo NCC'}>{v.tenHienThi === 'ncc' && l.sku ? <>{l.nccName || l.name}<div className="muted" style={{ fontSize: 10.5 }}>{l.name}</div></> : !l.sku && !readOnly ? <div className="row" style={{ gap: 4 }}><input className="input" style={{ flex: 1 }} value={l.name} placeholder="Tên hàng (theo NCC)" onChange={(e) => setLine(l.lineKey, { name: e.target.value })} /><input className="input mono" style={{ width: 90 }} value={l.nccSku ?? ''} placeholder="Mã NCC" onChange={(e) => setLine(l.lineKey, { nccSku: e.target.value || undefined })} /></div> : l.name || <span className="muted">—</span>}{l.nccSku && l.sku && <div className="muted" style={{ fontSize: 10.5 }}>Mã NCC: {l.nccSku}</div>}{(l.program || l.autoGift) && <div className="muted" style={{ fontSize: 11 }}>{l.autoGift && <span className="badge badge-ok" title="Phần mềm tự thêm theo chương trình — số lượng tự chạy theo hàng mua; sửa số lượng thì thôi tự chạy">tự</span>} {l.program ? `CT: ${l.program}` : ''}</div>}

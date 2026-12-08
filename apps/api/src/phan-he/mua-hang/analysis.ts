@@ -627,6 +627,8 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
   for (const x of mdd?.loi ?? []) checks.push({ level: 'error', code: 'purpose_account', blocking: true, text: x });
   // [2026-12-08 10:00 PM Nguyễn Văn Thủy] TS — CCDC / TSCĐ / chờ phân bổ: dòng chưa khai đủ thẻ thì không duyệt (đóng góp)
   if (mdd?.loaiThe) for (const x of await (await import('./muc-dich-dong.js')).kiemTheDong(trx, tenantId, doc, mdd.loaiThe)) checks.push({ level: 'error', code: 'asset_cards', blocking: true, text: x });
+  // Chỉ mua hàng hoá (nhập kho) phải ghép mã bên mình; CCDC, TSCĐ, chi phí khai thẻ / TK trên dòng, không cần mã.
+  if (doc.kind === 'receipt' && !mdd?.khongQuaKho) for (const x of (await import('./muc-dich-dong.js')).dongChuaGhepMa(doc)) checks.push({ level: 'error', code: 'unmapped_sku', blocking: true, text: x });
   const entries = postingFor(doc, calc, { accounts, ...(mdd ? { lineAccount: mdd.tkDong } : {}) });
   let invoiceQty: Analysis['invoiceQty'];
   if (doc.kind === 'receipt' && invoicesOf(doc).length) {
