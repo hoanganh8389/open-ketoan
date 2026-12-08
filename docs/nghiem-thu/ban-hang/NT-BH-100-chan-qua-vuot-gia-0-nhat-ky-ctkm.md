@@ -31,6 +31,7 @@
 | D3b | **BH18 Tổng quan:** hai mục mới "Tặng thừa" và "Dòng giá 0 không có CT" (ô chọn Mục, số, bảng, trạng thái xử lý như NT-BH-092). Số do máy chủ ghi lúc nhận đơn / duyệt phiếu, không lấy số "được hưởng" máy gửi. Loại cảnh báo mới `gift-over`, `zero-price` | `modules/pos/api/domain/promo-alerts.ts`, `modules/pos/api/promo-alerts.ts`, `modules/pos/web/screens/khuyen-mai/KiemSoatTab.tsx`, `modules/pos/web/screens/khuyen-mai/kiem-soat-muc.ts`; migration đề xuất: modules/pos/migrations/0019_promo_alerts_qua_vuot.sql (chỉ nới CHECK cột `kind`, module 0.11.0) |
 | D4 | **Báo cáo "Nhật ký thay đổi CTKM"** trong BH18 › Báo cáo: mỗi dòng = một lần đổi chương trình **đang chạy** — phát hành bản mới, dừng, sửa hạn mức / ngân sách. Cột: thời điểm, người đổi, chương trình, bản cũ → mới, trường đổi (cũ → mới — so nội dung hai bản; hạn mức theo `promo_limit_log`), số chứng từ đã chạy theo bản cũ (bấm → danh sách chứng từ của bản cũ, `core.policy.applications`), lý do. Dữ liệu: sổ đăng ký chính sách Core (`core.policy.registry`, `core.policy.list`), `mod_pos.promo_draft_log` (tên người), `mod_pos.promo_limit_log`. Không thêm bảng, không ghi tệp. Người không có `pos:report` không thấy dòng / trường ngân sách | `modules/pos/web/screens/khuyen-mai/the-bh18.ts`, `modules/pos/web/screens/khuyen-mai/BaoCaoTab.tsx`; đề xuất: modules/pos/api/actions/promo-change-log.ts, modules/pos/api/domain/promo-change-log.ts, modules/pos/web/screens/khuyen-mai/NhatKyCtkm.tsx |
 | T | Test hàm thuần + test tích hợp API | đề xuất: modules/pos/test/nt-bh-100-qua-vuot.test.ts, apps/api/test/nt-bh-100-qua-vuot.test.ts |
+| T2 | Dữ liệu test NT-BH-088 / NT-BH-092: dòng quà gắn chương trình chỉ giảm giá (sale.promo.tiered) — nay máy chủ từ chối đúng D1; đổi chương trình có quà sang chương trình tặng quà thật (`sale.promo.buy_x_get_y@2`), kết quả mong đợi của hai phiếu không đổi | `apps/api/test/nt-bh-088-ngan-sach-han-muc.test.ts`, `apps/api/test/nt-bh-092-xu-ly-canh-bao.test.ts` |
 
 **Lệch so với đề bài:** đề bài nêu mã lỗi mới `POS_GIFT_OVER`. Danh mục `ERROR_REASONS` nằm ở gói lõi `@bizcity/contracts` (open-silk) — thêm mã là sửa lõi. Theo tiền lệ NT-BH-087 (thiếu lý do: lỗi kiểm dữ liệu, không mã mới), dùng `VALIDATION_ERROR` + `details.field = giftQty`. Muốn có mã riêng thì đề xuất chủ lõi sau.
 
@@ -88,4 +89,5 @@
 | Ngày | Thay đổi |
 |---|---|
 | 07/12/2026 | Tạo phiếu, chốt D1–D4, code + test trên máy local |
+| 08/12/2026 | Test NT-BH-088 / 092: chương trình có dòng quà đổi sang chương trình tặng quà thật (D1 từ chối quà gắn chương trình chỉ giảm giá) |
 | 08/12/2026 | Sửa: "khách chọn N" lấy ít món hơn N không bị coi là tặng thừa (chỉ chọn thừa / sai món / SL món quá lựa chọn); dòng quà SL 0 không tính là món đã chọn |
