@@ -11,8 +11,9 @@
  *   - `observability.metricsRoute: false`: app giữ `/metrics` riêng (bộ thu ledger, postings, outbox, tenants — V3).
  *   - Không tự migrate: thao tác migrate riêng (job db-migrate / `migrate()`); readiness báo khi còn tệp chưa áp.
  *   - Không gọi `suaSoDuDauKyCu` lúc boot: S045-12 đã chuyển thành thao tác bảo trì có dry-run.
- *   - Chưa có: `bookMode`, `envLabel`, `bugReportUrl` trong thân `/api/v1/system/health` (route của lõi) — giao diện mất dải nhãn
- *     môi trường / nút báo lỗi trên đường này; hướng xử lý ghi ở B3-UAR-ENTRY §6, làm trước khi đổi mặc định.
+ *   - `bookMode`, `envLabel`, `bugReportUrl`, phiên bản bản dựng: không nằm trong thân health của lõi; app gắn `GET /api/v1/system/info`
+ *     (công khai, có trên cả hai đường) và web đọc route đó — S045-21, B3-UAR-ENTRY §10.
+ *     [2026-12-08 06:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-21 thay dòng "Chưa có" cũ.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';

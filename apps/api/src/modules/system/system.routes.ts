@@ -122,7 +122,17 @@ export async function systemRoutes(app: FastifyInstance): Promise<void> {
     },
   });
 
+  // [2026-12-08 06:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-21 (B3-UAR-ENTRY §10): thông tin bản cài cho giao diện, gắn trên CẢ HAI đường.
+  //   Route health của lõi trả { ok, state, core } không có vỏ data ⇒ web đọc dải nhãn môi trường / nút báo lỗi / phiên bản ở đây, không ở health.
+  //   Không chạm CSDL: chỉ cấu hình bản cài + số phiên bản bản dựng.
+  app.get('/api/v1/system/info', {
+    config: { public: true },
+    schema: { tags: ['Hệ thống'], summary: 'Thông tin bản cài: chế độ sổ, nhãn môi trường, trang báo lỗi, phiên bản bản dựng', security: [] },
+    handler: async () => ok({ bookMode: env.BOOK_MODE, envLabel: env.ENV_LABEL, bugReportUrl: env.BUG_REPORT_URL || null, ...BUILD_VERSION }),
+  });
+
   // [2026-12-06 10:07 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — B3b phần 1: đường UAR (assembleApp coreHealth) — lõi giữ hai route này, app chỉ góp kiểm L1 qua readinessChecks
+  //   [2026-12-08 06:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-21: thân health đường cũ giữ bookMode / envLabel / bugReportUrl thêm một bản (đường lùi); bỏ cùng main.ts ở S045-15.
   if (!app.hasDecorator('ketoanCoreHealth')) {
   app.get('/api/v1/system/health', {
     config: { public: true },

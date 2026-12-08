@@ -76,7 +76,8 @@ export function AppLayout() {
   useGhiHayDung(menu);
   useFitTables();
   // Bản cài sổ thuế (BOOK_MODE=tax): nhãn đỏ cạnh tên để không nhầm với sổ nội bộ.
-  const sysInfo = useQuery({ queryKey: ['book-mode'], queryFn: () => api.get<{ bookMode?: string; envLabel?: string }>('/api/v1/system/health'), staleTime: Infinity }).data;
+  // [2026-12-08 06:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-21: đọc /api/v1/system/info (có trên cả đường cũ lẫn UAR; health của lõi không mang các trường này)
+  const sysInfo = useQuery({ queryKey: ['book-mode'], queryFn: () => api.get<{ bookMode?: string; envLabel?: string }>('/api/v1/system/info'), staleTime: Infinity }).data;
   const bookMode = sysInfo?.bookMode;
   // Bản test (ENV_LABEL): dải màu trên đầu + tiền tố tiêu đề thẻ trình duyệt, để không nhầm nhập số thật vào.
   const envLabel = (sysInfo?.envLabel ?? '').trim();
