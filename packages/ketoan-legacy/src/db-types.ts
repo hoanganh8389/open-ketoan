@@ -1242,6 +1242,8 @@ export interface AssetCategoriesTable {
   depreciation_account: string;
   expense_account: string;
   useful_life_months: number | null;
+  /** Phương pháp phân bổ mặc định của loại: daily | monthly (0226). */
+  allocation_method: Generated<string | null>;
   parent_code: string | null;
   is_active: Generated<boolean>;
 }
@@ -1290,6 +1292,8 @@ export interface AssetsTable {
   seri_item_id: Generated<string>;
   /** unit = một cái; quantity = theo số lượng (0223). */
   track_mode: Generated<string>;
+  /** Phương pháp phân bổ / trích: daily = tháng đầu theo số ngày thực tế, monthly = đều theo tháng (0226). */
+  allocation_method: Generated<string>;
   status: Generated<string>;
   disposed_date: ColumnType<string | null, string | null | undefined, string | null>;
   note: Generated<string>;

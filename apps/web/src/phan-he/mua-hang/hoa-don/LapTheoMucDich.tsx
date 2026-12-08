@@ -142,7 +142,7 @@ export function LapTheoMucDich({ id, mucDich, onClose, onSaved, onNhan }: { id: 
         partnerCode: hd.partnerCode, priceIncludesVat: false, ...(kho ? { warehouseCode: kho } : {}), invoice: p.invoice, lines: p.lines, ...(purposeCode && purposeCode !== 'MUA-HH' ? { purposeCode } : {}),
         outsideOrder: { reason: `Nhập theo hoá đơn NCC số ${hd.no.replace(/^0+(?=\d)/, '')}` },
         // [2026-12-09 09:00 AM Nguyễn Văn Thủy] MH22 — Diễn giải tự điền theo mẫu của Tuỳ chọn lập chứng từ: "Mua hàng của <NCC> theo hoá đơn số <số>" (đóng góp)
-        note: dienGiaiTheoMau(dung.dienGiai || TUY_CHON_MAC_DINH.dienGiai, hd, quaKho ? 'Mua hàng' : M && /^mua\s/i.test(M.name) ? M.name : 'Mua dịch vụ').slice(0, 500),
+        note: dienGiaiTheoMau(dung.dienGiai || TUY_CHON_MAC_DINH.dienGiai, hd, quaKho ? 'Mua hàng' : M && /^mua\s/i.test(M.name) ? M.name : M && M.followUp && M.followUp !== 'none' ? `Mua ${M.name.toLowerCase()}` : 'Mua dịch vụ').slice(0, 500),
         ...(dung.thanhToan === 'tien_mat' ? { payNow: { method: 'cash' as const } } : dung.thanhToan === 'chuyen_khoan' ? { payNow: { method: 'bank' as const } } : {}),
       }, ghep: p.lineNoOf });
     } catch (e) { setLoi(errorText(e)); } finally { setDang(false); }

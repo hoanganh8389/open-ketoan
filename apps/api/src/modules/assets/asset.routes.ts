@@ -43,6 +43,7 @@ const categorySchema = z.object({
   depreciationAccount: z.string().trim().min(1),
   expenseAccount: z.string().trim().min(1),
   usefulLifeMonths: z.coerce.number().int().positive().nullish(),
+  allocationMethod: z.enum(['daily', 'monthly']).optional(),
   parentCode: optText,
   isActive: z.boolean().optional(),
 });
@@ -72,6 +73,8 @@ const assetSchema = z.object({
   depreciableAmount: z.coerce.number().positive().nullish(),
   taxMonthlyAmount: money.nullish(),
   openingRemainingMonths: z.coerce.number().int().nonnegative().nullish(),
+  /** Phương pháp phân bổ (BR-08a.1): daily theo ngày thực tế, monthly đều theo tháng. */
+  allocationMethod: z.enum(['daily', 'monthly']).optional(),
   contractCode: optText,
   toolGroupCode: optText,
   /** Thông số kỹ thuật; không gửi = giữ nguyên. */

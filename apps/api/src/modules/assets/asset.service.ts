@@ -46,13 +46,13 @@ export const RECALL_CONDITION: Record<string, string> = { good: 'Dùng tốt, t�
 export const AUDIT_RESULT: Record<string, string> = { ok: 'Còn, đang dùng tốt', damaged: 'Hỏng, cần sửa chữa', unused: 'Không dùng đến', missing: 'Thiếu, không tìm thấy' };
 
 export interface CategoryInput {
-  code: string; name: string; kind: AssetKind; assetAccount?: string | null; depreciationAccount: string; expenseAccount: string; usefulLifeMonths?: number | null; parentCode?: string | null; isActive?: boolean;
+  code: string; name: string; kind: AssetKind; assetAccount?: string | null; depreciationAccount: string; expenseAccount: string; usefulLifeMonths?: number | null; allocationMethod?: 'daily' | 'monthly'; parentCode?: string | null; isActive?: boolean;
 }
 export interface AllocationInput { percent: number; branchCode?: string | null; expenseAccount: string; costItemCode?: string | null; departmentCode?: string | null; contractCode?: string | null }
 export interface AssetInput {
   code: string; name: string; kind: AssetKind; categoryCode?: string | null; branchCode: string; unit?: string; quantity?: number;
   acquiredDate?: string | null; startDate: string; originalCost: number; depreciableAmount?: number | null; usefulLifeMonths: number; monthlyAmount?: number | null;
-  taxMonthlyAmount?: number | null; openingAccumulated?: number; openingAsOf?: string | null; openingRemainingMonths?: number | null;
+  taxMonthlyAmount?: number | null; openingAccumulated?: number; openingAsOf?: string | null; openingRemainingMonths?: number | null; allocationMethod?: 'daily' | 'monthly';
   assetAccount?: string | null; depreciationAccount: string; expenseAccount: string;
   costItemCode?: string | null; departmentCode?: string | null; contractCode?: string | null; toolGroupCode?: string | null; usagePurposeCode?: string | null; specs?: { name: string; value: string }[]; allocations?: AllocationInput[];
   status?: 'in_use' | 'stopped' | 'disposed'; disposedDate?: string | null; note?: string;
@@ -85,7 +85,7 @@ const centsOrNull = (v: string | number | null | undefined) => (v === null || v 
 
 export interface CalcRow {
   start_date: string; original_cost: string; depreciable_amount: string | null; useful_life_months: number; monthly_amount: string | null;
-  opening_accumulated: string; opening_as_of: string | null; opening_remaining_months: number | null; status: string; disposed_date: string | null;
+  opening_accumulated: string; opening_as_of: string | null; opening_remaining_months: number | null; status: string; disposed_date: string | null; allocation_method?: string | null;
 }
 export const calcOf = (r: CalcRow, revaluations: Revaluation[] = []): DepreciableAsset => ({
   startDate: r.start_date,
@@ -98,6 +98,7 @@ export const calcOf = (r: CalcRow, revaluations: Revaluation[] = []): Depreciabl
   openingRemainingMonths: r.opening_remaining_months,
   status: r.status,
   disposedDate: r.disposed_date,
+  allocationMethod: r.allocation_method ?? 'daily',
   revaluations,
 });
 
@@ -201,6 +202,7 @@ async function buildAssetRow(trx: Db, tenantId: string, input: AssetInput, lk: L
     tool_group_code: input.toolGroupCode || null, usage_purpose_code: input.usagePurposeCode || null,
     ...(input.specs !== undefined ? { specs: JSON.stringify(input.specs.filter((s) => s.value)) } : {}),
     status: input.status ?? 'in_use', disposed_date: input.disposedDate || null, note: input.note ?? '',
+    allocation_method: input.allocationMethod ?? 'daily',
   };
   const allocRows = allocations.map((a, i) => ({
     line_no: i + 1, percent: a.percent, branch_id: a.branchCode ? lk.branches.get(a.branchCode) ?? null : null, expense_account: a.expenseAccount,
@@ -227,7 +229,7 @@ export const assetService = {
   /* ---------------- Loại tài sản ---------------- */
   async listCategories(auth: AuthContext) {
     const rows = await db.selectFrom('asset_categories').selectAll().where('tenant_id', '=', auth.tenantId).orderBy('kind').orderBy('code').execute();
-    return rows.map((r) => ({ code: r.code, name: r.name, kind: r.kind, kindLabel: KIND_LABEL[r.kind as AssetKind], assetAccount: r.asset_account, depreciationAccount: r.depreciation_account, expenseAccount: r.expense_account, usefulLifeMonths: r.useful_life_months, parentCode: r.parent_code, isActive: r.is_active }));
+    return rows.map((r) => ({ code: r.code, name: r.name, kind: r.kind, kindLabel: KIND_LABEL[r.kind as AssetKind], assetAccount: r.asset_account, depreciationAccount: r.depreciation_account, expenseAccount: r.expense_account, usefulLifeMonths: r.useful_life_months, allocationMethod: r.allocation_method ?? 'daily', parentCode: r.parent_code, isActive: r.is_active }));
   },
 
   async saveCategory(auth: AuthContext, input: CategoryInput, existingCode?: string) {
@@ -250,7 +252,7 @@ export const assetService = {
         if (parent === code) throw Errors.validation('Loại cha không được là chính nó');
         if (!(await trx.selectFrom('asset_categories').select('id').where('tenant_id', '=', auth.tenantId).where('code', '=', parent).executeTakeFirst())) throw Errors.validation(`Loại cha ${parent} không có trong danh mục`);
       }
-      const values = { name: input.name.trim(), kind: input.kind, asset_account: input.assetAccount || null, depreciation_account: input.depreciationAccount, expense_account: input.expenseAccount, useful_life_months: input.usefulLifeMonths || null, parent_code: parent, is_active: input.isActive ?? true };
+      const values = { name: input.name.trim(), kind: input.kind, asset_account: input.assetAccount || null, depreciation_account: input.depreciationAccount, expense_account: input.expenseAccount, useful_life_months: input.usefulLifeMonths || null, allocation_method: input.allocationMethod ?? 'daily', parent_code: parent, is_active: input.isActive ?? true };
       if (existingCode) {
         const r = await trx.updateTable('asset_categories').set(values).where('tenant_id', '=', auth.tenantId).where('code', '=', existingCode).executeTakeFirst();
         if (!Number(r.numUpdatedRows)) throw Errors.notFound(`loại tài sản ${existingCode}`);
@@ -289,7 +291,7 @@ export const assetService = {
       SELECT a.id, a.code, a.name, a.kind, c.code AS category_code, c.name AS category_name, b.code AS branch_code, b.name AS branch_name,
              a.unit, a.quantity, a.acquired_date::text, a.start_date::text, a.original_cost, a.depreciable_amount, a.useful_life_months, a.monthly_amount, a.tax_monthly_amount,
              a.opening_accumulated, a.opening_as_of::text, a.opening_remaining_months, a.asset_account, a.depreciation_account, a.expense_account,
-             a.cost_item_code, a.department_code, a.contract_code, a.tool_group_code, a.usage_purpose_code, a.specs, (a.photo IS NOT NULL) AS has_photo, a.status, a.disposed_date::text, a.note, a.source_doc_no, a.sku, a.seri_item_id, a.track_mode, a.holder_employee_code, a.holder_department_code, a.holder_location,
+             a.cost_item_code, a.department_code, a.contract_code, a.tool_group_code, a.usage_purpose_code, a.specs, (a.photo IS NOT NULL) AS has_photo, a.status, a.disposed_date::text, a.allocation_method, a.note, a.source_doc_no, a.sku, a.seri_item_id, a.track_mode, a.holder_employee_code, a.holder_department_code, a.holder_location,
              COALESCE((SELECT SUM(d.amount) FROM asset_depreciations d WHERE d.asset_id = a.id), 0) AS posted,
              (SELECT to_char(make_date(d.year, d.month, 1), 'YYYY-MM') FROM asset_depreciations d
                WHERE d.asset_id = a.id AND d.amount IS NOT NULL ORDER BY d.year DESC, d.month DESC LIMIT 1) AS last_period,
@@ -331,7 +333,7 @@ export const assetService = {
         openingAccumulated: toNumber(r.opening_accumulated), openingAsOf: r.opening_as_of, openingRemainingMonths: r.opening_remaining_months,
         assetAccount: r.asset_account, depreciationAccount: r.depreciation_account, expenseAccount: r.expense_account,
         costItemCode: r.cost_item_code, departmentCode: r.department_code, contractCode: r.contract_code, toolGroupCode: r.tool_group_code, usagePurposeCode: r.usage_purpose_code, specs: r.specs ?? [], hasPhoto: r.has_photo, status: r.status,
-        disposedDate: r.disposed_date, note: r.note, sourceDocNo: r.source_doc_no, nguyenGiaSo: r.so_sach === null ? null : toNumber(r.so_sach), sku: r.sku, seriItemId: r.seri_item_id, trackMode: r.track_mode, holderEmployeeCode: r.holder_employee_code, holderDepartmentCode: r.holder_department_code, holderLocation: r.holder_location, accumulated: fromCents(toCents(accumulated)), remaining: fromCents(toCents(depreciable - accumulated)), lastPeriod: r.last_period,
+        disposedDate: r.disposed_date, allocationMethod: r.allocation_method ?? 'daily', note: r.note, sourceDocNo: r.source_doc_no, nguyenGiaSo: r.so_sach === null ? null : toNumber(r.so_sach), sku: r.sku, seriItemId: r.seri_item_id, trackMode: r.track_mode, holderEmployeeCode: r.holder_employee_code, holderDepartmentCode: r.holder_department_code, holderLocation: r.holder_location, accumulated: fromCents(toCents(accumulated)), remaining: fromCents(toCents(depreciable - accumulated)), lastPeriod: r.last_period,
         allocations: allocs.filter((l) => l.asset_id === r.id).map((l) => ({ percent: toNumber(l.percent), branchCode: l.branch_code, expenseAccount: l.expense_account, costItemCode: l.cost_item_code, departmentCode: l.department_code, contractCode: l.contract_code })),
       };
     });
@@ -613,7 +615,7 @@ export const assetService = {
       before: string; within: string; overrides: string; cost_adj_before: string; cost_adj_within: string; acc_adj_before: string; acc_adj_within: string;
     }>`
       SELECT a.code, a.name, a.kind, c.name AS category_name, b.code AS branch_code, a.unit, a.quantity, a.start_date::text, a.useful_life_months,
-             a.original_cost, a.opening_accumulated, a.asset_account, a.depreciation_account, a.expense_account, a.status, a.disposed_date::text, a.acquired_date::text, a.opening_as_of::text,
+             a.original_cost, a.opening_accumulated, a.asset_account, a.depreciation_account, a.expense_account, a.status, a.disposed_date::text, a.allocation_method, a.acquired_date::text, a.opening_as_of::text,
              COALESCE((SELECT SUM(d.amount) FROM asset_depreciations d WHERE d.asset_id = a.id AND to_char(make_date(d.year, d.month, 1), 'YYYY-MM') < ${fromIdx}), 0) AS before,
              COALESCE((SELECT SUM(d.amount) FROM asset_depreciations d WHERE d.asset_id = a.id AND to_char(make_date(d.year, d.month, 1), 'YYYY-MM') BETWEEN ${fromIdx} AND ${toIdx}), 0) AS within,
              (SELECT COUNT(*) FROM asset_depreciations o WHERE o.asset_id = a.id AND o.override_amount IS NOT NULL AND to_char(make_date(o.year, o.month, 1), 'YYYY-MM') BETWEEN ${fromIdx} AND ${toIdx}) AS overrides,
@@ -662,7 +664,7 @@ export const assetService = {
   async prepaidSplit(trx: Db, tenantId: string, asOf: string) {
     const res = await sql<CalcRow & { depreciation_account: string; posted: string }>`
       SELECT a.depreciation_account, a.start_date::text, a.original_cost, a.depreciable_amount, a.useful_life_months, a.monthly_amount, a.opening_accumulated,
-             a.opening_as_of::text, a.opening_remaining_months, a.status, a.disposed_date::text,
+             a.opening_as_of::text, a.opening_remaining_months, a.status, a.disposed_date::text, a.allocation_method,
              COALESCE(SUM(d.amount) FILTER (WHERE make_date(d.year, d.month, 1) <= ${asOf}::date), 0) AS posted
         FROM assets a
         LEFT JOIN asset_depreciations d ON d.asset_id = a.id
@@ -696,7 +698,7 @@ async function runPeriod(trx: Db, auth: AuthContext, p: Period, catchUp = false)
     cost_item_code: string | null; department_code: string | null; contract_code: string | null;
   }>`
     SELECT a.id, a.code, a.name, a.kind, a.branch_id, a.start_date::text, a.original_cost, a.depreciable_amount, a.useful_life_months, a.monthly_amount,
-           a.opening_accumulated, a.opening_as_of::text, a.opening_remaining_months, a.status, a.disposed_date::text, a.depreciation_account, a.expense_account,
+           a.opening_accumulated, a.opening_as_of::text, a.opening_remaining_months, a.status, a.disposed_date::text, a.allocation_method, a.depreciation_account, a.expense_account,
            a.cost_item_code, a.department_code, a.contract_code
       FROM assets a
      WHERE a.tenant_id = ${auth.tenantId} AND a.start_date <= ${lastDayOf(p)}::date
@@ -755,10 +757,13 @@ async function runPeriod(trx: Db, auth: AuthContext, p: Period, catchUp = false)
     items.push({ a, cents: value, overridden: ov !== undefined, catchUp: ov !== undefined ? 0 : caught, coversFrom: ov === undefined && caught > 0 ? gaps[0]! : null });
     if (value <= 0) continue;
 
-    // Điều chuyển trong tháng: chia theo số ngày dùng ở mỗi chi nhánh.
+    // Điều chuyển trong tháng: TSCĐ chia theo số ngày dùng ở mỗi chi nhánh. CCDC / chi phí trả trước (TK 242): tháng điều chuyển vẫn phân bổ cho nơi cũ,
+    // từ tháng sau mới phân bổ cho nơi nhận (BR-08c.1 tài liệu kế toán) — mốc điều chuyển dời về ngày 1 tháng sau.
+    // [2026-12-09 09:00 AM Nguyễn Văn Thủy] TS — điều chuyển CCDC theo kỳ (đóng góp)
     const transfers = evs.filter((e) => e.kind === 'transfer');
+    const mocChuyen = (d: string) => (a.kind === 'fixed_asset' ? d : firstDayOf(fromIndex(monthIndex(periodOf(d)) + 1)));
     const segments = transfers.length
-      ? [{ from: '0001-01-01', branchId: String(transfers[0]!.payload.fromBranchId) }, ...transfers.map((t) => ({ from: String(t.event_date), branchId: String(t.payload.toBranchId) }))]
+      ? [{ from: '0001-01-01', branchId: String(transfers[0]!.payload.fromBranchId) }, ...transfers.map((t) => ({ from: mocChuyen(String(t.event_date)), branchId: String(t.payload.toBranchId) }))]
       : [{ from: '0001-01-01', branchId: a.branch_id }];
     const pStart = firstDayOf(p);
     const usedFrom = a.start_date > pStart ? a.start_date : pStart;

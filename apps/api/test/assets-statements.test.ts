@@ -33,6 +33,14 @@ describe('Công thức khấu hao đường thẳng', () => {
     expect(m.reduce((s, x) => s + x, 0)).toBeCloseTo(12000000, 2);
   });
 
+  // [2026-12-09 09:00 AM Nguyễn Văn Thủy] TS — BR-08a.1 phương pháp phân bổ "đều theo tháng": tháng bắt đầu tính trọn tháng, tổng vẫn bằng nguyên giá (đóng góp)
+  it('phương pháp đều theo tháng: bắt đầu giữa tháng vẫn tính trọn tháng đầu, tổng bằng nguyên giá', () => {
+    const m = run(asset({ startDate: '2026-01-15', allocationMethod: 'monthly' }), 14);
+    expect(m.slice(0, 12)).toEqual(Array(12).fill(1000000));
+    expect(m[12]).toBe(0);
+    expect(m.reduce((s, x) => s + x, 0)).toBe(12000000);
+  });
+
   it('nguyên giá không chia hết: tháng cuối gánh phần lẻ', () => {
     expect(run(asset({ originalCost: 10_000_000_00, usefulLifeMonths: 3 }), 4)).toEqual([3333333, 3333333, 3333334, 0]);
   });

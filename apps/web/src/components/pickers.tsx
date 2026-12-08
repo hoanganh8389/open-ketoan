@@ -533,7 +533,8 @@ export function ListPicker({ items, emptyText, strict = true, onAdd, addLabel, .
 // [2026-12-09 09:00 AM Nguyễn Văn Thủy] DM — thêm nhanh MÃ DỊCH VỤ (vd Dịch vụ điện, nước) từ dòng chứng từ chi phí: chỉ cần tên, mã tự sinh theo nhóm Dịch vụ;
 //   không ĐVT, giá bán, giá mua, không qua thẻ khai báo — tăng tốc khai báo (người dùng chốt 09/12). Khai thêm sau ở Danh mục nếu cần (đóng góp)
 function ThemNhanhDichVu({ ten, onSaved, onClose }: { ten: string; onSaved: (sku: string) => void; onClose: () => void }) {
-  const [name, setName] = useState(ten.slice(0, 500));
+  // Tên mã dịch vụ dùng chung mọi kỳ: bỏ phần kỳ trên hoá đơn ("… tháng 10 năm 2026", "… kỳ 11/2026").
+  const [name, setName] = useState(ten.replace(/\s*[-–,(]?\s*(tháng|kỳ|ky|thang)\s*\d{1,2}(\s*(năm|nam|\/|-)\s*\d{2,4})?\s*\)?\s*$/i, '').trim().slice(0, 500));
   const [err, setErr] = useState<string | null>(null);
   const [dang, setDang] = useState(false);
   const qc = useQueryClient();
@@ -541,6 +542,10 @@ function ThemNhanhDichVu({ ten, onSaved, onClose }: { ten: string; onSaved: (sku
     if (!name.trim()) { setErr('Nhập tên dịch vụ'); return; }
     setDang(true); setErr(null);
     try {
+      // Đã có mã dịch vụ cùng tên (khai ở phiếu trước) → dùng lại mã đó, không báo trùng.
+      const sanCo = (await api.get<{ sku: string; name: string }[]>('/api/v1/inventory/items', { search: name.trim(), limit: 20, groupRole: 'service' }))
+        .find((r) => r.name.trim().toLowerCase() === name.trim().toLowerCase());
+      if (sanCo) { onSaved(sanCo.sku); return; }
       const nhom = (await api.get<{ code: string; role?: string | null; isActive: boolean }[]>('/api/v1/item-classes/group')).find((c) => c.role === 'service' && c.isActive);
       if (!nhom) throw new Error('Chưa có nhóm Dịch vụ ở Danh mục hàng hoá, dịch vụ (DM11)');
       const { sku } = await api.get<{ sku: string }>('/api/v1/catalog/next-sku', { groupCode: nhom.code });
@@ -552,10 +557,12 @@ function ThemNhanhDichVu({ ten, onSaved, onClose }: { ten: string; onSaved: (sku
   return (
     <Modal small title="Thêm nhanh mã dịch vụ" onClose={onClose}
       footer={<><button className="btn" onClick={onClose}>Đóng</button><button className="btn btn-primary" disabled={dang} title={dang ? "Đang ghi mã dịch vụ — chờ xong" : "Ghi mã dịch vụ mới"} onClick={() => void ghi()}>Ghi</button></>}>
-      <label>Tên dịch vụ (*)</label>
-      <input className={`input${err ? ' input-error' : ''}`} style={{ width: '100%' }} autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void ghi(); }} placeholder="vd Dịch vụ điện" />
-      {err && <small className="text-bad">{err}</small>}
-      <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>Mã tự sinh theo nhóm Dịch vụ. Không cần ĐVT, giá — khai thêm ở Danh mục khi cần.</div>
+      <div className="full">
+        <label>Tên dịch vụ (*)</label>
+        <input className={`input${err ? ' input-error' : ''}`} style={{ width: '100%' }} autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void ghi(); }} placeholder="vd Dịch vụ điện" />
+        {err && <small className="text-bad">{err}</small>}
+        <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>Mã tự sinh theo nhóm Dịch vụ. Không cần khai ĐVT, giá mua, giá bán — bổ sung ở Danh mục hàng hoá, dịch vụ khi cần.</div>
+      </div>
     </Modal>
   );
 }
