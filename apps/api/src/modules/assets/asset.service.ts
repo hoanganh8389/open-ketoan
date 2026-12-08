@@ -925,3 +925,16 @@ async function hangNgamCuaThe(trx: Db, tenantId: string, actor: string, input: A
   await saveProduct(trx, tenantId, actor, sku, { name: ten, unit: input.unit?.trim() || 'Cái', groupCode: nhom.code, noSale: true }, { isNew: true, source: 'tai-san', quiet: true });
   return daCo(sku);
 }
+
+/**
+ * [2026-12-08 10:00 PM Nguyễn Văn Thủy] TS — phiếu mua (CCDC / TSCĐ / chờ phân bổ) ghi sổ xong: thẻ khai trên dòng nối về chứng từ kế toán nguồn
+ *   + phiếu Ghi tăng ở sổ chứng từ (HT18), không hạch toán lại (tài liệu 48) (đóng góp)
+ */
+export async function ganTheChungTuMua(trx: Db, tenantId: string, actor: string, d: { docNo: string; docDate: string; lines: { assetCodes?: string[] }[] }, eventId: string) {
+  const ma = [...new Set(d.lines.flatMap((l) => l.assetCodes ?? []))];
+  if (!ma.length) return;
+  const the = await trx.updateTable('assets').set({ source_event_id: eventId, source_line_no: null, source_doc_no: d.docNo, updated_at: new Date() })
+    .where('tenant_id', '=', tenantId).where('code', 'in', ma).returning(['id', 'original_cost']).execute();
+  if (the.length) await trx.insertInto('asset_events').values(the.map((t) => ({ tenant_id: tenantId, asset_id: t.id, kind: 'increase', event_date: d.docDate, doc_no: d.docNo,
+    payload: JSON.stringify({ eventId, lineNo: null, total: Number(t.original_cost) }), note: `Ghi tăng theo chứng từ mua ${d.docNo}`, created_by: actor }))).execute();
+}

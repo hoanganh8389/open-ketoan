@@ -61,12 +61,5 @@ export async function kiemTheDong(trx: Db, tenantId: string, d: { docNo?: string
   return loi;
 }
 
-/** Ghi sổ xong: thẻ của phiếu nối về chứng từ kế toán nguồn + phiếu Ghi tăng ở sổ chứng từ (HT18), không hạch toán lại. */
-export async function ganThePhieu(trx: Db, tenantId: string, actor: string, d: { docNo: string; docDate: string; lines: { assetCodes?: string[] }[] }, eventId: string) {
-  const ma = [...new Set(d.lines.flatMap((l) => l.assetCodes ?? []))];
-  if (!ma.length) return;
-  const the = await trx.updateTable('assets').set({ source_event_id: eventId, source_line_no: null, source_doc_no: d.docNo, updated_at: new Date() })
-    .where('tenant_id', '=', tenantId).where('code', 'in', ma).returning(['id', 'original_cost']).execute();
-  if (the.length) await trx.insertInto('asset_events').values(the.map((t) => ({ tenant_id: tenantId, asset_id: t.id, kind: 'increase', event_date: d.docDate, doc_no: d.docNo,
-    payload: JSON.stringify({ eventId, lineNo: null, total: Number(t.original_cost) }), note: `Ghi tăng theo chứng từ mua ${d.docNo}`, created_by: actor }))).execute();
-}
+/** Ghi sổ xong: thẻ của phiếu nối về chứng từ kế toán nguồn — đi qua service tài sản của lõi (A-17). */
+export { ganTheChungTuMua as ganThePhieu } from '../../modules/assets/asset.service.js';
