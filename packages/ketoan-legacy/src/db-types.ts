@@ -7,6 +7,9 @@
 //   0.8: open-ketoan mang tệp này về Kernel kế toán; lõi xoá (S004-W2-7).
 import type { ColumnType, Generated, Insertable, Selectable } from 'kysely';
 import type { DateOnly, Json, JsonDefault, JsonNullable, Numeric, Timestamp, TimestampDefault } from '@bizcity/platform/db/types';
+// [2026-12-08 10:05 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-12 A3 (nâng lõi 0.8.0-beta.12): bốn bảng hướng dẫn / mẫu in (0113, 0103, 0028) thuộc lõi từ lượt C (open-silk #516, migration lõi 0024, Q046-7).
+//   Kiểu ở lõi giống hệt bản ở đây (đối chiếu từng trường); hai nơi cùng `export *` qua apps/api/src/db/types.ts ⇒ TS2308 mơ hồ ⇒ bỏ bản app, dùng bản lõi.
+import type { HelpCardsTable, HelpPlacesTable, PrintProfilesTable, PrintTemplateSettingsTable } from '@bizcity/platform/db/types';
 
 
 /** Bể chờ đầu vào (0054, ADR-0014): chứng từ bị cửa nạp từ chối. */
@@ -497,28 +500,6 @@ export interface UnitNamesTable {
 }
 
 
-// [2026-11-12 Nguyễn Văn Thủy] thẻ hướng dẫn (0113) (đóng góp)
-export interface HelpCardsTable {
-  id: Generated<string>;
-  tenant_id: string;
-  title: Generated<string>;
-  body: Generated<string>;
-  format: Generated<string>;
-  source_key: Generated<string>;
-  created_by: Generated<string>;
-  updated_by: Generated<string>;
-  created_at: TimestampDefault;
-  updated_at: TimestampDefault;
-}
-
-export interface HelpPlacesTable {
-  tenant_id: string;
-  place_key: string;
-  label: Generated<string>;
-  card_id: string | null;
-  updated_by: Generated<string>;
-  updated_at: TimestampDefault;
-}
 
 
 /** Hoá đơn đầu vào của NCC (0030). */
@@ -670,29 +651,7 @@ export interface StockLevelsTable {
 }
 
 
-export interface PrintTemplateSettingsTable {
-  id: Generated<string>;
-  tenant_id: string;
-  template_code: string;
-  scope: string;
-  scope_ref: Generated<string>;
-  is_enabled: Generated<boolean>;
-  is_default: Generated<boolean>;
-  overrides: ColumnType<Record<string, unknown>, string | undefined, string>;
-  updated_by: Generated<string>;
-  updated_at: TimestampDefault;
-}
 
-
-// [2026-11-11 Nguyễn Văn Thủy] 0103 hồ sơ in (đóng góp)
-export interface PrintProfilesTable {
-  id: Generated<string>;
-  tenant_id: string;
-  branch_code: Generated<string>;
-  profile: ColumnType<Record<string, unknown>, string | undefined, string>;
-  updated_by: Generated<string>;
-  updated_at: TimestampDefault;
-}
 
 
 export interface StockSkuSettingsTable {
