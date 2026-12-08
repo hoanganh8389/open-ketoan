@@ -58,6 +58,8 @@ Phạm vi: chỉ 4 màn ở nhóm *Nghiệp vụ kho*. Báo cáo kho (ACC83, ACC
     Phiếu sinh từ chứng từ khác (không có mục đích nhập xuất): Lý do hiện dạng chữ, ẩn TK đối ứng và cột TK Nợ / Có.
 18. Nhà cung cấp / khách hàng hiện kèm ô Tên (chỉ đọc, tự điền theo mã) ở cả lập và xem.
 
+19. Chứng từ nguồn bấm được (danh sách KHO08 / KHO09 và trong phiếu): mỗi chứng từ cha là liên kết mở hộp xem chứng từ của Sổ chứng từ (HT18); bấm dòng ở Hành trình chứng từ cũng mở hộp này.
+
 ## 4. Số liệu đầu vào
 Dùng dữ liệu sẵn có ở CSDL local; không thêm dữ liệu.
 

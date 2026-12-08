@@ -96,7 +96,8 @@ function buocTiep(d: Doc, j: Journey | undefined): { text: string; to: string; h
   return out;
 }
 
-function ChiTiet({ docRef, onClose, onOpen }: { docRef: string; onClose: () => void; onOpen: (ref: string) => void }) {
+// [2026-12-08 kiennt] NT-KHO-009 — xuất ra để màn khác (phiếu kho) mở xem chứng từ nguồn bằng cùng hộp xem của Sổ chứng từ (đóng góp)
+export function ChiTiet({ docRef, onClose, onOpen }: { docRef: string; onClose: () => void; onOpen: (ref: string) => void }) {
   const q = useQuery({ queryKey: ['business-document', docRef], queryFn: () => api.get<Detail>('/api/v1/business-documents/detail', { docRef }) });
   const d = q.data?.document;
   // cùng khoá với cây Chứng từ liên quan — một lần gọi
