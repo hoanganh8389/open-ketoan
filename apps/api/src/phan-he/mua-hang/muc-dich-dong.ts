@@ -61,6 +61,13 @@ export async function kiemTheDong(trx: Db, tenantId: string, d: { docNo?: string
     if (sai.length) loi.push(`${ten}: thẻ ${sai.join(', ')} không phải ${TEN_THE[loaiThe]}`);
     const khac = cs.filter((c) => { const t = by.get(c)!; return t.source_event_id && t.source_doc_no !== (d.docNo ?? ''); });
     if (khac.length) loi.push(`${ten}: thẻ ${khac.join(', ')} đã thuộc chứng từ mua khác`);
+    // [2026-12-09 09:00 AM Nguyễn Văn Thủy] TS — CCDC / TSCĐ: MỖI CÁI MỘT THẺ (định danh duy nhất, người dùng chốt 09/12) — mua N cái phải đủ N thẻ, mỗi thẻ SL 1 (đóng góp)
+    if (loaiThe !== 'prepaid') {
+      const n = Math.round(l.qty);
+      if (Math.abs(n - l.qty) > 1e-6) loi.push(`${ten}: số lượng ${l.qty} không phải số nguyên — CCDC, tài sản theo dõi từng cái`);
+      else if (cs.length !== n || cs.some((c) => Number(by.get(c)!.quantity) !== 1)) loi.push(`${ten}: mua ${n} cái thì phải có ${n} thẻ, mỗi thẻ một cái (đang có ${cs.length} thẻ)`);
+      return;
+    }
     const sl = cs.reduce((s, c) => s + Number(by.get(c)!.quantity), 0);
     if (Math.abs(sl - l.qty) > 1e-6) loi.push(`${ten}: số lượng trên thẻ ${sl} khác số lượng mua ${l.qty}`);
   });

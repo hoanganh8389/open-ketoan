@@ -94,6 +94,8 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
   // [2026-12-05 04:40 PM Nguyễn Văn Thủy] HD — T11 dữ liệu cũ: lọc thẻ chưa gắn mặt hàng; người dùng mở thẻ, chọn mặt hàng (không ghép tự động theo tên) (đóng góp)
   const [chuaGan, setChuaGan] = useState(false);
   const [lechSo, setLechSo] = useState(false);
+  // Gom theo tên: mỗi tên một nhóm, bấm tên mở / thu các thẻ (mỗi cái một thẻ khi mua nhiều cái cùng tên).
+  const [gomTen, setGomTen] = useState(false);
   const lech = (r: Asset) => r.status !== 'disposed' && r.nguyenGiaSo != null && Math.abs(r.nguyenGiaSo - r.originalCost) >= 1;
   const soLech = decrease ? 0 : (q.data ?? []).filter(lech).length;
   const soChuaGan = decrease ? 0 : (q.data ?? []).filter((r) => !r.sku && r.status !== 'disposed').length;
@@ -121,6 +123,8 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
             title={chuaGan ? 'Hiện mọi thẻ' : 'Thẻ chưa gắn mặt hàng: mở thẻ, chọn mặt hàng để truy vết người giữ ở Hành trình mặt hàng (ACC95)'}>{chuaGan ? `Đang lọc: chưa gắn mặt hàng (${soChuaGan}) ✕` : `Chưa gắn mặt hàng (${soChuaGan})`}</button>}
           {(soLech > 0 || lechSo) && <button className="btn btn-sm" onClick={() => setLechSo(!lechSo)}
             title={lechSo ? 'Hiện mọi thẻ' : 'Nguyên giá trên thẻ khác số trên sổ của chứng từ nguồn (giá vốn tháng tính lại, chứng từ sửa / huỷ): mở thẻ, bấm Lấy theo sổ'}>{lechSo ? `Đang lọc: lệch sổ (${soLech}) ✕` : `Lệch sổ (${soLech})`}</button>}
+          <button className={`btn btn-sm${gomTen ? ' btn-primary' : ''}`} onClick={() => setGomTen(!gomTen)}
+            title={gomTen ? 'Hiện từng thẻ' : 'Gom các thẻ cùng tên: bấm tên để mở / thu danh sách thẻ'}>{gomTen ? 'Đang gom theo tên ✕' : 'Gom theo tên'}</button>
           <PrintButton bare screen={meta.code} templates={assetTemplates(kind, decrease ? 'first' : false)} disabled={!picked.length} label={picked.length ? `In ${picked.length} thẻ đã chọn` : 'In (tích chọn thẻ)'} getDocs={() => loadAssetCards(picked)} />
         </div>
         <div className="card-body" style={{ paddingTop: 10, paddingBottom: 6 }}>
@@ -136,6 +140,9 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : rows.length === 0 ? <Empty text={decrease ? 'Không có tài sản nào' : 'Chưa có thẻ nào. Bấm Thêm, hoặc Nhập từ Excel để chuyển cả danh sách tài sản sang.'} /> : (
           <DataGrid
+            key={gomTen ? 'gom' : 'the'}
+            groupable
+            defaultGroups={gomTen ? ['name'] : undefined}
             storageKey={`assets-${kind}${decrease ? '-giam' : ''}-v2`}
             rows={rows}
             rowKey={(r) => r.code}
@@ -224,16 +231,24 @@ export function AssetForm({ value, kind, printScreen, onClose, ghiTang, onSaved,
   const [posting, setPosting] = useState<'increase' | 'decrease' | null>(null);
   const [showPlan, setShowPlan] = useState(false);
   const set = (p: Partial<Asset>) => setV((x) => ({ ...x, ...p }));
-  const [tungChiec, setTungChiec] = useState(true);
-  // Thẻ khai từ phiếu mua: mã gợi ý = tiền tố theo loại + số kế tiếp (sửa được).
+  // [2026-12-09 09:00 AM Nguyễn Văn Thủy] TS — khai từ phiếu mua: MỖI CÁI MỘT THẺ (định danh duy nhất, người dùng chốt 09/12) — bảng N dòng mã · tên · nguyên giá,
+  //   điền sẵn (mã liên tiếp, giá chia đều, phần lẻ dồn dòng cuối), sửa được từng dòng; bỏ ô số lượng / ô tích "Mỗi chiếc một thẻ" (đóng góp)
+  const soThe = dongMua ? Math.max(1, Math.round(dongMua.qty)) : 0;
+  const [dsThe, setDsThe] = useState<{ code: string; name: string; cost: number }[]>([]);
+  const lapDsThe = (dau: string) => {
+    const tong = value.originalCost ?? 0, moi = Math.round(tong / soThe);
+    setDsThe(dayMa(dau, soThe).map((code, i) => ({ code, name: value.name ?? '', cost: i === soThe - 1 ? tong - moi * (soThe - 1) : moi })));
+  };
   useEffect(() => {
-    if (!value.isNew || !dongMua || v.code) return;
+    if (!value.isNew || !dongMua) return;
     const tt = TIEN_TO_THE[kind];
     void api.get<{ code: string }[]>('/api/v1/assets', { kind }).then((ds) => {
       const max = ds.reduce((m, a) => { const x = new RegExp(`^${tt}([0-9]+)$`).exec(a.code); return x ? Math.max(m, Number(x[1])) : m; }, 0);
-      setV((o) => (o.code ? o : { ...o, code: `${tt}${String(max + 1).padStart(5, '0')}` }));
-    }).catch(() => undefined); // nuot-loi: không lấy được danh sách thẻ thì người dùng tự gõ mã
+      const dau = `${tt}${String(max + 1).padStart(5, '0')}`;
+      setV((o) => ({ ...o, code: dau })); lapDsThe(dau);
+    }).catch(() => lapDsThe(`${tt}00001`)); // nuot-loi: không lấy được danh sách thẻ thì đánh từ 00001 (máy chủ báo trùng nếu có)
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const suaThe = (i: number, p: Partial<{ code: string; name: string; cost: number }>) => setDsThe((x) => x.map((t, j) => (j === i ? { ...t, ...p } : t)));
   const { data: branches = [] } = useBranches();
   const { data: categories = [] } = useCategories();
   const { data: costItems = [] } = useDim('cost_item');
@@ -293,16 +308,18 @@ export function AssetForm({ value, kind, printScreen, onClose, ghiTang, onSaved,
         ...(value.isNew && ghiTang ? { ghiTang: ((g) => ({ ...g, lines: g.lines.map((l) => ({ ...(l as object), ...(v.departmentCode ? { department: v.departmentCode } : {}), ...(v.costItemCode ? { costItem: v.costItemCode } : {}) })) }))(ghiTang.tao((kind === 'fixed_asset' ? v.assetAccount : v.depreciationAccount) ?? '')) } : {}),
       };
       if (value.isNew && dongMua) {
-        // Mỗi chiếc một thẻ: N thẻ SL 1, nguyên giá chia đều (phần lẻ dồn thẻ cuối); không thì một thẻ theo số lượng.
-        const n = tungChiec ? Math.max(1, Math.round(dongMua.qty)) : 1;
-        const ma = dayMa(v.code ?? '', n);
-        const tong = v.originalCost ?? 0, moi = Math.round(tong / n);
+        // Mỗi cái một thẻ: mỗi dòng bảng một thẻ SL 1 (mã, tên, nguyên giá theo dòng).
+        const loi = dsThe.find((t) => !t.code.trim() || !t.name.trim() || !(t.cost > 0));
+        if (!dsThe.length || loi) throw new Error('Mỗi thẻ cần mã, tên và nguyên giá lớn hơn 0');
+        if (new Set(dsThe.map((t) => t.code.trim())).size !== dsThe.length) throw new Error('Mã thẻ trong bảng bị trùng');
         return (async () => {
-          for (let i = 0; i < n; i++) {
-            const gia = i === n - 1 ? tong - moi * (n - 1) : moi;
-            await api.post('/api/v1/assets', { ...body, code: ma[i], quantity: n > 1 ? 1 : dongMua.qty, originalCost: gia, depreciableAmount: null, monthlyAmount: null });
-          }
-          dongMua.onXong(ma);
+          const xong: string[] = [];
+          try {
+            for (const t of dsThe) {
+              await api.post('/api/v1/assets', { ...body, code: t.code.trim(), name: t.name.trim(), quantity: 1, originalCost: t.cost, depreciableAmount: null, monthlyAmount: null });
+              xong.push(t.code.trim());
+            }
+          } finally { if (xong.length) dongMua.onXong(xong); }
         })();
       }
       return value.isNew ? api.post('/api/v1/assets', body) : api.put(`/api/v1/assets/${value.code}`, body);
@@ -329,8 +346,22 @@ export function AssetForm({ value, kind, printScreen, onClose, ghiTang, onSaved,
           {!readOnly && v.nguyenGiaSo > 0 && <button type="button" className="btn btn-sm" style={{ marginLeft: 8 }} title="Đặt nguyên giá bằng số trên sổ, rồi bấm Ghi" onClick={() => set({ originalCost: v.nguyenGiaSo!, ...(v.depreciableAmount ? { depreciableAmount: v.nguyenGiaSo! } : {}) })}>Lấy theo sổ</button>}
         </div>)}
       {v.sourceDocNo && <div className="full muted" title="Thẻ lập từ chứng từ mua đã ghi sổ: không hạch toán ghi tăng lại">Chứng từ nguồn: <b>{v.sourceDocNo}</b>{v.sku ? <> · Mã hàng <b>{v.sku}</b></> : null} · giá trị đã ghi sổ ở chứng từ mua</div>}
+      {dongMua ? <div className="full">
+        <label>Thẻ khai từ dòng mua — mỗi cái một thẻ ({soThe} thẻ)</label>
+        <table className="table" style={{ width: '100%' }}>
+          <thead><tr><th style={{ width: 40 }}>#</th><th style={{ width: 150 }}>Mã thẻ (*)</th><th>Tên (*)</th><th className="num" style={{ width: 170 }}>Nguyên giá (*)</th></tr></thead>
+          <tbody>{dsThe.map((t, i) => <tr key={i}>
+            <td>{i + 1}</td>
+            <td><input className="input mono" style={{ width: '100%' }} value={t.code} onChange={(e) => suaThe(i, { code: e.target.value.trim() })} /></td>
+            <td><input className="input" style={{ width: '100%' }} value={t.name} onChange={(e) => suaThe(i, { name: e.target.value })} /></td>
+            <td><input className="input num" style={{ width: '100%' }} inputMode="numeric" value={t.cost ? money(t.cost) : ''} onChange={(e) => suaThe(i, { cost: num(e.target.value) ?? 0 })} /></td>
+          </tr>)}</tbody>
+          <tfoot><tr><td colSpan={3} className="muted">Cộng — tiền dòng mua {money(value.originalCost ?? 0)}{Math.round(dsThe.reduce((x, t) => x + t.cost, 0)) !== Math.round(value.originalCost ?? 0) ? ' (đang lệch)' : ''}</td><td className="num"><b>{money(dsThe.reduce((x, t) => x + t.cost, 0))}</b></td></tr></tfoot>
+        </table>
+      </div> : <>
       <Field label="Mã thẻ (*)"><input className="input mono" value={v.code ?? ''} disabled={!value.isNew} onChange={(e) => set({ code: e.target.value.trim() })} autoFocus={value.isNew} /></Field>
       <Field label="Tên (*)" full><input className="input" value={v.name ?? ''} onChange={(e) => set({ name: e.target.value })} /></Field>
+      </>}
       <Field label="Nhóm tài sản" hint="Nhóm gắn tài khoản nguyên giá / khấu hao / chi phí (khai ở ACC37) — chọn là điền sẵn tài khoản và số tháng">
         <ListPicker items={nhoms.map((c) => ({ code: c.code, name: c.name }))} value={nhomCode} onChange={pickCategory} placeholder="Bấm để chọn" />
       </Field>
@@ -343,17 +374,16 @@ export function AssetForm({ value, kind, printScreen, onClose, ghiTang, onSaved,
       </Field>
       {/* [2026-12-08 07:30 PM Nguyễn Văn Thủy] TS — khai ngay ở đây, không chọn mặt hàng ở danh mục: phần mềm tự tham chiếu mặt hàng cùng tên / tự tạo trong nhóm cố định (tài liệu 48).
           SL > 1 = quản lý theo số lượng, không tách mã từng chiếc (đóng góp) */}
-      <Field label="Đơn vị tính / số lượng" hint={dongMua ? 'Số lượng theo dòng phiếu mua' : 'Số lượng 1: quản lý từng chiếc (mỗi chiếc một thẻ). Lớn hơn 1: quản lý theo số lượng, phân bổ chung'}>
+      {dongMua ? <Field label="Đơn vị tính"><input className="input" style={{ width: 90 }} value={v.unit ?? ''} onChange={(e) => set({ unit: e.target.value })} placeholder="Cái" /></Field> :
+      <Field label="Đơn vị tính / số lượng" hint="Số lượng 1: quản lý từng chiếc (mỗi chiếc một thẻ). Lớn hơn 1: quản lý theo số lượng, phân bổ chung">
         <div className="row" style={{ gap: 6 }}>
           <input className="input" style={{ width: 90 }} value={v.unit ?? ''} onChange={(e) => set({ unit: e.target.value })} placeholder="Cái" />
-          <input className="input num" style={{ width: 80 }} inputMode="numeric" value={dongMua ? dongMua.qty : v.quantity ?? 1} disabled={Boolean(dongMua)} title={dongMua ? 'Số lượng lấy theo dòng phiếu mua' : undefined} onChange={(e) => set({ quantity: num(e.target.value) ?? 1 })} />
+          <input className="input num" style={{ width: 80 }} inputMode="numeric" value={v.quantity ?? 1} onChange={(e) => set({ quantity: num(e.target.value) ?? 1 })} />
         </div>
-        {dongMua && dongMua.qty > 1 && <label className="row" style={{ gap: 6, marginTop: 4 }} title="Tích: mỗi chiếc một thẻ, mã liên tiếp — theo dõi, điều chuyển, thanh lý từng chiếc. Bỏ tích: một thẻ theo số lượng (vd 10 cái quạt giống nhau)">
-          <input type="checkbox" checked={tungChiec} onChange={(e) => setTungChiec(e.target.checked)} /> Mỗi chiếc một thẻ ({Math.round(dongMua.qty)} thẻ{v.code ? `: ${dayMa(v.code, Math.round(dongMua.qty))[0]} → ${dayMa(v.code, Math.round(dongMua.qty)).slice(-1)[0]}` : ''})</label>}
-      </Field>
+      </Field>}
       <Field label="Ngày ghi tăng"><NgayInput className="input" value={v.acquiredDate ?? ''} onChange={(e) => set({ acquiredDate: e.target.value || null })} /></Field>
       <Field label="Ngày bắt đầu trích (*)" hint="Tháng đầu trích theo số ngày còn lại"><NgayInput className="input" value={v.startDate ?? ''} onChange={(e) => set({ startDate: e.target.value })} /></Field>
-      <Field label="Nguyên giá (*)"><input className="input num" inputMode="numeric" value={v.originalCost ? money(v.originalCost) : ''} onChange={(e) => set({ originalCost: num(e.target.value) })} /></Field>
+      {!dongMua && <Field label="Nguyên giá (*)"><input className="input num" inputMode="numeric" value={v.originalCost ? money(v.originalCost) : ''} onChange={(e) => set({ originalCost: num(e.target.value) })} /></Field>}
       <Field label="Giá trị tính khấu hao" hint="Trống = nguyên giá"><input className="input num" inputMode="numeric" value={v.depreciableAmount ? money(v.depreciableAmount) : ''} onChange={(e) => set({ depreciableAmount: num(e.target.value) ?? null })} /></Field>
       <Field label={kind === 'fixed_asset' ? 'Số tháng khấu hao (*)' : 'Số tháng phân bổ (*)'} hint={kind === 'fixed_asset' ? 'Theo khung Phụ lục I Thông tư 45/2013/TT-BTC' : undefined}>
         <input className="input num" inputMode="numeric" value={v.usefulLifeMonths ?? ''} onChange={(e) => set({ usefulLifeMonths: num(e.target.value) })} />

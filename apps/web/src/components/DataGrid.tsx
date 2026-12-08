@@ -114,6 +114,8 @@ export interface DataGridProps<T> {
   onSelect?: (row: T | null) => void;
   /** Cho kéo cột vào ô nhóm để nhóm theo cột. */
   groupable?: boolean;
+  /** [2026-12-09 09:00 AM Nguyễn Văn Thủy] TS — nhóm sẵn theo các cột này khi mở bảng (màn tự bật, vd gom thẻ CCDC theo tên) (đóng góp) */
+  defaultGroups?: string[];
   /** Thanh nút ngoài bảng gọi "Xuất Excel". */
   exportRef?: { current: (() => void) | null };
   /** Các dòng dữ liệu đang hiện (sau lọc, sắp xếp) cho thao tác hàng loạt của trang. */
@@ -229,7 +231,7 @@ export function DataGrid<T>(p: DataGridProps<T>) {
   useEffect(() => { onFilterChange?.(coLoc); }, [coLoc, onFilterChange]);
   const [picker, setPicker] = useState<{ key: string; x: number; y: number } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
-  const [groups, setGroups] = useState<string[]>([]);
+  const [groups, setGroups] = useState<string[]>(p.defaultGroups ?? []);
   const [closed, setClosed] = useState<Set<string>>(new Set());
   const [dropping, setDropping] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);

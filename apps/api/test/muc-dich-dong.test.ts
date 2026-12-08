@@ -133,6 +133,17 @@ describe('Mua hàng luôn nhập kho — mục đích chỉ ghi việc dùng, xu
     const a0 = await call(t, 'POST', `/api/v1/purchase/documents/${id0}/approve`, {});
     expect(a0.status).not.toBe(200);
     expect(JSON.stringify(a0.body)).toContain('chưa khai');
+    // [2026-12-09 09:00 AM Nguyễn Văn Thủy] TS — mỗi cái một thẻ: mua 3 cái mà khai một thẻ số lượng 3 → vẫn chặn (đóng góp)
+    const gop = await call(t, 'POST', '/api/v1/assets', { code: 'CC90009', name: 'Máy khoan', kind: 'tool', branchCode: 'CN01', unit: 'Cái', quantity: 3, startDate: '2026-10-08', originalCost: 2_400_000,
+      usefulLifeMonths: 12, depreciationAccount: '24218', expenseAccount: '64278' });
+    expect(gop.status, JSON.stringify(gop.body)).toBe(201);
+    const s1 = await call(t, 'POST', '/api/v1/purchase/documents', { kind: 'receipt', branchCode: 'CN01', partnerCode: NCC, priceIncludesVat: false, orderDiscount: {}, outsideOrder: { reason: 'thử' },
+      docDate: '2026-10-08', invoice: { no: 'MDD-04B', date: '2026-10-08' }, purposeCode: 'MUA-CCDC', lines: dong(['CC90009']) });
+    expect(s1.status, JSON.stringify(s1.body)).toBe(201);
+    await call(t, 'POST', `/api/v1/purchase/documents/${String(s1.body.data.id)}/submit`, {});
+    const a1 = await call(t, 'POST', `/api/v1/purchase/documents/${String(s1.body.data.id)}/approve`, {});
+    expect(a1.status).not.toBe(200);
+    expect(JSON.stringify(a1.body)).toContain('mỗi thẻ một cái');
     const ma = ['CC90001', 'CC90002', 'CC90003'];
     for (const code of ma) {
       const c = await call(t, 'POST', '/api/v1/assets', { code, name: 'Máy khoan', kind: 'tool', branchCode: 'CN01', unit: 'Cái', quantity: 1, startDate: '2026-10-08', originalCost: 800_000,

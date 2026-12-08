@@ -898,9 +898,10 @@ async function nguonThe(trx: Db, tenantId: string, input: AssetInput, actor?: st
     const p = await trx.selectFrom('products').select(['sku', 'item_id']).where('tenant_id', '=', tenantId).where('sku', '=', input.sku).executeTakeFirst();
     if (!p) throw Errors.validation(`Mã hàng ${input.sku} không có trong danh mục mặt hàng`);
     Object.assign(out, { sku: p.sku, item_id: p.item_id });
-  } else if (actor) {
-    Object.assign(out, await hangNgamCuaThe(trx, tenantId, actor, input));
   }
+  // [2026-12-09 09:00 AM Nguyễn Văn Thủy] TS — thẻ KHÔNG bắt buộc gắn mặt hàng (người dùng chốt 09/12): CCDC / TSCĐ là bảng riêng, định danh bằng seri_item_id;
+  //   không tự tạo mã trong danh mục hàng hoá nữa (hangNgamCuaThe thôi gọi). Thẻ gom theo tên ở phân hệ (đóng góp)
+  void actor;
   return out;
 }
 
@@ -909,7 +910,8 @@ async function nguonThe(trx: Db, tenantId: string, input: AssetInput, actor?: st
  *   Thẻ chưa chọn mặt hàng → phần mềm tự tham chiếu: dùng lại mặt hàng cùng tên (cùng model nhiều thẻ), chưa có thì tự tạo mặt hàng trong nhóm cố định
  *   cùng vai trò (CCDC / TSCĐ / TSCĐ vô hình / chi phí trả trước), mã sinh theo tiền tố nhóm, không bán. Mặt hàng chỉ để tham chiếu item_id (đóng góp)
  */
-async function hangNgamCuaThe(trx: Db, tenantId: string, actor: string, input: AssetInput): Promise<{ sku?: string; item_id?: string | null }> {
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export async function hangNgamCuaThe(trx: Db, tenantId: string, actor: string, input: AssetInput): Promise<{ sku?: string; item_id?: string | null }> {
   const ten = input.name.replace(/\s+/g, ' ').trim().slice(0, MAX_TEN_HANG).trim();
   if (!ten) return {};
   const same = await sameNameProduct(trx, tenantId, ten);

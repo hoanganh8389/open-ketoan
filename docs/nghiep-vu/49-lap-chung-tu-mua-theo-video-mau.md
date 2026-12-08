@@ -53,6 +53,17 @@ Yêu cầu: luồng hạch toán giống mẫu; tài khoản nằm ngay trên l�
 - Sổ chứng từ (business_documents): phiếu mua (nhập, trả / đổi, chi phí, hoá đơn, trả tiền, ứng trước, đơn đặt), kho, quỹ, tài sản, kế toán,
   hợp đồng đều đăng ký trước khi ghi sổ.
 
+## 3b. CCDC / TSCĐ luôn định danh duy nhất (chốt 09/12)
+
+<!-- [2026-12-09 09:00 AM Nguyễn Văn Thủy] TS — mỗi cái một thẻ, không tự sinh mã hàng (đóng góp) -->
+
+- Mua N cái CCDC / TSCĐ cùng tên → **N thẻ, N mã**, mỗi thẻ số lượng 1. Số lượng lẻ, hay khai một thẻ số lượng N → chặn duyệt.
+- Khai từ dòng phiếu mua: hộp thẻ đầy đủ, phần đầu là **bảng N dòng** (mã · tên · nguyên giá) điền sẵn — mã liên tiếp theo tiền tố CC / TS / TT,
+  tên theo dòng mua, nguyên giá chia đều (phần lẻ dồn dòng cuối); sửa được từng dòng. Bỏ ô số lượng và ô tích "Mỗi chiếc một thẻ".
+- Thẻ **không tự sinh mã hàng** ở danh mục; item_id không bắt buộc. Định danh là `seri_item_id` (tài liệu 48); sau này hàng hoá cần theo dõi
+  từng chiếc dùng chung cách này.
+- Danh sách CCDC / TSCĐ có nút **Gom theo tên**: mỗi tên một nhóm, bấm tên mở / thu các thẻ.
+
 ## 4. Việc còn lại (treo, làm sau khi người dùng test xong — chốt 09/12)
 
 1. Chi phí trả trước: nút **Tập hợp chứng từ** — chọn chứng từ mua đã ghi Nợ 242 để lập thẻ / bảng phân bổ (như cuối video).
