@@ -914,10 +914,14 @@ Vẫn ${viec}?`);
   // Phiếu nhập NGOÀI ĐƠN (không theo đơn đặt nào): ngoại lệ được phép — bắt buộc lý do, đóng dấu khi duyệt, kế toán rà soát riêng.
   const outside = v.kind === 'receipt' && !(v.refIds ?? []).length;
   // [2026-12-08 10:00 AM Nguyễn Văn Thủy] MH — nhập ngoài đơn: điền sẵn lý do mặc định (bớt một bước), người dùng sửa / xoá được (đóng góp)
-  const LY_DO_NGOAI_DON = 'Mua hàng phát sinh, không qua đơn đặt hàng';
+  // [2026-12-08 04:10 PM Nguyễn Văn Thủy] MH — lý do điền sẵn theo nhóm mục đích mua (vẫn sửa được); đổi mục đích mà lý do còn là câu mặc định thì đổi theo (đóng góp)
+  const LY_DO_MAC_DINH = ['Mua hàng phát sinh, không qua đơn đặt hàng', 'Mua dùng ngay (CCDC, tài sản…), không qua đơn đặt hàng', 'Mua dịch vụ, chi phí trực tiếp, không qua đơn đặt hàng'];
+  const LY_DO_NGOAI_DON = !khongQuaKho ? LY_DO_MAC_DINH[0]! : mdPhieu?.followUp && mdPhieu.followUp !== 'none' ? LY_DO_MAC_DINH[1]! : LY_DO_MAC_DINH[2]!;
   useEffect(() => {
-    if (outside && !readOnly && !v.outsideOrder?.reason) setV((x) => (x.outsideOrder?.reason ? x : { ...x, outsideOrder: { ...x.outsideOrder, reason: LY_DO_NGOAI_DON } }));
-  }, [outside, readOnly]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!outside || readOnly) return;
+    const cu = v.outsideOrder?.reason ?? '';
+    if (!cu || (LY_DO_MAC_DINH.includes(cu) && cu !== LY_DO_NGOAI_DON)) setV((x) => ({ ...x, outsideOrder: { ...x.outsideOrder, reason: LY_DO_NGOAI_DON } }));
+  }, [outside, readOnly, LY_DO_NGOAI_DON]); // eslint-disable-line react-hooks/exhaustive-deps
   // [2026-11-30 04:20 PM kiennt] NT-DM-021 — dòng hàng mua chưa có thuế (mặt hàng chưa khai thuế): phải chọn tay trước khi ghi (đóng góp)
   const thieuThue = isGoods ? v.lines.flatMap((l, i) => (l.sku && l.lineType === 'buy' && l.qty > 0 && !l.taxCode ? [`${i + 1} (${l.sku})`] : [])) : [];
   const problems = [
