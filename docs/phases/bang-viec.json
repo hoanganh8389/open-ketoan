@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 8
+      "count": 7
     },
     {
       "key": "merging",
@@ -25,7 +25,7 @@
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 87
+      "count": 88
     },
     {
       "key": "paused",
@@ -11441,14 +11441,8 @@
       "title": "Đợt 3d lượt C: hướng dẫn, mẫu in, soi lược đồ — 663 dòng; lõi nhận chủ bốn bảng helpcards, helpplaces, printprofiles, printtemplatesettings (Q046-7)",
       "priority": "P2",
       "status": "partial",
-      "column": "doing",
-      "claim": {
-        "who": "Johnny Chu - Chu Hoàng Anh (lane R, phiên Claude, s046-0024)",
-        "branch": "fix/s046-0024-da-co",
-        "state": "đang làm",
-        "since": "2026-12-08",
-        "dot": "PHASE-046 · S046-14 sửa gấp — migration lõi 0024 (beta.12, lượt C) ghi sổ \"đã có\" trên CSDL kế toán…"
-      },
+      "column": "partial",
+      "claim": null,
       "modules": [
         "he-thong",
         "tong-hop"
