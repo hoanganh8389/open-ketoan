@@ -20,7 +20,7 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 216
+      "count": 215
     },
     {
       "key": "partial",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 384
+      "count": 385
     }
   ],
   "items": [
@@ -11104,9 +11104,15 @@
       "phase": "PHASE-045",
       "title": "NT-UAR-5: gói phát hành Open-Kế Toán độc lập theo khuôn open-silk UAR-AT-33 (#426): tarball + SHA256SUMS + manifest + SBOM CycloneDX, ảnh Docker gắn bản; cài m…",
       "priority": "P1",
-      "status": "todo",
-      "column": "todo",
-      "claim": null,
+      "status": "partial",
+      "column": "doing",
+      "claim": {
+        "who": "Johnny Chu - Chu Hoàng Anh (lane R, phiên Claude, s045-18-goi)",
+        "branch": "feat/s045-18-goi-phat-hanh",
+        "state": "đang làm",
+        "since": "2026-12-08",
+        "dot": "PHASE-045 · S045-18 — NT-UAR-5: gói phát hành Open-Kế Toán độc lập (bộ cài không mã nguồn + ảnh Doc…"
+      },
       "modules": [
         "he-thong",
         "tong-hop"
@@ -11478,15 +11484,9 @@
       "phase": "PHASE-046",
       "title": "Đợt 3d lượt E: cài đặt POS ở lại app làm connector (Q046-6) — đổi mã core.pos-installation. sang tiền tố app có bí danh, phan-loai.json đổi nhóm C → G",
       "priority": "P2",
-      "status": "partial",
-      "column": "doing",
-      "claim": {
-        "who": "Johnny Chu - Chu Hoàng Anh (lane R, phiên Claude, s046-luot-e)",
-        "branch": "docs/s046-16-phan-loai-pos",
-        "state": "đang làm",
-        "since": "2026-12-08",
-        "dot": "PHASE-046 · S046-16 lượt E — POS ở lại app (Q046-6), giữ mã core.pos-installation. (Q046-9, chủ dự …"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [
         "he-thong",
         "tong-hop"
