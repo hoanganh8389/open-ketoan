@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { createGzip } from 'node:zlib';
 import {
   IMAGES, KIT_DIRS, MANIFEST, MANIFEST_SCHEMA, SBOM, SUMS, buildSbom, checkRelease, imageFile, imageName, kitCompose, kitDir, kitFile,
-  migrations, sha256, sha256File, sumsText, tarGz,
+  imageIdOfSave, migrations, sha256, sha256File, sumsText, tarGz,
 } from './lib.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -48,8 +48,7 @@ if (!flag('--khong-anh')) {
       execFileSync('docker', ['build', '-f', df, '-t', name, '--label', `org.opencontainers.image.version=${ver}`, '--label', `org.opencontainers.image.revision=${commit}`,
         '--label', 'org.opencontainers.image.title=open-ketoan-' + svc, '.'], { cwd: ROOT, stdio: 'inherit' });
     }
-    let id;
-    try { id = docker('image', 'inspect', '--format', '{{.Id}}', name); } catch { console.error(`Chưa có ảnh ${name}: chạy kèm --build, hoặc docker build -f ${df} -t ${name} .`); process.exit(1); }
+    try { docker('image', 'inspect', '--format', '{{.Id}}', name); } catch { console.error(`Chưa có ảnh ${name}: chạy kèm --build, hoặc docker build -f ${df} -t ${name} .`); process.exit(1); }
     const file = imageFile(svc, ver);
     console.log(`→ docker save ${name} → ${file}`);
     await new Promise((resolve, reject) => {
@@ -59,6 +58,11 @@ if (!flag('--khong-anh')) {
       w.on('finish', resolve); w.on('error', reject);
       p.on('exit', (c) => (c === 0 ? null : reject(new Error(`docker save thoát ${c}`))));
     });
+    // [2026-12-08 09:24 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-18: image ID lấy từ bản lưu docker save, không từ inspect (kho containerd)
+    // Image ID = digest cấu hình ghi trong bản lưu: là ID máy cài thấy sau docker load. Không lấy `docker image inspect .Id` —
+    // kho ảnh containerd (Docker Desktop) trả digest danh sách manifest, khác ID sau khi nạp.
+    const id = await imageIdOfSave(path.join(out, file));
+    if (!id) { console.error(`${file}: không đọc được image ID trong bản lưu`); process.exit(1); }
     images.push({ service: svc, name, id, file, sha256: await sha256File(path.join(out, file)) });
   }
 }
