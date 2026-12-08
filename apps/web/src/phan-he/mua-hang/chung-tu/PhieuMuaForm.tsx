@@ -583,10 +583,13 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
       // [2026-12-01 09:44 AM kiennt] NT-MH-033 — hàng mua lấy giá theo dòng giá (hợp đồng / NCC) thì lấy luôn thuế của dòng giá đó (0195) → thuế mặt hàng → trống (đóng góp)
       // [2026-12-04 09:30 AM Nguyễn Văn Thủy] MH22 — mã thuế cũ (V08, V13K…) của dòng giá / mặt hàng đổi sang loại đang dùng (8, KCT…) (đóng góp)
       const thueGia = isBuy && fixed ? maThueMoi(fixed.row.taxCode) : '';
-      const taxCode = thueGia || maThueMoi(p.taxInCode) || (isBuy ? '' : thueMacDinh(v.docDate));
+      // [2026-12-09 10:30 AM Nguyễn Văn Thủy] MH22 — dòng mã tạm ~ lấy từ hoá đơn NCC khi ghép mã giữ thuế suất trên hoá đơn (căn cứ pháp lý), không lấy thuế khai ở danh mục (đóng góp)
+      const thueHd = line?.sku?.startsWith('~') && line.taxCode ? line.taxCode : '';
+      const taxCode = thueHd || thueGia || maThueMoi(p.taxInCode) || (isBuy ? '' : thueMacDinh(v.docDate));
       const rate = TAX_RATE[taxCode] ?? 0;
       const conv = (price: number, inc: boolean) => (inc === v.priceIncludesVat ? price : inc ? roundPrice(price / (1 + rate / 100)) : roundPrice(price * (1 + rate / 100)));
-      const price = isBuy && fixed ? conv(fixed.price, fixed.row.priceIncludesVat) : line?.price ?? 0;
+      const tuHoaDon = Boolean(line?.sku?.startsWith('~'));
+      const price = isBuy && fixed && !tuHoaDon ? conv(fixed.price, fixed.row.priceIncludesVat) : line?.price ?? 0;
       // Tên, ĐVT, thuế suất, nhãn: theo danh mục mặt hàng (không sửa tay trên phiếu).
       // Mặt hàng của NCC: ghi chú khai sẵn tự điền vào ghi chú dòng (dòng chưa ghi), kèm mã / tên hàng bên NCC.
       const own = v.partnerCode ? sp.rows.find((r) => r.partnerCode === v.partnerCode && r.sku === sku && (r.note || r.nccSku || r.nccName)) : undefined;
@@ -1392,7 +1395,7 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
               originalCost: Math.round(calc.lines.find((x) => x.lineKey === l.lineKey)?.beforeTax ?? l.qty * l.price), acquiredDate: v.docDate, startDate: v.docDate,
               branchCode: v.branchCode ?? '', departmentCode: v.departmentCode || (v.branchCode ? cay.defaultDept(v.branchCode) : '') || null, sku: null,
               ...(fa ? { assetAccount: tkMd(l) ?? null } : { depreciationAccount: tkMd(l) ?? '' }) }}
-            dongMua={{ qty: l.qty, onXong: (codes) => { theVuaXong.current = true; setV((x) => ({ ...x, lines: x.lines.map((y) => (y.lineKey === l.lineKey ? { ...y, assetCodes: codes } : y)) })); } }}
+            dongMua={{ qty: l.qty, onXong: (codes) => { theVuaXong.current = true; setDirty(true); setV((x) => ({ ...x, lines: x.lines.map((y) => (y.lineKey === l.lineKey ? { ...y, assetCodes: codes } : y)) })); } }}
             onClose={() => { if (theVuaXong.current && khaiThe === '*') { theVuaXong.current = false; return; } theVuaXong.current = false; setKhaiThe(null); }} />;
         })()}
         {theMo && loaiThe && <TheTaiSan kind={loaiThe} printScreen="" value={theMo as never} onClose={() => setTheMo(null)} />}
@@ -1866,7 +1869,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                       ['tien', co('tien') && <th className="num" title="SL × đơn giá chưa thuế − chiết khấu: tiền hàng sau chiết khấu, chưa thuế">Thành tiền chưa thuế (sau CK)</th>],
                       ['vat', co('vat') && <th className="num">Tiền thuế</th>],
                       ['gom', co('gom') && <th className="num" title="Thành tiền chưa thuế + tiền thuế (sau chiết khấu)">Thành tiền (gồm thuế)</th>],
-                      ['tkno', cotHien.tkno && <th title={khongQuaKho ? 'TK Nợ của dòng — gợi ý theo mục đích mua (ACC41), sửa thẳng trên dòng' : 'TK kho (Nợ) của dòng — gợi ý theo Quy tắc hạch toán (ACC41), sửa thẳng trên dòng'}>{khongQuaKho ? 'TK chi phí' : v.kind === 'return' ? 'TK kho (Có)' : 'TK kho'}</th>],
+                      ['tkno', cotHien.tkno && <th title={khongQuaKho ? 'TK Nợ của dòng — gợi ý theo mục đích mua (ACC41), sửa thẳng trên dòng' : 'TK kho (Nợ) của dòng — gợi ý theo Quy tắc hạch toán (ACC41), sửa thẳng trên dòng'}>{khongQuaKho ? (loaiThe === 'fixed_asset' ? 'TK tài sản' : loaiThe ? 'TK chờ phân bổ' : 'TK chi phí') : v.kind === 'return' ? 'TK kho (Có)' : 'TK kho'}</th>],
                       ['tkco', cotHien.tkco && <th title="TK phải trả nhà cung cấp của dòng — gợi ý theo ACC41, sửa thẳng trên dòng">TK công nợ</th>],
                       ['tkthue', cotHien.tkthue && <th title="TK thuế GTGT đầu vào của dòng — gợi ý theo loại thuế / ACC41, sửa thẳng trên dòng">TK thuế GTGT</th>],
                       ['giasau', co('giasau') && <th className="num" title="Thành tiền gồm thuế ÷ SL: đơn giá thực trả sau chiết khấu, đã gồm VAT">Đơn giá sau CK, gồm VAT</th>],
@@ -1930,7 +1933,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                             </div>}</td>
                           </>],
                           ['dvt', <>
-                          <td style={{ whiteSpace: 'nowrap' }}>{khongQuaKho && !loaiThe ? <span className="muted" title="Chi phí, dịch vụ: không cần chọn ĐVT">{l.nccUnit || l.unit || '—'}</span> : <>{(() => { const us = unitsOf(l.sku); if (!l.sku && !readOnly) return l.newItem ? <input className="input" style={{ width: 70 }} value={l.unit} placeholder="Lon" onChange={(e) => setLine(l.lineKey, { unit: e.target.value })} /> : <span className="muted" style={{ fontSize: 11.5 }}>chọn mã trước</span>; return us.length && !readOnly ? (
+                          <td style={{ whiteSpace: 'nowrap' }}>{khongQuaKho && (!loaiThe || l.sku.startsWith('~')) ? <span className="muted" title={loaiThe ? 'Công cụ, tài sản: ĐVT ghi trên thẻ (mỗi cái một thẻ)' : 'Chi phí, dịch vụ: không cần chọn ĐVT'}>{l.nccUnit || l.unit || '—'}</span> : <>{(() => { const us = unitsOf(l.sku); if (!l.sku && !readOnly) return l.newItem ? <input className="input" style={{ width: 70 }} value={l.unit} placeholder="Lon" onChange={(e) => setLine(l.lineKey, { unit: e.target.value })} /> : <span className="muted" style={{ fontSize: 11.5 }}>chọn mã trước</span>; return us.length && !readOnly ? (
                             <select className="select input" style={{ width: 112 }} value={us.find((u) => u.unit.toLowerCase() === l.unit.toLowerCase())?.unit ?? ''} onChange={(e) => changeUnit(l, e.target.value)} title="ĐVT khai ở Danh mục mặt hàng (×tỉ lệ về ĐVT nhỏ nhất) — đổi ĐVT thì đơn giá quy đổi theo">
                               {!us.some((u) => u.unit.toLowerCase() === l.unit.toLowerCase()) && <option value="">{l.unit || '—'}</option>}
                               {us.map((u) => <option key={u.unit} value={u.unit}>{u.unit}</option>)}

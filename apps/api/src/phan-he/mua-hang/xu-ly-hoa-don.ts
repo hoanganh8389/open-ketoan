@@ -190,10 +190,15 @@ export type PhanLoai = 'hang' | 'dich_vu';
 const TU_DICH_VU = /(?<![\p{L}\p{N}])(điện(?!\s*thoại)|phí|cước|dịch vụ|thuê|tiền điện|tiền nước|điện năng|bảo hiểm|quảng cáo|vận chuyển|giao hàng|sửa chữa|bảo trì|bảo dưỡng|tư vấn|phần mềm|thuê bao|internet|viễn thông|lắp đặt|vệ sinh|phát chuyển|đào tạo|hoa hồng|kiểm định|xét nghiệm|in ấn)(?![\p{L}\p{N}])/iu;
 
 /** Tự suy: có dòng nhận diện ra mặt hàng → mua hàng; mọi dòng chưa nhận diện mà tên mang chữ dịch vụ → dịch vụ. Người dùng đã chọn thì theo người dùng. */
-export function phanLoaiHoaDon(inv: Pick<SupplierInvoice, 'data' | 'lines'>, coPhieuNhap: boolean): { phanLoai: PhanLoai; tuChon: boolean } {
+// [2026-12-09 10:45 AM Nguyễn Văn Thủy] MH22 — dòng đã ghép MÃ DỊCH VỤ (nhóm Dịch vụ) không làm hoá đơn thành mua hàng: mọi dòng đã ghép đều là mã dịch vụ
+//   → hoá đơn dịch vụ (trước đây ghép mã dịch vụ xong, lần lập sau bị gợi ý nhầm sang mua hàng hoá) (đóng góp)
+export function phanLoaiHoaDon(inv: Pick<SupplierInvoice, 'data' | 'lines'>, coPhieuNhap: boolean, maDichVu?: ReadonlySet<string>): { phanLoai: PhanLoai; tuChon: boolean } {
   const chon = (inv.data as Record<string, unknown> | undefined)?.phanLoai;
   if (chon === 'hang' || chon === 'dich_vu') return { phanLoai: chon, tuChon: true };
-  if (coPhieuNhap || inv.lines.some((l) => l.sku)) return { phanLoai: 'hang', tuChon: false };
+  if (coPhieuNhap) return { phanLoai: 'hang', tuChon: false };
+  const ghep = inv.lines.filter((l) => l.sku);
+  if (ghep.length && maDichVu && ghep.every((l) => maDichVu.has(l.sku!))) return { phanLoai: 'dich_vu', tuChon: false };
+  if (ghep.length) return { phanLoai: 'hang', tuChon: false };
   const ls = inv.lines.filter((l) => String(l.nccName ?? '').trim());
   const dv = ls.filter((l) => TU_DICH_VU.test(l.nccName));
   return { phanLoai: ls.length && dv.length * 2 >= ls.length ? 'dich_vu' : 'hang', tuChon: false };

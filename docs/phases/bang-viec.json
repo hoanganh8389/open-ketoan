@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 7
+      "count": 6
     },
     {
       "key": "merging",
@@ -25,7 +25,7 @@
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 88
+      "count": 89
     },
     {
       "key": "paused",
@@ -11419,14 +11419,8 @@
       "title": "Đợt 3d lượt B: thư viện, quản lý ứng dụng, MCP — 896 dòng",
       "priority": "P2",
       "status": "partial",
-      "column": "doing",
-      "claim": {
-        "who": "Johnny Chu - Chu Hoàng Anh (lane R, phiên Claude, s046-13-b)",
-        "branch": "feat/s046-13-b-gan-loi",
-        "state": "đang làm",
-        "since": "2026-12-08",
-        "dot": "PHASE-046 · S046-13 B — lượt B đổi chỗ gắn sang lõi (bước 5): thư viện / MCP / quản lý ứng dụng gắn…"
-      },
+      "column": "partial",
+      "claim": null,
       "modules": [
         "he-thong",
         "tong-hop"

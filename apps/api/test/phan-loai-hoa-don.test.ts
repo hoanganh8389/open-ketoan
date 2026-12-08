@@ -19,6 +19,9 @@ describe('Phân loại hoá đơn đầu vào', () => {
   it('tên hàng thường, có mã hàng, người dùng chọn', () => {
     expect(phanLoaiHoaDon(hd(['Sữa bột Colosbaby 800g']), false).phanLoai).toBe('hang');
     expect(phanLoaiHoaDon(hd(['Cước vận chuyển'], 'SP001'), false).phanLoai).toBe('hang');
+    // dòng đã ghép mã dịch vụ (nhóm Dịch vụ) vẫn là hoá đơn dịch vụ
+    expect(phanLoaiHoaDon(hd(['Cước vận chuyển'], 'DV000001'), false, new Set(['DV000001'])).phanLoai).toBe('dich_vu');
+    expect(phanLoaiHoaDon(hd(['Cước vận chuyển'], 'SP001'), false, new Set(['DV000001'])).phanLoai).toBe('hang');
     expect(phanLoaiHoaDon(hd(['Cước vận chuyển'], '', { phanLoai: 'hang' }), false)).toEqual({ phanLoai: 'hang', tuChon: true });
   });
   it('chữ chỉ chứa từ khoá bên trong một từ khác không tính', () => {

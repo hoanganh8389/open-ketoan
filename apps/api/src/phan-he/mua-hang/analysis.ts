@@ -728,10 +728,18 @@ async function extraChecks(trx: Db, tenantId: string, doc: PDoc, docs: StoredDoc
   const fold = (x: string) => x.trim().toLowerCase();
   for (const l of goods) {
     if (!(l.qty > 0)) out.push({ level: 'error', code: 'qty_zero', blocking: true, lineKey: l.lineKey, text: `${l.sku}: số lượng phải lớn hơn 0` });
-    if (chiPhi) continue;
+    // CCDC / TSCĐ chưa gắn mã hàng (mã tạm hàng NCC): ĐVT theo dõi trên thẻ, không kiểm theo danh mục.
+    if (chiPhi || (mdd?.loaiThe && l.sku.startsWith('~'))) continue;
     const us = units[l.sku];
     // Mã không có trong danh mục / dòng bỏ trống ĐVT: không nhập kho được (không quy đổi được) — chặn duyệt.
-    if (!us?.length) { out.push({ level: 'error', code: 'sku_unknown', blocking: true, lineKey: l.lineKey, text: `${l.sku}: mã chưa có trong danh mục mặt hàng — chọn mã có sẵn hoặc khai mặt hàng trước` }); continue; }
+    if (!us?.length) {
+      // Mã có trong danh mục nhưng chưa khai ĐVT (thường là mã dịch vụ) — báo đúng nguyên nhân thay vì "chưa có mã".
+      const co = await trx.selectFrom('products').select('sku').where('tenant_id', '=', tenantId).where('sku', '=', l.sku).executeTakeFirst();
+      out.push({ level: 'error', code: 'sku_unknown', blocking: true, lineKey: l.lineKey, text: co
+        ? `${l.sku}: mã chưa khai ĐVT nên không nhập kho được — khai ĐVT ở danh mục, hoặc chọn mục đích Chi phí nếu đây là dịch vụ`
+        : `${l.sku}: mã chưa có trong danh mục mặt hàng — chọn mã có sẵn hoặc khai mặt hàng trước` });
+      continue;
+    }
     if (!l.unit.trim()) { out.push({ level: 'error', code: 'unit_unknown', blocking: true, lineKey: l.lineKey, text: `${l.sku}: chưa chọn ĐVT (có: ${us.map((u) => u.unit).join(', ')})` }); continue; }
     if (!us.some((u) => fold(u.unit) === fold(l.unit))) { out.push({ level: 'error', code: 'unit_unknown', blocking: true, lineKey: l.lineKey, text: `${l.sku}: ĐVT "${l.unit}" chưa khai cho mặt hàng (đang có: ${us.map((u) => u.unit).join(', ')})` }); continue; }
     const hd = l.nccUnit?.trim();

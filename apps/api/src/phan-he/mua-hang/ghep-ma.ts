@@ -89,6 +89,9 @@ async function tiLe(trx: Db, tenantId: string, sku: string, unit: string): Promi
   if (!p) throw Errors.validation(`Mã ${sku} không có trong danh mục mặt hàng (DM10)`, { findings: [{ code: 'VALIDATION_ERROR', field: 'sku', title: 'Chọn mã có trong danh mục' }] });
   if (sku.startsWith('~')) throw Errors.validation('Không ghép vào một mã tạm khác — chọn mã mình ở danh mục', { findings: [{ code: 'VALIDATION_ERROR', field: 'sku', title: 'Chọn mã mình' }] });
   const us = await trx.selectFrom('product_units').select(['unit', 'ratio']).where('tenant_id', '=', tenantId).where('sku', '=', sku).execute();
+  // [2026-12-09 09:00 AM Nguyễn Văn Thủy] MH — mã không khai ĐVT nào (dịch vụ thêm nhanh chỉ có tên): nhận ĐVT trên hoá đơn, tỉ lệ 1 — dịch vụ không tồn kho,
+  //   không quy đổi. Trước: ĐVT rỗng → duyệt đề nghị ghép báo "không có đề nghị ghép đang chờ duyệt" (đóng góp)
+  if (!us.length && !(p.unit ?? '').trim()) return { ratio: 1, base: unit, name: p.name };
   const base = us.find((u) => Number(u.ratio) === 1)?.unit ?? p.unit;
   const u = us.find((x) => x.unit.toLowerCase() === unit.toLowerCase()) ?? (unit.toLowerCase() === (p.unit ?? '').toLowerCase() ? { unit: p.unit, ratio: '1' } : null);
   if (!u) throw Errors.validation(`Mặt hàng ${sku} chưa khai ĐVT "${unit}" — khai ĐVT (tỉ lệ) ở DM10 rồi ghép`, { findings: [{ code: 'VALIDATION_ERROR', field: 'unit', title: 'ĐVT chưa khai ở mặt hàng' }] });
@@ -178,7 +181,7 @@ export async function ghepDongHoaDon(trx: Db, auth: AuthContext, invoiceId: stri
     if (!x.unit) {
       const us = await trx.selectFrom('product_units').select(['unit', 'ratio']).where('tenant_id', '=', tenantId).where('sku', '=', x.sku).execute();
       const p = await trx.selectFrom('products').select('unit').where('tenant_id', '=', tenantId).where('sku', '=', x.sku).executeTakeFirst();
-      x.unit = us.find((u) => u.unit.toLowerCase() === l.ncc_unit.toLowerCase())?.unit ?? us.find((u) => Number(u.ratio) === 1)?.unit ?? p?.unit ?? l.ncc_unit;
+      x.unit = us.find((u) => u.unit.toLowerCase() === l.ncc_unit.toLowerCase())?.unit ?? us.find((u) => Number(u.ratio) === 1)?.unit ?? (p?.unit || l.ncc_unit || 'Lần');
     }
     const unit = x.unit;
     const key = khoaHangNcc({ nccSku: l.ncc_sku, nccName: l.ncc_name, nccUnit: l.ncc_unit });

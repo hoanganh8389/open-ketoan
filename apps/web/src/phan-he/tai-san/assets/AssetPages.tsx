@@ -36,17 +36,25 @@ import { NgayInput } from '@/components/NgayInput';
 
 export type AssetKind = 'fixed_asset' | 'tool' | 'prepaid';
 const KIND_LABEL: Record<AssetKind, string> = { fixed_asset: 'Tài sản cố định', tool: 'Công cụ dụng cụ', prepaid: 'Chi phí chờ phân bổ' };
+/** Ngưỡng nguyên giá tài sản cố định (TT 45/2013): thẻ CCDC / chi phí trả trước từ mức này được cảnh báo. */
+const NGUONG_TSCD = 30_000_000;
+/** Khai thẻ từ dòng mua: quá số này thì cảnh báo xem lại mục đích; quá tối đa thì không lập (mỗi cái một thẻ). */
+const THE_CANH_BAO = 200;
+const THE_TOI_DA = 500;
 const STATUS_LABEL: Record<string, string> = { in_use: 'Đang dùng', stopped: 'Tạm ngừng trích', disposed: 'Đã ghi giảm' };
+/** Trạng thái hiển thị: thẻ đang dùng đã trích / phân bổ hết (còn lại 0) là "Đã kết thúc". */
+const trangThaiThe = (r: { status: string; remaining: number }, kind: AssetKind) =>
+  r.status === 'in_use' && r.remaining <= 0 ? (kind === 'fixed_asset' ? 'Đã khấu hao hết' : 'Đã kết thúc phân bổ') : r.status === 'in_use' ? (kind === 'fixed_asset' ? 'Đang khấu hao' : 'Đang phân bổ') : STATUS_LABEL[r.status] ?? r.status;
 const AUDIT_RESULT: Record<string, string> = { ok: 'Còn, đang dùng tốt', damaged: 'Hỏng, cần sửa chữa', unused: 'Không dùng đến', missing: 'Thiếu, không tìm thấy' };
 const thisMonth = () => new Date().toISOString().slice(0, 7);
 const today = () => new Date().toISOString().slice(0, 10);
 const parseMoney = (s: string) => (s.trim() === '' ? undefined : Number(s.replace(/[^\d-]/g, '')));
 
-interface Category { code: string; name: string; kind: AssetKind; kindLabel: string; assetAccount: string | null; depreciationAccount: string; expenseAccount: string; usefulLifeMonths: number | null; parentCode: string | null; isActive: boolean }
+interface Category { code: string; name: string; kind: AssetKind; kindLabel: string; assetAccount: string | null; depreciationAccount: string; expenseAccount: string; usefulLifeMonths: number | null; allocationMethod?: 'daily' | 'monthly'; parentCode: string | null; isActive: boolean }
 interface Allocation { percent: number; branchCode: string | null; expenseAccount: string; costItemCode: string | null; departmentCode: string | null; contractCode: string | null }
 interface Asset {
   code: string; name: string; kind: AssetKind; kindLabel: string; categoryCode: string | null; categoryName: string | null; branchCode: string; branchName: string;
-  unit: string; quantity: number; acquiredDate: string | null; startDate: string; originalCost: number; currentCost: number; depreciableAmount: number | null; usefulLifeMonths: number;
+  unit: string; quantity: number; acquiredDate: string | null; startDate: string; originalCost: number; currentCost: number; depreciableAmount: number | null; usefulLifeMonths: number; allocationMethod?: 'daily' | 'monthly';
   monthlyAmount: number | null; openingAccumulated: number; openingAsOf: string | null; openingRemainingMonths: number | null;
   assetAccount: string | null; depreciationAccount: string; expenseAccount: string; costItemCode: string | null; departmentCode: string | null; contractCode: string | null;
   toolGroupCode?: string | null; usagePurposeCode?: string | null;
@@ -123,7 +131,7 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
             title={chuaGan ? 'Hiện mọi thẻ' : 'Thẻ chưa gắn mặt hàng: mở thẻ, chọn mặt hàng để truy vết người giữ ở Hành trình mặt hàng (ACC95)'}>{chuaGan ? `Đang lọc: chưa gắn mặt hàng (${soChuaGan}) ✕` : `Chưa gắn mặt hàng (${soChuaGan})`}</button>}
           {(soLech > 0 || lechSo) && <button className="btn btn-sm" onClick={() => setLechSo(!lechSo)}
             title={lechSo ? 'Hiện mọi thẻ' : 'Nguyên giá trên thẻ khác số trên sổ của chứng từ nguồn (giá vốn tháng tính lại, chứng từ sửa / huỷ): mở thẻ, bấm Lấy theo sổ'}>{lechSo ? `Đang lọc: lệch sổ (${soLech}) ✕` : `Lệch sổ (${soLech})`}</button>}
-          <button className={`btn btn-sm${gomTen ? ' btn-primary' : ''}`} onClick={() => setGomTen(!gomTen)}
+          <button className="btn btn-sm" style={gomTen ? { fontWeight: 600, borderColor: 'var(--base, #2563eb)', color: 'var(--base, #2563eb)' } : undefined} onClick={() => setGomTen(!gomTen)}
             title={gomTen ? 'Hiện từng thẻ' : 'Gom các thẻ cùng tên: bấm tên để mở / thu danh sách thẻ'}>{gomTen ? 'Đang gom theo tên ✕' : 'Gom theo tên'}</button>
           <PrintButton bare screen={meta.code} templates={assetTemplates(kind, decrease ? 'first' : false)} disabled={!picked.length} label={picked.length ? `In ${picked.length} thẻ đã chọn` : 'In (tích chọn thẻ)'} getDocs={() => loadAssetCards(picked)} />
         </div>
@@ -159,7 +167,7 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
               { key: 'holder', header: 'Người giữ', width: 140, hidden: true, value: (r) => [r.holderEmployeeCode, r.holderDepartmentCode].filter(Boolean).join(' · ') + (r.holderLocation ? ` (${r.holderLocation})` : '') },
               { key: 'categoryName', header: 'Loại' },
               { key: 'branchCode', header: 'Chi nhánh', type: 'code' },
-              { key: 'startDate', header: 'Ngày bắt đầu tính khấu hao', type: 'date' },
+              { key: 'startDate', header: kind === 'fixed_asset' ? 'Ngày bắt đầu tính khấu hao' : 'Ngày bắt đầu phân bổ', type: 'date' },
               { key: 'usefulLifeMonths', header: kind === 'fixed_asset' ? 'Thời gian sử dụng (tháng)' : 'Số kỳ phân bổ', type: 'number' },
               { key: 'currentCost', header: 'Nguyên giá', type: 'money', sum: true },
               { key: 'accumulated', header: kind === 'fixed_asset' ? 'Hao mòn luỹ kế' : 'Giá trị đã phân bổ', type: 'money', sum: true },
@@ -168,7 +176,9 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
               { key: 'lastPeriod', header: 'Trích tới tháng', type: 'code', hidden: true },
               { key: 'expenseAccount', header: 'TK chi phí', type: 'code', hidden: true, value: (r) => (r.allocations.length ? r.allocations.map((l) => l.expenseAccount).join(', ') : r.expenseAccount) },
               { key: 'depreciationAccount', header: meta.credit, type: 'code', hidden: true },
-              { key: 'status', header: 'Trạng thái', value: (r) => STATUS_LABEL[r.status] ?? r.status, render: (r) => <span className={`badge ${r.status === 'in_use' ? 'badge-ok' : 'badge-gray'}`}>{STATUS_LABEL[r.status] ?? r.status}</span> },
+              // [2026-12-09 09:00 AM Nguyễn Văn Thủy] TS — vòng đời thẻ theo tài liệu kế toán: Đang dùng (đang phân bổ / khấu hao) → Đã kết thúc (trích hết, còn lại 0)
+              //   / Đã ghi giảm. "Đã kết thúc" suy từ số còn lại, không lưu riêng (đóng góp)
+              { key: 'status', header: 'Trạng thái', value: (r) => trangThaiThe(r, kind), render: (r) => <span className={`badge ${r.status === 'in_use' && r.remaining > 0 ? 'badge-ok' : 'badge-gray'}`}>{trangThaiThe(r, kind)}</span> },
             ] satisfies Column<Asset>[]}
           />
         )}
@@ -236,6 +246,7 @@ export function AssetForm({ value, kind, printScreen, onClose, ghiTang, onSaved,
   const soThe = dongMua ? Math.max(1, Math.round(dongMua.qty)) : 0;
   const [dsThe, setDsThe] = useState<{ code: string; name: string; cost: number }[]>([]);
   const lapDsThe = (dau: string) => {
+    if (soThe > THE_TOI_DA) { setDsThe([]); return; }
     const tong = value.originalCost ?? 0, moi = Math.round(tong / soThe);
     setDsThe(dayMa(dau, soThe).map((code, i) => ({ code, name: value.name ?? '', cost: i === soThe - 1 ? tong - moi * (soThe - 1) : moi })));
   };
@@ -270,7 +281,7 @@ export function AssetForm({ value, kind, printScreen, onClose, ghiTang, onSaved,
     const c = catOf(code);
     const n = c?.parentCode ? catOf(c.parentCode) : undefined;
     const tk = (k: 'assetAccount' | 'depreciationAccount' | 'expenseAccount') => c?.[k] || n?.[k] || null;
-    set({ categoryCode: code || null, ...(c && value.isNew ? { assetAccount: tk('assetAccount'), depreciationAccount: tk('depreciationAccount') ?? '', expenseAccount: tk('expenseAccount') ?? '', usefulLifeMonths: v.usefulLifeMonths || c.usefulLifeMonths || n?.usefulLifeMonths || undefined } : {}) });
+    set({ categoryCode: code || null, ...(c && value.isNew ? { assetAccount: tk('assetAccount'), depreciationAccount: tk('depreciationAccount') ?? '', expenseAccount: tk('expenseAccount') ?? '', usefulLifeMonths: v.usefulLifeMonths || c.usefulLifeMonths || n?.usefulLifeMonths || undefined, allocationMethod: c.allocationMethod ?? n?.allocationMethod ?? v.allocationMethod } : {}) });
   };
   const base = v.depreciableAmount || v.originalCost;
   // [2026-11-26 11:30 AM Nguyễn Văn Thủy] TSCD — công thức theo kế toán: Giá trị còn lại = Giá trị tính KH − KH luỹ kế;
@@ -287,7 +298,8 @@ export function AssetForm({ value, kind, printScreen, onClose, ghiTang, onSaved,
   const allocTotal = allocations.reduce((s, a) => s + Number(a.percent || 0), 0);
   const setAlloc = (i: number, p: Partial<Allocation>) => set({ allocations: allocations.map((a, j) => (j === i ? { ...a, ...p } : a)) });
   const viewAgain = useViewAgain();
-  const thieuGhi = !v.code ? 'Chưa nhập mã thẻ' : !v.name ? 'Chưa nhập tên' : !v.startDate ? 'Chưa nhập ngày bắt đầu trích' : !v.originalCost ? 'Chưa nhập nguyên giá'
+  const thieuGhi = dongMua && soThe > THE_TOI_DA ? `Dòng mua ${soThe.toLocaleString('vi-VN')} cái vượt ${THE_TOI_DA} thẻ một lần khai — kiểm tra lại mục đích mua hoặc số lượng trên chứng từ`
+    : !v.code ? 'Chưa nhập mã thẻ' : !v.name ? 'Chưa nhập tên' : !v.startDate ? 'Chưa nhập ngày bắt đầu trích' : !v.originalCost ? 'Chưa nhập nguyên giá'
     : !v.usefulLifeMonths ? (kind === 'fixed_asset' ? 'Chưa nhập số tháng khấu hao' : 'Chưa nhập số tháng phân bổ')
     : kind === 'fixed_asset' && !v.assetAccount ? 'Chưa chọn TK nguyên giá (211x, 213x) — chọn Nhóm tài sản để điền sẵn'
     : !v.depreciationAccount ? (kind === 'fixed_asset' ? 'Chưa chọn TK hao mòn' : 'Chưa chọn TK chờ phân bổ') : !v.expenseAccount ? 'Chưa chọn TK chi phí'
@@ -296,7 +308,7 @@ export function AssetForm({ value, kind, printScreen, onClose, ghiTang, onSaved,
     mutationFn: () => {
       const body = {
         code: v.code, name: v.name, kind, categoryCode: v.categoryCode || null, branchCode: v.branchCode || branches.find((b) => b.isActive)?.code, unit: v.unit ?? '', quantity: v.quantity ?? 1,
-        acquiredDate: v.acquiredDate || null, startDate: v.startDate, originalCost: v.originalCost, depreciableAmount: v.depreciableAmount || null, usefulLifeMonths: v.usefulLifeMonths,
+        acquiredDate: v.acquiredDate || null, startDate: v.startDate, originalCost: v.originalCost, depreciableAmount: v.depreciableAmount || null, usefulLifeMonths: v.usefulLifeMonths, allocationMethod: kind === 'fixed_asset' ? 'daily' : v.allocationMethod ?? 'daily',
         monthlyAmount: v.monthlyAmount || (luyKe > 0 && khTu ? khTu : null), openingAccumulated: v.openingAccumulated ?? 0, openingAsOf: v.openingAsOf || null,
         openingRemainingMonths: v.openingRemainingMonths ?? (luyKe > 0 && v.openingAsOf ? thangConLaiTu : null), assetAccount: v.assetAccount || null, depreciationAccount: v.depreciationAccount, expenseAccount: v.expenseAccount,
         costItemCode: v.costItemCode || null, departmentCode: v.departmentCode || null, contractCode: v.contractCode || null,
@@ -337,7 +349,15 @@ export function AssetForm({ value, kind, printScreen, onClose, ghiTang, onSaved,
         {!value.isNew && value.code && <span data-view-ok><PrintButton screen={printScreen} templates={assetTemplates(kind, value.status === 'disposed' ? 'first' : false)} title="In thẻ theo nội dung đã ghi" getDocs={() => loadAssetCards([value as Asset])} /></span>}
         <button className="btn" onClick={onClose}>Đóng</button>
         {/* [2026-11-26 01:05 PM Nguyễn Văn Thủy] TSCD — #62 tab Test: thiếu ô bắt buộc (vd TK nguyên giá của TSCĐ) thì nút Ghi khoá và nói thiếu gì — trước: gửi lên mới bị chặn "Thẻ tài sản chưa đúng" (đóng góp) */}
-        {!readOnly && <button className="btn btn-primary" disabled={save.isPending || Boolean(thieuGhi)} title={thieuGhi || undefined} onClick={() => save.mutate()}>Ghi</button>}
+        {!readOnly && <button className="btn btn-primary" disabled={save.isPending || Boolean(thieuGhi)} title={thieuGhi || undefined} onClick={() => {
+          // [2026-12-09 09:00 AM Nguyễn Văn Thủy] TS — AC3 tài liệu kế toán: thẻ CCDC / chi phí trả trước có nguyên giá đạt ngưỡng TSCĐ (30.000.000 đ) → cảnh báo,
+          //   chỉ ghi khi kế toán xác nhận (đóng góp)
+          const giaMax = dongMua ? Math.max(0, ...dsThe.map((t) => t.cost)) : v.originalCost ?? 0;
+          if (kind !== 'fixed_asset' && giaMax >= NGUONG_TSCD && !window.confirm(`Nguyên giá ${money(giaMax)} đ đạt ngưỡng tài sản cố định (${money(NGUONG_TSCD)} đ). Cân nhắc ghi nhận ở phân hệ Tài sản cố định.
+
+Vẫn ghi thẻ ${KIND_LABEL[kind].toLowerCase()}?`)) return;
+          save.mutate();
+        }}>Ghi</button>}
       </>}>
       {ghiTang && value.isNew && <div className="full muted" title="Ghi thẻ là ghi sổ luôn chứng từ ghi tăng theo hoá đơn — không phải hạch toán ghi tăng lại">{ghiTang.nhan} · Ghi: lập thẻ và hạch toán Nợ <b className="mono">{(kind === 'fixed_asset' ? v.assetAccount : v.depreciationAccount) || '…'}</b>, thuế GTGT / Có phải trả</div>}
       {/* [2026-12-05 06:00 PM Nguyễn Văn Thủy] HD — T03: nguyên giá thẻ lệch số trên sổ của chứng từ nguồn → báo + Lấy theo sổ (đóng góp) */}
@@ -347,7 +367,11 @@ export function AssetForm({ value, kind, printScreen, onClose, ghiTang, onSaved,
         </div>)}
       {v.sourceDocNo && <div className="full muted" title="Thẻ lập từ chứng từ mua đã ghi sổ: không hạch toán ghi tăng lại">Chứng từ nguồn: <b>{v.sourceDocNo}</b>{v.sku ? <> · Mã hàng <b>{v.sku}</b></> : null} · giá trị đã ghi sổ ở chứng từ mua</div>}
       {dongMua ? <div className="full">
-        <label>Thẻ khai từ dòng mua — mỗi cái một thẻ ({soThe} thẻ)</label>
+        <label>Thẻ khai từ dòng mua — mỗi cái một thẻ ({soThe.toLocaleString('vi-VN')} thẻ)</label>
+        {soThe > THE_CANH_BAO && <div className={`alert ${soThe > THE_TOI_DA ? 'alert-error' : 'alert-warn'}`} style={{ margin: '4px 0' }}>
+          Dòng mua {soThe.toLocaleString('vi-VN')} cái — mỗi cái một thẻ sẽ lập {soThe.toLocaleString('vi-VN')} thẻ. Công cụ dụng cụ, tài sản thường mua số lượng ít:
+          kiểm tra lại mục đích mua (hàng hoá nhập kho?) hoặc số lượng.{soThe > THE_TOI_DA ? ` Một lần khai tối đa ${THE_TOI_DA} thẻ.` : ''}</div>}
+        <div style={{ maxHeight: 340, overflowY: 'auto' }}>
         <table className="table" style={{ width: '100%' }}>
           <thead><tr><th style={{ width: 40 }}>#</th><th style={{ width: 150 }}>Mã thẻ (*)</th><th>Tên (*)</th><th className="num" style={{ width: 170 }}>Nguyên giá (*)</th></tr></thead>
           <tbody>{dsThe.map((t, i) => <tr key={i}>
@@ -356,8 +380,9 @@ export function AssetForm({ value, kind, printScreen, onClose, ghiTang, onSaved,
             <td><input className="input" style={{ width: '100%' }} value={t.name} onChange={(e) => suaThe(i, { name: e.target.value })} /></td>
             <td><input className="input num" style={{ width: '100%' }} inputMode="numeric" value={t.cost ? money(t.cost) : ''} onChange={(e) => suaThe(i, { cost: num(e.target.value) ?? 0 })} /></td>
           </tr>)}</tbody>
-          <tfoot><tr><td colSpan={3} className="muted">Cộng — tiền dòng mua {money(value.originalCost ?? 0)}{Math.round(dsThe.reduce((x, t) => x + t.cost, 0)) !== Math.round(value.originalCost ?? 0) ? ' (đang lệch)' : ''}</td><td className="num"><b>{money(dsThe.reduce((x, t) => x + t.cost, 0))}</b></td></tr></tfoot>
+          <tfoot style={{ position: 'sticky', bottom: 0, background: 'var(--surface, #fff)' }}><tr><td colSpan={3} className="muted">Cộng — tiền dòng mua {money(value.originalCost ?? 0)}{Math.round(dsThe.reduce((x, t) => x + t.cost, 0)) !== Math.round(value.originalCost ?? 0) ? ' (đang lệch)' : ''}</td><td className="num"><b>{money(dsThe.reduce((x, t) => x + t.cost, 0))}</b></td></tr></tfoot>
         </table>
+        </div>
       </div> : <>
       <Field label="Mã thẻ (*)"><input className="input mono" value={v.code ?? ''} disabled={!value.isNew} onChange={(e) => set({ code: e.target.value.trim() })} autoFocus={value.isNew} /></Field>
       <Field label="Tên (*)" full><input className="input" value={v.name ?? ''} onChange={(e) => set({ name: e.target.value })} /></Field>
@@ -388,6 +413,11 @@ export function AssetForm({ value, kind, printScreen, onClose, ghiTang, onSaved,
       <Field label={kind === 'fixed_asset' ? 'Số tháng khấu hao (*)' : 'Số tháng phân bổ (*)'} hint={kind === 'fixed_asset' ? 'Theo khung Phụ lục I Thông tư 45/2013/TT-BTC' : undefined}>
         <input className="input num" inputMode="numeric" value={v.usefulLifeMonths ?? ''} onChange={(e) => set({ usefulLifeMonths: num(e.target.value) })} />
       </Field>
+      {/* [2026-12-09 09:00 AM Nguyễn Văn Thủy] TS — BR-08a.1: phương pháp phân bổ của thẻ (lấy theo loại khi chọn loại) (đóng góp) */}
+      {kind !== 'fixed_asset' && <Field label="Phương pháp phân bổ" hint="Theo số ngày thực tế: tháng bắt đầu tính theo số ngày sử dụng. Đều theo tháng: tháng bắt đầu tính trọn một tháng">
+        <select className="select input" value={v.allocationMethod ?? 'daily'} onChange={(e) => set({ allocationMethod: e.target.value as 'daily' | 'monthly' })}>
+          <option value="daily">Theo số ngày thực tế</option><option value="monthly">Đều theo tháng</option>
+        </select></Field>}
       <Field label={kind === 'fixed_asset' ? 'KH luỹ kế' : 'Luỹ kế đã phân bổ'} hint="Đã trích trước khi dùng phần mềm (tài sản chuyển từ sổ cũ)"><input className="input num" inputMode="numeric" value={v.openingAccumulated ? money(v.openingAccumulated) : ''} onChange={(e) => set({ openingAccumulated: num(e.target.value) ?? 0 })} /></Field>
       <Field label="Luỹ kế tính tới ngày" hint="KH luỹ kế đã gồm cả tháng của ngày này — phần mềm trích từ tháng sau (vd ngày 31/10 → trích từ tháng 11)"><NgayInput className="input" value={v.openingAsOf ?? ''} onChange={(e) => set({ openingAsOf: e.target.value || null })} /></Field>
       <Field label="Giá trị còn lại" hint="= Giá trị tính khấu hao − KH luỹ kế (tự tính)"><input className="input num" disabled title="Ô tự tính = Giá trị tính khấu hao − KH luỹ kế; sửa nguyên giá / giá trị tính KH / KH luỹ kế để đổi" value={giaTriConLai ? money(giaTriConLai) : ''} /></Field>
@@ -785,7 +815,7 @@ function CategoryForm({ value, parents, cap = 'nhom', onClose }: { value: Partia
   const viewAgain = useViewAgain();
   const save = useMutation({
     mutationFn: () => {
-      const body = { code: v.code, name: v.name, kind: v.kind, assetAccount: v.kind === 'fixed_asset' ? v.assetAccount || null : null, depreciationAccount: v.depreciationAccount, expenseAccount: v.expenseAccount, usefulLifeMonths: v.usefulLifeMonths || null, parentCode: v.parentCode || null, isActive: v.isActive ?? true };
+      const body = { code: v.code, name: v.name, kind: v.kind, assetAccount: v.kind === 'fixed_asset' ? v.assetAccount || null : null, depreciationAccount: v.depreciationAccount, expenseAccount: v.expenseAccount, usefulLifeMonths: v.usefulLifeMonths || null, allocationMethod: v.allocationMethod ?? 'daily', parentCode: v.parentCode || null, isActive: v.isActive ?? true };
       return value.isNew ? api.post('/api/v1/asset-categories', body) : api.patch(`/api/v1/asset-categories/${value.code}`, body);
     },
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ['asset-categories'] }); if (value.isNew) onClose(); else viewAgain[1](); },
@@ -808,6 +838,10 @@ function CategoryForm({ value, parents, cap = 'nhom', onClose }: { value: Partia
       </Field>
       <Field label="Tài khoản chi phí"><AccountPicker postingOnly={!isGroup} value={v.expenseAccount ?? ''} onChange={(expenseAccount) => set({ expenseAccount })} /></Field>
       <Field label="Số tháng ngầm định"><input className="input num" inputMode="numeric" value={v.usefulLifeMonths ?? ''} onChange={(e) => set({ usefulLifeMonths: e.target.value ? Number(e.target.value.replace(/\D/g, '')) : null })} /></Field>
+      {v.kind !== 'fixed_asset' && <Field label="Phương pháp phân bổ" hint="Thẻ thuộc loại này lấy sẵn phương pháp, sửa được trên thẻ">
+        <select className="select input" value={v.allocationMethod ?? 'daily'} onChange={(e) => set({ allocationMethod: e.target.value as 'daily' | 'monthly' })}>
+          <option value="daily">Theo số ngày thực tế</option><option value="monthly">Đều theo tháng</option>
+        </select></Field>}
       <ErrorBox error={save.error ? errorText(save.error) : null} />
     </Modal>
   );
@@ -856,6 +890,10 @@ export function AssetEventsPage({ kind }: { kind: EventPageKind }) {
       { key: 'resultLabel', header: 'Kết quả' },
       { key: 'bookQuantity', header: 'SL sổ', type: 'number' },
       { key: 'actualQuantity', header: 'SL thực tế', type: 'number' },
+      // [2026-12-09 09:00 AM Nguyễn Văn Thủy] TS — BR-08c.4: chênh lệch kiểm kê so với sổ theo dõi (thực tế − sổ); âm = thiếu, kế toán xử lý ghi giảm (đóng góp)
+      { key: 'chenhLech', header: 'Chênh lệch', type: 'number', title: 'SL thực tế − SL sổ. Âm: thiếu so với sổ (xử lý ghi giảm); dương: thừa so với sổ',
+        value: (r) => (r.actualQuantity === null || r.actualQuantity === undefined ? '' : String(r.actualQuantity - (r.bookQuantity ?? 0))),
+        render: (r) => { if (r.actualQuantity === null || r.actualQuantity === undefined) return null; const d = r.actualQuantity - (r.bookQuantity ?? 0); return <span className={d < 0 ? 'text-bad' : d > 0 ? 'text-warn' : 'muted'}>{d > 0 ? `+${d}` : d}</span>; } },
     ] satisfies Column<AssetEvent>[])),
     { key: 'note', header: 'Ghi chú' },
   ];
