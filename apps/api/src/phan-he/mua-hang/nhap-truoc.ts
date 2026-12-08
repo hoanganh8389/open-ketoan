@@ -48,6 +48,8 @@ async function nkEvent(trx: Db, tenantId: string, docKey: string): Promise<NkEve
 export async function kiemNhapTruoc(trx: Db, tenantId: string, d: { id?: string; stockReceiptKey: string; branchCode: string; partnerCode: string }) {
   const e = await nkEvent(trx, tenantId, d.stockReceiptKey);
   if (e.status === 'cancelled') throw Errors.validation(`Phiếu nhập kho ${e.doc_no} đã huỷ`);
+  // [2026-12-08 kiennt] NT-KHO-010 — chỉ phiếu nhập đã duyệt (đã ghi sổ) mới hoàn thiện bằng chứng từ mua (đóng góp)
+  if (e.status !== 'posted') throw Errors.validation(`Phiếu nhập kho ${e.doc_no} chưa duyệt — duyệt phiếu nhập trước rồi mới lập chứng từ mua`);
   if (e.payload.purposeCode !== NHAP_CHO_MUA) throw Errors.validation(`Phiếu nhập kho ${e.doc_no} không phải lý do "Nhập mua chưa có chứng từ" — chỉ phiếu lý do đó mới hoàn thiện bằng chứng từ mua`);
   if (e.payload.branchCode !== d.branchCode) throw Errors.validation(`Phiếu nhập kho ${e.doc_no} của chi nhánh ${e.payload.branchCode}, chứng từ mua ở ${d.branchCode} — chọn đúng chi nhánh`);
   if (e.payload.partner?.code && d.partnerCode && e.payload.partner.code !== d.partnerCode) throw Errors.validation(`Phiếu nhập kho ${e.doc_no} của nhà cung cấp ${e.payload.partner.code}, chứng từ mua chọn ${d.partnerCode}`);
@@ -63,7 +65,7 @@ export async function phieuNhapChoMua(trx: Db, tenantId: string, q: { branchCode
   const rows = (await sql<NkEvent>`
     SELECT e.id::text AS id, e.doc_key, e.doc_no, e.doc_date::text AS doc_date, e.version, e.status, e.payload
       FROM accounting_events e
-     WHERE e.tenant_id = ${tenantId} AND e.doc_key LIKE 'kho:nk:%' AND e.payload->>'purposeCode' = ${NHAP_CHO_MUA} AND e.status <> 'cancelled'
+     WHERE e.tenant_id = ${tenantId} AND e.doc_key LIKE 'kho:nk:%' AND e.payload->>'purposeCode' = ${NHAP_CHO_MUA} AND e.status = 'posted'
        AND (${q.branchCode ?? null}::text IS NULL OR e.payload->>'branchCode' = ${q.branchCode ?? null})
        AND (${q.partnerCode ?? null}::text IS NULL OR e.payload->'partner'->>'code' = ${q.partnerCode ?? null})
        AND NOT EXISTS (SELECT 1 FROM purchase_documents p WHERE p.tenant_id = e.tenant_id AND p.data->>'stockReceiptKey' = e.doc_key AND p.status <> 'cancelled')
@@ -91,6 +93,7 @@ async function ghiLaiPhieuNhap(trx: Db, auth: AuthContext, e: NkEvent, lines: Nk
 export async function giaThucPhieuNhap(trx: Db, auth: AuthContext, docKey: string, buy: { sku: string; qty: number; amount: number }[], purchase: { id: string; docNo: string }) {
   const e = await nkEvent(trx, auth.tenantId, docKey);
   if (e.status === 'cancelled') throw Errors.validation(`Phiếu nhập kho ${e.doc_no} đã huỷ — không hoàn thiện được`);
+  if (e.status !== 'posted') throw Errors.validation(`Phiếu nhập kho ${e.doc_no} chưa duyệt — duyệt phiếu nhập trước`);
   const qMua = new Map<string, { qty: number; amount: number }>();
   for (const b of buy) { const x = qMua.get(b.sku) ?? { qty: 0, amount: 0 }; qMua.set(b.sku, { qty: x.qty + b.qty, amount: x.amount + b.amount }); }
   const qNk = new Map<string, number>();

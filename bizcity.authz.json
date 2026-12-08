@@ -611,6 +611,12 @@
       "module": "kho"
     },
     {
+      "key": "kho:dieu-chinh-duyet",
+      "label": "Duyệt / bỏ duyệt phiếu nhập, xuất kho lập ở Kho",
+      "risk": "high",
+      "module": "kho"
+    },
+    {
       "key": "kho:dieu-chinh-huy",
       "label": "Huỷ phiếu điều chỉnh kho",
       "risk": "low",
@@ -1726,6 +1732,7 @@
         "kho:chuyen-kho-nhan",
         "kho:chuyen-kho-sua",
         "kho:chuyen-kho-xem",
+        "kho:dieu-chinh-duyet",
         "kho:dieu-chinh-huy",
         "kho:dieu-chinh-lap",
         "kho:dieu-chinh-xem",
@@ -2061,6 +2068,7 @@
         "kho:chuyen-kho-nhan",
         "kho:chuyen-kho-sua",
         "kho:chuyen-kho-xem",
+        "kho:dieu-chinh-duyet",
         "kho:dieu-chinh-huy",
         "kho:dieu-chinh-lap",
         "kho:dieu-chinh-xem",
