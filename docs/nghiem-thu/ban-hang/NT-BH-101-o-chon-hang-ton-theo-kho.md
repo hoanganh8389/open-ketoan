@@ -1,12 +1,13 @@
 # NT-BH-101 · Ô chọn "Mã hàng" trên phiếu: Tồn theo đúng chi nhánh + "Kho xuất hàng" đang chọn, thanh cuộn không che cột Tồn
 <!-- [2026-12-07 05:21 PM Võ Hoàng] NGHIEM-THU — NT-BH-101: tạo phiếu, đã chốt 07/12 (góp ý thử máy local) (đóng góp) -->
+<!-- [2026-12-07 07:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-101: đã lên main (#1048 vào dev, #1052 dev → main), trả chỗ (đóng góp) -->
 
 | | |
 |---|---|
 | Phân hệ | Bán hàng (BH10 / BH11) + ô chọn hàng dùng chung của giao diện (cùng dùng ở mua hàng, chuyển kho, kiểm kê) + API đọc tồn |
 | Bộ phận yêu cầu | Bán hàng — Võ Hoàng, góp ý khi thử trên máy local 07/12 |
 | Ngày tạo | 07/12/2026 |
-| Trạng thái | **Đã chốt** 07/12/2026 (Hoàng: "cần lấy đúng theo Kho xuất hàng"); code trên nhánh `feat/nt-bh-099-bh18-ba-the` (cùng dòng giữ chỗ NT-BH-099 — R-FLOW-3 một nhánh một dòng) |
+| Trạng thái | **Chờ nghiệm thu** — chốt 07/12/2026 (Hoàng: "cần lấy đúng theo Kho xuất hàng"); code + test xong (§5); **đã lên main** 07/12/2026: PR #1048 vào dev, #1052 dev → main (cùng nhánh NT-BH-099); đã trả chỗ |
 | Liên quan | [NT-BH-099](NT-BH-099-bh18-ba-the-tong-quan-ctkm-bao-cao.md) (cùng nhánh) |
 | Trụ cột / tiêu chí | không đổi sổ / chứng từ; API đọc tồn thêm một tham số **tuỳ chọn**, không truyền thì kết quả như cũ; không migration |
 
