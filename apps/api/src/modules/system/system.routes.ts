@@ -132,7 +132,7 @@ export async function systemRoutes(app: FastifyInstance): Promise<void> {
   });
 
   // [2026-12-06 10:07 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — B3b phần 1: đường UAR (assembleApp coreHealth) — lõi giữ hai route này, app chỉ góp kiểm L1 qua readinessChecks
-  //   [2026-12-08 06:00 PM Johnny Chu - Chu Hoàng Anh] S045-21: thân health đường cũ giữ bookMode / envLabel / bugReportUrl thêm một bản (đường lùi); bỏ cùng main.ts ở S045-15.
+  //   [2026-12-08 06:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-21: thân health đường cũ giữ bookMode / envLabel / bugReportUrl thêm một bản (đường lùi); bỏ cùng main.ts ở S045-15.
   if (!app.hasDecorator('ketoanCoreHealth')) {
   app.get('/api/v1/system/health', {
     config: { public: true },
