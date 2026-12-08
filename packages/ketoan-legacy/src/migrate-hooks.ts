@@ -94,6 +94,10 @@ export const CORE_COVERED_BY_KETOAN: Readonly<Record<string, string>> = {
   '0022_platform_ma_mot_lan_bo_ham.sql': 'chờ open-ketoan lên lõi (R-FLOW) — đi cùng 0021',
   // [2026-12-05 07:38 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 12 (T02 · LEAN-3) — chỉ mục cho khoá ngoại của lõi; chỉ thêm chỉ mục, nhận khi lên lõi qua R-FLOW
   '0023_platform_chi_muc_khoa_ngoai.sql': 'chờ open-ketoan lên lõi (R-FLOW) — chỉ mục khoá ngoại của các bảng lõi (DB Lean v0 · LEAN-3); kế toán nhận cùng các bảng 0021 / 0022',
+  // [2026-12-08 11:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-14 / Q046-7: bốn bảng help_cards, help_places, print_profiles, print_template_settings
+  //   lõi nhận chủ (open-silk #516, 0.8.0-beta.12) — CSDL kế toán ĐÃ CÓ từ 0028 / 0103 / 0113 (RLS bằng bizcity_tenant_visible(bigint) của 0041).
+  //   Chạy 0024 trên CSDL kế toán: cài mới thì lỗi (hàm của 0041 chưa có lúc lõi chạy trước), cài cũ thì trùng bảng ⇒ ghi sổ "đã có", không chạy.
+  '0024_platform_huong_dan_mau_in.sql': '0028_cau_hinh_mau_in.sql + 0103_ho_so_in.sql + 0113_the_huong_dan.sql (bốn bảng hướng dẫn / mẫu in, lõi nhận chủ — Q046-7)',
 };
 
 /** [2026-11-29 04:01 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8 (G-1) — mục bắt đầu bằng "chờ" = hoãn (không ghi sổ); còn lại = đã có bản tương đương (ghi sổ, không chạy). */
