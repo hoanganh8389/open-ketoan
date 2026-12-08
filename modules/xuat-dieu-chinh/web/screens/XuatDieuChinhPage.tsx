@@ -116,7 +116,7 @@ export function XuatDieuChinhPage() {
       </FilterLayout>
       {keToan && (
         <ChungTuKeToan docKey={keToan.source === 'module' ? `xuat-dieu-chinh:${keToan.id}` : keToan.coreDocKey ?? ''} title={`Phiếu xuất điều chỉnh ${keToan.docNo ?? ''}`} onClose={() => setKeToan(null)}
-          actions={<button type="button" className="btn btn-sm" title={keToan.source === 'module' ? 'Mở form phiếu: xem đủ dòng hàng, in, huỷ, sao chép' : 'Phiếu cũ của cầu nối: xem, huỷ'}
+          actions={<button type="button" className="btn btn-sm btn-primary" title={keToan.source === 'module' ? 'Mở form phiếu: xem đủ dòng hàng, in, huỷ, sao chép' : 'Phiếu cũ của cầu nối: xem, huỷ'}
             onClick={() => { const r = keToan; setKeToan(null); if (r.source === 'module') setOpen({ phieu: r }); else setOld(r); }}>Mở phiếu</button>} />
       )}
       {open && (
