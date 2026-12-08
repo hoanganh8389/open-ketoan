@@ -52,7 +52,9 @@ export function XuatDungTuPhieu({ docId, docNo, purposeName, onClose, onDone }: 
       footer={<><button className="btn" onClick={onClose}>Huỷ</button><button className="btn btn-primary" disabled={dang || ct.isLoading} title={dang ? 'Đang ghi…' : ct.isLoading ? 'Đang tải dòng hàng' : undefined} onClick={() => void ghi()}>{dang ? 'Đang ghi…' : 'Ghi phiếu xuất kho'}</button></>}>
       <div className="full" style={{ gridColumn: '1 / -1' }}>
         {loi && <ErrorBox error={loi} />}
-        <div className="muted" style={{ marginBottom: 8 }}>Hàng đã nhập kho theo phiếu {docNo}{purposeName ? ` (mục đích mua: ${purposeName})` : ''}. Phiếu xuất kho là chứng từ con của phiếu nhập này.</div>
+        <div className="muted" style={{ marginBottom: 8 }}>Hàng đã nhập kho theo phiếu {docNo}{purposeName ? ` (mục đích mua: ${purposeName})` : ''}. Phiếu xuất kho là chứng từ con của phiếu nhập này.
+          {/* [2026-12-08 kiennt] NT-KHO-010 — phiếu xuất lập ở Kho ghi chờ duyệt (đóng góp) */}
+          {' '}Ghi xong phiếu ở trạng thái <b>Chờ duyệt</b>: tồn kho, bút toán chỉ ghi khi người được cấp quyền duyệt duyệt ở Kho → Phiếu xuất kho.</div>
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 8 }}>
           <div className="field" style={{ minWidth: 280 }}><label>Mục đích xuất (*)</label>
             <select className={`select input${loiLyDo ? ' input-error' : ''}`} value={lyDo} onChange={(e) => { setLyDo(e.target.value); setLoiLyDo(''); }}>

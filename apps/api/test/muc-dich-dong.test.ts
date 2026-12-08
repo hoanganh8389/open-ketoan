@@ -6,7 +6,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, nguoiDuyet, setupTenant, type TestCtx } from './helpers.js';
 import { dispatchOnce } from '../src/core/events.js';
 
 let t: TestCtx;
@@ -86,6 +86,14 @@ describe('Mua hàng luôn nhập kho — mục đích chỉ ghi việc dùng, xu
     const x = await call(t, 'POST', '/api/v1/kho/phieu-xuat', { key: 'xdung-mdd-0001', docDate: '2026-10-06', branchCode: 'CN01', purposeCode: 'XDUNG-CCDC',
       parentRef: `mua-hang.document:${idCcdc}`, lines: [{ lineKey: 'l1', sku: SKU, name: 'Kệ trưng bày', unit: 'Hộp', qty: 1 }] });
     expect([200, 201], JSON.stringify(x.body)).toContain(x.status);
+    expect(await ton() - t0).toBe(0); // NT-KHO-010: chờ duyệt
+    // Sửa phiếu chờ (không gửi lại chứng từ cha): vẫn giữ phiếu nhập mua là chứng từ cha.
+    const sua = await call(t, 'POST', '/api/v1/kho/phieu-xuat', { key: 'xdung-mdd-0001', sua: true, docDate: '2026-10-06', branchCode: 'CN01', purposeCode: 'XDUNG-CCDC',
+      description: 'Sửa diễn giải', lines: [{ lineKey: 'l1', sku: SKU, name: 'Kệ trưng bày', unit: 'Hộp', qty: 1 }] });
+    expect(sua.status, JSON.stringify(sua.body)).toBe(200);
+    const kt = await nguoiDuyet(t);
+    const dy = await call(kt, 'POST', '/api/v1/kho/phieu-xuat/duyet', { docKey: x.body.data.docKey });
+    expect(dy.status, JSON.stringify(dy.body)).toBe(200);
     expect(await ton() - t0).toBe(-1);
     void k242; // giá trị Nợ 242 có khi chạy giá vốn bình quân cuối kỳ
     const l = await sql<{ to_ref: string }>`SELECT to_ref FROM document_links WHERE tenant_id = ${tid}::bigint AND from_ref = ${'kho.xuat:kho:xk:xdung-mdd-0001'} AND role = 'source'`.execute(db);
