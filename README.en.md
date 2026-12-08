@@ -89,7 +89,7 @@ Server deployment: [docs/trien-khai.md](docs/trien-khai.md) · [ops/DEPLOY.md](d
 ## Pillars already in place
 <!-- [2026-12-07 11:59 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — section 5: pillars already in place, status taken from the roadmap table in README.md (30/10 and 20/11/2026); planned is never shown as shipped -->
 
-You do not have to rewrite these. Status is stated as it is: ✅ shipped · 🟡 partial · ⬜ planned. Phase detail (Vietnamese): [roadmap and status](README.md#lộ-trình-và-trạng-thái-dự-án).
+You do not have to rewrite these. Status: ✅ shipped · 🟡 partial · ⬜ planned. Phase detail (Vietnamese): [roadmap and status](README.md#lộ-trình-và-trạng-thái-dự-án).
 
 | Pillar | Status | See |
 | --- | --- | --- |
