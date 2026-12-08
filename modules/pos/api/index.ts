@@ -101,6 +101,9 @@ import promoLimitsLog from './actions/promo-limits-log.js';
 // [2026-12-04 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-092: xử lý cảnh báo khuyến mại — đổi trạng thái (pos:promo-alert-handle), lịch sử (pos:promo-control) (đóng góp)
 import promoAlertUpdate from './actions/promo-alert-update.js';
 import promoAlertLog from './actions/promo-alert-log.js';
+// [2026-12-07 11:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-100: kiểm tặng thừa / dòng giá 0 của phiếu bán (BH10 form + lúc duyệt), nhật ký thay đổi CTKM (đóng góp)
+import promoGiftCheck from './actions/promo-gift-check.js';
+import promoChangeLog from './actions/promo-change-log.js';
 
 export default defineModule({
   manifest,
@@ -120,7 +123,7 @@ export default defineModule({
     reportSalesLines, reportSalesSummary, reportCollections, reportByCategory, reportDaily,
     reportPromoCost, reportGiftSettlement, reportStoreAlerts,
     adminOfflineReviews, offlineReviewApprove, reportPromoControl, manualPromoStaff, manualPromoStaffSave,
-    promoLimits, promoLimitsSave, promoLimitsLog, promoAlertUpdate, promoAlertLog,
+    promoLimits, promoLimitsSave, promoLimitsLog, promoAlertUpdate, promoAlertLog, promoGiftCheck, promoChangeLog,
   ],
   subscribers: [phieuBanPromoUse],
 });

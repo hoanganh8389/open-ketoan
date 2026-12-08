@@ -17,6 +17,9 @@ import { unitRatios } from '../promo-cost.js';
 import { orderAlertsOf } from '../domain/promo-alerts.js';
 import { toCtlPolicy } from '../domain/promo-control.js';
 import { recordAlerts } from '../promo-alerts.js';
+// [2026-12-07 11:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-100: duyệt phiếu bán BH10 → cảnh báo tặng thừa / dòng giá 0 (module phieu-ban gửi kết quả kiểm kèm sự kiện) (đóng góp)
+import { giftCheckAlerts } from '../domain/gift-check-pos.js';
+import type { GiftOver, ZeroPrice } from '../domain/gift-check.js';
 
 type Line = { isGift?: boolean; qty: number; discount?: number; policyRef?: { key: string }; sku?: string; unit?: string };
 type Data = {
@@ -26,6 +29,8 @@ type Data = {
   /** NT-BH-092: bản chương trình hiệu lực ngày phiếu của các chương trình trên phiếu (core.policy.list lúc duyệt). */
   promoPolicies?: Parameters<typeof toCtlPolicy>[0][];
   cashier?: { name?: string };
+  /** NT-BH-100: kết quả kiểm tặng thừa / dòng giá 0 lúc duyệt (pos.promo.gift-check — máy chủ tính lại theo Core). */
+  promoCheck?: { giftOver?: GiftOver[] | null; zeroPrice?: ZeroPrice[] };
 };
 
 export default defineSubscriber({
@@ -50,6 +55,10 @@ export default defineSubscriber({
       const tx = raw as unknown as Tx;
       if (evt.type === 'phieu-ban.doc.cancelled') return releaseUses(tx, 'phieu-ban', d.docId, 'unapprove');
       const lines = d.doc?.lines ?? [];
+      if (d.promoCheck && d.doc?.docDate) {
+        await recordAlerts(tx, ctx.tenantId, giftCheckAlerts('phieu-ban', { orderId: d.docId, code: d.doc.docNo ?? '', branch: d.branchCode, date: d.doc.docDate },
+          { giftOver: d.promoCheck.giftOver ?? null, zeroPrice: d.promoCheck.zeroPrice ?? [] }));
+      }
       const promoLines = lines.filter((l) => l.policyRef?.key && l.sku);
       const ratioOf = promoLines.length ? await unitRatios(tx, [...new Set(promoLines.map((l) => l.sku!))]) : () => 1;
       if (promoLines.length && Array.isArray(d.promoPolicies) && d.doc?.docDate) {

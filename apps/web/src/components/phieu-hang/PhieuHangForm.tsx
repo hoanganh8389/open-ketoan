@@ -183,6 +183,21 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
     setV(applyPromo(v, promo.result, keys, giftOf(promo.gifts), lineKey));
   };
   const promoStale = promo !== null && promo.sig !== sigOf(v);
+  // [2026-12-07 11:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-100 (D2, D3): cảnh báo tặng thừa (máy chủ tính lại quà theo đúng bản chương trình) và dòng giá 0 /
+  // dòng quà không gắn chương trình — chỉ cảnh báo, vẫn Ghi / Duyệt được (đóng góp)
+  const giftSig = JSON.stringify([v.branchCode, v.docDate, (v as TradeDoc & SaleExtra).saleChannel ?? '', (v as TradeDoc & SaleExtra).saleType ?? '', (v.policyRefs ?? []).map((r) => `${r.key}@${r.version}`),
+    v.lines.map((l) => [l.lineKey, l.sku, l.unit, l.qty, l.unitPrice, Boolean(l.isGift), l.policyRef?.key ?? ''])]);
+  const giftCheck = useQuery({
+    queryKey: ['phieu-ban', 'gift-check', giftSig],
+    enabled: usePromo && !ro && Boolean(v.branchCode) && v.lines.some((l) => l.sku && l.qty > 0 && (l.isGift || !l.unitPrice)),
+    staleTime: 30_000,
+    queryFn: () => api.get<{ warnings: string[] }>('/api/v1/m/pos/promo/gift-check', {
+      date: v.docDate, branch: v.branchCode, ...((v as TradeDoc & SaleExtra).saleChannel ? { channel: (v as TradeDoc & SaleExtra).saleChannel } : {}), orderType: (v as TradeDoc & SaleExtra).saleType === 'wholesale' ? 'wholesale' : 'retail',
+      ...((v.policyRefs ?? []).length ? { versions: (v.policyRefs ?? []).map((r) => `${r.key}@${r.version}`).join(',') } : {}),
+      lines: JSON.stringify(v.lines.filter((l) => l.sku && l.qty > 0).map((l) => ({ lineKey: l.lineKey, sku: l.sku, unit: l.unit ?? '', qty: l.qty, price: l.unitPrice || 0, ...(l.isGift ? { isGift: true } : {}), ...(l.policyRef?.key ? { key: l.policyRef.key } : {}) }))),
+    }).catch(() => ({ warnings: [] as string[] })),
+  });
+  const giftWarnings = usePromo && !ro ? giftCheck.data?.warnings ?? [] : [];
   const promoReady = Boolean(v.branchCode) && v.lines.some((l) => l.sku && !l.isGift && l.qty > 0);
 
   // NT-BH-035 §3.1: kênh bán + mã voucher (chỉ phiếu bán của module phieu-ban). Voucher trừ lúc duyệt; nút Kiểm voucher hỏi trước số được giảm.
@@ -376,6 +391,7 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
           {ro ? <div className="mh-check ok">✓ {v.status === 'approved' ? 'Phiếu đã duyệt (đã ghi sổ) — chỉ xem; Bỏ duyệt ở chân phiếu để sửa' : 'Phiếu đã ghi nháp — bấm Sửa để thay đổi; Duyệt (ghi sổ) ở chân phiếu'}</div>
             : problems.length ? problems.map((p) => <div key={p} className="mh-check warn">⚠ {p}</div>)
             : <div className="mh-check ok">✓ Đủ thông tin — bấm Ghi để lưu phiếu</div>}
+          {giftWarnings.map((w) => <div key={w} className="mh-check warn" title="Chỉ cảnh báo — vẫn Ghi / Duyệt được; phiếu duyệt sẽ có dòng ở BH18 Tổng quan">⚠ {w}</div>)}
           {!ro && (
             <ol className="mh-guide" style={{ marginTop: 6 }}>
               <li className={v.branchCode ? 'done' : ''}>Chọn <b>chi nhánh</b> và <b>kho</b> {info.isTransfer ? 'xuất / nhận' : v.docType === 'sale' ? 'xuất hàng' : 'nhận hàng'}</li>

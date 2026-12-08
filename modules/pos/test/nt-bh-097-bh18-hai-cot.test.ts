@@ -11,9 +11,9 @@ const S: KiemSoatSummary = {
 };
 
 describe('NT-BH-097 G4 — thẻ Kiểm soát: ô chọn Mục kiểm soát', () => {
-  it('3.3: đủ quyền → 14 mục theo thứ tự ô thẻ cũ, số đúng, mặc định "Cảnh báo chưa xử lý (3)" mở bảng lệch phạm vi lọc Chưa xử lý', () => {
+  it('3.3: đủ quyền → 16 mục theo thứ tự ô thẻ cũ, số đúng, mặc định "Cảnh báo chưa xử lý (3)" mở bảng lệch phạm vi lọc Chưa xử lý', () => {
     const list = mucKiemSoat(S, { expiryDays: 3, canCost: true });
-    expect(list.map((m) => m.key)).toEqual(['alerts', 'running', 'unused', 'expiring', 'expired', 'quotas', 'limits', 'budgets', 'findings', 'gift-short', 'manual', 'manual-gifts', 'offline', 'offline-over']);
+    expect(list.map((m) => m.key)).toEqual(['alerts', 'running', 'unused', 'expiring', 'expired', 'quotas', 'limits', 'budgets', 'findings', 'gift-short', 'gift-over', 'zero-price', 'manual', 'manual-gifts', 'offline', 'offline-over']); // NT-BH-100: thêm Tặng thừa, Dòng giá 0
     const chon = mucDangChon(list, MUC_MAC_DINH)!;
     expect(nhanMuc(chon)).toBe('Cảnh báo chưa xử lý (3)');
     expect(chon).toMatchObject({ view: 'findings', openFilter: true, tone: 'bad' });

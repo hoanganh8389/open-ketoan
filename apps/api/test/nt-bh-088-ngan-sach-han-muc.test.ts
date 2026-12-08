@@ -41,6 +41,7 @@ const ticket = (claims: Record<string, unknown>) => {
   return `${body}.${b64(createHmac('sha256', SECRET).update(body).digest())}`;
 };
 type Ref = { key: string; version: number; hash: string };
+const GIFT_KEYS = new Set(['KM88-Q', 'KM88-S', 'KM88-PB']);
 
 let n = 0;
 const uuid = () => `0193a1b2-0000-7000-8000-${String(88_000 + ++n).padStart(12, '0')}`;
@@ -107,8 +108,12 @@ describe.skipIf(!HAS)('NT-BH-088 — ngân sách + hạn mức số lượng ch�
     expect((await call(ctx, 'PUT', '/api/v1/settings/posting-modes', { ...modes, sale: 'auto', sale_return: 'auto' })).status).toBe(200);
     for (const key of ['KM88-NS', 'KM88-Q', 'KM88-S', 'KM88-D', 'KM88-PB']) {
       const p = await call(ctx, 'POST', '/api/v1/policies', {
-        key, ruleContract: 'sale.promo.tiered@1', effectiveFrom: vnDate(-1), reason: `NT-BH-088 ${key}`,
-        params: { priority: 0, exclusive: false, validFrom: vnDate(-1), validTo: vnDate(30), skus: ['SUA'], basis: 'qty', tiers: [{ min: 1, pct: 1 }] },
+        // [2026-12-08 Võ Hoàng] NGHIEM-THU — NT-BH-100 (D1): chương trình có dòng quà phải là chương trình tặng quà thật — máy chủ tính lại quà theo Core,
+        // quà gắn chương trình chỉ giảm giá bị từ chối. KM88-Q / S / PB: mua 1 SUA tặng tới 5 QUA (đủ cho số quà test gửi); hạn mức vẫn chặn như cũ (đóng góp)
+        key, effectiveFrom: vnDate(-1), reason: `NT-BH-088 ${key}`,
+        ...(GIFT_KEYS.has(key)
+          ? { ruleContract: 'sale.promo.buy_x_get_y@2', params: { priority: 0, exclusive: false, validFrom: vnDate(-1), validTo: vnDate(30), buy: { items: [{ sku: 'SUA', qty: 1 }], mode: 'each' }, get: { options: [{ sku: 'QUA', qty: 5 }], choose: 1 }, repeat: false } }
+          : { ruleContract: 'sale.promo.tiered@1', params: { priority: 0, exclusive: false, validFrom: vnDate(-1), validTo: vnDate(30), skus: ['SUA'], basis: 'qty', tiers: [{ min: 1, pct: 1 }] } }),
       });
       expect(p.status, JSON.stringify(p.body)).toBe(201);
       const ev = await call(ctx, 'POST', '/api/v1/policies/evaluate', { docDate: TODAY, branchCode: 'CN01', lines: [{ lineKey: 'l1', sku: 'SUA', qty: 1, price: 1_000_000 }], policies: [{ key }] });
