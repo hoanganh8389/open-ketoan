@@ -15,12 +15,12 @@
     {
       "key": "blocked",
       "label": "Bị chặn",
-      "count": 41
+      "count": 44
     },
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 216
+      "count": 218
     },
     {
       "key": "partial",
@@ -11358,7 +11358,7 @@
     {
       "id": "S046-9",
       "phase": "PHASE-046",
-      "title": "Đợt 3d/e/f: devtools, site provisioning, gói UI web qua web-shell, công cụ quy trình, công cụ đo tiết kiệm",
+      "title": "Đợt 3e/f: gói UI web qua web-shell, công cụ quy trình, công cụ đo tiết kiệm (devtools và site provisioning tách sang S046-15, Q046-8)",
       "priority": "P2",
       "status": "blocked",
       "column": "blocked",
@@ -11402,6 +11402,86 @@
       "facet": "F5",
       "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
       "line": 22
+    },
+    {
+      "id": "S046-12",
+      "phase": "PHASE-046",
+      "title": "Đợt 3d lượt A (KE-HOACH-TACH-C-API): presence, lỗi trình duyệt, action sự kiện / bằng chứng / mã phát hiện, xoá bảng mô tả lõi — 551 dòng",
+      "priority": "P1",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F8",
+      "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
+      "line": 23
+    },
+    {
+      "id": "S046-13",
+      "phase": "PHASE-046",
+      "title": "Đợt 3d lượt B: thư viện, quản lý ứng dụng, MCP — 896 dòng",
+      "priority": "P2",
+      "status": "blocked",
+      "column": "blocked",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F8",
+      "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
+      "line": 24
+    },
+    {
+      "id": "S046-14",
+      "phase": "PHASE-046",
+      "title": "Đợt 3d lượt C: hướng dẫn, mẫu in, soi lược đồ — 663 dòng; lõi nhận chủ bốn bảng helpcards, helpplaces, printprofiles, printtemplatesettings (Q046-7)",
+      "priority": "P2",
+      "status": "blocked",
+      "column": "blocked",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F7",
+      "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
+      "line": 25
+    },
+    {
+      "id": "S046-15",
+      "phase": "PHASE-046",
+      "title": "Đợt 3d lượt D: tạo site + lệnh site, DevTools + công cụ — 2 243 dòng; OpenTelemetry thành phụ thuộc tùy chọn",
+      "priority": "P2",
+      "status": "blocked",
+      "column": "blocked",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
+      "line": 26
+    },
+    {
+      "id": "S046-16",
+      "phase": "PHASE-046",
+      "title": "Đợt 3d lượt E: cài đặt POS ở lại app làm connector (Q046-6) — đổi mã core.pos-installation. sang tiền tố app có bí danh, phan-loai.json đổi nhóm C → G",
+      "priority": "P2",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
+      "line": 27
     }
   ]
 }
