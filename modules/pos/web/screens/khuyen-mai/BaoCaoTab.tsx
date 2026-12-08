@@ -10,6 +10,8 @@ import { ChiPhiKmPage } from '../ChiPhiKmPage';
 import { QuyetToanQuaPage } from '../QuyetToanQuaPage';
 import { PromoReportTab } from './Drafts';
 import { HanMucCtkmList, HanMucReport } from './HanMucTab';
+// [2026-12-07 11:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-100 (D4): báo cáo Nhật ký thay đổi CTKM (đóng góp)
+import { NhatKyCtkm } from './NhatKyCtkm';
 import type { BaoCaoBh18, BaoCaoInfo } from './the-bh18';
 
 export function BaoCaoTab({ today, baoCao, list, onChon, onOpenLimit }: {
@@ -32,6 +34,7 @@ export function BaoCaoTab({ today, baoCao, list, onChon, onOpenLimit }: {
       {daMo.has('han-muc') && <div style={an('han-muc')}><HanMucReport today={today} dauBang={<HanMucCtkmList onOpen={onOpenLimit} />} /></div>}
       {daMo.has('chi-phi-km') && <div style={an('chi-phi-km')}><ChiPhiKmPage embedded /></div>}
       {daMo.has('quyet-toan-qua') && <div style={an('quyet-toan-qua')}><QuyetToanQuaPage embedded /></div>}
+      {daMo.has('nhat-ky-ctkm') && <div style={an('nhat-ky-ctkm')}><NhatKyCtkm today={today} /></div>}
     </DauBangLoc.Provider>
   );
 }

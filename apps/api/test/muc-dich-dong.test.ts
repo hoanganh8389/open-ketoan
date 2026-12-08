@@ -1,4 +1,5 @@
 /**
+ * [2026-12-08 11:40 AM Nguyễn Văn Thủy] MH — từ 08/12 mọi dòng mua vào kho; xuất dùng từ phiếu nhập (đóng góp)
  * [2026-12-07 Nguyễn Văn Thủy] VD — mục đích từng dòng của phiếu nhập: dòng CCDC dùng ngay không vào kho, Nợ TK của mục đích (242…),
  * TK dòng chỉ được chọn trong nhóm của mục đích (đóng góp)
  */
@@ -42,6 +43,7 @@ const traDuyet = async (body: Record<string, unknown>) => {
 beforeAll(async () => {
   t = await setupTenant();
   tid = String((await db.selectFrom('tenants').select('id').where('code', '=', t.tenantCode).executeTakeFirstOrThrow()).id);
+  await call(t, 'POST', '/api/v1/warehouses', { code: 'K-MDD', branchCode: 'CN01', name: 'Kho thử', isDefault: true });
   await call(t, 'PUT', `/api/v1/partners/${NCC}`, { name: 'NCC thử mục đích dòng', kind: 'supplier' });
   const p = await call(t, 'PUT', `/api/v1/catalog/products/${SKU}?new=1`, { name: 'Hàng thử', unit: 'Hộp', taxInCode: 'V08', taxOutCode: 'R08', units: [{ unit: 'Hộp', ratio: 1, isDefault: true, isPurchaseDefault: true }], ...ack });
   expect(p.status, JSON.stringify(p.body)).toBe(200);
@@ -52,64 +54,62 @@ afterAll(async () => { await t.app.close(); });
 const tong = async (p: string, cot: 'debit' | 'credit') => Number((await sql<{ v: string | null }>`SELECT SUM(${sql.ref(cot)}) AS v FROM ledger_balances_daily
   WHERE tenant_id = ${tid}::bigint AND account_code LIKE ${p + '%'}`.execute(db)).rows[0]?.v ?? 0);
 
-describe('Phiếu nhập — mục đích từng dòng', () => {
-  it('dòng CCDC dùng ngay → Nợ 242, dòng hàng hoá → kho; tồn kho chỉ tăng phần hàng hoá', async () => {
-    const md = (await call(t, 'GET', '/api/v1/posting/purposes')).body.data as { code: string; accountCode: string | null; toStock?: boolean }[];
-    const ccdc = md.find((m) => m.code === 'MUA-CCDC');
-    expect(ccdc?.accountCode, JSON.stringify(md.map((m) => m.code))).toBeTruthy();
-    const k242 = await tong('242', 'debit'), k156 = await tong('156', 'debit');
-    const s = await call(t, 'POST', '/api/v1/purchase/documents', {
-      kind: 'receipt', docDate: '2026-10-05', branchCode: 'CN01', partnerCode: NCC, priceIncludesVat: false, orderDiscount: {}, invoice: { no: 'MDD-01', date: '2026-10-05' }, outsideOrder: { reason: 'thử' },
-      lines: [
-        { lineKey: 'a', sku: SKU, name: 'Hàng thử', unit: 'Hộp', qty: 10, price: 100_000, taxCode: 'V08', lineType: 'buy' },
-        { lineKey: 'b', sku: SKU, name: 'Kệ trưng bày', unit: 'Hộp', qty: 1, price: 2_000_000, taxCode: 'V08', lineType: 'buy', purposeCode: 'MUA-CCDC' },
-      ],
-    });
-    expect(s.status, JSON.stringify(s.body)).toBe(201);
-    const id = String(s.body.data.id);
-    await call(t, 'POST', `/api/v1/purchase/documents/${id}/submit`, {});
-    const a = await call(t, 'POST', `/api/v1/purchase/documents/${id}/approve`, {});
-    expect(a.status, JSON.stringify(a.body).slice(0, 800)).toBe(200);
-    expect(await tong('242', 'debit') - k242).toBe(2_000_000);
-    expect(await tong('156', 'debit') - k156).toBe(1_000_000);
-    const ton = await sql<{ q: string }>`SELECT COALESCE(SUM(qty), 0)::text AS q FROM inventory_movements WHERE tenant_id = ${tid}::bigint AND sku = ${SKU}`.execute(db);
-    expect(Number(ton.rows[0]!.q)).toBe(10);
+// [2026-12-08 11:40 AM Nguyễn Văn Thủy] MH — đổi theo chốt 08/12: MỌI CHỨNG TỪ MUA LÀ NHẬP KHO (kể cả CCDC, dịch vụ); mục đích chỉ ghi việc dùng.
+//   Dùng ngay → phiếu xuất kho theo mục đích xuất (XDUNG-CCDC: Nợ 242 / Có kho), phiếu nhập mua là chứng từ cha (đóng góp)
+const ton = async () => Number((await sql<{ q: string }>`SELECT COALESCE(SUM(qty), 0)::text AS q FROM inventory_movements WHERE tenant_id = ${tid}::bigint AND sku = ${SKU}`.execute(db)).rows[0]!.q);
+const lapDuyet = async (body: Record<string, unknown>) => {
+  const s = await call(t, 'POST', '/api/v1/purchase/documents', { kind: 'receipt', branchCode: 'CN01', partnerCode: NCC, priceIncludesVat: false, orderDiscount: {}, outsideOrder: { reason: 'thử' }, ...body });
+  expect(s.status, JSON.stringify(s.body)).toBe(201);
+  const id = String(s.body.data.id);
+  await call(t, 'POST', `/api/v1/purchase/documents/${id}/submit`, {});
+  const a = await call(t, 'POST', `/api/v1/purchase/documents/${id}/approve`, {});
+  expect(a.status, JSON.stringify(a.body).slice(0, 800)).toBe(200);
+  return id;
+};
+
+describe('Mua hàng luôn nhập kho — mục đích chỉ ghi việc dùng, xuất dùng từ phiếu nhập', () => {
+  let idCcdc = '';
+  it('dòng CCDC và dòng hàng hoá đều vào kho (Nợ TK kho), tồn tăng đủ', async () => {
+    const k242 = await tong('242', 'debit'), k156 = await tong('156', 'debit'), t0 = await ton();
+    idCcdc = await lapDuyet({ docDate: '2026-10-05', invoice: { no: 'MDD-01', date: '2026-10-05' }, lines: [
+      { lineKey: 'a', sku: SKU, name: 'Hàng thử', unit: 'Hộp', qty: 10, price: 100_000, taxCode: 'V08', lineType: 'buy' },
+      { lineKey: 'b', sku: SKU, name: 'Kệ trưng bày', unit: 'Hộp', qty: 1, price: 2_000_000, taxCode: 'V08', lineType: 'buy', purposeCode: 'MUA-CCDC' }, // mục đích dòng cũ — bỏ qua
+    ] });
+    expect(await tong('242', 'debit') - k242).toBe(0);
+    expect(await tong('156', 'debit') - k156).toBe(3_000_000);
+    expect(await ton() - t0).toBe(11);
   }, 120_000);
 
-  it('TK dòng ngoài nhóm của mục đích bị bỏ, dùng TK của mục đích', async () => {
-    const k242 = await tong('242', 'debit');
-    const s = await call(t, 'POST', '/api/v1/purchase/documents', {
-      kind: 'receipt', docDate: '2026-10-06', branchCode: 'CN01', partnerCode: NCC, priceIncludesVat: false, orderDiscount: {}, invoice: { no: 'MDD-02', date: '2026-10-06' }, outsideOrder: { reason: 'thử' },
-      lines: [{ lineKey: 'b', sku: SKU, name: 'Kệ', unit: 'Hộp', qty: 1, price: 500_000, taxCode: 'V08', lineType: 'buy', purposeCode: 'MUA-CCDC', account: '6427' }],
-    });
-    expect(s.status, JSON.stringify(s.body)).toBe(201);
-    const id = String(s.body.data.id);
-    await call(t, 'POST', `/api/v1/purchase/documents/${id}/submit`, {});
-    const a = await call(t, 'POST', `/api/v1/purchase/documents/${id}/approve`, {});
-    expect(a.status, JSON.stringify(a.body).slice(0, 800)).toBe(200);
-    expect(await tong('242', 'debit') - k242).toBe(500_000);
+  it('xuất dùng từ phiếu nhập: phiếu xuất kho theo mục đích XDUNG-CCDC → Nợ 242 / Có kho; phiếu nhập mua là chứng từ cha', async () => {
+    const k242 = await tong('242', 'debit'), t0 = await ton();
+    const x = await call(t, 'POST', '/api/v1/kho/phieu-xuat', { key: 'xdung-mdd-0001', docDate: '2026-10-06', branchCode: 'CN01', purposeCode: 'XDUNG-CCDC',
+      parentRef: `mua-hang.document:${idCcdc}`, lines: [{ lineKey: 'l1', sku: SKU, name: 'Kệ trưng bày', unit: 'Hộp', qty: 1 }] });
+    expect([200, 201], JSON.stringify(x.body)).toContain(x.status);
+    expect(await ton() - t0).toBe(-1);
+    void k242; // giá trị Nợ 242 có khi chạy giá vốn bình quân cuối kỳ
+    const l = await sql<{ to_ref: string }>`SELECT to_ref FROM document_links WHERE tenant_id = ${tid}::bigint AND from_ref = ${'kho.xuat:kho:xk:xdung-mdd-0001'} AND role = 'source'`.execute(db);
+    expect(l.rows.map((r) => r.to_ref)).toEqual([`mua-hang.document:${idCcdc}`]);
+    const sai = await call(t, 'POST', '/api/v1/kho/phieu-xuat', { key: 'xdung-mdd-0002', docDate: '2026-10-06', branchCode: 'CN01', purposeCode: 'XDUNG-CCDC',
+      parentRef: 'mua-hang.document:999999999', lines: [{ lineKey: 'l1', sku: SKU, qty: 1 }] });
+    expect(sai.status).toBe(400);
   }, 120_000);
 
-  it('hoá đơn toàn dịch vụ / CCDC dùng ngay vẫn là PHIẾU NHẬP MUA: không vào kho, Nợ TK mục đích + 1331, Có 331 đủ tiền gồm thuế', async () => {
-    const k6427 = await tong('6427', 'debit'), k242 = await tong('242', 'debit'), k331 = await tong('331', 'credit'), k133 = await tong('133', 'debit');
-    const ton0 = Number((await sql<{ q: string }>`SELECT COALESCE(SUM(qty), 0)::text AS q FROM inventory_movements WHERE tenant_id = ${tid}::bigint AND sku = ${SKU}`.execute(db)).rows[0]!.q);
-    const s = await call(t, 'POST', '/api/v1/purchase/documents', {
-      kind: 'receipt', docDate: '2026-10-07', branchCode: 'CN01', partnerCode: NCC, priceIncludesVat: false, orderDiscount: {}, invoice: { no: 'MDD-03', date: '2026-10-07' }, outsideOrder: { reason: 'thử' },
-      lines: [
-        { lineKey: 'a', sku: SKU, name: 'Phí vận chuyển', unit: 'Hộp', qty: 1, price: 1_000_000, taxCode: 'V08', lineType: 'buy', purposeCode: 'MUA-DV-QL' },
-        { lineKey: 'b', sku: SKU, name: 'Bàn làm việc', unit: 'Hộp', qty: 2, price: 1_500_000, taxCode: 'V08', lineType: 'buy', purposeCode: 'MUA-CCDC' },
-      ],
-    });
-    expect(s.status, JSON.stringify(s.body)).toBe(201);
-    const id = String(s.body.data.id);
-    await call(t, 'POST', `/api/v1/purchase/documents/${id}/submit`, {});
-    const a = await call(t, 'POST', `/api/v1/purchase/documents/${id}/approve`, {});
-    expect(a.status, JSON.stringify(a.body).slice(0, 800)).toBe(200);
-    expect(await tong('6427', 'debit') - k6427).toBe(1_000_000);
-    expect(await tong('242', 'debit') - k242).toBe(3_000_000);
-    expect(await tong('133', 'debit') - k133).toBe(320_000);
-    expect(await tong('331', 'credit') - k331).toBe(4_320_000);
-    const ton1 = Number((await sql<{ q: string }>`SELECT COALESCE(SUM(qty), 0)::text AS q FROM inventory_movements WHERE tenant_id = ${tid}::bigint AND sku = ${SKU}`.execute(db)).rows[0]!.q);
-    expect(ton1).toBe(ton0);
+  // [2026-12-08 02:30 PM Nguyễn Văn Thủy] MH — mục đích đầu phiếu không qua kho / dịch vụ: cùng form mua hàng, không phân kho, không ghi kho,
+  //   Nợ TK của mục đích (gợi ý) — sửa được từng dòng (đóng góp)
+  it('mục đích dịch vụ ở đầu phiếu: không vào kho, không phân kho, Nợ TK mục đích; dòng sửa TK thì theo TK dòng', async () => {
+    const k156 = await tong('156', 'debit'), k331 = await tong('331', 'credit'), k133 = await tong('133', 'debit'), k642 = await tong('642', 'debit'), k641 = await tong('641', 'debit'), t0 = await ton();
+    const id = await lapDuyet({ docDate: '2026-10-07', invoice: { no: 'MDD-03', date: '2026-10-07' }, purposeCode: 'MUA-DV-QL', warehouseCode: 'K-MDD', lines: [
+      { lineKey: 'a', sku: SKU, name: 'Phí vận chuyển', unit: 'Hộp', qty: 1, price: 1_000_000, taxCode: 'V08', lineType: 'buy' },
+      { lineKey: 'b', sku: SKU, name: 'Phí quảng cáo', unit: 'Hộp', qty: 1, price: 500_000, taxCode: 'V08', lineType: 'buy', account: '64178' },
+    ] });
+    expect(await tong('156', 'debit') - k156).toBe(0);
+    expect(await ton() - t0).toBe(0);
+    expect(await tong('642', 'debit') - k642).toBe(1_000_000);
+    expect(await tong('641', 'debit') - k641).toBe(500_000);
+    expect(await tong('133', 'debit') - k133).toBe(120_000);
+    expect(await tong('331', 'credit') - k331).toBe(1_620_000);
+    const g = await call(t, 'GET', `/api/v1/purchase/documents/${id}`);
+    expect(JSON.stringify(g.body)).not.toContain('K-MDD');
   }, 120_000);
 });
+void lienKet; void nhapDuyet; void traDuyet;

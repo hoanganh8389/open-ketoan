@@ -282,10 +282,11 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
       // [2026-12-07 Nguyễn Văn Thủy] KHO — nhập trước, mua sau: hàng đã vào kho ở phiếu nhập kho có sẵn → ghi lại phiếu nhập theo giá thực,
       // chứng từ mua chỉ ghi công nợ + thuế + hoá đơn (Nợ TK của mục đích nhập / Có phải trả NCC) — không ghi kho lần hai (nhap-truoc.ts) (đóng góp)
       // [2026-12-07 Nguyễn Văn Thủy] VD — mục đích từng dòng: dòng không nhập kho (CCDC dùng ngay, TSCĐ, chi phí) tách khỏi phần vào kho (muc-dich-dong.ts) (đóng góp)
-      const mdd = await (await import('./muc-dich-dong.js')).mucDichCuaDong(trx, auth.tenantId, d.lines);
+      // [2026-12-08 02:30 PM Nguyễn Văn Thủy] MH — mục đích ở đầu phiếu: không qua kho / dịch vụ → mọi dòng Nợ TK mục đích (sửa được từng dòng), không ghi kho (đóng góp)
+      const mdd = await (await import('./muc-dich-dong.js')).mucDichPhieu(trx, auth.tenantId, d);
       if (mdd.loi.length) throw Errors.validation(mdd.loi.join('; '));
       const dongNgoai = calc.lines.filter((l) => mdd.tkDong(l) && (l.beforeTax || l.tax));
-      if (dongNgoai.length && (d.stockReceiptKey || invoicesOf(d).length > 1)) throw Errors.validation('Phiếu có dòng không nhập kho (theo mục đích dòng) chỉ ghi được khi một hoá đơn, không theo phiếu nhập kho có sẵn — đổi mục đích dòng về nhập kho hoặc lập chứng từ riêng');
+      if (dongNgoai.length && (d.stockReceiptKey || invoicesOf(d).length > 1)) throw Errors.validation(`Mục đích "${mdd.ten}" không qua kho chỉ ghi được khi phiếu có một hoá đơn và không theo phiếu nhập kho có sẵn — đổi mục đích nhập kho hoặc tách chứng từ`);
       if (d.stockReceiptKey) {
         links.push(...await postNhapTruoc(trx, auth, d, calc, A, partner, units));
         const preNt = docs.filter((x) => x.kind === 'prepayment' && x.status === 'approved' && (x.refIds ?? []).some((r) => (d.refIds ?? []).includes(r)));
@@ -339,14 +340,14 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
           links.push(await ingest(trx, auth, { ...base(d, partner, key, version), docType: 'purchase', invoice, dueDate: receiptDue(d, calc.dueDate), lines, payments: [], totals: { beforeTax: bt, tax: tx, total: bt + tx } }, 'Nhập mua', d.warehouseCode, policyRefsOf(calc)));
         }
         if (dongNgoai.length) {
-          // Dòng không nhập kho: Nợ TK của mục đích dòng + thuế (cùng hoá đơn) / Có phải trả NCC — một chứng từ kế toán, mỗi dòng một cặp.
+          // Mục đích không qua kho: Nợ TK dòng (trống = TK của mục đích) + thuế (cùng hoá đơn) / Có phải trả NCC — một chứng từ kế toán, mỗi dòng một cặp.
           const hd = invoice?.no ? { invoiceNo: invoice.no, invoiceSerial: invoice.serial || undefined, invoiceDate: invoice.date || d.docDate, invoicePartnerName: partner.name, invoicePartnerTaxCode: partner.taxCode } : {};
           links.push(await voucher(trx, auth, {
-            docType: 'manual', branchCode: d.branchCode, docDate: d.docDate, description: `Mua không nhập kho của ${partner.name} — ${d.docNo}`, partnerCode: d.partnerCode, reference: d.docNo, purpose: 'ap_increase',
+            docType: 'manual', branchCode: d.branchCode, docDate: d.docDate, description: `Mua ${mdd.ten.toLowerCase()} của ${partner.name} — ${d.docNo}`, partnerCode: d.partnerCode, reference: d.docNo, purpose: 'ap_increase',
             ...(receiptDue(d, calc.dueDate) ? { dueDate: receiptDue(d, calc.dueDate) } : {}),
-            lines: dongNgoai.map((l) => ({ debitAccount: mdd.tkDong(l)!, creditAccount: A.payable, amount: Math.round(l.beforeTax), description: `${l.sku ? l.sku + ' ' : ''}${l.name ?? ''} — ${mdd.map.get(l.purposeCode!)?.name ?? ''}`.slice(0, 500),
+            lines: dongNgoai.map((l) => ({ debitAccount: mdd.tkDong(l)!, creditAccount: A.payable, amount: Math.round(l.beforeTax), description: `${l.sku ? l.sku + ' ' : ''}${l.name ?? ''} — ${mdd.ten}`.slice(0, 500),
               taxCode: l.taxCode, taxAmount: Math.round(l.tax), ...(d.costItem ? { costItem: d.costItem } : {}), ...hd })),
-          }, 'Nhập mua — dòng không nhập kho', d.contractCode));
+          }, `Mua — ${mdd.ten}`, d.contractCode));
         }
       }
       // Ứng trước theo cùng đơn đặt → đối trừ ngay, không ghi trả trùng.

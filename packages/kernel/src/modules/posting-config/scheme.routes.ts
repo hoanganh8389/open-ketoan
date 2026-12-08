@@ -16,6 +16,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
+import { sql } from 'kysely';
 import { ingestDocumentSchema } from '@ketoan/contracts';
 import { db, type Db } from '@bizcity/platform/db/client';
 import { authOf, requirePermission } from '@bizcity/platform/core/auth';
@@ -50,6 +51,8 @@ const SEED_PURPOSES: SeedPurpose[] = [
   { code: 'MUA-CCDC-KHO', name: 'Công cụ dụng cụ nhập kho', direction: 'purchase', account: null, toStock: true, requireItem: true, stockGroup: '1531' },
   { code: 'MUA-CCDC', name: 'Mua CCDC sử dụng ngay', direction: 'purchase', account: ['24218', '2421', '242'], followUp: 'tool' },
   { code: 'MUA-TSCD', name: 'Tài sản cố định', direction: 'purchase', account: ['2112', '2114', '2118', '211'], followUp: 'fixed_asset' },
+  // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — TSCĐ vô hình (213: phần mềm, quyền sử dụng đất…) — nhóm cố định "TSCĐ vô hình" trỏ tới (0222) (đóng góp)
+  { code: 'MUA-TSCD-VH', name: 'Tài sản cố định vô hình', direction: 'purchase', account: ['2135', '2138', '213'], followUp: 'fixed_asset' },
   { code: 'MUA-CPTT', name: 'Chi phí chờ phân bổ', direction: 'purchase', account: ['24218', '242111', '2421', '242'], followUp: 'prepaid', requireCost: true },
   { code: 'MUA-DV-BH', name: 'Chi phí bán hàng', direction: 'purchase', account: ['64178', '6417'], requireCost: true },
   { code: 'MUA-DV-QL', name: 'Chi phí quản lý doanh nghiệp', direction: 'purchase', account: ['64278', '6427'], requireCost: true },
@@ -112,18 +115,10 @@ async function ensurePurposes(trx: Db, tenantId: string): Promise<void> {
   await ensurePrepaidType(trx, tenantId);
 }
 
-/** [2026-12-05 09:10 AM Nguyễn Văn Thủy] HD — KHAI MỘT CHỖ: chi phí chờ phân bổ (thuê nhà, bảo hiểm, phần mềm…) cũng là MẶT HÀNG
- *  trong bảng mặt hàng chung, như CCDC / tài sản — nên cần một loại hàng mang mục đích "chờ phân bổ" (MUA-CPTT). Đơn vị đã có
- *  mục đích này mà chưa loại nào trỏ tới → thêm loại CP-TRA-TRUOC; đã có (kể cả loại tự khai trỏ MUA-CPTT) thì để nguyên. (đóng góp) */
+/** [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — bỏ loại hàng (DM20): chi phí chờ phân bổ, CCDC, TSCĐ… là NHÓM CỐ ĐỊNH cấp 1 của danh mục hàng hoá,
+ *  dịch vụ (0222, cột group_role) — gieo lại an toàn sau khi có mục đích. (đóng góp) */
 async function ensurePrepaidType(trx: Db, tenantId: string): Promise<void> {
-  const hasPurpose = await trx.selectFrom('stock_purposes').select('code').where('tenant_id', '=', tenantId).where('code', '=', 'MUA-CPTT').executeTakeFirst();
-  if (!hasPurpose) return;
-  const mapped = await trx.selectFrom('item_classes').select('code').where('tenant_id', '=', tenantId).where('kind', '=', 'type')
-    .where((eb) => eb.or([eb('purchase_purpose_code', '=', 'MUA-CPTT'), eb('code', '=', 'CP-TRA-TRUOC')])).executeTakeFirst();
-  if (mapped) return;
-  await trx.insertInto('item_classes').values({ tenant_id: tenantId, kind: 'type', code: 'CP-TRA-TRUOC', name: 'Chi phí chờ phân bổ', nature: 'service',
-    purchase_purpose_code: 'MUA-CPTT', created_by: 'system', updated_by: 'system' })
-    .onConflict((oc) => oc.columns(['tenant_id', 'kind', 'code']).doNothing()).execute();
+  await sql`SELECT bizcity_seed_fixed_groups(${tenantId}::bigint)`.execute(trx);
 }
 
 /** Tài khoản phải có, đang dùng, là tài khoản chi tiết và trong phạm vi. */

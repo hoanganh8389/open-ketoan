@@ -11,7 +11,7 @@
 import { Errors, sql, type ActionContext } from '@bizcity/module-sdk';
 import {
   AUTO_NOTE, OPEN_STATUSES, PROGRAM_KINDS, SYSTEM_ACTOR, SYSTEM_NAME, alertKey, canHandleIn, canSee, dedupe, findingAlert, giftAlert, manualAlert,
-  offlineAlert, orderAlertsOf, programAlertsOf, syncPlan, transition,
+  GIFT_CHECK_KINDS, offlineAlert, orderAlertsOf, programAlertsOf, syncPlan, transition,
   type AlertCandidate, type AlertStatus, type LiveProgramAlert, type ProgramAlertKind, type TargetStatus,
 } from './domain/promo-alerts.js';
 import type { CtlOrder, CtlPolicy } from './domain/promo-control.js';
@@ -162,6 +162,8 @@ export type ControlWithAlerts = Omit<ControlResult, 'findings' | 'manual' | 'man
   offlineOver: WithAlert<ControlResult['offlineOver'][number]>[];
   /** Dòng lệch phạm vi / chồng áp riêng của phiếu bán BH10 (ghi lúc duyệt phiếu) trong kỳ. */
   docFindings: (Record<string, unknown> & { source: 'phieu-ban'; alert: AlertView })[];
+  /** NT-BH-100: tặng thừa / dòng giá 0 không có chương trình (đơn máy bán + phiếu BH10) trong kỳ — đọc thẳng từ cảnh báo đã ghi lúc nhận đơn / duyệt phiếu. */
+  giftIssues: (Record<string, unknown> & { kind: 'gift-over' | 'zero-price'; source: string; alert: AlertView })[];
   /** Cảnh báo theo chương trình đã kết thúc đợt (hết điều kiện) trong kỳ — để xem lại khi lọc Đã xử lý / Tất cả. */
   closedAlerts: { expiring: Record<string, unknown>[]; quotas: Record<string, unknown>[]; limits: Record<string, unknown>[]; budgets: Record<string, unknown>[] };
   canHandleAlerts: boolean;
@@ -195,13 +197,17 @@ export async function withAlerts(ctx: ActionContext, r: ControlResult, f: Contro
       WHERE alert_key = ANY(${keys}::text[]) AND (scope = 'order' OR cleared_at IS NULL)`.execute(tx)).rows : [];
     const bf = f.branches.length ? sql`AND branch_code = ANY(${f.branches}::text[])` : sql``;
     const docs = f.empty ? [] : (await sql<AlertRow>`SELECT ${COLS} FROM mod_pos.promo_alerts
-      WHERE scope = 'order' AND source = 'phieu-ban' AND business_date BETWEEN ${fromTo.from} AND ${fromTo.to} ${bf}
+      WHERE scope = 'order' AND source = 'phieu-ban' AND kind <> ALL(${[...GIFT_CHECK_KINDS]}::text[]) AND business_date BETWEEN ${fromTo.from} AND ${fromTo.to} ${bf}
+      ORDER BY business_date, ref_code, id`.execute(tx)).rows;
+    // NT-BH-100: tặng thừa / dòng giá 0 của kỳ (cả máy bán và BH10).
+    const gifts = f.empty ? [] : (await sql<AlertRow>`SELECT ${COLS} FROM mod_pos.promo_alerts
+      WHERE scope = 'order' AND kind = ANY(${[...GIFT_CHECK_KINDS]}::text[]) AND business_date BETWEEN ${fromTo.from} AND ${fromTo.to} ${bf}
       ORDER BY business_date, ref_code, id`.execute(tx)).rows;
     const closed = (await sql<AlertRow>`SELECT ${COLS} FROM mod_pos.promo_alerts
       WHERE scope = 'program' AND cleared_at IS NOT NULL AND kind IN (${sql.join([...kinds])})
         AND (cleared_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date BETWEEN ${fromTo.from} AND ${fromTo.to}
       ORDER BY cleared_at DESC, id DESC LIMIT 500`.execute(tx)).rows;
-    return { added, sync, stale, byKey, docs, closed };
+    return { added, sync, stale, byKey, docs, gifts, closed };
   });
   ctx.meta('alertsAdded', loaded.added + loaded.sync.added);
   ctx.meta('alertsAutoClosed', loaded.sync.autoClosed + loaded.stale.autoClosed);
@@ -210,6 +216,8 @@ export async function withAlerts(ctx: ActionContext, r: ControlResult, f: Contro
   const seeIn = f.branches.length ? f.branches : scope;
   const docFindings = loaded.docs.filter((a) => canSee(a.branches, scope))
     .map((a) => ({ ...a.detail, source: 'phieu-ban' as const, alert: toView(a, canHandle, scope) }));
+  const giftIssues = loaded.gifts.filter((a) => canSee(a.branches, scope))
+    .map((a) => ({ ...a.detail, kind: a.kind as 'gift-over' | 'zero-price', source: a.source ?? 'pos', alert: toView(a, canHandle, scope) }));
   const closedOf = (kind: ProgramAlertKind) => loaded.closed.filter((a) => a.kind === kind && canSee(a.branches, seeIn))
     .map((a) => ({ ...a.detail, alert: toView(a, canHandle, scope), clearedAt: a.cleared_at }));
   const out: ControlWithAlerts = {
@@ -223,14 +231,19 @@ export async function withAlerts(ctx: ActionContext, r: ControlResult, f: Contro
     budgets: r.budgets.map((x) => at(x, alertKey.budget(x))),
     expiring: r.expiring.map((x) => at(x, alertKey.expiring(x))),
     docFindings,
+    giftIssues,
     closedAlerts: { expiring: closedOf('expiring'), quotas: closedOf('quota'), limits: closedOf('limit'), budgets: closedOf('budget') },
     canHandleAlerts: canHandle,
   };
   const live = [
-    ...out.findings, ...out.manual, ...out.manualGifts, ...out.offlineOver, ...out.quotas, ...out.limits, ...out.budgets.filter((b) => b.level), ...out.expiring, ...out.docFindings,
+    ...out.findings, ...out.manual, ...out.manualGifts, ...out.offlineOver, ...out.quotas, ...out.limits, ...out.budgets.filter((b) => b.level), ...out.expiring, ...out.docFindings, ...out.giftIssues,
   ].map((x) => x.alert).filter((a): a is AlertView => a !== null);
   const uniq = new Map(live.map((a) => [a.id, a]));
-  out.summary = { ...r.summary, alertsOpen: [...uniq.values()].filter((a) => OPEN_STATUSES.includes(a.status)).length } as ControlResult['summary'] & { alertsOpen: number };
+  out.summary = {
+    ...r.summary, alertsOpen: [...uniq.values()].filter((a) => OPEN_STATUSES.includes(a.status)).length,
+    // NT-BH-100: số dòng tặng thừa / dòng giá 0 không có chương trình trong kỳ.
+    giftOver: giftIssues.filter((x) => x.kind === 'gift-over').length, zeroPrice: giftIssues.filter((x) => x.kind === 'zero-price').length,
+  } as ControlResult['summary'] & { alertsOpen: number; giftOver: number; zeroPrice: number };
   return out;
 }
 
