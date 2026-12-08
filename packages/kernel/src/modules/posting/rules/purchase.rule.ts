@@ -27,7 +27,7 @@ import type { PostingPart } from './stock.rule.js';
 import { EntryBuilder } from '../entry-builder.js';
 import { lineTags, type RuleContext } from './sale.rule.js';
 
-// [2026-11-15 Nguyễn Văn Thủy] tài khoản chỉ theo Quy tắc hạch toán (loại kho → TK kho của quy tắc); phiếu không mang tài khoản (đóng góp)
+// [2026-11-15 12:00 AM Nguyễn Văn Thủy] HT — tài khoản chỉ theo Quy tắc hạch toán (loại kho → TK kho của quy tắc); phiếu không mang tài khoản (đóng góp)
 export function buildPurchaseParts(doc: PurchaseDocument, ctx: RuleContext): PostingPart[] {
   const { resolver, partnerId } = ctx;
   const reason = resolver.reason(doc.reasonCode, 'purchase');
