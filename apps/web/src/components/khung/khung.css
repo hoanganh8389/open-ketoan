@@ -1,0 +1,531 @@
+/* [2026-12-02 05:13 PM kiennt] NT-MH-039 — KHUNG CHUNG cho mọi phân hệ (chuyển từ mua-hang.css, giữ nguyên thứ tự):
+   - .ct-*: thanh nút một hàng (ô tìm, kỳ / lịch chọn khoảng, nút biểu tượng + tên khi rê chuột, nút Thêm ▾, ngăn Bộ lọc, cột Chức năng, menu dòng);
+   - .hop-*: khung hộp thoại chung, hộp nhỏ, hộp xác nhận;
+   - .bang-dong-khung / table.bang-dong: bảng dòng chứng từ tự dựng cùng kiểu bảng danh sách (DataGrid), hàng ô tìm .o-tim-cot, chế độ xem (fieldset disabled) hiện như chữ;
+   - .dgrid tr.dong-loi: dòng lỗi tô đỏ nhạt. (đóng góp) */
+/* [2026-12-02 11:06 AM kiennt] NT-MH-039 — MH11 gọn một thanh nút (ô tìm, kỳ dạng chữ; nút biểu tượng, phễu lọc, "Thêm ▾" xanh lá), cột Trạng thái gộp, cột Chức năng (đóng góp) */
+.ct-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ct-tim { display: inline-flex; align-items: center; gap: 6px; width: 260px; height: 30px; padding: 0 10px; border: 1px solid var(--line, #dfe4ec); border-radius: 6px; background: var(--surface, #fff); color: var(--muted, #6b7686); }
+.ct-tim:focus-within { border-color: var(--brand-600); box-shadow: 0 0 0 2px var(--brand-50, #eef3fc); }
+.ct-tim .input { flex: 1; min-width: 0; height: 26px; padding: 0; border: 0; box-shadow: none; background: transparent; outline: none; }
+/* [2026-12-02 04:19 PM kiennt] NT-MH-039 — ô nhập trong ô tìm không viền / không vòng sáng riêng (trong hộp thoại kiểu ô nhập chung thắng, thành viền kép); viền + vòng sáng chỉ ở khung ngoài (đóng góp) */
+html label.ct-tim > input.input, html label.ct-tim > input.input:focus, html label.ct-tim > input.input:hover { border: 0 !important; box-shadow: none !important; outline: none !important; background: transparent !important; padding: 0 !important; height: 26px; }
+/* [2026-12-02 04:19 PM kiennt] NT-MH-039 — ô nhập trong bảng hàng lấp hết bề rộng cột (vd Đơn giá chưa thuế đặt cứng 95px, cột rộng hơn thì hở) (đóng góp) */
+html table.bang-dong tbody td > .input { min-width: 100%; box-sizing: border-box; }
+.ct-ky { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 8px; border: 0; border-radius: 6px; background: none; color: var(--ink-900, inherit); font: inherit; font-weight: 500; cursor: pointer; }
+.ct-ky:hover, .ct-ky[aria-expanded="true"] { background: var(--brand-50, #eef3fc); color: var(--brand-700); }
+.ct-toolbar-phai { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; flex-wrap: wrap; }
+.ct-toolbar .btn.btn-icon { position: relative; display: inline-grid; place-items: center; padding: 0; }
+.ct-toolbar .btn.ct-pheu.on { border-color: var(--brand-600); color: var(--brand-700); background: var(--brand-50, #eef3fc); }
+.ct-pheu-so { position: absolute; top: -6px; right: -6px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--brand-600); color: #fff; font-size: 10.5px; font-weight: 700; line-height: 16px; }
+.ct-them { display: inline-flex; }
+.ct-toolbar .ct-them .btn.btn-sm { border-color: #1b9b5a; background: #1b9b5a; color: #fff; font-weight: 600; }
+.ct-toolbar .ct-them .btn.btn-sm:hover { border-color: #15804a; background: #15804a; }
+.ct-toolbar .ct-them .ct-them-chinh { display: inline-flex; align-items: center; gap: 4px; border-radius: 6px 0 0 6px; }
+.ct-toolbar .ct-them .ct-them-mui { display: inline-grid; place-items: center; width: 28px; padding: 0; border-left: 1px solid rgba(255, 255, 255, .45) !important; border-radius: 0 6px 6px 0; }
+.ct-them-menu { min-width: 240px; }
+.ct-hop { position: fixed; z-index: 120; padding: 10px; background: var(--surface, #fff); border: 1px solid var(--line, #dfe4ec); border-radius: 8px; box-shadow: var(--shadow-pop, 0 8px 24px rgba(15, 35, 60, .16)); }
+
+.ct-so, .ct-xem { padding: 0; border: 0; background: none; color: var(--brand-600); font: inherit; cursor: pointer; }
+.ct-so:hover, .ct-xem:hover { text-decoration: underline; }
+.ct-xem { font-weight: 500; }
+.badge.ct-tt-nhap { background: #fff4e5; color: #b45309; }
+.badge.ct-tt-duyet { background: var(--brand-50, #eef3fc); color: var(--brand-700); }
+/* [2026-12-02 11:17 AM kiennt] NT-MH-039 — nút chỉ có biểu tượng: rê chuột hiện ngay tên nút (ô chữ đen nhỏ dưới nút) (đóng góp) */
+.ct-toolbar [data-tip]:hover::after, .ct-toolbar [data-tip]:focus-visible::after {
+  content: attr(data-tip); position: absolute; top: calc(100% + 6px); left: 50%; z-index: 130; transform: translateX(-50%);
+  padding: 4px 8px; border-radius: 5px; background: #1f2937; color: #fff; font-size: 12px; font-weight: 500; line-height: 1.3; white-space: nowrap; pointer-events: none;
+}
+.ct-toolbar [data-tip]:hover::before, .ct-toolbar [data-tip]:focus-visible::before {
+  content: ''; position: absolute; top: calc(100% + 1px); left: 50%; z-index: 130; transform: translateX(-50%); border: 5px solid transparent; border-bottom-color: #1f2937; border-top-width: 0; pointer-events: none;
+}
+/* [2026-12-02 11:29 AM kiennt] NT-MH-039 — icon to hơn (nút 36px, icon 18px); kỳ hiện đủ hai ô ngày; ô lọc chi nhánh / kho đầu thanh (đóng góp) */
+
+.ct-toolbar [data-tip][aria-expanded="true"]::after, .ct-toolbar [data-tip][aria-expanded="true"]::before { display: none; }
+/* [2026-12-02 11:31 AM kiennt] NT-MH-039 — chi nhánh dạng cây cao bằng nút; nút kỳ gọn + lịch chọn khoảng (đóng góp) */
+.ct-chi-nhanh .tlc-nut { height: 36px; padding: 0 10px; font-size: 13px; max-width: 300px; }
+.ct-ky-nut { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px; border: 1px solid var(--line, #dfe4ec); border-radius: 6px; background: var(--surface, #fff); color: var(--ink-900, inherit); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.ct-ky-nut:hover, .ct-ky-nut[aria-expanded="true"] { border-color: var(--brand-500, #2457b3); }
+.ct-ky-nut svg:first-child { color: var(--muted, #6b7686); }
+.ct-hop-ky { display: flex; gap: 10px; }
+.ct-ky-ds { display: flex; flex-direction: column; gap: 1px; min-width: 150px; padding-right: 10px; border-right: 1px solid var(--line, #dfe4ec); }
+.ct-ky-ds button { padding: 6px 8px; border: 0; border-radius: 5px; background: none; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.ct-ky-ds button:hover { background: var(--brand-50, #eef3fc); }
+.ct-ky-ds button.on { color: var(--brand-700); font-weight: 600; background: var(--brand-50, #eef3fc); }
+.ct-lich { width: 252px; }
+.ct-lich-dau { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.ct-lich-dau button { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 5px; background: none; cursor: pointer; }
+.ct-lich-dau button:hover { background: var(--brand-50, #eef3fc); }
+.ct-lich-luoi { display: grid; grid-template-columns: repeat(7, 36px); row-gap: 2px; }
+.ct-lich-thu { display: grid; place-items: center; height: 26px; color: var(--muted, #6b7686); font-size: 11.5px; }
+.ct-lich-ngay { height: 32px; border: 0; background: none; font: inherit; font-size: 13px; cursor: pointer; }
+.ct-lich-ngay:hover { background: var(--brand-50, #eef3fc); border-radius: 6px; }
+.ct-lich-ngay.ngoai { color: #b3bcc8; }
+.ct-lich-ngay.nay { font-weight: 700; text-decoration: underline; }
+.ct-lich-ngay.trong { background: var(--brand-50, #eef3fc); }
+.ct-lich-ngay.mut { background: var(--brand-600); color: #fff; border-radius: 6px; }
+.ct-lich-chan { margin-top: 6px; font-size: 12px; }
+/* [2026-12-02 11:36 AM kiennt] NT-MH-039 — nút về cỡ thường (30px) cho đồng bộ với các phần xung quanh (đóng góp) */
+.ct-toolbar .btn.btn-icon { width: 30px; height: 30px; }
+.ct-toolbar .ct-them .btn.btn-sm { height: 30px; }
+.ct-toolbar .ct-them .ct-them-chinh { font-size: 13px; padding: 0 12px; }
+.ct-chi-nhanh .tlc-nut, .ct-ky-nut { height: 30px; font-size: 12.5px; }
+.ct-toolbar { padding: 6px 12px; }
+/* [2026-12-02 11:40 AM kiennt] NT-MH-039 — ngăn Bộ lọc bên phải (đóng góp) */
+.ct-ngan-loc { position: fixed; z-index: 70; top: calc(var(--env-h, 0px)); right: var(--rail-w, 0px); bottom: 0; width: min(420px, 100vw); display: flex; flex-direction: column; background: var(--surface, #fff); border-left: 1px solid var(--line, #dfe4ec); box-shadow: -8px 0 24px rgba(15, 35, 60, .14); animation: ct-ngan-vao .14s ease-out; }
+.ct-ngan-dau { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 8px; }
+.ct-ngan-dau b { font-size: 17px; font-weight: 600; }
+.ct-ngan-dau button { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 6px; background: none; color: var(--ink-500, #566); cursor: pointer; }
+.ct-ngan-dau button:hover { background: var(--brand-50, #eef3fc); }
+.ct-ngan-than { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 14px; padding: 8px 20px 16px; }
+.ct-ngan-than .field { margin: 0; }
+.ct-ngan-than .field > label { display: block; margin-bottom: 4px; font-size: 13px; color: var(--ink-800, inherit); }
+.ct-ngan-than .select, .ct-ngan-than .input { width: 100%; height: 34px; }
+.ct-ngan-chan { display: flex; justify-content: space-between; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--line, #dfe4ec); }
+.ct-ngan-chan .btn { height: 34px; padding: 0 16px; }
+.ct-ngan-loc .ct-ngan-chan .btn.ct-nut-loc { min-width: 100px; border-color: #1b9b5a; background: #1b9b5a; color: #fff; font-weight: 600; }
+.ct-ngan-loc .ct-ngan-chan .btn.ct-nut-loc:hover { border-color: #15804a; background: #15804a; }
+@media (max-width: 900px) { .ct-ngan-loc { right: 0; } }
+/* [2026-12-02 11:46 AM kiennt] NT-MH-039 — In danh sách: chỉ in bảng (ẩn thanh nút, cột Chức năng) (đóng góp) */
+@media print { .ct-toolbar, .ct-chuc-nang, .dgrid-chan .btn { display: none !important; } }
+/* [2026-12-02 11:53 AM kiennt] NT-MH-039 — cột Chức năng: chữ Xem / Sửa + mũi tên, danh sách thao tác phụ (đóng góp) */
+.ct-chuc-nang { display: inline-flex; align-items: center; justify-content: flex-end; gap: 2px; width: 100%; }
+.ct-xem-mui { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--brand-600); cursor: pointer; }
+.ct-xem-mui:hover, .ct-xem-mui[aria-expanded="true"] { background: var(--brand-50, #eef3fc); }
+.ct-dong-menu { position: fixed; z-index: 120; min-width: 160px; padding: 6px; background: var(--surface, #fff); border: 1px solid var(--line, #dfe4ec); border-radius: 10px; box-shadow: var(--shadow-pop, 0 8px 24px rgba(15, 35, 60, .16)); }
+.ct-dong-menu .pbtn { display: flex; width: 100%; }
+.ct-dong-menu .pbtn > button:first-child { flex: 1; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 0; border-radius: 6px; background: none; color: var(--ink-900, inherit); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
+.ct-dong-menu .pbtn > button:first-child svg { color: var(--ink-500, #566); }
+.ct-dong-menu .pbtn > button:hover { background: var(--brand-50, #eef3fc); }
+/* [2026-12-04 kiennt] NT-MH-048 — mục thường trong menu ▾ của cột Chức năng (vd Xem đơn), cùng kiểu mục In phiếu (đóng góp) */
+.ct-dong-menu > button.ct-dong-muc { display: flex; width: 100%; align-items: center; gap: 10px; padding: 8px 10px; border: 0; border-radius: 6px; background: none; color: var(--ink-900, inherit); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
+.ct-dong-menu > button.ct-dong-muc:hover { background: var(--brand-50, #eef3fc); }
+.ct-dong-menu .pbtn > .pbtn-caret { border: 0; border-radius: 6px; background: none; color: var(--ink-500, #566); cursor: pointer; }
+/* [2026-12-04 kiennt] NT-MH-048 — BẢNG DÒNG CHỨNG TỪ (table.bang-dong) DÙNG CHUNG MÀU VỚI BẢNG DANH SÁCH: tiêu đề, kẻ ô, rê chuột, dòng chọn (.sel),
+   dòng Cộng, hàng ô tìm lấy ở styles/giao-dien-xanh.css (cùng quy tắc với table.grid / dgrid-table). Ở đây chỉ phần riêng của bảng nhập liệu:
+   cỡ chữ, đệm, chiều cao dòng, ô nhập trong ô, tiêu đề đứng yên khi cuộn, cột chức năng dính phải. (gộp các lớp NT-MH-039 / 044 / 048 cũ) (đóng góp) */
+html .bang-dong-khung { border: 1px solid var(--gd-head-line, #bfcbda); border-radius: 6px; background: var(--surface, #fff); }
+html .bang-dong-khung table.bang-dong { font-size: 13px; border-collapse: separate; border-spacing: 0; border: 0; background: var(--surface, #fff); }
+html .bang-dong-khung table.bang-dong > thead > tr > th { padding: 4px 8px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+/* [2026-12-04 kiennt] NT-MH-048 — tên cột dài được xuống dòng (vd "Thành tiền trước VAT - CK"): cột co theo ô nhập, không kéo dài theo chữ tiêu đề (đóng góp) */
+html .bang-dong-khung table.bang-dong > thead > tr:not(.dgrid-filter) > th { white-space: normal; line-height: 15px; vertical-align: bottom; }
+html .bang-dong-khung table.bang-dong .th-dong-cuoi { white-space: nowrap; } /* tên cột tối đa 2 dòng (LocCot.haiDong) */
+html .bang-dong-khung table.bang-dong .th-chu { display: inline-block; text-align: left; vertical-align: bottom; } /* [2026-12-04 kiennt] NT-MH-048 — tên cột 2 dòng căn trái (đóng góp) */
+html .bang-dong-khung table.bang-dong > tbody > tr > td { padding: 2px 6px; height: 27px; font-size: 13px; line-height: 17px; white-space: nowrap; }
+html .bang-dong-khung table.bang-dong > tfoot > tr > td { padding: 4px 8px; height: 27px; font-size: 13px; font-weight: 600; }
+html .bang-dong-khung table.bang-dong > tfoot > tr > td.num { text-align: right; font-variant-numeric: tabular-nums; }
+html .bang-dong-khung table.bang-dong .input, html .bang-dong-khung table.bang-dong .select { height: 22px; min-height: 0; padding-top: 0; padding-bottom: 0; font-size: 13px; }
+/* Ô nhập trên dòng đang rê / đang chọn nền trong để thấy màu dòng; ô đang gõ vẫn nền trắng. */
+html .bang-dong-khung table.bang-dong > tbody > tr:is(:hover, .sel) > td :is(input:not([type="checkbox"]):not([type="radio"]), select, .input):not(:focus) { background-color: transparent; }
+/* 2 hàng tiêu đề (tên cột + ô tìm): cả khối đứng yên khi cuộn. */
+html .bang-dong-khung table.bang-dong thead { position: sticky; top: 0; z-index: 3; }
+html .bang-dong-khung table.bang-dong thead th { position: static; }
+html .bang-dong-khung table.bang-dong > thead > tr.dgrid-filter > th { padding: 2px 3px; }
+html .bang-dong-khung table.bang-dong tr.dgrid-filter input { width: 100%; min-width: 40px; height: 22px; padding: 0 6px; font-size: 12px; }
+html .bang-dong-khung table.bang-dong > thead > tr > th .dgrid-funnel { margin-left: 4px; }
+/* `.dinh-cot-cuoi`: cột cuối (chức năng) dính phải khi cuộn ngang — ô dính cần nền đặc (theo nền dòng). */
+html .bang-dong-khung table.bang-dong.dinh-cot-cuoi > :is(thead, tbody, tfoot) > tr > :last-child:not([colspan="40"]) { position: sticky; right: 0; z-index: 3; border-left: 1px solid var(--gd-head-line, #d5dde7); box-shadow: -4px 0 6px -4px rgba(15, 35, 60, .18); }
+html .bang-dong-khung table.bang-dong.dinh-cot-cuoi > thead > tr > :last-child { z-index: 5; }
+html .bang-dong-khung table.bang-dong.dinh-cot-cuoi > tbody > tr > td:last-child { background: var(--surface, #fff); }
+html .bang-dong-khung table.bang-dong.dinh-cot-cuoi > tbody > tr:hover > td:last-child { background: var(--gd-hover, #eef3fa); }
+html .bang-dong-khung table.bang-dong.dinh-cot-cuoi > tbody > tr.sel > td:last-child { background: var(--gd-sel, #e3eefb); }
+/* [2026-12-02 03:35 PM kiennt] NT-MH-039 — ô tìm theo cột của bảng hàng (ô gõ chữ, dùng được cả khi phiếu đang xem) (đóng góp) */
+html .bang-dong-khung table.bang-dong .o-tim-cot { min-width: 40px; height: 22px; padding: 2px 6px; overflow: hidden; white-space: nowrap; font-size: 12px; font-weight: 400; line-height: 16px; text-align: left; border: 1px solid var(--line, #d5dde7); border-radius: 4px; background: #fff; cursor: text; outline: 0; }
+html .bang-dong-khung table.bang-dong .o-tim-cot:focus { border-color: var(--brand-500, #3b82c4); box-shadow: 0 0 0 2px var(--brand-100, #dbe8f8); }
+html .bang-dong-khung table.bang-dong .o-tim-cot:empty::before { content: attr(data-trong); color: #b5c0cb; }
+/* [2026-12-02 03:55 PM kiennt] NT-MH-039 — khung hộp thoại chung của Mua hàng: thanh nút một hàng, chân hộp nút phụ trái (đóng góp) */
+.hop-thanh { padding: 0 0 6px; }
+.hop-chan-trai { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; }
+.hop-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; white-space: nowrap; }
+.hop-tom-tat { font-size: 12.5px; color: var(--ink-700, #445); }
+.hop-than .dgrid { margin: 0; }
+
+/* [2026-12-02 04:22 PM kiennt] NT-MH-039 — hộp nhỏ của khung hộp thoại chung (hep) và hộp xác nhận chung: rộng vừa chữ, không chiều cao tối thiểu, nổi trên mọi hộp thoại (đóng góp) */
+.modal:has(> .modal-body > .hop-nho) { width: min(560px, 100%); }
+.modal-body:has(> .hop-nho) { min-height: 0; }
+.hop-nho { font-size: 13.5px; line-height: 1.55; }
+.modal-mask.hop-xn-mask, html body .modal-mask.hop-xn-mask { z-index: 140 !important; } /* [2026-12-02 05:13 PM kiennt] NT-MH-039 — !important: thắng quy tắc "hộp thoại trên phiếu toàn màn hình = 100" của phân hệ (đóng góp) */
+.modal.hop-xn { width: min(480px, 100%); }
+.hop-xn-than { padding: 16px 18px; display: grid; gap: 12px; font-size: 13.5px; line-height: 1.55; }
+.hop-xn-than .field { display: grid; gap: 4px; }
+.hop-xn-than .field > span { font-size: 12px; color: var(--muted); }
+.hop-xn-than textarea { resize: vertical; min-height: 64px; }
+.hop-xn-loi { color: var(--danger, #c0392b); }
+/* [2026-12-02 04:36 PM kiennt] NT-MH-039 — nút bật / đang chọn trên thanh nút và chân hộp thoại chung (nơi nhận, Các cột, Lịch sử) (đóng góp) */
+html .hop-thanh .btn.is-on, html .modal-foot .btn.is-on { background: var(--brand-50, #eef3fc); border-color: var(--brand-600, #1d4ed8); color: var(--brand-700, #1e40af); font-weight: 600; }
+/* [2026-12-02 04:36 PM kiennt] NT-MH-039 — dòng lỗi trong bảng chung (xem trước Nhập Excel) tô nền đỏ nhạt (đóng góp) */
+html .dgrid tr.dong-loi > td { background: #fff1f0; }
+/* [2026-12-02 04:59 PM kiennt] NT-MH-039 — phiếu ở chế độ xem: ô nhập / ô chọn trong bảng hàng hiện như chữ của bảng thường (không viền, không nền, không mũi tên, ẩn nút +),
+   vì không nhập được (người dùng: "hiện thị như bảng thông thường không để input nữa") (đóng góp) */
+html :is(fieldset:disabled, .modal.is-locked) table.bang-dong tbody td :is(input, select, textarea, .input) {
+  border: 0 !important; background: transparent !important; box-shadow: none !important; padding: 0 !important; height: auto !important; min-height: 0 !important;
+  color: inherit !important; -webkit-text-fill-color: currentColor; opacity: 1 !important; appearance: none; -webkit-appearance: none; -moz-appearance: textfield; cursor: default; font: inherit;
+}
+html :is(fieldset:disabled, .modal.is-locked) table.bang-dong tbody td input::-webkit-inner-spin-button,
+html :is(fieldset:disabled, .modal.is-locked) table.bang-dong tbody td input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+html :is(fieldset:disabled, .modal.is-locked) table.bang-dong tbody td :is(.picker-add, .picker-caret, .lp-caret) { display: none !important; }
+html :is(fieldset:disabled, .modal.is-locked) table.bang-dong tbody td :is(.picker, .lp, .list-picker) { border: 0 !important; background: transparent !important; box-shadow: none !important; }
+html :is(fieldset:disabled, .modal.is-locked) table.bang-dong tbody td button:not([data-view-ok]) { display: none !important; }
+/* [2026-12-03 01:05 AM kiennt] NT-MH-040 — hộp đang ở chế độ xem (Modal viewFirst, chưa bấm Sửa): bảng dòng hiện như chữ giống fieldset khoá; ẩn nút thêm dòng ở thanh bảng (đóng góp) */
+html .modal.is-locked .thanh-bang > button:not([data-view-ok]) { display: none; }
+html .modal.is-locked .modal-body table.bang-dong tbody td :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):not([data-view-ok]) {
+  border: 0 !important; background: transparent !important; padding-left: 0 !important; border-radius: 0; }
+@keyframes ct-ngan-vao { from { transform: translateX(16px); opacity: 0; } }
+/* [2026-12-02 02:38 PM kiennt] NT-MH-039 — ô chọn chứng từ không có nút Chọn: số chứng từ có thể chọn hiện nhỏ ở cuối ô (đóng góp) */
+.o-chon-so { float: right; min-width: 18px; height: 18px; margin-left: 6px; padding: 0 5px; border-radius: 9px; background: var(--brand-50, #eef3fc); color: var(--brand-700); font-size: 11px; font-weight: 600; line-height: 18px; text-align: center; }
+/* [2026-12-02 05:28 PM kiennt] NT-MH-039 — hàng thẻ gọn (vd chi nhánh nhận của đơn đặt): nhãn — nút thêm — dải thẻ (đóng góp) */
+/* [2026-12-02 05:44 PM kiennt] NT-MH-039 — thẻ phẳng gạch dưới (không dạng viên), cùng kiểu hàng thẻ của phiếu: thẻ đang chọn chữ màu chủ đạo + gạch dưới đậm + nền nhạt;
+   số dòng chữ nhỏ xám; × chỉ hiện khi rê chuột / thẻ đang chọn (người dùng: "không thích thiết kế kiểu con nhộng") (đóng góp) */
+.the-gon-hang { display: flex; align-items: flex-end; gap: 10px; margin: 0 0 8px; border-bottom: 1px solid var(--line, #dfe4ec); }
+.the-gon-nhan { flex: none; align-self: center; font-size: 12px; font-weight: 600; color: var(--muted, #6b7686); white-space: nowrap; }
+.the-gon-them { flex: none; align-self: center; padding-bottom: 3px; }
+.the-gon-ds { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0; }
+.the-gon { display: inline-flex; align-items: center; gap: 5px; height: 30px; margin-bottom: -1px; padding: 0 10px; border: 0; border-bottom: 2px solid transparent; border-radius: 4px 4px 0 0;
+  background: none; color: var(--ink-700, #445); font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer; }
+.the-gon:hover:not(.on) { background: var(--brand-50, #eef3fc); color: var(--ink-900, #1c2733); }
+.the-gon.on { border-bottom-color: var(--brand-600, #1d4ed8); background: var(--brand-50, #eef3fc); color: var(--brand-700, #1e40af); font-weight: 600; }
+.the-gon-ma { font-weight: 700; }
+.the-gon-so { color: var(--muted, #6b7686); font-size: 11.5px; font-weight: 500; }
+.the-gon-x { display: grid; place-items: center; width: 16px; height: 16px; margin-left: 1px; border-radius: 3px; color: var(--muted, #6b7686); font-size: 14px; line-height: 1; visibility: hidden; }
+.the-gon:hover .the-gon-x, .the-gon.on .the-gon-x { visibility: visible; }
+.the-gon-x:hover { background: #fde8e8; color: #b42318; }
+/* [2026-12-02 06:18 PM kiennt] NT-MH-039 — nút Thêm một phần (không mũi tên) bo đủ 4 góc (đóng góp) */
+.ct-toolbar .ct-them .ct-them-chinh:only-child { border-radius: 6px; }
+/* [2026-12-02 06:18 PM kiennt] NT-MH-039 — thanh nút chung có In / Hướng dẫn riêng (lớp thay-dau-trang): ẩn nút In, Hướng dẫn trùng ở đầu trang (PageHeader); Làm mới đã tự ẩn nhờ .btn-nap (đóng góp) */
+:is(.ws-panel, .page):has(.ct-toolbar.thay-dau-trang) .page-header :is(.nut-in-man, .btn-help) { display: none; }
+/* [2026-12-02 07:02 PM kiennt] NT-HT-005 — màn đang mở đã có tên + mã trên thanh chức năng (thẻ man-dang-mo) và dùng thanh nút chung (thay-dau-trang): ẩn dòng tiêu đề trùng trên màn hình (khi in vẫn có) (đóng góp) */
+@media screen { body:has(.gon-the a.man-dang-mo) :is(.ws-panel, .page):has(.ct-toolbar.thay-dau-trang) .page-header { display: none; } }
+/* [2026-12-02 07:28 PM kiennt] NT-MH-039 — nút việc chính / ô chọn trên thanh nút cùng cao 30px với các nút khác (đóng góp) */
+.ct-toolbar .btn.btn-sm.btn-primary { height: 30px; }
+.ct-toolbar .tm-parent { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+.ct-toolbar .tm-parent > span { font-size: 12.5px; color: var(--muted, #6b7686); white-space: nowrap; }
+.ct-toolbar .tm-parent .select, .ct-toolbar .tm-parent .input { height: 30px; }
+.ct-toolbar .tm-parent select { min-width: 0; width: auto; max-width: 240px; } /* ton-max.css đặt min-width 260px cho ô chọn trong .tm-parent */
+/* [2026-12-02 07:30 PM kiennt] NT-MH-039 — ô lọc kiểu bảng lọc (vd Nhóm hàng: .field.multi) đặt trên thanh nút: nhãn cùng hàng, ô cao 30px, rộng vừa (đóng góp) */
+.ct-toolbar > .field { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; margin: 0; }
+.ct-toolbar > .field > label { margin: 0; font-size: 12.5px; color: var(--muted, #6b7686); white-space: nowrap; }
+.ct-toolbar > .field > .select, .ct-toolbar > .field > .input { width: auto; min-width: 130px; max-width: 220px; height: 30px; }
+/* [2026-12-02 07:43 PM kiennt] NT-MH-039 — ô lọc có nhãn trên thanh nút (Nhóm hàng, Shop, Phân kho, Hiện…) dạng CHIP như ô Chi nhánh: nhãn + giá trị trong một khung viền cao 30px,
+   ô bên trong không viền, giá trị chữ đậm; khung sáng viền khi đang chọn (người dùng: "thiết kế phần này cho gọn hơn") (đóng góp) */
+html .ct-toolbar > .field, html .ct-toolbar .tm-parent { height: 30px; padding: 0 2px 0 10px; gap: 4px; border: 1px solid var(--line, #dfe4ec); border-radius: 6px; background: var(--surface, #fff); box-sizing: border-box; }
+html .ct-toolbar > .field:focus-within, html .ct-toolbar .tm-parent:focus-within { border-color: var(--brand-500, #2f80ed); }
+html .ct-toolbar > .field > label, html .ct-toolbar .tm-parent > span { font-size: 12.5px; font-weight: 400; color: var(--muted, #6b7686); }
+html .ct-toolbar > .field > :is(.select, .input), html .ct-toolbar .tm-parent :is(select, .select, .input) {
+  height: 28px !important; min-height: 0; padding-left: 2px; border: 0 !important; box-shadow: none !important; background-color: transparent !important; font-size: 13px; font-weight: 600; color: var(--ink-900, inherit);
+}
+html .ct-toolbar > .field > .select { width: auto !important; min-width: 0; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html .ct-toolbar .tm-parent select { max-width: 140px; text-overflow: ellipsis; }
+/* [2026-12-02 08:06 PM kiennt] NT-MH-039 — thanh nút màn danh sách cách bảng bên dưới thêm (lề dưới 6px → 12px); thanh nút trong hộp thoại (hop-thanh) giữ nguyên (người dùng: "giãn khoảng cách với phần bên dưới thêm một chút") (đóng góp) */
+html .ct-toolbar:not(.hop-thanh) { padding-bottom: 12px; }
+/* [2026-12-02 08:15 PM kiennt] NT-MH-039 — TheDem: hàng thẻ có số đếm, DongNhom: dòng nhóm một hàng của bảng chung (đóng góp) */
+/* [2026-12-02 08:22 PM kiennt] NT-MH-039 — TheDem trả về kiểu thẻ sheet như trước (cao 26px, thẻ đang mở nền trắng nối với bảng, số trong vòng) — một bộ CSS chung
+   thay mh02-tabs / mh19-tabs (người dùng: "phần tab thì trả lại như ban nãy") (đóng góp) */
+.the-dem { display: flex; overflow-x: auto; scrollbar-width: thin; padding: 0 12px; box-shadow: inset 0 -1px 0 #1e3a8a; margin-bottom: 4px; }
+.the-dem button { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 26px; max-width: 240px; padding: 0 10px; margin: 0 -1px 0 0; border: 1px solid var(--line); border-bottom-color: #1e3a8a; border-radius: 4px 4px 0 0; background: #f8fafc; color: #475569; font-size: 12.5px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.the-dem button:hover { background: #eef2f7; }
+.the-dem button b, .the-dem button em { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: normal; font-weight: inherit; }
+.the-dem button em { font-weight: 400; }
+.the-dem button span { flex: none; min-width: 18px; padding: 0 5px; border-radius: 8px; background: rgba(15, 23, 42, .07); font-size: 11px; font-weight: 600; text-align: center; }
+.the-dem button.on { position: relative; z-index: 1; background: #fff; color: #1e3a8a; border-color: #1e3a8a; border-bottom-color: #fff; box-shadow: inset 0 2px 0 #1e3a8a; }
+.the-dem button.on span { background: #1e3a8a; color: #fff; }
+.the-dem button.canh-bao:not(.on) { color: #b45309; }
+.dong-nhom { display: inline-flex; align-items: baseline; gap: 10px; min-width: 0; white-space: nowrap; font-size: 13px; line-height: 1.4; }
+.dong-nhom-ten { flex: none; font-weight: 600; color: var(--ink-900, #1c2733); }
+.dong-nhom-phu { flex: none; font-weight: 500; color: var(--brand-700, #1e40af); }
+.dong-nhom-ghi { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 12px; font-weight: 400; color: var(--muted, #6b7686); }
+/* [2026-12-02 08:42 PM kiennt] NT-MH-039 — HopThoaiChung toanMan: hộp phiếu phủ toàn màn hình như phiếu MH11 — từ mép trái tới thanh công cụ mép phải, trên xuống thanh dưới,
+   không bo góc; thân giãn hết chiều cao; thanh dưới chạy hết từ mép trái. Màn hẹp (≤ 900px) giữ như hộp thường (đóng góp) */
+@media screen and (min-width: 901px) {
+  .modal-mask:has(> .modal > .modal-body > .hop-toan) { top: var(--env-h, 0px); left: 0; right: var(--rail-w, 0px); padding: 0; place-items: stretch; }
+  /* [2026-12-02 09:58 PM kiennt] NT-MH-039 — hàng lưới của lớp phủ cao đúng bằng màn (trước giãn theo nội dung → màn thấp thì chân hộp bị đẩy ra ngoài) (đóng góp) */
+  .modal-mask:has(> .modal > .modal-body > .hop-toan) { grid-template-rows: minmax(0, 1fr); }
+  .modal:has(> .modal-body > .hop-toan) { min-height: 0; }
+  .modal:has(> .modal-body > .hop-toan) { width: 100%; max-width: none; height: 100%; max-height: none; border-radius: 0; box-shadow: none; }
+  .modal-body:has(> .hop-toan) { flex: 1; min-height: 0; align-content: start; }
+  body:has(.modal-mask:not(.is-min) .hop-toan) .win-dock { left: 0; }
+}
+
+/* ===== ĐẦU PHIẾU / THẺ PHIẾU / THANH BẢNG — chuyển từ phiếu mua (mua-hang.css) để mọi phiếu dùng chung (KhungThongTin, ThePhieu, ThanhBang trong DauPhieu.tsx) ===== */
+/* [2026-12-02 01:51 PM kiennt] NT-MH-039 — đầu phiếu mua gọn: ô xếp kín theo bề rộng màn (mỗi ô ~170px, ô rộng chiếm 2 / 3 ô, tự lấp chỗ trống) (đóng góp) */
+/* [2026-12-02 02:05 PM kiennt] NT-MH-039 — khối đầu phiếu: tiêu đề "Thông tin phiếu" + nút thu / mở; thu gọn: một dòng tóm tắt các ô chính (đóng góp) */
+/* [2026-12-02 02:18 PM kiennt] NT-MH-039 — tiêu đề + nút đưa lại vào TRONG khối (không nằm trên viền); thu gọn: tiêu đề, nút và tóm tắt cùng một dòng trong khối (đóng góp) */
+.mh-head-khung { position: relative; margin: 0 0 8px; background: var(--surface); border: 1px solid var(--tbl-line, var(--line)); border-left: 4px solid var(--brand-500); border-radius: 8px; padding: 6px 12px 8px; }
+.mh-head-khung.gon { display: flex; align-items: center; gap: 10px; padding: 6px 12px; }
+.mh-head-khung .mh-head { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+
+ /* [2026-12-02 02:42 PM kiennt] NT-MH-039 — chữ Thông tin phiếu to ngang tên nhóm in hoa (đóng góp) */
+
+.mh-head-khung .mh-head-mini { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 0; padding: 0; border: 0; background: none; font-size: 12.5px; cursor: pointer; }
+.mh-head-khung .mh-head-mini i { font-style: normal; color: var(--muted, #6b7686); font-size: 11.5px; margin-right: 2px; }
+/* [2026-12-02 02:09 PM kiennt] NT-MH-039 — đầu phiếu 3 nhóm cạnh nhau (Nhà cung cấp · căn cứ | Nơi nhận · hạch toán | Chứng từ), ngăn bằng đường kẻ dọc; trong nhóm 2 ô một hàng (ô dài như Lý do, Ghi chú chiếm cả hàng) (đóng góp) */
+.mh-head.co-nhom { display: flex; align-items: stretch; gap: 0; }
+.mh-head.co-nhom .mh-nhom { min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; align-content: start; padding: 0 14px; border-left: 1px solid var(--line, #dfe4ec); }
+.mh-head.co-nhom .mh-nhom:first-child { padding-left: 0; border-left: 0; }
+.mh-head.co-nhom .mh-nhom:last-child { padding-right: 0; }
+.mh-head.co-nhom .nhom-ncc { flex: 4.5; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); } /* cột phải (Hợp đồng, Lấy dòng từ hoá đơn) có nút kèm theo nên rộng hơn */
+.mh-head.co-nhom .nhom-noi { flex: 3; }
+.mh-head.co-nhom .nhom-ct { flex: 3; }
+/* [2026-12-04 kiennt] NT-MH-048 — màn rất rộng: ô không kéo dài quá (khó thao tác) — mỗi nhóm có bề rộng tối đa (ô thường ~300px, ô có nút kèm ~420px),
+   phần thừa để trống bên phải (đóng góp) */
+.mh-head.co-nhom .nhom-ncc { max-width: 760px; }
+.mh-head.co-nhom .nhom-noi, .mh-head.co-nhom .nhom-ct { max-width: 640px; }
+
+.mh-head.co-nhom .span2 { grid-column: auto; }
+.mh-head.co-nhom .span4 { grid-column: 1 / -1; }
+/* [2026-12-02 02:15 PM kiennt] NT-MH-039 — co giãn theo bề rộng KHUNG phiếu (không theo màn): khung hẹp (vd đang mở bảng Trợ lý mua hàng) thì 3 nhóm xếp chồng, ô trong nhóm trải ngang — không còn ô bị ép / tràn sang nhóm bên (đóng góp) */
+.mh-head-khung { container-type: inline-size; }
+.mh-head.co-nhom .mh-nhom > .field { min-width: 0; }
+@container (max-width: 1250px) {
+  .mh-head.co-nhom { flex-direction: column; gap: 10px; }
+  .mh-head.co-nhom .mh-nhom { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); padding: 10px 0 0; border-left: 0; border-top: 1px solid var(--line, #dfe4ec); }
+  .mh-head.co-nhom .nhom-ncc { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+  .mh-head.co-nhom .mh-nhom { max-width: none; } /* xếp chồng: nhóm trải hết bề ngang như cũ */
+  .mh-head.co-nhom .mh-nhom:first-child { padding-top: 0; border-top: 0; }
+  .mh-head.co-nhom .mh-nhom:last-child { padding-right: 0; }
+  .mh-head.co-nhom .span2 { grid-column: span 2; }
+  .mh-head.co-nhom .nhom-ct .span4 { grid-column: span 2; } /* Ghi chú nằm cùng hàng với các ô ngày */
+}
+/* [2026-12-02 02:45 PM kiennt] NT-MH-039 — ô chọn (Hợp đồng, Nhà cung cấp, Bộ phận…) trong đầu phiếu kéo dài hết bề rộng ô, cân với các ô khác (đóng góp) */
+.mh-head.co-nhom .picker { display: block; width: 100%; }
+.mh-head.co-nhom .picker > .input { width: 100%; }
+.mh-head-khung .field label { font-size: 11px; }
+/* [2026-12-03 09:30 AM kiennt] NT-MH-041 — bỏ kiểu hàng thẻ trong phiếu (.the-phieu): phiếu dùng các phần ▶ / ▼ (PhanPhieu) (đóng góp) */
+.thanh-bang { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 0 0 8px; }
+.thanh-bang-phai { display: flex; gap: 6px; align-items: center; margin-left: auto; }
+/* [2026-12-02 03:04 PM kiennt] NT-MH-039 — nút Thiết lập cột (bánh răng) cuối thanh bảng hàng, cùng kiểu nút biểu tượng ở danh sách; tên hiện khi rê chuột (đóng góp) */
+/* [2026-12-02 09:30 PM kiennt] NT-MH-039 — nút biểu tượng bảng hàng cùng cỡ 30px với thanh danh sách (đóng góp) */
+.thanh-bang .btn.btn-icon { position: relative; display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; }
+.thanh-bang [data-tip]:hover::after { content: attr(data-tip); position: absolute; top: calc(100% + 6px); right: 0; z-index: 130; padding: 4px 8px; border-radius: 5px; background: #1f2937; color: #fff; font-size: 12px; font-weight: 500; white-space: nowrap; pointer-events: none; }
+.thanh-bang [data-tip][aria-expanded="true"]::after { display: none; }
+/* [2026-12-02 09:50 PM kiennt] NT-MH-039 — hộp phiếu (HopThoaiChung phieu): thân xếp dọc, chỉ bảng dòng cuộn (như phiếu MH11) (đóng góp) */
+.modal-body:has(> .hop-phieu) { display: flex; flex-direction: column; overflow: hidden; }
+.hop-phieu { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
+.hop-phieu table.bang-dong { min-width: 100%; }
+.hop-phieu > * { flex: none; }
+.hop-phieu > .bang-dong-khung { flex: 0 1 auto; min-height: 120px; min-width: 0; margin: 0; padding: 0; overflow: auto; }
+.hop-phieu > .bang-dong-khung tfoot td { position: sticky; bottom: 0; z-index: 2; }
+.hop-phieu > .bang-dong-khung + * { margin-top: 6px; }
+/* [2026-12-03 12:05 AM kiennt] NT-MH-040 — ô lọc trạng thái (ChipTrangThai): giá trị cần chú ý chữ cam; nút biểu tượng có chấm trạng thái (vd cầu nối hoá đơn) (đóng góp) */
+.ct-canh-bao { color: #b45309; }
+
+/* [2026-12-03 12:30 AM kiennt] NT-MH-040 — bảng dòng: dòng chưa nhận diện mã nền vàng nhạt (dòng hoá đơn NCC) (đóng góp) */
+html .bang-dong-khung table.bang-dong > tbody > tr.dong-chua-ma > td { background: var(--warn-bg, #fff7e6); }
+/* [2026-12-03 01:00 AM kiennt] NT-MH-040 — hộp phiếu không giãn rộng hơn màn khi nội dung rộng (fieldset / bảng dòng): mọi tầng co được, bảng tự cuộn ngang (đóng góp) */
+.modal:has(> .modal-body > .hop-toan), .modal-body:has(> .hop-toan), .hop-toan, .hop-phieu > *, .mh-head-khung, .mh-head-khung > fieldset { min-width: 0; }
+.modal:has(> .modal-body > .hop-toan) { max-width: 100%; }
+/* [2026-12-03 09:30 AM kiennt] NT-MH-041 — PHẦN của phiếu (PhanPhieu / TieuDePhan / KhungThongTin) theo kiểu màn chi tiết hợp đồng: tiêu đề màu chủ đạo ▶ / ▼,
+   kẻ ngang trên mỗi phần, không khung viền; thân hộp phiếu cuộn cả khối (nhiều phần mở cùng lúc), bảng dòng cao tối đa theo màn (đóng góp) */
+.ph-phan-dau { display: flex; align-items: center; gap: 12px; min-width: 0; margin: 10px 0 6px; padding-top: 8px; border-top: 1px solid var(--line, #e5e9f0); }
+.ph-phan:first-child > .ph-phan-dau { margin-top: 0; padding-top: 0; border-top: 0; }
+
+.ph-phan-dau > .mh-head-mini { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 0; padding: 0; border: 0; background: none; font-size: 12.5px; cursor: pointer; }
+.ph-phan-dau > .mh-head-mini i { font-style: normal; color: var(--muted, #6b7686); font-size: 11.5px; margin-right: 2px; }
+html section.ph-phan.mh-head-khung { margin: 0 0 4px; padding: 0; border: 0; border-radius: 0; background: none; }
+html section.ph-phan.mh-head-khung.gon { display: block; padding: 0; }
+.hop-phieu { overflow: auto; }
+.hop-phieu .ph-phan-than > .bang-dong-khung, .hop-phieu .ph-phan-than > fieldset.bang-dong-khung { max-height: calc(100vh - 300px); min-height: 90px; overflow: auto; margin: 0; padding: 0; min-width: 0; }
+.hop-phieu .ph-phan-than > .bang-dong-khung tfoot td { position: sticky; bottom: 0; z-index: 2; }
+/* [2026-12-03 01:20 PM kiennt] NT-MH-041 — phiếu theo các phần (như màn chi tiết hợp đồng) nền trắng cho dễ nhìn (người dùng: "để nền trắng đi cho dễ nhìn") (đóng góp) */
+html .mh-main:has(.ph-phan, .ph-phan-dau), html .modal-body:has(> .hop-phieu), html .hop-phieu { background: var(--surface, #fff); }
+/* [2026-12-03 01:50 PM kiennt] NT-MH-041 — nội dung trong các phần của phiếu hiện trực tiếp: bỏ khung bo góc / sọc trái / nền của khối .mh-panel (người dùng: "bỏ các khối cong cong") (đóng góp) */
+html .mh-main:has(.ph-phan, .ph-phan-dau) .mh-panel, html .hop-phieu .mh-panel { border: 0; border-left: 0; border-radius: 0; background: none; padding: 0; margin-bottom: 10px; box-shadow: none; }
+/* [2026-12-03 02:30 PM kiennt] NT-MH-042 — ô Chiết khấu ở thanh bảng hàng (kiểu + % / nút phân bổ) và ngăn Phân bổ chiết khấu (rộng hơn ngăn Bộ lọc) (đóng góp) */
+.thanh-bang .ck-chon { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-700, #334155); }
+.thanh-bang .ck-chon > .select { width: auto; min-width: 170px; height: 30px; }
+.thanh-bang .ck-chon .input.num, .thanh-bang .ck-chon input { height: 30px; }
+
+/* [2026-12-03 03:20 PM kiennt] NT-MH-043 — chân phần Hàng hoá của phiếu: tệp (đính kèm, của NCC) bên trái · khối tổng bên phải (Tổng tiền hàng, Tiền chiết khấu, Thuế ‖ Tổng thanh toán) (đóng góp) */
+.ph-chan { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 380px); gap: 24px; align-items: start; margin-top: 10px; }
+.ph-chan-tep { min-width: 0; }
+.ph-chan-nhan { margin: 0 0 4px; font-size: 13px; font-weight: 600; color: var(--ink-900, #1c2733); }
+.ph-chan-tep > .ph-chan-nhan:not(:first-child) { margin-top: 10px; }
+.ph-tong { display: grid; gap: 6px; font-size: 13.5px; }
+.ph-tong-dong { display: flex; justify-content: space-between; gap: 12px; }
+.ph-tong-dong > span { color: var(--ink-700, #334155); }
+.ph-tong-dong > b { font-weight: 500; font-variant-numeric: tabular-nums; }
+.ph-tong-dong.ph-tong-chinh { margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--line, #dfe4ec); }
+.ph-tong-dong.ph-tong-chinh > span, .ph-tong-dong.ph-tong-chinh > b { font-weight: 700; color: var(--ink-900, #1c2733); }
+.ph-tong-dong.ph-tong-phu { font-size: 12.5px; }
+.ph-tong-dong.ph-tong-phu > span, .ph-tong-dong.ph-tong-phu > b { color: var(--muted, #6b7686); font-weight: 400; }
+@media (max-width: 900px) { .ph-chan { grid-template-columns: minmax(0, 1fr); } }
+/* [2026-12-03 03:45 PM kiennt] NT-MH-044 — TĂNG ĐỘ TƯƠNG PHẢN thân phiếu (khung các phần: phiếu mua MH11, hoá đơn MH22, phiếu MH17) (người dùng: "vẫn thấy khá khó, tăng độ tương phản"):
+   nhãn ô to + đậm màu; viền ô rõ (ô sửa được #7d8fa6 ≈ 3,3 : 1, ô khoá / đang xem #8a9bb0 trên nền xám); ô đang xem / bị khoá chữ đen, nền xám nhạt viền rõ (trước viền #e1e8f1 gần trùng nền, chữ khoá xám nhạt);
+   kẻ ngăn phần / nhóm / ô bảng đậm hơn; chữ phụ đậm hơn. Bảng dòng ở chế độ xem vẫn hiện như chữ (đóng góp) */
+html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) { color: #111827; }
+
+html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) :is(.input, .select, textarea) { border-color: #7d8fa6; color: #111827; }
+html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) :is(.input, .select, textarea)::placeholder { color: #64748b; -webkit-text-fill-color: #64748b; }
+html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) :is(input, select, textarea, .input):disabled:not(td *) { color: #111827; -webkit-text-fill-color: #111827; opacity: 1; background-color: #f1f5f9; border-color: #8a9bb0; }
+html .mh-main:has(.ph-phan, .ph-phan-dau) .view-plain :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):not(td *),
+html .modal.is-locked .modal-body .hop-phieu :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):not([data-view-ok]):not(td *) {
+  background: #f1f5f9 !important; border: 1px solid #8a9bb0 !important; color: #111827 !important; -webkit-text-fill-color: #111827 !important; }
+
+html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) .ph-phan-nut .ph-so,
+html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) .muted,
+html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) .mh-head-mini i { color: #475569; }
+html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) .ph-tong-dong > span { color: #1f2937; }
+/* [2026-12-03 04:00 PM kiennt] NT-MH-045 — hộp phiếu (MH22 hoá đơn, MH17 phiếu đăng ký max): tiêu đề không có nhãn viên thuốc "Chế độ xem" (chân hộp đã có nút Sửa) (đóng góp) */
+.modal:has(> .modal-body > .hop-phieu) .modal-head .modal-viewing { display: none; }
+/* [2026-12-03 04:30 PM kiennt] NT-MH-045 — phiếu DỄ NHÌN HƠN (người dùng: "các phần đang ríu vào nhau khó nhìn"): giãn khoảng giữa các phần, tiêu đề phần to hơn,
+   ô Thông tin phiếu cách nhau thoáng hơn, khối tổng tách khỏi bảng; khu Đính kèm gọn một dòng thấp (đóng góp) */
+
+html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) .ph-phan:first-child > .ph-phan-dau,
+
+html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) .mh-head.co-nhom .mh-nhom { } /* [2026-12-03 05:00 PM kiennt] NT-MH-045 — dòng ô Thông tin phiếu gọn lại: 12px → 6px (người dùng) (đóng góp) */
+
+/* Đính kèm gọn: ô kéo thả một dòng thấp, viền mảnh */
+.ph-chan-tep .mh-drop { padding: 4px 8px; gap: 6px; border-width: 1px; border-radius: 6px; font-size: 12.5px; }
+.ph-chan-tep .mh-drop > svg { width: 15px; height: 15px; }
+.ph-chan-tep .mh-drop .select, .ph-chan-tep .mh-drop .btn { height: 26px !important; min-height: 0; font-size: 12.5px; }
+.ph-chan-tep { max-width: 620px; }
+/* [2026-12-03 06:20 PM kiennt] NT-MH-047 — CỠ CHỮ / KIỂU CHỮ / KHOẢNG CÁCH thân phiếu theo màn chi tiết hợp đồng mua hàng (giữ nguyên bố cục) (người dùng: "tham khảo màn hợp đồng mua hàng.
+   Bố cục giữ nguyên nhưng tham khảo kích thước kiểu chữ khoảng cách"): nhãn 12px đậm vừa màu ink-700; ô cao 28px chữ 12,5px viền màu chung bo 4px; hàng ô cách 10px, cột 14px;
+   tiêu đề phần 13px đậm màu chủ đạo; giữa các phần kẻ ngang cách 14px. Khối này đứng cuối để thay các chỉnh cỡ / khoảng cách trước đó của thân phiếu (đóng góp) */
+html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) .field { gap: 4px; }
+html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) .field > label { font-size: 12px; font-weight: 500; color: var(--ink-700, #364352); margin-bottom: 0; }
+html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) :is(.input, .select):not(td *):not(textarea) { height: 28px; min-height: 28px; font-size: 12.5px; border-radius: 4px; }
+html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) :is(.input, .select, textarea):not(td *) { border-color: var(--line-strong, #b7c7da); color: var(--ink-900, #1c2733); }
+html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) .mh-head.co-nhom .mh-nhom { row-gap: 10px; column-gap: 14px; padding: 0 14px; }
+html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) .mh-head.co-nhom .mh-nhom:first-child { padding-left: 0; }
+html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) .mh-head.co-nhom .mh-nhom:last-child { padding-right: 0; }
+html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) .mh-head.co-nhom .mh-nhom { border-left-color: var(--line, #e5e9f0); }
+html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) .ph-phan-nut { font-size: 13px; font-weight: 700; color: var(--brand-700, #1d4f9c); gap: 6px; }
+html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) .ph-phan-nut .ph-mui { font-size: 9px; width: 10px; color: var(--ink-700, #364352); }
+html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) .ph-phan-nut .ph-so { color: var(--ink-500, #5b6b7d); font-weight: 400; }
+html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) .ph-phan-dau { margin: 14px 0 6px; padding-top: 8px; border-top-color: var(--line, #e5e9f0); }
+html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) .ph-phan:first-child > .ph-phan-dau,
+html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) > .ph-phan:first-child > .ph-phan-dau { margin-top: 0; padding-top: 0; }
+html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) .thanh-bang { padding-bottom: 6px; }
+html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) .ph-chan { margin-top: 18px; gap: 24px; } /* [2026-12-04 kiennt] NT-MH-048 — chân phần hàng cách thanh nút xa hơn (10 → 18px) (đóng góp) */
+html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) .ph-chan-nhan { font-size: 13px; font-weight: 700; color: var(--brand-700, #1d4f9c); }
+/* [2026-12-04 kiennt] NT-MH-048 — khối tổng chân phiếu to hơn một nấc: dòng 14,5px, Tổng tiền thanh toán 16px, dòng phụ (hạn, CKTT) 13px (đóng góp) */
+html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) .ph-tong { gap: 7px; font-size: 14.5px; }
+html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) .ph-tong-dong.ph-tong-chinh { font-size: 16px; margin-top: 3px; padding-top: 8px; }
+html :is(.mh-main:has(.ph-phan, .ph-phan-dau), .hop-phieu) .ph-tong-dong.ph-tong-phu { font-size: 13px; }
+
+/* [2026-12-03 06:30 PM kiennt] NT-MH-048 — phần phiếu theo màn hợp đồng mua hàng V2 (khung khai báo nhiều phần): mỗi phần là một thẻ trắng viền bo 8px
+   trên nền xám nhạt, cách nhau 10px; tiêu đề cao 46px: số thứ tự tròn 24px · tên 15px đậm · mô tả 12,5px xám · mũi tên (thu gọn xoay ngang);
+   thân thẻ đệm 12px 14px. Đè các quy tắc kẻ ngang / ▶ ▼ của NT-MH-041…047 (đóng góp) */
+html :is(.mh-main:has(.ph-the), .hop-phieu:has(.ph-the)), html .modal-body:has(> .mh-sheet-body .ph-the), html .mh-sheet-body:has(.ph-the) { background: var(--bg, #f3f5f8); }
+html :is(.mh-main, .hop-phieu) .ph-phan.ph-the,
+html :is(.mh-main, .hop-phieu) section.ph-phan.ph-the.mh-head-khung,
+html :is(.mh-main, .hop-phieu) section.ph-phan.ph-the.mh-head-khung.gon { display: block; margin: 0 0 10px; padding: 0; background: var(--surface, #fff); border: 1px solid var(--line, #dfe5ec); border-left-width: 1px; border-radius: 8px; box-shadow: none; }
+html :is(.mh-main, .hop-phieu) .ph-phan.ph-the > .ph-phan-dau,
+html :is(.mh-main, .hop-phieu) .ph-phan.ph-the:first-child > .ph-phan-dau { display: flex; align-items: center; gap: 10px; min-height: 46px; margin: 0; padding: 6px 14px; border: 0; border-bottom: 1px solid var(--line-soft, #edf1f5); border-radius: 8px 8px 0 0; cursor: pointer; user-select: none; }
+html :is(.mh-main, .hop-phieu) .ph-phan.ph-the.dong > .ph-phan-dau { border-bottom: 0; border-radius: 8px; }
+.ph-the > .ph-phan-dau:hover { background: #f8fafd; }
+.ph-the > .ph-phan-dau:focus-visible { outline: 2px solid var(--brand-600, #1f66a3); outline-offset: -2px; }
+.ph-the-so { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--brand-600, #1f66a3); color: #fff; font-size: 12.5px; font-weight: 700; }
+.ph-the-chu { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.ph-the-ten { margin: 0; font-size: 15px; font-weight: 700; color: var(--ink-900, #1b2733); white-space: nowrap; }
+.ph-the-ten .ph-so { font-weight: 400; color: var(--ink-500, #5b6b7d); }
+.ph-the-phu { font-size: 12.5px; color: var(--ink-500, #5b6b7d); min-width: 0; }
+.ph-the-tom { color: #3a4655; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.ph-the-chu > .mh-head-mini { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 0; padding: 0; border: 0; background: none; font-size: 12.5px; color: #3a4655; cursor: pointer; }
+.ph-the-chu > .mh-head-mini i { font-style: normal; color: var(--ink-500, #5b6b7d); font-size: 11.5px; margin-right: 2px; }
+.ph-the-mui { flex: none; color: var(--ink-500, #5b6b7d); transition: transform .15s; }
+.ph-the.dong .ph-the-mui { transform: rotate(-90deg); }
+html :is(.mh-main, .hop-phieu) .ph-phan.ph-the > .ph-phan-than { margin: 0; padding: 12px 14px 14px; }
+html :is(.mh-main, .hop-phieu) .ph-phan.ph-the > .ph-phan-than > :last-child { margin-bottom: 0; }
+html .hop-phieu .ph-phan.ph-the > .ph-phan-than > .bang-dong-khung { max-height: calc(100vh - 320px); }
+/* [2026-12-03 07:10 PM kiennt] NT-MH-048 — Thông tin phiếu + Hàng hoá chung một thẻ (`.ph-the-gop`): hai phần bên trong bỏ viền riêng,
+   ngăn bằng kẻ ngang; thông báo giữa hai phần thụt theo lề thẻ (đóng góp) */
+html :is(.mh-main, .hop-phieu) .ph-the-gop { margin: 0 0 10px; background: var(--surface, #fff); border: 1px solid var(--line, #dfe5ec); border-radius: 8px; min-width: 0; }
+html :is(.mh-main, .hop-phieu) .ph-the-gop > .ph-phan.ph-the,
+html :is(.mh-main, .hop-phieu) .ph-the-gop > section.ph-phan.ph-the.mh-head-khung,
+html :is(.mh-main, .hop-phieu) .ph-the-gop > section.ph-phan.ph-the.mh-head-khung.gon { margin: 0; border: 0; border-radius: 0; background: none; }
+html :is(.mh-main, .hop-phieu) .ph-the-gop > .ph-phan.ph-the ~ .ph-phan.ph-the { border-top: 1px solid var(--line, #dfe5ec); }
+html :is(.mh-main, .hop-phieu) .ph-the-gop > .ph-phan.ph-the > .ph-phan-dau { border-radius: 0; }
+html :is(.mh-main, .hop-phieu) .ph-the-gop > .ph-phan.ph-the:first-child > .ph-phan-dau { border-radius: 8px 8px 0 0; }
+html :is(.mh-main, .hop-phieu) .ph-the-gop > .ph-phan.ph-the.dong > .ph-phan-dau { border-bottom: 0; }
+html .ph-the-gop > .alert { margin: 8px 14px; }
+/* [2026-12-04 kiennt] NT-MH-048 — thu gọn Thông tin phiếu thì ẩn cả khối của thẻ gộp (bảng hàng không tiêu đề, cảnh báo đi kèm) (đóng góp) */
+html .ph-the-gop:has(> .mh-head-khung.dong) > :not(.mh-head-khung):not(.alert) { display: none; }
+/* [2026-12-03 07:40 PM kiennt] NT-MH-048 — thanh nút nằm dưới bảng (màu / kẻ bảng dòng: xem khối bảng dòng dùng chung ở trên) (đóng góp) */
+html :is(.mh-main, .hop-phieu) .thanh-bang.thanh-bang-duoi { padding: 14px 0 0; } /* [2026-12-04 kiennt] NT-MH-048 — thanh nút cách bảng hàng xa hơn (8 → 14px) (đóng góp) */
+/* [2026-12-03 08:00 PM kiennt] NT-MH-048 — ngăn Phân bổ chiết khấu mở TỪ phiếu (hộp thoại toàn màn, lớp 90): đặt lớp trên hộp thoại, trước đây bị che nên bấm "Theo số tiền trên đơn" như không có gì (đóng góp) */
+.ct-ngan-loc.ngan-phan-bo { z-index: 130; }
+/* [2026-12-03 08:40 PM kiennt] NT-MH-048 — ngăn bên phải (Bộ lọc, Phân bổ chiết khấu…) dừng trên thanh các thẻ đang mở ở đáy màn — trước đây chân ngăn
+   (nút Áp dụng / Đóng) bị thanh này che (người dùng) (đóng góp) */
+body.has-dock .ct-ngan-loc { bottom: var(--dock-h, 34px); }
+/* [2026-12-03 09:40 PM kiennt] NT-MH-048 — cảnh báo chặn duyệt ở chân phiếu là nút: chữ đỏ gạch chân, bấm tới chỗ sai; chỗ sai nháy viền đỏ 2 lần (đóng góp) */
+.chan-loi { padding: 0; border: 0; background: none; color: var(--bad, #c62828); font: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chan-loi:hover { text-decoration-style: solid; }
+@keyframes nhay-loi { 0%, 50%, 100% { box-shadow: 0 0 0 0 rgba(198, 40, 40, 0); } 25%, 75% { box-shadow: 0 0 0 3px rgba(198, 40, 40, .45); } }
+.nhay-loi { animation: nhay-loi 1.2s ease-in-out; }
+tr.nhay-loi > td { animation: nhay-loi 1.2s ease-in-out; }
+/* [2026-12-04 kiennt] NT-MH-048 — bỏ kiểu "chữ thường + vạch cam đầu dòng" cho chứng từ chưa duyệt: trở lại chữ cam cả dòng như trước (người dùng) (đóng góp) */
+/* [2026-12-03 09:50 PM kiennt] NT-MH-048 — ô ngày trống trong bảng dòng (NSX, Hạn dùng…) không hiện "dd/mm/yyyy" và biểu tượng lịch ở mọi dòng;
+   rê chuột / bấm vào ô thì hiện lại để chọn (đóng góp) */
+html table.bang-dong td input[type="date"]:is([value=""], :not([value])):not(:focus):not(:hover)::-webkit-datetime-edit { color: transparent; }
+html table.bang-dong td input[type="date"]:is([value=""], :not([value])):not(:focus):not(:hover)::-webkit-calendar-picker-indicator { opacity: 0; }
+/* [2026-12-03 10:10 PM kiennt] NT-MH-048 — ngăn Phân bổ chiết khấu hẹp lại (560px) để vẫn thấy bảng hàng phía sau (đóng góp) */
+.ct-ngan-loc.ngan-phan-bo { width: min(560px, 100vw); }
+/* [2026-12-03 10:10 PM kiennt] NT-MH-048 — tệp chờ gửi của phiếu chưa ghi: mỗi tệp một nhãn nhỏ có nút bỏ (đóng góp) */
+/* [2026-12-04 kiennt] NT-MH-048 — thẻ tệp đính kèm (đã gửi / chờ gửi) gọn: tên cắt "…", nút nhỏ bên phải; tệp chờ gửi viền nét đứt (đóng góp) */
+.tep-cho { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 6px; font-size: 12px; }
+.tep-cho-mot { display: inline-flex; align-items: center; gap: 2px; max-width: 240px; height: 24px; padding: 0 2px 0 6px; border: 1px solid var(--line, #dfe5ec); border-radius: 6px; background: var(--surface-2, #f6f8fb); white-space: nowrap; }
+.tep-cho-mot.cho { border-style: dashed; background: var(--surface, #fff); }
+.tep-cho-mot .tep-ten { display: inline-flex; align-items: center; gap: 4px; min-width: 0; padding: 0; border: 0; background: none; color: var(--ink-900, inherit); font: inherit; cursor: pointer; }
+.tep-cho-mot span.tep-ten { cursor: default; }
+.tep-cho-mot .tep-ten > svg { flex: none; color: var(--ink-500, #5b6b7d); }
+.tep-cho-mot .tep-ten > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tep-cho-mot button.tep-ten:hover > span { color: var(--brand-700, #1d4f9c); text-decoration: underline; }
+.tep-cho-mot > button:not(.tep-ten) { flex: none; display: inline-grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--ink-500, #5b6b7d); cursor: pointer; }
+.tep-cho-mot > button:not(.tep-ten):hover { background: var(--brand-50, #eef4fb); color: var(--brand-700, #1d4f9c); }
+.tep-cho-mot.cho > button:hover { background: var(--bad-bg, #fde8e8); color: var(--bad, #b42318); }
+/* ngăn Phân bổ chiết khấu 560px: tên hàng xuống dòng, cột số gọn — đủ 6 cột không kéo ngang */
+html .ngan-phan-bo .bang-dong-khung table.bang-dong > :is(thead, tbody) > tr > :nth-child(2) { white-space: normal; min-width: 120px; }
+html .ngan-phan-bo .bang-dong-khung table.bang-dong > :is(thead, tbody, tfoot) > tr > :is(th, td) { padding-left: 6px; padding-right: 6px; }
+html .ngan-phan-bo .bang-dong-khung table.bang-dong > tbody > tr > td { height: auto; }
+/* [2026-12-04 kiennt] NT-MH-048 — BẢNG CHIA Ô NHÃN / GIÁ TRỊ dùng chung (.bang-o > .o-dong > .o-nhan + .o-gt): khung kẻ như bảng dòng, ô nhãn nền xám nhạt bên trái,
+   ô giá trị bên phải; dùng cho các khối khai báo (Hạn trả, Chiết khấu thanh toán…) (đóng góp) */
+.bang-o { border: 1px solid var(--gd-head-line, #d5dde7); border-radius: 6px; overflow: hidden; background: var(--surface, #fff); }
+.bang-o > .o-dong { display: grid !important; grid-template-columns: 180px minmax(0, 1fr); gap: 0 !important; align-items: stretch !important; margin: 0 !important; border-bottom: 1px solid var(--line-soft, #e3e8ee); }
+.bang-o > .o-dong:last-child { border-bottom: 0; }
+.bang-o > .o-dong > .o-nhan { width: auto !important; display: flex; align-items: center; padding: 6px 10px; background: var(--n-50, #f6f8fb); border-right: 1px solid var(--line-soft, #e3e8ee); color: var(--ink-700, #334155); font-size: 13px; }
+.bang-o > .o-dong > .o-gt { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 5px 8px; min-height: 36px; font-size: 13px; }
+.bang-o > .o-dong > .o-gt :is(.input, .select) { height: 28px; }
+.o-dong > .o-gt { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; } /* ngoài .bang-o (màn chính sách): giữ khoảng cách các ô trong dòng như cũ */
+/* [2026-12-04 kiennt] NT-MH-048 — liên kết thao tác nhỏ trong ô (Bỏ, Đặt hạn riêng, Chia 3 đợt…) thay nút to; bảng Hạn trả tiền gọn: cột nhãn 140px, dòng thấp (đóng góp) */
+.o-lk { padding: 0; border: 0; background: none; color: var(--brand-700, #1d4f9c); font: inherit; font-size: 12.5px; cursor: pointer; text-decoration: none; }
+.o-lk:hover { text-decoration: underline; }
+.o-gt .o-lk { margin-left: 4px; }
+.han-tra-gon { gap: 16px; align-items: start; }
+.han-tra-gon .bang-o > .o-dong { grid-template-columns: 140px minmax(0, 1fr); }
+.han-tra-gon .bang-o > .o-dong > .o-nhan { padding: 4px 10px; font-size: 12.5px; }
+.han-tra-gon .bang-o > .o-dong > .o-gt { min-height: 32px; padding: 3px 8px; }
+.han-tra-gon .bang-o > .o-dong > .o-gt :is(.input, .select) { height: 26px; font-size: 12.5px; }
+.han-tra-gon .bang-o > .o-dong > .o-gt .select { width: auto !important; min-width: 200px; max-width: 100%; }
+/* [2026-12-04 kiennt] NT-MH-048 — nút + / × nhỏ trong ô (đặt riêng / bỏ): vuông 22px, viền nhạt; × đỏ khi rê (đóng góp) */
+.o-nut { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-left: 4px; padding: 0; border: 1px solid var(--line, #dfe5ec); border-radius: 5px; background: var(--surface, #fff); color: var(--brand-700, #1d4f9c); cursor: pointer; }
+.o-nut:hover { border-color: var(--brand-500, #3b82c4); background: var(--brand-50, #eef4fb); }
+.o-nut.o-nut-bo { color: var(--ink-500, #5b6b7d); }
+.o-nut.o-nut-bo:hover { border-color: #f1a6a0; background: #fde8e8; color: #b42318; }
+/* Lịch trả: khối riêng dưới hai bảng — dòng tiêu đề nhỏ + nút, bảng đợt vừa nội dung */
+.lich-tra { margin-top: 12px; }
+.lich-tra-dau { display: flex; align-items: center; gap: 4px; margin-bottom: 6px; color: var(--brand-800, #1e3a6e); font-size: 13px; font-weight: 600; }
+.lich-tra > .bang-dong-khung { display: inline-block; max-width: 100%; }
+/* Bảng nhỏ trong các phần của phiếu (hoá đơn của phiếu…): bảng trải hết khung, không còn khoảng trống bên phải */
+.mh-panel > .bang-dong-khung > table.bang-dong { width: 100%; }
+.doi-soat-o { max-width: 520px; }
+.o-nut.o-nut-chu { width: auto; padding: 0 8px; font-size: 12px; font-weight: 500; } /* [2026-12-04 kiennt] NT-MH-048 — nút chữ nhỏ cùng kiểu nút + / × (vd Chia đều) (đóng góp) */
+/* [2026-12-04 kiennt] NT-MH-048 — nút ⓘ xem nhanh đặt cạnh nhãn ô (Tên NCC, Hợp đồng, Đơn đặt hàng): không đẩy cao dòng nhãn (đóng góp) */
+.nhan-i { display: inline-flex; align-items: center; height: 0; margin-left: 4px; vertical-align: middle; }
+/* [2026-12-05 kiennt] NT-MH-048 — dòng nhóm của BangDong (vd chi nhánh nhận trong tiến độ giao) (đóng góp) */
+html .bang-dong-khung table.bang-dong > tbody > tr.dong-nhom > td { background: var(--n-100, #f3f6fb); font-size: 11.5px; }
+html .bang-dong-khung table.bang-dong > tbody > tr.off > td { color: var(--ink-400, #94a3b8); } /* [2026-12-05 kiennt] NT-MH-048 — dòng tắt (vd thành phần công thức không dùng) chữ mờ (đóng góp) */
+
+/* [2026-12-08 kiennt] NT-KHO-009 — đưa khung sang nhánh Kho không kèm theme chung: bảng gọn của DataGrid (`gon`) và màu bảng dòng (table.bang-dong)
+   khai ở đây thay cho theme.css / giao-dien-xanh.css (đóng góp) */
+.dgrid.gon { position: relative; }
+.dgrid-chooser-gon { position: absolute; top: 0; right: 0; z-index: 30; }
+.dgrid-chooser-gon .dgrid-chooser-drop { top: 0; right: 4px; }
+.dgrid-chan { display: flex; align-items: center; gap: 12px; min-height: 34px; padding: 4px 12px; font-size: 13px; }
+th:last-child > .dgrid-resize { right: 0; width: 4px; }
+html.gd-xanh table.bang-dong th { background: var(--gd-head); color: var(--ink-900); font-weight: 600; border-bottom: 1px solid var(--gd-head-line); border-right: 1px solid var(--gd-head-line); }
+html.gd-xanh table.bang-dong td { border-bottom: 1px solid var(--line-soft); border-right: 1px solid var(--line-soft); }
+html.gd-xanh table.bang-dong tbody tr:nth-child(even) td { background: #fff; }
+html.gd-xanh table.bang-dong tbody tr:hover td { background: var(--gd-hover); }
+html.gd-xanh table.bang-dong tfoot td { background: var(--n-100); border-top: 1px solid var(--gd-head-line); font-weight: 600; }
+html.gd-xanh table.bang-dong tbody tr.sel td { background: var(--gd-sel, #dcebf9) !important; }

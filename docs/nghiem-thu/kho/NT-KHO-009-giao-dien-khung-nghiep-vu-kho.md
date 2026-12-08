@@ -1,0 +1,80 @@
+# NT-KHO-009 · Giao diện khung chung cho các màn Nghiệp vụ kho
+<!-- [2026-12-08 kiennt] NGHIEM-THU — tạo phiếu; người dùng chốt 08/12/2026, làm xong chuyển Chờ nghiệm thu. -->
+
+| | |
+|---|---|
+| Phân hệ | Kho |
+| Màn hình | KHO08 Phiếu nhập kho · KHO09 Phiếu xuất kho · KHO01 Phiếu chuyển kho · KHO02 Kiểm kê kho |
+| Bộ phận yêu cầu | Phòng kế toán |
+| Ngày tạo | 08/12/2026 |
+| Trạng thái | Chờ nghiệm thu |
+| Trụ cột / tiêu chí | không |
+
+## 1. Mục đích quản trị
+Các màn Nghiệp vụ kho nhìn và thao tác giống các màn mua hàng đã làm lại (NT-MH-039 … NT-MH-048): cùng thanh nút, cùng bảng, cùng hộp thoại.
+Người dùng không phải học lại cách thao tác ở từng màn. Chỉ đổi giao diện; nghiệp vụ, API và số liệu giữ nguyên.
+
+Phạm vi: chỉ 4 màn ở nhóm *Nghiệp vụ kho*. Báo cáo kho (ACC83, ACC82, KHO05–07, KHO10…), danh mục dùng chung và phân hệ bán hàng **không** đổi trong phiếu này.
+
+## 2. Khai báo trước
+- Bộ component chung `apps/web/src/components/khung/` (BangDong, ThanhDanhSach, ChipTrangThai, HopThoaiChung, DauPhieu, HopXacNhan, LocCot, LocGon…) đưa lên nhánh này từ nhánh giao diện mua hàng.
+- `DataGrid` thêm kiểu `gon` (mặc định tắt: màn khác không đổi).
+- Không mang theo thay đổi vỏ app (thanh chức năng, dock, theme chung) và các màn mua hàng.
+
+## 3. Các bước thao tác (thay đổi theo từng màn)
+
+**Danh sách (cả 4 màn)**
+1. Bỏ dòng mô tả dưới tên màn và khung lọc bên trái. Thay bằng một hàng `ThanhDanhSach`:
+   - trái: Chi nhánh (ô cây), Kỳ (một lịch từ–đến), chip Trạng thái có số đếm;
+   - phải: nút chính · Làm mới · Xuất Excel · Bộ lọc · Thiết lập cột · Hướng dẫn. Nút chỉ biểu tượng, tên hiện khi rê chuột.
+2. Bỏ ô "Tìm" chung; tìm theo từng cột ở bảng (phễu + ô tìm mọi cột).
+3. Bảng DataGrid kiểu `gon`: chân "Tổng số", dòng Cộng, cột Chức năng (Xem / Sửa ▾), dòng 30px, chỉ bảng cuộn dọc.
+4. Tên cột theo chuẩn: Ngày hạch toán, Số chứng từ, Chi nhánh…; tiêu đề dài xuống 2 dòng; số màu đen.
+
+**KHO08 / KHO09**
+5. Chi tiết phiếu (đang hiện bên dưới danh sách) chuyển sang hộp `HopThoaiChung` toàn màn, chế độ xem.
+   Các phần xếp dọc ▼ Thông tin phiếu · ▼ Hàng hoá (n) · ▼ Hành trình; nút Huỷ phiếu / Lập chứng từ mua ở thanh nút của hộp.
+6. Form lập phiếu nhập / xuất khác: dùng `HopThoaiChung` + `DauPhieu`; bảng dòng dùng `BangDong`, ô số dùng `NumInput`.
+7. Huỷ phiếu: nhập lý do bằng `hoiNhap`.
+
+**KHO01 Chuyển kho**
+8. Phiếu chuyển kho và Nhận hàng: `HopThoaiChung` toàn màn; bảng dòng `BangDong`.
+9. Bỏ toàn bộ `window.confirm / prompt / alert` → `hoiXacNhan` / `hoiNhap` / `thongBao`.
+
+**KHO02 Kiểm kê**
+10. Biên bản kiểm kê: `HopThoaiChung` toàn màn; các thẻ Biên bản / Xác minh / Quyết định thành các phần ▼ xếp dọc; bảng dòng `BangDong`.
+11. Bỏ `window.confirm` → `hoiXacNhan`.
+
+## 4. Số liệu đầu vào
+Dùng dữ liệu sẵn có ở CSDL local; không thêm dữ liệu.
+
+## 5. Kết quả mong đợi
+
+**Trên màn hình:**
+
+| Mục | Mong đợi |
+|---|---|
+| Thanh nút 4 màn | Một hàng, cùng thứ tự với MH11; không ô tìm chung |
+| Bảng danh sách | Lọc / tìm theo cột, chân "Tổng số", dòng Cộng không tính phiếu đã huỷ |
+| Xem / lập / sửa phiếu | Hộp toàn màn, tiêu đề chỉ loại phiếu + số phiếu |
+| Hộp hỏi | Không còn hộp confirm / prompt / alert của trình duyệt |
+| Màn hẹp ~1170×640 | Không vỡ hàng, trang không có thanh cuộn thứ hai |
+| Màn mua hàng, bán hàng, báo cáo | Không đổi |
+
+**Bút toán:** không đổi (chỉ sửa giao diện).
+
+## 6. Kết quả chạy
+08/12/2026, nhánh `feat/giao-dien-kho` (từ origin/dev):
+
+| Lệnh | Kết quả |
+|---|---|
+| `npx tsc -p apps/web/tsconfig.json --noEmit` | Đạt |
+| `bash scripts/kiem-chuan.sh` | Đạt |
+| `node tests/conformance/selfcheck.mjs` | 65 đạt · 8 không đạt — bằng đúng origin/dev trước khi sửa (nợ cũ, không mục mới) |
+| Chạy thử trên trình duyệt | Chưa — cần người nghiệm thu mở 4 màn |
+
+Ghi chú khi làm:
+- KHO01: thao tác theo phiếu (Nhận hàng, Bỏ nhận, Từ chối, Huỷ phiếu, In) chuyển vào menu ▾ cột Chức năng; bỏ bảng chi tiết dưới danh sách và lối tắt HH01 (mở phiếu để xem dòng).
+- KHO01 / KHO02: lọc chi nhánh, trạng thái làm ở trình duyệt trên danh sách của kỳ; bỏ ô tìm chung (tìm theo cột).
+- KHO08 / KHO09: form lập thêm nút ✕ xoá dòng.
+- CSS bảng gọn / bảng dòng để trong `components/khung/khung.css` (không đổi theme chung).

@@ -101,6 +101,7 @@ Mức: **đạt** (phần mềm tự giữ, có test / check) · **một phần*
 | [NT-KHO-006](kho/NT-KHO-006-tong-so-luong-ben-phai.md) | KHO01 Phiếu chuyển kho: ô "Tổng số lượng" ở góc phải như các phiếu khác | Chờ nghiệm thu |
 | [NT-KHO-007](kho/NT-KHO-007-kiem-ke-khong-du-chat-luong.md) | Biên bản kiểm kê: gộp Kém PC + Mất PC thành "Không đủ chất lượng" | Chờ nghiệm thu |
 | [NT-KHO-008](kho/NT-KHO-008-kiem-ke-them-dong-tay.md) | Biên bản kiểm kê: nút "+ Thêm dòng" cho hàng / lô / HSD không có trong sổ | Chờ nghiệm thu |
+| [NT-KHO-009](kho/NT-KHO-009-giao-dien-khung-nghiep-vu-kho.md) | Giao diện khung chung cho KHO08 / KHO09 / KHO01 / KHO02 (như mua hàng) | Chờ nghiệm thu |
 | [NT-QUY-001](quy/NT-QUY-001-dinh-kem-chung-tu-goc.md) | Đính kèm chứng từ gốc trên phiếu tiền, phiếu chuyển tiền, phiếu kho | Đã chốt |
 | [NT-QUY-002](quy/NT-QUY-002-acc51-54-du-chung-tu-cua-but-toan-tien.md) | ACC51–54 thấy đủ chứng từ của mọi bút toán tiền: khung tiền từ chứng từ khác ở cả bốn màn phiếu, gom theo chi nhánh và ngày ghi sổ của dòng sổ, hiện phiếu tay lỗi định khoản | Đã chốt |
 | [NT-DM-001](danh-muc/NT-DM-001-bo-ten-tieng-anh-tai-khoan.md) | Bỏ tên tiếng Anh của tài khoản (ACC1, API, Excel, dữ liệu mẫu, CSDL — chép giá trị cũ sang bảng lưu) | Nháp |

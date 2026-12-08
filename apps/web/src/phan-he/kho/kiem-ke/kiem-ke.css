@@ -7,8 +7,8 @@
 .kk-lines td .input { min-width: 70px; height: 28px; }
 .kk-lines td input.o-tg { min-width: 130px; }
 .kk-diff > td { background: #fff8e6 !important; }
-.kk-neg { color: #c0392b; font-weight: 600; }
-.kk-pos { color: #1e7e34; font-weight: 600; }
+/* [2026-12-08 kiennt] NT-KHO-009 — số trong bảng màu đen như bảng dòng chung; dấu +/− đã nói thừa / thiếu (đóng góp) */
+.kk-neg, .kk-pos { font-weight: 600; }
 .kk-warn { border-color: #e0a100 !important; background: #fff8e6; }
 .kk-two { display: grid; grid-template-columns: 1.2fr 1fr; gap: 14px; }
 .kk-two table { width: 100%; }
