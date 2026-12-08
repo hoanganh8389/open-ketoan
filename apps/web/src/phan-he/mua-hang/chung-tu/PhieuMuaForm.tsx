@@ -1705,7 +1705,8 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                         : 'NCC chưa thiết lập hạn mức công nợ'}</span>}</div>
                 </>}
                 {/* [2026-11-25 12:00 AM Nguyễn Văn Thủy] bỏ khối thống kê Nhãn hàng (theo mặt hàng) ở đầu phiếu cho gọn — nhãn vẫn tự lấy theo dòng hàng (đóng góp) */}
-                <div className="field span4"><label>Ghi chú</label><input className="input" value={v.note ?? ''} onChange={(e) => set({ note: e.target.value })} /></div>
+                {/* [2026-12-09 09:00 AM Nguyễn Văn Thủy] MH — như mẫu: ô Diễn giải (diễn giải của bút toán khi ghi sổ); lập từ hoá đơn thì tự điền (đóng góp) */}
+                <div className="field span4"><label title="Diễn giải chứng từ — ghi vào bút toán khi duyệt. Lập từ hoá đơn: tự điền theo Tuỳ chọn lập chứng từ">Diễn giải</label><input className="input" value={v.note ?? ''} onChange={(e) => set({ note: e.target.value })} /></div>
               </div>
             </fieldset>
 

@@ -41,7 +41,7 @@ Yêu cầu: luồng hạch toán giống mẫu; tài khoản nằm ngay trên l�
 | Tiêu đề "Chứng từ mua dịch vụ" | Phiếu mua mục đích dịch vụ hiện tiêu đề "Chứng từ mua dịch vụ" | Xong |
 | Dòng chưa có mã: + tạo nhanh | Ô "Ghép mã…" trên dòng có nút + tạo mã mới (điền sẵn tên, ĐVT của NCC) | Có sẵn |
 | Chi phí trả trước / CCDC sau mua | Khai thẻ ngay trên dòng (tài liệu 48), chặn duyệt khi thiếu | Có sẵn |
-
+| Diễn giải "Mua hàng của <NCC> theo hoá đơn số <số>" | Ô Diễn giải (trước là Ghi chú) tự điền theo mẫu ở Tuỳ chọn lập chứng từ; dịch vụ: "Mua dịch vụ của …" | Xong |
 | Trả lại hàng mua | Cột TK sửa được như phiếu mua (Nợ TK công nợ / Có TK kho, Có TK thuế theo dòng) | Xong |
 | Chứng từ mua dịch vụ (lưới dịch vụ) | Thêm cột TK công nợ, TK thuế GTGT; TK chi phí chọn từ danh mục, bỏ chặn đầu số | Xong |
 | Thanh toán ngay | Phiếu chi trừ nợ theo đúng TK của khoản công nợ (mọi 331…), khớp TK công nợ chọn trên dòng | Kiểm, đúng sẵn |
@@ -53,7 +53,12 @@ Yêu cầu: luồng hạch toán giống mẫu; tài khoản nằm ngay trên l�
 - Sổ chứng từ (business_documents): phiếu mua (nhập, trả / đổi, chi phí, hoá đơn, trả tiền, ứng trước, đơn đặt), kho, quỹ, tài sản, kế toán,
   hợp đồng đều đăng ký trước khi ghi sổ.
 
-## 4. Còn lại
+## 4. Việc còn lại (treo, làm sau khi người dùng test xong — chốt 09/12)
 
-1. Phiếu nhập / xuất kho khác: cột TK đối ứng đã có (07/12); chuyển kho không cần.
-2. Phân quyền ai được sửa TK trên chứng từ — người dùng làm sau.
+1. Chi phí trả trước: nút **Tập hợp chứng từ** — chọn chứng từ mua đã ghi Nợ 242 để lập thẻ / bảng phân bổ (như cuối video).
+2. **Cảnh báo giá xuất**: duyệt phiếu mua có ngày trước các phiếu xuất đã ghi → báo phải tính lại giá xuất kho (hộp Cảnh báo trong video).
+3. **Lập hàng loạt** nhiều hoá đơn một lúc (tuỳ chọn "Mỗi hoá đơn 1 chứng từ / Gộp") — kiểm luồng chọn nhiều hoá đơn ở MH22.
+4. Phân quyền ai được sửa TK trên chứng từ — người dùng làm sau.
+5. Dev: dựng lại khi máy chủ kết nối được; chạy lệnh xoá dữ liệu tài sản cũ trên dev.
+
+Phiếu nhập / xuất kho khác đã có cột TK đối ứng (07/12); chuyển kho không cần.
