@@ -40,11 +40,19 @@ interface Parent { ref: string; type: string; no: string; title: string }
 interface Phieu { ref: string; docKey: string; docNo: string; docDate: string; branchCode: string; partner: string; total: number; status: string; lines: number; source: string; reason: string; purposeCode: string | null; direct: boolean; parents: Parent[]; unpriced: number; parentNo: string }
 interface Lot { lotNo: string; expDate: string | null; qty: number }
 interface Dong { movementId: string; lineNo: number; sku: string; itemId: string | null; branch: string; name: string; unit: string; warehouse: string; qty: number; amount: number | null; lots: Lot[] }
-interface ChiTiet extends Omit<Phieu, 'lines' | 'reason' | 'purposeCode' | 'direct' | 'unpriced' | 'parentNo'> { type: string; lines: Dong[] }
+interface ChiTiet extends Omit<Phieu, 'lines' | 'reason' | 'purposeCode' | 'direct' | 'unpriced' | 'parentNo'> {
+  type: string; lines: Dong[];
+  /** NT-KHO-010 — phiếu lập ở Kho: người lập, trạng thái sổ, nội dung đã lưu (form sửa khi chờ duyệt). */
+  createdBy?: string; eventStatus?: string;
+  noiDung?: { purposeCode: string; partnerCode: string; receiver: string; counterAccount: string; description: string; warehouseCode: string; parentRef?: string;
+    lines: { lineKey: string; sku: string; name: string; unit: string; qty: number; price: number; warehouseCode: string; lotNo: string; expDate: string }[] };
+}
 interface TruyVet { lotNo: string; expDate: string | null; sku: string; qty: number; traceable: boolean; note?: string; purchaseName?: string; moves: { date: string; kind: string; branch: string; warehouse: string; qty: number; docNo: string; ref: string }[] }
 interface LyDo { code: string; name: string; account: string | null; doiTuong: string | null }
 
 // Phiếu kho chỉ có ba trạng thái (sinh từ sổ kho, docs/nghiep-vu/44): chờ ghi sổ · đã ghi sổ · đã huỷ.
+// [2026-12-08 kiennt] NT-KHO-010 — phiếu lập ở Kho đang chờ = "Chờ duyệt" (Duyệt mới ghi sổ); phiếu sinh từ chứng từ khác giữ "Chờ ghi sổ" (đóng góp)
+const nhanTT = (r: { status: string; direct?: boolean }): [string, string] => (r.direct && r.status === 'pending' ? ['Chờ duyệt', 'badge-warn'] : STATUS[r.status] ?? [r.status, '']);
 const STATUS: Record<string, [string, string]> = { done: ['Đã ghi sổ', 'badge-ok'], pending: ['Chờ ghi sổ', 'badge-warn'], cancelled: ['Đã huỷ', 'badge-muted'], approved: ['Đã duyệt', 'badge-info'], draft: ['Nháp', 'badge-muted'] };
 const KIND: Record<string, string> = {
   purchase: 'Nhập mua', purchase_return: 'Xuất trả NCC', sale: 'Xuất bán', sale_return: 'Nhập hàng bán trả lại', transfer_out: 'Xuất chuyển kho',
@@ -97,7 +105,7 @@ export function PhieuKhoPage({ huong }: { huong: Huong }) {
     { key: 'total', header: 'Giá trị', title: 'Giá trị hàng theo sổ kho', type: 'money', width: 120, footerValue: (rs) => rs.reduce((t, r) => t + (r.status === 'cancelled' ? 0 : Number(r.total) || 0), 0) },
     { key: 'unpriced', header: 'Định giá', title: 'Dòng chưa có giá trị: chờ Tính giá vốn định giá theo bình quân', width: 120,
       value: (r) => (r.unpriced ? `Chưa định giá ${r.unpriced} dòng` : ''), render: (r) => (r.unpriced ? <span className="text-warn">Chưa định giá ({r.unpriced})</span> : null) },
-    { key: 'status', header: 'Trạng thái', width: 110, value: (r) => STATUS[r.status]?.[0] ?? r.status, render: (r) => <span className={`badge ${STATUS[r.status]?.[1] ?? ''}`}>{STATUS[r.status]?.[0] ?? r.status}</span> },
+    { key: 'status', header: 'Trạng thái', width: 110, value: (r) => nhanTT(r)[0], render: (r) => <span className={`badge ${nhanTT(r)[1]}`}>{nhanTT(r)[0]}</span> },
     { key: 'action', header: 'Chức năng', width: 80, ghim: 'phai', noFilter: true, noSort: true, noExport: true, value: () => '', render: (r) => <ChucNangDong chinh="Xem" onChinh={() => setSel(r)} /> },
   ];
   const lapKhac = { key: 'khac', label: nhap ? 'Phiếu nhập kho khác' : 'Phiếu xuất kho khác', onClick: () => setLap(true) };
@@ -111,7 +119,7 @@ export function PhieuKhoPage({ huong }: { huong: Huong }) {
         <ThanhDanhSach huongDan={nhap ? 'phieu-nhap-kho' : 'phieu-xuat-kho'} lamMoi={() => void q.refetch()} bang={nb}
           chiNhanh={{ value: f.branchCodes, onChange: (branchCodes) => setF((o) => ({ ...o, branchCodes })) }}
           ky={{ from: f.from, to: f.to, onChange: (from, to) => setF((o) => ({ ...o, from, to })) }}
-          trai={<ChipTrangThai chon={tt} onChon={setTt} ds={[{ key: '', ten: 'Tất cả', so: all.length }, { key: 'pending', ten: 'Chờ ghi sổ', so: dem('pending') }, { key: 'done', ten: 'Đã ghi sổ', so: dem('done') }, { key: 'cancelled', ten: 'Đã huỷ', so: dem('cancelled') }]} />}
+          trai={<ChipTrangThai chon={tt} onChon={setTt} ds={[{ key: '', ten: 'Tất cả', so: all.length }, { key: 'pending', ten: 'Chờ duyệt', so: dem('pending') }, { key: 'done', ten: 'Đã ghi sổ', so: dem('done') }, { key: 'cancelled', ten: 'Đã huỷ', so: dem('cancelled') }]} />}
           them={{ chinh: coLap ? lapKhac : undefined, luaChon: coLap ? [lapKhac, ...luaChon] : luaChon }} />
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : (
@@ -177,16 +185,19 @@ interface GoiYTk { counter: { code: string; name: string; source: string }; line
 
 // [2026-12-08 kiennt] NT-KHO-009 — MỘT mẫu cho lập và xem phiếu nhập / xuất kho (người dùng: màn tạo, sửa, xem cùng một template):
 //   cùng hộp toàn màn, cùng các ô đầu phiếu, cùng bảng dòng; `phieu` có giá trị = chế độ xem (ô khoá, dòng đọc từ sổ kho,
-//   thêm Truy vết lô, Hành trình chứng từ, Huỷ phiếu / Lập chứng từ mua). Phiếu kho không có sửa (sai thì huỷ, lập lại) (đóng góp)
+//   thêm Truy vết lô, Hành trình chứng từ, Huỷ phiếu / Lập chứng từ mua) (đóng góp)
+// [2026-12-08 kiennt] NT-KHO-010 — phiếu lập ở Kho: Ghi = chờ duyệt; chờ duyệt thì Sửa (cùng form, cùng khoá phiếu) / Huỷ / Duyệt
+//   (chỉ người được cấp quyền kho:dieu-chinh-duyet; chủ sở hữu toàn quyền); đã ghi sổ thì Bỏ duyệt rồi mới sửa / huỷ (đóng góp)
 type DongHang = DongPhieu & { goc?: Dong; amount?: number | null };
 
 function PhieuKhoForm({ huong, phieu, onClose, onSaved }: { huong: Huong; /** Có = xem phiếu đã ghi. */ phieu?: Phieu; onClose: () => void; onSaved: () => void }) {
   const nhap = huong === 'nhap';
-  const xem = Boolean(phieu);
+  const [dangSua, setDangSua] = useState(false);
+  const xem = Boolean(phieu) && !dangSua;
   const tieuDe = nhap ? 'Phiếu nhập kho' : 'Phiếu xuất kho';
   const { can } = useAuth();
   const nav = useNavigate();
-  const [key] = useState(() => `${nhap ? 'nk' : 'xk'}-${newIdempotencyKey()}`);
+  const [key] = useState(() => (phieu?.direct ? phieu.docKey.replace(/^kho:(nk|xk):/, '') : `${nhap ? 'nk' : 'xk'}-${newIdempotencyKey()}`));
   const ly = useQuery({ queryKey: ['kho-ly-do', huong], queryFn: () => api.get<LyDo[]>('/api/v1/kho/phieu/ly-do', { huong }) });
   const ct = useQuery({ queryKey: ['kho-phieu-ct', phieu?.ref], enabled: xem, queryFn: () => api.get<ChiTiet>('/api/v1/kho/phieu/chi-tiet', { ref: phieu!.ref }) });
   const [v, setV] = useState(() => (phieu
@@ -199,6 +210,17 @@ function PhieuKhoForm({ huong, phieu, onClose, onSaved }: { huong: Huong; /** C�
   const [tv, setTv] = useState<Dong | null>(null);
   const [xemCt, setXemCt] = useState<string | null>(null);
   const moCt = (ref: string) => { const u = duongDanChungTu(ref); if (u) nav(u); else setXemCt(ref); };
+  // Phiếu lập ở Kho: đổ nội dung đã lưu (TK đối ứng, diễn giải, người giao / nhận) vào đầu phiếu khi xem.
+  const nd = ct.data?.noiDung;
+  useEffect(() => {
+    if (!nd) return;
+    setV((o) => ({ ...o, purposeCode: nd.purposeCode || o.purposeCode, partnerCode: nd.partnerCode || o.partnerCode, partnerName: nd.receiver, description: nd.description, counterAccount: nd.counterAccount, warehouseCode: nd.warehouseCode }));
+  }, [nd]);
+  const batSua = () => {
+    if (!nd) return;
+    setLines(nd.lines.map((l) => ({ lineKey: l.lineKey, sku: l.sku, name: l.name, unit: l.unit, qty: l.qty, price: l.price, warehouseCode: l.warehouseCode, lotNo: l.lotNo, expDate: l.expDate })));
+    setLoi({}); setErr(null); setDangSua(true);
+  };
   // Xem: dòng đọc từ sổ kho, quy về cùng dạng dòng của form.
   const lines: DongHang[] = useMemo(() => (xem
     ? (ct.data?.lines ?? []).map((l) => ({ lineKey: l.movementId, sku: l.sku, name: l.name, unit: l.unit, qty: l.qty, price: l.amount && l.qty ? l.amount / l.qty : 0,
@@ -239,24 +261,46 @@ function PhieuKhoForm({ huong, phieu, onClose, onSaved }: { huong: Huong; /** C�
     try {
       const dau = { key, docDate: v.docDate, branchCode: v.branchCode, warehouseCode: v.warehouseCode || undefined, purposeCode: v.purposeCode, partnerCode: v.partnerCode || undefined, description: v.description, counterAccount: v.counterAccount || undefined };
       const ls = dung.map((l) => ({ lineKey: l.lineKey, sku: l.sku.trim(), name: l.name, unit: l.unit, qty: l.qty, lotNo: l.lotNo || undefined, expDate: l.expDate || undefined, warehouseCode: l.warehouseCode || undefined }));
-      if (nhap) await api.post('/api/v1/kho/phieu-nhap', { ...dau, partnerName: v.partnerName, lines: ls.map((l, i) => ({ ...l, price: dung[i]!.price })) });
-      else await api.post('/api/v1/kho/phieu-xuat', { ...dau, receiverName: v.partnerName, lines: ls });
+      const r = nhap
+        ? await api.post<{ docNo: string; duplicate: boolean }>('/api/v1/kho/phieu-nhap', { ...dau, sua: dangSua || undefined, partnerName: v.partnerName, lines: ls.map((l, i) => ({ ...l, price: dung[i]!.price })) })
+        : await api.post<{ docNo: string; duplicate: boolean }>('/api/v1/kho/phieu-xuat', { ...dau, sua: dangSua || undefined, receiverName: v.partnerName, parentRef: (dangSua && nd?.parentRef) || undefined, lines: ls });
       onSaved();
+      void thongBao({ tieuDe: `${dangSua ? 'Đã sửa' : 'Đã ghi'} ${tieuDe.toLowerCase()} ${r.docNo} — chờ duyệt`,
+        noiDung: 'Phiếu chưa vào sổ: tồn kho và bút toán chỉ ghi khi người được cấp quyền duyệt bấm Duyệt.' });
     } catch (x) { setErr(errorText(x)); } finally { setBusy(false); }
   };
-  // Xem: huỷ phiếu lập ở Kho (đảo bút toán, gỡ / trả tồn).
-  const coHuy = Boolean(phieu?.direct) && phieu?.status !== 'cancelled' && can('kho:dieu-chinh-huy');
+  // Xem: phiếu lập ở Kho — chờ duyệt: Sửa / Huỷ / Duyệt; đã ghi sổ: Bỏ duyệt.
+  const choDuyet = Boolean(phieu?.direct) && phieu?.status === 'pending';
+  const daGhi = Boolean(phieu?.direct) && phieu?.status === 'done';
+  const coHuy = choDuyet && can('kho:dieu-chinh-huy');
+  const coSua = choDuyet && can('kho:dieu-chinh-lap') && Boolean(nd);
+  const coQuyenDuyet = can('kho:dieu-chinh-duyet');
+  const lamVoi = async (duongDan: string, body: Record<string, unknown>, loiTieuDe: string) => {
+    setBusy(true);
+    try { await api.post(duongDan, body); onSaved(); }
+    catch (e) { await thongBao({ tieuDe: loiTieuDe, noiDung: errorText(e) }); }
+    finally { setBusy(false); }
+  };
+  const duyet = () => lamVoi(nhap ? '/api/v1/kho/phieu-nhap/duyet' : '/api/v1/kho/phieu-xuat/duyet', { docKey: phieu!.docKey }, 'Chưa duyệt được phiếu');
+  const boDuyet = async () => {
+    if (!phieu) return;
+    const lyDo = await hoiNhap({ tieuDe: `Bỏ duyệt ${tieuDe.toLowerCase()} ${phieu.docNo}`, noiDung: `Đảo bút toán, ${nhap ? 'gỡ' : 'trả'} tồn kho; phiếu về Chờ duyệt (sửa / huỷ được).`, nhan: 'Lý do bỏ duyệt', toiThieu: 1, dongY: 'Bỏ duyệt', nguyHiem: true });
+    if (lyDo === null) return;
+    await lamVoi(nhap ? '/api/v1/kho/phieu-nhap/bo-duyet' : '/api/v1/kho/phieu-xuat/bo-duyet', { docKey: phieu.docKey, reason: lyDo }, 'Chưa bỏ duyệt được phiếu');
+  };
   const huy = async () => {
     if (!phieu) return;
-    const lyDo = await hoiNhap({ tieuDe: `Huỷ ${tieuDe.toLowerCase()} ${phieu.docNo}`, noiDung: nhap ? 'Đảo bút toán, gỡ tồn kho của phiếu.' : 'Đảo bút toán, trả tồn kho của phiếu.', nhan: 'Lý do huỷ', toiThieu: 1, dongY: 'Huỷ phiếu', nguyHiem: true });
+    const lyDo = await hoiNhap({ tieuDe: `Huỷ ${tieuDe.toLowerCase()} ${phieu.docNo}`, noiDung: 'Phiếu chờ duyệt chưa vào sổ — huỷ không sinh bút toán.', nhan: 'Lý do huỷ', toiThieu: 1, dongY: 'Huỷ phiếu', nguyHiem: true });
     if (lyDo === null) return;
     setBusy(true);
     try { await api.post(nhap ? '/api/v1/kho/phieu-nhap/huy' : '/api/v1/kho/phieu-xuat/huy', { docKey: phieu.docKey, reason: lyDo }); onSaved(); }
     catch (e) { await thongBao({ tieuDe: 'Chưa huỷ được phiếu', noiDung: errorText(e) }); }
     finally { setBusy(false); }
   };
-  const choMua = phieu?.purposeCode === 'NHAP-CHO-MUA' && phieu.status !== 'cancelled';
+  const choMua = phieu?.purposeCode === 'NHAP-CHO-MUA' && phieu.status === 'done';
   const daCoMua = Boolean(phieu?.parents.some((p) => p.ref.startsWith('mua-hang.')));
+  // Phiếu xuất chờ duyệt: chưa có giá vốn (tính khi duyệt / cuối kỳ) — để trống, không hiện 0.
+  const chuaGiaVon = xem && !nhap && phieu?.status === 'pending';
   const tien = (l: DongHang) => (xem ? Math.round(l.amount ?? 0) : Math.round(l.qty * l.price));
   const tong = lines.reduce((s, l) => s + tien(l), 0);
   const tongSl = lines.reduce((s, l) => s + (l.qty || 0), 0);
@@ -265,19 +309,25 @@ function PhieuKhoForm({ huong, phieu, onClose, onSaved }: { huong: Huong; /** C�
   const loaiDt = md?.doiTuong ?? null;
   const coDt = xem ? Boolean(phieu?.partner) || Boolean(loaiDt) : Boolean(loaiDt);
   const nhanDt = loaiDt === 'nhà cung cấp' ? 'Nhà cung cấp' : loaiDt ? 'Khách hàng' : 'Đối tượng';
-  const trangThai = phieu ? (STATUS[phieu.status]?.[0] ?? phieu.status) : 'Mới';
+  const trangThai = phieu ? nhanTT(phieu)[0] : 'Mới';
   const nguon = phieu?.parents.length ? phieu.parents.map((p) => `${p.title} ${p.no}`.trim()).join(', ') : 'Lập ở Kho';
   return (
     <HopThoaiChung toanMan phieu onClose={onClose} title={phieu ? <>{tieuDe} <span className="mono">{phieu.docNo}</span></> : tieuDe}
-      chanTrai={phieu && <>
-        {phieu.direct && <button className="btn btn-danger" disabled={!coHuy || busy} title={busy ? 'Đang huỷ…' : phieu.status === 'cancelled' ? 'Phiếu đã huỷ' : !coHuy ? 'Chưa có quyền huỷ phiếu điều chỉnh kho (kho:dieu-chinh-huy)' : undefined} onClick={() => void huy()}>Huỷ phiếu</button>}
+      chanTrai={phieu && !dangSua && <>
+        {choDuyet && <button className="btn btn-primary" disabled={!coQuyenDuyet || busy}
+          title={busy ? 'Đang xử lý…' : !coQuyenDuyet ? 'Chưa có quyền duyệt phiếu kho (kho:dieu-chinh-duyet)' : `Ghi sổ: ${nhap ? 'tăng' : 'giảm'} tồn kho, hạch toán theo lý do`}
+          onClick={() => void duyet()}>Duyệt</button>}
+        {choDuyet && <button className="btn" disabled={!coSua || busy} title={!can('kho:dieu-chinh-lap') ? 'Chưa có quyền lập phiếu điều chỉnh kho (kho:dieu-chinh-lap)' : 'Sửa phiếu đang chờ duyệt (giữ số phiếu)'} onClick={batSua}>Sửa</button>}
+        {choDuyet && <button className="btn btn-danger" disabled={!coHuy || busy} title={busy ? 'Đang huỷ…' : !coHuy ? 'Chưa có quyền huỷ phiếu điều chỉnh kho (kho:dieu-chinh-huy)' : undefined} onClick={() => void huy()}>Huỷ phiếu</button>}
+        {daGhi && <button className="btn btn-danger" disabled={!coQuyenDuyet || busy} title={!coQuyenDuyet ? 'Chưa có quyền duyệt phiếu kho (kho:dieu-chinh-duyet)' : 'Đảo bút toán, gỡ tồn; phiếu về Chờ duyệt — sửa / huỷ sau đó'} onClick={() => void boDuyet()}>Bỏ duyệt</button>}
         {choMua && (daCoMua
           ? <span className="hop-tom-tat" title="Đã có chứng từ mua hoàn thiện phiếu (giá thực, hoá đơn, công nợ)">Đã có chứng từ mua</span>
           : <Link className="btn" to={`/mua-hang/tong-hop?tu-phieu-nhap=${encodeURIComponent(phieu.docKey)}`} title="Hàng về trước chứng từ: lập chứng từ mua từ phiếu này — ghi giá thực, hoá đơn, công nợ; không nhập kho lần hai">Lập chứng từ mua</Link>)}
       </>}
       chanPhai={xem
-        ? <button className="btn" onClick={onClose}>Đóng</button>
-        : <><button className="btn btn-primary" disabled={busy} title={busy ? 'Đang ghi…' : nhap ? 'Ghi phiếu: tăng tồn kho, hạch toán theo lý do nhập' : 'Ghi phiếu: giảm tồn kho (kiểm tồn từng phân kho), giá vốn tính cuối kỳ'} onClick={() => void ghi()}>Ghi</button><button className="btn" onClick={onClose}>Đóng</button></>}>
+        ? null
+        : <><button className="btn btn-primary" disabled={busy} title={busy ? 'Đang ghi…' : 'Ghi phiếu chờ duyệt — tồn kho và bút toán chỉ ghi khi Duyệt'} onClick={() => void ghi()}>Ghi</button>
+          {dangSua && <button className="btn" title="Bỏ các thay đổi, về xem phiếu" onClick={() => setDangSua(false)}>Bỏ sửa</button>}</>}>
       {err && <ErrorBox error={err} />}
       <ErrorBox error={ct.error ? errorText(ct.error) : null} />
       <div className="ph-the-gop">
@@ -304,7 +354,7 @@ function PhieuKhoForm({ huong, phieu, onClose, onSaved }: { huong: Huong; /** C�
                   {loi.partnerCode && <small className="text-bad">{loi.partnerCode}</small>}</div>
                 <div className="field"><label>Tên {nhanDt.toLowerCase()}</label><input className="input" readOnly tabIndex={-1} value={tenDt} placeholder="Theo mã đã chọn" /></div></>
               : <div className="field"><label>{nhap ? 'Người giao' : 'Người nhận'}</label><input className="input" value={v.partnerName} onChange={(e) => setV({ ...v, partnerName: e.target.value })} /></div>}
-            {!xem && <div className="field"><label>Diễn giải</label><input className="input" value={v.description} onChange={(e) => setV({ ...v, description: e.target.value })} /></div>}
+            {(!xem || v.description) && <div className="field"><label>Diễn giải</label><input className="input" readOnly={xem} value={v.description} onChange={(e) => setV({ ...v, description: e.target.value })} /></div>}
             <div className="field span4"><label title="Chứng từ sinh ra phiếu — bấm để mở xem">Chứng từ nguồn</label><div className="input o-nguon" title={nguon} style={{ display: 'flex', alignItems: 'center', gap: 4, overflow: 'hidden', whiteSpace: 'nowrap' }}><LinkNguon parents={phieu?.parents ?? []} onOpen={moCt} /></div></div>
           </NhomThongTin>
           <NhomThongTin ten="Chứng từ" className="nhom-ct">
@@ -318,7 +368,7 @@ function PhieuKhoForm({ huong, phieu, onClose, onSaved }: { huong: Huong; /** C�
         <PhanPhieu ten="Hàng hoá" so={lines.length} khongDau>
           {!xem && <ThanhBang trai={<button type="button" className="btn btn-sm btn-primary" onClick={() => setLines((ls) => [...ls, dongMoi()])}><Plus size={13} /> Thêm dòng</button>}
             phai={v.purposeCode === 'NHAP-CHO-MUA' && <span className="muted" title="Có hoá đơn thì bấm Lập chứng từ mua ở phiếu này — giá thực cập nhật vào phiếu, không nhập kho lần hai">Hàng về trước chứng từ: giá tạm tính (để 0 nếu chưa biết)</span>} />}
-          {xem && (ct.isLoading || !ct.data) ? <Loading /> : (
+          {phieu && (ct.isLoading || !ct.data) ? <Loading /> : (
             <BangDong<DongHang> rows={lines} rowKey={(l) => l.lineKey} dinhCotCuoi rongToiThieu={1100} trong="Không có dòng nào" cot={[
               { key: 'sku', ten: 'Mã hàng', rong: 120, oClass: () => (xem ? 'mono' : undefined), oTitle: (l) => (l.goc ? (l.goc.itemId ? `Mã định danh mặt hàng: ${l.goc.itemId}` : 'Chưa gắn mã định danh') : undefined),
                 // [2026-12-08 kiennt] NT-KHO-009 — mã / tên hàng dùng ô chọn hàng chung (ItemPicker: gõ tìm, chọn mới ghi mã, kèm tồn theo chi nhánh / phân kho)
@@ -330,13 +380,13 @@ function PhieuKhoForm({ huong, phieu, onClose, onSaved }: { huong: Huong; /** C�
               { key: 'wh', ten: 'Phân kho', title: 'Trống = phân kho đầu phiếu', rong: 130, oClass: () => (xem ? 'mono' : undefined), o: (l, i) => (xem ? l.warehouseCode : <ChonKho branchCode={v.branchCode} value={l.warehouseCode} onChange={(c) => setLine(i, { warehouseCode: c })} />) },
               { key: 'qty', ten: 'Số lượng', so: true, rong: 90, o: (l, i) => (xem ? n0(l.qty) : <NumInput className={`input num${loiO(`qty${i}`)}`} title={loi[`qty${i}`]} value={l.qty} onChange={(n) => setLine(i, { qty: n ?? 0 })} />), cong: n0(tongSl) },
               { key: 'price', ten: 'Đơn giá', so: true, an: !nhap, title: 'Đơn giá nhập (giá vốn) — để 0 nếu chưa biết, tính giá vốn sẽ định giá', rong: 110, o: (l, i) => (xem ? n0(Math.round(l.price * 100) / 100) : <NumInput value={l.price} decimals={2} onChange={(n) => setLine(i, { price: n ?? 0 })} />) },
-              { key: 'amount', ten: nhap ? 'Thành tiền' : 'Giá trị', so: true, an: !nhap && !xem, title: nhap ? undefined : 'Giá vốn theo sổ kho', o: (l) => n0(tien(l)), cong: n0(tong) },
+              { key: 'amount', ten: nhap ? 'Thành tiền' : 'Giá trị', so: true, an: !nhap && (!xem || chuaGiaVon), title: nhap ? undefined : 'Giá vốn theo sổ kho', o: (l) => n0(tien(l)), cong: n0(tong) },
               { key: 'lot', ten: 'Số lô', title: xem ? 'Lô, hạn dùng và số lượng phân vào từng lô' : nhap ? 'Số lô hàng nhập' : 'Trống thì tự lấy lô hạn sớm nhất', rong: 100, o: (l, i) => (l.goc ? loLine(l.goc) : <input className="input" value={l.lotNo} onChange={(e) => setLine(i, { lotNo: e.target.value })} />) },
               { key: 'exp', ten: 'Hạn dùng', an: xem, rong: 120, o: (l, i) => <NgayInput className="input" value={l.expDate} onChange={(e) => setLine(i, { expDate: e.target.value })} /> },
               { key: 'no', ten: 'TK Nợ', an: !coMd, title: 'Nhập kho = TK kho (Quy tắc hạch toán); xuất kho = TK đối ứng', oClass: () => 'mono', oTitle: (l) => tkTitle(l.sku, true), o: (l) => tkDong(l.sku)?.debit ?? '' },
               { key: 'co', ten: 'TK Có', an: !coMd, title: 'Nhập kho = TK đối ứng; xuất kho = TK kho (Quy tắc hạch toán)', oClass: () => 'mono', oTitle: (l) => tkTitle(l.sku, false), o: (l) => tkDong(l.sku)?.credit ?? '' },
               { key: 'xoa', ten: '', an: xem, o: (_, i) => <button type="button" className="btn btn-sm btn-ghost" title={moi.length < 2 ? 'Phiếu cần ít nhất một dòng' : 'Xoá dòng'} disabled={moi.length < 2} onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>✕</button> },
-              { key: 'cn', ten: 'Chức năng', an: !xem, o: (l) => l.goc && <ChucNangDong chinh="Truy vết lô" onChinh={() => setTv(l.goc!)}
+              { key: 'cn', ten: 'Chức năng', an: !xem, o: (l) => l.goc && <ChucNangDong chinh="Truy vết lô" onChinh={() => (l.goc!.movementId ? setTv(l.goc!) : void thongBao({ tieuDe: 'Chưa truy vết được', noiDung: 'Phiếu chưa duyệt — chưa vào sổ kho.' }))}
                 phu={<button type="button" className="ct-dong-muc" title="Mọi chứng từ của mặt hàng này ở Sổ chứng từ" onClick={() => nav(`/he-thong/so-chung-tu?mat-hang=${encodeURIComponent(l.sku)}&xem=hanh-trinh`)}>Chứng từ mặt hàng</button>} /> },
             ]} />
           )}
