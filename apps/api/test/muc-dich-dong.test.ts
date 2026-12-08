@@ -73,7 +73,7 @@ describe('Mua hàng luôn nhập kho — mục đích chỉ ghi việc dùng, xu
     const k242 = await tong('242', 'debit'), k156 = await tong('156', 'debit'), t0 = await ton();
     idCcdc = await lapDuyet({ docDate: '2026-10-05', invoice: { no: 'MDD-01', date: '2026-10-05' }, lines: [
       { lineKey: 'a', sku: SKU, name: 'Hàng thử', unit: 'Hộp', qty: 10, price: 100_000, taxCode: 'V08', lineType: 'buy' },
-      { lineKey: 'b', sku: SKU, name: 'Kệ trưng bày', unit: 'Hộp', qty: 1, price: 2_000_000, taxCode: 'V08', lineType: 'buy', purposeCode: 'MUA-CCDC' },
+      { lineKey: 'b', sku: SKU, name: 'Kệ trưng bày', unit: 'Hộp', qty: 1, price: 2_000_000, taxCode: 'V08', lineType: 'buy', purposeCode: 'MUA-CCDC' }, // mục đích dòng cũ — bỏ qua
     ] });
     expect(await tong('242', 'debit') - k242).toBe(0);
     expect(await tong('156', 'debit') - k156).toBe(3_000_000);
@@ -94,15 +94,22 @@ describe('Mua hàng luôn nhập kho — mục đích chỉ ghi việc dùng, xu
     expect(sai.status).toBe(400);
   }, 120_000);
 
-  it('hoá đơn dịch vụ cũng là phiếu nhập mua vào kho: Nợ TK kho + 1331, Có 331 đủ tiền gồm thuế', async () => {
-    const k156 = await tong('156', 'debit'), k331 = await tong('331', 'credit'), k133 = await tong('133', 'debit'), t0 = await ton();
-    await lapDuyet({ docDate: '2026-10-07', invoice: { no: 'MDD-03', date: '2026-10-07' }, purposeCode: 'MUA-DV-QL', lines: [
-      { lineKey: 'a', sku: SKU, name: 'Phí vận chuyển', unit: 'Hộp', qty: 1, price: 1_000_000, taxCode: 'V08', lineType: 'buy', purposeCode: 'MUA-DV-QL' },
+  // [2026-12-08 02:30 PM Nguyễn Văn Thủy] MH — mục đích đầu phiếu không qua kho / dịch vụ: cùng form mua hàng, không phân kho, không ghi kho,
+  //   Nợ TK của mục đích (gợi ý) — sửa được từng dòng (đóng góp)
+  it('mục đích dịch vụ ở đầu phiếu: không vào kho, không phân kho, Nợ TK mục đích; dòng sửa TK thì theo TK dòng', async () => {
+    const k156 = await tong('156', 'debit'), k331 = await tong('331', 'credit'), k133 = await tong('133', 'debit'), k642 = await tong('642', 'debit'), k641 = await tong('641', 'debit'), t0 = await ton();
+    const id = await lapDuyet({ docDate: '2026-10-07', invoice: { no: 'MDD-03', date: '2026-10-07' }, purposeCode: 'MUA-DV-QL', warehouseCode: 'K-MDD', lines: [
+      { lineKey: 'a', sku: SKU, name: 'Phí vận chuyển', unit: 'Hộp', qty: 1, price: 1_000_000, taxCode: 'V08', lineType: 'buy' },
+      { lineKey: 'b', sku: SKU, name: 'Phí quảng cáo', unit: 'Hộp', qty: 1, price: 500_000, taxCode: 'V08', lineType: 'buy', account: '64178' },
     ] });
-    expect(await tong('156', 'debit') - k156).toBe(1_000_000);
-    expect(await tong('133', 'debit') - k133).toBe(80_000);
-    expect(await tong('331', 'credit') - k331).toBe(1_080_000);
-    expect(await ton() - t0).toBe(1);
+    expect(await tong('156', 'debit') - k156).toBe(0);
+    expect(await ton() - t0).toBe(0);
+    expect(await tong('642', 'debit') - k642).toBe(1_000_000);
+    expect(await tong('641', 'debit') - k641).toBe(500_000);
+    expect(await tong('133', 'debit') - k133).toBe(120_000);
+    expect(await tong('331', 'credit') - k331).toBe(1_620_000);
+    const g = await call(t, 'GET', `/api/v1/purchase/documents/${id}`);
+    expect(JSON.stringify(g.body)).not.toContain('K-MDD');
   }, 120_000);
 });
 void lienKet; void nhapDuyet; void traDuyet;

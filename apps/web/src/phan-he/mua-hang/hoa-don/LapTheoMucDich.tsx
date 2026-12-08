@@ -167,7 +167,7 @@ export function LapTheoMucDich({ id, onClose, onSaved, onSua, onNhan }: { id: st
   // [2026-12-07 Nguyễn Văn Thủy] VD — MÀN RÀ SOÁT thay hộp chọn hình thức: từng dòng có mã mình (bắt buộc với dòng nhập kho, ghép = phiếu ghép mã),
   //   mục đích (gợi ý), TK Nợ trong nhóm của mục đích; Lập → một chứng từ điền sẵn, chưa ghi (RaSoatLapChungTu.tsx) (đóng góp)
   const tkKho = tkMd.data?.find((x) => x.key === 'inventory')?.accountCode || '156';
-  const lap = async (dong: DongChon[], tenHienThi: 'minh' | 'ncc', contractCode: string) => {
+  const lap = async (dong: DongChon[], tenHienThi: 'minh' | 'ncc', contractCode: string, purposeCode: string) => {
     if (!inv) return;
     setLoi(''); setDang(true);
     try {
@@ -175,15 +175,18 @@ export function LapTheoMucDich({ id, onClose, onSaved, onSua, onNhan }: { id: st
       if (moi.length) await invoiceApi.ghepDong(id, moi.map((x) => ({ lineNo: x.lineNo, sku: x.sku, ...(x.unit ? { unit: x.unit } : {}) })));
       const moiNhat = moi.length ? await qc.fetchQuery({ queryKey: ['mua-hang', 'invoice', id, 'sau-ghep', Date.now()], queryFn: () => invoiceApi.get(id) }) : d!;
       const hd = moiNhat.invoice;
-      // Mọi hoá đơn đầu vào → PHIẾU NHẬP MUA (CCDC, dịch vụ cũng là mã hàng); dòng không nhập kho ghi Nợ TK theo mục đích dòng.
+      // Mọi hoá đơn đầu vào → PHIẾU NHẬP MUA (form mua hàng, có thẻ hoá đơn so sánh). [2026-12-08 02:30 PM Nguyễn Văn Thủy] MH — một mục đích
+      //   cho cả phiếu: nhập kho → phân kho; không qua kho / dịch vụ → không phân kho, TK Nợ từng dòng (gợi ý theo mục đích, sửa được) (đóng góp)
       const chuaMa = hd.lines.some((l) => !l.sku);
-      const map = Object.fromEntries(dong.map((x) => [x.lineNo, { ...(x.purposeCode && x.purposeCode !== 'MUA-HH' ? { purposeCode: x.purposeCode } : {}), ...(x.account ? { account: x.account } : {}) }]));
+      const M = (md.data ?? []).find((x) => x.code === purposeCode);
+      const quaKho = !M || M.toStock !== false;
+      const map = quaKho ? {} : Object.fromEntries(dong.filter((x) => x.account).map((x) => [x.lineNo, { account: x.account }]));
       const p = await receiptPartsFromInvoice(id, chuaMa ? await invoiceApi.maTam(id) : {}, { tenDong: 'danh_muc', gopDong: 'tung_dong' }, map);
       const dsKho = khoCua(chiNhanh);
-      const kho = dsKho.find((w) => w.code === doc(nhoKho(chiNhanh)))?.code || (chiNhanh ? cay.khoMacDinh(chiNhanh) : '') || dsKho.find((w) => w.isActive)?.code || '';
+      const kho = quaKho ? dsKho.find((w) => w.code === doc(nhoKho(chiNhanh)))?.code || (chiNhanh ? cay.khoMacDinh(chiNhanh) : '') || dsKho.find((w) => w.isActive)?.code || '' : '';
       setMo({ loai: 'kho', phieu: {
-        id: `new-${Date.now()}`, kind: 'receipt', status: 'draft', docNo: '', docDate: hd.date, branchCode: dsKho.find((w) => w.code === kho)?.branchCode || chiNhanh,
-        partnerCode: hd.partnerCode, priceIncludesVat: false, warehouseCode: kho, invoice: p.invoice, lines: p.lines,
+        id: `new-${Date.now()}`, kind: 'receipt', status: 'draft', docNo: '', docDate: hd.date, branchCode: (kho && dsKho.find((w) => w.code === kho)?.branchCode) || chiNhanh,
+        partnerCode: hd.partnerCode, priceIncludesVat: false, ...(kho ? { warehouseCode: kho } : {}), invoice: p.invoice, lines: p.lines, ...(purposeCode && purposeCode !== 'MUA-HH' ? { purposeCode } : {}),
         outsideOrder: { reason: `Nhập theo hoá đơn NCC số ${hd.no.replace(/^0+(?=\d)/, '')}` }, ...(tenHienThi === 'ncc' ? { tenHienThi } : {}), ...(contractCode ? { contractCode } : {}),
       } });
     } catch (e) { setLoi(errorText(e)); } finally { setDang(false); }
@@ -192,7 +195,7 @@ export function LapTheoMucDich({ id, onClose, onSaved, onSua, onNhan }: { id: st
   if (ct.isError || !inv || !d) return <Modal small title="Lập chứng từ từ hoá đơn" onClose={onClose} footer={<button className="btn" onClick={onClose}>Đóng</button>}><ErrorBox error={errorText(ct.error)} /></Modal>;
   const nPhieuCho = onNhan && mh.data ? phieuChoHoaDon(mh.data.docs, inv.partnerCode).length : 0;
   return (
-    <RaSoatLapChungTu d={d} mucDich={md.data ?? []} tkKho={tkKho} dang={dang} loi={loi} onClose={onClose} onLap={(x, t, h) => void lap(x, t, h)}
+    <RaSoatLapChungTu d={d} mucDich={md.data ?? []} tkKho={tkKho} dang={dang} loi={loi} onClose={onClose} onLap={(x, t, h, m) => void lap(x, t, h, m)}
       dauTrang={nPhieuCho ? <div className="alert alert-warn" style={{ display: 'flex', gap: 8, alignItems: 'center' }}><span style={{ flex: 1 }}>NCC có {nPhieuCho} phiếu nhập đang chờ hoá đơn — hàng về trước thì nhận hoá đơn vào phiếu đó.</span><button type="button" className="btn btn-sm" onClick={() => onNhan!(inv)}>Nhận hoá đơn</button></div> : null} />
   );
 }

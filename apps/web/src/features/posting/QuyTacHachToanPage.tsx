@@ -562,12 +562,12 @@ const ttBen = (l: SLine | undefined, keys: Map<string, Key>): TrangThai => {
 /** Nhóm cho thêm lý do (nghiệp vụ mở rộng) và phạm vi tự suy: nhập / xuất kho khác dùng mục đích tăng / giảm kho, mua dùng mục đích mua vào. */
 const THEM_O: Record<string, { direction: 'increase' | 'decrease' | 'purchase'; toStock?: boolean }> = {
   'Nhập kho khác': { direction: 'increase' }, 'Xuất kho khác': { direction: 'decrease' },
-  'Mua hàng (theo mục đích mua)': { direction: 'purchase', toStock: true },
+  'Mua nhập kho': { direction: 'purchase', toStock: true }, 'Mua dịch vụ, chi phí': { direction: 'purchase', toStock: false },
 };
 /** Tên bên của nhóm dòng sổ (chuyển kho, chuyển tiền): ghi rõ kho gửi / kho nhận, nơi chuyển / nơi nhận tiền. */
 const TEN_BEN: Record<string, string> = { 'Chi nhánh xuất': 'Kho gửi', 'Chi nhánh nhận (khi xác nhận nhận hàng)': 'Kho nhận', 'Nơi chuyển': 'Nơi chuyển tiền', 'Nơi nhận': 'Nơi nhận tiền' };
 const TS_LOC_CP = '154;241;627;632;641;642;811';
-const NHAN_THEM: Record<string, string> = { 'Mua hàng (theo mục đích mua)': 'Mục đích mua', 'Nhập kho khác': 'Lý do nhập', 'Xuất kho khác': 'Lý do xuất' };
+const NHAN_THEM: Record<string, string> = { 'Mua nhập kho': 'Mục đích mua', 'Mua không qua kho': 'Mục đích mua', 'Mua dịch vụ, chi phí': 'Mục đích mua', 'Nhập kho khác': 'Lý do nhập', 'Xuất kho khác': 'Lý do xuất' };
 const xauHon = (a: TrangThai, b: TrangThai): TrangThai => (['off', 'missing', 'confirm', 'ok'].find((x) => x === a || x === b) as TrangThai);
 type NhomId = 'mua' | 'ban' | 'kho' | 'tien' | 'ts';
 /** Nguồn một dòng con: nhóm dòng sổ của nghiệp vụ (mã + tên nhóm bắt đầu bằng), mục đích (lọc), lý do của nghiệp vụ, khoá tài khoản. */
@@ -577,9 +577,12 @@ const MD_KIEM_KE = new Set(['MAT', 'THUA-TN', 'THIEU-BT', 'THIEU-CP']);
 const MD_NHAN_QUA = new Set(['NQUA']);
 const CAY: Record<NhomId, { ten: string; nguon: Nguon[] }[]> = {
   mua: [
-    // [2026-12-08 11:40 AM Nguyễn Văn Thủy] HT — gộp "Mua hàng nhập kho" + "Mua không qua kho": mọi chứng từ mua là nhập kho (Nợ TK kho / Có phải trả);
-    //   mục đích mua chỉ ghi việc dùng — dùng ngay hạch toán ở phiếu xuất kho (nhóm Xuất kho khác) (đóng góp)
-    { ten: 'Mua hàng (theo mục đích mua)', nguon: [{ md: (p) => p.direction === 'purchase' }, { biz: 'purchase', grp: 'Hàng vào kho' }] },
+    // [2026-12-08 02:30 PM Nguyễn Văn Thủy] HT — mục đích mua (một mục đích ở đầu phiếu mua, cùng form mua hàng) chia 3 nhóm như ô chọn trên phiếu:
+    //   nhập kho (Nợ TK kho, bắt buộc phân kho) · không qua kho (CCDC dùng ngay, TSCĐ, chờ phân bổ) · dịch vụ, chi phí — hai nhóm sau Nợ TK của
+    //   mục đích là gợi ý, kế toán sửa được từng dòng trên phiếu (đóng góp)
+    { ten: 'Mua nhập kho', nguon: [{ md: (p) => p.direction === 'purchase' && p.toStock !== false }, { biz: 'purchase', grp: 'Hàng vào kho' }] },
+    { ten: 'Mua không qua kho', nguon: [{ md: (p) => p.direction === 'purchase' && p.toStock === false && Boolean(p.followUp && p.followUp !== 'none') }] },
+    { ten: 'Mua dịch vụ, chi phí', nguon: [{ md: (p) => p.direction === 'purchase' && p.toStock === false && !(p.followUp && p.followUp !== 'none') }] },
     { ten: 'Nhận hàng tặng nhà cung cấp', nguon: [{ biz: 'purchase', grp: 'Nhận quà' }, { md: (p) => MD_NHAN_QUA.has(p.code) }] },
     { ten: 'Thanh toán ngay', nguon: [{ biz: 'purchase', grp: 'Trả tiền ngay' }] },
     { ten: 'Trả hàng nhà cung cấp', nguon: [{ biz: 'purchase_return', grp: 'Hàng ra kho' }, { biz: 'purchase_return', grp: 'Chênh lệch' }] },
@@ -675,12 +678,12 @@ function GonView({ data, canWrite, nutXem, onRefresh, onPurpose }: { data: Schem
         for (const p of data.sources.purposes.filter(n.md)) {
           // mục đích nhập kho đòi nhóm TK kho khác TK kho của quy tắc (152 / 153): phiếu mua đang chặn → không hiện ở màn Gọn
           if (!p.accountCode && p.toStock && p.stockGroup && !p.stockGroup.split(',').some((g) => kho.startsWith(g.trim()))) continue;
-          const tk = p.direction === 'purchase' ? kho : p.accountCode ?? (p.toStock ? kho : '');
+          const tk = p.direction === 'purchase' && p.toStock !== false ? kho : p.accountCode ?? (p.toStock ? kho : '');
           const tt: TrangThai = !p.isActive ? 'off' : !tk ? 'missing' : p.status !== 'ok' && p.status !== 'fallback' && p.accountCode ? 'confirm' : 'ok';
           add({ id: `md|${p.code}`, cha, title: p.name, kind: 'purpose', purpose: p, muted: !p.isActive, tt,
             docType: p.direction === 'purchase' ? 'Phiếu nhập mua / hoá đơn mua' : p.direction === 'increase' ? 'Phiếu nhập kho' : 'Phiếu xuất kho',
             no: p.direction === 'increase' ? kho : tk, co: p.direction === 'purchase' ? payable : p.direction === 'increase' ? tk : kho,
-            locNo: p.direction === 'increase' || p.direction === 'purchase' ? locKho : p.toStock ? locKho : locMd(p), locCo: p.direction === 'purchase' ? locPay : p.direction === 'increase' ? locMd(p) : locKho });
+            locNo: p.direction === 'increase' || (p.direction === 'purchase' && p.toStock !== false) ? locKho : p.toStock ? locKho : locMd(p), locCo: p.direction === 'purchase' ? locPay : p.direction === 'increase' ? locMd(p) : locKho });
         }
       } else if ('lyDo' in n) {
         const b = data.businesses.find((x) => x.code === n.lyDo);

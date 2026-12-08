@@ -88,8 +88,8 @@ export const invoiceApi = {
  * Dòng + thông tin hoá đơn cho phiếu nhập lập từ hoá đơn NCC (MH11 ?tu-hoa-don, ô "Lấy từ hoá đơn NCC" trên phiếu):
  * giá CHƯA thuế, thuế suất theo hoá đơn, hàng tặng → dòng quà; chỉ lấy dòng đã nhận diện mã (unmatched = số dòng bỏ qua).
  */
-/** [2026-12-07 Nguyễn Văn Thủy] VD — `dong`: mục đích + TK của từng dòng hoá đơn (theo số dòng), chọn ở màn rà soát lập chứng từ (đóng góp) */
-export async function receiptPartsFromInvoice(id: string, maTam: Record<number, string> = {}, chon: Partial<Pick<TuyChonLapChungTu, 'tenDong' | 'gopDong'>> = {}, dong: Record<number, { purposeCode?: string; account?: string }> = {}) {
+/** [2026-12-07 Nguyễn Văn Thủy] VD — `dong`: TK Nợ của từng dòng hoá đơn (mục đích không qua kho) (theo số dòng), chọn ở màn rà soát lập chứng từ (đóng góp) */
+export async function receiptPartsFromInvoice(id: string, maTam: Record<number, string> = {}, chon: Partial<Pick<TuyChonLapChungTu, 'tenDong' | 'gopDong'>> = {}, dong: Record<number, { account?: string }> = {}) {
   const { linesFromInvoice } = await import('@bizcity/mua-hang-domain');
   const { purchaseApi } = await import('../du-lieu');
   const { invoice: inv } = await invoiceApi.get(id);
@@ -115,6 +115,6 @@ export async function receiptPartsFromInvoice(id: string, maTam: Record<number, 
     inv,
     unmatched: coTam.lines.filter((l) => !l.sku).length,
     invoice: { no: inv.no, serial: inv.series || undefined, date: inv.date, total: inv.total },
-    lines: ls.map((l, i) => ({ lineKey: `hd-${Date.now()}-${i + 1}`, sku: l.sku, name: (tenTheoHd && l.nccName) || nameOf.get(l.sku) || l.name, unit: l.unit, qty: l.qty, price: l.price, ...(l.discountAmt ? { discountAmt: l.discountAmt } : {}), taxCode: l.taxCode, lineType: (l.gift ? 'gift_seller' : 'buy') as 'buy' | 'gift_seller', nccSku: l.nccSku, nccName: l.nccName, ...(dong[l.lineNo]?.purposeCode ? { purposeCode: dong[l.lineNo]!.purposeCode } : {}), ...(dong[l.lineNo]?.account ? { account: dong[l.lineNo]!.account } : {}) })),
+    lines: ls.map((l, i) => ({ lineKey: `hd-${Date.now()}-${i + 1}`, sku: l.sku, name: (tenTheoHd && l.nccName) || nameOf.get(l.sku) || l.name, unit: l.unit, qty: l.qty, price: l.price, ...(l.discountAmt ? { discountAmt: l.discountAmt } : {}), taxCode: l.taxCode, lineType: (l.gift ? 'gift_seller' : 'buy') as 'buy' | 'gift_seller', nccSku: l.nccSku, nccName: l.nccName, ...(dong[l.lineNo]?.account ? { account: dong[l.lineNo]!.account } : {}) })),
   };
 }

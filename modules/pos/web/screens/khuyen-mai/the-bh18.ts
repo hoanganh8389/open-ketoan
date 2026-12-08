@@ -8,7 +8,8 @@
 // [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-099 B1: BH18 còn 3 thẻ Tổng quan · CTKM · Báo cáo; báo cáo chọn trong thẻ Báo cáo theo quyền; địa chỉ cũ → thẻ / báo cáo / lọc mới (đóng góp)
 
 export type TheBh18 = 'tong-quan' | 'ctkm' | 'bao-cao';
-export type BaoCaoBh18 = 'theo-ct' | 'han-muc' | 'chi-phi-km' | 'quyet-toan-qua';
+// [2026-12-07 11:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-100 (D4): thêm báo cáo Nhật ký thay đổi CTKM (đóng góp)
+export type BaoCaoBh18 = 'theo-ct' | 'han-muc' | 'chi-phi-km' | 'quyet-toan-qua' | 'nhat-ky-ctkm';
 /**
  * Lọc trạng thái ở thẻ CTKM: trạng thái chương trình đã phát hành (running / upcoming / stopped / ended), trạng thái bản chưa phát hành
  * (draft Nháp / pending Chờ duyệt / rejected Bị từ chối) hoặc `han-muc-cu` = chương trình có hạn mức cửa hàng (loại BH12 cũ). Trống = mọi chương trình.
@@ -31,7 +32,7 @@ const BH18 = '/app/pos/khuyen-mai';
 export const THE_BH18: readonly TheInfo[] = [
   { key: 'tong-quan', label: 'Tổng quan', title: 'Số liệu theo kỳ, số cảnh báo (lệch phạm vi, tặng thiếu quà, giảm / quà tay, hạn mức / ngân sách sắp hết / vượt…) bấm ra bảng, cảnh báo cần xử lý', quyen: [QUYEN_KIEM_SOAT] },
   { key: 'ctkm', label: 'CTKM', title: 'Danh sách chương trình khuyến mại (đang chạy, sắp chạy, đã ngừng, đã hết, nháp, chờ duyệt, bị từ chối); bấm đúp xem đủ khai báo; Thêm / Sửa / Duyệt', quyen: [QUYEN_KM] },
-  { key: 'bao-cao', label: 'Báo cáo', title: 'Chọn báo cáo: theo chương trình × cửa hàng, theo hạn mức, chi phí khuyến mại, quyết toán quà', quyen: [QUYEN_KM, QUYEN_BAO_CAO] },
+  { key: 'bao-cao', label: 'Báo cáo', title: 'Chọn báo cáo: theo chương trình × cửa hàng, theo hạn mức, chi phí khuyến mại, quyết toán quà, nhật ký thay đổi CTKM', quyen: [QUYEN_KM, QUYEN_BAO_CAO, QUYEN_KIEM_SOAT] },
 ];
 
 export const BAO_CAO_BH18: readonly BaoCaoInfo[] = [
@@ -39,6 +40,7 @@ export const BAO_CAO_BH18: readonly BaoCaoInfo[] = [
   { key: 'han-muc', label: 'Theo hạn mức', title: 'Hạn mức số lượng / ngân sách của chương trình (đã tặng, đã giảm, % ngân sách) và hạn mức theo cửa hàng của chương trình có hạn mức cửa hàng: đã dùng, còn lại, tốc độ', quyen: QUYEN_KM, path: BH18 },
   { key: 'chi-phi-km', label: 'Chi phí khuyến mại', title: 'Chi phí từng chương trình / đợt voucher / đổi điểm: tiền giảm, quà theo giá vốn, % chi phí / doanh thu', quyen: QUYEN_BAO_CAO, path: '/app/pos/chi-phi-km' },
   { key: 'quyet-toan-qua', label: 'Quyết toán quà', title: 'Quà khách đã nhận theo từng lần nhận, trừ quà trả lại; tổng hợp theo khách / chương trình / mã quà / cửa hàng', quyen: QUYEN_BAO_CAO, path: '/app/pos/quyet-toan-qua' },
+  { key: 'nhat-ky-ctkm', label: 'Nhật ký thay đổi CTKM', title: 'Mỗi lần đổi chương trình đang chạy (bản mới, dừng, sửa hạn mức / ngân sách): lúc nào, ai, trường đổi cũ → mới, số chứng từ đã chạy theo bản cũ', quyen: QUYEN_KIEM_SOAT, path: BH18 },
 ];
 
 /** Thẻ người dùng được xem: có ít nhất một quyền của thẻ. */

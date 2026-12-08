@@ -270,12 +270,16 @@ export const purchaseService = {
       // Phiếu hàng (trừ đơn đặt): mọi dòng thuộc một phân kho của chi nhánh — trống thì kho mặc định, sai chi nhánh thì báo lỗi.
       // [2026-11-26 04:40 PM Nguyễn Văn Thủy] MH — HT19 'Phân kho SH001-KHH không thuộc chi nhánh VPT': phiếu nhập lập từ đơn "Giao tại kho" của chi nhánh con
       // → phiếu ghi ở chi nhánh con chủ kho (nơi hàng thực nhận, như đơn giao nhiều chi nhánh) thay vì báo lỗi (đóng góp)
-      if (STOCK_KINDS.includes(doc.kind) && doc.warehouseCode) {
+      // [2026-12-08 02:30 PM Nguyễn Văn Thủy] MH — mục đích mua không qua kho / dịch vụ: không phân kho, không ghi kho (lọc theo chi nhánh lập) (đóng góp)
+      const khongQuaKho = doc.kind === 'receipt' && Boolean(doc.purposeCode) && (await trx.selectFrom('stock_purposes').select('to_stock').where('tenant_id', '=', auth.tenantId)
+        .where('code', '=', doc.purposeCode!).where('direction', '=', 'purchase').executeTakeFirst())?.to_stock === false;
+      if (khongQuaKho) { delete doc.warehouseCode; for (const l of doc.lines) delete l.warehouseCode; }
+      if (STOCK_KINDS.includes(doc.kind) && !khongQuaKho && doc.warehouseCode) {
         const con = await nhanhConCuaKho(trx, auth.tenantId, doc.branchCode, doc.warehouseCode);
         // Chi nhánh lập phiếu giữ nguyên (workBranchCode); chi nhánh nhập kho / ghi sổ = chi nhánh chủ kho (con cháu, nhiều cấp).
         if (con) { doc.workBranchCode = cur?.workBranchCode ?? doc.workBranchCode ?? doc.branchCode; doc.branchCode = con; }
       }
-      if (STOCK_KINDS.includes(doc.kind)) doc.warehouseCode = (await resolveWarehouse(trx, auth.tenantId, doc.branchCode, doc.warehouseCode)) || undefined;
+      if (STOCK_KINDS.includes(doc.kind) && !khongQuaKho) doc.warehouseCode = (await resolveWarehouse(trx, auth.tenantId, doc.branchCode, doc.warehouseCode)) || undefined;
       else delete doc.warehouseCode;
       // [2026-11-21 12:00 AM Nguyễn Văn Thủy] MH — chi nhánh đang làm việc ghi một lần lúc lập; phân kho từng dòng phải thuộc chi nhánh nhận của dòng (đóng góp)
       doc.workBranchCode = cur?.workBranchCode ?? doc.workBranchCode ?? currentRequest()?.workBranch ?? doc.branchCode;
@@ -299,7 +303,7 @@ export const purchaseService = {
       if (!isOrder || doc.deliveryBranch === doc.branchCode) delete doc.deliveryBranch;
       for (const l of doc.lines) {
         if (!isOrder) delete l.branchCode;
-        if (l.warehouseCode && STOCK_KINDS.includes(doc.kind)) l.warehouseCode = await resolveWarehouse(trx, auth.tenantId, doc.branchCode, l.warehouseCode);
+        if (l.warehouseCode && STOCK_KINDS.includes(doc.kind) && !khongQuaKho) l.warehouseCode = await resolveWarehouse(trx, auth.tenantId, doc.branchCode, l.warehouseCode);
         else if (!isOrder && !STOCK_KINDS.includes(doc.kind)) delete l.warehouseCode;
         if (STOCK_KINDS.includes(doc.kind) && l.warehouseCode === doc.warehouseCode) delete l.warehouseCode;
       }
