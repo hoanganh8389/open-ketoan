@@ -99,7 +99,8 @@ export function FormPage(p: FormPageProps) {
   const cur = p.current ?? 0;
   const pick = p.onStep ?? (() => undefined);
   const head = createElement('div', { ref: dauRef, style: coPhan ? { ...HEAD, position: 'sticky', top: 0, zIndex: 6, boxShadow: '0 2px 6px rgba(15, 30, 50, .06)' } : HEAD },
-    createElement('button', { type: 'button', className: 'btn btn-sm btn-ghost', title: 'Về danh sách (Esc)', 'aria-label': 'Về danh sách', onClick: onBack }, '←'),
+    // [2026-12-08 01:39 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: nút quay lại nổi rõ — lớp chung btn-dieu-huong, có chữ "Danh sách" (đóng góp)
+    createElement('button', { type: 'button', className: 'btn btn-sm btn-dieu-huong', title: 'Về danh sách (Esc)', 'aria-label': 'Về danh sách', onClick: onBack }, '← Danh sách'),
     createElement('div', { style: { flex: 1, minWidth: 220 } },
       createElement('div', { style: TITLE }, p.title),
       p.sub ? createElement('div', { className: 'muted', style: { fontSize: 12.5 } }, p.sub) : null),

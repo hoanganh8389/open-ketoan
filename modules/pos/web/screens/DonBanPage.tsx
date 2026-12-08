@@ -3,7 +3,7 @@
  * nửa dưới), thẻ chỉ số của cả kết quả lọc. Chỉ xem — đơn lập ở máy bán.
  */
 import { useMemo, useState } from 'react';
-import { DataGrid, ErrorBox, KpiCards, Loading, PageHeader, errorText, useApi, useQuery, type GridColumn } from '@bizcity/ui-kit';
+import { ChungTuKeToan, DataGrid, ErrorBox, KpiCards, Loading, PageHeader, errorText, useApi, useQuery, type GridColumn } from '@bizcity/ui-kit';
 import { Badge, DOC_STATUS, GiftBadge, M, ORDER_STATUS, RangeLayout, SideInput, usePage, useRange, vnd } from '../lib';
 // [2026-12-01 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-077: thẻ "Đơn mất mạng chờ duyệt" (đóng góp)
 import { DonMatMangChoDuyet } from './DonMatMangChoDuyet';
@@ -89,6 +89,7 @@ export function DonBanPage() {
   const channels = useQuery({ queryKey: ['pos-kenh-ban'], queryFn: () => api.get<{ items: (KenhBan & { active: boolean })[] }>(`${M}/channels`) });
   const branches = useQuery({ queryKey: ['pos-admin', 'branches'], queryFn: () => api.get<{ code: string; name: string }[]>('/api/v1/branches'), staleTime: 300_000 });
   const [pick, setPick] = useState<Row | null>(null);
+  const [keToan, setKeToan] = useState<Row | null>(null);
   const q = usePage<Row[]>('orders', '/admin/orders', { ...r.applied, ...(staleOnly ? { delivery: 'stale' } : {}), pageSize: 500 });
   const stale = (q.data?.meta as { deliveryStale?: { days: number; count: number } } | undefined)?.deliveryStale;
   const sums = q.data?.meta?.sums ?? {};
@@ -155,7 +156,8 @@ export function DonBanPage() {
         ]} />
         {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : (
           <>
-            <DataGrid rows={rows} columns={cols} rowKey={(x) => x.id} storageKey="pos.don-ban" onRowClick={setPick}
+            {/* [2026-12-08 12:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: bấm đúp một đơn mở chứng từ kế toán như BH01 (Chứng từ · Bút toán · Nhật ký định khoản) (đóng góp) */}
+            <DataGrid rows={rows} columns={cols} rowKey={(x) => x.id} storageKey="pos.don-ban" onRowClick={setPick} onRowDoubleClick={(x) => x.docKey && setKeToan(x)}
               rowClassName={(x) => (x.id === pick?.id ? 'selected' : '')} emptyText="Không có đơn trong kỳ" maxHeight="46vh"
               exportName="don-ban-may-pos" exportTitle="Đơn bán máy POS" />
             <div className="card" style={{ marginTop: 8, padding: 8 }}>
@@ -166,6 +168,7 @@ export function DonBanPage() {
         )}
       </RangeLayout>
       )}
+      {keToan && <ChungTuKeToan docKey={keToan.docKey} title={`Đơn bán ${keToan.code}`} onClose={() => setKeToan(null)} />}
     </div>
   );
 }

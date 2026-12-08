@@ -1,7 +1,7 @@
 /** BH14 Phiếu trả hàng máy POS (NT-BH-008 §5 dòng 5): phiếu trả nối đơn gốc, hình thức hoàn, lý do, người duyệt quá hạn; dưới: dòng trả. */
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-024: cột Tình trạng / Kho nhận của dòng trả, cột Hàng lỗi của phiếu (đóng góp)
 import { useState } from 'react';
-import { DataGrid, ErrorBox, KpiCards, Loading, PageHeader, errorText, type GridColumn } from '@bizcity/ui-kit';
+import { ChungTuKeToan, DataGrid, ErrorBox, KpiCards, Loading, PageHeader, errorText, type GridColumn } from '@bizcity/ui-kit';
 import { Badge, DOC_STATUS, RangeLayout, SideInput, usePage, useRange } from '../lib';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-030: thẻ Yêu cầu trả quá hạn (duyệt / từ chối); cột cửa hàng bán của đơn gốc (trả khác shop cùng MST) (đóng góp)
 import { YeuCauTraQuaHan } from './YeuCauTraQuaHan';
@@ -15,6 +15,8 @@ type Row = {
   id: string; code: string; orderCode: string; branchCode: string; createdAt: string; refundMethodName: string; refundTotal: number; refundNet: number;
   refundTax: number; reason: string; approvedBy: string; approvalNote: string; exchange: boolean; docStatus: string; cashier: string; lines: Line[];
   orderBranchCode?: string;
+  /** NT-BH-104: mã chứng từ nguồn (mở chứng từ kế toán). */
+  docKey?: string;
 };
 
 const cols: GridColumn<Row>[] = [
@@ -74,6 +76,7 @@ export function TraHangPage() {
 function PhieuTra({ byOrigin = false }: { byOrigin?: boolean }) {
   const r = useRange({ q: '', orderBranches: '', crossOnly: '' });
   const [pick, setPick] = useState<Row | null>(null);
+  const [keToan, setKeToan] = useState<Row | null>(null);
   const q = usePage<Row[]>('returns', '/admin/returns', { ...r.applied, pageSize: 500 });
   const sums = q.data?.meta?.sums ?? {};
   const origin = ((q.data?.meta as { byOrigin?: Origin[] } | undefined)?.byOrigin) ?? [];
@@ -100,7 +103,8 @@ function PhieuTra({ byOrigin = false }: { byOrigin?: boolean }) {
             emptyText="Không có phiếu trả trong kỳ" maxHeight="60vh" exportName="tra-hang-theo-shop-ban-goc" exportTitle="Phiếu trả máy POS theo shop bán gốc" />
         ) : (
           <>
-            <DataGrid rows={q.data?.data ?? []} columns={cols} rowKey={(x) => x.id} storageKey="pos.tra-hang" onRowClick={setPick}
+            {/* [2026-12-08 12:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: bấm đúp mở chứng từ kế toán như BH01 (Chứng từ · Bút toán · Nhật ký định khoản) (đóng góp) */}
+            <DataGrid rows={q.data?.data ?? []} columns={cols} rowKey={(x) => x.id} storageKey="pos.tra-hang" onRowClick={setPick} onRowDoubleClick={(x) => x.docKey && setKeToan(x)}
               rowClassName={(x) => (x.id === pick?.id ? 'selected' : '')} emptyText="Không có phiếu trả trong kỳ" maxHeight="46vh"
               exportName="phieu-tra-may-pos" exportTitle="Phiếu trả hàng máy POS" />
             <div className="card" style={{ marginTop: 8, padding: 8 }}>
@@ -110,6 +114,7 @@ function PhieuTra({ byOrigin = false }: { byOrigin?: boolean }) {
           </>
         )}
       </RangeLayout>
+      {keToan?.docKey && <ChungTuKeToan docKey={keToan.docKey} title={`Phiếu trả ${keToan.code}`} onClose={() => setKeToan(null)} />}
     </div>
   );
 }

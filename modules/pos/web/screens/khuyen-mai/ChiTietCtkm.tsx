@@ -98,7 +98,8 @@ export function ChiTietCtkm({ policyKey, form, loading, error, versions, from, t
     <div style={{ display: 'grid', gap: 8 }}>
       {/* NT-BH-099 B8 (11): thanh nút danh mục của Core — cùng cỡ nút với danh sách CTKM */}
       <CatalogToolbar phai canWrite={false} hasSelection extra={<>
-        <button type="button" className="btn btn-sm" onClick={onBack} title="Về danh sách chương trình">← Danh sách</button>
+        {/* [2026-12-08 01:39 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: nút về danh sách nổi rõ (btn-dieu-huong) (đóng góp) */}
+        <button type="button" className="btn btn-sm btn-dieu-huong" onClick={onBack} title="Về danh sách chương trình">← Danh sách</button>
         <b style={{ marginRight: 8, alignSelf: 'center' }}>{policyKey}{form?.name ? ` — ${form.name}` : ''}</b>
         {actions}
       </>} />
