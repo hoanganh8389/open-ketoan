@@ -38,6 +38,12 @@ const TEN_THE = { tool: 'thẻ CCDC', fixed_asset: 'thẻ tài sản', prepaid: 
  *   mỗi dòng mua phải có thẻ (bấm + Khai trên dòng: một thẻ theo số lượng, hoặc mỗi chiếc một thẻ). Đủ thẻ, đúng loại, tổng SL thẻ = SL dòng,
  *   thẻ chưa thuộc phiếu mua khác thì mới duyệt (đóng góp)
  */
+/** [2026-12-09 09:00 AM Nguyễn Văn Thủy] MH — dòng còn mã tạm hàng NCC (~NNNNNN) chưa ghép mã hàng bên mình: chặn duyệt (người dùng chốt 09/12) (đóng góp) */
+export function dongChuaGhepMa(d: { lines: { sku: string; name?: string }[] }): string[] {
+  const ds = d.lines.map((l, i) => ({ l, i })).filter(({ l }) => l.sku?.startsWith('~'));
+  return ds.length ? [`${ds.length} dòng chưa ghép mã hàng bên mình (${ds.slice(0, 5).map(({ l, i }) => `dòng ${i + 1} ${l.sku}${l.name ? ' ' + l.name.slice(0, 40) : ''}`).join('; ')}${ds.length > 5 ? '…' : ''}) — bấm "Ghép mã…" trên dòng để chọn mã, hoặc + để tạo mã mới`] : [];
+}
+
 export async function kiemTheDong(trx: Db, tenantId: string, d: { docNo?: string; lines: { lineKey: string; name?: string; qty: number; lineType?: string; assetCodes?: string[] }[] }, loaiThe: 'tool' | 'fixed_asset' | 'prepaid' | null): Promise<string[]> {
   if (!loaiThe) return [];
   const dong = d.lines.filter((l) => l.qty > 0 && (l.lineType ?? 'buy') === 'buy');

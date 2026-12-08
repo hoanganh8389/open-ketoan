@@ -147,7 +147,14 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
     if (code !== 'HH') { set({ groupCode: code, industryCode: null, brandCode: null, noSale: true }); void genSku(code, true); }
   };
   const chonBienThe = () => { setKhai(''); setKind('variant'); set({ sku: '', groupCode: null }); };
-  useEffect(() => { if (!isNew || !khaiBanDau) return; if (khaiBanDau === 'BT') chonBienThe(); else chonKhai(khaiBanDau); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // [2026-12-09 09:00 AM Nguyễn Văn Thủy] DM — thêm nhanh từ phiếu mua: khai sẵn theo mục đích ('HH' hàng hoá, 'DICH_VU' = nhóm vai trò dịch vụ), bỏ bước "Khai báo gì?"; muốn đổi bấm Đổi (đóng góp)
+  const daKhaiDau = useRef(false);
+  useEffect(() => {
+    if (!isNew || !khaiBanDau || daKhaiDau.current) return;
+    if (khaiBanDau === 'BT') { daKhaiDau.current = true; chonBienThe(); return; }
+    if (khaiBanDau === 'DICH_VU') { const dv = nhomKhai.find((c) => c.role === 'service'); if (!dv) return; daKhaiDau.current = true; chonKhai(dv.code); return; }
+    daKhaiDau.current = true; chonKhai(khaiBanDau);
+  }, [nhomKhai.length]); // eslint-disable-line react-hooks/exhaustive-deps
   // [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng: tích ô Thời hạn sử dụng mới khai; chọn mốc tính (radio) (NSX / ngày nhập) rồi mới khai số + đơn vị; mốc / đơn vị tạm giữ khi chưa gõ số (đóng góp)
   const [batHsd, setBatHsd] = useState(false);
   const [mocTam, setMocTam] = useState<ShelfLife['basis']>('mfg');
