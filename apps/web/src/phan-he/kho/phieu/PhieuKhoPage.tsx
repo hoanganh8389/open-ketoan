@@ -119,6 +119,13 @@ const textDong = (l: Dong, cot: string): string | null => {
   }
 };
 
+// [2026-12-08 kiennt] NT-KHO-009 — tên đối tượng (nhà cung cấp / khách hàng) cạnh mã; dùng chung bộ nhớ đệm với ô chọn đối tượng (đóng góp)
+function useTenDoiTuong(code: string | null | undefined): string {
+  const q = useQuery({ queryKey: ['partners', 'picker-name', code], enabled: Boolean(code), staleTime: 5 * 60_000,
+    queryFn: () => api.get<{ code: string; name: string }[]>('/api/v1/partners', { search: code ?? '', pageSize: 5 }) });
+  return q.data?.find((x) => x.code === code)?.name ?? '';
+}
+
 function ChiTietPhieu({ phieu, title, onClose, onChanged }: { phieu: Phieu; title: string; onClose: () => void; onChanged: () => void }) {
   const [tv, setTv] = useState<Dong | null>(null);
   const [busy, setBusy] = useState(false);
@@ -143,6 +150,7 @@ function ChiTietPhieu({ phieu, title, onClose, onChanged }: { phieu: Phieu; titl
   const tongSl = lines.reduce((t, l) => t + l.qty, 0);
   const tongGt = lines.reduce((t, l) => t + (l.amount ?? 0), 0);
   const nhieuDong = (d?.lines.length ?? 0) > 8;
+  const tenDt = useTenDoiTuong(phieu.partner);
   /** Mọi dòng cùng chi nhánh của phiếu: bỏ cột Chi nhánh (đã có ở thông tin phiếu). */
   const motCn = (d?.lines ?? []).every((l) => !l.branch || l.branch === phieu.branchCode);
   return (
@@ -162,7 +170,8 @@ function ChiTietPhieu({ phieu, title, onClose, onChanged }: { phieu: Phieu; titl
         ['Chi nhánh', phieu.branchCode],
         ['Trạng thái', STATUS[phieu.status]?.[0] ?? phieu.status],
         [laNhap ? 'Lý do nhập' : 'Lý do xuất', phieu.reason],
-        ['Đối tượng', phieu.partner ?? ''],
+        ['Mã đối tượng', phieu.partner ?? ''],
+        ['Tên đối tượng', tenDt],
         ['Chứng từ nguồn', phieu.parents.length ? phieu.parents.map((p) => `${p.title} ${p.no}`.trim()).join(', ') : 'Lập ở Kho'],
       ]} />
       {nhieuDong && loc.coLoc && <ThanhBang phai={<button type="button" className="btn btn-sm" onClick={loc.boLoc}>Bỏ lọc</button>} />}
@@ -231,6 +240,7 @@ function PhieuKhoForm({ huong, onClose, onSaved }: { huong: Huong; onClose: () =
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const md = (ly.data ?? []).find((x) => x.code === v.purposeCode);
+  const tenDtForm = useTenDoiTuong(v.partnerCode);
   // [2026-12-07 06:00 PM Nguyễn Văn Thủy] HT — kế toán NHÌN THẤY Nợ / Có trên từng dòng: TK kho theo Quy tắc hạch toán (ACC41),
   // TK đối ứng theo mục đích, sửa được ở ô "TK đối ứng". Đổi lý do / mã hàng / TK là tính lại ngay (không lưu) (đóng góp)
   const skus = [...new Set(lines.map((l) => l.sku.trim()).filter(Boolean))].sort();
@@ -286,9 +296,10 @@ function PhieuKhoForm({ huong, onClose, onSaved }: { huong: Huong; onClose: () =
               </div>
             </div>
             {md?.doiTuong
-              ? <div className="field"><label title={`Chứng từ ${nhap ? 'mua' : 'bán'} lập sau đối chiếu theo đối tượng này`}>{md.doiTuong === 'nhà cung cấp' ? 'Nhà cung cấp (*)' : 'Khách hàng (*)'}</label>
+              ? <><div className="field"><label title={`Chứng từ ${nhap ? 'mua' : 'bán'} lập sau đối chiếu theo đối tượng này`}>{md.doiTuong === 'nhà cung cấp' ? 'Nhà cung cấp (*)' : 'Khách hàng (*)'}</label>
                   <div className={loi.partnerCode ? 'input-error' : ''}><PartnerPicker kind={md.doiTuong === 'nhà cung cấp' ? 'supplier' : 'customer'} value={v.partnerCode} onChange={(c) => { setV({ ...v, partnerCode: c }); setLoi((o) => ({ ...o, partnerCode: '' })); }} placeholder={`Chọn ${md.doiTuong}`} /></div>
                   {loi.partnerCode && <small className="text-bad">{loi.partnerCode}</small>}</div>
+                <div className="field"><label>{md.doiTuong === 'nhà cung cấp' ? 'Tên nhà cung cấp' : 'Tên khách hàng'}</label><input className="input" readOnly tabIndex={-1} value={tenDtForm} placeholder="Theo mã đã chọn" /></div></>
               : <div className="field"><label>{nhap ? 'Người giao' : 'Người nhận'}</label><input className="input" value={v.partnerName} onChange={(e) => setV({ ...v, partnerName: e.target.value })} /></div>}
             <div className="field"><label title={`TK ${nhap ? 'Có' : 'Nợ'} đối ứng với TK kho — trống thì theo lý do`}>TK đối ứng</label>
               <AccountPicker postingOnly value={v.counterAccount} onChange={(c) => setV({ ...v, counterAccount: c })} placeholder={goiY.data?.counter.code ? `${goiY.data.counter.code} — ${goiY.data.counter.source}` : 'Theo lý do'} />

@@ -54,6 +54,7 @@ Phạm vi: chỉ 4 màn ở nhóm *Nghiệp vụ kho*. Báo cáo kho (ACC83, ACC
 **Bổ sung 08/12/2026 — hộp xem phiếu nhập / xuất gọn hơn (người dùng yêu cầu)**
 16. Hộp xem KHO08 / KHO09 cao vừa nội dung (không phủ toàn màn); thông tin phiếu hiện nhãn + chữ trên một dải ngang (`ThongTinXem`), không còn ô nhập khoá.
 17. Bảng hàng: hàng tìm / phễu lọc chỉ hiện khi phiếu trên 8 dòng; cột Chi nhánh ẩn khi mọi dòng cùng chi nhánh của phiếu. Hành trình chứng từ vẫn thu gọn bên dưới.
+18. Nhà cung cấp / khách hàng hiện kèm tên: hộp xem có Mã đối tượng + Tên đối tượng; form lập phiếu (lý do cần đối tượng) thêm ô Tên nhà cung cấp / Tên khách hàng chỉ đọc, tự điền theo mã đã chọn.
 
 ## 4. Số liệu đầu vào
 Dùng dữ liệu sẵn có ở CSDL local; không thêm dữ liệu.
