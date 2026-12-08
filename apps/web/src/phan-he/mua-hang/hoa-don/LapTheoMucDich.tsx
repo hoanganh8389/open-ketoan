@@ -29,9 +29,6 @@ import { phieuChoHoaDon } from './NhanHoaDon';
 
 interface MucDich { code: string; name: string; direction: string; accountCode: string | null; isActive: boolean; toStock?: boolean; followUp?: string; requireCost?: boolean }
 type Mo = { loai: 'kho'; phieu: PDoc; ghep?: Record<string, number> } | { loai: 'the'; kind: AssetKind; M: MucDich };
-const LOAI_THE: Record<string, AssetKind> = { fixed_asset: 'fixed_asset', tool: 'tool', prepaid: 'prepaid' };
-/** Ngưỡng nguyên giá TSCĐ (TT 45/2013): hoá đơn có dòng từ mức này gợi ý mục đích TSCĐ. */
-const NGUONG_TSCD = 30_000_000;
 const KHOA_NHO = 'mh22.muc-dich.';
 const doc = (k: string) => { try { return localStorage.getItem(k) ?? ''; } catch { return ''; } }; // nuot-loi: trình duyệt chặn bộ nhớ thì không nhớ lựa chọn
 const ghiNho = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* nuot-loi: như trên */ } };
@@ -68,21 +65,13 @@ export function LapTheoMucDich({ id, mucDich, onClose, onSaved, onNhan }: { id: 
   const inv = d?.invoice;
   // [2026-12-09 09:00 AM Nguyễn Văn Thủy] MH22 — gợi ý trong các mục đích mua đang dùng ở ACC41 (đóng góp)
   const dsMd = useMemo(() => (md.data ?? []).filter((x) => x.direction === 'purchase' && x.isActive), [md.data]);
-  const lon = (inv?.lines ?? []).some((l) => !l.isGift && Number(l.amount) >= NGUONG_TSCD);
+  // [2026-12-09 09:00 AM Nguyễn Văn Thủy] MH22 — nút chính làm ĐÚNG như chữ trên nút: "Lập chứng từ mua hàng" = Hàng hoá, "mua dịch vụ" = Chi phí.
+  //   Bỏ đoán theo số tiền (dòng lớn → TSCĐ làm hoá đơn sữa mở thành chứng từ tài sản), theo NCC lần trước, theo loại hàng — mục đích khác chọn ở mũi tên ▾
+  //   (người dùng chốt: mục đích người dùng chọn, không tự đổi) (đóng góp)
   const goiY = (() => {
     if (!inv) return '';
-    // Khai một chỗ: mặt hàng đã ghép mang loại hàng → mục đích của loại (DM20) đứng trước mọi gợi ý khác.
-    if (d?.mucDichHang && dsMd.some((x) => x.code === d.mucDichHang)) return d.mucDichHang;
-    const nho = doc(KHOA_NHO + inv.partnerCode);
-    if (dsMd.some((x) => x.code === nho)) return nho;
-    // Lần trước của NCC (máy chủ, dùng chung mọi máy): mục đích không nhập kho có cùng đầu TK với chứng từ lần đó.
-    const tkLt = d?.lanTruoc?.debitAccount.slice(0, 3);
-    const theoLt = tkLt ? dsMd.find((x) => !x.toStock && !LOAI_THE[x.followUp ?? ''] && x.accountCode?.startsWith(tkLt)) : undefined;
-    if (theoLt) return theoLt.code;
-    if (lon) { const ts = dsMd.find((x) => x.followUp === 'fixed_asset'); if (ts) return ts.code; }
-    const pl = d?.phanLoai.phanLoai;
-    const mac = pl === 'dich_vu' ? 'MUA-DV-QL' : 'MUA-HH';
-    return dsMd.find((x) => x.code === mac)?.code ?? dsMd.find((x) => (pl === 'dich_vu' ? !x.toStock : x.toStock))?.code ?? dsMd[0]?.code ?? '';
+    const mac = d?.phanLoai.phanLoai === 'dich_vu' ? 'MUA-DV-QL' : 'MUA-HH';
+    return dsMd.find((x) => x.code === mac)?.code ?? dsMd[0]?.code ?? '';
   })();
   // Chi nhánh: đang làm việc → chi nhánh mang MST người mua (cấp cao nhất) → lần trước; kho nhập: lần trước của chi nhánh → kho mặc định.
   const theoMst = (() => {

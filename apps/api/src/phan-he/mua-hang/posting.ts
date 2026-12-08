@@ -297,7 +297,7 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
       // [2026-12-08 02:30 PM Nguyễn Văn Thủy] MH — mục đích ở đầu phiếu: không qua kho / dịch vụ → mọi dòng Nợ TK mục đích (sửa được từng dòng), không ghi kho (đóng góp)
       const mdd = await (await import('./muc-dich-dong.js')).mucDichPhieu(trx, auth.tenantId, d);
       if (mdd.loi.length) throw Errors.validation(mdd.loi.join('; '));
-      const chuaGhep = mdd.khongQuaKho ? [] : (await import('./muc-dich-dong.js')).dongChuaGhepMa(d);
+      const chuaGhep = mdd.loaiThe ? [] : (await import('./muc-dich-dong.js')).dongChuaGhepMa(d, mdd.khongQuaKho);
       if (chuaGhep.length) throw Errors.validation(chuaGhep.join('; '));
       const loiThe = await (await import('./muc-dich-dong.js')).kiemTheDong(trx, auth.tenantId, d, mdd.loaiThe);
       if (loiThe.length) throw Errors.validation(loiThe.join('; '));

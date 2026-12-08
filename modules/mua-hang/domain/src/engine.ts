@@ -66,6 +66,8 @@ export interface PLine {
   /** Mã / tên hàng bên NCC. */
   nccSku?: string;
   nccName?: string;
+  /** ĐVT ghi trên hoá đơn NCC (dòng lập từ hoá đơn) — so với ĐVT bên mình, khác thì cảnh báo. */
+  nccUnit?: string;
   /** Mã vạch (in đơn gửi NCC). */
   barcode?: string;
   /** [2026-12-09 09:00 AM Nguyễn Văn Thủy] HT — TK công nợ (Có) / TK thuế GTGT của dòng kế toán chọn trên lưới; trống = theo ACC41. TK Nợ (kho / chi phí) ở `account` (đóng góp) */

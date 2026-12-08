@@ -544,6 +544,9 @@ async function invoiceCheckOne(trx: Db, tenantId: string, doc: PDoc, docs: Store
   const rc = await reconcileWith(trx, tenantId, inv, [...others, doc], policies);
   const label = invoiceLabel(inv);
   if (rc.ok) return [{ level: 'info', code: 'inv_match', text: `Đối soát hoá đơn NCC ${label}: khớp từng dòng (SL, giá chưa thuế, thuế suất, tổng tiền)` }];
+  // [2026-12-09 09:00 AM Nguyễn Văn Thủy] HD — mục đích không qua kho (chi phí, CCDC, TSCĐ): dòng không quy về mã hàng bên mình → không đối soát từng mã,
+  //   bỏ cảnh báo "chưa nhận diện mã" (người dùng chốt 09/12: dịch vụ / chi phí không cần ghép mã) (đóng góp)
+  if ((await (await import('./muc-dich-dong.js')).mucDichPhieu(trx, tenantId, doc))?.khongQuaKho) return [];
   return [{ level: 'warn', code: 'inv_diff', text: `Lệch hoá đơn NCC ${label}: ${rc.issues.slice(0, 4).join('; ')}${rc.issues.length > 4 ? ` … (+${rc.issues.length - 4})` : ''}` }];
 }
 
