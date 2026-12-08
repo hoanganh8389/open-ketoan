@@ -6,7 +6,8 @@
 | Phân hệ | Bán hàng (BH10, BH11, BH13, trả hàng máy bán, sổ ca, BH06, BH18) + DM12 (thẻ Lịch sử mua) + ui-kit |
 | Bộ phận yêu cầu | Bán hàng — Võ Hoàng, góp ý và thử trên máy local 08/12 |
 | Ngày tạo | 08/12/2026 |
-| Trạng thái | **Đã chốt** 08/12/2026 (Hoàng: "đã test ổn" trên máy local); code trên nhánh `feat/nt-bh-104-modal-chung-tu` |
+<!-- [2026-12-08 02:32 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: đã lên main (#1087 vào dev, #1088 dev → main), trả chỗ; ChungTuTheoKhoa đặt trong DocumentDetail.tsx (trong phạm vi giữ chỗ) (đóng góp) -->
+| Trạng thái | **Chờ nghiệm thu** — chốt 08/12/2026 (Hoàng: "đã test ổn" trên máy local); code + test xong 08/12/2026; **đã lên main** 08/12/2026: PR #1087 vào dev, #1088 dev → main; đã trả chỗ |
 | Liên quan | [NT-BH-099](NT-BH-099-bh18-ba-the-tong-quan-ctkm-bao-cao.md) (BH18), [NT-BH-088](NT-BH-088-ngan-sach-han-muc-so-luong.md) (hạn mức), [NT-BH-034](NT-BH-034-hoa-don-tai-quay-bao-cao-khach.md) (lịch sử mua) |
 | Trụ cột / tiêu chí | Không đổi sổ / chứng từ / luồng bán; không migration. API: danh sách phiếu trả máy bán thêm trường `docKey` (thêm, không đổi cũ); lịch sử mua coi mã khách trống = KHACH-LE. ui-kit thêm `ChungTuKeToan` (tuỳ chọn, khung chưa có thì báo chưa hỗ trợ) |
 
@@ -25,7 +26,7 @@
 
 | # | Việc | Tệp |
 |---|---|---|
-| T1 | Modal chứng từ dùng chung theo mã nguồn (docKey) → đúng modal BH01 (Chứng từ · Bút toán · Nhật ký định khoản); `DocumentDetail` nhận thêm nút của màn gọi | đề xuất: apps/web/src/features/documents/ChungTuTheoKhoa.tsx; `apps/web/src/features/documents/DocumentDetail.tsx` |
+| T1 | Modal chứng từ dùng chung theo mã nguồn (docKey) → đúng modal BH01 (Chứng từ · Bút toán · Nhật ký định khoản); `DocumentDetail` nhận thêm nút của màn gọi. Thành phần `ChungTuTheoKhoa` đặt cùng tệp `DocumentDetail.tsx` | `apps/web/src/features/documents/DocumentDetail.tsx` |
 | T2 | ui-kit `ChungTuKeToan` cho màn module (khung cung cấp bản thật, nạp lười) | `packages/ui-kit/src/index.tsx`, `apps/web/src/lib/uiKitHost.ts` |
 | T3 | BH10 / BH11: bấm đúp phiếu đã duyệt → modal chứng từ, nút xanh "Mở phiếu" sang form (in, bỏ duyệt); phiếu nháp mở form như cũ | `apps/web/src/components/phieu-hang/PhieuHangPage.tsx` |
 | T4 | BH13, trả hàng máy bán, sổ ca (phiếu chênh lệch ca): bấm đúp → modal chứng từ; API phiếu trả thêm `docKey` | `modules/pos/web/screens/DonBanPage.tsx`, `modules/pos/web/screens/TraHangPage.tsx`, `modules/pos/web/screens/SoCaPage.tsx`, `modules/pos/api/admin.ts` |
