@@ -44,7 +44,7 @@ import { roundPrice } from '@/lib/format';
 import { HelpDrawer } from '@/components/HelpDrawer';
 import { BranchPicker } from '@/components/filters';
 import { useCayDonVi } from '@/lib/cayDonVi';
-import { TheTaiSan, type AssetKind } from '../../the-tai-san';
+import { KhaiTheNhanh, type AssetKind } from '../../the-tai-san';
 
 const TEN_THE: Record<AssetKind, string> = { tool: 'Thẻ CCDC', fixed_asset: 'Thẻ TS', prepaid: 'Thẻ CPTT' };
 import { useKhoanMucCay } from '@/lib/khoanMuc';
@@ -264,6 +264,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
   // Mặt hàng chưa thiết lập đủ ĐVT: mở form mặt hàng ngay trên phiếu, khai xong tải lại ĐVT của mã.
   const [productSku, setProductSku] = useState<string | null>(null);
   // [2026-12-08 10:00 PM Nguyễn Văn Thủy] TS — mục đích CCDC / TSCĐ / chờ phân bổ: khai thẻ ngay trên dòng (+ Khai thẻ), đủ thẻ mới duyệt (tài liệu 48) (đóng góp)
+  /** Đang khai thẻ: một dòng (lineKey) hoặc '*' = mọi dòng chưa khai. */
   const [khaiThe, setKhaiThe] = useState<string | null>(null);
   const [mauNcc, setMauNcc] = useState(false);
   // [2026-11-25 10:50 PM Nguyễn Văn Thủy] MH-NHAN — đơn đặt giao nhiều chi nhánh: mỗi chi nhánh nhận một tab ('' = Tất cả); dòng thêm ở tab nào thuộc chi nhánh đó (đóng góp)
@@ -1353,16 +1354,12 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
           onPick={(p) => addProduct(p, pickGoods.lineType)} />}
         {productSku && <ProductEditor sku={productSku} startTab="units" startEditing onClose={() => void closeProduct()} />}
         {khaiThe && loaiThe && (() => {
-          const l = v.lines.find((x) => x.lineKey === khaiThe);
-          if (!l) return null;
-          const cl = calc.lines.find((x) => x.lineKey === khaiThe);
-          const tk = tkMd(l);
-          return <TheTaiSan kind={loaiThe} printScreen="" onClose={() => setKhaiThe(null)}
-            dongMua={{ qty: l.qty, onXong: (codes) => setLine(l.lineKey, { assetCodes: codes }) }}
-            value={{ isNew: true, kind: loaiThe, status: 'in_use', quantity: l.qty, allocations: [], name: (l.name || l.nccName || '').slice(0, 200), unit: l.unit,
-              branchCode: v.branchCode, acquiredDate: v.docDate, startDate: v.docDate, originalCost: Math.round(cl?.beforeTax ?? l.qty * l.price),
-              sku: l.sku && !l.sku.startsWith('~') ? l.sku : null, departmentCode: v.departmentCode || (v.branchCode ? cay.defaultDept(v.branchCode) : '') || null,
-              ...(loaiThe === 'fixed_asset' ? { assetAccount: tk ?? null } : { depreciationAccount: tk ?? '' }) }} />;
+          const ls = v.lines.filter((l) => l.lineType === 'buy' && l.qty > 0 && (khaiThe === '*' ? !(l.assetCodes ?? []).length : l.lineKey === khaiThe));
+          if (!ls.length) return null;
+          return <KhaiTheNhanh kind={loaiThe} branchCode={v.branchCode ?? ''} docDate={v.docDate} departmentCode={v.departmentCode || (v.branchCode ? cay.defaultDept(v.branchCode) : '') || null}
+            dong={ls.map((l) => ({ lineKey: l.lineKey, name: (l.name || l.nccName || '').slice(0, 200), unit: l.unit, qty: l.qty, cost: Math.round(calc.lines.find((x) => x.lineKey === l.lineKey)?.beforeTax ?? l.qty * l.price),
+              sku: l.sku && !l.sku.startsWith('~') ? l.sku : null, debitAccount: tkMd(l) }))}
+            onClose={() => setKhaiThe(null)} onXong={(m, tkd) => setV((x) => ({ ...x, lines: x.lines.map((l) => (m[l.lineKey] ? { ...l, assetCodes: m[l.lineKey], ...(tkd[l.lineKey] ? { account: tkd[l.lineKey] } : {}) } : l)) }))} />;
         })()}
         {ctx && (() => { const l = v.lines.find((x) => x.lineKey === ctx.key); if (!l) return null; const us = unitsOf(l.sku); const b = baseUnitOf(us);
           return <div className="ctx-menu" style={{ left: ctx.x, top: ctx.y }} onClick={(e) => e.stopPropagation()} onContextMenu={(e) => e.preventDefault()}>
@@ -1799,6 +1796,11 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                 )}
                 {/* Bảng hàng tự cuộn trong khung (cao theo màn hình): tiêu đề cột đứng yên, thanh cuộn ngang luôn thấy, phần đầu phiếu không bị cuộn mất. */}
                 <div className="ct-goi-y-phim">F3 tìm hàng · Ctrl + V dán dòng từ Excel · tên, ĐVT, thuế, giá, khuyến mại tự điền</div>
+                {loaiThe && !readOnly && (() => { const n = v.lines.filter((l) => l.lineType === 'buy' && l.qty > 0 && !(l.assetCodes ?? []).length).length; return n > 0 && (
+                  <div className="alert alert-warn" style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '4px 0' }}>
+                    <span style={{ flex: 1 }}>Còn <b>{n}</b> dòng chưa khai {loaiThe === 'fixed_asset' ? 'thẻ tài sản' : loaiThe === 'tool' ? 'thẻ CCDC' : 'thẻ chi phí trả trước'} — khai xong mới duyệt được phiếu.</span>
+                    <button type="button" className="btn btn-sm btn-primary" onClick={() => setKhaiThe('*')}>Khai thẻ cả phiếu</button>
+                  </div>); })()}
                 {danBao && <div className={`alert ${danBao.ok ? 'alert-ok' : 'alert-warn'}`} style={{ margin: '4px 0', cursor: 'pointer' }} title="Bấm để ẩn" onClick={() => setDanBao(null)}>{danBao.text}</div>}
                 <div className="mh-lines-box">
                   <table className="mh-lines" style={{ minWidth: 1100 }}>
