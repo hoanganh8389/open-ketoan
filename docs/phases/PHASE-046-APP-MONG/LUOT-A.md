@@ -44,3 +44,10 @@ A1–A3 là một chuỗi nhỏ, mỗi bước một PR; A4 tách riêng vì đ�
 
 - **A3:** #1122 vào `dev` (7c920bf5). Thử trên gói đóng từ commit phát hành beta.12: 18 tệp test, 108 / 108 ca qua (4 bỏ qua; `uar-events` hết giờ khi máy quá tải, chạy lại 4/4); thăm dò bề mặt: 6 action và 3 route khớp năm tệp cũ; selfcheck ĐỎ MỚI 0. Lỗi bắt được: `findingsActions()` tạo action mới mỗi lần gọi ⇒ dựng app lần hai "Trùng mã action" ⇒ app tạo một lần ở mức module (nên đưa memo vào lõi — dòng của phiên open-silk đang mở).
 - **Lượt B bước 5 (S046-13):** lõi có trong beta.12. Phần theo app (giá trị open-ketoan, lõi đã ghi trong chú thích): thư viện `read: 'catalog:read'`, `write: 'catalog:write'`, `basisLibrary: 'vn.can-cu-phap-ly'`, `modules` từ `discoverSdkModules()`; MCP `bizcity-core-ketoan`, chế độ `accounting` / `accounting_entry`, bí danh `kt_`, lời dẫn kế toán; ứng dụng `reportedPermissions: KETOAN_PERMISSIONS`. Cổng riêng (kế hoạch §Cổng riêng): khối 5 đối chiếu `library-bindings`; khối 6 `apps.test.ts`; khối 7 danh sách công cụ MCP trước / sau lệch 0, 16 tệp test gọi `/mcp`.
+
+## 5. Lượt B xong (2026-12-09 01:41)
+<!-- [2026-12-09 01:41 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-13 xong, trả chỗ -->
+
+- **Lượt B bước 5:** #1134 vào `dev` (`f3201e01`). MCP trước / sau lệch 0 (71 / 71 công cụ giống từng byte); action thư viện / ứng dụng (mã, method, đường, quyền) và số route khớp. Test trên CSDL mới: 29 / 31 tệp; `secrets.test` 13 / 13 trên CSDL riêng; tệp còn đỏ `nt-bh-005` (`permission denied for view branch_prices`) đỏ y hệt trên `dev` không có lượt B.
+- **Lỗi có sẵn trên `dev` (ngoài phạm vi):** `secrets.test.ts` để lại 12 dòng `module_registry` ⇒ tệp chạy sau trên cùng CSDL bỏ qua module SDK, báo nhầm thiếu quyền `pos:sell`; `nt-bh-005` thiếu quyền trên view `branch_prices` ở CSDL mới.
+- **Còn lại:** lượt C phía app (trợ giúp, mẫu in, danh mục lược đồ) chờ bản lõi có open-silk #532 (`mountHelpRoutes` / `mountPrintRoutes` nhận bộ action tạo sẵn) — chờ chủ dự án duyệt phát hành beta.13.
