@@ -4,7 +4,7 @@
 
 **Người đọc:** dev viết module / app trong open-ketoan, và AI agent sửa lỗi trong repo này.
 **Đo trên:** open-ketoan `origin/main` @ `a69718e` · open-silk `origin/main` @ `f9be270`, bản phát hành open-ketoan đang dùng: `v0.8.0-beta.11`.
-**Nguồn chuẩn ở lõi:** open-silk `docs/adr/ADR-0006-ban-soi.md`, `docs/phases/PHASE-006-BAN-SOI/` (README, CHECKLIST, 40-HOAN-THIEN-LANE-I), mockup `docs/ui/mockup-src/ban-soi.html` (khung i1…i5).
+**Nguồn chuẩn ở lõi:** open-silk [ADR-0006](https://github.com/hoanganh8389/open-silk/blob/main/docs/adr/ADR-0006-ban-soi.md), [PHASE-006](https://github.com/hoanganh8389/open-silk/tree/main/docs/phases/PHASE-006-BAN-SOI/) (README, CHECKLIST, 40-HOAN-THIEN-LANE-I), mockup [ban-soi.html](https://github.com/hoanganh8389/open-silk/blob/main/docs/ui/mockup-src/ban-soi.html) (khung i1…i5).
 
 ---
 
@@ -34,7 +34,7 @@ Bản `v0.8.0-beta.11` mà open-ketoan đang cài **đã có đủ phần lõi**
 | Gói truy vết `bizcity_trace_pack@1` (đã tự quét: không email / số điện thoại / token) | ☑ | `core.inspect.pack` |
 | `createServer` (UAR) tự gắn các action **đọc** của Bàn soi | ☑ (AT-26) | `@bizcity/server`, tắt bằng `inspectorActions: false` |
 | Thanh + bảng 6 thẻ (Tổng quan · Lỗi · SQL · Action · Sự kiện · Đệm), 4 trạng thái, điện thoại | ☑ (chạy thật trên app mẫu, self-check Edge 8 / 8) | `@bizcity/web-shell`: `InspectorBar`, `InspectorStyles`, `registerInspectorBar` |
-| Self-check trình duyệt chỉ đọc | ☑ | open-silk `docs/tools/ban-soi.selfcheck.js` |
+| Self-check trình duyệt chỉ đọc | ☑ | open-silk [ban-soi.selfcheck.js](https://github.com/hoanganh8389/open-silk/blob/main/docs/tools/ban-soi.selfcheck.js) |
 | **Mở thanh ở đúng một `traceId` từ ngoài** (nút "trace lỗi") | ☐ **chưa có** | xem §5 — cần lane I của open-silk |
 | Span yêu cầu HTTP ở máy chủ lõi · `doc_ref` ⇒ chứng từ · đồng bộ / epoch | ⛔ chờ lane R / T | CHECKLIST PHASE-006 (I6-3, I4-2, I4-3) |
 
@@ -43,7 +43,7 @@ Bản `v0.8.0-beta.11` mà open-ketoan đang cài **đã có đủ phần lõi**
 | # | Chỗ hở | Bằng chứng trên `main` | Hệ quả |
 |---|---|---|---|
 | H1 | Chưa đặt `INSPECTOR` (mặc định rỗng = tắt). Nếu `.env` có `OTEL_SDK_DISABLED=true` thì lõi không tạo span ⇒ Bàn soi luôn rỗng. | không có dòng `INSPECTOR` nào trong `apps/api`, `.env.example` | `core.inspect.traces` trả `enabled:false`; thanh tự ẩn |
-| H2 | Đường khởi động mặc định `npm start` = `main.ts` → `buildApp()` **không** gắn `INSPECTOR_ACTIONS`. Chỉ đường thử `main-uar.ts` (`createServer`) mới tự gắn. | `git grep INSPECTOR origin/main -- apps/api/src` = 0 dòng | `GET /api/v1/system/inspect/traces` ⇒ **404** |
+| H2 | Đường khởi động mặc định `npm start` = `main.ts` → `buildApp()` **không** gắn `INSPECTOR_ACTIONS`. Chỉ đường thử `main-uar.ts` (`createServer`) mới tự gắn. | `git grep INSPECTOR origin/main -- apps/api/src` = 0 dòng | `/api/v1/system/inspect/traces` (GET) ⇒ **404** |
 | H3 | `apps/web` **không** phụ thuộc `@bizcity/web-shell` (chỉ có `@bizcity/ui-kit`). | `apps/web/package.json`; PHASE-045 doc 60 §3 ghi rõ | không có thanh Bàn soi để mở |
 | H4 | Khay Mã tra cứu (`MaTraCuu.tsx`) chỉ có nút "Mở trong Bàn điều tra" → `/dev/tra-ma` (Tempo / Loki). Không có nút mở Bàn soi, và lõi chưa cho mở thanh ở một `traceId` cho trước. | `apps/web/src/components/MaTraCuu.tsx:90` | bấm "trace lỗi" không ra màn như mockup i1 / i3 |
 
@@ -63,7 +63,7 @@ INSPECTOR=dev
 # Không cần OTEL_EXPORTER_OTLP_ENDPOINT: không đặt thì span không gửi đi đâu, Bàn soi vẫn nghe tại chỗ.
 ```
 
-Bản chạy thật dùng `INSPECTOR=sampled` rồi bật cờ có hạn giờ bằng `POST /api/v1/system/inspect/sample` (≤ 20 %, 1…60 phút, mỗi lần bật / tắt ghi bằng chứng). Chế độ này **không giữ câu SQL và nơi gọi** — chỉ dấu vân, loại câu, bảng. Thêm dòng `INSPECTOR=` (để trống, có chú thích) vào `.env.example`.
+Bản chạy thật dùng `INSPECTOR=sampled` rồi bật cờ có hạn giờ bằng `/api/v1/system/inspect/sample` (POST) (≤ 20 %, 1…60 phút, mỗi lần bật / tắt ghi bằng chứng). Chế độ này **không giữ câu SQL và nơi gọi** — chỉ dấu vân, loại câu, bảng. Thêm dòng `INSPECTOR=` (để trống, có chú thích) vào `.env.example`.
 
 ### Bước 2 · Máy chủ: gắn action đọc
 
@@ -76,9 +76,9 @@ import { INSPECTOR_ACTIONS } from '@bizcity/platform/inspect/actions';
 mountActions(scope, INSPECTOR_ACTIONS.filter((a) => a.effect === 'read'));
 ```
 
-Bàn soi tắt thì các route vẫn trả `200 + enabled:false` (không lỗi), nên gắn luôn là an toàn. Kiểm: `GET /api/v1/system/inspect/traces` với người có `devtools:read` ⇒ 200; không phiên ⇒ 401.
+Bàn soi tắt thì các route vẫn trả `200 + enabled:false` (không lỗi), nên gắn luôn là an toàn. Kiểm: `/api/v1/system/inspect/traces` (GET) với người có `devtools:read` ⇒ 200; không phiên ⇒ 401.
 
-Test cần có (Postgres thật, theo mẫu open-silk `packages/server/test/at26-inspector.test.mjs`): không phiên ⇒ 401 · chủ đơn vị ⇒ 200 · `POST …/inspect/sample` ⇒ 404 · đơn vị A không đọc được trace của đơn vị B.
+Test cần có (Postgres thật, theo mẫu open-silk [at26-inspector.test.mjs](https://github.com/hoanganh8389/open-silk/blob/main/packages/server/test/at26-inspector.test.mjs)): không phiên ⇒ 401 · chủ đơn vị ⇒ 200 · `…/inspect/sample` (POST) ⇒ 404 · đơn vị A không đọc được trace của đơn vị B.
 
 ### Bước 3 · Giao diện: gắn thanh Bàn soi
 
@@ -145,7 +145,7 @@ Lượt cũ đã bị đẩy khỏi bộ đệm (giữ 200 lượt) ⇒ lõi tr�
 | Đĩa | Mã có, đúng bản lõi? | `package.json` của `apps/api` và `apps/web` cùng `v0.8.0-beta.11` (hoặc mới hơn, cùng bản) |
 | Lõi | Lời gọi thật qua HTTP + quyền + Postgres? | test máy chủ ở bước 2, không SKIP |
 | Chạy | Bấm một màn (vd duyệt chứng từ) ⇒ lượt hiện trên thanh, có nhóm SQL | ảnh chụp đúng URL, `INSPECTOR=dev` |
-| Trình duyệt | Người vận hành dán một lệnh vào DevTools | chép open-silk `docs/tools/ban-soi.selfcheck.js` sang `docs/tools/ban-soi.selfcheck.js` của open-ketoan (bỏ phần `vi-du-key` của app mẫu); bảng PASS / FAIL / SKIP; Bàn soi tắt ⇒ mọi dòng SKIP, không bao giờ PASS |
+| Trình duyệt | Người vận hành dán một lệnh vào DevTools | chép [ban-soi.selfcheck.js](https://github.com/hoanganh8389/open-silk/blob/main/docs/tools/ban-soi.selfcheck.js) của open-silk sang thư mục docs/tools mới của open-ketoan (bỏ phần `vi-du-key` của app mẫu); bảng PASS / FAIL / SKIP; Bàn soi tắt ⇒ mọi dòng SKIP, không bao giờ PASS |
 
 Ca phải chạy được: tạo một lỗi khoá kỳ (`PERIOD_LOCKED`) ⇒ khay Mã tra cứu có dòng lỗi ⇒ **Mở Bàn soi** ⇒ thẻ Lỗi hiện mã, cách sửa, span `db SELECT period_locks` và tệp:dòng — đúng như mockup i3.
 
