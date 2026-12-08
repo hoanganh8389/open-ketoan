@@ -34,7 +34,7 @@ export const lineSchema = z.object({
   lineType: z.enum(['buy', 'gift_seller', 'gift_consumer']).default('buy'),
   lotNo: z.string().trim().max(64).optional(),
   /** [2026-12-07 Nguyễn Văn Thủy] VD — Mua dịch vụ: TK chi phí của dòng (đóng góp) */
-  account: z.string().trim().regex(/^[0-9]{3,10}$/, 'TK chi phí phải là số tài khoản').optional().or(z.literal('')).transform((x) => x || undefined),
+  account: z.string().trim().regex(/^[0-9]{3,10}$/, 'TK Nợ phải là số tài khoản').optional().or(z.literal('')).transform((x) => x || undefined),
   /** [2026-12-07 Nguyễn Văn Thủy] Mua dịch vụ: hoá đơn của dòng; số trống = không có hoá đơn (đóng góp) */
   invoice: z.object({ no: z.string().trim().max(32), serial: z.string().trim().max(32).optional(), date: day.optional() }).optional()
     .transform((x) => (x?.no ? { no: x.no, ...(x.serial ? { serial: x.serial } : {}), ...(x.date ? { date: x.date } : {}) } : undefined)),
@@ -49,8 +49,7 @@ export const lineSchema = z.object({
   brandCode: z.string().trim().max(64).optional(),
   note: z.string().trim().max(500).optional(),
   pack: z.number().finite().positive().optional(),
-  // [2026-12-07 Nguyễn Văn Thủy] VD — mục đích của dòng (danh mục Mục đích nhập xuất); trống = theo phiếu (đóng góp)
-  purposeCode: z.string().trim().max(32).optional().or(z.literal('')).transform((x) => x || undefined),
+  // [2026-12-08 02:30 PM Nguyễn Văn Thủy] MH — bỏ mục đích từng dòng: chỉ một mục đích ở đầu phiếu (purposeCode của phiếu); dữ liệu cũ gửi lên thì bỏ qua (đóng góp)
   nccSku: z.string().trim().max(64).optional(),
   nccName: z.string().trim().max(500).optional(),
   barcode: z.string().trim().max(500).optional(),
