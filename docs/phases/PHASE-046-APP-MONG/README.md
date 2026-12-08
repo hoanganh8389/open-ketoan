@@ -17,6 +17,7 @@
 | [PHAN-LOAI-API](PHAN-LOAI-API.md) | `apps/api/src` hạ tầng 16 520 dòng: từng tệp, nhóm, bản tương đương ở lõi |
 | [PHAN-LOAI-WEB](PHAN-LOAI-WEB.md) | `apps/web/src` + `packages/ui-kit` 40 791 dòng |
 | [PHAN-LOAI-GOI](PHAN-LOAI-GOI.md) | `packages/*`, `tests/conformance`, `scripts`, `tools`, `docker` 58 804 dòng |
+| [KE-HOACH-TACH-C-API](KE-HOACH-TACH-C-API.md) | nhóm C phía API 4 666 dòng: 13 khối, điểm cắt đi lõi / ở lại app, năm lượt A–E (S046-12…16) <!-- [2026-12-08 06:25 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — thêm kế hoạch tách C phía API --> |
 
 ## Đề bài
 
@@ -137,7 +138,7 @@ Các nhận định còn lại trong ba bảng đo là số của agent, **chưa
 | NT-UAR-3 — đối soát 0 lệch | ❌ chờ bản sao CSDL ẩn danh + fixture số dư (S045-4) |
 | NT-UAR-4 — nâng lõi 0 tệp nghiệp vụ | 🟡 beta.7 → beta.11 (#1074) chạm 12 `package.json`, 0 tệp mã; open-ketoan đã theo kịp lõi mới nhất |
 | NT-UAR-5 — gói phát hành độc lập | ❌ `v0.3.0` chỉ có `evidence.txt`, `SCOREBOARD.md`, `SHA256SUMS` |
-| App mỏng — dòng đã bỏ | 287 / ~63,2k (đợt 0) |
+| App mỏng — dòng đã bỏ | 287 (đợt 0); còn **67 960** dòng không phải nghiệp vụ theo script S046-11 (mốc 08/12) |
 
 **Lộ trình tiếp (thứ tự đề xuất):**
 
@@ -145,7 +146,7 @@ Các nhận định còn lại trong ba bảng đo là số của agent, **chưa
 |---|---|---|---|
 | 1 | ✅ S046-2 đợt 0 (#1061) | open-ketoan | 287 dòng đầu tiên |
 | 2 | ✅ open-silk 0.8.0-beta.11 đã phát hành (open-silk #480) → ✅ S045-19 (#1074) nâng open-ketoan beta.7 → beta.11, đếm tệp nghiệp vụ bị chạm | open-silk → open-ketoan | V4 cho UAR; số đo NT-UAR-4 |
-| 3 | 🟡 S046-11 script đo N/L/C/T/G (đang làm) | open-ketoan | báo tiến độ bằng số dòng mỗi đợt |
+| 3 | ✅ S046-11 script đo N/L/C/T/G (#1079) <!-- [2026-12-08 05:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-11 xong --> | open-ketoan | mốc đo 67 960 / 120 443; chạy lại sau mỗi đợt |
 | 4 | S045-11 phần cuối: khối `runner` + `bizcity.lock.json`; trường health `bookMode` / `envLabel` / `bugReportUrl` (lõi nhận qua claim open-silk) | open-silk + open-ketoan | NT-UAR-2; điều kiện B6 |
 | 5 | S045-17 module / kernel khai `@bizcity/*` là `peerDependencies` + cổng đếm tệp nghiệp vụ = 0 | open-ketoan | NT-UAR-4 đạt hẳn |
 | 6 | Đổi gói app sang `@ketoan/*` (Q045-1, Q046-2; S045-7) | open-ketoan | đợt 3b (dùng CLI lõi), tránh va tên |

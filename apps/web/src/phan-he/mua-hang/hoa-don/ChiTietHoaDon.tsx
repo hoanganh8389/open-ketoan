@@ -85,7 +85,7 @@ const KHOA_TRAI = 'ketoan.mh22.ct.trai2'; // đổi khoá: mặc định mới 4
 
 export function ChiTietHoaDon({ rows, all, id, onMove, onClose, onViec, onSua }: {
   rows: InvoiceRow[]; /** Mọi hoá đơn đã tải (không lọc) — mở hoá đơn liên quan nằm ngoài bộ lọc đang chọn. */ all?: InvoiceRow[];
-  id: string; onMove: (id: string) => void; onClose: () => void; onViec: (v: ViecHoaDon, row: InvoiceRow) => void; onSua: (id: string) => void;
+  id: string; onMove: (id: string) => void; onClose: () => void; onViec: (v: ViecHoaDon, row: InvoiceRow, mucDich?: string) => void; onSua: (id: string) => void;
 }) {
   const i = rows.findIndex((r) => r.id === id);
   const q = useQuery({ queryKey: ['mua-hang', 'invoice', id], queryFn: () => invoiceApi.get(id) });

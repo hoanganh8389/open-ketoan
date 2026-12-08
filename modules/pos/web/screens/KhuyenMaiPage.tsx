@@ -300,7 +300,8 @@ export function KhuyenMaiPage() {
     {form}
     <div style={oldForm ? { display: 'none' } : undefined}>
       <PageHeader helpKey="pos-khuyen-mai" title="Chương trình khuyến mại" code="BH18" subtitle="Mọi ưu đãi bán hàng ở một chỗ — máy bán và phiếu bán áp tự động, Core tính chung. Tổng quan để kiểm soát, CTKM để khai báo / duyệt, Báo cáo để xem số." />
-      <div className="tabs" role="tablist" style={{ margin: '8px 0' }}>
+      {/* [2026-12-08 01:39 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: thẻ chính BH18 nổi rõ (lớp chung tabs-chinh) (đóng góp) */}
+      <div className="tabs tabs-chinh" role="tablist" style={{ margin: '8px 0' }}>
         {xem.map((t) => (
           <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className={`tab ${tab === t.key ? 'active' : ''}`} title={t.title}
             onClick={() => setViTri(chuyenThe(viTri, t.key, bcXem[0]?.key ?? null))}>

@@ -6,7 +6,7 @@
  * chứng từ khác: thông tin phiếu), "Bút toán" (Nợ / Có, kể cả bút toán đã đảo), "Nhật ký định khoản".
  * Bấm một dòng ở sổ nhật ký chung, sổ cái, sổ chi tiết… mở thẳng modal này (EntryOpen), ai cần Nợ / Có thì bấm thẻ Bút toán.
  */
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCheck, RefreshCcw } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
@@ -52,7 +52,8 @@ interface DocDetail {
   entries: { id: string; entryNo: string; postingDate: string; status: string; isReversal: boolean; description: string; total: number; sourceVersion: number; lines: EntryLine[] }[];
 }
 
-export function DocumentDetail({ id, onClose }: { id: string; onClose: () => void }) {
+// [2026-12-08 12:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: actions — nút của màn gọi (vd "Mở phiếu" ở BH10 / BH11) cạnh nút Định khoản (đóng góp)
+export function DocumentDetail({ id, onClose, actions }: { id: string; onClose: () => void; actions?: ReactNode }) {
   const q = useQuery({ queryKey: ['document', id], queryFn: () => api.get<DocDetail>(`/api/v1/documents/${id}`) });
   const log = useQuery({ queryKey: ['posting-log', 'doc', id], queryFn: () => api.get<LogRow[]>(`/api/v1/documents/${id}/posting-log`) });
   const qc = useQueryClient();
@@ -102,6 +103,7 @@ export function DocumentDetail({ id, onClose }: { id: string; onClose: () => voi
             <b>{statusText(d)}</b>
             <span className="muted">phiên bản {d.version}{d.postedVersion ? ` · sổ theo phiên bản ${d.postedVersion}` : ''}</span>
             <span className="spacer" />
+            {actions}
             {d.status !== 'cancelled' && d.status !== 'posted' && <button className="btn btn-sm btn-primary" disabled={!canPost || post.isPending} onClick={() => window.confirm(d.cancelRequestedAt ? 'Phiếu đã xoá ở hệ thống nguồn. Huỷ chứng từ này (ghi số âm các bút toán đang có)?' : 'Định khoản chứng từ này vào sổ nhật ký chung?') && post.mutate(false)}><CheckCheck size={14} /> {d.cancelRequestedAt ? 'Định khoản huỷ' : 'Định khoản'}</button>}
             {d.status === 'posted' && <button className="btn btn-sm" disabled={!canPost || post.isPending} onClick={() => window.confirm('Định khoản lại chứng từ này theo cấu hình hiện tại?\nBút toán nào thay đổi thì ghi số âm để đảo rồi ghi bút toán mới; bút toán không đổi giữ nguyên.') && post.mutate(true)}><RefreshCcw size={14} /> Định khoản lại</button>}
           </div>
@@ -243,6 +245,36 @@ export function DocumentDetail({ id, onClose }: { id: string; onClose: () => voi
         </>
       )}
       {subId && <DocumentDetail id={subId} onClose={() => setSubId(null)} />}
+    </Drawer>
+  );
+}
+
+// [2026-12-08 12:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: mở chứng từ kế toán theo mã nguồn (docKey) — cùng modal BH01 (Chứng từ · Bút toán · Nhật ký định khoản) (đóng góp)
+/**
+ * Màn nào có danh sách phiếu (BH10, BH11, BH13, trả hàng máy bán, xuất điều chỉnh…) chỉ cần mã chứng từ nguồn (docKey) là mở được
+ * đúng modal chứng từ của sổ chi tiết bán hàng BH01 (DocumentDetail): kế toán xem bút toán, nhật ký định khoản ở mọi màn.
+ * Tra chứng từ bằng GET /api/v1/documents?search=<docKey> (khớp đúng doc_key). Chưa có (phiếu còn nháp, chưa gửi sổ, hoặc người dùng
+ * không có quyền xem loại chứng từ này) → báo rõ, không lỗi.
+ */
+export async function timChungTuTheoKhoa(docKey: string): Promise<string | null> {
+  const res = await api.getPage<{ id: string; docKey: string }[]>('/api/v1/documents', { search: docKey, pageSize: 5 });
+  const hit = (res.data ?? []).find((x) => x.docKey === docKey);
+  return hit ? String(hit.id) : null;
+}
+
+export function ChungTuTheoKhoa({ docKey, onClose, actions, title }: { docKey: string; onClose: () => void; actions?: ReactNode; title?: string }) {
+  const q = useQuery({ queryKey: ['document-by-key', docKey], queryFn: () => timChungTuTheoKhoa(docKey) });
+  if (q.data) return <DocumentDetail id={q.data} onClose={onClose} actions={actions} />;
+  return (
+    <Drawer title={title ?? 'Chứng từ'} onClose={onClose}>
+      {q.isLoading && <Loading />}
+      <ErrorBox error={q.error ? errorText(q.error) : null} />
+      {q.isSuccess && (
+        <>
+          <div className="muted" style={{ marginBottom: 8 }}>Phiếu chưa có chứng từ trong sổ kế toán (còn nháp, chưa gửi sổ, hoặc bạn không có quyền xem loại chứng từ này) — chưa có bút toán.</div>
+          {actions && <div className="row" style={{ gap: 8 }}>{actions}</div>}
+        </>
+      )}
     </Drawer>
   );
 }
