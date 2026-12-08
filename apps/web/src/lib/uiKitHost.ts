@@ -21,7 +21,7 @@ import { useAuth } from '@/lib/auth';
 const KhungPhieu = lazy(() => import('@/components/phieu-hang/KhungPhieu').then((m) => ({ default: m.KhungPhieu })));
 const KhoiTroLy = lazy(() => import('@/components/phieu-hang/KhungPhieu').then((m) => ({ default: m.KhoiTroLy })));
 // [2026-12-08 12:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: modal chứng từ kế toán theo mã nguồn cho màn module (nạp lười) (đóng góp)
-const ChungTuTheoKhoa = lazy(() => import('@/features/documents/ChungTuTheoKhoa').then((m) => ({ default: m.ChungTuTheoKhoa })));
+const ChungTuTheoKhoa = lazy(() => import('@/features/documents/DocumentDetail').then((m) => ({ default: m.ChungTuTheoKhoa })));
 
 export function installUiKit(): void {
   provideUiKit({

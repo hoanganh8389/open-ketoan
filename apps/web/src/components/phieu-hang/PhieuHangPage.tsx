@@ -33,7 +33,7 @@ import { useAuth } from '@/lib/auth';
 // [2026-12-07 05:30 PM Võ Hoàng] NGHIEM-THU — phiếu bán kế toán lập hiện ở Đơn hàng máy bán: cột Nguồn = nguồn thật của phiếu (đóng góp)
 import { nguonPhieuBan, type KenhBan } from '@/lib/nguonChungTu';
 // [2026-12-08 12:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: bấm đúp phiếu đã duyệt mở chứng từ kế toán như BH01 (Chứng từ · Bút toán · Nhật ký định khoản) (đóng góp)
-import { ChungTuTheoKhoa } from '@/features/documents/ChungTuTheoKhoa';
+import { ChungTuTheoKhoa } from '@/features/documents/DocumentDetail';
 
 const STATUS: Record<string, string> = { draft: 'Nháp', approved: 'Đã duyệt' };
 
