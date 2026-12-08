@@ -148,7 +148,7 @@ Các nhận định còn lại trong ba bảng đo là số của agent, **chưa
 | 2 | ✅ open-silk 0.8.0-beta.11 đã phát hành (open-silk #480) → ✅ S045-19 (#1074) nâng open-ketoan beta.7 → beta.11, đếm tệp nghiệp vụ bị chạm | open-silk → open-ketoan | V4 cho UAR; số đo NT-UAR-4 |
 | 3 | ✅ S046-11 script đo N/L/C/T/G (#1079) <!-- [2026-12-08 05:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-11 xong --> | open-ketoan | mốc đo 67 960 / 120 443; chạy lại sau mỗi đợt |
 | 4 | S045-11 phần cuối: khối `runner` + `bizcity.lock.json`; trường health `bookMode` / `envLabel` / `bugReportUrl` (lõi nhận qua claim open-silk) | open-silk + open-ketoan | NT-UAR-2; điều kiện B6 |
-| 5 | S045-17 module / kernel khai `@bizcity/*` là `peerDependencies` + cổng đếm tệp nghiệp vụ = 0 | open-ketoan | NT-UAR-4 đạt hẳn |
+| 5 | S045-17 module / kernel khai `@bizcity/*` là `peerDependencies` + cổng đếm tệp nghiệp vụ = 0 | open-ketoan | NT-UAR-4 đạt hẳn — ✅ #1127 (dev 76b8930f) <!-- [2026-12-08 11:34 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — bước 5 xong --> |
 | 6 | Đổi gói app sang `@ketoan/*` (Q045-1, Q046-2; S045-7) | open-ketoan | đợt 3b (dùng CLI lõi), tránh va tên |
 | 7 | ✅ S046-4: lõi thêm module bắt buộc cho `MODULE_ACTIONS`, action api-keys, bí danh mã action (open-silk #514, #519, #525) <!-- [2026-12-08 09:57 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-4 lõi xong (open-silk #514, #519, #525) --> | open-silk | đợt 2 (~2,1k API + 2,7k web) |
 | 8 | B4 đối soát P01–P12, B5 diễn tập trên bản sao CSDL (chờ S045-4, AN-DANH-CSDL) → rc có UAR mặc định → B6 + S046-3 xoá runtime cũ | open-ketoan | NT-UAR-1, -2, -3; đợt 1 |
