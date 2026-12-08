@@ -7,7 +7,7 @@
  */
 // [2026-11-26 03:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-044: màn BH06 trong module (đóng góp)
 import { useMemo, useState } from 'react';
-import { BranchCheckList, DataGrid, ErrorBox, FilterLayout, Modal, PageHeader, PeriodField, errorText, useApi, useCan, useQuery, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
+import { BranchCheckList, ChungTuKeToan, DataGrid, ErrorBox, FilterLayout, Modal, PageHeader, PeriodField, errorText, useApi, useCan, useQuery, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
 import { M, P_HUY, P_LAP, STATUS, type Phieu, type Reason } from '../lib';
 import { inPhieu02VT } from './In02VT';
 import { PhieuXuatForm } from './PhieuXuatForm';
@@ -41,6 +41,14 @@ export function XuatDieuChinhPage() {
   const [old, setOld] = useState<Row | null>(null);
   const [oldReason, setOldReason] = useState('');
   const [error, setError] = useState<string | null>(null);
+  // [2026-12-08 12:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: phiếu đã vào sổ (ghi sổ / đã huỷ, kể cả phiếu cũ của cầu nối) → bấm mở chứng từ kế toán như BH01
+  // (Chứng từ · Bút toán · Nhật ký định khoản), nút "Mở phiếu" trong đó mở form như cũ; phiếu nháp mở thẳng form (đóng góp)
+  const [keToan, setKeToan] = useState<Row | null>(null);
+  const moDong = (r: Row) => {
+    if (r.source === 'module' && r.status === 'draft') setOpen({ phieu: r });
+    else if (r.source === 'module' || r.coreDocKey) setKeToan(r);
+    else setOld(r);
+  };
 
   const reasons = useQuery({ queryKey: ['xdc', 'reasons'], queryFn: () => api.get<Reason[]>('/api/v1/posting/reasons'), staleTime: 60_000 }).data ?? [];
   const q = useQuery({
@@ -104,8 +112,13 @@ export function XuatDieuChinhPage() {
       </>}>
         <DataGrid<Row> rows={rows} columns={columns} rowKey={(r) => `${r.source}:${r.id}`} storageKey="xdc-list" exportName="phieu-xuat-dieu-chinh"
           emptyText="Không có phiếu xuất điều chỉnh trong khoảng đã chọn."
-          onRowClick={(r) => (r.source === 'module' ? setOpen({ phieu: r }) : setOld(r))} />
+          onRowClick={moDong} />
       </FilterLayout>
+      {keToan && (
+        <ChungTuKeToan docKey={keToan.source === 'module' ? `xuat-dieu-chinh:${keToan.id}` : keToan.coreDocKey ?? ''} title={`Phiếu xuất điều chỉnh ${keToan.docNo ?? ''}`} onClose={() => setKeToan(null)}
+          actions={<button type="button" className="btn btn-sm" title={keToan.source === 'module' ? 'Mở form phiếu: xem đủ dòng hàng, in, huỷ, sao chép' : 'Phiếu cũ của cầu nối: xem, huỷ'}
+            onClick={() => { const r = keToan; setKeToan(null); if (r.source === 'module') setOpen({ phieu: r }); else setOld(r); }}>Mở phiếu</button>} />
+      )}
       {open && (
         <PhieuXuatForm phieu={open.phieu} copyFrom={open.copyFrom} branchCode={open.phieu?.branchCode ?? open.copyFrom?.branchCode ?? branch} reasons={reasons}
           onClose={() => setOpen(null)} onSaved={(p) => setOpen({ phieu: p })} onCopy={(p) => setOpen({ phieu: null, copyFrom: p })} />

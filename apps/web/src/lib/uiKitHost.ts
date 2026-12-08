@@ -20,6 +20,8 @@ import { useAuth } from '@/lib/auth';
 // Nạp lười: khung phiếu (kèm HelpDrawer, CSS) chỉ tải khi module mở form — không làm nặng gói khởi động.
 const KhungPhieu = lazy(() => import('@/components/phieu-hang/KhungPhieu').then((m) => ({ default: m.KhungPhieu })));
 const KhoiTroLy = lazy(() => import('@/components/phieu-hang/KhungPhieu').then((m) => ({ default: m.KhoiTroLy })));
+// [2026-12-08 12:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: modal chứng từ kế toán theo mã nguồn cho màn module (nạp lười) (đóng góp)
+const ChungTuTheoKhoa = lazy(() => import('@/features/documents/ChungTuTheoKhoa').then((m) => ({ default: m.ChungTuTheoKhoa })));
 
 export function installUiKit(): void {
   provideUiKit({
@@ -41,6 +43,7 @@ export function installUiKit(): void {
       createElement(KhungPhieu, { ...p, ...(total ? { totalLabel: total.label, total: total.value } : {}) })),
     DocSheetPanel: (p) => createElement(Suspense, { fallback: null }, createElement(KhoiTroLy, p)),
     NgayInput, GioInput, NgayGioInput,
+    ChungTuKeToan: (p) => createElement(Suspense, { fallback: null }, createElement(ChungTuTheoKhoa, p)),
     api: {
       get: (path, query) => api.get(path, query),
       getPage: (path, query) => api.getPage(path, query),

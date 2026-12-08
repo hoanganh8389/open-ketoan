@@ -6,7 +6,7 @@
  * chứng từ khác: thông tin phiếu), "Bút toán" (Nợ / Có, kể cả bút toán đã đảo), "Nhật ký định khoản".
  * Bấm một dòng ở sổ nhật ký chung, sổ cái, sổ chi tiết… mở thẳng modal này (EntryOpen), ai cần Nợ / Có thì bấm thẻ Bút toán.
  */
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCheck, RefreshCcw } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
@@ -52,7 +52,8 @@ interface DocDetail {
   entries: { id: string; entryNo: string; postingDate: string; status: string; isReversal: boolean; description: string; total: number; sourceVersion: number; lines: EntryLine[] }[];
 }
 
-export function DocumentDetail({ id, onClose }: { id: string; onClose: () => void }) {
+// [2026-12-08 12:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: actions — nút của màn gọi (vd "Mở phiếu" ở BH10 / BH11) cạnh nút Định khoản (đóng góp)
+export function DocumentDetail({ id, onClose, actions }: { id: string; onClose: () => void; actions?: ReactNode }) {
   const q = useQuery({ queryKey: ['document', id], queryFn: () => api.get<DocDetail>(`/api/v1/documents/${id}`) });
   const log = useQuery({ queryKey: ['posting-log', 'doc', id], queryFn: () => api.get<LogRow[]>(`/api/v1/documents/${id}/posting-log`) });
   const qc = useQueryClient();
@@ -102,6 +103,7 @@ export function DocumentDetail({ id, onClose }: { id: string; onClose: () => voi
             <b>{statusText(d)}</b>
             <span className="muted">phiên bản {d.version}{d.postedVersion ? ` · sổ theo phiên bản ${d.postedVersion}` : ''}</span>
             <span className="spacer" />
+            {actions}
             {d.status !== 'cancelled' && d.status !== 'posted' && <button className="btn btn-sm btn-primary" disabled={!canPost || post.isPending} onClick={() => window.confirm(d.cancelRequestedAt ? 'Phiếu đã xoá ở hệ thống nguồn. Huỷ chứng từ này (ghi số âm các bút toán đang có)?' : 'Định khoản chứng từ này vào sổ nhật ký chung?') && post.mutate(false)}><CheckCheck size={14} /> {d.cancelRequestedAt ? 'Định khoản huỷ' : 'Định khoản'}</button>}
             {d.status === 'posted' && <button className="btn btn-sm" disabled={!canPost || post.isPending} onClick={() => window.confirm('Định khoản lại chứng từ này theo cấu hình hiện tại?\nBút toán nào thay đổi thì ghi số âm để đảo rồi ghi bút toán mới; bút toán không đổi giữ nguyên.') && post.mutate(true)}><RefreshCcw size={14} /> Định khoản lại</button>}
           </div>

@@ -32,6 +32,8 @@ import { useThaoTac } from '@/lib/manHinh';
 import { useAuth } from '@/lib/auth';
 // [2026-12-07 05:30 PM Võ Hoàng] NGHIEM-THU — phiếu bán kế toán lập hiện ở Đơn hàng máy bán: cột Nguồn = nguồn thật của phiếu (đóng góp)
 import { nguonPhieuBan, type KenhBan } from '@/lib/nguonChungTu';
+// [2026-12-08 12:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: bấm đúp phiếu đã duyệt mở chứng từ kế toán như BH01 (Chứng từ · Bút toán · Nhật ký định khoản) (đóng góp)
+import { ChungTuTheoKhoa } from '@/features/documents/ChungTuTheoKhoa';
 
 const STATUS: Record<string, string> = { draft: 'Nháp', approved: 'Đã duyệt' };
 
@@ -99,6 +101,14 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
     status.mutate({ doc: editing, s: 'draft' });
   };
   const open = async (row: TradeDoc) => setEditing(await svc.get(row.id));
+  // NT-BH-104: phiếu đã duyệt (đã vào sổ) → bấm đúp mở chứng từ kế toán như BH01; nút "Mở phiếu" trong đó mở form phiếu (in, bỏ duyệt).
+  // Phiếu nháp chưa có bút toán → mở form như cũ. Mã chứng từ nguồn của module phieu-ban: phieu-ban:<id>.
+  const [keToan, setKeToan] = useState<TradeDoc | null>(null);
+  const moDong = (r: TradeDoc) => {
+    setStartEdit(false);
+    if (r.status === 'approved' && svc.source === 'api') setKeToan(r);
+    else void open(r);
+  };
 
   const columns: Column<TradeDoc>[] = [
     { key: 'docDate', header: 'Ngày chứng từ', type: 'date', width: 100 },
@@ -174,11 +184,13 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : (
           <DataGrid storageKey={`phieu-${kind}-v1`} exportName={`phieu-${kind}`} exportRef={exportRef} rows={q.data?.data ?? []} rowKey={(r) => r.id}
-            onSelect={setSel} onRowDoubleClick={(r) => { setStartEdit(false); void open(r); }} rowClassName={(r) => dongChungTu(r.status)} footerLabel="Cộng"
+            onSelect={setSel} onRowDoubleClick={moDong} rowClassName={(r) => dongChungTu(r.status)} footerLabel="Cộng"
             emptyText={`Chưa có ${info.label.toLowerCase()} trong khoảng này — bấm "+ Thêm"`} columns={columns} />
         )}
       </div>
       </FilterLayout>
+      {keToan && <ChungTuTheoKhoa docKey={`phieu-ban:${keToan.id}`} title={`${info.label} ${keToan.docNo}`} onClose={() => setKeToan(null)}
+        actions={<button type="button" className="btn btn-sm" title="Mở form phiếu: xem đủ dòng hàng, in, bỏ duyệt" onClick={() => { const r = keToan; setKeToan(null); void open(r); }}>Mở phiếu</button>} />}
       {editing && <PhieuHangForm key={formKey} khoiPhuc={khoiPhuc} giuKey={`hang:${kind}:${editing.id || 'moi'}`} printScreen={code} helpKey={helpKey} startEdit={startEdit} value={editing} readOnly={editing.status === 'approved'} saving={save.isPending}
         error={save.error ?? status.error} onSave={(d) => save.mutate(d)} onClose={() => { setEditing(null); setKhoiPhuc(undefined); save.reset(); status.reset(); }}
         canApprove={tt.duyet && svc.source === 'api'} approving={status.isPending} onApprove={duyet} onUnapprove={boDuyet} />}
