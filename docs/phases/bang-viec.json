@@ -11409,14 +11409,8 @@
       "title": "Đợt 3d lượt A (KE-HOACH-TACH-C-API): presence, lỗi trình duyệt, action sự kiện / bằng chứng / mã phát hiện, xoá bảng mô tả lõi — 551 dòng",
       "priority": "P1",
       "status": "partial",
-      "column": "doing",
-      "claim": {
-        "who": "Johnny Chu - Chu Hoàng Anh (lane R, phiên Claude, s046-12-a3)",
-        "branch": "feat/s046-12-a3-gan-loi",
-        "state": "đang làm",
-        "since": "2026-12-08",
-        "dot": "PHASE-046 · S046-12 A3 — lượt A đổi chỗ gắn sang lõi: COREROUTES (phan-he/loi.ts) gắn EVENTSACTIONS…"
-      },
+      "column": "partial",
+      "claim": null,
       "modules": [
         "he-thong",
         "tong-hop"
@@ -11431,8 +11425,14 @@
       "title": "Đợt 3d lượt B: thư viện, quản lý ứng dụng, MCP — 896 dòng",
       "priority": "P2",
       "status": "partial",
-      "column": "partial",
-      "claim": null,
+      "column": "doing",
+      "claim": {
+        "who": "Johnny Chu - Chu Hoàng Anh (lane R, phiên Claude, s046-13-b)",
+        "branch": "feat/s046-13-b-gan-loi",
+        "state": "đang làm",
+        "since": "2026-12-08",
+        "dot": "PHASE-046 · S046-13 B — lượt B đổi chỗ gắn sang lõi (bước 5): thư viện / MCP / quản lý ứng dụng gắn…"
+      },
       "modules": [
         "he-thong",
         "tong-hop"
