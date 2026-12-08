@@ -17,6 +17,7 @@
 | [PHAN-LOAI-API](PHAN-LOAI-API.md) | `apps/api/src` hạ tầng 16 520 dòng: từng tệp, nhóm, bản tương đương ở lõi |
 | [PHAN-LOAI-WEB](PHAN-LOAI-WEB.md) | `apps/web/src` + `packages/ui-kit` 40 791 dòng |
 | [PHAN-LOAI-GOI](PHAN-LOAI-GOI.md) | `packages/*`, `tests/conformance`, `scripts`, `tools`, `docker` 58 804 dòng |
+| [KE-HOACH-TACH-C-API](KE-HOACH-TACH-C-API.md) | nhóm C phía API 4 666 dòng: 13 khối, điểm cắt đi lõi / ở lại app, năm lượt A–E (S046-12…16) <!-- [2026-12-08 06:25 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — thêm kế hoạch tách C phía API --> |
 
 ## Đề bài
 
