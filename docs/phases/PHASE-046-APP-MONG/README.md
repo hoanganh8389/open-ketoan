@@ -135,7 +135,7 @@ Các nhận định còn lại trong ba bảng đo là số của agent, **chưa
 | NT-UAR-1 — 100% lối khởi động qua UAR | ❌ 0/4 (`docker/api-entrypoint.sh`, `npm start`, `npm run dev`, `scripts/kiem-nang-cap.sh` còn `main.ts`) |
 | NT-UAR-2 — manifest + lock, bỏ runtime cũ | 🟡 manifest có; chưa có khối `runner`, `bizcity.lock.json`; `main.ts` còn |
 | NT-UAR-3 — đối soát 0 lệch | ❌ chờ bản sao CSDL ẩn danh + fixture số dư (S045-4) |
-| NT-UAR-4 — nâng lõi 0 tệp nghiệp vụ | 🟡 beta.3 → beta.7 chạm 12 `package.json`, 0 tệp mã; open-ketoan tụt 3 bản lõi (beta.7 so với beta.10) |
+| NT-UAR-4 — nâng lõi 0 tệp nghiệp vụ | 🟡 beta.7 → beta.11 (#1074) chạm 12 `package.json`, 0 tệp mã; open-ketoan đã theo kịp lõi mới nhất |
 | NT-UAR-5 — gói phát hành độc lập | ❌ `v0.3.0` chỉ có `evidence.txt`, `SCOREBOARD.md`, `SHA256SUMS` |
 | App mỏng — dòng đã bỏ | 287 / ~63,2k (đợt 0) |
 
@@ -144,8 +144,8 @@ Các nhận định còn lại trong ba bảng đo là số của agent, **chưa
 | # | Việc | Repo | Mở khoá |
 |---|---|---|---|
 | 1 | ✅ S046-2 đợt 0 (#1061) | open-ketoan | 287 dòng đầu tiên |
-| 2 | ✅ open-silk 0.8.0-beta.11 đã phát hành (open-silk #480) → ☐ S045-19 nâng open-ketoan beta.7 → beta.11, đếm tệp nghiệp vụ bị chạm | open-silk → open-ketoan | V4 cho UAR; số đo NT-UAR-4 |
-| 3 | S046-11 script đo N/L/C/T/G | open-ketoan | báo tiến độ bằng số dòng mỗi đợt |
+| 2 | ✅ open-silk 0.8.0-beta.11 đã phát hành (open-silk #480) → ✅ S045-19 (#1074) nâng open-ketoan beta.7 → beta.11, đếm tệp nghiệp vụ bị chạm | open-silk → open-ketoan | V4 cho UAR; số đo NT-UAR-4 |
+| 3 | 🟡 S046-11 script đo N/L/C/T/G (đang làm) | open-ketoan | báo tiến độ bằng số dòng mỗi đợt |
 | 4 | S045-11 phần cuối: khối `runner` + `bizcity.lock.json`; trường health `bookMode` / `envLabel` / `bugReportUrl` (lõi nhận qua claim open-silk) | open-silk + open-ketoan | NT-UAR-2; điều kiện B6 |
 | 5 | S045-17 module / kernel khai `@bizcity/*` là `peerDependencies` + cổng đếm tệp nghiệp vụ = 0 | open-ketoan | NT-UAR-4 đạt hẳn |
 | 6 | Đổi gói app sang `@ketoan/*` (Q045-1, Q046-2; S045-7) | open-ketoan | đợt 3b (dùng CLI lõi), tránh va tên |
