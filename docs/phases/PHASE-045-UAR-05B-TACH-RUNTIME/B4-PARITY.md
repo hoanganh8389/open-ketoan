@@ -30,5 +30,33 @@
 **Ngoài phạm vi B4a:** fixture số dư (S045-4); digest CSDL (B4b); tiêm lỗi (B4c); sửa nghiệp vụ.
 
 ## 2. Kết quả
+<!-- [2026-12-09 05:52 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-13 B4a: kết quả đo hai lần chạy toàn bộ, nguyên nhân từng hồi quy -->
 
-(chưa chạy)
+**Kết luận B4a: CHƯA ĐẠT — có kết quả đo.** Bộ so chạy được trên toàn bộ bộ test; còn 3 nhóm hồi quy thật (bảng dưới), không nhóm nào là sai số sổ sách. Không tự đánh dấu đạt.
+
+Mã (#1136, dev `c23db61e`): `apps/api/test/helpers.ts` (`appForTest()`, `testRuntime()`), `apps/api/vitest.uar.config.ts`, `apps/api/test/b4-duong-chay.test.ts`, `scripts/b4-parity.mjs`; bằng chứng `evidence/b4a-parity.json` (lần chạy 2).
+
+| Lần | Gốc | Cũ đạt / tổng | UAR đạt / tổng | Hồi quy | Canh đường chạy |
+|---|---|---|---|---|---|
+| 1 | dev `910d7268` | 3505 / 3590 | 3529 / 3590 | 21 | đạt |
+| 2 (`DATA_DIR` riêng mỗi lượt) | dev `910d7268` | 3500 / 3590 | 3540 / 3590 | 14 | đạt |
+
+Mỗi lượt một CSDL tạo mới (`ketoan_test_b4_cu`, `ketoan_test_b4_uar`); 86 tệp gọi `buildApp` trực tiếp chưa đi qua UAR (liệt kê trong bằng chứng). Sau khi gộp `dev` mới (beta.12 + lượt B PHASE-046): chạy thử canh + 3 tệp, 26 / 26 cả hai đường.
+
+**Hồi quy và nguyên nhân (lần 2):**
+
+| # | Ca | Nguyên nhân | Loại | Hướng xử lý |
+|---|---|---|---|---|
+| H1 | `diagnostics` › health/ready (L1) | Trên UAR lõi giữ `/system/health/ready` (B3b phần 1, `coreHealth`): trả `{ ok, state, checks }`, không bọc `data`, không mã `NOT_READY`; trước `handle.start()` trạng thái `CREATED` ⇒ 503 | khác hợp đồng | Chủ dự án chọn: lõi trả khuôn `BIZCITY-API-v1` (lane R open-silk), hoặc sửa hợp đồng + test theo khuôn lõi. Bộ so không gọi `start()` (không mở cổng) — có thể thêm khi chọn hướng |
+| H2 | `self-service` › phiên bản ở `/system/health` | Cùng gốc H1: health của lõi `{ ok, state, core }`, không `data.version / kernel / standard`. Phiên bản đã có ở `GET /system/info` (S045-21) trên cả hai đường | khác hợp đồng | Test đọc `/system/info`, hoặc theo quyết định ở H1 |
+| H3 | `nt-bh-094` (3 ca, bỏ qua vì `beforeAll` hỏng) | Tệp gọi `vi.resetModules()` trước `setupTenant()`; đường UAR nạp động đồ thị app ⇒ app đăng ký lại vào sổ của lõi (sổ của tiến trình): `okti_`, rồi subscriber `catalog.notify-sales` | chỉ trong test | Nhóm bán hàng: dựng app trước `vi.resetModules()` hoặc tách các ca nạp lại module ra tệp riêng. Thử cờ cài đặt theo tiến trình ở `@ketoan/legacy`: lỗi chỉ dời sang subscriber ⇒ không sửa ở app |
+
+**Không phải hồi quy (đã kiểm lại từng tệp, cả hai đường đạt khi chạy riêng):**
+- Lần 1 `thu-vien-su-dung`: nhật ký chạy của lõi (số đếm thư viện) ghi tệp theo mã đơn vị dưới `DATA_DIR`; CSDL mới cấp lại cùng mã đơn vị ⇒ lượt UAR đọc cả dòng của lượt cũ. Sửa ở bộ so: mỗi lượt một `DATA_DIR` mới. Không phải lộ dữ liệu giữa đơn vị.
+- Lần 1 `doi-tuong-cha-con`, `form-mua-gon`, `integrity-checks`, `nt-bh-003`; lần 2 `nt-bh-050`, `so-hop-dong-dau-cach`, `uar-readiness`: hết giờ `beforeAll` / tiến trình test thoát giữa chừng khi máy quá tải.
+
+**Đỏ ở cả hai đường (có sẵn trên dev, không thuộc B4):** `nt-bh-100-qua-vuot` (6 ca: route `/m/pos/promo/gift-check`, `/m/pos/reports/promo-changes` không có), `phan-he` (quyền `kho:dieu-chinh-*` chưa đăng ký khi chỉ bật Mua hàng), `sdk-modules.contract` (pos: 83 / 85 action), `uar-events` (hết giờ khi chạy cả bộ; chạy riêng đạt).
+
+**Ghi nhận cho lane R open-silk:** trên UAR có một lệnh `UPDATE` chạy nền sau khi đóng CSDL (`driver has already been destroyed`, không làm hỏng ca nào).
+
+**Tiếp theo:** H1 / H2 chờ quyết định khuôn health; H3 báo nhóm bán hàng. B4b (digest CSDL) cần fixture S045-4.
