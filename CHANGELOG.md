@@ -12,6 +12,12 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+### Chỉ gốc repo ghim bản lõi open-silk (PHASE-045 · S045-17, NT-UAR-4) <!-- [2026-12-08 06:22 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-17 -->
+
+- **Đổi:** `package.json` gốc là nơi duy nhất ghim bốn gói lõi `@bizcity/platform`, `server`, `module-sdk`, `contracts` (URL phát hành 0.8.0-beta.11). 17 `package.json` của `apps/api`, `apps/web`, 11 module, `packages/kernel`, `ketoan-legacy`, `ledger-port`, `accounting-contracts` khai các gói đó là `peerDependencies: "*"`. Khoá vẫn một bản mỗi gói. Nâng lõi từ nay chỉ sửa `package.json` gốc + `package-lock.json`.
+- **Thêm:** `scripts/kiem-ghim-loi.mjs` (chỉ đọc): báo lỗi khi URL lõi nằm ngoài gốc hoặc peer `@bizcity/*` không có ghim ở gốc; `--so-voi <ref>` đếm tệp nghiệp vụ (`modules/`, `phan-he/`, `packages/kernel/`) bị chạm trong PR nâng lõi, phải bằng 0. `templates/**` được miễn. Kèm `scripts/kiem-ghim-loi.test.mjs` (5 ca).
+- **Sửa:** — · **Thay đổi định khoản:** — · **Nâng cấp cần làm:** `npm ci` · **Bảo mật:** —
+
 ### Cổng đo app mỏng — đếm dòng theo nhóm N / L / L? / C / T / G (PHASE-046 · S046-11) <!-- [2026-12-08 12:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-11 mục CHANGELOG -->
 
 - **Thêm:** `docs/phases/PHASE-046-APP-MONG/phan-loai.json` — bảng máy đọc đường dẫn → nhóm, dựng từ ba bảng PHAN-LOAI của W0; quy tắc khớp đầu tiên thắng, đánh dấu `chac: false` chỗ chưa chắc. `node scripts/do-app-mong.mjs` (chỉ đọc, không cần `npm install`) in bảng khu × nhóm so với số W0; `--json`, `--chi-tiet <nhóm>`. Test thuần `scripts/do-app-mong.test.mjs` (6 ca).
