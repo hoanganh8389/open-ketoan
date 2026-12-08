@@ -1,0 +1,49 @@
+# 49 — Lập chứng từ mua từ hoá đơn đầu vào theo video mẫu (09/12/2026)
+
+<!-- [2026-12-09 09:00 AM Nguyễn Văn Thủy] HT — phân tích video mẫu xử lý hoá đơn đầu vào + việc đã làm / còn lại (đóng góp) -->
+
+Nguồn: video quay màn hình kế toán xử lý hoá đơn đầu vào (~21 phút, không tiếng), 160 khung cảnh cắt theo thay đổi màn hình.
+Yêu cầu: luồng hạch toán giống mẫu; tài khoản nằm ngay trên lưới hàng; ít bước.
+
+## 1. Luồng trong video
+
+1. **Danh sách hoá đơn đầu vào** (Mua hàng › Xử lý hoá đơn đầu vào): mỗi dòng một hoá đơn (trạng thái kiểm tra, mẫu số, ngày, số, NCC, MST,
+   tiền hàng, thuế, tổng), cột **Chức năng** = nút `Lập chứng từ mua hàng ▾` (chưa lập) hoặc `Xem ▾` (đã lập). Dưới lưới: khung Chi tiết dòng hàng.
+   Đầu lưới có liên kết **Tuỳ chọn lập chứng từ**.
+2. Bấm số hoá đơn → **Chi tiết hoá đơn đầu vào**: trái là bản hoá đơn (mẫu người bán / mẫu mặc định), phải là kết quả kiểm tra (người mua,
+   người bán, hàng hoá, thanh toán, chữ ký, thuế suất). Chân: Đóng · Tải xuống · `Lập chứng từ mua hàng ▾`.
+3. Bấm Lập → mở **Chứng từ mua hàng** (Mua hàng trong nước nhập kho), điền sẵn:
+   - đầu: Chưa thanh toán / Thanh toán ngay (Tiền mặt…), Nhận kèm hoá đơn; thẻ Phiếu nhập · Hoá đơn;
+   - NCC, địa chỉ, **Diễn giải "Mua hàng của <NCC> theo hoá đơn số <số>"**, ngày hạch toán / chứng từ, số phiếu nhập, Tham chiếu = số hoá đơn;
+   - Điều khoản thanh toán · Số ngày được nợ · Hạn thanh toán;
+   - lưới **Hàng tiền**: Mã hàng · Tên hàng · Kho · **TK kho** · **TK công nợ** · ĐVT · SL · Đơn giá · Thành tiền · % thuế GTGT · Tiền thuế GTGT ·
+     **TK thuế GTGT**; công tắc "Hiển thị tài khoản" ở chân; tổng: tiền hàng, thuế, tổng thanh toán, chi phí mua hàng, giá trị nhập kho.
+   - Kế toán chỉ soát rồi bấm **Cất** (Cất và Đóng). Có cảnh báo khi chứng từ làm thay đổi giá xuất của phiếu xuất sau ngày đó.
+4. Hoá đơn dịch vụ (giấy in, quảng cáo, bảo hiểm…) → **Chứng từ mua dịch vụ** (lưới Mã dịch vụ · Tên · TK chi phí · TK công nợ · Đối tượng…,
+   thẻ Hạch toán / Thuế). Giấy in dùng nhiều kỳ → TK 242, sau đó khai **Chi phí trả trước** (số kỳ phân bổ, TK chờ phân bổ 242) và
+   **Tập hợp chứng từ** (chọn chứng từ mua vừa lập) → bảng phân bổ hằng tháng.
+5. Lặp lại cho từng hoá đơn; hoá đơn đã lập chuyển nút thành `Xem ▾`.
+
+## 2. Đối chiếu với ERP và việc đã làm (09/12)
+
+| Mẫu | ERP | Trạng thái |
+|---|---|---|
+| TK kho / TK công nợ / TK thuế GTGT là cột của lưới, sửa trên dòng | 3 cột TK luôn hiện (không ẩn được) trên phiếu mua / trả hàng; gợi ý theo ACC41, sửa từng dòng; ghi sổ theo TK đã chọn (lõi: `extra.lineAccounts`, phiếu kế toán: `taxAccount`) | Xong |
+| Không qua kho: TK chi phí | Cột "TK chi phí" khi mục đích không qua kho / dịch vụ (gợi ý TK của mục đích) | Xong |
+| TK kho phải là TK hàng tồn kho | Chặn khi duyệt nếu TK kho của dòng không phải 15… | Xong |
+| Thẻ Hạch toán | Giữ lại để đối chiếu (chỉ xem); sửa TK ở lưới | Xong |
+| Tuỳ chọn lập chứng từ: tên hàng theo hoá đơn / danh mục | Đã có; luồng MH22 nay dùng đúng lựa chọn (trước gõ cứng "danh mục") | Xong |
+| Cộng gộp mặt hàng: tổng tiền hàng / từng dòng | Chỉ gộp dòng giống hệt (mã, tên trên HĐ, ĐVT, đơn giá, thuế suất); khác ĐVT vẫn tách | Xong |
+| Hạch toán thuế GTGT theo hoá đơn / theo danh mục | Thêm lựa chọn, mặc định theo hoá đơn | Xong |
+| Phương thức thanh toán, mặc định Chưa thanh toán | Trả lại vào hộp; Thanh toán ngay → phiếu mua có Phiếu chi / UNC con | Xong |
+| Hỏi lại mỗi khi lập chứng từ | Bật thì hiện hộp trước khi mở chứng từ | Xong |
+| Nút `Lập chứng từ mua hàng ▾` | MH22: "Lập chứng từ mua hàng" / "Lập chứng từ mua dịch vụ" (hoá đơn dịch vụ tự gợi ý); menu: mua hàng · mua dịch vụ · CCDC, TSCĐ, chi phí trả trước · nhận hoá đơn · đánh dấu. Không lập phiếu chi / UNC ở đây | Xong |
+| Tiêu đề "Chứng từ mua dịch vụ" | Phiếu mua mục đích dịch vụ hiện tiêu đề "Chứng từ mua dịch vụ" | Xong |
+| Dòng chưa có mã: + tạo nhanh | Ô "Ghép mã…" trên dòng có nút + tạo mã mới (điền sẵn tên, ĐVT của NCC) | Có sẵn |
+| Chi phí trả trước / CCDC sau mua | Khai thẻ ngay trên dòng (tài liệu 48), chặn duyệt khi thiếu | Có sẵn |
+
+## 3. Còn lại
+
+1. ACC41: rút gọn bảng TK ngầm định — mỗi nghiệp vụ một cặp Nợ / Có gợi ý, bỏ trùng.
+2. Rà các chứng từ khác (trả hàng, chi phí mua hàng, phiếu kho) cho cùng kiểu cột TK trên lưới.
+3. Mọi chứng từ ghi qua sổ chứng từ (business_documents) trước — kiểm từng loại.

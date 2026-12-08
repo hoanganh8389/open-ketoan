@@ -24,7 +24,7 @@ import { TheTaiSan as AssetForm, type AssetKind } from '../../the-tai-san';
 import { PhieuMuaForm } from '../chung-tu/PhieuMuaForm';
 import { lastUsed, useMuaHang, vnd as fmt } from '../du-lieu';
 import { invoiceApi, receiptPartsFromInvoice, type InvoiceDetail, type TuyChonLapChungTu } from './api';
-import { TUY_CHON_MAC_DINH, chungTuTuHoaDon } from './LapChungTuHoaDon';
+import { TUY_CHON_MAC_DINH, TuyChonLapChungTuHop, chungTuTuHoaDon } from './LapChungTuHoaDon';
 import { phieuChoHoaDon } from './NhanHoaDon';
 
 interface MucDich { code: string; name: string; direction: string; accountCode: string | null; isActive: boolean; toStock?: boolean; followUp?: string; requireCost?: boolean }
@@ -53,6 +53,8 @@ export function LapTheoMucDich({ id, mucDich, onClose, onSaved, onNhan }: { id: 
   const [mo, setMo] = useState<Mo | null>(null);
   const [, setDang] = useState(false);
   const [loi, setLoi] = useState('');
+  /** Tuỳ chọn người dùng vừa xác nhận ở hộp hỏi lại (bật "Hỏi lại mỗi khi lập chứng từ"). */
+  const [tcHoi, setTcHoi] = useState<TuyChonLapChungTu | null>(null);
 
   // Cách lấy dữ liệu: mặc định đơn vị (Thiết lập) ← lựa chọn riêng người dùng đã lưu trên máy này.
   const tc: TuyChonLapChungTu = useMemo(() => {
@@ -98,6 +100,7 @@ export function LapTheoMucDich({ id, mucDich, onClose, onSaved, onNhan }: { id: 
   const daMo = useRef(false);
   useEffect(() => {
     if (daMo.current || !inv || !md.data || !tcQ.data && tcQ.isLoading) return;
+    if (tc.hoiLai && !tcHoi) return;
     const M = md.data.find((x) => x.code === (mucDich || goiY) && x.direction === 'purchase' && x.isActive);
     if (!M) return;
     daMo.current = true;
@@ -105,6 +108,8 @@ export function LapTheoMucDich({ id, mucDich, onClose, onSaved, onNhan }: { id: 
     // [2026-12-08 10:00 PM Nguyễn Văn Thủy] TS — CCDC / TSCĐ / chờ phân bổ cũng lập PHIẾU MUA; thẻ khai ngay trên dòng (+ Khai thẻ), đủ thẻ mới duyệt (đóng góp)
     void lap(M.code);
   });
+  // [2026-12-09 09:00 AM Nguyễn Văn Thủy] MH22 — như mẫu: bật "Hỏi lại" thì hiện hộp Tuỳ chọn lập chứng từ trước khi mở chứng từ (đóng góp)
+  if (!mo && inv && tc.hoiLai && !tcHoi) return <TuyChonLapChungTuHop onClose={onClose} onDone={setTcHoi} nutDongY="Đồng ý, lập chứng từ" />;
   if (mo?.loai === 'kho') {
     if (!mh.data) return <Modal small title="Lập chứng từ" onClose={onClose} footer={null}><Loading /></Modal>;
     return <PhieuMuaForm value={mo.phieu} data={mh.data} onClose={onClose} {...(mo.ghep ? { ghepHoaDon: { id, lineNoOf: mo.ghep } } : {})}
@@ -138,13 +143,15 @@ export function LapTheoMucDich({ id, mucDich, onClose, onSaved, onNhan }: { id: 
       const chuaMa = hd.lines.some((l) => !l.sku);
       const M = (md.data ?? []).find((x) => x.code === purposeCode);
       const quaKho = !M || M.toStock !== false;
-      const p = await receiptPartsFromInvoice(id, chuaMa ? await invoiceApi.maTam(id) : {}, { tenDong: 'danh_muc', gopDong: 'tung_dong' });
+      const dung = tcHoi ?? tc;
+      const p = await receiptPartsFromInvoice(id, chuaMa ? await invoiceApi.maTam(id) : {}, { tenDong: dung.tenDong, gopDong: dung.gopDong, thueTheo: dung.thueTheo });
       const dsKho = khoCua(chiNhanh);
       const kho = quaKho ? dsKho.find((w) => w.code === doc(nhoKho(chiNhanh)))?.code || (chiNhanh ? cay.khoMacDinh(chiNhanh) : '') || dsKho.find((w) => w.isActive)?.code || '' : '';
       setMo({ loai: 'kho', phieu: {
         id: `new-${Date.now()}`, kind: 'receipt', status: 'draft', docNo: '', docDate: hd.date, branchCode: (kho && dsKho.find((w) => w.code === kho)?.branchCode) || chiNhanh,
         partnerCode: hd.partnerCode, priceIncludesVat: false, ...(kho ? { warehouseCode: kho } : {}), invoice: p.invoice, lines: p.lines, ...(purposeCode && purposeCode !== 'MUA-HH' ? { purposeCode } : {}),
         outsideOrder: { reason: `Nhập theo hoá đơn NCC số ${hd.no.replace(/^0+(?=\d)/, '')}` },
+        ...(dung.thanhToan === 'tien_mat' ? { payNow: { method: 'cash' as const } } : dung.thanhToan === 'chuyen_khoan' ? { payNow: { method: 'bank' as const } } : {}),
       }, ghep: p.lineNoOf });
     } catch (e) { setLoi(errorText(e)); } finally { setDang(false); }
   };
