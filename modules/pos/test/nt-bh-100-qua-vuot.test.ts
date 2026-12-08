@@ -29,6 +29,20 @@ describe('NT-BH-100 D1 — tặng thừa so với Core tính lại', () => {
     expect(over[0]!.why).toContain('được chọn 1 món');
   });
 
+  // [2026-12-08 Võ Hoàng] NGHIEM-THU — NT-BH-100: khách lấy ít món hơn số được chọn / sai món / dòng quà SL 0 (đóng góp)
+  it('khách chọn N: lấy ít món hơn N (Core báo "phải chọn 2, đang chọn 1") → không vượt, trừ khi SL món đó quá lựa chọn', () => {
+    const pc = { key: 'KMC', choose: 2, options: [{ sku: 'Q1', qty: 1 }, { sku: 'Q2', qty: 1 }, { sku: 'Q3', qty: 1 }], problem: 'phải chọn 2 món quà, đang chọn 1' };
+    expect(giftOverOf([buy('SUA', 3), gift('Q1', 1, 'KMC')], { applied: [], gifts: [], pendingChoices: [pc] })).toEqual([]);
+    expect(giftOverOf([buy('SUA', 3), gift('Q1', 2, 'KMC')], { applied: [], gifts: [], pendingChoices: [pc] }))
+      .toEqual([{ key: 'KMC', sku: 'Q1', sent: 2, entitled: 1, why: 'tặng 2, chương trình chỉ cho 1' }]);
+  });
+
+  it('khách chọn N: sai món → chỉ món sai bị báo vượt; dòng quà SL 0 không tính là món đã chọn', () => {
+    const pc = { key: 'KMC', choose: 1, options: [{ sku: 'Q1', qty: 1 }, { sku: 'Q2', qty: 1 }], problem: 'Q9 không có trong danh sách quà của chương trình' };
+    expect(giftOverOf([buy('SUA', 3), gift('Q9', 1, 'KMC')], { applied: [], gifts: [], pendingChoices: [pc] }).map((o) => o.sku)).toEqual(['Q9']);
+    expect(giftChoiceOf([buy('SUA', 3), gift('Q1', 0, 'KMC'), gift('Q2', 1, 'KMC')])).toEqual({ KMC: ['Q2'] });
+  });
+
   it('máy bán cũ không gửi lựa chọn: một quà đúng danh sách → Core tính theo mã trên đơn → không vượt', () => {
     const lines = [buy('SUA', 3), gift('Q2', 1, 'KMC')];
     expect(giftOverOf(lines, ev([{ sku: 'Q2', qty: 1, key: 'KMC' }]))).toEqual([]);

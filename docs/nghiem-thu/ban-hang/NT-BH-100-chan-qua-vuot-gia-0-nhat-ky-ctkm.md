@@ -42,6 +42,7 @@
 | 3.2 Cùng giỏ, 1 quà | Nhận |
 | 3.3 CT "khách chọn 1 trong Q1, Q2", đơn có cả Q1 và Q2 | Không nhận |
 | 3.4 Cùng CT, đơn chỉ có Q2, máy bán không gửi lựa chọn (máy cũ) | Nhận |
+| 3.4b CT "khách chọn 2 trong Q1, Q2, Q3", đơn chỉ có Q1 (khách lấy ít hơn / thu ngân hạ quà) | Nhận (không phải tặng thừa); Q1 SL 2 khi lựa chọn chỉ cho 1 → không nhận |
 | 3.5 CT quà theo tổng đơn ≥ 200.000, đơn 200.000 gửi 2 quà | Không nhận; 1 quà → nhận |
 | 3.6 Đơn mất mạng gửi bù tặng thừa | Nhận, chờ duyệt `PROMO_MISMATCH`; BH18 Tổng quan › Tặng thừa có dòng (nguồn Máy bán) |
 | 3.7 Quà tay / quà đổi điểm | Không xét tặng thừa (như cũ) |
@@ -87,3 +88,4 @@
 | Ngày | Thay đổi |
 |---|---|
 | 07/12/2026 | Tạo phiếu, chốt D1–D4, code + test trên máy local |
+| 08/12/2026 | Sửa: "khách chọn N" lấy ít món hơn N không bị coi là tặng thừa (chỉ chọn thừa / sai món / SL món quá lựa chọn); dòng quà SL 0 không tính là món đã chọn |

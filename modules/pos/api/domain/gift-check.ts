@@ -31,7 +31,8 @@ export type ZeroPrice = { lineKey: string; sku: string; qty: number; why: 'zero-
 const r4 = (n: number) => Math.round(n * 10_000) / 10_000;
 
 /** Dòng quà theo chương trình Core (không quà tay / đổi điểm). */
-const programGifts = (lines: readonly CheckLine[]) => lines.filter((l) => l.isGift && l.policyKey && !l.manual && !l.loyalty);
+// [2026-12-08 Võ Hoàng] NGHIEM-THU — NT-BH-100: dòng quà SL 0 (thu ngân hạ hết) không tính là món khách chọn (đóng góp)
+const programGifts = (lines: readonly CheckLine[]) => lines.filter((l) => l.isGift && l.policyKey && !l.manual && !l.loyalty && l.qty > 0);
 
 /** Số quà máy / phiếu gửi theo chương trình × mã hàng (đơn vị nhỏ nhất). */
 export function sentGifts(lines: readonly CheckLine[]): Map<string, Map<string, number>> {
@@ -68,7 +69,18 @@ export function giftOverOf(lines: readonly CheckLine[], ev: GiftEval): GiftOver[
   for (const [key, bySku] of [...sent].sort(([a], [b]) => a.localeCompare(b))) {
     const pc = (ev.pendingChoices ?? []).find((p) => p.key === key && p.problem);
     if (pc) {
-      for (const [sku, qty] of bySku) out.push({ key, sku, sent: qty, entitled: pc.options.find((o) => o.sku === sku)?.qty ?? 0, why: `${pc.problem} (được chọn ${pc.choose} món)` });
+      // [2026-12-08 Võ Hoàng] NGHIEM-THU — NT-BH-100: "chờ chọn" chỉ là vượt khi chọn THỪA món hoặc SAI món; khách lấy ÍT món hơn số được chọn
+      // (vd được 2, lấy 1; thu ngân hạ quà) không phải tặng thừa — chỉ xét SL từng món không quá SL của lựa chọn đó (đóng góp)
+      const optQty = (sku: string) => pc.options.find((o) => o.sku === sku)?.qty ?? 0;
+      const inOpts = [...bySku.keys()].filter((sku) => pc.options.some((o) => o.sku === sku));
+      const wrongSku = /không có trong danh sách quà/.test(pc.problem!);
+      const why = `${pc.problem} (được chọn ${pc.choose} món)`;
+      for (const [sku, qty] of [...bySku].sort(([a], [b]) => a.localeCompare(b))) {
+        const e = optQty(sku);
+        const isWrong = wrongSku && !pc.options.some((o) => o.sku === sku);
+        if (isWrong || inOpts.length > pc.choose) out.push({ key, sku, sent: qty, entitled: e, why });
+        else if (pc.options.some((o) => o.sku === sku) && qty > e + 1e-9) out.push({ key, sku, sent: qty, entitled: e, why: `tặng ${qty}, chương trình chỉ cho ${e}` });
+      }
       continue;
     }
     if (!applied.has(key)) continue;
