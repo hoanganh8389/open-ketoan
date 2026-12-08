@@ -12,6 +12,7 @@ import { NutMenu } from '@/components/NutMenu';
 import { BookOpen, Calculator, ChevronUp, History, Paperclip, Settings2 } from 'lucide-react';
 import { PhanBoChietKhau, chiaPhanBo } from './PhanBoChietKhau';
 import { DongDichVu, dongDichVuMoi } from './DongDichVu';
+import { XuatDungTuPhieu } from './XuatDungTuPhieu';
 import { ChiPhiMuaHang, chiPhiCuaPhieu } from './ChiPhiMuaHang';
 import { KhungHoaDonGoc } from '../hoa-don/KhungHoaDonGoc';
 import { ChonKho } from '@/components/phieu-hang/ChonKho';
@@ -186,7 +187,14 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc }
   const mdMua = (mdQ.data ?? []).filter((m) => m.direction === 'purchase' && m.isActive);
   const mdCua = (l: { purposeCode?: string }) => (l.purposeCode ? mdMua.find((m) => m.code === l.purposeCode) : undefined);
   /** TK Nợ của dòng không nhập kho (TK dòng trong nhóm của mục đích, không thì TK mục đích); undefined = vào kho. */
-  const tkMd = (l: { purposeCode?: string; account?: string }) => { const m = mdCua(l); if (!m || m.toStock || !m.accountCode) return undefined; return l.account && l.account.slice(0, 3) === m.accountCode.slice(0, 3) ? l.account : m.accountCode; };
+  // [2026-12-08 11:40 AM Nguyễn Văn Thủy] MH — mọi dòng mua đều vào kho (TK kho theo ACC41); mục đích chỉ ghi việc dùng, hạch toán ở phiếu xuất kho sau (đóng góp)
+  const tkMd = (_l: { purposeCode?: string; account?: string }): string | undefined => undefined;
+  const [xuatDung, setXuatDung] = useState(false);
+  void mdCua;
+  // Dòng mới thêm nhận mục đích mua đầu phiếu.
+  useEffect(() => {
+    if (v.kind === 'receipt' && v.purposeCode && v.lines.some((l) => l.purposeCode === undefined)) setV((x) => ({ ...x, lines: x.lines.map((l) => (l.purposeCode === undefined ? { ...l, purposeCode: x.purposeCode } : l)) }));
+  }, [v.kind, v.purposeCode, v.lines]);
   const hien = (k: string) => !anCot.includes(k);
   // Đầu phiếu thu gọn được thành một dòng tóm tắt — nhường chỗ cho bảng hàng. Phiếu có từ 4 dòng hàng thì mở ra đã thu gọn.
   // [2026-11-25 11:35 PM Nguyễn Văn Thủy] MH-NHAN — đầu phiếu luôn mở; người dùng tự bấm "Thu gọn đầu phiếu" khi cần (đóng góp)
@@ -1262,35 +1270,22 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
           // [2026-12-07 Nguyễn Văn Thủy] HÌNH THỨC MUA (thay ô Mục đích, theo mẫu): Mua hàng nhập kho · Mua hàng không qua kho · Mua dịch vụ, chi phí.
           //   Tính chất hàng (hàng hoá, vật tư, CCDC) theo danh mục mặt hàng; TK hạch toán ở từng dòng; xuất dùng / ghi tăng / phân bổ ở nghiệp vụ sau.
           //   Đổi hình thức chỉ khi chứng từ chưa lưu (bút toán khác nhau) (đóng góp)
-          const moiLap = v.id.startsWith('new-');
-          const hinhThuc: 'kho' | 'hang' | 'dv' = v.kind === 'receipt' ? 'kho' : v.buyMode === 'goods' ? 'hang' : 'dv';
-          const doiHinhThuc = (h: 'kho' | 'hang' | 'dv') => {
-            if (h === hinhThuc) return;
-            const coDong = v.lines.some((l) => l.sku || l.name || l.price);
-            const doiLoai = (h === 'kho') !== (v.kind === 'receipt');
-            if (doiLoai && coDong && !window.confirm('Đổi hình thức mua: các dòng đang nhập sẽ bỏ. Tiếp tục?')) return;
-            if (h === 'kho') set({ kind: 'receipt', buyMode: undefined, purchaseCost: undefined, refIds: [], lines: [] });
-            else set({ kind: 'cost', buyMode: h === 'hang' ? 'goods' : 'service', ...(h === 'hang' ? { purchaseCost: undefined, refIds: [] } : {}), purposeCode: undefined,
-              ...(doiLoai ? { lines: [dongDichVuMoi('dv1')], warehouseCode: undefined, invoicePlan: undefined } : {}) });
-          };
-          const HINH_THUC: [typeof hinhThuc, string, string][] = [
-            ['kho', 'Mua hàng nhập kho', 'Hàng hoá, nguyên vật liệu, CCDC mua về nhập kho — TK kho theo kho / mặt hàng'],
-            ['hang', 'Mua hàng không qua kho', 'Mua về dùng ngay (CCDC, tài sản cố định…) — TK ở từng dòng (242, 211…); ghi tăng CCDC / TSCĐ ở phân hệ tương ứng'],
-            ['dv', 'Mua dịch vụ, chi phí', 'Điện, nước, thuê mặt bằng, vận chuyển… — TK chi phí ở từng dòng; cước vận chuyển, bốc xếp hàng mua thì tích Là chi phí mua hàng'],
-          ];
-          const tkDong = v.kind === 'cost' ? v.lines.map((l) => l.account ?? '') : [];
-          const sau = tkDong.some((t) => t.startsWith('211') || t.startsWith('213')) ? 'tài sản cố định' : tkDong.some((t) => t.startsWith('242') || t.startsWith('153')) ? 'công cụ dụng cụ / chi phí chờ phân bổ' : '';
+          // [2026-12-08 11:40 AM Nguyễn Văn Thủy] MH — bỏ "Hình thức mua" (không qua kho / dịch vụ chi phí): mọi chứng từ mua là NHẬP KHO; chọn MỤC ĐÍCH MUA
+          //   (hàng hoá, CCDC, TSCĐ, dịch vụ, chi phí…) — áp cho mọi dòng, sửa được từng dòng ở cột Mục đích. Dùng ngay thì lập phiếu xuất kho từ phiếu này (đóng góp)
+          const laChiPhiMua = v.kind === 'cost';
+          const mdDau = v.purposeCode ?? (v.lines.length && v.lines.every((l) => l.purposeCode === v.lines[0]!.purposeCode) ? v.lines[0]!.purposeCode : undefined) ?? 'MUA-HH';
+          const doiMd = (c: string) => set({ purposeCode: c === 'MUA-HH' ? undefined : c, lines: v.lines.map((l) => ({ ...l, purposeCode: c === 'MUA-HH' ? undefined : c, account: undefined })) });
           return (
             <div className="ct-chon">
-              <span className="ct-chon-o"><b>Hình thức mua</b>
-                <select className="select input" value={hinhThuc} disabled={readOnly} title={khoa ?? HINH_THUC.find((x) => x[0] === hinhThuc)?.[2]} onChange={(e) => doiHinhThuc(e.target.value as typeof hinhThuc)}>
-                  {HINH_THUC.map(([k, l, t]) => <option key={k} value={k} disabled={!moiLap && (k === 'kho') !== (hinhThuc === 'kho')} title={!moiLap && (k === 'kho') !== (hinhThuc === 'kho') ? 'Chứng từ đã lưu: đổi nhập kho / không qua kho thì lập chứng từ mới' : t}>{l}</option>)}
+              {laChiPhiMua ? <span className="ct-chon-o"><b>{v.purchaseCost ? 'Chi phí mua hàng' : 'Chứng từ mua cũ (không qua kho)'}</b></span>
+                : <span className="ct-chon-o" title="Mua để làm gì: hàng hoá bán, CCDC, TSCĐ, dịch vụ, chi phí… Hàng luôn vào phân kho; dùng ngay thì sau khi ghi sổ bấm Xuất dùng để lập phiếu xuất kho theo mục đích"><b>Mục đích mua</b>
+                <select className="select input" value={mdDau} disabled={readOnly} title={khoa ?? 'Áp cho mọi dòng — sửa từng dòng ở cột Mục đích'} onChange={(e) => doiMd(e.target.value)}>
+                  {!mdMua.some((m) => m.code === mdDau) && <option value={mdDau}>{mdDau === 'MUA-HH' ? 'Hàng hóa' : mdDau}</option>}
+                  {mdMua.map((m) => <option key={m.code} value={m.code}>{m.name}</option>)}
                 </select>
-                {sau && <a className="ct-link" style={{ fontSize: 12 }} href={sau === 'tài sản cố định' ? '/tai-san/tscd' : '/tai-san/cong-cu'} target="_blank" rel="noreferrer"
-                  title="Ghi sổ chứng từ mua xong: ở màn Ghi tăng bấm Ghi tăng › chọn chứng từ mua — thẻ điền sẵn từ dòng của chứng từ này">sau đó ghi tăng {sau} →</a>}
-              </span>
-              {hinhThuc === 'dv' && <label className="ct-radio" title="Cước vận chuyển, bốc xếp… của lô hàng mua: phân bổ vào giá hàng các phiếu nhập (chọn ở đầu chứng từ), không ghi vào chi phí">
-                <input type="checkbox" checked={Boolean(v.purchaseCost)} disabled={readOnly} title={khoa} onChange={(e) => set({ purchaseCost: e.target.checked || undefined, ...(e.target.checked ? {} : { refIds: [] }) })} /> Là chi phí mua hàng</label>}
+                {v.kind === 'receipt' && v.status === 'approved' && <button type="button" className="btn btn-sm" data-view-ok title="Mua về dùng ngay (CCDC, TSCĐ, dịch vụ, chi phí…): lập phiếu xuất kho theo mục đích xuất — phiếu nhập này là chứng từ cha" onClick={() => setXuatDung(true)}>Xuất dùng</button>}
+                {xuatDung && <XuatDungTuPhieu docId={v.id} docNo={v.docNo} purposeName={mdMua.find((m) => m.code === mdDau)?.name} onClose={() => setXuatDung(false)} />}
+              </span>}
               <span className="ct-chon-o" title="Thanh toán ngay: ghi sổ phiếu nhập là phần mềm tự lập và ghi sổ phiếu chi / uỷ nhiệm chi (Nợ 331 / Có 111, 112) đúng số còn nợ — xem thẻ chứng từ con bên dưới"><b>Thanh toán</b>
                 <label className="ct-radio"><input type="radio" checked={!v.payNow} disabled={readOnly} title={khoa} onChange={() => set({ payNow: undefined })} /> Chưa thanh toán</label>
                 
@@ -1854,7 +1849,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                           // [2026-12-07 Nguyễn Văn Thủy] VD — mục đích từng dòng (danh mục Mục đích nhập xuất); đổi sang không nhập kho thì TK dòng về TK của mục đích (đóng góp)
                           ['md', <>
                           {co('md') && <td style={{ width: 170 }}><select className="select input" value={l.purposeCode ?? 'MUA-HH'} disabled={readOnly} title={readOnly ? 'Phiếu đã khoá' : undefined}
-                            onChange={(e) => setLine(l.lineKey, { purposeCode: e.target.value === 'MUA-HH' ? undefined : e.target.value, account: undefined })}>
+                            onChange={(e) => setLine(l.lineKey, { purposeCode: e.target.value === 'MUA-HH' && !v.purposeCode ? undefined : e.target.value, account: undefined })}>
                             {!mdMua.some((m) => m.code === (l.purposeCode ?? 'MUA-HH')) && <option value={l.purposeCode ?? 'MUA-HH'}>{l.purposeCode ?? 'Hàng hóa'}</option>}
                             {mdMua.map((m) => <option key={m.code} value={m.code}>{m.name}</option>)}
                           </select></td>}

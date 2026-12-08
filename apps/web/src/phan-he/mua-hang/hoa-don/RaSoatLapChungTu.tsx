@@ -148,7 +148,7 @@ export function RaSoatLapChungTu({ d, mucDich, tkKho, dang, loi, onLap, onClose,
       case 'ghd': return giaHd(l, x);
       case 'cl': return chenh(l, giaHd(l, x));
       case 'md': return md(x.purposeCode)?.name ?? x.purposeCode;
-      case 'tk': { const m = md(x.purposeCode); return m && m.toStock === false && m.accountCode ? x.account ?? m.accountCode : tkKho; }
+      case 'tk': return tkKho;
       default: return null;
     }
   };
@@ -246,7 +246,8 @@ export function RaSoatLapChungTu({ d, mucDich, tkKho, dang, loi, onLap, onClose,
                 const theoLoai = c.purposeTheoLoai;
                 const vang = g?.chuaChac && !c.purposeCode && !theoLoai;
                 const lyDo = c.purposeCode ? '' : theoLoai ? 'Theo nhóm hàng của mã' : g?.why ?? '';
-                const ngoai = m && m.toStock === false && m.accountCode;
+                // [2026-12-08 11:40 AM Nguyễn Văn Thủy] MH — mọi dòng nhập kho: TK Nợ luôn là TK kho; mục đích dùng ngay hạch toán ở phiếu xuất kho sau (đóng góp)
+                const ngoai = false as boolean && m?.accountCode;
                 const daHoc = !laMaTam(l.sku) && !c.doi && (!c.sku || c.sku === l.sku);
                 const us = x.sku ? dvt.data?.[x.sku] ?? [] : [];
                 const gh = giaHd(l, x);

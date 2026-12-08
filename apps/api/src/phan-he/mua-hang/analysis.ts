@@ -9,7 +9,7 @@
  *   - Tài khoản         = tài khoản thật của đơn vị (cài đặt mua hàng, không khai thì chọn theo hệ thống tài khoản).
  */
 import { writeTenantSection } from '@bizcity/platform/core/settings';
-import { maDichVu, mucDichTheoNhom } from '../../modules/catalog/muc-dich-nhom.js';
+import { mucDichTheoNhom } from '../../modules/catalog/muc-dich-nhom.js';
 import { sql } from 'kysely';
 import {
   ACC, brandMix, brandShare, checkDoc, codeSwaps, computeDoc, creditStatus, docBrand, fefoCheck, findPolicy, termFromRule, orderProgress, postingFor, ratioIn, receiptsOfOrder, scheduleStatus, type OrderLineProgress,
@@ -460,7 +460,7 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
   if (doc.purposeCode && GOODS.includes(doc.kind)) {
     const md = await trx.selectFrom('stock_purposes').select(['name', 'direction', 'to_stock', 'is_active', 'stock_account_group']).where('tenant_id', '=', tenantId).where('code', '=', doc.purposeCode).executeTakeFirst();
     if (!md || md.direction !== 'purchase' || !md.is_active) orderChecks.push({ level: 'error', code: 'purpose_invalid', blocking: true, text: `Mục đích mua ${doc.purposeCode} không có hoặc đã ngừng dùng (Tài khoản ngầm định ACC41)` });
-    else if (!md.to_stock && doc.kind === 'receipt') orderChecks.push({ level: 'error', code: 'purpose_not_stock', blocking: true, text: `Mục đích "${md.name}" không nhập kho — lập chứng từ chi phí từ hoá đơn (MH22), không lập phiếu nhập` });
+    // [2026-12-08 11:40 AM Nguyễn Văn Thủy] MH — mọi mục đích mua đều nhập kho (dùng ngay thì xuất kho sau) — bỏ chặn 'mục đích không nhập kho' (đóng góp)
     // [2026-12-05 01:40 PM Nguyễn Văn Thủy] HD — mục đích quyết định nhóm TK kho (0210): phân kho (đầu phiếu và từng dòng) phải có TK loại kho thuộc nhóm —
     // Hàng hóa → kho TK 156, Nguyên vật liệu → 152, CCDC nhập kho → 153. Chọn mục đích là đổi hạch toán thật, không lệch giá vốn khi xuất (đóng góp)
     // [2026-12-07 06:00 PM Nguyễn Văn Thủy] HT — kho chỉ là nơi để hàng, không quyết định TK (tài liệu 45): TK kho = TK kho của Quy tắc hạch toán (ACC41).
@@ -726,10 +726,7 @@ async function extraChecks(trx: Db, tenantId: string, doc: PDoc, docs: StoredDoc
   }
   // [2026-12-05 11:20 AM Nguyễn Văn Thủy] HD — dịch vụ dùng chung bảng mặt hàng nhưng KHÔNG có tồn kho (Universal Item Master T06): phiếu có nhập / xuất kho
   // chứa mặt hàng thuộc loại tính chất Dịch vụ → chặn, hướng sang chứng từ chi phí từ hoá đơn (MH22) (đóng góp)
-  if (doc.kind !== 'order' && goods.length) {
-    const loaiDv = await maDichVu(trx, tenantId, goods.map((l) => l.sku));
-    for (const l of goods) if (loaiDv.has(l.sku)) out.push({ level: 'error', code: 'service_no_stock', blocking: true, lineKey: l.lineKey, text: `${l.sku}: nhóm "${loaiDv.get(l.sku)}" là dịch vụ, không có tồn kho — lập chứng từ chi phí từ hoá đơn (MH22), không lập phiếu kho` });
-  }
+  // [2026-12-08 11:40 AM Nguyễn Văn Thủy] MH — mọi chứng từ mua là nhập kho, kể cả dịch vụ (theo dõi tồn dịch vụ đã mua, xuất dùng theo mục đích) — bỏ chặn dịch vụ nhập kho (đóng góp)
   if ((doc.kind === 'receipt' || doc.kind === 'order') && doc.partnerCode) {
     const overdue = await overdueOf(trx, tenantId, doc.partnerCode, docs, doc.docDate);
     const amt = overdue.reduce((s, x) => s + x.remaining, 0);

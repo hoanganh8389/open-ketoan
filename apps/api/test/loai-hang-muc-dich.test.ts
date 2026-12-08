@@ -75,12 +75,13 @@ describe('Loại hàng — tính chất + mục đích gợi ý', () => {
     expect((await hd('701', [dong('LH-SP1', 1), dong('LH-SP2', 2)])).mucDichHang).toBe('MUA-HH');
     expect((await hd('702', [dong('LH-SP1', 1), dong('LH-SP3', 2)])).mucDichHang).toBeNull();
   });
-  it('dịch vụ không có tồn kho: phiếu nhập có mặt hàng loại dịch vụ bị chặn; hàng hoá thì không (T06)', async () => {
+  // [2026-12-08 11:40 AM Nguyễn Văn Thủy] MH — mọi chứng từ mua là nhập kho, kể cả dịch vụ (bắt tồn dịch vụ, xuất dùng sau) — không còn chặn (đóng góp)
+  it('dịch vụ cũng nhập kho: phiếu nhập có mặt hàng loại dịch vụ không bị chặn', async () => {
     await call(ctx, 'PUT', '/api/v1/partners/NCC-LH', { name: 'NCC thử loại hàng', kind: 'supplier' });
     const codes = async (sku: string) => ((await call(ctx, 'POST', '/api/v1/purchase/analyze', { kind: 'receipt', docDate: '2026-10-22', branchCode: 'CN01', partnerCode: 'NCC-LH',
       priceIncludesVat: false, orderDiscount: {}, outsideOrder: { reason: 'thử' },
       lines: [{ lineKey: 'a', sku, name: sku, unit: 'Hộp', qty: 1, price: 100_000, taxCode: 'V08', lineType: 'buy' }] })).body.data.checks as { code: string }[]).map((c) => c.code);
-    expect(await codes('LH-SP3')).toContain('service_no_stock');
+    expect(await codes('LH-SP3')).not.toContain('service_no_stock');
     expect(await codes('LH-SP1')).not.toContain('service_no_stock');
   }, 60_000);
 
