@@ -5,9 +5,9 @@
 
 | Cột | Số việc |
 |---|---|
-| Đang làm | 8 |
+| Đang làm | 9 |
 | Chờ merge | 0 |
-| Bị chặn | 43 |
+| Bị chặn | 42 |
 | Chưa ai nhận | 216 |
 | Chờ đủ tín hiệu | 87 |
 | Hoãn | 3 |
@@ -25,12 +25,12 @@
 | quy | 0 | 0 | 0 | 1 | 1 |
 | chung-tu | 73 | 5 | 1 | 29 | 108 |
 | cong-no | 0 | 0 | 2 | 5 | 7 |
-| tong-hop | 45 | 13 | 7 | 51 | 116 |
+| tong-hop | 45 | 13 | 8 | 50 | 116 |
 | thue | 14 | 2 | 1 | 11 | 28 |
-| he-thong | 192 | 36 | 5 | 81 | 314 |
+| he-thong | 192 | 36 | 6 | 80 | 314 |
 | *(chưa gắn phân hệ)* | 13 | 2 | 0 | 1 | 16 |
 
-## Đang làm (8)
+## Đang làm (9)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -42,12 +42,13 @@
 | [S045-13](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L22) | PHASE-045 | he-thong · tong-hop | B4: đối soát P01–P12 runtime cũ ↔ UAR, tiêm lỗi; AT-27 {tong-hop} — lane R làm thay lane I (chủ dự án 2026-12… | P0 | Johnny Chu - Chu Hoàng Anh (lane R, phiên Claude, s045-13-b4a) · `feat/phase-045-b4a-parity` |
 | [S045-17](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L26) | PHASE-045 | he-thong · tong-hop | NT-UAR-4: module / packages/kernel khai @bizcity/ là peerDependencies, chỉ gốc repo ghim bản lõi; cổng đếm tệ… | P1 | Johnny Chu - Chu Hoàng Anh (lane R open-silk) · `feat/s045-17-peer-loi` |
 | [S046-12](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L23) | PHASE-046 | he-thong · tong-hop | Đợt 3d lượt A (KE-HOACH-TACH-C-API): presence, lỗi trình duyệt, action sự kiện / bằng chứng / mã phát hiện, x… | P1 | Johnny Chu - Chu Hoàng Anh (lane R, phiên Claude, s046-12-a3) · `feat/s046-12-a3-gan-loi` |
+| [S046-16](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L27) | PHASE-046 | he-thong · tong-hop | Đợt 3d lượt E: cài đặt POS ở lại app làm connector (Q046-6) — đổi mã core.pos-installation. sang tiền tố app … | P2 | Johnny Chu - Chu Hoàng Anh (lane R, phiên Claude, s046-luot-e) · `docs/s046-16-phan-loai-pos` |
 
 ## Chờ merge (0)
 
 —
 
-## Bị chặn (43)
+## Bị chặn (42)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -93,7 +94,6 @@
 | [S046-8](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L19) | PHASE-046 | he-thong · tong-hop | Đợt 3c: bộ triển khai + sao lưu chung vào templates/ lõi; vỏ gọi ở đường cũ | P2 | — |
 | [S046-9](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L20) | PHASE-046 | he-thong · tong-hop | Đợt 3e/f: gói UI web qua web-shell, công cụ quy trình, công cụ đo tiết kiệm (devtools và site provisioning tá… | P2 | — |
 | [S046-15](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L26) | PHASE-046 | he-thong · tong-hop | Đợt 3d lượt D: tạo site + lệnh site, DevTools + công cụ — 2 243 dòng; OpenTelemetry thành phụ thuộc tùy chọn | P2 | — |
-| [S046-16](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L27) | PHASE-046 | he-thong · tong-hop | Đợt 3d lượt E: cài đặt POS ở lại app làm connector (Q046-6) — đổi mã core.pos-installation. sang tiền tố app … | P2 | — |
 
 ## Chưa ai nhận (216)
 
