@@ -11,7 +11,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus } from 'lucide-react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { duongDanChungTu } from '../moChungTu';
 import { api, errorText, newIdempotencyKey } from '@/lib/api';
 import { today } from '@/lib/format';
@@ -23,7 +23,7 @@ import { BranchPicker } from '@/components/filters';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { ErrorBox, Loading, NumInput } from '@/components/ui';
 import { ChonKho } from '@/components/phieu-hang/ChonKho';
-import { AccountPicker, ListPicker, PartnerPicker } from '@/components/pickers';
+import { AccountPicker, ItemPicker, ListPicker, PartnerPicker } from '@/components/pickers';
 import { HanhTrinhChungTu } from '@/features/documents/HanhTrinhChungTu';
 import { ChiTiet as ChiTietChungTu } from '@/features/documents/SoChungTuPage';
 import { NgayInput } from '@/components/NgayInput';
@@ -212,11 +212,12 @@ function PhieuKhoForm({ huong, phieu, onClose, onSaved }: { huong: Huong; /** C�
   // TK đối ứng theo mục đích, sửa được ở ô "TK đối ứng". Đổi lý do / mã hàng / TK là tính lại ngay (không lưu) (đóng góp)
   const skus = [...new Set(lines.map((l) => l.sku.trim()).filter(Boolean))].sort();
   const goiY = useQuery({
-    queryKey: ['kho-goi-y-tk', huong, v.purposeCode, v.counterAccount, v.docDate, skus.join(',')], enabled: Boolean(v.purposeCode || v.counterAccount),
+    queryKey: ['kho-goi-y-tk', huong, v.purposeCode, v.counterAccount, v.docDate, skus.join(',')], enabled: Boolean(v.purposeCode || v.counterAccount), placeholderData: keepPreviousData,
     queryFn: () => api.post<GoiYTk>('/api/v1/posting/goi-y-tai-khoan', { direction: nhap ? 'increase' : 'decrease', purposeCode: v.purposeCode || undefined, counterAccount: v.counterAccount || undefined, skus, docDate: v.docDate }),
   });
   const tkDong = (sku: string) => goiY.data?.lines.find((x) => x.sku === sku.trim());
   const setLine = (i: number, p: Partial<DongPhieu>) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...p } : l)));
+  const chonMa = (i: number, sku: string) => { setLine(i, { sku }); setLoi((o) => ({ ...o, [`sku${i}`]: '', sku0: '' })); void theoMa(i, sku); };
   const theoMa = async (i: number, sku: string) => {
     if (!sku.trim()) return;
     try {
@@ -320,9 +321,11 @@ function PhieuKhoForm({ huong, phieu, onClose, onSaved }: { huong: Huong; /** C�
           {xem && (ct.isLoading || !ct.data) ? <Loading /> : (
             <BangDong<DongHang> rows={lines} rowKey={(l) => l.lineKey} dinhCotCuoi rongToiThieu={1100} trong="Không có dòng nào" cot={[
               { key: 'sku', ten: 'Mã hàng', rong: 120, oClass: () => (xem ? 'mono' : undefined), oTitle: (l) => (l.goc ? (l.goc.itemId ? `Mã định danh mặt hàng: ${l.goc.itemId}` : 'Chưa gắn mã định danh') : undefined),
-                o: (l, i) => (xem ? l.sku : <input className={`input${loiO(`sku${i}`)}`} value={l.sku} title={loi[`sku${i}`] || loi.sku0} onChange={(e) => { setLine(i, { sku: e.target.value }); setLoi((o) => ({ ...o, [`sku${i}`]: '', sku0: '' })); }} onBlur={(e) => void theoMa(i, e.target.value)} />),
+                // [2026-12-08 kiennt] NT-KHO-009 — mã / tên hàng dùng ô chọn hàng chung (ItemPicker: gõ tìm, chọn mới ghi mã, kèm tồn theo chi nhánh / phân kho)
+                //   thay ô gõ tay — không gọi gợi ý TK theo từng ký tự (người dùng: ô TK đối ứng, TK Nợ / Có nháy khi gõ mã) (đóng góp)
+                o: (l, i) => (xem ? l.sku : <span className={loiO(`sku${i}`).trim() || undefined} title={loi[`sku${i}`] || loi.sku0}><ItemPicker stockBranch={v.branchCode} stockWarehouse={l.warehouseCode || v.warehouseCode} value={l.sku} onChange={(c) => chonMa(i, c)} placeholder="Mã hàng" /></span>),
                 cong: `Cộng — ${lines.filter((l) => l.sku.trim()).length} dòng` },
-              { key: 'name', ten: 'Tên hàng', rong: 220, o: (l, i) => (xem ? l.name : <input className="input" value={l.name} onChange={(e) => setLine(i, { name: e.target.value })} />) },
+              { key: 'name', ten: 'Tên hàng', rong: 220, o: (l, i) => (xem || !l.sku ? (xem ? l.name : <ItemPicker nameFirst stockBranch={v.branchCode} stockWarehouse={l.warehouseCode || v.warehouseCode} value={l.sku} onChange={(c) => chonMa(i, c)} placeholder="Gõ tên để tìm" />) : <input className="input" value={l.name} onChange={(e) => setLine(i, { name: e.target.value })} />) },
               { key: 'unit', ten: 'ĐVT', rong: 70, o: (l, i) => (xem ? l.unit : <input className="input" value={l.unit} onChange={(e) => setLine(i, { unit: e.target.value })} />) },
               { key: 'wh', ten: 'Phân kho', title: 'Trống = phân kho đầu phiếu', rong: 130, oClass: () => (xem ? 'mono' : undefined), o: (l, i) => (xem ? l.warehouseCode : <ChonKho branchCode={v.branchCode} value={l.warehouseCode} onChange={(c) => setLine(i, { warehouseCode: c })} />) },
               { key: 'qty', ten: 'Số lượng', so: true, rong: 90, o: (l, i) => (xem ? n0(l.qty) : <NumInput className={`input num${loiO(`qty${i}`)}`} title={loi[`qty${i}`]} value={l.qty} onChange={(n) => setLine(i, { qty: n ?? 0 })} />), cong: n0(tongSl) },
