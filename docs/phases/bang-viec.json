@@ -20,12 +20,12 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 218
+      "count": 217
     },
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 85
+      "count": 86
     },
     {
       "key": "paused",
@@ -11408,8 +11408,8 @@
       "phase": "PHASE-046",
       "title": "Đợt 3d lượt A (KE-HOACH-TACH-C-API): presence, lỗi trình duyệt, action sự kiện / bằng chứng / mã phát hiện, xoá bảng mô tả lõi — 551 dòng",
       "priority": "P1",
-      "status": "todo",
-      "column": "todo",
+      "status": "partial",
+      "column": "partial",
       "claim": null,
       "modules": [
         "he-thong",
