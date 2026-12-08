@@ -9,6 +9,7 @@ import { ChevronDown, Tag } from 'lucide-react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { SHELF_LIFE_UNITS, type ShelfLife } from '@bizcity/mua-hang-domain';
 import { api, errorText } from '@/lib/api';
+import { VAI_TRO_TAI_SAN } from '@/components/CayNhomHang';
 import { useAuth } from '@/lib/auth';
 import { useThemTuDiaChi } from '@/lib/themNhanh';
 import { NutQuyTac } from '@/components/QuyTacDanhMuc';
@@ -102,7 +103,7 @@ export function ProductsPage() {
   };
   const classes = { brand: useClasses('brand'), industry: useClasses('industry'), group: useClasses('group'), type: useClasses('type') };
   // [2026-11-16 kiennt] bỏ thanh lọc trên (tìm, ngày thêm, trạng thái): lọc theo từng cột ở bảng (đóng góp)
-  const params = { page, pageSize: TRANG_MAT_HANG, group: group ?? undefined, status: 'all' };
+  const params = { page, pageSize: TRANG_MAT_HANG, group: group ?? undefined, status: 'all', anTaiSan: '1' };
   const q = useQuery({ queryKey: ['products', params], queryFn: () => api.getPage<Product[]>('/api/v1/products', params), placeholderData: keepPreviousData });
   const groupPath = useMemo(() => pathOf(classes.group.data ?? []), [classes.group.data]);
   // [2026-12-08 09:30 AM Nguyễn Văn Thủy] DM — mũi tên ▾ nút Thêm: chọn thẳng kiểu khai báo (Hàng hoá, từng nhóm mã linh động cấp 1, Mã biến thể)
@@ -112,7 +113,7 @@ export function ProductsPage() {
     const by = new Map(ds.map((c) => [c.code, c]));
     const linhDongTren = (code: string | null) => { for (let x = code ? by.get(code) : undefined, n = 0; x && n < 50; x = x.parentCode ? by.get(x.parentCode) : undefined, n++) if (x.parentCode && by.get(x.parentCode)?.flexibleCode) return true; return false; };
     const thuTu = (r?: string | null) => { const i = VAI_TRO.indexOf(r ?? ''); return i < 0 ? 99 : i; };
-    const goc = ds.filter((c) => c.flexibleCode && c.isActive && !linhDongTren(c.code)).sort((a, b) => thuTu(a.role) - thuTu(b.role) || a.name.localeCompare(b.name, 'vi'));
+    const goc = ds.filter((c) => c.flexibleCode && c.isActive && !linhDongTren(c.code) && !VAI_TRO_TAI_SAN.has(c.role ?? '')).sort((a, b) => thuTu(a.role) - thuTu(b.role) || a.name.localeCompare(b.name, 'vi'));
     const m = [
       ...(group && by.get(group) ? [{ key: 'nhom', label: <>Vào nhóm đang chọn: <b>{by.get(group)!.name}</b></>, onClick: () => setEditing({ isNew: true, groupCode: group }) }] : []),
       { key: 'HH', label: 'Hàng hoá', onClick: () => setEditing({ isNew: true, khai: 'HH' }) },
@@ -206,7 +207,7 @@ export function ProductsPage() {
               <span>Nhóm hàng</span>
               <button type="button" className="btn btn-xs" style={{ marginLeft: 'auto' }} title="Thu gọn khung nhóm hàng" onClick={() => saveTree(false, treeW)}>«</button>
             </div>
-            {classes.group.isLoading ? <Loading /> : <GroupTree classes={classes.group.data ?? []} value={group} onChange={(g) => { setGroup(g); setPage(1); }} />}
+            {classes.group.isLoading ? <Loading /> : <GroupTree classes={(classes.group.data ?? []).filter((c) => !VAI_TRO_TAI_SAN.has(c.role ?? ''))} value={group} onChange={(g) => { setGroup(g); setPage(1); }} />}
             <div title="Kéo để giãn / co" onMouseDown={keoTree} style={{ position: 'absolute', top: 0, right: -6, width: 10, height: '100%', cursor: 'col-resize' }} />
           </div>
         ) : (
