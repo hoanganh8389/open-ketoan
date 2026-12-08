@@ -52,6 +52,12 @@ export interface KetoanServerOptions {
   logger?: boolean;
   /** Đường lock; mặc định `<gốc repo>/bizcity.lock.json` (S045-20). Test truyền tệp tạm. */
   lockFile?: string;
+  // [2026-12-08 06:35 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-22 (B3-UAR-ENTRY §11): bật / tắt việc nền trong tiến trình.
+  /**
+   * Dispatcher outbox (1 giây) + đồng hồ sự kiện (60 giây) của Platform — lõi chạy trong `handle.start()`, dừng trước khi đóng pool.
+   * Mặc định `true` (như `main.ts`). `false` khi đối soát B4: chạy đường UAR song song với đường cũ trên cùng CSDL mà chỉ một dispatcher giao.
+   */
+  events?: boolean;
 }
 
 // [2026-12-08 01:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-20 (B3-UAR-ENTRY §9, điều kiện G5 / Q045-13): kiểm bizcity.lock.json PHÍA APP trước khi lắp server.
@@ -129,7 +135,7 @@ export async function createKetoanServer(opts: KetoanServerOptions = {}): Promis
     logger: opts.logger ?? true,
     service: SERVICE,
     migrations: inputs.migrations,
-    events: true,
+    events: opts.events ?? true,
     moduleActions: false,
     observability: { metricsRoute: false },
     readinessChecks: [{

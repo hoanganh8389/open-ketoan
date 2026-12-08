@@ -25,7 +25,8 @@ const stemOf = (p) => p.split('/:')[0].replace(/\/$/, '');
 
 export function computeCriteria(r, tool) {
   const out = {};
-  const srcText = () => API_SRC.flatMap((u) => r.files({ under: [u], ext: ['.ts'] })).map((f) => r.read(f) ?? '').join('\n');
+  // [2026-12-08 10:25 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-12 A3: đường API app gắn từ LÕI (vd core.events.status) nằm ở gói @bizcity/platform đã cài ⇒ đọc thêm coreText('platform') nếu bộ đọc có.
+  const srcText = () => [...API_SRC.flatMap((u) => r.files({ under: [u], ext: ['.ts'] })).map((f) => r.read(f) ?? ''), typeof r.coreText === 'function' ? r.coreText('platform') : ''].join('\n');
   // T1
   if (!tool.api?.length) out.T1 = { state: 'chua', ev: 'không có API riêng' };
   else {

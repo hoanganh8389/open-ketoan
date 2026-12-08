@@ -10,7 +10,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { DEFAULT_SITE_ID, setSiteModeForTest, siteScopedKey, withSite } from '@bizcity/platform/db/site';
 import { TRIAL_LIMIT, resetTrials, takeTrial } from '@bizcity/kernel/modules/intake/trial-posting';
-import { readPresence, touchPresence } from '../src/modules/system/presence.js';
+import { readPresence, touchPresence } from '@bizcity/platform/core/presence'; // [2026-12-08 08:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-12 A3: presence ở lõi
 
 afterEach(() => {
   setSiteModeForTest('single');

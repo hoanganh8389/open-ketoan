@@ -567,7 +567,8 @@ const THEM_O: Record<string, { direction: 'increase' | 'decrease' | 'purchase'; 
 /** Tên bên của nhóm dòng sổ (chuyển kho, chuyển tiền): ghi rõ kho gửi / kho nhận, nơi chuyển / nơi nhận tiền. */
 const TEN_BEN: Record<string, string> = { 'Chi nhánh xuất': 'Kho gửi', 'Chi nhánh nhận (khi xác nhận nhận hàng)': 'Kho nhận', 'Nơi chuyển': 'Nơi chuyển tiền', 'Nơi nhận': 'Nơi nhận tiền' };
 const TS_LOC_CP = '154;241;627;632;641;642;811';
-const NHAN_THEM: Record<string, string> = { 'Mua nhập kho': 'Mục đích mua', 'Mua không qua kho': 'Mục đích mua', 'Mua dịch vụ, chi phí': 'Mục đích mua', 'Nhập kho khác': 'Lý do nhập', 'Xuất kho khác': 'Lý do xuất' };
+// [2026-12-09 09:00 AM Nguyễn Văn Thủy] HT — nút thêm mỗi nhóm một tên riêng (trước đây hai nút cùng ghi "Mục đích mua") (đóng góp)
+const NHAN_THEM: Record<string, string> = { 'Mua nhập kho': 'Mục đích nhập kho', 'Mua không qua kho': 'Mục đích không qua kho', 'Mua dịch vụ, chi phí': 'Mục đích dịch vụ, chi phí', 'Nhập kho khác': 'Lý do nhập', 'Xuất kho khác': 'Lý do xuất' };
 const xauHon = (a: TrangThai, b: TrangThai): TrangThai => (['off', 'missing', 'confirm', 'ok'].find((x) => x === a || x === b) as TrangThai);
 type NhomId = 'mua' | 'ban' | 'kho' | 'tien' | 'ts';
 /** Nguồn một dòng con: nhóm dòng sổ của nghiệp vụ (mã + tên nhóm bắt đầu bằng), mục đích (lọc), lý do của nghiệp vụ, khoá tài khoản. */
