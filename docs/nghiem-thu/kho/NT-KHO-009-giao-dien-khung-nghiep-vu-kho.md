@@ -45,6 +45,12 @@ Phạm vi: chỉ 4 màn ở nhóm *Nghiệp vụ kho*. Báo cáo kho (ACC83, ACC
 10. Biên bản kiểm kê: `HopThoaiChung` toàn màn; các thẻ Biên bản / Xác minh / Quyết định thành các phần ▼ xếp dọc; bảng dòng `BangDong`.
 11. Bỏ `window.confirm` → `hoiXacNhan`.
 
+**Mở rộng 08/12/2026 — báo cáo kho dùng bảng chung (người dùng yêu cầu)**
+12. KHO10 Chờ nhập / chờ xuất: 4 thẻ kiểu xem (TheDanhSach) + ThanhDanhSach (Chi nhánh dạng cây); mỗi thẻ một DataGrid gọn; mở chứng từ / Lập chứng từ mua ở cột Chức năng.
+13. ACC95 Hành trình mặt hàng: 6 bảng tự dựng → BangDong (thẻ đang dùng, lịch sử, dòng thời gian, giá vốn tháng, phiếu góp vào giá vốn, bút toán).
+14. KHO05 Tồn theo lô: bảng thẻ lô và bảng lô theo phiếu → BangDong.
+15. ACC83, ACC82 / KHO06, HH01, KHO07 đã dùng DataGrid + khung tham số báo cáo chung (FilterLayout) — giữ nguyên.
+
 ## 4. Số liệu đầu vào
 Dùng dữ liệu sẵn có ở CSDL local; không thêm dữ liệu.
 
