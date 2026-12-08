@@ -9,6 +9,7 @@
  *   Quyền        useCan()(permission) — ẩn nút theo quyền (máy chủ vẫn kiểm lại)
  *   Bảng / lọc   DataGrid · KpiCards · FilterLayout · PeriodField · BranchCheckList · ItemPicker · BranchPicker (1.4.0-draft, §3b)
  *   Khung phiếu  DocSheet · DocSheetPanel — form chứng từ cùng mẫu phiếu mua, cột Trợ lý (1.5.0-draft, §3c; chữ ký ở src/doc-sheet.tsx)
+ *   Chứng từ     ChungTuKeToan — mở chứng từ kế toán theo mã nguồn (docKey): modal BH01 Chứng từ · Bút toán · Nhật ký định khoản (NT-BH-104)
  *   Ô ngày giờ   NgayInput · GioInput · NgayGioInput — dd/mm/yyyy, 24 giờ, lịch tiếng Việt; thay ô gốc type="date|time|datetime-local"
  *                (1.6.0-draft, §3d; chữ ký ở src/o-ngay.tsx)
  *   Lớp CSS      `btn` `btn-primary` `btn-xs` · `card` `card-body` · `grid` (bảng) · `input` · `badge` `badge-ok|warn|bad|info|gray` · `muted`
@@ -43,6 +44,8 @@ export interface UiKitApi {
 export interface PageHeaderProps { title: string; code?: string; subtitle?: string; actions?: ReactNode; /** Khoá tài liệu hướng dẫn (docs/huong-dan/<helpKey>.md) → nút Hướng dẫn. */ helpKey?: string }
 export interface FieldProps { label: string; children: ReactNode; full?: boolean; hint?: string }
 export interface ModalProps { title: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean }
+// [2026-12-08 12:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: modal chứng từ kế toán theo mã nguồn (đóng góp)
+export interface ChungTuKeToanProps { docKey: string; onClose: () => void; /** Nút riêng của màn (vd "Mở phiếu") cạnh nút Định khoản. */ actions?: ReactNode; title?: string }
 export interface MoneyProps { value: number | null | undefined; blankZero?: boolean; bold?: boolean }
 
 /** Bản thật khung giao diện cung cấp. */
@@ -57,6 +60,8 @@ export interface UiKitImpl extends UiKitGridImpl, UiKitDocSheetImpl, UiKitONgayI
   Modal: ComponentType<ModalProps>;
   Money: ComponentType<MoneyProps>;
   StatusBadge: ComponentType<{ status: string }>;
+  /** NT-BH-104: modal chứng từ kế toán (BH01); khung chưa có → báo chưa hỗ trợ. */
+  ChungTuKeToan?: ComponentType<ChungTuKeToanProps>;
   api: UiKitApi;
   errorText(err: unknown): string;
   useCan(): (permission: string) => boolean;
@@ -82,6 +87,12 @@ export const Field = (p: FieldProps) => createElement(kit().Field, p);
 export const Modal = (p: ModalProps) => createElement(kit().Modal, p);
 export const Money = (p: MoneyProps) => createElement(kit().Money, p);
 export const StatusBadge = (p: { status: string }) => createElement(kit().StatusBadge, p);
+// [2026-12-08 12:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: bấm đúp một phiếu ở màn module mở chứng từ kế toán (Chứng từ · Bút toán · Nhật ký định khoản) (đóng góp)
+export const ChungTuKeToan = (p: ChungTuKeToanProps): ReactElement => {
+  const C = kit().ChungTuKeToan;
+  if (C) return createElement(C, p);
+  return createElement(kit().Modal, { title: p.title ?? 'Chứng từ', onClose: p.onClose, children: createElement('div', { className: 'muted' }, 'Khung giao diện chưa hỗ trợ xem chứng từ kế toán.') });
+};
 
 // [2026-11-12 10:00 PM Võ Hoàng] POS-UIKIT — 1.4.0-draft §3b: hàm chuyển tới bảng lưới, thẻ chỉ số, bộ tham số, ô chọn của Core (đóng góp)
 export function DataGrid<T>(p: DataGridProps<T>): ReactElement {

@@ -588,3 +588,15 @@ html.gd-xanh.gd-sang .picker-opt.active .picker-code { color: var(--brand-700); 
 /* [2026-12-05 01:40 AM Nguyễn Văn Thủy] MH11 — ô Phân kho có nút + không tràn sang ô bên cạnh: ô nhập co theo cột (đóng góp) */
 .kho-add > .picker input { width: 100%; min-width: 0; padding-right: 30px; }
 .kho-add > .picker ~ .picker-add { right: 4px; }
+
+/* [2026-12-08 01:39 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: nút điều hướng (← Danh sách, quay lại) nổi rõ — nền xanh nhạt, viền + chữ xanh; thanh thẻ chính
+   của trang (BH18 Tổng quan · CTKM · Báo cáo) dạng nút bấm to, thẻ đang mở nền xanh — dùng chung, thêm lớp tabs-chinh / btn-dieu-huong (đóng góp) */
+.btn-dieu-huong, html.gd-xanh .btn-dieu-huong { color: var(--brand-700); border-color: var(--brand-500); background: var(--brand-50); font-weight: 600; }
+.btn-dieu-huong:hover, html.gd-xanh .btn-dieu-huong:hover { background: var(--brand-100); border-color: var(--brand-600); }
+.tabs.tabs-chinh { gap: 6px; padding: 0 0 6px; border-bottom: 2px solid var(--brand-100); overflow: visible; }
+.tabs.tabs-chinh .tab, html.gd-xanh .tabs.tabs-chinh .tab {
+  padding: 6px 18px; font-size: 14px; font-weight: 600; color: var(--ink-700); background: #fff;
+  border: 1px solid var(--line-strong, #cfd8e3); border-radius: 6px;
+}
+.tabs.tabs-chinh .tab:hover { background: var(--brand-50); border-color: var(--brand-500); color: var(--brand-700); }
+.tabs.tabs-chinh .tab.active, html.gd-xanh .tabs.tabs-chinh .tab.active { background: var(--brand-600); border-color: var(--brand-600); color: #fff; }
