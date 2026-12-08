@@ -22,10 +22,12 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@bizcity/platform": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.12/bizcity-platform-0.8.0-beta.12.tgz",
     "@ketoan/contracts": "0.1.0",
     "kysely": "0.28.20",
     "zod": "4.6.7"
+  },
+  "peerDependencies": {
+    "@bizcity/platform": "*"
   },
   "devDependencies": {
     "@types/node": "20.17.6",
