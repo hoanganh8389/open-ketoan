@@ -20,7 +20,7 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 218
+      "count": 216
     },
     {
       "key": "partial",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 382
+      "count": 384
     }
   ],
   "items": [
@@ -11012,9 +11012,15 @@
       "phase": "PHASE-045",
       "title": "B4: đối soát P01–P12 runtime cũ ↔ UAR, tiêm lỗi; AT-27 {tong-hop} — lane R làm thay lane I (chủ dự án 2026-12-07, Q045-13)",
       "priority": "P0",
-      "status": "todo",
-      "column": "todo",
-      "claim": null,
+      "status": "partial",
+      "column": "doing",
+      "claim": {
+        "who": "Johnny Chu - Chu Hoàng Anh (lane R, phiên Claude, s045-13-b4a)",
+        "branch": "feat/phase-045-b4a-parity",
+        "state": "đang làm",
+        "since": "2026-12-08",
+        "dot": "PHASE-045 · S045-13 B4a — chạy toàn bộ bộ test API trên đường UAR và đường cũ, so từng ca (hồi quy …"
+      },
       "modules": [
         "he-thong",
         "tong-hop"
@@ -11146,15 +11152,9 @@
       "phase": "PHASE-045",
       "title": "Health trên đường UAR trả bookMode, envLabel, bugReportUrl, phiên bản bản dựng như đường cũ (B3-UAR-ENTRY §6) — giao diện không mất dải nhãn môi trường / nút b…",
       "priority": "P0",
-      "status": "partial",
-      "column": "doing",
-      "claim": {
-        "who": "Johnny Chu - Chu Hoàng Anh (lane R, phiên Claude, s045-21-system-info)",
-        "branch": "feat/phase-045-s045-21-system-info",
-        "state": "đang làm",
-        "since": "2026-12-08",
-        "dot": "PHASE-045 · S045-21 — thông tin bản cài trên đường UAR (điều kiện G5, Q045-13): route công khai GET…"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [
         "he-thong",
         "tong-hop"
@@ -11168,8 +11168,8 @@
       "phase": "PHASE-045",
       "title": "Worker / sự kiện chạy thật trên đường UAR (events: true): outbox dispatcher, đồng hồ, subscriber miền; không chạy hai dispatcher cùng lúc khi đối soát",
       "priority": "P0",
-      "status": "todo",
-      "column": "todo",
+      "status": "done",
+      "column": "done",
       "claim": null,
       "modules": [
         "he-thong",

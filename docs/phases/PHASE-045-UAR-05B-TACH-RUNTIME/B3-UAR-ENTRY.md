@@ -163,3 +163,27 @@ Còn lại để B3b thành mã thật (không phải bản nháp):
 **Nghiệm thu:** test bước 4 xanh; đột biến (bỏ route; gắn route vào trong nhánh `ketoanCoreHealth`; bỏ `public`) đỏ; chạy thật `start:uar` với `ENV_LABEL` đặt ⇒ `curl /api/v1/system/info` trả nhãn, web hiện dải nhãn; `selfcheck --strict` không đỏ thêm.
 
 **Ngoài phạm vi:** đổi hợp đồng health của lõi (hướng (b)); S045-22 worker / sự kiện; chuyển mặc định (S045-15).
+
+**Kết quả (2026-12-08):** <!-- [2026-12-08 06:25 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-21 xong -->#1095 vào `dev` (2ca9e3f9), đúng bảng trên. Test `uar-info.test.ts` 3/3 (cùng `uar-main`, `uar-readiness`, `uar-lock-check`: 13/13); đột biến bỏ `public` / chỉ gắn ở đường cũ / bỏ `envLabel` đều đỏ. Chạy thật `main-uar` với `ENV_LABEL=THU-S045-21`: `/api/v1/system/info` trả `envLabel`, `bugReportUrl`, `kernel` 0.8.0-beta.11; health của lõi trả `{ ok, state, core }`. Chưa mở trình duyệt nhìn dải nhãn (phía web chỉ đổi đường gọi, cùng kiểu).
+
+## 11. S045-22 — worker / sự kiện chạy thật trên đường UAR (thiết kế, R-FLOW-2)
+<!-- [2026-12-08 06:25 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-22: điều kiện thứ ba của G5 (Q045-13) -->
+
+**Đích:** chứng minh bằng test chạy thật rằng trên đường UAR, việc nền của open-ketoan (dispatcher outbox, đồng hồ, subscriber miền) chạy như đường cũ; và để B4 (đối soát) chạy được đường UAR **không** kèm dispatcher thứ hai.
+
+**Sự thật đo được (lõi 0.8.0-beta.11):**
+- Đường cũ: `main.ts` gọi `startEventRuntime(app.log)` của `@bizcity/platform/core/events` sau `listen`; khi dừng: `stopEvents` ⇒ `app.close` ⇒ `shutdownTracing` ⇒ `closeDb`.
+- Đường UAR: `createServer({ events: true })` gọi **cùng hàm đó** trong `handle.start()` sau `listen`; `handle.close()` đóng theo đúng thứ tự trên. Cây gói chỉ có một bản `@bizcity/platform` (không có bản lồng trong `@bizcity/server`), nên bộ đăng ký subscriber là một.
+- open-ketoan không đăng ký vòng nền riêng (`registerEventLoop`): chỉ có dispatcher 1 giây + đồng hồ 60 giây của Platform.
+- Bản thử cục bộ: phát một sự kiện vào outbox ⇒ dispatcher của tiến trình UAR giao cho subscriber thử sau ~0,5 giây; đổi `events: false` ⇒ test đỏ.
+
+| # | Việc | Tệp |
+|---|---|---|
+| 1 | `KetoanServerOptions.events?: boolean` (mặc định `true`) truyền vào `createServer`; `false` = không dispatcher / đồng hồ trong tiến trình — dùng cho bộ đối soát B4 chạy song song với đường cũ trên cùng CSDL. Không thêm biến môi trường (SC-CON-7) | `apps/api/src/main-uar.ts` |
+| 2 | Test mở cổng thật (`port: 0`): subscriber trên đường UAR trùng danh sách đường cũ; phát vào outbox ⇒ giao xong (`event_deliveries.status = done`, 1 lượt) không gọi `dispatchOnce` tay; `events: false` ⇒ sự kiện vẫn `pending` sau 3 giây; `close()` xong, trạng thái `STOPPED` | `apps/api/test/uar-events.test.ts` (mới) |
+
+**Nghiệm thu:** test bước 2 xanh; đột biến (bỏ `events: true` mặc định; bỏ truyền tuỳ chọn) đỏ; `selfcheck --strict` không đỏ thêm.
+
+**Ngoài phạm vi:** đổi `docker/api-entrypoint.sh` / `npm start` sang `main-uar` (S045-15); đồng hồ 60 giây không đo trong test (cùng hàm `tickClock`, đã có `events.test.ts`); B4.
+
+**Kết quả (2026-12-08):** <!-- [2026-12-08 06:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-22 xong -->#1103 vào `dev` (910d7268), đúng bảng trên. `uar-events.test.ts` 4/4: `events: false` ⇒ sau 3 giây sự kiện còn `pending`, 0 lượt; subscriber trùng đường cũ; mặc định ⇒ giao cả sự kiện mới lẫn sự kiện đang chờ (`done`, 1 lượt) trong vài giây; `close()` ⇒ `STOPPED`. Đột biến (mặc định `false`; bỏ truyền tuỳ chọn) đều đỏ. Cùng 6 tệp UAR + `events.test.ts`: 29/29.
