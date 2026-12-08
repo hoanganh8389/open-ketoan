@@ -21,10 +21,7 @@
 import type { Routes } from './types.js';
 import { authRoutes } from '../modules/auth/auth.routes.js';
 import { systemRoutes } from '../modules/system/system.routes.js';
-import { evidenceRoutes } from '../modules/system/evidence.routes.js';
-import { eventRoutes } from '../modules/system/events.routes.js';
 // [2026-11-02 11:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-024 — CORE_ROUTES thêm findingsRoutes (thư viện mã hai cổng, ADR-0019)
-import { findingsRoutes } from '../modules/system/findings.routes.js';
 // [2026-11-10 10:50 PM Johnny Chu - Chu Hoàng Anh] PHASE-034 — B3a (S034-5): GET /api/v1/system/gates cho thẻ Cổng & bộ kiểm ở HT10
 import { gatesRoutes } from '../modules/system/gates.routes.js';
 // [2026-11-10 11:50 PM Johnny Chu - Chu Hoàng Anh] PHASE-034 — B4 (S034-7): GET /api/v1/system/engines cho thẻ Bộ máy ở HT10
@@ -41,8 +38,6 @@ import { congCuRoutes } from '../modules/system/cong-cu.routes.js';
 import { loiHeThongRoutes } from '../modules/system/loi-he-thong.js'; // [2026-11-25 Nguyễn Văn Thủy] HT20 Lỗi hệ thống (đóng góp) // [2026-11-25 Nguyễn Văn Thủy] HT13 Công cụ & giám sát (đóng góp)
 import { mcpRoutes } from '../modules/system/mcp.routes.js';
 import { metricsRoutes } from '../modules/system/metrics.routes.js';
-import { presenceRoutes } from '../modules/system/presence.js';
-import { clientErrorsRoutes } from '../modules/system/client-errors.routes.js'; // [2026-11-22 04:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-038 — B4b: lỗi giao diện về logs/web-client.log
 import { accessRoutes } from '../modules/access/access.routes.js';
 import { appsRoutes } from '../modules/apps/apps.routes.js';
 // [2026-11-22 10:48 AM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B5a: CORE_ROUTES thêm provisioningRoutes (Provisioning API /_sites/v1, chỉ chế độ multi + tên miền điều hành)
@@ -91,6 +86,23 @@ import { phieuKhoRoutes } from './kho/phieu-kho.js';
 import { inventoryReportRoutes } from '../modules/inventory/inventory-report.routes.js';
 // [2026-11-24 07:10 PM Johnny Chu - Chu Hoàng Anh] SPINE-3 — Q-SPINE-3: changefeed + digest danh mục (bizcity_sync@1)
 import { syncRoutes } from '../modules/sync/sync.routes.js';
+// [2026-12-08 08:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-12 A3 (LUOT-A §2): khối 1–3 lượt A gắn BẢN CỦA LÕI (@bizcity/platform 0.8.0-beta.12, open-silk #513) — cùng mã action,
+//   đường, quyền như năm tệp đã xoá (system/{events,evidence,findings}.routes.ts, presence.ts, client-errors.routes.ts). Một chỗ gắn cho cả đường cũ lẫn UAR.
+//   Mã phát hiện: lõi để app chọn quyền đọc (luật ranh giới lõi của open-silk) — kế toán dùng quyền danh mục như trước.
+import { mountActions } from '@bizcity/platform/core/actions';
+import { EVENTS_ACTIONS } from '@bizcity/platform/core/events-actions';
+import { EVIDENCE_ACTIONS } from '@bizcity/platform/core/evidence-actions';
+import { findingsActions } from '@bizcity/platform/core/findings-actions';
+import { mountPresenceRoutes } from '@bizcity/platform/core/presence';
+import { mountClientErrorRoutes } from '@bizcity/platform/core/client-errors';
+
+const evidenceRoutes: Routes = async (app) => { mountActions(app, [...EVIDENCE_ACTIONS]); };
+const eventRoutes: Routes = async (app) => { mountActions(app, [...EVENTS_ACTIONS]); };
+// Tạo MỘT lần: sổ action là của tiến trình, dựng app lần hai (test, UAR) với đối tượng mới ⇒ "Trùng mã action".
+const KETOAN_FINDINGS_ACTIONS = findingsActions('catalog:read');
+const findingsRoutes: Routes = async (app) => { mountActions(app, [...KETOAN_FINDINGS_ACTIONS]); };
+const presenceRoutes: Routes = mountPresenceRoutes;
+const clientErrorsRoutes: Routes = mountClientErrorRoutes;
 
 export const CORE_ROUTES: Routes[] = [
   authRoutes, systemRoutes, evidenceRoutes, eventRoutes, findingsRoutes, gatesRoutes, enginesRoutes, devToolsBoardRoutes, librariesRoutes, catalogRulesRoutes, devtoolsRoutes, congCuRoutes, loiHeThongRoutes, mcpRoutes, metricsRoutes, presenceRoutes, clientErrorsRoutes, accessRoutes, appsRoutes, provisioningRoutes,

@@ -181,7 +181,6 @@ export const LAYER_MAP = [
   ['modules/auth/', 'P', 'permissions'],
   ['modules/auth/wp-sso.ts', 'A', 'adapters/wordpress'],
   ['modules/system/', 'P', 'module-sdk'],
-  ['modules/system/presence.ts', 'P', 'permissions'],
   ['modules/system/system.routes.ts', 'P', 'cli'],
   ['modules/system/diagnostics.ts', 'P', 'cli'],
   // packages/platform/src (D010-7 chặng 2): core/, db/, config/ dùng chung dòng ở trên; ba thư mục riêng của gói:
@@ -191,10 +190,7 @@ export const LAYER_MAP = [
   // packages/kernel/src (D010-7 chặng 3): modules/…, core/posting-modes.ts, db/seed.ts dùng chung dòng ở trên; gốc gói là cổng công khai.
   ['index.ts', 'K', 'kernel/public'],
   ['fastify-swagger.d.ts', 'K', 'kernel/public'],
-  ['modules/system/evidence.routes.ts', 'P', 'audit'],
-  ['modules/system/events.routes.ts', 'P', 'events'],
   ['modules/system/catalog-rules.routes.ts', 'P', 'bizcity.config'], // [2026-11-03 11:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-024 — HT09 duyệt luật nhắc, công tắc tự thêm mặt hàng
-  ['modules/system/findings.routes.ts', 'P', 'diagnostics'], // [2026-11-02 11:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-024 — thư viện mã hai cổng
   ['modules/system/mcp.routes.ts', 'P', 'mcp'],
   ['modules/system/metrics.routes.ts', 'P', 'observability'],
   // [2026-11-01 10:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-019 — W2: Bàn điều tra (API trung gian đọc trace / log) → P observability
