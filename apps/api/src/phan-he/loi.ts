@@ -21,7 +21,10 @@
 import type { Routes } from './types.js';
 import { authRoutes } from '../modules/auth/auth.routes.js';
 import { systemRoutes } from '../modules/system/system.routes.js';
+import { EVIDENCE_ACTIONS } from '@bizcity/platform/core/evidence-actions'; // S046-12 A3: bản của lõi
+import { EVENTS_ACTIONS } from '@bizcity/platform/core/events-actions'; // S046-12 A3: bản của lõi
 // [2026-11-02 11:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-024 — CORE_ROUTES thêm findingsRoutes (thư viện mã hai cổng, ADR-0019)
+import { findingsActions } from '@bizcity/platform/core/findings-actions'; // S046-12 A3: bản của lõi
 // [2026-11-10 10:50 PM Johnny Chu - Chu Hoàng Anh] PHASE-034 — B3a (S034-5): GET /api/v1/system/gates cho thẻ Cổng & bộ kiểm ở HT10
 import { gatesRoutes } from '../modules/system/gates.routes.js';
 // [2026-11-10 11:50 PM Johnny Chu - Chu Hoàng Anh] PHASE-034 — B4 (S034-7): GET /api/v1/system/engines cho thẻ Bộ máy ở HT10
@@ -38,6 +41,8 @@ import { congCuRoutes } from '../modules/system/cong-cu.routes.js';
 import { loiHeThongRoutes } from '../modules/system/loi-he-thong.js'; // [2026-11-25 Nguyễn Văn Thủy] HT20 Lỗi hệ thống (đóng góp) // [2026-11-25 Nguyễn Văn Thủy] HT13 Công cụ & giám sát (đóng góp)
 import { mcpRoutes } from '../modules/system/mcp.routes.js';
 import { metricsRoutes } from '../modules/system/metrics.routes.js';
+import { mountPresenceRoutes } from '@bizcity/platform/core/presence'; // S046-12 A3: bản của lõi
+import { mountClientErrorRoutes } from '@bizcity/platform/core/client-errors'; // S046-12 A3: bản của lõi (route lỗi giao diện PHASE-038 B4b)
 import { accessRoutes } from '../modules/access/access.routes.js';
 import { appsRoutes } from '../modules/apps/apps.routes.js';
 // [2026-11-22 10:48 AM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B5a: CORE_ROUTES thêm provisioningRoutes (Provisioning API /_sites/v1, chỉ chế độ multi + tên miền điều hành)
@@ -90,11 +95,6 @@ import { syncRoutes } from '../modules/sync/sync.routes.js';
 //   đường, quyền như năm tệp đã xoá (system/{events,evidence,findings}.routes.ts, presence.ts, client-errors.routes.ts). Một chỗ gắn cho cả đường cũ lẫn UAR.
 //   Mã phát hiện: lõi để app chọn quyền đọc (luật ranh giới lõi của open-silk) — kế toán dùng quyền danh mục như trước.
 import { mountActions } from '@bizcity/platform/core/actions';
-import { EVENTS_ACTIONS } from '@bizcity/platform/core/events-actions';
-import { EVIDENCE_ACTIONS } from '@bizcity/platform/core/evidence-actions';
-import { findingsActions } from '@bizcity/platform/core/findings-actions';
-import { mountPresenceRoutes } from '@bizcity/platform/core/presence';
-import { mountClientErrorRoutes } from '@bizcity/platform/core/client-errors';
 
 const evidenceRoutes: Routes = async (app) => { mountActions(app, [...EVIDENCE_ACTIONS]); };
 const eventRoutes: Routes = async (app) => { mountActions(app, [...EVENTS_ACTIONS]); };
