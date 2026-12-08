@@ -346,7 +346,7 @@ export function PurposeDialog({ p, range, buyRange, onClose }: { p: Partial<Purp
   const qc = useQueryClient();
   const [v, setV] = useState({
     code: p.code ?? '', name: p.name ?? '', direction: p.direction ?? 'decrease', accountCode: p.accountCode ?? '', isActive: p.isActive ?? true,
-    loai: loaiCua(p.toStock, p.followUp), stockGroup: p.stockGroup ?? (p.isNew ? '156' : ''),
+    loai: loaiCua(p.toStock, p.followUp), stockGroup: p.stockGroup ?? (p.isNew ? '15' : ''),
   });
   const [thu, setThu] = useState(false);
   const [maTay, setMaTay] = useState(!p.isNew);
@@ -562,13 +562,13 @@ const ttBen = (l: SLine | undefined, keys: Map<string, Key>): TrangThai => {
 /** Nhóm cho thêm lý do (nghiệp vụ mở rộng) và phạm vi tự suy: nhập / xuất kho khác dùng mục đích tăng / giảm kho, mua dùng mục đích mua vào. */
 const THEM_O: Record<string, { direction: 'increase' | 'decrease' | 'purchase'; toStock?: boolean }> = {
   'Nhập kho khác': { direction: 'increase' }, 'Xuất kho khác': { direction: 'decrease' },
-  'Mua nhập kho': { direction: 'purchase', toStock: true }, 'Mua dịch vụ, chi phí': { direction: 'purchase', toStock: false },
+  'Mua vào theo mục đích': { direction: 'purchase', toStock: false },
 };
 /** Tên bên của nhóm dòng sổ (chuyển kho, chuyển tiền): ghi rõ kho gửi / kho nhận, nơi chuyển / nơi nhận tiền. */
 const TEN_BEN: Record<string, string> = { 'Chi nhánh xuất': 'Kho gửi', 'Chi nhánh nhận (khi xác nhận nhận hàng)': 'Kho nhận', 'Nơi chuyển': 'Nơi chuyển tiền', 'Nơi nhận': 'Nơi nhận tiền' };
 const TS_LOC_CP = '154;241;627;632;641;642;811';
 // [2026-12-09 09:00 AM Nguyễn Văn Thủy] HT — nút thêm mỗi nhóm một tên riêng (trước đây hai nút cùng ghi "Mục đích mua") (đóng góp)
-const NHAN_THEM: Record<string, string> = { 'Mua nhập kho': 'Mục đích nhập kho', 'Mua không qua kho': 'Mục đích không qua kho', 'Mua dịch vụ, chi phí': 'Mục đích dịch vụ, chi phí', 'Nhập kho khác': 'Lý do nhập', 'Xuất kho khác': 'Lý do xuất' };
+const NHAN_THEM: Record<string, string> = { 'Mua vào theo mục đích': 'Mục đích mua', 'Nhập kho khác': 'Lý do nhập', 'Xuất kho khác': 'Lý do xuất' };
 const xauHon = (a: TrangThai, b: TrangThai): TrangThai => (['off', 'missing', 'confirm', 'ok'].find((x) => x === a || x === b) as TrangThai);
 type NhomId = 'mua' | 'ban' | 'kho' | 'tien' | 'ts';
 /** Nguồn một dòng con: nhóm dòng sổ của nghiệp vụ (mã + tên nhóm bắt đầu bằng), mục đích (lọc), lý do của nghiệp vụ, khoá tài khoản. */
@@ -581,9 +581,9 @@ const CAY: Record<NhomId, { ten: string; nguon: Nguon[] }[]> = {
     // [2026-12-08 02:30 PM Nguyễn Văn Thủy] HT — mục đích mua (một mục đích ở đầu phiếu mua, cùng form mua hàng) chia 3 nhóm như ô chọn trên phiếu:
     //   nhập kho (Nợ TK kho, bắt buộc phân kho) · không qua kho (CCDC dùng ngay, TSCĐ, chờ phân bổ) · dịch vụ, chi phí — hai nhóm sau Nợ TK của
     //   mục đích là gợi ý, kế toán sửa được từng dòng trên phiếu (đóng góp)
-    { ten: 'Mua nhập kho', nguon: [{ md: (p) => p.direction === 'purchase' && p.toStock !== false }, { biz: 'purchase', grp: 'Hàng vào kho' }] },
-    { ten: 'Mua không qua kho', nguon: [{ md: (p) => p.direction === 'purchase' && p.toStock === false && Boolean(p.followUp && p.followUp !== 'none') }] },
-    { ten: 'Mua dịch vụ, chi phí', nguon: [{ md: (p) => p.direction === 'purchase' && p.toStock === false && !(p.followUp && p.followUp !== 'none') }] },
+    // [2026-12-09 09:00 AM Nguyễn Văn Thủy] HT — một nhóm "Mua vào theo mục đích": đúng các mục đích hiện ở ô Mục đích mua của phiếu (đang dùng);
+    //   mục đích ngừng dùng ẩn; thêm mục đích ở đây là phiếu mua, MH22 có ngay (đóng góp)
+    { ten: 'Mua vào theo mục đích', nguon: [{ md: (p) => p.direction === 'purchase' && p.isActive }, { biz: 'purchase', grp: 'Hàng vào kho' }] },
     { ten: 'Nhận hàng tặng nhà cung cấp', nguon: [{ biz: 'purchase', grp: 'Nhận quà' }, { md: (p) => MD_NHAN_QUA.has(p.code) }] },
     { ten: 'Thanh toán ngay', nguon: [{ biz: 'purchase', grp: 'Trả tiền ngay' }] },
     { ten: 'Trả hàng nhà cung cấp', nguon: [{ biz: 'purchase_return', grp: 'Hàng ra kho' }, { biz: 'purchase_return', grp: 'Chênh lệch' }] },
