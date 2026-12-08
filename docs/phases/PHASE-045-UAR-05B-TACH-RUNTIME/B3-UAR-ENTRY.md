@@ -185,3 +185,5 @@ Còn lại để B3b thành mã thật (không phải bản nháp):
 **Nghiệm thu:** test bước 2 xanh; đột biến (bỏ `events: true` mặc định; bỏ truyền tuỳ chọn) đỏ; `selfcheck --strict` không đỏ thêm.
 
 **Ngoài phạm vi:** đổi `docker/api-entrypoint.sh` / `npm start` sang `main-uar` (S045-15); đồng hồ 60 giây không đo trong test (cùng hàm `tickClock`, đã có `events.test.ts`); B4.
+
+**Kết quả (2026-12-08):** <!-- [2026-12-08 06:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-22 xong -->#1103 vào `dev` (910d7268), đúng bảng trên. `uar-events.test.ts` 4/4: `events: false` ⇒ sau 3 giây sự kiện còn `pending`, 0 lượt; subscriber trùng đường cũ; mặc định ⇒ giao cả sự kiện mới lẫn sự kiện đang chờ (`done`, 1 lượt) trong vài giây; `close()` ⇒ `STOPPED`. Đột biến (mặc định `false`; bỏ truyền tuỳ chọn) đều đỏ. Cùng 6 tệp UAR + `events.test.ts`: 29/29.
