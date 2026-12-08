@@ -15,7 +15,7 @@
     {
       "key": "blocked",
       "label": "Bị chặn",
-      "count": 42
+      "count": 41
     },
     {
       "key": "todo",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 386
+      "count": 387
     }
   ],
   "items": [
@@ -11280,8 +11280,8 @@
       "phase": "PHASE-046",
       "title": "Lõi bổ sung cho đợt 2: module bắt buộc trong MODULEACTIONS, action api-keys, trường health của app, bí danh mã action",
       "priority": "P0",
-      "status": "blocked",
-      "column": "blocked",
+      "status": "done",
+      "column": "done",
       "claim": null,
       "modules": [
         "he-thong",
