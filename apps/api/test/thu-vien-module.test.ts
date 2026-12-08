@@ -11,7 +11,7 @@ import { defineAction, runAction } from '../src/core/actions.js';
 import type { AuthContext, Permission } from '../src/core/auth.js';
 import { flushLibraryUsage, getLibrary, resetLibraryUsage, saveLibraryConfig } from '@bizcity/platform/core/libraries/index';
 import { resetModuleLibraryDecls } from '@bizcity/platform/core/libraries/context';
-import { moduleVerdict } from '../src/modules/system/libraries.routes.js';
+import { moduleVerdict } from '@bizcity/platform/core/library-actions'; // [2026-12-08 10:50 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-13: ở lõi
 import { call, setupTenant, type TestCtx } from './helpers.js';
 import { libraryUsageRows } from '@bizcity/platform/core/libraries/usage';
 
