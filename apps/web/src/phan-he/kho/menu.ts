@@ -44,9 +44,9 @@ export const khoMenu: MenuItem[] = [
     key: 'kho-danh-muc',
     label: 'Danh mục kho',
     children: [
-      { key: 'kho-mat-hang', label: 'Danh mục mặt hàng', path: '/danh-muc/mat-hang', code: 'DM10' },
+      { key: 'kho-mat-hang', label: 'Danh sách hàng hoá, dịch vụ', path: '/danh-muc/mat-hang', code: 'DM10' },
       { key: 'kho-don-vi-tinh', label: 'Danh mục đơn vị tính', path: '/danh-muc/don-vi-tinh', code: 'DM15' },
-      { key: 'kho-phan-loai', label: 'Nhóm hàng', path: '/danh-muc/phan-loai-hang', code: 'DM11' },
+      { key: 'kho-phan-loai', label: 'Danh mục hàng hoá, dịch vụ', path: '/danh-muc/phan-loai-hang', code: 'DM11' },
       // [2026-11-10 04:30 PM Nguyễn Văn Thủy] PHASE-026 — ẩn Mặt hàng - Tài khoản (ACC17): định khoản theo Tài khoản ngầm định ACC41 (đóng góp)
       { key: 'kho-so-do-to-chuc', label: 'Cơ cấu tổ chức', path: '/danh-muc/so-do-to-chuc', code: 'DM16' },
       { key: 'kho-loai-kho', label: 'Loại kho', path: '/danh-muc/loai-kho', code: 'DM18' },

@@ -61,6 +61,9 @@ export interface PLine {
   note?: string;
   /** Quy cách: số ĐVT nhỏ nhất trong một thùng (in đơn, làm tròn SL). */
   pack?: number;
+  /** [2026-12-07 Nguyễn Văn Thủy] VD — MỤC ĐÍCH CỦA DÒNG ("loại dòng", danh mục Mục đích nhập xuất, hướng mua vào): trống = theo mục đích của phiếu.
+   *  Mục đích không nhập kho (CCDC dùng ngay 242, TSCĐ 211, chi phí 64x…) → dòng không vào kho, Nợ TK của mục đích (hoặc TK dòng `account` trong nhóm được phép) (đóng góp) */
+  purposeCode?: string;
   /** Mã / tên hàng bên NCC. */
   nccSku?: string;
   nccName?: string;
@@ -157,6 +160,11 @@ export interface PDoc {
   costItem?: string;
   /** Chi phí / thưởng: tiêu thức phân bổ vào các mã hàng. */
   basis?: 'value' | 'qty';
+  /** [2026-12-07 Nguyễn Văn Thủy] VD — Thưởng / hỗ trợ NCC: 'goods' (mặc định) = giảm giá hàng mua (Có 156, giá vốn bình quân tự chia tồn / đã bán sang 632);
+   *  'other_income' = hỗ trợ thuần tiền không gắn hàng (trưng bày, marketing không xuất hoá đơn) → Nợ 331 / Có 711 (tài liệu kế toán, docs/nghiep-vu/46) (đóng góp) */
+  rebateAs?: 'goods' | 'other_income';
+  /** [2026-12-07 Nguyễn Văn Thủy] VD — hiển thị cột Mã / Tên hàng trên phiếu: mã, tên bên mình (mặc định) hay của NCC; chỉ là cách xem, dòng luôn mang mã mình (đóng góp) */
+  tenHienThi?: 'minh' | 'ncc';
   /** Thưởng: chính sách + kỳ đã tính (chặn tính trùng). */
   rebate?: { policyCode: string; period: string; base: number; rate: number; detail: string[] };
   /** [2026-11-18 12:00 AM Nguyễn Văn Thủy] Thuộc hợp đồng mua (mã trong Danh mục hợp đồng): đơn đặt chọn / tự gợi ý, phiếu lập từ đơn kế thừa; bút toán mang mã hợp đồng (đóng góp). */
@@ -1070,7 +1078,7 @@ export function rebateFor(p: Policy, sales: { total: number; byDay?: Record<numb
 
 export interface Entry { debit: string; credit: string; amount: number; text: string }
 /** Tài khoản mặc định; máy chủ truyền tài khoản thật của đơn vị (cấu hình hạch toán) qua opts.accounts. */
-export const ACC = { expense: '6427', stock: '1561', vatIn: '1331', payable: '3312', cash: '1111', bank: '1121', giftIncome: '711', giftExpense: '6418', finIncome: '515' };
+export const ACC = { expense: '6427', stock: '1561', vatIn: '1331', payable: '3312', cash: '1111', bank: '1121', giftIncome: '711', giftExpense: '6418', finIncome: '515', otherIncome: '711' };
 export type Accounts = typeof ACC;
 
 /** Giá trị quà không hoá đơn: giá trị hợp lý nhập trên dòng, không có thì giá trị khai ở mặt hàng. */
@@ -1086,12 +1094,17 @@ export function moneyAccountOf(doc: Pick<PDoc, 'method' | 'moneyAccount'>, A: Pi
   return cash ? A.cash : A.bank;
 }
 
-export function postingFor(doc: PDoc, calc: DocCalc, opts: { giftValue?: (sku: string) => number; accounts?: Partial<Accounts> } = {}): Entry[] {
+export function postingFor(doc: PDoc, calc: DocCalc, opts: { giftValue?: (sku: string) => number; accounts?: Partial<Accounts>; lineAccount?: (l: DocCalc['lines'][number]) => string | undefined } = {}): Entry[] {
   const A = { ...ACC, ...opts.accounts };
   const money = moneyAccountOf(doc, A);
   const e: Entry[] = [];
   if (doc.kind === 'receipt') {
-    if (calc.beforeTax) e.push({ debit: A.stock, credit: A.payable, amount: calc.beforeTax, text: 'Giá trị hàng nhập (đã trừ chiết khấu thương mại; hàng KM nhập kho giá 0, chia vào giá vốn)' });
+    // [2026-12-07 Nguyễn Văn Thủy] VD — dòng có mục đích không nhập kho: Nợ TK của mục đích dòng, phần còn lại vào kho (đóng góp)
+    const ngoai = new Map<string, number>();
+    for (const l of calc.lines) { const tk = opts.lineAccount?.(l); if (tk && l.beforeTax) ngoai.set(tk, (ngoai.get(tk) ?? 0) + l.beforeTax); }
+    const vaoKho = roundMoney(calc.beforeTax - [...ngoai.values()].reduce((t, x) => t + x, 0));
+    if (vaoKho) e.push({ debit: A.stock, credit: A.payable, amount: vaoKho, text: 'Giá trị hàng nhập (đã trừ chiết khấu thương mại; hàng KM nhập kho giá 0, chia vào giá vốn)' });
+    for (const [tk, tien] of ngoai) e.push({ debit: tk, credit: A.payable, amount: roundMoney(tien), text: 'Dòng không nhập kho (theo mục đích của dòng)' });
     if (calc.tax) e.push({ debit: A.vatIn, credit: A.payable, amount: calc.tax, text: 'Thuế GTGT đầu vào' });
   } else if (doc.kind === 'gift_in') {
     const v = calc.lines.reduce((s, l) => s + giftLineValue(l, opts.giftValue), 0);
@@ -1127,6 +1140,8 @@ export function postingFor(doc: PDoc, calc: DocCalc, opts: { giftValue?: (sku: s
       const rate = TAX_RATE[doc.taxCode ?? ''] ?? 0;
       if (rate) e.push({ debit: A.vatIn, credit: A.payable, amount: Math.round((num(doc.amount) * rate) / 100), text: 'Thuế GTGT đầu vào của dịch vụ' });
     }
+  } else if (doc.kind === 'rebate' && doc.rebateAs === 'other_income') {
+    e.push({ debit: A.payable, credit: A.otherIncome, amount: num(doc.amount), text: 'Hỗ trợ của nhà cung cấp không gắn hàng (trưng bày, marketing) — thu nhập khác, trừ vào công nợ' });
   } else if (doc.kind === 'rebate') {
     const rate = TAX_RATE[doc.taxCode ?? ''] ?? 0;
     if (rate) e.push({ debit: A.payable, credit: A.vatIn, amount: Math.round((num(doc.amount) * rate) / 100), text: 'Giảm thuế GTGT đầu vào theo hoá đơn điều chỉnh giảm' });
