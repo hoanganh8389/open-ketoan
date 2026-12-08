@@ -12,9 +12,9 @@
  *                                (lên bảng kê, MH22 nhận ra Đã lập); công nợ, thanh toán ngay như mọi chứng từ mua.
  * Cách lấy tên hàng, gộp dòng, thuế không khấu trừ: theo Thiết lập › Tuỳ chọn lập chứng từ. Thanh toán NCC: ở Tiền mặt / Tiền gửi.
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { PDoc, PLine, SupplierInvoice } from '@bizcity/mua-hang-domain';
+import type { PDoc, SupplierInvoice } from '@bizcity/mua-hang-domain';
 import { api, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { ErrorBox, Loading, Modal } from '@/components/ui';
@@ -26,10 +26,9 @@ import { lastUsed, useMuaHang, vnd as fmt } from '../du-lieu';
 import { invoiceApi, receiptPartsFromInvoice, type InvoiceDetail, type TuyChonLapChungTu } from './api';
 import { TUY_CHON_MAC_DINH, chungTuTuHoaDon } from './LapChungTuHoaDon';
 import { phieuChoHoaDon } from './NhanHoaDon';
-import { RaSoatLapChungTu, type DongChon } from './RaSoatLapChungTu';
 
 interface MucDich { code: string; name: string; direction: string; accountCode: string | null; isActive: boolean; toStock?: boolean; followUp?: string; requireCost?: boolean }
-type Mo = { loai: 'kho'; phieu: PDoc } | { loai: 'the'; kind: AssetKind; M: MucDich };
+type Mo = { loai: 'kho'; phieu: PDoc; ghep?: Record<string, number> } | { loai: 'the'; kind: AssetKind; M: MucDich };
 const LOAI_THE: Record<string, AssetKind> = { fixed_asset: 'fixed_asset', tool: 'tool', prepaid: 'prepaid' };
 /** Ngưỡng nguyên giá TSCĐ (TT 45/2013): hoá đơn có dòng từ mức này gợi ý mục đích TSCĐ. */
 const NGUONG_TSCD = 30_000_000;
@@ -37,26 +36,10 @@ const KHOA_NHO = 'mh22.muc-dich.';
 const doc = (k: string) => { try { return localStorage.getItem(k) ?? ''; } catch { return ''; } }; // nuot-loi: trình duyệt chặn bộ nhớ thì không nhớ lựa chọn
 const ghiNho = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* nuot-loi: như trên */ } };
 
-/** Dòng Mua dịch vụ theo hoá đơn: tên theo tuỳ chọn, thuế suất, hoá đơn của dòng; "Hạch toán tổng tiền" = một dòng mỗi thuế suất. */
-function dongDichVuTuHoaDon(inv: SupplierInvoice, tc: TuyChonLapChungTu, tk: string): PLine[] {
-  const ma = (rate: number | null, kk?: boolean) => (kk ? 'KKKN' : rate === null ? 'KCT' : rate >= 10 ? 'V10' : rate >= 8 ? 'V08' : rate >= 5 ? 'V05' : 'V00');
-  const voChiPhi = tc.thue === 'vao_chi_phi';
-  const ls = inv.lines.filter((l) => !l.isGift && (l.amount || l.taxAmount));
-  const goc = ls.length ? ls : [{ nccName: inv.sellerName || 'Dịch vụ', nccUnit: '', qty: 1, price: inv.totalBeforeTax, amount: inv.totalBeforeTax, taxRate: null as number | null, taxAmount: inv.totalTax, kkknt: false }];
-  const dong = (ten: string, unit: string, qty: number, tien: number, thue: number, rate: number | null, kk?: boolean, i = 0): PLine => {
-    const t = voChiPhi ? tien + thue : tien;
-    const sl = qty > 0 && Math.abs(Math.round(t / qty * 100) / 100 * qty - t) < 1 ? qty : 1;
-    return { lineKey: `dv${i + 1}`, sku: '', name: ten.slice(0, 500), unit, qty: sl, price: Math.round((t / sl) * 100) / 100, taxCode: voChiPhi ? 'KKKN' : ma(rate, kk), lineType: 'buy', account: tk };
-  };
-  if (tc.gopDong === 'tong') {
-    const nhom = new Map<string, { ten: string; tien: number; thue: number; rate: number | null; kk: boolean }>();
-    for (const l of goc) { const k = ma(l.taxRate, l.kkknt); const c = nhom.get(k) ?? { ten: l.nccName || 'Dịch vụ', tien: 0, thue: 0, rate: l.taxRate, kk: Boolean(l.kkknt) }; c.tien += Number(l.amount) || 0; c.thue += Number(l.taxAmount) || 0; nhom.set(k, c); }
-    return [...nhom.values()].map((c, i) => dong(c.ten, '', 1, c.tien, c.thue, c.rate, c.kk, i));
-  }
-  return goc.map((l, i) => dong(l.nccName || 'Dịch vụ', l.nccUnit || '', Number(l.qty) || 1, Number(l.amount) || 0, Number(l.taxAmount) || 0, l.taxRate, l.kkknt, i));
-}
 
-export function LapTheoMucDich({ id, onClose, onSaved, onSua, onNhan }: { id: string; onClose: () => void; onSaved: () => void; onSua: (id: string) => void; onNhan?: (inv: SupplierInvoice) => void }) {
+// [2026-12-08 08:00 PM Nguyễn Văn Thủy] MH22 — BỎ MÀN RÀ SOÁT: nút Lập chứng từ xổ sẵn mục đích (mucDich); bấm là mở thẳng phiếu mua / thẻ CCDC, TSCĐ.
+//   Dòng chưa ghép mã ghép ngay trên phiếu (ô Ghép mã, + tạo mã mới), tự duyệt — kiểm lại sau ở Hàng NCC chưa ghép mã (đóng góp)
+export function LapTheoMucDich({ id, mucDich, onClose, onSaved, onNhan }: { id: string; mucDich?: string; onClose: () => void; onSaved: () => void; onSua?: (id: string) => void; onNhan?: (inv: SupplierInvoice) => void }) {
   const qc = useQueryClient();
   const { user } = useAuth();
   const ct = useQuery({ queryKey: ['mua-hang', 'invoice', id], queryFn: () => invoiceApi.get(id) });
@@ -68,7 +51,7 @@ export function LapTheoMucDich({ id, onClose, onSaved, onSua, onNhan }: { id: st
   const mh = useMuaHang();
   const cay = useCayDonVi();
   const [mo, setMo] = useState<Mo | null>(null);
-  const [dang, setDang] = useState(false);
+  const [, setDang] = useState(false);
   const [loi, setLoi] = useState('');
 
   // Cách lấy dữ liệu: mặc định đơn vị (Thiết lập) ← lựa chọn riêng người dùng đã lưu trên máy này.
@@ -109,44 +92,22 @@ export function LapTheoMucDich({ id, onClose, onSaved, onSua, onNhan }: { id: st
   const chiNhanh = [wb, theoMst, lastUsed.get().branchCode].find((b) => b && khoCua(b).some((w) => w.isActive)) || wb || theoMst || '';
   const nhoKho = (b: string) => `${KHOA_NHO}kho.${b}`;
 
-  const chon = async (M: MucDich, che?: 'hang' | 'dv') => {
-    if (!inv) return;
-    setLoi(''); setDang(true);
-    try {
-      ghiNho(KHOA_NHO + inv.partnerCode, M.code);
-      if (M.toStock && !che) {
-        const chuaMa = inv.lines.some((l) => !l.sku);
-        const p = await receiptPartsFromInvoice(id, chuaMa ? await invoiceApi.maTam(id) : {}, { tenDong: tc.tenDong, gopDong: 'tung_dong' });
-        const dsKho = khoCua(chiNhanh);
-        const kho = dsKho.find((w) => w.code === doc(nhoKho(chiNhanh)))?.code || (chiNhanh ? cay.khoMacDinh(chiNhanh) : '') || dsKho.find((w) => w.isActive)?.code || '';
-        setMo({ loai: 'kho', phieu: {
-          id: `new-${Date.now()}`, kind: 'receipt', status: 'draft', docNo: '', docDate: inv.date, branchCode: dsKho.find((w) => w.code === kho)?.branchCode || chiNhanh,
-          partnerCode: inv.partnerCode, priceIncludesVat: false, warehouseCode: kho, invoice: p.invoice, lines: p.lines,
-          // Nhập theo hoá đơn NCC (không qua đơn đặt): lý do nhập ngoài đơn ghi sẵn số hoá đơn.
-          outsideOrder: { reason: `Nhập theo hoá đơn NCC số ${inv.no.replace(/^0+(?=\d)/, '')}` }, purposeCode: M.code,
-        } });
-      } else if (!che && M.followUp && LOAI_THE[M.followUp]) {
-        setMo({ loai: 'the', kind: LOAI_THE[M.followUp]!, M });
-      } else {
-        if (!M.accountCode) throw new Error(`Mục đích ${M.name} chưa khai TK Nợ (Tài khoản ngầm định ACC41)`);
-        // [2026-12-05 03:30 AM Nguyễn Văn Thủy] MH22 — học theo NCC (US-PBCP-06): lần trước cùng NCC, cùng đầu TK của mục đích → lấy TK chi tiết, khoản mục, bộ phận của lần đó (đóng góp)
-        const lt = d?.lanTruoc && d.lanTruoc.debitAccount.slice(0, 3) === M.accountCode.slice(0, 3) ? d.lanTruoc : null;
-        // [2026-12-07 Nguyễn Văn Thủy] tài liệu 43 bước A — chi phí mở form Mua dịch vụ (như mẫu: Lập chứng từ mua dịch vụ từ hoá đơn), thay chứng từ nghiệp vụ khác (đóng góp)
-        const tk = lt?.debitAccount ?? M.accountCode;
-        setMo({ loai: 'kho', phieu: {
-          id: `new-${Date.now()}`, kind: 'cost', status: 'draft', docNo: '', docDate: inv.date, branchCode: chiNhanh, partnerCode: inv.partnerCode, priceIncludesVat: false,
-          // hoá đơn ghi ở đầu chứng từ (thẻ Hoá đơn) như phiếu nhập; mục đích theo lựa chọn ở hộp này
-          invoice: { no: inv.no.replace(/^0+(?=\d)/, ''), ...(inv.series ? { serial: inv.series } : {}), date: inv.date, total: inv.total }, buyMode: che === 'hang' ? 'goods' : 'service',
-          lines: dongDichVuTuHoaDon(inv, tc, tk), ...(lt?.costItem ? { costItem: lt.costItem } : {}),
-        } });
-      }
-    } catch (e) { setLoi(errorText(e)); } finally { setDang(false); }
-  };
   const daGhi = () => { void qc.invalidateQueries({ queryKey: ['mua-hang'] }); void qc.invalidateQueries({ queryKey: ['documents'] }); onSaved(); };
 
+  // Bấm mục đích là mở luôn: TSCĐ / CCDC dùng ngay / chờ phân bổ → thẻ (khai ở phân hệ của nó); còn lại → phiếu mua một form.
+  const daMo = useRef(false);
+  useEffect(() => {
+    if (daMo.current || !inv || !md.data || !tcQ.data && tcQ.isLoading) return;
+    const M = md.data.find((x) => x.code === (mucDich || goiY) && x.direction === 'purchase' && x.isActive);
+    if (!M) return;
+    daMo.current = true;
+    ghiNho(KHOA_NHO + inv.partnerCode, M.code);
+    if (M.followUp && LOAI_THE[M.followUp] && !M.toStock) setMo({ loai: 'the', kind: LOAI_THE[M.followUp]!, M });
+    else void lap(M.code);
+  });
   if (mo?.loai === 'kho') {
     if (!mh.data) return <Modal small title="Lập chứng từ" onClose={onClose} footer={null}><Loading /></Modal>;
-    return <PhieuMuaForm value={mo.phieu} data={mh.data} onClose={onClose}
+    return <PhieuMuaForm value={mo.phieu} data={mh.data} onClose={onClose} {...(mo.ghep ? { ghepHoaDon: { id, lineNoOf: mo.ghep } } : {})}
       onSaved={() => { if (mo.phieu.warehouseCode) ghiNho(nhoKho(chiNhanh), mo.phieu.warehouseCode); daGhi(); void mh.refresh(); }} />;
   }
   if (mo?.loai === 'the' && inv) {
@@ -167,35 +128,27 @@ export function LapTheoMucDich({ id, onClose, onSaved, onSua, onNhan }: { id: st
   // [2026-12-07 Nguyễn Văn Thủy] VD — MÀN RÀ SOÁT thay hộp chọn hình thức: từng dòng có mã mình (bắt buộc với dòng nhập kho, ghép = phiếu ghép mã),
   //   mục đích (gợi ý), TK Nợ trong nhóm của mục đích; Lập → một chứng từ điền sẵn, chưa ghi (RaSoatLapChungTu.tsx) (đóng góp)
   const tkKho = tkMd.data?.find((x) => x.key === 'inventory')?.accountCode || '156';
-  const lap = async (dong: DongChon[], tenHienThi: 'minh' | 'ncc', contractCode: string, purposeCode: string) => {
+  const lap = async (purposeCode: string) => {
     if (!inv) return;
     setLoi(''); setDang(true);
     try {
-      const moi = dong.filter((x) => x.moi && x.sku);
-      if (moi.length) await invoiceApi.ghepDong(id, moi.map((x) => ({ lineNo: x.lineNo, sku: x.sku, ...(x.unit ? { unit: x.unit } : {}) })));
-      const moiNhat = moi.length ? await qc.fetchQuery({ queryKey: ['mua-hang', 'invoice', id, 'sau-ghep', Date.now()], queryFn: () => invoiceApi.get(id) }) : d!;
-      const hd = moiNhat.invoice;
+      const hd = inv;
       // Mọi hoá đơn đầu vào → PHIẾU NHẬP MUA (form mua hàng, có thẻ hoá đơn so sánh). [2026-12-08 02:30 PM Nguyễn Văn Thủy] MH — một mục đích
       //   cho cả phiếu: nhập kho → phân kho; không qua kho / dịch vụ → không phân kho, TK Nợ từng dòng (gợi ý theo mục đích, sửa được) (đóng góp)
       const chuaMa = hd.lines.some((l) => !l.sku);
       const M = (md.data ?? []).find((x) => x.code === purposeCode);
       const quaKho = !M || M.toStock !== false;
-      const map = quaKho ? {} : Object.fromEntries(dong.filter((x) => x.account).map((x) => [x.lineNo, { account: x.account }]));
-      const p = await receiptPartsFromInvoice(id, chuaMa ? await invoiceApi.maTam(id) : {}, { tenDong: 'danh_muc', gopDong: 'tung_dong' }, map);
+      const p = await receiptPartsFromInvoice(id, chuaMa ? await invoiceApi.maTam(id) : {}, { tenDong: 'danh_muc', gopDong: 'tung_dong' });
       const dsKho = khoCua(chiNhanh);
       const kho = quaKho ? dsKho.find((w) => w.code === doc(nhoKho(chiNhanh)))?.code || (chiNhanh ? cay.khoMacDinh(chiNhanh) : '') || dsKho.find((w) => w.isActive)?.code || '' : '';
       setMo({ loai: 'kho', phieu: {
         id: `new-${Date.now()}`, kind: 'receipt', status: 'draft', docNo: '', docDate: hd.date, branchCode: (kho && dsKho.find((w) => w.code === kho)?.branchCode) || chiNhanh,
         partnerCode: hd.partnerCode, priceIncludesVat: false, ...(kho ? { warehouseCode: kho } : {}), invoice: p.invoice, lines: p.lines, ...(purposeCode && purposeCode !== 'MUA-HH' ? { purposeCode } : {}),
-        outsideOrder: { reason: `Nhập theo hoá đơn NCC số ${hd.no.replace(/^0+(?=\d)/, '')}` }, ...(tenHienThi === 'ncc' ? { tenHienThi } : {}), ...(contractCode ? { contractCode } : {}),
-      } });
+        outsideOrder: { reason: `Nhập theo hoá đơn NCC số ${hd.no.replace(/^0+(?=\d)/, '')}` },
+      }, ghep: p.lineNoOf });
     } catch (e) { setLoi(errorText(e)); } finally { setDang(false); }
   };
-  if (ct.isLoading || md.isLoading) return <Modal small title="Lập chứng từ từ hoá đơn" onClose={onClose} footer={null}><Loading /></Modal>;
-  if (ct.isError || !inv || !d) return <Modal small title="Lập chứng từ từ hoá đơn" onClose={onClose} footer={<button className="btn" onClick={onClose}>Đóng</button>}><ErrorBox error={errorText(ct.error)} /></Modal>;
-  const nPhieuCho = onNhan && mh.data ? phieuChoHoaDon(mh.data.docs, inv.partnerCode).length : 0;
-  return (
-    <RaSoatLapChungTu d={d} mucDich={md.data ?? []} tkKho={tkKho} dang={dang} loi={loi} onClose={onClose} onLap={(x, t, h, m) => void lap(x, t, h, m)}
-      dauTrang={nPhieuCho ? <div className="alert alert-warn" style={{ display: 'flex', gap: 8, alignItems: 'center' }}><span style={{ flex: 1 }}>NCC có {nPhieuCho} phiếu nhập đang chờ hoá đơn — hàng về trước thì nhận hoá đơn vào phiếu đó.</span><button type="button" className="btn btn-sm" onClick={() => onNhan!(inv)}>Nhận hoá đơn</button></div> : null} />
-  );
+  const nPhieuCho = onNhan && mh.data && inv ? phieuChoHoaDon(mh.data.docs, inv.partnerCode).length : 0;
+  if (ct.isError || loi) return <Modal small title="Lập chứng từ từ hoá đơn" onClose={onClose} footer={<button className="btn" onClick={onClose}>Đóng</button>}><ErrorBox error={loi || errorText(ct.error)} /></Modal>;
+  return <Modal small title="Lập chứng từ từ hoá đơn" onClose={onClose} footer={null}>{nPhieuCho > 0 && inv ? <div className="alert alert-warn">NCC có {nPhieuCho} phiếu nhập đang chờ hoá đơn — hàng về trước thì <button type="button" className="btn btn-sm" onClick={() => onNhan!(inv)}>Nhận hoá đơn</button> vào phiếu đó.</div> : null}<Loading /></Modal>;
 }

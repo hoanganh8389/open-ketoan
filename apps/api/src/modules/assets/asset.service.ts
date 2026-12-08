@@ -34,6 +34,8 @@ import {
   type DepreciableAsset, type Period, type Revaluation,
 } from './depreciation.js';
 import { sameTx, type ActionTx } from '@bizcity/platform/core/actions';
+import { MAX_TEN_HANG, saveProduct, sameNameProduct } from '../catalog/catalog.service.js';
+import { nextPrefixSku, nextSku, tienToNhom } from '../catalog/sku-rule.js';
 
 export type AssetKind = 'fixed_asset' | 'tool' | 'prepaid';
 export const KIND_LABEL: Record<AssetKind, string> = { fixed_asset: 'Tài sản cố định', tool: 'Công cụ dụng cụ', prepaid: 'Chi phí chờ phân bổ' };
@@ -189,7 +191,7 @@ async function buildAssetRow(trx: Db, tenantId: string, input: AssetInput, lk: L
   problems.push(...(await accountProblems(trx, tenantId, [input.assetAccount, input.depreciationAccount, input.expenseAccount, ...allocations.map((a) => a.expenseAccount)], lk.accounts)));
   const row = {
     code: input.code.trim(), name: input.name.trim(), kind: input.kind, category_id: categoryId ?? null, branch_id: branchId ?? '0',
-    unit: input.unit ?? '', quantity: input.quantity ?? 1, acquired_date: input.acquiredDate || null, start_date: input.startDate,
+    unit: input.unit ?? '', quantity: input.quantity ?? 1, track_mode: (input.quantity ?? 1) > 1 ? 'quantity' : 'unit', acquired_date: input.acquiredDate || null, start_date: input.startDate,
     original_cost: input.originalCost, depreciable_amount: input.depreciableAmount && input.depreciableAmount !== input.originalCost ? input.depreciableAmount : null,
     useful_life_months: input.usefulLifeMonths, monthly_amount: input.monthlyAmount || null, tax_monthly_amount: input.taxMonthlyAmount ?? null,
     opening_accumulated: input.openingAccumulated ?? 0, opening_as_of: input.openingAsOf || null, opening_remaining_months: input.openingRemainingMonths ?? null,
@@ -214,7 +216,7 @@ async function saveAllocations(trx: Db, assetId: string, rows: Awaited<ReturnTyp
 }
 
 interface AssetListRow extends CalcRow {
-  id: string; source_doc_no: string | null; so_sach: string | null; sku: string | null; holder_employee_code: string | null; holder_department_code: string | null; holder_location: string | null; code: string; name: string; kind: string; category_code: string | null; category_name: string | null; branch_code: string; branch_name: string;
+  id: string; source_doc_no: string | null; so_sach: string | null; sku: string | null; seri_item_id: string; track_mode: string; holder_employee_code: string | null; holder_department_code: string | null; holder_location: string | null; code: string; name: string; kind: string; category_code: string | null; category_name: string | null; branch_code: string; branch_name: string;
   unit: string; quantity: string; acquired_date: string | null; tax_monthly_amount: string | null;
   asset_account: string | null; depreciation_account: string; expense_account: string;
   cost_item_code: string | null; department_code: string | null; contract_code: string | null; tool_group_code: string | null; usage_purpose_code: string | null; specs: { name: string; value: string }[] | null; has_photo: boolean; note: string; posted: string; last_period: string | null; reval_acc: string; reval_cost: string;
@@ -286,7 +288,7 @@ export const assetService = {
       SELECT a.id, a.code, a.name, a.kind, c.code AS category_code, c.name AS category_name, b.code AS branch_code, b.name AS branch_name,
              a.unit, a.quantity, a.acquired_date::text, a.start_date::text, a.original_cost, a.depreciable_amount, a.useful_life_months, a.monthly_amount, a.tax_monthly_amount,
              a.opening_accumulated, a.opening_as_of::text, a.opening_remaining_months, a.asset_account, a.depreciation_account, a.expense_account,
-             a.cost_item_code, a.department_code, a.contract_code, a.tool_group_code, a.usage_purpose_code, a.specs, (a.photo IS NOT NULL) AS has_photo, a.status, a.disposed_date::text, a.note, a.source_doc_no, a.sku, a.holder_employee_code, a.holder_department_code, a.holder_location,
+             a.cost_item_code, a.department_code, a.contract_code, a.tool_group_code, a.usage_purpose_code, a.specs, (a.photo IS NOT NULL) AS has_photo, a.status, a.disposed_date::text, a.note, a.source_doc_no, a.sku, a.seri_item_id, a.track_mode, a.holder_employee_code, a.holder_department_code, a.holder_location,
              COALESCE((SELECT SUM(d.amount) FROM asset_depreciations d WHERE d.asset_id = a.id), 0) AS posted,
              (SELECT to_char(make_date(d.year, d.month, 1), 'YYYY-MM') FROM asset_depreciations d
                WHERE d.asset_id = a.id AND d.amount IS NOT NULL ORDER BY d.year DESC, d.month DESC LIMIT 1) AS last_period,
@@ -328,7 +330,7 @@ export const assetService = {
         openingAccumulated: toNumber(r.opening_accumulated), openingAsOf: r.opening_as_of, openingRemainingMonths: r.opening_remaining_months,
         assetAccount: r.asset_account, depreciationAccount: r.depreciation_account, expenseAccount: r.expense_account,
         costItemCode: r.cost_item_code, departmentCode: r.department_code, contractCode: r.contract_code, toolGroupCode: r.tool_group_code, usagePurposeCode: r.usage_purpose_code, specs: r.specs ?? [], hasPhoto: r.has_photo, status: r.status,
-        disposedDate: r.disposed_date, note: r.note, sourceDocNo: r.source_doc_no, nguyenGiaSo: r.so_sach === null ? null : toNumber(r.so_sach), sku: r.sku, holderEmployeeCode: r.holder_employee_code, holderDepartmentCode: r.holder_department_code, holderLocation: r.holder_location, accumulated: fromCents(toCents(accumulated)), remaining: fromCents(toCents(depreciable - accumulated)), lastPeriod: r.last_period,
+        disposedDate: r.disposed_date, note: r.note, sourceDocNo: r.source_doc_no, nguyenGiaSo: r.so_sach === null ? null : toNumber(r.so_sach), sku: r.sku, seriItemId: r.seri_item_id, trackMode: r.track_mode, holderEmployeeCode: r.holder_employee_code, holderDepartmentCode: r.holder_department_code, holderLocation: r.holder_location, accumulated: fromCents(toCents(accumulated)), remaining: fromCents(toCents(depreciable - accumulated)), lastPeriod: r.last_period,
         allocations: allocs.filter((l) => l.asset_id === r.id).map((l) => ({ percent: toNumber(l.percent), branchCode: l.branch_code, expenseAccount: l.expense_account, costItemCode: l.cost_item_code, departmentCode: l.department_code, contractCode: l.contract_code })),
       };
     });
@@ -345,7 +347,7 @@ export const assetService = {
       if (dup) throw Errors.conflict(`Mã tài sản ${input.code} đã có`);
       const b = await buildAssetRow(trx, auth.tenantId, input, await loadLookups(trx, auth.tenantId));
       if (b.problems.length) throw Errors.validation('Thẻ tài sản chưa đúng', b.problems);
-      const nguon = await nguonThe(trx, auth.tenantId, input);
+      const nguon = await nguonThe(trx, auth.tenantId, input, auth.actorName);
       const r = await trx.insertInto('assets').values({ tenant_id: auth.tenantId, ...b.row, ...nguon }).returning('id').executeTakeFirstOrThrow();
       await saveAllocations(trx, r.id, b.allocRows);
       // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — tài sản THAM CHIẾU nhóm cố định của danh mục hàng hoá, dịch vụ (0222 group_role): thẻ CCDC / TSCĐ /
@@ -884,7 +886,7 @@ export async function ungVienGhiTang(trx: Db, tenantId: string, kind: AssetKind,
 }
 
 /** Cột nguồn của thẻ mới: kiểm dòng sổ còn là ứng viên (đã ghi sổ, đúng TK theo loại thẻ, chưa có thẻ); mặt hàng (nếu có) phải có trong DM10. */
-async function nguonThe(trx: Db, tenantId: string, input: AssetInput) {
+async function nguonThe(trx: Db, tenantId: string, input: AssetInput, actor?: string) {
   const out: { source_event_id?: string; source_line_no?: number; source_doc_no?: string; sku?: string; item_id?: string | null } = {};
   if (input.source) {
     const uv = await ungVienGhiTang(trx, tenantId, input.kind, { eventId: input.source.eventId, lineNo: input.source.lineNo });
@@ -895,6 +897,31 @@ async function nguonThe(trx: Db, tenantId: string, input: AssetInput) {
     const p = await trx.selectFrom('products').select(['sku', 'item_id']).where('tenant_id', '=', tenantId).where('sku', '=', input.sku).executeTakeFirst();
     if (!p) throw Errors.validation(`Mã hàng ${input.sku} không có trong danh mục mặt hàng`);
     Object.assign(out, { sku: p.sku, item_id: p.item_id });
+  } else if (actor) {
+    Object.assign(out, await hangNgamCuaThe(trx, tenantId, actor, input));
   }
   return out;
+}
+
+/**
+ * [2026-12-08 07:30 PM Nguyễn Văn Thủy] TS — KHAI MỘT NƠI (tài liệu 48): kế toán khai CCDC / TSCĐ ngay ở phân hệ của nó, không vào danh mục hàng hoá.
+ *   Thẻ chưa chọn mặt hàng → phần mềm tự tham chiếu: dùng lại mặt hàng cùng tên (cùng model nhiều thẻ), chưa có thì tự tạo mặt hàng trong nhóm cố định
+ *   cùng vai trò (CCDC / TSCĐ / TSCĐ vô hình / chi phí trả trước), mã sinh theo tiền tố nhóm, không bán. Mặt hàng chỉ để tham chiếu item_id (đóng góp)
+ */
+async function hangNgamCuaThe(trx: Db, tenantId: string, actor: string, input: AssetInput): Promise<{ sku?: string; item_id?: string | null }> {
+  const ten = input.name.replace(/\s+/g, ' ').trim().slice(0, MAX_TEN_HANG).trim();
+  if (!ten) return {};
+  const same = await sameNameProduct(trx, tenantId, ten);
+  const daCo = async (sku: string) => {
+    const p = await trx.selectFrom('products').select(['sku', 'item_id']).where('tenant_id', '=', tenantId).where('sku', '=', sku).executeTakeFirst();
+    return p ? { sku: p.sku, item_id: p.item_id } : {};
+  };
+  if (same) return daCo(same.sku);
+  const vaiTro = input.kind === 'fixed_asset' && String(input.assetAccount ?? '').startsWith('213') ? 'intangible_asset' : input.kind;
+  const nhom = await trx.selectFrom('item_classes').select('code').where('tenant_id', '=', tenantId).where('kind', '=', 'group').where('group_role', '=', vaiTro).executeTakeFirst();
+  if (!nhom) return {}; // đơn vị chưa có nhóm cố định (chưa chạy 0222): thẻ vẫn ghi, chưa gắn mặt hàng
+  const tt = await tienToNhom(trx, tenantId, nhom.code);
+  const sku = (tt ? await nextPrefixSku(trx, tenantId, tt) : await nextSku(trx, tenantId, nhom.code)).sku;
+  await saveProduct(trx, tenantId, actor, sku, { name: ten, unit: input.unit?.trim() || 'Cái', groupCode: nhom.code, noSale: true }, { isNew: true, source: 'tai-san', quiet: true });
+  return daCo(sku);
 }
