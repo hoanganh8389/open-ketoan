@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query';
 import { NutMenu, type MucMenu } from '@/components/NutMenu';
 import { api } from '@/lib/api';
 import { LOAI_CHUNG_TU, type InvoiceRow } from './api';
-import { MD_CHINH } from '../chung-tu/mucDichChinh';
 
 export type ViecHoaDon = 'lap' | 'mua-hang' | 'dich_vu' | 'chi' | 'unc' | 'danh-dau' | 'bo-danh-dau' | 'doi-dich-vu' | 'doi-hang' | 'xem' | 'xem-chung-tu' | 'lien-quan' | 'sua' | 'nhan-hoa-don';
 
@@ -36,9 +35,9 @@ export function MenuLapChungTu({ row, onViec, primary }: { row: InvoiceRow; onVi
   }
   // [2026-12-08 08:00 PM Nguyễn Văn Thủy] MH22 — nút xổ chọn MỤC ĐÍCH ngay tại nút (không mở màn rà soát): bấm nút = mục đích gợi ý;
   //   chọn mục đích = mở thẳng phiếu mua (nhập kho, dịch vụ) hoặc thẻ CCDC / TSCĐ / chờ phân bổ (khai nhanh ở phân hệ đó) (đóng góp)
-  // [2026-12-09 09:00 AM Nguyễn Văn Thủy] MH22 — 4 việc như phiếu mua: Hàng hoá · Công cụ dụng cụ · Tài sản cố định · Chi phí (đóng góp)
-  const coMd = new Set((mdQ.data ?? []).filter((m) => m.direction === 'purchase' && m.isActive).map((m) => m.code));
-  const theoMd: MucMenu[] = MD_CHINH.filter(([c]) => coMd.has(c)).map(([c, ten], i) => ({ key: `md-${c}`, tach: i === 0, onClick: () => onViec('lap', row, c), label: `Lập chứng từ mua ${ten.toLowerCase()}` }));
+  // [2026-12-09 09:00 AM Nguyễn Văn Thủy] MH22 — mỗi mục đích mua đang dùng ở ACC41 một việc "Lập chứng từ mua <mục đích>" (thêm ở ACC41 là có ở đây) (đóng góp)
+  const theoMd: MucMenu[] = (mdQ.data ?? []).filter((m) => m.direction === 'purchase' && m.isActive)
+    .map((m, i) => ({ key: `md-${m.code}`, tach: i === 0, onClick: () => onViec('lap', row, m.code), label: `Lập chứng từ mua ${m.name.replace(/^mua\s+/i, '').toLowerCase()}` }));
   const dichVu = row.phanLoai === 'dich_vu';
   return <NutMenu className={cls} label={dichVu ? 'Lập chứng từ mua dịch vụ' : 'Lập chứng từ mua hàng'} onClick={go('lap')} title={`Bấm: lập ${dichVu ? 'chứng từ mua dịch vụ (hoá đơn nhận diện là dịch vụ)' : 'chứng từ mua hàng'} theo mục đích gợi ý · mũi tên: chọn loại chứng từ khác`} items={[...theoMd, ...items.map((m, k) => (k === 0 && theoMd.length ? { ...m, tach: true } : m))]} />;
 }

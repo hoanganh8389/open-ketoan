@@ -113,7 +113,7 @@ Cùng một nguồn với màn **HT10 Trụ cột & mức đạt** và thẻ **T
 
 | Mã | Tiêu chí | Mức | Bằng chứng | Khoảng cách | Việc tiếp | Ưu tiên |
 |---|---|---|---|---|---|---|
-| E-1 | Nhật ký thao tác chỉ thêm, chuỗi băm, kiểm bằng chứng | ✅ Đạt | audit_logs (0036 / 0047), forbid_audit_log_mutation, evidence.routes | — | — | P0 |
+| E-1 | Nhật ký thao tác chỉ thêm, chuỗi băm, kiểm bằng chứng | ✅ Đạt | audit_logs (0036 / 0047), forbid_audit_log_mutation, core.evidence.get / core.evidence.verify (action của lõi, S046-12) | — | — | P0 |
 | E-2 | Lịch sử (mã cũ / mới, ngày hiệu lực, người đổi) trên màn danh mục | 🟡 Một phần | GET /api/v1/lineage/items/:sku/history (mã cũ / mới, hiệu lực, người đổi, phân loại, sửa + lý do cảnh báo; tra bằng mã cũ); nút Lịch sử ở Hành trình mặt hàng; test bien-the-dinh-danh | chỉ mặt hàng — đối tượng / tài khoản / chi nhánh chờ entity_codes (S026-4); chưa gắn vào form DM10 (khung MasterDataFrame S026-12) | S026-4, S026-12 (PHASE-026) | P0 |
 | E-3 | Tác động: một mã dùng ở chứng từ, kho, TK, cửa hàng, báo cáo nào | 🟡 Một phần | GET /api/v1/lineage/items/:sku/impact — chứng từ theo loại, tồn theo chi nhánh, tài khoản, bảng giá, quy đổi, tháng giá vốn, kỳ đã khoá + câu nói rõ hệ quả; nút Tác động ở Hành trình; test bien-the-dinh-danh | chỉ mặt hàng; tính trực tiếp (chưa có chỉ mục md_references cho tác động hàng loạt); chưa bắt xem trước trong hộp Đổi mã / Đổi nhóm | S026-11 (phần còn lại), S026-12 (PHASE-026) | P0 |
 | E-4 | Tự chẩn đoán L1 / L3, khoá kỳ chặn khi sổ lỗi | ✅ Đạt | diagnostic_runs, runDiagnostics, STOCK_LEDGER_MATCH | — | — | P0 |
