@@ -17,6 +17,8 @@ export const muaHangMenu: MenuItem[] = [
       { key: 'mh-hoa-don-ncc', label: 'Hoá đơn đầu vào', path: '/mua-hang/hoa-don-ncc', code: 'MH22' },
       { key: 'mh-tong-hop', label: 'Chứng từ mua hàng', path: '/mua-hang/tong-hop', code: 'MH11' },
       { key: 'mh-doi-chieu-hoa-don', label: 'Nhận hoá đơn', path: '/mua-hang/doi-chieu-hoa-don', code: 'MH31' },
+      // [2026-12-08 09:10 AM Nguyễn Văn Thủy] VD — lối 'Trả tiền nhà cung cấp': danh sách phiếu trả tiền NCC, lập mới / trả theo phiếu mua còn nợ (đóng góp)
+      { key: 'mh-tra-tien', label: 'Trả tiền nhà cung cấp', path: '/mua-hang/tong-hop?loai=payment', code: 'MH11' },
       { key: 'mh-han-muc', label: 'Công nợ phải trả nhà cung cấp', path: '/mua-hang/han-muc', code: 'MH05' },
     ],
   },

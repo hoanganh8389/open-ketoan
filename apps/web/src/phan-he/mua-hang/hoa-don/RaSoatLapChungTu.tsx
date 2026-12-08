@@ -15,6 +15,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { priceFor, type InvoiceLine, type ProductUnit } from '@bizcity/mua-hang-domain';
 import { api } from '@/lib/api';
 import { ErrorBox, Modal } from '@/components/ui';
+import { matcher } from '@/components/DataGrid';
 import { AccountPicker, ItemPicker } from '@/components/pickers';
 import { purchaseApi, vnd as fmt } from '../du-lieu';
 import { ChonHopDong } from '../hop-dong/ChonHopDong';
@@ -30,12 +31,15 @@ type Chon = Partial<DongChon> & { purposeTheoLoai?: string; doi?: boolean };
 
 const laMaTam = (s: string | null | undefined) => !s || s.startsWith('~');
 /** Cột phụ — ẩn / hiện bằng nút "Cột" (nhớ theo máy). */
+// [2026-12-08 09:30 AM Nguyễn Văn Thủy] VD — cột chính là ĐƠN GIÁ CHƯA THUẾ (để so giá hợp đồng); Thành tiền thành cột phụ, bật ở nút Cột;
+//   thêm hàng lọc dưới tiêu đề như bảng chuẩn (chữ: chứa; số: >, <, =, a..b) (đóng góp)
 const COT = [
-  { k: 'sl', ten: 'SL / ĐVT NCC' }, { k: 'dg', ten: 'Đơn giá hoá đơn' }, { k: 'ghd', ten: 'Giá hợp đồng' }, { k: 'cl', ten: 'Chênh lệch' },
+  { k: 'sl', ten: 'SL / ĐVT NCC' }, { k: 'tt', ten: 'Thành tiền' }, { k: 'ghd', ten: 'Giá hợp đồng' }, { k: 'cl', ten: 'Chênh lệch' },
   { k: 'thue', ten: 'Thuế suất' }, { k: 'tk', ten: 'TK Nợ' },
 ] as const;
 type CotK = typeof COT[number]['k'];
 const COT_MAC_DINH: CotK[] = ['ghd', 'cl', 'tk'];
+const COT_KHOA = new Set<string>(COT.map((c) => c.k));
 const NHO_COT = 'ra-soat-hd-cot';
 
 export function RaSoatLapChungTu({ d, mucDich, tkKho, dang, loi, onLap, onClose, dauTrang }: {
@@ -56,7 +60,7 @@ export function RaSoatLapChungTu({ d, mucDich, tkKho, dang, loi, onLap, onClose,
   const [moCot, setMoCot] = useState(false);
   const [suaSp, setSuaSp] = useState<{ sku: string; tab?: string } | null>(null);
   const [cot, setCot] = useState<Set<CotK>>(() => {
-    try { const x = JSON.parse(localStorage.getItem(NHO_COT) ?? 'null') as CotK[] | null; return new Set(x ?? COT_MAC_DINH); }
+    try { const x = JSON.parse(localStorage.getItem(NHO_COT) ?? 'null') as CotK[] | null; return new Set((x ?? COT_MAC_DINH).filter((k) => COT_KHOA.has(k))); }
     catch { return new Set(COT_MAC_DINH); } // nuot-loi: cấu hình cột hỏng thì về mặc định
   });
   const doiCot = (k: CotK) => setCot((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); localStorage.setItem(NHO_COT, JSON.stringify([...n])); return n; });
@@ -126,7 +130,31 @@ export function RaSoatLapChungTu({ d, mucDich, tkKho, dang, loi, onLap, onClose,
     setChon((s) => { const n = { ...s }; for (const k of ds2) n[k] = { ...n[k], purposeCode: apMd, account: undefined }; return n; });
     setTick(new Set());
   };
-  const hien = chiThieu ? ds.filter((l) => !dong(l).sku) : ds;
+  const [loc, setLoc] = useState<Record<string, string>>({});
+  const oLoc = (k: string, so = false) => (
+    <input size={1} className={`input${so ? ' num' : ''}`} style={{ width: '100%', height: 24, fontSize: 12, padding: '0 4px' }} placeholder={so ? '>, <, =…' : '🔍'}
+      value={loc[k] ?? ''} onChange={(e) => setLoc((f) => ({ ...f, [k]: e.target.value }))} />
+  );
+  /** Giá trị từng cột để lọc. */
+  const giaTri = (l: InvoiceLine, k: string): string | number | null => {
+    const x = dong(l);
+    switch (k) {
+      case 'ten': return `${l.nccName} ${l.nccSku ?? ''}`;
+      case 'sl': return Number(l.qty);
+      case 'dg': return Number(l.price);
+      case 'tt': return Number(l.amount);
+      case 'thue': return l.taxRate;
+      case 'ma': return x.sku ? `${x.sku} ${tenCua(x.sku)}` : '';
+      case 'ghd': return giaHd(l, x);
+      case 'cl': return chenh(l, giaHd(l, x));
+      case 'md': return md(x.purposeCode)?.name ?? x.purposeCode;
+      case 'tk': { const m = md(x.purposeCode); return m && m.toStock === false && m.accountCode ? x.account ?? m.accountCode : tkKho; }
+      default: return null;
+    }
+  };
+  const SO = new Set(['sl', 'dg', 'tt', 'thue', 'ghd', 'cl']);
+  const dieuKien = Object.entries(loc).filter(([, v]) => v.trim()).map(([k, v]) => ({ k, ok: matcher(v, SO.has(k) ? 'number' : undefined) }));
+  const hien = (chiThieu ? ds.filter((l) => !dong(l).sku) : ds).filter((l) => dieuKien.every((d2) => d2.ok(giaTri(l, d2.k))));
   const tickHet = hien.length > 0 && hien.every((l) => tick.has(l.lineNo));
   const tongCl = ds.reduce((a, l) => a + (chenh(l, giaHd(l, dong(l))) ?? 0), 0);
   const thieuHd = !hd;
@@ -187,14 +215,27 @@ export function RaSoatLapChungTu({ d, mucDich, tkKho, dang, loi, onLap, onClose,
                 onChange={(e) => setTick(e.target.checked ? new Set([...tick, ...hien.map((l) => l.lineNo)]) : new Set([...tick].filter((k) => !hien.some((l) => l.lineNo === k))))} /></th>
               <th>#</th><th>Hàng trên hoá đơn</th>
               {co('sl') && <th className="num">SL</th>}
-              {co('dg') && <th className="num" title="Đơn giá trên hoá đơn — trước thuế, trước chiết khấu">Đơn giá HĐơn</th>}
-              <th className="num">Thành tiền</th>
+              <th className="num" title="Đơn giá trên hoá đơn — chưa thuế GTGT, trước chiết khấu">Đơn giá chưa thuế</th>
+              {co('tt') && <th className="num" title="Thành tiền trên hoá đơn — chưa thuế GTGT">Thành tiền</th>}
               {co('thue') && <th className="num">Thuế</th>}
               <th>Mã hàng bên mình</th>
               {co('ghd') && <th className="num" title="Đơn giá theo hợp đồng / bảng giá NCC — trước thuế, trước chiết khấu, theo ĐVT bên mình">Giá HĐ</th>}
               {co('cl') && <th className="num" title="(Đơn giá hoá đơn − Giá HĐ) × SL. Dương = mua đắt hơn hợp đồng">Chênh lệch</th>}
-              <th>Mục đích</th>
               {co('tk') && <th>TK Nợ</th>}
+              <th>Mục đích</th>
+            </tr>
+            <tr className="ra-soat-loc">
+              <th /><th />
+              <th>{oLoc('ten')}</th>
+              {co('sl') && <th>{oLoc('sl', true)}</th>}
+              <th>{oLoc('dg', true)}</th>
+              {co('tt') && <th>{oLoc('tt', true)}</th>}
+              {co('thue') && <th>{oLoc('thue', true)}</th>}
+              <th>{oLoc('ma')}</th>
+              {co('ghd') && <th>{oLoc('ghd', true)}</th>}
+              {co('cl') && <th>{oLoc('cl', true)}</th>}
+              {co('tk') && <th>{oLoc('tk')}</th>}
+              <th>{oLoc('md')}</th>
             </tr></thead>
             <tbody>
               {hien.map((l) => {
@@ -218,8 +259,8 @@ export function RaSoatLapChungTu({ d, mucDich, tkKho, dang, loi, onLap, onClose,
                     <td style={{ minWidth: 220 }}>{l.nccName}{l.isGift && <span className="badge badge-gray" style={{ marginLeft: 4 }}>KM</span>}
                       <div className="muted" style={{ fontSize: 11 }}>{[l.nccSku, co('sl') ? '' : `${l.qty} ${l.nccUnit}`].filter(Boolean).join(' · ')}</div></td>
                     {co('sl') && <td className="num">{l.qty} {l.nccUnit}</td>}
-                    {co('dg') && <td className="num">{fmt(l.price)}</td>}
-                    <td className="num">{fmt(l.amount)}</td>
+                    <td className="num"><b>{fmt(l.price)}</b></td>
+                    {co('tt') && <td className="num">{fmt(l.amount)}</td>}
                     {co('thue') && <td className="num">{l.taxRate === null ? '—' : `${l.taxRate}%`}</td>}
                     <td style={{ minWidth: 250, ...(x.sku ? {} : { boxShadow: 'inset 3px 0 0 var(--bad, #d33)' }) }}>
                       {daHoc
@@ -247,6 +288,9 @@ export function RaSoatLapChungTu({ d, mucDich, tkKho, dang, loi, onLap, onClose,
                     </td>
                     {co('ghd') && <td className="num">{gh === null ? <span className="muted" title={x.sku ? 'Hợp đồng / bảng giá chưa có giá mã này' : 'Chọn mã trước'}>—</span> : fmt(gh)}</td>}
                     {co('cl') && <td className={`num ${cl ? (cl > 0 ? 'mh-bad' : 'mh-ok') : ''}`}>{cl === null ? '' : cl === 0 ? '0' : `${cl > 0 ? '+' : ''}${fmt(cl)}`}</td>}
+                    {co('tk') && <td style={{ width: 120 }}>{ngoai
+                      ? <AccountPicker postingOnly prefixes={[m!.accountCode!.slice(0, 3)]} value={x.account ?? m!.accountCode!} onChange={(a) => sua(l.lineNo, { account: a || undefined })} style={{ width: 110 }} />
+                      : <span className="mono" title="Nhập kho: TK kho theo Tài khoản ngầm định (ACC41)">{tkKho}</span>}</td>}
                     <td style={{ minWidth: 190, background: vang ? 'var(--warn-bg, #fff7e0)' : undefined }} title={vang ? 'Chưa đủ căn cứ để gợi ý — mặc định Hàng hoá (nhập kho)' : lyDo ? `Gợi ý: ${lyDo}` : undefined}>
                       <select className="select input" value={x.purposeCode} onChange={(e) => sua(l.lineNo, { purposeCode: e.target.value, account: undefined })}>
                         {!choMd.some((cc) => cc.code === x.purposeCode) && <option value={x.purposeCode}>{x.purposeCode}</option>}
@@ -254,9 +298,6 @@ export function RaSoatLapChungTu({ d, mucDich, tkKho, dang, loi, onLap, onClose,
                       </select>
                       {lyDo && <div className="muted" style={{ fontSize: 10.5 }}>{lyDo}</div>}
                     </td>
-                    {co('tk') && <td style={{ width: 120 }}>{ngoai
-                      ? <AccountPicker postingOnly prefixes={[m!.accountCode!.slice(0, 3)]} value={x.account ?? m!.accountCode!} onChange={(a) => sua(l.lineNo, { account: a || undefined })} style={{ width: 110 }} />
-                      : <span className="mono" title="Nhập kho: TK kho theo Tài khoản ngầm định (ACC41)">{tkKho}</span>}</td>}
                   </tr>
                 );
               })}

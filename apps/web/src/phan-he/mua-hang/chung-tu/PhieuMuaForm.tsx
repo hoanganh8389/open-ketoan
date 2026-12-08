@@ -907,6 +907,11 @@ Vẫn ${viec}?`);
   };
   // Phiếu nhập NGOÀI ĐƠN (không theo đơn đặt nào): ngoại lệ được phép — bắt buộc lý do, đóng dấu khi duyệt, kế toán rà soát riêng.
   const outside = v.kind === 'receipt' && !(v.refIds ?? []).length;
+  // [2026-12-08 10:00 AM Nguyễn Văn Thủy] MH — nhập ngoài đơn: điền sẵn lý do mặc định (bớt một bước), người dùng sửa / xoá được (đóng góp)
+  const LY_DO_NGOAI_DON = 'Mua hàng phát sinh, không qua đơn đặt hàng';
+  useEffect(() => {
+    if (outside && !readOnly && !v.outsideOrder?.reason) setV((x) => (x.outsideOrder?.reason ? x : { ...x, outsideOrder: { ...x.outsideOrder, reason: LY_DO_NGOAI_DON } }));
+  }, [outside, readOnly]); // eslint-disable-line react-hooks/exhaustive-deps
   // [2026-11-30 04:20 PM kiennt] NT-DM-021 — dòng hàng mua chưa có thuế (mặt hàng chưa khai thuế): phải chọn tay trước khi ghi (đóng góp)
   const thieuThue = isGoods ? v.lines.flatMap((l, i) => (l.sku && l.lineType === 'buy' && l.qty > 0 && !l.taxCode ? [`${i + 1} (${l.sku})`] : [])) : [];
   const problems = [
@@ -1077,7 +1082,8 @@ Vẫn ${viec}?`);
     gia: true, giagom: co('giagom'), sldat: co('sldat'), giahd: co('giahd'), giadon: co('giadon'), giahdon: co('giahdon'), ck: co('ck'), ctkm: co('ctkm'), thue: co('thue'), tien: co('tien'), vat: co('vat'), gom: co('gom'), giasau: co('giasau'), gv: co('gv'), ct: isGiftDoc, lo: co('lo'), gc: co('gc'), xoa: true };
   const thuTu = [...thuTuCot.filter((k) => COT_MAC_DINH.includes(k) && k !== '#' && k !== 'xoa'), ...COT_MAC_DINH.filter((k) => k !== '#' && k !== 'xoa' && !thuTuCot.includes(k))];
   // [2026-11-25 10:50 PM Nguyễn Văn Thủy] MH-KM — cột Mã CTKM luôn cuối bảng (người dùng chốt), kể cả khi đã kéo thả thứ tự cột (đóng góp)
-  const cotTheoThuTu = ['#', ...thuTu.filter((k) => k !== 'ctkm'), 'ctkm', 'xoa'];
+  // [2026-12-08 10:00 AM Nguyễn Văn Thủy] MH — cột Mục đích luôn cuối bên phải (đỡ rối phần mã / SL / giá), kể cả khi đã kéo thả thứ tự cột (đóng góp)
+  const cotTheoThuTu = ['#', ...thuTu.filter((k) => k !== 'ctkm' && k !== 'md'), 'ctkm', 'md', 'xoa'];
   /** Xếp các ô (tiêu đề / dòng) theo thứ tự cột đang dùng; ô false / null (cột không áp cho loại phiếu) bỏ qua. */
   const xepCot = (cells: [string, ReactNode][]) => cells.filter(([, n]) => n !== false && n !== null && n !== undefined)
     .sort((a, b) => cotTheoThuTu.indexOf(a[0]) - cotTheoThuTu.indexOf(b[0])).map(([k, n]) => <Fragment key={k}>{n}</Fragment>);
@@ -1562,7 +1568,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                 {outside && (
                   <div className="field span4"><label title="Ngoại lệ được phép: phiếu nhập không qua đơn đặt phải ghi lý do; lúc duyệt phần mềm đóng dấu người duyệt, kế toán rà soát riêng (lọc &quot;Nhập ngoài đơn&quot;)">Lý do nhập ngoài đơn (*) <span className="muted" style={{ fontWeight: 400 }}>— đúng quy trình là lập đơn đặt rồi "Lập phiếu nhập" ở đơn</span></label>
                     <input className="input" list="ly-do-ngoai-don" value={v.outsideOrder?.reason ?? ''} placeholder="vd: NCC giao bổ sung hàng thiếu đợt trước" onChange={(e) => set({ outsideOrder: { ...v.outsideOrder, reason: e.target.value } })} />
-                    <datalist id="ly-do-ngoai-don">{['NCC giao bổ sung hàng thiếu của đợt trước', 'Mua gấp hàng bán chạy, chưa kịp lập đơn', 'Hàng khuyến mại / hàng mẫu NCC giao trước', 'Nhập lại chứng từ cũ (trước khi dùng phần mềm)', 'NCC giao hàng thay thế / đổi quy cách'].map((x) => <option key={x} value={x} />)}</datalist>
+                    <datalist id="ly-do-ngoai-don">{[LY_DO_NGOAI_DON, 'NCC giao bổ sung hàng thiếu của đợt trước', 'Mua gấp hàng bán chạy, chưa kịp lập đơn', 'Hàng khuyến mại / hàng mẫu NCC giao trước', 'Nhập lại chứng từ cũ (trước khi dùng phần mềm)', 'NCC giao hàng thay thế / đổi quy cách'].map((x) => <option key={x} value={x} />)}</datalist>
                   </div>
                 )}
                 {/* [2026-12-07 11:05 PM Nguyễn Văn Thủy] VD — TH2: quà không hoá đơn chọn phiếu nhập đi kèm → sổ chứng từ thụt dưới phiếu nhập (đóng góp) */}

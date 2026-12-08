@@ -93,8 +93,10 @@ const maLoiForm = (msg: string) => MA_FORM.find(([re]) => re.test(msg))?.[1] ?? 
 // [2026-11-27 03:55 PM Nguyễn Văn Thủy] MH22 — thêm nhanh mặt hàng từ dòng hoá đơn NCC: điền sẵn tên, ĐVT, thuế suất, giá mua theo NCC (đóng góp)
 /** Gợi ý khi thêm mới từ chứng từ (vd dòng hoá đơn NCC): thuế suất % (tìm loại thuế cùng mức) và dòng giá mua theo NCC. */
 export interface GoiYThemHang { taxRate?: number | null; ncc?: NccTam[] }
-export function ProductFullForm({ sku, initial, classes, groupPath, onClose, startTab, startEditing, onSaved, goiY }: {
+export function ProductFullForm({ sku, initial, classes, groupPath, onClose, startTab, startEditing, onSaved, goiY, khaiBanDau }: {
   sku: string | null; // null = thêm mới
+  /** [2026-12-08 09:30 AM Nguyễn Văn Thủy] DM — mở thẳng một kiểu khai báo (chọn ở mũi tên nút Thêm): 'HH' hàng hoá, mã nhóm linh động, 'BT' mã biến thể (đóng góp) */
+  khaiBanDau?: string;
   initial?: Partial<FullProduct>;
   classes: Record<ClassKind, ItemClassLite[]>;
   groupPath: (c: string | null) => string;
@@ -143,6 +145,8 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
     setKhai(code); setKind('new');
     if (code !== 'HH') { set({ groupCode: code, industryCode: null, brandCode: null, noSale: true }); void genSku(code, true); }
   };
+  const chonBienThe = () => { setKhai(''); setKind('variant'); set({ sku: '', groupCode: null }); };
+  useEffect(() => { if (!isNew || !khaiBanDau) return; if (khaiBanDau === 'BT') chonBienThe(); else chonKhai(khaiBanDau); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng: tích ô Thời hạn sử dụng mới khai; chọn mốc tính (radio) (NSX / ngày nhập) rồi mới khai số + đơn vị; mốc / đơn vị tạm giữ khi chưa gõ số (đóng góp)
   const [batHsd, setBatHsd] = useState(false);
   const [mocTam, setMocTam] = useState<ShelfLife['basis']>('mfg');
@@ -445,7 +449,7 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
           <div className="kieu-ma chon-loai-hang">
             <button type="button" onClick={() => chonKhai('HH')}><b>Hàng hoá</b><span>Chọn nhóm cấp 3, mã số theo nhóm, khai giá bán.</span></button>
             {nhomKhai.map((g) => <button key={g.code} type="button" onClick={() => chonKhai(g.code)}><b>{g.name}</b><span>Mã {g.skuCode}000001… tự tăng{g.isFixed ? '' : ' · nhóm tự tạo'}.</span></button>)}
-            <button type="button" onClick={() => { setKhai(''); setKind('variant'); set({ sku: '', groupCode: null }); }}><b>Mã biến thể</b><span>Theo một mã đã có: giữ mã cha, nhóm theo mã cha.</span></button>
+            <button type="button" onClick={chonBienThe}><b>Mã biến thể</b><span>Theo một mã đã có: giữ mã cha, nhóm theo mã cha.</span></button>
           </div>
         </div>
       )}
@@ -731,7 +735,7 @@ function NccTamBang({ rows, setRows, units, mainUnit, taxCode, rateOf }: { rows:
 
 // [2026-11-12 Nguyễn Văn Thủy] mã cha suy theo mã: bỏ chữ đầu / cuối quanh mã chính — trùng máy chủ (0115) (đóng góp)
 /** Thứ tự thẻ nhóm cố định: Dịch vụ, CCDC, Chi phí trả trước, TSCĐ, TSCĐ vô hình, rồi nhóm tự tạo. */
-const VAI_TRO = ['service', 'tool', 'prepaid', 'fixed_asset', 'intangible_asset'];
+export const VAI_TRO = ['service', 'tool', 'prepaid', 'fixed_asset', 'intangible_asset'];
 const thuTuVaiTro = (r?: string | null) => { const i = VAI_TRO.indexOf(r ?? ''); return i < 0 ? 99 : i; };
 const laMaLinhDong = (sku: string) => /^[A-Z]{2,30}[0-9]{6}$/.test(sku);
 function parentFromSku(sku: string): string | null {

@@ -20,7 +20,7 @@ import { CatalogToolbar } from '@/components/CatalogToolbar';
 import { NutNhapExcel } from '@/components/NhapExcelWizard';
 import { nhapLoai } from '@/lib/nhapExcel';
 import { GroupTree } from './GroupTree';
-import { ProductFullForm, type GoiYThemHang } from './ProductFullForm';
+import { ProductFullForm, VAI_TRO, type GoiYThemHang } from './ProductFullForm';
 import { ThanhSuaThue, type KetQuaSuaThue } from './SuaThueHangLoat';
 // [2026-11-07 05:50 PM Nguyễn Văn Thủy] PHASE-026 — mã số cha – con GĐ 1: cột Biến thể cạnh mã, lọc theo biến thể, Loại hàng (đóng góp)
 import { PrintButton, resolveScreen, useEffectivePrintSettings } from '@/components/print';
@@ -30,7 +30,7 @@ import { AutoCreatedBanner } from './autoCreate';
 // [2026-11-03 09:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-025 — W1: nút Hành trình (truy vết vòng đời) cho mặt hàng đang chọn
 
 export type ClassKind = 'brand' | 'industry' | 'group' | 'type';
-interface ItemClass { code: string; name: string; parentCode: string | null; isActive: boolean; products: number; skuCode?: string }
+interface ItemClass { code: string; name: string; parentCode: string | null; isActive: boolean; products: number; skuCode?: string; flexibleCode?: boolean; isFixed?: boolean; role?: string | null }
 const trangThai = (p: { isActive: boolean; isDraft?: boolean }) => (!p.isActive ? 'Ngừng hoạt động' : p.isDraft ? 'Chờ duyệt' : 'Đang hoạt động');
 
 interface Product {
@@ -86,7 +86,7 @@ export function ProductsPage() {
   const canWrite = can('catalog:write');
   const [group, setGroup] = useState<string | null>(null);
   const [page, setPage] = useState(1);
-  const [editing, setEditing] = useState<(Partial<Product> & { isNew?: boolean }) | null>(null);
+  const [editing, setEditing] = useState<(Partial<Product> & { isNew?: boolean; khai?: string }) | null>(null);
   const [sel, setSel] = useState<Product | null>(null);
   useThemTuDiaChi(() => setEditing({ isNew: true, groupCode: group }), canWrite);
   const exportRef = useRef<(() => void) | null>(null);
@@ -105,6 +105,22 @@ export function ProductsPage() {
   const params = { page, pageSize: TRANG_MAT_HANG, group: group ?? undefined, status: 'all' };
   const q = useQuery({ queryKey: ['products', params], queryFn: () => api.getPage<Product[]>('/api/v1/products', params), placeholderData: keepPreviousData });
   const groupPath = useMemo(() => pathOf(classes.group.data ?? []), [classes.group.data]);
+  // [2026-12-08 09:30 AM Nguyễn Văn Thủy] DM — mũi tên ▾ nút Thêm: chọn thẳng kiểu khai báo (Hàng hoá, từng nhóm mã linh động cấp 1, Mã biến thể)
+  //   hoặc thêm vào nhóm đang chọn ở cây bên trái; bấm thẳng nút Thêm vẫn như cũ (đóng góp)
+  const menuThem = useMemo(() => {
+    const ds = classes.group.data ?? [];
+    const by = new Map(ds.map((c) => [c.code, c]));
+    const linhDongTren = (code: string | null) => { for (let x = code ? by.get(code) : undefined, n = 0; x && n < 50; x = x.parentCode ? by.get(x.parentCode) : undefined, n++) if (x.parentCode && by.get(x.parentCode)?.flexibleCode) return true; return false; };
+    const thuTu = (r?: string | null) => { const i = VAI_TRO.indexOf(r ?? ''); return i < 0 ? 99 : i; };
+    const goc = ds.filter((c) => c.flexibleCode && c.isActive && !linhDongTren(c.code)).sort((a, b) => thuTu(a.role) - thuTu(b.role) || a.name.localeCompare(b.name, 'vi'));
+    const m = [
+      ...(group && by.get(group) ? [{ key: 'nhom', label: <>Vào nhóm đang chọn: <b>{by.get(group)!.name}</b></>, onClick: () => setEditing({ isNew: true, groupCode: group }) }] : []),
+      { key: 'HH', label: 'Hàng hoá', onClick: () => setEditing({ isNew: true, khai: 'HH' }) },
+      ...goc.map((g) => ({ key: g.code, label: g.name, onClick: () => setEditing({ isNew: true, khai: g.code }) })),
+      { key: 'BT', label: 'Mã biến thể', onClick: () => setEditing({ isNew: true, khai: 'BT' }) },
+    ];
+    return m;
+  }, [classes.group.data, group]);
   const del = useMutation({ mutationFn: (sku: string) => api.delete(`/api/v1/products/${encodeURIComponent(sku)}`), onSuccess: () => { setSel(null); void qc.invalidateQueries({ queryKey: ['products'] }); } });
 
   // HỌ MÃ (1 cấp, mã cha lưu ở mặt hàng — quét theo mã hoặc chọn tay): mã con xếp ngay dưới mã cha, thụt vào; mã cha ghi số mã con.
@@ -205,6 +221,7 @@ export function ProductsPage() {
             hasSelection={Boolean(sel)}
             busy={del.isPending}
             onAdd={() => setEditing({ isNew: true, groupCode: group })}
+            addMenu={menuThem}
             onEdit={() => sel && setEditing(sel)}
             onDelete={() => { if (sel && window.confirm(`Bạn có chắc chắn muốn xoá mặt hàng ${sel.sku} - ${sel.name}?`)) del.mutate(sel.sku); }}
             onRefresh={() => q.refetch()}
@@ -247,7 +264,7 @@ export function ProductsPage() {
           {Number(q.data?.meta?.total ?? 0) > TRANG_MAT_HANG && <Pager page={page} pageSize={TRANG_MAT_HANG} total={Number(q.data?.meta?.total)} onPage={setPage} />}
         </div>
       </div>
-      {editing && <ProductFullForm sku={editing.isNew ? null : editing.sku ?? null} initial={editing.isNew ? { groupCode: editing.groupCode ?? null } : undefined} classes={{ brand: classes.brand.data ?? [], industry: classes.industry.data ?? [], group: classes.group.data ?? [], type: classes.type.data ?? [] }} groupPath={groupPath} onClose={() => setEditing(null)} />}
+      {editing && <ProductFullForm sku={editing.isNew ? null : editing.sku ?? null} initial={editing.isNew ? { groupCode: editing.groupCode ?? null } : undefined} {...(editing.isNew && editing.khai ? { khaiBanDau: editing.khai } : {})} classes={{ brand: classes.brand.data ?? [], industry: classes.industry.data ?? [], group: classes.group.data ?? [], type: classes.type.data ?? [] }} groupPath={groupPath} onClose={() => setEditing(null)} />}
     </>
   );
 }
