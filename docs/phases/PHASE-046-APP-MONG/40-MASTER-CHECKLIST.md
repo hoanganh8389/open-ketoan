@@ -19,7 +19,7 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 | S046-8 | Đợt 3c: bộ triển khai + sao lưu chung vào `templates/` lõi; vỏ gọi ở đường cũ | 3 | P2 | có | ⛔ open-silk |
 | S046-9 | Đợt 3d/e/f: devtools, site provisioning, gói UI web qua web-shell, công cụ quy trình, công cụ đo tiết kiệm | 3 | P2 | có | ⛔ open-silk (Q046-1, Q046-4 đã chốt); phần đăng nhập / người dùng: bảng chuyển [CHUYEN-DANG-NHAP.md](CHUYEN-DANG-NHAP.md) <!-- [2026-12-07 11:00 PM Johnny Chu - Chu Hoàng Anh] S046-9 — chuyển đăng nhập sang lõi --> |
 | S046-10 | Đợt 4: tách T; phân hệ thành ModuleDef; đảo chủ 26 bảng nền (diễn tập trên bản sao CSDL, đối soát 0 lệch) | 4 | P2 | có | ☐ |
-| S046-11 | Cổng đo: script chỉ đọc đếm dòng theo nhóm N/L/C/T/G từ bảng phân loại; chạy lại sau mỗi đợt, số vào nhật ký | — | P1 | có | 🟡 2026-12-08: nhánh `feat/s046-11-do-app-mong` — `phan-loai.json` (đường dẫn → nhóm) + `scripts/do-app-mong.mjs` (chỉ đọc) |
+| S046-11 | Cổng đo: script chỉ đọc đếm dòng theo nhóm N/L/C/T/G từ bảng phân loại; chạy lại sau mỗi đợt, số vào nhật ký | — | P1 | có | ✅ 2026-12-08 (#1079): `phan-loai.json` (đường dẫn → nhóm) + `scripts/do-app-mong.mjs` (chỉ đọc) + 6 test; mốc đo 67 960 / 120 443 <!-- [2026-12-08 05:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-11 xong --> |
 
 ## Câu hỏi cho chủ dự án
 
@@ -32,6 +32,8 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 | Q046-5 | Codemod shim `core/*`, `db/*`, `config/env` (18 tệp, 4 dòng mỗi tệp) → import thẳng `@bizcity/platform`? | **không làm**; xếp lại các shim là nhóm G (keo). Giữ một chỗ để đổi đường lõi thì app chỉ sửa tệp keo, đúng NT-UAR-4; codemod chạm ~520 tệp, gồm `phan-he/` đóng băng. Chỉ xoá shim khi không còn nơi import | ☐ chờ chủ dự án |
 
 ## Nhật ký
+
+- 2026-12-08 17:38 — <!-- [2026-12-08 05:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-11 xong --> S046-11 xong (#1079 vào `dev`). Mốc đo đầu bằng script trên `main` (`node scripts/do-app-mong.mjs`): N 52 483 · L 2 934 · L? 3 194 · C 32 354 · T 19 927 · G 9 551 · chưa phân loại 0; **không phải nghiệp vụ 67 960 / 120 443 dòng**; 18 326 dòng phân loại "chưa chắc" (`--chi-tiet` đánh `~`). Số script lớn hơn số W0 đếm tay (116 115 dòng; ~63,2k không phải nghiệp vụ) chủ yếu vì web C 19 695 so với W0 13 540 (tệp W0 chưa liệt kê, nay có quy tắc). Từ nay so tiến độ với mốc 67 960 của script, không so với số W0. Test chưa gắn CI (`conformance.yml` ngoài phạm vi).
 
 - 2026-12-07 23:00 — <!-- [2026-12-07 11:00 PM Johnny Chu - Chu Hoàng Anh] S046-9 — chuyển đăng nhập sang lõi --> Chủ: "lưu ý để ko bị duplicate với open-ketoan, quá trình làm nên move từ open-ketoan sang". Lõi open-silk lấy `LoginPage`, `ChangePasswordModal`, `UserMenu`, `UsersPage` làm điểm xuất phát cho màn đăng nhập / người dùng; open-ketoan xoá bản riêng sau khi lõi phát hành. Chủ chọn: đội open-ketoan làm phía open-ketoan theo [CHUYEN-DANG-NHAP.md](CHUYEN-DANG-NHAP.md). Lỗi tìm thấy: Đăng xuất chỉ xoá vé ở trình duyệt (không có route `/api/v1/auth/logout`).
 

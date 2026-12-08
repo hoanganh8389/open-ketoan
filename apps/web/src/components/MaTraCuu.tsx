@@ -39,8 +39,9 @@ export function MaTraCuu() {
   const [an, setAn] = useState<string | null>(null);
   const [i, setI] = useState(0);
   const [daChep, setDaChep] = useState<'' | 'chep' | 'bao-loi' | 'loi'>('');
-  // Cùng khoá với AppLayout → dùng chung một lần gọi /system/health.
-  const pb = useQuery({ queryKey: ['book-mode'], queryFn: () => api.get<PhienBan & { bookMode?: string; envLabel?: string; bugReportUrl?: string | null }>('/api/v1/system/health'), staleTime: Infinity }).data;
+  // Cùng khoá với AppLayout → dùng chung một lần gọi /system/info.
+  // [2026-12-08 06:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-21: đọc /api/v1/system/info (có trên cả đường cũ lẫn UAR; health của lõi không mang các trường này)
+  const pb = useQuery({ queryKey: ['book-mode'], queryFn: () => api.get<PhienBan & { bookMode?: string; envLabel?: string; bugReportUrl?: string | null }>('/api/v1/system/info'), staleTime: Infinity }).data;
   // [2026-11-01 10:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-019 — W2: bản cài đặt BUG_REPORT_URL → Báo lỗi chép nội dung rồi mở trang báo lỗi (Q019-5)
   const bugUrl = pb?.bugReportUrl && /^https?:\/\//i.test(pb.bugReportUrl) ? pb.bugReportUrl : null;
   const { can } = useAuth();
