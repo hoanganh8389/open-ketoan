@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 7
+      "count": 8
     },
     {
       "key": "merging",
@@ -15,17 +15,17 @@
     {
       "key": "blocked",
       "label": "Bị chặn",
-      "count": 44
+      "count": 42
     },
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 217
+      "count": 216
     },
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 86
+      "count": 87
     },
     {
       "key": "paused",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 384
+      "count": 385
     }
   ],
   "items": [
@@ -11409,8 +11409,14 @@
       "title": "Đợt 3d lượt A (KE-HOACH-TACH-C-API): presence, lỗi trình duyệt, action sự kiện / bằng chứng / mã phát hiện, xoá bảng mô tả lõi — 551 dòng",
       "priority": "P1",
       "status": "partial",
-      "column": "partial",
-      "claim": null,
+      "column": "doing",
+      "claim": {
+        "who": "Johnny Chu - Chu Hoàng Anh (lane R, phiên Claude, s046-12-a3)",
+        "branch": "feat/s046-12-a3-gan-loi",
+        "state": "đang làm",
+        "since": "2026-12-08",
+        "dot": "PHASE-046 · S046-12 A3 — lượt A đổi chỗ gắn sang lõi: COREROUTES (phan-he/loi.ts) gắn EVENTSACTIONS…"
+      },
       "modules": [
         "he-thong",
         "tong-hop"
@@ -11424,8 +11430,8 @@
       "phase": "PHASE-046",
       "title": "Đợt 3d lượt B: thư viện, quản lý ứng dụng, MCP — 896 dòng",
       "priority": "P2",
-      "status": "blocked",
-      "column": "blocked",
+      "status": "partial",
+      "column": "partial",
       "claim": null,
       "modules": [
         "he-thong",
@@ -11440,8 +11446,8 @@
       "phase": "PHASE-046",
       "title": "Đợt 3d lượt C: hướng dẫn, mẫu in, soi lược đồ — 663 dòng; lõi nhận chủ bốn bảng helpcards, helpplaces, printprofiles, printtemplatesettings (Q046-7)",
       "priority": "P2",
-      "status": "blocked",
-      "column": "blocked",
+      "status": "partial",
+      "column": "partial",
       "claim": null,
       "modules": [
         "he-thong",
@@ -11472,8 +11478,8 @@
       "phase": "PHASE-046",
       "title": "Đợt 3d lượt E: cài đặt POS ở lại app làm connector (Q046-6) — đổi mã core.pos-installation. sang tiền tố app có bí danh, phan-loai.json đổi nhóm C → G",
       "priority": "P2",
-      "status": "todo",
-      "column": "todo",
+      "status": "done",
+      "column": "done",
       "claim": null,
       "modules": [
         "he-thong",

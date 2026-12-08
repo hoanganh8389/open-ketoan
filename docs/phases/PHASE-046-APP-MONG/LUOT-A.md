@@ -27,6 +27,13 @@ Cộng 551 dòng, khớp kế hoạch. Mọi tệp chuyển tiếp mà các kh�
 | A1 | open-silk | Lõi nhận khối 1–3: `EVENTS_ACTIONS`, `EVIDENCE_ACTIONS`, `FINDINGS_ACTIONS` (theo khuôn `JOBS_ACTIONS`: lõi xuất, app gắn bằng `mountActions`), `clientErrorsRoutes`, `presenceRoutes` (module tuỳ chọn: app gắn thì có); test chuyển theo; CHANGELOG | test lõi; mã action / route / quyền như bảng §1 |
 | A2 | open-silk | Phát hành bản beta mang A1 | chủ dự án duyệt phát hành |
 | A3 | open-ketoan | Nâng lõi; `CORE_ROUTES` gắn bản của lõi; xoá 5 tệp của app; test của app trỏ sang lõi hoặc giữ làm test hợp đồng | cổng chung bước 6: selfcheck `--strict`, typecheck, cả bộ test, `api-surface.json` trước / sau lệch 0 (route + mã action), `do-app-mong.mjs` báo giảm; B4a (`scripts/b4-parity.mjs`) 0 hồi quy |
-| A4 | open-silk + open-ketoan | Khối 4: nội dung hai bảng sang tài liệu open-silk; app xoá route và đổi bốn màn web sang liên kết tài liệu | màn không vỡ (test web), route hết khỏi `api-surface.json` có ghi lý do |
+| ~~A4~~ | — | **Bỏ** <!-- [2026-12-08 08:02 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — A4 bỏ -->: khối 4 đọc `bo-may.json`, `bang-viec.json` của open-ketoan ⇒ ở lại app. Bản cũ: Khối 4: nội dung hai bảng sang tài liệu open-silk; app xoá route và đổi bốn màn web sang liên kết tài liệu | màn không vỡ (test web), route hết khỏi `api-surface.json` có ghi lý do |
 
 A1–A3 là một chuỗi nhỏ, mỗi bước một PR; A4 tách riêng vì đổi giao diện.
+
+## 3. Tình trạng (2026-12-08 tối)
+<!-- [2026-12-08 08:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-12: A1 do phiên lane R khác làm (open-silk #513), A2 phát hành beta.12, A3 giữ chỗ -->
+
+- **A1 xong ở open-silk #513** (phiên lane R khác, chủ dự án duyệt "làm lần lượt xong và tự merge"): `EVENTS_ACTIONS`, `EVIDENCE_ACTIONS` (sửa khuôn ngày `core.evidence.verify`: bản ở app `/^d{4}-d{2}-d{2}$/` mất dấu \ nên từ chối mọi ngày thật), `findingsActions(quyền)` (lõi không ghi cứng quyền danh mục — luật ranh giới lõi của open-silk), `mountPresenceRoutes`, `mountClientErrorRoutes`; cùng PR làm luôn lượt B phía lõi (S046-13). Bản A1 song song của phiên này bỏ, không đẩy.
+- **A2:** chủ dự án duyệt phát hành (2026-12-08); `release/0.8.0-beta.12` ở open-silk.
+- **A3:** giữ chỗ ở PR này. Mã đổi `loi.ts` + xoá năm tệp + sửa ba test + bỏ bốn dòng `layers.mjs`; **ghim lõi beta.12 chờ S045-17** (dòng đó giữ mọi `package.json` / `package-lock.json`, đổi cách ghim: chỉ `package.json` gốc). Thứ tự: S045-17 merge ⇒ nâng ghim gốc lên beta.12 trong PR A3 (mở rộng phạm vi khi đó) hoặc nhờ S045-17 ghim thẳng beta.12.
