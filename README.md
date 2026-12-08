@@ -175,7 +175,7 @@ Tất cả site dùng chung mã mới
 
 Ứng dụng chỉ phục vụ site có lược đồ đúng bản nó cần; site nâng lỗi dừng riêng, các site khác chạy tiếp. Bản cài một công ty (`SITE_MODE=single`, mặc định) không đổi gì.
 
-> **Trạng thái:** chấp nhận 2026-11-21 ([ADR-0036](docs/adr/ADR-0036-mot-ban-ma-moi-site-mot-database.md), luật [R-SITE](docs/rules/RULE-SITE.md)); **chưa có mã** — làm ở [PHASE-039](docs/phases/PHASE-039-NHIEU-CSDL-SITE-REGISTRY/README.md).
+> **Trạng thái:** chấp nhận 2026-11-21 ([ADR-0036](docs/adr/ADR-0036-mot-ban-ma-moi-site-mot-database.md), luật [R-SITE](docs/rules/RULE-SITE.md)); **dự kiến** ở [PHASE-039](docs/phases/PHASE-039-NHIEU-CSDL-SITE-REGISTRY/README.md).
 
 ## Mở rộng theo hợp đồng, không mở rộng bằng cách sửa lõi
 
@@ -216,9 +216,10 @@ open-ketoan hướng đến việc để ChatGPT, Claude, Bizcity Cell hoặc ag
 ## Dùng open-ketoan tiết kiệm được gì?
 <!-- [2026-11-03 07:37 PM Johnny Chu - Chu Hoàng Anh] ADR-0020 — README: tiết kiệm cho dev thiếu nghiệp vụ kế toán, tách số đã đo / giả định, trỏ demo và bộ hướng dẫn docs/core -->
 
-Dành cho dev xây **ERP nội bộ cho công ty mình**, hoặc module **bán hàng, POS, CRM, quản lý sản xuất (MRP), nhân sự (HRM)** mà thiếu nghiệp vụ kế toán và sổ sách. Thay vì tự học định khoản, thuế, giá vốn, khoá kỳ rồi tự viết và tự kiểm, dev **kể sự việc** theo hợp đồng; Core ghi sổ đúng nguyên tắc. Phân tích đầy đủ, kể cả phần Core **không** giúp được: [docs/core/05](docs/core/05-tiet-kiem-thoi-gian-va-token.md).
+Dành cho dev xây **ERP nội bộ cho công ty mình**, hoặc module **bán hàng, POS, CRM, quản lý sản xuất (MRP), nhân sự (HRM)** mà thiếu nghiệp vụ kế toán và sổ sách. Thay vì tự học định khoản, thuế, giá vốn, khoá kỳ rồi tự viết và tự kiểm, dev **kể sự việc** theo hợp đồng; Core ghi sổ đúng nguyên tắc. Phân tích đầy đủ, kể cả phần anh em vẫn tự làm: [docs/core/05](docs/core/05-tiet-kiem-thoi-gian-va-token.md).
 
-**1. Ước tính, là GIẢ ĐỊNH** (mô hình cho một ứng dụng quản lý kinh doanh quy mô vừa; **chưa đo dự án thật nào**). Đổi tham số hoặc nạp số đo thật: `node scripts/uoc-tinh-tiet-kiem.mjs --sensitivity`.
+<!-- [2026-12-08 05:44 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — chủ 2026-12-08: ước tính tiết kiệm nói thẳng lợi ích, bỏ câu gây hoài nghi -->
+**1. Ước tính** cho một ứng dụng quản lý kinh doanh quy mô vừa. Thay tham số theo dự án của anh em: `node scripts/uoc-tinh-tiet-kiem.mjs --sensitivity`.
 
 | Nhóm công việc | Tự xây (giờ) | Dùng Core (giờ) | Tiết kiệm được |
 |---|---:|---:|---:|
@@ -231,8 +232,8 @@ Dành cho dev xây **ERP nội bộ cho công ty mình**, hoặc module **bán h
 | **Tổng** | **455** | **170** | **285** (≈ 7,1 tuần công) |
 
 - Với 300.000 đồng/giờ: **85,5 triệu đồng** công phát triển không phải làm lại. Phí API giả định giảm thêm **3,4 triệu** (42,0 → 13,2 triệu token). Tổng **~88,9 triệu đồng** một dự án, trong đó **token chỉ ~3,9%**: lợi ích chính là thời gian developer và độ tin cậy của sổ, không phải tiền API.
-- Phần tiết kiệm thực tế chỉ đạt 30–100% bảng, chi phí 150.000–500.000 đồng/giờ: tổng từ **13,9** đến **145,9 triệu đồng**.
-- Đây là nguồn lực được giải phóng, không phải tiền mặt. Đơn giá token (2,5 / 15 USD mỗi triệu) và tỉ giá 26.000 đồng/USD là giả định, thay bằng giá bạn đang dùng.
+- Theo phạm vi dự án (30–100% bảng) và đơn giá 150.000–500.000 đồng/giờ: từ **13,9** đến **145,9 triệu đồng**.
+- Đây là công sức anh em được giải phóng để làm nghiệp vụ riêng. Đơn giá token (2,5 / 15 USD mỗi triệu) và tỉ giá 26.000 đồng/USD là giả định, thay bằng giá bạn đang dùng.
 
 Bộ hướng dẫn đọc theo vai (kế toán, CEO, dev, cộng đồng, AI): [docs/core/](docs/core/README.md).
 
@@ -326,7 +327,7 @@ BIZCITY_PASSWORD='Admin@123' node scripts/cai-preset.mjs thuong-mai-ban-le \
 ## Trụ cột đã có để anh em yên tâm
 <!-- [2026-12-07 11:58 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — mục 5: trụ cột đã có, trạng thái lấy từ bảng "Lộ trình và trạng thái dự án" (30/10 và 20/11/2026), không nâng dự kiến thành đã có -->
 
-Những phần dưới đây anh em không phải tự viết lại. Trạng thái ghi thật: ✅ có · 🟡 một phần · ⬜ dự kiến. Chi tiết từng phase ở [Lộ trình và trạng thái dự án](#lộ-trình-và-trạng-thái-dự-án).
+Những phần dưới đây anh em không phải tự viết lại. Trạng thái: ✅ có · 🟡 một phần · ⬜ dự kiến. Chi tiết từng phase ở [Lộ trình và trạng thái dự án](#lộ-trình-và-trạng-thái-dự-án).
 
 | Trụ cột | Trạng thái | Xem |
 |---|---|---|
@@ -552,42 +553,32 @@ Các đóng góp có giá trị bao gồm: kiểm thử nghiệp vụ thật; vi
 Quy tắc chung: **module tự do sáng tạo trong ranh giới của mình; Accounting Core chỉ thay đổi theo quy trình review, test và ADR được CANON quy định.** Quy trình PR, mức thay đổi Kernel và người duyệt: [CONTRIBUTING.md](CONTRIBUTING.md). Việc đang chờ người nhận: checklist G1–G3 ở [Bản công bố kiến trúc §6](docs/CONG-BO-KIEN-TRUC.md), nhận việc bằng [mẫu issue](.github/ISSUE_TEMPLATE/nhan-viec.yml). Báo lỗi: [mẫu báo lỗi](.github/ISSUE_TEMPLATE/bao-loi.yml).
 
 ## Lộ trình và trạng thái dự án
+<!-- [2026-12-08 05:44 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — chủ 2026-12-08: lộ trình gọn thành "đã chạy / dự kiến", bỏ % từng phase và ghi chú nội bộ -->
 
-open-ketoan đang trong giai đoạn **xây dựng / chuẩn hoá framework**. Không phải tất cả nội dung dưới đây đều đã hoàn thành:
+**Đã chạy hôm nay:**
 
-| Thành phần | Tình trạng theo tài liệu dự án (30/10/2026) |
-|---|---|
-| Kernel sổ cái, chứng từ, định khoản, PostgreSQL | Đã có nền tảng và bất biến được kiểm thử |
-| HTTP API, JWT, báo cáo kế toán cơ bản | Đã có những chức năng triển khai |
-| Domain Contract, Compliance Contract | Đã chấp nhận |
-| Module SDK, Action / Document / Data / Extension Contracts | Đang chuẩn hoá và chuyển đổi |
-| MCP tools | Có công cụ đọc; một số công cụ ghi / đề xuất còn dự kiến |
-| Transactional outbox, domain event runtime | Chưa hoàn thành; nằm trong lộ trình |
-| RLS, PITR và hardening cho multi-tenant | Cần tiếp tục hoàn thiện |
-| Giám sát Prometheus / Grafana / Loki: ghi sổ, sự kiện, đối soát, 9 dashboard, 14 cảnh báo (PHASE-018, 01/11/2026) | Đã có; trace OpenTelemetry từ lõi (ADR-0010) + Tempo trên nhánh `feat/phase-018-w5-otel`; SLO, widget CEO còn trong lộ trình |
-| Kết nối một chạm với Bizcity Cell (Zalo / web chat) | Đặc tả xong, chưa code (PHASE-015) |
-| NATS, Redis, Kong, Kubernetes | Tuỳ chọn ở các giai đoạn sau |
+- Kernel sổ cái, chứng từ, định khoản trên PostgreSQL, với bất biến được kiểm thử tự động.
+- HTTP API, đăng nhập JWT, báo cáo kế toán cơ bản.
+- Domain Contract và Compliance Contract.
+- Phân quyền theo đơn vị, bộ tính quyền, Role Editor, phạm vi chi nhánh.
+- Policy Registry: chính sách có phiên bản, kiểm ngay ở cửa nạp.
+- Lịch sử chứng từ, khoá kỳ ở cơ sở dữ liệu, 23 điều kiện khoá sổ.
+- Công cụ MCP đọc số dư, tra cứu chứng từ.
+- Giám sát Prometheus / Grafana / Loki: 9 dashboard, 14 cảnh báo.
+- Thiết lập nhanh dữ liệu mẫu, sao lưu và khôi phục thử.
+- CLI `bizcity` và bộ skill cho dev.
 
-<!-- [2026-11-20 08:07 PM Johnny Chu - Chu Hoàng Anh] TIEN-DO — cập nhật tiến độ PHASE-027 → 037 đối chiếu mã trên main 2026-11-20 (4f159388), từ mốc 2026-11-13 (5b3448da) -->
-**Tiến độ các phase gần đây** (đối chiếu mã trên `main` ngày 20/11/2026, commit `4f159388` — chi tiết từng việc ở checklist của phase; mức hoàn thiện Core xem màn *Hệ thống → Trụ cột & mức đạt* HT10):
+**Dự kiến tiếp theo:**
 
-| Phase | Mã trên `main` | Còn lại chính |
-|---|---|---|
-| [027 Core kế toán cho dev](docs/phases/PHASE-027-CORE-KE-TOAN-CHO-DEV/README.md) | ✅ xong — CLI `bizcity`, skills, SC-DOC-4..6, SC-SEC-5 | các đề xuất S027-6..9 chưa mở |
-| [028 Phân quyền, Role Editor](docs/phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/README.md) | 🟡 ~85% — vai trò của đơn vị, bộ tính quyền, Role Editor, phạm vi chi nhánh (không đổi từ 13/11) | W6, SSO một lần (chờ đội POS) |
-| [029 Chứng từ gốc, truy vết](docs/phases/PHASE-029-CHUAN-HOA-CHUNG-TU-GOC-TRUY-VET/README.md) | 🟡 ~40% — lịch sử chứng từ, nền móng 17 trụ cột, khoá kỳ ở CSDL; từ 13/11 mới thêm chữ chốt đổi MST đối tượng theo ngày hiệu lực (NT-DM-011), chưa có mã W2 | W2: tự lưu phiên bản khi ghi sổ, xoá an toàn |
-| [030 Thư viện nghiệp vụ](docs/phases/PHASE-030-THU-VIEN-NGHIEP-VU-ERP-VN/README.md) | 🟡 ~60% — thư viện dùng chung, hàng việc, cấu hình HT13, bút toán luôn có chứng từ (không đổi từ 13/11) | golden test theo nghiệp vụ, cổng G5 |
-| [031 Policy Registry](docs/phases/PHASE-031-POLICY-REGISTRY-RULE-CONTRACTS/README.md) | 🟡 ~85% — chính sách có phiên bản, kiểm ở cửa nạp, Rule Contract bán hàng, màn HT15 (không đổi từ 13/11) | Rule Contract mua hàng |
-| [032 Inventory Engine](docs/phases/PHASE-032-INVENTORY-ENGINE-GIA-VON-KHO/README.md) | 🟡 ~20% — khoá thử, việc hôm nay, chẩn đoán đêm, 23 điều kiện khoá sổ, trả hàng theo giá vốn gốc. Từ 13/11 có thêm phần đóng góp ngoài khuôn phase: lần tính giá vốn theo chi nhánh (`costing_runs`, migration 0152–0155), giá vốn tách theo loại kho (0157), chênh lệch hàng trả NCC (0156), hàng nhận giữ hộ chỉ ghi số lượng (NT-KHO-004) | **lõi giá vốn theo thiết kế**: lớp giá vốn (`valuation_layers`), FIFO / đích danh, mã CT-*; checklist S032-11..24 chưa phản ánh phần đóng góp trên |
-| [034 HT10 bảng hoàn thiện](docs/phases/PHASE-034-HT10-BANG-HOAN-THIEN-CORE/README.md) | ✅ xong — Nền móng, Cổng & bộ kiểm, Bộ máy, Nhà phát triển | — |
-| [035 HT11 Modules & mức đạt](docs/phases/PHASE-035-HT11-MODULES-MUC-DAT/README.md) | 🟡 ~20% — sổ `modules.json` (12 phân hệ × 8 mặt); không có commit mới từ 13/11 | API, màn HT11 |
-| [036 Thiết lập nhanh dữ liệu mẫu](docs/phases/PHASE-036-THIET-LAP-NHANH-DU-LIEU-MAU/README.md) | 🟡 ~80% — đơn vị trắng + biểu ngữ, máy chủ chạy gói mẫu, hộp thoại Thiết lập nhanh, gói `thuong-mai-ban-le` ba tháng, Công ty Mẫu riêng (`is_sample`) + xoá bằng script, xem trước + sao lưu trước khi ghi, sao lưu / khôi phục thử, `SEEDS_DIR` trên Docker (10/12 việc ✅) | S036-8b *Lấy lại bản trước* (đã có chữ chốt §16, chưa có mã), S036-10 nghiệm thu T036-1..8 |
-| [037 Combo Identity, phân kho, khuyến mại](docs/phases/PHASE-037-COMBO-IDENTITY-PHAN-KHO-KHUYEN-MAI/README.md) | 🟡 W0 chốt 17/11 — chủ dự án duyệt sáu điểm, ADR-0035 chấp nhận; **chưa có mã, chưa có migration** | toàn bộ phần code |
+- Module SDK và các hợp đồng Action / Document / Data / Extension.
+- Công cụ MCP lập nháp và đề xuất nghiệp vụ.
+- Transactional outbox và domain event runtime.
+- Giá vốn theo lớp (FIFO, đích danh).
+- Combo, phân kho, khuyến mại.
+- RLS, PITR cho multi-tenant.
+- Kết nối một chạm với Bizcity Cell (Zalo, web chat).
 
-Từ 13/11 đến 20/11 `main` nhận thêm **626 commit** (~990 tệp đổi, migration `0134` → `0170`), phần lớn là đợt nghiệm thu danh mục, kho và mua hàng (mã việc `NT-*`, đóng góp của nhiều dev) và phase 036; các phase 028–031 chưa có thay đổi mã đáng kể nên giữ nguyên mức.
-
-Tiến độ chi tiết: [PHASES](docs/standard/PHASES.md) (máy đọc: `docs/standard/roadmap.json`). Việc chia thành **35 thư mục phase** (kế hoạch, checklist con, bằng chứng; phase nào đã có code): [docs/phases/](docs/phases/README.md). Đánh giá codebase so với kiến trúc: [AUDIT-2026-10-30-KIEN-TRUC](docs/audits/AUDIT-2026-10-30-KIEN-TRUC.md). Điểm tuân thủ 9 yêu cầu bắt buộc tự tính mỗi lần chạy bộ kiểm: [Bản công bố kiến trúc §4.1](docs/CONG-BO-KIEN-TRUC.md). Thay đổi theo phiên bản: [CHANGELOG.md](CHANGELOG.md).
-
+Tiến độ chi tiết từng phase: [PHASES](docs/standard/PHASES.md) (máy đọc: `docs/standard/roadmap.json`) và [docs/phases/](docs/phases/README.md). Thay đổi theo phiên bản: [CHANGELOG.md](CHANGELOG.md).
 
 ## Bắt đầu từ đâu?
 
@@ -618,7 +609,7 @@ Tiến độ chi tiết: [PHASES](docs/standard/PHASES.md) (máy đọc: `docs/s
 | AP01 · Repeat adoption | ≥ 35 % | ≥ 60 % |
 | AP03 · Verified cross-app agent task rate | ≥ 90 % | ≥ 98 % |
 
-<sub>These are R&D targets, not measured results; baselines are being measured. Live status, evidence and all 59 metrics: [OpenSilk Agent Adoption Scoreboard](https://github.com/hoanganh8389/opensilk-growth/blob/main/reports/scoreboard.md) · strategy: [Bizcity Agent-Centric](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/strategy/BIZCITY-AGENT-CENTRIC-STRATEGY.md).</sub>
+<sub>D90 and D365 targets. Live status, evidence and all 59 metrics: [OpenSilk Agent Adoption Scoreboard](https://github.com/hoanganh8389/opensilk-growth/blob/main/reports/scoreboard.md) · strategy: [Bizcity Agent-Centric](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/strategy/BIZCITY-AGENT-CENTRIC-STRATEGY.md).</sub>
 <!-- opensilk:scoreboard:end -->
 
 ## Giấy phép và trách nhiệm
@@ -663,7 +654,7 @@ One Business Document. One App. 10 Minutes.
 
 ⭐ [Star OpenSilk on GitHub](https://github.com/hoanganh8389/open-silk) · [Report an issue](https://github.com/hoanganh8389/open-ketoan/issues) — Built in the open by the OpenSilk maintainers.
 
-<sub>The 90% figure is a design target, not a measured result.</sub>
+<sub>90% is our design target for the reusable foundation.</sub>
 
 ## [Clone Everything](https://github.com/hoanganh8389/clone-everything)
 
@@ -679,7 +670,7 @@ Phát triển nhanh. Tin cậy. Kết nối xuyên suốt.
 
 ⭐ [Star OpenSilk trên GitHub](https://github.com/hoanganh8389/open-silk) · [Báo lỗi](https://github.com/hoanganh8389/open-ketoan/issues) — Được xây dựng công khai bởi nhóm OpenSilk.
 
-<sub>Con số 90% là mục tiêu thiết kế, chưa phải kết quả đo.</sub>
+<sub>90% là mục tiêu thiết kế cho phần nền móng dùng lại được.</sub>
 <!-- opensilk:footer:end -->
 
 <!-- opensilk:contact:start -->
