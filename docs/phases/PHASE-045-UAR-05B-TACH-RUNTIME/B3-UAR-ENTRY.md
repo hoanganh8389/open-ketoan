@@ -139,3 +139,27 @@ Còn lại để B3b thành mã thật (không phải bản nháp):
 | 4 | Test: `production` + thiếu lock ⇒ `UAR_LOCK_MISSING`; + lock bị sửa (mã module / migration / sửa tay) ⇒ `UAR_LOCK_DRIFT` nêu đúng mục; + lock đúng ⇒ qua; `dev` + lệch ⇒ chỉ cảnh báo | `apps/api/test/uar-lock-check.test.ts` (mới) |
 
 **Nghiệm thu:** test bước 4 xanh, đột biến (bỏ chặn production, bỏ so lock, đổi sang chỉ cảnh báo) đỏ; `docker build -f docker/api.Dockerfile` thật ra ảnh có `/app/bizcity.lock.json`; trong ảnh `NODE_ENV=production node dist/main-uar.js` kiểm lock đạt, sửa một byte mã module trong container ⇒ không khởi động, nêu `UAR_LOCK_DRIFT`; `selfcheck --strict` không đỏ thêm.
+
+**Kết quả (2026-12-08):** <!-- [2026-12-08 05:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-20 xong: ghi chỗ mã khác thiết kế -->#1078 vào `dev` (cf4e1f93). Khác bảng trên, có chủ ý: kiểm lock nằm trong `main-uar.ts` (`checkKetoanLock`, `KetoanLockError`, `resolveKetoanProfile`), không tách tệp mới (SC-LAYER-1); đường lock đổi bằng tuỳ chọn `lockFile` của `createKetoanServer`, không thêm biến môi trường `BIZCITY_LOCK_FILE` (SC-CON-7); thêm mã `UAR_LOCK_UNREADABLE` cho lock hỏng. Test `uar-lock-check.test.ts` 4/4. Ảnh thật `docker build -f docker/api.Dockerfile`: `/app/bizcity.lock.json` có; `NODE_ENV=production` khớp ⇒ chạy, sửa `modules/tra-cuu/dist/api/index.js` trong container ⇒ `UAR_LOCK_DRIFT`, xoá lock ⇒ `UAR_LOCK_MISSING`.
+
+## 10. S045-21 — thông tin bản cài trên đường UAR (thiết kế, R-FLOW-2)
+<!-- [2026-12-08 05:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-21: điều kiện thứ hai của G5 (Q045-13); chốt hướng (a) của §6 -->
+
+**Đích:** trên đường UAR, giao diện vẫn có dải nhãn môi trường (`envLabel`), nhãn sổ thuế (`bookMode`), nút báo lỗi (`bugReportUrl`) và dòng "Open Silk phiên bản x" (`kernel`) như đường cũ. Không đổi runtime mặc định.
+
+**Sự thật đo được:**
+- Route health của lõi (`@bizcity/server`, open-silk `main`) trả `{ ok: true, state, core }` — không có vỏ `data`. `api.get` của web trả `json.data` ⇒ `undefined` ⇒ ba chỗ đọc health mất hết: `AppLayout.tsx` (`envLabel`, `bookMode`), `MaTraCuu.tsx` (`bugReportUrl`, phiên bản), `PhienBanLoi.tsx` (`kernel`).
+- `lib/ketNoi.ts` chỉ xem `ok === true` ở thân health ⇒ đúng trên cả hai đường; không đổi.
+
+**Hướng:** (a) của §6 — app gắn một route công khai riêng cho thông tin bản cài, không trộn dữ liệu app vào hợp đồng health của lõi, không cần bản lõi mới.
+
+| # | Việc | Tệp |
+|---|---|---|
+| 1 | `GET /api/v1/system/info` (`config: { public: true }`, schema, không chạm CSDL) trả `ok({ bookMode, envLabel, bugReportUrl, ...BUILD_VERSION })`; gắn **ngoài** nhánh `ketoanCoreHealth` ⇒ có trên cả hai đường. Thân health của đường cũ giữ nguyên các trường này một bản (đường lùi), bỏ cùng `main.ts` ở S045-15 | `apps/api/src/modules/system/system.routes.ts` |
+| 2 | Ba chỗ đọc đổi sang `/api/v1/system/info`, giữ khoá `['book-mode']` ⇒ vẫn một lần gọi cho cả trang | `AppLayout.tsx`, `MaTraCuu.tsx`, `PhienBanLoi.tsx` |
+| 3 | Bỏ dòng "Chưa có: `bookMode`…" ở chú thích đầu tệp | `apps/api/src/main-uar.ts` |
+| 4 | Test: cả đường cũ (`assembleApp`) lẫn `createKetoanServer` trả 200 **không cần đăng nhập** cho `/api/v1/system/info`, đủ trường, `envLabel` / `bugReportUrl` theo môi trường; health của lõi vẫn 200 | `apps/api/test/uar-info.test.ts` (mới) |
+
+**Nghiệm thu:** test bước 4 xanh; đột biến (bỏ route; gắn route vào trong nhánh `ketoanCoreHealth`; bỏ `public`) đỏ; chạy thật `start:uar` với `ENV_LABEL` đặt ⇒ `curl /api/v1/system/info` trả nhãn, web hiện dải nhãn; `selfcheck --strict` không đỏ thêm.
+
+**Ngoài phạm vi:** đổi hợp đồng health của lõi (hướng (b)); S045-22 worker / sự kiện; chuyển mặc định (S045-15).
