@@ -57,7 +57,7 @@ import { policyActions } from './policy.routes.js';
 import { setupActions } from './setup-status.js';
 // [2026-11-14 05:53 PM Johnny Chu - Chu Hoàng Anh] PHASE-036 — S036-4: máy chủ chạy gói mẫu (core.setup.presets / plan / run + route nạp)
 import { createSampleTenantOnDemand, executeRun, setupRunActions, parseBlocks, startRun } from './setup-run.js';
-import { zodToJson } from '../../core/json-schema.js';
+import { zodToJson } from '@bizcity/platform/core/mcp'; // S046-13: bản của lõi
 import { readDiagnosticRuns } from '@bizcity/platform/system/diagnostics';
 
 // [2026-11-03 08:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 5 (SC-ACT-1): trợ giúp dời ra cấp tệp để action dùng chung
