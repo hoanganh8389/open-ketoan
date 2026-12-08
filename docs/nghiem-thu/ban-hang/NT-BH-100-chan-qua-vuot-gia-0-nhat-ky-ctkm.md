@@ -6,7 +6,8 @@
 | Phân hệ | Bán hàng — máy bán POS (module pos), phiếu bán BH10 (module phieu-ban), BH18 Tổng quan + Báo cáo |
 | Bộ phận yêu cầu | Bán hàng — Võ Hoàng; nguồn: file kiểm soát CTKM của kế toán (Bao_cao_Kiem_soat_Canh_bao_CTKM_BTSoft.xlsx, mục "Tặng vượt tỷ lệ", "Dòng giá 0", "Sửa sau duyệt") |
 | Ngày tạo | 07/12/2026 |
-| Trạng thái | **Đã chốt** 07/12/2026 (D1–D4); code trên nhánh `feat/nt-bh-100-chan-qua-vuot` |
+<!-- [2026-12-08 11:56 AM Võ Hoàng] NGHIEM-THU — NT-BH-100: đã lên main (#1083 vào dev, #1084 dev → main), trả chỗ (đóng góp) -->
+| Trạng thái | **Chờ nghiệm thu** — chốt 07/12/2026 (D1–D4); code + test xong 08/12/2026; **đã lên main** 08/12/2026: PR #1083 vào dev, #1084 dev → main; đã trả chỗ |
 | Liên quan | [NT-BH-099](NT-BH-099-bh18-ba-the-tong-quan-ctkm-bao-cao.md) (B6 hẹn số phiếu này), [NT-BH-092](NT-BH-092-xu-ly-canh-bao-km.md) (cảnh báo khuyến mại), [NT-BH-087](NT-BH-087-qua-tay-giam-tay.md) (quà tay), [NT-BH-077](NT-BH-077-ban-khi-mat-mang.md) (bán mất mạng), [NT-BH-088](NT-BH-088-ngan-sach-han-muc-so-luong.md) (hạn mức) |
 | Trụ cột / tiêu chí | Máy chủ tự tính lại quà theo **đúng bản** chương trình trên đơn (Core `core.policy.evaluate`, chỉ đọc) — không dùng số máy bán gửi; không đổi sổ / bút toán; nhật ký thay đổi đọc dữ liệu có sẵn (không thêm bảng, không ghi tệp — STD-EVD-4); một migration module chỉ nới ràng buộc loại cảnh báo |
 
