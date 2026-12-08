@@ -25,7 +25,7 @@
 | 3 | `scripts/b4-parity.mjs`: chạy hai lượt (mỗi lượt một CSDL `…_test_b4_cu` / `…_test_b4_uar` tạo mới), đọc báo cáo JSON của vitest, so từng ca theo `tệp › tên`: **hồi quy** = đạt ở đường cũ mà hỏng ở UAR; liệt kê tệp chưa đi qua UAR (gọi `buildApp` trực tiếp). Ghi `evidence/b4a-parity.json` (commit, thời điểm, số ca mỗi bên, danh sách hồi quy, danh sách chưa phủ). Thoát 1 khi có hồi quy | `scripts/b4-parity.mjs` (mới), `docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/evidence/b4a-parity.json` |
 | 4 | Mỗi hồi quy: sửa ở open-ketoan nếu do app (giữ chỗ riêng nếu ngoài phạm vi), hoặc ghi khoảng trống lõi cho lane R open-silk; không tự đánh dấu đạt | tài liệu này §2 |
 
-**Nghiệm thu B4a:** `node scripts/b4-parity.mjs` chạy hết hai lượt; `evidence/b4a-parity.json` có 0 hồi quy, hoặc mọi hồi quy được liệt kê với nguyên nhân và hướng xử lý (khi đó B4a chưa ĐẠT, chỉ có kết quả đo). Đột biến: cho `appForTest()` luôn trả `buildApp()` ⇒ bộ so báo lượt UAR không đi qua UAR (kiểm bằng một ca chỉ đúng trên đường UAR: `/api/v1/system/health` trả `state`).
+**Nghiệm thu B4a:** `node scripts/b4-parity.mjs` chạy hết hai lượt; `evidence/b4a-parity.json` có 0 hồi quy, hoặc mọi hồi quy được liệt kê với nguyên nhân và hướng xử lý (khi đó B4a chưa ĐẠT, chỉ có kết quả đo). Đột biến: cho `appForTest()` luôn trả `buildApp()` ⇒ bộ so báo lượt UAR không đi qua UAR. Canh bằng `apps/api/test/b4-duong-chay.test.ts` <!-- [2026-12-08 06:50 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — B4a: thêm test canh vào phạm vi -->: app của `setupTenant()` trả thân health có `state` (của lõi) khi và chỉ khi lượt chạy là UAR; bộ so đòi ca này đạt ở cả hai lượt.
 
 **Ngoài phạm vi B4a:** fixture số dư (S045-4); digest CSDL (B4b); tiêm lỗi (B4c); sửa nghiệp vụ.
 
