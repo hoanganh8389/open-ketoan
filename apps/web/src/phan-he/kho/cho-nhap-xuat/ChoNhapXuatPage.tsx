@@ -73,7 +73,7 @@ export function ChoNhapXuatPage() {
     { key: 'received', header: 'Đã nhận', title: 'ĐVT nhỏ nhất', type: 'number', width: 90, sum: true },
     { key: 'remaining', header: 'Còn lại', title: 'ĐVT nhỏ nhất', type: 'number', width: 90, sum: true },
     { key: 'remainingValue', header: 'Giá trị còn lại', title: 'Chưa thuế', type: 'money', width: 120, sum: true },
-    { key: 'cn', header: 'Chức năng', width: 80, noFilter: true, noSort: true, noExport: true, value: () => '', render: (r) => <ChucNangDong chinh="Xem" onChinh={() => nav(`/mua-hang/tong-hop?mo=${r.id}`)} /> },
+    { key: 'cn', header: 'Chức năng', width: 80, ghim: 'phai', noFilter: true, noSort: true, noExport: true, value: () => '', render: (r) => <ChucNangDong chinh="Xem" onChinh={() => nav(`/mua-hang/tong-hop?mo=${r.id}`)} /> },
   ];
   const cotNhap: Column<PhieuCho>[] = [
     { key: 'docDate', header: 'Ngày chứng từ', type: 'date', width: 100, value: (r) => ngay(r.docDate) },
@@ -82,7 +82,7 @@ export function ChoNhapXuatPage() {
     { key: 'partnerCode', header: 'Mã NCC', type: 'code', width: 110 },
     { key: 'hang', header: 'Hàng', width: 260, value: (r) => hangTom(r.lines), render: (r) => <span title={hangTitle(r.lines)}>{hangTom(r.lines)}</span> },
     { key: 'description', header: 'Diễn giải', width: 240 },
-    { key: 'cn', header: 'Chức năng', width: 140, noFilter: true, noSort: true, noExport: true, value: () => '',
+    { key: 'cn', header: 'Chức năng', width: 140, ghim: 'phai', noFilter: true, noSort: true, noExport: true, value: () => '',
       render: (r) => <ChucNangDong chinh="Lập chứng từ mua" onChinh={() => nav(`/mua-hang/tong-hop?tu-phieu-nhap=${encodeURIComponent(r.docKey)}`)} /> },
   ];
   const cotCk: Column<ChuyenKhd>[] = [
@@ -93,7 +93,7 @@ export function ChoNhapXuatPage() {
     { key: 'status', header: 'Trạng thái', width: 130, value: (r) => TT_CK[r.status] ?? r.status },
     { key: 'hang', header: 'Hàng chờ hoá đơn', width: 260, value: (r) => hangTom(r.lines.filter((l) => l.choHoaDon)), render: (r) => <span title={hangTitle(r.lines.filter((l) => l.choHoaDon))}>{hangTom(r.lines.filter((l) => l.choHoaDon))}</span> },
     { key: 'note', header: 'Diễn giải', width: 220 },
-    { key: 'cn', header: 'Chức năng', width: 80, noFilter: true, noSort: true, noExport: true, value: () => '', render: () => <ChucNangDong chinh="Xem" onChinh={() => nav('/kho/chuyen-kho')} /> },
+    { key: 'cn', header: 'Chức năng', width: 80, ghim: 'phai', noFilter: true, noSort: true, noExport: true, value: () => '', render: () => <ChucNangDong chinh="Xem" onChinh={() => nav('/kho/chuyen-kho')} /> },
   ];
   const conLai = (o: DonBanCon) => Math.round(o.con.reduce((s, l) => s + (l.isGift ? 0 : l.unitPrice * (l.qty - l.delivered)), 0));
   const cotBan: Column<DonBanCon>[] = [

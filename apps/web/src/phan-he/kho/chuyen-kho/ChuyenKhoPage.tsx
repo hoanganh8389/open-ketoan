@@ -182,7 +182,7 @@ export function ChuyenKhoPage() {
     { key: 'note', header: 'Diễn giải', title: 'Kèm ghi chú bên nhận khi nhận thiếu / từ chối', width: 220, value: (r) => [r.note, r.receivedNote].filter(Boolean).join(' · ') },
     { key: 'createdBy', header: 'Người lập', width: 120, hidden: true },
     { key: 'receivedBy', header: 'Người nhận', width: 120, hidden: true },
-    { key: 'action', header: 'Chức năng', width: 90, noFilter: true, noSort: true, noExport: true, value: () => '', render: (r) => {
+    { key: 'action', header: 'Chức năng', width: 90, ghim: 'phai', noFilter: true, noSort: true, noExport: true, value: () => '', render: (r) => {
       const live = r.status !== 'cancelled' && r.status !== 'rejected';
       const muc: ReactNode[] = [];
       if (tt.nhan && r.status === 'shipped') muc.push(<button key="nhan" type="button" className="ct-dong-muc" title="Thủ kho nhập xác nhận đã nhận hàng (nhận đủ hoặc ghi số thực nhận)" onClick={() => void openReceive(r)}>Nhận hàng</button>);

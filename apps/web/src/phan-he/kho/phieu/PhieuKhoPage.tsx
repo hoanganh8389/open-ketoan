@@ -98,7 +98,7 @@ export function PhieuKhoPage({ huong }: { huong: Huong }) {
     { key: 'unpriced', header: 'Định giá', title: 'Dòng chưa có giá trị: chờ Tính giá vốn định giá theo bình quân', width: 120,
       value: (r) => (r.unpriced ? `Chưa định giá ${r.unpriced} dòng` : ''), render: (r) => (r.unpriced ? <span className="text-warn">Chưa định giá ({r.unpriced})</span> : null) },
     { key: 'status', header: 'Trạng thái', width: 110, value: (r) => STATUS[r.status]?.[0] ?? r.status, render: (r) => <span className={`badge ${STATUS[r.status]?.[1] ?? ''}`}>{STATUS[r.status]?.[0] ?? r.status}</span> },
-    { key: 'action', header: 'Chức năng', width: 80, noFilter: true, noSort: true, noExport: true, value: () => '', render: (r) => <ChucNangDong chinh="Xem" onChinh={() => setSel(r)} /> },
+    { key: 'action', header: 'Chức năng', width: 80, ghim: 'phai', noFilter: true, noSort: true, noExport: true, value: () => '', render: (r) => <ChucNangDong chinh="Xem" onChinh={() => setSel(r)} /> },
   ];
   const lapKhac = { key: 'khac', label: nhap ? 'Phiếu nhập kho khác' : 'Phiếu xuất kho khác', onClick: () => setLap(true) };
   const luaChon = nhap

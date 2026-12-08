@@ -66,7 +66,7 @@ export function KiemKePage() {
     { key: 'decisionNo', header: 'Số quyết định', type: 'code', width: 110 },
     { key: 'purpose', header: 'Mục đích', width: 220 },
     { key: 'createdBy', header: 'Người lập', width: 120, hidden: true },
-    { key: 'action', header: 'Chức năng', width: 80, noFilter: true, noSort: true, noExport: true, value: () => '', render: (r) => <ChucNangDong chinh={r.status === 'draft' && tt.sua ? 'Sửa' : 'Xem'} onChinh={() => void open(r)} /> },
+    { key: 'action', header: 'Chức năng', width: 80, ghim: 'phai', noFilter: true, noSort: true, noExport: true, value: () => '', render: (r) => <ChucNangDong chinh={r.status === 'draft' && tt.sua ? 'Sửa' : 'Xem'} onChinh={() => void open(r)} /> },
   ];
   return (
     <>
