@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 6
+      "count": 7
     },
     {
       "key": "merging",
@@ -20,7 +20,7 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 219
+      "count": 218
     },
     {
       "key": "partial",
@@ -11082,9 +11082,15 @@
       "phase": "PHASE-045",
       "title": "NT-UAR-4: module / packages/kernel khai @bizcity/ là peerDependencies, chỉ gốc repo ghim bản lõi; cổng đếm tệp nghiệp vụ (modules/, phan-he/, packages/kernel/)…",
       "priority": "P1",
-      "status": "todo",
-      "column": "todo",
-      "claim": null,
+      "status": "partial",
+      "column": "doing",
+      "claim": {
+        "who": "Johnny Chu - Chu Hoàng Anh (lane R open-silk)",
+        "branch": "feat/s045-17-peer-loi",
+        "state": "đang làm",
+        "since": "2026-12-08",
+        "dot": "PHASE-045 · S045-17 — NT-UAR-4: chỉ package.json gốc ghim bản lõi (URL phát hành open-silk); app / …"
+      },
       "modules": [
         "he-thong",
         "tong-hop"
