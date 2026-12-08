@@ -265,16 +265,17 @@ function PhieuKhoForm({ huong, phieu, onClose, onSaved }: { huong: Huong; /** C�
                   </div>
                 : <input className="input" readOnly value={phieu?.reason ?? ''} />}
             </div>
+            {/* [2026-12-08 kiennt] NT-KHO-009 — TK đối ứng đứng liền sau Lý do (TK theo lý do) (đóng góp) */}
+            {coMd && <div className="field"><label title={`TK ${nhap ? 'Có' : 'Nợ'} đối ứng với TK kho — trống thì theo lý do`}>TK đối ứng</label>
+              <AccountPicker postingOnly value={v.counterAccount} onChange={(c) => setV({ ...v, counterAccount: c })} placeholder={goiY.data?.counter.code ? `${goiY.data.counter.code} — ${goiY.data.counter.source}` : 'Theo lý do'} />
+              {goiY.data?.errors.length ? <small className="text-bad">{goiY.data.errors[0]}</small> : v.counterAccount && !xem ? <small><button type="button" className="btn btn-sm btn-link" title="Bỏ TK tự chọn, lấy lại TK theo lý do" onClick={() => setV({ ...v, counterAccount: '' })}>Lấy lại theo lý do</button></small> : null}
+            </div>}
             {coDt
               ? <><div className="field"><label title={`Chứng từ ${nhap ? 'mua' : 'bán'} lập sau đối chiếu theo đối tượng này`}>{nhanDt}{xem ? '' : ' (*)'}</label>
                   <div className={loi.partnerCode ? 'input-error' : ''}><PartnerPicker kind={loaiDt === 'nhà cung cấp' ? 'supplier' : loaiDt ? 'customer' : undefined} value={v.partnerCode} onChange={(c) => { setV({ ...v, partnerCode: c }); setLoi((o) => ({ ...o, partnerCode: '' })); }} placeholder={`Chọn ${loaiDt ?? 'đối tượng'}`} /></div>
                   {loi.partnerCode && <small className="text-bad">{loi.partnerCode}</small>}</div>
                 <div className="field"><label>Tên {nhanDt.toLowerCase()}</label><input className="input" readOnly tabIndex={-1} value={tenDt} placeholder="Theo mã đã chọn" /></div></>
               : <div className="field"><label>{nhap ? 'Người giao' : 'Người nhận'}</label><input className="input" value={v.partnerName} onChange={(e) => setV({ ...v, partnerName: e.target.value })} /></div>}
-            {coMd && <div className="field"><label title={`TK ${nhap ? 'Có' : 'Nợ'} đối ứng với TK kho — trống thì theo lý do`}>TK đối ứng</label>
-              <AccountPicker postingOnly value={v.counterAccount} onChange={(c) => setV({ ...v, counterAccount: c })} placeholder={goiY.data?.counter.code ? `${goiY.data.counter.code} — ${goiY.data.counter.source}` : 'Theo lý do'} />
-              {goiY.data?.errors.length ? <small className="text-bad">{goiY.data.errors[0]}</small> : v.counterAccount && !xem ? <small><button type="button" className="btn btn-sm btn-link" title="Bỏ TK tự chọn, lấy lại TK theo lý do" onClick={() => setV({ ...v, counterAccount: '' })}>Lấy lại theo lý do</button></small> : null}
-            </div>}
             {!xem && <div className="field"><label>Diễn giải</label><input className="input" value={v.description} onChange={(e) => setV({ ...v, description: e.target.value })} /></div>}
             <div className="field span4"><label title="Chứng từ sinh ra phiếu — mở ở phần Hành trình chứng từ">Chứng từ nguồn</label><input className="input" readOnly tabIndex={-1} value={nguon} /></div>
           </NhomThongTin>
