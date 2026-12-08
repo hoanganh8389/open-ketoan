@@ -9,7 +9,10 @@
 // [2026-12-04 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-092: hàm thuần cảnh báo khuyến mại — khoá, đợt, tự đóng, chuyển trạng thái (đóng góp)
 import { checkOrder, manualDiscounts, manualGifts, type CtlOrder, type CtlPolicy, type Finding, type FindingKind, type ManualDiscountRow, type ManualGiftRow } from './promo-control.js';
 
-export type OrderAlertKind = FindingKind | 'manual-discount' | 'manual-gift' | 'offline-over';
+// [2026-12-07 11:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-100: thêm loại tặng thừa (gift-over) và dòng giá 0 không có chương trình (zero-price) — migration 0019 (đóng góp)
+export type OrderAlertKind = FindingKind | 'manual-discount' | 'manual-gift' | 'offline-over' | 'gift-over' | 'zero-price';
+/** Loại cảnh báo theo đơn của NT-BH-100 (đọc thẳng từ bảng cảnh báo khi mở thẻ — không tính lại lúc đọc). */
+export const GIFT_CHECK_KINDS = ['gift-over', 'zero-price'] as const;
 export type ProgramAlertKind = 'expiring' | 'quota' | 'limit' | 'budget';
 export type AlertKind = OrderAlertKind | ProgramAlertKind;
 export const PROGRAM_KINDS: readonly ProgramAlertKind[] = ['expiring', 'quota', 'limit', 'budget'];

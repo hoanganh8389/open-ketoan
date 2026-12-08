@@ -79,6 +79,29 @@ async function checkPromoQuota(ctx: ActionContext, branch: string, lines: readon
   }
 }
 
+// [2026-12-07 11:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-100 (D2, D3): phiếu bán — kiểm tặng thừa / dòng giá 0 qua action đọc pos.promo.gift-check; chỉ cảnh báo (đóng góp)
+export type GiftCheckResult = { giftOver: { key: string; sku: string; sent: number; entitled: number; why: string }[] | null; zeroPrice: { lineKey: string; sku: string; qty: number; why: string }[]; warnings: string[] };
+type CheckDocLine = { lineKey: string; sku: string; unit?: string; qty: number; unitPrice?: number; isGift?: boolean; policyRef?: { key: string } };
+/**
+ * Kết quả kiểm tặng thừa / dòng giá 0 của phiếu bán (module pos tính lại quà theo Core). Không bao giờ chặn: module pos chưa bật / lỗi → null.
+ * Gửi kèm sự kiện duyệt để BH18 Tổng quan có cảnh báo "Tặng thừa" / "Dòng giá 0 không có chương trình". Gọi NGOÀI ctx.data.module.
+ */
+export async function giftCheckOf(ctx: ActionContext, d: { date: string; branch: string; channel?: string | null | undefined; saleType?: string | null | undefined;
+  lines: readonly CheckDocLine[]; policyRefs?: readonly { key: string; version: number }[] | undefined }): Promise<GiftCheckResult | null> {
+  const lines = d.lines.filter((l) => l.sku && l.qty > 0).map((l) => ({
+    lineKey: l.lineKey, sku: l.sku, unit: l.unit ?? '', qty: l.qty, price: Math.max(0, l.unitPrice ?? 0), ...(l.isGift ? { isGift: true } : {}), ...(l.policyRef?.key ? { key: l.policyRef.key } : {}),
+  }));
+  if (!lines.length) return null;
+  try {
+    return await ctx.actions.call<GiftCheckResult>('pos.promo.gift-check', {
+      date: d.date, branch: d.branch, ...(d.channel ? { channel: d.channel } : {}), orderType: saleTypeOf(d.saleType ?? undefined) === 'wholesale' ? 'wholesale' : 'retail',
+      ...(d.policyRefs?.length ? { versions: d.policyRefs.map((r) => `${r.key}@${r.version}`).join(',') } : {}), lines: JSON.stringify(lines),
+    });
+  } catch {
+    return null; // nuot-loi: kiểm tặng thừa chỉ để cảnh báo — module pos chưa bật / Core không trả lời thì bỏ qua, không chặn duyệt phiếu
+  }
+}
+
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-028: dòng quà của phiếu bán tự vào kho quà (KKM) của cửa hàng — khoá bizcity.pos.gift_warehouses dùng chung với máy bán (đóng góp)
 type GiftWarehouse = { branch: string; saleWarehouse: string; giftWarehouse: string | null; issue: string | null };
 /**
@@ -380,6 +403,11 @@ export async function approve(ctx: ActionContext, id: string) {
   if (prepared.r.kind === 'sale') await checkPromoQuota(ctx, prepared.r.branch_code, prepared.body.lines, id);
   // NT-BH-067 (C3): phiếu sinh từ đơn đặt hàng (giao) không qua bước Ghi — kiểm kênh lần cuối lúc duyệt.
   const promoPolicies = prepared.r.kind === 'sale' ? await checkPromoChannel(ctx, prepared.r.doc_date, prepared.body.saleChannel, prepared.body.lines, { source: 'doc', saleType: prepared.body.saleType }) : null;
+  // NT-BH-100 (D2, D3): kiểm tặng thừa / dòng giá 0 lúc duyệt — chỉ gửi kèm sự kiện cho cảnh báo BH18, không chặn.
+  const promoCheck = prepared.r.kind === 'sale' ? await giftCheckOf(ctx, {
+    date: prepared.r.doc_date, branch: prepared.r.branch_code, channel: prepared.body.saleChannel, saleType: prepared.body.saleType, lines: prepared.body.lines,
+    policyRefs: prepared.body.policyRefs,
+  }) : null;
   const body = await applyDocVouchers(ctx, prepared.r, prepared.body);
   // NT-BH-079 §2.3: phiếu bán Bán buôn nộp sổ kèm lý do xuất bán buôn (bút toán hàng ghi lý do; tài khoản doanh thu theo lý do chờ lõi mở); chưa khai → lý do mặc định.
   const reasonCode = prepared.r.kind === 'sale' && saleTypeOf(body.saleType) === 'wholesale' ? (await wholesaleReason(ctx)) || null : null;
@@ -403,7 +431,7 @@ export async function approve(ctx: ActionContext, id: string) {
   }).then(async (doc) => {
     await ctx.events.emit('phieu-ban.doc.recorded', {
       docId: id, docKey: docKeyOf(id), version, kind: prepared.r.kind, branchCode: prepared.r.branch_code, cashier: { name: ctx.actor.name },
-      doc, ...(promoPolicies ? { promoPolicies } : {}), ...(prepared.original ? {
+      doc, ...(promoPolicies ? { promoPolicies } : {}), ...(promoCheck ? { promoCheck } : {}), ...(prepared.original ? {
         originalDocKey: docKeyOf(prepared.original.doc_id), originalDocId: prepared.original.doc_id, originalFullyReturned: prepared.originalFullyReturned,
       } : {}),
     }, { subject: `phieu-ban.doc:${id}`, dedupeKey: `phieu-ban.doc.recorded:${id}:${version}` });

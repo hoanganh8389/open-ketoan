@@ -10,7 +10,9 @@ describe('NT-BH-084 (theo NT-BH-099) — BH18 thẻ theo quyền, mở từ đ�
     expect(theDuocXem(co(QUYEN_BAO_CAO)).map((t) => t.key)).toEqual(['bao-cao']);
     expect(baoCaoDuocXem(co(QUYEN_BAO_CAO)).map((b) => b.key)).toEqual(['chi-phi-km', 'quyet-toan-qua']);
     expect(baoCaoDuocXem(co(QUYEN_KM)).map((b) => b.key)).not.toContain('chi-phi-km');
-    expect(theDuocXem(co(QUYEN_KIEM_SOAT)).map((t) => t.key)).toEqual(['tong-quan']);
+    // [2026-12-07 11:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-100 (D4): quyền kiểm soát xem thêm thẻ Báo cáo (chỉ báo cáo Nhật ký thay đổi CTKM) (đóng góp)
+    expect(theDuocXem(co(QUYEN_KIEM_SOAT)).map((t) => t.key)).toEqual(['tong-quan', 'bao-cao']);
+    expect(baoCaoDuocXem(co(QUYEN_KIEM_SOAT)).map((b) => b.key)).toEqual(['nhat-ky-ctkm']);
     expect(theDuocXem(co())).toEqual([]);
   });
 
