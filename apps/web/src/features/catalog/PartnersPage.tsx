@@ -442,7 +442,9 @@ function PartnerForm({ value, groups, employees, onClose, onSaved, onSwitch, onB
         <LichSuThuocTinh code={v.code ?? ''} />
         <LichSuDoiTuong code={v.code ?? ''} />
       </>}
-      {kind !== 'supplier' && slotTabs.filter((s) => tab === `mod:${s.module}`).map((s) => <s.component key={s.module} code={v.code ?? ''} name={v.name ?? ''} />)}
+      {/* [2026-12-08 01:39 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: thẻ của module chiếm cả hàng lưới (full) và được co (minWidth 0) — bảng Lịch sử mua nhiều cột cuộn ngang
+          trong hộp, không đẩy một ô lưới rộng ra làm hộp DM12 kéo ngang (đóng góp) */}
+      {kind !== 'supplier' && slotTabs.filter((s) => tab === `mod:${s.module}`).map((s) => <div key={s.module} className="full" style={{ minWidth: 0 }}><s.component code={v.code ?? ''} name={v.name ?? ''} /></div>)}
       {kind !== 'supplier' && tab === 'general' && (
         <>
           <div style={{ ...half, display: 'grid', gap: 8 }}>

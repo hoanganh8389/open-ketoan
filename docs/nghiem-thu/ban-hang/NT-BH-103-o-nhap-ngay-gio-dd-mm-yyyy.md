@@ -1,12 +1,13 @@
 # NT-BH-103 · Ô nhập ngày / giờ hiện dd/mm/yyyy, 24 giờ trên toàn app (không theo ngôn ngữ trình duyệt)
 <!-- [2026-12-07 05:21 PM Võ Hoàng] NGHIEM-THU — NT-BH-103: tạo phiếu, đã chốt 07/12 — thay toàn app (nối tiếp NT-BH-098) (đóng góp) -->
+<!-- [2026-12-07 07:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-103: đã lên main (#1048 vào dev, #1052 dev → main), trả chỗ (đóng góp) -->
 
 | | |
 |---|---|
 | Phân hệ | Giao diện dùng chung — mọi ô nhập ngày / giờ ở `apps/web/src` và module (`modules/*/web`), gồm thanh lọc chung, cột trái báo cáo |
 | Bộ phận yêu cầu | Bán hàng — Võ Hoàng, góp ý khi thử trên máy local 07/12 |
 | Ngày tạo | 07/12/2026 |
-| Trạng thái | **Đã chốt** 07/12/2026 (§6); code trên nhánh `feat/nt-bh-099-bh18-ba-the` (cùng dòng giữ chỗ NT-BH-099 — R-FLOW-3) |
+| Trạng thái | **Chờ nghiệm thu** — chốt 07/12/2026 (§6); code + test xong (§5); **đã lên main** 07/12/2026: PR #1048 vào dev (+ sửa ô ngày PhieuKhoPage sau khi gộp dev), #1052 dev → main (cùng nhánh NT-BH-099); đã trả chỗ |
 | Liên quan | [NT-BH-098](NT-BH-098-ngay-thang-nam-trong-bang.md) (ngày trong bảng đã chuẩn dd/mm/yyyy), [NT-BH-099](NT-BH-099-bh18-ba-the-tong-quan-ctkm-bao-cao.md) (cùng nhánh) |
 | Trụ cột / tiêu chí | không đổi sổ / chứng từ / API: giá trị gửi máy chủ giữ nguyên `yyyy-mm-dd`, `HH:mm`, `yyyy-mm-ddTHH:mm`. Hợp đồng ui-kit thêm thành phần (thêm, không đổi cái cũ) |
 

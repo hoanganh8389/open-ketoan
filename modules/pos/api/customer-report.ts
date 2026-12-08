@@ -61,10 +61,17 @@ function pointVoucherUses(snap: Snap): { code: string; campaignName: string; amo
   return codes.map((code, i) => ({ code, campaignName: 'Voucher đổi điểm', amount: i === 0 ? amount : 0 }));
 }
 
+// [2026-12-08 01:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: khách lẻ — đơn máy bán / phiếu BH10 không chọn khách lưu mã khách TRỐNG (mod_pos.orders.customer_code,
+// phieu-ban partner_code), sổ kế toán ghi đối tượng KHACH-LE. Hồ sơ KHACH-LE ở DM12 (hoặc lọc khách = KHACH-LE) phải thấy các đơn đó: mã trống và
+// KHACH-LE coi là một (đóng góp)
+export const KHACH_LE = 'KHACH-LE';
+const maKhachLoc = (c: string | undefined): string[] | undefined => (c === undefined ? undefined : c === '' || c.toUpperCase() === KHACH_LE ? ['', KHACH_LE] : [c]);
+
 /** Đơn máy bán đã hoàn tất (ngày bán) + phiếu trả (ngày trả; khách, kênh của đơn gốc). */
 async function posPurchases(tx: Tx, f: CustomerFilter): Promise<Purchase[]> {
   const inB = (col: string) => (f.branches.length ? sql`AND ${sql.ref(col)} IN (${sql.join(f.branches)})` : sql``);
-  const byCust = (col: string) => (f.customer !== undefined ? sql`AND coalesce(${sql.ref(col)}, '') = ${f.customer}` : sql``);
+  const ma = maKhachLoc(f.customer);
+  const byCust = (col: string) => (ma ? sql`AND coalesce(${sql.ref(col)}, '') IN (${sql.join(ma)})` : sql``);
   const orders = (await sql<{ order_id: string; code: string; d: string; branch_code: string; customer_code: string | null; snapshot: Snap; total: string }>`
     SELECT o.order_id, o.code, o.business_date::text AS d, o.branch_code, o.customer_code, o.snapshot, o.total FROM mod_pos.orders o
      WHERE o.status = 'completed' AND o.business_date BETWEEN ${f.from}::date AND ${f.to}::date ${inB('o.branch_code')} ${byCust('o.customer_code')}
@@ -125,7 +132,10 @@ export async function customerPurchases(ctx: ActionContext, f: CustomerFilter & 
   if (f.empty) return { purchases: [], meta: { phieuBan: 'ok', voucher: 'ok', loyalty: 'ok' } };
   const branchCodes = f.branches.length ? { branchCodes: f.branches.join(',') } : {};
   const pos = await ctx.data.module((tx) => posPurchases(tx, f));
-  const pb = await tryCall<{ docs: PbDoc[] }>(ctx, 'phieu-ban.customer.docs', { from: f.from, to: f.to, ...branchCodes, ...(f.customer !== undefined ? { partnerCode: f.customer } : {}) });
+  // Khách lẻ: hỏi phiếu bán cả mã trống lẫn KHACH-LE (action của phieu-ban lọc đúng một mã).
+  const ma = maKhachLoc(f.customer);
+  const pbs = await Promise.all((ma ?? [undefined]).map((c) => tryCall<{ docs: PbDoc[] }>(ctx, 'phieu-ban.customer.docs', { from: f.from, to: f.to, ...branchCodes, ...(c !== undefined ? { partnerCode: c } : {}) })));
+  const pb = pbs.every((x) => x) ? { docs: pbs.flatMap((x) => x!.docs) } : null;
   const docs: Purchase[] = (pb?.docs ?? []).map((d) => ({
     source: 'phieu-ban', kind: d.kind === 'sale_return' ? 'return' : 'sale', refId: d.id, refCode: d.docNo, date: d.docDate, branchCode: d.branchCode, channel: d.channel,
     customerCode: d.partnerCode, customerName: d.partnerName, phone: '', goods: d.kind === 'sale' ? d.goods : 0, discount: d.kind === 'sale' ? d.discount : 0,

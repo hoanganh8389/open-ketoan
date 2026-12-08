@@ -451,8 +451,9 @@ interface ItemRow { sku: string; name: string; unit: string; stock?: number | nu
 // [2026-11-19 Nguyễn Văn Thủy] khoanh vùng theo hàng hoá của hợp đồng + nút điền nhanh các mã đã khai (đóng góp)
 // [2026-11-27 03:55 PM Nguyễn Văn Thủy] MH22 — thêm nhanh mặt hàng từ dòng hoá đơn NCC: điền sẵn tên, ĐVT, thuế suất, giá mua theo NCC (đóng góp)
 /** Điền sẵn khi bấm + thêm mặt hàng (vd từ dòng hoá đơn NCC): tên, ĐVT, thuế suất, giá mua theo NCC. */
-// [2026-12-05 02:40 AM Nguyễn Văn Thủy] DM10 — typeCode: thêm mặt hàng từ thẻ CCDC / TSCĐ / chờ phân bổ thì loại hàng điền sẵn (một bảng mặt hàng) (đóng góp)
-export interface ThemHangGoiY { name?: string; unit?: string; typeCode?: string; taxRate?: number | null; ncc?: { partnerCode: string; unit: string; price: number | null; validFrom: string; nccSku: string } }
+// [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — groupCode: thêm mặt hàng từ thẻ CCDC / TSCĐ / dòng hoá đơn theo mục đích mua thì NHÓM HÀNG (danh mục
+//   hàng hoá, dịch vụ) điền sẵn, mã tự sinh theo nhóm; bỏ loại hàng (đóng góp)
+export interface ThemHangGoiY { name?: string; unit?: string; groupCode?: string; taxRate?: number | null; ncc?: { partnerCode: string; unit: string; price: number | null; validFrom: string; nccSku: string } }
 // [2026-12-07 09:00 PM Võ Hoàng] Sửa BH10 — stockBranch: tồn theo chi nhánh đang chọn trên phiếu (đổi chi nhánh → nạp lại), phiếu chưa chọn chi nhánh → "–" (đóng góp)
 // [2026-12-07 09:40 PM Võ Hoàng] Sửa BH10 (chốt Hoàng) — stockWarehouse: tồn theo phân kho đang chọn trên phiếu, nhãn "Tồn (CN02-K1)" (đóng góp)
 export function ItemPicker({ canAdd, only, brands, skus, addInitial, themNgay, stockBranch, stockWarehouse, ...p }: BaseProps & { /** Chi nhánh của phiếu đang lập: cột Tồn theo chi nhánh này ('' = phiếu chưa chọn chi nhánh → không hiện tồn). Không truyền = chi nhánh đang làm việc. */ stockBranch?: string; /** Phân kho của phiếu (kho xuất / nhận / kiểm): tồn theo kho này ('' = chưa có kho → "–"). Không truyền = cả chi nhánh. */ stockWarehouse?: string; addInitial?: ThemHangGoiY; canAdd?: boolean; /** Đổi số này (khác 0) để mở ngay form thêm mặt hàng (nút "Tạo mã mới" bên ngoài ô). */ themNgay?: number; only?: (sku: string) => boolean; /** Chỉ mặt hàng thuộc các nhãn này (trống = mọi nhãn). */ brands?: string[]; /** Chỉ các mã này (vd hàng hoá của hợp đồng; trống = không khoanh). */ skus?: string[] }) {
@@ -488,8 +489,8 @@ export function ItemPicker({ canAdd, only, brands, skus, addInitial, themNgay, s
       {adding !== null && (
         <Suspense fallback={null}>
           <ProductEditor sku={null}
-            initial={adding.trim() || addInitial?.name || addInitial?.unit || addInitial?.typeCode ? {
-              ...(addInitial?.typeCode ? { typeCode: addInitial.typeCode, noSale: true } : {}),
+            initial={adding.trim() || addInitial?.name || addInitial?.unit || addInitial?.groupCode ? {
+              ...(addInitial?.groupCode ? { groupCode: addInitial.groupCode } : {}),
               ...(adding.trim() || addInitial?.name ? { name: adding.trim() || addInitial?.name } : {}),
               ...(addInitial?.unit ? { units: [{ unit: addInitial.unit, ratio: 1, isDefault: true, isPurchaseDefault: true, weightKg: null, note: '' }] } : {}),
             } : undefined}

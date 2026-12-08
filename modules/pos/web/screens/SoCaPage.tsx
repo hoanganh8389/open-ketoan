@@ -5,7 +5,7 @@
  */
 // [2026-11-13 08:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-014: cột phiếu kế toán chênh lệch két ở Sổ ca (đóng góp)
 import { useState } from 'react';
-import { DataGrid, ErrorBox, KpiCards, Loading, PageHeader, errorText, useApi, useCan, useMutation, type GridColumn } from '@bizcity/ui-kit';
+import { ChungTuKeToan, DataGrid, ErrorBox, KpiCards, Loading, PageHeader, errorText, useApi, useCan, useMutation, type GridColumn } from '@bizcity/ui-kit';
 import { M, RangeLayout, time, usePage, useRange, vnd } from '../lib';
 
 type Row = {
@@ -55,6 +55,7 @@ const payCols: GridColumn<{ method: string; name: string; amount: number }>[] = 
 export function SoCaPage() {
   const r = useRange({ diffOnly: 'false' });
   const [pick, setPick] = useState<Row | null>(null);
+  const [keToan, setKeToan] = useState<string | null>(null);
   const q = usePage<Row[]>('shifts', '/admin/shifts', r.applied);
   const api = useApi();
   const can = useCan();
@@ -82,7 +83,8 @@ export function SoCaPage() {
         ]} />
         {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : (
           <>
-            <DataGrid rows={rows} columns={cols} rowKey={(x) => x.id} storageKey="pos.so-ca" onRowClick={setPick}
+            {/* [2026-12-08 12:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: bấm đúp một ca mở phiếu kế toán chênh lệch ca — chứng từ kế toán như BH01 (Chứng từ · Bút toán · Nhật ký định khoản) (đóng góp) */}
+            <DataGrid rows={rows} columns={cols} rowKey={(x) => x.id} storageKey="pos.so-ca" onRowClick={setPick} onRowDoubleClick={(x) => x.journal && x.journal.status !== 'not_created' && setKeToan(x.journal.docKey)}
               rowClassName={(x) => (x.id === pick?.id ? 'selected' : '')} emptyText="Không có ca trong kỳ" maxHeight="46vh"
               exportName="so-ca-ban" exportTitle="Sổ ca bán" />
             <div className="card" style={{ marginTop: 8, padding: 8 }}>
@@ -99,6 +101,7 @@ export function SoCaPage() {
           </>
         )}
       </RangeLayout>
+      {keToan && <ChungTuKeToan docKey={keToan} title="Phiếu kế toán chênh lệch ca" onClose={() => setKeToan(null)} />}
     </div>
   );
 }

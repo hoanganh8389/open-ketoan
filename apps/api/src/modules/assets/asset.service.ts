@@ -348,11 +348,13 @@ export const assetService = {
       const nguon = await nguonThe(trx, auth.tenantId, input);
       const r = await trx.insertInto('assets').values({ tenant_id: auth.tenantId, ...b.row, ...nguon }).returning('id').executeTakeFirstOrThrow();
       await saveAllocations(trx, r.id, b.allocRows);
-      // [2026-12-05 02:20 AM Nguyễn Văn Thủy] DM10 — loại hàng tự suy theo nơi dùng: thẻ CCDC / TSCĐ trỏ mặt hàng CHƯA có loại → gắn loại có mục đích mua cùng bước sau
-      //   (ghi tăng CCDC / TSCĐ); mặt hàng đã có loại giữ nguyên (một bảng mặt hàng, nhiều mục đích) (đóng góp)
-      if (nguon.sku) await sql`UPDATE products p SET type_code = (SELECT c.code FROM item_classes c JOIN stock_purposes s ON s.tenant_id = c.tenant_id AND s.code = c.purchase_purpose_code
-          WHERE c.tenant_id = p.tenant_id AND c.kind = 'type' AND c.is_active AND s.follow_up = ${input.kind} ORDER BY c.code LIMIT 1)
-        WHERE p.tenant_id = ${auth.tenantId} AND p.sku = ${nguon.sku} AND p.type_code IS NULL`.execute(trx);
+      // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — tài sản THAM CHIẾU nhóm cố định của danh mục hàng hoá, dịch vụ (0222 group_role): thẻ CCDC / TSCĐ /
+      //   chờ phân bổ trỏ mặt hàng CHƯA có nhóm → gắn nhóm cố định cùng vai trò (TK 213 → TSCĐ vô hình); đã có nhóm giữ nguyên (đóng góp)
+      if (nguon.sku) {
+        const vaiTro = input.kind === 'fixed_asset' && String(input.assetAccount ?? '').startsWith('213') ? 'intangible_asset' : input.kind;
+        await sql`UPDATE products p SET group_code = (SELECT c.code FROM item_classes c WHERE c.tenant_id = p.tenant_id AND c.kind = 'group' AND c.group_role = ${vaiTro})
+          WHERE p.tenant_id = ${auth.tenantId} AND p.sku = ${nguon.sku} AND p.group_code IS NULL`.execute(trx);
+      }
       // [2026-12-07 Nguyễn Văn Thủy] GHI TĂNG TỪ CHỨNG TỪ MUA là một phiếu ghi tăng ở sổ chứng từ chung (0213): dòng asset_events loại increase mang số chứng từ
       //   nguồn → sổ chứng từ có phiếu "Ghi tăng tài sản", nối về phiếu kế toán nguồn (và qua đó chứng từ mua hàng) ở Hành trình HT18. Nhiều thẻ từ
       //   cùng một chứng từ mua = một phiếu ghi tăng nhiều dòng. Trước đây chỉ lập thẻ, sổ chứng từ không thấy (đóng góp)

@@ -16,6 +16,25 @@ Mỗi bản ghi đủ sáu mục:
 
 - **Thêm:** `docs/phases/PHASE-046-APP-MONG/phan-loai.json` — bảng máy đọc đường dẫn → nhóm, dựng từ ba bảng PHAN-LOAI của W0; quy tắc khớp đầu tiên thắng, đánh dấu `chac: false` chỗ chưa chắc. `node scripts/do-app-mong.mjs` (chỉ đọc, không cần `npm install`) in bảng khu × nhóm so với số W0; `--json`, `--chi-tiet <nhóm>`. Test thuần `scripts/do-app-mong.test.mjs` (6 ca).
 - **Số đo đầu (dev b14f0e7a):** 120 063 dòng trong ba khu; không phải nghiệp vụ 67 580 (L 2 934 · L? 3 194 · C 32 096 · T 19 927 · G 9 429); N 52 483; chưa phân loại 0; phân loại "chưa chắc" 18 068.
+
+### Chặn tặng thừa ở máy bán, cảnh báo tặng thừa / dòng giá 0, Nhật ký thay đổi CTKM (NT-BH-100) <!-- [2026-12-07 11:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-100: mục CHANGELOG (đóng góp) -->
+
+- **Đổi:** máy chủ nhận đơn máy bán có mạng tự tính lại quà theo đúng bản chương trình (Core `core.policy.evaluate`; "khách chọn N" lấy mã quà trên đơn làm lựa chọn) — quà vượt → `VALIDATION_ERROR` `field: giftQty`; đơn mất mạng nhận như cũ.
+- **Thêm:** action đọc `pos.promo.gift-check` (`GET /api/v1/m/pos/promo/gift-check`) — form BH10 cảnh báo tặng thừa / dòng giá 0, module phieu-ban gửi kết quả kèm sự kiện duyệt; BH18 Tổng quan mục "Tặng thừa", "Dòng giá 0 không có CT" (cảnh báo `gift-over`, `zero-price`, migration module pos `0019`, module 0.11.0); BH18 › Báo cáo "Nhật ký thay đổi CTKM" (`GET /api/v1/m/pos/reports/promo-changes`, đọc sổ đăng ký chính sách + nhật ký hạn mức — không thêm bảng).
+- **Thay đổi định khoản:** — · **Nâng cấp cần làm:** chạy migration module pos 0019, dựng lại ảnh api + web · **Bảo mật:** —
+
+### Lên lõi open-silk 0.8.0-beta.11 — CORS preflight trên đường UAR (PHASE-045 · S045-19) <!-- [2026-12-07 10:03 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-19 mục CHANGELOG -->
+
+- **Đổi:** `@bizcity/platform`, `server`, `module-sdk`, `contracts` từ 0.8.0-beta.7 lên 0.8.0-beta.11 (một dòng URL ở 18 `package.json` + khoá; mỗi gói lõi một bản trong `node_modules`).
+- **Sửa:** đường UAR (`npm run start:uar`) trả 204 cho CORS preflight như đường cũ, không còn 401 (lõi V4, open-silk #465). Test `apps/api/test/uar-main.test.ts` bỏ `it.fails`.
+- **NT-UAR-4:** PR chạm 12 tệp nghiệp vụ, đều là dòng ghim lõi trong `package.json`; 0 tệp mã.
+- **Thay đổi định khoản:** — · **Nâng cấp cần làm:** `npm ci` (gói lõi mới) · **Bảo mật:** —
+
+### App mỏng đợt 0 — bỏ mã chết web và bộ đếm số chứng từ chép của lõi (PHASE-046 · S046-2) <!-- [2026-12-07 08:56 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-2 mục CHANGELOG -->
+
+- **Bỏ:** `apps/web/src/components/ExcelImport.tsx`, `ChonNhieuTaiKhoan.tsx` (0 nơi import, 258 dòng). Nhập Excel đi qua `NhapExcelWizard` / `NhapExcelChung` như trước.
+- **Đổi:** `documentNumbers.next` của Kernel nay là `defaultNumberer` của lõi open-silk (`@bizcity/platform/core/documents`): cùng câu upsert `document_sequences`, cùng khoá dãy, cùng kiểm năm 2000–2100 ⇒ số chứng từ không đổi. `numbering.ts` chỉ còn lớp keo giữ tên.
+- **Giữ:** `BlockedHint` — chưa nơi nào import nhưng là thành phần chuẩn của R-BLOCK-2 / SC-UI-1; thay bằng `Locked` của lõi khi web lên gói UI lõi (S046-9).
 - **Thay đổi định khoản:** — · **Nâng cấp cần làm:** — · **Bảo mật:** —
 
 ### Ô nhập ngày / giờ dd/mm/yyyy, 24 giờ trên toàn app (O-NGAY, tiếp NT-BH-098) <!-- [2026-12-07 10:30 PM Võ Hoàng] O-NGAY — mục CHANGELOG (đóng góp) -->

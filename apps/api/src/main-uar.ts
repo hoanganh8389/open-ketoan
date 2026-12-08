@@ -14,24 +14,112 @@
  *   - Chưa có: `bookMode`, `envLabel`, `bugReportUrl` trong thân `/api/v1/system/health` (route của lõi) — giao diện mất dải nhãn
  *     môi trường / nút báo lỗi trên đường này; hướng xử lý ghi ở B3-UAR-ENTRY §6, làm trước khi đổi mặc định.
  */
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { ServerHandle } from '@bizcity/server';
+import type { AppLock, LockInput, ServerHandle } from '@bizcity/server';
 
 const SERVICE = 'api';
+
+// [2026-12-07 11:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-11 phần 3: MỘT nguồn tham số cho cả lúc chạy (createKetoanServer) lẫn bộ sinh lock
+//   (scripts/uar-lock.mjs) ⇒ lock không thể lệch tham số chạy. Module: đúng danh sách module SDK mà đường nạp hiện tại tìm thấy (discoverSdkModules);
+//   lõi chưa nạp module qua `createServer({ modules })` (B6), nên lock khoá chúng bằng `hashModuleDir` như registry cũ đang làm.
+/** Tham số UAR của open-ketoan: app, nguồn migration, module SDK (manifest + thư mục). Không chạm CSDL. */
+export type KetoanUarInputs = Required<Pick<LockInput, 'app' | 'migrations' | 'modules'>>;
+
+export async function ketoanUarInputs(): Promise<KetoanUarInputs> {
+  const { MIGRATIONS_DIR } = await import('@bizcity/platform/db/paths');
+  const { discoverSdkModules } = await import('./core/sdk-modules.js');
+  const root = fileURLToPath(new URL('../../../', import.meta.url)); // gốc repo — src/ và dist/ cùng độ sâu
+  const manifest = JSON.parse(readFileSync(path.join(root, 'bizcity.app.json'), 'utf8')) as { id: string };
+  const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')) as { version: string };
+  return {
+    app: { id: manifest.id, version: pkg.version },
+    migrations: [{ name: 'app', dir: MIGRATIONS_DIR }],
+    modules: discoverSdkModules().map((m) => ({
+      manifest: { key: m.key, version: m.manifest.version },
+      requires: { modules: (m.manifest as { requires?: { modules?: Record<string, string> } }).requires?.modules ?? {} },
+      dir: m.dir,
+    })),
+  };
+}
 
 export interface KetoanServerOptions {
   /** 'production' bắt băm module khớp sổ (UAR). Mặc định theo NODE_ENV như lõi. */
   profile?: 'production' | 'dev';
   /** false trong test. */
   logger?: boolean;
+  /** Đường lock; mặc định `<gốc repo>/bizcity.lock.json` (S045-20). Test truyền tệp tạm. */
+  lockFile?: string;
+}
+
+// [2026-12-08 01:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-20 (B3-UAR-ENTRY §9, điều kiện G5 / Q045-13): kiểm bizcity.lock.json PHÍA APP trước khi lắp server.
+/**
+ * Vì sao không đưa lock cho lõi (`createServer({ lock })`): lõi 0.8.0-beta.7 tính lock "thật" chỉ từ module TRUYỀN VÀO createServer; open-ketoan
+ * nạp module qua assembleApp (đường cũ), không truyền ⇒ lõi thấy "11 module locked but not present" và từ chối khởi động production.
+ * Ở đây dùng ĐÚNG phép của lõi (computeLock + verifyLock) với ĐÚNG tham số chạy (ketoanUarInputs), nên không có cách băm thứ hai.
+ *
+ *   production: thiếu lock ⇒ UAR_LOCK_MISSING; lock hỏng ⇒ UAR_LOCK_UNREADABLE; lệch ⇒ UAR_LOCK_DRIFT (kèm từng mục) — dừng, không khởi động.
+ *   dev:        thiếu lock ⇒ bỏ qua; hỏng / lệch ⇒ cảnh báo (readiness ghi lại), vẫn chạy.
+ */
+export type LockErrorCode = 'UAR_LOCK_MISSING' | 'UAR_LOCK_UNREADABLE' | 'UAR_LOCK_DRIFT';
+
+export class KetoanLockError extends Error {
+  constructor(readonly code: LockErrorCode, message: string, readonly details: string[] = []) {
+    super(`${code}: ${message}${details.length ? ` — ${details.join('; ')}` : ''}`);
+    this.name = 'KetoanLockError';
+  }
+}
+
+export interface LockCheckResult {
+  status: 'pass' | 'warn' | 'skip';
+  detail: string;
+  drift: string[];
+}
+
+/** Cùng quy tắc với lõi (`resolveProfile` của @bizcity/server): không truyền thì NODE_ENV=production ⇒ production, còn lại dev. */
+export const resolveKetoanProfile = (p?: 'production' | 'dev'): 'production' | 'dev' => p ?? (process.env.NODE_ENV === 'production' ? 'production' : 'dev');
+
+/** `<gốc repo>/bizcity.lock.json` (src/ và dist/ cùng độ sâu; trong ảnh Docker là /app/bizcity.lock.json). */
+export function defaultLockFile(): string {
+  return fileURLToPath(new URL('../../../bizcity.lock.json', import.meta.url));
+}
+
+export async function checkKetoanLock(opts: {
+  profile: 'production' | 'dev';
+  inputs: Required<Pick<LockInput, 'app' | 'migrations' | 'modules'>>;
+  file?: string;
+}): Promise<LockCheckResult> {
+  const file = opts.file ?? defaultLockFile();
+  const prod = opts.profile === 'production';
+  if (!existsSync(file)) {
+    if (prod) throw new KetoanLockError('UAR_LOCK_MISSING', `không có ${file}; bản production phải mang lock sinh ở bước build (node scripts/uar-lock.mjs, docker/api.Dockerfile)`);
+    return { status: 'skip', detail: 'không có bizcity.lock.json (hồ sơ dev)', drift: [] };
+  }
+  let locked: AppLock;
+  try {
+    locked = JSON.parse(readFileSync(file, 'utf8')) as AppLock;
+  } catch (e) {
+    const msg = `${file} không đọc được: ${(e as Error).message}`;
+    if (prod) throw new KetoanLockError('UAR_LOCK_UNREADABLE', msg);
+    return { status: 'warn', detail: msg, drift: [] };
+  }
+  const { computeLock, verifyLock } = await import('@bizcity/server');
+  const drift = verifyLock(locked, await computeLock(opts.inputs));
+  if (drift.length) {
+    if (prod) throw new KetoanLockError('UAR_LOCK_DRIFT', 'mã đang chạy không khớp bizcity.lock.json; triển khai đúng bản đã khoá, hoặc sinh lại lock từ mã đã duyệt', drift);
+    return { status: 'warn', detail: `UAR_LOCK_DRIFT ${drift.join('; ')}`, drift };
+  }
+  return { status: 'pass', detail: `khớp ${String(locked.digest).slice(0, 19)}`, drift: [] };
 }
 
 /** Lắp open-ketoan trên lõi, chưa mở cổng. Test gọi trực tiếp (`handle.app.inject`, `handle.readiness()`). */
 export async function createKetoanServer(opts: KetoanServerOptions = {}): Promise<ServerHandle> {
   await import('./ketoan-legacy-nap.js'); // vai / quyền, hook migration, cổng MASTERDATA… — trước khi lõi nạp phần còn lại
   const { createServer } = await import('@bizcity/server');
-  const { MIGRATIONS_DIR } = await import('@bizcity/platform/db/paths');
+  const inputs = await ketoanUarInputs();
+  // [2026-12-08 01:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-20: kiểm lock phía app TRƯỚC khi lắp server (production lệch / thiếu ⇒ dừng ở đây).
+  const lock = await checkKetoanLock({ profile: resolveKetoanProfile(opts.profile), inputs, ...(opts.lockFile ? { file: opts.lockFile } : {}) });
   const { DEFAULT_SITE_ID, withSite } = await import('@bizcity/platform/db/site');
   const { assembleApp } = await import('./app.js');
   const { ketoanReadinessL1 } = await import('./modules/system/system.routes.js');
@@ -39,13 +127,17 @@ export async function createKetoanServer(opts: KetoanServerOptions = {}): Promis
     ...(opts.profile ? { profile: opts.profile } : {}),
     logger: opts.logger ?? true,
     service: SERVICE,
-    migrations: [{ name: 'app', dir: MIGRATIONS_DIR }],
+    migrations: inputs.migrations,
     events: true,
     moduleActions: false,
     observability: { metricsRoute: false },
     readinessChecks: [{
       name: 'ketoan.l1',
       run: async () => { const r = await ketoanReadinessL1(); return { ok: r.ok, ...(r.detail ? { detail: r.detail } : {}) }; },
+    }, {
+      // kết quả kiểm lock lúc khởi động: production đã dừng nếu lệch, nên ở đây chỉ còn pass / skip / warn (dev)
+      name: 'ketoan.lock',
+      run: async () => ({ ok: true, detail: `${lock.status}: ${lock.detail}` }),
     }],
     extend: (app) => withSite(DEFAULT_SITE_ID, async () => { await assembleApp(app, { withAuth: false, coreHealth: true }); }),
   });

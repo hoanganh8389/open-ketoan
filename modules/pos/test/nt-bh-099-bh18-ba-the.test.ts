@@ -35,7 +35,7 @@ describe('NT-BH-099 — BH18 ba thẻ Tổng quan · CTKM · Báo cáo', () => {
   });
 
   it('3.8 / 3.9 báo cáo theo quyền: đủ quyền 4 báo cáo; không có pos:report thì không có Chi phí, Quyết toán quà; lệch chuẩn 2: chỉ pos:report', () => {
-    expect(baoCaoDuocXem(du).map((b) => b.label)).toEqual(['Theo chương trình × cửa hàng', 'Theo hạn mức', 'Chi phí khuyến mại', 'Quyết toán quà']);
+    expect(baoCaoDuocXem(du).map((b) => b.label)).toEqual(['Theo chương trình × cửa hàng', 'Theo hạn mức', 'Chi phí khuyến mại', 'Quyết toán quà', 'Nhật ký thay đổi CTKM']); // NT-BH-100 (D4)
     expect(baoCaoDuocXem(co(QUYEN_KM)).map((b) => b.key)).toEqual(['theo-ct', 'han-muc']);
     expect(viTriTuDiaChi('/app/pos/khuyen-mai', '?the=bao-cao&bao-cao=chi-phi-km', co(QUYEN_KM))?.baoCao).toBe('theo-ct');
     expect(theDuocXem(co(QUYEN_BAO_CAO)).map((t) => t.key)).toEqual(['bao-cao']);

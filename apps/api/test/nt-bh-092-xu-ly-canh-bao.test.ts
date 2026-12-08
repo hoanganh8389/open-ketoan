@@ -112,8 +112,11 @@ describe.skipIf(!HAS)('NT-BH-092 — xử lý cảnh báo khuyến mại BH18 th
     expect((await call(ctx, 'PUT', '/api/v1/settings/posting-modes', { ...modes, sale: 'auto', sale_return: 'auto' })).status).toBe(200);
     for (const [key, branchCodes] of [['KM92-A', []], ['KM92-L', []], ['KM92-PB', ['CN01']]] as const) {
       const p = await call(ctx, 'POST', '/api/v1/policies', {
-        key, ruleContract: 'sale.promo.tiered@1', effectiveFrom: vnDate(-1), reason: `NT-BH-092 ${key}`, ...(branchCodes.length ? { scope: { branchCodes } } : {}),
-        params: { priority: 0, exclusive: false, validFrom: vnDate(-1), validTo: vnDate(30), skus: ['SUA'], basis: 'qty', tiers: [{ min: 1, pct: 1 }] },
+        // [2026-12-08 Võ Hoàng] NGHIEM-THU — NT-BH-100 (D1): KM92-L có dòng quà → chương trình tặng quà thật (mua 1 SUA tặng tới 20 QUA), máy chủ tính lại quà theo Core (đóng góp)
+        key, effectiveFrom: vnDate(-1), reason: `NT-BH-092 ${key}`, ...(branchCodes.length ? { scope: { branchCodes } } : {}),
+        ...(key === 'KM92-L'
+          ? { ruleContract: 'sale.promo.buy_x_get_y@2', params: { priority: 0, exclusive: false, validFrom: vnDate(-1), validTo: vnDate(30), buy: { items: [{ sku: 'SUA', qty: 1 }], mode: 'each' }, get: { options: [{ sku: 'QUA', qty: 20 }], choose: 1 }, repeat: false } }
+          : { ruleContract: 'sale.promo.tiered@1', params: { priority: 0, exclusive: false, validFrom: vnDate(-1), validTo: vnDate(30), skus: ['SUA'], basis: 'qty', tiers: [{ min: 1, pct: 1 }] } }),
       });
       expect(p.status, JSON.stringify(p.body)).toBe(201);
       const ev = await call(ctx, 'POST', '/api/v1/policies/evaluate', { docDate: TODAY, branchCode: 'CN01', lines: [{ lineKey: 'l1', sku: 'SUA', qty: 1, price: 1_000_000 }], policies: [{ key }] });

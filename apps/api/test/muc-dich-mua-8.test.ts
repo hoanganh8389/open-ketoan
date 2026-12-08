@@ -3,7 +3,7 @@
  * Tuỳ chọn lập chứng từ MH22 (tài liệu 40 B2) (đóng góp)
  *   - 3 mục đích nhập kho: phiếu nhập mua có purposeCode → Nợ TK kho (loại kho / ACC41), 1331 / Có TK phải trả.
  *   - 5 mục đích không nhập kho: chứng từ nghiệp vụ khác nháp chờ duyệt → Nợ TK của mục đích, 1331 / Có TK phải trả.
- *   - Phiếu nhập mang mục đích không nhập kho bị chặn (purpose_not_stock); mục đích lạ bị chặn (purpose_invalid).
+ *   - 08/12/2026: mọi mục đích mua đều nhập kho (không còn purpose_not_stock); mục đích lạ bị chặn (purpose_invalid).
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
@@ -42,7 +42,7 @@ afterAll(async () => { await t.app.close(); });
 describe('8 mục đích mua: nháp → duyệt → bút toán đúng', () => {
   it('đủ 8 mục đích mua được gieo; 3 nhập kho không mang TK, 5 còn lại có TK', () => {
     const mua = ds.filter((x) => x.direction === 'purchase');
-    expect(mua.map((x) => x.code).sort()).toEqual(['MUA-CCDC', 'MUA-CCDC-KHO', 'MUA-CPTT', 'MUA-DV-BH', 'MUA-DV-QL', 'MUA-HH', 'MUA-TSCD', 'MUA-VT']);
+    expect(mua.map((x) => x.code).sort()).toEqual(['MUA-CCDC', 'MUA-CCDC-KHO', 'MUA-CPTT', 'MUA-DV-BH', 'MUA-DV-QL', 'MUA-HH', 'MUA-TSCD', 'MUA-TSCD-VH', 'MUA-VT']);
     for (const x of mua) expect(Boolean(x.toStock), x.code).toBe(!x.accountCode);
   });
 
@@ -108,7 +108,8 @@ describe('8 mục đích mua: nháp → duyệt → bút toán đúng', () => {
     const base = { kind: 'receipt', docDate: '2026-10-22', branchCode: 'CN01', partnerCode: NCC, priceIncludesVat: false, orderDiscount: {}, outsideOrder: { reason: 'thử' },
       lines: [{ lineKey: 'a', sku: SKU, name: 'Hàng thử', unit: 'Hộp', qty: 1, price: 100_000, taxCode: 'V08', lineType: 'buy' }] };
     const codes = async (purposeCode: string) => ((await call(t, 'POST', '/api/v1/purchase/analyze', { ...base, purposeCode })).body.data.checks as { code: string }[]).map((c) => c.code);
-    expect(await codes('MUA-TSCD')).toContain('purpose_not_stock');
+    // [2026-12-08 11:40 AM Nguyễn Văn Thủy] MH — mọi mục đích mua đều nhập kho (dùng ngay thì xuất kho sau): không còn chặn purpose_not_stock (đóng góp)
+    expect(await codes('MUA-TSCD')).not.toContain('purpose_not_stock');
     expect(await codes('KHONG-CO')).toContain('purpose_invalid');
     expect(await codes('MUA-VT')).not.toContain('purpose_not_stock');
   }, 60_000);

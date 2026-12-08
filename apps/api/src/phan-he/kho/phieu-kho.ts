@@ -177,6 +177,8 @@ export const phieuXuatSchema = z.object({
   receiverName: z.string().trim().max(255).default(''),
   counterAccount: z.string().trim().regex(/^[0-9]{3,12}$/, 'TK đối ứng chỉ gồm số').optional().or(z.literal('')).transform((x) => x || undefined), // TK kế toán chọn trên phiếu (trống = theo mục đích)
   description: z.string().trim().max(1000).default(''),
+  // [2026-12-08 11:40 AM Nguyễn Văn Thủy] KHO — phiếu xuất dùng lập từ phiếu nhập mua: chứng từ cha trên sổ chứng từ (vd mua-hang.document:<id>) (đóng góp)
+  parentRef: z.string().trim().regex(/^[a-z][a-z0-9-]*\.[a-z][a-z0-9_-]*:[^\s]{1,200}$/, 'Chứng từ cha không hợp lệ').optional(),
   lines: z.array(xuatLineSchema).min(1).max(2000),
 });
 export type PhieuXuatInput = z.input<typeof phieuXuatSchema>;
@@ -194,6 +196,11 @@ export async function lapPhieuXuat(trx: Db, auth: AuthContext, input: PhieuXuatI
     SELECT name, direction, is_active FROM stock_purposes WHERE tenant_id = ${auth.tenantId} AND code = ${d.purposeCode}`.execute(trx)).rows[0];
   if (!md || !md.is_active) throw Errors.validation(`Lý do xuất ${d.purposeCode} không có trong danh mục Mục đích nhập xuất`);
   if (md.direction !== 'decrease' && md.direction !== 'both') throw Errors.validation(`"${md.name}" là mục đích nhập, không dùng cho phiếu xuất kho`);
+  if (d.parentRef) {
+    const cha = (await sql<{ status: string }>`SELECT status FROM business_documents WHERE tenant_id = ${auth.tenantId} AND doc_ref = ${d.parentRef}`.execute(trx)).rows[0];
+    if (!cha) throw Errors.validation(`Không có chứng từ cha ${d.parentRef}`);
+    if (cha.status === 'cancelled' || cha.status === 'draft') throw Errors.validation('Chứng từ cha chưa ghi sổ hoặc đã huỷ — ghi sổ phiếu nhập mua trước');
+  }
   const partner = await doiTuongPhieu(trx, auth, d.purposeCode, d.partnerCode);
   const b = (await sql<{ id: string }>`SELECT id FROM branches WHERE tenant_id = ${auth.tenantId} AND code = ${d.branchCode}`.execute(trx)).rows[0];
   if (!b) throw Errors.validation(`Không có đơn vị ${d.branchCode}`);
@@ -236,6 +243,7 @@ export async function lapPhieuXuat(trx: Db, auth: AuthContext, input: PhieuXuatI
   await postDocumentIn(trx, auth, parsed.data as IngestDocument, { post: true, force: true });
   const e = (await sql<{ status: string; error_message: string | null }>`SELECT status, error_message FROM accounting_events WHERE tenant_id = ${auth.tenantId} AND doc_key = ${docKey}`.execute(trx)).rows[0];
   if (e?.status === 'error') throw Errors.posting(`Không ghi sổ được: ${e.error_message ?? ''}`);
+  if (d.parentRef) await sql`SELECT bizcity_doc_link(${auth.tenantId}::bigint, ${`kho.xuat:${docKey}`}, ${d.parentRef}, 'source', ${auth.actor})`.execute(trx);
   return { docKey, docNo, ref: `kho.xuat:${docKey}`, duplicate: false };
 }
 

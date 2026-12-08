@@ -186,39 +186,60 @@ export function HanMucSoLuong({ policyKey, onSaved }: { policyKey: string; onSav
   if (!key) return <div className="muted">Nhập mã chương trình trước khi đặt hạn mức số lượng / ngân sách.</div>;
   if (q.isLoading) return <Loading />;
   if (q.error) return <ErrorBox error={errorText(q.error)} />;
-  const inp = (v: string, on: (x: string) => void, w = 90, ph = 'không giới hạn') => (
-    <input className="input num" style={{ width: w }} disabled={!writable} placeholder={ph} value={v} onChange={(e) => on(e.target.value)} />
+  // [2026-12-08 12:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: hạn mức dạng bảng gọn — mỗi hàng một loại (quà / hàng được giảm / ngân sách), cột Tổng · Mỗi cửa hàng ·
+  // Riêng từng cửa hàng · Đã dùng thẳng hàng; ô trống = không giới hạn (ghi ở tiêu đề cột, thôi chữ mờ bị cắt trong ô); nút Lưu ở chân (đóng góp)
+  const inp = (v: string, on: (x: string) => void, ph = '—', title?: string) => (
+    <input className="input num" style={{ width: '100%' }} disabled={!writable} placeholder={ph} title={title} value={v} onChange={(e) => on(e.target.value)} />
   );
   const used = item?.used.total ?? { gift: 0, discountQty: 0 };
   const log = q.data?.data.log ?? [];
+  const RIENG = 'Mã cửa hàng = số, cách dấu phẩy (vd CN01=50, CN02=20) — ghi đè "Mỗi cửa hàng" cho cửa hàng đó';
+  const nhan = (text: string, title: string) => <td style={{ fontWeight: 600, whiteSpace: 'nowrap' }} title={title}>{text}</td>;
   return (
-    <div style={{ display: 'grid', gap: 6 }}>
-      <Row>
-        <b style={{ width: 170 }} title="Số quà tặng theo chương trình, quy ĐVT nhỏ nhất. Hết thì máy bán dừng tặng; đơn được nhiều hơn phần còn lại chỉ tặng tới phần còn lại">Tối đa SL quà tặng</b>
-        tổng {inp(form.giftTotal, (v) => set({ giftTotal: v }))} · mỗi cửa hàng {inp(form.giftPerShop, (v) => set({ giftPerShop: v }))}
-        · riêng {inp(form.giftShops, (v) => set({ giftShops: v }), 200, 'CN01=50, CN02=20')}
-        <span className="muted" title="Đơn máy bán + phiếu bán BH10 chưa trả, mọi kỳ">đã tặng {money(used.gift)}</span>
-      </Row>
-      <Row>
-        <b style={{ width: 170 }} title="Số lượng hàng được giảm theo chương trình, quy ĐVT nhỏ nhất. Hết thì dừng giảm; phần vượt bán giá thường">Tối đa SL hàng được giảm</b>
-        tổng {inp(form.dqTotal, (v) => set({ dqTotal: v }))} · mỗi cửa hàng {inp(form.dqPerShop, (v) => set({ dqPerShop: v }))}
-        · riêng {inp(form.dqShops, (v) => set({ dqShops: v }), 200, 'CN01=50, CN02=20')}
-        <span className="muted" title="Đơn máy bán + phiếu bán BH10 chưa trả, mọi kỳ">đã giảm {money(used.discountQty)}</span>
-      </Row>
-      {cost && <Row>
-        <b style={{ width: 170 }} title="Một số tiền cho cả chương trình. Đã dùng = tổng chi phí BH24 (tiền giảm + giá vốn quà). Chỉ cảnh báo: sắp hết ≥ 80 %, vượt > 100 %">Ngân sách (đ)</b>
-        {inp(form.budget, (v) => set({ budget: v }), 140, 'không đặt')}
-        {item?.budget && <span style={{ color: budgetColor(item.budget.level) }} title="Đã dùng = tổng chi phí BH24 của chương trình">
-          đã dùng {money(item.budget.used)}đ{item.budget.pct !== null ? ` (${item.budget.pct} %)` : ''}{item.budget.level === 'over' ? ' — vượt ngân sách' : item.budget.level === 'near' ? ' — sắp hết ngân sách' : ''}</span>}
-      </Row>}
-      <Row>
-        {writable
-          ? <button type="button" className="btn btn-sm btn-primary" disabled={save.isPending || problems.length > 0 || f === null} title="Áp ngay cho máy bán, không cần duyệt lại; ghi nhật ký" onClick={() => save.mutate()}>{save.isPending ? 'Đang lưu…' : 'Lưu hạn mức (áp ngay)'}</button>
-          : <span className="muted">Sửa cần quyền ghi cấu hình (settings:write).</span>}
-        <span className="muted" title="Hạn mức lượt (số đơn) giữ nguyên ở ô riêng">Trống = không giới hạn.</span>
+    <div style={{ display: 'grid', gap: 8 }}>
+      <table className="grid" style={{ width: '100%', tableLayout: 'fixed', margin: 0 }}>
+        <colgroup><col style={{ width: 190 }} /><col style={{ width: 130 }} /><col style={{ width: 130 }} /><col /><col style={{ width: 210 }} /></colgroup>
+        <thead><tr>
+          <th>Hạn mức</th>
+          <th className="num" title="Cả chương trình, mọi cửa hàng — trống = không giới hạn">Tổng</th>
+          <th className="num" title="Mỗi cửa hàng — trống = không giới hạn">Mỗi cửa hàng</th>
+          <th title={RIENG}>Riêng từng cửa hàng</th>
+          <th title="Đơn máy bán + phiếu bán BH10 chưa trả, mọi kỳ">Đã dùng</th>
+        </tr></thead>
+        <tbody>
+          <tr>
+            {nhan('SL quà tặng', 'Số quà tặng theo chương trình, quy ĐVT nhỏ nhất. Hết thì máy bán dừng tặng; đơn được nhiều hơn phần còn lại chỉ tặng tới phần còn lại')}
+            <td>{inp(form.giftTotal, (v) => set({ giftTotal: v }))}</td>
+            <td>{inp(form.giftPerShop, (v) => set({ giftPerShop: v }))}</td>
+            <td>{inp(form.giftShops, (v) => set({ giftShops: v }), 'CN01=50, CN02=20', RIENG)}</td>
+            <td className="muted">đã tặng {money(used.gift)}</td>
+          </tr>
+          <tr>
+            {nhan('SL hàng được giảm', 'Số lượng hàng được giảm theo chương trình, quy ĐVT nhỏ nhất. Hết thì dừng giảm; phần vượt bán giá thường')}
+            <td>{inp(form.dqTotal, (v) => set({ dqTotal: v }))}</td>
+            <td>{inp(form.dqPerShop, (v) => set({ dqPerShop: v }))}</td>
+            <td>{inp(form.dqShops, (v) => set({ dqShops: v }), 'CN01=50, CN02=20', RIENG)}</td>
+            <td className="muted">đã giảm {money(used.discountQty)}</td>
+          </tr>
+          {cost && <tr>
+            {nhan('Ngân sách (đ)', 'Một số tiền cho cả chương trình. Đã dùng = tổng chi phí BH24 (tiền giảm + giá vốn quà). Chỉ cảnh báo: sắp hết ≥ 80 %, vượt > 100 %')}
+            <td>{inp(form.budget, (v) => set({ budget: v }))}</td>
+            <td colSpan={2} className="muted" style={{ fontSize: 12 }}>Chỉ cảnh báo: sắp hết ≥ 80 %, vượt &gt; 100 %</td>
+            <td style={{ color: item?.budget ? budgetColor(item.budget.level) : undefined }} title="Đã dùng = tổng chi phí BH24 của chương trình">
+              {item?.budget ? <>đã dùng {money(item.budget.used)}đ{item.budget.pct !== null ? ` (${item.budget.pct} %)` : ''}{item.budget.level === 'over' ? ' — vượt' : item.budget.level === 'near' ? ' — sắp hết' : ''}</> : <span className="muted">chưa đặt</span>}
+            </td>
+          </tr>}
+        </tbody>
+      </table>
+      <div className="row" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+        <span className="muted" title="Hạn mức lượt (số đơn) giữ nguyên ở ô riêng">Ô trống = không giới hạn. Lưu là áp ngay cho máy bán, không cần duyệt lại.</span>
         {problems.length > 0 && <span className="mh-bad">{problems.join(' · ')}</span>}
         {save.error && <span className="mh-bad">{errorText(save.error)}</span>}
-      </Row>
+        <span style={{ flex: 1 }} />
+        {writable
+          ? <button type="button" className="btn btn-sm btn-primary" disabled={save.isPending || problems.length > 0 || f === null} title="Áp ngay cho máy bán, không cần duyệt lại; ghi nhật ký" onClick={() => save.mutate()}>{save.isPending ? 'Đang lưu…' : 'Lưu hạn mức'}</button>
+          : <span className="muted">Sửa cần quyền ghi cấu hình (settings:write).</span>}
+      </div>
       {log.length > 0 && (
         <details>
           <summary>Nhật ký sửa hạn mức ({log.length})</summary>

@@ -96,7 +96,7 @@ export function ChiTietDon({ p }: { p: Purchase }) {
   const rows = flatLines([p]);
   const hide = new Set(['date', 'refCode', 'source', 'branchCode', 'branchName', 'channelName', 'vouchers', 'points']);
   return (
-    <div className="card" style={{ marginTop: 8, padding: 10, display: 'grid', gap: 6 }}>
+    <div className="card" style={{ marginTop: 8, padding: 10, display: 'grid', gap: 6, gridTemplateColumns: 'minmax(0, 1fr)', minWidth: 0 }}>
       <b>
         {p.kind === 'return' ? 'Phiếu trả' : 'Đơn'} {p.refCode} · {p.date} · {p.branchName ? `${p.branchName} (${p.branchCode})` : p.branchCode}{p.channel ? ` · ${p.channelName || p.channel}` : ''} · {p.source === 'pos' ? 'Máy bán' : 'Phiếu bán BH10'}
         {p.originalCode ? ` · trả của ${p.originalCode}` : ''}
@@ -150,8 +150,9 @@ export function LichSuMuaTab({ code, name }: { code: string; name: string }) {
   const [range, setRange] = useState(defaultTabRange);
   const q = usePurchases(code, range);
   const t = useMemo(() => purchaseTotals(q.data ?? []), [q.data]);
+  // [2026-12-08 01:39 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: cột lưới minmax(0, 1fr) — bảng nhiều cột cuộn ngang trong khung, không kéo modal DM12 rộng ra (đóng góp)
   return (
-    <div style={{ display: 'grid', gap: 8 }}>
+    <div style={{ display: 'grid', gap: 8, gridTemplateColumns: 'minmax(0, 1fr)', minWidth: 0 }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
         <PeriodField from={range.from} to={range.to} onChange={(from, to) => setRange({ from, to })} />
         <span className="muted" style={{ fontSize: 12, cursor: 'help' }} title="Đơn máy bán và phiếu bán BH10 của khách ở mọi cửa hàng bạn được xem. Chi tiết, lọc cửa hàng / kênh: BH23 Báo cáo khách hàng.">ⓘ Phạm vi</span>
