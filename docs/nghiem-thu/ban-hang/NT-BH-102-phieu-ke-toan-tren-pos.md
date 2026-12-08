@@ -1,12 +1,13 @@
 # NT-BH-102 · Phiếu BH10 Bán lẻ do kế toán lập hiện ở màn Đơn hàng máy bán (nguồn "Kế toán", chỉ xem, không cộng) + cột Nguồn thật ở BH10 / BH13
 <!-- [2026-12-07 05:21 PM Võ Hoàng] NGHIEM-THU — NT-BH-102: tạo phiếu, đã chốt 07/12 (đóng góp) -->
+<!-- [2026-12-07 07:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-102: đã lên main (#1048 vào dev, #1052 dev → main), trả chỗ (đóng góp) -->
 
 | | |
 |---|---|
 | Phân hệ | Bán hàng — phiếu bán hàng BH10 (kế toán), đơn bán POS BH13 (kế toán), màn Đơn hàng của máy bán (open-pos, PR riêng) |
 | Bộ phận yêu cầu | Bán hàng — Võ Hoàng, 07/12/2026 |
 | Ngày tạo | 07/12/2026 |
-| Trạng thái | **Đã chốt** 07/12/2026 (§6 C1–C7); phần kế toán code trên nhánh `feat/nt-bh-099-bh18-ba-the` (cùng dòng giữ chỗ NT-BH-099); phần máy bán ở repo open-pos, PR riêng vào main + ot-chuong |
+| Trạng thái | **Chờ nghiệm thu** — chốt 07/12/2026 (§6 C1–C7); phần kế toán **đã lên main** 07/12/2026: PR #1048 vào dev, #1052 dev → main (cùng nhánh NT-BH-099); phần máy bán (open-pos) đã merge vào main và ot-chuong (nhánh feat/nt-bh-102-don-ke-toan, feat/nt-bh-102-don-ke-toan-ot-chuong); đã trả chỗ |
 | Liên quan | [NT-BH-099](NT-BH-099-bh18-ba-the-tong-quan-ctkm-bao-cao.md) (cùng nhánh) |
 | Trụ cột / tiêu chí | không đổi sổ / chứng từ / luồng bán; không migration; không API kế toán mới — dùng sự kiện duyệt phiếu sẵn có. Giữ luật "POS không nợ, không dư" và luật một chiều open-pos ← tsm ← bridge ← open-ketoan |
 
