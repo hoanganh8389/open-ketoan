@@ -27,7 +27,7 @@ import { Empty, ErrorBox, Field, Hoi, Loading, Modal, useViewAgain } from '@/com
 import { GoiY } from '@/components/GoiY';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { CatalogToolbar } from '@/components/CatalogToolbar';
-import { AccountPicker, ItemPicker, ListPicker } from '@/components/pickers';
+import { AccountPicker, ListPicker } from '@/components/pickers';
 import { downloadTemplate, readAssetFile, type ParsedRow } from './assetImport';
 import { PrintButton } from '@/components/print';
 import { assetTemplates, loadAssetCards } from './assetPrint';
@@ -206,7 +206,12 @@ function ChonChungTuMua({ kind, onClose, onPick }: { kind: AssetKind; onClose: (
 
 // [2026-12-05 12:30 AM Nguyễn Văn Thủy] MH22 — mở được từ hoá đơn đầu vào (MH22 › Lập chứng từ): `ghiTang` = chứng từ ghi tăng lập cùng lần Ghi thẻ (Nợ TK của thẻ, 1331 / Có phải trả) (đóng góp)
 export interface GhiTangTuHoaDon { nhan: string; tao: (tk: string) => { docDate: string; description: string; partnerCode?: string; lines: unknown[] } }
-export function AssetForm({ value, kind, printScreen, onClose, ghiTang, onSaved }: { value: Partial<Asset> & { isNew?: boolean }; kind: AssetKind; printScreen: string; onClose: () => void; ghiTang?: GhiTangTuHoaDon; onSaved?: () => void }) {
+/** [2026-12-08 10:00 PM Nguyễn Văn Thủy] TS — khai thẻ ngay từ dòng phiếu mua (tài liệu 48): SL theo dòng; "Mỗi chiếc một thẻ" thì một lần ghi ra đủ N thẻ mã liên tiếp (đóng góp) */
+export interface KhaiTuDongMua { qty: number; onXong: (codes: string[]) => void }
+const TIEN_TO_THE: Record<AssetKind, string> = { tool: 'CC', fixed_asset: 'TS', prepaid: 'TT' };
+/** Mã kế tiếp: tiền tố + số; dãy N mã liên tiếp giữ độ dài phần số. */
+const dayMa = (dau: string, n: number) => { const m = /^(.*?)(\d+)$/.exec(dau); if (!m) return n > 1 ? Array.from({ length: n }, (_, i) => `${dau}-${String(i + 1).padStart(2, '0')}`) : [dau]; return Array.from({ length: n }, (_, i) => m[1]! + String(Number(m[2]) + i).padStart(m[2]!.length, '0')); };
+export function AssetForm({ value, kind, printScreen, onClose, ghiTang, onSaved, dongMua }: { value: Partial<Asset> & { isNew?: boolean }; kind: AssetKind; printScreen: string; onClose: () => void; ghiTang?: GhiTangTuHoaDon; onSaved?: () => void; dongMua?: KhaiTuDongMua }) {
   const qc = useQueryClient();
   const { can } = useAuth();
   const tt = useThaoTac('tai-san.the-tai-san');
@@ -219,6 +224,16 @@ export function AssetForm({ value, kind, printScreen, onClose, ghiTang, onSaved 
   const [posting, setPosting] = useState<'increase' | 'decrease' | null>(null);
   const [showPlan, setShowPlan] = useState(false);
   const set = (p: Partial<Asset>) => setV((x) => ({ ...x, ...p }));
+  const [tungChiec, setTungChiec] = useState(true);
+  // Thẻ khai từ phiếu mua: mã gợi ý = tiền tố theo loại + số kế tiếp (sửa được).
+  useEffect(() => {
+    if (!value.isNew || !dongMua || v.code) return;
+    const tt = TIEN_TO_THE[kind];
+    void api.get<{ code: string }[]>('/api/v1/assets', { kind }).then((ds) => {
+      const max = ds.reduce((m, a) => { const x = new RegExp(`^${tt}([0-9]+)$`).exec(a.code); return x ? Math.max(m, Number(x[1])) : m; }, 0);
+      setV((o) => (o.code ? o : { ...o, code: `${tt}${String(max + 1).padStart(5, '0')}` }));
+    }).catch(() => undefined); // nuot-loi: không lấy được danh sách thẻ thì người dùng tự gõ mã
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const { data: branches = [] } = useBranches();
   const { data: categories = [] } = useCategories();
   const { data: costItems = [] } = useDim('cost_item');
@@ -226,11 +241,6 @@ export function AssetForm({ value, kind, printScreen, onClose, ghiTang, onSaved 
   const { data: contracts = [] } = useDim('contract');
   const { data: toolGroups = [] } = useDim('tool_group');
   const { data: usagePurposes = [] } = useDim('usage_purpose');
-  // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — tài sản THAM CHIẾU danh mục hàng hoá, dịch vụ: thêm mặt hàng ngay ở thẻ thì điền sẵn nhóm cố định
-  //   cùng vai trò (CCDC / Chi phí trả trước / TSCĐ / TSCĐ vô hình khi TK 213), mã tự sinh theo tiền tố nhóm (0222) (đóng góp)
-  const nhomQ = useQuery({ queryKey: ['item-classes', 'group'], staleTime: 60_000, queryFn: () => api.get<{ code: string; groupRole?: string | null }[]>('/api/v1/item-classes/group') });
-  const vaiTro = kind === 'fixed_asset' && String(v.assetAccount ?? '').startsWith('213') ? 'intangible_asset' : kind;
-  const nhomTheoThe = (nhomQ.data ?? []).find((g) => g.groupRole === vaiTro)?.code;
   const events = useQuery({ queryKey: ['asset-events', value.code], enabled: !value.isNew, queryFn: () => api.get<AssetEvent[]>('/api/v1/asset-events', { assetCode: value.code }) });
   const cats = categories.filter((c) => c.kind === kind && (c.isActive || c.code === v.categoryCode));
   const branchItems = branches.map((b) => ({ code: b.code, name: b.name }));
@@ -262,7 +272,7 @@ export function AssetForm({ value, kind, printScreen, onClose, ghiTang, onSaved 
   const allocTotal = allocations.reduce((s, a) => s + Number(a.percent || 0), 0);
   const setAlloc = (i: number, p: Partial<Allocation>) => set({ allocations: allocations.map((a, j) => (j === i ? { ...a, ...p } : a)) });
   const viewAgain = useViewAgain();
-  const thieuGhi = !v.code ? 'Chưa nhập mã thẻ' : value.isNew && !v.sku ? 'Chưa chọn mặt hàng — chọn ở danh mục hoặc bấm + để thêm mặt hàng' : !v.name ? 'Chưa nhập tên' : !v.startDate ? 'Chưa nhập ngày bắt đầu trích' : !v.originalCost ? 'Chưa nhập nguyên giá'
+  const thieuGhi = !v.code ? 'Chưa nhập mã thẻ' : !v.name ? 'Chưa nhập tên' : !v.startDate ? 'Chưa nhập ngày bắt đầu trích' : !v.originalCost ? 'Chưa nhập nguyên giá'
     : !v.usefulLifeMonths ? (kind === 'fixed_asset' ? 'Chưa nhập số tháng khấu hao' : 'Chưa nhập số tháng phân bổ')
     : kind === 'fixed_asset' && !v.assetAccount ? 'Chưa chọn TK nguyên giá (211x, 213x) — chọn Nhóm tài sản để điền sẵn'
     : !v.depreciationAccount ? (kind === 'fixed_asset' ? 'Chưa chọn TK hao mòn' : 'Chưa chọn TK chờ phân bổ') : !v.expenseAccount ? 'Chưa chọn TK chi phí'
@@ -282,6 +292,19 @@ export function AssetForm({ value, kind, printScreen, onClose, ghiTang, onSaved 
         sku: v.sku || null, ...(value.isNew && v.source ? { source: v.source } : {}),
         ...(value.isNew && ghiTang ? { ghiTang: ((g) => ({ ...g, lines: g.lines.map((l) => ({ ...(l as object), ...(v.departmentCode ? { department: v.departmentCode } : {}), ...(v.costItemCode ? { costItem: v.costItemCode } : {}) })) }))(ghiTang.tao((kind === 'fixed_asset' ? v.assetAccount : v.depreciationAccount) ?? '')) } : {}),
       };
+      if (value.isNew && dongMua) {
+        // Mỗi chiếc một thẻ: N thẻ SL 1, nguyên giá chia đều (phần lẻ dồn thẻ cuối); không thì một thẻ theo số lượng.
+        const n = tungChiec ? Math.max(1, Math.round(dongMua.qty)) : 1;
+        const ma = dayMa(v.code ?? '', n);
+        const tong = v.originalCost ?? 0, moi = Math.round(tong / n);
+        return (async () => {
+          for (let i = 0; i < n; i++) {
+            const gia = i === n - 1 ? tong - moi * (n - 1) : moi;
+            await api.post('/api/v1/assets', { ...body, code: ma[i], quantity: n > 1 ? 1 : dongMua.qty, originalCost: gia, depreciableAmount: null, monthlyAmount: null });
+          }
+          dongMua.onXong(ma);
+        })();
+      }
       return value.isNew ? api.post('/api/v1/assets', body) : api.put(`/api/v1/assets/${value.code}`, body);
     },
     onSuccess: async () => { if (value.isNew && anhMoi && v.code) { try { await api.put(`/api/v1/assets/${encodeURIComponent(v.code)}/photo`, { photo: anhMoi }); } catch (e) { window.alert(`Đã ghi thẻ nhưng chưa lưu được ảnh: ${errorText(e)} — mở thẻ ${v.code} chọn lại ảnh`); } } void qc.invalidateQueries({ queryKey: ['assets'] }); if (ghiTang) void qc.invalidateQueries({ queryKey: ['documents'] }); onSaved?.(); if (value.isNew) onClose(); else viewAgain[1](); },
@@ -307,10 +330,6 @@ export function AssetForm({ value, kind, printScreen, onClose, ghiTang, onSaved 
         </div>)}
       {v.sourceDocNo && <div className="full muted" title="Thẻ lập từ chứng từ mua đã ghi sổ: không hạch toán ghi tăng lại">Chứng từ nguồn: <b>{v.sourceDocNo}</b>{v.sku ? <> · Mã hàng <b>{v.sku}</b></> : null} · giá trị đã ghi sổ ở chứng từ mua</div>}
       <Field label="Mã thẻ (*)"><input className="input mono" value={v.code ?? ''} disabled={!value.isNew} onChange={(e) => set({ code: e.target.value.trim() })} autoFocus={value.isNew} /></Field>
-      {/* [2026-12-04 09:55 PM Nguyễn Văn Thủy] HD — thẻ trỏ về mặt hàng DM10 (một bảng mặt hàng, nhiều mục đích: cùng model có thể là hàng bán, CCDC hay TSCĐ) (đóng góp) */}
-      <Field label={value.isNew ? "Mặt hàng (*)" : "Mặt hàng"} hint="Mặt hàng ở danh mục (DM10) — chọn là điền tên, đơn vị tính; chưa có thì bấm + thêm, loại hàng điền sẵn">
-        <ItemPicker canAdd addInitial={{ name: v.name?.trim() || undefined, unit: v.unit?.trim() || undefined, groupCode: nhomTheoThe }} value={v.sku ?? ''} onChange={(c) => { set({ sku: c || null }); if (c) void api.get<{ sku: string; name: string; unit: string }[]>('/api/v1/inventory/items', { search: c, limit: 5 }).then((ds) => { const it = ds.find((x) => x.sku === c); if (it) setV((o) => ({ ...o, name: o.name?.trim() ? o.name : it.name, unit: o.unit?.trim() ? o.unit : it.unit })); }).catch(() => undefined); }} placeholder="Gõ mã hoặc tên mặt hàng" />{/* nuot-loi: không lấy được tên / ĐVT mặt hàng thì người dùng tự gõ */}
-      </Field>
       <Field label="Tên (*)" full><input className="input" value={v.name ?? ''} onChange={(e) => set({ name: e.target.value })} /></Field>
       <Field label="Nhóm tài sản" hint="Nhóm gắn tài khoản nguyên giá / khấu hao / chi phí (khai ở ACC37) — chọn là điền sẵn tài khoản và số tháng">
         <ListPicker items={nhoms.map((c) => ({ code: c.code, name: c.name }))} value={nhomCode} onChange={pickCategory} placeholder="Bấm để chọn" />
@@ -322,11 +341,15 @@ export function AssetForm({ value, kind, printScreen, onClose, ghiTang, onSaved 
       <Field label="Chi nhánh đang dùng" hint={value.isNew ? undefined : 'Đổi chi nhánh bằng Điều chuyển ở phần Lịch sử'}>
         <BranchPicker activeOnly value={v.branchCode ?? branches.find((b) => b.isActive)?.code ?? ''} disabled={!value.isNew} onChange={(branchCode) => set({ branchCode })} />
       </Field>
-      <Field label="Đơn vị tính / số lượng">
+      {/* [2026-12-08 07:30 PM Nguyễn Văn Thủy] TS — khai ngay ở đây, không chọn mặt hàng ở danh mục: phần mềm tự tham chiếu mặt hàng cùng tên / tự tạo trong nhóm cố định (tài liệu 48).
+          SL > 1 = quản lý theo số lượng, không tách mã từng chiếc (đóng góp) */}
+      <Field label="Đơn vị tính / số lượng" hint={dongMua ? 'Số lượng theo dòng phiếu mua' : 'Số lượng 1: quản lý từng chiếc (mỗi chiếc một thẻ). Lớn hơn 1: quản lý theo số lượng, phân bổ chung'}>
         <div className="row" style={{ gap: 6 }}>
           <input className="input" style={{ width: 90 }} value={v.unit ?? ''} onChange={(e) => set({ unit: e.target.value })} placeholder="Cái" />
-          <input className="input num" style={{ width: 80 }} inputMode="numeric" value={v.quantity ?? 1} onChange={(e) => set({ quantity: num(e.target.value) ?? 1 })} />
+          <input className="input num" style={{ width: 80 }} inputMode="numeric" value={dongMua ? dongMua.qty : v.quantity ?? 1} disabled={Boolean(dongMua)} title={dongMua ? 'Số lượng lấy theo dòng phiếu mua' : undefined} onChange={(e) => set({ quantity: num(e.target.value) ?? 1 })} />
         </div>
+        {dongMua && dongMua.qty > 1 && <label className="row" style={{ gap: 6, marginTop: 4 }} title="Tích: mỗi chiếc một thẻ, mã liên tiếp — theo dõi, điều chuyển, thanh lý từng chiếc. Bỏ tích: một thẻ theo số lượng (vd 10 cái quạt giống nhau)">
+          <input type="checkbox" checked={tungChiec} onChange={(e) => setTungChiec(e.target.checked)} /> Mỗi chiếc một thẻ ({Math.round(dongMua.qty)} thẻ{v.code ? `: ${dayMa(v.code, Math.round(dongMua.qty))[0]} → ${dayMa(v.code, Math.round(dongMua.qty)).slice(-1)[0]}` : ''})</label>}
       </Field>
       <Field label="Ngày ghi tăng"><NgayInput className="input" value={v.acquiredDate ?? ''} onChange={(e) => set({ acquiredDate: e.target.value || null })} /></Field>
       <Field label="Ngày bắt đầu trích (*)" hint="Tháng đầu trích theo số ngày còn lại"><NgayInput className="input" value={v.startDate ?? ''} onChange={(e) => set({ startDate: e.target.value })} /></Field>

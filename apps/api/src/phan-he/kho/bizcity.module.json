@@ -23,6 +23,10 @@
     "kho.stock-receipt.cancel",
     "kho.stock-issue.create",
     "kho.stock-issue.cancel",
+    "kho.stock-receipt.approve",
+    "kho.stock-receipt.unapprove",
+    "kho.stock-issue.approve",
+    "kho.stock-issue.unapprove",
     "kho.transfer.create",
     "kho.transfer.update",
     "kho.transfer.receive",
@@ -73,6 +77,16 @@
       "key": "kho:dieu-chinh-huy",
       "label": "Huỷ phiếu điều chỉnh kho",
       "risk": "low"
+    },
+    {
+      "key": "kho:dieu-chinh-duyet",
+      "label": "Duyệt / bỏ duyệt phiếu nhập, xuất kho lập ở Kho",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant"
+      ],
+      "risk": "high"
     },
     {
       "key": "kho:chuyen-kho-sua",

@@ -123,3 +123,11 @@ export async function auditRows(tenantId: string | number, action: string, objec
   }
   return objectId === undefined ? rows : rows.filter((r) => r.objectId === objectId);
 }
+
+// [2026-12-08 kiennt] NT-KHO-010 — đăng nhập người dùng thứ hai theo vai trò (mặc định kế toán trưởng: có quyền duyệt phiếu kho) (đóng góp)
+export async function nguoiDuyet(ctx: TestCtx, role = 'chief_accountant', email = `u-${randomUUID().slice(0, 8)}@ketoan.local`): Promise<TestCtx> {
+  const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: `Người dùng ${role}`, role, password: 'Duyet@12345' });
+  if (u.status !== 201) throw new Error(`Không tạo được người duyệt: ${JSON.stringify(u.body)}`);
+  const res = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'Duyet@12345' } });
+  return { ...ctx, token: (res.json() as { data: { token: string } }).data.token };
+}

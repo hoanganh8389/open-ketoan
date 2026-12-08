@@ -1327,6 +1327,10 @@ export interface AssetsTable {
   holder_employee_code: string | null;
   holder_department_code: string | null;
   holder_location: string | null;
+  /** Định danh đối tượng (ULID, 0223) — không đổi suốt vòng đời; code chỉ là nhãn in tem. */
+  seri_item_id: Generated<string>;
+  /** unit = một cái; quantity = theo số lượng (0223). */
+  track_mode: Generated<string>;
   status: Generated<string>;
   disposed_date: ColumnType<string | null, string | null | undefined, string | null>;
   note: Generated<string>;
@@ -1343,6 +1347,8 @@ export interface AssetDepreciationsTable {
   month: number;
   amount: ColumnType<string | null, number | string | null, number | string | null>;
   covers_from: ColumnType<number | null, number | null | undefined, number | null>;
+  /** Định danh đối tượng của thẻ cha (0223, trigger tự điền). */
+  seri_item_id: Generated<string | null>;
   event_id: string | null;
   computed_at: TimestampDefault;
   /** Số sửa tay của tháng (0212, thay bảng asset_depreciation_overrides); amount NULL = tháng chưa tính. */
@@ -1363,6 +1369,8 @@ export interface AssetAllocationsTable {
   cost_item_code: string | null;
   department_code: string | null;
   contract_code: string | null;
+  /** Định danh đối tượng của thẻ cha (0223, trigger tự điền). */
+  seri_item_id: Generated<string | null>;
 }
 
 
@@ -1376,6 +1384,8 @@ export interface AssetEventsTable {
   /** Phiếu chứa dòng ở sổ chứng từ chung tai-san.<loại>:<số phiếu> — trigger tự điền (0212). */
   doc_ref: ColumnType<string | null, string | null | undefined, string | null>;
   payload: ColumnType<Record<string, unknown>, string | undefined, string>;
+  /** Định danh đối tượng của thẻ cha (0223, trigger tự điền). */
+  seri_item_id: Generated<string | null>;
   note: Generated<string>;
   created_by: Generated<string>;
   created_at: TimestampDefault;

@@ -21,7 +21,11 @@ import './cay-don-vi.css';
 
 export interface NhomHang { code: string; name: string; parentCode: string | null; isActive: boolean; products: number; skuCode?: string; /** 0222: mã linh động / cố định / vai trò cây / mục đích mua gợi ý. */ flexibleCode?: boolean; isFixed?: boolean; groupRole?: string | null; role?: string | null; purchasePurposeCode?: string | null; fullName?: string; note?: string; createdBy?: string; createdAt?: string | null; updatedBy?: string; updatedAt?: string | null }
 
-export const useNhomHang = () => useQuery({ queryKey: ['item-classes', 'group'], queryFn: () => api.get<NhomHang[]>('/api/v1/item-classes/group'), staleTime: 60_000 });
+/** Vai trò cây khai ở phân hệ Tài sản (CCDC, TSCĐ, chi phí trả trước): không hiện ở danh mục hàng hoá, mặt hàng tham chiếu phần mềm tự giữ. */
+export const VAI_TRO_TAI_SAN = new Set(['tool', 'prepaid', 'fixed_asset', 'intangible_asset']);
+// [2026-12-08 09:00 PM Nguyễn Văn Thủy] DM — cây nhóm hàng (DM11, ô chọn nhóm, bộ lọc) bỏ cây CCDC / TSCĐ / chi phí trả trước (tài liệu 48) (đóng góp)
+export const useNhomHang = () => useQuery({ queryKey: ['item-classes', 'group'], queryFn: () => api.get<NhomHang[]>('/api/v1/item-classes/group'), staleTime: 60_000,
+  select: (d) => d.filter((c) => !VAI_TRO_TAI_SAN.has(c.role ?? '')) });
 
 /** Độ dài mã ngắn (mã ghép vào mã hàng) theo cấp; cấp sâu hơn không ghép vào mã hàng. */
 export const MA_NGAN_DAI: Record<number, number> = { 1: 2, 2: 3, 3: 1 };

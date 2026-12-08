@@ -1,4 +1,6 @@
 // [2026-11-12 03:30 PM kiennt] NT-KHO-002 — hộp thoại biên bản kiểm kê: biên bản → xác minh → quyết định xử lý
+// [2026-12-08 kiennt] NT-KHO-009 — khung phiếu chung: hộp toàn màn, ba thẻ thành các phần ▼ xếp dọc (Thông tin · Hàng hoá · Thành viên · Đính kèm · Xác minh · Quyết định),
+//   bảng dòng BangDong, hỏi xác nhận / lý do bằng hoiXacNhan / hoiNhap thay hộp của trình duyệt (đóng góp)
 /**
  * BIÊN BẢN KIỂM KÊ (KHO02) — ba thẻ theo ba chứng từ của phiếu nghiệm thu NT-KHO-002:
  *   - Biên bản kiểm kê: chi nhánh, kho, ngày, kho cách ly, mục đích; "Lấy số tồn" (mặt hàng × lô / HSD theo sổ); nhập số kiểm kê,
@@ -14,16 +16,19 @@ import { api, errorText } from '@/lib/api';
 import { today } from '@/lib/format';
 import { BranchPicker } from '@/components/filters';
 import { ItemPicker, PartnerPicker } from '@/components/pickers';
-import { Modal, NumInput } from '@/components/ui';
-import { FormTabs } from '@/components/FormBlocks';
+import { NumInput } from '@/components/ui';
 import { HelpDrawer } from '@/components/HelpDrawer';
 import { ChonKho, khoCodeOf, useKho } from '@/components/phieu-hang/ChonKho';
 import { TepChungTu } from '@/components/dinh-kem/TepChungTu';
 import { useThaoTac } from '@/lib/manHinh';
-import { CAUSE_TEXT, STATUS_CLASS, causesFor, diffOf, kkApi, qty, viDate, type CauseKind, type KkCause, type KkDoc, type KkInput, type KkLine } from './api';
+import { CAUSE_TEXT, causesFor, diffOf, kkApi, qty, viDate, type CauseKind, type KkCause, type KkDoc, type KkInput, type KkLine, type KkMember } from './api';
 import { NgayInput } from '@/components/NgayInput';
+import { FileUp, HelpCircle, Plus } from 'lucide-react';
+import { HopThoaiChung, NutBieuTuong } from '@/components/khung/HopThoaiChung';
+import { KhungThongTin, NhomThongTin, PhanPhieu, ThanhBang } from '@/components/khung/DauPhieu';
+import { BangDong } from '@/components/khung/BangDong';
+import { hoiNhap, hoiXacNhan } from '@/components/khung/HopXacNhan';
 
-type Tab = 'bb' | 'xm' | 'qd';
 const lotKey = (l: Pick<KkLine, 'sku' | 'lotNo'>) => `${l.sku}|${l.lotNo}`;
 
 export function BienBanKiemKe({ value, onClose, onChanged }: { value: KkDoc; onClose: () => void; onChanged: (d: KkDoc) => void }) {
@@ -31,7 +36,6 @@ export function BienBanKiemKe({ value, onClose, onChanged }: { value: KkDoc; onC
   const [v, setV] = useState<KkDoc>(value);
   // [2026-12-07 09:40 PM Võ Hoàng] Sửa BH10 (chốt Hoàng) — ô chọn mã hàng hiện tồn của kho đang kiểm (trống = kho mặc định của chi nhánh) (đóng góp)
   const khoKiem = khoCodeOf(useKho(), v.branchCode, v.warehouseCode);
-  const [tab, setTab] = useState<Tab>(value.status === 'verified' ? 'qd' : value.status === 'recorded' ? 'xm' : 'bb');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [msg, setMsg] = useState('');
@@ -121,108 +125,100 @@ export function BienBanKiemKe({ value, onClose, onChanged }: { value: KkDoc; onC
   }, [v.lines]);
   const diffLines = v.lines.filter((l) => diffOf(l) !== 0);
 
-  const title = <>Biên bản kiểm kê {v.docNo || '(mới)'} <span className={`badge ${STATUS_CLASS[v.status]}`} style={{ marginLeft: 8 }}>{v.statusText ?? 'Nháp'}</span></>;
+  const ghiNhan = async () => {
+    const d = await save();
+    if (!d) return;
+    if (await hoiXacNhan({ tieuDe: `Ghi nhận chênh lệch ${d.docNo}`, noiDung: `Phần mềm sẽ ghi chứng từ điều chỉnh tồn${totals.poor ? ' và chuyển hàng không đủ chất lượng sang kho cách ly' : ''}.`, dongY: 'Ghi nhận' })) await run(() => kkApi.record(d.id), 'Đã ghi nhận chênh lệch.');
+  };
+  const boGhiNhan = async () => {
+    const r = await hoiNhap({ tieuDe: `Bỏ ghi nhận ${v.docNo}`, noiDung: 'Chứng từ đã sinh sẽ bị huỷ (bút toán đảo), biên bản về nháp.', nhan: 'Lý do', dongY: 'Bỏ ghi nhận', nguyHiem: true });
+    if (r !== null) void run(() => kkApi.unrecord(v.id, r), 'Đã bỏ ghi nhận — biên bản về nháp.');
+  };
+  const huyQd = async () => {
+    const r = await hoiNhap({ tieuDe: `Huỷ quyết định ${v.decisionNo}`, noiDung: 'Phiếu kế toán tất toán sẽ bị huỷ (bút toán đảo), biên bản về Đã xác minh.', nhan: 'Lý do', dongY: 'Huỷ quyết định', nguyHiem: true });
+    if (r !== null) void run(() => kkApi.undecide(v.id, r), 'Đã huỷ quyết định.');
+  };
+  const coGhi = (v.id ? tt.sua : tt.them);
+  const lechSo = (d: number) => `${d > 0 ? '+' : ''}${qty(d)}`;
   return (
-    <Modal wide title={title} onClose={onClose}
-      footer={<>
-        {draft && <>
-          {(v.id ? tt.sua : tt.them) && <button className="btn btn-primary" disabled={busy || !v.branchCode} onClick={() => void save()} title="Lưu nháp — chưa đụng sổ">Ghi</button>}
-          {tt.ghiNhan && (v.id ? tt.sua : tt.them) && <button className="btn" disabled={busy || !v.lines.length} title="Lưu rồi sinh chứng từ điều chỉnh tồn + chuyển hàng kém phẩm chất sang kho cách ly"
-            onClick={async () => { const d = await save(); if (d && window.confirm(`Ghi nhận chênh lệch biên bản ${d.docNo}?\nPhần mềm sẽ ghi chứng từ điều chỉnh tồn${totals.poor ? ' và chuyển hàng kém / mất phẩm chất sang kho cách ly' : ''}.`)) await run(() => kkApi.record(d.id), 'Đã ghi nhận chênh lệch.'); }}>Ghi nhận chênh lệch</button>}
-        </>}
-        {tt.boGhiNhan && !draft && !(v.status === 'settled' && v.journalDocKey) && <button className="btn" disabled={busy} title="Huỷ chứng từ điều chỉnh / chuyển kho đã sinh (bút toán đảo), biên bản về nháp"
-          onClick={() => { const r = window.prompt(`Bỏ ghi nhận chênh lệch biên bản ${v.docNo}? Chứng từ đã sinh sẽ bị huỷ (bút toán đảo).\nLý do:`, ''); if (r !== null) void run(() => kkApi.unrecord(v.id, r), 'Đã bỏ ghi nhận — biên bản về nháp.'); }}>Bỏ ghi nhận</button>}
-        {tt.huyQuyetDinh && v.status === 'settled' && v.decisionNo && <button className="btn" disabled={busy} title="Huỷ phiếu kế toán tất toán (bút toán đảo), biên bản về Đã xác minh"
-          onClick={() => { const r = window.prompt(`Huỷ quyết định ${v.decisionNo}? Phiếu kế toán tất toán sẽ bị huỷ (bút toán đảo).\nLý do:`, ''); if (r !== null) void run(() => kkApi.undecide(v.id, r), 'Đã huỷ quyết định.'); }}>Huỷ quyết định</button>}
-        <button className="btn" onClick={onClose}>Thoát</button>
-      </>}>
-      <div className="full row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-        <span className="muted" style={{ fontSize: 12 }}>
-          {draft ? 'Nháp: chưa đụng sổ. Lấy số tồn → nhập số kiểm kê → Ghi nhận chênh lệch.' : v.status === 'recorded' ? 'Đã ghi nhận chênh lệch (1381 / 3381, chưa vào chi phí) — lập biên bản xác minh.' : v.status === 'verified' ? 'Đã xác minh — ghi quyết định xử lý.' : 'Đã xử lý.'}
-        </span>
-        <button type="button" className="btn btn-sm btn-help" onClick={() => setHelp(true)}>? Hướng dẫn</button>
-      </div>
-      {help && <HelpDrawer guideKey="kiem-ke-kho" onClose={() => setHelp(false)} />}
-      {err && <div className="full alert alert-bad">{err}</div>}
-      {msg && <div className="full alert alert-ok">{msg}</div>}
-      <div className="full"><FormTabs<Tab> tabs={[['bb', 'Biên bản kiểm kê'], ['xm', `Xác minh${diffLines.length ? ` (${diffLines.length})` : ''}`], ['qd', 'Quyết định xử lý']]} value={tab} onChange={setTab} /></div>
-
-      {tab === 'bb' && <>
-        <fieldset className="full kk-grid" disabled={!draft}>
-          <label>Chi nhánh lập chứng từ</label><BranchPicker value={v.branchCode} activeOnly onChange={(c) => set({ branchCode: c, warehouseCode: '', quarantineWarehouse: '', lines: [] })} />
-          <label title="Phân kho được kiểm; trống = kho mặc định của chi nhánh">Kho kiểm</label><ChonKho branchCode={v.branchCode} value={v.warehouseCode} disabled={!draft} onChange={(c) => set({ warehouseCode: c, lines: [] })} />
-          <label title="Số theo sổ tính đến hết ngày này; ngày của chứng từ ghi nhận chênh lệch">Ngày kiểm kê</label><NgayInput className="input" value={v.countDate} onChange={(e) => set({ countDate: e.target.value })} />
-          <label title="Hàng kém / mất phẩm chất chuyển sang kho này (cùng chi nhánh), không ghi giảm 156">Kho cách ly</label><ChonKho branchCode={v.branchCode} value={v.quarantineWarehouse} disabled={!draft} avoid={v.warehouseCode} onChange={(c) => set({ quarantineWarehouse: c })} />
-          <label>Số biên bản</label><input className="input mono" placeholder="(tự sinh)" value={v.docNo} onChange={(e) => set({ docNo: e.target.value })} />
-          <label>Mục đích</label><input className="input" placeholder="Kiểm kê cuối tháng, đột xuất…" value={v.purpose} onChange={(e) => set({ purpose: e.target.value })} />
-        </fieldset>
-        <div className="full row kk-bar">
-          <b>Vật tư, hàng hoá</b>
-          {draft && <button type="button" className="btn btn-sm" disabled={busy || !v.branchCode} onClick={() => void layTon()} title="Điền mọi mặt hàng × lô có tồn hoặc có phát sinh trong tháng ở kho kiểm, đến hết ngày kiểm kê">Lấy số tồn</button>}
-          {/* [2026-11-27 kiennt] NT-KHO-008 — thêm tay một dòng: mã hàng / số lô / HSD chưa có hoặc đã hết trong sổ nhưng thực tế còn ở cửa hàng (đóng góp) */}
-          {draft && <button type="button" className="btn btn-sm" disabled={!v.branchCode} onClick={themDong} title="Thêm một dòng trống cuối bảng: hàng có thực tế nhưng sổ không có (mã chưa lấy số tồn, số lô / HSD đã hết hoặc chưa có trong hệ thống) — số theo sổ = 0, ghi nhận chênh lệch thì nhập thừa đúng lô / HSD">+ Thêm dòng</button>}
-          {draft && <button type="button" className="btn btn-sm" disabled={!v.lines.length} onClick={() => setPaste('')} title="Dán từ Excel: Mã hàng, Số lô, Số kiểm kê, Không đủ chất lượng, HSD thực tế">Nhập kết quả từ Excel</button>}
-          <span className="muted" style={{ marginLeft: 'auto', fontSize: 12 }}>Số lượng theo đơn vị tính tồn kho. Chênh lệch = kiểm kê − sổ.</span>
-        </div>
-        <div className="full kk-lines">
-          <table className="grid-table">
-            <thead><tr>
-              <th>#</th><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th><th>Số lô</th><th title="HSD ghi trên sổ (lô)">HSD sổ</th><th title="HSD thực tế trên hàng; khác sổ thì đánh dấu (chưa đổi HSD của lô trong sổ)">HSD thực tế</th>
-              <th className="num" title="Tồn theo sổ đến hết ngày kiểm kê">Theo sổ</th><th className="num" title="Số đếm thực tế (gồm cả hàng không đủ chất lượng)">Theo kiểm kê</th><th className="num" title="Kiểm kê − sổ: âm = thiếu, dương = thừa">Chênh lệch</th>
-              <th className="num" title="Hàng kém hoặc mất phẩm chất (hỏng, móp, hết hạn…) — chuyển kho cách ly chờ xử lý, không ghi giảm 156">Không đủ chất lượng</th><th>Ghi chú</th>
-            </tr></thead>
-            <tbody>
-              {v.lines.map((l, i) => { const d = diffOf(l); return (
-                <tr key={l.lineKey} className={d ? 'kk-diff' : ''}>
-                  {tayOf(l) ? <>
-                    <td><span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>{i + 1}<button type="button" className="kk-xoa" title="Xoá dòng thêm tay" onClick={() => set({ lines: v.lines.filter((_, j) => j !== i) })}>×</button></span></td>
-                    <td><ItemPicker stockBranch={v.branchCode ?? ''} stockWarehouse={khoKiem} value={l.sku} onChange={(c) => void chonMa(i, c)} placeholder="Mã hàng" style={{ minWidth: 120 }} /></td>
-                    <td><ItemPicker stockBranch={v.branchCode ?? ''} stockWarehouse={khoKiem} value={l.sku} nameFirst onChange={(c) => void chonMa(i, c)} placeholder="Tên hàng — gõ tên để tìm" style={{ minWidth: 200 }} /></td>
-                    <td>{l.unit}</td>
-                    <td><input className="input mono" value={l.lotNo ?? ''} onChange={(e) => setLine(i, { lotNo: e.target.value })} placeholder="Số lô" style={{ minWidth: 80 }} /></td>
-                    <td><NgayInput className="input" value={l.expDate ?? ''} title="Hạn dùng của lô (thêm tay)" onChange={(e) => setLine(i, { expDate: e.target.value || undefined, actualExpDate: e.target.value || undefined })} /></td>
-                  </> : <>
-                  <td>{i + 1}</td><td className="mono">{l.sku}</td><td>{l.name}{l.newLot && <span className="badge badge-info" style={{ marginLeft: 6 }}>{l.lotNo ? 'lô mới' : 'thêm tay'}</span>}</td><td>{l.unit}</td>
-                  <td className="mono">{l.lotNo}</td><td>{viDate(l.expDate)}</td>
-                  </>}
-                  <td><NgayInput className={`input ${l.actualExpDate && l.expDate && l.actualExpDate !== l.expDate ? 'kk-warn' : ''}`} disabled={!draft} value={l.actualExpDate ?? ''} title={l.actualExpDate && l.expDate && l.actualExpDate !== l.expDate ? 'HSD thực tế khác sổ' : undefined} onChange={(e) => setLine(i, { actualExpDate: e.target.value || undefined })} /></td>
-                  <td className="num">{qty(l.bookQty)}</td>
-                  <td><NumInput value={l.countedQty} blankZero={false} disabled={!draft} onChange={(n) => setLine(i, { countedQty: n ?? 0 })} /></td>
-                  <td className={`num ${d < 0 ? 'kk-neg' : d > 0 ? 'kk-pos' : ''}`}>{d > 0 ? '+' : ''}{qty(d)}</td>
-                  <td><NumInput value={(l.poorQty ?? 0) + (l.lostQty ?? 0)} disabled={!draft} onChange={(n) => setLine(i, { poorQty: n ?? 0, lostQty: 0 })} /></td>
-                  <td><input className="input" disabled={!draft} value={l.note ?? ''} onChange={(e) => setLine(i, { note: e.target.value || undefined })} /></td>
-                </tr>); })}
-              {!v.lines.length && <tr><td colSpan={12} className="muted" style={{ textAlign: 'center', padding: 12 }}>Chưa có dòng — chọn chi nhánh, kho, ngày rồi bấm Lấy số tồn</td></tr>}
-            </tbody>
-            {v.lines.length > 0 && <tfoot><tr className="ck-total"><td colSpan={7} style={{ textAlign: 'right' }}><b>Tổng</b></td><td className="num"><b>{qty(totals.book)}</b></td><td className="num"><b>{qty(totals.counted)}</b></td><td className="num"><b>{totals.diff > 0 ? '+' : ''}{qty(totals.diff)}</b></td><td className="num"><b>{qty(totals.poor)}</b></td><td /></tr></tfoot>}
-          </table>
-        </div>
-        {draft && loiDong.length > 0 && <div className="full" style={{ fontSize: 12, color: 'var(--danger, #b42318)' }}>Chưa ghi được: {loiDong.join(' · ')}</div>}
-        <div className="full kk-two">
-          <div>
-            <div className="kk-bar"><b>Thành viên tham gia</b>{draft && <button type="button" className="btn btn-xs" onClick={() => set({ members: [...v.members, { name: '', title: '', represent: '' }] })}>+ Thêm</button>}</div>
-            <table className="grid-table"><thead><tr><th>Họ và tên</th><th>Chức danh</th><th>Đại diện</th><th /></tr></thead><tbody>
-              {v.members.map((m, i) => (
-                <tr key={i}>
-                  {(['name', 'title', 'represent'] as const).map((k) => <td key={k}><input className="input" disabled={!draft} value={m[k]} onChange={(e) => set({ members: v.members.map((x, j) => (j === i ? { ...x, [k]: e.target.value } : x)) })} /></td>)}
-                  <td>{draft && <button type="button" className="btn btn-xs" onClick={() => set({ members: v.members.filter((_, j) => j !== i) })}>×</button>}</td>
-                </tr>))}
-              {!v.members.length && <tr><td colSpan={4} className="muted">Chưa có thành viên.</td></tr>}
-            </tbody></table>
-          </div>
-          <div>
-            <div className="kk-bar"><b>Kết luận</b></div>
-            <textarea className="input" rows={4} disabled={!draft} value={v.conclusion} onChange={(e) => set({ conclusion: e.target.value })} />
-          </div>
-        </div>
-        <div className="full"><TepChungTu docRef={v.id ? `kho.stock_count:${v.id}` : null} defaultKind="bien_ban" /></div>
+    <HopThoaiChung toanMan onClose={onClose} title={<>Biên bản kiểm kê {v.docNo && <span className="mono">{v.docNo}</span>}</>}
+      chanTrai={<>
+        <NutBieuTuong ten="Hướng dẫn" xemDuoc onClick={() => setHelp(true)}><HelpCircle size={16} /></NutBieuTuong>
+        {tt.boGhiNhan && !draft && !(v.status === 'settled' && v.journalDocKey) && <button className="btn" disabled={busy} title={busy ? 'Đang ghi…' : 'Huỷ chứng từ điều chỉnh / chuyển kho đã sinh (bút toán đảo), biên bản về nháp'} onClick={() => void boGhiNhan()}>Bỏ ghi nhận</button>}
+        {tt.huyQuyetDinh && v.status === 'settled' && v.decisionNo && <button className="btn" disabled={busy} title={busy ? 'Đang ghi…' : 'Huỷ phiếu kế toán tất toán (bút toán đảo), biên bản về Đã xác minh'} onClick={() => void huyQd()}>Huỷ quyết định</button>}
       </>}
-
-      {tab === 'xm' && <XacMinh v={v} busy={busy} onSave={(b) => void run(() => kkApi.verify(v.id, b), 'Đã ghi biên bản xác minh.')} />}
-      {tab === 'qd' && <QuyetDinh v={v} busy={busy} onSave={(b) => void run(() => kkApi.decide(v.id, b), 'Đã ghi quyết định xử lý.')} />}
+      chanPhai={<>
+        {draft && coGhi && <>
+          <button className="btn" disabled={busy || !v.branchCode} onClick={() => void save()} title={busy ? 'Đang ghi…' : !v.branchCode ? 'Chọn chi nhánh trước' : 'Lưu nháp — chưa đụng sổ'}>Ghi</button>
+          {tt.ghiNhan && <button className="btn btn-primary" disabled={busy || !v.lines.length} title={busy ? 'Đang ghi…' : !v.lines.length ? 'Chưa có dòng — bấm Lấy số tồn' : 'Lưu rồi sinh chứng từ điều chỉnh tồn + chuyển hàng không đủ chất lượng sang kho cách ly'} onClick={() => void ghiNhan()}>Ghi nhận chênh lệch</button>}
+        </>}
+        <button className="btn" onClick={onClose}>Đóng</button>
+      </>}>
+      {help && <HelpDrawer guideKey="kiem-ke-kho" onClose={() => setHelp(false)} />}
+      {err && <div className="alert alert-bad">{err}</div>}
+      {msg && <div className="alert alert-ok">{msg}</div>}
+      <div className="ph-the-gop">
+        <KhungThongTin khoa={!draft} tomTat={[['Số', v.docNo || 'biên bản mới'], ['Ngày', viDate(v.countDate)], ['Chi nhánh', v.branchCode], ['Kho kiểm', v.warehouseCode], ['Trạng thái', v.statusText ?? 'Nháp']]}>
+          <NhomThongTin ten="Kho" className="nhom-ncc">
+            <div className="field"><label>Chi nhánh</label><BranchPicker value={v.branchCode} activeOnly onChange={(c) => set({ branchCode: c, warehouseCode: '', quarantineWarehouse: '', lines: [] })} /></div>
+            <div className="field"><label title="Phân kho được kiểm; trống = kho mặc định của chi nhánh">Kho kiểm</label><ChonKho branchCode={v.branchCode} value={v.warehouseCode} disabled={!draft} onChange={(c) => set({ warehouseCode: c, lines: [] })} /></div>
+            <div className="field"><label title="Hàng không đủ chất lượng chuyển sang kho này (cùng chi nhánh), không ghi giảm 156">Kho cách ly</label><ChonKho branchCode={v.branchCode} value={v.quarantineWarehouse} disabled={!draft} avoid={v.warehouseCode} onChange={(c) => set({ quarantineWarehouse: c })} /></div>
+            <div className="field"><label>Mục đích</label><input className="input" placeholder="Cuối tháng, đột xuất…" value={v.purpose} onChange={(e) => set({ purpose: e.target.value })} /></div>
+          </NhomThongTin>
+          <NhomThongTin ten="Chứng từ" className="nhom-ct">
+            <div className="field"><label>Số biên bản</label><input className="input mono" placeholder="Tự sinh" value={v.docNo} onChange={(e) => set({ docNo: e.target.value })} /></div>
+            <div className="field"><label title="Số theo sổ tính đến hết ngày này; ngày của chứng từ ghi nhận chênh lệch">Ngày kiểm kê</label><NgayInput className="input" value={v.countDate} onChange={(e) => set({ countDate: e.target.value })} /></div>
+            <div className="field"><label>Trạng thái</label><input className="input" readOnly value={v.statusText ?? 'Nháp'} /></div>
+          </NhomThongTin>
+        </KhungThongTin>
+        <PhanPhieu ten="Vật tư, hàng hoá" so={v.lines.length} khongDau>
+          <ThanhBang
+            trai={draft && <>
+              <button type="button" className="btn btn-sm btn-primary" disabled={busy || !v.branchCode} onClick={() => void layTon()} title={!v.branchCode ? 'Chọn chi nhánh trước' : 'Điền mọi mặt hàng × lô có tồn hoặc có phát sinh trong tháng ở kho kiểm, đến hết ngày kiểm kê'}>Lấy số tồn</button>
+              {/* [2026-11-27 kiennt] NT-KHO-008 — thêm tay một dòng: mã hàng / số lô / HSD chưa có hoặc đã hết trong sổ nhưng thực tế còn ở cửa hàng (đóng góp) */}
+              <button type="button" className="btn btn-sm" disabled={!v.branchCode} onClick={themDong} title={!v.branchCode ? 'Chọn chi nhánh trước' : 'Hàng có thực tế nhưng sổ không có — số theo sổ = 0, ghi nhận chênh lệch thì nhập thừa đúng lô / HSD'}><Plus size={13} /> Thêm dòng</button>
+            </>}
+            phai={draft && <NutBieuTuong ten="Nhập kết quả từ Excel" disabled={!v.lines.length} title="Chưa có dòng — bấm Lấy số tồn" onClick={() => setPaste('')}><FileUp size={16} /></NutBieuTuong>} />
+          <BangDong<KkLine> rows={v.lines} rowKey={(l) => l.lineKey} rowClass={(l) => (diffOf(l) ? 'kk-diff' : undefined)} rongToiThieu={1250}
+            trong="Chưa có dòng — chọn chi nhánh, kho, ngày rồi bấm Lấy số tồn" cot={[
+            { key: 'stt', ten: '#', o: (l, i) => (tayOf(l) ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>{i + 1}<button type="button" className="kk-xoa" title="Xoá dòng thêm tay" onClick={() => set({ lines: v.lines.filter((_, j) => j !== i) })}>×</button></span> : i + 1), cong: 'Cộng' },
+            { key: 'sku', ten: 'Mã hàng', o: (l, i) => (tayOf(l) ? <ItemPicker stockBranch={v.branchCode ?? ''} stockWarehouse={khoKiem} value={l.sku} onChange={(c) => void chonMa(i, c)} placeholder="Mã hàng" style={{ minWidth: 120 }} /> : <span className="mono">{l.sku}</span>) },
+            { key: 'name', ten: 'Tên hàng', o: (l, i) => (tayOf(l) ? <ItemPicker stockBranch={v.branchCode ?? ''} stockWarehouse={khoKiem} value={l.sku} nameFirst onChange={(c) => void chonMa(i, c)} placeholder="Gõ tên để tìm" style={{ minWidth: 200 }} /> : <>{l.name}{l.newLot && <span className="badge badge-info" style={{ marginLeft: 6 }}>{l.lotNo ? 'lô mới' : 'thêm tay'}</span>}</>) },
+            { key: 'unit', ten: 'ĐVT', o: (l) => l.unit },
+            { key: 'lot', ten: 'Số lô', o: (l, i) => (tayOf(l) ? <input className="input mono" value={l.lotNo ?? ''} onChange={(e) => setLine(i, { lotNo: e.target.value })} placeholder="Số lô" style={{ minWidth: 80 }} /> : <span className="mono">{l.lotNo}</span>) },
+            { key: 'exp', ten: 'HSD sổ', title: 'HSD ghi trên sổ (lô)', o: (l, i) => (tayOf(l) ? <NgayInput className="input" value={l.expDate ?? ''} title="Hạn dùng của lô (thêm tay)" onChange={(e) => setLine(i, { expDate: e.target.value || undefined, actualExpDate: e.target.value || undefined })} /> : viDate(l.expDate)) },
+            { key: 'actExp', ten: 'HSD thực tế', title: 'HSD thực tế trên hàng; khác sổ thì đánh dấu (chưa đổi HSD của lô trong sổ)', o: (l, i) => <NgayInput className={`input ${l.actualExpDate && l.expDate && l.actualExpDate !== l.expDate ? 'kk-warn' : ''}`} disabled={!draft} value={l.actualExpDate ?? ''} title={l.actualExpDate && l.expDate && l.actualExpDate !== l.expDate ? 'HSD thực tế khác sổ' : undefined} onChange={(e) => setLine(i, { actualExpDate: e.target.value || undefined })} /> },
+            { key: 'book', ten: 'Theo sổ', so: true, title: 'Tồn theo sổ đến hết ngày kiểm kê', o: (l) => qty(l.bookQty), cong: qty(totals.book) },
+            { key: 'counted', ten: 'Theo kiểm kê', so: true, title: 'Số đếm thực tế (gồm cả hàng không đủ chất lượng)', o: (l, i) => <NumInput value={l.countedQty} blankZero={false} disabled={!draft} onChange={(n) => setLine(i, { countedQty: n ?? 0 })} />, cong: qty(totals.counted) },
+            { key: 'diff', ten: 'Chênh lệch', so: true, title: 'Kiểm kê − sổ: âm = thiếu, dương = thừa', oClass: (l) => (diffOf(l) < 0 ? 'kk-neg' : diffOf(l) > 0 ? 'kk-pos' : undefined), o: (l) => lechSo(diffOf(l)), cong: lechSo(totals.diff) },
+            { key: 'poor', ten: 'Không đủ chất lượng', so: true, title: 'Hàng kém hoặc mất phẩm chất (hỏng, móp, hết hạn…) — chuyển kho cách ly chờ xử lý, không ghi giảm 156', o: (l, i) => <NumInput value={(l.poorQty ?? 0) + (l.lostQty ?? 0)} disabled={!draft} onChange={(n) => setLine(i, { poorQty: n ?? 0, lostQty: 0 })} />, cong: qty(totals.poor) },
+            { key: 'note', ten: 'Ghi chú', o: (l, i) => <input className="input" disabled={!draft} value={l.note ?? ''} onChange={(e) => setLine(i, { note: e.target.value || undefined })} /> },
+          ]} />
+          {draft && loiDong.length > 0 && <div style={{ fontSize: 12, color: 'var(--danger, #b42318)' }}>Chưa ghi được: {loiDong.join(' · ')}</div>}
+        </PhanPhieu>
+      </div>
+      <PhanPhieu ten="Thành viên, kết luận" so={v.members.length || undefined} moSan={draft}>
+        <div className="kk-two">
+          <div>
+            <ThanhBang trai={draft && <button type="button" className="btn btn-sm" onClick={() => set({ members: [...v.members, { name: '', title: '', represent: '' }] })}><Plus size={13} /> Thêm thành viên</button>} />
+            <BangDong<KkMember> rows={v.members} rowKey={(_, i) => String(i)} khoa={!draft && 'Biên bản đã ghi nhận — không sửa'} trong="Chưa có thành viên" cot={[
+              ...(['name', 'title', 'represent'] as const).map((k) => ({ key: k, ten: k === 'name' ? 'Họ và tên' : k === 'title' ? 'Chức danh' : 'Đại diện',
+                o: (m: KkMember, i: number) => <input className="input" value={m[k]} onChange={(e) => set({ members: v.members.map((x, j) => (j === i ? { ...x, [k]: e.target.value } : x)) })} /> })),
+              { key: 'xoa', ten: '', an: !draft, o: (_m: KkMember, i: number) => <button type="button" className="btn btn-xs" title="Xoá thành viên" onClick={() => set({ members: v.members.filter((_, j) => j !== i) })}>×</button> },
+            ]} />
+          </div>
+          <div className="field"><label>Kết luận</label><textarea className="input" rows={4} disabled={!draft} value={v.conclusion} onChange={(e) => set({ conclusion: e.target.value })} /></div>
+        </div>
+      </PhanPhieu>
+      <PhanPhieu ten="Tệp đính kèm" moSan={false}><TepChungTu docRef={v.id ? `kho.stock_count:${v.id}` : null} defaultKind="bien_ban" /></PhanPhieu>
+      <PhanPhieu ten="Xác minh" so={diffLines.length || undefined} moSan={v.status === 'recorded'}>
+        <XacMinh v={v} busy={busy} onSave={(b) => void run(() => kkApi.verify(v.id, b), 'Đã ghi biên bản xác minh.')} />
+      </PhanPhieu>
+      <PhanPhieu ten="Quyết định xử lý" moSan={v.status === 'verified' || v.status === 'settled'}>
+        <QuyetDinh v={v} busy={busy} onSave={(b) => void run(() => kkApi.decide(v.id, b), 'Đã ghi quyết định xử lý.')} />
+      </PhanPhieu>
       {paste !== null && <DanExcel onCancel={() => setPaste(null)} onOk={onPaste} />}
-
-    </Modal>
+    </HopThoaiChung>
   );
 }
 
@@ -233,12 +229,12 @@ function XacMinh({ v, busy, onSave }: { v: KkDoc; busy: boolean; onSave: (b: { c
   const [note, setNote] = useState(v.verifyNote);
   const coQuyen = useThaoTac('kho.kiem-ke').xacMinh; // [2026-11-13 05:30 PM kiennt] PHAN-QUYEN — bản thử: không có quyền xác minh → chỉ xem (đóng góp)
   const open = (v.status === 'recorded' || v.status === 'verified') && coQuyen;
-  if (v.status === 'draft') return <div className="full muted">Ghi nhận chênh lệch ở thẻ Biên bản kiểm kê trước khi xác minh.</div>;
+  if (v.status === 'draft') return <div className="full muted">Ghi nhận chênh lệch trước khi xác minh.</div>;
   if (!lines.length) return <div className="full muted">Biên bản không có chênh lệch số lượng.</div>;
   const upd = (i: number, p: Partial<KkCause>) => setCauses((c) => c.map((x, j) => (j === i ? { ...x, ...p } : x)));
   return <>
-    <div className="full kk-lines">
-      <table className="grid-table">
+    <div className="bang-dong-khung">
+      <table className="bang-dong" style={{ width: '100%' }}>
         <thead><tr><th>Mã hàng</th><th>Số lô</th><th className="num">Chênh lệch</th><th>Nguyên nhân</th><th className="num">Số lượng</th><th title="Người bồi thường (đối tượng công nợ 1388)">Đối tượng bồi thường</th><th title="Số phiếu nhập đã bổ sung">Phiếu nhập bổ sung</th><th>Ghi chú</th><th /></tr></thead>
         <tbody>
           {lines.map((l) => {
@@ -309,9 +305,9 @@ function QuyetDinh({ v, busy, onSave }: { v: KkDoc; busy: boolean; onSave: (b: {
 function DanExcel({ onOk, onCancel }: { onOk: (text: string) => void; onCancel: () => void }) {
   const [t, setT] = useState('');
   return (
-    <Modal title="Nhập kết quả kiểm kê từ Excel" onClose={onCancel} footer={<><button className="btn btn-primary" disabled={!t.trim()} onClick={() => onOk(t)}>Nhận</button><button className="btn" onClick={onCancel}>Huỷ</button></>}>
-      <div className="full muted" style={{ fontSize: 12 }}>Chép các cột theo thứ tự: <b>Mã hàng · Số lô · Số kiểm kê · Không đủ chất lượng · HSD thực tế</b> (ô trống được). Lô chưa có của mã đã có thì thêm dòng lô mới; mã không có trên biên bản thì báo, không thêm.</div>
-      <textarea className="input full" rows={10} autoFocus value={t} onChange={(e) => setT(e.target.value)} placeholder={'HANG01\tL01\t80\t2\nHANG01\tL02\t38\t\t15/12/2026'} />
-    </Modal>
+    <HopThoaiChung hep title="Nhập kết quả kiểm kê từ Excel" onClose={onCancel} chanPhai={<><button className="btn btn-primary" disabled={!t.trim()} title={t.trim() ? undefined : 'Dán dữ liệu từ Excel trước'} onClick={() => onOk(t)}>Nhận</button><button className="btn" onClick={onCancel}>Huỷ</button></>}>
+      <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>Chép các cột theo thứ tự: <b>Mã hàng · Số lô · Số kiểm kê · Không đủ chất lượng · HSD thực tế</b> (ô trống được). Lô chưa có của mã đã có thì thêm dòng lô mới; mã không có trên biên bản thì báo, không thêm.</div>
+      <textarea className="input" style={{ width: '100%' }} rows={10} autoFocus value={t} onChange={(e) => setT(e.target.value)} placeholder={'HANG01\tL01\t80\t2\nHANG01\tL02\t38\t\t15/12/2026'} />
+    </HopThoaiChung>
   );
 }

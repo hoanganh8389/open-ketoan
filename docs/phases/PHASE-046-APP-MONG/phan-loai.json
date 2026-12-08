@@ -151,7 +151,12 @@
       "nhom": "L"
     },
     {
-      "mau": "apps/api/src/modules/system/{mcp.routes,libraries.routes,events.routes,evidence.routes,findings.routes,presence,client-errors.routes,cong-cu.routes,engines.routes,dev-tools-board.routes,schema.service}.ts",
+      "mau": "apps/api/src/modules/system/{engines.routes,dev-tools-board.routes}.ts",
+      "nhom": "G",
+      "ghi": "[2026-12-08 Johnny Chu - Chu Hoàng Anh] PHASE-046 khối 4: đọc bo-may.json, bang-viec.json của chính open-ketoan — ở lại app (C → G)"
+    },
+    {
+      "mau": "apps/api/src/modules/system/{mcp.routes,libraries.routes,events.routes,evidence.routes,findings.routes,presence,client-errors.routes,cong-cu.routes,schema.service}.ts",
       "nhom": "C",
       "dot": 3
     },
@@ -178,9 +183,8 @@
     },
     {
       "mau": "apps/api/src/modules/connections/pos-installation.*",
-      "nhom": "C",
-      "dot": 3,
-      "ghi": "? C hay G"
+      "nhom": "G",
+      "ghi": "[2026-12-08 Johnny Chu - Chu Hoàng Anh] PHASE-046 S046-16: ở lại app làm connector (Q046-6); giữ mã core.pos-installation.* (Q046-9) — C → G"
     },
     {
       "mau": "apps/api/src/modules/system/{system.routes,gates.routes,catalog-rules.routes,loi-he-thong,setup-run,setup-status,policy.routes,policy-insight,policy-settings-index}.ts",
