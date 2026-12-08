@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
 import { call, setupTenant, type TestCtx } from './helpers.js';
+import { dispatchOnce } from '../src/core/events.js';
 
 let t: TestCtx;
 let tid = '';
@@ -131,6 +132,8 @@ describe('Mua hàng luôn nhập kho — mục đích chỉ ghi việc dùng, xu
       expect(c.status, JSON.stringify(c.body)).toBe(201);
     }
     const id = await lapDuyet({ docDate: '2026-10-08', invoice: { no: 'MDD-05', date: '2026-10-08' }, purposeCode: 'MUA-CCDC', lines: dong(ma) });
+    // Tài sản nhận sự kiện mua-hang.receipt.asset-cards-posted (không ghi bảng tài sản từ phân hệ mua — SC-MOD-2)
+    await dispatchOnce({ consumers: ['tai-san.asset-cards-from-purchase'], limit: 100 });
     const so = (await sql<{ doc_no: string }>`SELECT doc_no FROM purchase_documents WHERE id = ${id}::bigint`.execute(db)).rows[0]!.doc_no;
     expect(so).not.toBe('');
     const the = await sql<{ code: string; source_doc_no: string | null; n: string }>`SELECT a.code, a.source_doc_no, (SELECT COUNT(*) FROM asset_events e WHERE e.asset_id = a.id AND e.kind = 'increase')::text AS n

@@ -350,7 +350,6 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
             lines: dongNgoai.map((l) => ({ debitAccount: mdd.tkDong(l)!, creditAccount: A.payable, amount: Math.round(l.beforeTax), description: `${l.sku ? l.sku + ' ' : ''}${l.name ?? ''} — ${mdd.ten}`.slice(0, 500),
               taxCode: l.taxCode, taxAmount: Math.round(l.tax), ...(d.costItem ? { costItem: d.costItem } : {}), ...hd })),
           }, `Mua — ${mdd.ten}`, d.contractCode));
-          if (mdd.loaiThe) await (await import('./muc-dich-dong.js')).ganThePhieu(trx, auth.tenantId, auth.actorName, d, links[links.length - 1]!.eventId);
         }
       }
       // Ứng trước theo cùng đơn đặt → đối trừ ngay, không ghi trả trùng.

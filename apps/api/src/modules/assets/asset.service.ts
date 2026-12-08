@@ -34,6 +34,7 @@ import {
   type DepreciableAsset, type Period, type Revaluation,
 } from './depreciation.js';
 import { sameTx, type ActionTx } from '@bizcity/platform/core/actions';
+import { defineSubscriber } from '../../core/events.js';
 import { MAX_TEN_HANG, saveProduct, sameNameProduct } from '../catalog/catalog.service.js';
 import { nextPrefixSku, nextSku, tienToNhom } from '../catalog/sku-rule.js';
 
@@ -934,7 +935,17 @@ export async function ganTheChungTuMua(trx: Db, tenantId: string, actor: string,
   const ma = [...new Set(d.lines.flatMap((l) => l.assetCodes ?? []))];
   if (!ma.length) return;
   const the = await trx.updateTable('assets').set({ source_event_id: eventId, source_line_no: null, source_doc_no: d.docNo, updated_at: new Date() })
-    .where('tenant_id', '=', tenantId).where('code', 'in', ma).returning(['id', 'original_cost']).execute();
+    .where('tenant_id', '=', tenantId).where('code', 'in', ma).where((eb) => eb.or([eb('source_event_id', 'is', null), eb('source_event_id', '<>', eventId)])).returning(['id', 'original_cost']).execute();
   if (the.length) await trx.insertInto('asset_events').values(the.map((t) => ({ tenant_id: tenantId, asset_id: t.id, kind: 'increase', event_date: d.docDate, doc_no: d.docNo,
     payload: JSON.stringify({ eventId, lineNo: null, total: Number(t.original_cost) }), note: `Ghi tăng theo chứng từ mua ${d.docNo}`, created_by: actor }))).execute();
 }
+
+/** [2026-12-08 10:30 PM Nguyễn Văn Thủy] TS — nghe phiếu mua ghi sổ có thẻ khai trên dòng → nối thẻ về chứng từ mua + phiếu Ghi tăng. Giao lại không ghi trùng (đóng góp) */
+export const theTuPhieuMuaSubscriber = defineSubscriber({
+  id: 'tai-san.asset-cards-from-purchase', module: 'tai-san', on: ['mua-hang.receipt.asset-cards-posted'],
+  handle: async (ctx, evt) => {
+    const d = evt.data as { docNo: string; docDate: string; eventId: string; codes: string[] };
+    if (!d.codes?.length) return;
+    await ganTheChungTuMua(ctx.tx as unknown as Db, ctx.tenantId, 'subscriber:tai-san.asset-cards-from-purchase', { docNo: d.docNo, docDate: d.docDate, lines: [{ assetCodes: d.codes }] }, d.eventId);
+  },
+});

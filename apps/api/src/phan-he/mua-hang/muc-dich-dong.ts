@@ -61,5 +61,3 @@ export async function kiemTheDong(trx: Db, tenantId: string, d: { docNo?: string
   return loi;
 }
 
-/** Ghi sổ xong: thẻ của phiếu nối về chứng từ kế toán nguồn — đi qua service tài sản của lõi (A-17). */
-export { ganTheChungTuMua as ganThePhieu } from '../../modules/assets/asset.service.js';

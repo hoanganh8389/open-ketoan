@@ -294,7 +294,7 @@ export const routesTsWriteActions: AnyActionDef[] = [
     input: idParamSchema, output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/documents/:id/approve' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
-    handler: (ctx, input) => purchaseService.approveIn(ctx.data.tx, ctx.legacyAuth, input.id),
+    handler: async (ctx, input) => theDaGhiSo(ctx, await purchaseService.approveIn(ctx.data.tx, ctx.legacyAuth, input.id)),
   }),
   defineAction({
     id: 'mua-hang.purchase.documents-override', title: 'Duyệt ngoại lệ vượt hạn mức (bắt buộc lý do)', tags,
@@ -305,7 +305,7 @@ export const routesTsWriteActions: AnyActionDef[] = [
     evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
     handler: (ctx, input) => {
       const { id, ...reqBody } = input;
-      return purchaseService.approveIn(ctx.data.tx, ctx.legacyAuth, id, { reason: reqBody.reason });
+      return purchaseService.approveIn(ctx.data.tx, ctx.legacyAuth, id, { reason: reqBody.reason }).then((d) => theDaGhiSo(ctx, d));
     },
   }),
   defineAction({
@@ -803,3 +803,15 @@ export const routesWriteActions: AnyActionDef[] = [
     },
   }),
 ];
+
+/**
+ * [2026-12-08 10:30 PM Nguyễn Văn Thủy] TS — phiếu mua CCDC / TSCĐ / chờ phân bổ ghi sổ xong: phát sự kiện mua-hang.receipt.asset-cards-posted kèm mã thẻ
+ *   khai trên dòng; phân hệ Tài sản nghe để nối thẻ về chứng từ mua + phiếu Ghi tăng (không ghi bảng tài sản từ đây — SC-MOD-2, SC-LAYER-2) (đóng góp)
+ */
+async function theDaGhiSo<T extends { status?: string; docNo?: string; docDate?: string; lines?: { assetCodes?: string[] }[]; links?: { eventId: string; role: string }[] }>(ctx: { events: { emit: (type: string, data: Record<string, unknown>, opts: { subject: string; dedupeKey?: string }) => Promise<unknown> } }, d: T): Promise<T> {
+  const codes = [...new Set((d.lines ?? []).flatMap((l) => l.assetCodes ?? []))];
+  const ln = d.links ?? [];
+  const ev = ln.filter((l) => l.role.startsWith('Mua — ')).slice(-1)[0]?.eventId ?? ln.slice(-1)[0]?.eventId;
+  if (d.status === 'approved' && codes.length && ev) await ctx.events.emit('mua-hang.receipt.asset-cards-posted', { docNo: d.docNo, docDate: d.docDate, eventId: ev, codes }, { subject: `mua-hang.document:${d.docNo}`, dedupeKey: `the-mua:${d.docNo}:${ev}` });
+  return d;
+}
