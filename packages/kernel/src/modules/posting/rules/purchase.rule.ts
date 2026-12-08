@@ -107,17 +107,21 @@ export function buildPurchaseReturnParts(doc: PurchaseReturnDocument, ctx: RuleC
   const BIZ = 'purchase_return';
   const payable = resolver.counterOr(reason, 'payable', 'tài khoản phải trả nhà cung cấp');
   const b = new EntryBuilder();
+  const chon = lineAccountsOf(doc.extra);
 
   for (const line of doc.lines) {
     const group = resolver.groupForSku(line.sku);
     const wh = resolver.warehouseAccount(line.warehouseCode, doc.branchCode);
     const tags = lineTags(BIZ, doc.reasonCode, line);
+    // Trả hàng: TK kho (Có), TK công nợ (Nợ), TK thuế (Có) kế toán chọn trên dòng thắng TK gợi ý.
+    const c = chon(line.lineKey);
+    const tkNo = c.credit ? resolver.chosenAccount(c.credit, 'TK công nợ trên dòng') : payable;
     b.add({
       tags: wh ? { ...tags, whCredit: true } : tags,
       part: 'goods',
       productSku: line.sku,
-      debitAccount: payable,
-      creditAccount: wh ?? group.inventory_account,
+      debitAccount: tkNo,
+      creditAccount: c.debit ? resolver.chosenAccount(c.debit, 'TK kho trên dòng') : wh ?? group.inventory_account,
       amount: Math.abs(line.amountBeforeTax),
       debitPartnerId: partnerId,
       taxCode: line.taxCode,
@@ -127,8 +131,8 @@ export function buildPurchaseReturnParts(doc: PurchaseReturnDocument, ctx: RuleC
       tags,
       part: 'tax',
       productSku: line.sku,
-      debitAccount: payable,
-      creditAccount: resolver.inputTaxAccount(line.taxCode, line.taxAmount, { date: doc.docDate }),
+      debitAccount: tkNo,
+      creditAccount: c.tax ? resolver.chosenAccount(c.tax, 'TK thuế GTGT trên dòng') : resolver.inputTaxAccount(line.taxCode, line.taxAmount, { date: doc.docDate }),
       amount: Math.abs(line.taxAmount),
       debitPartnerId: partnerId,
       taxCode: line.taxCode,

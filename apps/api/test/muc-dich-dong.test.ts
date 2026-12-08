@@ -150,8 +150,8 @@ describe('Mua hàng luôn nhập kho — mục đích chỉ ghi việc dùng, xu
   }, 120_000);
 
   // [2026-12-09 09:00 AM Nguyễn Văn Thủy] HT — cột TK trên lưới: dòng nhập kho chọn TK kho 1562, TK công nợ 3319, TK thuế 1332 → bút toán theo TK đã chọn;
-  //   chọn TK không phải TK kho cho dòng nhập kho → chặn (đóng góp)
-  it('cột TK trên lưới: TK kho / TK công nợ / TK thuế chọn trên dòng thắng TK gợi ý; TK kho phải là 15…', async () => {
+  //   để thả: không khoá nhóm TK, không chặn duyệt (đóng góp)
+  it('cột TK trên lưới: TK kho / TK công nợ / TK thuế chọn trên dòng thắng TK gợi ý (để thả, kế toán tự chọn)', async () => {
     const k1562 = await tong('1562', 'debit'), c3319 = await tong('3319', 'credit'), k1332 = await tong('1332', 'debit'), k1561 = await tong('1561', 'debit');
     await lapDuyet({ docDate: '2026-10-12', invoice: { no: 'MDD-TK1', date: '2026-10-12' }, lines: [
       { lineKey: 'a', sku: SKU, name: 'Hàng thử', unit: 'Hộp', qty: 10, price: 100_000, taxCode: 'V08', lineType: 'buy', account: '1562', accounts: { payable: '3319', tax: '1332' } },
@@ -161,14 +161,6 @@ describe('Mua hàng luôn nhập kho — mục đích chỉ ghi việc dùng, xu
     expect(await tong('1332', 'debit') - k1332).toBe(80_000);
     expect(await tong('3319', 'credit') - c3319).toBe(1_080_000);
     expect(await tong('1561', 'debit') - k1561).toBe(50_000);
-    // TK kho chọn ngoài nhóm 15… → không duyệt được.
-    const s = await call(t, 'POST', '/api/v1/purchase/documents', { kind: 'receipt', branchCode: 'CN01', partnerCode: NCC, priceIncludesVat: false, orderDiscount: {}, outsideOrder: { reason: 'thử' },
-      docDate: '2026-10-12', invoice: { no: 'MDD-TK2', date: '2026-10-12' }, lines: [{ lineKey: 'a', sku: SKU, name: 'Hàng thử', unit: 'Hộp', qty: 1, price: 10_000, taxCode: 'V08', lineType: 'buy', account: '6422' }] });
-    const id = String(s.body.data.id);
-    await call(t, 'POST', `/api/v1/purchase/documents/${id}/submit`, {});
-    const a = await call(t, 'POST', `/api/v1/purchase/documents/${id}/approve`, {});
-    expect(a.status).not.toBe(200);
-    expect(JSON.stringify(a.body)).toContain('15');
   }, 120_000);
 });
 void lienKet; void nhapDuyet; void traDuyet;

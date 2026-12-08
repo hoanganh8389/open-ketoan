@@ -1732,7 +1732,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
               <button type="button" className="ct-link" onClick={() => setPhu('lich-su')} title="Ai tạo, sửa, duyệt phiếu, lúc nào"><History size={14} /> Lịch sử</button>
             </span>}{!gon && <button type="button" className="btn btn-xs" data-view-ok style={{ alignSelf: 'center', marginLeft: 'auto' }} onClick={() => setHeadOpen(!headOpen)} title={headOpen ? 'Thu gọn đầu phiếu thành một dòng' : 'Mở lại đầu phiếu'}>{headOpen ? 'Thu gọn đầu phiếu ▴' : 'Mở đầu phiếu ▾'}</button>}</div>
 
-            {tab === 'hang' && v.kind === 'cost' && <DongDichVu lines={v.lines.length ? v.lines : [dongDichVuMoi('dv1')]} calc={calc.lines} readOnly={readOnly} chiPhiMua={Boolean(v.purchaseCost)} ngayCt={v.docDate} newKey={newKey} onChange={(ls) => set({ lines: ls })} />}
+            {tab === 'hang' && v.kind === 'cost' && <DongDichVu lines={v.lines.length ? v.lines : [dongDichVuMoi('dv1')]} calc={calc.lines} readOnly={readOnly} chiPhiMua={Boolean(v.purchaseCost)} ngayCt={v.docDate} newKey={newKey} goiY={AC ? { expense: AC.expense, payable: AC.payable, vatIn: AC.vatIn } : undefined} onChange={(ls) => set({ lines: ls })} />}
             {tab === 'hang' && v.kind !== 'cost' && (<>
               {(v.kind === 'receipt' || v.kind === 'order') && <KhuyenMaiBar rows={board} note={promoOn ? promoNote : []} onOpen={() => setPromoOpen(true)} />}
               {v.kind === 'receipt' && v.stockReceiptKey && <div className="alert alert-info" data-view-ok style={{ margin: '0 0 6px', fontSize: 12.5, display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -1845,7 +1845,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                       ['tien', co('tien') && <th className="num" title="SL × đơn giá chưa thuế − chiết khấu: tiền hàng sau chiết khấu, chưa thuế">Thành tiền chưa thuế (sau CK)</th>],
                       ['vat', co('vat') && <th className="num">Tiền thuế</th>],
                       ['gom', co('gom') && <th className="num" title="Thành tiền chưa thuế + tiền thuế (sau chiết khấu)">Thành tiền (gồm thuế)</th>],
-                      ['tkno', cotHien.tkno && <th title={khongQuaKho ? 'TK Nợ của dòng — gợi ý theo mục đích mua (ACC41), sửa thẳng trên dòng' : 'TK kho (Nợ) của dòng — gợi ý theo Quy tắc hạch toán (ACC41), sửa được trong nhóm 15…'}>{khongQuaKho ? 'TK chi phí' : v.kind === 'return' ? 'TK kho (Có)' : 'TK kho'}</th>],
+                      ['tkno', cotHien.tkno && <th title={khongQuaKho ? 'TK Nợ của dòng — gợi ý theo mục đích mua (ACC41), sửa thẳng trên dòng' : 'TK kho (Nợ) của dòng — gợi ý theo Quy tắc hạch toán (ACC41), sửa thẳng trên dòng'}>{khongQuaKho ? 'TK chi phí' : v.kind === 'return' ? 'TK kho (Có)' : 'TK kho'}</th>],
                       ['tkco', cotHien.tkco && <th title="TK phải trả nhà cung cấp của dòng — gợi ý theo ACC41, sửa thẳng trên dòng">TK công nợ</th>],
                       ['tkthue', cotHien.tkthue && <th title="TK thuế GTGT đầu vào của dòng — gợi ý theo loại thuế / ACC41, sửa thẳng trên dòng">TK thuế GTGT</th>],
                       ['giasau', co('giasau') && <th className="num" title="Thành tiền gồm thuế ÷ SL: đơn giá thực trả sau chiết khấu, đã gồm VAT">Đơn giá sau CK, gồm VAT</th>],
@@ -2017,16 +2017,16 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                           ['gom', <>
                             {co('gom') && <td className="num"><b>{l.lineType === 'buy' ? fmt0(l.beforeTax + l.tax) : ''}</b></td>}
                           </>],
-                          ['tkno', cotHien.tkno && <td>{readOnly || v.kind === 'return'
+                          ['tkno', cotHien.tkno && <td>{readOnly
                             ? <span className="mono">{tkNoDong(l)}</span>
-                            : <AccountPicker postingOnly prefixes={khongQuaKho ? undefined : ['15']} value={tkNoDong(l)} style={{ width: 92 }}
+                            : <AccountPicker postingOnly value={tkNoDong(l)} style={{ width: 92 }}
                               onChange={(c) => setLine(l.lineKey, { account: !c || (!khongQuaKho && c === AC?.stock) || (khongQuaKho && c === mdPhieu?.accountCode) ? undefined : c })} />}</td>],
-                          ['tkco', cotHien.tkco && <td>{readOnly || v.kind === 'return'
+                          ['tkco', cotHien.tkco && <td>{readOnly
                             ? <span className="mono">{tkCoDong(l)}</span>
-                            : <AccountPicker postingOnly prefixes={['331']} value={tkCoDong(l)} style={{ width: 92 }} onChange={(c) => datTk(l, 'payable', c)} />}</td>],
-                          ['tkthue', cotHien.tkthue && <td>{readOnly || v.kind === 'return'
+                            : <AccountPicker postingOnly value={tkCoDong(l)} style={{ width: 92 }} onChange={(c) => datTk(l, 'payable', c)} />}</td>],
+                          ['tkthue', cotHien.tkthue && <td>{readOnly
                             ? <span className="mono">{tkThueDong(l)}</span>
-                            : <AccountPicker postingOnly prefixes={['133']} value={tkThueDong(l)} style={{ width: 92 }} onChange={(c) => datTk(l, 'tax', c)} />}</td>],
+                            : <AccountPicker postingOnly value={tkThueDong(l)} style={{ width: 92 }} onChange={(c) => datTk(l, 'tax', c)} />}</td>],
                           ['giasau', <>
                             {co('giasau') && <td className="num">{l.lineType === 'buy' && l.qty ? fmt(Math.round((l.beforeTax + l.tax) / l.qty)) : ''}</td>}
                           </>],
@@ -2348,9 +2348,9 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                       <table className="mh-mini"><thead><tr><th>#</th><th>Mã hàng</th><th>Tên hàng</th><th>Diễn giải</th><th>TK Nợ</th><th>TK Có</th><th className="num">Số tiền</th></tr></thead><tbody>
                         {dong.flatMap((l, i) => [
                           l.beforeTax ? <tr key={`${l.lineKey}-h`}><td rowSpan={l.tax ? 2 : 1}>{i + 1}</td><td className="mono" rowSpan={l.tax ? 2 : 1}>{l.sku}</td><td rowSpan={l.tax ? 2 : 1}>{l.name}</td>
-                            <td>{tra ? 'Trả hàng' : v.kind === 'cost' ? 'Chi phí' : 'Tiền hàng'}</td><td className="mono">{tra ? A.payable : tkHang(l)}</td><td className="mono">{tra ? A.stock : tkCoDong(l) || A.payable}</td><td className="num">{vnd(l.beforeTax)}</td></tr> : null,
+                            <td>{tra ? 'Trả hàng' : v.kind === 'cost' ? 'Chi phí' : 'Tiền hàng'}</td><td className="mono">{tra ? tkCoDong(l) || A.payable : tkHang(l)}</td><td className="mono">{tra ? tkNoDong(l) || A.stock : tkCoDong(l) || A.payable}</td><td className="num">{vnd(l.beforeTax)}</td></tr> : null,
                           l.tax ? <tr key={`${l.lineKey}-t`}>{!l.beforeTax && <><td>{i + 1}</td><td className="mono">{l.sku}</td><td>{l.name}</td></>}
-                            <td>Thuế GTGT {l.taxCode ?? ''}</td><td className="mono">{tra ? A.payable : tkThueDong(l) || A.vatIn}</td><td className="mono">{tra ? A.vatIn : tkCoDong(l) || A.payable}</td><td className="num">{vnd(l.tax)}</td></tr> : null,
+                            <td>Thuế GTGT {l.taxCode ?? ''}</td><td className="mono">{tra ? tkCoDong(l) || A.payable : tkThueDong(l) || A.vatIn}</td><td className="mono">{tra ? tkThueDong(l) || A.vatIn : tkCoDong(l) || A.payable}</td><td className="num">{vnd(l.tax)}</td></tr> : null,
                         ])}
                         <tr><td colSpan={6}><b>Cộng</b></td><td className="num"><b>{vnd(dong.reduce((t, l) => t + l.beforeTax + l.tax, 0))}</b></td></tr>
                       </tbody></table>

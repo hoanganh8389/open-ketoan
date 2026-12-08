@@ -30,7 +30,7 @@ Yêu cầu: luồng hạch toán giống mẫu; tài khoản nằm ngay trên l�
 |---|---|---|
 | TK kho / TK công nợ / TK thuế GTGT là cột của lưới, sửa trên dòng | 3 cột TK luôn hiện (không ẩn được) trên phiếu mua / trả hàng; gợi ý theo ACC41, sửa từng dòng; ghi sổ theo TK đã chọn (lõi: `extra.lineAccounts`, phiếu kế toán: `taxAccount`) | Xong |
 | Không qua kho: TK chi phí | Cột "TK chi phí" khi mục đích không qua kho / dịch vụ (gợi ý TK của mục đích) | Xong |
-| TK kho phải là TK hàng tồn kho | Chặn khi duyệt nếu TK kho của dòng không phải 15… | Xong |
+| TK trên dòng | Để thả (chốt 09/12): chọn mọi TK chi tiết đang dùng, không khoá nhóm, không chặn duyệt; sai kế toán chịu, phân quyền sửa tính sau | Xong |
 | Thẻ Hạch toán | Giữ lại để đối chiếu (chỉ xem); sửa TK ở lưới | Xong |
 | Tuỳ chọn lập chứng từ: tên hàng theo hoá đơn / danh mục | Đã có; luồng MH22 nay dùng đúng lựa chọn (trước gõ cứng "danh mục") | Xong |
 | Cộng gộp mặt hàng: tổng tiền hàng / từng dòng | Chỉ gộp dòng giống hệt (mã, tên trên HĐ, ĐVT, đơn giá, thuế suất); khác ĐVT vẫn tách | Xong |
@@ -42,8 +42,18 @@ Yêu cầu: luồng hạch toán giống mẫu; tài khoản nằm ngay trên l�
 | Dòng chưa có mã: + tạo nhanh | Ô "Ghép mã…" trên dòng có nút + tạo mã mới (điền sẵn tên, ĐVT của NCC) | Có sẵn |
 | Chi phí trả trước / CCDC sau mua | Khai thẻ ngay trên dòng (tài liệu 48), chặn duyệt khi thiếu | Có sẵn |
 
-## 3. Còn lại
+| Trả lại hàng mua | Cột TK sửa được như phiếu mua (Nợ TK công nợ / Có TK kho, Có TK thuế theo dòng) | Xong |
+| Chứng từ mua dịch vụ (lưới dịch vụ) | Thêm cột TK công nợ, TK thuế GTGT; TK chi phí chọn từ danh mục, bỏ chặn đầu số | Xong |
+| Thanh toán ngay | Phiếu chi trừ nợ theo đúng TK của khoản công nợ (mọi 331…), khớp TK công nợ chọn trên dòng | Kiểm, đúng sẵn |
 
-1. ACC41: rút gọn bảng TK ngầm định — mỗi nghiệp vụ một cặp Nợ / Có gợi ý, bỏ trùng.
-2. Rà các chứng từ khác (trả hàng, chi phí mua hàng, phiếu kho) cho cùng kiểu cột TK trên lưới.
-3. Mọi chứng từ ghi qua sổ chứng từ (business_documents) trước — kiểm từng loại.
+## 3. Rà ACC41 và sổ chứng từ
+
+- ACC41 đã theo nghiệp vụ, mỗi mục một cặp TK Nợ / TK Có (Mua nhập kho, không qua kho, dịch vụ, quà NCC, trả ngay, trả hàng, chiết khấu) —
+  giữ, chỉ sửa nút thêm trùng tên.
+- Sổ chứng từ (business_documents): phiếu mua (nhập, trả / đổi, chi phí, hoá đơn, trả tiền, ứng trước, đơn đặt), kho, quỹ, tài sản, kế toán,
+  hợp đồng đều đăng ký trước khi ghi sổ.
+
+## 4. Còn lại
+
+1. Phiếu nhập / xuất kho khác: cột TK đối ứng đã có (07/12); chuyển kho không cần.
+2. Phân quyền ai được sửa TK trên chứng từ — người dùng làm sau.

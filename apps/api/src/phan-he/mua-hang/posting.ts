@@ -249,7 +249,6 @@ function tkChonDong(d: PDoc, laKho: (l: PDoc['lines'][number]) => boolean): { ex
   for (const l of d.lines) {
     if (!laKho(l)) continue;
     const debit = l.account, credit = l.accounts?.payable, tax = l.accounts?.tax;
-    if (debit && !/^15/.test(debit)) throw Errors.validation(`TK kho của dòng ${l.sku || l.name} phải là TK hàng tồn kho (15…), đang chọn ${debit} — mua không qua kho thì đổi mục đích mua`);
     if (debit || credit || tax) m[l.lineKey] = { ...(debit ? { debit } : {}), ...(credit ? { credit } : {}), ...(tax ? { tax } : {}) };
   }
   return Object.keys(m).length ? { extra: { lineAccounts: m } } : {};
@@ -373,7 +372,7 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
     }
     case 'return': {
       const orig = docs.find((x) => x.kind === 'receipt' && (d.refIds ?? []).includes(x.id));
-      links.push(await ingest(trx, auth, { ...base(d, partner, key, version), docType: 'purchase_return', originalDocKey: orig ? `mh:${orig.id}` : undefined, invoice, lines: ingestLines(calc, units), payments: [], totals: { beforeTax: calc.beforeTax, tax: calc.tax, total: calc.beforeTax + calc.tax } }, 'Trả lại hàng mua', d.warehouseCode, policyRefsOf(calc)));
+      links.push(await ingest(trx, auth, { ...base(d, partner, key, version), ...tkChonDong(d, () => true), docType: 'purchase_return', originalDocKey: orig ? `mh:${orig.id}` : undefined, invoice, lines: ingestLines(calc, units), payments: [], totals: { beforeTax: calc.beforeTax, tax: calc.tax, total: calc.beforeTax + calc.tax } }, 'Trả lại hàng mua', d.warehouseCode, policyRefsOf(calc)));
       // [2026-12-07 Nguyễn Văn Thủy] tài liệu 43 bước E — như mẫu: Giảm trừ công nợ (mặc định) / Thu tiền (NCC trả lại tiền: phiếu thu Nợ 111, 112 / Có 331
       //   trừ đúng khoản phải thu NCC do hàng trả sinh ra) (đóng góp)
       if (d.settle === 'refund') {
@@ -427,8 +426,7 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
       if (coDongDichVu(d) && !d.purchaseCost) {
         // [2026-12-07 Nguyễn Văn Thủy] mỗi dòng dịch vụ một dòng chứng từ mang thuế suất + hoá đơn của dòng (như mẫu): lõi tự ghi Nợ TK thuế / Có phải trả
         //   và đưa dòng có số hoá đơn vào sổ hoá đơn → bảng kê mua vào, MH22 nhận ra "Đã lập" theo số hoá đơn (đóng góp)
-        const saiTk = calc.lines.filter((l) => l.account && !/^(6|8|154|211|213|241|242)/.test(l.account));
-        if (saiTk.length) throw Errors.validation(`TK chi phí phải là TK chi phí (6, 8), 154 hoặc 242: ${saiTk.map((l) => `${l.name || 'dòng'} — ${l.account}`).join('; ')}`);
+        // [2026-12-09 09:00 AM Nguyễn Văn Thủy] HT — TK trên dòng để thả: kế toán tự chọn, không chặn theo đầu số (đóng góp)
         const hdCu = invoicesOf(d).length === 1 ? invoicesOf(d)[0] : undefined;
         const lines = calc.lines.filter((l) => Math.round(l.beforeTax) > 0).map((l) => {
           const hd = l.invoice ?? (hdCu ? { no: hdCu.no, serial: hdCu.serial, date: hdCu.date } : undefined);
