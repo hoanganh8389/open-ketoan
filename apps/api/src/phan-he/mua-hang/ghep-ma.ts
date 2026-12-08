@@ -21,6 +21,10 @@ import { Errors } from '../../core/errors.js';
 import { postDocumentIn } from '../../kernel/public.js';
 import { learn, matchLines, matchSources } from './hoa-don.js';
 import type { InvoiceLine, MatchCandidate } from '@bizcity/mua-hang-domain';
+import { appendRunLog } from '@bizcity/platform/core/run-log';
+
+/** Nhật ký huấn luyện mã hàng NCC (JSONL, DATA_DIR/nhat-ky/mua-hang-huan-luyen/…). */
+export const HUAN_LUYEN_STREAM = 'mua-hang-huan-luyen';
 
 export const deNghiSchema = z.object({ sku: z.string().trim().min(1), unit: z.string().trim().min(1), note: z.string().trim().max(500).optional() });
 export const tuChoiSchema = z.object({ note: z.string().trim().min(3, 'Ghi lý do từ chối').max(500) });
@@ -150,7 +154,60 @@ export async function duyet(trx: Db, auth: AuthContext, id: string) {
     docs.push({ docKey: raw.docKey, docNo, branchCode: k.branch_code, warehouseCode: k.warehouse_code, qty, value });
   }
   // 3. Mã tạm → đã ghép.
-  await trx.updateTable('supplier_items').set({ status: 'da_ghep', target_sku: s.proposed_sku, target_unit: s.proposed_unit, ratio: s.proposed_ratio, mapped_by: auth.actor, mapped_at: new Date(), reclass_docs: JSON.stringify(docs), updated_at: new Date() })
+  await trx.updateTable('supplier_items').set({ status: 'da_ghep', target_sku: s.proposed_sku, target_unit: s.proposed_unit, ratio: s.proposed_ratio, mapped_by: auth.actor, mapped_at: new Date(), ...(docs.length ? { reclass_docs: JSON.stringify(docs) } : {}), updated_at: new Date() }) // học lại không có tồn mã tạm → giữ phiếu chuyển mã cũ
     .where('id', '=', s.id).execute();
   return { id, status: 'da_ghep', targetSku: s.proposed_sku, reclassDocs: docs };
+}
+
+// [2026-12-07 Nguyễn Văn Thủy] VD — MÀN RÀ SOÁT LẬP CHỨNG TỪ (MH22): ghép mã các dòng hoá đơn ngay ở màn rà soát.
+//   Mỗi dòng = một phiếu ghép mã (đề nghị + duyệt, Document Kernel inventory.item_mapping); tạm thời người đề nghị tự duyệt (chưa phân quyền).
+//   Duyệt xong: "đã học" (hoá đơn sau tự nhận mã), dòng hoá đơn này mang mã mình (đóng góp)
+export const ghepDongSchema = z.object({ lines: z.array(z.object({ lineNo: z.number().int().positive(), sku: z.string().trim().min(1), unit: z.string().trim().max(32).optional() })).min(1).max(500) });
+
+export async function ghepDongHoaDon(trx: Db, auth: AuthContext, invoiceId: string, b: z.infer<typeof ghepDongSchema>) {
+  const tenantId = auth.tenantId;
+  const { capMaTamHoaDon, khoaHangNcc } = await import('./xu-ly-hoa-don.js');
+  const inv = await trx.selectFrom('supplier_invoices').select(['partner_code']).where('tenant_id', '=', tenantId).where('id', '=', invoiceId).executeTakeFirst();
+  if (!inv?.partner_code) throw Errors.validation('Hoá đơn chưa gắn nhà cung cấp — chọn NCC trước khi ghép mã');
+  await capMaTamHoaDon(trx, tenantId, auth.actor, invoiceId);
+  const ketQua: { lineNo: number; sku: string; phieu: string }[] = [];
+  for (const x of b.lines) {
+    const l = await trx.selectFrom('supplier_invoice_lines').select(['id', 'ncc_sku', 'ncc_name', 'ncc_unit']).where('tenant_id', '=', tenantId).where('invoice_id', '=', invoiceId).where('line_no', '=', x.lineNo).executeTakeFirst();
+    if (!l) throw Errors.validation(`Hoá đơn không có dòng ${x.lineNo}`);
+    // ĐVT mình tương ứng 1 ĐVT NCC: chọn trên màn; trống = ĐVT cùng tên với ĐVT NCC, không có thì ĐVT gốc của mặt hàng.
+    if (!x.unit) {
+      const us = await trx.selectFrom('product_units').select(['unit', 'ratio']).where('tenant_id', '=', tenantId).where('sku', '=', x.sku).execute();
+      const p = await trx.selectFrom('products').select('unit').where('tenant_id', '=', tenantId).where('sku', '=', x.sku).executeTakeFirst();
+      x.unit = us.find((u) => u.unit.toLowerCase() === l.ncc_unit.toLowerCase())?.unit ?? us.find((u) => Number(u.ratio) === 1)?.unit ?? p?.unit ?? l.ncc_unit;
+    }
+    const unit = x.unit;
+    const key = khoaHangNcc({ nccSku: l.ncc_sku, nccName: l.ncc_name, nccUnit: l.ncc_unit });
+    const s = await trx.selectFrom('supplier_items').select(['id', 'status', 'target_sku', 'target_unit']).where('tenant_id', '=', tenantId).where('partner_code', '=', inv.partner_code).where('match_key', '=', key).executeTakeFirst();
+    const cu = s?.target_sku ?? null;
+    let viec: 'ghep' | 'hoc_lai' | 'giu' | 'hoc' = 'hoc';
+    if (s && s.status !== 'da_ghep') {
+      await deNghi(trx, tenantId, auth.actor, String(s.id), { sku: x.sku, unit, note: 'Ghép ở màn lập chứng từ từ hoá đơn' });
+      await duyet(trx, auth, String(s.id));
+      viec = 'ghep';
+    } else if (s && (s.target_sku !== x.sku || (s.target_unit ?? '') !== unit)) {
+      // HUẤN LUYỆN LẠI: hàng NCC đã ghép mã khác → đề nghị mới, duyệt lại (tạm tự duyệt). Tồn đã chuyển theo mã cũ giữ nguyên; chỉ hoá đơn sau nhận mã mới.
+      const t = await tiLe(trx, tenantId, x.sku, unit);
+      await trx.updateTable('supplier_items').set({ status: 'cho_duyet', target_sku: null, proposed_sku: x.sku, proposed_unit: unit, proposed_ratio: String(t.ratio), proposed_by: auth.actor, proposed_at: new Date(), note: `Huấn luyện lại: ${s.target_sku} → ${x.sku}`, updated_at: new Date() })
+        .where('id', '=', s.id).execute();
+      await duyet(trx, auth, String(s.id));
+      viec = 'hoc_lai';
+    } else if (s) {
+      viec = 'giu';
+    } else {
+      // hàng NCC không có mã / tên để làm khoá: chỉ học cho dòng này
+      await learn(trx, tenantId, auth.actor, inv.partner_code, [{ lineNo: x.lineNo, nccSku: l.ncc_sku, nccName: l.ncc_name, nccUnit: l.ncc_unit, qty: 0, price: 0, discountAmount: 0, amount: 0, taxRate: null, taxAmount: 0, isGift: false, sku: x.sku, unit } as unknown as InvoiceLine], 'manual');
+    }
+    await trx.updateTable('supplier_invoice_lines').set({ sku: x.sku, unit, match_source: 'manual' }).where('id', '=', l.id).execute();
+    if (viec !== 'giu') {
+      await appendRunLog(HUAN_LUYEN_STREAM, tenantId, { viec, hoaDon: invoiceId, dong: x.lineNo, ncc: inv.partner_code, nccSku: l.ncc_sku, nccName: l.ncc_name, nccUnit: l.ncc_unit,
+        tu: cu, sku: x.sku, unit, phieu: s ? `mua-hang.item_mapping:${s.id}` : null, trangThai: 'da_duyet', duyetBoi: 'tự duyệt (chưa phân quyền)', nguoi: auth.actorName || auth.actor });
+    }
+    ketQua.push({ lineNo: x.lineNo, sku: x.sku, phieu: s ? `mua-hang.item_mapping:${s.id}` : '' });
+  }
+  return { lines: ketQua };
 }

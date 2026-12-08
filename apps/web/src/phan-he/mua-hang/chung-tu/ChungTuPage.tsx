@@ -49,7 +49,7 @@ const HD_PHIEU: Record<HdPhieu, string> = { co: 'Đã có HĐ', thieu: 'Thiếu 
 //   xuất quà sau này là chuyển kho theo mục đích). Chứng từ cũ các loại đã bỏ vẫn xem ở Tất cả / thẻ gần nghĩa (đóng góp)
 const GROUPS: [string, string, PDoc['kind'][]][] = [
   ['all', 'Tất cả', []], ['hop-dong', 'Hợp đồng', []], ['order', 'Đơn đặt hàng', ['order']], ['receipt', 'Mua hàng', ['receipt', 'cost', 'gift_in', 'exchange']],
-  ['return', 'Trả lại hàng mua', ['return']], ['rebate', 'Giảm giá hàng mua', ['rebate']],
+  ['return', 'Trả lại hàng mua', ['return']], ['rebate', 'Giảm giá hàng mua', ['rebate']], ['payment', 'Trả tiền NCC', ['payment', 'prepayment']],
 ];
 // [2026-11-15 Nguyễn Văn Thủy] cột mặc định theo loại phiếu — chỉ cột có nghĩa với loại đó; cột khác bật ở nút "Cột" (đóng góp)
 const COT_MAC_DINH: Record<string, string[]> = {
@@ -57,6 +57,7 @@ const COT_MAC_DINH: Record<string, string[]> = {
   order: ['docDate', 'docNo', 'status', 'receiptState', 'progress', 'invoiceState', 'invPlan', 'partnerFull', 'contract', 'branch', 'nhan', 'workBranch', 'kho', 'total', 'checks'],
   receipt: ['docDate', 'docNo', 'status', 'ledgerState', 'kind', 'partnerFull', 'contract', 'branch', 'nhan', 'ref', 'invPlan', 'invoice', 'beforeTax', 'tax', 'total', 'due', 'debtLeft', 'checks'],
   return: ['docDate', 'docNo', 'status', 'ledgerState', 'kind', 'partnerFull', 'contract', 'branch', 'ref', 'total', 'checks'],
+  payment: ['docDate', 'docNo', 'status', 'ledgerState', 'kind', 'partnerFull', 'contract', 'branch', 'ref', 'total', 'checks'],
   cost: ['docDate', 'docNo', 'status', 'ledgerState', 'costItem', 'partnerFull', 'contract', 'branch', 'ref', 'beforeTax', 'tax', 'total', 'due', 'debtLeft'],
   rebate: ['docDate', 'docNo', 'status', 'ledgerState', 'partnerFull', 'contract', 'branch', 'ref', 'total'],
 };
@@ -70,7 +71,8 @@ function cotTheoLoai<T extends { key: string; hidden?: boolean }>(cols: T[], gro
 // Trong hồ sơ NCC mọi phiếu cùng một NCC → ẩn các cột thông tin NCC cho rộng chỗ.
 const NCC_COLS = ['partner', 'partnerFull', 'partnerTax', 'partnerPhone', 'partnerAddress'];
 const dt = (iso: string) => { const d = new Date(iso); return `${d.toLocaleTimeString('vi-VN', { hour12: false })} ${d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })}`; };
-export const NEW_KINDS: PDoc['kind'][] = ['order', 'receipt', 'return', 'rebate'];
+// [2026-12-08 12:10 AM Nguyễn Văn Thủy] VD — trả lại lối 'Trả tiền nhà cung cấp' ở Mua hàng (trả theo công nợ từng phiếu, như mẫu); phiếu chi lẻ vẫn ở Quỹ (đóng góp)
+export const NEW_KINDS: PDoc['kind'][] = ['order', 'receipt', 'return', 'rebate', 'payment'];
 
 /** Tên ngắn của từng loại kiểm tra (cột "Cần xử lý" — thay ký hiệu ⛔ / ⚠ bằng chữ). */
 const CHECK_SHORT: Record<string, string> = {
