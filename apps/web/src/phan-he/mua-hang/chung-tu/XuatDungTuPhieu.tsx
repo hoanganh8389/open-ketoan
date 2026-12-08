@@ -48,7 +48,7 @@ export function XuatDungTuPhieu({ docId, docNo, purposeName, onClose, onDone }: 
   };
 
   return (
-    <Modal title={`Xuất dùng từ phiếu nhập ${docNo}`} onClose={onClose} helpKey="kho-phieu-xuat"
+    <Modal title={`Xuất dùng từ phiếu nhập ${docNo}`} onClose={onClose} helpKey="mua-hang-xuat-dung"
       footer={<><button className="btn" onClick={onClose}>Huỷ</button><button className="btn btn-primary" disabled={dang || ct.isLoading} title={dang ? 'Đang ghi…' : ct.isLoading ? 'Đang tải dòng hàng' : undefined} onClick={() => void ghi()}>{dang ? 'Đang ghi…' : 'Ghi phiếu xuất kho'}</button></>}>
       <div className="full" style={{ gridColumn: '1 / -1' }}>
         {loi && <ErrorBox error={loi} />}
