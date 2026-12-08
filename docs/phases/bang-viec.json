@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 7
+      "count": 6
     },
     {
       "key": "merging",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 380
+      "count": 381
     }
   ],
   "items": [
@@ -11386,15 +11386,9 @@
       "phase": "PHASE-046",
       "title": "Cổng đo: script chỉ đọc đếm dòng theo nhóm N/L/C/T/G từ bảng phân loại; chạy lại sau mỗi đợt, số vào nhật ký",
       "priority": "P1",
-      "status": "partial",
-      "column": "doing",
-      "claim": {
-        "who": "Johnny Chu - Chu Hoàng Anh (lane R open-silk)",
-        "branch": "feat/s046-11-do-app-mong",
-        "state": "đang làm",
-        "since": "2026-12-08",
-        "dot": "PHASE-046 · S046-11 — cổng đo app mỏng: docs/phases/PHASE-046-APP-MONG/phan-loai.json ánh xạ đường …"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [
         "he-thong",
         "tong-hop"

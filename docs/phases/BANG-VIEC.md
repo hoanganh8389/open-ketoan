@@ -5,13 +5,13 @@
 
 | Cột | Số việc |
 |---|---|
-| Đang làm | 7 |
+| Đang làm | 6 |
 | Chờ merge | 0 |
 | Bị chặn | 41 |
 | Chưa ai nhận | 220 |
 | Chờ đủ tín hiệu | 85 |
 | Hoãn | 3 |
-| Xong | 380 |
+| Xong | 381 |
 | **Tổng** | **736** |
 
 ## Theo phân hệ (R-FLOW-10)
@@ -25,12 +25,12 @@
 | quy | 0 | 0 | 0 | 1 | 1 |
 | chung-tu | 73 | 5 | 1 | 29 | 108 |
 | cong-no | 0 | 0 | 2 | 5 | 7 |
-| tong-hop | 41 | 11 | 6 | 53 | 111 |
+| tong-hop | 42 | 11 | 5 | 53 | 111 |
 | thue | 14 | 2 | 1 | 11 | 28 |
-| he-thong | 188 | 34 | 4 | 83 | 309 |
+| he-thong | 189 | 34 | 3 | 83 | 309 |
 | *(chưa gắn phân hệ)* | 13 | 2 | 0 | 1 | 16 |
 
-## Đang làm (7)
+## Đang làm (6)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -40,7 +40,6 @@
 | [S044-3](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L13) | PHASE-044 | tong-hop · cong-no | B1 — npx bizcity module new nhan-su; hồ sơ nhân viên (đối tượng employee qua core.partner.), người phụ thuộc,… | P2 | khanhtd (phiên Claude, nhan-su-luong) · `feat/phase-044-b1-ho-so-nhan-su` |
 | [S045-4](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L13) | PHASE-045 | he-thong · tong-hop | B0: api-surface.json (route, action, MCP, quyền, sự kiện, job) và accounting-baseline.json (số dư theo tenant… | P0 | @Thuy2k (Nguyễn Văn Thủy) — chờ xác nhận (Q045-2) · `docs/phase-045-s045-4-fixture` |
 | [S045-20](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L29) | PHASE-045 | he-thong · tong-hop | Lock ở bước build / chạy: docker/api.Dockerfile sinh bizcity.lock.json sau khi build module (node scripts/uar… | P0 | Johnny Chu - Chu Hoàng Anh (lane R, phiên Claude, s045-20-lock-production) · `feat/phase-045-s045-20-lock-production` |
-| [S046-11](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L22) | PHASE-046 | he-thong · tong-hop | Cổng đo: script chỉ đọc đếm dòng theo nhóm N/L/C/T/G từ bảng phân loại; chạy lại sau mỗi đợt, số vào nhật ký | P1 | Johnny Chu - Chu Hoàng Anh (lane R open-silk) · `feat/s046-11-do-app-mong` |
 
 ## Chờ merge (0)
 
@@ -415,6 +414,6 @@
 | [S019-19](PHASE-019-BAN-DIEU-TRA-NHA-PHAT-TRIEN/40-MASTER-CHECKLIST.md#L28) | PHASE-019 | he-thong | Công cụ MCP chỉ đọc cho máy dev — agent tự tra trace (D019-8 (2)) | P3 | — |
 | [S029-34](PHASE-029-CHUAN-HOA-CHUNG-TU-GOC-TRUY-VET/40-MASTER-CHECKLIST.md#L43) | PHASE-029 | chung-tu | RV-R1-08: cửa nạp từ chối cùng phiên bản khác nội dung (409 CONFLICT + VERSIONCONTENTMISMATCH); force kèm lý … | P1 | — |
 
-## Xong (380)
+## Xong (381)
 
 Chỉ đếm; xem từng việc ở checklist của phase.
