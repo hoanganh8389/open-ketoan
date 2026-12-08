@@ -31,7 +31,7 @@ Cột "Web / test" là số tệp gọi route trong `apps/web/src` + `modules` /
 | 1 | Presence | `system/presence.ts` | 131 | 1 / 4 | chưa | cả khối, thành module tùy chọn | không |
 | 2 | Lỗi trình duyệt | `system/client-errors.routes.ts` | 82 | 1 / 2 | bộ ghi trong `core/logger` | route `POST /api/v1/system/client-errors` | không |
 | 3 | Sự kiện, bằng chứng, mã phát hiện | `system/events.routes.ts`, `evidence.routes.ts`, `findings.routes.ts` | 210 | 3 / 6 | engine, chưa có action | bề mặt action `core.events.*`, `core.evidence.*`, `core.findings.*` | không |
-| 4 | Bảng mô tả lõi | `system/engines.routes.ts`, `dev-tools-board.routes.ts` | 128 | 4 / 4 | — | không có mã chạy; chuyển nội dung sang tài liệu open-silk | xoá |
+| 4 | Bảng mô tả lõi | `system/engines.routes.ts`, `dev-tools-board.routes.ts` | 128 | 4 / 4 | — | ~~không có mã chạy; chuyển nội dung sang tài liệu open-silk~~ không: hai route đọc tài liệu của chính open-ketoan <!-- [2026-12-08 08:02 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — khối 4 ở lại app --> | cả khối |
 | 5 | Thư viện | `system/libraries.routes.ts` | 411 | 9 / 8 | engine + `core.library.attest` | 12 action `core.library.*` còn lại | khai thư viện kế toán (`library-bindings`) |
 | 6 | Quản lý ứng dụng | `apps/apps.routes.ts`, `apps.service.ts` | 265 | 3 / 7 | bảng `app_installations` | 5 action `core.app.*`, đổi vé | đăng ký quyền qua `registerModulePermissions` thay `KETOAN_PERMISSIONS` |
 | 7 | MCP | `system/mcp.routes.ts`, `core/json-schema.ts` | 220 | 0 / 16 | bảng `mcp_confirm_tokens`, `expose.mcp` | route `POST /mcp`, token xác nhận | `mode:'accounting'` thành chế độ app khai |
