@@ -27,6 +27,6 @@ Cộng 551 dòng, khớp kế hoạch. Mọi tệp chuyển tiếp mà các kh�
 | A1 | open-silk | Lõi nhận khối 1–3: `EVENTS_ACTIONS`, `EVIDENCE_ACTIONS`, `FINDINGS_ACTIONS` (theo khuôn `JOBS_ACTIONS`: lõi xuất, app gắn bằng `mountActions`), `clientErrorsRoutes`, `presenceRoutes` (module tuỳ chọn: app gắn thì có); test chuyển theo; CHANGELOG | test lõi; mã action / route / quyền như bảng §1 |
 | A2 | open-silk | Phát hành bản beta mang A1 | chủ dự án duyệt phát hành |
 | A3 | open-ketoan | Nâng lõi; `CORE_ROUTES` gắn bản của lõi; xoá 5 tệp của app; test của app trỏ sang lõi hoặc giữ làm test hợp đồng | cổng chung bước 6: selfcheck `--strict`, typecheck, cả bộ test, `api-surface.json` trước / sau lệch 0 (route + mã action), `do-app-mong.mjs` báo giảm; B4a (`scripts/b4-parity.mjs`) 0 hồi quy |
-| A4 | open-silk + open-ketoan | Khối 4: nội dung hai bảng sang tài liệu open-silk; app xoá route và đổi bốn màn web sang liên kết tài liệu | màn không vỡ (test web), route hết khỏi `api-surface.json` có ghi lý do |
+| ~~A4~~ | — | **Bỏ** <!-- [2026-12-08 08:02 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — A4 bỏ -->: khối 4 đọc `bo-may.json`, `bang-viec.json` của open-ketoan ⇒ ở lại app. Bản cũ: Khối 4: nội dung hai bảng sang tài liệu open-silk; app xoá route và đổi bốn màn web sang liên kết tài liệu | màn không vỡ (test web), route hết khỏi `api-surface.json` có ghi lý do |
 
 A1–A3 là một chuỗi nhỏ, mỗi bước một PR; A4 tách riêng vì đổi giao diện.

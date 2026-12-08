@@ -15,17 +15,17 @@
     {
       "key": "blocked",
       "label": "Bị chặn",
-      "count": 44
+      "count": 43
     },
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 217
+      "count": 216
     },
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 86
+      "count": 88
     },
     {
       "key": "paused",
@@ -11424,8 +11424,8 @@
       "phase": "PHASE-046",
       "title": "Đợt 3d lượt B: thư viện, quản lý ứng dụng, MCP — 896 dòng",
       "priority": "P2",
-      "status": "blocked",
-      "column": "blocked",
+      "status": "partial",
+      "column": "partial",
       "claim": null,
       "modules": [
         "he-thong",
@@ -11440,8 +11440,8 @@
       "phase": "PHASE-046",
       "title": "Đợt 3d lượt C: hướng dẫn, mẫu in, soi lược đồ — 663 dòng; lõi nhận chủ bốn bảng helpcards, helpplaces, printprofiles, printtemplatesettings (Q046-7)",
       "priority": "P2",
-      "status": "blocked",
-      "column": "blocked",
+      "status": "partial",
+      "column": "partial",
       "claim": null,
       "modules": [
         "he-thong",
@@ -11472,8 +11472,8 @@
       "phase": "PHASE-046",
       "title": "Đợt 3d lượt E: cài đặt POS ở lại app làm connector (Q046-6) — đổi mã core.pos-installation. sang tiền tố app có bí danh, phan-loai.json đổi nhóm C → G",
       "priority": "P2",
-      "status": "todo",
-      "column": "todo",
+      "status": "blocked",
+      "column": "blocked",
       "claim": null,
       "modules": [
         "he-thong",
