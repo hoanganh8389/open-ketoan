@@ -101,3 +101,15 @@ export function ThanhBang({ trai, phai }: { trai?: ReactNode; phai?: ReactNode }
     </div>
   );
 }
+
+// [2026-12-08 kiennt] NT-KHO-009 — hộp CHỈ XEM gọn: thông tin phiếu là nhãn + chữ (không ô nhập), xếp hàng ngang, tự xuống dòng (đóng góp)
+/** Thông tin phiếu ở chế độ chỉ xem: `o` = [nhãn, giá trị, rộng?] — `rộng` chiếm trọn một hàng (vd Chứng từ nguồn); giá trị rỗng hiện "—". */
+export function ThongTinXem({ o }: { o: [string, ReactNode, boolean?][] }) {
+  return (
+    <dl className="tt-xem">
+      {o.map(([nhan, gt, rong]) => (
+        <div key={nhan} className={rong ? 'rong' : undefined}><dt>{nhan}</dt><dd title={typeof gt === 'string' ? gt : undefined}>{gt === '' || gt == null ? '—' : gt}</dd></div>
+      ))}
+    </dl>
+  );
+}

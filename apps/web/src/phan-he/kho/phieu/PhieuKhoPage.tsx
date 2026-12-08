@@ -28,7 +28,7 @@ import { NgayInput } from '@/components/NgayInput';
 import { ThanhDanhSach } from '@/components/khung/ThanhDanhSach';
 import { ChipTrangThai } from '@/components/khung/ChipTrangThai';
 import { HopThoaiChung, useNutBang } from '@/components/khung/HopThoaiChung';
-import { KhungThongTin, NhomThongTin, PhanPhieu, ThanhBang } from '@/components/khung/DauPhieu';
+import { KhungThongTin, NhomThongTin, PhanPhieu, ThanhBang, ThongTinXem } from '@/components/khung/DauPhieu';
 import { BangDong } from '@/components/khung/BangDong';
 import { useLocCot } from '@/components/khung/LocCot';
 import { ChucNangDong } from '@/components/khung/NutMenu';
@@ -142,8 +142,11 @@ function ChiTietPhieu({ phieu, title, onClose, onChanged }: { phieu: Phieu; titl
   const daCoMua = phieu.parents.some((p) => p.ref.startsWith('mua-hang.'));
   const tongSl = lines.reduce((t, l) => t + l.qty, 0);
   const tongGt = lines.reduce((t, l) => t + (l.amount ?? 0), 0);
+  const nhieuDong = (d?.lines.length ?? 0) > 8;
+  /** Mọi dòng cùng chi nhánh của phiếu: bỏ cột Chi nhánh (đã có ở thông tin phiếu). */
+  const motCn = (d?.lines ?? []).every((l) => !l.branch || l.branch === phieu.branchCode);
   return (
-    <HopThoaiChung toanMan phieu onClose={onClose} title={<>{title} <span className="mono">{phieu.docNo}</span></>}
+    <HopThoaiChung onClose={onClose} title={<>{title} <span className="mono">{phieu.docNo}</span></>}
       chanTrai={<>
         {phieu.direct && <button className="btn btn-danger" disabled={!coHuy || busy} title={busy ? 'Đang huỷ…' : phieu.status === 'cancelled' ? 'Phiếu đã huỷ' : !coHuy ? 'Chưa có quyền huỷ phiếu điều chỉnh kho (kho:dieu-chinh-huy)' : undefined} onClick={() => void huy()}>Huỷ phiếu</button>}
         {choMua && (daCoMua
@@ -152,40 +155,32 @@ function ChiTietPhieu({ phieu, title, onClose, onChanged }: { phieu: Phieu; titl
       </>}
       chanPhai={<button className="btn" onClick={onClose}>Đóng</button>}>
       <ErrorBox error={q.error ? errorText(q.error) : null} />
-      <div className="ph-the-gop">
-        <KhungThongTin khoa tomTat={[['Số', phieu.docNo], ['Ngày', vi(phieu.docDate)], ['Chi nhánh', phieu.branchCode], ['Lý do', phieu.reason], ['Trạng thái', STATUS[phieu.status]?.[0] ?? phieu.status]]}>
-          <NhomThongTin ten="Đối tượng" className="nhom-ncc">
-            <div className="field"><label>{laNhap ? 'Lý do nhập' : 'Lý do xuất'}</label><input className="input" readOnly value={phieu.reason} /></div>
-            <div className="field"><label>Đối tượng</label><input className="input" readOnly value={phieu.partner ?? ''} /></div>
-            <div className="field span4"><label title="Chứng từ sinh ra phiếu — mở ở phần Hành trình chứng từ">Chứng từ nguồn</label>
-              <input className="input" readOnly value={phieu.parents.length ? phieu.parents.map((p) => `${p.title} ${p.no}`.trim()).join(', ') : 'Lập ở Kho'} /></div>
-          </NhomThongTin>
-          <NhomThongTin ten="Chứng từ" className="nhom-ct">
-            <div className="field"><label>Số chứng từ</label><input className="input" readOnly value={phieu.docNo} /></div>
-            <div className="field"><label>Ngày hạch toán</label><input className="input" readOnly value={vi(phieu.docDate)} /></div>
-            <div className="field"><label>Chi nhánh</label><input className="input" readOnly value={phieu.branchCode} /></div>
-            <div className="field"><label>Trạng thái</label><input className="input" readOnly value={STATUS[phieu.status]?.[0] ?? phieu.status} /></div>
-          </NhomThongTin>
-        </KhungThongTin>
-        <PhanPhieu ten="Hàng hoá" so={phieu.lines} khongDau>
-          <ThanhBang phai={loc.coLoc && <button type="button" className="btn btn-sm" onClick={loc.boLoc}>Bỏ lọc</button>} />
-          {q.isLoading || !d ? <Loading /> : (
-            <BangDong<Dong> rows={lines} rowKey={(l) => l.movementId} loc={loc} dinhCotCuoi trong="Không có dòng nào" cot={[
-              { key: 'sku', ten: 'Mã hàng', oClass: () => 'mono', oTitle: (l) => (l.itemId ? `Mã định danh mặt hàng: ${l.itemId}` : 'Chưa gắn mã định danh'), o: (l) => l.sku, cong: `Cộng — ${lines.length} dòng` },
-              { key: 'name', ten: 'Tên hàng', o: (l) => l.name },
-              { key: 'unit', ten: 'ĐVT', o: (l) => l.unit },
-              { key: 'branch', ten: 'Chi nhánh', oClass: () => 'mono', o: (l) => l.branch },
-              { key: 'warehouse', ten: 'Phân kho', oClass: () => 'mono', o: (l) => l.warehouse },
-              { key: 'qty', ten: 'Số lượng', so: true, title: 'Số lượng thực nhập / thực xuất theo sổ kho', o: (l) => n0(l.qty), cong: n0(tongSl) },
-              { key: 'amount', ten: 'Giá trị', so: true, title: 'Giá trị theo sổ kho', o: (l) => (l.amount ? n0(l.amount) : ''), cong: n0(tongGt) },
-              { key: 'lot', ten: 'Lô', title: 'Lô, hạn dùng và số lượng phân vào từng lô', o: (l) => loLine(l) },
-              { key: 'cn', ten: 'Chức năng', o: (l) => <ChucNangDong chinh="Truy vết lô" onChinh={() => setTv(l)}
-                phu={<button type="button" className="ct-dong-muc" title="Mọi chứng từ của mặt hàng này ở Sổ chứng từ" onClick={() => nav(`/he-thong/so-chung-tu?mat-hang=${encodeURIComponent(l.sku)}&xem=hanh-trinh`)}>Chứng từ mặt hàng</button>} /> },
-            ]} />
-          )}
-          {loc.hopChon(d?.lines ?? [])}
-        </PhanPhieu>
-      </div>
+      {/* [2026-12-08 kiennt] NT-KHO-009 — hộp xem gọn: thông tin nhãn + chữ, bảng hàng chỉ có hàng tìm / lọc khi nhiều dòng (đóng góp) */}
+      <ThongTinXem o={[
+        ['Số chứng từ', <span className="mono">{phieu.docNo}</span>],
+        ['Ngày hạch toán', vi(phieu.docDate)],
+        ['Chi nhánh', phieu.branchCode],
+        ['Trạng thái', STATUS[phieu.status]?.[0] ?? phieu.status],
+        [laNhap ? 'Lý do nhập' : 'Lý do xuất', phieu.reason],
+        ['Đối tượng', phieu.partner ?? ''],
+        ['Chứng từ nguồn', phieu.parents.length ? phieu.parents.map((p) => `${p.title} ${p.no}`.trim()).join(', ') : 'Lập ở Kho'],
+      ]} />
+      {nhieuDong && loc.coLoc && <ThanhBang phai={<button type="button" className="btn btn-sm" onClick={loc.boLoc}>Bỏ lọc</button>} />}
+      {q.isLoading || !d ? <Loading /> : (
+        <BangDong<Dong> rows={lines} rowKey={(l) => l.movementId} loc={nhieuDong ? loc : undefined} dinhCotCuoi trong="Không có dòng nào" style={{ maxHeight: '55vh', overflow: 'auto', marginBottom: 10 }} cot={[
+          { key: 'sku', ten: 'Mã hàng', oClass: () => 'mono', oTitle: (l) => (l.itemId ? `Mã định danh mặt hàng: ${l.itemId}` : 'Chưa gắn mã định danh'), o: (l) => l.sku, cong: `Cộng — ${lines.length} dòng` },
+          { key: 'name', ten: 'Tên hàng', o: (l) => l.name },
+          { key: 'unit', ten: 'ĐVT', o: (l) => l.unit },
+          { key: 'branch', ten: 'Chi nhánh', an: motCn, oClass: () => 'mono', o: (l) => l.branch },
+          { key: 'warehouse', ten: 'Phân kho', oClass: () => 'mono', o: (l) => l.warehouse },
+          { key: 'qty', ten: 'Số lượng', so: true, title: 'Số lượng thực nhập / thực xuất theo sổ kho', o: (l) => n0(l.qty), cong: n0(tongSl) },
+          { key: 'amount', ten: 'Giá trị', so: true, title: 'Giá trị theo sổ kho', o: (l) => (l.amount ? n0(l.amount) : ''), cong: n0(tongGt) },
+          { key: 'lot', ten: 'Lô', title: 'Lô, hạn dùng và số lượng phân vào từng lô', o: (l) => loLine(l) },
+          { key: 'cn', ten: 'Chức năng', o: (l) => <ChucNangDong chinh="Truy vết lô" onChinh={() => setTv(l)}
+            phu={<button type="button" className="ct-dong-muc" title="Mọi chứng từ của mặt hàng này ở Sổ chứng từ" onClick={() => nav(`/he-thong/so-chung-tu?mat-hang=${encodeURIComponent(l.sku)}&xem=hanh-trinh`)}>Chứng từ mặt hàng</button>} /> },
+        ]} />
+      )}
+      {nhieuDong && loc.hopChon(d?.lines ?? [])}
       <PhanPhieu ten="Hành trình chứng từ" moSan={false}>
         <HanhTrinhChungTu params={{ docRef: phieu.ref, limit: 300 }} onOpen={() => undefined} />
       </PhanPhieu>

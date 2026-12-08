@@ -51,6 +51,10 @@ Phạm vi: chỉ 4 màn ở nhóm *Nghiệp vụ kho*. Báo cáo kho (ACC83, ACC
 14. KHO05 Tồn theo lô: bảng thẻ lô và bảng lô theo phiếu → BangDong.
 15. ACC83, ACC82 / KHO06, HH01, KHO07 đã dùng DataGrid + khung tham số báo cáo chung (FilterLayout) — giữ nguyên.
 
+**Bổ sung 08/12/2026 — hộp xem phiếu nhập / xuất gọn hơn (người dùng yêu cầu)**
+16. Hộp xem KHO08 / KHO09 cao vừa nội dung (không phủ toàn màn); thông tin phiếu hiện nhãn + chữ trên một dải ngang (`ThongTinXem`), không còn ô nhập khoá.
+17. Bảng hàng: hàng tìm / phễu lọc chỉ hiện khi phiếu trên 8 dòng; cột Chi nhánh ẩn khi mọi dòng cùng chi nhánh của phiếu. Hành trình chứng từ vẫn thu gọn bên dưới.
+
 ## 4. Số liệu đầu vào
 Dùng dữ liệu sẵn có ở CSDL local; không thêm dữ liệu.
 
@@ -62,7 +66,7 @@ Dùng dữ liệu sẵn có ở CSDL local; không thêm dữ liệu.
 |---|---|
 | Thanh nút 4 màn | Một hàng, cùng thứ tự với MH11; không ô tìm chung |
 | Bảng danh sách | Lọc / tìm theo cột, chân "Tổng số", dòng Cộng không tính phiếu đã huỷ |
-| Xem / lập / sửa phiếu | Hộp toàn màn, tiêu đề chỉ loại phiếu + số phiếu |
+| Xem / lập / sửa phiếu | Lập / sửa: hộp toàn màn; xem phiếu nhập / xuất: hộp gọn vừa nội dung. Tiêu đề chỉ loại phiếu + số phiếu |
 | Hộp hỏi | Không còn hộp confirm / prompt / alert của trình duyệt |
 | Màn hẹp ~1170×640 | Không vỡ hàng, trang không có thanh cuộn thứ hai |
 | Màn mua hàng, bán hàng, báo cáo | Không đổi |
