@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 8
+      "count": 9
     },
     {
       "key": "merging",
@@ -15,7 +15,7 @@
     {
       "key": "blocked",
       "label": "Bị chặn",
-      "count": 43
+      "count": 42
     },
     {
       "key": "todo",
@@ -11478,9 +11478,15 @@
       "phase": "PHASE-046",
       "title": "Đợt 3d lượt E: cài đặt POS ở lại app làm connector (Q046-6) — đổi mã core.pos-installation. sang tiền tố app có bí danh, phan-loai.json đổi nhóm C → G",
       "priority": "P2",
-      "status": "blocked",
-      "column": "blocked",
-      "claim": null,
+      "status": "partial",
+      "column": "doing",
+      "claim": {
+        "who": "Johnny Chu - Chu Hoàng Anh (lane R, phiên Claude, s046-luot-e)",
+        "branch": "docs/s046-16-phan-loai-pos",
+        "state": "đang làm",
+        "since": "2026-12-08",
+        "dot": "PHASE-046 · S046-16 lượt E — POS ở lại app (Q046-6), giữ mã core.pos-installation. (Q046-9, chủ dự …"
+      },
       "modules": [
         "he-thong",
         "tong-hop"
