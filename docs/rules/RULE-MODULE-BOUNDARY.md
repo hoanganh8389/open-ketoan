@@ -35,6 +35,6 @@
 | Ghi tệp niêm phong bằng chứng (`DATA_DIR/bang-chung`) | ✗ | chỉ `core/evidence-export.ts` ([ADR-0030](../adr/ADR-0030-ban-niem-phong-bang-chung.md), SC-EVD-9) | ✗ | ✗ | ✗ |
 
 ## Ghi chú chốt: tệp chuyển lên lõi thì bỏ khỏi bảng lớp
-<!-- [2026-12-08 10:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-12 A3: chữ chốt R-FLOW-2 cho thay đổi tests/conformance/lib/layers.mjs -->
+<!-- [2026-12-08 10:23 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-12 A3: chữ chốt R-FLOW-2 cho thay đổi tests/conformance/lib/layers.mjs -->
 
 Khi một tệp `apps/api/src/**` được thay bằng bản của lõi (`@bizcity/platform`, PHASE-046 app mỏng) và bị xoá khỏi app, dòng của nó trong bảng lớp [`tests/conformance/lib/layers.mjs`](../../tests/conformance/lib/layers.mjs) bị bỏ cùng PR. Không thêm nhãn lớp cho mã lõi: lõi có luật ranh giới riêng ở open-silk. S046-12 A3 (2026-12-08) bỏ bốn dòng `modules/system/{presence,evidence.routes,events.routes,findings.routes}.ts`.
