@@ -161,7 +161,7 @@ export function VoucherListPage<R extends { id: string; docKey: string }>({
               rowClassName={(r) => dongChungTu((r as { status?: string }).status)}
               onRowClick={chiTiet ? (r) => setDang(r) : (r) => run(async () => { await onOpen(r); })}
               onRowDoubleClick={chiTiet ? (r) => run(async () => { await onOpen(r); }) : undefined}
-              maxHeight={chiTiet ? `${xemNhanh.cao}px` : undefined}
+              maxHeight={chiTiet ? xemNhanh.maxHeight : undefined}
               exportRef={exportRef}
               exportName={`${code}-${f.from}-${f.to}`}
               columns={[pickCol, ...columns]}
