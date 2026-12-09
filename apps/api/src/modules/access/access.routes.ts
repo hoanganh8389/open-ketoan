@@ -29,7 +29,9 @@ import { accessService } from './access.service.js';
 import { accessRepository } from './access.repository.js';
 import { db } from '../../db/client.js';
 import { roleAssignmentService } from './role-assignment.service.js';
-import { tenantRoleActions, tenantRoleReadRoutes } from './tenant-role.routes.js';
+import { coreRoleActions, tenantRoleActions, tenantRoleReadRoutes } from './tenant-role.routes.js';
+// [2026-12-10 05:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c (Q046-15, DOT-2 §5d-2c)
+import { rolesAssignAction, rolesRevokeAction } from '@bizcity/platform/core/role-actions';
 import { signSession, verifySession } from '../../core/security/tokens.js';
 import { Errors } from '../../core/errors.js';
 import type { FastifyRequest } from 'fastify';
@@ -113,9 +115,22 @@ export async function accessRoutes(app: FastifyInstance): Promise<void> {
   });
   registerActions([userCreateLegacy, userUpdateLegacy, usersCreateAction, usersUpdateAction]);
 
+  // [2026-12-10 05:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c (Q046-15, DOT-2 §5d-2c): gán vai — thân có tenantRoleId / scopeType / scopeId ⇒ khuôn cũ của app (ngừng dùng); không có ⇒ core.roles.assign (role = khoá vai, scope { type, id })
+  // @bizcity-route: phân luồng gán vai — quyền users:write ở preHandler, action được chọn kiểm quyền + đầu vào lần nữa
+  r.post('/api/v1/users/:id/roles', {
+    preHandler: admin,
+    schema: { tags, summary: 'Gán vai bổ sung: khuôn lõi (role = khoá vai, scope) ⇒ core.roles.assign; có tenantRoleId / scopeType / scopeId ⇒ khuôn cũ (ngừng dùng)', params: idParam, body: thanTuDo },
+    handler: async (req, reply) => {
+      const input = { ...req.body, id: req.params.id };
+      if (req.body.tenantRoleId !== undefined || req.body.scopeType !== undefined || req.body.scopeId !== undefined) { markDeprecated(reply); return runCoreAction(roleAssignLegacy, input, req, reply); }
+      return runCoreAction(rolesAssignAction, input, req, reply);
+    },
+  });
+  registerActions([roleAssignLegacy, roleRevokeLegacy, rolesAssignAction]);
+
   await tenantRoleReadRoutes(app);
   mountActions(app, [
-    ...accessWriteActions.filter((a) => a !== userCreateLegacy && a !== userUpdateLegacy), ...API_KEY_ACTIONS, ...tenantRoleActions,
+    ...API_KEY_ACTIONS, ...tenantRoleActions, ...coreRoleActions, rolesRevokeAction, // [2026-12-10 05:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c (Q046-15, DOT-2 §5d-2c): thu hồi vai theo lõi (cùng đường, cùng thân)
     usersGetAction, usersLockAction, usersUnlockAction, usersClearLockoutAction, usersResetPasswordAction, usersSessionsRevokeAction, usersInviteResendAction, usersInviteRevokeAction, // [2026-12-10 03:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2b (Q046-14, DOT-2 §5d-2b)
   ]);
 }
@@ -148,8 +163,11 @@ const userUpdateLegacy: AnyActionDef = defineAction({
 export const accessWriteActions: AnyActionDef[] = [
   userCreateLegacy,
   userUpdateLegacy,
-  // [2026-11-05 06:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — W1 (ADR-0027): gán / thu hồi vai trò bổ sung — không cho AI / MCP, chỉ người có users:write
-  defineAction({
+];
+
+// [2026-11-05 06:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — W1 (ADR-0027): gán / thu hồi vai trò bổ sung — không cho AI / MCP, chỉ người có users:write
+// [2026-12-10 05:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c (Q046-15, DOT-2 §5d-2c): khuôn cũ — gán qua route phân luồng; thu hồi thay bằng core.roles.revoke (cùng đường)
+const roleAssignLegacy: AnyActionDef = defineAction({
     id: 'core.user.role-assign', title: 'Gán vai trò bổ sung cho người dùng', tags,
     permission: 'users:write', effect: 'write', sideEffects: ['settings'], idempotency: 'natural',
     input: roleAssignSchema.merge(idParam), output: anyOut,
@@ -159,13 +177,13 @@ export const accessWriteActions: AnyActionDef[] = [
       const { id, ...body } = input;
       return roleAssignmentService.assignIn(ctx.data.tx, ctx.legacyAuth, id, body);
     },
-  }),
-  defineAction({
+});
+const roleRevokeLegacy: AnyActionDef = defineAction({
     id: 'core.user.role-revoke', title: 'Thu hồi vai trò bổ sung của người dùng', tags,
     permission: 'users:write', effect: 'write', sideEffects: ['settings'], idempotency: 'natural',
     input: roleRevokeSchema.merge(idParam).extend({ assignmentId: idSchema }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/users/:id/roles/:assignmentId/revoke' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'user', objectId: (i) => String(i.id) },
     handler: (ctx, input) => roleAssignmentService.revokeIn(ctx.data.tx, ctx.legacyAuth, input.id, input.assignmentId, { reason: input.reason }),
-  }),
-];
+});
+accessWriteActions.push(roleAssignLegacy, roleRevokeLegacy);
