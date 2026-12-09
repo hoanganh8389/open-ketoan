@@ -637,19 +637,19 @@
     {
       "key": "kho:kiem-ke-bo-ghi-nhan",
       "label": "Bỏ ghi nhận chênh lệch kiểm kê",
-      "risk": "low",
+      "risk": "high",
       "module": "kho"
     },
     {
       "key": "kho:kiem-ke-ghi-nhan",
       "label": "Ghi nhận chênh lệch kiểm kê (sinh chứng từ điều chỉnh, chuyển kho cách ly)",
-      "risk": "low",
+      "risk": "high",
       "module": "kho"
     },
     {
       "key": "kho:kiem-ke-huy-quyet-dinh",
       "label": "Huỷ quyết định xử lý chênh lệch",
-      "risk": "low",
+      "risk": "high",
       "module": "kho"
     },
     {
@@ -661,7 +661,7 @@
     {
       "key": "kho:kiem-ke-quyet-dinh",
       "label": "Quyết định xử lý chênh lệch (phiếu kế toán tất toán)",
-      "risk": "low",
+      "risk": "high",
       "module": "kho"
     },
     {
@@ -1065,6 +1065,48 @@
       "label": "Xem phiếu trả hàng nhà cung cấp",
       "risk": "low",
       "module": "mua-hang"
+    },
+    {
+      "key": "nhan-su:hop-dong-duyet",
+      "label": "Hợp đồng lao động — duyệt (có hiệu lực)",
+      "risk": "high",
+      "module": "nhan-su"
+    },
+    {
+      "key": "nhan-su:hop-dong-huy",
+      "label": "Hợp đồng lao động — huỷ bản nháp, chấm dứt",
+      "risk": "high",
+      "module": "nhan-su"
+    },
+    {
+      "key": "nhan-su:hop-dong-lap",
+      "label": "Hợp đồng lao động — thêm, sửa bản nháp",
+      "risk": "low",
+      "module": "nhan-su"
+    },
+    {
+      "key": "nhan-su:hop-dong-xem",
+      "label": "Hợp đồng lao động — xem",
+      "risk": "low",
+      "module": "nhan-su"
+    },
+    {
+      "key": "nhan-su:nhan-vien-lap",
+      "label": "Hồ sơ nhân viên — thêm",
+      "risk": "low",
+      "module": "nhan-su"
+    },
+    {
+      "key": "nhan-su:nhan-vien-sua",
+      "label": "Hồ sơ nhân viên — sửa, ngừng dùng",
+      "risk": "low",
+      "module": "nhan-su"
+    },
+    {
+      "key": "nhan-su:nhan-vien-xem",
+      "label": "Hồ sơ nhân viên — xem",
+      "risk": "low",
+      "module": "nhan-su"
     },
     {
       "key": "payments:approve",
@@ -1736,11 +1778,8 @@
         "kho:dieu-chinh-huy",
         "kho:dieu-chinh-lap",
         "kho:dieu-chinh-xem",
-        "kho:kiem-ke-bo-ghi-nhan",
         "kho:kiem-ke-ghi-nhan",
-        "kho:kiem-ke-huy-quyet-dinh",
         "kho:kiem-ke-lap",
-        "kho:kiem-ke-quyet-dinh",
         "kho:kiem-ke-sua",
         "kho:kiem-ke-xac-minh",
         "kho:kiem-ke-xem",
@@ -1802,6 +1841,11 @@
         "mua-hang:tra-ncc-huy",
         "mua-hang:tra-ncc-lap",
         "mua-hang:tra-ncc-xem",
+        "nhan-su:hop-dong-lap",
+        "nhan-su:hop-dong-xem",
+        "nhan-su:nhan-vien-lap",
+        "nhan-su:nhan-vien-sua",
+        "nhan-su:nhan-vien-xem",
         "phieu-ban:ban-buon",
         "phieu-ban:giao-hang-lap",
         "phieu-ban:giao-hang-sua",
@@ -2144,6 +2188,13 @@
         "mua-hang:tra-ncc-huy",
         "mua-hang:tra-ncc-lap",
         "mua-hang:tra-ncc-xem",
+        "nhan-su:hop-dong-duyet",
+        "nhan-su:hop-dong-huy",
+        "nhan-su:hop-dong-lap",
+        "nhan-su:hop-dong-xem",
+        "nhan-su:nhan-vien-lap",
+        "nhan-su:nhan-vien-sua",
+        "nhan-su:nhan-vien-xem",
         "payments:approve",
         "periods:lock",
         "phieu-ban:ban-buon",
@@ -2316,6 +2367,14 @@
         "catalog:read",
         "de-nghi-dieu-chuyen:lap",
         "de-nghi-dieu-chuyen:xem",
+        "kho:chuyen-kho-lap",
+        "kho:chuyen-kho-nhan",
+        "kho:chuyen-kho-xem",
+        "kho:dieu-chinh-lap",
+        "kho:dieu-chinh-xem",
+        "kho:kiem-ke-lap",
+        "kho:kiem-ke-sua",
+        "kho:kiem-ke-xem",
         "xuat-dieu-chinh:phieu-lap",
         "xuat-dieu-chinh:phieu-xem"
       ]
@@ -2497,14 +2556,6 @@
       "kho:dieu-chinh-huy",
       "kho:dieu-chinh-lap",
       "kho:dieu-chinh-xem",
-      "kho:kiem-ke-bo-ghi-nhan",
-      "kho:kiem-ke-ghi-nhan",
-      "kho:kiem-ke-huy-quyet-dinh",
-      "kho:kiem-ke-lap",
-      "kho:kiem-ke-quyet-dinh",
-      "kho:kiem-ke-sua",
-      "kho:kiem-ke-xac-minh",
-      "kho:kiem-ke-xem",
       "mua-hang:bien-the-sua",
       "mua-hang:bien-the-xem",
       "mua-hang:cai-dat-sua",

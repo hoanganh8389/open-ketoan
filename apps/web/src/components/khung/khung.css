@@ -530,3 +530,8 @@ html.gd-xanh table.bang-dong tbody tr:hover td { background: var(--gd-hover); }
 html.gd-xanh table.bang-dong tfoot td { background: var(--n-100); border-top: 1px solid var(--gd-head-line); font-weight: 600; }
 html.gd-xanh table.bang-dong tbody tr.sel td { background: var(--gd-sel, #dcebf9) !important; }
 
+/* [2026-12-09 kiennt] NT-KHO-009 — bảng dòng nhập liệu `.o-co-dan`: ô nhập / chọn co theo bề rộng cột (không lấy bề rộng tự nhiên
+   của ô, vd ô ĐVT, ô chọn kho "— chọn chi nhánh trước —" đẩy bảng tràn ngang); cột giữ bề rộng tối thiểu theo `rong` (đóng góp) */
+html .bang-dong-khung.o-co-dan table.bang-dong tbody td :is(input.input, select, .select) { width: 100%; min-width: 0; box-sizing: border-box; }
+html .bang-dong-khung.o-co-dan table.bang-dong tbody td > :is(span, div):has(input, select) { display: flex; width: 100%; min-width: 0; }
+html .bang-dong-khung.o-co-dan table.bang-dong thead th { white-space: nowrap; }
