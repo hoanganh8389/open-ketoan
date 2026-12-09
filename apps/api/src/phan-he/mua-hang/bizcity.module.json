@@ -646,6 +646,7 @@
     "mua-hang.purchase.supplier-product-delete",
     "mua-hang.purchase.contract-save",
     "mua-hang.purchase.settings",
+    "mua-hang.purchase.settings.simple-receipt",
     "mua-hang.purchase.variants",
     "mua-hang.invoice.create",
     "mua-hang.invoice.update",

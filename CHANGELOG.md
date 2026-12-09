@@ -12,6 +12,30 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+## [0.4.1] - 2026-12-10
+<!-- [2026-12-10 12:56 AM Johnny Chu - Chu Hoàng Anh] CAT-0.4.1 — bản vá từ v0.4.0: sửa đỏ của bộ test đầy đủ chạy xong sau khi gắn thẻ 0.4.0; cắt từ main, không lấy việc mới trên dev -->
+Bản vá của 0.4.0, cắt từ `main` (không gồm việc mới trên `dev` sau 0.4.0). Sửa các lỗi mà bộ test đầy đủ tìm ra sau khi gắn thẻ 0.4.0 (`evidence.txt` của 0.4.0). Lõi open-silk vẫn **0.8.0-beta.13**.
+
+### Thêm · Đổi · Sửa
+- **Sửa — bật riêng phân hệ Mua hàng thì API không khởi động:** kiểm kê (KHO02) và phiếu nhập / xuất kho lập ở Kho (KHO08 / KHO09) lắp ở phần hàng hoá dùng chung (GOODS), nhưng quyền `kho:kiem-ke-*`, `kho:dieu-chinh-*` chỉ có khi bật Kho (NT-KHO-010, NT-KHO-011) ⇒ khởi động báo "Action khai quyền chưa đăng ký". Hai nhóm route dời về phân hệ Kho. Cài bật mọi phân hệ (mặc định) không bị ảnh hưởng.
+- **Sửa — manifest Mua hàng khai thiếu action `mua-hang.purchase.settings.simple-receipt`** (bật / tắt nhập mua trực tiếp).
+- **Test:** `uar-assemble` dựng đường UAR như `createServer` của lõi (lõi gắn action đọc Bàn soi; đường UAR thật đã có route, chỉ test thiếu); hai test mua hàng khai phân kho theo luật hàng hoá bắt buộc phân kho; `phan-he` kiểm tắt Kho thì không có route phiếu kho.
+- **Đính chính ghi chú 0.4.0:** "đường UAR thiếu route Bàn soi" là sai — `createServer` của lõi gắn sẵn; lỗi nằm ở test.
+
+### Thay đổi định khoản (K2+) — áp cho chứng từ ghi sau khi cập nhật; bút toán cũ không đổi
+- Không có.
+
+### Nâng cấp cần làm
+- Không có migration. Từ 0.4.0: `npm ci` (chỉ đổi số bản) và dựng lại ảnh api.
+
+### Bảo mật
+- Không có.
+
+### Lỗi đã biết
+- Như 0.4.0 (không qua rc, chưa chạy diagnostics bản sao ẩn danh, `unzipper` qua `exceljs`, CI GitHub không chạy).
+- **Test chập chờn:** `uar-events` (đường UAR, S045-22) đôi khi đỏ khi chạy cả bộ lúc máy nặng (sự kiện còn `pending`); chạy riêng đạt.
+- **Cổng đo trên máy cục bộ:** typecheck đạt; 44 tệp test liên quan (6 tệp đỏ của 0.4.0 + kho / phân quyền / màn hình) đạt, trừ `uar-events` chập chờn ở trên; kết quả trong `evidence.txt`.
+
 ## [0.4.0] - 2026-12-09
 <!-- [2026-12-09 11:35 PM Johnny Chu - Chu Hoàng Anh] CAT-0.4.0 — chuyển [Chưa phát hành] thành 0.4.0 (chủ dự án 2026-12-09: "merge dev vào main và phát hành", chọn ổn định ngay, không qua rc); phần tóm gom từ v0.3.0..main sau #1192, gồm cả commit đẩy thẳng vào dev chưa có mục -->
 Bản ổn định 0.4.0, cắt từ `main` sau #1192 (dev → main, 2026-12-09). Chủ dự án chọn phát hành ổn định ngay, **không qua bản thử rc** (xem Lỗi đã biết). Ứng dụng chạy trên lõi open-silk **0.8.0-beta.13** (0.3.0: beta.7).

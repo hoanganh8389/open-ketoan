@@ -11,6 +11,8 @@ import { assembleApp, buildApp } from '../src/app.js';
 import { authPlugin } from '../src/core/auth.js';
 import { registerErrorHandler } from '../src/core/http.js';
 import { registerRequestContext } from '../src/core/request-context.js';
+import { mountActions } from '@bizcity/platform/core/actions';
+import { INSPECTOR_ACTIONS } from '@bizcity/platform/inspect/actions';
 
 const opened: FastifyInstance[] = [];
 afterAll(async () => { for (const a of opened) await a.close(); });
@@ -38,6 +40,8 @@ describe('PHASE-045 B3a — assembleApp dùng chung cho hai đường khởi đ�
     registerErrorHandler(outer);
     await outer.register(authPlugin);
     await assembleApp(outer, { withAuth: false });
+    // [2026-12-10 12:41 AM Johnny Chu - Chu Hoàng Anh] CAT-0.4.1 — createServer của lõi gắn action ĐỌC của Bàn soi (core.inspect.*) trên đường UAR; assembleApp(withAuth:false) cố ý không gắn lại (trùng route). Fastify ngoài ở đây đóng vai lõi nên gắn như lõi
+    mountActions(outer, INSPECTOR_ACTIONS.filter((x) => x.effect === 'read'));
     await outer.ready();
 
     expect(shape(outer)).toEqual(shape(legacy));
