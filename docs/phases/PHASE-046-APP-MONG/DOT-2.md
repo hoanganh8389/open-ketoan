@@ -35,6 +35,29 @@ Thuộc [S046-5](40-MASTER-CHECKLIST.md). Đối chiếu ngày 2026-12-09: open-
 | 5d | Đăng nhập, người dùng, vai | Q046-12; màn lõi của S046-9; đổi một lần cả web lẫn API | — |
 | 5e | Năm màn web | `apps/web` dùng web-shell (S046-9) | — |
 
+
+## 5d. Đăng nhập / người dùng / vai: chạy migration lõi (Q046-12 = a) <!-- [2026-12-09 10:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d chốt thiết kế -->
+
+**Sửa §2:** app **đã** khai nguồn migration lõi (`registerMigrationDefaults` ở `packages/ketoan-legacy/src/index.ts`, nguồn `platform` + `app`, móc `ketoanMigrationHooks`). 0021–0023 không chạy vì `CORE_COVERED_BY_KETOAN` (`packages/ketoan-legacy/src/migrate-hooks.ts`) ghi "chờ …" (hoãn: không chạy, không ghi sổ). Chủ dự án đã chốt nhận 0021–0023 ở PHASE-045 · 60 §7.1 (Q-60-3).
+
+**Đối chiếu trên CSDL test mới** (`dev` 186e6d94, lõi beta.12, `npm run db:migrate`, 225 migration):
+
+| Migration lõi | Trên CSDL app | Kết luận |
+|---|---|---|
+| 0021 `nguoi_dung_phien` | `users` chưa có 7 cột mới (`password_set_at`, `must_change_password`, `invited_at`, `invited_by`, `signup_pending`, `failed_login_count`, `locked_until`); `user_sessions` chưa có; `bizcity_tenant_visible(bigint)` có (app 0041) | chạy được: chỉ thêm, mọi lệnh `IF NOT EXISTS`; cột `NOT NULL DEFAULT` không chép lại bảng (PG ≥ 11) |
+| 0022 `ma_mot_lan_bo_ham` | `user_tokens`, `auth_throttle` chưa có | chạy được: bảng mới |
+| 0023 `chi_muc_khoa_ngoai` | cần `event_inbox` (lõi 0013, để đợt 4) và `user_meta_values` (lõi 0017) — CSDL app chưa có | **chưa chạy được**: giữ "chờ", sửa lý do |
+
+Quyền: bảng mới của lõi do cùng chủ lược đồ tạo, `ALTER DEFAULT PRIVILEGES` (app 0032) cấp cho vai chạy.
+
+**Bước 5d-1** (nhánh `feat/s046-5d1-migration-loi` → `dev`):
+
+1. `CORE_COVERED_BY_KETOAN`: 0021, 0022 đổi sang "chạy — …" ⇒ `runLast` (áp sau migration của app, nên CSDL mới đã có `users` / `tenants`); 0023 giữ "chờ", lý do mới: "chờ 0013 (`event_inbox`) + 0017 (`user_meta_values`)".
+2. Test: `ketoan-legacy-ban-sao.test.ts`, `migration-hooks-nhan-nguon.test.ts` theo bảng mới; CSDL mới và CSDL đã có dữ liệu đều lên được; chạy lại bộ test đăng nhập / người dùng của app (mã đăng nhập của app chưa đổi, cột mới không ảnh hưởng).
+3. Không đổi mã đăng nhập ở bước này. Bước 5d-2 (gắn `AUTH_ACTIONS` / người dùng / vai của lõi) đối chiếu riêng sau khi 5d-1 vào `dev`.
+
+Rủi ro: bản cài đang chạy nhận 0021 + 0022 lúc nâng cấp — chỉ thêm cột / bảng, không đổi dữ liệu trừ `password_set_at = created_at` cho người dùng cũ. Lùi: cột / bảng thừa không ảnh hưởng mã cũ.
+
 ## 4. Câu hỏi
 
 - **Q046-11** — Thông báo theo lõi có ba thay đổi hành vi: mở MCP (`mcp: true`), khoá API gọi `core.notify.mine` bị 403 thay vì hộp rỗng, tối đa 100 mã mỗi lần đánh dấu. Nhận theo lõi? Đề xuất: nhận cả ba (chuông là của người dùng, khoá API không có hộp thư; MCP chỉ đọc hộp của chính người gọi).
@@ -43,5 +66,6 @@ Thuộc [S046-5](40-MASTER-CHECKLIST.md). Đối chiếu ngày 2026-12-09: open-
 ## Nhật ký
 
 - 2026-12-09 20:25 — Đối chiếu xong; giữ chỗ 5a ở [CLAIMS](../CLAIMS.md).
+- 2026-12-09 22:30 — Q046-12 quyết (a); chốt thiết kế 5d-1 (§5d), giữ chỗ. <!-- [2026-12-09 10:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d -->
 - 2026-12-09 21:55 — Q046-11 quyết: nhận cả ba. Giữ chỗ 5b: `notify.actions.ts` xuất `core.notify.mine` / `core.notify.read` của lõi kèm bí danh `core.notification.list` / `core.notification.read`; không gắn `core.notify.prefs` / `prefs-set` (bảng `notification_prefs` là migration lõi 0011, CSDL app chưa có — cùng gốc Q046-12). Chờ S045-13 H (beta.13) vào `dev`. <!-- [2026-12-09 09:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5b -->
 - 2026-12-09 21:40 — 5a xong (#1155 vào `dev`, 04d0fdcf); trả chỗ. <!-- [2026-12-09 09:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5a xong -->
