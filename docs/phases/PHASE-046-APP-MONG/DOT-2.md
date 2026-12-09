@@ -96,6 +96,26 @@ Rủi ro: bản cài đang chạy nhận 0021 + 0022 lúc nâng cấp — chỉ 
 
 Mỗi bước: test hợp đồng hiện có giữ đường dẫn; đổi khuôn ra phải sửa web cùng lúc, nên mỗi bước chạm `apps/web` — giữ chỗ phải có cả tệp web.
 
+
+### 5d-2a. Chốt thiết kế: đăng nhập theo lõi, giữ khuôn cũ một bản (Q046-13) <!-- [2026-12-10 12:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a chốt thiết kế -->
+
+**Quy tắc phân luồng** (một quy tắc cho mọi đường trùng tên với lõi): thân yêu cầu có `refreshTransport` (`cookie` | `body`) ⇒ **luồng lõi** (route của app gọi `runAction(<action lõi>, body, { http })` — không chép logic lõi); không có ⇒ **khuôn cũ** như hôm nay, kèm header `Deprecation: true` (gỡ ở bản phát hành sau bản đầu tiên mang 5d-2a).
+
+| Đường | Luồng lõi (có `refreshTransport`) | Khuôn cũ (không có) |
+|---|---|---|
+| `POST /api/v1/auth/login` | `core.auth.login` → `{ accessToken, expiresAt, refreshToken?, user, mustChangePassword }`; phiên ở `user_sessions`; bộ hãm `auth_throttle` | `{ token, user }`, vé cũ, bộ hãm trong bộ nhớ (như cũ) + `Deprecation` |
+| `POST /api/v1/auth/change-password` | `core.auth.change-password` (chính sách mật khẩu của lõi, thu hồi phiên khác) | như cũ + `Deprecation` |
+| `POST /api/v1/auth/refresh`, `POST /api/v1/auth/logout` | gắn thẳng action lõi (đường mới, không trùng) | — |
+| `GET /api/v1/auth/me` | không có thân ⇒ **luôn** `core.auth.me`, trả khuôn lõi **cộng** ba trường phẳng cũ `id`, `email`, `fullName` (một bản; `role`, `tenant`, `permissions` cùng nghĩa ở hai khuôn) | — |
+
+Giữ nguyên ở bước này: `/auth/wp-sso` (vé cũ), `/auth/logout-others` (tăng `session_version`, trả vé cũ — vé lõi của máy đó cũng hết hiệu lực vì cùng `session_version`; web nhận `token` như nay).
+
+**Web** (`apps/web/src/lib/auth.tsx`, `lib/api.ts`, `features/access/ChangePasswordModal.tsx`):
+- Ngữ cảnh an toàn (`window.isSecureContext`: `https` hoặc `localhost`): gửi `refreshTransport: 'cookie'`, đọc `accessToken`; gặp 401 thì gọi `/auth/refresh` **một lần** rồi thử lại; Đăng xuất gọi `/auth/logout`.
+- Không an toàn (`http://` qua IP / tên miền LAN): **giữ khuôn cũ** — cookie `bizcity_rt` của lõi luôn có cờ `Secure`, trình duyệt bỏ ⇒ không làm mới được, người dùng bị đăng xuất mỗi 30 phút. Bản cài `http` cần HTTPS trước khi gỡ khuôn cũ (ghi vào hướng dẫn nâng cấp khi gỡ).
+
+**Test** (`apps/api/test/dang-nhap-loi.test.ts` mới): luồng lõi đăng nhập / làm mới / đăng xuất (vé làm mới bị thu hồi), đổi mật khẩu theo lõi, `/auth/me` đủ trường cũ + mới, khuôn cũ còn chạy và có `Deprecation`. 86 tệp test dùng `helpers.setupTenant` (khuôn cũ) **không đổi** trong bước này.
+
 ## 4. Câu hỏi
 
 - **Q046-11** — Thông báo theo lõi có ba thay đổi hành vi: mở MCP (`mcp: true`), khoá API gọi `core.notify.mine` bị 403 thay vì hộp rỗng, tối đa 100 mã mỗi lần đánh dấu. Nhận theo lõi? Đề xuất: nhận cả ba (chuông là của người dùng, khoá API không có hộp thư; MCP chỉ đọc hộp của chính người gọi).
@@ -104,6 +124,7 @@ Mỗi bước: test hợp đồng hiện có giữ đường dẫn; đổi khuô
 ## Nhật ký
 
 - 2026-12-09 20:25 — Đối chiếu xong; giữ chỗ 5a ở [CLAIMS](../CLAIMS.md).
+- 2026-12-10 00:50 — Q046-13…15 quyết theo đề xuất; chốt thiết kế 5d-2a (§5d-2a), giữ chỗ. <!-- [2026-12-10 12:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a -->
 - 2026-12-10 00:20 — Đối chiếu 5d-2 (§5d-2): chung bảng, vé cũ / mới sống chung; ba điểm cần quyết Q046-13…15. <!-- [2026-12-10 12:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2 đối chiếu -->
 - 2026-12-09 23:50 — 5b xong (#1172), 5d-1 xong (#1171); trả chỗ. Còn 5c (chờ lõi), 5d-2 (gắn AUTH_ACTIONS, đối chiếu riêng), 5e (chờ S046-9). <!-- [2026-12-09 11:50 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5b, S046-5d-1 xong -->
 - 2026-12-09 22:30 — Q046-12 quyết (a); chốt thiết kế 5d-1 (§5d), giữ chỗ. <!-- [2026-12-09 10:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d -->
