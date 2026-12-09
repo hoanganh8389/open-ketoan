@@ -123,6 +123,7 @@ Giữ nguyên ở bước này: `/auth/wp-sso` (vé cũ), `/auth/logout-others` 
 
 ## Nhật ký
 
+- 2026-12-10 02:30 — 5d-2a xong (#1195 vào `dev`); trả chỗ. Thêm so với thiết kế: đặt `password_set_at` ở mọi chỗ ghi mật khẩu; web gom các 401 cùng lúc vào một lần làm mới (vé làm mới xoay vòng — gửi lại vé cũ thì lõi thu hồi cả họ phiên). Còn 5d-2b, 5d-2c. <!-- [2026-12-10 02:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a xong -->
 - 2026-12-09 20:25 — Đối chiếu xong; giữ chỗ 5a ở [CLAIMS](../CLAIMS.md).
 - 2026-12-10 00:50 — Q046-13…15 quyết theo đề xuất; chốt thiết kế 5d-2a (§5d-2a), giữ chỗ. <!-- [2026-12-10 12:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a -->
 - 2026-12-10 00:20 — Đối chiếu 5d-2 (§5d-2): chung bảng, vé cũ / mới sống chung; ba điểm cần quyết Q046-13…15. <!-- [2026-12-10 12:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2 đối chiếu -->
