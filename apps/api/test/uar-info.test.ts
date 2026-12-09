@@ -1,6 +1,6 @@
 // [2026-12-08 06:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-21: thông tin bản cài trên cả hai đường (B3-UAR-ENTRY §10).
 /**
- * Health của lõi trả { ok, state, core } không có vỏ data, nên giao diện (dải nhãn môi trường, nhãn sổ thuế, nút báo lỗi, "Open Silk phiên bản x")
+ * Health của lõi trả { ok, state, core } không có vỏ data (trước beta.13; nay khuôn BIZCITY-API-v1 + healthInfo), nên giao diện (dải nhãn môi trường, nhãn sổ thuế, nút báo lỗi, "Open Silk phiên bản x")
  * đọc GET /api/v1/system/info. Route này phải:
  *   - có trên đường cũ (buildApp) VÀ đường UAR (createKetoanServer), cùng thân;
  *   - công khai: chưa đăng nhập vẫn 200 (xác thực của lõi không gác);
@@ -49,9 +49,9 @@ describe('S045-21 · /api/v1/system/info', () => {
     expect(a.body.data).toEqual(b.body.data);
   });
 
-  it('health của lõi vẫn 200 và không mang các trường bản cài (lý do có route riêng)', async () => {
+  it('health của lõi theo khuôn BIZCITY-API-v1 (beta.13): vỏ data, mang các trường bản cài qua healthInfo như đường cũ', async () => { // [2026-12-09 08:22 PM Johnny Chu - Chu Hoàng Anh] S045-13 H
     const h = await uar.app.inject({ method: 'GET', url: '/api/v1/system/health' });
     expect(h.statusCode).toBe(200);
-    expect((h.json() as { data?: unknown }).data).toBeUndefined();
+    expect((h.json() as { data?: unknown }).data).toMatchObject({ status: 'up', bookMode: env.BOOK_MODE, envLabel: env.ENV_LABEL, bugReportUrl: env.BUG_REPORT_URL || null, kernel: BUILD_VERSION.kernel });
   });
 });

@@ -80,11 +80,4 @@ export type TenantRuleAdd = z.infer<typeof tenantRuleAddSchema>;
 
 export const tenantRuleRemoveSchema = z.object({ reason });
 
-/** Phạm vi của khoá API (ánh xạ sang quyền ở core/auth.ts → SCOPE_PERMISSIONS). */
-export const API_KEY_SCOPES = ['documents:write', 'reports:read', 'catalog:write'] as const;
-
-export const apiKeyCreateSchema = z.object({
-  name: z.string().trim().min(1).max(120),
-  scopes: z.array(z.enum(API_KEY_SCOPES)).min(1).default(['documents:write', 'reports:read']),
-});
-export type ApiKeyCreate = z.infer<typeof apiKeyCreateSchema>;
+// [2026-12-09 08:28 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5a: khuôn tạo khoá API nằm ở lõi (API_KEY_ACTIONS; phạm vi từ registerApiScopes — open-ketoan khai ở packages/ketoan-legacy/src/authz-ke-toan.ts)
