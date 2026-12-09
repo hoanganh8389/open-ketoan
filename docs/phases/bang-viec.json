@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 8
+      "count": 7
     },
     {
       "key": "merging",
@@ -25,7 +25,7 @@
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 89
+      "count": 90
     },
     {
       "key": "paused",
@@ -11381,14 +11381,8 @@
       "title": "Đợt 2: access + auth → action lõi; notify, settings-values, settings-overview; web ThongBao, ConfigCenter, TraMa, NhapExcelWizard, KpiCards",
       "priority": "P1",
       "status": "partial",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude, s046-5)",
-        "branch": "feat/s046-5b-thong-bao",
-        "state": "đang làm",
-        "since": "2026-12-09",
-        "dot": "PHASE-046 · đợt 2 lượt 5b — thông báo dùng core.notify.mine/read của lõi, bí danh mã cũ (Q046-11 đã…"
-      },
+      "column": "partial",
+      "claim": null,
       "modules": [
         "he-thong",
         "tong-hop"
