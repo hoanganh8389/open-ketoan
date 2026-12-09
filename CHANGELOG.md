@@ -12,6 +12,54 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+## [0.4.0] - 2026-12-09
+<!-- [2026-12-09 11:35 PM Johnny Chu - Chu Hoàng Anh] CAT-0.4.0 — chuyển [Chưa phát hành] thành 0.4.0 (chủ dự án 2026-12-09: "merge dev vào main và phát hành", chọn ổn định ngay, không qua rc); phần tóm gom từ v0.3.0..main sau #1192, gồm cả commit đẩy thẳng vào dev chưa có mục -->
+Bản ổn định 0.4.0, cắt từ `main` sau #1192 (dev → main, 2026-12-09). Chủ dự án chọn phát hành ổn định ngay, **không qua bản thử rc** (xem Lỗi đã biết). Ứng dụng chạy trên lõi open-silk **0.8.0-beta.13** (0.3.0: beta.7).
+
+### Thêm · Đổi · Sửa
+- Mục đủ sáu nhãn ở phần **Chi tiết theo tính năng** bên dưới. Nhiều thay đổi kho / mua hàng / tài sản vào `dev` bằng commit thẳng (không qua PR) và chưa có mục chi tiết; phần tóm dưới đây ghi theo commit và migration, người giữ mã rà lại được. Các nhóm chính:
+  - **Kho:** phiếu nhập / xuất kho vào sổ chứng từ chung, dải số riêng NK / XK (`0214`, `0215`); nhập trước – mua sau (`0217`); bỏ "xuất trước lập bán sau" — hàng chưa hoá đơn chuyển xuống cửa hàng bằng phiếu chuyển kho lý do KHONG-HD (`0219`); thanh lý CCDC / tài sản bằng phiếu xuất lý do THANH-LY (`0218`); chứng từ nghiệp vụ tự kiêm nhập / xuất kho, bỏ phiếu kho con trong sổ chứng từ (`0227`, tài liệu nghiệp vụ 52); phiếu lập ở Kho phải duyệt (NT-KHO-010); vai Nhân viên làm thủ kho (NT-KHO-011, #1141); khung chung KHO01 / KHO02 / KHO08 / KHO09 (#1115, #1142).
+  - **Mua hàng, danh mục, tài sản:** mục đích mua còn 4 — Hàng hoá · CCDC · TSCĐ · Chi phí (`0224`); hạch toán từng dòng trên phiếu mua, cột TK kho / TK công nợ / TK thuế GTGT trên lưới (ACC41, MH22); thưởng / chiết khấu sau mua có Loại khoản (tài liệu nghiệp vụ 46); trả tiền NCC nối "Thanh toán cho" phiếu được trả (`0221`); nhóm hàng cấp 1 cố định, mã linh động, thôi dùng Loại hàng DM20 (`0222`); định danh `seri_item_id` cho mỗi thẻ CCDC / TSCĐ, mua N cái = N thẻ (`0223`, `0225`); phương pháp phân bổ theo ngày / đều theo tháng (`0226`); mua TSCĐ / CCDC "Chờ ghi tăng" (NT-MH-053, #1144); "chi phí trả trước" đổi tên hiển thị "chi phí chờ phân bổ" (`0216`); mua hàng theo khung chung (#1143, #1163, #1165).
+  - **Bán hàng / máy bán:** BH18 ba thẻ Tổng quan · CTKM · Báo cáo, chi nhánh dạng cây theo quyền (NT-BH-096, 097, 099 — #1027, #1029, #1035, #1041, #1048); chặn tặng thừa, cảnh báo tặng thừa / dòng giá 0, Nhật ký thay đổi CTKM (NT-BH-100, #1083); bấm phiếu mở chứng từ kế toán (NT-BH-104, #1087); ngày / giờ dd/mm/yyyy, 24 giờ trên toàn app (NT-BH-098, NT-BH-103, O-NGAY — #1032, #1051).
+  - **Nhân sự (module mới `nhan-su`):** hồ sơ nhân viên, người phụ thuộc, hợp đồng lao động, bảng lương tính thử chưa ghi sổ (PHASE-044 B1–B2, #1138).
+  - **Lõi, app mỏng, UAR, Bàn soi:** lõi 0.8.0-beta.7 → beta.13 (#1074, #1122, #1159); chỉ `package.json` gốc ghim lõi (#1127, #1140); app mỏng PHASE-046 — bỏ mã chết, thư viện / MCP / ứng dụng / trợ giúp / mẫu in / hồ sơ in dùng bản của lõi, khoá API và thông báo qua action của lõi, migration lõi 0021 – 0024 (#1061, #1126, #1134, #1155, #1171, #1172, #1183); UAR PHASE-045 — khối runner + `bizcity.lock.json`, lock ở bước build / chạy, `/api/v1/system/info`, sự kiện chạy thật, health theo khuôn, bộ test hai đường (#1071, #1078, #1095, #1103, #1136, #1159); gói phát hành độc lập (#1116); Bàn soi bước 2 – 4: thanh soi trong app, nút "Mở Bàn soi" ở khay mã tra cứu (#1146, #1189).
+  - **Công cụ:** script ẩn danh bản sao CSDL (#1037); cổng đo app mỏng (#1079).
+  - **Sửa:** react-router-dom 6.30.6 → 7.18.7 (#1042); lượt bị từ chối ở bước kiểm dữ liệu soi được ở Bàn soi (#1189).
+
+### Thay đổi định khoản (K2+) — áp cho chứng từ ghi sau khi cập nhật; bút toán cũ không đổi
+- **Thanh lý CCDC / tài sản bằng phiếu xuất kho lý do THANH-LY (`0218`):** Nợ 8111 / Có TK kho theo giá vốn.
+- **Ghi giảm tài sản (tài liệu nghiệp vụ 50):** loại Thông thường / Bất thường (8111); thu thanh lý mặc định Nợ 1111; gợi ý ghi giảm cộng phần trích của tháng ghi giảm vào luỹ kế (trước đây trích trùng, 214 / 242 không về 0).
+- **Thưởng / chiết khấu sau mua (tài liệu nghiệp vụ 46):** Loại khoản "Giảm giá hàng mua" ghi Có 156, phần hàng đã bán tự chia sang 632; "Hỗ trợ không gắn hàng" ghi Nợ 331 / Có 711.
+- **Mua TSCĐ / CCDC "Chờ ghi tăng" (NT-MH-053):** lúc mua Nợ 2411; lập thẻ sau Nợ 211 / 242 / Có 2411.
+- **Phiếu mua hạch toán theo dòng (ACC41, MH22):** mỗi dòng ghi sổ theo TK kho / TK công nợ / TK thuế GTGT đã chọn trên lưới; mục đích Hàng hoá chọn TK kho trên dòng (nhóm TK kho `15`, trước `156`, `0224`).
+- **Phiếu nhập / xuất kho lập ở Kho (NT-KHO-010):** ghi sổ lúc Duyệt thay vì lúc Ghi; định khoản không đổi.
+- **Không đổi bút toán:** `0227` chỉ gỡ phiếu kho con trong sổ chứng từ — tồn, thẻ kho, giá vốn, lô vẫn đọc `inventory_movements`; `0216`, `0220` chỉ đổi tên.
+
+### Nâng cấp cần làm
+- **Chung:** sao lưu rồi chạy `scripts/cap-nhat.sh`; `npm ci` (gói lõi beta.13); dựng lại ảnh api + web.
+- **Migration của app (14 tệp, tới `0227`):** `0214_phieu_nhap_xuat_kho_vao_so_chung_tu.sql`, `0215_so_rieng_phieu_kho.sql`, `0216_doi_ten_chi_phi_cho_phan_bo.sql`, `0217_kho_nhap_truoc_xuat_truoc.sql`, `0218_kho_ly_do_thanh_ly.sql`, `0219_kho_bo_xuat_cho_ban.sql`, `0220_mua_ccdc_su_dung_ngay.sql`, `0221_tra_tien_ncc_thanh_toan_cho.sql`, `0222_nhom_hang_co_dinh_ma_linh_dong.sql`, `0223_seri_item_id_doi_tuong.sql`, `0224_muc_dich_mua_4_loai.sql`, `0225_seri_item_id_so_chung_tu_tai_san.sql`, `0226_phuong_phap_phan_bo.sql`, `0227_chung_tu_kiem_nhap_xuat.sql`.
+- **Migration của module:** `pos` `0019_promo_alerts_qua_vuot.sql` (#1083); `nhan-su` `0001_mod_nhan_su.sql` (module mới, #1138).
+- **Migration của lõi:** 0021 – 0024 (beta.12 / beta.13; app tự chạy 0021 + 0022 — #1171; 0024 ghi "đã có" trên CSDL kế toán — #1126).
+- **Dữ liệu bị đổi:** `0227` **xoá** các phiếu nhập / xuất kho con đã sinh từ mua, bán, trả, chuyển kho, điều chỉnh trong sổ chứng từ (HT18) cùng liên kết của chúng — sổ kho không đổi; `0223` gán `seri_item_id` cho thẻ cũ và chuyển thẻ chế độ `unit` có số lượng > 1 sang `quantity`; `0224` ngừng dùng (không xoá) mục đích mua thừa và đổi mục đích của loại hàng; `0219` tắt lý do xuất "Xuất bán chưa có chứng từ". **Sao lưu trước khi cập nhật.**
+- **Quyền:** xem mục NT-KHO-010 và NT-KHO-011 bên dưới (cấp quyền kho cho vai đang dùng; muốn Kế toán tiếp tục quyết định xử lý kiểm kê thì cho đích danh ở HT12).
+
+### Bảo mật
+- **Phụ thuộc:** `react-router-dom` 7.18.7 (#1042) — vá lỗ hổng mức cao còn mở ở 0.3.0.
+- **Quyền kiểm kê** nâng lên rủi ro cao (NT-KHO-011).
+- **Khoá API** kiểm qua `API_KEY_ACTIONS` của lõi (#1155).
+- **Bàn soi** chỉ chạy khi bật, cần quyền `devtools:read`, che mã đơn vị.
+
+### Lỗi đã biết
+- **Cổng đo trên máy cục bộ (không phải CI):** `npm ci`, build, typecheck đạt; selfcheck `--self-test` và `--strict` ĐẠT (bỏ 32 mục nợ đã hết khỏi baseline); kiểm nâng cấp `v0.3.0` → bản này ĐẠT (16 migration áp lên dữ liệu 0.3.0, diagnostics 50 đạt · 9 cảnh báo · 0 không đạt); khoá migration `0214`–`0227`; bộ test PostgreSQL chạy đủ — kết quả trong `evidence.txt` của bản phát hành.
+- **Không qua bản thử rc:** `docs/ops/RELEASE.md` §3 bước 4 đòi bản minor chạy rc ít nhất 3 ngày làm việc ở một bản cài thử trước khi gắn ổn định. Chủ dự án chọn ngày 2026-12-09 bỏ bước này.
+- **Chưa chạy diagnostics trên bản sao ẩn danh dữ liệu thật** (cổng 2). Script có sẵn (#1037).
+- **npm audit (mức cao, 2 mục cùng một gốc):** `unzipper` ≤ 0.12.3 (Zip Slip, ghi tệp ra ngoài thư mục khi giải nén) qua `exceljs` 4.4.0, chỉ ở gói web. Ứng dụng chỉ đọc tệp Excel trong trình duyệt bằng bộ đọc luồng của `exceljs`, không giải nén ra đĩa, nên không khai thác được. Bản vá là `unzipper` 0.12.x, đổi API dưới `exceljs`; chưa nâng ở bản này.
+- **CI GitHub không chạy** (tài khoản GitHub khoá vì thanh toán); mọi cổng đo trên máy cục bộ.
+- **Đường khởi động UAR** (chưa mặc định): Bàn soi trên đường UAR vẫn ẩn lượt bị từ chối ở bước kiểm dữ liệu — lỗi ở lõi (open-silk#561); đường mặc định đã sửa (#1189).
+- **Nhiều thay đổi kho / mua hàng / tài sản chưa có mục chi tiết sáu nhãn** (vào `dev` bằng commit thẳng); phần tóm ở trên ghi theo commit và migration.
+
+### Chi tiết theo tính năng
+
 ### Mua TSCĐ / CCDC cách "Chờ ghi tăng": Nợ 2411, lập thẻ sau (NT-MH-053) <!-- [2026-12-09 kiennt] NT-MH-053 -->
 
 - **Thêm:** phiếu mua mục đích TSCĐ / CCDC / chờ phân bổ có ô **Cách ghi tăng** (Ghi tăng ngay / Chờ ghi tăng). Chờ ghi tăng: dòng Nợ TK chi tiết đầu 2411, duyệt không cần thẻ. Phân hệ Tài sản lập thẻ dần từ dòng 2411 (cột Cách, Còn lại), mỗi thẻ một phiếu kế toán ghi tăng; nút **Chờ ghi tăng (n)** ở ACC28 / ACC22 / ACC23 xem số dư chờ ghi tăng đến ngày, đối chiếu số dư 2411 trên Sổ cái (`GET /api/v1/assets/pending-increase`).
