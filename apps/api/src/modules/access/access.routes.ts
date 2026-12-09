@@ -31,7 +31,7 @@ import { db } from '../../db/client.js';
 import { roleAssignmentService } from './role-assignment.service.js';
 import { coreRoleActions, tenantRoleActions, tenantRoleReadRoutes } from './tenant-role.routes.js';
 // [2026-12-10 05:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c (Q046-15, DOT-2 §5d-2c)
-import { rolesAssignAction, rolesRevokeAction } from '@bizcity/platform/core/role-actions';
+import { rolesAssignAction, TENANT_ROLE_CODE_RE } from '@bizcity/platform/core/role-actions';
 import { signSession, verifySession } from '../../core/security/tokens.js';
 import { Errors } from '../../core/errors.js';
 import type { FastifyRequest } from 'fastify';
@@ -119,18 +119,20 @@ export async function accessRoutes(app: FastifyInstance): Promise<void> {
   // @bizcity-route: phân luồng gán vai — quyền users:write ở preHandler, action được chọn kiểm quyền + đầu vào lần nữa
   r.post('/api/v1/users/:id/roles', {
     preHandler: admin,
-    schema: { tags, summary: 'Gán vai bổ sung: khuôn lõi (role = khoá vai, scope) ⇒ core.roles.assign; có tenantRoleId / scopeType / scopeId ⇒ khuôn cũ (ngừng dùng)', params: idParam, body: thanTuDo },
+    schema: { tags, summary: 'Gán vai bổ sung: có scope hoặc role là mã r-<slug> ⇒ core.roles.assign; còn lại (role hệ thống, tenantRoleId, scopeType / scopeId) ⇒ khuôn cũ (ngừng dùng)', params: idParam, body: thanTuDo },
     handler: async (req, reply) => {
       const input = { ...req.body, id: req.params.id };
-      if (req.body.tenantRoleId !== undefined || req.body.scopeType !== undefined || req.body.scopeId !== undefined) { markDeprecated(reply); return runCoreAction(roleAssignLegacy, input, req, reply); }
+      // [2026-12-10 06:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c: thân khuôn cũ chỉ có role (vai hệ thống) giống hệt thân lõi ⇒ chỉ đi lõi khi có dấu hiệu khuôn lõi (scope, hoặc role là mã vai riêng r-<slug>); còn lại giữ khuôn cũ một bản
+      const khuonLoi = req.body.scope !== undefined || (typeof req.body.role === 'string' && TENANT_ROLE_CODE_RE.test(req.body.role));
+      if (!khuonLoi) { markDeprecated(reply); return runCoreAction(roleAssignLegacy, input, req, reply); }
       return runCoreAction(rolesAssignAction, input, req, reply);
     },
   });
-  registerActions([roleAssignLegacy, roleRevokeLegacy, rolesAssignAction]);
+  registerActions([roleAssignLegacy, rolesAssignAction]);
 
   await tenantRoleReadRoutes(app);
   mountActions(app, [
-    ...API_KEY_ACTIONS, ...tenantRoleActions, ...coreRoleActions, rolesRevokeAction, // [2026-12-10 05:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c (Q046-15, DOT-2 §5d-2c): thu hồi vai theo lõi (cùng đường, cùng thân)
+    ...API_KEY_ACTIONS, ...tenantRoleActions, ...coreRoleActions, roleRevokeLegacy, // [2026-12-10 06:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c: thu hồi giữ bản app (lõi trả 200 khi thu hồi lần hai, app 409; cùng đường cùng thân nên không phân luồng được) — đổi sang core.roles.revoke cùng 5d-2c-web. Trước: [2026-12-10 05:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c (Q046-15, DOT-2 §5d-2c): thu hồi vai theo lõi (cùng đường, cùng thân)
     usersGetAction, usersLockAction, usersUnlockAction, usersClearLockoutAction, usersResetPasswordAction, usersSessionsRevokeAction, usersInviteResendAction, usersInviteRevokeAction, // [2026-12-10 03:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2b (Q046-14, DOT-2 §5d-2b)
   ]);
 }
