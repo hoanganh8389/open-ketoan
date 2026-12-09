@@ -1,12 +1,15 @@
 /**
  * Người dùng của đơn vị: thêm, đổi vai trò, khoá, đặt lại mật khẩu.
+ * [2026-12-10 03:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2b (Q046-14, DOT-2 §5d-2b): ngữ cảnh an toàn (https / localhost) đi action lõi — thêm người không đặt mật khẩu (lõi cấp mật khẩu tạm, hiện MỘT lần,
+ *   người đó phải đổi khi đăng nhập lần đầu), khoá / mở khoá có lý do, đặt lại mật khẩu = mật khẩu tạm; việc rủi ro hỏi lại mật khẩu của quản trị.
+ *   http qua LAN: khuôn cũ (quản trị đặt mật khẩu) — còn một bản phát hành.
  */
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { ROLE_LABELS, type Role } from '@ketoan/contracts';
-import { api, errorText } from '@/lib/api';
+import { api, dungPhienLoi, errorText } from '@/lib/api';
 import { dateTime } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
 import { Empty, ErrorBox, Field, Loading, Modal, useViewAgain } from '@/components/ui';
@@ -14,6 +17,7 @@ import { DataGrid, type Column } from '@/components/DataGrid';
 
 interface User { id: string; email: string; fullName: string; role: Role; isActive: boolean; lastLoginAt: string | null }
 type Draft = Partial<User> & { isNew?: boolean; password?: string };
+type UserOut = { user: { id: string }; temporaryPassword?: string };
 
 export function UsersPage() {
   const [editing, setEditing] = useState<Draft | null>(null);
@@ -53,6 +57,75 @@ export function UsersPage() {
 }
 
 function UserForm({ value, onClose }: { value: Draft; onClose: () => void }) {
+  return dungPhienLoi() ? <UserFormLoi value={value} onClose={onClose} /> : <UserFormCu value={value} onClose={onClose} />;
+}
+
+/** [2026-12-10 03:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2b (Q046-14, DOT-2 §5d-2b): luồng lõi — mật khẩu tạm do lõi cấp, hiện một lần. */
+function UserFormLoi({ value, onClose }: { value: Draft; onClose: () => void }) {
+  const qc = useQueryClient();
+  const [v, setV] = useState<Draft>(value);
+  const set = (p: Draft) => setV((x) => ({ ...x, ...p }));
+  const [confirmPassword, setConfirm] = useState('');
+  const [reason, setReason] = useState('');
+  const [tam, setTam] = useState<string | null>(null);
+  const viewAgain = useViewAgain();
+  const xong = (r?: { temporaryPassword?: string }) => { void qc.invalidateQueries({ queryKey: ['users'] }); if (r?.temporaryPassword) setTam(r.temporaryPassword); };
+  const xacNhan = confirmPassword ? { confirmPassword } : {};
+  const save = useMutation({
+    mutationFn: () => value.isNew
+      ? api.post<UserOut>('/api/v1/users', { email: v.email, fullName: v.fullName, role: v.role, ...xacNhan })
+      : api.patch<UserOut>(`/api/v1/users/${value.id}`, { fullName: v.fullName, role: v.role }),
+    onSuccess: (r) => { xong(r); if (!value.isNew) viewAgain[1](); },
+  });
+  const khoa = useMutation({
+    mutationFn: () => api.post<UserOut>(`/api/v1/users/${value.id}/${value.isActive === false ? 'unlock' : 'lock'}`, { reason, ...(value.isActive === false ? {} : xacNhan) }),
+    onSuccess: () => { xong(); onClose(); },
+  });
+  const datLai = useMutation({
+    mutationFn: () => api.post<{ temporaryPassword?: string }>(`/api/v1/users/${value.id}/reset-password`, { mode: 'temporary', ...xacNhan }),
+    onSuccess: (r) => xong(r),
+  });
+  const loi = save.error ?? khoa.error ?? datLai.error;
+  if (tam) return (
+    <Modal title="Mật khẩu tạm" onClose={onClose} footer={<button className="btn btn-primary" onClick={onClose}>Đã chép, đóng</button>}>
+      <div className="alert full">Mật khẩu tạm chỉ hiện <b>một lần</b>. Gửi cho người dùng qua kênh riêng; họ phải đổi mật khẩu khi đăng nhập lần đầu.</div>
+      <Field label="Mật khẩu tạm" full>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <input className="input" readOnly value={tam} onFocus={(e) => e.target.select()} />
+          <button type="button" className="btn" onClick={() => void navigator.clipboard?.writeText(tam)}>Chép</button>
+        </div>
+      </Field>
+    </Modal>
+  );
+  return (
+    <Modal viewAgain={viewAgain} viewFirst={!value.isNew} title={value.isNew ? 'Thêm người dùng' : `Sửa ${value.email}`} onClose={onClose}
+      footer={<><button className="btn" onClick={onClose}>Đóng</button><button className="btn btn-primary" disabled={save.isPending} onClick={() => save.mutate()}>Ghi</button></>}>
+      <Field label="Email"><input className="input" type="email" value={v.email ?? ''} disabled={!value.isNew} title={value.isNew ? undefined : 'Email là tên đăng nhập, không đổi được — tạo người dùng mới nếu cần email khác'} onChange={(e) => set({ email: e.target.value.trim() })} /></Field>
+      <Field label="Họ tên"><input className="input" value={v.fullName ?? ''} onChange={(e) => set({ fullName: e.target.value })} /></Field>
+      <Field label="Vai trò">
+        <select className="select input" value={v.role} onChange={(e) => set({ role: e.target.value as Role })}>
+          {Object.entries(ROLE_LABELS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+        </select>
+      </Field>
+      <Field label="Mật khẩu của bạn" hint="Thêm người, khoá, đặt lại mật khẩu là việc rủi ro: nhập lại mật khẩu của chính bạn (không cần nếu vừa nhập trong 10 phút)">
+        <input className="input" type="password" autoComplete="current-password" value={confirmPassword} onChange={(e) => setConfirm(e.target.value)} />
+      </Field>
+      {value.isNew
+        ? <div className="full muted" style={{ fontSize: 12 }}>Không cần đặt mật khẩu: hệ thống cấp mật khẩu tạm, hiện một lần sau khi ghi.</div>
+        : (
+          <div className="full" style={{ borderTop: '1px solid var(--line)', paddingTop: 10, display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+            <Field label={value.isActive === false ? 'Lý do mở khoá' : 'Lý do khoá'}><input className="input" value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
+            <button type="button" className="btn" disabled={khoa.isPending || reason.trim().length < 3} title={reason.trim().length < 3 ? 'Nhập lý do (tối thiểu 3 ký tự) để khoá / mở khoá' : undefined} onClick={() => khoa.mutate()}>{value.isActive === false ? 'Mở khoá' : 'Khoá tài khoản'}</button>
+            <button type="button" className="btn" disabled={datLai.isPending} onClick={() => { if (window.confirm(`Cấp mật khẩu tạm mới cho ${value.email}? Mật khẩu cũ hết dùng, mọi máy của người đó bị đăng xuất.`)) datLai.mutate(); }}>Đặt lại mật khẩu</button>
+          </div>
+        )}
+      {loi && <div className="alert alert-bad full">{errorText(loi)}</div>}
+    </Modal>
+  );
+}
+
+/** Khuôn cũ (http qua LAN): quản trị đặt mật khẩu — còn một bản phát hành. */
+function UserFormCu({ value, onClose }: { value: Draft; onClose: () => void }) {
   const qc = useQueryClient();
   const [v, setV] = useState<Draft>(value);
   const set = (p: Draft) => setV((x) => ({ ...x, ...p }));
