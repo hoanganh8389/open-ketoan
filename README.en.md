@@ -15,6 +15,9 @@ We want you to start with 90% done.
 
 Open-Kế Toán is the accounting part of [OpenSilk](https://github.com/hoanganh8389/open-silk). OpenSilk handles the technical side: sign-in, permissions, safe data, upgrades. Open-Kế Toán handles the business side: documents, books, stock, cost of goods, debts, period close and the basis for tax reports under Vietnamese accounting rules. Whether you write the code yourself or let AI write it, the business figures are still recorded by accounting rules.
 
+<!-- [2026-12-10 12:45 AM Johnny Chu - Chu Hoàng Anh] RETAIL-KEYWORDS — opensilk-growth registry/keywords.json: retail clusters for this repo (owner retail leadership positioning 2026-12-09) -->
+**For retail chains:** open-ketoan is the ledger end of **order-to-ledger**. It is built for **retail accounting automation**: sales, returns, stock moves and payments from POS, marketplaces and other apps post to one set of correct books. It is **open source retail accounting** you host and own, made in Vietnam; the ecosystem aims for 100,000 orders per day, a target that is not measured yet.
+
 > **Architecture direction:** a stable Accounting Core, open modules, clear contracts, data controlled by the user.
 
 ## Dual Trust — the biggest difference
