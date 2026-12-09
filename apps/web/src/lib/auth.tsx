@@ -18,6 +18,8 @@ export interface SessionUser {
   theoChiNhanh?: Record<string, string[]>;
   /** [2026-11-14 07:30 PM kiennt] PHAN-QUYEN — luật Cấm của vai trò gán tại từng chi nhánh (vd Hạn chế tại CN02) — trừ khi làm việc ở đó (đóng góp) */
   camTheoChiNhanh?: Record<string, string[]>;
+  /** [2026-12-10 03:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2b (Q046-14, DOT-2 §5d-2b): đang dùng mật khẩu tạm (khuôn lõi của /auth/me) — phải đổi trước khi làm việc khác */
+  mustChangePassword?: boolean;
 }
 
 /** Mẫu quyền của luật Cấm: `*` khớp một vế `[a-z0-9-]*`, không vượt dấu `:` (như máy chủ). */
@@ -82,7 +84,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     try {
       const me = await api.get<SessionUser>('/api/v1/auth/me');
-      const q = await api.get<{ branches: string[] | null; theoChiNhanh: Record<string, string[]>; camTheoChiNhanh?: Record<string, string[]> }>('/api/v1/quyen-chi-nhanh').catch(() => null);
+      // [2026-12-10 03:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2b (Q046-14, DOT-2 §5d-2b): còn mật khẩu tạm ⇒ cổng lõi chặn mọi đường khác, không hỏi quyền theo chi nhánh
+      // nuot-loi: quyền theo chi nhánh là phần thêm; lỗi ⇒ coi như không có (như trước)
+      const q = me.mustChangePassword ? null : await api.get<{ branches: string[] | null; theoChiNhanh: Record<string, string[]>; camTheoChiNhanh?: Record<string, string[]> }>('/api/v1/quyen-chi-nhanh').catch(() => null);
       setUser({ ...me, branches: q?.branches ?? null, theoChiNhanh: q?.theoChiNhanh ?? {}, camTheoChiNhanh: q?.camTheoChiNhanh ?? {} });
     } catch {
       tokenStore.clear();

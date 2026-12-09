@@ -5,7 +5,7 @@
  * Luật đăng nhập: kiểm mật khẩu, trạng thái, cấp phiên.
  */
 import { db } from '../../db/client.js';
-import { Errors } from '../../core/errors.js';
+import { AppError, Errors } from '../../core/errors.js';
 import type { AuthContext } from '../../core/auth.js';
 import { verifyPassword } from '../../core/security/password.js';
 import { signSession } from '../../core/security/tokens.js';
@@ -19,6 +19,8 @@ export const authService = {
     const invalid = Errors.unauthorized('Mã đơn vị, email hoặc mật khẩu không đúng');
     if (!row || !row.is_active || !row.tenant_active) throw invalid;
     if (!(await verifyPassword(body.password, row.password_hash))) throw invalid;
+    // [2026-12-10 03:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2b (Q046-14, DOT-2 §5d-2b): vé cũ không bao giờ cấp cho người còn mật khẩu tạm — cổng "phải đổi mật khẩu" của lõi chỉ chặn vé lõi (có ssn)
+    if (row.must_change_password) throw new AppError('FORBIDDEN', 'Tài khoản đang dùng mật khẩu tạm — mở trang qua https để đổi mật khẩu, hoặc nhờ quản trị đặt lại', 403, { reason: 'AUTH_PASSWORD_CHANGE_REQUIRED' });
 
     await authRepository.touchLogin(db, row.id);
     const token = await signSession({ sub: row.id, tid: row.tenant_id, role: row.role, name: row.full_name, sv: Number(row.session_version) });
