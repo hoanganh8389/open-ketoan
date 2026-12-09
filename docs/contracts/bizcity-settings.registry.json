@@ -383,7 +383,7 @@
       "storage": "modules/print-templates (migration 0028_cau_hinh_mau_in)",
       "schema": "print-templates.ts (@ketoan/contracts)",
       "default": "mẫu chuẩn",
-      "readBy": "print-template.routes.ts",
+      "readBy": "@bizcity/platform/core/print (mountPrintRoutes, S046-14)",
       "writeBy": "API mẫu in",
       "permission": "settings:write",
       "audit": "settings.print-template",

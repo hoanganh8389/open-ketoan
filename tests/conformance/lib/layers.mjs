@@ -163,7 +163,7 @@ export const LAYER_MAP = [
   ['modules/bank-accounts/', 'M', 'data/masterdata'],
   ['modules/catalog/', 'M', 'data/masterdata'],
   ['modules/catalog-trash/', 'M', 'data/masterdata'], // [2026-11-23 01:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-040 — B10c-lõi (SC-LAYER-1): phủ tệp mới theo nhãn đang có
-  ['modules/help/', 'M', 'platform/help'], // [2026-11-23 01:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-040 — B10c-lõi (SC-LAYER-1): phủ tệp mới theo nhãn đang có
+  // modules/help/: lên lõi (@bizcity/platform/core/help › mountHelpRoutes) — S046-14
   ['modules/catalog/catalog-notify.ts', 'P', 'events'],
   ['modules/dimensions/', 'P', 'data'],
   // ADR-0003: lịch hợp đồng là nghiệp vụ của module hop-dong.
@@ -171,7 +171,7 @@ export const LAYER_MAP = [
   ['modules/signatures/', 'P', 'documents/signatures'],
   ['modules/reference-documents/', 'P', 'documents/links'],
   ['modules/doc-refs/', 'P', 'documents'],
-  ['modules/print-templates/', 'U', 'ui-kit/print'],
+  // modules/print-templates/: lên lõi (@bizcity/platform/core/print › mountPrintRoutes) — S046-14
   ['modules/voucher-templates/', 'D', 'modules/ke-toan'],
   ['modules/assets/', 'D', 'modules/tai-san'],
   ['modules/access/', 'P', 'permissions'],
