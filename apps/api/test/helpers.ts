@@ -30,6 +30,7 @@ export async function appForTest(): Promise<FastifyInstance> {
   if (testRuntime() !== 'uar') return buildApp();
   const { createKetoanServer } = await import('../src/main-uar.js');
   const handle = await createKetoanServer({ logger: false, profile: 'dev', events: false });
+  await handle.start({ port: 0, host: '127.0.0.1' }); // [2026-12-09 08:22 PM Johnny Chu - Chu Hoàng Anh] S045-13 H — như chạy thật: nhận traffic sau start (trước đó /health/ready 503 CREATED); cổng ngẫu nhiên, app.close() đóng
   return handle.app as unknown as FastifyInstance;
 }
 

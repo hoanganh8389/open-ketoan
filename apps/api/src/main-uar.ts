@@ -130,6 +130,7 @@ export async function createKetoanServer(opts: KetoanServerOptions = {}): Promis
   const { DEFAULT_SITE_ID, withSite } = await import('@bizcity/platform/db/site');
   const { assembleApp } = await import('./app.js');
   const { ketoanReadinessL1 } = await import('./modules/system/system.routes.js');
+  const [{ env }, { BUILD_VERSION }] = await Promise.all([import('./config/env.js'), import('./core/version.js')]);
   return createServer({
     ...(opts.profile ? { profile: opts.profile } : {}),
     logger: opts.logger ?? true,
@@ -138,6 +139,8 @@ export async function createKetoanServer(opts: KetoanServerOptions = {}): Promis
     events: opts.events ?? true,
     moduleActions: false,
     observability: { metricsRoute: false },
+    // [2026-12-09 08:22 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-13 H: health của lõi theo khuôn BIZCITY-API-v1 (beta.13) — app góp các trường đường cũ trả (phiên bản, chuẩn, chế độ sổ, nhãn môi trường, trang báo lỗi)
+    healthInfo: () => ({ bookMode: env.BOOK_MODE, envLabel: env.ENV_LABEL, bugReportUrl: env.BUG_REPORT_URL || null, ...BUILD_VERSION }),
     readinessChecks: [{
       name: 'ketoan.l1',
       run: async () => { const r = await ketoanReadinessL1(); return { ok: r.ok, ...(r.detail ? { detail: r.detail } : {}) }; },
