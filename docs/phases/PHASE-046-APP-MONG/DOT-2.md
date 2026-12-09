@@ -309,6 +309,7 @@ Bật lại vai: lõi chỉ có `archive` (một chiều); app còn `isActive` b
 
 ## Nhật ký
 
+- 2026-12-10 07:30 — 5d-2c phần API xong (#1210 vào `dev`); trả chỗ. Khác thiết kế: (1) gán vai chỉ đi lõi khi thân có `scope` hoặc `role` là mã `r-<slug>` — thân cũ chỉ có `role` hệ thống giống hệt thân lõi, đi lõi thì đổi hành vi (403 xác thực lại); (2) thu hồi **giữ bản app** — lõi trả 200 khi thu hồi lần hai, app 409, cùng đường cùng thân nên không phân luồng được; chuyển sang `core.roles.revoke` cùng 5d-2c-web. Đề nghị lõi: open-silk #577. Còn 5d-2c-web (chờ S046-17). <!-- [2026-12-10 07:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c API xong -->
 - 2026-12-10 05:30 — Chốt thiết kế 5d-2c (§5d-2c), giữ chỗ; đề nghị lõi thêm ma trận quyền × vai và bật lại vai. <!-- [2026-12-10 05:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c -->
 - 2026-12-10 05:00 — 5d-2b xong (#1203 vào `dev`); trả chỗ. Khác thiết kế: lý do từ chối khuôn cũ dùng mã có sẵn của lõi `AUTH_PASSWORD_CHANGE_REQUIRED` (không thêm `MUST_CHANGE_PASSWORD`); `PATCH` theo lõi trả thêm `sessionsRevoked` cho bản cũ. Còn 5d-2c (vai). <!-- [2026-12-10 05:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2b xong -->
 - 2026-12-10 03:00 — Chốt thiết kế 5d-2b (§5d-2b), giữ chỗ. <!-- [2026-12-10 03:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2b -->
