@@ -381,9 +381,12 @@ export function DataGrid<T>(p: DataGridProps<T>) {
   };
   // Cột ghim: tính khoảng cách tới mép theo độ rộng các cột ghim đứng ngoài nó.
   const rongCot = (c: Column<T>) => saved.widths[c.key] ?? c.width ?? (isNumeric(c.type) ? 110 : 140);
+  // [2026-12-09 kiennt] NT-MH-054 — cột cuối là cột thao tác (tiêu đề "Chức năng") mà màn chưa khai ghim → tự ghim mép phải, cuộn ngang vẫn thấy nút (đóng góp)
+  const cotCuoi = cols[cols.length - 1];
+  const ghimCua = (c: Column<T>): Column<T>['ghim'] => c.ghim ?? (c === cotCuoi && c.header === 'Chức năng' ? 'phai' : undefined);
   const ghimViTri = new Map<string, { side: 'left' | 'right'; off: number; bien: boolean }>();
-  { let off = 0; const ds = cols.filter((c) => c.ghim === 'phai'); for (let k = ds.length - 1; k >= 0; k--) { ghimViTri.set(ds[k]!.key, { side: 'right', off, bien: k === 0 }); off += rongCot(ds[k]!); } }
-  { let off = 0; const ds = cols.filter((c) => c.ghim === 'trai'); ds.forEach((c, k) => { ghimViTri.set(c.key, { side: 'left', off, bien: k === ds.length - 1 }); off += rongCot(c); }); }
+  { let off = 0; const ds = cols.filter((c) => ghimCua(c) === 'phai'); for (let k = ds.length - 1; k >= 0; k--) { ghimViTri.set(ds[k]!.key, { side: 'right', off, bien: k === 0 }); off += rongCot(ds[k]!); } }
+  { let off = 0; const ds = cols.filter((c) => ghimCua(c) === 'trai'); ds.forEach((c, k) => { ghimViTri.set(c.key, { side: 'left', off, bien: k === ds.length - 1 }); off += rongCot(c); }); }
   const ghimStyle = (c: Column<T>, them?: CSSProperties): CSSProperties | undefined => { const g = ghimViTri.get(c.key); return g ? { ...them, [g.side]: g.off } : them; };
   const ghimClass = (c: Column<T>) => { const g = ghimViTri.get(c.key); return g ? `dgrid-ghim dgrid-ghim-${g.side === 'right' ? 'phai' : 'trai'}${g.bien ? ' dgrid-ghim-bien' : ''}` : ''; };
   const tdClass = (c: Column<T>) => [isNumeric(c.type) ? 'num' : '', c.type === 'code' ? 'mono' : '', c.type === 'check' ? 'center' : '', c.className ?? '', ghimClass(c)].join(' ').trim();
@@ -572,7 +575,7 @@ export function DataGrid<T>(p: DataGridProps<T>) {
                         <Filter size={11} />
                       </button>
                     )}
-                    <span className={`dgrid-resize${c.ghim === 'phai' ? ' dgrid-resize-trai' : ''}`} title="Kéo để đổi độ rộng cột" onMouseDown={(e) => startResize(c.key, e, c.ghim === 'phai' ? -1 : 1)} onClick={(e) => e.stopPropagation()} />
+                    <span className={`dgrid-resize${ghimCua(c) === 'phai' ? ' dgrid-resize-trai' : ''}`} title="Kéo để đổi độ rộng cột" onMouseDown={(e) => startResize(c.key, e, ghimCua(c) === 'phai' ? -1 : 1)} onClick={(e) => e.stopPropagation()} />
                   </th>
                 );
               })}
