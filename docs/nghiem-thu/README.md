@@ -95,6 +95,7 @@ Mức: **đạt** (phần mềm tự giữ, có test / check) · **một phần*
 | [NT-MH-050](mua-hang/NT-MH-050-mh11-dau-phieu-chia-nhom.md) | MH11 — đầu phiếu chia 3 nhóm (Nhà cung cấp · căn cứ · Chứng từ · Thanh toán), Diễn giải một hàng | Chờ nghiệm thu |
 | [NT-MH-051](mua-hang/NT-MH-051-mh11-danh-sach-gon.md) | MH11 danh sách theo khung chung (thanh nút một hàng, Bộ lọc, cột Trạng thái / Chức năng), bảng giãn kín màn, Xem nhanh cao cố định, thanh nút một hàng; bỏ dòng gợi ý phím trên phiếu mua | Chờ nghiệm thu |
 | [NT-MH-052](mua-hang/NT-MH-052-phieu-mua-o-chon-tro-ly.md) | Phiếu mua: ô có + theo chuẩn chung (Hợp đồng), bỏ nút "Chọn…" trùng việc, ô ngày đủ rộng, Trợ lý mua hàng ở thanh công cụ mép phải | Chờ nghiệm thu |
+| [NT-MH-053](mua-hang/NT-MH-053-cho-ghi-tang-2411.md) | Mua TSCĐ / CCDC / CP chờ phân bổ cách "Chờ ghi tăng": phiếu mua Nợ 2411 không bắt khai thẻ; lập thẻ sau ghi Nợ 211 / 213 / 242 / Có 2411; báo cáo số dư chờ ghi tăng, cảnh báo khoá kỳ | Chờ nghiệm thu |
 | [NT-HT-001](he-thong/NT-HT-001-so-do-to-chuc.md) | Sơ đồ tổ chức làm gốc: cây 3 cấp, gắn chi nhánh, mua hàng theo cây, bộ lọc cây chi nhánh / kho | Chờ nghiệm thu |
 | [NT-KHO-001](kho/NT-KHO-001-ton-o-chon-hang-theo-kho-xuat.md) | Ô chọn mặt hàng ở phiếu chuyển kho hiện tồn theo kho xuất, ngày phiếu | Đã chốt |
 | [NT-KHO-002](kho/NT-KHO-002-kiem-ke-kho.md) | Kiểm kê kho theo lô / HSD: biên bản kiểm kê → xác minh → quyết định xử lý; chênh lệch vào 1381 / 3381, hàng kém phẩm chất sang kho cách ly, tất toán theo quyết định | Đã chốt |

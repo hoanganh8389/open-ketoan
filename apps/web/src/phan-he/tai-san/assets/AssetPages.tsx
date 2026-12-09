@@ -96,6 +96,16 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
   const [showDisposed, setShowDisposed] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const q = useAssets(kind);
+  // [2026-12-09 kiennt] NT-MH-053 — số dòng mua còn chờ ghi tăng (Nợ 2411 chưa lập đủ thẻ) → nút Chờ ghi tăng (n) mở báo cáo số dư (đóng góp)
+  const [soDuCho, setSoDuCho] = useState(false);
+  const choQ = useQuery({ queryKey: ['assets', 'pending-increase', today()], staleTime: 30_000, queryFn: () => api.get<SoDuCho>('/api/v1/assets/pending-increase', { to: today() }) });
+  const soCho = choQ.data?.rows.length ?? 0;
+  /** Mở thẻ mới điền sẵn từ dòng chứng từ. Dòng chờ ghi tăng (2411): nguyên giá = số còn lại, TK lấy theo nhóm (không lấy 2411), ngày ghi tăng = hôm nay. */
+  const lapTuDong = (u: UngVien) => setEditing({ isNew: true, kind, status: 'in_use', quantity: 1, allocations: [], name: u.productName || u.description.replace(/\s+của\s+.*$/i, '').replace(/\s+—\s+[^—]*$/, '').slice(0, 200), branchCode: u.branchCode,
+    ...(u.choGhiTang
+      ? { acquiredDate: today() < u.docDate ? u.docDate : today(), startDate: today() < u.docDate ? u.docDate : today() }
+      : { acquiredDate: u.docDate, startDate: u.docDate, ...(kind === 'fixed_asset' ? { assetAccount: u.account } : { depreciationAccount: u.account }) }),
+    originalCost: u.amount, source: { eventId: u.eventId, lineNo: u.lineNo }, sourceDocNo: u.docNo, sku: u.sku });
   // [2026-12-05 11:40 AM Nguyễn Văn Thủy] HD — ?the=<mã thẻ> (từ ACC95 Hành trình mặt hàng, khối "Đang dùng"): mở thẳng thẻ đó (đóng góp)
   const [moThe, setMoThe] = useState(() => new URLSearchParams(window.location.search).get('the'));
   useEffect(() => { if (!moThe || !q.data) return; const r = q.data.find((x) => x.code === moThe); if (r) setEditing(r); setMoThe(null); }, [moThe, q.data]);
@@ -136,6 +146,8 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
             title={chuaGan ? 'Hiện mọi thẻ' : 'Thẻ chưa gắn mặt hàng: mở thẻ, chọn mặt hàng để truy vết người giữ ở Hành trình mặt hàng (ACC95)'}>{chuaGan ? `Đang lọc: chưa gắn mặt hàng (${soChuaGan}) ✕` : `Chưa gắn mặt hàng (${soChuaGan})`}</button>}
           {(soLech > 0 || lechSo) && <button className="btn btn-sm" onClick={() => setLechSo(!lechSo)}
             title={lechSo ? 'Hiện mọi thẻ' : 'Nguyên giá trên thẻ khác số trên sổ của chứng từ nguồn (giá vốn tháng tính lại, chứng từ sửa / huỷ): mở thẻ, bấm Lấy theo sổ'}>{lechSo ? `Đang lọc: lệch sổ (${soLech}) ✕` : `Lệch sổ (${soLech})`}</button>}
+          {!decrease && (soCho > 0 || (choQ.data?.ledgerBalance ?? 0) !== 0) && <button className="btn btn-sm" onClick={() => setSoDuCho(true)}
+            title="Chứng từ mua ghi Nợ 2411 (Chờ ghi tăng) còn chưa lập đủ thẻ — xem số dư, lập thẻ">Chờ ghi tăng ({soCho})</button>}
           <button className="btn btn-sm" style={gomTen ? { fontWeight: 600, borderColor: 'var(--base, #2563eb)', color: 'var(--base, #2563eb)' } : undefined} onClick={() => setGomTen(!gomTen)}
             title={gomTen ? 'Hiện từng thẻ' : 'Gom các thẻ cùng tên: bấm tên để mở / thu danh sách thẻ'}>{gomTen ? 'Đang gom theo tên ✕' : 'Gom theo tên'}</button>
           <PrintButton bare screen={meta.code} templates={assetTemplates(kind, decrease ? 'first' : false)} disabled={!picked.length} label={picked.length ? `In ${picked.length} thẻ đã chọn` : 'In (tích chọn thẻ)'} getDocs={() => loadAssetCards(picked)} />
@@ -192,18 +204,16 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
       </div>
       {editing && <AssetForm value={editing} kind={kind} printScreen={meta.code} onClose={() => setEditing(null)} />}
       {importing && <ImportDialog onClose={() => setImporting(false)} />}
-      {tuChungTu && <ChonChungTuMua kind={kind} onClose={() => setTuChungTu(false)} onPick={(u) => {
-        setTuChungTu(false);
-        setEditing({ isNew: true, kind, status: 'in_use', quantity: 1, allocations: [], name: u.productName || u.description.replace(/\s+của\s+.*$/i, '').slice(0, 200), branchCode: u.branchCode,
-          acquiredDate: u.docDate, startDate: u.docDate, originalCost: u.amount, ...(kind === 'fixed_asset' ? { assetAccount: u.account } : { depreciationAccount: u.account }),
-          source: { eventId: u.eventId, lineNo: u.lineNo }, sourceDocNo: u.docNo, sku: u.sku });
-      }} />}
+      {tuChungTu && <ChonChungTuMua kind={kind} onClose={() => setTuChungTu(false)} onPick={(u) => { setTuChungTu(false); lapTuDong(u); }} />}
+      {soDuCho && <SoDuChoGhiTang onClose={() => setSoDuCho(false)} onPick={(u) => { setSoDuCho(false); lapTuDong(u); }} />}
     </>
   );
 }
 
 // [2026-12-04 09:50 PM Nguyễn Văn Thủy] HD — chọn dòng chứng từ mua đã ghi sổ (Nợ 211 / 213 / 242, đối ứng phải trả / tiền) chưa có thẻ → mở thẻ điền sẵn; lập thẻ không ghi sổ lại (tài liệu 40 B4) (đóng góp)
-interface UngVien { eventId: string; lineNo: number; docNo: string; docDate: string; branchCode: string; account: string; amount: number; description: string; sku: string | null; productName: string | null; partnerName: string | null }
+// [2026-12-09 kiennt] NT-MH-053 — dòng chờ ghi tăng (Nợ 2411): amount = số còn lại, lineAmount = tiền dòng; lập thẻ dần, mỗi thẻ ghi Nợ TK nguyên giá / Có 2411 (đóng góp)
+interface UngVien { eventId: string; lineNo: number; docNo: string; docDate: string; branchCode: string; account: string; amount: number; lineAmount?: number; choGhiTang?: boolean; description: string; sku: string | null; productName: string | null; partnerName: string | null }
+interface SoDuCho { to: string; total: number; ledgerBalance: number; rows: { eventId: string; lineNo: number; docNo: string; docDate: string; branchCode: string; account: string; description: string; partnerName: string | null; lineAmount: number; increased: number; remaining: number }[] }
 function ChonChungTuMua({ kind, onClose, onPick }: { kind: AssetKind; onClose: () => void; onPick: (u: UngVien) => void }) {
   const q = useQuery({ queryKey: ['assets', 'from-purchases', kind], staleTime: 0, queryFn: () => api.get<UngVien[]>('/api/v1/assets/from-purchases', { kind }) });
   return (
@@ -219,9 +229,51 @@ function ChonChungTuMua({ kind, onClose, onPick }: { kind: AssetKind; onClose: (
               { key: 'partnerName', header: 'Nhà cung cấp', width: 200 },
               { key: 'description', header: 'Diễn giải' },
               { key: 'account', header: 'TK Nợ', type: 'code', width: 80 },
-              { key: 'amount', header: 'Số tiền', type: 'money', width: 120 },
+              { key: 'cach', header: 'Cách', width: 110, value: (r) => (r.choGhiTang ? 'Chờ ghi tăng' : 'Ghi tăng ngay'), render: (r) => (r.choGhiTang ? <span className="badge badge-warn" title="Lập thẻ ghi Nợ TK nguyên giá / Có TK chờ ghi tăng; lập dần được đến hết số còn lại">Chờ ghi tăng</span> : <span className="muted">Ghi tăng ngay</span>) },
+              { key: 'lineAmount', header: 'Tiền dòng', type: 'money', width: 120, value: (r) => r.lineAmount ?? r.amount },
+              { key: 'amount', header: 'Còn lại', type: 'money', width: 120 },
               { key: 'chon', header: '', noFilter: true, noSort: true, width: 90, value: () => '', render: (r) => <button type="button" className="btn btn-sm btn-primary" onClick={() => onPick(r)}>Lập thẻ</button> },
             ] satisfies Column<UngVien>[]} />
+        )}
+      </div>
+    </Modal>
+  );
+}
+
+/**
+ * [2026-12-09 kiennt] NT-MH-053 — SỐ DƯ CHỜ GHI TĂNG đến ngày: dòng mua Nợ 2411 còn chưa lập đủ thẻ; tổng còn lại so với số dư 2411 trên Sổ cái
+ *   (lệch = có bút toán 2411 không qua thẻ). Cuối kỳ số dư phải về 0 (đóng góp)
+ */
+function SoDuChoGhiTang({ onClose, onPick }: { onClose: () => void; onPick: (u: UngVien) => void }) {
+  const [den, setDen] = useState(today());
+  const q = useQuery({ queryKey: ['assets', 'pending-increase', den], enabled: /^\d{4}-\d{2}-\d{2}$/.test(den), queryFn: () => api.get<SoDuCho>('/api/v1/assets/pending-increase', { to: den }) });
+  const d = q.data;
+  const lech = d ? Math.round(d.ledgerBalance - d.total) : 0;
+  return (
+    <Modal wide title="Số dư chờ ghi tăng (TK 2411)" onClose={onClose} footer={<button className="btn" onClick={onClose}>Đóng</button>}>
+      <div className="full">
+        <div className="row" style={{ gap: 12, alignItems: 'center', marginBottom: 6 }}>
+          <Field label="Đến ngày"><NgayInput className="input" style={{ width: 140 }} value={den} onChange={(e) => setDen(e.target.value)} /></Field>
+          {d && <span>Còn chờ ghi tăng <b>{money(d.total)}</b> · Số dư 2411 trên Sổ cái <b>{money(d.ledgerBalance)}</b>
+            {lech !== 0 && <span className="text-warn" title="Có bút toán TK 2411 không qua thẻ (phiếu kế toán tay, XDCB…) — rà ở Sổ cái TK 2411"> · lệch {money(lech)}</span>}</span>}
+        </div>
+        <ErrorBox error={q.error ? errorText(q.error) : null} />
+        {q.isLoading ? <Loading /> : (
+          <DataGrid storageKey="so-du-cho-ghi-tang" rows={d?.rows ?? []} rowKey={(r) => `${r.eventId}-${r.lineNo}`}
+            emptyText="Không còn dòng mua nào chờ ghi tăng đến ngày này"
+            columns={[
+              { key: 'docDate', header: 'Ngày chứng từ', type: 'date', width: 92 },
+              { key: 'docNo', header: 'Số chứng từ', type: 'code', width: 120 },
+              { key: 'branchCode', header: 'Chi nhánh', type: 'code', width: 80 },
+              { key: 'partnerName', header: 'Nhà cung cấp', width: 180 },
+              { key: 'description', header: 'Diễn giải' },
+              { key: 'account', header: 'TK', type: 'code', width: 70 },
+              { key: 'lineAmount', header: 'Tiền dòng', type: 'money', width: 115 },
+              { key: 'increased', header: 'Đã ghi tăng', type: 'money', width: 115 },
+              { key: 'remaining', header: 'Còn lại', type: 'money', width: 115 },
+              { key: 'chon', header: '', noFilter: true, noSort: true, width: 90, value: () => '', render: (r) => den === today() ? <button type="button" className="btn btn-sm btn-primary"
+                onClick={() => onPick({ eventId: r.eventId, lineNo: r.lineNo, docNo: r.docNo, docDate: r.docDate, branchCode: r.branchCode, account: r.account, amount: r.remaining, lineAmount: r.lineAmount, choGhiTang: true, description: r.description, sku: null, productName: null, partnerName: r.partnerName })}>Lập thẻ</button> : null },
+            ] satisfies Column<SoDuCho['rows'][number]>[]} />
         )}
       </div>
     </Modal>

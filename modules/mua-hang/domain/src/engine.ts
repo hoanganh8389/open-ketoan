@@ -189,6 +189,8 @@ export interface PDoc {
   outsideOrder?: { reason: string; by?: string; at?: string; reviewedBy?: string; reviewedAt?: string; reviewNote?: string };
   /** [2026-12-04 09:02 PM Nguyễn Văn Thủy] HD — mục đích mua của phiếu (ACC41, một phiếu một mục đích, mọi dòng theo phiếu); trống = Hàng hóa (docs/nghiep-vu/40 B1) (đóng góp) */
   purposeCode?: string;
+  /** [2026-12-09 kiennt] NT-MH-053 — mục đích TSCĐ / CCDC / chờ phân bổ: 'cho' = Chờ ghi tăng (Nợ TK chờ ghi tăng 2411, khai thẻ sau ở phân hệ Tài sản); trống = Ghi tăng ngay (đóng góp) */
+  cachGhiTang?: 'cho';
   /** Mã chính sách BỎ trên phiếu này (bỏ tích ở bảng khuyến mại: NCC hết quà, không cho CK lần này…) — mọi phép tính bỏ qua. */
   skipPolicies?: string[];
   /** Phiếu nhập: NGÀY NHẬN HOÁ ĐƠN (hàng nhận = ngày phiếu → có ngày này là đủ hàng + hồ sơ) — mốc tính hạn thanh toán "từ ngày nhận đủ hàng và hồ sơ" (trống = ngày phiếu). 21/11/2026 đổi tên trên giao diện. */

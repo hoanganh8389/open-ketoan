@@ -299,7 +299,7 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
       if (mdd.loi.length) throw Errors.validation(mdd.loi.join('; '));
       const chuaGhep = mdd.loaiThe ? [] : (await import('./muc-dich-dong.js')).dongChuaGhepMa(d, mdd.khongQuaKho);
       if (chuaGhep.length) throw Errors.validation(chuaGhep.join('; '));
-      const loiThe = await (await import('./muc-dich-dong.js')).kiemTheDong(trx, auth.tenantId, d, mdd.loaiThe);
+      const loiThe = await (await import('./muc-dich-dong.js')).kiemTheDong(trx, auth.tenantId, d, mdd.theBatBuoc);
       if (loiThe.length) throw Errors.validation(loiThe.join('; '));
       const dongNgoai = calc.lines.filter((l) => mdd.tkDong(l) && (l.beforeTax || l.tax));
       if (dongNgoai.length && (d.stockReceiptKey || invoicesOf(d).length > 1)) throw Errors.validation(`Mục đích "${mdd.ten}" không qua kho chỉ ghi được khi phiếu có một hoá đơn và không theo phiếu nhập kho có sẵn — đổi mục đích nhập kho hoặc tách chứng từ`);
@@ -362,7 +362,9 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
           links.push(await voucher(trx, auth, {
             docType: 'manual', branchCode: d.branchCode, docDate: d.docDate, description: `Mua ${mdd.ten.toLowerCase()} của ${partner.name} — ${d.docNo}`, partnerCode: d.partnerCode, reference: d.docNo, purpose: 'ap_increase',
             ...(receiptDue(d, calc.dueDate) ? { dueDate: receiptDue(d, calc.dueDate) } : {}),
-            lines: dongNgoai.map((l) => ({ debitAccount: mdd.tkDong(l)!, creditAccount: l.accounts?.payable || A.payable, ...(l.accounts?.tax ? { taxAccount: l.accounts.tax } : {}), amount: Math.round(l.beforeTax), description: `${l.sku ? l.sku + ' ' : ''}${l.name ?? ''} — ${mdd.ten}`.slice(0, 500),
+            // [2026-12-09 kiennt] NT-MH-053 — Chờ ghi tăng CCDC / chờ phân bổ: dòng Nợ 2411 mà thuế không phải thuế TSCĐ → giữ TK thuế đầu vào thường (sổ tự
+            //   đẩy Nợ 241 sang thuế TSCĐ); TK thuế kế toán chọn trên dòng vẫn ưu tiên (đóng góp)
+            lines: dongNgoai.map((l) => ({ debitAccount: mdd.tkDong(l)!, creditAccount: l.accounts?.payable || A.payable, ...(l.accounts?.tax ? { taxAccount: l.accounts.tax } : mdd.choGhiTang && mdd.loaiThe !== 'fixed_asset' ? { taxAccount: A.vatIn } : {}), amount: Math.round(l.beforeTax), description: `${l.sku ? l.sku + ' ' : ''}${l.name ?? ''} — ${mdd.ten}`.slice(0, 500),
               taxCode: l.taxCode, taxAmount: Math.round(l.tax), ...(d.costItem ? { costItem: d.costItem } : {}), ...hd })),
           }, `Mua — ${mdd.ten}`, d.contractCode));
         }

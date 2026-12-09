@@ -27,7 +27,7 @@ import { db, toNumber, type Db } from '../../db/client.js';
 import { Errors } from '../../core/errors.js';
 import { writeAudit } from '../../core/audit.js';
 import type { AuthContext } from '../../core/auth.js';
-import { accountRepository, eventStore } from '../../kernel/public.js';
+import { accountRepository, documentService, eventStore, voucherService } from '../../kernel/public.js';
 import type { DraftLine } from '../../kernel/public.js';
 import {
   addDays, chargeFor, effectiveAt, firstChargePeriod, firstDayOf, fromIndex, lastDayOf, monthIndex, periodLabel, periodOf, scheduleAfter, splitByDays, splitByPercent,
@@ -299,7 +299,8 @@ export const assetService = {
              COALESCE((SELECT SUM((e.payload->>'costDelta')::numeric) FROM asset_events e WHERE e.asset_id = a.id AND e.kind = 'revaluation'), 0) AS reval_cost,
              -- [2026-12-05 05:50 PM Nguyễn Văn Thủy] HD — T03: nguyên giá theo sổ hiện nay của dòng nguồn (bút toán còn hiệu lực). Nguồn là phiếu giá vốn tháng
              -- (gộp theo mã) → khớp mã hàng + TK; nguồn khác → khớp đúng dòng. Tính lại giá vốn / sửa chứng từ thì thẻ thấy lệch (đóng góp)
-             CASE WHEN a.source_event_id IS NULL THEN NULL ELSE COALESCE((
+             -- [2026-12-09 kiennt] NT-MH-053 — thẻ từ dòng chờ ghi tăng (một dòng nhiều thẻ): nguyên giá theo phiếu ghi tăng riêng, không so với dòng nguồn (đóng góp)
+             CASE WHEN a.source_event_id IS NULL OR EXISTS (SELECT 1 FROM asset_events x WHERE x.asset_id = a.id AND x.kind = 'increase' AND x.payload ? 'postingDocKey') THEN NULL ELSE COALESCE((
                SELECT SUM(l2.debit) FROM (
                  SELECT l0.account_code, l0.product_sku, l0.line_no, e0.doc_type, e0.event_id
                    FROM bizcity_read.ledger_lines l0 JOIN bizcity_read.ledger_entries e0 ON e0.id = l0.entry_id
@@ -351,7 +352,21 @@ export const assetService = {
       const b = await buildAssetRow(trx, auth.tenantId, input, await loadLookups(trx, auth.tenantId));
       if (b.problems.length) throw Errors.validation('Thẻ tài sản chưa đúng', b.problems);
       const nguon = await nguonThe(trx, auth.tenantId, input, auth.actorName);
-      const r = await trx.insertInto('assets').values({ tenant_id: auth.tenantId, ...b.row, ...nguon }).returning('id').executeTakeFirstOrThrow();
+      // [2026-12-09 kiennt] NT-MH-053 — thẻ lập từ dòng chờ ghi tăng: đọc dòng TRƯỚC khi ghi thẻ (sau khi ghi, số còn lại đã trừ thẻ này) (đóng góp)
+      const cho = input.source ? (await ungVienGhiTang(trx, auth.tenantId, input.kind, { eventId: input.source.eventId, lineNo: input.source.lineNo })).find((u) => u.choGhiTang) : undefined;
+      let ghiTang: { docKey: string; docNo: string; id: string } | null = null;
+      if (cho) {
+        const tkNo = input.kind === 'fixed_asset' ? b.row.asset_account : b.row.depreciation_account;
+        if (!tkNo || tkNo.startsWith(DAU_TK_CHO)) throw Errors.validation(`Thẻ ${KIND_LABEL[input.kind].toLowerCase()} chưa có TK ${input.kind === 'fixed_asset' ? 'nguyên giá (211x, 213x)' : 'chờ phân bổ (242x)'} — chọn nhóm tài sản hoặc khai TK trên thẻ (không dùng TK chờ ghi tăng ${cho.account})`);
+        const dien = `Ghi tăng ${KIND_LABEL[input.kind].toLowerCase()} ${b.row.code} ${b.row.name} — từ ${cho.docNo}`.slice(0, 500);
+        const ct = await voucherService.createIn(trx, auth, {
+          docType: 'manual', branchCode: cho.branchCode, docDate: input.acquiredDate || input.startDate, description: dien, counterparty: '', reference: cho.docNo,
+          lines: [{ debitAccount: tkNo, creditAccount: cho.account, amount: fromCents(toCents(input.originalCost)), description: dien }],
+        } as Parameters<typeof voucherService.createIn>[2]);
+        ghiTang = { docKey: ct.docKey, docNo: ct.docNo, id: String(ct.id) };
+      }
+      const cotNguon = cho && ghiTang ? { ...nguon, source_event_id: ghiTang.id, source_line_no: null, source_doc_no: cho.docNo } : nguon;
+      const r = await trx.insertInto('assets').values({ tenant_id: auth.tenantId, ...b.row, ...cotNguon }).returning('id').executeTakeFirstOrThrow();
       await saveAllocations(trx, r.id, b.allocRows);
       // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — tài sản THAM CHIẾU nhóm cố định của danh mục hàng hoá, dịch vụ (0222 group_role): thẻ CCDC / TSCĐ /
       //   chờ phân bổ trỏ mặt hàng CHƯA có nhóm → gắn nhóm cố định cùng vai trò (TK 213 → TSCĐ vô hình); đã có nhóm giữ nguyên (đóng góp)
@@ -363,7 +378,13 @@ export const assetService = {
       // [2026-12-07 Nguyễn Văn Thủy] GHI TĂNG TỪ CHỨNG TỪ MUA là một phiếu ghi tăng ở sổ chứng từ chung (0213): dòng asset_events loại increase mang số chứng từ
       //   nguồn → sổ chứng từ có phiếu "Ghi tăng tài sản", nối về phiếu kế toán nguồn (và qua đó chứng từ mua hàng) ở Hành trình HT18. Nhiều thẻ từ
       //   cùng một chứng từ mua = một phiếu ghi tăng nhiều dòng. Trước đây chỉ lập thẻ, sổ chứng từ không thấy (đóng góp)
-      if (nguon.source_event_id) {
+      if (cho && ghiTang) {
+        await trx.insertInto('asset_events').values({
+          tenant_id: auth.tenantId, asset_id: r.id, kind: 'increase', event_date: input.acquiredDate || input.startDate, doc_no: ghiTang.docNo,
+          payload: JSON.stringify({ eventId: cho.eventId, lineNo: cho.lineNo, total: input.originalCost, choGhiTang: true, postingDocKey: ghiTang.docKey, postingEventId: ghiTang.id }),
+          note: `Ghi tăng từ chứng từ chờ ghi tăng ${cho.docNo} (Có ${cho.account})`, created_by: auth.actorName,
+        }).execute();
+      } else if (nguon.source_event_id) {
         await trx.insertInto('asset_events').values({
           tenant_id: auth.tenantId, asset_id: r.id, kind: 'increase', event_date: input.acquiredDate ?? input.startDate, doc_no: nguon.source_doc_no ?? '',
           payload: JSON.stringify({ eventId: nguon.source_event_id, lineNo: nguon.source_line_no, total: input.originalCost }), note: `Ghi tăng từ chứng từ ${nguon.source_doc_no ?? ''}`.trim(), created_by: auth.actorName,
@@ -385,6 +406,13 @@ export const assetService = {
       if (!cur) throw Errors.notFound(`tài sản ${code}`);
       const b = await buildAssetRow(trx, auth.tenantId, { ...input, code }, await loadLookups(trx, auth.tenantId));
       if (b.problems.length) throw Errors.validation('Thẻ tài sản chưa đúng', b.problems);
+      // [2026-12-09 kiennt] NT-MH-053 — thẻ đã có phiếu ghi tăng từ TK chờ ghi tăng: nguyên giá, TK ghi tăng, ngày ghi tăng phải khớp phiếu đó (đóng góp)
+      const gt = await phieuGhiTangCho(trx, cur.id);
+      if (gt) {
+        const tk = (x: { kind: string; asset_account: string | null; depreciation_account: string | null }) => (x.kind === 'fixed_asset' ? x.asset_account : x.depreciation_account);
+        if (Math.abs(gt.total - Number(b.row.original_cost)) >= 0.005 || tk(cur) !== tk(b.row) || gt.ngay !== (b.row.acquired_date || b.row.start_date))
+          throw Errors.conflict(`Thẻ ${code} đã có phiếu ghi tăng từ TK chờ ghi tăng — không sửa nguyên giá, TK ghi tăng, ngày ghi tăng được. Xoá thẻ (huỷ ghi tăng) rồi lập lại`);
+      }
       // [2026-12-04 09:55 PM Nguyễn Văn Thủy] HD — sửa thẻ: đổi / bỏ mặt hàng (DM10) của thẻ; nguồn chứng từ không đổi (đóng góp)
       const hang = input.sku === undefined ? {} : input.sku ? await nguonThe(trx, auth.tenantId, { ...input, source: null }) : { sku: null, item_id: null };
       await trx.updateTable('assets').set({ ...b.row, ...hang, updated_at: new Date() }).where('id', '=', cur.id).execute();
@@ -405,6 +433,9 @@ export const assetService = {
       if (!cur) throw Errors.notFound(`tài sản ${code}`);
       const used = await trx.selectFrom('asset_depreciations').select('id').where('asset_id', '=', cur.id).where('amount', '<>', '0').executeTakeFirst();
       if (used) throw Errors.conflict('Tài sản đã có tháng trích khấu hao / phân bổ: không xoá được. Ghi giảm (thanh lý) hoặc tạm ngừng thay cho xoá.');
+      // [2026-12-09 kiennt] NT-MH-053 — thẻ lập từ dòng chờ ghi tăng: huỷ (đảo) phiếu Nợ TK nguyên giá / Có 2411, dòng quay lại danh sách chờ ghi tăng (đóng góp)
+      const gt = await phieuGhiTangCho(trx, cur.id);
+      if (gt) await documentService.cancelIn(trx, auth, gt.docKey, `Xoá thẻ ${code} — huỷ ghi tăng`);
       await trx.deleteFrom('assets').where('id', '=', cur.id).execute();
       await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'asset.delete', objectType: 'asset', objectId: code });
       return { code };
@@ -874,29 +905,90 @@ async function postBranch(
 // [2026-12-04 10:20 PM Nguyễn Văn Thủy] HD — B6: nhận cả dòng xuất kho (đối ứng TK kho 15x) mục đích Xuất dùng làm CCDC / Chuyển hàng thành TSCĐ (đóng góp)
 // [2026-12-04 09:35 PM Nguyễn Văn Thủy] HD — ghi tăng từ chứng từ mua (tài liệu 40 B4): ứng viên = dòng Nợ 211 / 213 / 242 của chứng từ đã ghi sổ, đối ứng phải trả / tiền /
 // tạm ứng, chưa có thẻ trỏ tới. Lập thẻ không ghi sổ lại (giá trị đã ghi ở chứng từ mua); một dòng một thẻ (chỉ mục duy nhất 0205) (đóng góp)
-const DAU_TK: Record<AssetKind, string> = { fixed_asset: '^(211|213)', tool: '^242', prepaid: '^242' };
-export interface UngVienGhiTang { eventId: string; lineNo: number; docNo: string; docDate: string; docType: string; branchCode: string; account: string; amount: number; description: string; sku: string | null; productName: string | null; partnerName: string | null }
+/**
+ * [2026-12-09 kiennt] NT-MH-053 — CHỜ GHI TĂNG (đóng góp): dòng Nợ TK chờ ghi tăng (đầu 2411 "Mua sắm TSCĐ" — phiếu mua cách "Chờ ghi tăng" hoặc phiếu
+ *   kế toán tay Nợ 2411 / Có phải trả, tiền) hiện ở cả ba loại thẻ. Lập thẻ dần đến hết số còn lại của dòng; mỗi thẻ lập một phiếu kế toán
+ *   Nợ TK nguyên giá / chờ phân bổ của thẻ / Có TK chờ ghi tăng, ngày = ngày ghi tăng trên thẻ. Xoá thẻ thì huỷ (đảo) phiếu đó.
+ *   Dòng Nợ 211 / 213 / 242 (Ghi tăng ngay) như cũ: một dòng một lần lập, không sinh bút toán.
+ */
+const DAU_TK_CHO = '2411';
+const DAU_TK: Record<AssetKind, string> = { fixed_asset: `^(211|213|${DAU_TK_CHO})`, tool: `^(242|${DAU_TK_CHO})`, prepaid: `^(242|${DAU_TK_CHO})` };
+/** amount: số còn được lập thẻ (dòng chờ ghi tăng: tiền dòng trừ nguyên giá các thẻ đã lập; dòng khác: tiền dòng). */
+export interface UngVienGhiTang { eventId: string; lineNo: number; docNo: string; docDate: string; docType: string; branchCode: string; account: string; amount: number; lineAmount: number; choGhiTang: boolean; description: string; sku: string | null; productName: string | null; partnerName: string | null }
+/**
+ * Nguyên giá đã ghi tăng từ một dòng chờ ghi tăng (e, l): cộng các lần ghi tăng (asset_events increase có postingDocKey) trỏ dòng đó.
+ * Một dòng nhiều thẻ nên thẻ KHÔNG trỏ dòng 2411 qua source_event_id / source_line_no (chỉ mục assets_nguon_duy_nhat: một dòng nguồn một thẻ) —
+ * thẻ trỏ phiếu ghi tăng của chính nó; dòng 2411 nằm ở payload (eventId, lineNo) của lần ghi tăng. Xoá thẻ thì lần ghi tăng xoá theo (cascade).
+ */
+const daGhiTang = (den?: string) => sql`COALESCE((SELECT SUM((x.payload->>'total')::numeric) FROM asset_events x
+  WHERE x.tenant_id = e.tenant_id AND x.kind = 'increase' AND x.payload ? 'postingDocKey' AND x.payload->>'eventId' = e.event_id::text
+    AND (x.payload->>'lineNo')::int = l.line_no ${den ? sql`AND x.event_date <= ${den}::date` : sql``}), 0)`;
+const daLapTuDong = daGhiTang();
 
 export async function ungVienGhiTang(trx: Db, tenantId: string, kind: AssetKind, f: { eventId?: string; lineNo?: number } = {}): Promise<UngVienGhiTang[]> {
-  const r = await sql<{ event_id: string; line_no: number; doc_no: string; doc_date: string; doc_type: string; branch_code: string; account_code: string; debit: string; description: string; product_sku: string | null; product_name: string | null; partner_name: string | null }>`
-    SELECT e.event_id::text, l.line_no, e.doc_no, e.doc_date::text, e.doc_type, b.code AS branch_code, l.account_code, l.debit::text, COALESCE(NULLIF(l.description, ''), e.description, '') AS description,
+  const r = await sql<{ event_id: string; line_no: number; doc_no: string; doc_date: string; doc_type: string; branch_code: string; account_code: string; debit: string; da_lap: string; description: string; product_sku: string | null; product_name: string | null; partner_name: string | null }>`
+    SELECT e.event_id::text, l.line_no, e.doc_no, e.doc_date::text, e.doc_type, b.code AS branch_code, l.account_code, l.debit::text, ${daLapTuDong}::text AS da_lap, COALESCE(NULLIF(l.description, ''), e.description, '') AS description,
            NULLIF(l.product_sku, '') AS product_sku, l.product_name, e.partner_name
       FROM bizcity_read.ledger_lines l JOIN bizcity_read.ledger_entries e ON e.id = l.entry_id JOIN branches b ON b.id = e.branch_id
      WHERE e.tenant_id = ${tenantId}::bigint AND e.status = 'posted' AND NOT e.is_reversal AND l.debit > 0 AND l.account_code ~ ${DAU_TK[kind]}
        AND EXISTS (SELECT 1 FROM bizcity_read.ledger_lines c WHERE c.entry_id = l.entry_id AND c.pair_no = l.pair_no AND c.credit > 0 AND c.account_code ~ '^(331|111|112|141|338|15)')
-       AND NOT EXISTS (SELECT 1 FROM assets a WHERE a.tenant_id = e.tenant_id AND a.source_event_id = e.event_id AND (a.source_line_no = l.line_no OR a.source_line_no IS NULL))
+       AND (CASE WHEN l.account_code LIKE ${DAU_TK_CHO + '%'} THEN l.debit > ${daLapTuDong}
+            ELSE NOT EXISTS (SELECT 1 FROM assets a WHERE a.tenant_id = e.tenant_id AND a.source_event_id = e.event_id AND (a.source_line_no = l.line_no OR a.source_line_no IS NULL)) END)
        ${f.eventId ? sql`AND e.event_id = ${f.eventId}::bigint AND l.line_no = ${f.lineNo ?? -1}` : sql``}
      ORDER BY e.doc_date DESC, e.doc_no, l.line_no LIMIT 500`.execute(trx);
   return r.rows.map((x) => ({ eventId: x.event_id, lineNo: x.line_no, docNo: x.doc_no, docDate: x.doc_date.slice(0, 10), docType: x.doc_type, branchCode: x.branch_code, account: x.account_code,
-    amount: Number(x.debit), description: x.description, sku: x.product_sku, productName: x.product_name, partnerName: x.partner_name }));
+    choGhiTang: x.account_code.startsWith(DAU_TK_CHO), lineAmount: Number(x.debit),
+    amount: x.account_code.startsWith(DAU_TK_CHO) ? fromCents(toCents(Number(x.debit) - Number(x.da_lap))) : Number(x.debit), description: x.description, sku: x.product_sku, productName: x.product_name, partnerName: x.partner_name }));
+}
+
+/** [2026-12-09 kiennt] NT-MH-053 — docKey phiếu ghi tăng (Nợ TK nguyên giá / Có TK chờ ghi tăng) của thẻ; null = thẻ không lập từ dòng chờ ghi tăng (đóng góp) */
+async function phieuGhiTangCho(trx: Db, assetId: string): Promise<{ docKey: string; ngay: string; total: number } | null> {
+  const r = await sql<{ k: string; d: string; t: string }>`SELECT payload->>'postingDocKey' AS k, event_date::text AS d, payload->>'total' AS t FROM asset_events
+     WHERE asset_id = ${assetId} AND kind = 'increase' AND payload ? 'postingDocKey' ORDER BY id DESC LIMIT 1`.execute(trx);
+  const x = r.rows[0];
+  return x ? { docKey: x.k, ngay: x.d.slice(0, 10), total: Number(x.t) } : null;
+}
+
+/**
+ * [2026-12-09 kiennt] NT-MH-053 — SỐ DƯ CHỜ GHI TĂNG đến ngày (đóng góp): từng dòng Nợ TK chờ ghi tăng (đầu 2411, đối ứng phải trả / tiền) đã ghi sổ đến
+ *   ngày, trừ nguyên giá các thẻ đã ghi tăng đến ngày; chỉ dòng còn lại > 0. ledgerBalance = số dư Nợ TK đầu 2411 trên Sổ cái cùng ngày — lệch với tổng
+ *   còn lại nghĩa là có bút toán 2411 không qua thẻ (phiếu kế toán tay kết chuyển, XDCB…), kế toán rà ở Sổ cái.
+ */
+export async function soDuChoGhiTang(trx: Db, tenantId: string, q: { to: string; branchCodes?: string[] }) {
+  const cn = q.branchCodes?.length ? sql`AND b.code IN (${sql.join(q.branchCodes)})` : sql``;
+  const r = await sql<{ event_id: string; line_no: number; doc_no: string; doc_date: string; branch_code: string; account_code: string; debit: string; da_lap: string; description: string; partner_name: string | null }>`
+    SELECT e.event_id::text, l.line_no, e.doc_no, e.doc_date::text, b.code AS branch_code, l.account_code, l.debit::text,
+           ${daGhiTang(q.to)}::text AS da_lap,
+           COALESCE(NULLIF(l.description, ''), e.description, '') AS description, e.partner_name
+      FROM bizcity_read.ledger_lines l JOIN bizcity_read.ledger_entries e ON e.id = l.entry_id JOIN branches b ON b.id = e.branch_id
+     WHERE e.tenant_id = ${tenantId}::bigint AND e.status = 'posted' AND NOT e.is_reversal AND l.debit > 0 AND l.account_code LIKE ${DAU_TK_CHO + '%'}
+       AND e.doc_date <= ${q.to}::date ${cn}
+       AND EXISTS (SELECT 1 FROM bizcity_read.ledger_lines c WHERE c.entry_id = l.entry_id AND c.pair_no = l.pair_no AND c.credit > 0 AND c.account_code ~ '^(331|111|112|141|338|15)')
+     ORDER BY e.doc_date, e.doc_no, l.line_no`.execute(trx);
+  const rows = r.rows.map((x) => ({ eventId: x.event_id, lineNo: x.line_no, docNo: x.doc_no, docDate: x.doc_date.slice(0, 10), branchCode: x.branch_code, account: x.account_code,
+    description: x.description, partnerName: x.partner_name, lineAmount: Number(x.debit), increased: Number(x.da_lap), remaining: fromCents(toCents(Number(x.debit) - Number(x.da_lap))) }))
+    .filter((x) => x.remaining > 0.005);
+  const sd = await sql<{ n: string | null }>`
+    SELECT SUM(d.debit - d.credit)::text AS n FROM bizcity_read.ledger_balances_daily d JOIN branches b ON b.id = d.branch_id
+     WHERE d.tenant_id = ${tenantId}::bigint AND d.account_code LIKE ${DAU_TK_CHO + '%'} AND d.posting_date <= ${q.to}::date ${cn}`.execute(trx);
+  const total = fromCents(rows.reduce((t, x) => t + toCents(x.remaining), 0));
+  return { to: q.to, rows, total, ledgerBalance: Number(sd.rows[0]?.n ?? 0) };
 }
 
 /** Cột nguồn của thẻ mới: kiểm dòng sổ còn là ứng viên (đã ghi sổ, đúng TK theo loại thẻ, chưa có thẻ); mặt hàng (nếu có) phải có trong DM10. */
 async function nguonThe(trx: Db, tenantId: string, input: AssetInput, actor?: string) {
   const out: { source_event_id?: string; source_line_no?: number; source_doc_no?: string; sku?: string; item_id?: string | null } = {};
   if (input.source) {
+    // [2026-12-09 kiennt] NT-MH-053 — hai người cùng lập thẻ từ một dòng chờ ghi tăng: khoá theo dòng để người sau thấy số còn lại đã giảm (đóng góp)
+    await sql`SELECT pg_advisory_xact_lock(hashtext(${`tai-san.ghi-tang:${tenantId}:${input.source.eventId}:${input.source.lineNo}`}))`.execute(trx);
     const uv = await ungVienGhiTang(trx, tenantId, input.kind, { eventId: input.source.eventId, lineNo: input.source.lineNo });
     if (!uv.length) throw Errors.conflict('Dòng chứng từ này không còn ghi tăng được: đã có thẻ, chứng từ chưa ghi sổ / đã huỷ, hoặc tài khoản không đúng loại thẻ');
+    const u = uv[0]!;
+    if (u.choGhiTang) {
+      if (input.originalCost - u.amount > 0.5) throw Errors.validation(`Dòng ${u.docNo} còn ${u.amount.toLocaleString('vi-VN')} đ chờ ghi tăng, thẻ nhập nguyên giá ${input.originalCost.toLocaleString('vi-VN')} đ — giảm nguyên giá hoặc chia thẻ`);
+      const ngay = input.acquiredDate || input.startDate;
+      if (ngay < u.docDate) throw Errors.validation(`Ngày ghi tăng ${ngay} trước ngày chứng từ mua ${u.docDate} (${u.docNo}) — sửa Ngày ghi tăng trên thẻ`);
+    }
     Object.assign(out, { source_event_id: input.source.eventId, source_line_no: input.source.lineNo, source_doc_no: uv[0]!.docNo });
   }
   if (input.sku) {
