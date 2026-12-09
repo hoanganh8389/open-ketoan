@@ -26,6 +26,8 @@ import { authOf, requirePermission, requireUser } from '../../core/auth.js';
 import { ok, idParamSchema, idSchema } from '../../core/http.js';
 import { changePasswordSchema, roleAssignSchema, roleRevokeSchema, userCreateSchema, userUpdateSchema } from './access.schemas.js';
 import { accessService } from './access.service.js';
+import { accessRepository } from './access.repository.js';
+import { db } from '../../db/client.js';
 import { roleAssignmentService } from './role-assignment.service.js';
 import { tenantRoleActions, tenantRoleReadRoutes } from './tenant-role.routes.js';
 import { signSession, verifySession } from '../../core/security/tokens.js';
@@ -103,7 +105,10 @@ export async function accessRoutes(app: FastifyInstance): Promise<void> {
     handler: async (req, reply) => {
       const input = { ...req.body, id: req.params.id };
       if (req.body.password !== undefined || req.body.isActive !== undefined) { markDeprecated(reply); return runCoreAction(userUpdateLegacy, input, req, reply); }
-      return runCoreAction(usersUpdateAction, input, req, reply, themId);
+      // [2026-12-10 04:10 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2b: giữ trường sessionsRevoked của khuôn cũ một bản — lõi thu hồi mọi phiên khi đổi vai chính
+      const truoc = await accessRepository.findUser(db, authOf(req).tenantId, req.params.id);
+      const doiVai = req.body.role !== undefined && truoc !== undefined && req.body.role !== truoc.role;
+      return runCoreAction(usersUpdateAction, input, req, reply, (d: { user: { id: string } }) => ({ ...themId(d), sessionsRevoked: doiVai }));
     },
   });
   registerActions([userCreateLegacy, userUpdateLegacy, usersCreateAction, usersUpdateAction]);
