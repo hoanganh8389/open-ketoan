@@ -1191,15 +1191,19 @@ Vẫn ${viec}?`);
   /** Xếp các ô (tiêu đề / dòng) theo thứ tự cột đang dùng; ô false / null (cột không áp cho loại phiếu) bỏ qua. */
   const xepCot = (cells: [string, ReactNode][]) => cells.filter(([, n]) => n !== false && n !== null && n !== undefined)
     .sort((a, b) => cotTheoThuTu.indexOf(a[0]) - cotTheoThuTu.indexOf(b[0])).map(([k, n]) => <Fragment key={k}>{n}</Fragment>);
-  /** Dòng Cộng: chữ cộng chiếm các cột trước cột tiền đầu tiên; cột tiền ghi tổng, cột khác để trống. */
+  /** Dòng Cộng: mỗi cột một ô (kẻ ô như thân bảng); cột số lượng / tiền ghi tổng, chữ "Cộng" ở ô Mã hàng, cột khác để trống. */
+  // [2026-12-09 kiennt] NT-MH-054 — bỏ dòng chữ dài "Cộng — mua · KM người bán · KM NTD / quà · Tiền hàng − CK": tổng đặt đúng ô của cột (SL, CK, tiền, thuế) (đóng góp)
   const dongCong = (nhan: ReactNode) => {
     const ds = cotTheoThuTu.filter((k) => cotHien[k]);
-    const soO = (k: string) => (k === 'ck' ? 2 : k === 'lo' ? 3 : 1);
-    const TONG: Record<string, ReactNode> = { tien: fmt(tongTab.beforeTax), vat: fmt(tongTab.tax), gom: <b>{fmt(tongTab.beforeTax + tongTab.tax)}</b> };
-    const dau = ds.findIndex((k) => k in TONG);
-    const truoc = dau < 0 ? ds : ds.slice(0, dau);
-    return <>{<td colSpan={truoc.reduce((t, k) => t + soO(k), 0)}>{nhan}</td>}
-      {(dau < 0 ? [] : ds.slice(dau)).map((k) => (k in TONG ? <td key={k} className="num">{TONG[k]}</td> : <td key={k} colSpan={soO(k)} />))}</>;
+    const slTong = tongTab.buy + tongTab.gs + tongTab.gc;
+    const TONG: Record<string, ReactNode> = {
+      sl: <span title={`Mua ${fmt(tongTab.buy)} · KM người bán ${fmt(tongTab.gs)} · KM NTD / quà ${fmt(tongTab.gc)}`}>{fmt(slTong)}</span>,
+      tien: fmt(tongTab.beforeTax), vat: fmt(tongTab.tax), gom: <b>{fmt(tongTab.beforeTax + tongTab.tax)}</b>,
+    };
+    return <>{ds.map((k) => (k === 'ma' ? <td key={k}>{nhan}</td>
+      : k === 'ck' ? <Fragment key={k}><td /><td className="num" title={`Tiền hàng ${fmt(tongTab.gross)} − chiết khấu`}>{tongTab.ck ? fmt(tongTab.ck) : ''}</td></Fragment>
+      : k === 'lo' ? <Fragment key={k}><td /><td /><td /></Fragment>
+      : k in TONG ? <td key={k} className="num">{TONG[k]}</td> : <td key={k} />))}</>;
   };
   // [2026-11-25 12:00 AM Nguyễn Văn Thủy] MH — Chi nhánh nhận ở đầu đơn (chọn nhiều): đơn cũ chưa thiết lập thì suy từ chi nhánh nhận chính + các dòng (đóng góp)
   // [2026-11-25 12:00 AM Nguyễn Văn Thủy] MH — bỏ chọn hết chi nhánh nhận → danh sách rỗng, đơn nhận tại chi nhánh lập chứng từ (đóng góp)
@@ -1593,7 +1597,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                   <PartnerPicker kind="supplier" value={v.partnerCode} onChange={pickPartner} activeOnly addKind="supplier" disabled={readOnly} />
                 </div>
                 {/* [2026-12-09 kiennt] NT-MH-052 — tên NCC thành một ô riêng cạnh mã (không hiện dòng chữ dưới ô mã nữa); MST, địa chỉ rê chuột hoặc bấm (i) cạnh nhãn xem hồ sơ (đóng góp) */}
-                <div className="field"><label style={{ display: 'flex', alignItems: 'center', gap: 4 }}>Tên nhà cung cấp{v.partnerCode && <NccInfo code={v.partnerCode} showName={false} />}</label>
+                <div className="field">{/* [2026-12-09 kiennt] NT-MH-054 — nhãn có nút (i) giữ đúng một dòng như nhãn bên cạnh → ô Tên NCC thẳng hàng (đóng góp) */}<label className="nhan-co-nut" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>Tên nhà cung cấp{v.partnerCode && <NccInfo code={v.partnerCode} showName={false} />}</label>
                   <input className="input" readOnly tabIndex={-1} value={v.partnerCode ? names.partnerName(v.partnerCode) : ''} placeholder="Theo nhà cung cấp"
                     title={v.partnerCode ? [names.partnerName(v.partnerCode), names.partner(v.partnerCode)?.taxCode ? `MST ${names.partner(v.partnerCode)?.taxCode}` : '', names.partner(v.partnerCode)?.address ?? ''].filter(Boolean).join(' · ') : 'Chọn nhà cung cấp ở ô bên cạnh'} /></div>
                 {nhapTT && v.partnerCode && <div className="field span2"><label title="Nhập mua trực tiếp đang bật: hợp đồng, đơn đặt, lý do nhập ngoài đơn không bắt buộc — bấm để mở ra xem / chọn">Hợp đồng, đơn đặt</label>
@@ -2190,11 +2194,10 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                             </div></td>
                             : <td key={k} colSpan={k === 'ck' ? 2 : k === 'lo' ? 3 : 1} />))}
                         </tr>))}
-                      {dongTrong && !v.lines.length && !isGiftDoc && (v.partnerCode || lastOfPartner) && <tr><td colSpan={40} className="muted" style={{ fontSize: 12 }}>
+                      {/* [2026-12-09 kiennt] NT-MH-054 — bỏ nút "Điền mặt hàng của NCC" + chữ "hoặc Ctrl + V…" dưới dòng trống (đã có ở Lấy từ ▾; dán Excel vẫn dùng được) (đóng góp) */}
+                      {dongTrong && !v.lines.length && !isGiftDoc && lastOfPartner && <tr><td colSpan={40} className="muted" style={{ fontSize: 12 }}>
                         <div className="row" style={{ gap: 8 }}>
-                          {v.partnerCode && <button className="btn btn-sm" onClick={() => setFill(true)}>Điền mặt hàng của NCC</button>}
                           {lastOfPartner && <button className="btn btn-sm" onClick={() => copyLines(lastOfPartner)} title={`Chép mã hàng, số lượng, giá của ${tenPhieuTruoc} gần nhất với nhà cung cấp này — sửa lại cho lần này`}>Chép dòng hàng của {tenPhieuTruoc} {lastOfPartner.docNo} ({dmy(lastOfPartner.docDate)})</button>}
-                          <span>· hoặc Ctrl + V dán dòng hàng chép từ Excel</span>
                         </div></td></tr>}
                       {/* Ô trống nhận focus: bấm vào rồi Ctrl + V dán thẳng dòng hàng từ Excel (sự kiện dán đi lên tbody). */}
                       {!v.lines.length && !dongTrong && <tr><td colSpan={40} className="lines-empty" tabIndex={readOnly ? undefined : 0}>
@@ -2210,7 +2213,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                     </tbody>
                     {!isGiftDoc && (
                       <tfoot>
-                        <tr>{dongCong(<>{cnTab && cnTabs.length > 1 ? <b title={`Cộng các dòng giao cho ${names.branchName(cnTab)} — cả đơn (mọi chi nhánh): xem tab Tất cả / Phải trả NCC`}>Cộng {cnTab}</b> : 'Cộng'} — mua {fmt(tongTab.buy)} · KM người bán {fmt(tongTab.gs)} · KM NTD / quà {fmt(tongTab.gc)} <span style={{ float: 'right' }}>Tiền hàng {fmt(tongTab.gross)} − CK {fmt(tongTab.ck)}</span></>)}</tr>
+                        <tr>{dongCong(cnTab && cnTabs.length > 1 ? <b title={`Cộng các dòng giao cho ${names.branchName(cnTab)} — cả đơn (mọi chi nhánh): xem tab Tất cả / Phải trả NCC`}>Cộng {cnTab}</b> : 'Cộng')}</tr>
                       </tfoot>
                     )}
                   </table>
