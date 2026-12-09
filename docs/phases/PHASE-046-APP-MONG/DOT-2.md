@@ -146,6 +146,7 @@ Cùng quy tắc phân luồng với 5d-2a: web ở ngữ cảnh an toàn (`https
 
 ## Nhật ký
 
+- 2026-12-10 05:00 — 5d-2b xong (#1203 vào `dev`); trả chỗ. Khác thiết kế: lý do từ chối khuôn cũ dùng mã có sẵn của lõi `AUTH_PASSWORD_CHANGE_REQUIRED` (không thêm `MUST_CHANGE_PASSWORD`); `PATCH` theo lõi trả thêm `sessionsRevoked` cho bản cũ. Còn 5d-2c (vai). <!-- [2026-12-10 05:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2b xong -->
 - 2026-12-10 03:00 — Chốt thiết kế 5d-2b (§5d-2b), giữ chỗ. <!-- [2026-12-10 03:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2b -->
 - 2026-12-10 02:30 — 5d-2a xong (#1195 vào `dev`); trả chỗ. Thêm so với thiết kế: đặt `password_set_at` ở mọi chỗ ghi mật khẩu; web gom các 401 cùng lúc vào một lần làm mới (vé làm mới xoay vòng — gửi lại vé cũ thì lõi thu hồi cả họ phiên). Còn 5d-2b, 5d-2c. <!-- [2026-12-10 02:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a xong -->
 - 2026-12-09 20:25 — Đối chiếu xong; giữ chỗ 5a ở [CLAIMS](../CLAIMS.md).
