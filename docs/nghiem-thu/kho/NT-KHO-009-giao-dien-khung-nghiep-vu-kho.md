@@ -62,6 +62,10 @@ Phạm vi: chỉ 4 màn ở nhóm *Nghiệp vụ kho*. Báo cáo kho (ACC83, ACC
 
 20. Bấm chứng từ nguồn / dòng Hành trình mở THẲNG form gốc: chứng từ mua → MH11 (`?mo=<id>`), phiếu chuyển kho → KHO01, biên bản kiểm kê → KHO02, phiếu nhập / xuất kho → KHO08 / KHO09 (`?mo=<mã chứng từ>`). KHO01 / KHO02 thêm mở phiếu theo `?mo=`. Loại chưa có màn mở theo đường dẫn → hộp xem của Sổ chứng từ.
 
+21. [09/12] Form KHO08 / KHO09: thân hộp nền trắng không viền, không còn vùng xám trống (cùng kiểu KHO01 / KHO02); bảng dòng có đầu mục "Hàng hoá (n)".
+    Bảng nhập liệu co theo bề rộng hộp (ô nhập / ô chọn Phân kho không đẩy bảng tràn; Hạn dùng, TK Nợ / Có luôn thấy ở khổ 1170px); tiêu đề cột không xuống dòng.
+    Dòng Cộng và số dòng chỉ tính dòng đã có mã hàng (dòng trống chưa nhập không cộng số lượng).
+
 ## 4. Số liệu đầu vào
 Dùng dữ liệu sẵn có ở CSDL local; không thêm dữ liệu.
 
