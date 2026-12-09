@@ -6,7 +6,7 @@ Module nhân sự – lương của PHASE-044 ([kế hoạch](../../docs/phases/
 
 ## Nghiệp vụ
 
-- **Hồ sơ nhân viên** (`mod_nhan_su.employees`, `dependents`): mã nhân viên **trùng mã Danh mục nhân viên DM04** của Core (`dimensions` kind `employee`). Mã này là chiều nhân viên trên sổ (141, …). Module không tự ghi DM04: màn thêm mã vào DM04 qua `PUT /api/v1/dimensions/employee/:code` bằng phiên người dùng (quyền `catalog:write`), rồi mới lưu hồ sơ.
+- **Hồ sơ nhân viên** (`mod_nhan_su.employees`, `dependents`): mã nhân viên **trùng mã Danh mục nhân viên DM04** của Core (`dimensions` kind `employee`). Mã này là chiều nhân viên trên sổ (141, …). Module không tự ghi DM04: màn thêm mã vào DM04 qua `PUT /api/v1/dimensions/:kind/:code` (kind `employee`) bằng phiên người dùng (quyền `catalog:write`), rồi mới lưu hồ sơ.
   - Bắt buộc: mã, họ tên, ngày vào làm, chi nhánh, vùng lương. CCCD (12 số) hoặc MST (10 / 12 số) sai dạng → chặn; để trống → nhắc.
   - Trùng mã / CCCD / MST với hồ sơ khác → chặn. MST người phụ thuộc trùng với nhân viên khác trong cùng kỳ → cảnh báo.
   - Không xoá hồ sơ (ECP-13), chỉ ngừng dùng / dùng lại. Mã không đổi sau khi lập.
