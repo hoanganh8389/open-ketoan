@@ -66,6 +66,7 @@ Rủi ro: bản cài đang chạy nhận 0021 + 0022 lúc nâng cấp — chỉ 
 ## Nhật ký
 
 - 2026-12-09 20:25 — Đối chiếu xong; giữ chỗ 5a ở [CLAIMS](../CLAIMS.md).
+- 2026-12-09 23:50 — 5b xong (#1172), 5d-1 xong (#1171); trả chỗ. Còn 5c (chờ lõi), 5d-2 (gắn AUTH_ACTIONS, đối chiếu riêng), 5e (chờ S046-9). <!-- [2026-12-09 11:50 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5b, S046-5d-1 xong -->
 - 2026-12-09 22:30 — Q046-12 quyết (a); chốt thiết kế 5d-1 (§5d), giữ chỗ. <!-- [2026-12-09 10:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d -->
 - 2026-12-09 21:55 — Q046-11 quyết: nhận cả ba. Giữ chỗ 5b: `notify.actions.ts` xuất `core.notify.mine` / `core.notify.read` của lõi kèm bí danh `core.notification.list` / `core.notification.read`; không gắn `core.notify.prefs` / `prefs-set` (bảng `notification_prefs` là migration lõi 0011, CSDL app chưa có — cùng gốc Q046-12). Chờ S045-13 H (beta.13) vào `dev`. <!-- [2026-12-09 09:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5b -->
 - 2026-12-09 21:40 — 5a xong (#1155 vào `dev`, 04d0fdcf); trả chỗ. <!-- [2026-12-09 09:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5a xong -->
