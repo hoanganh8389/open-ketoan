@@ -5,7 +5,7 @@
  */
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { api, errorText, tokenStore } from '@/lib/api';
+import { api, errorText, theoPhienLoi, tokenStore, veTu } from '@/lib/api';
 import { Field, Modal } from '@/components/ui';
 
 export function ChangePasswordModal({ onClose }: { onClose: () => void }) {
@@ -13,8 +13,9 @@ export function ChangePasswordModal({ onClose }: { onClose: () => void }) {
   const [newPassword, setNext] = useState('');
   const [again, setAgain] = useState('');
   const save = useMutation({
-    mutationFn: () => api.post<{ changed: boolean; token: string }>('/api/v1/auth/change-password', { currentPassword, newPassword }),
-    onSuccess: (r) => { if (r.token) tokenStore.set(r.token); },
+    // [2026-12-10 01:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a (Q046-13, DOT-2 §5d-2a): khuôn lõi (accessToken) ở ngữ cảnh an toàn, khuôn cũ (token) ở http thường
+    mutationFn: () => api.post<{ changed?: boolean; token?: string; accessToken?: string }>('/api/v1/auth/change-password', { currentPassword, newPassword, ...theoPhienLoi() }),
+    onSuccess: (r) => { const ve = veTu(r); if (ve) tokenStore.set(ve); },
   });
   const others = useMutation({
     mutationFn: () => api.post<{ token: string }>('/api/v1/auth/logout-others'),

@@ -51,6 +51,34 @@ export const tokenStore = {
   clear: () => { try { localStorage.removeItem(TOKEN_KEY); } catch { /* bỏ qua */ } },
 };
 
+// [2026-12-10 01:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a (Q046-13, DOT-2 §5d-2a): phiên đăng nhập của lõi (vé truy cập 30 phút + vé làm mới ở cookie HttpOnly bizcity_rt, cờ Secure).
+//   Chỉ dùng ở ngữ cảnh an toàn (https / localhost): http qua IP / tên miền LAN thì trình duyệt bỏ cookie Secure ⇒ giữ khuôn cũ { token }.
+export const dungPhienLoi = (): boolean => typeof window !== 'undefined' && window.isSecureContext === true;
+/** Body thêm vào đăng nhập / đổi mật khẩu: có ⇒ máy chủ đi luồng lõi. */
+export const theoPhienLoi = (): { refreshTransport?: 'cookie' } => (dungPhienLoi() ? { refreshTransport: 'cookie' } : {});
+/** Vé từ phản hồi đăng nhập / đổi mật khẩu — khuôn lõi (accessToken) hoặc khuôn cũ (token). */
+export const veTu = (r: { accessToken?: string; token?: string }): string | undefined => r.accessToken ?? r.token;
+
+/** Làm mới vé truy cập một lần cho mọi yêu cầu đang chờ (vé làm mới xoay vòng: gửi lại vé cũ ⇒ lõi thu hồi cả họ phiên). */
+let dangLamMoi: Promise<boolean> | null = null;
+function lamMoiPhien(): Promise<boolean> {
+  dangLamMoi ??= (async () => {
+    try {
+      const res = await fetch('/api/v1/auth/refresh', { method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': newIdempotencyKey() }, body: JSON.stringify({ refreshTransport: 'cookie' }), credentials: 'same-origin' });
+      // nuot-loi: thân không phải JSON = làm mới thất bại, trả false để đăng xuất như cũ
+      const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: { accessToken?: string } } | null;
+      if (!res.ok || !json?.ok || !json.data?.accessToken) return false;
+      tokenStore.set(json.data.accessToken);
+      return true;
+    } catch {
+      return false;
+    } finally {
+      dangLamMoi = null;
+    }
+  })();
+  return dangLamMoi;
+}
+
 type Query = Record<string, string | number | boolean | undefined | null | string[]>;
 
 function buildUrl(path: string, query?: Query): string {
@@ -76,8 +104,10 @@ interface WriteOptions {
   idempotencyKey?: string;
 }
 
-async function request<T>(method: string, path: string, opts: { query?: Query; body?: unknown; signal?: AbortSignal; quiet?: boolean } & WriteOptions = {}): Promise<{ data: T; meta?: Record<string, unknown> }> {
+async function request<T>(method: string, path: string, opts: { query?: Query; body?: unknown; signal?: AbortSignal; quiet?: boolean; daThuLamMoi?: boolean } & WriteOptions = {}): Promise<{ data: T; meta?: Record<string, unknown> }> {
   const token = tokenStore.get();
+  // [2026-12-10 01:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a (Q046-13, DOT-2 §5d-2a): gửi lại đúng khoá chống gửi lặp nếu phải thử lại sau khi làm mới vé
+  const idem = method !== 'GET' ? (opts.idempotencyKey ?? newIdempotencyKey()) : undefined;
   const res = await fetch(buildUrl(path, opts.query), {
     method,
     headers: {
@@ -85,7 +115,7 @@ async function request<T>(method: string, path: string, opts: { query?: Query; b
       ...(token ? { authorization: `Bearer ${token}` } : {}),
       // [2026-11-13 06:30 PM kiennt] PHAN-QUYEN — bản thử: chi nhánh đang làm việc → máy chủ tính quyền tại chi nhánh đó (đóng góp)
       ...(workBranch.get() ? { 'x-chi-nhanh': encodeURIComponent(workBranch.get()) } : {}),
-      ...(method !== 'GET' ? { 'idempotency-key': opts.idempotencyKey ?? newIdempotencyKey() } : {}),
+      ...(idem ? { 'idempotency-key': idem } : {}),
     },
     body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
     signal: opts.signal,
@@ -98,7 +128,12 @@ async function request<T>(method: string, path: string, opts: { query?: Query; b
     throw failure(res, method, path, 'INTERNAL_ERROR', res.status === 504 ? 'Quá thời gian chờ (504): báo cáo chạy lâu hơn giới hạn của máy chủ — thu hẹp chi nhánh / kho / kỳ rồi tìm lại' : `Máy chủ trả lỗi ${res.status}`, undefined, undefined, opts.quiet);
   }
   if (!json.ok) {
-    if (res.status === 401 && path !== '/api/v1/auth/login' && path !== '/api/v1/auth/wp-sso') {
+    const laDuongDangNhap = path === '/api/v1/auth/login' || path === '/api/v1/auth/wp-sso' || path === '/api/v1/auth/refresh';
+    // [2026-12-10 01:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a (Q046-13, DOT-2 §5d-2a): vé lõi hết hạn ⇒ làm mới một lần rồi gửi lại (cùng khoá chống gửi lặp)
+    if (res.status === 401 && !laDuongDangNhap && !opts.daThuLamMoi && dungPhienLoi() && (await lamMoiPhien())) {
+      return request<T>(method, path, { ...opts, idempotencyKey: idem, daThuLamMoi: true });
+    }
+    if (res.status === 401 && !laDuongDangNhap) {
       tokenStore.clear();
       window.dispatchEvent(new Event('ketoan:logout'));
     }
