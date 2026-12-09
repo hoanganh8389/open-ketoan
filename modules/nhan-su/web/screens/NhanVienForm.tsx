@@ -4,6 +4,7 @@
  * cần quyền catalog:write) rồi lưu hồ sơ — module không tự ghi được danh mục của Core. Mã đã có ở DM04 thì không ghi đè tên ở đó.
  */
 // [2026-12-07 08:28 AM khanhtd] PHASE-044 — B1 (S044-3): form hồ sơ nhân viên (đóng góp)
+// [2026-12-09 11:50 AM khanhtd] PHASE-044 — B2 (S044-4): ô đoàn viên, cá nhân cư trú cho bảng lương (đóng góp)
 import { useState } from 'react';
 import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@bizcity/ui-kit';
 import { EMP_STATUS, M, P, REGION, fieldErrors, focusFirst, type DanhMuc, type Dependent, type EmpStatus, type Employee, type Finding } from '../lib';
@@ -23,6 +24,7 @@ export function NhanVienForm({ employee, dm, onClose, onSaved }: { employee: Emp
     hireDate: employee?.hireDate ?? dm?.today ?? '', wageRegion: employee?.wageRegion ?? 1, status: (employee?.status ?? 'probation') as EmpStatus,
     idNumber: employee?.idNumber ?? '', personalTaxCode: employee?.personalTaxCode ?? '', socialInsuranceNo: employee?.socialInsuranceNo ?? '',
     bankAccount: employee?.bankAccount ?? '', bankName: employee?.bankName ?? '', note: employee?.note ?? '',
+    unionMember: employee?.unionMember ?? false, taxResident: employee?.taxResident ?? true,
   });
   const [deps, setDeps] = useState<Row[]>((employee?.dependents ?? []).map((d) => ({ ...d, key: ++seq })));
   const [busy, setBusy] = useState(false);
@@ -115,6 +117,12 @@ export function NhanVienForm({ employee, dm, onClose, onSaved }: { employee: Emp
           <div><Field label="Số tài khoản nhận lương">{input('bankAccount', 'Số tài khoản ngân hàng')}</Field></div>
           <div><Field label="Ngân hàng">{input('bankName', 'Tên ngân hàng')}</Field></div>
           <div><Field label="Ghi chú">{input('note', 'Ghi chú')}</Field></div>
+          <div><Field label="Công đoàn" hint="Đoàn viên thì bảng lương trừ đoàn phí">
+            <label><input type="checkbox" checked={v.unionMember} disabled={!editable} onChange={(e) => set('unionMember', e.target.checked)} /> Là đoàn viên công đoàn</label>
+          </Field></div>
+          <div><Field label="Cư trú (thuế TNCN)" hint="Không cư trú: thuế 20%, bảng lương chưa tính (B9)">
+            <label><input type="checkbox" checked={v.taxResident} disabled={!editable} onChange={(e) => set('taxResident', e.target.checked)} /> Cá nhân cư trú</label>
+          </Field></div>
         </div>
         <div data-field="dependents" style={{ minWidth: 0, overflowX: 'auto' }}>
           <b title="Người phụ thuộc được giảm trừ gia cảnh khi tính thuế TNCN">Người phụ thuộc</b>

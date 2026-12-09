@@ -62,6 +62,7 @@ export type EmployeeIn = {
   code: string; fullName: string; branchCode: string; hireDate: string; wageRegion: number;
   idNumber?: string | null; personalTaxCode?: string | null; socialInsuranceNo?: string | null;
   bankAccount?: string | null; bankName?: string | null; status: 'probation' | 'official' | 'left'; note?: string;
+  unionMember?: boolean; taxResident?: boolean; // B2: đoàn viên (trừ đoàn phí), cá nhân cư trú (thuế lũy tiến)
   dependents: DependentIn[];
 };
 export type DependentIn = { fullName: string; relation: string; idNumber?: string | null; taxCode?: string | null; fromMonth: string; toMonth?: string | null };
@@ -98,6 +99,7 @@ export const monthsOverlap = (a: { fromMonth: string; toMonth?: string | null },
 
 export type ContractIn = {
   kind: ContractKind; probationLevel?: ProbationLevel | null; startDate: string; endDate?: string | null; baseSalary: number; insured: boolean;
+  insAllowance?: number; // B2: phụ cấp tính đóng BHXH theo hợp đồng
 };
 /** Tham số thư viện tại ngày bắt đầu hợp đồng (service lấy, kèm phiên bản để lưu căn cứ). */
 export type ContractParams = { minWage: number; probationMaxDays?: number; fixedTermMaxMonths?: number };
@@ -117,6 +119,8 @@ export function checkContractShape(c: ContractIn): Finding[] {
   else if (c.endDate && isDay(c.startDate) && c.endDate < c.startDate) f.push({ field: 'endDate', code: 'NS_HD_END_ORDER', title: 'Ngày kết thúc trước ngày bắt đầu', level: 'block' });
   if (c.kind === 'probation' && !c.probationLevel) f.push({ field: 'probationLevel', code: 'NS_HD_PROBATION_LEVEL', title: 'Chọn mức công việc thử việc (quyết định thời hạn thử việc tối đa)', level: 'block' });
   if (!(c.baseSalary >= 0)) f.push({ field: 'baseSalary', code: 'NS_HD_SALARY', title: 'Lương cơ bản phải là số không âm', level: 'block' });
+  // [2026-12-09 10:50 AM khanhtd] PHASE-044 — B2 (S044-4): phụ cấp tính đóng BHXH không âm (đóng góp)
+  if (!((c.insAllowance ?? 0) >= 0)) f.push({ field: 'insAllowance', code: 'NS_HD_INS_ALLOWANCE', title: 'Phụ cấp tính đóng BHXH phải là số không âm', level: 'block' });
   return f;
 }
 

@@ -53,6 +53,7 @@ export type PayInput = {
   advance: number;                           // đã tạm ứng trong kỳ
   recovery: number;                          // thu hồi bồi thường theo quyết định đã ký
   otherDeductions: number;                   // khoản trừ khác có văn bản đồng ý
+  insured?: boolean;                         // hợp đồng có đóng BHXH / BHYT / BHTN (mặc định có)
 };
 
 export type PayFinding = { field?: string; code: string; title: string; level: 'block' | 'warn' };
@@ -140,7 +141,7 @@ export function computePay(i: PayInput, p: PayParams): PayResult {
   const gross = earnings.reduce((s, l) => s + l.amount, 0);
 
   // 2. Bảo hiểm: lương đóng theo HĐLĐ (không theo công), có trần; tháng nghỉ không lương từ ngưỡng trở lên thì không đóng.
-  const contributes = i.unpaidDays < p.noContribDays;
+  const contributes = (i.insured ?? true) && i.unpaidDays < p.noContribDays;
   const insBase = i.baseSalary + i.insAllowance;
   const bhxhSal = contributes ? Math.min(insBase, p.capBhxhFactor * p.baseRef) : 0;
   const bhtnSal = contributes ? Math.min(insBase, p.capBhtnFactor * p.minWage) : 0;
@@ -184,4 +185,78 @@ export function computePay(i: PayInput, p: PayParams): PayResult {
     employerCost: gross + employerIns.total,
     findings,
   };
+}
+
+// ── Ghép tham số kỳ lương ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+// [2026-12-09 10:40 AM khanhtd] PHASE-044 — B2 (S044-4): mã tham số thư viện bộ tính cần + ghép PayParams từ giá trị thư viện và chính sách đơn vị (đóng góp)
+
+/** Mã tham số thư viện vn.tham-so-phap-ly bộ tính đọc (service đọc từng mã tại ngày cuối kỳ; thiếu mã nào thì chặn, không lấy mặc định). */
+export const PAY_PARAM_CODES = [
+  'GIO_LAM_VIEC_NGAY', 'LAM_THEM_NGAY_THUONG', 'LAM_THEM_NGHI_TUAN', 'LAM_THEM_LE_TET', 'LAM_DEM_THEM', 'LAM_THEM_DEM_THEM', 'GIOI_HAN_LAM_THEM_THANG',
+  'BHXH_NLD', 'BHYT_NLD', 'BHTN_NLD', 'BHXH_DN_HUU_TRI_TU_TUAT', 'BHXH_DN_OM_DAU_THAI_SAN', 'BHXH_DN_TNLD_BNN', 'BHYT_DN', 'BHTN_DN', 'TY_LE_KPCD',
+  'LUONG_CO_SO', 'HE_SO_TRAN_BHXH', 'HE_SO_TRAN_BHTN',
+  'LUONG_TOI_THIEU_VUNG_I', 'LUONG_TOI_THIEU_VUNG_II', 'LUONG_TOI_THIEU_VUNG_III', 'LUONG_TOI_THIEU_VUNG_IV',
+  'TNCN_BAC_1_DEN', 'TNCN_BAC_2_DEN', 'TNCN_BAC_3_DEN', 'TNCN_BAC_4_DEN',
+  'TNCN_THUE_SUAT_1', 'TNCN_THUE_SUAT_2', 'TNCN_THUE_SUAT_3', 'TNCN_THUE_SUAT_4', 'TNCN_THUE_SUAT_5',
+  'TNCN_GIAM_TRU_BAN_THAN', 'TNCN_GIAM_TRU_NPT', 'TNCN_MIEN_LAM_THEM_BAN_DEM',
+] as const;
+export type PayParamCode = (typeof PAY_PARAM_CODES)[number];
+
+/** Chính sách đơn vị chưa có ở thư viện (00 §8.3) — người lập bảng lương nhập, lưu vào payroll_runs.policy. */
+export type PayPolicy = {
+  unionFeePct: number;            // đoàn phí: % lương đóng BHXH
+  unionFeeCapPctOfBaseRef: number; // trần đoàn phí: % lương cơ sở
+  noContribDays: number;          // nghỉ không lương từ số ngày này trở lên thì không đóng BH tháng đó
+  mealExemptMax: number | null;   // mức miễn thuế tiền ăn giữa ca; null = không miễn
+  recoveryMaxPct: number;         // trần thu hồi bồi thường mỗi tháng (% lương thực trả)
+};
+
+const REGION_CODE: PayParamCode[] = ['LUONG_TOI_THIEU_VUNG_I', 'LUONG_TOI_THIEU_VUNG_II', 'LUONG_TOI_THIEU_VUNG_III', 'LUONG_TOI_THIEU_VUNG_IV'];
+
+/** Tham số bộ tính cho một nhân viên (vùng lương 1–4) từ giá trị thư viện và chính sách đơn vị. */
+export function buildPayParams(v: Record<PayParamCode, number>, wageRegion: number, policy: PayPolicy): PayParams {
+  return {
+    hoursPerDay: v.GIO_LAM_VIEC_NGAY,
+    otRatePct: { weekday: v.LAM_THEM_NGAY_THUONG, weekend: v.LAM_THEM_NGHI_TUAN, holiday: v.LAM_THEM_LE_TET },
+    nightPct: v.LAM_DEM_THEM, otNightPct: v.LAM_THEM_DEM_THEM, otMonthCap: v.GIOI_HAN_LAM_THEM_THANG,
+    ins: {
+      bhxhEmp: v.BHXH_NLD, bhytEmp: v.BHYT_NLD, bhtnEmp: v.BHTN_NLD,
+      bhxhCo: v.BHXH_DN_HUU_TRI_TU_TUAT + v.BHXH_DN_OM_DAU_THAI_SAN + v.BHXH_DN_TNLD_BNN, bhytCo: v.BHYT_DN, bhtnCo: v.BHTN_DN, kpcdCo: v.TY_LE_KPCD,
+    },
+    baseRef: v.LUONG_CO_SO, capBhxhFactor: v.HE_SO_TRAN_BHXH, capBhtnFactor: v.HE_SO_TRAN_BHTN,
+    minWage: v[REGION_CODE[wageRegion - 1] ?? 'LUONG_TOI_THIEU_VUNG_I'],
+    noContribDays: policy.noContribDays,
+    unionFee: { pct: policy.unionFeePct, capPctOfBaseRef: policy.unionFeeCapPctOfBaseRef },
+    pit: {
+      brackets: [
+        { upTo: v.TNCN_BAC_1_DEN, ratePct: v.TNCN_THUE_SUAT_1 }, { upTo: v.TNCN_BAC_2_DEN, ratePct: v.TNCN_THUE_SUAT_2 },
+        { upTo: v.TNCN_BAC_3_DEN, ratePct: v.TNCN_THUE_SUAT_3 }, { upTo: v.TNCN_BAC_4_DEN, ratePct: v.TNCN_THUE_SUAT_4 },
+        { upTo: null, ratePct: v.TNCN_THUE_SUAT_5 },
+      ],
+      selfDeduction: v.TNCN_GIAM_TRU_BAN_THAN, dependentDeduction: v.TNCN_GIAM_TRU_NPT,
+      otExemptFull: v.TNCN_MIEN_LAM_THEM_BAN_DEM === 1, mealExemptMax: policy.mealExemptMax,
+    },
+    recoveryMaxPct: policy.recoveryMaxPct,
+  };
+}
+
+/** Ngày cuối của kỳ YYYY-MM (tham số thư viện đọc tại ngày này). */
+export function periodEnd(period: string): string {
+  const [y, m] = period.split('-').map(Number) as [number, number];
+  return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+}
+export const periodStart = (period: string) => `${period}-01`;
+
+/** Kiểm đầu vào của bảng lương (không cần CSDL). */
+export function checkRunInput(r: { period: string; standardDays: number; policy: PayPolicy }): PayFinding[] {
+  const f: PayFinding[] = [];
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(r.period)) f.push({ field: 'period', code: 'NS_BL_PERIOD', title: 'Kỳ lương không đúng dạng YYYY-MM', level: 'block' });
+  if (!(r.standardDays > 0 && r.standardDays <= 31)) f.push({ field: 'standardDays', code: 'NS_LUONG_STANDARD_DAYS', title: 'Công chuẩn phải lớn hơn 0 và không quá 31', level: 'block' });
+  const pctOk = (n: number) => n >= 0 && n <= 100;
+  if (!pctOk(r.policy.unionFeePct)) f.push({ field: 'policy.unionFeePct', code: 'NS_BL_POLICY', title: 'Tỷ lệ đoàn phí phải từ 0 đến 100%', level: 'block' });
+  if (!pctOk(r.policy.unionFeeCapPctOfBaseRef)) f.push({ field: 'policy.unionFeeCapPctOfBaseRef', code: 'NS_BL_POLICY', title: 'Trần đoàn phí phải từ 0 đến 100% lương cơ sở', level: 'block' });
+  if (!(r.policy.noContribDays >= 1 && r.policy.noContribDays <= 31)) f.push({ field: 'policy.noContribDays', code: 'NS_BL_POLICY', title: 'Số ngày nghỉ không lương thì không đóng bảo hiểm phải từ 1 đến 31', level: 'block' });
+  if (r.policy.mealExemptMax !== null && !(r.policy.mealExemptMax >= 0)) f.push({ field: 'policy.mealExemptMax', code: 'NS_BL_POLICY', title: 'Mức miễn thuế tiền ăn ca phải là số không âm (để trống nếu không miễn)', level: 'block' });
+  if (!pctOk(r.policy.recoveryMaxPct)) f.push({ field: 'policy.recoveryMaxPct', code: 'NS_BL_POLICY', title: 'Trần thu hồi bồi thường phải từ 0 đến 100%', level: 'block' });
+  return f;
 }
