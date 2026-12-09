@@ -3,7 +3,7 @@
  *   const { user, login, logout, can } = useAuth();
  */
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { api, tokenStore } from './api';
+import { api, theoPhienLoi, tokenStore, veTu, dungPhienLoi } from './api';
 import { useWorkBranch } from './workBranch';
 
 export interface SessionUser {
@@ -100,13 +100,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [loadMe]);
 
   const login = useCallback(async (tenantCode: string, email: string, password: string) => {
-    const res = await api.post<{ token: string }>('/api/v1/auth/login', { tenantCode, email, password });
-    tokenStore.set(res.token);
+    // [2026-12-10 01:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a (Q046-13, DOT-2 §5d-2a): ngữ cảnh an toàn ⇒ khuôn lõi (accessToken + cookie làm mới); http thường ⇒ khuôn cũ
+    const res = await api.post<{ accessToken?: string; token?: string }>('/api/v1/auth/login', { tenantCode, email, password, ...theoPhienLoi() });
+    const ve = veTu(res);
+    if (ve) tokenStore.set(ve);
     try { localStorage.setItem('ketoan.tenant', tenantCode); } catch { /* bỏ qua */ }
     await loadMe();
   }, [loadMe]);
 
   const logout = useCallback(() => {
+    // [2026-12-10 01:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a (Q046-13, DOT-2 §5d-2a): thu hồi phiên lõi ở máy chủ (xoá cookie làm mới); lỗi mạng không giữ người dùng lại
+    // nuot-loi: thu hồi phiên ở máy chủ là phần thêm; mạng lỗi vẫn đăng xuất ở máy (vé truy cập tự hết hạn sau 30 phút)
+    if (dungPhienLoi() && tokenStore.get()) void api.post('/api/v1/auth/logout').catch(() => undefined);
     tokenStore.clear();
     setUser(null);
   }, []);

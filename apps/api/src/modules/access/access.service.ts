@@ -56,6 +56,7 @@ export const accessService = {
     const password_hash = await hashPassword(input.password);
     return sameTx(trx, async (trx) => {
       const row = await accessRepository.insertUser(trx, { tenant_id: auth.tenantId, email: input.email, full_name: input.fullName, password_hash, role: input.role });
+      await accessRepository.updateUser(trx, auth.tenantId, row.id, { password_set_at: new Date() }); // [2026-12-10 01:35 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a: đặt users.password_set_at khi ghi mật khẩu (lõi 0021: NULL = chưa có mật khẩu ⇒ core.auth.login từ chối)
       await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'user.create', objectType: 'user', objectId: row.id, after: { email: input.email, role: input.role } });
       return { id: row.id };
     });
@@ -91,7 +92,7 @@ export const accessService = {
       if (input.fullName !== undefined) patch.full_name = input.fullName;
       if (input.role !== undefined) patch.role = input.role;
       if (input.isActive !== undefined) patch.is_active = input.isActive;
-      if (password_hash) patch.password_hash = password_hash;
+      if (password_hash) { patch.password_hash = password_hash; patch.password_set_at = new Date(); } // [2026-12-10 01:35 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a: đặt users.password_set_at khi ghi mật khẩu (lõi 0021: NULL = chưa có mật khẩu ⇒ core.auth.login từ chối)
       if (Object.keys(patch).length) await accessRepository.updateUser(trx, auth.tenantId, id, patch);
       // Đặt lại mật khẩu, khoá, đổi vai trò: mọi máy đang đăng nhập tài khoản này bị đăng xuất (vé cũ hết hiệu lực).
       const revoke = Boolean(password_hash) || input.isActive === false || (input.role !== undefined && input.role !== user.role);
@@ -118,7 +119,7 @@ export const accessService = {
     const user = await accessRepository.findUser(db, auth.tenantId, id);
     if (!user || !(await verifyPassword(current, user.password_hash))) throw Errors.validation('Mật khẩu hiện tại không đúng');
     const sv = await db.transaction().execute(async (trx) => {
-      await accessRepository.updateUser(trx, auth.tenantId, id, { password_hash: await hashPassword(next) });
+      await accessRepository.updateUser(trx, auth.tenantId, id, { password_hash: await hashPassword(next), password_set_at: new Date() }); // [2026-12-10 01:35 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a: đặt users.password_set_at khi ghi mật khẩu (lõi 0021: NULL = chưa có mật khẩu ⇒ core.auth.login từ chối)
       return bumpSession(trx, id);
     }).finally(() => forgetSession(id));
     await writeAudit(db, { tenantId: auth.tenantId, actor: auth.actor, action: 'user.change_password', objectType: 'user', objectId: id, after: { otherSessionsRevoked: true } });

@@ -144,7 +144,7 @@ export async function seed(opts: SeedOptions = {}): Promise<SeedResult> {
     // Người dùng quản trị
     const user = await trx.selectFrom('users').select('id').where('tenant_id', '=', tid).where('email', '=', adminEmail).executeTakeFirst();
     if (!user) {
-      await trx.insertInto('users').values({ tenant_id: tid, email: adminEmail, full_name: 'Quản trị', password_hash: opts.adminPasswordHash ?? await hashPassword(admin.password), role: 'owner' }).execute();
+      await trx.insertInto('users').values({ tenant_id: tid, email: adminEmail, full_name: 'Quản trị', password_hash: opts.adminPasswordHash ?? await hashPassword(admin.password), password_set_at: new Date(), role: 'owner' }).execute(); // [2026-12-10 01:35 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a: đặt users.password_set_at khi ghi mật khẩu (lõi 0021: NULL = chưa có mật khẩu ⇒ core.auth.login từ chối)
       if (opts.quiet) console.log(`+ Người dùng ${adminEmail}`);
       else console.log(admin.generated
         ? `+ Người dùng ${adminEmail} — mật khẩu tự sinh (chỉ in lần này, lưu lại rồi đổi sau khi đăng nhập): ${admin.password}`

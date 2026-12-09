@@ -30,6 +30,9 @@ import { Errors } from '../../core/errors.js';
 import type { FastifyRequest } from 'fastify';
 import { defineAction, mountActions, type AnyActionDef } from '@bizcity/platform/core/actions';
 import { API_KEY_ACTIONS } from '@bizcity/platform/core/api-key-actions';
+// [2026-12-10 01:05 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a (Q046-13, DOT-2 §5d-2a)
+import { authChangePasswordAction } from '@bizcity/platform/core/auth-actions';
+import { markDeprecated, refreshTransport, runCoreAction } from '../auth/core-auth.js';
 
 /** Cấp lại vé cho máy đang thao tác với số phiên bản phiên mới (giữ nguyên vai trò, tên, quyền do trang quản trị cấp). */
 const reissueFor = (req: FastifyRequest) => async (sv: number) => {
@@ -51,8 +54,12 @@ export async function accessRoutes(app: FastifyInstance): Promise<void> {
   // @bizcity-route: tự phục vụ — mọi người dùng tự đổi mật khẩu, trả vé mới; không có quyền riêng để khai
   r.post('/api/v1/auth/change-password', {
     preHandler: requireUser(),
-    schema: { tags, summary: 'Tự đổi mật khẩu', body: changePasswordSchema },
-    handler: async (req) => ok(await accessService.changeOwnPassword(authOf(req), req.body.currentPassword, req.body.newPassword, reissueFor(req))),
+    schema: { tags, summary: 'Tự đổi mật khẩu: có refreshTransport ⇒ core.auth.change-password (khuôn lõi); không có ⇒ khuôn cũ { token } (ngừng dùng)', body: changePasswordSchema.extend({ refreshTransport }) },
+    handler: async (req, reply) => {
+      if (req.body.refreshTransport) return runCoreAction(authChangePasswordAction, req.body, req, reply); // [2026-12-10 01:05 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a (Q046-13, DOT-2 §5d-2a)
+      markDeprecated(reply);
+      return ok(await accessService.changeOwnPassword(authOf(req), req.body.currentPassword, req.body.newPassword, reissueFor(req)));
+    },
   });
 
   // @bizcity-route: tự phục vụ — đăng xuất các máy khác của chính mình, trả vé mới
