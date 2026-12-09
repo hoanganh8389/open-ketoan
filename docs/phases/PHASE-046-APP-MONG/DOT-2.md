@@ -1,0 +1,45 @@
+# PHASE-046 · Đợt 2 (S046-5): đối chiếu bản của app với lõi, chia việc
+<!-- [2026-12-09 08:25 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5 đối chiếu đợt 2 -->
+
+Thuộc [S046-5](40-MASTER-CHECKLIST.md). Đối chiếu ngày 2026-12-09: open-ketoan `dev` (96904ee1), lõi ghim `v0.8.0-beta.12` và open-silk `main` (721bfa5b). Chủ dự án chọn làm S046-5 sau khi xong lõi S046-15 (2026-12-09).
+
+## 1. Kết quả đối chiếu
+
+| Khối | Bản app (open-ketoan) | Bản lõi | Khác nhau | Kết luận |
+|---|---|---|---|---|
+| Khoá API | `GET /api/v1/api-keys` (route, `users:write`), `core.api-key.create`, `core.api-key.delete` (`modules/access/access.routes.ts`, `access.service.ts`) | `API_KEY_ACTIONS` (`core/api-key-actions.ts`, có trong beta.12) | Không khác: cùng mã, cùng đường, cùng quyền, cùng khuôn ra, cùng nhật ký `api_key.create` / `api_key.revoke`, cùng luật "khoá không vượt quyền người tạo". Phạm vi khoá lõi đọc từ `registerApiScopes`; app đã khai `catalog:write` ở `packages/ketoan-legacy/src/authz-ke-toan.ts`. Danh sách chuyển từ route sang action (có quyền, giao dịch, vết như action khác). | **5a: chuyển ngay** |
+| Thông báo | `core.notification.list` (`GET /api/v1/notifications`), `core.notification.read` (`POST …/read`) — `modules/system/notify.actions.ts` | `core.notify.mine`, `core.notify.read` + `core.notify.prefs`, `core.notify.prefs-set` (`core/notify-rules.ts`) | (1) Mã đổi tên: cần bí danh mã action (open-silk #525) — **chưa có trong beta.12**. (2) Lõi mở MCP (`mcp: true`), app tắt. (3) Khoá API gọi: app trả hộp rỗng, lõi báo 403. (4) Số mã đánh dấu một lần: app ≤ 200, lõi ≤ 100. (5) Lõi thêm hai action tuỳ chọn kênh ngoài (bảng `notification_prefs`). | **5b: chờ** bản lõi có bí danh + Q046-11 |
+| Giá trị cài đặt | `core.settings.set` + 3 route đọc + `GET …/:key/impact` (S030-40) — `modules/system/settings-values.routes.ts` | `SETTINGS_ACTIONS`: `values`, `get`, `history`, `set`, `overview` | (1) Lõi **thiếu** `…/:key/impact` (xem trước tác động, cần `settings:write`). (2) Tham số đọc: app có `accountingUnitId`, lõi đọc `scope.<bậc>`. (3) Lõi mở MCP / AI đọc cho bốn action đọc, app không mở. (4) Khuôn `values` của lõi là tập cha (thêm nhãn, nhóm, mặc định, căn cứ, nơi dùng, `canWrite`). | **5c: chờ** lõi thêm `impact` + tham số phạm vi của app |
+| Tổng quan cài đặt | `GET /api/v1/settings/overview` — nhóm bốn nhóm của HT13 (`duyet`, `ketoan`, `nhaplieu`, `he-thong`) | `core.settings.overview` — nhóm = miền thô của khoá (`posting`, `payment`…) | Khuôn trường giống, khác `group`. | **5c**: lõi nhận móc nhóm do app khai (hoặc màn HT13 tự gom nhóm) |
+| Đăng nhập, phiên | `/auth/login`, `/auth/me`, `/auth/change-password`, `/auth/logout-others`; vé JWT không có vé làm mới | `AUTH_ACTIONS` | Khuôn ra khác: lõi trả `accessToken` 30 phút + vé làm mới (cookie `bizcity_rt`), `user` không có `tenant`. Trùng đường dẫn ⇒ đổi một lần (đã ghi ở [CHUYEN-DANG-NHAP](CHUYEN-DANG-NHAP.md)). | **5d: chặn**, xem §2 |
+| Người dùng, vai | `core.user.create/update`, `core.user.role-assign/revoke`, `core.role.create/update/rule-add/rule-remove`; `/roles/:id`, `/roles/matrix`, `/users/:id/roles` | `USER_ADMIN_ACTIONS` (`core.users.*`), `ROLE_ACTIONS` (`core.roles.*`, `/roles/:key`, gán theo phạm vi) | Mã, đường và mô hình vai khác (app: luật Cho / Cấm của vai đơn vị; lõi: vai theo khoá + gán có phạm vi). | **5d: chặn** |
+| Phân quyền chi nhánh (HT12), danh sách màn | `quyen-chi-nhanh.ts`, `man-hinh.ts` | — | Nghiệp vụ của app (N). | Ở lại app |
+| Web | `ThongBao`, `ConfigCenter`, `TraMa`, `NhapExcelWizard`, `KpiCards` | thành phần của `@bizcity/web-shell` | `apps/web` chưa dùng web-shell (điều kiện 4 của CHUYEN-DANG-NHAP, S046-9). | **5e: chờ** S046-9 |
+
+## 2. Phát hiện: CSDL open-ketoan chưa có bảng người dùng của lõi
+
+`runMigrations()` của open-ketoan (`apps/api/src/db/migrate.ts`) không khai nguồn migration của lõi (`registerMigrationSources`), nên chỉ chạy `db/migrations` của app. Migration lõi `0021_platform_nguoi_dung_phien.sql` và `0022_platform_ma_mot_lan_bo_ham.sql` (beta.12) chưa bao giờ chạy trên CSDL của open-ketoan. Tìm trong `db/migrations` của app không thấy `user_sessions`, `auth_throttle` hay `password_set_at`. Hệ quả: `AUTH_ACTIONS` và `USER_ADMIN_ACTIONS` cần các cột và bảng sau, CSDL app thiếu:
+
+- trên `users`: `password_set_at`, `must_change_password`, `failed_login_count`, `locked_until`, `invited_at`, `invited_by`, `signup_pending`;
+- các bảng `user_sessions` và `auth_throttle`.
+
+Điều kiện 3 của [CHUYEN-DANG-NHAP](CHUYEN-DANG-NHAP.md) ("bảng `users` khớp chuẩn người dùng của lõi") vì vậy **không đạt**, không chỉ "chưa kiểm". Cách đưa vào là câu hỏi Q046-12.
+
+## 3. Chia việc
+
+| Việc | Nội dung | Điều kiện | Nhánh |
+|---|---|---|---|
+| 5a | Khoá API: gắn `API_KEY_ACTIONS` của lõi, gỡ route + hai action + hàm service / repository khoá API của app; test hợp đồng giữ nguyên đường dẫn | không — làm ngay trên beta.12 | `feat/s046-5a-khoa-api` → `dev` |
+| 5b | Thông báo: gắn `core.notify.mine/read` (bí danh `core.notification.list/read`), gỡ `notify.actions.ts` | bản lõi có #525; Q046-11 | — |
+| 5c | Cài đặt: gắn `SETTINGS_ACTIONS`, gỡ hai tệp route | open-silk thêm `core.settings.impact`, tham số `accountingUnitId`, móc nhóm tổng quan; ra bản | — |
+| 5d | Đăng nhập, người dùng, vai | Q046-12; màn lõi của S046-9; đổi một lần cả web lẫn API | — |
+| 5e | Năm màn web | `apps/web` dùng web-shell (S046-9) | — |
+
+## 4. Câu hỏi
+
+- **Q046-11** — Thông báo theo lõi có ba thay đổi hành vi: mở MCP (`mcp: true`), khoá API gọi `core.notify.mine` bị 403 thay vì hộp rỗng, tối đa 100 mã mỗi lần đánh dấu. Nhận theo lõi? Đề xuất: nhận cả ba (chuông là của người dùng, khoá API không có hộp thư; MCP chỉ đọc hộp của chính người gọi).
+- **Q046-12** — Đưa bảng người dùng của lõi vào CSDL open-ketoan bằng cách nào? (a) app khai nguồn migration lõi (`registerMigrationSources([{ name: 'platform', dir: PLATFORM_MIGRATIONS_DIR }, …])`): đúng hướng "lõi giữ bảng nền" nhưng chạm điểm chặn 1 (đảo chủ 26 bảng nền, đợt 4) vì mọi migration nền của lõi sẽ chạy trên CSDL app. (b) app viết một migration riêng sao phần `users` / `user_sessions` / `auth_throttle` của 0021 + 0022: nhanh, nhưng hai bên giữ hai bản. Đề xuất: (b) ngay cho 5d, ghi nợ trả ở đợt 4.
+
+## Nhật ký
+
+- 2026-12-09 20:25 — Đối chiếu xong; giữ chỗ 5a ở [CLAIMS](../CLAIMS.md).
