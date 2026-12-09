@@ -150,6 +150,7 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 <!-- [2026-12-02 01:57 PM Võ Hoàng] NGHIEM-THU — dòng NT-BH-045 / 046 / 047 (của Võ Hoàng, quá hạn) nhường `modules/phieu-ban/.bizcity/check-report.json` cho NT-BH-079 (đóng góp) -->
 | Đợt | Việc | Phạm vi | Người nhận | Nhánh | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|---|
+| BAN-SOI-OKT · bước 2 (docs/core/07-ban-soi.md) — gắn action đọc Bàn soi `core.inspect.*` trên đường buildApp <!-- [2026-12-09 07:49 PM Johnny Chu - Chu Hoàng Anh] BAN-SOI-OKT — chủ "merge và tiếp" 2026-12-09 --> | — | `apps/api/src/app.ts`; `apps/api/test/ban-soi.test.ts`; `.env.example` | hoanganh8389 (phiên Claude, ban-soi) | `feat/ban-soi-gan-action` | đang làm | 2026-12-09 |
 <!-- [2026-12-09 07:49 PM Johnny Chu - Chu Hoàng Anh] PHASE-020 — nhả chỗ S020-25 (feat/phase-020-s020-25-kiem-so-gon): giữ từ 2026-11-10, không có commit quá 3 ngày (R-FLOW-6); chủ dự án đồng ý nhả 2026-12-08 để S046-17 đổi tên gói. Việc HT06 vẫn ☐ ở checklist PHASE-020, nhận lại bằng dòng mới -->
 <!-- [2026-11-21 02:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-038 — nhả dòng PHASE-018 W6 quá hạn (R-FLOW-6) để giữ chỗ docker-compose.yml cho B1 -->
 <!-- [2026-11-21 04:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-038 — mở rộng phạm vi B1: bảng lớp + ngoại lệ hẹp SC-EVD-1 cho logger.ts (lộ ra khi chạy selfcheck trên mã B1) -->
