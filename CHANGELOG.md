@@ -12,6 +12,14 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+### Quyền thủ kho cho vai Nhân viên; quyết định kiểm kê theo đúng vai (NT-KHO-011) <!-- [2026-12-09 kiennt] NT-KHO-011 -->
+
+- **Thêm:** vai Nhân viên có quyền xem / lập phiếu nhập, xuất kho (chờ duyệt), lập + nhận phiếu chuyển kho, lập / sửa biên bản kiểm kê nháp; ô chọn hàng (`GET /api/v1/inventory/items`, chỉ số lượng) mở cho người có quyền xem nghiệp vụ kho.
+- **Đổi:** KHO02 thôi kéo theo từ `documents:read` / `documents:write` — quyền kiểm kê theo `roles` của manifest Kho: Kế toán **không còn** quyết định / huỷ quyết định / bỏ ghi nhận kiểm kê (chỉ Kế toán trưởng). Danh sách / chi tiết KHO08, KHO09 kiểm `kho:dieu-chinh-xem` (documents:read vẫn kéo theo).
+- **Sửa:** — · **Thay đổi định khoản:** —
+- **Nâng cấp cần làm:** đơn vị muốn Kế toán tiếp tục quyết định xử lý kiểm kê: HT12 Cho đích danh `kho:kiem-ke-quyet-dinh` (và huỷ quyết định / bỏ ghi nhận nếu cần).
+- **Bảo mật:** `kho:kiem-ke-ghi-nhan`, `kho:kiem-ke-bo-ghi-nhan`, `kho:kiem-ke-quyet-dinh`, `kho:kiem-ke-huy-quyet-dinh` nâng lên rủi ro cao (Cho thêm cần nhập lại mật khẩu; không cấp cho khoá API / trợ lý).
+
 ### Chỉ gốc repo ghim bản lõi open-silk (PHASE-045 · S045-17, NT-UAR-4) <!-- [2026-12-08 06:22 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-17 -->
 
 - **Đổi:** `package.json` gốc là nơi duy nhất ghim bốn gói lõi `@bizcity/platform`, `server`, `module-sdk`, `contracts` (URL phát hành 0.8.0-beta.12). 17 `package.json` của `apps/api`, `apps/web`, 11 module, `packages/kernel`, `ketoan-legacy`, `ledger-port`, `accounting-contracts` khai các gói đó là `peerDependencies: "*"`. Khoá vẫn một bản mỗi gói. Nâng lõi từ nay chỉ sửa `package.json` gốc + `package-lock.json`.

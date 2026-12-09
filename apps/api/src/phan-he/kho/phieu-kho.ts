@@ -516,7 +516,8 @@ export async function chuyenKhongHoaDon(trx: Db, tenantId: string, q: { branchCo
 
 export async function phieuKhoRoutes(app: FastifyInstance) {
   const r = app.withTypeProvider<ZodTypeProvider>();
-  const read = requirePermission('documents:read');
+  // [2026-12-09 kiennt] NT-KHO-011 — xem KHO08 / KHO09 theo quyền chi tiết (documents:read kéo theo) để vai Nhân viên (thủ kho) xem được (đóng góp)
+  const read = requirePermission('kho:dieu-chinh-xem');
   const huong = z.enum(['nhap', 'xuat']);
   r.get('/api/v1/kho/phieu', {
     preHandler: read,
