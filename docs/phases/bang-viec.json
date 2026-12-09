@@ -11390,10 +11390,10 @@
       "column": "doing",
       "claim": {
         "who": "hoanganh8389 (phiên Claude, s046-5)",
-        "branch": "feat/s046-5a-khoa-api",
+        "branch": "feat/s046-5b-thong-bao",
         "state": "đang làm",
         "since": "2026-12-09",
-        "dot": "PHASE-046 · đợt 2 lượt 5a"
+        "dot": "PHASE-046 · đợt 2 lượt 5b — thông báo dùng core.notify.mine/read của lõi, bí danh mã cũ (Q046-11 đã…"
       },
       "modules": [
         "he-thong",
