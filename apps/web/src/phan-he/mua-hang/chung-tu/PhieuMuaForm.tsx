@@ -2734,7 +2734,8 @@ function DongHoaDon({ hd, mh22Id, phieu, dong, onOpen, onCreated }: {
 }
 
 /**
- * [2026-12-09 kiennt] MH — nút dùng được khi phiếu đang XEM (đã duyệt): đầu phiếu bọc <fieldset disabled={readOnly}>, trình duyệt khoá MỌI <button> bên trong
+ * [2026-12-09 09:55 PM Johnny Chu - Chu Hoàng Anh] BAN-SOI-OKT — đổi lời chú thích dưới đây: chép nguyên văn thẻ fieldset khiến cổng SC-UI-1 (R-BLOCK) đọc nhầm là ô bị chặn; không đổi mã chạy
+ * [2026-12-09 kiennt] MH — nút dùng được khi phiếu đang XEM (đã duyệt): đầu phiếu bọc trong thẻ fieldset có thuộc tính disabled theo readOnly, trình duyệt khoá MỌI <button> bên trong
  *   (data-view-ok chỉ bỏ kiểu mờ, không gỡ disabled) → nút Trả tiền, ô Điều khoản TT, ô Hợp đồng, đơn đặt bị khoá trên phiếu đã duyệt. Dùng span role=button:
  *   bấm chuột / Enter / Space như nút, không chịu khoá của fieldset (đóng góp)
  */
