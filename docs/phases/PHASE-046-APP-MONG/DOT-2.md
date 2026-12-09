@@ -127,6 +127,8 @@ Cùng quy tắc phân luồng với 5d-2a: web ở ngữ cảnh an toàn (`https
 | `GET /api/v1/users/:id`, `POST …/:id/lock`, `/unlock`, `/clear-lockout`, `/reset-password`, `/sessions/revoke`, `/invite/resend`, `/invite/revoke` | gắn thẳng action lõi (đường mới, không trùng) | — |
 | `GET /api/v1/users`, `GET /api/v1/users/:id/effective-permissions` | **giữ bản của app** ở bước này: `core.users.list` là bảng chuẩn có trang / lọc, đổi cùng màn bảng chuẩn (S046-9) | — |
 
+**Danh sách route giữ (SC-AUTH-03).** `POST /api/v1/users`, `PATCH /api/v1/users/:id` trùng đường với action lõi nên là route phân luồng (như `/auth/login` ở 5d-2a): thêm hai dòng lớp `quyen` vào `tests/conformance/checks/authz/route-giu.json` — preHandler `users:write`, action được chọn chạy qua `runAction` (quyền, đầu vào, idempotency, bằng chứng của runtime). Gỡ hai dòng khi bỏ khuôn cũ. <!-- [2026-12-10 03:55 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2b route giữ -->
+
 **Phải đổi mật khẩu.** Cổng của lõi (`MUST_CHANGE_PASSWORD_ROUTES`) chỉ chặn vé lõi (có `ssn`). Vì vậy:
 - `/auth/login` khuôn cũ gặp người `must_change_password = true` ⇒ **từ chối** (403, lý do `MUST_CHANGE_PASSWORD`, lời nhắn: đăng nhập qua `https` để đổi, hoặc nhờ quản trị đặt lại). Vé cũ không bao giờ cấp cho người còn mật khẩu tạm.
 - Web luồng lõi: `mustChangePassword` (đăng nhập / `/auth/me`) ⇒ mở hộp Đổi mật khẩu, **không đóng được** tới khi đổi xong.
