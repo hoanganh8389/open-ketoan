@@ -58,6 +58,44 @@ Quyền: bảng mới của lõi do cùng chủ lược đồ tạo, `ALTER DEFA
 
 Rủi ro: bản cài đang chạy nhận 0021 + 0022 lúc nâng cấp — chỉ thêm cột / bảng, không đổi dữ liệu trừ `password_set_at = created_at` cho người dùng cũ. Lùi: cột / bảng thừa không ảnh hưởng mã cũ.
 
+
+## 5d-2. Đối chiếu đăng nhập / người dùng / vai: app ↔ lõi beta.13 <!-- [2026-12-10 12:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2 đối chiếu -->
+
+Đối chiếu ngày 2026-12-10 trên `dev` (sau #1171, #1172), lõi ghim `v0.8.0-beta.13`. Chỉ đọc mã; chưa đổi gì.
+
+### Nền chung (thuận lợi)
+
+- **Cùng bảng:** action của lõi đọc / ghi `users`, `tenant_roles`, `tenant_role_rules`, `user_role_assignments`, `audit_logs` — đúng các bảng app đang dùng (lõi rút từ open-ketoan). Sau 5d-1 CSDL app đã có `user_sessions`, `user_tokens`, `auth_throttle`.
+- **Hai loại vé sống chung:** bộ kiểm vé của lõi (`core/auth.ts`) nhận vé cũ của app (không có `ssn`, hạn `JWT_TTL_HOURS`, kiểm `users.session_version`) và vé mới (`ssn` = `user_sessions.id`, sống 30 phút, phiên phải còn). Chuyển đăng nhập **không** bắt người đang dùng đăng nhập lại.
+- **Vai trò:** "`:key`" của lõi là cột `tenant_roles.code` của app; phân công có `scope_type` / `scope_id` (quyền theo chi nhánh) ở cả hai.
+
+### Bảng đối chiếu
+
+| Việc | App (`modules/auth`, `modules/access`) | Lõi beta.13 | Khác biệt | Chuyển được? |
+|---|---|---|---|---|
+| Đăng nhập | route `POST /auth/login` → `{ token, user }`; bộ hãm trong bộ nhớ (theo IP + tài khoản) | `core.auth.login` → `{ accessToken, expiresAt, refreshToken?, refreshExpiresAt?, user, mustChangePassword }` (khuôn `strict`); vé làm mới ở cookie `bizcity_rt` (trình duyệt) hoặc thân JSON; bộ hãm ở bảng `auth_throttle` (đúng khi chạy nhiều tiến trình) | **khuôn ra đổi tên `token` → `accessToken`**, vé 30 phút cần làm mới. Người đọc `token`: `apps/web/src/lib/auth.tsx`, `lib/api.ts`, `ChangePasswordModal.tsx`; 86 tệp test (`helpers.setupTenant` dùng `data.token`); POS / app ngoài gọi đăng nhập | cần **Q046-13** |
+| Làm mới / đăng xuất | không có làm mới; `POST /auth/logout-others` tăng `session_version`, trả vé mới | `core.auth.refresh`, `core.auth.logout { all? }` (thu hồi phiên; `all` = mọi thiết bị) | app chưa có đăng xuất thật (Q-60-2 đã nêu); `logout-others` ≈ `logout { all: true }` nhưng không trả vé mới | theo Q046-13 |
+| Tôi là ai | `GET /auth/me` | `core.auth.me` | cùng đường; khuôn ra cần so từng trường khi làm | có |
+| Đổi mật khẩu | `POST /auth/change-password` | `core.auth.change-password` | cùng đường; lõi thu hồi các phiên khác (`password_changed`) | có |
+| Đăng nhập WordPress | `/auth/wp-sso` (GET / POST), vé cũ | không có | riêng của app — **giữ**; đổi sang cấp phiên lõi (`issueSession`) hay giữ vé cũ theo Q046-13 | giữ |
+| Quên / đặt lại mật khẩu, mời, đăng ký | không có | `core.auth.password.*`, `core.auth.invite.*`, `core.auth.register`, `core.auth.signup.verify`, `core.users.invite` | năng lực mới; cần kênh gửi thư | thêm sau (5d-2 không bắt buộc) |
+| Danh sách / xem người dùng | route `GET /users` | `core.users.list`, `core.users.get`, `core.users.effective-permissions` | cùng đường (`/users`, `/users/:id/effective-permissions`); lõi thêm `/users/:id` | có |
+| Tạo người dùng | `core.user.create` `{ email, fullName, role, password }` — quản trị đặt mật khẩu | `core.users.create` `{ email, fullName, role, confirmPassword }` — **không nhận mật khẩu**; người quản trị xác nhận lại mật khẩu của mình (step-up), người mới nhận mã mời / mật khẩu tạm | **đổi hành vi tạo người dùng** | cần **Q046-14** |
+| Sửa / khoá người dùng | `core.user.update` (gồm bật / tắt) | `core.users.update`, `lock` / `unlock`, `clear-lockout`, `reset-password`, `sessions.revoke` | lõi tách khoá thành action riêng; thêm mở khoá đăng nhập, thu hồi phiên | có (màn đổi theo) |
+| Vai trò đơn vị | `GET /roles`, `/roles/:id`, `/roles/matrix`; `core.role.create` / `update`; `core.role.rule-add` / `rule-remove` (`/roles/:id/rules…`) | `core.roles.list` / `get` (`/roles/:key`) / `permissions` / `create` / `update` / `archive` / `history` | **trỏ bằng mã (`code`) thay vì số (`id`)**; lõi không có `matrix`, không có `rule-add` / `rule-remove` riêng (luật Cho / Cấm sửa trong `update`); lõi thêm lưu trữ, lịch sử | cần **Q046-15** |
+| Gán / gỡ vai | `core.user.role-assign` / `role-revoke` (`/users/:id/roles…`) | `core.roles.assign` / `revoke` (cùng đường) | cùng đường, khác mã action (bí danh được) | có |
+| Quyền theo chi nhánh, bản đồ màn | `/quyen-chi-nhanh/*`, `/man-hinh` | không có | riêng của app — **giữ** | giữ |
+
+### Chia bước đề xuất
+
+| Bước | Nội dung | Phụ thuộc |
+|---|---|---|
+| 5d-2a | Đăng nhập: `core.auth.login / refresh / logout / me / change-password`; gỡ route + bộ hãm trong bộ nhớ của app; `wp-sso` cấp phiên lõi | Q046-13; web (`lib/auth.tsx`, `lib/api.ts`) đổi cùng PR hoặc giữ chỗ riêng |
+| 5d-2b | Người dùng: `core.users.*` (bí danh `core.user.create` / `update`) | Q046-14; màn Người dùng |
+| 5d-2c | Vai trò: `core.roles.*` (bí danh `core.role.*`, `core.user.role-*`) | Q046-15; màn Vai trò (Role Editor) |
+
+Mỗi bước: test hợp đồng hiện có giữ đường dẫn; đổi khuôn ra phải sửa web cùng lúc, nên mỗi bước chạm `apps/web` — giữ chỗ phải có cả tệp web.
+
 ## 4. Câu hỏi
 
 - **Q046-11** — Thông báo theo lõi có ba thay đổi hành vi: mở MCP (`mcp: true`), khoá API gọi `core.notify.mine` bị 403 thay vì hộp rỗng, tối đa 100 mã mỗi lần đánh dấu. Nhận theo lõi? Đề xuất: nhận cả ba (chuông là của người dùng, khoá API không có hộp thư; MCP chỉ đọc hộp của chính người gọi).
@@ -66,6 +104,7 @@ Rủi ro: bản cài đang chạy nhận 0021 + 0022 lúc nâng cấp — chỉ 
 ## Nhật ký
 
 - 2026-12-09 20:25 — Đối chiếu xong; giữ chỗ 5a ở [CLAIMS](../CLAIMS.md).
+- 2026-12-10 00:20 — Đối chiếu 5d-2 (§5d-2): chung bảng, vé cũ / mới sống chung; ba điểm cần quyết Q046-13…15. <!-- [2026-12-10 12:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2 đối chiếu -->
 - 2026-12-09 23:50 — 5b xong (#1172), 5d-1 xong (#1171); trả chỗ. Còn 5c (chờ lõi), 5d-2 (gắn AUTH_ACTIONS, đối chiếu riêng), 5e (chờ S046-9). <!-- [2026-12-09 11:50 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5b, S046-5d-1 xong -->
 - 2026-12-09 22:30 — Q046-12 quyết (a); chốt thiết kế 5d-1 (§5d), giữ chỗ. <!-- [2026-12-09 10:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d -->
 - 2026-12-09 21:55 — Q046-11 quyết: nhận cả ba. Giữ chỗ 5b: `notify.actions.ts` xuất `core.notify.mine` / `core.notify.read` của lõi kèm bí danh `core.notification.list` / `core.notification.read`; không gắn `core.notify.prefs` / `prefs-set` (bảng `notification_prefs` là migration lõi 0011, CSDL app chưa có — cùng gốc Q046-12). Chờ S045-13 H (beta.13) vào `dev`. <!-- [2026-12-09 09:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5b -->
