@@ -4,6 +4,12 @@
 
 > **Chủ chốt 2026-12-08:** chọn **cách A** ở bước 4, và Bàn soi **bật mặc định** cho mọi app viết trên Open Silk (open-silk phục vụ dev viết code). Lõi làm ở open-silk `S006-I5-4` (nhánh `feat/s006-i5-4-ban-soi-mac-dinh`); open-ketoan dùng được khi lane R phát hành bản lõi có S006-I5-4. Các bước dưới đã viết theo bản đó. <!-- [2026-12-09 12:07 AM Johnny Chu - Chu Hoàng Anh] BAN-SOI-OKT — chủ chốt 2026-12-08: cách A; Bàn soi bật mặc định cho mọi app trên Open Silk -->
 
+> **Trạng thái 2026-12-09:** bước 2 đã vào `main` (#1146), chưa vào `dev`. Bước 3–4 **chờ hai việc của lane R**:
+> 1. open-silk phát hành `0.8.0-beta.13` (PR open-silk #541). Bản này có S006-I5-4: bật mặc định, `openInspector()`, `OpenSilkFooter` gắn sẵn thanh.
+> 2. S046-17 trả chỗ `package.json`, `apps/web/package.json`, `package-lock.json` (đang làm, đổi tên gói sang `@ketoan/*`).
+>
+> Người nâng lõi lên beta.13 nên gắn luôn `@bizcity/web-shell` (mục bước 3 dưới), để bước 3–4 chỉ còn sửa mã `apps/web`. <!-- [2026-12-09 08:09 PM Johnny Chu - Chu Hoàng Anh] BAN-SOI-OKT — trạng thái sau bước 2; bước 3–4 chờ beta.13 và S046-17 -->
+
 **Người đọc:** dev viết module / app trong open-ketoan, và AI agent sửa lỗi trong repo này.
 **Đo trên:** open-ketoan `origin/main` @ `a69718e` · open-silk `origin/main` @ `f9be270`, bản phát hành open-ketoan đang dùng: `v0.8.0-beta.11`.
 **Nguồn chuẩn ở lõi:** open-silk [ADR-0006](https://github.com/hoanganh8389/open-silk/blob/main/docs/adr/ADR-0006-ban-soi.md), [PHASE-006](https://github.com/hoanganh8389/open-silk/tree/main/docs/phases/PHASE-006-BAN-SOI/) (README, CHECKLIST, 40-HOAN-THIEN-LANE-I), mockup [ban-soi.html](https://github.com/hoanganh8389/open-silk/blob/main/docs/ui/mockup-src/ban-soi.html) (khung i1…i5).
@@ -87,9 +93,14 @@ Test cần có (Postgres thật, theo mẫu open-silk [at26-inspector.test.mjs](
 ### Bước 3 · Giao diện: gắn thanh Bàn soi
 
 ```jsonc
-// apps/web/package.json — CÙNG bản phát hành với @bizcity/platform (lệch bản là lệch hình dạng dữ liệu)
-"@bizcity/web-shell": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.11/bizcity-web-shell-0.8.0-beta.11.tgz"
+// package.json GỐC — chỉ gốc ghim bản lõi (S045-17, scripts/kiem-ghim-loi.mjs); CÙNG bản với @bizcity/platform
+"@bizcity/web-shell": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.13/bizcity-web-shell-0.8.0-beta.13.tgz"
+
+// apps/web/package.json — khai peer, không ghim URL
+"peerDependencies": { "@bizcity/module-sdk": "*", "@bizcity/web-shell": "*" }
 ```
+
+<!-- [2026-12-09 08:09 PM Johnny Chu - Chu Hoàng Anh] BAN-SOI-OKT — bước 3 ghim ở package.json gốc + peer ở apps/web (S045-17), bản beta.13 -->
 
 Thanh chỉ đọc qua một hàm `call(actionId, input)`. apps/web chưa dùng action-client của web-shell, nên viết một bộ chuyển nhỏ đi qua `api` sẵn có (cùng token phiên, cùng khay Mã tra cứu như mọi lời gọi khác). `api.get` đã bóc `data`; thanh nhận được cả hai dạng:
 
@@ -164,7 +175,7 @@ Lượt cũ đã bị đẩy khỏi bộ đệm (giữ 200 lượt) ⇒ lõi tr�
 
 | Lớp | Câu hỏi | Bằng chứng |
 |---|---|---|
-| Đĩa | Mã có, đúng bản lõi? | `package.json` của `apps/api` và `apps/web` cùng `v0.8.0-beta.11` (hoặc mới hơn, cùng bản) |
+| Đĩa | Mã có, đúng bản lõi? | `package.json` gốc ghim `platform`, `server`, `web-shell` cùng một bản có S006-I5-4 (`v0.8.0-beta.13` trở lên); `node scripts/kiem-ghim-loi.mjs` đạt |
 | Lõi | Lời gọi thật qua HTTP + quyền + Postgres? | test máy chủ ở bước 2, không SKIP |
 | Chạy | Bấm một màn (vd duyệt chứng từ) ⇒ lượt hiện trên thanh, có nhóm SQL | ảnh chụp đúng URL, `INSPECTOR=dev` |
 | Trình duyệt | Người vận hành dán một lệnh vào DevTools | chép [ban-soi.selfcheck.js](https://github.com/hoanganh8389/open-silk/blob/main/docs/tools/ban-soi.selfcheck.js) của open-silk sang thư mục docs/tools mới của open-ketoan (bỏ phần `vi-du-key` của app mẫu); bảng PASS / FAIL / SKIP; Bàn soi tắt ⇒ mọi dòng SKIP, không bao giờ PASS |
