@@ -90,10 +90,17 @@ export const CORE_COVERED_BY_KETOAN: Readonly<Record<string, string>> = {
   // [2026-12-03 10:55 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền — import_jobs: kế toán chưa dùng nhập từ tệp của lõi (defineEntity); nhận khi lên lõi qua R-FLOW
   '0020_platform_viec_nhap.sql': 'chờ open-ketoan lên lõi (R-FLOW) — kế toán chưa dùng nhập từ tệp / nhập nền của lõi (S005-F8-3)',
   // [2026-12-05 12:16 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — cột người dùng + phiên (0021), mã một lần + bộ hãm (0022): kế toán còn đăng nhập riêng; nhận khi mount AUTH_ACTIONS qua R-FLOW (PHASE-003 · 50 B14)
-  '0021_platform_nguoi_dung_phien.sql': 'chờ open-ketoan lên lõi (R-FLOW) — kế toán còn đăng nhập riêng (modules/auth), chưa mount AUTH_ACTIONS của lõi (PHASE-003 · 50 B14)',
-  '0022_platform_ma_mot_lan_bo_ham.sql': 'chờ open-ketoan lên lõi (R-FLOW) — đi cùng 0021',
+  // [2026-12-09 10:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-1 (Q046-12 = a, DOT-2 §5d): 0021 + 0022 CHẠY — chỉ thêm (cột users IF NOT EXISTS, bảng user_sessions / user_tokens / auth_throttle mới); áp sau migration app (runLast) nên CSDL mới đã có users / tenants.
+  //   Chuẩn bị cho bước 5d-2 gắn AUTH_ACTIONS của lõi; mã đăng nhập của app chưa đổi ở bước này.
+  '0021_platform_nguoi_dung_phien.sql': 'chạy — cột người dùng + bảng phiên của lõi (chỉ thêm); chuẩn bị gắn AUTH_ACTIONS (S046-5d)',
+  '0022_platform_ma_mot_lan_bo_ham.sql': 'chạy — mã một lần + bộ hãm đăng nhập của lõi (bảng mới); đi cùng 0021 (S046-5d)',
   // [2026-12-05 07:38 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 12 (T02 · LEAN-3) — chỉ mục cho khoá ngoại của lõi; chỉ thêm chỉ mục, nhận khi lên lõi qua R-FLOW
-  '0023_platform_chi_muc_khoa_ngoai.sql': 'chờ open-ketoan lên lõi (R-FLOW) — chỉ mục khoá ngoại của các bảng lõi (DB Lean v0 · LEAN-3); kế toán nhận cùng các bảng 0021 / 0022',
+  // [2026-12-09 10:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-1 (Q046-12 = a, DOT-2 §5d): 0023 vẫn hoãn — cần event_inbox (lõi 0013, đợt 4) và user_meta_values (lõi 0017) mà CSDL kế toán chưa có.
+  '0023_platform_chi_muc_khoa_ngoai.sql': 'chờ lõi 0013 (event_inbox, đợt 4) + 0017 (user_meta_values) — chỉ mục khoá ngoại của các bảng lõi (DB Lean v0 · LEAN-3)',
+  // [2026-12-08 11:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-14 / Q046-7: bốn bảng help_cards, help_places, print_profiles, print_template_settings
+  //   lõi nhận chủ (open-silk #516, 0.8.0-beta.12) — CSDL kế toán ĐÃ CÓ từ 0028 / 0103 / 0113 (RLS bằng bizcity_tenant_visible(bigint) của 0041).
+  //   Chạy 0024 trên CSDL kế toán: cài mới thì lỗi (hàm của 0041 chưa có lúc lõi chạy trước), cài cũ thì trùng bảng ⇒ ghi sổ "đã có", không chạy.
+  '0024_platform_huong_dan_mau_in.sql': '0028_cau_hinh_mau_in.sql + 0103_ho_so_in.sql + 0113_the_huong_dan.sql (bốn bảng hướng dẫn / mẫu in, lõi nhận chủ — Q046-7)',
 };
 
 /** [2026-11-29 04:01 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8 (G-1) — mục bắt đầu bằng "chờ" = hoãn (không ghi sổ); còn lại = đã có bản tương đương (ghi sổ, không chạy). */

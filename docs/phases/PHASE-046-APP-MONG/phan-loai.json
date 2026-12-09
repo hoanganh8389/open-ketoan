@@ -1,0 +1,794 @@
+{
+  "$comment": "[2026-12-08 12:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-11: bảng phân loại máy đọc (đường dẫn → nhóm N/L/L?/C/T/G), dựng từ PHAN-LOAI-API / -WEB / -GOI (W0, #992). Đọc bằng scripts/do-app-mong.mjs. Quy tắc khớp ĐẦU TIÊN thắng; tệp không khớp quy tắc nào là '?' (chưa phân loại) — thêm quy tắc, không đoán. Mẫu: ** = nhiều thư mục, * = trong một tên, {a,b} = một trong.",
+  "nhom": {
+    "N": "nghiệp vụ kế toán — giữ ở app",
+    "L": "lõi đã có bản tương đương — xoá bản ở app",
+    "L?": "lõi có bản tương đương, phải đổi API server trước",
+    "C": "hạ tầng chung, lõi chưa có — chuyển lên open-silk",
+    "T": "trộn chung và kế toán — tách đôi",
+    "G": "keo nối app ↔ lõi — giữ ở app, giữ mỏng"
+  },
+  "w0": {
+    "ngay": "2026-12-06",
+    "api": {
+      "N": 3798,
+      "L": 2440,
+      "C": 4666,
+      "T": 4633,
+      "G": 983
+    },
+    "web": {
+      "N": 15809,
+      "L": 246,
+      "L?": 2664,
+      "C": 13540,
+      "T": 6939,
+      "G": 1593
+    },
+    "goi": {
+      "N": 33293,
+      "L": 447,
+      "C": 8474,
+      "T": 7642,
+      "G": 8948
+    }
+  },
+  "khu": [
+    {
+      "id": "api",
+      "ten": "API — apps/api/src (phần hạ tầng)",
+      "goc": [
+        "apps/api/src/**"
+      ],
+      "bo": [
+        "apps/api/src/phan-he/**",
+        "apps/api/src/modules/{partners,products,assets,inventory,sales,lots,bank-accounts,unit-names,warehouses,co-cau,branches,dimensions,catalog,sale-programs}/**"
+      ]
+    },
+    {
+      "id": "web",
+      "ten": "Web — apps/web/src + packages/ui-kit",
+      "goc": [
+        "apps/web/src/**",
+        "packages/ui-kit/**"
+      ],
+      "bo": [
+        "apps/web/src/phan-he/{mua-hang,kho,ke-toan,thue,tai-san,ban-hang,quy,danh-muc}/**"
+      ]
+    },
+    {
+      "id": "goi",
+      "ten": "Gói + selfcheck + scripts + docker",
+      "goc": [
+        "packages/**",
+        "tests/conformance/**",
+        "scripts/**",
+        "tools/**",
+        "docker/**"
+      ],
+      "bo": [
+        "packages/ui-kit/**",
+        "tests/conformance/output/**"
+      ]
+    }
+  ],
+  "quy_tac": [
+    {
+      "mau": "apps/api/src/modules/auth/wp-sso.ts",
+      "nhom": "G",
+      "ghi": "SSO WordPress — keo"
+    },
+    {
+      "mau": "apps/api/src/core/{actions,audit,auth,date-rules,documents,errors,events,http,metrics,request-context,tracing,version,workflow}.ts",
+      "nhom": "L",
+      "ghi": "shim export * từ @bizcity/platform (Q046-5: đề xuất xếp lại G)"
+    },
+    {
+      "mau": "apps/api/src/core/security/*.ts",
+      "nhom": "L",
+      "ghi": "shim"
+    },
+    {
+      "mau": "apps/api/src/db/{client,paths,types,migrate}.ts",
+      "nhom": "L",
+      "ghi": "shim / migrate ↔ server migrate()"
+    },
+    {
+      "mau": "apps/api/src/config/env.ts",
+      "nhom": "L",
+      "ghi": "shim"
+    },
+    {
+      "mau": "apps/api/src/core/observability.ts",
+      "nhom": "L",
+      "dot": 1,
+      "ghi": "↔ server registerObservability"
+    },
+    {
+      "mau": "apps/api/src/main.ts",
+      "nhom": "L",
+      "dot": 1,
+      "ghi": "↔ createServer (B6)"
+    },
+    {
+      "mau": "apps/api/src/modules/system/{diagnostics,metrics.routes,module.actions}.ts",
+      "nhom": "L",
+      "dot": 1
+    },
+    {
+      "mau": "apps/api/src/modules/system/{notify.actions,settings-values.routes,settings-overview.routes}.ts",
+      "nhom": "L",
+      "dot": 2
+    },
+    {
+      "mau": "apps/api/src/modules/auth/**",
+      "nhom": "L",
+      "dot": 2,
+      "ghi": "↔ AUTH_ACTIONS"
+    },
+    {
+      "mau": "apps/api/src/modules/access/{access.repository,access.routes,access.schemas,access.service,role-assignment.service,tenant-role.routes,tenant-role.service,man-hinh-module}.ts",
+      "nhom": "L",
+      "dot": 2,
+      "ghi": "↔ USER_ADMIN_ACTIONS / ROLE_ACTIONS"
+    },
+    {
+      "mau": "apps/api/src/modules/sync/**",
+      "nhom": "L",
+      "ghi": "↔ mountSyncPull (giao kèo khác)"
+    },
+    {
+      "mau": "apps/api/src/core/{sdk-modules,module-manifest,module-lifecycle,addins}.ts",
+      "nhom": "L",
+      "ghi": "chờ phân hệ thành ModuleDef"
+    },
+    {
+      "mau": "apps/api/src/addins/index.ts",
+      "nhom": "L"
+    },
+    {
+      "mau": "apps/api/src/cli/module.ts",
+      "nhom": "L"
+    },
+    {
+      "mau": "apps/api/src/modules/system/{engines.routes,dev-tools-board.routes}.ts",
+      "nhom": "G",
+      "ghi": "[2026-12-08 Johnny Chu - Chu Hoàng Anh] PHASE-046 khối 4: đọc bo-may.json, bang-viec.json của chính open-ketoan — ở lại app (C → G)"
+    },
+    {
+      "mau": "apps/api/src/modules/system/{mcp.routes,libraries.routes,events.routes,evidence.routes,findings.routes,presence,client-errors.routes,cong-cu.routes,schema.service}.ts",
+      "nhom": "C",
+      "dot": 3
+    },
+    {
+      "mau": "apps/api/src/modules/system/devtools*.ts",
+      "nhom": "C",
+      "dot": 3,
+      "ghi": "proxy Tempo/Loki/Prometheus — open-cake cũng cần"
+    },
+    {
+      "mau": "apps/api/src/core/json-schema.ts",
+      "nhom": "C",
+      "dot": 3
+    },
+    {
+      "mau": "apps/api/src/modules/{help,print-templates,apps,sites}/**",
+      "nhom": "C",
+      "dot": 3
+    },
+    {
+      "mau": "apps/api/src/cli/site.ts",
+      "nhom": "C",
+      "dot": 3
+    },
+    {
+      "mau": "apps/api/src/modules/connections/pos-installation.*",
+      "nhom": "G",
+      "ghi": "[2026-12-08 Johnny Chu - Chu Hoàng Anh] PHASE-046 S046-16: ở lại app làm connector (Q046-6); giữ mã core.pos-installation.* (Q046-9) — C → G"
+    },
+    {
+      "mau": "apps/api/src/modules/system/{system.routes,gates.routes,catalog-rules.routes,loi-he-thong,setup-run,setup-status,policy.routes,policy-insight,policy-settings-index}.ts",
+      "nhom": "T",
+      "dot": 4
+    },
+    {
+      "mau": "apps/api/src/modules/system/rule-contracts/policy-service.ts",
+      "nhom": "T",
+      "dot": 4
+    },
+    {
+      "mau": "apps/api/src/modules/{doc-refs,catalog-trash}/**",
+      "nhom": "T",
+      "dot": 4
+    },
+    {
+      "mau": "apps/api/src/modules/connections/connection.*",
+      "nhom": "T",
+      "dot": 4
+    },
+    {
+      "mau": "apps/api/src/modules/access/{man-hinh,quyen-chi-nhanh}.ts",
+      "nhom": "T",
+      "dot": 4
+    },
+    {
+      "mau": "apps/api/src/addins/{tro-ly,spreadsheet-ai}/**",
+      "nhom": "T",
+      "dot": 4
+    },
+    {
+      "mau": "apps/api/src/modules/system/{queue.routes,schema-catalog}.ts",
+      "nhom": "N"
+    },
+    {
+      "mau": "apps/api/src/modules/system/rule-contracts/{purchase,sale-promo*,sale-program,approval-levels}.ts",
+      "nhom": "N"
+    },
+    {
+      "mau": "apps/api/src/modules/{voucher-templates,reference-documents}/**",
+      "nhom": "N"
+    },
+    {
+      "mau": "apps/api/src/modules/connections/woocommerce.ts",
+      "nhom": "N"
+    },
+    {
+      "mau": "apps/api/src/addins/excel-export/**",
+      "nhom": "N"
+    },
+    {
+      "mau": "apps/api/src/cli/doi-chieu-dinh-khoan.ts",
+      "nhom": "N"
+    },
+    {
+      "mau": "apps/api/src/{app,main-uar,ketoan-legacy-nap}.ts",
+      "nhom": "G"
+    },
+    {
+      "mau": "apps/api/src/kernel/**",
+      "nhom": "G"
+    },
+    {
+      "mau": "apps/api/src/modules/signatures/**",
+      "nhom": "G"
+    },
+    {
+      "mau": "apps/api/src/db/{seed,setup,site-create}.ts",
+      "nhom": "G"
+    },
+    {
+      "mau": "apps/api/src/ung-dung/**",
+      "nhom": "G"
+    },
+    {
+      "mau": "apps/api/src/modules/system/rule-contracts/{index,types,recompute}.ts",
+      "nhom": "G"
+    },
+    {
+      "mau": "apps/web/src/components/{PhienBanLoi,BlockedHint}.tsx",
+      "nhom": "L",
+      "dot": 3,
+      "ghi": "PhienBanLoi → OpenSilkFooter; BlockedHint chuẩn R-BLOCK-2 (S046-9)"
+    },
+    {
+      "mau": "apps/web/src/components/{NhapExcelWizard,KpiCards}.tsx",
+      "nhom": "L?",
+      "dot": 2
+    },
+    {
+      "mau": "apps/web/src/layout/ThongBao.tsx",
+      "nhom": "L?",
+      "dot": 2
+    },
+    {
+      "mau": "apps/web/src/features/system/{ConfigCenterPage,ConfigChangeForm}.tsx",
+      "nhom": "L?",
+      "dot": 2
+    },
+    {
+      "mau": "apps/web/src/phan-he/dev/tra-ma/**",
+      "nhom": "L?",
+      "dot": 2
+    },
+    {
+      "mau": "apps/web/src/features/catalog/co-cau/**",
+      "nhom": "L?",
+      "dot": 2
+    },
+    {
+      "mau": "apps/web/src/features/catalog/{NhomHangPage,GroupTree,nhomChaCon,UnitNamesPage}.tsx",
+      "nhom": "L?",
+      "dot": 2
+    },
+    {
+      "mau": "apps/web/src/layout/{menu,menu-gon,ten-man}*",
+      "nhom": "G"
+    },
+    {
+      "mau": "apps/web/src/layout/rail/useViec.ts",
+      "nhom": "G"
+    },
+    {
+      "mau": "apps/web/src/{App,main,pages}.tsx",
+      "nhom": "G"
+    },
+    {
+      "mau": "apps/web/src/printCatalog.ts",
+      "nhom": "G"
+    },
+    {
+      "mau": "apps/web/src/vite-env.d.ts",
+      "nhom": "G"
+    },
+    {
+      "mau": "apps/web/src/phan-he/{index,manifest}*",
+      "nhom": "G"
+    },
+    {
+      "mau": "apps/web/src/phan-he/{dev,api}/{menu,routes}*",
+      "nhom": "G"
+    },
+    {
+      "mau": "apps/web/src/lib/{uiKitHost,sourceDoc,phanRieng}.ts",
+      "nhom": "G"
+    },
+    {
+      "mau": "apps/web/src/addins/{registry,index}*",
+      "nhom": "G"
+    },
+    {
+      "mau": "apps/web/src/help/**",
+      "nhom": "G"
+    },
+    {
+      "mau": "apps/web/src/components/DocumentSectionLayout.tsx",
+      "nhom": "G"
+    },
+    {
+      "mau": "apps/web/src/components/{ui,pickers,useKiemLoi}.tsx",
+      "nhom": "T",
+      "dot": 4
+    },
+    {
+      "mau": "apps/web/src/components/print/blocks*",
+      "nhom": "T",
+      "dot": 4
+    },
+    {
+      "mau": "apps/web/src/lib/nhapExcel.ts",
+      "nhom": "T",
+      "dot": 4
+    },
+    {
+      "mau": "apps/web/src/layout/{AppLayout,UserMenu}.tsx",
+      "nhom": "T",
+      "dot": 4
+    },
+    {
+      "mau": "apps/web/src/features/access/UsersPage.tsx",
+      "nhom": "T",
+      "dot": 4
+    },
+    {
+      "mau": "apps/web/src/features/catalog/{Partners,DoiTuongChaCon,Products,ProductFullForm,DvtGiaBan,Warehouses,Branches}*",
+      "nhom": "T",
+      "dot": 4
+    },
+    {
+      "mau": "apps/web/src/features/documents/{SoChungTuPage,HanhTrinhChungTu}*",
+      "nhom": "T",
+      "dot": 4
+    },
+    {
+      "mau": "apps/web/src/features/system/{CatalogRules,CongCuGiamSat,PrintProfile}*",
+      "nhom": "T",
+      "dot": 4
+    },
+    {
+      "mau": "apps/web/src/features/launcher/TongQuanPage*",
+      "nhom": "T",
+      "dot": 4
+    },
+    {
+      "mau": "apps/web/src/features/{flow,policy}/**",
+      "nhom": "T",
+      "dot": 4
+    },
+    {
+      "mau": "apps/web/src/features/{vouchers,posting,ledger,lots,sale-programs}/**",
+      "nhom": "N"
+    },
+    {
+      "mau": "apps/web/src/components/{phieu-hang,voucher}/**",
+      "nhom": "N"
+    },
+    {
+      "mau": "apps/web/src/components/print/forms/**",
+      "nhom": "N"
+    },
+    {
+      "mau": "apps/web/src/components/PostingGate.tsx",
+      "nhom": "N"
+    },
+    {
+      "mau": "apps/web/src/lib/{nhapExcelDanhMuc,tradeDocs}.ts",
+      "nhom": "N"
+    },
+    {
+      "mau": "apps/web/src/features/system/{ConformancePage,conformance,AccountingProfile*,ViecHomNay*,KiemSoGon}*",
+      "nhom": "N"
+    },
+    {
+      "mau": "apps/web/src/components/{DataGrid,ReportPanel,BoThamSo,PageHeader,HelpDrawer,MaTraCuu,KhayMatKetNoi,LoiManHinh,ChiTietLoi,RemedyView,WhyPanel,KetQuaKiem,kiemLoi,SuaNhanhLoi,QuyTacDanhMuc,ThungRac,CatalogToolbar,FormBlocks}*",
+      "nhom": "C",
+      "dot": 3
+    },
+    {
+      "mau": "apps/web/src/components/{filters,print,dinh-kem,quy-trinh}/**",
+      "nhom": "C",
+      "dot": 3
+    },
+    {
+      "mau": "apps/web/src/components/filters*",
+      "nhom": "C",
+      "dot": 3
+    },
+    {
+      "mau": "apps/web/src/lib/{api,format}.ts",
+      "nhom": "C",
+      "dot": 3
+    },
+    {
+      "mau": "apps/web/src/lib/auth.tsx",
+      "nhom": "C",
+      "dot": 3
+    },
+    {
+      "mau": "apps/web/src/layout/**",
+      "nhom": "C",
+      "dot": 3,
+      "ghi": "khung app (TabWorkspace, WindowDock, SideNav, MenuSearch, rail…)"
+    },
+    {
+      "mau": "apps/web/src/features/{auth,launcher,ung-dung,help}/**",
+      "nhom": "C",
+      "dot": 3
+    },
+    {
+      "mau": "apps/web/src/phan-he/{dev,api,he-thong}/**",
+      "nhom": "C",
+      "dot": 3
+    },
+    {
+      "mau": "apps/web/src/addins/spreadsheet-ai/**",
+      "nhom": "C",
+      "dot": 3
+    },
+    {
+      "mau": "apps/web/src/addins/tro-ly/**",
+      "nhom": "T",
+      "dot": 4
+    },
+    {
+      "mau": "packages/ui-kit/src/{form-page,steps,document-section-layout,library-picker}.tsx",
+      "nhom": "C",
+      "dot": 3,
+      "ghi": "→ web-shell"
+    },
+    {
+      "mau": "packages/ui-kit/**",
+      "nhom": "G",
+      "ghi": "mặt tiền ui-kit cho module (provideUiKit)"
+    },
+    {
+      "mau": "apps/web/src/features/system/{ArchitecturePage,FoundationsBoard,PillarsPage,ReviewBoardPage,GatesBoard,DevToolsBoard,EnginesBoard,Ht10Summary,KetQuaTuan,NhatKyKiemPage}.tsx",
+      "nhom": "C",
+      "dot": 3,
+      "ghi": "bảng HT10 — bỏ hoặc sang công cụ dev open-silk"
+    },
+    {
+      "mau": "apps/web/src/features/system/KhoaThuHomNay.tsx",
+      "nhom": "N",
+      "chac": false
+    },
+    {
+      "mau": "apps/web/src/features/access/{ApiKeysPage,ChangePasswordModal}.tsx",
+      "nhom": "C",
+      "dot": 3
+    },
+    {
+      "mau": "apps/web/src/components/{CayDonVi,ChonDonViCay,ChiNhanhLamViec,cay-don-vi}*",
+      "nhom": "C",
+      "dot": 3,
+      "ghi": "cây đơn vị"
+    },
+    {
+      "mau": "apps/web/src/components/{ThanhLocChuan,locChuan,ChipLoc,filterPanel,salesFilters}*",
+      "nhom": "C",
+      "dot": 3,
+      "ghi": "bộ lọc chung"
+    },
+    {
+      "mau": "apps/web/src/components/{NgayInput,ngay-input,o-ngay-goc}*",
+      "nhom": "C",
+      "dot": 3,
+      "ghi": "ô ngày dd/mm/yyyy (O-NGAY)"
+    },
+    {
+      "mau": "apps/web/src/components/CayNhomHang.tsx",
+      "nhom": "L?",
+      "dot": 2,
+      "chac": false,
+      "ghi": "↔ CategoryScreen"
+    },
+    {
+      "mau": "apps/web/src/components/{TaxCodeField,ton-chon-hang}*",
+      "nhom": "N"
+    },
+    {
+      "mau": "apps/web/src/phan-he/*.{ts,tsx}",
+      "nhom": "G",
+      "ghi": "keo phân hệ web (sdk-modules, sdk-routes, product-tabs, flows…)"
+    },
+    {
+      "mau": "apps/web/src/components/**",
+      "nhom": "C",
+      "chac": false,
+      "ghi": "thành phần UI chung còn lại — kiểm lại khi làm"
+    },
+    {
+      "mau": "apps/web/src/features/system/**",
+      "nhom": "C",
+      "chac": false,
+      "ghi": "quản trị hệ thống chung còn lại"
+    },
+    {
+      "mau": "apps/web/src/features/access/**",
+      "nhom": "C",
+      "chac": false
+    },
+    {
+      "mau": "apps/web/src/lib/**",
+      "nhom": "C",
+      "chac": false,
+      "ghi": "lớp client chung (maTraCuu, excel, gridNav, workBranch…) — kiểm lại khi làm"
+    },
+    {
+      "mau": "apps/web/src/styles/**",
+      "nhom": "C",
+      "chac": false,
+      "ghi": "CSS .btn/.modal ↔ token bz-* của lõi"
+    },
+    {
+      "mau": "apps/web/src/features/{catalog,documents}/**",
+      "nhom": "N",
+      "chac": false,
+      "ghi": "danh mục / chứng từ kế toán còn lại"
+    },
+    {
+      "mau": "packages/kernel/src/modules/documents/numbering.ts",
+      "nhom": "G",
+      "ghi": "S046-2: keo trỏ defaultNumberer của lõi"
+    },
+    {
+      "mau": "tests/conformance/checks/module/money.check.mjs",
+      "nhom": "L",
+      "dot": 3,
+      "ghi": "↔ tools/kiem-tien.mjs (S046-6)"
+    },
+    {
+      "mau": "tests/conformance/diagnostics/{events,evidence}.diag.mjs",
+      "nhom": "L",
+      "dot": 3,
+      "ghi": "↔ system/diagnostics.ts (S046-6)"
+    },
+    {
+      "mau": "scripts/thu-vien/**",
+      "nhom": "L",
+      "dot": 3,
+      "ghi": "↔ core/libraries/engine.ts"
+    },
+    {
+      "mau": "tests/conformance/baseline.json",
+      "nhom": "G",
+      "ghi": "sổ nợ dữ liệu, không phải mã"
+    },
+    {
+      "mau": "tests/conformance/locks/**",
+      "nhom": "G"
+    },
+    {
+      "mau": "tests/conformance/lib/layers.mjs",
+      "nhom": "G"
+    },
+    {
+      "mau": "tests/conformance/README.md",
+      "nhom": "G"
+    },
+    {
+      "mau": "packages/ketoan-legacy/src/{index,pos-installation-auth}.ts",
+      "nhom": "G"
+    },
+    {
+      "mau": "packages/ledger-port/**",
+      "nhom": "G"
+    },
+    {
+      "mau": "docker/**",
+      "nhom": "G"
+    },
+    {
+      "mau": "scripts/uar-lock.mjs",
+      "nhom": "G"
+    },
+    {
+      "mau": "scripts/do-app-mong.*",
+      "nhom": "G",
+      "ghi": "S046-11: cổng đo app mỏng"
+    },
+    {
+      "mau": "tests/conformance/{lib,schema}/**",
+      "nhom": "C",
+      "dot": 3,
+      "ghi": "khung selfcheck → packages/conformance (S046-6)"
+    },
+    {
+      "mau": "tests/conformance/checks/{action,audit,data,docs,flow,module,release,security,ui,devtools,gates,foundations,engines,document,pillar}/**",
+      "nhom": "C",
+      "dot": 3,
+      "chac": false,
+      "ghi": "check chung (~2,7k theo W0)"
+    },
+    {
+      "mau": "packages/ketoan-legacy/src/catalog-warn.ts",
+      "nhom": "C",
+      "dot": 3
+    },
+    {
+      "mau": "packages/accounting-contracts/src/zod-patch.ts",
+      "nhom": "C",
+      "dot": 3
+    },
+    {
+      "mau": "packages/cli/lib/{library,evidence-seal,skills-install}.mjs",
+      "nhom": "C",
+      "dot": 3,
+      "ghi": "→ @bizcity/cli (S046-7)"
+    },
+    {
+      "mau": "scripts/{do-bang-chung-core,uoc-tinh-tiet-kiem}.mjs",
+      "nhom": "C",
+      "dot": 3,
+      "ghi": "→ opensilk-benchmarks"
+    },
+    {
+      "mau": "scripts/{bang-viec,nhan-viec,so-tiep-theo,ky-dau,tien-do-phase}.mjs",
+      "nhom": "C",
+      "dot": 3,
+      "ghi": "→ open-hub (Q046-4)"
+    },
+    {
+      "mau": "scripts/moi-truong-dev.*",
+      "nhom": "C",
+      "dot": 3
+    },
+    {
+      "mau": "scripts/{cai-nhanh,cap-nhat,cap-nhat-cpanel,lay-log,kiem-giam-sat,sao-luu-goc,tao-ban-test,kiem-nang-cap}.sh",
+      "nhom": "C",
+      "dot": 3,
+      "ghi": "bộ triển khai → templates/ lõi (S046-8)"
+    },
+    {
+      "mau": "scripts/{doi-khoa-bi-mat,do-thi-phu-thuoc,gan-nhan-lop}.mjs",
+      "nhom": "C",
+      "dot": 3
+    },
+    {
+      "mau": "tools/**",
+      "nhom": "C",
+      "dot": 3,
+      "ghi": "bang-viec-web → open-hub"
+    },
+    {
+      "mau": "packages/ketoan-legacy/src/signature.routes.ts",
+      "nhom": "T",
+      "dot": 4
+    },
+    {
+      "mau": "packages/vn-rulepacks/engine.*",
+      "nhom": "T",
+      "dot": 4
+    },
+    {
+      "mau": "packages/cli/bin/**",
+      "nhom": "T",
+      "dot": 4
+    },
+    {
+      "mau": "tests/conformance/selfcheck.mjs",
+      "nhom": "T",
+      "dot": 4
+    },
+    {
+      "mau": "tests/conformance/checks/{authz,contract,item,library,remedy}/**",
+      "nhom": "T",
+      "dot": 4
+    },
+    {
+      "mau": "tests/conformance/diagnostics/{install,ledger}.diag.mjs",
+      "nhom": "T",
+      "dot": 4
+    },
+    {
+      "mau": "tests/conformance/fixtures/**",
+      "nhom": "T",
+      "dot": 4
+    },
+    {
+      "mau": "scripts/{cham-pr*,ra-soat-dong-gop.mjs,sinh-ma-loi.mjs,sao-luu.sh,khoi-phuc-thu.sh,dien-tap-pitr.sh,kiem-khoi-phuc.sh}",
+      "nhom": "T",
+      "dot": 4
+    },
+    {
+      "mau": "packages/ketoan-legacy/src/masterdata/**",
+      "nhom": "T",
+      "dot": 4,
+      "chac": false,
+      "ghi": "cổng danh mục cũ"
+    },
+    {
+      "mau": "packages/ketoan-legacy/src/migrate-hooks.ts",
+      "nhom": "G",
+      "ghi": "CORE_COVERED_BY_KETOAN"
+    },
+    {
+      "mau": "packages/ketoan-legacy/src/authz-ke-toan.ts",
+      "nhom": "N"
+    },
+    {
+      "mau": "packages/kernel/**",
+      "nhom": "N"
+    },
+    {
+      "mau": "packages/ketoan-legacy/src/db-types.ts",
+      "nhom": "N"
+    },
+    {
+      "mau": "packages/{accounting-contracts,vn-rulepacks}/**",
+      "nhom": "N"
+    },
+    {
+      "mau": "packages/cli/**",
+      "nhom": "N",
+      "ghi": "lệnh kế toán"
+    },
+    {
+      "mau": "tests/conformance/checks/{vietnam,kernel}/**",
+      "nhom": "N"
+    },
+    {
+      "mau": "tests/conformance/diagnostics/**",
+      "nhom": "N"
+    },
+    {
+      "mau": "tests/conformance/scenarios/**",
+      "nhom": "N"
+    },
+    {
+      "mau": "scripts/{mua-hang,quy,phan-quyen,du-lieu-mau,loi,kiem}/**",
+      "nhom": "N",
+      "chac": false
+    },
+    {
+      "mau": "scripts/{doi-chieu-ke-toan.sql,xoa-chung-tu.sh,xoa-cong-ty-mau.sh,xoa-cong-ty-mau.sql,mau-chuyen-kho.mjs,an-danh-csdl.mjs,an-danh-csdl.test.mjs,cai-preset.mjs,tru-cot-md.mjs,cong-kiem.mjs,cong-cu-dev.mjs,dev.mjs,kiem-chuan.sh}",
+      "nhom": "N",
+      "chac": false,
+      "ghi": "scripts kế toán / quy trình — kiểm lại khi làm"
+    },
+    {
+      "mau": "packages/ketoan-legacy/**",
+      "nhom": "G",
+      "chac": false
+    }
+  ]
+}

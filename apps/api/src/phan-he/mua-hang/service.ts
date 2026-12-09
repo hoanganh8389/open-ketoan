@@ -43,6 +43,14 @@ async function khoTrongNhanh(trx: Db, tenantId: string, goc: string[], whCode: s
     seen.add(String(cur.id));
     if (goc1.has(cur.code)) return w.code;
   }
+  // [2026-12-09 08:30 AM Nguyễn Văn Thủy] MH — lỗi 08/12 "phân kho KHOTH-VNA không thuộc chi nhánh nhận": kho cũng là một đơn vị trên cây cơ cấu (cùng mã) nằm
+  //   trong nhánh chi nhánh nhận — chấp nhận theo vị trí đơn vị đó, không chỉ theo chi nhánh chủ kho (đóng góp)
+  const donVi = bs.find((b) => b.code === w.code);
+  const seen2 = new Set<string>();
+  for (let cur = donVi; cur && !seen2.has(String(cur.id)); cur = cur.unit_parent_id ? byId.get(String(cur.unit_parent_id)) : undefined) {
+    seen2.add(String(cur.id));
+    if (goc1.has(cur.code)) return w.code;
+  }
   throw Errors.validation(`Phân kho ${whCode} (thuộc chi nhánh ${w.bcode}) không nằm trong chi nhánh nhận ${[...goc1].join(', ')} hay chi nhánh con của nó`);
 }
 
@@ -274,6 +282,8 @@ export const purchaseService = {
       const khongQuaKho = doc.kind === 'receipt' && Boolean(doc.purposeCode) && (await trx.selectFrom('stock_purposes').select('to_stock').where('tenant_id', '=', auth.tenantId)
         .where('code', '=', doc.purposeCode!).where('direction', '=', 'purchase').executeTakeFirst())?.to_stock === false;
       if (khongQuaKho) { delete doc.warehouseCode; for (const l of doc.lines) delete l.warehouseCode; }
+      // [2026-12-09 kiennt] NT-MH-053 — Chờ ghi tăng: thẻ lập sau ở phân hệ Tài sản, dòng không mang mã thẻ; mục đích qua kho thì bỏ lựa chọn (đóng góp)
+      if (doc.cachGhiTang === 'cho') { if (!khongQuaKho) delete doc.cachGhiTang; else for (const l of doc.lines) delete l.assetCodes; }
       if (STOCK_KINDS.includes(doc.kind) && !khongQuaKho && doc.warehouseCode) {
         const con = await nhanhConCuaKho(trx, auth.tenantId, doc.branchCode, doc.warehouseCode);
         // Chi nhánh lập phiếu giữ nguyên (workBranchCode); chi nhánh nhập kho / ghi sổ = chi nhánh chủ kho (con cháu, nhiều cấp).
@@ -392,7 +402,7 @@ export const purchaseService = {
       }
       const ov = override && creditOnly ? { by: auth.actorName, at: new Date().toISOString(), reason: override.reason.trim() } : undefined;
       // Nhập ngoài đơn: đóng dấu người duyệt + thời điểm cùng lý do (giữ mãi trên phiếu, lọc / rà soát riêng).
-      const outside = isOutsideOrder(d, a.refOrder) ? { reason: d.outsideOrder!.reason.trim(), by: auth.actorName, at: new Date().toISOString() } : undefined;
+      const outside = isOutsideOrder(d, a.refOrder) ? { reason: d.outsideOrder?.reason?.trim() || 'Nhập mua trực tiếp (không qua đơn đặt hàng)', by: auth.actorName, at: new Date().toISOString() } : undefined;
       const links = await postPurchase(trx, auth, d, a.calc, a.accounts, docs);
       // [2026-11-15 12:00 AM Nguyễn Văn Thủy] MH — duyệt bản điều chỉnh: cùng mã chứng từ, phiên bản mới → cổng chờ tự đảo bút toán bản cũ rồi ghi bản mới;
       // chứng từ kế toán bản cũ có mà bản mới không còn (vd bỏ hết dòng hàng nhận về) thì huỷ (đảo) (đóng góp)
@@ -538,6 +548,14 @@ export const purchaseService = {
     if (dependents.length) throw Errors.conflict(d.kind === 'order'
       ? `Đơn ${d.docNo} đã có phiếu nhập theo đơn (${dependents.map((x) => x.docNo || '(nháp)').join(', ')}) — không mở lại đơn để sửa được. Huỷ các phiếu nhập đó trước; NCC giao thiếu thì đóng phần còn lại của đơn`
       : `Phiếu ${dependents.map((x) => x.docNo).join(', ')} đang dựa trên phiếu này — bỏ duyệt các phiếu đó trước`);
+    // [2026-12-09 kiennt] NT-MH-053 — phiếu Chờ ghi tăng đã có thẻ lập từ dòng chờ ghi tăng: huỷ ghi tăng (xoá thẻ) trước, không để thẻ trỏ chứng từ đã huỷ (đóng góp)
+    if (d.cachGhiTang === 'cho' && d.links.length) {
+      // lần ghi tăng từ dòng chờ ghi tăng mang (eventId, lineNo) của dòng 2411 trong payload (phân hệ Tài sản, NT-MH-053)
+      const the = (await sql<{ code: string }>`SELECT DISTINCT a.code FROM asset_events x JOIN assets a ON a.id = x.asset_id
+         WHERE x.tenant_id = ${auth.tenantId}::bigint AND x.kind = 'increase' AND x.payload ? 'postingDocKey'
+           AND x.payload->>'eventId' IN (${sql.join(d.links.map((l) => String(l.eventId)))}) ORDER BY 1`.execute(trx)).rows;
+      if (the.length) throw Errors.conflict(`Đã có thẻ ${the.map((t) => t.code).join(', ')} ghi tăng từ phiếu ${d.docNo} — xoá các thẻ đó ở phân hệ Tài sản (huỷ ghi tăng) trước khi bỏ duyệt`);
+    }
     // [2026-12-07 Nguyễn Văn Thủy] KHO — phiếu nhập kho có sẵn (nhập trước, mua sau) KHÔNG huỷ: hàng vẫn trong kho, trả về giá tạm tính (đóng góp)
     for (const l of [...d.links].reverse()) { if (l.role === ROLE_NHAP_TRUOC) await traTamTinhPhieuNhap(trx, auth, l.docKey); else await documentService.cancelIn(trx, auth, l.docKey, `${reason} ${d.docNo}`); }
     // Về nháp: xoá dấu duyệt ngoại lệ (lịch sử vẫn ở nhật ký mua hàng MH10 và nhật ký thao tác).

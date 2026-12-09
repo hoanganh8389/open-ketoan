@@ -21,6 +21,7 @@ import { Empty, ErrorBox, Loading, openNextInEdit } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { NutTao } from '@/components/NutTao';
 import type { ToolButton } from './VoucherModal';
+import { useCaoBangKeo } from '@/components/BangXemNhanh';
 
 export interface ListFilter { from: string; to: string; branchCodes: string }
 
@@ -73,6 +74,8 @@ export function VoucherListPage<R extends { id: string; docKey: string }>({
   const rows = query.data ?? [];
   const picked = rows.filter((r) => selected.has(r.id));
   const [dang, setDang] = useState<R | null>(null);
+  // [2026-12-09 11:00 AM Nguyễn Văn Thủy] Phiếu thu / chi (Quỹ): bảng có xem nhanh thì kéo thanh giữa đổi chiều cao bảng, nhớ theo trình duyệt (như MH22, MH11) (đóng góp)
+  const xemNhanh = useCaoBangKeo(`vl-${storageKey}`);
   // ?them=1 (nút Thêm nhanh): mở phiếu mới như bấm nút Thêm đầu tiên.
   useThemTuDiaChi(() => addButtons[0]?.onClick(), canWrite && addButtons.length > 0);
 
@@ -158,13 +161,14 @@ export function VoucherListPage<R extends { id: string; docKey: string }>({
               rowClassName={(r) => dongChungTu((r as { status?: string }).status)}
               onRowClick={chiTiet ? (r) => setDang(r) : (r) => run(async () => { await onOpen(r); })}
               onRowDoubleClick={chiTiet ? (r) => run(async () => { await onOpen(r); }) : undefined}
-              maxHeight={chiTiet ? 'calc(100vh - 470px)' : undefined}
+              maxHeight={chiTiet ? xemNhanh.maxHeight : undefined}
               exportRef={exportRef}
               exportName={`${code}-${f.from}-${f.to}`}
               columns={[pickCol, ...columns]}
             />
           )}
         </div>
+        {chiTiet && rows.length > 0 && xemNhanh.vach}
         {chiTiet && rows.length > 0 && <ChiTietChungTu id={dang && rows.some((r) => r.id === dang.id) ? dang.id : null} />}
       </ReportSideLayout>
       {children}

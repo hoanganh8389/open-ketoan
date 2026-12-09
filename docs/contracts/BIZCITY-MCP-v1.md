@@ -33,7 +33,7 @@ Core **không** gọi LLM khi trả lời MCP. Core chỉ: công bố công cụ
 
 | Phần | Trạng thái |
 |---|---|
-| `POST /mcp`: `initialize`, `ping`, `tools/list`, `tools/call`; thông báo (không `id`) → 202 | **có**: `apps/api/src/modules/system/mcp.routes.ts`; nginx chuyển `/mcp` sang API |
+| `POST /mcp`: `initialize`, `ping`, `tools/list`, `tools/call`; thông báo (không `id`) → 202 | **có**: `@bizcity/platform/core/mcp` (`mountMcpRoutes`, app khai tên / chế độ / bí danh) <!-- [2026-12-09 12:07 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-13: route MCP lên lõi -->; nginx chuyển `/mcp` sang API |
 | Công cụ sinh từ registry action (§3), lọc theo quyền người gọi, annotations / `confirm` suy từ `expose.ai` | **có** |
 | Công cụ đọc §5.1 | **một phần**: `accounting.balance.get`, `accounting.report.trial_balance`, `accounting.cash.balances`, `accounting.debts.partner_balances`, `accounting.report.income_statement` (`phan-he/ke-toan/reports/report.actions.ts`); thêm `quy.payment_request.list` / `.get`, `core.evidence.get` |
 | Xác nhận trước khi ghi (STD-MCP-4), một lần (STD-MCP-5), bằng chứng actor `ai` (STD-MCP-9) | **có**: bảng `mcp_confirm_tokens` (0037); mẫu `quy.payment_request.create` / `.update` |

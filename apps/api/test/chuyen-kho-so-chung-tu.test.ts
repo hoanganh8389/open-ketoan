@@ -30,22 +30,21 @@ const links = async (ref: string) => (await sql<{ from_ref: string; role: string
 const moves = async () => (await sql<{ kind: string; item_id: string | null; branch_uid: string | null; warehouse_uid: string | null; warehouse_code: string; qty: string }>`
   SELECT kind, item_id, branch_uid, warehouse_uid, warehouse_code, qty::text FROM inventory_movements WHERE tenant_id = ${tid}::bigint AND sku = 'SCT-SUA' ORDER BY id`.execute(db)).rows;
 
-describe('Mua → chuyển kho: phiếu cha – con trên sổ chứng từ, item_id xuyên suốt', () => {
-  it('lập phiếu chuyển → đầu xuất là con; xác nhận nhận → đầu nhập là con; sổ kho đủ item_id / chi nhánh / phân kho', async () => {
+describe('Mua → chuyển kho: chứng từ kiêm xuất / nhập (0227), item_id xuyên suốt', () => {
+  it('phiếu chuyển không sinh phiếu kho con; sổ kho đủ item_id / chi nhánh / phân kho', async () => {
     const r = await call<{ data: { id: string; docNo: string } }>(ctx, 'POST', '/api/v1/kho/transfers', { docDate: '2026-10-05', fromBranchCode: 'KHO', toBranchCode: 'SHOP1', lines: [{ lineKey: 'a', sku: 'SCT-SUA', name: 'Sữa sổ chứng từ', unit: 'Lon', qty: 4 }] });
     ok(r);
     const ref = `kho.transfer:${r.body.data.id}`;
     const cha = (await sql<{ doc_type: string; status: string }>`SELECT doc_type, status FROM business_documents WHERE tenant_id = ${tid}::bigint AND doc_ref = ${ref}`.execute(db)).rows[0];
     expect(cha).toMatchObject({ doc_type: 'inventory.transfer', status: 'in_progress' });
-    expect((await links(ref)).filter((l) => l.role === 'source').map((l) => l.from_ref)).toEqual([`kho.xuat:erp:ck:${r.body.data.id}:out`]);
+    // [2026-12-09] 0227: chuyển kho tự kiêm xuất / nhập — không có phiếu xuất / nhập kho con; sổ kho đọc thẳng dòng của phiếu chuyển
+    expect((await links(ref)).filter((l) => l.role === 'source').map((l) => l.from_ref)).toEqual([]);
 
     ok(await call(ctx, 'POST', `/api/v1/kho/transfers/${r.body.data.id}/receive`, { receivedDate: '2026-10-06', lines: [{ lineKey: 'a', receivedQty: 4 }] }));
-    expect((await links(ref)).filter((l) => l.role === 'source').map((l) => l.from_ref).sort())
-      .toEqual([`kho.nhap:erp:ck:${r.body.data.id}:in`, `kho.xuat:erp:ck:${r.body.data.id}:out`]);
-    const con = (await sql<{ doc_ref: string; branch_uid: string | null; warehouse_uid: string | null }>`
-      SELECT doc_ref, branch_uid, warehouse_uid FROM business_documents WHERE tenant_id = ${tid}::bigint AND doc_ref LIKE ${`kho.%:erp:ck:${r.body.data.id}:%`}`.execute(db)).rows;
-    expect(con).toHaveLength(2);
-    for (const c of con) { expect(c.branch_uid, c.doc_ref).toBeTruthy(); expect(c.warehouse_uid, c.doc_ref).toBeTruthy(); }
+    expect((await links(ref)).filter((l) => l.role === 'source').map((l) => l.from_ref)).toEqual([]);
+    const con = (await sql<{ doc_ref: string }>`
+      SELECT doc_ref FROM business_documents WHERE tenant_id = ${tid}::bigint AND doc_ref LIKE ${`kho.%:erp:ck:${r.body.data.id}:%`}`.execute(db)).rows;
+    expect(con).toHaveLength(0);
 
     const m = await moves();
     expect(m.map((x) => x.kind)).toEqual(['purchase', 'transfer_out', 'transfer_in']);

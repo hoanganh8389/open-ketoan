@@ -43,6 +43,9 @@ const traDuyet = async (body: Record<string, unknown>) => {
 beforeAll(async () => {
   t = await setupTenant();
   tid = String((await db.selectFrom('tenants').select('id').where('code', '=', t.tenantCode).executeTakeFirstOrThrow()).id);
+  // [2026-12-09] hàng hoá bắt buộc phân kho: khai kho cho CN01
+  { const cn01 = await db.selectFrom('branches').select('id').where('tenant_id', '=', tid).where('code', '=', 'CN01').executeTakeFirstOrThrow();
+    await db.insertInto('warehouses').values({ tenant_id: tid, code: 'KHO-CN01', branch_id: cn01.id, name: 'Kho CN01', is_default: true }).onConflict((oc) => oc.doNothing()).execute(); }
   await call(t, 'PUT', `/api/v1/partners/${NCC}`, { name: 'NCC thử sổ chứng từ', kind: 'supplier' });
   const p = await call(t, 'PUT', `/api/v1/catalog/products/${SKU}?new=1`, { name: 'Hàng thử', unit: 'Hộp', taxInCode: 'V08', taxOutCode: 'R08', units: [{ unit: 'Hộp', ratio: 1, isDefault: true, isPurchaseDefault: true }], ...ack });
   expect(p.status, JSON.stringify(p.body)).toBe(200);

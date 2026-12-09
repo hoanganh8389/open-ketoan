@@ -2,7 +2,7 @@
  * Tài sản (KT-19 … KT-21):
  *  - PostingDialog: hạch toán ghi tăng, ghi giảm / thanh lý một thẻ thành phiếu kế toán. Phần mềm gợi ý định khoản
  *    (ghi tăng: Nợ TK nguyên giá / chờ phân bổ; ghi giảm: Nợ hao mòn / Có nguyên giá, Nợ 8111 / Có nguyên giá phần còn lại),
- *    kế toán sửa, thêm dòng giá bán (Nợ 131 / Có 7111, kèm thuế GTGT) và chi phí thanh lý (Nợ 8111 / Có 111) rồi ghi.
+ *    kế toán sửa, thêm dòng thu tiền thanh lý (Nợ 1111 / Có 7111, kèm thuế GTGT) và chi phí thanh lý (Nợ 8111 / Có 111) rồi ghi.
  *  - PlanDialog: lịch khấu hao / phân bổ cả vòng đời của một thẻ (đã ghi sổ, còn thiếu, kế hoạch).
  *  - AssetPlanPage (TS01): kế hoạch khấu hao / phân bổ các tháng tới của mọi thẻ.
  */
@@ -31,12 +31,14 @@ export function PostingDialog({ code, kind, onClose }: { code: string; kind: 'in
   const [description, setDescription] = useState('');
   const [partnerCode, setPartnerCode] = useState('');
   const [markDisposed, setMarkDisposed] = useState(true);
+  const [batThuong, setBatThuong] = useState(false);
   const [lines, setLines] = useState<Line[]>([]);
   const [done, setDone] = useState<string | null>(null);
   const sug = useQuery({ queryKey: ['asset-posting-suggestion', code, kind, docDate], queryFn: () => api.get<Suggestion>(`/api/v1/assets/${encodeURIComponent(code)}/posting-suggestion`, { kind, date: docDate }) });
   useEffect(() => {
     if (!sug.data) return;
     setLines(sug.data.lines.map((l) => blank({ ...l, amount: money(l.amount) })));
+    setBatThuong(false);
     setDescription((d) => d || `${kind === 'increase' ? 'Ghi tăng' : 'Ghi giảm'} ${sug.data.asset.name} (${sug.data.asset.code})`);
   }, [sug.data, kind]);
   const setLine = (i: number, p: Partial<Line>) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...p } : l)));
@@ -92,13 +94,26 @@ export function PostingDialog({ code, kind, onClose }: { code: string; kind: 'in
           <button className="btn btn-sm" onClick={() => setLines((ls) => [...ls, blank()])}><Plus size={14} /> Thêm dòng</button>
           {kind === 'decrease' && (
             <>
-              <button className="btn btn-sm" onClick={() => setLines((ls) => [...ls, blank({ debitAccount: '1311', creditAccount: '7111', description: 'Thu nhập thanh lý, nhượng bán tài sản', taxCode: 'R10' })])}><Plus size={14} /> Giá bán thanh lý</button>
+              <button className="btn btn-sm" onClick={() => setLines((ls) => [...ls, blank({ debitAccount: '1111', creditAccount: '7111', description: 'Thu tiền thanh lý, nhượng bán tài sản', taxCode: 'R10' })])}><Plus size={14} /> Giá bán thanh lý</button>
               <button className="btn btn-sm" onClick={() => setLines((ls) => [...ls, blank({ debitAccount: '8111', creditAccount: '1111', description: 'Chi phí thanh lý, nhượng bán tài sản' })])}><Plus size={14} /> Chi phí thanh lý</button>
             </>
           )}
         </div>
         <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>Dòng có loại thuế: "Số tiền" là tiền chưa thuế; phần thuế ghi theo Quy tắc hạch toán — mua tài sản cố định (Nợ 211/213/217/241) vào 1332, bán (Có 5…/7…) vào 33311.</div>
       </div>
+      {/* [2026-12-09 09:00 AM Nguyễn Văn Thủy] TS — BR-08c.2 tài liệu kế toán: ghi giảm CCDC / chi phí trả trước — thông thường (hết dùng, đóng cửa hàng, chấm dứt
+          thuê sớm) phần còn lại vào TK chi phí của thẻ; bất thường (mất, hỏng ngoài dự kiến) vào 8111. Thu tiền thanh lý mặc định Nợ 1111 (sửa 112x / 131x) (đóng góp) */}
+      {kind === 'decrease' && a && a.kind !== 'fixed_asset' && (
+        <Field label="Tính chất ghi giảm" hint="Phần chưa phân bổ ghi vào chi phí của kỳ ghi giảm">
+          <select className="select input" value={batThuong ? 'bat-thuong' : 'thuong'} onChange={(e) => {
+            const bt = e.target.value === 'bat-thuong'; setBatThuong(bt);
+            setLines((ls) => ls.map((l, i) => (i === 0 && sug.data?.lines[0] ? { ...l, debitAccount: bt ? '8111' : sug.data.lines[0].debitAccount } : l)));
+          }}>
+            <option value="thuong">Thông thường — hết sử dụng, đóng cửa hàng, chấm dứt thuê (TK chi phí của thẻ)</option>
+            <option value="bat-thuong">Bất thường — mất, hỏng ngoài dự kiến (Nợ 8111)</option>
+          </select>
+        </Field>
+      )}
       {kind === 'decrease' && (
         <Field label="Thẻ tài sản">
           <label className="checkbox" style={{ height: 34 }}><input type="checkbox" checked={markDisposed} onChange={(e) => setMarkDisposed(e.target.checked)} /> Chuyển thẻ sang "Đã ghi giảm" từ ngày này (thôi trích)</label>

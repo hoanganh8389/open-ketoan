@@ -564,7 +564,6 @@ tr.mh-me td { font-weight: 600; }
 .ct-ck { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
 .ct-ck b { font-weight: 600; font-size: 12.5px; color: var(--muted, #5b6b7b); }
 .ct-ck .input { height: 28px; width: auto !important; max-width: 200px; flex: none; }
-.ct-goi-y-phim { font-size: 11.5px; color: var(--ink-500, #64748b); margin: -2px 0 4px 2px; }
 .mh-main { position: relative; }
 .ct-thu-dau { position: absolute; top: 12px; right: 18px; z-index: 2; border: 0; background: none; color: var(--muted, #5b6b7b); cursor: pointer; padding: 2px; border-radius: 4px; }
 .ct-thu-dau:hover { background: var(--surface-2, #eef2f7); }
@@ -574,3 +573,20 @@ tr.mh-me td { font-weight: 600; }
 .btn.ct-link:hover, .ct-link:hover { text-decoration: underline; }
 .btn.ct-link:disabled, .ct-link:disabled { color: var(--muted, #8a97a6) !important; text-decoration: none; }
 .ct-the-link { margin-left: auto; display: inline-flex; gap: 10px; align-items: center; }
+/* [2026-12-09 kiennt] NT-MH-052 — (lấy lại từ NT-MH-039) phiếu mua toàn trang chừa thanh công cụ mép phải: Việc / Trợ lý / Thông báo + Trợ lý mua hàng của phiếu
+   vẫn thấy, bấm được. Thanh nổi trên phiếu chỉ khi không có hộp thoại nào mở (hộp thoại trên phiếu phủ cả thanh) (đóng góp) */
+@media screen and (min-width: 901px) {
+  .mh-sheet.toan-trang { right: var(--rail-w, 0px); }
+  body:has(.mh-sheet.toan-trang:not(.is-min)):not(:has(.modal-mask:not(.is-min))) .rail-icons,
+  body:has(.mh-sheet.toan-trang:not(.is-min)):not(:has(.modal-mask:not(.is-min))) .rail-panel { z-index: 95; }
+  body:has(.mh-sheet.toan-trang:not(.is-min)) .rail-icons { top: var(--env-h, 0px); }
+  body:has(.mh-sheet.toan-trang:not(.is-min)) .modal-mask { z-index: 100; }
+}
+/* Trợ lý mua hàng nằm trong bảng của thanh mép phải: phiếu một cột */
+.rail-gan-them { padding: 0; }
+.mh-side.mh-side-rail { min-height: 100%; border-left: 0; }
+
+/* [2026-12-09 kiennt] NT-MH-054 — dòng Cộng kẻ ô như thân bảng (mỗi cột một ô, tổng nằm đúng cột); nhãn có nút (i) không cao hơn nhãn bên cạnh (đóng góp) */
+.mh-lines > tfoot > tr > td { border: 1px solid var(--tbl-line-soft, #e3e8ef); white-space: nowrap; }
+.field > label.nhan-co-nut { height: 1lh; overflow: visible; }
+.field > label.nhan-co-nut .mh-ncc-chip, .field > label.nhan-co-nut .mh-ncc-i { display: inline-flex; align-items: center; height: 1lh; padding: 0; line-height: 1; }

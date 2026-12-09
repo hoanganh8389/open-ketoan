@@ -11,12 +11,18 @@
  *   GET  /api/v1/inventory/reconcile      đối chiếu sổ chi tiết kho với số dư tài khoản hàng tồn kho tới hết kỳ
  * Lắp ở GOODS (phan-he/loi.ts) cùng inventoryRoutes của Kernel — đường dẫn API như cũ.
  */
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { authOf, requirePermission } from '../../core/auth.js';
 import { ok } from '../../core/http.js';
 import { inventoryReportService, STOCK_GROUPS } from './inventory-report.service.js';
+
+// [2026-12-09 kiennt] NT-KHO-011 — ô chọn hàng (chỉ mã, tên, ĐVT, mã thuế, SỐ LƯỢNG tồn — không có giá trị) mở cho người có quyền xem nghiệp vụ kho
+//   (thủ kho = vai Nhân viên) để lập phiếu kho; người khác vẫn cần reports:read như cũ (đóng góp)
+const XEM_KHO = ['kho:dieu-chinh-xem', 'kho:chuyen-kho-xem', 'kho:kiem-ke-xem'];
+const baoCao = requirePermission('reports:read');
+const coQuyenXemKho = (req: FastifyRequest): boolean => Boolean(req.auth && XEM_KHO.some((p) => req.auth!.permissions.has(p as never)));
 
 const tags = ['Kho và giá vốn'];
 const period = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Kỳ dạng YYYY-MM');
@@ -58,8 +64,8 @@ export async function inventoryReportRoutes(app: FastifyInstance): Promise<void>
   });
 
   r.get('/api/v1/inventory/items', {
-    preHandler: requirePermission('reports:read'),
-    schema: { tags, summary: 'Danh sách mặt hàng để chọn', querystring: z.object({ search: z.string().optional(), limit: z.coerce.number().int().min(1).max(200).default(50), branchCode: z.string().optional(), warehouseCode: z.string().trim().max(64).optional().describe('Tồn theo một phân kho (mã kho); trống = cả chi nhánh / mọi chi nhánh'), brands: z.string().max(4000).optional().describe('Chỉ mặt hàng thuộc các nhãn này (mã nhãn, phẩy ngăn cách)'), skus: z.string().max(40000).optional().describe('Chỉ các mã này (phẩy ngăn cách)') }) },
+    preHandler: async (req, reply) => (coQuyenXemKho(req) ? undefined : baoCao(req, reply)),
+    schema: { tags, summary: 'Danh sách mặt hàng để chọn', querystring: z.object({ search: z.string().optional(), limit: z.coerce.number().int().min(1).max(200).default(50), branchCode: z.string().optional(), warehouseCode: z.string().trim().max(64).optional().describe('Tồn theo một phân kho (mã kho); trống = cả chi nhánh / mọi chi nhánh'), brands: z.string().max(4000).optional().describe('Chỉ mặt hàng thuộc các nhãn này (mã nhãn, phẩy ngăn cách)'), skus: z.string().max(40000).optional().describe('Chỉ các mã này (phẩy ngăn cách)'), groupRole: z.string().trim().max(32).optional().describe('Chỉ mặt hàng thuộc cây nhóm có vai trò này (vd service = nhóm Dịch vụ)') }) },
     handler: async (req) => ok(await inventoryReportService.items(authOf(req), req.query)),
   });
 

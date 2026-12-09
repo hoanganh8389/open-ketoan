@@ -10,6 +10,7 @@
  *   DELETE /api/v1/assets/:code                xoá thẻ chưa trích tháng nào
  *   POST   /api/v1/assets/depreciation         tính khấu hao, phân bổ một tháng và ghi sổ (quyền periods:lock)
  *   GET    /api/v1/assets/register             sổ tài sản / bảng tính khấu hao, phân bổ
+ *   GET    /api/v1/assets/pending-increase?to= số dư chờ ghi tăng (Nợ 2411 chưa lập đủ thẻ) — NT-MH-053
  *   POST   /api/v1/assets/import               nhập hàng loạt thẻ (chuyển sổ, Excel) — có dòng sai thì không ghi dòng nào
  *   GET    /api/v1/asset-events                đánh giá lại, điều chuyển, kiểm kê
  *   POST   /api/v1/assets/:code/events         thêm sự kiện cho một tài sản
@@ -24,7 +25,7 @@ import { ok } from '../../core/http.js';
 import { db } from '../../db/client.js';
 import { Errors } from '../../core/errors.js';
 import { writeAudit } from '../../core/audit.js';
-import { assetService, ungVienGhiTang } from './asset.service.js';
+import { assetService, soDuChoGhiTang, ungVienGhiTang } from './asset.service.js';
 import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/platform/core/actions';
 import { voucherLineSchema } from '@ketoan/contracts';
 import { voucherService } from '../../kernel/public.js';
@@ -43,6 +44,7 @@ const categorySchema = z.object({
   depreciationAccount: z.string().trim().min(1),
   expenseAccount: z.string().trim().min(1),
   usefulLifeMonths: z.coerce.number().int().positive().nullish(),
+  allocationMethod: z.enum(['daily', 'monthly']).optional(),
   parentCode: optText,
   isActive: z.boolean().optional(),
 });
@@ -72,6 +74,8 @@ const assetSchema = z.object({
   depreciableAmount: z.coerce.number().positive().nullish(),
   taxMonthlyAmount: money.nullish(),
   openingRemainingMonths: z.coerce.number().int().nonnegative().nullish(),
+  /** Phương pháp phân bổ (BR-08a.1): daily theo ngày thực tế, monthly đều theo tháng. */
+  allocationMethod: z.enum(['daily', 'monthly']).optional(),
   contractCode: optText,
   toolGroupCode: optText,
   /** Thông số kỹ thuật; không gửi = giữ nguyên. */
@@ -112,6 +116,13 @@ export async function assetRoutes(app: FastifyInstance): Promise<void> {
     preHandler: requirePermission('catalog:read'),
     schema: { tags, summary: 'Dòng chứng từ mua đã ghi sổ Nợ 211 / 213 / 242 chưa có thẻ — ghi tăng từ chứng từ', querystring: z.object({ kind }) },
     handler: async (req) => ok(await ungVienGhiTang(db, authOf(req).tenantId, req.query.kind)),
+  });
+
+  // [2026-12-09 kiennt] NT-MH-053 — số dư chờ ghi tăng (TK đầu 2411) đến ngày: dòng còn chờ lập thẻ + số dư Sổ cái để đối chiếu (đóng góp)
+  r.get('/api/v1/assets/pending-increase', {
+    preHandler: requirePermission('catalog:read'),
+    schema: { tags, summary: 'Số dư chờ ghi tăng (Nợ 2411 chưa lập thẻ đủ) đến ngày, kèm số dư TK 2411 trên Sổ cái', querystring: z.object({ to: date, branchCodes }) },
+    handler: async (req) => ok(await soDuChoGhiTang(db, authOf(req).tenantId, { to: req.query.to, ...(req.query.branchCodes ? { branchCodes: req.query.branchCodes } : {}) })),
   });
 
   r.get('/api/v1/assets', {
@@ -208,7 +219,8 @@ export const assetWriteActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'core.asset.delete', title: 'Xoá thẻ tài sản chưa trích tháng nào', tags,
-    permission: 'catalog:write', effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
+    // [2026-12-09 kiennt] NT-MH-053 — thẻ lập từ dòng chờ ghi tăng: xoá thẻ huỷ (đảo) phiếu ghi tăng Nợ TK nguyên giá / Có 2411 → khai 'ledger' (đóng góp)
+    permission: 'catalog:write', effect: 'write', sideEffects: ['masterdata', 'documents', 'ledger'], idempotency: 'natural',
     input: z.object({ code: z.string() }), output: anyOut,
     expose: { http: { method: 'DELETE', path: '/api/v1/assets/:code' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'asset', objectId: (i) => String(i.code) },

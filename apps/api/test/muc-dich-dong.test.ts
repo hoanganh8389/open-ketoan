@@ -6,7 +6,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, nguoiDuyet, setupTenant, type TestCtx } from './helpers.js';
+import { dispatchOnce } from '../src/core/events.js';
 
 let t: TestCtx;
 let tid = '';
@@ -85,6 +86,14 @@ describe('Mua hàng luôn nhập kho — mục đích chỉ ghi việc dùng, xu
     const x = await call(t, 'POST', '/api/v1/kho/phieu-xuat', { key: 'xdung-mdd-0001', docDate: '2026-10-06', branchCode: 'CN01', purposeCode: 'XDUNG-CCDC',
       parentRef: `mua-hang.document:${idCcdc}`, lines: [{ lineKey: 'l1', sku: SKU, name: 'Kệ trưng bày', unit: 'Hộp', qty: 1 }] });
     expect([200, 201], JSON.stringify(x.body)).toContain(x.status);
+    expect(await ton() - t0).toBe(0); // NT-KHO-010: chờ duyệt
+    // Sửa phiếu chờ (không gửi lại chứng từ cha): vẫn giữ phiếu nhập mua là chứng từ cha.
+    const sua = await call(t, 'POST', '/api/v1/kho/phieu-xuat', { key: 'xdung-mdd-0001', sua: true, docDate: '2026-10-06', branchCode: 'CN01', purposeCode: 'XDUNG-CCDC',
+      description: 'Sửa diễn giải', lines: [{ lineKey: 'l1', sku: SKU, name: 'Kệ trưng bày', unit: 'Hộp', qty: 1 }] });
+    expect(sua.status, JSON.stringify(sua.body)).toBe(200);
+    const kt = await nguoiDuyet(t);
+    const dy = await call(kt, 'POST', '/api/v1/kho/phieu-xuat/duyet', { docKey: x.body.data.docKey });
+    expect(dy.status, JSON.stringify(dy.body)).toBe(200);
     expect(await ton() - t0).toBe(-1);
     void k242; // giá trị Nợ 242 có khi chạy giá vốn bình quân cuối kỳ
     const l = await sql<{ to_ref: string }>`SELECT to_ref FROM document_links WHERE tenant_id = ${tid}::bigint AND from_ref = ${'kho.xuat:kho:xk:xdung-mdd-0001'} AND role = 'source'`.execute(db);
@@ -110,6 +119,59 @@ describe('Mua hàng luôn nhập kho — mục đích chỉ ghi việc dùng, xu
     expect(await tong('331', 'credit') - k331).toBe(1_620_000);
     const g = await call(t, 'GET', `/api/v1/purchase/documents/${id}`);
     expect(JSON.stringify(g.body)).not.toContain('K-MDD');
+  }, 120_000);
+
+  // [2026-12-08 10:00 PM Nguyễn Văn Thủy] TS — mục đích CCDC dùng ngay: thẻ khai ngay trên dòng phiếu mua; chưa đủ thẻ thì không duyệt,
+  //   duyệt xong thẻ nối về chứng từ mua + phiếu ghi tăng (tài liệu 48) (đóng góp)
+  it('CCDC dùng ngay: dòng chưa khai thẻ thì không duyệt; khai đủ 3 thẻ (mỗi chiếc một thẻ) thì duyệt, thẻ nối về phiếu mua', async () => {
+    const dong = (codes?: string[]) => [{ lineKey: 'a', sku: SKU, name: 'Máy khoan', unit: 'Hộp', qty: 3, price: 800_000, taxCode: 'V08', lineType: 'buy', ...(codes ? { assetCodes: codes } : {}) }];
+    const s0 = await call(t, 'POST', '/api/v1/purchase/documents', { kind: 'receipt', branchCode: 'CN01', partnerCode: NCC, priceIncludesVat: false, orderDiscount: {}, outsideOrder: { reason: 'thử' },
+      docDate: '2026-10-08', invoice: { no: 'MDD-04', date: '2026-10-08' }, purposeCode: 'MUA-CCDC', lines: dong() });
+    expect(s0.status, JSON.stringify(s0.body)).toBe(201);
+    const id0 = String(s0.body.data.id);
+    await call(t, 'POST', `/api/v1/purchase/documents/${id0}/submit`, {});
+    const a0 = await call(t, 'POST', `/api/v1/purchase/documents/${id0}/approve`, {});
+    expect(a0.status).not.toBe(200);
+    expect(JSON.stringify(a0.body)).toContain('chưa khai');
+    // [2026-12-09 09:00 AM Nguyễn Văn Thủy] TS — mỗi cái một thẻ: mua 3 cái mà khai một thẻ số lượng 3 → vẫn chặn (đóng góp)
+    const gop = await call(t, 'POST', '/api/v1/assets', { code: 'CC90009', name: 'Máy khoan', kind: 'tool', branchCode: 'CN01', unit: 'Cái', quantity: 3, startDate: '2026-10-08', originalCost: 2_400_000,
+      usefulLifeMonths: 12, depreciationAccount: '24218', expenseAccount: '64278' });
+    expect(gop.status, JSON.stringify(gop.body)).toBe(201);
+    const s1 = await call(t, 'POST', '/api/v1/purchase/documents', { kind: 'receipt', branchCode: 'CN01', partnerCode: NCC, priceIncludesVat: false, orderDiscount: {}, outsideOrder: { reason: 'thử' },
+      docDate: '2026-10-08', invoice: { no: 'MDD-04B', date: '2026-10-08' }, purposeCode: 'MUA-CCDC', lines: dong(['CC90009']) });
+    expect(s1.status, JSON.stringify(s1.body)).toBe(201);
+    await call(t, 'POST', `/api/v1/purchase/documents/${String(s1.body.data.id)}/submit`, {});
+    const a1 = await call(t, 'POST', `/api/v1/purchase/documents/${String(s1.body.data.id)}/approve`, {});
+    expect(a1.status).not.toBe(200);
+    expect(JSON.stringify(a1.body)).toContain('mỗi thẻ một cái');
+    const ma = ['CC90001', 'CC90002', 'CC90003'];
+    for (const code of ma) {
+      const c = await call(t, 'POST', '/api/v1/assets', { code, name: 'Máy khoan', kind: 'tool', branchCode: 'CN01', unit: 'Cái', quantity: 1, startDate: '2026-10-08', originalCost: 800_000,
+        usefulLifeMonths: 12, depreciationAccount: '24218', expenseAccount: '64278' });
+      expect(c.status, JSON.stringify(c.body)).toBe(201);
+    }
+    const id = await lapDuyet({ docDate: '2026-10-08', invoice: { no: 'MDD-05', date: '2026-10-08' }, purposeCode: 'MUA-CCDC', lines: dong(ma) });
+    // Tài sản nhận sự kiện mua-hang.receipt.asset-cards-posted (không ghi bảng tài sản từ phân hệ mua — SC-MOD-2)
+    await dispatchOnce({ consumers: ['tai-san.asset-cards-from-purchase'], limit: 100 });
+    const so = (await sql<{ doc_no: string }>`SELECT doc_no FROM purchase_documents WHERE id = ${id}::bigint`.execute(db)).rows[0]!.doc_no;
+    expect(so).not.toBe('');
+    const the = await sql<{ code: string; source_doc_no: string | null; n: string }>`SELECT a.code, a.source_doc_no, (SELECT COUNT(*) FROM asset_events e WHERE e.asset_id = a.id AND e.kind = 'increase')::text AS n
+      FROM assets a WHERE a.tenant_id = ${tid}::bigint AND a.code IN ('CC90001', 'CC90002', 'CC90003') ORDER BY 1`.execute(db);
+    expect(the.rows.map((r) => [r.source_doc_no, r.n])).toEqual(ma.map(() => [so, '1']));
+  }, 120_000);
+
+  // [2026-12-09 09:00 AM Nguyễn Văn Thủy] HT — cột TK trên lưới: dòng nhập kho chọn TK kho 1562, TK công nợ 3319, TK thuế 1332 → bút toán theo TK đã chọn;
+  //   để thả: không khoá nhóm TK, không chặn duyệt (đóng góp)
+  it('cột TK trên lưới: TK kho / TK công nợ / TK thuế chọn trên dòng thắng TK gợi ý (để thả, kế toán tự chọn)', async () => {
+    const k1562 = await tong('1562', 'debit'), c3319 = await tong('3319', 'credit'), k1332 = await tong('1332', 'debit'), k1561 = await tong('1561', 'debit');
+    await lapDuyet({ docDate: '2026-10-12', invoice: { no: 'MDD-TK1', date: '2026-10-12' }, lines: [
+      { lineKey: 'a', sku: SKU, name: 'Hàng thử', unit: 'Hộp', qty: 10, price: 100_000, taxCode: 'V08', lineType: 'buy', account: '1562', accounts: { payable: '3319', tax: '1332' } },
+      { lineKey: 'b', sku: SKU, name: 'Hàng thử', unit: 'Hộp', qty: 1, price: 50_000, taxCode: 'V08', lineType: 'buy' },
+    ] });
+    expect(await tong('1562', 'debit') - k1562).toBe(1_000_000);
+    expect(await tong('1332', 'debit') - k1332).toBe(80_000);
+    expect(await tong('3319', 'credit') - c3319).toBe(1_080_000);
+    expect(await tong('1561', 'debit') - k1561).toBe(50_000);
   }, 120_000);
 });
 void lienKet; void nhapDuyet; void traDuyet;

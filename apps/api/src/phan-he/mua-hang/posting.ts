@@ -242,6 +242,18 @@ const base = (d: PDoc, partner: Awaited<ReturnType<typeof partnerInfo>>, key: st
   ...(d.contractCode ? { contract: d.contractCode } : {}),
 });
 
+// [2026-12-09 09:00 AM Nguyễn Văn Thủy] HT — TK kế toán chọn trên lưới chứng từ mua (TK kho, TK công nợ, TK thuế GTGT) → extra.lineAccounts của chứng từ nạp;
+//   luật định khoản mua của lõi lấy TK đã chọn thay TK gợi ý (đóng góp)
+function tkChonDong(d: PDoc, laKho: (l: PDoc['lines'][number]) => boolean): { extra?: { lineAccounts: Record<string, { debit?: string; credit?: string; tax?: string }> } } {
+  const m: Record<string, { debit?: string; credit?: string; tax?: string }> = {};
+  for (const l of d.lines) {
+    if (!laKho(l)) continue;
+    const debit = l.account, credit = l.accounts?.payable, tax = l.accounts?.tax;
+    if (debit || credit || tax) m[l.lineKey] = { ...(debit ? { debit } : {}), ...(credit ? { credit } : {}), ...(tax ? { tax } : {}) };
+  }
+  return Object.keys(m).length ? { extra: { lineAccounts: m } } : {};
+}
+
 /** Hoá đơn của dòng dịch vụ đầu tiên có số (chi phí mua hàng phân bổ: một chứng từ kế toán mang một hoá đơn). */
 const hdDongDau = (d: PDoc) => { const l = d.lines.find((x) => x.invoice?.no); return l?.invoice ? { no: l.invoice.no, serial: l.invoice.serial ?? '', date: l.invoice.date ?? d.docDate } : undefined; };
 
@@ -285,6 +297,10 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
       // [2026-12-08 02:30 PM Nguyễn Văn Thủy] MH — mục đích ở đầu phiếu: không qua kho / dịch vụ → mọi dòng Nợ TK mục đích (sửa được từng dòng), không ghi kho (đóng góp)
       const mdd = await (await import('./muc-dich-dong.js')).mucDichPhieu(trx, auth.tenantId, d);
       if (mdd.loi.length) throw Errors.validation(mdd.loi.join('; '));
+      const chuaGhep = mdd.loaiThe ? [] : (await import('./muc-dich-dong.js')).dongChuaGhepMa(d, mdd.khongQuaKho);
+      if (chuaGhep.length) throw Errors.validation(chuaGhep.join('; '));
+      const loiThe = await (await import('./muc-dich-dong.js')).kiemTheDong(trx, auth.tenantId, d, mdd.theBatBuoc);
+      if (loiThe.length) throw Errors.validation(loiThe.join('; '));
       const dongNgoai = calc.lines.filter((l) => mdd.tkDong(l) && (l.beforeTax || l.tax));
       if (dongNgoai.length && (d.stockReceiptKey || invoicesOf(d).length > 1)) throw Errors.validation(`Mục đích "${mdd.ten}" không qua kho chỉ ghi được khi phiếu có một hoá đơn và không theo phiếu nhập kho có sẵn — đổi mục đích nhập kho hoặc tách chứng từ`);
       if (d.stockReceiptKey) {
@@ -294,6 +310,7 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
         break;
       }
       const lines = ingestLines(calc, units, (l) => !mdd.tkDong(l));
+      const tkChon = tkChonDong(d, (l) => !mdd.tkDong(l));
       const invs = invoicesOf(d);
       if (invs.length > 1) {
         // [2026-11-21 Nguyễn Văn Thủy] NHIỀU HOÁ ĐƠN: lõi nhận một hoá đơn cho một chứng từ kế toán → tách theo từng hoá đơn (dòng chia theo SL
@@ -328,7 +345,7 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
           const hd = p.key ? invs.find((x) => invoiceKey(x) === p.key) : undefined;
           const bt = pls.reduce((s, l) => s + l.amountBeforeTax, 0), tx = pls.reduce((s, l) => s + (l.taxAmount ?? 0), 0);
           links.push(await ingest(trx, auth, {
-            ...base(d, partner, i === 0 ? key : `${key}:hd${i + 1}`, version), docType: 'purchase', ...(i === 0 ? {} : { docNo: `${d.docNo}-${i + 1}` }),
+            ...base(d, partner, i === 0 ? key : `${key}:hd${i + 1}`, version), ...tkChon, docType: 'purchase', ...(i === 0 ? {} : { docNo: `${d.docNo}-${i + 1}` }),
             invoice: hd ? { no: hd.no, serial: hd.serial ?? '', date: hd.date } : undefined, dueDate: receiptDue(d, calc.dueDate), lines: pls, payments: [],
             totals: { beforeTax: r2(bt), tax: r2(tx), total: r2(bt + tx) },
           }, hd ? `Nhập mua — HĐ ${p.key}` : 'Nhập mua — phần chưa có hoá đơn', d.warehouseCode, policyRefsOf(calc)));
@@ -337,7 +354,7 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
         if (lines.length) {
           const bt = dongNgoai.length ? Math.round(lines.reduce((t, l) => t + l.amountBeforeTax, 0) * 100) / 100 : calc.beforeTax;
           const tx = dongNgoai.length ? Math.round(lines.reduce((t, l) => t + (l.taxAmount ?? 0), 0) * 100) / 100 : calc.tax;
-          links.push(await ingest(trx, auth, { ...base(d, partner, key, version), docType: 'purchase', invoice, dueDate: receiptDue(d, calc.dueDate), lines, payments: [], totals: { beforeTax: bt, tax: tx, total: bt + tx } }, 'Nhập mua', d.warehouseCode, policyRefsOf(calc)));
+          links.push(await ingest(trx, auth, { ...base(d, partner, key, version), ...tkChon, docType: 'purchase', invoice, dueDate: receiptDue(d, calc.dueDate), lines, payments: [], totals: { beforeTax: bt, tax: tx, total: bt + tx } }, 'Nhập mua', d.warehouseCode, policyRefsOf(calc)));
         }
         if (dongNgoai.length) {
           // Mục đích không qua kho: Nợ TK dòng (trống = TK của mục đích) + thuế (cùng hoá đơn) / Có phải trả NCC — một chứng từ kế toán, mỗi dòng một cặp.
@@ -345,7 +362,9 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
           links.push(await voucher(trx, auth, {
             docType: 'manual', branchCode: d.branchCode, docDate: d.docDate, description: `Mua ${mdd.ten.toLowerCase()} của ${partner.name} — ${d.docNo}`, partnerCode: d.partnerCode, reference: d.docNo, purpose: 'ap_increase',
             ...(receiptDue(d, calc.dueDate) ? { dueDate: receiptDue(d, calc.dueDate) } : {}),
-            lines: dongNgoai.map((l) => ({ debitAccount: mdd.tkDong(l)!, creditAccount: A.payable, amount: Math.round(l.beforeTax), description: `${l.sku ? l.sku + ' ' : ''}${l.name ?? ''} — ${mdd.ten}`.slice(0, 500),
+            // [2026-12-09 kiennt] NT-MH-053 — Chờ ghi tăng CCDC / chờ phân bổ: dòng Nợ 2411 mà thuế không phải thuế TSCĐ → giữ TK thuế đầu vào thường (sổ tự
+            //   đẩy Nợ 241 sang thuế TSCĐ); TK thuế kế toán chọn trên dòng vẫn ưu tiên (đóng góp)
+            lines: dongNgoai.map((l) => ({ debitAccount: mdd.tkDong(l)!, creditAccount: l.accounts?.payable || A.payable, ...(l.accounts?.tax ? { taxAccount: l.accounts.tax } : mdd.choGhiTang && mdd.loaiThe !== 'fixed_asset' ? { taxAccount: A.vatIn } : {}), amount: Math.round(l.beforeTax), description: `${l.sku ? l.sku + ' ' : ''}${l.name ?? ''} — ${mdd.ten}`.slice(0, 500),
               taxCode: l.taxCode, taxAmount: Math.round(l.tax), ...(d.costItem ? { costItem: d.costItem } : {}), ...hd })),
           }, `Mua — ${mdd.ten}`, d.contractCode));
         }
@@ -357,7 +376,7 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
     }
     case 'return': {
       const orig = docs.find((x) => x.kind === 'receipt' && (d.refIds ?? []).includes(x.id));
-      links.push(await ingest(trx, auth, { ...base(d, partner, key, version), docType: 'purchase_return', originalDocKey: orig ? `mh:${orig.id}` : undefined, invoice, lines: ingestLines(calc, units), payments: [], totals: { beforeTax: calc.beforeTax, tax: calc.tax, total: calc.beforeTax + calc.tax } }, 'Trả lại hàng mua', d.warehouseCode, policyRefsOf(calc)));
+      links.push(await ingest(trx, auth, { ...base(d, partner, key, version), ...tkChonDong(d, () => true), docType: 'purchase_return', originalDocKey: orig ? `mh:${orig.id}` : undefined, invoice, lines: ingestLines(calc, units), payments: [], totals: { beforeTax: calc.beforeTax, tax: calc.tax, total: calc.beforeTax + calc.tax } }, 'Trả lại hàng mua', d.warehouseCode, policyRefsOf(calc)));
       // [2026-12-07 Nguyễn Văn Thủy] tài liệu 43 bước E — như mẫu: Giảm trừ công nợ (mặc định) / Thu tiền (NCC trả lại tiền: phiếu thu Nợ 111, 112 / Có 331
       //   trừ đúng khoản phải thu NCC do hàng trả sinh ra) (đóng góp)
       if (d.settle === 'refund') {
@@ -411,13 +430,12 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
       if (coDongDichVu(d) && !d.purchaseCost) {
         // [2026-12-07 Nguyễn Văn Thủy] mỗi dòng dịch vụ một dòng chứng từ mang thuế suất + hoá đơn của dòng (như mẫu): lõi tự ghi Nợ TK thuế / Có phải trả
         //   và đưa dòng có số hoá đơn vào sổ hoá đơn → bảng kê mua vào, MH22 nhận ra "Đã lập" theo số hoá đơn (đóng góp)
-        const saiTk = calc.lines.filter((l) => l.account && !/^(6|8|154|211|213|241|242)/.test(l.account));
-        if (saiTk.length) throw Errors.validation(`TK chi phí phải là TK chi phí (6, 8), 154 hoặc 242: ${saiTk.map((l) => `${l.name || 'dòng'} — ${l.account}`).join('; ')}`);
+        // [2026-12-09 09:00 AM Nguyễn Văn Thủy] HT — TK trên dòng để thả: kế toán tự chọn, không chặn theo đầu số (đóng góp)
         const hdCu = invoicesOf(d).length === 1 ? invoicesOf(d)[0] : undefined;
         const lines = calc.lines.filter((l) => Math.round(l.beforeTax) > 0).map((l) => {
           const hd = l.invoice ?? (hdCu ? { no: hdCu.no, serial: hdCu.serial, date: hdCu.date } : undefined);
           return {
-            debitAccount: l.account || A.expense, creditAccount: A.payable, amount: Math.round(l.beforeTax),
+            debitAccount: l.account || A.expense, creditAccount: l.accounts?.payable || A.payable, ...(l.accounts?.tax ? { taxAccount: l.accounts.tax } : {}), amount: Math.round(l.beforeTax),
             description: (l.name || `Mua dịch vụ — ${d.docNo}`).slice(0, 500), ...(d.costItem ? { costItem: d.costItem } : {}),
             taxCode: l.taxCode, taxAmount: Math.round(l.tax),
             ...(hd?.no ? { invoiceNo: hd.no, invoiceSerial: hd.serial || undefined, invoiceDate: hd.date || d.docDate, invoicePartnerName: partner.name, invoicePartnerTaxCode: partner.taxCode } : {}),

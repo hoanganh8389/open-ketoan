@@ -106,7 +106,7 @@ describe('Sửa tay số trích là cột của asset_depreciations (0213, bỏ 
     expect((await call(ctx, 'PUT', '/api/v1/assets/OV01/override', { period: '2026-07', amount: 600000, reason: 'Tháng đầu dùng nửa tháng' })).status).toBe(200);
     expect(await row()).toMatchObject({ amount: null, override_reason: 'Tháng đầu dùng nửa tháng' });
     expect(Number((await row())!.override_amount)).toBe(600000);
-    expect((await call(ctx, 'POST', '/api/v1/assets/depreciation', { period: '2026-07' })).status).toBe(200);
+    { const rr = await call(ctx, 'POST', '/api/v1/assets/depreciation', { period: '2026-07' }); expect(rr.status, JSON.stringify(rr.body)).toBe(200); }
     const r1 = await row();
     expect(Number(r1!.amount)).toBe(600000);
     expect(Number(r1!.override_amount)).toBe(600000);

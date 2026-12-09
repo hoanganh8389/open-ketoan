@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { boQuaLoiTrinhDuyet, cheThongBao, goiLoiTrinhDuyet, khungCuaWeb } from '@ketoan/contracts';
-import { _datLaiNhipLoiTrinhDuyet } from '../src/modules/system/client-errors.routes.js';
+import { _datLaiNhipLoiTrinhDuyet } from '@bizcity/platform/core/client-errors'; // [2026-12-08 08:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-12 A3: route ở lõi
 import { ngayVN } from '@bizcity/platform/core/logger';
 import { setupTenant, type TestCtx } from './helpers.js';
 

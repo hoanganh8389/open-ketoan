@@ -93,7 +93,7 @@ export function NhomHangPage() {
   // Mặt hàng của nhánh đang chọn (API lấy cả nhóm con).
   const [trangThai, setTrangThai] = useState<'all' | 'active' | 'inactive' | 'draft'>('all');
   const [trang, setTrang] = useState(1);
-  const params = { page: trang, pageSize: TRANG_MH, group: sel ?? undefined, status: trangThai };
+  const params = { page: trang, pageSize: TRANG_MH, group: sel ?? undefined, status: trangThai, anTaiSan: '1' };
   const mh = useQuery({ queryKey: ['products', params], queryFn: () => api.getPage<MatHang[]>('/api/v1/products', params), placeholderData: keepPreviousData });
   const tongDong = Number(mh.data?.meta?.total ?? 0);
   const [moMH, setMoMH] = useState<string | null>(null);

@@ -17,7 +17,9 @@ import { BrandInput } from '../chung';
 export type CatalogItem = { sku: string; name: string; unit: string; brandCode: string | null; taxInCode?: string | null };
 
 // [2026-11-19 Nguyễn Văn Thủy] đã chọn nhãn hàng (nhóm cấp 2) thì chỉ tìm / chọn được mặt hàng thuộc nhãn đó (đóng góp)
-export function ChonMatHang({ title = 'Thêm mặt hàng — bấm vào dòng để thêm', initial = '', existing, repeat, onPick, onPickAll, footer, prefer, onClose, brands: only, skus }: {
+export function ChonMatHang({ title = 'Thêm mặt hàng — bấm vào dòng để thêm', initial = '', existing, repeat, onPick, onPickAll, footer, prefer, onClose, brands: only, skus, group }: {
+  /** Chỉ mặt hàng thuộc nhóm này (cả nhóm con) — vd phiếu chi phí chỉ tìm trong nhóm Dịch vụ. */
+  group?: string;
   /** Chỉ mặt hàng thuộc các nhãn này (trống = mọi nhãn). */
   brands?: string[];
   /** Chỉ các mã này — hàng hoá của hợp đồng (trống = không khoanh). */
@@ -44,9 +46,9 @@ export function ChonMatHang({ title = 'Thêm mặt hàng — bấm vào dòng đ
   const [size, setSize] = useState(100);
   const [hi, setHi] = useState(0);
   const [added, setAdded] = useState(0);
-  const enabled = text.trim().length >= 2 || Boolean(brand) || Boolean(onlyKey) || Boolean(skuKey);
-  const q = useQuery({ queryKey: ['catalog', 'pick-products', text.trim(), brand, size, onlyKey, skuKey], enabled, staleTime: 30_000,
-    queryFn: async () => (await api.getPage<CatalogItem[]>('/api/v1/products', { search: text.trim() || undefined, brand: brand || undefined, brands: !brand && onlyKey ? onlyKey : undefined, skus: skuKey || undefined, status: 'active', pageSize: size })).data });
+  const enabled = text.trim().length >= 2 || Boolean(brand) || Boolean(onlyKey) || Boolean(skuKey) || Boolean(group);
+  const q = useQuery({ queryKey: ['catalog', 'pick-products', text.trim(), brand, size, onlyKey, skuKey, group], enabled, staleTime: 30_000,
+    queryFn: async () => (await api.getPage<CatalogItem[]>('/api/v1/products', { search: text.trim() || undefined, brand: brand || undefined, brands: !brand && onlyKey ? onlyKey : undefined, skus: skuKey || undefined, group: group || undefined, status: 'active', pageSize: size })).data });
   // Mã đúng tuyệt đối (gõ / quét) lên đầu để Enter là thêm đúng mã đó.
   const list = [...(q.data ?? [])].sort((a, b) => Number(b.sku.toLowerCase() === text.trim().toLowerCase()) - Number(a.sku.toLowerCase() === text.trim().toLowerCase()));
   const can = (p: CatalogItem) => repeat || !existing.has(p.sku);
@@ -58,7 +60,7 @@ export function ChonMatHang({ title = 'Thêm mặt hàng — bấm vào dòng đ
     const t = text.trim();
     if (!t) return;
     let p = list.find((x) => x.sku.toLowerCase() === t.toLowerCase());
-    if (!p && (q.isFetching || !q.data)) p = (await api.getPage<CatalogItem[]>('/api/v1/products', { search: t, brands: onlyKey || undefined, skus: skuKey || undefined, status: 'active', pageSize: 5 }).catch(() => ({ data: [] as CatalogItem[] }))).data.find((x) => x.sku.toLowerCase() === t.toLowerCase());
+    if (!p && (q.isFetching || !q.data)) p = (await api.getPage<CatalogItem[]>('/api/v1/products', { search: t, brands: onlyKey || undefined, skus: skuKey || undefined, group: group || undefined, status: 'active', pageSize: 5 }).catch(() => ({ data: [] as CatalogItem[] }))).data.find((x) => x.sku.toLowerCase() === t.toLowerCase());
     const target = p ?? list[hi];
     if (!target || !can(target)) return;
     pick(target);

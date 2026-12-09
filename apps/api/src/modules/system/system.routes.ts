@@ -34,7 +34,7 @@ import { Errors } from '../../core/errors.js';
 import { db } from '../../db/client.js';
 import { ok, queryBool } from '../../core/http.js';
 import { summarize } from '../../core/module-manifest.js';
-import { readSchema } from './schema.service.js';
+import { readSchema, registerSchemaCatalog } from '@bizcity/platform/core/schema-inspector'; import { COLUMN_NOTES, SCHEMA_GROUPS, SCHEMA_TABLES, TRIGGER_NOTES } from './schema-catalog.js'; // S046-14 lượt C: bản của lõi, app đăng ký mô tả
 import { postingModesSchema } from '@ketoan/contracts';
 // [2026-11-03 12:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W5 (SC-LAYER-2)
 import { readPostingModes } from '@ketoan/contracts';
@@ -57,7 +57,7 @@ import { policyActions } from './policy.routes.js';
 import { setupActions } from './setup-status.js';
 // [2026-11-14 05:53 PM Johnny Chu - Chu Hoàng Anh] PHASE-036 — S036-4: máy chủ chạy gói mẫu (core.setup.presets / plan / run + route nạp)
 import { createSampleTenantOnDemand, executeRun, setupRunActions, parseBlocks, startRun } from './setup-run.js';
-import { zodToJson } from '../../core/json-schema.js';
+import { zodToJson } from '@bizcity/platform/core/mcp'; // S046-13: bản của lõi
 import { readDiagnosticRuns } from '@bizcity/platform/system/diagnostics';
 
 // [2026-11-03 08:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 5 (SC-ACT-1): trợ giúp dời ra cấp tệp để action dùng chung
@@ -122,7 +122,17 @@ export async function systemRoutes(app: FastifyInstance): Promise<void> {
     },
   });
 
+  // [2026-12-08 06:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-21 (B3-UAR-ENTRY §10): thông tin bản cài cho giao diện, gắn trên CẢ HAI đường.
+  //   Route health của lõi trả { ok, state, core } không có vỏ data ⇒ web đọc dải nhãn môi trường / nút báo lỗi / phiên bản ở đây, không ở health.
+  //   Không chạm CSDL: chỉ cấu hình bản cài + số phiên bản bản dựng.
+  app.get('/api/v1/system/info', {
+    config: { public: true },
+    schema: { tags: ['Hệ thống'], summary: 'Thông tin bản cài: chế độ sổ, nhãn môi trường, trang báo lỗi, phiên bản bản dựng', security: [] },
+    handler: async () => ok({ bookMode: env.BOOK_MODE, envLabel: env.ENV_LABEL, bugReportUrl: env.BUG_REPORT_URL || null, ...BUILD_VERSION }),
+  });
+
   // [2026-12-06 10:07 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — B3b phần 1: đường UAR (assembleApp coreHealth) — lõi giữ hai route này, app chỉ góp kiểm L1 qua readinessChecks
+  //   [2026-12-08 06:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-21: thân health đường cũ giữ bookMode / envLabel / bugReportUrl thêm một bản (đường lùi); bỏ cùng main.ts ở S045-15.
   if (!app.hasDecorator('ketoanCoreHealth')) {
   app.get('/api/v1/system/health', {
     config: { public: true },
@@ -367,7 +377,7 @@ export async function systemRoutes(app: FastifyInstance): Promise<void> {
   app.get('/api/v1/system/schema', {
     preHandler: requireUser(),
     schema: { tags: ['Hệ thống'], summary: 'Cấu trúc cơ sở dữ liệu kèm giải thích' },
-    handler: async () => ok(await readSchema()),
+    handler: async () => ok(await readSchema()), // lõi đọc mô tả đã đăng ký (registerSchemaCatalog ở cuối tệp)
   });
   mountActions(app, systemWriteActions);
   mountActions(app, systemMoreWriteActions);
@@ -491,3 +501,6 @@ export const systemMoreWriteActions: AnyActionDef[] = [
     },
   }),
 ];
+
+// [2026-12-09 08:41 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-14 lượt C: mô tả bảng / cột / trigger của kế toán cho màn soi lược đồ của lõi
+registerSchemaCatalog({ groups: SCHEMA_GROUPS, tables: SCHEMA_TABLES, triggerNotes: TRIGGER_NOTES, columnNotes: COLUMN_NOTES });

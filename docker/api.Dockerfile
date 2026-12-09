@@ -34,8 +34,13 @@ COPY packages/ketoan-legacy packages/ketoan-legacy
 COPY packages/ledger-port packages/ledger-port
 COPY packages/kernel packages/kernel
 COPY apps/api apps/api
+# [2026-12-08 01:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-20 (B3-UAR-ENTRY §9): bộ sinh lock cần id app, migration của app và chính script
+COPY bizcity.app.json ./
+COPY db/migrations db/migrations
+COPY scripts/uar-lock.mjs scripts/uar-lock.mjs
 RUN npm run build -w @ketoan/contracts && npm run build -w @ketoan/ledger-port && npm run build -w @bizcity/mua-hang-domain && npm run build -w @ketoan/legacy && npm run build -w @bizcity/kernel && npm run build -w @ketoan/api \
- && for d in modules/*/; do if [ -f "$d/bizcity.module.json" ]; then npm run build -w "./$d" || exit 1; fi; done
+ && for d in modules/*/; do if [ -f "$d/bizcity.module.json" ]; then npm run build -w "./$d" || exit 1; fi; done \
+ && node scripts/uar-lock.mjs
 
 # [2026-11-11 04:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-034 — S034-11 (D034-13): kết quả bộ kiểm của chính bản dựng — chạy lane selfcheck (tĩnh, không CSDL) trên mã của commit,
 # đóng gói vào ảnh (build/scoreboard.json) cho thẻ Cổng & bộ kiểm ở HT10. Check đỏ KHÔNG chặn dựng ảnh: đây là kết quả để hiện, cổng phát hành vẫn là R-REL-4.
@@ -71,6 +76,9 @@ COPY --from=build /app/packages/kernel/dist packages/kernel/dist
 COPY --from=build /app/apps/api/dist apps/api/dist
 # [2026-11-02 09:33 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W3: SDK + module SDK đã dựng (manifest, dist, migrations) — API nạp modules/<key>/dist/api/index.js
 COPY --from=build /app/modules modules
+# [2026-12-08 01:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-20 (B3-UAR-ENTRY §9): lock + manifest app cho đường UAR (ketoanUarInputs đọc bizcity.app.json; production kiểm lock trước khi lắp server)
+COPY bizcity.app.json ./
+COPY --from=build /app/bizcity.lock.json ./
 # Thư mục cơ sở dữ liệu (migrations, seeds) — /app/db: lõi tìm gốc app bằng appRoot() (đúng cả khi gói lõi nằm trong node_modules); đổi chỗ bằng DB_DIR.
 COPY db/migrations db/migrations
 # [2026-11-22 11:43 AM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B3b: migration của database điều khiển (Site Registry, SITE_MODE=multi) — thiếu từ B2a, ảnh chạy multi hỏng ở lần đọc registry đầu

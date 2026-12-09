@@ -11,8 +11,11 @@ dangKyManHinh({
     huy: { quyen: 'kho:chuyen-kho-huy', nhan: 'Huỷ / từ chối', loai: 'huy' },
   },
 });
+// [2026-12-09 kiennt] NT-KHO-011 — KHO02 không mượn kéo theo từ documents:read / write: quyền kiểm kê đi đúng `roles` khai ở manifest
+//   (ghi nhận / quyết định xử lý chênh lệch sinh bút toán — Kế toán không tự có quyền quyết định) (đóng góp)
 dangKyManHinh({
   key: 'kho.kiem-ke', ma: 'KHO02', nhom: 'Kho', nhan: 'Kiểm kê kho', duongDan: '/kho/kiem-ke',
+  khongKeoTheo: true,
   thaoTac: {
     xem: { quyen: 'kho:kiem-ke-xem', nhan: 'Xem', loai: 'xem' },
     them: { quyen: 'kho:kiem-ke-lap', nhan: 'Thêm', loai: 'ghi' },

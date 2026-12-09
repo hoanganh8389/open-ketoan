@@ -10,9 +10,11 @@
     "test": "vitest run --root . test"
   },
   "dependencies": {
-    "@bizcity/module-sdk": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.11/bizcity-module-sdk-0.8.0-beta.11.tgz",
     "@bizcity/ui-kit": "0.1.0",
     "@ketoan/ledger-port": "0.1.0"
+  },
+  "peerDependencies": {
+    "@bizcity/module-sdk": "*"
   },
   "devDependencies": {
     "@types/react": "18.3.12",

@@ -1,0 +1,111 @@
+// [2026-12-09 kiennt] NT-KHO-011 — vai Nhân viên làm được việc thủ kho; ghi nhận / quyết định xử lý kiểm kê theo đúng vai khai ở manifest (đóng góp)
+/**
+ * NT-KHO-011:
+ * - Nhân viên (staff): xem / lập phiếu nhập, xuất kho (chờ duyệt), lập + nhận phiếu chuyển kho, lập / sửa biên bản kiểm kê nháp.
+ *   Không duyệt, không huỷ phiếu kho, không ghi nhận / quyết định chênh lệch kiểm kê.
+ * - KHO02 thôi kéo theo từ documents:write: Kế toán ghi nhận, xác minh được; quyết định / huỷ quyết định / bỏ ghi nhận chỉ Kế toán trưởng.
+ * - 4 quyền ghi nhận / bỏ ghi nhận / quyết định / huỷ quyết định kiểm kê là rủi ro cao.
+ */
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { sql } from 'kysely';
+import { db } from '../src/db/client.js';
+import { listModulePermissions } from '@bizcity/platform/core/auth';
+import { call, setupTenant, type TestCtx } from './helpers.js';
+
+let ctx: TestCtx;
+const tokens: Record<string, string> = {};
+const as = (who: string, method: 'GET' | 'POST' | 'PUT', url: string, payload?: unknown) => call(ctx, method, url, payload, { authorization: `Bearer ${tokens[who]}` });
+const ok = <T = any>(r: { status: number; body: any }): T => { expect(r.status, JSON.stringify(r.body).slice(0, 500)).toBeLessThan(300); return r.body.data as T; };
+
+async function addUser(key: string, role: string) {
+  const email = `${key}@thukho.local`;
+  ok(await call(ctx, 'POST', '/api/v1/users', { email, fullName: key, role, password: 'ThuKho@12345' }));
+  tokens[key] = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'ThuKho@12345' } })).json().data.token;
+}
+const quyen = async (who: string) => (ok<{ permissions: string[] }>(await as(who, 'GET', '/api/v1/auth/me'))).permissions;
+
+beforeAll(async () => {
+  ctx = await setupTenant();
+  const tid = (await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id;
+  ok(await call(ctx, 'POST', '/api/v1/branches', { code: 'SHOP1', name: 'Cửa hàng 1' }));
+  for (const w of [{ code: 'KA-1', branchCode: 'CN01', name: 'Kho hàng', isDefault: true }, { code: 'KA-CL', branchCode: 'CN01', name: 'Kho cách ly' }, { code: 'S1', branchCode: 'SHOP1', name: 'Kho cửa hàng', isDefault: true }]) {
+    ok(await call(ctx, 'POST', '/api/v1/warehouses', w));
+  }
+  ok(await call(ctx, 'POST', '/api/v1/documents', {
+    docType: 'purchase', docKey: 'NM-TK1', branchCode: 'CN01', docNo: 'NM-TK1', docDate: '2026-11-02', partner: { code: 'NCC-TK', name: 'NCC' },
+    lines: [{ lineKey: 'l1', sku: 'TK-SUA', name: 'Sữa thủ kho', unit: 'Hộp', qty: 20, warehouseCode: 'KA-1', lotNo: 'L1', expDate: '2027-06-30', amountBeforeTax: 200_000, taxCode: 'V08', taxAmount: 0 }],
+    totals: { beforeTax: 200_000, tax: 0, total: 200_000 },
+  }));
+  await sql`INSERT INTO stock_purposes (tenant_id, code, name, direction, account_code, is_active) VALUES (${tid}, 'NK-THUA', 'Nhập hàng thừa', 'increase', '7118', true)
+    ON CONFLICT DO NOTHING`.execute(db);
+  await addUser('thukho', 'staff');
+  await addUser('ketoan', 'accountant');
+  await addUser('ktt', 'chief_accountant');
+  await addUser('xem', 'viewer');
+}, 300_000);
+afterAll(async () => { await ctx.app.close(); });
+
+describe('NT-KHO-011 — quyền theo vai', () => {
+  it('Nhân viên có quyền xem / lập kho; không có duyệt, huỷ, ghi nhận, quyết định', async () => {
+    const p = await quyen('thukho');
+    expect(p).toEqual(expect.arrayContaining(['kho:dieu-chinh-xem', 'kho:dieu-chinh-lap', 'kho:chuyen-kho-xem', 'kho:chuyen-kho-lap', 'kho:chuyen-kho-nhan',
+      'kho:kiem-ke-xem', 'kho:kiem-ke-lap', 'kho:kiem-ke-sua']));
+    for (const k of ['kho:dieu-chinh-duyet', 'kho:dieu-chinh-huy', 'kho:chuyen-kho-huy', 'kho:chuyen-kho-sua', 'kho:kiem-ke-ghi-nhan', 'kho:kiem-ke-xac-minh', 'kho:kiem-ke-quyet-dinh']) expect(p).not.toContain(k);
+  });
+
+  it('Kế toán: ghi nhận / xác minh kiểm kê có; quyết định, huỷ quyết định, bỏ ghi nhận không. Kế toán trưởng có đủ', async () => {
+    const kt = await quyen('ketoan');
+    expect(kt).toEqual(expect.arrayContaining(['kho:kiem-ke-ghi-nhan', 'kho:kiem-ke-xac-minh', 'kho:dieu-chinh-duyet']));
+    for (const k of ['kho:kiem-ke-quyet-dinh', 'kho:kiem-ke-huy-quyet-dinh', 'kho:kiem-ke-bo-ghi-nhan']) expect(kt).not.toContain(k);
+    expect(await quyen('ktt')).toEqual(expect.arrayContaining(['kho:kiem-ke-quyet-dinh', 'kho:kiem-ke-huy-quyet-dinh', 'kho:kiem-ke-bo-ghi-nhan']));
+    // Người xem vẫn xem được kiểm kê (khai ở manifest, không còn nhờ kéo theo)
+    expect(await quyen('xem')).toEqual(expect.arrayContaining(['kho:kiem-ke-xem', 'kho:dieu-chinh-xem', 'kho:chuyen-kho-xem']));
+  });
+
+  it('4 quyền ghi nhận / quyết định kiểm kê là rủi ro cao', () => {
+    const risk = new Map(listModulePermissions().map((p) => [p.key, p.risk]));
+    for (const k of ['kho:kiem-ke-ghi-nhan', 'kho:kiem-ke-bo-ghi-nhan', 'kho:kiem-ke-quyet-dinh', 'kho:kiem-ke-huy-quyet-dinh']) expect(risk.get(k)).toBe('high');
+  });
+});
+
+describe('NT-KHO-011 — Nhân viên làm việc thủ kho qua API', () => {
+  it('Phiếu nhập kho: xem danh sách, lập = chờ duyệt; duyệt, huỷ bị chặn', async () => {
+    ok(await as('thukho', 'GET', '/api/v1/kho/phieu?huong=nhap'));
+    // Ô chọn hàng: thủ kho tìm được mặt hàng + số lượng tồn (không cần quyền báo cáo)
+    const mh = ok<{ sku: string; stock: number | null }[]>(await as('thukho', 'GET', '/api/v1/inventory/items?search=TK-SUA&branchCode=CN01'));
+    expect(mh.find((x) => x.sku === 'TK-SUA')?.stock).toBe(20);
+    const body = { key: 'thukho-nk-0001-abcdef', docDate: '2026-11-10', branchCode: 'CN01', purposeCode: 'NK-THUA', lines: [{ lineKey: '1', sku: 'TK-SUA', name: 'Sữa thủ kho', unit: 'Hộp', qty: 2, price: 10_000 }] };
+    const r = ok<{ docKey: string; status: string }>(await as('thukho', 'POST', '/api/v1/kho/phieu-nhap', body));
+    expect(r.status).toBe('pending');
+    ok(await as('thukho', 'GET', `/api/v1/kho/phieu/chi-tiet?ref=${encodeURIComponent(`kho.nhap:${r.docKey}`)}`));
+    expect((await as('thukho', 'POST', '/api/v1/kho/phieu-nhap/duyet', { docKey: r.docKey })).status).toBe(403);
+    expect((await as('thukho', 'POST', '/api/v1/kho/phieu-nhap/huy', { docKey: r.docKey, reason: 'thử' })).status).toBe(403);
+    ok(await as('ketoan', 'POST', '/api/v1/kho/phieu-nhap/duyet', { docKey: r.docKey }));
+  });
+
+  it('Chuyển kho: lập (xuất) và nhận hàng được; huỷ bị chặn', async () => {
+    ok(await as('thukho', 'GET', '/api/v1/kho/transfers'));
+    const t = ok<{ id: string; status: string }>(await as('thukho', 'POST', '/api/v1/kho/transfers', {
+      docDate: '2026-11-11', fromBranchCode: 'CN01', toBranchCode: 'SHOP1', note: 'Thủ kho chuyển', lines: [{ lineKey: 'a', sku: 'TK-SUA', name: 'Sữa thủ kho', unit: 'Hộp', qty: 3 }],
+    }));
+    expect(t.status).toBe('shipped');
+    expect((await as('thukho', 'POST', `/api/v1/kho/transfers/${t.id}/cancel`, { reason: 'thử' })).status).toBe(403);
+    const n = ok<{ status: string }>(await as('thukho', 'POST', `/api/v1/kho/transfers/${t.id}/receive`, { receivedDate: '2026-11-12', lines: [{ lineKey: 'a', receivedQty: 3 }] }));
+    expect(n.status).toBe('received');
+  });
+
+  it('Kiểm kê: lấy số tồn, lập và sửa biên bản nháp; ghi nhận bị chặn. Kế toán ghi nhận được; quyết định chỉ Kế toán trưởng', async () => {
+    const book = ok<{ lines: Record<string, unknown>[] }>(await as('thukho', 'GET', '/api/v1/kho/kiem-ke/so-ton?branchCode=CN01&warehouse=KA-1&date=2026-11-30'));
+    expect(book.lines.length).toBeGreaterThan(0);
+    const lines = book.lines.map((l) => ({ ...l, countedQty: Number(l.bookQty) - 1 }));
+    const draft = { countDate: '2026-11-30', branchCode: 'CN01', warehouseCode: 'KA-1', quarantineWarehouse: 'KA-CL', purpose: 'Thủ kho kiểm kê', members: [{ name: 'Thủ kho', title: 'Thủ kho', represent: 'Kho' }], lines };
+    const c = ok<{ id: string }>(await as('thukho', 'POST', '/api/v1/kho/kiem-ke', draft));
+    ok(await as('thukho', 'PUT', `/api/v1/kho/kiem-ke/${c.id}`, { ...draft, purpose: 'Thủ kho sửa nháp' }));
+    expect((await as('thukho', 'POST', `/api/v1/kho/kiem-ke/${c.id}/ghi-nhan`, {})).status).toBe(403);
+    ok(await as('ketoan', 'POST', `/api/v1/kho/kiem-ke/${c.id}/ghi-nhan`, {}));
+    const qd = { decisionNo: 'QĐ-TK', decisionDate: '2026-12-05' };
+    expect((await as('ketoan', 'POST', `/api/v1/kho/kiem-ke/${c.id}/quyet-dinh`, qd)).status).toBe(403);
+    // Kế toán trưởng qua được cửa quyền (chặn ở luật nghiệp vụ: chưa xác minh → 409)
+    expect((await as('ktt', 'POST', `/api/v1/kho/kiem-ke/${c.id}/quyet-dinh`, qd)).status).toBe(409);
+  });
+});

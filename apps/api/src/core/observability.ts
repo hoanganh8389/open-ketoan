@@ -47,7 +47,8 @@ export function registerObservability(app: FastifyInstance): void {
   });
 
   // Sau authPlugin (onRequest): gắn danh tính vào log của yêu cầu; mã nội bộ đơn vị vào span (như trường tenant của log).
-  app.addHook('preHandler', async (req) => {
+  // [2026-12-09 10:15 PM Johnny Chu - Chu Hoàng Anh] BAN-SOI-OKT — preValidation thay preHandler: lượt bị từ chối ở bước kiểm dữ liệu (400 VALIDATION_ERROR) dừng trước preHandler nên span không có mã đơn vị ⇒ Bàn soi (lọc theo đơn vị) ẩn đúng lượt lỗi cần soi; auth chạy ở onRequest nên req.auth đã có
+  app.addHook('preValidation', async (req) => {
     const a = req.auth;
     if (a) {
       req.log = req.log.child({ tenant: a.tenantId, actor: a.actor, actorKind: a.kind });

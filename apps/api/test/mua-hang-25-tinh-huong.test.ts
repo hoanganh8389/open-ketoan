@@ -435,6 +435,33 @@ describe('Quy trình liên kết: khai mã + giá của NCC → đơn đặt (du
     await put(false);
   });
 
+  it('nhập mua trực tiếp (09/12): bật thì phiếu nhập không bắt lý do / đơn đặt / hợp đồng, Trợ lý báo chế độ đang bật; MH12 lưu không làm mất cài đặt; tắt thì chặn lại', async () => {
+    const line = { lineKey: 'a', sku: '110154035', name: 'G', unit: 'Lon', qty: 1, price: 528000, taxCode: 'V08', lineType: 'buy', lotNo: 'L1', expDate: '2028-01-31' };
+    const body = { kind: 'receipt', docDate: '2026-10-30', branchCode: 'CN-NA', partnerCode: 'NCC-TRUNGHAU', priceIncludesVat: true, lines: [line], outsideOrder: { reason: '' } };
+    const bat = (on: boolean) => call(t, 'PUT', '/api/v1/purchase/settings/simple-receipt', { on });
+    expect((await bat(true)).status).toBe(200);
+    // MH12 lưu cài đặt (không gửi simpleReceipt) vẫn giữ chế độ.
+    const cur = (await call(t, 'GET', '/api/v1/purchase/settings')).body.data as Record<string, unknown>;
+    expect(cur.simpleReceipt).toBe(true);
+    expect((await call(t, 'PUT', '/api/v1/purchase/settings', { holidays: cur.holidays, brandOpening: cur.brandOpening, warnDays: cur.warnDays, priceWarnPct: cur.priceWarnPct, requireOrder: true })).status).toBe(200);
+    expect((await call(t, 'GET', '/api/v1/purchase/settings')).body.data.simpleReceipt).toBe(true);
+    const d = await save(body);
+    const cs = (await get(d.id)).analysis.checks;
+    expect(codes(cs)).toContain('simple_receipt');
+    expect(codes(cs)).not.toEqual(expect.arrayContaining(['po_none_reason']));
+    expect(codes(cs)).not.toContain('po_none');
+    const ok = await approve(d.id);
+    expect(ok.status).toBe('approved');
+    expect(((await get(d.id)).doc as Doc & { outsideOrder?: { reason: string } }).outsideOrder?.reason).toMatch(/Nhập mua trực tiếp/);
+    // Tắt: phiếu không lý do lại bị chặn.
+    expect((await bat(false)).status).toBe(200);
+    const d2 = await save({ ...body, docDate: '2026-10-31' });
+    expect(codes((await get(d2.id)).analysis.checks)).toContain('po_none_reason');
+    const c2 = (await call(t, 'GET', '/api/v1/purchase/settings')).body.data as Record<string, unknown>;
+    expect(c2.simpleReceipt).toBeUndefined();
+    await call(t, 'PUT', '/api/v1/purchase/settings', { holidays: c2.holidays, brandOpening: c2.brandOpening, warnDays: c2.warnDays, priceWarnPct: c2.priceWarnPct, requireOrder: false });
+  });
+
   it('đối chiếu đơn đặt ↔ phiếu nhập (MH21): giao thừa, lệch giá, mã ngoài đơn, phiếu đang chờ — theo vết từng phiếu', async () => {
     expect((await call(t, 'PUT', '/api/v1/partners/NCC-DC', { name: 'NCC đối chiếu', kind: 'supplier' })).status).toBeLessThan(300);
     const L = (k: string, sku: string, unit: string, qty: number, price: number) => ({ lineKey: k, sku, name: sku, unit, qty, price, taxCode: 'V10', lineType: 'buy', lotNo: 'DC1', expDate: '2028-01-31' });
@@ -481,11 +508,11 @@ describe('Sổ chứng từ HT18 — vòng đời + cha / con', () => {
   it(mode === 'contract' ? 'lượt có hợp đồng: không chứng từ mua nào đứng riêng (đều nối hợp đồng / phiếu cha / phiếu con)' : 'lượt không hợp đồng: phiếu nhập, trả, trả tiền theo phiếu đều nối cha / con', async () => {
     const tid = String((await db.selectFrom('tenants').select('id').where('code', '=', t.tenantCode).executeTakeFirstOrThrow()).id);
     const r = await sql<{ doc_no: string; doc_type: string }>`SELECT b.doc_no, b.doc_type FROM business_documents b JOIN purchase_documents p ON b.doc_ref = 'mua-hang.document:' || p.id AND p.tenant_id = b.tenant_id
-      WHERE b.tenant_id = ${tid}::bigint AND p.status NOT IN ('cancelled', 'draft')
+      WHERE b.tenant_id = ${tid}::bigint AND p.status NOT IN ('cancelled', 'draft') AND p.kind <> 'gift_out' -- 0227: xuất quà tự kiêm phiếu xuất, không phiếu con
         AND (${mode} = 'contract' OR p.kind IN ('receipt', 'return', 'exchange', 'rebate', 'cost') OR cardinality(p.ref_ids) > 0)
         AND NOT EXISTS (SELECT 1 FROM document_links l WHERE l.tenant_id = b.tenant_id AND l.role <> 'ledger' AND (l.from_ref = b.doc_ref OR l.to_ref = b.doc_ref))
       ORDER BY 1`.execute(db);
-    expect(r.rows).toEqual([]);
+    expect(r.rows, JSON.stringify(r.rows)).toEqual([]);
   });
 });
 });

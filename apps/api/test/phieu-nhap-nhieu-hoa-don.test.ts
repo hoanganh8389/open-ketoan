@@ -8,7 +8,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, setupTenant, type TestCtx, khaiKho } from './helpers.js';
 
 let t: TestCtx;
 let tid: string;
@@ -28,6 +28,7 @@ const phieu = (invoices: { no: string }[], qty = 10, extra: Record<string, unkno
 
 beforeAll(async () => {
   t = await setupTenant();
+  await khaiKho(t); // hàng hoá bắt buộc phân kho (09/12)
   tid = String((await db.selectFrom('tenants').select('id').where('code', '=', t.tenantCode).executeTakeFirstOrThrow()).id);
   await call(t, 'PUT', `/api/v1/partners/${NCC}`, { name: 'NCC nhiều hoá đơn', kind: 'supplier' });
   await call(t, 'POST', '/api/v1/branches', { code: 'CN02', name: 'Cửa hàng 02' });

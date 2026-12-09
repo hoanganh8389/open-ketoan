@@ -294,7 +294,7 @@ export const routesTsWriteActions: AnyActionDef[] = [
     input: idParamSchema, output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/documents/:id/approve' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
-    handler: (ctx, input) => purchaseService.approveIn(ctx.data.tx, ctx.legacyAuth, input.id),
+    handler: async (ctx, input) => theDaGhiSo(ctx, await purchaseService.approveIn(ctx.data.tx, ctx.legacyAuth, input.id)),
   }),
   defineAction({
     id: 'mua-hang.purchase.documents-override', title: 'Duyệt ngoại lệ vượt hạn mức (bắt buộc lý do)', tags,
@@ -305,7 +305,7 @@ export const routesTsWriteActions: AnyActionDef[] = [
     evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
     handler: (ctx, input) => {
       const { id, ...reqBody } = input;
-      return purchaseService.approveIn(ctx.data.tx, ctx.legacyAuth, id, { reason: reqBody.reason });
+      return purchaseService.approveIn(ctx.data.tx, ctx.legacyAuth, id, { reason: reqBody.reason }).then((d) => theDaGhiSo(ctx, d));
     },
   }),
   defineAction({
@@ -438,9 +438,27 @@ export const routesTsWriteActions: AnyActionDef[] = [
       const trx = ctx.data.tx;
       const a = ctx.legacyAuth;
       // Giữ cấu hình biến thể (MH26) — màn MH12 không gửi trường này.
-      const keep = (await loadSettings(trx, a.tenantId)).variantSeparate;
-      await saveSettings(trx, a.tenantId, { ...input, controls: input.controls as PurchaseSettings['controls'], ...(keep ? { variantSeparate: keep } : {}) });
+      const cu = await loadSettings(trx, a.tenantId);
+      const keep = cu.variantSeparate;
+      await saveSettings(trx, a.tenantId, { ...input, controls: input.controls as PurchaseSettings['controls'], ...(keep ? { variantSeparate: keep } : {}), ...(cu.simpleReceipt ? { simpleReceipt: true } : {}) });
       return input;
+    },
+  }),
+  // [2026-12-09 07:30 AM Nguyễn Văn Thủy] MH — bật / tắt chế độ Nhập mua trực tiếp ngay ở phiếu nhập (lưu cấu hình mua hàng của đơn vị, giữ nguyên mọi mục khác) (đóng góp)
+  defineAction({
+    id: 'mua-hang.purchase.settings.simple-receipt', title: 'Bật / tắt nhập mua trực tiếp', tags,
+    permission: 'settings:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    input: z.object({ on: z.boolean() }), output: anyOut,
+    expose: { http: { method: 'PUT', path: '/api/v1/purchase/settings/simple-receipt' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'purchase' },
+    handler: async (ctx, input) => {
+      const trx = ctx.data.tx;
+      const a = ctx.legacyAuth;
+      const cu = await loadSettings(trx, a.tenantId);
+      const con: PurchaseSettings = { ...cu };
+      delete con.simpleReceipt;
+      await saveSettings(trx, a.tenantId, { ...con, ...(input.on ? { simpleReceipt: true } : {}) });
+      return { simpleReceipt: input.on };
     },
   }),
   // [2026-11-25 12:00 AM Nguyễn Văn Thủy] lịch sử sắp xếp cột bảng hàng: thứ tự lưu ở máy người dùng; mỗi lần đổi ghi một dòng JSONL (ai, máy, loại phiếu, trước → sau)
@@ -803,3 +821,15 @@ export const routesWriteActions: AnyActionDef[] = [
     },
   }),
 ];
+
+/**
+ * [2026-12-08 10:30 PM Nguyễn Văn Thủy] TS — phiếu mua CCDC / TSCĐ / chờ phân bổ ghi sổ xong: phát sự kiện mua-hang.receipt.asset-cards-posted kèm mã thẻ
+ *   khai trên dòng; phân hệ Tài sản nghe để nối thẻ về chứng từ mua + phiếu Ghi tăng (không ghi bảng tài sản từ đây — SC-MOD-2, SC-LAYER-2) (đóng góp)
+ */
+async function theDaGhiSo<T extends { status?: string; docNo?: string; docDate?: string; lines?: { assetCodes?: string[] }[]; links?: { eventId: string; role: string }[] }>(ctx: { events: { emit: (type: string, data: Record<string, unknown>, opts: { subject: string; dedupeKey?: string }) => Promise<unknown> } }, d: T): Promise<T> {
+  const codes = [...new Set((d.lines ?? []).flatMap((l) => l.assetCodes ?? []))];
+  const ln = d.links ?? [];
+  const ev = ln.filter((l) => l.role.startsWith('Mua — ')).slice(-1)[0]?.eventId ?? ln.slice(-1)[0]?.eventId;
+  if (d.status === 'approved' && codes.length && ev) await ctx.events.emit('mua-hang.receipt.asset-cards-posted', { docNo: d.docNo, docDate: d.docDate, eventId: ev, codes }, { subject: `mua-hang.document:${d.docNo}`, dedupeKey: `the-mua:${d.docNo}:${ev}` });
+  return d;
+}

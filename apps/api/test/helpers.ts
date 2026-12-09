@@ -13,6 +13,26 @@ import { env } from '../src/config/env.js';
 import type { Database } from '../src/db/types.js';
 import { registerDiagnostics, runDiagnostics } from '../src/modules/system/diagnostics.js';
 import { LEDGER_DIAGNOSTICS } from '@bizcity/kernel/modules/ledger/ledger.diagnostics';
+import { inject } from 'vitest';
+
+// [2026-12-08 06:50 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-13 B4a (B4-PARITY §1): một chỗ dựng app cho test, chọn đường chạy.
+//   Mặc định đường cũ (buildApp). vitest.uar.config.ts cấp inject('ketoanRuntime') = 'uar' ⇒ dựng qua createKetoanServer (lõi @bizcity/server),
+//   events: false (không dispatcher nền — test tự gọi dispatchOnce như đường cũ). Không biến môi trường (SC-CON-7).
+declare module 'vitest' {
+  export interface ProvidedContext { ketoanRuntime?: 'cu' | 'uar' }
+}
+
+/** Đường chạy của lượt test này: 'uar' khi chạy bằng vitest.uar.config.ts, còn lại 'cu'. */
+export const testRuntime = (): 'cu' | 'uar' => (inject('ketoanRuntime') === 'uar' ? 'uar' : 'cu');
+
+/** Dựng app theo đường chạy của lượt test (đã ready ở đường UAR; đường cũ như buildApp()). */
+export async function appForTest(): Promise<FastifyInstance> {
+  if (testRuntime() !== 'uar') return buildApp();
+  const { createKetoanServer } = await import('../src/main-uar.js');
+  const handle = await createKetoanServer({ logger: false, profile: 'dev', events: false });
+  await handle.start({ port: 0, host: '127.0.0.1' }); // [2026-12-09 08:22 PM Johnny Chu - Chu Hoàng Anh] S045-13 H — như chạy thật: nhận traffic sau start (trước đó /health/ready 503 CREATED); cổng ngẫu nhiên, app.close() đóng
+  return handle.app as unknown as FastifyInstance;
+}
 
 export interface TestCtx {
   app: FastifyInstance;
@@ -63,7 +83,7 @@ export async function setupTenant(): Promise<TestCtx> {
   } finally {
     console.log = log;
   }
-  const app = await buildApp();
+  const app = await appForTest();
   const res = await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode, email: 'tester@ketoan.local', password: 'Test@123' } });
   const token = res.json().data.token as string;
   // Mặc định chứng từ chờ định khoản ở trạm ACC14; phép thử cần ghi sổ ngay để kiểm định khoản → bật "định khoản ngay"
@@ -122,4 +142,20 @@ export async function auditRows(tenantId: string | number, action: string, objec
     if (Array.isArray(notes)) for (const n of notes) if (match(n.action)) rows.push({ action: n.action, objectType: n.objectType, objectId: n.objectId ?? null, before: n.before ?? null, after: n.after ?? null });
   }
   return objectId === undefined ? rows : rows.filter((r) => r.objectId === objectId);
+}
+
+// [2026-12-08 kiennt] NT-KHO-010 — đăng nhập người dùng thứ hai theo vai trò (mặc định kế toán trưởng: có quyền duyệt phiếu kho) (đóng góp)
+export async function nguoiDuyet(ctx: TestCtx, role = 'chief_accountant', email = `u-${randomUUID().slice(0, 8)}@ketoan.local`): Promise<TestCtx> {
+  const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: `Người dùng ${role}`, role, password: 'Duyet@12345' });
+  if (u.status !== 201) throw new Error(`Không tạo được người duyệt: ${JSON.stringify(u.body)}`);
+  const res = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'Duyet@12345' } });
+  return { ...ctx, token: (res.json() as { data: { token: string } }).data.token };
+}
+
+/** [2026-12-09] Hàng hoá bắt buộc phân kho (MH, warehouse_missing): khai kho mặc định cho một chi nhánh của đơn vị test (mặc định CN01). */
+export async function khaiKho(ctx: TestCtx, branchCode = 'CN01', code = `KHO-${branchCode}`): Promise<void> {
+  const { db } = await import('../src/db/client.js');
+  const tid = String((await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id);
+  const b = await db.selectFrom('branches').select('id').where('tenant_id', '=', tid).where('code', '=', branchCode).executeTakeFirstOrThrow();
+  await db.insertInto('warehouses').values({ tenant_id: tid, code, branch_id: b.id, name: `Kho ${branchCode}`, is_default: true }).onConflict((oc) => oc.doNothing()).execute();
 }
