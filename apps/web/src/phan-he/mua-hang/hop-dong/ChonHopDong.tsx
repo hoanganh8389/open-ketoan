@@ -5,6 +5,8 @@
  * điều khoản tiếp ở MH29 (liên kết trong hộp). Dùng ở mọi chỗ cần chọn hợp đồng mua để khai báo đồng nhất.
  */
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { ListPicker } from '@/components/pickers';
+import { BlockedHint } from '@/components/BlockedHint';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
@@ -51,19 +53,23 @@ export function ChonHopDong({ partnerCode, value, onChange, disabled, style, doc
     daTuChon.current = partnerCode;
     if (hop.length === 1) onChange(hop[0]!.code);
   }, [partnerCode, hds.length, disabled, legacy, value]); // eslint-disable-line react-hooks/exhaustive-deps
+  // [2026-12-09 kiennt] NT-MH-052 — ô hợp đồng theo chuẩn ô chọn chung (như NT-MH-039): gõ tìm, nút + trong ô thêm hợp đồng; giữ luật 09/12 —
+  //   "Mua hàng phát sinh (không hợp đồng khung)" là MỘT dòng cuối danh sách (đóng góp)
+  const ps = hds.find((c) => c.type === 'retail' && (c.code === value || c.status === 'active'));
+  const dsChon = [
+    ...hds.filter((c) => (c.status === 'active' && c.type !== 'retail') || (c.code === value && c.type !== 'retail'))
+      .map((c) => ({ code: c.code, name: `${c.statusText}${c.endDate ? ` · đến ${dmy(c.endDate)}` : ''}` })),
+    ps ? { code: ps.code, name: 'Mua hàng phát sinh (không hợp đồng khung)' } : { code: PHAT_SINH, name: ml ? 'Đang lập hồ sơ…' : 'Mua hàng phát sinh (không hợp đồng khung)' },
+    ...(value && !hd ? [{ code: value, name: '' }] : []),
+  ];
+  const trong = legacy && !value ? 'Lịch sử (trước chuyển đổi) — không hợp đồng' : noiBo && !hds.length ? 'Nội bộ — không cần hợp đồng' : batBuoc ? 'Chọn hợp đồng (bắt buộc)' : 'Chọn hợp đồng';
   return (
-    <div style={{ display: 'flex', gap: 4, ...style }}>
-      {/* [2026-12-09 08:30 AM Nguyễn Văn Thủy] HD — lỗi 08/12: "ngoài hợp đồng" và nút "Mua hàng phát sinh" cùng nghĩa (mua không theo hợp đồng khung) gây nhầm →
-          gộp thành MỘT lựa chọn trong ô: "Mua hàng phát sinh (không hợp đồng khung)" — chọn là lấy / tự lập hồ sơ mua hàng phát sinh của NCC (đóng góp) */}
-      <select className="select input" style={{ flex: 1, minWidth: 0 }} value={value} disabled={disabled || ml} title={disabled ? 'Phiếu đang xem hoặc đã duyệt — bấm Sửa để đổi hợp đồng' : ml ? 'Đang lấy hồ sơ mua hàng phát sinh — chờ xong' : 'Hợp đồng khung với NCC, hoặc Mua hàng phát sinh khi không có hợp đồng khung'}
-        onChange={(e) => { if (e.target.value === PHAT_SINH) void muaLe(); else onChange(e.target.value); }}>
-        {(!value || legacy) && <option value="">{legacy && !value ? 'Lịch sử (trước chuyển đổi) — không hợp đồng' : noiBo && !hds.length ? 'Nội bộ — không cần hợp đồng' : batBuoc ? '— chọn hợp đồng (bắt buộc) —' : '— chọn hợp đồng —'}</option>}
-        {hds.filter((c) => (c.status === 'active' && c.type !== 'retail') || (c.code === value && c.type !== 'retail')).map((c) => <option key={c.code} value={c.code}>{c.code} · {c.statusText}{c.endDate ? ` · đến ${dmy(c.endDate)}` : ''}</option>)}
-        {(() => { const ps = hds.find((c) => c.type === 'retail' && (c.code === value || c.status === 'active'));
-          return ps ? <option value={ps.code}>Mua hàng phát sinh (không hợp đồng khung) · {ps.code}</option> : <option value={PHAT_SINH}>Mua hàng phát sinh (không hợp đồng khung)</option>; })()}
-        {value && !hd && <option value={value}>{value}</option>}
-      </select>
-      {!disabled && <button type="button" className="btn btn-sm" style={{ padding: '0 10px' }} disabled={!partnerCode} title={partnerCode ? 'Thêm hợp đồng mua mới với NCC này ngay tại đây (F9)' : 'Chọn nhà cung cấp trước'} onClick={() => setThem(true)}>+</button>}
+    <div style={{ ...style }}>
+      {(disabled || !partnerCode) && !value ? <input className="input" disabled value={trong} title={trong} style={{ width: '100%' }} /> :
+      <BlockedHint blocked={disabled ? { why: 'Phiếu đang xem hoặc đã duyệt', fix: 'Bấm Sửa để đổi hợp đồng' } : ml ? { why: 'Đang lấy hồ sơ mua hàng phát sinh', fix: 'Chờ xong' } : !partnerCode ? { why: 'Chưa chọn nhà cung cấp', fix: 'Chọn nhà cung cấp trước' } : null}>
+      <ListPicker items={dsChon} value={value} disabled={disabled || ml || !partnerCode} placeholder={trong} emptyText="NCC chưa có hợp đồng — bấm + để thêm"
+        onChange={(c) => { if (c === PHAT_SINH) void muaLe(); else onChange(c); }}
+        onAdd={partnerCode && !disabled ? () => setThem(true) : undefined} addLabel="Thêm hợp đồng mua với NCC này" /></BlockedHint>}
       {them && <ThemHopDongNhanh partnerCode={partnerCode} onClose={() => setThem(false)} onSaved={(c) => { setThem(false); onChange(c); }} />}
     </div>
   );

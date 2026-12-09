@@ -5,8 +5,9 @@
  *  - Nút thu nhỏ hoặc đưa chuột ra ngoài bảng thì bảng thu về icon; đang gõ dở hoặc đã ghim thì giữ nguyên.
  *  - Nội dung đi theo nhóm đang làm (`active`), đổi nhóm là việc và lối tắt đổi theo.
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Bell, ListChecks, PanelRightClose, Pin, PinOff, Sparkles, type LucideIcon } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Bell, ClipboardCheck, ListChecks, PanelRightClose, Pin, PinOff, Sparkles, type LucideIcon } from 'lucide-react';
+import { datChoChua, useOGanThemHien } from './oGanThem';
 import type { MenuItem } from '@ketoan/contracts';
 import { ThongBaoPanel, useThongBao } from '../ThongBao';
 import type { GonGroup } from '../menu-gon';
@@ -17,6 +18,11 @@ import { useViec, viecOf } from './useViec';
 const PIN_KEY = 'ketoan.rail.pin';
 const CLOSE_DELAY = 350;
 const readPin = () => { try { return localStorage.getItem(PIN_KEY) === '1'; } catch { return false; } };
+// [2026-12-09 kiennt] NT-MH-052 — (lấy lại từ NT-MH-039) bề rộng bảng kéo được, nhớ theo máy; bảng gắn thêm (Trợ lý mua hàng) nhớ đang mở / đóng để phiếu sau tự mở (đóng góp)
+const RONG_KEY = 'ketoan.rail.w';
+const GAN_KEY = 'ketoan.rail.gan-mo';
+const readRong = () => { try { const n = Number(localStorage.getItem(RONG_KEY)); return n >= 300 && n <= 900 ? n : 380; } catch { return 380; } };
+const readGanMo = () => { try { return localStorage.getItem(GAN_KEY) === '1'; } catch { return false; } };
 
 interface Panel { key: string; label: string; icon: LucideIcon; hint: string; /** Bảng có màu riêng (Trợ lý). */ ai?: boolean; badge?: { text: string; tone: 'bad' | 'warn' | 'info' } | null; body: ReactNode }
 
@@ -29,6 +35,8 @@ export function RightRail({ menu, groups, active, assistant }: { menu: MenuItem[
   const tb = useThongBao(open === 'thong-bao');
 
   const close = () => setOpen(null);
+  const [rong, setRong] = useState(readRong);
+  const ganMo = Boolean(open?.startsWith('gan:'));
   // Bấm một việc, một màn: mở màn đó và thu bảng để nhường chỗ (đã ghim thì giữ).
   const onGo = () => { if (!pinned) close(); };
   const togglePin = () => setPinned((v) => { try { localStorage.setItem(PIN_KEY, v ? '0' : '1'); } catch { /* chế độ riêng tư */ } return !v; });
@@ -36,7 +44,8 @@ export function RightRail({ menu, groups, active, assistant }: { menu: MenuItem[
   // Đang gõ dở trong bảng thì không tự thu kẻo mất chỗ đang gõ.
   const busy = () => { const el = document.activeElement; return el instanceof HTMLInputElement && Boolean(el.value) && Boolean(root.current?.contains(el)); };
   const stopTimer = () => window.clearTimeout(timer.current);
-  const onLeave = () => { if (pinned || !open) return; stopTimer(); timer.current = window.setTimeout(() => { if (!busy()) close(); }, CLOSE_DELAY); };
+  const onLeave = () => { if (pinned || !open || ganMo) return; // bảng gắn thêm (Trợ lý mua hàng) không tự thu khi rê chuột ra
+    stopTimer(); timer.current = window.setTimeout(() => { if (!busy()) close(); }, CLOSE_DELAY); };
   useEffect(() => stopTimer, []);
 
   useEffect(() => {
@@ -57,9 +66,42 @@ export function RightRail({ menu, groups, active, assistant }: { menu: MenuItem[
     return () => window.removeEventListener('troly:open', show);
   }, []);
 
+  // [2026-12-09 kiennt] NT-MH-052 — ô gắn thêm: màn đang mở (phiếu mua) gắn bảng riêng (Trợ lý mua hàng) vào thanh, nút đứng đầu thanh (đóng góp)
+  const cacGan = useOGanThemHien();
+  const ganId = cacGan[0]?.id ?? '';
+  const refGan = useRef(new Map<string, (el: HTMLDivElement | null) => void>());
+  const choChua = useCallback((id: string) => {
+    let f = refGan.current.get(id);
+    if (!f) { f = (el) => datChoChua(id, el); refGan.current.set(id, f); }
+    return f;
+  }, []);
+  useEffect(() => { if (open?.startsWith('gan:') && !cacGan.some((g) => `gan:${g.id}` === open)) setOpen(null); }, [cacGan, open]);
+  // Mở phiếu: lần trước để mở bảng thì tự mở; đóng / mở được nhớ lại.
+  useEffect(() => { if (ganId && readGanMo()) setOpen(`gan:${ganId}`); }, [ganId]);
+  useEffect(() => { if (ganId) { try { localStorage.setItem(GAN_KEY, open === `gan:${ganId}` ? '1' : '0'); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ máy — chỉ không nhớ lựa chọn */ } } }, [open, ganId]);
+  // Màn gọi mở / thu bảng gắn của mình (moOGanThem / dongOGanThem).
+  useEffect(() => {
+    const mo = (e: Event) => setOpen(`gan:${(e as CustomEvent<string>).detail}`);
+    const dong = (e: Event) => setOpen((o) => (o === `gan:${(e as CustomEvent<string>).detail}` ? null : o));
+    window.addEventListener('rail:gan-mo', mo); window.addEventListener('rail:gan-dong', dong);
+    return () => { window.removeEventListener('rail:gan-mo', mo); window.removeEventListener('rail:gan-dong', dong); };
+  }, []);
+  const keo = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const railW = root.current?.querySelector('.rail-icons')?.getBoundingClientRect().width ?? 44;
+    let w = rong;
+    const move = (ev: MouseEvent) => { w = Math.max(300, Math.min(900, Math.round(window.innerWidth - railW - ev.clientX))); setRong(w); };
+    const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); document.body.style.cursor = ''; try { localStorage.setItem(RONG_KEY, String(w)); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ máy — chỉ không nhớ độ rộng */ } };
+    document.body.style.cursor = 'col-resize';
+    window.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
+  };
   const mine = viecOf(viec.items, active?.key);
   const loi = mine.filter((v) => v.level === 'error').length;
   const panels: Panel[] = [
+    ...cacGan.map((g) => ({
+      key: `gan:${g.id}`, label: g.nhan, icon: g.icon ?? ClipboardCheck, hint: g.huy ? `${g.nhan}: ${g.huy.text} kiểm tra` : g.nhan, badge: g.huy ?? null,
+      body: <div key={g.id} className="rail-scroll rail-gan-them" ref={choChua(g.id)} />,
+    })),
     {
       key: 'viec', label: 'Nghiệp vụ cần xử lý', icon: ListChecks,
       hint: mine.length ? `Nghiệp vụ cần xử lý${active ? ` · ${active.label}` : ''}: ${mine.length} việc${loi ? `, ${loi} cần xử lý gấp` : ''}` : 'Nghiệp vụ cần xử lý',
@@ -89,7 +131,8 @@ export function RightRail({ menu, groups, active, assistant }: { menu: MenuItem[
         ))}
       </div>
       {cur && (
-        <aside className={`rail-panel${cur.ai ? ' ai' : ''}`} aria-label={cur.label}>
+        <aside className={`rail-panel${cur.ai ? ' ai' : ''}`} aria-label={cur.label} style={{ width: `min(${rong}px, calc(100vw - var(--rail-w)))` }}>
+          <div className="rail-keo" onMouseDown={keo} onDoubleClick={() => { setRong(380); try { localStorage.removeItem(RONG_KEY); } catch { /* nuot-loi: như trên */ } }} title="Kéo để đổi bề rộng (bấm đúp: về mặc định)" />
           <div className="rail-head">
             <cur.icon size={17} />
             <b>{cur.label}</b>

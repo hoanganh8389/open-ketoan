@@ -128,7 +128,7 @@ export function PhieuKhoPage({ huong }: { huong: Huong }) {
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : (<>
           <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey={`kho-phieu-${huong}-v2`} exportName={`${nhap ? 'phieu-nhap' : 'phieu-xuat'}-${f.from}-${f.to}`}
-            rows={rows} rowKey={(r) => r.ref} onRowClick={setXem} onRowDoubleClick={setSel} rowClassName={(r) => dongChungTu(r.status)} maxHeight={`${xemNhanh.cao}px`}
+            rows={rows} rowKey={(r) => r.ref} onRowClick={setXem} onRowDoubleClick={setSel} rowClassName={(r) => dongChungTu(r.status)} maxHeight={xemNhanh.maxHeight}
             emptyText={`Chưa có ${title.toLowerCase()} trong khoảng này`} columns={cols} />
           {xemNhanh.vach}
           <XemNhanhPhieuKho phieu={xem && rows.some((r) => r.ref === xem.ref) ? xem : null} />

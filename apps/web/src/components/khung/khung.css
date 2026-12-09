@@ -274,6 +274,11 @@ html .ct-toolbar:not(.hop-thanh) { padding-bottom: 12px; }
 .mh-head.co-nhom .span4 { grid-column: 1 / -1; }
 /* [2026-12-02 02:15 PM kiennt] NT-MH-039 — co giãn theo bề rộng KHUNG phiếu (không theo màn): khung hẹp (vd đang mở bảng Trợ lý mua hàng) thì 3 nhóm xếp chồng, ô trong nhóm trải ngang — không còn ô bị ép / tràn sang nhóm bên (đóng góp) */
 .mh-head-khung { container-type: inline-size; }
+/* [2026-12-09 kiennt] NT-MH-050 — đầu phiếu MH11 (fieldset không nằm trong KhungThongTin) cũng co giãn theo bề rộng khung (đóng góp) */
+fieldset:has(> .mh-head.co-nhom) { container-type: inline-size; }
+.mh-head.co-nhom { flex-wrap: wrap; }
+.mh-head.co-nhom > .nhom-dong { flex: 1 0 100%; min-width: 0; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line, #dfe4ec); } /* ô một hàng cuối khối (Diễn giải) */
+@container (max-width: 1250px) { .mh-head.co-nhom { flex-wrap: nowrap; } .mh-head.co-nhom > .mh-nhom, .mh-head.co-nhom > .nhom-dong { flex: none; } .mh-head.co-nhom > .nhom-dong { margin-top: 0; } }
 .mh-head.co-nhom .mh-nhom > .field { min-width: 0; }
 @container (max-width: 1250px) {
   .mh-head.co-nhom { flex-direction: column; gap: 10px; }
@@ -535,3 +540,9 @@ html.gd-xanh table.bang-dong tbody tr.sel td { background: var(--gd-sel, #dcebf9
 html .bang-dong-khung.o-co-dan table.bang-dong tbody td :is(input.input, select, .select) { width: 100%; min-width: 0; box-sizing: border-box; }
 html .bang-dong-khung.o-co-dan table.bang-dong tbody td > :is(span, div):has(input, select) { display: flex; width: 100%; min-width: 0; }
 html .bang-dong-khung.o-co-dan table.bang-dong thead th { white-space: nowrap; }
+/* [2026-12-09 kiennt] NT-MH-052 — đầu phiếu: ô ngày rộng bằng các ô khác trong cùng lưới (trước 9em, hẹp hơn ô bên cạnh) (đóng góp) */
+.mh-head .field > input.o-tg[data-o-tg="date"] { width: 100%; }
+/* [2026-12-09 kiennt] NT-MH-052 — ô chọn chứng từ: chữ cắt "…" trong ô, số chứng từ chọn được đứng cuối cùng hàng (trước bị rớt xuống dòng dưới) (đóng góp) */
+.o-chon-ct > button.input { display: flex; align-items: center; gap: 6px; }
+.o-chon-ct > button.input > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.o-chon-ct > button.input > .o-chon-so { float: none; flex: none; margin-left: 0; }
