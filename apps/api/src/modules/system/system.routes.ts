@@ -34,7 +34,7 @@ import { Errors } from '../../core/errors.js';
 import { db } from '../../db/client.js';
 import { ok, queryBool } from '../../core/http.js';
 import { summarize } from '../../core/module-manifest.js';
-import { readSchema } from './schema.service.js';
+import { readSchema, registerSchemaCatalog } from '@bizcity/platform/core/schema-inspector'; import { COLUMN_NOTES, SCHEMA_GROUPS, SCHEMA_TABLES, TRIGGER_NOTES } from './schema-catalog.js'; // S046-14 lượt C: bản của lõi, app đăng ký mô tả
 import { postingModesSchema } from '@ketoan/contracts';
 // [2026-11-03 12:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W5 (SC-LAYER-2)
 import { readPostingModes } from '@ketoan/contracts';
@@ -377,7 +377,7 @@ export async function systemRoutes(app: FastifyInstance): Promise<void> {
   app.get('/api/v1/system/schema', {
     preHandler: requireUser(),
     schema: { tags: ['Hệ thống'], summary: 'Cấu trúc cơ sở dữ liệu kèm giải thích' },
-    handler: async () => ok(await readSchema()),
+    handler: async () => ok(await readSchema()), // lõi đọc mô tả đã đăng ký (registerSchemaCatalog ở cuối tệp)
   });
   mountActions(app, systemWriteActions);
   mountActions(app, systemMoreWriteActions);
@@ -501,3 +501,6 @@ export const systemMoreWriteActions: AnyActionDef[] = [
     },
   }),
 ];
+
+// [2026-12-09 08:41 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-14 lượt C: mô tả bảng / cột / trigger của kế toán cho màn soi lược đồ của lõi
+registerSchemaCatalog({ groups: SCHEMA_GROUPS, tables: SCHEMA_TABLES, triggerNotes: TRIGGER_NOTES, columnNotes: COLUMN_NOTES });
