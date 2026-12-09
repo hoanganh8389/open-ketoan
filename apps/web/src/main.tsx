@@ -17,6 +17,18 @@ import { installUiKit } from './lib/uiKitHost';
 import { caiBatLoiTrinhDuyet } from './lib/baoLoiTrinhDuyet';
 import { LoiManHinh } from './components/LoiManHinh';
 
+// [2026-12-09 12:00 PM Nguyễn Văn Thủy] VD — vừa cập nhật bản mới mà trang đang mở còn giữ bản cũ: mở màn nạp tệp đã bị thay → màn vỡ.
+//   Gặp lỗi nạp tệp này thì tự tải lại trang một lần (đánh dấu trong phiên, không lặp vô hạn) (đóng góp)
+window.addEventListener('vite:preloadError', (e) => {
+  try {
+    const moc = Number(sessionStorage.getItem('ketoan.tai-lai-ban-moi') ?? 0);
+    if (Date.now() - moc < 60_000) return;
+    sessionStorage.setItem('ketoan.tai-lai-ban-moi', String(Date.now()));
+  } catch { /* nuot-loi: trình duyệt chặn bộ nhớ phiên — vẫn tải lại một lần */ }
+  e.preventDefault();
+  window.location.reload();
+});
+
 function render() {
   caiBatLoiTrinhDuyet();
   giaoDien.apply();

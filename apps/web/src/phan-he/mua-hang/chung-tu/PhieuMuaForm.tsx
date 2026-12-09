@@ -90,8 +90,9 @@ const ADJUST_KINDS: string[] = ['receipt', 'return', 'exchange', 'gift_in', 'gif
 type Tab = 'hang' | 'chi' | 'tien-do' | 'thanh-toan' | 'hoa-don' | 'hach-toan' | 'gia-von' | 'tep' | 'tep-ncc' | 'lich-su' | 'chi-phi';
 // [2026-11-25 12:00 AM Nguyễn Văn Thủy] MH — thứ tự cột mặc định của bảng hàng (do code quy định) + tên cột ở hộp Sắp xếp cột (đóng góp)
 // [2026-11-25 12:00 AM Nguyễn Văn Thủy] MH — mặc định Chi nhánh nhận, Phân kho, Phân tích tồn xuống cuối bảng; thêm cột đơn giá gồm thuế (quy đổi) cạnh đơn giá (đóng góp)
-const COT_MAC_DINH = ['#', 'chieu', 'loai', 'ma', 'ten', 'tkno', 'tkco', 'dvt', 'km', 'sl', 'sldat', 'theohd', 'conlai', 'gia', 'giagom', 'giahd', 'giadon', 'giahdon', 'ck', 'thue', 'tien', 'vat', 'tkthue', 'gom', 'giasau', 'gv', 'ct', 'lo', 'gc', 'cn', 'kho', 'ton', 'ctkm', 'xoa'];
-const COT_NHAN: Record<string, string> = { chieu: 'Chiều', loai: 'Loại hàng', ma: 'Mã hàng', ten: 'Tên hàng', dvt: 'ĐVT', cn: 'Chi nhánh nhận', kho: 'Phân kho', km: 'Khoản mục', sl: 'SL', ton: 'Phân tích tồn',
+// [2026-12-09 11:45 AM Nguyễn Văn Thủy] MH — cột Phân kho (và Chi nhánh nhận của đơn) ngay sau Tên hàng, trước TK kho (đóng góp)
+const COT_MAC_DINH = ['#', 'chieu', 'loai', 'ma', 'ten', 'cn', 'kho', 'tkno', 'tkco', 'dvt', 'km', 'sl', 'sldat', 'theohd', 'conlai', 'gia', 'giagom', 'giahd', 'giadon', 'giahdon', 'ck', 'thue', 'tien', 'vat', 'tkthue', 'gom', 'giasau', 'gv', 'ct', 'lo', 'gc', 'ton', 'ctkm', 'xoa'];
+const COT_NHAN: Record<string, string> = { chieu: 'Chiều', loai: 'Loại hàng', ma: 'Mã hàng', ten: 'Tên hàng', dvt: 'ĐVT', cn: 'Chi nhánh nhận', kho: 'Kho', km: 'Khoản mục', sl: 'SL', ton: 'Phân tích tồn',
   conlai: 'Còn phải nhập (đơn)', theohd: 'SL hoá đơn', gia: 'Đơn giá chưa thuế', giagom: 'Đơn giá gồm thuế, trước CK (quy đổi)', tien: 'Thành tiền chưa thuế (sau CK)', sldat: 'SL đơn đặt', giahd: 'Giá hợp đồng chưa thuế', giadon: 'Giá đơn đặt', giahdon: 'Giá hoá đơn', ck: 'CK % · CK (đ)', ctkm: 'Mã CTKM', thue: 'Thuế suất', vat: 'Tiền thuế', gom: 'Thành tiền (gồm thuế)',
   giasau: 'Đơn giá sau CK, gồm VAT', gv: 'Giá vốn / ĐVT', ct: 'Chương trình', lo: 'Số lô · NSX · Hạn dùng', gc: 'Ghi chú', tkno: 'TK kho / TK chi phí', tkco: 'TK công nợ', tkthue: 'TK thuế GTGT' };
 
@@ -300,6 +301,9 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
   // PHÂN KHO: phiếu có hàng ra / vào kho (trừ đơn đặt — đơn dùng "Giao tại kho") chọn MỘT phân kho ở đầu phiếu, mọi dòng đi theo.
   // Mặc định = kho mặc định của chi nhánh; đổi chi nhánh mà kho cũ không thuộc chi nhánh mới thì về kho mặc định của chi nhánh mới.
   const showKho = ['receipt', 'return', 'exchange', 'gift_in', 'gift_out'].includes(v.kind) && !khongQuaKho;
+  // chỉ mục đích Hàng hoá bắt phân kho; CCDC nhập kho, NVL, tài sản, dịch vụ không bắt
+  const laHangHoa = v.kind !== 'receipt' || !v.purposeCode || v.purposeCode === 'MUA-HH' || /hàng hoá|hàng hóa/i.test(mdPhieu?.name ?? '');
+  const thieuKho = laHangHoa && showKho && v.kind !== 'gift_out' && v.status !== 'approved' && !v.warehouseCode && v.lines.some((l) => l.sku && !l.warehouseCode);
   const activeWhs = branchWhs.filter((w) => w.isActive || w.code === v.warehouseCode);
   const defaultWh = (branchWhs.find((w) => w.isDefault && w.isActive) ?? branchWhs.find((w) => w.isActive))?.code ?? '';
   useEffect(() => {
@@ -999,6 +1003,8 @@ Vẫn ${viec}?`);
     !v.partnerCode && 'Chưa chọn nhà cung cấp',
     !v.branchCode && 'Chưa chọn chi nhánh',
     isGoods && !v.lines.length && 'Chưa có dòng hàng',
+    // [2026-12-09 11:30 AM Nguyễn Văn Thủy] MH — hàng nhập / xuất kho bắt buộc phân kho thật; chi nhánh chưa có kho thì khai bằng + bên ô Phân kho (đóng góp)
+    thieuKho && 'Chưa chọn phân kho — chi nhánh chưa có kho thì bấm + bên ô Phân kho để khai (kho của chi nhánh lập hoặc chi nhánh con)',
     isGoods && v.lines.some((l) => !l.sku || !(l.qty > 0)) && 'Có dòng thiếu mã hoặc số lượng',
     thieuThue.length > 0 && `Dòng ${thieuThue.join(', ')}: chưa chọn thuế suất — mặt hàng chưa khai thuế ở danh mục, chọn tay ở cột Thuế suất`,
     isGoods && !isGiftDoc && v.kind !== 'exchange' && calc.orderDiscount > calc.gross - calc.lineDiscount && 'Chiết khấu trên đơn lớn hơn tiền hàng',
@@ -1146,7 +1152,7 @@ Vẫn ${viec}?`);
   const coKhoDong = !isOrder && showKho;
   const coKmDong = isGoods && !isGiftDoc;
   const COT_TUY: [string, string, boolean][] = [
-    ['loai', 'Loại hàng', !isGiftDoc], ['cn', 'Chi nhánh nhận', isOrder], ['kho', isOrder ? 'Giao tại kho' : 'Phân kho', coKhoDong], ['km', 'Khoản mục', coKmDong], ['ton', 'Phân tích tồn', isOrder], ['conlai', 'Còn phải nhập theo đơn (chi nhánh này)', v.kind === 'receipt' && Boolean(donGoc)], ['theohd', 'SL theo hoá đơn', v.kind === 'receipt' && invs.length > 0],
+    ['loai', 'Loại hàng', !isGiftDoc], ['cn', 'Chi nhánh nhận', isOrder], ['kho', isOrder ? 'Giao tại kho' : 'Kho', coKhoDong], ['km', 'Khoản mục', coKmDong], ['ton', 'Phân tích tồn', isOrder], ['conlai', 'Còn phải nhập theo đơn (chi nhánh này)', v.kind === 'receipt' && Boolean(donGoc)], ['theohd', 'SL theo hoá đơn', v.kind === 'receipt' && invs.length > 0],
     ['ck', 'Chiết khấu (% và đ)', !isGiftDoc], ['thue', 'Thuế suất', !isGiftDoc], ['tien', 'Thành tiền chưa thuế (sau CK)', !isGiftDoc], ['vat', 'Tiền thuế', !isGiftDoc], ['gom', 'Thành tiền gồm thuế', !isGiftDoc],
     ['gv', 'Giá vốn / ĐVT', !isGiftDoc], ['lo', 'Số lô, NSX, hạn dùng', !isOrder], ['gc', 'Ghi chú', true],
     // [2026-11-25 12:00 AM Nguyễn Văn Thủy] MH — #45 tab Test: mã chương trình KM áp vào dòng + đơn giá sau CK gồm VAT (đóng góp)
@@ -1583,7 +1589,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                   <ListPicker items={kmItems(v.costItem)} value={v.costItem ?? ''} nameOnly disabled={readOnly} placeholder="Chọn khoản mục" emptyText="Chưa có khoản mục — bấm + để thêm"
                     onAdd={(t) => setThemKm({ text: t, chon: chonKmDau })} addLabel="Thêm khoản mục" onChange={chonKmDau} /></div>}
                 {/* [2026-11-25 11:10 PM Nguyễn Văn Thủy] MH-NHAN — đơn đặt: bỏ ô Chi nhánh nhận / Giao tại kho ở đầu đơn; chọn chi nhánh nhận ở tab dưới bảng hàng (đóng góp) */}
-                {showKho && <div className="field"><label title="Phân kho của phiếu: kho của chi nhánh lập chứng từ hoặc của chi nhánh con cháu (nhiều cấp) — chọn kho chi nhánh con thì hàng nhập kho, ghi sổ ở chi nhánh đó. Dòng nào để trống cột Phân kho thì vào / ra kho này">Phân kho (*){v.warehouseCode && cay.khoChu(v.warehouseCode) && cay.khoChu(v.warehouseCode) !== v.branchCode ? <span className="muted" style={{ fontWeight: 400 }} title="Chi nhánh nhập kho = chi nhánh chủ phân kho; chi nhánh lập chứng từ giữ nguyên"> · nhập kho tại {cay.khoChu(v.warehouseCode)}</span> : null}</label>
+                {showKho && <div className={`field${kl.daKiem && thieuKho ? ' o-loi' : ''}`}><label title="Phân kho của phiếu: kho của chi nhánh lập chứng từ hoặc của chi nhánh con cháu (nhiều cấp) — chọn kho chi nhánh con thì hàng nhập kho, ghi sổ ở chi nhánh đó. Dòng nào để trống cột Phân kho thì vào / ra kho này">Phân kho (*){v.warehouseCode && cay.khoChu(v.warehouseCode) && cay.khoChu(v.warehouseCode) !== v.branchCode ? <span className="muted" style={{ fontWeight: 400 }} title="Chi nhánh nhập kho = chi nhánh chủ phân kho; chi nhánh lập chứng từ giữ nguyên"> · nhập kho tại {cay.khoChu(v.warehouseCode)}</span> : null}</label>
                   {/* [2026-11-11 12:00 AM Nguyễn Văn Thủy] chọn phân kho của chi nhánh đang chọn, nút + thêm phân kho ngay trên phiếu (đóng góp) */}
                   <ChonKho branchCode={v.branchCode} conCua value={v.warehouseCode ?? ''} disabled={readOnly} op={({ receipt: 'purchase_in', return: 'purchase_return_out', gift_in: 'gift_in', gift_out: 'gift_out' } as Record<string, string>)[v.kind]} onChange={(c) => set({ warehouseCode: c || undefined })} /></div>}
                 
@@ -1912,7 +1918,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                       ['ten', <th>{v.tenHienThi === 'ncc' ? 'Tên hàng NCC' : 'Tên hàng'}</th>],
                       ['dvt', <th>ĐVT</th>],
                       ['cn', co('cn') && <th title="Chi nhánh nhận hàng của dòng — trống = chi nhánh đầu đơn. Đơn giao nhiều chi nhánh: mỗi chi nhánh nhận lập phiếu nhập riêng phần của mình">Chi nhánh nhận</th>],
-                      ['kho', co('kho') && <th title="Kho của dòng — trống = theo đầu phiếu (Phân kho / Giao tại kho)">{isOrder ? 'Giao tại kho' : 'Phân kho'}</th>],
+                      ['kho', co('kho') && <th title="Kho của dòng — trống = theo đầu phiếu (Phân kho / Giao tại kho)">{isOrder ? 'Giao tại kho' : 'Kho'}</th>],
                       ['km', co('km') && <th title="Khoản mục chi phí của dòng — trống = theo khoản mục đầu phiếu">Khoản mục</th>],
                       ['sl', <th className="num" data-minw="104" style={{ minWidth: 104 }}>SL</th>],
                       ['ton', co('ton') && <th title="Phân tích thông minh: số liệu tồn chụp lúc thêm hàng / lưu đơn (Phân tích đặt hàng MH02)">Phân tích tồn</th>],
@@ -2023,11 +2029,11 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                           {co('kho') && <td style={{ whiteSpace: 'nowrap' }}>{(() => {
                             const b = branchOfLine(l);
                             const macDinh = isOrder ? khoGoiY(b) : v.warehouseCode;
-                            if (readOnly) return <span className="mono" title={cay.khoTen(l.warehouseCode || macDinh || '')}>{l.warehouseCode || <span className="muted">{macDinh || 'mặc định'}</span>}</span>;
+                            if (readOnly) return <span className="mono" title={cay.khoTen(l.warehouseCode || macDinh || '')}>{l.warehouseCode || <span className="muted">{macDinh || 'chưa chọn'}</span>}</span>;
                             // Đơn: kho của chi nhánh nhận của dòng + chi nhánh con (đệ quy); phiếu kho: kho của chi nhánh phiếu.
                             const ds = isOrder ? [b, ...cay.conCua(b)].flatMap((x) => cay.whOf(x).map((w) => ({ ...w, branchCode: x }))) : khoDong;
                             return <ListPicker items={ds.filter((w) => w.isActive || w.code === l.warehouseCode).map((w) => ({ code: w.code, name: w.name, hint: w.branchCode, level: w.branchCode === b ? 1 : 2 }))}
-                              value={l.warehouseCode ?? ''} style={{ width: 110 }} placeholder={macDinh ? `${macDinh}${isOrder ? '' : ' (đầu phiếu)'}` : 'kho mặc định'} emptyText="Chi nhánh chưa có phân kho — bấm + để thêm" onAdd={() => setThemKho({ branch: b, lineKey: l.lineKey })} addLabel="Thêm kho"
+                              value={l.warehouseCode ?? ''} style={{ width: 110 }} placeholder={macDinh ? `${macDinh}${isOrder ? '' : ' (đầu phiếu)'}` : 'chọn kho'} emptyText="Chi nhánh chưa có phân kho — bấm + để thêm" onAdd={() => setThemKho({ branch: b, lineKey: l.lineKey })} addLabel="Thêm kho"
                               onChange={(c) => { const w = (isOrder ? [b, ...cay.conCua(b)].flatMap((x) => cay.whOf(x).map((y) => ({ ...y, branchCode: x }))) : khoDong).find((x) => x.code === c); void w; setLine(l.lineKey, { warehouseCode: c || undefined }); }} />; })()}</td>}
                           </>],
                           ['km', <>

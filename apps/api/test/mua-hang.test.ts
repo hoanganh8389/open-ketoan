@@ -35,6 +35,9 @@ beforeAll(async () => {
   await pol({ code: 'TB-HM600', kind: 'credit_limit', name: 'Hạn mức Thắng Bảo', scope: { partnerCode: 'NCC-TB' }, rule: { limit: 600000000, warnPct: 90 } });
   // Mặt hàng trong danh mục + giá mua cố định chung (bảng mặt hàng & giá mua của NCC).
   const tid = String((await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id);
+  // [2026-12-09] phiếu nhập bắt buộc phân kho thật: khai kho cho chi nhánh CN01 (trước đây để trống = "kho mặc định")
+  const cn01 = await db.selectFrom('branches').select('id').where('tenant_id', '=', tid).where('code', '=', 'CN01').executeTakeFirstOrThrow();
+  await db.insertInto('warehouses').values({ tenant_id: tid, code: 'KHO-CN01', branch_id: cn01.id, name: 'Kho CN01', is_default: true }).execute();
   for (const p of [G, V]) await db.insertInto('products').values({ tenant_id: tid, sku: p.sku, name: p.name, unit: p.unit, tax_in_code: 'V08' }).onConflict((oc) => oc.columns(['tenant_id', 'sku']).doNothing()).execute();
   const gp = await call(ctx, 'POST', '/api/v1/purchase/supplier-products', { rows: [{ partnerCode: null, sku: 'AN-GOLD', unit: 'Lon', price: 528000, priceIncludesVat: true, warnPct: 2 }] });
   expect(gp.status, JSON.stringify(gp.body)).toBe(200);

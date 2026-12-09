@@ -635,6 +635,16 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
   // Chỉ mua hàng hoá (nhập kho) phải ghép mã bên mình; CCDC, TSCĐ, chi phí khai thẻ / TK trên dòng, không cần mã.
   // [2026-12-09 09:00 AM Nguyễn Văn Thủy] MH — chi phí / dịch vụ cũng bắt ghép mã dịch vụ bên mình (người dùng chốt 09/12); chỉ CCDC, TSCĐ theo dõi bằng thẻ (đóng góp)
   if (doc.kind === 'receipt' && !mdd?.loaiThe) for (const x of (await import('./muc-dich-dong.js')).dongChuaGhepMa(doc, Boolean(mdd?.khongQuaKho))) checks.push({ level: 'error', code: 'unmapped_sku', blocking: true, text: x });
+  // [2026-12-09 11:30 AM Nguyễn Văn Thủy] MH — hàng nhập / xuất kho bắt buộc có phân kho thật (của chi nhánh lập hoặc chi nhánh con cháu); chi nhánh
+  //   chưa thiết lập kho thì khai phân kho trước, không còn "kho mặc định" trống. Phiếu đã duyệt trước đây giữ nguyên (đóng góp)
+  // chỉ mục đích Hàng hoá (nhóm TK kho 156); CCDC, NVL, tài sản, dịch vụ / chi phí không bắt phân kho
+  const laHangHoa = doc.kind !== 'receipt' || !doc.purposeCode || String((await trx.selectFrom('stock_purposes').select('stock_account_group').where('tenant_id', '=', tenantId)
+    .where('code', '=', doc.purposeCode).executeTakeFirst())?.stock_account_group ?? '').split(',').some((g) => g.trim() && '1561'.startsWith(g.trim()));
+  if (laHangHoa && ['receipt', 'return', 'exchange', 'gift_in'].includes(doc.kind) && !mdd?.khongQuaKho && doc.status !== 'approved') {
+    const thieu = doc.lines.filter((l) => l.sku && !(l.warehouseCode || doc.warehouseCode));
+    if (thieu.length) checks.push({ level: 'error', code: 'warehouse_missing', blocking: true, lineKey: thieu[0]!.lineKey,
+      text: `Chưa chọn phân kho cho ${thieu.length === doc.lines.length ? 'phiếu' : `dòng ${thieu.map((l) => l.sku).join(', ')}`} — chọn phân kho ở đầu phiếu; chi nhánh chưa có phân kho thì bấm + bên ô Phân kho để khai (kho của chi nhánh lập hoặc chi nhánh con)` });
+  }
   const entries = postingFor(doc, calc, { accounts, ...(mdd ? { lineAccount: mdd.tkDong } : {}) });
   let invoiceQty: Analysis['invoiceQty'];
   if (doc.kind === 'receipt' && invoicesOf(doc).length) {
