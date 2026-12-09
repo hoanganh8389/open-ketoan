@@ -36,6 +36,9 @@ import { KhayMatKetNoi } from '@/components/KhayMatKetNoi'; // [2026-11-22 02:50
 // [2026-11-03 11:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-024 — HT09: dòng nhắc sau khi lưu danh mục
 import { SavedFlash } from '@/components/WhyPanel';
 import { PhienBanLoi } from '@/components/PhienBanLoi';
+// [2026-12-09 08:54 PM Johnny Chu - Chu Hoàng Anh] BAN-SOI-OKT — bước 3: thanh Bàn soi của lõi (một thanh cho cả app; tự ẩn khi Bàn soi tắt / thiếu devtools:read)
+import { InspectorBar } from '@bizcity/web-shell/inspector-bar';
+import { banSoiCall } from '@/features/system/banSoiCall';
 
 export function AppLayout() {
   const { user } = useAuth();
@@ -177,6 +180,8 @@ export function AppLayout() {
       {changingPassword && <ChangePasswordModal onClose={() => setChangingPassword(false)} />}
       {/* Mã tra cứu của lỗi API gần nhất (PHASE-019 W1): người dùng chép gửi dev. */}
       <MaTraCuu />
+      {/* [2026-12-09 08:54 PM Johnny Chu - Chu Hoàng Anh] BAN-SOI-OKT — bước 3: auto = lượt lỗi thì thanh ẩn, không chồng khay Mã tra cứu; nút "Mở Bàn soi" mở thanh này (?soi=) */}
+      <InspectorBar call={banSoiCall} auto />
       <KhayMatKetNoi />
       {/* [2026-12-01 09:08 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 — K-10: lõi đang chạy: góc dưới phải vùng làm việc (trái thanh mép phải, trên thanh cửa sổ khi có) */}
       <PhienBanLoi className="o-trang" />
