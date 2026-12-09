@@ -6,8 +6,9 @@
  */
 // [2026-11-29 01:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-068: màn Chi phí khuyến mại (đóng góp)
 import { useState } from 'react';
-import { DataGrid, ErrorBox, KpiCards, Loading, PageHeader, errorText, useApi, useQuery, type GridColumn } from '@bizcity/ui-kit';
-import { M, RangeLayout, useRange, vnd } from '../lib';
+import { DataGrid, ErrorBox, Loading, PageHeader, errorText, useApi, useQuery, type GridColumn, NgayInput } from '@bizcity/ui-kit';
+// [2026-12-07 11:58 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 H5 (P10): kỳ trong tiêu đề Excel dd/mm/yyyy (đóng góp)
+import { GoiY, M, RangeLayout, SideStats, ky, useRange, vnd } from '../lib';
 
 type Col<T> = GridColumn<T> & { title?: string };
 type Metrics = {
@@ -159,9 +160,19 @@ export function ChiPhiKmPage({ embedded = false }: { embedded?: boolean } = {}) 
   const rec = meta?.reconcile;
   return (
     <div>
-      {embedded ? <div className="muted" style={{ fontSize: 12, margin: '0 0 6px' }}>Mỗi chương trình khuyến mại / đợt voucher / đổi điểm: số đơn, doanh thu đơn có áp, tiền giảm, quà (giá vốn tháng), voucher, đổi điểm, tổng chi phí, % chi phí / doanh thu. Bấm dòng để xem theo cửa hàng, rồi theo chứng từ.</div>
-        : <PageHeader title="Chi phí khuyến mại" code="BH24" subtitle="Mỗi chương trình khuyến mại / đợt voucher / đổi điểm: số đơn, doanh thu đơn có áp, tiền giảm, quà (giá vốn tháng), voucher, đổi điểm, tổng chi phí, % chi phí / doanh thu. Bấm dòng để xem theo cửa hàng, rồi theo chứng từ." />}
-      <RangeLayout r={r} id="pos-chi-phi-km" more={(
+      {/* NT-BH-099 B8 (5): trong BH18 không còn dòng mô tả (mô tả ở chú thích ô chọn Báo cáo) */}
+      {embedded ? null
+        : <PageHeader helpKey="pos-chi-phi-km" title="Chi phí khuyến mại" code="BH24" subtitle="Mỗi chương trình khuyến mại / đợt voucher / đổi điểm: số đơn, doanh thu đơn có áp, tiền giảm, quà (giá vốn tháng), voucher, đổi điểm, tổng chi phí, % chi phí / doanh thu. Bấm dòng để xem theo cửa hàng, rồi theo chứng từ." />}
+      {/* [2026-12-07 10:55 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G3: bảng lọc ghim bên trái, số tổng xếp dọc dưới nút Tìm kiếm, bảng bên phải (đóng góp) */}
+      <RangeLayout r={r} id="pos-chi-phi-km" ghim side={t && view !== 'compare' ? (
+        <SideStats title="Số tổng trong kỳ" items={[
+          { key: 'o', label: 'Số đơn có áp', value: t.orders, hint: 'Số đơn (trừ đơn trả) có áp ít nhất một chương trình / voucher / đổi điểm trong kỳ, theo chi nhánh đã chọn' },
+          { key: 'r', label: 'Doanh thu đơn có áp', value: t.revenue, hint: 'Tổng tiền hàng sau giảm của các đơn có áp' },
+          { key: 'c', label: `Tổng chi phí (${pctText(t.ratio) || '—'} doanh thu)`, value: t.cost, tone: 'warn', hint: 'Tiền giảm + giá vốn quà + voucher + đổi điểm; % = tổng chi phí / doanh thu đơn có áp' },
+          { key: 'g', label: `Giá vốn quà (${t.giftQty} quà)`, value: t.giftCost, hint: 'Số quà × giá vốn tháng của mã quà' },
+          { key: 'u', label: 'Dòng quà tạm tính / chưa có giá vốn', value: t.provisional + t.uncosted, tone: t.provisional + t.uncosted ? 'warn' : 'ok', hint: 'Dòng quà chưa có giá vốn tháng (tạm tính theo giá gần nhất hoặc chưa có giá)' },
+        ]} />
+      ) : undefined} more={(
         <>
           <label className="rp-field">
             <span>Kiểu xem</span>
@@ -195,47 +206,40 @@ export function ChiPhiKmPage({ embedded = false }: { embedded?: boolean } = {}) 
           )}
           {r.draft.view === 'compare' && (
             <>
-              <label className="rp-field"><span>Kỳ 2 — từ ngày</span><input className="input" type="date" value={r.draft.from2 ?? ''} onChange={(e) => set('from2', e.target.value)} /></label>
-              <label className="rp-field"><span>Kỳ 2 — đến ngày</span><input className="input" type="date" value={r.draft.to2 ?? ''} onChange={(e) => set('to2', e.target.value)} /></label>
+              <label className="rp-field"><span>Kỳ 2 — từ ngày</span><NgayInput className="input" value={r.draft.from2 ?? ''} onChange={(e) => set('from2', e.target.value)} /></label>
+              <label className="rp-field"><span>Kỳ 2 — đến ngày</span><NgayInput className="input" value={r.draft.to2 ?? ''} onChange={(e) => set('to2', e.target.value)} /></label>
             </>
           )}
         </>
       )}>
-        {t && view !== 'compare' && (
-          <KpiCards items={[
-            { key: 'o', label: 'Số đơn có áp', value: t.orders }, { key: 'r', label: 'Doanh thu đơn có áp', value: t.revenue },
-            { key: 'c', label: `Tổng chi phí (${pctText(t.ratio) || '—'} doanh thu)`, value: t.cost, tone: 'warn' }, { key: 'g', label: `Giá vốn quà (${t.giftQty} quà)`, value: t.giftCost },
-            { key: 'u', label: 'Dòng quà tạm tính / chưa có giá vốn', value: t.provisional + t.uncosted, tone: t.provisional + t.uncosted ? 'warn' : 'ok' },
-          ]} />
-        )}
-        {view === 'compare' && !(a.from2 && a.to2) && <p className="muted">Chọn <b>Kỳ 2</b> (từ ngày – đến ngày) ở bảng tham số rồi bấm Tìm kiếm. Kỳ 1 là kỳ ở trên.</p>}
+        {view === 'compare' && !(a.from2 && a.to2) && <p className="muted">Chọn Kỳ 2 ở Tất cả bộ lọc rồi bấm Tìm kiếm.</p>}
         {main.isLoading ? <Loading /> : main.error ? <ErrorBox error={errorText(main.error)} /> : view === 'period' ? (
           <DataGrid rows={(main.data?.data ?? []) as PivotRow[]} columns={pivotCols as GridColumn<PivotRow>[]} rowKey={(x) => `${x.key}|${x.branchCode}`} storageKey={`pos.chi-phi-km.gd.${periods.length}`}
             maxHeight="60vh" emptyText="Không có chi phí khuyến mại trong kỳ" exportName="chi-phi-km-theo-giai-doan"
-            exportTitle={`Chi phí khuyến mại theo ${a.period === 'quarter' ? 'quý' : 'tháng'} — ${METRIC[a.metric ?? 'cost']} — ${a.from} – ${a.to}`} />
+            exportTitle={`Chi phí khuyến mại theo ${a.period === 'quarter' ? 'quý' : 'tháng'} — ${METRIC[a.metric ?? 'cost']} — ${ky(a.from, a.to)}`} />
         ) : view === 'compare' ? (
           <DataGrid rows={(main.data?.data ?? []) as CompareRow[]} columns={compareCols as GridColumn<CompareRow>[]} rowKey={(x) => x.key} storageKey="pos.chi-phi-km.so"
             maxHeight="60vh" emptyText="Không có chi phí khuyến mại ở hai kỳ" exportName="chi-phi-km-so-hai-ky"
-            exportTitle={`So chi phí khuyến mại: kỳ 1 ${a.from} – ${a.to}, kỳ 2 ${a.from2} – ${a.to2}`} />
+            exportTitle={`So chi phí khuyến mại: kỳ 1 ${ky(a.from, a.to)}, kỳ 2 ${ky(a.from2, a.to2)}`} />
         ) : (
           <>
             <DataGrid rows={(main.data?.data ?? []) as ProgramRow[]} columns={programCols as GridColumn<ProgramRow>[]} rowKey={(x) => x.key} storageKey="pos.chi-phi-km"
               onRowClick={(x) => { setPick(x); setShop(null); }} rowClassName={(x) => (pick?.key === x.key ? 'selected' : '')} maxHeight="44vh"
-              emptyText="Không có chi phí khuyến mại trong kỳ" exportName="chi-phi-khuyen-mai" exportTitle={`Chi phí khuyến mại ${a.from} – ${a.to}`} />
+              emptyText="Không có chi phí khuyến mại trong kỳ" exportName="chi-phi-khuyen-mai" exportTitle={`Chi phí khuyến mại ${ky(a.from, a.to)}`} />
             {pick && (
               <div className="card" style={{ marginTop: 8, padding: 8 }}>
                 <b>Theo cửa hàng · {pick.name} ({pick.key})</b>
                 {shops.isLoading ? <Loading /> : shops.error ? <ErrorBox error={errorText(shops.error)} /> : (
                   <DataGrid rows={shops.data?.data ?? []} columns={shopCols as GridColumn<ShopRow>[]} rowKey={(x) => x.branchCode} storageKey="pos.chi-phi-km.shop"
                     onRowClick={setShop} rowClassName={(x) => (shop?.branchCode === x.branchCode ? 'selected' : '')} maxHeight="30vh"
-                    exportName="chi-phi-km-theo-cua-hang" exportTitle={`Chi phí ${pick.key} theo cửa hàng ${a.from} – ${a.to}`} />
+                    exportName="chi-phi-km-theo-cua-hang" exportTitle={`Chi phí ${pick.key} theo cửa hàng ${ky(a.from, a.to)}`} />
                 )}
                 {shop && (
                   <>
                     <b>Theo chứng từ · {shop.branchCode}</b>
                     {docs.isLoading ? <Loading /> : docs.error ? <ErrorBox error={errorText(docs.error)} /> : (
                       <DataGrid rows={docs.data?.data ?? []} columns={docCols as GridColumn<DocRow>[]} rowKey={(x) => `${x.source}|${x.refId}|${x.kind}`} storageKey="pos.chi-phi-km.ct"
-                        maxHeight="30vh" exportName="chi-phi-km-theo-chung-tu" exportTitle={`Chi phí ${pick.key} — ${shop.branchCode} theo chứng từ ${a.from} – ${a.to}`} />
+                        maxHeight="30vh" exportName="chi-phi-km-theo-chung-tu" exportTitle={`Chi phí ${pick.key} — ${shop.branchCode} theo chứng từ ${ky(a.from, a.to)}`} />
                     )}
                   </>
                 )}
@@ -260,18 +264,15 @@ export function ChiPhiKmPage({ embedded = false }: { embedded?: boolean } = {}) 
                   {rec.discount && <RecTable title="Chiết khấu" rec={rec.discount} label="Báo cáo: tiền giảm + voucher TGS + đổi voucher (gồm thuế)" />}
                 </div>
               )}
-              <p className="muted" style={{ marginTop: 4 }}>
-                Chỉ tham khảo: tiền giảm của báo cáo gồm thuế, sổ ghi chưa thuế; tiền giảm khuyến mại hiện trừ thẳng doanh thu; sổ chưa có chiều chương trình (đối chiếu từng chương trình làm ở đợt sau).
-              </p>
+              <p className="muted" style={{ marginTop: 4 }} title="Tiền giảm của báo cáo gồm thuế, sổ ghi chưa thuế; tiền giảm khuyến mại hiện trừ thẳng doanh thu; sổ chưa có chiều chương trình (đối chiếu từng chương trình làm ở đợt sau).">Chỉ tham khảo (rê chuột xem vì sao).</p>
             </div>
           </>
         )}
-        <p className="muted">
-          Kỳ theo ngày bán / ngày phiếu / ngày dùng voucher / ngày trả. Giá vốn quà = số quà (ĐVT nhỏ nhất) × giá vốn bình quân tháng của cửa hàng; tháng chưa tính giá vốn → tạm lấy tháng gần nhất có giá (ghi "tạm tính").
-          Voucher hãng hiện số tiền nhưng không cộng vào chi phí (hãng trả lại).
-          {meta?.phieuBan === 'unavailable' && <b> Chưa gồm phiếu BH10 (module Phiếu bán nhập tay chưa bật hoặc bạn chưa có quyền xem).</b>}
+        <div className="muted" style={{ fontSize: 12 }}>
+          <GoiY text={'Kỳ theo ngày bán / ngày phiếu / ngày dùng voucher / ngày trả. Giá vốn quà = số quà (ĐVT nhỏ nhất) × giá vốn bình quân tháng của cửa hàng; tháng chưa tính giá vốn → tạm lấy tháng gần nhất có giá (ghi "tạm tính"). Voucher hãng hiện số tiền nhưng không cộng vào chi phí (hãng trả lại).'} />
+          {meta?.phieuBan === 'unavailable' && <b> Chưa gồm phiếu BH10 (chưa bật module hoặc chưa có quyền xem).</b>}
           {meta?.voucher === 'unavailable' && <b> Voucher lấy theo đơn máy bán (chưa đọc được module Voucher).</b>}
-        </p>
+        </div>
       </RangeLayout>
     </div>
   );

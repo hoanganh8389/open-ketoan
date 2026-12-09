@@ -17,10 +17,11 @@ import { ItemPicker, PartnerPicker } from '@/components/pickers';
 import { Modal, NumInput } from '@/components/ui';
 import { FormTabs } from '@/components/FormBlocks';
 import { HelpDrawer } from '@/components/HelpDrawer';
-import { ChonKho } from '@/components/phieu-hang/ChonKho';
+import { ChonKho, khoCodeOf, useKho } from '@/components/phieu-hang/ChonKho';
 import { TepChungTu } from '@/components/dinh-kem/TepChungTu';
 import { useThaoTac } from '@/lib/manHinh';
 import { CAUSE_TEXT, STATUS_CLASS, causesFor, diffOf, kkApi, qty, viDate, type CauseKind, type KkCause, type KkDoc, type KkInput, type KkLine } from './api';
+import { NgayInput } from '@/components/NgayInput';
 
 type Tab = 'bb' | 'xm' | 'qd';
 const lotKey = (l: Pick<KkLine, 'sku' | 'lotNo'>) => `${l.sku}|${l.lotNo}`;
@@ -28,6 +29,8 @@ const lotKey = (l: Pick<KkLine, 'sku' | 'lotNo'>) => `${l.sku}|${l.lotNo}`;
 export function BienBanKiemKe({ value, onClose, onChanged }: { value: KkDoc; onClose: () => void; onChanged: (d: KkDoc) => void }) {
   const tt = useThaoTac('kho.kiem-ke'); // [2026-11-13 05:30 PM kiennt] PHAN-QUYEN — bản thử: nút theo thao tác đã đăng ký của màn KHO02 (đóng góp)
   const [v, setV] = useState<KkDoc>(value);
+  // [2026-12-07 09:40 PM Võ Hoàng] Sửa BH10 (chốt Hoàng) — ô chọn mã hàng hiện tồn của kho đang kiểm (trống = kho mặc định của chi nhánh) (đóng góp)
+  const khoKiem = khoCodeOf(useKho(), v.branchCode, v.warehouseCode);
   const [tab, setTab] = useState<Tab>(value.status === 'verified' ? 'qd' : value.status === 'recorded' ? 'xm' : 'bb');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -148,7 +151,7 @@ export function BienBanKiemKe({ value, onClose, onChanged }: { value: KkDoc; onC
         <fieldset className="full kk-grid" disabled={!draft}>
           <label>Chi nhánh lập chứng từ</label><BranchPicker value={v.branchCode} activeOnly onChange={(c) => set({ branchCode: c, warehouseCode: '', quarantineWarehouse: '', lines: [] })} />
           <label title="Phân kho được kiểm; trống = kho mặc định của chi nhánh">Kho kiểm</label><ChonKho branchCode={v.branchCode} value={v.warehouseCode} disabled={!draft} onChange={(c) => set({ warehouseCode: c, lines: [] })} />
-          <label title="Số theo sổ tính đến hết ngày này; ngày của chứng từ ghi nhận chênh lệch">Ngày kiểm kê</label><input className="input" type="date" value={v.countDate} onChange={(e) => set({ countDate: e.target.value })} />
+          <label title="Số theo sổ tính đến hết ngày này; ngày của chứng từ ghi nhận chênh lệch">Ngày kiểm kê</label><NgayInput className="input" value={v.countDate} onChange={(e) => set({ countDate: e.target.value })} />
           <label title="Hàng kém / mất phẩm chất chuyển sang kho này (cùng chi nhánh), không ghi giảm 156">Kho cách ly</label><ChonKho branchCode={v.branchCode} value={v.quarantineWarehouse} disabled={!draft} avoid={v.warehouseCode} onChange={(c) => set({ quarantineWarehouse: c })} />
           <label>Số biên bản</label><input className="input mono" placeholder="(tự sinh)" value={v.docNo} onChange={(e) => set({ docNo: e.target.value })} />
           <label>Mục đích</label><input className="input" placeholder="Kiểm kê cuối tháng, đột xuất…" value={v.purpose} onChange={(e) => set({ purpose: e.target.value })} />
@@ -173,16 +176,16 @@ export function BienBanKiemKe({ value, onClose, onChanged }: { value: KkDoc; onC
                 <tr key={l.lineKey} className={d ? 'kk-diff' : ''}>
                   {tayOf(l) ? <>
                     <td><span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>{i + 1}<button type="button" className="kk-xoa" title="Xoá dòng thêm tay" onClick={() => set({ lines: v.lines.filter((_, j) => j !== i) })}>×</button></span></td>
-                    <td><ItemPicker value={l.sku} onChange={(c) => void chonMa(i, c)} placeholder="Mã hàng" style={{ minWidth: 120 }} /></td>
-                    <td><ItemPicker value={l.sku} nameFirst onChange={(c) => void chonMa(i, c)} placeholder="Tên hàng — gõ tên để tìm" style={{ minWidth: 200 }} /></td>
+                    <td><ItemPicker stockBranch={v.branchCode ?? ''} stockWarehouse={khoKiem} value={l.sku} onChange={(c) => void chonMa(i, c)} placeholder="Mã hàng" style={{ minWidth: 120 }} /></td>
+                    <td><ItemPicker stockBranch={v.branchCode ?? ''} stockWarehouse={khoKiem} value={l.sku} nameFirst onChange={(c) => void chonMa(i, c)} placeholder="Tên hàng — gõ tên để tìm" style={{ minWidth: 200 }} /></td>
                     <td>{l.unit}</td>
                     <td><input className="input mono" value={l.lotNo ?? ''} onChange={(e) => setLine(i, { lotNo: e.target.value })} placeholder="Số lô" style={{ minWidth: 80 }} /></td>
-                    <td><input className="input" type="date" value={l.expDate ?? ''} title="Hạn dùng của lô (thêm tay)" onChange={(e) => setLine(i, { expDate: e.target.value || undefined, actualExpDate: e.target.value || undefined })} /></td>
+                    <td><NgayInput className="input" value={l.expDate ?? ''} title="Hạn dùng của lô (thêm tay)" onChange={(e) => setLine(i, { expDate: e.target.value || undefined, actualExpDate: e.target.value || undefined })} /></td>
                   </> : <>
                   <td>{i + 1}</td><td className="mono">{l.sku}</td><td>{l.name}{l.newLot && <span className="badge badge-info" style={{ marginLeft: 6 }}>{l.lotNo ? 'lô mới' : 'thêm tay'}</span>}</td><td>{l.unit}</td>
                   <td className="mono">{l.lotNo}</td><td>{viDate(l.expDate)}</td>
                   </>}
-                  <td><input className={`input ${l.actualExpDate && l.expDate && l.actualExpDate !== l.expDate ? 'kk-warn' : ''}`} type="date" disabled={!draft} value={l.actualExpDate ?? ''} title={l.actualExpDate && l.expDate && l.actualExpDate !== l.expDate ? 'HSD thực tế khác sổ' : undefined} onChange={(e) => setLine(i, { actualExpDate: e.target.value || undefined })} /></td>
+                  <td><NgayInput className={`input ${l.actualExpDate && l.expDate && l.actualExpDate !== l.expDate ? 'kk-warn' : ''}`} disabled={!draft} value={l.actualExpDate ?? ''} title={l.actualExpDate && l.expDate && l.actualExpDate !== l.expDate ? 'HSD thực tế khác sổ' : undefined} onChange={(e) => setLine(i, { actualExpDate: e.target.value || undefined })} /></td>
                   <td className="num">{qty(l.bookQty)}</td>
                   <td><NumInput value={l.countedQty} blankZero={false} disabled={!draft} onChange={(n) => setLine(i, { countedQty: n ?? 0 })} /></td>
                   <td className={`num ${d < 0 ? 'kk-neg' : d > 0 ? 'kk-pos' : ''}`}>{d > 0 ? '+' : ''}{qty(d)}</td>
@@ -288,7 +291,7 @@ function QuyetDinh({ v, busy, onSave }: { v: KkDoc; busy: boolean; onSave: (b: {
   return <>
     <fieldset className="full kk-grid" disabled={!open}>
       <label>Số quyết định</label><input className="input mono" value={no} onChange={(e) => setNo(e.target.value)} />
-      <label title="Ngày của phiếu kế toán tất toán">Ngày quyết định</label><input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+      <label title="Ngày của phiếu kế toán tất toán">Ngày quyết định</label><NgayInput className="input" value={date} onChange={(e) => setDate(e.target.value)} />
       <label>Người ký</label><input className="input" value={signer} onChange={(e) => setSigner(e.target.value)} />
       {sel('compensate', 'Lý do: bồi thường', 'KKBT', 'Thiếu kiểm kê — cá nhân bồi thường (Nợ 1388 / Có 1381)')}
       {sel('expense', 'Lý do: tính vào chi phí', 'KKCP', 'Thiếu kiểm kê — tính vào chi phí (Nợ 632 / Có 1381)')}

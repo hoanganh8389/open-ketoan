@@ -9,6 +9,7 @@ import { errorText } from '@/lib/api';
 import { today } from '@/lib/format';
 import { Modal, NumInput } from '@/components/ui';
 import { qtyText, viDate, type CkDoc } from './api';
+import { NgayInput } from '@/components/NgayInput';
 
 export function NhanHangModal({ doc, saving, error, onOk, onClose }: {
   doc: CkDoc; saving: boolean; error: unknown;
@@ -36,7 +37,7 @@ export function NhanHangModal({ doc, saving, error, onOk, onClose }: {
         Hàng vào đúng lô bên xuất đã xuất. Nhận thiếu thì phần chênh còn ở hàng đang chuyển.
       </div>
       <div className="full row" style={{ gap: 16 }}>
-        <label className="row" style={{ gap: 6 }}>Ngày nhận <input className="input" type="date" value={date} min={doc.docDate} onChange={(e) => setDate(e.target.value)} /></label>
+        <label className="row" style={{ gap: 6 }}>Ngày nhận <NgayInput className="input" value={date} min={doc.docDate} onChange={(e) => setDate(e.target.value)} /></label>
         <label className="row" style={{ gap: 6, flex: 1 }}>Ghi chú <input className="input" style={{ flex: 1 }} value={note} placeholder={short ? 'Bắt buộc khi nhận thiếu: thiếu do đâu' : 'Không bắt buộc'} onChange={(e) => setNote(e.target.value)} /></label>
       </div>
       <div className="full" style={{ overflowX: 'auto' }}>

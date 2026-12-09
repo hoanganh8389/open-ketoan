@@ -8,7 +8,8 @@
 //   hạng, voucher 4 cột, tên cửa hàng, cửa hàng / kênh mua nhiều nhất, gộp cửa hàng; thẻ mới Khách × mặt hàng; lọc nhóm / loại khách; nối Quyết toán quà (đóng góp)
 import { useState, type ReactNode } from 'react';
 import { DataGrid, ErrorBox, KpiCards, Loading, PageHeader, errorText, useApi, useCan, useQuery, type GridColumn } from '@bizcity/ui-kit';
-import { M, RangeLayout, useRange } from '../lib';
+// [2026-12-07 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T4: kỳ trong tiêu đề Excel dd/mm/yyyy (đóng góp)
+import { GoiY, M, RangeLayout, ky, useRange } from '../lib';
 import { TungLanMua } from './lich-su-mua';
 
 type Row = {
@@ -188,7 +189,7 @@ export function KhachHangPage() {
   );
   return (
     <div>
-      <PageHeader title="Báo cáo khách hàng" code="BH23" subtitle="Mỗi khách: đơn, tiền, quà (khuyến mại / đổi điểm / hàng 0đ), voucher (phát / dùng / còn / hết hạn), điểm, hạng, mới / cũ, nơi mua — gồm đơn máy bán và phiếu bán BH10. Bấm khách để xem từng lần mua." />
+      <PageHeader helpKey="pos-bao-cao-khach" title="Báo cáo khách hàng" code="BH23" subtitle="Mỗi khách: đơn, tiền, quà (khuyến mại / đổi điểm / hàng 0đ), voucher (phát / dùng / còn / hết hạn), điểm, hạng, mới / cũ, nơi mua — gồm đơn máy bán và phiếu bán BH10. Bấm khách để xem từng lần mua." />
       <div className="tabs" role="tablist" style={{ margin: '8px 0' }}>
         <button type="button" role="tab" className={`tab ${tab === 'khach' ? 'active' : ''}`} onClick={() => setTab('khach')}>Theo khách</button>
         <button type="button" role="tab" className={`tab ${tab === 'mat-hang' ? 'active' : ''}`} onClick={() => setTab('mat-hang')}>Khách × mặt hàng</button>
@@ -209,27 +210,24 @@ export function KhachHangPage() {
               <>
                 <DataGrid rows={q.data?.data ?? []} columns={cols} rowKey={(x) => `${x.customerCode}|${x.branchCode}|${x.period}`} storageKey="pos.khach-hang"
                   onRowClick={setPickRow} rowClassName={(x) => (pickRow && x.customerCode === pickRow.customerCode ? 'selected' : '')} maxHeight="44vh"
-                  emptyText="Không có khách mua trong kỳ" exportName="bao-cao-khach-hang" exportTitle={`Báo cáo khách hàng ${query.from} – ${query.to}`} />
+                  emptyText="Không có khách mua trong kỳ" exportName="bao-cao-khach-hang" exportTitle={`Báo cáo khách hàng ${ky(query.from, query.to)}`} />
                 {pickRow && <Detail row={pickRow} range={base} />}
               </>
             )}
           </>
         ) : qi.isLoading ? <Loading /> : qi.error ? <ErrorBox error={errorText(qi.error)} /> : (
           <DataGrid rows={qi.data?.data ?? []} columns={itemCols} rowKey={(x) => `${x.customerCode}|${x.sku}|${x.unit}`} storageKey="pos.khach-hang.mat-hang" maxHeight="56vh"
-            emptyText="Không có khách mua mặt hàng trong kỳ" exportName="khach-x-mat-hang" exportTitle={`Khách × mặt hàng ${itemQuery.from} – ${itemQuery.to}`} />
+            emptyText="Không có khách mua mặt hàng trong kỳ" exportName="khach-x-mat-hang" exportTitle={`Khách × mặt hàng ${ky(itemQuery.from, itemQuery.to)}`} />
         )}
-        <p className="muted">
-          Tiền gồm thuế. Tiền hàng = đơn giá × số lượng của dòng hàng (không gồm quà); Giảm giá = khuyến mại + voucher TGS + giảm khác; Thực trả = tiền khách phải trả;
-          trả hàng tính theo ngày trả. Quà: <b>KM</b> = dòng quà có chương trình khuyến mại; <b>Đổi điểm</b> = quà khách lấy bằng điểm; <b>Hàng 0đ khác</b> = dòng 0đ không chương trình (bill Z, hàng nội bộ);
-          giá trị theo giá bán hiện hành của cửa hàng. Giá vốn quà theo khách xem ở <a href="/app/pos/quyet-toan-qua">BH25 Quyết toán quà</a>.
-          Khách <b>Mới</b> = lần mua đầu tiên trên toàn hệ thống rơi vào kỳ. Voucher, điểm cuối kỳ, hạng là của khách (mọi cửa hàng), tính tới {meta?.asOf ?? 'cuối kỳ'}.
-          {tab === 'mat-hang' && ' Khách × mặt hàng: chỉ dòng hàng có tiền, chưa trừ hàng trả; kỳ tối đa 92 ngày.'}
+        <div className="muted" style={{ fontSize: 12 }}>
+          {/* NT-BH-099 B8 (5): bớt chữ — cách tính ở chú thích rê chuột; còn hiện các dòng báo thiếu dữ liệu */}
+          <GoiY text={`Tiền gồm thuế. Tiền hàng = đơn giá × số lượng của dòng hàng (không gồm quà); Giảm giá = khuyến mại + voucher TGS + giảm khác; Thực trả = tiền khách phải trả; trả hàng tính theo ngày trả. Quà: KM = dòng quà có chương trình khuyến mại; Đổi điểm = quà khách lấy bằng điểm; Hàng 0đ khác = dòng 0đ không chương trình (bill Z, hàng nội bộ); giá trị theo giá bán hiện hành của cửa hàng. Giá vốn quà theo khách xem ở BH25 Quyết toán quà. Khách Mới = lần mua đầu tiên trên toàn hệ thống rơi vào kỳ. Voucher, điểm cuối kỳ, hạng là của khách (mọi cửa hàng), tính tới ${meta?.asOf ?? 'cuối kỳ'}.${tab === 'mat-hang' ? ' Khách × mặt hàng: chỉ dòng hàng có tiền, chưa trừ hàng trả; kỳ tối đa 92 ngày.' : ''}`} />
           {meta?.phieuBan === 'unavailable' && <b> Chưa gồm phiếu BH10 (module Phiếu bán nhập tay chưa bật hoặc bạn chưa có quyền xem).</b>}
           {meta?.voucher === 'unavailable' && <b> Voucher theo bản chụp đơn (chưa đọc được module Voucher).</b>}
           {meta?.loyalty === 'unavailable' && <b> Điểm theo bản chụp đơn (chưa đọc được module Điểm thành viên).</b>}
           {meta?.vouchers === 'unavailable' && <b> Chưa có cột voucher được phát / còn hạn / hết hạn (chưa đọc được module Voucher hoặc Điểm thành viên).</b>}
           {meta?.points === 'unavailable' && <b> Chưa có số dư điểm cuối kỳ, hạng (chưa đọc được module Điểm thành viên).</b>}
-        </p>
+        </div>
       </RangeLayout>
     </div>
   );

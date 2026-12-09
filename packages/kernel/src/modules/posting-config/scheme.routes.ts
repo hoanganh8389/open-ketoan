@@ -1,6 +1,6 @@
 // @bizcity-layer K kernel/config
 // [2026-11-23 09:01 AM Johnny Chu - Chu Hoàng Anh] PHASE-040 — B10f (R-SIG-1, R-SIG-7): chữ ký kiến trúc — chủ dự án duyệt tệp framework do người đóng góp tạo
-// [2026-11-15 Nguyễn Văn Thủy] API Quy tắc hạch toán: đọc khung + tài khoản, đổi tài khoản trong phạm vi, mục đích xuất, xem thử bút toán (đóng góp)
+// [2026-11-15 12:00 AM Nguyễn Văn Thủy] HT — API Quy tắc hạch toán: đọc khung + tài khoản, đổi tài khoản trong phạm vi, mục đích xuất, xem thử bút toán (đóng góp)
 // [2026-12-04 11:33 AM Nguyễn Văn Thủy] HD — A3: mục đích MUA VÀO (direction purchase + vào kho / bước sau / bắt mã hàng / bắt khoản mục), gieo theo TT 99/2025; loại hàng chuẩn nhận mục đích mặc định (đóng góp)
 // [2026-11-25 11:30 PM Võ Hoàng] NT-BH-042 — C3/C4: đọc + đổi cặp Nợ / Có của lý do journal ở ACC41 (Chênh lệch két máy bán), kiểm TK chi tiết + phạm vi đầu số (đóng góp)
 /**
@@ -11,10 +11,12 @@
  *   GET  /api/v1/posting/purposes               mục đích (mua vào + xuất / tăng kho)
  *   PUT  /api/v1/posting/purposes/:code         thêm / sửa mục đích (ngừng dùng bằng isActive=false, không xoá)
  *   POST /api/v1/posting/scheme/preview         xem thử bút toán của một chứng từ (không lưu gì)
+ *   POST /api/v1/posting/goi-y-tai-khoan        TK Nợ / Có gợi ý cho từng dòng phiếu kho (mục đích, mặt hàng) — hiện ngay trên phiếu
  */
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
+import { sql } from 'kysely';
 import { ingestDocumentSchema } from '@ketoan/contracts';
 import { db, type Db } from '@bizcity/platform/db/client';
 import { authOf, requirePermission } from '@bizcity/platform/core/auth';
@@ -23,12 +25,14 @@ import { Errors } from '@bizcity/platform/core/errors';
 import { defineAction, mountActions, type AnyActionDef } from '@bizcity/platform/core/actions';
 import { PURCHASE_RANGE, PURPOSE_RANGE, REASON_KEYS, RULE_KEYS, SCHEME, inRange } from './scheme.js';
 import { documentService } from '../documents/document.service.js';
+import { postingConfigRepository } from './posting-config.repository.js';
+import { AccountResolver } from '../posting/account-resolver.js';
 
 const tags = ['Quy tắc hạch toán'];
 
 /**
  * Mục đích xuất gốc — nạp mã còn thiếu khi mở màn (mã đã có, kể cả đã ngừng, giữ nguyên); tài khoản lấy ứng viên chi tiết đầu tiên có trong hệ thống tài khoản.
- * [2026-11-15 Nguyễn Văn Thủy] thêm NQUA / XQUA (quà NCC không hoá đơn, xuất quà tặng khách — phân hệ Mua hàng) để kế toán cài trước khi có phiếu quà (đóng góp)
+ * [2026-11-15 12:00 AM Nguyễn Văn Thủy] HT — thêm NQUA / XQUA (quà NCC không hoá đơn, xuất quà tặng khách — phân hệ Mua hàng) để kế toán cài trước khi có phiếu quà (đóng góp)
  */
 type FollowUp = 'none' | 'tool' | 'fixed_asset' | 'prepaid';
 type SeedPurpose = {
@@ -45,8 +49,10 @@ const SEED_PURPOSES: SeedPurpose[] = [
   // [2026-12-04 06:22 PM Nguyễn Văn Thủy] HD — mục đích nhập kho không mang TK: Nợ = TK theo loại kho của kho nhập (một nguồn, khớp giá vốn khi xuất) (đóng góp)
   { code: 'MUA-VT', name: 'Nguyên vật liệu, bao bì', direction: 'purchase', account: null, toStock: true, requireItem: true, stockGroup: '152,1532' },
   { code: 'MUA-CCDC-KHO', name: 'Công cụ dụng cụ nhập kho', direction: 'purchase', account: null, toStock: true, requireItem: true, stockGroup: '1531' },
-  { code: 'MUA-CCDC', name: 'Công cụ dụng cụ xuất dùng', direction: 'purchase', account: ['24218', '2421', '242'], followUp: 'tool' },
+  { code: 'MUA-CCDC', name: 'Mua CCDC sử dụng ngay', direction: 'purchase', account: ['24218', '2421', '242'], followUp: 'tool' },
   { code: 'MUA-TSCD', name: 'Tài sản cố định', direction: 'purchase', account: ['2112', '2114', '2118', '211'], followUp: 'fixed_asset' },
+  // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — TSCĐ vô hình (213: phần mềm, quyền sử dụng đất…) — nhóm cố định "TSCĐ vô hình" trỏ tới (0222) (đóng góp)
+  { code: 'MUA-TSCD-VH', name: 'Tài sản cố định vô hình', direction: 'purchase', account: ['2135', '2138', '213'], followUp: 'fixed_asset' },
   { code: 'MUA-CPTT', name: 'Chi phí chờ phân bổ', direction: 'purchase', account: ['24218', '242111', '2421', '242'], followUp: 'prepaid', requireCost: true },
   { code: 'MUA-DV-BH', name: 'Chi phí bán hàng', direction: 'purchase', account: ['64178', '6417'], requireCost: true },
   { code: 'MUA-DV-QL', name: 'Chi phí quản lý doanh nghiệp', direction: 'purchase', account: ['64278', '6427'], requireCost: true },
@@ -109,18 +115,10 @@ async function ensurePurposes(trx: Db, tenantId: string): Promise<void> {
   await ensurePrepaidType(trx, tenantId);
 }
 
-/** [2026-12-05 09:10 AM Nguyễn Văn Thủy] HD — KHAI MỘT CHỖ: chi phí trả trước (thuê nhà, bảo hiểm, phần mềm…) cũng là MẶT HÀNG
- *  trong bảng mặt hàng chung, như CCDC / tài sản — nên cần một loại hàng mang mục đích "chờ phân bổ" (MUA-CPTT). Đơn vị đã có
- *  mục đích này mà chưa loại nào trỏ tới → thêm loại CP-TRA-TRUOC; đã có (kể cả loại tự khai trỏ MUA-CPTT) thì để nguyên. (đóng góp) */
+/** [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — bỏ loại hàng (DM20): chi phí chờ phân bổ, CCDC, TSCĐ… là NHÓM CỐ ĐỊNH cấp 1 của danh mục hàng hoá,
+ *  dịch vụ (0222, cột group_role) — gieo lại an toàn sau khi có mục đích. (đóng góp) */
 async function ensurePrepaidType(trx: Db, tenantId: string): Promise<void> {
-  const hasPurpose = await trx.selectFrom('stock_purposes').select('code').where('tenant_id', '=', tenantId).where('code', '=', 'MUA-CPTT').executeTakeFirst();
-  if (!hasPurpose) return;
-  const mapped = await trx.selectFrom('item_classes').select('code').where('tenant_id', '=', tenantId).where('kind', '=', 'type')
-    .where((eb) => eb.or([eb('purchase_purpose_code', '=', 'MUA-CPTT'), eb('code', '=', 'CP-TRA-TRUOC')])).executeTakeFirst();
-  if (mapped) return;
-  await trx.insertInto('item_classes').values({ tenant_id: tenantId, kind: 'type', code: 'CP-TRA-TRUOC', name: 'Chi phí trả trước', nature: 'service',
-    purchase_purpose_code: 'MUA-CPTT', created_by: 'system', updated_by: 'system' })
-    .onConflict((oc) => oc.columns(['tenant_id', 'kind', 'code']).doNothing()).execute();
+  await sql`SELECT bizcity_seed_fixed_groups(${tenantId}::bigint)`.execute(trx);
 }
 
 /** Tài khoản phải có, đang dùng, là tài khoản chi tiết và trong phạm vi. */
@@ -305,6 +303,36 @@ export async function schemeRoutes(app: FastifyInstance): Promise<void> {
       await db.transaction().execute((trx) => ensurePurposes(trx, tenantId));
       const rows = await db.selectFrom('stock_purposes').selectAll().where('tenant_id', '=', tenantId).orderBy('sort_order').orderBy('code').execute();
       return ok(rows.map((p) => ({ code: p.code, name: p.name, direction: p.direction, accountCode: p.account_code, isActive: p.is_active, toStock: p.to_stock, followUp: p.follow_up, requireItem: p.require_item, requireCost: p.require_cost, stockGroup: p.stock_account_group })));
+    },
+  });
+
+  // [2026-12-07 06:00 PM Nguyễn Văn Thủy] HT — kế toán NHÌN THẤY Nợ / Có trên từng dòng phiếu kho: TK kho theo Quy tắc hạch toán (ACC41 — kho không quyết định TK),
+  // TK đối ứng theo TK chọn trên phiếu → mục đích → thừa / thiếu chờ xử lý. Đổi mục đích là gọi lại, không lưu gì (đóng góp)
+  // @bizcity-route: chỉ đọc — tra tài khoản theo cấu hình hiện tại, không lưu
+  r.post('/api/v1/posting/goi-y-tai-khoan', {
+    preHandler: read,
+    schema: { tags, summary: 'TK Nợ / Có gợi ý cho từng dòng phiếu nhập / xuất kho (không lưu)',
+      body: z.object({ direction: z.enum(['increase', 'decrease']), purposeCode: z.string().max(32).optional(), counterAccount: z.string().max(20).optional(),
+        skus: z.array(z.string().max(64)).max(2000).default([]), docDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }) },
+    handler: async (req) => {
+      const tenantId = authOf(req).tenantId;
+      const b = req.body;
+      const skus = [...new Set(b.skus.filter(Boolean))];
+      const cfg = await postingConfigRepository.loadPostingConfig(db, tenantId, skus, b.docDate ? { asOf: b.docDate } : {});
+      const rs = new AccountResolver(cfg);
+      const inc = b.direction === 'increase';
+      const counter = b.counterAccount ? rs.chosenAccount(b.counterAccount, 'TK đối ứng')
+        : b.purposeCode ? rs.purposeAccount(b.purposeCode, inc)
+        : rs.counterOr(undefined, inc ? 'stock_surplus' : 'stock_shortage', inc ? 'tài khoản hàng thừa chờ xử lý' : 'tài khoản hàng thiếu chờ xử lý');
+      const nguon = b.counterAccount ? 'Kế toán chọn' : b.purposeCode ? 'Theo mục đích' : inc ? 'Hàng thừa chờ xử lý' : 'Hàng thiếu chờ xử lý';
+      const lines = skus.map((sku) => {
+        const kho = rs.groupForSku(sku).inventory_account;
+        return { sku, debit: inc ? kho : counter, credit: inc ? counter : kho };
+      });
+      const name = (c: string) => cfg.accounts.get(c)?.name ?? '';
+      let errors: string[] = [];
+      try { rs.assertComplete(); } catch (e) { errors = [e instanceof Error ? e.message : String(e)]; } // nuot-loi: thiếu TK trả về để hiện ngay trên phiếu, không chặn gợi ý
+      return ok({ counter: { code: counter, name: name(counter), source: nguon }, lines: lines.map((l) => ({ ...l, debitName: name(l.debit), creditName: name(l.credit) })), errors });
     },
   });
 

@@ -23,6 +23,7 @@ import { ExcelGuide, type GuideColumn } from './ExcelGuide';
 import { ProductEditor } from '../../../features/catalog/ProductsPage';
 import { NccInfo } from './NccInfo';
 import { ChonThue, nhanLoai, useLoaiThue } from '@/lib/thueGtgt';
+import { NgayInput } from '@/components/NgayInput';
 
 type Row = SupplierProduct & { key: string; dirty?: boolean; fromHistory?: boolean; lastText?: string };
 const dmy = (iso?: string) => (iso ? iso.slice(0, 10).split('-').reverse().join('/') : '');
@@ -277,8 +278,8 @@ Trong khoảng chồng, đơn / phiếu lấy dòng có "Hiệu lực từ" mu�
                     title={r.price !== null && r.price !== undefined && Boolean(r.priceIncludesVat) !== inc ? (loaiCuaDong(r) ? `Tự quy đổi từ giá ${inc ? 'chưa' : 'gồm'} thuế (thuế ${nhanLoai(loaiCuaDong(r)!)})` : 'Chưa có thuế suất — chọn ở cột Thuế để quy đổi') : d ? `Chưa khai giá theo ${r.unit} cho NCC này: lập đơn tự lấy ≈ ${donGia(d.value)} (${d.label}). NCC báo giá riêng thì gõ thẳng vào đây` : undefined}
                     value={v} blankZero={false} placeholder="chưa thiết lập" disabled={r.fromHistory} onChange={(n) => set(r.key, { price: n, priceIncludesVat: inc })} />
                     {v === null && d && <div className="muted" style={{ fontSize: 11, marginTop: 2, whiteSpace: 'nowrap' }} title={`Giá tham khảo — lập đơn tự lấy số này (${d.label}). Chưa phải giá đã khai cho NCC`}>≈ {donGia(d.value)} <i>({d.label})</i></div>}</td>); })}
-                <td><input className="input" type="date" style={{ width: 128 }} value={r.validFrom ?? ''} disabled={r.fromHistory} onChange={(e) => set(r.key, { validFrom: e.target.value || undefined })} /></td>
-                <td><input className="input" type="date" style={{ width: 128 }} value={r.validTo ?? ''} disabled={r.fromHistory} onChange={(e) => set(r.key, { validTo: e.target.value || undefined })} /></td>
+                <td><NgayInput className="input" style={{ width: 128 }} value={r.validFrom ?? ''} disabled={r.fromHistory} onChange={(e) => set(r.key, { validFrom: e.target.value || undefined })} /></td>
+                <td><NgayInput className="input" style={{ width: 128 }} value={r.validTo ?? ''} disabled={r.fromHistory} onChange={(e) => set(r.key, { validTo: e.target.value || undefined })} /></td>
                 {theoHd && donVi !== undefined && <td style={{ whiteSpace: 'nowrap', fontSize: 12 }}>{!edit || r.fromHistory ? (dvKhac(r) ? <span className="muted">{tenKhai(r.branchCode)}</span> : <b>{tenKhai(r.branchCode)}</b>)
                   : <select className="select input" style={{ width: 230 }} value={r.branchCode ?? ''} title="Đơn vị khai dòng giá: Công ty = áp mọi đơn vị; chọn chi nhánh = giá riêng của chi nhánh (chi nhánh thấy và dùng ngay ở màn của mình)" onChange={(e) => set(r.key, { branchCode: e.target.value || undefined })}>
                     <option value="">Công ty (áp mọi đơn vị)</option>

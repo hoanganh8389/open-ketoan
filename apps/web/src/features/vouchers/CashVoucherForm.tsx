@@ -34,6 +34,7 @@ import { SignaturePanel, useSignatures } from './Signatures';
 import { VoucherModal, readOnlyReason, useVoucherSave } from '@/components/voucher/VoucherModal';
 import { useDimension } from '@/components/voucher/lookups';
 import { guessLoai, pickAccount, useLoaiPhieu } from './loaiPhieu';
+import { NgayInput } from '@/components/NgayInput';
 
 interface Account { code: string; name: string; isPosting: boolean; trackPartner: boolean; isDebt?: boolean; normalSide: string; trackCostItem: boolean; trackDepartment: boolean; trackContract: boolean; trackEmployee: boolean; [k: string]: unknown }
 interface Dimension { code: string; name: string; isActive: boolean }
@@ -426,7 +427,7 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, the
           </div>
         </div>
         <div className="pt-head-right">
-          <div className="pt-f"><label className="req">Ngày hạch toán</label><input type="date" className="input" value={h.docDate} disabled={dis} onChange={(e) => set({ docDate: e.target.value })} /></div>
+          <div className="pt-f"><label className="req">Ngày hạch toán</label><NgayInput className="input" value={h.docDate} disabled={dis} onChange={(e) => set({ docDate: e.target.value })} /></div>
           <div className="pt-f"><label>{isBank ? 'Số chứng từ' : isReceipt ? 'Số phiếu thu' : 'Số phiếu chi'}</label><input className="input mono" value={h.docNo} disabled={dis || Boolean(existing)} placeholder="Tự cấp khi ghi" onChange={(e) => set({ docNo: e.target.value })} /></div>
           {multi && <div className="pt-f"><label className="req">Chi nhánh lập chứng từ</label><BranchPicker activeOnly value={branchCode} disabled={dis || Boolean(existing)} onChange={(c) => set({ branchCode: c })} /></div>}
         </div>
@@ -504,7 +505,7 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, the
                   <td data-f="taxAmount"><input className="input num" inputMode="numeric" value={r.taxAmount} disabled={dis} onChange={(e) => setRow(r.key, { taxAmount: e.target.value })} onBlur={() => setRow(r.key, { taxAmount: showAmount(r.taxAmount) })} /></td>
                   <td data-f="invoiceNo">{text(r, 'invoiceNo', 'input mono')}</td>
                   <td data-f="invoiceSerial">{text(r, 'invoiceSerial', 'input mono')}</td>
-                  <td data-f="invoiceDate"><input type="date" className="input" value={r.invoiceDate} disabled={dis} onChange={(e) => setRow(r.key, { invoiceDate: e.target.value })} /></td>
+                  <td data-f="invoiceDate"><NgayInput className="input" value={r.invoiceDate} disabled={dis} onChange={(e) => setRow(r.key, { invoiceDate: e.target.value })} /></td>
                   <td data-f="invoicePartnerName">{text(r, 'invoicePartnerName')}</td>
                   <td data-f="invoicePartnerTaxCode">{text(r, 'invoicePartnerTaxCode', 'input mono')}</td>
                 </>}

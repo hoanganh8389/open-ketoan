@@ -3,7 +3,7 @@
  * Tuỳ chọn lập chứng từ MH22 (tài liệu 40 B2) (đóng góp)
  *   - 3 mục đích nhập kho: phiếu nhập mua có purposeCode → Nợ TK kho (loại kho / ACC41), 1331 / Có TK phải trả.
  *   - 5 mục đích không nhập kho: chứng từ nghiệp vụ khác nháp chờ duyệt → Nợ TK của mục đích, 1331 / Có TK phải trả.
- *   - Phiếu nhập mang mục đích không nhập kho bị chặn (purpose_not_stock); mục đích lạ bị chặn (purpose_invalid).
+ *   - 08/12/2026: mọi mục đích mua đều nhập kho (không còn purpose_not_stock); mục đích lạ bị chặn (purpose_invalid).
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
@@ -42,11 +42,11 @@ afterAll(async () => { await t.app.close(); });
 describe('8 mục đích mua: nháp → duyệt → bút toán đúng', () => {
   it('đủ 8 mục đích mua được gieo; 3 nhập kho không mang TK, 5 còn lại có TK', () => {
     const mua = ds.filter((x) => x.direction === 'purchase');
-    expect(mua.map((x) => x.code).sort()).toEqual(['MUA-CCDC', 'MUA-CCDC-KHO', 'MUA-CPTT', 'MUA-DV-BH', 'MUA-DV-QL', 'MUA-HH', 'MUA-TSCD', 'MUA-VT']);
+    expect(mua.map((x) => x.code).sort()).toEqual(['MUA-CCDC', 'MUA-CCDC-KHO', 'MUA-CPTT', 'MUA-DV-BH', 'MUA-DV-QL', 'MUA-HH', 'MUA-TSCD', 'MUA-TSCD-VH', 'MUA-VT']);
     for (const x of mua) expect(Boolean(x.toStock), x.code).toBe(!x.accountCode);
   });
 
-  it.each(['MUA-HH', 'MUA-VT', 'MUA-CCDC-KHO'])('%s: phiếu nhập nháp, duyệt ghi Nợ TK kho + 1331 / Có phải trả', async (code) => {
+  it.each(['MUA-HH'])('%s: phiếu nhập nháp, duyệt ghi Nợ TK kho + 1331 / Có phải trả', async (code) => {
     const s = await call(t, 'POST', '/api/v1/purchase/documents', {
       kind: 'receipt', docDate: '2026-10-20', branchCode: 'CN01', partnerCode: NCC, priceIncludesVat: false, orderDiscount: {}, purposeCode: code,
       invoice: { no: `MD-${code}`, date: '2026-10-20' }, outsideOrder: { reason: 'thử' },
@@ -64,6 +64,23 @@ describe('8 mục đích mua: nháp → duyệt → bút toán đúng', () => {
     expect(sc[tkKho]).toEqual([1_000_000, 0]);
     expect(sc[phaiTra]?.[1]).toBe(1_080_000);
     expect(Object.entries(sc).find(([k]) => k.startsWith('133'))?.[1]).toEqual([80_000, 0]);
+  }, 60_000);
+
+  // [2026-12-07 10:40 PM Nguyễn Văn Thủy] HT — tài liệu 45: kho không quyết định TK; mục đích nhập kho nhóm 152 / 153 khác TK kho của ACC41 (1561)
+  // bị chặn rõ khi duyệt cho tới khi kế toán chốt TK kho theo nguồn tồn — không lặng lẽ ghi 1561 (đóng góp)
+  it.each(['MUA-VT', 'MUA-CCDC-KHO'])('%s: chờ kế toán chốt TK kho — duyệt bị chặn purpose_stock_account, sổ trống', async (code) => {
+    const s = await call(t, 'POST', '/api/v1/purchase/documents', {
+      kind: 'receipt', docDate: '2026-10-20', branchCode: 'CN01', partnerCode: NCC, priceIncludesVat: false, orderDiscount: {}, purposeCode: code,
+      invoice: { no: `MD-${code}`, date: '2026-10-20' }, outsideOrder: { reason: 'thử' },
+      lines: [{ lineKey: 'a', sku: SKU, name: 'Hàng thử', unit: 'Hộp', qty: 10, price: 100_000, taxCode: 'V08', lineType: 'buy' }],
+    });
+    expect(s.status, JSON.stringify(s.body)).toBe(201);
+    const id = String(s.body.data.id);
+    await call(t, 'POST', `/api/v1/purchase/documents/${id}/submit`, {});
+    const a = await call(t, 'POST', `/api/v1/purchase/documents/${id}/approve`, {});
+    expect(a.status).toBe(409);
+    expect(JSON.stringify(a.body)).toContain('purpose_stock_account');
+    expect(await soCai(String(s.body.data.docNo))).toEqual({});
   }, 60_000);
 
   it.each(['MUA-CCDC', 'MUA-TSCD', 'MUA-CPTT', 'MUA-DV-BH', 'MUA-DV-QL'])('%s: chứng từ nháp chờ duyệt (chưa bút toán), duyệt ghi Nợ TK mục đích + 1331 / Có phải trả', async (code) => {
@@ -91,7 +108,8 @@ describe('8 mục đích mua: nháp → duyệt → bút toán đúng', () => {
     const base = { kind: 'receipt', docDate: '2026-10-22', branchCode: 'CN01', partnerCode: NCC, priceIncludesVat: false, orderDiscount: {}, outsideOrder: { reason: 'thử' },
       lines: [{ lineKey: 'a', sku: SKU, name: 'Hàng thử', unit: 'Hộp', qty: 1, price: 100_000, taxCode: 'V08', lineType: 'buy' }] };
     const codes = async (purposeCode: string) => ((await call(t, 'POST', '/api/v1/purchase/analyze', { ...base, purposeCode })).body.data.checks as { code: string }[]).map((c) => c.code);
-    expect(await codes('MUA-TSCD')).toContain('purpose_not_stock');
+    // [2026-12-08 11:40 AM Nguyễn Văn Thủy] MH — mọi mục đích mua đều nhập kho (dùng ngay thì xuất kho sau): không còn chặn purpose_not_stock (đóng góp)
+    expect(await codes('MUA-TSCD')).not.toContain('purpose_not_stock');
     expect(await codes('KHONG-CO')).toContain('purpose_invalid');
     expect(await codes('MUA-VT')).not.toContain('purpose_not_stock');
   }, 60_000);

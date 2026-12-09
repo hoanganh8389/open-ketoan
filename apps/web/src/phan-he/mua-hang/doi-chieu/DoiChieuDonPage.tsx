@@ -16,6 +16,7 @@ import { NccInfo } from '../thanh-phan/NccInfo';
 import { P, STATUS_LABEL, today, useNames } from '../du-lieu';
 import { dmy } from '../chung';
 import '../mua-hang.css';
+import { NgayInput } from '@/components/NgayInput';
 
 type State = 'du' | 'thieu' | 'thua' | 'ngoai_don' | 'doi_ma';
 interface Rec { id: string; docNo: string; docDate: string; status: string; sku: string; qty: number; unit: string; price: number }
@@ -81,8 +82,8 @@ export function DoiChieuDonPage() {
         subtitle="Theo vết từng đơn đặt: đặt bao nhiêu, đã nhận / đang chờ, giao thiếu, thừa, mã ngoài đơn, đổi mã, lệch giá — kèm phiếu nhập ngoài đơn" />
       <div className="card">
         <div className="filters">
-          <span style={{ fontSize: 13 }}>Ngày đơn từ</span><input className="input" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-          <span style={{ fontSize: 13 }}>đến</span><input className="input" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+          <span style={{ fontSize: 13 }}>Ngày đơn từ</span><NgayInput className="input" value={from} onChange={(e) => setFrom(e.target.value)} />
+          <span style={{ fontSize: 13 }}>đến</span><NgayInput className="input" value={to} onChange={(e) => setTo(e.target.value)} />
           <div style={{ width: 240 }}><PartnerPicker kind="supplier" value={partner} onChange={setPartner} placeholder="Mọi nhà cung cấp" /></div>
           <label className="row" style={{ gap: 4, alignItems: 'center', fontSize: 13 }}><input type="checkbox" checked={onlyDiff} onChange={(e) => setOnlyDiff(e.target.checked)} /> Chỉ dòng lệch / chưa xong</label>
           <button className="btn btn-sm" onClick={() => exportRef.current?.()}>Xuất Excel</button>

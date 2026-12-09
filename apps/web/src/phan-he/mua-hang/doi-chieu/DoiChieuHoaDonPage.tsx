@@ -19,6 +19,7 @@ import { P, STATUS_LABEL, today, useMuaHang, useNames, vnd, type StoredDoc } fro
 import { dmy } from '../chung';
 import { STATE_LABEL, invoiceApi, type InvoiceRow } from '../hoa-don/api';
 import '../mua-hang.css';
+import { NgayInput } from '@/components/NgayInput';
 
 type Trang = 'qua-han' | 'thieu' | 'cho' | 'lech' | 'co' | 'khong' | 'hd-le';
 const TRANG: Record<Trang, [string, string, string]> = {
@@ -149,8 +150,8 @@ export function DoiChieuHoaDonPage() {
       <PageHeader title="Nhận hoá đơn" code="MH31" helpKey="mua-hang-doi-chieu-hoa-don" subtitle="Phiếu nhập theo tình trạng hoá đơn — gắn hoá đơn NCC nhận sau" />
       <div className="card">
         <div className="filters">
-          <span style={{ fontSize: 13 }}>Ngày nhận từ</span><input className="input" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-          <span style={{ fontSize: 13 }}>đến</span><input className="input" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+          <span style={{ fontSize: 13 }}>Ngày nhận từ</span><NgayInput className="input" value={from} onChange={(e) => setFrom(e.target.value)} />
+          <span style={{ fontSize: 13 }}>đến</span><NgayInput className="input" value={to} onChange={(e) => setTo(e.target.value)} />
           <PartnerPicker kind="supplier" value={ncc} onChange={setNcc} placeholder="Mọi nhà cung cấp" style={{ width: 280 }} />
           <BranchPicker value={cn} onChange={setCn} placeholder="Mọi chi nhánh nhận" style={{ width: 220 }} />
         </div>

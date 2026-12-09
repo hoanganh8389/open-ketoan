@@ -36,7 +36,7 @@ Các thẻ **Tiền mặt / Tiền gửi ngân hàng / Công nợ khách hàng /
 | 131, 331 (lưỡng tính) | Có thể Dư Nợ hoặc Dư Có theo từng đối tượng (khách trả trước, trả trước cho NCC) |
 | Tài khoản thường chỉ dư một bên (vd 214 dư Có) mà nhập bên kia | Màn **cảnh báo** (vẫn ghi được) để kiểm tra lại |
 | Hàng tồn kho (152–156) | Cảnh báo: tổng phải khớp tồn đầu kỳ theo mặt hàng (Nhập Excel → Tồn kho đầu kỳ, giá vốn đầu kỳ) |
-| TSCĐ, CCDC, chi phí trả trước (211–214, 242) | Cảnh báo: khai thêm thẻ (nguyên giá, luỹ kế) để tính khấu hao, phân bổ; tổng phải khớp |
+| TSCĐ, CCDC, chi phí chờ phân bổ (211–214, 242) | Cảnh báo: khai thêm thẻ (nguyên giá, luỹ kế) để tính khấu hao, phân bổ; tổng phải khớp |
 | Mỗi dòng | Chỉ Dư Nợ hoặc Dư Có, không âm |
 
 Dòng sai tô đỏ và có chữ báo lỗi ngay trên dòng. Cạnh nút **Ghi sổ** ghi rõ vì sao chưa ghi được.

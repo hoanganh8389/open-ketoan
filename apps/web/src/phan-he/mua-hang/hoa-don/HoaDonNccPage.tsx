@@ -7,13 +7,11 @@
 import { useEffect, useMemo, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Search } from 'lucide-react';
 import { GDT_STATUS, invoiceNoShown, nhanThue } from '@bizcity/mua-hang-domain';
 import { api, errorText } from '@/lib/api';
 import { PageHeader } from '@/components/PageHeader';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { ErrorBox, Loading, Modal } from '@/components/ui';
-import { PartnerPicker } from '@/components/pickers';
 import { NutMenu } from '@/components/NutMenu';
 import { NccInfo } from '../thanh-phan/NccInfo';
 import { today, vnd, type Attachment } from '../du-lieu';
@@ -76,8 +74,8 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
   const from = ky?.from ?? '';
   const to = ky?.to ?? '';
   const [boLoc, setBoLoc] = useState<BoLoc>(BO_LOC_TRONG);
-  const [partner, setPartner] = useState(embedPartner ?? '');
-  const [tim, setTim] = useState('');
+  const partner = embedPartner ?? '';
+  const tim = '';
   const [loc, setLoc] = useState<Loc>(embedded ? 'tat_ca' : TU_TINH_TRANG[tinhTrang ?? ''] ?? 'tat_ca');
   const [open, setOpen] = useState<{ id?: string } | null>(null);
   const [chiTiet, setChiTiet] = useState<string | null>(null);
@@ -112,7 +110,6 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
   }, [all, tim, boLoc]);
   const locCua = LOC.find((x) => x.k === loc)!;
   const rows = timDuoc.filter(locCua.co);
-  const dem = (l: (typeof LOC)[number]) => timDuoc.filter(l.co).length;
 
   // Kỳ đang xem không có hoá đơn mà có hoá đơn ở ngày khác → gợi ý nhảy tới tháng có hoá đơn mới nhất.
   const ngayMoi = moiNhat.data?.date ?? null;
@@ -157,7 +154,7 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
     { key: 'trangThaiHd', header: 'Trạng thái HĐ', width: 125, value: trangThaiHd,
       render: (r) => { const t = Number(gdtOf(r).tthai); const lq = relatedOf(r)?.no || t === 4 || t === 5;
         return lq ? <button type="button" className="hd-so-link" title="Xem chuỗi hoá đơn gốc → thay thế / điều chỉnh" onClick={() => setLienQuan(r.id!)}>{trangThaiHd(r)}</button> : <span className={khongDung(r) ? 'muted' : ''}>{trangThaiHd(r)}</span>; } },
-    { key: 'daLap', header: 'Lập chứng từ', width: 105, hidden: true, value: (r) => (khongDung(r) ? 'Không lập' : r.daLap ? 'Đã lập' : 'Chưa lập'),
+    { key: 'daLap', header: 'Lập chứng từ', width: 105, value: (r) => (khongDung(r) ? 'Không lập' : r.daLap ? 'Đã lập' : 'Chưa lập'),
       render: (r) => (khongDung(r) ? <span className="muted">Không lập</span> : <span className={`badge ${r.daLap ? 'badge-ok' : 'badge-info'}`}>{r.daLap ? 'Đã lập' : 'Chưa lập'}</span>) },
     { key: 'chungTu', header: 'Chứng từ hạch toán', width: 170, hidden: true, value: (r) => [...r.receipts.map((x) => x.docNo), ...r.chungTu.map((x) => x.docNo), r.hachToan ? 'Đã đánh dấu' : ''].filter(Boolean).join(', '),
       render: (r) => <span className="hd-ct-links">
@@ -205,8 +202,7 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
         {/* [2026-12-03 07:50 PM Nguyễn Văn Thủy] MH22 — một hàng: lọc bên trái · Thiết lập + Lấy hoá đơn bên phải; Tuỳ chọn lập chứng từ vào Thiết lập; Xuất Excel ở thanh bảng (cạnh Cột) (đóng góp) */}
         <div className="hd-thanh">
           <ChonKy ky={ky ?? { from: '', to: '' }} onChange={setKy} />
-          <label className="hd-tim"><Search size={14} /><input className="input" value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm số hoá đơn, NCC, MST" /></label>
-          {!embedded && <div className="hd-ncc"><PartnerPicker kind="supplier" value={partner} onChange={setPartner} placeholder="Mọi nhà cung cấp" /></div>}
+          {/* [2026-12-07 Nguyễn Văn Thủy] MH22 — tab Test: bỏ ô tìm / chọn NCC và hàng thẻ trạng thái — trùng dòng lọc đầu bảng (Số HĐ, Nhà cung cấp, MST, Kiểm tra, Lập chứng từ, Trạng thái HĐ) (đóng góp) */}
           <NutBoLoc value={boLoc} onChange={setBoLoc} />
           <div className="hd-thanh-phai">
             <NutMenu label="Thiết lập" items={[
@@ -227,16 +223,14 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
           </div>
         </div>
         {!embedded && <TheKetNoiThue rows={all} onLichSu={() => setLichSu(true)} />}
-        <div className="hd-loc" role="tablist">
-          {LOC.map((l) => <button key={l.k} type="button" role="tab" aria-selected={loc === l.k} className={`hd-loc-the${loc === l.k ? ' dang' : ''}${l.k === 'chua_lap' ? ' viec' : ''}${l.k === 'khong_hop_le' || l.k === 'can_xu_ly' ? ' canh' : ''}`} title={l.goi} onClick={() => setLoc(l.k)}>
-            {l.ten}<span className="hd-loc-so">{dem(l)}</span></button>)}
-        </div>
+        {loc !== 'tat_ca' && <div className="row" style={{ gap: 6, margin: '4px 0', alignItems: 'center' }}><span className="badge badge-info" title={locCua.goi}>Đang lọc: {locCua.ten} ({rows.length})</span>
+          <button type="button" className="btn btn-xs" onClick={() => setLoc('tat_ca')} title="Bỏ lọc, xem mọi hoá đơn trong kỳ">Bỏ lọc</button></div>}
         {bao && <div className="alert alert-warn" style={{ margin: '6px 0' }}>{bao}</div>}
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {goiYKy && <div className="hd-goi-y-ky">Kỳ này chưa có hoá đơn. Hoá đơn mới nhất ngày <b>{dmy(ngayMoi!)}</b>
           <button type="button" className="btn btn-sm btn-primary" onClick={() => setKy(goiYKy)}>Xem tháng {ngayMoi!.slice(5, 7)}/{ngayMoi!.slice(0, 4)}</button></div>}
         {q.isLoading || ky === null ? <Loading /> : (
-          <DataGrid storageKey="mh-xu-ly-hoa-don-2" exportName="xu-ly-hoa-don-dau-vao" maxHeight={`${caoBang}px`} rows={rows} rowKey={(r) => r.id!} columns={columns}
+          <DataGrid storageKey="mh-xu-ly-hoa-don-3" exportName="xu-ly-hoa-don-dau-vao" maxHeight={`${caoBang}px`} rows={rows} rowKey={(r) => r.id!} columns={columns}
             onRowClick={(r) => setChon(r.id!)} onRowDoubleClick={(r) => setChiTiet(r.id!)}
             emptyText={loc === 'chua_lap' && all.length ? 'Mọi hoá đơn trong kỳ đã lập chứng từ.' : 'Chưa có hoá đơn trong kỳ — bấm Lấy hoá đơn'} />
         )}

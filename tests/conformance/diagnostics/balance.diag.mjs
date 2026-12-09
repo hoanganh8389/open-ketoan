@@ -8,7 +8,23 @@
  *   packages/kernel/src/modules/conformance/conformance.diagnostics.ts CONFORMANCE_STALE
  * Mức warn (enforce info). Không số tiền trong mẫu. Tài khoản tiền mặt đọc từ tài khoản ngầm định của đơn vị.
  */
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { sqlCheck } from '../lib/diag.mjs';
+
+/** Lượt Kiểm chuẩn gần nhất của một đơn vị: <thư mục>/<yyyy-mm>.jsonl chỉ ghi thêm ⇒ dòng hợp lệ cuối của tệp tháng mới nhất có dòng. */
+function lastRunAt(dir) {
+  if (!existsSync(dir)) return null;
+  const months = readdirSync(dir).filter((f) => /^\d{4}-\d{2}\.jsonl$/.test(f)).sort().reverse();
+  for (const f of months) {
+    const lines = readFileSync(path.join(dir, f), 'utf8').split('\n').reverse();
+    for (const l of lines) {
+      if (!l.trim()) continue;
+      try { const at = new Date(JSON.parse(l).at); if (!Number.isNaN(at.getTime())) return at; } catch { /* nuot-loi: dòng hỏng (ghi dở) — bỏ qua như readRunLog của lõi */ }
+    }
+  }
+  return null;
+}
 
 const CASH = `(SELECT a.code FROM accounts a WHERE a.tenant_id = l.tenant_id
                  AND EXISTS (SELECT 1 FROM posting_defaults d WHERE d.tenant_id = a.tenant_id AND d.key = 'cash' AND a.code LIKE d.account_code || '%'))`;
@@ -102,14 +118,21 @@ export const checks = [
             FROM d JOIN tenants t ON t.id = d.tenant_id JOIN branches b ON b.id = d.branch_id
            WHERE NOT d.done ORDER BY d.ms LIMIT 200`,
   }),
-  sqlCheck({
+  // [2026-12-07 09:24 AM Johnny Chu - Chu Hoàng Anh] PHAT-HANH-0.3.0 — B-9: bảng conformance_runs đã bỏ ở 0161 (lượt Kiểm chuẩn ghi JSONL luồng "kiem-chuan") ⇒ đọc nhật ký như bản app (conformance.diagnostics.ts); thiếu DATA_DIR thì ghi chú, không lỗi
+  {
     id: 'DG-CONF-1', code: 'CONFORMANCE_STALE', title: 'Lượt Kiểm chuẩn gần nhất không quá 2 ngày',
-    rules: ['R-FIX-1'], conf: [], tier: 2, enforce: 'info', weight: 1, contract: 'kernel',
-    count: 'SELECT count(*)::int AS n FROM tenants WHERE is_active',
-    sql: `SELECT t.code AS tenant, 'conformance_runs' AS key, json_build_object('last', (SELECT max(r.created_at) FROM conformance_runs r WHERE r.tenant_id = t.id)) AS detail
-            FROM tenants t
-           WHERE t.is_active AND t.created_at < now() - interval '2 days'
-             AND coalesce((SELECT max(r.created_at) FROM conformance_runs r WHERE r.tenant_id = t.id), '-infinity') < now() - interval '2 days'
-           LIMIT 200`,
-  }),
+    gate: 'CONF-RUN', rules: ['R-FIX-1'], conf: [], tier: 2, enforce: 'info', weight: 1, contract: 'kernel',
+    async run(ctx) {
+      if (!process.env.DATA_DIR) return { examined: 0, findings: [], notes: ['chưa đặt DATA_DIR (thư mục dữ liệu của bản cài) — bỏ qua: lượt Kiểm chuẩn ghi ở <DATA_DIR>/nhat-ky/kiem-chuan (0161)'] };
+      const root = path.resolve(process.env.DATA_DIR, 'nhat-ky', 'kiem-chuan');
+      const tenants = await ctx.db.query(`SELECT id::text AS id, code, created_at > now() - interval '2 days' AS young FROM tenants WHERE is_active ORDER BY id`);
+      const findings = [];
+      for (const t of tenants) {
+        const last = lastRunAt(path.join(root, t.id));
+        const stale = last ? last.getTime() < Date.now() - 2 * 86_400_000 : !t.young;
+        if (stale) findings.push(ctx.finding(null, null, `[${t.code}] kiem-chuan ${JSON.stringify({ last: last ? last.toISOString() : null })}`, `${t.code}:kiem-chuan`));
+      }
+      return { examined: tenants.length, unitBy: 'key', findings, metrics: { code: 'CONFORMANCE_STALE' } };
+    },
+  },
 ];

@@ -13,6 +13,7 @@
  *   - Đổi đơn vị tính / giá của mặt hàng thì chạm products.updated_at → luồng mặt hàng mang theo trọn bộ đơn vị tính.
  *   - Xoá (mặt hàng, dòng giá, bảng giá) ghi dấu xoá vào catalog_trash (catalog 'tombstone.<loại>', 0160) để hệ thống bán hàng xoá theo.
  */
+import { mucDichTheoNhom } from './muc-dich-nhom.js';
 import { sql } from 'kysely';
 import type { Db } from '../../db/client.js';
 import { Errors } from '../../core/errors.js';
@@ -20,7 +21,7 @@ import { writeAudit } from '../../core/audit.js';
 import type { AuthContext } from '../../core/auth.js';
 import { applyItemGate } from '../products/item.hints.js';
 import { CATALOG_HINTS, catalogFinding, type CatalogFinding } from '@ketoan/contracts';
-import { parentFromSku } from './sku-rule.js';
+import { laMaTienTo, parentFromSku } from './sku-rule.js';
 
 // ----------------------------------------------------------------------------------------------- kiểu dữ liệu
 
@@ -199,12 +200,15 @@ export function inheritUnits(own: UnitInput[] | undefined, parent: UnitInput[]):
 export async function getProduct(trx: Db, tenantId: string, sku: string) {
   const p = await trx.selectFrom('products').select([...PRODUCT_COLS, sql<string>`variant_code`.as('variant_code'), sql<boolean>`send_to_tax`.as('send_to_tax'), sql<boolean>`EXISTS (SELECT 1 FROM inventory_movements m WHERE m.tenant_id = products.tenant_id AND m.sku = products.sku)`.as('has_movements')]).where('tenant_id', '=', tenantId).where('sku', '=', sku).executeTakeFirst();
   if (!p) throw Errors.notFound(`mặt hàng ${sku}`);
-  const [units, prices] = await Promise.all([
+  const [units, prices, md] = await Promise.all([
     trx.selectFrom('product_units').selectAll().where('tenant_id', '=', tenantId).where('sku', '=', sku).orderBy('ratio').orderBy('unit').execute(),
     trx.selectFrom('product_prices').selectAll().where('tenant_id', '=', tenantId).where('sku', '=', sku).execute(),
+    mucDichTheoNhom(trx, tenantId, [sku]),
   ]);
   return {
     ...productDto(p as ProductRow),
+    // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — mục đích mua gợi ý theo nhóm hàng gần nhất có khai (0222), thay loại hàng (đóng góp)
+    purchasePurposeCode: md.get(sku)?.md ?? null, purposeGroupName: md.get(sku)?.nhom ?? null,
     units: units.map((u) => ({ unit: u.unit, ratio: Number(u.ratio), isDefault: u.is_default, isPurchaseDefault: u.is_purchase_default, weightKg: num(u.weight_kg), note: u.note })),
     prices: prices.map((r) => ({ priceListCode: r.price_list_code, unit: r.unit, price: num(r.price), isDefaultUnit: r.is_default_unit, note: r.note })),
   };
@@ -270,7 +274,8 @@ export async function saveProduct(trx: Db, tenantId: string, actor: string, sku:
     if (ps && sku.length - ps.length > 2) loi.push(ruleFinding('ITEM-BLOCK-008', { sku, detail: `chỉ thêm tối đa 2 ký tự quanh mã cha ${ps}` }));
     // [2026-11-21 kiennt] NT-DM-018 — mã biến thể MỚI chỉ thêm ở cuối mã cha; mã có chữ đầu đã có từ trước giữ nguyên (đóng góp)
     if (ps && !sku.toUpperCase().startsWith(ps)) loi.push(ruleFinding('ITEM-BLOCK-008', { sku, detail: `chỉ thêm ở cuối mã cha ${ps}, không thêm chữ ở đầu` }));
-    if (!ps && (/[A-Z]$/i.test(sku) || (/^[A-Z]/i.test(sku) && !/^[A-Z][0-9]{8}$/i.test(sku)))) loi.push(ruleFinding('ITEM-BLOCK-007', { sku }));
+    // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — mã tiền tố của loại hàng (CCDC000001, DV000001-A…) không theo luật mã nhóm hàng (0222) (đóng góp)
+    if (!ps && !laMaTienTo(sku) && (/[A-Z]$/i.test(sku) || (/^[A-Z]/i.test(sku) && !/^[A-Z][0-9]{8}$/i.test(sku)))) loi.push(ruleFinding('ITEM-BLOCK-007', { sku }));
   }
   // Giá bán: bảng giá phải có, ĐVT của giá phải có trong bộ ĐVT gửi lên (hoặc đang lưu) — kiểm trước khi ghi.
   if (b.prices?.length) {

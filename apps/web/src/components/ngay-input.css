@@ -1,0 +1,43 @@
+/* [2026-12-07 10:30 PM Võ Hoàng] O-NGAY — ô ngày / giờ / ngày giờ dd/mm/yyyy (NgayInput.tsx) (đóng góp) */
+/* Bề rộng mặc định như ô gốc (độ ưu tiên 0: lớp / style của màn thắng). */
+:where(input.o-tg[data-o-tg="date"]) { width: 9em; }
+:where(input.o-tg[data-o-tg="time"]) { width: 5.6em; }
+:where(input.o-tg[data-o-tg="datetime-local"]) { width: 12.6em; }
+input.o-tg { font-variant-numeric: tabular-nums; }
+/* Biểu tượng lịch ở mép phải (bấm mở lịch) — chỉ ô ngày / ngày giờ đang sửa được. Lặp lớp để thắng padding / background của
+   ô trong bảng, bộ lọc (.rp-filters .field .input, .vf-grid td .input…); ô khoá (.modal.is-locked, .view-plain) vẫn ẩn bằng !important. */
+input.o-tg.o-tg.o-tg:not([data-o-tg="time"]):not([readonly]):not(:disabled) {
+  padding-right: 24px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236b7c93' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 6px center; background-size: 14px 14px;
+}
+input.o-tg.o-tg-loi, input.o-tg.o-tg-loi:focus { border-color: var(--bad, #c0392b); box-shadow: 0 0 0 2px var(--bad-bg, #fbe9e7); color: var(--bad, #c0392b); }
+
+.o-tg-lich {
+  position: fixed; z-index: 4000; width: 236px; padding: 6px; background: #fff; border: 1px solid #b9c9de; border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(14, 42, 69, .18); font-size: 12.5px; color: var(--ink-900, #1b2733); user-select: none;
+}
+.o-tg-lich button { font: inherit; color: inherit; background: none; border: 0; border-radius: 4px; cursor: pointer; }
+.o-tg-lich button:disabled { color: #b5bfcc; cursor: not-allowed; }
+.o-tg-dau { display: flex; align-items: center; gap: 2px; margin-bottom: 4px; }
+.o-tg-dau button { width: 24px; height: 24px; font-size: 15px; line-height: 1; }
+.o-tg-dau button:hover { background: var(--brand-50, #eef5fc); }
+.o-tg-thang { flex: 1; text-align: center; font-weight: 600; }
+.o-tg-bang { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.o-tg-bang th { font-weight: 600; font-size: 11.5px; color: var(--ink-500, #6b7c93); padding: 2px 0; text-align: center; }
+.o-tg-bang th:last-child { color: var(--bad, #c0392b); }
+.o-tg-bang td { padding: 1px; text-align: center; }
+.o-tg-bang td button { width: 100%; height: 26px; }
+.o-tg-bang td button:hover:not(:disabled) { background: var(--brand-50, #eef5fc); }
+.o-tg-bang td button.ngoai { color: #a3afbf; }
+.o-tg-bang td button.hom-nay { box-shadow: inset 0 0 0 1px var(--brand-500, #2b7cc4); font-weight: 700; }
+.o-tg-bang td button.dang-xem { background: var(--brand-100, #d7e8f8); }
+.o-tg-bang td button.dang-chon { background: var(--brand-500, #2b7cc4); color: #fff; }
+.o-tg-chan { display: flex; justify-content: space-between; margin-top: 4px; padding-top: 4px; border-top: 1px solid #e3e9f1; }
+.o-tg-chan button { padding: 3px 8px; color: var(--brand-600, #1f67a8); }
+.o-tg-chan button:hover:not(:disabled) { background: var(--brand-50, #eef5fc); }
+
+@media print {
+  input.o-tg { background-image: none !important; padding-right: 0 !important; }
+  .o-tg-lich { display: none !important; }
+}

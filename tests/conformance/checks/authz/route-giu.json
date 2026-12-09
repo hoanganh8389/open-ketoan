@@ -42,6 +42,7 @@
     { "route": "POST /api/v1/help/package/preview", "class": "quyen", "$comment": "[2026-11-23 01:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-040 — B10c-lõi (SC-ACT-1)" },
     { "route": "POST /api/v1/inventory/costing/import-check", "class": "quyen", "$comment": "[2026-11-23 01:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-040 — B10c-lõi (SC-ACT-1)" },
     { "route": "POST /api/v1/posting/scheme/preview", "class": "quyen", "$comment": "[2026-11-23 01:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-040 — B10c-lõi (SC-ACT-1)" },
+    { "route": "POST /api/v1/posting/goi-y-tai-khoan", "class": "quyen", "$comment": "[2026-12-07 06:00 PM Nguyễn Văn Thủy] HT — chỉ đọc: gợi ý TK Nợ / Có từng dòng phiếu kho, không lưu (tài liệu 45)" },
     { "route": "POST /api/v1/validation-log/form", "class": "tu-phuc-vu", "$comment": "[2026-11-23 01:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-040 — B10c-lõi (SC-ACT-1)" },
     { "route": "POST /api/v1/system/loi/trang-thai", "class": "quyen", "$comment": "[2026-12-02 07:01 PM Johnny Chu - Chu Hoàng Anh] AN-TOAN-807 — SC-ACT-1 (#807): sổ lỗi HT20 (JSONL dưới DATA_DIR, không phải dữ liệu nghiệp vụ) — đổi trạng thái mục lỗi" },
     { "route": "POST /api/v1/system/loi/quet", "class": "quyen", "$comment": "[2026-12-02 07:01 PM Johnny Chu - Chu Hoàng Anh] AN-TOAN-807 — SC-ACT-1 (#807): sổ lỗi HT20 — quét ngay" },

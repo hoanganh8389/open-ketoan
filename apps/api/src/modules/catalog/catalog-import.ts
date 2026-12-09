@@ -10,7 +10,7 @@
 import { inSavepoint, type ActionTx } from '@bizcity/platform/core/actions';
 import { writeAudit } from '../../core/audit.js';
 import { saveProduct, shelfLifeOf, type ProductInput, type ShelfLifeInput } from './catalog.service.js';
-import { parentFromSku } from './sku-rule.js';
+import { laMaTienTo, parentFromSku } from './sku-rule.js';
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -56,7 +56,7 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
   const [products, classes, taxes] = await Promise.all([
     trx.selectFrom('products').select(['sku', 'name', 'unit', 'note', 'group_code', 'industry_code', 'brand_code', 'type_code', 'tax_out_code', 'tax_in_code', 'is_active', 'barcode', 'shelf_life_value', 'shelf_life_unit', 'shelf_life_basis'])
       .where('tenant_id', '=', tenantId).execute(),
-    trx.selectFrom('item_classes').select(['kind', 'code', 'name', 'parent_code', 'sku_code']).where('tenant_id', '=', tenantId).execute(),
+    trx.selectFrom('item_classes').select(['kind', 'code', 'name', 'parent_code', 'sku_code', 'flexible_code']).where('tenant_id', '=', tenantId).execute(),
     trx.selectFrom('tax_codes').select(['code', 'direction', 'is_active', 'is_legacy', 'replaced_by']).where('tenant_id', '=', tenantId).execute(),
   ]);
   const existing = new Map(products.map((p) => [p.sku, p.unit]));
@@ -114,9 +114,32 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
   const isKind = (kind: string, code: string | undefined) => Boolean(code && classes.some((c) => c.kind === kind && c.code === code));
   const inFile = new Set(rows.map((r) => (r.sku ?? '').trim().toUpperCase()).filter(Boolean));
   const seen = new Map<string, number>();
+  // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — nhóm MÃ LINH ĐỘNG (Dịch vụ, TSCĐ, CCDC… — 0222): mã = ghép tiền tố nhóm linh động + 6 số, để trống
+  //   mã thì tự cấp (chạy tiếp mã đang có + mã đã cấp trong tệp); không bắt nhóm tới cấp 3, không áp luật mã số ngành / nhãn / nhóm (đóng góp)
+  const tienTo = (g: string | undefined) => { if (!g) return null; const up: typeof classes = []; for (let x = groupBy.get(g), n = 0; x && n < 50; x = x.parent_code ? groupBy.get(x.parent_code) : undefined, n++) up.unshift(x); return up.filter((x) => x.flexible_code && x.sku_code).map((x) => x.sku_code).join('') || null; };
+  const soCuoi = new Map<string, number>();
+  const capMa = (prefix: string) => {
+    if (!soCuoi.has(prefix)) {
+      const re = new RegExp(`^${prefix}([0-9]{6})$`);
+      const ma = [...products.map((p) => p.sku), ...rows.map((x) => (x.sku ?? '').trim().toUpperCase())].map((x) => re.exec(x)?.[1]).filter(Boolean).map(Number);
+      soCuoi.set(prefix, ma.length ? Math.max(...ma) : 0);
+    }
+    const n = soCuoi.get(prefix)! + 1;
+    soCuoi.set(prefix, n);
+    return prefix + String(n).padStart(6, '0');
+  };
+  // Nhóm của dòng trước khi cấp mã: cột Nhóm hàng (tên / đường dẫn / mã), không có thì cột Ngành hàng (nhóm cấp 1, vd "Dịch vụ").
+  const nhomTruoc = (r: ImportRow) => {
+    const v = r.groupCode?.trim(); if (v) return findClass('group', v) ?? undefined;
+    const n = r.industryCode?.trim(); if (!n) return undefined;
+    const ds = [...groupBy.values()].filter((c) => low(c.name) === low(n) || c.code === n);
+    return ds.length === 1 ? ds[0]!.code : undefined;
+  };
   const checked = rows.map((r) => {
     const errors: string[] = [];
-    const sku = (r.sku ?? '').trim();
+    let sku = (r.sku ?? '').trim();
+    const tt0 = tienTo(nhomTruoc(r));
+    if (!sku && tt0 && r.name?.trim()) sku = capMa(tt0);
     const input: ProductInput & Record<string, unknown> = {};
     if (!sku) errors.push('Thiếu mã hàng');
     else if (/\s/.test(sku)) errors.push(`Mã hàng "${sku}" có khoảng trắng`);
@@ -128,10 +151,10 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
       if (ps) {
         if (!existing.has(ps) && !inFile.has(ps)) errors.push(`Mã cha ${ps} chưa có — khai mã cha trước (hoặc thêm dòng mã cha vào tệp)`);
         // [2026-11-20 kiennt] NT-DM-013 — phần cuối nhận cả chữ số: câu báo ghi "ký tự" (đóng góp)
-        if (sku.length - ps.length > 2) errors.push(`Mã biến thể chỉ thêm tối đa 2 ký tự quanh mã cha ${ps}`);
+        if (sku.length - ps.length > (laMaTienTo(ps) ? 3 : 2)) errors.push(`Mã biến thể chỉ thêm tối đa 2 ký tự quanh mã cha ${ps}`);
         // [2026-11-21 kiennt] NT-DM-018 — mã biến thể mới chỉ thêm ở cuối mã cha (đóng góp)
         if (!sku.toUpperCase().startsWith(ps)) errors.push(`Mã biến thể mới chỉ thêm ở cuối mã cha ${ps} (không thêm chữ ở đầu)`);
-      } else if (/[A-Z]$/i.test(sku) || (/^[A-Z]/i.test(sku) && !/^[A-Z][0-9]{8}$/i.test(sku))) {
+      } else if (!laMaTienTo(sku) && (/[A-Z]$/i.test(sku) || (/^[A-Z]/i.test(sku) && !/^[A-Z][0-9]{8}$/i.test(sku)))) {
         errors.push('Mã hàng mới không được có chữ ở đầu hoặc cuối (mã biến thể phải giữ nguyên mã cha đã có)');
       }
     }
@@ -149,7 +172,6 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
     if (r.barcode?.trim()) { if (r.barcode.trim().length > 500) errors.push('Barcode tối đa 500 ký tự'); else input.barcode = r.barcode.trim(); }
     // [2026-11-20 kiennt] NT-DM-014 L1 — ghép nhóm hàng theo cây Ngành → Nhãn → Nhóm của cùng dòng (tên, mã nội bộ hoặc mã hoá):
     //   nhãn tra dưới đúng ngành, nhóm tra dưới đúng nhãn; không thấy → lỗi, không tự gán sang nhánh khác (đóng góp)
-    { const v = r.typeCode?.trim(); if (v) { const c = findClass('type', v); if (c) input.typeCode = c; else errors.push(`Loại hàng "${v}" chưa có trong danh mục`); } }
     const iv = r.industryCode?.trim() ?? ''; const isku = r.industrySku?.trim() ?? '';
     const bv = r.brandCode?.trim() ?? ''; const bsku = r.brandSku?.trim() ?? '';
     const gv = r.groupCode?.trim() ?? ''; const gsku = r.groupSku?.trim() ?? '';
@@ -182,6 +204,9 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
       else if (cha && !ngoaiCay && (findClass('group', gv || gsku) || gsku)) {
         errors.push(`Nhóm hàng "${gv || gsku}" không có dưới ${nhan ? `nhãn ${ten(nhan)}${nganh ? ` (ngành ${ten(nganh)})` : ''}` : `ngành ${ten(nganh!)}`} — sửa cột Nhóm hàng / Ngành / Nhãn cho khớp danh mục`);
       } else errors.push(`Nhóm hàng "${gv || gsku}" chưa có trong danh mục`);
+    } else if (!errors.length && !ngoaiCay && tienTo(nhan ?? nganh)) {
+      // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — chỉ ghi ngành / nhãn thuộc cây MÃ LINH ĐỘNG (vd Ngành = Dịch vụ): nhóm = nút sâu nhất đã ghi (đóng góp)
+      input.groupCode = nhan ?? nganh;
     } else if (!errors.length && !ngoaiCay) {
       // Chỉ ghi ngành / nhãn (không nhóm): ghi ngành / nhãn theo cây cho mặt hàng đã có.
       if (nganh && isKind('industry', nganh)) input.industryCode = nganh;
@@ -190,10 +215,10 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
     const g = input.groupCode as string | undefined;
     if (!existing.has(sku) && !ps) {
       if (!g && !r.groupCode?.trim()) errors.push('Mặt hàng mới phải có Nhóm hàng (tới nhóm cấp 3)');
-      else if (g && levelOf(g) < 3) errors.push(`Nhóm hàng "${groupBy.get(g)?.name ?? g}" mới là nhóm cấp ${levelOf(g)} — phải chọn tới nhóm cấp 3`);
+      else if (g && !tienTo(g) && levelOf(g) < 3) errors.push(`Nhóm hàng "${groupBy.get(g)?.name ?? g}" mới là nhóm cấp ${levelOf(g)} — phải chọn tới nhóm cấp 3`);
     }
     // [2026-11-20 kiennt] NT-DM-014 L1 — mã mới 9 số: 6 số đầu (ngành 2 + nhãn 3 + nhóm 1) phải khớp đoạn mã đã khai của nhóm (đóng góp)
-    if (!existing.has(sku) && !ps && g && /^[0-9]{9}$/.test(sku)) {
+    if (!existing.has(sku) && !ps && g && !tienTo(g) && /^[0-9]{9}$/.test(sku)) {
       const segs = chainOfG(g).map((c) => groupBy.get(c)?.sku_code ?? '');
       const lens = [2, 3, 1];
       if (segs.length === 3 && segs.every((x, i) => new RegExp(`^[0-9]{${lens[i]}}$`).test(x)) && !sku.startsWith(segs.join(''))) {

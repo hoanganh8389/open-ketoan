@@ -11,6 +11,9 @@ export const khoMenu: MenuItem[] = [
     key: 'kho-nghiep-vu',
     label: 'Nghiệp vụ kho',
     children: [
+      // [2026-12-07 Nguyễn Văn Thủy] phiếu nhập / xuất kho chuẩn: mọi lần hàng vào / ra kho (docs/nghiep-vu/44) (đóng góp)
+      { key: 'kho-phieu-nhap', label: 'Phiếu nhập kho', path: '/kho/phieu-nhap', code: 'KHO08' },
+      { key: 'kho-phieu-xuat', label: 'Phiếu xuất kho', path: '/kho/phieu-xuat', code: 'KHO09' },
       { key: 'kho-chuyen-kho', label: 'Phiếu chuyển kho', path: '/kho/chuyen-kho', code: 'KHO01' },
       // [2026-11-12 03:30 PM kiennt] NT-KHO-002 — biên bản kiểm kê kho
       { key: 'kiem-ke-kho', label: 'Kiểm kê kho', path: '/kho/kiem-ke', code: 'KHO02' },
@@ -31,6 +34,8 @@ export const khoMenu: MenuItem[] = [
       { key: 'kho-chuyen-kho', label: 'Bảng kê chuyển kho', path: '/bao-cao/chuyen-kho', code: 'HH01' },
       // [2026-11-10 06:30 PM Nguyễn Văn Thủy] PHASE-026 — tồn theo lô (0098) (đóng góp)
       { key: 'kho-ton-theo-lo', label: 'Tồn theo lô', path: '/kho/ton-theo-lo', code: 'KHO05' },
+      // [2026-12-07 Nguyễn Văn Thủy] KHO10 chứng từ mua / bán chưa nhập / xuất đủ, phiếu kho chờ chứng từ (đóng góp)
+      { key: 'kho-cho-nhap-xuat', label: 'Chờ nhập / chờ xuất', path: '/kho/cho-nhap-xuat', code: 'KHO10' },
       { key: 'kho-the-kho', label: 'Thẻ kho', path: '/kho/the-kho', code: 'KHO06' },
       { key: 'kho-doi-chieu', label: 'Đối chiếu kho và sổ cái', path: '/kho/doi-chieu-so-cai', code: 'KHO07' },
     ],
@@ -39,9 +44,9 @@ export const khoMenu: MenuItem[] = [
     key: 'kho-danh-muc',
     label: 'Danh mục kho',
     children: [
-      { key: 'kho-mat-hang', label: 'Danh mục mặt hàng', path: '/danh-muc/mat-hang', code: 'DM10' },
+      { key: 'kho-mat-hang', label: 'Danh sách hàng hoá, dịch vụ', path: '/danh-muc/mat-hang', code: 'DM10' },
       { key: 'kho-don-vi-tinh', label: 'Danh mục đơn vị tính', path: '/danh-muc/don-vi-tinh', code: 'DM15' },
-      { key: 'kho-phan-loai', label: 'Nhóm hàng', path: '/danh-muc/phan-loai-hang', code: 'DM11' },
+      { key: 'kho-phan-loai', label: 'Danh mục hàng hoá, dịch vụ', path: '/danh-muc/phan-loai-hang', code: 'DM11' },
       // [2026-11-10 04:30 PM Nguyễn Văn Thủy] PHASE-026 — ẩn Mặt hàng - Tài khoản (ACC17): định khoản theo Tài khoản ngầm định ACC41 (đóng góp)
       { key: 'kho-so-do-to-chuc', label: 'Cơ cấu tổ chức', path: '/danh-muc/so-do-to-chuc', code: 'DM16' },
       { key: 'kho-loai-kho', label: 'Loại kho', path: '/danh-muc/loai-kho', code: 'DM18' },

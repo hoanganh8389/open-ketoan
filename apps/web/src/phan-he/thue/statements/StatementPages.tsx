@@ -20,6 +20,7 @@ import { DataGrid, type Column } from '@/components/DataGrid';
 import { AccountPicker, PartnerPicker } from '@/components/pickers';
 import { PrintButton } from '@/components/print';
 import { LONG_TERM_TEMPLATES, NOTES_TEMPLATES, VAT_RETURN_TEMPLATES } from '../mauIn/baoCaoThue';
+import { NgayInput } from '@/components/NgayInput';
 
 /* ------------------------------------------------------------------ ACC66 tờ khai thuế GTGT */
 export const MANUAL = ['21', '22', '23a', '24a', '25', '32b', '34a', '37', '38', '39a', '40b', '42'] as const;
@@ -167,7 +168,7 @@ export function SupplementDialog({ f, manual, label, onClose, onSaved }: { f: { 
       </div>
       <div className="field">
         <label>Ngày dự kiến nộp tiền</label>
-        <input type="date" className="input" value={payDate} onChange={(e) => setPayDate(e.target.value || defaultTo())} />
+        <NgayInput className="input" value={payDate} onChange={(e) => setPayDate(e.target.value || defaultTo())} />
       </div>
       <div className="full">
         <ErrorBox error={preview.error ? errorText(preview.error) : save.error ? errorText(save.error) : null} />
@@ -298,7 +299,7 @@ export function LongTermPage() {
         </>} />
       <div className="card">
         <div className="filters">
-          <div className="field"><label>Ngày lập báo cáo</label><input type="date" className="input w-md" value={asOf} onChange={(e) => e.target.value && setAsOf(e.target.value)} /></div>
+          <div className="field"><label>Ngày lập báo cáo</label><NgayInput className="input w-md" value={asOf} onChange={(e) => e.target.value && setAsOf(e.target.value)} /></div>
           {q.data && q.data.savedDates.length > 0 && (
             <div className="field"><label>Ngày đã khai</label>
               <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>{q.data.savedDates.map((s) => <button key={s.asOf} className={`btn btn-sm ${s.asOf === asOf ? 'btn-primary' : ''}`} onClick={() => setAsOf(s.asOf)}>{date(s.asOf)} ({s.lines})</button>)}</div>

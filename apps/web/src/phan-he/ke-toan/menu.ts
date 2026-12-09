@@ -152,12 +152,11 @@ export const keToanMenu: MenuItem[] = [
       { key: 'so-do-to-chuc', label: 'Cơ cấu tổ chức', path: '/danh-muc/so-do-to-chuc', code: 'DM16' },
       { key: 'loai-kho', label: 'Loại kho', path: '/danh-muc/loai-kho', code: 'DM18' },
       { key: 'nhan-vien', label: 'Danh mục nhân viên', path: '/danh-muc/nhan-vien', code: 'DM04' },
-      sec('dm-hang', 'Mặt hàng'),
-      { key: 'mat-hang', label: 'Danh mục mặt hàng', path: '/danh-muc/mat-hang', code: 'DM10' },
+      sec('dm-hang', 'Hàng hoá, dịch vụ'),
+      { key: 'mat-hang', label: 'Danh sách hàng hoá, dịch vụ', path: '/danh-muc/mat-hang', code: 'DM10' },
       { key: 'don-vi-tinh', label: 'Danh mục đơn vị tính', path: '/danh-muc/don-vi-tinh', code: 'DM15' },
-      { key: 'phan-loai-hang', label: 'Nhóm hàng', path: '/danh-muc/phan-loai-hang', code: 'DM11' },
-      // [2026-12-04 Nguyễn Văn Thủy] HD — A2: Loại hàng (tính chất + mục đích gợi ý) (đóng góp)
-      { key: 'loai-hang', label: 'Loại hàng', path: '/danh-muc/loai-hang', code: 'DM20' },
+      // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — bỏ Loại hàng (DM20): danh mục hàng hoá, dịch vụ (cây nhóm, có nhóm cố định Dịch vụ / CCDC / TSCĐ…) là nơi phân loại duy nhất (đóng góp)
+      { key: 'phan-loai-hang', label: 'Danh mục hàng hoá, dịch vụ', path: '/danh-muc/phan-loai-hang', code: 'DM11' },
       { key: 'bang-gia', label: 'Bảng giá bán', path: '/danh-muc/bang-gia', code: 'DM14' },
       // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ1 tài liệu 30: nhóm Hợp đồng riêng ở Danh mục (hợp đồng rộng hơn chi phí), có Loại hợp đồng (đóng góp)
       sec('dm-hop-dong', 'Hợp đồng'),

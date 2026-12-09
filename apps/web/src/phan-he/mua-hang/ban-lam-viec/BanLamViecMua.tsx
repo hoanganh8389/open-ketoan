@@ -46,7 +46,7 @@ const BAO_CAO: { label: string; path: string }[] = [
 
 const LAP_NHANH: { label: string; kind: string; chinh?: boolean }[] = [
   { label: 'Đơn đặt hàng', kind: 'order', chinh: true }, { label: 'Phiếu nhập', kind: 'receipt', chinh: true },
-  { label: 'Trả hàng', kind: 'return' }, { label: 'Chi phí', kind: 'cost' }, { label: 'Trả tiền', kind: 'payment' },
+  { label: 'Trả lại hàng mua', kind: 'return' }, { label: 'Trả tiền NCC', kind: 'payment' },
 ];
 
 export function BanLamViecMua({ g, canOpen, onHelp }: { g: GonGroup; canOpen: (path: string) => boolean; onHelp: () => void }) {

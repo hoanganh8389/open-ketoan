@@ -1,19 +1,21 @@
 /**
  * BH18 — hộp "Tạo chương trình mới" theo mẫu plugin chính sách cũ (tgs_selling_policy, partials/policy-edit-modal.php): hai thẻ
  * "Thông tin chương trình" / "Khuyến mãi theo mặt hàng", bảng nhiều dòng cho MỌI loại (cả Mua X tặng Y), Thêm dòng, Import Excel (dán / tệp CSV),
- * Chọn cột, tên sản phẩm + đơn vị tự điền theo danh mục. Lưu = bản nháp ở module pos → người có quyền duyệt → phát hành (như KmForm).
+ * Chọn cột, tên sản phẩm + đơn vị tự điền theo danh mục. Lưu = bản nháp ở module pos → người có quyền duyệt → phát hành.
+ * 07/12 (NT-BH-096): form DUY NHẤT của chương trình khuyến mại ở BH18 (form KmForm đã bỏ) — thêm, sửa, nhân bản, sửa nháp đều mở ở đây.
  */
+// [2026-12-07 10:09 AM Võ Hoàng] NGHIEM-THU — NT-BH-096 (M3): bỏ nhắc KmForm — PolicyForm là giao diện duy nhất (đóng góp)
 // [2026-11-27 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-049 (S-CD-15…17): form chính sách như plugin cũ (đóng góp)
 import { useMemo, useState, type ReactNode } from 'react';
 // [2026-12-03 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-082: ô chọn cửa hàng + mục tuỳ chọn dùng chung từ ui-kit (đóng góp)
-import { ChonCuaHang, FormPage, Modal, MucTuyChon, errorText, useApi, useCan, useMutation, useQuery } from '@bizcity/ui-kit';
-import { M } from '../../lib';
+import { ChonCuaHang, FormPage, GioInput, ItemPicker, Modal, MucTuyChon, NgayInput, errorText, useApi, useCan, useMutation, useQuery } from '@bizcity/ui-kit';
+import { GoiY, KIEU_NUT_DUNG, M } from '../../lib';
 import { OverlapList, approveAndPublish, type Draft, type Overlap } from './Drafts';
 // [2026-12-04 03:41 PM Võ Hoàng] NGHIEM-THU — NT-BH-088 (D4, D7, D9): ô hạn mức số lượng quà / hàng được giảm + ngân sách (lưu riêng, áp ngay, nhật ký) và nút "Chọn cả chi nhánh"
 // — cùng thành phần của KmForm / hộp Hạn mức SL (đóng góp)
 import { ChonCaChiNhanh, HanMucSoLuong } from './HanMucForm';
 import {
-  OLD_TYPES, OLD_TYPE, PASTE_COLS, HSD_MODES, emptyCk, emptyFixed, emptyOld, emptyQty, emptyUnit, oldToParams, parsePaste, reasonOf,
+  OLD_TYPES, OLD_TYPE, PASTE_COLS, HSD_MODES, coTheDung, formDung, emptyCk, emptyFixed, emptyOld, emptyQty, emptyUnit, oldToParams, parsePaste, reasonOf,
   type CkRow, type FixedRow, type OldForm, type OldType, type QtyRow, type UnitRow,
 } from './old-types';
 
@@ -21,6 +23,7 @@ type Unit = { unit: string; ratio: number };
 type Branch = { code: string; name: string; isActive?: boolean };
 type ItemClass = { code: string; name: string; isActive: boolean };
 const THU = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
+const today = () => new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);
 const yesterday = () => new Date(Date.now() + 7 * 3_600_000 - 86_400_000).toISOString().slice(0, 10);
 
 /** Khung con có tiêu đề như "spe-subpanel" của màn cũ — dùng lớp chung card / card-body. */
@@ -38,25 +41,53 @@ const Lbl = ({ label, children, hint }: { label: string; children: ReactNode; hi
   <label style={{ display: 'grid', gap: 3 }} title={hint}><span className="muted" style={{ fontSize: 12.5 }}>{label}</span>{children}</label>
 );
 
-export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { initial: OldForm; editing: boolean; draftId?: string; onClose: () => void; onDone: (msg: string) => void }) {
+// [2026-12-08 12:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: bảng nhiều dòng của mục "Hàng & quà" khai ở NGOÀI PolicyForm — trước đây khai trong thân form nên
+// mỗi lần gõ form vẽ lại thành một thành phần mới, ô đang gõ bị dựng lại và mất con trỏ sau 1 ký tự (đóng góp)
+type Col<R> = { k: string; h: string; w?: number; opt?: boolean; cell: (r: R, i: number) => ReactNode };
+function BangDong<R extends { sku: string }>({ rows, cols, an, onAdd, onDel, addLabel, pasteTarget, pasteCols, onPaste }: {
+  rows: R[]; cols: Col<R>[]; /** Cột tuỳ chọn đang ẩn. */ an: string[]; onAdd: () => void; onDel: (i: number) => void; addLabel?: string;
+  pasteTarget?: string; pasteCols: string; onPaste: (target: string) => void;
+}) {
+  const vis = cols.filter((c) => !c.opt || !an.includes(c.k));
+  return (
+    <div style={{ display: 'grid', gap: 6 }}>
+      <div style={{ maxHeight: 420, overflow: 'auto', border: '1px solid var(--line, #dde3ea)', borderRadius: 6 }}>
+        <table className="grid full" style={{ margin: 0 }}>
+          <thead style={{ position: 'sticky', top: 0, zIndex: 1 }}><tr><th style={{ width: 48 }} title="Số thứ tự">STT</th>{vis.map((c) => <th key={c.k} style={{ width: c.w }} title={c.h}>{c.h}</th>)}<th style={{ width: 36 }} /></tr></thead>
+          <tbody>{rows.map((r, i) => <tr key={i}><td className="muted" style={{ textAlign: 'center' }}>{i + 1}</td>{vis.map((c) => <td key={c.k}>{c.cell(r, i)}</td>)}<td>{rows.length > 1 && <button type="button" className="btn btn-xs" title="Xoá dòng" aria-label="Xoá dòng" onClick={() => onDel(i)}>×</button>}</td></tr>)}</tbody>
+        </table>
+      </div>
+      <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+        <button type="button" className="btn btn-sm" onClick={onAdd}>+ {addLabel ?? 'Thêm dòng'}</button>
+        {pasteTarget && <button type="button" className="btn btn-sm" title={`Dán từ Excel hoặc mở tệp CSV: ${pasteCols}`} onClick={() => onPaste(pasteTarget)}>Import Excel</button>}
+        <span className="muted" style={{ alignSelf: 'center' }}>{rows.filter((r) => r.sku.trim()).length} mã</span>
+      </div>
+    </div>
+  );
+}
+
+export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { initial: OldForm; editing: boolean; draftId?: string; onClose: () => void; onDone: (msg: string, act?: 'draft' | 'submit' | 'approve') => void }) {
   const api = useApi();
   const can = useCan();
   const [f, setF] = useState<OldForm>(initial);
   // [2026-11-29 01:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-063: 4 bước ngang thay 2 thẻ; ngày bắt đầu áp lấy từ "Từ ngày" (bỏ ô ngày phát hành) (đóng góp)
   // [2026-12-03 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-082: bỏ trạng thái bước đang mở — 4 phần hiện liền như MH29, bấm bước ở menu thì cuộn tới (đóng góp)
-  const [stop, setStop] = useState(false);
   const [paste, setPaste] = useState<{ target: string; text: string } | null>(null);
-  const [warn, setWarn] = useState<{ msg: string; overlaps: Overlap[] } | null>(null);
+  // [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-099 B3: báo việc vừa làm (Ghi / Gửi duyệt / Duyệt) để thẻ CTKM mở đúng lọc trạng thái sau khi lưu (đóng góp)
+  const [warn, setWarn] = useState<{ msg: string; act: 'draft' | 'submit' | 'approve'; overlaps: Overlap[] } | null>(null);
   const [hidden, setHidden] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('pos.km.cot-an') ?? '[]') as string[]; } catch { return []; } });
   const [colMenu, setColMenu] = useState(false);
   const set = (p: Partial<OldForm>) => setF((x) => ({ ...x, ...p }));
-  const eff = stop ? { ...f, dateOn: true, validTo: yesterday(), validFrom: f.validFrom && f.validFrom <= yesterday() ? f.validFrom : yesterday() } : f;
   // "Tất cả cửa hàng" là một trạng thái riêng: bỏ tích thì chưa cửa hàng nào được chọn (sửa lỗi ô cũ: chưa chọn hiện tích hết, bấm một ô lại bỏ ô đó).
   const [allBr, setAllBr] = useState(initial.branchCodes.length === 0);
-  const out0 = oldToParams(eff);
+  // NT-BH-099 B8 (6): `dung` = bản dừng (nút Dừng) — nội dung kết thúc hôm qua; ngày áp vẫn theo form đang sửa như ô tích cũ.
+  const tinh = (dung: boolean) => {
+    const o0 = oldToParams(dung ? formDung(f, yesterday()) : f);
+    return !allBr && !f.branchCodes.length ? { ...o0, problems: [...o0.problems, 'Chọn ít nhất một cửa hàng áp dụng (hoặc tích Tất cả cửa hàng)'] } : o0;
+  };
   const apTu = f.dateOn && f.validFrom && f.validFrom > f.effectiveFrom ? f.validFrom : f.effectiveFrom;
-  const out = !allBr && !f.branchCodes.length ? { ...out0, problems: [...out0.problems, 'Chọn ít nhất một cửa hàng áp dụng (hoặc tích Tất cả cửa hàng)'] } : out0;
-  const dirty = JSON.stringify(f) !== JSON.stringify(initial) || stop;
+  const out = tinh(false);
+  const dirty = JSON.stringify(f) !== JSON.stringify(initial);
   const close = () => { if (!dirty || window.confirm('Còn thay đổi chưa lưu — bỏ thay đổi và đóng?')) onClose(); };
 
   // Danh mục: tên + cờ dưới 24 tháng, đơn vị quy đổi, cửa hàng, nhóm hàng, hạng thành viên.
@@ -81,31 +112,39 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
   const approver = can('pos:promo-approve');
   type Act = 'draft' | 'submit' | 'approve';
   const save = useMutation({
-    mutationFn: async (act: Act) => {
-      const body = { key: f.key.trim(), ruleContract: out.contract, params: out.params, effectiveFrom: apTu, branchCodes: f.branchCodes,
-        reason: reasonOf(f) || undefined, quota: out.quota, submit: act !== 'draft' };
+    mutationFn: async (x: Act | { act: Act; dung: true }) => {
+      const act = typeof x === 'string' ? x : x.act;
+      const o = typeof x === 'string' ? out : tinh(true);
+      if (o.problems.length) throw new Error(o.problems.join('; '));
+      const body = { key: f.key.trim(), ruleContract: o.contract, params: o.params, effectiveFrom: apTu, branchCodes: f.branchCodes,
+        reason: reasonOf(f) || undefined, quota: o.quota, submit: act !== 'draft' };
       const r = draftId ? await api.put<{ draft: Draft; overlaps: Overlap[] }>(`${M}/promo/drafts/${draftId}`, body) : await api.post<{ draft: Draft; overlaps: Overlap[] }>(`${M}/promo/drafts`, body);
       const version = act === 'approve' ? await approveAndPublish(api, r.draft) : null;
       return { ...r, version };
     },
-    onSuccess: (r, act) => {
-      const msg = act === 'approve' ? `Đã duyệt và phát hành ${f.key.trim()} (bản ${r.version}) — máy bán áp từ ${apTu}.`
+    onSuccess: (r, x) => {
+      const act = typeof x === 'string' ? x : x.act;
+      const msg = typeof x !== 'string' ? (act === 'approve' ? `Đã dừng ${f.key.trim()} (bản ${r.version}) — kết thúc ${yesterday()}.` : `Đã gửi duyệt bản dừng ${f.key.trim()} — dừng khi được duyệt.`)
+        : act === 'approve' ? `Đã duyệt và phát hành ${f.key.trim()} (bản ${r.version}) — máy bán áp từ ${apTu}.`
         : `Đã lưu ${f.key.trim()}${act === 'submit' ? ', đã gửi duyệt' : ' (nháp)'} — máy bán áp sau khi được duyệt.`;
-      if (r.overlaps.length) setWarn({ msg, overlaps: r.overlaps }); else onDone(msg);
+      if (r.overlaps.length) setWarn({ msg, act, overlaps: r.overlaps }); else onDone(msg, act);
     },
   });
   if (warn) {
     return (
-      <Modal title={`Đã lưu ${f.key.trim()} — có chương trình trùng`} onClose={() => onDone(warn.msg)} footer={<button type="button" className="btn btn-primary" onClick={() => onDone(warn.msg)}>Đã hiểu</button>}>
+      <Modal title={`Đã lưu ${f.key.trim()} — có chương trình trùng`} onClose={() => onDone(warn.msg, warn.act)} footer={<button type="button" className="btn btn-primary" onClick={() => onDone(warn.msg, warn.act)}>Đã hiểu</button>}>
         <div style={{ gridColumn: '1 / -1', display: 'grid', gap: 8 }}><span>{warn.msg}</span><OverlapList overlaps={warn.overlaps} /></div>
       </Modal>
     );
   }
 
   // ── ô dùng chung của bảng ──
-  const inp = (v: string, on: (s: string) => void, o: { w?: number | string; ph?: string; right?: boolean; type?: string; title?: string } = {}) => (
-    <input className="input" type={o.type ?? 'text'} style={{ width: o.w ?? '100%', textAlign: o.right ? 'right' : undefined }} value={v} placeholder={o.ph} title={o.title} onChange={(e) => on(e.target.value)} />
-  );
+  const inp = (v: string, on: (s: string) => void, o: { w?: number | string; ph?: string; right?: boolean; type?: 'date' | 'time'; title?: string } = {}) => {
+    const O = o.type === 'date' ? NgayInput : o.type === 'time' ? GioInput : null; // ô ngày / giờ dd/mm/yyyy, 24 giờ (không theo ngôn ngữ trình duyệt)
+    const style = { width: o.w ?? '100%', textAlign: o.right ? 'right' as const : undefined };
+    return O ? <O className="input" style={style} value={v} placeholder={o.ph} title={o.title} onChange={(e) => on(e.target.value)} />
+      : <input className="input" type="text" style={style} value={v} placeholder={o.ph} title={o.title} onChange={(e) => on(e.target.value)} />;
+  };
   const unitSel = <R extends UnitRow>(r: R, on: (p: Partial<UnitRow>) => void) => {
     const us = units.data?.[r.sku.trim()] ?? [];
     const base = us.find((u) => u.ratio === 1)?.unit ?? prodOf(r.sku)?.unit ?? '';
@@ -124,29 +163,12 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
   // nuot-loi: localStorage có thể bị trình duyệt chặn (chế độ riêng tư) — cột vẫn ẩn / hiện trong phiên, chỉ không nhớ lại
   const toggleCol = (k: string) => { const n = hidden.includes(k) ? hidden.filter((x) => x !== k) : [...hidden, k]; setHidden(n); try { localStorage.setItem('pos.km.cot-an', JSON.stringify(n)); } catch { /* bỏ qua */ } };
   const delBtn = (onDel: () => void) => <button type="button" className="btn btn-xs" title="Xoá dòng" aria-label="Xoá dòng" onClick={onDel}>×</button>;
-  type Col<R> = { k: string; h: string; w?: number; opt?: boolean; cell: (r: R, i: number) => ReactNode };
-  function Grid<R extends { sku: string }>({ rows, cols, onAdd, onDel, addLabel, pasteTarget }: { rows: R[]; cols: Col<R>[]; onAdd: () => void; onDel: (i: number) => void; addLabel?: string; pasteTarget?: string }) {
-    const vis = cols.filter((c) => !c.opt || showCol(c.k));
-    return (
-      <div style={{ display: 'grid', gap: 6 }}>
-        <div style={{ maxHeight: 420, overflow: 'auto', border: '1px solid var(--line, #dde3ea)', borderRadius: 6 }}>
-          <table className="grid full" style={{ margin: 0 }}>
-            <thead style={{ position: 'sticky', top: 0, zIndex: 1 }}><tr><th style={{ width: 48 }} title="Số thứ tự">STT</th>{vis.map((c) => <th key={c.k} style={{ width: c.w }} title={c.h}>{c.h}</th>)}<th style={{ width: 36 }} /></tr></thead>
-            <tbody>{rows.map((r, i) => <tr key={i}><td className="muted" style={{ textAlign: 'center' }}>{i + 1}</td>{vis.map((c) => <td key={c.k}>{c.cell(r, i)}</td>)}<td>{rows.length > 1 && delBtn(() => onDel(i))}</td></tr>)}</tbody>
-          </table>
-        </div>
-        <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
-          <button type="button" className="btn btn-sm" onClick={onAdd}>+ {addLabel ?? 'Thêm dòng'}</button>
-          {pasteTarget && <button type="button" className="btn btn-sm" title={`Dán từ Excel hoặc mở tệp CSV: ${PASTE_COLS[f.type]}`} onClick={() => setPaste({ target: pasteTarget, text: '' })}>Import Excel</button>}
-          <span className="muted" style={{ alignSelf: 'center' }}>{rows.filter((r) => r.sku.trim()).length} mã</span>
-        </div>
-      </div>
-    );
-  }
+  const moPaste = (target: string) => setPaste({ target, text: '' });
   const upd = <K extends keyof OldForm>(k: K, i: number, p: object) => set({ [k]: (f[k] as unknown as object[]).map((x, j) => (j === i ? { ...x, ...p } : x)) } as Partial<OldForm>);
   const add = <K extends keyof OldForm>(k: K, mk: () => object) => set({ [k]: [...(f[k] as unknown as object[]), mk()] } as Partial<OldForm>);
   const del = <K extends keyof OldForm>(k: K, i: number) => set({ [k]: (f[k] as unknown as object[]).filter((_, j) => j !== i) } as Partial<OldForm>);
-  const skuCol = <R extends UnitRow>(k: keyof OldForm, h = 'Mã SKU'): Col<R> => ({ k: 'sku', h, w: 130, cell: (r, i) => inp(r.sku, (v) => upd(k, i, { sku: v }), { ph: 'Mã…' }) });
+  // [2026-12-08 12:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: ô Mã SKU = ô chọn mặt hàng chung (ItemPicker — gõ mã / tên, danh sách kết quả như phiếu bán, đơn đặt hàng) (đóng góp)
+  const skuCol = <R extends UnitRow>(k: keyof OldForm, h = 'Mã SKU'): Col<R> => ({ k: 'sku', h, w: 220, cell: (r, i) => <ItemPicker value={r.sku} onChange={(v) => upd(k, i, { sku: v })} placeholder="Mã / tên hàng…" /> });
   const nameCol = <R extends UnitRow>(): Col<R> => ({ k: 'name', h: 'Tên sản phẩm', opt: true, cell: (r) => nameCell(r.sku) });
   const unitCol = <R extends UnitRow>(k: keyof OldForm): Col<R> => ({ k: 'unit', h: 'Đơn vị', w: 150, opt: true, cell: (r, i) => unitSel(r, (p) => upd(k, i, p)) });
   // [2026-11-29 02:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-064: cột "Lọc HSD" của dòng giá (như hsd_filter plugin cũ, thêm còn ≤ N ngày); loại "Theo lô hàng"
@@ -182,7 +204,7 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
   };
   const buyHsdTitle = 'Chỉ đếm phần hàng mua xuất từ lô khớp (máy chủ tự chọn lô hạn gần trước); quà không lọc lô';
   const qtyRows = (k: 'buyRows' | 'giftRows', qtyLabel: string, addLabel: string) => (
-    <Grid<QtyRow> rows={f[k]} pasteTarget={k} addLabel={addLabel} onAdd={() => add(k, emptyQty)} onDel={(i) => del(k, i)}
+    <BangDong<QtyRow> an={hidden} pasteCols={PASTE_COLS[f.type]} onPaste={moPaste} rows={f[k]} pasteTarget={k} addLabel={addLabel} onAdd={() => add(k, emptyQty)} onDel={(i) => del(k, i)}
       cols={[skuCol(k), nameCol(), { k: 'qty', h: qtyLabel, w: 100, cell: (r, i) => inp(r.qty, (v) => upd(k, i, { qty: v }), { right: true }) }, unitCol(k),
         ...(k === 'buyRows' && f.type === 'bxgy' ? [{ k: 'hsd', h: 'Lọc HSD / lô', w: 260, opt: true, cell: (r: QtyRow, i: number) => hsdPick(r, (pp) => upd(k, i, pp), buyHsdTitle) } as Col<QtyRow>] : [])]} />
   );
@@ -217,7 +239,7 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
               {OLD_TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
             </select>
           </div>
-          <span className="muted" style={{ marginTop: -6 }}>{typeInfo.hint}.</span>
+          <span style={{ marginTop: -6 }}><GoiY nhan="Loại này" text={`${typeInfo.hint}.`} /></span>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: 12 }}>
             <Panel title="Thông tin chung">
               <Lbl label="Mã chương trình *">{inp(f.key, (v) => set({ key: v }), { ph: 'VD: TGS_1126_01' })}</Lbl>
@@ -226,14 +248,13 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
               <div className="row" style={{ gap: 14, flexWrap: 'wrap' }}>
                 <Check label="Tích lũy thống kê cuối kỳ" checked={false} disabled onChange={() => {}} title="Chưa có ở kế toán — báo cáo khuyến mại (thẻ Báo cáo khuyến mại) đã cộng theo kỳ" />
                 <Check label="Áp dụng đồng thời cùng các Chương trình khác" checked={f.allowStack} onChange={(v) => set({ allowStack: v })} title="Bỏ tích = áp riêng: dòng đã được chương trình này giảm thì chương trình sau không áp" />
-                <Check label="Hủy/dừng chương trình" checked={stop} disabled={!editing} onChange={setStop} title={editing ? 'Tích rồi Lưu: chương trình kết thúc hôm qua (cần duyệt như mọi lần sửa)' : 'Dùng khi sửa chương trình đang chạy'} />
               </div>
               <div style={{ borderTop: '1px solid var(--line, #e3e8ee)', paddingTop: 8, display: 'grid', gap: 6 }}>
                 <Lbl label="Cách cộng quyền lợi quà" hint="Chưa có ở kế toán — mỗi chương trình tính riêng">
                   <select className="input" disabled value="legacy" style={{ maxWidth: 320 }}><option value="legacy">Theo chương trình riêng</option></select>
                 </Lbl>
                 <input className="input" disabled placeholder="Mã nhóm quà (VD: POOL_XYZ)" style={{ maxWidth: 320 }} title="Chưa có ở kế toán" />
-                <span className="muted" style={{ fontSize: 12 }}>Gộp quyền lợi quà giữa các chương trình (mã nhóm quà) chưa có ở kế toán — mỗi chương trình tính riêng.</span>
+                <GoiY nhan="Lưu ý" text="Gộp quyền lợi quà giữa các chương trình (mã nhóm quà) chưa có ở kế toán — mỗi chương trình tính riêng." />
               </div>
             </Panel>
           </div>
@@ -310,7 +331,7 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
               </div>
               <div style={{ display: 'grid', gap: 4, alignContent: 'start' }}>
                 <b style={{ fontSize: 13 }}>Chỉ áp dụng cho các nhóm khách hàng</b>
-                <Check label="Khách mua lẻ" checked={false} disabled onChange={() => {}} title="Plugin cũ cũng chưa dùng ô này" />
+                <Check label="Khách mua lẻ" checked={false} disabled onChange={() => {}} title="Chưa dùng" />
               </div>
               <div style={{ display: 'grid', gap: 4, alignContent: 'start' }}>
                 <b style={{ fontSize: 13 }}>Chỉ áp dụng cho</b>
@@ -331,7 +352,7 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
           </Panel>
 
           <details>
-            <summary className="muted" style={{ cursor: 'pointer' }}>Thêm của kế toán (không có ở plugin cũ): ưu tiên, trần NĐ81, tối đa mỗi khách</summary>
+            <summary className="muted" style={{ cursor: 'pointer' }}>Thêm: ưu tiên, trần NĐ81, tối đa mỗi khách</summary>
             <div className="row" style={{ gap: 14, flexWrap: 'wrap', alignItems: 'center', marginTop: 8 }}>
               <span>Ưu tiên</span><input className="input" type="number" style={{ width: 90 }} value={f.priority} onChange={(e) => set({ priority: Math.round(Number(e.target.value) || 0) })} title="Số lớn tính trước" />
               <span>Trần khuyến mại (NĐ81)</span>{inp(f.legalCapPct, (v) => set({ legalCapPct: v }), { w: 70, ph: '50' })}<span>% tiền dòng</span>
@@ -367,7 +388,7 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
                   </Lbl>
                 )}
               </div>
-              <span className="muted" style={{ fontSize: 12 }}>Nhóm hàng đã chọn tự động bao gồm toàn bộ nhóm con.</span>
+              <GoiY nhan="Lưu ý" text="Nhóm hàng đã chọn tự động bao gồm toàn bộ nhóm con." />
             </Panel>
           )}
           <Panel title="Cách tính chương trình">
@@ -380,7 +401,7 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
               )}
             </div>
             {f.type === 'ck' && (
-              <Grid<CkRow> rows={f.ckRows} pasteTarget="ckRows" onAdd={() => add('ckRows', emptyCk)} onDel={(i) => del('ckRows', i)} cols={[
+              <BangDong<CkRow> an={hidden} pasteCols={PASTE_COLS[f.type]} onPaste={moPaste} rows={f.ckRows} pasteTarget="ckRows" onAdd={() => add('ckRows', emptyCk)} onDel={(i) => del('ckRows', i)} cols={[
                 skuCol('ckRows'), nameCol(),
                 { k: 'from', h: 'Từ SL', w: 90, cell: (r, i) => inp(r.fromQty, (v) => upd('ckRows', i, { fromQty: v }), { right: true }) },
                 unitCol('ckRows'),
@@ -391,7 +412,7 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
               ]} />
             )}
             {(f.type === 'fixed' || f.type === 'batch') && (
-              <Grid<FixedRow> rows={f.fixedRows} pasteTarget="fixedRows" onAdd={() => add('fixedRows', f.type === 'batch' ? () => ({ ...emptyFixed(), hsdMode: 'lot' as const }) : emptyFixed)} onDel={(i) => del('fixedRows', i)} cols={[
+              <BangDong<FixedRow> an={hidden} pasteCols={PASTE_COLS[f.type]} onPaste={moPaste} rows={f.fixedRows} pasteTarget="fixedRows" onAdd={() => add('fixedRows', f.type === 'batch' ? () => ({ ...emptyFixed(), hsdMode: 'lot' as const }) : emptyFixed)} onDel={(i) => del('fixedRows', i)} cols={[
                 skuCol('fixedRows'), nameCol(), unitCol('fixedRows'),
                 { k: 'from', h: 'Từ SL', w: 90, cell: (r, i) => inp(r.fromQty, (v) => upd('fixedRows', i, { fromQty: v }), { right: true }) },
                 { k: 'price', h: 'Giá mới', w: 140, cell: (r, i) => inp(r.price, (v) => upd('fixedRows', i, { price: v }), { right: true, ph: 'VNĐ / đơn vị' }) },
@@ -400,10 +421,10 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
             )}
             {/* [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067: câu nhắc lọc lô cho Mua X tặng Y / quà theo tổng đơn (đóng góp) */}
             {(f.type === 'bxgy' || f.type === 'order_gift') && (
-              <span className="muted" style={{ fontSize: 12 }}>Lọc HSD / lô: máy chủ tự chọn lô xuất theo hạn gần trước; chỉ hàng thuộc lô khớp được tính vào {f.type === 'bxgy' ? 'điều kiện mua' : 'tổng đơn xét quà'}; quà không lọc lô. Máy bán mất mạng không áp chương trình có lọc lô.</span>
+              <GoiY nhan="Lưu ý" text={`Lọc HSD / lô: máy chủ tự chọn lô xuất theo hạn gần trước; chỉ hàng thuộc lô khớp được tính vào ${f.type === 'bxgy' ? 'điều kiện mua' : 'tổng đơn xét quà'}; quà không lọc lô. Máy bán mất mạng không áp chương trình có lọc lô.`} />
             )}
             {(f.type === 'ck' || f.type === 'fixed' || f.type === 'batch') && (
-              <span className="muted" style={{ fontSize: 12 }}>Lọc HSD / lô: máy chủ tự chọn lô xuất theo hạn gần trước và chỉ giảm phần hàng thuộc lô khớp; phiếu bán ghi lô đó. Máy bán mất mạng không áp chương trình có lọc lô.</span>
+              <GoiY nhan="Lưu ý" text="Lọc HSD / lô: máy chủ tự chọn lô xuất theo hạn gần trước và chỉ giảm phần hàng thuộc lô khớp; phiếu bán ghi lô đó. Máy bán mất mạng không áp chương trình có lọc lô." />
             )}
             {f.type === 'bxgy' && (
               <div style={{ display: 'grid', gap: 10 }}>
@@ -416,9 +437,9 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
                 {f.moreCombos.map((c, ci) => {
                   const setC = (patch: Partial<typeof c>) => set({ moreCombos: f.moreCombos.map((x, j) => (j === ci ? { ...x, ...patch } : x)) });
                   const rowsOf = (k: 'buyRows' | 'giftRows', qtyLabel: string, addLabel: string) => (
-                    <Grid<QtyRow> rows={c[k]} addLabel={addLabel} onAdd={() => setC({ [k]: [...c[k], emptyQty()] })} onDel={(i) => setC({ [k]: c[k].filter((_, j) => j !== i) })}
+                    <BangDong<QtyRow> an={hidden} pasteCols={PASTE_COLS[f.type]} onPaste={moPaste} rows={c[k]} addLabel={addLabel} onAdd={() => setC({ [k]: [...c[k], emptyQty()] })} onDel={(i) => setC({ [k]: c[k].filter((_, j) => j !== i) })}
                       cols={[
-                        { k: 'sku', h: 'Mã SKU', w: 130, cell: (r, i) => inp(r.sku, (v) => setC({ [k]: c[k].map((x, j) => (j === i ? { ...x, sku: v } : x)) }), { ph: 'Mã…' }) },
+                        { k: 'sku', h: 'Mã SKU', w: 220, cell: (r, i) => <ItemPicker value={r.sku} onChange={(v) => setC({ [k]: c[k].map((x, j) => (j === i ? { ...x, sku: v } : x)) })} placeholder="Mã / tên hàng…" /> },
                         nameCol(),
                         { k: 'qty', h: qtyLabel, w: 100, cell: (r, i) => inp(r.qty, (v) => setC({ [k]: c[k].map((x, j) => (j === i ? { ...x, qty: v } : x)) }), { right: true }) },
                         { k: 'unit', h: 'Đơn vị', w: 150, opt: true, cell: (r, i) => unitSel(r, (pp) => setC({ [k]: c[k].map((x, j) => (j === i ? { ...x, ...pp } : x)) })) },
@@ -440,7 +461,7 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
                 })}
                 <div className="row" style={{ gap: 8, alignItems: 'center' }}>
                   <button type="button" className="btn btn-sm" disabled={f.moreCombos.length >= 19} onClick={() => set({ moreCombos: [...f.moreCombos, { buyRows: [emptyQty()], giftRows: [emptyQty()] }] })}>+ Thêm combo mua – tặng</button>
-                  <span className="muted" style={{ fontSize: 12 }}>Mỗi combo một bộ hàng mua và quà riêng; khách mua đủ combo nào được quà combo đó (cộng dồn).</span>
+                  <GoiY nhan="Lưu ý" text="Mỗi combo một bộ hàng mua và quà riêng; khách mua đủ combo nào được quà combo đó (cộng dồn)." />
                 </div>
               </div>
             )}
@@ -465,14 +486,14 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
                   <Lbl label="Tối đa (đ)">{inp(f.vcMax, (v) => set({ vcMax: v }), { right: true, ph: 'không trần' })}</Lbl>
                   <Lbl label="Đơn tối thiểu">{inp(f.vcMinOrder, (v) => set({ vcMinOrder: v }), { right: true, ph: '0' })}</Lbl>
                 </div>
-                <span className="muted" style={{ fontSize: 12 }}>Mã chung cho mọi khách khai ở đây. Lô mã riêng từng khách / lô mã không gắn SĐT (tiền tố + số lượng) khai ở màn Voucher (BH21).</span>
+                <GoiY nhan="Lưu ý" text="Mã chung cho mọi khách khai ở đây. Lô mã riêng từng khách / lô mã không gắn SĐT (tiền tố + số lượng) khai ở màn Voucher (BH21)." />
               </div>
             )}
             {f.type === 'pool' && (
               <div style={{ display: 'grid', gap: 10 }}>
-                <span className="muted">Giảm giá theo combo: mua đủ X sản phẩm <b>khác nhau</b> trong pool → giảm % trên toàn bộ SP trong pool. Nếu chưa đủ combo, áp mức giảm theo số lượng từng SP.</span>
+                <GoiY nhan="Cách tính" text="Giảm giá theo combo: mua đủ X sản phẩm khác nhau trong pool → giảm % trên toàn bộ SP trong pool. Nếu chưa đủ combo, áp mức giảm theo số lượng từng SP." />
                 <b style={{ fontSize: 13 }}>Pool sản phẩm</b>
-                <Grid<UnitRow> rows={f.poolRows} pasteTarget="poolRows" addLabel="Thêm SKU vào pool" onAdd={() => add('poolRows', emptyUnit)} onDel={(i) => del('poolRows', i)} cols={[skuCol('poolRows'), nameCol()]} />
+                <BangDong<UnitRow> an={hidden} pasteCols={PASTE_COLS[f.type]} onPaste={moPaste} rows={f.poolRows} pasteTarget="poolRows" addLabel="Thêm SKU vào pool" onAdd={() => add('poolRows', emptyUnit)} onDel={(i) => del('poolRows', i)} cols={[skuCol('poolRows'), nameCol()]} />
                 <b style={{ fontSize: 13 }}>Mức giảm theo số lượng (mua cùng SKU)</b>
                 <table className="grid" style={{ maxWidth: 420 }}>
                   <thead><tr><th>Từ SL</th><th>% giảm</th><th style={{ width: 36 }} /></tr></thead>
@@ -494,7 +515,7 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
                   <Lbl label="Số lượng quà mỗi lượt">{inp(f.lowGift, (v) => set({ lowGift: v }), { w: 120, right: true })}</Lbl>
                 </div>
                 <b style={{ fontSize: 13 }}>Danh sách SKU đủ điều kiện</b>
-                <Grid<UnitRow> rows={f.lowRows} pasteTarget="lowRows" addLabel="Thêm SKU" onAdd={() => add('lowRows', emptyUnit)} onDel={(i) => del('lowRows', i)} cols={[skuCol('lowRows'), nameCol()]} />
+                <BangDong<UnitRow> an={hidden} pasteCols={PASTE_COLS[f.type]} onPaste={moPaste} rows={f.lowRows} pasteTarget="lowRows" addLabel="Thêm SKU" onAdd={() => add('lowRows', emptyUnit)} onDel={(i) => del('lowRows', i)} cols={[skuCol('lowRows'), nameCol()]} />
               </div>
             )}
           </Panel>
@@ -502,7 +523,7 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
         {paste && (
           <div className="card card-body" style={{ display: 'grid', gap: 6 }}>
             <b>Import Excel</b>
-            <span className="muted">Chép các cột từ Excel rồi dán (hoặc mở tệp CSV): <b>{paste.target === 'giftRows' ? 'Mã SKU quà | Số lượng' : paste.target === 'buyRows' ? 'Mã SKU | Số lượng' : PASTE_COLS[f.type]}</b> — mỗi dòng một mã, dòng tiêu đề tự bỏ. Dòng dán thêm vào sau các dòng đã có.</span>
+            <span className="muted" title="Chép các cột từ Excel rồi dán (hoặc mở tệp CSV) — mỗi dòng một mã, dòng tiêu đề tự bỏ; dòng dán thêm vào sau các dòng đã có">Cột: <b>{paste.target === 'giftRows' ? 'Mã SKU quà | Số lượng' : paste.target === 'buyRows' ? 'Mã SKU | Số lượng' : PASTE_COLS[f.type]}</b></span>
             <input type="file" accept=".csv,.txt,.tsv" onChange={(e) => { const file = e.target.files?.[0]; if (file) void file.text().then((t) => setPaste({ ...paste, text: t })); }} />
             <textarea className="input" rows={6} value={paste.text} onChange={(e) => setPaste({ ...paste, text: e.target.value })} placeholder={'A001\t1\t10\nA002\t2\t5'} />
             <div className="row" style={{ gap: 6 }}>
@@ -523,6 +544,9 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
         <button type="button" className="btn" disabled={out.problems.length > 0 || save.isPending} title={out.problems.join('; ') || 'Ghi và gửi người có quyền Duyệt khuyến mại'} onClick={() => save.mutate('submit')}>Gửi duyệt</button>
         {approver && <button type="button" className="btn btn-primary" disabled={out.problems.length > 0 || save.isPending} title={out.problems.join('; ') || 'Ghi, duyệt và phát hành ngay — máy bán áp từ ngày áp dụng'}
           onClick={() => save.mutate('approve')}>Duyệt (phát hành)</button>}
+        {/* NT-BH-099 B8 (6): Dừng thay ô tích "Hủy/dừng chương trình" — kết thúc hôm qua; người duyệt dừng ngay, người khác gửi duyệt bản dừng */}
+        {coTheDung(initial, editing, today()) && <button type="button" className="btn btn-danger" style={KIEU_NUT_DUNG} disabled={save.isPending} title={approver ? 'Dừng chương trình: kết thúc hôm qua, phát hành ngay' : 'Dừng chương trình: gửi duyệt bản kết thúc hôm qua'}
+          onClick={() => { if (window.confirm(`Dừng chương trình ${f.key.trim()}? Chương trình kết thúc ${yesterday()}${approver ? ' — máy bán thôi áp ngay' : ' sau khi được duyệt'}.`)) save.mutate({ act: approver ? 'approve' : 'submit', dung: true }); }}>Dừng</button>}
         <button type="button" className="btn" onClick={close}>Thoát</button></>}
       note={<span className="muted" style={{ fontSize: 12.5 }}>{save.error ? <span className="mh-bad">{errorText(save.error)}</span> : out.problems.length ? `Chưa lưu được: ${out.problems.slice(0, 3).join(' · ')}${out.problems.length > 3 ? ` (+${out.problems.length - 3})` : ''}` : (approver ? 'Ghi = nháp · Gửi duyệt = chờ người duyệt · Duyệt = phát hành ngay.' : 'Ghi = nháp · Gửi duyệt = chờ người có quyền Duyệt khuyến mại.')}</span>}
       sectionTitle="Các bước" sections={[{ ten: 'Khai báo chương trình', khaiBao: true, phan: [

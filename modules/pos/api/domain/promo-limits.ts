@@ -243,3 +243,10 @@ export const unitOf = (groups: readonly BranchGroup[]) => {
   const m = new Map(groups.flatMap((g) => g.shops.map((s) => [s.code, g.code] as const)));
   return (shop: string) => m.get(shop) ?? '';
 };
+
+// [2026-12-07 06:20 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (13): nhóm cửa hàng theo phạm vi quyền (đóng góp)
+/** Nhóm cửa hàng chỉ giữ cửa hàng trong phạm vi; nhóm không còn cửa hàng nào thì bỏ. Phạm vi null = mọi cửa hàng. */
+export function nhomTrongPhamVi<G extends { shops: { code: string }[] }>(groups: readonly G[], scope: readonly string[] | null): G[] {
+  if (!scope) return [...groups];
+  return groups.map((g) => ({ ...g, shops: g.shops.filter((s) => scope.includes(s.code)) })).filter((g) => g.shops.length > 0);
+}

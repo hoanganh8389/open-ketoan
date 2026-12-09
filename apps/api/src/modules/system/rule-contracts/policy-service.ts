@@ -42,11 +42,14 @@ export interface PolicyView {
  * Chính sách đang hiệu lực tại `at`: bản phủ ngày `at` VÀ (khi có) cửa sổ chiến dịch trong nội dung phủ ngày đó. `branch` / `channel`
  * lọc theo phạm vi khi người gọi nêu; không nêu thì không lọc. `etag` đổi khi và chỉ khi tập (chính sách, bản, băm) đổi.
  */
-export async function listPolicies(trx: Db, tenantId: string, q: { at?: string; domain?: string; branch?: string; channel?: string }) {
+// [2026-12-07 10:09 AM Võ Hoàng] NGHIEM-THU — NT-BH-096 (M1): `key` — chỉ mã đó (bản phủ ngày at theo hiệu lực sổ), BỎ QUA kiểm thời gian Từ / Đến
+// trong nội dung: màn BH18 đọc nội dung bản mới nhất của chương trình đã ngừng / hết hạn để mở form. Không có `key` → y như cũ (đóng góp)
+export async function listPolicies(trx: Db, tenantId: string, q: { at?: string; domain?: string; branch?: string; channel?: string; key?: string }) {
   const at = q.at ?? settingsToday();
   const rows = await listPublishedPolicies(trx, tenantId, { at, ruleContractPrefix: q.domain ? `${q.domain}.` : undefined });
   const items: PolicyView[] = [];
   for (const e of rows) {
+    if (q.key !== undefined && e.policyKey !== q.key) continue;
     const scope = scopeOf(e);
     if (q.branch && scope.branchCodes?.length && !scope.branchCodes.includes(q.branch)) continue;
     if (q.channel && scope.channels?.length && !scope.channels.includes(q.channel)) continue;
@@ -64,7 +67,7 @@ export async function listPolicies(trx: Db, tenantId: string, q: { at?: string; 
         const parsed = contract.params.safeParse(content);
         if (!parsed.success) view.problem = 'nội dung không đúng khuôn của Rule Contract';
         else {
-          if (!coversWindow(contract.window(parsed.data), at)) continue;
+          if (q.key === undefined && !coversWindow(contract.window(parsed.data), at)) continue;
           view.params = parsed.data;
         }
       }

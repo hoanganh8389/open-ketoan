@@ -147,7 +147,7 @@ export function CaiDatPage() {
 
   return (
     <div style={{ display: 'grid', gap: 14 }}>
-      <PageHeader title="Cài đặt bán hàng" code="BH17" subtitle="Một chỗ cho cài đặt bán lẻ: máy bán tại quầy, cách ghi sổ chứng từ bán, chênh lệch két, tài khoản hạch toán. Đổi có hiệu lực từ hôm nay, lưu lịch sử ai đổi lúc nào." />
+      <PageHeader helpKey="pos-cai-dat" title="Cài đặt bán hàng" code="BH17" subtitle="Một chỗ cho cài đặt bán lẻ: máy bán tại quầy, cách ghi sổ chứng từ bán, chênh lệch két, tài khoản hạch toán. Đổi có hiệu lực từ hôm nay, lưu lịch sử ai đổi lúc nào." />
 
       <Block title="① Máy bán tại quầy" hint="Áp cho mọi cửa hàng của đơn vị.">
         <Field label="Hạn trả hàng không cần duyệt (ngày, tính từ ngày bán)" hint={err.returnDays ?? 'Áp cho cả công ty; cửa hàng nào khác thì khai riêng ở bảng dưới. Quá hạn: máy bán gửi yêu cầu trả quá hạn, người có quyền "Duyệt trả quá hạn" (kế toán trưởng) duyệt ở BH14. Mặc định 3 ngày.'}>
@@ -199,7 +199,7 @@ export function CaiDatPage() {
             </table>
           )}
         </Field>
-        <Field label="Bán quá tồn" hint="Máy bán luôn chặn: dòng hàng thiếu tồn báo đỏ, không thanh toán được (NT-BH-021). Đơn bán lúc mất mạng gửi bù vẫn nhận, lọc ở Đơn bán máy POS.">
+        <Field label="Bán quá tồn" hint="Máy bán luôn chặn: dòng hàng thiếu tồn báo đỏ, không thanh toán được. Đơn bán lúc mất mạng gửi bù vẫn nhận, lọc ở Đơn bán máy POS.">
           <span>Luôn chặn</span>
         </Field>
         <Field label="Bắt buộc mở ca trước khi bán" hint="Chưa bật: máy bán vẫn nhận đơn khi chưa mở ca (ca theo ngày).">
@@ -234,7 +234,7 @@ export function CaiDatPage() {
             </table>
           )}
         </Field>
-        <Field label="Kho quà (hàng khuyến mại cùng mã hàng bán)" hint={'Dòng quà của máy bán và phiếu bán BH10 trừ tồn ở kho loại KKM "Kho hàng khuyến mại" của cửa hàng; hàng bán trừ kho bán; tồn hai kho không cộng chung (hết quà thì không tặng). Chưa chọn: quà trừ kho bán như cũ. Thuế / bill Z không đổi. Chưa có kho KKM: khai ở Danh mục kho (DM18).'}>
+        <Field label="Kho quà (hàng khuyến mại cùng mã hàng bán)" hint={'Dòng quà của máy bán và phiếu bán BH10 trừ tồn ở kho loại KKM "Kho hàng khuyến mại" của cửa hàng; hàng bán trừ kho bán; tồn hai kho không cộng chung (hết quà thì không tặng). Chưa chọn: quà trừ kho bán. Thuế / bill Z không đổi. Chưa có kho KKM: khai ở Danh mục kho (DM18).'}>
           {whsQ.error ? <ErrorBox error={errorText(whsQ.error)} /> : !whsQ.data ? <Loading /> : (
             <table className="grid">
               <thead><tr><th>Cửa hàng</th><th>Kho quà (KKM)</th></tr></thead>
@@ -256,7 +256,7 @@ export function CaiDatPage() {
         </Field>
       </Block>
 
-      <Block title="② Ghi sổ chứng từ bán" hint="Ghi ngay: chứng từ lên sổ khi máy bán gửi (bán lẻ mặc định ghi ngay, như POS cũ). Chờ duyệt: nằm ở Trạm chứng từ ACC14 chờ kế toán duyệt.">
+      <Block title="② Ghi sổ chứng từ bán" hint="Ghi ngay: chứng từ lên sổ khi máy bán gửi (bán lẻ mặc định ghi ngay). Chờ duyệt: nằm ở Trạm chứng từ ACC14 chờ kế toán duyệt.">
         {modesQ.error ? <ErrorBox error={errorText(modesQ.error)} /> : SALE_TYPES.map(([t, label]) => (
           <Field key={t} label={label}>
             <select className="input" value={modes[t] ?? 'approve'} disabled={!writable || !modesQ.data} onChange={(e) => setModes({ ...modes, [t]: e.target.value as Mode })}>

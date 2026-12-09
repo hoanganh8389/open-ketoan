@@ -15,6 +15,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { workBranch } from '@/lib/workBranch';
+import { cotTon, rongBangChon } from './ton-chon-hang';
 
 // Form thêm nhanh mở từ nút + của ô chọn (tải khi cần, tránh vòng import với màn danh mục).
 const PartnerEditor = lazy(() => import('@/features/catalog/PartnersPage').then((m) => ({ default: m.PartnerEditor })));
@@ -214,7 +215,8 @@ function SingleCodePicker({ value, onChange, options, nameOf, onSearch, loading,
     const r = input.current?.getBoundingClientRect();
     if (!r) return;
     const below = window.innerHeight - r.bottom;
-    const tableW = columns ? 110 + nameWidth + columns.reduce((n, c) => n + c.width, 0) + 24 + columns.length * 8 : 380;
+    // [2026-12-07 09:00 PM Võ Hoàng] Sửa BH10 — đủ rộng cho mọi cột + khe + lề dòng + viền + thanh cuộn dọc: thanh cuộn không che cột cuối (Tồn) (đóng góp)
+    const tableW = columns ? rongBangChon(columns, nameWidth) : 380;
     const width = Math.min(Math.max(r.width, tableW), window.innerWidth - 16);
     setPos({ left: Math.max(8, Math.min(r.left, window.innerWidth - width - 8)), top: below < 260 && r.top > below ? r.top : r.bottom, width, up: below < 260 && r.top > below });
   };
@@ -441,16 +443,20 @@ interface ItemRow { sku: string; name: string; unit: string; stock?: number | nu
 
 /**
  * Chọn mã hàng — tìm theo mã hoặc tên trong danh mục hàng và các mã đã có phát sinh kho.
- * Danh sách xổ dạng bảng Mã · Tên · ĐVT · Tồn (tồn của chi nhánh đang làm việc, chưa chọn thì cộng mọi chi nhánh).
+ * Danh sách xổ dạng bảng Mã · Tên · ĐVT · Tồn (dòng phiếu: tồn của chi nhánh đang chọn trên phiếu — `stockBranch`; ô khác: chi nhánh đang làm việc,
+ * chưa chọn thì cộng mọi chi nhánh).
  * `canAdd`: thêm mặt hàng ngay tại chỗ (nút +, F9) — dùng trên dòng chứng từ.
  */
 // [2026-11-19 Nguyễn Văn Thủy] đã chọn nhãn hàng (nhóm cấp 2) thì chỉ tìm / chọn được mặt hàng thuộc nhãn đó (đóng góp)
 // [2026-11-19 Nguyễn Văn Thủy] khoanh vùng theo hàng hoá của hợp đồng + nút điền nhanh các mã đã khai (đóng góp)
 // [2026-11-27 03:55 PM Nguyễn Văn Thủy] MH22 — thêm nhanh mặt hàng từ dòng hoá đơn NCC: điền sẵn tên, ĐVT, thuế suất, giá mua theo NCC (đóng góp)
 /** Điền sẵn khi bấm + thêm mặt hàng (vd từ dòng hoá đơn NCC): tên, ĐVT, thuế suất, giá mua theo NCC. */
-// [2026-12-05 02:40 AM Nguyễn Văn Thủy] DM10 — typeCode: thêm mặt hàng từ thẻ CCDC / TSCĐ / chờ phân bổ thì loại hàng điền sẵn (một bảng mặt hàng) (đóng góp)
-export interface ThemHangGoiY { name?: string; unit?: string; typeCode?: string; taxRate?: number | null; ncc?: { partnerCode: string; unit: string; price: number | null; validFrom: string; nccSku: string } }
-export function ItemPicker({ canAdd, only, brands, skus, addInitial, themNgay, ...p }: BaseProps & { addInitial?: ThemHangGoiY; canAdd?: boolean; /** Đổi số này (khác 0) để mở ngay form thêm mặt hàng (nút "Tạo mã mới" bên ngoài ô). */ themNgay?: number; only?: (sku: string) => boolean; /** Chỉ mặt hàng thuộc các nhãn này (trống = mọi nhãn). */ brands?: string[]; /** Chỉ các mã này (vd hàng hoá của hợp đồng; trống = không khoanh). */ skus?: string[] }) {
+// [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — groupCode: thêm mặt hàng từ thẻ CCDC / TSCĐ / dòng hoá đơn theo mục đích mua thì NHÓM HÀNG (danh mục
+//   hàng hoá, dịch vụ) điền sẵn, mã tự sinh theo nhóm; bỏ loại hàng (đóng góp)
+export interface ThemHangGoiY { name?: string; unit?: string; groupCode?: string; taxRate?: number | null; ncc?: { partnerCode: string; unit: string; price: number | null; validFrom: string; nccSku: string } }
+// [2026-12-07 09:00 PM Võ Hoàng] Sửa BH10 — stockBranch: tồn theo chi nhánh đang chọn trên phiếu (đổi chi nhánh → nạp lại), phiếu chưa chọn chi nhánh → "–" (đóng góp)
+// [2026-12-07 09:40 PM Võ Hoàng] Sửa BH10 (chốt Hoàng) — stockWarehouse: tồn theo phân kho đang chọn trên phiếu, nhãn "Tồn (CN02-K1)" (đóng góp)
+export function ItemPicker({ canAdd, only, brands, skus, addInitial, themNgay, stockBranch, stockWarehouse, ...p }: BaseProps & { /** Chi nhánh của phiếu đang lập: cột Tồn theo chi nhánh này ('' = phiếu chưa chọn chi nhánh → không hiện tồn). Không truyền = chi nhánh đang làm việc. */ stockBranch?: string; /** Phân kho của phiếu (kho xuất / nhận / kiểm): tồn theo kho này ('' = chưa có kho → "–"). Không truyền = cả chi nhánh. */ stockWarehouse?: string; addInitial?: ThemHangGoiY; canAdd?: boolean; /** Đổi số này (khác 0) để mở ngay form thêm mặt hàng (nút "Tạo mã mới" bên ngoài ô). */ themNgay?: number; only?: (sku: string) => boolean; /** Chỉ mặt hàng thuộc các nhãn này (trống = mọi nhãn). */ brands?: string[]; /** Chỉ các mã này (vd hàng hoá của hợp đồng; trống = không khoanh). */ skus?: string[] }) {
   const brandKey = (brands ?? []).filter(Boolean).join(',');
   const skuKey = (skus ?? []).filter(Boolean).join(',');
   const [q, setQ] = useState('');
@@ -460,10 +466,12 @@ export function ItemPicker({ canAdd, only, brands, skus, addInitial, themNgay, .
   useEffect(() => { const t = setTimeout(() => setDebounced(q), 250); return () => clearTimeout(t); }, [q]);
   // [2026-12-04 09:30 AM Nguyễn Văn Thủy] MH22 — nút "Tạo mã mới" ngoài ô (dòng hoá đơn chưa có mã) mở form thêm mặt hàng điền sẵn (đóng góp)
   useEffect(() => { if (themNgay && canAdd) setAdding(''); }, [themNgay]); // eslint-disable-line react-hooks/exhaustive-deps
-  const branchCode = workBranch.get() || undefined;
-  const list = useQuery({ queryKey: ['inventory-items', debounced, branchCode, brandKey, skuKey], queryFn: () => api.get<ItemRow[]>('/api/v1/inventory/items', { search: debounced, limit: 50, branchCode, brands: brandKey || undefined, skus: skuKey || undefined }), staleTime: 60_000 });
+  const ton = cotTon(stockBranch, workBranch.get(), stockWarehouse);
+  const branchCode = ton.branch;
+  const warehouseCode = ton.warehouse;
+  const list = useQuery({ queryKey: ['inventory-items', debounced, branchCode, warehouseCode, brandKey, skuKey], queryFn: () => api.get<ItemRow[]>('/api/v1/inventory/items', { search: debounced, limit: 50, branchCode, warehouseCode, brands: brandKey || undefined, skus: skuKey || undefined }), staleTime: 60_000 });
   const current = useQuery({ queryKey: ['inventory-items', 'name', p.value], enabled: Boolean(p.value), queryFn: () => api.get<ItemRow[]>('/api/v1/inventory/items', { search: p.value, limit: 5 }), staleTime: 5 * 60_000 });
-  const options = useMemo(() => (list.data ?? []).filter((x) => !only || only(x.sku)).map<PickOption>((x) => ({ code: x.sku, name: x.name, hint: x.unit || undefined, cells: [x.unit, x.stock ?? null] })), [list.data]);
+  const options = useMemo(() => (list.data ?? []).filter((x) => !only || only(x.sku)).map<PickOption>((x) => ({ code: x.sku, name: x.name, hint: x.unit || undefined, cells: [x.unit, ton.show ? x.stock ?? null : '–'] })), [list.data, ton.show]);
   return (
     <>
       <CodePicker
@@ -473,7 +481,7 @@ export function ItemPicker({ canAdd, only, brands, skus, addInitial, themNgay, .
         onSearch={setQ}
         loading={list.isFetching}
         emptyText={skuKey ? 'Không có mã khớp trong hàng hoá của hợp đồng' : brandKey ? 'Không có mặt hàng khớp thuộc nhãn đã chọn' : 'Không có mặt hàng khớp'}
-        columns={[{ label: 'ĐVT', width: 70 }, { label: branchCode ? `Tồn (${branchCode})` : 'Tồn', width: 90, num: true }]}
+        columns={[{ label: 'ĐVT', width: 70 }, { label: ton.label, width: 90, num: true }]}
         nameWidth={300}
         onAdd={canAdd && can('catalog:write') ? (t) => setAdding(t) : undefined}
         addLabel="Thêm mặt hàng"
@@ -481,8 +489,8 @@ export function ItemPicker({ canAdd, only, brands, skus, addInitial, themNgay, .
       {adding !== null && (
         <Suspense fallback={null}>
           <ProductEditor sku={null}
-            initial={adding.trim() || addInitial?.name || addInitial?.unit || addInitial?.typeCode ? {
-              ...(addInitial?.typeCode ? { typeCode: addInitial.typeCode, noSale: true } : {}),
+            initial={adding.trim() || addInitial?.name || addInitial?.unit || addInitial?.groupCode ? {
+              ...(addInitial?.groupCode ? { groupCode: addInitial.groupCode } : {}),
               ...(adding.trim() || addInitial?.name ? { name: adding.trim() || addInitial?.name } : {}),
               ...(addInitial?.unit ? { units: [{ unit: addInitial.unit, ratio: 1, isDefault: true, isPurchaseDefault: true, weightKg: null, note: '' }] } : {}),
             } : undefined}

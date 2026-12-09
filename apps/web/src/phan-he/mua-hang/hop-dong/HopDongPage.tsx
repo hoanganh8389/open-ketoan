@@ -52,6 +52,7 @@ import { DangKyApDung } from './DangKyApDung';
 import '../mua-hang.css';
 import { loaiDangDung, useLoaiThue } from '@/lib/thueGtgt';
 import { ghiLoiForm } from '@/lib/kiemForm';
+import { NgayInput } from '@/components/NgayInput';
 
 const badge = (c: ContractRow) => <span className={`badge ${c.statusText === 'Đang hiệu lực' ? 'badge-ok' : c.statusText === 'Hết hiệu lực' || c.status === 'pending' ? 'badge-warn' : c.status === 'cancelled' ? 'badge-bad' : 'badge-gray'}`}>{c.statusText}</span>;
 
@@ -769,9 +770,9 @@ export function ThongTinHopDong({ v, set, isNew, khoaNcc, branchList, khoaLoai, 
         {isNew && !khoaNcc ? <PartnerPicker value={v.partnerCode} onChange={(p) => set({ partnerCode: p })} activeOnly kind={kindPick} addKind={kindPick ?? 'supplier'} />
           : <div className="input" style={{ background: 'var(--surface-2, #f4f6f9)' }}><b className="mono">{v.partnerCode}</b> {names.partnerName(v.partnerCode)}</div>}
       </Field>
-      <Field label="Ngày ký (*)" error={loi.signedDate}><input className="input" type="date" value={v.signedDate ?? ''} disabled={khoaSauDuyet} title={khoaSauDuyet ? 'Hợp đồng đã duyệt — ngày ký không đổi' : undefined} onChange={(e) => set({ signedDate: e.target.value || null })} /></Field>
-      <Field label="Hiệu lực từ (*)" error={loi.startDate}><input className="input" type="date" value={v.startDate ?? ''} disabled={khoaSauDuyet} title={khoaSauDuyet ? 'Hợp đồng đã duyệt — hiệu lực từ không đổi (gia hạn bằng Hiệu lực đến)' : undefined} onChange={(e) => set({ startDate: e.target.value || null })} /></Field>
-      <Field label="Hiệu lực đến" tip="Trống = không thời hạn" error={loi.endDate}><input className="input" type="date" value={v.endDate ?? ''} onChange={(e) => set({ endDate: e.target.value || null })} /></Field>
+      <Field label="Ngày ký (*)" error={loi.signedDate}><NgayInput className="input" value={v.signedDate ?? ''} disabled={khoaSauDuyet} title={khoaSauDuyet ? 'Hợp đồng đã duyệt — ngày ký không đổi' : undefined} onChange={(e) => set({ signedDate: e.target.value || null })} /></Field>
+      <Field label="Hiệu lực từ (*)" error={loi.startDate}><NgayInput className="input" value={v.startDate ?? ''} disabled={khoaSauDuyet} title={khoaSauDuyet ? 'Hợp đồng đã duyệt — hiệu lực từ không đổi (gia hạn bằng Hiệu lực đến)' : undefined} onChange={(e) => set({ startDate: e.target.value || null })} /></Field>
+      <Field label="Hiệu lực đến" tip="Trống = không thời hạn" error={loi.endDate}><NgayInput className="input" value={v.endDate ?? ''} onChange={(e) => set({ endDate: e.target.value || null })} /></Field>
       {!trang && <BranchMultiSelect label="Chi nhánh áp dụng" value={v.branchCodes.join(',')} onChange={(x) => set({ branchCodes: x ? x.split(',') : [] })} branches={branchList} />}
       {!trang && <Field label="Trạng thái" tip="Nháp: đang thương lượng — ghi xong bấm Gửi duyệt. Đang hiệu lực (đã duyệt): lập chứng từ theo hợp đồng được. Người có quyền duyệt ghi thẳng Đang hiệu lực được. Thanh lý ở bước Tệp, thanh lý">
         <select className="select input" value={v.status} disabled={v.status === 'liquidated' || v.status === 'pending' || v.status === 'cancelled' || (!coDuyet && v.status !== 'active')} title={v.status === 'pending' ? 'Đang chờ duyệt — dùng nút Duyệt / Từ chối' : v.status === 'cancelled' ? 'Hợp đồng đã huỷ' : v.status === 'liquidated' ? 'Hợp đồng đã thanh lý' : !coDuyet && v.status !== 'active' ? 'Hợp đồng mới ghi Nháp rồi bấm Gửi duyệt — người có quyền duyệt mới đặt Đang hiệu lực' : undefined} onChange={(e) => set({ status: e.target.value as ContractStatus })}>
@@ -864,7 +865,7 @@ function XacNhanDieuChinh({ code, doi, onClose, onDone }: { code: string; doi: {
       <ErrorBox error={err || null} />
       <table className="mh-mini full" style={{ width: '100%' }}><thead><tr><th>Nội dung</th><th>Trước</th><th>Sau</th></tr></thead>
         <tbody>{doi.map((d) => <tr key={d.field}><td>{d.label}</td><td className="muted">{hienGiaTri(d.field, d.truoc)}</td><td><b>{hienGiaTri(d.field, d.sau)}</b></td></tr>)}</tbody></table>
-      <Field label="Hiệu lực từ (*)" tip="Phiếu lập từ ngày này theo nội dung mới; phiếu trước đó giữ nội dung cũ" error={daBam && !ngay ? 'Chọn ngày hiệu lực' : null}><input className="input" type="date" value={ngay} onChange={(e) => setNgay(e.target.value)} /></Field>
+      <Field label="Hiệu lực từ (*)" tip="Phiếu lập từ ngày này theo nội dung mới; phiếu trước đó giữ nội dung cũ" error={daBam && !ngay ? 'Chọn ngày hiệu lực' : null}><NgayInput className="input" value={ngay} onChange={(e) => setNgay(e.target.value)} /></Field>
       <Field label="Lý do điều chỉnh (*)" full error={daBam && !lyDo.trim() ? 'Nhập lý do điều chỉnh' : null}><input className="input" value={lyDo} autoFocus placeholder="vd Theo thoả thuận bổ sung với nhà cung cấp ngày …" onChange={(e) => setLyDo(e.target.value)} /></Field>
       <div className="muted full" style={{ fontSize: 12 }}>Duyệt xong mới áp vào hợp đồng. Bản phụ lục đã ký đính kèm ở Hồ sơ đính kèm.</div>
     </Modal>
@@ -917,7 +918,7 @@ function ThanhLyHopDong({ c, docs, onClose, onDone }: { c: ContractRow; docs: St
         </table>
         <div className={`alert ${conLai ? 'alert-warn' : 'alert-ok'}`} style={{ marginBottom: 10 }}>{conLai ? `Còn ${conLai} nghĩa vụ chưa hoàn tất — vẫn thanh lý được; các khoản còn lại xử lý theo quy chế, giữ liên kết với hợp đồng.` : 'Đã hoàn tất các nghĩa vụ — đủ điều kiện thanh lý.'}</div>
         <div className="hd-grid">
-          <Field label="Ngày thanh lý (*)"><input className="input" type="date" value={ngay} min={c.startDate ?? undefined} onChange={(e) => setNgay(e.target.value)} /></Field>
+          <Field label="Ngày thanh lý (*)"><NgayInput className="input" value={ngay} min={c.startDate ?? undefined} onChange={(e) => setNgay(e.target.value)} /></Field>
           <Field label="Nội dung thanh lý (*)" full error={loi}><textarea className="input" rows={3} maxLength={1000} value={noiDung} placeholder="vd Hết thời hạn hiệu lực, đã đối chiếu công nợ, quyết toán thưởng quý IV" onChange={(e) => setNoiDung(e.target.value)} /></Field>
         </div>
         <h4 className="mh-h4" style={{ marginTop: 6 }}>Hồ sơ đính kèm</h4>

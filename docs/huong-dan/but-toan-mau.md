@@ -1,6 +1,6 @@
 # Bút toán mẫu (BT01) và bút toán lặp (BT02)
 
-Dùng cho các phiếu lặp đi lặp lại: tiền thuê nhà, phân bổ chi phí trả trước, trích khấu hao thủ công, lương, phí ngân hàng…
+Dùng cho các phiếu lặp đi lặp lại: tiền thuê nhà, phân bổ chi phí, trích khấu hao thủ công, lương, phí ngân hàng…
 
 ## Bút toán mẫu (BT01)
 

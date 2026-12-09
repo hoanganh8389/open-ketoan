@@ -12,6 +12,7 @@ import { useThaoTac } from '@/lib/manHinh';
 import { LOAI_VAN_BAN, aiApi, type AiCauHinh, type DongLichSu, type GoiYMau, type MauHoc } from '@/lib/ai';
 import { ChiTietNhanDien } from '@/phan-he/mua-hang/hop-dong/ChiTietNhanDien';
 import '@/phan-he/mua-hang/mua-hang.css';
+import { NgayInput } from '@/components/NgayInput';
 
 type The = 'ket-noi' | 'mau-hoc' | 'lich-su';
 const MO_HINH: Record<AiCauHinh['nhaCungCap'], [string, string][]> = {
@@ -172,8 +173,8 @@ function LichSuTab() {
   return (
     <>
       <div className="row" style={{ gap: 8, marginBottom: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-        <label className="muted">Từ</label><input className="input" type="date" value={tu} onChange={(e) => setTu(e.target.value)} />
-        <label className="muted">Đến</label><input className="input" type="date" value={den} max={homNay} onChange={(e) => setDen(e.target.value)} />
+        <label className="muted">Từ</label><NgayInput className="input" value={tu} onChange={(e) => setTu(e.target.value)} />
+        <label className="muted">Đến</label><NgayInput className="input" value={den} max={homNay} onChange={(e) => setDen(e.target.value)} />
         <select className="select input" style={{ width: 150 }} value={trangThai} onChange={(e) => setTrangThai(e.target.value)}><option value="">Mọi kết quả</option><option value="xong">Đọc được</option><option value="loi">Lỗi</option></select>
       </div>
       <ErrorBox error={q.error ? errorText(q.error) : null} />

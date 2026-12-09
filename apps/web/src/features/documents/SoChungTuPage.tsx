@@ -39,7 +39,7 @@ const STATUS_CLASS: Record<Status, string> = { draft: 'muted', pending: 'text-wa
 const TYPES: [string, string][] = [
   // [2026-11-19 Nguyễn Văn Thủy] loại <nghiệp vụ>.<loại> theo chứng từ là gì (0166) (đóng góp)
   ['', 'Mọi loại'], ['purchase.', 'Mua hàng (mọi loại)'], ['purchase.contract', 'Hợp đồng mua hàng'], ['purchase.order', 'Đơn đặt hàng'], ['purchase.invoice', 'Hoá đơn NCC'],
-  ['pricing.policy', 'Chính sách mua hàng'], ['pricing.price_list', 'Bảng giá mua'], ['inventory.', 'Kho (mọi loại)'], ['inventory.receipt', 'Phiếu nhập kho'], ['inventory.issue', 'Phiếu xuất (trả NCC, xuất tặng)'],
+  ['pricing.policy', 'Chính sách mua hàng'], ['pricing.price_list', 'Bảng giá mua'], ['inventory.', 'Kho (mọi loại)'], ['stock.receipt', 'Phiếu nhập kho'], ['stock.issue', 'Phiếu xuất kho'], ['inventory.receipt', 'Mua hàng nhập kho'], ['inventory.issue', 'Trả hàng NCC, xuất khác'],
   ['inventory.transfer', 'Chuyển kho'], ['finance.', 'Tiền (mọi loại)'], ['finance.payment', 'Thanh toán NCC'], ['finance.payment_request', 'Đề nghị thanh toán'],
   ['contract.', 'Hợp đồng khác (thuê, dịch vụ…)'],
   // [2026-11-19 10:45 AM Võ Hoàng] NT-BH-033 — loại chứng từ bán: đơn máy bán / đơn đặt hàng bán, phiếu bán, phiếu trả, voucher, tích điểm
@@ -152,22 +152,31 @@ export function SoChungTuPage() {
   // [2026-12-07 03:00 AM Nguyễn Văn Thủy] VD — mở từ số việc dở của trang Quy trình: ?loai=<các loại>&trang-thai=<trạng thái>&xem=danh-sach;
   //   việc dở có thể lập từ lâu nên bỏ giới hạn kỳ (từ 01/01/2000) (đóng góp)
   const [sp] = useSearchParams();
-  const tuQuyTrinh = Boolean(sp.get('loai'));
+  // [2026-12-07 08:00 PM Nguyễn Văn Thủy] VD — ?mat-hang= / ?lo= / ?q= (mở từ phiếu kho, dòng hàng): tra mọi chứng từ có mặt hàng / lô đó (docs/nghiep-vu/44 §8) (đóng góp)
+  const tuQuyTrinh = Boolean(sp.get('loai') || sp.get('mat-hang') || sp.get('lo') || sp.get('q'));
   const [tab, setTab] = useState<Tab>(() => { const t = sp.get('trang-thai') as Tab | null; return t && (t === 'all' || t in STATUS_TEXT) ? t : 'all'; });
-  const [f, setF] = useState({ from: tuQuyTrinh ? '2000-01-01' : periodFrom(), to: defaultTo(), branchCode: '', docType: sp.get('loai') ?? '', q: '' });
+  const [f, setF] = useState({ from: tuQuyTrinh ? '2000-01-01' : periodFrom(), to: defaultTo(), branchCode: '', docType: sp.get('loai') ?? '', q: sp.get('q') ?? '', item: sp.get('mat-hang') ?? '', lot: sp.get('lo') ?? '' });
   const [xem, setXem] = useState<'hanh-trinh' | 'danh-sach'>(sp.get('xem') === 'danh-sach' ? 'danh-sach' : 'hanh-trinh');
   const [open, setOpen] = useState<string | null>(null);
   const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch }));
 
+  const itemParams = { ...(f.item.trim() ? { item: f.item.trim() } : {}), ...(f.lot.trim() ? { lot: f.lot.trim() } : {}) };
   const q = useQuery({
     queryKey: ['business-documents', f, tab],
-    queryFn: () => api.get<{ items: Doc[]; counts: Partial<Record<Status, number>> }>('/api/v1/business-documents', {
+    queryFn: () => api.get<{ items: Doc[]; counts: Partial<Record<Status, number>>; itemSkus?: string[] }>('/api/v1/business-documents', {
       from: f.from, to: f.to, ...(f.branchCode ? { branchCode: f.branchCode } : {}), ...(f.docType ? { docType: f.docType } : {}),
-      ...(f.q.trim() ? { q: f.q.trim() } : {}), ...(tab !== 'all' ? { status: tab } : {}), limit: 1000,
+      ...(f.q.trim() ? { q: f.q.trim() } : {}), ...(tab !== 'all' ? { status: tab } : {}), ...itemParams, limit: 1000,
     }),
     placeholderData: keepPreviousData,
   });
   const rows = q.data?.items ?? [];
+  const skus = new Set(q.data?.itemSkus ?? []);
+  /** Số lượng của mặt hàng đang tra trên phiếu kho (dòng sổ kho trong meta.lines); chứng từ khác để trống — mở chứng từ để xem dòng. */
+  const slKhop = (r: Doc) => {
+    const ls = (r.meta as { lines?: { sku: string; qty: number }[] } | undefined)?.lines;
+    if (!skus.size || !Array.isArray(ls) || !r.docType.startsWith('stock.')) return null;
+    return ls.filter((l) => skus.has(l.sku)).reduce((s, l) => s + Number(l.qty || 0), 0);
+  };
   const counts = q.data?.counts ?? {};
   const all = Object.values(counts).reduce((s, n) => s + (n ?? 0), 0);
   const tabText = (s: Status) => `${STATUS_TEXT[s]} (${counts[s] ?? 0})`;
@@ -181,6 +190,7 @@ export function SoChungTuPage() {
     { key: 'workBranchCode', header: 'Chi nhánh đang làm việc', type: 'code', title: 'Chi nhánh người lập đang làm việc lúc lập chứng từ (chứng từ cũ: bằng chi nhánh lập chứng từ)', value: (r) => r.workBranchCode ?? r.branchCode },
     { key: 'partnerRef', header: 'Mã đối tượng', type: 'code', title: 'Mã nhà cung cấp / khách hàng / đối tượng' },
     { key: 'partnerName', header: 'Tên đối tượng', title: 'Tên nhà cung cấp / khách hàng / đối tượng' },
+    ...(skus.size ? [{ key: 'slKhop', header: 'SL mặt hàng', type: 'qty' as const, title: 'Số lượng thực nhập / thực xuất của mặt hàng đang tra trên phiếu kho (theo sổ kho)', value: (r: Doc) => slKhop(r) ?? '' }] : []),
     { key: 'total', header: 'Tổng tiền', type: 'money', sum: true, title: 'Tổng tiền của chứng từ' },
     { key: 'status', header: 'Trạng thái', title: 'Trạng thái chuẩn (trong ngoặc: trạng thái riêng của phân hệ)', value: (r) => STATUS_TEXT[r.status],
       render: (r) => <span className={STATUS_CLASS[r.status]} title={r.statusRaw}>{STATUS_TEXT[r.status]}</span> },
@@ -207,6 +217,12 @@ export function SoChungTuPage() {
             <label className="field" title="Tìm theo số chứng từ hoặc mã đối tượng">Tìm số / đối tượng
               <input value={f.q} onChange={(e) => set({ q: e.target.value })} placeholder="vd DDH-2026, NCC001" />
             </label>
+            <label className="field" title="Mã hàng, mã vạch, tên hàng hoặc mã tài sản / CCDC: mọi chứng từ có dòng mặt hàng đó (mua, nhập, xuất, chuyển kho, bán, trả, kiểm kê…)">Mặt hàng
+              <input value={f.item} onChange={(e) => set({ item: e.target.value })} placeholder="Mã, mã vạch, tên hàng" />
+            </label>
+            <label className="field" title="Số lô: các phiếu nhập / xuất kho có lô này">Lô
+              <input value={f.lot} onChange={(e) => set({ lot: e.target.value })} placeholder="Số lô" />
+            </label>
           </>
         }
       >
@@ -224,7 +240,7 @@ export function SoChungTuPage() {
           <ErrorBox error={q.error ? errorText(q.error) : null} />
           {xem === 'hanh-trinh' ? (
             <HanhTrinhChungTu onOpen={setOpen} params={{ from: f.from, to: f.to, ...(f.branchCode ? { branchCode: f.branchCode } : {}), ...(f.docType ? { docType: f.docType } : {}),
-              ...(f.q.trim() ? { q: f.q.trim() } : {}), ...(tab !== 'all' ? { status: tab } : {}), limit: 300 }} />
+              ...(f.q.trim() ? { q: f.q.trim() } : {}), ...(tab !== 'all' ? { status: tab } : {}), ...itemParams, limit: 300 }} />
           ) : q.isLoading ? <Loading /> : !rows.length ? <Empty text="Không có chứng từ nào trong kỳ theo bộ lọc này" /> : (
             <DataGrid storageKey="ht18-so-chung-tu" rows={rows} rowKey={(r) => r.docRef} onRowClick={(r) => setOpen(r.docRef)} columns={columns} exportName={`HT18-so-chung-tu-${f.from}-${f.to}`} />
           )}

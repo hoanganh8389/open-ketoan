@@ -62,7 +62,8 @@ describe('PHASE-045 B3b — main-uar.ts: open-ketoan qua createServer', () => {
   // [2026-12-06 07:25 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — V4 (mới, B3b phần 2): xác thực của lõi chạy trước CORS mà app gắn trong extend ⇒ preflight OPTIONS 401
   //   (đường cũ 204). Giao diện khác origin (dev Vite) bị trình duyệt chặn; bản Docker cùng origin qua nginx không bị. Gỡ ở LÕI (app không đổi được thứ tự hook).
   //   it.fails: đạt khi lỗi còn; lõi sửa xong thì test này đỏ — nhắc bỏ it.fails và dòng V4 ở B3-UAR-ENTRY.
-  it.fails('V4 — CORS preflight trên đường UAR trả 204 như đường cũ', async () => {
+  // [2026-12-07 10:03 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-19: lõi open-silk 0.8.0-beta.11 sửa V4 (open-silk #465) ⇒ bỏ it.fails, preflight phải 204 trên cả hai đường
+  it('V4 — CORS preflight trên đường UAR trả 204 như đường cũ', async () => {
     const pre = { method: 'OPTIONS' as const, url: '/api/v1/modules', headers: { origin: 'http://localhost:8088', 'access-control-request-method': 'GET' } };
     expect((await legacy.inject(pre)).statusCode).toBe(204);
     expect((await uar.app.inject(pre)).statusCode).toBe(204);

@@ -18,7 +18,7 @@ import { accountRepository, documentChecks } from '../../../kernel/public.js';
 import { reportRepository, type BalanceRow } from './report.repository.js';
 import { incomeStatement } from './income-statement.js';
 import { balanceSheet } from './balance-sheet.js';
-// [2026-11-03 12:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W5 (SC-LAYER-2): chi phí trả trước của phân hệ Tài sản qua cổng
+// [2026-11-03 12:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W5 (SC-LAYER-2): chi phí chờ phân bổ của phân hệ Tài sản qua cổng
 import { keToanPorts } from '../ports.js';
 import { cashBalances, cashItems, postingSummary, taxSummary, type PostingSummaryGroup } from './extra-reports.js';
 import { cashFlow, cashJournal, purchaseJournal, salesJournal, voucherListing } from './journals.js';

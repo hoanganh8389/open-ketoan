@@ -14,11 +14,35 @@
  *   - Chưa có: `bookMode`, `envLabel`, `bugReportUrl` trong thân `/api/v1/system/health` (route của lõi) — giao diện mất dải nhãn
  *     môi trường / nút báo lỗi trên đường này; hướng xử lý ghi ở B3-UAR-ENTRY §6, làm trước khi đổi mặc định.
  */
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { ServerHandle } from '@bizcity/server';
+import type { LockInput, ServerHandle } from '@bizcity/server';
 
 const SERVICE = 'api';
+
+// [2026-12-07 11:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-11 phần 3: MỘT nguồn tham số cho cả lúc chạy (createKetoanServer) lẫn bộ sinh lock
+//   (scripts/uar-lock.mjs) ⇒ lock không thể lệch tham số chạy. Module: đúng danh sách module SDK mà đường nạp hiện tại tìm thấy (discoverSdkModules);
+//   lõi chưa nạp module qua `createServer({ modules })` (B6), nên lock khoá chúng bằng `hashModuleDir` như registry cũ đang làm.
+/** Tham số UAR của open-ketoan: app, nguồn migration, module SDK (manifest + thư mục). Không chạm CSDL. */
+export type KetoanUarInputs = Required<Pick<LockInput, 'app' | 'migrations' | 'modules'>>;
+
+export async function ketoanUarInputs(): Promise<KetoanUarInputs> {
+  const { MIGRATIONS_DIR } = await import('@bizcity/platform/db/paths');
+  const { discoverSdkModules } = await import('./core/sdk-modules.js');
+  const root = fileURLToPath(new URL('../../../', import.meta.url)); // gốc repo — src/ và dist/ cùng độ sâu
+  const manifest = JSON.parse(readFileSync(path.join(root, 'bizcity.app.json'), 'utf8')) as { id: string };
+  const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')) as { version: string };
+  return {
+    app: { id: manifest.id, version: pkg.version },
+    migrations: [{ name: 'app', dir: MIGRATIONS_DIR }],
+    modules: discoverSdkModules().map((m) => ({
+      manifest: { key: m.key, version: m.manifest.version },
+      requires: { modules: (m.manifest as { requires?: { modules?: Record<string, string> } }).requires?.modules ?? {} },
+      dir: m.dir,
+    })),
+  };
+}
 
 export interface KetoanServerOptions {
   /** 'production' bắt băm module khớp sổ (UAR). Mặc định theo NODE_ENV như lõi. */
@@ -31,7 +55,7 @@ export interface KetoanServerOptions {
 export async function createKetoanServer(opts: KetoanServerOptions = {}): Promise<ServerHandle> {
   await import('./ketoan-legacy-nap.js'); // vai / quyền, hook migration, cổng MASTERDATA… — trước khi lõi nạp phần còn lại
   const { createServer } = await import('@bizcity/server');
-  const { MIGRATIONS_DIR } = await import('@bizcity/platform/db/paths');
+  const inputs = await ketoanUarInputs();
   const { DEFAULT_SITE_ID, withSite } = await import('@bizcity/platform/db/site');
   const { assembleApp } = await import('./app.js');
   const { ketoanReadinessL1 } = await import('./modules/system/system.routes.js');
@@ -39,7 +63,7 @@ export async function createKetoanServer(opts: KetoanServerOptions = {}): Promis
     ...(opts.profile ? { profile: opts.profile } : {}),
     logger: opts.logger ?? true,
     service: SERVICE,
-    migrations: [{ name: 'app', dir: MIGRATIONS_DIR }],
+    migrations: inputs.migrations,
     events: true,
     moduleActions: false,
     observability: { metricsRoute: false },

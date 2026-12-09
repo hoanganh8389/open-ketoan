@@ -13,6 +13,7 @@ import { a, aiApi, d, n, o, s, type J } from '@/lib/ai';
 import { purchaseApi, vnd, type ContractRow } from '../du-lieu';
 import { newPolicy } from '../chinh-sach/PolicyForm';
 import { CODE_PREFIX, ruleText } from '../chinh-sach/quyTac';
+import { NgayInput } from '@/components/NgayInput';
 
 export interface NguonScan { id: string; ketQua: J; nhan: string }
 
@@ -98,7 +99,7 @@ function LapBangGia({ c, nguon, onClose }: { c: ContractRow; nguon: NguonScan; o
                 <td><ItemPicker value={r.sku} onChange={(v) => set(i, { sku: v, chon: Boolean(v), unit: '', theo: v ? 'chọn tay' : '' })} placeholder="Chọn mã hàng" />{r.theo && <div className="muted" style={{ fontSize: 11 }}>khớp theo {r.theo}</div>}</td>
                 <td>{r.sku ? <select className="select input" value={dvtCua(r)} onChange={(e) => set(i, { unit: e.target.value })}>{(dvt.data?.[r.sku] ?? []).map((u) => <option key={u.unit} value={u.unit}>{u.unit}{u.ratio !== 1 ? ` ×${u.ratio}` : ''}</option>)}</select> : <span className="muted">{r.dvtDoc}</span>}</td>
                 <td><NumInput value={giaChuaThue(r, i)} onChange={(v) => set(i, { gia: v })} /></td>
-                <td><input className="input" type="date" value={r.tuNgay} onChange={(e) => set(i, { tuNgay: e.target.value })} /></td>
+                <td><NgayInput className="input" value={r.tuNgay} onChange={(e) => set(i, { tuNgay: e.target.value })} /></td>
                 <td><input className="input" value={r.ghiChu} onChange={(e) => set(i, { ghiChu: e.target.value })} /></td>
               </tr>))}</tbody>
           </table></div>)}
@@ -161,7 +162,7 @@ function LapChinhSach({ c, nguon, onClose }: { c: ContractRow; nguon: NguonScan;
               <td><input className="input" value={r.ten} onChange={(e) => set(i, { ten: e.target.value })} />{daCo(r) && <div className="nd-ok" style={{ fontSize: 11.5 }}>đã lập</div>}</td>
               <td><select className="select input" value={r.kind} onChange={(e) => set(i, { kind: e.target.value as PolicyKind })}>{Object.entries(POLICY_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></td>
               <td><textarea className={`input mono${loiRule(r.ruleText) ? ' o-loi' : ''}`} rows={3} style={{ minWidth: 240, fontSize: 11.5 }} value={r.ruleText} onChange={(e) => set(i, { ruleText: e.target.value })} />{loiRule(r.ruleText) ? <div className="mh-bad" style={{ fontSize: 11 }}>{loiRule(r.ruleText)}</div> : <div className="muted" style={{ fontSize: 11.5, maxWidth: 260 }}>{moTaRule(r)}</div>}</td>
-              <td style={{ whiteSpace: 'nowrap' }}><input className="input" type="date" value={r.tu} onChange={(e) => set(i, { tu: e.target.value })} /><br /><input className="input" type="date" value={r.den} onChange={(e) => set(i, { den: e.target.value })} /></td>
+              <td style={{ whiteSpace: 'nowrap' }}><NgayInput className="input" value={r.tu} onChange={(e) => set(i, { tu: e.target.value })} /><br /><NgayInput className="input" value={r.den} onChange={(e) => set(i, { den: e.target.value })} /></td>
               <td style={{ fontSize: 12, minWidth: 220 }}>{r.moTa}</td>
             </tr>))}</tbody>
         </table>
@@ -244,7 +245,7 @@ function LapKy({ c, nguon, onClose }: { c: ContractRow; nguon: NguonScan; onClos
           <thead><tr><th>Kỳ</th><th>Nội dung</th><th>Đến hạn</th><th className="num">Số tiền</th><th className="num">Thuế</th></tr></thead>
           <tbody>{ky.map((x, i) => (
             <tr key={i}><td>{daTra.length + i + 1}</td><td><input className="input" value={x.description} onChange={(e) => set(i, { description: e.target.value })} /></td>
-              <td><input className="input" type="date" value={x.dueDate} onChange={(e) => set(i, { dueDate: e.target.value })} /></td>
+              <td><NgayInput className="input" value={x.dueDate} onChange={(e) => set(i, { dueDate: e.target.value })} /></td>
               <td><NumInput value={x.amount} onChange={(v) => set(i, { amount: v ?? 0 })} /></td><td><NumInput value={x.taxAmount} onChange={(v) => set(i, { taxAmount: v ?? 0 })} /></td></tr>))}
             <tr><td colSpan={3}><b>Cộng</b></td><td className="num"><b>{vnd(tong)}</b></td><td /></tr></tbody>
         </table>

@@ -21,6 +21,9 @@ export default async function setup(): Promise<void> {
       await client.query(`CREATE DATABASE "${name.replace(/"/g, '""')}"`);
       console.log(`Đã tạo CSDL test ${name}`);
     }
+    // [2026-12-07 08:53 AM Johnny Chu - Chu Hoàng Anh] PHAT-HANH-0.3.0 — B-12: CSDL test theo giờ Việt Nam như compose / CI (TZ) và chuẩn cài (install.diag "TimeZone");
+    //   máy chủ PostgreSQL chạy UTC thì CURRENT_DATE lệch todayVN() từ 0h–7h ⇒ test ngày hiệu lực trượt. Chỉ áp cho CSDL test (tên đã qua khuôn ở vitest.config.ts).
+    await client.query(`ALTER DATABASE "${name.replace(/"/g, '""')}" SET timezone = 'Asia/Ho_Chi_Minh'`);
   } catch (e) {
     console.warn(`Không kiểm / tạo được CSDL test ${name}: ${(e as Error).message}`);
   } finally {

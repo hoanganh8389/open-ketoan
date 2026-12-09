@@ -19,6 +19,10 @@
     ]
   },
   "actions": [
+    "kho.stock-receipt.create",
+    "kho.stock-receipt.cancel",
+    "kho.stock-issue.create",
+    "kho.stock-issue.cancel",
     "kho.transfer.create",
     "kho.transfer.update",
     "kho.transfer.receive",

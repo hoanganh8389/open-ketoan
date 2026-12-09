@@ -12,6 +12,7 @@ import { ErrorBox, Loading } from '@/components/ui';
 import { GIFT_SOURCE, P, useMuaHang, useNames, vnd } from '../du-lieu';
 import { dmy } from '../chung';
 import '../mua-hang.css';
+import { NgayInput } from '@/components/NgayInput';
 
 interface GiftRow { sku: string; name: string; branchCode: string; source: string; program: string; hasVat: boolean; openQty: number; inQty: number; outQty: number; onHand: number; unitValue: number; docs: string[] }
 interface Budget { policy: string; name: string; program: string; amount: number; bought: number; used: number; left: number; pct: number }
@@ -44,7 +45,7 @@ export function QuaTangPage() {
     <>
       <PageHeader title="Quà tặng" code="MH09" helpKey="mua-hang-qua-tang" subtitle="Nhập - xuất - tồn quà theo nguồn, chương trình, VAT, chi nhánh; đối chiếu số được hưởng, cảnh báo thiếu / thừa / xuất vượt" />
       <div className="row" style={{ gap: 8, marginBottom: 8, alignItems: 'center' }}>
-        <span style={{ fontSize: 13 }}>Kỳ báo cáo</span><input className="input" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /> <span>→</span> <input className="input" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+        <span style={{ fontSize: 13 }}>Kỳ báo cáo</span><NgayInput className="input" value={from} onChange={(e) => setFrom(e.target.value)} /> <span>→</span> <NgayInput className="input" value={to} onChange={(e) => setTo(e.target.value)} />
         <span className="muted" style={{ fontSize: 12 }}>Trống = toàn bộ. Có "từ ngày" thì tách tồn đầu kỳ.</span>
       </div>
       <ErrorBox error={q.error ? errorText(q.error) : null} />

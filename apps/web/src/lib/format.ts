@@ -44,18 +44,61 @@ export function parseNum(s: string, decimals = 4): number | null {
   return Math.round(n * k) / k;
 }
 
-/** "2026-10-05" → "05/10/2026" */
-export function date(v: string | null | undefined): string {
-  if (!v) return '';
-  const s = String(v).slice(0, 10);
-  const [y, m, d] = s.split('-');
-  return y && m && d ? `${d}/${m}/${y}` : s;
+// [2026-12-07 11:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T1: ngày / ngày giờ một kiểu dd/mm/yyyy, dd/mm/yyyy HH:mm theo giờ Việt Nam (không theo múi giờ máy, không cắt chuỗi UTC) (đóng góp)
+/** Phần ngày giờ theo giờ Việt Nam (UTC+7, không đổi giờ mùa hè). */
+export type NgayGio = { y: number; m: number; d: number; hh: number; mi: number; coGio: boolean };
+const VN_MS = 7 * 3600 * 1000;
+const ISO_NGAY = /^(\d{4})-(\d{2})-(\d{2})$/;
+/** Chuỗi có giờ nhưng không ghi múi giờ (giờ ghi sẵn theo Việt Nam): lấy đúng chữ số, không đổi múi. */
+const ISO_KHONG_MUI = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?$/;
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+/**
+ * Đọc giá trị ngày / thời điểm → phần ngày giờ giờ Việt Nam. `YYYY-MM-DD` giữ nguyên ngày (không giờ);
+ * thời điểm có múi giờ (`…Z`, `…+07:00`) hoặc đối tượng Date đổi về giờ Việt Nam; không đọc được → null.
+ */
+export function ngayGioVN(v: string | Date | number | null | undefined): NgayGio | null {
+  if (v === null || v === undefined || v === '') return null;
+  if (typeof v === 'string') {
+    const s = v.trim();
+    const a = ISO_NGAY.exec(s);
+    if (a) return { y: +a[1]!, m: +a[2]!, d: +a[3]!, hh: 0, mi: 0, coGio: false };
+    const b = ISO_KHONG_MUI.exec(s);
+    if (b) return { y: +b[1]!, m: +b[2]!, d: +b[3]!, hh: +b[4]!, mi: +b[5]!, coGio: true };
+    if (!/^\d{4}-\d{2}-\d{2}T/.test(s)) return null;
+  }
+  const t = v instanceof Date ? v.getTime() : new Date(v).getTime();
+  if (!Number.isFinite(t)) return null;
+  const x = new Date(t + VN_MS);
+  return { y: x.getUTCFullYear(), m: x.getUTCMonth() + 1, d: x.getUTCDate(), hh: x.getUTCHours(), mi: x.getUTCMinutes(), coGio: true };
 }
 
+/** "2026-10-05" → "05/10/2026"; thời điểm có múi giờ lấy ngày theo giờ Việt Nam ("2026-12-03T18:00:00Z" → "04/12/2026"). Không phải ngày → giữ nguyên chữ. */
+export function date(v: string | null | undefined): string {
+  if (!v) return '';
+  const p = ngayGioVN(v);
+  return p ? `${pad2(p.d)}/${pad2(p.m)}/${p.y}` : String(v);
+}
+
+/** Thời điểm → "dd/mm/yyyy HH:mm" giờ Việt Nam, 24 giờ, không giây. Chỉ có ngày → "dd/mm/yyyy". Không phải ngày → giữ nguyên chữ. */
 export function dateTime(v: string | Date | null | undefined): string {
   if (!v) return '';
-  const d = new Date(v);
-  return d.toLocaleString('vi-VN', { hour12: false });
+  const p = ngayGioVN(v);
+  if (!p) return String(v);
+  const ngay = `${pad2(p.d)}/${pad2(p.m)}/${p.y}`;
+  return p.coGio ? `${ngay} ${pad2(p.hh)}:${pad2(p.mi)}` : ngay;
+}
+
+/** Kỳ "2026-12-01" – "2026-12-07" → "01/12/2026 – 07/12/2026" (tiêu đề Excel, dòng chú thích); thiếu một đầu thì chỉ ghi đầu có. */
+export function kyNgay(from?: string | null, to?: string | null): string {
+  return [from, to].filter(Boolean).map((x) => date(x)).join(' – ');
+}
+
+/** Giá trị ô Excel ngày thật (ExcelJS ghi Date theo UTC → dựng từ phần giờ Việt Nam để Excel hiện đúng giờ Việt Nam). Không phải ngày → null. */
+export function ngayExcel(v: string | Date | number | null | undefined, coGio = false): Date | null {
+  const p = ngayGioVN(v);
+  if (!p) return null;
+  return new Date(Date.UTC(p.y, p.m - 1, p.d, coGio ? p.hh : 0, coGio ? p.mi : 0));
 }
 
 /** Ngày hôm nay dạng YYYY-MM-DD (giờ máy). */

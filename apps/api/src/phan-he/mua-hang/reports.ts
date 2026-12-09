@@ -366,6 +366,18 @@ export async function purchaseSummary(trx: Db, tenantId: string, ctx: Ctx, f: { 
       classNames.set(r.code, up ? `${r.name} · ${up}` : r.name);
     }
   }
+  // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — gom theo NGÀNH: mặt hàng thuộc nhóm cấp 1 không phải ngành hàng (Dịch vụ, CCDC, TSCĐ… — 0222) gom theo nhóm cấp 1 đó (đóng góp)
+  const capMot = new Map<string, [string, string]>();
+  if (f.groupBy === 'industry') {
+    const gs = await trx.selectFrom('item_classes').select(['code', 'name', 'parent_code']).where('tenant_id', '=', tenantId).where('kind', '=', 'group').execute();
+    const gb = new Map(gs.map((g) => [g.code, g]));
+    for (const p of prods) {
+      if (p.industry_code || !p.group_code) continue;
+      let x = gb.get(p.group_code); let goc = x;
+      for (let n = 0; x && n < 50; x = x.parent_code ? gb.get(x.parent_code) : undefined, n++) if (x.parent_code || !/^nhóm hàng$/i.test(x.name.trim())) goc = x;
+      if (goc) capMot.set(p.sku, [goc.code, goc.name]);
+    }
+  }
   // Số lượng cộng theo ĐVT NHỎ NHẤT (dòng nhập theo Thùng quy ra Lon) để cộng được giữa các phiếu; giữ thêm số theo ĐVT trên
   // hoá đơn (ĐVT của dòng phiếu) để đối chiếu với hoá đơn NCC.
   const units = await unitsOf(trx, tenantId, skus);
@@ -380,7 +392,7 @@ export async function purchaseSummary(trx: Db, tenantId: string, ctx: Ctx, f: { 
       case 'partner': return [d.partnerCode, ''];
       case 'branch': return [d.branchCode, ''];
       case 'brand': return cls(p?.brand_code, '(chưa có nhãn)');
-      case 'industry': return cls(p?.industry_code, '(chưa có ngành)');
+      case 'industry': return !p?.industry_code && capMot.has(sku) ? capMot.get(sku)! : cls(p?.industry_code, '(chưa có ngành)');
       case 'group': return cls(p?.group_code, '(chưa có nhóm)');
       default: return [sku, p?.name ?? ''];
     }
@@ -940,4 +952,17 @@ export async function contractPendingList(trx: Db, tenantId: string) {
   const dk = (await trx.selectFrom('contract_applications').select(['id', 'contract_code', 'branch_code', 'submitted_by', 'submitted_at']).where('tenant_id', '=', tenantId).where('status', '=', 'pending').execute())
     .map((r) => ({ kind: 'application', contractCode: r.contract_code, ref: r.branch_code, title: `Đăng ký áp dụng — ${r.branch_code}`, by: r.submitted_by, at: r.submitted_at ? new Date(r.submitted_at as unknown as string).toISOString() : '' }));
   return [...hd, ...pl, ...dk].sort((a, b) => a.at.localeCompare(b.at));
+}
+
+// [2026-12-07 Nguyễn Văn Thủy] KHO — báo cáo chờ nhập: đơn đặt hàng đã duyệt chưa nhận đủ (SL đặt / đã nhận / còn phải nhập theo ĐVT nhỏ nhất) (đóng góp)
+export async function openOrdersReport(trx: Db, tenantId: string, ctx: Ctx, f: { branchCode?: string } = {}) {
+  const units = await unitsForOrders(trx, tenantId, ctx.docs);
+  return ctx.docs.filter((d) => d.kind === 'order' && d.status === 'approved' && (!f.branchCode || d.branchCode === f.branchCode || deliveryBranches(d).includes(f.branchCode)))
+    .map((d) => ({ d, p: orderProgress(d, ctx.docs, undefined, units) })).filter((x) => !x.p.done)
+    .map(({ d, p }) => ({
+      id: d.id, docNo: d.docNo, docDate: d.docDate, branchCode: d.branchCode, receiveBranch: deliveryBranches(d)[0] ?? d.branchCode, partnerCode: d.partnerCode,
+      deliveryDate: d.deliveryDate ?? null, ordered: p.ordered, received: p.received, remaining: p.remaining,
+      remainingValue: Math.round(p.lines.reduce((t, l) => t + l.price * l.remaining, 0)),
+      lines: p.lines.filter((l) => l.remainingBase > 1e-9).map((l) => ({ sku: l.sku, name: l.name, unit: l.baseUnit, ordered: l.orderedBase, received: l.receivedBase, remaining: l.remainingBase })),
+    }));
 }

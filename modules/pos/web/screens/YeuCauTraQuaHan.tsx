@@ -5,7 +5,7 @@
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-030: màn duyệt yêu cầu trả quá hạn (đóng góp)
 import { useState } from 'react';
 import { DataGrid, ErrorBox, Field, Loading, Modal, errorText, useApi, useCan, useMutation, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
-import { Badge, M, RangeLayout, time, usePage, useRange } from '../lib';
+import { Badge, M, RangeLayout, usePage, useRange } from '../lib';
 
 type Status = 'pending' | 'approved' | 'rejected' | 'used';
 type Line = { lineId: string; sku: string; name: string; unitName: string; qty: number; condition: 'good' | 'bad'; refund: number };
@@ -26,14 +26,15 @@ const STATUS: Record<Status, { label: string; tone: string }> = {
 const LOG: Record<string, string> = { submit: 'Gửi yêu cầu', approve: 'Duyệt', reject: 'Từ chối', use: 'Lập phiếu trả' };
 
 const cols: GridColumn<Row>[] = [
-  { key: 'requestedAt', header: 'Gửi lúc', width: 110, value: (r) => r.requestedAt, render: (r) => time(r.requestedAt) },
+// [2026-12-07 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T4: Gửi lúc / Lúc kiểu datetime, Ngày bán / Hạn trả kiểu date (đóng góp)
+  { key: 'requestedAt', header: 'Gửi lúc', type: 'datetime', width: 130 },
   { key: 'status', header: 'Trạng thái', width: 120, value: (r) => STATUS[r.status].label, render: (r) => <Badge map={STATUS} value={r.status} /> },
   { key: 'kind', header: 'Loại', width: 140, value: kindText },
   { key: 'branchCode', header: 'Cửa hàng nhận', type: 'code', width: 100 },
   { key: 'orderCode', header: 'Đơn gốc', type: 'code', width: 130 },
   { key: 'orderBranchCode', header: 'Cửa hàng bán', type: 'code', width: 100 },
-  { key: 'orderDate', header: 'Ngày bán', width: 95 },
-  { key: 'deadline', header: 'Hạn trả', width: 95 },
+  { key: 'orderDate', header: 'Ngày bán', type: 'date', width: 95 },
+  { key: 'deadline', header: 'Hạn trả', type: 'date', width: 95 },
   { key: 'customer', header: 'Khách', width: 150, value: (r) => [r.customer?.name, r.customer?.phone].filter(Boolean).join(' · ') },
   { key: 'refundTotal', header: 'Tiền hoàn', type: 'money', sum: true, width: 110 },
   { key: 'reason', header: 'Lý do khách trả', width: 200 },
@@ -50,7 +51,7 @@ const lineCols: GridColumn<Line>[] = [
   { key: 'refund', header: 'Tiền hoàn', type: 'money', sum: true, width: 110 },
 ];
 const logCols: GridColumn<LogRow>[] = [
-  { key: 'at', header: 'Lúc', width: 110, value: (r) => r.at, render: (r) => time(r.at) },
+  { key: 'at', header: 'Lúc', type: 'datetime', width: 130 },
   { key: 'action', header: 'Việc', width: 120, value: (r) => LOG[r.action] ?? r.action },
   { key: 'actorName', header: 'Người làm', width: 150, value: (r) => r.actorName || r.actor },
   { key: 'note', header: 'Lý do / ghi chú', width: 260 },
@@ -81,7 +82,7 @@ export function YeuCauTraQuaHan() {
       <div className="row" style={{ gap: 8, margin: '4px 0 8px', alignItems: 'center', flexWrap: 'wrap' }}>
         {approver && <button type="button" className="btn btn-primary" disabled={pick?.status !== 'pending'} title="Người gửi không tự duyệt" onClick={() => setDialog('approve')}>Duyệt</button>}
         {approver && <button type="button" className="btn" disabled={pick?.status !== 'pending'} onClick={() => setDialog('reject')}>Từ chối</button>}
-        {!approver && <span className="muted">Duyệt cần quyền "Duyệt trả quá hạn" (kế toán trưởng, chủ đơn vị).</span>}
+        {!approver && <span className="muted" title='Duyệt cần quyền "Duyệt trả quá hạn" (kế toán trưởng, chủ đơn vị)'>Không có quyền duyệt</span>}
         {msg && <span className="muted">{msg}</span>}
       </div>
       {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : (
