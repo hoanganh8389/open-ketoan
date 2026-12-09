@@ -6,6 +6,9 @@
  * Người dùng và khoá API.
  *   GET/POST   /api/v1/users            danh sách, thêm            (quyền users:write)
  *   PATCH      /api/v1/users/:id        sửa, khoá, đặt lại mật khẩu (đặt lại / khoá / đổi vai trò → mọi máy của người đó bị đăng xuất)
+ *     [2026-12-10 03:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2b (Q046-14, DOT-2 §5d-2b): POST / PATCH phân luồng — thân có `password` (PATCH: `password` / `isActive`) ⇒ khuôn cũ của app + `Deprecation`;
+ *     không có ⇒ `core.users.create` (mật khẩu tạm trả một lần, phải đổi lần đầu) / `core.users.update` của lõi.
+ *   GET /api/v1/users/:id; POST …/:id/lock | unlock | clear-lockout | reset-password | sessions/revoke | invite/resend | invite/revoke — action lõi
  *   GET/POST   /api/v1/users/:id/roles  vai trò bổ sung: lịch sử, gán (PHASE-028 W1, không đăng xuất người được gán)
  *   POST       /api/v1/users/:id/roles/:assignmentId/revoke   thu hồi vai trò bổ sung (lý do bắt buộc)
  *   GET        /api/v1/users/:id/effective-permissions  "Xem như": quyền hiệu lực của một người (chỉ đọc)
@@ -23,12 +26,16 @@ import { authOf, requirePermission, requireUser } from '../../core/auth.js';
 import { ok, idParamSchema, idSchema } from '../../core/http.js';
 import { changePasswordSchema, roleAssignSchema, roleRevokeSchema, userCreateSchema, userUpdateSchema } from './access.schemas.js';
 import { accessService } from './access.service.js';
+import { accessRepository } from './access.repository.js';
+import { db } from '../../db/client.js';
 import { roleAssignmentService } from './role-assignment.service.js';
 import { tenantRoleActions, tenantRoleReadRoutes } from './tenant-role.routes.js';
 import { signSession, verifySession } from '../../core/security/tokens.js';
 import { Errors } from '../../core/errors.js';
 import type { FastifyRequest } from 'fastify';
-import { defineAction, mountActions, type AnyActionDef } from '@bizcity/platform/core/actions';
+import { defineAction, mountActions, registerActions, type AnyActionDef } from '@bizcity/platform/core/actions';
+// [2026-12-10 03:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2b (Q046-14, DOT-2 §5d-2b)
+import { usersClearLockoutAction, usersCreateAction, usersGetAction, usersInviteResendAction, usersInviteRevokeAction, usersLockAction, usersResetPasswordAction, usersSessionsRevokeAction, usersUnlockAction, usersUpdateAction } from '@bizcity/platform/core/users-admin-actions';
 import { API_KEY_ACTIONS } from '@bizcity/platform/core/api-key-actions';
 // [2026-12-10 01:05 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a (Q046-13, DOT-2 §5d-2a)
 import { authChangePasswordAction } from '@bizcity/platform/core/auth-actions';
@@ -79,24 +86,54 @@ export async function accessRoutes(app: FastifyInstance): Promise<void> {
     handler: async (req) => ok(await roleAssignmentService.effective(authOf(req), req.params.id)),
   });
 
+  // [2026-12-10 03:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2b (Q046-14, DOT-2 §5d-2b): POST / PATCH người dùng trùng đường với action lõi ⇒ route phân luồng; hai bên vẫn đăng ký trong sổ action (không gắn HTTP)
+  const thanTuDo = z.record(z.string(), z.unknown());
+  const themId = (d: { user: { id: string } }) => ({ id: d.user.id, ...d });
+  // @bizcity-route: phân luồng tạo người dùng — quyền users:write ở preHandler, action được chọn kiểm quyền + đầu vào lần nữa
+  r.post('/api/v1/users', {
+    preHandler: admin,
+    schema: { tags, summary: 'Thêm người dùng: không có password ⇒ core.users.create (mật khẩu tạm, trả một lần); có password ⇒ khuôn cũ (ngừng dùng)', body: thanTuDo },
+    handler: async (req, reply) => {
+      if (req.body.password !== undefined) { markDeprecated(reply); return runCoreAction(userCreateLegacy, req.body, req, reply); }
+      return runCoreAction(usersCreateAction, req.body, req, reply, themId);
+    },
+  });
+  // @bizcity-route: phân luồng sửa người dùng — quyền users:write ở preHandler, action được chọn kiểm quyền + đầu vào lần nữa
+  r.patch('/api/v1/users/:id', {
+    preHandler: admin,
+    schema: { tags, summary: 'Sửa người dùng: chỉ fullName / role ⇒ core.users.update; có password / isActive ⇒ khuôn cũ (ngừng dùng — dùng reset-password, lock / unlock)', params: idParam, body: thanTuDo },
+    handler: async (req, reply) => {
+      const input = { ...req.body, id: req.params.id };
+      if (req.body.password !== undefined || req.body.isActive !== undefined) { markDeprecated(reply); return runCoreAction(userUpdateLegacy, input, req, reply); }
+      // [2026-12-10 04:10 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2b: giữ trường sessionsRevoked của khuôn cũ một bản — lõi thu hồi mọi phiên khi đổi vai chính
+      const truoc = await accessRepository.findUser(db, authOf(req).tenantId, req.params.id);
+      const doiVai = req.body.role !== undefined && truoc !== undefined && req.body.role !== truoc.role;
+      return runCoreAction(usersUpdateAction, input, req, reply, (d: { user: { id: string } }) => ({ ...themId(d), sessionsRevoked: doiVai }));
+    },
+  });
+  registerActions([userCreateLegacy, userUpdateLegacy, usersCreateAction, usersUpdateAction]);
+
   await tenantRoleReadRoutes(app);
-  mountActions(app, [...accessWriteActions, ...API_KEY_ACTIONS, ...tenantRoleActions]);
+  mountActions(app, [
+    ...accessWriteActions.filter((a) => a !== userCreateLegacy && a !== userUpdateLegacy), ...API_KEY_ACTIONS, ...tenantRoleActions,
+    usersGetAction, usersLockAction, usersUnlockAction, usersClearLockoutAction, usersResetPasswordAction, usersSessionsRevokeAction, usersInviteResendAction, usersInviteRevokeAction, // [2026-12-10 03:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2b (Q046-14, DOT-2 §5d-2b)
+  ]);
 }
 
 // [2026-11-03 04:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 3 (SC-ACT-1): route ghi qua defineAction — quyền, kiểm input, idempotency, giao dịch, bằng chứng do runtime; đường dẫn / thân yêu cầu / mã 201 như cũ.
 // Mã cũ trong handler chạy trong giao dịch của action (sameTx); service tự mở giao dịch có bản *In.
 const anyOut = z.custom<object>((v) => typeof v === 'object' && v !== null);
 
-export const accessWriteActions: AnyActionDef[] = [
-  defineAction({
+// [2026-12-10 03:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2b (Q046-14, DOT-2 §5d-2b): khuôn cũ tạo / sửa — gọi qua route phân luồng ở trên, gỡ ở bản phát hành sau
+const userCreateLegacy: AnyActionDef = defineAction({
     id: 'core.user.create', title: 'Thêm người dùng', tags,
     permission: 'users:write', effect: 'write', sideEffects: ['settings'], idempotency: 'natural',
     input: userCreateSchema, output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/users', status: 201 }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'user' },
     handler: (ctx, input) => accessService.createUserIn(ctx.data.tx, ctx.legacyAuth, input),
-  }),
-  defineAction({
+});
+const userUpdateLegacy: AnyActionDef = defineAction({
     id: 'core.user.update', title: 'Sửa người dùng', tags,
     permission: 'users:write', effect: 'write', sideEffects: ['settings'], idempotency: 'natural',
     input: (userUpdateSchema).merge(idParam), output: anyOut,
@@ -106,7 +143,11 @@ export const accessWriteActions: AnyActionDef[] = [
       const { id, ...reqBody } = input;
       return accessService.updateUserIn(ctx.data.tx, ctx.legacyAuth, id, reqBody);
     },
-  }),
+});
+
+export const accessWriteActions: AnyActionDef[] = [
+  userCreateLegacy,
+  userUpdateLegacy,
   // [2026-11-05 06:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — W1 (ADR-0027): gán / thu hồi vai trò bổ sung — không cho AI / MCP, chỉ người có users:write
   defineAction({
     id: 'core.user.role-assign', title: 'Gán vai trò bổ sung cho người dùng', tags,

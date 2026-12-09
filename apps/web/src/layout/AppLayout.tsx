@@ -43,7 +43,7 @@ import { banSoiCall } from '@/features/system/banSoiCall';
 const BAN_SOI_CSS = '.okt-ban-soi{position:fixed;left:0;right:var(--rail-w,0px);bottom:0;z-index:80;--card:var(--surface);--foreground:var(--ink-900);--border:var(--line);--border-strong:var(--ink-400);--muted:var(--line-soft);--muted-foreground:var(--ink-500);--primary:var(--brand-600);--primary-soft:var(--brand-50);--destructive:var(--bad);--destructive-soft:var(--bad-bg);--warning:var(--warn);--warning-soft:var(--warn-bg);--success:var(--ok);--success-soft:var(--ok-bg)}body.has-dock .okt-ban-soi{bottom:var(--dock-h)}@media print{.okt-ban-soi{display:none}}';
 
 export function AppLayout() {
-  const { user } = useAuth();
+  const { user, reload } = useAuth();
   const logo = useTenant().data?.logo ?? null; // [2026-11-11 Nguyễn Văn Thủy] logo cài ở HT03 hiện ở đầu trang (đóng góp)
   // Chi nhánh đang làm việc lưu theo đơn vị × người dùng.
   workBranch.setScope(user ? `${user.tenant.id}:${user.id}` : '');
@@ -180,6 +180,8 @@ export function AppLayout() {
       <RightRail menu={menu} groups={gon.groups} active={gon.active} assistant={addins.some((a) => a.id === 'tro-ly')} />
       {mobileNav && <MobileNav menu={menu} groups={gon.groups} active={gon.active} onChoose={gon.choose} onClose={() => setMobileNav(false)} />}
       {changingPassword && <ChangePasswordModal onClose={() => setChangingPassword(false)} />}
+      {/* [2026-12-10 03:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2b (Q046-14, DOT-2 §5d-2b): mật khẩu tạm ⇒ hộp đổi mật khẩu bắt buộc, không đóng được */}
+      {user?.mustChangePassword && <ChangePasswordModal batBuoc onClose={() => void reload()} />}
       {/* Mã tra cứu của lỗi API gần nhất (PHASE-019 W1): người dùng chép gửi dev. */}
       <MaTraCuu />
       {/* [2026-12-09 08:54 PM Johnny Chu - Chu Hoàng Anh] BAN-SOI-OKT — bước 3: auto = lượt lỗi thì thanh ẩn, không chồng khay Mã tra cứu; nút "Mở Bàn soi" mở thanh này (?soi=) */}
