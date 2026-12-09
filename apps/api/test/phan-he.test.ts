@@ -14,6 +14,8 @@ describe('Phân hệ (ENABLED_MODULES)', () => {
     try {
       await app.ready();
       expect(app.hasRoute({ method: 'GET', url: '/api/v1/assets' })).toBe(false);
+      // [2026-12-10 12:41 AM Johnny Chu - Chu Hoàng Anh] CAT-0.4.1 — phiếu kho lập ở Kho (KHO08 / KHO09) là của Kho: tắt Kho thì không có route (trước đây lắp ở GOODS nên API không khởi động)
+      expect(app.hasRoute({ method: 'POST', url: '/api/v1/kho/phieu-nhap' })).toBe(false);
       expect(app.hasRoute({ method: 'POST', url: '/api/v1/auth/login' })).toBe(true);
       expect(app.hasRoute({ method: 'GET', url: '/api/v1/catalog/price-lists' })).toBe(true);
       expect(app.enabledModules).toEqual(['mua-hang', 'he-thong']);

@@ -59,4 +59,35 @@ Mỗi lượt một CSDL tạo mới (`ketoan_test_b4_cu`, `ketoan_test_b4_uar`)
 
 **Ghi nhận cho lane R open-silk:** trên UAR có một lệnh `UPDATE` chạy nền sau khi đóng CSDL (`driver has already been destroyed`, không làm hỏng ca nào).
 
-**Tiếp theo:** H1 / H2 chờ quyết định khuôn health; H3 báo nhóm bán hàng. B4b (digest CSDL) cần fixture S045-4.
+**H1 / H2 đã xử lý (S045-13 H)** <!-- [2026-12-09 09:24 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-13 H xong: H1/H2 đã xử lý (open-silk beta.13 #541, open-ketoan #1159) -->
+
+- Chủ dự án chọn 09/12: lõi trả khuôn `BIZCITY-API-v1`. open-silk #538 (trong 0.8.0-beta.13, #541): `/system/health` trả `{ ok, data: { status, state, kernel, … } }`, `/system/health/ready` khi chưa sẵn sàng trả 503 `error.code = NOT_READY`; app thêm trường riêng bằng `createServer({ healthInfo })`.
+- open-ketoan #1159 (dev `cf817ee5`): ghim lõi beta.13; `createKetoanServer` truyền `healthInfo` (`bookMode`, `envLabel`, `bugReportUrl`, `BUILD_VERSION`); `appForTest()` gọi `handle.start()` cổng ngẫu nhiên như chạy thật; test `diagnostics`, `uar-info`, `b4-duong-chay` đọc thân mới.
+- Đo lại (`b4-parity --files` 7 tệp: diagnostics, self-service, uar-info, b4-duong-chay, uar-main, uar-readiness, observability): cũ 25 / 25, UAR 25 / 25, hồi quy 0.
+- Lệnh `UPDATE` chạy nền ghi nhận ở trên: nguồn là lõi `core/auth` ghi `last_used_at` của khoá API bằng `void db.updateTable(…).execute()` không `.catch`; test đóng CSDL ngay sau yêu cầu dùng khoá cuối ⇒ unhandled rejection, làm canh `self-service` đỏ khi chạy riêng. Có sẵn cả trên ghim beta.12, không do S045-13 H. Sửa ở lane R open-silk (thêm `.catch`), vào bản lõi sau.
+
+**Tiếp theo:** ~~H1 / H2 chờ quyết định khuôn health~~ (đã xử lý, trên); H3 báo nhóm bán hàng. B4b (digest CSDL) cần fixture S045-4.
+
+## 3. B4c — tiêm lỗi P12 trên đường UAR (thiết kế)
+<!-- [2026-12-10 12:38 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-13 B4c: đối chiếu phủ P12 hiện có, chia ba bước -->
+
+**Phủ hiện có (đã đọc thân từng test).** Phần lớn lỗi P12 đã có test ở lõi (open-silk: `at25-outbox`, `at19-migrate`, `at07-boot`, `server-production`, `module-lifecycle-uar`, `server.test` readiness) nhưng chạy trên app mẫu, không phải open-ketoan. Phía open-ketoan:
+
+| # | Lỗi | Đã có | Thiếu trên UAR với app open-ketoan |
+|---|---|---|---|
+| 1 | CSDL timeout | không test nào (chỉ `SET LOCAL statement_timeout` ở ghi thử kernel) | cả |
+| 2 | Crash giữa giao dịch | `events.test` (rollback ⇒ 0 outbox, không qua app) | ngắt kết nối giữa lúc ghi sổ |
+| 3 | Crash sau commit trước publish | `fl-retry-sau-commit-mat-ack` (chỉ đường cũ, `buildApp`) | qua `appForTest()` + `events:true` |
+| 4 | Worker khởi động lại | `uar-events` (dừng êm, UAR) | dừng đột ngột |
+| 5 | Migration / hook hỏng | chỉ lõi | readiness `UAR_SCHEMA_PENDING` ⇒ 503 với app |
+| 6 | Thiếu module | lõi; app chỉ hàm `decideLoad` | `createKetoanServer` chưa truyền `modules` cho lõi ⇒ mã `UAR_MODULE_*` chưa thể bắn |
+| 7 | Lock hỏng | `uar-lock-check`: hỏng / lệch ở mức hàm; chỉ "thiếu" qua `createKetoanServer` | hỏng, lệch qua `createKetoanServer` |
+| 8 | Readiness hỏng | `uar-main` chỉ đường vui | `ketoan.l1` hỏng ⇒ 503 `NOT_READY` |
+
+**Chia bước (mỗi bước một PR dùng được, không nới G4):**
+- **B4c-1 — khởi động và sẵn sàng** (mục 7, 8): tệp mới `apps/api/test/b4c-khoi-dong.test.ts`. (a) `createKetoanServer({ profile: production })` với lock hỏng ⇒ ném `UAR_LOCK_UNREADABLE`, lock lệch ⇒ `UAR_LOCK_DRIFT` nêu đúng mục, cả hai trước khi lắp server. (b) Readiness: tiêm một phép kiểm L1 mức `error` (`registerDiagnostics`, chỉ trong tiến trình test) ⇒ `/api/v1/system/health/ready` 503 `error.code = NOT_READY`, `checks[app:ketoan.l1]` hỏng; thay bằng bản đạt ⇒ 200 `ready`. Không đổi mã app.
+- **B4c-2 — lỗi trong giao dịch ghi sổ** (mục 1, 2): `statement_timeout` / `lock_timeout` và `pg_terminate_backend` giữa lúc ghi chứng từ ⇒ 0 dòng sổ, 0 outbox, chứng từ không `posted`; gửi lại cùng khoá ⇒ ghi đúng một lần.
+- **B4c-3 — outbox và worker** (mục 3, 4): ghi với `events:false`, dừng đột ngột, dựng lại `events:true` ⇒ `bizcity.ledger.entry.posted` giao đúng một lần, không ghi sổ lần hai; chuyển `fl-retry-sau-commit-mat-ack` sang `appForTest()`.
+- Mục 5, 6 ghi vào B4d: cần `createKetoanServer` chạy migration / truyền `modules` cho lõi (việc của B6), không tiêm lỗi được khi đường đó chưa có.
+
+**B4c-1 xong** <!-- [2026-12-10 12:52 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-13 B4c-1 vào dev -->: #1218 (dev `9877367c`), tệp `apps/api/test/b4c-khoi-dong.test.ts`. Lock hỏng ⇒ `UAR_LOCK_UNREADABLE`, lock lệch ⇒ `UAR_LOCK_DRIFT` qua `createKetoanServer` production, dừng trước khi lắp server. Kiểm L1 mức error ⇒ 503 `NOT_READY` (route công khai chỉ trả `fail`, `handle.readiness()` nêu mã); đạt lại ⇒ 200. Hai đường 17 / 17 (cùng b4-duong-chay, uar-lock-check, diagnostics, uar-main); đột biến bỏ tiêm ⇒ đỏ. P12 mục 7, 8 có bằng chứng trên UAR với app.

@@ -58,7 +58,7 @@ import { catalogTrashRoutes } from '../modules/catalog-trash/catalog-trash.js';
 // [2026-11-13 Nguyễn Văn Thủy] lịch sử thay đổi nút Cơ cấu tổ chức (đóng góp)
 import { coCauHistoryRoutes } from '../modules/co-cau/co-cau-history.js';
 import { unitNameRoutes } from '../modules/unit-names/unit-name.routes.js';
-import { helpRoutes } from '../modules/help/help.routes.js';
+import { helpActions, mountHelpRoutes } from '@bizcity/platform/core/help'; // S046-14 lượt C: bản của lõi
 import { partnerRoutes } from '../modules/partners/partner.routes.js';
 import { connectionRoutes } from '../modules/connections/connection.routes.js';
 import { dimensionRoutes } from '../modules/dimensions/dimension.routes.js';
@@ -74,9 +74,9 @@ import { saleProgramRoutes } from '../modules/sale-programs/sale-programs.routes
 import { lotRoutes } from '../modules/lots/lots.routes.js';
 import { voucherTemplateRoutes } from '../modules/voucher-templates/voucher-template.routes.js';
 import { signatureRoutes } from '../modules/signatures/signature.routes.js';
-import { printTemplateRoutes } from '../modules/print-templates/print-template.routes.js';
+import { mountPrintRoutes, printProfileActions, type PrintOptions } from '@bizcity/platform/core/print'; // S046-14 lượt C: bản của lõi (hồ sơ in + cấu hình mẫu in)
 // [2026-11-11 Nguyễn Văn Thủy] hồ sơ in HT16 (đóng góp)
-import { printProfileRoutes } from '../modules/print-templates/print-profile.routes.js';
+import { mergePrintProfile, printProfileSchema, type PrintProfileInput } from '@ketoan/contracts'; import type { Db as AppDb } from '../db/client.js'; // S046-14 lượt C: khuôn hồ sơ in kế toán truyền vào lõi
 import { referenceDocumentRoutes } from '../modules/reference-documents/reference-document.routes.js';
 import { docRefRoutes } from '../modules/doc-refs/doc-ref.routes.js';
 import { reportRoutes } from './ke-toan/reports/report.routes.js';
@@ -85,9 +85,7 @@ import { grossProfitRoutes } from './ban-hang/gross-profit.js';
 import { stockTransferRoutes } from './kho/stock-transfers.js';
 // [2026-11-10 08:30 PM Nguyễn Văn Thủy] PHASE-026 — phiếu chuyển kho lập trên phần mềm kế toán (KHO01) (đóng góp)
 import { transferDocRoutes } from './kho/phieu-chuyen-kho.js';
-// [2026-11-12 03:30 PM kiennt] NT-KHO-002 — biên bản kiểm kê kho (KHO02)
-import { stockCountRoutes } from './kho/kiem-ke.js';
-import { phieuKhoRoutes } from './kho/phieu-kho.js';
+// [2026-12-10 12:41 AM Johnny Chu - Chu Hoàng Anh] CAT-0.4.1 — kiểm kê (KHO02, NT-KHO-002) và phiếu nhập / xuất kho lập ở Kho (KHO08 / KHO09) dời về phân hệ Kho (phan-he/kho/index.ts): quyền kho:kiem-ke-* / kho:dieu-chinh-* chỉ có khi bật Kho, lắp ở GOODS thì bật riêng Mua hàng API không khởi động
 import { inventoryReportRoutes } from '../modules/inventory/inventory-report.routes.js';
 // [2026-11-24 07:10 PM Johnny Chu - Chu Hoàng Anh] SPINE-3 — Q-SPINE-3: changefeed + digest danh mục (bizcity_sync@1)
 import { syncRoutes } from '../modules/sync/sync.routes.js';
@@ -118,12 +116,36 @@ const mcpRoutes: Routes = (app) => mountMcpRoutes(app, {
   mode: { read: 'accounting', write: 'accounting_entry' }, aliasPrefix: 'kt_',
 });
 const appsRoutes: Routes = (app) => mountAppRoutes(app, { reportedPermissions: () => KETOAN_PERMISSIONS });
+// [2026-12-09 08:41 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-14 lượt C: trợ giúp / mẫu in gắn bản của lõi (open-silk #532, beta.13). Bộ action tạo MỘT lần ở mức module
+//   (sổ action là của tiến trình: dựng app lần hai — test, đường UAR — không "Trùng mã action"). Giá trị theo app giữ như bản cũ của app.
+const KETOAN_HELP = { read: 'catalog:read', write: 'catalog:read' } as const;
+const KETOAN_HELP_ACTIONS = helpActions(KETOAN_HELP);
+const helpRoutes: Routes = (app) => mountHelpRoutes(app, KETOAN_HELP, KETOAN_HELP_ACTIONS);
+/** Bỏ chuỗi rỗng / mảng rỗng để chỉ lưu phần có giá trị (như print-profile.routes.ts cũ). */
+const compactPrintProfile = (p: PrintProfileInput): PrintProfileInput => {
+  const out: PrintProfileInput = {};
+  const company = Object.fromEntries(Object.entries(p.company ?? {}).filter(([, v]) => v));
+  if (Object.keys(company).length) out.company = company;
+  if (p.show && Object.keys(p.show).length) out.show = p.show;
+  if (p.signDate && Object.keys(p.signDate).length) out.signDate = p.signDate;
+  const signers = (p.signers ?? []).filter((s) => s.title || s.name);
+  if (signers.length) out.signers = signers;
+  return out;
+};
+const KETOAN_PRINT: PrintOptions = {
+  profile: { schema: printProfileSchema, merge: (...layers) => mergePrintProfile(...(layers as PrintProfileInput[])), compact: (p) => compactPrintProfile(p as PrintProfileInput) },
+  // chuỗi chi nhánh: cha trước, chi nhánh đang in sau (lớp sau thắng)
+  branch: async (trx, tenantId, code) => (await (trx as unknown as AppDb).selectFrom('branches as b').leftJoin('branches as p', 'p.id', 'b.parent_id').select(['b.code', 'p.code as parent'])
+    .where('b.tenant_id', '=', tenantId).where('b.code', '=', code).executeTakeFirst()) ?? null,
+};
+const KETOAN_PRINT_ACTIONS = printProfileActions(KETOAN_PRINT);
+const printRoutes: Routes = (app) => mountPrintRoutes(app, KETOAN_PRINT, KETOAN_PRINT_ACTIONS);
 
 export const CORE_ROUTES: Routes[] = [
   authRoutes, systemRoutes, evidenceRoutes, eventRoutes, findingsRoutes, gatesRoutes, enginesRoutes, devToolsBoardRoutes, librariesRoutes, catalogRulesRoutes, devtoolsRoutes, congCuRoutes, loiHeThongRoutes, mcpRoutes, metricsRoutes, presenceRoutes, clientErrorsRoutes, accessRoutes, appsRoutes, provisioningRoutes,
   accountRoutes, branchRoutes, coCauRoutes, warehouseRoutes, warehouseTypeRoutes, catalogTrashRoutes, coCauHistoryRoutes, unitNameRoutes, helpRoutes, partnerRoutes, taxCodeRoutes, postingConfigRoutes, periodRoutes,
   documentRoutes, connectionRoutes, dimensionRoutes, contractScheduleRoutes, defaultDataRoutes, bankAccountRoutes,
-  productRoutes, catalogRoutes, itemRoutes, saleProgramRoutes, lotRoutes, voucherTemplateRoutes, signatureRoutes, printTemplateRoutes, printProfileRoutes, taxInfoRoutes, referenceDocumentRoutes, docRefRoutes,
+  productRoutes, catalogRoutes, itemRoutes, saleProgramRoutes, lotRoutes, voucherTemplateRoutes, signatureRoutes, printRoutes, taxInfoRoutes, referenceDocumentRoutes, docRefRoutes,
   conformanceRoutes,
   intakeRoutes,
   // [2026-11-03 09:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-025 — W1: CORE_ROUTES thêm lineageRoutes (truy vết vòng đời mặt hàng, ADR-0021)
@@ -135,4 +157,4 @@ export const CORE_ROUTES: Routes[] = [
 ];
 
 export const LEDGER: Routes[] = [ledgerRoutes, reportRoutes, debtRoutes];
-export const GOODS: Routes[] = [inventoryRoutes, inventoryReportRoutes, grossProfitRoutes, stockTransferRoutes, transferDocRoutes, stockCountRoutes, phieuKhoRoutes, departmentReportRoutes];
+export const GOODS: Routes[] = [inventoryRoutes, inventoryReportRoutes, grossProfitRoutes, stockTransferRoutes, transferDocRoutes, departmentReportRoutes];
