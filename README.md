@@ -47,6 +47,11 @@ Mục tiêu là anh em bắt đầu với 90% đã xong.
 |---|---|
 | <https://quantri.bizcity.vn/> | Quản trị: admin / Otc-464cb5973c | 
 
+<!-- [2026-12-09 10:24 PM Johnny Chu - Chu Hoàng Anh] README — video giới thiệu ngay dưới link demo -->
+**Video:** [![Xem video open-ketoan trên YouTube](https://img.youtube.com/vi/E2vk-bEWvJg/hqdefault.jpg)](https://youtu.be/E2vk-bEWvJg)
+
+<https://youtu.be/E2vk-bEWvJg>
+
 
 ## Dual Trust — giá trị khác biệt lớn nhất
 <!-- [2026-12-07 10:56 PM Johnny Chu - Chu Hoàng Anh] DUAL-TRUST-FRAMEWORK — bảng hai trục trích opensilk-growth brand/messaging.json › dualTrust.vi (đổi ở đó trước, rồi chép lại đây); phân vai + phạm vi áp dụng theo README open-silk "Dual Trust — the foundation of confidence" -->
