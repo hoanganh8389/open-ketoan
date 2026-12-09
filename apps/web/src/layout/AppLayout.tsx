@@ -39,6 +39,8 @@ import { PhienBanLoi } from '@/components/PhienBanLoi';
 // [2026-12-09 08:54 PM Johnny Chu - Chu Hoàng Anh] BAN-SOI-OKT — bước 3: thanh Bàn soi của lõi (một thanh cho cả app; tự ẩn khi Bàn soi tắt / thiếu devtools:read)
 import { InspectorBar } from '@bizcity/web-shell/inspector-bar';
 import { banSoiCall } from '@/features/system/banSoiCall';
+// [2026-12-09 10:09 PM Johnny Chu - Chu Hoàng Anh] BAN-SOI-OKT — ánh xạ biến chủ đề của Bàn soi sang chủ đề open-ketoan; ghim đáy cửa sổ
+const BAN_SOI_CSS = '.okt-ban-soi{position:fixed;left:0;right:var(--rail-w,0px);bottom:0;z-index:80;--card:var(--surface);--foreground:var(--ink-900);--border:var(--line);--border-strong:var(--ink-400);--muted:var(--line-soft);--muted-foreground:var(--ink-500);--primary:var(--brand-600);--primary-soft:var(--brand-50);--destructive:var(--bad);--destructive-soft:var(--bad-bg);--warning:var(--warn);--warning-soft:var(--warn-bg);--success:var(--ok);--success-soft:var(--ok-bg)}body.has-dock .okt-ban-soi{bottom:var(--dock-h)}@media print{.okt-ban-soi{display:none}}';
 
 export function AppLayout() {
   const { user } = useAuth();
@@ -181,7 +183,9 @@ export function AppLayout() {
       {/* Mã tra cứu của lỗi API gần nhất (PHASE-019 W1): người dùng chép gửi dev. */}
       <MaTraCuu />
       {/* [2026-12-09 08:54 PM Johnny Chu - Chu Hoàng Anh] BAN-SOI-OKT — bước 3: auto = lượt lỗi thì thanh ẩn, không chồng khay Mã tra cứu; nút "Mở Bàn soi" mở thanh này (?soi=) */}
-      <InspectorBar call={banSoiCall} auto />
+      {/* [2026-12-09 10:09 PM Johnny Chu - Chu Hoàng Anh] BAN-SOI-OKT — thanh của lõi tô theo biến chủ đề của khung Open Silk (--card, --foreground…) và nằm trong luồng trang (chân trang của khung lõi); open-ketoan dùng biến riêng (--surface, --ink-*…) nên bọc: ánh xạ biến + ghim đáy cửa sổ, trên thanh cửa sổ, dưới hộp thoại (90) */}
+      <style>{BAN_SOI_CSS}</style>
+      <div className="okt-ban-soi"><InspectorBar call={banSoiCall} auto /></div>
       <KhayMatKetNoi />
       {/* [2026-12-01 09:08 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 — K-10: lõi đang chạy: góc dưới phải vùng làm việc (trái thanh mép phải, trên thanh cửa sổ khi có) */}
       <PhienBanLoi className="o-trang" />
