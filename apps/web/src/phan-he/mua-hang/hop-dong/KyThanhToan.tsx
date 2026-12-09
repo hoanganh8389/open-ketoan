@@ -8,6 +8,7 @@ import { ErrorBox, Field, Loading, Modal, NumInput } from '@/components/ui';
 import { vnd } from '../du-lieu';
 import { RequestDialog } from '@/features/catalog/ContractSchedulesPage';
 import { useHoiLyDo } from '@/components/HopLyDo';
+import { NgayInput } from '@/components/NgayInput';
 
 interface Recon { revenue: number; fee: number; other: number; net: number; note: string; by: string; at: string }
 interface Ky { id?: string; seq: number; dueDate: string; amount: number; taxAmount: number; description: string; status: 'pending' | 'paid' | 'cancelled'; paidDate: string | null; paidRef: string;
@@ -64,7 +65,7 @@ export function KyThanhToan({ code, value, readOnly, co = {}, hd, batDauSua }: {
         {sua && <>
           <span className="muted" style={{ fontSize: 12 }}>Chia đều phần chưa trả:</span>
           <NumInput style={{ width: 60 }} value={chia.soKy} decimals={0} onChange={(n) => setChia({ ...chia, soKy: Math.max(1, Math.min(120, n ?? 1)) })} /> kỳ, từ
-          <input className="input" type="date" style={{ width: 140 }} value={chia.tu} onChange={(e) => setChia({ ...chia, tu: e.target.value })} />, cách
+          <NgayInput className="input" style={{ width: 140 }} value={chia.tu} onChange={(e) => setChia({ ...chia, tu: e.target.value })} />, cách
           <NumInput style={{ width: 50 }} value={chia.cachThang} decimals={0} onChange={(n) => setChia({ ...chia, cachThang: Math.max(1, Math.min(12, n ?? 1)) })} /> tháng
           <button className="btn btn-sm" disabled={!value} title={value ? 'Thay các kỳ chưa trả bằng các kỳ chia đều' : 'Nhập giá trị hợp đồng ở bước 1 trước'} onClick={chiaDeu}>Chia</button>
           <button className="btn btn-primary btn-sm" disabled={ghi.isPending || rows.some((k) => !k.dueDate)} title={rows.some((k) => !k.dueDate) ? "Còn kỳ chưa có ngày đến hạn — nhập ngày rồi Ghi" : undefined} onClick={() => ghi.mutate(rows)}>Ghi</button>
@@ -80,7 +81,7 @@ export function KyThanhToan({ code, value, readOnly, co = {}, hd, batDauSua }: {
             return (
               <tr key={i}>
                 <td>{i + 1}</td>
-                <td>{khoa ? k.dueDate.split('-').reverse().join('/') : <input className="input" type="date" value={k.dueDate} onChange={(e) => set(i, { dueDate: e.target.value })} />}</td>
+                <td>{khoa ? k.dueDate.split('-').reverse().join('/') : <NgayInput className="input" value={k.dueDate} onChange={(e) => set(i, { dueDate: e.target.value })} />}</td>
                 <td>{khoa ? k.description : <input className="input" value={k.description} onChange={(e) => set(i, { description: e.target.value })} />}</td>
                 <td className="num">{khoa ? vnd(k.amount) : <NumInput value={k.amount} decimals={0} onChange={(n) => set(i, { amount: n ?? 0 })} />}</td>
                 <td className="num">{khoa ? vnd(k.taxAmount) : <NumInput value={k.taxAmount} decimals={0} onChange={(n) => set(i, { taxAmount: n ?? 0 })} />}</td>

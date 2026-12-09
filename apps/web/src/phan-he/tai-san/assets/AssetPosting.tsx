@@ -17,6 +17,7 @@ import { DataGrid, type Column } from '@/components/DataGrid';
 import { ErrorBox, Field, Loading, Modal } from '@/components/ui';
 import { AccountPicker, PartnerPicker } from '@/components/pickers';
 import { ChonThue } from '@/lib/thueGtgt';
+import { NgayInput } from '@/components/NgayInput';
 
 type Line = { debitAccount: string; creditAccount: string; amount: string; description: string; partnerCode: string; taxCode: string; taxAmount: string; costItem?: string; department?: string; contract?: string };
 interface Suggestion { asset: { code: string; name: string; kind: string; branchCode: string; currentCost: number; accumulated: number; remaining: number; lastPeriod: string | null }; lines: (Omit<Line, 'amount' | 'partnerCode' | 'taxCode' | 'taxAmount'> & { amount: number })[]; warnings: string[] }
@@ -64,7 +65,7 @@ export function PostingDialog({ code, kind, onClose }: { code: string; kind: 'in
       {done && <div className="alert alert-ok full">{done}</div>}
       {a && <div className="full muted">{a.name} · nguyên giá <b>{money(a.currentCost)}</b> · đã {a.kind === 'fixed_asset' ? 'khấu hao' : 'phân bổ'} <b>{money(a.accumulated)}</b> · còn lại <b>{money(a.remaining)}</b>{a.lastPeriod ? ` · tới tháng ${a.lastPeriod.slice(5)}/${a.lastPeriod.slice(0, 4)}` : ''}</div>}
       {sug.data?.warnings.map((w) => <div key={w} className="alert alert-warn full">{w}</div>)}
-      <Field label={kind === 'increase' ? 'Ngày ghi tăng' : 'Ngày ghi giảm'}><input type="date" className="input" value={docDate} onChange={(e) => setDocDate(e.target.value)} /></Field>
+      <Field label={kind === 'increase' ? 'Ngày ghi tăng' : 'Ngày ghi giảm'}><NgayInput className="input" value={docDate} onChange={(e) => setDocDate(e.target.value)} /></Field>
       <Field label={kind === 'increase' ? 'Nhà cung cấp (đối tượng của phiếu)' : 'Đối tượng của phiếu'}><PartnerPicker activeOnly value={partnerCode} onChange={setPartnerCode} placeholder="Không bắt buộc" /></Field>
       <Field label="Diễn giải" full><input className="input" value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
       <div className="full">
@@ -170,12 +171,12 @@ export function AssetPlanPage() {
   ], [q.data]);
   return (
     <>
-      <PageHeader title="Kế hoạch khấu hao, phân bổ" code="TS01" subtitle="Số khấu hao / phân bổ từng tháng của mọi tài sản, công cụ, chi phí trả trước: tháng đã ghi sổ và kế hoạch các tháng tới" helpKey="tai-san" />
+      <PageHeader title="Kế hoạch khấu hao, phân bổ" code="TS01" subtitle="Số khấu hao / phân bổ từng tháng của mọi tài sản, công cụ, chi phí chờ phân bổ: tháng đã ghi sổ và kế hoạch các tháng tới" helpKey="tai-san" />
       <div className="card">
         <div className="filters">
           <div className="field"><label>Từ tháng</label><input type="month" className="input" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
           <div className="field"><label>Số tháng</label><select className="select input" value={months} onChange={(e) => setMonths(Number(e.target.value))}>{[3, 6, 12, 24, 36].map((n) => <option key={n} value={n}>{n} tháng</option>)}</select></div>
-          <div className="field"><label>Nhóm</label><select className="select input" value={kind} onChange={(e) => setKind(e.target.value)}><option value="">Tất cả</option><option value="fixed_asset">Tài sản cố định</option><option value="tool">Công cụ dụng cụ</option><option value="prepaid">Chi phí trả trước</option></select></div>
+          <div className="field"><label>Nhóm</label><select className="select input" value={kind} onChange={(e) => setKind(e.target.value)}><option value="">Tất cả</option><option value="fixed_asset">Tài sản cố định</option><option value="tool">Công cụ dụng cụ</option><option value="prepaid">Chi phí chờ phân bổ</option></select></div>
         </div>
         <div style={{ padding: '0 16px 16px' }}>
           <div className="muted" style={{ marginBottom: 6 }}>Số đen: đã ghi sổ · số xám: kế hoạch (tính theo thẻ hiện tại) · số đỏ: tháng đã qua chưa trích. Bấm một dòng để xem lịch cả vòng đời.</div>

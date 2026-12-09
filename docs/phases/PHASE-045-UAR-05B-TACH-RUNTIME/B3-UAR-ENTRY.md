@@ -86,3 +86,104 @@ Còn lại để B3b thành mã thật (không phải bản nháp):
 **V4 (mới):** CORS preflight `OPTIONS` trả **401** trên đường UAR (đường cũ 204): xác thực của lõi chạy trước `@fastify/cors` mà app gắn trong `extend`. Giao diện khác origin (dev Vite) bị trình duyệt chặn; bản Docker cùng origin qua nginx không bị. **Gỡ ở lõi** (app không đổi được thứ tự hook): ví dụ `createServer({ cors })` hoặc xác thực bỏ qua preflight. Test `uar-main.test.ts` giữ `it.fails` — lõi sửa xong thì đỏ, nhắc gỡ.
 
 **Còn trước khi đổi mặc định (B6):** V4; trường `bookMode` / `envLabel` / `bugReportUrl` của `/api/v1/system/health` (§6, đề xuất (a)); khối `runner` trong `bizcity.app.json` và `bizcity.lock.json` sinh ra (S045-11, chưa làm); hồ sơ `production` (lock, module đã cài); worker / sự kiện chạy thật; B4 đối soát P01–P12.
+
+## 8. S045-11 phần 3 — khối `runner` và `bizcity.lock.json` (thiết kế, R-FLOW-2)
+<!-- [2026-12-07 10:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-11 phần 3: giữ chỗ + thiết kế trước khi code (chủ dự án cho phép lane R sửa open-ketoan 2026-12-07) -->
+
+**Đích:** bước còn lại của S045-11 trên đường tới B6. Không đổi runtime mặc định: `npm start` vẫn là `main.ts`, `start:uar` vẫn là bản thử.
+
+**Sự thật về lõi hôm nay (open-silk `main` 1384ae7):**
+- Lõi **chưa đọc** khối `runner`: hợp đồng chỉ có trong tài liệu open-silk `docs/uar/20-HOP-DONG.md` §1. Khối `runner` ở bước này là **khai báo**.
+- Lõi chưa có lệnh `opensilk plan`. Lock sinh bằng hàm `computeLock` của `@bizcity/server`; `verifyLock` so lock đã khoá với lock tính lại và trả danh sách lệch có mã (`UAR_LOCK_DRIFT`).
+- Hai việc lõi còn thiếu (Runner đọc `runner`, lệnh `plan`) ghi sang lane R open-silk; không chặn bước này.
+
+**Làm gì:**
+
+| # | Việc | Tệp |
+|---|---|---|
+| 1 | Một hàm chung `ketoanUarInputs()` trả **đúng** tham số mà `createKetoanServer()` đưa cho lõi: app id / version, nguồn migration (`app`, `MIGRATIONS_DIR`), danh sách module SDK (manifest + thư mục, từ `discoverSdkModules`). `createKetoanServer()` và bộ sinh lock cùng gọi hàm này, nên lock không thể lệch tham số chạy | `apps/api/src/main-uar.ts` |
+| 2 | Bộ sinh lock: `node scripts/uar-lock.mjs` ghi `bizcity.lock.json` (`bizcity_app_lock@1`) bằng `computeLock`; `--check` tính lại, so bằng `verifyLock`, lệch ⇒ in từng mục lệch + lệnh sửa, thoát 1. Không thêm script npm (`apps/api/package.json` đang thuộc dòng S045-19) | `scripts/uar-lock.mjs` (mới) |
+| 3 | ~~`bizcity.lock.json` sinh ra và commit~~ **Sửa theo số đo (xem dưới): lock là sản phẩm của bước build / phát hành, KHÔNG commit.** Lock khoá lõi đã cài, 11 module với băm thư mục (`hashModuleDir`, gồm `dist/` đã build), tệp migration với `sha256`, bản Node, `digest`. Lõi 0.8.0-beta.7 chưa có `coreDigest` | (không có tệp commit) |
+| 4 | Khối `runner` trong `bizcity.app.json`: `core` (khoảng lõi), `distribution: null`, `migrations: [{ name: "app", dir, legacy: true }]`, `profile: "standard"`, `web.dist`. **Chưa** khai `runner.modules`: module vẫn nạp qua đường cũ trong `assembleApp`; khai khi UAR nạp module bằng danh sách tĩnh (sau B4) | `bizcity.app.json` |
+| 5 | Test: ① tham số lock = tham số chạy (`ketoanUarInputs`, khối `runner` khớp); ② cơ chế khoá trên bản sao module / migration tạm: sửa mã, thêm tệp, đổi migration, mất module, sửa tay lock ⇒ `verifyLock` nêu đúng mục lệch | `apps/api/test/uar-lock.test.ts` (mới) |
+
+**Thứ tự với S045-19 (lên lõi beta.11, đang làm):** không còn ràng buộc, vì lock không commit; lock sinh ở bước build theo lõi đang cài.
+
+**Sửa theo số đo (2026-12-07, worktree từ `dev` 3376acc8):** <!-- [2026-12-07 11:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-11 phần 3: sửa §8 theo số đo thật trước khi đẩy mã -->
+- **Băm module phụ thuộc trạng thái build.** `hashModuleDir` của lõi băm mọi tệp trong thư mục module trừ `node_modules`, kể cả `dist/`. Với 11 module, băm nguồn sạch khác hẳn băm sau `npm run build -w ./modules/<key>`. Hai lần build liên tiếp ra cùng băm; `dist` dùng LF, sourcemap đường dẫn tương đối ⇒ ổn định giữa các máy.
+- **Hệ quả:** lock commit từ nguồn sạch lệch bản chạy thật (có `dist`). Lock commit sau build buộc mọi PR sửa module của nhóm khác phải build lại và sinh lại lock, trong khi CI không build module (gốc `npm run build` bỏ qua module — L-196).
+- **Hợp đồng UAR** (open-silk `docs/uar/20-HOP-DONG.md` §2: lock có `app.sourceCommit`, `opensilk start` đọc ở production) cũng đặt lock ở bước build / phát hành.
+- **Vì vậy:** `scripts/uar-lock.mjs` từ chối (thoát 2) khi còn module chưa build; `--check` so trong cùng trạng thái. Đưa bước sinh lock vào `docker/api.Dockerfile` / gói phát hành (NT-UAR-5) và cho `createServer` đọc lock ở hồ sơ `production` là việc tiếp theo, trước B6.
+
+**Ngoài phạm vi:** đưa `lock` vào `createServer` ở hồ sơ `production` (chặn khởi động khi lệch) — làm cùng "hồ sơ production" trước B6; B4 / B5 của lane I; chuyển mặc định (S045-15).
+
+**Nghiệm thu bước này:** sau khi build `apps/api` và 11 module, `node scripts/uar-lock.mjs` rồi `--check` thoát 0; phá thật (sửa mã module, sửa tay lock, bỏ `dist` một module) ⇒ thoát 1 / 1 / 2; test bước 5 xanh, mọi đột biến đỏ; `npm run build`, `typecheck` và `selfcheck --strict` (mã thoát) không đỏ thêm so với `baseline`.
+
+## 9. S045-20 — lock ở bước build / chạy (thiết kế, R-FLOW-2)
+<!-- [2026-12-08 01:10 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-20: điều kiện thứ nhất của G5 (Q045-13) -->
+
+**Đích:** ảnh Docker mang `bizcity.lock.json` sinh từ đúng mã trong ảnh; khi chạy bằng đường UAR ở hồ sơ `production`, mã lệch lock thì **không khởi động**. Đường cũ (`main.ts`, `npm start`) chưa đổi — đổi mặc định là S045-15.
+
+**Sự thật đo được trước khi thiết kế:**
+- `createServer({ lock })` của lõi beta.7 tính lock "thật" chỉ từ module **truyền vào** `createServer`; open-ketoan chưa truyền (module nạp qua `assembleApp`). Đưa lock cho lõi ⇒ lõi thấy "11 module locked but not present" và từ chối khởi động production. Vì vậy **kiểm phía app**, cùng phép của lõi (`computeLock` + `verifyLock`), cùng tham số (`ketoanUarInputs()`). Ghi sang lane R open-silk: lõi cần so lock với module do app tự nạp (hoặc app chuyển sang `createServer({ modules })`).
+- Ảnh chạy **không chép `bizcity.app.json`**, nên `ketoanUarInputs()` (đọc id app) sẽ hỏng khi chạy `start:uar` trong Docker. Sửa trong việc này.
+- Build stage chưa có `bizcity.app.json`, `db/migrations`, `scripts/uar-lock.mjs` — bộ sinh lock cần cả ba.
+
+**Làm gì:**
+
+| # | Việc | Tệp |
+|---|---|---|
+| 1 | `checkKetoanLock({ profile, file })`: đọc lock (mặc định `<gốc>/bizcity.lock.json`, đổi bằng `BIZCITY_LOCK_FILE`), tính lại bằng `computeLock(await ketoanUarInputs())`, so `verifyLock`. `production`: thiếu ⇒ lỗi `UAR_LOCK_MISSING`, lệch ⇒ `UAR_LOCK_DRIFT` kèm từng mục, dừng trước khi lắp server. `dev`: thiếu thì bỏ qua, lệch thì cảnh báo | `apps/api/src/uar-lock-check.ts` (mới) |
+| 2 | `createKetoanServer()` gọi `checkKetoanLock` trước `createServer`; readiness thêm mục `ketoan.lock` (`pass` / `warn: …` / `skip: không có lock`) | `apps/api/src/main-uar.ts` |
+| 3 | Dockerfile, build stage: chép `bizcity.app.json`, `db/migrations`, `scripts/uar-lock.mjs`; sau vòng build module chạy `node scripts/uar-lock.mjs`. Ảnh chạy: chép `bizcity.app.json` và `bizcity.lock.json` từ build stage | `docker/api.Dockerfile` |
+| 4 | Test: `production` + thiếu lock ⇒ `UAR_LOCK_MISSING`; + lock bị sửa (mã module / migration / sửa tay) ⇒ `UAR_LOCK_DRIFT` nêu đúng mục; + lock đúng ⇒ qua; `dev` + lệch ⇒ chỉ cảnh báo | `apps/api/test/uar-lock-check.test.ts` (mới) |
+
+**Nghiệm thu:** test bước 4 xanh, đột biến (bỏ chặn production, bỏ so lock, đổi sang chỉ cảnh báo) đỏ; `docker build -f docker/api.Dockerfile` thật ra ảnh có `/app/bizcity.lock.json`; trong ảnh `NODE_ENV=production node dist/main-uar.js` kiểm lock đạt, sửa một byte mã module trong container ⇒ không khởi động, nêu `UAR_LOCK_DRIFT`; `selfcheck --strict` không đỏ thêm.
+
+**Kết quả (2026-12-08):** <!-- [2026-12-08 05:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-20 xong: ghi chỗ mã khác thiết kế -->#1078 vào `dev` (cf4e1f93). Khác bảng trên, có chủ ý: kiểm lock nằm trong `main-uar.ts` (`checkKetoanLock`, `KetoanLockError`, `resolveKetoanProfile`), không tách tệp mới (SC-LAYER-1); đường lock đổi bằng tuỳ chọn `lockFile` của `createKetoanServer`, không thêm biến môi trường `BIZCITY_LOCK_FILE` (SC-CON-7); thêm mã `UAR_LOCK_UNREADABLE` cho lock hỏng. Test `uar-lock-check.test.ts` 4/4. Ảnh thật `docker build -f docker/api.Dockerfile`: `/app/bizcity.lock.json` có; `NODE_ENV=production` khớp ⇒ chạy, sửa `modules/tra-cuu/dist/api/index.js` trong container ⇒ `UAR_LOCK_DRIFT`, xoá lock ⇒ `UAR_LOCK_MISSING`.
+
+## 10. S045-21 — thông tin bản cài trên đường UAR (thiết kế, R-FLOW-2)
+<!-- [2026-12-08 05:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-21: điều kiện thứ hai của G5 (Q045-13); chốt hướng (a) của §6 -->
+
+**Đích:** trên đường UAR, giao diện vẫn có dải nhãn môi trường (`envLabel`), nhãn sổ thuế (`bookMode`), nút báo lỗi (`bugReportUrl`) và dòng "Open Silk phiên bản x" (`kernel`) như đường cũ. Không đổi runtime mặc định.
+
+**Sự thật đo được:**
+- Route health của lõi (`@bizcity/server`, open-silk `main`) trả `{ ok: true, state, core }` — không có vỏ `data`. `api.get` của web trả `json.data` ⇒ `undefined` ⇒ ba chỗ đọc health mất hết: `AppLayout.tsx` (`envLabel`, `bookMode`), `MaTraCuu.tsx` (`bugReportUrl`, phiên bản), `PhienBanLoi.tsx` (`kernel`).
+- `lib/ketNoi.ts` chỉ xem `ok === true` ở thân health ⇒ đúng trên cả hai đường; không đổi.
+
+**Hướng:** (a) của §6 — app gắn một route công khai riêng cho thông tin bản cài, không trộn dữ liệu app vào hợp đồng health của lõi, không cần bản lõi mới.
+
+| # | Việc | Tệp |
+|---|---|---|
+| 1 | `GET /api/v1/system/info` (`config: { public: true }`, schema, không chạm CSDL) trả `ok({ bookMode, envLabel, bugReportUrl, ...BUILD_VERSION })`; gắn **ngoài** nhánh `ketoanCoreHealth` ⇒ có trên cả hai đường. Thân health của đường cũ giữ nguyên các trường này một bản (đường lùi), bỏ cùng `main.ts` ở S045-15 | `apps/api/src/modules/system/system.routes.ts` |
+| 2 | Ba chỗ đọc đổi sang `/api/v1/system/info`, giữ khoá `['book-mode']` ⇒ vẫn một lần gọi cho cả trang | `AppLayout.tsx`, `MaTraCuu.tsx`, `PhienBanLoi.tsx` |
+| 3 | Bỏ dòng "Chưa có: `bookMode`…" ở chú thích đầu tệp | `apps/api/src/main-uar.ts` |
+| 4 | Test: cả đường cũ (`assembleApp`) lẫn `createKetoanServer` trả 200 **không cần đăng nhập** cho `/api/v1/system/info`, đủ trường, `envLabel` / `bugReportUrl` theo môi trường; health của lõi vẫn 200 | `apps/api/test/uar-info.test.ts` (mới) |
+
+**Nghiệm thu:** test bước 4 xanh; đột biến (bỏ route; gắn route vào trong nhánh `ketoanCoreHealth`; bỏ `public`) đỏ; chạy thật `start:uar` với `ENV_LABEL` đặt ⇒ `curl /api/v1/system/info` trả nhãn, web hiện dải nhãn; `selfcheck --strict` không đỏ thêm.
+
+**Ngoài phạm vi:** đổi hợp đồng health của lõi (hướng (b)); S045-22 worker / sự kiện; chuyển mặc định (S045-15).
+
+**Kết quả (2026-12-08):** <!-- [2026-12-08 06:25 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-21 xong -->#1095 vào `dev` (2ca9e3f9), đúng bảng trên. Test `uar-info.test.ts` 3/3 (cùng `uar-main`, `uar-readiness`, `uar-lock-check`: 13/13); đột biến bỏ `public` / chỉ gắn ở đường cũ / bỏ `envLabel` đều đỏ. Chạy thật `main-uar` với `ENV_LABEL=THU-S045-21`: `/api/v1/system/info` trả `envLabel`, `bugReportUrl`, `kernel` 0.8.0-beta.11; health của lõi trả `{ ok, state, core }`. Chưa mở trình duyệt nhìn dải nhãn (phía web chỉ đổi đường gọi, cùng kiểu).
+
+## 11. S045-22 — worker / sự kiện chạy thật trên đường UAR (thiết kế, R-FLOW-2)
+<!-- [2026-12-08 06:25 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-22: điều kiện thứ ba của G5 (Q045-13) -->
+
+**Đích:** chứng minh bằng test chạy thật rằng trên đường UAR, việc nền của open-ketoan (dispatcher outbox, đồng hồ, subscriber miền) chạy như đường cũ; và để B4 (đối soát) chạy được đường UAR **không** kèm dispatcher thứ hai.
+
+**Sự thật đo được (lõi 0.8.0-beta.11):**
+- Đường cũ: `main.ts` gọi `startEventRuntime(app.log)` của `@bizcity/platform/core/events` sau `listen`; khi dừng: `stopEvents` ⇒ `app.close` ⇒ `shutdownTracing` ⇒ `closeDb`.
+- Đường UAR: `createServer({ events: true })` gọi **cùng hàm đó** trong `handle.start()` sau `listen`; `handle.close()` đóng theo đúng thứ tự trên. Cây gói chỉ có một bản `@bizcity/platform` (không có bản lồng trong `@bizcity/server`), nên bộ đăng ký subscriber là một.
+- open-ketoan không đăng ký vòng nền riêng (`registerEventLoop`): chỉ có dispatcher 1 giây + đồng hồ 60 giây của Platform.
+- Bản thử cục bộ: phát một sự kiện vào outbox ⇒ dispatcher của tiến trình UAR giao cho subscriber thử sau ~0,5 giây; đổi `events: false` ⇒ test đỏ.
+
+| # | Việc | Tệp |
+|---|---|---|
+| 1 | `KetoanServerOptions.events?: boolean` (mặc định `true`) truyền vào `createServer`; `false` = không dispatcher / đồng hồ trong tiến trình — dùng cho bộ đối soát B4 chạy song song với đường cũ trên cùng CSDL. Không thêm biến môi trường (SC-CON-7) | `apps/api/src/main-uar.ts` |
+| 2 | Test mở cổng thật (`port: 0`): subscriber trên đường UAR trùng danh sách đường cũ; phát vào outbox ⇒ giao xong (`event_deliveries.status = done`, 1 lượt) không gọi `dispatchOnce` tay; `events: false` ⇒ sự kiện vẫn `pending` sau 3 giây; `close()` xong, trạng thái `STOPPED` | `apps/api/test/uar-events.test.ts` (mới) |
+
+**Nghiệm thu:** test bước 2 xanh; đột biến (bỏ `events: true` mặc định; bỏ truyền tuỳ chọn) đỏ; `selfcheck --strict` không đỏ thêm.
+
+**Ngoài phạm vi:** đổi `docker/api-entrypoint.sh` / `npm start` sang `main-uar` (S045-15); đồng hồ 60 giây không đo trong test (cùng hàm `tickClock`, đã có `events.test.ts`); B4.
+
+**Kết quả (2026-12-08):** <!-- [2026-12-08 06:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-22 xong -->#1103 vào `dev` (910d7268), đúng bảng trên. `uar-events.test.ts` 4/4: `events: false` ⇒ sau 3 giây sự kiện còn `pending`, 0 lượt; subscriber trùng đường cũ; mặc định ⇒ giao cả sự kiện mới lẫn sự kiện đang chờ (`done`, 1 lượt) trong vài giây; `close()` ⇒ `STOPPED`. Đột biến (mặc định `false`; bỏ truyền tuỳ chọn) đều đỏ. Cùng 6 tệp UAR + `events.test.ts`: 29/29.

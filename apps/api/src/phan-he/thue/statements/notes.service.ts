@@ -173,7 +173,7 @@ export const notesService = {
         'Hàng tồn kho được ghi nhận theo giá gốc; hạch toán theo phương pháp kê khai thường xuyên.',
         'Giá trị hàng xuất kho tính theo phương pháp bình quân gia quyền cả tháng, riêng cho từng đơn vị hạch toán.',
         'Tài sản cố định ghi nhận theo nguyên giá; khấu hao theo phương pháp đường thẳng, trích theo số ngày sử dụng trong tháng (Thông tư 45/2013/TT-BTC).',
-        'Công cụ dụng cụ, chi phí trả trước được phân bổ dần vào chi phí theo số tháng sử dụng; phần phân bổ trong 12 tháng tới trình bày là ngắn hạn.',
+        'Công cụ dụng cụ, chi phí chờ phân bổ được phân bổ dần vào chi phí theo số tháng sử dụng; phần phân bổ trong 12 tháng tới trình bày là ngắn hạn.',
         'Doanh thu bán hàng ghi nhận khi giao hàng và xuất hoá đơn cho người mua.',
         'Thuế giá trị gia tăng tính theo phương pháp khấu trừ.',
         'Sai sót được sửa bằng phương pháp ghi số âm hoặc ghi bổ sung, không xoá sổ (Điều 27 Luật Kế toán).',

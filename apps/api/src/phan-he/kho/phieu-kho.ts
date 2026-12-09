@@ -1,0 +1,445 @@
+// @bizcity-layer D modules/kho
+// [2026-12-07 Nguyễn Văn Thủy] PHIẾU NHẬP KHO / PHIẾU XUẤT KHO chuẩn (docs/nghiep-vu/44) — một nguồn dữ liệu: dòng sổ kho (đóng góp)
+/**
+ * PHIẾU NHẬP KHO / PHIẾU XUẤT KHO — hai chứng từ chuẩn của phân hệ Kho.
+ *
+ *   Dữ liệu gốc của hàng thực nhập / thực xuất là dòng sổ kho `inventory_movements` (cửa ghi sổ của lõi trải từ chứng từ đang
+ *   hiệu lực, phân lô `inventory_lot_moves`). Phiếu là chứng từ ở sổ chứng từ chung (0214: kho.nhap:<docKey> / kho.xuat:<docKey>),
+ *   tự sinh theo dòng sổ kho — mua hàng, bán hàng, chuyển kho, kiểm kê, xuất điều chỉnh… không lập bản sao dòng nhập / xuất thứ hai.
+ *
+ *   GET  /api/v1/kho/phieu?huong=nhap|xuat&from=&to=&branchCodes=&search=   danh sách mọi phiếu (lập ở Kho + sinh từ phân hệ khác)
+ *   GET  /api/v1/kho/phieu/chi-tiet?ref=kho.nhap:<docKey>                    một phiếu: dòng (từ sổ kho), lô, chứng từ cha
+ *   GET  /api/v1/kho/truy-vet?movementId=                                    truy vết một dòng hàng theo lô: mọi lần lô vào / ra kho
+ *   GET  /api/v1/kho/phieu/ly-do?huong=nhap|xuat                             lý do nhập / xuất = danh mục Mục đích nhập xuất (stock_purposes)
+ *   POST /api/v1/kho/phieu-nhap                                              lập phiếu nhập kho khác (không qua mua hàng) — ghi sổ ngay
+ *   POST /api/v1/kho/phieu-nhap/huy {docKey, reason}                         huỷ phiếu nhập kho lập ở Kho (bút toán đảo, gỡ thẻ kho)
+ *   POST /api/v1/kho/phieu-xuat                                              lập phiếu xuất kho khác ngay tại Kho (KHO09) — ghi sổ ngay, giá vốn lõi tính
+ *   POST /api/v1/kho/phieu-xuat/huy {docKey, reason}                         huỷ phiếu xuất kho lập ở Kho
+ *
+ * [2026-12-07 Nguyễn Văn Thủy] Nhập trước / xuất trước (đóng góp): lý do NHAP-CHO-MUA (bắt buộc NCC) — chứng từ mua lập sau hoàn thiện phiếu
+ * (Mua hàng › Lấy từ phiếu nhập kho), không ghi kho lần hai. Hàng chưa hoá đơn xuống cửa hàng bằng phiếu chuyển kho lý do KHONG-HD (Chuyển / Nhận kho không hoá đơn) —
+ * Kho không bán thẳng cho khách; chỉ cửa hàng nhận hàng rồi mới bán.
+ * Dòng phiếu: mã định danh mặt hàng (itemId, lõi gắn theo mã tại ngày chứng từ) · chi nhánh · phân kho từng dòng.
+ *
+ * Chống trùng: phiếu nhập lập ở Kho mang khoá `key` của form (sinh khi bấm Tạo mới); gửi lại cùng khoá trả phiếu đã ghi, không ghi lần hai.
+ * Truy vết theo LÔ (dữ liệu thật): lô không số không chỉ ra nguồn cụ thể — không tự gán nguồn giả định.
+ */
+import type { FastifyInstance } from 'fastify';
+import type { ZodTypeProvider } from 'fastify-type-provider-zod';
+import { z } from 'zod';
+import { sql } from 'kysely';
+import { ingestDocumentSchema, type IngestDocument } from '@ketoan/contracts';
+import { zodIssueTexts } from '@bizcity/platform/core/http';
+import { db, toNumber, type Db } from '../../db/client.js';
+import { authOf, requirePermission, type AuthContext } from '../../core/auth.js';
+import { Errors } from '../../core/errors.js';
+import { ok } from '../../core/http.js';
+import { roundMoney } from '@ketoan/contracts';
+import { defineAction, mountActions, type AnyActionDef } from '../../core/actions.js';
+import { documentNumbers, documentService, documentStatusIn, ensureStockPurpose, postDocumentIn } from '../../kernel/public.js';
+import { resolveWarehouse } from '../../modules/warehouses/default-warehouse.js';
+
+const tags = ['Kho'];
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const SRC_LABEL: Record<string, string> = {
+  purchase: 'Mua hàng', purchase_return: 'Trả hàng nhà cung cấp', sale: 'Bán hàng', sale_return: 'Hàng bán trả lại',
+  transfer: 'Chuyển kho', stock_adjustment: 'Nhập xuất khác',
+};
+
+const lineSchema = z.object({
+  lineKey: z.string().trim().min(1).max(64),
+  sku: z.string().trim().min(1).max(64),
+  name: z.string().trim().max(500).default(''),
+  unit: z.string().trim().max(32).default(''),
+  qty: z.number().positive(),
+  price: z.number().min(0).default(0),
+  lotNo: z.string().trim().max(64).optional(),
+  expDate: day.optional(),
+});
+export const phieuNhapSchema = z.object({
+  key: z.string().trim().regex(/^[A-Za-z0-9-]{8,64}$/, 'Khoá phiếu không hợp lệ'),
+  docNo: z.string().trim().max(64).optional(),
+  docDate: day,
+  branchCode: z.string().trim().min(1).max(32),
+  warehouseCode: z.string().trim().max(64).optional(),
+  purposeCode: z.string().trim().min(1).max(32),
+  partnerName: z.string().trim().max(255).default(''),
+  counterAccount: z.string().trim().regex(/^[0-9]{3,12}$/, 'TK đối ứng chỉ gồm số').optional().or(z.literal('')).transform((x) => x || undefined), // TK kế toán chọn trên phiếu (trống = theo mục đích)
+  partnerCode: z.string().trim().max(64).optional().or(z.literal('')).transform((x) => x || undefined),
+  description: z.string().trim().max(1000).default(''),
+  lines: z.array(lineSchema).min(1).max(2000),
+});
+export type PhieuNhapInput = z.input<typeof phieuNhapSchema>;
+
+/** Mục đích hệ thống của nhập trước / xuất trước (0217) — đơn vị chưa có thì tự thêm lúc lập phiếu (TK sửa được ở danh mục, không ghi đè). */
+export const NHAP_CHO_MUA = 'NHAP-CHO-MUA';
+/** Lý do phiếu chuyển kho: hàng chưa có hoá đơn mua (nhập trước) chuyển xuống cửa hàng — đầu nhận ghi Nhận kho không hoá đơn. */
+export const CHUYEN_KHONG_HD = 'KHONG-HD';
+const MUC_HE_THONG: Record<string, { name: string; direction: 'increase' | 'decrease'; accountCode: string; doiTuong: string }> = {
+  [NHAP_CHO_MUA]: { name: 'Nhập mua chưa có chứng từ (tạm tính)', direction: 'increase', accountCode: '33888', doiTuong: 'nhà cung cấp' },
+  // [2026-12-07 Nguyễn Văn Thủy] thanh lý CCDC / tài sản = phiếu xuất kho chọn lý do này (kế toán chốt 07/12, tài liệu 44 §5 câu 9) (đóng góp)
+  'THANH-LY': { name: 'Thanh lý CCDC / tài sản', direction: 'decrease', accountCode: '8111', doiTuong: '' },
+};
+async function coMucHeThong(trx: Db, auth: AuthContext, code: string) {
+  const m = MUC_HE_THONG[code];
+  if (!m) return;
+  const co = (await sql`SELECT 1 FROM stock_purposes WHERE tenant_id = ${auth.tenantId} AND code = ${code}`.execute(trx)).rows.length > 0;
+  if (!co) await ensureStockPurpose(trx, auth.tenantId, 'kho', auth.actorName || 'module:kho', { code, name: m.name, direction: m.direction, accountCode: m.accountCode });
+}
+async function doiTuongPhieu(trx: Db, auth: AuthContext, purposeCode: string, partnerCode?: string) {
+  const m = MUC_HE_THONG[purposeCode];
+  if (m?.doiTuong && !partnerCode) throw Errors.validation(`Lý do "${m.name}": chọn ${m.doiTuong} (chứng từ lập sau đối chiếu theo đối tượng)`);
+  if (!partnerCode) return undefined;
+  const p = (await sql<{ code: string; name: string; tax_code: string | null; address: string | null }>`
+    SELECT code, name, tax_code, address FROM partners WHERE tenant_id = ${auth.tenantId} AND code = ${partnerCode}`.execute(trx)).rows[0];
+  if (!p) throw Errors.validation(`Không có đối tượng ${partnerCode}`);
+  return { code: p.code, name: p.name, taxCode: p.tax_code ?? undefined, address: p.address ?? undefined };
+}
+
+const docKeyOf = (key: string) => `kho:nk:${key}`;
+
+/** Lập phiếu nhập kho khác: chứng từ điều chỉnh tăng qua cửa ghi sổ của lõi, tài khoản đối ứng theo Mục đích nhập (stock_purposes). */
+export async function lapPhieuNhap(trx: Db, auth: AuthContext, input: PhieuNhapInput) {
+  const d = phieuNhapSchema.parse(input);
+  const docKey = docKeyOf(d.key);
+  const had = await documentStatusIn(trx, auth.tenantId, docKey);
+  if (had && had.status !== 'cancelled') {
+    // Bấm Ghi hai lần / gọi lại: trả phiếu đã ghi, không ghi lần hai.
+    const e = (await sql<{ doc_no: string }>`SELECT doc_no FROM accounting_events WHERE tenant_id = ${auth.tenantId} AND doc_key = ${docKey}`.execute(trx)).rows[0];
+    return { docKey, docNo: e?.doc_no ?? '', ref: `kho.nhap:${docKey}`, duplicate: true };
+  }
+  await coMucHeThong(trx, auth, d.purposeCode);
+  const md = (await sql<{ name: string; direction: string; is_active: boolean }>`
+    SELECT name, direction, is_active FROM stock_purposes WHERE tenant_id = ${auth.tenantId} AND code = ${d.purposeCode}`.execute(trx)).rows[0];
+  if (!md || !md.is_active) throw Errors.validation(`Lý do nhập ${d.purposeCode} không có trong danh mục Mục đích nhập xuất`);
+  if (md.direction !== 'increase' && md.direction !== 'both') throw Errors.validation(`"${md.name}" là mục đích xuất, không dùng cho phiếu nhập kho`);
+  const partner = await doiTuongPhieu(trx, auth, d.purposeCode, d.partnerCode);
+  const b = (await sql<{ id: string }>`SELECT id FROM branches WHERE tenant_id = ${auth.tenantId} AND code = ${d.branchCode}`.execute(trx)).rows[0];
+  if (!b) throw Errors.validation(`Không có đơn vị ${d.branchCode}`);
+  if (d.warehouseCode) {
+    const w = (await sql`SELECT 1 FROM warehouses WHERE tenant_id = ${auth.tenantId} AND branch_id = ${b.id} AND code = ${d.warehouseCode}`.execute(trx)).rows[0];
+    if (!w) throw Errors.validation(`Kho ${d.warehouseCode} không thuộc đơn vị ${d.branchCode}`);
+  }
+  const seen = new Set<string>();
+  for (const l of d.lines) { if (seen.has(l.lineKey)) throw Errors.validation(`Trùng khoá dòng ${l.lineKey}`); seen.add(l.lineKey); }
+  const docNo = d.docNo || `NK${d.docDate.slice(2, 4)}${String(await documentNumbers.next(trx, auth.tenantId, 'kho:phieu-nhap', Number(d.docDate.slice(0, 4)))).padStart(5, '0')}`;
+  const lines = d.lines.map((l) => ({ lineKey: l.lineKey, sku: l.sku, name: l.name, unit: l.unit, qty: l.qty, amount: roundMoney(l.qty * l.price),
+    warehouseCode: d.warehouseCode || undefined, lotNo: l.lotNo || undefined, expDate: l.expDate || undefined }));
+  const raw = {
+    docType: 'stock_adjustment', direction: 'increase', purposeCode: d.purposeCode, docKey, version: (had?.version ?? 0) + 1,
+    branchCode: d.branchCode, docNo, docDate: d.docDate, sourceSystem: 'erp',
+    sourceRef: { type: 'stock_receipt', id: d.key, label: docNo }, ...(partner ? { partner } : {}), ...(d.counterAccount ? { extra: { counterAccount: d.counterAccount } } : {}),
+    description: d.description || `${md.name}${partner || d.partnerName ? ` — ${partner?.name ?? d.partnerName}` : ''}`,
+    lines, totals: { total: roundMoney(lines.reduce((s, l) => s + l.amount, 0)) },
+  };
+  const parsed = ingestDocumentSchema.safeParse(raw);
+  if (!parsed.success) throw Errors.validation('Phiếu nhập kho không đúng khuôn', zodIssueTexts(parsed.error));
+  await postDocumentIn(trx, auth, parsed.data as IngestDocument, { post: true, force: true });
+  const e = (await sql<{ status: string; error_message: string | null }>`SELECT status, error_message FROM accounting_events WHERE tenant_id = ${auth.tenantId} AND doc_key = ${docKey}`.execute(trx)).rows[0];
+  if (e?.status === 'error') throw Errors.posting(`Không ghi sổ được: ${e.error_message ?? ''}`);
+  return { docKey, docNo, ref: `kho.nhap:${docKey}`, duplicate: false };
+}
+
+export async function huyPhieuNhap(trx: Db, auth: AuthContext, docKey: string, reason: string) {
+  if (!docKey.startsWith('kho:nk:')) throw Errors.validation('Chỉ huỷ ở đây phiếu nhập kho lập ở Kho; phiếu sinh từ phân hệ khác huỷ ở chứng từ gốc');
+  if (!reason.trim()) throw Errors.validation('Nhập lý do huỷ');
+  const s = await documentStatusIn(trx, auth.tenantId, docKey);
+  if (!s) throw Errors.notFound('phiếu nhập kho');
+  // Phiếu nhập đã có chứng từ mua hoàn thiện (nhập trước, mua sau): bỏ duyệt chứng từ mua trước — không để công nợ còn mà hàng mất.
+  const cha = (await sql<{ doc_no: string }>`
+    SELECT p.doc_no FROM document_links l JOIN business_documents p ON p.tenant_id = l.tenant_id AND p.doc_ref = l.to_ref
+     WHERE l.tenant_id = ${auth.tenantId} AND l.from_ref = ${`kho.nhap:${docKey}`} AND l.role = 'source' AND p.doc_ref LIKE 'mua-hang.%' AND p.status NOT IN ('cancelled', 'draft')`.execute(trx)).rows[0];
+  if (cha) throw Errors.conflict(`Phiếu nhập đã có chứng từ mua ${cha.doc_no} — bỏ duyệt chứng từ mua đó trước rồi mới huỷ phiếu nhập`);
+  if (s.status !== 'cancelled') await documentService.cancelIn(trx, auth, docKey, reason);
+  return { docKey, status: 'cancelled' };
+}
+
+// [2026-12-07 Nguyễn Văn Thủy] KHO09 — PHIẾU XUẤT KHO KHÁC lập ngay tại Kho (thay mở BH06): điều chỉnh giảm qua cửa ghi sổ, giá vốn lõi tính
+//   (bình quân / lô), TK đối ứng theo Mục đích xuất (stock_purposes); kiểm tồn theo mã + phân kho từng dòng; chống trùng theo khoá form (đóng góp)
+const xuatLineSchema = z.object({
+  lineKey: z.string().trim().min(1).max(64),
+  sku: z.string().trim().min(1).max(64),
+  name: z.string().trim().max(500).default(''),
+  unit: z.string().trim().max(32).default(''),
+  qty: z.number().positive(),
+  warehouseCode: z.string().trim().max(64).optional(),
+  lotNo: z.string().trim().max(64).optional(),
+  expDate: day.optional(),
+});
+export const phieuXuatSchema = z.object({
+  key: z.string().trim().regex(/^[A-Za-z0-9-]{8,64}$/, 'Khoá phiếu không hợp lệ'),
+  docNo: z.string().trim().max(64).optional(),
+  docDate: day,
+  branchCode: z.string().trim().min(1).max(32),
+  warehouseCode: z.string().trim().max(64).optional(),
+  purposeCode: z.string().trim().min(1).max(32),
+  partnerCode: z.string().trim().max(64).optional().or(z.literal('')).transform((x) => x || undefined),
+  receiverName: z.string().trim().max(255).default(''),
+  counterAccount: z.string().trim().regex(/^[0-9]{3,12}$/, 'TK đối ứng chỉ gồm số').optional().or(z.literal('')).transform((x) => x || undefined), // TK kế toán chọn trên phiếu (trống = theo mục đích)
+  description: z.string().trim().max(1000).default(''),
+  // [2026-12-08 11:40 AM Nguyễn Văn Thủy] KHO — phiếu xuất dùng lập từ phiếu nhập mua: chứng từ cha trên sổ chứng từ (vd mua-hang.document:<id>) (đóng góp)
+  parentRef: z.string().trim().regex(/^[a-z][a-z0-9-]*\.[a-z][a-z0-9_-]*:[^\s]{1,200}$/, 'Chứng từ cha không hợp lệ').optional(),
+  lines: z.array(xuatLineSchema).min(1).max(2000),
+});
+export type PhieuXuatInput = z.input<typeof phieuXuatSchema>;
+
+export async function lapPhieuXuat(trx: Db, auth: AuthContext, input: PhieuXuatInput) {
+  const d = phieuXuatSchema.parse(input);
+  const docKey = `kho:xk:${d.key}`;
+  const had = await documentStatusIn(trx, auth.tenantId, docKey);
+  if (had && had.status !== 'cancelled') {
+    const e = (await sql<{ doc_no: string }>`SELECT doc_no FROM accounting_events WHERE tenant_id = ${auth.tenantId} AND doc_key = ${docKey}`.execute(trx)).rows[0];
+    return { docKey, docNo: e?.doc_no ?? '', ref: `kho.xuat:${docKey}`, duplicate: true };
+  }
+  await coMucHeThong(trx, auth, d.purposeCode);
+  const md = (await sql<{ name: string; direction: string; is_active: boolean }>`
+    SELECT name, direction, is_active FROM stock_purposes WHERE tenant_id = ${auth.tenantId} AND code = ${d.purposeCode}`.execute(trx)).rows[0];
+  if (!md || !md.is_active) throw Errors.validation(`Lý do xuất ${d.purposeCode} không có trong danh mục Mục đích nhập xuất`);
+  if (md.direction !== 'decrease' && md.direction !== 'both') throw Errors.validation(`"${md.name}" là mục đích nhập, không dùng cho phiếu xuất kho`);
+  if (d.parentRef) {
+    const cha = (await sql<{ status: string }>`SELECT status FROM business_documents WHERE tenant_id = ${auth.tenantId} AND doc_ref = ${d.parentRef}`.execute(trx)).rows[0];
+    if (!cha) throw Errors.validation(`Không có chứng từ cha ${d.parentRef}`);
+    if (cha.status === 'cancelled' || cha.status === 'draft') throw Errors.validation('Chứng từ cha chưa ghi sổ hoặc đã huỷ — ghi sổ phiếu nhập mua trước');
+  }
+  const partner = await doiTuongPhieu(trx, auth, d.purposeCode, d.partnerCode);
+  const b = (await sql<{ id: string }>`SELECT id FROM branches WHERE tenant_id = ${auth.tenantId} AND code = ${d.branchCode}`.execute(trx)).rows[0];
+  if (!b) throw Errors.validation(`Không có đơn vị ${d.branchCode}`);
+  const khoDau = d.warehouseCode || (await resolveWarehouse(trx, auth.tenantId, d.branchCode, undefined)) || '';
+  const seen = new Set<string>();
+  const ls = d.lines.map((l, i) => {
+    if (seen.has(l.lineKey)) throw Errors.validation(`Trùng khoá dòng ${l.lineKey}`);
+    seen.add(l.lineKey);
+    const wh = l.warehouseCode || khoDau;
+    if (!wh) throw Errors.validation(`Dòng ${i + 1}: chưa chọn phân kho (đơn vị ${d.branchCode} chưa có kho mặc định)`);
+    return { ...l, warehouseCode: wh };
+  });
+  const khos = [...new Set(ls.map((l) => l.warehouseCode))];
+  const hop = (await sql<{ code: string }>`SELECT code FROM warehouses WHERE tenant_id = ${auth.tenantId} AND branch_id = ${b.id} AND code = ANY(${khos}::text[])`.execute(trx)).rows.map((r) => r.code);
+  const sai = khos.filter((k) => !hop.includes(k));
+  if (sai.length) throw Errors.validation(`Kho ${sai.join(', ')} không thuộc đơn vị ${d.branchCode}`);
+  // Kiểm tồn theo mã + phân kho (SL đã quy ĐVT nhỏ nhất) — xuất quá tồn thì báo, không ghi.
+  const can = new Map<string, number>();
+  for (const l of ls) can.set(`${l.sku}|${l.warehouseCode}`, (can.get(`${l.sku}|${l.warehouseCode}`) ?? 0) + l.qty);
+  const skus = [...new Set(ls.map((l) => l.sku))];
+  const co = new Map((await sql<{ sku: string; warehouse_code: string; q: string }>`
+    SELECT sku, warehouse_code, sum(qty)::text AS q FROM inventory_movements
+     WHERE tenant_id = ${auth.tenantId} AND branch_id = ${b.id} AND sku = ANY(${skus}::text[]) AND warehouse_code = ANY(${khos}::text[]) AND doc_date <= ${d.docDate}::date
+     GROUP BY sku, warehouse_code`.execute(trx)).rows.map((r) => [`${r.sku}|${r.warehouse_code}`, toNumber(r.q)]));
+  const thieu = [...can].filter(([k, q]) => q > (co.get(k) ?? 0) + 1e-9).map(([k, q]) => { const [sku, wh] = k.split('|'); return `${sku} ở ${wh}: còn ${co.get(k) ?? 0}, cần ${q}`; });
+  if (thieu.length) throw Errors.validation(`Xuất quá tồn — ${thieu.join('; ')}`);
+  const docNo = d.docNo || `XK${d.docDate.slice(2, 4)}${String(await documentNumbers.next(trx, auth.tenantId, 'kho:phieu-xuat', Number(d.docDate.slice(0, 4)))).padStart(5, '0')}`;
+  const raw = {
+    docType: 'stock_adjustment', direction: 'decrease', purposeCode: d.purposeCode, docKey, version: (had?.version ?? 0) + 1,
+    branchCode: d.branchCode, docNo, docDate: d.docDate, sourceSystem: 'erp',
+    sourceRef: { type: 'stock_issue', id: d.key, label: docNo }, ...(partner ? { partner } : {}),
+    description: d.description || `${md.name}${partner || d.receiverName ? ` — ${partner?.name ?? d.receiverName}` : ''}`,
+    ...(d.receiverName || d.counterAccount ? { extra: { ...(d.receiverName ? { receiver: d.receiverName } : {}), ...(d.counterAccount ? { counterAccount: d.counterAccount } : {}) } } : {}),
+    lines: ls.map((l) => ({ lineKey: l.lineKey, sku: l.sku, name: l.name, unit: l.unit, qty: l.qty, amount: 0, warehouseCode: l.warehouseCode,
+      ...(l.lotNo ? { lotNo: l.lotNo } : {}), ...(l.expDate ? { expDate: l.expDate } : {}) })),
+    totals: { total: 0 },
+  };
+  const parsed = ingestDocumentSchema.safeParse(raw);
+  if (!parsed.success) throw Errors.validation('Phiếu xuất kho không đúng khuôn', zodIssueTexts(parsed.error));
+  await postDocumentIn(trx, auth, parsed.data as IngestDocument, { post: true, force: true });
+  const e = (await sql<{ status: string; error_message: string | null }>`SELECT status, error_message FROM accounting_events WHERE tenant_id = ${auth.tenantId} AND doc_key = ${docKey}`.execute(trx)).rows[0];
+  if (e?.status === 'error') throw Errors.posting(`Không ghi sổ được: ${e.error_message ?? ''}`);
+  if (d.parentRef) await sql`SELECT bizcity_doc_link(${auth.tenantId}::bigint, ${`kho.xuat:${docKey}`}, ${d.parentRef}, 'source', ${auth.actor})`.execute(trx);
+  return { docKey, docNo, ref: `kho.xuat:${docKey}`, duplicate: false };
+}
+
+export async function huyPhieuXuat(trx: Db, auth: AuthContext, docKey: string, reason: string) {
+  if (!docKey.startsWith('kho:xk:')) throw Errors.validation('Chỉ huỷ ở đây phiếu xuất kho lập ở Kho; phiếu sinh từ phân hệ khác huỷ ở chứng từ gốc');
+  if (!reason.trim()) throw Errors.validation('Nhập lý do huỷ');
+  const s = await documentStatusIn(trx, auth.tenantId, docKey);
+  if (!s) throw Errors.notFound('phiếu xuất kho');
+  if (s.status !== 'cancelled') await documentService.cancelIn(trx, auth, docKey, reason);
+  return { docKey, status: 'cancelled' };
+}
+
+type PhieuRow = { doc_ref: string; doc_no: string; doc_date: string; branch_code: string; partner_ref: string; title: string; total: string; status: string; meta: Record<string, unknown>; parents: { ref: string; type: string; no: string; title: string }[] | null };
+
+export async function dsPhieu(trx: Db, tenantId: string, q: { huong: 'nhap' | 'xuat'; from?: string; to?: string; branchCodes?: string; search?: string }) {
+  const type = q.huong === 'nhap' ? 'stock.receipt' : 'stock.issue';
+  const branches = (q.branchCodes ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+  const s = q.search?.trim() ? `%${q.search.trim()}%` : null;
+  const rows = (await sql<PhieuRow>`
+    SELECT b.doc_ref, b.doc_no, b.doc_date::text AS doc_date, b.branch_code, b.partner_ref, b.title, b.total::text AS total, b.status, b.meta,
+           (SELECT jsonb_agg(jsonb_build_object('ref', p.doc_ref, 'type', p.doc_type, 'no', p.doc_no, 'title', p.title) ORDER BY p.doc_date)
+              FROM document_links l JOIN business_documents p ON p.tenant_id = l.tenant_id AND p.doc_ref = l.to_ref
+             WHERE l.tenant_id = b.tenant_id AND l.from_ref = b.doc_ref AND l.role = 'source') AS parents
+      FROM business_documents b
+     WHERE b.tenant_id = ${tenantId} AND b.doc_type = ${type}
+       AND (${q.from ?? null}::date IS NULL OR b.doc_date >= ${q.from ?? null}::date)
+       AND (${q.to ?? null}::date IS NULL OR b.doc_date <= ${q.to ?? null}::date)
+       AND (${branches.length === 0} OR b.branch_code = ANY(${branches}::text[]))
+       AND (${s}::text IS NULL OR b.doc_no ILIKE ${s} OR b.partner_ref ILIKE ${s} OR b.meta->>'lines' ILIKE ${s})
+     ORDER BY b.doc_date DESC, b.doc_no DESC LIMIT 1000`.execute(trx)).rows;
+  const purposes = new Map((await sql<{ code: string; name: string }>`SELECT code, name FROM stock_purposes WHERE tenant_id = ${tenantId}`.execute(trx)).rows.map((r) => [r.code, r.name]));
+  const docKeys = rows.map((r) => String(r.meta.docKey ?? ''));
+  const evRows = (await sql<{ doc_key: string; p: string | null; rc: string | null }>`
+    SELECT doc_key, payload->>'purposeCode' AS p, payload->>'reasonCode' AS rc FROM accounting_events WHERE tenant_id = ${tenantId} AND doc_key = ANY(${docKeys}::text[])`.execute(trx)).rows;
+  const purposeOf = new Map(evRows.map((r) => [r.doc_key, r.p]));
+  const khongHd = new Set(evRows.filter((r) => r.rc === CHUYEN_KHONG_HD).map((r) => r.doc_key));
+  return rows.map((r) => {
+    const src = String(r.meta.sourceDocType ?? '');
+    const p = purposeOf.get(String(r.meta.docKey ?? ''));
+    return {
+      ref: r.doc_ref, docKey: String(r.meta.docKey ?? ''), docNo: r.doc_no, docDate: r.doc_date, branchCode: r.branch_code, partner: r.partner_ref,
+      total: toNumber(r.total), status: r.status, lines: Number(r.meta.n ?? 0), source: src,
+      reason: p ? purposes.get(p) ?? p : khongHd.has(String(r.meta.docKey ?? '')) ? (q.huong === 'nhap' ? 'Nhận kho không hoá đơn' : 'Chuyển kho không hoá đơn') : SRC_LABEL[src] ?? src, purposeCode: p ?? null,
+      direct: /^kho:(nk|xk):/.test(String(r.meta.docKey ?? '')), parents: r.parents ?? [],
+      // 0215: số dòng chưa có giá trị (chờ tính giá vốn định giá) — không coi 0 là giá nhập chính thức
+      unpriced: Number(r.meta.unpriced ?? 0), parentNo: String(r.meta.parentNo ?? ''),
+    };
+  });
+}
+
+export async function chiTietPhieu(trx: Db, tenantId: string, ref: string) {
+  const b = (await sql<PhieuRow & { doc_type: string }>`
+    SELECT b.doc_ref, b.doc_type, b.doc_no, b.doc_date::text AS doc_date, b.branch_code, b.partner_ref, b.title, b.total::text AS total, b.status, b.meta,
+           (SELECT jsonb_agg(jsonb_build_object('ref', p.doc_ref, 'type', p.doc_type, 'no', p.doc_no, 'title', p.title))
+              FROM document_links l JOIN business_documents p ON p.tenant_id = l.tenant_id AND p.doc_ref = l.to_ref
+             WHERE l.tenant_id = b.tenant_id AND l.from_ref = b.doc_ref AND l.role = 'source') AS parents
+      FROM business_documents b WHERE b.tenant_id = ${tenantId} AND b.doc_ref = ${ref} AND b.doc_type IN ('stock.receipt', 'stock.issue')`.execute(trx)).rows[0];
+  if (!b) throw Errors.notFound('phiếu kho');
+  const docKey = String(b.meta.docKey ?? '');
+  const inbound = b.doc_type === 'stock.receipt';
+  // Dòng đọc thẳng từ sổ kho (nguồn), không từ ảnh chụp.
+  const lines = (await sql<{ id: string; line_no: number; sku: string; item_id: string | null; branch: string; name: string; unit: string; warehouse_code: string; qty: string; amount: string | null; lots: { lotNo: string; expDate: string | null; qty: number }[] | null }>`
+    SELECT m.id::text AS id, m.line_no, m.sku, m.item_id::text AS item_id, COALESCE(br.code, '') AS branch, m.name, m.unit, m.warehouse_code, abs(m.qty)::text AS qty, abs(m.amount)::text AS amount,
+           (SELECT jsonb_agg(jsonb_build_object('lotNo', il.lot_no, 'expDate', il.exp_date, 'qty', abs(lm.qty)) ORDER BY il.exp_date NULLS LAST)
+              FROM inventory_lot_moves lm JOIN item_lots il ON il.id = lm.lot_id WHERE lm.movement_id = m.id) AS lots
+      FROM inventory_movements m JOIN accounting_events e ON e.id = m.event_id LEFT JOIN branches br ON br.id = m.branch_id
+     WHERE m.tenant_id = ${tenantId} AND e.doc_key = ${docKey} AND (CASE WHEN ${inbound} THEN m.qty > 0 ELSE m.qty < 0 END)
+     ORDER BY m.line_no, m.id`.execute(trx)).rows;
+  return {
+    ref: b.doc_ref, type: b.doc_type, docKey, docNo: b.doc_no, docDate: b.doc_date, branchCode: b.branch_code, partner: b.partner_ref, total: toNumber(b.total),
+    status: b.status, source: String(b.meta.sourceDocType ?? ''), parents: b.parents ?? [],
+    lines: lines.map((l) => ({ movementId: l.id, lineNo: l.line_no, sku: l.sku, itemId: l.item_id, branch: l.branch, name: l.name, unit: l.unit, warehouse: l.warehouse_code, qty: toNumber(l.qty), amount: l.amount === null ? null : toNumber(l.amount), lots: l.lots ?? [] })),
+  };
+}
+
+/** Truy vết một dòng hàng: các lô của dòng → mọi lần lô đó vào / ra kho (mọi đơn vị), kèm phiếu kho. Lô không số: không chỉ ra nguồn. */
+export async function truyVet(trx: Db, tenantId: string, movementId: string) {
+  const lots = (await sql<{ lot_id: string; lot_no: string; exp_date: string | null; sku: string; purchase_name: string; first_doc_no: string; qty: string }>`
+    SELECT il.id::text AS lot_id, il.lot_no, il.exp_date::text AS exp_date, il.sku, il.purchase_name, il.first_doc_no, abs(sum(lm.qty))::text AS qty
+      FROM inventory_lot_moves lm JOIN item_lots il ON il.id = lm.lot_id
+     WHERE lm.tenant_id = ${tenantId} AND lm.movement_id = ${movementId}::bigint GROUP BY il.id`.execute(trx)).rows;
+  const out = [];
+  for (const l of lots) {
+    if (!l.lot_no) { out.push({ lotNo: '', expDate: l.exp_date, sku: l.sku, qty: toNumber(l.qty), traceable: false, note: 'Lô không số — không xác định được nguồn nhập cụ thể', moves: [] }); continue; }
+    const moves = (await sql<{ doc_date: string; kind: string; branch: string; warehouse: string; qty: string; doc_key: string; doc_no: string }>`
+      SELECT lm.doc_date::text AS doc_date, lm.kind, COALESCE(br.code, '') AS branch, lm.warehouse_code AS warehouse, sum(lm.qty)::text AS qty, e.doc_key, e.doc_no
+        FROM inventory_lot_moves lm JOIN accounting_events e ON e.id = lm.event_id LEFT JOIN branches br ON br.id = lm.branch_id
+       WHERE lm.tenant_id = ${tenantId} AND lm.lot_id = ${l.lot_id}::bigint
+       GROUP BY lm.doc_date, lm.kind, br.code, lm.warehouse_code, e.doc_key, e.doc_no ORDER BY lm.doc_date, min(lm.id) LIMIT 500`.execute(trx)).rows;
+    out.push({
+      lotNo: l.lot_no, expDate: l.exp_date, sku: l.sku, purchaseName: l.purchase_name, firstDocNo: l.first_doc_no, qty: toNumber(l.qty), traceable: true,
+      moves: moves.map((m) => { const q = toNumber(m.qty); return { date: m.doc_date, kind: m.kind, branch: m.branch, warehouse: m.warehouse, qty: q, docNo: m.doc_no, ref: `kho.${q > 0 ? 'nhap' : 'xuat'}:${m.doc_key}` }; }),
+    });
+  }
+  return out;
+}
+
+export async function lyDo(trx: Db, tenantId: string, huong: 'nhap' | 'xuat') {
+  const dir = huong === 'nhap' ? 'increase' : 'decrease';
+  const rows = (await sql<{ code: string; name: string; account_code: string | null }>`
+    SELECT code, name, account_code FROM stock_purposes WHERE tenant_id = ${tenantId} AND is_active AND direction IN (${dir}, 'both')
+     ORDER BY sort_order, code`.execute(trx)).rows.map((r) => ({ code: r.code, name: r.name, account: r.account_code, doiTuong: MUC_HE_THONG[r.code]?.doiTuong || null }));
+  // Mục đích hệ thống chưa có ở đơn vị (tạo sau 0217): vẫn chọn được — lập phiếu thì tự thêm vào danh mục.
+  const daCo = new Set((await sql<{ code: string }>`SELECT code FROM stock_purposes WHERE tenant_id = ${tenantId}`.execute(trx)).rows.map((r) => r.code));
+  for (const [code, m] of Object.entries(MUC_HE_THONG)) if (m.direction === dir && !daCo.has(code)) rows.push({ code, name: m.name, account: m.accountCode, doiTuong: m.doiTuong || null });
+  return rows;
+}
+
+// [2026-12-07 Nguyễn Văn Thủy] KHO10 — phiếu chuyển kho "không hoá đơn" còn hàng chờ hoá đơn mua (đóng góp)
+/** Phiếu chuyển kho lý do KHONG-HD (chưa huỷ) có mã hàng còn nằm trong phiếu nhập "Nhập mua chưa có chứng từ" chưa có chứng từ mua. Có hoá đơn → tự rời danh sách. */
+export async function chuyenKhongHoaDon(trx: Db, tenantId: string, q: { branchCode?: string }) {
+  const rows = (await sql<{ id: string; doc_no: string; doc_date: string; from_branch_code: string; from_warehouse: string; to_branch_code: string; to_warehouse: string; status: string; note: string; lines: { sku: string; name?: string; unit?: string; qty: number }[] }>`
+    SELECT t.id::text, t.doc_no, t.doc_date::text AS doc_date, t.from_branch_code, t.from_warehouse, t.to_branch_code, t.to_warehouse, t.status, t.note, t.lines
+      FROM stock_transfer_docs t
+     WHERE t.tenant_id = ${tenantId} AND t.status <> 'cancelled'
+       AND (${q.branchCode ?? null}::text IS NULL OR t.from_branch_code = ${q.branchCode ?? null} OR t.to_branch_code = ${q.branchCode ?? null})
+     ORDER BY t.doc_date, t.doc_no LIMIT 500`.execute(trx)).rows;
+  // [2026-12-07 Nguyễn Văn Thủy] KHO — không dựa vào lý do người chọn: phiếu chuyển nào mang mã còn chờ hoá đơn mua (phiếu nhập
+  // "Nhập mua chưa có chứng từ" của CHI NHÁNH XUẤT chưa có chứng từ mua duyệt) là chuyển kho không hoá đơn — theo chứng từ thực tế (đóng góp)
+  const cho = new Set((await sql<{ k: string }>`
+    SELECT DISTINCT b.code || '|' || (l->>'sku') AS k FROM accounting_events e JOIN branches b ON b.id = e.branch_id, jsonb_array_elements(e.payload->'lines') l
+     WHERE e.tenant_id = ${tenantId} AND e.doc_key LIKE 'kho:nk:%' AND e.payload->>'purposeCode' = ${NHAP_CHO_MUA} AND e.status <> 'cancelled'
+       AND NOT EXISTS (SELECT 1 FROM purchase_documents p WHERE p.tenant_id = e.tenant_id AND p.data->>'stockReceiptKey' = e.doc_key AND p.status = 'approved')`.execute(trx)).rows.map((r) => r.k));
+  return rows.map((t) => ({ id: t.id, docNo: t.doc_no, docDate: t.doc_date, fromBranchCode: t.from_branch_code, fromWarehouse: t.from_warehouse, toBranchCode: t.to_branch_code,
+    toWarehouse: t.to_warehouse, status: t.status, note: t.note, lines: t.lines.map((l) => ({ sku: l.sku, name: l.name ?? '', unit: l.unit ?? '', qty: Number(l.qty), choHoaDon: cho.has(`${t.from_branch_code}|${l.sku}`) })) }))
+    .filter((t) => t.lines.some((l) => l.choHoaDon));
+}
+
+export async function phieuKhoRoutes(app: FastifyInstance) {
+  const r = app.withTypeProvider<ZodTypeProvider>();
+  const read = requirePermission('documents:read');
+  const huong = z.enum(['nhap', 'xuat']);
+  r.get('/api/v1/kho/phieu', {
+    preHandler: read,
+    schema: { tags, summary: 'Phiếu nhập kho / phiếu xuất kho (lập ở Kho + sinh từ mua, bán, chuyển kho, kiểm kê…)', querystring: z.object({ huong, from: day.optional(), to: day.optional(), branchCodes: z.string().max(2000).optional(), search: z.string().max(100).optional() }) },
+    handler: async (req) => { const rows = await dsPhieu(db, authOf(req).tenantId, req.query); return ok(rows, { total: rows.length, page: 1, pageSize: rows.length }); },
+  });
+  r.get('/api/v1/kho/phieu/chi-tiet', {
+    preHandler: read,
+    schema: { tags, summary: 'Một phiếu kho: dòng hàng đọc từ sổ kho, lô, chứng từ cha', querystring: z.object({ ref: z.string().regex(/^kho\.(nhap|xuat):[^\s]{1,190}$/) }) },
+    handler: async (req) => ok(await chiTietPhieu(db, authOf(req).tenantId, req.query.ref)),
+  });
+  r.get('/api/v1/kho/phieu/ly-do', {
+    preHandler: read,
+    schema: { tags, summary: 'Lý do nhập / xuất (danh mục Mục đích nhập xuất)', querystring: z.object({ huong }) },
+    handler: async (req) => ok(await lyDo(db, authOf(req).tenantId, req.query.huong)),
+  });
+  r.get('/api/v1/kho/phieu/chuyen-khong-hoa-don', {
+    preHandler: read,
+    schema: { tags, summary: 'Phiếu chuyển kho không hoá đơn còn hàng chờ hoá đơn mua', querystring: z.object({ branchCode: z.string().max(64).optional() }) },
+    handler: async (req) => { const rows = await chuyenKhongHoaDon(db, authOf(req).tenantId, req.query); return ok(rows, { total: rows.length, page: 1, pageSize: rows.length }); },
+  });
+  r.get('/api/v1/kho/truy-vet', {
+    preHandler: read,
+    schema: { tags, summary: 'Truy vết một dòng hàng theo lô (nguồn nhập, luân chuyển, xuất)', querystring: z.object({ movementId: z.string().regex(/^\d+$/) }) },
+    handler: async (req) => ok(await truyVet(db, authOf(req).tenantId, req.query.movementId)),
+  });
+  mountActions(app, phieuKhoActions);
+}
+
+const huyBody = z.object({ docKey: z.string().min(3).max(160), reason: z.string().trim().max(500).default('') });
+export const phieuKhoActions: AnyActionDef[] = [
+  defineAction({
+    id: 'kho.stock-receipt.create', title: 'Lập phiếu nhập kho khác (không qua mua hàng) — ghi sổ ngay; gửi lại cùng khoá không ghi lần hai', tags,
+    permission: 'kho:dieu-chinh-lap', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
+    errors: ['NOT_FOUND', 'CONFLICT', 'FORBIDDEN', 'VALIDATION_ERROR', 'PERIOD_LOCKED', 'POSTING_FAILED'],
+    input: phieuNhapSchema, output: z.any(),
+    expose: { http: { method: 'POST', path: '/api/v1/kho/phieu-nhap' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'stock_receipt', objectId: (i) => i.key },
+    handler: (ctx, i) => lapPhieuNhap(ctx.data.tx, ctx.legacyAuth, i),
+  }),
+  defineAction({
+    id: 'kho.stock-receipt.cancel', title: 'Huỷ phiếu nhập kho lập ở Kho (bút toán đảo, gỡ thẻ kho)', tags,
+    permission: 'kho:dieu-chinh-huy', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
+    errors: ['NOT_FOUND', 'CONFLICT', 'FORBIDDEN', 'VALIDATION_ERROR', 'PERIOD_LOCKED', 'POSTING_FAILED'],
+    input: huyBody, output: z.any(),
+    expose: { http: { method: 'POST', path: '/api/v1/kho/phieu-nhap/huy' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'stock_receipt', objectId: (i) => i.docKey },
+    handler: (ctx, i) => huyPhieuNhap(ctx.data.tx, ctx.legacyAuth, i.docKey, i.reason),
+  }),
+  defineAction({
+    id: 'kho.stock-issue.create', title: 'Lập phiếu xuất kho khác ngay tại Kho — ghi sổ ngay, kiểm tồn; gửi lại cùng khoá không ghi lần hai', tags,
+    permission: 'kho:dieu-chinh-lap', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
+    errors: ['NOT_FOUND', 'CONFLICT', 'FORBIDDEN', 'VALIDATION_ERROR', 'PERIOD_LOCKED', 'POSTING_FAILED'],
+    input: phieuXuatSchema, output: z.any(),
+    expose: { http: { method: 'POST', path: '/api/v1/kho/phieu-xuat' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'stock_issue', objectId: (i) => i.key },
+    handler: (ctx, i) => lapPhieuXuat(ctx.data.tx, ctx.legacyAuth, i),
+  }),
+  defineAction({
+    id: 'kho.stock-issue.cancel', title: 'Huỷ phiếu xuất kho lập ở Kho (bút toán đảo, trả tồn)', tags,
+    permission: 'kho:dieu-chinh-huy', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
+    errors: ['NOT_FOUND', 'CONFLICT', 'FORBIDDEN', 'VALIDATION_ERROR', 'PERIOD_LOCKED', 'POSTING_FAILED'],
+    input: huyBody, output: z.any(),
+    expose: { http: { method: 'POST', path: '/api/v1/kho/phieu-xuat/huy' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'stock_issue', objectId: (i) => i.docKey },
+    handler: (ctx, i) => huyPhieuXuat(ctx.data.tx, ctx.legacyAuth, i.docKey, i.reason),
+  }),
+];

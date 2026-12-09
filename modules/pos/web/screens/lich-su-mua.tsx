@@ -5,7 +5,7 @@
 // [2026-11-25 05:40 PM Võ Hoàng] NT-BH-034 — tách "từng lần mua" khỏi BH23, thêm thẻ Lịch sử mua trong hồ sơ khách (đóng góp)
 import { useMemo, useState } from 'react';
 import { DataGrid, ErrorBox, KpiCards, Loading, PeriodField, errorText, useApi, useQuery, type GridColumn } from '@bizcity/ui-kit';
-import { Badge, DOC_STATUS, GiftBadge, M, ORDER_STATUS, time, vnd } from '../lib';
+import { Badge, DOC_STATUS, GiftBadge, M, ORDER_STATUS, ky, time, vnd } from '../lib';
 
 // [2026-11-29 11:59 PM Võ Hoàng] NGHIEM-THU — NT-BH-071: thêm tên cửa hàng, kênh, loại quà (KM / Đổi điểm / Hàng 0đ) (đóng góp)
 export type GiftKind = 'promo' | 'points' | 'zero';
@@ -20,7 +20,8 @@ export type Purchase = {
 /** Từng dòng hàng của các lần mua (để xuất Excel một bảng phẳng). */
 type FlatLine = Line & { refId: string; key: string; refCode: string; date: string; branchCode: string; source: string; vouchers: string; points: string; branchName: string; channelName: string };
 export const lineCols: GridColumn<FlatLine>[] = [
-  { key: 'date', header: 'Ngày', width: 90 }, { key: 'refCode', header: 'Số đơn / phiếu', type: 'code', width: 130 },
+// [2026-12-07 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T4: cột Ngày kiểu date; kỳ tiêu đề Excel dd/mm/yyyy (đóng góp)
+  { key: 'date', header: 'Ngày', type: 'date', width: 90 }, { key: 'refCode', header: 'Số đơn / phiếu', type: 'code', width: 130 },
   { key: 'source', header: 'Nguồn', width: 90 }, { key: 'branchCode', header: 'Cửa hàng', type: 'code', width: 80 },
   { key: 'branchName', header: 'Tên cửa hàng', width: 140 }, { key: 'channelName', header: 'Kênh', width: 100 },
   { key: 'sku', header: 'Mã hàng', type: 'code', width: 100 }, { key: 'name', header: 'Tên hàng', width: 200, render: (l) => (l.isGift ? <>{l.name} <GiftBadge /></> : l.name) }, { key: 'unit', header: 'ĐVT', width: 60 },
@@ -70,7 +71,7 @@ export function TungLanMua({ customerCode, customerName, range, storageKey, maxH
     <>
       <DataGrid rows={flat} columns={lineCols} rowKey={(l) => l.key} storageKey={storageKey} maxHeight={maxHeight ?? '34vh'}
         onRowClick={(l) => setPickId(l.refId === pickId ? null : l.refId)} rowClassName={(l) => (l.refId === pickId ? 'selected' : '')}
-        exportName={`khach-${customerCode || 'le'}`} exportTitle={`Từng lần mua — ${customerName || 'Khách lẻ'} ${range.from} – ${range.to}`} emptyText="Không có lần mua trong kỳ" />
+        exportName={`khach-${customerCode || 'le'}`} exportTitle={`Từng lần mua — ${customerName || 'Khách lẻ'} ${ky(range.from, range.to)}`} emptyText="Không có lần mua trong kỳ" />
       <p className="muted" style={{ fontSize: 12, margin: '4px 0' }}>Bấm một dòng để xem chi tiết đơn / phiếu.</p>
       {pick && <ChiTietDon p={pick} />}
     </>
@@ -95,7 +96,7 @@ export function ChiTietDon({ p }: { p: Purchase }) {
   const rows = flatLines([p]);
   const hide = new Set(['date', 'refCode', 'source', 'branchCode', 'branchName', 'channelName', 'vouchers', 'points']);
   return (
-    <div className="card" style={{ marginTop: 8, padding: 10, display: 'grid', gap: 6 }}>
+    <div className="card" style={{ marginTop: 8, padding: 10, display: 'grid', gap: 6, gridTemplateColumns: 'minmax(0, 1fr)', minWidth: 0 }}>
       <b>
         {p.kind === 'return' ? 'Phiếu trả' : 'Đơn'} {p.refCode} · {p.date} · {p.branchName ? `${p.branchName} (${p.branchCode})` : p.branchCode}{p.channel ? ` · ${p.channelName || p.channel}` : ''} · {p.source === 'pos' ? 'Máy bán' : 'Phiếu bán BH10'}
         {p.originalCode ? ` · trả của ${p.originalCode}` : ''}
@@ -149,11 +150,12 @@ export function LichSuMuaTab({ code, name }: { code: string; name: string }) {
   const [range, setRange] = useState(defaultTabRange);
   const q = usePurchases(code, range);
   const t = useMemo(() => purchaseTotals(q.data ?? []), [q.data]);
+  // [2026-12-08 01:39 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: cột lưới minmax(0, 1fr) — bảng nhiều cột cuộn ngang trong khung, không kéo modal DM12 rộng ra (đóng góp)
   return (
-    <div style={{ display: 'grid', gap: 8 }}>
+    <div style={{ display: 'grid', gap: 8, gridTemplateColumns: 'minmax(0, 1fr)', minWidth: 0 }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
         <PeriodField from={range.from} to={range.to} onChange={(from, to) => setRange({ from, to })} />
-        <span className="muted" style={{ fontSize: 12 }}>Đơn máy bán và phiếu bán BH10 của khách ở mọi cửa hàng bạn được xem. Chi tiết, lọc cửa hàng / kênh: BH23 Báo cáo khách hàng.</span>
+        <span className="muted" style={{ fontSize: 12, cursor: 'help' }} title="Đơn máy bán và phiếu bán BH10 của khách ở mọi cửa hàng bạn được xem. Chi tiết, lọc cửa hàng / kênh: BH23 Báo cáo khách hàng.">ⓘ Phạm vi</span>
       </div>
       {!q.isLoading && !q.error && (
         <KpiCards items={[

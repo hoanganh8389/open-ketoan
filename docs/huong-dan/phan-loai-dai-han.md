@@ -33,7 +33,7 @@ Bảng đầy đủ nằm ở cuối màn.
 
 ## Phần mềm tự tách, không cần khai
 
-- **Chi phí chờ phân bổ (242)**: 2421x là ngắn hạn, 2422x là dài hạn. Với các khoản có thẻ công cụ dụng cụ hoặc chi phí trả trước, phần mềm tách theo lịch phân bổ: phần phân bổ trong 12 tháng tới là ngắn hạn.
+- **Chi phí chờ phân bổ (242)**: 2421x là ngắn hạn, 2422x là dài hạn. Với các khoản có thẻ công cụ dụng cụ hoặc chi phí chờ phân bổ, phần mềm tách theo lịch phân bổ: phần phân bổ trong 12 tháng tới là ngắn hạn.
 - **Vay dài hạn 34112**: lên thẳng chỉ tiêu 339.
 
 ## Lưu ý

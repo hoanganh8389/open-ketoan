@@ -24,6 +24,7 @@ import { DataGrid, type Column } from '@/components/DataGrid';
 import { Empty, ErrorBox, Field, Loading, Modal, Money, StatusBadge, useViewAgain } from '@/components/ui';
 import { DocumentDetail } from '../../../features/documents/DocumentDetail';
 import { AccountPicker, PartnerPicker } from '@/components/pickers';
+import { NgayInput } from '@/components/NgayInput';
 
 interface Row { id: string; docKey: string; docNo: string; docDate: string; total: number; status: string; branchCode: string; description: string; version: number }
 interface Existing { id: string; docKey: string; docNo: string; status: string; version: number; payload: OpeningInput }
@@ -61,7 +62,7 @@ function kiemDong(l: LineDraft, acc: Account | undefined): { loi?: string; canhB
   if (/^11[123]/.test(l.account) && co) return { loi: 'Tiền chỉ có Dư Nợ (số tiền đang có), không nhập Dư Có' };
   if ((acc.trackPartner || acc.isDebt) && !l.partner.trim() && (no || co)) return { loi: 'Tài khoản theo dõi đối tượng: cần Mã đối tượng (mỗi đối tượng một dòng)' };
   if (/^15[2-6]/.test(l.account)) return { canhBao: 'Hàng tồn kho: số này phải khớp tổng giá trị tồn đầu kỳ theo mặt hàng' };
-  if (/^(211|212|213|214|242)/.test(l.account)) return { canhBao: 'TSCĐ / CCDC / trả trước: khai thêm thẻ (nguyên giá, luỹ kế) để tính khấu hao, phân bổ — số ở đây phải khớp tổng các thẻ' };
+  if (/^(211|212|213|214|242)/.test(l.account)) return { canhBao: 'TSCĐ / CCDC / chờ phân bổ: khai thêm thẻ (nguyên giá, luỹ kế) để tính khấu hao, phân bổ — số ở đây phải khớp tổng các thẻ' };
   if (acc.normalSide === 'debit' && co) return { canhBao: 'Tài khoản này thường chỉ có Dư Nợ — kiểm tra lại bên ghi' };
   if (acc.normalSide === 'credit' && no) return { canhBao: 'Tài khoản này thường chỉ có Dư Có — kiểm tra lại bên ghi' };
   return {};
@@ -277,7 +278,7 @@ function OpeningForm({ existing, goiY, ngayChung, onClose, onSaved }: { existing
       </Field>
       <Field label="Ngày chốt số dư" hint="Ngày cuối cùng TRƯỚC khi bắt đầu dùng phần mềm (thường là cuối tháng). Dùng từ 01/11 → chốt 31/10. Sổ, báo cáo luôn hiện số này ở dòng Số dư đầu kỳ."
         error={ngayKhac ? `Các phiếu số dư khác đang chốt ngày ${date(ngayChung)} — nên cùng một ngày` : !readOnly && h.docDate && !laCuoiThang(h.docDate) ? 'Ngày chốt thường là ngày cuối tháng' : null}>
-        <input type="date" className="input" value={h.docDate} disabled={readOnly} onChange={(e) => set({ docDate: e.target.value })} />
+        <NgayInput className="input" value={h.docDate} disabled={readOnly} onChange={(e) => set({ docDate: e.target.value })} />
       </Field>
 
       <div className="full">

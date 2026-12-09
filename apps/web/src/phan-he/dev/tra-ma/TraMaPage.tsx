@@ -15,6 +15,7 @@ import { ErrorBox, Loading } from '@/components/ui';
 import { errorText } from '@/lib/api';
 import { REQUEST_RE, TRACE_RE, useDevStatus, useEvidence, useLogs, useRequest, useTrace, type LogLine, type TraceView } from '../api';
 import { Answer, CopyCode, DevBanner, DevGuard, OutcomeTag, Src, Waterfall, clock, when } from '../ui';
+import { NgayGioInput } from '@/components/NgayInput';
 
 type Tab = 'cay' | 'log' | 'bang-chung';
 
@@ -70,7 +71,7 @@ function RequestResult({ requestId }: { requestId: string }) {
   const chonMoc = (
     <form className="row" style={{ gap: 6, alignItems: 'center', margin: '6px 0' }} onSubmit={(e) => { e.preventDefault(); const n = new URLSearchParams(params); if (luc) n.set('at', new Date(luc).toISOString()); else n.delete('at'); setParams(n); }}>
       <span className="muted" style={{ fontSize: 12.5 }}>{at ? `Đang tìm trong 24 giờ quanh ${new Date(at).toLocaleString('vi-VN', { hour12: false })}` : 'Đang tìm trong 24 giờ gần nhất'} — lỗi cũ hơn thì chọn lúc xảy ra lỗi:</span>
-      <input className="input" type="datetime-local" style={{ width: 210 }} value={luc} onChange={(e) => setLuc(e.target.value)} />
+      <NgayGioInput className="input" style={{ width: 210 }} value={luc} onChange={(e) => setLuc(e.target.value)} />
       <button className="btn btn-sm" type="submit">Tìm quanh mốc này</button>
     </form>
   );

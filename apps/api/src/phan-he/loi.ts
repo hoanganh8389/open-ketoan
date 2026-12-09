@@ -87,6 +87,7 @@ import { stockTransferRoutes } from './kho/stock-transfers.js';
 import { transferDocRoutes } from './kho/phieu-chuyen-kho.js';
 // [2026-11-12 03:30 PM kiennt] NT-KHO-002 — biên bản kiểm kê kho (KHO02)
 import { stockCountRoutes } from './kho/kiem-ke.js';
+import { phieuKhoRoutes } from './kho/phieu-kho.js';
 import { inventoryReportRoutes } from '../modules/inventory/inventory-report.routes.js';
 // [2026-11-24 07:10 PM Johnny Chu - Chu Hoàng Anh] SPINE-3 — Q-SPINE-3: changefeed + digest danh mục (bizcity_sync@1)
 import { syncRoutes } from '../modules/sync/sync.routes.js';
@@ -107,4 +108,4 @@ export const CORE_ROUTES: Routes[] = [
 ];
 
 export const LEDGER: Routes[] = [ledgerRoutes, reportRoutes, debtRoutes];
-export const GOODS: Routes[] = [inventoryRoutes, inventoryReportRoutes, grossProfitRoutes, stockTransferRoutes, transferDocRoutes, stockCountRoutes, departmentReportRoutes];
+export const GOODS: Routes[] = [inventoryRoutes, inventoryReportRoutes, grossProfitRoutes, stockTransferRoutes, transferDocRoutes, stockCountRoutes, phieuKhoRoutes, departmentReportRoutes];

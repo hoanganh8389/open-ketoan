@@ -15,15 +15,22 @@
 
 **Tiếng Việt** · [English](README.en.md) <!-- [2026-12-06 10:58 PM Johnny Chu - Chu Hoàng Anh] GEO-1 — bản tiếng Anh cho dev quốc tế và công cụ AI; README.md tiếng Việt vẫn là bản chính -->
 
-** Rút gọn thời gian viết ứng dụng.**
+<!-- [2026-12-07 10:56 PM Johnny Chu - Chu Hoàng Anh] DUAL-TRUST-FRAMEWORK — chủ 2026-12-07: học khái niệm Dual Trust từ open-silk; open-ketoan tuyên bố là framework Dual Trust (nghiệp vụ + kỹ thuật) cho phần mềm doanh nghiệp, không giới hạn ở ERP. Chữ hai trục trích nguyên văn opensilk-growth brand/messaging.json › dualTrust.vi; định vị theo opensilk-growth docs/POSITIONING.vi.md -->
+<!-- [2026-12-07 11:41 PM Johnny Chu - Chu Hoàng Anh] DUAL-TRUST-FRAMEWORK — chủ 2026-12-07: lời mở đầu viết lại thành văn xuôi đơn giản, bớt kỹ thuật -->
+**Framework Dual Trust cho phần mềm doanh nghiệp, không chỉ ERP.**
 
-Anh em Dev muốn viết ERP nội bộ, POS, pm bán hàng, CRM , quản lý mua hàng, tài sản, nhân sự cho công ty dùng, chỉ cần init Repo này dùng luôn, không cần phải xây dựng nghiệp vụ kế toán lại từ đầu, bởi vì tất cả kho, bán hàng, mua hàng, nhân sự đều phải ghi và khai báo về kế toán.
+<!-- [2026-12-07 11:44 PM Johnny Chu - Chu Hoàng Anh] DUAL-TRUST-FRAMEWORK — chủ 2026-12-07: lời mở đầu nói với anh em dev, giọng tự nhiên -->
+<!-- [2026-12-07 11:46 PM Johnny Chu - Chu Hoàng Anh] DUAL-TRUST-FRAMEWORK — đoạn trích dẫn: câu chữ của chủ dự án (open-ketoan là ứng dụng nghiệp vụ kế toán trên nền Open Silk) -->
+Anh em dev giờ dùng AI viết một app bán hàng, quản lý kho hay CRM nhanh lắm. Nhưng app chạy rồi mới thấy cái khó: tiền, hàng, công nợ có khớp không, cuối tháng kế toán có chốt sổ được không. open-ketoan làm sẵn phần đó. Anh em cứ tập trung viết nghiệp vụ riêng của mình, còn sổ sách kế toán đã có sẵn và được kiểm theo đúng nguyên tắc.
 
-> **open-ketoan** là dự án Accounting Core Framework hướng tới một nền tảng kế toán mở đã chuẩn hóa, tuân thủ nguyên tắc kế toán để bất cứ ai cũng có thể tự triển khai, kết nối và phát triển các module nghiệp vụ kinh doanh, bán hàng, các ứng dụng mới nhưng luôn chắc chắn rằng, số liệu kinh doanh, marketing được phản ánh minh bạch, đúng nghiệp vụ kế toán dù bằng việc tự code hay dùng AI-assisted development (*vibe coding*).
+<!-- [2026-12-07 11:57 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — bỏ câu chú thích cạnh câu mục tiêu; nhãn "mục tiêu" nằm một lần ở mục Chỉ số rút ngắn thời gian -->
+Mục tiêu là anh em bắt đầu với 90% đã xong.
+
+> **open-ketoan** là phần ứng dụng nghiệp vụ kế toán dựa trên nền [Open Silk](https://github.com/hoanganh8389/open-silk) framework, đảm bảo phần nghiệp vụ: chứng từ, sổ sách, tồn kho, giá vốn, công nợ, khoá sổ, căn cứ báo cáo thuế theo chế độ kế toán Việt Nam. Anh em tự code hay để AI viết cũng được, mọi số liệu kinh doanh vẫn đi qua một cửa ghi sổ, đúng nguyên tắc kế toán.
 >
 > **Định hướng kiến trúc:** *Accounting Core ổn định — Module mở rộng — Hợp đồng rõ ràng — Dữ liệu do người dùng kiểm soát.*
 
-**Đi nhanh:** [Cài nhanh 3 bước](#cài-nhanh-3-bước-trên-máy-của-bạn) · [Kết nối API và trợ lý AI](#kết-nối-api-và-trợ-lý-ai-với-bizcity) · [Giám sát](#giám-sát-vận-hành-prometheus--grafana--loki) · [Sử dụng](#sử-dụng) · [Viết module](#phát-triển-và-viết-module) · [Vận hành](#vận-hành) · [Đóng góp](CONTRIBUTING.md) · [Bản công bố kiến trúc](docs/CONG-BO-KIEN-TRUC.md )
+**Đi nhanh:** [Cài nhanh 3 bước](#cài-nhanh-3-bước-trên-máy-của-bạn) · [Kết nối API và trợ lý AI](#kết-nối-api-và-trợ-lý-ai-với-bizcity) · [Giám sát](#giám-sát-vận-hành-prometheus--grafana--loki) · [Sử dụng](#sử-dụng) · [Viết module](#phát-triển-và-viết-module) · [Vận hành](#vận-hành) · [Đóng góp](CONTRIBUTING.md) · [Bản công bố kiến trúc](docs/CONG-BO-KIEN-TRUC.md ) · [Trụ cột đã có](#trụ-cột-đã-có-để-anh-em-yên-tâm) · [Skill đi kèm](#skill-đi-kèm-và-cách-dùng) · [Repo liên quan](#các-repo-liên-quan)
 [Cài đặt](#cài-đặt)
 
 **Xem thử** (hệ thống chung, đừng nhập dữ liệu thật; dữ liệu có thể được đặt lại; bản demo có thể chạy phiên bản cũ hơn repo):
@@ -37,6 +44,35 @@ Anh em Dev muốn viết ERP nội bộ, POS, pm bán hàng, CRM , quản lý mu
 |---|---|
 | <https://quantri.bizcity.vn/> | Quản trị: admin / Otc-464cb5973c | 
 
+
+## Dual Trust — giá trị khác biệt lớn nhất
+<!-- [2026-12-07 10:56 PM Johnny Chu - Chu Hoàng Anh] DUAL-TRUST-FRAMEWORK — bảng hai trục trích opensilk-growth brand/messaging.json › dualTrust.vi (đổi ở đó trước, rồi chép lại đây); phân vai + phạm vi áp dụng theo README open-silk "Dual Trust — the foundation of confidence" -->
+
+AI hiện nay có thể tạo ra một ứng dụng bán hàng rất nhanh. Nhưng ứng dụng chạy được chưa chắc đã tính đúng tồn kho, công nợ, giá vốn và lợi nhuận.
+
+| Technical Trust · OpenSilk Core | Business Trust · Business Specs + Open-Kế Toán |
+| --- | --- |
+| Bảo mật | Chuẩn nghiệp vụ |
+| Toàn vẹn dữ liệu | Đúng số liệu tồn kho |
+| Phân quyền | Đúng doanh thu, chi phí |
+| An toàn giao dịch | Truy vết chứng từ |
+| Khả năng nâng cấp | Đối soát sổ sách |
+| Khôi phục hệ thống | Kiểm soát kế toán |
+| SelfCheck & SelfFix | Căn cứ báo cáo thuế |
+
+<!-- [2026-12-08 12:25 AM Johnny Chu - Chu Hoàng Anh] README-STANDARD — bỏ ghi chú nội bộ khỏi README (chủ 2026-12-08) -->
+<sub>Mọi phép kiểm đều chạy công khai, anh em xem từng cái trên [Trust Scoreboard](https://github.com/hoanganh8389/open-silk/blob/main/docs/trust/TRUST-SCOREBOARD.md).</sub>
+
+**Chạy được chưa chắc đã đúng. Đúng về kỹ thuật chưa chắc đã đúng về nghiệp vụ.** open-ketoan đưa cả hai trục vào một nền cho ứng dụng doanh nghiệp: trục kỹ thuật lấy từ lõi OpenSilk (`@bizcity/platform`, `@bizcity/module-sdk`), trục nghiệp vụ và kế toán do repo này giữ.
+
+| | OpenSilk Core | open-ketoan (repo này) | Ứng dụng của bạn |
+| --- | --- | --- | --- |
+| **Giữ** | chạy, định danh, phân quyền, hợp đồng và lược đồ, migration, quan sát, tự kiểm, nâng cấp | Accounting Kernel, bốn bất biến kế toán, chính sách định khoản đã duyệt, sổ cái, khoá kỳ, bằng chứng và truy vết, quy định tài chính Việt Nam trong phạm vi hỗ trợ | quy trình, giao diện, dữ liệu và luật riêng của ngành |
+| **Anh em được gì** | không phải tự dựng đăng nhập, phân quyền, nâng cấp | không phải tự viết sổ sách kế toán | chỉ tập trung nghiệp vụ riêng |
+
+**Không phải ứng dụng nào cũng cần kế toán.** Sổ ghi chú hay quản lý công việc có thể chỉ cần Technical Trust. Bán lẻ, kho, sản xuất, dịch vụ có thu tiền, cầm đồ cần phần kiểm soát kế toán đúng phạm vi của mình. Khai báo phạm vi áp dụng và chỉ tải phần cần.
+
+Các cổng cứng (bất biến tài chính, không ghi sổ vượt cửa, truy vết chứng từ → sổ, nâng cấp không mất dữ liệu) và cách kiểm từng cổng: [docs/DUAL-TRUST.vi.md](docs/DUAL-TRUST.vi.md).
 
 ## Vì sao có open-ketoan?
 
@@ -139,7 +175,7 @@ Tất cả site dùng chung mã mới
 
 Ứng dụng chỉ phục vụ site có lược đồ đúng bản nó cần; site nâng lỗi dừng riêng, các site khác chạy tiếp. Bản cài một công ty (`SITE_MODE=single`, mặc định) không đổi gì.
 
-> **Trạng thái:** chấp nhận 2026-11-21 ([ADR-0036](docs/adr/ADR-0036-mot-ban-ma-moi-site-mot-database.md), luật [R-SITE](docs/rules/RULE-SITE.md)); **chưa có mã** — làm ở [PHASE-039](docs/phases/PHASE-039-NHIEU-CSDL-SITE-REGISTRY/README.md).
+> **Trạng thái:** chấp nhận 2026-11-21 ([ADR-0036](docs/adr/ADR-0036-mot-ban-ma-moi-site-mot-database.md), luật [R-SITE](docs/rules/RULE-SITE.md)); **dự kiến** ở [PHASE-039](docs/phases/PHASE-039-NHIEU-CSDL-SITE-REGISTRY/README.md).
 
 ## Mở rộng theo hợp đồng, không mở rộng bằng cách sửa lõi
 
@@ -180,9 +216,10 @@ open-ketoan hướng đến việc để ChatGPT, Claude, Bizcity Cell hoặc ag
 ## Dùng open-ketoan tiết kiệm được gì?
 <!-- [2026-11-03 07:37 PM Johnny Chu - Chu Hoàng Anh] ADR-0020 — README: tiết kiệm cho dev thiếu nghiệp vụ kế toán, tách số đã đo / giả định, trỏ demo và bộ hướng dẫn docs/core -->
 
-Dành cho dev xây **ERP nội bộ cho công ty mình**, hoặc module **bán hàng, POS, CRM, quản lý sản xuất (MRP), nhân sự (HRM)** mà thiếu nghiệp vụ kế toán và sổ sách. Thay vì tự học định khoản, thuế, giá vốn, khoá kỳ rồi tự viết và tự kiểm, dev **kể sự việc** theo hợp đồng; Core ghi sổ đúng nguyên tắc. Phân tích đầy đủ, kể cả phần Core **không** giúp được: [docs/core/05](docs/core/05-tiet-kiem-thoi-gian-va-token.md).
+Dành cho dev xây **ERP nội bộ cho công ty mình**, hoặc module **bán hàng, POS, CRM, quản lý sản xuất (MRP), nhân sự (HRM)** mà thiếu nghiệp vụ kế toán và sổ sách. Thay vì tự học định khoản, thuế, giá vốn, khoá kỳ rồi tự viết và tự kiểm, dev **kể sự việc** theo hợp đồng; Core ghi sổ đúng nguyên tắc. Phân tích đầy đủ, kể cả phần anh em vẫn tự làm: [docs/core/05](docs/core/05-tiet-kiem-thoi-gian-va-token.md).
 
-**1. Ước tính, là GIẢ ĐỊNH** (mô hình cho một ứng dụng quản lý kinh doanh quy mô vừa; **chưa đo dự án thật nào**). Đổi tham số hoặc nạp số đo thật: `node scripts/uoc-tinh-tiet-kiem.mjs --sensitivity`.
+<!-- [2026-12-08 05:44 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — chủ 2026-12-08: ước tính tiết kiệm nói thẳng lợi ích, bỏ câu gây hoài nghi -->
+**1. Ước tính** cho một ứng dụng quản lý kinh doanh quy mô vừa. Thay tham số theo dự án của anh em: `node scripts/uoc-tinh-tiet-kiem.mjs --sensitivity`.
 
 | Nhóm công việc | Tự xây (giờ) | Dùng Core (giờ) | Tiết kiệm được |
 |---|---:|---:|---:|
@@ -195,15 +232,16 @@ Dành cho dev xây **ERP nội bộ cho công ty mình**, hoặc module **bán h
 | **Tổng** | **455** | **170** | **285** (≈ 7,1 tuần công) |
 
 - Với 300.000 đồng/giờ: **85,5 triệu đồng** công phát triển không phải làm lại. Phí API giả định giảm thêm **3,4 triệu** (42,0 → 13,2 triệu token). Tổng **~88,9 triệu đồng** một dự án, trong đó **token chỉ ~3,9%**: lợi ích chính là thời gian developer và độ tin cậy của sổ, không phải tiền API.
-- Phần tiết kiệm thực tế chỉ đạt 30–100% bảng, chi phí 150.000–500.000 đồng/giờ: tổng từ **13,9** đến **145,9 triệu đồng**.
-- Đây là nguồn lực được giải phóng, không phải tiền mặt. Đơn giá token (2,5 / 15 USD mỗi triệu) và tỉ giá 26.000 đồng/USD là giả định, thay bằng giá bạn đang dùng.
+- Theo phạm vi dự án (30–100% bảng) và đơn giá 150.000–500.000 đồng/giờ: từ **13,9** đến **145,9 triệu đồng**.
+- Đây là công sức anh em được giải phóng để làm nghiệp vụ riêng. Đơn giá token (2,5 / 15 USD mỗi triệu) và tỉ giá 26.000 đồng/USD là giả định, thay bằng giá bạn đang dùng.
 
 Bộ hướng dẫn đọc theo vai (kế toán, CEO, dev, cộng đồng, AI): [docs/core/](docs/core/README.md).
 
-## Dual Trust và chỉ số rút ngắn thời gian
+## Chỉ số rút ngắn thời gian
 <!-- [2026-12-06 10:58 PM Johnny Chu - Chu Hoàng Anh] GEO-1 — Dual Trust (tin cậy nghiệp vụ & kế toán) và bảng thời gian tới bản chạy được, trích nguyên bảng + dòng giới hạn từ opensilk-growth POSITIONING -->
+<!-- [2026-12-07 10:56 PM Johnny Chu - Chu Hoàng Anh] DUAL-TRUST-FRAMEWORK — phần Dual Trust lên đầu README (mục "Dual Trust — giá trị khác biệt lớn nhất"); ở đây chỉ còn chỉ số thời gian -->
 
-Muốn *build accounting software with AI* (xây phần mềm kế toán bằng AI) mà vẫn tin được sổ sách: open-ketoan là nửa **tin cậy nghiệp vụ & kế toán** của [Bizcity Dual Trust](docs/DUAL-TRUST.vi.md); [OpenSilk](https://github.com/hoanganh8389/open-silk) là nửa tin cậy kỹ thuật. Trạng thái hiện tại: **`unverified`** ([docs/geo.json](docs/geo.json)) — các cổng cứng (bất biến tài chính, không ghi sổ vượt cửa, truy vết chứng từ → sổ, nâng cấp không mất dữ liệu) đã định nghĩa và làm được một phần, chưa có báo cáo bằng chứng cho một phạm vi và phiên bản cụ thể. Dual Trust là chuẩn nội bộ của Bizcity, không phải kiểm toán pháp lý hay chứng nhận. Chi tiết, cách tự kiểm và đường lên `verified`: [docs/DUAL-TRUST.vi.md](docs/DUAL-TRUST.vi.md).
+Muốn *build accounting software with AI* (xây phần mềm kế toán bằng AI), hay bất kỳ phần mềm doanh nghiệp nào, mà vẫn tin được sổ sách: xem [Dual Trust — giá trị khác biệt lớn nhất](#dual-trust--giá-trị-khác-biệt-lớn-nhất) ở đầu trang.
 
 **Thời gian tới bản chạy được đầu tiên** của luồng chính:
 
@@ -217,7 +255,7 @@ Muốn *build accounting software with AI* (xây phần mềm kế toán bằng 
 | Từ một file Excel | 1–2 tuần | 1–2 ngày | 1–2 giờ |
 | Một tài liệu nghiệp vụ, ứng dụng đơn giản | 1–2 tuần | khoảng 1 ngày | 10 phút |
 
-<sub>Mục tiêu thiết kế và ước tính tham chiếu, chưa phải kết quả đo, không phải cam kết. Kết quả thật phụ thuộc phạm vi, tài liệu nghiệp vụ và cách triển khai. Chưa gồm đào tạo, nhập liệu ban đầu, kết nối ngân hàng / thuế / vận chuyển, kế toán rà soát, triển khai máy chủ. Chỉ số hiệu quả của canon (LDT-K04…K08): [docs/DUAL-TRUST.vi.md §5](docs/DUAL-TRUST.vi.md#5-chỉ-số-rút-ngắn-thời-gian). Bằng chứng khi có: [opensilk-benchmarks](https://github.com/hoanganh8389/opensilk-benchmarks).</sub>
+<sub>Mục tiêu cho bản chạy được đầu tiên của luồng chính. Chưa gồm đào tạo, nhập liệu ban đầu, kết nối ngân hàng / thuế / vận chuyển, kế toán rà soát, triển khai máy chủ. Chỉ số hiệu quả của canon (LDT-K04…K08): [docs/DUAL-TRUST.vi.md §5](docs/DUAL-TRUST.vi.md#5-chỉ-số-rút-ngắn-thời-gian). Phương pháp và các lượt chạy: [opensilk-benchmarks](https://github.com/hoanganh8389/opensilk-benchmarks).</sub>
 
 ## Công nghệ và cách triển khai
 
@@ -285,6 +323,70 @@ BIZCITY_PASSWORD='Admin@123' node scripts/cai-preset.mjs thuong-mai-ban-le \
 | Cài nhanh theo ngành, dữ liệu mẫu | [presets/README.md](presets/README.md) · [bizcity_preset@1](docs/contracts/BIZCITY-PRESET-v1.md) |
 | Bật giám sát Prometheus / Grafana / Loki | [infrastructure/monitoring](infrastructure/monitoring/README.md) |
 | Cơ sở dữ liệu, migration | [db/README.md](db/README.md) · [RULE-DATABASE](docs/rules/RULE-DATABASE.md) |
+
+## Trụ cột đã có để anh em yên tâm
+<!-- [2026-12-07 11:58 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — mục 5: trụ cột đã có, trạng thái lấy từ bảng "Lộ trình và trạng thái dự án" (30/10 và 20/11/2026), không nâng dự kiến thành đã có -->
+
+Những phần dưới đây anh em không phải tự viết lại. Trạng thái: ✅ có · 🟡 một phần · ⬜ dự kiến. Chi tiết từng phase ở [Lộ trình và trạng thái dự án](#lộ-trình-và-trạng-thái-dự-án).
+
+| Trụ cột | Trạng thái | Xem |
+|---|---|---|
+| Kernel sổ cái: sổ chỉ thêm, Nợ / Có cân, bất biến kiểm bằng test trên PostgreSQL thật | ✅ có | [RULE-LEDGER](docs/rules/RULE-LEDGER.md) · [RULE-KERNEL](docs/rules/RULE-KERNEL.md) |
+| Chứng từ và một cửa nạp chứng từ (POS, app, API gửi sự việc, Kernel ghi sổ) | ✅ có | [bizcity_ledger_intake@1](docs/contracts/BIZCITY-LEDGER-INTAKE-v1.md) · [API nhận chứng từ](docs/api/README.md) |
+| Định khoản do kế toán giữ, chính sách có phiên bản | ✅ có định khoản · 🟡 Policy Registry ~85% (thiếu Rule Contract mua hàng) | [RULE-POSTING](docs/rules/RULE-POSTING.md) · [gói định khoản](docs/contracts/BIZCITY-POSTING-TEMPLATE-v1.md) |
+| Khoá kỳ, đóng kỳ | 🟡 khoá kỳ ở CSDL, bảng điều kiện khoá sổ; lõi giá vốn FIFO / đích danh còn dự kiến | [Kỳ kế toán](docs/huong-dan/ky-ke-toan.md) · [PHASE-032](docs/phases/PHASE-032-INVENTORY-ENGINE-GIA-VON-KHO/README.md) |
+| Truy vết chứng từ → sổ, lịch sử chứng từ | 🟡 ~40% | [PHASE-029](docs/phases/PHASE-029-CHUAN-HOA-CHUNG-TU-GOC-TRUY-VET/README.md) |
+| Phân quyền, Role Editor, phạm vi chi nhánh | 🟡 ~85% | [PHASE-028](docs/phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/README.md) |
+| Bộ kiểm chuẩn `selfcheck` (bảng điểm, ma trận tuân thủ) | ✅ chạy được · ngày 08/12/2026 trên `main` (6946286b): 71 đạt, 0 không đạt, 24 nợ cũ còn ghi sổ | [CONFORMANCE](docs/standard/CONFORMANCE.md) · [tests/conformance](tests/conformance/README.md) |
+| CLI `bizcity` (kiểm chứng từ, kiểm luồng, giải thích mã lỗi) và skill cho AI | ✅ có | [CLI](docs/ops/CLI.md) · [skills/](skills/README.md) |
+| Công cụ MCP cho trợ lý AI | 🟡 có công cụ đọc · một số công cụ ghi / đề xuất còn dự kiến | [bizcity_mcp@1](docs/contracts/BIZCITY-MCP-v1.md) |
+| Giám sát Prometheus / Grafana / Loki (9 dashboard, 14 cảnh báo) | ✅ có · SLO còn dự kiến | [bộ giám sát](infrastructure/monitoring/README.md) |
+| Cài nhanh 3 bước, dữ liệu mẫu theo ngành | ✅ cài nhanh · 🟡 thiết lập nhanh ~80% | [scripts/cai-nhanh.sh](scripts/cai-nhanh.sh) · [PHASE-036](docs/phases/PHASE-036-THIET-LAP-NHANH-DU-LIEU-MAU/README.md) |
+| Transactional outbox, domain event runtime | ⬜ dự kiến | [Event Contract](docs/contracts/BIZCITY-EVENT-v1.md) |
+
+## Skill đi kèm và cách dùng
+<!-- [2026-12-07 11:58 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — mục 6: skill của repo + skill hệ sinh thái, mỗi skill "dùng khi…" và một câu lệnh / prompt mẫu -->
+
+Skill giúp AI coding agent (Claude Code, Codex, Cursor, Copilot…) làm đúng ngay từ đầu, nên anh em đỡ tốn token sửa đi sửa lại. Cài skill kế toán của repo này vào dự án của anh em:
+
+```bash
+npx bizcity skills install --to ../app-cua-toi     # chưa npm install thì: node packages/cli/bin/bizcity.mjs skills install --to ../app-cua-toi
+```
+
+| Skill | Dùng khi… | Prompt / lệnh mẫu |
+|---|---|---|
+| [open-ketoan-standard](skills/open-ketoan-standard/SKILL.md) | luôn đọc trước khi nối bất kỳ app nào vào sổ | *"App kho của tôi đã đạt sáu chuẩn kế toán chưa?"* |
+| [build-business-app-with-open-ketoan](skills/build-business-app-with-open-ketoan/SKILL.md) | xây CRM, MRP, kho vật tư, tài sản, bán online, ERP ghi sổ qua open-ketoan | *"Nối CRM của tôi vào open-ketoan để ghi công nợ khách hàng."* |
+| [build-pos-with-open-ketoan](skills/build-pos-with-open-ketoan/SKILL.md) | POS tại quầy muốn đẩy đơn sang kế toán | *"Nối POS của tôi vào open-ketoan, làm tới lúc thấy bút toán trong sổ."* |
+| [validate-accounting-event](skills/validate-accounting-event/SKILL.md) | kiểm một chứng từ trước khi nộp, hoặc khi bị từ chối | `npx bizcity event check build/don-1.json` |
+| [check-accounting-flow](skills/check-accounting-flow/SKILL.md) | kiểm một mặt hàng liền mạch mua → kho → bán → giá vốn → lãi lỗ | *"Kiểm luồng mã hàng SP001 tháng 11 tới lãi gộp."* |
+| [explain-accounting-error](skills/explain-accounting-error/SKILL.md) | API trả mã lỗi, không biết sửa sao | `npx bizcity explain PERIOD_LOCKED` |
+| [tu-duy-nguoc](skills/tu-duy-nguoc/SKILL.md) | làm hay sửa màn có Thêm, Sửa, Xoá, Lưu, Ghi sổ, Duyệt | *"Màn phiếu nhập này đã đủ tình huống lỗi chưa?"* |
+
+Danh sách đủ chín skill và bảng sáu chuẩn: [skills/README.md](skills/README.md).
+
+Skill của hệ sinh thái OpenSilk, dùng cùng open-ketoan khi anh em dựng app mới:
+
+| Skill | Dùng khi… | Cài và prompt mẫu |
+|---|---|---|
+| [Clone Everything](https://github.com/hoanganh8389/clone-everything) | có một tài liệu nghiệp vụ, muốn ra một ứng dụng chạy được | `npx skills add hoanganh8389/clone-everything` rồi *"Dựng app từ tài liệu nghiep-vu.md này."* |
+| [Excel to Anything](https://github.com/hoanganh8389/excel-to-anything) | đang quản lý bằng một file Excel, muốn thành app | `npx skills add hoanganh8389/excel-to-anything` rồi *"Biến ban-hang.xlsx thành app bán hàng."* |
+| [Screenshot to Anything](https://github.com/hoanganh8389/screenshot-to-anything) | đang thuê một phần mềm, muốn dựng lại bản của mình từ ảnh chụp màn hình | `npx skills add hoanganh8389/screenshot-to-anything` rồi *"Dựng lại phần mềm này từ các ảnh trong thư mục chup/."* |
+| [OpenSilk Skills](https://github.com/hoanganh8389/opensilk-skills) | bắt đầu một app doanh nghiệp mới trên OpenSilk, chưa biết chọn skill nào | `npx skills add hoanganh8389/opensilk-skills --skill opensilk-start` |
+
+## Các repo liên quan
+<!-- [2026-12-07 11:58 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — mục 7: bảng tay (hồ sơ open-ketoan chưa có khối ecosystem tự sinh), chỉ repo công khai -->
+
+| Repo | Vai trò |
+|---|---|
+| [open-silk](https://github.com/hoanganh8389/open-silk) | Lõi kỹ thuật `@bizcity/*`: chạy, phân quyền, dữ liệu gốc, chứng từ, đồng bộ (trục Technical Trust) |
+| [open-cake](https://github.com/hoanganh8389/open-cake) | Khung khách hàng (CRM web) |
+| [open-kiot](https://github.com/hoanganh8389/open-kiot) | POS bán lẻ cho chuỗi cửa hàng |
+| [clone-everything](https://github.com/hoanganh8389/clone-everything) · [excel-to-anything](https://github.com/hoanganh8389/excel-to-anything) · [screenshot-to-anything](https://github.com/hoanganh8389/screenshot-to-anything) | Tài liệu nghiệp vụ, file Excel, ảnh chụp màn hình → ứng dụng |
+| [opensilk-skills](https://github.com/hoanganh8389/opensilk-skills) | Danh mục Agent Skills và plugin cho Claude Code |
+| [vibe-to-production](https://github.com/hoanganh8389/vibe-to-production) | Ứng dụng làm cùng AI → bằng chứng sẵn sàng đưa vào sử dụng |
+| [opensilk-benchmarks](https://github.com/hoanganh8389/opensilk-benchmarks) | Bằng chứng: benchmark token và chi phí tái lập được |
+| [opensilk-growth](https://github.com/hoanganh8389/opensilk-growth) | Tuyên bố giá trị, từ khoá, chuẩn README |
 
 ## Giám sát vận hành: Prometheus · Grafana · Loki
 
@@ -451,43 +553,32 @@ Các đóng góp có giá trị bao gồm: kiểm thử nghiệp vụ thật; vi
 Quy tắc chung: **module tự do sáng tạo trong ranh giới của mình; Accounting Core chỉ thay đổi theo quy trình review, test và ADR được CANON quy định.** Quy trình PR, mức thay đổi Kernel và người duyệt: [CONTRIBUTING.md](CONTRIBUTING.md). Việc đang chờ người nhận: checklist G1–G3 ở [Bản công bố kiến trúc §6](docs/CONG-BO-KIEN-TRUC.md), nhận việc bằng [mẫu issue](.github/ISSUE_TEMPLATE/nhan-viec.yml). Báo lỗi: [mẫu báo lỗi](.github/ISSUE_TEMPLATE/bao-loi.yml).
 
 ## Lộ trình và trạng thái dự án
+<!-- [2026-12-08 05:44 PM Johnny Chu - Chu Hoàng Anh] README-STANDARD — chủ 2026-12-08: lộ trình gọn thành "đã chạy / dự kiến", bỏ % từng phase và ghi chú nội bộ -->
 
-open-ketoan đang trong giai đoạn **xây dựng / chuẩn hoá framework**. Không phải tất cả nội dung dưới đây đều đã hoàn thành:
+**Đã chạy hôm nay:**
 
-| Thành phần | Tình trạng theo tài liệu dự án (30/10/2026) |
-|---|---|
-| Kernel sổ cái, chứng từ, định khoản, PostgreSQL | Đã có nền tảng và bất biến được kiểm thử |
-| HTTP API, JWT, báo cáo kế toán cơ bản | Đã có những chức năng triển khai |
-| Domain Contract, Compliance Contract | Đã chấp nhận |
-| Module SDK, Action / Document / Data / Extension Contracts | Đang chuẩn hoá và chuyển đổi |
-| MCP tools | Có công cụ đọc; một số công cụ ghi / đề xuất còn dự kiến |
-| Transactional outbox, domain event runtime | Chưa hoàn thành; nằm trong lộ trình |
-| RLS, PITR và hardening cho multi-tenant | Cần tiếp tục hoàn thiện |
-| Giám sát Prometheus / Grafana / Loki: ghi sổ, sự kiện, đối soát, 9 dashboard, 14 cảnh báo (PHASE-018, 01/11/2026) | Đã có; trace OpenTelemetry từ lõi (ADR-0010) + Tempo trên nhánh `feat/phase-018-w5-otel`; SLO, widget CEO còn trong lộ trình |
-| Kết nối một chạm với Bizcity Cell (Zalo / web chat) | Đặc tả xong, chưa code (PHASE-015) |
-| NATS, Redis, Kong, Kubernetes | Tuỳ chọn ở các giai đoạn sau |
+- Kernel sổ cái, chứng từ, định khoản trên PostgreSQL, với bất biến được kiểm thử tự động.
+- HTTP API, đăng nhập JWT, báo cáo kế toán cơ bản.
+- Domain Contract và Compliance Contract.
+- Phân quyền theo đơn vị, bộ tính quyền, Role Editor, phạm vi chi nhánh.
+- Policy Registry: chính sách có phiên bản, kiểm ngay ở cửa nạp.
+- Lịch sử chứng từ, khoá kỳ ở cơ sở dữ liệu, 23 điều kiện khoá sổ.
+- Công cụ MCP đọc số dư, tra cứu chứng từ.
+- Giám sát Prometheus / Grafana / Loki: 9 dashboard, 14 cảnh báo.
+- Thiết lập nhanh dữ liệu mẫu, sao lưu và khôi phục thử.
+- CLI `bizcity` và bộ skill cho dev.
 
-<!-- [2026-11-20 08:07 PM Johnny Chu - Chu Hoàng Anh] TIEN-DO — cập nhật tiến độ PHASE-027 → 037 đối chiếu mã trên main 2026-11-20 (4f159388), từ mốc 2026-11-13 (5b3448da) -->
-**Tiến độ các phase gần đây** (đối chiếu mã trên `main` ngày 20/11/2026, commit `4f159388` — chi tiết từng việc ở checklist của phase; mức hoàn thiện Core xem màn *Hệ thống → Trụ cột & mức đạt* HT10):
+**Dự kiến tiếp theo:**
 
-| Phase | Mã trên `main` | Còn lại chính |
-|---|---|---|
-| [027 Core kế toán cho dev](docs/phases/PHASE-027-CORE-KE-TOAN-CHO-DEV/README.md) | ✅ xong — CLI `bizcity`, skills, SC-DOC-4..6, SC-SEC-5 | các đề xuất S027-6..9 chưa mở |
-| [028 Phân quyền, Role Editor](docs/phases/PHASE-028-CORE-AUTHORIZATION-PLUGIN-ROLE-EDITOR/README.md) | 🟡 ~85% — vai trò của đơn vị, bộ tính quyền, Role Editor, phạm vi chi nhánh (không đổi từ 13/11) | W6, SSO một lần (chờ đội POS) |
-| [029 Chứng từ gốc, truy vết](docs/phases/PHASE-029-CHUAN-HOA-CHUNG-TU-GOC-TRUY-VET/README.md) | 🟡 ~40% — lịch sử chứng từ, nền móng 17 trụ cột, khoá kỳ ở CSDL; từ 13/11 mới thêm chữ chốt đổi MST đối tượng theo ngày hiệu lực (NT-DM-011), chưa có mã W2 | W2: tự lưu phiên bản khi ghi sổ, xoá an toàn |
-| [030 Thư viện nghiệp vụ](docs/phases/PHASE-030-THU-VIEN-NGHIEP-VU-ERP-VN/README.md) | 🟡 ~60% — thư viện dùng chung, hàng việc, cấu hình HT13, bút toán luôn có chứng từ (không đổi từ 13/11) | golden test theo nghiệp vụ, cổng G5 |
-| [031 Policy Registry](docs/phases/PHASE-031-POLICY-REGISTRY-RULE-CONTRACTS/README.md) | 🟡 ~85% — chính sách có phiên bản, kiểm ở cửa nạp, Rule Contract bán hàng, màn HT15 (không đổi từ 13/11) | Rule Contract mua hàng |
-| [032 Inventory Engine](docs/phases/PHASE-032-INVENTORY-ENGINE-GIA-VON-KHO/README.md) | 🟡 ~20% — khoá thử, việc hôm nay, chẩn đoán đêm, 23 điều kiện khoá sổ, trả hàng theo giá vốn gốc. Từ 13/11 có thêm phần đóng góp ngoài khuôn phase: lần tính giá vốn theo chi nhánh (`costing_runs`, migration 0152–0155), giá vốn tách theo loại kho (0157), chênh lệch hàng trả NCC (0156), hàng nhận giữ hộ chỉ ghi số lượng (NT-KHO-004) | **lõi giá vốn theo thiết kế**: lớp giá vốn (`valuation_layers`), FIFO / đích danh, mã CT-*; checklist S032-11..24 chưa phản ánh phần đóng góp trên |
-| [034 HT10 bảng hoàn thiện](docs/phases/PHASE-034-HT10-BANG-HOAN-THIEN-CORE/README.md) | ✅ xong — Nền móng, Cổng & bộ kiểm, Bộ máy, Nhà phát triển | — |
-| [035 HT11 Modules & mức đạt](docs/phases/PHASE-035-HT11-MODULES-MUC-DAT/README.md) | 🟡 ~20% — sổ `modules.json` (12 phân hệ × 8 mặt); không có commit mới từ 13/11 | API, màn HT11 |
-| [036 Thiết lập nhanh dữ liệu mẫu](docs/phases/PHASE-036-THIET-LAP-NHANH-DU-LIEU-MAU/README.md) | 🟡 ~80% — đơn vị trắng + biểu ngữ, máy chủ chạy gói mẫu, hộp thoại Thiết lập nhanh, gói `thuong-mai-ban-le` ba tháng, Công ty Mẫu riêng (`is_sample`) + xoá bằng script, xem trước + sao lưu trước khi ghi, sao lưu / khôi phục thử, `SEEDS_DIR` trên Docker (10/12 việc ✅) | S036-8b *Lấy lại bản trước* (đã có chữ chốt §16, chưa có mã), S036-10 nghiệm thu T036-1..8 |
-| [037 Combo Identity, phân kho, khuyến mại](docs/phases/PHASE-037-COMBO-IDENTITY-PHAN-KHO-KHUYEN-MAI/README.md) | 🟡 W0 chốt 17/11 — chủ dự án duyệt sáu điểm, ADR-0035 chấp nhận; **chưa có mã, chưa có migration** | toàn bộ phần code |
+- Module SDK và các hợp đồng Action / Document / Data / Extension.
+- Công cụ MCP lập nháp và đề xuất nghiệp vụ.
+- Transactional outbox và domain event runtime.
+- Giá vốn theo lớp (FIFO, đích danh).
+- Combo, phân kho, khuyến mại.
+- RLS, PITR cho multi-tenant.
+- Kết nối một chạm với Bizcity Cell (Zalo, web chat).
 
-Từ 13/11 đến 20/11 `main` nhận thêm **626 commit** (~990 tệp đổi, migration `0134` → `0170`), phần lớn là đợt nghiệm thu danh mục, kho và mua hàng (mã việc `NT-*`, đóng góp của nhiều dev) và phase 036; các phase 028–031 chưa có thay đổi mã đáng kể nên giữ nguyên mức.
-
-Tiến độ chi tiết: [PHASES](docs/standard/PHASES.md) (máy đọc: `docs/standard/roadmap.json`). Việc chia thành **35 thư mục phase** (kế hoạch, checklist con, bằng chứng; phase nào đã có code): [docs/phases/](docs/phases/README.md). Đánh giá codebase so với kiến trúc (khoảng 50% kiến trúc công bố): [AUDIT-2026-10-30-KIEN-TRUC](docs/audits/AUDIT-2026-10-30-KIEN-TRUC.md). Điểm tuân thủ 9 yêu cầu bắt buộc tự tính mỗi lần chạy bộ kiểm: [Bản công bố kiến trúc §4.1](docs/CONG-BO-KIEN-TRUC.md). Thay đổi theo phiên bản: [CHANGELOG.md](CHANGELOG.md).
-
-**Không coi bản công bố kiến trúc là chứng nhận tuân thủ pháp luật hoặc bảo đảm sẵn sàng production.** Các chế độ kế toán và quy định pháp lý cần được đối chiếu theo đối tượng sử dụng, thời điểm áp dụng và kiểm nghiệm thực tế.
+Tiến độ chi tiết từng phase: [PHASES](docs/standard/PHASES.md) (máy đọc: `docs/standard/roadmap.json`) và [docs/phases/](docs/phases/README.md). Thay đổi theo phiên bản: [CHANGELOG.md](CHANGELOG.md).
 
 ## Bắt đầu từ đâu?
 
@@ -497,16 +588,48 @@ Tiến độ chi tiết: [PHASES](docs/standard/PHASES.md) (máy đọc: `docs/s
 4. Chạy môi trường thử nghiệm theo [Cài đặt](#cài-đặt) hoặc [máy dev](docs/phat-trien.md), rồi chạy bộ test.
 5. Gửi issue / PR theo [quy trình đóng góp](CONTRIBUTING.md), kèm test và bằng chứng cho thay đổi nghiệp vụ.
 
+<!-- opensilk:faq:start -->
+## Câu hỏi thường gặp
+
+### OpenSilk là gì?
+
+OpenSilk là framework ứng dụng nghiệp vụ AI-Native, đặt niềm tin lên trước (Trust-First): nền móng mã nguồn mở TypeScript để con người và trợ lý AI xây phần mềm nghiệp vụ, có sẵn tin cậy kỹ thuật và kế toán. Không chỉ ERP.
+
+### Làm được phần mềm gì?
+
+Mọi phần mềm nghiệp vụ: kế toán, cửa hàng và POS, kho, CRM, nhân sự, dịch vụ, công cụ nội bộ. Đăng nhập, phân quyền, tách dữ liệu theo công ty, dữ liệu gốc, chứng từ và đồng bộ đã có sẵn, nên AI chỉ viết phần nghiệp vụ riêng của anh em.
+
+### Khác gì Odoo hay ERPNext?
+
+Odoo và ERPNext là sản phẩm ERP hoàn chỉnh viết bằng Python: cài về rồi cấu hình, mở rộng bên trong nền tảng của chúng. OpenSilk là nền móng TypeScript để anh em cùng AI xây ứng dụng của chính mình; mã của ứng dụng là của anh em. Kế toán nằm ở một lõi riêng là Open-Kế Toán, ứng dụng ghi sổ vào đó.
+
+### Sao không để AI tự viết cả ứng dụng từ đầu?
+
+AI viết một app bán hàng hay quản lý kho trong một buổi chiều. Cái khó đến sau khi app chạy: ai được xem, được sửa gì; tồn kho, công nợ, giá vốn, lãi lỗ có khớp không; lần nâng cấp sau có làm hỏng không. OpenSilk có sẵn những nền móng đó (Dual Trust: tin cậy kỹ thuật và tin cậy nghiệp vụ, kế toán), để AI dồn token vào phần nghiệp vụ riêng.
+
+### Có làm được kế toán Việt Nam không?
+
+Có, qua Open-Kế Toán: lõi kế toán Việt Nam mã nguồn mở (TT99), mọi nghiệp vụ bán hàng, mua hàng, xuất nhập kho đều ghi vào sổ kép.
+
+### Dùng được với trợ lý AI nào?
+
+Claude Code, Cursor, Codex và Gemini CLI, qua bộ OpenSilk Agent Skills. Clone Everything biến một tài liệu nghiệp vụ thành ứng dụng chạy được; Excel to Anything và Screenshot to Anything bắt đầu từ file Excel hoặc ảnh chụp màn hình.
+
+### Giá bao nhiêu, giấy phép gì?
+
+Phần mềm miễn phí, mã nguồn mở theo GPL-2.0-or-later. Anh em tự cài trên máy chủ của mình hoặc chạy trên đám mây Bizcity.
+<!-- opensilk:faq:end -->
+
 <!-- opensilk:scoreboard:start -->
-## Vision and scoreboard for AI-built business applications
+## Tầm nhìn và bảng chỉ số cho ứng dụng doanh nghiệp do AI xây dựng
 
-**Vision:** Anyone can build and own trustworthy software with AI.
+**Tầm nhìn:** Bất kỳ ai cũng có thể dùng AI để tự xây dựng và sở hữu phần mềm tin cậy.
 
-**Mission:** Democratize ownership of technology, data and business operations, so people and AI can build, use, replace and upgrade applications independently as one continuous, trusted, self-owned system.
+**Sứ mệnh:** Dân chủ hoá quyền làm chủ công nghệ, dữ liệu và nghiệp vụ, để con người và AI xây, dùng, thay thế và nâng cấp ứng dụng độc lập như một hệ thống xuyên suốt, tin cậy, tự chủ.
 
-**North Star:** Time and cost to turn a business intent into a correct, safe, verifiable and maintainable result, not lines of code generated.
+**North Star:** Thời gian và chi phí để biến một ý định nghiệp vụ thành kết quả đúng, an toàn, kiểm chứng được và duy trì được, không phải số dòng code sinh ra.
 
-| North Star metric | D90 target | D365 target |
+| Chỉ số North Star | Mục tiêu D90 | Mục tiêu D365 |
 | --- | ---: | ---: |
 | PE03 · Cost per accepted app reduction | ≥ 40 % | ≥ 60 % |
 | PE04 · Time to trusted app reduction | ≥ 50 % | ≥ 70 % |
@@ -518,15 +641,16 @@ Tiến độ chi tiết: [PHASES](docs/standard/PHASES.md) (máy đọc: `docs/s
 | AP01 · Repeat adoption | ≥ 35 % | ≥ 60 % |
 | AP03 · Verified cross-app agent task rate | ≥ 90 % | ≥ 98 % |
 
-<sub>These are R&D targets, not measured results; baselines are being measured. Live status, evidence and all 59 metrics: [OpenSilk Agent Adoption Scoreboard](https://github.com/hoanganh8389/opensilk-growth/blob/main/reports/scoreboard.md) · strategy: [Bizcity Agent-Centric](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/strategy/BIZCITY-AGENT-CENTRIC-STRATEGY.md).</sub>
+<sub>Mục tiêu D90 và D365. Trạng thái sống, bằng chứng và cả 59 chỉ số: [Bảng chỉ số áp dụng OpenSilk](https://github.com/hoanganh8389/opensilk-growth/blob/main/reports/scoreboard.vi.md) · chiến lược: [Bizcity Agent-Centric](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/strategy/BIZCITY-AGENT-CENTRIC-STRATEGY.md).</sub>
 <!-- opensilk:scoreboard:end -->
 
 ## Giấy phép và trách nhiệm
 
-Mã nguồn và tài liệu trong repository được cấp phép **GNU GPL phiên bản 2 hoặc mới hơn (GPL-2.0-or-later)**, cùng giấy phép với `bizcity-twin-ai`. Bản quyền © 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. Toàn văn và phạm vi: **[LICENSE](LICENSE)**.
+Mã nguồn và tài liệu trong repository được cấp phép **GNU GPL phiên bản 2 hoặc mới hơn (GPL-2.0-or-later)**, cùng giấy phép với `bizcity-twin-ai`. Bản quyền © 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. <!-- [2026-12-08 07:59 PM Johnny Chu - Chu Hoàng Anh] GEO-2 — LICENSE giữ đúng văn bản GPL-2.0 để GitHub nhận diện; phạm vi, tác giả, nhãn hiệu chuyển sang NOTICE -->
+Toàn văn: **[LICENSE](LICENSE)**. Phạm vi, ghi nhận tác giả và nhãn hiệu: **[NOTICE](NOTICE)**.
 
 - Bạn được dùng, sửa, phân phối lại, kể cả cho mục đích thương mại, theo điều khoản GPL. Khi **phân phối** bản sửa đổi, bạn phải phân phối kèm mã nguồn theo cùng giấy phép và giữ nguyên ghi nhận tác giả.
-- Dịch vụ Bizcity Cell chạy tại bizcity.vn và các module thương mại phân phối riêng **không** thuộc phạm vi giấy phép này ([LICENSE](LICENSE), mục *Note on scope*).
+- Dịch vụ Bizcity Cell chạy tại bizcity.vn và các module thương mại phân phối riêng **không** thuộc phạm vi giấy phép này ([NOTICE](NOTICE), mục *Note on scope*).
 - GPL **không** cấp quyền nhãn hiệu. Tên và logo BizCity, Bizcity Core, Bizcity Cell: xem **[TRADEMARK.md](TRADEMARK.md)**. Định danh kỹ thuật như `bizcity.module.json`, `bizcity_*@N` được dùng tự do để tương thích.
 - Phần mềm được cung cấp **không kèm bảo đảm**. Người triển khai tự chịu trách nhiệm đối chiếu chế độ kế toán, thuế và kiểm tra trước khi dùng cho sổ sách thật.
 
@@ -549,22 +673,6 @@ Mã nguồn và tài liệu trong repository được cấp phép **GNU GPL phi�
 
 ## [Clone Everything](https://github.com/hoanganh8389/clone-everything)
 
-**Start with 90% done.**
-
-One Business Document. One App. 10 Minutes.
-
-- 90% of the foundation is ready.
-- Focus on your unique business logic.
-- Build with trust.
-- Connect applications by design.
-- Own your code. Own your data.
-
-**[Powered by OpenSilk](https://github.com/hoanganh8389/open-silk).**
-
-<sub>The 90% figure is a design target, not a measured result.</sub>
-
-## [Clone Everything](https://github.com/hoanganh8389/clone-everything)
-
 **Bắt đầu với 90% đã hoàn tất.**
 
 Một tài liệu nghiệp vụ. Một ứng dụng. 10 phút.
@@ -575,5 +683,13 @@ Phát triển nhanh. Tin cậy. Kết nối xuyên suốt.
 
 **[Powered by OpenSilk](https://github.com/hoanganh8389/open-silk).**
 
-<sub>Con số 90% là mục tiêu thiết kế, chưa phải kết quả đo.</sub>
+⭐ [Star OpenSilk trên GitHub](https://github.com/hoanganh8389/open-silk) · [Báo lỗi](https://github.com/hoanganh8389/open-ketoan/issues) — Được xây dựng công khai bởi nhóm OpenSilk.
+
+<sub>90% là mục tiêu thiết kế cho phần nền móng dùng lại được.</sub>
 <!-- opensilk:footer:end -->
+
+<!-- opensilk:contact:start -->
+**Liên hệ:** Johnny Chu (Chu Hoàng Anh)
+
+📞 0931576886 · ✉️ [hoanganh.itm@gmail.com](mailto:hoanganh.itm@gmail.com) · [x.com/hlvchu](https://x.com/hlvchu) · [x.com/johnnychubiz](https://x.com/johnnychubiz) · [bizcity.vn](https://bizcity.vn)
+<!-- opensilk:contact:end -->

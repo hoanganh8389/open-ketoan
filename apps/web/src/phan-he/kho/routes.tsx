@@ -5,6 +5,8 @@
 import { Navigate, Route } from 'react-router-dom';
 import { ChuyenKhoPage } from './chuyen-kho/ChuyenKhoPage';
 import { KiemKePage } from './kiem-ke/KiemKePage';
+import { ChoNhapXuatPage } from './cho-nhap-xuat/ChoNhapXuatPage'; // [2026-12-07 Nguyễn Văn Thủy] KHO10 chờ nhập / chờ xuất (đóng góp)
+import { PhieuKhoPage } from './phieu/PhieuKhoPage'; // [2026-12-07 Nguyễn Văn Thủy] KHO08 / KHO09 phiếu nhập / xuất kho chuẩn (đóng góp)
 import { CostingPage, ItemLedgerPage, StockMovementPage } from './inventory/InventoryPages';
 import { DoiChieuKhoSoCaiPage } from './inventory/DoiChieuKhoSoCaiPage';
 import { CongThucGiaVonPage } from './inventory/CongThucGiaVonPage';
@@ -16,8 +18,11 @@ import { TonTheoLoPage } from '@/features/lots/TonTheoLoPage';
 
 export const khoRoutes = (
   <>
+    <Route path="kho/phieu-nhap" element={<PhieuKhoPage key="nhap" huong="nhap" />} />
+    <Route path="kho/phieu-xuat" element={<PhieuKhoPage key="xuat" huong="xuat" />} />
     <Route path="kho/chuyen-kho" element={<ChuyenKhoPage />} />
     <Route path="kho/kiem-ke" element={<KiemKePage />} />
+    <Route path="kho/cho-nhap-xuat" element={<ChoNhapXuatPage />} />
     <Route path="kho/ton-theo-lo" element={<TonTheoLoPage />} />
     <Route path="kho/bao-cao-lo-han" element={<Navigate to="/kho/ton-theo-lo?the=han-dung" replace />} />
     <Route path="nghiep-vu/tinh-gia-von" element={<CostingPage />} />

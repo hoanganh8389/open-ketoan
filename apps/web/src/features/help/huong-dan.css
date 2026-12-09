@@ -53,6 +53,7 @@
 .kieu-loai > button.on { background: var(--nav, #2457B3); border-color: var(--nav, #2457B3); color: #fff; font-weight: 600; }
 .kieu-ma > button b { font-size: 16px; color: var(--nav, #2457B3); }
 .kieu-ma > button span { color: var(--ink-500, #6b7280); font-size: 13px; }
+.kieu-ma.chon-loai-hang { grid-template-columns: repeat(3, 1fr); padding-top: 0; }
 .kieu-ma-bar { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 4px; }
 
 .cay-nhom-msg { position: sticky; top: 0; z-index: 2; margin: 0 90px 6px 0; }

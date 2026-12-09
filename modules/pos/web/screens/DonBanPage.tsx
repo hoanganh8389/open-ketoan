@@ -2,11 +2,13 @@
  * BH13 Đơn bán máy POS (NT-BH-008 §5 dòng 1–4): đơn của nhiều chi nhánh theo kỳ, danh sách trên – dưới (bấm một lần: dòng hàng ở
  * nửa dưới), thẻ chỉ số của cả kết quả lọc. Chỉ xem — đơn lập ở máy bán.
  */
-import { useState } from 'react';
-import { DataGrid, ErrorBox, KpiCards, Loading, PageHeader, errorText, useApi, useQuery, type GridColumn } from '@bizcity/ui-kit';
-import { Badge, DOC_STATUS, GiftBadge, M, ORDER_STATUS, RangeLayout, SideInput, time, usePage, useRange, vnd } from '../lib';
+import { useMemo, useState } from 'react';
+import { ChungTuKeToan, DataGrid, ErrorBox, KpiCards, Loading, PageHeader, errorText, useApi, useQuery, type GridColumn } from '@bizcity/ui-kit';
+import { Badge, DOC_STATUS, GiftBadge, M, ORDER_STATUS, RangeLayout, SideInput, usePage, useRange, vnd } from '../lib';
 // [2026-12-01 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-077: thẻ "Đơn mất mạng chờ duyệt" (đóng góp)
 import { DonMatMangChoDuyet } from './DonMatMangChoDuyet';
+// [2026-12-07 05:30 PM Võ Hoàng] NGHIEM-THU — cột Nguồn = nguồn thật của đơn: POS · <tên shop> hoặc tên kênh online (đóng góp)
+import { nguonDonPos, type KenhBan } from '../nguon';
 
 type Line = { lineId: string; sku: string; name: string; isGift?: boolean; unitName: string; unitQty: number; unitPrice: number; amount: number; taxAmount: number; taxRate: number | null };
 // [2026-11-30 09:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: đơn giao máy bán — cột Giao hàng, lọc trạng thái giao, cảnh báo treo quá N ngày (đóng góp)
@@ -25,15 +27,19 @@ type Row = {
   priceChangedOffline: { sku: string; unit: string; price: number | null; clientPrice: number }[];
   /** NT-BH-070: tiền đã hoàn của đơn (mọi cửa hàng nhận trả) và các cửa hàng đã nhận trả. */
   returned?: number; returnedAt?: string[];
+  /** Nguồn thật (tính ở màn): "POS · <tên shop>" hoặc tên kênh online. */
+  nguon?: string;
 };
 
 const cols: GridColumn<Row>[] = [
   { key: 'code', header: 'Mã phiếu', type: 'code', width: 130 },
-  { key: 'createdAt', header: 'Ngày giờ', width: 110, value: (r) => r.createdAt, render: (r) => time(r.createdAt) },
+// [2026-12-07 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T4: cột Ngày giờ kiểu datetime (dd/mm/yyyy HH:mm giờ Việt Nam, Excel ô ngày giờ thật) (đóng góp)
+  { key: 'createdAt', header: 'Ngày giờ', type: 'datetime', width: 130 },
   { key: 'branchCode', header: 'Chi nhánh', type: 'code', width: 90 },
   { key: 'cashier', header: 'Thu ngân', width: 130 },
   // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-031: kênh bán của đơn (tên lúc bán) (đóng góp)
-  { key: 'saleSourceName', header: 'Kênh', width: 120 },
+  // [2026-12-07 05:30 PM Võ Hoàng] cột Kênh thành Nguồn: POS · <tên shop> (Gần shop / kênh offline) hoặc tên kênh online (đóng góp)
+  { key: 'nguon', header: 'Nguồn', width: 150, title: 'Nguồn thật của đơn: POS · tên shop, hoặc tên kênh online (Website, Shopee…) — kênh lúc bán xem ở ô lọc Kênh bán', value: (r) => r.nguon ?? r.saleSourceName },
   { key: 'delivery', header: 'Giao hàng', width: 190, value: (r) => (r.delivery ? deliveryText(r.delivery) : ''),
     render: (r) => (r.delivery ? (
       <span title={`Người nhận: ${r.delivery.receiver} · ${r.delivery.phone}
@@ -80,17 +86,23 @@ export function DonBanPage() {
   // NT-BH-073: bấm ô cảnh báo → chỉ đơn giao treo (mọi ngày bán); bấm lại → bỏ.
   const [staleOnly, setStaleOnly] = useState(false);
   const api = useApi();
-  const channels = useQuery({ queryKey: ['pos-kenh-ban'], queryFn: () => api.get<{ items: { code: string; name: string; active: boolean }[] }>(`${M}/channels`) });
+  const channels = useQuery({ queryKey: ['pos-kenh-ban'], queryFn: () => api.get<{ items: (KenhBan & { active: boolean })[] }>(`${M}/channels`) });
+  const branches = useQuery({ queryKey: ['pos-admin', 'branches'], queryFn: () => api.get<{ code: string; name: string }[]>('/api/v1/branches'), staleTime: 300_000 });
   const [pick, setPick] = useState<Row | null>(null);
+  const [keToan, setKeToan] = useState<Row | null>(null);
   const q = usePage<Row[]>('orders', '/admin/orders', { ...r.applied, ...(staleOnly ? { delivery: 'stale' } : {}), pageSize: 500 });
   const stale = (q.data?.meta as { deliveryStale?: { days: number; count: number } } | undefined)?.deliveryStale;
   const sums = q.data?.meta?.sums ?? {};
+  const rows = useMemo(() => {
+    const ten = new Map((branches.data ?? []).map((b) => [b.code, b.name]));
+    return (q.data?.data ?? []).map((x) => ({ ...x, nguon: nguonDonPos(x, channels.data?.items ?? [], ten.get(x.branchCode)) }));
+  }, [q.data, channels.data, branches.data]);
   // NT-BH-077: thẻ đơn mất mạng chờ duyệt — số đơn chờ (mọi ngày, mọi cửa hàng) hiện trên nhãn thẻ.
   const [tab, setTab] = useState<'orders' | 'offline'>('orders');
   const pending = (usePage<unknown[]>('offline-reviews', '/admin/offline-reviews', { status: 'pending_approval', pageSize: 1 }).data?.meta as { pending?: number } | undefined)?.pending ?? 0;
   return (
     <div>
-      <PageHeader title="Đơn bán máy POS" code="BH13" subtitle="Đơn bán tại quầy của mọi cửa hàng — đối chiếu với chứng từ đã vào sổ. Đơn lập ở máy bán, màn này chỉ xem." />
+      <PageHeader helpKey="pos-don-ban" title="Đơn bán máy POS" code="BH13" subtitle="Đơn bán tại quầy của mọi cửa hàng — đối chiếu với chứng từ đã vào sổ. Đơn lập ở máy bán, màn này chỉ xem." />
       <div className="tabs" role="tablist" style={{ margin: '8px 0' }}>
         <button type="button" role="tab" className={`tab ${tab === 'orders' ? 'active' : ''}`} onClick={() => setTab('orders')}>Đơn bán</button>
         <button type="button" role="tab" className={`tab ${tab === 'offline' ? 'active' : ''}`} onClick={() => setTab('offline')}
@@ -144,7 +156,8 @@ export function DonBanPage() {
         ]} />
         {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : (
           <>
-            <DataGrid rows={q.data?.data ?? []} columns={cols} rowKey={(x) => x.id} storageKey="pos.don-ban" onRowClick={setPick}
+            {/* [2026-12-08 12:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: bấm đúp một đơn mở chứng từ kế toán như BH01 (Chứng từ · Bút toán · Nhật ký định khoản) (đóng góp) */}
+            <DataGrid rows={rows} columns={cols} rowKey={(x) => x.id} storageKey="pos.don-ban" onRowClick={setPick} onRowDoubleClick={(x) => x.docKey && setKeToan(x)}
               rowClassName={(x) => (x.id === pick?.id ? 'selected' : '')} emptyText="Không có đơn trong kỳ" maxHeight="46vh"
               exportName="don-ban-may-pos" exportTitle="Đơn bán máy POS" />
             <div className="card" style={{ marginTop: 8, padding: 8 }}>
@@ -155,6 +168,7 @@ export function DonBanPage() {
         )}
       </RangeLayout>
       )}
+      {keToan && <ChungTuKeToan docKey={keToan.docKey} title={`Đơn bán ${keToan.code}`} onClose={() => setKeToan(null)} />}
     </div>
   );
 }

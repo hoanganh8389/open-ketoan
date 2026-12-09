@@ -652,6 +652,7 @@
     "mua-hang.invoice.cancel",
     "mua-hang.invoice.prepare",
     "mua-hang.invoice.import",
+    "mua-hang.invoice.map-lines",
     "mua-hang.invoice-alias.delete",
     "mua-hang.purchase.document-create",
     "mua-hang.policy.transfer-limit",

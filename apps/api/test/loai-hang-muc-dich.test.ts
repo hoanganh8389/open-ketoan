@@ -56,7 +56,9 @@ describe('Loại hàng — tính chất + mục đích gợi ý', () => {
   it('có mục đích chờ phân bổ (MUA-CPTT) thì có loại hàng trỏ tới nó (Chi phí trả trước)', async () => {
     const md = (await call(ctx, 'GET', '/api/v1/posting/purposes')).body.data as { code: string }[];
     if (!md.some((x) => x.code === 'MUA-CPTT')) return; // đơn vị thử không có TK 242
-    expect((await types()).find((x) => x.purchasePurposeCode === 'MUA-CPTT')).toBeTruthy();
+    // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — bỏ loại hàng: chờ phân bổ là NHÓM CỐ ĐỊNH cấp 1 (0222 group_role prepaid) trỏ MUA-CPTT (đóng góp)
+    const nhom = (await call(ctx, 'GET', '/api/v1/item-classes/group')).body.data as { groupRole?: string | null; purchasePurposeCode?: string | null }[];
+    expect(nhom.find((x) => x.groupRole === 'prepaid')?.purchasePurposeCode).toBe('MUA-CPTT');
   });
 
   it('hoá đơn NCC: mọi dòng đã ghép cùng loại → trả mục đích của loại; lẫn loại → null', async () => {
@@ -73,12 +75,13 @@ describe('Loại hàng — tính chất + mục đích gợi ý', () => {
     expect((await hd('701', [dong('LH-SP1', 1), dong('LH-SP2', 2)])).mucDichHang).toBe('MUA-HH');
     expect((await hd('702', [dong('LH-SP1', 1), dong('LH-SP3', 2)])).mucDichHang).toBeNull();
   });
-  it('dịch vụ không có tồn kho: phiếu nhập có mặt hàng loại dịch vụ bị chặn; hàng hoá thì không (T06)', async () => {
+  // [2026-12-08 11:40 AM Nguyễn Văn Thủy] MH — mọi chứng từ mua là nhập kho, kể cả dịch vụ (bắt tồn dịch vụ, xuất dùng sau) — không còn chặn (đóng góp)
+  it('dịch vụ cũng nhập kho: phiếu nhập có mặt hàng loại dịch vụ không bị chặn', async () => {
     await call(ctx, 'PUT', '/api/v1/partners/NCC-LH', { name: 'NCC thử loại hàng', kind: 'supplier' });
     const codes = async (sku: string) => ((await call(ctx, 'POST', '/api/v1/purchase/analyze', { kind: 'receipt', docDate: '2026-10-22', branchCode: 'CN01', partnerCode: 'NCC-LH',
       priceIncludesVat: false, orderDiscount: {}, outsideOrder: { reason: 'thử' },
       lines: [{ lineKey: 'a', sku, name: sku, unit: 'Hộp', qty: 1, price: 100_000, taxCode: 'V08', lineType: 'buy' }] })).body.data.checks as { code: string }[]).map((c) => c.code);
-    expect(await codes('LH-SP3')).toContain('service_no_stock');
+    expect(await codes('LH-SP3')).not.toContain('service_no_stock');
     expect(await codes('LH-SP1')).not.toContain('service_no_stock');
   }, 60_000);
 
@@ -91,7 +94,7 @@ describe('Loại hàng — tính chất + mục đích gợi ý', () => {
     expect(((await call(ctx, 'GET', '/api/v1/assets?sku=LH-SP1')).body.data as { code: string }[]).map((x) => x.code)).toEqual(['CC-LH1']);
     expect((await call(ctx, 'GET', '/api/v1/assets?sku=LH-SP2')).body.data).toEqual([]);
   }, 60_000);
-  it('mục đích quyết định nhóm kho: CCDC nhập kho chỉ vào kho TK 1531, hàng hoá chỉ vào kho TK 156 (0210)', async () => {
+  it('kho không quyết định TK (tài liệu 45): hàng hoá vào kho nào cũng được; CCDC nhập kho (153) lệch TK kho của ACC41 (1561) thì chặn rõ', async () => {
     const md = (await call(ctx, 'GET', '/api/v1/posting/purposes')).body.data as { code: string; stockGroup: string | null }[];
     expect(md.find((x) => x.code === 'MUA-HH')?.stockGroup).toBe('156');
     const loaiKho = ((await call(ctx, 'GET', '/api/v1/warehouse-types')).body.data as { types: { code: string }[] }).types;
@@ -102,16 +105,15 @@ describe('Loại hàng — tính chất + mục đích gợi ý', () => {
     const codes = async (purposeCode: string, warehouseCode: string) => ((await call(ctx, 'POST', '/api/v1/purchase/analyze', { kind: 'receipt', docDate: '2026-10-22', branchCode: 'CN01',
       partnerCode: 'NCC-LH', purposeCode, warehouseCode, priceIncludesVat: false, orderDiscount: {}, outsideOrder: { reason: 'thử' },
       lines: [{ lineKey: 'a', sku: 'LH-SP1', name: 'LH-SP1', unit: 'Hộp', qty: 1, price: 100_000, taxCode: 'V08', lineType: 'buy' }] })).body.data.checks as { code: string }[]).map((c) => c.code);
-    expect(await codes('MUA-CCDC-KHO', 'CN01-HH2')).toContain('purpose_warehouse');
-    expect(await codes('MUA-CCDC-KHO', 'CN01-CC')).not.toContain('purpose_warehouse');
-    expect(await codes('MUA-HH', 'CN01-CC')).toContain('purpose_warehouse');
-    expect(await codes('MUA-HH', 'CN01-HH2')).not.toContain('purpose_warehouse');
-    // mục đích do người dùng chọn: lệch mục đích của loại hàng chỉ nhắc (không chặn), không tự đổi
-    const typeSp1 = ((await call(ctx, 'GET', '/api/v1/catalog/products/LH-SP1')).body.data as { typeCode?: string | null }).typeCode;
-    const loaiSp1 = (await types()).find((t) => t.code === typeSp1)?.purchasePurposeCode;
-    if (loaiSp1 === 'MUA-HH') {
-      expect(await codes('MUA-CCDC-KHO', 'CN01-CC')).toContain('purpose_type_mismatch');
-      expect(await codes('MUA-HH', 'CN01-HH2')).not.toContain('purpose_type_mismatch');
-    }
+    expect(await codes('MUA-CCDC-KHO', 'CN01-HH2')).toContain('purpose_stock_account');
+    expect(await codes('MUA-CCDC-KHO', 'CN01-CC')).toContain('purpose_stock_account');
+    expect(await codes('MUA-HH', 'CN01-CC')).not.toContain('purpose_stock_account');
+    expect(await codes('MUA-HH', 'CN01-HH2')).not.toContain('purpose_stock_account');
+    // mục đích do người dùng chọn: lệch mục đích gợi ý của NHÓM hàng chỉ nhắc (không chặn), không tự đổi.
+    // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — LH-SP1 đã có thẻ CCDC ở bước trước → tự vào nhóm cố định CCDC (0222); gợi ý theo nhóm (đóng góp)
+    const mdSp1 = ((await call(ctx, 'GET', '/api/v1/catalog/products/LH-SP1')).body.data as { purchasePurposeCode?: string | null }).purchasePurposeCode;
+    expect(mdSp1).toBe('MUA-CCDC-KHO');
+    expect(await codes('MUA-HH', 'CN01-HH2')).toContain('purpose_type_mismatch');
+    expect(await codes('MUA-CCDC-KHO', 'CN01-CC')).not.toContain('purpose_type_mismatch');
   }, 60_000);
 });

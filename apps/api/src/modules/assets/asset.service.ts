@@ -1,6 +1,6 @@
 // @bizcity-layer D modules/tai-san
 /**
- * Tài sản cố định, công cụ dụng cụ, chi phí trả trước.
+ * Tài sản cố định, công cụ dụng cụ, chi phí chờ phân bổ.
  *
  *  - Loại tài sản và thẻ tài sản: thêm, sửa, xoá (chỉ xoá được thẻ chưa trích tháng nào), nhập hàng loạt.
  *  - Phân bổ chi phí: một thẻ chia số trích cho nhiều dòng (tỷ lệ %, chi nhánh chịu chi phí, TK chi phí,
@@ -36,7 +36,7 @@ import {
 import { sameTx, type ActionTx } from '@bizcity/platform/core/actions';
 
 export type AssetKind = 'fixed_asset' | 'tool' | 'prepaid';
-export const KIND_LABEL: Record<AssetKind, string> = { fixed_asset: 'Tài sản cố định', tool: 'Công cụ dụng cụ', prepaid: 'Chi phí trả trước' };
+export const KIND_LABEL: Record<AssetKind, string> = { fixed_asset: 'Tài sản cố định', tool: 'Công cụ dụng cụ', prepaid: 'Chi phí chờ phân bổ' };
 export const EVENT_LABEL: Record<string, string> = { revaluation: 'Đánh giá lại', transfer: 'Điều chuyển', audit: 'Kiểm kê', increase: 'Hạch toán ghi tăng', decrease: 'Hạch toán ghi giảm / thanh lý', issue: 'Cấp phát', recall: 'Thu hồi' };
 // [2026-12-04 10:00 PM Nguyễn Văn Thủy] HD — tình trạng khi thu hồi (0206, tài liệu 40 B5) (đóng góp)
 export const RECALL_CONDITION: Record<string, string> = { good: 'Dùng tốt, tái sử dụng', repair: 'Hỏng, cần sửa chữa', dispose: 'Đề nghị thanh lý' };
@@ -348,11 +348,22 @@ export const assetService = {
       const nguon = await nguonThe(trx, auth.tenantId, input);
       const r = await trx.insertInto('assets').values({ tenant_id: auth.tenantId, ...b.row, ...nguon }).returning('id').executeTakeFirstOrThrow();
       await saveAllocations(trx, r.id, b.allocRows);
-      // [2026-12-05 02:20 AM Nguyễn Văn Thủy] DM10 — loại hàng tự suy theo nơi dùng: thẻ CCDC / TSCĐ trỏ mặt hàng CHƯA có loại → gắn loại có mục đích mua cùng bước sau
-      //   (ghi tăng CCDC / TSCĐ); mặt hàng đã có loại giữ nguyên (một bảng mặt hàng, nhiều mục đích) (đóng góp)
-      if (nguon.sku) await sql`UPDATE products p SET type_code = (SELECT c.code FROM item_classes c JOIN stock_purposes s ON s.tenant_id = c.tenant_id AND s.code = c.purchase_purpose_code
-          WHERE c.tenant_id = p.tenant_id AND c.kind = 'type' AND c.is_active AND s.follow_up = ${input.kind} ORDER BY c.code LIMIT 1)
-        WHERE p.tenant_id = ${auth.tenantId} AND p.sku = ${nguon.sku} AND p.type_code IS NULL`.execute(trx);
+      // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — tài sản THAM CHIẾU nhóm cố định của danh mục hàng hoá, dịch vụ (0222 group_role): thẻ CCDC / TSCĐ /
+      //   chờ phân bổ trỏ mặt hàng CHƯA có nhóm → gắn nhóm cố định cùng vai trò (TK 213 → TSCĐ vô hình); đã có nhóm giữ nguyên (đóng góp)
+      if (nguon.sku) {
+        const vaiTro = input.kind === 'fixed_asset' && String(input.assetAccount ?? '').startsWith('213') ? 'intangible_asset' : input.kind;
+        await sql`UPDATE products p SET group_code = (SELECT c.code FROM item_classes c WHERE c.tenant_id = p.tenant_id AND c.kind = 'group' AND c.group_role = ${vaiTro})
+          WHERE p.tenant_id = ${auth.tenantId} AND p.sku = ${nguon.sku} AND p.group_code IS NULL`.execute(trx);
+      }
+      // [2026-12-07 Nguyễn Văn Thủy] GHI TĂNG TỪ CHỨNG TỪ MUA là một phiếu ghi tăng ở sổ chứng từ chung (0213): dòng asset_events loại increase mang số chứng từ
+      //   nguồn → sổ chứng từ có phiếu "Ghi tăng tài sản", nối về phiếu kế toán nguồn (và qua đó chứng từ mua hàng) ở Hành trình HT18. Nhiều thẻ từ
+      //   cùng một chứng từ mua = một phiếu ghi tăng nhiều dòng. Trước đây chỉ lập thẻ, sổ chứng từ không thấy (đóng góp)
+      if (nguon.source_event_id) {
+        await trx.insertInto('asset_events').values({
+          tenant_id: auth.tenantId, asset_id: r.id, kind: 'increase', event_date: input.acquiredDate ?? input.startDate, doc_no: nguon.source_doc_no ?? '',
+          payload: JSON.stringify({ eventId: nguon.source_event_id, lineNo: nguon.source_line_no, total: input.originalCost }), note: `Ghi tăng từ chứng từ ${nguon.source_doc_no ?? ''}`.trim(), created_by: auth.actorName,
+        }).execute();
+      }
       await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'asset.create', objectType: 'asset', objectId: b.row.code, after: input });
       return { code: b.row.code, warnings: b.warnings };
     });
@@ -642,7 +653,7 @@ export const assetService = {
   },
 
   /**
-   * Phần chờ phân bổ còn lại của các thẻ công cụ / chi phí trả trước tại hết ngày `asOf`,
+   * Phần chờ phân bổ còn lại của các thẻ công cụ / chi phí chờ phân bổ tại hết ngày `asOf`,
    * tách phần sẽ phân bổ trong 12 tháng tới (ngắn hạn) và phần sau đó (dài hạn), theo tài khoản 242x.
    */
   async prepaidSplit(trx: Db, tenantId: string, asOf: string) {
@@ -840,7 +851,7 @@ async function postBranch(
   const total = fromCents(draft.reduce((s, l) => s + toCents(l.debit), 0));
   const docNo = `KH ${mm} ${a.branchCode}`;
   const docDate = lastDayOf(a.p);
-  const description = `Khấu hao TSCĐ, phân bổ CCDC và chi phí trả trước tháng ${mm}`;
+  const description = `Khấu hao TSCĐ, phân bổ CCDC và chi phí chờ phân bổ tháng ${mm}`;
   const ev = await eventStore.saveVersion(trx, auth, existing, {
     docKey, docType: 'depreciation', docNo,
     fields: { branch_id: a.branchId, doc_date: docDate, total, payload: JSON.stringify({ period: label, branchCode: a.branchCode, description, method: 'duong-thang' }) },

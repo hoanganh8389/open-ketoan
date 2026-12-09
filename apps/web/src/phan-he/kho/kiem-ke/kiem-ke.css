@@ -5,7 +5,7 @@
 .kk-lines { overflow: auto; max-height: 46vh; }
 .kk-lines table { width: 100%; }
 .kk-lines td .input { min-width: 70px; height: 28px; }
-.kk-lines td input[type="date"] { min-width: 130px; }
+.kk-lines td input.o-tg { min-width: 130px; }
 .kk-diff > td { background: #fff8e6 !important; }
 .kk-neg { color: #c0392b; font-weight: 600; }
 .kk-pos { color: #1e7e34; font-weight: 600; }

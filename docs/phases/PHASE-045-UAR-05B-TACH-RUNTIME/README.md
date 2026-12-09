@@ -15,10 +15,12 @@
 |---|---|
 | [00-DAC-TA](00-DAC-TA.md) | đặc tả UAR-05B của chủ dự án (05/12), nguyên văn, cộng khung "đối chiếu 05/12 tối" ghi chỗ đã lệch |
 | [B3-UAR-ENTRY](B3-UAR-ENTRY.md) | B3 hai bước B3a / B3b, bằng chứng B3a, hai chỗ vướng khi chạy thử createServer (V1 health, V2 core.module.*) |
+| [B6-GOI-PHAT-HANH](B6-GOI-PHAT-HANH.md) | S045-18 (NT-UAR-5): gói phát hành độc lập — bộ cài không mã nguồn, ảnh Docker, manifest, SBOM, `SHA256SUMS`; cài / nâng cấp từ gói <!-- [2026-12-08 08:32 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-18 thiết kế --> |
 | [40-MASTER-CHECKLIST](40-MASTER-CHECKLIST.md) | việc `S045-*` gắn B0…B6, cổng G0…G6, câu hỏi Q045-*, nhật ký |
 | [50-CHIA-LANE](50-CHIA-LANE.md) | chia lane khi open-ketoan tách trước open-cake (Q045-8), việc nào ai nhận, phụ thuộc |
 | [MIGRATION-SOURCE-MAP](MIGRATION-SOURCE-MAP.md) | nguồn migration (app / core / mod), móc cũ, rủi ro đổi nhãn platform → core (S045-8) |
 | [S045-12-BAO-TRI-SO-DU-DAU-KY](S045-12-BAO-TRI-SO-DU-DAU-KY.md) | thiết kế đề xuất: đưa sửa số dư đầu kỳ khỏi lúc khởi động thành lệnh bảo trì có dry-run / duyệt / audit (S045-12, chờ chốt) |
+| [60-PHAN-TICH-NANG-LUC-LOI-CHUA-DUNG](60-PHAN-TICH-NANG-LUC-LOI-CHUA-DUNG.md) | <!-- [2026-12-07 11:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — phân tích năng lực lõi chưa dùng --> phân tích: lõi có gì mà app chưa dùng (23 migration lõi nhận 5, hoãn 18); so đăng nhập / người dùng từng điểm; UIF và danh mục; thứ tự đề xuất, 5 câu hỏi chờ chốt |
 
 ## Đề bài (chủ dự án, 2026-12-05)
 

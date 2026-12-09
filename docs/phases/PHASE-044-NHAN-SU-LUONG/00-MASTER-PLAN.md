@@ -120,6 +120,8 @@ Tài khoản lấy qua `AccountResolver` theo khoá của gói định khoản. 
 | B3 | Kernel nhận `payroll`: chạy thử (`dryRun`) thấy bút toán, ghi sổ thật khi đơn vị bật | S044-5 | K2–K3 | chờ S030-12 mới seed tài khoản mặc định; trước đó đơn vị tự khai khoá `payroll.*` |
 | B4 | Kế toán duyệt bảng lương rồi ghi sổ từ màn `nhan-su`; sửa bảng thì sổ tự đảo và ghi lại | S044-6 | K0 | — |
 | B5 | Kế toán lập phiếu chi lương, nộp BH, nộp TNCN từ bảng lương; số dư 334 về 0 | S044-7 | K0 | — |
+| B6 | Cửa hàng xếp ca, nhân viên chấm công / gửi đơn, HR chốt công; bảng lương lấy công đã chốt | S044-8 | K0 | công nhập tay ở B2 tới khi xong B6 |
+| B7–B11 | Phép năm, thưởng / lương tháng 13, kê khai và quyết toán TNCN, quyết toán nghỉ việc, lương năng suất từ POS | S044-9..13 | K0 (B8 cần khoản trích trước trong khuôn `payroll`) | xem [10](10-NGHIEP-VU-CHI-TIET.md) <!-- [2026-12-09 10:07 AM khanhtd] PHASE-044 — B6–B11 từ bản mô tả nghiệp vụ (đóng góp) --> |
 
 Mỗi bước là một nhánh ngắn, một PR. B1–B2 không chạm Kernel nên làm song song được với việc duyệt B3.
 
@@ -131,4 +133,5 @@ Mỗi bước là một nhánh ngắn, một PR. B1–B2 không chạm Kernel n�
 | Q044-2 | Kernel có chặn `docKey` thứ hai cho cùng chi nhánh × kỳ không, hay để module tự giữ? | Kernel chặn (§4.3 mục 5): rẻ và giữ được sổ khi module lỗi | Nhóm Lõi |
 | Q044-3 | Thêm khoá phân hệ `nhan-su` vào `docs/standard/modules.json` không? | Có, ở B1 (đổi `docs/standard/*` theo phiên bản) | chủ dự án |
 | Q044-4 | Tài khoản 334 hay 33411, 3382 có dùng không (đơn vị không có công đoàn) | Theo S030-12 | kế toán trưởng |
+| Q044-6..8 | Miễn thuế làm thêm giờ (bản mô tả ≠ thư viện), thuế tháng có nhiều đợt chi, công chuẩn | xem [10 §4](10-NGHIEP-VU-CHI-TIET.md) <!-- [2026-12-09 10:07 AM khanhtd] PHASE-044 — câu hỏi mới (đóng góp) --> | kế toán trưởng · kế toán thuế |
 | Q044-5 | Bật `track_employee` cho 334 (và tài khoản con) ở gói nền để số dư 334 theo từng nhân viên? Hiện seed chỉ bật cho 141. <!-- [2026-12-07 08:45 AM khanhtd] PHASE-044 — câu hỏi mới từ B1 (đóng góp) --> | Có, ở B3 cùng seed khoá `payroll.*` | Nhóm Lõi + kế toán trưởng |
