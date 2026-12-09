@@ -51,3 +51,10 @@ A1–A3 là một chuỗi nhỏ, mỗi bước một PR; A4 tách riêng vì đ�
 - **Lượt B bước 5:** #1134 vào `dev` (`f3201e01`). MCP trước / sau lệch 0 (71 / 71 công cụ giống từng byte); action thư viện / ứng dụng (mã, method, đường, quyền) và số route khớp. Test trên CSDL mới: 29 / 31 tệp; `secrets.test` 13 / 13 trên CSDL riêng; tệp còn đỏ `nt-bh-005` (`permission denied for view branch_prices`) đỏ y hệt trên `dev` không có lượt B.
 - **Lỗi có sẵn trên `dev` (ngoài phạm vi):** `secrets.test.ts` để lại 12 dòng `module_registry` ⇒ tệp chạy sau trên cùng CSDL bỏ qua module SDK, báo nhầm thiếu quyền `pos:sell`; `nt-bh-005` thiếu quyền trên view `branch_prices` ở CSDL mới.
 - **Còn lại:** lượt C phía app (trợ giúp, mẫu in, danh mục lược đồ) chờ bản lõi có open-silk #532 (`mountHelpRoutes` / `mountPrintRoutes` nhận bộ action tạo sẵn) — chờ chủ dự án duyệt phát hành beta.13.
+
+## 6. Lượt C xong (2026-12-09 10:29 PM)
+<!-- [2026-12-09 10:29 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-14 bước 5 xong, trả chỗ -->
+
+- **Lượt C bước 5:** #1183 vào `dev` (`7d70ed47`), trên lõi 0.8.0-beta.13 (open-silk #541, có #532). Trợ giúp (`helpActions` + `mountHelpRoutes`), hồ sơ in + cấu hình mẫu in (`printProfileActions` + `mountPrintRoutes`, `KETOAN_PRINT`), soi lược đồ (`readSchema` + `registerSchemaCatalog` với danh mục của app) dùng bản của lõi; xoá 4 tệp của app (−663 dòng).
+- **Đối chiếu:** trước / sau trên cả hai đường: 8 action cùng mã, cùng quyền; 11 route cùng đường dẫn. 7 tệp test 52 / 52 cả hai đường, hồi quy 0. `db-rules` › S004-12 `allow_ledger_purge` đỏ có sẵn trên `dev` (ngoài phạm vi).
+- **Kèm:** chữ chốt bảng lớp (#1177, RULE-MODULE-BOUNDARY), `11-ho-so-in.md` trỏ vị trí mới (#1166).
