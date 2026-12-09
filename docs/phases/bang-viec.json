@@ -25,7 +25,7 @@
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 90
+      "count": 89
     },
     {
       "key": "paused",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 388
+      "count": 389
     }
   ],
   "items": [
@@ -11514,8 +11514,8 @@
       "phase": "PHASE-046",
       "title": "Đợt 3d lượt B: thư viện, quản lý ứng dụng, MCP — 896 dòng",
       "priority": "P2",
-      "status": "partial",
-      "column": "partial",
+      "status": "done",
+      "column": "done",
       "claim": null,
       "modules": [
         "he-thong",

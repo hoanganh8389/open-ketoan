@@ -9,9 +9,9 @@
 | Chờ merge | 0 |
 | Bị chặn | 40 |
 | Chưa ai nhận | 220 |
-| Chờ đủ tín hiệu | 90 |
+| Chờ đủ tín hiệu | 89 |
 | Hoãn | 3 |
-| Xong | 388 |
+| Xong | 389 |
 | **Tổng** | **748** |
 
 ## Theo phân hệ (R-FLOW-10)
@@ -25,9 +25,9 @@
 | quy | 0 | 0 | 0 | 1 | 1 |
 | chung-tu | 73 | 5 | 1 | 29 | 108 |
 | cong-no | 0 | 0 | 3 | 10 | 13 |
-| tong-hop | 49 | 16 | 6 | 52 | 123 |
+| tong-hop | 50 | 15 | 6 | 52 | 123 |
 | thue | 14 | 2 | 0 | 12 | 28 |
-| he-thong | 196 | 39 | 4 | 76 | 315 |
+| he-thong | 197 | 38 | 4 | 76 | 315 |
 | *(chưa gắn phân hệ)* | 13 | 2 | 0 | 1 | 16 |
 
 ## Đang làm (7)
@@ -316,7 +316,7 @@
 | [S045-25](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L34) | PHASE-045 | he-thong · tong-hop | UIF: đối chiếu sổ nợ (bizcity.uif-no.json ghi 8 chỗ, claim UIF-CANON ghi 18) ⇒ KT-2 sáu test đường vàng trên … | P1 | — |
 | [S046-10](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L21) | PHASE-046 | he-thong · tong-hop | Đợt 4: tách T; phân hệ thành ModuleDef; đảo chủ 26 bảng nền (diễn tập trên bản sao CSDL, đối soát 0 lệch) | P2 | — |
 
-## Chờ đủ tín hiệu (90)
+## Chờ đủ tín hiệu (89)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -407,7 +407,6 @@
 | [S045-15](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L24) | PHASE-045 | he-thong · tong-hop | B6: RC, canary, chuyển mặc định, gỡ runtime cũ khi không còn caller; bàn giao Open-Setup | P0 | — |
 | [S046-5](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L16) | PHASE-046 | he-thong · tong-hop | Đợt 2: access + auth → action lõi; notify, settings-values, settings-overview; web ThongBao, ConfigCenter, Tr… | P1 | — |
 | [S046-12](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L23) | PHASE-046 | he-thong · tong-hop | Đợt 3d lượt A (KE-HOACH-TACH-C-API): presence, lỗi trình duyệt, action sự kiện / bằng chứng / mã phát hiện, x… | P1 | — |
-| [S046-13](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L24) | PHASE-046 | he-thong · tong-hop | Đợt 3d lượt B: thư viện, quản lý ứng dụng, MCP — 896 dòng | P2 | — |
 | [S046-14](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L25) | PHASE-046 | he-thong · tong-hop | Đợt 3d lượt C: hướng dẫn, mẫu in, soi lược đồ — 663 dòng; lõi nhận chủ bốn bảng helpcards, helpplaces, printp… | P2 | — |
 | [S046-15](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L26) | PHASE-046 | he-thong · tong-hop | Đợt 3d lượt D: tạo site + lệnh site, DevTools + công cụ — 2 243 dòng; OpenTelemetry thành phụ thuộc tùy chọn | P2 | — |
 
@@ -419,6 +418,6 @@
 | [S019-19](PHASE-019-BAN-DIEU-TRA-NHA-PHAT-TRIEN/40-MASTER-CHECKLIST.md#L28) | PHASE-019 | he-thong | Công cụ MCP chỉ đọc cho máy dev — agent tự tra trace (D019-8 (2)) | P3 | — |
 | [S029-34](PHASE-029-CHUAN-HOA-CHUNG-TU-GOC-TRUY-VET/40-MASTER-CHECKLIST.md#L43) | PHASE-029 | chung-tu | RV-R1-08: cửa nạp từ chối cùng phiên bản khác nội dung (409 CONFLICT + VERSIONCONTENTMISMATCH); force kèm lý … | P1 | — |
 
-## Xong (388)
+## Xong (389)
 
 Chỉ đếm; xem từng việc ở checklist của phase.
