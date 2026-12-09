@@ -10736,7 +10736,7 @@
         "branch": "feat/phase-044-b1-ho-so-nhan-su",
         "state": "đang làm",
         "since": "2026-12-05",
-        "dot": "PHASE-044 · B1 — module nhan-su: hồ sơ nhân viên (mã ở DM04), người phụ thuộc, hợp đồng lao động, q…"
+        "dot": "PHASE-044 · B1–B2 — module nhan-su: hồ sơ nhân viên (mã ở DM04), người phụ thuộc, hợp đồng lao động…"
       },
       "modules": [
         "tong-hop",
@@ -10755,10 +10755,10 @@
       "column": "doing",
       "claim": {
         "who": "khanhtd (phiên Claude, nhan-su-luong)",
-        "branch": "feat/phase-044-b2-bang-luong-tinh-thu",
+        "branch": "feat/phase-044-b1-ho-so-nhan-su",
         "state": "đang làm",
-        "since": "2026-12-09",
-        "dot": "PHASE-044 · B2 — module nhan-su: bộ tính lương thuần (thu nhập, BH, đoàn phí, TNCN, thực lĩnh), bản…"
+        "since": "2026-12-05",
+        "dot": "PHASE-044 · B1–B2 — module nhan-su: hồ sơ nhân viên (mã ở DM04), người phụ thuộc, hợp đồng lao động…"
       },
       "modules": [
         "tong-hop",
@@ -10819,7 +10819,7 @@
     {
       "id": "S044-8",
       "phase": "PHASE-044",
-      "title": "B6 — ca, lịch làm việc, mã công, đơn từ (nghỉ, quên chấm, OT, hỗ trợ cửa hàng khác), tổng hợp công, chốt công → đầu vào lương thay công nhập tay (10 §1)",
+      "title": "B6 — ca, lịch làm việc, mã công, đơn từ (nghỉ, quên chấm, OT, hỗ trợ cửa hàng khác), tổng hợp công, chốt công → đầu vào lương thay công nhập tay (00 §8.1)",
       "priority": "P2",
       "status": "todo",
       "column": "todo",
