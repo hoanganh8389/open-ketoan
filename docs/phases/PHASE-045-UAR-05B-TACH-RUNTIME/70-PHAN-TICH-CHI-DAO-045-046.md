@@ -22,7 +22,7 @@ Nguồn: `git fetch` ba repo, đọc `origin/main` và `origin/dev`; chạy `nod
 
 | Mục | Chỉ đạo ghi | Thực tế 10/12 | Hệ quả |
 |---|---|---|---|
-| open-ketoan `main` | `eb0c2337` | `af3c69ed` (#1211) | mỗi lát việc ghi lại SHA |
+| open-ketoan `main` | `eb0c2337` | `a1a1b246` (#1215) lúc mở PR tài liệu này | mỗi lát việc ghi lại SHA |
 | open-ketoan `dev` | có #1208 (lõi beta.14) | `e1c71170` (#1210, S046-5d-2c API) | đo và đối soát trên `dev` |
 | Lõi ghim | `main` beta.13, `dev` beta.14 | đúng | — |
 | open-silk `main` | `6985928f`, thẻ `v0.8.0-beta.14` | đúng | — |
@@ -121,7 +121,7 @@ Nhận định:
 
 - **Hai nút đầu vào (N và P) đều chờ người, không chờ mã.** Mã cho B4a đã có (#1136), mã ẩn danh đã có (#1037).
 - **B4a có thể chạy lại ngay** trên `dev` hiện tại (lõi beta.14) mà không cần fixture. Kết quả lượt 2 đo trên `910d7268` (lõi beta.11); từ đó `dev` đã nhận beta.13, beta.14 và cả chuỗi S046-5 ⇒ bằng chứng lượt 2 nên coi là **cũ (`STALE`)** cho mục đích G4.
-- **B4c không cần fixture**, chỉ cần B4a. Có thể làm song song với S045-4.
+- **B4c không cần fixture**, chỉ cần B4a. Có thể làm song song với S045-4. Việc này đã bắt đầu: #1213 (10/12) đối chiếu phủ P12, chia B4c-1…3 và giữ chỗ B4c-1.
 - **Số dư mong đợi phải độc lập với mã đang kiểm.** Fixture do người giữ sổ viết tay (hoặc lấy từ bộ kiểm chuẩn pháp lý PHASE-020), không tính bằng chính hàm ghi sổ rồi so với chính nó.
 - **S045-24 có hạn 2026-12-21:** nếu S045-23 chưa vào `dev` trước ngày đó thì phải làm vá tạm đăng xuất. Phần API của 5d-2 đã vào `dev` ⇒ cần kiểm lại S045-24 còn cần không.
 
@@ -196,7 +196,7 @@ Bảng này **không phải** bảng việc. Mỗi dòng trỏ về mã việc �
 | B3 | Sửa H3 `nt-bh-094` (dựng app trước `vi.resetModules()` hoặc tách tệp) | S045-13 B4a | nhóm bán hàng | tệp đạt trên cả hai đường | `b4-parity --files` |
 | B4 | Phân loại 86 tệp gọi `buildApp` trực tiếp: chuyển sang `appForTest()` hoặc N/A có lý do | S045-13 B4a | lane R | 0 tệp "áp dụng" còn ngoài UAR | danh sách trong `b4a-parity.json` |
 | B5 | Chạy lại B4a toàn bộ trên `dev` đã ghim, mỗi đường một CSDL và `DATA_DIR` riêng | S045-13 B4a | lane R | 0 hồi quy do UAR; mọi ca đỏ / bỏ qua có phân loại | `b4a-parity.json` lượt 3 |
-| B6 | Tiêm lỗi: CSDL hết giờ, kill trước / sau commit, phát lại outbox, worker khởi động lại, migration hỏng, readiness hỏng | S045-13 B4c | lane R | 0 mất dữ liệu, 0 bút toán trùng | báo cáo B4c |
+| B6 | (đã giữ chỗ B4c-1 ở #1213) Tiêm lỗi: CSDL hết giờ, kill trước / sau commit, phát lại outbox, worker khởi động lại, migration hỏng, readiness hỏng | S045-13 B4c | lane R | 0 mất dữ liệu, 0 bút toán trùng | báo cáo B4c |
 | B7 | Đối soát digest trên hai CSDL, cùng kịch bản; danh sách cho phép chỉ gồm trường kỹ thuật có lý do | S045-13 B4b | lane R + người ký | 0 dòng lệch sổ, tồn, serial, chứng từ nguồn, quyền, khoá kỳ | `scripts/doi-chieu-ke-toan.sql`, digest |
 | B8 | Tổng hợp P01–P12, AT-27 | S045-13 B4d | lane R; lane I kiểm độc lập | G4 ghi đạt kèm SHA | bảng P01–P12 |
 | B9 | Chủ dự án dump bản thật, chạy ẩn danh, đặt ở máy cô lập | S045-14 | chủ dự án | có bản sao dùng được | không đưa lên GitHub |
