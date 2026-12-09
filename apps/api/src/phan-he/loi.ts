@@ -85,9 +85,7 @@ import { grossProfitRoutes } from './ban-hang/gross-profit.js';
 import { stockTransferRoutes } from './kho/stock-transfers.js';
 // [2026-11-10 08:30 PM Nguyễn Văn Thủy] PHASE-026 — phiếu chuyển kho lập trên phần mềm kế toán (KHO01) (đóng góp)
 import { transferDocRoutes } from './kho/phieu-chuyen-kho.js';
-// [2026-11-12 03:30 PM kiennt] NT-KHO-002 — biên bản kiểm kê kho (KHO02)
-import { stockCountRoutes } from './kho/kiem-ke.js';
-import { phieuKhoRoutes } from './kho/phieu-kho.js';
+// [2026-12-10 12:41 AM Johnny Chu - Chu Hoàng Anh] CAT-0.4.1 — kiểm kê (KHO02, NT-KHO-002) và phiếu nhập / xuất kho lập ở Kho (KHO08 / KHO09) dời về phân hệ Kho (phan-he/kho/index.ts): quyền kho:kiem-ke-* / kho:dieu-chinh-* chỉ có khi bật Kho, lắp ở GOODS thì bật riêng Mua hàng API không khởi động
 import { inventoryReportRoutes } from '../modules/inventory/inventory-report.routes.js';
 // [2026-11-24 07:10 PM Johnny Chu - Chu Hoàng Anh] SPINE-3 — Q-SPINE-3: changefeed + digest danh mục (bizcity_sync@1)
 import { syncRoutes } from '../modules/sync/sync.routes.js';
@@ -159,4 +157,4 @@ export const CORE_ROUTES: Routes[] = [
 ];
 
 export const LEDGER: Routes[] = [ledgerRoutes, reportRoutes, debtRoutes];
-export const GOODS: Routes[] = [inventoryRoutes, inventoryReportRoutes, grossProfitRoutes, stockTransferRoutes, transferDocRoutes, stockCountRoutes, phieuKhoRoutes, departmentReportRoutes];
+export const GOODS: Routes[] = [inventoryRoutes, inventoryReportRoutes, grossProfitRoutes, stockTransferRoutes, transferDocRoutes, departmentReportRoutes];
