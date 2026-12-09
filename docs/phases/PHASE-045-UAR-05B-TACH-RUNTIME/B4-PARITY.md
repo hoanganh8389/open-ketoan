@@ -59,4 +59,11 @@ Mỗi lượt một CSDL tạo mới (`ketoan_test_b4_cu`, `ketoan_test_b4_uar`)
 
 **Ghi nhận cho lane R open-silk:** trên UAR có một lệnh `UPDATE` chạy nền sau khi đóng CSDL (`driver has already been destroyed`, không làm hỏng ca nào).
 
-**Tiếp theo:** H1 / H2 chờ quyết định khuôn health; H3 báo nhóm bán hàng. B4b (digest CSDL) cần fixture S045-4.
+**H1 / H2 đã xử lý (S045-13 H)** <!-- [2026-12-09 09:24 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-13 H xong: H1/H2 đã xử lý (open-silk beta.13 #541, open-ketoan #1159) -->
+
+- Chủ dự án chọn 09/12: lõi trả khuôn `BIZCITY-API-v1`. open-silk #538 (trong 0.8.0-beta.13, #541): `/system/health` trả `{ ok, data: { status, state, kernel, … } }`, `/system/health/ready` khi chưa sẵn sàng trả 503 `error.code = NOT_READY`; app thêm trường riêng bằng `createServer({ healthInfo })`.
+- open-ketoan #1159 (dev `cf817ee5`): ghim lõi beta.13; `createKetoanServer` truyền `healthInfo` (`bookMode`, `envLabel`, `bugReportUrl`, `BUILD_VERSION`); `appForTest()` gọi `handle.start()` cổng ngẫu nhiên như chạy thật; test `diagnostics`, `uar-info`, `b4-duong-chay` đọc thân mới.
+- Đo lại (`b4-parity --files` 7 tệp: diagnostics, self-service, uar-info, b4-duong-chay, uar-main, uar-readiness, observability): cũ 25 / 25, UAR 25 / 25, hồi quy 0.
+- Lệnh `UPDATE` chạy nền ghi nhận ở trên: nguồn là lõi `core/auth` ghi `last_used_at` của khoá API bằng `void db.updateTable(…).execute()` không `.catch`; test đóng CSDL ngay sau yêu cầu dùng khoá cuối ⇒ unhandled rejection, làm canh `self-service` đỏ khi chạy riêng. Có sẵn cả trên ghim beta.12, không do S045-13 H. Sửa ở lane R open-silk (thêm `.catch`), vào bản lõi sau.
+
+**Tiếp theo:** ~~H1 / H2 chờ quyết định khuôn health~~ (đã xử lý, trên); H3 báo nhóm bán hàng. B4b (digest CSDL) cần fixture S045-4.
