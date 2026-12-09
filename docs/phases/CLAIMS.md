@@ -24,6 +24,7 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 | Từ ngày | `YYYY-MM-DD`; quá 3 ngày không có commit thì coi là nhả (R-FLOW-6) |
 
 ## Đang có
+<!-- [2026-12-09 09:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — trả chỗ S046-5a (feat/s046-5a-khoa-api): #1155 đã merge vào dev (04d0fdcf); giữ chỗ #1154 -->
 <!-- [2026-12-08 09:26 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — trả chỗ S045-18 (feat/s045-18-goi-phat-hanh): #1116 đã merge vào dev (8362f1d7); thiết kế #1114, kết quả diễn tập ở B6-GOI-PHAT-HANH §6 -->
 <!-- [2026-12-08 08:33 PM Johnny Chu - Chu Hoàng Anh] GEO-2 — trả chỗ (docs/geo-faq-license): giữ chỗ #1108 đã merge vào main (31b9fc8); LICENSE / NOTICE / FAQ đi trong #1109; growth #36, #37 và open-silk #518 đã merge -->
 <!-- [2026-12-08 08:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — trả chỗ S046-16 (docs/s046-16-phan-loai-pos): #1112 đã merge vào dev (1f8ba266); quyết định Q046-9 ở #1111 -->
@@ -150,7 +151,6 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 <!-- [2026-12-02 01:57 PM Võ Hoàng] NGHIEM-THU — dòng NT-BH-045 / 046 / 047 (của Võ Hoàng, quá hạn) nhường `modules/phieu-ban/.bizcity/check-report.json` cho NT-BH-079 (đóng góp) -->
 | Đợt | Việc | Phạm vi | Người nhận | Nhánh | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|---|
-| PHASE-046 · đợt 2 lượt 5a <!-- [2026-12-09 08:25 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5 đối chiếu đợt 2 --> | S046-5 | `apps/api/src/modules/access/**`; `apps/api/test/access*.test.ts`; `apps/api/test/api-keys*.test.ts`; `docs/phases/PHASE-046-APP-MONG/DOT-2.md` | hoanganh8389 (phiên Claude, s046-5) | `feat/s046-5a-khoa-api` | đang làm | 2026-12-09 |
 <!-- [2026-12-09 07:49 PM Johnny Chu - Chu Hoàng Anh] PHASE-020 — nhả chỗ S020-25 (feat/phase-020-s020-25-kiem-so-gon): giữ từ 2026-11-10, không có commit quá 3 ngày (R-FLOW-6); chủ dự án đồng ý nhả 2026-12-08 để S046-17 đổi tên gói. Việc HT06 vẫn ☐ ở checklist PHASE-020, nhận lại bằng dòng mới -->
 <!-- [2026-11-21 02:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-038 — nhả dòng PHASE-018 W6 quá hạn (R-FLOW-6) để giữ chỗ docker-compose.yml cho B1 -->
 <!-- [2026-11-21 04:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-038 — mở rộng phạm vi B1: bảng lớp + ngoại lệ hẹp SC-EVD-1 cho logger.ts (lộ ra khi chạy selfcheck trên mã B1) -->

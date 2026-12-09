@@ -43,3 +43,4 @@ Thuộc [S046-5](40-MASTER-CHECKLIST.md). Đối chiếu ngày 2026-12-09: open-
 ## Nhật ký
 
 - 2026-12-09 20:25 — Đối chiếu xong; giữ chỗ 5a ở [CLAIMS](../CLAIMS.md).
+- 2026-12-09 21:40 — 5a xong (#1155 vào `dev`, 04d0fdcf); trả chỗ. <!-- [2026-12-09 09:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5a xong -->
