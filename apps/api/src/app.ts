@@ -54,6 +54,8 @@ import { discoverSdkModules, importSdkModule, sdkModuleSettings } from './core/s
 import { registerModuleSettings } from '@bizcity/platform/core/settings';
 import { registerHooks } from '@bizcity/platform/core/hooks';
 import { mountActions } from '@bizcity/platform/core/actions';
+// [2026-12-09 07:49 PM Johnny Chu - Chu Hoàng Anh] BAN-SOI-OKT — Bàn soi (open-silk ADR-0006): action ĐỌC core.inspect.* của lõi
+import { INSPECTOR_ACTIONS } from '@bizcity/platform/inspect/actions';
 import { catalogNotifySubscriber, emitCatalogChanged, isCatalogWrite } from './modules/catalog/catalog-notify.js';
 import { registerRequestContext } from './core/request-context.js';
 import { collectOutboxMetrics, registerSubscribers, retentionSubscriber } from './core/events.js';
@@ -226,6 +228,9 @@ export async function assembleApp(app: FastifyInstance, opts: AssembleAppOptions
   const owners = new Map<Routes, string[]>();
   for (const m of loaded) for (const r of m.routes) if (!CORE_ROUTES.includes(r)) owners.set(r, [...(owners.get(r) ?? []), m.key]);
   for (const routes of CORE_ROUTES) await app.register(routes);
+  // [2026-12-09 07:49 PM Johnny Chu - Chu Hoàng Anh] BAN-SOI-OKT — gắn action ĐỌC của Bàn soi trên đường cũ (buildApp). Đường UAR (withAuth:false) do createServer của lõi gắn sẵn — không gắn lại
+  //   (trùng route). Action ghi core.inspect.sample không gắn, giống lõi (AT-26). Bàn soi tắt ⇒ route vẫn 200 + enabled:false. docs/core/07-ban-soi.md bước 2.
+  if (opts.withAuth !== false) mountActions(app, INSPECTOR_ACTIONS.filter((a) => a.effect === 'read'));
   for (const [routes, keys] of owners) {
     await app.register(async (scope) => {
       scope.addHook('preHandler', moduleGate(keys));
