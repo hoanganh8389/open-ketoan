@@ -585,3 +585,8 @@ tr.mh-me td { font-weight: 600; }
 /* Trợ lý mua hàng nằm trong bảng của thanh mép phải: phiếu một cột */
 .rail-gan-them { padding: 0; }
 .mh-side.mh-side-rail { min-height: 100%; border-left: 0; }
+
+/* [2026-12-09 kiennt] NT-MH-054 — dòng Cộng kẻ ô như thân bảng (mỗi cột một ô, tổng nằm đúng cột); nhãn có nút (i) không cao hơn nhãn bên cạnh (đóng góp) */
+.mh-lines > tfoot > tr > td { border: 1px solid var(--tbl-line-soft, #e3e8ef); white-space: nowrap; }
+.field > label.nhan-co-nut { height: 1lh; overflow: visible; }
+.field > label.nhan-co-nut .mh-ncc-chip, .field > label.nhan-co-nut .mh-ncc-i { display: inline-flex; align-items: center; height: 1lh; padding: 0; line-height: 1; }
