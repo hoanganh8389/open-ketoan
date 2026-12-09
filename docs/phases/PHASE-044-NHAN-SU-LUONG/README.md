@@ -12,7 +12,7 @@
 
 | Tệp | Một câu |
 |---|---|
-| [00-MASTER-PLAN](00-MASTER-PLAN.md) | quyết định D044-*, khuôn chứng từ `payroll`, cách định khoản, phương án đã loại, bước thắng nhỏ, câu hỏi mở |
+| [00-MASTER-PLAN](00-MASTER-PLAN.md) | quyết định D044-*, khuôn chứng từ `payroll`, cách định khoản, phương án đã loại, bước thắng nhỏ, câu hỏi mở, §8 nghiệp vụ chi tiết chuỗi bán lẻ <!-- [2026-12-09 10:07 AM khanhtd] PHASE-044 — thêm §8 (đóng góp) --> |
 | [40-MASTER-CHECKLIST](40-MASTER-CHECKLIST.md) | việc `S044-*`, nhật ký |
 
 ## Trả lời ngắn
