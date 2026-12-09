@@ -1,0 +1,173 @@
+/**
+ * Luật thuần của module nhan-su (B1): kiểm hồ sơ nhân viên, người phụ thuộc, hợp đồng lao động. Không đọc CSDL, không đọc thư viện:
+ * mọi tham số pháp lý (lương tối thiểu vùng, thời hạn thử việc, thời hạn hợp đồng xác định thời hạn) do service lấy ở thư viện
+ * vn.tham-so-phap-ly tại ngày bắt đầu hợp đồng rồi truyền vào (không viết cứng số — SC-LIB-2).
+ */
+// [2026-12-07 08:28 AM khanhtd] PHASE-044 — B1 (S044-3): luật hồ sơ nhân viên, người phụ thuộc, hợp đồng lao động (đóng góp)
+
+export type Level = 'block' | 'warn';
+export type Finding = { field: string; code: string; title: string; level: Level };
+
+export type ContractKind = 'probation' | 'fixed_term' | 'indefinite';
+export type ProbationLevel = 'quan_ly' | 'cao_dang' | 'trung_cap' | 'khac';
+export type ContractStatus = 'draft' | 'running' | 'terminated' | 'cancelled';
+
+export const KIND_LABEL: Record<ContractKind, string> = {
+  probation: 'Thử việc', fixed_term: 'Xác định thời hạn', indefinite: 'Không xác định thời hạn',
+};
+export const STATUS_LABEL: Record<ContractStatus, string> = {
+  draft: 'Nháp', running: 'Đang hiệu lực', terminated: 'Đã chấm dứt', cancelled: 'Đã huỷ',
+};
+/** Mã tham số thời hạn thử việc tối đa theo mức công việc (thư viện vn.tham-so-phap-ly, BLLĐ 2019 Điều 25). */
+export const PROBATION_PARAM: Record<ProbationLevel, string> = {
+  quan_ly: 'THU_VIEC_QUAN_LY', cao_dang: 'THU_VIEC_CAO_DANG', trung_cap: 'THU_VIEC_TRUNG_CAP', khac: 'THU_VIEC_KHAC',
+};
+/** Mã tham số lương tối thiểu theo vùng 1–4. */
+export const MIN_WAGE_PARAM = ['LUONG_TOI_THIEU_VUNG_I', 'LUONG_TOI_THIEU_VUNG_II', 'LUONG_TOI_THIEU_VUNG_III', 'LUONG_TOI_THIEU_VUNG_IV'] as const;
+export const FIXED_TERM_PARAM = 'HD_XAC_DINH_TOI_DA_THANG';
+/** Hợp đồng sắp hết hạn trong số ngày này thì nhắc (quy chế nội bộ, không phải tham số pháp lý). */
+export const EXPIRING_DAYS = 30;
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+export const isDay = (s: string) => DAY.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`)) && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s;
+const utc = (s: string) => Date.parse(`${s}T00:00:00Z`);
+/** Số ngày lịch từ a tới b, tính cả hai đầu. */
+export const daysInclusive = (a: string, b: string) => Math.round((utc(b) - utc(a)) / 86_400_000) + 1;
+/** Số ngày làm việc (trừ Chủ nhật) từ a tới b, tính cả hai đầu. Chưa trừ ngày lễ. */
+export function workdaysInclusive(a: string, b: string): number {
+  let n = 0;
+  for (let t = utc(a); t <= utc(b); t += 86_400_000) if (new Date(t).getUTCDay() !== 0) n += 1;
+  return n;
+}
+/** Ngày cuối cùng còn trong hạn `months` tháng kể từ `start` (vd 2026-01-15 + 36 tháng → 2029-01-14). */
+export function lastDayWithin(start: string, months: number): string {
+  const d = new Date(`${start}T00:00:00Z`);
+  const target = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + months, d.getUTCDate()));
+  // Tháng đích ngắn hơn (vd 31/01 + 1 tháng): Date tràn sang tháng sau — lùi về ngày cuối của tháng đích.
+  if (target.getUTCDate() !== d.getUTCDate()) target.setUTCDate(0);
+  target.setUTCDate(target.getUTCDate() - 1);
+  return target.toISOString().slice(0, 10);
+}
+
+/** Mã nhân viên = mã DM04: chữ, số, gạch; không dấu cách. */
+export const EMPLOYEE_CODE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$/;
+/** CCCD 12 số. */
+export const ID_NUMBER = /^\d{12}$/;
+/** MST cá nhân: 10 số, hoặc 12 số (dùng số CCCD làm MST từ 07/2025). */
+export const PERSONAL_TAX_CODE = /^(\d{10}|\d{12})$/;
+
+export type EmployeeIn = {
+  code: string; fullName: string; branchCode: string; hireDate: string; wageRegion: number;
+  idNumber?: string | null; personalTaxCode?: string | null; socialInsuranceNo?: string | null;
+  bankAccount?: string | null; bankName?: string | null; status: 'probation' | 'official' | 'left'; note?: string;
+  dependents: DependentIn[];
+};
+export type DependentIn = { fullName: string; relation: string; idNumber?: string | null; taxCode?: string | null; fromMonth: string; toMonth?: string | null };
+
+const blank = (s: string | null | undefined) => !s || !s.trim();
+
+/** Kiểm khuôn hồ sơ + người phụ thuộc (không cần CSDL). Thiếu CCCD / MST / số BHXH không chặn — nhắc vì B2 tính lương cần. */
+export function checkEmployee(e: EmployeeIn): Finding[] {
+  const f: Finding[] = [];
+  if (!EMPLOYEE_CODE.test(e.code)) f.push({ field: 'code', code: 'NS_NV_CODE_FORMAT', title: 'Mã nhân viên chỉ gồm chữ, số, dấu chấm, gạch; không dấu cách, tối đa 32 ký tự', level: 'block' });
+  if (blank(e.fullName)) f.push({ field: 'fullName', code: 'NS_NV_NAME_REQUIRED', title: 'Chưa nhập họ tên', level: 'block' });
+  if (blank(e.branchCode)) f.push({ field: 'branchCode', code: 'NS_NV_BRANCH_REQUIRED', title: 'Chưa chọn chi nhánh làm việc', level: 'block' });
+  if (!isDay(e.hireDate)) f.push({ field: 'hireDate', code: 'NS_NV_HIRE_DATE', title: 'Ngày vào làm không đúng dạng YYYY-MM-DD', level: 'block' });
+  if (!(e.wageRegion >= 1 && e.wageRegion <= 4)) f.push({ field: 'wageRegion', code: 'NS_NV_REGION', title: 'Vùng lương phải là I, II, III hoặc IV', level: 'block' });
+  if (!blank(e.idNumber) && !ID_NUMBER.test(e.idNumber!.trim())) f.push({ field: 'idNumber', code: 'NS_NV_ID_FORMAT', title: 'Số CCCD phải đủ 12 chữ số', level: 'block' });
+  if (!blank(e.personalTaxCode) && !PERSONAL_TAX_CODE.test(e.personalTaxCode!.trim())) f.push({ field: 'personalTaxCode', code: 'NS_NV_TAX_FORMAT', title: 'MST cá nhân phải có 10 hoặc 12 chữ số', level: 'block' });
+  if (blank(e.idNumber)) f.push({ field: 'idNumber', code: 'NS_NV_ID_MISSING', title: 'Chưa có số CCCD — cần khi tính lương, khai bảo hiểm', level: 'warn' });
+  if (blank(e.personalTaxCode)) f.push({ field: 'personalTaxCode', code: 'NS_NV_TAX_MISSING', title: 'Chưa có MST cá nhân — cần khi khấu trừ, quyết toán thuế TNCN', level: 'warn' });
+  e.dependents.forEach((d, i) => {
+    const at = `dependents[${i}]`;
+    if (blank(d.fullName)) f.push({ field: `${at}.fullName`, code: 'NS_NPT_NAME_REQUIRED', title: `Người phụ thuộc dòng ${i + 1}: chưa nhập họ tên`, level: 'block' });
+    if (blank(d.relation)) f.push({ field: `${at}.relation`, code: 'NS_NPT_RELATION_REQUIRED', title: `Người phụ thuộc dòng ${i + 1}: chưa nhập quan hệ`, level: 'block' });
+    if (!MONTH.test(d.fromMonth)) f.push({ field: `${at}.fromMonth`, code: 'NS_NPT_MONTH', title: `Người phụ thuộc dòng ${i + 1}: tháng bắt đầu không đúng dạng YYYY-MM`, level: 'block' });
+    if (!blank(d.toMonth) && !MONTH.test(d.toMonth!)) f.push({ field: `${at}.toMonth`, code: 'NS_NPT_MONTH', title: `Người phụ thuộc dòng ${i + 1}: tháng kết thúc không đúng dạng YYYY-MM`, level: 'block' });
+    else if (!blank(d.toMonth) && MONTH.test(d.fromMonth) && d.toMonth! < d.fromMonth) f.push({ field: `${at}.toMonth`, code: 'NS_NPT_MONTH_ORDER', title: `Người phụ thuộc dòng ${i + 1}: tháng kết thúc trước tháng bắt đầu`, level: 'block' });
+    if (!blank(d.taxCode) && !PERSONAL_TAX_CODE.test(d.taxCode!.trim())) f.push({ field: `${at}.taxCode`, code: 'NS_NPT_TAX_FORMAT', title: `Người phụ thuộc dòng ${i + 1}: MST phải có 10 hoặc 12 chữ số`, level: 'block' });
+  });
+  return f;
+}
+
+/** Hai khoảng tháng [from, to] (to trống = mở) có giao nhau không. */
+export const monthsOverlap = (a: { fromMonth: string; toMonth?: string | null }, b: { fromMonth: string; toMonth?: string | null }) =>
+  a.fromMonth <= (b.toMonth || '9999-12') && b.fromMonth <= (a.toMonth || '9999-12');
+
+export type ContractIn = {
+  kind: ContractKind; probationLevel?: ProbationLevel | null; startDate: string; endDate?: string | null; baseSalary: number; insured: boolean;
+};
+/** Tham số thư viện tại ngày bắt đầu hợp đồng (service lấy, kèm phiên bản để lưu căn cứ). */
+export type ContractParams = { minWage: number; probationMaxDays?: number; fixedTermMaxMonths?: number };
+/** Hợp đồng khác của cùng nhân viên (để kiểm chồng thời gian, đếm số lần xác định thời hạn). */
+export type OtherContract = { id: string; contractNo: string; kind: ContractKind; status: ContractStatus; startDate: string; endDate: string | null };
+
+/** Khoảng [start, end] (end trống = không thời hạn) giao nhau không. */
+export const datesOverlap = (a: { startDate: string; endDate?: string | null }, b: { startDate: string; endDate?: string | null }) =>
+  a.startDate <= (b.endDate || '9999-12-31') && b.startDate <= (a.endDate || '9999-12-31');
+
+/** Kiểm khuôn hợp đồng, không cần tham số. */
+export function checkContractShape(c: ContractIn): Finding[] {
+  const f: Finding[] = [];
+  if (!isDay(c.startDate)) f.push({ field: 'startDate', code: 'NS_HD_START', title: 'Ngày bắt đầu không đúng dạng YYYY-MM-DD', level: 'block' });
+  if (c.kind !== 'indefinite' && !c.endDate) f.push({ field: 'endDate', code: 'NS_HD_END_REQUIRED', title: `Hợp đồng ${KIND_LABEL[c.kind].toLowerCase()} phải có ngày kết thúc`, level: 'block' });
+  if (c.endDate && !isDay(c.endDate)) f.push({ field: 'endDate', code: 'NS_HD_END', title: 'Ngày kết thúc không đúng dạng YYYY-MM-DD', level: 'block' });
+  else if (c.endDate && isDay(c.startDate) && c.endDate < c.startDate) f.push({ field: 'endDate', code: 'NS_HD_END_ORDER', title: 'Ngày kết thúc trước ngày bắt đầu', level: 'block' });
+  if (c.kind === 'probation' && !c.probationLevel) f.push({ field: 'probationLevel', code: 'NS_HD_PROBATION_LEVEL', title: 'Chọn mức công việc thử việc (quyết định thời hạn thử việc tối đa)', level: 'block' });
+  if (!(c.baseSalary >= 0)) f.push({ field: 'baseSalary', code: 'NS_HD_SALARY', title: 'Lương cơ bản phải là số không âm', level: 'block' });
+  return f;
+}
+
+/**
+ * Kiểm hợp đồng theo luật lao động (BLLĐ 2019 Điều 20, 25; NĐ lương tối thiểu vùng) với tham số đã lấy ở thư viện:
+ * - lương cơ bản < lương tối thiểu vùng nơi làm việc → chặn;
+ * - thử việc quá thời hạn tối đa của mức công việc (mức "khác" tính theo ngày làm việc) → chặn;
+ * - xác định thời hạn quá số tháng tối đa → chặn;
+ * - đã có hai hợp đồng xác định thời hạn (đã duyệt) → hợp đồng thứ ba phải là không xác định thời hạn → chặn;
+ * - chồng thời gian với hợp đồng đang hiệu lực khác → chặn.
+ */
+export function checkContract(c: ContractIn, p: ContractParams, others: OtherContract[]): Finding[] {
+  const f = checkContractShape(c);
+  if (f.some((x) => x.level === 'block')) return f;
+  if (c.baseSalary < p.minWage) {
+    f.push({ field: 'baseSalary', code: 'NS_HD_BELOW_MIN_WAGE', title: `Lương cơ bản ${fmt(c.baseSalary)} thấp hơn lương tối thiểu vùng ${fmt(p.minWage)}`, level: 'block' });
+  }
+  if (c.kind === 'probation' && c.endDate && p.probationMaxDays !== undefined) {
+    const used = c.probationLevel === 'khac' ? workdaysInclusive(c.startDate, c.endDate) : daysInclusive(c.startDate, c.endDate);
+    if (used > p.probationMaxDays) {
+      const unit = c.probationLevel === 'khac' ? 'ngày làm việc' : 'ngày';
+      f.push({ field: 'endDate', code: 'NS_HD_PROBATION_TOO_LONG', title: `Thử việc ${used} ${unit}, quá mức tối đa ${p.probationMaxDays} ${unit} của mức công việc này`, level: 'block' });
+    }
+  }
+  if (c.kind === 'fixed_term' && c.endDate && p.fixedTermMaxMonths !== undefined && c.endDate > lastDayWithin(c.startDate, p.fixedTermMaxMonths)) {
+    f.push({ field: 'endDate', code: 'NS_HD_FIXED_TOO_LONG', title: `Hợp đồng xác định thời hạn không quá ${p.fixedTermMaxMonths} tháng (ngày kết thúc muộn nhất ${lastDayWithin(c.startDate, p.fixedTermMaxMonths)})`, level: 'block' });
+  }
+  const signed = others.filter((o) => o.status === 'running' || o.status === 'terminated');
+  if (c.kind === 'fixed_term' && signed.filter((o) => o.kind === 'fixed_term').length >= 2) {
+    f.push({ field: 'kind', code: 'NS_HD_FIXED_THIRD', title: 'Đã ký hai hợp đồng xác định thời hạn — hợp đồng tiếp theo phải là không xác định thời hạn', level: 'block' });
+  }
+  const clash = others.find((o) => o.status === 'running' && datesOverlap(c, o));
+  if (clash) {
+    f.push({ field: 'startDate', code: 'NS_HD_OVERLAP', title: `Trùng thời gian với hợp đồng ${clash.contractNo} đang hiệu lực (${clash.startDate} → ${clash.endDate ?? 'không thời hạn'})`, level: 'block' });
+  }
+  return f;
+}
+
+/** Hợp đồng đang hiệu lực sắp hết hạn (≤ EXPIRING_DAYS ngày tính từ hôm nay) thì nhắc. */
+export function expiringSoon(c: { status: ContractStatus; endDate: string | null }, today: string): boolean {
+  if (c.status !== 'running' || !c.endDate || c.endDate < today) return false;
+  return daysInclusive(today, c.endDate) - 1 <= EXPIRING_DAYS;
+}
+
+/** Chuyển trạng thái hợp đồng: trả lý do khi không được. */
+export function canTransit(from: ContractStatus, verb: 'sua' | 'duyet' | 'huy' | 'cham-dut'): { ok: boolean; why: string } {
+  const ok = { ok: true, why: '' };
+  if (verb === 'sua' || verb === 'duyet' || verb === 'huy') {
+    return from === 'draft' ? ok : { ok: false, why: `Hợp đồng đang "${STATUS_LABEL[from]}" — chỉ sửa, duyệt, huỷ bản nháp. Thay đổi hợp đồng đã duyệt thì lập hợp đồng mới` };
+  }
+  return from === 'running' ? ok : { ok: false, why: `Hợp đồng đang "${STATUS_LABEL[from]}" — chỉ chấm dứt hợp đồng đang hiệu lực` };
+}
+
+const fmt = (n: number) => `${new Intl.NumberFormat('vi-VN').format(n)} đ`;
