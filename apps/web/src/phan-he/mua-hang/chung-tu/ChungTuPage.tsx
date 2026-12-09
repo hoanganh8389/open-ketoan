@@ -22,8 +22,9 @@ import { DataGrid, type Column } from '@/components/DataGrid';
 import { ErrorBox, Loading } from '@/components/ui';
 import { PartnerPicker } from '@/components/pickers';
 import { errorText } from '@/lib/api';
-import { GOODS_KINDS, KIND_LABEL, STATUS_LABEL, lastUsed, nhapNgoaiDon, purchaseApi, today, useMuaHang, useNames, type StoredDoc } from '../du-lieu';
+import { GOODS_KINDS, KIND_LABEL, STATUS_LABEL, TAX_LABEL, lastUsed, nhapNgoaiDon, purchaseApi, today, useMuaHang, useNames, type StoredDoc } from '../du-lieu';
 import { dmy } from '../chung';
+import { KhungXemNhanh, useCaoBangKeo } from '@/components/BangXemNhanh';
 import { NhapLoi } from './NhapLoi';
 import { PhieuMuaForm, type GiuPhieuMua } from './PhieuMuaForm';
 import { NhapExcel } from './NhapExcel';
@@ -187,6 +188,8 @@ export function ChungTuPage({ embedPartner, embedGroup, command, report, formsOn
   const khoFilter: KhoFilter = { branches: branchCodes ? branchCodes.split(',').filter(Boolean) : [], warehouses: whCodes ? whCodes.split(',').filter(Boolean) : [] };
   const { khoOf } = useKhoOf();
   const [sel, setSel] = useState<StoredDoc | null>(null);
+  // [2026-12-09 11:00 AM Nguyễn Văn Thủy] MH11 — như MH22: bấm một lần xem nhanh dòng chứng từ ở khung dưới, bấm hai lần mở; kéo thanh giữa đổi chiều cao bảng (đóng góp)
+  const xemNhanh = useCaoBangKeo(embedded ? 'mh11-ncc' : 'mh11');
   // Nhiều phiếu mở cùng lúc (thu nhỏ xuống thanh dưới để làm việc khác rồi mở lại). Mở lại phiếu đang mở thì đưa nó lên, không mở trùng.
   const [forms, setForms] = useState<PDoc[]>([]);
   const setEditing = (d: PDoc | null) => {
@@ -483,10 +486,13 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
         : !isLoading && data && view !== 'phieu' ? (
           <XemTheoMaHang docs={rows} data={data} mode={view} partnerName={names.partnerName} onOpen={(d) => setEditing(d)} locDong={ln.coLoc ? ln.loc : undefined}
             khoText={(d) => { const k = d.kind === 'order' ? khoOf(d.branchCode, d.deliveryWarehouse) : khoOf(d.branchCode, d.warehouseCode); return k; }} />
-        ) : isLoading || !data ? <Loading /> : (
-          <DataGrid storageKey={embedded ? "mh-chung-tu-ncc" : report === 'bao-cao' ? 'mh-bao-cao-phieu' : `mh-ct-v5-${group}`} exportName="chung-tu-mua-hang" rows={rows} rowKey={(r) => r.id} onSelect={setSel} onRowDoubleClick={(r) => setEditing(r)}
+        ) : isLoading || !data ? <Loading /> : (<>
+          <DataGrid storageKey={embedded ? "mh-chung-tu-ncc" : report === 'bao-cao' ? 'mh-bao-cao-phieu' : `mh-ct-v5-${group}`} exportName="chung-tu-mua-hang" rows={rows} rowKey={(r) => r.id} onSelect={setSel} onRowClick={setSel} onRowDoubleClick={(r) => setEditing(r)}
+            maxHeight={`${xemNhanh.cao}px`}
             rowClassName={(r) => dongChungTu(r.status)} columns={embedded ? columns.filter((c) => !NCC_COLS.includes(c.key)) : report === 'bao-cao' ? columns : cotTheoLoai(columns, group)} footerLabel="Cộng" emptyText="Chưa có chứng từ — chọn “+ Thêm chứng từ…”" />
-        )}
+          {xemNhanh.vach}
+          <XemNhanhPhieu doc={sel && rows.some((r) => r.id === sel.id) ? sel : null} docs={data.docs} />
+        </>)}
             </>}
           </div>
         );
@@ -516,4 +522,36 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
       {excel && data && <NhapExcel data={data} partnerCode={partner} onClose={() => setExcel(false)} onDone={(n) => { setExcel(false); if (formsOnly) { navigate(`/mua-hang/tong-hop?ncc=${encodeURIComponent(partner)}&trang-thai=draft`); return; } setStatus('draft'); setNotice(`Đã tạo ${n} phiếu nháp từ Excel — kiểm lại từng phiếu rồi gửi duyệt / duyệt.`); void refresh(); }} />}
     </>
   );
+}
+
+/** [2026-12-09 11:00 AM Nguyễn Văn Thủy] MH11 — khung xem nhanh dưới bảng: dòng hàng của chứng từ đang chọn (phiếu trả tiền: các phiếu được trả) (đóng góp) */
+function XemNhanhPhieu({ doc, docs }: { doc: StoredDoc | null; docs: StoredDoc[] }) {
+  if (!doc) return <KhungXemNhanh tieuDe="Xem nhanh" />;
+  const so = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 4 });
+  const tien = (n: number) => Math.round(n).toLocaleString('vi-VN');
+  const phu = `${KIND_LABEL[doc.kind]} ${doc.docNo || '(nháp)'} · ${dmy(doc.docDate)} · ${STATUS_LABEL[doc.status]} — bấm hai lần để mở`;
+  if (doc.kind === 'payment' || doc.kind === 'prepayment') {
+    const refs = docs.filter((d) => (doc.refIds ?? []).includes(d.id));
+    return <KhungXemNhanh tieuDe="Xem nhanh" phu={phu}>
+      <div className="xn-cuon"><table className="mh-mini">
+        <thead><tr><th>Trả cho chứng từ</th><th>Ngày</th><th>Loại</th><th className="num">Tổng tiền chứng từ</th></tr></thead>
+        <tbody>{refs.map((d) => <tr key={d.id}><td className="mono">{d.docNo}</td><td>{dmy(d.docDate)}</td><td>{KIND_LABEL[d.kind]}</td><td className="num">{tien(d.totals?.total ?? 0)}</td></tr>)}
+          {!refs.length && <tr><td colSpan={4} className="muted">Không gắn chứng từ cụ thể — trừ theo hạn sớm trước</td></tr>}</tbody>
+        <tfoot><tr><td colSpan={3}><b>Số tiền trả</b></td><td className="num"><b>{tien((doc.amount ?? 0) + (doc.ckttAmount ?? 0))}</b></td></tr></tfoot>
+      </table></div>
+    </KhungXemNhanh>;
+  }
+  const ls = doc.lines ?? [];
+  const thanhTien = (l: StoredDoc['lines'][number]) => { const g = (l.qty || 0) * (l.price || 0); return g - (l.discountAmt ?? g * ((l.discountPct ?? 0) / 100)); };
+  return <KhungXemNhanh tieuDe="Xem nhanh" phu={`${phu} · ${ls.length} dòng`}>
+    <div className="xn-cuon"><table className="mh-mini">
+      <thead><tr><th>#</th><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th><th className="num">Số lượng</th><th className="num">Đơn giá {doc.priceIncludesVat ? '(gồm thuế)' : '(chưa thuế)'}</th><th className="num">Chiết khấu</th><th className="num">Thành tiền</th><th>Thuế suất</th><th>Loại</th></tr></thead>
+      <tbody>{ls.map((l, i) => <tr key={l.lineKey ?? i}>
+        <td>{i + 1}</td><td className="mono">{l.sku}</td><td>{l.name}</td><td>{l.unit}</td><td className="num">{so(l.qty || 0)}</td><td className="num">{tien(l.price || 0)}</td>
+        <td className="num">{l.discountAmt ? tien(l.discountAmt) : l.discountPct ? `${l.discountPct}%` : ''}</td><td className="num">{tien(thanhTien(l))}</td>
+        <td>{TAX_LABEL[l.taxCode] ?? l.taxCode ?? ''}</td><td>{l.lineType === 'buy' ? 'Hàng mua' : 'Hàng tặng'}</td></tr>)}
+        {!ls.length && <tr><td colSpan={10} className="muted">Chứng từ không có dòng hàng.</td></tr>}</tbody>
+      <tfoot><tr><td colSpan={7}><b>Tổng tiền thanh toán</b></td><td className="num"><b>{tien(doc.totals?.total ?? 0)}</b></td><td colSpan={2} /></tr></tfoot>
+    </table></div>
+  </KhungXemNhanh>;
 }

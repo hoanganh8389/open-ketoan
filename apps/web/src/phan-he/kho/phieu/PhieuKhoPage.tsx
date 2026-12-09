@@ -34,6 +34,7 @@ import { KhungThongTin, NhomThongTin, PhanPhieu, ThanhBang } from '@/components/
 import { BangDong } from '@/components/khung/BangDong';
 import { ChucNangDong } from '@/components/khung/NutMenu';
 import { hoiNhap, thongBao } from '@/components/khung/HopXacNhan';
+import { KhungXemNhanh, useCaoBangKeo } from '@/components/BangXemNhanh';
 
 type Huong = 'nhap' | 'xuat';
 interface Parent { ref: string; type: string; no: string; title: string }
@@ -72,6 +73,9 @@ export function PhieuKhoPage({ huong }: { huong: Huong }) {
   const [f, setF] = useState({ from: monthStart(), to: today(), branchCodes: '' });
   const [tt, setTt] = useState('');
   const [sel, setSel] = useState<Phieu | null>(null);
+  // [2026-12-09 11:00 AM Nguyễn Văn Thủy] KHO — như MH22: bấm một lần xem nhanh dòng phiếu ở khung dưới, bấm hai lần mở; kéo thanh đổi chiều cao bảng (đóng góp)
+  const [xem, setXem] = useState<Phieu | null>(null);
+  const xemNhanh = useCaoBangKeo(`kho-phieu-${huong}`);
   const [lap, setLap] = useState(false);
   const [xemCt, setXemCt] = useState<string | null>(null);
   /** Mở chứng từ nguồn: thẳng form gốc của phân hệ; loại chưa có màn mở theo đường dẫn → hộp xem của Sổ chứng từ. */
@@ -122,11 +126,13 @@ export function PhieuKhoPage({ huong }: { huong: Huong }) {
           trai={<ChipTrangThai chon={tt} onChon={setTt} ds={[{ key: '', ten: 'Tất cả', so: all.length }, { key: 'pending', ten: 'Chờ duyệt', so: dem('pending') }, { key: 'done', ten: 'Đã ghi sổ', so: dem('done') }, { key: 'cancelled', ten: 'Đã huỷ', so: dem('cancelled') }]} />}
           them={{ chinh: coLap ? lapKhac : undefined, luaChon: coLap ? [lapKhac, ...luaChon] : luaChon }} />
         <ErrorBox error={q.error ? errorText(q.error) : null} />
-        {q.isLoading ? <Loading /> : (
+        {q.isLoading ? <Loading /> : (<>
           <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey={`kho-phieu-${huong}-v2`} exportName={`${nhap ? 'phieu-nhap' : 'phieu-xuat'}-${f.from}-${f.to}`}
-            rows={rows} rowKey={(r) => r.ref} onRowDoubleClick={setSel} rowClassName={(r) => dongChungTu(r.status)}
+            rows={rows} rowKey={(r) => r.ref} onRowClick={setXem} onRowDoubleClick={setSel} rowClassName={(r) => dongChungTu(r.status)} maxHeight={`${xemNhanh.cao}px`}
             emptyText={`Chưa có ${title.toLowerCase()} trong khoảng này`} columns={cols} />
-        )}
+          {xemNhanh.vach}
+          <XemNhanhPhieuKho phieu={xem && rows.some((r) => r.ref === xem.ref) ? xem : null} />
+        </>)}
       </div>
       {sel && <PhieuKhoForm key={sel.ref} huong={huong} phieu={sel} onClose={() => setSel(null)} onSaved={() => { setSel(null); void qc.invalidateQueries({ queryKey: ['kho-phieu'] }); }} />}
       {xemCt && <ChiTietChungTu key={xemCt} docRef={xemCt} onClose={() => setXemCt(null)} onOpen={setXemCt} />}
@@ -399,4 +405,23 @@ function PhieuKhoForm({ huong, phieu, onClose, onSaved }: { huong: Huong; /** C�
       {xemCt && <ChiTietChungTu key={xemCt} docRef={xemCt} onClose={() => setXemCt(null)} onOpen={setXemCt} />}
     </HopThoaiChung>
   );
+}
+
+/** [2026-12-09 11:00 AM Nguyễn Văn Thủy] KHO — khung xem nhanh dưới bảng phiếu nhập / xuất kho: dòng hàng, kho, lô (đóng góp) */
+function XemNhanhPhieuKho({ phieu }: { phieu: Phieu | null }) {
+  const ct = useQuery({ queryKey: ['kho-phieu-ct', phieu?.ref], enabled: Boolean(phieu), queryFn: () => api.get<ChiTiet>('/api/v1/kho/phieu/chi-tiet', { ref: phieu!.ref }) });
+  if (!phieu) return <KhungXemNhanh tieuDe="Xem nhanh" />;
+  const so = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 4 });
+  const ls = ct.data?.lines ?? [];
+  const phu = `${phieu.docNo || '(chưa số)'} · ${phieu.docDate.split('-').reverse().join('/')} · ${ls.length} dòng — bấm hai lần để mở`;
+  return <KhungXemNhanh tieuDe="Xem nhanh" phu={phu}>
+    {ct.isLoading ? <Loading /> : ct.error ? <ErrorBox error={errorText(ct.error)} /> : <div className="xn-cuon"><table className="mh-mini">
+      <thead><tr><th>#</th><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th><th>Kho</th><th className="num">Số lượng</th><th className="num">Giá trị</th><th>Lô · hạn dùng</th></tr></thead>
+      <tbody>{ls.map((l, i) => <tr key={l.movementId || i}>
+        <td>{i + 1}</td><td className="mono">{l.sku}</td><td>{l.name}</td><td>{l.unit}</td><td className="mono">{l.warehouse}</td><td className="num">{so(l.qty)}</td>
+        <td className="num">{l.amount === null ? <span className="text-warn">chưa định giá</span> : Math.round(l.amount).toLocaleString('vi-VN')}</td>
+        <td>{l.lots.map((x) => `${x.lotNo}${x.expDate ? ` · ${x.expDate.split('-').reverse().join('/')}` : ''}`).join('; ')}</td></tr>)}
+        {!ls.length && <tr><td colSpan={8} className="muted">Phiếu không có dòng hàng.</td></tr>}</tbody>
+    </table></div>}
+  </KhungXemNhanh>;
 }
