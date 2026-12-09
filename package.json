@@ -17,7 +17,7 @@
     "@bizcity/server": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.12/bizcity-server-0.8.0-beta.12.tgz"
   },
   "scripts": {
-    "build": "npm run build -w @ketoan/contracts && npm run build -w @bizcity/mua-hang-domain && npm run build -w @ketoan/legacy && npm run build -w @ketoan/ledger-port && npm run build -w @bizcity/kernel && npm run build -w @ketoan/api && npm run build -w @ketoan/web",
+    "build": "npm run build -w @ketoan/contracts && npm run build -w @bizcity/mua-hang-domain && npm run build -w @ketoan/legacy && npm run build -w @ketoan/ledger-port && npm run build -w @ketoan/kernel && npm run build -w @ketoan/api && npm run build -w @ketoan/web",
     "dev": "node scripts/dev.mjs",
     "dev:ke-toan": "node scripts/dev.mjs ke-toan",
     "dev:quy": "node scripts/dev.mjs quy",

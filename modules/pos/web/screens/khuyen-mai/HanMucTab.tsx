@@ -5,7 +5,7 @@
  */
 // [2026-11-15 09:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-018: danh sách + báo cáo chương trình có hạn mức trong module pos (đóng góp)
 import { useMemo, useState, type ReactNode } from 'react';
-import { DataGrid, ErrorBox, Loading, errorText, useApi, useQuery, type GridColumn } from '@bizcity/ui-kit';
+import { DataGrid, ErrorBox, Loading, errorText, useApi, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import { Badge, RangeLayout, SideStats, ngay, useRange, vnd } from '../../lib';
 import { PROGRAM_STATE, offerText, type Program, type ProgramKind, type ProgramState, type ReportRow } from './han-muc';
 // [2026-12-04 02:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-088: chương trình khuyến mại BH18 có hạn mức số lượng / ngân sách — bấm dòng mở hộp sửa (áp ngay, nhật ký) (đóng góp)

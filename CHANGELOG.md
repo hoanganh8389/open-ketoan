@@ -12,6 +12,11 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+### Gói của app đổi sang `@ketoan/*`: `ui-kit`, `kernel`, `vn-rulepacks`, `cli` (PHASE-046 · S046-17, Q046-2) <!-- [2026-12-09 12:06 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-17 -->
+
+- **Đổi:** bốn gói cục bộ đổi tên `@bizcity/ui-kit` → `@ketoan/ui-kit`, `@bizcity/kernel` → `@ketoan/kernel`, `@bizcity/vn-rulepacks` → `@ketoan/vn-rulepacks`, `@bizcity/cli` → `@ketoan/cli` — scope `@bizcity/*` để cho gói lõi open-silk, tránh va tên khi lõi phát hành `@bizcity/cli` / gói UI. Chỉ đổi tên (import, `package.json`, `npm -w`, Dockerfile, CI, khung `templates/starter-module`), không đổi mã chạy. Bằng chứng kiểm chuẩn (Conformance Engine, `selfcheck --certify`) ghi `target.package: "@ketoan/kernel"`. Lệnh `bizcity` giữ tên. `@bizcity/mua-hang-domain` đổi sau (S045-7). Module nhân sự (`modules/nhan-su`, PHASE-044 đang làm) chưa đổi: tạm dùng gói chuyển tiếp `packages/ui-kit-chuyen-tiep` (tên `@bizcity/ui-kit`, chỉ `export *` từ `@ketoan/ui-kit`), xoá khi nhân sự đổi tên.
+- **Thêm:** — · **Sửa:** — · **Thay đổi định khoản:** — · **Nâng cấp cần làm:** `npm ci`; module ngoài repo import `@bizcity/ui-kit` / `@bizcity/kernel` đổi sang `@ketoan/*` · **Bảo mật:** —
+
 ### Mua TSCĐ / CCDC cách "Chờ ghi tăng": Nợ 2411, lập thẻ sau (NT-MH-053) <!-- [2026-12-09 kiennt] NT-MH-053 -->
 
 - **Thêm:** phiếu mua mục đích TSCĐ / CCDC / chờ phân bổ có ô **Cách ghi tăng** (Ghi tăng ngay / Chờ ghi tăng). Chờ ghi tăng: dòng Nợ TK chi tiết đầu 2411, duyệt không cần thẻ. Phân hệ Tài sản lập thẻ dần từ dòng 2411 (cột Cách, Còn lại), mỗi thẻ một phiếu kế toán ghi tăng; nút **Chờ ghi tăng (n)** ở ACC28 / ACC22 / ACC23 xem số dư chờ ghi tăng đến ngày, đối chiếu số dư 2411 trên Sổ cái (`GET /api/v1/assets/pending-increase`).

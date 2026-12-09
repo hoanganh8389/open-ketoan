@@ -1,6 +1,6 @@
 /** Dùng chung cho các màn quản trị bán lẻ (NT-BH-008): bảng tham số kỳ / chi nhánh, gọi API module, nhãn trạng thái. */
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import { BranchCheckList, BranchTreeCheck, FilterLayout, PeriodField, useApi, useQuery } from '@bizcity/ui-kit';
+import { BranchCheckList, BranchTreeCheck, FilterLayout, PeriodField, useApi, useQuery } from '@ketoan/ui-kit';
 import { nhanMucChon, type MucChon } from './screens/khuyen-mai/muc-chon';
 
 export const M = '/api/v1/m/pos';

@@ -8,7 +8,7 @@
 // Chi tiết, ô "có sẵn" (nền / quyền chung) khác ô Cho riêng, vai trò Hạn chế sửa trên lưới (tick = Cấm). Không có sổ màn thì mọi quyền vào
 // thẻ "Quyền chung" như lưới cũ (đóng góp)
 import { useMemo, useState, type CSSProperties } from 'react';
-import { ErrorBox, Loading, errorText, useApi, useQuery, useQueryClient } from '@bizcity/ui-kit';
+import { ErrorBox, Loading, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { cellOf, FS, KIND_TEXT, roleDbId, roleLabel, ROLE_TEXT, type MatrixData, type MatrixPermission, type RoleDetail } from '../lib/matrix';
 import { planGrid } from '../lib/grid';
 import {

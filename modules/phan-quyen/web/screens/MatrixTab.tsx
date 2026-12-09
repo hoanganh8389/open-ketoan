@@ -3,7 +3,7 @@
  * Máy chủ tính từng ô (GET /api/v1/roles/matrix bằng bộ tính quyền); màn chỉ vẽ và gửi luật qua API.
  */
 import { useState } from 'react';
-import { Empty, ErrorBox, Loading, Modal, errorText, useApi, useQuery, useQueryClient } from '@bizcity/ui-kit';
+import { Empty, ErrorBox, Loading, Modal, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import {
   CELL_TEXT, cellOf, columnSummary, explainCell, groupPermissions, groupRulePlan, KIND_TEXT, roleDbId, roleLabel,
   type Cell, type CellReason, type MatrixData, type MatrixPermission, type MatrixRole, type RoleDetail, type RoleRule,

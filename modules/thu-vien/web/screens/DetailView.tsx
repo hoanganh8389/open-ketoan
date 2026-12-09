@@ -3,7 +3,7 @@
  * (gọi đúng bộ kiểm của máy chủ core.library.validate) · Căn cứ (B3a: căn cứ từng mục, đơn vị xác nhận) · Cấu hình, Đề xuất (B3b). Nơi dùng có ở B5.
  */
 import { useState } from 'react';
-import { Empty, ErrorBox, Field, LibraryPicker, Loading, errorText, useApi, useMutation, useQuery, type LibraryItemsResult, NgayInput } from '@bizcity/ui-kit';
+import { Empty, ErrorBox, Field, LibraryPicker, Loading, errorText, useApi, useMutation, useQuery, type LibraryItemsResult, NgayInput } from '@ketoan/ui-kit';
 import { LEVEL_LABEL, conditionText, parseTestInput, shortHash, showValue, type LibraryEnvelope } from '../lib/thu-vien';
 import { today, useLibraries } from './OverviewTab';
 import { CanCuPanel } from './CanCuPanel';

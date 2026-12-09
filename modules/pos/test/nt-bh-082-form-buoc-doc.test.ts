@@ -1,7 +1,7 @@
 // [2026-12-03 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-082: form BH18 / BH19 / BH21 chia phần dọc như MH29 — hàm chọn cửa hàng dùng chung (Tất cả tích hết, bỏ được
 // từng cái, tích đủ lại tự về Tất cả, bỏ Tất cả là bỏ hết) và mục tuỳ chọn chưa tích không ra tham số gửi đi (đóng góp)
 import { describe, expect, it } from 'vitest';
-import { NHAY_MS, NHAY_NHIP, cuaHangDangTich, loiChonCuaHang, nhayDo, tichCuaHang, tichTatCa, type ChonCuaHangValue } from '@bizcity/ui-kit';
+import { NHAY_MS, NHAY_NHIP, cuaHangDangTich, loiChonCuaHang, nhayDo, tichCuaHang, tichTatCa, type ChonCuaHangValue } from '@ketoan/ui-kit';
 import { emptyOld, oldToParams, type OldForm } from '../web/screens/khuyen-mai/old-types.js';
 
 const ALL = ['CH01', 'CH02', 'CH03'];

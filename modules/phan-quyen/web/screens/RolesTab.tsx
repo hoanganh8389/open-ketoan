@@ -3,7 +3,7 @@
  * Mã, loại, vai trò nền không đổi được sau khi tạo (đổi nền = tạo vai trò mới) — lần gán cũ vẫn trỏ đúng nghĩa cũ.
  */
 import { useState } from 'react';
-import { Empty, ErrorBox, Field, Loading, errorText, useApi, useQuery, useQueryClient } from '@bizcity/ui-kit';
+import { Empty, ErrorBox, Field, Loading, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { WriteDialog } from './WriteDialog';
 import { RoleEditor } from './RoleEditor';
 import { columnSummary, ROLE_TEXT, roleLabel, type MatrixData, type RoleDetail } from '../lib/matrix';

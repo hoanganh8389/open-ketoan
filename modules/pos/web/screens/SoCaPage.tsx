@@ -5,7 +5,7 @@
  */
 // [2026-11-13 08:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-014: cột phiếu kế toán chênh lệch két ở Sổ ca (đóng góp)
 import { useState } from 'react';
-import { ChungTuKeToan, DataGrid, ErrorBox, KpiCards, Loading, PageHeader, errorText, useApi, useCan, useMutation, type GridColumn } from '@bizcity/ui-kit';
+import { ChungTuKeToan, DataGrid, ErrorBox, KpiCards, Loading, PageHeader, errorText, useApi, useCan, useMutation, type GridColumn } from '@ketoan/ui-kit';
 import { M, RangeLayout, time, usePage, useRange, vnd } from '../lib';
 
 type Row = {

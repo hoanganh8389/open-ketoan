@@ -3,7 +3,7 @@
  * Mật khẩu chỉ nằm trong state của hộp thoại này, không lưu ở đâu khác, và bị xoá ngay sau mỗi lần gửi (đúng hay sai).
  */
 import { useState, type ReactNode } from 'react';
-import { ErrorBox, Field, Modal, errorText } from '@bizcity/ui-kit';
+import { ErrorBox, Field, Modal, errorText } from '@ketoan/ui-kit';
 import { needsPassword, validReason } from '../lib/matrix';
 
 export interface WriteValues { reason: string; confirmPassword?: string }

@@ -14,7 +14,7 @@ import { DieuChinhTab } from './diem/DieuChinhTab';
 import { M, type Overview } from './diem/model';
 // [2026-11-27 Võ Hoàng] NGHIEM-THU — NT-BH-051: thẻ Thành viên (tìm, lọc hạng, cộng / trừ, lịch sử trước / sau) như plugin cũ (đóng góp)
 import { ThanhVienTab } from './diem/ThanhVienTab';
-import { DataGrid, ErrorBox, FilterLayout, KpiCards, Loading, PageHeader, PeriodField, errorText, useApi, useQuery, type GridColumn } from '@bizcity/ui-kit';
+import { DataGrid, ErrorBox, FilterLayout, KpiCards, Loading, PageHeader, PeriodField, errorText, useApi, useQuery, type GridColumn } from '@ketoan/ui-kit';
 
 type Kinds = { earn: number; redeem: number; expire: number; reverse: number; adjust: number };
 type Report = {

@@ -4,7 +4,7 @@
  * theo module) có ở B2 — tab Tổng quan nói rõ chưa có, không vẽ số giả.
  */
 import { useState } from 'react';
-import { PageHeader } from '@bizcity/ui-kit';
+import { PageHeader } from '@ketoan/ui-kit';
 import { OverviewTab } from './OverviewTab';
 import { ListTab } from './ListTab';
 import { DetailView } from './DetailView';

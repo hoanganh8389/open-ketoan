@@ -6,7 +6,7 @@
  */
 // [2026-11-30 03:38 PM Võ Hoàng] NGHIEM-THU — NT-BH-076: màn Cảnh báo cửa hàng (đóng góp)
 import { useMemo, useState } from 'react';
-import { DataGrid, ErrorBox, KpiCards, Loading, PageHeader, errorText, useApi, useQuery, type GridColumn } from '@bizcity/ui-kit';
+import { DataGrid, ErrorBox, KpiCards, Loading, PageHeader, errorText, useApi, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import { GoiY, M, RangeLayout, ky, useRange, vnd } from '../lib';
 
 type Level = 'red' | 'yellow' | 'green' | 'na';
