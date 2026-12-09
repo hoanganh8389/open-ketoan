@@ -1,6 +1,6 @@
 # 52 — Chứng từ kiêm nhập / xuất kho (không còn phiếu kho con)
 
-*Áp dụng từ 09/12/2026 · migration `0227_chung_tu_kiem_nhap_xuat.sql` · cấu hình `apps/api/src/modules/inventory/loai-chung-tu-kho.ts`*
+*Áp dụng từ 09/12/2026 · migration `0227_chung_tu_kiem_nhap_xuat.sql` · cấu hình `apps/api/src/phan-he/kho/loai-chung-tu-kho.ts`*
 
 Đọc hết tài liệu này trước khi làm bất cứ chứng từ nào có dòng hàng: mua, bán (ERP hoặc POS), trả hàng, chuyển kho, kiểm kê, điều chỉnh.
 
@@ -48,7 +48,7 @@ Không có bảng tồn nào khác được coi là nguồn. `stock_levels` hay 
 
 ## 4. Khuôn loại chứng từ (cấu hình chung)
 
-Tệp `apps/api/src/modules/inventory/loai-chung-tu-kho.ts` là **một nơi duy nhất** quy định loại chứng từ nào kiêm gì và cộng hay trừ tồn.
+Tệp `apps/api/src/phan-he/kho/loai-chung-tu-kho.ts` là **một nơi duy nhất** quy định loại chứng từ nào kiêm gì và cộng hay trừ tồn.
 
 | Mã khuôn | Tên trên thẻ kho | Nhận theo | Dòng sổ kho → tồn |
 |---|---|---|---|
@@ -103,7 +103,7 @@ Tệp `apps/api/src/modules/inventory/loai-chung-tu-kho.ts` là **một nơi duy
 |---|---|
 | Trigger sổ chứng từ chỉ ghi phiếu kho cho `kho:nk:*` / `kho:xk:*` | `db/migrations/0227_chung_tu_kiem_nhap_xuat.sql` (`bizcity_doc_put_stock`) |
 | Gỡ phiếu kho con đã sinh: dòng `business_documents` `kho.nhap:` / `kho.xuat:` không phải phiếu lập ở Kho, kèm liên kết | cùng migration |
-| Khuôn loại chứng từ kho + diễn giải thẻ kho | `apps/api/src/modules/inventory/loai-chung-tu-kho.ts`, `inventory-report.service.ts` (`itemLedger`) |
+| Khuôn loại chứng từ kho + diễn giải thẻ kho | `apps/api/src/phan-he/kho/loai-chung-tu-kho.ts`, `inventory-report.service.ts` (`itemLedger`) |
 | Truy vết lô mở thẳng chứng từ gốc (mua, bán, chuyển…) thay vì phiếu kho con | `apps/api/src/phan-he/kho/phieu-kho.ts` (`truyVet`) |
 | Test theo quy tắc mới | `phieu-kho`, `chuyen-kho-so-chung-tu`, `kiem-ke-kho` |
 

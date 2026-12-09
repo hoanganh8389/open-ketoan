@@ -13,7 +13,7 @@
  * tính giá vốn thì giá trị để trống và báo số dòng "chưa định giá".
  */
 import { warehouseScope } from '../warehouses/warehouse.routes.js';
-import { dienGiaiTheKho } from './loai-chung-tu-kho.js';
+import { dienGiaiTheKho } from '../../phan-he/kho/loai-chung-tu-kho.js';
 import { sql } from 'kysely';
 import { db } from '../../db/client.js';
 import { Errors } from '../../core/errors.js';
