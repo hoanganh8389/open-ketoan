@@ -100,7 +100,7 @@ describe('NT-KHO-002 — kiểm kê kho', () => {
     expect(adj.rows[0]!.payload.lines.map((l) => [l.sku, l.lotNo, l.qty])).toEqual([['HANG01', 'L02', -2], ['HANG02', 'M01', 3]]);
     // [2026-12-07 Nguyễn Văn Thủy] 0214: biên bản ở HT18; phiếu nhập (thừa) / phiếu xuất (thiếu) của chứng từ điều chỉnh nối về biên bản (đóng góp)
     const lk = (await sql<{ from_ref: string }>`SELECT from_ref FROM document_links WHERE tenant_id = ${tenantId} AND role = 'source' AND to_ref = ${`kho.kiem-ke:${c.id}`} ORDER BY from_ref`.execute(db)).rows.map((x) => x.from_ref);
-    expect(lk).toEqual(expect.arrayContaining([`kho.nhap:${c.adjustDocKey}`, `kho.xuat:${c.adjustDocKey}`]));
+    expect(lk.filter((x) => x.startsWith('kho.nhap:') || x.startsWith('kho.xuat:'))).toEqual([]); // 0227: chứng từ điều chỉnh tự kiêm nhập / xuất, không phiếu kho con
     expect((await sql<{ doc_type: string }>`SELECT doc_type FROM business_documents WHERE tenant_id = ${tenantId} AND doc_ref = ${`kho.kiem-ke:${c.id}`}`.execute(db)).rows[0]?.doc_type).toBe('inventory.count');
     // ACC83 / KHO05: KA-1 HANG01 = 116 (L01 78, L02 38), HANG02 = 53, HANG03 = 10; KA-CL HANG01 L01 = 2
     expect(await stock('KA-1', 'HANG01')).toBe(116);

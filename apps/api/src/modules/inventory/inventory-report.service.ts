@@ -13,21 +13,12 @@
  * tính giá vốn thì giá trị để trống và báo số dòng "chưa định giá".
  */
 import { warehouseScope } from '../warehouses/warehouse.routes.js';
+import { dienGiaiTheKho } from './loai-chung-tu-kho.js';
 import { sql } from 'kysely';
 import { db } from '../../db/client.js';
 import { Errors } from '../../core/errors.js';
 import type { AuthContext } from '../../core/auth.js';
 
-const KIND_LABEL: Record<string, string> = {
-  purchase: 'Nhập mua',
-  purchase_return: 'Trả nhà cung cấp',
-  sale: 'Xuất bán',
-  sale_return: 'Khách trả lại',
-  transfer_out: 'Chuyển kho đi',
-  transfer_in: 'Chuyển kho đến',
-  adjust_in: 'Điều chỉnh tăng',
-  adjust_out: 'Điều chỉnh giảm',
-};
 
 export async function scope(auth: AuthContext, branchCodes?: string[], warehouseCodes?: string[]) {
   let branchIds: string[] | null = null;
@@ -245,7 +236,7 @@ export const inventoryReportService = {
           docKey: r.doc_key,
           docType: r.doc_type,
           kind: r.kind,
-          kindLabel: KIND_LABEL[r.kind] ?? r.kind,
+          kindLabel: dienGiaiTheKho({ docKey: r.doc_key, docType: r.doc_type, kind: r.kind }),
           branchCode: r.branch_code,
           inQty: dq > 0 ? dq : 0,
           inValue: dq > 0 ? dv : 0,

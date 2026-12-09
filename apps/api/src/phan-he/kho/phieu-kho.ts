@@ -461,6 +461,18 @@ export async function chiTietPhieu(trx: Db, tenantId: string, ref: string) {
   };
 }
 
+/** doc_key sự việc → doc_ref chứng từ gốc ở sổ chứng từ (liên kết vai 'ledger'); phiếu lập ở Kho giữ kho.nhap / kho.xuat (người gọi tự dựng). */
+async function refChungTuGoc(trx: Db, tenantId: string, keys: string[]): Promise<Map<string, string>> {
+  const ds = [...new Set(keys.filter((k) => k && !/^kho:(nk|xk):/.test(k)))];
+  if (!ds.length) return new Map();
+  const rows = (await sql<{ k: string; ref: string }>`
+    SELECT DISTINCT ON (substr(l.to_ref, 14)) substr(l.to_ref, 14) AS k, l.from_ref AS ref FROM document_links l
+     WHERE l.tenant_id = ${tenantId} AND l.role = 'ledger' AND l.to_ref = ANY(${ds.map((k) => `ledger.event:${k}`)}::text[])
+       AND l.from_ref NOT LIKE 'kho.nhap:%' AND l.from_ref NOT LIKE 'kho.xuat:%'
+     ORDER BY substr(l.to_ref, 14), l.from_ref`.execute(trx)).rows;
+  return new Map(rows.map((r) => [r.k, r.ref]));
+}
+
 /** Truy vết một dòng hàng: các lô của dòng → mọi lần lô đó vào / ra kho (mọi đơn vị), kèm phiếu kho. Lô không số: không chỉ ra nguồn. */
 export async function truyVet(trx: Db, tenantId: string, movementId: string) {
   const lots = (await sql<{ lot_id: string; lot_no: string; exp_date: string | null; sku: string; purchase_name: string; first_doc_no: string; qty: string }>`
@@ -475,9 +487,12 @@ export async function truyVet(trx: Db, tenantId: string, movementId: string) {
         FROM inventory_lot_moves lm JOIN accounting_events e ON e.id = lm.event_id LEFT JOIN branches br ON br.id = lm.branch_id
        WHERE lm.tenant_id = ${tenantId} AND lm.lot_id = ${l.lot_id}::bigint
        GROUP BY lm.doc_date, lm.kind, br.code, lm.warehouse_code, e.doc_key, e.doc_no ORDER BY lm.doc_date, min(lm.id) LIMIT 500`.execute(trx)).rows;
+    // [2026-12-09 03:00 PM Nguyễn Văn Thủy] KHO — 0227 chứng từ kiêm nhập / xuất: không còn phiếu kho con; lần vào / ra kho mở thẳng chứng từ gốc
+    //   (mua, bán, chuyển kho…) qua liên kết sổ; chỉ phiếu lập ở Kho (kho:nk / kho:xk) mở phiếu kho (đóng góp)
+    const goc = await refChungTuGoc(trx, tenantId, moves.map((m) => m.doc_key));
     out.push({
       lotNo: l.lot_no, expDate: l.exp_date, sku: l.sku, purchaseName: l.purchase_name, firstDocNo: l.first_doc_no, qty: toNumber(l.qty), traceable: true,
-      moves: moves.map((m) => { const q = toNumber(m.qty); return { date: m.doc_date, kind: m.kind, branch: m.branch, warehouse: m.warehouse, qty: q, docNo: m.doc_no, ref: `kho.${q > 0 ? 'nhap' : 'xuat'}:${m.doc_key}` }; }),
+      moves: moves.map((m) => { const q = toNumber(m.qty); return { date: m.doc_date, kind: m.kind, branch: m.branch, warehouse: m.warehouse, qty: q, docNo: m.doc_no, ref: goc.get(m.doc_key) ?? `kho.${q > 0 ? 'nhap' : 'xuat'}:${m.doc_key}` }; }),
     });
   }
   return out;

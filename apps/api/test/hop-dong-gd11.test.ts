@@ -5,7 +5,7 @@
  * Đổi trả trong N ngày: phiếu trả quá N ngày kể từ phiếu nhập gốc → kiểm tra đổi trả.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, setupTenant, type TestCtx, khaiKho } from './helpers.js';
 
 let t: TestCtx;
 const NCC = 'NCC-G11';
@@ -16,6 +16,7 @@ const giaNcc = async () => ((await call(t, 'GET', `/api/v1/purchase/supplier-pro
 
 beforeAll(async () => {
   t = await setupTenant();
+  await khaiKho(t); // hàng hoá bắt buộc phân kho (09/12)
   await call(t, 'PUT', `/api/v1/partners/${NCC}`, { name: 'NCC GĐ11', kind: 'supplier' });
   for (const s of ['G11-A', 'G11-B', 'G11-C']) await sp(s);
   expect((await call(t, 'POST', '/api/v1/purchase/supplier-products', { rows: [gia('G11-A'), gia('G11-B')] })).status).toBeLessThan(300);

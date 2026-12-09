@@ -150,3 +150,11 @@ export async function nguoiDuyet(ctx: TestCtx, role = 'chief_accountant', email 
   const res = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'Duyet@12345' } });
   return { ...ctx, token: (res.json() as { data: { token: string } }).data.token };
 }
+
+/** [2026-12-09] Hàng hoá bắt buộc phân kho (MH, warehouse_missing): khai kho mặc định cho một chi nhánh của đơn vị test (mặc định CN01). */
+export async function khaiKho(ctx: TestCtx, branchCode = 'CN01', code = `KHO-${branchCode}`): Promise<void> {
+  const { db } = await import('../src/db/client.js');
+  const tid = String((await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id);
+  const b = await db.selectFrom('branches').select('id').where('tenant_id', '=', tid).where('code', '=', branchCode).executeTakeFirstOrThrow();
+  await db.insertInto('warehouses').values({ tenant_id: tid, code, branch_id: b.id, name: `Kho ${branchCode}`, is_default: true }).onConflict((oc) => oc.doNothing()).execute();
+}

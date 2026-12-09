@@ -9,7 +9,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, setupTenant, type TestCtx, khaiKho } from './helpers.js';
 
 interface Check { level: string; code: string; text: string; blocking?: boolean }
 interface Doc { id: string; docNo: string; status: string; links: { docNo: string; eventId: string; role: string }[] }
@@ -37,6 +37,7 @@ const approve = async (id: string) => {
 
 beforeAll(async () => {
   t = await setupTenant();
+  await khaiKho(t); // hàng hoá bắt buộc phân kho (09/12)
   tenantId = String((await db.selectFrom('tenants').select('id').where('code', '=', t.tenantCode).executeTakeFirstOrThrow()).id);
   await call(t, 'PUT', `/api/v1/partners/${NCC}`, { name: 'NCC giá 0 thử', kind: 'supplier' });
   for (const sku of ['G0A', 'G0C']) {

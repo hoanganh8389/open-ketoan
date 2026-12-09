@@ -8,7 +8,7 @@
  * 4. Khai điều kiện cho loại không hỗ trợ (hạn mức công nợ) → 400.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, setupTenant, type TestCtx, khaiKho } from './helpers.js';
 
 type Check = { code: string; level: string; text: string };
 type An = { calc: { orderDiscount: number; payable: number }; checks: Check[]; blockedPolicies?: { code: string; reasons: string[] }[] };
@@ -38,6 +38,7 @@ for (const mode of ['none', 'contract'] as const) describe(mode === 'none' ? 'Đ
 
   beforeAll(async () => {
     t = await setupTenant();
+  await khaiKho(t); // hàng hoá bắt buộc phân kho (09/12)
     await call(t, 'PUT', `/api/v1/partners/${NCC}`, { name: `NCC điều kiện ${mode}`, kind: 'supplier' });
     await call(t, 'PUT', `/api/v1/catalog/products/${SKU}?new=true`, { name: 'Hàng A', unit: 'Hộp', taxInCode: 'V08', units: [{ unit: 'Hộp', ratio: 1, isDefault: true }] });
     if (HD) expect((await call(t, 'PUT', '/api/v1/purchase/contracts', { code: HD, isNew: true, contract: { partnerCode: NCC, signedDate: '2026-01-01', startDate: '2026-01-01', endDate: '2026-12-31', skus: [SKU] } })).status).toBe(200);

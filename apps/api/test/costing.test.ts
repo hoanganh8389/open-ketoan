@@ -144,9 +144,9 @@ describe('Báo cáo kho', () => {
     const d = res.body.data;
     expect(d.opening).toEqual({ qty: 10, value: 700000 });
     expect(d.rows.map((r: any) => [r.kindLabel, r.inQty - r.outQty, r.inValue - r.outValue])).toEqual([
-      ['Nhập mua', 10, 760000],
-      ['Chuyển kho đi', -5, -365000],
-      ['Xuất bán', -2, -146000],
+      ['Mua hàng (kiêm nhập kho)', 10, 760000],
+      ['Chuyển kho — xuất chuyển đi', -5, -365000],
+      ['Bán hàng (kiêm xuất kho)', -2, -146000],
     ]);
     expect(d.closing).toEqual({ qty: 13, value: 949000 });
   });

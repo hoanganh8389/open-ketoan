@@ -508,11 +508,11 @@ describe('Sổ chứng từ HT18 — vòng đời + cha / con', () => {
   it(mode === 'contract' ? 'lượt có hợp đồng: không chứng từ mua nào đứng riêng (đều nối hợp đồng / phiếu cha / phiếu con)' : 'lượt không hợp đồng: phiếu nhập, trả, trả tiền theo phiếu đều nối cha / con', async () => {
     const tid = String((await db.selectFrom('tenants').select('id').where('code', '=', t.tenantCode).executeTakeFirstOrThrow()).id);
     const r = await sql<{ doc_no: string; doc_type: string }>`SELECT b.doc_no, b.doc_type FROM business_documents b JOIN purchase_documents p ON b.doc_ref = 'mua-hang.document:' || p.id AND p.tenant_id = b.tenant_id
-      WHERE b.tenant_id = ${tid}::bigint AND p.status NOT IN ('cancelled', 'draft')
+      WHERE b.tenant_id = ${tid}::bigint AND p.status NOT IN ('cancelled', 'draft') AND p.kind <> 'gift_out' -- 0227: xuất quà tự kiêm phiếu xuất, không phiếu con
         AND (${mode} = 'contract' OR p.kind IN ('receipt', 'return', 'exchange', 'rebate', 'cost') OR cardinality(p.ref_ids) > 0)
         AND NOT EXISTS (SELECT 1 FROM document_links l WHERE l.tenant_id = b.tenant_id AND l.role <> 'ledger' AND (l.from_ref = b.doc_ref OR l.to_ref = b.doc_ref))
       ORDER BY 1`.execute(db);
-    expect(r.rows).toEqual([]);
+    expect(r.rows, JSON.stringify(r.rows)).toEqual([]);
   });
 });
 });

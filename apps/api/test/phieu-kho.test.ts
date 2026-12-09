@@ -46,47 +46,29 @@ const butToan = async (docKeys: string[]) => (await sql<{ a: string; d: string; 
 const tienKho = async (docKey: string) => Number((await sql<{ t: string }>`SELECT COALESCE(SUM(m.amount), 0)::text AS t FROM inventory_movements m JOIN accounting_events e ON e.id = m.event_id
   WHERE e.tenant_id = ${tid} AND e.doc_key = ${docKey}`.execute(db)).rows[0]!.t);
 
-describe('Mua hàng nhập kho → Phiếu nhập kho ở HT18 (không nhân bản dòng)', () => {
-  it('ghi sổ phiếu mua: sinh kho.nhap:<docKey> stock.receipt, nối source về chứng từ mua, ledger về bút toán; dòng phiếu = dòng sổ kho', async () => {
+// [2026-12-09 03:00 PM Nguyễn Văn Thủy] KHO — 0227: chứng từ mua KIÊM NHẬP KHO — không sinh phiếu nhập kho con (trước 0214 sinh kho.nhap:<docKey>) (đóng góp)
+describe('Mua hàng kiêm nhập kho (0227): không phiếu nhập kho con, tồn từ dòng của chính chứng từ mua', () => {
+  it('ghi sổ phiếu mua: tồn tăng, không có kho.nhap ở sổ chứng từ / KHO08; HT18 tra theo mặt hàng ra chứng từ mua; thẻ kho ghi "Mua hàng (kiêm nhập kho)"', async () => {
+    const truoc = await ton('PK1');
     const r = await call(t, 'POST', '/api/v1/purchase/documents', { kind: 'receipt', outsideOrder: { reason: 'Phép thử' }, docDate: '2026-10-20', branchCode: 'CN-NA', partnerCode: NCC, priceIncludesVat: false, orderDiscount: {},
       lines: [{ lineKey: 'a', sku: 'PK1', name: 'x', unit: 'Hộp', qty: 12, price: 50_000, taxCode: 'V08', lineType: 'buy' }] });
     expect(r.status, JSON.stringify(r.body)).toBe(201);
     expect((await call(t, 'POST', `/api/v1/purchase/documents/${r.body.data.id}/approve`)).status).toBe(200);
     const parent = `mua-hang.document:${r.body.data.id}`;
-    const nhap = (await sql<{ from_ref: string }>`SELECT from_ref FROM document_links WHERE tenant_id = ${tid} AND to_ref = ${parent} AND role = 'source' AND from_ref LIKE 'kho.nhap:%'`.execute(db)).rows;
-    expect(nhap).toHaveLength(1);
-    expect(await bd(nhap[0]!.from_ref)).toMatchObject({ doc_type: 'stock.receipt', status: 'done' });
-    expect((await links(nhap[0]!.from_ref)).map((l) => l.role)).toEqual(['ledger', 'source']);
-    const ct = await call(t, 'GET', `/api/v1/kho/phieu/chi-tiet?ref=${encodeURIComponent(nhap[0]!.from_ref)}`);
-    expect(ct.status, JSON.stringify(ct.body)).toBe(200);
-    expect(ct.body.data.lines.map((l: { sku: string; qty: number }) => [l.sku, l.qty])).toEqual([['PK1', 12]]);
-    expect(ct.body.data.parents.map((p: { ref: string }) => p.ref)).toEqual([parent]);
-    // 0215: số riêng NK, số chứng từ mua ở meta.parentNo; dựng lại (sửa / ghi lại / chạy lại migration) không đổi số, không sinh trùng.
-    const bdRow = (await sql<{ doc_no: string; meta: { parentNo: string } }>`SELECT doc_no, meta FROM business_documents WHERE tenant_id = ${tid} AND doc_ref = ${nhap[0]!.from_ref}`.execute(db)).rows[0]!;
-    expect(bdRow.doc_no).toMatch(/^NK26\d{5}$/);
-    expect(bdRow.meta.parentNo).toBe(r.body.data.docNo);
-    const ev = (await sql<{ id: string }>`SELECT id FROM accounting_events WHERE tenant_id = ${tid} AND doc_key = ${nhap[0]!.from_ref.slice('kho.nhap:'.length)}`.execute(db)).rows[0]!.id;
-    await sql`SELECT bizcity_doc_put_stock(${tid}::bigint, ${ev}::bigint)`.execute(db);
-    await sql`SELECT bizcity_doc_put_stock(${tid}::bigint, ${ev}::bigint)`.execute(db);
-    const lai = (await sql<{ doc_no: string; n: string }>`SELECT min(doc_no) AS doc_no, count(*)::text AS n FROM business_documents WHERE tenant_id = ${tid} AND doc_ref LIKE ${`kho.%:${nhap[0]!.from_ref.slice('kho.nhap:'.length)}`}`.execute(db)).rows[0]!;
-    expect([lai.doc_no, Number(lai.n)]).toEqual([bdRow.doc_no, 1]);
-    // HT18 tra theo mặt hàng: thấy phiếu nhập kho VÀ chứng từ mua (dòng của chứng từ), danh sách lẫn hành trình.
+    expect(await ton('PK1') - truoc).toBe(12);
+    const con = (await sql<{ from_ref: string }>`SELECT from_ref FROM document_links WHERE tenant_id = ${tid} AND to_ref = ${parent} AND (from_ref LIKE 'kho.nhap:%' OR from_ref LIKE 'kho.xuat:%')`.execute(db)).rows;
+    expect(con).toEqual([]);
     const tra = await call(t, 'GET', '/api/v1/business-documents?item=PK1&from=2026-01-01&to=2026-12-31');
     expect(tra.status, JSON.stringify(tra.body)).toBe(200);
     const refs = tra.body.data.items.map((x: { docRef: string }) => x.docRef);
-    expect(refs).toEqual(expect.arrayContaining([nhap[0]!.from_ref, parent]));
-    expect(tra.body.data.itemSkus).toEqual(['PK1']);
-    const traHt = await call(t, 'GET', '/api/v1/business-documents/journey?item=PK1&from=2026-01-01&to=2026-12-31');
-    expect(traHt.body.data.seeds).toEqual(expect.arrayContaining([nhap[0]!.from_ref, parent]));
-    // Mã không có chứng từ nào → rỗng (không tự gán).
+    expect(refs).toContain(parent);
+    expect(refs.filter((x: string) => x.startsWith('kho.nhap:') && !x.startsWith('kho.nhap:kho:nk:'))).toEqual([]);
     expect((await call(t, 'GET', '/api/v1/business-documents?item=KHONG-CO-MA&from=2026-01-01&to=2026-12-31')).body.data.items).toEqual([]);
-    // Hành trình HT18 từ chứng từ mua thấy phiếu nhập kho.
-    const j = await call(t, 'GET', `/api/v1/business-documents/journey?docRef=${encodeURIComponent(parent)}`);
-    expect(j.status, JSON.stringify(j.body)).toBe(200);
-    expect(JSON.stringify(j.body.data)).toContain('stock.receipt');
-    // Danh sách Nhập kho có phiếu sinh từ mua hàng.
     const ds = await call(t, 'GET', '/api/v1/kho/phieu?huong=nhap');
-    expect(ds.body.data.find((x: { ref: string }) => x.ref === nhap[0]!.from_ref)).toMatchObject({ reason: 'Mua hàng', direct: false });
+    expect(ds.body.data.filter((x: { direct: boolean }) => !x.direct)).toEqual([]);
+    const the = await call(t, 'GET', '/api/v1/inventory/item-ledger?sku=PK1&from=2026-10-01&to=2026-10-31');
+    expect(the.status, JSON.stringify(the.body)).toBe(200);
+    expect(the.body.data.rows.find((x: { docNo: string }) => x.docNo === r.body.data.docNo)).toMatchObject({ kindLabel: 'Mua hàng (kiêm nhập kho)', inQty: 12 });
   });
 });
 
@@ -281,7 +263,7 @@ describe('Phiếu xuất kho khác lập ngay tại Kho (KHO09)', () => {
     expect(await ton('PK1')).toBe(ton0);
   });
 
-  it('chuyển kho không hoá đơn (tự nhận ra, không chọn lý do): hàng nhập trước chưa hoá đơn xuống cửa hàng — KHO10 theo dõi, đầu nhận ghi Nhận kho không hoá đơn; không còn lý do xuất bán', async () => {
+  it('chuyển kho không hoá đơn (tự nhận ra, không chọn lý do): hàng nhập trước chưa hoá đơn xuống cửa hàng — KHO10 theo dõi, không còn lý do xuất bán', async () => {
     const ly = await call(t, 'GET', '/api/v1/kho/phieu/ly-do?huong=xuat');
     expect(ly.body.data.find((x: { code: string }) => x.code === 'XUAT-CHO-BAN')).toBeUndefined();
     expect((await call(t, 'POST', '/api/v1/branches', { code: 'SHOP-PK', name: 'Cửa hàng phiếu kho' })).status).toBeLessThan(300);
@@ -295,10 +277,9 @@ describe('Phiếu xuất kho khác lập ngay tại Kho (KHO09)', () => {
     expect((await call(t, 'GET', `/api/v1/kho/transfers/${ck.body.data.id}`)).body.data.reasonCode).toBe('KHONG-HD');
     const cho = await call(t, 'GET', '/api/v1/kho/phieu/chuyen-khong-hoa-don?branchCode=SHOP-PK');
     expect(cho.body.data.find((x: { id: string }) => x.id === ck.body.data.id)).toMatchObject({ toBranchCode: 'SHOP-PK', lines: [{ sku: 'PK1', qty: 2, choHoaDon: true }] });
-    const nhan = await call(t, 'GET', '/api/v1/kho/phieu?huong=nhap&branchCodes=SHOP-PK');
-    expect(nhan.body.data.map((x: { reason: string }) => x.reason)).toContain('Nhận kho không hoá đơn');
-    const xuat = await call(t, 'GET', '/api/v1/kho/phieu?huong=xuat&branchCodes=CN-NA');
-    expect(xuat.body.data.map((x: { reason: string }) => x.reason)).toContain('Chuyển kho không hoá đơn');
+    // 0227: chuyển kho tự kiêm xuất / nhập — KHO08 / KHO09 không còn đầu nhận / đầu xuất của phiếu chuyển (theo dõi ở KHO10 + chính phiếu chuyển)
+    expect((await call(t, 'GET', '/api/v1/kho/phieu?huong=nhap&branchCodes=SHOP-PK')).body.data.filter((x: { direct: boolean }) => !x.direct)).toEqual([]);
+    expect((await call(t, 'GET', '/api/v1/kho/phieu?huong=xuat&branchCodes=CN-NA')).body.data.filter((x: { direct: boolean }) => !x.direct)).toEqual([]);
     expect((await call(t, 'GET', '/api/v1/purchase/orders-open')).status).toBe(200);
   });
 
