@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 8
+      "count": 9
     },
     {
       "key": "merging",
@@ -20,7 +20,7 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 221
+      "count": 220
     },
     {
       "key": "partial",
@@ -11386,9 +11386,15 @@
       "phase": "PHASE-046",
       "title": "Đợt 2: access + auth → action lõi; notify, settings-values, settings-overview; web ThongBao, ConfigCenter, TraMa, NhapExcelWizard, KpiCards",
       "priority": "P1",
-      "status": "todo",
-      "column": "todo",
-      "claim": null,
+      "status": "partial",
+      "column": "doing",
+      "claim": {
+        "who": "hoanganh8389 (phiên Claude, s046-5)",
+        "branch": "feat/s046-5a-khoa-api",
+        "state": "đang làm",
+        "since": "2026-12-09",
+        "dot": "PHASE-046 · đợt 2 lượt 5a"
+      },
       "modules": [
         "he-thong",
         "tong-hop"
