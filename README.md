@@ -30,6 +30,9 @@ Mục tiêu là anh em bắt đầu với 90% đã xong.
 >
 > **Định hướng kiến trúc:** *Accounting Core ổn định — Module mở rộng — Hợp đồng rõ ràng — Dữ liệu do người dùng kiểm soát.*
 
+<!-- [2026-12-10 12:45 AM Johnny Chu - Chu Hoàng Anh] RETAIL-KEYWORDS — opensilk-growth registry/keywords.json: retail clusters for this repo (owner retail leadership positioning 2026-12-09) -->
+**Cho chuỗi bán lẻ:** open-ketoan là đầu sổ cái của luồng **từ đơn hàng đến sổ cái** (order-to-ledger), xây cho **tự động hóa kế toán bán lẻ** (retail accounting automation): đơn bán, trả hàng, xuất nhập kho và thanh toán từ POS, sàn TMĐT và ứng dụng khác ghi vào một bộ sổ đúng. Đây là **kế toán bán lẻ mã nguồn mở** (open source retail accounting) của Việt Nam, anh em tự cài, tự làm chủ; hệ sinh thái hướng tới 100.000 đơn/ngày, là mục tiêu, chưa đo.
+
 **Đi nhanh:** [Cài nhanh 3 bước](#cài-nhanh-3-bước-trên-máy-của-bạn) · [Kết nối API và trợ lý AI](#kết-nối-api-và-trợ-lý-ai-với-bizcity) · [Giám sát](#giám-sát-vận-hành-prometheus--grafana--loki) · [Sử dụng](#sử-dụng) · [Viết module](#phát-triển-và-viết-module) · [Vận hành](#vận-hành) · [Đóng góp](CONTRIBUTING.md) · [Bản công bố kiến trúc](docs/CONG-BO-KIEN-TRUC.md ) · [Trụ cột đã có](#trụ-cột-đã-có-để-anh-em-yên-tâm) · [Skill đi kèm](#skill-đi-kèm-và-cách-dùng) · [Repo liên quan](#các-repo-liên-quan)
 [Cài đặt](#cài-đặt)
 
