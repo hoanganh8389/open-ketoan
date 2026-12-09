@@ -52,9 +52,13 @@ describe('Sổ đăng ký màn hình', () => {
     expect(ds.find((m) => m.key === 'kho.kiem-ke')!.thaoTac.quyetDinh!.quyen).toBe('kho:kiem-ke-quyet-dinh');
   });
 
-  it('quyền hiệu lực ở /auth/me: Kế toán có đủ quyền chi tiết (kéo theo), Người xem chỉ quyền xem', async () => {
+  // [2026-12-09 kiennt] NT-KHO-011 — KHO02 thôi kéo theo: quyết định / huỷ quyết định / bỏ ghi nhận kiểm kê chỉ Kế toán trưởng (theo `roles` của manifest) (đóng góp)
+  it('quyền hiệu lực ở /auth/me: Kế toán có quyền chi tiết theo manifest (không tự có quyết định xử lý kiểm kê), Người xem chỉ quyền xem', async () => {
     const kt = (ok(await as('ketoan', 'GET', '/api/v1/auth/me')) as { permissions: string[] }).permissions;
-    expect(kt).toEqual(expect.arrayContaining(['kho:chuyen-kho-sua', 'kho:chuyen-kho-nhan', 'kho:kiem-ke-ghi-nhan', 'kho:kiem-ke-quyet-dinh']));
+    expect(kt).toEqual(expect.arrayContaining(['kho:chuyen-kho-sua', 'kho:chuyen-kho-nhan', 'kho:kiem-ke-ghi-nhan', 'kho:kiem-ke-xac-minh']));
+    expect(kt).not.toContain('kho:kiem-ke-quyet-dinh');
+    expect(kt).not.toContain('kho:kiem-ke-huy-quyet-dinh');
+    expect(kt).not.toContain('kho:kiem-ke-bo-ghi-nhan');
     const xem = (ok(await as('xem', 'GET', '/api/v1/auth/me')) as { permissions: string[] }).permissions;
     expect(xem).toEqual(expect.arrayContaining(['kho:chuyen-kho-xem', 'kho:kiem-ke-xem']));
     expect(xem).not.toContain('kho:kiem-ke-lap');
