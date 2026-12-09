@@ -17,6 +17,9 @@ import { ThongTinHopDong, hopDongPath, hopDongTrong, loiHopDong } from './HopDon
 
 // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6 tài liệu 30: danh sách gồm hồ sơ mua hàng phát sinh; nút "Mua hàng phát sinh" lấy / tự lập hồ sơ mua hàng phát sinh của NCC trong năm;
 // bật Bắt buộc theo hợp đồng thì bỏ dòng "ngoài hợp đồng" (phiếu cũ không hợp đồng hiện nhãn Lịch sử) (đóng góp)
+/** Giá trị riêng của lựa chọn "Mua hàng phát sinh" khi NCC chưa có hồ sơ — chọn là lập / lấy hồ sơ. */
+const PHAT_SINH = '__phat_sinh__';
+
 export function ChonHopDong({ partnerCode, value, onChange, disabled, style, docDate, legacy, branchCode }: {
   partnerCode: string; value: string; onChange: (code: string) => void; disabled?: boolean; style?: CSSProperties;
   /** Ngày phiếu — chọn năm của hồ sơ mua hàng phát sinh. */ docDate?: string; /** Phiếu đã lưu trước đây không có hợp đồng (hiện nhãn Lịch sử). */ legacy?: boolean; /** Chi nhánh lập phiếu — chọn hồ sơ mua hàng phát sinh đúng phạm vi. */ branchCode?: string;
@@ -50,12 +53,16 @@ export function ChonHopDong({ partnerCode, value, onChange, disabled, style, doc
   }, [partnerCode, hds.length, disabled, legacy, value]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div style={{ display: 'flex', gap: 4, ...style }}>
-      <select className="select input" style={{ flex: 1, minWidth: 0 }} value={value} disabled={disabled} title={disabled ? 'Phiếu đang xem hoặc đã duyệt — bấm Sửa để đổi hợp đồng' : undefined} onChange={(e) => onChange(e.target.value)}>
-        {(!batBuoc || !value) && <option value="">{legacy && !value ? 'Lịch sử (trước chuyển đổi) — không hợp đồng' : noiBo && !hds.length ? 'Nội bộ — không cần hợp đồng' : batBuoc ? '— chọn hợp đồng —' : hds.length ? '— ngoài hợp đồng —' : 'Nhà cung cấp chưa ký hợp đồng mua'}</option>}
-        {hds.filter((c) => c.status === 'active' || c.code === value).map((c) => <option key={c.code} value={c.code}>{c.type === 'retail' ? 'Mua hàng phát sinh · ' : ''}{c.code} · {c.statusText}{c.endDate ? ` · đến ${dmy(c.endDate)}` : ''}</option>)}
+      {/* [2026-12-09 08:30 AM Nguyễn Văn Thủy] HD — lỗi 08/12: "ngoài hợp đồng" và nút "Mua hàng phát sinh" cùng nghĩa (mua không theo hợp đồng khung) gây nhầm →
+          gộp thành MỘT lựa chọn trong ô: "Mua hàng phát sinh (không hợp đồng khung)" — chọn là lấy / tự lập hồ sơ mua hàng phát sinh của NCC (đóng góp) */}
+      <select className="select input" style={{ flex: 1, minWidth: 0 }} value={value} disabled={disabled || ml} title={disabled ? 'Phiếu đang xem hoặc đã duyệt — bấm Sửa để đổi hợp đồng' : ml ? 'Đang lấy hồ sơ mua hàng phát sinh — chờ xong' : 'Hợp đồng khung với NCC, hoặc Mua hàng phát sinh khi không có hợp đồng khung'}
+        onChange={(e) => { if (e.target.value === PHAT_SINH) void muaLe(); else onChange(e.target.value); }}>
+        {(!value || legacy) && <option value="">{legacy && !value ? 'Lịch sử (trước chuyển đổi) — không hợp đồng' : noiBo && !hds.length ? 'Nội bộ — không cần hợp đồng' : batBuoc ? '— chọn hợp đồng (bắt buộc) —' : '— chọn hợp đồng —'}</option>}
+        {hds.filter((c) => (c.status === 'active' && c.type !== 'retail') || (c.code === value && c.type !== 'retail')).map((c) => <option key={c.code} value={c.code}>{c.code} · {c.statusText}{c.endDate ? ` · đến ${dmy(c.endDate)}` : ''}</option>)}
+        {(() => { const ps = hds.find((c) => c.type === 'retail' && (c.code === value || c.status === 'active'));
+          return ps ? <option value={ps.code}>Mua hàng phát sinh (không hợp đồng khung) · {ps.code}</option> : <option value={PHAT_SINH}>Mua hàng phát sinh (không hợp đồng khung)</option>; })()}
         {value && !hd && <option value={value}>{value}</option>}
       </select>
-      {!disabled && !hds.some((c) => c.status === 'active' && c.type === 'retail' && c.code === value) && <button type="button" className="btn btn-sm" style={{ padding: '0 8px', whiteSpace: 'nowrap' }} disabled={!partnerCode || ml} title={partnerCode ? 'Giao dịch không có hợp đồng khung: dùng hồ sơ mua hàng phát sinh của NCC trong năm (tự lập lần đầu)' : 'Chọn nhà cung cấp trước'} onClick={() => void muaLe()}>Mua hàng phát sinh</button>}
       {!disabled && <button type="button" className="btn btn-sm" style={{ padding: '0 10px' }} disabled={!partnerCode} title={partnerCode ? 'Thêm hợp đồng mua mới với NCC này ngay tại đây (F9)' : 'Chọn nhà cung cấp trước'} onClick={() => setThem(true)}>+</button>}
       {them && <ThemHopDongNhanh partnerCode={partnerCode} onClose={() => setThem(false)} onSaved={(c) => { setThem(false); onChange(c); }} />}
     </div>

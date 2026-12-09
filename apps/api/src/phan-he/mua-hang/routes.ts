@@ -438,9 +438,27 @@ export const routesTsWriteActions: AnyActionDef[] = [
       const trx = ctx.data.tx;
       const a = ctx.legacyAuth;
       // Giữ cấu hình biến thể (MH26) — màn MH12 không gửi trường này.
-      const keep = (await loadSettings(trx, a.tenantId)).variantSeparate;
-      await saveSettings(trx, a.tenantId, { ...input, controls: input.controls as PurchaseSettings['controls'], ...(keep ? { variantSeparate: keep } : {}) });
+      const cu = await loadSettings(trx, a.tenantId);
+      const keep = cu.variantSeparate;
+      await saveSettings(trx, a.tenantId, { ...input, controls: input.controls as PurchaseSettings['controls'], ...(keep ? { variantSeparate: keep } : {}), ...(cu.simpleReceipt ? { simpleReceipt: true } : {}) });
       return input;
+    },
+  }),
+  // [2026-12-09 07:30 AM Nguyễn Văn Thủy] MH — bật / tắt chế độ Nhập mua trực tiếp ngay ở phiếu nhập (lưu cấu hình mua hàng của đơn vị, giữ nguyên mọi mục khác) (đóng góp)
+  defineAction({
+    id: 'mua-hang.purchase.settings.simple-receipt', title: 'Bật / tắt nhập mua trực tiếp', tags,
+    permission: 'settings:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    input: z.object({ on: z.boolean() }), output: anyOut,
+    expose: { http: { method: 'PUT', path: '/api/v1/purchase/settings/simple-receipt' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'purchase' },
+    handler: async (ctx, input) => {
+      const trx = ctx.data.tx;
+      const a = ctx.legacyAuth;
+      const cu = await loadSettings(trx, a.tenantId);
+      const con: PurchaseSettings = { ...cu };
+      delete con.simpleReceipt;
+      await saveSettings(trx, a.tenantId, { ...con, ...(input.on ? { simpleReceipt: true } : {}) });
+      return { simpleReceipt: input.on };
     },
   }),
   // [2026-11-25 12:00 AM Nguyễn Văn Thủy] lịch sử sắp xếp cột bảng hàng: thứ tự lưu ở máy người dùng; mỗi lần đổi ghi một dòng JSONL (ai, máy, loại phiếu, trước → sau)

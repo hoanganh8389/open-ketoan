@@ -43,6 +43,14 @@ async function khoTrongNhanh(trx: Db, tenantId: string, goc: string[], whCode: s
     seen.add(String(cur.id));
     if (goc1.has(cur.code)) return w.code;
   }
+  // [2026-12-09 08:30 AM Nguyễn Văn Thủy] MH — lỗi 08/12 "phân kho KHOTH-VNA không thuộc chi nhánh nhận": kho cũng là một đơn vị trên cây cơ cấu (cùng mã) nằm
+  //   trong nhánh chi nhánh nhận — chấp nhận theo vị trí đơn vị đó, không chỉ theo chi nhánh chủ kho (đóng góp)
+  const donVi = bs.find((b) => b.code === w.code);
+  const seen2 = new Set<string>();
+  for (let cur = donVi; cur && !seen2.has(String(cur.id)); cur = cur.unit_parent_id ? byId.get(String(cur.unit_parent_id)) : undefined) {
+    seen2.add(String(cur.id));
+    if (goc1.has(cur.code)) return w.code;
+  }
   throw Errors.validation(`Phân kho ${whCode} (thuộc chi nhánh ${w.bcode}) không nằm trong chi nhánh nhận ${[...goc1].join(', ')} hay chi nhánh con của nó`);
 }
 
@@ -392,7 +400,7 @@ export const purchaseService = {
       }
       const ov = override && creditOnly ? { by: auth.actorName, at: new Date().toISOString(), reason: override.reason.trim() } : undefined;
       // Nhập ngoài đơn: đóng dấu người duyệt + thời điểm cùng lý do (giữ mãi trên phiếu, lọc / rà soát riêng).
-      const outside = isOutsideOrder(d, a.refOrder) ? { reason: d.outsideOrder!.reason.trim(), by: auth.actorName, at: new Date().toISOString() } : undefined;
+      const outside = isOutsideOrder(d, a.refOrder) ? { reason: d.outsideOrder?.reason?.trim() || 'Nhập mua trực tiếp (không qua đơn đặt hàng)', by: auth.actorName, at: new Date().toISOString() } : undefined;
       const links = await postPurchase(trx, auth, d, a.calc, a.accounts, docs);
       // [2026-11-15 12:00 AM Nguyễn Văn Thủy] MH — duyệt bản điều chỉnh: cùng mã chứng từ, phiên bản mới → cổng chờ tự đảo bút toán bản cũ rồi ghi bản mới;
       // chứng từ kế toán bản cũ có mà bản mới không còn (vd bỏ hết dòng hàng nhận về) thì huỷ (đảo) (đóng góp)

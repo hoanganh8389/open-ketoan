@@ -50,7 +50,10 @@ Mỗi loại mang các thông số mặc định sau. Thẻ thuộc loại sẽ 
 | Mua về dùng ngay, có hoá đơn | MH22 → Lập chứng từ mua ▾ → mục đích **Công cụ dụng cụ** / **Tài sản cố định**. Trên từng dòng bấm **+ Khai thẻ**: bảng N dòng (mã · tên · nguyên giá) điền sẵn, mã liên tiếp, nguyên giá chia đều. Duyệt chứng từ mua thì thẻ tự nối về chứng từ nguồn | Nợ 242x (hoặc 211x), 1331 / Có 331, 111, 112 |
 | Xuất CCDC từ kho cho cửa hàng | KHO09 xuất dùng mục đích CCDC → ACC22 **Ghi tăng** → chọn phiếu xuất | Nợ 242 / Có 153 |
 | Thuê mặt bằng trả trước, sửa chữa, bản quyền | Chứng từ mua mục đích Chi phí, TK 242 trên dòng → ACC23 **Ghi tăng** từ chứng từ | Nợ 242, 1331 / Có 331, 112 |
-| Tài sản chuyển sổ | ACC22 / ACC28 → Thêm thẻ trống: nhập luỹ kế, số tháng còn lại | Không hạch toán lại |
+| Không qua mua (chuyển sổ, nhận góp vốn, được tặng…) | ACC22 / ACC28 → nút **Ghi tăng** (mặc định thêm thẻ độc lập): nhập nguyên giá, luỹ kế, số tháng còn lại | Theo nghiệp vụ nguồn; chuyển sổ không hạch toán lại |
+| Chứng từ mua / xuất kho còn sót chưa lập thẻ | Mũi tên cạnh **Ghi tăng** → Lập thẻ từ chứng từ mua / xuất kho còn sót | Theo chứng từ nguồn đã ghi sổ |
+
+Từ 09/12 mua CCDC / TSCĐ bắt buộc khai thẻ ngay trên chứng từ mua (luồng tập trung), nên ở ACC22 / ACC28 nút Ghi tăng mặc định là thêm thẻ độc lập. Riêng Chi phí chờ phân bổ (ACC23: thuê nhà, bảo hiểm…) không khai thẻ trên chứng từ mua nên vẫn lập thẻ từ chứng từ là chính.
 
 Kiểm soát khi ghi tăng:
 - Chưa khai đủ thẻ (mỗi cái một thẻ) thì không duyệt được chứng từ mua.

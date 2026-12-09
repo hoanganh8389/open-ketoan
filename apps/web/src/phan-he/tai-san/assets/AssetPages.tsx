@@ -121,10 +121,15 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
           </div>
         )}
         <div className="vf-toolbar">
-          {/* [2026-12-07 Nguyễn Văn Thủy] VD — nút tạo chung đầu thanh: ghi tăng từ chứng từ là chính, thẻ trống ở mũi tên (đóng góp) */}
+          {/* [2026-12-09 07:10 AM Nguyễn Văn Thủy] TS — ghi tăng mặc định là THÊM THẺ ĐỘC LẬP (luồng tập trung: mua hàng đã bắt khai thẻ ngay trên chứng từ mua);
+              lập thẻ từ chứng từ mua / xuất kho chỉ để xử lý chứng từ còn sót, đưa vào mũi tên (đóng góp) */}
           {!decrease && can('catalog:write') && tt.them && <>
-            <NutTao onClick={() => setTuChungTu(true)} title="Chứng từ mua, phiếu xuất kho đã ghi sổ Nợ 211 / 213 / 242 chưa lập thẻ"
-              menu={[{ key: 'trong', label: 'Thêm thẻ trống (tài sản chuyển sổ)', onClick: () => setEditing({ isNew: true, kind, status: 'in_use', quantity: 1, allocations: [] }) }]}>Ghi tăng</NutTao>
+            {kind === 'prepaid'
+              // Chi phí chờ phân bổ (thuê nhà, bảo hiểm…) không khai thẻ trên chứng từ mua: lập từ chứng từ vẫn là chính.
+              ? <NutTao onClick={() => setTuChungTu(true)} title="Chứng từ mua đã ghi sổ Nợ 242 chưa lập thẻ"
+                menu={[{ key: 'trong', label: 'Thêm thẻ trống (chuyển sổ)', onClick: () => setEditing({ isNew: true, kind, status: 'in_use', quantity: 1, allocations: [] }) }]}>Ghi tăng</NutTao>
+              : <NutTao onClick={() => setEditing({ isNew: true, kind, status: 'in_use', quantity: 1, allocations: [] })} title={kind === 'fixed_asset' ? 'Thêm thẻ tài sản cố định mới, không qua chứng từ mua' : 'Thêm thẻ công cụ dụng cụ mới, không qua chứng từ mua'}
+                menu={[{ key: 'ct', label: 'Lập thẻ từ chứng từ mua / xuất kho còn sót', onClick: () => setTuChungTu(true) }]}>Ghi tăng</NutTao>}
             <button className="btn btn-sm" onClick={() => setImporting(true)}><Upload size={14} /> Nhập từ Excel</button>
           </>}
           {(soChuaGan > 0 || chuaGan) && <button className="btn btn-sm" onClick={() => setChuaGan(!chuaGan)}
@@ -141,8 +146,10 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
             {decrease
               ? <>Mở thẻ → <b>Ghi giảm / thanh lý</b>. Thu tiền thanh lý lập phiếu thu.<Hoi text="TSCĐ: Nợ 2141, Nợ 811 / Có 211x. CCDC, chờ phân bổ: Nợ TK chi phí phần còn lại / Có 242x. Thu thanh lý: Nợ 111, 112 / Có 711, 3331." /></>
               : kind === 'fixed_asset'
-              ? <>Bấm <b>Ghi tăng</b>, chọn chứng từ mua; thẻ dùng để trích khấu hao hằng tháng.<Hoi text="Ghi tăng: Nợ 211x, 1331 / Có 331, 112… Đánh giá lại, điều chuyển, kiểm kê: mở thẻ, phần Lịch sử." /></>
-              : <>Bấm <b>Ghi tăng</b>, chọn chứng từ mua / xuất kho; thẻ dùng để phân bổ dần vào chi phí.<Hoi text="Nợ 242x / Có 153, 111, 331… Phân bổ tới 12 tháng dùng 2421x, trên 12 tháng dùng 2422x." /></>}
+              ? <>Tài sản mua về được khai thẻ ngay trên chứng từ mua. Bấm <b>Ghi tăng</b> để thêm thẻ không qua mua; thẻ dùng để trích khấu hao hằng tháng.<Hoi text="Ghi tăng: Nợ 211x, 1331 / Có 331, 112… Chứng từ mua còn sót chưa lập thẻ: mũi tên cạnh Ghi tăng. Đánh giá lại, điều chuyển, kiểm kê: mở thẻ, phần Lịch sử." /></>
+              : kind === 'prepaid'
+              ? <>Bấm <b>Ghi tăng</b>, chọn chứng từ mua đã ghi Nợ 242; thẻ dùng để phân bổ dần vào chi phí.<Hoi text="Nợ 242x / Có 111, 112, 331… Phân bổ tới 12 tháng dùng 2421x, trên 12 tháng dùng 2422x." /></>
+              : <>CCDC mua về được khai thẻ ngay trên chứng từ mua. Bấm <b>Ghi tăng</b> để thêm thẻ không qua mua; thẻ dùng để phân bổ dần vào chi phí.<Hoi text="Nợ 242x / Có 153, 111, 331… Phân bổ tới 12 tháng dùng 2421x, trên 12 tháng dùng 2422x. Chứng từ mua / xuất kho còn sót chưa lập thẻ: mũi tên cạnh Ghi tăng." /></>}
           </GoiY>
         </div>
         <ErrorBox error={q.error ? errorText(q.error) : null} />

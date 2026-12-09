@@ -438,9 +438,11 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
             const cuaThe = GROUPS.find((g) => g[0] === group)?.[2] ?? [];
             const chinh = group === 'hop-dong' && !embedded ? 'hop-dong' : cuaThe[0];
             const moHopDong = () => navigate(hopDongMoiPath(partner || undefined));
-            const thuTu = [...cuaThe, ...NEW_KINDS.filter((k) => !cuaThe.includes(k))];
+            // [2026-12-09 08:30 AM Nguyễn Văn Thủy] MH — lỗi 08/12: mũi tên của mỗi thẻ chỉ có nghiệp vụ con của thẻ đó (Mua hàng: Mua dịch vụ, Nhận hàng khuyến mại,
+            //   Đổi hàng mua); chức năng chính khác (Hợp đồng, Trả lại, Giảm giá, Trả tiền) mở ở thẻ riêng. Thẻ Tất cả giữ đủ danh sách (đóng góp)
+            const thuTu = chinh ? cuaThe : NEW_KINDS;
             const menu = [
-              ...(!embedded && chinh !== 'hop-dong' ? [{ key: 'hop-dong', label: 'Hợp đồng mua hàng', onClick: moHopDong }] : []),
+              ...(!embedded && !chinh ? [{ key: 'hop-dong', label: 'Hợp đồng mua hàng', onClick: moHopDong }] : []),
               ...thuTu.filter((k) => k !== chinh).map((k) => ({ key: k, label: ten(k), onClick: () => setEditing(newDoc(k)) })),
             ];
             return !chinh ? <NutTao menu={menu}>Thêm chứng từ</NutTao>
