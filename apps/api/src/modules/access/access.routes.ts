@@ -12,15 +12,16 @@
  *   GET/POST/PATCH /api/v1/roles[...]  vai trò của đơn vị và luật Cho / Cấm (PHASE-028 W2 đợt 2 — tenant-role.routes.ts)
  *   POST       /api/v1/auth/change-password   tự đổi mật khẩu      (mọi người dùng; máy khác bị đăng xuất, máy này nhận vé mới)
  *   POST       /api/v1/auth/logout-others     đăng xuất mọi thiết bị khác (máy này nhận vé mới)
- *   GET/POST   /api/v1/api-keys         danh sách, tạo (khoá chỉ hiện một lần)
- *   DELETE     /api/v1/api-keys/:id     thu hồi
+ *   GET/POST   /api/v1/api-keys         danh sách, tạo (khoá chỉ hiện một lần)   ┐ API_KEY_ACTIONS của lõi (core.api-key.list / create / delete),
+ *   DELETE     /api/v1/api-keys/:id     thu hồi                                 ┘ cùng mã, cùng đường, cùng luật — S046-5a
  */
+// [2026-12-09 08:28 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5a: khoá API dùng bản của lõi (@bizcity/platform/core/api-key-actions, có từ beta.12); gỡ route danh sách + hai action + hàm service / repository của app
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { authOf, requirePermission, requireUser } from '../../core/auth.js';
 import { ok, idParamSchema, idSchema } from '../../core/http.js';
-import { apiKeyCreateSchema, changePasswordSchema, roleAssignSchema, roleRevokeSchema, userCreateSchema, userUpdateSchema } from './access.schemas.js';
+import { changePasswordSchema, roleAssignSchema, roleRevokeSchema, userCreateSchema, userUpdateSchema } from './access.schemas.js';
 import { accessService } from './access.service.js';
 import { roleAssignmentService } from './role-assignment.service.js';
 import { tenantRoleActions, tenantRoleReadRoutes } from './tenant-role.routes.js';
@@ -28,6 +29,7 @@ import { signSession, verifySession } from '../../core/security/tokens.js';
 import { Errors } from '../../core/errors.js';
 import type { FastifyRequest } from 'fastify';
 import { defineAction, mountActions, type AnyActionDef } from '@bizcity/platform/core/actions';
+import { API_KEY_ACTIONS } from '@bizcity/platform/core/api-key-actions';
 
 /** Cấp lại vé cho máy đang thao tác với số phiên bản phiên mới (giữ nguyên vai trò, tên, quyền do trang quản trị cấp). */
 const reissueFor = (req: FastifyRequest) => async (sv: number) => {
@@ -70,9 +72,8 @@ export async function accessRoutes(app: FastifyInstance): Promise<void> {
     handler: async (req) => ok(await roleAssignmentService.effective(authOf(req), req.params.id)),
   });
 
-  r.get('/api/v1/api-keys', { preHandler: admin, schema: { tags, summary: 'Danh sách khoá API' }, handler: async (req) => ok(await accessService.listKeys(authOf(req))) });
   await tenantRoleReadRoutes(app);
-  mountActions(app, [...accessWriteActions, ...tenantRoleActions]);
+  mountActions(app, [...accessWriteActions, ...API_KEY_ACTIONS, ...tenantRoleActions]);
 }
 
 // [2026-11-03 04:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 3 (SC-ACT-1): route ghi qua defineAction — quyền, kiểm input, idempotency, giao dịch, bằng chứng do runtime; đường dẫn / thân yêu cầu / mã 201 như cũ.
@@ -98,22 +99,6 @@ export const accessWriteActions: AnyActionDef[] = [
       const { id, ...reqBody } = input;
       return accessService.updateUserIn(ctx.data.tx, ctx.legacyAuth, id, reqBody);
     },
-  }),
-  defineAction({
-    id: 'core.api-key.create', title: 'Tạo khoá API (khoá chỉ trả về một lần)', tags,
-    permission: 'users:write', effect: 'write', sideEffects: ['settings'], idempotency: 'natural',
-    input: apiKeyCreateSchema, output: anyOut,
-    expose: { http: { method: 'POST', path: '/api/v1/api-keys', status: 201 }, mcp: false, ai: 'deny' },
-    evidence: { objectType: 'api_key' },
-    handler: (ctx, input) => accessService.createKeyIn(ctx.data.tx, ctx.legacyAuth, input),
-  }),
-  defineAction({
-    id: 'core.api-key.delete', title: 'Thu hồi khoá API', tags,
-    permission: 'users:write', effect: 'write', sideEffects: ['settings'], idempotency: 'natural',
-    input: idParam, output: anyOut,
-    expose: { http: { method: 'DELETE', path: '/api/v1/api-keys/:id' }, mcp: false, ai: 'deny' },
-    evidence: { objectType: 'api_key', objectId: (i) => String(i.id) },
-    handler: (ctx, input) => accessService.revokeKeyIn(ctx.data.tx, ctx.legacyAuth, input.id),
   }),
   // [2026-11-05 06:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — W1 (ADR-0027): gán / thu hồi vai trò bổ sung — không cho AI / MCP, chỉ người có users:write
   defineAction({
