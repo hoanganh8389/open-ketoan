@@ -8,3 +8,7 @@ body.xn-dang-keo { cursor: row-resize; user-select: none; }
 .xn-trong { padding: 12px 4px; font-size: 13px; }
 .xn-cuon { overflow-x: auto; }
 .xn-cuon thead th { position: sticky; top: 0; z-index: 1; background: var(--surface-2, #eef3f9); }
+/* [2026-12-09 kiennt] NT-MH-051 — khung xem nhanh cao cố định (trống hay có phiếu như nhau) để bảng trên tự giãn kín màn, không nhảy khi bấm dòng; bảng dòng cuộn trong khung (đóng góp) */
+.xn-khung { height: var(--xn-cao, clamp(150px, 26vh, 210px)); display: flex; flex-direction: column; min-height: 0; }
+.xn-khung > .xn-cuon { flex: 1; min-height: 0; overflow: auto; }
+.xn-khung > .xn-trong { flex: 1; display: grid; place-items: center; padding: 0; }
