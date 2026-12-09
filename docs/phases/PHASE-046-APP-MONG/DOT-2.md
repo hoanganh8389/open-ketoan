@@ -116,6 +116,27 @@ Giữ nguyên ở bước này: `/auth/wp-sso` (vé cũ), `/auth/logout-others` 
 
 **Test** (`apps/api/test/dang-nhap-loi.test.ts` mới): luồng lõi đăng nhập / làm mới / đăng xuất (vé làm mới bị thu hồi), đổi mật khẩu theo lõi, `/auth/me` đủ trường cũ + mới, khuôn cũ còn chạy và có `Deprecation`. 86 tệp test dùng `helpers.setupTenant` (khuôn cũ) **không đổi** trong bước này.
 
+### 5d-2b. Chốt thiết kế: người dùng theo lõi, giữ khuôn cũ một bản (Q046-14) <!-- [2026-12-10 03:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2b chốt thiết kế -->
+
+Cùng quy tắc phân luồng với 5d-2a: web ở ngữ cảnh an toàn (`https` / `localhost`) đi luồng lõi; `http://` qua LAN giữ khuôn cũ một bản phát hành, gắn `Deprecation: true`.
+
+| Đường | Luồng lõi | Khuôn cũ (giữ một bản) |
+|---|---|---|
+| `POST /api/v1/users` | thân **không** có `password` ⇒ `core.users.create` `{ email, fullName, role, confirmPassword? }` → `{ user, temporaryPassword }`: lõi sinh mật khẩu tạm, trả **một lần**, `must_change_password = true`; đòi xác thực lại (`confirmPassword`, hoặc phiên lõi đã xác thực lại trong 10 phút) | thân có `password` ⇒ `core.user.create` của app như nay + `Deprecation` |
+| `PATCH /api/v1/users/:id` | thân chỉ `fullName` / `role` ⇒ `core.users.update` | thân có `password` hoặc `isActive` ⇒ `core.user.update` như nay + `Deprecation` |
+| `GET /api/v1/users/:id`, `POST …/:id/lock`, `/unlock`, `/clear-lockout`, `/reset-password`, `/sessions/revoke`, `/invite/resend`, `/invite/revoke` | gắn thẳng action lõi (đường mới, không trùng) | — |
+| `GET /api/v1/users`, `GET /api/v1/users/:id/effective-permissions` | **giữ bản của app** ở bước này: `core.users.list` là bảng chuẩn có trang / lọc, đổi cùng màn bảng chuẩn (S046-9) | — |
+
+**Phải đổi mật khẩu.** Cổng của lõi (`MUST_CHANGE_PASSWORD_ROUTES`) chỉ chặn vé lõi (có `ssn`). Vì vậy:
+- `/auth/login` khuôn cũ gặp người `must_change_password = true` ⇒ **từ chối** (403, lý do `MUST_CHANGE_PASSWORD`, lời nhắn: đăng nhập qua `https` để đổi, hoặc nhờ quản trị đặt lại). Vé cũ không bao giờ cấp cho người còn mật khẩu tạm.
+- Web luồng lõi: `mustChangePassword` (đăng nhập / `/auth/me`) ⇒ mở hộp Đổi mật khẩu, **không đóng được** tới khi đổi xong.
+
+**Web** (`apps/web/src/features/access/UsersPage.tsx`):
+- Ngữ cảnh an toàn: form Thêm bỏ ô mật khẩu; lõi đòi xác thực lại thì hỏi "Mật khẩu của bạn" rồi gửi lại; hiện mật khẩu tạm **một lần** (nút chép, cảnh báo không xem lại được). Khoá / Mở khoá đi `lock` / `unlock`; "Đặt lại mật khẩu" đi `reset-password` (`mode: 'temporary'`, hiện mật khẩu tạm một lần) — chưa cấu hình thư nên không dùng `mode: 'email'`.
+- `http://`: như nay (quản trị đặt mật khẩu).
+
+**Test** (`apps/api/test/nguoi-dung-loi.test.ts` mới): tạo theo lõi → mật khẩu tạm đăng nhập được (luồng lõi) với `mustChangePassword`, bị cổng lõi chặn tới khi đổi; khuôn cũ đăng nhập người đó bị từ chối; khoá / mở khoá / đặt lại mật khẩu; khuôn cũ `POST` / `PATCH` còn chạy và có `Deprecation`. Các tệp test dùng `POST /users` có `password` **không đổi** ở bước này.
+
 ## 4. Câu hỏi
 
 - **Q046-11** — Thông báo theo lõi có ba thay đổi hành vi: mở MCP (`mcp: true`), khoá API gọi `core.notify.mine` bị 403 thay vì hộp rỗng, tối đa 100 mã mỗi lần đánh dấu. Nhận theo lõi? Đề xuất: nhận cả ba (chuông là của người dùng, khoá API không có hộp thư; MCP chỉ đọc hộp của chính người gọi).
@@ -123,6 +144,7 @@ Giữ nguyên ở bước này: `/auth/wp-sso` (vé cũ), `/auth/logout-others` 
 
 ## Nhật ký
 
+- 2026-12-10 03:00 — Chốt thiết kế 5d-2b (§5d-2b), giữ chỗ. <!-- [2026-12-10 03:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2b -->
 - 2026-12-10 02:30 — 5d-2a xong (#1195 vào `dev`); trả chỗ. Thêm so với thiết kế: đặt `password_set_at` ở mọi chỗ ghi mật khẩu; web gom các 401 cùng lúc vào một lần làm mới (vé làm mới xoay vòng — gửi lại vé cũ thì lõi thu hồi cả họ phiên). Còn 5d-2b, 5d-2c. <!-- [2026-12-10 02:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a xong -->
 - 2026-12-09 20:25 — Đối chiếu xong; giữ chỗ 5a ở [CLAIMS](../CLAIMS.md).
 - 2026-12-10 00:50 — Q046-13…15 quyết theo đề xuất; chốt thiết kế 5d-2a (§5d-2a), giữ chỗ. <!-- [2026-12-10 12:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a -->
