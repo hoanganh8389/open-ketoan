@@ -20,7 +20,7 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 220
+      "count": 221
     },
     {
       "key": "partial",
@@ -3404,14 +3404,8 @@
       "title": "D020-11 (a)(b)(c): HT06 \"Kiểm sổ\" gọn — lượt kiểm lưu kết quả tự chẩn đoán cả sổ vào báo cáo (report.health, không migration); màn mặc định: việc cần làm (Cần …",
       "priority": "—",
       "status": "todo",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude, danh-gia-phase)",
-        "branch": "feat/phase-020-s020-25-kiem-so-gon",
-        "state": "đang làm",
-        "since": "2026-11-10",
-        "dot": "PHASE-020 · S020-25 — HT06 \"Kiểm sổ\" gọn (D020-11)"
-      },
+      "column": "todo",
+      "claim": null,
       "modules": [
         "thue",
         "tong-hop"
@@ -11572,6 +11566,28 @@
       "facet": "F1",
       "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
       "line": 27
+    },
+    {
+      "id": "S046-17",
+      "phase": "PHASE-046",
+      "title": "Bước 6: đổi bốn gói app @bizcity/ui-kit, @bizcity/kernel, @bizcity/vn-rulepacks, @bizcity/cli sang @ketoan/ (Q046-2) — tránh va tên khi lõi phát hành @bizcity/…",
+      "priority": "P1",
+      "status": "partial",
+      "column": "doing",
+      "claim": {
+        "who": "Johnny Chu - Chu Hoàng Anh (lane R, phiên Claude, s046-17)",
+        "branch": "feat/s046-17-doi-ten-ketoan",
+        "state": "đang làm",
+        "since": "2026-12-08",
+        "dot": "PHASE-046 · S046-17 — bước 6 lộ trình: đổi bốn gói app @bizcity/ui-kit, @bizcity/kernel, @bizcity/v…"
+      },
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F8",
+      "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
+      "line": 28
     }
   ]
 }
