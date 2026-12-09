@@ -12,6 +12,13 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+### Mua TSCĐ / CCDC cách "Chờ ghi tăng": Nợ 2411, lập thẻ sau (NT-MH-053) <!-- [2026-12-09 kiennt] NT-MH-053 -->
+
+- **Thêm:** phiếu mua mục đích TSCĐ / CCDC / chờ phân bổ có ô **Cách ghi tăng** (Ghi tăng ngay / Chờ ghi tăng). Chờ ghi tăng: dòng Nợ TK chi tiết đầu 2411, duyệt không cần thẻ. Phân hệ Tài sản lập thẻ dần từ dòng 2411 (cột Cách, Còn lại), mỗi thẻ một phiếu kế toán ghi tăng; nút **Chờ ghi tăng (n)** ở ACC28 / ACC22 / ACC23 xem số dư chờ ghi tăng đến ngày, đối chiếu số dư 2411 trên Sổ cái (`GET /api/v1/assets/pending-increase`).
+- **Đổi:** xoá thẻ lập từ dòng 2411 thì huỷ (đảo) phiếu ghi tăng của thẻ; bỏ duyệt phiếu mua Chờ ghi tăng đã có thẻ bị chặn.
+- **Sửa:** — · **Thay đổi định khoản:** thẻ lập từ dòng Nợ 2411 sinh bút toán Nợ TK nguyên giá / chờ phân bổ của thẻ / Có 2411 (thẻ từ dòng 211 / 242 như cũ, không sinh bút toán). CCDC / chờ phân bổ Chờ ghi tăng giữ thuế đầu vào thường.
+- **Nâng cấp cần làm:** — (không migration; cần TK chi tiết 2411 trong hệ thống tài khoản, có sẵn trong bộ mẫu).
+
 ### Quyền thủ kho cho vai Nhân viên; quyết định kiểm kê theo đúng vai (NT-KHO-011) <!-- [2026-12-09 kiennt] NT-KHO-011 -->
 
 - **Thêm:** vai Nhân viên có quyền xem / lập phiếu nhập, xuất kho (chờ duyệt), lập + nhận phiếu chuyển kho, lập / sửa biên bản kiểm kê nháp; ô chọn hàng (`GET /api/v1/inventory/items`, chỉ số lượng) mở cho người có quyền xem nghiệp vụ kho.

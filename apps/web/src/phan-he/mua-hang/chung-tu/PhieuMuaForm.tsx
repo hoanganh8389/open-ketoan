@@ -199,7 +199,14 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
   // [2026-12-09 09:00 AM Nguyễn Văn Thủy] MH — mục đích Chi phí: chỉ tìm / ghép mã trong cây nhóm Dịch vụ (không lẫn hàng hoá) (đóng góp)
   const chiPhi = khongQuaKho && !loaiThe;
   const nhomDv = useNhomHang().data?.find((c) => c.role === 'service' && c.isActive)?.code;
-  const tkMd = (l: { account?: string }): string | undefined => (khongQuaKho ? l.account || mdPhieu?.accountCode || undefined : undefined);
+  // [2026-12-09 kiennt] NT-MH-053 — CHỜ GHI TĂNG: mục đích theo dõi bằng thẻ chọn "Chờ ghi tăng" → dòng Nợ TK chờ ghi tăng (TK chi tiết đầu 2411 trong
+  //   hệ thống tài khoản, như máy chủ chọn), không khai thẻ trên phiếu; người quản lý tài sản lập thẻ sau ở phân hệ Tài sản (Lập thẻ từ chứng từ) (đóng góp)
+  const choGhiTang = Boolean(loaiThe && v.cachGhiTang === 'cho');
+  /** Loại thẻ phải khai trên dòng trước khi duyệt (Ghi tăng ngay); null = không khai trên phiếu. */
+  const theCanKhai: AssetKind | null = choGhiTang ? null : loaiThe;
+  const dsTk = useAccountList().data;
+  const tkCho = useMemo(() => { const ds = (dsTk ?? []).filter((a) => a.isPosting && a.code.startsWith('2411')).map((a) => a.code).sort(); return ds.includes('2411') ? '2411' : ds[0]; }, [dsTk]);
+  const tkMd = (l: { account?: string }): string | undefined => (khongQuaKho ? l.account || (choGhiTang ? tkCho : mdPhieu?.accountCode) || undefined : undefined);
   const hien = (k: string) => !anCot.includes(k);
   // Đầu phiếu thu gọn được thành một dòng tóm tắt — nhường chỗ cho bảng hàng. Phiếu có từ 4 dòng hàng thì mở ra đã thu gọn.
   // [2026-11-25 11:35 PM Nguyễn Văn Thủy] MH-NHAN — đầu phiếu luôn mở; người dùng tự bấm "Thu gọn đầu phiếu" khi cần (đóng góp)
@@ -1366,7 +1373,13 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
           //   (hàng hoá, CCDC, TSCĐ, dịch vụ, chi phí…) — áp cho mọi dòng, sửa được từng dòng ở cột Mục đích. Dùng ngay thì lập phiếu xuất kho từ phiếu này (đóng góp)
           const laChiPhiMua = v.kind === 'cost';
           const mdDau = v.purposeCode ?? 'MUA-HH';
-          const doiMd = (c: string) => set({ purposeCode: c === 'MUA-HH' ? undefined : c, lines: v.lines.map((l) => ({ ...l, account: undefined, assetCodes: undefined })) });
+          const doiMd = (c: string) => set({ purposeCode: c === 'MUA-HH' ? undefined : c, cachGhiTang: undefined, lines: v.lines.map((l) => ({ ...l, account: undefined, assetCodes: undefined })) });
+          // [2026-12-09 kiennt] NT-MH-053 — đổi cách ghi tăng: TK Nợ dòng về gợi ý của cách mới; dòng đã khai thẻ thì hỏi rồi bỏ thẻ khỏi dòng (thẻ giữ ở phân hệ) (đóng góp)
+          const doiCach = (cho: boolean) => {
+            const coThe = v.lines.some((l) => (l.assetCodes ?? []).length);
+            if (cho && coThe && !window.confirm('Chờ ghi tăng thì thẻ lập sau ở phân hệ Tài sản. Bỏ các thẻ đã khai khỏi dòng (thẻ vẫn giữ ở phân hệ)?')) return;
+            set({ cachGhiTang: cho ? 'cho' : undefined, lines: v.lines.map((l) => ({ ...l, account: undefined, ...(cho ? { assetCodes: undefined } : {}) })) });
+          };
           return (
             <div className="ct-chon">
               {laChiPhiMua ? <span className="ct-chon-o"><b>{v.purchaseCost ? 'Chi phí mua hàng' : 'Chứng từ mua cũ (không qua kho)'}</b></span>
@@ -1377,6 +1390,10 @@ Rà soát: ${v.outsideOrder.reviewedBy}${v.outsideOrder.reviewNote ? ` — ${v.o
                   {!mdMua.some((m) => m.code === mdDau) && <option value={mdDau}>{mdDau === 'MUA-HH' ? 'Hàng hoá' : mdDau}</option>}
                   {mdMua.map((m) => <option key={m.code} value={m.code}>{m.name}</option>)}
                 </select>
+              </span>}
+              {!laChiPhiMua && loaiThe && <span className="ct-chon-o" title={`Ghi tăng ngay: Nợ TK của mục đích, khai thẻ trên từng dòng, khai đủ thẻ mới duyệt. Chờ ghi tăng: Nợ ${tkCho ?? '2411'} (chờ ghi tăng), không khai thẻ trên phiếu — người quản lý tài sản lập thẻ sau ở phân hệ Tài sản (Lập thẻ từ chứng từ), mỗi thẻ ghi Nợ TK nguyên giá / Có ${tkCho ?? '2411'}`}><b>Cách ghi tăng</b>
+                <label className="ct-radio"><input type="radio" checked={!choGhiTang} disabled={readOnly || (v.status !== 'draft' && Boolean(stored))} title={khoa} onChange={() => doiCach(false)} /> Ghi tăng ngay</label>
+                <label className="ct-radio"><input type="radio" checked={choGhiTang} disabled={readOnly || (v.status !== 'draft' && Boolean(stored))} title={khoa} onChange={() => doiCach(true)} /> Chờ ghi tăng</label>
               </span>}
               <span className="ct-chon-o" title="Thanh toán ngay: ghi sổ phiếu nhập là phần mềm tự lập và ghi sổ phiếu chi / uỷ nhiệm chi (Nợ 331 / Có 111, 112) đúng số còn nợ — xem thẻ chứng từ con bên dưới"><b>Thanh toán</b>
                 {/* [2026-12-09 08:30 AM Nguyễn Văn Thủy] MH — lỗi 08/12: phiếu đã ghi sổ hiện TÌNH TRẠNG thanh toán theo sổ công nợ (đã trả bằng phiếu chi / UNC nào),
@@ -1905,7 +1922,11 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                   </div>
                 )}
                 {/* Bảng hàng tự cuộn trong khung (cao theo màn hình): tiêu đề cột đứng yên, thanh cuộn ngang luôn thấy, phần đầu phiếu không bị cuộn mất. */}
-                {loaiThe && !readOnly && (() => { const n = v.lines.filter((l) => l.lineType === 'buy' && l.qty > 0 && !(l.assetCodes ?? []).length).length; return n > 0 && (
+                {choGhiTang && <div className="alert alert-info" style={{ margin: '4px 0' }}>
+                  <b>Chờ ghi tăng:</b> các dòng ghi Nợ {tkCho ?? <span className="text-warn">TK đầu 2411 (hệ thống tài khoản chưa có — khai ở Danh mục tài khoản)</span>}, không khai thẻ trên phiếu.
+                  Sau khi duyệt, người quản lý tài sản lập thẻ ở phân hệ Tài sản › Lập thẻ từ chứng từ; mỗi thẻ ghi Nợ TK nguyên giá / Có {tkCho ?? '2411'}. Cuối kỳ xem Số dư chờ ghi tăng.
+                </div>}
+                {theCanKhai && !readOnly && (() => { const n = v.lines.filter((l) => l.lineType === 'buy' && l.qty > 0 && !(l.assetCodes ?? []).length).length; return n > 0 && (
                   <div className="alert alert-warn" style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '4px 0' }}>
                     <span style={{ flex: 1 }}>Còn <b>{n}</b> dòng chưa khai {loaiThe === 'fixed_asset' ? 'thẻ tài sản' : loaiThe === 'tool' ? 'thẻ CCDC' : 'thẻ chi phí trả trước'} — khai xong mới duyệt được phiếu.</span>
                     <button type="button" className="btn btn-sm btn-primary" onClick={() => setKhaiThe('*')}>Khai thẻ cả phiếu</button>
@@ -1995,11 +2016,11 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                           </>],
                           ['ten', <>
                           <td style={{ minWidth: 240 }} title={l.sku ? 'Tên theo danh mục mặt hàng — không sửa trên phiếu' : 'Hàng mới: ghi tên theo NCC'}>{v.tenHienThi === 'ncc' && l.sku ? <>{l.nccName || l.name}<div className="muted" style={{ fontSize: 10.5 }}>{l.name}</div></> : !l.sku && !readOnly ? <div className="row" style={{ gap: 4 }}><input className="input" style={{ flex: 1 }} value={l.name} placeholder="Tên hàng (theo NCC)" onChange={(e) => setLine(l.lineKey, { name: e.target.value })} /><input className="input mono" style={{ width: 90 }} value={l.nccSku ?? ''} placeholder="Mã NCC" onChange={(e) => setLine(l.lineKey, { nccSku: e.target.value || undefined })} /></div> : l.name || <span className="muted">—</span>}{l.nccSku && l.sku && <div className="muted" style={{ fontSize: 10.5 }}>Mã NCC: {l.nccSku}</div>}{(l.program || l.autoGift) && <div className="muted" style={{ fontSize: 11 }}>{l.autoGift && <span className="badge badge-ok" title="Phần mềm tự thêm theo chương trình — số lượng tự chạy theo hàng mua; sửa số lượng thì thôi tự chạy">tự</span>} {l.program ? `CT: ${l.program}` : ''}</div>}
-                            {loaiThe && l.lineType === 'buy' && <div className="row" style={{ gap: 4, marginTop: 3, flexWrap: 'wrap' }}>
-                              {(l.assetCodes ?? []).length ? <span className="badge badge-ok">{TEN_THE[loaiThe]}:{(l.assetCodes ?? []).map((c) => <button key={c} type="button" className="mono" style={{ marginLeft: 4, background: 'none', border: 0, padding: 0, color: 'inherit', textDecoration: 'underline', cursor: 'pointer', font: 'inherit' }} title={`Mở thẻ ${c}`} onClick={(e) => { e.stopPropagation(); moThe(c); }}>{c}</button>)}</span>
-                                : <span className="badge badge-warn" title="Chưa khai thẻ thì chưa duyệt được phiếu">chưa khai {TEN_THE[loaiThe]}</span>}
+                            {theCanKhai && l.lineType === 'buy' && <div className="row" style={{ gap: 4, marginTop: 3, flexWrap: 'wrap' }}>
+                              {(l.assetCodes ?? []).length ? <span className="badge badge-ok">{TEN_THE[theCanKhai]}:{(l.assetCodes ?? []).map((c) => <button key={c} type="button" className="mono" style={{ marginLeft: 4, background: 'none', border: 0, padding: 0, color: 'inherit', textDecoration: 'underline', cursor: 'pointer', font: 'inherit' }} title={`Mở thẻ ${c}`} onClick={(e) => { e.stopPropagation(); moThe(c); }}>{c}</button>)}</span>
+                                : <span className="badge badge-warn" title="Chưa khai thẻ thì chưa duyệt được phiếu">chưa khai {TEN_THE[theCanKhai]}</span>}
                               {/* [2026-12-09 09:00 AM Nguyễn Văn Thủy] TS — đã có thẻ thì không hiện nút khai (bấm lại sinh thêm thẻ trùng); sửa thẻ ở phân hệ CCDC / TSCĐ (đóng góp) */}
-                              {!readOnly && !(l.assetCodes ?? []).length && <button type="button" className="btn btn-xs" title={(l.assetCodes ?? []).length ? 'Khai lại thẻ cho dòng này (thẻ cũ giữ ở phân hệ, bỏ khỏi dòng)' : `Khai ${TEN_THE[loaiThe]} cho dòng này: tên, SL, nguyên giá điền sẵn`} disabled={!(l.qty > 0)} onClick={(e) => { e.stopPropagation(); setKhaiThe(l.lineKey); }}>{(l.assetCodes ?? []).length ? 'Khai lại' : '+ Khai thẻ'}</button>}
+                              {!readOnly && !(l.assetCodes ?? []).length && <button type="button" className="btn btn-xs" title={(l.assetCodes ?? []).length ? 'Khai lại thẻ cho dòng này (thẻ cũ giữ ở phân hệ, bỏ khỏi dòng)' : `Khai ${TEN_THE[theCanKhai]} cho dòng này: tên, SL, nguyên giá điền sẵn`} disabled={!(l.qty > 0)} onClick={(e) => { e.stopPropagation(); setKhaiThe(l.lineKey); }}>{(l.assetCodes ?? []).length ? 'Khai lại' : '+ Khai thẻ'}</button>}
                             </div>}</td>
                           </>],
                           ['dvt', <>
