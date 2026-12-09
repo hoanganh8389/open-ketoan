@@ -11,11 +11,11 @@
     "apps/*"
   ],
   "dependencies": {
-    "@bizcity/contracts": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.13/bizcity-contracts-0.8.0-beta.13.tgz",
-    "@bizcity/module-sdk": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.13/bizcity-module-sdk-0.8.0-beta.13.tgz",
-    "@bizcity/platform": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.13/bizcity-platform-0.8.0-beta.13.tgz",
-    "@bizcity/server": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.13/bizcity-server-0.8.0-beta.13.tgz",
-    "@bizcity/web-shell": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.13/bizcity-web-shell-0.8.0-beta.13.tgz"
+    "@bizcity/contracts": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.14/bizcity-contracts-0.8.0-beta.14.tgz",
+    "@bizcity/module-sdk": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.14/bizcity-module-sdk-0.8.0-beta.14.tgz",
+    "@bizcity/platform": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.14/bizcity-platform-0.8.0-beta.14.tgz",
+    "@bizcity/server": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.14/bizcity-server-0.8.0-beta.14.tgz",
+    "@bizcity/web-shell": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.14/bizcity-web-shell-0.8.0-beta.14.tgz"
   },
   "scripts": {
     "build": "npm run build -w @ketoan/contracts && npm run build -w @bizcity/mua-hang-domain && npm run build -w @ketoan/legacy && npm run build -w @ketoan/ledger-port && npm run build -w @bizcity/kernel && npm run build -w @ketoan/api && npm run build -w @ketoan/web",

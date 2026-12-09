@@ -9,7 +9,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p web/tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@bizcity/module-sdk": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.13/bizcity-module-sdk-0.8.0-beta.13.tgz",
+    "@bizcity/module-sdk": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.14/bizcity-module-sdk-0.8.0-beta.14.tgz",
     "@bizcity/ui-kit": "0.1.0"
   },
   "devDependencies": {
