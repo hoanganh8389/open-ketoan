@@ -72,6 +72,12 @@ export interface PLine {
   barcode?: string;
   /** [2026-12-09 09:00 AM Nguyễn Văn Thủy] HT — TK công nợ (Có) / TK thuế GTGT của dòng kế toán chọn trên lưới; trống = theo ACC41. TK Nợ (kho / chi phí) ở `account` (đóng góp) */
   accounts?: { payable?: string; tax?: string };
+  /**
+   * [2026-12-10 kiennt] NT-MH-055 — sửa tay Thành tiền chưa thuế / Tiền thuế của dòng mua cho khớp hoá đơn GTGT (lệch làm tròn).
+   * `base` / `taxCode`: thành tiền chưa thuế phần mềm tính và thuế suất lúc sửa — số sửa tay chỉ áp khi hai giá trị này còn đúng,
+   * đổi SL / giá / CK / thuế suất thì tự bỏ (đóng góp)
+   */
+  invoiceFix?: InvoiceFix;
   /** Dòng hàng mới chưa có mã trong danh mục (đơn đặt): có mã thì gắn sku sau. */
   newItem?: boolean;
   /** Phiếu nhập lập từ đơn: khoá dòng của đơn (gắn mã hàng mới thì ghi ngược vào đơn). */
@@ -96,6 +102,8 @@ export interface PLine {
  *  - payDays: chỉ trả vào các ngày cố định trong tháng (vd 5, 15, 25) — lấy ngày trả gần nhất không trễ hơn hạn.
  *  - monthDay: trả trước ngày N hàng tháng — nhận trước / đúng ngày N thì hạn ngày N tháng đó, sau ngày N thì ngày N tháng sau.
  */
+/** [2026-12-10 kiennt] NT-MH-055 — số sửa tay của dòng theo hoá đơn GTGT (đóng góp) */
+export interface InvoiceFix { beforeTax?: number; tax?: number; base: number; taxCode: string }
 export type TermBasis = 'receipt_date' | 'invoice_date' | 'order_date' | 'fixed' | 'immediate' | 'prepay';
 export type DayType = 'working' | 'working6' | 'calendar';
 export interface PaymentTerm { basis: TermBasis; days: number; workingDays: boolean; dayType?: DayType; payDays?: number[]; monthDay?: number }
@@ -627,6 +635,10 @@ export interface LineCalc extends PLine {
   after: number;         // sau CK (cùng loại giá với đơn giá)
   beforeTax: number;
   tax: number;
+  /** [2026-12-10 kiennt] NT-MH-055 — thành tiền chưa thuế / thuế phần mềm tính (trước số sửa tay theo hoá đơn); `fixed` = đang áp số sửa tay (đóng góp) */
+  beforeTaxAuto?: number;
+  taxAuto?: number;
+  fixed?: boolean;
   /** Giá vốn thực tế / ĐVT (trước thuế, sau CK, đã chia quà người bán). */
   realUnitCost: number;
 }
@@ -680,7 +692,7 @@ export function computeDoc(doc: PDoc, policies: Policy[], opts: { holidays?: str
   // [2026-11-26 12:05 AM Nguyễn Văn Thủy] MH-KM — ngưỡng SL (bậc số lượng, CK theo mã "mua từ N") xét TỔNG SL các dòng mua cùng mã + cùng ĐVT của phiếu:
   // đơn giao nhiều chi nhánh (HDG 60 + AGG 40) vẫn là một đơn → được trọn bậc; tiền CK vẫn tính trên từng dòng theo đơn giá trước CK (đóng góp)
   const slCaPhieu = (l: PLine) => doc.lines.filter((x) => x.lineType === 'buy' && x.sku === l.sku && x.unit.toLowerCase() === l.unit.toLowerCase()).reduce((t, x) => t + x.qty, 0);
-  const lines = doc.lines.map((l) => {
+  const lines = doc.lines.map((l): LineCalc => {
     const policies = policiesForSku(ex, all, l.sku);
     const gross = l.lineType === 'buy' ? Math.round(l.qty * l.price) : 0;
     let pct = l.discountPct;
@@ -753,6 +765,15 @@ export function computeDoc(doc: PDoc, policies: Policy[], opts: { holidays?: str
     const rate = TAX_RATE[l.taxCode] ?? 0;
     if (doc.priceIncludesVat) { l.beforeTax = Math.round(l.after / (1 + rate / 100)); l.tax = l.after - l.beforeTax; }
     else { l.beforeTax = l.after; l.tax = Math.round((l.after * rate) / 100); }
+    // [2026-12-10 kiennt] NT-MH-055 — số sửa tay theo hoá đơn GTGT: chỉ áp khi thành tiền tính ra và thuế suất còn như lúc sửa (đóng góp)
+    const fix = l.lineType === 'buy' ? l.invoiceFix : undefined;
+    if (fix && invoiceFixLive(fix, l.beforeTax, l.taxCode)) {
+      l.beforeTaxAuto = l.beforeTax; l.taxAuto = l.tax;
+      const bt = fix.beforeTax ?? l.beforeTax;
+      l.beforeTax = bt;
+      l.tax = fix.tax ?? (fix.beforeTax === undefined ? l.tax : doc.priceIncludesVat ? l.after - bt : roundMoney((bt * rate) / 100));
+      l.fixed = true;
+    }
   }
   // 4. Giá vốn thực tế: quà người bán chia vào giá (SL tăng, giá trị không đổi); quà người tiêu dùng không chia.
   const rt = (sku: string, unit: string) => (opts.units?.[sku]?.length ? ratioOf(opts.units[sku]!, unit) || 1 : 1);
@@ -792,6 +813,13 @@ export function computeDoc(doc: PDoc, policies: Policy[], opts: { holidays?: str
     dueDate, ckttExpected, exchange, term, trace: traceWithVersions(trace, policies),
   };
 }
+
+/** [2026-12-10 kiennt] NT-MH-055 — số sửa tay còn hiệu lực: có số sửa, thành tiền tính ra và thuế suất còn như lúc sửa (đóng góp) */
+export const invoiceFixLive = (fix: InvoiceFix, beforeTaxAuto: number, taxCode: string) =>
+  (fix.beforeTax !== undefined || fix.tax !== undefined) && fix.base === beforeTaxAuto && fix.taxCode === taxCode;
+
+/** [2026-12-10 kiennt] NT-MH-055 — mức lệch số sửa tay được coi là làm tròn: tối đa bằng SL của dòng (ít nhất 1 đồng); quá thì cảnh báo, không chặn (đóng góp) */
+export const invoiceFixTolerance = (qty: number) => Math.max(1, Math.abs(qty));
 
 /** CKTT khi trả tiền: trả đủ & không quá hạn mới được hưởng. */
 export function ckttFor(payable: number, pct: number, dueDate: string | undefined, payDate: string, paid: number) {

@@ -15,6 +15,9 @@
  *       Phiếu XK-VCNB điện tử đã phát hành (einvoice) thì khi duyệt ghi số phiếu thay thế / điều chỉnh vào lịch sử.
  *   - Đã nhận mà chỉ lệch số nhận: BIÊN BẢN CHÊNH LỆCH = xác nhận nhận lại số thực nhận, bắt buộc ghi chú, lưu lịch sử.
  *   - Từ chối nhận: huỷ đầu xuất (trả tồn bên chuyển). Huỷ phiếu: huỷ cả hai đầu. Không xoá phiếu.
+ *   - [2026-12-10 kiennt] NT-KHO-014 — NHẬN THIẾU: bên nhận nhập ĐỦ số xuất (đúng các lô đã xuất), phần lệch phần mềm lập PHIẾU TRẢ nháp
+ *       chuyển ngược (kho nhập → kho xuất của phiếu gốc, return_of_id = phiếu gốc), đúng lô / hạn dùng (lô xuất sau cùng trả trước); dòng phiếu trả
+ *       `<dòng gốc>~<n>`. Số nhận hiển thị = số xuất − số đang trả. Bỏ nhận / huỷ phiếu gốc: phiếu trả còn nháp huỷ theo, đã duyệt xuất thì chặn (đóng góp).
  * Phiếu chuyển từ website bán hàng (cầu nối) vẫn đi thẳng vào sổ như trước, không qua bảng này.
  *
  *   GET  /api/v1/kho/transfers?from=&to=&branchCodes=&warehouses=&status=&search=   danh sách
@@ -73,6 +76,9 @@ export const transferInputSchema = z.object({
   reasonCode: z.string().trim().max(32).optional().transform((x) => x || undefined),
   note: z.string().trim().max(1000).default(''),
   lines: z.array(transferLineSchema).min(1, 'Phiếu chưa có dòng hàng').max(2000),
+  // [2026-12-10 12:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-107: mã đề nghị điều chuyển KHO04 mà phiếu này lập theo — shop NHẬN duyệt trên máy bán. Lớp phân quyền chi nhánh
+  // (modules/access/quyen-chi-nhanh.ts) kiểm đề nghị rồi tính yêu cầu ở chi nhánh nhận; phiếu không ghi trường này (đóng góp)
+  deNghiId: z.string().trim().max(32).optional(),
   /** Nhận luôn khi lưu (mặc định: cùng chi nhánh thì nhận luôn, khác chi nhánh thì chờ thủ kho nhập xác nhận). */
   receiveNow: z.boolean().optional(),
   /** draft = ghi nháp (chưa trừ tồn); ship = duyệt xuất luôn (mặc định — giữ cách cũ "lưu là xuất"). */
@@ -91,17 +97,18 @@ interface Row {
   id: string; doc_no: string; doc_date: string; from_branch_code: string; from_warehouse: string; to_branch_code: string; to_warehouse: string;
   reason_code: string | null; note: string; status: string; lines: TransferLine[]; received_date: string | null; received_by: string | null;
   received_note: string; out_doc_key: string; in_doc_key: string; created_by: string | null; updated_by: string | null; created_at: string; updated_at: string;
-  adjust: AdjustState | null; adjustments: HistoryItem[]; einvoice: EInvoice | null;
+  adjust: AdjustState | null; adjustments: HistoryItem[]; einvoice: EInvoice | null; return_of_id: string | null;
 }
 interface EInvoice { no: string; serial?: string; date?: string }
 interface AdjustState { reason: string; by: string; at: string; both: boolean; confirmedBy?: string; confirmedAt?: string; snapshot: Record<string, unknown> }
-interface HistoryItem { kind: 'adjust' | 'chenh_lech'; reason: string; by: string; at: string; both?: boolean; confirmedBy?: string; approvedBy?: string; approvedAt?: string; changes: string[]; einvoiceOld?: EInvoice | null; einvoiceNew?: EInvoice | null }
+interface HistoryItem { kind: 'adjust' | 'chenh_lech' | 'tra_nhan_thieu'; reason: string; by: string; at: string; both?: boolean; confirmedBy?: string; approvedBy?: string; approvedAt?: string; changes: string[]; einvoiceOld?: EInvoice | null; einvoiceNew?: EInvoice | null }
 
 const COLS = sql`id::text, doc_no, doc_date::text, from_branch_code, from_warehouse, to_branch_code, to_warehouse, reason_code, note, status, lines,
-  received_date::text, received_by, received_note, out_doc_key, in_doc_key, created_by, updated_by, created_at::text, updated_at::text, adjust, adjustments, einvoice`;
+  received_date::text, received_by, received_note, out_doc_key, in_doc_key, created_by, updated_by, created_at::text, updated_at::text, adjust, adjustments, einvoice, return_of_id::text`;
 
-function view(r: Row) {
-  const lines = r.lines.map((l) => ({ ...l, receivedQty: l.receivedQty ?? (r.status === 'received' ? l.qty : undefined) }));
+/** [2026-12-10 kiennt] NT-KHO-014 — `tra`: số đang trả theo dòng (phiếu trả chưa huỷ) → số nhận hiển thị = số xuất − số đang trả (đóng góp) */
+function view(r: Row, tra?: ReadonlyMap<string, number>) {
+  const lines = r.lines.map((l) => ({ ...l, receivedQty: l.receivedQty ?? (r.status === 'received' ? round4(l.qty - (tra?.get(l.lineKey) ?? 0)) : undefined) }));
   const qty = round4(lines.reduce((s, l) => s + l.qty, 0));
   const received = r.status === 'received' ? round4(lines.reduce((s, l) => s + (l.receivedQty ?? l.qty), 0)) : 0;
   return {
@@ -111,8 +118,29 @@ function view(r: Row) {
     createdBy: r.created_by ?? undefined, updatedBy: r.updated_by ?? undefined, createdAt: r.created_at, updatedAt: r.updated_at,
     totalQty: qty, totalReceived: received, short: r.status === 'received' && received < qty,
     adjust: r.adjust ? { reason: r.adjust.reason, by: r.adjust.by, at: r.adjust.at, both: r.adjust.both, confirmedBy: r.adjust.confirmedBy, confirmedAt: r.adjust.confirmedAt } : undefined,
-    adjustments: r.adjustments ?? [], einvoice: r.einvoice ?? undefined,
+    adjustments: r.adjustments ?? [], einvoice: r.einvoice ?? undefined, returnOfId: r.return_of_id ?? undefined,
   };
+}
+
+// [2026-12-10 kiennt] NT-KHO-014 — phiếu trả phần nhận thiếu (đóng góp)
+type PhieuTra = { id: string; doc_no: string; status: string; return_of_id: string; lines: TransferLine[] };
+/** Các phiếu trả còn hiệu lực (chưa huỷ, chưa bị từ chối) của các phiếu gốc. */
+async function phieuTraCua(trx: Db, tenantId: string, ids: readonly string[]): Promise<PhieuTra[]> {
+  if (!ids.length) return [];
+  return (await sql<PhieuTra>`SELECT id::text, doc_no, status, return_of_id::text, lines FROM stock_transfer_docs
+     WHERE tenant_id = ${tenantId} AND return_of_id = ANY(${[...ids]}::bigint[]) AND status NOT IN ('cancelled', 'rejected') ORDER BY id`.execute(trx)).rows;
+}
+/** Dòng gốc của một dòng phiếu trả (`<dòng gốc>~<n>`). */
+const dongGoc = (lineKey: string) => lineKey.slice(0, Math.max(0, lineKey.lastIndexOf('~')));
+/** Số đang trả theo phiếu gốc → dòng gốc. */
+function soDangTra(ds: readonly PhieuTra[]): Map<string, Map<string, number>> {
+  const m = new Map<string, Map<string, number>>();
+  for (const d of ds) {
+    const t = m.get(d.return_of_id) ?? new Map<string, number>();
+    for (const l of d.lines) { const k = dongGoc(l.lineKey); if (k) t.set(k, round4((t.get(k) ?? 0) + l.qty)); }
+    m.set(d.return_of_id, t);
+  }
+  return m;
 }
 export type TransferView = ReturnType<typeof view>;
 
@@ -137,13 +165,15 @@ export async function listTransfers(trx: Db, tenantId: string, q: { from?: strin
        ${q.status === 'pending' ? sql`AND status = 'shipped'` : q.status ? sql`AND status = ${q.status}` : sql``}
        ${s ? sql`AND (lower(doc_no) LIKE ${s} OR lower(note) LIKE ${s} OR lower(lines::text) LIKE ${s})` : sql``}
      ORDER BY doc_date DESC, id DESC LIMIT 5000`.execute(trx)).rows;
-  return rows.map(view);
+  const tra = soDangTra(await phieuTraCua(trx, tenantId, rows.filter((r) => r.status === 'received').map((r) => r.id)));
+  return rows.map((r) => view(r, tra.get(r.id)));
 }
 
 /** Một phiếu + các lô đầu xuất đã xuất theo từng dòng (dòng không ghi lô thì lõi tự chọn — xem ở đây). */
 export async function getTransfer(trx: Db, tenantId: string, id: string) {
   const r = await load(trx, tenantId, id);
-  const v = view(r);
+  const ds = await phieuTraCua(trx, tenantId, [id]);
+  const v = view(r, soDangTra(ds).get(id));
   let lots: Record<string, { lotNo: string; expDate: string | null; qty: number }[]> = {};
   try {
     if (r.status !== 'cancelled' && r.status !== 'rejected') {
@@ -154,7 +184,12 @@ export async function getTransfer(trx: Db, tenantId: string, id: string) {
   const ev = (await sql<{ doc_key: string; status: string; version: number }>`
     SELECT doc_key, status, version FROM accounting_events WHERE tenant_id = ${tenantId} AND doc_key IN (${r.out_doc_key}, ${r.in_doc_key})`.execute(trx)).rows;
   const leg = (k: string) => { const e = ev.find((x) => x.doc_key === k); return e ? { status: e.status, version: e.version } : null; };
-  return { ...v, outLots: lots, ledger: { out: leg(r.out_doc_key), in: leg(r.in_doc_key) } };
+  // [2026-12-10 kiennt] NT-KHO-014 — phiếu trả của phiếu này / phiếu gốc của phiếu trả này (đóng góp)
+  const goc = r.return_of_id ? (await sql<{ doc_no: string }>`SELECT doc_no FROM stock_transfer_docs WHERE tenant_id = ${tenantId} AND id = ${r.return_of_id}::bigint`.execute(trx)).rows[0] : undefined;
+  return {
+    ...v, outLots: lots, ledger: { out: leg(r.out_doc_key), in: leg(r.in_doc_key) },
+    returns: ds.map((d) => ({ id: d.id, docNo: d.doc_no, status: d.status })), returnOf: r.return_of_id && goc ? { id: r.return_of_id, docNo: goc.doc_no } : undefined,
+  };
 }
 
 /**
@@ -429,6 +464,9 @@ export async function startAdjust(trx: Db, auth: AuthContext, id: string, reason
   if (cur.status !== 'shipped' && cur.status !== 'received') throw Errors.conflict(cur.status === 'draft' ? 'Phiếu nháp sửa trực tiếp, không cần điều chỉnh' : 'Phiếu đã huỷ / bị từ chối, không điều chỉnh được');
   if (cur.adjust) throw Errors.conflict('Phiếu đang điều chỉnh');
   if (reason.trim().length < 5) throw Errors.validation('Ghi lý do điều chỉnh (ít nhất 5 ký tự)');
+  // [2026-12-10 kiennt] NT-KHO-014 — đang có phiếu trả phần nhận thiếu thì điều chỉnh sẽ lệch với phiếu trả: xử lý phiếu trả trước (đóng góp)
+  const tra = await phieuTraCua(trx, auth.tenantId, [id]);
+  if (tra.length) throw Errors.conflict(`Phiếu có phiếu trả phần nhận thiếu ${tra.map((d) => d.doc_no).join(', ')} — huỷ phiếu trả trước rồi mới điều chỉnh`);
   const snapshot = Object.fromEntries(SNAP_COLS.map((k) => [k, (cur as unknown as Record<string, unknown>)[k]]));
   const adjust: AdjustState = { reason: reason.trim(), by: auth.actorName || auth.actor, at: new Date().toISOString(), both: cur.status === 'received', snapshot };
   await touch(trx, auth, id, { adjust });
@@ -493,23 +531,90 @@ export async function receiveTransfer(trx: Db, auth: AuthContext, id: string, in
   if (reReceive && input.note.trim().length < 5) throw Errors.validation('Đã nhận rồi: sửa số nhận là lập biên bản chênh lệch — ghi rõ lý do (ít nhất 5 ký tự)');
   const date = input.receivedDate ?? cur.received_date ?? cur.doc_date;
   if (date < cur.doc_date) throw Errors.validation(`Ngày nhận (${date}) không được trước ngày xuất (${cur.doc_date})`);
+  // [2026-12-10 kiennt] NT-KHO-014 — nhận thiếu: nhập ĐỦ số xuất, phần lệch lập phiếu trả nháp (lapPhieuTra). Số đang giữ = số xuất − số các
+  //   phiếu trả chưa huỷ; nhận ít hơn số đang giữ → trả thêm phần chênh; nhiều hơn → chặn (huỷ phiếu trả trước) (đóng góp)
   const byKey = new Map(input.lines.map((l) => [l.lineKey, l.receivedQty]));
+  const traCu = await phieuTraCua(trx, auth.tenantId, [id]);
+  const dangTra = soDangTra(traCu).get(id) ?? new Map<string, number>();
+  const thieu: { l: TransferLine; n: number; giu: number }[] = [];
   const lines = cur.lines.map((l) => {
     const q = byKey.get(l.lineKey);
     if (q !== undefined && q > l.qty) throw Errors.validation(`Dòng ${l.sku}: số nhận (${q}) lớn hơn số xuất (${l.qty})`);
-    return { ...l, receivedQty: q === undefined || q === l.qty ? undefined : q };
+    const giu = round4(l.qty - (dangTra.get(l.lineKey) ?? 0));
+    if (q !== undefined && q > giu) {
+      throw Errors.validation(`Dòng ${l.sku}: đã lập phiếu trả ${round4(l.qty - giu)} nên chỉ còn giữ ${giu}, không nhận ${q} được — huỷ phiếu trả (còn nháp) trước rồi nhận lại`);
+    }
+    if (q !== undefined && q < giu) thieu.push({ l, n: round4(giu - q), giu });
+    const { receivedQty: _r, ...rest } = l;
+    return rest; // nhập đủ số xuất — phần lệch đi bằng phiếu trả
   });
   await touch(trx, auth, id, { status: 'received', lines, received_date: date, received_by: auth.actorName || auth.actor, received_note: input.note });
   const after = await load(trx, auth.tenantId, id);
   await postIn(trx, auth, after);
-  if (reReceive) {
-    // Biên bản chênh lệch: ghi lịch sử số nhận cũ → mới.
-    const changes = cur.lines.flatMap((l) => { const n = after.lines.find((x) => x.lineKey === l.lineKey); const a = l.receivedQty ?? l.qty, b = n?.receivedQty ?? n?.qty ?? a; return a !== b ? [`${l.sku}: nhận ${a} → ${b}`] : []; });
-    const item: HistoryItem = { kind: 'chenh_lech', reason: input.note.trim(), by: auth.actorName || auth.actor, at: new Date().toISOString(), changes };
-    await touch(trx, auth, id, { adjustments: [...(cur.adjustments ?? []), item] });
-    await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'stock_transfer.receipt_difference', objectType: 'stock_transfer', objectId: id, after: { docNo: cur.doc_no, ...item } });
+  const history: HistoryItem[] = [];
+  if (thieu.length) {
+    const tra = await lapPhieuTra(trx, auth, after, thieu, traCu, date);
+    history.push({ kind: 'tra_nhan_thieu', reason: input.note.trim() || `Nhận thiếu — lập phiếu trả ${tra.docNo}`, by: auth.actorName || auth.actor, at: new Date().toISOString(),
+      changes: thieu.map((x) => `${x.l.sku}: nhận ${round4(x.giu - x.n)}/${x.l.qty}, trả ${x.n} bằng phiếu ${tra.docNo}`) });
+  } else if (reReceive) {
+    history.push({ kind: 'chenh_lech', reason: input.note.trim(), by: auth.actorName || auth.actor, at: new Date().toISOString(), changes: [] });
+  }
+  if (history.length) {
+    await touch(trx, auth, id, { adjustments: [...(cur.adjustments ?? []), ...history] });
+    for (const item of history) {
+      await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: item.kind === 'tra_nhan_thieu' ? 'stock_transfer.short_return' : 'stock_transfer.receipt_difference', objectType: 'stock_transfer', objectId: id, after: { docNo: cur.doc_no, ...item } });
+    }
   }
   return getTransfer(trx, auth.tenantId, id);
+}
+
+/**
+ * [2026-12-10 kiennt] NT-KHO-014 — lập phiếu trả NHÁP cho phần nhận thiếu: chuyển ngược (chi nhánh + phân kho nhập → xuất của phiếu gốc), cùng lý do.
+ * Lô: dòng gốc ghi lô thì đúng lô đó; không thì theo các lô đầu xuất đã xuất, lô xuất sau cùng trả trước, trừ phần các phiếu trả trước đã lấy;
+ * mỗi lô một dòng (kèm hạn dùng). Phiếu do phần mềm lập trong lần nhận (không qua quyền lập phiếu của người nhận) — nháp, người có quyền duyệt xuất (đóng góp)
+ */
+async function lapPhieuTra(trx: Db, auth: AuthContext, r: Row, thieu: { l: TransferLine; n: number }[], traCu: readonly PhieuTra[], date: string) {
+  // nuot-loi: chứng từ đầu xuất chưa có lô (dữ liệu cũ) → trả theo lô ghi trên dòng / lô không số, như đầu nhận (postIn)
+  const out = await documentLots(trx, auth.tenantId, r.out_doc_key).catch(() => null);
+  const lines: TransferLine[] = [];
+  for (const { l, n } of thieu) {
+    const i = r.lines.findIndex((x) => x.lineKey === l.lineKey);
+    let lots: { lotNo?: string; expDate?: string; qty: number }[] = l.lotNo ? [{ lotNo: l.lotNo, expDate: l.expDate, qty: l.qty }]
+      : (out?.lines.find((x) => x.lineNo === i + 1)?.lots.filter((x) => x.dir === 'out').map((x) => ({ lotNo: x.lotNo || undefined, expDate: x.expDate ?? undefined, qty: x.qty })) ?? []);
+    const sum = round4(lots.reduce((t, x) => t + x.qty, 0));
+    if (sum < l.qty) lots = [...lots, { lotNo: l.lotNo, expDate: l.expDate, qty: round4(l.qty - sum) }]; // phần không lô (như đầu nhận)
+    // Phần các phiếu trả trước đã lấy (theo lô, từ lô cuối).
+    const used = new Map<string, number>();
+    for (const d of traCu) for (const x of d.lines) if (dongGoc(x.lineKey) === l.lineKey) used.set(x.lotNo ?? '', round4((used.get(x.lotNo ?? '') ?? 0) + x.qty));
+    const con = [...lots].reverse().map((x) => {
+      const u = used.get(x.lotNo ?? '') ?? 0; const bo = Math.min(u, x.qty);
+      used.set(x.lotNo ?? '', round4(u - bo));
+      return { ...x, qty: round4(x.qty - bo) };
+    });
+    let left = n; let k = traCu.flatMap((d) => d.lines).filter((x) => dongGoc(x.lineKey) === l.lineKey).length;
+    for (const x of con) {
+      const take = round4(Math.min(left, x.qty));
+      if (take <= 0) continue;
+      lines.push({ lineKey: `${l.lineKey}~${++k}`, sku: l.sku, name: l.name, unit: l.unit, qty: take, lotNo: x.lotNo, expDate: x.expDate, note: `Trả nhận thiếu ${r.doc_no}` });
+      left = round4(left - take);
+      if (left <= 0) break;
+    }
+    if (left > 0) throw Errors.conflict(`Dòng ${l.sku}: không tìm đủ lô đã xuất để trả ${n} — kiểm lại phiếu ${r.doc_no}`);
+  }
+  const t = await createTransfer(trx, auth, {
+    docNo: '', docDate: date, fromBranchCode: r.to_branch_code, fromWarehouse: r.to_warehouse, toBranchCode: r.from_branch_code, toWarehouse: r.from_warehouse,
+    reasonCode: r.reason_code ?? undefined, note: `Trả phần nhận thiếu của phiếu ${r.doc_no}`, lines, mode: 'draft',
+  });
+  await sql`UPDATE stock_transfer_docs SET return_of_id = ${r.id}::bigint WHERE tenant_id = ${auth.tenantId} AND id = ${t.id}::bigint`.execute(trx);
+  return t;
+}
+
+/** [2026-12-10 kiennt] NT-KHO-014 — bỏ nhận / huỷ phiếu gốc: phiếu trả còn nháp huỷ theo; đã duyệt xuất thì chặn (đóng góp) */
+async function huyPhieuTraNhap(trx: Db, auth: AuthContext, cur: Row, why: string) {
+  const ds = await phieuTraCua(trx, auth.tenantId, [cur.id]);
+  const daXuat = ds.filter((d) => d.status !== 'draft');
+  if (daXuat.length) throw Errors.conflict(`Phiếu trả ${daXuat.map((d) => d.doc_no).join(', ')} đã duyệt xuất — bỏ nhận / huỷ phiếu trả trước rồi mới sửa phiếu ${cur.doc_no}`);
+  for (const d of ds) await touch(trx, auth, d.id, { status: 'cancelled', received_note: why });
 }
 
 /** Bỏ xác nhận nhận: huỷ đầu nhập, phiếu về "đã xuất, chờ nhận". */
@@ -517,6 +622,7 @@ export async function unreceiveTransfer(trx: Db, auth: AuthContext, id: string) 
   const cur = await load(trx, auth.tenantId, id, true);
   if (cur.status !== 'received') throw Errors.conflict('Phiếu chưa nhận');
   if (cur.adjust) throw Errors.conflict('Phiếu đang điều chỉnh: huỷ điều chỉnh trước');
+  await huyPhieuTraNhap(trx, auth, cur, `Bỏ xác nhận nhận phiếu gốc ${cur.doc_no}`);
   await cancelLeg(trx, auth, cur.in_doc_key, `Bỏ xác nhận nhận phiếu chuyển kho ${cur.doc_no}`);
   await touch(trx, auth, id, { status: 'shipped', received_date: null, received_by: null, received_note: '', lines: cur.lines.map(({ receivedQty: _r, ...l }) => l) });
   return getTransfer(trx, auth.tenantId, id);
@@ -539,6 +645,7 @@ export async function cancelTransfer(trx: Db, auth: AuthContext, id: string, rea
   if (cur.adjust) throw Errors.conflict('Phiếu đang điều chỉnh: huỷ điều chỉnh trước');
   if (cur.status === 'draft') { await touch(trx, auth, id, { status: 'cancelled', received_note: reason }); return getTransfer(trx, auth.tenantId, id); }
   const why = `Huỷ phiếu chuyển kho ${cur.doc_no}${reason ? `: ${reason}` : ''}`;
+  await huyPhieuTraNhap(trx, auth, cur, `Huỷ phiếu gốc ${cur.doc_no}`);
   await cancelLeg(trx, auth, cur.in_doc_key, why);
   await cancelLeg(trx, auth, cur.out_doc_key, why);
   await touch(trx, auth, id, { status: 'cancelled', received_note: reason || cur.received_note });

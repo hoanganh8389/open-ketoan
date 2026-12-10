@@ -30,6 +30,13 @@ export const lineSchema = z.object({
   discountAmt: z.number().finite().min(0).optional(),
   // [2026-12-01 11:15 AM kiennt] NT-MH-037 — đơn đặt: đơn giá sửa tay, giao diện không tự đưa về giá hợp đồng (đóng góp)
   priceManual: z.boolean().optional(),
+  // [2026-12-10 kiennt] NT-MH-055 — số sửa tay Thành tiền chưa thuế / Tiền thuế theo hoá đơn GTGT; base / taxCode = số tính và thuế suất lúc sửa (đóng góp)
+  invoiceFix: z.object({
+    beforeTax: z.number().finite().optional(), tax: z.number().finite().optional(),
+    base: z.number().finite(), taxCode: z.string().trim().max(16),
+  }).optional().transform((x) => (x && (x.beforeTax !== undefined || x.tax !== undefined) ? {
+    ...(x.beforeTax !== undefined ? { beforeTax: Math.round(x.beforeTax) } : {}), ...(x.tax !== undefined ? { tax: Math.round(x.tax) } : {}), base: x.base, taxCode: x.taxCode,
+  } : undefined)),
   taxCode: z.string().trim().min(1).max(16).default('V08'),
   lineType: z.enum(['buy', 'gift_seller', 'gift_consumer']).default('buy'),
   lotNo: z.string().trim().max(64).optional(),

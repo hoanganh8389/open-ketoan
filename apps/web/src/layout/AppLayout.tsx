@@ -39,11 +39,12 @@ import { PhienBanLoi } from '@/components/PhienBanLoi';
 // [2026-12-09 08:54 PM Johnny Chu - Chu Hoàng Anh] BAN-SOI-OKT — bước 3: thanh Bàn soi của lõi (một thanh cho cả app; tự ẩn khi Bàn soi tắt / thiếu devtools:read)
 import { InspectorBar } from '@bizcity/web-shell/inspector-bar';
 import { banSoiCall } from '@/features/system/banSoiCall';
+import { ChuongThongBao } from './ThongBao';
 // [2026-12-09 10:09 PM Johnny Chu - Chu Hoàng Anh] BAN-SOI-OKT — ánh xạ biến chủ đề của Bàn soi sang chủ đề open-ketoan; ghim đáy cửa sổ
 const BAN_SOI_CSS = '.okt-ban-soi{position:fixed;left:0;right:var(--rail-w,0px);bottom:0;z-index:80;--card:var(--surface);--foreground:var(--ink-900);--border:var(--line);--border-strong:var(--ink-400);--muted:var(--line-soft);--muted-foreground:var(--ink-500);--primary:var(--brand-600);--primary-soft:var(--brand-50);--destructive:var(--bad);--destructive-soft:var(--bad-bg);--warning:var(--warn);--warning-soft:var(--warn-bg);--success:var(--ok);--success-soft:var(--ok-bg)}body.has-dock .okt-ban-soi{bottom:var(--dock-h)}@media print{.okt-ban-soi{display:none}}';
 
 export function AppLayout() {
-  const { user } = useAuth();
+  const { user, reload } = useAuth();
   const logo = useTenant().data?.logo ?? null; // [2026-11-11 Nguyễn Văn Thủy] logo cài ở HT03 hiện ở đầu trang (đóng góp)
   // Chi nhánh đang làm việc lưu theo đơn vị × người dùng.
   workBranch.setScope(user ? `${user.tenant.id}:${user.id}` : '');
@@ -158,6 +159,8 @@ export function AppLayout() {
           {/* [2026-11-11 Nguyễn Văn Thủy] nút bánh răng mở Thiết lập (đơn vị, người dùng, mẫu in, cấu hình) — không nằm ở menu trái (đóng góp) */}
           {/* [2026-11-16 Nguyễn Văn Thủy] bấm lại nút Thiết lập khi đang mở thì đóng thẻ Thiết lập (đóng góp) */}
           <NutThietLap />
+          {/* [2026-12-10 06:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 S046-5e-1 — Q046-16 = a: chuông thông báo của lõi (trước: mục Thông báo ở thanh mép phải) */}
+          <ChuongThongBao />
           <UserMenu onChangePassword={() => setChangingPassword(true)} />
         </div>
       </header>
@@ -176,10 +179,12 @@ export function AppLayout() {
         </div>
       </main>
       </div>
-      {/* Thanh mép phải: việc cần làm, trợ lý, thông báo. */}
+      {/* Thanh mép phải: việc cần làm, trợ lý (thông báo: chuông trên thanh trên cùng). */}
       <RightRail menu={menu} groups={gon.groups} active={gon.active} assistant={addins.some((a) => a.id === 'tro-ly')} />
       {mobileNav && <MobileNav menu={menu} groups={gon.groups} active={gon.active} onChoose={gon.choose} onClose={() => setMobileNav(false)} />}
       {changingPassword && <ChangePasswordModal onClose={() => setChangingPassword(false)} />}
+      {/* [2026-12-10 03:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2b (Q046-14, DOT-2 §5d-2b): mật khẩu tạm ⇒ hộp đổi mật khẩu bắt buộc, không đóng được */}
+      {user?.mustChangePassword && <ChangePasswordModal batBuoc onClose={() => void reload()} />}
       {/* Mã tra cứu của lỗi API gần nhất (PHASE-019 W1): người dùng chép gửi dev. */}
       <MaTraCuu />
       {/* [2026-12-09 08:54 PM Johnny Chu - Chu Hoàng Anh] BAN-SOI-OKT — bước 3: auto = lượt lỗi thì thanh ẩn, không chồng khay Mã tra cứu; nút "Mở Bàn soi" mở thanh này (?soi=) */}
