@@ -818,6 +818,19 @@ export function computeDoc(doc: PDoc, policies: Policy[], opts: { holidays?: str
 export const invoiceFixLive = (fix: InvoiceFix, beforeTaxAuto: number, taxCode: string) =>
   (fix.beforeTax !== undefined || fix.tax !== undefined) && fix.base === beforeTaxAuto && fix.taxCode === taxCode;
 
+/**
+ * [2026-12-10 kiennt] NT-MH-055 — số sửa tay mới của dòng sau khi gõ ô `f` (thành tiền chưa thuế / tiền thuế) = `n` (đóng góp).
+ * Giữ số sửa còn hiệu lực của ô kia; `n` trống hoặc đúng số tính → bỏ sửa ô này; không còn ô nào sửa → undefined.
+ */
+export function invoiceFixWith(l: LineCalc, f: 'beforeTax' | 'tax', n: number | null): InvoiceFix | undefined {
+  const base = l.fixed ? l.beforeTaxAuto! : l.beforeTax;
+  const auto = f === 'beforeTax' ? base : l.fixed ? l.taxAuto! : l.tax;
+  const cu = l.fixed ? l.invoiceFix : undefined;
+  const fix: InvoiceFix = { ...(cu?.beforeTax !== undefined ? { beforeTax: cu.beforeTax } : {}), ...(cu?.tax !== undefined ? { tax: cu.tax } : {}), base, taxCode: l.taxCode };
+  if (n === null || roundMoney(n) === auto) delete fix[f]; else fix[f] = roundMoney(n);
+  return fix.beforeTax === undefined && fix.tax === undefined ? undefined : fix;
+}
+
 /** [2026-12-10 kiennt] NT-MH-055 — mức lệch số sửa tay được coi là làm tròn: tối đa bằng SL của dòng (ít nhất 1 đồng); quá thì cảnh báo, không chặn (đóng góp) */
 export const invoiceFixTolerance = (qty: number) => Math.max(1, Math.abs(qty));
 

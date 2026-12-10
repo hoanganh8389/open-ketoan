@@ -15,6 +15,7 @@ Mỗi bản ghi đủ sáu mục:
 ### Thêm
 - **Phiếu mua: sửa tay Thành tiền chưa thuế và Tiền thuế của dòng** cho khớp hoá đơn GTGT khi lệch làm tròn (NT-MH-055).
   - Đổi SL / giá / CK / thuế suất thì về số tính. Lệch quá SL của dòng chỉ cảnh báo.
+  - Có ở cả lưới hàng hoá và lưới mua dịch vụ / chi phí mua hàng (dòng đã có đơn giá thì giữ đơn giá).
   - Không migration; bút toán, công nợ theo số sau sửa.
 <!-- [2026-12-10 kiennt] NT-KHO-012, NT-KHO-013 — KHO04 theo khung giao diện chung; Duyệt tách khỏi lập phiếu chuyển kho, phiếu lập nháp, kho nhập (đóng góp) -->
 ### Đổi

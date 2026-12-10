@@ -2,11 +2,12 @@
 /**
  *   - bộ tính: số sửa áp khi số tính + thuế suất còn như lúc sửa; chỉ sửa thành tiền → thuế tính lại; đổi SL / thuế suất → bỏ số sửa;
  *     giá gồm thuế → tổng gồm thuế giữ nguyên;
+ *   - invoiceFixWith (dùng chung hai lưới): gõ ô → số sửa, giữ ô kia, gõ đúng số tính / trống → bỏ; chứng từ mua dịch vụ (cost) áp như phiếu nhập;
  *   - máy chủ: lưu → đọc lại giữ số sửa, tổng phải trả theo số sửa; duyệt → bút toán kho / thuế / công nợ theo số sửa.
  * Dữ liệu giả.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { computeDoc, invoiceFixTolerance, type PDoc, type PLine } from '@bizcity/mua-hang-domain';
+import { computeDoc, invoiceFixTolerance, invoiceFixWith, type PDoc, type PLine } from '@bizcity/mua-hang-domain';
 import { call, setupTenant, type TestCtx } from './helpers.js';
 
 const dong = (p: Partial<PLine> = {}): PLine => ({ lineKey: 'a', sku: 'MA-055', name: 'Hàng 055', unit: 'Hộp', qty: 3, price: 33_333, taxCode: 'V08', lineType: 'buy', ...p });
@@ -38,6 +39,22 @@ describe('NT-MH-055 — bộ tính', () => {
     expect([goc.beforeTax, goc.tax]).toEqual([100_000, 8_000]);
     const c = tinh({ ...l, invoiceFix: { beforeTax: 100_001, base: 100_000, taxCode: 'V08' } }, true);
     expect([c.lines[0]!.beforeTax, c.lines[0]!.tax, c.payable]).toEqual([100_001, 7_999, 108_000]);
+  });
+  it('invoiceFixWith: gõ thành tiền rồi thuế → giữ cả hai; gõ lại đúng số tính / trống → bỏ từng ô', () => {
+    const c0 = tinh(dong()).lines[0]!;
+    const f1 = invoiceFixWith(c0, 'beforeTax', 100_000);
+    expect(f1).toEqual({ beforeTax: 100_000, base: 99_999, taxCode: 'V08' });
+    const c1 = tinh(dong({ invoiceFix: f1 })).lines[0]!;
+    const f2 = invoiceFixWith(c1, 'tax', 7_999);
+    expect(f2).toEqual({ beforeTax: 100_000, tax: 7_999, base: 99_999, taxCode: 'V08' });
+    const c2 = tinh(dong({ invoiceFix: f2 })).lines[0]!;
+    expect(invoiceFixWith(c2, 'beforeTax', 99_999)).toEqual({ tax: 7_999, base: 99_999, taxCode: 'V08' });
+    expect(invoiceFixWith(c1, 'beforeTax', null)).toBeUndefined();
+  });
+  it('chứng từ mua dịch vụ (cost): số sửa áp như phiếu nhập', () => {
+    const d = { ...phieu(dong({ sku: '', name: 'Cước internet', qty: 1, price: 272_727, taxCode: 'V10', invoiceFix: { tax: 27_273, base: 272_727, taxCode: 'V10' } })), kind: 'cost' } as PDoc;
+    const c = computeDoc(d, []);
+    expect([c.lines[0]!.beforeTax, c.lines[0]!.tax, c.payable]).toEqual([272_727, 27_273, 300_000]);
   });
   it('dòng quà không áp số sửa; mức lệch làm tròn = SL dòng, tối thiểu 1', () => {
     const q = tinh(dong({ lineType: 'gift_seller', price: 0, invoiceFix: { beforeTax: 5, base: 0, taxCode: 'V08' } })).lines[0]!;

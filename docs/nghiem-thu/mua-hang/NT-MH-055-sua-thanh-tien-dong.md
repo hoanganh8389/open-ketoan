@@ -4,7 +4,7 @@
 | | |
 |---|---|
 | Phân hệ | Mua hàng |
-| Màn hình | Chứng từ mua hàng (phiếu nhập mua, đơn đặt, trả hàng… — lưới hàng của PhieuMuaForm) |
+| Màn hình | Chứng từ mua hàng: lưới hàng của PhieuMuaForm (phiếu nhập mua, đơn đặt, trả hàng…) và lưới mua dịch vụ / chi phí mua hàng / mua không qua kho (DongDichVu) |
 | Bộ phận yêu cầu | Phòng kế toán |
 | Ngày tạo | 10/12/2026 |
 | Trạng thái | Chờ nghiệm thu |
@@ -29,6 +29,10 @@ Kế toán cần ghi đúng số trên hoá đơn để:
 - Không chặn mức lệch (người dùng chọn). Lệch quá **số lượng của dòng** đồng (tối thiểu 1 đồng) so với số phần mềm tính thì ô tô vàng, rê chuột thấy số tính và mức lệch.
 - Không migration, không đổi luật hạch toán: bút toán đọc thành tiền / thuế của dòng như cũ.
 
+- Lưới mua dịch vụ (bổ sung theo yêu cầu 10/12/2026: "cho sửa thành tiền cả ở lưới mua dịch vụ"):
+  - ô **Thành tiền**: dòng **đã có đơn giá** lúc bấm vào ô → giữ đơn giá, ghi số sửa tay như lưới hàng hoá; dòng **chưa có đơn giá** → như cũ, đơn giá = thành tiền ÷ số lượng;
+  - ô **Tiền thuế** nhập được, có ↺ và tô vàng như lưới hàng hoá.
+
 ## 3. Các bước thao tác
 1. Mở phiếu mua (mới hoặc nháp). Cột **Thành tiền chưa thuế (sau CK)** và **Tiền thuế** của dòng hàng mua là ô nhập số.
 2. Gõ số trên hoá đơn vào Thành tiền chưa thuế. Tiền thuế, Thành tiền gồm thuế, dòng Cộng và Tổng tiền thanh toán tính lại theo.
@@ -43,13 +47,17 @@ Kế toán cần ghi đúng số trên hoá đơn để:
 - Đổi SL thành 4 → ô về 133.332, thuế tính lại.
 - Lệch 5.000 đồng trên dòng SL 3 → ô tô vàng, rê chuột thấy "Phần mềm tính 99.999 — lệch 5.001"; vẫn ghi được.
 
+7. Lưới mua dịch vụ: dòng 3 × 33.333 (thành tiền 99.999), gõ Thành tiền 100.000 → đơn giá vẫn 33.333, ô đậm + ↺; dòng mới chưa có đơn giá, gõ Thành tiền 50.000 → đơn giá 50.000.
+
 ## 5. Kết quả chạy
 Ngày 10/12/2026, nhánh `feat/mh-sua-thanh-tien`:
-- `apps/api/test/nt-mh-055-sua-thanh-tien-dong.test.ts`: 7/7 qua.
+- `apps/api/test/nt-mh-055-sua-thanh-tien-dong.test.ts`: 9/9 qua (thêm `invoiceFixWith` dùng chung hai lưới và chứng từ mua dịch vụ `cost`).
   - Bộ tính: các ví dụ ở mục 4; giá gồm thuế (sửa 100.000 → 100.001 thì thuế 7.999, tổng 108.000 giữ nguyên); dòng quà không áp.
   - Máy chủ: lưu → đọc lại giữ `invoiceFix`; duyệt → Nợ 15x 100.000, Nợ 133 7.999, Có 331 107.999. Gửi `invoiceFix` không có số sửa thì bỏ qua.
 - Bộ test phiếu mua (`mua-hang*`, `nt-mh*`): 22 tệp, 209/209 qua.
 - Thử tay trên bản sao dữ liệu thật (phiếu nháp, không ghi):
   - sửa thành tiền 42.000.000 → 42.000.001: ô đậm, có ↺, Cộng và Tổng thanh toán 46.200.001;
   - tiền thuế 4.200.050 trên dòng SL 1: ô vàng, rê chuột "phần mềm tính 4.200.000, lệch +50";
-  - bấm ↺ thì thành tiền về 42.000.000; đổi SL 2 thì cả hai ô về số tính 84.000.000 / 8.400.000.
+  - bấm ↺ thì thành tiền về 42.000.000; đổi SL 2 thì cả hai ô về số tính 84.000.000 / 8.400.000;
+  - chi phí mua hàng (lưới dịch vụ), chứng từ mới không ghi: 3 × 33.333 → gõ 100.000, đơn giá giữ 33.333, Tổng 108.000; thuế 7.999 → Tổng 107.999;
+    dòng mới chưa có đơn giá gõ 50.000 → đơn giá 50.000.
