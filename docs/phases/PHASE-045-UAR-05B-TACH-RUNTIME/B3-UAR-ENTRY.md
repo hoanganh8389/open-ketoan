@@ -187,3 +187,25 @@ Còn lại để B3b thành mã thật (không phải bản nháp):
 **Ngoài phạm vi:** đổi `docker/api-entrypoint.sh` / `npm start` sang `main-uar` (S045-15); đồng hồ 60 giây không đo trong test (cùng hàm `tickClock`, đã có `events.test.ts`); B4.
 
 **Kết quả (2026-12-08):** <!-- [2026-12-08 06:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-22 xong -->#1103 vào `dev` (910d7268), đúng bảng trên. `uar-events.test.ts` 4/4: `events: false` ⇒ sau 3 giây sự kiện còn `pending`, 0 lượt; subscriber trùng đường cũ; mặc định ⇒ giao cả sự kiện mới lẫn sự kiện đang chờ (`done`, 1 lượt) trong vài giây; `close()` ⇒ `STOPPED`. Đột biến (mặc định `false`; bỏ truyền tuỳ chọn) đều đỏ. Cùng 6 tệp UAR + `events.test.ts`: 29/29.
+
+## 12. S045-15 — chuyển runtime mặc định sang UAR (chủ dự án 10/12)
+<!-- [2026-12-11 12:06 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-15: chia bước B6-1…B6-4; B6-1 xong -->
+
+Chủ dự án 2026-12-10: "chuyển runtime mặc định sang UAR, canary và loại bỏ runtime riêng luôn". Chia bốn bước, mỗi bước một PR dùng được:
+
+| Bước | Việc | Trạng thái |
+|---|---|---|
+| B6-1 | Lấp chỗ đường UAR còn thiếu so với `main.ts` / `app.ts`, chưa đổi lối khởi động nào | xong (dưới) |
+| B6-2 | Canary trên `dev`: `docker/api-entrypoint.sh`, `npm start`, `npm run dev` gọi `main-uar`; `main.ts` giữ làm đường lùi một bản (`start:cu`); bộ test mặc định chạy đường UAR | ☐ |
+| B6-3 | `buildApp()` của test và job `db-migrate` (`db/setup.ts`) dựng qua `createKetoanServer`; 93 tệp test gọi `buildApp` trực tiếp chạy trên UAR; cả bộ test đạt | ☐ |
+| B6-4 | Gỡ `main.ts`, `buildApp` đường cũ, cờ `withAuth` / `coreHealth`, nhánh health cũ; `kiem-nang-cap.sh` khởi động bản này bằng `main-uar` (bản trước vẫn `main.ts`) | ☐ sau một bản phát hành có canary |
+
+**B6-1 — ba chỗ thiếu (tìm khi đối chiếu `main.ts` với `main-uar.ts`):**
+
+| # | `main.ts` / `app.ts` | Đường UAR trước B6-1 | Sửa (`main-uar.ts`) |
+|---|---|---|---|
+| 1 | `bodyLimit` 20 MiB | lõi tạo Fastify mặc định 1 MiB ⇒ thân 2 MiB bị 413 `FST_ERR_CTP_BODY_TOO_LARGE` (tệp nhập, ảnh chứng từ) | hook `onRoute` đặt `bodyLimit` 20 MiB cho route của app (`KETOAN_BODY_LIMIT`); route khai riêng thì giữ |
+| 2 | `AUTO_MIGRATE=1` tự áp migration; còn lại thiếu migration thì dừng, báo "chạy job db-migrate trước" | không áp; thiếu migration vẫn khởi động, chỉ readiness đỏ `UAR_SCHEMA_PENDING` | `prepareKetoanSchema()` chạy trong `start()` trước khi lắp server, cùng hành vi và câu báo như `main.ts` |
+| 3 | log: stdout + dòng ≥ `LOG_FILE_LEVEL` chép ra tệp, tắt khi test | `logger: true` của lõi: không có phần tệp | truyền `loggerOptions({ …, fileLevel })` như `app.ts` |
+
+Test `apps/api/test/b6-uar-ngang-main.test.ts`: 4 / 4 trên cả hai đường; đột biến bỏ hook `onRoute` ⇒ đường UAR đỏ đúng ca 2 MiB (413). Bảy tệp UAR liên quan (uar-main, uar-events, uar-info, uar-readiness, b4-duong-chay, b4c-khoi-dong, nhat-ky-loi): 63 / 63. Giới hạn thân chỉ áp cho route đăng ký trong `extend` (route của app); route do lõi tự gắn giữ mặc định của lõi.
