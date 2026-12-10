@@ -24,6 +24,7 @@ import { M } from '../lib';
 import { GiaoHangCaiDat } from './GiaoHangCaiDat';
 // [2026-11-30 03:39 PM Võ Hoàng] NGHIEM-THU — NT-BH-076: khối ⑥ ngưỡng cảnh báo cửa hàng (đóng góp)
 import { CanhBaoCaiDat } from './CanhBaoCaiDat';
+import { BillCaiDat } from './BillCaiDat';
 
 type Values = {
   returnDays: number; requireOpenShift: boolean; shiftScope: 'branch' | 'device'; cashDiffAlert: number;
@@ -328,6 +329,10 @@ export function CaiDatPage() {
             </label>
           </Field>
         ))}
+      </Block>
+
+      <Block title="⑧ Bill máy bán" hint="Logo + website / Facebook in trên bill của mọi cửa hàng. Tên shop + số điện thoại do từng shop khai ở màn Cài đặt trên máy bán. Ghi riêng bằng nút của khối này.">
+        <BillCaiDat />
       </Block>
 
       {save.error && <ErrorBox error={errorText(save.error)} />}

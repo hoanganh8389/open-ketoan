@@ -39,6 +39,9 @@ export const POS_SETTING_KEYS = {
   // [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-108: bán ghi nợ tại máy bán — khách trả một phần, nợ phần còn lại (công nợ 131 theo khách) (đóng góp)
   /** NT-BH-108: cho khách nợ tại máy bán (trả một phần, ghi nợ phần còn lại; bắt tên + SĐT). */
   featureSellOnCredit: 'bizcity.pos.feature_sell_on_credit',
+  // [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-113: logo + website / Facebook in trên bill máy bán, chung cả công ty (đóng góp)
+  receiptLogoUrl: 'bizcity.pos.receipt_logo_url',
+  receiptWebsite: 'bizcity.pos.receipt_website',
 } as const;
 
 /** Mặc định khi đọc lỗi / giá trị lạ (trùng mặc định của registry). */
@@ -144,4 +147,16 @@ export async function crossShopPolicy(ctx: Pick<ActionContext, 'settings'>): Pro
     ctx.settings.get<unknown>(POS_SETTING_KEYS.returnCrossShopOffShops),
   ]);
   return { enabled: typeof on === 'boolean' ? on : POS_SETTING_DEFAULTS.returnCrossShop, offShops: parseShopList(off) };
+}
+
+// [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-113: bill máy bán — logo + website / Facebook chung (BH17); tên shop + SĐT mỗi shop khai ở máy bán (đóng góp)
+/** Logo (URL http/https hoặc đường dẫn /…) + website / Facebook in trên bill. Giá trị lạ / trống → ''. */
+export async function receiptSettings(ctx: Pick<ActionContext, 'settings'>): Promise<{ logoUrl: string; website: string }> {
+  const [logo, web] = await Promise.all([
+    ctx.settings.get<unknown>(POS_SETTING_KEYS.receiptLogoUrl),
+    ctx.settings.get<unknown>(POS_SETTING_KEYS.receiptWebsite),
+  ]);
+  const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+  const url = text(logo, 500);
+  return { logoUrl: /^(https?:\/\/|\/)\S+$/i.test(url) ? url : '', website: text(web, 200) };
 }

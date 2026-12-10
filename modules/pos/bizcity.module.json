@@ -336,7 +336,7 @@
     "bizcity.pos.delivery_stale_days",
     "bizcity.pos.return_days_by_shop",
     "bizcity.pos.return_cross_shop",
-    "bizcity.pos.return_cross_shop_off_shops",
+    "bizcity.pos.return_cross_shop_off_shops", "bizcity.pos.receipt_logo_url", "bizcity.pos.receipt_website",
     "bizcity.pos.alert_thresholds",
     "bizcity.pos.promo_expiry_days",
     "bizcity.pos.alert_cost_accounts",
