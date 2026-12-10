@@ -19,6 +19,7 @@ import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { kiemSoNoUif } from './kiem-so-no-uif.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WIN = process.platform === 'win32';
@@ -248,7 +249,11 @@ function main() {
         if (f.findings.length > 5) console.log(`      … còn ${f.findings.length - 5}`);
       }
     }
-    const ok = k.ok && cmp.ok;
+    // [2026-12-10 04:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — UIF-U2: sổ nợ UIF không được tăng; thiếu bộ kiểm open-silk ⇒ in BỎ QUA, không chặn, không tính là đạt
+    const uif = kiemSoNoUif(ROOT);
+    console.log(`${{ pass: '✔', fail: '✘', skip: '·', error: '✘' }[uif.status]} sổ nợ UIF: ${uif.status === 'skip' ? 'BỎ QUA (không phải đạt) — ' : ''}${uif.message}`);
+    for (const x of uif.increases) console.log(`      ${x.file}  ${x.rule}: ${x.n} chỗ, sổ nợ ${x.debt}`);
+    const ok = k.ok && cmp.ok && !['fail', 'error'].includes(uif.status);
     console.log(ok ? 'ĐẠT — đẩy được. Dán khối bằng chứng vào PR: node scripts/cham-pr.mjs --mau-bang-chung' : 'CHẶN — sửa các mục ✘ rồi đẩy lại (R-FLOW-5, R-REV-17). Đỏ có sẵn trên main không tính.');
     process.exit(ok ? 0 : 1);
   }
