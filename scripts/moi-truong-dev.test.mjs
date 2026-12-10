@@ -1,7 +1,7 @@
 // [2026-11-25 08:41 PM Johnny Chu - Chu Hoàng Anh] FLOW — STD-12: thử phần thuần của moi-truong-dev — so đỏ mới với main, phiên bản Node, gói cũ
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { installStale, newReds, nodeOk } from './moi-truong-dev.mjs';
+import { aiAttributionLines, findAiCommits, installStale, newReds, nodeOk, stripAiAttribution } from './moi-truong-dev.mjs';
 
 const sc = (...rs) => ({ results: rs });
 const r = (id, status, fps) => ({ id, title: id, status, findings: fps.map((fp) => ({ fp, file: fp.split('|')[1], message: fp })) });
@@ -41,4 +41,28 @@ test('gói cài cũ hơn package-lock thì cần npm install', () => {
   assert.equal(installStale(5000, null), true);
   assert.equal(installStale(10_000, 2000), true);
   assert.equal(installStale(2000, 10_000), false);
+});
+
+// [2026-12-10 08:37 PM Johnny Chu - Chu Hoàng Anh] NO-AI-TRAILER — dòng attribution AI trong commit (R-NO-AI-ATTRIBUTION)
+test('Co-Authored-By của trợ lý AI bị bắt; người thật và Signed-off-by thì không', () => {
+  const msg = 'feat: x\n\nthân\n\nSigned-off-by: Nguyễn Văn A <a@x.vn>\nCo-Authored-By: Trần B <b@x.vn>\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nco-authored-by: GitHub Copilot <copilot@github.com>';
+  assert.deepEqual(aiAttributionLines(msg), ['Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>', 'co-authored-by: GitHub Copilot <copilot@github.com>']);
+  assert.deepEqual(aiAttributionLines('fix: y\n\nCo-Authored-By: Trần B <b@x.vn>'), []);
+});
+
+test('dòng "Generated with" của agent bị bắt; chữ Claude trong thân bài thì không', () => {
+  assert.deepEqual(aiAttributionLines('docs: z\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)'), ['🤖 Generated with [Claude Code](https://claude.com/claude-code)']);
+  assert.deepEqual(aiAttributionLines('docs: hướng dẫn cài Claude Code cho dev\n\nCLAUDE.md nói rõ cách dùng'), []);
+});
+
+test('bỏ dòng attribution AI, giữ Signed-off-by và người thật, không để dòng trống thừa', () => {
+  const msg = 'feat: x\n\nthân\n\nSigned-off-by: A <a@x.vn>\nCo-Authored-By: Trần B <b@x.vn>\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n';
+  assert.equal(stripAiAttribution(msg), 'feat: x\n\nthân\n\nSigned-off-by: A <a@x.vn>\nCo-Authored-By: Trần B <b@x.vn>\n');
+  assert.equal(stripAiAttribution('feat: y\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n'), 'feat: y\n');
+});
+
+test('đọc git log: chỉ commit có dòng AI được trả về', () => {
+  const log = 'aaa1\x1ffeat: một\x1ffeat: một\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\n\x1e\nbbb2\x1ffix: hai\x1ffix: hai\n\nSigned-off-by: A <a@x.vn>\n\x1e\n';
+  assert.deepEqual(findAiCommits(log), [{ sha: 'aaa1', subject: 'feat: một', lines: ['Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>'] }]);
+  assert.deepEqual(findAiCommits(''), []);
 });
