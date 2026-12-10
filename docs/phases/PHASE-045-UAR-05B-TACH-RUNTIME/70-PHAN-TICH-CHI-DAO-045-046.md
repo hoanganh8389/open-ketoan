@@ -338,6 +338,7 @@ Bảng E (§6) vì thế đổi: **E1 xong** (đặc tả có đường dẫn), 
 | **Ngưỡng đạt** (mốc − 80%) | **≤ 88 089** |
 | Đo 10/12 trên `dev` `e1c71170` | 121 259 |
 | Còn phải giảm để chạm ngưỡng | 33 170 |
+| Đo 10/12 23:00 trên `dev` `a7418149` (bảng đã bỏ `tools/lean-code/**`, `package-lock.json`) <!-- [2026-12-10 11:04 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-11: số đo cũ 149 140 tính nhầm sổ nợ Lean Code --> | 122 132 (tỷ lệ đạt 0% — hơn mốc 1 689) |
 
 Ngưỡng 88 089 gần với mốc bảo thủ 90 000 mà chỉ đạo đã nêu, nên không đổi hướng đi; chỉ đổi cách chấm. Cách đọc khác ("80 000 ÷ 0,8 = 100 000") dễ hơn nhiều và gần như đạt chỉ bằng S046 còn lại; tôi không chọn vì nó không buộc phải làm web-shell.
 
