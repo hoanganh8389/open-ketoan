@@ -41,7 +41,7 @@ const FEATURE_KEYS_ON: Record<string, string[]> = {
 };
 // Action GET cần tham số truy vấn mới chạy được (khuôn input cho phép trống nhưng handler đòi): truyền mẫu tường minh, không bỏ qua chung.
 const SAMPLE_QUERY: Record<string, string> = {
-  'pos.stock.others': 'skus=MC-SKU-1', // handler đòi ít nhất một mã hàng ("Chọn mã hàng để xem tồn")
+  'pos.stock.others': 'skus=MC-SKU-1', // khuôn input bắt buộc ít nhất một mã hàng ("Chọn mã hàng để xem tồn", POS-SKUS)
   // cổng đơn online cho bot (NT-BH-109): khuôn input bắt buộc chi nhánh / từ khoá / số điện thoại
   'pos.online.bot.catalog': 'branch=CN01',
   'pos.online.bot.products': 'branch=CN01&q=MC',
