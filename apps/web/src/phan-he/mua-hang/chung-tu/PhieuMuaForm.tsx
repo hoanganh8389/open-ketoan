@@ -32,7 +32,7 @@ import { DockScope, MinimizeButton, useDockWindow } from '@/layout/WindowDock';
 import { ChuoiChungTu } from '../thanh-phan/ChuoiChungTu';
 import { refOf } from '@ketoan/contracts';
 import {
-  COST_TYPES, TAX_RATE, amountTax, daysBetween, termBaseDate, ctkmCuaDong, autoLineType, baseUnitOf, brandMix, ckttFor, computeDoc, defaultUnitFor, deliveryBranchOf, deliveryBranches, invoiceKey, invoicePlanText, invoicesOf, orderProgress, orderProgressByBranch, orderReconcile, priceFor, promoBoard, ratioOf, receiptFromOrder, skuInfo, syncGifts, termFromRule, termText,
+  COST_TYPES, TAX_RATE, amountTax, daysBetween, termBaseDate, ctkmCuaDong, autoLineType, baseUnitOf, brandMix, ckttFor, computeDoc, defaultUnitFor, invoiceFixTolerance, deliveryBranchOf, deliveryBranches, invoiceKey, invoicePlanText, invoicesOf, orderProgress, orderProgressByBranch, orderReconcile, priceFor, promoBoard, ratioOf, receiptFromOrder, skuInfo, syncGifts, termFromRule, termText,
   type DocInvoice, type InvoicePlan, type LineType, type PDoc, type PLine, type ProductUnit, type PromoRow, type SupplierProduct,
   type Check, type TraceItem,
 } from '@bizcity/mua-hang-domain';
@@ -421,6 +421,35 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
   const setLine = (key: string, p: Partial<PLine>) => {
     const tinhHsd = ('sku' in p || 'mfgDate' in p) && !('expDate' in p);
     setV((x) => ({ ...x, lines: x.lines.map((l) => (l.lineKey === key ? (tinhHsd ? hsdDong(x, l, { ...l, ...p }) : { ...l, ...p }) : l)) })); setDirty(true);
+  };
+
+  // [2026-12-10 kiennt] NT-MH-055 — sửa tay Thành tiền chưa thuế / Tiền thuế cho khớp hoá đơn GTGT. Ghi kèm số phần mềm tính và thuế suất lúc sửa:
+  // đổi SL / giá / CK / thuế suất thì bộ tính tự bỏ số sửa. Trống ô (hoặc gõ đúng số tính) = bỏ sửa ô đó (đóng góp)
+  type DongTinh = (typeof calc)['lines'][number];
+  const suaTienDong = (l: DongTinh, f: 'beforeTax' | 'tax', n: number | null) => {
+    const base = l.fixed ? l.beforeTaxAuto! : l.beforeTax;
+    const auto = f === 'beforeTax' ? base : l.fixed ? l.taxAuto! : l.tax;
+    const cu = l.fixed ? l.invoiceFix : undefined;
+    const fix = { ...(cu?.beforeTax !== undefined ? { beforeTax: cu.beforeTax } : {}), ...(cu?.tax !== undefined ? { tax: cu.tax } : {}), base, taxCode: l.taxCode };
+    if (n === null || Math.round(n) === auto) delete fix[f]; else fix[f] = Math.round(n);
+    setLine(l.lineKey, { invoiceFix: fix.beforeTax === undefined && fix.tax === undefined ? undefined : fix });
+  };
+  /** Ô tiền của dòng mua: chỉ xem → số; được sửa → ô nhập, đậm khi sửa tay, vàng khi lệch quá mức làm tròn (không chặn). */
+  const oTienDong = (l: DongTinh, f: 'beforeTax' | 'tax') => {
+    const val = f === 'beforeTax' ? l.beforeTax : l.tax;
+    if (readOnly) return <span title={l.fixed && l.invoiceFix?.[f] !== undefined ? 'Số sửa tay theo hoá đơn GTGT' : undefined} style={l.fixed && l.invoiceFix?.[f] !== undefined ? { fontWeight: 700 } : undefined}>{fmt0(val)}</span>;
+    const tay = Boolean(l.fixed && l.invoiceFix?.[f] !== undefined);
+    const auto = !l.fixed ? val : f === 'beforeTax' ? l.beforeTaxAuto! : l.taxAuto!;
+    const lech = val - auto;
+    const vuot = tay && Math.abs(lech) > invoiceFixTolerance(l.qty);
+    const ten = f === 'beforeTax' ? 'thành tiền chưa thuế' : 'tiền thuế';
+    return <span className="row" style={{ gap: 2, justifyContent: 'flex-end', flexWrap: 'nowrap' }}>
+      <NumInput style={{ width: 100, ...(tay ? { fontWeight: 700 } : {}), ...(vuot ? { background: '#fef3c7', borderColor: '#f59e0b' } : {}) }} decimals={0} blankZero={false} value={val}
+        title={tay ? `Đã sửa tay theo hoá đơn — phần mềm tính ${fmt0(auto)}, lệch ${lech > 0 ? '+' : ''}${fmt0(lech)}${vuot ? ' (quá mức làm tròn — kiểm lại số hoá đơn)' : ''}. Đổi SL / giá / CK / thuế suất thì về số tính`
+          : `Sửa ${ten} cho khớp hoá đơn GTGT (lệch làm tròn) — xoá trống để về số phần mềm tính`}
+        onChange={(n) => suaTienDong(l, f, n)} />
+      {tay && <button type="button" className="btn btn-xs btn-ghost" title={`Về số tính ${fmt0(auto)}`} onClick={() => suaTienDong(l, f, null)}>↺</button>}
+    </span>;
   };
 
   // [2026-11-21 12:00 AM Nguyễn Văn Thủy] MH — ngân sách mua của đơn đặt lấy theo hạn mức công nợ còn lại: của hợp đồng đã chọn, không thì hạn mức chung / ngoài hợp đồng (docs/nghiep-vu/28) (đóng góp)
@@ -2132,10 +2161,10 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                             {(co('thue') || thieuThue.length > 0) && <td><ChonThue value={l.taxCode} ngay={v.docDate} style={{ width: 92 }} title="Thuế suất GTGT — tự điền theo dòng giá (hợp đồng / NCC) rồi theo danh mục mặt hàng; sửa tay được (cả đơn đặt hàng — NT-MH-033)" onChange={(c) => setLine(l.lineKey, { taxCode: c })} /></td>}
                           </>],
                           ['tien', <>
-                            {co('tien') && <td className="num">{l.lineType === 'buy' ? fmt0(l.beforeTax) : <span className="muted">tặng</span>}</td>}
+                            {co('tien') && <td className="num">{l.lineType === 'buy' ? oTienDong(l, 'beforeTax') : <span className="muted">tặng</span>}</td>}
                           </>],
                           ['vat', <>
-                            {co('vat') && <td className="num">{l.lineType === 'buy' ? fmt0(l.tax) : fmt(l.tax)}</td>}
+                            {co('vat') && <td className="num">{l.lineType === 'buy' ? oTienDong(l, 'tax') : fmt(l.tax)}</td>}
                           </>],
                           ['gom', <>
                             {co('gom') && <td className="num"><b>{l.lineType === 'buy' ? fmt0(l.beforeTax + l.tax) : ''}</b></td>}

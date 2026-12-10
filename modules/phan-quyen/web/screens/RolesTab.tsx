@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { Empty, ErrorBox, Field, Loading, errorText, useApi, useQuery, useQueryClient } from '@bizcity/ui-kit';
 import { WriteDialog } from './WriteDialog';
 import { RoleEditor } from './RoleEditor';
-import { columnSummary, ROLE_TEXT, roleLabel, type MatrixData, type RoleDetail } from '../lib/matrix';
+import { columnSummary, fromCoreRole, ROLE_TEXT, roleLabel, rolePath, TENANT_KEY_RE, toTenantKey, type CoreRoleDetail, type MatrixData } from '../lib/matrix';
 import { planTemplate, templateOf, type TemplateItem } from '../lib/template';
 
 /** Thư viện vai trò mẫu (Kho thư viện, `kind: permission-template`). */
@@ -19,7 +19,7 @@ const BASE_ROLES: { value: string; label: string }[] = [
   { value: 'chief_accountant', label: 'Kế toán trưởng' }, { value: 'accountant', label: 'Kế toán' }, { value: 'viewer', label: 'Người xem' },
   { value: 'developer', label: 'Nhà phát triển' }, { value: 'auditor', label: 'Kiểm soát' }, { value: 'staff', label: 'Nhân viên (chỉ theo chi nhánh)' }, // [2026-11-17 02:25 PM khanhtd] NT-HT-003 — vai trò staff (Nhân viên, migration 0149)
 ];
-const CODE_RE = /^[a-z][a-z0-9_-]{1,39}$/;
+// [2026-12-10 09:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c-web (DOT-2 §5d-2c): vai tạo mới theo lõi có mã r-<slug> (người nhập phần sau, màn tự thêm tiền tố)
 
 type Dialog = { kind: 'create' } | { kind: 'rename'; role: RoleRow } | { kind: 'toggle'; role: RoleRow } | { kind: 'template' };
 
@@ -92,12 +92,12 @@ export function RolesTab() {
       )}
 
       {dialog?.kind === 'create' ? (
-        <WriteDialog title="Tạo vai trò của đơn vị" confirmLabel="Tạo vai trò" valid={CODE_RE.test(code) && label.trim().length > 0} onClose={close}
+        <WriteDialog title="Tạo vai trò của đơn vị" confirmLabel="Tạo vai trò" valid={TENANT_KEY_RE.test(toTenantKey(code)) && label.trim().length > 0} onClose={close}
           onSubmit={async (v) => {
-            await api.post('/api/v1/roles', { code, label: label.trim(), kind, ...(kind === 'restriction' ? {} : { baseRole }), reason: v.reason });
+            await api.post('/api/v1/roles', { code: toTenantKey(code), label: label.trim(), kind, ...(kind === 'restriction' ? {} : { baseRole }), reason: v.reason });
             await refresh();
           }}>
-          <Field label="Mã" hint="Chữ thường, số, _ hoặc -; 2–40 ký tự; không đổi được sau khi tạo">
+          <Field label="Mã" hint={`Chữ thường, số, gạch nối; mã lưu là ${toTenantKey(code || 'ten-vai')}; không đổi được sau khi tạo`}>
             <input className="input" value={code} onChange={(e) => setCode(e.target.value)} />
           </Field>
           <Field label="Tên hiển thị"><input className="input" value={label} onChange={(e) => setLabel(e.target.value)} /></Field>
@@ -121,7 +121,7 @@ export function RolesTab() {
       {dialog?.kind === 'rename' ? (
         <WriteDialog title={`Đổi tên vai trò ${dialog.role.code}`} confirmLabel="Lưu" valid={newLabel.trim().length > 0 && newLabel.trim() !== dialog.role.label} onClose={close}
           onSubmit={async (v) => {
-            await api.patch(`/api/v1/roles/${dialog.role.id}`, { label: newLabel.trim(), version: dialog.role.version, reason: v.reason });
+            await api.patch(rolePath(dialog.role.code), { label: newLabel.trim(), version: dialog.role.version, reason: v.reason });
             await refresh();
           }}>
           <Field label="Tên hiển thị"><input className="input" value={newLabel} onChange={(e) => setNewLabel(e.target.value)} /></Field>
@@ -160,7 +160,7 @@ function TemplateDialog({ roles, onClose, onDone }: { roles: RoleRow[]; onClose:
   const picked = templates.find((t) => t.code === code);
   const known = new Map((matrix.data?.permissions ?? []).map((p) => [p.key, p.risk] as const));
   const label = (k: string) => matrix.data?.permissions.find((p) => p.key === k)?.label ?? k;
-  const existing = picked ? roles.find((r) => r.code === picked.code) : undefined;
+  const existing = picked ? roles.find((r) => r.code === picked.code || r.code === toTenantKey(picked.code)) : undefined;
   const plan = picked ? planTemplate(picked, known) : null;
 
   if (items.isLoading || matrix.isLoading) return <WriteDialog title="Dùng mẫu" confirmLabel="Tạo vai trò" valid={false} onClose={onClose} onSubmit={async () => undefined}><Loading /></WriteDialog>;
@@ -168,15 +168,15 @@ function TemplateDialog({ roles, onClose, onDone }: { roles: RoleRow[]; onClose:
     <WriteDialog title="Dùng mẫu vai trò" confirmLabel={existing ? 'Thêm luật còn thiếu' : 'Tạo vai trò từ mẫu'} valid={!!picked} needPassword={!!plan?.high} onClose={onClose}
       onSubmit={async (v) => {
         if (!picked) return;
-        let id = existing?.id;
-        if (!id) {
-          const created = await api.post<{ id: string }>('/api/v1/roles', { code: picked.code, label: picked.name, kind: 'job', baseRole: picked.baseRole, reason: v.reason });
-          id = String(created.id);
-        }
-        const detail = await api.get<RoleDetail>(`/api/v1/roles/${id}`);
-        const todo = planTemplate(picked, known, detail.rules.filter((r) => r.active && r.effect === 'allow').map((r) => r.permission)).add;
-        for (const permission of todo) {
-          await api.post(`/api/v1/roles/${id}/rules`, { permission, effect: 'allow', reason: v.reason, note: `Từ mẫu ${TEMPLATE_LIBRARY}/${picked.code}`, ...(v.confirmPassword ? { confirmPassword: v.confirmPassword } : {}) });
+        // [2026-12-10 09:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c-web (DOT-2 §5d-2c): vai mới tạo theo lõi kèm luật trong một lần; vai đã có thì thêm luật còn thiếu bằng một lần PATCH
+        const note = `Từ mẫu ${TEMPLATE_LIBRARY}/${picked.code}`;
+        if (!existing) {
+          const rules = planTemplate(picked, known).add.map((permission) => ({ permission, effect: 'allow' as const, note }));
+          await api.post('/api/v1/roles', { code: toTenantKey(picked.code), label: picked.name, kind: 'job', baseRole: picked.baseRole, rules, reason: v.reason });
+        } else {
+          const detail = fromCoreRole(await api.get<CoreRoleDetail>(rolePath(existing.code)));
+          const todo = planTemplate(picked, known, detail.rules.filter((r) => r.effect === 'allow').map((r) => r.permission)).add;
+          if (todo.length) await api.patch(rolePath(existing.code), { addRules: todo.map((permission) => ({ permission, effect: 'allow', note })), reason: v.reason });
         }
         await onDone();
       }}>

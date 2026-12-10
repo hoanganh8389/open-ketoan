@@ -70,6 +70,26 @@ describe('S046-5d-2c — vai trò theo lõi', () => {
     expect(old.headers.deprecation).toBe('true');
   });
 
+  // [2026-12-10 09:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c-web (DOT-2 §5d-2c)
+  it('gán theo lõi: phạm vi phải thuộc đơn vị (bộ kiểm của app); vai mã cũ gán được; thu hồi hai lần không lỗi', async () => {
+    const email = `pham-vi-${Date.now()}@ketoan.local`;
+    const uid = String((await call(ctx, 'POST', '/api/v1/users', { email, fullName: 'Người phạm vi', role: 'viewer', password: 'Nguoi@PhamVi-2026' })).body.data.id);
+    const la = await send('POST', `/api/v1/users/${uid}/roles`, { role: 'auditor', scope: { type: 'branch', id: '999999999' }, reason: 'Chi nhánh lạ' });
+    expect(la.statusCode, la.body).toBe(404);
+    const kho = await send('POST', `/api/v1/users/${uid}/roles`, { role: 'auditor', scope: { type: 'warehouse', id: '999999999' }, reason: 'Kho lạ' });
+    expect(kho.statusCode, kho.body).toBe(404);
+
+    expect((await send('POST', '/api/v1/roles', { code: 'dem_kho_cu', label: 'Đếm kho (cũ)', kind: 'job', baseRole: 'staff', reason: 'Lập vai cũ' })).statusCode).toBe(201);
+    const as = await send('POST', `/api/v1/users/${uid}/roles`, { role: 'dem_kho_cu', scope: { type: 'tenant' }, reason: 'Gán vai mã cũ' });
+    expect(as.statusCode, as.body).toBe(201);
+    const aid = String(as.json().data.id);
+    const r1 = await send('POST', `/api/v1/users/${uid}/roles/${aid}/revoke`, { reason: 'Thu hồi lần một' });
+    expect(r1.statusCode, r1.body).toBe(200);
+    const r2 = await send('POST', `/api/v1/users/${uid}/roles/${aid}/revoke`, { reason: 'Thu hồi lần hai' });
+    expect(r2.statusCode, r2.body).toBe(200);
+    expect(r2.json().data.alreadyRevoked).toBe(true);
+  });
+
   it('đường mới của lõi: danh mục quyền, lịch sử', async () => {
     expect((await send('GET', '/api/v1/roles/permissions')).statusCode).toBe(200);
     expect((await send('GET', '/api/v1/roles/history')).statusCode).toBe(200);

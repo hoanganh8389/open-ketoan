@@ -35,11 +35,15 @@ interface ItemRow { sku: string; name: string; unit: string }
 
 const round4 = (n: number) => Math.round(n * 10000) / 10000;
 
-export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onReceive, onAction }: {
+export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onReceive, onAction, batDauSua, onMoPhieu }: {
   value: CkDoc; saving: boolean; error: unknown;
   onSave: (d: CkInput, close: boolean) => void; onClose: () => void; onReceive?: () => void;
   /** Thao tác trên phiếu đã ghi (duyệt xuất, điều chỉnh, xác nhận, phiếu điện tử). */
   onAction?: (fn: () => Promise<CkDoc>) => void;
+  /** [2026-12-10 kiennt] NT-KHO-013 — mở thẳng chế độ sửa (phiếu nháp lập từ đề nghị điều chuyển) (đóng góp) */
+  batDauSua?: boolean;
+  /** [2026-12-10 kiennt] NT-KHO-014 — mở phiếu trả / phiếu gốc (đóng góp) */
+  onMoPhieu?: (id: string) => void;
 }) {
   const isNew = !value.id;
   // [2026-11-15 Nguyễn Văn Thủy] đã duyệt xuất / đã nhận: chỉ sửa khi đang điều chỉnh (đóng góp)
@@ -175,7 +179,7 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
   const totalQty = round4(v.lines.reduce((s, l) => s + (l.qty || 0), 0));
   const totalRec = round4(v.lines.reduce((s, l) => s + (l.receivedQty ?? l.qty ?? 0), 0));
   const showRec = value.status === 'received';
-  const coXem = !isNew && !adj && value.status !== 'cancelled' && value.status !== 'rejected';
+  const coXem = !isNew && !adj && value.status !== 'cancelled' && value.status !== 'rejected' && !(batDauSua && value.status === 'draft');
   const tomTatTrangThai = draftLike ? '' : value.status === 'shipped' ? `Đã xuất ${viDate(value.docDate)}, chờ nhận` : value.status === 'received' ? `Đã nhận ${viDate(value.receivedDate)}${value.receivedBy ? ` · ${value.receivedBy}` : ''}${value.receivedNote ? ` · ${value.receivedNote}` : ''}` : value.receivedNote || '';
   const lapDieuChinh = async () => { const r = await ask(value.status === 'received' ? 'Đề nghị điều chỉnh hai đầu' : 'Lập điều chỉnh'); if (r) doAct(() => ckApi.adjust(value.id, r)); };
   const duyetDieuChinh = async () => {
@@ -219,6 +223,11 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
       </div>}
       {msg && <div className="alert alert-ok ck-msg">{msg}</div>}
       {Boolean(error) && <div className="alert alert-bad">{errorText(error)}</div>}
+      {/* [2026-12-10 kiennt] NT-KHO-014 — liên kết phiếu trả phần nhận thiếu ↔ phiếu gốc (đóng góp) */}
+      {value.returnOf && <div className="alert alert-info" role="status">Phiếu trả phần nhận thiếu của phiếu <b className="mono">{value.returnOf.docNo}</b>
+        {onMoPhieu && <> · <button type="button" className="btn btn-xs" data-view-ok onClick={() => onMoPhieu(value.returnOf!.id)}>Mở phiếu gốc</button></>}</div>}
+      {(value.returns?.length ?? 0) > 0 && <div className="alert alert-warn" role="status">Nhận thiếu — phần thiếu trả về {value.fromBranchCode} bằng phiếu
+        {value.returns!.map((x) => <span key={x.id}> <button type="button" className="btn btn-xs" data-view-ok title="Mở phiếu chuyển trả" disabled={!onMoPhieu} onClick={() => onMoPhieu?.(x.id)}>{x.docNo} · {x.status === 'draft' ? 'Nháp' : x.status === 'shipped' ? 'Đã xuất, chờ nhận' : 'Đã nhận'}</button></span>)}</div>}
       {chanMsg && draftLike && !readOnly && <div className="alert alert-bad" style={{ fontSize: 12.5 }}>Chưa duyệt xuất được — {chanMsg}. Sửa số lượng, hoặc <b>Lưu nháp</b> rồi nhập / chuyển hàng vào kho xuất trước.</div>}
       <div className="ph-the-gop">
         <KhungThongTin khoa={readOnly} tomTat={[['Số', v.docNo || 'phiếu mới'], ['Ngày', viDate(v.docDate)], ['Xuất', [v.fromBranchCode, fromWh].filter(Boolean).join(' · ')], ['Nhập', [v.toBranchCode, toWh].filter(Boolean).join(' · ')], ['Trạng thái', isNew ? '' : statusText(value)], ['Diễn giải', v.note]]}>
