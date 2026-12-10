@@ -27,6 +27,7 @@ BIZCITY_PSQL="docker exec -i <db-ban-sao> psql -U <user> -d <db>" node tests/con
 #    → 0 mục error
 
 # 3. Thử nâng cấp: dựng bản stable trước (và LTS) trên bản sao → cap-nhat.sh lên bản rc → diagnostics lại → 0 error
+#    Trên máy dev: scripts/kiem-nang-cap.sh vA.B.C (stable trước) — job setup thật hai phía, gồm migration module (§2b bước 3)
 
 # 4. Lỗ hổng phụ thuộc
 npm audit --omit=dev --audit-level=high
@@ -40,6 +41,7 @@ node tests/conformance/selfcheck.mjs --update-lock
 | # | Mục | Đạt |
 |---|---|---|
 | 1 | `--self-test`, `--strict`, typecheck, test PostgreSQL | ☐ |
+| 1b | Bộ test đầy đủ đã chạy **xong** trên đúng commit rc (§2b bước 2): số tệp khớp, mọi tệp đỏ đã chạy riêng và phân loại | ☐ |
 | 2 | Diagnostics bản sao: error = 0 (warn nào, vì sao chấp nhận) | ☐ |
 | 3 | Nâng cấp từ stable trước → rc: migrate xong, khoẻ, diagnostics 0 error | ☐ |
 | 3b | Nâng cấp từ LTS đang hỗ trợ (nếu có) | ☐ |
@@ -49,6 +51,33 @@ node tests/conformance/selfcheck.mjs --update-lock
 | 7 | CHANGELOG: chuyển `[Chưa phát hành]` thành `[X.Y.Z] - YYYY-MM-DD`, đủ 6 mục; `package.json` cùng số | ☐ |
 | 8 | Thay đổi định khoản (K2+) có liệt kê khác biệt tình huống mẫu | ☐ |
 | 9 | Nâng cấp cần làm tay: viết từng bước, đã thử | ☐ |
+
+## 2b. Bản rc — trước mọi bản stable
+
+<!-- [2026-12-10 11:41 PM Johnny Chu - Chu Hoàng Anh] REL-RC — chủ dự án 2026-12-10 "làm 3 tự merge": 0.5.0 gắn thẻ khi bộ test đầy đủ còn chạy;
+chạy xong mới thấy một lỗi thật (sdk-modules.contract C-4, sửa ở #1337) và bốn tệp đỏ do rò môi trường test (sửa ở #1327). Bước rc dưới đây chặn việc đó. -->
+
+Bản stable chỉ được gắn khi một bản rc đã qua cả bốn bước. Áp cho minor, major **và** patch thường; chỉ patch bảo mật (§5) được bỏ bước 4.
+
+1. **Gắn rc.** Trên nhánh phát hành: `package.json` (gốc, `apps/api`, `apps/web`) và `package-lock.json` mang số `X.Y.Z-rc.N`, CHANGELOG đã có mục `[X.Y.Z]`. Gắn thẻ `git tag -a vX.Y.Z-rc.N`, tạo GitHub Release dạng **Pre-release** (mẫu: `v0.3.0-rc.1`).
+2. **Bộ test đầy đủ chạy XONG trên đúng commit rc** — không gắn stable khi còn đang chạy. Khoảng 3 giờ trên máy dev (504 tệp ở 0.5.0).
+
+   ```bash
+   # CSDL test MỚI (tên phải chứa "test"); không đặt DATA_DIR — vitest tự cấp thư mục nhật ký riêng cho lần chạy (#1327)
+   export DATABASE_URL=postgres://<user>:<mật-khẩu>@<máy>:<cổng>/ketoan_rc_test
+   (cd apps/api && npx vitest run) > rc-test.log 2>&1
+   # tệp không có kết quả (worker chết — "Worker exited unexpectedly"): liệt kê rồi chạy riêng
+   sed 's/\x1b\[[0-9;]*m//g' rc-test.log | grep -aoE '^ *(✓|×|❯|↓) test/[^ ]+\.test\.ts' | awk '{print $2}' | sort -u > co-ket-qua.txt
+   git ls-files apps/api | grep '\.test\.ts$' | sed 's|^apps/api/||' | sort | comm -23 - co-ket-qua.txt
+   ```
+
+   Đọc kết quả: `đạt + đỏ + bỏ qua` phải bằng tổng số tệp; thiếu bao nhiêu thì đó là số tệp mất kết quả (dòng cuối lệnh trên). Mọi tệp đỏ và mọi tệp mất kết quả **chạy riêng** trên một CSDL test khác (`npx vitest run test/<tệp>`):
+   - chạy riêng vẫn đỏ ⇒ **lỗi thật**: sửa, rồi lên `rc.N+1` từ bước 1;
+   - chạy riêng đạt ⇒ test phụ thuộc lần chạy / tệp khác (rò môi trường, worker chết lúc máy nặng): ghi vào `evidence.txt` kèm nguyên nhân; nguyên nhân chưa rõ thì mở việc, không gọi là "chập chờn" cho qua.
+3. **Thử nâng cấp từ stable trước** trên máy dev: `DB_URL_BASE=… PSQL="… -d ketoan_nang_cap" bash scripts/kiem-nang-cap.sh vA.B.C`. Script chạy job setup thật của hai phía (migration app + lõi + **module**, seed, preset chứng từ mẫu), chạy setup lần 2 phải không áp thêm gì, rồi lane diagnostics; kết thúc bằng `== Kiểm nâng cấp: ĐẠT`. Kèm thử trên bản sao ẩn danh (mục 3 ở §2).
+4. **Bản cài thử ≥ 3 ngày làm việc** chạy rc (minor / major, như §3 mục 4). Lỗi gặp ở đây ⇒ sửa, `rc.N+1`.
+
+**Gắn stable:** commit stable chỉ khác rc cuối ở số bản — `git diff vX.Y.Z-rc.N vX.Y.Z` chỉ được có `package.json` (ba tệp), `package-lock.json` và ngày trong CHANGELOG. Có thay đổi mã, migration hay gói ⇒ đó là `rc.N+1`, chạy lại bước 2–3. Ghi kết quả bước 2–3 vào `evidence.txt` của release stable.
 
 ## 3. Đóng gói và hồ sơ (R-REL-1, 8, 10)
 
@@ -71,7 +100,7 @@ node tests/conformance/selfcheck.mjs --update-lock
    - `SHA256SUMS`.
 
    Kèm thêm `SCOREBOARD.md`, `evidence.txt` (bộ kiểm), kết quả diagnostics bản sao và nhật ký thử nâng cấp bằng `nang-cap.sh` từ bộ của bản trước.
-4. rc chạy ở ít nhất một bản cài thử ≥ 3 ngày làm việc trước khi gắn stable (minor / major). Patch bảo mật được bỏ qua bước này.
+4. rc chạy ở ít nhất một bản cài thử ≥ 3 ngày làm việc trước khi gắn stable (minor / major). Patch bảo mật được bỏ qua bước này. Đủ các bước rc: §2b.
 
 ## 4. Ghi chú phát hành (mẫu)
 
