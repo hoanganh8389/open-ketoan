@@ -97,6 +97,7 @@ Mức: **đạt** (phần mềm tự giữ, có test / check) · **một phần*
 | [NT-MH-052](mua-hang/NT-MH-052-phieu-mua-o-chon-tro-ly.md) | Phiếu mua: ô có + theo chuẩn chung (Hợp đồng), bỏ nút "Chọn…" trùng việc, ô ngày đủ rộng, Trợ lý mua hàng ở thanh công cụ mép phải | Chờ nghiệm thu |
 | [NT-MH-053](mua-hang/NT-MH-053-cho-ghi-tang-2411.md) | Mua TSCĐ / CCDC / CP chờ phân bổ cách "Chờ ghi tăng": phiếu mua Nợ 2411 không bắt khai thẻ; lập thẻ sau ghi Nợ 211 / 213 / 242 / Có 2411; báo cáo số dư chờ ghi tăng, cảnh báo khoá kỳ | Chờ nghiệm thu |
 | [NT-MH-054](mua-hang/NT-MH-054-bang-dong-cong-ghim-chuc-nang.md) | Phiếu mua: dòng Cộng kẻ ô theo cột (tổng SL / CK / tiền / thuế đúng ô), bỏ "Điền mặt hàng của NCC · Ctrl + V" dưới dòng trống, ô Tên NCC thẳng hàng; DataGrid tự ghim cột cuối "Chức năng" | Chờ nghiệm thu |
+| [NT-MH-055](mua-hang/NT-MH-055-sua-thanh-tien-dong.md) | Phiếu mua: sửa tay Thành tiền chưa thuế / Tiền thuế của dòng cho khớp hoá đơn GTGT (lệch làm tròn); đổi SL / giá / CK / thuế suất thì về số tính; lệch quá SL dòng chỉ cảnh báo | Chờ nghiệm thu |
 | [NT-HT-001](he-thong/NT-HT-001-so-do-to-chuc.md) | Sơ đồ tổ chức làm gốc: cây 3 cấp, gắn chi nhánh, mua hàng theo cây, bộ lọc cây chi nhánh / kho | Chờ nghiệm thu |
 | [NT-KHO-001](kho/NT-KHO-001-ton-o-chon-hang-theo-kho-xuat.md) | Ô chọn mặt hàng ở phiếu chuyển kho hiện tồn theo kho xuất, ngày phiếu | Đã chốt |
 | [NT-KHO-002](kho/NT-KHO-002-kiem-ke-kho.md) | Kiểm kê kho theo lô / HSD: biên bản kiểm kê → xác minh → quyết định xử lý; chênh lệch vào 1381 / 3381, hàng kém phẩm chất sang kho cách ly, tất toán theo quyết định | Đã chốt |
@@ -109,6 +110,9 @@ Mức: **đạt** (phần mềm tự giữ, có test / check) · **một phần*
 | [NT-KHO-009](kho/NT-KHO-009-giao-dien-khung-nghiep-vu-kho.md) | Giao diện khung chung cho KHO08 / KHO09 / KHO01 / KHO02 (như mua hàng) | Chờ nghiệm thu |
 | [NT-KHO-010](kho/NT-KHO-010-duyet-phieu-nhap-xuat-kho-lap-o-kho.md) | Phiếu nhập / xuất kho lập ở Kho: Ghi = chờ duyệt, Duyệt mới ghi sổ (quyền duyệt riêng) | Chờ nghiệm thu |
 | [NT-KHO-011](kho/NT-KHO-011-quyen-thu-kho-va-kiem-ke.md) | Vai Nhân viên làm thủ kho (lập phiếu kho, chuyển, nhận, kiểm kê nháp); quyết định kiểm kê chỉ Kế toán trưởng, 4 quyền kiểm kê rủi ro cao | Chờ nghiệm thu |
+| [NT-KHO-012](kho/NT-KHO-012-kho04-giao-dien-khung.md) | KHO04 Đề nghị điều chuyển theo giao diện khung chung (thanh nút, bảng gọn, hộp phiếu toàn màn) | Chờ nghiệm thu |
+| [NT-KHO-013](kho/NT-KHO-013-de-nghi-duyet-roi-lap-chuyen-kho.md) | Đề nghị điều chuyển: Duyệt tách khỏi lập phiếu, phiếu chuyển kho lập nháp rồi sửa, thêm kho nhập | Chờ nghiệm thu |
+| [NT-KHO-014](kho/NT-KHO-014-tra-phan-nhan-thieu.md) | Chuyển kho nhận thiếu: bên nhận nhập đủ, tự lập phiếu chuyển trả nháp về bên chuyển đúng lô, hạn dùng | Chờ nghiệm thu |
 | [NT-QUY-001](quy/NT-QUY-001-dinh-kem-chung-tu-goc.md) | Đính kèm chứng từ gốc trên phiếu tiền, phiếu chuyển tiền, phiếu kho | Đã chốt |
 | [NT-QUY-002](quy/NT-QUY-002-acc51-54-du-chung-tu-cua-but-toan-tien.md) | ACC51–54 thấy đủ chứng từ của mọi bút toán tiền: khung tiền từ chứng từ khác ở cả bốn màn phiếu, gom theo chi nhánh và ngày ghi sổ của dòng sổ, hiện phiếu tay lỗi định khoản | Đã chốt |
 | [NT-DM-001](danh-muc/NT-DM-001-bo-ten-tieng-anh-tai-khoan.md) | Bỏ tên tiếng Anh của tài khoản (ACC1, API, Excel, dữ liệu mẫu, CSDL — chép giá trị cũ sang bảng lưu) | Nháp |

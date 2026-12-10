@@ -3,7 +3,7 @@
  *   const { user, login, logout, can } = useAuth();
  */
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { api, tokenStore } from './api';
+import { api, theoPhienLoi, tokenStore, veTu, dungPhienLoi } from './api';
 import { useWorkBranch } from './workBranch';
 
 export interface SessionUser {
@@ -18,6 +18,8 @@ export interface SessionUser {
   theoChiNhanh?: Record<string, string[]>;
   /** [2026-11-14 07:30 PM kiennt] PHAN-QUYEN — luật Cấm của vai trò gán tại từng chi nhánh (vd Hạn chế tại CN02) — trừ khi làm việc ở đó (đóng góp) */
   camTheoChiNhanh?: Record<string, string[]>;
+  /** [2026-12-10 03:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2b (Q046-14, DOT-2 §5d-2b): đang dùng mật khẩu tạm (khuôn lõi của /auth/me) — phải đổi trước khi làm việc khác */
+  mustChangePassword?: boolean;
 }
 
 /** Mẫu quyền của luật Cấm: `*` khớp một vế `[a-z0-9-]*`, không vượt dấu `:` (như máy chủ). */
@@ -82,7 +84,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     try {
       const me = await api.get<SessionUser>('/api/v1/auth/me');
-      const q = await api.get<{ branches: string[] | null; theoChiNhanh: Record<string, string[]>; camTheoChiNhanh?: Record<string, string[]> }>('/api/v1/quyen-chi-nhanh').catch(() => null);
+      // [2026-12-10 03:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2b (Q046-14, DOT-2 §5d-2b): còn mật khẩu tạm ⇒ cổng lõi chặn mọi đường khác, không hỏi quyền theo chi nhánh
+      // nuot-loi: quyền theo chi nhánh là phần thêm; lỗi ⇒ coi như không có (như trước)
+      const q = me.mustChangePassword ? null : await api.get<{ branches: string[] | null; theoChiNhanh: Record<string, string[]>; camTheoChiNhanh?: Record<string, string[]> }>('/api/v1/quyen-chi-nhanh').catch(() => null);
       setUser({ ...me, branches: q?.branches ?? null, theoChiNhanh: q?.theoChiNhanh ?? {}, camTheoChiNhanh: q?.camTheoChiNhanh ?? {} });
     } catch {
       tokenStore.clear();
@@ -100,13 +104,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [loadMe]);
 
   const login = useCallback(async (tenantCode: string, email: string, password: string) => {
-    const res = await api.post<{ token: string }>('/api/v1/auth/login', { tenantCode, email, password });
-    tokenStore.set(res.token);
+    // [2026-12-10 01:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a (Q046-13, DOT-2 §5d-2a): ngữ cảnh an toàn ⇒ khuôn lõi (accessToken + cookie làm mới); http thường ⇒ khuôn cũ
+    const res = await api.post<{ accessToken?: string; token?: string }>('/api/v1/auth/login', { tenantCode, email, password, ...theoPhienLoi() });
+    const ve = veTu(res);
+    if (ve) tokenStore.set(ve);
     try { localStorage.setItem('ketoan.tenant', tenantCode); } catch { /* bỏ qua */ }
     await loadMe();
   }, [loadMe]);
 
   const logout = useCallback(() => {
+    // [2026-12-10 01:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a (Q046-13, DOT-2 §5d-2a): thu hồi phiên lõi ở máy chủ (xoá cookie làm mới); lỗi mạng không giữ người dùng lại
+    // nuot-loi: thu hồi phiên ở máy chủ là phần thêm; mạng lỗi vẫn đăng xuất ở máy (vé truy cập tự hết hạn sau 30 phút)
+    if (dungPhienLoi() && tokenStore.get()) void api.post('/api/v1/auth/logout').catch(() => undefined);
     tokenStore.clear();
     setUser(null);
   }, []);

@@ -5,7 +5,7 @@
   "kind": "module",
   "version": "0.1.0",
   "label": "Đề nghị điều chuyển",
-  "description": "KHO04 Đề nghị điều chuyển (NT-BH-056): cửa hàng / máy bán lập đề nghị chuyển hàng của mình sang chi nhánh khác; người duyệt Duyệt → lập phiếu chuyển kho KHO01 (xuất luôn, chờ nhận) hoặc Từ chối; người lập huỷ khi còn chờ.",
+  "description": "KHO04 Đề nghị điều chuyển (NT-BH-056): cửa hàng / máy bán lập đề nghị chuyển hàng của mình sang chi nhánh khác; người duyệt Duyệt, rồi lập phiếu chuyển kho KHO01 nháp (NT-KHO-013, sửa rồi Duyệt xuất ở KHO01) hoặc Từ chối; người lập huỷ khi còn chờ.",
   "owners": ["@hoanganh8389"],
   "standard": "^1.0",
   "requires": {
@@ -14,7 +14,7 @@
   "permissions": [
     { "key": "de-nghi-dieu-chuyen:xem", "label": "Đề nghị điều chuyển — xem, in", "roles": ["owner", "chief_accountant", "accountant", "staff"], "risk": "low" },
     { "key": "de-nghi-dieu-chuyen:lap", "label": "Đề nghị điều chuyển — lập, sửa, huỷ đề nghị đang chờ", "roles": ["owner", "chief_accountant", "accountant", "staff"], "risk": "low" },
-    { "key": "de-nghi-dieu-chuyen:duyet", "label": "Đề nghị điều chuyển — duyệt (lập phiếu chuyển kho KHO01), từ chối", "roles": ["owner", "chief_accountant", "accountant"], "risk": "low" },
+    { "key": "de-nghi-dieu-chuyen:duyet", "label": "Đề nghị điều chuyển — duyệt, lập phiếu chuyển kho KHO01 nháp, từ chối", "roles": ["owner", "chief_accountant", "accountant"], "risk": "low" },
     { "key": "de-nghi-dieu-chuyen:duyet-nhan", "label": "Đề nghị điều chuyển — shop nhận duyệt / từ chối đề nghị chuyển về chi nhánh mình (máy bán)", "roles": ["owner", "chief_accountant", "accountant", "staff"], "risk": "low" }
   ],
   "data": {
@@ -40,7 +40,7 @@
         "operations": {
           "xem": { "permission": "de-nghi-dieu-chuyen:xem", "label": "Xem, in", "kind": "xem" },
           "them": { "permission": "de-nghi-dieu-chuyen:lap", "label": "Lập, sửa, huỷ đề nghị đang chờ", "kind": "ghi" },
-          "duyet": { "permission": "de-nghi-dieu-chuyen:duyet", "label": "Duyệt (lập phiếu chuyển kho KHO01), từ chối", "kind": "ghi" },
+          "duyet": { "permission": "de-nghi-dieu-chuyen:duyet", "label": "Duyệt, lập phiếu chuyển kho KHO01 nháp, từ chối", "kind": "ghi" },
           "nhan": { "permission": "de-nghi-dieu-chuyen:duyet-nhan", "label": "Shop nhận duyệt / từ chối đề nghị chuyển về mình", "kind": "ghi" } } }
     ]
   },

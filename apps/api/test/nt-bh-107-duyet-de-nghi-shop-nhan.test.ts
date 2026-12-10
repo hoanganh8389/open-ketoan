@@ -82,7 +82,8 @@ describe.skipIf(!HAS)('NT-BH-107 — shop nhận duyệt đề nghị điều ch
     expect(ok<{ canApproveReceive: boolean }>(await req(tn, 'GET', `${M}/danh-muc?branchCode=CH02`)).canApproveReceive).toBe(false);
   });
 
-  it('T2: shop nhận duyệt đề nghị chuyển về mình — KHO01 xuất CH02-K1 → CH03-K1 (chờ nhận), đề nghị Đã lập chuyển kho; shop nhận Nhận hàng', async () => {
+  // [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-107 theo NT-KHO-013 (dev): phiếu KHO01 theo đề nghị lập NHÁP — chưa trừ tồn, bên gửi Duyệt xuất ở KHO01 rồi shop nhận Nhận hàng (đóng góp)
+  it('T2: shop nhận duyệt đề nghị chuyển về mình — KHO01 nháp CH02-K1 → CH03-K1 (chưa trừ tồn), đề nghị Đã lập chuyển kho', async () => {
     const a = ok<Phieu>(await req(tn, 'POST', `${M}/phieu`, base()));
     // Bên gửi không duyệt được bằng lệnh của shop nhận; lệnh duyệt của kế toán vẫn đòi quyền duyet.
     expect((await req(tn, 'POST', `${M}/phieu/${a.id}/duyet-nhan`, { step: 'prepare' })).statusCode).toBe(403);
@@ -91,20 +92,17 @@ describe.skipIf(!HAS)('NT-BH-107 — shop nhận duyệt đề nghị điều ch
     expect((await req(nv, 'POST', `${M}/phieu/${a.id}/duyet-nhan`, { step: 'prepare', branchCode: 'CH02' })).statusCode).toBeGreaterThanOrEqual(400);
     const before = await stock('CH02-K1');
     const p = ok<Prepared>(await req(nv, 'POST', `${M}/phieu/${a.id}/duyet-nhan`, { step: 'prepare', branchCode: 'CH03' }));
-    expect(p.payload).toMatchObject({ deNghiId: a.id, fromBranchCode: 'CH02', fromWarehouse: 'CH02-K1', toBranchCode: 'CH03', toWarehouse: 'CH03-K1', mode: 'ship' });
+    expect(p.payload).toMatchObject({ deNghiId: a.id, fromBranchCode: 'CH02', fromWarehouse: 'CH02-K1', toBranchCode: 'CH03', toWarehouse: 'CH03-K1', mode: 'draft' });
     // Không mã đề nghị / sửa dòng / thêm hàng → lõi chặn (không lập phiếu tuỳ ý từ shop khác).
     const { deNghiId: _d, ...noRef } = p.payload;
     expect((await req(nv, 'POST', CK, noRef)).statusCode).toBe(403);
     expect((await req(nv, 'POST', CK, { ...p.payload, lines: [{ ...p.payload.lines[0], qty: 5 }] })).statusCode).toBe(403);
     expect((await req(tn, 'POST', CK, p.payload)).statusCode).toBe(403);
     const t = ok<{ id: string | number; docNo: string; status: string }>(await req(nv, 'POST', CK, p.payload));
-    expect(t.status).toBe('shipped');
+    expect(t.status).toBe('draft');
     const done = ok<Phieu>(await req(nv, 'POST', `${M}/phieu/${a.id}/duyet-nhan`, { step: 'record', branchCode: 'CH03', transfer: { id: String(t.id), docNo: t.docNo, status: t.status } }));
     expect(done).toMatchObject({ status: 'converted', transfer: { id: String(t.id), docNo: t.docNo } });
-    expect(await stock('CH02-K1')).toBe(before - 2);
-    const r = await req(nv, 'POST', `${CK}/${t.id}/receive`, { lines: [], note: '' });
-    expect(r.statusCode, r.body.slice(0, 400)).toBeLessThan(300);
-    expect(await stock('CH03-K1')).toBe(2);
+    expect(await stock('CH02-K1')).toBe(before);
   });
 
   it('T3: đề nghị chuyển về CN01 — nhân viên CH03 không duyệt / từ chối được (ngoài phạm vi chi nhánh nhận)', async () => {
@@ -116,12 +114,12 @@ describe.skipIf(!HAS)('NT-BH-107 — shop nhận duyệt đề nghị điều ch
     expect(ok<Phieu>(await req(ctx, 'GET', `${M}/phieu/${b.id}`)).status).toBe('pending');
   });
 
-  it('T4: shop nhận từ chối — lý do ≥ 5 ký tự; bỏ chuẩn bị (abort) đưa đề nghị về Chờ duyệt', async () => {
+  it('T4: shop nhận từ chối — lý do ≥ 5 ký tự; bỏ chuẩn bị (abort) giữ Đã duyệt (NT-KHO-013), vẫn từ chối được', async () => {
     const c = ok<Phieu>(await req(tn, 'POST', `${M}/phieu`, base({ lines: [{ sku: SKU, qty: 1 }] })));
     const at = { branchCode: 'CH03' };
     const p = ok<Prepared>(await req(nv, 'POST', `${M}/phieu/${c.id}/duyet-nhan`, { ...at, step: 'prepare' }));
     expect(p.phieu.status).toBe('approved');
-    expect(ok<Phieu>(await req(nv, 'POST', `${M}/phieu/${c.id}/duyet-nhan`, { ...at, step: 'abort' })).status).toBe('pending');
+    expect(ok<Phieu>(await req(nv, 'POST', `${M}/phieu/${c.id}/duyet-nhan`, { ...at, step: 'abort' })).status).toBe('approved');
     expect(codes(await req(nv, 'POST', `${M}/phieu/${c.id}/tu-choi-nhan`, { ...at, reason: 'ko' }))).toEqual(['DNDC_REASON_REQUIRED']);
     const r = ok<Phieu>(await req(nv, 'POST', `${M}/phieu/${c.id}/tu-choi-nhan`, { ...at, reason: 'Shop 03 đủ hàng' }));
     expect(r).toMatchObject({ status: 'rejected', rejectReason: 'Shop 03 đủ hàng' });

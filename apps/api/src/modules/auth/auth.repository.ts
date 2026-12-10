@@ -11,7 +11,7 @@ export const authRepository = {
     return db
       .selectFrom('users as u')
       .innerJoin('tenants as t', 't.id', 'u.tenant_id')
-      .select(['u.id', 'u.email', 'u.full_name', 'u.password_hash', 'u.role', 'u.is_active', 'u.session_version', 't.id as tenant_id', 't.code as tenant_code', 't.name as tenant_name', 't.is_active as tenant_active'])
+      .select(['u.id', 'u.email', 'u.full_name', 'u.password_hash', 'u.role', 'u.is_active', 'u.session_version', 'u.must_change_password', 't.id as tenant_id', 't.code as tenant_code', 't.name as tenant_name', 't.is_active as tenant_active'])
       .where('t.code', '=', tenantCode)
       .where('u.email', '=', email)
       .executeTakeFirst();

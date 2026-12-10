@@ -29,7 +29,7 @@ Ví dụ: CH02 lập đề nghị chuyển 2 hộp sữa sang CH03. Nhân viên 
 3. **Lõi** (chốt 10/12 "lõi nhận mã đề nghị"):
    - `transferInputSchema` (`apps/api/src/phan-he/kho/phieu-chuyen-kho.ts`) nhận `deNghiId` (tuỳ chọn, không ghi vào phiếu).
    - Lớp phân quyền chi nhánh: lệnh `POST /api/v1/kho/transfers` có `deNghiId` → kiểm đề nghị: đang "Đang lập chuyển kho" do **chính người gọi** giữ chỗ (bước prepare, còn hạn 2 phút), đúng chi nhánh gửi / nhận, đúng dòng hàng (mã + tổng số lượng) → tính yêu cầu ở chi nhánh nhận (quyền `kho:chuyen-kho-lap` tại shop nhận). Sai bất kỳ điều nào → 403, không rơi về luật cũ. Không có `deNghiId` → luật cũ.
-4. **Máy bán** (open-pos): chi tiết đề nghị trong màn Chuyển kho hiện **Duyệt** / **Từ chối** khi đề nghị Chờ duyệt, chuyển về đúng shop đang bán, và vé có quyền (`canApproveReceive`). Duyệt = chuẩn bị → lập KHO01 (xuất luôn, trừ tồn shop gửi) → ghi phiếu vào đề nghị; KHO01 lỗi thì bỏ chuẩn bị. Hàng tới thì bấm **Duyệt nhận hàng** ở phiếu chuyển kho như cũ.
+4. **Máy bán** (open-pos): chi tiết đề nghị trong màn Chuyển kho hiện **Duyệt** / **Từ chối** khi đề nghị Chờ duyệt, chuyển về đúng shop đang bán, và vé có quyền (`canApproveReceive`). Duyệt = chuẩn bị → lập KHO01 **nháp** (theo NT-KHO-013 trên dev 10/12: chưa trừ tồn; shop gửi sửa rồi Duyệt xuất ở KHO01) → ghi phiếu vào đề nghị; KHO01 lỗi thì bỏ chuẩn bị (đề nghị giữ Đã duyệt). Hàng tới thì bấm **Duyệt nhận hàng** ở phiếu chuyển kho như cũ.
 
 ## 3. Kiểm thử nghiệm thu
 
@@ -38,7 +38,7 @@ Test tích hợp `apps/api/test/nt-bh-107-duyet-de-nghi-shop-nhan.test.ts` (4 ca
 | Ca | Nội dung | Kết quả |
 |---|---|---|
 | T1 | Danh mục: nhân viên CH03 có `canApproveReceive`, thu ngân CH02 (bên gửi) không | Qua |
-| T2 | CH03 duyệt đề nghị CH02 → CH03: KHO01 xuất CH02-K1 → CH03-K1 (chờ nhận), đề nghị "Đã lập chuyển kho", CH03 nhận hàng, tồn CH03-K1 = 2. Lõi chặn: bỏ `deNghiId`, sửa số lượng, người không có quyền | Qua |
+| T2 | CH03 duyệt đề nghị CH02 → CH03: KHO01 nháp CH02-K1 → CH03-K1 (tồn CH02 chưa trừ), đề nghị "Đã lập chuyển kho". Lõi chặn: bỏ `deNghiId`, sửa số lượng, người không có quyền | Qua |
 | T3 | Đề nghị chuyển về CN01: nhân viên CH03 không duyệt / từ chối được (ngoài phạm vi chi nhánh nhận) | Qua |
 | T4 | Bỏ chuẩn bị đưa đề nghị về Chờ duyệt; từ chối cần lý do ≥ 5 ký tự | Qua |
 

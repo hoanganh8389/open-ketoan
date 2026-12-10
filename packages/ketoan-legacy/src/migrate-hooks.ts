@@ -101,6 +101,9 @@ export const CORE_COVERED_BY_KETOAN: Readonly<Record<string, string>> = {
   //   lõi nhận chủ (open-silk #516, 0.8.0-beta.12) — CSDL kế toán ĐÃ CÓ từ 0028 / 0103 / 0113 (RLS bằng bizcity_tenant_visible(bigint) của 0041).
   //   Chạy 0024 trên CSDL kế toán: cài mới thì lỗi (hàm của 0041 chưa có lúc lõi chạy trước), cài cũ thì trùng bảng ⇒ ghi sổ "đã có", không chạy.
   '0024_platform_huong_dan_mau_in.sql': '0028_cau_hinh_mau_in.sql + 0103_ho_so_in.sql + 0113_the_huong_dan.sql (bốn bảng hướng dẫn / mẫu in, lõi nhận chủ — Q046-7)',
+  // [2026-12-10 09:20 AM Johnny Chu - Chu Hoàng Anh] NANG-LOI-BETA15 — open-silk 0.8.0-beta.15 (ADR-0017 bước K1): lõi 0025 tạo item_serials + item_serial_lines (bảng MỚI, CSDL kế toán chưa có),
+  //   RLS bằng bizcity_tenant_visible(bigint) — trên CSDL kế toán hàm này do migration app 0041 tạo ⇒ chạy theo số thì hỏng (đo: "function bizcity_tenant_visible(bigint) does not exist"); "chạy" ⇒ runLast, áp sau migration app.
+  '0025_platform_item_serials.sql': 'chạy — Item Serial của lõi (item_serials, item_serial_lines; chỉ thêm bảng); áp sau migration app vì RLS cần bizcity_tenant_visible của 0041 (ADR-0017 K1)',
 };
 
 /** [2026-11-29 04:01 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8 (G-1) — mục bắt đầu bằng "chờ" = hoãn (không ghi sổ); còn lại = đã có bản tương đương (ghi sổ, không chạy). */

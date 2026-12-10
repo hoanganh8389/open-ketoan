@@ -51,6 +51,10 @@ export interface CkDoc {
   adjust?: CkAdjust;
   adjustments?: CkHistory[];
   einvoice?: CkEInvoice;
+  // [2026-12-10 kiennt] NT-KHO-014 — phiếu trả phần nhận thiếu của phiếu này / phiếu gốc của phiếu trả này (đóng góp)
+  returns?: { id: string; docNo: string; status: CkStatus }[];
+  returnOf?: { id: string; docNo: string };
+  returnOfId?: string;
 }
 export interface CkInput {
   docNo: string; docDate: string; fromBranchCode: string; fromWarehouse: string; toBranchCode: string; toWarehouse: string;

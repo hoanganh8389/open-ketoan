@@ -6,6 +6,9 @@
  *   POST /api/v1/auth/login   — công khai
  *   GET  /api/v1/auth/me      — thông tin phiên hiện tại
  *   POST /api/v1/auth/wp-sso  — công khai: đổi vé đăng nhập của hệ thống quản trị lấy phiên (xem wp-sso.ts)
+ *   POST /api/v1/auth/refresh, /api/v1/auth/logout — action của lõi (core.auth.refresh / logout)
+ * [2026-12-10 01:05 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a (Q046-13, DOT-2 §5d-2a): /login có `refreshTransport` ⇒ core.auth.login; không có ⇒ khuôn cũ { token } + Deprecation (gỡ ở bản phát hành sau).
+ *   /me luôn chạy core.auth.me, trả khuôn lõi cộng ba trường phẳng cũ (id, email, fullName) trong bản chuyển tiếp.
  */
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
@@ -18,6 +21,10 @@ import { z } from 'zod';
 import { corePort } from '@bizcity/platform/core/ports';
 import { env } from '../../config/env.js';
 import { Errors } from '../../core/errors.js';
+// [2026-12-10 01:05 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a (Q046-13, DOT-2 §5d-2a)
+import { mountActions } from '@bizcity/platform/core/actions';
+import { authLoginAction, authLogoutAction, authMeAction, authRefreshAction } from '@bizcity/platform/core/auth-actions';
+import { markDeprecated, refreshTransport, runCoreAction } from './core-auth.js';
 
 // [2026-11-09 02:05 PM kiennt] PHASE-028 — S028-14 (80 F9): giới hạn số lần đăng nhập SAI (mật khẩu, vé SSO) — chặn dò mật khẩu
 /**
@@ -42,8 +49,10 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
   // @bizcity-route: công khai — đăng nhập cấp vé phiên, chưa có người làm để ghi bằng chứng action
   r.post('/api/v1/auth/login', {
     config: { public: true },
-    schema: { tags: ['Đăng nhập'], summary: 'Đăng nhập, nhận token', body: loginBodySchema, security: [] },
-    handler: async (req) => {
+    schema: { tags: ['Đăng nhập'], summary: 'Đăng nhập: có refreshTransport ⇒ khuôn lõi (accessToken + vé làm mới); không có ⇒ khuôn cũ { token } (ngừng dùng)', body: loginBodySchema.extend({ refreshTransport }), security: [] },
+    handler: async (req, reply) => {
+      if (req.body.refreshTransport) return runCoreAction(authLoginAction, req.body, req, reply); // [2026-12-10 01:05 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a (Q046-13, DOT-2 §5d-2a)
+      markDeprecated(reply);
       const account = `login:${req.ip}:${req.body.tenantCode.toLowerCase()}:${req.body.email}`;
       const ip = `login-ip:${req.ip}`;
       assertNotThrottled([[account, LOGIN_LIMITS.perAccount], [ip, LOGIN_LIMITS.perIp]]);
@@ -88,8 +97,15 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
   r.get('/api/v1/auth/me', {
     preHandler: requireAuthenticated(),
     schema: { tags: ['Đăng nhập'], summary: 'Thông tin người dùng hiện tại' },
-    handler: async (req) => ok(await authService.me(authOf(req))),
+    // [2026-12-10 01:05 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a (Q046-13, DOT-2 §5d-2a): action lõi + ba trường phẳng cũ; khoá API vẫn bị từ chối như trước
+    handler: async (req, reply) => {
+      if (authOf(req).kind !== 'user') throw Errors.forbidden('Chỉ dùng cho người dùng đăng nhập');
+      return runCoreAction(authMeAction, {}, req, reply, (d: { user: { id: string; email: string; fullName: string } }) => ({ ...d, id: d.user.id, email: d.user.email, fullName: d.user.fullName }));
+    },
   });
+
+  // [2026-12-10 01:05 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a (Q046-13, DOT-2 §5d-2a): làm mới / đăng xuất của lõi (đường mới, không trùng route cũ)
+  mountActions(app, [authRefreshAction, authLogoutAction]);
 }
 
 /** Địa chỉ trang quản trị bán hàng (…/wp-admin/), từ WP_ADMIN_URL hoặc suy từ WP_SSO_LOGIN_URL; null nếu chưa cấu hình. */
