@@ -27,7 +27,19 @@ node ../bizcity-platform/tools/code-quality-check.mjs check --repo . --report to
 
 `bao-cao.json` là báo cáo tạm, đã có trong `.gitignore` của thư mục này.
 
+## Ở hook trước khi đẩy (chỉ báo)
+
+<!-- [2026-12-10 10:33 PM Johnny Chu - Chu Hoàng Anh] PHASE-005 — LCQ-04 bước 2 (giữ chỗ #1330): chủ chốt 2026-12-10 chế độ chỉ báo -->
+
+`node scripts/moi-truong-dev.mjs --truoc-khi-day` (hook `.githooks/pre-push`) chạy `check --changed origin/dev` (đẩy vào `dev`) hoặc `origin/main`: chỉ ESLint trên tệp đổi, vài giây. Dòng **Lean Code (chỉ báo, không chặn)**:
+
+- `✔` không có nợ mới ở tệp đổi.
+- `!` có nợ mới / nợ tăng — liệt kê từng mục; đẩy vẫn được, nhưng nên sửa cho gọn trước khi mở PR.
+- `·` BỎ QUA (không phải đạt): thiếu `../bizcity-platform` bản mới, chưa cài công cụ, hoặc bộ so báo chặn / chưa đo — dòng in kèm cách sửa.
+
+Chưa cài công cụ: `node scripts/moi-truong-dev.mjs --sua` (mục E9 chạy `npm ci --prefix tools/lean-code`). Chuyển sang chặn cần chữ chốt riêng (RULE-QUALITY-GATE). Trùng lặp xuyên tệp và vòng phụ thuộc chỉ thấy ở quét đủ.
+
 ## Chưa làm (bizcity-platform PHASE-005)
 
-- Quét chỉ tệp đổi (LCQ-02b) để chạy được ở hook trước khi đẩy; gắn chặn cần chữ chốt riêng (RULE-QUALITY-GATE).
+- Quét đủ ở CI / theo lịch (GitHub Actions của repo đang bị khoá thanh toán).
 - Ghi mỗi lượt quét vào sổ bằng chứng `bizcity_verification_run@1` (LCQ-05).
