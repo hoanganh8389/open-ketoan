@@ -5,13 +5,13 @@
 
 | Cột | Số việc |
 |---|---|
-| Đang làm | 8 |
+| Đang làm | 7 |
 | Chờ merge | 0 |
 | Bị chặn | 39 |
 | Chưa ai nhận | 220 |
 | Chờ đủ tín hiệu | 87 |
 | Hoãn | 3 |
-| Xong | 391 |
+| Xong | 392 |
 | **Tổng** | **748** |
 
 ## Theo phân hệ (R-FLOW-10)
@@ -19,22 +19,21 @@
 | Phân hệ | Xong | Chờ đủ tín hiệu | Đang làm | Còn lại | Tổng |
 |---|---|---|---|---|---|
 | danh-muc | 20 | 18 | 0 | 50 | 88 |
-| mua-hang | 64 | 6 | 1 | 38 | 109 |
+| mua-hang | 65 | 6 | 0 | 38 | 109 |
 | kho | 46 | 25 | 0 | 91 | 162 |
-| ban-hang | 64 | 6 | 1 | 40 | 111 |
+| ban-hang | 65 | 6 | 0 | 40 | 111 |
 | quy | 0 | 0 | 0 | 1 | 1 |
-| chung-tu | 73 | 5 | 1 | 29 | 108 |
+| chung-tu | 74 | 5 | 0 | 29 | 108 |
 | cong-no | 0 | 0 | 3 | 10 | 13 |
 | tong-hop | 50 | 15 | 7 | 51 | 123 |
 | thue | 14 | 2 | 0 | 12 | 28 |
-| he-thong | 197 | 38 | 5 | 75 | 315 |
+| he-thong | 198 | 38 | 4 | 75 | 315 |
 | *(chưa gắn phân hệ)* | 15 | 0 | 0 | 1 | 16 |
 
-## Đang làm (8)
+## Đang làm (7)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
-| [S040-30](PHASE-040-DOCUMENT-CONTINUITY-TIEN-DO-TRU-COT/40-MASTER-CHECKLIST.md#L39) | PHASE-040 | chung-tu · mua-hang · ban-hang · he-thong | B14 — nợ chuẩn: đo chỗ nợ baseline.json được trả theo PR (theo check, phần mã, người; sửa bộ kiểm = đổi thước… | P1 | hoanganh8389 (phiên Claude, PHASE-040) · `feat/phase-040-b14-no-chuan` |
 | [S044-1](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L11) | PHASE-044 | tong-hop · cong-no | README, 00, checklist; khuôn payroll §4 vào bizcityledgerintake@1 dạng đề xuất; ghi Q030-1 đã chốt ở PHASE-030 | P2 | khanhtd (phiên Claude, nhan-su-luong) · `docs/phase-044-nhan-su-luong` |
 | [S044-3](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L13) | PHASE-044 | tong-hop · cong-no | B1 — npx bizcity module new nhan-su; hồ sơ nhân viên (mã ở Danh mục nhân viên DM04) , người phụ thuộc, hợp đồ… | P2 | khanhtd (phiên Claude, nhan-su-luong) · `feat/phase-044-b1-ho-so-nhan-su` |
 | [S044-4](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L14) | PHASE-044 | tong-hop · cong-no | B2 — bộ tính lương thuần modules/nhan-su/api/domain/luong.ts (thu nhập theo công, làm thêm / làm đêm, BH theo… | P2 | khanhtd (phiên Claude, nhan-su-luong) · `feat/phase-044-b1-ho-so-nhan-su` |
@@ -416,6 +415,6 @@
 | [S019-19](PHASE-019-BAN-DIEU-TRA-NHA-PHAT-TRIEN/40-MASTER-CHECKLIST.md#L28) | PHASE-019 | he-thong | Công cụ MCP chỉ đọc cho máy dev — agent tự tra trace (D019-8 (2)) | P3 | — |
 | [S029-34](PHASE-029-CHUAN-HOA-CHUNG-TU-GOC-TRUY-VET/40-MASTER-CHECKLIST.md#L43) | PHASE-029 | chung-tu | RV-R1-08: cửa nạp từ chối cùng phiên bản khác nội dung (409 CONFLICT + VERSIONCONTENTMISMATCH); force kèm lý … | P1 | — |
 
-## Xong (391)
+## Xong (392)
 
 Chỉ đếm; xem từng việc ở checklist của phase.
