@@ -43,3 +43,10 @@ Sau 9a, lượt **S046-5e** (ThongBao, ConfigCenter, TraMa, NhapExcelWizard, Kpi
 - Chụp màn trước / sau trên một màn danh sách và một màn phiếu (chủ duyệt màu).
 - Xoá bản riêng của app ngay trong lượt đổi nguồn, không để hai bản song song (§4 của lõi).
 - Sửa lỗi / tính năng của thành phần đã chuyển làm ở open-silk, không làm ở app.
+
+## 5. Đo khi làm (2026-12-10) <!-- [2026-12-10 05:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-9a xong -->
+
+- **9a xong:** #1257 vào `dev`. Lát 0 (`styles/bz-cau-noi.css`, `UiKitStyles tokens={false}`) và lát 1 (`Loading` / `ErrorBox` / `Empty`). Đổi giao diện: báo lỗi từ dải đỏ `alert-bad` thành khối lỗi của lõi (mã lỗi · mã yêu cầu).
+- **9b chờ lõi:** open-silk #593. Khoảng 20 luật CSS của app (ẩn Làm mới / In / Hướng dẫn khi màn có nút riêng, `khung.css` thay đầu trang) bám tên lớp nút của `PageHeader` app; nút của lõi chưa có lớp riêng. Bố cục in và tên tệp xuất của `DataGrid` chuyển được ngay sang `bz-page-*`.
+- **9c, 9d chờ lõi:** open-silk #594. Sau khi lõi chép (08/12), người đóng góp thêm vào bản app: `DataGrid` `defaultGroups`, `gon`, `khongChan`, `columnsRef` (13 tệp dùng); `Modal` `wide`, `small`. Từ 08/12 có 5 commit của người đóng góp sửa các tệp này.
+- **Chặn lệch tiếp:** theo §4 bước 4 của lõi, tính năng mới cho thành phần đã chép (`DataGrid`, `Modal`, `Field`, `NumInput`, `PageHeader`, bộ lọc, bộ chọn, khung app) gửi vào open-silk, không thêm vào bản app. Cần chủ dự án báo người đóng góp.
