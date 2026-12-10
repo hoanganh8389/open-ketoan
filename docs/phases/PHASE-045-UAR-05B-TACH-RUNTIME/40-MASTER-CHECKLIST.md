@@ -63,7 +63,7 @@ Chủ dự án đặt ngày 2026-12-06. PHASE-045 chỉ được coi là **xong*
 | ID | Câu hỏi | Đề xuất | Trả lời |
 |---|---|---|---|
 | Q045-1 | Tên mới cho gói `@bizcity/*` cục bộ (`kernel`, `mua-hang-domain`, …) | `@ketoan/*`, cùng họ `@ketoan/ledger-port` đã merge | ✅ chủ dự án 2026-12-05: đồng ý theo đề xuất |
-| Q045-2 | Người giữ fixture và ký đối soát kế toán | @Thuy2k | ✅ chủ dự án 2026-12-05: đồng ý theo đề xuất |
+| Q045-2 | Người giữ fixture và ký đối soát kế toán | @Thuy2k | ✅ chủ dự án 2026-12-05: đồng ý theo đề xuất · 10/12: lane R viết fixture thay (chủ dự án "tự làm fixture"), **Thủy vẫn là người ký** — xem mục "Cần hỏi Thủy" dưới Nhật ký <!-- [2026-12-10 06:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — ghi chú cho Thủy (S045-4) --> |
 | Q045-3 | Ngân sách hiệu năng (startup, p95, RSS) | không tăng quá 10% so nền B0, chốt trước khi đo | ✅ chủ dự án 2026-12-05: đồng ý theo đề xuất |
 | Q045-4 | Quyền dùng bản sao DB thật cho B5 | bản sao đã che dữ liệu, máy cô lập, không đưa lên GitHub | ✅ chủ dự án 2026-12-05: đồng ý theo đề xuất |
 | Q045-5 | Luồng item thứ sáu cho fixture B4 (P05) | lấy theo 6 vòng đời vàng của UIF (open-silk); không tự đặt phân loại | ✅ chủ dự án 2026-12-05: đồng ý theo đề xuất |
@@ -76,8 +76,21 @@ Chủ dự án đặt ngày 2026-12-06. PHASE-045 chỉ được coi là **xong*
 | Q045-12 | Sửa tại chỗ `phan-he/ke-toan/sua-so-du-cu.ts` (tách hai hàm) có được không, hay chuyển sang `modules/` ngay? | sửa tại chỗ (ADR-0024 §3); chuyển cả phân hệ là đợt khác | ✅ chủ dự án 2026-12-06: đồng ý theo đề xuất |
 | Q045-13 | Duyệt production cho B6 (chuyển UAR làm runtime mặc định, gỡ runtime cũ)? <!-- [2026-12-08 12:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — G5: chủ dự án duyệt production cho B6 có điều kiện (2026-12-07) --> | ghi duyệt, làm đủ điều kiện rồi mới chuyển: S045-20 / 21 / 22; B4 đối soát sổ khớp; B4 / B5 lane R làm thay lane I; canary ở `dev` trước, `main.ts` giữ làm đường lùi một bản | ✅ chủ dự án 2026-12-07: đồng ý theo đề xuất |
 
+## Cần hỏi Thủy (người ký Q045-2)
+<!-- [2026-12-10 06:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — chủ dự án 10/12: ghi lại để hỏi Thủy khi cần; không chặn việc khác -->
+
+Lane R viết fixture S045-4 thay (chủ dự án 10/12). Thủy chưa được nhờ ký; khi cần (trước G4 / NT-UAR-3), hỏi Thủy các mục sau:
+
+1. **Số mong đợi của fixture tháng 10** — `evidence/fixtures/s045-4-thang-10.json` (trên `dev`) mục `derivation` và `expected`: định khoản từng chứng từ (mua chịu, bán thu tiền mặt, bán ghi nợ, thu nợ, trả NCC, khách trả lại), số dư 9 tài khoản, công nợ theo đối tượng, tồn 16 hộp × 73.000. Đúng theo nghiệp vụ chưa?
+2. **Khách trả lại tính theo giá vốn tháng bán** (Nợ 1561 / Có 6321 73.000) — đúng chính sách đơn vị chưa?
+3. **Phạm vi lát sau** — fixture còn thiếu kỳ khoá / kết chuyển 911, nhiều chi nhánh + chuyển kho, lô / serial, huỷ chứng từ (để đo audit). Thủy muốn ưu tiên mục nào, có kịch bản thật (ẩn danh) nào nên đưa vào?
+4. **Digest B4b** — 10 bảng bỏ cột kỹ thuật (id, *_id, *_at, uid, trace, payload, data, seq, dedupe, actor). Có cột nghiệp vụ nào Thủy cần giữ mà đang bị bỏ không?
+
+Trạng thái: chưa hỏi. Khi Thủy trả lời: ghi kết quả ở đây và đổi `status` trong tệp fixture.
+
 ## Nhật ký
 
+- 2026-12-10 18:10: <!-- [2026-12-10 06:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 1 + B4b --> S045-4 lát 1 (#1295 vào `dev`): fixture tháng 10 một chi nhánh, số mong đợi tính tay; đạt trên đường cũ và UAR, đột biến một số ⇒ đỏ. B4b (#1300 vào `dev`): digest tác động CSDL 10 bảng đã chuẩn hoá, hai đường cùng digest. Chờ Thủy ký — các câu cần hỏi ở mục "Cần hỏi Thủy".
 - 2026-12-10 17:54: <!-- [2026-12-10 05:54 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — UIF-U4 xong --> UIF-U4 (#1297 vào `dev`, chủ dự án 10/12: "có khai và ready ở tầng UIF, chưa triển khai module sản xuất nghiệp vụ"): khai `ketoan.nguyen_lieu` theo `raw_material` (đủ sáu năng lực bắt buộc); test đường vàng nay đi cả 8 loại, mỗi loại trỏ `tests` (UIF-L1). Bộ kiểm UIF: mọi cổng ĐẠT, 0 SKIP; `item-lifecycle-check --strict` 0 phát hiện. Còn U3 (4 chỗ ghi thẳng, dòng ADR-0017 K2 + K3) và `COPY bizcity.item-lifecycle.json` vào `docker/api.Dockerfile` (S046-17).
 - 2026-12-10 17:24: <!-- [2026-12-10 05:24 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — UIF-KT-2 (U5 + U6) xong --> UIF-KT-2 (U5 + U6, #1279 vào `dev`): khởi động nạp `bizcity.item-lifecycle.json` (7 loại `ketoan.*`) và khai `ketoan.item.stepped`; test đường vàng năm hồ sơ qua cổng ghi thật của lõi + ca âm. Bộ kiểm UIF trên nhánh: AC-5 ✔, AC-6 ✔, AC-3 4 chỗ không tăng, AC-1.strict ✗ chỉ vì chưa khai `raw_material` (U4, chờ chủ dự án). Còn: U3 (4 chỗ ghi thẳng, dòng ADR-0017 K2 + K3), U4, và `COPY bizcity.item-lifecycle.json` vào `docker/api.Dockerfile` (S046-17) — tới lúc đó ảnh production cảnh báo thiếu tệp, không nạp loại.
 - 2026-12-10 16:43: <!-- [2026-12-10 04:43 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — U1, U2 xong --> U1 (open-silk #595): bộ kiểm UIF không còn đếm bảng ghép mã `supplier_items` và trạng thái danh mục `items.status`; `dev` còn 4 chỗ AC-3, không tăng. U2 (#1265): hook trước khi đẩy chạy `scripts/kiem-so-no-uif.mjs`, chặn sổ nợ UIF tăng; thiếu bộ kiểm open-silk (hoặc bản cũ hơn #595) ⇒ bỏ qua, không tính đạt. AC-1 / AC-5 / AC-6 vẫn chưa chặn (U4–U6).
