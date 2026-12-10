@@ -120,6 +120,27 @@ export async function checkKetoanLock(opts: {
   return { status: 'pass', detail: `khớp ${String(locked.digest).slice(0, 19)}`, drift: [] };
 }
 
+// [2026-12-11 12:06 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-15 B6-1: hai việc main.ts làm lúc khởi động mà đường UAR còn thiếu — lấp trước khi đổi runtime mặc định (B3-UAR-ENTRY §12).
+/** Giới hạn thân yêu cầu của route app — bằng `bodyLimit` của đường cũ (app.ts). */
+export const KETOAN_BODY_LIMIT = 20 * 1024 * 1024;
+
+/**
+ * Cấu trúc CSDL trước khi lắp server, như main.ts: `AUTO_MIGRATE=1` (chạy dev) tự áp migration; còn lại (Docker: job db-migrate lo)
+ * thiếu migration thì DỪNG, báo rõ — không khởi động rồi để readiness đỏ `UAR_SCHEMA_PENDING`. Trả số tệp vừa áp.
+ */
+export async function prepareKetoanSchema(opts: { autoMigrate: boolean; log?: (m: string) => void }): Promise<{ applied: number }> {
+  await import('./ketoan-legacy-nap.js'); // hook migration của app (runLast / coveredBy) phải nạp trước khi tính kế hoạch
+  const { pendingMigrations, runMigrations } = await import('./db/migrate.js');
+  if (opts.autoMigrate) {
+    const before = (await pendingMigrations()).length;
+    if (before) await runMigrations(opts.log ?? (() => undefined));
+    return { applied: before };
+  }
+  const pending = await pendingMigrations();
+  if (pending.length) throw new Error(`Cơ sở dữ liệu chưa nâng cấp (${pending.length} migration chưa áp, mới nhất ${pending[pending.length - 1]}): chạy job db-migrate trước (docker compose up db-migrate).`);
+  return { applied: 0 };
+}
+
 /** Lắp open-ketoan trên lõi, chưa mở cổng. Test gọi trực tiếp (`handle.app.inject`, `handle.readiness()`). */
 export async function createKetoanServer(opts: KetoanServerOptions = {}): Promise<ServerHandle> {
   await import('./ketoan-legacy-nap.js'); // vai / quyền, hook migration, cổng MASTERDATA… — trước khi lõi nạp phần còn lại
@@ -130,10 +151,11 @@ export async function createKetoanServer(opts: KetoanServerOptions = {}): Promis
   const { DEFAULT_SITE_ID, withSite } = await import('@bizcity/platform/db/site');
   const { assembleApp } = await import('./app.js');
   const { ketoanReadinessL1 } = await import('./modules/system/system.routes.js');
-  const [{ env }, { BUILD_VERSION }] = await Promise.all([import('./config/env.js'), import('./core/version.js')]);
+  const [{ env }, { BUILD_VERSION }, { loggerOptions }] = await Promise.all([import('./config/env.js'), import('./core/version.js'), import('@bizcity/platform/core/logger')]);
   return createServer({
     ...(opts.profile ? { profile: opts.profile } : {}),
-    logger: opts.logger ?? true,
+    // [2026-12-11 12:06 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-15 B6-1: log như đường cũ (app.ts) — stdout + dòng ≥ LOG_FILE_LEVEL chép vào logs/<dịch vụ>/<ngày>.log; `logger: true` của lõi không có phần tệp.
+    logger: opts.logger === false ? false : loggerOptions({ service: SERVICE, level: env.LOG_LEVEL, silent: env.NODE_ENV === 'test', dir: env.LOG_DIR, fileLevel: env.LOG_FILE_LEVEL }),
     service: SERVICE,
     migrations: inputs.migrations,
     events: opts.events ?? true,
@@ -149,7 +171,12 @@ export async function createKetoanServer(opts: KetoanServerOptions = {}): Promis
       name: 'ketoan.lock',
       run: async () => ({ ok: true, detail: `${lock.status}: ${lock.detail}` }),
     }],
-    extend: (app) => withSite(DEFAULT_SITE_ID, async () => { await assembleApp(app, { withAuth: false, coreHealth: true }); }),
+    extend: (app) => withSite(DEFAULT_SITE_ID, async () => {
+      // [2026-12-11 12:06 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-15 B6-1: giới hạn thân yêu cầu như đường cũ (app.ts `bodyLimit` 20 MiB — tệp nhập, ảnh chứng từ). Lõi tạo Fastify với mặc định 1 MiB và không
+      //   nhận tuỳ chọn này ⇒ đặt theo từng route của app (route khai giới hạn riêng thì giữ).
+      app.addHook('onRoute', (route) => { route.bodyLimit ??= KETOAN_BODY_LIMIT; });
+      await assembleApp(app, { withAuth: false, coreHealth: true });
+    }),
   });
 }
 
@@ -157,6 +184,7 @@ async function start(): Promise<void> {
   const { preflightConfig } = await import('@bizcity/server');
   preflightConfig(); // thiếu DATABASE_URL ⇒ dừng, không rơi về CSDL mặc định (UAR-AT-06)
   const { env } = await import('./config/env.js');
+  await prepareKetoanSchema({ autoMigrate: env.AUTO_MIGRATE === '1', log: (m) => console.log(m) });
   const handle = await createKetoanServer();
   const shutdown = async (signal: string) => {
     handle.app.log.info(`Nhận ${signal}, đang dừng…`);
