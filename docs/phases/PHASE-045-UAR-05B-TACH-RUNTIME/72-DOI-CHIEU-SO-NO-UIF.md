@@ -97,6 +97,8 @@ Ngoài ra `apps/api/src/modules/assets/asset.service.ts` (3 trong 4 chỗ) nằm
 
 **Khuôn mã cho mỗi chỗ** (giống `apps/api/test/uif-duong-vang.test.ts`): trong cùng giao dịch của action ghi, gọi `recordItemSteps(ctx, [{ typeKey, typeVersion, transition, fromState, doc: '<mã chứng từ app>', prev?, keys: { item_id, serial, asset_id, holder, location, qty: '1', uom, purpose } }])` **trước**, rồi mới cập nhật bảng `assets` / `asset_events` của app. Bước lỗi ⇒ cả giao dịch lùi, thẻ không đổi.
 
+**Phân công (chủ dự án 10/12: "việc core open-silk chúng ta làm, việc nghiệp vụ thì thuy2k làm"):** KT-3 (cột `type_key` / `type_version` + migration trạng thái đầu theo Q-72-3) và ba lát mã U3 là việc nghiệp vụ của **thuy2k**; K2 (định danh từng chiếc) vẫn ở dòng ADR-0017 · K2 + K3. Phiên lõi open-silk chỉ hỗ trợ phần lõi (cổng ghi, bộ kiểm UIF). <!-- [2026-12-10 06:42 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — U3: giao KT-3 + U3 cho thuy2k -->
+
 **Thứ tự đề xuất:** K2 (Đ1) → KT-3 migration `type_key` / `type_version` + trạng thái đầu (Đ2, Đ3) → U3 làm ba lát: (a) cấp / thu hồi / điều chuyển (#2, #3, (5)); (b) thanh lý / ghi giảm (#1, theo Q-72-1); (c) xoá lần giao (#4, theo Q-72-2). Mỗi lát hạ `bizcity.uif-no.json` (không bao giờ `--ghi` để tăng), hook chặn nếu tăng (U2). Người làm: dòng ADR-0017 · K2 + K3 nối tiếp (đã giữ `asset.service.ts`), mở phạm vi thêm `apps/api/src/modules/assets/asset-plan.ts`.
 
 **Câu cần chủ dự án chốt — ĐÃ CHỐT 10/12: "đồng ý đề xuất"** <!-- [2026-12-10 06:16 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — U3: chủ dự án chốt Q-72-1…3 theo đề xuất -->
