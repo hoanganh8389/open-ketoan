@@ -36,6 +36,9 @@ export const POS_SETTING_KEYS = {
   featureStockOthers: 'bizcity.pos.feature_stock_others',
   /** NT-BH-106 (chốt 09/12): mọi nhân viên máy bán được tặng quà / giảm ngoài CTKM (không cần có tên trong danh sách BH18 thẻ Kiểm soát). */
   featureManualPromoAll: 'bizcity.pos.feature_manual_promo_all',
+  // [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-108: bán ghi nợ tại máy bán — khách trả một phần, nợ phần còn lại (công nợ 131 theo khách) (đóng góp)
+  /** NT-BH-108: cho khách nợ tại máy bán (trả một phần, ghi nợ phần còn lại; bắt tên + SĐT). */
+  featureSellOnCredit: 'bizcity.pos.feature_sell_on_credit',
 } as const;
 
 /** Mặc định khi đọc lỗi / giá trị lạ (trùng mặc định của registry). */
@@ -50,6 +53,7 @@ export const POS_SETTING_DEFAULTS = {
   featureCustomerEdit: false,
   featureStockOthers: false,
   featureManualPromoAll: false,
+  featureSellOnCredit: false,
 };
 
 export type PosSettings = typeof POS_SETTING_DEFAULTS;
@@ -62,7 +66,7 @@ const code = (v: unknown, d: string) => (typeof v === 'string' && /^\S{1,32}$/.t
 const int = (v: unknown, d: number, lo: number, hi: number) => (Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi ? (v as number) : d);
 
 export async function posSettings(ctx: Pick<ActionContext, 'settings'>): Promise<PosSettings> {
-  const [r, o, s, c, j, sr, or, bw, gw, rd, xs, xo, fc, fs, fm] = await Promise.all([
+  const [r, o, s, c, j, sr, or, bw, gw, rd, xs, xo, fc, fs, fm, fd] = await Promise.all([
     ctx.settings.get<unknown>(POS_SETTING_KEYS.returnDays),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.requireOpenShift),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.shiftScope),
@@ -78,6 +82,7 @@ export async function posSettings(ctx: Pick<ActionContext, 'settings'>): Promise
     ctx.settings.get<unknown>(POS_SETTING_KEYS.featureCustomerEdit),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.featureStockOthers),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.featureManualPromoAll),
+    ctx.settings.get<unknown>(POS_SETTING_KEYS.featureSellOnCredit),
   ]);
   return {
     returnDays: int(r, POS_SETTING_DEFAULTS.returnDays, 0, 60),
@@ -95,17 +100,19 @@ export async function posSettings(ctx: Pick<ActionContext, 'settings'>): Promise
     featureCustomerEdit: fc === true,
     featureStockOthers: fs === true,
     featureManualPromoAll: fm === true,
+    featureSellOnCredit: fd === true,
   };
 }
 
 /** NT-BH-106: tính năng máy bán đang bật (bootstrap gửi máy bán; action đọc kiểm lại). Giá trị lạ = tắt. */
-export async function posFeatures(ctx: Pick<ActionContext, 'settings'>): Promise<{ customerEdit: boolean; stockOthers: boolean; manualPromoAll: boolean }> {
-  const [c, s, m] = await Promise.all([
+export async function posFeatures(ctx: Pick<ActionContext, 'settings'>): Promise<{ customerEdit: boolean; stockOthers: boolean; manualPromoAll: boolean; sellOnCredit: boolean }> {
+  const [c, s, m, d] = await Promise.all([
     ctx.settings.get<unknown>(POS_SETTING_KEYS.featureCustomerEdit),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.featureStockOthers),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.featureManualPromoAll),
+    ctx.settings.get<unknown>(POS_SETTING_KEYS.featureSellOnCredit),
   ]);
-  return { customerEdit: c === true, stockOthers: s === true, manualPromoAll: m === true };
+  return { customerEdit: c === true, stockOthers: s === true, manualPromoAll: m === true, sellOnCredit: d === true };
 }
 
 /** Kho KTL nhận hàng trả lỗi / hết hạn theo cửa hàng (NT-BH-024): Map mã cửa hàng → mã kho; cửa hàng chưa khai thì không có. */

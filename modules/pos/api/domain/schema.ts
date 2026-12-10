@@ -52,11 +52,13 @@ export const orderLineDraftSchema = z.object({
 }).passthrough();
 
 export const paymentDraftSchema = z.discriminatedUnion('mode', [
-  z.object({ mode: z.literal('cash'), cashGiven: vnd.min(0) }),
+  // [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-108: bán ghi nợ (công tắc BH17) — `debt` = phần khách nợ lại; tiền khách đưa + nợ = phải trả (đóng góp)
+  z.object({ mode: z.literal('cash'), cashGiven: vnd.min(0), debt: vnd.min(0).optional() }),
   z.object({ mode: z.literal('qr') }),
   z.object({
     mode: z.literal('split'),
     parts: z.array(z.object({ method: z.string().min(1).max(32), amount: vnd.gt(0, 'Mỗi phần phải lớn hơn 0'), voucherCount: z.number().int().optional() })).min(1),
+    debt: vnd.min(0).optional(),
   }),
   z.object({ mode: z.literal('credit') }),
 ]);

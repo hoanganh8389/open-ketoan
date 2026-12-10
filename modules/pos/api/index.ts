@@ -13,6 +13,9 @@ import catalogSearch from './actions/catalog-search.js';
 import catalogSnapshot from './actions/catalog-snapshot.js';
 import customerLookup from './actions/customer-lookup.js';
 import customerOrders from './actions/customer-orders.js';
+// [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-108: công nợ khách ở máy bán (đóng góp)
+import customerDebt from './actions/customer-debt.js';
+import customerDebtCollect from './actions/customer-debt-collect.js';
 import customerSearch from './actions/customer-search.js';
 import exchangeCreate from './actions/exchange-create.js';
 import orderCancel from './actions/order-cancel.js';
@@ -114,7 +117,7 @@ export default defineModule({
     catalogSnapshot, catalogSearch, catalogBarcode, stockGet,
     shiftCurrent, shiftOpen, shiftClose, reportOrders, reportDashboard,
     adminOrders, adminReturns, adminShifts, adminDashboard, adminSettings, adminShiftJournal,
-    orderQrConfirm, orderQrRenew, orderInvoiceBuyer, orderMoveToZ, stockAll, stockOthers,
+    orderQrConfirm, orderQrRenew, customerDebt, customerDebtCollect, orderInvoiceBuyer, orderMoveToZ, stockAll, stockOthers,
     deliveryList, deliveryUpdate,
     promoDraftList, promoDraftGet, promoDraftCreate, promoDraftUpdate, promoDraftOverlaps, promoDraftApprove, promoDraftPublished, promoDraftReject, promoDraftImport, promoStopLog, promoQuota, promoReport, promoReportOrders,
     reportMissingCodes, giftWarehouseGet, customerCheck,

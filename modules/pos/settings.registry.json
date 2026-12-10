@@ -258,6 +258,21 @@
       "affectsPosting": false
     },
     {
+      "key": "bizcity.pos.feature_sell_on_credit",
+      "class": "B",
+      "owner": "pos",
+      "scopes": ["tenant"],
+      "storage": "tenants.settings.pos.feature_sell_on_credit",
+      "schema": "tính năng máy bán (NT-BH-108, chốt 08/12 mục 1): true = khách được trả một phần, nợ phần còn lại (phiếu bán để công nợ 131 mở; bắt tên + SĐT người nợ; thu nợ ở quầy hoặc kế toán); false (mặc định) = máy bán thu đủ như cũ",
+      "valueType": "boolean",
+      "default": "false",
+      "readBy": "modules/pos/api/order-service.ts (nhận đơn có payment.debt), modules/pos/api/settings.ts (posFeatures → bootstrap máy bán)",
+      "writeBy": "màn BH17 Cài đặt bán hàng (khối Tính năng máy bán) → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
       "key": "bizcity.pos.promo_expiry_days",
       "class": "B",
       "owner": "pos",

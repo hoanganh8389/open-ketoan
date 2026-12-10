@@ -198,6 +198,8 @@
     "pos.customer.search",
     "pos.customer.lookup",
     "pos.customer.orders",
+    "pos.customer.debt",
+    "pos.customer.debt-collect",
     "pos.catalog.snapshot",
     "pos.catalog.search",
     "pos.catalog.barcode",
@@ -340,6 +342,7 @@
     "bizcity.pos.alert_cost_accounts",
     "bizcity.pos.feature_customer_edit",
     "bizcity.pos.feature_stock_others",
-    "bizcity.pos.feature_manual_promo_all"
+    "bizcity.pos.feature_manual_promo_all",
+    "bizcity.pos.feature_sell_on_credit"
   ]
 }

@@ -209,7 +209,7 @@ export async function checkStock(tx: Parameters<Parameters<ActionContext['data']
 export type CreatedOrder = { order: Record<string, unknown>; nextReservedCodes: string[]; einvoiceReview: typeof EINVOICE_NONE; replayed: boolean };
 
 export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: { exchange?: { credit: number; returnDocKey: string } } = {}): Promise<CreatedOrder> {
-  const { requireOpenShift, featureManualPromoAll } = await posSettings(ctx);
+  const { requireOpenShift, featureManualPromoAll, featureSellOnCredit } = await posSettings(ctx);
   // Cài đặt đọc ngoài giao dịch của module: kho quà theo cửa hàng (NT-BH-028).
   const giftMap = await giftWarehouses(ctx);
   // [2026-11-30 11:04 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: mã phí ship (BH17), chỉ đơn giao đọc; chốt 30/11 câu 3: hỏi voucher / điểm và trừ voucher bỏ dòng phí ship (đóng góp)
@@ -234,7 +234,7 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
     // [2026-11-17 Võ Hoàng] NGHIEM-THU — NT-BH-022 (đóng góp): bán đúng bảng giá cửa hàng, không giảm tay, chưa có giá thì không bán.
     // Đơn bán dự phòng lúc mất mạng gửi bù mà giá đã đổi / chưa có giá: hàng đã giao, tiền đã thu → nhận, đánh dấu cho kế toán xem.
     // NT-BH-073: đơn giao — phí ship > 0 phải có mã dịch vụ + dòng phí ship đúng phí; dòng phí ship không xét bảng giá; đổi hàng không kèm giao.
-    const dp = deliveryProblem(draft, ship?.feeSku ?? '', { exchange: Boolean(opts.exchange) });
+    const dp = deliveryProblem(draft, ship?.feeSku ?? '', { exchange: Boolean(opts.exchange), exchangeDelivery: featureSellOnCredit });
     if (dp) raise(dp);
     const pc = checkPrices(priceCheckedLines(draft, ship?.feeSku ?? ''), catalog, await pricesFor(tx, branch.code, draft.lines.map((l) => l.sku)));
     // [2026-12-04 01:35 PM Võ Hoàng] NGHIEM-THU — NT-BH-087 C1 / C3 / C5 / C6 / C10: giảm tay / quà tay chỉ người có tên trong danh sách (BH18 thẻ Kiểm soát);
@@ -256,7 +256,7 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
     const offline = Boolean(draft.offlineCreatedAt);
     let work = offline ? await offlineCustomer(tx, draft) : draft;
     const partner = 'partnerId' in work.customer ? await partnerByCode(tx, work.customer.partnerId) : null;
-    const base = { catalog, paymentMethods, partner, ...(opts.exchange ? { exchange: opts.exchange } : {}), ...(offline ? { offline: true } : {}) };
+    const base = { catalog, paymentMethods, partner, ...(opts.exchange ? { exchange: opts.exchange } : {}), ...(offline ? { offline: true } : {}), allowDebt: featureSellOnCredit };
     let lenient = computeOrder({ ...base, draft: work, loyalty: { lenient: true } });
     // NT-BH-077: tiền máy bán đã thu khác tổng tính từ dòng → ghi sổ theo tiền đã thu (chia phần chênh vào dòng), lý do TOTAL_MISMATCH.
     const offlineReasons: OfflineReason[] = [];

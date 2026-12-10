@@ -42,13 +42,16 @@ type Values = {
   featureCustomerEdit: boolean;
   featureStockOthers: boolean;
   featureManualPromoAll: boolean;
+  featureSellOnCredit: boolean;
 };
 // [2026-12-08 09:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-106 T3: khối ⑦ Tính năng máy bán — mỗi công tắc ghi tên tính năng, mặc định tắt (đóng góp)
-const FEATURES: { key: 'featureCustomerEdit' | 'featureStockOthers' | 'featureManualPromoAll'; label: string; on: string; off: string }[] = [
+const FEATURES: { key: 'featureCustomerEdit' | 'featureStockOthers' | 'featureManualPromoAll' | 'featureSellOnCredit'; label: string; on: string; off: string }[] = [
   { key: 'featureCustomerEdit', label: 'Sửa thông tin khách tại máy bán', on: 'Bật: thu ngân sửa được tên, email, địa chỉ, MST của khách (không đổi số điện thoại)', off: 'Tắt: máy bán chỉ xem và thêm khách mới' },
   { key: 'featureStockOthers', label: 'Xem tồn cửa hàng cùng chi nhánh / vùng', on: 'Bật: máy bán xem tồn các cửa hàng cùng cấp cha (chỉ số lượng)', off: 'Tắt: máy bán chỉ thấy tồn cửa hàng mình' },
   // [2026-12-09 Võ Hoàng] chốt 09/12 mục 8 (đóng góp)
   { key: 'featureManualPromoAll', label: 'Mọi nhân viên máy bán được tặng quà / giảm ngoài CTKM', on: 'Bật: mọi nhân viên máy bán tặng quà tay và giảm giá trên dòng được, vẫn bắt lý do và lên báo cáo kiểm soát (BH18 thẻ Kiểm soát)', off: 'Tắt: chỉ người có tên trong danh sách ở BH18 thẻ Kiểm soát' },
+  // [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-108: bán ghi nợ tại máy bán (đóng góp)
+  { key: 'featureSellOnCredit', label: 'Bán ghi nợ tại máy bán', on: 'Bật: khách trả một phần, nợ phần còn lại (bắt tên + SĐT người nợ; công nợ 131 theo khách; thu nợ tại quầy hoặc ở kế toán; chốt ca tách Ghi nợ / Thu nợ)', off: 'Tắt: máy bán thu đủ tiền như cũ' },
 ];
 type Wh = { code: string; name: string; branchCode: string; branchName: string; isActive: boolean; isDefault?: boolean; typeCode: string };
 /** So giá trị cài đặt (mảng so theo nội dung). */

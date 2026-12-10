@@ -62,7 +62,7 @@ describe.skipIf(!HAS)('NT-BH-106 — tính năng máy bán (BH17)', () => {
     expect(s.keys).toMatchObject({ featureCustomerEdit: 'bizcity.pos.feature_customer_edit', featureStockOthers: 'bizcity.pos.feature_stock_others', featureManualPromoAll: 'bizcity.pos.feature_manual_promo_all' });
     const b = await get('/bootstrap?branch=CH02');
     expect(b.statusCode, b.body).toBe(200);
-    expect(b.json().data.features).toEqual({ customerEdit: false, stockOthers: false });
+    expect(b.json().data.features).toEqual({ customerEdit: false, stockOthers: false, sellOnCredit: false });
     expect(b.json().data.manualPromo).toBe(false); // chưa có tên trong danh sách BH18 thẻ Kiểm soát
     expect((await get(`/stock/others?skus=${SKU}&branch=CH02`)).statusCode).toBe(403);
   });
@@ -72,7 +72,7 @@ describe.skipIf(!HAS)('NT-BH-106 — tính năng máy bán (BH17)', () => {
     await setKey('bizcity.pos.feature_stock_others', true);
     await setKey('bizcity.pos.feature_manual_promo_all', true);
     const d = (await get('/bootstrap?branch=CH02')).json().data;
-    expect(d.features).toEqual({ customerEdit: true, stockOthers: true });
+    expect(d.features).toEqual({ customerEdit: true, stockOthers: true, sellOnCredit: false });
     expect(d.manualPromo).toBe(true);
   });
 
