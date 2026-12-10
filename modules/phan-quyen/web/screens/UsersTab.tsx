@@ -36,7 +36,7 @@ export function UsersTab({ initialUserId = null }: { initialUserId?: string | nu
   const [revoking, setRevoking] = useState<Assignment | null>(null);
   const [mode, setMode] = useState<'system' | 'tenant'>('tenant');
   const [role, setRole] = useState('viewer');
-  const [tenantRoleId, setTenantRoleId] = useState('');
+  const [tenantRoleId, setTenantRoleId] = useState(''); // [2026-12-10 09:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c-web (DOT-2 §5d-2c): giữ MÃ vai của đơn vị (gán theo lõi trỏ vai bằng mã)
   const [validTo, setValidTo] = useState('');
   const [scopeType, setScopeType] = useState<'tenant' | 'branch' | 'warehouse' | 'org_unit'>('tenant');
   const [vungId, setVungId] = useState('');
@@ -135,8 +135,9 @@ export function UsersTab({ initialUserId = null }: { initialUserId?: string | nu
         <WriteDialog title={`Gán vai trò cho ${picked?.fullName ?? userId}`} confirmLabel="Gán vai trò" valid={assignValid} onClose={closeAssign}
           onSubmit={async (v) => {
             await api.post(`/api/v1/users/${userId}/roles`, {
-              ...(mode === 'system' ? { role } : { tenantRoleId }),
-              ...(scopeType === 'branch' ? { scopeType, scopeId: branchId } : scopeType === 'warehouse' ? { scopeType, scopeId: warehouseId } : scopeType === 'org_unit' ? { scopeType, scopeId: vungId } : {}),
+              // [2026-12-10 09:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c-web (DOT-2 §5d-2c): khuôn lõi core.roles.assign — role = khoá vai, scope { type, id }
+              role: mode === 'system' ? role : tenantRoleId,
+              scope: scopeType === 'branch' ? { type: scopeType, id: branchId } : scopeType === 'warehouse' ? { type: scopeType, id: warehouseId } : scopeType === 'org_unit' ? { type: scopeType, id: vungId } : { type: 'tenant' },
               ...(validTo ? { validTo } : {}), ...v,
             });
             await refresh();
@@ -153,7 +154,7 @@ export function UsersTab({ initialUserId = null }: { initialUserId?: string | nu
             <Field label="Vai trò của đơn vị" hint={activeTenantRoles.length ? undefined : 'Chưa có vai trò đang dùng — tạo ở thẻ Vai trò'}>
               <select className="select" value={tenantRoleId} onChange={(e) => setTenantRoleId(e.target.value)}>
                 <option value="">— chọn —</option>
-                {activeTenantRoles.map((r) => <option key={r.id} value={r.id}>{r.label} ({r.code})</option>)}
+                {activeTenantRoles.map((r) => <option key={r.id} value={r.code}>{r.label} ({r.code})</option>)}
               </select>
             </Field>
           )}
