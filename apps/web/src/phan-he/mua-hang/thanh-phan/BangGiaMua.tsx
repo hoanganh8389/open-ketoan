@@ -48,7 +48,9 @@ const isoOf = (s: string) => { const m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/.
 // [2026-11-18 Nguyễn Văn Thủy] contractCode: chỉ dòng giá của hợp đồng đó ('' = ngoài hợp đồng); dòng thêm mới thuộc hợp đồng đó (đóng góp)
 // [2026-11-30 10:00 AM Nguyễn Văn Thủy] GĐ16 giá mua theo đơn vị: donVi = đơn vị đang khai ('' = Công ty). Dòng đơn vị khác chỉ xem, cột Đơn vị khai (đóng góp)
 // [2026-11-30 kiennt] NT-MH-031 — ô giá gõ 0 hiện 0 (blankZero=false); chỉ ô trống mới "chưa thiết lập" (đóng góp)
-export function BangGiaMua({ partnerCode, sku, skuName, data, onChanged, contractCode, brands, skus: maHd, gomThue, batDauSua, moExcel, timSan, donVi, tenDv }: { /** Đơn vị đang khai giá (hợp đồng): '' = Công ty. */ donVi?: string; tenDv?: (code: string) => string; /** Mở sẵn chế độ sửa / hộp nhập Excel; ô tìm điền sẵn (hộp thoại sửa giá từ bảng gọn). */ batDauSua?: boolean; moExcel?: boolean; timSan?: string; /** Hợp đồng ghi giá gồm thuế: Excel không có cột Gồm thuế thì hiểu là gồm thuế; lưu vẫn quy về chưa thuế. */ gomThue?: boolean; partnerCode?: string; sku?: string; skuName?: string; data: MhData; onChanged?: () => void; contractCode?: string; /** Chỉ thêm mã thuộc các nhãn này (hợp đồng có ghi nhãn). */ brands?: string[]; /** Chỉ thêm các mã này (hàng hoá của hợp đồng). */ skus?: string[] }) {
+export function BangGiaMua({ partnerCode, sku, skuName, data, onChanged, contractCode, brands, skus: maHd, gomThue, batDauSua, moExcel, timSan, donVi, tenDv, chiGom = null }: { /** Đơn vị đang khai giá (hợp đồng): '' = Công ty. */ donVi?: string;
+  /** [2026-12-10 kiennt] NT-MH-056 — đơn vị trong phạm vi áp dụng của hợp đồng (gồm đơn vị con); ô Đơn vị khai chỉ cho chọn các đơn vị này, cấp trên hiện mờ. null = mọi đơn vị (đóng góp) */
+  chiGom?: string[] | null; tenDv?: (code: string) => string; /** Mở sẵn chế độ sửa / hộp nhập Excel; ô tìm điền sẵn (hộp thoại sửa giá từ bảng gọn). */ batDauSua?: boolean; moExcel?: boolean; timSan?: string; /** Hợp đồng ghi giá gồm thuế: Excel không có cột Gồm thuế thì hiểu là gồm thuế; lưu vẫn quy về chưa thuế. */ gomThue?: boolean; partnerCode?: string; sku?: string; skuName?: string; data: MhData; onChanged?: () => void; contractCode?: string; /** Chỉ thêm mã thuộc các nhãn này (hợp đồng có ghi nhãn). */ brands?: string[]; /** Chỉ thêm các mã này (hàng hoá của hợp đồng). */ skus?: string[] }) {
   const theoHd = contractCode !== undefined;
   const byPartner = Boolean(partnerCode);
   const names = useNames();
@@ -65,6 +67,8 @@ export function BangGiaMua({ partnerCode, sku, skuName, data, onChanged, contrac
   const [locDv, setLocDv] = useState<'tat' | 'cua' | 'cty'>('tat');
   const dvKhac = (r: Row) => theoHd && donVi !== undefined && (r.branchCode ?? '') !== donVi;
   const cayDv = useCayDonVi();
+  const gomDv = useMemo(() => (chiGom ? new Set(chiGom) : null), [chiGom]);
+  const chaGomDv = useMemo(() => { const out = new Set<string>(); if (gomDv) for (const c of gomDv) for (let p = cayDv.index.get(c)?.parentCode ?? null, n = 0; p && n < 30; p = cayDv.index.get(p)?.parentCode ?? null, n++) out.add(p); return out; }, [gomDv, cayDv]);
   const tenKhai = (c?: string) => (c ? `${c}${(tenDv?.(c) || cayDv.index.get(c)?.name) ? ` — ${tenDv?.(c) || cayDv.index.get(c)?.name}` : ''}` : 'Công ty');
   const [gioiHan, setGioiHan] = useState(200);
   const [reset, setReset] = useState(0);
@@ -283,7 +287,7 @@ Trong khoảng chồng, đơn / phiếu lấy dòng có "Hiệu lực từ" mu�
                 {theoHd && donVi !== undefined && <td style={{ whiteSpace: 'nowrap', fontSize: 12 }}>{!edit || r.fromHistory ? (dvKhac(r) ? <span className="muted">{tenKhai(r.branchCode)}</span> : <b>{tenKhai(r.branchCode)}</b>)
                   : <select className="select input" style={{ width: 230 }} value={r.branchCode ?? ''} title="Đơn vị khai dòng giá: Công ty = áp mọi đơn vị; chọn chi nhánh = giá riêng của chi nhánh (chi nhánh thấy và dùng ngay ở màn của mình)" onChange={(e) => set(r.key, { branchCode: e.target.value || undefined })}>
                     <option value="">Công ty (áp mọi đơn vị)</option>
-                    {cayDv.list.filter((u) => u.parentCode && (u.isActive || u.code === r.branchCode)).map((u) => <option key={u.code} value={u.code}>{'  '.repeat(Math.max(0, u.depth - 1))}{u.code} — {u.name}</option>)}
+                    {cayDv.list.filter((u) => u.parentCode && (u.isActive || u.code === r.branchCode) && (!gomDv || gomDv.has(u.code) || chaGomDv.has(u.code) || u.code === r.branchCode)).map((u) => <option key={u.code} value={u.code} disabled={Boolean(gomDv) && !gomDv!.has(u.code) && u.code !== r.branchCode} title={gomDv && !gomDv.has(u.code) && u.code !== r.branchCode ? 'Ngoài phạm vi áp dụng của hợp đồng — chọn đơn vị con trong phạm vi, hoặc mở rộng Phạm vi áp dụng' : undefined}>{'  '.repeat(Math.max(0, u.depth - 1))}{u.code} — {u.name}</option>)}
                   </select>}</td>}
                 {byPartner && !theoHd && <td><select className="select input" style={{ width: 150 }} value={r.contractCode ?? ''} disabled={r.fromHistory} onChange={(e) => set(r.key, { contractCode: e.target.value })}><option value="">—</option>{hds.filter((c) => c.status !== 'liquidated' || c.code === r.contractCode).map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}{r.contractCode && !hds.some((c) => c.code === r.contractCode) && <option value={r.contractCode}>{r.contractCode}</option>}</select></td>}
                 {byPartner && <td style={{ fontSize: 11.5 }}>{r.lastText || <span className="muted">chưa mua</span>}</td>}
