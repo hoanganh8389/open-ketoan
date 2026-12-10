@@ -14,7 +14,20 @@ export interface MdDong { code: string; name: string; to_stock: boolean; account
 /** Mục đích mua mặc định khi phiếu để trống. */
 export const MD_MAC_DINH = 'MUA-HH';
 
-export async function mucDichPhieu(trx: Db, tenantId: string, doc: { purposeCode?: string }) {
+/**
+ * [2026-12-09 kiennt] NT-MH-053 — CHỜ GHI TĂNG (đóng góp): mục đích TSCĐ / CCDC / chờ phân bổ chọn cách "Chờ ghi tăng" → dòng Nợ TK chờ ghi tăng
+ *   (TK chi tiết đầu 2411 "Mua sắm TSCĐ" trong hệ thống tài khoản của đơn vị), KHÔNG bắt khai thẻ; người quản lý tài sản lập thẻ sau ở phân hệ Tài sản,
+ *   mỗi thẻ ghi Nợ TK nguyên giá / Có TK chờ ghi tăng. Kế toán sửa TK trên dòng được, nhưng chỉ trong đầu 2411.
+ */
+export const DAU_TK_CHO_GHI_TANG = '2411';
+/** TK chờ ghi tăng mặc định: 2411 nếu là TK chi tiết, không thì TK chi tiết nhỏ nhất đầu 2411; null = hệ thống tài khoản chưa có. */
+export async function tkChoGhiTang(trx: Db, tenantId: string): Promise<string | null> {
+  const rows = await trx.selectFrom('accounts').select('code').where('tenant_id', '=', tenantId).where('is_posting', '=', true)
+    .where('code', 'like', `${DAU_TK_CHO_GHI_TANG}%`).orderBy('code').execute();
+  return rows.find((r) => r.code === DAU_TK_CHO_GHI_TANG)?.code ?? rows[0]?.code ?? null;
+}
+
+export async function mucDichPhieu(trx: Db, tenantId: string, doc: { purposeCode?: string; cachGhiTang?: 'cho'; lines?: { account?: string; lineType?: string }[] }) {
   const code = doc.purposeCode || MD_MAC_DINH;
   const md: MdDong | undefined = await trx.selectFrom('stock_purposes').select(['code', 'name', 'to_stock', 'account_code', 'is_active', 'direction', 'follow_up'])
     .where('tenant_id', '=', tenantId).where('code', '=', code).executeTakeFirst();
@@ -23,11 +36,21 @@ export async function mucDichPhieu(trx: Db, tenantId: string, doc: { purposeCode
   if (doc.purposeCode && (!md || !md.is_active || md.direction !== 'purchase')) loi.push(`Mục đích mua ${code} không có hoặc đã ngừng dùng (Tài khoản ngầm định ACC41)`);
   const khongQuaKho = Boolean(md && md.direction === 'purchase' && md.is_active && !md.to_stock);
   if (khongQuaKho && !md!.account_code) loi.push(`Mục đích "${md!.name}" chưa khai TK Nợ (Tài khoản ngầm định ACC41)`);
-  /** TK Nợ của dòng không qua kho: TK kế toán sửa trên dòng, trống = TK của mục đích; undefined = dòng vào kho. */
-  const tkDong = (l: { account?: string }): string | undefined => (khongQuaKho ? l.account?.trim() || md!.account_code || undefined : undefined);
-  /** Loại thẻ phải khai trên dòng (CCDC / TSCĐ / chờ phân bổ); null = không cần thẻ. */
+  /** Loại thẻ của mục đích (CCDC / TSCĐ / chờ phân bổ); null = mục đích không theo dõi bằng thẻ. */
   const loaiThe = khongQuaKho && LOAI_THE[md!.follow_up] ? LOAI_THE[md!.follow_up]! : null;
-  return { md, ten: md?.name ?? code, loi, khongQuaKho, tkDong, loaiThe };
+  // [2026-12-09 kiennt] NT-MH-053 — Chờ ghi tăng chỉ có nghĩa với mục đích theo dõi bằng thẻ; mục đích khác bỏ qua lựa chọn (đóng góp)
+  const choGhiTang = Boolean(loaiThe && doc.cachGhiTang === 'cho');
+  const tkCho = choGhiTang ? await tkChoGhiTang(trx, tenantId) : null;
+  if (choGhiTang && !tkCho) loi.push(`Chờ ghi tăng cần TK chi tiết đầu ${DAU_TK_CHO_GHI_TANG} (Mua sắm TSCĐ) trong hệ thống tài khoản — khai TK ở Danh mục tài khoản, hoặc chọn Ghi tăng ngay`);
+  if (choGhiTang) {
+    const sai = (doc.lines ?? []).map((l, i) => ({ l, i })).filter(({ l }) => (l.lineType ?? 'buy') === 'buy' && l.account?.trim() && !l.account.trim().startsWith(DAU_TK_CHO_GHI_TANG));
+    if (sai.length) loi.push(`Chờ ghi tăng thì TK Nợ phải thuộc đầu ${DAU_TK_CHO_GHI_TANG}: dòng ${sai.map(({ i }) => i + 1).join(', ')} đang ghi ${[...new Set(sai.map(({ l }) => l.account))].join(', ')} — sửa TK, hoặc chọn Ghi tăng ngay`);
+  }
+  /** TK Nợ của dòng không qua kho: TK kế toán sửa trên dòng, trống = TK của mục đích (Chờ ghi tăng: TK chờ ghi tăng); undefined = dòng vào kho. */
+  const tkDong = (l: { account?: string }): string | undefined => (khongQuaKho ? l.account?.trim() || (choGhiTang ? tkCho : md!.account_code) || undefined : undefined);
+  /** Loại thẻ PHẢI khai trên dòng trước khi duyệt (Ghi tăng ngay); null = không bắt khai (Chờ ghi tăng, mục đích không theo dõi thẻ). */
+  const theBatBuoc = choGhiTang ? null : loaiThe;
+  return { md, ten: md?.name ?? code, loi, khongQuaKho, tkDong, loaiThe, choGhiTang, theBatBuoc };
 }
 
 const LOAI_THE: Record<string, 'tool' | 'fixed_asset' | 'prepaid'> = { tool: 'tool', fixed_asset: 'fixed_asset', prepaid: 'prepaid' };

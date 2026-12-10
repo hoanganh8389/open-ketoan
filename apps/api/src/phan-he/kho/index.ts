@@ -12,4 +12,8 @@ registerDocumentType('stock_adjustment', { read: 'kho:dieu-chinh-xem', create: '
 // [2026-11-13 05:30 PM kiennt] PHAN-QUYEN — bản thử: màn hình + thao tác của phân hệ Kho đăng ký ở man-hinh-kho.ts (route import trước khi đọc quyền) (đóng góp)
 import './man-hinh-kho.js';
 
-export const kho: ApiModule = { key: 'kho', label: 'Kho', routes: [...LEDGER, ...GOODS] };
+// [2026-12-10 12:41 AM Johnny Chu - Chu Hoàng Anh] CAT-0.4.1 — kiểm kê và phiếu kho lập ở Kho là việc riêng của Kho (quyền kho:kiem-ke-* / kho:dieu-chinh-* khai ở manifest Kho): lắp ở đây, không ở GOODS dùng chung với Mua hàng
+import { stockCountRoutes } from './kiem-ke.js';
+import { phieuKhoRoutes } from './phieu-kho.js';
+
+export const kho: ApiModule = { key: 'kho', label: 'Kho', routes: [...LEDGER, ...GOODS, stockCountRoutes, phieuKhoRoutes] };

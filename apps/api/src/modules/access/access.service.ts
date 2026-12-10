@@ -5,21 +5,21 @@
  * Luật quản lý truy cập:
  *  - Mật khẩu tối thiểu 8 ký tự; chỉ lưu bản băm.
  *  - Không khoá, không hạ quyền chủ sở hữu cuối cùng (tránh tự khoá cả đơn vị).
- *  - Khoá API chỉ hiện đầy đủ MỘT lần lúc tạo; database chỉ giữ bản băm + 10 ký tự đầu.
- *  - Thu hồi khoá có hiệu lực ngay.
+ *  - Khoá API: bản của lõi (API_KEY_ACTIONS, @bizcity/platform/core/api-key-actions) — cùng luật (hiện một lần, chỉ giữ băm, thu hồi có hiệu lực ngay).
  */
+// [2026-12-09 08:28 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5a: gỡ listKeys / createKey(In) / revokeKey(In) — khoá API dùng action của lõi
 import { db } from '../../db/client.js';
 import { Errors } from '../../core/errors.js';
 import { writeAudit } from '../../core/audit.js';
 import type { AuthContext } from '../../core/auth.js';
-import { generateApiKey, hashPassword, verifyPassword } from '../../core/security/password.js';
+import { hashPassword, verifyPassword } from '../../core/security/password.js';
 import { accessRepository } from './access.repository.js';
 import { bumpSession, forgetSession } from '../../core/security/session-state.js';
-import type { ApiKeyCreate, UserCreate, UserUpdate } from './access.schemas.js';
+import type { UserCreate, UserUpdate } from './access.schemas.js';
 import { sameTx, type ActionTx } from '@bizcity/platform/core/actions';
 // [2026-11-09 01:52 PM kiennt] PHASE-028 — S028-12 / S028-13 (80 F1, F2): chống leo thang ở tạo / sửa người dùng và tạo khoá API
 import type { Role } from '@ketoan/contracts';
-import { effectivePermissionsWithTenantRoles, rolePermissions, scopePermissions } from '@bizcity/platform/core/auth';
+import { effectivePermissionsWithTenantRoles, rolePermissions } from '@bizcity/platform/core/auth';
 import { extraAuthz, forgetRoles } from '@bizcity/platform/core/security/role-assignments';
 import { assertHolds } from './tenant-role.service.js';
 
@@ -56,6 +56,7 @@ export const accessService = {
     const password_hash = await hashPassword(input.password);
     return sameTx(trx, async (trx) => {
       const row = await accessRepository.insertUser(trx, { tenant_id: auth.tenantId, email: input.email, full_name: input.fullName, password_hash, role: input.role });
+      await accessRepository.updateUser(trx, auth.tenantId, row.id, { password_set_at: new Date() }); // [2026-12-10 01:35 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a: đặt users.password_set_at khi ghi mật khẩu (lõi 0021: NULL = chưa có mật khẩu ⇒ core.auth.login từ chối)
       await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'user.create', objectType: 'user', objectId: row.id, after: { email: input.email, role: input.role } });
       return { id: row.id };
     });
@@ -91,7 +92,7 @@ export const accessService = {
       if (input.fullName !== undefined) patch.full_name = input.fullName;
       if (input.role !== undefined) patch.role = input.role;
       if (input.isActive !== undefined) patch.is_active = input.isActive;
-      if (password_hash) patch.password_hash = password_hash;
+      if (password_hash) { patch.password_hash = password_hash; patch.password_set_at = new Date(); } // [2026-12-10 01:35 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a: đặt users.password_set_at khi ghi mật khẩu (lõi 0021: NULL = chưa có mật khẩu ⇒ core.auth.login từ chối)
       if (Object.keys(patch).length) await accessRepository.updateUser(trx, auth.tenantId, id, patch);
       // Đặt lại mật khẩu, khoá, đổi vai trò: mọi máy đang đăng nhập tài khoản này bị đăng xuất (vé cũ hết hiệu lực).
       const revoke = Boolean(password_hash) || input.isActive === false || (input.role !== undefined && input.role !== user.role);
@@ -118,7 +119,7 @@ export const accessService = {
     const user = await accessRepository.findUser(db, auth.tenantId, id);
     if (!user || !(await verifyPassword(current, user.password_hash))) throw Errors.validation('Mật khẩu hiện tại không đúng');
     const sv = await db.transaction().execute(async (trx) => {
-      await accessRepository.updateUser(trx, auth.tenantId, id, { password_hash: await hashPassword(next) });
+      await accessRepository.updateUser(trx, auth.tenantId, id, { password_hash: await hashPassword(next), password_set_at: new Date() }); // [2026-12-10 01:35 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a: đặt users.password_set_at khi ghi mật khẩu (lõi 0021: NULL = chưa có mật khẩu ⇒ core.auth.login từ chối)
       return bumpSession(trx, id);
     }).finally(() => forgetSession(id));
     await writeAudit(db, { tenantId: auth.tenantId, actor: auth.actor, action: 'user.change_password', objectType: 'user', objectId: id, after: { otherSessionsRevoked: true } });
@@ -132,48 +133,5 @@ export const accessService = {
     const sv = await bumpSession(db, id).finally(() => forgetSession(id));
     await writeAudit(db, { tenantId: auth.tenantId, actor: auth.actor, action: 'user.logout_others', objectType: 'user', objectId: id });
     return { token: await reissue(sv) };
-  },
-
-  async listKeys(auth: AuthContext) {
-    return (await accessRepository.listKeys(db, auth.tenantId)).map((k) => ({
-      id: k.id,
-      name: k.name,
-      keyPrefix: k.key_prefix,
-      scopes: k.scopes,
-      lastUsedAt: k.last_used_at,
-      revokedAt: k.revoked_at,
-      createdAt: k.created_at,
-    }));
-  },
-
-  async createKey(auth: AuthContext, input: ApiKeyCreate) {
-    return db.transaction().execute((trx) => accessService.createKeyIn(trx, auth, input));
-  },
-
-  // [2026-11-03 04:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 3 (SC-ACT-1): bản *In chạy trong giao dịch của action (defineAction); bản cũ giữ chữ ký, tự mở giao dịch
-  async createKeyIn(trx: ActionTx, auth: AuthContext, input: ApiKeyCreate) {
-    // [2026-11-09 01:52 PM kiennt] PHASE-028 — S028-13: khoá API không mang quyền người tạo không có (phạm vi documents:write kéo theo documents:edit-all)
-    assertHolds(auth, [...scopePermissions(input.scopes)], 'Khoá API');
-    const k = generateApiKey();
-    return sameTx(trx, async (trx) => {
-      const row = await accessRepository.insertKey(trx, { tenant_id: auth.tenantId, name: input.name, key_prefix: k.prefix, key_hash: k.hash, scopes: input.scopes });
-      await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'api_key.create', objectType: 'api_key', objectId: row.id, after: { name: input.name, scopes: input.scopes } });
-      // Khoá đầy đủ chỉ trả về ở đây, một lần duy nhất.
-      return { id: row.id, key: k.key, keyPrefix: k.prefix };
-    });
-  },
-
-  async revokeKey(auth: AuthContext, id: string) {
-    return db.transaction().execute((trx) => accessService.revokeKeyIn(trx, auth, id));
-  },
-
-  // [2026-11-03 04:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 3 (SC-ACT-1): bản *In chạy trong giao dịch của action (defineAction); bản cũ giữ chữ ký, tự mở giao dịch
-  async revokeKeyIn(trx: ActionTx, auth: AuthContext, id: string) {
-    return sameTx(trx, async (trx) => {
-      const row = await accessRepository.revokeKey(trx, auth.tenantId, id);
-      if (!row) throw Errors.notFound('khoá API đang hiệu lực');
-      await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'api_key.revoke', objectType: 'api_key', objectId: id, before: row });
-      return { revoked: true };
-    });
   },
 };

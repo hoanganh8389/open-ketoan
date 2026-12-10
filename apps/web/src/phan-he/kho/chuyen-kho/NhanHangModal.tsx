@@ -3,6 +3,7 @@
  * Thủ kho nhập xác nhận (KHO01): mặc định nhận đủ; nhận thiếu thì sửa cột "Thực nhận" và ghi chú lý do. Xác nhận = ghi chứng từ đầu
  * nhập: tồn chi nhánh + kho nhập tăng theo số thực nhận, vào đúng các lô bên xuất đã xuất. Phần chênh còn trên tài khoản hàng đang
  * chuyển để kế toán xử lý.
+ * [2026-12-10 kiennt] NT-KHO-014 — nhận thiếu: nhập ĐỦ số xuất, phần mềm lập phiếu trả nháp phần thiếu (đúng lô, hạn dùng) chuyển ngược về bên chuyển (đóng góp)
  */
 // [2026-12-08 kiennt] NT-KHO-009 — hộp nhận hàng theo khung phiếu chung (toàn màn, Thông tin · Hàng hoá BangDong) (đóng góp)
 import { useState } from 'react';
@@ -38,12 +39,14 @@ export function NhanHangModal({ doc, saving, error, onOk, onClose }: {
         <button className="btn" onClick={onClose}>Đóng</button>
       </>}>
       {Boolean(error) && <div className="alert alert-bad">{errorText(error)}</div>}
+      {short && over.length === 0 && <div className="alert alert-warn" role="status">Nhận thiếu {Math.round((total - got) * 10000) / 10000}: kho {doc.toBranchCode} nhập đủ số xuất, phần mềm lập <b>phiếu chuyển trả nháp</b> phần thiếu
+        (đúng lô, hạn dùng) về {doc.fromBranchCode}. Mở phiếu trả để duyệt xuất khi trả hàng.</div>}
       <div className="ph-the-gop">
         <KhungThongTin tomTat={[['Phiếu', doc.docNo], ['Xuất', `${doc.fromBranchCode}${doc.fromWarehouse ? ` · ${doc.fromWarehouse}` : ''}`], ['Nhập', `${doc.toBranchCode}${doc.toWarehouse ? ` · ${doc.toWarehouse}` : ''}`], ['Ngày nhận', viDate(date)]]}>
           <NhomThongTin ten="Chuyển kho" className="nhom-ncc">
             <div className="field"><label>Xuất từ</label><input className="input mono" readOnly value={`${doc.fromBranchCode}${doc.fromWarehouse ? ` · ${doc.fromWarehouse}` : ''}`} /></div>
             <div className="field"><label>Nhập vào</label><input className="input mono" readOnly value={`${doc.toBranchCode}${doc.toWarehouse ? ` · ${doc.toWarehouse}` : ''}`} /></div>
-            <div className="field span4"><label title="Nhận thiếu thì phần chênh còn ở hàng đang chuyển">Ghi chú{short ? ' (*)' : ''}</label><input className="input" value={note} placeholder={short ? 'Nhận thiếu: thiếu do đâu' : ''} onChange={(e) => setNote(e.target.value)} /></div>
+            <div className="field span4"><label title="Nhận thiếu thì phần thiếu đi bằng phiếu chuyển trả nháp về bên chuyển">Ghi chú{short ? ' (*)' : ''}</label><input className="input" value={note} placeholder={short ? 'Nhận thiếu: thiếu do đâu' : ''} onChange={(e) => setNote(e.target.value)} /></div>
           </NhomThongTin>
           <NhomThongTin ten="Chứng từ" className="nhom-ct">
             <div className="field"><label>Ngày xuất</label><input className="input" readOnly value={viDate(doc.docDate)} /></div>

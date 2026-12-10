@@ -86,6 +86,6 @@ Dùng `LedgerForm`: khai cột (tiêu đề hai tầng bằng `group`, cột có
 ## Cấu hình mẫu in không cần sửa code (Hệ thống → Mẫu in, HT05)
 
 - **Danh mục trung tâm**: `catalog.ts` (lõi) + `src/printCatalog.ts` (gốc ứng dụng, nạp mẫu của mọi phân hệ lúc khởi động). Mỗi mẫu có mã cố định `<mã màn>:<id mẫu>` (vd `BH10:a5`) — **không đổi `id` của mẫu đã có** (cấu hình đã lưu trỏ theo mã này). Màn mới có nút In: thêm một dòng vào `SCREENS` trong `src/printCatalog.ts`.
-- **Lưu ở máy chủ**: bảng `print_template_settings` (migration 0028), API `/api/v1/print-templates/*` (`apps/api/src/modules/print-templates`). Chỉ lưu phần khác mẫu gốc.
+- **Lưu ở máy chủ**: bảng `print_template_settings` (migration 0028), API `/api/v1/print-templates/*` (lõi `@bizcity/platform/core/print` › `mountPrintRoutes`, từ S046-14 lượt C; app không còn mã route này) <!-- [2026-12-09 11:05 PM Johnny Chu - Chu Hoàng Anh] CAT-0.4.0 — route mẫu in đã lên lõi -->. Chỉ lưu phần khác mẫu gốc.
 - **Áp khi in** (`settings.ts`, `PrintButton`): ưu tiên người dùng → chi nhánh / shop → chi nhánh cha → cả đơn vị → mẫu gốc. Mẫu tắt bị ẩn; mẫu mặc định theo cấu hình thắng lựa chọn nhớ trên máy; nút ☆ trong danh sách đặt mặc định của riêng người dùng.
 - **Phần chỉnh nội dung** (`overrides.ts`): tiêu đề, số liên, khổ giấy, hàng chữ ký, dòng căn cứ, ghi chú cuối tờ, logo. Khối `Title`, `OrgHead`, `Signs`, `LedgerForm`, `BillForm` tự đọc. Hàng chữ ký cố định của mẫu (không cho thay) thì truyền `<Signs keep …>`.

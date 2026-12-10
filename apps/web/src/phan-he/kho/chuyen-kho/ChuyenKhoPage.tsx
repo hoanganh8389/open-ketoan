@@ -91,12 +91,14 @@ export function ChuyenKhoPage() {
     }).catch((e) => setBao(`Không mở được đề nghị chuyển hàng: ${errorText(e)}`));
   }, [urlParams, tt.them]); // eslint-disable-line react-hooks/exhaustive-deps
   // [2026-12-08 kiennt] NT-KHO-009 — mở thẳng phiếu từ liên kết ?mo=<id> (vd chứng từ nguồn của phiếu nhập / xuất kho) (đóng góp)
+  // [2026-12-10 kiennt] NT-KHO-013 — &sua=1 (từ đề nghị điều chuyển KHO04): phiếu còn nháp thì mở thẳng chế độ sửa (đóng góp)
   const daMoPhieu = useRef('');
+  const [moSua, setMoSua] = useState(false);
   useEffect(() => {
     const id = urlParams.get('mo');
     if (!id || daMoPhieu.current === id) return;
     daMoPhieu.current = id;
-    void ckApi.get(id).then((d) => { setEditing(d); setFormKey((k) => k + 1); }).catch((e) => setBao(`Không mở được phiếu chuyển kho: ${errorText(e)}`));
+    void ckApi.get(id).then((d) => { setMoSua(urlParams.get('sua') === '1' && d.status === 'draft'); setEditing(d); setFormKey((k) => k + 1); }).catch((e) => setBao(`Không mở được phiếu chuyển kho: ${errorText(e)}`));
   }, [urlParams]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Phiếu lập từ đề nghị đã duyệt xuất → đề nghị "Đã lên phiếu" (một lần). */
   const danhDauDeNghi = (d: CkDoc) => {
@@ -121,8 +123,15 @@ export function ChuyenKhoPage() {
   });
   const receive = useMutation({
     mutationFn: (b: Parameters<typeof ckApi.receive>[1]) => ckApi.receive(receiving!.id, b),
-    onSuccess: (d) => { after(d); setReceiving(null); if (editing?.id === d.id) { setEditing(d); setFormKey((k) => k + 1); } },
+    onSuccess: (d) => {
+      // [2026-12-10 kiennt] NT-KHO-014 — nhận thiếu → báo phiếu trả nháp vừa lập (đóng góp)
+      const moi = (d.returns ?? []).filter((x) => !(receiving?.returns ?? []).some((y) => y.id === x.id));
+      if (moi.length) setBao(`Phiếu ${d.docNo}: nhận thiếu — đã lập phiếu chuyển trả nháp ${moi.map((x) => x.docNo).join(', ')} (${d.toBranchCode} → ${d.fromBranchCode}). Mở phiếu trả để duyệt xuất.`);
+      after(d); setReceiving(null); if (editing?.id === d.id) { setEditing(d); setFormKey((k) => k + 1); }
+    },
   });
+  /** [2026-12-10 kiennt] NT-KHO-014 — mở phiếu khác (phiếu trả / phiếu gốc) từ phiếu đang xem (đóng góp) */
+  const moPhieuKhac = (pid: string) => { void ckApi.get(pid).then((d) => { save.reset(); setMoSua(false); setEditing(d); setFormKey((k) => k + 1); }).catch((e) => setBao(`Không mở được phiếu chuyển kho: ${errorText(e)}`)); };
   const act = useMutation({
     mutationFn: (p: { kind: 'unreceive' | 'reject' | 'cancel'; id: string; reason?: string }) =>
       p.kind === 'unreceive' ? ckApi.unreceive(p.id) : p.kind === 'reject' ? ckApi.reject(p.id, p.reason ?? '') : ckApi.cancel(p.id, p.reason ?? ''),
@@ -215,8 +224,8 @@ export function ChuyenKhoPage() {
       </div>
       {editing && (
         <PhieuChuyenKhoForm key={formKey} value={editing} saving={save.isPending || run.isPending} error={save.error ?? run.error} onAction={(fn) => { save.reset(); run.mutate(fn); }}
-          onSave={(d, close) => save.mutate({ d, close })} onClose={() => { setEditing(null); save.reset(); tuDeNghi.current = null; }}
-          onReceive={editing.id ? () => void openReceive(editing) : undefined} />
+          onSave={(d, close) => save.mutate({ d, close })} onClose={() => { setEditing(null); save.reset(); tuDeNghi.current = null; setMoSua(false); }}
+          onReceive={editing.id ? () => void openReceive(editing) : undefined} batDauSua={moSua} onMoPhieu={moPhieuKhac} />
       )}
       {receiving && <NhanHangModal doc={receiving} saving={receive.isPending} error={receive.error} onOk={(b) => receive.mutate(b)} onClose={() => setReceiving(null)} />}
     </>

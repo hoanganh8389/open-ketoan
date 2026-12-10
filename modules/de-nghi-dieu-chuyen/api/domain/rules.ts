@@ -7,7 +7,8 @@
 
 export type Status = 'pending' | 'approved' | 'converted' | 'rejected' | 'cancelled';
 export const STATUS_LABEL: Record<Status, string> = {
-  pending: 'Chờ duyệt', approved: 'Đang lập chuyển kho', converted: 'Đã lập chuyển kho', rejected: 'Từ chối', cancelled: 'Đã huỷ',
+  pending: 'Chờ duyệt', approved: 'Đã duyệt', // [2026-12-10 kiennt] NT-KHO-013 — approved = đã duyệt, chưa lập phiếu chuyển kho (đóng góp)
+  converted: 'Đã lập chuyển kho', rejected: 'Từ chối', cancelled: 'Đã huỷ',
 };
 
 export type LineIn = { sku: string; name?: string; unit?: string; qty: number; unitPrice?: number; note?: string; lotNo?: string; expDate?: string };
