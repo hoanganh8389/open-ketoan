@@ -1,7 +1,7 @@
 // [2026-11-25 08:41 PM Johnny Chu - Chu Hoàng Anh] FLOW — STD-12: thử phần thuần của moi-truong-dev — so đỏ mới với main, phiên bản Node, gói cũ
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { installStale, newReds, nodeOk } from './moi-truong-dev.mjs';
+import { aiAttributionLines, findAiCommits, installStale, newReds, nodeOk, stripAiAttribution, tomTatLeanCode } from './moi-truong-dev.mjs';
 
 const sc = (...rs) => ({ results: rs });
 const r = (id, status, fps) => ({ id, title: id, status, findings: fps.map((fp) => ({ fp, file: fp.split('|')[1], message: fp })) });
@@ -41,4 +41,44 @@ test('gói cài cũ hơn package-lock thì cần npm install', () => {
   assert.equal(installStale(5000, null), true);
   assert.equal(installStale(10_000, 2000), true);
   assert.equal(installStale(2000, 10_000), false);
+});
+
+// [2026-12-10 08:37 PM Johnny Chu - Chu Hoàng Anh] NO-AI-TRAILER — dòng attribution AI trong commit (R-NO-AI-ATTRIBUTION)
+test('Co-Authored-By của trợ lý AI bị bắt; người thật và Signed-off-by thì không', () => {
+  const msg = 'feat: x\n\nthân\n\nSigned-off-by: Nguyễn Văn A <a@x.vn>\nCo-Authored-By: Trần B <b@x.vn>\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nco-authored-by: GitHub Copilot <copilot@github.com>';
+  assert.deepEqual(aiAttributionLines(msg), ['Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>', 'co-authored-by: GitHub Copilot <copilot@github.com>']);
+  assert.deepEqual(aiAttributionLines('fix: y\n\nCo-Authored-By: Trần B <b@x.vn>'), []);
+});
+
+test('dòng "Generated with" của agent bị bắt; chữ Claude trong thân bài thì không', () => {
+  assert.deepEqual(aiAttributionLines('docs: z\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)'), ['🤖 Generated with [Claude Code](https://claude.com/claude-code)']);
+  assert.deepEqual(aiAttributionLines('docs: hướng dẫn cài Claude Code cho dev\n\nCLAUDE.md nói rõ cách dùng'), []);
+});
+
+test('bỏ dòng attribution AI, giữ Signed-off-by và người thật, không để dòng trống thừa', () => {
+  const msg = 'feat: x\n\nthân\n\nSigned-off-by: A <a@x.vn>\nCo-Authored-By: Trần B <b@x.vn>\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n';
+  assert.equal(stripAiAttribution(msg), 'feat: x\n\nthân\n\nSigned-off-by: A <a@x.vn>\nCo-Authored-By: Trần B <b@x.vn>\n');
+  assert.equal(stripAiAttribution('feat: y\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n'), 'feat: y\n');
+});
+
+test('đọc git log: chỉ commit có dòng AI được trả về', () => {
+  const log = 'aaa1\x1ffeat: một\x1ffeat: một\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\n\x1e\nbbb2\x1ffix: hai\x1ffix: hai\n\nSigned-off-by: A <a@x.vn>\n\x1e\n';
+  assert.deepEqual(findAiCommits(log), [{ sha: 'aaa1', subject: 'feat: một', lines: ['Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>'] }]);
+  assert.deepEqual(findAiCommits(''), []);
+});
+
+// [2026-12-10 10:33 PM Johnny Chu - Chu Hoàng Anh] PHASE-005 — LCQ-04 bước 2: tóm tắt Lean Code ở hook — chỉ báo, chặn / chưa đo / đọc lỗi thành BỎ QUA chứ không thành đạt
+test('Lean Code ở hook: ĐẠT, nợ mới thành cảnh báo, BỊ CHẶN / hỏng thành bỏ qua', () => {
+  const j = (verdict, errors = [], delta = {}) => JSON.stringify({ verdict, errors, delta: { new: 0, worsened: 0, moved: 0, retired: 0, excepted: 0, ...delta } });
+  assert.equal(tomTatLeanCode(j('PASS')).status, 'pass');
+  assert.match(tomTatLeanCode(j('PASS', [], { retired: 2 })).message, /debt --shrink/);
+  const w = tomTatLeanCode(j('FAIL', [{ rule: 'R-STD-LCQ-1', level: 'fail', message: 'nợ mới eslint:complexity a.ts:1 (12)' }], { new: 1 }));
+  assert.equal(w.status, 'warn');
+  assert.match(w.message, /^1 nợ mới/);
+  assert.deepEqual(w.lines, ['R-STD-LCQ-1: nợ mới eslint:complexity a.ts:1 (12)']);
+  const b = tomTatLeanCode(j('BLOCKED', [{ rule: 'R-STD-LCQ-8', level: 'blocked', message: 'chưa có sổ nợ' }]));
+  assert.equal(b.status, 'skip');
+  assert.match(b.message, /bị chặn — R-STD-LCQ-8: chưa có sổ nợ/);
+  assert.equal(tomTatLeanCode('lỗi gì đó').status, 'skip');
+  assert.equal(tomTatLeanCode('  ℹ dòng trước\n' + j('PASS')).status, 'pass');
 });

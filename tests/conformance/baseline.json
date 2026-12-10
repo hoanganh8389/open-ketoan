@@ -1,7 +1,7 @@
 {
   "contract": "bizcity_check_baseline@1",
   "note": "Nợ đã biết. Chỉ được BỚT khi đã sửa (chạy --update-baseline). Thêm nợ mới cần người duyệt nhóm Lõi (CODEOWNERS) và trường \"why\"/\"ref\" (ADR, mã audit).",
-  "updatedAt": "2026-12-09",
+  "updatedAt": "2026-12-10",
   "checks": {
     "SC-ACT-2": {
       "title": "Action ghi sổ khai sideEffects ledger và errors có PERIOD_LOCKED (STD-ACT-9)",
@@ -1275,12 +1275,6 @@
           "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
         },
         {
-          "fp": "SC-LOG-2|apps/web/src/layout/ThongBao.tsx|nuot:await api.post('/api/v1/notifications/read', { ids }).catch(() => undefined);",
-          "file": "apps/web/src/layout/ThongBao.tsx",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): await api.post('/api/v1/notifications/read', { ids }).catch(() => undefined);",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
           "fp": "SC-LOG-2|apps/web/src/layout/hay-dung.ts|nuot:try { localStorage.setItem(key, JSON.stringify(counts)); } catch { /* chế độ riêng tư */ }",
           "file": "apps/web/src/layout/hay-dung.ts",
           "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): try { localStorage.setItem(key, JSON.stringify(counts)); } catch { /* chế độ riêng tư */ }",
@@ -1326,12 +1320,6 @@
           "fp": "SC-LOG-2|apps/web/src/lib/api.ts|nuot:const json = (await res.json().catch(() => null)) as ApiFailure | null;",
           "file": "apps/web/src/lib/api.ts",
           "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): const json = (await res.json().catch(() => null)) as ApiFailure | null;",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/lib/auth.tsx|nuot:const q = await api.get<{ branches: string[] | null; theoChiNhanh: Record<string, string[]>; camTheoChiNhanh?: Record<string, string[]> }>('/api/v1/quyen-chi-nhanh').catch(() => null);",
-          "file": "apps/web/src/lib/auth.tsx",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): const q = await api.get<{ branches: string[] | null; theoChiNhanh: Record<string, string[]>; camTheo",
           "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
         },
         {

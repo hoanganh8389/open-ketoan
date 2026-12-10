@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 7
+      "count": 6
     },
     {
       "key": "merging",
@@ -25,7 +25,7 @@
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 87
+      "count": 88
     },
     {
       "key": "paused",
@@ -11106,7 +11106,7 @@
       "column": "doing",
       "claim": {
         "who": "Johnny Chu - Chu Hoàng Anh (lane R, phiên Claude, b4c)",
-        "branch": "feat/s045-13-b4c-2-giao-dich",
+        "branch": "feat/s045-13-b4d",
         "state": "đang làm",
         "since": "2026-12-10",
         "dot": "PHASE-045 · S045-13 B4c-2 — tiêm lỗi P12 trong giao dịch ghi sổ: huỷ câu lệnh (cùng mã 57014 với st…"
@@ -11445,14 +11445,8 @@
       "title": "Đợt 3e/f: gói UI web qua web-shell, công cụ quy trình, công cụ đo tiết kiệm (devtools và site provisioning tách sang S046-15, Q046-8)",
       "priority": "P2",
       "status": "partial",
-      "column": "doing",
-      "claim": {
-        "who": "Johnny Chu - Chu Hoàng Anh (lane R, phiên Claude, s046-9)",
-        "branch": "feat/s046-9h2b-tien-do-chung",
-        "state": "đang làm",
-        "since": "2026-12-10",
-        "dot": "PHASE-046 · S046-9h-2b — tien-do-phase dùng bản chung bizcity-platform (Q046-20 = b, DOT-3F §6): vỏ…"
-      },
+      "column": "partial",
+      "claim": null,
       "modules": [
         "he-thong",
         "tong-hop"
