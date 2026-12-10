@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, testRuntime, type TestCtx } from './helpers.js';
+import { auditRows, call, setupTenant, testRuntime, type TestCtx } from './helpers.js';
 
 const FIXTURE = fileURLToPath(new URL('../../../docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/evidence/fixtures/s045-4-thang-10.json', import.meta.url));
 const fx = JSON.parse(readFileSync(FIXTURE, 'utf8')) as {
@@ -102,5 +102,72 @@ describe(`S045-4 — fixture số dư tháng 10, số mong đợi tính tay (đ�
     console.info(`[B4b] đường ${testRuntime()} ${digest(tacDong)} ${JSON.stringify(theoBang)}`);
     expect(theoBang, 'từng bảng').toEqual(fx.parity.by_table);
     expect(digest(tacDong)).toBe(fx.parity.digest);
+  });
+});
+
+// [2026-12-10 10:48 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 2: kết chuyển tháng 10 sang 911 → 4212, khoá kỳ, ghi sau khi khoá bị chặn; số mong đợi tính tay
+const FIXTURE2 = fileURLToPath(new URL('../../../docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/evidence/fixtures/s045-4-thang-10-ket-chuyen.json', import.meta.url));
+const fx2 = JSON.parse(readFileSync(FIXTURE2, 'utf8')) as {
+  closing: { period: string; branchCodes: string[] };
+  lock: { year: number; month: number };
+  after_lock_document: Record<string, unknown> & { docKey: string };
+  expected: Record<string, any>;
+};
+
+describe(`S045-4 lát 2 — kết chuyển, khoá kỳ (đường ${testRuntime()})`, () => {
+  let ctx2: TestCtx;
+  let tid = '';
+  const soDu = async () => Object.fromEntries((await sql<{ account: string; v: string }>`
+    SELECT account_code AS account, SUM(debit - credit) AS v FROM ledger_lines WHERE tenant_id = ${tid} GROUP BY account_code ORDER BY account_code`.execute(db)).rows
+    .map((r) => [r.account, Number(r.v)]));
+
+  beforeAll(async () => {
+    ctx2 = await setupTenant();
+    tid = String((await db.selectFrom('tenants').select('id').where('code', '=', ctx2.tenantCode).executeTakeFirstOrThrow()).id);
+    for (const d of fx.documents) {
+      const r = await call(ctx2, 'POST', '/api/v1/documents', d);
+      expect(r.body.data?.status, `${d.docKey}: ${JSON.stringify(r.body)}`).toBe('posted');
+    }
+    expect((await call(ctx2, 'POST', '/api/v1/inventory/costing', fx.costing)).status).toBe(200);
+  });
+  afterAll(async () => { await ctx2?.app.close(); });
+
+  it('kết chuyển tháng 10: bút toán và số dư sau kết chuyển bằng số tính tay', async () => {
+    const r = await call(ctx2, 'POST', '/api/v1/closing/run', fx2.closing);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    const e = fx2.expected.closing;
+    expect(r.body.data?.[0], JSON.stringify(r.body)).toMatchObject({ status: e.status, profit: e.profit });
+
+    // Phát sinh của phiếu kết chuyển theo tài khoản = cộng từ các cặp Nợ / Có tính tay.
+    const mong: Record<string, [number, number]> = {};
+    for (const [no, co, tien] of e.lines_debit_credit as Array<[string, string, number]>) {
+      (mong[no] ??= [0, 0])[0] += tien;
+      (mong[co] ??= [0, 0])[1] += tien;
+    }
+    const thuc = Object.fromEntries((await sql<{ account: string; d: string; c: string }>`
+      SELECT l.account_code AS account, SUM(l.debit) AS d, SUM(l.credit) AS c
+        FROM ledger_lines l JOIN ledger_entries le ON le.id = l.entry_id JOIN accounting_events a ON a.id = le.event_id
+       WHERE a.tenant_id = ${tid} AND a.doc_key = ${e.docKey} AND le.status = 'posted' AND NOT le.is_reversal
+       GROUP BY l.account_code ORDER BY 1`.execute(db)).rows.map((x) => [x.account, [Number(x.d), Number(x.c)]]));
+    expect(thuc, 'phát sinh phiếu kết chuyển theo tài khoản').toEqual(mong);
+
+    const sd = await soDu();
+    for (const [tk, v] of Object.entries(fx2.expected.balances_debit_minus_credit_after_closing as Record<string, number>)) expect(sd[tk] ?? 0, tk).toBe(v);
+    for (const tk of fx2.expected.zero_after_closing as string[]) expect(sd[tk] ?? 0, `${tk} về 0`).toBe(0);
+    expect(Object.values(sd).reduce((s, v) => s + v, 0), 'Nợ = Có').toBe(0);
+
+    // Nhật ký nghiệp vụ: dòng audit_logs cũ hoặc notes.audit[] trong bằng chứng của action (auditRows đọc cả hai).
+    expect((await auditRows(tid, 'closing.run')).length, 'nhật ký closing.run').toBe(fx2.expected.audit_closing_run);
+  });
+
+  it('khoá kỳ tháng 10 ⇒ phiếu bán ngày 25/10 bị từ chối PERIOD_LOCKED, sổ không đổi', async () => {
+    const k = await call(ctx2, 'POST', '/api/v1/periods/locks', fx2.lock);
+    expect(k.status, JSON.stringify(k.body)).toBeLessThan(300);
+    const truoc = await soDu();
+    const r = await call(ctx2, 'POST', '/api/v1/documents', fx2.after_lock_document);
+    const m = fx2.expected.after_lock_document;
+    expect(r.body.data?.status, JSON.stringify(r.body)).toBe(m.status);
+    expect(r.body.data?.error?.code, JSON.stringify(r.body)).toBe(m.code);
+    expect(await soDu(), 'sổ không đổi').toEqual(truoc);
   });
 });

@@ -1,7 +1,7 @@
 {
  "schema": "phase-045-accounting-baseline@1",
  "measured_on": "2026-12-05",
- "status": "PARTIAL — có fixture tháng 10 một chi nhánh (S045-4 lát 1, 2026-12-10): số dư theo tài khoản / đối tượng, tồn, giá vốn, thuế, outbox đo được và bằng số tính tay trên cả hai đường; CHỜ KÝ @Thuy2k (Q045-2). Còn thiếu: kỳ khoá / kết chuyển 911, nhiều chi nhánh, lô / serial, audit",
+ "status": "PARTIAL — có fixture tháng 10 một chi nhánh (S045-4 lát 1, 2026-12-10): số dư theo tài khoản / đối tượng, tồn, giá vốn, thuế, outbox đo được và bằng số tính tay trên cả hai đường; CHỜ KÝ @Thuy2k (Q045-2). Lát 2 (cùng ngày): kết chuyển 911 + khoá kỳ đạt hai đường. Còn thiếu: nhiều chi nhánh, lô / serial, audit",
  "source_commit": "db6b5218abe98b282c5715e655a40262889282e6",
  "schema_fingerprint_empty_db": {
   "tables": 144,
@@ -40,10 +40,26 @@
     "UAR (vitest.uar.config.ts)": "đạt, digest 9825efa7f5d44b18509385c1761b4b654fe2c3d1068a3eccddc68e44ee90241b"
    },
    "sign_off": "chờ @Thuy2k (Q045-2) ký phần expected"
+  },
+  {
+   "stamp": "[2026-12-10 10:48 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 2: kết chuyển 911, khoá kỳ",
+   "file": "fixtures/s045-4-thang-10-ket-chuyen.json",
+   "test": "apps/api/test/s045-4-fixture.test.ts (describe \"lát 2\")",
+   "covers": [
+    "kết chuyển tháng: giảm trừ 52131 → 51111, 511 → 911, 632 → 911, 911 → 4212 (lãi 108.000)",
+    "số dư sau kết chuyển: 511 / 521 / 632 / 911 về 0, 4212 Có 108.000, tài khoản khác giữ nguyên",
+    "nhật ký closing.run (một dòng)",
+    "khoá kỳ tháng 10 ⇒ phiếu ngày 25/10 bị từ chối PERIOD_LOCKED, sổ không đổi"
+   ],
+   "oracle": "expected tính tay theo quy tắc kết chuyển mặc định (mục derivation); đột biến lãi 108.001 ⇒ test đỏ",
+   "result": {
+    "đường cũ": "đạt",
+    "UAR": "đạt"
+   },
+   "sign_off": "chờ @Thuy2k (Q045-2)"
   }
  ],
  "not_yet_measured": [
-  "kỳ khoá, kết chuyển (TK 911)",
   "nhiều chi nhánh, chuyển kho giữa nhóm giá",
   "lô, serial",
   "audit (ghi chứng từ thường không ghi audit_logs)",
