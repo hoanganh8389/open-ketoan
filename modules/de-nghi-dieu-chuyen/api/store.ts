@@ -51,6 +51,19 @@ export async function branchOfPhieu(tx: Tx, id: string): Promise<string | null> 
   return (await sql<{ b: string }>`SELECT branch_code AS b FROM mod_de_nghi_dieu_chuyen.phieu WHERE id = ${id}::bigint`.execute(tx)).rows[0]?.b ?? null;
 }
 
+// [2026-12-09 11:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-107: chi nhánh NHẬN của đề nghị — branchOf của lệnh duyệt / từ chối tại shop nhận (đóng góp)
+export async function toBranchOfPhieu(tx: Tx, id: string): Promise<string | null> {
+  if (!idOk(id)) return null;
+  return (await sql<{ b: string }>`SELECT to_branch_code AS b FROM mod_de_nghi_dieu_chuyen.phieu WHERE id = ${id}::bigint`.execute(tx)).rows[0]?.b ?? null;
+}
+
+/** Như branchOfClaim nhưng theo chi nhánh nhận: thân lệnh mang `branchCode` thì phải là chi nhánh nhận của đề nghị. */
+export async function toBranchOfClaim(tx: Tx, id: string, claimed: string | undefined): Promise<string | null> {
+  const b = await toBranchOfPhieu(tx, id);
+  if (b && claimed && claimed !== b) throw Errors.validation(`Đề nghị chuyển về chi nhánh ${b}, không phải ${claimed}`, { field: 'branchCode' });
+  return b;
+}
+
 /**
  * Chi nhánh của lệnh theo mã đề nghị (branchOf): chi nhánh lập của đề nghị. Thân lệnh mang `branchCode` (để lớp phân quyền cộng quyền
  * tại đúng chi nhánh đó) thì phải trùng chi nhánh của đề nghị — không mượn quyền của chi nhánh khác.

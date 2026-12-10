@@ -193,6 +193,36 @@ async function chiNhanhBanGhi(req: FastifyRequest, tenantId: string): Promise<st
 }
 
 type Nguon = 'ban-ghi' | 'than' | 'dang-lam' | 'khong';
+// [2026-12-10 12:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-107: shop NHẬN duyệt đề nghị điều chuyển KHO04 trên máy bán → lập phiếu chuyển kho KHO01
+// xuất từ shop gửi. Chỉ lệnh POST /api/v1/kho/transfers có `deNghiId`: đề nghị phải đang "Đang lập chuyển kho" do CHÍNH người gọi giữ chỗ
+// (bước prepare, còn hạn 2 phút), đúng chi nhánh gửi / nhận và đúng dòng hàng (mã + số lượng) → yêu cầu tính ở chi nhánh NHẬN (quyền
+// kho:chuyen-kho-lap tại shop nhận). Sai bất kỳ điều nào → 403, không rơi về cách cũ. Không có `deNghiId` → giữ nguyên luật cũ (đóng góp)
+const DE_NGHI_TTL_MS = 120_000;
+type DeNghiRow = { branch_code: string; to_branch_code: string; status: string; intent: { by?: string; at?: string } | null; lines: { sku: string; qty: number }[] };
+async function chiNhanhTheoDeNghi(req: FastifyRequest, auth: AuthContext): Promise<string | null> {
+  if (req.method !== 'POST' || req.routeOptions?.url !== '/api/v1/kho/transfers') return null;
+  const b = (req.body && typeof req.body === 'object' ? req.body : {}) as { deNghiId?: unknown; fromBranchCode?: unknown; toBranchCode?: unknown; lines?: unknown };
+  if (b.deNghiId === undefined || b.deNghiId === '') return null;
+  const id = soId(typeof b.deNghiId === 'string' ? b.deNghiId : String(b.deNghiId));
+  const tuChoi = (why: string) => Errors.forbidden(`Không lập được phiếu chuyển kho theo đề nghị: ${why} (BRANCH_OUT_OF_SCOPE)`);
+  if (!id) throw tuChoi('mã đề nghị không hợp lệ');
+  const co = (await sql<{ r: string | null }>`SELECT to_regclass('mod_de_nghi_dieu_chuyen.phieu')::text AS r`.execute(db)).rows[0]?.r;
+  if (!co) throw tuChoi('module Đề nghị điều chuyển chưa bật');
+  const r = (await sql<DeNghiRow>`
+    SELECT branch_code, to_branch_code, status, intent, lines FROM mod_de_nghi_dieu_chuyen.phieu WHERE tenant_id = ${auth.tenantId} AND id = ${id}::bigint`.execute(db)).rows[0];
+  if (!r) throw tuChoi('không có đề nghị');
+  if (r.status !== 'approved' || r.intent?.by !== auth.actor || !r.intent.at || Date.now() - Date.parse(r.intent.at) > DE_NGHI_TTL_MS) throw tuChoi('đề nghị không ở bước duyệt của bạn');
+  if (b.fromBranchCode !== r.branch_code || b.toBranchCode !== r.to_branch_code) throw tuChoi('chi nhánh gửi / nhận không khớp đề nghị');
+  const tong = (ls: unknown) => {
+    const m = new Map<string, number>();
+    for (const l of Array.isArray(ls) ? ls as { sku?: unknown; qty?: unknown }[] : []) m.set(String(l.sku ?? ''), (m.get(String(l.sku ?? '')) ?? 0) + Number(l.qty ?? 0));
+    return m;
+  };
+  const can = tong(r.lines), gui = tong(b.lines);
+  if (can.size !== gui.size || [...can].some(([sku, q]) => gui.get(sku) !== q)) throw tuChoi('dòng hàng không khớp đề nghị');
+  return r.to_branch_code;
+}
+
 /**
  * Chi nhánh của yêu cầu = chi nhánh ghi trong thân ∪ chi nhánh của bản ghi đã có (cả hai phải được phép: sửa phiếu kiểm chi nhánh cũ
  * lẫn mới). Chỉ khi không có cả hai mới dùng chi nhánh đang làm việc (header) — header không bao giờ đè bản ghi.
@@ -200,6 +230,8 @@ type Nguon = 'ban-ghi' | 'than' | 'dang-lam' | 'khong';
 async function chiNhanhCuaYeuCau(req: FastifyRequest, auth: AuthContext): Promise<{ ma: string[]; nguon: Nguon; dangLam: string }> {
   const h = req.headers['x-chi-nhanh'];
   const dangLam = typeof h === 'string' ? decodeURIComponent(h).trim() : '';
+  const theoDeNghi = await chiNhanhTheoDeNghi(req, auth);
+  if (theoDeNghi) return { ma: [theoDeNghi], nguon: 'than', dangLam };
   const than = maTrongThan(req.body);
   const banGhi = await chiNhanhBanGhi(req, auth.tenantId);
   if (banGhi.length) return { ma: [...new Set([...than, ...banGhi])], nguon: 'ban-ghi', dangLam };

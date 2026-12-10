@@ -73,6 +73,9 @@ export const transferInputSchema = z.object({
   reasonCode: z.string().trim().max(32).optional().transform((x) => x || undefined),
   note: z.string().trim().max(1000).default(''),
   lines: z.array(transferLineSchema).min(1, 'Phiếu chưa có dòng hàng').max(2000),
+  // [2026-12-10 12:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-107: mã đề nghị điều chuyển KHO04 mà phiếu này lập theo — shop NHẬN duyệt trên máy bán. Lớp phân quyền chi nhánh
+  // (modules/access/quyen-chi-nhanh.ts) kiểm đề nghị rồi tính yêu cầu ở chi nhánh nhận; phiếu không ghi trường này (đóng góp)
+  deNghiId: z.string().trim().max(32).optional(),
   /** Nhận luôn khi lưu (mặc định: cùng chi nhánh thì nhận luôn, khác chi nhánh thì chờ thủ kho nhập xác nhận). */
   receiveNow: z.boolean().optional(),
   /** draft = ghi nháp (chưa trừ tồn); ship = duyệt xuất luôn (mặc định — giữ cách cũ "lưu là xuất"). */

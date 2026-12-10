@@ -137,6 +137,12 @@
       "module": "de-nghi-dieu-chuyen"
     },
     {
+      "key": "de-nghi-dieu-chuyen:duyet-nhan",
+      "label": "Đề nghị điều chuyển — shop nhận duyệt / từ chối đề nghị chuyển về chi nhánh mình (máy bán)",
+      "risk": "low",
+      "module": "de-nghi-dieu-chuyen"
+    },
+    {
       "key": "de-nghi-dieu-chuyen:lap",
       "label": "Đề nghị điều chuyển — lập, sửa, huỷ đề nghị đang chờ",
       "risk": "low",
@@ -1694,6 +1700,7 @@
         "conformance:read",
         "conformance:run",
         "de-nghi-dieu-chuyen:duyet",
+        "de-nghi-dieu-chuyen:duyet-nhan",
         "de-nghi-dieu-chuyen:lap",
         "de-nghi-dieu-chuyen:xem",
         "documents:read",
@@ -2029,6 +2036,7 @@
         "conformance:read",
         "conformance:run",
         "de-nghi-dieu-chuyen:duyet",
+        "de-nghi-dieu-chuyen:duyet-nhan",
         "de-nghi-dieu-chuyen:lap",
         "de-nghi-dieu-chuyen:xem",
         "documents:bypass-date-lock",
@@ -2365,6 +2373,7 @@
       "admin": false,
       "permissions": [
         "catalog:read",
+        "de-nghi-dieu-chuyen:duyet-nhan",
         "de-nghi-dieu-chuyen:lap",
         "de-nghi-dieu-chuyen:xem",
         "kho:chuyen-kho-lap",
