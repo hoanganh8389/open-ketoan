@@ -16,7 +16,7 @@ import { sql } from 'kysely';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { runScenarios, toShelfLife } from '@bizcity/mua-hang-domain';
+import { runScenarios, scopeBranches, toShelfLife } from '@bizcity/mua-hang-domain';
 import { db } from '../../db/client.js';
 import { authOf, requirePermission } from '../../core/auth.js';
 import { Errors } from '../../core/errors.js';
@@ -28,6 +28,8 @@ import { contractExecutionByUnit, contractPendingList, brandBranchUsage, costAll
 import { ATTACHMENT_KINDS, addAttachment, deleteAttachment, listAttachments, readAttachment, supplierBrandList, supplierList, supplierProfile } from './ncc.js';
 import { purchaseSchema } from './csdl.js';
 import { branchContracts, shareBranchPolicy } from './chi-nhanh-hop-dong.js';
+// [2026-12-10 kiennt] NT-MH-057 — giá / chính sách thuộc hợp đồng theo đơn vị: Chủ đơn vị mọi đơn vị, người khác chi nhánh đang làm việc (đóng góp)
+import { chiChuDonVi, ganChiNhanhLamViec, kiemKhaiChinhSach, kiemKhaiGia, locChinhSach, locGia, phamViGia } from './quyen-gia-don-vi.js';
 import { chiTietBanBangGia, dsBanBangGia } from './bang-gia-phien-ban.js';
 import { adoptPricesToContract, deleteSupplierProduct, listSupplierProducts, productCost, saveSupplierProducts, supplierProductSchema, unitsOf } from './gia-mua.js';
 import { purchaseService } from './service.js';
@@ -65,6 +67,8 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
   const read = requirePermission('documents:read');
   const write = requirePermission('documents:write');
   const catalog = requirePermission('catalog:write');
+  // [2026-12-10 kiennt] NT-MH-057 — chi nhánh đang làm việc (header) cho phạm vi giá theo đơn vị (đóng góp)
+  app.addHook('onRequest', ganChiNhanhLamViec);
   const settings = requirePermission('settings:write');
   // [2026-11-13 08:00 PM kiennt] NT-HT-003 — xem chứng từ (MH11) và báo cáo chỉ xem theo màn đã đăng ký (đóng góp)
   const xemCT = requirePermission(quyenThaoTac('mua-hang.chung-tu', 'xem'));
@@ -99,7 +103,7 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
     } });
 
   // ---------------- Chính sách
-  r.get('/api/v1/purchase/policies', { preHandler: read, schema: { tags, summary: 'Danh sách chính sách mua hàng' }, handler: async (req) => ok(await listPolicies(db, authOf(req).tenantId)) });
+  r.get('/api/v1/purchase/policies', { preHandler: read, schema: { tags, summary: 'Danh sách chính sách mua hàng' }, handler: async (req) => { const a = authOf(req); return ok(locChinhSach(await phamViGia(db, a), await listPolicies(db, a.tenantId))); } });
   // [2026-11-20 khanhtd] TRA-CUU — tra chính sách theo một mã (màn TC01 phân hệ Tra cứu): phiếu nhập giả một dòng, chạy đúng bộ máy phiếu nhập, chỉ đọc (đóng góp)
   r.get('/api/v1/purchase/policy-lookup', { preHandler: requirePermission(quyenThaoTac('mua-hang.chinh-sach', 'xem')), schema: { tags,
     summary: 'Tra chính sách theo mã hàng: chính sách nào áp, bị chương trình áp riêng chặn, chưa đủ điều kiện, vì sao — tính bằng phiếu nhập giả một dòng (không lưu)',
@@ -198,7 +202,7 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
     // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ2 tài liệu 30: type=all mọi loại hợp đồng, type=<mã loại> một loại; không truyền = hợp đồng mua (như cũ) (đóng góp)
     handler: async (req) => { const a = authOf(req); const ctx = await ctxOf(a.tenantId); const t = req.query.type; return ok(await listContracts(db, a.tenantId, { partnerCode: req.query.partnerCode, types: t === 'all' ? ['*'] : t === 'purchase' ? (await purchaseContractTypes(db, a.tenantId)).all : t ? [t] : undefined, asOf: req.query.asOf ?? today(), docs: ctx.docs, policies: ctx.policies })); } });
   r.get('/api/v1/purchase/contracts/detail', { preHandler: read, schema: { tags, summary: 'Một hợp đồng mua + bảng giá mua, chính sách, chứng từ thuộc hợp đồng', querystring: z.object({ code: z.string().min(1).max(64) }) },
-    handler: async (req) => { const a = authOf(req); const ctx = await ctxOf(a.tenantId); return ok(await contractDetail(db, a.tenantId, req.query.code, { asOf: today(), docs: ctx.docs, policies: ctx.policies })); } });
+    handler: async (req) => { const a = authOf(req); const ctx = await ctxOf(a.tenantId); const pv = await phamViGia(db, a); const d = await contractDetail(db, a.tenantId, req.query.code, { asOf: today(), docs: ctx.docs, policies: ctx.policies }); return ok({ ...d, prices: locGia(pv, d.prices), policies: locChinhSach(pv, d.policies) }); } });
   // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ4 tài liệu 30: phụ lục của một hợp đồng + danh sách trường điều chỉnh được (đóng góp)
   // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ5 tài liệu 30: đăng ký áp dụng — theo hợp đồng hoặc theo đơn vị; người bị giới hạn chi nhánh chỉ thấy đơn vị của mình (đóng góp)
   r.get('/api/v1/purchase/contract-applications', { preHandler: read, schema: { tags, summary: 'Đăng ký áp dụng hợp đồng của đơn vị (theo hợp đồng / đơn vị / trạng thái)', querystring: z.object({ contractCode: z.string().max(64).optional(), branchCode: z.string().max(64).optional(), status: z.string().max(20).optional() }) },
@@ -220,10 +224,13 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
   r.get('/api/v1/purchase/price-lists/version', { preHandler: read, schema: { tags, summary: 'Một bản của bảng giá mua: mọi dòng + dòng đổi so với bản trước', querystring: bangGiaQ.extend({ version: z.coerce.number().int().min(1) }) },
     handler: async (req) => ok(await chiTietBanBangGia(db, authOf(req).tenantId, req.query)) });
 
+  // [2026-12-10 kiennt] NT-MH-057 — phạm vi giá thuộc hợp đồng của người gọi ở chi nhánh đang làm việc: giao diện vẽ tab theo đúng luật máy chủ (đóng góp)
+  r.get('/api/v1/purchase/pham-vi-gia', { preHandler: read, schema: { tags, summary: 'Phạm vi giá / chính sách thuộc hợp đồng của người gọi: Chủ đơn vị (mọi đơn vị) hoặc đơn vị xem được (Công ty + chi nhánh đang làm việc + cấp trên) và khai được (chi nhánh đang làm việc + đơn vị con)' },
+    handler: async (req) => { const pv = await phamViGia(db, authOf(req)); return ok(pv.chu ? { chu: true, dangLam: '', xem: [], khai: [] } : { chu: false, dangLam: pv.dangLam, xem: [...pv.xem], khai: [...pv.khai] }); } });
   r.get('/api/v1/purchase/supplier-products', { preHandler: read, schema: { tags, summary: 'Mặt hàng & giá mua: theo NCC (kèm giá chung nếu withGeneral=1) hoặc theo mã; units=1 trả kèm ĐVT các mã', querystring: z.object({ partnerCode: z.string().optional(), sku: z.string().optional(), withGeneral: z.coerce.boolean().optional(), all: z.coerce.boolean().optional() }) },
     handler: async (req) => {
       const a = authOf(req);
-      const rows = await listSupplierProducts(db, a.tenantId, req.query);
+      const rows = locGia(await phamViGia(db, a), await listSupplierProducts(db, a.tenantId, req.query));
       return ok({ rows, units: await unitsOf(db, a.tenantId, rows.map((r) => r.sku).concat(req.query.sku ? [req.query.sku] : [])) });
     } });
   r.get('/api/v1/purchase/suppliers/:code/brands', { preHandler: read, schema: { tags, summary: 'Các nhãn hàng NCC bán (suy từ mặt hàng NCC bán / đã nhập, nhãn theo danh mục mặt hàng) — gợi ý khi lập chính sách', params: z.object({ code: z.string().min(1).max(64) }) },
@@ -359,6 +366,7 @@ export const routesTsWriteActions: AnyActionDef[] = [
       const trx = ctx.data.tx;
       const auth = ctx.legacyAuth;
       const p = await sameTx(trx, (trx) => deletePolicy(trx, auth.tenantId, input.id));
+      kiemKhaiChinhSach(await phamViGia(trx, auth), p); // NT-MH-057: sai thì ném lỗi, giao dịch bỏ (chính sách không bị xoá)
       await logEvents(auth.tenantId, [{ event: 'policy_deleted', docNo: p.code, user: auth.actorName, data: { code: p.code, kind: p.kind, name: p.name, partnerCode: p.scope.partnerCode, rule: p.rule, scope: p.scope } }]);
       return { id: input.id };
     },
@@ -372,7 +380,8 @@ export const routesTsWriteActions: AnyActionDef[] = [
     handler: async (ctx, input) => {
       const trx = ctx.data.tx;
       const a = ctx.legacyAuth;
-      const out = await sameTx(trx, (trx) => saveSupplierProducts(trx, a.tenantId, a.actorName, input.rows));
+      const pv = await phamViGia(trx, a);
+      const out = await sameTx(trx, (trx) => saveSupplierProducts(trx, a.tenantId, a.actorName, input.rows, false, { kiem: (truoc, sau) => { kiemKhaiGia(pv, truoc); kiemKhaiGia(pv, sau); } }));
       const partners = [...new Set(input.rows.map((r) => r.partnerCode ?? ''))];
       await logEvents(a.tenantId, partners.map((pc) => ({ event: 'supplier_products', docNo: '', user: a.actorName, data: { partnerCode: pc || undefined, added: out.added, updated: out.updated, skus: [...new Set(input.rows.filter((r) => (r.partnerCode ?? '') === pc).map((r) => r.sku))], rows: input.rows.filter((r) => (r.partnerCode ?? '') === pc).slice(0, 30).map((r) => `${r.sku} ${r.unit}${r.price !== null && r.price !== undefined ? ` ${r.price.toLocaleString('vi-VN')}đ` : ''}${r.isActive ? '' : ' (bỏ)'}`), changes: out.changes.filter((c) => (c.partnerCode ?? '') === pc).slice(0, 100), contractCodes: [...new Set(input.rows.filter((r) => (r.partnerCode ?? '') === pc).map((r) => r.contractCode ?? '').filter(Boolean))] } })));
       return { added: out.added, updated: out.updated };
@@ -386,6 +395,12 @@ export const routesTsWriteActions: AnyActionDef[] = [
     evidence: { objectType: 'policy', objectId: (i) => i.id },
     handler: async (ctx, input) => {
       const a = ctx.legacyAuth;
+      // NT-MH-057: áp chung = sửa chính sách gốc (thêm đơn vị) → kiểm cả đơn vị cũ; sao chép = bản mới chỉ của đơn vị nhận
+      const pv = await phamViGia(ctx.data.tx, a);
+      if (!pv.chu) {
+        const goc = (await listPolicies(ctx.data.tx, a.tenantId)).find((x) => x.id === input.id);
+        if (goc) kiemKhaiChinhSach(pv, { scope: { ...goc.scope, branchCode: undefined, branchCodes: input.mode === 'join' ? [...scopeBranches(goc.scope), input.branchCode] : [input.branchCode] } });
+      }
       const out = await sameTx(ctx.data.tx, (trx) => shareBranchPolicy(trx, a.tenantId, a.actorName, input.id, input.branchCode, input.mode));
       await logEvents(a.tenantId, [{ event: 'policy_branch_share', docNo: out.code, user: a.actorName, data: { ...input, code: out.code } }]);
       return out;
@@ -407,6 +422,7 @@ export const routesTsWriteActions: AnyActionDef[] = [
         if (x.status === 'cancelled' || x.status === 'liquidated') throw Errors.validation(`Hợp đồng ${input.code} đã huỷ / thanh lý — không đưa giá vào`);
         const ncc = String(x.partnerCode ?? '');
         if (!ncc) throw Errors.validation(`Hợp đồng ${input.code} chưa có nhà cung cấp`);
+        chiChuDonVi(await phamViGia(trx, a), 'đưa giá ngoài hợp đồng vào hợp đồng (chạm giá của Công ty và nhiều đơn vị)'); // NT-MH-057
         return adoptPricesToContract(trx, a.tenantId, a.actorName, input.code, ncc);
       });
       if (out.moved) await logEvents(a.tenantId, [{ event: 'supplier_products', docNo: input.code, user: a.actorName, data: { contractCode: input.code, adopted: out.moved, skus: out.skus } }]);
@@ -423,6 +439,7 @@ export const routesTsWriteActions: AnyActionDef[] = [
       const trx = ctx.data.tx;
       const a = ctx.legacyAuth;
       const row = await sameTx(trx, (trx) => deleteSupplierProduct(trx, a.tenantId, input.id, a.actorName));
+      kiemKhaiGia(await phamViGia(trx, a), row); // NT-MH-057: sai thì ném lỗi, giao dịch bỏ (dòng giá không bị xoá)
       await logEvents(a.tenantId, [{ event: 'supplier_products', docNo: '', user: a.actorName, data: { partnerCode: row.partnerCode || undefined, added: 0, updated: 0, skus: [row.sku], changes: [{ sku: row.sku, partnerCode: row.partnerCode, text: `Xoá: ${row.unit}${row.price !== null && row.price !== undefined ? ` ${row.price.toLocaleString('vi-VN')}đ (${row.priceIncludesVat ? 'gồm' : 'chưa'} thuế)` : ''}${row.validFrom ? `, hiệu lực từ ${row.validFrom.split('-').reverse().join('/')}` : ''}` }], rows: [`${row.sku} ${row.unit}${row.price !== null && row.price !== undefined ? ` ${row.price.toLocaleString('vi-VN')}đ (${row.priceIncludesVat ? 'gồm' : 'chưa'} thuế)` : ' chưa có giá'}${row.validFrom ? `, hiệu lực từ ${row.validFrom.split('-').reverse().join('/')}` : ''}${row.validTo ? ` đến ${row.validTo.split('-').reverse().join('/')}` : ''}${row.note ? `, ghi chú: ${row.note}` : ''} (xoá vĩnh viễn)`], deleted: row } }]);
       return { id: input.id };
     },
@@ -710,6 +727,10 @@ export const routesWriteActions: AnyActionDef[] = [
       // [2026-11-07 09:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-031 — W1 (S031-5): nội dung đổi → bản mới, áp cho chứng từ từ ngày effectiveFrom (mặc định hôm nay)
       const ver = policyVersionInput.parse(body);
       const before = id ? (await listPolicies(trx, auth.tenantId)).find((x) => x.id === id) : undefined;
+      // [2026-12-10 kiennt] NT-MH-057 — chính sách thuộc hợp đồng: bản cũ và bản mới đều phải trong phạm vi khai của người gọi (đóng góp)
+      const pv = await phamViGia(trx, auth);
+      kiemKhaiChinhSach(pv, before);
+      kiemKhaiChinhSach(pv, p);
       const saved = await savePolicy(trx, auth.tenantId, auth.actorName, p, id, false, ver);
       await logEvents(auth.tenantId, [{ event: id ? 'policy_changed' : 'policy_created', docNo: p.code, user: auth.actorName, data: { code: p.code, kind: p.kind, name: p.name, partnerCode: p.scope.partnerCode, rule: p.rule, scope: p.scope, isActive: p.isActive, validFrom: p.validFrom, validTo: p.validTo, ...(before ? { before: { name: before.name, rule: before.rule, scope: before.scope, isActive: before.isActive, validFrom: before.validFrom, validTo: before.validTo } } : {}) } }]);
       return { id: String(saved) };

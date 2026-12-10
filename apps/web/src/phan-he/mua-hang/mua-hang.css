@@ -590,3 +590,14 @@ tr.mh-me td { font-weight: 600; }
 .mh-lines > tfoot > tr > td { border: 1px solid var(--tbl-line-soft, #e3e8ef); white-space: nowrap; }
 .field > label.nhan-co-nut { height: 1lh; overflow: visible; }
 .field > label.nhan-co-nut .mh-ncc-chip, .field > label.nhan-co-nut .mh-ncc-i { display: inline-flex; align-items: center; height: 1lh; padding: 0; line-height: 1; }
+
+/* [2026-12-10 kiennt] NT-MH-057 — Giá và chính sách: dãy chọn đơn vị dạng viên, chú thích ngắn bên phải (đóng góp) */
+.gvc-dv { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0 12px; }
+.gvc-dv-vien { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border: 1px solid #d5dde6; border-radius: 16px; background: var(--surface); font: inherit; font-size: 13px; font-weight: 600; color: var(--ink-900, #1b2733); cursor: pointer; }
+.gvc-dv-vien:hover { border-color: var(--brand-600); color: var(--brand-700); }
+.gvc-dv-vien .so { font-size: 11.5px; font-weight: 500; color: var(--muted, #6b7280); font-variant-numeric: tabular-nums; }
+.gvc-dv-vien.on { background: var(--brand-600); border-color: var(--brand-600); color: #fff; }
+.gvc-dv-vien.on .so { color: rgba(255, 255, 255, .8); }
+.gvc-dv-vien.ngoai { border-style: dashed; border-color: var(--warn, #d97706); }
+.gvc-dv .tlc-o { margin: 0; }
+.gvc-dv-ghi { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--muted, #6b7280); }

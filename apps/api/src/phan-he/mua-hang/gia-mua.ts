@@ -82,7 +82,9 @@ export async function adoptPricesToContract(trx: Db, tenantId: string, actor: st
   return { moved: rows.length, skus };
 }
 
-export async function saveSupplierProducts(trx: Db, tenantId: string, actor: string, items: SupplierProductInput[], isDemo = false): Promise<{ added: number; updated: number; changes: SupplierChange[] }> {
+export async function saveSupplierProducts(trx: Db, tenantId: string, actor: string, items: SupplierProductInput[], isDemo = false,
+  // [2026-12-10 kiennt] NT-MH-057 — kiểm quyền khai theo đơn vị trên dòng cũ (nếu có) và dòng sau khi ghi; ném lỗi thì giao dịch bỏ (đóng góp)
+  opts: { kiem?: (truoc: { contractCode: string; branchCode: string } | undefined, sau: { contractCode: string; branchCode: string }) => void } = {}): Promise<{ added: number; updated: number; changes: SupplierChange[] }> {
   await datNguoiGhiGia(trx, actor);
   // Hai dòng cùng NCC × mã × ĐVT × hiệu lực trong một lần lưu: báo ngay (không âm thầm ghi đè nhau).
   const seen = new Map<string, number>();
@@ -120,6 +122,11 @@ export async function saveSupplierProducts(trx: Db, tenantId: string, actor: str
       .where((eb) => (it.partnerCode ? eb('partner_code', '=', it.partnerCode) : eb('partner_code', 'is', null))).where('branch_code', '=', it.branchCode ?? '')
       // Có ngày hiệu lực: đúng dòng hiệu lực đó (đổi giá theo đợt = thêm dòng); không ghi ngày: cập nhật dòng mới nhất cùng NCC × mã × ĐVT.
       .$if(Boolean(it.validFrom), (q) => q.where('valid_from', '=', it.validFrom!)).orderBy(sql`valid_from DESC NULLS LAST`).limit(1).executeTakeFirst();
+    if (opts.kiem) {
+      const cu = existing ? await trx.selectFrom('supplier_products').select(['contract_code', 'branch_code']).where('tenant_id', '=', tenantId).where('id', '=', existing.id).executeTakeFirst() : undefined;
+      const truoc = cu ? { contractCode: cu.contract_code ?? '', branchCode: cu.branch_code ?? '' } : undefined;
+      opts.kiem(truoc, { contractCode: it.contractCode ?? truoc?.contractCode ?? '', branchCode: it.branchCode ?? truoc?.branchCode ?? '' });
+    }
     if (existing && !it.validFrom) delete (values as Partial<typeof values>).valid_from;
     if (existing && it.contractCode === undefined) delete (values as Partial<typeof values>).contract_code;
     if (existing && it.branchCode === undefined) delete (values as Partial<typeof values>).branch_code;

@@ -21,6 +21,7 @@ import { PhienBan } from './PhienBan';
 import { useThaoTac } from '@/lib/manHinh';
 import { NgayInput } from '@/components/NgayInput';
 import { useCayDonVi } from '@/lib/cayDonVi';
+import { useWorkBranch } from '@/lib/workBranch';
 
 /** Loại chính sách lập được ở màn Chính sách (tồn min–max đã chuyển sang màn Tồn max MH16 — bảng stock_levels). */
 export const ALL_KINDS: PolicyKind[] = Object.keys(POLICY_LABEL) as PolicyKind[];
@@ -82,7 +83,11 @@ export function PolicyForm({ value, all, kinds = ALL_KINDS, lockPartner, lockCon
   const limitSkus = contracts.find((c) => c.code === p.scope.contractCode)?.skus ?? [];
   // [2026-12-10 kiennt] NT-MH-056 — chính sách theo hợp đồng: Chi nhánh áp dụng chỉ chọn trong phạm vi áp dụng của hợp đồng (gồm đơn vị con) (đóng góp)
   const cay = useCayDonVi();
-  const chiGom = cay.phamVi(contracts.find((c) => c.code === p.scope.contractCode)?.branchCodes);
+  const gomHd = cay.phamVi(contracts.find((c) => c.code === p.scope.contractCode)?.branchCodes);
+  // [2026-12-10 kiennt] NT-MH-057 — chính sách thuộc hợp đồng, người không phải Chủ đơn vị: chỉ chọn được chi nhánh đang làm việc (và đơn vị con) (đóng góp)
+  const work = useWorkBranch();
+  const pvGia = useQuery({ queryKey: ['mua-hang', 'pham-vi-gia', work], enabled: Boolean(p.scope.contractCode), staleTime: 60_000, queryFn: () => purchaseApi.phamViGia() }).data;
+  const chiGom = pvGia && !pvGia.chu && p.scope.contractCode ? (gomHd ? gomHd.filter((c) => pvGia.khai.includes(c)) : pvGia.khai) : gomHd;
   const limitBrands = p.scope.brandCode ? [p.scope.brandCode] : contracts.find((c) => c.code === p.scope.contractCode)?.brandCodes ?? [];
   const pickSku = (c: string) => {
     if (!c) { setScope('sku', ''); return; }

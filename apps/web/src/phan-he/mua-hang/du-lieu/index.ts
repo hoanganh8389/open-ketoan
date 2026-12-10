@@ -152,6 +152,8 @@ export const purchaseApi = {
   deleteAttachment: (id: string) => api.delete(`${P}/attachments/${id}`),
   lookupProducts: (skus: string[]) => api.post<{ sku: string; name: string; unit: string; taxInCode: string | null; brandCode: string | null; shelfLife?: ShelfLife | null }[]>(`${P}/products-lookup`, { skus }),
   /** Mặt hàng & giá mua của NCC (kèm ĐVT các mã): theo NCC (withGeneral = cả giá chung) hoặc theo mã. */
+  // [2026-12-10 kiennt] NT-MH-057 — phạm vi giá / chính sách thuộc hợp đồng của người dùng ở chi nhánh đang làm việc (đóng góp)
+  phamViGia: () => api.get<{ chu: boolean; dangLam: string; xem: string[]; khai: string[] }>(`${P}/pham-vi-gia`),
   supplierProducts: (q: { partnerCode?: string; sku?: string; withGeneral?: boolean; all?: boolean }) => api.get<{ rows: SupplierProduct[]; units: Record<string, ProductUnit[]> }>(`${P}/supplier-products`, q),
   /** Giá vốn theo ĐVT nhỏ nhất: bình quân tháng gần nhất + tạm tính theo tồn hiện tại. */
   productCost: (sku: string) => api.get<{ monthly: { period: string; unitCost: number } | null; current: { qty: number; value: number; unitCost: number } | null }>(`${P}/product-cost/${encodeURIComponent(sku)}`),

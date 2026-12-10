@@ -11,6 +11,13 @@ Mỗi bản ghi đủ sáu mục:
 - **Bảo mật**
 
 ## [Chưa phát hành]
+<!-- [2026-12-10 kiennt] NT-MH-057 — giá / chính sách hợp đồng theo tab đơn vị, quyền khai / xem theo chi nhánh (đóng góp) -->
+### Đổi
+- **Hợp đồng mua hàng: Giá và chính sách theo tab đơn vị** (NT-MH-057).
+  - Tab Công ty + mỗi đơn vị (số giá / chính sách trên tab), thay ô "Khai giá và chính sách cho" và cột chọn Đơn vị khai.
+  - Chủ đơn vị khai mọi tab. Người dùng khác chỉ khai cho chi nhánh đang làm việc được cấp quyền; giá Công ty, cấp trên chỉ xem; không thấy giá / chính sách chi nhánh khác.
+### Bảo mật
+- Máy chủ áp cùng luật cho giá / chính sách thuộc hợp đồng: lệnh đọc bỏ dòng của chi nhánh khác; lệnh ghi ngoài phạm vi → 403. Đưa giá ngoài hợp đồng vào hợp đồng chỉ Chủ đơn vị. Lệnh mới `GET /api/v1/purchase/pham-vi-gia`. Không migration.
 <!-- [2026-12-10 kiennt] NT-MH-056 — ô chọn đơn vị giới hạn theo phạm vi hợp đồng mua (đóng góp) -->
 ### Đổi
 - **Hợp đồng mua hàng: ô chọn đơn vị chỉ hiện đơn vị trong Phạm vi áp dụng** (NT-MH-056).
