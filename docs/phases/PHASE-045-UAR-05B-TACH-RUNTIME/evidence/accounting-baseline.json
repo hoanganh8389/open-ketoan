@@ -123,13 +123,30 @@
     "UAR": "đạt"
    },
    "sign_off": "chờ @Thuy2k (Q045-2)"
+  },
+  {
+   "stamp": "[2026-12-10 11:47 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 7: lô và hạn dùng",
+   "file": "fixtures/s045-4-lo-han-dung.json",
+   "test": "apps/api/test/s045-4-fixture.test.ts (describe \"lát 7\")",
+   "covers": [
+    "hai lô khác hạn dùng; bán không ghi lô lấy hạn gần nhất trước",
+    "trả lại về lô đã xuất",
+    "tồn theo lô; tổng lô = tổng biến động kho; không có dòng thiếu hàng"
+   ],
+   "oracle": "expected tính tay; đột biến tồn theo lô ⇒ test đỏ",
+   "result": {
+    "đường cũ": "đạt",
+    "UAR": "đạt"
+   },
+   "sign_off": "chờ @Thuy2k (Q045-2)"
   }
  ],
  "not_yet_measured": [
-  "lô, serial",
+  "serial hàng hoá (app chưa có bảng); CCDC, TSCĐ, dịch vụ, nguyên vật liệu",
   "audit ngoài kết chuyển / huỷ (sửa, bỏ ghi, khoá / mở kỳ)",
   "idempotency, sequence"
  ],
  "why": "B0 chạy trên DB rỗng vừa migrate; số dư có nghĩa chỉ khi có fixture định trước. Fixture dựng từ chính các tệp test hiện có (tạo đơn vị riêng, dữ liệu xác định) và chốt ở S045-4 sau khi chủ dự án phân người ký đối soát (Q045-2).",
- "digest_rule_proposed": "chuẩn hoá: sắp theo (tenant, book, tài khoản), số tiền là chuỗi thập phân 2 chữ số, bỏ trace ID và timestamp kỹ thuật; sha256 của JSON gọn"
+ "digest_rule_proposed": "chuẩn hoá: sắp theo (tenant, book, tài khoản), số tiền là chuỗi thập phân 2 chữ số, bỏ trace ID và timestamp kỹ thuật; sha256 của JSON gọn",
+ "sign_off_sheet": "fixtures/KY-DOI-SOAT.md — phiếu để người ký Q045-2 xác nhận bảy lát"
 }

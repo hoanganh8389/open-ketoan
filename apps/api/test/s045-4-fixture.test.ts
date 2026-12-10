@@ -365,3 +365,41 @@ describe(`S045-4 lát 6 — nhiều thuế suất (đường ${testRuntime()})`,
     expect(Object.fromEntries(hd.map((r) => [r.doc_type, { total_before_tax: Number(r.b), total_tax: Number(r.t) }])), 'hoá đơn').toEqual(e.tax_invoices);
   });
 });
+
+// [2026-12-10 11:47 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 7: lô và hạn dùng — xuất hạn gần nhất trước, trả lại về đúng lô; số tính tay
+const FIXTURE7 = fileURLToPath(new URL('../../../docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/evidence/fixtures/s045-4-lo-han-dung.json', import.meta.url));
+const fx7 = JSON.parse(readFileSync(FIXTURE7, 'utf8')) as { documents: Array<Record<string, unknown> & { docKey: string; docType: string }>; expected: Record<string, any> };
+
+describe(`S045-4 lát 7 — lô và hạn dùng (đường ${testRuntime()})`, () => {
+  let ctx7: TestCtx;
+  let tid = '';
+
+  beforeAll(async () => {
+    ctx7 = await setupTenant();
+    tid = String((await db.selectFrom('tenants').select('id').where('code', '=', ctx7.tenantCode).executeTakeFirstOrThrow()).id);
+    for (const d of fx7.documents) {
+      const r = await call(ctx7, 'POST', '/api/v1/documents', d);
+      expect(r.body.data?.status, `${d.docKey}: ${JSON.stringify(r.body)}`).toBe('posted');
+    }
+  });
+  afterAll(async () => { await ctx7?.app.close(); });
+
+  it('phân lô khi bán / trả lại và tồn theo lô bằng số tính tay; tổng lô = tổng biến động kho', async () => {
+    const e = fx7.expected;
+    const theoPhieu = async (docKey: string) => (await sql<{ lot_no: string; qty: string }>`
+      SELECT il.lot_no, SUM(m.qty) AS qty FROM inventory_lot_moves m JOIN item_lots il ON il.id = m.lot_id JOIN accounting_events a ON a.id = m.event_id
+       WHERE m.tenant_id = ${tid} AND a.doc_key = ${docKey} GROUP BY il.lot_no, il.exp_date ORDER BY il.exp_date NULLS LAST`.execute(db)).rows.map((r) => [r.lot_no, Number(r.qty)]);
+    expect(await theoPhieu('s0454l:BAN1'), 'phân lô phiếu bán').toEqual(e.sale_split);
+    expect(await theoPhieu('s0454l:TRA1'), 'phân lô phiếu trả lại').toEqual(e.return_split);
+
+    const ton = Object.fromEntries((await sql<{ lot_no: string; qty: string }>`
+      SELECT il.lot_no, SUM(m.qty) AS qty FROM inventory_lot_moves m JOIN item_lots il ON il.id = m.lot_id
+       WHERE m.tenant_id = ${tid} GROUP BY il.lot_no ORDER BY 1`.execute(db)).rows.map((r) => [r.lot_no, Number(r.qty)]));
+    expect(ton, 'tồn theo lô').toEqual(e.remaining_by_lot);
+    const kho = (await sql<{ v: string }>`SELECT COALESCE(SUM(qty), 0) AS v FROM inventory_movements WHERE tenant_id = ${tid}`.execute(db)).rows[0]!;
+    expect(Number(kho.v), 'tổng biến động kho').toBe(e.total_equals_inventory_movements);
+    expect(Object.values(ton).reduce((s, v) => s + v, 0), 'tổng lô = tổng biến động kho').toBe(Number(kho.v));
+    const thieu = (await sql<{ n: string }>`SELECT count(*) AS n FROM inventory_lot_moves WHERE tenant_id = ${tid} AND how = 'shortage'`.execute(db)).rows[0]!;
+    expect(Number(thieu.n), 'dòng lô thiếu hàng').toBe(e.shortage_moves);
+  });
+});
