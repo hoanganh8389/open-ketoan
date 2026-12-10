@@ -62,7 +62,7 @@ Bộ kiểm chỉ in số đếm theo tệp; danh sách dưới dựng lại b�
 |---|---|---|---|
 | U1 | Sửa mẫu AC-3 ở open-silk: không khớp `supplier_items` (bảng ánh xạ), và tách trạng thái danh mục `items.status` khỏi bước vòng đời; thêm ca vào `tools/fixtures/uif-ung-dung` | lane T open-silk | **không** hạ sổ nợ bằng cách sửa mẫu cho vừa — mỗi ca loại trừ phải có fixture chứng minh — **✅ xong 10/12: open-silk #595** <!-- [2026-12-10 04:43 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — U1, U2 xong --> |
 | U2 | Chạy `kiem-uif-ung-dung` (so sổ nợ) trong hook trước khi đẩy / selfcheck của open-ketoan, để chỗ tăng bị chặn như #9 | người giữ `scripts/moi-truong-dev.mjs` / selfcheck | cần `BIZCITY_PLATFORM_DIR` hoặc chuẩn chép theo bản ghim; thiếu thì SKIP, không PASS — **✅ xong 10/12: #1265, đặt ở hook (`scripts/kiem-so-no-uif.mjs`), không ở selfcheck vì `selfcheck.mjs` thuộc S046-17** <!-- [2026-12-10 04:43 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — U1, U2 xong --> |
-| U3 | Bốn chỗ nợ thật (#1–#4) qua cổng ghi của lõi | dòng **ADR-0017 · K2 + K3** (đã giữ `asset.service.ts`) | `asset-plan.ts` chưa có trong phạm vi dòng đó — cần mở phạm vi hoặc dòng riêng |
+| U3 | Bốn chỗ nợ thật (#1–#4) qua cổng ghi của lõi | dòng **ADR-0017 · K2 + K3** (đã giữ `asset.service.ts`) | `asset-plan.ts` chưa có trong phạm vi dòng đó — cần mở phạm vi hoặc dòng riêng — **10/12: thiết kế ở §6, Q-72-1…3 đã chốt; chưa có mã — chờ K2 + KT-3** (cần định danh K2, cột loại + trạng thái đầu KT-3, Q-72-1…3) <!-- [2026-12-10 06:12 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — U3 --> |
 | U4 | AC-1.strict: khai loại `raw_material` tới bước xuất dùng (open-silk Q-DU-3 đề xuất khai tới `xuat_san_xuat`; open-ketoan chưa có sản xuất) | nhóm nghiệp vụ | hoặc chủ dự án chốt N/A có căn cứ — không tự đánh dấu đạt — **✅ xong 10/12: #1297 (vào dev)** — chủ dự án chốt khai ở tầng UIF, chưa làm module sản xuất: `ketoan.nguyen_lieu` (raw_material); mọi loại trỏ `tests`; `item-lifecycle-check --strict` 0 phát hiện <!-- [2026-12-10 05:54 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — UIF-U4 xong --> |
 | U5 | AC-6: nạp `bizcity.item-lifecycle.json` lúc khởi động (`loadItemTypesFile` của SDK beta.15) + `registerItemStepEvent` | chưa ai giữ | cùng lúc là KT-2 của UIF-KT — **✅ xong 10/12: #1279 (vào dev)** — nạp trong `ketoan-legacy-nap.ts`; AC-6 đạt <!-- [2026-12-10 05:24 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — UIF-KT-2 (U5 + U6) xong --> |
 | U6 | AC-5: sáu test đường vàng chạy qua cổng ghi thật | nhóm nghiệp vụ + kiểm thử | sau U5; `raw_material` theo U4 — **✅ xong 10/12: #1279** — `apps/api/test/uif-duong-vang.test.ts`, năm hồ sơ đã khai đi hết đường vàng qua `recordItemSteps` trên PostgreSQL + ca âm; `raw_material` để todo (U4); AC-5 đạt. Ảnh Docker chưa chép tệp khai ⇒ bàn giao S046-17 thêm `COPY bizcity.item-lifecycle.json ./` <!-- [2026-12-10 05:24 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — UIF-KT-2 (U5 + U6) xong --> |
@@ -70,3 +70,41 @@ Bộ kiểm chỉ in số đếm theo tệp; danh sách dưới dựng lại b�
 > **Cập nhật 10/12 sau U1:** bộ kiểm open-silk `1992c212` đo `dev` còn 4 chỗ AC-3 (đúng 4 nợ thật), mới / tăng 0 — sổ nợ 8 vẫn đúng mức trần, không cần ghi lại. <!-- [2026-12-10 04:43 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — U1, U2 xong -->
 
 Cho tới khi U1 xong, sổ nợ `bizcity.uif-no.json` **không** nên ghi lại (`--ghi`) để "nuốt" chỗ #9: ghi lại sẽ hợp thức hoá một đo sai. Lần chạy so sổ nợ sẽ tiếp tục báo "tăng 1" ở `ghep-ma.ts` — đó là tín hiệu đúng, chờ U1.
+
+## 6. U3 — thiết kế chuyển bốn chỗ ghi thẳng qua cổng ghi của lõi (chưa có mã)
+
+<!-- [2026-12-10 06:12 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — U3: chủ dự án 10/12 "làm luôn U3"; đo xong thì chưa viết mã được (ba điều kiện dưới), chốt thiết kế để người viết mã làm theo -->
+
+**Vì sao chưa có mã.** Cổng `recordItemSteps` của lõi (beta.15) đòi mỗi bước có `keys.item_id`, `typeKey` + `typeVersion` ghim, và `fromState` đúng. Thẻ tài sản / CCDC hôm nay thiếu cả ba:
+
+| Điều kiện | Hiện trạng | Ai làm |
+|---|---|---|
+| **Đ1. Định danh từng chiếc** | 0 / 784 thẻ trên dữ liệu thử có mặt hàng; định danh từng chiếc là `item_serials` của lõi (ADR-0017) | dòng **ADR-0017 · K2 + K3** (đang làm, chờ lõi beta.17) |
+| **Đ2. Loại + phiên bản ghim trên thẻ** | chưa có cột; thiết kế ở [docs/uif/10-THIET-KE-KT-2-3-4.md](../../uif/10-THIET-KE-KT-2-3-4.md) §4 KT-3 (`type_key`, `type_version`, backfill theo `kind`) | KT-3 — chưa ai giữ |
+| **Đ3. Trạng thái vòng đời hiện tại của thẻ cũ** | không có bản ghi nào; cổng không biết thẻ đang `in_use` hay `recalled` | cùng KT-3 (Q-72-3) |
+
+Ngoài ra `apps/api/src/modules/assets/asset.service.ts` (3 trong 4 chỗ) nằm trong phạm vi dòng ADR-0017 · K2 + K3; R-FLOW-3 không cho phiên khác sửa.
+
+**Đối chiếu từng chỗ với bước của hồ sơ vàng** (`tool` cho CCDC, `fixed_asset` cho TSCĐ, golden 1.2.0):
+
+| # | Chỗ | App đang làm | Bước hồ sơ | Lệch phải xử lý |
+|---|---|---|---|---|
+| 1 | `asset-plan.ts` (ghi giảm, `markDisposed`) | `status = 'disposed'` từ thẻ đang dùng | `thanh_ly` (`recalled → disposed`); TSCĐ ghi giảm không thanh lý: `ghi_giam` (`recalled → written_off`) | hồ sơ đòi **thu hồi trước** — Q-72-1 |
+| 2 | `asset.service.ts` `addEventIn` (`issue`) | gán người giữ | CCDC: `cap_phat` (`received → in_use`) lần đầu, `ban_giao` (`in_use → in_use`) khi đổi người; TSCĐ: `su_dung` (`recognized → in_use`) lần đầu, `ban_giao` sau đó | chọn bước theo trạng thái hiện tại (cần Đ3) |
+| 3 | `asset.service.ts` `addEventIn` (`recall`) | xoá người giữ | `thu_hoi` (`in_use → recalled`) | — |
+| 4 | `asset.service.ts` `removeEventIn` | xoá lần cấp / thu gần nhất, trả người giữ cũ | **không có bước "huỷ"** trong `tool` / `fixed_asset` | Q-72-2 |
+| (5) | `asset.service.ts` `addEventIn` (`transfer`) | đổi `branch_id` | `dieu_chuyen` (`in_use → in_use`) | không nằm trong sổ nợ (AC-3 không đếm `branch_id`) nhưng cũng là bước vòng đời — nên đi cùng đợt |
+
+**Khuôn mã cho mỗi chỗ** (giống `apps/api/test/uif-duong-vang.test.ts`): trong cùng giao dịch của action ghi, gọi `recordItemSteps(ctx, [{ typeKey, typeVersion, transition, fromState, doc: '<mã chứng từ app>', prev?, keys: { item_id, serial, asset_id, holder, location, qty: '1', uom, purpose } }])` **trước**, rồi mới cập nhật bảng `assets` / `asset_events` của app. Bước lỗi ⇒ cả giao dịch lùi, thẻ không đổi.
+
+**Phân công (chủ dự án 10/12: "việc core open-silk chúng ta làm, việc nghiệp vụ thì thuy2k làm"):** KT-3 (cột `type_key` / `type_version` + migration trạng thái đầu theo Q-72-3) và ba lát mã U3 là việc nghiệp vụ của **thuy2k**; K2 (định danh từng chiếc) vẫn ở dòng ADR-0017 · K2 + K3. Phiên lõi open-silk chỉ hỗ trợ phần lõi (cổng ghi, bộ kiểm UIF). <!-- [2026-12-10 06:42 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — U3: giao KT-3 + U3 cho thuy2k -->
+
+**Thứ tự đề xuất:** K2 (Đ1) → KT-3 migration `type_key` / `type_version` + trạng thái đầu (Đ2, Đ3) → U3 làm ba lát: (a) cấp / thu hồi / điều chuyển (#2, #3, (5)); (b) thanh lý / ghi giảm (#1, theo Q-72-1); (c) xoá lần giao (#4, theo Q-72-2). Mỗi lát hạ `bizcity.uif-no.json` (không bao giờ `--ghi` để tăng), hook chặn nếu tăng (U2). Người làm: dòng ADR-0017 · K2 + K3 nối tiếp (đã giữ `asset.service.ts`), mở phạm vi thêm `apps/api/src/modules/assets/asset-plan.ts`.
+
+**Câu cần chủ dự án chốt — ĐÃ CHỐT 10/12: "đồng ý đề xuất"** <!-- [2026-12-10 06:16 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — U3: chủ dự án chốt Q-72-1…3 theo đề xuất -->
+
+| # | Câu | Đề xuất (= quyết định) |
+|---|---|---|
+| Q-72-1 ✅ | Thanh lý / ghi giảm thẻ đang dùng: app ghi **hai bước** `thu_hoi` + `thanh_ly` trong cùng giao dịch, hay đổi hồ sơ cho phép `in_use → disposed`? | **hai bước** — giữ hồ sơ vàng chung, không mở lệ riêng cho một app |
+| Q-72-2 ✅ | Xoá lần cấp phát / thu hồi gần nhất khi đã qua cổng | **không xoá**: ghi bước bù (`ban_giao` về người cũ, hoặc `tai_su_dung` sau `thu_hoi`) kèm lý do; chỉ còn cho xoá khi lần đó chưa qua cổng (dữ liệu cũ) |
+| Q-72-3 ✅ | Trạng thái đầu của thẻ cũ | suy một lần từ dữ liệu: `disposed_date` ⇒ `disposed`; có người giữ ⇒ `in_use`; còn lại TSCĐ ⇒ `recognized`, CCDC ⇒ `received`; ghi bằng migration idempotent ở KT-3, có bản chạy thử đếm từng nhóm trước |
