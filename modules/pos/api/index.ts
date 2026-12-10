@@ -37,6 +37,7 @@ import shiftCurrent from './actions/shift-current.js';
 import shiftOpen from './actions/shift-open.js';
 import stockAll from './actions/stock-all.js';
 import stockGet from './actions/stock-get.js';
+import stockOthers from './actions/stock-others.js'; // NT-BH-106
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-025: nháp / duyệt / hạn mức / báo cáo khuyến mại (đóng góp)
 import promoDraftList from './actions/promo-draft-list.js';
 import promoDraftGet from './actions/promo-draft-get.js';
@@ -113,7 +114,7 @@ export default defineModule({
     catalogSnapshot, catalogSearch, catalogBarcode, stockGet,
     shiftCurrent, shiftOpen, shiftClose, reportOrders, reportDashboard,
     adminOrders, adminReturns, adminShifts, adminDashboard, adminSettings, adminShiftJournal,
-    orderQrConfirm, orderQrRenew, orderInvoiceBuyer, orderMoveToZ, stockAll,
+    orderQrConfirm, orderQrRenew, orderInvoiceBuyer, orderMoveToZ, stockAll, stockOthers,
     deliveryList, deliveryUpdate,
     promoDraftList, promoDraftGet, promoDraftCreate, promoDraftUpdate, promoDraftOverlaps, promoDraftApprove, promoDraftPublished, promoDraftReject, promoDraftImport, promoStopLog, promoQuota, promoReport, promoReportOrders,
     reportMissingCodes, giftWarehouseGet, customerCheck,

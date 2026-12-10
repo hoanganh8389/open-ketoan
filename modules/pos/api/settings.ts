@@ -29,6 +29,13 @@ export const POS_SETTING_KEYS = {
   returnCrossShop: 'bizcity.pos.return_cross_shop',
   /** NT-BH-070: mã các cửa hàng KHÔNG nhận trả / đổi hàng của shop khác (khi công tắc bật). */
   returnCrossShopOffShops: 'bizcity.pos.return_cross_shop_off_shops',
+  // [2026-12-08 09:27 PM Võ Hoàng] NGHIEM-THU — NT-BH-106: khối Tính năng máy bán ở BH17 — công tắc ghi tên tính năng, mặc định tắt (máy bán chạy như cũ) (đóng góp)
+  /** NT-BH-106: thu ngân sửa thông tin khách ở máy bán (không đổi SĐT). */
+  featureCustomerEdit: 'bizcity.pos.feature_customer_edit',
+  /** NT-BH-106: máy bán xem tồn các cửa hàng cùng chi nhánh / vùng (chỉ số lượng). */
+  featureStockOthers: 'bizcity.pos.feature_stock_others',
+  /** NT-BH-106 (chốt 09/12): mọi nhân viên máy bán được tặng quà / giảm ngoài CTKM (không cần có tên trong danh sách BH18 thẻ Kiểm soát). */
+  featureManualPromoAll: 'bizcity.pos.feature_manual_promo_all',
 } as const;
 
 /** Mặc định khi đọc lỗi / giá trị lạ (trùng mặc định của registry). */
@@ -40,6 +47,9 @@ export const POS_SETTING_DEFAULTS = {
   returnDaysByShop: [] as string[],
   returnCrossShop: true,
   returnCrossShopOffShops: [] as string[],
+  featureCustomerEdit: false,
+  featureStockOthers: false,
+  featureManualPromoAll: false,
 };
 
 export type PosSettings = typeof POS_SETTING_DEFAULTS;
@@ -52,7 +62,7 @@ const code = (v: unknown, d: string) => (typeof v === 'string' && /^\S{1,32}$/.t
 const int = (v: unknown, d: number, lo: number, hi: number) => (Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi ? (v as number) : d);
 
 export async function posSettings(ctx: Pick<ActionContext, 'settings'>): Promise<PosSettings> {
-  const [r, o, s, c, j, sr, or, bw, gw, rd, xs, xo] = await Promise.all([
+  const [r, o, s, c, j, sr, or, bw, gw, rd, xs, xo, fc, fs, fm] = await Promise.all([
     ctx.settings.get<unknown>(POS_SETTING_KEYS.returnDays),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.requireOpenShift),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.shiftScope),
@@ -65,6 +75,9 @@ export async function posSettings(ctx: Pick<ActionContext, 'settings'>): Promise
     ctx.settings.get<unknown>(POS_SETTING_KEYS.returnDaysByShop),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.returnCrossShop),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.returnCrossShopOffShops),
+    ctx.settings.get<unknown>(POS_SETTING_KEYS.featureCustomerEdit),
+    ctx.settings.get<unknown>(POS_SETTING_KEYS.featureStockOthers),
+    ctx.settings.get<unknown>(POS_SETTING_KEYS.featureManualPromoAll),
   ]);
   return {
     returnDays: int(r, POS_SETTING_DEFAULTS.returnDays, 0, 60),
@@ -79,7 +92,20 @@ export async function posSettings(ctx: Pick<ActionContext, 'settings'>): Promise
     returnDaysByShop: [...parseDaysMap(rd)].sort(([a], [b]) => a.localeCompare(b)).map(([b, d]) => `${b}=${d}`),
     returnCrossShop: typeof xs === 'boolean' ? xs : POS_SETTING_DEFAULTS.returnCrossShop,
     returnCrossShopOffShops: parseShopList(xo),
+    featureCustomerEdit: fc === true,
+    featureStockOthers: fs === true,
+    featureManualPromoAll: fm === true,
   };
+}
+
+/** NT-BH-106: tính năng máy bán đang bật (bootstrap gửi máy bán; action đọc kiểm lại). Giá trị lạ = tắt. */
+export async function posFeatures(ctx: Pick<ActionContext, 'settings'>): Promise<{ customerEdit: boolean; stockOthers: boolean; manualPromoAll: boolean }> {
+  const [c, s, m] = await Promise.all([
+    ctx.settings.get<unknown>(POS_SETTING_KEYS.featureCustomerEdit),
+    ctx.settings.get<unknown>(POS_SETTING_KEYS.featureStockOthers),
+    ctx.settings.get<unknown>(POS_SETTING_KEYS.featureManualPromoAll),
+  ]);
+  return { customerEdit: c === true, stockOthers: s === true, manualPromoAll: m === true };
 }
 
 /** Kho KTL nhận hàng trả lỗi / hết hạn theo cửa hàng (NT-BH-024): Map mã cửa hàng → mã kho; cửa hàng chưa khai thì không có. */

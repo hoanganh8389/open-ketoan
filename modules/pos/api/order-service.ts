@@ -209,7 +209,7 @@ export async function checkStock(tx: Parameters<Parameters<ActionContext['data']
 export type CreatedOrder = { order: Record<string, unknown>; nextReservedCodes: string[]; einvoiceReview: typeof EINVOICE_NONE; replayed: boolean };
 
 export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: { exchange?: { credit: number; returnDocKey: string } } = {}): Promise<CreatedOrder> {
-  const { requireOpenShift } = await posSettings(ctx);
+  const { requireOpenShift, featureManualPromoAll } = await posSettings(ctx);
   // Cài đặt đọc ngoài giao dịch của module: kho quà theo cửa hàng (NT-BH-028).
   const giftMap = await giftWarehouses(ctx);
   // [2026-11-30 11:04 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: mã phí ship (BH17), chỉ đơn giao đọc; chốt 30/11 câu 3: hỏi voucher / điểm và trừ voucher bỏ dòng phí ship (đóng góp)
@@ -240,7 +240,7 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
     // [2026-12-04 01:35 PM Võ Hoàng] NGHIEM-THU — NT-BH-087 C1 / C3 / C5 / C6 / C10: giảm tay / quà tay chỉ người có tên trong danh sách (BH18 thẻ Kiểm soát);
     // mỗi dòng bắt lý do, hạ quà chương trình bắt lý do. Đơn mất mạng gửi bù: nhận theo quyền đã nhớ — không còn tên thì chờ duyệt BH13 (đóng góp)
     const manual = manualLines(draft.lines);
-    const manualRight = manual.length ? await hasManualRight(tx, ctx.actor.id) : true;
+    const manualRight = manual.length ? await hasManualRight(tx, ctx.actor.id, featureManualPromoAll) : true;
     if (manual.length && !manualRight && !draft.offlineCreatedAt) {
       throw Errors.validation(noRightMessage(manual), { reason: 'POS_MANUAL_DISCOUNT', items: manual.map((m) => (m.kind === 'gift' ? { lineId: m.lineId, sku: m.sku, gift: true } : { lineId: m.lineId, sku: m.sku })) });
     }

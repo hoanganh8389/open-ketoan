@@ -38,7 +38,18 @@ type Values = {
   returnCrossShop: boolean;
   /** NT-BH-070: mã cửa hàng không nhận trả / đổi hàng shop khác (khoá bizcity.pos.return_cross_shop_off_shops). */
   returnCrossShopOffShops: string[];
+  /** NT-BH-106: tính năng máy bán (mặc định tắt) — sửa thông tin khách, xem tồn cửa hàng cùng chi nhánh / vùng. */
+  featureCustomerEdit: boolean;
+  featureStockOthers: boolean;
+  featureManualPromoAll: boolean;
 };
+// [2026-12-08 09:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-106 T3: khối ⑦ Tính năng máy bán — mỗi công tắc ghi tên tính năng, mặc định tắt (đóng góp)
+const FEATURES: { key: 'featureCustomerEdit' | 'featureStockOthers' | 'featureManualPromoAll'; label: string; on: string; off: string }[] = [
+  { key: 'featureCustomerEdit', label: 'Sửa thông tin khách tại máy bán', on: 'Bật: thu ngân sửa được tên, email, địa chỉ, MST của khách (không đổi số điện thoại)', off: 'Tắt: máy bán chỉ xem và thêm khách mới' },
+  { key: 'featureStockOthers', label: 'Xem tồn cửa hàng cùng chi nhánh / vùng', on: 'Bật: máy bán xem tồn các cửa hàng cùng cấp cha (chỉ số lượng)', off: 'Tắt: máy bán chỉ thấy tồn cửa hàng mình' },
+  // [2026-12-09 Võ Hoàng] chốt 09/12 mục 8 (đóng góp)
+  { key: 'featureManualPromoAll', label: 'Mọi nhân viên máy bán được tặng quà / giảm ngoài CTKM', on: 'Bật: mọi nhân viên máy bán tặng quà tay và giảm giá trên dòng được, vẫn bắt lý do và lên báo cáo kiểm soát (BH18 thẻ Kiểm soát)', off: 'Tắt: chỉ người có tên trong danh sách ở BH18 thẻ Kiểm soát' },
+];
 type Wh = { code: string; name: string; branchCode: string; branchName: string; isActive: boolean; isDefault?: boolean; typeCode: string };
 /** So giá trị cài đặt (mảng so theo nội dung). */
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -303,6 +314,17 @@ export function CaiDatPage() {
 
       <Block title="⑥ Ngưỡng cảnh báo cửa hàng" hint="Ngưỡng đỏ / vàng của màn Cảnh báo cửa hàng (BH26): một bộ chung, sửa riêng được từng cửa hàng. Ghi riêng bằng nút của khối này.">
         <CanhBaoCaiDat />
+      </Block>
+
+      <Block title="⑦ Tính năng máy bán" hint="Bật / tắt từng tính năng cho mọi cửa hàng của đơn vị. Mặc định tắt: máy bán chạy như cũ.">
+        {FEATURES.map((f) => (
+          <Field key={f.key} label={f.label}>
+            <label className="row" style={{ gap: 6, alignItems: 'center' }}>
+              <input type="checkbox" checked={v[f.key]} disabled={!writable} onChange={(e) => setV({ ...v, [f.key]: e.target.checked })} />
+              <span>{v[f.key] ? f.on : f.off}</span>
+            </label>
+          </Field>
+        ))}
       </Block>
 
       {save.error && <ErrorBox error={errorText(save.error)} />}

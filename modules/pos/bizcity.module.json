@@ -220,6 +220,7 @@
     "pos.delivery.list",
     "pos.delivery.update",
     "pos.stock.all",
+    "pos.stock.others",
     "pos.promo.draft.list",
     "pos.promo.draft.get",
     "pos.promo.draft.create",
@@ -336,6 +337,9 @@
     "bizcity.pos.return_cross_shop_off_shops",
     "bizcity.pos.alert_thresholds",
     "bizcity.pos.promo_expiry_days",
-    "bizcity.pos.alert_cost_accounts"
+    "bizcity.pos.alert_cost_accounts",
+    "bizcity.pos.feature_customer_edit",
+    "bizcity.pos.feature_stock_others",
+    "bizcity.pos.feature_manual_promo_all"
   ]
 }

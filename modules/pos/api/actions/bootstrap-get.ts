@@ -68,6 +68,8 @@ export default defineAction({
      * "Thêm quà ngoài CTKM" và ô CK(%) / CK(VNĐ), nhớ cùng vé để dùng lúc mất mạng; máy chủ kiểm lại khi nhận đơn.
      */
     manualPromo: z.boolean(),
+    /** NT-BH-106: tính năng máy bán bật ở BH17 (mặc định tắt): sửa thông tin khách, xem tồn cửa hàng cùng chi nhánh / vùng. */
+    features: z.object({ customerEdit: z.boolean(), stockOthers: z.boolean() }),
   }),
   expose: { http: { method: 'GET', path: '/bootstrap' }, mcp: false, ai: 'read' },
   handler: async (ctx, input) => {
@@ -112,7 +114,8 @@ export default defineAction({
         const fee = ds.feeSku ? (await catalogFor(tx, [ds.feeSku])).get(ds.feeSku) : undefined;
         return { feeSku: fee ? fee.sku : null, feeName: fee?.name ?? 'Phí ship', feeUnit: fee?.unit ?? '', staleDays: ds.staleDays };
       })(),
-      manualPromo: await hasManualRight(tx, ctx.actor.id),
+      manualPromo: await hasManualRight(tx, ctx.actor.id, settings.featureManualPromoAll),
+      features: { customerEdit: settings.featureCustomerEdit, stockOthers: settings.featureStockOthers }, // NT-BH-106
     };
     });
   },
