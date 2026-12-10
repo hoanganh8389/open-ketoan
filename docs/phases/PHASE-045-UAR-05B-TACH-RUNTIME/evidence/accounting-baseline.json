@@ -57,12 +57,29 @@
     "UAR": "đạt"
    },
    "sign_off": "chờ @Thuy2k (Q045-2)"
+  },
+  {
+   "stamp": "[2026-12-10 10:57 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 3: huỷ chứng từ",
+   "file": "fixtures/s045-4-thang-10-huy.json",
+   "test": "apps/api/test/s045-4-fixture.test.ts (describe \"lát 3\")",
+   "covers": [
+    "huỷ phiếu chi NCC: một bút toán đảo trỏ về bút toán gốc, phần ròng = 0",
+    "số dư + công nợ NCC sau huỷ",
+    "nhật ký ghi sổ cancel, nhật ký nghiệp vụ document.cancel có lý do, sự kiện bizcity.ledger.entry.reversed",
+    "huỷ lần nữa ⇒ không đảo thêm, sổ không đổi"
+   ],
+   "oracle": "expected tính tay (mục derivation); đột biến quỹ 1111 như chưa huỷ ⇒ test đỏ",
+   "result": {
+    "đường cũ": "đạt",
+    "UAR": "đạt"
+   },
+   "sign_off": "chờ @Thuy2k (Q045-2)"
   }
  ],
  "not_yet_measured": [
   "nhiều chi nhánh, chuyển kho giữa nhóm giá",
   "lô, serial",
-  "audit (ghi chứng từ thường không ghi audit_logs)",
+  "audit ngoài kết chuyển / huỷ (sửa, bỏ ghi, khoá / mở kỳ)",
   "idempotency, sequence"
  ],
  "why": "B0 chạy trên DB rỗng vừa migrate; số dư có nghĩa chỉ khi có fixture định trước. Fixture dựng từ chính các tệp test hiện có (tạo đơn vị riêng, dữ liệu xác định) và chốt ở S045-4 sau khi chủ dự án phân người ký đối soát (Q045-2).",
