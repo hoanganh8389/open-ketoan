@@ -184,8 +184,8 @@ async function start(): Promise<void> {
   const { preflightConfig } = await import('@bizcity/server');
   preflightConfig(); // thiếu DATABASE_URL ⇒ dừng, không rơi về CSDL mặc định (UAR-AT-06)
   const { env } = await import('./config/env.js');
-  await prepareKetoanSchema({ autoMigrate: env.AUTO_MIGRATE === '1', log: (m) => { process.stdout.write(`${m}
-`); } });
+  await prepareKetoanSchema({ autoMigrate: env.AUTO_MIGRATE === '1', log: (m) => { process.stdout.write(m + '
+'); } });
   const handle = await createKetoanServer();
   const shutdown = async (signal: string) => {
     handle.app.log.info(`Nhận ${signal}, đang dừng…`);
