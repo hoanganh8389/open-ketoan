@@ -64,7 +64,9 @@ function parse(file) {
   for (const f of rep.testResults ?? []) {
     const rel = path.relative(API, f.name).split(path.sep).join('/');
     if (f.status === 'failed' && !(f.assertionResults ?? []).length) fileErrors.push({ file: rel, message: String(f.message ?? '').slice(0, 500) });
-    for (const a of f.assertionResults ?? []) cases.set(`${rel} › ${a.fullName}`, a.status);
+    // [2026-12-11 12:57 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-13 B4d: tên ca có thể nêu đường chạy ("(đường cu)" / "(đường uar)", các test B4c / S045-4) — bỏ khỏi khoá so,
+    //   không thì cùng một ca ở hai lượt thành hai khoá khác nhau và bị báo "hồi quy: missing" (B4a lần 3: 7 ca).
+    for (const a of f.assertionResults ?? []) cases.set(`${rel} › ${String(a.fullName).replace(/ ?(đường (cu|uar))/g, '')}`, a.status);
   }
   const count = (s) => [...cases.values()].filter((v) => v === s).length;
   return { cases, fileErrors, total: cases.size, passed: count('passed'), failed: count('failed'), skipped: cases.size - count('passed') - count('failed') };
