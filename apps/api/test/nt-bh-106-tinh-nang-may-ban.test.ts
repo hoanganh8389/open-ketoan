@@ -85,5 +85,15 @@ describe.skipIf(!HAS)('NT-BH-106 — tính năng máy bán (BH17)', () => {
   it('T4: cửa hàng không thuộc vùng nào → danh sách rỗng; thiếu mã hàng → báo lỗi', async () => {
     expect((await get(`/stock/others?skus=${SKU}&branch=HN01`)).json().data).toEqual({ region: null, shops: [] });
     expect((await get('/stock/others?branch=CH02')).statusCode).toBe(400);
+    // [2026-12-10 11:50 PM Johnny Chu - Chu Hoàng Anh] POS-SKUS — mọi dạng "không có mã" đều 400 và chỉ ra ô skus: thiếu / rỗng / chỉ khoảng
+    // trắng bị chặn ở khuôn input (lỗi chuẩn của lõi, fields[].path = skus); chỉ dấu phẩy qua khuôn, bị handler chặn bằng câu riêng
+    for (const q of ['', 'skus=', 'skus=%20%20']) {
+      const r = await get(`/stock/others?${q}${q ? '&' : ''}branch=CH02`);
+      expect(r.statusCode, `${q}: ${r.body}`).toBe(400);
+      expect(r.json().error.fields?.map((f: { path: string }) => f.path), q).toEqual(['skus']);
+    }
+    const commas = await get('/stock/others?skus=,%20,&branch=CH02');
+    expect(commas.statusCode, commas.body).toBe(400);
+    expect(commas.json().error.message).toBe('Chọn mã hàng để xem tồn');
   });
 });

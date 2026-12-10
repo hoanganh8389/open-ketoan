@@ -11,4 +11,6 @@
   <!-- [2026-12-10 08:37 PM Johnny Chu - Chu Hoàng Anh] NO-AI-TRAILER — chủ dự án 2026-12-10: repo đặt sẵn attribution rỗng + hook pre-push chặn -->
   Repo đặt sẵn `"attribution": { "commit": "", "pr": "" }` trong `.claude/settings.json` (cài đặt riêng của người dùng có khác cũng không thêm dòng).
 - Hook pre-push (`node scripts/moi-truong-dev.mjs --truoc-khi-day`) từ chối commit **chưa có trên origin** mang dòng co-author / "Generated with" của trợ lý AI. Sửa: commit cuối → `git commit --amend`; nhiều commit → `node scripts/moi-truong-dev.mjs --bo-dong-ai` (chỉ viết lại commit chưa đẩy, giữ Signed-off-by và đồng tác giả là người). Lịch sử đã đẩy không viết lại.
+  <!-- [2026-12-11 12:13 AM Johnny Chu - Chu Hoàng Anh] NO-AI-TRAILER-SKIP — chủ dự án 2026-12-11: máy không tự sửa được thì cho đẩy -->
+- Máy nào `--bo-dong-ai` không sửa được: `BO_QUA_KIEM_DONG_AI=1 git push` (PowerShell: `$env:BO_QUA_KIEM_DONG_AI='1'; git push`). Chỉ bỏ đúng kiểm dòng ghi công AI: hook vẫn in các commit đó thành cảnh báo `!`, mọi kiểm khác vẫn chặn. Không dùng `--no-verify`.
 - Dòng `Signed-off-by:` mà repo yêu cầu (DCO) không thuộc quy tắc này: đó là chữ ký của người chỉ đạo, không phải attribution của agent.

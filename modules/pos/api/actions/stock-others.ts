@@ -16,7 +16,10 @@ export default defineAction({
   id: 'pos.stock.others', title: 'Tồn các cửa hàng cùng chi nhánh / vùng cho máy POS', tags: ['Máy bán POS'],
   permission: 'pos:sell', effect: 'read', idempotency: 'none',
   errors: ['VALIDATION_ERROR', 'FORBIDDEN'],
-  input: z.object({ skus: z.string().max(4000).default(''), branch: z.string().trim().max(32).optional() }),
+  // [2026-12-10 11:50 PM Johnny Chu - Chu Hoàng Anh] POS-SKUS — skus bắt buộc, không rỗng ngay ở khuôn input (trước đây mặc định '' — hợp đồng
+  // công bố là tuỳ chọn trong khi handler luôn từ chối khi trống). Thiếu / rỗng ⇒ 400 VALIDATION_ERROR chuẩn của lõi ("skus: thiếu",
+  // "skus: không được để trống"); handler vẫn chặn chuỗi chỉ có dấu phẩy bằng câu "Chọn mã hàng để xem tồn".
+  input: z.object({ skus: z.string().trim().min(1).max(4000), branch: z.string().trim().max(32).optional() }),
   output: z.object({ region: z.string().nullable(), shops: z.array(row) }),
   expose: { http: { method: 'GET', path: '/stock/others' }, mcp: false, ai: 'read' },
   handler: async (ctx, { skus, branch }) => {
