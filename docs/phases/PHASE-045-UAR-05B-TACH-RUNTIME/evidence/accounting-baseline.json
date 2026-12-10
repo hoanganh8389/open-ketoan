@@ -107,6 +107,22 @@
     "UAR": "đạt"
    },
    "sign_off": "chờ @Thuy2k (Q045-2)"
+  },
+  {
+   "stamp": "[2026-12-10 11:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 6: nhiều thuế suất",
+   "file": "fixtures/s045-4-nhieu-thue-suat.json",
+   "test": "apps/api/test/s045-4-fixture.test.ts (describe \"lát 6\")",
+   "covers": [
+    "một hoá đơn mua và một hoá đơn bán bốn thuế suất (8 %, 10 %, 5 %, không chịu thuế)",
+    "thuế đầu ra 33311 / đầu vào 1331 theo mã thuế",
+    "tổng hoá đơn bán ra / mua vào (tax_invoices)"
+   ],
+   "oracle": "expected tính tay (mục derivation); đột biến thuế R10 ⇒ test đỏ",
+   "result": {
+    "đường cũ": "đạt",
+    "UAR": "đạt"
+   },
+   "sign_off": "chờ @Thuy2k (Q045-2)"
   }
  ],
  "not_yet_measured": [
