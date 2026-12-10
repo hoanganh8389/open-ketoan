@@ -11,6 +11,12 @@ Mỗi bản ghi đủ sáu mục:
 - **Bảo mật**
 
 ## [Chưa phát hành]
+<!-- [2026-12-10 kiennt] NT-MH-056 — ô chọn đơn vị giới hạn theo phạm vi hợp đồng mua (đóng góp) -->
+### Đổi
+- **Hợp đồng mua hàng: ô chọn đơn vị chỉ hiện đơn vị trong Phạm vi áp dụng** (NT-MH-056).
+  - Áp ở Giá và chính sách, ô Chi nhánh áp dụng của form chính sách, ô chi nhánh lập / nhận của phiếu đặt hàng chọn hợp đồng.
+  - Cấp cha ngoài phạm vi hiện mờ; đơn vị đã chọn từ trước vẫn hiện để bỏ chọn.
+  - Đổi phạm vi mà giá / chính sách đã khai cho đơn vị ngoài phạm vi: cảnh báo, vẫn ghi. Không migration, không đổi API.
 <!-- [2026-12-10 kiennt] NT-MH-055 — sửa thành tiền / thuế dòng mua theo hoá đơn (đóng góp) -->
 ### Thêm
 - **Phiếu mua: sửa tay Thành tiền chưa thuế và Tiền thuế của dòng** cho khớp hoá đơn GTGT khi lệch làm tròn (NT-MH-055).
