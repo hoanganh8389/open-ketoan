@@ -9,6 +9,8 @@
  *                                                   #   docker compose up -d db, cài hook pre-push. Không bao giờ đụng CSDL `ketoan`, không xoá gì.
  *   node scripts/moi-truong-dev.mjs --nhanh         # kiểm nhanh (không mạng, không docker, không selfcheck) — hook SessionStart của agent
  *   node scripts/moi-truong-dev.mjs --truoc-khi-day # hook pre-push: nhan-viec kiem + selfcheck, CHỈ chặn kiểm đỏ MỚI so với origin/main
+ *                                                   #   + chặn commit mới mang dòng attribution AI (R-NO-AI-ATTRIBUTION, NO-AI-TRAILER)
+ *   node scripts/moi-truong-dev.mjs --bo-dong-ai    # xoá dòng attribution AI khỏi các commit chưa đẩy của nhánh hiện tại
  *
  * So với origin/main: chạy selfcheck trên một worktree tạm của origin/main (đệm theo SHA ở .git/bizcity/), so tập dấu vân tay `fp` của các phát hiện
  * thuộc kiểm đỏ. Đỏ có sẵn trên main không chặn — chỉ phần nhánh này làm thêm. `git push --no-verify` vẫn bỏ qua được: người duyệt đòi khối bằng chứng (R-REV-17).
@@ -68,6 +70,32 @@ export function newReds(mainSc, headSc) {
 /** Thư mục cài gói cũ hơn khoá gói? (node_modules/.package-lock.json do npm ghi sau mỗi lần cài) */
 export function installStale(lockMtime, installedMtime) {
   return installedMtime == null || lockMtime > installedMtime + 1000;
+}
+
+// [2026-12-10 08:37 PM Johnny Chu - Chu Hoàng Anh] NO-AI-TRAILER — R-NO-AI-ATTRIBUTION (CLAUDE.md): dòng ghi công của trợ lý AI trong commit.
+// Người thật làm đồng tác giả thì giữ được; Signed-off-by (DCO) không tính.
+const AI_NAME = /\b(claude|anthropic|copilot|codex|cursor|chatgpt|openai|gpt-?\d|gemini|devin|aider|windsurf|codeium)\b/i;
+/** Các dòng attribution AI trong thông điệp commit: `Co-Authored-By:` mang tên / email trợ lý AI, hoặc dòng "Generated with / by …" của agent. */
+export function aiAttributionLines(message) {
+  return String(message ?? '').split(/\r?\n/).map((l) => l.trim()).filter((l) =>
+    (/^co-authored-by:/i.test(l) && AI_NAME.test(l))
+    || /^(🤖\s*)?generated (with|by) .*(claude|ai\b|copilot|codex|cursor|chatgpt|gemini)/i.test(l));
+}
+
+/** Thông điệp commit bỏ các dòng attribution AI (giữ mọi dòng khác, kể cả Signed-off-by), không để dòng trống thừa ở cuối. */
+export function stripAiAttribution(message) {
+  const bad = new Set(aiAttributionLines(message));
+  const kept = String(message ?? '').split(/\r?\n/).filter((l) => !bad.has(l.trim()));
+  while (kept.length && kept[kept.length - 1].trim() === '') kept.pop();
+  return `${kept.join('\n')}\n`;
+}
+
+/** Đầu ra `git log --format=%H%x1f%s%x1f%B%x1e` → các commit có dòng attribution AI: [{ sha, subject, lines }]. */
+export function findAiCommits(logOutput) {
+  return String(logOutput ?? '').split('\x1e').map((rec) => rec.replace(/^\s+/, '')).filter(Boolean).map((rec) => {
+    const [sha = '', subject = '', body = ''] = rec.split('\x1f');
+    return { sha: sha.trim(), subject: subject.trim(), lines: aiAttributionLines(body) };
+  }).filter((c) => c.sha && c.lines.length > 0);
 }
 
 /* ── chạy lệnh ── */
@@ -212,12 +240,30 @@ function compareWithMain(base = 'main') {
 
 /** Hook pre-push: git đưa các dòng "<ref máy> <sha máy> <ref xa> <sha xa>" vào stdin. Chỉ đẩy vào refs/heads/dev (không xoá nhánh) → true.
  *  Chạy tay (không có stdin) → false: kiểm đủ như đẩy main. [2026-11-25 10:12 PM Nguyễn Văn Thủy] FLOW — DAY-DEV (đóng góp) */
-function dayChiVaoDev() {
-  if (process.stdin.isTTY) return false;
+// [2026-12-10 08:37 PM Johnny Chu - Chu Hoàng Anh] NO-AI-TRAILER — stdin của hook chỉ đọc được một lần: đọc một chỗ, dùng cho cả DAY-DEV lẫn kiểm commit
+let pushRefsCache = null;
+function pushRefs() {
+  if (pushRefsCache) return pushRefsCache;
+  pushRefsCache = [];
+  if (process.stdin.isTTY) return pushRefsCache;
   let raw = '';
-  try { raw = readFileSync(0, 'utf8'); } catch { return false; } // nuot-loi: không đọc được stdin → coi như chạy tay, kiểm đủ
-  const refs = raw.split('\n').map((l) => l.trim().split(/\s+/)).filter((x) => x.length === 4);
+  try { raw = readFileSync(0, 'utf8'); } catch { return pushRefsCache; } // nuot-loi: không đọc được stdin → coi như chạy tay, kiểm đủ
+  pushRefsCache = raw.split('\n').map((l) => l.trim().split(/\s+/)).filter((x) => x.length === 4);
+  return pushRefsCache;
+}
+function dayChiVaoDev() {
+  const refs = pushRefs();
   return refs.length > 0 && refs.every(([lr, ls, rr]) => rr === 'refs/heads/dev' && lr !== '(delete)' && !/^0+$/.test(ls));
+}
+
+/** [2026-12-10 08:37 PM Johnny Chu - Chu Hoàng Anh] NO-AI-TRAILER — commit sắp đẩy (chưa có trên nhánh nào của origin) mang dòng attribution AI → chặn.
+ *  Chỉ xét commit MỚI: gộp main vào nhánh không bị chặn vì lịch sử cũ đã có trên origin. Chạy tay (không stdin) → xét HEAD. */
+function kiemCommitAi() {
+  const tips = pushRefs().filter(([lr, ls]) => lr !== '(delete)' && !/^0+$/.test(ls)).map(([, ls]) => ls);
+  const r = run('git', ['log', '--format=%H%x1f%s%x1f%B%x1e', ...(tips.length ? tips : ['HEAD']), '--not', '--remotes=origin'], { timeout: 60_000 });
+  if (!r.ok) return { ok: true, skip: true, message: `không đọc được git log (${r.out.split('\n')[0]})` };
+  const bad = findAiCommits(r.out);
+  return { ok: bad.length === 0, bad };
 }
 
 function printChecks(list) {
@@ -226,6 +272,20 @@ function printChecks(list) {
 
 function main() {
   const args = process.argv.slice(2);
+  // [2026-12-10 08:37 PM Johnny Chu - Chu Hoàng Anh] NO-AI-TRAILER — --loc-dong-ai: bộ lọc thông điệp (stdin → stdout) cho git filter-branch
+  if (args.includes('--loc-dong-ai')) { process.stdout.write(stripAiAttribution(readFileSync(0, 'utf8'))); return; }
+  // --bo-dong-ai: xoá dòng attribution AI khỏi các commit CHƯA có trên origin của nhánh hiện tại (không đụng commit đã đẩy, giữ nguyên merge)
+  if (args.includes('--bo-dong-ai')) {
+    if (!run('git', ['diff', '--quiet', 'HEAD']).ok) { console.log('✘ còn thay đổi chưa commit — commit hoặc stash trước'); process.exit(1); }
+    const n = findAiCommits(run('git', ['log', '--format=%H%x1f%s%x1f%B%x1e', 'HEAD', '--not', '--remotes=origin']).out).length;
+    if (!n) { console.log('✔ không có commit mới nào mang dòng attribution AI'); return; }
+    const filter = `node "${path.join(ROOT, 'scripts', 'moi-truong-dev.mjs').replace(/\\/g, '/')}" --loc-dong-ai`;
+    const r = spawnSync('git', ['filter-branch', '-f', '--msg-filter', filter, '--', 'HEAD', '--not', '--remotes=origin'],
+      { cwd: ROOT, encoding: 'utf8', env: { ...process.env, FILTER_BRANCH_SQUELCH_WARNING: '1' } });
+    if (r.status !== 0) { console.log(`✘ git filter-branch lỗi:\n${`${r.stdout}${r.stderr}`.trim().split('\n').slice(-5).join('\n')}`); process.exit(1); }
+    console.log(`✔ đã bỏ dòng attribution AI ở ${n} commit (bản cũ còn ở refs/original/ tới khi xoá) — đẩy lại bình thường`);
+    return;
+  }
   if (args.includes('--truoc-khi-day')) {
     console.log('== trước khi đẩy (STD-12) ==');
     // [2026-11-25 10:12 PM Nguyễn Văn Thủy] FLOW — DAY-DEV: chỉ đẩy vào `dev` (máy thử, lịch tự sửa lỗi — docs/ops/TU-DONG-SUA-LOI.md) → miễn kiểm giữ chỗ
@@ -253,7 +313,18 @@ function main() {
     const uif = kiemSoNoUif(ROOT);
     console.log(`${{ pass: '✔', fail: '✘', skip: '·', error: '✘' }[uif.status]} sổ nợ UIF: ${uif.status === 'skip' ? 'BỎ QUA (không phải đạt) — ' : ''}${uif.message}`);
     for (const x of uif.increases) console.log(`      ${x.file}  ${x.rule}: ${x.n} chỗ, sổ nợ ${x.debt}`);
-    const ok = k.ok && cmp.ok && !['fail', 'error'].includes(uif.status);
+    // [2026-12-10 08:37 PM Johnny Chu - Chu Hoàng Anh] NO-AI-TRAILER — commit mới mang Co-Authored-By / "Generated with" của trợ lý AI → chặn (R-NO-AI-ATTRIBUTION)
+    const ai = kiemCommitAi();
+    if (ai.skip) console.log(`· dòng ghi công AI trong commit: BỎ QUA (không phải đạt) — ${ai.message}`);
+    else if (ai.ok) console.log('✔ dòng ghi công AI trong commit: không có (R-NO-AI-ATTRIBUTION)');
+    else {
+      console.log(`✘ dòng ghi công AI trong commit: ${ai.bad.length} commit mới mang dòng attribution của trợ lý AI (R-NO-AI-ATTRIBUTION, CLAUDE.md)`);
+      for (const c of ai.bad.slice(0, 10)) console.log(`      ${c.sha.slice(0, 8)} ${c.subject.slice(0, 70)}\n        ${c.lines.join(' · ').slice(0, 140)}`);
+      if (ai.bad.length > 10) console.log(`      … còn ${ai.bad.length - 10}`);
+      console.log('      sửa: commit cuối → git commit --amend (xoá dòng đó); nhiều commit → node scripts/moi-truong-dev.mjs --bo-dong-ai rồi đẩy lại');
+      console.log('      chặn tận gốc: ~/.claude/settings.json có "attribution": { "commit": "", "pr": "" } (repo đã đặt sẵn trong .claude/settings.json)');
+    }
+    const ok = k.ok && cmp.ok && ai.ok && !['fail', 'error'].includes(uif.status);
     console.log(ok ? 'ĐẠT — đẩy được. Dán khối bằng chứng vào PR: node scripts/cham-pr.mjs --mau-bang-chung' : 'CHẶN — sửa các mục ✘ rồi đẩy lại (R-FLOW-5, R-REV-17). Đỏ có sẵn trên main không tính.');
     process.exit(ok ? 0 : 1);
   }
