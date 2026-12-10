@@ -1,5 +1,5 @@
 {
-  "$comment": "[2026-12-05 08:30 PM Johnny Chu - Chu Hoàng Anh] UIF-P-5 — ĐỀ XUẤT (bản nháp để lane open-ketoan nhận, UIF-KT-1; chưa có trong open-ketoan). Ánh xạ bảy loại DM20 (item_classes kind=type, 0201) vào sáu hồ sơ vàng. KHÔNG khai raw_material: chưa có loại DM20 tương ứng và chưa có module sản xuất (năng lực produce) — khai sẽ là tuyên bố sai; --strict vì thế chưa thể ĐẠT cho tới khi có. KHÔNG trỏ tests: các test hiện có của open-ketoan (muc-dich-mua-8, ghi-tang-tu-chung-tu-mua, the-nguoi-giu…) chứng minh từng khúc, chưa phải đường vàng + ca âm của hồ sơ (UIF-KT-2). Bỏ dòng này khi chép vào gốc repo open-ketoan.",
+  "$comment": "[2026-12-05 08:30 PM Johnny Chu - Chu Hoàng Anh] UIF-P-5 — ánh xạ bảy loại DM20 (item_classes kind=type, 0201) vào sáu hồ sơ vàng. [2026-12-10 05:37 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — UIF-U4 (chủ dự án 10/12): khai thêm ketoan.nguyen_lieu theo raw_material ở TẦNG UIF — đủ năng lực bắt buộc (kể cả produce), đường vàng của TỪNG loại chạy qua cổng ghi của lõi (apps/api/test/uif-duong-vang.test.ts, trỏ ở \"tests\" của mỗi loại); CHƯA có loại DM20 và CHƯA có module sản xuất nghiệp vụ, nên chưa chứng từ nào của app ghi các bước xuat_dung / san_xuat. Nạp lúc khởi động ở apps/api/src/ketoan-legacy-nap.ts (U5).",
   "schema": "bizcity_item_lifecycle_app@1",
   "app": "open-ketoan",
   "golden_version": "1.2.0",
@@ -38,6 +38,9 @@
         "location",
         "lot",
         "serial"
+      ],
+      "tests": [
+        "apps/api/test/uif-duong-vang.test.ts"
       ]
     },
     {
@@ -74,6 +77,9 @@
         "location",
         "lot",
         "serial"
+      ],
+      "tests": [
+        "apps/api/test/uif-duong-vang.test.ts"
       ]
     },
     {
@@ -104,6 +110,45 @@
         "uom",
         "location",
         "lot"
+      ],
+      "tests": [
+        "apps/api/test/uif-duong-vang.test.ts"
+      ]
+    },
+    {
+      "key": "ketoan.nguyen_lieu",
+      "label": "Nguyên vật liệu",
+      "extends": "raw_material",
+      "capabilities": [
+        "purchase",
+        "receive",
+        "stock",
+        "transfer",
+        "issue",
+        "produce"
+      ],
+      "transitions": [
+        "mua",
+        "nhap_kho",
+        "ton_kho",
+        "xuat_dung",
+        "san_xuat",
+        "dieu_chuyen"
+      ],
+      "keys": [
+        "tenant",
+        "item_id",
+        "type_version",
+        "purpose",
+        "doc_ref",
+        "qty",
+        "uom",
+        "location",
+        "lot",
+        "production_order"
+      ],
+      "tests": [
+        "apps/api/test/uif-duong-vang.test.ts"
       ]
     },
     {
@@ -140,6 +185,9 @@
         "location",
         "serial",
         "holder"
+      ],
+      "tests": [
+        "apps/api/test/uif-duong-vang.test.ts"
       ]
     },
     {
@@ -176,6 +224,9 @@
         "location",
         "serial",
         "holder"
+      ],
+      "tests": [
+        "apps/api/test/uif-duong-vang.test.ts"
       ]
     },
     {
@@ -214,6 +265,9 @@
         "serial",
         "holder",
         "asset_id"
+      ],
+      "tests": [
+        "apps/api/test/uif-duong-vang.test.ts"
       ]
     },
     {
@@ -245,6 +299,9 @@
         "qty",
         "uom",
         "acceptance_ref"
+      ],
+      "tests": [
+        "apps/api/test/uif-duong-vang.test.ts"
       ]
     }
   ]
