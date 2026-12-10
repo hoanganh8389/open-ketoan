@@ -8,14 +8,26 @@
  *   node scripts/bang-viec.mjs --check    # thoát 1 nếu tệp sinh lệch nguồn (dùng ở workflow GitHub Pages; selfcheck có SC-FLOW-3)
  *
  * Đổi trạng thái việc: sửa 40-MASTER-CHECKLIST.md của phase hoặc CLAIMS.md, rồi --write trong cùng PR.
+ *
+ * [2026-12-10 09:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-9h-1 (Q046-18 = a): vỏ gọi bộ sinh chung bizcity-platform
+ *   `tools/bang-viec.mjs --repo .` chế độ B (bizcity_delivery@1 §3a, R-STD-DLV-6a), cấu hình docs/phases/bang-viec.config.json.
+ *   Tìm platform ở BIZCITY_PLATFORM_DIR, mặc định ../bizcity-platform. Không có (CI Pages) hoặc bản cũ chưa có chế độ B ⇒ dùng
+ *   board.lib trong repo như trước (giữ tới 9h-3). Hai đường ra cùng tệp — scripts/bang-viec.test.mjs so từng byte.
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { BOARD_JSON, BOARD_MD, CHECKLIST_RE, README_RE, buildBoard, parseAllChecklists, renderJson, renderMd, viecProblems } from '../tests/conformance/checks/flow/board.lib.mjs';
 import { CLAIMS_FILE, parseClaims } from '../tests/conformance/checks/flow/flow.lib.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const platformDir = path.resolve(process.env.BIZCITY_PLATFORM_DIR ?? path.join(ROOT, '..', 'bizcity-platform'));
+if (fs.existsSync(path.join(platformDir, 'tools/lib/task-board.mjs')) && fs.existsSync(path.join(ROOT, 'docs/phases/bang-viec.config.json'))) {
+  const r = spawnSync(process.execPath, [path.join(platformDir, 'tools/bang-viec.mjs'), '--repo', ROOT, ...process.argv.slice(2)], { stdio: 'inherit' });
+  process.exit(r.status ?? 1);
+}
+console.log(`(bộ sinh trong repo — chưa thấy bizcity-platform có chế độ B ở ${path.relative(ROOT, platformDir) || platformDir}; git -C ../bizcity-platform pull hoặc đặt BIZCITY_PLATFORM_DIR)`);
 const args = new Set(process.argv.slice(2));
 const read = (rel) => { try { return fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n'); } catch { return null; } };
 
