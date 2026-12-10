@@ -394,8 +394,26 @@ Nghĩa là định danh vật lý hiện nằm trong **bảng nghiệp vụ tài
 
 Tài liệu 48 §3, §5 cần một dòng ghi "phương án đổi tên đã được thay bằng ADR-0017" — việc của người giữ tài liệu 48, không sửa ở PR này. Tài liệu này **không** cấp phép xoá dữ liệu tài sản nào (đặc tả §I5.4).
 
+### 10.4. Bàn giao từ bản nháp UIF-K2 (cho dòng "ADR-0017 · K2 + K3")
+
+<!-- [2026-12-10 04:14 PM Johnny Chu - Chu Hoàng Anh] UIF-K2 — bàn giao: phiên này dừng K2 vì trùng việc với dòng ADR-0017 · K2 + K3 (#1246, vào main trước) — R-FLOW-3 -->
+
+Phiên này nhận K2 theo lời chủ dự án ("làm luôn c") nhưng dòng **ADR-0017 · K2 + K3** đã vào `main` trước 17 giây (#1246 lúc 08:57:32Z, #1247 lúc 08:57:49Z). Theo R-FLOW-3, K2 thuộc dòng đó; bản nháp này **không đẩy**, đã trả chỗ. Những điều đã đo trên `dev` `81a82144` (lõi beta.15), để người làm K2 + K3 khỏi đo lại:
+
+| # | Điều đã đo | Hệ quả cho K2 / K3 |
+|---|---|---|
+| 1 | `runLast` có hiệu lực nằm ở `packages/ketoan-legacy/src/index.ts` (`ketoanMigrationHooks`, nhận nhãn lõi `platform` **và** `core`), không phải `ketoanLegacyHooks` trong `migrate-hooks.ts`. Chỉ khai ở `migrate-hooks.ts` thì `setupTenant()` của test chạy 0229 **trước** lõi 0025 ⇒ `item_serials` chưa có. | Khai tệp app phải áp sau lõi ở **cả hai** chỗ (hoặc cho `index.ts` đọc chung một danh sách). Danh sách `runLast` giữ thứ tự theo tên tệp nên 0025 < 0229 là đủ. |
+| 2 | Thẻ `track_mode = 'quantity'` vẫn có `seri_item_id` (`DEFAULT bizcity_ulid()`, 0223) nhưng **không** được có dòng `item_serials` (không serial giả). | Khoá ngoại `assets (tenant_id, seri_item_id) → item_serials` (kể cả `NOT VALID`) chặn tạo thẻ `quantity` mới — cần cột sinh / điều kiện riêng, hoặc chỉ ràng buộc khi `track_mode = 'unit'` bằng trigger. |
+| 3 | Mã thẻ (`assets.code`) không có khuôn; mã tem của lõi đòi `^[A-Za-z0-9_./:-]{1,64}$`. Mã có dấu cách / chữ có dấu (API nhận được) sẽ làm hỏng câu chép. | Chép `code` chỉ khi hợp khuôn, không thì để trống (mã thẻ vẫn ở `assets.code`). |
+| 4 | Dòng giữ chỗ K2 + K3 ghi "chép thẻ `unit` **có mặt hàng**". Dữ liệu chạy thử (tài liệu 48 §2): 784 thẻ, **0** thẻ gắn mặt hàng. | Nếu chỉ chép thẻ có mặt hàng thì gần như không thẻ nào có dòng, và bất biến K5 "0 thẻ `unit` thiếu dòng `item_serials`" không đạt. ADR-0017 K2 cho `item_id` trống (cách ly) — đề nghị chép cả thẻ chưa gắn mặt hàng. |
+| 5 | `bizcity_tenant_visible` (0041) cho qua khi kết nối chưa gắn đơn vị ⇒ migration chép được dù `item_serials` bật FORCE RLS. Vai `ketoan_app` có quyền ghi bảng lõi nhờ quyền mặc định ở 0032. | Không cần `GRANT` hay `SECURITY DEFINER` thêm. |
+| 6 | Khoá ngoại `item_serials (tenant_id, item_id) → items` dùng được: `items` có `UNIQUE (tenant_id, item_id)` (0065). | — |
+
+Bản nháp (migration 0229 chép thẻ `unit` giữ nguyên ID + trigger cầu tạm tới K3 + test 7 ca) chỉ nằm ở máy của phiên này, không trên GitHub; người làm K2 + K3 cần thì hỏi chủ dự án. Test của bản nháp **chưa chạy xong** (dừng ở lỗi mục 1), nên không có số đạt / hỏng để báo.
+
 ## Nhật ký
 
 - 2026-12-10 00:38: <!-- [2026-12-10 12:38 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — tài liệu 70: phân tích chỉ đạo 10/12 --> lập tài liệu. Đã kiểm: SHA ba repo, lõi ghim, lối khởi động, B4-PARITY §2, CLAIMS, sổ nợ UIF, số đo LOC trên `dev` `e1c71170`. Chưa kiểm: chạy test, benchmark, bảng điểm Trust, nguyên nhân +816 dòng.
 - 2026-12-10 08:40: <!-- [2026-12-10 08:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — bổ sung §10 --> thêm §10 theo chỉ đạo thêm của chủ dự án: lưu đặc tả v1.1 (tệp 66), KPI LOC "đạt 80%" (ngưỡng ≤ 88 089), phân tích `item_serials` (open-ketoan có `assets.seri_item_id` 0223 / 0225, chưa có bảng riêng; lõi đã có 0025 ở beta.15) và đề xuất phương án A. Đánh dấu "đã cũ" ở §1, §4.3, §4.4, §6 E, §8. Đã kiểm: open-silk `main` `f48a51d2`, open-ketoan `main` `a0c76a66` / `dev` `c3e0c04e`. Chưa chạy test.
 - 2026-12-10 08:50: <!-- [2026-12-10 08:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — chủ dự án 2026-12-10 "đồng ý đề xuất": chốt Q-70-8, Q-70-9 --> chủ dự án "đồng ý đề xuất" ⇒ Q-70-8: ngưỡng đạt KPI LOC ≤ 88 089 dòng (80% lượng phải giảm từ mốc 120 443); Q-70-9: phương án A — `seri_item_id` do lõi cấp (`item_serials` 0025), `assets` giữ hồ sơ tài sản, chuyển theo K1…K5 của ADR-0017. Mỗi bước K vẫn đi bằng dòng giữ chỗ riêng (R-FLOW), ngoài cửa sổ đối soát. Chưa mở việc nào.
+- 2026-12-10 16:14: <!-- [2026-12-10 04:14 PM Johnny Chu - Chu Hoàng Anh] UIF-K2 — §10.4 bàn giao --> thêm §10.4: phiên này dừng K2 (trùng dòng ADR-0017 · K2 + K3, vào `main` trước), bàn giao sáu điều đã đo cho người làm K2 + K3.
