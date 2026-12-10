@@ -1,5 +1,5 @@
 {
-  "$comment": "[2026-12-08 12:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-11: bảng phân loại máy đọc (đường dẫn → nhóm N/L/L?/C/T/G), dựng từ PHAN-LOAI-API / -WEB / -GOI (W0, #992). Đọc bằng scripts/do-app-mong.mjs. Quy tắc khớp ĐẦU TIÊN thắng; tệp không khớp quy tắc nào là '?' (chưa phân loại) — thêm quy tắc, không đoán. Mẫu: ** = nhiều thư mục, * = trong một tên, {a,b} = một trong.",
+  "$comment": "[2026-12-08 12:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-11: bảng phân loại máy đọc (đường dẫn → nhóm N/L/L?/C/T/G), dựng từ PHAN-LOAI-API / -WEB / -GOI (W0, #992). Đọc bằng scripts/do-app-mong.mjs. Quy tắc khớp ĐẦU TIÊN thắng; tệp không khớp quy tắc nào là '?' (chưa phân loại) — thêm quy tắc, không đoán. Mẫu: ** = nhiều thư mục, * = trong một tên, {a,b} = một trong. · [2026-12-10 11:04 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-11: khu goi bỏ `tools/lean-code/**` (sổ nợ + cài công cụ, không phải mã: no.json 23 501 dòng) và mọi `package-lock.json` — trước đó đo vọt +26 947 dòng giả",
   "nhom": {
     "N": "nghiệp vụ kế toán — giữ ở app",
     "L": "lõi đã có bản tương đương — xoá bản ở app",
@@ -68,7 +68,9 @@
       ],
       "bo": [
         "packages/ui-kit/**",
-        "tests/conformance/output/**"
+        "tests/conformance/output/**",
+        "tools/lean-code/**",
+        "**/package-lock.json"
       ]
     }
   ],
