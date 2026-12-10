@@ -1,4 +1,5 @@
 // [2026-12-10 04:52 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — UIF-KT-2 / U6 (tài liệu 72, docs/uif/10-THIET-KE-KT-2-3-4.md §6.1): đường vàng qua cổng ghi THẬT
+// [2026-12-10 05:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — UIF-U4: thêm đường vàng raw_material (ketoan.nguyen_lieu, khai ở tầng UIF), bỏ todo
 /**
  * Test đường vàng (golden path) của mỗi hồ sơ vàng mà open-ketoan đã khai trong `bizcity.item-lifecycle.json`:
  * đi hết `golden_path` của hồ sơ qua `recordItemSteps` của lõi trên PostgreSQL thật (trong action ghi, có khoá idempotency),
@@ -6,7 +7,7 @@
  *
  * Phạm vi: chứng minh KHAI BÁO của app chạy được qua cổng ghi của lõi (UIF-L1, AC-5). CHƯA chứng minh nghiệp vụ của app
  * đi qua cổng — các chỗ ghi thẳng trạng thái (`bizcity.uif-no.json`) chuyển dần ở U3 (ADR-0017 K2 + K3).
- * `raw_material` chưa khai (U4) ⇒ để `todo`, không giả đạt.
+ * `raw_material` (`ketoan.nguyen_lieu`) khai ở tầng UIF từ U4 (chủ dự án 10/12) — đường vàng tới `san_xuat` chạy qua cổng của lõi; module sản xuất nghiệp vụ chưa có.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
@@ -61,10 +62,14 @@ describe('UIF — khai báo loại vật phẩm của open-ketoan (U5)', () => {
 });
 
 describe('UIF — đường vàng qua recordItemSteps trên PostgreSQL (U6, golden path)', () => {
-  for (const profile of ['goods', 'service', 'consumable', 'tool', 'fixed_asset']) {
-    it(`đường vàng ${profile}: đi hết golden_path, mỗi bước nối chứng từ trước, trạng thái đúng hồ sơ`, async () => {
-      const loai = loaiCua(profile);
-      expect(loai, `open-ketoan chưa khai loại cho hồ sơ ${profile}`).toBeTruthy();
+  // [2026-12-10 05:44 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — UIF-U4: đi đường vàng cho TỪNG loại đã khai (trước chỉ loại đầu của mỗi hồ sơ) — để mỗi loại trỏ được `tests` trung thực (UIF-AT04)
+  it('mỗi hồ sơ vàng có ít nhất một loại đã khai', () => {
+    for (const p of ['goods', 'service', 'consumable', 'raw_material', 'tool', 'fixed_asset']) expect(loaiCua(p), `chưa khai loại cho hồ sơ ${p}`).toBeTruthy();
+  });
+
+  for (const loai of khai.types) {
+    const profile = loai.extends;
+    it(`đường vàng ${loai.key} (${profile}): đi hết golden_path, mỗi bước nối chứng từ trước, trạng thái đúng hồ sơ`, async () => {
       const p = listItemProfiles().find((x) => x.id === profile)!;
       expect(p.golden_path.length, 'đường vàng không rỗng').toBeGreaterThan(1);
       const item = newId('item');
@@ -72,16 +77,15 @@ describe('UIF — đường vàng qua recordItemSteps trên PostgreSQL (U6, gold
       let prev: string | undefined;
       for (const [i, id] of p.golden_path.entries()) {
         const t = p.transitions.find((x) => x.id === id)!;
-        const doc = `${UIF_MODULE}.dv${i}:${profile}-${k}`;
-        const step = { typeKey: loai!.key, typeVersion: loai!.version ?? 1, transition: id, fromState: t.from, doc, ...(t.link && prev ? { prev } : {}), keys: { item_id: item, qty: '1', uom: 'cai', purpose: 'demo', ...where } };
+        const doc = `${UIF_MODULE}.dv${i}:${loai.key}-${k}`;
+        const step = { typeKey: loai.key, typeVersion: loai.version ?? 1, transition: id, fromState: t.from, doc, ...(t.link && prev ? { prev } : {}), keys: { item_id: item, qty: '1', uom: 'cai', purpose: 'demo', ...where } };
         const res = await ghi([step]);
-        expect(res.data.to, `${profile} › ${id}`).toEqual([t.to]);
+        expect(res.data.to, `${loai.key} › ${id}`).toEqual([t.to]);
         prev = doc;
       }
     });
   }
 
-  it.todo('đường vàng raw_material — open-ketoan chưa khai loại nguyên liệu (U4: chưa có loại DM20, chưa có module sản xuất; chủ dự án chốt)');
 
   it('ca âm: nhảy cóc trạng thái, thiếu chứng từ bước trước, loại chưa nạp — đều bị chặn', async () => {
     const loai = loaiCua('goods')!;
