@@ -9,8 +9,8 @@
  * Mong đợi (P12): phần ghi dở bị huỷ hết — 0 dòng chứng từ, 0 bút toán, 0 outbox, không `posted`; app vẫn phục vụ; gửi lại CÙNG
  * Idempotency-Key và cùng chứng từ ⇒ ghi đúng một lần (một chứng từ, bút toán như đối chứng, một sự kiện `bizcity.ledger.entry.posted`);
  * gửi lại lần nữa ⇒ sổ không đổi.
- * Ngắt kết nối cần lõi có L-202 (open-silk #587: pool + kết nối mượn nghe `error`): lõi cũ hơn ⇒ sổ vẫn đúng nhưng `Connection terminated
- * unexpectedly` thành uncaughtException (vitest báo lỗi tệp; máy chủ thật thoát tiến trình).
+ * Ngắt kết nối cần lõi có L-202 (open-silk #587, phát hành 0.8.0-beta.16 — bản ghim cùng PR này): lõi cũ hơn ⇒ sổ vẫn đúng nhưng
+ * `Connection terminated unexpectedly` thành uncaughtException (vitest báo lỗi tệp; máy chủ thật thoát tiến trình).
  * Bảng bị khoá chỉ trong lúc tiêm, vài trăm mili giây; các tệp test chạy tuần tự (fileParallelism: false) nên không chặn tệp khác.
  */
 import { randomUUID } from 'node:crypto';
