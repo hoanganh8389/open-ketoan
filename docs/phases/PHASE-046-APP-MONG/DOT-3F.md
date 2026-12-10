@@ -91,3 +91,5 @@ Cách làm `ky-dau` (như 9h-1):
 3. open-kiot chuyển sang vỏ gọi là việc của repo đó, ghi vào sổ nợ của nó, không làm ở đây.
 
 Kết quả lượt 9h-2 <!-- [2026-12-10 05:47 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-9h-2 ky-dau xong -->: `ky-dau` xong — bizcity-platform [#106](https://github.com/hoanganh8389/bizcity-platform/pull/106), app #1292 vào `dev`. `tien-do-phase` chờ Q046-20. Giờ trên các dấu của DOT này ghi ngày 10/12 sau 17:00 là giờ đoán; giờ thật ở [SUA-GIO-DAU.md](SUA-GIO-DAU.md).
+
+Q046-20 = (b) <!-- [2026-12-10 05:53 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — Q046-20 = b -->: `tien-do-phase` dời lên bizcity-platform (lượt 9h-2b). Bản chung: `tools/tien-do-phase.mjs --repo <dir> [--write] [--no-run]`, cấu hình `docs/phases/tien-do.config.json` (README, mẫu thư mục phase, dòng việc lộ trình, mẫu mã việc, mẫu dòng bảng, số cột / cột Tiến độ, lệnh chấm, đường bảng điểm). App: vỏ gọi, logic cũ làm dự phòng, `scripts/tien-do-phase.test.mjs` so cột Tiến độ hai đường trên README thật.
