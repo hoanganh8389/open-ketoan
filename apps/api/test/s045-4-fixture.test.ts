@@ -234,3 +234,60 @@ describe(`S045-4 lát 3 — huỷ chứng từ (đường ${testRuntime()})`, ()
     expect(await soDu(), 'huỷ lần nữa ⇒ sổ không đổi').toEqual(sd);
   });
 });
+
+// [2026-12-10 11:03 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 4: hai chi nhánh, hai nhóm tính giá, chuyển kho; số tính tay
+const FIXTURE4 = fileURLToPath(new URL('../../../docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/evidence/fixtures/s045-4-hai-chi-nhanh.json', import.meta.url));
+const fx4 = JSON.parse(readFileSync(FIXTURE4, 'utf8')) as {
+  setup: { branches: Array<{ code: string; name: string }>; cost_groups: Record<string, string> };
+  documents: Array<Record<string, unknown> & { docKey: string }>;
+  costing: { period: string };
+  expected: Record<string, any>;
+};
+
+describe(`S045-4 lát 4 — hai chi nhánh, chuyển kho (đường ${testRuntime()})`, () => {
+  let ctx4: TestCtx;
+  let tid = '';
+
+  beforeAll(async () => {
+    ctx4 = await setupTenant();
+    tid = String((await db.selectFrom('tenants').select('id').where('code', '=', ctx4.tenantCode).executeTakeFirstOrThrow()).id);
+    for (const b of fx4.setup.branches) expect((await call(ctx4, 'POST', '/api/v1/branches', b)).status).toBe(201);
+    // Nhóm tính giá (đơn vị hạch toán) riêng cho mỗi chi nhánh — dựng như golden T026-G5.
+    for (const [branch, unit] of Object.entries(fx4.setup.cost_groups)) {
+      const id = (await sql<{ id: string }>`INSERT INTO accounting_units (tenant_id, code, name) VALUES (${tid}, ${unit}, ${unit}) RETURNING id::text`.execute(db)).rows[0]!.id;
+      await sql`UPDATE branches SET accounting_unit_id = ${id}::bigint WHERE tenant_id = ${tid} AND code = ${branch}`.execute(db);
+    }
+    for (const d of fx4.documents) {
+      const r = await call(ctx4, 'POST', '/api/v1/documents', d);
+      expect(r.body.data?.status, `${d.docKey}: ${JSON.stringify(r.body)}`).toBe('posted');
+    }
+    const gv = await call(ctx4, 'POST', '/api/v1/inventory/costing', fx4.costing);
+    expect(gv.status, JSON.stringify(gv.body)).toBe(200);
+  });
+  afterAll(async () => { await ctx4?.app.close(); });
+
+  it('số dư cả đơn vị, theo chi nhánh, giá vốn từng nhóm bằng số tính tay; hàng đang chuyển / phải thu nội bộ về 0', async () => {
+    const e = fx4.expected;
+    const so = (await sql<{ account: string; v: string }>`
+      SELECT account_code AS account, SUM(debit - credit) AS v FROM ledger_lines WHERE tenant_id = ${tid} GROUP BY account_code ORDER BY 1`.execute(db)).rows;
+    const khac0 = Object.fromEntries(so.filter((r) => Number(r.v) !== 0).map((r) => [r.account, Number(r.v)]));
+    expect(khac0, 'số dư cả đơn vị (tài khoản khác 0)').toEqual(e.balances_debit_minus_credit);
+    for (const p of e.zero_accounts_prefix as string[]) {
+      const v = so.filter((r) => r.account.startsWith(p)).reduce((s, r) => s + Number(r.v), 0);
+      expect(v, `${p}* về 0`).toBe(0);
+    }
+    const cn = (await sql<{ code: string; account: string; v: string }>`
+      SELECT b.code, l.account_code AS account, SUM(l.debit - l.credit) AS v FROM ledger_lines l JOIN branches b ON b.id = l.branch_id
+       WHERE l.tenant_id = ${tid} GROUP BY b.code, l.account_code`.execute(db)).rows;
+    for (const [branch, accs] of Object.entries(e.by_branch_debit_minus_credit as Record<string, Record<string, number>>))
+      for (const [acc, v] of Object.entries(accs)) expect(Number(cn.find((r) => r.code === branch && r.account === acc)?.v ?? 0), `${branch} ${acc}`).toBe(v);
+
+    const [nam, thang] = fx4.costing.period.split('-').map(Number);
+    const nhom = (await sql<{ unit: string; in_qty: string; in_value: string; unit_cost: string; out_qty: string; closing_qty: string; closing_value: string }>`
+      SELECT u.code AS unit, c.in_qty, c.in_value, c.unit_cost, c.out_qty, c.closing_qty, c.closing_value
+        FROM inventory_costs c JOIN accounting_units u ON u.id::text = c.cost_group::text
+       WHERE c.tenant_id = ${tid} AND c.year = ${nam} AND c.month = ${thang} AND c.sku = 'SUA01' ORDER BY u.code`.execute(db)).rows;
+    const thuc = Object.fromEntries(nhom.map((r) => [r.unit, { in_qty: Number(r.in_qty), in_value: Number(r.in_value), unit_cost: Number(r.unit_cost), out_qty: Number(r.out_qty), closing_qty: Number(r.closing_qty), closing_value: Number(r.closing_value) }]));
+    expect(thuc, 'giá vốn từng nhóm').toEqual(e.cost_groups);
+  });
+});
