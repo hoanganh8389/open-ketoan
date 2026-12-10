@@ -18,6 +18,7 @@ Phần mềm chia thành các **phân hệ**, mỗi phân hệ là một "ứng 
 - **Trang Tổng quan** (bấm logo hoặc nút ⊞ trên thanh trên cùng): lưới biểu tượng các phân hệ. Chỉ hiện phân hệ bạn có quyền dùng ít nhất một chức năng.
 - **Bấm một phân hệ** → trang chủ phân hệ: các nhóm chức năng dạng thẻ. Menu chức năng của phân hệ cũng hiện ở **thanh bên trái**.
 - **Thanh trên cùng** có tên các phân hệ để chuyển nhanh, không cần quay về Tổng quan.
+- **Chuông thông báo** ở thanh trên cùng, cạnh tên người dùng: số đỏ là thông báo chưa đọc. Bấm chuông để xem danh sách (mới nhất trên cùng); bấm một thông báo để mở đúng màn và đánh dấu đã đọc; **Đánh dấu đã đọc** đánh dấu cả danh sách. Danh sách tự cập nhật mỗi phút.
 - Một chức năng có thể nằm ở nhiều phân hệ (vd Nhập xuất tồn ở cả Kế toán và Kho; Danh mục mặt hàng ở Kế toán, Bán hàng, Mua hàng, Kho). Mở ở đâu cũng là cùng một màn, cùng dữ liệu.
 - Mở một màn bằng ô **Tìm chức năng** (Ctrl + K) hay thẻ đã ghim thì phần mềm tự chuyển sang phân hệ chứa màn đó.
 - **Bảng điều khiển số liệu** (doanh thu, thuế, tiền thu, chứng từ lỗi): liên kết dưới lưới phân hệ, hoặc Kế toán → Bảng điều khiển.
@@ -28,7 +29,7 @@ Phần mềm chia thành các **phân hệ**, mỗi phân hệ là một "ứng 
 - **Menu trái** chia theo việc: Tiền, Mua hàng, Bán hàng, Kho, Công nợ, Tài sản, Thuế, Tổng hợp, Danh mục, Số dư ban đầu. Bấm một nhóm để bung danh sách màn.
 - **Thẻ dưới dải màn đang mở** là các màn chính của nhóm đang làm, bấm một lần để chuyển.
 - **Báo cáo** nằm ở một trang riêng, mở từ cuối menu trái hoặc thẻ Báo cáo của nhóm.
-- **Thanh mép phải** có Việc cần làm (dấu `!` là có việc gấp ở nhóm đang làm), Trợ lý và Thông báo. Bấm icon để mở; đưa chuột ra ngoài hoặc bấm nút thu nhỏ để thu lại; bấm ghim nếu muốn giữ bảng mở.
+- **Thanh mép phải** có Việc cần làm (dấu `!` là có việc gấp ở nhóm đang làm) và Trợ lý. Bấm icon để mở; đưa chuột ra ngoài hoặc bấm nút thu nhỏ để thu lại; bấm ghim nếu muốn giữ bảng mở.
 - Biết mã màn thì bấm Ctrl + K rồi gõ mã, mã vẫn dùng như cũ.
 
 ## Đơn vị chưa có chứng từ <!-- [2026-11-14 03:31 PM Johnny Chu - Chu Hoàng Anh] PHASE-036 — S036-3 -->
