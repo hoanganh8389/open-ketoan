@@ -75,3 +75,17 @@ Mỗi lượt gồm: một PR vào bizcity-platform (tài liệu trước nếu 
 - 9h-1 bước 1: chốt khuôn ở bizcity-platform [#104](https://github.com/hoanganh8389/bizcity-platform/pull/104) — `bizcity_delivery@1` 1.1.0 §3a: một bộ sinh, chế độ A (theo phase, repo đang dùng không đổi), chế độ B (theo giữ chỗ, tất định, cấu hình `docs/phases/bang-viec.config.json`, chữ nghiệp vụ chỉ ở cấu hình). Chờ chủ duyệt khuôn rồi mới viết bộ sinh.
 - 9h-1 bước 2: <!-- [2026-12-10 09:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-9h-1 bộ sinh xong --> chủ duyệt khuôn ("Duyệt, làm tiếp"), #104 đã merge. Bộ sinh chế độ B ở bizcity-platform [#105](https://github.com/hoanganh8389/bizcity-platform/pull/105) (đã merge): `tools/lib/task-board.mjs`, `--check`, `--self-test`. Với cấu hình chép đúng hằng số của `board.lib`, hai tệp sinh khớp từng byte bản app (748 việc, trên `dev` và `main`); chế độ A ra giống bản cũ ở bizcity-platform, open-cake, open-setup.
 - 9h-1 bước 3: vỏ gọi + tệp cấu hình + test so byte vào `dev` — ✅ #1280 <!-- [2026-12-10 10:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-9h-1 xong -->. `board.lib` ở lại cho SC-FLOW tới 9h-3; CI Pages không có platform thì vỏ dùng `board.lib`.
+
+## 6. Lượt 9h-2: `ky-dau`, `tien-do-phase` (2026-12-10) <!-- [2026-12-10 10:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-9h-2 kế hoạch -->
+
+Đo trước khi làm:
+
+| Công cụ | Ai dùng | Phần riêng của app | Kết luận |
+|---|---|---|---|
+| `scripts/ky-dau.mjs` (35 dòng) | open-ketoan; **open-kiot đã chép một bản** (16/11) và bản đó đã lệch: chặn thêm `assistant` / `agent` / `bot`, thêm `CODEOWNERS`, sửa `--file` thiếu đối số. APP-SKELETON (bizcity-platform) ghi khuôn dấu là quy ước chung và trỏ về tệp của app | tên người chỉ đạo mặc định, múi giờ | **dời** — một bản chung `tools/ky-dau.mjs` gộp cả hai bản; người mặc định do vỏ gọi của repo truyền vào (chữ của repo, không nằm ở platform) |
+| `scripts/tien-do-phase.mjs` (73 dòng) | chỉ open-ketoan | chạy `selfcheck` của app, đọc `roadmap.json` và tín hiệu lộ trình, khuôn bảng 7 cột của `docs/phases/README.md`, dòng `> **Việc lộ trình:**` | **đề nghị ở lại** (Q046-20): không repo nào khác có lộ trình chấm bằng bộ kiểm; dời lên platform chỉ thêm một lớp gọi mà không có người dùng thứ hai |
+
+Cách làm `ky-dau` (như 9h-1):
+1. bizcity-platform: `tools/ky-dau.mjs <MÃ> "<mô tả>" [--file] [--author] [--tz] [--now]`, `--self-test` (giờ cố định, đủ cú pháp chú thích, chặn tên agent, thiếu người thì báo lỗi), ghi vào APP-SKELETON.
+2. App: `scripts/ky-dau.mjs` thành vỏ gọi, truyền người mặc định của repo; không có platform thì chạy logic cũ trong tệp (lệnh mà AGENTS.md, mẫu PR, người đóng góp đang gõ không đổi). Kết quả của hai đường phải giống nhau với cùng giờ (`--now`).
+3. open-kiot chuyển sang vỏ gọi là việc của repo đó, ghi vào sổ nợ của nó, không làm ở đây.
