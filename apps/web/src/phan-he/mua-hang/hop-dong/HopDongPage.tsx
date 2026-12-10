@@ -277,6 +277,7 @@ function ChiTietHopDong() {
   const [dkMoi, setDkMoi] = useState<DieuKhoanTam>(DK_TRONG);
   const lyDo = useHoiLyDo();
   const branchList = useBranches().data ?? [];
+  const cayPv = useCayDonVi();
   // Nạp lại khi đổi hợp đồng / sau khi ghi.
   const loadedFor = useRef('');
   const nhanBan = isNew ? params.get('nhan-ban') ?? '' : '';
@@ -416,7 +417,7 @@ function ChiTietHopDong() {
         {det.data?.aiScan && <LapTuScan c={c} nguon={{ id: det.data.aiScan.id, ketQua: det.data.aiScan.ketQua, nhan: 'bản scan hợp đồng' }} coKy={Boolean(co?.hasSchedule)} />}
         {(det.data?.aiPhuLuc ?? []).map((p) => <LapTuScan key={p.id} c={c} nguon={{ id: p.id, ketQua: p.ketQua, nhan: `${(LOAI_VAN_BAN[p.loai] ?? 'văn bản').toLowerCase()}${p.so ? ` ${p.so}` : ''}` }} coKy={Boolean(co?.hasSchedule)} />)}
       </div>}
-      {c && laMua && <GiaVaChinhSach dau={co?.hasItems ? <HangHoaTomTat v={v} set={set} editing={editing} /> : undefined} partnerCode={c.partnerCode} contractCode={code} gomThue={c.pricesIncludeVat} brands={c.brandCodes} skus={c.skus} start={c.startDate ?? undefined} end={c.endDate ?? undefined} readOnly={c.status === 'liquidated'} />}
+      {c && laMua && <GiaVaChinhSach phamVi={v.branchCodes} dau={co?.hasItems ? <HangHoaTomTat v={v} set={set} editing={editing} /> : undefined} partnerCode={c.partnerCode} contractCode={code} gomThue={c.pricesIncludeVat} brands={c.brandCodes} skus={c.skus} start={c.startDate ?? undefined} end={c.endDate ?? undefined} readOnly={c.status === 'liquidated'} />}
       {kyTrong && <div className="dsl-trong">
         <CalendarDays size={28} strokeWidth={1.5} />
         <div className="dsl-trong-ten">Chưa lập kỳ thanh toán</div>
@@ -430,11 +431,22 @@ function ChiTietHopDong() {
       {!c && (laMua || co?.hasSchedule) && canGhi(laMua ? 'Bảng giá mua, chính sách (chiết khấu, thưởng)' : 'Kỳ thanh toán')}
     </>,
   } : null;
+  // [2026-12-10 kiennt] NT-MH-056 — đổi phạm vi mà giá / chính sách của hợp đồng đã khai cho đơn vị nay ngoài phạm vi: cảnh báo, vẫn ghi (đóng góp)
+  const ngoaiPhamVi = (() => {
+    const gom = cayPv.phamVi(v.branchCodes);
+    if (!gom || !det.data) return [];
+    const dem = new Map<string, { gia: number; cs: number }>();
+    const them = (b: string, k: 'gia' | 'cs') => { if (gom.includes(b)) return; const x = dem.get(b) ?? { gia: 0, cs: 0 }; x[k]++; dem.set(b, x); };
+    for (const r of det.data.prices) if (r.branchCode) them(r.branchCode, 'gia');
+    for (const p of det.data.policies) for (const b of scopeBranches(p.scope)) them(b, 'cs');
+    return [...dem].map(([b, x]) => `${b}${cayPv.index.get(b) ? ` ${cayPv.index.get(b)!.name}` : ''} (${[x.gia && `${x.gia} dòng giá`, x.cs && `${x.cs} chính sách`].filter(Boolean).join(', ')})`);
+  })();
   const phanPhamVi: PhanTaiLieu = {
     id: 'chi-nhanh', ten: 'Phạm vi áp dụng', ...(v.branchCodes.length && !isNew ? { trangThai: 'xong' as const } : {}), phuDe: 'Đơn vị được thực hiện hợp đồng', tomTat: v.branchCodes.length ? `Đơn vị thực hiện: ${v.branchCodes.join(', ')}` : 'Tất cả chi nhánh (mặc định)', moTa: v.branchCodes.length ? `${v.branchCodes.length} đơn vị` : 'Tất cả chi nhánh (mặc định)',
     ...(isNew ? { tiepTuc: tt.sua ? { nhan: 'Ghi hợp đồng', onClick: ghi, chinh: true, goiY: 'Khai xong thông tin, điều khoản, phạm vi: ghi hợp đồng (trạng thái Nháp) để lập bảng giá, chính sách' } : false } : {}),
     noiDung: <>
       {khungSua(<div className="hd-grid"><BranchMultiSelect label="Đơn vị được thực hiện hợp đồng" value={v.branchCodes.join(',')} onChange={(x) => set({ branchCodes: x ? x.split(',') : [] })} branches={branchList} /></div>)}
+      {ngoaiPhamVi.length > 0 && <div className="alert alert-warn" style={{ marginTop: 10 }}>Giá / chính sách đã khai cho đơn vị ngoài phạm vi áp dụng: {ngoaiPhamVi.join('; ')}. Vẫn ghi được — sửa hoặc ngừng các dòng đó ở phần Giá và chính sách nếu không còn dùng.</div>}
       {c && (co?.hasApplications
         ? <div style={{ marginTop: 14 }}><h4 className="mh-h4">Đăng ký thực hiện hợp đồng</h4><DangKyApDung contract={c} coSua={Boolean(tt.sua)} coDuyet={Boolean(tt.duyet)} /></div>
         : <div className="muted" style={{ fontSize: 12.5, marginTop: 10 }}>Loại hợp đồng không yêu cầu đăng ký thực hiện: các đơn vị trong phạm vi áp dụng theo điều kiện áp dụng chung.</div>)}

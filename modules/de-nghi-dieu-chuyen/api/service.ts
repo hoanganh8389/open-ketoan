@@ -26,6 +26,8 @@ import {
 } from './store.js';
 
 export const P_DUYET = 'de-nghi-dieu-chuyen:duyet';
+// [2026-12-09 11:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-107: shop NHẬN duyệt / từ chối đề nghị chuyển về mình (máy bán) — lệnh riêng, branchOf = chi nhánh nhận (đóng góp)
+export const P_DUYET_NHAN = 'de-nghi-dieu-chuyen:duyet-nhan';
 const KHO_TRANSFER_PERMISSION = 'kho:chuyen-kho-lap';
 /** Chỗ "đang lập KHO01" quá hạn này thì người khác duyệt được (người trước đóng trình duyệt giữa chừng). */
 const INTENT_TTL_MS = 120_000;
@@ -37,7 +39,7 @@ const findingsError = (message: string, findings: Finding[]) => Errors.validatio
 /** Danh mục cho form: chi nhánh nhận được chọn, kho xuất mặc định, tên chi nhánh đề nghị. */
 export async function danhMuc(ctx: ActionContext, branch: string) {
   // Chưa chọn chi nhánh (màn mới mở, chưa lọc) → danh mục rỗng, không báo lỗi.
-  if (!branch) return { branchCode: '', branchName: '', warehouseCode: '', receiveBranches: [], receiveWarehouses: [], canApprove: isApprover(ctx), canCreateTransfer: ctx.can(KHO_TRANSFER_PERMISSION), statuses: STATUS_LABEL };
+  if (!branch) return { branchCode: '', branchName: '', warehouseCode: '', receiveBranches: [], receiveWarehouses: [], canApprove: isApprover(ctx), canApproveReceive: ctx.can(P_DUYET_NHAN), canCreateTransfer: ctx.can(KHO_TRANSFER_PERMISSION), statuses: STATUS_LABEL };
   return ctx.data.module(async (tx) => {
     const all = await branches(tx);
     const me = all.find((b) => b.code === branch);
@@ -46,7 +48,7 @@ export async function danhMuc(ctx: ActionContext, branch: string) {
     return {
       branchCode: me.code, branchName: me.name, warehouseCode: await defaultWarehouse(tx, me.code),
       // [2026-12-10 kiennt] NT-KHO-013 — kho đang dùng của các chi nhánh nhận (ô Kho nhập) (đóng góp)
-      receiveBranches, receiveWarehouses: await warehousesOf(tx, receiveBranches.map((b) => b.code)), canApprove: isApprover(ctx), canCreateTransfer: ctx.can(KHO_TRANSFER_PERMISSION),
+      receiveBranches, receiveWarehouses: await warehousesOf(tx, receiveBranches.map((b) => b.code)), canApprove: isApprover(ctx), canApproveReceive: ctx.can(P_DUYET_NHAN), canCreateTransfer: ctx.can(KHO_TRANSFER_PERMISSION),
       statuses: STATUS_LABEL,
     };
   });
@@ -150,7 +152,12 @@ export async function reject(ctx: ActionContext, id: string, reason: string) {
   }));
 }
 
-export type ApproveInput = { step: 'approve' | 'prepare' | 'record' | 'abort'; note?: string; transfer?: { id: string; docNo: string; status?: string } };
+export type ApproveInput = {
+  step: 'approve' | 'prepare' | 'record' | 'abort'; note?: string; transfer?: { id: string; docNo: string; status?: string };
+  // [2026-12-10 12:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-107: shop NHẬN duyệt — khuôn KHO01 mang `deNghiId`; lớp phân quyền chi nhánh kiểm đề nghị
+  // (đang duyệt bởi chính người gọi, đúng chi nhánh, đúng dòng) rồi tính yêu cầu ở chi nhánh nhận (đóng góp)
+  asReceiver?: boolean;
+};
 
 /** Duyệt — các bước approve / prepare / record / abort (xem đầu tệp). */
 export async function duyetDeNghi(ctx: ActionContext, id: string, i: ApproveInput) {
@@ -202,6 +209,7 @@ export async function duyetDeNghi(ctx: ActionContext, id: string, i: ApproveInpu
       phieu: toPhieu(await getPhieu(tx, id)),
       /** Khuôn phiếu KHO01 (POST /api/v1/kho/transfers): kho xuất của đề nghị → kho nhập của đề nghị, NHÁP (sửa rồi Duyệt xuất ở KHO01). */
       payload: {
+        ...(i.asReceiver ? { deNghiId: String(cur.id) } : {}),
         docDate: vnToday(), fromBranchCode: cur.branch_code, fromWarehouse: cur.warehouse_code, toBranchCode: cur.to_branch_code, toWarehouse: toWh,
         ...(cur.reason_code ? { reasonCode: cur.reason_code } : {}), note, mode: 'draft' as const,
         lines: cur.lines.map((l, n) => ({

@@ -52,11 +52,13 @@ export const orderLineDraftSchema = z.object({
 }).passthrough();
 
 export const paymentDraftSchema = z.discriminatedUnion('mode', [
-  z.object({ mode: z.literal('cash'), cashGiven: vnd.min(0) }),
+  // [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-108: bán ghi nợ (công tắc BH17) — `debt` = phần khách nợ lại; tiền khách đưa + nợ = phải trả (đóng góp)
+  z.object({ mode: z.literal('cash'), cashGiven: vnd.min(0), debt: vnd.min(0).optional() }),
   z.object({ mode: z.literal('qr') }),
   z.object({
     mode: z.literal('split'),
     parts: z.array(z.object({ method: z.string().min(1).max(32), amount: vnd.gt(0, 'Mỗi phần phải lớn hơn 0'), voucherCount: z.number().int().optional() })).min(1),
+    debt: vnd.min(0).optional(),
   }),
   z.object({ mode: z.literal('credit') }),
 ]);
@@ -112,6 +114,9 @@ export const orderDraftSchema = z.object({
   // [2026-11-30 09:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: đơn giao trả trước — người nhận, SĐT, địa chỉ, ghi chú, phí ship, hãng (đóng góp)
   /** Thông tin giao (đơn giao, trả trước đủ tiền). Phí ship > 0 → đơn có dòng dịch vụ phí ship (mã ở BH17) đúng bằng phí. */
   delivery: deliveryDraftSchema.optional(),
+  // [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-109: đơn máy bán ra từ đơn online chờ — nhận đơn thì đóng đơn chờ cùng giao dịch (đóng góp)
+  /** Id đơn online chờ (màn Đơn online → Ra đơn). Đơn chờ phải còn chờ, đúng cửa hàng; ghi đơn xong đơn chờ thành "đã ra đơn". */
+  onlineOrderId: z.string().trim().min(1).max(64).optional(),
   // [2026-12-04 10:55 AM Võ Hoàng] NGHIEM-THU — NT-BH-085 K7: quà chương trình cho và số thực tặng (thu ngân hạ quà) — chỉ để BH18 thẻ Kiểm soát
   // báo tặng thiếu; không đổi tiền, không đổi khuyến mại, không kiểm với dòng quà (đóng góp)
   /** Quà theo chương trình máy bán tính (`entitled`) và số thực tặng (`given`, hạ về 0 vẫn gửi) — mỗi chương trình × mã quà một dòng. */
