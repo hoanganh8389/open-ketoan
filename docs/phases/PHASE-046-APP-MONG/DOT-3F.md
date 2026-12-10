@@ -67,3 +67,9 @@ Mỗi lượt gồm: một PR vào bizcity-platform (tài liệu trước nếu 
 - Selfcheck hứa "chạy không cần `npm install`" (Q046-3). Nếu SC-FLOW cần checkout platform thì máy chưa có `../bizcity-platform` phải được báo rõ cách sửa. `moi-truong-dev --sua` đã tự clone, nhưng CI cũng phải checkout thêm (GitHub Actions của chủ đang bị khoá thanh toán; kiểm trên máy trước).
 - **Bảng việc là thứ cả nhóm đọc mỗi ngày.** Lượt 9h-1 phải cho ra cùng tệp (so byte), không đổi số việc.
 - **Nhiều phiên cùng sửa CLAIMS.** Đổi bộ đọc CLAIMS (9h-3) phải đọc được mọi dòng đang có trên `main`; chạy thử trên bản `main` mới nhất trước khi gộp.
+
+## 5. Đã quyết (2026-12-10) <!-- [2026-12-10 08:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — Q046-18, Q046-19 đã quyết -->
+
+- Q046-18 = (a): công cụ quy trình về bizcity-platform `tools/` (thay Q046-4).
+- Q046-19 = (a): `do-bang-chung-core`, `uoc-tinh-tiet-kiem` ở lại app, nhóm N; xoá mô hình giả định khi opensilk-benchmarks có báo cáo đủ 5 lượt mỗi nhánh.
+- 9h-1 bước 1: chốt khuôn ở bizcity-platform [#104](https://github.com/hoanganh8389/bizcity-platform/pull/104) — `bizcity_delivery@1` 1.1.0 §3a: một bộ sinh, chế độ A (theo phase, repo đang dùng không đổi), chế độ B (theo giữ chỗ, tất định, cấu hình `docs/phases/bang-viec.config.json`, chữ nghiệp vụ chỉ ở cấu hình). Chờ chủ duyệt khuôn rồi mới viết bộ sinh.
