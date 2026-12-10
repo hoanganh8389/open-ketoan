@@ -1,9 +1,10 @@
 // [2026-11-10 08:30 PM Nguyễn Văn Thủy] PHASE-026 — phiếu chuyển kho lập trên phần mềm kế toán (KHO01) (đóng góp)
+// [2026-12-10 kiennt] NT-KHO-014 — nhận thiếu: bên nhận nhập đủ, phần lệch thành phiếu trả nháp đúng lô; điều chỉnh khi còn phiếu trả bị chặn (đóng góp)
 /**
  * Phiếu chuyển kho KHO01 (0099) — lưu là xuất, thủ kho nhập xác nhận mới nhập:
  *   - lập phiếu khác chi nhánh → tồn bên chuyển giảm ngay, bên nhận chưa tăng (hàng đang chuyển); xác nhận nhận → bên nhận tăng
  *     đúng phân kho nhập, vào đúng lô bên xuất đã lấy;
- *   - nhận thiếu → bên nhận tăng theo số thực nhận, phần chênh còn trên đường;
+ *   - nhận thiếu → bên nhận nhập đủ số xuất, phần lệch lập phiếu trả nháp chuyển ngược đúng lô (NT-KHO-014);
  *   - sửa phiếu đã nhận (đổi số lượng) → hai đầu ghi lại; bỏ xác nhận nhận; từ chối → trả tồn bên chuyển; huỷ → trả hết;
  *   - cùng chi nhánh hai kho → nhận luôn khi lưu; trùng kho thì chặn;
  *   - tồn ở màn (stock) không tính chính phiếu đang sửa.
@@ -66,12 +67,23 @@ describe('Phiếu chuyển kho KHO01', () => {
     expect(s.body.data).toEqual({ warehouse: 'KT-HH', stock: { 'CK-SUA': 16 } });
   });
 
-  it('nhận thiếu: bên nhận tăng theo số thực nhận, đúng lô bên xuất; phần chênh còn trên đường', async () => {
-    const r = await call<{ data: T }>(ctx, 'POST', `/api/v1/kho/transfers/${id}/receive`, { receivedDate: D(6), lines: [{ lineKey: 'a', receivedQty: 7 }], note: 'Thiếu 1 lon' });
+  it('nhận thiếu (NT-KHO-014): bên nhận nhập đủ đúng lô bên xuất; phần lệch thành phiếu trả nháp chuyển ngược, đúng lô / hạn; huỷ phiếu trả thì về nhận đủ', async () => {
+    type Tra = T & { returns: { id: string; docNo: string; status: string }[] };
+    const r = await call<{ data: Tra }>(ctx, 'POST', `/api/v1/kho/transfers/${id}/receive`, { receivedDate: D(6), lines: [{ lineKey: 'a', receivedQty: 7 }], note: 'Thiếu 1 lon' });
     ok(r);
     expect(r.body.data).toMatchObject({ status: 'received', totalQty: 8, totalReceived: 7, short: true });
-    expect(await stock('SHOP1', 'S1')).toBe(7);
-    expect(await lotStock('SHOP1', 'S1')).toEqual({ L1: 6, L2: 1 });
+    expect(await stock('SHOP1', 'S1')).toBe(8);
+    expect(await lotStock('SHOP1', 'S1')).toEqual({ L1: 6, L2: 2 });
+    expect(r.body.data.returns).toHaveLength(1);
+    const tra = await call<{ data: T & { fromBranchCode: string; fromWarehouse: string; toBranchCode: string; toWarehouse: string; returnOf: { docNo: string }; lines: { lineKey: string; qty: number; lotNo?: string; expDate?: string }[] } }>(ctx, 'GET', `/api/v1/kho/transfers/${r.body.data.returns[0]!.id}`);
+    expect(tra.body.data).toMatchObject({ status: 'draft', fromBranchCode: 'SHOP1', fromWarehouse: 'S1', toBranchCode: 'KHO', toWarehouse: 'KT-HH', returnOf: { docNo: r.body.data.docNo } });
+    expect(tra.body.data.lines).toEqual([expect.objectContaining({ lineKey: 'a~1', qty: 1, lotNo: 'L2', expDate: '2027-06-30' })]);
+    // Nhận nhiều hơn số đang giữ (7) khi còn phiếu trả → chặn; điều chỉnh khi còn phiếu trả → chặn.
+    expect((await call(ctx, 'POST', `/api/v1/kho/transfers/${id}/receive`, { lines: [{ lineKey: 'a', receivedQty: 8 }], note: 'Nhận thêm 1 lon' })).status).toBe(400);
+    expect((await call(ctx, 'POST', `/api/v1/kho/transfers/${id}/adjust`, { reason: 'Xuất nhầm số lượng' })).status).toBe(409);
+    ok(await call(ctx, 'POST', `/api/v1/kho/transfers/${r.body.data.returns[0]!.id}/cancel`, { reason: 'Tìm thấy lon thiếu' }));
+    const g = await call<{ data: Tra }>(ctx, 'GET', `/api/v1/kho/transfers/${id}`);
+    expect(g.body.data).toMatchObject({ totalReceived: 8, short: false, returns: [] });
   });
 
   // [2026-11-15 Nguyễn Văn Thủy] đã nhận thì không sửa thẳng: đề nghị điều chỉnh hai đầu, bên nhận xác nhận, duyệt mới ghi lại (đóng góp)
@@ -81,14 +93,15 @@ describe('Phiếu chuyển kho KHO01', () => {
     ok(await call(ctx, 'POST', `/api/v1/kho/transfers/${id}/adjust`, { reason: 'Xuất nhầm số lượng, đúng là 5 lon' }));
     ok(await call(ctx, 'PUT', `/api/v1/kho/transfers/${id}`, body));
     expect(await stock('KHO', 'KT-HH')).toBe(8); // sổ chưa đổi khi đang điều chỉnh
-    expect(await stock('SHOP1', 'S1')).toBe(7);
+    expect(await stock('SHOP1', 'S1')).toBe(8);
     expect((await call(ctx, 'POST', `/api/v1/kho/transfers/${id}/adjust-approve`, {})).status).toBe(409); // chờ bên nhận xác nhận
     ok(await call(ctx, 'POST', `/api/v1/kho/transfers/${id}/adjust-confirm`, {}));
     const r = await call<{ data: T & { adjustments: { kind: string; changes: string[] }[] } }>(ctx, 'POST', `/api/v1/kho/transfers/${id}/adjust-approve`, {});
     ok(r);
     expect(r.body.data).toMatchObject({ status: 'received', totalQty: 5, totalReceived: 5 });
-    expect(r.body.data.adjustments[0]).toMatchObject({ kind: 'adjust' });
-    expect(r.body.data.adjustments[0]!.changes.join(' ')).toContain('8 → 5');
+    const adj = r.body.data.adjustments.find((x) => x.kind === 'adjust'); // trước đó: lịch sử nhận thiếu (tra_nhan_thieu)
+    expect(adj).toBeDefined();
+    expect(adj!.changes.join(' ')).toContain('8 → 5');
     expect(await stock('KHO', 'KT-HH')).toBe(11);
     expect(await stock('SHOP1', 'S1')).toBe(5);
   });
@@ -128,7 +141,7 @@ describe('Phiếu chuyển kho KHO01', () => {
     expect((await call(ctx, 'POST', `/api/v1/kho/transfers/${k}/receive`, { lines: [{ lineKey: 'a', receivedQty: 0 }], note: '' })).status).toBe(400);
     const d = await call<{ data: T & { adjustments: { kind: string }[] } }>(ctx, 'POST', `/api/v1/kho/transfers/${k}/receive`, { lines: [{ lineKey: 'a', receivedQty: 0 }], note: 'Hộp móp, trả lại kho' });
     ok(d);
-    expect(d.body.data.adjustments.map((x) => x.kind)).toEqual(['adjust', 'chenh_lech']);
+    expect(d.body.data.adjustments.map((x) => x.kind)).toEqual(['adjust', 'tra_nhan_thieu']); // nhận 0/1 → phiếu trả nháp 1 (huỷ phiếu gốc thì huỷ theo)
     ok(await call(ctx, 'POST', `/api/v1/kho/transfers/${k}/cancel`, { reason: 'Dọn phép thử' }));
     expect(await stock('KHO', 'KT-HH')).toBe(before);
   });
@@ -171,7 +184,9 @@ describe('Phiếu chuyển kho KHO01', () => {
   it('danh sách lọc theo chi nhánh, trạng thái chờ nhận, tìm mã hàng', async () => {
     ok(await create({ docDate: D(9), fromBranchCode: 'KHO', toBranchCode: 'SHOP1', lines: [{ lineKey: 'a', sku: 'CK-SUA', qty: 1 }] }));
     const all = (await call<{ data: T[] }>(ctx, 'GET', `/api/v1/kho/transfers?from=${D(1)}&to=${D(31)}&branchCodes=SHOP1`)).body.data;
-    expect(all.map((x) => x.status)).toEqual(['shipped', 'cancelled', 'cancelled', 'rejected']); // phiếu 09/10, phiếu thử điều chỉnh 07/10 (đã huỷ), 0x/10
+    // Bỏ hai phiếu trả nhận thiếu (NT-KHO-014, đã huỷ) — phiếu thường: phiếu 09/10, phiếu thử điều chỉnh 07/10 (đã huỷ), 0x/10
+    expect(all.filter((x) => !(x as T & { returnOfId?: string }).returnOfId).map((x) => x.status)).toEqual(['shipped', 'cancelled', 'cancelled', 'rejected']);
+    expect(all.filter((x) => (x as T & { returnOfId?: string }).returnOfId).map((x) => x.status)).toEqual(['cancelled', 'cancelled']);
     const pending = (await call<{ data: T[] }>(ctx, 'GET', `/api/v1/kho/transfers?status=pending&search=ck-sua`)).body.data;
     expect(pending).toHaveLength(1);
   });
