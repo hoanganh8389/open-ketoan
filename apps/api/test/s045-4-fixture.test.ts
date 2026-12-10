@@ -327,3 +327,41 @@ describe(`S045-4 lát 5 — đối trừ công nợ (đường ${testRuntime()})
     expect(Object.fromEntries(fx5.partners.map((p) => [p, so[p] ?? 0])), 'số dư theo đối tượng').toEqual(e.ledger_by_partner);
   });
 });
+
+// [2026-12-10 11:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 6: nhiều thuế suất GTGT trên một hoá đơn; số dư, thuế theo mã, hoá đơn; số tính tay
+const FIXTURE6 = fileURLToPath(new URL('../../../docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/evidence/fixtures/s045-4-nhieu-thue-suat.json', import.meta.url));
+const fx6 = JSON.parse(readFileSync(FIXTURE6, 'utf8')) as { documents: Array<Record<string, unknown> & { docKey: string; docType: string }>; expected: Record<string, any> };
+
+describe(`S045-4 lát 6 — nhiều thuế suất (đường ${testRuntime()})`, () => {
+  let ctx6: TestCtx;
+  let tid = '';
+
+  beforeAll(async () => {
+    ctx6 = await setupTenant();
+    tid = String((await db.selectFrom('tenants').select('id').where('code', '=', ctx6.tenantCode).executeTakeFirstOrThrow()).id);
+    for (const d of fx6.documents) {
+      const r = await call(ctx6, 'POST', '/api/v1/documents', d);
+      expect(r.body.data?.status, `${d.docKey}: ${JSON.stringify(r.body)}`).toBe('posted');
+    }
+  });
+  afterAll(async () => { await ctx6?.app.close(); });
+
+  it('số dư, thuế đầu ra / đầu vào theo mã thuế, tổng hoá đơn bằng số tính tay', async () => {
+    const e = fx6.expected;
+    const so = (await sql<{ account: string; v: string }>`
+      SELECT account_code AS account, SUM(debit - credit) AS v FROM ledger_lines WHERE tenant_id = ${tid} GROUP BY account_code`.execute(db)).rows;
+    expect(Object.fromEntries(so.filter((r) => Number(r.v) !== 0).map((r) => [r.account, Number(r.v)])), 'số dư').toEqual(e.balances_debit_minus_credit);
+    for (const tk of e.zero_accounts as string[]) expect(Number(so.find((r) => r.account === tk)?.v ?? 0), `${tk} về 0`).toBe(0);
+
+    const thue = (await sql<{ account: string; tax_code: string | null; v: string }>`
+      SELECT account_code AS account, tax_code, SUM(debit - credit) AS v FROM ledger_lines
+       WHERE tenant_id = ${tid} AND account_code IN ('33311', '1331') GROUP BY account_code, tax_code HAVING SUM(debit - credit) <> 0`.execute(db)).rows;
+    const theoMa: Record<string, Record<string, number>> = {};
+    for (const r of thue) (theoMa[r.account] ??= {})[r.tax_code ?? '(trống)'] = Number(r.v);
+    expect(theoMa, 'thuế theo mã').toEqual(e.tax_lines_by_code);
+
+    const hd = (await sql<{ doc_type: string; b: string; t: string }>`
+      SELECT doc_type, SUM(total_before_tax) AS b, SUM(total_tax) AS t FROM tax_invoices WHERE tenant_id = ${tid} GROUP BY doc_type`.execute(db)).rows;
+    expect(Object.fromEntries(hd.map((r) => [r.doc_type, { total_before_tax: Number(r.b), total_tax: Number(r.t) }])), 'hoá đơn').toEqual(e.tax_invoices);
+  });
+});
