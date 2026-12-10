@@ -106,6 +106,9 @@ export const CORE_COVERED_BY_KETOAN: Readonly<Record<string, string>> = {
   '0025_platform_item_serials.sql': 'chạy — Item Serial của lõi (item_serials, item_serial_lines; chỉ thêm bảng); áp sau migration app vì RLS cần bizcity_tenant_visible của 0041 (ADR-0017 K1)',
 };
 
+/** [2026-12-10 03:58 PM Johnny Chu - Chu Hoàng Anh] ADR-0017 — K2: migration app cần bảng của tệp lõi "chạy" (áp sau dãy app) ⇒ áp sau cùng, sau tệp lõi đó. */
+export const APP_AFTER_CORE: ReadonlySet<string> = new Set(['0229_don_vi_tai_san_vao_loi.sql']);
+
 /** [2026-11-29 04:01 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8 (G-1) — mục bắt đầu bằng "chờ" = hoãn (không ghi sổ); còn lại = đã có bản tương đương (ghi sổ, không chạy). */
 const isWaiting = (file: string) => CORE_COVERED_BY_KETOAN[file]?.startsWith('chờ') ?? false;
 /** [2026-12-01 07:29 PM Johnny Chu - Chu Hoàng Anh] K-12 — mục bắt đầu bằng "chạy" = CHẠY như mọi CSDL (kế toán không có bản tương đương, mã lõi cần nó): không ghi-sổ-bỏ-qua, không hoãn. */
@@ -137,7 +140,9 @@ export const ketoanLegacyHooks: MigrationHooks = {
   coveredBy: (file) => (isWaiting(file) || isRun(file) ? null : CORE_COVERED_BY_KETOAN[file] ?? null),
   deferred: (file) => (isWaiting(file) ? CORE_COVERED_BY_KETOAN[file]! : null),
   // [2026-12-01 07:56 PM Johnny Chu - Chu Hoàng Anh] K-12b (0.7.7) — tệp lõi "chạy" sửa bảng do migration của open-ketoan tạo (0012 → event_deliveries): CSDL mới chạy theo số thì bảng chưa có ⇒ áp sau cùng
-  runLast: (file, source) => source === 'platform' && isRun(file),
+  // [2026-12-10 03:58 PM Johnny Chu - Chu Hoàng Anh] ADR-0017 — K2: migration app đọc / ràng buộc bảng do lõi "chạy" tạo (0229 → item_serials của 0025) cũng áp sau
+  //   dãy chính; trong nhóm áp sau vẫn theo số tệp nên 0025 (lõi) trước 0229 (app)
+  runLast: (file, source) => (source === 'platform' && isRun(file)) || (source === 'app' && APP_AFTER_CORE.has(file)),
   isApplied(file, done) {
     if (done.has(LAST_OLD) && BASELINE.includes(file)) return true;
     return RENAMED[file] !== undefined && done.has(RENAMED[file]!);
