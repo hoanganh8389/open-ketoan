@@ -19,6 +19,11 @@ Mỗi bản ghi đủ sáu mục:
   - Nút Duyệt · Duyệt kiêm tạo phiếu chuyển kho · Tạo phiếu chuyển kho.
   - Phiếu KHO01 lập từ đề nghị là **nháp**, mở ở Chuyển kho để sửa rồi mới duyệt xuất.
   - Đề nghị có thêm ô **Kho nhập**; module có migration `0002`.
+<!-- [2026-12-10 kiennt] NT-KHO-014 — chuyển kho nhận thiếu: phiếu trả nháp đúng lô (đóng góp) -->
+- **Chuyển kho nhận thiếu (NT-KHO-014):**
+  - Bên nhận nhập đủ số xuất. Phần lệch tự thành **phiếu chuyển trả nháp** về bên chuyển, đúng mã, số lượng, lô và hạn dùng (lô xuất sau cùng trả trước).
+  - Hàng đang chuyển (1579 / 13681) không còn treo phần lệch.
+  - Migration `0228` thêm cột `stock_transfer_docs.return_of_id`.
 
 ## [0.4.1] - 2026-12-10
 <!-- [2026-12-10 12:56 AM Johnny Chu - Chu Hoàng Anh] CAT-0.4.1 — bản vá từ v0.4.0: sửa đỏ của bộ test đầy đủ chạy xong sau khi gắn thẻ 0.4.0; cắt từ main, không lấy việc mới trên dev -->
