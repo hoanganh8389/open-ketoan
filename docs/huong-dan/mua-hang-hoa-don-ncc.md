@@ -49,12 +49,24 @@ Một trang nhận được hoá đơn mua vào của nhiều công ty, chi nhá
 - **Tệp gốc:** XML, PDF, ZIP và dữ liệu cổng thuế nằm ở thẻ **Tệp đính kèm** của hoá đơn. Gửi lại hoá đơn đã có thì chỉ đính thêm tệp mới.
 - **Xem nhanh trên danh sách:** cột **PDF** mở PDF, không có PDF thì mở bản xem từ cổng thuế; cột **XML** mở nội dung XML gốc. Cột **Mã tra cứu**, **Trang tra cứu** dùng để đối chiếu ở nhà cung cấp hoá đơn.
 - **Hoá đơn không mã:** cổng thuế không có XML. Số tiền và thuế theo cổng thuế, hoá đơn có một dòng tổng hợp, dòng hàng xem ở bản đính kèm. Dòng tổng hợp không có mã hàng nên hiện **Chưa nhận diện mã**.
-- **Cột Trên cổng thuế:** Gốc, Thay thế, Điều chỉnh, Bị thay thế, Bị điều chỉnh, Bị huỷ, theo tình trạng lúc nhập.
+- **Cột Trên cổng thuế:** Gốc, Thay thế, Điều chỉnh, Bị thay thế, Bị điều chỉnh, Bị huỷ, theo tình trạng mới nhất cầu nối gửi. Hàng nút **Trên cổng thuế** dưới thanh công cụ đếm số hoá đơn trong kỳ theo từng tình trạng; bấm để lọc.
 - **Sai người mua:** mã số thuế người mua không có trong **MST nhận hoá đơn** (để trống: khác MST gốc của đơn vị) thì không nhập. Thông báo nêu MST trên hoá đơn và chỗ thêm.
-- **Hoá đơn bị thay thế / bị huỷ trên cổng thuế:** không nhập, tránh tính tiền hai lần. Nếu đã nhập từ trước thì hoá đơn vẫn còn và có ghi chú để kế toán xem lại.
-- **Hoá đơn thay thế / điều chỉnh:** vẫn nhập, ghi chú nêu hoá đơn gốc. Hoá đơn điều chỉnh cần kiểm tra lại số tiền.
+- **Hoá đơn bị thay thế / bị huỷ trên cổng thuế:** vẫn lưu để thống kê và truy vết, cột Tình trạng hiện **Chỉ theo dõi**: không còn giá trị sử dụng, không sửa / huỷ / lập chứng từ (bị thay thế), không tính vào đối soát phiếu nhập, không nhắc ở Việc cần làm. Hoá đơn đã nhập trước đó, nay cổng thuế báo bị thay thế / huỷ: cầu nối gửi lại, phần mềm cập nhật tình trạng và ghi chú.
+- **Hoá đơn thay thế / điều chỉnh:** vẫn nhập, ghi chú nêu hoá đơn gốc. Hoá đơn điều chỉnh cần kiểm tra lại số tiền. Cột **Liên quan** ghi hoá đơn này thay thế / điều chỉnh cho hoá đơn nào (hoá đơn bị thay thế / bị điều chỉnh: nút xem hoá đơn thay thế / điều chỉnh). Bấm vào để mở **Hoá đơn liên quan**: cả chuỗi gốc → thay thế → điều chỉnh của cùng người bán, xếp theo ngày, hoá đơn gốc chưa có trên phần mềm cũng hiện (Chưa có trên phần mềm); bấm **Mở** để xem từng hoá đơn.
+- **Hoá đơn không có dòng hàng** (chỉ dòng ghi chú, hoá đơn 0 đồng, dòng không đọc được): vẫn nhập, một dòng tổng hợp theo tổng tiền trên hoá đơn; xem dòng thật ở bản PDF / XML đính kèm.
 - **Hoá đơn đã huỷ trên phần mềm:** không tự nhập lại. Cần nhập lại thì gõ tay.
 - **Chưa kiểm chữ ký số:** phần mềm đọc nội dung XML, chưa xác thực chữ ký. Tệp XML gốc được giữ đúng từng byte để kiểm khi cần.
+
+## Lập chứng từ
+
+Bấm **Lập chứng từ** ở cột Chức năng → hộp nhỏ, các ô đã điền sẵn:
+
+- **Mục đích**: hàng mua về dùng vào việc gì (khai ở Tài khoản ngầm định ACC41). Một phiếu một mục đích.
+- **Ngày hạch toán**, **Chi nhánh** (theo MST người mua trên hoá đơn).
+- Mục đích nhập kho: **Kho nhập**. Mục đích chi phí: **Khoản mục chi phí**, **Bộ phận**.
+
+Kiểm tra bảng bút toán rồi bấm **Ghi**. Mục đích nhập kho tạo phiếu nhập nháp ở Chứng từ mua hàng (MH11); mục đích chi phí ghi sổ ngay.
+Thanh toán cho nhà cung cấp lập sau ở Tiền mặt / Tiền gửi.
 
 ## Phần mềm nhận diện mã thế nào
 

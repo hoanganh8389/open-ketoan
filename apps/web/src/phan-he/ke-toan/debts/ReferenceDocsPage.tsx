@@ -53,7 +53,7 @@ export function ReferenceDocsPage() {
         {q.isLoading ? <Loading /> : !q.data?.data.length ? <Empty text="Chưa có chứng từ nguồn. Hệ thống mua hàng, bán hàng gửi sang qua API (PUT /api/v1/reference-documents)." /> : (
           <DataGrid storageKey="cn06" rows={q.data.data} rowKey={(r) => r.id} footerLabel={false} 
             columns={[
-              { key: 'docDate', header: 'Ngày', type: 'date' },
+              { key: 'docDate', header: 'Ngày chứng từ', type: 'date' },
               { key: 'kindLabel', header: 'Loại' },
               { key: 'docNo', header: 'Số chứng từ', type: 'code' },
               { key: 'partnerCode', header: 'Mã đối tượng', type: 'code' },

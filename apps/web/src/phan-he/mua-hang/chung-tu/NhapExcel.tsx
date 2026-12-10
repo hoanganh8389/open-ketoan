@@ -7,9 +7,11 @@
  *      Cột Mã kho không bắt buộc: trống = kho mặc định của chi nhánh; kho không thuộc chi nhánh của dòng → dòng lỗi.
  *   4. "Tạo phiếu nháp" → mỗi nhóm một phiếu, mở danh sách để kiểm rồi duyệt.
  */
+import { maThueMoi } from '@/lib/thueGtgt';
 import { useRef, useState } from 'react';
 import { FileUp } from 'lucide-react';
-import { docsFromImport, importRows, type ImportResult, type PDoc } from '@bizcity/mua-hang-domain';
+import { TAX_RATE, docsFromImport, importRows, type ImportResult, type PDoc } from '@bizcity/mua-hang-domain';
+import { roundPrice } from '@/lib/format';
 import { Modal } from '@/components/ui';
 import { BranchPicker } from '@/components/filters';
 import { PartnerPicker } from '@/components/pickers';
@@ -18,14 +20,13 @@ import { purchaseApi, today, vnd, type MhData } from '../du-lieu';
 import { ExcelGuide, type GuideColumn } from '../thanh-phan/ExcelGuide';
 import { NccInfo } from '../thanh-phan/NccInfo';
 import { useHierarchy } from '../ton-max/api';
-import { thueMacDinh } from '@/lib/tradeDocs';
 
 const COLS: GuideColumn[] = [
   { name: 'Mã hàng', required: true, aliases: 'Mã SP, SKU', example: '130181002', note: 'Mã hàng trong danh mục (mã chưa có báo vàng)' },
   { name: 'Số lượng', required: true, aliases: 'SL, Số lượng của ĐVCB', example: 14400, note: 'Số lượng theo ĐVT; dòng SL ≤ 0 bị bỏ qua' },
   { name: 'Đơn giá', aliases: 'Giá, Đơn giá chưa thuế', example: 5389.8125, note: 'Đơn giá 0 (hoặc trống) = HÀNG TẶNG — phần mềm tự chia giá theo chính sách KM của NCC' },
   { name: 'CK(%)', aliases: 'CK %, Chiết khấu (%)', example: 2.5, note: 'Chiết khấu % trên dòng; trống = tự áp theo chính sách' },
-  { name: 'Mã NCC', aliases: 'Mã nhà cung cấp', example: 'NC100227', note: 'Có cột này thì mỗi NCC thành phiếu riêng; không có thì dùng NCC chọn ở trên' },
+  { name: 'Mã nhà cung cấp', aliases: 'Mã NCC', example: 'NC100227', note: 'Có cột này thì mỗi NCC thành phiếu riêng; không có thì dùng NCC chọn ở trên' },
   { name: 'Chi nhánh', aliases: 'Mã chi nhánh', example: 'CN-NA', note: 'Không có thì dùng chi nhánh chọn ở trên' },
   { name: 'Mã kho', aliases: 'Phân kho, Kho', example: '', note: 'Không bắt buộc — trống = kho mặc định của chi nhánh; có thì mỗi kho một phiếu (đơn đặt: kho giao). Kho phải thuộc chi nhánh của dòng' },
   { name: 'Số HĐ', aliases: 'Số hoá đơn', example: '4430', note: 'Phiếu nhập: mỗi số hoá đơn một phiếu' },
@@ -77,15 +78,20 @@ export function NhapExcel({ data, partnerCode = '', onClose, onDone }: { data: M
     const b = r.branchCode || branch;
     if (r.error || !r.warehouseCode || !b || !hier.data) return r;
     const ws = whsOf(b);
-    return ws.some((w) => w.code === r.warehouseCode) ? r : { ...r, error: `Kho ${r.warehouseCode} không thuộc chi nhánh ${b}${ws.length ? ` (có: ${ws.map((w) => w.code).join(', ')})` : ' — chi nhánh chưa khai kho'}` };
+    return ws.some((w) => w.code === r.warehouseCode) ? r : { ...r, error: `Kho ${r.warehouseCode} không thuộc chi nhánh ${b}${ws.length ? ` (có: ${ws.map((w) => w.code).join(', ')})` : ' — chi nhánh chưa thiết lập kho'}` };
   });
   const missingSku = rows.filter((r) => !cat.has(r.sku));
   const noPartner = rows.some((r) => !r.partnerCode) && !partner;
   const noBranch = rows.some((r) => !r.branchCode) && !branch;
+// [2026-11-25 Nguyễn Văn Thủy] giá CHƯA THUẾ là chuẩn ở mọi khai báo / phiếu / báo cáo (đối chiếu, chênh lệch theo một chuẩn); gồm thuế chỉ là quy đổi phụ (đóng góp)
+  // Tệp ghi giá gồm thuế: quy ra đơn giá chưa thuế trước khi tạo phiếu — phiếu luôn lưu theo chưa thuế.
+  const veChuaThue = (d: PDoc): PDoc => (!d.priceIncludesVat ? d : { ...d, priceIncludesVat: false, lines: d.lines.map((l) => { const r = 1 + (TAX_RATE[l.taxCode] ?? 0) / 100;
+    return { ...l, price: roundPrice(l.price / r), ...(l.discountAmt ? { discountAmt: Math.round(l.discountAmt / r) } : {}) }; }) });
   const docs: PDoc[] = res ? docsFromImport(rows.filter((r) => !r.error), {
     kind, date: today(), partnerCode: partner, branchCode: branch, priceIncludesVat: incVat, policies: data.policies,
-    taxOf: (sku) => cat.get(sku)?.taxInCode ?? thueMacDinh(), nameOf: (sku) => cat.get(sku),
-  }) : [];
+    // [2026-11-30 04:20 PM kiennt] NT-DM-021 — mã chưa khai thuế: dòng trống thuế, máy chủ báo lỗi dòng (không tự lấy 8% / 10%) (đóng góp)
+    taxOf: (sku) => maThueMoi(cat.get(sku)?.taxInCode ?? ''), nameOf: (sku) => cat.get(sku),
+  }).map(veChuaThue) : [];
   const create = async () => {
     setBusy(true); setErr('');
     try {
@@ -100,7 +106,7 @@ export function NhapExcel({ data, partnerCode = '', onClose, onDone }: { data: M
       footer={<><button className="btn btn-primary" disabled={busy || !docs.length || noPartner || noBranch} onClick={() => void create()}>Tạo {docs.length || ''} {kind === 'order' ? 'đơn đặt' : 'phiếu nhập'} nháp</button><button className="btn" onClick={onClose}>Thoát</button></>}>
       <div className="full mh-head" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
         <div className="field"><label>Tạo thành</label><select className="select input" value={kind} onChange={(e) => setKind(e.target.value as 'order')}><option value="order">Đơn đặt hàng</option><option value="receipt">Phiếu nhập kho (gom theo số HĐ)</option></select></div>
-        <div className="field"><label>Đơn giá trong tệp là</label><select className="select input" value={incVat ? '1' : '0'} onChange={(e) => setIncVat(e.target.value === '1')}><option value="0">Giá chưa thuế</option><option value="1">Giá đã gồm thuế</option></select></div>
+        <div className="field"><label>Đơn giá trong tệp là</label><select className="select input" value={incVat ? '1' : '0'} onChange={(e) => setIncVat(e.target.value === '1')}><option value="0">Giá chưa thuế</option><option value="1">Giá đã gồm thuế (tự quy ra chưa thuế khi tạo phiếu)</option></select></div>
         <div className="field"><label>NCC (khi tệp không có cột Mã NCC)</label><PartnerPicker kind="supplier" value={partner} onChange={setPartner} activeOnly /></div>
         <div className="field"><label>Chi nhánh (khi tệp không có cột Chi nhánh)</label><BranchPicker value={branch} onChange={setBranch} activeOnly /></div>
       </div>
@@ -125,7 +131,7 @@ export function NhapExcel({ data, partnerCode = '', onClose, onDone }: { data: M
         </div>
         <div className="full" style={{ maxHeight: 360, overflow: 'auto' }}>
           <table className="mh-mini">
-            <thead><tr><th>Dòng</th><th>Mã NCC</th><th>Mã hàng</th><th>Tên (theo danh mục)</th><th>ĐVT</th><th className="num">SL</th><th className="num">Đơn giá</th><th className="num">CK %</th><th>Số HĐ</th><th>Lô</th><th>Hạn dùng</th><th>Chi nhánh</th><th title="Cột Mã kho trong tệp; trống = kho mặc định của chi nhánh">Phân kho</th><th>Kiểm tra</th></tr></thead>
+            <thead><tr><th>Dòng</th><th>Mã nhà cung cấp</th><th>Mã hàng</th><th>Tên (theo danh mục)</th><th>ĐVT</th><th className="num">SL</th><th className="num">Đơn giá</th><th className="num">CK %</th><th>Số HĐ</th><th>Lô</th><th>Hạn dùng</th><th>Chi nhánh</th><th title="Cột Mã kho trong tệp; trống = kho mặc định của chi nhánh">Phân kho</th><th>Kiểm tra</th></tr></thead>
             <tbody>
               {rows.map((r) => {
                 const c = cat.get(r.sku);

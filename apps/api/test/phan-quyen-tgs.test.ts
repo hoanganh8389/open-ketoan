@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { closeDb } from '../src/db/client.js';
-import { PERMISSIONS } from '@bizcity/platform/core/auth';
+import { KETOAN_PERMISSIONS as PERMISSIONS } from '@ketoan/legacy/index'; // đổi nguồn lõi 0.7 (G-11): danh sách quyền 0.1
 import { call, setupTenant, type TestCtx } from './helpers.js';
 
 const ROOT = path.resolve(__dirname, '../../..');
@@ -32,7 +32,7 @@ beforeAll(async () => {
 describe('Thư viện phân quyền mẫu TGS', () => {
   it('khớp nguồn: 349 mã, 28 nhóm, 1.618 dòng; sinh lại ra đúng tệp trong repo', () => {
     expect([codes.items.length, groups.items.length, codes.rows]).toEqual([349, 28, 1618]);
-    const again = lib.build(read('docs/standard/phan-quyen/tgs-nguon.csv'), read('packages/platform/src/core/authz/catalog.ts'));
+    const again = lib.build(read('docs/standard/phan-quyen/tgs-nguon.csv'), lib.readCatalog(ROOT));
     expect(again.codes).toEqual(codes);
     expect(again.groups).toEqual(groups);
   });

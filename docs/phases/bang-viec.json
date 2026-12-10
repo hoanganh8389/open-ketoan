@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 3
+      "count": 6
     },
     {
       "key": "merging",
@@ -15,17 +15,17 @@
     {
       "key": "blocked",
       "label": "Bị chặn",
-      "count": 31
+      "count": 40
     },
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 204
+      "count": 220
     },
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 81
+      "count": 87
     },
     {
       "key": "paused",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 371
+      "count": 392
     }
   ],
   "items": [
@@ -267,7 +267,7 @@
     {
       "id": "S002-5",
       "phase": "PHASE-002",
-      "title": "Bản nháp packages/module-sdk/API.md",
+      "title": "Bản nháp open-silk https://github.com/hoanganh8389/open-silk/tree/release/0.7/packages/module-sdk",
       "priority": null,
       "status": "done",
       "column": "done",
@@ -3404,14 +3404,8 @@
       "title": "D020-11 (a)(b)(c): HT06 \"Kiểm sổ\" gọn — lượt kiểm lưu kết quả tự chẩn đoán cả sổ vào báo cáo (report.health, không migration); màn mặc định: việc cần làm (Cần …",
       "priority": "—",
       "status": "todo",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude, danh-gia-phase)",
-        "branch": "feat/phase-020-s020-25-kiem-so-gon",
-        "state": "đang làm",
-        "since": "2026-11-10",
-        "dot": "PHASE-020 · S020-25 — HT06 \"Kiểm sổ\" gọn (D020-11)"
-      },
+      "column": "todo",
+      "claim": null,
       "modules": [
         "thue",
         "tong-hop"
@@ -4975,14 +4969,8 @@
       "title": "Bỏ suy tài khoản kho từ tiền tố ở packages/kernel/src/modules/posting/rules/stock.rule.ts:55 (startsWith('15'), SC-KERNEL-5 nợ cũ). Chữ chốt: AccountResolver t…",
       "priority": "P0",
       "status": "todo",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude, danh-gia-phase)",
-        "branch": "feat/phase-024-s024-33-tk-kho",
-        "state": "đang làm",
-        "since": "2026-11-05",
-        "dot": "PHASE-024 · S024-33 — bỏ suy tài khoản kho từ tiền tố trong luật chuyển kho (SC-KERNEL-5); chữ chốt…"
-      },
+      "column": "todo",
+      "claim": null,
       "modules": [
         "danh-muc",
         "kho"
@@ -9072,14 +9060,8 @@
       "title": "B6 — Lấy lại bản trước từ defaultdatabackups; org-units/restore-defaults theo cùng khuôn; đơn vị trắng đổi nút thành Thiết lập nhanh (sau B3)",
       "priority": "P1",
       "status": "partial",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude, PHASE-036 thiết lập nhanh)",
-        "branch": "feat/s036-8b-lay-lai-ban-truoc",
-        "state": "đang làm",
-        "since": "2026-11-20",
-        "dot": "PHASE-036 · S036-8b — Lấy lại bản trước từ bản chụp danh mục: core.default-data.backup-restore (mật…"
-      },
+      "column": "partial",
+      "claim": null,
       "modules": [
         "he-thong"
       ],
@@ -9809,8 +9791,8 @@
       "phase": "PHASE-038",
       "title": "Thi hành R-LOG-9 (bản cài có logs/ cố định, có trần; luật đã khai ở RULE-LOG) + check SC-OBS-3 (compose khai logging: và mount LOGHOSTDIR) + CHANGELOG \"Nâng cấ…",
       "priority": null,
-      "status": "partial",
-      "column": "partial",
+      "status": "done",
+      "column": "done",
       "claim": null,
       "modules": [],
       "facet": "F5",
@@ -9861,8 +9843,8 @@
       "phase": "PHASE-038",
       "title": "Luật R-LOG-1..11 + SC-LOG-1..3; rà 16 chỗ nuốt lỗi (ghi warn hoặc chú thích nuot-loi:)",
       "priority": null,
-      "status": "partial",
-      "column": "partial",
+      "status": "done",
+      "column": "done",
       "claim": null,
       "modules": [],
       "facet": "F5",
@@ -10691,6 +10673,921 @@
       "facet": "F5",
       "file": "docs/phases/PHASE-040-DOCUMENT-CONTINUITY-TIEN-DO-TRU-COT/40-MASTER-CHECKLIST.md",
       "line": 39
+    },
+    {
+      "id": "S044-1",
+      "phase": "PHASE-044",
+      "title": "README, 00, checklist; khuôn payroll §4 vào bizcityledgerintake@1 dạng đề xuất; ghi Q030-1 đã chốt ở PHASE-030",
+      "priority": "P2",
+      "status": "partial",
+      "column": "doing",
+      "claim": {
+        "who": "khanhtd (phiên Claude, nhan-su-luong)",
+        "branch": "docs/phase-044-nhan-su-luong",
+        "state": "đang làm",
+        "since": "2026-12-05",
+        "dot": "PHASE-044 · W0 — nhân sự – lương: mở phase, chữ chốt khuôn chứng từ payroll (K-030-3) trước PR code…"
+      },
+      "modules": [
+        "tong-hop",
+        "cong-no"
+      ],
+      "facet": "F7",
+      "file": "docs/phases/PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md",
+      "line": 11
+    },
+    {
+      "id": "S044-2",
+      "phase": "PHASE-044",
+      "title": "Chủ dự án duyệt D044-1..8; Nhóm Lõi trả Q044-1, Q044-2",
+      "priority": "P2",
+      "status": "blocked",
+      "column": "blocked",
+      "claim": null,
+      "modules": [
+        "tong-hop",
+        "cong-no"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md",
+      "line": 12
+    },
+    {
+      "id": "S044-3",
+      "phase": "PHASE-044",
+      "title": "B1 — npx bizcity module new nhan-su; hồ sơ nhân viên (mã ở Danh mục nhân viên DM04) , người phụ thuộc, hợp đồng lao động; quyền nhan-su:; bản đồ lỗi; golden T0…",
+      "priority": "P2",
+      "status": "todo",
+      "column": "doing",
+      "claim": {
+        "who": "khanhtd (phiên Claude, nhan-su-luong)",
+        "branch": "feat/phase-044-b1-ho-so-nhan-su",
+        "state": "đang làm",
+        "since": "2026-12-05",
+        "dot": "PHASE-044 · B1–B2 — module nhan-su: hồ sơ nhân viên (mã ở DM04), người phụ thuộc, hợp đồng lao động…"
+      },
+      "modules": [
+        "tong-hop",
+        "cong-no"
+      ],
+      "facet": "F5",
+      "file": "docs/phases/PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md",
+      "line": 13
+    },
+    {
+      "id": "S044-4",
+      "phase": "PHASE-044",
+      "title": "B2 — bộ tính lương thuần modules/nhan-su/api/domain/luong.ts (thu nhập theo công, làm thêm / làm đêm, BH theo trần, đoàn phí, TNCN 5 bậc tính từ bảng bậc, thực…",
+      "priority": "P2",
+      "status": "todo",
+      "column": "doing",
+      "claim": {
+        "who": "khanhtd (phiên Claude, nhan-su-luong)",
+        "branch": "feat/phase-044-b1-ho-so-nhan-su",
+        "state": "đang làm",
+        "since": "2026-12-05",
+        "dot": "PHASE-044 · B1–B2 — module nhan-su: hồ sơ nhân viên (mã ở DM04), người phụ thuộc, hợp đồng lao động…"
+      },
+      "modules": [
+        "tong-hop",
+        "cong-no"
+      ],
+      "facet": "F8",
+      "file": "docs/phases/PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md",
+      "line": 14
+    },
+    {
+      "id": "S044-5",
+      "phase": "PHASE-044",
+      "title": "B3 — Kernel: payroll vào khuôn cửa nạp (@ketoan/contracts), payroll.rule.ts, khoá payroll. của AccountResolver, danh sách loại cần duyệt, test định khoản và te…",
+      "priority": "P2",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [
+        "tong-hop",
+        "cong-no"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md",
+      "line": 15
+    },
+    {
+      "id": "S044-6",
+      "phase": "PHASE-044",
+      "title": "B4 — trạng thái bảng lương draft → computed → approved → posted → paid; gửi ctx.ledger.submit; sửa bảng = tăng version",
+      "priority": "P2",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [
+        "tong-hop",
+        "cong-no"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md",
+      "line": 16
+    },
+    {
+      "id": "S044-7",
+      "phase": "PHASE-044",
+      "title": "B5 — lập phiếu chi lương (CNV01), nộp BH (CNV02), nộp TNCN từ bảng lương; đối chiếu số dư 334 theo nhân viên = 0 sau khi chi",
+      "priority": "P2",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [
+        "tong-hop",
+        "cong-no"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md",
+      "line": 17
+    },
+    {
+      "id": "S044-8",
+      "phase": "PHASE-044",
+      "title": "B6 — ca, lịch làm việc, mã công, đơn từ (nghỉ, quên chấm, OT, hỗ trợ cửa hàng khác), tổng hợp công, chốt công → đầu vào lương thay công nhập tay (00 §8.1)",
+      "priority": "P2",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [
+        "tong-hop",
+        "cong-no"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md",
+      "line": 18
+    },
+    {
+      "id": "S044-9",
+      "phase": "PHASE-044",
+      "title": "B7 — quỹ phép năm (cộng dồn theo tháng, phép tồn, thanh toán phép chưa nghỉ)",
+      "priority": "P3",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [
+        "tong-hop",
+        "cong-no"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md",
+      "line": 19
+    },
+    {
+      "id": "S044-10",
+      "phase": "PHASE-044",
+      "title": "B8 — đợt thưởng, lương tháng 13, trích trước 335 và hoàn nhập",
+      "priority": "P3",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [
+        "tong-hop",
+        "cong-no"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md",
+      "line": 20
+    },
+    {
+      "id": "S044-11",
+      "phase": "PHASE-044",
+      "title": "B9 — thuế TNCN: bảng kê, dữ liệu tờ khai tháng / quý, chứng từ khấu trừ, quyết toán năm; vãng lai 10%, không cư trú 20%, lương net → gross",
+      "priority": "P2",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [
+        "tong-hop",
+        "cong-no"
+      ],
+      "facet": "F4",
+      "file": "docs/phases/PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md",
+      "line": 21
+    },
+    {
+      "id": "S044-12",
+      "phase": "PHASE-044",
+      "title": "B10 — nghỉ việc: hồ sơ offboarding, bảng quyết toán (lương đến ngày nghỉ, phép, trợ cấp thôi việc), hạn 14 ngày làm việc",
+      "priority": "P3",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [
+        "tong-hop",
+        "cong-no"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md",
+      "line": 22
+    },
+    {
+      "id": "S044-13",
+      "phase": "PHASE-044",
+      "title": "B11 — lương năng suất, hoa hồng: quỹ cửa hàng từ doanh số POS, chia theo hệ số × công",
+      "priority": "P3",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [
+        "tong-hop",
+        "cong-no"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md",
+      "line": 23
+    },
+    {
+      "id": "S045-1",
+      "phase": "PHASE-045",
+      "title": "W0: README, 00 Đặc tả, checklist; đối chiếu main ea7daad2 / dev db6b5218; giữ chỗ B0",
+      "priority": "P0",
+      "status": "partial",
+      "column": "partial",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F7",
+      "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
+      "line": 10
+    },
+    {
+      "id": "S045-2",
+      "phase": "PHASE-045",
+      "title": "B0: baseline.json gồm SHA hai nhánh, tag và checksum gói lõi, Node / npm, lockfile, quyền DB; kết quả thật npm run build, typecheck, test trên dev (test-baseli…",
+      "priority": "P0",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
+      "line": 11
+    },
+    {
+      "id": "S045-3",
+      "phase": "PHASE-045",
+      "title": "B0: BOUNDARY-INVENTORY.md, phân loại file:symbol của apps/api/src/{main,app}.ts, core/module-lifecycle.ts, migrate, events, auth, diagnostics thành KEEPDOMAIN …",
+      "priority": "P0",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F5",
+      "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
+      "line": 12
+    },
+    {
+      "id": "S045-4",
+      "phase": "PHASE-045",
+      "title": "B0: api-surface.json (route, action, MCP, quyền, sự kiện, job) và accounting-baseline.json (số dư theo tenant/book/tài khoản, kỳ khoá, tồn / giá vốn, outbox, d…",
+      "priority": "P0",
+      "status": "partial",
+      "column": "doing",
+      "claim": {
+        "who": "@Thuy2k (Nguyễn Văn Thủy) — chờ xác nhận (Q045-2)",
+        "branch": "docs/phase-045-s045-4-fixture",
+        "state": "đang làm",
+        "since": "2026-12-06",
+        "dot": "PHASE-045 · S045-4 — UAR-05B: fixture số dư + accounting-baseline.json (số dư theo tenant / book / …"
+      },
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F8",
+      "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
+      "line": 13
+    },
+    {
+      "id": "S045-5",
+      "phase": "PHASE-045",
+      "title": "B1a: lõi 0.8.0-beta.2 + zod 4.6.7 + kysely 0.28.20 (LOI-0.8)",
+      "priority": "P0",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
+      "line": 14
+    },
+    {
+      "id": "S045-6",
+      "phase": "PHASE-045",
+      "title": "B1: @ketoan/ledger-port, đợt B bước 1 (LOI-0.8)",
+      "priority": "P0",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
+      "line": 15
+    },
+    {
+      "id": "S045-7",
+      "phase": "PHASE-045",
+      "title": "B1b: đợt B bước 2 (module đổi chữ sang cổng ledger); đổi tên gói @bizcity/kernel, @bizcity/mua-hang-domain và các gói cục bộ khác (Q045-1)",
+      "priority": "P0",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F5",
+      "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
+      "line": 16
+    },
+    {
+      "id": "S045-8",
+      "phase": "PHASE-045",
+      "title": "B1: MIGRATION-SOURCE-MAP.md: nguồn, checksum, runLast / coveredBy, ánh xạ platform → core, không sửa migration đã áp",
+      "priority": "P0",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
+      "line": 17
+    },
+    {
+      "id": "S045-9",
+      "phase": "PHASE-045",
+      "title": "B2: lõi đóng lỗ UAR-01b (worker), UAR-03 (L-UAR-1…5), UAR-04 (Trust / diễn tập) và phát hành R2 beta. Làm ở open-silk",
+      "priority": "P0",
+      "status": "blocked",
+      "column": "blocked",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
+      "line": 18
+    },
+    {
+      "id": "S045-10",
+      "phase": "PHASE-045",
+      "title": "UAR-05A: open-cake chạy qua Runner, đạt parity",
+      "priority": "P0",
+      "status": "blocked",
+      "column": "blocked",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F5",
+      "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
+      "line": 19
+    },
+    {
+      "id": "S045-11",
+      "phase": "PHASE-045",
+      "title": "B3: entrypoint UAR thử song song, khối runner trong bizcity.app.json, bizcity.lock.json sinh ra; runtime cũ vẫn mặc định",
+      "priority": "P0",
+      "status": "partial",
+      "column": "partial",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
+      "line": 20
+    },
+    {
+      "id": "S045-12",
+      "phase": "PHASE-045",
+      "title": "B3: chuyển suaSoDuDauKyCu lúc boot thành thao tác bảo trì có dry-run, duyệt, audit",
+      "priority": "P0",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [
+        "tong-hop"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
+      "line": 21
+    },
+    {
+      "id": "S045-13",
+      "phase": "PHASE-045",
+      "title": "B4: đối soát P01–P12 runtime cũ ↔ UAR, tiêm lỗi; AT-27 {tong-hop} — lane R làm thay lane I (chủ dự án 2026-12-07, Q045-13)",
+      "priority": "P0",
+      "status": "partial",
+      "column": "doing",
+      "claim": {
+        "who": "Johnny Chu - Chu Hoàng Anh (lane R, phiên Claude, b4c)",
+        "branch": "feat/s045-13-b4c-2-giao-dich",
+        "state": "đang làm",
+        "since": "2026-12-10",
+        "dot": "PHASE-045 · S045-13 B4c-2 — tiêm lỗi P12 trong giao dịch ghi sổ: huỷ câu lệnh (cùng mã 57014 với st…"
+      },
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
+      "line": 22
+    },
+    {
+      "id": "S045-14",
+      "phase": "PHASE-045",
+      "title": "B5: diễn tập cài mới + nâng cấp trên bản sao DB, sao lưu / khôi phục, lùi / tiến; AT-28 — lane R làm thay lane I (chủ dự án 2026-12-07, Q045-13)",
+      "priority": "P0",
+      "status": "blocked",
+      "column": "blocked",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
+      "line": 23
+    },
+    {
+      "id": "S045-15",
+      "phase": "PHASE-045",
+      "title": "B6: RC, canary, chuyển mặc định, gỡ runtime cũ khi không còn caller; bàn giao Open-Setup",
+      "priority": "P0",
+      "status": "partial",
+      "column": "partial",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
+      "line": 24
+    },
+    {
+      "id": "S045-16",
+      "phase": "PHASE-045",
+      "title": "B1/B3: móc migration của open-ketoan nhận cả nhãn nguồn platform (đường cũ) lẫn core (createServer): runLast của 0012 không được trượt khi đổi nhãn (M1 ở MIGRA…",
+      "priority": "P0",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
+      "line": 25
+    },
+    {
+      "id": "S045-17",
+      "phase": "PHASE-045",
+      "title": "NT-UAR-4: module / packages/kernel khai @bizcity/ là peerDependencies, chỉ gốc repo ghim bản lõi; cổng đếm tệp nghiệp vụ (modules/, phan-he/, packages/kernel/)…",
+      "priority": "P1",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F5",
+      "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
+      "line": 26
+    },
+    {
+      "id": "S045-18",
+      "phase": "PHASE-045",
+      "title": "NT-UAR-5: gói phát hành Open-Kế Toán độc lập theo khuôn open-silk UAR-AT-33 (#426): tarball + SHA256SUMS + manifest + SBOM CycloneDX, ảnh Docker gắn bản; cài m…",
+      "priority": "P1",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F8",
+      "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
+      "line": 27
+    },
+    {
+      "id": "S045-19",
+      "phase": "PHASE-045",
+      "title": "Lên lõi open-silk 0.8.0-beta.11 (V4 CORS preflight; @bizcity/cli lõi có trong bản): một dòng URL ở 18 package.json + khoá; ghi số tệp nghiệp vụ bị chạm (số đo …",
+      "priority": "P0",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F8",
+      "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
+      "line": 28
+    },
+    {
+      "id": "S045-20",
+      "phase": "PHASE-045",
+      "title": "Lock ở bước build / chạy: docker/api.Dockerfile sinh bizcity.lock.json sau khi build module (node scripts/uar-lock.mjs), chép vào ảnh; main-uar.ts hồ sơ produc…",
+      "priority": "P0",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F8",
+      "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
+      "line": 29
+    },
+    {
+      "id": "S045-21",
+      "phase": "PHASE-045",
+      "title": "Health trên đường UAR trả bookMode, envLabel, bugReportUrl, phiên bản bản dựng như đường cũ (B3-UAR-ENTRY §6) — giao diện không mất dải nhãn môi trường / nút b…",
+      "priority": "P0",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
+      "line": 30
+    },
+    {
+      "id": "S045-22",
+      "phase": "PHASE-045",
+      "title": "Worker / sự kiện chạy thật trên đường UAR (events: true): outbox dispatcher, đồng hồ, subscriber miền; không chạy hai dispatcher cùng lúc khi đối soát",
+      "priority": "P0",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
+      "line": 31
+    },
+    {
+      "id": "S045-23",
+      "phase": "PHASE-045",
+      "title": "Đăng nhập, người dùng, vai về lõi (việc B14 của open-silk thiết kế 50): gắn AUTHACTIONS / USERADMINACTIONS / ROLEACTIONS; nhận migration lõi 0021–0023 trên bản…",
+      "priority": "P0",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
+      "line": 32
+    },
+    {
+      "id": "S045-24",
+      "phase": "PHASE-045",
+      "title": "Vá tạm: Đăng xuất thu hồi phiên ở máy chủ — route POST /api/v1/auth/logout tăng sessionversion (cơ chế của logout-others, đăng xuất mọi thiết bị của người đó);…",
+      "priority": "P1",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F8",
+      "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
+      "line": 33
+    },
+    {
+      "id": "S045-25",
+      "phase": "PHASE-045",
+      "title": "UIF: đối chiếu sổ nợ (bizcity.uif-no.json ghi 8 chỗ, claim UIF-CANON ghi 18) ⇒ KT-2 sáu test đường vàng trên lõi đã nâng ⇒ chuyển chỗ ghi thẳng trạng thái sang…",
+      "priority": "P1",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F7",
+      "file": "docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md",
+      "line": 34
+    },
+    {
+      "id": "S046-1",
+      "phase": "PHASE-046",
+      "title": "W0: README, ba bảng đo (API, web, gói), kiểm tận nơi nhận định L chính",
+      "priority": "P0",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F5",
+      "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
+      "line": 12
+    },
+    {
+      "id": "S046-2",
+      "phase": "PHASE-046",
+      "title": "Đợt 0 (đo lại 07/12): xoá mã chết web 258 dòng (ExcelImport, ChonNhieuTaiKhoan; giữ BlockedHint — thành phần chuẩn của R-BLOCK-2 / SC-UI-1, thay khi web lên gó…",
+      "priority": "P1",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F5",
+      "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
+      "line": 13
+    },
+    {
+      "id": "S046-3",
+      "phase": "PHASE-046",
+      "title": "Đợt 1: xoá runtime cũ cùng PHASE-045 B6 (S045-15): main.ts, observability, metrics.routes, module.actions, db/migrate",
+      "priority": "P0",
+      "status": "blocked",
+      "column": "blocked",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F8",
+      "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
+      "line": 14
+    },
+    {
+      "id": "S046-4",
+      "phase": "PHASE-046",
+      "title": "Lõi bổ sung cho đợt 2: module bắt buộc trong MODULEACTIONS, action api-keys, trường health của app, bí danh mã action",
+      "priority": "P0",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F8",
+      "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
+      "line": 15
+    },
+    {
+      "id": "S046-5",
+      "phase": "PHASE-046",
+      "title": "Đợt 2: access + auth → action lõi; notify, settings-values, settings-overview; web ThongBao, ConfigCenter, TraMa, NhapExcelWizard, KpiCards",
+      "priority": "P1",
+      "status": "partial",
+      "column": "partial",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
+      "line": 16
+    },
+    {
+      "id": "S046-6",
+      "phase": "PHASE-046",
+      "title": "Đợt 3a: khung selfcheck lên lõi (packages/conformance), app giữ check N làm plugin + baseline.json",
+      "priority": "P2",
+      "status": "blocked",
+      "column": "blocked",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F5",
+      "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
+      "line": 17
+    },
+    {
+      "id": "S046-7",
+      "phase": "PHASE-046",
+      "title": "Đợt 3b: @bizcity/cli ở lõi; app đăng ký lệnh kế toán",
+      "priority": "P2",
+      "status": "blocked",
+      "column": "blocked",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F8",
+      "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
+      "line": 18
+    },
+    {
+      "id": "S046-8",
+      "phase": "PHASE-046",
+      "title": "Đợt 3c: bộ triển khai + sao lưu chung vào templates/ lõi; vỏ gọi ở đường cũ",
+      "priority": "P2",
+      "status": "blocked",
+      "column": "blocked",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
+      "line": 19
+    },
+    {
+      "id": "S046-9",
+      "phase": "PHASE-046",
+      "title": "Đợt 3e/f: gói UI web qua web-shell, công cụ quy trình, công cụ đo tiết kiệm (devtools và site provisioning tách sang S046-15, Q046-8)",
+      "priority": "P2",
+      "status": "blocked",
+      "column": "blocked",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
+      "line": 20
+    },
+    {
+      "id": "S046-10",
+      "phase": "PHASE-046",
+      "title": "Đợt 4: tách T; phân hệ thành ModuleDef; đảo chủ 26 bảng nền (diễn tập trên bản sao CSDL, đối soát 0 lệch)",
+      "priority": "P2",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F8",
+      "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
+      "line": 21
+    },
+    {
+      "id": "S046-11",
+      "phase": "PHASE-046",
+      "title": "Cổng đo: script chỉ đọc đếm dòng theo nhóm N/L/C/T/G từ bảng phân loại; chạy lại sau mỗi đợt, số vào nhật ký",
+      "priority": "P1",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F5",
+      "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
+      "line": 22
+    },
+    {
+      "id": "S046-12",
+      "phase": "PHASE-046",
+      "title": "Đợt 3d lượt A (KE-HOACH-TACH-C-API): presence, lỗi trình duyệt, action sự kiện / bằng chứng / mã phát hiện, xoá bảng mô tả lõi — 551 dòng",
+      "priority": "P1",
+      "status": "partial",
+      "column": "partial",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F8",
+      "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
+      "line": 23
+    },
+    {
+      "id": "S046-13",
+      "phase": "PHASE-046",
+      "title": "Đợt 3d lượt B: thư viện, quản lý ứng dụng, MCP — 896 dòng",
+      "priority": "P2",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F8",
+      "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
+      "line": 24
+    },
+    {
+      "id": "S046-14",
+      "phase": "PHASE-046",
+      "title": "Đợt 3d lượt C: hướng dẫn, mẫu in, soi lược đồ — 663 dòng; lõi nhận chủ bốn bảng helpcards, helpplaces, printprofiles, printtemplatesettings (Q046-7)",
+      "priority": "P2",
+      "status": "partial",
+      "column": "partial",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F7",
+      "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
+      "line": 25
+    },
+    {
+      "id": "S046-15",
+      "phase": "PHASE-046",
+      "title": "Đợt 3d lượt D: tạo site + lệnh site, DevTools + công cụ — 2 243 dòng; OpenTelemetry thành phụ thuộc tùy chọn",
+      "priority": "P2",
+      "status": "partial",
+      "column": "partial",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
+      "line": 26
+    },
+    {
+      "id": "S046-16",
+      "phase": "PHASE-046",
+      "title": "Đợt 3d lượt E: cài đặt POS ở lại app làm connector (Q046-6) — đổi mã core.pos-installation. sang tiền tố app có bí danh, phan-loai.json đổi nhóm C → G",
+      "priority": "P2",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
+      "line": 27
+    },
+    {
+      "id": "S046-17",
+      "phase": "PHASE-046",
+      "title": "Bước 6: đổi bốn gói app @bizcity/ui-kit, @bizcity/kernel, @bizcity/vn-rulepacks, @bizcity/cli sang @ketoan/ (Q046-2) — tránh va tên khi lõi phát hành @bizcity/…",
+      "priority": "P1",
+      "status": "partial",
+      "column": "doing",
+      "claim": {
+        "who": "Johnny Chu - Chu Hoàng Anh (lane R, phiên Claude, s046-17)",
+        "branch": "feat/s046-17-doi-ten-ketoan",
+        "state": "đang làm",
+        "since": "2026-12-08",
+        "dot": "PHASE-046 · S046-17 — bước 6 lộ trình: đổi bốn gói app @bizcity/ui-kit, @bizcity/kernel, @bizcity/v…"
+      },
+      "modules": [
+        "he-thong",
+        "tong-hop"
+      ],
+      "facet": "F8",
+      "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
+      "line": 28
     }
   ]
 }

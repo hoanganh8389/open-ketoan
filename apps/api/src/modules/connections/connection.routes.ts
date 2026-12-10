@@ -10,7 +10,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { connectionsInputSchema, pullInputSchema } from '@ketoan/contracts';
+import { connectionSchema, connectionsInputSchema, pullInputSchema } from '@ketoan/contracts';
 import { authOf, requirePermission } from '../../core/auth.js';
 import { ok } from '../../core/http.js';
 import { connectionService } from './connection.service.js';
@@ -58,7 +58,8 @@ export const connectionWriteActions: AnyActionDef[] = [
     id: 'core.connection.save', title: 'Ghi cấu hình kết nối', tags,
     permission: 'settings:write', effect: 'write', sideEffects: ['settings'], idempotency: 'natural',
     // Schema có superRefine (ZodEffects): khuôn ngoài làm input, kiểm chéo chạy lại trong handler (ZodError → VALIDATION_ERROR như cũ)
-    input: connectionsInputSchema.innerType(), output: anyOut,
+    // [2026-12-04 12:04 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — zod 4: khuôn ngoài KHÔNG kèm superRefine (mountActions gọi .omit(); zod 4 cấm .omit() trên object có refine, không còn .innerType()); kiểm chéo chạy lại trong handler như cũ
+    input: z.object({ connections: z.array(connectionSchema).max(50) }), output: anyOut,
     expose: { http: { method: 'PUT', path: '/api/v1/connections' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'connection' },
     handler: (ctx, input) => connectionService.saveIn(ctx.data.tx, ctx.legacyAuth, connectionsInputSchema.parse(input).connections),

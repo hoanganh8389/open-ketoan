@@ -37,6 +37,7 @@ import {
   type VoucherInput,
   type VoucherType,
   voucherInputSchema,
+  CHIEU_CHI_TIET, cauBaoThieu, kiemChiTietDong, type TaiKhoanChiTiet,
 } from '@ketoan/contracts';
 import { db, type Db } from '@bizcity/platform/db/client';
 import { Errors } from '@bizcity/platform/core/errors';
@@ -46,7 +47,7 @@ import { writeAudit } from '@bizcity/platform/core/audit';
 import { noteSelfApproval } from '@bizcity/platform/core/workflow';
 import { assertCanModify, type AuthContext } from '@bizcity/platform/core/auth';
 import { settleFromEvent } from '../debts/debt.service.js';
-import type { Account } from '@bizcity/platform/db/types';
+import type { Account } from '@ketoan/legacy/db-types';
 import { accountRepository } from '../accounts/account.repository.js';
 import { documentRepository } from '../documents/document.repository.js';
 import { eventStore } from '../documents/event-store.js';
@@ -97,7 +98,7 @@ interface BuildContext {
   taxDefaults?: Map<string, string>;
 }
 
-// [2026-11-19 kiennt] NT-DM-012 — loại thuế cố định dùng chung mua / bán (chiều 'both', không khai TK): chiều suy từ TK của dòng
+// [2026-11-19 06:34 PM kiennt] NT-DM-012 — loại thuế cố định dùng chung mua / bán (chiều 'both', không khai TK): chiều suy từ TK của dòng
 // (Có doanh thu / thu nhập 5…, 7… → đầu ra; còn lại → đầu vào), TK thuế theo Quy tắc hạch toán (TSCĐ 211 / 213 / 217 / 241 → 1332) (đóng góp)
 const FIXED_ASSET_RE = /^(211|213|217|241)/;
 type TaxOfLine = { direction: 'input' | 'output'; account: string | null };
@@ -174,7 +175,7 @@ async function loadContext(trx: Db, tenantId: string, doc: ManualDoc): Promise<B
   const taxDefaultRows = await trx.selectFrom('posting_defaults').select(['key', 'account_code']).where('tenant_id', '=', tenantId)
     .where('key', 'in', ['tax_input', 'tax_output', 'tax_input_fixed_asset']).execute();
   const reasonRows = doc.reasonCode ? await trx.selectFrom('posting_reasons').select('code').where('tenant_id', '=', tenantId).where('code', '=', doc.reasonCode).execute() : [];
-  const dims: BuildContext['dims'] = { cost_item: new Set(), department: new Set(), contract: new Set(), employee: new Set(), case: new Set(), project: new Set(), capital_source: new Set(), tool_group: new Set(), usage_purpose: new Set(), cash_item: new Set() };
+  const dims: BuildContext['dims'] = { cost_item: new Set(), department: new Set(), contract: new Set(), employee: new Set(), case: new Set(), project: new Set(), capital_source: new Set(), tool_group: new Set(), usage_purpose: new Set(), cash_item: new Set(), contract_type: new Set() };
   for (const d of dimRows) dims[d.kind as DimensionKind]?.add(d.code);
   return {
     accounts,
@@ -305,6 +306,8 @@ async function postManual(trx: Db, auth: AuthContext, ev: ManualEvent, doc: Manu
     if (!Number(res.numUpdatedRows)) throw Errors.validation(`Chứng từ nguồn ${sourceDocKey} không tồn tại`);
   }
   await eventStore.markPosted(trx, auth, { id: ev.id, version: ev.version, docKey: ev.docKey, docType: doc.docType, docNo: ev.docNo, entryIds, total: doc.total, action: 'post' });
+  // [2026-12-06 10:00 PM Nguyễn Văn Thủy] VD — người duyệt (ghi sổ) vào sổ chứng từ chung qua cột approved_by (0211, docs/nghiep-vu/41) (đóng góp)
+  await trx.updateTable('accounting_events').set({ approved_by: auth.actorName || auth.actor }).where('tenant_id', '=', auth.tenantId).where('id', '=', ev.id).execute();
   return entryIds;
 }
 
@@ -455,12 +458,13 @@ function fromVoucher(input: VoucherInput): ManualDoc {
           if (code) {
             if (!dims[r.kind].has(code)) problems.push(`${row}: mã ${r.label} "${code}" không có trong danh mục`);
             lineDims[r.field] = code;
-          } else if (dims[r.kind].size > 0) {
-            // Chỉ bắt buộc khi đơn vị ĐÃ khai danh mục của chiều này (chưa khai thì chưa dùng chiều đó).
-            const need = [l.debitAccount, l.creditAccount].find((acc) => accounts.get(acc)?.[r.flag]);
-            if (need) problems.push(`${row}: tài khoản ${need} bắt buộc phải chọn ${r.label}`);
           }
         }
+        // [2026-12-03 05:00 PM Nguyễn Văn Thủy] HD — chiều bắt buộc theo MỨC RÀNG BUỘC của tài khoản (bắt buộc / ít nhất một trong nhóm / không bắt buộc),
+        // quy tắc dùng chung ở @ketoan/contracts (chi-tiet-tai-khoan) — màn nhập kiểm cùng một hàm. Chiều đơn vị chưa khai danh mục thì chưa chặn (đóng góp)
+        const thieuDong = kiemChiTietDong([accounts.get(l.debitAccount), accounts.get(l.creditAccount)] as unknown as TaiKhoanChiTiet[],
+          (k) => Boolean(lineDims[k]), (k) => dims[CHIEU_CHI_TIET.find((c) => c.key === k)!.kind].size > 0);
+        for (const t of thieuDong) for (const cau of cauBaoThieu(t)) problems.push(`${row}: ${cau}`);
         if (l.cashflowCode) lineDims.cashflow = l.cashflowCode;
 
         const partnerId = partners.get(l.partnerCode || input.partnerCode || '') ?? null;
@@ -485,7 +489,9 @@ function fromVoucher(input: VoucherInput): ManualDoc {
             if (tax.validFrom && input.docDate < tax.validFrom) problems.push(`${row}: loại thuế ${l.taxCode} chỉ có hiệu lực từ ngày ${vnDate(tax.validFrom)}`);
           }
           if (tax && taxAmount > 0) {
-            const t = taxOfLine(tax, l, taxDefaults);
+            // [2026-12-09 09:00 AM Nguyễn Văn Thủy] HT — TK thuế kế toán chọn trên dòng thắng TK của loại thuế (đóng góp)
+            const t0 = taxOfLine(tax, l, taxDefaults);
+            const t = l.taxAccount ? { ...t0, account: l.taxAccount } : t0;
             if (!t.account) problems.push(`${row}: chưa đặt tài khoản thuế GTGT ${t.direction === 'input' ? 'đầu vào' : 'đầu ra'} ở Quy tắc hạch toán (ACC41)`);
             else {
               pairNo += 1;
@@ -524,7 +530,26 @@ function fromVoucher(input: VoucherInput): ManualDoc {
   };
 }
 
-/** Số dư đầu kỳ → chứng từ nhập tay: mỗi dòng một bên; chênh lệch (nếu có) đưa vào tài khoản cân đối. */
+/** TK trung gian nhận phần lệch Nợ / Có của phiếu số dư đầu kỳ (nhập đủ mọi chi nhánh thì tự về 0). */
+export const TK_TRUNG_GIAN_SO_DU = '999';
+/** TK nhận phần lệch: chỉ TK trung gian 9xx (trừ 911); bỏ trống = 999. TK thật (1111, 4211…) bị từ chối — gác cổng cả khi gọi API trực tiếp. */
+function tkCanDoi(input: OpeningInput): string {
+  const b = input.balancingAccount?.trim() || TK_TRUNG_GIAN_SO_DU;
+  if (!/^9/.test(b) || b.startsWith('911')) {
+    throw Errors.validation(`Không dùng tài khoản ${b} để cân đối số dư đầu kỳ: phần lệch Nợ / Có tự ghi vào tài khoản trung gian ${TK_TRUNG_GIAN_SO_DU} (nhập đủ mọi chi nhánh thì tự về 0). Số dư thật của tài khoản nào thì nhập đúng dòng tài khoản đó.`);
+  }
+  return b;
+}
+/** Phiếu số dư lệch Nợ / Có mà chưa có TK trung gian 999: tạo một lần (tài khoản chi tiết, dư hai bên). */
+async function damBaoTkTrungGian(trx: Db, tenantId: string, input: OpeningInput) {
+  const no = input.lines.reduce((t, l) => t + toCents(l.debit), 0), co = input.lines.reduce((t, l) => t + toCents(l.credit), 0);
+  if (no === co) return;
+  const b = tkCanDoi(input);
+  if (await accountRepository.findByCode(trx, tenantId, b)) return;
+  await trx.insertInto('accounts').values({ tenant_id: tenantId, code: b, name: 'Chênh lệch số dư đầu kỳ (trung gian — nhập đủ chi nhánh thì về 0)', level: 1, normal_side: 'both', is_posting: true } as never)
+    .onConflict((oc) => oc.columns(['tenant_id', 'code']).doNothing()).execute();
+}
+/** Số dư đầu kỳ → chứng từ nhập tay: mỗi dòng một bên; chênh lệch (nếu có) vào TK trung gian 999. */
 function fromOpening(input: OpeningInput): ManualDoc {
   const debit = input.lines.reduce((s, l) => s + toCents(l.debit), 0);
   const credit = input.lines.reduce((s, l) => s + toCents(l.credit), 0);
@@ -543,10 +568,25 @@ function fromOpening(input: OpeningInput): ManualDoc {
       if (profitLoss.length) {
         throw Errors.validation(`Tài khoản ${profitLoss.join(', ')} là doanh thu, chi phí hoặc xác định kết quả, không có số dư đầu kỳ. Lãi, lỗ luỹ kế trước ngày bắt đầu dùng phần mềm nhập vào 4212 (lợi nhuận năm nay) hoặc 4211 (năm trước).`, profitLoss);
       }
-      const diff = debit - credit;
-      if (diff !== 0 && !input.balancingAccount) {
-        throw Errors.validation(`Tổng Dư Nợ (${fromCents(debit)}) khác tổng Dư Có (${fromCents(credit)}), lệch ${fromCents(Math.abs(diff))}. Kiểm tra lại, hoặc nhập "Tài khoản cân đối" để ghi phần chênh lệch.`);
+      // [2026-11-26 07:40 PM Nguyễn Văn Thủy] SO-DU — tiền mặt, tiền gửi, tiền đang chuyển (111, 112, 113) chỉ có số dư Nợ; TK theo dõi
+      // đối tượng (131, 331, 141, 334…) phải ghi mã đối tượng có trong danh mục — trước đây thiếu mã thì số dư mất đối tượng, sổ công nợ không thấy (đóng góp)
+      const soAm = input.lines.filter((l) => /^11[123]/.test(l.accountCode) && toCents(l.credit) > 0).map((l) => l.accountCode);
+      if (soAm.length) {
+        throw Errors.validation(`Tài khoản ${[...new Set(soAm)].join(', ')} là tiền (111 tiền mặt, 112 tiền gửi, 113 tiền đang chuyển): chỉ có số dư Nợ (số tiền đang có), không nhập Dư Có. Thấu chi ngân hàng ghi ở 341 (vay).`);
       }
+      const thieuDT = input.lines.filter((l) => tracksPartner(accounts.get(l.accountCode)) && !(l.partnerCode ?? '').trim()).map((l) => l.accountCode);
+      if (thieuDT.length) {
+        throw Errors.validation(`Tài khoản ${[...new Set(thieuDT)].join(', ')} theo dõi theo đối tượng (khách hàng, nhà cung cấp, nhân viên): mỗi dòng cần Mã đối tượng để sổ công nợ có số dư đầu kỳ của từng đối tượng.`);
+      }
+      const saiDT = input.lines.filter((l) => (l.partnerCode ?? '').trim() && tracksPartner(accounts.get(l.accountCode)) && !partners.get(l.partnerCode!.trim())).map((l) => l.partnerCode!.trim());
+      if (saiDT.length) {
+        throw Errors.validation(`Mã đối tượng ${[...new Set(saiDT)].join(', ')} chưa có trong danh mục khách hàng / nhà cung cấp / nhân viên — khai báo đối tượng trước rồi nhập số dư.`);
+      }
+      const diff = debit - credit;
+      // [2026-11-27 10:30 AM Nguyễn Văn Thủy] SO-DU — phần lệch Nợ / Có của phiếu (nhập riêng từng chi nhánh) LUÔN vào TK trung gian 9xx
+      // (mặc định 999, tự tạo nếu chưa có); KHÔNG cho chọn TK thật — trước để người dùng chọn 1111 làm TK cân đối, tiền mặt bị ghi bên Có (đóng góp)
+      const bal = tkCanDoi(input);
+      if (diff !== 0 && !accounts.get(bal)) throw Errors.validation(`Chưa có tài khoản trung gian ${bal} để ghi phần lệch số dư đầu kỳ — thêm ở Danh mục tài khoản`);
       // Mỗi dòng một số cặp riêng: số dư đầu không có tài khoản đối ứng.
       const lines: DraftLine[] = input.lines.map((l, i) => ({
         accountCode: l.accountCode,
@@ -558,7 +598,7 @@ function fromOpening(input: OpeningInput): ManualDoc {
         description: 'Số dư đầu kỳ',
       }));
       if (diff !== 0) {
-        lines.push({ accountCode: input.balancingAccount!, debit: diff < 0 ? fromCents(-diff) : 0, credit: diff > 0 ? fromCents(diff) : 0, pairNo: lines.length + 1, part: 'other', description: 'Cân đối số dư đầu kỳ' });
+        lines.push({ accountCode: bal, debit: diff < 0 ? fromCents(-diff) : 0, credit: diff > 0 ? fromCents(diff) : 0, pairNo: lines.length + 1, part: 'other', description: 'Cân đối số dư đầu kỳ' });
       }
       return lines;
     },
@@ -574,8 +614,8 @@ export const voucherService = {
   draftIn: (trx: Db, auth: AuthContext, input: VoucherInput, opts: { preview?: boolean } = {}) => draftManualIn(trx, auth, fromVoucher(input), opts),
   approveIn: approveDraftIn,
   approve: (auth: AuthContext, id: string) => db.transaction().execute((trx) => approveDraftIn(trx, auth, id)),
-  createOpening: (auth: AuthContext, input: OpeningInput) => createManual(auth, fromOpening(input)),
-  updateOpening: (auth: AuthContext, id: string, input: OpeningInput) => updateManual(auth, id, fromOpening(input)),
-  createOpeningIn: (trx: Db, auth: AuthContext, input: OpeningInput) => createManualIn(trx, auth, fromOpening(input)),
-  updateOpeningIn: (trx: Db, auth: AuthContext, id: string, input: OpeningInput) => updateManualIn(trx, auth, id, fromOpening(input)),
+  createOpening: (auth: AuthContext, input: OpeningInput) => db.transaction().execute(async (trx) => { await damBaoTkTrungGian(trx, auth.tenantId, input); return createManualIn(trx, auth, fromOpening(input)); }),
+  updateOpening: (auth: AuthContext, id: string, input: OpeningInput) => db.transaction().execute(async (trx) => { await damBaoTkTrungGian(trx, auth.tenantId, input); return updateManualIn(trx, auth, id, fromOpening(input)); }),
+  createOpeningIn: async (trx: Db, auth: AuthContext, input: OpeningInput) => { await damBaoTkTrungGian(trx, auth.tenantId, input); return createManualIn(trx, auth, fromOpening(input)); },
+  updateOpeningIn: async (trx: Db, auth: AuthContext, id: string, input: OpeningInput) => { await damBaoTkTrungGian(trx, auth.tenantId, input); return updateManualIn(trx, auth, id, fromOpening(input)); },
 };

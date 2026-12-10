@@ -13,7 +13,9 @@ export type OrderSnap = {
   payment: { mode: string; parts?: { method: string; amount: number }[] };
   lines?: { sku: string; name: string; unitQty: number; unitRatio?: number; amount: number; taxAmount: number }[];
 };
-export type ReturnSnap = { refundMethod: string; refundTotal: number };
+// [2026-11-30 03:50 PM Võ Hoàng] NGHIEM-THU — NT-BH-075 T6: trả hàng theo kênh (kênh của đơn gốc) + thuần theo kênh cho khối "Theo kênh" máy bán (đóng góp)
+/** Phiếu trả; `saleSource` = kênh của đơn gốc (có thì cộng vào trả hàng theo kênh). */
+export type ReturnSnap = { refundMethod: string; refundTotal: number; saleSource?: string };
 export type MethodAmount = { method: string; name: string; amount: number };
 
 export function orderPayments(o: Pick<OrderSnap, 'payment' | 'total'>, cashCode: string, qrCode = 'QR'): MethodAmount[] {
@@ -56,7 +58,7 @@ export function shiftNumbers(input: { openingCash: number; orders: readonly Orde
 
 export type Dashboard = {
   from: string; to: string; orderCount: number; total: number; taxTotal: number; promoDiscount: number; returnCount: number; returnTotal: number; net: number;
-  byPayment: MethodAmount[]; bySaleSource: { code: string; name: string; orders: number; total: number }[];
+  byPayment: MethodAmount[]; bySaleSource: { code: string; name: string; orders: number; total: number; returns: number; net: number }[];
   byPromotion: never[]; topProducts: { sku: string; name: string; qty: number; total: number }[]; byHour: { hour: number; orders: number; total: number }[];
 };
 
@@ -68,14 +70,14 @@ export function dashboard(input: {
 }): Dashboard {
   const done = input.orders.filter((o) => o.status === 'completed');
   const pay = new Map<string, number>();
-  const src = new Map<string, { orders: number; total: number }>();
+  const src = new Map<string, { orders: number; total: number; returns: number }>();
   const prod = new Map<string, { name: string; qty: number; total: number }>();
   const hours = new Map<number, { orders: number; total: number }>();
   let taxTotal = 0;
   for (const o of done) {
     for (const p of orderPayments(o, input.cashCode)) addTo(pay, p.method, p.amount);
-    const s = src.get(channelKey(o.saleSource)) ?? { orders: 0, total: 0 };
-    src.set(channelKey(o.saleSource), { orders: s.orders + 1, total: s.total + o.total });
+    const s = src.get(channelKey(o.saleSource)) ?? { orders: 0, total: 0, returns: 0 };
+    src.set(channelKey(o.saleSource), { ...s, orders: s.orders + 1, total: s.total + o.total });
     const h = vnHour(o.createdAt);
     const hh = hours.get(h) ?? { orders: 0, total: 0 };
     hours.set(h, { orders: hh.orders + 1, total: hh.total + o.total });
@@ -86,13 +88,19 @@ export function dashboard(input: {
       taxTotal += l.taxAmount;
     }
   }
+  // NT-BH-075 T6: trả hàng vào kênh của đơn gốc (ngày trả); kênh chỉ có trả trong kỳ vẫn có dòng (0 đơn, thuần âm).
+  for (const r of input.returns) {
+    if (r.saleSource === undefined) continue;
+    const s = src.get(channelKey(r.saleSource)) ?? { orders: 0, total: 0, returns: 0 };
+    src.set(channelKey(r.saleSource), { ...s, returns: roundMoney(s.returns + r.refundTotal) });
+  }
   const total = done.reduce((s, o) => s + o.total, 0);
   const returnTotal = input.returns.reduce((s, r) => s + r.refundTotal, 0);
   return {
     from: input.from, to: input.to, orderCount: done.length, total, taxTotal, promoDiscount: 0,
     returnCount: input.returns.length, returnTotal, net: total - returnTotal,
     byPayment: sorted(pay, input.methodNames),
-    bySaleSource: [...src].map(([code, v]) => ({ code, name: input.saleSourceNames?.[code] ?? code, ...v })).sort((a, b) => b.total - a.total),
+    bySaleSource: [...src].map(([code, v]) => ({ code, name: input.saleSourceNames?.[code] ?? code, ...v, net: roundMoney(v.total - v.returns) })).sort((a, b) => b.total - a.total),
     byPromotion: [],
     topProducts: [...prod].map(([sku, v]) => ({ sku, ...v })).sort((a, b) => b.total - a.total || a.sku.localeCompare(b.sku)).slice(0, input.top ?? 10),
     byHour: [...hours].map(([hour, v]) => ({ hour, ...v })).sort((a, b) => a.hour - b.hour),
@@ -109,10 +117,10 @@ const vnStamp = (d: Date) => { const s = new Date(d.getTime() + 7 * 3600_000).to
 export const cashDiffDocKey = (shiftId: string) => `pos:shift:${shiftId}:cash-diff`;
 
 /**
- * Phiếu kế toán chênh lệch két (manual_journal, NT-BH-014). Lệch 0 → null. Thiếu → lý do `shortReason` (mặc định Nợ 1381 /
- * Có 1111), thừa → `overReason` (Nợ 1111 / Có 3381) — module không viết số tài khoản, tài khoản do kế toán khai ở lý do.
- * Đối tượng: `CN-<chi nhánh>` khi đã có trong danh mục (1381 / 3381 theo dõi đối tượng); chưa có → không gửi, Kernel báo lỗi
- * định khoản, chứng từ nằm ở ACC14 thẻ Lỗi (ca vẫn chốt).
+ * Phiếu kế toán chênh lệch két (manual_journal, NT-BH-014). Lệch 0 → null. Thiếu → lý do `shortReason`, thừa → `overReason` —
+ * module chỉ gửi mã lý do, không viết số tài khoản; cặp Nợ / Có của lý do khai ở Quy tắc hạch toán ACC41 (NT-BH-042).
+ * Đối tượng: `CN-<chi nhánh>` khi đã có trong danh mục (tài khoản thiếu / thừa chờ xử lý theo dõi đối tượng); chưa có → không gửi,
+ * Kernel báo lỗi định khoản, chứng từ nằm ở ACC14 thẻ Lỗi (ca vẫn chốt).
  */
 export function cashDiffJournal(input: {
   shiftId: string; branchCode: string; openedAt: Date; closedAt: Date; cashier: string;

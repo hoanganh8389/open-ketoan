@@ -3,6 +3,7 @@
  * Trường máy gửi mà W1 chưa dùng vẫn nhận (passthrough) để lưu nguyên văn vào mod_pos.orders.draft.
  */
 import { z } from '@bizcity/module-sdk';
+import { deliveryDraftSchema } from './delivery.js';
 
 const vnd = z.number().int('Tiền là số nguyên đồng');
 
@@ -10,6 +11,8 @@ export const manualDiscountSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('amount'), value: vnd.min(0, 'Tiền giảm không được âm') }),
   z.object({ kind: z.literal('percent'), value: z.number().gt(0).max(100, 'Giảm % tối đa 100') }),
 ]);
+
+const lotPart = z.object({ lotNo: z.string().max(64), expDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(), qty: z.number().gt(0) });
 
 export const orderLineDraftSchema = z.object({
   lineId: z.string().min(1).max(64),
@@ -31,8 +34,21 @@ export const orderLineDraftSchema = z.object({
   policyRef: z.object({ key: z.string().trim().min(1).max(64), version: z.number().int().min(1), line: z.enum(['gift', 'discount']).optional() }).optional(),
   /** Tiền giảm theo chương trình (gồm thuế) của cả dòng — đúng `discounts[].amount` Core trả. */
   promoDiscount: vnd.min(0, 'Tiền giảm không được âm').optional(),
+  // [2026-12-04 02:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-088 (D6): máy bán hết hạn mức chỉ giảm một phần dòng — số lượng (ĐVT nhỏ nhất) được giảm; không gửi = cả dòng (đóng góp)
+  /** Số lượng ĐVT nhỏ nhất của dòng được giảm theo chương trình (≤ SL dòng × tỉ lệ ĐVT); chỉ gửi khi máy bán giảm ít hơn SL dòng. */
+  promoQty: z.number().min(0, 'Số lượng được giảm không được âm').optional(),
   // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-028: kho của dòng máy đọc từ bootstrap (quà → kho quà) — chỉ để máy hiển thị; máy chủ quyết theo cài đặt (đóng góp)
   warehouseCode: z.string().trim().max(64).optional(),
+  // [2026-11-29 02:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-064: dòng giảm theo lô / hạn dùng — chép nguyên `discounts[].lots` / `discounts[].plan` Core trả;
+  // thu ngân không chọn lô (C3). Phiếu bán ghi lô từng phần để kho xuất đúng lô đã giảm (đóng góp)
+  /** Lô được giảm (đơn vị nhỏ nhất) — `discounts[].lots` của Core. */
+  promoLots: z.array(lotPart).max(50).optional(),
+  /** Lô dự kiến xuất của cả dòng — `discounts[].plan` của Core. */
+  lotPlan: z.array(lotPart).max(50).optional(),
+  // [2026-12-04 01:35 PM Võ Hoàng] NGHIEM-THU — NT-BH-087 C5: lý do gõ tự do của dòng giảm tay / quà tay (giftKey `tay:<lineId>`) — máy chủ bắt có
+  // ở đơn có mạng (thiếu → lỗi kiểm dữ liệu), đơn mất mạng gửi bù vẫn nhận (đóng góp)
+  /** Lý do giảm tay / quà ngoài chương trình (1–200 ký tự). */
+  manualReason: z.string().trim().max(200, 'Lý do tối đa 200 ký tự').optional(),
 }).passthrough();
 
 export const paymentDraftSchema = z.discriminatedUnion('mode', [
@@ -93,6 +109,17 @@ export const orderDraftSchema = z.object({
   /** Mã voucher (module voucher) khách dùng cho đơn — nhiều mã / đơn; trừ sau khuyến mại; tổng trừ ≤ số phải trả. */
   vouchers: z.array(z.string().trim().min(1).max(64)).max(10).optional(),
   policyRefs: z.array(z.object({ key: z.string(), version: z.number().int().min(0), hash: z.string().optional() })).optional(),
+  // [2026-11-30 09:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: đơn giao trả trước — người nhận, SĐT, địa chỉ, ghi chú, phí ship, hãng (đóng góp)
+  /** Thông tin giao (đơn giao, trả trước đủ tiền). Phí ship > 0 → đơn có dòng dịch vụ phí ship (mã ở BH17) đúng bằng phí. */
+  delivery: deliveryDraftSchema.optional(),
+  // [2026-12-04 10:55 AM Võ Hoàng] NGHIEM-THU — NT-BH-085 K7: quà chương trình cho và số thực tặng (thu ngân hạ quà) — chỉ để BH18 thẻ Kiểm soát
+  // báo tặng thiếu; không đổi tiền, không đổi khuyến mại, không kiểm với dòng quà (đóng góp)
+  /** Quà theo chương trình máy bán tính (`entitled`) và số thực tặng (`given`, hạ về 0 vẫn gửi) — mỗi chương trình × mã quà một dòng. */
+  giftEntitlements: z.array(z.object({
+    policyKey: z.string().trim().min(1).max(64), sku: z.string().trim().min(1).max(64), entitled: z.number().min(0), given: z.number().min(0),
+    // [2026-12-04 01:35 PM Võ Hoàng] NGHIEM-THU — NT-BH-087 C6: lý do hạ quà dưới mức chương trình (given < entitled) — bắt ở đơn có mạng (đóng góp)
+    reason: z.string().trim().max(200, 'Lý do tối đa 200 ký tự').optional(),
+  })).max(200).optional(),
 }).passthrough();
 
 export type OrderDraft = z.infer<typeof orderDraftSchema>;

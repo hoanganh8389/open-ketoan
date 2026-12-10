@@ -6,7 +6,7 @@
  */
 // [2026-11-13 08:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-014: khoá chênh lệch két (lập phiếu, lý do thiếu / thừa) (đóng góp)
 import type { ActionContext } from '@bizcity/module-sdk';
-import { parseDaysMap, parseWarehouseMap } from './domain/returns.js';
+import { parseDaysMap, parseShopList, parseWarehouseMap, type CrossShopPolicy } from './domain/returns.js';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-030 Q3: hạn trả riêng từng shop (khoá bizcity.pos.return_days_by_shop, "CN02=7") (đóng góp)
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-028 kho quà KKM theo cửa hàng; NT-BH-027 bỏ khoá shop_codes (18/11 anh chốt: dạng shop mặc định) (đóng góp)
 
@@ -24,6 +24,11 @@ export const POS_SETTING_KEYS = {
   giftWarehouses: 'bizcity.pos.gift_warehouses',
   /** NT-BH-030 Q3: hạn trả riêng của shop ("<cửa hàng>=<số ngày>"); shop chưa khai → returnDays của công ty. */
   returnDaysByShop: 'bizcity.pos.return_days_by_shop',
+  // [2026-11-29 02:45 PM Võ Hoàng] NGHIEM-THU — NT-BH-070 T1: công tắc trả / đổi hàng khác shop + danh sách shop không nhận (đóng góp)
+  /** NT-BH-070: cho trả / đổi hàng của shop khác (cùng MST) — mặc định bật như NT-BH-030. */
+  returnCrossShop: 'bizcity.pos.return_cross_shop',
+  /** NT-BH-070: mã các cửa hàng KHÔNG nhận trả / đổi hàng của shop khác (khi công tắc bật). */
+  returnCrossShopOffShops: 'bizcity.pos.return_cross_shop_off_shops',
 } as const;
 
 /** Mặc định khi đọc lỗi / giá trị lạ (trùng mặc định của registry). */
@@ -33,6 +38,8 @@ export const POS_SETTING_DEFAULTS = {
   returnBadWarehouses: [] as string[],
   giftWarehouses: [] as string[],
   returnDaysByShop: [] as string[],
+  returnCrossShop: true,
+  returnCrossShopOffShops: [] as string[],
 };
 
 export type PosSettings = typeof POS_SETTING_DEFAULTS;
@@ -45,7 +52,7 @@ const code = (v: unknown, d: string) => (typeof v === 'string' && /^\S{1,32}$/.t
 const int = (v: unknown, d: number, lo: number, hi: number) => (Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi ? (v as number) : d);
 
 export async function posSettings(ctx: Pick<ActionContext, 'settings'>): Promise<PosSettings> {
-  const [r, o, s, c, j, sr, or, bw, gw, rd] = await Promise.all([
+  const [r, o, s, c, j, sr, or, bw, gw, rd, xs, xo] = await Promise.all([
     ctx.settings.get<unknown>(POS_SETTING_KEYS.returnDays),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.requireOpenShift),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.shiftScope),
@@ -56,6 +63,8 @@ export async function posSettings(ctx: Pick<ActionContext, 'settings'>): Promise
     ctx.settings.get<unknown>(POS_SETTING_KEYS.returnBadWarehouses),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.giftWarehouses),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.returnDaysByShop),
+    ctx.settings.get<unknown>(POS_SETTING_KEYS.returnCrossShop),
+    ctx.settings.get<unknown>(POS_SETTING_KEYS.returnCrossShopOffShops),
   ]);
   return {
     returnDays: int(r, POS_SETTING_DEFAULTS.returnDays, 0, 60),
@@ -68,6 +77,8 @@ export async function posSettings(ctx: Pick<ActionContext, 'settings'>): Promise
     returnBadWarehouses: whList(bw),
     giftWarehouses: whList(gw),
     returnDaysByShop: [...parseDaysMap(rd)].sort(([a], [b]) => a.localeCompare(b)).map(([b, d]) => `${b}=${d}`),
+    returnCrossShop: typeof xs === 'boolean' ? xs : POS_SETTING_DEFAULTS.returnCrossShop,
+    returnCrossShopOffShops: parseShopList(xo),
   };
 }
 
@@ -90,4 +101,14 @@ export async function returnDaysPolicy(ctx: Pick<ActionContext, 'settings'>): Pr
 /** Kho quà KKM theo cửa hàng (NT-BH-028): Map mã cửa hàng → mã kho; cửa hàng chưa khai thì không có. */
 export async function giftWarehouses(ctx: Pick<ActionContext, 'settings'>): Promise<Map<string, string>> {
   return parseWarehouseMap(await ctx.settings.get<unknown>(POS_SETTING_KEYS.giftWarehouses));
+}
+
+// [2026-11-29 02:45 PM Võ Hoàng] NGHIEM-THU — NT-BH-070 T1/T2: luật trả / đổi khác shop đọc ở BH17 (đóng góp)
+/** Công tắc trả / đổi hàng khác shop + danh sách shop không nhận (NT-BH-070). Giá trị lạ → bật, danh sách trống (như NT-BH-030). */
+export async function crossShopPolicy(ctx: Pick<ActionContext, 'settings'>): Promise<CrossShopPolicy> {
+  const [on, off] = await Promise.all([
+    ctx.settings.get<unknown>(POS_SETTING_KEYS.returnCrossShop),
+    ctx.settings.get<unknown>(POS_SETTING_KEYS.returnCrossShopOffShops),
+  ]);
+  return { enabled: typeof on === 'boolean' ? on : POS_SETTING_DEFAULTS.returnCrossShop, offShops: parseShopList(off) };
 }

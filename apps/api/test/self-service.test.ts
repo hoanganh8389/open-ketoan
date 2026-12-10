@@ -47,7 +47,10 @@ describe('Phiên bản ở /system/health', () => {
     const d = res.json().data;
     expect(d.status).toBe('up');
     expect(d.version).toMatch(/^\d+\.\d+\.\d+/);
-    expect(d.kernel).toBe(d.version);
+    // [2026-12-01 08:45 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 — kernel = phiên bản lõi open-silk đang chạy (gói @bizcity/platform), không còn trùng phiên bản app; chân trang "Open Silk phiên bản x" đọc số này
+    const { readFileSync } = await import('node:fs');
+    const core = JSON.parse(readFileSync(new URL('../../../node_modules/@bizcity/platform/package.json', import.meta.url), 'utf8')) as { version: string };
+    expect(d.kernel).toBe(core.version);
     expect(d.standard).toMatch(/^\d+\.\d+\.\d+/);
   });
 });

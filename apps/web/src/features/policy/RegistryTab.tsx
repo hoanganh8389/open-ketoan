@@ -47,7 +47,7 @@ function Detail({ p }: { p: RegistryPolicy }) {
       <div className="row" style={{ gap: 8, alignItems: 'baseline', flexWrap: 'wrap' }}>
         <b>{p.policyKey}</b><span className="muted mono" style={{ fontSize: 12 }}>{p.policyId}</span>
         <span className="badge">{p.ruleContract}</span><span className="badge">{p.ownerModule}</span>
-        {p.current != null ? <span className="badge badge-ok">Đang áp: bản {p.current}</span> : <span className="badge badge-warn">Hôm nay không có bản nào hiệu lực</span>}
+        {p.current != null ? <span className="badge badge-ok">Đang áp dụng: bản {p.current}</span> : <span className="badge badge-warn">Hôm nay không có bản nào hiệu lực</span>}
         {p.gaps.length > 0 && <span className="badge badge-warn" title={p.gaps.map((g) => `${g.from} → ${g.to}`).join('; ')}>Khoảng trống {p.gaps.length}</span>}
         {p.expiresOn && <span className="badge badge-warn">Hết hạn {p.expiresOn}</span>}
       </div>

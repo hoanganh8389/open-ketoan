@@ -18,8 +18,8 @@ import { Errors } from '../../core/errors.js';
 import { voucherService, documentService } from '../../kernel/public.js';
 import { warehouseService } from '../../modules/warehouses/warehouse.routes.js';
 // [2026-11-03 12:10 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W5 (SC-MOD-2): danh mục mẫu qua catalogEnsure của lõi (không ghi thẳng bảng danh mục)
-import { catalogEnsure } from '@bizcity/platform/masterdata/catalog-ensure';
-import { checkToolPassword } from '@bizcity/platform/core/security/tool-password';
+import { catalogEnsure } from '@ketoan/legacy/masterdata/catalog-ensure';
+import { checkConfigPassword } from '@bizcity/platform/core/security/tool-password';
 import { loadSettings, resolveAccounts, saveSettings } from './analysis.js';
 import { purchaseService } from './service.js';
 import { policyInputSchema, savePolicy } from './store.js';
@@ -37,8 +37,8 @@ interface GiftOut { id: string; date: string; branchCode: string; sku: string; q
 const RANK = (k: string) => ({ order: 1, prepayment: 2, payment: 3, rebate: 4 } as Record<string, number>)[k] ?? 0;
 
 /** Mật khẩu nạp / xoá dữ liệu tình huống: biến môi trường PURCHASE_SEED_PASSWORD, không có mặc định trong mã (chưa đặt thì công cụ tắt — SC-SEC-5). */
-export function checkSeedPassword(password: string | undefined) {
-  checkToolPassword(password, 'nạp dữ liệu');
+export async function checkSeedPassword(tenantId: string, password: string | undefined) {
+  await checkConfigPassword(db, tenantId, password, 'nạp dữ liệu', 'seedPassword', ['PURCHASE_SEED_PASSWORD']);
 }
 
 // [2026-11-21 Nguyễn Văn Thủy] mode: nạp cùng bộ tình huống theo hướng xuyên suốt — 'none' không hợp đồng; 'contract' mỗi NCC một hợp đồng,
@@ -90,10 +90,9 @@ export async function seedDemo(auth: AuthContext, opts: { reset?: boolean; mode?
   // 2. Số dư đầu kỳ công nợ NCC (30/09/2026). Dọn số dư mẫu còn sót của lượt nạp trước bị dừng giữa chừng — không bao giờ ghi trùng.
   await clearDemoOpenings(auth);
   const A = await resolveAccounts(db, auth.tenantId, await loadSettings(db, auth.tenantId));
-  const balancing = (await db.selectFrom('accounts').select('code').where('tenant_id', '=', auth.tenantId).where('code', 'in', ['4211', '421', '911']).where('is_posting', '=', true).execute())[0]?.code;
   for (const p of master.partners.filter((x) => x.openingDebt)) {
     const branch = docs.find((d) => d.partnerCode === p.code)?.branchCode ?? master.branches[0]!.code;
-    await voucherService.createOpening(auth, { branchCode: branch, docDate: '2026-09-30', description: `Số dư đầu kỳ phải trả ${p.name} (dữ liệu mẫu)`, balancingAccount: balancing, lines: [{ accountCode: A.payable, partnerCode: p.code, debit: 0, credit: p.openingDebt! }] });
+    await voucherService.createOpening(auth, { branchCode: branch, docDate: '2026-09-30', description: `Số dư đầu kỳ phải trả ${p.name} (dữ liệu mẫu)`, lines: [{ accountCode: A.payable, partnerCode: p.code, debit: 0, credit: p.openingDebt! }] });
   }
   // [2026-11-18 Nguyễn Văn Thủy] 2c. Hợp đồng mua Vinh Châu (Danh mục hợp đồng, 0163): giá, chính sách, đơn / phiếu nhập mẫu của NCC thuộc hợp đồng (đóng góp)
   {

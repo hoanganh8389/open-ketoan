@@ -141,13 +141,17 @@ describe('API nhận XML', () => {
     expect((await call(t, 'GET', '/api/v1/purchase/invoices?partnerCode=0101234567')).body.data.filter((x: { no: string }) => x.no.endsWith('102'))).toHaveLength(1);
   });
 
-  it('hoá đơn bị thay thế / huỷ: chưa nhập thì không nhập, đã nhập thì giữ và ghi chú để kế toán xem lại', async () => {
+  // [2026-12-02 Nguyễn Văn Thủy] MH22 — luật mới: hoá đơn bị thay thế / huỷ vẫn lưu để thống kê, truy vết (khoá sửa, không đối soát) (đóng góp)
+  it('hoá đơn bị thay thế / huỷ: chưa có thì lưu để theo dõi, đã có thì cập nhật tình trạng và ghi chú', async () => {
     const r1 = await gui(xml({ no: '201' }), { gdt: { tthai: 4 } });
-    expect(r1.body.data).toMatchObject({ status: 'replaced_or_cancelled' });
-    expect(r1.body.data.invoiceId).toBeUndefined();
+    expect(r1.body.data).toMatchObject({ status: 'saved' });
+    expect(r1.body.data.message).toContain('theo dõi');
+    const g = (await call(t, 'GET', `/api/v1/purchase/invoices/${r1.body.data.invoiceId}`)).body.data.invoice;
+    expect(g.data.gdt.tthai).toBe(4);
+    expect(g.note).toContain('không dùng lập phiếu nhập');
     const r2 = await gui(xml({ no: '202' }), { gdt: { tthai: 1 } });
     const r3 = await gui(xml({ no: '202' }), { gdt: { tthai: 6 } });
-    expect(r3.body.data).toMatchObject({ status: 'replaced_or_cancelled', invoiceId: r2.body.data.invoiceId });
+    expect(r3.body.data).toMatchObject({ status: 'duplicate', invoiceId: r2.body.data.invoiceId });
     const one = (await call(t, 'GET', `/api/v1/purchase/invoices/${r2.body.data.invoiceId}`)).body.data.invoice;
     expect(one.note).toContain('bị huỷ');
     expect(one.status).toBe('active');

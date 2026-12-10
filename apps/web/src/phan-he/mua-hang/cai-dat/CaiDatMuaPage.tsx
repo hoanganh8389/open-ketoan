@@ -15,9 +15,10 @@ import { P, useBrands, useNames, vnd } from '../du-lieu';
 import { BrandInput, dmy } from '../chung';
 import { NhapExcelChung, docNgay, xuatExcel } from '../thanh-phan/NhapExcelChung';
 import '../mua-hang.css';
+import { NgayInput } from '@/components/NgayInput';
 
-interface Settings { holidays: string[]; warnDays: number; priceWarnPct?: number; requireOrder?: boolean; blockOverOrder?: boolean; brandOpening: Record<string, Record<string, number>>; resolvedAccounts: Record<string, string> }
-const ACC_LABEL: Record<string, string> = { stock: 'Hàng hoá (kho)', vatIn: 'Thuế GTGT đầu vào', payable: 'Phải trả nhà cung cấp', bank: 'Tiền gửi ngân hàng (trả chuyển khoản)', cash: 'Tiền mặt', giftIncome: 'Thu nhập từ quà tặng không hoá đơn', giftExpense: 'Chi phí xuất quà tặng khách', finIncome: 'Chiết khấu thanh toán được hưởng' };
+interface Settings { holidays: string[]; warnDays: number; priceWarnPct?: number; requireOrder?: boolean; blockOverOrder?: boolean; requireContract?: boolean; contractOwnerApproveFrom?: number; controls?: Record<string, string>; controlRules?: Record<string, string>; controlLevels?: Record<string, string>; brandOpening: Record<string, Record<string, number>>; resolvedAccounts: Record<string, string> }
+const ACC_LABEL: Record<string, string> = { stock: 'Hàng hoá (kho)', vatIn: 'Thuế GTGT đầu vào', payable: 'Phải trả nhà cung cấp', bank: 'Tiền gửi ngân hàng (trả chuyển khoản)', cash: 'Tiền mặt', giftIncome: 'Thu nhập từ quà tặng không hoá đơn', giftExpense: 'Chi phí xuất quà tặng khách', finIncome: 'Chiết khấu thanh toán được hưởng', otherIncome: 'Hỗ trợ NCC không gắn hàng (thu nhập khác)' };
 const THU = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
 const LE_CO_DINH: [string, string][] = [['01-01', 'Tết Dương lịch'], ['04-30', 'Giải phóng miền Nam'], ['05-01', 'Quốc tế Lao động'], ['09-02', 'Quốc khánh']];
 const num = (s: string) => Number(String(s).replace(/\./g, '').replace(/,/g, '').trim()) || 0;
@@ -42,7 +43,7 @@ export function CaiDatMuaPage() {
   const addDays = (list: string[]) => upd({ holidays: [...new Set([...s.holidays, ...list])].sort() });
   const save = async () => {
     setMsg(null);
-    try { await api.put(`${P}/settings`, { holidays: s.holidays, warnDays: s.warnDays, priceWarnPct: s.priceWarnPct ?? 2, requireOrder: Boolean(s.requireOrder), blockOverOrder: Boolean(s.blockOverOrder), brandOpening: s.brandOpening }); setMsg({ ok: true, text: 'Đã lưu cài đặt' }); void q.refetch(); }
+    try { await api.put(`${P}/settings`, { holidays: s.holidays, warnDays: s.warnDays, priceWarnPct: s.priceWarnPct ?? 2, requireOrder: Boolean(s.requireOrder), blockOverOrder: Boolean(s.blockOverOrder), controls: s.controls, contractOwnerApproveFrom: Number(s.contractOwnerApproveFrom ?? 0) || 0, brandOpening: s.brandOpening }); setMsg({ ok: true, text: 'Đã lưu cài đặt' }); void q.refetch(); }
     catch (e) { setMsg({ ok: false, text: errorText(e) }); }
   };
   const days = s.holidays.filter((h) => h.startsWith(year));
@@ -63,7 +64,7 @@ export function CaiDatMuaPage() {
                 <div className="tabs" style={{ margin: 0 }}>{years.map((y) => <button key={y} className={`tab ${y === year ? 'active' : ''}`} onClick={() => setYear(y)}>{y} ({s.holidays.filter((h) => h.startsWith(y)).length})</button>)}</div>
               </div>
               <div className="row" style={{ gap: 6, flexWrap: 'wrap', alignItems: 'center', marginBottom: 8 }}>
-                <input className="input" type="date" value={day} onChange={(e) => setDay(e.target.value)} />
+                <NgayInput className="input" value={day} onChange={(e) => setDay(e.target.value)} />
                 <button className="btn btn-sm" disabled={!day || s.holidays.includes(day)} onClick={() => { addDays([day]); setYear(day.slice(0, 4)); setDay(''); }}><Plus size={13} /> Thêm ngày</button>
                 <button className="btn btn-sm" title={LE_CO_DINH.map(([d, n]) => `${d.split('-').reverse().join('/')} ${n}`).join('\n')} onClick={() => addDays(LE_CO_DINH.map(([d]) => `${year}-${d}`))}>+ Lễ cố định năm {year}</button>
                 <button className="btn btn-sm" onClick={() => setPasteDays(true)}>Dán nhiều ngày…</button>
@@ -73,7 +74,7 @@ export function CaiDatMuaPage() {
               <div className="scroll-box" style={{ maxHeight: 260 }}>
                 <table className="mh-mini"><thead><tr><th style={{ width: 50 }}>STT</th><th>Ngày</th><th>Thứ</th><th style={{ width: 40 }} /></tr></thead><tbody>
                   {days.map((h, i) => <tr key={h}><td>{i + 1}</td><td>{dmy(h)}</td><td>{THU[new Date(`${h}T00:00:00`).getDay()]}</td><td><button className="btn btn-xs" title="Bỏ ngày này" onClick={() => upd({ holidays: s.holidays.filter((x) => x !== h) })}>×</button></td></tr>)}
-                  {!days.length && <tr><td colSpan={4} className="muted">Năm {year} chưa khai ngày nghỉ — bấm "+ Lễ cố định năm {year}" rồi thêm Tết âm lịch.</td></tr>}
+                  {!days.length && <tr><td colSpan={4} className="muted">Năm {year} chưa thiết lập ngày nghỉ — bấm "+ Lễ cố định năm {year}" rồi thêm Tết âm lịch.</td></tr>}
                 </tbody></table>
               </div>
             </div>
@@ -98,7 +99,7 @@ export function CaiDatMuaPage() {
                 <table className="mh-mini"><thead><tr><th>Nhãn</th><th>Chi nhánh</th><th className="num">Số dư</th><th style={{ width: 40 }} /></tr></thead><tbody>
                   {openings.map((o) => <tr key={o.brand + o.branch}><td><b>{brandName(o.brand) ?? o.brand}</b> <span className="mono muted">{o.brand}</span></td><td>{names.branchName(o.branch)} <span className="mono muted">{o.branch}</span></td><td className="num">{vnd(o.amount)}</td>
                     <td><button className="btn btn-xs" title="Bỏ dòng" onClick={() => { const m = { ...s.brandOpening, [o.brand]: { ...s.brandOpening[o.brand] } }; delete m[o.brand]![o.branch]; upd({ brandOpening: m }); }}>×</button></td></tr>)}
-                  {!openings.length && <tr><td colSpan={4} className="muted">{find ? 'Không có dòng khớp.' : 'Chưa khai — chọn nhãn, chi nhánh, số dư rồi bấm Thêm; nhiều dòng thì Nhập Excel.'}</td></tr>}
+                  {!openings.length && <tr><td colSpan={4} className="muted">{find ? 'Không có dòng khớp.' : 'Chưa thiết lập — chọn nhãn, chi nhánh, số dư rồi bấm Thêm; nhiều dòng thì Nhập Excel.'}</td></tr>}
                 </tbody></table>
               </div>
             </div>
@@ -111,9 +112,17 @@ export function CaiDatMuaPage() {
             <div className="blk-body"><div className="row" style={{ gap: 6, alignItems: 'center' }}>Báo trước <input className="input num" style={{ width: 70 }} value={s.warnDays} onChange={(e) => upd({ warnDays: Number(e.target.value) || 0 })} /> ngày</div>
               <div className="row" style={{ gap: 6, alignItems: 'center', marginTop: 8 }} title="Áp cho mọi mặt hàng, mọi NCC — không phải khai từng dòng giá">Đơn giá trên phiếu lệch quá <input className="input num" style={{ width: 60 }} value={s.priceWarnPct ?? 2} onChange={(e) => upd({ priceWarnPct: Number(e.target.value.replace(',', '.')) || 0 })} /> % so với giá NCC (hoặc lần nhập trước) thì cảnh báo; lệch quá gấp đôi mức này thì báo đỏ</div>
               <label className="row" style={{ gap: 6, alignItems: 'center', marginTop: 8 }} title="Quy trình: khai mã + giá của NCC → đơn đặt (duyệt, giữ hạn mức) → phiếu nhập lập từ đơn"><input type="checkbox" checked={Boolean(s.requireOrder)} onChange={(e) => upd({ requireOrder: e.target.checked })} /> Phiếu nhập mua phải lập từ đơn đặt đã duyệt (bật: chặn duyệt phiếu nhập không theo đơn; tắt: chỉ cảnh báo vàng)</label>
-              <label className="row" style={{ gap: 6, alignItems: 'center', marginTop: 8 }} title="Phiếu nhập nhận nhiều hơn phần còn lại của đơn đặt, hoặc có mã không có trong đơn"><input type="checkbox" checked={Boolean(s.blockOverOrder)} onChange={(e) => upd({ blockOverOrder: e.target.checked })} /> Không cho nhập vượt số lượng đơn đặt (bật: chặn duyệt; tắt: chỉ cảnh báo vàng)</label></div>
+              <label className="row" style={{ gap: 6, alignItems: 'center', marginTop: 8 }} title="Phiếu nhập nhận nhiều hơn phần còn lại của đơn đặt, hoặc có mã không có trong đơn"><input type="checkbox" checked={Boolean(s.blockOverOrder)} onChange={(e) => upd({ blockOverOrder: e.target.checked })} /> Không cho nhập vượt số lượng đơn đặt (bật: chặn duyệt; tắt: chỉ cảnh báo vàng)</label>
+              {/* [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.3 tài liệu 30: kiểm soát 3 mức cho quy tắc nội bộ — một bảng thay các công tắc riêng (đóng góp) */}
+              <table className="mh-mini" style={{ marginTop: 10, width: '100%' }} title="Không kiểm soát: bỏ qua. Cảnh báo: hiển thị tại Kiểm tra của chứng từ và ghi nhật ký kiểm soát. Chặn phê duyệt: chứng từ vẫn lưu Nháp nhưng không phê duyệt được. Quyền, kho, bút toán, hiệu lực hợp đồng luôn kiểm — không tắt được">
+                <thead><tr><th>Quy tắc kiểm soát</th><th style={{ width: 130 }}>Mức</th></tr></thead>
+                <tbody>{Object.entries(s.controlRules ?? {}).map(([k, l]) => (
+                  <tr key={k}><td>{l}</td><td><select className="select input" value={s.controls?.[k] ?? 'warn'} onChange={(e) => upd({ controls: { ...(s.controls ?? {}), [k]: e.target.value } })}>
+                    {Object.entries(s.controlLevels ?? {}).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></td></tr>))}</tbody>
+              </table>
+              <div className="row" style={{ gap: 6, alignItems: 'center', marginTop: 8 }} title="Hợp đồng giá trị (chưa thuế) từ mức này trở lên chỉ chủ đơn vị duyệt; 0 = mọi người có quyền duyệt hợp đồng đều duyệt được">Hợp đồng từ <input className="input num" style={{ width: 140 }} value={(s.contractOwnerApproveFrom ?? 0).toLocaleString('vi-VN')} onChange={(e) => upd({ contractOwnerApproveFrom: Number(e.target.value.replace(/\D/g, '')) || 0 })} /> đ trở lên chỉ chủ đơn vị duyệt (0 = không áp)</div></div>
           </section>
-          {/* [2026-11-15 Nguyễn Văn Thủy] tài khoản chỉ khai ở Quy tắc hạch toán; ở đây chỉ xem (đóng góp) */}
+          {/* [2026-11-15 12:00 AM Nguyễn Văn Thủy] tài khoản chỉ khai ở Quy tắc hạch toán; ở đây chỉ xem (đóng góp) */}
           <section className="blk blk-green">
             <header><div><b>④ Tài khoản hạch toán</b><span>Theo <a href="/cau-hinh/quy-tac-hach-toan">Tài khoản ngầm định</a> (nghiệp vụ Mua hàng).</span></div></header>
             <div className="blk-body">

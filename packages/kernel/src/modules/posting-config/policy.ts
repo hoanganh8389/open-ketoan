@@ -20,7 +20,7 @@
 import { createHash } from 'node:crypto';
 import { sql } from 'kysely';
 import type { Db } from '@bizcity/platform/db/client';
-import type { PaymentMethod, PostingReason, ProductPostingGroup } from '@bizcity/platform/db/types';
+import type { PaymentMethod, PostingReason, ProductPostingGroup } from '@ketoan/legacy/db-types';
 import { Errors } from '@bizcity/platform/core/errors';
 
 export const POLICY_EPOCH = '1900-01-01';

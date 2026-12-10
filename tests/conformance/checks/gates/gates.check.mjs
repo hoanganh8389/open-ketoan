@@ -36,7 +36,8 @@ export const checks = [
       const b = FILE_LOAD(ctx);
       if (!b) return { examined: 0, unitBy: 'key', findings };
       const f = (msg, key) => findings.push(ctx.finding(FILE, null, msg, key));
-      const r = { read: (x) => ctx.repo.read(x), exists: (x) => ctx.repo.exists(x), files: (o) => ctx.repo.files(o) };
+      // [2026-12-03 12:31 AM Johnny Chu - Chu Hoàng Anh] PHAT-HANH-0.2.0 — #804: chuyển cả coreText (gates.lib đọc mã phát hiện của gói lõi đã cài) — thiếu thì SC-GATE-2 lỗi "r.coreText is not a function"
+      const r = { read: (x) => ctx.repo.read(x), exists: (x) => ctx.repo.exists(x), files: (o) => ctx.repo.files(o), coreText: (p) => ctx.repo.coreText(p) };
       const g = generate(r);
       const all = [...g.codes.diag, ...g.codes.finding, ...g.ci.map((c) => c.id), ...g.triggers.map((t) => t.name)];
       for (const c of all) if (!pillarsOf(b.map, c)) f(`${c} chưa gắn trụ cột — thêm mẫu vào map[] của ${FILE}`, `unmapped:${c}`);

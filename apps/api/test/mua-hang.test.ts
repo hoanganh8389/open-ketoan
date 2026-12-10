@@ -35,11 +35,14 @@ beforeAll(async () => {
   await pol({ code: 'TB-HM600', kind: 'credit_limit', name: 'Hạn mức Thắng Bảo', scope: { partnerCode: 'NCC-TB' }, rule: { limit: 600000000, warnPct: 90 } });
   // Mặt hàng trong danh mục + giá mua cố định chung (bảng mặt hàng & giá mua của NCC).
   const tid = String((await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id);
+  // [2026-12-09] phiếu nhập bắt buộc phân kho thật: khai kho cho chi nhánh CN01 (trước đây để trống = "kho mặc định")
+  const cn01 = await db.selectFrom('branches').select('id').where('tenant_id', '=', tid).where('code', '=', 'CN01').executeTakeFirstOrThrow();
+  await db.insertInto('warehouses').values({ tenant_id: tid, code: 'KHO-CN01', branch_id: cn01.id, name: 'Kho CN01', is_default: true }).execute();
   for (const p of [G, V]) await db.insertInto('products').values({ tenant_id: tid, sku: p.sku, name: p.name, unit: p.unit, tax_in_code: 'V08' }).onConflict((oc) => oc.columns(['tenant_id', 'sku']).doNothing()).execute();
   const gp = await call(ctx, 'POST', '/api/v1/purchase/supplier-products', { rows: [{ partnerCode: null, sku: 'AN-GOLD', unit: 'Lon', price: 528000, priceIncludesVat: true, warnPct: 2 }] });
   expect(gp.status, JSON.stringify(gp.body)).toBe(200);
   await pol({ code: 'LO-ALL', kind: 'lot_tracking', name: 'Bắt buộc lô', scope: { sku: 'AN-GOLD' }, rule: { required: true } });
-  const ob = await call(ctx, 'POST', '/api/v1/opening-balances', { branchCode: 'CN01', docDate: '2026-09-30', balancingAccount: '4211', lines: [{ accountCode: '3312', partnerCode: 'NCC-TB', credit: 480000000 }] });
+  const ob = await call(ctx, 'POST', '/api/v1/opening-balances', { branchCode: 'CN01', docDate: '2026-09-30', lines: [{ accountCode: '3312', partnerCode: 'NCC-TB', credit: 480000000 }] });
   expect(ob.status, JSON.stringify(ob.body)).toBe(201);
 });
 afterAll(async () => { await ctx.app.close(); });
@@ -128,7 +131,7 @@ describe('Mua hàng — chứng từ và ghi sổ', () => {
   it('trả hàng, nhận quà (711), chi phí phân bổ (SL 0, tổng khớp), thưởng; bỏ duyệt đảo sổ', async () => {
     const ret = await save(receipt({ kind: 'return', docDate: '2026-10-15', refIds: [th1], orderDiscount: { pct: 7 }, lines: [line(V, 4, 431000)] }));
     const retOk = await approve(ret.id);
-    expect(retOk.links[0].role).toBe('Trả hàng NCC');
+    expect(retOk.links[0].role).toBe('Trả lại hàng mua');
 
     await call(ctx, 'PUT', '/api/v1/catalog/products/QUA-THUNGZ?new=true', { name: 'Thùng sữa tặng', unit: 'Thùng', taxInCode: 'V08', units: [{ unit: 'Thùng', ratio: 1, isDefault: true }] });
     const gift = await save({ kind: 'gift_in', docDate: '2026-10-03', branchCode: 'CN01', partnerCode: 'NCC-TH', priceIncludesVat: false, gift: { source: 'ncc_extra', hasVat: false }, lines: [{ lineKey: 'g1', sku: 'QUA-THUNGZ', name: 'Thùng sữa tặng', unit: 'Thùng', qty: 5, price: 480000, taxCode: 'V08', lineType: 'gift_consumer' }] });
@@ -217,4 +220,38 @@ describe('Mua hàng — dữ liệu mẫu 25 tình huống', () => {
     expect((await call(t, 'GET', '/api/v1/purchase/documents')).body.data).toEqual([]);
     await t.app.close();
   }, 60_000);
+});
+
+// [2026-11-26 04:40 PM Nguyễn Văn Thủy] MH — HT19 'Phân kho SH001-KHH không thuộc chi nhánh VPT': phiếu nhập (lập từ đơn "Giao tại kho" của shop con)
+// mang kho của chi nhánh con → phiếu ghi ở chi nhánh con chủ kho, không báo lỗi; kho chi nhánh ngoài cây vẫn chặn (đóng góp)
+describe('Mua hàng — kho của chi nhánh con trên phiếu nhập', () => {
+  it('phiếu nhập chi nhánh cha chọn kho shop con → ghi ở shop con; kho chi nhánh khác cây → chặn', async () => {
+    const tid = String((await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id);
+    const cha = await db.selectFrom('branches').select(['id', 'accounting_unit_id']).where('tenant_id', '=', tid).where('code', '=', 'CN01').executeTakeFirstOrThrow();
+    const shop = await db.insertInto('branches').values({ tenant_id: tid, code: 'SHOPCON', name: 'Shop con thử', accounting_unit_id: cha.accounting_unit_id, unit_parent_id: cha.id } as never).returning('id').executeTakeFirstOrThrow();
+    await db.insertInto('warehouses').values({ tenant_id: tid, code: 'KHO-SHOPCON', branch_id: shop.id, name: 'Kho shop con', is_default: true }).execute();
+    const d = await save(receipt({ docDate: '2026-10-20', warehouseCode: 'KHO-SHOPCON' }));
+    expect(d).toMatchObject({ branchCode: 'SHOPCON', warehouseCode: 'KHO-SHOPCON', status: 'draft', workBranchCode: 'CN01' });
+    // Nhiều cấp: kho của chi nhánh cháu (CN01 → SHOPCON → SHOPCHAU) cũng được, phiếu ghi ở chi nhánh chủ kho.
+    const chau = await db.insertInto('branches').values({ tenant_id: tid, code: 'SHOPCHAU', name: 'Shop cháu thử', accounting_unit_id: cha.accounting_unit_id, unit_parent_id: shop.id } as never).returning('id').executeTakeFirstOrThrow();
+    await db.insertInto('warehouses').values({ tenant_id: tid, code: 'KHO-SHOPCHAU', branch_id: chau.id, name: 'Kho shop cháu', is_default: true }).execute();
+    const d2 = await save(receipt({ docDate: '2026-10-20', warehouseCode: 'KHO-SHOPCHAU' }));
+    expect(d2).toMatchObject({ branchCode: 'SHOPCHAU', warehouseCode: 'KHO-SHOPCHAU', workBranchCode: 'CN01' });
+    const ngoai = await db.insertInto('branches').values({ tenant_id: tid, code: 'NGOAICAY', name: 'Chi nhánh ngoài cây', accounting_unit_id: cha.accounting_unit_id } as never).returning('id').executeTakeFirstOrThrow();
+    await db.insertInto('warehouses').values({ tenant_id: tid, code: 'KHO-NGOAI', branch_id: ngoai.id, name: 'Kho ngoài' }).execute();
+    const r = await call(ctx, 'POST', '/api/v1/purchase/documents', receipt({ docDate: '2026-10-20', warehouseCode: 'KHO-NGOAI' }));
+    expect(r.status).toBe(400);
+    expect(JSON.stringify(r.body)).toContain('không thuộc chi nhánh CN01');
+    // [09/12] Đơn đặt KHÔNG bắt phân kho: lập không chọn kho vẫn lưu được; chọn kho của chi nhánh cháu thì giữ đúng kho đó.
+    const o1 = await save(receipt({ kind: 'order', docDate: '2026-10-21', outsideOrder: undefined }));
+    expect(o1.status).toBe('draft');
+    const o2 = await save(receipt({ kind: 'order', docDate: '2026-10-21', outsideOrder: undefined, deliveryWarehouse: 'KHO-SHOPCHAU' }));
+    expect((o2 as { deliveryWarehouse?: string }).deliveryWarehouse).toBe('KHO-SHOPCHAU');
+    // Kho cũng là một đơn vị trên cây (cùng mã, chủ kho ở chi nhánh cha) nằm trong nhánh chi nhánh nhận → giữ kho đã chọn (lỗi 08/12 KHOTH-VNA).
+    const donViKho = await db.insertInto('branches').values({ tenant_id: tid, code: 'KHO-TH-CN01', name: 'Kho tổng (đơn vị)', accounting_unit_id: cha.accounting_unit_id, unit_parent_id: shop.id } as never).returning('id').executeTakeFirstOrThrow();
+    expect(donViKho.id).toBeTruthy();
+    await db.insertInto('warehouses').values({ tenant_id: tid, code: 'KHO-TH-CN01', branch_id: cha.id, name: 'Kho tổng CN01' }).execute();
+    const o3 = await save(receipt({ kind: 'order', docDate: '2026-10-21', outsideOrder: undefined, receiveBranches: ['SHOPCON'], deliveryWarehouse: 'KHO-TH-CN01' }));
+    expect((o3 as { deliveryWarehouse?: string }).deliveryWarehouse).toBe('KHO-TH-CN01');
+  });
 });

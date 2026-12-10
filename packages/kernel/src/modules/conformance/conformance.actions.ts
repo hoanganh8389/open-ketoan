@@ -25,7 +25,7 @@ import { approveRulepack, revokeRulepack, rulepackStates } from './conformance.a
 
 const tags = ['Kiểm chuẩn'];
 const result = z.enum(['PASS', 'FAIL', 'REVIEW_REQUIRED']);
-const layerResults = z.record(result).describe('Kết quả riêng của từng lớp được đánh giá: module · configuration · enterprise (ADR-0012, ba câu hỏi)');
+const layerResults = z.record(z.string(), result).describe('Kết quả riêng của từng lớp được đánh giá: module · configuration · enterprise (ADR-0012, ba câu hỏi)');
 const caseSchema = z.object({
   id: z.string(), version: z.string(), priority: z.string(),
   status: z.enum(['PASS', 'FAIL', 'ERROR', 'NOT_APPLICABLE', 'NOT_TESTED', 'REVIEW_REQUIRED']),
@@ -43,7 +43,7 @@ const runSchema = z.object({
   layerResults,
   approvalBasis: z.enum(['upstream', 'local', 'mixed', 'none']).describe('Các ca PASS dựa trên duyệt nào; local / mixed ⇒ nhãn "Đạt theo duyệt của đơn vị", không phải nhãn Bizcity'),
   label: z.string().describe('Nhãn duy nhất được công bố: Passed Bizcity VN Conformance [...] — không phải chứng nhận nhà nước'),
-  counts: z.record(z.number()),
+  counts: z.record(z.string(), z.number()),
   profileVersion: z.number().nullable().describe('Phiên bản hồ sơ kế toán đã dùng; null = đơn vị chưa khai'),
   kitVersion: z.string().nullable(),
   kitHash: z.string(),
@@ -110,7 +110,7 @@ export const conformanceActions: AnyActionDef[] = [
     description: 'Tối đa `limit` lượt gần nhất (mới trước): ngày đánh giá, kết quả chung và theo lớp, số ca theo trạng thái, ai / lịch nào chạy. Dùng cho xu hướng; không có báo cáo đầy đủ.',
     permission: 'conformance:read', effect: 'read', idempotency: 'none',
     input: z.object({ limit: z.coerce.number().int().min(1).max(60).optional() }),
-    output: z.array(z.object({ id: z.string(), asOf: z.string(), result, layerResults, counts: z.record(z.number()), actor: z.string(), createdAt: z.string() })),
+    output: z.array(z.object({ id: z.string(), asOf: z.string(), result, layerResults, counts: z.record(z.string(), z.number()), actor: z.string(), createdAt: z.string() })),
     expose: { http: { method: 'GET', path: '/api/v1/conformance/runs' }, mcp: false, ai: 'read' },
     handler: async (ctx, input) => (await listRuns(ctx.data.tx, ctx.tenant.id, input.limit ?? 12)).map((r) => ({
       id: String(r.id), asOf: ymd(r.as_of), result: r.result, layerResults: json<Record<string, z.infer<typeof result>>>(r.layer_results ?? {}),

@@ -46,7 +46,8 @@ export interface PreflightResult {
   libraryFindings: LibraryFindingEntry[];
 }
 
-type ZodIssueLike = { code: string; path: (string | number)[]; received?: unknown; expected?: unknown; options?: unknown[]; validation?: unknown; type?: string };
+// [2026-12-04 05:53 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — zod 4: invalid_union (+ discriminator), invalid_value (values), invalid_format; invalid_type không còn received ⇒ xét giá trị thật
+type ZodIssueLike = { code: string; path: (string | number)[]; received?: unknown; expected?: unknown; options?: unknown[]; values?: unknown[]; discriminator?: string; validation?: unknown; type?: string; message?: string };
 
 const pathOf = (p: (string | number)[]) => p.reduce<string>((s, k) => (typeof k === 'number' ? `${s}[${k}]` : s ? `${s}.${k}` : k), '') || null;
 const isDateField = (p: (string | number)[]) => /date$/i.test(String(p[p.length - 1] ?? ''));
@@ -58,8 +59,11 @@ function shapeFinding(i: ZodIssueLike, raw: unknown): IntakeFinding {
   switch (i.code) {
     case 'invalid_union_discriminator':
       return intakeFinding('IN-SHAPE-004', path, { got, expected: (i.options ?? []).join(', ') });
+    case 'invalid_union':
+      if (i.discriminator !== undefined) return intakeFinding('IN-SHAPE-004', path, { got, expected: (i.options ?? []).join(', ') });
+      return intakeFinding('IN-SHAPE-002', path, { got });
     case 'invalid_type':
-      return i.received === 'undefined'
+      return i.received === 'undefined' || (i.received === undefined && got === undefined)
         ? intakeFinding('IN-SHAPE-001', path, { expected: String(i.expected ?? '') })
         : intakeFinding('IN-SHAPE-002', path, { got, expected: String(i.expected ?? '') });
     case 'too_small':
@@ -68,8 +72,10 @@ function shapeFinding(i: ZodIssueLike, raw: unknown): IntakeFinding {
       return intakeFinding('IN-SHAPE-005', path, { got: typeof got === 'string' ? `${got.length} ký tự` : Array.isArray(got) ? `${got.length} phần tử` : got });
     case 'invalid_enum_value':
     case 'invalid_literal':
-      return intakeFinding('IN-SHAPE-006', path, { got, expected: (i.options ?? (i.expected !== undefined ? [i.expected] : [])).join(', ') });
+    case 'invalid_value':
+      return intakeFinding('IN-SHAPE-006', path, { got, expected: (i.values ?? i.options ?? (i.expected !== undefined ? [i.expected] : [])).join(', ') });
     case 'invalid_string':
+    case 'invalid_format':
       return isDateField(i.path) ? intakeFinding('IN-SHAPE-003', path, { got, expected: 'YYYY-MM-DD' }) : intakeFinding('IN-SHAPE-002', path, { got });
     default:
       return isDateField(i.path) ? intakeFinding('IN-SHAPE-003', path, { got, expected: 'YYYY-MM-DD' }) : intakeFinding('IN-SHAPE-002', path, { got });
@@ -158,7 +164,9 @@ export async function preflight(trx: Db, auth: AuthContext, raw: unknown, opts: 
   if (skus.length) {
     const have = new Set((await trx.selectFrom('products').select('sku').where('tenant_id', '=', auth.tenantId).where('sku', 'in', skus).execute()).map((p) => p.sku));
     // [2026-11-05 01:10 PM Nguyễn Văn Thủy] PHASE-026 — S026-20: mã cũ đã đổi / đã gộp vẫn hợp lệ, không phải mã lạ (0068) (đóng góp)
-    const old = await sql<{ code: string }>`SELECT code FROM unnest(${skus.filter((s) => !have.has(s))}::text[]) AS code WHERE bizcity_item_code_taken(${auth.tenantId}::bigint, code) IS NOT NULL`.execute(trx);
+    const old = await sql<{ code: string }>`SELECT code FROM unnest(${skus.filter((s) => !have.has(s))}::text[]) AS code WHERE bizcity_item_code_taken(${auth.tenantId}::bigint, code) IS NOT NULL
+      OR bizcity_is_provisional_code(${auth.tenantId}::bigint, code)`.execute(trx);
+    // [2026-12-04 07:40 PM Nguyễn Văn Thủy] HD — mã tạm hàng NCC chưa ghép (0204) không phải mã lạ (đóng góp)
     for (const o of old.rows) have.add(o.code);
     // [2026-11-03 11:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-024 — D024-3: đơn vị tắt tự thêm mặt hàng → mã lạ là IN-ITEM-001 (chặn, cùng luật cửa nạp); bật → IN-MD-004 (gợi ý) như cũ
     const strict = !CASH_TYPES.has(String(r.docType)) && (await itemAutoCreate(trx, auth.tenantId)) === 'off';

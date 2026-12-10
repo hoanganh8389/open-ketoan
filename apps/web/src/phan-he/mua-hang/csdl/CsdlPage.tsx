@@ -29,7 +29,7 @@ export function CsdlPage() {
   const open = (name: string) => { setTable(name); setTab('bang'); };
   return (
     <>
-      <PageHeader title="Cơ sở dữ liệu mua hàng" code="MH13" helpKey="mua-hang-csdl"
+      <PageHeader title="Tài liệu thiết kế dữ liệu mua hàng" code="MH13" helpKey="mua-hang-csdl"
         subtitle="Thiết kế CSDL phân hệ Mua hàng: bảng nào, vì sao, quy trình ghi đọc từng bước, ĐVT quy về ĐVT nhỏ nhất, 25 tình huống — cấu trúc đọc thẳng từ CSDL thật" />
       <div className="card" style={{ padding: '6px 12px' }}>
         <div className="tabs" style={{ margin: 0, flexWrap: 'wrap' }}>{TABS.map(([k, l]) => <button key={k} className={`tab ${tab === k ? 'active' : ''}`} onClick={() => setTab(k)}>{l}</button>)}</div>
@@ -67,7 +67,7 @@ const TERMS: [string, string, string][] = [
   ['Hợp đồng mua hàng — danh mục hợp đồng, loại NCC hàng hoá (số HĐ, NCC, hàng hoá, kỳ thanh toán, tệp scan, thanh lý)', 'dimensions, contract_schedules', 'MH11 → thẻ Hợp đồng · MH29 Hợp đồng mua hàng'],
   ['Giá mua / chính sách / phiếu thuộc hợp đồng nào', 'supplier_products.contract_code, purchase_policies.scope, purchase_documents.data', 'Bước 3–4 của hợp đồng · cột Hợp đồng ở MH11'],
   ['Sổ chứng từ chung: đầu phiếu, trạng thái, phiên bản, liên kết', 'business_documents, document_versions, document_links', 'HT18 Sổ chứng từ'],
-  ['Nhà cung cấp, nhóm NCC', 'partners, partner_groups', 'MH01 Nhà cung cấp · DM08 Nhóm NCC'],
+  ['Nhà cung cấp, nhóm NCC', 'partners, partner_groups', 'DM13 Nhà cung cấp · DM08 Nhóm NCC'],
   ['Mặt hàng + cây Ngành → Nhãn → Nhóm (nhãn khai MỘT chỗ ở đây)', 'products (industry_code, brand_code, group_code), item_classes', 'DM10 Danh mục mặt hàng · DM11 Nhóm hàng (cây)'],
   ['Mã hàng: mã ngắn nhóm cấp 1 + 2 + 3 + số thứ tự 3 số; mã biến thể = mã cha + tối đa 2 chữ ở đầu / cuối', 'products.sku · products.parent_sku · item_classes.sku_code (mã ngắn của nhóm)', 'Quản lý mặt hàng → Thêm → Mã mới (chọn nhóm cấp 3) / Mã biến thể (chọn mã cha)'],
   ['Gửi lên thuế: căn cứ duy nhất để tách khỏi thuế (Nội bộ luôn tắt)', 'products.send_to_tax', 'DM10 → thẻ Thông tin, cột Gửi thuế'],
@@ -77,17 +77,18 @@ const TERMS: [string, string, string][] = [
   ['Giá mua riêng của sản phẩm', 'supplier_products (NCC trống)', 'DM10 → thẻ Mua hàng'],
   ['Giá mua theo từng NCC, mã bên NCC', 'supplier_products', 'Hồ sơ NCC → Hợp đồng & giá → Mặt hàng & giá'],
   ['Chính sách: CK, KM, thưởng, hạn mức, hạn trả', 'purchase_policies', 'MH04 Chính sách · Hồ sơ NCC'],
-  ['Cơ cấu tổ chức → đơn vị cấp 3 (kho mã xx000 nhận hàng) → cửa hàng: tính từ cây đơn vị', 'branches.unit_parent_id, branches.purchase_branch_id → branches.level, branches.parent_id · warehouses', 'DM16 Cơ cấu tổ chức'],
+  // [2026-11-25 kiennt] NT-MH-012 — mô tả quy tắc lai (đóng góp)
+  ['Cơ cấu tổ chức → đơn vị cấp 3 (kho tổng mã xx000 hoặc tên có chữ "Kho") → cửa hàng; cửa hàng chưa thuộc kho tổng nào thì theo đơn vị cha trực tiếp: tính từ cây đơn vị', 'branches.unit_parent_id, branches.purchase_branch_id → branches.level, branches.parent_id · warehouses', 'DM16 Cơ cấu tổ chức'],
   ['Tồn max / min theo chi nhánh – kho – mã', 'stock_levels', 'MH16 Tồn max · DM10 → thẻ Mua hàng'],
   ['Số ngày đo bán, số ngày đủ hàng, cách chuyển (riêng mã)', 'stock_sku_settings', 'MH16 → nút ⚙ / cột Chuyển xuống shop'],
   ['Phiếu đăng ký tồn max (mã có sẵn / hàng mới × shop)', 'stock_max_requests', 'MH17 Phiếu đăng ký tồn max · API cho POS'],
   ['Công thức đặt hàng của chi nhánh cha', 'order_formulas', 'MH18 Công thức đặt hàng'],
-  ['Đề nghị chuyển hàng kho → shop', 'transfer_requests', 'MH19 Chuyển hàng xuống shop · API cho kho / POS'],
+  ['Đề nghị chuyển hàng kho → shop', 'transfer_requests', 'MH19 Điều chuyển hàng về cửa hàng · API cho kho / POS'],
   ['Nhập dữ liệu khởi đầu từ Excel: giá mua NCC, cân tồn (phiếu điều chỉnh kho +/−), tồn max', 'supplier_products · accounting_events + inventory_movements (stock_adjustment) · stock_levels', 'MH20 Nhập dữ liệu khởi đầu'],
   ['Mã + tên hàng bên NCC, ghi chú mặt hàng NCC', 'supplier_products.ncc_sku, ncc_name, note', 'Hồ sơ NCC → Hợp đồng & giá → Mặt hàng & giá'],
   ['Chiết khấu riêng từng mã (bảng nghìn mã, nhập Excel)', 'purchase_policies (kind item_discount)', 'Hồ sơ NCC → Chiết khấu & khuyến mại'],
   ['Đơn đặt, phiếu nhập, trả hàng, trả tiền…', 'purchase_documents', 'MH11 Tổng hợp mua hàng (chứng từ mua hàng)'],
-  ['Hoá đơn đầu vào của NCC (đầu hoá đơn: mẫu số, ký hiệu, số, ngày, MST, tổng tiền)', 'supplier_invoices', 'MH22 Hoá đơn NCC · Hồ sơ NCC → thẻ Hoá đơn NCC'],
+  ['Hoá đơn đầu vào (đầu hoá đơn: mẫu số, ký hiệu, số, ngày, MST, tổng tiền)', 'supplier_invoices', 'MH22 Hoá đơn NCC · Hồ sơ NCC → thẻ Hoá đơn NCC'],
   ['Dòng hoá đơn theo cách NCC ghi + mã / ĐVT bên mình đã nhận diện', 'supplier_invoice_lines', 'MH22 → mở hoá đơn → thẻ Hàng hoá'],
   ['Nhận diện mã hàng NCC (dữ liệu học: NCC ghi gì → mã nào bên mình)', 'supplier_item_aliases', 'MH22 → Bảng nhận diện mã'],
   ['Hợp đồng, CO, CQ, báo giá, ảnh / PDF / XML hoá đơn (tệp)', 'document_attachments', 'Hồ sơ NCC / phiếu / hoá đơn NCC → Tệp đính kèm'],
@@ -282,7 +283,7 @@ function Diagram({ onOpen }: { onOpen: (n: string) => void }) {
 
 const STEPS: { title: string; screen: string; reads: string[]; writes: string[]; auto: string[]; rules: string[] }[] = [
   { title: '1. Khai báo danh mục', screen: 'DM13 / form NCC · DM08 Nhóm NCC · DM10 Mặt hàng (thẻ ĐVT) · DM15 Danh mục ĐVT', reads: ['unit_names'], writes: ['partners', 'partner_groups', 'products', 'product_units', 'unit_names'],
-    auto: ['Chọn nhóm sản phẩm (cây ngành → nhãn → nhóm) → tự sinh mã hàng (ngành 2 + nhãn 3 + nhóm 1 + số 3; quà Q + 3 + 1 + 4; đuôi K/M/Q/T/Z…) và tự điền ngành, nhãn; đoạn mã của nhóm chưa khai thì suy từ mã đang có', 'Đối tượng chọn vai trò Nhà cung cấp / Khách hàng (tích một hoặc cả hai — also_kinds); NCC dùng một bộ tên / MST / địa chỉ chính thức như trên hoá đơn', 'Tên ĐVT mới khai ở mặt hàng → CSDL tự thêm vào unit_names (trigger, mọi đường ghi)', 'Gõ "hộp" → lưu thành "Hộp" theo đúng danh mục', 'ĐVT tỉ lệ 1 tự thành ĐVT của mặt hàng (products.unit)'],
+    auto: ['Chọn nhóm sản phẩm (cây ngành → nhãn → nhóm) → tự sinh mã hàng (ngành 2 + nhãn 3 + nhóm 1 + số 3; quà Q + 3 + 1 + 4; đuôi K/M/Q/T/Z…) và tự điền ngành, nhãn; đoạn mã của nhóm chưa thiết lập thì suy từ mã đang có', 'Đối tượng chọn vai trò Nhà cung cấp / Khách hàng (tích một hoặc cả hai — also_kinds); NCC dùng một bộ tên / MST / địa chỉ chính thức như trên hoá đơn', 'Tên ĐVT mới khai ở mặt hàng → CSDL tự thêm vào unit_names (trigger, mọi đường ghi)', 'Gõ "hộp" → lưu thành "Hộp" theo đúng danh mục', 'ĐVT tỉ lệ 1 tự thành ĐVT của mặt hàng (products.unit)'],
     rules: ['Mỗi mặt hàng đúng một ĐVT tỉ lệ 1, không trùng tên (kể cả khác hoa thường), tỉ lệ > 0', 'Tối đa một ĐVT bán chính, một ĐVT mua mặc định', 'Tên ĐVT đang dùng không đổi tên / không xoá (phiếu cũ ghi theo tên)'] },
   { title: '1b. Hợp đồng mua (gốc của giá, chính sách, phiếu)', screen: 'MH11 → thẻ Hợp đồng → Thêm hợp đồng (từng bước: thông tin → NCC → hàng hoá → giá & chính sách → tệp, thanh lý và nhật ký)', reads: ['partners', 'products'], writes: ['dimensions', 'contract_schedules', 'supplier_products', 'purchase_policies', 'document_attachments'],
     auto: ['Hợp đồng vào sổ chứng từ chung (purchase.contract, đang thực hiện → thanh lý = hoàn tất)', 'Nút điền nhanh các mã đã khai trong hợp đồng vào bảng giá / chính sách', 'Nhân bản hợp đồng', 'Mỗi lần lưu ghi nhật ký JSONL kèm trường đổi (cũ → mới)'],
@@ -296,7 +297,7 @@ const STEPS: { title: string; screen: string; reads: string[]; writes: string[];
   { title: '4a. Phân cấp + tồn max (gốc của chia hàng và đặt mua)', screen: 'DM16 Sơ đồ tổ chức · MH16 Tồn max · MH17 Phiếu đăng ký tồn max (2 lần / tháng, POS gửi qua API) · MH18 Công thức', reads: ['branches', 'warehouses', 'inventory_movements', 'stock_sku_settings', 'order_formulas'], writes: ['branches', 'stock_levels', 'stock_sku_settings', 'stock_max_requests', 'order_formulas'],
     auto: ['Tự xếp phân cấp theo mã (xx000 = chi nhánh cha, cùng 2 số đầu = shop)', 'Gợi ý max shop = bán / ngày (đo N ngày, mặc định 7) × số ngày đủ hàng; max kho = tổng max shop + % dự phòng', 'Phiếu đăng ký: điền sẵn mọi mã của shop + gợi ý; lệch nhỏ thì duyệt tự động; duyệt = ghi stock_levels', 'Hàng mới chưa có mã: bảng mặt hàng × shop, gắn mã sau thì ghi max'],
     rules: ['Chỉ 2 cấp: chi nhánh cha không có cha, shop phải có cha là chi nhánh cha', 'Max theo (chi nhánh, kho, mã); kho trống = kho mặc định', 'Mã phải có trong danh mục mới ghi max; min ≤ max'] },
-  { title: '4b. Chuyển hàng xuống shop', screen: 'MH19 Chuyển hàng xuống shop', reads: ['stock_levels', 'inventory_movements', 'accounting_events', 'stock_sku_settings', 'transfer_requests'], writes: ['transfer_requests'],
+  { title: '4b. Điều chuyển hàng về cửa hàng', screen: 'MH19 Điều chuyển hàng về cửa hàng', reads: ['stock_levels', 'inventory_movements', 'accounting_events', 'stock_sku_settings', 'transfer_requests'], writes: ['transfer_requests'],
     auto: ['Thiếu = max shop − tồn shop − đi đường đến shop − đề nghị đã chốt chưa làm', 'Làm tròn thùng: tự động (≥ nửa thùng lên thùng) / nguyên thùng / lẻ', 'Kho không đủ → ưu tiên shop thiếu nhiều nhất so với max', 'Chốt → mỗi shop một đề nghị DNC…; kho / POS quét qua API'],
     rules: ['Đi đường = xuất − đã nhận theo cặp phiếu chuyển (đầu đi trừ tồn ngay khi xuất)', 'Không chia quá tồn của kho xuất'] },
   { title: '4c. Phân tích đặt hàng → đơn đặt gửi NCC', screen: 'MH02 Phân tích đặt hàng · Chứng từ → Đơn đặt hàng (mẫu Excel NCC)', reads: ['order_formulas', 'stock_levels', 'inventory_movements', 'purchase_documents', 'supplier_products', 'product_units', 'purchase_policies'], writes: ['purchase_documents'],
@@ -305,7 +306,7 @@ const STEPS: { title: string; screen: string; reads: string[]; writes: string[];
   { title: '5. Nhập kho (từ đơn hoặc độc lập)', screen: 'Chứng từ → Phiếu nhập kho / Lập phiếu nhập từ đơn / Nhập Excel', reads: ['purchase_documents', 'product_units'], writes: ['purchase_documents'],
     auto: ['Chép phần CÒN LẠI của đơn (giao nhiều lần), hàng tặng theo tỷ lệ', 'Giao một phần là bình thường (thông tin), nhận thừa / lệch giá thì cảnh báo — so theo ĐVT nhỏ nhất', 'Đổi mã K/M/Q/T so với đơn → phải duyệt'],
     rules: ['ref_ids nối phiếu với đơn; số hoá đơn + ký hiệu + MST duy nhất (chỉ mục)'] },
-  { title: '5b. Hoá đơn NCC → nhận diện mã → đối soát phiếu nhập', screen: 'MH22 Hoá đơn đầu vào của NCC (Nhập Excel · Quét ảnh / PDF qua AI · Thêm tay) · Hồ sơ NCC → thẻ Hoá đơn NCC · Phiếu nhập → khung Kiểm tra', reads: ['supplier_item_aliases', 'supplier_products', 'products', 'product_units', 'purchase_documents', 'purchase_policies'], writes: ['supplier_invoices', 'supplier_invoice_lines', 'supplier_item_aliases', 'document_attachments'],
+  { title: '5b. Hoá đơn NCC → nhận diện mã → đối soát phiếu nhập', screen: 'MH22 Hoá đơn đầu vào (Nhập Excel · Quét ảnh / PDF qua AI · Thêm tay) · Hồ sơ NCC → thẻ Hoá đơn NCC · Phiếu nhập → khung Kiểm tra', reads: ['supplier_item_aliases', 'supplier_products', 'products', 'product_units', 'purchase_documents', 'purchase_policies'], writes: ['supplier_invoices', 'supplier_invoice_lines', 'supplier_item_aliases', 'document_attachments'],
     auto: ['Đọc hoá đơn (Excel gom theo ký hiệu + số; AI trả khuôn chung) → chuẩn hoá: giá gồm thuế quy về chưa thuế, dòng giá 0 = hàng tặng, tự cộng tổng nếu thiếu', 'Nhận diện mã theo thứ tự tin cậy: đã học (supplier_item_aliases, theo mã NCC rồi theo tên) → khai mặt hàng NCC (supplier_products.ncc_sku / ncc_name) → NCC ghi đúng mã mình → chỉ GỢI Ý (giống tên, cùng quy cách 400g / 800g, mặt hàng NCC có bán được cộng điểm)', 'Người dùng chọn mã cho dòng chưa nhận diện → lưu là HỌC (ghi / cộng số lần gặp ở supplier_item_aliases)', 'ĐVT bên mình = ĐVT đã khai trùng tên ĐVT NCC ghi, không có thì ĐVT mua mặc định', 'Phiếu nhập có số hoá đơn trùng hoá đơn đã lưu → đối soát từng mã: SL quy ĐVT nhỏ nhất, giá chưa thuế sau CK, thuế suất, tổng thanh toán (cộng mọi phiếu cùng hoá đơn)', '"Lập phiếu nhập từ hoá đơn" → phiếu nhập điền sẵn dòng, giá, thuế, số / ngày hoá đơn'],
     rules: ['Một hoá đơn còn hiệu lực / NCC × ký hiệu × số (bỏ số 0 đầu) — chỉ mục duy nhất', 'Mã / ĐVT bên mình phải có trong danh mục; dòng chưa nhận diện vẫn lưu được (chọn sau)', 'Hoá đơn chỉ huỷ (bắt buộc lý do), không xoá; huỷ xong số được dùng lại', 'Lệch hoá đơn là cảnh báo (inv_diff), không chặn duyệt phiếu nhập', 'Xoá một cách ghi đã học: nhật ký JSONL ghi đủ nội dung'] },
   { title: '6. Phân tích mỗi lần sửa phiếu', screen: 'Bảng "Trợ lý mua hàng" cạnh form', reads: ['purchase_policies', 'supplier_products', 'product_units', 'debt_items', 'purchase_documents'], writes: [],

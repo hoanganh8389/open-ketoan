@@ -25,6 +25,7 @@ import { DataGrid, type Column } from '@/components/DataGrid';
 import { PrintButton } from '@/components/print';
 import { VAT_RETURN_TEMPLATES } from '../mauIn/baoCaoThue';
 import { BangKe, BKBR_GROUPS, BKMV_GROUPS, MANUAL, SupplementDialog, computeForm, type BkRow, type FormLine, type Manual } from './StatementPages';
+import { NgayInput } from '@/components/NgayInput';
 
 type Kind = 'month' | 'quarter';
 type Appx = 'BKBR' | 'BKMV' | 'PL204';
@@ -311,7 +312,7 @@ function ToKhai({ o, existing, onClose, onSaved }: { o: Open; existing?: Saved; 
             <Field label="Họ và tên"><input className="input" disabled={final} value={info.agentStaff ?? ''} onChange={(e) => setInfo({ ...info, agentStaff: e.target.value })} /></Field>
             <Field label="Người ký (*)"><input className="input" disabled={final} value={info.signer ?? ''} onChange={(e) => setInfo({ ...info, signer: e.target.value })} /></Field>
             <Field label="Chứng chỉ hành nghề số"><input className="input" disabled={final} value={info.agentCert ?? ''} onChange={(e) => setInfo({ ...info, agentCert: e.target.value })} /></Field>
-            <Field label="Ngày ký (*)"><input className="input" type="date" disabled={final} value={info.signDate ?? ''} onChange={(e) => setInfo({ ...info, signDate: e.target.value })} /></Field>
+            <Field label="Ngày ký (*)"><NgayInput className="input" disabled={final} value={info.signDate ?? ''} onChange={(e) => setInfo({ ...info, signDate: e.target.value })} /></Field>
           </div>
         </div>
       )}
@@ -397,7 +398,7 @@ function ChonCt({ rows, chosen, onClose, onOk }: { rows: Row[]; chosen: string[]
         <div className="table-wrap" style={{ maxHeight: 'calc(100vh - 300px)', overflow: 'auto' }}>
           <table className="grid">
             <thead><tr><th style={{ width: 36 }}><input type="checkbox" checked={shown.length > 0 && shown.every((r) => sel.has(r.id))} onChange={(e) => setSel((x) => { const n = new Set(x); shown.forEach((r) => (e.target.checked ? n.add(r.id) : n.delete(r.id))); return n; })} /></th>
-              <th>Số hóa đơn</th><th>Ngày hóa đơn</th><th>Số chứng từ</th><th>Tên người mua</th><th>Mã số thuế</th><th className="num">Giá trị HHDV</th></tr></thead>
+              <th>Số hoá đơn</th><th>Ngày hoá đơn</th><th>Số chứng từ</th><th>Tên người mua</th><th>Mã số thuế</th><th className="num">Giá trị HHDV</th></tr></thead>
             <tbody>
               <tr className="bold"><td /><td>Tổng</td><td /><td /><td /><td /><td className="num"><Money value={shown.filter((r) => sel.has(r.id)).reduce((x, r) => x + r.amount, 0)} blankZero={false} /></td></tr>
               {shown.map((r) => <tr key={r.id} className="clickable" onClick={() => tog(r.id)}><td><input type="checkbox" checked={sel.has(r.id)} readOnly /></td><td className="mono">{r.invoiceNo}</td><td>{date(r.date)}</td><td className="mono">{r.docNo}</td><td>{r.name}</td><td className="mono">{r.taxCode}</td><td className="num"><Money value={r.amount} blankZero={false} /></td></tr>)}
@@ -455,7 +456,7 @@ async function xuatExcel(d: VatData, values: Record<string, number>, purchases: 
     ...d.form.map((l) => [l.stt, l.name, l.value ? `[${l.value}]` : '', l.value ? (l.value === '21' ? (values['21'] ? 'Có' : 'Không') : values[l.value] ?? 0) : '', l.tax ? `[${l.tax}]` : '', l.tax ? values[l.tax] ?? 0 : ''])]);
   const bk = (title: string, groups: string[], rows: Row[], kind: 'ban' | 'mua') => {
     const out: (string | number)[][] = [[title], [`Kỳ tính thuế: ${d.label}`], [],
-      ['STT', 'Số hóa đơn', 'Ngày, tháng, năm lập hóa đơn', kind === 'ban' ? 'Tên người mua' : 'Tên người bán', kind === 'ban' ? 'Mã số thuế người mua' : 'Mã số thuế người bán', kind === 'ban' ? 'Doanh thu chưa có thuế GTGT' : 'Giá trị HHDV mua vào chưa có thuế', 'Thuế GTGT', 'Chi nhánh']];
+      ['STT', 'Số hoá đơn', 'Ngày, tháng, năm lập hoá đơn', kind === 'ban' ? 'Tên người mua' : 'Tên người bán', kind === 'ban' ? 'Mã số thuế người mua' : 'Mã số thuế người bán', kind === 'ban' ? 'Doanh thu chưa có thuế GTGT' : 'Giá trị HHDV mua vào chưa có thuế', 'Thuế GTGT', 'Chi nhánh']];
     groups.forEach((g, gi) => {
       const list = rows.filter((r) => r.group === gi + 1);
       out.push([`${gi + 1}. ${g}`]);

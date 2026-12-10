@@ -23,7 +23,7 @@ import { sql } from 'kysely';
 import { toCents, fromCents } from '@ketoan/contracts';
 import type { Db } from '@bizcity/platform/db/client';
 import { toNumber } from '@bizcity/platform/db/client';
-import type { Account } from '@bizcity/platform/db/types';
+import type { Account } from '@ketoan/legacy/db-types';
 import { Errors, withErrorContext } from '@bizcity/platform/core/errors';
 import { periodRepository } from '../periods/period.repository.js';
 import { NO_PARTNER_ID, ledgerRepository } from './ledger.repository.js';

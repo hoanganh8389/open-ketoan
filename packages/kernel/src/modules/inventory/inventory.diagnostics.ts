@@ -24,13 +24,14 @@ const cogsRuns = (s: DiagScope) => sql`
 /**
  * Giá trị sổ kho và số dư sổ cái tới ngày cuối phạm vi, theo (chi nhánh, mặt hàng). Sổ kho định giá như sổ chi tiết hàng
  * (giá trị chứng từ, hoặc số lượng × đơn giá vốn tháng; chuyển đến lấy nhóm giá của bên gửi — cùng công thức valuedMovements
- * của module kho). TK hàng tồn kho = inventory_account của các nhóm hạch toán đơn vị đã khai. Cặp còn dòng chưa định giá bị
+ * của module kho). TK hàng tồn kho = TK kho của ACC41 (khoá inventory) và TK của các loại kho
+ * ([2026-12-04 11:40 AM Nguyễn Văn Thủy] DM10 — bỏ nhóm hạch toán (đóng góp)). Cặp còn dòng chưa định giá bị
  * bỏ qua (đã có bảng kiểm "chưa tính giá vốn"); dòng sổ cái không gắn mặt hàng gom vào mã rỗng. Lệch ≥ 1 đồng thì báo.
  */
 const ledgerVsStock = (s: DiagScope) => {
   const to = s.to ? sql`${s.to}::date` : sql`current_date`;
   return sql`
-    WITH acc AS (SELECT inventory_account AS code FROM product_posting_groups WHERE tenant_id = ${s.tenantId}
+    WITH acc AS (SELECT account_code AS code FROM posting_defaults WHERE tenant_id = ${s.tenantId} AND key = 'inventory' AND account_code <> ''
                  UNION SELECT a.code FROM warehouse_types t JOIN accounts a ON a.tenant_id = t.tenant_id AND a.code = t.account_prefix AND a.is_posting WHERE t.tenant_id = ${s.tenantId} AND t.account_prefix <> '' AND t.deleted_at IS NULL),
          gl AS (SELECT l.branch_id, coalesce(l.product_sku, '') AS sku, sum(l.debit - l.credit) AS v FROM ledger_lines l
                  WHERE l.tenant_id = ${s.tenantId} AND l.account_code IN (SELECT code FROM acc) AND l.posting_date <= ${to} ${branchCond(s, 'l')}

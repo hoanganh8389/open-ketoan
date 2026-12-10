@@ -1,6 +1,6 @@
 ---
 name: build-pos-with-open-ketoan
-description: Xây hoặc nối một app bán hàng (POS, bán lẻ, đơn online, ERP, CRM, kho) vào phần mềm kế toán open-ketoan qua cửa nạp chứng từ, đúng hợp đồng bizcity_ledger_intake@1, tới lúc thấy bút toán thật trong sổ. Dùng khi người dùng muốn POS / app bán hàng / ERP / CRM "đẩy đơn sang kế toán", "ghi sổ", "hạch toán tự động", "tích hợp open-ketoan", "send sales to accounting", "point of sale integration". Không dùng để sửa Kernel, luật định khoản hay hệ thống tài khoản.
+description: Xây hoặc nối một app bán hàng (POS, bán lẻ, đơn online, ERP, CRM, kho) vào phần mềm kế toán open-ketoan qua cửa nạp chứng từ, đúng hợp đồng bizcity_ledger_intake@1, tới lúc thấy bút toán thật trong sổ. Dùng khi người dùng muốn POS / app bán hàng / ERP / CRM "đẩy đơn sang kế toán", "ghi sổ", "hạch toán tự động", "tích hợp open-ketoan", "send sales to accounting", "point of sale integration", hoặc nhắc open-kiot. Không dùng để sửa Kernel, luật định khoản hay hệ thống tài khoản.
 ---
 
 <!-- [2026-11-03 02:40 PM Johnny Chu - Chu Hoàng Anh] G3-01 — skill build-pos-with-open-ketoan: small win 4 bước, app gửi sự việc, Kernel định khoản -->
@@ -22,6 +22,20 @@ Bạn giúp dev nối app nghiệp vụ vào sổ kế toán. App **chỉ kể s
 7. Không sửa test, ví dụ mẫu hay kết quả mong đợi cho "khớp". Không sửa gì trong `packages/kernel`, `packages/contracts`, `db/`.
 8. **Một mặt hàng = một mã gửi sang sổ, suốt đời** (chuẩn C2). POS đổi mã nội bộ thì app giữ bảng ánh xạ và vẫn gửi mã cũ. Không dùng lại mã cho hàng khác.
 9. **Không tự tính giá vốn**, bỏ trống `lines[].cost` (chuẩn C1). Giá vốn bình quân tháng do kế toán tính ở ACC49.
+
+## open-kiot: POS bán lẻ của hệ sinh thái (đang P0, chưa có mã)
+
+<!-- [2026-12-01 10:17 PM Johnny Chu - Chu Hoàng Anh] OPENSILK — thêm open-kiot (POS bán lẻ cho chuỗi cửa hàng) vào skill: trạng thái P0, luật đề xuất dùng được ngay -->
+
+[open-kiot](https://github.com/hoanganh8389/open-kiot) là app POS bán lẻ cho chuỗi nhiều cửa hàng, viết trên OpenSilk, gửi chứng từ vào open-ketoan và nhận đơn từ open-cake. Hiện ở **P0**: nghiên cứu và ADR **đề xuất**, chưa có mã.
+
+- **Không** cài, không gọi API của open-kiot, không hứa với người dùng là đã có. Người dùng cần POS bây giờ → app của họ nối vào sổ theo skill này.
+- Luật đề xuất của open-kiot dùng được ngay cho POS đang viết (nói rõ là đề xuất):
+  - **Kế toán tắt, quầy vẫn bán**: đơn + dòng + thanh toán + chuyển động kho + outbox trong một transaction của POS; gửi chứng từ sang sổ **sau commit**, qua hàng đợi gửi lại.
+  - Khoá chống trùng theo **một lần bấm** của thu ngân; `docKey@version` ổn định; nhận (`pending`) khác ghi sổ (`posted`).
+  - Tiền không dùng float; làm tròn từng dòng.
+  - Đơn từ open-cake tới POS là `order_request` (khoá chống trùng, có chữ ký); POS nhận `partner.code`, không nhận `contact_id`.
+- Đọc ở repo open-kiot: [luật nghiệp vụ bán lẻ](https://github.com/hoanganh8389/open-kiot/blob/main/docs/research/02-retail-business-canon.md), [các ADR](https://github.com/hoanganh8389/open-kiot/tree/main/docs/adr).
 
 ## Đọc trước, đúng thứ tự (đường dẫn trong repo open-ketoan)
 

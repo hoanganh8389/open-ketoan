@@ -3,7 +3,7 @@
   "id": "bizcity.phieu-ban",
   "key": "phieu-ban",
   "kind": "module",
-  "version": "0.5.1",
+  "version": "0.8.0",
   "label": "Phiếu bán nhập tay",
   "description": "Phiếu bán / trả hàng do kế toán lập (BH10, BH11): nháp → duyệt nộp sổ (sale / sale_return) → bỏ duyệt đảo bút toán (NT-BH-015). Đơn đặt hàng BH20 (NT-BH-023): giữ hàng ở KCB; chuyến giao qua kho KHG, phí ship, COD, copy đơn (NT-BH-032).",
   "owners": ["@hoanganh8389"],
@@ -16,6 +16,7 @@
     { "key": "phieu-ban:write", "label": "Lập, sửa, duyệt, bỏ duyệt phiếu bán / trả hàng nhập tay", "roles": ["owner", "chief_accountant", "accountant"], "risk": "low" },
     { "key": "phieu-ban:order-approve", "label": "Duyệt / từ chối đơn đặt hàng chờ duyệt (vượt hạn mức nợ, nợ quá hạn)", "roles": ["owner", "chief_accountant"], "risk": "high" },
     { "key": "phieu-ban:giao-hang-lap", "label": "Giao hàng đơn đặt hàng — lập chuyến giao (Chờ lấy hàng) (NT-BH-032)", "roles": ["owner", "chief_accountant", "accountant"], "risk": "low" },
+    { "key": "phieu-ban:ban-buon", "label": "Lập / sửa phiếu bán và đơn đặt hàng Loại bán = Bán buôn (NT-BH-079)", "roles": ["owner", "chief_accountant", "accountant"], "risk": "high" },
     { "key": "phieu-ban:giao-hang-sua", "label": "Giao hàng đơn đặt hàng — cập nhật trạng thái chuyến: Đang giao (chuyển kho sang KHG), Đã giao (sinh phiếu bán nháp), Hoàn (NT-BH-032)", "roles": ["owner", "chief_accountant", "accountant"], "risk": "low" }
   ],
   "data": {
@@ -32,6 +33,7 @@
     "phieu-ban.doc.approve",
     "phieu-ban.doc.unapprove",
     "phieu-ban.doc.returnable",
+    "phieu-ban.doc.return-sources",
     "phieu-ban.quote.get",
     "phieu-ban.order.list",
     "phieu-ban.order.get",
@@ -51,7 +53,11 @@
     "phieu-ban.shipment.create",
     "phieu-ban.shipment.status",
     "phieu-ban.order.copy",
-    "phieu-ban.voucher.check"
+    "phieu-ban.voucher.check",
+    "phieu-ban.order.transfer-sources",
+    "phieu-ban.order.transfer-create",
+    "phieu-ban.order.hold",
+    "phieu-ban.customer.first-last"
   ],
   "ledger": {
     "submits": [
@@ -67,5 +73,5 @@
     ]
   },
   "ui": { "icon": "FileText", "color": "#0e7490", "order": 31 },
-  "settings": ["bizcity.phieu_ban.block_negative_stock", "bizcity.phieu_ban.hold_warehouses", "bizcity.phieu_ban.ship_warehouses", "bizcity.phieu_ban.ship_fee_sku", "bizcity.phieu_ban.cod_methods"]
+  "settings": ["bizcity.phieu_ban.block_negative_stock", "bizcity.phieu_ban.hold_warehouses", "bizcity.phieu_ban.ship_warehouses", "bizcity.phieu_ban.ship_fee_sku", "bizcity.phieu_ban.cod_methods", "bizcity.phieu_ban.wholesale_reason"]
 }

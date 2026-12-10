@@ -29,7 +29,8 @@
 /** K Kernel kế toán · P Platform chung · M Danh mục chuẩn · D Module nghiệp vụ · A Adapter · U UI kit (REUSE-MAP §1). */
 export const LAYERS = ['K', 'P', 'M', 'D', 'A', 'U'];
 /** Gốc mã nguồn có nhãn lớp. Khoá LAYER_MAP là đường dẫn tương đối với gốc (cùng bảng cho mọi gốc). packages/platform: D010-7 chặng 2. */
-export const LAYER_ROOTS = ['apps/api/src', 'packages/platform/src', 'packages/kernel/src', 'packages/module-sdk/src'];
+// [2026-12-02 03:11 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — gói lớp P @ketoan/legacy (khu cách ly kế toán nhận từ lõi open-silk, đợt A)
+export const LAYER_ROOTS = ['apps/api/src', 'packages/platform/src', 'packages/kernel/src', 'packages/module-sdk/src', 'packages/ketoan-legacy/src', 'packages/ledger-port/src']; // [2026-12-05 12:07 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đợt B: gói cổng sổ @ketoan/ledger-port
 export const TAG_RE = /^\/\/ @bizcity-layer ([KPMDAU](?:\+[KPMDAU])*) (\S+)\s*$/;
 
 /**
@@ -37,12 +38,22 @@ export const TAG_RE = /^\/\/ @bizcity-layer ([KPMDAU](?:\+[KPMDAU])*) (\S+)\s*$/
  * Đích viết theo TARGET-LAYOUT: kernel/…, data/…, permissions… (packages/*), modules/<key>, adapters/<x>, ui-kit/….
  */
 export const LAYER_MAP = [
+  // [2026-12-02 03:11 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — @ketoan/legacy: nhãn giữ như ở lõi open-silk
+  ['packages/ketoan-legacy/src/index.ts', 'P', 'ketoan-legacy'],
+  ['packages/ketoan-legacy/src/db-types.ts', 'P', 'data'],
+  ['packages/ketoan-legacy/src/catalog-warn.ts', 'P', 'audit'],
+  ['packages/ketoan-legacy/src/pos-installation-auth.ts', 'P', 'core/auth'],
+  ['packages/ketoan-legacy/src/signature.routes.ts', 'P', 'documents/signatures'],
+  ['packages/ketoan-legacy/src/authz-ke-toan.ts', 'P', 'permissions'], ['packages/ketoan-legacy/src/migrate-hooks.ts', 'P+A', 'data'], // [2026-12-06 02:32 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đợt C bước 1: bản sao preset vai + hook migration kế toán (cùng lớp với tệp gốc của lõi)
+  ['packages/ketoan-legacy/src/masterdata/', 'M', 'data/masterdata'], ['packages/ledger-port/src/', 'P', 'ledger-port'], // [2026-12-05 12:07 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đợt B
   ['app.ts', 'P', 'apps/api'],
   ['main.ts', 'P', 'apps/api'],
+  ['main-uar.ts', 'P', 'apps/api'], // [2026-12-06 07:47 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — B3b phần 2: đường khởi động UAR (createServer)
+  ['ketoan-legacy-nap.ts', 'P', 'apps/api'], // [2026-12-01 09:41 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 — tệp nạp khu cách ly kế toán do codemod đổi nguồn tạo (apps/api, packages/kernel)
   ['config/', 'P', 'bizcity.config'],
   ['core/errors.ts', 'P', 'actions'],
   ['core/http.ts', 'P', 'actions'],
-  ['core/json-schema.ts', 'P', 'actions'],
+  // core/json-schema.ts: lên lõi (@bizcity/platform/core/mcp › zodToJson) — S046-13
   ['core/actions.ts', 'P', 'actions'],
   ['core/quy-tac.ts', 'P', 'actions'], // [2026-11-23 01:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-040 — B10c-lõi (SC-LAYER-1): phủ tệp mới theo nhãn đang có
   ['core/metrics.ts', 'P', 'observability'],
@@ -137,7 +148,9 @@ export const LAYER_MAP = [
   ['modules/products/', 'M', 'data/masterdata'],
   ['modules/branches/', 'M', 'data/masterdata'],
   // [2026-11-20 Nguyễn Văn Thủy] modules/co-cau/ (cơ cấu tổ chức một bảng đơn vị, 0174 thay org-units) cùng lớp M danh mục với chi nhánh (đóng góp)
+  ['modules/sync/', 'M', 'data/masterdata'], // [2026-11-24 07:10 PM Johnny Chu - Chu Hoàng Anh] SPINE-3 — Q-SPINE-3: changefeed + digest danh mục (bizcity_sync@1), chỉ đọc trên items / partners / branches
   ['modules/co-cau/', 'M', 'data/masterdata'],
+  ['core/secrets.ts', 'P', 'secrets'], // [2026-11-25 11:32 PM Võ Hoàng] FLOW — platform.secrets: bí mật mã hoá theo đơn vị (BIZCITY-SECRETS-v1) (đóng góp)
   // [2026-11-10 09:00 PM Nguyễn Văn Thủy] PHASE-026 — modules/posting-flow/ (thiết kế hạch toán: lý do theo màn, sơ đồ dây chuyền) cùng lớp M danh mục (đóng góp)
   ['modules/posting-flow/', 'M', 'data/masterdata'],
   // [2026-11-10 05:00 PM Nguyễn Văn Thủy] PHASE-026 — bảng quy tắc định khoản (chạy thử gọi Kernel) và chương trình bán có hạn mức: lớp module (đóng góp)
@@ -150,7 +163,7 @@ export const LAYER_MAP = [
   ['modules/bank-accounts/', 'M', 'data/masterdata'],
   ['modules/catalog/', 'M', 'data/masterdata'],
   ['modules/catalog-trash/', 'M', 'data/masterdata'], // [2026-11-23 01:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-040 — B10c-lõi (SC-LAYER-1): phủ tệp mới theo nhãn đang có
-  ['modules/help/', 'M', 'platform/help'], // [2026-11-23 01:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-040 — B10c-lõi (SC-LAYER-1): phủ tệp mới theo nhãn đang có
+  // modules/help/: lên lõi (@bizcity/platform/core/help › mountHelpRoutes) — S046-14
   ['modules/catalog/catalog-notify.ts', 'P', 'events'],
   ['modules/dimensions/', 'P', 'data'],
   // ADR-0003: lịch hợp đồng là nghiệp vụ của module hop-dong.
@@ -158,7 +171,7 @@ export const LAYER_MAP = [
   ['modules/signatures/', 'P', 'documents/signatures'],
   ['modules/reference-documents/', 'P', 'documents/links'],
   ['modules/doc-refs/', 'P', 'documents'],
-  ['modules/print-templates/', 'U', 'ui-kit/print'],
+  // modules/print-templates/: lên lõi (@bizcity/platform/core/print › mountPrintRoutes) — S046-14
   ['modules/voucher-templates/', 'D', 'modules/ke-toan'],
   ['modules/assets/', 'D', 'modules/tai-san'],
   ['modules/access/', 'P', 'permissions'],
@@ -168,7 +181,6 @@ export const LAYER_MAP = [
   ['modules/auth/', 'P', 'permissions'],
   ['modules/auth/wp-sso.ts', 'A', 'adapters/wordpress'],
   ['modules/system/', 'P', 'module-sdk'],
-  ['modules/system/presence.ts', 'P', 'permissions'],
   ['modules/system/system.routes.ts', 'P', 'cli'],
   ['modules/system/diagnostics.ts', 'P', 'cli'],
   // packages/platform/src (D010-7 chặng 2): core/, db/, config/ dùng chung dòng ở trên; ba thư mục riêng của gói:
@@ -178,11 +190,8 @@ export const LAYER_MAP = [
   // packages/kernel/src (D010-7 chặng 3): modules/…, core/posting-modes.ts, db/seed.ts dùng chung dòng ở trên; gốc gói là cổng công khai.
   ['index.ts', 'K', 'kernel/public'],
   ['fastify-swagger.d.ts', 'K', 'kernel/public'],
-  ['modules/system/evidence.routes.ts', 'P', 'audit'],
-  ['modules/system/events.routes.ts', 'P', 'events'],
   ['modules/system/catalog-rules.routes.ts', 'P', 'bizcity.config'], // [2026-11-03 11:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-024 — HT09 duyệt luật nhắc, công tắc tự thêm mặt hàng
-  ['modules/system/findings.routes.ts', 'P', 'diagnostics'], // [2026-11-02 11:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-024 — thư viện mã hai cổng
-  ['modules/system/mcp.routes.ts', 'P', 'mcp'],
+  // modules/system/mcp.routes.ts: lên lõi (mountMcpRoutes) — S046-13
   ['modules/system/metrics.routes.ts', 'P', 'observability'],
   // [2026-11-01 10:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-019 — W2: Bàn điều tra (API trung gian đọc trace / log) → P observability
   ['modules/system/devtools.routes.ts', 'P', 'observability'],

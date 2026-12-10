@@ -188,5 +188,13 @@
     "icon": "Building2",
     "color": "#00838f",
     "order": 60
+  },
+  "events": {
+    "subscribes": [
+      {
+        "type": "mua-hang.receipt.asset-cards-posted",
+        "version": 1
+      }
+    ]
   }
 }

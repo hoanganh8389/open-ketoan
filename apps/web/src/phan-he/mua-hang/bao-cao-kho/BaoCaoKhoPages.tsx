@@ -12,7 +12,7 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { api, errorText } from '@/lib/api';
 import { PageHeader } from '@/components/PageHeader';
 import { FilterLayout } from '@/components/ReportPanel';
-import { BranchSelect } from '@/components/filters';
+import { BranchSelect, DateRange, DenNgay } from '@/components/filters';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { ChonNhomHang, useLocNhomHang } from '@/components/CayNhomHang';
 import { ErrorBox } from '@/components/ui';
@@ -25,6 +25,8 @@ interface OnHandRow { branchCode: string; warehouseCode: string; sku: string; na
 
 const monthStart = () => `${today().slice(0, 7)}-01`;
 const qtyCol = (key: keyof LedgerRow & string, header: string, cls: string, title?: string): Column<LedgerRow> => ({ key, header, type: 'qty', width: 110, sum: true, className: cls, title });
+// [2026-11-27 kiennt] NT-MH-026 — cột SỐ LƯỢNG TỒN (tồn đầu / tồn cuối / tồn) không có thì ghi 0, không để trống (đóng góp)
+const tonCol = (key: keyof LedgerRow & string, header: string, cls: string, title?: string): Column<LedgerRow> => ({ ...qtyCol(key, header, cls, title), showZero: true, value: (r) => Number(r[key] ?? 0) });
 
 export function SoKhoTheoMatHangPage() {
   const [f, setF] = useState({ from: monthStart(), to: today(), branchCodes: '', warehouseCodes: '', search: '' });
@@ -40,7 +42,7 @@ export function SoKhoTheoMatHangPage() {
   const columns: Column<LedgerRow>[] = [
     { key: 'sku', header: 'Mã hàng', type: 'code', width: 110 },
     { key: 'name', header: 'Tên hàng', width: 260 },
-    qtyCol('openQty', 'Σ tồn đầu', 'kb-open', 'Tồn trước ngày đầu kỳ'),
+    tonCol('openQty', 'Σ tồn đầu', 'kb-open', 'Tồn trước ngày đầu kỳ'),
     qtyCol('inQty', 'Σ nhập', 'kb-in', 'Nhập mua'),
     qtyCol('inReturnQty', 'Σ nhập lại', 'kb-inret', 'Khách hoàn trả lại cửa hàng — tồn TĂNG'),
     qtyCol('inTransferQty', 'Σ nhập nội bộ', 'kb-inb', 'Chiều NHẬN của phiếu chuyển kho'),
@@ -50,15 +52,14 @@ export function SoKhoTheoMatHangPage() {
     qtyCol('outAdjustQty', 'Σ xuất điều chỉnh', 'kb-adj', 'Phiếu xuất điều chỉnh của cửa hàng (luôn dương, bản chất là trừ kho)'),
     qtyCol('adjustQty', 'SL điều chỉnh (±)', 'kb-adj', 'Điều chỉnh cân tồn / kiểm kê, giữ dấu: dương là tăng kho, âm là giảm'),
     qtyCol('otherQty', 'Khác', 'kb-other', 'Phát sinh ngoài các luồng trên (vd nhận / xuất quà ở mua hàng) — luôn cộng vào để sổ cân'),
-    qtyCol('closeQty', 'Σ tồn cuối', 'kb-close', '= tồn đầu + nhập + nhập lại + nhập nội bộ − xuất nội bộ − xuất bán − xuất trả − xuất điều chỉnh + SL điều chỉnh + khác'),
+    tonCol('closeQty', 'Σ tồn cuối', 'kb-close', '= tồn đầu + nhập + nhập lại + nhập nội bộ − xuất nội bộ − xuất bán − xuất trả − xuất điều chỉnh + SL điều chỉnh + khác'),
     { key: 'unit', header: 'ĐVT', width: 70, className: 'kb-unit', title: 'ĐVT nhỏ nhất (tỉ lệ 1)' },
   ];
   return (
     <>
       <PageHeader title="Sổ kho theo mặt hàng" code="MH24" helpKey="mua-hang-bao-cao-kho" subtitle="Mỗi mặt hàng: tồn đầu, nhập, nhập lại, nhập / xuất nội bộ, xuất bán, xuất trả, xuất điều chỉnh, SL điều chỉnh ±, khác, tồn cuối — theo chi nhánh / mã kho đã chọn" />
       <FilterLayout filters={<form className="rp-form" onSubmit={(e) => { e.preventDefault(); set({ from: d.from, to: d.to, search: d.search.trim() }); setRan(true); }}>
-        <div className="field"><label>Từ ngày</label><input className="input" type="date" value={d.from} onChange={(e) => setD({ ...d, from: e.target.value })} /></div>
-        <div className="field"><label>Đến ngày</label><input className="input" type="date" value={d.to} onChange={(e) => setD({ ...d, to: e.target.value })} /></div>
+        <DateRange from={d.from} to={d.to} onChange={(a, b) => setD({ ...d, from: a, to: b })} />
         <BranchSelect value={f.branchCodes} onChange={(branchCodes) => set({ branchCodes })} warehouses={{ value: f.warehouseCodes, onChange: (warehouseCodes) => set({ warehouseCodes }) }} />
         <ChonNhomHang value={nhom} onChange={setNhom} />
         <div className="field"><label>Mã / tên hàng</label><input className="input" value={d.search} onChange={(e) => setD({ ...d, search: e.target.value })} /></div>
@@ -94,13 +95,13 @@ export function TonKhoTheoMatHangPage() {
     { key: 'sku', header: 'Mã hàng', type: 'code', width: 110 },
     { key: 'name', header: 'Tên hàng', width: 240 },
     { key: 'alias', header: 'Alias', type: 'code', width: 120, title: 'Mã vạch của mặt hàng' },
-    { key: 'qty', header: 'Số lượng', type: 'qty', width: 100, sum: true, className: 'kb-qty', title: 'Tồn tại ngày "Đến ngày" (ĐVT nhỏ nhất)' },
+    { key: 'qty', header: 'Số lượng', type: 'qty', width: 100, sum: true, className: 'kb-qty', title: 'Tồn tại ngày "Đến ngày" (ĐVT nhỏ nhất)', showZero: true, value: (r) => Number(r.qty ?? 0) }, // NT-MH-026: tồn 0 ghi 0
     { key: 'unitCost', header: 'Đơn giá', type: 'price', width: 100, title: 'Thành tiền ÷ số lượng (giá vốn bình quân / giá trị chứng từ)' },
     { key: 'amount', header: 'Thành tiền', type: 'money', width: 130, sum: true },
     { key: 'inTransit', header: 'SL đi đường', type: 'qty', width: 100, sum: true, title: 'Đã xuất chuyển đến chi nhánh này nhưng chưa nhận — tính vào kho mặc định của chi nhánh nhận' },
     { key: 'max', header: 'Tồn max', type: 'qty', width: 90, sum: true, title: 'Tồn max khai theo kho (MH16)' },
     { key: 'min', header: 'Tồn min', type: 'qty', width: 90, sum: true },
-    { key: 'need', header: 'SL cần nhập', type: 'qty', width: 110, sum: true, className: 'kb-need', title: '= Tồn max − số lượng. Âm (đỏ) = đang dư so với tồn max; trống = chưa khai tồn max',
+    { key: 'need', header: 'SL cần nhập', type: 'qty', width: 110, sum: true, className: 'kb-need', title: '= Tồn max − số lượng. Âm (đỏ) = đang dư so với tồn max; trống = chưa thiết lập tồn max',
       render: (r) => (r.need === null ? '' : <span style={r.need < 0 ? { color: '#dc2626' } : undefined}>{r.need.toLocaleString('vi-VN', { maximumFractionDigits: 4 })}</span>) },
     { key: 'unit', header: 'ĐVT', width: 70, className: 'kb-unit' },
   ];
@@ -108,7 +109,7 @@ export function TonKhoTheoMatHangPage() {
     <>
       <PageHeader title="Tồn kho theo mặt hàng" code="MH25" helpKey="mua-hang-bao-cao-kho" subtitle="Tồn theo từng kho: số lượng, đơn giá, thành tiền, hàng đi đường, tồn max / min theo kho, SL cần nhập" />
       <FilterLayout filters={<form className="rp-form" onSubmit={(e) => { e.preventDefault(); set({ to: d.to, search: d.search.trim() }); setRan(true); }}>
-        <div className="field"><label>Đến ngày</label><input className="input" type="date" value={d.to} onChange={(e) => setD({ ...d, to: e.target.value })} /></div>
+        <DenNgay value={d.to} onChange={(v) => setD({ ...d, to: v })} />
         <BranchSelect value={f.branchCodes} onChange={(branchCodes) => set({ branchCodes })} warehouses={{ value: f.warehouseCodes, onChange: (warehouseCodes) => set({ warehouseCodes }) }} />
         <ChonNhomHang value={nhom} onChange={setNhom} />
         <div className="field"><label>Mã / tên hàng</label><input className="input" value={d.search} onChange={(e) => setD({ ...d, search: e.target.value })} /></div>

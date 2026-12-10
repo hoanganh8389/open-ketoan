@@ -3,10 +3,13 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import './styles/theme.css';
 import './styles/giao-dien-xanh.css';
+// [2026-11-29 Nguyễn Văn Thủy] UI — chuẩn chữ một font Inter (nạp sau cùng) (đóng góp)
+import './styles/font-chu.css';
 import { giaoDien } from './lib/giaoDien';
 import { setAdminUrl } from './lib/sourceDoc';
 import { installColumnResize } from './lib/colResize';
 import { installTableNav } from './lib/tableNav';
+import { ganNutNapKiemBanMoi } from './lib/banMoi';
 import { installPrintCatalog } from './printCatalog';
 // [2026-11-02 09:33 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W2: bản thật cho @bizcity/ui-kit (màn của module SDK)
 import { installUiKit } from './lib/uiKitHost';
@@ -14,12 +17,25 @@ import { installUiKit } from './lib/uiKitHost';
 import { caiBatLoiTrinhDuyet } from './lib/baoLoiTrinhDuyet';
 import { LoiManHinh } from './components/LoiManHinh';
 
+// [2026-12-09 12:00 PM Nguyễn Văn Thủy] VD — vừa cập nhật bản mới mà trang đang mở còn giữ bản cũ: mở màn nạp tệp đã bị thay → màn vỡ.
+//   Gặp lỗi nạp tệp này thì tự tải lại trang một lần (đánh dấu trong phiên, không lặp vô hạn) (đóng góp)
+window.addEventListener('vite:preloadError', (e) => {
+  try {
+    const moc = Number(sessionStorage.getItem('ketoan.tai-lai-ban-moi') ?? 0);
+    if (Date.now() - moc < 60_000) return;
+    sessionStorage.setItem('ketoan.tai-lai-ban-moi', String(Date.now()));
+  } catch { /* nuot-loi: trình duyệt chặn bộ nhớ phiên — vẫn tải lại một lần */ }
+  e.preventDefault();
+  window.location.reload();
+});
+
 function render() {
   caiBatLoiTrinhDuyet();
   giaoDien.apply();
   installUiKit();
   installColumnResize();
   installTableNav();
+  ganNutNapKiemBanMoi();
   installPrintCatalog();
   createRoot(document.getElementById('root')!).render(
     <StrictMode>

@@ -14,7 +14,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   BranchPicker, DataGrid, ErrorBox, Field, Loading, PageHeader, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn,
 } from '@bizcity/ui-kit';
-import { HOLD_KEY, M, STATUS, groupPaste, parsePaste, today, vnd, type Order, type Status } from '../lib';
+import { HOLD_KEY, M, STATUS, WHOLESALE_KEY, groupPaste, parsePaste, today, vnd, type Order, type Status } from '../lib';
 import { OrderEditor } from './OrderEditor';
 
 const cols: GridColumn<Order>[] = [
@@ -24,6 +24,8 @@ const cols: GridColumn<Order>[] = [
   { key: 'branchCode', header: 'Cửa hàng', type: 'code', width: 80 },
   { key: 'customer', header: 'Khách', width: 200, value: (o) => (o.partner ? `${o.partner.code} ${o.partner.name}` : `${o.customer?.name ?? ''} ${o.customer?.phone ?? ''}`) },
   { key: 'source', header: 'Nguồn', width: 90, value: (o) => (o.source === 'livestream' ? 'Livestream' : 'Lập tay') },
+  // [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079: cột + ô lọc Loại bán; thẻ Cài đặt có Lý do xuất bán buôn (đóng góp)
+  { key: 'saleType', header: 'Loại bán', width: 85, value: (o) => (o.saleType === 'wholesale' ? 'Bán buôn' : 'Bán lẻ') },
   { key: 'total', header: 'Tổng tiền', type: 'money', sum: true, width: 120 },
   { key: 'progress', header: 'Đã giao / đặt', width: 110, value: (o) => `${vnd(o.lines.reduce((s, l) => s + l.delivered, 0))} / ${vnd(o.lines.reduce((s, l) => s + l.qty, 0))}` },
   { key: 'held', header: 'Đang giữ', type: 'qty', width: 80, value: (o) => o.lines.reduce((s, l) => s + l.held, 0) },
@@ -35,6 +37,7 @@ function ListTab() {
   const can = useCan();
   const [status, setStatus] = useState<'' | Status>('');
   const [source, setSource] = useState('');
+  const [saleType, setSaleType] = useState('');
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState<Order | 'new' | null>(null);
   const [copy, setCopy] = useState<{ from: 'pos' | 'sale' | 'order'; no: string; branchCode: string } | null>(null);
@@ -43,8 +46,8 @@ function ListTab() {
     mutationFn: () => api.post<Order>(`${M}/orders/copy`, { from: copy!.from, no: copy!.no.trim(), ...(copy!.branchCode ? { branchCode: copy!.branchCode } : {}) }),
     onSuccess: (o) => { setCopy(null); void qc.invalidateQueries({ queryKey: ['phieu-ban', 'orders'] }); setOpen(o); },
   });
-  const q = useQuery({ queryKey: ['phieu-ban', 'orders', status, source, search],
-    queryFn: () => api.getPage<Order[]>(`${M}/orders`, { status, source, search, pageSize: 500 }) });
+  const q = useQuery({ queryKey: ['phieu-ban', 'orders', status, source, saleType, search],
+    queryFn: () => api.getPage<Order[]>(`${M}/orders`, { status, source, saleType, search, pageSize: 500 }) });
   return (
     <>
       <div className="row" style={{ gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
@@ -54,6 +57,9 @@ function ListTab() {
         </select>
         <select className="input" style={{ width: 130 }} value={source} onChange={(e) => setSource(e.target.value)}>
           <option value="">Mọi nguồn</option><option value="manual">Lập tay</option><option value="livestream">Livestream</option>
+        </select>
+        <select className="input" style={{ width: 130 }} value={saleType} title="Lọc theo Loại bán của đơn" onChange={(e) => setSaleType(e.target.value)}>
+          <option value="">Mọi loại bán</option><option value="retail">Bán lẻ</option><option value="wholesale">Bán buôn</option>
         </select>
         <input className="input" style={{ width: 240 }} placeholder="Số đơn, khách, SĐT, ghi chú" value={search} onChange={(e) => setSearch(e.target.value)} />
         <button className="btn btn-primary" disabled={!can('phieu-ban:write')} title={can('phieu-ban:write') ? 'Lập đơn nháp (báo giá)' : 'Cần quyền phieu-ban:write'} onClick={() => setOpen('new')}>+ Lập đơn</button>
@@ -132,7 +138,14 @@ function SettingsTab() {
   const api = useApi();
   const can = useCan();
   const qc = useQueryClient();
-  const cur = useQuery({ queryKey: ['phieu-ban', 'order-settings'], queryFn: () => api.get<{ holdWarehouses: Record<string, string> }>(`${M}/order-settings`) });
+  const cur = useQuery({ queryKey: ['phieu-ban', 'order-settings'], queryFn: () => api.get<{ holdWarehouses: Record<string, string>; wholesale?: { key: string; reason: string | null } }>(`${M}/order-settings`) });
+  const reasons = useQuery({ queryKey: ['reasons'], queryFn: () => api.get<{ code: string; name: string; kind: string; isActive?: boolean }[]>('/api/v1/posting/reasons'), staleTime: 60_000 });
+  const [wReason, setWReason] = useState('');
+  useEffect(() => { if (cur.data) setWReason(cur.data.wholesale?.reason ?? ''); }, [cur.data]);
+  const saveReason = useMutation({
+    mutationFn: () => api.put(`/api/v1/settings/values/${WHOLESALE_KEY}`, { key: WHOLESALE_KEY, value: wReason }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['phieu-ban', 'order-settings'] }),
+  });
   const whs = useQuery({ queryKey: ['warehouses'], queryFn: () => api.get<Wh[]>('/api/v1/warehouses') });
   const [map, setMap] = useState<Record<string, string>>({});
   useEffect(() => { if (cur.data) setMap(cur.data.holdWarehouses); }, [cur.data]);
@@ -172,6 +185,21 @@ function SettingsTab() {
       {save.error && <ErrorBox error={errorText(save.error)} />}
       {save.isSuccess && <span className="badge badge-ok">Đã ghi</span>}
       <button className="btn btn-primary" style={{ width: 120 }} disabled={!writable || save.isPending} title={writable ? 'Ghi cấu hình (có lịch sử ai đổi, lúc nào)' : 'Cần quyền settings:write'} onClick={() => save.mutate()}>Ghi</button>
+      <div style={{ borderTop: '1px solid var(--border, #ddd)', paddingTop: 10 }}><b>Lý do xuất bán buôn</b><div className="muted">
+        Phiếu bán Loại bán = Bán buôn (BH10, phiếu sinh từ đơn bán buôn) ghi sổ mang lý do này (ví dụ "Xuất bán buôn") — sổ chi tiết lọc theo lý do
+        để xem riêng doanh thu bán buôn. Tài khoản doanh thu hiện vẫn theo Quy tắc hạch toán (ACC41); tách tài khoản doanh thu bán buôn riêng (51112)
+        theo lý do chưa có ở phần ghi sổ. Để trống = lý do mặc định của phiếu bán.
+      </div></div>
+      <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+        <select className="input" style={{ width: 360 }} value={wReason} disabled={!writable} title={writable ? 'Lý do xuất (loại Xuất) khai ở Cấu hình hạch toán' : 'Cần quyền settings:write'} onChange={(e) => setWReason(e.target.value)}>
+          <option value="">— lý do mặc định của phiếu bán —</option>
+          {(reasons.data ?? []).filter((r) => r.kind === 'out' || r.code === wReason).map((r) => <option key={r.code} value={r.code}>{r.code} — {r.name}</option>)}
+          {wReason && !(reasons.data ?? []).some((r) => r.code === wReason) && <option value={wReason}>{wReason} (không có trong danh mục lý do)</option>}
+        </select>
+        <button className="btn btn-primary" disabled={!writable || saveReason.isPending} title={writable ? 'Ghi lý do xuất bán buôn (có lịch sử ai đổi, lúc nào)' : 'Cần quyền settings:write'} onClick={() => saveReason.mutate()}>Ghi lý do</button>
+        {saveReason.isSuccess && <span className="badge badge-ok">Đã ghi</span>}
+      </div>
+      {saveReason.error && <ErrorBox error={errorText(saveReason.error)} />}
     </section>
   );
 }
@@ -181,7 +209,7 @@ export function DonDatHangPage() {
   const T = (k: typeof tab, label: string) => <button className={`btn btn-xs${tab === k ? ' btn-primary' : ''}`} onClick={() => setTab(k)}>{label}</button>;
   return (
     <div>
-      <PageHeader title="Đơn đặt hàng" code="BH20" subtitle="Báo giá có hạn → gửi (kiểm hạn mức, nợ quá hạn) → giữ hàng ở kho KCB → chuyến giao: Đang giao (kho KHG) → Đã giao (phiếu bán nháp BH10, phí ship, COD) | Hoàn." />
+      <PageHeader helpKey="don-dat-hang" title="Đơn đặt hàng" code="BH20" subtitle="Báo giá có hạn → gửi (kiểm hạn mức, nợ quá hạn) → giữ hàng ở kho KCB → chuyến giao: Đang giao (kho KHG) → Đã giao (phiếu bán nháp BH10, phí ship, COD) | Hoàn." />
       <div className="row" style={{ gap: 6, marginBottom: 8 }}>{T('list', 'Đơn đặt hàng')}{T('import', 'Nạp đơn livestream')}{T('settings', 'Cài đặt')}</div>
       {tab === 'list' ? <ListTab /> : tab === 'import' ? <ImportTab /> : <SettingsTab />}
     </div>

@@ -8,7 +8,7 @@ export default defineAction({
   permission: 'pos:promo-approve', effect: 'write', sideEffects: ['documents'], idempotency: 'required',
   errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND'],
   input: z.object({ id: z.string().trim().min(1).max(64), version: z.number().int().min(1) }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/promo/drafts/:id/published' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'pos.promo-draft', objectId: (input) => input.id },
   handler: async (ctx, { id, version }) => ctx.data.module((tx) => markPublished(tx, ctx, id, version)),

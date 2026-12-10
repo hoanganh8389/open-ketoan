@@ -148,32 +148,137 @@ async function partnerNames(tx: Db, tenantId: string, refs: string[]): Promise<M
 const BD_COLS = ['doc_ref', 'module', 'doc_type', 'doc_no', sql<string>`doc_date::text`.as('doc_date'), 'branch_code', 'work_branch_code', 'partner_ref', 'title', 'total', 'status_raw', 'status',
   'version', 'meta', 'created_by', 'created_at', 'updated_at', 'approved_by', 'approved_at'] as const;
 
+// [2026-12-07 03:00 AM Nguyễn Văn Thủy] VD — lọc loại: một loại, tiền tố (inventory.) hoặc nhiều loại cách nhau dấu phẩy (mở từ số việc dở của trang Quy trình) (đóng góp)
+function locLoai<T extends { where: (...a: never[]) => T }>(base: T, docType: string): T {
+  const b = base as unknown as { where: (c: string, op: string, v: unknown) => T };
+  const list = docType.split(',').map((x) => x.trim()).filter(Boolean);
+  if (list.length > 1) return b.where('doc_type', 'in', list);
+  return docType.endsWith('.') ? b.where('doc_type', 'like', `${docType}%`) : b.where('doc_type', '=', docType);
+}
+// [2026-12-07 08:00 PM Nguyễn Văn Thủy] VD — HT18 tra theo MẶT HÀNG / LÔ / MÃ TÀI SẢN (docs/nghiep-vu/44 §8): tìm từ dữ liệu Item thật — dòng sổ kho
+//   (→ phiếu nhập / xuất kho + chứng từ cha nối ledger tới cùng sự việc), nội dung chứng từ không qua kho (đơn đặt, hợp đồng, chính sách,
+//   hoá đơn: ảnh chụp phiên bản hiện hành có dòng mang mã), phiếu tài sản có mã tài sản. Không suy quan hệ nguồn gốc từ việc cùng mã (đóng góp)
+const itemInput = {
+  item: z.string().trim().max(100).optional().describe('Mã hàng, mã vạch, tên hàng hoặc mã tài sản / CCDC'),
+  lot: z.string().trim().max(64).optional().describe('Số lô'),
+};
+async function itemRefs(tx: Db, t: string, q: { item?: string; lot?: string; from?: string; to?: string }): Promise<{ refs: string[]; skus: string[] } | null> {
+  const item = q.item?.trim() || '';
+  const lot = q.lot?.trim() || null;
+  if (!item && !lot) return null;
+  let skus: string[] = [];
+  if (item) {
+    skus = (await sql<{ sku: string }>`SELECT sku FROM products WHERE tenant_id = ${t} AND (sku = ${item} OR barcode = ${item})`.execute(tx)).rows.map((r) => r.sku);
+    if (!skus.length) skus = (await sql<{ sku: string }>`SELECT sku FROM products WHERE tenant_id = ${t} AND name ILIKE ${`%${item}%`} ORDER BY sku LIMIT 50`.execute(tx)).rows.map((r) => r.sku);
+    if (!skus.length) skus = [item];
+  }
+  const from = q.from ?? null;
+  const to = q.to ?? null;
+  const rows = (await sql<{ ref: string }>`
+    WITH mv AS (
+      SELECT DISTINCT e.doc_key, (m.qty > 0) AS vao FROM inventory_movements m JOIN accounting_events e ON e.id = m.event_id
+       WHERE m.tenant_id = ${t} AND (${skus.length === 0} OR m.sku = ANY(${skus}::text[]))
+         AND (${from}::date IS NULL OR m.doc_date >= ${from}::date) AND (${to}::date IS NULL OR m.doc_date <= ${to}::date)
+         AND (${lot}::text IS NULL OR EXISTS (SELECT 1 FROM inventory_lot_moves lm JOIN item_lots il ON il.id = lm.lot_id WHERE lm.movement_id = m.id AND il.lot_no = ${lot}))
+    )
+    SELECT 'kho.' || CASE WHEN vao THEN 'nhap' ELSE 'xuat' END || ':' || doc_key AS ref FROM mv
+    UNION SELECT l.from_ref FROM document_links l JOIN mv ON l.to_ref = 'ledger.event:' || mv.doc_key WHERE l.tenant_id = ${t} AND l.role = 'ledger'
+    UNION SELECT b.doc_ref FROM business_documents b JOIN document_versions v ON v.tenant_id = b.tenant_id AND v.doc_ref = b.doc_ref AND v.version = b.version
+     WHERE b.tenant_id = ${t} AND ${lot}::text IS NULL AND b.doc_type NOT LIKE 'stock.%'
+       AND (${from}::date IS NULL OR b.doc_date >= ${from}::date) AND (${to}::date IS NULL OR b.doc_date <= ${to}::date)
+       AND (EXISTS (SELECT 1 FROM jsonb_path_query(v.snapshot, 'lax $.**.sku') x(s) WHERE x.s #>> '{}' = ANY(${skus}::text[]))
+            OR (b.meta->'assets') ? ${item})
+    LIMIT 5000`.execute(tx)).rows;
+  return { refs: rows.map((r) => r.ref), skus };
+}
 const businessDocList = defineAction({
   id: 'core.business-document.list', title: 'Sổ chứng từ chung', tags,
   description: 'Mọi chứng từ nghiệp vụ (đơn đặt, phiếu nhập, chuyển kho, đề nghị thanh toán…) ở một chỗ, theo trạng thái chuẩn draft / pending / approved / done / cancelled. Mới → cũ.',
   permission: 'documents:read', effect: 'read', idempotency: 'none',
   input: z.object({
-    docType: z.string().max(60).optional().describe('Loại chứng từ, vd purchase.order, inventory.receipt, pricing.policy; hoặc tiền tố inventory.'),
+    docType: z.string().max(600).optional().describe('Loại chứng từ, vd purchase.order, inventory.receipt, pricing.policy; hoặc tiền tố inventory.'),
     status: z.enum(STATUS).optional(), branchCode: z.string().max(60).optional(),
     from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     q: z.string().max(100).optional().describe('Tìm theo số chứng từ hoặc đối tượng'),
+    ...itemInput,
     limit: z.coerce.number().int().min(1).max(1000).default(200),
   }),
-  output: z.object({ items: z.array(businessDocOut), counts: z.record(z.string(), z.number()) }),
+  output: z.object({ items: z.array(businessDocOut), counts: z.record(z.string(), z.number()), itemSkus: z.array(z.string()).optional() }),
   expose: { http: { method: 'GET', path: '/api/v1/business-documents' }, mcp: false, ai: 'read' },
   handler: async (ctx, q) => {
     let base = ctx.data.tx.selectFrom('business_documents').where('tenant_id', '=', ctx.tenant.id);
-    if (q.docType) base = q.docType.endsWith('.') ? base.where('doc_type', 'like', `${q.docType}%`) : base.where('doc_type', '=', q.docType);
+    if (q.docType) base = locLoai(base, q.docType);
     if (q.branchCode) base = base.where('branch_code', '=', q.branchCode);
     if (q.from) base = base.where('doc_date', '>=', q.from);
     if (q.to) base = base.where('doc_date', '<=', q.to);
     if (q.q) { const like = `%${q.q.trim()}%`; base = base.where((eb) => eb.or([eb('doc_no', 'ilike', like), eb('partner_ref', 'ilike', like)])); }
+    const it = await itemRefs(ctx.data.tx, ctx.tenant.id, q);
+    if (it) base = base.where(sql<boolean>`doc_ref = ANY(${it.refs}::text[])`);
     const counts = await base.select(['status', sql<string>`count(*)`.as('n')]).groupBy('status').execute();
     const rows = await (q.status ? base.where('status', '=', q.status) : base).select([...BD_COLS])
       .orderBy('doc_date', 'desc').orderBy('id', 'desc').limit(q.limit).execute();
     const list = rows as unknown as BusinessDocRow[];
     const names = await partnerNames(ctx.data.tx, ctx.tenant.id, list.map((r) => r.partner_ref));
-    return { items: list.map((r) => toBusinessDoc(r, names)), counts: Object.fromEntries(counts.map((c) => [c.status, Number(c.n)])) };
+    return { items: list.map((r) => toBusinessDoc(r, names)), counts: Object.fromEntries(counts.map((c) => [c.status, Number(c.n)])), ...(it ? { itemSkus: it.skus } : {}) };
+  },
+});
+
+// [2026-12-07 03:00 AM Nguyễn Văn Thủy] VD — bước 5 lộ trình: số việc dở trên trang Quy trình của từng nhóm, đếm thẳng từ sổ chứng từ chung theo trạng thái (đóng góp)
+const OPEN_STATUS = ['draft', 'pending', 'approved', 'in_progress'] as const;
+const ASSET_KIND = new Set(['fixed_asset', 'tool']);
+const businessDocCounts = defineAction({
+  id: 'core.business-document.counts', title: 'Số chứng từ đang dở theo loại', tags,
+  description: 'Số chứng từ chưa xong (nháp, chờ duyệt, đã duyệt, đang thực hiện) của từng loại — cho trang Quy trình. Loại `asset.*@tool` / `@fixed_asset` chỉ đếm phiếu tài sản có dòng thuộc loại tài sản đó. '
+    + 'Kèm các chi nhánh có tài sản đang dùng mà kỳ trước chưa tính khấu hao / phân bổ.',
+  permission: 'documents:read', effect: 'read', idempotency: 'none',
+  input: z.object({
+    docTypes: z.string().max(2000).describe('Các loại cách nhau dấu phẩy, vd finance.receipt,finance.cash_payment,asset.increase@tool'),
+    branchCode: z.string().max(60).optional(),
+    depreciation: z.enum(['0', '1']).default('0').describe('1 = kèm kiểm tra khấu hao / phân bổ kỳ trước'),
+  }),
+  output: z.object({
+    counts: z.record(z.string(), z.record(z.string(), z.number())),
+    depreciation: z.object({ period: z.string(), missing: z.array(z.object({ branchCode: z.string(), branchName: z.string(), assets: z.number() })) }).nullable(),
+  }),
+  expose: { http: { method: 'GET', path: '/api/v1/business-documents/counts' }, mcp: false, ai: 'read' },
+  handler: async (ctx, q) => {
+    const t = ctx.tenant.id;
+    const keys = [...new Set(q.docTypes.split(',').map((s) => s.trim()).filter((s) => /^[a-z_]+\.[a-z_]+(@[a-z_]+)?$/.test(s)))].slice(0, 60);
+    const counts: Record<string, Record<string, number>> = Object.fromEntries(keys.map((k) => [k, {}]));
+    const plain = keys.filter((k) => !k.includes('@'));
+    if (plain.length) {
+      let qb = ctx.data.tx.selectFrom('business_documents').select(['doc_type', 'status', sql<string>`count(*)`.as('n')])
+        .where('tenant_id', '=', t).where('doc_type', 'in', plain).where('status', 'in', [...OPEN_STATUS]);
+      if (q.branchCode) qb = qb.where('branch_code', '=', q.branchCode);
+      for (const r of await qb.groupBy(['doc_type', 'status']).execute()) counts[r.doc_type]![r.status] = Number(r.n);
+    }
+    // Phiếu tài sản dùng chung loại asset.* cho TSCĐ và CCDC: tách theo loại tài sản của các dòng (asset_events.doc_ref → assets.kind).
+    for (const k of keys.filter((x) => x.includes('@'))) {
+      const [docType, kind] = k.split('@') as [string, string];
+      if (!ASSET_KIND.has(kind)) continue;
+      const rows = (await sql<{ status: string; n: string }>`
+        SELECT bd.status, count(*) AS n FROM business_documents bd
+         WHERE bd.tenant_id = ${t} AND bd.doc_type = ${docType} AND bd.status = ANY(${[...OPEN_STATUS]}::text[])
+           ${q.branchCode ? sql`AND bd.branch_code = ${q.branchCode}` : sql``}
+           AND EXISTS (SELECT 1 FROM asset_events e JOIN assets a ON a.id = e.asset_id
+                        WHERE e.tenant_id = ${t} AND e.doc_ref = bd.doc_ref AND a.kind = ${kind})
+         GROUP BY bd.status`.execute(ctx.data.tx)).rows;
+      for (const r of rows) counts[k]![r.status] = Number(r.n);
+    }
+    let depreciation: { period: string; missing: { branchCode: string; branchName: string; assets: number }[] } | null = null;
+    if (q.depreciation === '1') {
+      // Kỳ trước (tháng trước tháng hiện tại): chi nhánh có tài sản đang dùng đã bắt đầu trích mà chưa có chứng từ khấu hao kỳ đó (depreciation:<chi nhánh>:<YYYY-MM>).
+      const rows = (await sql<{ period: string; code: string; name: string; n: string }>`
+        WITH p AS (SELECT to_char(date_trunc('month', now()) - interval '1 month', 'YYYY-MM') AS ky, (date_trunc('month', now()) - interval '1 day')::date AS cuoi)
+        SELECT p.ky AS period, b.code, b.name, count(a.id) AS n
+          FROM p, branches b JOIN assets a ON a.tenant_id = b.tenant_id AND a.branch_id = b.id AND a.status = 'in_use'
+         WHERE b.tenant_id = ${t} AND a.start_date <= p.cuoi ${q.branchCode ? sql`AND b.code = ${q.branchCode}` : sql``}
+           AND NOT EXISTS (SELECT 1 FROM accounting_events ev WHERE ev.tenant_id = b.tenant_id AND ev.doc_key = 'depreciation:' || b.code || ':' || p.ky AND ev.status <> 'cancelled')
+         GROUP BY p.ky, b.code, b.name ORDER BY b.code`.execute(ctx.data.tx)).rows;
+      const period = rows[0]?.period ?? (await sql<{ ky: string }>`SELECT to_char(date_trunc('month', now()) - interval '1 month', 'YYYY-MM') AS ky`.execute(ctx.data.tx)).rows[0]!.ky;
+      depreciation = { period, missing: rows.map((r) => ({ branchCode: r.code, branchName: r.name, assets: Number(r.n) })) };
+    }
+    return { counts, depreciation };
   },
 });
 
@@ -234,7 +339,111 @@ const businessDocGet = defineAction({
   },
 });
 
-export const docRefActions = [versionList, versionGet, linkList, attachmentList, attachmentAdd, attachmentArchive, signatureList, businessDocList, businessDocGet];
+// [2026-12-06 10:00 PM Nguyễn Văn Thủy] VD — HÀNH TRÌNH CHỨNG TỪ: chứng từ trong bộ lọc + mọi chứng từ cha / con nối với nó, thành cây cha – con (docs/nghiep-vu/41 §7) (đóng góp)
+/**
+ * Cạnh cha → con suy từ document_links (con là phía `from` của liên kết):
+ *   source / attachesTo / settles / adjusts / replaces / reverses / applies: chứng từ bị trỏ tới là CHA (đơn đặt → phiếu nhập; hoá đơn → phiếu chi trả cho nó).
+ *   ledger: chứng từ trỏ tới sự việc kế toán của một chứng từ khác (meta.docKey) là CHA của chứng từ đó (Thanh toán NCC → Giấy báo nợ).
+ *   Đích là sự việc kế toán `ledger.event:<k>` → quy về chứng từ sở hữu sự việc đó (meta.docKey = k, không có thì chứng từ nối ledger tới k).
+ * Không theo liên kết `applies` từ chứng từ cha xuống mọi chứng từ áp dụng (hợp đồng có hàng trăm phiếu) trừ khi chính cha nằm trong bộ lọc.
+ */
+const JOURNEY_MAX = 2000;
+const businessDocJourney = defineAction({
+  id: 'core.business-document.journey', title: 'Hành trình chứng từ', tags,
+  description: 'Chứng từ trong bộ lọc kèm mọi chứng từ cha / con nối với nó (lập từ, sinh ra, thanh toán cho, đính kèm, điều chỉnh, áp hợp đồng), trả nút + cạnh cha → con để vẽ cây.',
+  permission: 'documents:read', effect: 'read', idempotency: 'none',
+  input: z.object({
+    docType: z.string().max(600).optional(), status: z.enum(STATUS).optional(), branchCode: z.string().max(60).optional(),
+    from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    q: z.string().max(100).optional(), docRef: docRefSchema.optional().describe('Chỉ hành trình của một chứng từ'), ...itemInput,
+    limit: z.coerce.number().int().min(1).max(1000).default(300),
+  }),
+  output: z.object({
+    items: z.array(businessDocOut),
+    edges: z.array(z.object({ parent: z.string(), child: z.string(), role: z.string() })),
+    seeds: z.array(z.string()), truncated: z.boolean(), itemSkus: z.array(z.string()).optional(),
+  }),
+  expose: { http: { method: 'GET', path: '/api/v1/business-documents/journey' }, mcp: false, ai: 'read' },
+  handler: async (ctx, q) => {
+    const tx = ctx.data.tx;
+    const t = ctx.tenant.id;
+    let base = tx.selectFrom('business_documents').where('tenant_id', '=', t);
+    if (q.docRef) base = base.where('doc_ref', '=', q.docRef);
+    else {
+      if (q.docType) base = locLoai(base, q.docType);
+      if (q.branchCode) base = base.where('branch_code', '=', q.branchCode);
+      if (q.from) base = base.where('doc_date', '>=', q.from);
+      if (q.to) base = base.where('doc_date', '<=', q.to);
+      if (q.status) base = base.where('status', '=', q.status);
+      if (q.q) { const like = `%${q.q.trim()}%`; base = base.where((eb) => eb.or([eb('doc_no', 'ilike', like), eb('partner_ref', 'ilike', like)])); }
+    }
+    const it = q.docRef ? null : await itemRefs(tx, t, q);
+    if (it) base = base.where(sql<boolean>`doc_ref = ANY(${it.refs}::text[])`);
+    const seedRows = (await base.select([...BD_COLS]).orderBy('doc_date', 'desc').orderBy('id', 'desc').limit(q.limit).execute()) as unknown as BusinessDocRow[];
+    const known = new Map(seedRows.map((r) => [r.doc_ref, r]));
+    const seeds = new Set(known.keys());
+    const links = new Map<string, { from: string; to: string; role: string }>();
+    const evKey = (r: BusinessDocRow) => (typeof (r.meta as Record<string, unknown> | null)?.docKey === 'string' ? String((r.meta as Record<string, unknown>).docKey) : null);
+    let frontier = [...known.keys()];
+    let truncated = false;
+    for (let depth = 0; depth < 8 && frontier.length; depth++) {
+      const keys = new Set(frontier.map((ref) => evKey(known.get(ref)!)).filter((k): k is string => Boolean(k)));
+      const l1 = await tx.selectFrom('document_links').select(['from_ref', 'to_ref', 'role']).where('tenant_id', '=', t)
+        .where((eb) => eb.or([eb('from_ref', 'in', frontier), eb('to_ref', 'in', frontier)])).execute();
+      for (const l of l1) if (l.to_ref.startsWith('ledger.event:')) keys.add(l.to_ref.slice('ledger.event:'.length));
+      const evRefs = [...keys].map((k) => `ledger.event:${k}`);
+      const l2 = evRefs.length ? await tx.selectFrom('document_links').select(['from_ref', 'to_ref', 'role']).where('tenant_id', '=', t).where('to_ref', 'in', evRefs).execute() : [];
+      const natives = keys.size ? ((await tx.selectFrom('business_documents').select([...BD_COLS]).where('tenant_id', '=', t)
+        .where(sql<boolean>`meta->>'docKey' = ANY(${[...keys]}::text[])`).execute()) as unknown as BusinessDocRow[]) : [];
+      const front = new Set(frontier);
+      const want = new Set<string>();
+      for (const l of [...l1, ...l2]) {
+        links.set(`${l.from_ref}|${l.to_ref}|${l.role}`, { from: l.from_ref, to: l.to_ref, role: l.role });
+        // Không đi từ cha (ngoài bộ lọc) xuống mọi chứng từ áp dụng nó.
+        if (l.role === 'applies' && front.has(l.to_ref) && !seeds.has(l.to_ref)) continue;
+        for (const ref of [l.from_ref, l.to_ref]) if (!ref.startsWith('ledger.event:') && !known.has(ref)) want.add(ref);
+      }
+      for (const n of natives) if (!known.has(n.doc_ref)) { known.set(n.doc_ref, n); want.delete(n.doc_ref); }
+      const fresh = natives.filter((n) => !front.has(n.doc_ref)).map((n) => n.doc_ref);
+      const wantList = [...want].slice(0, Math.max(0, JOURNEY_MAX - known.size));
+      if (wantList.length < want.size) truncated = true;
+      if (wantList.length) {
+        const rows = (await tx.selectFrom('business_documents').select([...BD_COLS]).where('tenant_id', '=', t).where('doc_ref', 'in', wantList).execute()) as unknown as BusinessDocRow[];
+        for (const r of rows) { known.set(r.doc_ref, r); fresh.push(r.doc_ref); }
+      }
+      frontier = [...new Set(fresh)].filter((r) => !front.has(r));
+      if (known.size >= JOURNEY_MAX) { truncated = truncated || frontier.length > 0; break; }
+    }
+    // Chủ của sự việc kế toán: chứng từ có meta.docKey; không có thì chứng từ nối ledger tới sự việc đó.
+    const nativeOf = new Map<string, string[]>();
+    for (const r of known.values()) { const k = evKey(r); if (k) nativeOf.set(k, [...(nativeOf.get(k) ?? []), r.doc_ref]); }
+    const ledgerOf = new Map<string, string[]>();
+    for (const l of links.values()) if (l.role === 'ledger' && known.has(l.from)) {
+      const k = l.to.slice('ledger.event:'.length);
+      ledgerOf.set(k, [...(ledgerOf.get(k) ?? []), l.from]);
+    }
+    const edges = new Map<string, { parent: string; child: string; role: string }>();
+    const add = (parent: string, child: string, role: string) => {
+      if (parent !== child && known.has(parent) && known.has(child)) edges.set(`${parent}|${child}`, edges.get(`${parent}|${child}`) ?? { parent, child, role });
+    };
+    // Chứng từ vừa "sinh" sự việc kế toán X (ledger) vừa "lập từ" chính X (source) — vd. ghi tăng tài sản hạch toán kèm phiếu kế toán
+    // cùng số: chỉ giữ cạnh ledger, bỏ cạnh ngược để không vòng.
+    const ownLedger = new Set([...links.values()].filter((l) => l.role === 'ledger').map((l) => `${l.from}|${l.to}`));
+    for (const l of links.values()) {
+      if (l.role === 'uses') continue;
+      if (l.role !== 'ledger' && ownLedger.has(`${l.from}|${l.to}`)) continue;
+      if (l.role === 'ledger') { for (const n of nativeOf.get(l.to.slice('ledger.event:'.length)) ?? []) add(l.from, n, 'ledger'); continue; }
+      const targets = l.to.startsWith('ledger.event:')
+        ? (nativeOf.get(l.to.slice('ledger.event:'.length)) ?? ledgerOf.get(l.to.slice('ledger.event:'.length)) ?? []) : [l.to];
+      for (const p of targets) add(p, l.from, l.role);
+    }
+    const list = [...known.values()];
+    const names = await partnerNames(tx, t, list.map((r) => r.partner_ref));
+    return { items: list.map((r) => toBusinessDoc(r, names)), edges: [...edges.values()], seeds: [...seeds], truncated, ...(it ? { itemSkus: it.skus } : {}) };
+  },
+});
+
+export const docRefActions = [versionList, versionGet, linkList, attachmentList, attachmentAdd, attachmentArchive, signatureList, businessDocList, businessDocCounts, businessDocGet, businessDocJourney];
 
 export async function docRefRoutes(app: FastifyInstance): Promise<void> {
   mountActions(app, docRefActions);

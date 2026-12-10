@@ -20,6 +20,9 @@ import orderCreate from './actions/order-create.js';
 import orderGet from './actions/order-get.js';
 import orderInvoiceBuyer from './actions/order-invoice-buyer.js';
 import orderMoveToZ from './actions/order-move-to-z.js';
+// [2026-11-30 09:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: màn Đơn giao của máy bán — danh sách, đổi trạng thái (đóng góp)
+import deliveryList from './actions/delivery-list.js';
+import deliveryUpdate from './actions/delivery-update.js';
 import orderQrConfirm from './actions/order-qr-confirm.js';
 import orderQrRenew from './actions/order-qr-renew.js';
 import orderLookup from './actions/order-lookup.js';
@@ -45,7 +48,7 @@ import promoDraftPublished from './actions/promo-draft-published.js';
 import promoDraftReject from './actions/promo-draft-reject.js';
 import promoDraftImport from './actions/promo-draft-import.js';
 import promoStopLog from './actions/promo-stop-log.js';
-import promoQuota from './actions/promo-quota.js';
+import promoQuota, { promoLimits } from './actions/promo-quota.js';
 import promoReport from './actions/promo-report.js';
 import promoReportOrders from './actions/promo-report-orders.js';
 import phieuBanPromoUse from './subscribers/phieu-ban-promo-use.js';
@@ -71,6 +74,36 @@ import orderLines from './actions/order-lines.js';
 // [2026-11-19 Võ Hoàng] NGHIEM-THU — NT-BH-034: báo cáo khách hàng (đóng góp)
 import reportCustomers from './actions/report-customers.js';
 import reportCustomerDetail from './actions/report-customer-detail.js';
+// [2026-11-29 11:56 PM Võ Hoàng] NGHIEM-THU — NT-BH-071: thẻ Khách × mặt hàng của BH23 (đóng góp)
+import reportCustomerItems from './actions/report-customer-items.js';
+// [2026-11-25 11:55 PM Võ Hoàng] NGHIEM-THU — NT-BH-043: năm báo cáo bán hàng máy POS gom ở máy chủ (đóng góp)
+import reportSalesLines from './actions/report-sales-lines.js';
+import reportSalesSummary from './actions/report-sales-summary.js';
+import reportCollections from './actions/report-collections.js';
+import reportByCategory from './actions/report-by-category.js';
+import reportDaily from './actions/report-daily.js';
+// [2026-11-29 01:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-068 / NT-BH-069: chi phí khuyến mại theo chương trình, quyết toán quà (đóng góp)
+import reportPromoCost from './actions/report-promo-cost.js';
+import reportGiftSettlement from './actions/report-gift-settlement.js';
+// [2026-11-30 03:33 PM Võ Hoàng] NGHIEM-THU — NT-BH-076: cảnh báo cửa hàng bất thường (BH26, quyền pos:report) (đóng góp)
+import reportStoreAlerts from './actions/report-store-alerts.js';
+// [2026-12-01 11:55 AM Võ Hoàng] NGHIEM-THU — NT-BH-077: đơn mất mạng chờ duyệt — danh sách, duyệt (đóng góp)
+import adminOfflineReviews from './actions/admin-offline-reviews.js';
+import offlineReviewApprove from './actions/offline-review-approve.js';
+// [2026-12-04 10:55 AM Võ Hoàng] NGHIEM-THU — NT-BH-085: BH18 thẻ Kiểm soát (quyền pos:promo-control) (đóng góp)
+import reportPromoControl from './actions/report-promo-control.js';
+// [2026-12-04 01:35 PM Võ Hoàng] NGHIEM-THU — NT-BH-087: danh sách nhân viên quà tay / giảm tay (xem: pos:promo-control; sửa: pos:manual-promo-grant) (đóng góp)
+import manualPromoStaff from './actions/manual-promo-staff.js';
+import manualPromoStaffSave from './actions/manual-promo-staff-save.js';
+// [2026-12-04 02:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-088: hạn mức số lượng / ngân sách CTKM — máy bán đọc còn lại (pos:sell), BH18 xem + nhật ký (catalog:read), sửa ngay (settings:write) (đóng góp)
+import promoLimitsSave from './actions/promo-limits-save.js';
+import promoLimitsLog from './actions/promo-limits-log.js';
+// [2026-12-04 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-092: xử lý cảnh báo khuyến mại — đổi trạng thái (pos:promo-alert-handle), lịch sử (pos:promo-control) (đóng góp)
+import promoAlertUpdate from './actions/promo-alert-update.js';
+import promoAlertLog from './actions/promo-alert-log.js';
+// [2026-12-07 11:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-100: kiểm tặng thừa / dòng giá 0 của phiếu bán (BH10 form + lúc duyệt), nhật ký thay đổi CTKM (đóng góp)
+import promoGiftCheck from './actions/promo-gift-check.js';
+import promoChangeLog from './actions/promo-change-log.js';
 
 export default defineModule({
   manifest,
@@ -81,11 +114,16 @@ export default defineModule({
     shiftCurrent, shiftOpen, shiftClose, reportOrders, reportDashboard,
     adminOrders, adminReturns, adminShifts, adminDashboard, adminSettings, adminShiftJournal,
     orderQrConfirm, orderQrRenew, orderInvoiceBuyer, orderMoveToZ, stockAll,
+    deliveryList, deliveryUpdate,
     promoDraftList, promoDraftGet, promoDraftCreate, promoDraftUpdate, promoDraftOverlaps, promoDraftApprove, promoDraftPublished, promoDraftReject, promoDraftImport, promoStopLog, promoQuota, promoReport, promoReportOrders,
     reportMissingCodes, giftWarehouseGet, customerCheck,
     returnApprovalCreate, returnApprovalGet, returnApprovalApprove, returnApprovalReject, adminReturnApprovals,
     channelList, channelCreate, channelUpdate, channelStop, channelResume, reportChannels, orderLines,
-    reportCustomers, reportCustomerDetail,
+    reportCustomers, reportCustomerDetail, reportCustomerItems,
+    reportSalesLines, reportSalesSummary, reportCollections, reportByCategory, reportDaily,
+    reportPromoCost, reportGiftSettlement, reportStoreAlerts,
+    adminOfflineReviews, offlineReviewApprove, reportPromoControl, manualPromoStaff, manualPromoStaffSave,
+    promoLimits, promoLimitsSave, promoLimitsLog, promoAlertUpdate, promoAlertLog, promoGiftCheck, promoChangeLog,
   ],
   subscribers: [phieuBanPromoUse],
 });

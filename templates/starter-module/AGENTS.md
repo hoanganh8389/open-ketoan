@@ -10,7 +10,7 @@ Bạn đang làm trong **một module** của Bizcity Core. Phạm vi sửa: **c
 2. [docs/standard/GOLDEN-CASE-HOP-DONG.md](../../docs/standard/GOLDEN-CASE-HOP-DONG.md) — một module mẫu đầy đủ: yêu cầu → quyết định → tệp.
 3. Hợp đồng cần cho việc đang làm: `docs/contracts/BIZCITY-{MODULE,DATA,DOCUMENT,ACTION,EVENT,EVIDENCE,EXTENSION}-v1.md`.
 4. Năng lực Core: [docs/standard/bizcity-standard.json](../../docs/standard/bizcity-standard.json) (`planned` = chưa dùng được). Năng lực dùng đến phải khai ở `requires.capabilities`.
-5. SDK: [packages/module-sdk/API.md](../../packages/module-sdk/API.md). Giao diện: `@bizcity/ui-kit` (chú thích đầu `packages/ui-kit/src/index.tsx`).
+5. SDK: [packages/module-sdk/API.md](https://github.com/hoanganh8389/open-silk/tree/release/0.7/packages/module-sdk). Giao diện: `@bizcity/ui-kit` (chú thích đầu `packages/ui-kit/src/index.tsx`).
 
 ## Tệp của module
 
@@ -31,7 +31,7 @@ Bạn đang làm trong **một module** của Bizcity Core. Phạm vi sửa: **c
 ## Không làm
 
 - Không tạo bảng khách hàng / mặt hàng / chi nhánh: đọc danh mục chuẩn (`data.reads` + `bizcity_read.*`), tạo mới qua `ctx.actions.call('core.partner.upsert')`.
-- Không ghi bảng sổ / số tài khoản: tiền vào sổ là `ctx.ledger.submit({ docType, docKey: 'mau-module:…', … })` với docType có sẵn.
+- Không ghi bảng sổ / số tài khoản: tiền vào sổ là `ctx.port(LEDGER).submit({ docType, docKey: 'mau-module:…', … })` (`import { LEDGER } from '@ketoan/ledger-port'`) với docType có sẵn.
 - Không tự đếm số chứng từ (`ctx.documents.nextNumber`), không bảng đính kèm riêng (`ctx.documents.attach`), không ghi log ra tệp, không `writeAudit`.
 - Không viết số tài khoản, không tự điền giá vốn, không chạm bảng `ledger_*` / `inventory_*`: `npx bizcity module accounting-check mau-module` báo FAIL (trụ cột I, V trong `docs/standard/tru-cot.json` của open-ketoan).
 - Không import `apps/*`, `packages/*/src`, module khác. Chỉ `@bizcity/module-sdk`, `@bizcity/module-sdk/web`, `@bizcity/ui-kit`, `react`.

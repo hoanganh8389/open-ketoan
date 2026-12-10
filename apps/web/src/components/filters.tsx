@@ -13,6 +13,8 @@ import { PanelBranchList } from './ReportPanel';
 import { CayDonVi } from './CayDonVi';
 import { useOrgTree } from '@/lib/orgUnits';
 import { useCayDonVi } from '@/lib/cayDonVi';
+import { useDangKyLoc } from './locChuan';
+import { NgayInput } from '@/components/NgayInput';
 
 /**
  * Khoảng ngày kèm ô "Kỳ" chọn nhanh (tháng này, tháng trước, quý, năm…).
@@ -22,25 +24,33 @@ export function DateRange({ from, to, onChange, remember = true }: { from: strin
   const preset = presetOf(from, to);
   // remember={false}: màn nhập phiếu có khoảng ngày riêng, không lấy và không ghi đè kỳ của báo cáo.
   const change = (a: string, b: string) => { if (remember) rememberPeriod(a, b); onChange(a, b); };
+  // Trong bảng tham số: kỳ cũng hiện ở thanh lọc chuẩn ngoài màn (một nguồn).
+  useDangKyLoc('ky', useFilterPanel() ? { from, to, onChange } : null, `${from}|${to}`);
   return (
     <>
       <div className="field">
         <label>Kỳ</label>
-        <select className="select input" style={{ width: 150 }} value={preset} onChange={(e) => { const p = PERIOD_PRESETS.find((x) => x.key === e.target.value); if (p) change(...p.range()); }}>
+        <select className="select input chon-ky" value={preset} onChange={(e) => { const p = PERIOD_PRESETS.find((x) => x.key === e.target.value); if (p) change(...p.range()); }}>
           <option value="">Tuỳ chọn</option>
           {PERIOD_PRESETS.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
         </select>
       </div>
       <div className="field">
         <label>Từ ngày</label>
-        <input type="date" className="input w-md" value={from} onChange={(e) => change(e.target.value, to)} />
+        <NgayInput className="input w-md" value={from} onChange={(e) => change(e.target.value, to)} />
       </div>
       <div className="field">
         <label>Đến ngày</label>
-        <input type="date" className="input w-md" value={to} min={from} onChange={(e) => change(from, e.target.value)} />
+        <NgayInput className="input w-md" value={to} min={from} onChange={(e) => change(from, e.target.value)} />
       </div>
     </>
   );
+}
+
+/** Ô "Đến ngày" của báo cáo số dư tại một ngày (công nợ, tồn…): hiện ở thanh lọc chuẩn như ô kỳ. */
+export function DenNgay({ value, onChange, label = 'Đến ngày' }: { value: string; onChange: (v: string) => void; label?: string }) {
+  useDangKyLoc('ky', useFilterPanel() ? { from: '', to: value, onChange: (_a: string, b: string) => { if (b) onChange(b); }, chiDen: true } : null, value);
+  return <div className="field"><label>{label}</label><NgayInput className="input" value={value} onChange={(e) => e.target.value && onChange(e.target.value)} /></div>;
 }
 
 export interface BranchOption { code: string; name: string; isActive: boolean }
@@ -87,7 +97,7 @@ export function BranchPicker({ value, onChange, placeholder = 'Gõ mã hoặc t�
   const cay = useCayDonVi();
   const { can } = useAuth();
   const [adding, setAdding] = useState<string | null>(null);
-  // [2026-11-21 Nguyễn Văn Thủy] xếp theo cây cơ cấu (cha trước, con thụt vào), đơn vị có con in đậm, cấp ở chữ nhỏ bên phải (đóng góp)
+  // [2026-11-21 12:00 AM Nguyễn Văn Thủy] MH — xếp theo cây cơ cấu (cha trước, con thụt vào), đơn vị có con in đậm, cấp ở chữ nhỏ bên phải (đóng góp)
   const items = useMemo(() => {
     const ok = data.filter((b) => !activeOnly || b.isActive || b.code === value);
     const flat = ok.map((b) => ({ code: b.code, name: b.isActive ? b.name : `${b.name} (ngừng)` }));
@@ -103,17 +113,17 @@ export function BranchPicker({ value, onChange, placeholder = 'Gõ mã hoặc t�
         onAdd={canAdd ? (t) => setAdding(t) : undefined} addLabel="Thêm chi nhánh" />
       {adding !== null && (
         <Suspense fallback={null}>
-          <BranchForm value={{ isNew: true, isActive: true, ...(/^[0-9A-Za-z_-]{2,20}$/.test(adding.trim()) ? { code: adding.trim() } : adding.trim() ? { name: adding.trim() } : {}) }}
-            onSaved={(code) => code && onChange(code)} onClose={() => setAdding(null)} />
+          {/* [2026-11-26 12:40 AM Nguyễn Văn Thủy] MH-NHAN — thêm theo sơ đồ tổ chức (hộp Thêm đơn vị, Thuộc = chi nhánh đang chọn) (đóng góp) */}
+          <ThemDonViTheoCay cha={value || null} onSaved={(code) => code && onChange(code)} onClose={() => setAdding(null)} />
         </Suspense>
       )}
     </>
   );
 }
-// [2026-11-11 Nguyễn Văn Thủy] thêm nhanh chi nhánh ngay ở ô chọn (đóng góp)
-const BranchForm = lazy(() => import('@/features/catalog/BranchesPage').then((m) => ({ default: m.BranchForm })));
+// [2026-11-11 12:00 AM Nguyễn Văn Thủy] MH — thêm nhanh chi nhánh ngay ở ô chọn (đóng góp)
+const ThemDonViTheoCay = lazy(() => import('@/components/phieu-hang/ThemTheoCoCau').then((m) => ({ default: m.ThemDonViTheoCay })));
 
-// [2026-11-19 Nguyễn Văn Thủy] thẻ "Cây": tích nút cơ cấu tổ chức = chọn mọi chi nhánh (shop) bên dưới; không tới kho (đóng góp)
+// [2026-11-19 12:00 AM Nguyễn Văn Thủy] MH — thẻ "Cây": tích nút cơ cấu tổ chức = chọn mọi chi nhánh (shop) bên dưới; không tới kho (đóng góp)
 export function BranchMultiSelect({ value, onChange, label, branches, emptyText = 'Tất cả chi nhánh' }: { value: string; onChange: (v: string) => void; label: string; branches: BranchOption[]; /** Chữ khi chưa chọn chi nhánh nào. */ emptyText?: string }) {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<'cay' | 'ds'>('cay');

@@ -20,7 +20,7 @@ import { bangDan, khongDau, soDan } from '@/lib/danExcel';
 import { ngay } from '@/lib/nhapExcel';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Columns3, FileSearch, Plus, Trash2 } from 'lucide-react';
-import { VOUCHER_MONEY, isMoneyAccountFor, type VoucherInput, type VoucherTemplateInput, type VoucherType } from '@ketoan/contracts';
+import { CHIEU_CHI_TIET, VOUCHER_MONEY, cauBaoThieu, isMoneyAccountFor, kiemChiTietDong, mucChieu, type ChieuChiTiet, type TaiKhoanChiTiet, type VoucherInput, type VoucherTemplateInput, type VoucherType } from '@ketoan/contracts';
 import { api, errorText } from '@/lib/api';
 import { ChonThue } from '@/lib/thueGtgt';
 import { date as showDate, money, today } from '@/lib/format';
@@ -34,8 +34,9 @@ import { SignaturePanel, useSignatures } from './Signatures';
 import { VoucherModal, readOnlyReason, useVoucherSave } from '@/components/voucher/VoucherModal';
 import { useDimension } from '@/components/voucher/lookups';
 import { guessLoai, pickAccount, useLoaiPhieu } from './loaiPhieu';
+import { NgayInput } from '@/components/NgayInput';
 
-interface Account { code: string; name: string; isPosting: boolean; trackPartner: boolean; isDebt?: boolean; normalSide: string; trackCostItem: boolean; trackDepartment: boolean; trackContract: boolean; trackEmployee: boolean }
+interface Account { code: string; name: string; isPosting: boolean; trackPartner: boolean; isDebt?: boolean; normalSide: string; trackCostItem: boolean; trackDepartment: boolean; trackContract: boolean; trackEmployee: boolean; [k: string]: unknown }
 interface Dimension { code: string; name: string; isActive: boolean }
 interface TaxCode { code: string; name: string; rate: number; isActive: boolean }
 interface Reason { code: string; name: string; kind: string; counterAccount: string | null; isActive: boolean }
@@ -58,9 +59,10 @@ const blankRow = (patch: Partial<Row> = {}): Row => ({
 });
 
 /** Cột thêm của lưới Hạch toán (nút Cột); nhóm Thuế, Chứng từ thanh toán bật / tắt cả nhóm. */
-type ColKey = 'cashItem' | 'costItem' | 'department' | 'contract' | 'employee' | 'cashflowCode' | 'tax' | 'settle';
-const COLS: [ColKey, string][] = [['cashItem', 'Mục thu/chi'], ['costItem', 'Khoản mục CP'], ['department', 'Đơn vị'], ['contract', 'Hợp đồng'], ['employee', 'Nhân viên'], ['cashflowCode', 'Mã lưu chuyển tiền tệ'], ['tax', 'Thuế, hoá đơn'], ['settle', 'Chứng từ thanh toán']];
+type ColKey = 'cashItem' | 'costItem' | 'department' | 'contract' | 'employee' | 'case' | 'project' | 'capitalSource' | 'cashflowCode' | 'tax' | 'settle';
+const COLS: [ColKey, string][] = [['cashItem', 'Mục thu/chi'], ['costItem', 'Khoản mục CP'], ['department', 'Đơn vị'], ['contract', 'Hợp đồng'], ['employee', 'Nhân viên'], ['case', 'Vụ việc'], ['project', 'Dự án'], ['capitalSource', 'Nguồn vốn'], ['cashflowCode', 'Mã lưu chuyển tiền tệ'], ['tax', 'Thuế, hoá đơn'], ['settle', 'Chứng từ thanh toán']];
 /** Như mẫu chuẩn: lưới mặc định 6 cột, các cột thêm (Khoản mục CP, Mục thu/chi…) ẩn sẵn — bật ở nút Cột; cột có dữ liệu tự hiện. */
+const tenCot = (k: string) => COLS.find(([c]) => c === k)?.[1] ?? k;
 const COLS_DEFAULT: ColKey[] = [];
 const hasData = (rows: Row[], k: ColKey) => rows.some((r) => (k === 'tax' ? r.taxCode || r.taxAmount || r.invoiceNo : k === 'settle' ? r.settleItemId : r[k]));
 
@@ -88,7 +90,14 @@ function readCols(type: string): ColKey[] {
   try { const v = JSON.parse(localStorage.getItem(colsKey(type)) ?? 'null') as ColKey[] | null; return Array.isArray(v) ? v : COLS_DEFAULT; } catch { return COLS_DEFAULT; }
 }
 
-export function CashVoucherForm({ type, existing, initial, onClose, onSaved, theoHoaDon }: {
+/** Phiếu thu / chi đang mở giữ qua tải lại trang (bản nháp ở máy). */
+export interface GiuPhieuTien { h: Record<string, string>; rows: unknown[]; loai: number; dirty: boolean; meta?: unknown }
+export function CashVoucherForm({ type, existing, initial, onClose, onSaved, theoHoaDon, khoiPhuc, giuKey, giuMeta }: {
+  /** Thông tin màn chủ cần để mở lại phiếu (loại, phiếu đã lập…) — ghi kèm bản nháp. */
+  giuMeta?: unknown;
+  khoiPhuc?: GiuPhieuTien;
+  /** Khoá giữ hộp thoại (màn chủ đặt); có thì phiếu được giữ qua tải lại trang. */
+  giuKey?: string;
   type: Exclude<VoucherType, 'manual'>;
   /** Thu / trả tiền theo hoá đơn: chọn đối tượng xong tự mở bảng chứng từ còn nợ để chọn. */
   theoHoaDon?: boolean;
@@ -120,6 +129,9 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, the
   const costItems = useDimension('cost_item');
   const departments = useDimension('department');
   const contracts = useDimension('contract');
+  const cases = useDimension('case');
+  const projects = useDimension('project');
+  const capitalSources = useDimension('capital_source');
   // Mục thu / chi: phiếu thu chỉ mục thu, phiếu chi chỉ mục chi (theo Loại của mục).
   const cashItemsAll = useDimension('cash_item') as (Dimension & { extra?: { loai?: string } })[];
   const cashItems = useMemo(() => cashItemsAll.filter((d) => (d.extra?.loai ?? 'chi') === (isReceipt ? 'thu' : 'chi')), [cashItemsAll, isReceipt]);
@@ -129,7 +141,8 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, the
   const reasonKind = isReceipt ? 'receipt' : 'payment';
   // Lý do hạch toán theo màn (chỉ khi bật lý do): màn đã gán lý do thì chỉ hiện các lý do đó.
 
-  const [h, setH] = useState({
+  // [2026-11-26 06:10 PM Nguyễn Văn Thủy] DOCK — mở lại sau tải lại trang: lấy đúng nội dung đang nhập dở (đóng góp)
+  const [h, setH] = useState(() => ({
     docNo: existing?.docNo ?? '',
     branchCode: p?.branchCode || branches?.find((b) => b.isActive)?.code || '',
     docDate: (existing?.payload.docDate ?? today()) as string,
@@ -143,10 +156,12 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, the
     counterparty: p?.counterparty ?? '',
     description: p?.description ?? '',
     reference: existing?.payload.reference ?? '',
-  });
-  const set = (patch: Partial<typeof h>) => setH((x) => ({ ...x, ...patch }));
+    ...(khoiPhuc?.h ?? {}),
+  }));
+  const [dirty, setDirty] = useState(Boolean(khoiPhuc?.dirty));
+  const set = (patch: Partial<typeof h>) => { setH((x) => ({ ...x, ...patch })); setDirty(true); };
   const branchCode = h.branchCode || branches?.find((b) => b.isActive)?.code || '';
-  const [rows, setRows] = useState<Row[]>(() =>
+  const [rows, setRows] = useState<Row[]>(() => khoiPhuc ? (khoiPhuc.rows as Row[]).map((r) => ({ ...blankRow(r), key: ++seq })) :
     (p?.lines ?? []).map((l) =>
       blankRow({
         account: lineSide === 'credit' ? l.creditAccount : l.debitAccount,
@@ -166,9 +181,9 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, the
     if (p?.lines[0]) { const g = guessLoai(loaiList, lineSide === 'credit' ? p.lines[0].creditAccount : p.lines[0].debitAccount, lineSide); return g >= 0 ? g : khac; }
     return theoHoaDon ? 0 : khac;
   };
-  const [loai, setLoai] = useState(firstLoai);
-  // Danh sách loại tải xong từ Tài khoản ngầm định thì chọn lại theo danh sách mới.
-  useEffect(() => { setLoai(firstLoai()); }, [loaiList]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [loai, setLoai] = useState(khoiPhuc ? khoiPhuc.loai : firstLoai);
+  // Danh sách loại tải xong từ Tài khoản ngầm định thì chọn lại theo danh sách mới (phiếu mở lại sau tải trang: giữ loại đã chọn).
+  useEffect(() => { if (!khoiPhuc) setLoai(firstLoai()); }, [loaiList]); // eslint-disable-line react-hooks/exhaustive-deps
   // [2026-11-13 Nguyễn Văn Thủy] ẩn / hiện cột tài khoản (vẫn ghi theo loại) — nhớ theo máy (đóng góp)
   const [showAcc, setShowAcc] = useState(() => { try { return localStorage.getItem('ketoan.phieu.an-tk') !== '1'; } catch { return true; } });
   const toggleAcc = () => setShowAcc((v) => { try { localStorage.setItem('ketoan.phieu.an-tk', v ? '1' : '0'); } catch { /* bỏ qua */ } return !v; });
@@ -181,7 +196,13 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, the
   const [finding, setFinding] = useState(false);
   const signatures = useSignatures(existing && !cancelled ? existing.id : undefined).data;
   const setRow = (key: number, patch: Partial<Row>) => setRows((xs) => xs.map((x) => (x.key === key ? { ...x, ...patch } : x)));
-  const show = (k: ColKey) => cols.includes(k) || hasData(rows, k);
+  // [2026-11-25 Nguyễn Văn Thủy] #3 tab Test: dòng có tài khoản bắt buộc khoản mục CP / hợp đồng / đơn vị / nhân viên thì cột đó tự hiện — trước đây cột ẩn nên không lưu được phiếu (đóng góp)
+  // [2026-11-26 09:50 AM Nguyễn Văn Thủy] HT — #59 tab Test: xét cả tài khoản tiền ở đầu phiếu (vd TK tiền gửi 11210016 bật theo dõi khoản mục / bộ phận / hợp đồng) — máy chủ đòi cả hai vế Nợ / Có, trước đây cột vẫn ẩn nên không có chỗ khai (đóng góp)
+  // [2026-12-03 05:00 PM Nguyễn Văn Thủy] HD — #76 tab Test + quy tắc dùng chung: cột chiều chi tiết hiện theo tài khoản của dòng (mọi chiều: cả vụ việc, dự án,
+  // nguồn vốn — trước thiếu cột Nguồn vốn nên báo bắt buộc mà không có chỗ chọn); bắt buộc hay không theo mức ràng buộc khai ở tài khoản (đóng góp)
+  const canTheo = (a: Account | undefined, k: ColKey) => Boolean(a) && CHIEU_CHI_TIET.some((c) => c.key === k) && mucChieu(a as TaiKhoanChiTiet, k as ChieuChiTiet) !== null;
+  const batBuoc = (k: ColKey) => rows.some((r) => canTheo(accountMap.get(r.account), k) || ((r.account || r.amount) && canTheo(accountMap.get(moneyAccount), k)));
+  const show = (k: ColKey) => cols.includes(k) || hasData(rows, k) || batBuoc(k);
   const toggleCol = (k: ColKey) => { const next = cols.includes(k) ? cols.filter((x) => x !== k) : [...cols, k]; setCols(next); try { localStorage.setItem(colsKey(type), JSON.stringify(next)); } catch { /* bỏ qua */ } };
 
   /** Tài khoản tiền mặc định: theo loại phiếu, không có thì tài khoản tiền đầu tiên (1111, 1121…). */
@@ -254,12 +275,14 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, the
       const acc = accountMap.get(r.account);
       if (!acc) return `${row}tài khoản không có trong danh mục`;
       if (!parseAmount(r.amount)) return `${row}chưa nhập số tiền`;
-      if (r.settleRemaining && parseAmount(r.amount) > r.settleRemaining) return `${row}số tiền phải nhỏ hơn hoặc bằng số tiền còn nợ trên hóa đơn`;
+      if (r.settleRemaining && parseAmount(r.amount) > r.settleRemaining) return `${row}số tiền phải nhỏ hơn hoặc bằng số tiền còn nợ trên hoá đơn`;
       if (parseAmount(r.taxAmount) > 0 && !r.taxCode) return `${row}bạn chưa chọn loại thuế.`;
       if ((acc.trackPartner || acc.isDebt || acc.normalSide === 'both') && !(r.partner || h.partnerCode)) return `${row}tài khoản bắt buộc phải chọn đối tượng`;
-      if (acc.trackCostItem && costItems.length && !r.costItem) return `${row}tài khoản này bắt buộc phải chọn khoản mục CP`;
-      if (acc.trackContract && contracts.length && !r.contract) return `${row}tài khoản bắt buộc phải chọn hợp đồng`;
-      if (acc.trackDepartment && departments.length && !r.department) return `${row}tài khoản bắt buộc phải chọn đơn vị`;
+      // [2026-11-26 09:50 AM Nguyễn Văn Thủy] HT — #59 tab Test: tài khoản tiền ở đầu phiếu bật theo dõi cũng bắt buộc chiều đó trên dòng (như máy chủ) (đóng góp)
+      // [2026-12-03 05:00 PM Nguyễn Văn Thủy] HD — kiểm bằng quy tắc dùng chung (bắt buộc / ít nhất một / không bắt buộc), cùng hàm với máy chủ (đóng góp)
+      const dsDim: Record<string, Dimension[]> = { costItem: costItems, department: departments, contract: contracts, employee: employees, case: cases, project: projects, capitalSource: capitalSources, cashItem: cashItems };
+      const thieu = kiemChiTietDong([acc, accountMap.get(moneyAccount)] as TaiKhoanChiTiet[], (k) => Boolean((r as unknown as Record<string, string>)[k] || (k === 'employee' && h.employeeCode)), (k) => (dsDim[k]?.length ?? 0) > 0);
+      if (thieu.length) return `${row}${cauBaoThieu(thieu[0]!)[0]} (cột ${tenCot(thieu[0]!.thieu[0] ?? thieu[0]!.thieuMotTrong[0]!)})`;
     }
     return null;
   };
@@ -326,7 +349,7 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, the
   const text = (r: Row, field: 'description' | 'invoiceNo' | 'invoiceSerial' | 'invoiceForm' | 'invoicePartnerName' | 'invoicePartnerTaxCode', cls = 'input') => (
     <input className={cls} value={r[field]} disabled={dis} onChange={(e) => setRow(r.key, { [field]: e.target.value })} />
   );
-  const dimCell = (r: Row, field: 'cashItem' | 'costItem' | 'department' | 'contract' | 'employee', list: Dimension[]) => (
+  const dimCell = (r: Row, field: 'cashItem' | 'costItem' | 'department' | 'contract' | 'employee' | 'case' | 'project' | 'capitalSource', list: Dimension[]) => (
     <ListPicker items={list.filter((d) => d.isActive || d.code === r[field])} value={r[field]} disabled={dis} onChange={(v) => setRow(r.key, { [field]: v })} hideName={field !== 'cashItem' && field !== 'costItem'} />
   );
 
@@ -361,11 +384,12 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, the
     });
   };
 
-  const title = (isBank ? (isReceipt ? 'Thu tiền gửi' : 'Chi tiền gửi') : meta.title) + (theoHoaDon && !existing ? ' theo hóa đơn' : '');
+  const title = (isBank ? (isReceipt ? 'Thu tiền gửi' : 'Uỷ nhiệm chi') : meta.title) + (theoHoaDon && !existing ? ' theo hoá đơn' : '');
   const bankAcc = banks.find((b) => b.accountCode === moneyAccount && b.isActive);
   return (
     <>
     <VoucherModal
+      giu={giuKey ? { key: giuKey, kind: 'phieu-tien', dirty, draft: (): GiuPhieuTien => ({ h, rows, loai, dirty, meta: giuMeta }) } : undefined}
       title={title} existing={existing} readOnly={dis} saving={saving} total={total + taxTotal}
       titleExtra={theoHoaDon && !existing ? undefined :
         <select className="select input pt-loai" value={loai} disabled={dis} title="Loại phiếu: chọn để điền sẵn tài khoản" onChange={(e) => chooseLoai(Number(e.target.value))}>
@@ -403,7 +427,7 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, the
           </div>
         </div>
         <div className="pt-head-right">
-          <div className="pt-f"><label className="req">Ngày hạch toán</label><input type="date" className="input" value={h.docDate} disabled={dis} onChange={(e) => set({ docDate: e.target.value })} /></div>
+          <div className="pt-f"><label className="req">Ngày hạch toán</label><NgayInput className="input" value={h.docDate} disabled={dis} onChange={(e) => set({ docDate: e.target.value })} /></div>
           <div className="pt-f"><label>{isBank ? 'Số chứng từ' : isReceipt ? 'Số phiếu thu' : 'Số phiếu chi'}</label><input className="input mono" value={h.docNo} disabled={dis || Boolean(existing)} placeholder="Tự cấp khi ghi" onChange={(e) => set({ docNo: e.target.value })} /></div>
           {multi && <div className="pt-f"><label className="req">Chi nhánh lập chứng từ</label><BranchPicker activeOnly value={branchCode} disabled={dis || Boolean(existing)} onChange={(c) => set({ branchCode: c })} /></div>}
         </div>
@@ -438,6 +462,9 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, the
               {show('department') && <th style={{ minWidth: 110 }}>Đơn vị</th>}
               {show('contract') && <th style={{ minWidth: 110 }}>Hợp đồng</th>}
               {show('employee') && <th style={{ minWidth: 110 }}>Nhân viên</th>}
+              {show('case') && <th style={{ minWidth: 110 }}>Vụ việc</th>}
+              {show('project') && <th style={{ minWidth: 110 }}>Dự án</th>}
+              {show('capitalSource') && <th style={{ minWidth: 110 }}>Nguồn vốn</th>}
               {show('cashflowCode') && <th style={{ minWidth: 130 }}>Mã lưu chuyển tiền tệ</th>}
               {show('tax') && <><th style={{ minWidth: 90 }}>Loại thuế</th><th style={{ minWidth: 110 }}>Tiền thuế</th><th style={{ minWidth: 100 }}>Số HĐ</th><th style={{ minWidth: 90 }}>Ký hiệu HĐ</th><th style={{ minWidth: 120 }}>Ngày HĐ</th><th style={{ minWidth: 160 }}>Tên đơn vị trên HĐ</th><th style={{ minWidth: 110 }}>MST trên HĐ</th></>}
               {show('settle') && <><th style={{ minWidth: 120 }}>Chứng từ còn nợ</th><th style={{ minWidth: 100 }}>Ngày chứng từ</th><th style={{ minWidth: 110 }}>Tổng tiền</th><th style={{ minWidth: 110 }}>Số còn nợ</th></>}
@@ -460,6 +487,9 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, the
                 {show('department') && <td data-f="department">{dimCell(r, 'department', departments)}</td>}
                 {show('contract') && <td data-f="contract">{dimCell(r, 'contract', contracts)}</td>}
                 {show('employee') && <td data-f="employee">{dimCell(r, 'employee', employees)}</td>}
+                {show('case') && <td data-f="case">{dimCell(r, 'case', cases)}</td>}
+                {show('project') && <td data-f="project">{dimCell(r, 'project', projects)}</td>}
+                {show('capitalSource') && <td data-f="capitalSource">{dimCell(r, 'capitalSource', capitalSources)}</td>}
                 {show('cashflowCode') && (
                   <td data-f="cashflowCode">
                     <select className="select input" value={r.cashflowCode} disabled={dis} onChange={(e) => setRow(r.key, { cashflowCode: e.target.value })}>
@@ -475,7 +505,7 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, the
                   <td data-f="taxAmount"><input className="input num" inputMode="numeric" value={r.taxAmount} disabled={dis} onChange={(e) => setRow(r.key, { taxAmount: e.target.value })} onBlur={() => setRow(r.key, { taxAmount: showAmount(r.taxAmount) })} /></td>
                   <td data-f="invoiceNo">{text(r, 'invoiceNo', 'input mono')}</td>
                   <td data-f="invoiceSerial">{text(r, 'invoiceSerial', 'input mono')}</td>
-                  <td data-f="invoiceDate"><input type="date" className="input" value={r.invoiceDate} disabled={dis} onChange={(e) => setRow(r.key, { invoiceDate: e.target.value })} /></td>
+                  <td data-f="invoiceDate"><NgayInput className="input" value={r.invoiceDate} disabled={dis} onChange={(e) => setRow(r.key, { invoiceDate: e.target.value })} /></td>
                   <td data-f="invoicePartnerName">{text(r, 'invoicePartnerName')}</td>
                   <td data-f="invoicePartnerTaxCode">{text(r, 'invoicePartnerTaxCode', 'input mono')}</td>
                 </>}
@@ -494,7 +524,7 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, the
               <td className="vf-act" /><td /><td /><td />
               <td className="num"><b>{money(total, { blankZero: false })}</b></td>
               <td colSpan={2} />
-              {show('cashItem') && <td />}{show('costItem') && <td />}{show('department') && <td />}{show('contract') && <td />}{show('employee') && <td />}{show('cashflowCode') && <td />}
+              {show('cashItem') && <td />}{show('costItem') && <td />}{show('department') && <td />}{show('contract') && <td />}{show('employee') && <td />}{show('case') && <td />}{show('project') && <td />}{show('capitalSource') && <td />}{show('cashflowCode') && <td />}
               {show('tax') && <><td /><td className="num">{taxTotal ? money(taxTotal) : ''}</td><td colSpan={5} /></>}
               {show('settle') && <td colSpan={4} />}
               <td className="vf-act" />
@@ -533,7 +563,13 @@ export { L, C } from '@/components/voucher/VoucherModal';
 /** Chọn chứng từ còn nợ của đối tượng (phiếu thu: khoản phải thu; phiếu chi: khoản phải trả). */
 function FindDocuments({ partnerCode, side, taken, onClose, onPick }: { partnerCode: string; side: 'debit' | 'credit'; taken: Set<string>; onClose: () => void; onPick: (items: OpenItem[]) => void }) {
   const q = useQuery({ queryKey: ['debt-items', 'find', partnerCode, side], queryFn: () => api.get<OpenItem[]>('/api/v1/debt-items', { partnerCode, side, status: 'open', pageSize: 500 }) });
-  const items = (q.data ?? []).filter((i) => !taken.has(i.id));
+  // [2026-12-03 05:30 PM Nguyễn Văn Thủy] HD — #75 tab Test: phiếu thu không lấy chứng từ CHI tiền (PC, BN) và phiếu chi không lấy chứng từ THU tiền (PT, BC)
+  // để đối trừ — trừ khoản tạm ứng 141 (thu hoàn ứng của phiếu chi tạm ứng là hợp lệ). Cần thì tích "Hiện cả chứng từ thu / chi tiền" (đóng góp)
+  const [caTien, setCaTien] = useState(false);
+  const nguocChieu = (i: OpenItem) => (side === 'debit' ? /^(PC|BN)/ : /^(PT|BC)/).test(i.docNo) && !i.accountCode.startsWith('141');
+  const conLai = (q.data ?? []).filter((i) => !taken.has(i.id));
+  const items = caTien ? conLai : conLai.filter((i) => !nguocChieu(i));
+  const anDi = conLai.length - items.length;
   const [picked, setPicked] = useState<Set<string>>(new Set());
   return (
     <div className="modal-mask" style={{ zIndex: 95 }} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
@@ -546,7 +582,7 @@ function FindDocuments({ partnerCode, side, taken, onClose, onPick }: { partnerC
                 <thead>
                   <tr>
                     <th className="vf-act"><input type="checkbox" checked={items.every((i) => picked.has(i.id))} onChange={(e) => setPicked(e.target.checked ? new Set(items.map((i) => i.id)) : new Set())} /></th>
-                    <th>Số hóa đơn</th><th>Ngày hóa đơn</th><th>Hạn TT</th><th>Tài khoản</th><th>Diễn giải</th><th>Tổng tiền HĐ</th><th>Số còn nợ</th>
+                    <th>Số hoá đơn</th><th>Ngày hoá đơn</th><th>Hạn TT</th><th>Tài khoản</th><th>Diễn giải</th><th>Tổng tiền HĐ</th><th>Số còn nợ</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -563,6 +599,8 @@ function FindDocuments({ partnerCode, side, taken, onClose, onPick }: { partnerC
           )}
         </div>
         <div className="modal-foot">
+          {(anDi > 0 || caTien) && <label className="checkbox" style={{ marginRight: 'auto', fontSize: 12.5 }} title={side === 'debit' ? 'Khoản phát sinh từ phiếu chi / báo nợ (trừ tạm ứng 141) thường không thu bằng phiếu thu' : 'Khoản phát sinh từ phiếu thu / báo có thường không trả bằng phiếu chi'}>
+            <input type="checkbox" checked={caTien} onChange={(e) => setCaTien(e.target.checked)} /> Hiện cả chứng từ {side === 'debit' ? 'chi' : 'thu'} tiền{!caTien ? ` (${anDi} khoản đang ẩn)` : ''}</label>}
           <button className="btn" onClick={onClose}>Đóng</button>
           <button className="btn btn-primary" disabled={!picked.size} onClick={() => onPick(items.filter((i) => picked.has(i.id)))}>Chọn</button>
         </div>

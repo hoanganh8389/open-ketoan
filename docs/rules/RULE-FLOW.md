@@ -37,7 +37,7 @@ Danh sách ngắn; bảng đầy đủ "đổi code X → sửa tài liệu Y" �
 
 | Đụng vào | Tài liệu chốt trước |
 |---|---|
-| API runtime của action và SDK: `packages/platform/src/core/actions.ts`, `packages/module-sdk` | [BIZCITY-ACTION-v1](../contracts/BIZCITY-ACTION-v1.md), `packages/module-sdk/API.md` |
+| API runtime của action và SDK: `packages/platform/src/core/actions.ts`, `packages/module-sdk` | [BIZCITY-ACTION-v1](../contracts/BIZCITY-ACTION-v1.md), `open-silk https://github.com/hoanganh8389/open-silk/tree/release/0.7/packages/module-sdk` |
 | Khuôn, mã, hợp đồng dùng chung: `packages/contracts/src` | `docs/contracts/BIZCITY-*.md` tương ứng |
 | Chính sách bằng chứng, nhật ký, idempotency | [BIZCITY-EVIDENCE-v1](../contracts/BIZCITY-EVIDENCE-v1.md), ADR |
 | Luật lớp và biên module: `tests/conformance/lib/layers.mjs` | [RULE-MODULE-BOUNDARY](RULE-MODULE-BOUNDARY.md) |

@@ -15,6 +15,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Loading } from '@/components/ui';
 import { P, purchaseApi, today, useNames, vnd } from '../du-lieu';
 import { UsageBar, dmy } from '../chung';
+import { NgayInput } from '@/components/NgayInput';
 
 interface Credit {
   asOf: string;
@@ -35,7 +36,7 @@ export function HanMucPage() {
         <div className="tabs">
           <button className={`tab ${tab === 'han-muc' ? 'active' : ''}`} onClick={() => setParams({})}>Hạn mức công nợ</button>
           <button className={`tab ${tab === 'den-han' ? 'active' : ''}`} onClick={() => setParams({ tab: 'den-han' })}>Đến hạn / quá hạn / tuổi nợ</button>
-          <span style={{ marginLeft: 'auto', alignSelf: 'center', fontSize: 12 }}>Tính đến ngày <input className="input" type="date" value={asOf} onChange={(e) => setAsOf(e.target.value || today())} /></span>
+          <span style={{ marginLeft: 'auto', alignSelf: 'center', fontSize: 12 }}>Tính đến ngày <NgayInput className="input" value={asOf} onChange={(e) => setAsOf(e.target.value || today())} /></span>
         </div>
         <div className="card-body">{tab === 'han-muc' ? <Limits asOf={asOf} /> : <DueTab asOf={asOf} />}</div>
       </div>
@@ -54,9 +55,9 @@ function Limits({ asOf }: { asOf: string }) {
   const c = q.data!;
   return (
     <>
-      {/* [2026-11-21 Nguyễn Văn Thủy] hạn mức theo NCC chia theo hợp đồng / ngoài hợp đồng — khai ở hợp đồng (bước Điều khoản) hoặc thẻ Không theo hợp đồng của NCC (đóng góp) */}
-      <h4 style={{ margin: '0 0 6px' }} title="Hạn mức công nợ là điều khoản hợp đồng: khai ở Hợp đồng mua hàng (bước Điều khoản hợp đồng) hoặc hồ sơ NCC, thẻ Không theo hợp đồng. Hạn mức của hợp đồng tính trên các phiếu thuộc hợp đồng; hạn mức chung / ngoài hợp đồng tính trên toàn bộ nợ của NCC">Theo nhà cung cấp · hợp đồng</h4>
-      {!c.partners.length && <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>Chưa khai hạn mức NCC — khai ở Hợp đồng mua hàng (bước Điều khoản hợp đồng) hoặc hồ sơ NCC, thẻ Không theo hợp đồng.</div>}
+      {/* [2026-11-21 Nguyễn Văn Thủy] hạn mức theo NCC chia theo hợp đồng / ngoài hợp đồng — khai ở hợp đồng (bước Điều khoản) hoặc thẻ Giao dịch ngoài hợp đồng của NCC (đóng góp) */}
+      <h4 style={{ margin: '0 0 6px' }} title="Hạn mức công nợ là điều khoản hợp đồng: khai ở Hợp đồng mua hàng (bước Điều khoản hợp đồng) hoặc hồ sơ NCC, thẻ Giao dịch ngoài hợp đồng. Hạn mức của hợp đồng tính trên các phiếu thuộc hợp đồng; hạn mức chung / ngoài hợp đồng tính trên toàn bộ nợ của NCC">Theo nhà cung cấp · hợp đồng</h4>
+      {!c.partners.length && <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>Chưa khai hạn mức NCC — khai ở Hợp đồng mua hàng (bước Điều khoản hợp đồng) hoặc hồ sơ NCC, thẻ Giao dịch ngoài hợp đồng.</div>}
       {c.partners.length > 2 && <input className="input" style={{ width: 300, marginBottom: 8 }} placeholder="Tìm NCC / hợp đồng…" value={tim} onChange={(e) => setTim(e.target.value)} />}
       {[...new Set(c.partners.filter((p) => { const k = tim.trim().toLowerCase(); return !k || `${p.partnerCode} ${names.partnerName(p.partnerCode)} ${p.contractCode ?? ''} ${tenHd(p.contractCode ?? '')}`.toLowerCase().includes(k); }).map((p) => p.partnerCode))].map((ncc) => (
         <div key={ncc} style={{ marginBottom: 8 }}>
@@ -118,7 +119,7 @@ function BrandLimit({ b, onChanged }: { b: Credit['brands'][number]; onChanged: 
   );
 }
 
-// [2026-11-21 Nguyễn Văn Thủy] đến hạn / quá hạn: tìm nhanh, lọc hợp đồng / không theo hợp đồng, bấm ô tuổi nợ để lọc; bảng chuẩn (lọc cột, sắp xếp, Excel) thay chuỗi dòng cảnh báo (đóng góp)
+// [2026-11-21 Nguyễn Văn Thủy] đến hạn / quá hạn: tìm nhanh, lọc hợp đồng / ngoài hợp đồng, bấm ô tuổi nợ để lọc; bảng chuẩn (lọc cột, sắp xếp, Excel) thay chuỗi dòng cảnh báo (đóng góp)
 function DueTab({ asOf }: { asOf: string }) {
   const [partner, setPartner] = useState('');
   const [branch, setBranch] = useState('');
@@ -145,7 +146,7 @@ function DueTab({ asOf }: { asOf: string }) {
       <div className="row" style={{ gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
         <input className="input" style={{ width: 260 }} placeholder="Tìm: NCC, số chứng từ, hợp đồng, chi nhánh" value={tim} onChange={(e) => setTim(e.target.value)} />
         <select className="select input" style={{ width: 260 }} value={partner} onChange={(e) => setPartner(e.target.value)}><option value="">Mọi nhà cung cấp</option>{partners.map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select>
-        <select className="select input" style={{ width: 200 }} value={hd} onChange={(e) => setHd(e.target.value)} title="Công nợ theo hợp đồng hay không theo hợp đồng"><option value="*">Mọi hợp đồng</option><option value="">Không theo hợp đồng</option>{hdList.map((c) => <option key={c} value={c}>Hợp đồng {c}</option>)}</select>
+        <select className="select input" style={{ width: 200 }} value={hd} onChange={(e) => setHd(e.target.value)} title="Công nợ theo hợp đồng hay ngoài hợp đồng"><option value="*">Mọi hợp đồng</option><option value="">Giao dịch ngoài hợp đồng</option>{hdList.map((c) => <option key={c} value={c}>Hợp đồng {c}</option>)}</select>
         <select className="select input" style={{ width: 160 }} value={branch} onChange={(e) => setBranch(e.target.value)}><option value="">Mọi chi nhánh</option>{branchList.map((b) => <option key={b} value={b}>{b}</option>)}</select>
         <span className="muted" style={{ fontSize: 12, alignSelf: 'center' }}>Báo trước hạn {warnDays} ngày{soon.length ? ` · ${soon.length} khoản sắp đến hạn` : ''}</span>
       </div>
@@ -161,7 +162,7 @@ function DueTab({ asOf }: { asOf: string }) {
           { key: 'branchCode', header: 'Chi nhánh', width: 100 },
           { key: 'docNo', header: 'Chứng từ', type: 'code', width: 120 },
           { key: 'seq', header: 'Đợt', width: 50, value: (r) => (r.seq ? String(r.seq) : '') },
-          { key: 'docDate', header: 'Ngày', width: 90, value: (r) => dmy(r.docDate) },
+          { key: 'docDate', header: 'Ngày chứng từ', width: 104, value: (r) => dmy(r.docDate) },
           { key: 'dueDate', header: 'Hạn', width: 100, value: (r) => (r.dueDate ? dmy(r.dueDate) : 'công nợ cố định') },
           { key: 'amount', header: 'Phải trả', type: 'money', width: 120 },
           { key: 'paid', header: 'Đã trả', type: 'money', width: 120 },

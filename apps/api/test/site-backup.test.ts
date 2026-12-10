@@ -30,7 +30,11 @@ const CTL = `${testDb}_bctl`;
 const TPL = `${testDb}_btpl`;
 const KEY = 'khoa-bi-mat-cua-test-phai-du-32-ky-tu!';
 const SLUGS = ['pvk-congtya', 'pvk-congtyb']; // tiền tố riêng: pvb- đã thuộc site-create.test.ts
-const CONTAINER = process.env.KETOAN_DB_CONTAINER ?? 'ketoan-db-1';
+// [2026-12-02 06:50 PM Johnny Chu - Chu Hoàng Anh] AN-TOAN-807 — #804: bỏ mặc định container 'ketoan-db-1'. Tên đó trên máy dev thường là máy chủ database KHÁC (vd. bản chạy 8088),
+//   nên pg_dump chạy trong container lạ, nối 127.0.0.1:5432 của nó — không phải database thử (lỗi "host/cổng" của #804 là ở bộ thử, không ở lõi).
+//   Chọn công cụ: KETOAN_DB_CONTAINER đặt → pg_dump trong container đó (phải chính là máy chủ của DATABASE_URL); không đặt → pg_dump / pg_restore
+//   của máy (đường thật của sản phẩm, localPgTools); không có cả hai → bỏ qua ca kiểm, nói rõ lý do.
+const CONTAINER = process.env.KETOAN_DB_CONTAINER ?? '';
 const urlOf = (name: string) => { const u = new URL(env.DATABASE_URL); u.pathname = `/${name}`; return u.toString(); };
 
 /**
@@ -67,6 +71,10 @@ const dockerTools: PgTools = {
     } finally { await runTool('docker', ['exec', CONTAINER, 'rm', '-f', t]); }
   },
 };
+// [2026-12-02 06:50 PM Johnny Chu - Chu Hoàng Anh] AN-TOAN-807 — #804: công cụ dùng cho cả tệp; undefined ⇒ bỏ qua (không ngầm dùng container nào)
+const TOOLS: PgTools | undefined = CONTAINER ? ((await dockerTools.available()) ? dockerTools : undefined) : ((await localPgTools.available()) ? localPgTools : undefined);
+const BO_QUA = TOOLS ? '' : CONTAINER ? `không chạy được pg_dump trong container ${CONTAINER} (KETOAN_DB_CONTAINER)` : 'máy không có pg_dump / pg_restore và chưa đặt KETOAN_DB_CONTAINER';
+if (BO_QUA) console.warn(`[bỏ qua ${path.basename(fileURLToPath(import.meta.url))}] ${BO_QUA}`);
 
 async function q<T extends pg.QueryResultRow>(database: string, text: string, values: unknown[] = []): Promise<T[]> {
   const c = new pg.Client({ connectionString: urlOf(database) });
@@ -93,6 +101,7 @@ let A: Awaited<ReturnType<typeof createSiteWithOwner>>;
 let B: Awaited<ReturnType<typeof createSiteWithOwner>>;
 
 beforeAll(async () => {
+  if (!TOOLS) return;
   await dropAll();
   await q('postgres', `CREATE DATABASE ${CTL}`);
   await q('postgres', `CREATE DATABASE ${TPL}`);
@@ -102,10 +111,11 @@ beforeAll(async () => {
   A = await createSiteWithOwner({ slug: SLUGS[0]!, domain: 'a.backup.test', name: 'Công ty A' });
   B = await createSiteWithOwner({ slug: SLUGS[1]!, domain: 'b.backup.test', name: 'Công ty B' });
   dir = mkdtempSync(path.join(os.tmpdir(), 'okt-b6-'));
-  setPgToolsForTest(dockerTools);
+  setPgToolsForTest(TOOLS);
 }, 240_000);
 
 afterAll(async () => {
+  if (!TOOLS) return;
   setPgToolsForTest(undefined);
   setSiteModeForTest('single');
   await closeDb();
@@ -115,7 +125,7 @@ afterAll(async () => {
   if (dir) rmSync(dir, { recursive: true, force: true });
 });
 
-describe('PHASE-039 B6a — sao lưu / khôi phục theo site', () => {
+describe.skipIf(!TOOLS)('PHASE-039 B6a — sao lưu / khôi phục theo site', () => {
   let first: Awaited<ReturnType<typeof backupSite>>;
   let second: Awaited<ReturnType<typeof backupSite>>;
 
@@ -135,11 +145,11 @@ describe('PHASE-039 B6a — sao lưu / khôi phục theo site', () => {
   });
 
   it('từ chối: thiếu công cụ, mã bản sao lưu lạ, bản của site khác — không chạm gì', async () => {
-    setPgToolsForTest({ ...dockerTools, available: async () => false });
+    setPgToolsForTest({ ...TOOLS!, available: async () => false });
     try {
       await expect(backupSite(A.slug, { dir })).rejects.toMatchObject({ code: 'SITE_BACKUP_UNAVAILABLE' });
     } finally {
-      setPgToolsForTest(dockerTools);
+      setPgToolsForTest(TOOLS);
     }
     await expect(restoreSite(A.slug, 'KHONG_CO', { drainMs: 0 })).rejects.toMatchObject({ code: 'SITE_BACKUP_NOT_FOUND' });
     await expect(restoreSite(B.slug, second.id, { drainMs: 0 })).rejects.toMatchObject({ code: 'SITE_BACKUP_NOT_FOUND' });

@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2 } from 'lucide-react';
 import { CONTRACT_TYPES, type DimensionKind } from '@ketoan/contracts';
+import { useContractTypes } from './hop-dong/loaiHopDong';
 import { api, errorText } from '@/lib/api';
 import { money } from '@/lib/format';
 import { useAuth } from '@/lib/auth';
@@ -22,14 +23,17 @@ import { NutNhapExcel } from '@/components/NhapExcelWizard';
 import { ListPicker, PartnerPicker } from '@/components/pickers';
 import { useBranches } from '@/components/filters';
 import { ChonSoDoToChuc } from '@/components/CayDonVi';
+import { NgayInput } from '@/components/NgayInput';
 
 interface Extra {
+  /** [2026-11-26 10:55 AM Nguyễn Văn Thủy] HT — #60 tab Test: Loại hợp đồng = Khác thì ghi tên loại cụ thể (typeOther) (đóng góp) */
+  typeOther?: string;
   type?: string; signedDate?: string; endDate?: string; value?: number; partnerCode?: string; partnerName?: string; landlordTax?: boolean; employeeCode?: string; createdBy?: string;
   /** Bộ phận, nhân viên: địa chỉ, điện thoại; nhân viên thêm di động, email, chức vụ, chi nhánh làm việc, mã phòng ban, nhóm. */
   address?: string; phone?: string; mobile?: string; email?: string; position?: string; branchCode?: string; departmentCode?: string; group?: string;
   /** Mục thu/chi: loại (thu | chi), phát sinh định kỳ hàng tháng. */
   loai?: 'thu' | 'chi'; dinhKy?: boolean;
-  /** [2026-11-13 Nguyễn Văn Thủy] Phòng ban: nút Cơ cấu tổ chức chứa phòng ban (0131) (đóng góp) */
+  /** [2026-11-13 12:00 AM Nguyễn Văn Thủy] Phòng ban: nút Cơ cấu tổ chức chứa phòng ban (0131) (đóng góp) */
   orgUnitCode?: string;
 }
 export interface DimRow { code: string; name: string; parentCode: string | null; note: string; isActive: boolean; extra: Extra }
@@ -58,8 +62,10 @@ const META: Record<DimensionKind, Meta> = {
   case: { title: 'Danh mục vụ việc', code: 'DM06', subtitle: 'Vụ việc cần gom doanh thu, chi phí riêng (khai trương cửa hàng, sự kiện, sửa chữa lớn…)', helpKey: 'khoan-muc-bo-phan', form: 'Vụ việc', parentLabel: 'Vụ việc cha', cols: { code: 'Mã vụ việc', name: 'Tên vụ việc', note: 'Ghi chú', parent: 'Vụ việc cha' }, tracked: true },
   project: { title: 'Danh mục dự án', code: 'DM07', subtitle: 'Dự án đầu tư, xây dựng, triển khai cần theo dõi chi phí và nguồn vốn riêng', helpKey: 'khoan-muc-bo-phan', form: 'Dự án', parentLabel: 'Dự án cha', cols: { code: 'Mã dự án', name: 'Tên dự án', note: 'Ghi chú', parent: 'Dự án cha' }, tracked: true },
   capital_source: { title: 'Nguồn vốn', code: 'ACC20', subtitle: 'Nguồn tiền dùng cho chi phí, tài sản: vốn chủ sở hữu, vốn vay, vốn tài trợ…', helpKey: 'khoan-muc-bo-phan', form: 'Nguồn vốn', cols: { code: 'Mã', name: 'Tên', note: 'Mô tả' }, tracked: false },
-  tool_group: { title: 'DM Nhóm công cụ dụng cụ', code: 'ACC19', subtitle: 'Nhóm thẻ công cụ dụng cụ, chi phí trả trước để lọc, gom báo cáo phân bổ', helpKey: 'tai-san', form: 'Nhóm công cụ dụng cụ', cols: { code: 'Mã nhóm', name: 'Tên nhóm', note: 'Mô tả' }, tracked: false },
+  tool_group: { title: 'DM Nhóm công cụ dụng cụ', code: 'ACC19', subtitle: 'Nhóm thẻ công cụ dụng cụ, chi phí chờ phân bổ để lọc, gom báo cáo phân bổ', helpKey: 'tai-san', form: 'Nhóm công cụ dụng cụ', cols: { code: 'Mã nhóm', name: 'Tên nhóm', note: 'Mô tả' }, tracked: false },
   usage_purpose: { title: 'DM Mục đích sử dụng', code: 'ACC21', subtitle: 'Mục đích sử dụng tài sản, công cụ dụng cụ (bán hàng, quản lý, cho thuê…) ghi trên thẻ', helpKey: 'tai-san', form: 'Mục đích sử dụng', cols: { code: 'Mã', name: 'Tên', note: 'Mô tả' }, tracked: false },
+  // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — Loại hợp đồng có màn riêng (LoaiHopDongPage); mục này chỉ đủ kiểu (đóng góp)
+  contract_type: { title: 'Loại hợp đồng', code: 'DM19', subtitle: 'Khuôn cấu hình của từng loại hợp đồng', helpKey: 'hop-dong', form: 'Loại hợp đồng', cols: { code: 'Mã', name: 'Tên loại', note: 'Ghi chú' }, tracked: true },
   contract: { title: 'Hợp đồng', code: 'ACC25', subtitle: 'Hợp đồng thuê nhà, tín dụng, mua tài sản, nhà cung cấp…: theo dõi doanh thu, chi phí, công nợ và lịch thanh toán theo từng hợp đồng', helpKey: 'hop-dong', form: 'Thông tin hợp đồng', parentLabel: 'HĐ gốc', cols: { code: 'Số HĐ', name: 'Tên HĐ', note: 'Ghi chú', parent: 'Mã HĐ gốc' }, tracked: true },
 };
 
@@ -80,20 +86,20 @@ const hiddenCol: Column<Row> = { key: 'hidden', header: 'Ẩn', type: 'check', w
 function columnsOf(kind: DimensionKind, employees: Map<string, string>, branchOf: Map<string, string> = new Map()): Column<Row>[] {
   const m = META[kind];
   const code: Column<Row> = { key: 'code', header: m.cols.code, type: 'code', width: 110 };
-  // [2026-11-13 Nguyễn Văn Thủy] danh mục có cấp cha – con (phòng ban…): tên thụt theo cấp (đóng góp)
+  // [2026-11-13 12:00 AM Nguyễn Văn Thủy] danh mục có cấp cha – con (phòng ban…): tên thụt theo cấp (đóng góp)
   const name: Column<Row> = { key: 'name', header: m.cols.name, width: 300, render: (r) => { const d = (r as Row & { depth?: number }).depth ?? 0; return <span style={{ paddingLeft: d * 18, fontWeight: d === 0 && (r as Row & { hasKids?: boolean }).hasKids ? 600 : undefined }}>{r.name}</span>; } };
   const note: Column<Row> = { key: 'note', header: m.cols.note, width: 180 };
   const parent: Column<Row> = { key: 'parentCode', header: m.cols.parent ?? 'Thuộc', type: 'code', width: 130 };
   switch (kind) {
     case 'cost_item': return [code, name, note, parent, { ...hiddenCol, hidden: true }];
     case 'department': return [code, { ...name, width: 220 },
-      // [2026-11-13 Nguyễn Văn Thủy] ánh xạ ngược: phòng ban này là của chi nhánh / shop nào (0129) (đóng góp)
+      // [2026-11-13 12:00 AM Nguyễn Văn Thủy] ánh xạ ngược: phòng ban này là của chi nhánh / shop nào (0129) (đóng góp)
       { key: 'branch', header: 'Chi nhánh', type: 'code', width: 120, title: 'Chi nhánh / shop gắn phòng ban này (đổi ở Danh mục chi nhánh)', value: (r) => branchOf.get(r.code) ?? '' },
       { key: 'address', header: 'Địa chỉ', width: 200, value: (r) => r.extra.address ?? '' }, { key: 'phone', header: 'Điện thoại', width: 110, value: (r) => r.extra.phone ?? '' }, note, hiddenCol, parent];
     case 'contract': return [
       { ...code, width: 120 }, { ...name, width: 240 },
       { key: 'partnerCode', header: 'Khách hàng', type: 'code', width: 110, value: (r) => r.extra.partnerCode ?? '' },
-      { key: 'type', header: 'Loại HĐ', width: 120, value: (r) => TYPE_NAME[r.extra.type ?? ''] ?? '' },
+      { key: 'type', header: 'Loại HĐ', width: 120, value: (r) => (r.extra.type === 'other' && r.extra.typeOther ? r.extra.typeOther : TYPE_NAME[r.extra.type ?? ''] ?? '') },
       { key: 'employeeCode', header: 'Mã nhân viên', type: 'code', width: 100, value: (r) => r.extra.employeeCode ?? '' },
       { key: 'employeeName', header: 'Nhân viên', width: 150, value: (r) => employees.get(r.extra.employeeCode ?? '') ?? '' },
       parent,
@@ -129,7 +135,7 @@ export function DimensionsPage({ kind }: { kind: DimensionKind }) {
   const canWrite = can('catalog:write');
   const [editing, setEditing] = useState<Draft | null>(null);
   const [sel, setSel] = useState<Row | null>(null);
-  // [2026-11-13 Nguyễn Văn Thủy] mặc định chỉ hiện mục đang dùng; mục đã ẩn xem khi cần (đóng góp)
+  // [2026-11-13 12:00 AM Nguyễn Văn Thủy] mặc định chỉ hiện mục đang dùng; mục đã ẩn xem khi cần (đóng góp)
   const [showHidden, setShowHidden] = useState(false);
   const exportRef = useRef<(() => void) | null>(null);
   const q = useQuery({ queryKey: ['dimensions', kind], queryFn: () => api.get<Row[]>(`/api/v1/dimensions/${kind}`) });
@@ -209,6 +215,7 @@ export function DimensionForm({ kind, value, parents, onClose, onSaved }: { kind
   const qc = useQueryClient();
   const meta = META[kind];
   const isContract = kind === 'contract';
+  const loaiHd = useContractTypes();
   const [v, setV] = useState<Draft>({ ...value, extra: { ...value.extra } });
   const set = (p: Draft) => setV((x) => ({ ...x, ...p }));
   const setExtra = (p: Extra) => setV((x) => ({ ...x, extra: { ...x.extra, ...p } }));
@@ -236,7 +243,7 @@ export function DimensionForm({ kind, value, parents, onClose, onSaved }: { kind
   const total = sched.filter((x) => x.status !== 'cancelled').reduce((t, x) => t + x.amount, 0);
   return (
     <Modal viewAgain={viewAgain} viewFirst={!value.isNew} wide={isContract} title={meta.form} onClose={onClose}
-      footer={<><button className="btn btn-primary" disabled={save.isPending || !code || !v.name?.trim() || Boolean(maTrung)} title={maTrung || undefined} onClick={() => save.mutate()}>Ghi</button><button className="btn" onClick={onClose}>Thoát</button></>}>
+      footer={<><button className="btn btn-primary" disabled={save.isPending || !code || !v.name?.trim() || Boolean(maTrung) || (isContract && v.extra?.type === 'other' && !v.extra?.typeOther?.trim())} title={maTrung || (isContract && v.extra?.type === 'other' && !v.extra?.typeOther?.trim() ? 'Chọn loại Khác thì ghi Tên loại hợp đồng khác' : undefined)} onClick={() => save.mutate()}>Ghi</button><button className="btn" onClick={onClose}>Thoát</button></>}>
       {isContract && <div className="field-title full">Thông tin chung hợp đồng</div>}
       {kind === 'cash_item' && (
         <Field label="Loại" full>
@@ -245,12 +252,13 @@ export function DimensionForm({ kind, value, parents, onClose, onSaved }: { kind
           </div>
         </Field>
       )}
-      <Field label="Mã (*)" error={maTrung || null}><input className="input mono" value={v.code ?? ''} disabled={!value.isNew} onChange={(e) => set({ code: e.target.value.trim() })} autoFocus /></Field>
+      {/* [2026-11-26 12:10 PM Nguyễn Văn Thủy] HT — HT19 "Số hợp đồng không được có dấu cách" lặp: ô mã hợp đồng tự bỏ dấu cách khi gõ (như MH29) (đóng góp) */}
+      <Field label="Mã (*)" error={maTrung || null} hint={isContract ? 'Số hợp đồng không có dấu cách — dùng - hoặc /' : undefined}><input className="input mono" value={v.code ?? ''} disabled={!value.isNew} onChange={(e) => set({ code: isContract ? e.target.value.replace(/\s+/g, '') : e.target.value.trim() })} autoFocus /></Field>
       <Field label="Tên" full={!isContract}><input className="input" value={v.name ?? ''} onChange={(e) => set({ name: e.target.value })} /></Field>
       <Field label={kind === 'cash_item' ? 'Diễn giải' : kind === 'cost_item' || kind === 'department' ? 'Chi chú' : 'Ghi chú'} full={!isContract}><input className="input" value={v.note ?? ''} onChange={(e) => set({ note: e.target.value })} /></Field>
       {isContract && (
         <>
-          <Field label="Ngày ký HĐ"><input type="date" className="input" value={v.extra?.signedDate ?? ''} onChange={(e) => setExtra({ signedDate: e.target.value })} /></Field>
+          <Field label="Ngày ký HĐ"><NgayInput className="input" value={v.extra?.signedDate ?? ''} onChange={(e) => setExtra({ signedDate: e.target.value })} /></Field>
           <Field label="Giá trị"><input className="input num" inputMode="numeric" value={v.extra?.value ? money(v.extra.value) : ''} onChange={(e) => setExtra({ value: n(e.target.value) || undefined })} /></Field>
           <Field label="Nhân viên"><ListPicker items={employees.filter((e) => e.isActive || e.code === v.extra?.employeeCode).map((e) => ({ code: e.code, name: e.name }))} value={v.extra?.employeeCode ?? ''} onChange={(employeeCode) => setExtra({ employeeCode })} placeholder={employees.length ? 'Bấm để chọn' : 'Chưa khai danh mục'} /></Field>
         </>
@@ -262,7 +270,7 @@ export function DimensionForm({ kind, value, parents, onClose, onSaved }: { kind
       )}
       {kind === 'department' && (
         <>
-          {/* [2026-11-13 Nguyễn Văn Thủy] phòng ban đặt ở nút Cơ cấu tổ chức (vd Kế toán dưới Công ty); phòng ban của cửa hàng tự theo cửa hàng (đóng góp) */}
+          {/* [2026-11-13 12:00 AM Nguyễn Văn Thủy] phòng ban đặt ở nút Cơ cấu tổ chức (vd Kế toán dưới Công ty); phòng ban của cửa hàng tự theo cửa hàng (đóng góp) */}
           <Field label="Thuộc cơ cấu" tip="Nút trong Cơ cấu tổ chức chứa phòng ban này. Phòng ban của cửa hàng tự nằm dưới cửa hàng, không cần chọn">
             <ChonSoDoToChuc value={v.extra?.orgUnitCode || null} onChange={(c) => setExtra({ orgUnitCode: c ?? '' })} />
           </Field>
@@ -288,11 +296,12 @@ export function DimensionForm({ kind, value, parents, onClose, onSaved }: { kind
         <>
           <Field label="Khách hàng"><PartnerPicker value={v.extra?.partnerCode ?? ''} onChange={(partnerCode) => setExtra({ partnerCode })} /></Field>
           <Field label="Loại hợp đồng">
-            <select className="select input" value={v.extra?.type ?? ''} onChange={(e) => setExtra({ type: e.target.value })}>
-              <option value="">— Chọn —</option>{CONTRACT_TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            <select className="select input" value={v.extra?.type ?? ''} onChange={(e) => setExtra({ type: e.target.value, ...(e.target.value !== 'other' ? { typeOther: undefined } : {}) })}>
+              <option value="">— Chọn —</option>{loaiHd.list.filter((t) => t.isActive || t.code === v.extra?.type).map((t) => <option key={t.code} value={t.code}>{t.flags.ma} · {t.name}</option>)}
             </select>
           </Field>
-          <Field label="Ngày kết thúc"><input type="date" className="input" value={v.extra?.endDate ?? ''} onChange={(e) => setExtra({ endDate: e.target.value })} /></Field>
+          {v.extra?.type === 'other' && <Field label="Tên loại hợp đồng khác (*)"><input className="input" autoFocus maxLength={100} value={v.extra?.typeOther ?? ''} placeholder="vd: Hợp đồng quảng cáo" onChange={(e) => setExtra({ typeOther: e.target.value })} /></Field>}
+          <Field label="Ngày kết thúc"><NgayInput className="input" value={v.extra?.endDate ?? ''} onChange={(e) => setExtra({ endDate: e.target.value })} /></Field>
           {v.extra?.type === 'rent' && (
             <Field label="Thuế chủ nhà" hint="Đơn vị kê khai, nộp thay thuế GTGT, TNCN của cá nhân cho thuê">
               <label className="checkbox"><input type="checkbox" checked={Boolean(v.extra?.landlordTax)} onChange={(e) => setExtra({ landlordTax: e.target.checked })} /> Nộp thuế thay chủ nhà</label>
@@ -304,7 +313,7 @@ export function DimensionForm({ kind, value, parents, onClose, onSaved }: { kind
         <div className="full">
           <div className="field-title">Thông tin thanh toán {sched.length > 0 && <span className="muted">({sched.length} kỳ, tổng {money(total)})</span>}</div>
           <div className="row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end', margin: '6px 0' }}>
-            <label className="sub-field"><span>Kỳ đầu đến hạn</span><input type="date" className="input" value={gen.first} onChange={(e) => setGen({ ...gen, first: e.target.value })} /></label>
+            <label className="sub-field"><span>Kỳ đầu đến hạn</span><NgayInput className="input" value={gen.first} onChange={(e) => setGen({ ...gen, first: e.target.value })} /></label>
             <label className="sub-field"><span>Số kỳ</span><input className="input num" style={{ width: 70 }} value={gen.periods} onChange={(e) => setGen({ ...gen, periods: e.target.value.replace(/\D/g, '') })} /></label>
             <label className="sub-field"><span>Mỗi kỳ (tháng)</span><input className="input num" style={{ width: 70 }} value={gen.months} onChange={(e) => setGen({ ...gen, months: e.target.value.replace(/\D/g, '') })} /></label>
             <label className="sub-field"><span>Số tiền mỗi kỳ</span><input className="input num" style={{ width: 140 }} value={gen.amount ? money(n(gen.amount)) : ''} onChange={(e) => setGen({ ...gen, amount: e.target.value })} /></label>
@@ -325,7 +334,7 @@ export function DimensionForm({ kind, value, parents, onClose, onSaved }: { kind
                   {sched.map((x, i) => (
                     <tr key={i}>
                       <td className="num">{x.seq}</td>
-                      <td><input type="date" className="input" value={x.dueDate} onChange={(e) => setRow(i, { dueDate: e.target.value })} /></td>
+                      <td><NgayInput className="input" value={x.dueDate} onChange={(e) => setRow(i, { dueDate: e.target.value })} /></td>
                       <td><input className="input num" style={{ width: 130 }} value={money(x.amount, { blankZero: false })} onChange={(e) => setRow(i, { amount: n(e.target.value) })} /></td>
                       <td><input className="input num" style={{ width: 120 }} value={money(x.taxAmount)} onChange={(e) => setRow(i, { taxAmount: n(e.target.value) })} /></td>
                       <td><input className="input" value={x.description} onChange={(e) => setRow(i, { description: e.target.value })} /></td>

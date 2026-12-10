@@ -19,16 +19,22 @@ import { PrintButton } from '@/components/print';
 import { summaryTemplates } from './mauIn/baoCaoBanHang';
 import { MaThut, gopNhom, usePartnerFamilies, type GopRow } from '../../../features/catalog/nhomChaCon';
 
-type GroupBy = 'document' | 'day' | 'month' | 'branch' | 'product' | 'customer' | 'taxCode' | 'itemGroup1' | 'itemGroup2' | 'itemGroup3' | 'itemType' | 'customerGroup' | 'department' | 'employee';
+type GroupBy = 'document' | 'day' | 'month' | 'branch' | 'warehouse' | 'product' | 'customer' | 'taxCode' | 'industry' | 'brand' | 'itemGroup' | 'itemGroup1' | 'itemGroup2' | 'itemGroup3' | 'itemType' | 'customerGroup' | 'department' | 'employee';
 /** Mỗi cách nhóm: nhãn thẻ, tiêu đề cột mã / tên / thông tin thêm (để trống = không hiện cột). */
 const GROUPS: { key: GroupBy; tab: string; keyHead: string; labelHead?: string; extraHead?: string }[] = [
-  { key: 'document', tab: 'Theo phiếu', keyHead: 'Số phiếu' },
+  { key: 'document', tab: 'Theo phiếu', keyHead: 'Số chứng từ' },
   { key: 'day', tab: 'Theo ngày', keyHead: 'Ngày' },
   { key: 'month', tab: 'Theo tháng', keyHead: 'Tháng' },
   { key: 'branch', tab: 'Theo chi nhánh', keyHead: 'Mã chi nhánh', labelHead: 'Tên chi nhánh' },
+  // [2026-11-26 09:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-047: xem theo kho (dòng không ghi kho = kho mặc định của chi nhánh) (đóng góp)
+  { key: 'warehouse', tab: 'Theo kho', keyHead: 'Mã kho', labelHead: 'Tên kho', extraHead: 'Chi nhánh' },
   { key: 'product', tab: 'Theo mặt hàng', keyHead: 'Mã hàng', labelHead: 'Tên hàng', extraHead: 'ĐVT' },
   { key: 'customer', tab: 'Theo khách hàng', keyHead: 'Mã khách', labelHead: 'Tên khách hàng', extraHead: 'Mã số thuế' },
   { key: 'taxCode', tab: 'Theo loại thuế', keyHead: 'Loại thuế' },
+  // [2026-11-27 08:40 AM Nguyễn Văn Thủy] #65 tab Test: thêm lại tổng hợp theo ngành hàng / nhãn hàng / nhóm hàng (mã phân loại của mặt hàng) cạnh cây nhóm cấp 1–3 (đóng góp)
+  { key: 'industry', tab: 'Theo ngành hàng', keyHead: 'Mã ngành', labelHead: 'Ngành hàng' },
+  { key: 'brand', tab: 'Theo nhãn hàng', keyHead: 'Mã nhãn', labelHead: 'Nhãn hàng' },
+  { key: 'itemGroup', tab: 'Theo nhóm hàng', keyHead: 'Mã nhóm', labelHead: 'Nhóm hàng' },
   // [2026-11-03 04:30 PM Nguyễn Văn Thủy] NHOM — tổng hợp theo cây nhóm hàng cấp 1 / 2 / 3 (cộng dồn nhánh con), thay 3 thẻ ngành / nhãn / nhóm rời
   { key: 'itemGroup1', tab: 'Theo nhóm cấp 1', keyHead: 'Mã nhóm', labelHead: 'Nhóm hàng cấp 1' },
   { key: 'itemGroup2', tab: 'Theo nhóm cấp 2', keyHead: 'Mã nhóm', labelHead: 'Nhóm hàng cấp 2' },
@@ -92,7 +98,7 @@ export function SalesSummaryPage() {
             <div className="card kpi"><div className="label">Doanh số bán ({d.totals.saleDocs.toLocaleString('vi-VN')} chứng từ)</div><div className="value"><Money value={d.totals.saleAmount} blankZero={false} /></div></div>
             <div className="card kpi"><div className="label">Hàng trả lại ({d.totals.returnDocs.toLocaleString('vi-VN')} chứng từ)</div><div className="value"><Money value={d.totals.returnAmount} blankZero={false} /></div></div>
             <div className="card kpi"><div className="label">Doanh thu thuần</div><div className="value"><Money value={d.totals.netAmount} blankZero={false} /></div></div>
-            <div className="card kpi"><div className="label">Tổng thanh toán (gồm thuế)</div><div className="value"><Money value={d.totals.total} blankZero={false} /></div></div>
+            <div className="card kpi"><div className="label">Tổng tiền thanh toán</div><div className="value"><Money value={d.totals.total} blankZero={false} /></div></div>
           </div>
         )}
         <div className="card">
@@ -143,8 +149,8 @@ function DocumentTable({ d, onOpen }: { d: Data; onOpen: (id: string) => void })
       rowKey={(r) => r.key}
       onRowClick={(r) => r.docId && onOpen(r.docId)}
       columns={[
-        { key: 'docDate', header: 'Ngày', type: 'date' },
-        { key: 'docNo', header: 'Số phiếu', type: 'code', value: (r) => r.docNo ?? r.label },
+        { key: 'docDate', header: 'Ngày chứng từ', type: 'date' },
+        { key: 'docNo', header: 'Số chứng từ', type: 'code', value: (r) => r.docNo ?? r.label },
         { key: 'isReturn', header: 'Loại', value: (r) => (r.isReturn ? 'Trả lại' : 'Bán'), render: (r) => (r.isReturn ? <span className="badge badge-warn">Trả lại</span> : 'Bán') },
         { key: 'invoiceSerial', header: 'Ký hiệu', type: 'code' },
         { key: 'invoiceNo', header: 'Số HĐ', type: 'code' },

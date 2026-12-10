@@ -21,8 +21,10 @@ export default {
     if (!dashboards.length && !rules.length) return { examined: 0, findings: [], notes: [`chưa có ${MON}`] };
 
     const declared = new Set();
-    for (const f of ctx.repo.files({ under: LAYER_ROOTS, ext: ['.ts'] })) {
-      for (const m of (ctx.repo.read(f) ?? '').matchAll(DECL)) {
+    // [2026-12-01 09:54 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 — §8: đã đổi nguồn (không còn packages/platform) ⇒ số đo lõi khai trong gói @bizcity/platform đã cài (src/) cũng tính
+    const coreSrc = ctx.repo.switched ? [ctx.repo.coreText('platform')] : [];
+    for (const text of [...ctx.repo.files({ under: LAYER_ROOTS, ext: ['.ts'] }).map((f) => ctx.repo.read(f) ?? ''), ...coreSrc]) {
+      for (const m of text.matchAll(DECL)) {
         declared.add(m[2]);
         if (m[1] === 'Histogram') for (const s of ['_bucket', '_sum', '_count']) declared.add(m[2] + s);
       }

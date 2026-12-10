@@ -2,7 +2,7 @@
  * Tài sản (KT-19 … KT-21):
  *  - PostingDialog: hạch toán ghi tăng, ghi giảm / thanh lý một thẻ thành phiếu kế toán. Phần mềm gợi ý định khoản
  *    (ghi tăng: Nợ TK nguyên giá / chờ phân bổ; ghi giảm: Nợ hao mòn / Có nguyên giá, Nợ 8111 / Có nguyên giá phần còn lại),
- *    kế toán sửa, thêm dòng giá bán (Nợ 131 / Có 7111, kèm thuế GTGT) và chi phí thanh lý (Nợ 8111 / Có 111) rồi ghi.
+ *    kế toán sửa, thêm dòng thu tiền thanh lý (Nợ 1111 / Có 7111, kèm thuế GTGT) và chi phí thanh lý (Nợ 8111 / Có 111) rồi ghi.
  *  - PlanDialog: lịch khấu hao / phân bổ cả vòng đời của một thẻ (đã ghi sổ, còn thiếu, kế hoạch).
  *  - AssetPlanPage (TS01): kế hoạch khấu hao / phân bổ các tháng tới của mọi thẻ.
  */
@@ -17,6 +17,7 @@ import { DataGrid, type Column } from '@/components/DataGrid';
 import { ErrorBox, Field, Loading, Modal } from '@/components/ui';
 import { AccountPicker, PartnerPicker } from '@/components/pickers';
 import { ChonThue } from '@/lib/thueGtgt';
+import { NgayInput } from '@/components/NgayInput';
 
 type Line = { debitAccount: string; creditAccount: string; amount: string; description: string; partnerCode: string; taxCode: string; taxAmount: string; costItem?: string; department?: string; contract?: string };
 interface Suggestion { asset: { code: string; name: string; kind: string; branchCode: string; currentCost: number; accumulated: number; remaining: number; lastPeriod: string | null }; lines: (Omit<Line, 'amount' | 'partnerCode' | 'taxCode' | 'taxAmount'> & { amount: number })[]; warnings: string[] }
@@ -30,12 +31,14 @@ export function PostingDialog({ code, kind, onClose }: { code: string; kind: 'in
   const [description, setDescription] = useState('');
   const [partnerCode, setPartnerCode] = useState('');
   const [markDisposed, setMarkDisposed] = useState(true);
+  const [batThuong, setBatThuong] = useState(false);
   const [lines, setLines] = useState<Line[]>([]);
   const [done, setDone] = useState<string | null>(null);
   const sug = useQuery({ queryKey: ['asset-posting-suggestion', code, kind, docDate], queryFn: () => api.get<Suggestion>(`/api/v1/assets/${encodeURIComponent(code)}/posting-suggestion`, { kind, date: docDate }) });
   useEffect(() => {
     if (!sug.data) return;
     setLines(sug.data.lines.map((l) => blank({ ...l, amount: money(l.amount) })));
+    setBatThuong(false);
     setDescription((d) => d || `${kind === 'increase' ? 'Ghi tăng' : 'Ghi giảm'} ${sug.data.asset.name} (${sug.data.asset.code})`);
   }, [sug.data, kind]);
   const setLine = (i: number, p: Partial<Line>) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...p } : l)));
@@ -64,7 +67,7 @@ export function PostingDialog({ code, kind, onClose }: { code: string; kind: 'in
       {done && <div className="alert alert-ok full">{done}</div>}
       {a && <div className="full muted">{a.name} · nguyên giá <b>{money(a.currentCost)}</b> · đã {a.kind === 'fixed_asset' ? 'khấu hao' : 'phân bổ'} <b>{money(a.accumulated)}</b> · còn lại <b>{money(a.remaining)}</b>{a.lastPeriod ? ` · tới tháng ${a.lastPeriod.slice(5)}/${a.lastPeriod.slice(0, 4)}` : ''}</div>}
       {sug.data?.warnings.map((w) => <div key={w} className="alert alert-warn full">{w}</div>)}
-      <Field label={kind === 'increase' ? 'Ngày ghi tăng' : 'Ngày ghi giảm'}><input type="date" className="input" value={docDate} onChange={(e) => setDocDate(e.target.value)} /></Field>
+      <Field label={kind === 'increase' ? 'Ngày ghi tăng' : 'Ngày ghi giảm'}><NgayInput className="input" value={docDate} onChange={(e) => setDocDate(e.target.value)} /></Field>
       <Field label={kind === 'increase' ? 'Nhà cung cấp (đối tượng của phiếu)' : 'Đối tượng của phiếu'}><PartnerPicker activeOnly value={partnerCode} onChange={setPartnerCode} placeholder="Không bắt buộc" /></Field>
       <Field label="Diễn giải" full><input className="input" value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
       <div className="full">
@@ -91,13 +94,26 @@ export function PostingDialog({ code, kind, onClose }: { code: string; kind: 'in
           <button className="btn btn-sm" onClick={() => setLines((ls) => [...ls, blank()])}><Plus size={14} /> Thêm dòng</button>
           {kind === 'decrease' && (
             <>
-              <button className="btn btn-sm" onClick={() => setLines((ls) => [...ls, blank({ debitAccount: '1311', creditAccount: '7111', description: 'Thu nhập thanh lý, nhượng bán tài sản', taxCode: 'R10' })])}><Plus size={14} /> Giá bán thanh lý</button>
+              <button className="btn btn-sm" onClick={() => setLines((ls) => [...ls, blank({ debitAccount: '1111', creditAccount: '7111', description: 'Thu tiền thanh lý, nhượng bán tài sản', taxCode: 'R10' })])}><Plus size={14} /> Giá bán thanh lý</button>
               <button className="btn btn-sm" onClick={() => setLines((ls) => [...ls, blank({ debitAccount: '8111', creditAccount: '1111', description: 'Chi phí thanh lý, nhượng bán tài sản' })])}><Plus size={14} /> Chi phí thanh lý</button>
             </>
           )}
         </div>
         <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>Dòng có loại thuế: "Số tiền" là tiền chưa thuế; phần thuế ghi theo Quy tắc hạch toán — mua tài sản cố định (Nợ 211/213/217/241) vào 1332, bán (Có 5…/7…) vào 33311.</div>
       </div>
+      {/* [2026-12-09 09:00 AM Nguyễn Văn Thủy] TS — BR-08c.2 tài liệu kế toán: ghi giảm CCDC / chi phí trả trước — thông thường (hết dùng, đóng cửa hàng, chấm dứt
+          thuê sớm) phần còn lại vào TK chi phí của thẻ; bất thường (mất, hỏng ngoài dự kiến) vào 8111. Thu tiền thanh lý mặc định Nợ 1111 (sửa 112x / 131x) (đóng góp) */}
+      {kind === 'decrease' && a && a.kind !== 'fixed_asset' && (
+        <Field label="Tính chất ghi giảm" hint="Phần chưa phân bổ ghi vào chi phí của kỳ ghi giảm">
+          <select className="select input" value={batThuong ? 'bat-thuong' : 'thuong'} onChange={(e) => {
+            const bt = e.target.value === 'bat-thuong'; setBatThuong(bt);
+            setLines((ls) => ls.map((l, i) => (i === 0 && sug.data?.lines[0] ? { ...l, debitAccount: bt ? '8111' : sug.data.lines[0].debitAccount } : l)));
+          }}>
+            <option value="thuong">Thông thường — hết sử dụng, đóng cửa hàng, chấm dứt thuê (TK chi phí của thẻ)</option>
+            <option value="bat-thuong">Bất thường — mất, hỏng ngoài dự kiến (Nợ 8111)</option>
+          </select>
+        </Field>
+      )}
       {kind === 'decrease' && (
         <Field label="Thẻ tài sản">
           <label className="checkbox" style={{ height: 34 }}><input type="checkbox" checked={markDisposed} onChange={(e) => setMarkDisposed(e.target.checked)} /> Chuyển thẻ sang "Đã ghi giảm" từ ngày này (thôi trích)</label>
@@ -170,12 +186,12 @@ export function AssetPlanPage() {
   ], [q.data]);
   return (
     <>
-      <PageHeader title="Kế hoạch khấu hao, phân bổ" code="TS01" subtitle="Số khấu hao / phân bổ từng tháng của mọi tài sản, công cụ, chi phí trả trước: tháng đã ghi sổ và kế hoạch các tháng tới" helpKey="tai-san" />
+      <PageHeader title="Kế hoạch khấu hao, phân bổ" code="TS01" subtitle="Số khấu hao / phân bổ từng tháng của mọi tài sản, công cụ, chi phí chờ phân bổ: tháng đã ghi sổ và kế hoạch các tháng tới" helpKey="tai-san" />
       <div className="card">
         <div className="filters">
           <div className="field"><label>Từ tháng</label><input type="month" className="input" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
           <div className="field"><label>Số tháng</label><select className="select input" value={months} onChange={(e) => setMonths(Number(e.target.value))}>{[3, 6, 12, 24, 36].map((n) => <option key={n} value={n}>{n} tháng</option>)}</select></div>
-          <div className="field"><label>Nhóm</label><select className="select input" value={kind} onChange={(e) => setKind(e.target.value)}><option value="">Tất cả</option><option value="fixed_asset">Tài sản cố định</option><option value="tool">Công cụ dụng cụ</option><option value="prepaid">Chi phí trả trước</option></select></div>
+          <div className="field"><label>Nhóm</label><select className="select input" value={kind} onChange={(e) => setKind(e.target.value)}><option value="">Tất cả</option><option value="fixed_asset">Tài sản cố định</option><option value="tool">Công cụ dụng cụ</option><option value="prepaid">Chi phí chờ phân bổ</option></select></div>
         </div>
         <div style={{ padding: '0 16px 16px' }}>
           <div className="muted" style={{ marginBottom: 6 }}>Số đen: đã ghi sổ · số xám: kế hoạch (tính theo thẻ hiện tại) · số đỏ: tháng đã qua chưa trích. Bấm một dòng để xem lịch cả vòng đời.</div>

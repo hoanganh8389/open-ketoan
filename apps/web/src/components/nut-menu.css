@@ -1,0 +1,10 @@
+/* [2026-12-03 06:30 PM Nguyễn Văn Thủy] Nút kèm menu dùng chung (NutMenu) (đóng góp) */
+.nut-menu { display: inline-flex; align-items: stretch; }
+.nut-menu .nut-menu-chinh { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.nut-menu .nut-menu-mui { border-top-left-radius: 0; border-bottom-left-radius: 0; margin-left: -1px; padding-left: 5px; padding-right: 5px; }
+.nut-menu-ds { z-index: 400; background: var(--surface, #fff); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow-pop, 0 8px 24px rgba(0, 0, 0, .14)); padding: 4px; display: flex; flex-direction: column; min-width: 200px; }
+.nut-menu-muc { text-align: left; background: none; border: 0; padding: 7px 12px; border-radius: 6px; font-size: 13px; color: var(--ink); cursor: pointer; white-space: nowrap; }
+.nut-menu-muc:hover:not(:disabled) { background: var(--brand-50, #eef4ff); color: var(--brand-700, #1d4ed8); }
+.nut-menu-muc:disabled { opacity: .45; cursor: not-allowed; }
+.nut-menu-muc.tach { border-top: 1px solid var(--line-soft, #eee); border-radius: 0 0 6px 6px; margin-top: 3px; padding-top: 9px; }
+.nut-menu-muc.nguy-hiem { color: var(--bad); }

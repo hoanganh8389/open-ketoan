@@ -5,7 +5,7 @@
 // [2026-11-02 10:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-023 — S023-14 / 15: warnAck (ghi nhận cảnh báo mềm, D023-6), khuôn validate
 import { z } from 'zod';
 import { queryBool } from '@bizcity/platform/core/http';
-import { WARN_ACK_MIN_REASON } from '@ketoan/contracts';
+import { WARN_ACK_MIN_REASON, patchSchema, type QuyTacChiTiet } from '@ketoan/contracts';
 
 /** Ghi nhận cảnh báo mềm khi lưu (D023-6): lý do bắt buộc ≥ 5 ký tự; người lưu tự chịu trách nhiệm (D023-7). */
 export const warnAckSchema = z.object({
@@ -33,6 +33,8 @@ export const accountCreateSchema = z.object({
   trackCapitalSource: z.boolean().default(false),
   trackCashItem: z.boolean().default(false),
   trackCashflow: z.boolean().default(false),
+  // [2026-12-03 05:00 PM Nguyễn Văn Thủy] HD — mức ràng buộc từng chiều đã tích (0200): chỉ gửi chiều khác "bắt buộc" (đóng góp)
+  detailRule: z.record(z.string(), z.enum(['bat_buoc', 'mot_trong', 'tuy_chon'])).optional(),
   isForeignCurrency: z.boolean().default(false),
   trackProduct: z.boolean().default(false),
   trackInternalDebt: z.boolean().default(false),
@@ -46,7 +48,7 @@ export const accountCreateSchema = z.object({
 });
 export type AccountCreate = z.infer<typeof accountCreateSchema>;
 
-export const accountUpdateSchema = accountCreateSchema.omit({ code: true, parentCode: true }).partial().extend({
+export const accountUpdateSchema = patchSchema(accountCreateSchema.omit({ code: true, parentCode: true })).extend({ // [2026-12-04 12:12 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — zod 4: .partial() sẽ áp mặc định ⇒ PATCH ghi đè cờ
   isActive: z.boolean().optional(),
 });
 export type AccountUpdate = z.infer<typeof accountUpdateSchema>;
@@ -88,6 +90,7 @@ export interface AccountDto {
   trackCapitalSource: boolean;
   trackCashItem: boolean;
   trackCashflow: boolean;
+  detailRule: QuyTacChiTiet;
   isForeignCurrency: boolean;
   trackProduct: boolean;
   trackInternalDebt: boolean;

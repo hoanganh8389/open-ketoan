@@ -22,16 +22,20 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@bizcity/platform": "0.1.0",
     "@bizcity/vn-rulepacks": "0.3.0",
     "@ketoan/contracts": "0.1.0",
-    "fastify": "5.1.0",
-    "fastify-type-provider-zod": "4.0.2",
-    "kysely": "0.27.4",
-    "zod": "3.25.76"
+    "@ketoan/ledger-port": "0.1.0",
+    "@ketoan/legacy": "0.1.0",
+    "fastify": "5.12.8",
+    "fastify-type-provider-zod": "7.0.0",
+    "kysely": "0.28.20",
+    "zod": "4.6.7"
+  },
+  "peerDependencies": {
+    "@bizcity/platform": "*"
   },
   "devDependencies": {
-    "@fastify/swagger": "9.4.0",
+    "@fastify/swagger": "9.9.5",
     "@types/node": "20.17.6",
     "typescript": "5.6.3"
   }

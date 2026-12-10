@@ -25,7 +25,7 @@ export default defineAction({
   permission: 'pos:sell', effect: 'write', sideEffects: ['documents'], idempotency: 'required',
   errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND'],
   input: buyer.extend({ id: z.string().trim().min(1).max(64) }).passthrough(),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/orders/:id/invoice-buyer' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'pos.order', objectId: (input) => input.id },
   handler: async (ctx, input) => {

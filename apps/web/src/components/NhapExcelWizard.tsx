@@ -66,7 +66,8 @@ export function NhapExcelWizard({ loai, onClose }: { loai: NhapLoai; onClose: ()
   const [book, setBook] = useState<Book | null>(null);
   const [sheet, setSheet] = useState('');
   const [headRow, setHeadRow] = useState(0);
-  const [mode, setMode] = useState<NhapCheDo>(mem.mode ?? 'both');
+  // Loại có chế độ mặc định an toàn (vd ĐVT: chỉ thêm mới) luôn mở ở chế độ đó, không lấy lựa chọn nhớ từ lần trước.
+  const [mode, setMode] = useState<NhapCheDo>(loai.cheDoMacDinh ?? mem.mode ?? 'both');
   const [map, setMap] = useState<Record<string, number | null>>({});
   const [defaults, setDefaults] = useState<Record<string, string>>(() => ({ ...Object.fromEntries(loai.fields.filter((f) => f.defaultValue).map((f) => [f.key, f.defaultValue!])), ...mem.defaults }));
   const [loc, setLoc] = useState<'all' | 'ghep' | 'chua'>('all');
@@ -180,7 +181,7 @@ export function NhapExcelWizard({ loai, onClose }: { loai: NhapLoai; onClose: ()
             onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
             onDrop={(e) => { e.preventDefault(); setDrag(false); const f = e.dataTransfer.files?.[0]; if (f) void pick(f); }}>
             <FileSpreadsheet size={34} />
-            <div><b>{book ? book.name : 'Kéo thả tệp Excel vào đây'}</b><small>{book ? `${rows.length.toLocaleString('vi-VN')} dòng dữ liệu · bấm để chọn tệp khác` : 'hoặc bấm để chọn tệp (.xlsx, .xls, .csv)'}</small></div>
+            <div><b>{book ? book.name : 'Kéo thả tệp Excel vào đây'}</b><small>{book ? `${rows.length.toLocaleString('vi-VN')} dòng dữ liệu · chọn để chọn tệp khác` : 'hoặc bấm để chọn tệp (.xlsx, .xls, .csv)'}</small></div>
           </div>
           <input ref={input} type="file" accept=".xlsx,.xls,.csv" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void pick(f); e.target.value = ''; }} />
           <div className="nx-row">
@@ -206,7 +207,7 @@ export function NhapExcelWizard({ loai, onClose }: { loai: NhapLoai; onClose: ()
               ))}
             </div>
           )}
-          {loai.modes === false && <p className="muted">Mã đã có → cập nhật (ô trống giữ nguyên); mã chưa có → thêm mới.</p>}
+          {loai.modes === false && <p className="muted">{loai.ghiChuNhap ?? 'Mã đã có → cập nhật (ô trống giữ nguyên); mã chưa có → thêm mới.'}</p>}
         </div>
       )}
 

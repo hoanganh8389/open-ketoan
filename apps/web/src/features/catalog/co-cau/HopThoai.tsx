@@ -1,4 +1,4 @@
-// [2026-11-20 Nguyễn Văn Thủy] Cơ cấu tổ chức (DM16) — Hộp thoại thêm / sửa đơn vị, phân kho, bộ phận và hộp xoá (xem ảnh hưởng trước). (đóng góp)
+// [2026-11-20 12:00 AM Nguyễn Văn Thủy] MH — Cơ cấu tổ chức (DM16) — Hộp thoại thêm / sửa đơn vị, phân kho, bộ phận và hộp xoá (xem ảnh hưởng trước). (đóng góp)
 import { useMemo, useState, type ReactNode } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Network, Plus, Trash2, Users, Warehouse as WarehouseIcon } from 'lucide-react';
@@ -8,6 +8,7 @@ import { ListPicker } from '@/components/pickers';
 import { TaxCodeField } from '@/components/TaxCodeField';
 import { LoaiKhoForm, useWarehouseTypes } from '../WarehouseTypesPage';
 import { type BoPhan, type CC, MST_OK, OIc, duongCua, duongTen, homNay, iconDonVi, ngung, useLamMoi } from './du-lieu';
+import { NgayInput } from '@/components/NgayInput';
 
 /* ------------------------------------------------------------------ hộp thoại đơn vị */
 
@@ -86,7 +87,7 @@ export function DonViModal({ cc, code, cha, onClose, onSaved }: { cc: CC; code: 
         ? <Field label="Tên bộ phận mặc định" tip="Tạo đơn vị là tự có một bộ phận (vd Kế toán). Trống = theo tên đơn vị"><input className="input" value={f.departmentName} placeholder={f.name || 'Theo tên đơn vị'} onChange={(e) => set({ departmentName: e.target.value })} /></Field>
         : <Field label="Bộ phận mặc định" tip="Chứng từ của đơn vị chưa chọn bộ phận thì tính vào bộ phận này"><ListPicker items={bpList} value={f.departmentCode} onChange={(c) => set({ departmentCode: c })} /></Field>}
       {(doiCha || doiMst) && (
-        <Field label="Áp dụng từ ngày" tip="Chứng từ từ ngày này theo nơi thuộc / MST mới; trước đó giữ như cũ"><input className="input" type="date" value={f.validFrom} onChange={(e) => set({ validFrom: e.target.value })} /></Field>
+        <Field label="Áp dụng từ ngày" tip="Chứng từ từ ngày này theo nơi thuộc / MST mới; trước đó giữ như cũ"><NgayInput className="input" value={f.validFrom} onChange={(e) => set({ validFrom: e.target.value })} /></Field>
       )}
       <Field label="Ghi chú" full><input className="input" value={f.note} onChange={(e) => set({ note: e.target.value })} /></Field>
       {luu.error && <div className="alert alert-bad full">{errorText(luu.error)}</div>}
@@ -98,7 +99,7 @@ export function DonViModal({ cc, code, cha, onClose, onSaved }: { cc: CC; code: 
 
 export function chonDonVi(cc: CC) { return cc.units.filter((x) => !ngung(x)).map((x) => ({ code: x.code, name: duongTen(cc, x) })); }
 
-export function PhanKhoModal({ cc, code, donVi, onClose, onSaved }: { cc: CC; code: string | null; donVi: string | null; onClose: () => void; onSaved: (text: string) => void }) {
+export function PhanKhoModal({ cc, code, donVi, onClose, onSaved }: { cc: CC; code: string | null; donVi: string | null; onClose: () => void; /** [2026-11-26 12:40 AM Nguyễn Văn Thủy] MH-NHAN — thêm mã kho vừa lưu (ô chọn kho ở chứng từ chọn luôn) (đóng góp) */ onSaved: (text: string, code?: string) => void }) {
   const lamMoi = useLamMoi();
   const w = code ? cc.warehouses.find((x) => x.code === code) ?? null : null;
   const [f, setF] = useState({ code: w?.code ?? '', name: w?.name ?? '', branchCode: w?.branchCode ?? donVi ?? '', typeCode: w?.typeCode || 'KHH', isDefault: w?.isDefault ?? false, address: w?.address ?? '', note: w?.note ?? '', isActive: w?.isActive ?? true });
@@ -119,7 +120,7 @@ export function PhanKhoModal({ cc, code, donVi, onClose, onSaved }: { cc: CC; co
       const body = { branchCode: f.branchCode, name: f.name.trim(), typeCode: f.typeCode || 'KHH', isDefault: f.isDefault, address: f.address, note: f.note, isActive: f.isActive };
       return w ? api.patch(`/api/v1/warehouses/${encodeURIComponent(w.code)}`, body) : api.post('/api/v1/warehouses', { ...body, code: f.code.trim() });
     },
-    onSuccess: () => { lamMoi(); onSaved(`Đã lưu phân kho ${f.code.trim()} · ${f.name.trim()}`); },
+    onSuccess: () => { lamMoi(); onSaved(`Đã lưu phân kho ${f.code.trim()} · ${f.name.trim()}`, f.code.trim()); },
   });
   const ok = () => { setDaBam(true); if (f.code.trim() && f.name.trim() && f.branchCode && !trung) luu.mutate(); };
   return (
@@ -128,7 +129,7 @@ export function PhanKhoModal({ cc, code, donVi, onClose, onSaved }: { cc: CC; co
       <Field label="Mã phân kho (*)" error={loi.code} tip="Tối đa 12 ký tự, không trùng mã khác"><input className="input mono" value={f.code} maxLength={12} disabled={!!w} autoFocus={!w} onChange={(e) => set({ code: e.target.value })} /></Field>
       <Field label="Tên phân kho (*)" error={loi.name}><input className="input" value={f.name} onChange={(e) => set({ name: e.target.value })} /></Field>
       <Field label="Thuộc đơn vị (*)" full error={loi.branchCode}><ListPicker items={items} value={f.branchCode} onChange={(c) => set({ branchCode: c })} placeholder="Tìm và chọn đơn vị" /></Field>
-      <Field label="Loại kho (*)" tip="Loại quyết định phân kho dùng cho nghiệp vụ nào (nhập mua, bán, trả lại…)">
+      <Field label="Loại kho" tip="Không phải đổi — để Kho hàng hoá. Chỉ đổi khi phân kho có công dụng riêng (khuyến mại, hàng lỗi, giữ hộ…). Loại kho không quyết định tài khoản: tài khoản theo mặt hàng và nghiệp vụ">
         <ListPicker items={types.map((t) => ({ code: t.code, name: t.name, hint: t.purpose }))} value={f.typeCode} onChange={(c) => set({ typeCode: c || 'KHH' })} onAdd={(t) => setThemLoai(t)} addLabel="Thêm loại kho" />
         {themLoai !== null && <LoaiKhoForm value={{ isNew: true, name: themLoai }} onClose={() => setThemLoai(null)} onSaved={(c) => set({ typeCode: c })} />}
       </Field>
@@ -141,7 +142,7 @@ export function PhanKhoModal({ cc, code, donVi, onClose, onSaved }: { cc: CC; co
   );
 }
 
-export function BoPhanModal({ cc, code, donVi, cha, onClose, onSaved }: { cc: CC; code: string | null; donVi: string | null; cha: string | null; onClose: () => void; onSaved: (text: string) => void }) {
+export function BoPhanModal({ cc, code, donVi, cha, onClose, onSaved }: { cc: CC; code: string | null; donVi: string | null; cha: string | null; onClose: () => void; onSaved: (text: string, code?: string) => void }) {
   const lamMoi = useLamMoi();
   const d = code ? cc.departments.find((x) => x.code === code) ?? null : null;
   const [f, setF] = useState({ code: d?.code ?? '', name: d?.name ?? '', branchCode: d?.branchCode ?? donVi ?? '', parentCode: (d ? cc.chaBp(d)?.code : cha) ?? '', note: d?.note ?? '', isActive: d?.isActive ?? true });
@@ -162,7 +163,7 @@ export function BoPhanModal({ cc, code, donVi, cha, onClose, onSaved }: { cc: CC
   }
   const luu = useMutation({
     mutationFn: () => api.put(`/api/v1/co-cau/departments/${encodeURIComponent(f.code.trim())}`, { name: f.name.trim(), branchCode: f.branchCode, parentCode: f.parentCode, note: f.note, isActive: f.isActive }),
-    onSuccess: () => { lamMoi(); onSaved(`Đã lưu bộ phận ${f.code.trim()} · ${f.name.trim()}`); },
+    onSuccess: () => { lamMoi(); onSaved(`Đã lưu bộ phận ${f.code.trim()} · ${f.name.trim()}`, f.code.trim()); },
   });
   const ok = () => { setDaBam(true); if (f.code.trim() && f.name.trim() && f.branchCode && !trung) luu.mutate(); };
   return (

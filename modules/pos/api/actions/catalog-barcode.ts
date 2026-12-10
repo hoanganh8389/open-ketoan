@@ -8,7 +8,7 @@ export default defineAction({
   permission: 'pos:sell', effect: 'read', idempotency: 'none',
   errors: ['VALIDATION_ERROR', 'NOT_FOUND'],
   input: z.object({ code: z.string().trim().min(1).max(64), branch: z.string().trim().max(32).optional() }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'GET', path: '/catalog/barcode/:code' }, mcp: false, ai: 'read' },
   handler: async (ctx, { code, branch }) => {
     const p = await ctx.data.module(async (tx) => productByCode(tx, (await resolveBranch(tx, branch || undefined)).code, code));

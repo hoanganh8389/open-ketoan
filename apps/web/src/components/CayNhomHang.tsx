@@ -14,12 +14,18 @@ import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, ChevronRight, Folder, FolderTree } from 'lucide-react';
 import { api } from '@/lib/api';
 import { plain } from './pickers';
+import { useDangKyLoc } from './locChuan';
+import { KhoiGon } from './ReportPanel';
 import { useFilterPanel } from './filterPanel';
 import './cay-don-vi.css';
 
-export interface NhomHang { code: string; name: string; parentCode: string | null; isActive: boolean; products: number; skuCode?: string; fullName?: string; note?: string; createdBy?: string; createdAt?: string | null; updatedBy?: string; updatedAt?: string | null }
+export interface NhomHang { code: string; name: string; parentCode: string | null; isActive: boolean; products: number; skuCode?: string; /** 0222: mã linh động / cố định / vai trò cây / mục đích mua gợi ý. */ flexibleCode?: boolean; isFixed?: boolean; groupRole?: string | null; role?: string | null; purchasePurposeCode?: string | null; fullName?: string; note?: string; createdBy?: string; createdAt?: string | null; updatedBy?: string; updatedAt?: string | null }
 
-export const useNhomHang = () => useQuery({ queryKey: ['item-classes', 'group'], queryFn: () => api.get<NhomHang[]>('/api/v1/item-classes/group'), staleTime: 60_000 });
+/** Vai trò cây khai ở phân hệ Tài sản (CCDC, TSCĐ, chi phí trả trước): không hiện ở danh mục hàng hoá, mặt hàng tham chiếu phần mềm tự giữ. */
+export const VAI_TRO_TAI_SAN = new Set(['tool', 'prepaid', 'fixed_asset', 'intangible_asset']);
+// [2026-12-08 09:00 PM Nguyễn Văn Thủy] DM — cây nhóm hàng (DM11, ô chọn nhóm, bộ lọc) bỏ cây CCDC / TSCĐ / chi phí trả trước (tài liệu 48) (đóng góp)
+export const useNhomHang = () => useQuery({ queryKey: ['item-classes', 'group'], queryFn: () => api.get<NhomHang[]>('/api/v1/item-classes/group'), staleTime: 60_000,
+  select: (d) => d.filter((c) => !VAI_TRO_TAI_SAN.has(c.role ?? '')) });
 
 /** Độ dài mã ngắn (mã ghép vào mã hàng) theo cấp; cấp sâu hơn không ghép vào mã hàng. */
 export const MA_NGAN_DAI: Record<number, number> = { 1: 2, 2: 3, 3: 1 };
@@ -205,6 +211,8 @@ export function ChonNhomHang({ value, onChange, label = 'Nhóm hàng' }: { value
   const codes = useMemo(() => (value ? value.split(',').filter(Boolean) : []), [value]);
   const [chon, setChon] = useState(codes.length > 0);
   const inPanel = useFilterPanel() !== null;
+  useDangKyLoc('nhom', inPanel ? { value, onChange } : null, value);
+  useEffect(() => { setChon(codes.length > 0); }, [codes.length > 0]); // đổi ở thanh ngoài thì chế độ Tất cả / Chọn nhóm theo
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -223,7 +231,8 @@ export function ChonNhomHang({ value, onChange, label = 'Nhóm hàng' }: { value
       {chon && <CayNhomHang list={q.data} checkable picked={codes} onPick={(c) => onChange(c.join(','))} height={inPanel ? 240 : 320} hideInactive />}
     </div>
   );
-  if (inPanel) return <div className="field cnh-field"><label>{label}</label>{body}</div>;
+  // Bảng "Tất cả bộ lọc": một dòng tóm tắt, bấm mới mở cây nhóm.
+  if (inPanel) return <KhoiGon nhan={label} tomTat={tomTat(codes, ix)}>{body}</KhoiGon>;
   return (
     <div className="field multi" ref={box}>
       <label>{label}</label>

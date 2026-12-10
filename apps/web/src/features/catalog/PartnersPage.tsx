@@ -22,6 +22,9 @@ import { Link } from 'react-router-dom';
 import { DataGrid, type Column } from '@/components/DataGrid';
 // [2026-11-02 10:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W4 (G5): thẻ do module SDK cắm vào hồ sơ khách hàng (partner.detail.tab)
 import { sdkSlots } from '../../phan-he/sdk-modules';
+// [2026-12-02 10:00 PM Nguyễn Văn Thủy] HD — KHAI MỘT CHỖ: điều khoản thanh toán, hạn mức, giá, chiết khấu khai ở HỢP ĐỒNG; form NCC chỉ liệt kê hợp đồng của NCC (đóng góp)
+import { purchaseApi } from '../../phan-he/mua-hang/du-lieu';
+import { hopDongMoiPath, hopDongPath } from '../../phan-he/mua-hang/hop-dong/HopDongPage';
 import { useEnabledModules } from '../../layout/useAppMenu';
 import { CatalogToolbar } from '@/components/CatalogToolbar';
 import { KpiDoiTuong } from '@/components/KpiDanhMuc';
@@ -35,6 +38,7 @@ import { TaxCodeField } from '@/components/TaxCodeField';
 import type { CatalogWarnAck } from '@ketoan/contracts';
 import { CayDoiTuong, DonViCon, LichSuDoiTuong, LichSuThuocTinh, ODonViCha } from './DoiTuongChaCon';
 import { ArrowLeft } from 'lucide-react';
+import { NgayInput } from '@/components/NgayInput';
 
 interface Partner {
   code: string; name: string; kind: string; taxCode: string | null; address: string | null; email: string | null; phone: string | null;
@@ -73,7 +77,9 @@ export function PartnersPage({ fixedKind }: { fixedKind?: 'customer' | 'supplier
   const [back, setBack] = useState<(Partial<Partner> & { isNew?: boolean })[]>([]);
   const setEditing = (v: (Partial<Partner> & { isNew?: boolean }) | null) => { setBack([]); setEditingRaw(v); };
   const [sel, setSel] = useState<Partner | null>(null);
-  // [2026-11-13 Nguyễn Văn Thủy] kiểu xem: danh sách / cây cha – con (đóng góp)
+  // [2026-11-30 06:00 AM Nguyễn Văn Thủy] ?ma=<mã> mở sẵn hồ sơ đối tượng (thay màn Hồ sơ nhà cung cấp MH01 đã bỏ) (đóng góp)
+  const [moMa, setMoMa] = useState(() => new URLSearchParams(window.location.search).get('ma') ?? '');
+  // [2026-11-13 12:00 AM Nguyễn Văn Thủy] MH — kiểu xem: danh sách / cây cha – con (đóng góp)
   const [xem, setXem] = useState<'ds' | 'cay'>('ds');
   const exportRef = useRef<(() => void) | null>(null);
   const groups = useGroups();
@@ -83,6 +89,8 @@ export function PartnersPage({ fixedKind }: { fixedKind?: 'customer' | 'supplier
   // [2026-11-16 kiennt] bỏ thanh lọc trên (tìm, nhóm, trạng thái): lọc theo từng cột ở bảng (đóng góp)
   const params = { page: 1, pageSize: ALL_ROWS, kind: fixedKind, status: 'all' };
   const q = useQuery({ queryKey: ['partners', params], queryFn: () => api.getPage<Partner[]>('/api/v1/partners', params), placeholderData: keepPreviousData });
+  const moQ = useQuery({ queryKey: ['partner-one', moMa], enabled: Boolean(moMa), queryFn: () => api.get<Partner[]>('/api/v1/partners', { search: moMa, status: 'all', pageSize: 50 }) });
+  useEffect(() => { const p = moQ.data?.find((x) => x.code === moMa); if (p) { setEditing(p); setMoMa(''); } }, [moQ.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const groupName = (c: string | null) => (c ? groups.data?.find((g) => g.code === c)?.name ?? c : '');
   const empName = (c: string | null) => (c ? employees.data?.find((e) => e.code === c)?.name ?? c : '');
   const del = useMutation({ mutationFn: (code: string) => api.delete(`/api/v1/partners/${encodeURIComponent(code)}`), onSuccess: () => { setSel(null); void qc.invalidateQueries({ queryKey: ['partners'] }); } });
@@ -91,12 +99,12 @@ export function PartnersPage({ fixedKind }: { fixedKind?: 'customer' | 'supplier
   const columns: Column<Partner>[] = [
     // Mã NCC mở hồ sơ nhà cung cấp (hợp đồng, mặt hàng & giá mua, nhận hàng).
     { key: 'code', header: `Mã ${abbr}`, type: 'code', width: 120, render: (p) => (p.kind === 'supplier' || p.alsoKinds?.includes('supplier')
-      ? <Link to={`/mua-hang/nha-cung-cap/${encodeURIComponent(p.code)}`} onClick={(e) => e.stopPropagation()} title="Mở hồ sơ nhà cung cấp: hợp đồng, mặt hàng và giá mua">{p.code}</Link> : p.code) },
+      ? <Link to={`/mua-hang/hop-dong`} onClick={(e) => e.stopPropagation()} title="Hợp đồng mua hàng của nhà cung cấp (giá mua, chính sách)">{p.code}</Link> : p.code) },
     { key: 'name', header: `Tên ${abbr}`, width: 240 },
     // [2026-11-19 10:28 AM khanhtd] DM12/DM13 — đơn vị cha chưa có tên thì chỉ hiện mã, không thừa " - "
     { key: 'parentCode', header: 'Thuộc đơn vị cha', width: 200, title: 'Đơn vị mẹ của chi nhánh / đơn vị con; trống = đơn vị độc lập', value: (p) => [p.parentCode, p.parentName?.trim()].filter(Boolean).join(' - ') },
     { key: 'childCount', header: 'Số đơn vị con', type: 'number', width: 90, title: 'Số chi nhánh / đơn vị con trực tiếp', hidden: true },
-    // [2026-11-11 Nguyễn Văn Thủy] cột Chức năng: lập chứng từ cho đối tượng ngay từ danh sách (đóng góp)
+    // [2026-11-11 12:00 AM Nguyễn Văn Thủy] MH — cột Chức năng: lập chứng từ cho đối tượng ngay từ danh sách (đóng góp)
     { key: 'chuc-nang', header: 'Chức năng', width: 120, hidden: true, noFilter: true, noSort: true, value: () => '', render: (p) => {
       const to = p.kind === 'supplier' ? `/mua-hang/tong-hop?moi=receipt&ncc=${encodeURIComponent(p.code)}` : p.kind === 'customer' ? `/ban-hang/phieu-ban?them=1&kh=${encodeURIComponent(p.code)}` : null;
       return to ? <Link className="row-act" to={to} onClick={(e) => e.stopPropagation()} title={p.kind === 'supplier' ? 'Lập phiếu nhập mua của nhà cung cấp này' : 'Lập phiếu bán hàng cho khách này'}>{p.kind === 'supplier' ? 'Lập phiếu nhập' : 'Lập phiếu bán'}</Link> : null;
@@ -243,7 +251,9 @@ function PartnerForm({ value, groups, employees, onClose, onSaved, onSwitch, onB
   const noun = NOUN[kind] ?? 'đối tượng';
   const choices = groups.filter((g) => (g.isActive && (g.kind === 'any' || g.kind === kind)) || g.code === v.groupCode);
   // [2026-11-19 08:49 AM khanhtd] ô Đơn vị cha: tìm trong nhóm cha của nhóm đang chọn; vai trò theo ô tích (tích cả hai = không lọc vai trò)
-  const parentGroupCode = v.groupCode ? (groups.find((g) => g.code === v.groupCode)?.parentCode || v.groupCode) : null;
+  // [2026-11-26 12:55 AM Nguyễn Văn Thủy] PART-CHA — đơn vị cha (công ty mẹ → chi nhánh) độc lập với NHÓM (chỉ là phân loại): liệt kê mọi đối tượng cùng vai trò,
+  // không bắt chọn nhóm trước, không lọc theo nhóm cha (lọc cũ làm mất cả công ty mẹ cùng nhóm). Chọn cha khi thêm mới thì nhóm tự theo cha (changeParent) (đóng góp)
+  void groups;
   const laNcc = kind === 'supplier' || (v.alsoKinds ?? []).includes('supplier');
   const laKh = kind === 'customer' || (v.alsoKinds ?? []).includes('customer');
   const parentKind: 'customer' | 'supplier' | undefined = laNcc && laKh ? undefined : laNcc ? 'supplier' : laKh ? 'customer' : undefined;
@@ -278,7 +288,7 @@ function PartnerForm({ value, groups, employees, onClose, onSaved, onSwitch, onB
     set({ groupCode, ...(boCha ? { parentCode: null, parentName: null } : {}) });
     void fetchCode(groupCode, kind, boCha, boCha ? null : v.parentCode);
   };
-  // [2026-11-13 Nguyễn Văn Thủy] chọn đơn vị cha: thêm mới thì mã thành mã cha-00x, mang theo vai trò + nhóm của cha (đóng góp)
+  // [2026-11-13 12:00 AM Nguyễn Văn Thủy] MH — chọn đơn vị cha: thêm mới thì mã thành mã cha-00x, mang theo vai trò + nhóm của cha (đóng góp)
   const changeParent = async (parentCode: string | null) => {
     set({ parentCode, parentName: null });
     setSuggest(null);
@@ -288,6 +298,7 @@ function PartnerForm({ value, groups, employees, onClose, onSaved, onSwitch, onB
     if (par) set({ parentName: par.name, ...(isNew ? { groupCode: v.groupCode || par.groupCode } : {}) });
     if (isNew) void fetchCode(v.groupCode || par?.groupCode, kind, true, parentCode);
   };
+  const oCha = <ODonViCha value={v.parentCode} self={v.code} isNew={isNew} kind={parentKind} onChange={(c) => void changeParent(c)} />;
   /** MST chi nhánh (10 số-3 số) mà đã có đơn vị mang MST gốc: gợi ý gắn làm đơn vị con. */
   const [suggest, setSuggest] = useState<Partner | null>(null);
   const checkBranchMst = async (mst: string) => {
@@ -405,11 +416,10 @@ function PartnerForm({ value, groups, employees, onClose, onSaved, onSwitch, onB
         })()}
         {!isNew && <span className="muted">Sửa {noun} {v.code}</span>}
       </div>
-      {/* [2026-11-19 08:49 AM khanhtd] đơn vị cha: đối tượng thuộc nhóm cha của nhóm đang chọn (nhóm không có cha thì cùng nhóm), lọc theo vai trò đã tích */}
-      <ODonViCha value={v.parentCode} self={v.code} isNew={isNew} groupCode={parentGroupCode} kind={parentKind} onChange={(c) => void changeParent(c)} />
+      {/* [2026-11-26 12:55 AM Nguyễn Văn Thủy] PART-CHA — ô Thuộc đơn vị cha dời xuống ngay dưới Thuộc nhóm (oCha), không còn khoá chờ nhóm (đóng góp) */}
       {doiThuocTinh && <div className="alert full" style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
         <span>Đang đổi <b>{[(v.taxCode ?? '').trim() !== goc.taxCode && 'MST', (v.name ?? '').trim() !== goc.name && 'tên', (v.address ?? '').trim() !== goc.address && 'địa chỉ'].filter(Boolean).join(', ')}</b>. Hiệu lực từ ngày</span>
-        <input type="date" className="input" style={{ width: 160 }} value={validFrom} max={homNay()} onChange={(e) => setValidFrom(e.target.value)} title="Trống = từ hôm nay. Không chọn ngày sau hôm nay; phải sau ngày bắt đầu của phiên bản đang dùng" />
+        <NgayInput className="input" style={{ width: 160 }} value={validFrom} max={homNay()} onChange={(e) => setValidFrom(e.target.value)} title="Trống = từ hôm nay. Không chọn ngày sau hôm nay; phải sau ngày bắt đầu của phiên bản đang dùng" />
         <span className="muted" style={{ fontSize: 12 }}>Trống = từ hôm nay. Chứng từ đã lập không bị sửa; hoá đơn từ ngày này còn mang MST cũ được liệt kê để rà (mục Lịch sử MST, Bàn làm việc kế toán). Nhiều thay đổi ở các ngày khác nhau: ghi từng lần, ngày cũ trước.</span>
       </div>}
       {suggest && <div className="alert full" style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
@@ -417,7 +427,7 @@ function PartnerForm({ value, groups, employees, onClose, onSaved, onSwitch, onB
         <button type="button" className="btn btn-sm btn-primary" onClick={() => void changeParent(suggest.code)}>Gắn làm đơn vị con</button>
         <button type="button" className="btn btn-sm" onClick={() => setSuggest(null)}>Không</button>
       </div>}
-      {kind === 'supplier' && <NccFields v={v} set={set} txt={txt} choices={choices} isNew={isNew} codeHint={codeHint} noun={noun}
+      {kind === 'supplier' && <NccFields oCha={oCha} v={v} set={set} txt={txt} choices={choices} isNew={isNew} codeHint={codeHint} noun={noun}
         changeGroup={changeGroup} fetchCode={() => void fetchCode(v.groupCode, kind, true)} setCode={(c) => { set({ code: c }); setCodeTouched(true); }} checkDuplicate={checkDuplicate} checkBranchMst={checkBranchMst} />}
       {kind !== 'supplier' && <div className="tabs full" role="tablist">
         <button role="tab" className={`tab ${tab === 'general' ? 'active' : ''}`} onClick={() => setTab('general')}>Thông tin chung</button>
@@ -426,17 +436,21 @@ function PartnerForm({ value, groups, employees, onClose, onSaved, onSwitch, onB
         {slotTabs.map((s) => <button key={s.module} role="tab" className={`tab ${tab === `mod:${s.module}` ? 'active' : ''}`} onClick={() => setTab(`mod:${s.module}`)}>{s.label}</button>)}
         {!isNew && <button role="tab" data-view-ok className={`tab ${tab === 'family' ? 'active' : ''}`} onClick={() => setTab('family')}>Đơn vị con · Lịch sử</button>}
       </div>}
+      {kind === 'supplier' && !isNew && <HopDongCuaNcc code={v.code ?? ''} />}
       {!isNew && (kind === 'supplier' || tab === 'family') && <>
         <DonViCon code={v.code ?? ''} onOpen={onSwitch ? (c) => void openCode(c) : undefined} onAdd={onSwitch ? () => onSwitch(childOf(v)) : undefined} />
         <LichSuThuocTinh code={v.code ?? ''} />
         <LichSuDoiTuong code={v.code ?? ''} />
       </>}
-      {kind !== 'supplier' && slotTabs.filter((s) => tab === `mod:${s.module}`).map((s) => <s.component key={s.module} code={v.code ?? ''} name={v.name ?? ''} />)}
+      {/* [2026-12-08 01:39 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: thẻ của module chiếm cả hàng lưới (full) và được co (minWidth 0) — bảng Lịch sử mua nhiều cột cuộn ngang
+          trong hộp, không đẩy một ô lưới rộng ra làm hộp DM12 kéo ngang (đóng góp) */}
+      {kind !== 'supplier' && slotTabs.filter((s) => tab === `mod:${s.module}`).map((s) => <div key={s.module} className="full" style={{ minWidth: 0 }}><s.component code={v.code ?? ''} name={v.name ?? ''} /></div>)}
       {kind !== 'supplier' && tab === 'general' && (
         <>
           <div style={{ ...half, display: 'grid', gap: 8 }}>
             <Field label="Ngày tạo KH"><input className="input" value={v.createdAt ? new Date(v.createdAt).toLocaleDateString('vi-VN') : todayText()} disabled /></Field>
-            <Field label="Thuộc nhóm (*)"><ListPicker items={choices.map((g) => ({ code: g.code, name: g.name }))} value={v.groupCode ?? ''} onChange={(g) => changeGroup(g || null)} placeholder="Bấm để chọn" emptyText={`Chưa có nhóm cho ${noun}`} /></Field>
+            <Field label="Thuộc nhóm (*)"><ChonNhomDoiTuong kind={kind} choices={choices} value={v.groupCode ?? ''} onChange={changeGroup} noun={noun} /></Field>
+            {oCha}
             <Field label={`Mã ${noun} (*)`} hint={isNew ? codeHint : undefined}>
               <div className="row" style={{ gap: 6 }}>
                 <input className="input mono" style={{ flex: 1 }} value={v.code ?? ''} disabled={!isNew} onChange={(e) => { set({ code: e.target.value }); setCodeTouched(true); }} />
@@ -455,7 +469,7 @@ function PartnerForm({ value, groups, employees, onClose, onSaved, onSwitch, onB
             {/* [2026-11-16 kiennt] một ô Di động thay cho Mobile + Telephone: ghi vào cả hai trường để tra cứu, máy bán hàng dùng chung (đóng góp) */}
             {/* [2026-11-20 kiennt] NT-DM-016 — đổi nhãn "Di động" → "Điện thoại" (vẫn ghi cả hai trường) (đóng góp) */}
             <Field label="Điện thoại"><input className="input mono" value={v.mobile || v.phone || ''} onChange={(e) => set({ mobile: e.target.value, phone: e.target.value })} onBlur={(e) => void checkDuplicate('phone', e.target.value.trim(), 'Số di động')} /></Field>
-            <Field label="Ngày sinh"><input type="date" className="input" value={v.birthDate ?? ''} onChange={(e) => set({ birthDate: e.target.value || null })} /></Field>
+            <Field label="Ngày sinh"><NgayInput className="input" value={v.birthDate ?? ''} onChange={(e) => set({ birthDate: e.target.value || null })} /></Field>
             <Field label="Giới tính">
               <select className="select input" value={v.gender ?? ''} onChange={(e) => set({ gender: e.target.value })}><option value="">—</option><option value="male">Nam</option><option value="female">Nữ</option></select>
             </Field>
@@ -542,8 +556,8 @@ function PartnerForm({ value, groups, employees, onClose, onSaved, onSwitch, onB
  * tài khoản ngân hàng. Không có các ô chỉ dành cho khách lẻ (ngày sinh, giới tính, khách tiềm năng, loại khách hàng, fax, alias)
  * và không khai hạn mức / hạn trả ở đây — khai ở Hồ sơ NCC → chính sách (một nơi, tránh lệch). Người tạo / ngày giờ tạo ở chân form.
  */
-function NccFields({ v, set, txt, choices, isNew, codeHint, noun, changeGroup, fetchCode, setCode, checkDuplicate, checkBranchMst }: {
-  v: Partial<Partner>; set: (p: Partial<Partner>) => void; txt: (k: keyof Partner, label: string, full?: boolean, mono?: boolean, onBlur?: (val: string) => void) => ReactNode;
+function NccFields({ oCha, v, set, txt, choices, isNew, codeHint, noun, changeGroup, fetchCode, setCode, checkDuplicate, checkBranchMst }: {
+  oCha: ReactNode; v: Partial<Partner>; set: (p: Partial<Partner>) => void; txt: (k: keyof Partner, label: string, full?: boolean, mono?: boolean, onBlur?: (val: string) => void) => ReactNode;
   choices: Group[]; isNew: boolean; codeHint: string; noun: string; changeGroup: (g: string | null) => void; fetchCode: () => void; setCode: (c: string) => void;
   checkDuplicate: (field: 'phone' | 'taxCode', val: string, label: string) => Promise<void>;
   checkBranchMst?: (val: string) => Promise<void>;
@@ -551,7 +565,8 @@ function NccFields({ v, set, txt, choices, isNew, codeHint, noun, changeGroup, f
   return <>
     <fieldset className="fgroup full">
       <legend>Thông tin nhà cung cấp (đúng như trên hoá đơn)</legend>
-      <Field label="Thuộc nhóm (*)"><ListPicker items={choices.map((g) => ({ code: g.code, name: g.name }))} value={v.groupCode ?? ''} onChange={(g) => changeGroup(g || null)} placeholder="Bấm để chọn" emptyText={`Chưa có nhóm cho ${noun}`} /></Field>
+      <Field label="Thuộc nhóm (*)"><ChonNhomDoiTuong kind="supplier" choices={choices} value={v.groupCode ?? ''} onChange={changeGroup} noun={noun} /></Field>
+      {oCha}
       <Field label={`Mã ${noun} (*)`} hint={isNew ? codeHint : undefined}>
         <div className="row" style={{ gap: 6 }}>
           <input className="input mono" style={{ flex: 1 }} value={v.code ?? ''} disabled={!isNew} onChange={(e) => setCode(e.target.value)} />
@@ -590,7 +605,7 @@ function NccFields({ v, set, txt, choices, isNew, codeHint, noun, changeGroup, f
       {txt('bankName', 'Mở tại ngân hàng', true)}
     </fieldset>
     <Field label="Ghi chú" full><textarea className="input" rows={2} value={v.note ?? ''} onChange={(e) => set({ note: e.target.value })} style={{ resize: 'vertical' }} /></Field>
-    <div className="full muted" style={{ fontSize: 12 }}>Hạn mức công nợ, hạn thanh toán, chiết khấu, hợp đồng, tệp đính kèm: khai ở <b>Hồ sơ nhà cung cấp</b> (Mua hàng → Nhà cung cấp → bấm vào NCC) — một nơi cho mọi điều kiện mua.</div>
+    <div className="full muted" style={{ fontSize: 12 }}>Hạn thanh toán, hạn mức công nợ, giá mua, chiết khấu: khai ở <b>hợp đồng</b> với NCC (mục Hợp đồng của NCC bên dưới, hoặc <Link to="/mua-hang/hop-dong">Hợp đồng mua hàng</Link>) — một chỗ, có phụ lục, phiên bản, duyệt.</div>
   </>;
 }
 
@@ -673,5 +688,51 @@ export function PartnerGroupsPage() {
         </Modal>
       )}
     </>
+  );
+}
+
+// [2026-11-25 12:00 AM Nguyễn Văn Thủy] MH — #9 tab Test: ô Thuộc nhóm có + thêm nhanh nhóm (lưu DM08) rồi chọn luôn (đóng góp)
+function ChonNhomDoiTuong({ kind, choices, value, onChange, noun }: { kind: string; choices: Group[]; value: string; onChange: (g: string | null) => void; noun: string }) {
+  const [them, setThem] = useState<string | null>(null);
+  return <>
+    <ListPicker items={choices.map((g) => ({ code: g.code, name: g.name }))} value={value} onChange={(g) => onChange(g || null)} placeholder="Bấm để chọn" emptyText={`Chưa có nhóm cho ${noun}`}
+      onAdd={(t) => setThem(t)} addLabel="Thêm nhóm" />
+    {them !== null && <NhomNhanh kind={kind} goiY={them} onClose={() => setThem(null)} onSaved={(code) => { setThem(null); onChange(code); }} />}
+  </>;
+}
+
+/** Hộp thêm nhóm đối tượng nhanh: mã + tên, dùng cho đúng loại đối tượng đang nhập; ghi vào Nhóm đối tượng (DM08). */
+function NhomNhanh({ kind, goiY, onClose, onSaved }: { kind: string; goiY: string; onClose: () => void; onSaved: (code: string) => void }) {
+  const qc = useQueryClient();
+  const laMa = /^[0-9A-Za-z_.-]{2,20}$/.test(goiY.trim());
+  const [code, setCode] = useState(laMa ? goiY.trim() : '');
+  const [name, setName] = useState(laMa ? '' : goiY.trim());
+  const ghi = useMutation({
+    mutationFn: () => api.put(`/api/v1/partner-groups/${encodeURIComponent(code.trim())}`, { name: name.trim(), kind, note: '', isActive: true }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['partner-groups'] }); onSaved(code.trim()); },
+  });
+  const thieu = !code.trim() ? 'Mã nhóm' : !name.trim() ? 'Tên nhóm' : '';
+  return (
+    <Modal title={kind === 'supplier' ? 'Thêm nhóm nhà cung cấp' : kind === 'customer' ? 'Thêm nhóm khách hàng' : 'Thêm nhóm đối tượng'} onClose={onClose}
+      footer={<><button className="btn btn-primary" disabled={Boolean(thieu) || ghi.isPending} title={thieu ? `Chưa nhập ${thieu}` : 'Ghi vào Nhóm đối tượng (DM08) và chọn luôn'} onClick={() => ghi.mutate()}>Ghi</button><button className="btn" onClick={onClose}>Thoát</button></>}>
+      <Field label="Mã nhóm (*)"><input className="input mono" value={code} autoFocus onChange={(e) => setCode(e.target.value.trim())} /></Field>
+      <Field label="Tên nhóm (*)"><input className="input" value={name} onChange={(e) => setName(e.target.value)} /></Field>
+      <ErrorBox error={ghi.error ? errorText(ghi.error) : null} />
+    </Modal>
+  );
+}
+
+/** Hợp đồng của NCC — điều khoản, giá, chiết khấu khai ở hợp đồng (một chỗ); ở đây chỉ liệt kê và mở. */
+function HopDongCuaNcc({ code }: { code: string }) {
+  const q = useQuery({ queryKey: ['mua-hang', 'contracts', code], enabled: Boolean(code), queryFn: () => purchaseApi.contracts(code) });
+  const ds = (q.data ?? []).filter((x) => x.partnerCode === code);
+  return (
+    <fieldset className="fgroup full" data-view-ok>
+      <legend title="Hạn thanh toán, hạn mức công nợ, giá mua, chiết khấu của NCC khai ở hợp đồng">Hợp đồng của NCC ({ds.length})</legend>
+      {ds.length ? <table className="mh-mini" style={{ width: '100%' }}><tbody>{ds.map((h) => (
+        <tr key={h.code}><td className="mono" style={{ width: 160 }}><Link to={hopDongPath(h.code)}>{h.code}</Link></td><td>{h.name}</td><td style={{ width: 150 }}>{h.statusText}</td></tr>))}</tbody></table>
+        : <div className="muted" style={{ fontSize: 12.5 }}>Chưa có hợp đồng — phiếu mua của NCC chưa có hạn thanh toán, hạn mức, giá theo hợp đồng.</div>}
+      <Link className="btn btn-sm" style={{ marginTop: 6 }} to={hopDongMoiPath(code)}>+ Lập hợp đồng với NCC này</Link>
+    </fieldset>
   );
 }

@@ -6,7 +6,7 @@
  * Lọc nhanh mã cần nhập / đang dư; bấm SL cần nhập xem "vì sao ra số này". Chọn dòng → Lập đơn đặt: mỗi NCC một đơn nháp,
  * SL gợi ý làm tròn theo thùng (chọn lại xuống / lên), mang ghi chú mặt hàng NCC, quy cách, số liệu tồn để in đơn.
  */
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { FileSpreadsheet, ShoppingCart } from 'lucide-react';
@@ -16,9 +16,14 @@ import { DataGrid, type Column } from '@/components/DataGrid';
 import { ErrorBox, Loading, Modal } from '@/components/ui';
 import { errorText } from '@/lib/api';
 import { purchaseApi, today, useMuaHang, useNames, type SupplierRow } from '../du-lieu';
-import { PhieuMuaForm } from '../chung-tu/PhieuMuaForm';
+import { PhieuMuaForm, type GiuPhieuMua } from '../chung-tu/PhieuMuaForm';
+import { restoreDock, useMoLaiHopThoai } from '@/layout/WindowDock';
+import { useLocation } from 'react-router-dom';
 import { factsText, fold, num, qtyFmt, stockApi, stockSnapshot, useHierarchy, type AnalysisRow } from '../ton-max/api';
-import { ChonChiNhanhCha, ChuaPhanCap, KhoiSo } from '../ton-max/chung';
+import { ChuaPhanCap, useMotChiNhanh } from '../ton-max/chung';
+// [2026-11-26 kiennt] NT-MH-022 — bảng tham số + thanh lọc chuẩn (Chi nhánh · Nhóm hàng) như MH11 / MH17 (đóng góp)
+import { FilterLayout } from '@/components/ReportPanel';
+import { BranchSelect } from '@/components/filters';
 import { ChonNhomHang, useLocNhomHang } from '@/components/CayNhomHang';
 import { roundPrice } from '@/lib/format';
 import '../mua-hang.css';
@@ -30,21 +35,50 @@ export function DatHangPage() {
   const qc = useQueryClient();
   const names = useNames();
   const h = useHierarchy();
-  const [parent, setParent] = useState('');
+  // [2026-11-26 kiennt] NT-MH-022 — ô Chi nhánh chung, MỘT chi nhánh một lúc (cả chi nhánh); bỏ xem gộp nhiều chi nhánh (đóng góp)
+  const cn = useMotChiNhanh({ caNhom: true });
+  const parent = cn.parent;
   const [params] = useSearchParams();
   const [search, setSearch] = useState(params.get('ncc') ?? '');
   const [quick, setQuick] = useState<Quick>('need');
+  // [2026-11-26 kiennt] NT-MH-025 — mỗi NCC một tab (như các sheet Bỉm Dokma / Bỉm Huggies… của file Excel công thức đặt hàng); '' = tất cả, '~' = chưa rõ NCC (đóng góp)
+  const [ncc, setNcc] = useState('');
   // [2026-11-03 04:30 PM Nguyễn Văn Thủy] NHOM — lọc theo nhóm hàng (tích nhóm cha = cả nhánh con)
   const [nhom, setNhom] = useState('');
   const ln = useLocNhomHang(nhom);
   const [sel, setSel] = useState<Record<string, boolean>>({});
   const [buy, setBuy] = useState<Record<string, number>>({});
+  // Đổi chi nhánh thì bỏ các mã đã chọn / SL đã sửa (như trước khi chọn chi nhánh khác).
+  useEffect(() => { setSel({}); setBuy({}); }, [parent]);
   const [why, setWhy] = useState<AnalysisRow | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: React.ReactNode } | null>(null);
   // Lập đơn xong mở xem trước ngay tại chỗ (form đơn đặt: sửa, duyệt, xem mẫu gửi NCC) — không phải sang MH11.
   const mh = useMuaHang();
-  const [openDoc, setOpenDoc] = useState<PDoc | null>(null);
-  const openById = async (id: string) => { const r = await mh.refetch(); const d = r.data?.docs.find((x) => x.id === id); if (d) setOpenDoc(d); };
+  // [2026-11-27 kiennt] NT-MH-028 — mở được NHIỀU đơn đặt cùng lúc: lập nhiều NCC thì mỗi đơn một hộp thoại, mỗi hộp một ô ở thanh
+  // dưới đáy (WindowDock); đơn đầu hiện ra, các đơn khác thu nhỏ sẵn — bấm ô để chuyển qua lại (đóng góp)
+  type MoDon = { doc: PDoc; khoiPhuc?: { dirty: boolean; viewing: boolean } };
+  const [openDocs, setOpenDocs] = useState<MoDon[]>([]);
+  /** Thêm đơn vào danh sách đang mở; đơn đã mở rồi thì chỉ đưa lên. Hộp thoại dựng SAU cùng hiện ra, các hộp khác tự thu nhỏ. */
+  const moDon = (docs: MoDon[]) => setOpenDocs((cur) => {
+    const moi = docs.filter((d, i) => !cur.some((c) => c.doc.id === d.doc.id) && docs.findIndex((x) => x.doc.id === d.doc.id) === i);
+    docs.filter((d) => cur.some((c) => c.doc.id === d.doc.id)).forEach((d) => restoreDock(`mh:${d.doc.id}`));
+    return [...cur, ...moi];
+  });
+  // [2026-11-26 06:10 PM Nguyễn Văn Thủy] DOCK — tải lại trang: mở lại đơn đặt đang dở (đóng góp)
+  const loc = useLocation();
+  useMoLaiHopThoai('mh', loc.pathname, (list) => {
+    // Tải lại trang: mở lại MỌI đơn đặt đang dở (mỗi đơn tự nhớ đang thu nhỏ hay không).
+    const ds = list.map((x) => x.draft as GiuPhieuMua | null).filter((g): g is GiuPhieuMua => Boolean(g?.v?.id));
+    if (ds.length) moDon(ds.map((g) => ({ doc: g.v, khoiPhuc: { dirty: g.dirty, viewing: g.viewing } })));
+  });
+  const openById = async (id: string) => { const r = await mh.refetch(); const d = r.data?.docs.find((x) => x.id === id); if (d) moDon([{ doc: d }]); };
+  /** Mở mọi đơn vừa lập: dựng theo thứ tự ngược để đơn ĐẦU TIÊN dựng sau cùng → hiện ra, các đơn khác nằm ở thanh dưới. */
+  const openMany = async (ids: string[]) => {
+    const r = await mh.refetch();
+    const ds: PDoc[] = [];
+    for (const id of ids) { const d = r.data?.docs.find((x) => x.id === id); if (d) ds.push(d); }
+    moDon(ds.reverse().map((doc) => ({ doc })));
+  };
   const [busy, setBusy] = useState(false);
   const exportRef = useRef<(() => void) | null>(null);
   const q = useQuery({ queryKey: ['ton-max', 'analysis', parent], enabled: Boolean(parent), queryFn: () => stockApi.analysis(parent) });
@@ -57,11 +91,23 @@ export function DatHangPage() {
   /** Bán bình quân 1 ngày (mọi shop) và số ngày đủ bán = (tồn kho + tồn shop + đang đi đường xuống shop) ÷ bán / ngày. */
   const perDay = (r: AnalysisRow) => (banDays > 0 ? r.banShop / banDays : 0);
   const coverOf = (r: AnalysisRow) => { const d = perDay(r); return d > 0 ? (r.tonKho + r.tonShop + r.diDuongShop) / d : null; };
-  const rows = useMemo(() => {
+  const nccKey = (r: AnalysisRow) => r.partnerCode || '~';
+  const base = useMemo(() => {
     const f = fold(search.trim());
     const list = ln.loc(data).filter((r) => (!f || fold(`${r.sku} ${r.name} ${r.barcode} ${r.partnerCode} ${r.partnerName} ${r.brandName} ${r.nccSku} ${(r.members ?? []).map((m) => `${m.sku} ${m.name}`).join(' ')}`).includes(f))
       // [2026-11-03 02:10 PM Nguyễn Văn Thủy] SDTC — đang gõ tìm thì tìm trên MỌI mã (kể cả mã đủ hàng, cần nhập = 0), không bị bộ lọc nhanh che
       && (Boolean(f) || quick === '' || (quick === 'need' ? r.need > 0 : quick === 'over' ? r.need < 0 : quick === 'pending' ? r.dangDat > 0 : !r.partnerCode)));
+    return list;
+  }, [data, search, quick, ln]);
+  /** Tab NCC: đếm theo các mã đang hiện (sau ô Hiện / tìm / nhóm hàng); NCC theo tên, Chưa rõ NCC cuối. */
+  const nccTabs = useMemo(() => {
+    const m = new Map<string, { name: string; n: number }>();
+    for (const r of base) { const k = nccKey(r); const x = m.get(k) ?? { name: r.partnerCode ? (r.partnerName || names.partnerName(r.partnerCode) || r.partnerCode) : 'Chưa rõ NCC', n: 0 }; x.n++; m.set(k, x); }
+    return [...m].sort(([a, x], [b, y]) => Number(a === '~') - Number(b === '~') || x.name.localeCompare(y.name, 'vi'));
+  }, [base]); // eslint-disable-line react-hooks/exhaustive-deps
+  const curNcc = nccTabs.some(([k]) => k === ncc) ? ncc : '';
+  const rows = useMemo(() => {
+    const list = curNcc ? base.filter((r) => nccKey(r) === curNcc) : base;
     // Dòng tiêu đề nhóm: nhãn + NCC (giữ thứ tự máy chủ đã sắp).
     const out: Row[] = [];
     let last = '';
@@ -71,11 +117,11 @@ export function DatHangPage() {
       out.push({ ...r, _key: r.sku });
     }
     return out;
-  }, [data, search, quick, ln]);
+  }, [base, curNcc]);
   const qtyOf = (r: AnalysisRow) => buy[r.sku] ?? r.suggest;
   /** Đủ bán bao nhiêu ngày NẾU đặt đúng SL ở cột SL đặt: hàng hiện có + đi đường về kho + đơn chưa về + SL đặt. */
   const afterOf = (r: AnalysisRow) => { const d = perDay(r); return d > 0 ? (r.tonKho + r.tonShop + r.diDuongShop + r.diDuongKho + r.dangDat + Math.max(0, qtyOf(r))) / d : null; };
-  const chosen = data.filter((r) => sel[r.sku] && qtyOf(r) > 0);
+  const chosen = data.filter((r) => sel[r.sku] && qtyOf(r) > 0 && (!curNcc || nccKey(r) === curNcc)); // đang mở tab NCC: chỉ lập đơn cho NCC đó
   const stats = { all: data.length, need: data.filter((r) => r.need > 0).length, over: data.filter((r) => r.need < 0).length, pending: data.filter((r) => r.dangDat > 0).length, nopartner: data.filter((r) => !r.partnerCode).length };
   const money = chosen.reduce((s, r) => s + qtyOf(r) * (r.price ?? 0), 0);
 
@@ -88,7 +134,7 @@ export function DatHangPage() {
         // Họ mã: số của dòng đã cộng dồn mọi mã con — chi tiết từng mã để người mua biết hàng tặng / kẹp quà còn bao nhiêu.
         <span className="tm-fam" title="Số của dòng đã cộng dồn cả họ mã (mã chính + mã con có đuôi)">{r.members.map((m) => (
           <span key={m.sku} className="tm-fam-row"><b className="mono">{m.sku}</b> {m.kind}: {factsText(m, banDays)}</span>))}</span>)}</span> },
-    { key: 'price', header: 'Đơn giá chưa VAT', title: 'Giá mua chưa thuế theo ĐVT nhỏ nhất: giá đã khai của NCC (Hồ sơ NCC → Hợp đồng & giá → Mặt hàng & giá), chưa khai thì lấy lần nhập gần nhất', type: 'price', width: 92 },
+    { key: 'price', header: 'Đơn giá chưa VAT', title: 'Giá mua chưa thuế theo ĐVT nhỏ nhất: giá đã khai của NCC (Hồ sơ NCC → Hợp đồng & giá → Mặt hàng & giá), chưa thiết lập thì lấy lần nhập gần nhất', type: 'price', width: 92 },
     { key: 'promo', header: 'CTKM', title: 'Chương trình khuyến mại / chiết khấu của NCC đang áp cho mã này (rê chuột lên ô xem đủ)', width: 80, render: (r) => (r.promo ? <span title={r.promo} style={{ fontSize: 11.5 }}>{r.promo}</span> : '-') },
     { key: 'baseUnit', header: 'ĐVT', width: 56, title: 'ĐVT nhỏ nhất (tỉ lệ 1) — các cột số lượng của màn này đều theo ĐVT này; cột Quy cách cho biết 1 thùng bao nhiêu' },
     { key: 'need', header: 'SL cần nhập', type: 'qty', width: 92, showZero: true, className: 'tm-need', bold: true, title: 'Số lượng cần nhập tháng này (theo công thức), theo ĐVT nhỏ nhất',
@@ -104,7 +150,8 @@ export function DatHangPage() {
     { key: 'buy', header: 'SL đặt', type: 'qty', width: 150, value: (r) => qtyOf(r), title: 'SL đặt (gợi ý làm tròn theo thùng — bấm số để chọn)',
       render: (r) => (r.need > 0 || buy[r.sku] ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2, whiteSpace: 'nowrap' }}>
         <input className={`tm-input${buy[r.sku] !== undefined ? ' dirty' : ''}`} style={{ width: 62 }} value={qtyOf(r) || ''} onChange={(e) => { setBuy({ ...buy, [r.sku]: num(e.target.value) }); setSel({ ...sel, [r.sku]: true }); }} />
-        {r.options.map((o) => <button key={o} className={`tm-opt${qtyOf(r) === o ? ' on' : ''}`} title={r.pack ? `${o / r.pack} ${r.packUnit}` : ''} onClick={() => { setBuy({ ...buy, [r.sku]: o }); setSel({ ...sel, [r.sku]: true }); }}>{qtyFmt(o)}</button>)}
+        {/* [2026-11-27 kiennt] NT-MH-029 — chỉ một gợi ý và đang đúng bằng số nhập (mã không có thùng) thì không hiện nút trùng — cột hẹp hơn (đóng góp) */}
+        {!(r.options.length === 1 && r.options[0] === qtyOf(r)) && r.options.map((o) => <button key={o} className={`tm-opt${qtyOf(r) === o ? ' on' : ''}`} title={r.pack ? `${o / r.pack} ${r.packUnit}` : ''} onClick={() => { setBuy({ ...buy, [r.sku]: o }); setSel({ ...sel, [r.sku]: true }); }}>{qtyFmt(o)}</button>)}
       </span> : '') },
     // Gộp 3 số vòng quay vào một cột nhiều dòng (đỡ nhiều cột): tốc độ bán, đủ bán với hàng hiện có, đủ bán nếu đặt đúng số ở cột SL đặt.
     { key: 'turn', header: 'Tốc độ & vòng quay', width: 150,
@@ -134,10 +181,12 @@ export function DatHangPage() {
   const makeOrders = async () => {
     const byNcc = new Map<string, AnalysisRow[]>();
     for (const r of chosen) byNcc.set(r.partnerCode, [...(byNcc.get(r.partnerCode) ?? []), r]);
-    if (byNcc.has('')) { setMsg({ ok: false, text: `${byNcc.get('')!.length} mã chưa rõ NCC (chưa nhập lần nào, chưa khai NCC bán mã này) — khai ở Hồ sơ NCC → Hợp đồng & giá → Mặt hàng & giá, hoặc bỏ chọn.` }); return; }
+    if (byNcc.has('')) { setMsg({ ok: false, text: `${byNcc.get('')!.length} mã chưa rõ NCC (chưa nhập lần nào, chưa thiết lập NCC bán mã này) — khai ở Hồ sơ NCC → Hợp đồng & giá → Mặt hàng & giá, hoặc bỏ chọn.` }); return; }
     setBusy(true); setMsg(null);
     try {
-      const made: { id: string; docNo: string; ncc: string; n: number }[] = [];
+      // [2026-12-05 03:00 AM Nguyễn Văn Thủy] MH02 — không tự lưu đơn nháp: mở đơn đặt ĐIỀN SẴN chưa ghi (mỗi NCC một đơn ở thanh dưới), người dùng xem rồi Ghi từng đơn (đóng góp)
+      const made: PDoc[] = [];
+      let k = 0;
       for (const [ncc, list] of byNcc) {
         const lines: PLine[] = list.map((r, i) => {
           const qty = qtyOf(r);
@@ -149,49 +198,54 @@ export function DatHangPage() {
             ...stockSnapshot(new Map([[r.sku, r]]), r.sku),
           };
         });
-        const doc: PDoc = { id: `new-${Date.now()}`, kind: 'order', status: 'draft', docNo: '', docDate: today(), branchCode: parent, partnerCode: ncc, priceIncludesVat: false, lines,
+        const doc: PDoc = { id: `new-${Date.now()}-${k++}`, kind: 'order', status: 'draft', docNo: '', docDate: today(), branchCode: parent, partnerCode: ncc, priceIncludesVat: false, lines,
           deliveryWarehouse: undefined, note: `Đơn đặt theo phân tích đặt hàng (công thức ${parent})` };
-        const saved = await purchaseApi.save(doc);
-        made.push({ id: saved.id, docNo: saved.docNo, ncc, n: lines.length });
+        made.push(doc);
       }
-      setSel({}); setBuy({});
-      setMsg({ ok: true, text: <>Đã lập {made.length} đơn đặt nháp: {made.map((m) => <button key={m.id} type="button" className="btn btn-xs" style={{ marginRight: 6 }} onClick={() => void openById(m.id)}>{m.docNo} ({names.partnerName(m.ncc)}, {m.n} mã)</button>)} — bấm để xem lại đơn, thêm ngân sách, ghi chú, xem mẫu Excel gửi NCC.</> });
-      if (made[0]) await openById(made[0].id);
-      await qc.invalidateQueries({ queryKey: ['ton-max'] });
-      await qc.invalidateQueries({ queryKey: ['mua-hang'] });
+      setMsg({ ok: true, text: <>Đã mở {made.length} đơn đặt điền sẵn ({made.map((m) => names.partnerName(m.partnerCode)).join(', ')}) — xem, sửa rồi Ghi từng đơn; đơn chưa ghi thì chưa có.</> });
+      moDon(made.reverse().map((doc) => ({ doc })));
     } catch (e) { setMsg({ ok: false, text: errorText(e) }); } finally { setBusy(false); }
   };
 
   return (
     <>
       <PageHeader title="Phân tích đặt hàng" code="MH02" helpKey="mua-hang-dat-hang" subtitle="SL cần nhập từng mã theo công thức của chi nhánh: tồn max kho + shop, tồn, đi đường, đơn đang đặt, doanh số dự phòng. Chọn mã → lập đơn đặt cho từng NCC" />
+      <FilterLayout filters={<>
+        <BranchSelect value={cn.value} onChange={cn.onChange} />
+        <ChonNhomHang value={nhom} onChange={setNhom} />
+      </>}>
       <div className="card">
         <ChuaPhanCap branches={h.data?.branches} />
         <div className="tm-bar">
-          <ChonChiNhanhCha multiple value={parent} onChange={(v) => { setParent(v); setSel({}); setBuy({}); }} />
-          <ChonNhomHang value={nhom} onChange={setNhom} />
-          <input className="input" type="search" placeholder="Tìm mã, tên, mã vạch, NCC…" value={search} onChange={(e) => setSearch(e.target.value)} style={{ flex: 1, minWidth: 260 }} />
+          <label className="tm-parent" title="Lọc nhanh theo SL cần nhập (công thức MH18)"><span>Hiện</span><select className="select input" style={{ width: 200, minWidth: 0, flex: "none" }} value={quick} onChange={(e) => setQuick(e.target.value as Quick)}>
+            <option value="need">Mã cần nhập ({stats.need.toLocaleString('vi-VN')})</option>
+            <option value="over">Mã đang dư ({stats.over.toLocaleString('vi-VN')})</option>
+            <option value="pending">Đang có đơn chưa về ({stats.pending.toLocaleString('vi-VN')})</option>
+            <option value="nopartner">Chưa rõ NCC ({stats.nopartner.toLocaleString('vi-VN')})</option>
+            <option value="">Tất cả mã ({stats.all.toLocaleString('vi-VN')})</option>
+          </select></label>
+          <input className="input" type="search" placeholder="Tìm mã, tên, mã vạch, NCC…" value={search} onChange={(e) => setSearch(e.target.value)} style={{ flex: 1, minWidth: 140 }} />
           <Link className="btn btn-sm" to="/mua-hang/cong-thuc">Công thức (MH18)</Link>
           <button className="btn btn-sm" onClick={() => exportRef.current?.()}><FileSpreadsheet size={14} /> Xuất Excel</button>
           <button className="btn btn-primary" disabled={!chosen.length || busy || parent.includes(',')} title={parent.includes(',') ? 'Đang xem gộp nhiều chi nhánh — chọn một chi nhánh để lập đơn đặt (hàng về kho của chi nhánh đó)' : undefined} onClick={() => void makeOrders()}><ShoppingCart size={15} /> Lập đơn đặt ({chosen.length} mã{money ? ` · ${Math.round(money).toLocaleString('vi-VN')}đ` : ''})</button>
         </div>
-        <div className="tm-stats">
-          <KhoiSo label="Tổng mã đang phân tích" value={stats.all.toLocaleString('vi-VN')} active={quick === ''} onClick={() => setQuick('')} hint="Mọi mã có max, tồn, bán, hàng đi đường hoặc đơn đang về trong chi nhánh — bấm để hiện tất cả" />
-          <KhoiSo label="Mã cần nhập" value={stats.need.toLocaleString('vi-VN')} tone="orange" active={quick === 'need'} onClick={() => setQuick('need')} hint="Mã có SL cần nhập dương (theo công thức MH18) — bấm để lọc" />
-          <KhoiSo label="Mã đang dư" value={stats.over.toLocaleString('vi-VN')} tone="yellow" active={quick === 'over'} onClick={() => setQuick('over')} hint="Mã có SL cần nhập âm: hàng hiện có nhiều hơn mức cần — không đặt thêm; bấm để lọc" />
-          <KhoiSo label="Đang có đơn chưa về" value={stats.pending.toLocaleString('vi-VN')} tone="blue" active={quick === 'pending'} onClick={() => setQuick('pending')} hint="Mã đang có đơn đặt chưa về hết (SL mua chưa nhập kho > 0) — bấm để lọc" />
-          <KhoiSo label="Chưa rõ NCC" value={stats.nopartner.toLocaleString('vi-VN')} tone="red" active={quick === 'nopartner'} onClick={() => setQuick('nopartner')} hint="Mã chưa nhập lần nào và chưa khai NCC bán" />
-        </div>
+        {/* [2026-11-27 kiennt] NT-MH-028 — tên NCC dài cắt bằng "…" trong tab (không đè tab bên), rê chuột xem đủ tên (đóng góp) */}
+        {nccTabs.length > 0 && <div className="mh02-tabs" role="tablist" title="Mỗi NCC một tab — Lập đơn đặt chỉ lấy các mã đã chọn của tab đang mở">
+          <button type="button" role="tab" className={curNcc ? '' : 'on'} onClick={() => setNcc('')}>Tất cả NCC <span>{base.length.toLocaleString('vi-VN')}</span></button>
+          {nccTabs.map(([k, x]) => <button key={k} type="button" role="tab" className={`${curNcc === k ? 'on' : ''}${k === '~' ? ' none' : ''}`} title={k === '~' ? 'Mã chưa nhập lần nào và chưa NCC nào khai bán' : `${x.name} (${k}) — ${x.n} mã`} onClick={() => setNcc(k)}><b>{x.name}</b><span>{x.n.toLocaleString('vi-VN')}</span></button>)}
+        </div>}
+        {/* [2026-11-25 kiennt] NT-MH-010 — bỏ dải ô đếm (Tổng mã / Cần nhập / Đang dư / Đơn chưa về / Chưa rõ NCC); lọc nhanh chuyển thành ô chọn "Hiện" trên hàng công cụ, có số mã từng loại (đóng góp) */}
         {msg && <div className={`alert ${msg.ok ? 'alert-ok' : 'alert-bad'}`} style={{ margin: '0 12px 8px' }}>{msg.text}</div>}
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading text="Đang tính tồn, bán, đi đường của mọi shop…" /> : (
-          <div className="tm-grid"><DataGrid rows={rows} columns={cols} rowKey={(r) => r._key} storageKey="phan-tich-dat-hang" exportRef={exportRef} exportName={`phan-tich-dat-hang-${parent}-${today()}`}
+          <div className="tm-grid"><DataGrid rows={rows} columns={cols} rowKey={(r) => r._key} storageKey="phan-tich-dat-hang" exportRef={exportRef} exportName={`phan-tich-dat-hang-${parent}${curNcc && curNcc !== '~' ? `-${curNcc}` : ''}-${today()}`}
             exportTitle={`Phân tích đặt hàng ${q.data?.parent.name ?? parent} ngày ${today()}`}
             rowKind={(r) => (r._group ? 'group' : 'data')}
             groupLabel={(r) => <span className="tm-group-label"><span className="brand">{r.brandName || 'Chưa có nhãn'}</span><span className="ncc">{r.partnerCode ? `${r.partnerCode} - ${r.partnerName || names.partnerName(r.partnerCode)}` : 'Chưa rõ nhà cung cấp'}</span>{!r.partnerCode && <span className="muted" style={{ fontSize: 11.5, fontWeight: 400, marginLeft: 10 }}>— mã chưa nhập lần nào và chưa NCC nào khai bán: vào hồ sơ NCC → thẻ Hợp đồng & giá → Mặt hàng & giá → Thêm mã (hoặc Nhập dữ liệu khởi đầu MH20, thẻ giá mua)</span>}{r.partnerCode && <NccNo s={supOf.get(r.partnerCode)} />}</span>}
             emptyText={!parent ? 'Chọn chi nhánh.' : search.trim() ? 'Không thấy mã khớp: mã chưa có tồn max, tồn, bán hay đơn đặt ở chi nhánh này.' : quick === 'need' ? 'Không có mã nào cần nhập theo công thức hiện tại.' : 'Không có mã nào.'} /></div>
         )}
       </div>
+      </FilterLayout>
       {why && <Modal title={`Vì sao ${why.sku} cần nhập ${qtyFmt(why.need)} ${why.baseUnit}`} onClose={() => setWhy(null)} footer={<button className="btn" onClick={() => setWhy(null)}>Đóng</button>}>
         <div className="full"><div className="muted" style={{ marginBottom: 6 }}>{why.name}</div>
           <table className="tm-terms tm-example"><tbody>
@@ -203,7 +257,7 @@ export function DatHangPage() {
           <div className="muted" style={{ marginTop: 8, fontSize: 12 }}>{why.shopsWithMax} shop có max, {why.shopsBelowMax} shop đang dưới max. Đổi cách tính ở <Link to="/mua-hang/cong-thuc">Công thức đặt hàng</Link>.</div>
         </div>
       </Modal>}
-      {openDoc && mh.data && <PhieuMuaForm key={openDoc.id} value={openDoc} data={mh.data} onClose={() => setOpenDoc(null)} onSaved={() => void mh.refresh()} onOpen={(d) => setOpenDoc(d)} />}
+      {mh.data && openDocs.map((o) => <PhieuMuaForm key={o.doc.id} value={o.doc} khoiPhuc={o.khoiPhuc} data={mh.data!} onClose={() => setOpenDocs((cur) => cur.filter((c) => c.doc.id !== o.doc.id))} onSaved={() => { void mh.refresh(); void qc.invalidateQueries({ queryKey: ['ton-max'] }); }} onOpen={(d) => moDon([{ doc: d }])} />)}
     </>
   );
 }
@@ -219,7 +273,7 @@ function NccNo({ s }: { s?: SupplierRow }) {
       Nợ {vn(s.debt)}
       {s.overdue > 0 && <b style={{ color: '#dc2626' }}> · quá hạn {vn(s.overdue)}</b>}
       {s.dueSoon > 0 && <span style={{ color: '#b45309' }}> · sắp đến hạn {vn(s.dueSoon)}</span>}
-      {left !== null ? <span style={{ color: left < 0 ? '#dc2626' : undefined }}> · hạn mức {left < 0 ? `vượt ${vn(-left)}` : `còn ${vn(left)}`}</span> : <span> · chưa khai hạn mức</span>}
+      {left !== null ? <span style={{ color: left < 0 ? '#dc2626' : undefined }}> · hạn mức {left < 0 ? `vượt ${vn(-left)}` : `còn ${vn(left)}`}</span> : <span> · chưa thiết lập hạn mức</span>}
       {s.term && <span> · {s.term}</span>}
     </span>
   );

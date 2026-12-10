@@ -1,4 +1,6 @@
 # `bizcity_item_master@1` — Item Master: định danh bất biến, mã có phiên bản, phân loại theo ngày
+<!-- [2026-11-28 03:44 PM Johnny Chu - Chu Hoàng Anh] FLOW — NC-004 D1 / D2 (chủ chốt Q-PIL-10 ngày 2026-11-28): bản chủ đã dời sang open-platform; tệp này là bản chép giữ cho bộ kiểm của repo (SC-CON-4 / SC-CON-5 / SC-DOC-4) tới khi bộ kiểm đọc bản chủ (C6). -->
+> **Bản chủ:** [open-platform — BIZCITY-ITEM-MASTER-v1.md](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/standard/BIZCITY-ITEM-MASTER-v1.md) (từ 2026-11-28). **Sửa văn bản này ⇒ PR vào bizcity-platform trước** (luật đổi chuẩn của bizcity-platform), rồi chép lại đây cùng nội dung; không sửa riêng ở đây.
 <!-- [2026-11-03 10:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-024 — B2a (S024-4 / 5 / 6): hợp đồng Item Master phần dữ liệu + Item Resolver; chạy song song với products (ADR-0017, R-ITEM) -->
 
 <!-- [2026-11-04 12:10 AM Johnny Chu - Chu Hoàng Anh] PHASE-024 — B2b: 0.2.0-draft — item_id trên bảng sổ / kho (0066) -->
@@ -87,10 +89,13 @@ Thiết kế và quyết định: [docs/core/06-xuong-ca-dinh-danh.md](../core/0
 
 Hợp đồng nhập cho plugin (`itemId`, `barcode` trên dòng hàng của `bizcity_ledger_intake`), action `core.item.upsert / retire-code / classify` (S024-11 phần còn lại), đệm theo phiên bản danh mục + span `intake.item.resolve` (S024-6 phần còn lại), `products` thành khung nhìn (B2b-2, sau S024-11), giá vốn và báo cáo kho gom theo `item_id` (70 §3.2.1 G2).
 
+- <!-- [2026-11-24 07:10 PM Johnny Chu - Chu Hoàng Anh] SPINE-3 --> **Changefeed** `GET /api/v1/sync/:axis` với `axis = items` (đã có <!-- [2026-11-24 07:10 PM Johnny Chu - Chu Hoàng Anh] SPINE-3 — PR mã -->, chốt ở [BIZCITY-MASTER-DATA-v1 §3.1](BIZCITY-MASTER-DATA-v1.md)): mặt hàng kèm `codes` + `units`, con trỏ `(updated_at, item_id)`; migration 0182 chạm `items.updated_at` khi `item_codes` / `product_units` đổi.
+
 ## 6. Bảo đảm
 
 - Test `apps/api/test/item-master.test.ts` (18 ca): đồng bộ, đổi mã, xoá, mã vạch trùng, bất biến ở CSDL, điền ban đầu, Resolver.
 - Test `apps/api/test/item-id-so-kho.test.ts` (6 ca): mặt hàng tự thêm sau chứng từ được điền `item_id`, đổi mã giữa kỳ cùng định danh + Hành trình nối mã cũ / mới, sổ cái chặn đổi `item_id` / mã, mặt hàng mồ côi được nhận lại, xoá rồi tạo lại cùng mã, trigger gắn `item_id` dòng mới.
+- Test `apps/api/test/spine-changefeed.test.ts`: changefeed mặt hàng kèm mã / ĐVT, con trỏ, phân trang, cô lập đơn vị (0182). <!-- [2026-11-24 07:10 PM Johnny Chu - Chu Hoàng Anh] SPINE-3 -->
 - Mọi bảng / cột có `COMMENT ON` (SC-DATA-3); bảng khai ở `schema-catalog`.
 
 ## 7. Changelog

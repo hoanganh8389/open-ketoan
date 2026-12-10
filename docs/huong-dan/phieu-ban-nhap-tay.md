@@ -19,6 +19,16 @@ Dùng cho bán buôn, bán nợ, bán ngoài quầy — những phiếu kế to�
 - Không chọn kênh = tính vào *Gần shop* khi lọc và báo cáo.
 - Danh sách phiếu lọc theo kênh (tham số `saleChannel` = mã kênh). Phiếu đã duyệt cộng vào báo cáo **Bán hàng theo kênh**; phiếu trả tính vào kênh của phiếu bán gốc.
 - Ô chọn kênh trên khung màn BH10 đang chờ sửa khung giao diện phiếu hàng; hiện kênh gửi qua API phiếu bán (`saleChannel`).
+<!-- [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067: khuyến mại theo kênh trên phiếu bán (đóng góp) -->
+- **Áp khuyến mại** tính theo kênh của phiếu (không chọn = *Gần shop*, offline): chương trình *Chỉ online* chỉ áp khi phiếu chọn kênh online (vd Zalo). Đổi kênh sau khi áp → màn nhắc áp lại.
+- Ghi / Duyệt: phiếu mang khuyến mại theo kênh mà kênh của phiếu không khớp → báo lỗi kiểm dữ liệu ở ô Kênh bán (`field: saleChannel`), không ghi; đổi kênh hoặc áp khuyến mại lại.
+
+## Loại bán: Bán lẻ / Bán buôn (NT-BH-079)
+<!-- [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079: ô Loại bán trên phiếu bán (đóng góp) -->
+- Ô **Loại bán** cạnh ô Kênh bán: *Bán lẻ* (mặc định) / *Bán buôn*. Chọn *Bán buôn* cần quyền **Lập phiếu bán buôn** (`phieu-ban:ban-buon`); không có quyền thì ô khoá, gửi API Bán buôn bị từ chối (403).
+- Nút **Áp khuyến mại** gửi loại đơn theo Loại bán (*bán lẻ* / *bán sỉ*): chương trình BH18 tick "chỉ bán sỉ" chỉ áp cho phiếu Bán buôn. Đổi Loại bán sau khi áp → nhắc áp lại.
+- Ghi / Duyệt: phiếu mang dòng khuyến mại của chương trình có điều kiện Loại đơn không khớp → báo ở ô Loại bán (`field: saleType`), không ghi.
+- Duyệt phiếu Bán buôn: chứng từ ghi sổ mang **Lý do xuất bán buôn** khai ở BH20 › Cài đặt (trống = lý do mặc định). Danh sách có cột **Loại bán**; API lọc `saleType=wholesale`.
 
 ## Khuyến mại trên phiếu bán
 <!-- [2026-11-14 11:55 PM Võ Hoàng] NGHIEM-THU — NT-BH-015 §5 dòng 4: khuyến mại trên phiếu bán nhập tay (đóng góp) -->

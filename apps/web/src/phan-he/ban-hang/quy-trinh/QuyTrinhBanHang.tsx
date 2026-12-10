@@ -2,7 +2,7 @@
 /**
  * QUY TRÌNH BÁN HÀNG — thẻ "Luồng chi tiết" ở /nhom/ban-hang?xem=chi-tiet. Chỉ khai dữ liệu; khung vẽ ở components/quy-trinh/LuongChiTiet.
  *   7 bước: giá & chính sách → bán hàng (máy POS + phiếu bán) → hoá đơn điện tử → thu tiền → trả / đổi hàng → công nợ phải thu → đối chiếu.
- *   Việc cần làm: Core (/api/v1/ban-hang/viec-can-lam — chứng từ lỗi / chờ, hạn mức chương trình, phải thu quá hạn) + module pos (đơn chờ
+ *   Nghiệp vụ cần xử lý: Core (/api/v1/ban-hang/viec-can-lam — chứng từ lỗi / chờ, hạn mức chương trình, phải thu quá hạn) + module pos (đơn chờ
  *   tiền QR, ca chưa chốt từ hôm trước). Module pos tắt / không có quyền xem → ẩn ô máy POS, không đếm.
  */
 // [2026-11-13 09:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-014: ô Định khoản bán hàng mở khối tài khoản của Cài đặt bán hàng BH17 (đóng góp)
@@ -38,7 +38,8 @@ const STAGES: { node: Node; config: Node[]; side: Node[] }[] = [
     ],
     side: [
       { label: 'Đơn bán máy POS', code: 'BH13', icon: 'Store', color: '#d93025', path: '/app/pos/don-ban', pos: true, todo: ['pos_qr'], hint: 'Đơn tại quầy, đối chiếu với chứng từ' },
-      { label: 'Xuất điều chỉnh', code: 'BH06', icon: 'PackageMinus', color: '#b45309', path: '/ban-hang/xuat-dieu-chinh', hint: 'Dùng nội bộ, tặng, huỷ hỏng' },
+      // [2026-11-26 03:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-044: BH06 nay ở /app/xuat-dieu-chinh (module) (đóng góp)
+      { label: 'Xuất điều chỉnh', code: 'BH06', icon: 'PackageMinus', color: '#b45309', path: '/app/xuat-dieu-chinh', hint: 'Dùng nội bộ, tặng, huỷ hỏng' },
     ],
   },
   {

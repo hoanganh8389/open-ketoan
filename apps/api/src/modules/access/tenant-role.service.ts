@@ -12,7 +12,8 @@ import { sql } from 'kysely';
 import { db, type Db } from '../../db/client.js';
 import { Errors } from '../../core/errors.js';
 import { writeAudit } from '../../core/audit.js';
-import { isHighRiskPermission, isKnownPermission, listModulePermissions, PERMISSIONS, rolePermissions, type AuthContext } from '@bizcity/platform/core/auth';
+import { isHighRiskPermission, isKnownPermission, listModulePermissions, rolePermissions, type AuthContext } from '@bizcity/platform/core/auth';
+import { KETOAN_PERMISSIONS as PERMISSIONS } from '@ketoan/legacy/index'; // đổi nguồn lõi 0.7 (G-11): danh sách quyền 0.1
 import { batchAuthorize, matchPattern } from '@bizcity/platform/core/authz/engine';
 import { buildCatalog, codePermissions } from '@bizcity/platform/core/authz/catalog';
 import { systemRoles, SYSTEM_ROLE_PREFIX } from '@bizcity/platform/core/authz/legacy';

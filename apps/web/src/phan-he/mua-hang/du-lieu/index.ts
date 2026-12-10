@@ -5,7 +5,7 @@
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
-import type { Accounts, Check, CreditStatus, DocCalc, Entry, PDoc, Policy, PriceRow, ProductUnit, SupplierProduct } from '@bizcity/mua-hang-domain';
+import type { Accounts, Check, CreditStatus, DocCalc, Entry, PDoc, Policy, PriceRow, ProductUnit, ShelfLife, SupplierProduct } from '@bizcity/mua-hang-domain';
 
 export interface StoredDoc extends PDoc {
   revision: number;
@@ -37,7 +37,7 @@ export interface Analysis {
   calc: DocCalc; checks: Check[]; credit: CreditStatus[]; entries: Entry[]; blocking: Check[]; prepayment: number;
   refOrder?: StoredDoc; priceHistory: Record<string, (PriceRow & { discountPct?: number })[]>; accounts: Accounts; priceWarnPct?: number;
   /** Phiếu nhập: SL theo các hoá đơn của phiếu (MH22, ĐVT nhỏ nhất theo mã); missing = hoá đơn chưa đối soát được; shared = hoá đơn dùng chung phiếu khác. */
-  invoiceQty?: { bySku: Record<string, number>; invoices: string[]; missing: string[]; shared: string[] };
+  invoiceQty?: { bySku: Record<string, number>; invoices: string[]; missing: string[]; shared: string[]; grossBySku?: Record<string, number> };
   /** Chính sách chưa đủ điều kiện kích hoạt trên phiếu này (docs/nghiep-vu/29). */
   blockedPolicies?: { code: string; name: string; reasons: string[]; wouldApply?: boolean }[];
 }
@@ -83,12 +83,12 @@ export function useSupplierBrands(code: string | undefined) {
 export const vnd = (n: number | undefined | null) => (n ? Math.round(n).toLocaleString('vi-VN') : '0');
 
 export const KIND_LABEL: Record<PDoc['kind'], string> = {
-  order: 'Đơn đặt hàng', receipt: 'Nhập mua', return: 'Trả hàng NCC', exchange: 'Đổi hàng NCC', gift_in: 'Nhận quà (không HĐ)', gift_out: 'Xuất quà tặng',
-  cost: 'Chi phí mua hàng', rebate: 'Thưởng / CK cuối kỳ', prepayment: 'Ứng trước NCC', payment: 'Trả tiền NCC',
+  order: 'Đơn đặt hàng', receipt: 'Mua hàng', return: 'Trả lại hàng mua', exchange: 'Đổi hàng mua', gift_in: 'Nhận hàng khuyến mại ngoài hợp đồng', gift_out: 'Xuất hàng khuyến mại',
+  cost: 'Mua dịch vụ', rebate: 'Giảm giá hàng mua', prepayment: 'Ứng trước cho nhà cung cấp', payment: 'Trả tiền nhà cung cấp',
 };
 export const STATUS_LABEL: Record<PDoc['status'], string> = { draft: 'Nháp', pending_approval: 'Chờ duyệt', approved: 'Đã duyệt', cancelled: 'Đã huỷ' };
 export const GOODS_KINDS: PDoc['kind'][] = ['order', 'receipt', 'return', 'exchange', 'gift_in', 'gift_out'];
-export const GIFT_SOURCE: Record<string, string> = { ncc_program: 'NCC tặng theo chương trình', ncc_extra: 'NCC tặng ngoài hợp đồng', self_buy: 'TGS tự mua', promo_consumer: 'KM người tiêu dùng (kèm HĐ mua)' };
+export const GIFT_SOURCE: Record<string, string> = { ncc_program: 'NCC tặng theo chương trình', ncc_extra: 'NCC tặng ngoài hợp đồng', self_buy: 'Đơn vị tự mua', promo_consumer: 'KM người tiêu dùng (kèm HĐ mua)' };
 
 /** Chứng từ + chính sách (mọi màn dùng chung, nạp lại sau mỗi lần ghi). */
 export function useMuaHang() {
@@ -150,14 +150,19 @@ export const purchaseApi = {
   attachments: (ownerType: OwnerType, ownerId: string) => api.get<{ files: Attachment[]; kinds: Record<string, string> }>(`${P}/attachments`, { ownerType, ownerId }),
   addAttachment: (b: { ownerType: OwnerType; ownerId: string; kind: string; fileName: string; mime: string; dataBase64: string; note?: string }) => api.post<{ id: string }>(`${P}/attachments`, b),
   deleteAttachment: (id: string) => api.delete(`${P}/attachments/${id}`),
-  lookupProducts: (skus: string[]) => api.post<{ sku: string; name: string; unit: string; taxInCode: string | null; brandCode: string | null }[]>(`${P}/products-lookup`, { skus }),
+  lookupProducts: (skus: string[]) => api.post<{ sku: string; name: string; unit: string; taxInCode: string | null; brandCode: string | null; shelfLife?: ShelfLife | null }[]>(`${P}/products-lookup`, { skus }),
   /** Mặt hàng & giá mua của NCC (kèm ĐVT các mã): theo NCC (withGeneral = cả giá chung) hoặc theo mã. */
   supplierProducts: (q: { partnerCode?: string; sku?: string; withGeneral?: boolean; all?: boolean }) => api.get<{ rows: SupplierProduct[]; units: Record<string, ProductUnit[]> }>(`${P}/supplier-products`, q),
   /** Giá vốn theo ĐVT nhỏ nhất: bình quân tháng gần nhất + tạm tính theo tồn hiện tại. */
   productCost: (sku: string) => api.get<{ monthly: { period: string; unitCost: number } | null; current: { qty: number; value: number; unitCost: number } | null }>(`${P}/product-cost/${encodeURIComponent(sku)}`),
-  contracts: (partnerCode?: string) => api.get<ContractRow[]>(`${P}/contracts`, partnerCode ? { partnerCode } : {}),
+  // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ2 tài liệu 30: type 'all' = mọi loại hợp đồng (Danh mục › Hợp đồng); không truyền = hợp đồng mua (đóng góp)
+  contracts: (partnerCode?: string, type?: string) => api.get<ContractRow[]>(`${P}/contracts`, { ...(partnerCode ? { partnerCode } : {}), ...(type ? { type } : {}) }),
   contract: (code: string) => api.get<ContractDetail>(`${P}/contracts/detail`, { code }),
   saveContract: (code: string, isNew: boolean, contract: ContractInput) => api.put<{ code: string }>(`${P}/contracts`, { code, isNew, contract }),
+  // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ3 tài liệu 30: Gửi duyệt · Duyệt · Từ chối · Huỷ hợp đồng (đóng góp)
+  // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6: hồ sơ mua hàng phát sinh của NCC trong năm (tự lập lần đầu) (đóng góp)
+  retailRecord: (partnerCode: string, docDate: string, branchCode = '') => api.post<{ code: string; created: boolean; status: string }>(`${P}/contracts/retail`, { partnerCode, docDate, branchCode }),
+  contractAction: (code: string, act: 'submit' | 'approve' | 'reject' | 'cancel', reason = '') => api.post<{ code: string; to: string }>(`${P}/contracts/${act}`, { code, reason }),
   contractDebts: (q: { from: string; to: string; partnerCode?: string; contractCode?: string; detail?: boolean }) => api.get<{ rows: ContractDebtRow[]; lines: ContractDebtLine[] }>(`${P}/contract-debts`, { ...q, detail: q.detail ? 1 : undefined }),
   units: (skus: string[]) => api.get<Record<string, ProductUnit[]>>(`${P}/units`, { skus: skus.join(',') }),
   saveSupplierProducts: (rows: Partial<SupplierProduct>[]) => api.post<{ added: number; updated: number }>(`${P}/supplier-products`, { rows }),
@@ -168,25 +173,37 @@ export const purchaseApi = {
 
 export type OwnerType = 'partner' | 'document' | 'policy' | 'invoice' | 'contract';
 
-// [2026-11-18 Nguyễn Văn Thủy] Hợp đồng mua hàng (Danh mục hợp đồng, 0163) (đóng góp)
-export type ContractStatus = 'draft' | 'active' | 'liquidated';
-export const CONTRACT_STATUS_LABEL: Record<ContractStatus, string> = { draft: 'Nháp', active: 'Đang hiệu lực', liquidated: 'Đã thanh lý' };
+// [2026-11-18 12:00 AM Nguyễn Văn Thủy] Hợp đồng mua hàng (Danh mục hợp đồng, 0163) (đóng góp)
+export type ContractStatus = 'draft' | 'pending' | 'active' | 'liquidated' | 'cancelled';
+export const CONTRACT_STATUS_LABEL: Record<ContractStatus, string> = { draft: 'Nháp', pending: 'Chờ duyệt', active: 'Đang hiệu lực', liquidated: 'Đã thanh lý', cancelled: 'Đã huỷ' };
 export interface ContractRow {
+  appApproved: number; appPending: number; appScope: number;
+  /** Loại hợp đồng (mã khoá ở Danh mục › Loại hợp đồng). */
+  type: string;
+  submittedBy: string; submittedAt: string | null; approvedBy: string; approvedAt: string | null; rejectReason: string; cancelReason: string;
+  signingUnit: string; owner: string; valueMode: 'estimate' | 'cap'; otherTerms: { title: string; content: string }[]; returnPct: number | null; returnDays: number | null;
+  deposit: number | null; branchCreditMax: number | null; txLimit: number | null; autoRenew: boolean; renewNoticeDays: number | null; custom: Record<string, string>;
   code: string; name: string; partnerCode: string; partnerName: string; signedDate: string | null; startDate: string | null; endDate: string | null;
   status: ContractStatus; statusText: string; branchCodes: string[]; brandCodes: string[]; skus: string[]; value: number | null; paymentTermDays: number | null;
+  /** Giá ghi trên văn bản hợp đồng gồm thuế (chỉ để nhập / đối chiếu); giá trị + bảng giá lưu chưa thuế. */
+  pricesIncludeVat: boolean; vatRate: number | null;
   note: string; createdBy: string; createdAt: string | null; updatedAt: string | null; updatedBy: string; prices: number; policies: number; documents: number; debt: number; purchased: number; pricedItems: number;
   signerSeller: string; signerBuyer: string; deliveryPlace: string; freightBy: string; returnTerms: string;
   penaltyPct: number | null; lateInterestPct: number | null; liquidatedDate: string | null; liquidationNote: string;
 }
-export type ContractInput = Pick<ContractRow, 'name' | 'partnerCode' | 'status' | 'branchCodes' | 'brandCodes' | 'skus' | 'note' | 'signerSeller' | 'signerBuyer' | 'deliveryPlace' | 'returnTerms' | 'liquidationNote'> & {
-  signedDate?: string | null; startDate?: string | null; endDate?: string | null; value?: number | null; paymentTermDays?: number | null;
+export type ContractInput = Pick<ContractRow, 'type' | 'name' | 'partnerCode' | 'status' | 'branchCodes' | 'brandCodes' | 'skus' | 'note' | 'signerSeller' | 'signerBuyer' | 'deliveryPlace' | 'returnTerms' | 'liquidationNote'
+  | 'signingUnit' | 'owner' | 'valueMode' | 'otherTerms' | 'autoRenew' | 'custom'> & {
+  returnPct?: number | null; returnDays?: number | null; deposit?: number | null; branchCreditMax?: number | null; txLimit?: number | null; renewNoticeDays?: number | null;
+  signedDate?: string | null; startDate?: string | null; endDate?: string | null; value?: number | null; paymentTermDays?: number | null; pricesIncludeVat?: boolean; vatRate?: number | null;
   freightBy: '' | 'seller' | 'buyer'; penaltyPct?: number | null; lateInterestPct?: number | null; liquidatedDate?: string | null;
+  /** JSON nhận diện từ bản scan (tài liệu 32). */ aiScan?: { id: string; luc: string; ketQua: Record<string, unknown> } | null;
 };
-export interface ContractDetail { contract: ContractRow; items: { sku: string; name: string; brandCode: string }[]; prices: (SupplierProduct & { name: string })[]; policies: Policy[]; documents: StoredDoc[] }
+export interface ContractDetail { contract: ContractRow; aiScan?: { id: string; luc: string; ketQua: Record<string, unknown> } | null; aiPhuLuc?: import('@/lib/ai').VanBanGan[]; items: { sku: string; name: string; brandCode: string }[]; prices: (SupplierProduct & { name: string })[]; policies: Policy[]; documents: StoredDoc[] }
 export interface ContractDebtRow { contractCode: string; contractName: string; partnerCode: string; partnerName: string; openDebit: number; openCredit: number; debit: number; credit: number; closeDebit: number; closeCredit: number }
 export interface ContractDebtLine { contractCode: string; contractName: string; partnerCode: string; partnerName: string; date: string; docNo: string; docType: string; description: string; account: string; debit: number; credit: number; balance: number }
 /** Hợp đồng gợi ý cho phiếu: đang hiệu lực ở ngày phiếu, áp cho chi nhánh của phiếu (không chọn chi nhánh = mọi chi nhánh). */
-export const contractFor = (list: ContractRow[], date: string, branch: string) => list.find((c) => c.status === 'active' && (!c.startDate || c.startDate <= date) && (!c.endDate || c.endDate >= date) && (!c.branchCodes.length || c.branchCodes.includes(branch)));
+// [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6: ưu tiên hợp đồng khung, hồ sơ mua hàng phát sinh chỉ khi không có (đóng góp)
+export const contractFor = (list: ContractRow[], date: string, branch: string) => [...list].sort((a, b) => Number(a.type === 'retail') - Number(b.type === 'retail')).find((c) => c.status === 'active' && (!c.startDate || c.startDate <= date) && (!c.endDate || c.endDate >= date) && (!c.branchCodes.length || c.branchCodes.includes(branch)));
 export interface Attachment { id: string; kind: string; kindLabel: string; fileName: string; mime: string; size: number; note: string; uploadedBy: string; createdAt: string }
 export interface SupplierRow {
   createdBy?: string; createdAt?: string | null;

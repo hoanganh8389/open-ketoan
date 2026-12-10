@@ -10,6 +10,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { ErrorBox, Field, ItemPicker, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient } from '@bizcity/ui-kit';
 
 const K = { wh: 'bizcity.phieu_ban.ship_warehouses', fee: 'bizcity.phieu_ban.ship_fee_sku', cod: 'bizcity.phieu_ban.cod_methods' } as const;
+// [2026-11-30 09:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: đơn giao máy bán — mã phí ship dùng chung (ghi thêm khoá của module pos), N ngày cảnh báo treo (đóng góp)
+const P = { fee: 'bizcity.pos.delivery_fee_sku', stale: 'bizcity.pos.delivery_stale_days' } as const;
+const staleOf = (v: unknown) => (Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 60 ? (v as number) : 5);
 type Wh = { code: string; name: string; branchCode: string; branchName: string; isActive: boolean; typeCode: string };
 type Method = { code: string; name: string; isActive?: boolean };
 const toMap = (v: unknown) => Object.fromEntries((Array.isArray(v) ? v : []).filter((x): x is string => typeof x === 'string' && x.includes('='))
@@ -21,7 +24,10 @@ export function GiaoHangCaiDat() {
   const can = useCan();
   const qc = useQueryClient();
   const get = (key: string) => api.get<{ value: unknown }>(`/api/v1/settings/values/${key}`).then((r) => r.value).catch(() => null);
-  const cur = useQuery({ queryKey: ['setting', 'phieu-ban-ship'], queryFn: async () => ({ wh: toMap(await get(K.wh)), fee: String((await get(K.fee)) ?? ''), cod: toMap(await get(K.cod)) }) });
+  const cur = useQuery({ queryKey: ['setting', 'phieu-ban-ship'], queryFn: async () => ({
+    wh: toMap(await get(K.wh)), fee: String((await get(K.fee)) ?? ''), cod: toMap(await get(K.cod)),
+    posFee: String((await get(P.fee)) ?? ''), stale: staleOf(await get(P.stale)),
+  }) });
   const whs = useQuery({ queryKey: ['warehouses'], queryFn: () => api.get<Wh[]>('/api/v1/warehouses') });
   const methods = useQuery({ queryKey: ['payment-methods'], queryFn: () => api.get<Method[]>('/api/v1/posting/payment-methods') });
   // [2026-11-21 Võ Hoàng] NGHIEM-THU — NT-BH-035 §3.3: nhắc khi mã phí ship đã ghi chưa là mặt hàng dịch vụ (module phieu-ban kiểm) (đóng góp)
@@ -31,8 +37,15 @@ export function GiaoHangCaiDat() {
   });
   const [wh, setWh] = useState<Record<string, string>>({});
   const [fee, setFee] = useState('');
+  // [2026-11-30 11:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-073 (Hoàng chốt 30/11 câu 2): mã phí ship chưa khai ĐVT → cảnh báo đỏ (vẫn cho ghi) — chưa có ĐVT thì mã không về danh mục website, đơn giao máy bán không sang website (đóng góp)
+  const feeSku = fee.trim();
+  const feeUnits = useQuery({
+    queryKey: ['catalog-product-units', feeSku], enabled: feeSku !== '',
+    queryFn: () => api.get<{ units?: unknown[] }>(`/api/v1/catalog/products/${encodeURIComponent(feeSku)}`).then((p) => (Array.isArray(p.units) ? p.units.length : 0)).catch(() => null), // nuot-loi: không đọc được mặt hàng (chưa có / thiếu quyền danh mục) thì chỉ không hiện cảnh báo ĐVT, ô mã vẫn dùng được
+  });
   const [cod, setCod] = useState<[string, string][]>([]);
-  useEffect(() => { if (cur.data) { setWh(cur.data.wh); setFee(cur.data.fee); setCod(Object.entries(cur.data.cod)); } }, [cur.data]);
+  const [stale, setStale] = useState('5');
+  useEffect(() => { if (cur.data) { setWh(cur.data.wh); setFee(cur.data.fee); setCod(Object.entries(cur.data.cod)); setStale(String(cur.data.stale)); } }, [cur.data]);
   const branches = useMemo(() => {
     const m = new Map<string, string>();
     for (const w of whs.data ?? []) m.set(w.branchCode, w.branchName);
@@ -45,6 +58,11 @@ export function GiaoHangCaiDat() {
       const put = (key: string, value: unknown) => api.put(`/api/v1/settings/values/${key}`, { key, value });
       if (JSON.stringify(fromMap(wh)) !== JSON.stringify(fromMap(cur.data.wh))) await put(K.wh, fromMap(wh));
       if (fee.trim() !== cur.data.fee) await put(K.fee, fee.trim());
+      // NT-BH-073: một ô mã phí ship cho cả đơn đặt hàng và đơn giao máy bán — module pos chỉ đọc khoá của mình nên ghi thêm khoá pos.
+      if (fee.trim() !== cur.data.posFee) await put(P.fee, fee.trim());
+      const n = Number(stale);
+      if (!Number.isInteger(n) || n < 1 || n > 60) throw new Error('Số ngày cảnh báo đơn giao treo phải là số nguyên 1–60');
+      if (n !== cur.data.stale) await put(P.stale, n);
       const c = fromMap(Object.fromEntries(cod.map(([k, v]) => [k.toUpperCase(), v])));
       if (JSON.stringify(c) !== JSON.stringify(fromMap(cur.data.cod))) await put(K.cod, c);
     },
@@ -70,9 +88,14 @@ export function GiaoHangCaiDat() {
           })}</tbody>
         </table>
       </Field>
-      <Field label="Mã dịch vụ phí ship thu khách" hint="Mặt hàng dịch vụ (danh mục mặt hàng) thành dòng phí ship trên phiếu bán của chuyến giao. Chưa khai mà chuyến có phí ship thì không ghi Đã giao được.">
+      <Field label="Mã dịch vụ phí ship thu khách" hint="Mặt hàng dịch vụ (danh mục mặt hàng) thành dòng phí ship trên phiếu bán của chuyến giao (đơn đặt hàng) và trên đơn giao của máy bán (giá = phí ship thu ngân nhập). Chưa khai mà chuyến / đơn giao có phí ship thì không ghi được.">
         <ItemPicker value={fee} onChange={setFee} disabled={!writable} />
         {shipCheck.data && fee.trim() === cur.data?.fee && <div className="alert alert-warn" role="alert">{shipCheck.data}</div>}
+        {feeSku && feeUnits.data === 0 && <div className="alert alert-bad" role="alert">Mã {feeSku} chưa khai đơn vị tính (ĐVT) ở danh mục mặt hàng — chưa có ĐVT thì mã không về danh mục website: đơn giao của máy bán có phí ship không sang được website (không hoá đơn điện tử, báo cáo website thiếu đơn). Khai ĐVT (vd Lần) cho mặt hàng này.</div>}
+        {cur.data && cur.data.posFee !== cur.data.fee && <div className="alert alert-warn" role="alert">Máy bán đang dùng mã phí ship khác ({cur.data.posFee || 'chưa khai'}) — bấm Ghi cài đặt giao hàng để dùng chung một mã.</div>}
+      </Field>
+      <Field label="Cảnh báo đơn giao máy bán treo quá (ngày)" hint="Đơn giao của máy bán (khách trả trước) còn Chờ lấy hàng / Đang giao quá số ngày này: BH13 hiện ô cảnh báo + lọc Treo, màn Đơn giao trên máy bán tô đỏ. 1–60, mặc định 5.">
+        <input className="input" type="number" min={1} max={60} step={1} style={{ width: 100 }} value={stale} disabled={!writable} title={writable ? 'Số ngày (1–60)' : 'Cần quyền settings:write'} onChange={(e) => setStale(e.target.value)} />
       </Field>
       <Field label='Hình thức thanh toán "COD — hãng"' hint="Tiền COD của chuyến thành dòng thanh toán theo hình thức của hãng (phải thu hãng — tài khoản, đối tượng khai ở hình thức thanh toán). Hãng tự giao: SELF.">
         <table className="grid">

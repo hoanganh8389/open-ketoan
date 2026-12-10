@@ -8,7 +8,7 @@
  * 4. Khai điều kiện cho loại không hỗ trợ (hạn mức công nợ) → 400.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, setupTenant, type TestCtx, khaiKho } from './helpers.js';
 
 type Check = { code: string; level: string; text: string };
 type An = { calc: { orderDiscount: number; payable: number }; checks: Check[]; blockedPolicies?: { code: string; reasons: string[] }[] };
@@ -38,6 +38,7 @@ for (const mode of ['none', 'contract'] as const) describe(mode === 'none' ? 'Đ
 
   beforeAll(async () => {
     t = await setupTenant();
+  await khaiKho(t); // hàng hoá bắt buộc phân kho (09/12)
     await call(t, 'PUT', `/api/v1/partners/${NCC}`, { name: `NCC điều kiện ${mode}`, kind: 'supplier' });
     await call(t, 'PUT', `/api/v1/catalog/products/${SKU}?new=true`, { name: 'Hàng A', unit: 'Hộp', taxInCode: 'V08', units: [{ unit: 'Hộp', ratio: 1, isDefault: true }] });
     if (HD) expect((await call(t, 'PUT', '/api/v1/purchase/contracts', { code: HD, isNew: true, contract: { partnerCode: NCC, signedDate: '2026-01-01', startDate: '2026-01-01', endDate: '2026-12-31', skus: [SKU] } })).status).toBe(200);
@@ -95,6 +96,17 @@ for (const mode of ['none', 'contract'] as const) describe(mode === 'none' ? 'Đ
     const pol = (await call(t, 'GET', '/api/v1/purchase/policies')).body.data.find((x: { code: string }) => x.code === 'KH-HM');
     expect((await call(t, 'PUT', `/api/v1/purchase/policies/${pol.id}`, { ...pol, rule: { limit: 50_000_000, warnPct: 90 } })).status).toBe(200);
     expect((await analyze(doc('receipt', 900))).blockedPolicies?.find((b) => b.code === 'KH-CK2')?.reasons.join(' ')).toMatch(/vượt hạn mức/);
+  });
+
+  // [2026-11-25 Nguyễn Văn Thủy] #49 tab Test: điều kiện thanh toán riêng của chương trình (đóng góp)
+  it('điều kiện thanh toán riêng: phiếu trả ngay mới áp; hạn 30 ngày hoặc chưa có hạn → không áp, ghi rõ', async () => {
+    await policy('KH-TTN', 'trade_discount', { pct: 3, activation: { maxPayDays: 0 } });
+    const ngay = await analyze(doc('receipt', 10, { term: { basis: 'immediate', days: 0, workingDays: false } }));
+    expect(ngay.blockedPolicies?.map((b) => b.code) ?? []).not.toContain('KH-TTN');
+    const sau = await analyze(doc('receipt', 10, { term: { basis: 'invoice_date', days: 30, workingDays: false } }));
+    expect(sau.blockedPolicies?.find((b) => b.code === 'KH-TTN')?.reasons.join(' ')).toMatch(/hạn thanh toán 30 ngày/);
+    const chua = await analyze(doc('receipt', 10));
+    expect(chua.blockedPolicies?.find((b) => b.code === 'KH-TTN')?.reasons.join(' ')).toMatch(/chưa có hạn thanh toán/);
   });
 
   it('điều kiện kích hoạt chỉ khai cho chiết khấu / bậc SL / CKTT / mua X tặng Y', async () => {

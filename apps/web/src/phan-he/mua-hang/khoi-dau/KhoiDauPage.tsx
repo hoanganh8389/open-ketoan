@@ -17,6 +17,7 @@ import { today } from '../du-lieu';
 import { KhoiSo } from '../ton-max/chung';
 import { num, qtyFmt } from '../ton-max/api';
 import '../ton-max/ton-max.css';
+import { NgayInput } from '@/components/NgayInput';
 
 const S = '/api/v1/stock/init';
 /** Số dòng tối đa mỗi lần gửi (tệp hàng trăm nghìn dòng vượt giới hạn một lần gửi của máy chủ). */
@@ -116,7 +117,7 @@ export function KhoiDauPage() {
 
 type PriceKey = 'supplierCode' | 'supplierName' | 'sku' | 'name' | 'unit' | 'qty' | 'total' | 'pack' | 'date';
 const PRICE_SPEC: Spec<PriceKey> = [
-  { key: 'supplierCode', label: 'Mã NCC', names: ['Mã NCC', 'Ma NCC', 'NCC', 'Supplier code'], required: true },
+  { key: 'supplierCode', label: 'Mã nhà cung cấp', names: ['Mã nhà cung cấp', 'Mã NCC', 'Ma NCC', 'NCC', 'Supplier code'], required: true },
   { key: 'supplierName', label: 'Nhà cung cấp', names: ['Nhà cung cấp', 'Tên NCC', 'Supplier', 'Supplier name'] },
   { key: 'sku', label: 'Mã hàng', names: ['Mã hàng', 'Mã SKU', 'SKU', 'Mã SP'], required: true },
   { key: 'name', label: 'Tên hàng', names: ['Tên hàng', 'Tên sản phẩm'] },
@@ -169,7 +170,7 @@ function GiaMua() {
   const shown = (pv?.rows ?? []).filter((r) => !filter || r.status === filter);
   const cols: Column<PriceRow>[] = [
     { key: 'status', header: 'Kết quả', width: 96, value: (r) => STATUS_CHIP[r.status]?.[1] ?? r.status, render: (r) => chip(r.status) },
-    { key: 'supplierCode', header: 'Mã NCC', type: 'code', width: 100, render: (r) => <span>{r.supplierCode}{!r.supplierExists && <span className="tm-chip info" style={{ marginLeft: 4 }}>NCC mới</span>}</span> },
+    { key: 'supplierCode', header: 'Mã nhà cung cấp', type: 'code', width: 100, render: (r) => <span>{r.supplierCode}{!r.supplierExists && <span className="tm-chip info" style={{ marginLeft: 4 }}>NCC mới</span>}</span> },
     { key: 'supplierName', header: 'Nhà cung cấp', width: 200 },
     { key: 'sku', header: 'Mã hàng', type: 'code', width: 110 },
     { key: 'name', header: 'Tên hàng', width: 230 },
@@ -290,7 +291,7 @@ function CanTon() {
       <TaiTep spec={STOCK_SPEC} keyField="sku" onRead={(r, i) => { setRows(r); setInfo(i); setPv(null); setMsg(null); setWh(''); }}
         hint={<>Tệp <b>tồn kho theo mặt hàng</b> (cột Kho = mã kho, Số lượng = tồn đúng). Phần mềm so với <b>tồn trên sổ ERP của đúng kho</b>, chênh bao nhiêu thì ghi phiếu điều chỉnh bấy nhiêu (mỗi kho một phiếu, dòng + tăng / − giảm).</>} />
       <div className="tm-bar">
-        <label className="tm-parent"><span>Ngày phiếu</span><input type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} /></label>
+        <label className="tm-parent"><span>Ngày phiếu</span><NgayInput className="input" value={date} onChange={(e) => setDate(e.target.value)} /></label>
         <label className="checkbox chk-explain"><input type="checkbox" checked={zero} onChange={(e) => { setZero(e.target.checked); setPv(null); }} /> <span><b>Mã không có trong tệp → cân về 0</b><small>Mã có tồn trên sổ ở kho đó mà tệp không có</small></span></label>
         <input className="input" style={{ width: 260 }} placeholder="Ghi chú phiếu (tuỳ chọn)" value={note} onChange={(e) => setNote(e.target.value)} />
         <span className="grow" />

@@ -8,7 +8,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { RECONCILE_LABEL, invoiceLabel, type InvoiceLine } from '@bizcity/mua-hang-domain';
+import { RECONCILE_LABEL, invoiceLabel, invoiceReplaced, invoiceReplacedText, type InvoiceLine } from '@bizcity/mua-hang-domain';
 import { Field, Modal, useViewAgain } from '@/components/ui';
 import { PartnerPicker } from '@/components/pickers';
 import { errorText } from '@/lib/api';
@@ -16,17 +16,34 @@ import { STATUS_LABEL, today, useNames, vnd } from '../du-lieu';
 import { dmy } from '../chung';
 import { TepDinhKem } from '../dinh-kem/TepDinhKem';
 import { BangDongHoaDon, blankLine } from './BangDongHoaDon';
+import { HangChuaGhep } from './HangChuaGhep';
+import { useHoaDonLienQuan } from './HoaDonLienQuan';
 import { SOURCE_LABEL, STATE_LABEL, invoiceApi, type InvoiceInput } from './api';
+import { NgayInput } from '@/components/NgayInput';
 
 type Tab = 'hang' | 'doi-soat' | 'tep';
 const r2 = (x: number) => Math.round(x * 100) / 100;
 
-export function HoaDonModal({ id, partnerCode = '', lockPartner, onClose, onSaved, note }: { id?: string; partnerCode?: string; lockPartner?: boolean; onClose: () => void; onSaved: () => void; note?: ReactNode }) {
+export function HoaDonModal({ id, partnerCode = '', lockPartner, onClose, onSaved, note, onMoHoaDon }: { id?: string; partnerCode?: string; lockPartner?: boolean; onClose: () => void; onSaved: () => void; note?: ReactNode; /** Mở một hoá đơn khác (hoá đơn thay thế / liên quan). */ onMoHoaDon?: (id: string) => void }) {
   const names = useNames();
   const navigate = useNavigate();
   const viewAgain = useViewAgain();
   const detail = useQuery({ queryKey: ['mua-hang', 'invoice', id], enabled: Boolean(id), queryFn: () => invoiceApi.get(id!) });
-  const [form, setForm] = useState<InvoiceInput | null>(null);
+  const [form, setFormRaw] = useState<InvoiceInput | null>(null);
+  // [2026-12-04 09:30 AM Nguyễn Văn Thủy] MH22 — giữ bản khai báo mã đang làm dở trên máy: F5 / mất mạng mở lại hoá đơn thì hỏi Khôi phục (đóng góp)
+  const khoaNhap = id ? `ketoan.mh22.nhap.${id}` : '';
+  const docNhap = (): { at: string; form: InvoiceInput } | null => {
+    if (!khoaNhap) return null;
+    try { const s = localStorage.getItem(khoaNhap); return s ? JSON.parse(s) : null; } catch { return null; } // nuot-loi: máy chặn bộ nhớ trình duyệt thì coi như không có bản nháp
+  };
+  const [banNhap, setBanNhap] = useState(docNhap);
+  const boNhap = () => { if (khoaNhap) { try { localStorage.removeItem(khoaNhap); } catch { /* nuot-loi: không xoá được bản nháp ở máy, không ảnh hưởng dữ liệu */ } } setBanNhap(null); };
+  const setForm = (f: InvoiceInput | null) => {
+    setFormRaw(f);
+    if (!khoaNhap) return;
+    if (!f) { boNhap(); return; }
+    try { localStorage.setItem(khoaNhap, JSON.stringify({ at: new Date().toISOString(), form: f })); } catch { /* nuot-loi: bộ nhớ trình duyệt đầy / bị chặn — vẫn sửa bình thường, chỉ không giữ được qua F5 */ }
+  };
   const [tab, setTab] = useState<Tab>('hang');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -35,8 +52,16 @@ export function HoaDonModal({ id, partnerCode = '', lockPartner, onClose, onSave
   const v: InvoiceInput = form ?? (inv ? { ...inv } : { partnerCode, form: '', series: '', no: '', date: today(), sellerTaxCode: names.partner(partnerCode)?.taxCode ?? '', sellerName: names.partnerName(partnerCode), buyerTaxCode: '', totalBeforeTax: 0, totalDiscount: 0, totalTax: 0, total: 0, source: 'manual', note: '', data: {}, lines: [blankLine(1)] });
   const set = (p: Partial<InvoiceInput>) => setForm({ ...v, ...p });
   const cancelled = inv?.status === 'cancelled';
+  // [2026-12-01 11:36 AM kiennt] NT-MH-038 — hoá đơn bị thay thế trên cổng thuế: chỉ xem; Sửa / Huỷ / Lập phiếu nhập → hộp cảnh báo (đóng góp)
+  const replaced = Boolean(id) && invoiceReplaced(inv);
+  const [canhBao, setCanhBao] = useState(false);
+  // [2026-12-04 04:20 PM Nguyễn Văn Thủy] MH22 — hoá đơn bị thay thế: nút mở thẳng hoá đơn thay thế, không phải chép số đi tìm (đóng góp)
+  const lq = useHoaDonLienQuan(replaced ? id! : null);
+  const thayBang = (lq.data?.nodes ?? []).filter((n) => n.id && n.id !== id && n.choNut === id);
   const sums = useMemo(() => ({ before: r2(v.lines.reduce((s, l) => s + l.amount, 0)), tax: r2(v.lines.reduce((s, l) => s + l.taxAmount, 0)) }), [v.lines]);
   const unmatched = v.lines.filter((l) => !l.sku).length;
+  const [chiMa, setChiMa] = useState<string[] | null>(null);
+  const ghepMa = async () => { try { setChiMa(Object.values(await invoiceApi.maTam(id!))); } catch (e) { setErr(errorText(e)); } };
   const prodNames = Object.fromEntries((detail.data?.reconcile?.rows ?? []).map((r) => [r.sku, r.name]));
 
   const save = async () => {
@@ -53,27 +78,38 @@ export function HoaDonModal({ id, partnerCode = '', lockPartner, onClose, onSave
     } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
   };
   const cancel = async () => {
+    if (replaced) { setCanhBao(true); return; }
     const reason = window.prompt('Lý do huỷ hoá đơn (bắt buộc):')?.trim();
     if (!reason) return;
     try { await invoiceApi.cancel(id!, reason); await detail.refetch(); onSaved(); } catch (e) { setErr(errorText(e)); }
   };
-  const toReceipt = () => navigate(`/mua-hang/chung-tu?tu-hoa-don=${id}`);
+  const toReceipt = () => { if (replaced) { setCanhBao(true); return; } navigate(`/mua-hang/chung-tu?tu-hoa-don=${id}`); };
 
   if (id && detail.isLoading) return <Modal key="tai" title="Hoá đơn NCC" onClose={onClose} footer={<button className="btn" onClick={onClose}>Đóng</button>}><div className="muted">Đang tải…</div></Modal>;
   const state = id && inv ? (cancelled ? 'da_huy' : unmatched ? 'chua_nhan_dien' : !detail.data?.receipts.length ? 'chua_co_phieu' : detail.data?.reconcile?.ok ? 'khop' : 'lech') : null;
   return (
-    <Modal key={id ?? 'moi'} wide viewFirst={Boolean(id) && !cancelled} viewAgain={viewAgain} onClose={onClose} onEdit={() => setForm({ ...v })}
-      title={<span>{id ? `Hoá đơn NCC ${invoiceLabel(v)}` : 'Thêm hoá đơn NCC (gõ tay)'}{state && <span className={`badge ${STATE_LABEL[state][1]}`} style={{ marginLeft: 8 }} title={STATE_LABEL[state][2]}>{STATE_LABEL[state][0]}</span>}</span>}
+    <>
+    <Modal key={id ?? 'moi'} wide viewFirst={Boolean(id) && !cancelled} viewAgain={viewAgain} onClose={onClose} onEdit={() => { if (replaced) { setCanhBao(true); viewAgain[1](); return; } setForm({ ...v }); }}
+      title={<span>{id ? `Hoá đơn NCC ${invoiceLabel(v)}` : 'Nhập hoá đơn thủ công'}{state && <span className={`badge ${STATE_LABEL[state][1]}`} style={{ marginLeft: 8 }} title={STATE_LABEL[state][2]}>{STATE_LABEL[state][0]}</span>}{replaced && <span className="badge badge-warn" style={{ marginLeft: 8 }} title="Trạng thái trên cổng thuế">Bị thay thế</span>}</span>}
       viewActions={<>
         {id && !cancelled && !unmatched && <button className="btn" data-view-ok onClick={toReceipt} title="Mở phiếu nhập mới điền sẵn dòng hàng, số / ngày hoá đơn từ hoá đơn này">Lập phiếu nhập từ hoá đơn</button>}
         {id && !cancelled && <button className="btn" data-view-ok onClick={() => void cancel()}>Huỷ hoá đơn</button>}
       </>}
-      footer={cancelled ? <button className="btn" onClick={onClose}>Đóng</button> : <>
+      footer={cancelled || replaced ? <button className="btn" onClick={onClose}>Đóng</button> : <>
         <button className="btn btn-primary" disabled={busy} onClick={() => void save()}>{busy ? 'Đang ghi…' : 'Ghi'}</button>
         <button className="btn" onClick={() => { if (id) { setForm(null); viewAgain[1](); } else onClose(); }}>Thoát</button>
       </>}>
       <div className="full">
+      {banNhap && !form && !cancelled && (
+        <div className="alert alert-warn" style={{ marginBottom: 8, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          <span>Có phần khai báo đang làm dở lúc {new Date(banNhap.at).toLocaleString('vi-VN', { hour12: false })} chưa ghi (trang bị tải lại / đóng giữa chừng).</span>
+          <button type="button" className="btn btn-sm btn-primary" data-view-ok onClick={() => setFormRaw(banNhap.form)}>Khôi phục</button>
+          <button type="button" className="btn btn-sm" data-view-ok onClick={boNhap}>Bỏ bản làm dở</button>
+        </div>
+      )}
+      {banNhap && form === banNhap.form && <div className="alert alert-ok" style={{ marginBottom: 8 }}>Đã khôi phục phần làm dở — bấm <b>Sửa</b> để chỉnh tiếp rồi <b>Ghi</b>.</div>}
       {note && <div className="alert alert-warn" style={{ marginBottom: 8 }}>{note}</div>}
+      {replaced && <div className="alert alert-warn" style={{ marginBottom: 8 }}>{invoiceReplacedText(invoiceLabel(v))} Dùng hoá đơn thay thế để lập chứng từ{thayBang.length && onMoHoaDon ? <>: {thayBang.map((n) => <button key={n.id} type="button" className="btn btn-xs btn-primary" data-view-ok style={{ marginLeft: 6 }} onClick={() => onMoHoaDon(n.id!)}>Mở hoá đơn thay thế {n.label}</button>)}</> : '.'}</div>}
       {cancelled && <div className="alert alert-bad">Đã huỷ bởi {inv?.cancelledBy} lúc {inv?.cancelledAt ? new Date(inv.cancelledAt).toLocaleString('vi-VN', { hour12: false }) : ''} — lý do: {inv?.cancelReason}</div>}
       {err && <div className="alert alert-bad">{err}</div>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '10px 14px' }}>
@@ -81,7 +117,7 @@ export function HoaDonModal({ id, partnerCode = '', lockPartner, onClose, onSave
         <Field label="Ký hiệu mẫu số"><input className="input" value={v.form} onChange={(e) => set({ form: e.target.value })} placeholder="1" /></Field>
         <Field label="Ký hiệu hoá đơn"><input className="input" value={v.series} onChange={(e) => set({ series: e.target.value.toUpperCase() })} placeholder="C26MHZ" /></Field>
         <Field label="Số hoá đơn"><input className="input" value={v.no} onChange={(e) => set({ no: e.target.value.trim() })} placeholder="134608" /></Field>
-        <Field label="Ngày hoá đơn"><input className="input" type="date" value={v.date} onChange={(e) => set({ date: e.target.value })} /></Field>
+        <Field label="Ngày hoá đơn"><NgayInput className="input" value={v.date} onChange={(e) => set({ date: e.target.value })} /></Field>
         <Field label="MST người bán"><input className="input" value={v.sellerTaxCode} onChange={(e) => set({ sellerTaxCode: e.target.value })} /></Field>
         <Field label="Tên người bán"><input className="input" value={v.sellerName} onChange={(e) => set({ sellerName: e.target.value })} /></Field>
         <Field label="MST người mua"><input className="input" value={v.buyerTaxCode} onChange={(e) => set({ buyerTaxCode: e.target.value })} /></Field>
@@ -97,13 +133,28 @@ export function HoaDonModal({ id, partnerCode = '', lockPartner, onClose, onSave
         {id && <button type="button" className={`tab ${tab === 'tep' ? 'active' : ''}`} onClick={() => setTab('tep')}>Tệp đính kèm</button>}
       </div>
       {tab === 'hang' && <>
-        {unmatched > 0 && !note && v.lines.some((l) => l.nccName || l.nccSku) && <div className="alert alert-warn" style={{ margin: '6px 0' }}>{unmatched} dòng chưa biết là mã nào bên mình. {id ? 'Bấm Sửa → chọn' : 'Chọn'} mã (bấm gợi ý hoặc tìm) → Ghi. Phần mềm nhớ cách NCC ghi tên / mã này, lần sau tự nhận.</div>}
-        <BangDongHoaDon lines={v.lines} partnerCode={v.partnerCode} names={prodNames} editNcc={!id || v.source === 'manual'} onChange={(lines: InvoiceLine[]) => set({ lines })} />
+        {/* [2026-12-05 01:20 AM Nguyễn Văn Thủy] HD — dòng chưa nhận diện: ghép mã ở phiếu ghép (gợi ý %, tạo nhanh mã), không chọn mã trên hoá đơn (đóng góp) */}
+        {unmatched > 0 && !note && v.lines.some((l) => l.nccName || l.nccSku) && <div className="alert alert-warn row" style={{ margin: '6px 0', gap: 8, alignItems: 'center' }}>
+          <span>{unmatched} dòng chưa ghép mã bên mình.</span>
+          {id ? <button type="button" className="btn btn-sm btn-primary" disabled={!v.partnerCode} title={v.partnerCode ? 'Ghép các dòng này vào mã bên mình (gợi ý giống tên, tạo nhanh mã mới)' : 'Chọn nhà cung cấp trước'} onClick={() => void ghepMa()}>Ghép mã</button> : <span className="muted">Ghi hoá đơn rồi ghép mã.</span>}
+        </div>}
+        <BangDongHoaDon khongChonMa lines={v.lines} partnerCode={v.partnerCode} docDate={v.date} names={prodNames} editNcc={!id || v.source === 'manual'} onChange={(lines: InvoiceLine[]) => set({ lines })} />
       </>}
       {tab === 'doi-soat' && <DoiSoat data={detail.data} />}
       {tab === 'tep' && id && <TepDinhKem ownerType="invoice" ownerId={id} defaultKind="hoa_don" />}
       </div>
     </Modal>
+    {chiMa && <HangChuaGhep chiMa={chiMa} onClose={() => { setChiMa(null); void detail.refetch(); }} />}
+    {canhBao && (
+      <div className="modal-mask" style={{ zIndex: 120 }} onMouseDown={(e) => e.target === e.currentTarget && setCanhBao(false)}>
+        <div className="modal" role="alertdialog" aria-modal="true" style={{ width: 'min(440px, 100%)' }}>
+          <div className="modal-head"><b>⚠ Cảnh báo</b><button type="button" className="modal-x" onClick={() => setCanhBao(false)} aria-label="Đóng">✕</button></div>
+          <div style={{ padding: '12px 18px', lineHeight: 1.5 }}>{invoiceReplacedText(invoiceLabel(v))}</div>
+          <div className="modal-foot"><button className="btn btn-primary" autoFocus onClick={() => setCanhBao(false)}>Đóng</button></div>
+        </div>
+      </div>
+    )}
+    </>
   );
 }
 

@@ -18,7 +18,7 @@ import { accountRepository, documentChecks } from '../../../kernel/public.js';
 import { reportRepository, type BalanceRow } from './report.repository.js';
 import { incomeStatement } from './income-statement.js';
 import { balanceSheet } from './balance-sheet.js';
-// [2026-11-03 12:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W5 (SC-LAYER-2): chi phí trả trước của phân hệ Tài sản qua cổng
+// [2026-11-03 12:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W5 (SC-LAYER-2): chi phí chờ phân bổ của phân hệ Tài sản qua cổng
 import { keToanPorts } from '../ports.js';
 import { cashBalances, cashItems, postingSummary, taxSummary, type PostingSummaryGroup } from './extra-reports.js';
 import { cashFlow, cashJournal, purchaseJournal, salesJournal, voucherListing } from './journals.js';
@@ -217,7 +217,7 @@ export const reportService = {
     const scope = { tenantId: auth.tenantId, accountPrefix: q.account, branchIds, partnerId };
     const [openingRows, lines] = await Promise.all([
       // Lọc một mã hàng (vd 156 chi tiết theo mã): số dư đầu kỳ cũng chỉ của mã đó.
-      sku ? reportRepository.openingBySku(db, { ...scope, from: q.from, sku, codeOnly: q.codeOnly }) : reportRepository.openingByPartner(db, { ...scope, from: q.from }),
+      sku ? reportRepository.openingBySku(db, { ...scope, from: q.from, sku, codeOnly: q.codeOnly }) : reportRepository.openingByPartner(db, { ...scope, from: q.from, to: q.docType === 'opening' ? undefined : q.to }),
       // Cộng gộp (2, 3) mà không lọc mã hàng: đọc lớp trung gian bút toán gộp theo tài khoản (0134) thay vì quét từng dòng mã hàng.
       (q.groupMode ?? 1) !== 1 && !sku
         ? reportRepository.accountLinesGrouped(db, {

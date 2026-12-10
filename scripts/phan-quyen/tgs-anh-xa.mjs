@@ -19,7 +19,13 @@ export const DIR = 'docs/standard/phan-quyen';
 export const SOURCE = `${DIR}/tgs-nguon.csv`;
 export const OUT_CODES = `${DIR}/tgs-ma-chuc-nang.json`;
 export const OUT_GROUPS = `${DIR}/tgs-nhom.json`;
-const CATALOG = 'packages/platform/src/core/authz/catalog.ts';
+// [2026-12-01 08:45 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 — danh mục quyền Core đọc từ gói lõi đã cài (tgz Release có src/).
+//   Lõi open-silk tách quyền kế toán (catalog:*, ledger:read, payments:approve*, periods:lock…) ra authz-ketoan-legacy.ts (đăng ký lúc chạy) ⇒ đọc CẢ HAI tệp.
+export const CATALOG_FILES = ['node_modules/@bizcity/platform/src/core/authz/catalog.ts', 'packages/ketoan-legacy/src/authz-ke-toan.ts']; // [2026-12-06 02:08 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đợt C bước 1: preset vai kế toán nay ở app (lõi bỏ authz-ketoan-legacy.ts ở beta.6)
+/** Văn bản danh mục quyền = các tệp nối lại. */
+export const readCatalog = (root) => CATALOG_FILES.map((f) => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
+/** authz-ketoan-legacy.ts khai `{ key: 'a:b', …, aliases, risk }` — đổi về dạng `'a:b': { … }` của catalog.ts để cùng luật đọc bí danh / rủi ro. */
+const normalizeCatalog = (t) => t.replace(/\{\s*key:\s*'([a-z][a-z0-9-]*:[a-z][a-z0-9-]*)',/g, "'$1': {");
 
 // ── CSV ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 export function parseCsv(t) {
@@ -51,6 +57,7 @@ export function readRecords(csvText) {
 // ── luật ánh xạ ────────────────────────────────────────────────────────────────────────────────────────────────────
 /** Bí danh tgs:* của quyền Core (đọc văn bản catalog.ts — không chạy TS). */
 export function catalogAliases(catalogText) {
+  catalogText = normalizeCatalog(catalogText);
   const out = new Map();
   for (const m of catalogText.matchAll(/'([a-z][a-z0-9-]*:[a-z][a-z0-9-]*)':\s*\{([^}]*?)aliases:\s*\[([^\]]*)\]/g)) {
     const read = /operation:\s*'read'/.test(m[2]);
@@ -141,6 +148,7 @@ export function roleCode(group) {
 export function build(csvText, catalogText) {
   const recs = readRecords(csvText);
   const aliases = catalogAliases(catalogText);
+  catalogText = normalizeCatalog(catalogText);
   HIGH_RISK = new Set([...catalogText.matchAll(/'([a-z][a-z0-9-]*:[a-z][a-z0-9-]*)':\s*\{[^}]*?risk:\s*'high'/g)].map((m) => m[1]));
   const byCode = new Map();
   for (const r of recs) {
@@ -201,7 +209,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const args = process.argv.slice(2);
   const check = args.includes('--check');
   const csv = args.find((a) => !a.startsWith('--')) ?? path.join(ROOT, SOURCE);
-  const out = build(fs.readFileSync(csv, 'utf8'), fs.readFileSync(path.join(ROOT, CATALOG), 'utf8'));
+  const out = build(fs.readFileSync(csv, 'utf8'), readCatalog(ROOT));
   if (check) {
     const same = [[OUT_CODES, out.codes], [OUT_GROUPS, out.groups]].every(([f, o]) => fs.existsSync(path.join(ROOT, f)) && fs.readFileSync(path.join(ROOT, f), 'utf8') === json(o));
     console.log(same ? '✔ thư viện TGS khớp bản sinh lại' : '✘ thư viện TGS lệch bản sinh lại — chạy: node scripts/phan-quyen/tgs-anh-xa.mjs');

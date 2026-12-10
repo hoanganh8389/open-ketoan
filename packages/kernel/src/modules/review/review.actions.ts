@@ -28,7 +28,7 @@ export const reviewActions: AnyActionDef[] = [
     permission: 'review:read', effect: 'read', idempotency: 'none',
     input: z.object({ persona: persona.optional() }),
     output: z.object({
-      persona, label: z.string(), intro: z.string(), onlyTodo: z.boolean(), generatedAt: z.string(), counts: z.record(z.number()),
+      persona, label: z.string(), intro: z.string(), onlyTodo: z.boolean(), generatedAt: z.string(), counts: z.record(z.string(), z.number()),
       groups: z.array(z.object({ key: z.string(), label: z.string(), cases: z.array(z.object({
         id: z.string(), title: z.string(), level: z.string(), status, primary: z.boolean(), detectors: z.array(z.string()), count: z.number(), sample: z.array(z.string()),
         consequence: z.string(), remedy: remedy.nullable(), remedyText: z.string(), verifyCode: z.string().nullable(), note: z.string().nullable(),

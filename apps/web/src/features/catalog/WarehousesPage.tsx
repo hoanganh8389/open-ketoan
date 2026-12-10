@@ -2,7 +2,7 @@
  * Danh mục kho (DM12) — cấu hình kho cho từng chi nhánh. Mã kho khớp mã kho của các dòng nhập xuất gửi sang.
  * Lưới: Chi nhánh · Mã kho · Tên kho · Địa chỉ · Theo dõi · Kho mặc định · Kho khuyến mại · Tài khoản · Ghi chú.
  * Kho mặc định của chi nhánh nhận các dòng nhập xuất không ghi mã kho (lọc báo cáo kho theo kho).
- * Bên trái lọc theo chi nhánh; thêm kho mới điền sẵn chi nhánh đang chọn. Quay về dữ liệu gốc ở nút đầu màn.
+ * Bên trái lọc theo chi nhánh; thêm kho mới điền sẵn chi nhánh đang chọn. Khôi phục dữ liệu chuẩn ở nút đầu màn.
  */
 import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -18,6 +18,7 @@ import { NutNhapExcel } from '@/components/NhapExcelWizard';
 import { nhapLoai } from '@/lib/nhapExcel';
 import { BranchPicker } from '@/components/filters';
 import { useWarehouseTypes } from './WarehouseTypesPage';
+import { NgayInput } from '@/components/NgayInput';
 
 export interface Warehouse {
   code: string; branchCode: string; branchName: string; name: string; address: string;
@@ -147,7 +148,7 @@ export function WarehouseForm({ value, onClose, onSaved }: { value: Partial<Ware
         </Field>}
         {!value.isNew && (v.taxId ?? '') !== (value.taxId ?? '') && (
           <Field label="MST mới áp dụng từ ngày" tip="Chứng từ từ ngày này ghi MST mới; chứng từ trước ngày này giữ MST cũ">
-            <input className="input" type="date" value={v.taxValidFrom ?? new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10)} onChange={(e) => set({ taxValidFrom: e.target.value })} />
+            <NgayInput className="input" value={v.taxValidFrom ?? new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10)} onChange={(e) => set({ taxValidFrom: e.target.value })} />
           </Field>
         )}
         {txt('address', 'Địa chỉ', true)}

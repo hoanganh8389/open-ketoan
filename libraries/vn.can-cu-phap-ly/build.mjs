@@ -8,7 +8,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { serialize, stamp } from '../../scripts/thu-vien/thu-vien.mjs';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -23,6 +23,21 @@ const KIND = { law: 'luật', decree: 'nghị định', circular: 'thông tư', 
 function legalBases(src) {
   const body = src.slice(src.indexOf('export const LEGAL_BASES'), src.indexOf('} as const', src.indexOf('export const LEGAL_BASES')));
   return [...body.matchAll(/^ {2}'([A-Z0-9-]+)': \{ title: '([^']+)', page: '([^']+)' \}/gm)].map((m) => ({ key: m[1], title: m[2], page: m[3] }));
+}
+
+// [2026-12-01 09:55 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 — sau đổi nguồn không còn packages/contracts/src/legal-basis.ts: dựng văn bản LEGAL_BASES từ gói
+//   @ketoan/contracts đã cài, đúng khuôn legalBases() đọc (một mục một dòng) — build() giữ nguyên, chỉ đổi nguồn đọc.
+/** Văn bản `export const LEGAL_BASES = { … }` dựng từ @ketoan/contracts của repo `root`; null nếu chưa cài gói. */
+export async function legalBasesText(root) {
+  // [2026-12-07 01:45 AM Nguyễn Văn Thủy] FLOW — SO-CHUAN: @ketoan/contracts là gói workspace ⇒ đọc packages/accounting-contracts của chính `root`; bản main tạm
+  //   của hook trước khi đẩy không có node_modules nên đường cũ trả null ⇒ SC-LIB-1 báo lệch giả (đóng góp)
+  const own = path.join(root, 'packages', 'accounting-contracts');
+  const dir = fs.existsSync(path.join(own, 'package.json')) ? own : path.join(root, 'node_modules', '@ketoan', 'contracts');
+  if (!fs.existsSync(path.join(dir, 'package.json'))) return null;
+  const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
+  const mod = await import(pathToFileURL(path.join(dir, pkg.exports?.['.']?.import ?? './dist/index.js')).href);
+  const row = ([k, v]) => `  '${k}': { title: '${v.title}', page: '${v.page}' },`;
+  return ['export const LEGAL_BASES = {', ...Object.entries(mod.LEGAL_BASES ?? {}).map(row), '} as const;', ''].join(String.fromCharCode(10));
 }
 
 export function build(readSource, prev) {
@@ -134,7 +149,8 @@ export function build(readSource, prev) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const file = path.join(DIR, 'library.json');
   const current = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
-  const next = serialize(build((n) => fs.readFileSync(path.join(DIR, n), 'utf8'), current ? JSON.parse(current) : null));
+  const own = fs.existsSync(path.join(DIR, BASES)) ? null : await legalBasesText(path.join(DIR, '..', '..'));
+  const next = serialize(build((n) => (n === BASES && own != null ? own : fs.readFileSync(path.join(DIR, n), 'utf8')), current ? JSON.parse(current) : null));
   if (process.argv.includes('--check')) { if (next !== current) { console.error('library.json lệch bản sinh lại'); process.exit(1); } console.log('khớp'); process.exit(0); }
   if (next !== current) fs.writeFileSync(file, next);
   console.log(`${next === current ? 'không đổi' : 'đã ghi'} libraries/vn.can-cu-phap-ly/library.json`);

@@ -1,3 +1,4 @@
+-- [2026-12-03 09:05 AM Johnny Chu - Chu Hoàng Anh] POS-CATALOG — duyệt migration 0109 khung nhìn đọc giá và tồn theo chi nhánh (giao quyền: Võ Hoàng đóng dấu thay)
 -- [2026-11-12 04:00 PM Võ Hoàng] POS-CATALOG — khung nhìn đọc giá theo chi nhánh và tồn theo chi nhánh cho module (BIZCITY-DATA §8 bổ sung 2026-11-12, phiếu NT-BH-006) (đóng góp)
 -- =============================================================================
 -- 0109 Khung nhìn đọc: giá bán theo chi nhánh, tồn theo chi nhánh.

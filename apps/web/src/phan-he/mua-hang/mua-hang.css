@@ -231,11 +231,6 @@
 .mh-head-mini:hover { border-color: var(--brand-300, #93c5fd); }
 
 /* Nút chứng từ ở hồ sơ NCC: menu nhỏ Lập mới / Xem danh sách. */
-.ncc-act { position: relative; display: inline-block; }
-.ncc-act-menu { position: absolute; top: calc(100% + 4px); z-index: 60; min-width: 280px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow-pop); padding: 4px; display: flex; flex-direction: column; }
-.ncc-act-menu button { display: flex; align-items: center; gap: 6px; text-align: left; border: 0; background: none; padding: 7px 10px; border-radius: 6px; cursor: pointer; font-size: 13px; color: var(--ink-900); white-space: nowrap; }
-.ncc-act-menu button:hover { background: var(--brand-50, #eef4fb); }
-.ncc-act-sep { height: 1px; background: var(--line); margin: 3px 6px; }
 
 /* Form chính sách: ô tích Áp riêng / Cộng dồn kèm câu nghĩa. */
 .mh-cach-ap { border-top: 1px solid var(--line); padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
@@ -365,3 +360,233 @@ tr.mh-me td { font-weight: 600; }
 .mh-dc-o:hover { box-shadow: 0 2px 8px rgba(15, 34, 61, 0.08); }
 .mh-dc-o.on { background: var(--brand-50, #eef4fd); border-color: var(--brand-600, #2457b3); }
 @media (max-width: 1100px) { .mh-dc-the { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* [2026-11-26 kiennt] NT-MH-025 — MH02: mỗi NCC một tab kiểu sheet Excel, gọn (cao 26px, tab đang mở nền trắng nối với bảng) (đóng góp) */
+.mh02-tabs { display: flex; overflow-x: auto; scrollbar-width: thin; padding: 0 12px; box-shadow: inset 0 -1px 0 #1e3a8a; margin-bottom: 4px; }
+.mh02-tabs button { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 26px; max-width: 220px; padding: 0 10px; margin: 0 -1px 0 0; border: 1px solid var(--line); border-bottom-color: #1e3a8a; border-radius: 4px 4px 0 0; background: #f8fafc; color: #475569; font-size: 12.5px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.mh02-tabs button:hover { background: #eef2f7; }
+/* NT-MH-028: tên dài trong tab cắt bằng … (phải có min-width: 0 thì phần tử con của flex mới co lại được) */
+.mh02-tabs button b, .mh02-tabs button em { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: normal; font-weight: inherit; }
+.mh02-tabs button em { font-weight: 400; }
+.mh02-tabs button span { flex: none; min-width: 18px; padding: 0 5px; border-radius: 8px; background: rgba(15,23,42,.07); font-size: 11px; font-weight: 600; text-align: center; }
+.mh02-tabs button.on { position: relative; z-index: 1; background: #fff; color: #1e3a8a; border-color: #1e3a8a; border-bottom-color: #fff; box-shadow: inset 0 2px 0 #1e3a8a; }
+.mh02-tabs button.on span { background: #1e3a8a; color: #fff; }
+.mh02-tabs button.none:not(.on) { color: #b45309; }
+
+/* [2026-11-30 02:30 AM Nguyễn Văn Thủy] HD — GĐ13: nhóm thu gọn trong thẻ Hợp đồng (Đổi trả, Thoả thuận bổ sung) (đóng góp) */
+.hd-nhom { margin-top: 8px; border-top: 1px solid var(--line, #e5e9f0); padding-top: 6px; }
+.hd-nhom > summary { cursor: pointer; }
+
+/* [2026-11-30 03:30 AM Nguyễn Văn Thủy] GĐ14 — sơ đồ gọn của đơn vị (MH37): 5 ô một hàng (đóng góp) */
+.sd-luong { display: flex; align-items: stretch; gap: 0; flex-wrap: wrap; }
+.sd-o { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); text-align: left; font: inherit; min-width: 140px; }
+.sd-o:not(:disabled) { cursor: pointer; }
+.sd-o:not(:disabled):hover { border-color: var(--brand-500); }
+.sd-o:disabled { color: inherit; opacity: 1; }
+.sd-o + .sd-o { margin-left: 22px; position: relative; }
+.sd-o + .sd-o::before { content: '→'; position: absolute; left: -18px; color: var(--ink-400); }
+.sd-o > span:last-child { display: flex; flex-direction: column; line-height: 1.25; }
+.sd-o small { font-size: 11.5px; color: var(--ink-500); }
+.sd-so { display: inline-flex; width: 22px; height: 22px; border-radius: 50%; align-items: center; justify-content: center; background: var(--ink-400); color: #fff; font-size: 12px; font-weight: 600; flex: none; }
+.sd-xong .sd-so { background: var(--ok); }
+.sd-cho .sd-so { background: var(--warn); }
+.sd-cho small { color: var(--warn); font-weight: 600; }
+
+/* [2026-11-30 04:00 AM Nguyễn Văn Thủy] GĐ15 — khung bảng gọn (Giá mua / Chính sách) theo ảnh mẫu (đóng góp) */
+.hd-khung { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); padding: 0 0 8px; margin-top: 10px; overflow: hidden; }
+.hd-khung-dau { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--brand-50); border-bottom: 1px solid var(--line); font-size: 14px; flex-wrap: wrap; }
+.hd-khung-nut { margin-left: auto; display: flex; gap: 6px; }
+.hd-khung-dau > select.hd-them { margin-left: auto; width: 190px; background: var(--brand-600); color: #fff; border-color: var(--brand-600); font-weight: 600; }
+.hd-khung > .checkbox { margin: 6px 12px 0; display: inline-flex; }
+.hd-bang-gon { width: calc(100% - 24px); margin: 8px 12px 0; }
+.hd-bang-gon td, .hd-bang-gon th { padding: 6px 8px; }
+
+/* [2026-11-30 04:30 AM Nguyễn Văn Thủy] GĐ15 — MH37 Chi tiết áp dụng tại đơn vị: 4 ô theo ảnh mẫu (đóng góp) */
+.ad-luoi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.ad-o { display: flex; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 13px; }
+.ad-o.bam { cursor: pointer; }
+.ad-o.bam:hover { border-color: var(--brand-500); }
+.ad-o b { display: block; margin-bottom: 4px; }
+.ad-icon { flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--brand-50); color: var(--brand-600); display: inline-flex; align-items: center; justify-content: center; }
+.ad-mo-ta { margin-top: 6px; color: var(--ink-600); line-height: 1.5; }
+.ad-ok { color: var(--ink-700, #334155); }
+.ad-ok::first-letter { color: var(--ok); font-weight: 700; }
+.ad-thieu { color: var(--bad); }
+@media (max-width: 1200px) { .ad-luoi { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* [2026-11-30 05:00 AM Nguyễn Văn Thủy] hộp thoại Hàng hoá theo hợp đồng dùng hết bề rộng (đóng góp) */
+.hd-hang-modal > .fgroup { display: block; width: 100%; max-width: none; margin: 0; }
+.hd-hang-modal .field { max-width: none; }
+.hd-hang-modal .scroll-box { width: 100%; }
+.hd-hang-modal .mh-mini { width: 100%; table-layout: auto; }
+.hd-hang-modal .mh-mini td, .hd-hang-modal .mh-mini th { white-space: nowrap; }
+.hd-hang-modal .mh-mini td:nth-child(3) { white-space: normal; }
+.ad-cs { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 2px 0; cursor: pointer; font-size: 12.5px; color: var(--ink-700, #334155); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ad-cs:hover { color: var(--brand-700); text-decoration: underline; }
+
+/* [2026-11-30 10:00 AM Nguyễn Văn Thủy] GĐ16 thanh "Khai giá và chính sách cho" (khung thanh lọc báo cáo) (đóng góp) */
+.hd-khai-dv { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 4px 0 8px; }
+.hd-tlc { margin: 0; }
+.tlc-ds { display: flex; flex-direction: column; max-height: 320px; overflow: auto; }
+
+/* [2026-11-30 11:00 AM Nguyễn Văn Thủy] GĐ17 thẻ Báo cáo hợp đồng + hộp nhận diện bản scan (đóng góp) */
+.bc-hd-lk { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; font-size: 12.5px; }
+.bc-hd-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.bc-hd-kpi > div { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; background: var(--surface); display: flex; flex-direction: column; gap: 2px; }
+.bc-hd-kpi span { font-size: 12px; color: var(--muted, #6b7280); }
+.bc-hd-kpi b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.bc-hd-dau { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+.bc-hd-chuyen { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.bc-hd-chuyen button { display: inline-flex; gap: 4px; align-items: center; border: 0; background: var(--surface); padding: 4px 10px; font-size: 12.5px; cursor: pointer; }
+.bc-hd-chuyen button.on { background: var(--nav, #2457b3); color: #fff; }
+.bc-hd-bd { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--surface); }
+.bc-hd-dong { display: grid; grid-template-columns: minmax(140px, 220px) 1fr minmax(150px, 190px); gap: 10px; align-items: center; padding: 5px 0; }
+.bc-hd-dong:hover { background: var(--surface-2, #f3f6fb); }
+.bc-hd-ten { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bc-hd-ray { position: relative; height: 16px; }
+.bc-hd-ray > div { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 4px 4px 0; }
+.bc-hd-pb { border: 1.5px dashed #94a3b8; background: transparent; }
+.bc-hd-dat { background: #b9cdf0; top: 3px !important; bottom: 3px !important; }
+.bc-hd-nhan { background: var(--nav, #2457b3); top: 5px !important; bottom: 5px !important; }
+.bc-hd-so { font-size: 12.5px; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.bc-hd-chu { display: flex; gap: 14px; font-size: 12px; color: var(--muted, #6b7280); margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
+.bc-hd-chu i { display: inline-block; width: 14px; height: 8px; border-radius: 2px; vertical-align: middle; margin-right: 4px; }
+.scan-tha { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 28px 12px; border: 2px dashed var(--line); border-radius: 10px; cursor: pointer; color: var(--nav, #2457b3); background: var(--surface-2, #f7f9fc); }
+.scan-tha.on, .scan-tha:hover { border-color: var(--nav, #2457b3); }
+.scan-ds { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-direction: column; gap: 4px; }
+.scan-ds li { display: flex; gap: 6px; align-items: center; font-size: 13px; }
+.hd-khai-dv .tlc-nut { max-width: 600px; }
+.hd-khai-dv .tlc-nhan, .hd-tlc .tlc-nhan { white-space: nowrap; }
+.bc-hd-ray { background: var(--surface-2, #f1f4f9); border-radius: 0 4px 4px 0; }
+/* [2026-11-30 11:30 AM Nguyễn Văn Thủy] bảng giá hiện đủ thông tin, cuộn ngang; cảnh báo đang khai cho đơn vị (đóng góp) */
+.hd-cuon-ngang { overflow-x: auto; max-width: 100%; }
+.hd-cuon-ngang .hd-bang-rong { table-layout: auto; min-width: 1500px; width: max-content; }
+.hd-cuon-ngang .hd-bang-rong td, .hd-cuon-ngang .hd-bang-rong th { white-space: nowrap; }
+.hd-khai-canh { margin-bottom: 8px; }
+
+/* [2026-12-02 12:00 PM Nguyễn Văn Thủy] HD — tài liệu 32: hộp xem lại kết quả nhận diện AI + chi tiết nhận diện (đóng góp) */
+.nd-dau { display: flex; gap: 12px; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; padding-bottom: 8px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.nd-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; font-size: 12px; color: var(--muted, #6b7280); }
+.nd-canh { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.nd-cb { display: flex; gap: 6px; align-items: flex-start; font-size: 12.5px; padding: 5px 8px; border-radius: 6px; background: #fff8e6; color: #8a5a00; }
+.nd-cb.loi { background: #fdecec; color: #a12020; }
+.nd-cb svg { flex: none; margin-top: 2px; }
+.nd-luoi { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(420px, 1.4fr); gap: 12px; }
+@media (max-width: 1100px) { .nd-luoi { grid-template-columns: 1fr; } }
+.nd-khoi { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--surface); min-width: 0; }
+.nd-o { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 8px; }
+.nd-o > label { width: 120px; flex: none; font-size: 12.5px; padding-top: 6px; color: var(--muted, #6b7280); }
+.nd-o > .input, .nd-o > select, .nd-o > textarea { flex: 1; min-width: 0; }
+.nd-bang td { vertical-align: middle; padding: 3px 6px; }
+.nd-bang td .input, .nd-bang td .select { width: 100%; }
+.nd-tin { display: inline-block; padding: 0 5px; border-radius: 8px; font-size: 11px; }
+.nd-tin.cao { background: #e7f6ec; color: #1d7a3e; } .nd-tin.vua { background: #fff4d6; color: #8a5a00; } .nd-tin.thap { background: #fdecec; color: #a12020; }
+.nd-sua { color: var(--nav, #2457b3); font-weight: 600; }
+.nd-ok { color: #1d7a3e; }
+.nd-chip { display: flex; gap: 6px; flex-wrap: wrap; }
+.nd-dk { margin: 6px 0 0; padding-left: 18px; font-size: 12.5px; max-height: 260px; overflow: auto; }
+.nd-dk li { margin-bottom: 3px; }
+.nd-json { max-height: 60vh; overflow: auto; background: var(--surface-2, #f6f8fb); border: 1px solid var(--line); border-radius: 6px; padding: 8px; font-size: 12px; white-space: pre-wrap; word-break: break-word; }
+.nd-json-dt { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; }
+.nd-json-dong { display: grid; grid-template-columns: 170px 1fr; gap: 8px; }
+.nd-json-dong > span { color: var(--muted, #6b7280); }
+.nd-json-bang { font-size: 12px; }
+.nd-json-bang td { vertical-align: top; }
+.nd-chi-tiet .hd-nhom { margin-bottom: 4px; }
+
+/* [2026-12-02 04:30 PM Nguyễn Văn Thủy] HD — tài liệu 32 GĐ2: hàng nút lập từ bản scan, khung gắn văn bản rời vào hợp đồng gốc (đóng góp) */
+.lap-scan { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 2px 0 10px; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 6px; background: var(--surface-2, #f7f9fc); font-size: 12.5px; }
+.nd-gan { border-left: 3px solid var(--base, #2f6fe4); background: var(--surface-2, #f7f9fc); }
+
+/* [2026-12-02 07:30 PM Nguyễn Văn Thủy] HD — tài liệu 33: lịch sử bảng giá mua (các bản | chi tiết bản) (đóng góp) */
+.lsbg { display: grid; grid-template-columns: minmax(380px, 460px) minmax(0, 1fr); gap: 12px; align-items: start; }
+.lsbg-ds td, .lsbg-ds th { white-space: nowrap; }
+.lsbg-ds tr.chon td { background: var(--surface-2, #eef4ff); font-weight: 600; }
+@media (max-width: 900px) { .lsbg { grid-template-columns: 1fr; } }
+
+/* [2026-12-02 08:30 PM Nguyễn Văn Thủy] HD — hợp đồng thêm mới: thẻ là bước đánh số, bước chưa mở mờ + khoá (đóng góp) */
+.tabs .tab.tab-khoa, .tabs .tab:disabled { opacity: .45; cursor: not-allowed; }
+.tabs .tab .tab-buoc { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 6px; border-radius: 50%; font-size: 11px; font-weight: 700; background: var(--line); color: var(--text, #333); }
+.tabs .tab.active .tab-buoc { background: var(--base, #2f6fe4); color: #fff; }
+.tabs .tab-nhac { align-self: center; margin-left: auto; font-size: 12px; }
+
+/* [2026-12-03 09:00 AM Nguyễn Văn Thủy] HD — trang hợp đồng cuộn liền: thanh thao tác dính trên đầu; phần cần hợp đồng đã ghi có nút Ghi tại chỗ (đóng góp) */
+.hd-head.hd-dinh { position: sticky; top: 0; z-index: 6; box-shadow: 0 2px 6px rgba(15, 30, 50, .06); }
+.hd-can-ghi { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; background: var(--surface-2, #f6f8fb); border: 1px dashed var(--line); border-radius: 6px; }
+/* [2026-12-03 09:00 AM Nguyễn Văn Thủy] HD — giá và chính sách: dải nhảy nhanh, khối thu gọn được, bảng giá cuộn trong khung (đóng góp) */
+.gvc-nhay { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 10px 0 2px; font-size: 12.5px; }
+.gvc-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border: 1px solid #d5dde6; border-radius: 16px; background: var(--surface); font: inherit; font-size: 13px; color: var(--ink-900, #1b2733); cursor: pointer; }
+.gvc-chip:hover { border-color: var(--brand-600); color: var(--brand-700); background: var(--brand-50); }
+.gvc-chip b { display: inline-grid; place-items: center; min-width: 20px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--brand-50); color: var(--brand-700); font-size: 11.5px; }
+.gvc-khung { scroll-margin-top: 140px; border-radius: 10px; }
+.gvc-khung.dong { padding-bottom: 0; }
+.gvc-khung.dong .hd-khung-dau { border-bottom: 0; }
+.gvc-dau { display: inline-flex; align-items: center; gap: 8px; padding: 2px 4px 2px 0; border: 0; background: none; font: inherit; font-size: 14.5px; color: var(--ink-900, #1b2733); cursor: pointer; }
+.gvc-mui { color: var(--brand-600); transition: transform .15s; }
+.gvc-khung.dong .gvc-mui { transform: rotate(-90deg); }
+.gvc-dem { font-size: 12px; font-weight: 400; color: var(--ink-500); }
+.gvc-cuon { max-height: 420px; overflow: auto; }
+.gvc-cuon thead th { position: sticky; top: 0; z-index: 1; background: #f3f6fa; }
+/* nhóm thu gọn (details) trong khung khai báo: mũi tên tự vẽ */
+.dsl-phan-than details > summary.mh-h4 { list-style: none; }
+.dsl-phan-than details > summary.mh-h4::-webkit-details-marker { display: none; }
+.dsl-phan-than details > summary.mh-h4::before { content: ''; flex: none; width: 7px; height: 7px; border-right: 2px solid var(--brand-600); border-bottom: 2px solid var(--brand-600); transform: rotate(-45deg); margin: 0 4px 0 2px; transition: transform .15s; }
+.dsl-phan-than details[open] > summary.mh-h4::before { transform: rotate(45deg); }
+/* điều khoản thanh toán lúc thêm mới: mẫu chọn nhanh dạng ô chọn tròn */
+.dk-mau { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid #d5dde6; border-radius: 6px; background: var(--surface); font: inherit; font-size: 13px; color: var(--ink-900, #1b2733); cursor: pointer; }
+.dk-mau:hover { border-color: var(--brand-600); background: var(--brand-50); color: var(--brand-700); }
+.dk-mau-tron { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid #aab6c3; background: #fff; }
+.dk-mau:hover .dk-mau-tron { border-color: var(--brand-600); box-shadow: inset 0 0 0 3px #fff; background: var(--brand-600); }
+.dk-bang > tbody > tr > td { padding: 10px 12px; vertical-align: middle; }
+.dk-bang > tbody > tr > td:first-child { background: #f8fafd; color: #3a4655; }
+/* [2026-12-03 11:00 AM Nguyễn Văn Thủy] HD — V2: trạng thái / phê duyệt gọn một dòng; mô tả dài thu gọn 3 dòng (đóng góp) */
+.hd-tt-dong { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--line-soft); font-size: 12.5px; }
+.mo-ta-gon { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.gvc-trong { padding: 10px 12px; font-size: 13px; }
+
+/* [2026-12-07 Nguyễn Văn Thủy] VD bước 8 — form chứng từ mua toàn trang + dải 3 lựa chọn đầu chứng từ (đóng góp) */
+.mh-sheet.toan-trang { padding: 0; background: var(--bg, #f3f5f8); }
+.mh-sheet.toan-trang .mh-sheet-box { width: 100%; height: 100%; max-height: none; border-radius: 0; box-shadow: none; }
+.mh-sheet.toan-trang .mh-sheet-head { padding: 8px 16px; background: var(--surface); }
+.mh-sheet.toan-trang .mh-sheet-head h2 { font-size: 18px; }
+.mh-sheet.toan-trang .ct-total b { font-size: 26px; }
+.ct-chon { display: flex; flex-wrap: wrap; gap: 6px 28px; align-items: center; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--surface-2, #f7f9fb); flex: none; }
+.ct-chon-o { display: inline-flex; align-items: center; gap: 8px; }
+.ct-chon-o > b { font-size: 12px; font-weight: 600; color: var(--muted, #5b6b7b); }
+.ct-chon-o .input { height: 28px; width: auto !important; min-width: 0; max-width: 230px; flex: none; }
+.ct-chon-o small { font-size: 11.5px; }
+.ct-radio { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.ct-radio input { margin: 0; }
+/* [2026-12-07 Nguyễn Văn Thủy] VD — form gọn: thẻ chứng từ trên, thẻ nhỏ của phần chứng từ, ô chiết khấu, bánh răng cột (đóng góp) */
+.ct-the .tab { font-size: 14px; font-weight: 600; }
+.ct-the-nho { display: flex; gap: 2px; align-items: center; margin: 6px 0 8px; border-bottom: 1px solid var(--line); }
+.ct-the-nho button { border: 0; background: none; padding: 5px 12px; font-size: 13px; color: var(--muted, #5b6b7b); border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; }
+.ct-the-nho button.on { color: var(--nav, #2457B3); border-bottom-color: var(--nav, #2457B3); font-weight: 600; }
+.ct-ck { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.ct-ck b { font-weight: 600; font-size: 12.5px; color: var(--muted, #5b6b7b); }
+.ct-ck .input { height: 28px; width: auto !important; max-width: 200px; flex: none; }
+.mh-main { position: relative; }
+.ct-thu-dau { position: absolute; top: 12px; right: 18px; z-index: 2; border: 0; background: none; color: var(--muted, #5b6b7b); cursor: pointer; padding: 2px; border-radius: 4px; }
+.ct-thu-dau:hover { background: var(--surface-2, #eef2f7); }
+.ct-ck input.input { max-width: 80px; }
+/* nút phụ dạng chữ xanh (như liên kết): nút chính tô màu, nút phụ chỉ là chữ — đỡ rối mắt */
+.btn.ct-link, .ct-link { border: 0 !important; background: none !important; box-shadow: none !important; color: var(--nav, #2457B3) !important; padding: 2px 6px; font-weight: 500; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; font-size: 13px; }
+.btn.ct-link:hover, .ct-link:hover { text-decoration: underline; }
+.btn.ct-link:disabled, .ct-link:disabled { color: var(--muted, #8a97a6) !important; text-decoration: none; }
+.ct-the-link { margin-left: auto; display: inline-flex; gap: 10px; align-items: center; }
+/* [2026-12-09 kiennt] NT-MH-052 — (lấy lại từ NT-MH-039) phiếu mua toàn trang chừa thanh công cụ mép phải: Việc / Trợ lý / Thông báo + Trợ lý mua hàng của phiếu
+   vẫn thấy, bấm được. Thanh nổi trên phiếu chỉ khi không có hộp thoại nào mở (hộp thoại trên phiếu phủ cả thanh) (đóng góp) */
+@media screen and (min-width: 901px) {
+  .mh-sheet.toan-trang { right: var(--rail-w, 0px); }
+  body:has(.mh-sheet.toan-trang:not(.is-min)):not(:has(.modal-mask:not(.is-min))) .rail-icons,
+  body:has(.mh-sheet.toan-trang:not(.is-min)):not(:has(.modal-mask:not(.is-min))) .rail-panel { z-index: 95; }
+  body:has(.mh-sheet.toan-trang:not(.is-min)) .rail-icons { top: var(--env-h, 0px); }
+  body:has(.mh-sheet.toan-trang:not(.is-min)) .modal-mask { z-index: 100; }
+}
+/* Trợ lý mua hàng nằm trong bảng của thanh mép phải: phiếu một cột */
+.rail-gan-them { padding: 0; }
+.mh-side.mh-side-rail { min-height: 100%; border-left: 0; }
+
+/* [2026-12-09 kiennt] NT-MH-054 — dòng Cộng kẻ ô như thân bảng (mỗi cột một ô, tổng nằm đúng cột); nhãn có nút (i) không cao hơn nhãn bên cạnh (đóng góp) */
+.mh-lines > tfoot > tr > td { border: 1px solid var(--tbl-line-soft, #e3e8ef); white-space: nowrap; }
+.field > label.nhan-co-nut { height: 1lh; overflow: visible; }
+.field > label.nhan-co-nut .mh-ncc-chip, .field > label.nhan-co-nut .mh-ncc-i { display: inline-flex; align-items: center; height: 1lh; padding: 0; line-height: 1; }

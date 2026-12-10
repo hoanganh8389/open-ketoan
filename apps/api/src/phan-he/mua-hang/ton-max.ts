@@ -9,7 +9,7 @@
  *   Chuyển shop   đề xuất (max − tồn − đi đường − đã đề nghị, làm tròn thùng, giới hạn tồn kho) → transfer_requests
  *   Đăng ký max   stock_max_requests (mã có sẵn / hàng mới), duyệt = ghi stock_levels
  */
-import { catalogEnsure } from '@bizcity/platform/masterdata/catalog-ensure';
+import { catalogEnsure } from '@ketoan/legacy/masterdata/catalog-ensure';
 import { sql } from 'kysely';
 import { z } from 'zod';
 import {
@@ -261,7 +261,7 @@ export async function getFormula(trx: Db, tenantId: string, branchCode: string):
 }
 const termSchema = z.object({ key: z.enum(['maxKho', 'minKho', 'tonKho', 'diDuongKho', 'diDuongShop', 'maxShop', 'tonShop', 'banShop', 'banThangTruoc', 'dangDat']), sign: z.union([z.literal(1), z.literal(-1)]), on: z.boolean(), factor: z.number().min(0).max(100).optional(), days: z.number().int().min(1).max(90).optional() });
 export const formulaSchema = z.object({
-  stockWarehouses: z.array(z.string()).max(50).default([]), maxWarehouses: z.array(z.string()).max(50).default([]), minWarehouses: z.array(z.string()).max(50).default([]), shopWarehouses: z.record(z.string()).default({}), excludeShops: z.array(z.string().max(64)).max(2000).default([]),
+  stockWarehouses: z.array(z.string()).max(50).default([]), maxWarehouses: z.array(z.string()).max(50).default([]), minWarehouses: z.array(z.string()).max(50).default([]), shopWarehouses: z.record(z.string(), z.string()).prefault({}), excludeShops: z.array(z.string().max(64)).max(2000).default([]),
   terms: z.array(termSchema).max(20), shopGapMode: z.enum(['sum', 'positive']).default('sum'), roundBuy: z.enum(['none', 'up', 'nearest']).default('up'),
   skipSuffixes: z.array(z.string().trim().max(3)).max(20).default([]), windowDays: z.number().int().min(1).max(120).default(7), coverDays: z.number().positive().max(365).default(7),
   warehouseBufferPct: z.number().min(0).max(500).default(10), packThreshold: z.number().min(0).max(1).default(0.5), autoApprovePct: z.number().min(0).max(100).default(0),
@@ -334,6 +334,20 @@ async function pendingOrders(trx: Db, tenantId: string, branchCodes: string[]) {
     (byOrder.get(l.sku) ?? byOrder.set(l.sku, []).get(l.sku)!).push({ docNo: o.docNo, partnerCode: o.partnerCode, date: o.docDate, remaining: l.remainingBase, sku: l.sku });
   }
   return { qty: out, detail: byOrder, docs };
+}
+
+// [2026-11-26 kiennt] NT-MH-023 — tách quy tắc chọn NCC của MH02 thành hàm dùng chung (đóng góp)
+/**
+ * NCC mặc định của một mã: lần nhập gần nhất (lastBuy) → NCC có bảng giá đang hiệu lực (có giá trước, hiệu lực từ mới nhất)
+ * → NCC bất kỳ khai bán mã → '' (chưa rõ). nccCount = số NCC khai bán mã.
+ */
+function nccMacDinh(sku: string, lastBuy: Map<string, { partner: string }>, sps: Awaited<ReturnType<typeof listSupplierProducts>>, asOf: string) {
+  const spRows = sps.filter((x) => x.sku === sku && x.partnerCode);
+  const live = spRows.filter((x) => x.isActive && (!x.validTo || x.validTo >= asOf) && (!x.validFrom || x.validFrom <= asOf))
+    .sort((a, b) => Number(b.price !== null && b.price !== undefined) - Number(a.price !== null && a.price !== undefined) || (b.validFrom ?? '').localeCompare(a.validFrom ?? ''));
+  const partnerCode = lastBuy.get(sku)?.partner ?? live[0]?.partnerCode ?? spRows[0]?.partnerCode ?? '';
+  const partnerSource: 'lan_nhap' | 'bang_gia' | '' = lastBuy.has(sku) ? 'lan_nhap' : partnerCode ? 'bang_gia' : '';
+  return { partnerCode, partnerSource, nccCount: new Set(spRows.map((x) => x.partnerCode)).size, spRows };
 }
 
 const sumWhs = (m: Map<string, number>, branch: string, whs: Set<string>, sku: string) => [...whs].reduce((s, w) => s + (m.get(`${branch}|${w}|${sku}`) ?? 0), 0);
@@ -426,12 +440,7 @@ export async function orderAnalysis(trx: Db, tenantId: string, parentCode: strin
     const us = units[sku];
     const pk = packOf(us);
     const res = orderNeed(input, cfg);
-    const spRows = sps.filter((x) => x.sku === sku && x.partnerCode);
-    const live = spRows.filter((x) => x.isActive && (!x.validTo || x.validTo >= asOf) && (!x.validFrom || x.validFrom <= asOf))
-      .sort((a, b) => Number(b.price !== null && b.price !== undefined) - Number(a.price !== null && a.price !== undefined) || (b.validFrom ?? '').localeCompare(a.validFrom ?? ''));
-    const partnerCode = lastBuy.get(sku)?.partner ?? live[0]?.partnerCode ?? spRows[0]?.partnerCode ?? '';
-    const partnerSource: AnalysisRow['partnerSource'] = lastBuy.has(sku) ? 'lan_nhap' : partnerCode ? 'bang_gia' : '';
-    const nccCount = new Set(spRows.map((x) => x.partnerCode)).size;
+    const { partnerCode, partnerSource, nccCount, spRows } = nccMacDinh(sku, lastBuy, sps, asOf);
     const spOf = spRows.find((x) => x.partnerCode === partnerCode);
     const fixed = priceFor(sps, { date: asOf, partnerCode, sku, unit: pk.baseUnit }, us ?? []);
     // Đơn giá chưa VAT theo ĐVT nhỏ nhất (giá gồm VAT thì bỏ thuế).
@@ -601,7 +610,7 @@ export async function transferSuggest(trx: Db, tenantId: string, parentCode: str
     }).filter((x) => x.max > 0);
     for (const l of allocateTransfers(needs, khoTon, cfg.packThreshold, { allocation: f.allocation, order })) {
       if (l.want <= 0) continue;
-      lines.push({ ...l, name: nameOf.get(sku) ?? sku, baseUnit: pk.baseUnit, packUnit: pk.packUnit, reserved: reserved.get(`${l.shopCode}|${sku}`) ?? 0, khoTon: r3(khoTon) });
+      lines.push({ ...l, name: nameOf.get(sku) ?? sku, baseUnit: pk.baseUnit, packUnit: pk.packUnit, reserved: reserved.get(`${l.shopCode}|${sku}`) ?? 0, khoTon: r3(khoTon)});
     }
   }
   const shopName = new Map(tree.shops.map((s) => [s.code, s.name]));
@@ -678,7 +687,7 @@ const itemSchema = z.object({
   key: z.string().trim().min(1).max(64), sku: z.string().trim().max(64).default(''), name: z.string().trim().max(500).default(''), unit: z.string().trim().max(32).optional(),
   pack: z.number().positive().optional(), nccSku: z.string().trim().max(64).optional(), partnerCode: z.string().trim().max(64).optional(),
   currentMax: z.number().min(0).optional(), suggestedMax: z.number().min(0).optional(), avgPerDay: z.number().min(0).optional(), windowDays: z.number().int().min(0).optional(),
-  proposedMax: z.number().min(0, 'Max đề nghị không âm').optional(), maxByShop: z.record(z.number().min(0)).optional(), note: z.string().trim().max(300).optional(),
+  proposedMax: z.number().min(0, 'Max đề nghị không âm').optional(), maxByShop: z.record(z.string(), z.number().min(0)).optional(), note: z.string().trim().max(300).optional(),
   applied: z.boolean().optional(),
 });
 export const maxRequestSchema = z.object({
@@ -725,8 +734,17 @@ export async function saveMaxRequest(trx: Db, tenantId: string, actor: string, b
   const b = branches.find((x) => x.code === body.branchCode);
   if (!b) throw Errors.validation(`Không có chi nhánh ${body.branchCode}`);
   const parentCode = b.level === 'shop' ? b.parentCode ?? '' : b.level === 'branch' ? b.code : '';
-  if (body.kind === 'new_item' && b.level !== 'branch') throw Errors.validation('Phiếu hàng mới lập ở chi nhánh cha (bảng mặt hàng × shop)');
   const items: StoredItem[] = body.items.map((i) => ({ ...i }));
+  // [2026-11-25 07:30 PM Võ Hoàng] NT-BH-035 — phiếu hàng mới lập từ một shop (máy bán): tự chuyển lên chi nhánh cha, chỉ được ghi max của chính shop đó (đóng góp, sửa tệp của Nguyễn Văn Thủy)
+  if (body.kind === 'new_item' && b.level === 'shop') {
+    if (!parentCode) throw Errors.validation(`${b.code} chưa xếp vào chi nhánh cha (MH15) — chưa lập được phiếu hàng mới`);
+    const noMax = items.find((i) => i.maxByShop?.[b.code] === undefined);
+    if (noMax) throw Errors.validation(`Dòng "${noMax.name || noMax.key}" chưa nhập max của shop ${b.code}`);
+    const other = items.find((i) => Object.keys(i.maxByShop ?? {}).some((s) => s !== b.code));
+    if (other) throw Errors.validation(`Phiếu hàng mới lập từ shop ${b.code} chỉ ghi max của chính shop đó (dòng "${other.name || other.key}")`);
+    return saveMaxRequest(trx, tenantId, actor, { ...body, branchCode: parentCode, items }, id);
+  }
+  if (body.kind === 'new_item' && b.level !== 'branch') throw Errors.validation('Phiếu hàng mới lập ở chi nhánh cha (bảng mặt hàng × shop)');
   if (body.kind === 'existing') {
     const missing = items.filter((i) => !i.sku);
     if (missing.length) throw Errors.validation(`Phiếu mã có sẵn: dòng "${missing[0]!.name || missing[0]!.key}" chưa có mã — hàng chưa có mã thì lập phiếu hàng mới`);
@@ -804,5 +822,6 @@ export async function maxRequestSuggest(trx: Db, tenantId: string, branchCode: s
   const parent = b.level === 'shop' ? b.parentCode : b.level === 'branch' ? b.code : null;
   if (!parent) throw Errors.validation(`${branchCode} chưa xếp vào chi nhánh cha (MH15)`);
   const board = await maxBoard(trx, tenantId, parent, { branchCode });
-  return board.rows.map((r) => ({ key: r.sku, sku: r.sku, name: r.name, unit: r.baseUnit, pack: r.pack, currentMax: r.max, suggestedMax: r.suggested, avgPerDay: r.avgPerDay, windowDays: r.windowDays, proposedMax: r.suggested || r.max, ton: r.ton, shopMaxSum: r.shopMaxSum }));
+  // [2026-11-26 kiennt] NT-MH-016 — max đề nghị mặc định = max hiện tại (không điền sẵn gợi ý): phiếu chỉ đổi mã người lập sửa / bấm gợi ý (đóng góp)
+  return board.rows.map((r) => ({ key: r.sku, sku: r.sku, name: r.name, unit: r.baseUnit, pack: r.pack, currentMax: r.max, suggestedMax: r.suggested, avgPerDay: r.avgPerDay, windowDays: r.windowDays, proposedMax: r.max, ton: r.ton, shopMaxSum: r.shopMaxSum }));
 }

@@ -54,10 +54,8 @@ export function NhomHangPage() {
   const ix = useMemo(() => indexNhom(q.data), [q.data]);
   const [sel, setSel] = useState<string | null>(null); // null = gốc (mọi ngành hàng)
   const [form, setForm] = useState<null | { mode: 'add'; parent: string | null; copy?: string } | { mode: 'edit'; code: string }>(null);
-  const [lichSu, setLichSu] = useState<NhomHang | null>(null);
   const [themMH, setThemMH] = useState<{ group: string | null } | null>(null); // đang thêm mặt hàng vào nhánh này
 
-  const thieuMa = (c: NhomHang) => Boolean(MA_NGAN_DAI[ix.level(c.code)]) && !c.skuCode;
   // Số mặt hàng cộng dồn cả nhánh con.
   const tongMH = useMemo(() => {
     const m = new Map<string, number>();
@@ -91,26 +89,11 @@ export function NhomHangPage() {
   //   chưa mã / trùng mã, số mặt hàng cả nhánh), ô tìm chung, bảng mặt hàng của nhánh đang chọn lọc theo trạng thái (đóng góp)
   const chain: NhomHang[] = [];
   for (let c = sel; c; c = ix.parentOf(c)) { const n = ix.byCode.get(c); if (n) chain.unshift(n); }
-  const [tim, setTim] = useState('');
-  const t = plain(tim.trim());
-  // Đang tìm: giữ nhóm khớp (tên / mã ngắn) và mọi nhóm cha của nó.
-  const khop = useMemo(() => {
-    if (!t) return null;
-    const keep = new Set<string>();
-    for (const c of q.data ?? []) if (plain(c.name).includes(t) || (c.skuCode && plain(c.skuCode).includes(t))) for (let x: string | null = c.code; x; x = ix.parentOf(x)) keep.add(x);
-    return keep;
-  }, [t, q.data, ix]);
-  const trungMa = (c: NhomHang) => Boolean(c.skuCode) && ((ix.parentOf(c.code) ? ix.kids.get(ix.parentOf(c.code)!) : ix.roots) ?? []).some((x) => x.code !== c.code && x.skuCode === c.skuCode);
-  const cot = [
-    { lv: 1, ten: 'Ngành hàng', list: ix.roots, chon: chain[0]?.code ?? null, cha: null as string | null, them: 'Thêm ngành hàng', trong: 'Chưa có ngành hàng.' },
-    { lv: 2, ten: 'Nhãn hàng', list: chain[0] ? ix.kids.get(chain[0].code) ?? [] : [], chon: chain[1]?.code ?? null, cha: chain[0]?.code ?? null, them: 'Tạo nhãn mới trong ngành này', trong: chain[0] ? 'Ngành chưa có nhãn.' : 'Chọn một ngành hàng.' },
-    { lv: 3, ten: 'Nhóm hàng', list: chain[1] ? ix.kids.get(chain[1].code) ?? [] : [], chon: chain[2]?.code ?? null, cha: chain[1]?.code ?? null, them: 'Tạo nhóm mới trong nhãn này', trong: chain[1] ? 'Nhãn chưa có nhóm.' : 'Chọn một nhãn hàng.' },
-  ];
 
   // Mặt hàng của nhánh đang chọn (API lấy cả nhóm con).
   const [trangThai, setTrangThai] = useState<'all' | 'active' | 'inactive' | 'draft'>('all');
   const [trang, setTrang] = useState(1);
-  const params = { page: trang, pageSize: TRANG_MH, group: sel ?? undefined, status: trangThai };
+  const params = { page: trang, pageSize: TRANG_MH, group: sel ?? undefined, status: trangThai, anTaiSan: '1' };
   const mh = useQuery({ queryKey: ['products', params], queryFn: () => api.getPage<MatHang[]>('/api/v1/products', params), placeholderData: keepPreviousData });
   const tongDong = Number(mh.data?.meta?.total ?? 0);
   const [moMH, setMoMH] = useState<string | null>(null);
@@ -126,54 +109,21 @@ export function NhomHangPage() {
 
   return (
     <>
-      <PageHeader actions={<NutQuyTac entity="group" logEntity="item-classes" ten="nhóm hàng / phân loại" />} title="Danh mục nhóm hàng" code="DM11" helpKey="nhom-hang" subtitle="Ngành → Nhãn → Nhóm — mã hàng ghép từ mã ngắn ba cấp" />
+      <PageHeader actions={<NutQuyTac entity="group" logEntity="item-classes" ten="nhóm hàng / phân loại" />} title="Danh mục hàng hoá, dịch vụ" code="DM11" helpKey="nhom-hang" subtitle="Hàng hoá: Ngành → Nhãn → Nhóm (mã số 3 cấp) · Dịch vụ, CCDC, TSCĐ…: mã linh động tiền tố + số thứ tự" />
       <div className="card nh3">
         {/* [2026-11-18 01:40 PM kiennt] NT-DM-006 — nút chức năng bên trái, tiêu đề khung sang phải; nút Nhân bản nhóm đang chọn (đóng góp) */}
         <div className="catalog-toolbar canh-phai">
+          {canWrite && <button className="btn btn-sm btn-primary" onClick={() => setThemMH({ group: sel })} title={sel ? `Thêm mặt hàng vào "${ix.path(sel)}" — mã tự sinh theo nhóm` : 'Thêm mặt hàng'}><Plus size={14} /> Thêm mặt hàng</button>}
           {canWrite && <button className="btn btn-sm" disabled={!chain.length} title={chain.length ? `Nhân bản nhóm "${chain[chain.length - 1]!.name}": thêm nhóm mới cùng cấp, chép tên, ghi chú (mã ngắn gợi ý mới)` : 'Chọn một nhóm để nhân bản'} onClick={() => { const c = chain[chain.length - 1]; if (c) setForm({ mode: 'add', parent: ix.parentOf(c.code), copy: c.code }); }}><Copy size={14} /> Nhân bản</button>}
           {canWrite && <NutNhapExcel loai={nhapLoai('nhom-hang')!} />}
           <button className="btn btn-sm" onClick={xuat}><FileDown size={14} /> Xuất</button>
           {/* [2026-11-17 Nguyễn Văn Thủy] Thùng rác chung cho danh mục — xoá nhóm đang chọn (đóng góp) */}
           <ThungRacDanhMuc catalog="item-classes.group" title="Nhóm hàng" sel={chain.length ? { key: chain[chain.length - 1]!.code, label: chain[chain.length - 1]!.name } : null} onDone={() => chonNhom(null)} />
-          {canWrite && <button className="btn btn-sm btn-primary" onClick={() => setThemMH({ group: sel })} title={sel ? `Thêm mặt hàng vào "${ix.path(sel)}" — mã tự sinh theo nhóm` : 'Thêm mặt hàng'}><Plus size={14} /> Thêm mặt hàng</button>}
           <span className="spacer" />
           <b className="nh3-title">Duyệt theo Ngành → Nhãn → Nhóm</b>
         </div>
         <ErrorBox error={q.error ? errorText(q.error) : null} />
-        <div className="nh3-tim"><Search size={14} /><input className="input" value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm kiếm…" /></div>
-        {q.isLoading ? <Loading /> : (
-          <div className="nh3-cots">
-            {cot.map((c) => {
-              const ds = khop ? c.list.filter((x) => khop.has(x.code)) : c.list;
-              return (
-                <section key={c.lv} className={`nh3-cot l${c.lv}`}>
-                  <header><i className={`nh3-so l${c.lv}`}>{c.lv}</i><b>{c.ten}</b><span className="muted">{ds.length}</span></header>
-                  <div className="nh3-ds">
-                    {ds.map((x) => {
-                      const on = c.chon === x.code;
-                      return (
-                        <div key={x.code} className={`nh3-dong${on ? ' on' : ''}${x.isActive ? '' : ' off'}`} onClick={() => chonNhom(x.code)}
-                          onDoubleClick={() => canWrite && setForm({ mode: 'edit', code: x.code })} title={`${ix.path(x.code)}${x.isActive ? '' : ' (ngừng dùng)'} — bấm đúp để sửa`}>
-                          {x.skuCode ? <span className="nh3-ma mono">{x.skuCode}</span> : <span className="nh3-ma chua">chưa mã</span>}
-                          <span className="nh3-ten">{x.name}</span>
-                          {trungMa(x) && <span className="nh3-trung" title="Cùng mã ngắn với nhóm khác cùng cấp — mã hàng sẽ trùng đầu">trùng mã</span>}
-                          <span className="nh3-sl">{(tongMH.get(x.code) ?? 0).toLocaleString('vi-VN')}</span>
-                          {on && <>
-                            {canWrite && <button type="button" className="nh3-nut" title="Sửa nhóm" onClick={(e) => { e.stopPropagation(); setForm({ mode: 'edit', code: x.code }); }}><Pencil size={12} /></button>}
-                            <button type="button" className="nh3-nut" title="Lịch sử" onClick={(e) => { e.stopPropagation(); setLichSu(x); }}><History size={12} /></button>
-                            <Check size={14} className="nh3-tich" />
-                          </>}
-                        </div>
-                      );
-                    })}
-                    {!ds.length && <div className="muted nh3-trong">{khop ? 'Không có nhóm nào khớp.' : c.trong}</div>}
-                  </div>
-                  {canWrite && <footer><button type="button" className="nh3-them" disabled={c.lv > 1 && !c.cha} title={c.lv > 1 && !c.cha ? `Chọn một ${c.lv === 2 ? "ngành hàng" : "nhãn hàng"} ở cột bên trái trước` : undefined} onClick={() => setForm({ mode: 'add', parent: c.cha })}>+ {c.them}</button></footer>}
-                </section>
-              );
-            })}
-          </div>
-        )}
+        <BaCotNhomHang sel={sel} onSel={chonNhom} />
         <div className="nh3-mh">
           <div className="catalog-toolbar canh-phai">
             <select className="select input" style={{ height: 28, width: 'auto' }} value={trangThai} onChange={(e) => { setTrangThai(e.target.value as typeof trangThai); setTrang(1); }}>
@@ -194,13 +144,92 @@ export function NhomHangPage() {
       {form && <NhomForm ix={ix} list={q.data ?? []} form={form} onClose={() => setForm(null)} onSaved={(code) => { setForm(null); chonNhom(code); }} />}
       {themMH && <ProductEditor sku={null} initial={{ groupCode: themMH.group }} onClose={() => setThemMH(null)} onSaved={() => { void q.refetch(); void mh.refetch(); }} />}
       {moMH && <ProductEditor sku={moMH} onClose={() => { setMoMH(null); void mh.refetch(); }} />}
-      {lichSu && <Modal title={`Lịch sử nhóm "${lichSu.name}"`} onClose={() => setLichSu(null)} footer={<button className="btn" onClick={() => setLichSu(null)}>Đóng</button>}><div className="full"><LichSuNhom code={lichSu.code} /></div></Modal>}
     </>
   );
 }
 
+// [2026-11-25 Nguyễn Văn Thủy] khối ba cột Ngành → Nhãn → Nhóm dùng chung: màn DM11 và thẻ "+ Thêm nhóm mới" trong form mặt hàng (đóng góp)
+/**
+ * Ba cột chọn nối tiếp Ngành → Nhãn → Nhóm + ô tìm + nút thêm từng cấp (mở hộp thêm nhóm ngay tại chỗ).
+ *   sel / onSel: nhóm đang chọn (nhóm cha giữ ở nơi dùng). onDaThem: vừa thêm xong một nhóm (mã, cấp).
+ */
+export function BaCotNhomHang({ sel, onSel, onDaThem, chieuCao }: { sel: string | null; onSel: (code: string | null) => void; onDaThem?: (code: string, cap: number) => void; chieuCao?: number }) {
+  const { can } = useAuth();
+  const canWrite = can('catalog:write');
+  const q = useNhomHang();
+  const ix = useMemo(() => indexNhom(q.data), [q.data]);
+  const [form, setForm] = useState<null | { mode: 'add'; parent: string | null; copy?: string } | { mode: 'edit'; code: string }>(null);
+  const [lichSu, setLichSu] = useState<NhomHang | null>(null);
+  const thieuMa = (c: NhomHang) => Boolean(MA_NGAN_DAI[ix.level(c.code)]) && !c.skuCode && !tienToCha(ix, c.code);
+  // Số mặt hàng cộng dồn cả nhánh con.
+  const tongMH = useMemo(() => {
+    const m = new Map<string, number>();
+    const of = (code: string): number => { if (m.has(code)) return m.get(code)!; m.set(code, 0); const n = (ix.byCode.get(code)?.products ?? 0) + (ix.kids.get(code) ?? []).reduce((t, k) => t + of(k.code), 0); m.set(code, n); return n; };
+    for (const c of q.data ?? []) of(c.code);
+    return m;
+  }, [q.data, ix]);
+  const chain: NhomHang[] = [];
+  for (let c = sel; c; c = ix.parentOf(c)) { const n = ix.byCode.get(c); if (n) chain.unshift(n); }
+  const [tim, setTim] = useState('');
+  const t = plain(tim.trim());
+  // Đang tìm: giữ nhóm khớp (tên / mã ngắn) và mọi nhóm cha của nó.
+  const khop = useMemo(() => {
+    if (!t) return null;
+    const keep = new Set<string>();
+    for (const c of q.data ?? []) if (plain(c.name).includes(t) || (c.skuCode && plain(c.skuCode).includes(t))) for (let x: string | null = c.code; x; x = ix.parentOf(x)) keep.add(x);
+    return keep;
+  }, [t, q.data, ix]);
+  const trungMa = (c: NhomHang) => Boolean(c.skuCode) && ((ix.parentOf(c.code) ? ix.kids.get(ix.parentOf(c.code)!) : ix.roots) ?? []).some((x) => x.code !== c.code && x.skuCode === c.skuCode);
+  const cot = [
+    { lv: 1, ten: 'Ngành hàng', list: ix.roots, chon: chain[0]?.code ?? null, cha: null as string | null, them: 'Thêm ngành hàng', trong: 'Chưa có ngành hàng.' },
+    { lv: 2, ten: 'Nhãn hàng', list: chain[0] ? ix.kids.get(chain[0].code) ?? [] : [], chon: chain[1]?.code ?? null, cha: chain[0]?.code ?? null, them: 'Tạo nhãn mới trong ngành này', trong: chain[0] ? 'Ngành chưa có nhãn.' : 'Chọn một ngành hàng.' },
+    { lv: 3, ten: 'Nhóm hàng', list: chain[1] ? ix.kids.get(chain[1].code) ?? [] : [], chon: chain[2]?.code ?? null, cha: chain[1]?.code ?? null, them: 'Tạo nhóm mới trong nhãn này', trong: chain[1] ? 'Nhãn chưa có nhóm.' : 'Chọn một nhãn hàng.' },
+  ];
+  const chonNhom = onSel;
+  return (
+    <div className="nh3" style={chieuCao ? ({ ['--nh3-cao' as string]: `${chieuCao}px` } as React.CSSProperties) : undefined}>
+          <div className="nh3-tim"><Search size={14} /><input className="input" value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm kiếm…" /></div>
+          {q.isLoading ? <Loading /> : (
+            <div className="nh3-cots">
+              {cot.map((c) => {
+                const ds = khop ? c.list.filter((x) => khop.has(x.code)) : c.list;
+                return (
+                  <section key={c.lv} className={`nh3-cot l${c.lv}`}>
+                    <header><i className={`nh3-so l${c.lv}`}>{c.lv}</i><b>{c.ten}</b><span className="muted">{ds.length}</span></header>
+                    <div className="nh3-ds">
+                      {ds.map((x) => {
+                        const on = c.chon === x.code;
+                        return (
+                          <div key={x.code} className={`nh3-dong${on ? ' on' : ''}${x.isActive ? '' : ' off'}`} onClick={() => chonNhom(x.code)}
+                            onDoubleClick={() => canWrite && setForm({ mode: 'edit', code: x.code })} title={`${ix.path(x.code)}${x.isActive ? '' : ' (ngừng dùng)'} — bấm đúp để sửa`}>
+                            {x.skuCode ? <span className="nh3-ma mono">{x.skuCode}</span> : <span className="nh3-ma chua">{tienToCha(ix, x.code) ? 'theo trên' : 'chưa mã'}</span>}{x.isFixed && <span className="badge badge-gray" style={{ fontSize: 10, marginLeft: 4 }} title="Nhóm cố định của hệ thống: không đổi tên / mã, không xoá">Cố định</span>}
+                            <span className="nh3-ten">{x.name}</span>
+                            {trungMa(x) && <span className="nh3-trung" title="Cùng mã ngắn với nhóm khác cùng cấp — mã hàng sẽ trùng đầu">trùng mã</span>}
+                            <span className="nh3-sl">{(tongMH.get(x.code) ?? 0).toLocaleString('vi-VN')}</span>
+                            {on && <>
+                              {canWrite && <button type="button" className="nh3-nut" title="Sửa nhóm" onClick={(e) => { e.stopPropagation(); setForm({ mode: 'edit', code: x.code }); }}><Pencil size={12} /></button>}
+                              <button type="button" className="nh3-nut" title="Lịch sử" onClick={(e) => { e.stopPropagation(); setLichSu(x); }}><History size={12} /></button>
+                              <Check size={14} className="nh3-tich" />
+                            </>}
+                          </div>
+                        );
+                      })}
+                      {!ds.length && <div className="muted nh3-trong">{khop ? 'Không có nhóm nào khớp.' : c.trong}</div>}
+                    </div>
+                    {canWrite && <footer><button type="button" className="btn btn-sm btn-primary nut-tao nh3-them" disabled={c.lv > 1 && !c.cha} title={c.lv > 1 && !c.cha ? `Chọn một ${c.lv === 2 ? "ngành hàng" : "nhãn hàng"} ở cột bên trái trước` : undefined} onClick={() => setForm({ mode: 'add', parent: c.cha })}><Plus size={14} /> {c.them}</button></footer>}
+                  </section>
+                );
+              })}
+            </div>
+          )}
+      {form && <NhomForm ix={ix} list={q.data ?? []} form={form} onClose={() => setForm(null)} onSaved={(code, parent) => { setForm(null); onSel(code); if (form.mode === 'add') onDaThem?.(code, ix.level(parent) + 1); }} />}
+      {lichSu && <Modal title={`Lịch sử nhóm "${lichSu.name}"`} onClose={() => setLichSu(null)} footer={<button className="btn" onClick={() => setLichSu(null)}>Đóng</button>}><div className="full"><LichSuNhom code={lichSu.code} /></div></Modal>}
+    </div>
+  );
+}
+
 /** Hộp thoại thêm / sửa nhóm: thuộc nhóm, mã (điền sẵn gợi ý), tên, đang dùng. */
-function NhomForm({ ix, list, form, onClose, onSaved }: { ix: NhomIndex; list: NhomHang[]; form: { mode: 'add'; parent: string | null; copy?: string } | { mode: 'edit'; code: string }; onClose: () => void; onSaved: (code: string, parent: string | null) => void }) {
+export function NhomForm({ ix, list, form, onClose, onSaved }: { ix: NhomIndex; list: NhomHang[]; form: { mode: 'add'; parent: string | null; copy?: string } | { mode: 'edit'; code: string }; onClose: () => void; onSaved: (code: string, parent: string | null) => void }) {
   const qc = useQueryClient();
   const old = form.mode === 'edit' ? ix.byCode.get(form.code)! : null;
   const [parent, setParent] = useState<string | null>(form.mode === 'add' ? form.parent : ix.parentOf(form.code));
@@ -218,14 +247,24 @@ function NhomForm({ ix, list, form, onClose, onSaved }: { ix: NhomIndex; list: N
   const [dung, setDung] = useState(old?.isActive ?? true);
   const [moving, setMoving] = useState(false);
   const [err, setErr] = useState('');
+  // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — DANH MỤC HÀNG HOÁ, DỊCH VỤ (0222): tích MÃ LINH ĐỘNG (không bắt buộc) — mã hoá là tiền tố chữ,
+  //   mặt hàng trong nhóm có mã = ghép tiền tố các nhóm linh động từ cấp 1 + số thứ tự; nhóm CỐ ĐỊNH của hệ thống khoá tên / mã / cờ;
+  //   mục đích mua gợi ý (nhóm con kế thừa) — thêm nhanh mã từ hoá đơn theo mục đích mua sẽ chọn sẵn nhóm này (đóng góp)
+  const coDinh = Boolean(old?.isFixed);
+  const trongCay = (() => { for (let x = parent, n = 0; x && n < 50; x = ix.parentOf(x), n++) if (ix.byCode.get(x)?.flexibleCode) return true; return false; })();
+  const [linh, setLinh] = useState(Boolean(old?.flexibleCode));
+  const [md, setMd] = useState(old?.purchasePurposeCode ?? '');
+  const mdQ = useQuery({ queryKey: ['posting-purposes'], staleTime: 60_000, queryFn: () => api.get<{ code: string; name: string; direction: string; isActive: boolean }[]>('/api/v1/posting/purposes') });
+  const mdMua = (mdQ.data ?? []).filter((x) => x.direction === 'purchase' && (x.isActive || x.code === md));
   const lv = ix.level(parent) + 1;
-  const len = MA_NGAN_DAI[lv];
+  const len = linh || trongCay ? 0 : MA_NGAN_DAI[lv];
   // Nhóm (hoặc nhóm con bên dưới) đã có mặt hàng: khoá mã ngắn và chuyển nhóm — mã hàng đã ghép theo.
   const soMH = old ? [...ix.subtree(old.code)].reduce((n, k) => n + (ix.byCode.get(k)?.products ?? 0), 0) : 0;
   const khoa = soMH > 0 && Boolean(old?.skuCode); // khoá mã ngắn: đã có mã và đã có mặt hàng
   const khoaChuyen = soMH > 0;
 
   const loiMa = (() => {
+    if (linh && !khoa && !coDinh) return /^[A-Z]{2,10}$/.test(ma) ? '' : 'Mã linh động: tiền tố 2–10 chữ cái không dấu (vd CCDC, VP)';
     if (!len || khoa) return '';
     if (!ma) return `Nhập mã hoá cấp ${lv}: ${QUY_TAC[lv]}`;
     if (lv === 1 ? !/^[1-9][0-9]$/.test(ma) : !/^[A-Z0-9]+$/.test(ma) || ma.length !== len) return `Mã hoá cấp ${lv} phải là ${QUY_TAC[lv]} (đang "${ma}")`;
@@ -237,7 +276,7 @@ function NhomForm({ ix, list, form, onClose, onSaved }: { ix: NhomIndex; list: N
     mutationFn: async () => {
       const nums = list.map((c) => Number(c.code)).filter((n) => Number.isInteger(n));
       const code = old ? old.code : String((nums.length ? Math.max(...nums) : 0) + 1);
-      await api.put(`/api/v1/item-classes/group/${encodeURIComponent(code)}${old ? '' : '?new=1'}`, { name: ten.trim(), fullName: full.trim(), note: ghiChu, parentCode: parent || undefined, isActive: dung, skuCode: len ? ma : '' });
+      await api.put(`/api/v1/item-classes/group/${encodeURIComponent(code)}${old ? '' : '?new=1'}`, { name: ten.trim(), fullName: full.trim(), note: ghiChu, parentCode: parent || undefined, isActive: dung, skuCode: linh || len ? ma : '', flexibleCode: linh, purchasePurposeCode: md });
       return code;
     },
     onSuccess: (code) => { void qc.invalidateQueries({ queryKey: ['item-classes'] }); void qc.invalidateQueries({ queryKey: ['item-class-history'] }); onSaved(code, parent); },
@@ -255,8 +294,10 @@ function NhomForm({ ix, list, form, onClose, onSaved }: { ix: NhomIndex; list: N
     const con = old ? (ix.kids.get(old.code) ?? []).find((x) => nn(x.name) === nn(ten)) : undefined;
     return con ? { x: con, la: 'nhóm con' } : undefined;
   })();
-  const loiTen = trungTen ? `Tên ngành trùng ${trungTen.la} "${ix.path(trungTen.x.code)}" — đặt tên khác` : '';
-  const ghi = () => { const e = !ten.trim() ? 'Nhập tên ngành' : loiTen || loiMa; setErr(e); if (!e) save.mutate(); };
+  // [2026-11-28 08:45 PM Võ Hoàng] NGHIEM-THU — NT-BH-062: tên ô theo cấp đang thêm / sửa: Tên ngành (cấp 1), Tên nhãn (cấp 2), Tên nhóm (cấp 3 trở xuống) (đóng góp)
+  const tenO = linh || trongCay ? 'Tên nhóm' : lv === 1 ? 'Tên ngành' : lv === 2 ? 'Tên nhãn' : 'Tên nhóm';
+  const loiTen = trungTen ? `${tenO} trùng ${trungTen.la} "${ix.path(trungTen.x.code)}" — đặt tên khác` : '';
+  const ghi = () => { const e = !ten.trim() ? `Nhập ${tenO.toLowerCase()}` : loiTen || loiMa; setErr(e); if (!e) save.mutate(); };
 
   return (
     <>
@@ -268,24 +309,35 @@ function NhomForm({ ix, list, form, onClose, onSaved }: { ix: NhomIndex; list: N
             <span className="badge">Cấp {lv}</span>
           </div>
         </Field>
-        <Field label="Tên ngành (*)" tip="Tên hiện trên cây, vd Bỉm/ Tã quần trẻ em — không trùng nhóm cùng cấp, nhóm cha">
-          <input className="input" value={ten} autoFocus onFocus={(e) => e.target.select()} onChange={(e) => { setTen(e.target.value); setErr(''); }} />
+        <Field label={`${tenO} (*)`} tip="Tên hiện trên cây, vd Bỉm/ Tã quần trẻ em — không trùng nhóm cùng cấp, nhóm cha">
+          {coDinh ? <div className="nh-chi-xem" title="Nhóm cố định của hệ thống — không đổi tên">{ten} <span className="badge badge-gray">Cố định</span></div>
+            : <input className="input" value={ten} autoFocus onFocus={(e) => e.target.select()} onChange={(e) => { setTen(e.target.value); setErr(''); }} />}
           {loiTen && <div className="neg" style={{ fontSize: 12.5, marginTop: 3, fontWeight: 600 }}>{loiTen}</div>}
         </Field>
-        <Field label={len ? 'Mã hoá (*)' : 'Mã hoá'} tip="Đoạn mã ghép vào mã hàng">
-          {(!len || khoa) ? <div className="nh-chi-xem mono">{ma || '—'}</div> : <input className="input mono" value={ma} maxLength={len || 1} placeholder={len ? QUY_TAC[lv] : ''}
+        <Field label={len || linh ? 'Mã hoá (*)' : 'Mã hoá'} tip={linh ? 'Tiền tố chữ của mã hàng trong nhóm' : 'Đoạn mã ghép vào mã hàng'}>
+          {linh && !khoa && !coDinh
+            ? <input className="input mono" value={ma} maxLength={10} placeholder="vd CCDC" onChange={(e) => { setMa(e.target.value.replace(/[^A-Za-z]/g, '').toUpperCase()); setErr(''); }} />
+            : (!len || khoa || coDinh) ? <div className="nh-chi-xem mono">{linh || len ? ma || '—' : '—'}</div> : <input className="input mono" value={ma} maxLength={len || 1} placeholder={len ? QUY_TAC[lv] : ''}
             onChange={(e) => { setMa(e.target.value.replace(/[^0-9A-Za-z]/g, '').toUpperCase()); setErr(''); }} />}
+          <label className="checkbox" style={{ marginTop: 4 }} title={coDinh ? 'Nhóm cố định luôn mã linh động' : khoa ? 'Nhóm đã có mặt hàng — không đổi kiểu mã' : 'Mã hàng trong nhóm = tiền tố + số thứ tự (không theo mã số ngành – nhãn – nhóm)'}>
+            <input type="checkbox" checked={linh} disabled={coDinh || khoaChuyen} title={coDinh ? 'Nhóm cố định của hệ thống luôn mã linh động' : khoaChuyen ? 'Nhóm đã có mặt hàng — chuyển mặt hàng sang nhóm khác rồi mới đổi kiểu mã' : undefined} onChange={(e) => { setLinh(e.target.checked); setMa(e.target.checked ? '' : goiYMa(ix, parent)); setErr(''); }} /> Mã linh động</label>
           {khoa
             ? <div className="muted" style={{ fontSize: 12, marginTop: 3 }}>🔒 Đã có {soMH} mặt hàng — giữ nguyên mã hoá</div>
             : loiMa
             ? <div className="neg" style={{ fontSize: 12.5, marginTop: 3, fontWeight: 600 }}>{loiMa}</div>
-            : <div className="muted" style={{ fontSize: 12, marginTop: 3 }}>{len ? `Cấp ${lv}: ${QUY_TAC[lv]}` : 'Cấp 4 trở đi không ghép vào mã hàng'}</div>}
+            : <div className="muted" style={{ fontSize: 12, marginTop: 3 }}>{linh ? `Mã hàng: ${tienToCha(ix, parent)}${ma || '…'}000001, 000002…` : trongCay ? `Dùng tiền tố nhóm trên: ${tienToCha(ix, parent)}000001…` : len ? `Cấp ${lv}: ${QUY_TAC[lv]}` : 'Cấp 4 trở đi không ghép vào mã hàng'}</div>}
+        </Field>
+        <Field label="Mục đích mua" tip="Gợi ý mục đích khi mua hàng trong nhóm (nhóm con theo nhóm cha nếu để trống). Thêm nhanh mã từ hoá đơn theo mục đích mua sẽ chọn sẵn nhóm này">
+          <select className="select input" value={md} onChange={(e) => setMd(e.target.value)}>
+            <option value="">{trongCay || parent ? '(theo nhóm cha)' : '(không gợi ý)'}</option>
+            {mdMua.map((x) => <option key={x.code} value={x.code}>{x.name}</option>)}
+          </select>
         </Field>
         <Field label="Mô tả" full tip="Không bắt buộc">
           <input className="input" value={full} onChange={(e) => { setFull(e.target.value); setErr(''); }} onKeyDown={(e) => { if (e.key === 'Enter') ghi(); }} />
         </Field>
         <Field label="Ghi chú" full><textarea className="input" rows={2} value={ghiChu} onChange={(e) => setGhiChu(e.target.value)} /></Field>
-        <Field label=" "><label className="checkbox"><input type="checkbox" checked={dung} onChange={(e) => setDung(e.target.checked)} /> Đang dùng</label></Field>
+        <Field label=" "><label className="checkbox" title={coDinh ? 'Nhóm cố định luôn dùng' : undefined}><input type="checkbox" checked={dung} disabled={coDinh} title={coDinh ? 'Nhóm cố định của hệ thống luôn đang dùng — không ngừng được' : undefined} onChange={(e) => setDung(e.target.checked)} /> Đang dùng</label></Field>
       </Modal>
       {moving && old && (
         <ChuyenNhom list={list} self={old.code} current={parent} onClose={() => setMoving(false)}
@@ -293,6 +345,13 @@ function NhomForm({ ix, list, form, onClose, onSaved }: { ix: NhomIndex; list: N
       )}
     </>
   );
+}
+
+/** Tiền tố ghép của các nhóm mã linh động từ cấp 1 xuống tới nhóm này (gồm chính nó). */
+function tienToCha(ix: NhomIndex, code: string | null): string {
+  const up: string[] = [];
+  for (let x = code, n = 0; x && n < 50; x = ix.parentOf(x), n++) { const c = ix.byCode.get(x); if (c?.flexibleCode && c.skuCode) up.unshift(c.skuCode); }
+  return up.join('');
 }
 
 /** Lịch sử thêm / sửa một nhóm: ai, lúc nào, đổi gì. */

@@ -35,10 +35,14 @@ export interface NhapLoai {
   nhom: string;
   title: string;
   desc: string;
+  /** Câu giải thích cách nhập ở bước chọn tệp (thay câu mặc định "Mã đã có → cập nhật…" khi loại này không theo mã). */
+  ghiChuNhap?: string;
   keyField: string;
   fields: NhapTruong[];
   /** Cho chọn Thêm mới / Cập nhật / Cả hai (mặc định có). */
   modes?: boolean;
+  /** Chế độ mặc định khi chưa chọn lần nào (mặc định chung: thêm mới + cập nhật). */
+  cheDoMacDinh?: NhapCheDo;
   // [2026-11-18 02:00 PM kiennt] NT-DM-007 — tệp nhiều sheet: tự chọn sheet trùng tên này (đóng góp)
   /** Tên sheet tự chọn khi tệp có sheet trùng tên (không phân biệt hoa thường, dấu). */
   sheet?: string;
@@ -56,22 +60,26 @@ const rowsOut = (rows: Record<string, string>[]) => rows.map(({ _row, ...r }) =>
 
 /* ------------------------------------------------------------------ Mặt hàng */
 const MAT_HANG: NhapLoai = {
-  id: 'mat-hang', nhom: 'Danh mục', title: 'Mặt hàng', desc: 'Mã, tên, ĐVT, ngành / nhãn / nhóm hàng, barcode, thuế suất GTGT, trạng thái', keyField: 'sku',
+  id: 'mat-hang', nhom: 'Danh mục', title: 'Hàng hoá, dịch vụ', desc: 'Mã, tên, ĐVT, ngành / nhãn / nhóm hàng (cả Dịch vụ, CCDC, TSCĐ…), barcode, thời hạn sử dụng, thuế suất GTGT, trạng thái', keyField: 'sku',
   listPath: '/danh-muc/mat-hang', invalidate: ['products', 'inventory-items'], modes: false,
   fields: [
-    { key: 'sku', header: 'Mã hàng', required: true, aliases: ['ma', 'ma vthh', 'ma hang hoa', 'ma san pham', 'sku', 'ma hang hoa, dich vu'], example: '100021099', note: 'Mã đã có → cập nhật; chưa có → thêm mới. Mã mới không có chữ ở đầu hoặc cuối. Mã biến thể: giữ nguyên mã cha (đã có hoặc có ở dòng khác trong tệp), thêm tối đa 2 ký tự ở CUỐI (NT-DM-018: không thêm ở đầu).' },
+    { key: 'sku', header: 'Mã hàng', required: true, aliases: ['ma', 'ma vthh', 'ma hang hoa', 'ma san pham', 'sku', 'ma hang hoa, dich vu'], example: '100021099', note: 'Mã đã có → cập nhật; chưa có → thêm mới. Hàng hoá: mã mới không có chữ ở đầu hoặc cuối; mã biến thể giữ nguyên mã cha (đã có hoặc có ở dòng khác trong tệp), thêm tối đa 2 ký tự ở CUỐI (NT-DM-018: không thêm ở đầu). Nhóm mã linh động (Dịch vụ, CCDC, Chi phí trả trước, TSCĐ, TSCĐ vô hình…): để TRỐNG thì tự cấp tiền tố + số thứ tự (vd DV000001); mã biến thể = mã cha + "-" + 1–2 ký tự (vd CCDC000001-A).' },
     { key: 'name', header: 'Tên hàng', required: 'moi', aliases: ['ten', 'ten vthh', 'ten hang hoa', 'ten san pham', 'ten hang hoa, dich vu'], example: 'Sữa bột mẫu 400g' },
     { key: 'unit', header: 'ĐVT', required: 'moi', aliases: ['don vi tinh', 'dvt chinh', 'don vi', 'don vi tinh chinh'], example: 'Hộp', note: 'Mặt hàng đã có: ĐVT không đổi qua Excel (đổi ở form mặt hàng).' },
     // [2026-11-20 kiennt] NT-DM-014 — ghép nhóm hàng theo cây: Ngành / Nhãn / Nhóm (tên, mã hoặc mã hoá như tệp Xuất DM11); nhãn tra dưới ngành, nhóm dưới nhãn (đóng góp)
     { key: 'industrySku', header: 'Mã ngành', aliases: ['ma hoa nganh'], note: 'Mã hoá ngành (2 số, như tệp Xuất DM11). Dùng cùng / thay cột Ngành hàng.' },
-    { key: 'industryCode', header: 'Ngành hàng', aliases: ['nganh', 'ten nganh', 'nganh hang'], note: 'Tên ngành (cấp 1). Có Ngành thì Nhãn / Nhóm chỉ tra trong ngành đó.' },
+    { key: 'industryCode', header: 'Ngành hàng', aliases: ['nganh', 'ten nganh', 'nganh hang'], note: 'Tên nhóm cấp 1 (ngành hàng, hoặc Dịch vụ / CCDC / TSCĐ…). Có Ngành thì Nhãn / Nhóm chỉ tra trong ngành đó. Nhóm mã linh động: chỉ ghi cột này là đủ.' },
     { key: 'brandSku', header: 'Mã nhãn', aliases: ['ma hoa nhan'], note: 'Mã hoá nhãn (3 ký tự).' },
     { key: 'brandCode', header: 'Nhãn hàng', aliases: ['nhan', 'ten nhan', 'nhan hang'], note: 'Tên nhãn (cấp 2). Có Nhãn thì Nhóm chỉ tra dưới nhãn đó; nhãn không có dưới ngành → lỗi.' },
     { key: 'groupSku', header: 'Mã nhóm', aliases: ['ma hoa nhom'], note: 'Mã hoá nhóm (1 ký tự), tra dưới nhãn của dòng.' },
-    { key: 'groupCode', header: 'Nhóm hàng', aliases: ['nhom', 'ten nhom', 'nhom vthh', 'ma nhom vthh', 'nhom vat tu, hang hoa'], example: '', note: 'Tên nhóm cấp 3 (dưới nhãn của dòng), hoặc đường dẫn "Ngành / Nhãn / Nhóm" như tệp xuất DM10. Nhóm không có dưới nhãn / ngành đã ghi → lỗi, không tự gán sang nhóm khác. Mã biến thể theo nhóm của mã cha.' },
+    { key: 'groupCode', header: 'Nhóm hàng', aliases: ['nhom', 'ten nhom', 'nhom vthh', 'ma nhom vthh', 'nhom vat tu, hang hoa'], example: '', note: 'Tên nhóm cấp 3 (dưới nhãn của dòng), hoặc đường dẫn "Ngành / Nhãn / Nhóm" như tệp xuất DM10. Nhóm không có dưới nhãn / ngành đã ghi → lỗi, không tự gán sang nhóm khác. Mã biến thể theo nhóm của mã cha. Mặt hàng mới bắt buộc có nhóm (hàng hoá tới cấp 3; nhóm mã linh động cấp nào cũng được).' },
     { key: 'barcode', header: 'Barcode', aliases: ['ma vach', 'ma barcode', 'ean'], note: 'Trống = giữ nguyên.' },
-    // [2026-11-17 09:11 PM kiennt] NT-DM-003 E2, E3 — ghép cột "Thuế GTGT (%)" của tệp xuất DM10; mặt hàng mới bắt buộc (đóng góp)
-    { key: 'vatRate', header: 'Thuế suất GTGT (%)', required: 'moi', aliases: ['thue suat', 'thue gtgt', 'thue gtgt %', 'vat', 'thue suat gtgt'], example: '8', note: 'KCT, 0, 5, 8 (hoặc 8%), 10 hoặc mã thuế đầu ra khác — phải có ở danh mục Biểu thuế. Mặt hàng mới bắt buộc.' },
+    // [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng + mốc tính (như cột của tệp Xuất DM10) (đóng góp)
+    { key: 'shelfLife', header: 'Thời hạn sử dụng', aliases: ['thoi han su dung', 'thoi han', 'han su dung', 'shelf life'], example: '2 tháng', note: 'Số + ngày / tháng / năm (tháng = 30 ngày, năm = 365 ngày), vd "3 ngày", "18 tháng". Không = bỏ khai. Trống = giữ nguyên.' },
+    { key: 'shelfLifeBasis', header: 'HSD tính từ', aliases: ['hsd tinh tu', 'tinh tu', 'moc tinh hsd'], example: 'NSX', note: 'NSX (ngày sản xuất) hoặc Ngày nhập. Trống: mặt hàng mới tính từ NSX, mặt hàng đã có giữ nguyên.' },
+    // [2026-11-17 09:11 PM kiennt] NT-DM-003 E2, E3 — ghép cột "Thuế GTGT (%)" của tệp xuất DM10 (đóng góp)
+    // [2026-11-30 04:20 PM kiennt] NT-DM-021 — thuế suất không bắt buộc: bỏ required (đóng góp)
+    { key: 'vatRate', header: 'Thuế suất GTGT (%)', aliases: ['thue suat', 'thue gtgt', 'thue gtgt %', 'vat', 'thue suat gtgt'], example: '8', note: 'KCT, 0, 5, 8 (hoặc 8%), 10 hoặc mã thuế đầu ra khác — phải có ở danh mục Biểu thuế. Không bắt buộc: chưa khai thì máy bán POS không bán được, phiếu bán / mua phải chọn thuế tay.' },
     { key: 'isActive', header: 'Trạng thái', aliases: ['theo doi', 'dang theo doi'], note: 'Đang hoạt động (hoặc Chờ duyệt) / Ngừng hoạt động. Trống = giữ nguyên (mới: Đang hoạt động).' },
   ],
   run: async (rows, { dryRun }) => {
@@ -454,6 +462,8 @@ const gonTen = (s: string | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
 const DON_VI_TINH: NhapLoai = {
   id: 'don-vi-tinh', nhom: 'Danh mục', title: 'Đơn vị tính', desc: 'Tên đơn vị tính (Hộp, Lốc_4, Thùng…), đang dùng, ghi chú — tỉ lệ quy đổi khai ở từng mặt hàng', keyField: 'name',
   listPath: '/danh-muc/don-vi-tinh', invalidate: ['unit-names'],
+  // [2026-11-27 09:30 AM Nguyễn Văn Thủy] #66 tab Test: ĐVT mặc định CHỈ THÊM MỚI — tên đã có thì báo lỗi, không ghi đè; muốn sửa thì chọn Cập nhật (đóng góp)
+  cheDoMacDinh: 'create',
   fields: [
     { key: 'name', header: 'Đơn vị tính', required: true, aliases: ['dvt', 'don vi', 'ten dvt', 'ten don vi tinh'], example: 'Lốc_4', note: 'Đã có (không phân biệt hoa thường) → cập nhật Đang dùng, Ghi chú; chưa có → thêm mới. Không đổi tên qua Excel. Tối đa 32 ký tự: chữ, số, khoảng trắng và _ - . / ( ) + ×' },
     { key: 'isActive', header: 'Đang dùng', aliases: ['trang thai', 'dang su dung', 'hoat dong'], example: 'Có', note: 'Có / Không (hoặc x, 1, 0, Đang dùng, Ngừng dùng). Như tệp Xuất: cột có ô nào được điền thì ô trống = Không. Cả cột trống: mới = Có; đã có = giữ nguyên.' },
@@ -536,6 +546,7 @@ const SO_DU: NhapLoai = {
   id: 'so-du-tai-khoan', nhom: 'Số dư ban đầu', title: 'Số dư tài khoản đầu kỳ',
   desc: 'Dư Nợ / Dư Có từng tài khoản, công nợ theo đối tượng (131, 331…), theo chi nhánh — mỗi chi nhánh một phiếu số dư', keyField: 'accountCode',
   listPath: '/nghiep-vu/so-du-tai-khoan', invalidate: ['documents', 'document'], modes: false,
+  ghiChuNhap: 'Mỗi chi nhánh thành một phiếu số dư (ngày chốt = ngày cuối trước khi dùng phần mềm). Chi nhánh đã có phiếu số dư thì không nhập chồng: sửa phiếu đó, hoặc huỷ rồi nhập lại. Nhập riêng từng chi nhánh mà Nợ ≠ Có thì phần lệch tự vào TK trung gian 999 (nhập đủ mọi chi nhánh thì về 0). Tiền mặt / tiền gửi (111, 112, 113) chỉ có Dư Nợ.',
   fields: [
     { key: 'branchCode', header: 'Chi nhánh', required: true, aliases: ['ma chi nhanh', 'don vi'], example: '00000', note: 'Mã chi nhánh trong sơ đồ tổ chức. Mỗi chi nhánh thành một phiếu số dư.' },
     { key: 'docDate', header: 'Ngày chốt số dư', required: true, aliases: ['ngay', 'ngay so du', 'ngay chung tu', 'ngay hach toan'], defaultValue: cuoiThangTruoc(), note: 'dd/mm/yyyy — thường là ngày cuối kỳ trước khi bắt đầu dùng phần mềm.' },
@@ -543,7 +554,6 @@ const SO_DU: NhapLoai = {
     { key: 'partnerCode', header: 'Mã đối tượng', aliases: ['doi tuong', 'ma khach hang', 'ma nha cung cap', 'ma kh', 'ma ncc', 'ma doi tuong'], note: 'Bắt buộc với tài khoản theo dõi đối tượng (131, 331, 141…).' },
     { key: 'debit', header: 'Dư Nợ', aliases: ['du no', 'so du no', 'no'], example: '10.000.000', note: 'Mỗi dòng ghi Dư Nợ hoặc Dư Có.' },
     { key: 'credit', header: 'Dư Có', aliases: ['du co', 'so du co', 'co'] },
-    { key: 'balancingAccount', header: 'TK cân đối', aliases: ['tai khoan can doi', 'tk chenh lech'], note: 'Để trống: tổng Dư Nợ phải bằng tổng Dư Có của chi nhánh. Ghi tài khoản (vd 4211) để nhận phần chênh lệch.' },
   ],
   run: async (rows, { dryRun }) => {
     const [accounts, branches, docs] = await Promise.all([
@@ -558,7 +568,7 @@ const SO_DU: NhapLoai = {
     const ex = codes.length ? await api.post<{ missing: string[] }>('/api/v1/partners/exists', { codes }) : { missing: [] };
     const thieuDT = new Set(ex.missing);
 
-    const out: (NhapDong & { g: string; debit: number; credit: number; bal: string })[] = rows.map((r) => {
+    const out: (NhapDong & { g: string; debit: number; credit: number })[] = rows.map((r) => {
       const row = Number(r._row);
       const errors: string[] = [];
       const branchCode = (r.branchCode ?? '').trim();
@@ -567,7 +577,6 @@ const SO_DU: NhapLoai = {
       const p = (r.partnerCode ?? '').trim();
       const debit = soTien(r.debit);
       const credit = soTien(r.credit);
-      const bal = (r.balancingAccount ?? '').trim();
       if (!branchCode) errors.push('Thiếu chi nhánh'); else if (!brs.has(branchCode)) errors.push(`Chi nhánh "${branchCode}" chưa có`);
       if (!date) errors.push(`Ngày chốt số dư "${r.docDate ?? ''}" không đọc được (dd/mm/yyyy)`);
       const info = acc.get(a);
@@ -579,9 +588,10 @@ const SO_DU: NhapLoai = {
       if (Number.isNaN(debit) || Number.isNaN(credit)) errors.push('Số tiền không đọc được');
       else if (debit < 0 || credit < 0) errors.push('Số tiền âm: ghi sang cột bên kia');
       else if ((debit > 0) === (credit > 0)) errors.push('Mỗi dòng ghi Dư Nợ hoặc Dư Có (không cả hai, không để trống cả hai)');
-      if (bal && (!acc.has(bal) || laiLo(bal))) errors.push(`TK cân đối ${bal} không dùng được (cần tài khoản chi tiết, không phải doanh thu / chi phí)`);
-      return { row, key: `${branchCode} · ${a}${p ? ` · ${p}` : ''}`, action: errors.length ? 'error' : 'create', errors, g: `${branchCode}|${date}`, debit: debit || 0, credit: credit || 0, bal,
-        values: { branchCode, docDate: r.docDate, accountCode: a, partnerCode: p, debit: debit ? tien(debit) : '', credit: credit ? tien(credit) : '', balancingAccount: bal } };
+      // [2026-11-26 07:50 PM Nguyễn Văn Thủy] SO-DU — tiền chỉ có số dư Nợ (khớp kiểm ở máy chủ) (đóng góp)
+      else if (/^11[123]/.test(a) && credit > 0) errors.push(`Tài khoản ${a} là tiền: chỉ có Dư Nợ (số tiền đang có), không ghi Dư Có`);
+      return { row, key: `${branchCode} · ${a}${p ? ` · ${p}` : ''}`, action: errors.length ? 'error' : 'create', errors, g: `${branchCode}|${date}`, debit: debit || 0, credit: credit || 0,
+        values: { branchCode, docDate: r.docDate, accountCode: a, partnerCode: p, debit: debit ? tien(debit) : '', credit: credit ? tien(credit) : '' } };
     });
 
     // Kiểm theo phiếu (chi nhánh + ngày): đã có phiếu số dư, cân Nợ – Có.
@@ -593,10 +603,6 @@ const SO_DU: NhapLoai = {
       if (branchCode && daCo.has(branchCode)) loiNhom.push(`Chi nhánh ${branchCode} đã có phiếu số dư ${daCo.get(branchCode)} — sửa phiếu đó, hoặc huỷ trước khi nhập lại`);
       const ngays = new Set(out.filter((r) => r.g.startsWith(`${branchCode}|`)).map((r) => r.g));
       if (ngays.size > 1) loiNhom.push(`Chi nhánh ${branchCode} có nhiều ngày chốt số dư trong tệp — mỗi chi nhánh một ngày`);
-      const no = list.reduce((s, r) => s + r.debit, 0);
-      const co = list.reduce((s, r) => s + r.credit, 0);
-      const bal = list.find((r) => r.bal)?.bal;
-      if (Math.abs(no - co) >= 0.005 && !bal) loiNhom.push(`Chi nhánh ${branchCode}: tổng Dư Nợ ${tien(no)} ≠ tổng Dư Có ${tien(co)} (lệch ${tien(Math.abs(no - co))}) — sửa số hoặc ghi cột TK cân đối`);
       if (loiNhom.length) for (const r of list) { r.errors.push(...loiNhom.filter((e) => !r.errors.includes(e))); r.action = 'error'; }
     }
 
@@ -606,7 +612,7 @@ const SO_DU: NhapLoai = {
         const [branchCode, docDate] = g.split('|') as [string, string];
         try {
           await api.post('/api/v1/opening-balances', {
-            branchCode, docDate, description: 'Số dư đầu kỳ (nhập Excel)', balancingAccount: list.find((r) => r.bal)?.bal || undefined,
+            branchCode, docDate, description: 'Số dư đầu kỳ (nhập Excel)',
             lines: list.map((r) => ({ accountCode: r.values.accountCode, partnerCode: r.values.partnerCode || undefined, debit: r.debit, credit: r.credit })),
           });
         } catch (e) { for (const r of list) { r.action = 'error'; r.errors.push(e instanceof Error ? e.message : String(e)); } }
@@ -618,7 +624,7 @@ const SO_DU: NhapLoai = {
       for (const r of list) if (r.action !== 'error') { r.action = 'error'; r.errors.push('Phiếu số dư của chi nhánh này còn dòng lỗi — sửa hết rồi nhập cả phiếu'); }
     }
     const n = (x: NhapDong['action']) => out.filter((r) => r.action === x).length;
-    return { created: n('create'), updated: 0, failed: n('error'), rows: out.map(({ g: _g, debit: _d, credit: _c, bal: _b, ...r }) => r) };
+    return { created: n('create'), updated: 0, failed: n('error'), rows: out.map(({ g: _g, debit: _d, credit: _c, ...r }) => r) };
   },
 };
 
@@ -635,6 +641,7 @@ const TON_KHO: NhapLoai = {
   id: 'ton-kho', nhom: 'Số dư ban đầu', title: 'Tồn kho đầu kỳ (số lượng)',
   desc: 'Số lượng tồn từng mã hàng theo kho — so với tồn trên sổ, mỗi kho một phiếu điều chỉnh (+/−) ghi sổ ngay. Mã không có trong tệp giữ nguyên; nhập lại cả tệp không sinh thêm chênh lệch.', keyField: 'sku',
   listPath: '/bao-cao/nhap-xuat-ton', invalidate: ['documents', 'inventory'], modes: false,
+  ghiChuNhap: 'Ghi số lượng tồn THỰC TẾ của từng mã ở từng kho tại ngày cân tồn. Phần mềm so với tồn trên sổ, mỗi kho lập một phiếu điều chỉnh phần chênh (+/−). Mã không có trong tệp giữ nguyên; nhập lại cả tệp không sinh thêm chênh lệch. Giá trị tồn đầu kỳ (tiền) = số lượng × giá vốn bình quân đầu kỳ, nhập ở bảng tính giá vốn.',
   fields: [
     { key: 'docDate', header: 'Ngày cân tồn', required: true, aliases: ['ngay', 'ngay chung tu', 'ngay ton', 'ngay kiem ke'], defaultValue: homNay(), note: 'dd/mm/yyyy — ngày ghi phiếu điều chỉnh. Cả tệp một ngày.' },
     KHO_TRUONG, SKU_TRUONG, TEN_TRUONG,
@@ -681,7 +688,7 @@ const TON_KHO: NhapLoai = {
 };
 
 const TON_MAX: NhapLoai = {
-  id: 'ton-max', nhom: 'Số dư ban đầu', title: 'Tồn max theo kho',
+  id: 'ton-max', nhom: 'Mua hàng', title: 'Tồn max theo kho',
   desc: 'Mức tồn tối đa từng mã hàng ở từng kho — dùng tính chuyển hàng về shop và đề xuất đặt mua', keyField: 'sku',
   listPath: '/mua-hang/ton-max', invalidate: ['ton-max'], modes: false,
   fields: [KHO_TRUONG, SKU_TRUONG, TEN_TRUONG,
@@ -720,7 +727,7 @@ const PHIEU: Record<LoaiPhieu, { id: string; title: string; path: string; nguoi:
   receipt: { id: 'phieu-thu', title: 'Phiếu thu', path: '/nghiep-vu/phieu-thu', nguoi: 'Người nộp', no: '1111', dg: 'Thu tiền' },
   payment: { id: 'phieu-chi', title: 'Phiếu chi', path: '/nghiep-vu/phieu-chi', nguoi: 'Người nhận', co: '1111', dg: 'Chi tiền' },
   bank_receipt: { id: 'bao-co', title: 'Thu tiền gửi', path: '/nghiep-vu/phieu-bao-co', nguoi: 'Người nộp', dg: 'Thu tiền gửi' },
-  bank_payment: { id: 'bao-no', title: 'Chi tiền gửi', path: '/nghiep-vu/phieu-bao-no', nguoi: 'Người nhận', dg: 'Chi tiền gửi' },
+  bank_payment: { id: 'bao-no', title: 'Uỷ nhiệm chi', path: '/nghiep-vu/phieu-bao-no', nguoi: 'Người nhận', dg: 'Chi tiền gửi' },
   manual: { id: 'phieu-ke-toan', title: 'Chứng từ nghiệp vụ khác', path: '/nghiep-vu/phieu-ke-toan', nguoi: 'Người liên quan', dg: 'Hạch toán' },
 };
 const phieuTien = (docType: LoaiPhieu): NhapLoai => {

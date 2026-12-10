@@ -12,9 +12,11 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { api } from '@/lib/api';
+import { api, errorText } from '@/lib/api';
+import { Modal } from './ui';
 import { useAuth } from '@/lib/auth';
 import { workBranch } from '@/lib/workBranch';
+import { cotTon, rongBangChon } from './ton-chon-hang';
 
 // Form thêm nhanh mở từ nút + của ô chọn (tải khi cần, tránh vòng import với màn danh mục).
 const PartnerEditor = lazy(() => import('@/features/catalog/PartnersPage').then((m) => ({ default: m.PartnerEditor })));
@@ -83,7 +85,110 @@ interface CodePickerProps extends BaseProps {
 const MAX_SHOWN = 300;
 const fmtCell = (v: string | number | null | undefined) => (typeof v === 'number' ? v.toLocaleString('vi-VN', { maximumFractionDigits: 2 }) : v ?? '');
 
-export function CodePicker({ value, onChange, options, nameOf, onSearch, loading, emptyText, placeholder, className = 'input', style, disabled, multiple, autoFocus, title, hideName, nameFirst, nameOnly, strict, onAdd, addLabel = 'Thêm mới', columns, nameWidth = 240 }: CodePickerProps) {
+// [2026-11-26 12:20 PM Nguyễn Văn Thủy] HT — #61 tab Test: chọn nhiều làm lại kiểu tích — danh sách có ô tích, bấm là thêm / bỏ (không đóng),
+//   đã chọn hiện thành thẻ có ×; ô gõ chỉ để tìm; gõ / dán "1561;111" Enter là thêm cả loạt (trước: chọn xong gõ tiếp bị dính "1561111") (đóng góp)
+export function CodePicker(p: CodePickerProps) {
+  return p.multiple ? <MultiCodePicker {...p} /> : <SingleCodePicker {...p} />;
+}
+
+const tachMa = (v: string) => [...new Set(v.split(/[,;\s]+/).map((x) => x.trim()).filter(Boolean))];
+
+function MultiCodePicker({ value, onChange, options, nameOf, onSearch, loading, emptyText, placeholder, className = 'input', style, disabled, title }: CodePickerProps) {
+  const sel = tachMa(value);
+  const [q, setQ] = useState('');
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const [pos, setPos] = useState<{ left: number; top: number; width: number; up: boolean } | null>(null);
+  const box = useRef<HTMLSpanElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const query = q.trim();
+  useEffect(() => { onSearch?.(query); }, [query, onSearch]);
+  useEffect(() => { setActive(0); }, [query]);
+  const shown = options.slice(0, MAX_SHOWN);
+  const place = () => {
+    const r = box.current?.getBoundingClientRect();
+    if (!r) return;
+    const below = window.innerHeight - r.bottom;
+    const width = Math.min(Math.max(r.width, 380), window.innerWidth - 16);
+    setPos({ left: Math.max(8, Math.min(r.left, window.innerWidth - width - 8)), top: below < 260 && r.top > below ? r.top : r.bottom, width, up: below < 260 && r.top > below });
+  };
+  useLayoutEffect(() => {
+    if (!open) return;
+    place();
+    const h = () => place();
+    window.addEventListener('scroll', h, true);
+    window.addEventListener('resize', h);
+    return () => { window.removeEventListener('scroll', h, true); window.removeEventListener('resize', h); };
+  }, [open, value]);
+  useEffect(() => { list.current?.querySelector<HTMLElement>(`[data-i="${active}"]`)?.scrollIntoView({ block: 'nearest' }); }, [active]);
+  const dat = (ds: string[]) => { const v = [...new Set(ds)].join(','); if (v !== value) onChange(v); };
+  const tich = (code: string) => dat(sel.includes(code) ? sel.filter((x) => x !== code) : [...sel, code]);
+  // Gõ / dán nhiều mã (phẩy, chấm phẩy, dấu cách): thêm cả loạt.
+  const themGo = () => { const ds = tachMa(q); if (ds.length > 1 || (ds.length === 1 && (shown.some((o) => o.code === ds[0]) || nameOf(ds[0]!) !== undefined))) { dat([...sel, ...ds]); setQ(''); return true; } return false; };
+  return (
+    <span ref={box} className="picker" style={{ ...style, display: 'block' }} title={title ?? (sel.length ? sel.map((c) => `${c} — ${nameOf(c) ?? ''}`).join('\n') : undefined)}>
+      {sel.length > 0 && (
+        <span style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginBottom: 4 }}>
+          {sel.map((c) => (
+            <span key={c} className="badge badge-info mono" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }} title={nameOf(c) ?? c}>
+              {c}{!disabled && <button type="button" className="btn-ghost" style={{ border: 0, background: 'none', padding: 0, cursor: 'pointer', lineHeight: 1 }} title={`Bỏ ${c}`} onClick={() => tich(c)}>×</button>}
+            </span>
+          ))}
+          {!disabled && sel.length > 1 && <button type="button" className="btn btn-xs" title="Bỏ chọn tất cả" onClick={() => dat([])}>Bỏ hết</button>}
+        </span>
+      )}
+      <input
+        ref={input}
+        className={className}
+        value={q}
+        disabled={disabled}
+        placeholder={sel.length ? 'Gõ để tìm, chọn để thêm / bỏ…' : placeholder ?? 'Gõ mã hoặc tên để chọn (chọn được nhiều)'}
+        type="search"
+        autoComplete="off"
+        data-lpignore="true"
+        data-form-type="other"
+        spellCheck={false}
+        role="combobox"
+        aria-expanded={open}
+        onFocus={() => setOpen(true)}
+        onClick={() => setOpen(true)}
+        onChange={(e) => { setQ(e.target.value); setOpen(true); }}
+        onBlur={() => { themGo(); setOpen(false); setQ(''); }}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); setActive((a) => Math.min(a + 1, shown.length - 1)); }
+          else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
+          else if (e.key === 'Enter') { e.preventDefault(); if (!themGo() && shown[active]) { tich(shown[active].code); setQ(''); } }
+          else if (e.key === 'Backspace' && !q && sel.length) dat(sel.slice(0, -1));
+          else if (e.key === 'Escape') { e.preventDefault(); if (open) e.stopPropagation(); setOpen(false); setQ(''); }
+        }}
+      />
+      {open && pos && !disabled && createPortal(
+        <div ref={list} className="picker-drop" role="listbox" aria-multiselectable="true"
+          style={{ left: pos.left, width: pos.width, ...(pos.up ? { bottom: window.innerHeight - pos.top + 2 } : { top: pos.top + 2 }) }}
+          onMouseDown={(e) => e.preventDefault()}>
+          {shown.map((o, i) => (
+            <div key={o.code} data-i={i} role="option" aria-selected={sel.includes(o.code)}
+              className={`picker-opt ${i === active ? 'active' : ''} ${o.strong ? 'strong' : ''}`}
+              style={o.level ? { paddingLeft: 8 + (o.level - 1) * 12 } : undefined}
+              onMouseEnter={() => setActive(i)} onClick={() => tich(o.code)}>
+              <input type="checkbox" readOnly tabIndex={-1} checked={sel.includes(o.code)} style={{ margin: 0, alignSelf: 'center' }} />
+              <span className="mono picker-code">{o.code}</span>
+              <span className="picker-label">{o.name}</span>
+              {o.hint && <span className="picker-hint">{o.hint}</span>}
+            </div>
+          ))}
+          {shown.length === 0 && <div className="picker-empty">{loading ? 'Đang tải…' : emptyText ?? 'Không tìm thấy'}</div>}
+          {options.length > MAX_SHOWN && <div className="picker-empty">Còn {options.length - MAX_SHOWN} dòng nữa — gõ thêm để thu hẹp</div>}
+          <div className="picker-foot"><span>Đã chọn {sel.length} · bấm dòng để tích / bỏ (chọn được nhiều) · gõ "1561;111" Enter để thêm nhanh · Esc đóng</span></div>
+        </div>,
+        document.body,
+      )}
+    </span>
+  );
+}
+
+function SingleCodePicker({ value, onChange, options, nameOf, onSearch, loading, emptyText, placeholder, className = 'input', style, disabled, multiple, autoFocus, title, hideName, nameFirst, nameOnly, strict, onAdd, addLabel = 'Thêm mới', columns, nameWidth = 240 }: CodePickerProps) {
   const [text, setTextState] = useState(value);
   // Giữ chữ mới nhất ngoài state: rời ô ngay sau khi chọn dòng vẫn đọc đúng mã vừa chọn.
   const textRef = useRef(value);
@@ -101,7 +206,8 @@ export function CodePicker({ value, onChange, options, nameOf, onSearch, loading
   useEffect(() => { const tuNgoai = value !== committed.current; committed.current = value; if (!focused.current || tuNgoai) setText(value); }, [value]);
 
   // Chữ dùng để lọc: cả ô, hoặc phần sau dấu phẩy cuối khi chọn nhiều.
-  const query = multiple ? (text.split(',').pop() ?? '').trim() : text.trim();
+  // [2026-11-26 11:55 AM Nguyễn Văn Thủy] HT — #61 tab Test: chọn nhiều nhận cả dấu chấm phẩy / dấu cách (gõ '1561;111' trước đây thành một mã) (đóng góp)
+  const query = multiple ? (text.split(/[,;]/).pop() ?? '').trim() : text.trim();
   useEffect(() => { onSearch?.(query); }, [query, onSearch]);
   const shown = options.slice(0, MAX_SHOWN);
   useEffect(() => { setActive(0); }, [query]);
@@ -110,7 +216,8 @@ export function CodePicker({ value, onChange, options, nameOf, onSearch, loading
     const r = input.current?.getBoundingClientRect();
     if (!r) return;
     const below = window.innerHeight - r.bottom;
-    const tableW = columns ? 110 + nameWidth + columns.reduce((n, c) => n + c.width, 0) + 24 + columns.length * 8 : 380;
+    // [2026-12-07 09:00 PM Võ Hoàng] Sửa BH10 — đủ rộng cho mọi cột + khe + lề dòng + viền + thanh cuộn dọc: thanh cuộn không che cột cuối (Tồn) (đóng góp)
+    const tableW = columns ? rongBangChon(columns, nameWidth) : 380;
     const width = Math.min(Math.max(r.width, tableW), window.innerWidth - 16);
     setPos({ left: Math.max(8, Math.min(r.left, window.innerWidth - width - 8)), top: below < 260 && r.top > below ? r.top : r.bottom, width, up: below < 260 && r.top > below });
   };
@@ -125,14 +232,14 @@ export function CodePicker({ value, onChange, options, nameOf, onSearch, loading
   useEffect(() => { list.current?.querySelector<HTMLElement>(`[data-i="${active}"]`)?.scrollIntoView({ block: 'nearest' }); }, [active]);
 
   const commit = (v: string) => {
-    const clean = multiple ? v.split(',').map((s) => s.trim()).filter(Boolean).join(',') : v.trim();
+    const clean = multiple ? [...new Set(v.split(/[,;\s]+/).map((s) => s.trim()).filter(Boolean))].join(',') : v.trim();
     if (strict && !multiple && clean && nameOf(clean) === undefined) { setText(committed.current); return; }
     setText(clean);
     if (clean !== committed.current) { committed.current = clean; onChange(clean); }
   };
   const pick = (o: PickOption) => {
     if (multiple) {
-      const parts = textRef.current.split(',').map((s) => s.trim());
+      const parts = textRef.current.split(/[,;]/).map((s) => s.trim());
       parts[parts.length - 1] = o.code;
       const next = [...new Set(parts.filter(Boolean))].join(',');
       setText(next + ',');
@@ -151,7 +258,10 @@ export function CodePicker({ value, onChange, options, nameOf, onSearch, loading
 
   const name = value && !multiple ? nameOf(value) : undefined;
   const showName = name && !hideName && !hasFocus && !open;
-  const asName = Boolean((nameFirst || nameOnly) && showName);
+  // [2026-11-25 Nguyễn Văn Thủy] ô chọn đã chọn xong chỉ hiện MÃ (không chữ tên mờ bên cạnh) — tên + thông tin ở chú thích rê chuột và danh sách khi bấm vào.
+  //   Ngoại lệ nameFirst: mã là số nội bộ (ID) không có nghĩa với người dùng thì hiện tên (đóng góp)
+  const asName = Boolean(nameFirst && showName);
+  void nameOnly;
 
   return (
     <span className={`picker${onAdd && !disabled ? ' has-add' : ''}`} style={style} title={title ?? (name ? `${value} — ${name}` : undefined)}>
@@ -196,7 +306,6 @@ export function CodePicker({ value, onChange, options, nameOf, onSearch, loading
           else if (e.key === 'Tab' && open && query && shown[active] && !shown.some((o) => o.code === query)) { pick(shown[active]); }
         }}
       />
-      {showName && !nameOnly && <span className="picker-name">{asName ? value : name}</span>}
       {onAdd && !disabled && <button type="button" tabIndex={-1} className="picker-add" title={`${addLabel} (F9)`} onMouseDown={(e) => e.preventDefault()} onClick={add}>+</button>}
       {open && pos && !disabled && createPortal(
         <div
@@ -335,12 +444,20 @@ interface ItemRow { sku: string; name: string; unit: string; stock?: number | nu
 
 /**
  * Chọn mã hàng — tìm theo mã hoặc tên trong danh mục hàng và các mã đã có phát sinh kho.
- * Danh sách xổ dạng bảng Mã · Tên · ĐVT · Tồn (tồn của chi nhánh đang làm việc, chưa chọn thì cộng mọi chi nhánh).
+ * Danh sách xổ dạng bảng Mã · Tên · ĐVT · Tồn (dòng phiếu: tồn của chi nhánh đang chọn trên phiếu — `stockBranch`; ô khác: chi nhánh đang làm việc,
+ * chưa chọn thì cộng mọi chi nhánh).
  * `canAdd`: thêm mặt hàng ngay tại chỗ (nút +, F9) — dùng trên dòng chứng từ.
  */
 // [2026-11-19 Nguyễn Văn Thủy] đã chọn nhãn hàng (nhóm cấp 2) thì chỉ tìm / chọn được mặt hàng thuộc nhãn đó (đóng góp)
 // [2026-11-19 Nguyễn Văn Thủy] khoanh vùng theo hàng hoá của hợp đồng + nút điền nhanh các mã đã khai (đóng góp)
-export function ItemPicker({ canAdd, only, brands, skus, ...p }: BaseProps & { canAdd?: boolean; only?: (sku: string) => boolean; /** Chỉ mặt hàng thuộc các nhãn này (trống = mọi nhãn). */ brands?: string[]; /** Chỉ các mã này (vd hàng hoá của hợp đồng; trống = không khoanh). */ skus?: string[] }) {
+// [2026-11-27 03:55 PM Nguyễn Văn Thủy] MH22 — thêm nhanh mặt hàng từ dòng hoá đơn NCC: điền sẵn tên, ĐVT, thuế suất, giá mua theo NCC (đóng góp)
+/** Điền sẵn khi bấm + thêm mặt hàng (vd từ dòng hoá đơn NCC): tên, ĐVT, thuế suất, giá mua theo NCC. */
+// [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — groupCode: thêm mặt hàng từ thẻ CCDC / TSCĐ / dòng hoá đơn theo mục đích mua thì NHÓM HÀNG (danh mục
+//   hàng hoá, dịch vụ) điền sẵn, mã tự sinh theo nhóm; bỏ loại hàng (đóng góp)
+export interface ThemHangGoiY { /** Khai sẵn loại khi thêm nhanh: 'HH' hàng hoá, 'DICH_VU' dịch vụ — bỏ bước "Khai báo gì?". */ khai?: string; name?: string; unit?: string; groupCode?: string; taxRate?: number | null; ncc?: { partnerCode: string; unit: string; price: number | null; validFrom: string; nccSku: string } }
+// [2026-12-07 09:00 PM Võ Hoàng] Sửa BH10 — stockBranch: tồn theo chi nhánh đang chọn trên phiếu (đổi chi nhánh → nạp lại), phiếu chưa chọn chi nhánh → "–" (đóng góp)
+// [2026-12-07 09:40 PM Võ Hoàng] Sửa BH10 (chốt Hoàng) — stockWarehouse: tồn theo phân kho đang chọn trên phiếu, nhãn "Tồn (CN02-K1)" (đóng góp)
+export function ItemPicker({ canAdd, only, brands, skus, addInitial, themNgay, stockBranch, stockWarehouse, groupRole, ...p }: BaseProps & { /** Chỉ mặt hàng thuộc cây nhóm có vai trò này (vd 'service' = nhóm Dịch vụ). */ groupRole?: string; /** Chi nhánh của phiếu đang lập: cột Tồn theo chi nhánh này ('' = phiếu chưa chọn chi nhánh → không hiện tồn). Không truyền = chi nhánh đang làm việc. */ stockBranch?: string; /** Phân kho của phiếu (kho xuất / nhận / kiểm): tồn theo kho này ('' = chưa có kho → "–"). Không truyền = cả chi nhánh. */ stockWarehouse?: string; addInitial?: ThemHangGoiY; canAdd?: boolean; /** Đổi số này (khác 0) để mở ngay form thêm mặt hàng (nút "Tạo mã mới" bên ngoài ô). */ themNgay?: number; only?: (sku: string) => boolean; /** Chỉ mặt hàng thuộc các nhãn này (trống = mọi nhãn). */ brands?: string[]; /** Chỉ các mã này (vd hàng hoá của hợp đồng; trống = không khoanh). */ skus?: string[] }) {
   const brandKey = (brands ?? []).filter(Boolean).join(',');
   const skuKey = (skus ?? []).filter(Boolean).join(',');
   const [q, setQ] = useState('');
@@ -348,10 +465,14 @@ export function ItemPicker({ canAdd, only, brands, skus, ...p }: BaseProps & { c
   const [adding, setAdding] = useState<string | null>(null);
   const { can } = useAuth();
   useEffect(() => { const t = setTimeout(() => setDebounced(q), 250); return () => clearTimeout(t); }, [q]);
-  const branchCode = workBranch.get() || undefined;
-  const list = useQuery({ queryKey: ['inventory-items', debounced, branchCode, brandKey, skuKey], queryFn: () => api.get<ItemRow[]>('/api/v1/inventory/items', { search: debounced, limit: 50, branchCode, brands: brandKey || undefined, skus: skuKey || undefined }), staleTime: 60_000 });
+  // [2026-12-04 09:30 AM Nguyễn Văn Thủy] MH22 — nút "Tạo mã mới" ngoài ô (dòng hoá đơn chưa có mã) mở form thêm mặt hàng điền sẵn (đóng góp)
+  useEffect(() => { if (themNgay && canAdd) setAdding(''); }, [themNgay]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ton = cotTon(stockBranch, workBranch.get(), stockWarehouse);
+  const branchCode = ton.branch;
+  const warehouseCode = ton.warehouse;
+  const list = useQuery({ queryKey: ['inventory-items', debounced, branchCode, warehouseCode, brandKey, skuKey, groupRole], queryFn: () => api.get<ItemRow[]>('/api/v1/inventory/items', { search: debounced, limit: 50, branchCode, warehouseCode, brands: brandKey || undefined, skus: skuKey || undefined, groupRole }), staleTime: 60_000 });
   const current = useQuery({ queryKey: ['inventory-items', 'name', p.value], enabled: Boolean(p.value), queryFn: () => api.get<ItemRow[]>('/api/v1/inventory/items', { search: p.value, limit: 5 }), staleTime: 5 * 60_000 });
-  const options = useMemo(() => (list.data ?? []).filter((x) => !only || only(x.sku)).map<PickOption>((x) => ({ code: x.sku, name: x.name, hint: x.unit || undefined, cells: [x.unit, x.stock ?? null] })), [list.data]);
+  const options = useMemo(() => (list.data ?? []).filter((x) => !only || only(x.sku)).map<PickOption>((x) => ({ code: x.sku, name: x.name, hint: x.unit || undefined, cells: [x.unit, ton.show ? x.stock ?? null : '–'] })), [list.data, ton.show]);
   return (
     <>
       <CodePicker
@@ -361,14 +482,25 @@ export function ItemPicker({ canAdd, only, brands, skus, ...p }: BaseProps & { c
         onSearch={setQ}
         loading={list.isFetching}
         emptyText={skuKey ? 'Không có mã khớp trong hàng hoá của hợp đồng' : brandKey ? 'Không có mặt hàng khớp thuộc nhãn đã chọn' : 'Không có mặt hàng khớp'}
-        columns={[{ label: 'ĐVT', width: 70 }, { label: branchCode ? `Tồn (${branchCode})` : 'Tồn', width: 90, num: true }]}
+        columns={[{ label: 'ĐVT', width: 70 }, { label: ton.label, width: 90, num: true }]}
         nameWidth={300}
         onAdd={canAdd && can('catalog:write') ? (t) => setAdding(t) : undefined}
         addLabel="Thêm mặt hàng"
       />
-      {adding !== null && (
+      {adding !== null && addInitial?.khai === 'DICH_VU' && (
+        <ThemNhanhDichVu ten={adding.trim() || addInitial?.name || ''} onSaved={(sku) => { setAdding(null); p.onChange(sku); }} onClose={() => setAdding(null)} />
+      )}
+      {adding !== null && addInitial?.khai !== 'DICH_VU' && (
         <Suspense fallback={null}>
-          <ProductEditor sku={null} initial={adding ? { name: adding.trim() } : undefined} onSaved={(sku) => { if (sku) p.onChange(sku); }} onClose={() => setAdding(null)} />
+          <ProductEditor sku={null}
+            initial={adding.trim() || addInitial?.name || addInitial?.unit || addInitial?.groupCode ? {
+              ...(addInitial?.groupCode ? { groupCode: addInitial.groupCode } : {}),
+              ...(adding.trim() || addInitial?.name ? { name: adding.trim() || addInitial?.name } : {}),
+              ...(addInitial?.unit ? { units: [{ unit: addInitial.unit, ratio: 1, isDefault: true, isPurchaseDefault: true, weightKg: null, note: '' }] } : {}),
+            } : undefined}
+            goiY={addInitial ? { taxRate: addInitial.taxRate, ncc: addInitial.ncc?.partnerCode ? [{ ...addInitial.ncc, incVat: false }] : undefined } : undefined}
+            {...(addInitial?.khai ? { khaiBanDau: addInitial.khai } : {})}
+            onSaved={(sku) => { if (sku) p.onChange(sku); }} onClose={() => setAdding(null)} />
         </Suspense>
       )}
     </>
@@ -396,4 +528,41 @@ export function ListPicker({ items, emptyText, strict = true, onAdd, addLabel, .
   }, [items, q, p.value]);
   const names = useMemo(() => new Map(items.map((x) => [x.code, x.name])), [items]);
   return <CodePicker {...p} strict={strict} options={options} nameOf={(c) => names.get(c)} onSearch={setQ} emptyText={emptyText} onAdd={onAdd} addLabel={addLabel} />;
+}
+
+// [2026-12-09 09:00 AM Nguyễn Văn Thủy] DM — thêm nhanh MÃ DỊCH VỤ (vd Dịch vụ điện, nước) từ dòng chứng từ chi phí: chỉ cần tên, mã tự sinh theo nhóm Dịch vụ;
+//   không ĐVT, giá bán, giá mua, không qua thẻ khai báo — tăng tốc khai báo (người dùng chốt 09/12). Khai thêm sau ở Danh mục nếu cần (đóng góp)
+function ThemNhanhDichVu({ ten, onSaved, onClose }: { ten: string; onSaved: (sku: string) => void; onClose: () => void }) {
+  // Tên mã dịch vụ dùng chung mọi kỳ: bỏ phần kỳ trên hoá đơn ("… tháng 10 năm 2026", "… kỳ 11/2026").
+  const [name, setName] = useState(ten.replace(/\s*[-–,(]?\s*(tháng|kỳ|ky|thang)\s*\d{1,2}(\s*(năm|nam|\/|-)\s*\d{2,4})?\s*\)?\s*$/i, '').trim().slice(0, 500));
+  const [err, setErr] = useState<string | null>(null);
+  const [dang, setDang] = useState(false);
+  const qc = useQueryClient();
+  const ghi = async () => {
+    if (!name.trim()) { setErr('Nhập tên dịch vụ'); return; }
+    setDang(true); setErr(null);
+    try {
+      // Đã có mã dịch vụ cùng tên (khai ở phiếu trước) → dùng lại mã đó, không báo trùng.
+      const sanCo = (await api.get<{ sku: string; name: string }[]>('/api/v1/inventory/items', { search: name.trim(), limit: 20, groupRole: 'service' }))
+        .find((r) => r.name.trim().toLowerCase() === name.trim().toLowerCase());
+      if (sanCo) { onSaved(sanCo.sku); return; }
+      const nhom = (await api.get<{ code: string; role?: string | null; isActive: boolean }[]>('/api/v1/item-classes/group')).find((c) => c.role === 'service' && c.isActive);
+      if (!nhom) throw new Error('Chưa có nhóm Dịch vụ ở Danh mục hàng hoá, dịch vụ (DM11)');
+      const { sku } = await api.get<{ sku: string }>('/api/v1/catalog/next-sku', { groupCode: nhom.code });
+      await api.put(`/api/v1/catalog/products/${encodeURIComponent(sku)}?new=1`, { name: name.trim(), groupCode: nhom.code });
+      void qc.invalidateQueries({ queryKey: ['inventory-items'] });
+      onSaved(sku);
+    } catch (e) { setErr(errorText(e)); setDang(false); }
+  };
+  return (
+    <Modal small title="Thêm nhanh mã dịch vụ" onClose={onClose}
+      footer={<><button className="btn" onClick={onClose}>Đóng</button><button className="btn btn-primary" disabled={dang} title={dang ? "Đang ghi mã dịch vụ — chờ xong" : "Ghi mã dịch vụ mới"} onClick={() => void ghi()}>Ghi</button></>}>
+      <div className="full">
+        <label>Tên dịch vụ (*)</label>
+        <input className={`input${err ? ' input-error' : ''}`} style={{ width: '100%' }} autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void ghi(); }} placeholder="vd Dịch vụ điện" />
+        {err && <small className="text-bad">{err}</small>}
+        <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>Mã tự sinh theo nhóm Dịch vụ. Không cần khai ĐVT, giá mua, giá bán — bổ sung ở Danh mục hàng hoá, dịch vụ khi cần.</div>
+      </div>
+    </Modal>
+  );
 }

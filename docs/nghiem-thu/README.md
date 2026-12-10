@@ -60,12 +60,57 @@ Mức: **đạt** (phần mềm tự giữ, có test / check) · **một phần*
 |---|---|---|
 | [NT-MH-001](mua-hang/NT-MH-001-ck-theo-thung-giai-doan.md) | Nhập mua có CK theo thùng / %, chương trình theo giai đoạn, quà, CKTT, hỗ trợ ngoài | Chờ nghiệm thu |
 | [NT-MH-004](mua-hang/NT-MH-004-chuyen-hang-xuong-shop.md) | Chuyển hàng xuống shop (MH19): tuỳ chọn làm tròn thùng, phân bổ khi kho thiếu (thiếu nhiều nhất / theo thứ tự shop / chia đều / chỉnh tay); mục ở menu Kho | Đã chốt |
+| [NT-MH-005](mua-hang/NT-MH-005-menu-danh-muc.md) | Menu Mua hàng: nhóm "Khai báo" đổi tên thành "Danh mục"; MH12, BH17 gom vào Phần riêng → Cấu hình | Đã chốt |
+| [NT-MH-006](mua-hang/NT-MH-006-mau-dang-ky-max-co-san-hang.md) | MH17 phiếu shop đăng ký max: nhập Excel, tệp mẫu có sẵn danh sách mặt hàng | Đã chốt |
+| [NT-MH-007](mua-hang/NT-MH-007-chi-nhanh-len-tieu-de.md) | MH17 phiếu hàng mới: chi nhánh lên tiêu đề cửa sổ, bỏ nhãn vàng; MH16 bỏ dải ô đếm | Đã chốt |
+| [NT-MH-008](mua-hang/NT-MH-008-mh16-bo-dong-chu-thich.md) | MH16: bỏ dòng chú thích; tệp mẫu nhập Excel có sẵn mặt hàng chưa có max | Đã chốt |
+| [NT-MH-009](mua-hang/NT-MH-009-o-so-go-tay.md) | MH16, MH17: ô số gõ tay nhận số lẻ đúng ("1.5" không còn thành 15) | Đã chốt |
+| [NT-MH-010](mua-hang/NT-MH-010-mh02-bo-o-dem.md) | MH02: bỏ dải ô đếm, lọc nhanh thành ô chọn "Hiện" | Đã chốt |
+| [NT-MH-012](mua-hang/NT-MH-012-don-vi-mua-hang-theo-cay.md) | Đơn vị mua hàng, kho tổng, shop tính theo cây cơ cấu hiện có (không bắt cấp 3, mã xx000) | Đã chốt |
+| [NT-MH-013](mua-hang/NT-MH-013-ve-cong-thuc-goi-y.md) | MH18: nút "Về công thức chuẩn" đổi tên "Về công thức gợi ý" | Đã chốt |
+| [NT-MH-014](mua-hang/NT-MH-014-mh19-bo-dong-api.md) | MH19: bỏ dòng chú thích API; cột Tồn kho xuất cạnh Thiếu / Chuyển | Đã chốt |
+| [NT-MH-015](mua-hang/NT-MH-015-lap-phieu-nhap-tu-don.md) | Đơn đặt đã duyệt: nút "Lập phiếu nhập kho từ đơn" bấm được | Đã chốt |
+| [NT-MH-016](mua-hang/NT-MH-016-max-de-nghi-khong-dien-san.md) | MH17 phiếu shop: max đề nghị không điền sẵn gợi ý; nút "Điền max gợi ý" | Đã chốt |
+| [NT-MH-017](mua-hang/NT-MH-017-chon-lai-chi-nhanh.md) | MH18, MH16: chọn lại đúng chi nhánh đang xem không treo / không mất số đang sửa | Đã chốt |
+| [NT-MH-018](mua-hang/NT-MH-018-mh16-nhap-excel-kiem-ma.md) | MH16 nhập Excel: kiểm mã hàng, mã kho trước khi ghi | Đã chốt |
+| [NT-MH-020](mua-hang/NT-MH-020-mh16-bo-theo-ma-hang.md) | MH16: bỏ chế độ "Theo mã hàng", luôn xem theo chi nhánh / shop | Đã chốt |
+| [NT-MH-021](mua-hang/NT-MH-021-mh19-bo-cuc-gon.md) | MH19: bố cục gọn, bỏ dải ô đếm (lọc nhanh thành ô "Hiện", số lên nút Chốt) | Đã chốt |
+| [NT-MH-019](mua-hang/NT-MH-019-lap-phieu-chuyen-kho-tu-de-nghi.md) | MH19: nút "Lập phiếu chuyển kho" từ đề nghị (KHO01 điền sẵn; duyệt xuất → Đã lên phiếu) | Đã chốt |
+| [NT-MH-022](mua-hang/NT-MH-022-mh17-thanh-loc-chuan.md) | MH17, MH16, MH02, MH19: thanh lọc chuẩn như MH11, một chi nhánh một lúc | Chờ nghiệm thu |
+| [NT-MH-023](mua-hang/NT-MH-023-mh19-tab-theo-ncc.md) | MH19: mỗi nhà cung cấp một tab (như file Excel công thức đặt hàng), NCC theo quy tắc MH02 | Chờ nghiệm thu |
+| [NT-MH-024](mua-hang/NT-MH-024-mh19-gon-bang.md) | MH19: bỏ khung cảnh báo vàng, mỗi kho nhận một tab (thay tab NCC), thanh công cụ gọn một hàng | Chờ nghiệm thu |
+| [NT-MH-025](mua-hang/NT-MH-025-mh02-tab-ncc.md) | MH02: mỗi nhà cung cấp một tab (như file Excel công thức đặt hàng); Lập đơn theo tab | Chờ nghiệm thu |
+| [NT-MH-026](mua-hang/NT-MH-026-ton-dau-hien-0.md) | MH24, MH25, ACC83: số lượng tồn (tồn đầu, tồn cuối, tồn) không có thì ghi 0 | Chờ nghiệm thu |
+| [NT-MH-027](mua-hang/NT-MH-027-an-canh-bao-kho-tong.md) | MH02, MH16, MH17, MH18, MH19: ẩn khung cảnh báo vàng "Chưa nhận được kho tổng" | Chờ nghiệm thu |
+| [NT-MH-028](mua-hang/NT-MH-028-mh02-mo-nhieu-don.md) | MH02: lập nhiều đơn đặt thì mở tất cả, mỗi đơn một ô ở thanh dưới; tab tên dài không đè nhau | Chờ nghiệm thu |
+| [NT-MH-029](mua-hang/NT-MH-029-mh02-cuon-ngang.md) | MH02 / MH16 / MH19 màn nhỏ: tên nhóm không trôi khi cuộn ngang, bỏ nút gợi ý trùng, thanh công cụ gọn | Chờ nghiệm thu |
+| [NT-MH-030](mua-hang/NT-MH-030-gia-mua-bang-0.md) | Giá mua khai bằng 0 có chủ đích: lập / duyệt được đơn đặt, phiếu nhập giá 0; cảnh báo lệch giá không "Infinity%" | Chờ nghiệm thu |
+| [NT-MH-031](mua-hang/NT-MH-031-o-gia-hop-dong-go-0.md) | Bảng giá mua hợp đồng / giá NCC: gõ 0 thì ô hiện 0, không trở lại "chưa thiết lập" | Chờ nghiệm thu |
+| [NT-MH-032](mua-hang/NT-MH-032-thue-tren-dong-gia-mua.md) | Thuế suất trên dòng giá mua (hợp đồng / giá NCC): mã chưa khai thuế bắt buộc chọn, không tự lấy 8%; loại thuế lấy từ danh mục | Chờ nghiệm thu |
+| [NT-MH-033](mua-hang/NT-MH-033-thue-theo-gia-hop-dong.md) | Đơn đặt / phiếu nhập lấy thuế suất theo dòng giá hợp đồng; tính thử không còn lỗi "Mã số thuế: không được để trống" | Chờ nghiệm thu |
+| [NT-MH-038](mua-hang/NT-MH-038-hoa-don-bi-thay-the.md) | Hoá đơn đầu vào "Bị thay thế" trên cổng thuế: không sửa, không huỷ, không lập chứng từ | Chờ nghiệm thu |
+| [NT-MH-035](mua-hang/NT-MH-035-don-dat-gia-0.md) | Đơn đặt hàng / phiếu nhập mua có dòng hàng mua chưa có giá: vẫn lập / duyệt được, hỏi xác nhận trước | Chờ nghiệm thu |
+| [NT-MH-036](mua-hang/NT-MH-036-don-da-lap-nhap-mua.md) | Đơn đặt hàng: trạng thái "Đã lập nhập mua" ở danh sách MH11 và đầu form đơn | Chờ nghiệm thu |
+| [NT-MH-037](mua-hang/NT-MH-037-sua-gia-don-dat.md) | Đơn đặt hàng: đơn giá sửa tay được (tự điền sẵn giá hợp đồng / giá NCC) | Chờ nghiệm thu |
+| [NT-MH-050](mua-hang/NT-MH-050-mh11-dau-phieu-chia-nhom.md) | MH11 — đầu phiếu chia 3 nhóm (Nhà cung cấp · căn cứ · Chứng từ · Thanh toán), Diễn giải một hàng | Chờ nghiệm thu |
+| [NT-MH-051](mua-hang/NT-MH-051-mh11-danh-sach-gon.md) | MH11 danh sách theo khung chung (thanh nút một hàng, Bộ lọc, cột Trạng thái / Chức năng), bảng giãn kín màn, Xem nhanh cao cố định, thanh nút một hàng; bỏ dòng gợi ý phím trên phiếu mua | Chờ nghiệm thu |
+| [NT-MH-052](mua-hang/NT-MH-052-phieu-mua-o-chon-tro-ly.md) | Phiếu mua: ô có + theo chuẩn chung (Hợp đồng), bỏ nút "Chọn…" trùng việc, ô ngày đủ rộng, Trợ lý mua hàng ở thanh công cụ mép phải | Chờ nghiệm thu |
+| [NT-MH-053](mua-hang/NT-MH-053-cho-ghi-tang-2411.md) | Mua TSCĐ / CCDC / CP chờ phân bổ cách "Chờ ghi tăng": phiếu mua Nợ 2411 không bắt khai thẻ; lập thẻ sau ghi Nợ 211 / 213 / 242 / Có 2411; báo cáo số dư chờ ghi tăng, cảnh báo khoá kỳ | Chờ nghiệm thu |
+| [NT-MH-054](mua-hang/NT-MH-054-bang-dong-cong-ghim-chuc-nang.md) | Phiếu mua: dòng Cộng kẻ ô theo cột (tổng SL / CK / tiền / thuế đúng ô), bỏ "Điền mặt hàng của NCC · Ctrl + V" dưới dòng trống, ô Tên NCC thẳng hàng; DataGrid tự ghim cột cuối "Chức năng" | Chờ nghiệm thu |
 | [NT-HT-001](he-thong/NT-HT-001-so-do-to-chuc.md) | Sơ đồ tổ chức làm gốc: cây 3 cấp, gắn chi nhánh, mua hàng theo cây, bộ lọc cây chi nhánh / kho | Chờ nghiệm thu |
 | [NT-KHO-001](kho/NT-KHO-001-ton-o-chon-hang-theo-kho-xuat.md) | Ô chọn mặt hàng ở phiếu chuyển kho hiện tồn theo kho xuất, ngày phiếu | Đã chốt |
 | [NT-KHO-002](kho/NT-KHO-002-kiem-ke-kho.md) | Kiểm kê kho theo lô / HSD: biên bản kiểm kê → xác minh → quyết định xử lý; chênh lệch vào 1381 / 3381, hàng kém phẩm chất sang kho cách ly, tất toán theo quyết định | Đã chốt |
-| [NT-KHO-003](kho/NT-KHO-003-chan-xuat-am.md) | Công tắc "Cho phép xuất quá số tồn" — chặn ở màn lập tay trong kế toán | Đã chốt |
+| [NT-KHO-003](kho/NT-KHO-003-chan-xuat-am.md) | Công tắc "Cho phép xuất quá số tồn" — chặn ở màn lập tay trong kế toán (đã làm KHO01; MH11 chưa) | Chờ nghiệm thu |
 | [NT-KHO-004](kho/NT-KHO-004-hang-giu-ho-chi-so-luong.md) | Hàng nhận giữ hộ (KNB) chỉ ghi số lượng: bỏ giá trị dòng kho giữ hộ, chặn chuyển giữ hộ ↔ của mình, giá vốn tính riêng | Đã chốt |
+| [NT-KHO-005](kho/NT-KHO-005-acc83-tach-chuyen-kho.md) | ACC83 Tổng hợp tồn kho: tách chuyển kho khỏi nhập / xuất, tổng cộng bỏ trùng chuyển kho nội bộ | Chờ nghiệm thu |
+| [NT-KHO-006](kho/NT-KHO-006-tong-so-luong-ben-phai.md) | KHO01 Phiếu chuyển kho: ô "Tổng số lượng" ở góc phải như các phiếu khác | Chờ nghiệm thu |
+| [NT-KHO-007](kho/NT-KHO-007-kiem-ke-khong-du-chat-luong.md) | Biên bản kiểm kê: gộp Kém PC + Mất PC thành "Không đủ chất lượng" | Chờ nghiệm thu |
+| [NT-KHO-008](kho/NT-KHO-008-kiem-ke-them-dong-tay.md) | Biên bản kiểm kê: nút "+ Thêm dòng" cho hàng / lô / HSD không có trong sổ | Chờ nghiệm thu |
+| [NT-KHO-009](kho/NT-KHO-009-giao-dien-khung-nghiep-vu-kho.md) | Giao diện khung chung cho KHO08 / KHO09 / KHO01 / KHO02 (như mua hàng) | Chờ nghiệm thu |
+| [NT-KHO-010](kho/NT-KHO-010-duyet-phieu-nhap-xuat-kho-lap-o-kho.md) | Phiếu nhập / xuất kho lập ở Kho: Ghi = chờ duyệt, Duyệt mới ghi sổ (quyền duyệt riêng) | Chờ nghiệm thu |
+| [NT-KHO-011](kho/NT-KHO-011-quyen-thu-kho-va-kiem-ke.md) | Vai Nhân viên làm thủ kho (lập phiếu kho, chuyển, nhận, kiểm kê nháp); quyết định kiểm kê chỉ Kế toán trưởng, 4 quyền kiểm kê rủi ro cao | Chờ nghiệm thu |
 | [NT-QUY-001](quy/NT-QUY-001-dinh-kem-chung-tu-goc.md) | Đính kèm chứng từ gốc trên phiếu tiền, phiếu chuyển tiền, phiếu kho | Đã chốt |
+| [NT-QUY-002](quy/NT-QUY-002-acc51-54-du-chung-tu-cua-but-toan-tien.md) | ACC51–54 thấy đủ chứng từ của mọi bút toán tiền: khung tiền từ chứng từ khác ở cả bốn màn phiếu, gom theo chi nhánh và ngày ghi sổ của dòng sổ, hiện phiếu tay lỗi định khoản | Đã chốt |
 | [NT-DM-001](danh-muc/NT-DM-001-bo-ten-tieng-anh-tai-khoan.md) | Bỏ tên tiếng Anh của tài khoản (ACC1, API, Excel, dữ liệu mẫu, CSDL — chép giá trị cũ sang bảng lưu) | Nháp |
 | [NT-DM-002](danh-muc/NT-DM-002-sua-loi-danh-muc.md) | Sửa lỗi danh mục mức cao, trung bình: thêm trùng mã ghi đè, xoá cha còn con / mục đang dùng, vòng nhóm cha, gợi ý NCC ngừng | Chờ nghiệm thu |
 | [NT-DM-003](danh-muc/NT-DM-003-nhap-xuat-excel.md) | Xuất Excel dùng được để nhập lại (tiêu đề cột, đường dẫn nhóm hàng, thuế suất bắt buộc khi nhập mặt hàng mới); nhập giá bán từ Excel ở DM14 | Đã chốt |
@@ -84,5 +129,8 @@ Mức: **đạt** (phần mềm tự giữ, có test / check) · **một phần*
 | [NT-DM-016](danh-muc/NT-DM-016-khach-hang-dien-thoai-nhap-excel.md) | DM12: "Di động" → "Điện thoại"; nhập Excel khách hàng đủ cột của form, cột liên kết tra theo tên | Đã chốt |
 | [NT-DM-017](danh-muc/NT-DM-017-mau-nhap-gia-co-san-hang.md) | DM14: tệp mẫu nhập giá có sẵn mọi mặt hàng / ĐVT của bảng giá (giá đang có điền sẵn) | Đã chốt |
 | [NT-DM-018](danh-muc/NT-DM-018-bien-the-chi-ma-cuoi.md) | DM10: mã biến thể chỉ thêm ở cuối mã cha (bỏ ô chữ đầu; mã mới có chữ đầu bị chặn) | Đã chốt |
+| [NT-DM-019](danh-muc/NT-DM-019-ma-nhom-khi-nhap-excel.md) | Nhập mặt hàng từ Excel: bước kiểm tra hiện mã ngành / nhãn / nhóm như DM11 (không hiện mã nội bộ) | Chờ nghiệm thu |
+| [NT-DM-020](danh-muc/NT-DM-020-thoi-han-su-dung.md) | Thời hạn sử dụng của mặt hàng (ngày / tháng 30 ngày / năm 365 ngày, tính từ NSX hoặc ngày nhập): phiếu nhập tự tính hạn dùng | Chờ nghiệm thu |
+| [NT-DM-021](danh-muc/NT-DM-021-thue-gtgt-mat-hang-khong-bat-buoc.md) | Thuế suất GTGT của mặt hàng không bắt buộc; POS không bán mã chưa khai thuế, phiếu bán / mua bắt chọn thuế tay, khuyến mại / phí ship báo lỗi thay vì tính 0% | Chờ nghiệm thu |
 
 Bộ 25 tình huống mua hàng cũ: `docs/kiem-thu/ke-hoach-test-mua-hang.xlsx` và test `apps/api/test/mua-hang-25-tinh-huong.test.ts`.

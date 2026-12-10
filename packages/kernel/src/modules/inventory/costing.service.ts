@@ -68,11 +68,11 @@ import { db, type Db } from '@bizcity/platform/db/client';
 import { env } from '@bizcity/platform/config/env';
 import { Errors } from '@bizcity/platform/core/errors';
 // [2026-11-22 11:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-040 — B10b (S040-23): bỏ mật khẩu viết sẵn trong mã (SC-SEC-5) — khuôn CK-3
-import { checkEnvPassword } from '@bizcity/platform/core/security/tool-password';
+import { checkConfigPassword } from '@bizcity/platform/core/security/tool-password';
 import { writeAudit } from '@bizcity/platform/core/audit';
 import type { AuthContext } from '@bizcity/platform/core/auth';
 import { eventStore } from '../documents/event-store.js';
-import { partnerRepository } from '@bizcity/platform/masterdata/partner.repository';
+import { partnerRepository } from '@ketoan/legacy/masterdata/partner.repository';
 import { postingConfigRepository } from '../posting-config/posting-config.repository.js';
 import { AccountResolver } from '../posting/account-resolver.js';
 import { stripPairTags } from '../posting/pair-tags.js';
@@ -94,7 +94,7 @@ export function parsePeriod(s: string): Period {
 
 /** Khoá dòng giá vốn: (nhóm tính giá, khoá mặt hàng). Khoá mặt hàng = item_id; dòng chưa có item_id → mã ([2026-11-04 01:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-024 — G2). */
 const key = (group: string, ikey: string) => `${group}|${ikey}`;
-// [2026-11-17 Nguyễn Văn Thủy] GIÁ VỐN TÁCH THEO LOẠI KHO (0155): loại kho bỏ chọn "tính chung" thì nhóm tính giá = đơn vị hạch toán + "~" + mã
+// [2026-11-17 12:00 AM Nguyễn Văn Thủy] HT — GIÁ VỐN TÁCH THEO LOẠI KHO (0155): loại kho bỏ chọn "tính chung" thì nhóm tính giá = đơn vị hạch toán + "~" + mã
 // loại kho. Nhóm tính giá trong code là chuỗi "<đơn vị>" hoặc "<đơn vị>~<loại kho>"; lưu inventory_costs.cost_group + wh_type (đóng góp)
 const baseGroup = (g: string | null) => (g ?? '').split('~')[0]!;
 const typeOfGroup = (g: string) => g.split('~')[1] ?? '';
@@ -150,12 +150,12 @@ interface CostRow {
   giftOpening: number;
   giftIn: number;
   giftOut: number;
-  /** [2026-11-17 Nguyễn Văn Thủy] dòng chảy trong kỳ theo loại (0152) (đóng góp) */
+  /** [2026-11-17 12:00 AM Nguyễn Văn Thủy] HT — dòng chảy trong kỳ theo loại (0152) (đóng góp) */
   d: FlowDetail;
   /** ĐGBQ đầu kỳ nhập từ Excel. */
   importUnit?: number;
 }
-// [2026-11-17 Nguyễn Văn Thủy] CÔNG THỨC GIÁ VỐN TUỲ CHỌN (0153): mỗi lần tính chọn một bộ lựa chọn (đóng góp)
+// [2026-11-17 12:00 AM Nguyễn Văn Thủy] HT — CÔNG THỨC GIÁ VỐN TUỲ CHỌN (0153): mỗi lần tính chọn một bộ lựa chọn (đóng góp)
 export interface CostFormula {
   /** Giá nhập: net = chưa VAT, đã trừ CK; before_discount = chưa VAT, chưa trừ CK; with_vat = gồm VAT, đã trừ CK. */
   price: 'net' | 'before_discount' | 'with_vat';
@@ -215,7 +215,7 @@ async function monthFlows(trx: Db, tenantId: string, p: Period, sep: string[] = 
 export const returnValue = returnValueAtOpening;
 
 /**
- * [2026-11-17 Nguyễn Văn Thủy] Hàng trả NCC theo phiếu, có trần (sổ nội bộ): SL trả = SL tồn đầu + SL nhập → lấy hết giá trị đang có;
+ * [2026-11-17 12:00 AM Nguyễn Văn Thủy] HT — Hàng trả NCC theo phiếu, có trần (sổ nội bộ): SL trả = SL tồn đầu + SL nhập → lấy hết giá trị đang có;
  * khác: tiền trên phiếu ≤ giá trị đang có → tiền trên phiếu, lớn hơn → giá trị đang có. Không có hàng nào để so → tiền trên phiếu (đóng góp)
  */
 export function returnValueCapped(qty: number, amount: number, r: { openingQty: number; openingValue: number; inQty: number; inValue: number }): number {
@@ -280,7 +280,7 @@ async function computeMonth(trx: Db, tenantId: string, p: Period, imports?: Map<
     r.openingQty = Number(pr.closing_qty) - r.giftOpening;
     r.openingValue = Number(pr.closing_value);
   }
-  // [2026-11-17 Nguyễn Văn Thủy] nhập Excel = ĐGBQ ĐẦU KỲ: giá trị tồn đầu = SL tồn đầu × đơn giá nhập, rồi bình quân với chứng từ trong kỳ (đóng góp)
+  // [2026-11-17 12:00 AM Nguyễn Văn Thủy] HT — nhập Excel = ĐGBQ ĐẦU KỲ: giá trị tồn đầu = SL tồn đầu × đơn giá nhập, rồi bình quân với chứng từ trong kỳ (đóng góp)
   for (const r of rows.values()) {
     const fixed = imported.get(r.ikey);
     if (fixed === undefined) continue;
@@ -315,10 +315,10 @@ async function computeMonth(trx: Db, tenantId: string, p: Period, imports?: Map<
         r.inValue += goods(f) + (formula.costAlloc ? f.alloc : 0);
         r.d.purchaseQty += f.qty;
         r.d.purchaseValue += goods(f);
-        if (formula.costAlloc) r.d.costAlloc += f.alloc; // [2026-11-17 Nguyễn Văn Thủy] chi phí mua hàng phân bổ (vận chuyển…) tách cột riêng (đóng góp)
+        if (formula.costAlloc) r.d.costAlloc += f.alloc; // [2026-11-17 12:00 AM Nguyễn Văn Thủy] HT — chi phí mua hàng phân bổ (vận chuyển…) tách cột riêng (đóng góp)
         break;
       case 'purchase_return': {
-        // [2026-11-17 Nguyễn Văn Thủy] hàng trả NCC gom lại, định giá sau khi đủ tồn đầu + nhập trong kỳ (trần, chênh lệch) (đóng góp)
+        // [2026-11-17 12:00 AM Nguyễn Văn Thủy] HT — hàng trả NCC gom lại, định giá sau khi đủ tồn đầu + nhập trong kỳ (trần, chênh lệch) (đóng góp)
         const k = key(f.group, f.ikey);
         const cur = returns.get(k) ?? { qty: 0, amount: 0 };
         cur.qty += -f.qty;
@@ -534,14 +534,16 @@ interface CogsMovement {
   warehouseCode: string;
   /** Mục đích xuất của phiếu điều chỉnh kho (purposeCode trên chứng từ). */
   purposeCode: string | null;
+  /** TK đối ứng kế toán chọn trên phiếu kho (extra.counterAccount, ưu tiên hơn TK của mục đích) (0220). */
+  counterAccount?: string | null;
 }
 
 async function unvaluedMovements(trx: Db, tenantId: string, p: Period, sep: string[] = []): Promise<CogsMovement[]> {
-  const res = await sql<{ event_id: string; branch_id: string; code: string; name: string; grp: string; kind: string; sku: string; ikey: string; reason_code: string | null; is_gift: boolean; counter_branch_id: string | null; ccode: string | null; cname: string | null; cgrp: string | null; qty: string; wh: string; purpose: string | null }>`
+  const res = await sql<{ event_id: string; branch_id: string; code: string; name: string; grp: string; kind: string; sku: string; ikey: string; reason_code: string | null; is_gift: boolean; counter_branch_id: string | null; ccode: string | null; cname: string | null; cgrp: string | null; qty: string; wh: string; purpose: string | null; cacc: string | null }>`
     SELECT m.event_id::text, m.branch_id, b.code, b.name, ${GRP} AS grp, m.kind, m.sku, COALESCE(m.item_id, m.sku) AS ikey, m.reason_code, m.is_gift, COALESCE(m.warehouse_code, '') AS wh,
            m.counter_branch_id, cb.code AS ccode, cb.name AS cname,
            CASE WHEN cb.id IS NULL THEN NULL ELSE ${CGRP} END AS cgrp,
-           SUM(m.qty) AS qty, NULLIF(ev.payload->>'purposeCode', '') AS purpose
+           SUM(m.qty) AS qty, NULLIF(ev.payload->>'purposeCode', '') AS purpose, NULLIF(ev.payload->'extra'->>'counterAccount', '') AS cacc
       FROM inventory_movements m
       JOIN branches b ON b.id = m.branch_id
       LEFT JOIN branches cb ON cb.id = m.counter_branch_id
@@ -551,9 +553,9 @@ async function unvaluedMovements(trx: Db, tenantId: string, p: Period, sep: stri
      WHERE m.tenant_id = ${tenantId} AND m.amount IS NULL
        AND m.kind IN ('sale', 'sale_return', 'transfer_out', 'transfer_in', 'adjust_out', 'adjust_in')
        AND m.doc_date BETWEEN ${firstDay(p)}::date AND ${lastDay(p)}::date
-     GROUP BY m.event_id, m.branch_id, b.code, b.name, 5, m.kind, m.sku, 8, m.reason_code, m.is_gift, 11, m.counter_branch_id, cb.code, cb.name, 15, 17
+     GROUP BY m.event_id, m.branch_id, b.code, b.name, 5, m.kind, m.sku, 8, m.reason_code, m.is_gift, 11, m.counter_branch_id, cb.code, cb.name, 15, 17, 18
      HAVING SUM(m.qty) <> 0`.execute(trx);
-  return res.rows.map((r) => ({ eventId: r.event_id, branchId: r.branch_id, branchCode: r.code, branchName: r.name, group: r.grp, kind: r.kind, sku: r.sku, ikey: r.ikey, reasonCode: r.reason_code, isGift: r.is_gift, counterBranchId: r.counter_branch_id, counterCode: r.ccode, counterName: r.cname, counterGroup: r.cgrp, qty: Number(r.qty), warehouseCode: r.wh, purposeCode: r.purpose }));
+  return res.rows.map((r) => ({ eventId: r.event_id, branchId: r.branch_id, branchCode: r.code, branchName: r.name, group: r.grp, kind: r.kind, sku: r.sku, ikey: r.ikey, reasonCode: r.reason_code, isGift: r.is_gift, counterBranchId: r.counter_branch_id, counterCode: r.ccode, counterName: r.cname, counterGroup: r.cgrp, qty: Number(r.qty), warehouseCode: r.wh, purposeCode: r.purpose, counterAccount: r.cacc }));
 }
 
 export interface CostingResult {
@@ -573,7 +575,7 @@ export interface CostingResult {
 export interface CostImportRow { sku: string; unitCost: number; name?: string }
 
 /**
- * [2026-11-17 Nguyễn Văn Thủy] Kiểm tra tệp giá vốn bình quân đầu kỳ (không ghi): từng dòng — mã có trong danh mục, giá là số ≥ 0;
+ * [2026-11-17 12:00 AM Nguyễn Văn Thủy] HT — Kiểm tra tệp giá vốn bình quân đầu kỳ (không ghi): từng dòng — mã có trong danh mục, giá là số ≥ 0;
  * mã lặp nhiều dòng thì dòng sau báo lặp (lấy dòng đầu); mã đã có giá nhập của tháng → "Cập nhật", chưa có → "Thêm mới" (đóng góp)
  */
 export async function checkCostImport(auth: AuthContext, period: string, rows: { row: number; sku?: string; name?: string; unitCost?: string | number | null }[]) {
@@ -612,15 +614,15 @@ export const costingService = {
   // để lại đơn giá và các chi nhánh trước đã ghi)
   async runIn(trx: ActionTx, auth: AuthContext, input: { period: string; imported?: CostImportRow[]; clearImport?: boolean; from?: string; to?: string; costCenter?: string; scope?: { kind: 'node' | 'shop'; code: string }; separateTypes?: string[] }): Promise<CostingResult> {
     const p = parsePeriod(input.period);
-    // [2026-11-17 Nguyễn Văn Thủy] phạm vi chọn trên cây cơ cấu (nút bất kỳ hoặc một shop): đặt làm điểm tính giá vốn rồi tính (0151) (đóng góp)
+    // [2026-11-17 12:00 AM Nguyễn Văn Thủy] HT — phạm vi chọn trên cây cơ cấu (nút bất kỳ hoặc một shop): đặt làm điểm tính giá vốn rồi tính (0151) (đóng góp)
     // Công thức: không chọn khi tính — lấy công thức đang áp dụng cho tháng (apply_from lớn nhất <= tháng); chưa có thì mặc định trong mã.
     const fr = (await sql<{ code: string; name: string; options: unknown }>`
       SELECT code, name, options FROM costing_formulas WHERE tenant_id = ${auth.tenantId}
          AND apply_from <> '' AND apply_from <= ${input.period} ORDER BY apply_from DESC LIMIT 1`.execute(trx)).rows[0];
     const formula = formulaOf(fr?.options);
     const formulaInfo = { code: fr?.code ?? 'MD', name: fr?.name ?? 'Mặc định (giá Net)', formula };
-    // [2026-11-17 Nguyễn Văn Thủy] loại kho tính giá vốn riêng (bỏ chọn ở ô Loại kho tính chung) (đóng góp)
-    // [2026-11-20 kiennt] NT-KHO-004 — loại kho không thuộc sở hữu (giữ hộ) luôn tính riêng: tồn giữ hộ (giá trị 0) không kéo đơn giá kho của đơn vị (đóng góp)
+    // [2026-11-17 12:00 AM Nguyễn Văn Thủy] HT — loại kho tính giá vốn riêng (bỏ chọn ở ô Loại kho tính chung) (đóng góp)
+    // [2026-11-20 12:00 AM kiennt] NT-KHO-004 — loại kho không thuộc sở hữu (giữ hộ) luôn tính riêng: tồn giữ hộ (giá trị 0) không kéo đơn giá kho của đơn vị (đóng góp)
     const sepChon = [...new Set((input.separateTypes ?? []).map((x) => x.trim().toUpperCase()).filter(Boolean))].sort();
     const sep = [...new Set([...sepChon, ...(await loaiKhoGiuHo(trx, auth.tenantId)).map((x) => x.toUpperCase())])].sort();
     if (input.scope) {
@@ -723,7 +725,7 @@ export const costingService = {
       }
     }
 
-    // [2026-11-17 Nguyễn Văn Thủy] chọn chi nhánh trên Cơ cấu tổ chức: đơn giá vẫn tính chung một lượt (chuyển hàng giữa chi nhánh khớp giá),
+    // [2026-11-17 12:00 AM Nguyễn Văn Thủy] HT — chọn chi nhánh trên Cơ cấu tổ chức: đơn giá vẫn tính chung một lượt (chuyển hàng giữa chi nhánh khớp giá),
     // chỉ ra phiếu giá vốn cho shop thuộc chi nhánh đã chọn (đóng góp)
     if (input.costCenter) {
       const keep = new Set((await sql<{ id: string }>`SELECT b.id::text FROM branches b JOIN accounting_units u ON u.id = b.accounting_unit_id
@@ -778,7 +780,7 @@ export const costingService = {
   },
 };
 
-// [2026-11-17 Nguyễn Văn Thủy] lưu LẦN TÍNH GIÁ VỐN theo chi nhánh (0150): mốc cơ cấu (id + uid của nút), kỳ, khoảng ngày, tổng, phiếu,
+// [2026-11-17 12:00 AM Nguyễn Văn Thủy] HT — lưu LẦN TÍNH GIÁ VỐN theo chi nhánh (0150): mốc cơ cấu (id + uid của nút), kỳ, khoảng ngày, tổng, phiếu,
 // bảng đơn giá các mã của chi nhánh tại lần tính (đóng góp)
 async function recordRuns(trx: Db, auth: AuthContext, a: { p: Period; from: string; to: string; costCenter?: string; branches: CostingResult['branches']; imported: number; formula: { code: string; name: string; formula: CostFormula }; separateTypes: string[] }): Promise<string[]> {
   // Điểm tính giá vốn = đơn vị (branches) gắn với đơn vị hạch toán (0174).
@@ -818,11 +820,11 @@ export const costingFormulas = {
     return rows.rows.map((r) => ({ code: r.code, name: r.name, options: formulaOf(r.options), applyFrom: r.apply_from, note: r.note, updatedBy: r.updated_by, updatedAt: new Date(r.updated_at).toISOString() }));
   },
   /**
-   * [2026-11-17 Nguyễn Văn Thủy] Đổi công thức giá vốn: công thức mới áp dụng TỪ một tháng trở đi (tháng trước giữ công thức cũ).
+   * [2026-11-17 12:00 AM Nguyễn Văn Thủy] HT — Đổi công thức giá vốn: công thức mới áp dụng TỪ một tháng trở đi (tháng trước giữ công thức cũ).
    * Cần mật khẩu; không áp vào tháng đã khoá sổ (có khoá ở tháng đó hoặc sau). Cùng tháng áp dụng thì thay công thức cũ của tháng đó (đóng góp)
    */
   async saveIn(trx: Db, auth: AuthContext, i: { name: string; options: Partial<CostFormula>; applyFrom: string; password: string; note?: string }) {
-    checkEnvPassword(i.password, 'đổi công thức giá vốn', ['COSTING_FORMULA_PASSWORD', 'RESTORE_DEFAULT_PASSWORD', 'CATALOG_WIPE_PASSWORD']);
+    await checkConfigPassword(trx, auth.tenantId, i.password, 'đổi công thức giá vốn', 'costingPassword', ['COSTING_FORMULA_PASSWORD', 'RESTORE_DEFAULT_PASSWORD', 'CATALOG_WIPE_PASSWORD']);
     const y = Number(i.applyFrom.slice(0, 4)), m = Number(i.applyFrom.slice(5, 7));
     const locked = (await sql<{ y: number; m: number }>`
       SELECT p.year AS y, p.month AS m FROM period_locks l JOIN fiscal_periods p ON p.id = l.period_id
@@ -910,7 +912,7 @@ async function postBranch(
     // dòng kho (ảnh chụp); dòng sổ cái gắn item_id theo mã đó (0066) nên vẫn về đúng định danh.
     const productSku = m.sku;
     const group = resolver.groupForSku(m.sku);
-    // [2026-11-13 Nguyễn Văn Thủy] TK kho theo loại kho của kho xuất / nhập (ưu tiên hơn TK kho của quy tắc) (đóng góp)
+    // [2026-11-13 12:00 AM Nguyễn Văn Thủy] HT — TK kho theo loại kho của kho xuất / nhập (ưu tiên hơn TK kho của quy tắc) (đóng góp)
     const wh = resolver.warehouseAccount(m.warehouseCode, a.branchCode);
     const inventory = wh ?? group.inventory_account;
     const out = m.qty < 0;
@@ -941,8 +943,9 @@ async function postBranch(
       case 'adjust_out':
       case 'adjust_in': {
         const increase = m.kind === 'adjust_in';
-        // [2026-11-15 Nguyễn Văn Thủy] TK đối ứng theo Mục đích xuất của phiếu, không có thì thừa / thiếu chờ xử lý (đóng góp)
-        const counter = m.purposeCode ? resolver.purposeAccount(m.purposeCode, increase)
+        // [2026-11-15 12:00 AM Nguyễn Văn Thủy] HT — TK đối ứng theo Mục đích xuất của phiếu, không có thì thừa / thiếu chờ xử lý (đóng góp)
+        // [2026-12-07 06:00 PM Nguyễn Văn Thủy] HT — TK đối ứng kế toán chọn trên phiếu thắng TK của mục đích (đóng góp)
+        const counter = m.counterAccount ? resolver.chosenAccount(m.counterAccount, 'TK đối ứng trên phiếu kho') : m.purposeCode ? resolver.purposeAccount(m.purposeCode, increase)
           : increase ? resolver.counterOr(undefined, 'stock_surplus', 'tài khoản hàng thừa chờ xử lý') : resolver.counterOr(undefined, 'stock_shortage', 'tài khoản hàng thiếu chờ xử lý');
         const tags = { biz: increase ? 'stock_increase' : 'stock_decrease', reason: m.reasonCode, ...lockInv(increase) };
         if (increase) b.add({ tags, part: 'goods', productSku, debitAccount: inventory, creditAccount: counter, amount, creditPartnerId: own, description: 'Điều chỉnh tăng kho (theo giá vốn)' });
@@ -951,7 +954,7 @@ async function postBranch(
       }
     }
   }
-  // [2026-11-17 Nguyễn Văn Thủy] chênh lệch hàng trả NCC: tồn kho trên sổ đã giảm theo tiền trên phiếu trả, đưa về đúng giá trị trừ khỏi công thức (đóng góp)
+  // [2026-11-17 12:00 AM Nguyễn Văn Thủy] HT — chênh lệch hàng trả NCC: tồn kho trên sổ đã giảm theo tiền trên phiếu trả, đưa về đúng giá trị trừ khỏi công thức (đóng góp)
   for (const d of a.returnDiffs) {
     const acc = resolver.counterOr(undefined, 'purchase_return_diff', 'tài khoản chênh lệch hàng trả nhà cung cấp');
     const inventory = resolver.groupForSku(d.sku).inventory_account;

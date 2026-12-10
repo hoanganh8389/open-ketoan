@@ -84,7 +84,7 @@ export function MstNhanHoaDon({ onClose }: { onClose: () => void }) {
             <div style={{ fontSize: 12.5, marginBottom: 6 }}>
               {d.list.length
                 ? <>Đang nhận: <b className="mono">{d.list.join(', ')}</b></>
-                : <>Chưa cấu hình: đang nhận theo MST đơn vị {d.tenantTaxCode ? <b className="mono">{d.tenantTaxCode}</b> : <span className="badge badge-warn" title="HT03 chưa khai MST: hoá đơn nào cũng nhận">chưa khai MST</span>} và mọi chi nhánh của nó.</>}
+                : <>Chưa cấu hình: đang nhận theo MST đơn vị {d.tenantTaxCode ? <b className="mono">{d.tenantTaxCode}</b> : <span className="badge badge-warn" title="HT03 chưa thiết lập MST: hoá đơn nào cũng nhận">chưa thiết lập MST</span>} và mọi chi nhánh của nó.</>}
               {doi && <span className="badge badge-warn" style={{ marginLeft: 8 }} title="Bấm Ghi để áp danh sách mới">Chưa ghi</span>}
             </div>
             <table className="mh-mini">

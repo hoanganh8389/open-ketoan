@@ -1,4 +1,5 @@
 // @bizcity-layer P apps/api
+import './ketoan-legacy-nap.js'; // đổi nguồn lõi 0.7 — nạp trước mọi import khác
 // [2026-10-29 10:24 PM Johnny Chu - Chu Hoàng Anh] INIT — khởi tạo Bizcity Core Framework: sổ cái chỉ thêm, cửa nạp sự việc, CANON, hợp đồng, bộ kiểm chuẩn.
 // [2026-10-30 09:58 AM Johnny Chu - Chu Hoàng Anh] PHASE-002 — nhãn lớp @bizcity-layer, đồ thị phụ thuộc mốc, bản nháp API module-sdk.
 // [2026-10-30 07:46 PM Johnny Chu - Chu Hoàng Anh] PHASE-006 — transactional outbox, subscriber, đồng hồ, correlation_id.
@@ -37,6 +38,8 @@ async function start(): Promise<void> {
   const app = await withSite(DEFAULT_SITE_ID, () => buildApp());
   // Dispatcher sự kiện + đồng hồ (bizcity_event@1): chạy nhiều bản API cùng lúc vẫn đúng nhờ SKIP LOCKED + khoá chống trùng.
   const stopEvents = startEventRuntime(app.log);
+  // [2026-11-27 12:05 PM Nguyễn Văn Thủy] SO-DU — sửa phiếu số dư cũ ghi phần lệch vào TK thật → TK trung gian 999 (chạy nền, lỗi không chặn khởi động) (đóng góp)
+  // [2026-12-06 04:10 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-12b: không còn tự sửa số dư đầu kỳ cũ lúc khởi động (ghi sổ khi start bị cấm, UAR-05B §B3); dùng lệnh bảo trì apps/api/src/cli/maintenance.ts opening-repair (docs/ops/NANG-CAP-SO-DU-DAU-KY.md)
 
   const shutdown = async (signal: string) => {
     app.log.info(`Nhận ${signal}, đang dừng…`);

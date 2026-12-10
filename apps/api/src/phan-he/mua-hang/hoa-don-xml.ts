@@ -4,7 +4,7 @@
  * NHẬN HOÁ ĐƠN ĐIỆN TỬ XML: một tệp XML (tải tay trên màn MH22 hoặc cầu nối gửi lên) thành một hoá đơn NCC, kèm mọi tệp gốc để mở xem lại.
  *   Kiểm     đúng khuôn, đúng người mua (MST thuộc danh sách MST nhận hoá đơn — mst-nhan-hoa-don.ts)
  *   NCC      tìm theo MST người bán; chưa có thì tự tạo, mã = MST
- *   Trạng thái cơ quan thuế: bị thay thế / bị huỷ không nhập, tránh tính tiền hai lần
+ *   Trạng thái cơ quan thuế: bị thay thế / bị huỷ vẫn lưu để thống kê, truy vết; khoá sửa, không vào đối soát phiếu nhập (tránh tính hai lần)
  *   Trùng    không tạo lại, chỉ đính thêm tệp mới (PDF thường có sau XML)
  * Dòng nhận được mã nhưng chưa rõ ĐVT bên mình thì để chưa nhận diện, không đoán ĐVT: kế toán chọn ở MH22.
  */
@@ -16,10 +16,12 @@ import type { Db } from '../../db/client.js';
 import { writeAudit } from '../../core/audit.js';
 import { Errors } from '../../core/errors.js';
 import { partnerRepository } from '../../modules/partners/partner.repository.js';
-import { findDuplicate, invoiceInputSchema, matchLines, matchSources, saveInvoice } from './hoa-don.js';
+import { findDuplicate, invoiceInputSchema, loadInvoices, matchLines, matchSources, saveInvoice } from './hoa-don.js';
+import { doiChieuAiXml } from './ai/hoa-don-ai.js';
 import { logEvents } from './log.js';
 import { kiemNguoiMua } from './mst-nhan-hoa-don.js';
 import { addAttachment } from './ncc.js';
+import { kiemChuKyHoaDon, type KetQuaChuKy } from './chu-ky-hoa-don.js';
 
 const GIOI_HAN_XML = 5 * 1024 * 1024;
 
@@ -36,7 +38,7 @@ export const ingestXmlSchema = z.object({
     ttxly: z.coerce.number().int().optional().describe('Tình trạng xử lý trên cổng thuế'),
     maTraCuu: z.string().max(100).optional().describe('Mã tra cứu hoá đơn ở nhà cung cấp hoá đơn điện tử'),
     linkTraCuu: z.string().max(500).optional().describe('Trang tra cứu hoá đơn'),
-  }).default({}),
+  }).prefault({}),
   files: z.array(z.object({
     fileName: z.string().trim().min(1).max(200),
     mime: z.string().max(120).default('application/octet-stream'),
@@ -56,6 +58,10 @@ export interface IngestResult {
 const parser = new XMLParser({ ignoreAttributes: true, removeNSPrefix: true, parseTagValue: false, trimValues: true, isArray: (name) => name === 'HHDVu' });
 
 /** XML gốc → cây. Từ chối DOCTYPE (mở rộng thực thể) và bảng mã khác UTF-8: hoá đơn điện tử không dùng tới. */
+/** Số dòng ghi KKKNT trong một XML hoá đơn (bổ sung cho hoá đơn nhận trước); XML không đọc được → null. */
+export function dongKkkntXml(xml: string): number[] | null {
+  try { return normalizeParsed(parseXml(Buffer.from(xml, 'utf8')).parsed).lines.filter((l) => l.kkknt).map((l) => l.lineNo); } catch { return null; } // nuot-loi: XML hỏng — giữ như cũ, không chặn mở hoá đơn
+}
 function parseXml(data: Buffer): GdtInvoice {
   if (!data.length) throw Errors.validation('Tệp XML rỗng');
   if (data.length > GIOI_HAN_XML) throw Errors.validation('Tệp XML quá 5 MB');
@@ -105,7 +111,13 @@ export async function ingestInvoiceXml(trx: Db, tenantId: string, actor: string,
   if (input.xmlBase64) inv = parseXml(Buffer.from(input.xmlBase64, 'base64'));
   else { try { inv = gdtInvoiceFromHeader(input.header!); } catch (e) { throw Errors.validation((e as Error).message); } }
   const p = inv.parsed;
+  // [2026-12-03 06:10 PM Nguyễn Văn Thủy] MH22 — dòng ghi KKKNT (không kê khai, tính nộp thuế): lưu số dòng để hiện đúng nhãn, lập chứng từ mã KKKN (đóng góp)
+  // Theo số dòng SAU chuẩn hoá (dòng rỗng / số lượng 0 bị bỏ) — trùng lineNo lưu trong supplier_invoice_lines.
+  const kkknt = input.xmlBase64 ? normalizeParsed(p).lines.filter((l) => l.kkknt).map((l) => l.lineNo) : null;
   const label = invoiceLabel({ series: p.series ?? '', no: p.no });
+  // [2026-12-04 07:30 PM Nguyễn Văn Thủy] MH22 — kiểm chữ ký số người bán / cơ quan thuế ngay khi nhận XML; lỗi kiểm không chặn việc nhận hoá đơn (đóng góp)
+  let chuKy: KetQuaChuKy | null = null;
+  if (input.xmlBase64) { try { chuKy = kiemChuKyHoaDon(Buffer.from(input.xmlBase64, 'base64').toString('utf8').replace(/^﻿/, ''), p.sellerTaxCode ?? ''); } catch (e) { chuKy = { phienBan: 3, kiemLuc: new Date().toISOString(), nguoiBan: null, cqt: null, loi: (e as Error).message.slice(0, 200) }; } }
   const tthai = input.gdt.tthai;
   const base = { label, attached: 0, warnings: inv.warnings };
 
@@ -129,11 +141,15 @@ export async function ingestInvoiceXml(trx: Db, tenantId: string, actor: string,
     const cur = await trx.selectFrom('supplier_invoices').select(['note', 'data']).where('id', '=', invoiceId).executeTakeFirstOrThrow();
     const data = (typeof cur.data === 'string' ? JSON.parse(cur.data) : cur.data) as Record<string, unknown>;
     const note = gone && !cur.note.includes(goneNote) ? [cur.note, goneNote].filter(Boolean).join('. ').slice(0, 1000) : cur.note;
-    await trx.updateTable('supplier_invoices').set({ note, data: JSON.stringify({ ...data, gdt: { ...(data.gdt as object | undefined), ...input.gdt } }), updated_at: new Date(), updated_by: actorName }).where('id', '=', invoiceId).execute();
-    if (gone) return { ...base, status: 'replaced_or_cancelled', message: `${goneNote}; bản đã nhập trước đó vẫn còn, cần kế toán xem lại`, invoiceId, partnerCode, attached };
+    // [2026-12-03 06:30 PM Nguyễn Văn Thủy] MH22 — hoá đơn đã nhập từ PDF / ảnh (AI đọc), nay có XML cơ quan thuế: đối chiếu, lưu chỗ lệch (đóng góp)
+    let doiChieuAi: ReturnType<typeof doiChieuAiXml> | undefined;
+    if (input.xmlBase64 && data.aiScan) { const [cu] = await loadInvoices(trx, tenantId, { id: invoiceId, withLines: true }); if (cu) doiChieuAi = doiChieuAiXml(cu, p); }
+    await trx.updateTable('supplier_invoices').set({ note, data: JSON.stringify({ ...data, gdt: { ...(data.gdt as object | undefined), ...input.gdt }, ...(chuKy ? { chuKy } : {}), ...(kkknt ? { kkknt } : {}), ...(doiChieuAi ? { doiChieuAi } : {}) }), updated_at: new Date(), updated_by: actorName }).where('id', '=', invoiceId).execute();
+    // [2026-12-02 Nguyễn Văn Thủy] MH22 — đã có trên phần mềm: cập nhật tình trạng cổng thuế, không còn là "cần xem" ở cầu nối (đóng góp)
+    if (gone) return { ...base, status: 'duplicate', message: `${goneNote}: đã cập nhật tình trạng, hoá đơn không còn giá trị sử dụng`, invoiceId, partnerCode, attached };
     return { ...base, status: 'duplicate', message: attached ? `Đã có hoá đơn này, đính thêm ${attached} tệp` : 'Đã có hoá đơn này', invoiceId, partnerCode, attached };
   }
-  if (gone) return { ...base, status: 'replaced_or_cancelled', message: `${goneNote}: không nhập`, partnerCode };
+  // [2026-12-02 04:00 PM Nguyễn Văn Thủy] MH22 — hoá đơn bị thay thế / bị huỷ vẫn lưu để thống kê và truy vết; khoá sửa (NT-MH-038), không vào đối soát phiếu nhập (đóng góp)
 
   // Kế toán đã huỷ hoá đơn này thì không để lượt gửi tự động nhập lại; cần nhập lại thì gõ tay ở MH22.
   const cancelled = await trx.selectFrom('supplier_invoices').select('id').where('tenant_id', '=', tenantId).where('partner_code', '=', partnerCode).where('status', '=', 'cancelled')
@@ -148,13 +164,14 @@ export async function ingestInvoiceXml(trx: Db, tenantId: string, actor: string,
     tthai === 2 ? `Hoá đơn thay thế${related ? ` cho ${related}` : ''}` : '',
     tthai === 3 ? `Hoá đơn điều chỉnh${related ? ` cho ${related}` : ''}: kiểm tra lại số tiền` : '',
     tthai === 5 ? 'Hoá đơn này đã bị điều chỉnh bởi hoá đơn khác' : '',
+    gone ? `${goneNote}: lưu để theo dõi, không dùng lập phiếu nhập` : '',
     inv.currency.toUpperCase() !== 'VND' ? `Ngoại tệ ${inv.currency}: số tiền giữ nguyên theo hoá đơn` : '',
     ...inv.notices,
     ...inv.warnings,
   ].filter(Boolean);
   const parsedInput = invoiceInputSchema.safeParse({
     ...n, partnerCode, source: 'api', note: notes.join('. ').slice(0, 1000),
-    data: { fileName: input.fileName, gdt: input.gdt, mccqt: inv.mccqt, currency: inv.currency, sellerAddress: inv.sellerAddress, buyerName: inv.buyerName, related: inv.related, discountLines: inv.discountLines, noteLines: inv.noteLines },
+    data: { fileName: input.fileName, gdt: input.gdt, mccqt: inv.mccqt, currency: inv.currency, sellerAddress: inv.sellerAddress, buyerName: inv.buyerName, related: inv.related, discountLines: inv.discountLines, noteLines: inv.noteLines, ...(chuKy ? { chuKy } : {}), ...(kkknt?.length ? { kkknt } : {}) },
     // Có mã nhưng chưa rõ ĐVT bên mình: để chưa nhận diện, không đoán.
     lines: matched.map((l) => (l.sku && l.unit ? l : { ...l, sku: null, unit: null, matchSource: 'none' as const })),
   });
@@ -162,5 +179,5 @@ export async function ingestInvoiceXml(trx: Db, tenantId: string, actor: string,
   const saved = await saveInvoice(trx, tenantId, actorName, parsedInput.data);
   const attached = await attachFiles(trx, tenantId, actorName, saved.id!, input);
   if (partner.created) await logEvents(tenantId, [{ event: 'partner_created_from_invoice', docNo: label, user: actorName, data: { partnerCode, name: p.sellerName } }]);
-  return { ...base, status: 'saved', message: partner.created ? `Đã nhập, tạo mới NCC ${partnerCode}` : 'Đã nhập', invoiceId: saved.id!, partnerCode, partnerCreated: partner.created, lines: saved.lines.length, unmatched: saved.lines.filter((l) => !l.sku).length, attached };
+  return { ...base, status: 'saved', message: `${gone ? `Đã lưu để theo dõi (${tthai === 4 ? 'bị thay thế' : 'bị huỷ'} trên cổng thuế)` : 'Đã nhập'}${partner.created ? `, tạo mới NCC ${partnerCode}` : ''}`, invoiceId: saved.id!, partnerCode, partnerCreated: partner.created, lines: saved.lines.length, unmatched: saved.lines.filter((l) => !l.sku).length, attached };
 }

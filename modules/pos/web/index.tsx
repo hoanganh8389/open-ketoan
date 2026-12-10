@@ -14,6 +14,11 @@ import { TraHangPage } from './screens/TraHangPage';
 import { KenhBanPage } from './screens/KenhBanPage';
 // [2026-11-19 Võ Hoàng] NGHIEM-THU — NT-BH-034: màn Báo cáo khách hàng (quyền pos:report) (đóng góp)
 import { KhachHangPage } from './screens/KhachHangPage';
+// [2026-11-25 05:40 PM Võ Hoàng] NT-BH-034 — thẻ Lịch sử mua trong hồ sơ khách (partner.detail.tab) (đóng góp)
+import { LichSuMuaTab } from './screens/lich-su-mua';
+// [2026-11-29 01:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-068 / NT-BH-069: màn Chi phí khuyến mại (BH24), Quyết toán quà (BH25) — quyền pos:report, chỉ ở open-ketoan (đóng góp)
+// [2026-11-30 03:39 PM Võ Hoàng] NGHIEM-THU — NT-BH-076: màn Cảnh báo cửa hàng (BH26) — quyền pos:report, chỉ ở open-ketoan (đóng góp)
+import { CanhBaoPage } from './screens/CanhBaoPage';
 
 const P = 'pos:report';
 // [2026-11-15 11:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-018: Chương trình khuyến mại là chính sách bán chung (máy bán + phiếu bán nhập tay), không phải
@@ -33,6 +38,9 @@ export default defineWebModule({
     { key: 'pos-khuyen-mai', label: 'Chương trình khuyến mại', path: '/app/pos/khuyen-mai', code: 'BH18', permission: KM },
     { key: 'pos-kenh-ban', label: 'Kênh bán hàng', path: '/app/pos/kenh-ban', code: 'BH22', permission: KM },
     { key: 'pos-bao-cao-khach', label: 'Báo cáo khách hàng', path: '/app/pos/bao-cao-khach', code: 'BH23', permission: P },
+    { key: 'pos-chi-phi-km', label: 'Chi phí khuyến mại', path: '/app/pos/chi-phi-km', code: 'BH24', permission: P },
+    { key: 'pos-quyet-toan-qua', label: 'Quyết toán quà', path: '/app/pos/quyet-toan-qua', code: 'BH25', permission: P },
+    { key: 'pos-canh-bao', label: 'Cảnh báo cửa hàng', path: '/app/pos/canh-bao', code: 'BH26', permission: P },
   ],
   routes: [
     { path: '/app/pos/don-ban', component: DonBanPage, permission: P },
@@ -43,5 +51,11 @@ export default defineWebModule({
     { path: '/app/pos/khuyen-mai', component: KhuyenMaiPage, permission: KM },
     { path: '/app/pos/kenh-ban', component: KenhBanPage, permission: KM },
     { path: '/app/pos/bao-cao-khach', component: KhachHangPage, permission: P },
+    // [2026-12-03 09:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-084: BH24 / BH25 thành thẻ của BH18 — đường cũ (menu, link đã lưu) mở BH18 đúng thẻ, giữ quyền
+    // báo cáo máy bán như cũ: người chỉ có pos:report vẫn vào được và chỉ thấy hai thẻ này (đóng góp)
+    { path: '/app/pos/chi-phi-km', component: KhuyenMaiPage, permission: P },
+    { path: '/app/pos/quyet-toan-qua', component: KhuyenMaiPage, permission: P },
+    { path: '/app/pos/canh-bao', component: CanhBaoPage, permission: P },
   ],
+  slots: [{ slot: 'partner.detail.tab', component: LichSuMuaTab, permission: P, label: 'Lịch sử mua' }],
 });

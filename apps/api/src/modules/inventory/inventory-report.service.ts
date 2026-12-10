@@ -13,21 +13,12 @@
  * tính giá vốn thì giá trị để trống và báo số dòng "chưa định giá".
  */
 import { warehouseScope } from '../warehouses/warehouse.routes.js';
+import { dienGiaiTheKho } from '../../phan-he/kho/loai-chung-tu-kho.js';
 import { sql } from 'kysely';
 import { db } from '../../db/client.js';
 import { Errors } from '../../core/errors.js';
 import type { AuthContext } from '../../core/auth.js';
 
-const KIND_LABEL: Record<string, string> = {
-  purchase: 'Nhập mua',
-  purchase_return: 'Trả nhà cung cấp',
-  sale: 'Xuất bán',
-  sale_return: 'Khách trả lại',
-  transfer_out: 'Chuyển kho đi',
-  transfer_in: 'Chuyển kho đến',
-  adjust_in: 'Điều chỉnh tăng',
-  adjust_out: 'Điều chỉnh giảm',
-};
 
 export async function scope(auth: AuthContext, branchCodes?: string[], warehouseCodes?: string[]) {
   let branchIds: string[] | null = null;
@@ -79,7 +70,7 @@ export function valuedMovements(a: { tenantId: string; to: string; branchIds: st
 
 const num = (v: string | null) => (v === null ? 0 : Number(v));
 
-export const STOCK_GROUPS = ['branch', 'brand', 'industry', 'itemGroup', 'itemGroup1', 'itemGroup2', 'itemGroup3', 'itemType', 'postingGroup', 'supplier', 'supplierGroup'] as const;
+export const STOCK_GROUPS = ['branch', 'brand', 'industry', 'itemGroup', 'itemGroup1', 'itemGroup2', 'itemGroup3', 'itemType', 'supplier', 'supplierGroup'] as const;
 export type StockGroupBy = (typeof STOCK_GROUPS)[number];
 const classJoin = (kind: string, col: string) => sql`LEFT JOIN products pr ON pr.tenant_id = b.tenant_id AND pr.sku = mv.cur
         LEFT JOIN item_classes ic ON ic.tenant_id = b.tenant_id AND ic.kind = ${kind} AND ic.code = ${sql.ref(`pr.${col}`)}`;
@@ -112,11 +103,7 @@ const STOCK_GROUP_SQL: Record<StockGroupBy, { key: ReturnType<typeof sql>; label
   itemGroup2: { key: sql`COALESCE(gl.anc, '')`, label: sql`COALESCE(MAX(ic.name), '')`, join: levelJoin(2), level: true },
   itemGroup3: { key: sql`COALESCE(gl.anc, '')`, label: sql`COALESCE(MAX(ic.name), '')`, join: levelJoin(3), level: true },
   itemType: { key: sql`COALESCE(pr.type_code, '')`, label: sql`COALESCE(MAX(ic.name), '')`, join: classJoin('type', 'type_code') },
-  // Nhóm hạch toán (bộ tài khoản) của mặt hàng: tách hàng hoá thường, hàng khuyến mại, công cụ dụng cụ…
-  postingGroup: {
-    key: sql`COALESCE(pr.posting_group_code, '')`, label: sql`COALESCE(MAX(pg.name), '')`,
-    join: sql`LEFT JOIN products pr ON pr.tenant_id = b.tenant_id AND pr.sku = mv.cur LEFT JOIN product_posting_groups pg ON pg.tenant_id = b.tenant_id AND pg.code = pr.posting_group_code`,
-  },
+  // [2026-12-04 11:40 AM Nguyễn Văn Thủy] DM10 — bỏ gom theo nhóm hạch toán (đã bỏ khỏi mặt hàng); xem theo Loại hàng (itemType) (đóng góp)
   supplier: { key: sql`COALESCE(p.code, '')`, label: sql`COALESCE(MAX(p.name), '')`, join: partnerJoin, purchaseOnly: true },
   supplierGroup: { key: sql`COALESCE(p.group_code, '')`, label: sql`COALESCE(MAX(pg.name), '')`, join: sql`${partnerJoin} LEFT JOIN partner_groups pg ON pg.tenant_id = p.tenant_id AND pg.code = p.group_code`, purchaseOnly: true },
 };
@@ -136,12 +123,43 @@ const sums = (from: string) => sql`
              SUM(mv.val) FILTER (WHERE mv.doc_date >= ${from}::date AND mv.kind IN ('purchase', 'purchase_return')) AS pv,
              -SUM(mv.qty) FILTER (WHERE mv.doc_date >= ${from}::date AND mv.kind IN ('sale', 'sale_return')) AS cq,
              -SUM(mv.val) FILTER (WHERE mv.doc_date >= ${from}::date AND mv.kind IN ('sale', 'sale_return')) AS cv,
-             COUNT(*) FILTER (WHERE mv.uncosted) AS uncosted`;
-type SumRow = { oq: string | null; ov: string | null; iq: string | null; iv: string | null; xq: string | null; xv: string | null; pq: string | null; pv: string | null; cq: string | null; cv: string | null; uncosted: string };
-const figures = (r: SumRow) => {
-  const openingQty = num(r.oq), openingValue = num(r.ov), inQty = num(r.iq), inValue = num(r.iv), outQty = num(r.xq), outValue = num(r.xv);
+             COUNT(*) FILTER (WHERE mv.uncosted) AS uncosted,
+             SUM(mv.qty) FILTER (WHERE mv.doc_date >= ${from}::date AND mv.kind = 'transfer_in') AS tiq,
+             SUM(mv.val) FILTER (WHERE mv.doc_date >= ${from}::date AND mv.kind = 'transfer_in') AS tiv,
+             -SUM(mv.qty) FILTER (WHERE mv.doc_date >= ${from}::date AND mv.kind = 'transfer_out') AS txq,
+             -SUM(mv.val) FILTER (WHERE mv.doc_date >= ${from}::date AND mv.kind = 'transfer_out') AS txv,
+             SUM(mv.qty) FILTER (WHERE mv.doc_date >= ${from}::date AND mv.kind = 'transfer_in' AND mv.noi_bo) AS niq,
+             SUM(mv.val) FILTER (WHERE mv.doc_date >= ${from}::date AND mv.kind = 'transfer_in' AND mv.noi_bo) AS niv,
+             -SUM(mv.qty) FILTER (WHERE mv.doc_date >= ${from}::date AND mv.kind = 'transfer_out' AND mv.noi_bo) AS nxq,
+             -SUM(mv.val) FILTER (WHERE mv.doc_date >= ${from}::date AND mv.kind = 'transfer_out' AND mv.noi_bo) AS nxv`;
+// [2026-11-27 kiennt] NT-KHO-005 — chuyển kho NỘI BỘ trong phạm vi đang xem: phiếu chuyển có CẢ dòng chuyển đi lẫn dòng chuyển đến cùng nằm
+// trong tập lọc (chi nhánh / kho đã chọn) → noi_bo. Xem gộp nhiều chi nhánh (tổng cộng, gom theo nhãn / nhóm hàng / NCC…) bỏ phần này
+// khỏi nhập / xuất, không thì hàng kho tổng chuyển xuống shop bị đếm hai lần (xuất ở kho tổng + nhập ở shop) (đóng góp)
+// Hai đầu một phiếu chuyển là hai sự kiện (chuyển đi / nhận) nối bằng payload.extra.transferGroup; nguồn ghi cả hai đầu trong một sự
+// kiện thì nối theo sự kiện. Chỉ tính nội bộ khi CẢ HAI đầu phát sinh trong kỳ đang xem (hàng đi đường qua kỳ vẫn là nhập / xuất thật).
+const noiBoCte = (from: string) => sql`, mvx AS (
+      SELECT mv.*, (mv.kind IN ('transfer_in', 'transfer_out') AND mv.doc_date >= ${from}::date
+             AND bool_or(mv.kind = 'transfer_in' AND mv.doc_date >= ${from}::date) OVER w
+             AND bool_or(mv.kind = 'transfer_out' AND mv.doc_date >= ${from}::date) OVER w) AS noi_bo
+        FROM (SELECT mv.*, COALESCE(e.payload->'extra'->>'transferGroup', 'ev:' || mv.event_id) AS ck_nhom
+                FROM mv LEFT JOIN accounting_events e ON e.id = mv.event_id AND mv.kind IN ('transfer_in', 'transfer_out')) mv
+      WINDOW w AS (PARTITION BY mv.ck_nhom, mv.ikey))`;
+type SumRow = { oq: string | null; ov: string | null; iq: string | null; iv: string | null; xq: string | null; xv: string | null; pq: string | null; pv: string | null; cq: string | null; cv: string | null; uncosted: string;
+  tiq: string | null; tiv: string | null; txq: string | null; txv: string | null; niq: string | null; niv: string | null; nxq: string | null; nxv: string | null };
+/**
+ * boNoiBo = dòng gộp nhiều chi nhánh (gom theo nhãn, nhóm hàng…): trừ chuyển kho nội bộ khỏi nhập / xuất / chuyển kho. Dòng theo
+ * một chi nhánh: giữ nguyên, trả thêm phần nội bộ (internal*) để màn trừ ra ở dòng Tổng cộng. Tồn cuối luôn = đầu + mọi nhập − mọi xuất.
+ */
+const figures = (r: SumRow, boNoiBo = false) => {
+  const openingQty = num(r.oq), openingValue = num(r.ov), allInQty = num(r.iq), allInValue = num(r.iv), allOutQty = num(r.xq), allOutValue = num(r.xv);
+  const ni = { q: num(r.niq), v: num(r.niv) }, nx = { q: num(r.nxq), v: num(r.nxv) };
+  const tru = boNoiBo ? 1 : 0;
   return {
-    openingQty, openingValue, inQty, inValue, outQty, outValue, closingQty: openingQty + inQty - outQty, closingValue: openingValue + inValue - outValue,
+    openingQty, openingValue,
+    inQty: allInQty - tru * ni.q, inValue: allInValue - tru * ni.v, outQty: allOutQty - tru * nx.q, outValue: allOutValue - tru * nx.v,
+    transferInQty: num(r.tiq) - tru * ni.q, transferInValue: num(r.tiv) - tru * ni.v, transferOutQty: num(r.txq) - tru * nx.q, transferOutValue: num(r.txv) - tru * nx.v,
+    internalInQty: (1 - tru) * ni.q, internalInValue: (1 - tru) * ni.v, internalOutQty: (1 - tru) * nx.q, internalOutValue: (1 - tru) * nx.v,
+    closingQty: openingQty + allInQty - allOutQty, closingValue: openingValue + allInValue - allOutValue,
     purchaseQty: num(r.pq), purchaseValue: num(r.pv), cogsQty: num(r.cq), cogsValue: num(r.cv), uncosted: Number(r.uncosted),
   };
 };
@@ -150,9 +168,9 @@ export const inventoryReportService = {
   async stockMovement(auth: AuthContext, q: { from: string; to: string; branchCodes?: string[]; warehouseCodes?: string[]; search?: string; groups?: string[] }) {
     const s = await scope(auth, q.branchCodes, q.warehouseCodes);
     const res = await sql<SumRow & { branch_code: string; branch_name: string; sku: string; name: string; unit: string }>`
-      WITH mv AS (${valuedMovements({ tenantId: auth.tenantId, to: q.to, branchIds: s.branchIds, wh: s.wh, search: q.search?.trim() || undefined })})
+      WITH mv AS (${valuedMovements({ tenantId: auth.tenantId, to: q.to, branchIds: s.branchIds, wh: s.wh, search: q.search?.trim() || undefined })})${noiBoCte(q.from)}
       SELECT b.code AS branch_code, b.name AS branch_name, MAX(mv.cur) AS sku, MAX(mv.name) AS name, MAX(mv.unit) AS unit, ${sums(q.from)}
-        FROM mv JOIN branches b ON b.id = mv.branch_id
+        FROM mvx mv JOIN branches b ON b.id = mv.branch_id
        WHERE TRUE ${groupFilter(auth.tenantId, q.groups)}
        GROUP BY b.code, b.name, mv.ikey
        ORDER BY b.code, 3`.execute(db);
@@ -162,7 +180,8 @@ export const inventoryReportService = {
     const sum = (k: keyof (typeof rows)[number]) => rows.reduce((s2, r) => s2 + (r[k] as number), 0);
     return {
       rows,
-      totals: { openingValue: sum('openingValue'), inValue: sum('inValue'), outValue: sum('outValue'), closingValue: sum('closingValue'), purchaseValue: sum('purchaseValue'), cogsValue: sum('cogsValue') },
+      // NT-KHO-005: tổng cả phạm vi bỏ chuyển kho nội bộ (đã tính ở chi nhánh chuyển đi và chi nhánh nhận)
+      totals: { openingValue: sum('openingValue'), inValue: sum('inValue') - sum('internalInValue'), outValue: sum('outValue') - sum('internalOutValue'), closingValue: sum('closingValue'), purchaseValue: sum('purchaseValue'), cogsValue: sum('cogsValue') },
       uncosted: sum('uncosted'),
     };
   },
@@ -172,21 +191,22 @@ export const inventoryReportService = {
     const s = await scope(auth, q.branchCodes, q.warehouseCodes);
     const g = STOCK_GROUP_SQL[q.groupBy];
     const res = await sql<SumRow & { key: string; label: string; skus: string }>`
-      WITH mv AS (${valuedMovements({ tenantId: auth.tenantId, to: q.to, branchIds: s.branchIds, wh: s.wh, search: q.search?.trim() || undefined })})${g.level ? groupLevelCte(auth.tenantId) : sql``}
+      WITH mv AS (${valuedMovements({ tenantId: auth.tenantId, to: q.to, branchIds: s.branchIds, wh: s.wh, search: q.search?.trim() || undefined })})${noiBoCte(q.from)}${g.level ? groupLevelCte(auth.tenantId) : sql``}
       SELECT ${g.key} AS key, ${g.label} AS label, COUNT(DISTINCT mv.ikey) AS skus, ${sums(q.from)}
-        FROM mv JOIN branches b ON b.id = mv.branch_id
+        FROM mvx mv JOIN branches b ON b.id = mv.branch_id
         ${g.join}
        WHERE TRUE ${groupFilter(auth.tenantId, q.groups)}
        ${g.purchaseOnly ? sql`AND mv.kind IN ('purchase', 'purchase_return') AND mv.doc_date >= ${q.from}::date` : sql``}
        GROUP BY 1
        ORDER BY 1`.execute(db);
     const rows = res.rows
-      .map((r) => ({ key: r.key, label: r.key ? r.label : g.purchaseOnly ? '(không có nhà cung cấp)' : q.groupBy === 'branch' ? r.label : g.level ? '(nhóm chưa tới cấp này)' : '(chưa phân loại)', skuCount: Number(r.skus), ...figures(r) }))
+      .map((r) => ({ key: r.key, label: r.key ? r.label : g.purchaseOnly ? '(không có nhà cung cấp)' : q.groupBy === 'branch' ? r.label : g.level ? '(nhóm chưa tới cấp này)' : '(chưa phân loại)', skuCount: Number(r.skus), ...figures(r, q.groupBy !== 'branch') }))
       .filter((r) => r.openingQty || r.inQty || r.outQty || r.openingValue || r.inValue);
     const sum = (k: keyof (typeof rows)[number]) => rows.reduce((s2, r) => s2 + (r[k] as number), 0);
     return {
       groupBy: q.groupBy, purchaseOnly: Boolean(g.purchaseOnly), rows,
-      totals: { openingValue: sum('openingValue'), inValue: sum('inValue'), outValue: sum('outValue'), closingValue: sum('closingValue'), purchaseValue: sum('purchaseValue'), cogsValue: sum('cogsValue') },
+      // NT-KHO-005: tổng cả phạm vi bỏ chuyển kho nội bộ (đã tính ở chi nhánh chuyển đi và chi nhánh nhận)
+      totals: { openingValue: sum('openingValue'), inValue: sum('inValue') - sum('internalInValue'), outValue: sum('outValue') - sum('internalOutValue'), closingValue: sum('closingValue'), purchaseValue: sum('purchaseValue'), cogsValue: sum('cogsValue') },
       uncosted: sum('uncosted'),
     };
   },
@@ -216,7 +236,7 @@ export const inventoryReportService = {
           docKey: r.doc_key,
           docType: r.doc_type,
           kind: r.kind,
-          kindLabel: KIND_LABEL[r.kind] ?? r.kind,
+          kindLabel: dienGiaiTheKho({ docKey: r.doc_key, docType: r.doc_type, kind: r.kind }),
           branchCode: r.branch_code,
           inQty: dq > 0 ? dq : 0,
           inValue: dq > 0 ? dv : 0,
@@ -246,11 +266,15 @@ export const inventoryReportService = {
   // [2026-11-11 Nguyễn Văn Thủy] ô chọn hàng có cột Tồn (theo chi nhánh đang làm việc nếu gửi lên) (đóng góp)
   /** Mặt hàng để chọn ở ô "Mã hàng" (tìm theo mã hoặc tên, tối đa `limit` dòng): mã, tên, ĐVT, thuế; `stock` = tồn hiện tại (ĐVT nhỏ nhất) cộng mọi kho, hoặc của chi nhánh `branchCode`. */
   // [2026-11-19 Nguyễn Văn Thủy] đã chọn nhãn hàng (nhóm cấp 2) thì chỉ tìm / chọn được mặt hàng thuộc nhãn đó (đóng góp)
-  async items(auth: AuthContext, q: { search?: string; limit?: number; branchCode?: string; brands?: string; skus?: string }) {
+  // [2026-12-07 09:40 PM Võ Hoàng] Sửa BH10 — warehouseCode (tuỳ chọn): tồn theo một phân kho, cùng luật lọc kho của báo cáo tồn (warehouseScope: dòng ghi đúng mã kho,
+  //   cộng dòng không ghi mã kho nếu là kho mặc định của chi nhánh); không truyền = như cũ (đóng góp)
+  async items(auth: AuthContext, q: { search?: string; limit?: number; branchCode?: string; warehouseCode?: string; brands?: string; skus?: string; groupRole?: string }) {
     const like = `%${(q.search ?? '').trim().toLowerCase()}%`;
     const brands = (q.brands ?? '').split(',').map((x) => x.trim()).filter(Boolean);
     const onlySkus = (q.skus ?? '').split(',').map((x) => x.trim()).filter(Boolean);
     const branch = q.branchCode?.trim() || undefined;
+    const kho = q.warehouseCode?.trim() || undefined;
+    const wh = kho ? await warehouseScope(auth.tenantId, [kho]) : null;
     const res = await sql<{ sku: string; name: string; unit: string; taxOutCode: string | null; taxInCode: string | null; stock: string | null }>`
       WITH pick AS (
         SELECT sku, max(name) AS name, max(unit) AS unit, max(tax_out_code) AS "taxOutCode", max(tax_in_code) AS "taxInCode" FROM (
@@ -261,10 +285,15 @@ export const inventoryReportService = {
          WHERE sku <> '' AND (lower(sku) LIKE ${like} OR lower(name) LIKE ${like})
            ${brands.length ? sql`AND sku IN (SELECT p.sku FROM products p WHERE p.tenant_id = ${auth.tenantId} AND p.brand_code = ANY(${brands}::text[]))` : sql``}
            ${onlySkus.length ? sql`AND sku = ANY(${onlySkus}::text[])` : sql``}
+           ${q.groupRole ? sql`AND sku IN (SELECT p.sku FROM products p WHERE p.tenant_id = ${auth.tenantId} AND p.group_code IN (
+               WITH RECURSIVE cay AS (SELECT code FROM item_classes WHERE tenant_id = ${auth.tenantId} AND kind = 'group' AND group_role = ${q.groupRole}
+                 UNION SELECT c.code FROM item_classes c JOIN cay ON c.parent_code = cay.code WHERE c.tenant_id = ${auth.tenantId} AND c.kind = 'group')
+               SELECT code FROM cay))` : sql``}
          GROUP BY sku ORDER BY sku LIMIT ${q.limit ?? 50})
       SELECT p.*, (SELECT SUM(m.qty) FROM inventory_movements m
                     ${branch ? sql`JOIN branches b ON b.id = m.branch_id AND b.code = ${branch}` : sql``}
-                   WHERE m.tenant_id = ${auth.tenantId} AND m.sku = p.sku) AS stock
+                   WHERE m.tenant_id = ${auth.tenantId} AND m.sku = p.sku
+                     ${wh ? sql`AND (m.warehouse_code = ANY(${wh.codes}::text[]) OR (m.warehouse_code = '' AND m.branch_id = ANY(${wh.defaultBranchIds}::bigint[])))` : sql``}) AS stock
         FROM pick p ORDER BY p.sku`.execute(db);
     return res.rows.map((r) => ({ ...r, stock: r.stock === null ? null : Number(r.stock) }));
   },
@@ -273,8 +302,9 @@ export const inventoryReportService = {
   /**
    * Đối chiếu tới hết kỳ YYYY-MM, theo (chi nhánh, mặt hàng):
    *   - Sổ chi tiết kho: tổng giá trị các lần vào / ra (inventory_movements, cùng cách định giá với sổ chi tiết hàng).
-   *   - Sổ cái: số dư Nợ − Có trên các tài khoản hàng tồn kho của nhóm hạch toán (product_posting_groups.inventory_account),
-   *     theo ledger_lines.product_sku. Tài khoản lấy từ cấu hình của đơn vị, không viết cứng.
+   *   - Sổ cái: số dư Nợ − Có trên các tài khoản hàng tồn kho — TK kho của ACC41 (khoá inventory) và TK của các loại kho
+   *     (định khoản theo loại kho của kho trên dòng), theo ledger_lines.product_sku. Tài khoản lấy từ cấu hình, không viết cứng.
+   *   [2026-12-04 11:40 AM Nguyễn Văn Thủy] DM10 — bỏ nhóm hạch toán: TK kho không còn theo mặt hàng (đóng góp)
    * Trạng thái mỗi dòng: ok · diff (lệch) · uncosted (còn dòng kho chưa định giá, chưa kết luận được) · wrong_account (có số dư
    * trên tài khoản kho khác tài khoản của nhóm hạch toán mặt hàng) · no_product (bút toán vào tài khoản kho không gắn mặt hàng).
    * Chỉ đọc. Ngày so: sổ cái theo ngày hạch toán, sổ kho theo ngày chứng từ (hai ngày lệch nhau thì dòng lệch ở ranh giới kỳ).
@@ -284,12 +314,12 @@ export const inventoryReportService = {
     const to = `${q.period}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, '0')}`;
     const s = await scope(auth, q.branchCodes);
     const search = q.search?.trim() || undefined;
-    const groups = await db.selectFrom('product_posting_groups').select(['code', 'inventory_account', 'is_default']).where('tenant_id', '=', auth.tenantId).execute();
+    const def = await db.selectFrom('posting_defaults').select('account_code').where('tenant_id', '=', auth.tenantId).where('key', '=', 'inventory').executeTakeFirst();
     // [2026-11-13 Nguyễn Văn Thủy] cộng thêm TK kho của các loại kho (định khoản theo loại kho của kho trên dòng) (đóng góp)
     const whAccounts = (await sql<{ code: string }>`SELECT DISTINCT a.code FROM warehouse_types t JOIN accounts a ON a.tenant_id = t.tenant_id AND a.code = t.account_prefix AND a.is_posting
        WHERE t.tenant_id = ${auth.tenantId} AND t.account_prefix <> '' AND t.deleted_at IS NULL`.execute(db)).rows.map((r) => r.code);
-    const accounts = [...new Set([...groups.map((g) => g.inventory_account), ...whAccounts])].sort();
-    const defaultAccount = groups.find((g) => g.is_default)?.inventory_account ?? null;
+    const defaultAccount = def?.account_code || null;
+    const accounts = [...new Set([...(defaultAccount ? [defaultAccount] : []), ...whAccounts])].sort();
     if (!accounts.length) return { period: q.period, to, accounts, defaultAccount, totals: [], rows: [], summary: { ok: 0, diff: 0, uncosted: 0, wrong_account: 0, no_product: 0 } };
 
     const gl = await sql<{ branch_code: string; sku: string; account_code: string; v: string }>`
@@ -308,13 +338,8 @@ export const inventoryReportService = {
        GROUP BY 1, 2`.execute(db);
 
     const skus = [...new Set([...gl.rows.map((r) => r.sku), ...sub.rows.map((r) => r.sku)].filter(Boolean))];
-    const own = skus.length
-      ? await sql<{ sku: string; account: string | null }>`
-          SELECT p.sku, g.inventory_account AS account FROM products p
-            LEFT JOIN product_posting_groups g ON g.tenant_id = p.tenant_id AND g.code = p.posting_group_code
-           WHERE p.tenant_id = ${auth.tenantId} AND p.sku = ANY(${skus}::text[])`.execute(db)
-      : { rows: [] };
-    const expectedOf = new Map(own.rows.map((r) => [r.sku, r.account ?? defaultAccount]));
+    // TK kho mong đợi: TK kho của ACC41; số dư trên TK của loại kho cũng đúng (kiểm ở dưới).
+    const expectedOf = new Map(skus.map((sku) => [sku, defaultAccount]));
 
     type Row = { branchCode: string; sku: string; name: string; qty: number; subledgerValue: number; ledgerValue: number; diff: number;
       uncosted: number; expectedAccount: string | null; accounts: { code: string; value: number }[]; status: string };
@@ -346,7 +371,7 @@ export const inventoryReportService = {
     const ORDER = ['no_product', 'wrong_account', 'diff', 'uncosted', 'ok'];
     out.sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status) || a.branchCode.localeCompare(b.branchCode) || a.sku.localeCompare(b.sku));
 
-    // Tổng theo tài khoản: số dư sổ cái so với giá trị sổ kho của các mặt hàng có tài khoản đó trong nhóm hạch toán.
+    // Tổng theo tài khoản: số dư sổ cái so với giá trị sổ kho của các mặt hàng có tài khoản đó là TK mong đợi.
     const totals = accounts.map((code) => {
       const ledgerValue = gl.rows.filter((x) => x.account_code === code).reduce((t, x) => t + Number(x.v), 0);
       const subledgerValue = out.filter((r) => r.sku && r.expectedAccount === code).reduce((t, r) => t + r.subledgerValue, 0);

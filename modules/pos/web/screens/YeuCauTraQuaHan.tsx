@@ -5,7 +5,7 @@
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-030: màn duyệt yêu cầu trả quá hạn (đóng góp)
 import { useState } from 'react';
 import { DataGrid, ErrorBox, Field, Loading, Modal, errorText, useApi, useCan, useMutation, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
-import { Badge, M, RangeLayout, time, usePage, useRange } from '../lib';
+import { Badge, M, RangeLayout, usePage, useRange } from '../lib';
 
 type Status = 'pending' | 'approved' | 'rejected' | 'used';
 type Line = { lineId: string; sku: string; name: string; unitName: string; qty: number; condition: 'good' | 'bad'; refund: number };
@@ -14,7 +14,11 @@ type Row = {
   id: string; orderCode: string; orderBranchCode: string; orderDate: string; branchCode: string; status: Status; customer: { name: string; phone: string };
   lines: Line[]; refundTotal: number; reason: string; note: string; deadline: string; requestedByName: string; requestedBy: string; requestedAt: string;
   decidedByName: string; decidedAt: string | null; decisionNote: string; rejectReason: string; log: LogRow[];
+  /** NT-BH-070 H2: cross_shop = yêu cầu trả / đổi khác shop (có thể kèm quá hạn); late = trả quá hạn. */
+  kind?: 'cross_shop' | 'late'; late?: boolean;
 };
+// [2026-11-29 05:20 PM Võ Hoàng] NGHIEM-THU — NT-BH-070 H2: cột Loại yêu cầu (trả quá hạn / trả, đổi khác shop) (đóng góp)
+const kindText = (r: Row) => (r.kind === 'cross_shop' ? (r.late ? 'Khác shop + quá hạn' : 'Trả / đổi khác shop') : 'Trả quá hạn');
 
 const STATUS: Record<Status, { label: string; tone: string }> = {
   pending: { label: 'Chờ duyệt', tone: 'warn' }, approved: { label: 'Đã duyệt', tone: 'ok' }, rejected: { label: 'Bị từ chối', tone: 'bad' }, used: { label: 'Đã lập phiếu trả', tone: 'gray' },
@@ -22,13 +26,15 @@ const STATUS: Record<Status, { label: string; tone: string }> = {
 const LOG: Record<string, string> = { submit: 'Gửi yêu cầu', approve: 'Duyệt', reject: 'Từ chối', use: 'Lập phiếu trả' };
 
 const cols: GridColumn<Row>[] = [
-  { key: 'requestedAt', header: 'Gửi lúc', width: 110, value: (r) => r.requestedAt, render: (r) => time(r.requestedAt) },
+// [2026-12-07 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T4: Gửi lúc / Lúc kiểu datetime, Ngày bán / Hạn trả kiểu date (đóng góp)
+  { key: 'requestedAt', header: 'Gửi lúc', type: 'datetime', width: 130 },
   { key: 'status', header: 'Trạng thái', width: 120, value: (r) => STATUS[r.status].label, render: (r) => <Badge map={STATUS} value={r.status} /> },
+  { key: 'kind', header: 'Loại', width: 140, value: kindText },
   { key: 'branchCode', header: 'Cửa hàng nhận', type: 'code', width: 100 },
   { key: 'orderCode', header: 'Đơn gốc', type: 'code', width: 130 },
   { key: 'orderBranchCode', header: 'Cửa hàng bán', type: 'code', width: 100 },
-  { key: 'orderDate', header: 'Ngày bán', width: 95 },
-  { key: 'deadline', header: 'Hạn trả', width: 95 },
+  { key: 'orderDate', header: 'Ngày bán', type: 'date', width: 95 },
+  { key: 'deadline', header: 'Hạn trả', type: 'date', width: 95 },
   { key: 'customer', header: 'Khách', width: 150, value: (r) => [r.customer?.name, r.customer?.phone].filter(Boolean).join(' · ') },
   { key: 'refundTotal', header: 'Tiền hoàn', type: 'money', sum: true, width: 110 },
   { key: 'reason', header: 'Lý do khách trả', width: 200 },
@@ -45,7 +51,7 @@ const lineCols: GridColumn<Line>[] = [
   { key: 'refund', header: 'Tiền hoàn', type: 'money', sum: true, width: 110 },
 ];
 const logCols: GridColumn<LogRow>[] = [
-  { key: 'at', header: 'Lúc', width: 110, value: (r) => r.at, render: (r) => time(r.at) },
+  { key: 'at', header: 'Lúc', type: 'datetime', width: 130 },
   { key: 'action', header: 'Việc', width: 120, value: (r) => LOG[r.action] ?? r.action },
   { key: 'actorName', header: 'Người làm', width: 150, value: (r) => r.actorName || r.actor },
   { key: 'note', header: 'Lý do / ghi chú', width: 260 },
@@ -76,13 +82,13 @@ export function YeuCauTraQuaHan() {
       <div className="row" style={{ gap: 8, margin: '4px 0 8px', alignItems: 'center', flexWrap: 'wrap' }}>
         {approver && <button type="button" className="btn btn-primary" disabled={pick?.status !== 'pending'} title="Người gửi không tự duyệt" onClick={() => setDialog('approve')}>Duyệt</button>}
         {approver && <button type="button" className="btn" disabled={pick?.status !== 'pending'} onClick={() => setDialog('reject')}>Từ chối</button>}
-        {!approver && <span className="muted">Duyệt cần quyền "Duyệt trả quá hạn" (kế toán trưởng, chủ đơn vị).</span>}
+        {!approver && <span className="muted" title='Duyệt cần quyền "Duyệt trả quá hạn" (kế toán trưởng, chủ đơn vị)'>Không có quyền duyệt</span>}
         {msg && <span className="muted">{msg}</span>}
       </div>
       {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : (
         <>
           <DataGrid rows={q.data?.data ?? []} columns={cols} rowKey={(x) => x.id} storageKey="pos.tra-qua-han" onRowClick={setPick}
-            rowClassName={(x) => (x.id === pick?.id ? 'selected' : '')} emptyText="Không có yêu cầu trả quá hạn" maxHeight="42vh"
+            rowClassName={(x) => (x.id === pick?.id ? 'selected' : '')} emptyText="Không có yêu cầu cần duyệt" maxHeight="42vh"
             exportName="yeu-cau-tra-qua-han" exportTitle="Yêu cầu trả hàng quá hạn" />
           <div className="card" style={{ marginTop: 8, padding: 8, display: 'grid', gap: 8 }}>
             <b>Chi tiết · {pick ? `${pick.orderCode} → ${pick.branchCode}${pick.note ? ` · ${pick.note}` : ''}` : 'bấm một yêu cầu ở trên'}</b>
@@ -97,13 +103,14 @@ export function YeuCauTraQuaHan() {
 }
 
 function DecideDialog({ row, kind, onClose, onDone, api }: { row: Row; kind: 'approve' | 'reject'; onClose: () => void; onDone: (m: string) => void; api: ReturnType<typeof useApi> }) {
+  const what = row.kind === 'cross_shop' ? 'trả / đổi khác shop' : 'trả quá hạn';
   const [text, setText] = useState('');
   const go = useMutation({
     mutationFn: () => api.post(`${M}/return-approvals/${row.id}/${kind}`, kind === 'approve' ? (text.trim() ? { note: text.trim() } : {}) : { reason: text.trim() }),
-    onSuccess: () => onDone(kind === 'approve' ? `Đã duyệt trả quá hạn đơn ${row.orderCode} — máy bán lập được phiếu trả.` : `Đã từ chối trả quá hạn đơn ${row.orderCode}.`),
+    onSuccess: () => onDone(kind === 'approve' ? `Đã duyệt ${what} đơn ${row.orderCode} — máy bán lập được phiếu trả.` : `Đã từ chối ${what} đơn ${row.orderCode}.`),
   });
   return (
-    <Modal title={`${kind === 'approve' ? 'Duyệt' : 'Từ chối'} trả quá hạn đơn ${row.orderCode}`} onClose={onClose} footer={<div className="row" style={{ gap: 8 }}>
+    <Modal title={`${kind === 'approve' ? 'Duyệt' : 'Từ chối'} ${what} đơn ${row.orderCode}`} onClose={onClose} footer={<div className="row" style={{ gap: 8 }}>
       <button type="button" className="btn btn-primary" disabled={go.isPending || (kind === 'reject' && !text.trim())} onClick={() => go.mutate()}>{kind === 'approve' ? 'Duyệt' : 'Từ chối'}</button>
       <button type="button" className="btn" onClick={onClose}>Đóng</button></div>}>
       <div style={{ gridColumn: '1 / -1', display: 'grid', gap: 8 }}>

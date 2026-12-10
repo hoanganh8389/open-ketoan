@@ -50,14 +50,19 @@ describe('hạn mức lượt', () => {
       { policyRef: { key: 'KM-B' }, qty: 1, discount: 5_000 },
       { policyRef: { key: 'KM-Q' }, qty: 2, isGift: true },
       { qty: 1 },
-    ])).toEqual([{ key: 'KM-B', discount: 35_000, giftQty: 0 }, { key: 'KM-Q', discount: 0, giftQty: 2 }]);
+    ])).toEqual([{ key: 'KM-B', discount: 35_000, giftQty: 0, giftBaseQty: 0, discountQty: 4 }, { key: 'KM-Q', discount: 0, giftQty: 2, giftBaseQty: 2, discountQty: 0 }]);
+    // [2026-12-04 02:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-088 (D10): số quà / hàng được giảm quy ĐVT nhỏ nhất; promoQty = máy bán chỉ giảm một phần dòng (đóng góp)
+    expect(usesOf([
+      { policyRef: { key: 'KM-B' }, qty: 2, ratio: 6, discount: 30_000, promoQty: 9 },
+      { policyRef: { key: 'KM-Q' }, qty: 1, ratio: 24, isGift: true },
+    ])).toEqual([{ key: 'KM-B', discount: 30_000, giftQty: 0, giftBaseQty: 0, discountQty: 9 }, { key: 'KM-Q', discount: 0, giftQty: 1, giftBaseQty: 24, discountQty: 0 }]);
     expect(quotaMessage([{ key: 'KM-B', quota: 2, used: 2 }], 'CN01')).toContain('KM-B (đã dùng 2/2)');
   });
   it('ô form ↔ quota', () => {
     expect(toQuota({ quotaPerBranch: '10', quotaBranches: 'CN01=2, CN02: 5' })).toEqual({ quota: { perBranch: 10, branches: { CN01: 2, CN02: 5 } }, problems: [] });
     expect(toQuota({ quotaPerBranch: '', quotaBranches: '' }).quota).toBeNull();
     expect(toQuota({ quotaPerBranch: '1,5', quotaBranches: 'CN01' }).problems).toHaveLength(2);
-    expect(fromQuota({ perBranch: 10, branches: { CN01: 2 } })).toEqual({ quotaPerBranch: '10', quotaBranches: 'CN01=2' });
+    expect(fromQuota({ perBranch: 10, branches: { CN01: 2 } })).toEqual({ quotaPerBranch: '10', quotaBranches: 'CN01=2', quotaPerCustomer: '' }); // NT-BH-049: thêm ô lượt mỗi khách
   });
   it('khuôn nháp: chỉ 6 khuôn sale.promo.*, mã đúng khuôn', () => {
     const ok = draftContentSchema.safeParse({ key: 'KM-A', ruleContract: 'sale.promo.tiered@1', params: {}, effectiveFrom: '2026-11-20' });

@@ -249,7 +249,7 @@ const soCongNo: PrintTemplate<LedgerSheet> = {
       before: [balRow('Số dư đầu kỳ', s.opening, 'dn', 'dc')],
       total: 'Cộng phát sinh',
       after: [balRow('Số dư cuối kỳ', s.closing, 'dn', 'dc')],
-      note: 'Chứng từ gốc kèm theo: Hóa đơn GTGT',
+      note: 'Chứng từ gốc kèm theo: Hoá đơn GTGT',
       cols: [
         { key: 'nct', h: 'Ngày CT', w: 62, center: true, v: (r) => date(r.postingDate) },
         { key: 'so', h: 'Số CT', w: 90, v: (r) => r.docNo },

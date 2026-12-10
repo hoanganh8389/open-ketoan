@@ -5,6 +5,8 @@
  */
 // [2026-11-13 11:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-015: hàm thuần phiếu bán / trả nhập tay (đóng góp)
 import { roundMoney, z } from '@bizcity/module-sdk';
+// [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079: Loại bán (Bán lẻ / Bán buôn) của phiếu; phiếu bán buôn nộp sổ kèm lý do xuất bán buôn (đóng góp)
+import { saleTypeField, saleTypeInput } from './ban-buon.js';
 
 export type Kind = 'sale' | 'sale_return';
 export const KINDS = ['sale', 'sale_return'] as const;
@@ -29,6 +31,11 @@ export const lineInput = z.object({
   taxCode: z.string().trim().max(16).optional(),
   isGift: z.boolean().optional(),
   policyRef: policyRefInput.optional(),
+  // [2026-11-26 07:45 PM Võ Hoàng] NGHIEM-THU — NT-BH-046: dòng trả nối đúng dòng của phiếu bán gốc; NT-BH-047: ghi chú dòng (đóng góp)
+  /** Phiếu trả: khoá dòng (`lineKey`) của dòng trên phiếu bán gốc mà dòng này trả. */
+  originalLineKey: z.string().trim().min(1).max(64).optional(),
+  /** Ghi chú của dòng (in, xem lại). */
+  note: z.string().trim().max(500).optional(),
 }).passthrough();
 export const docInput = z.object({
   docNo: z.string().trim().max(32).optional(),
@@ -53,6 +60,8 @@ export const docInput = z.object({
   // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-031: kênh bán của phiếu (danh mục Kênh bán hàng của module pos) (đóng góp)
   /** Mã kênh bán (hoặc tên) — máy chủ kiểm với danh mục của module pos (action pos.channel.list), lưu mã + tên. Trống = kênh mặc định. */
   saleChannel: z.string().trim().max(100).optional(),
+  /** NT-BH-079: Loại bán — retail (mặc định) / wholesale (Bán buôn: khuyến mại "chỉ đơn bán sỉ", lý do xuất bán buôn, ký hiệu HĐĐT bán buôn). */
+  saleType: saleTypeInput,
 }).passthrough();
 export type PolicyRef = { key: string; version: number; line: 'gift' | 'discount' };
 export type DocInput = z.infer<typeof docInput>;
@@ -63,6 +72,10 @@ export type Line = {
   amountBeforeTax: number; taxCode: string; taxAmount: number; isGift: boolean; policyRef?: PolicyRef;
   /** NT-BH-028: kho riêng của dòng — dòng quà ở kho quà (KKM) của cửa hàng; trống = kho của phiếu. */
   warehouseCode?: string;
+  /** NT-BH-046: phiếu trả — khoá dòng của phiếu bán gốc. */
+  originalLineKey?: string;
+  /** NT-BH-047: ghi chú dòng. */
+  note?: string;
 };
 export type Body = {
   warehouseCode?: string; partner?: { code: string; name: string; taxCode?: string }; invoice?: { no: string; serial?: string; date: string };
@@ -78,17 +91,52 @@ export type Body = {
   /** Kênh bán (NT-BH-031): mã + tên kênh lúc lập (danh mục Kênh bán hàng của module pos). Trống = kênh mặc định (Gần shop). */
   saleChannel?: string;
   saleChannelName?: string;
+  /** NT-BH-079: Bán buôn; vắng = Bán lẻ (phiếu cũ không có ô). */
+  saleType?: 'wholesale';
 };
 
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-031: kênh mặc định của phiếu không mang kênh — trùng kênh mặc định của module pos (đóng góp)
 /** Mã kênh mặc định (module pos: "Gần shop") — phiếu cũ / phiếu không chọn kênh tính vào kênh này khi lọc và báo cáo. */
 export const DEFAULT_CHANNEL = 'GAN_SHOP';
-export type ChannelItem = { code: string; name: string; active: boolean };
+// [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067: loại kênh (online / offline) đi kèm danh mục — dùng cho điều kiện kênh của khuyến mại (đóng góp)
+export type ChannelItem = { code: string; name: string; active: boolean; kind?: 'online' | 'offline' };
 const fold = (s: string) => s.normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' ');
 /** Kênh theo mã (không phân biệt hoa thường) hoặc tên; không có → null. */
 export function findChannel(list: readonly ChannelItem[], input: string): ChannelItem | null {
   return list.find((c) => c.code === input.trim().toUpperCase()) ?? list.find((c) => fold(c.name) === fold(input)) ?? null;
 }
+
+// [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067 (C3): máy chủ kiểm lại điều kiện kênh của khuyến mại trên phiếu / đơn — cùng luật
+// channelBlock của khuôn Core (NT-BH-065): loại kênh / mã kênh; chứng từ không xác định được loại kênh → không giữ khuyến mại theo loại kênh (đóng góp)
+/** Điều kiện kênh của chương trình (`params.conditions`). */
+export type ChannelCond = { channelKinds?: string[]; channels?: string[] };
+/** Lý do kênh của chứng từ (`channel` mã, `kind` loại) không đạt điều kiện kênh của chương trình; null = đạt / không có điều kiện. */
+export function promoChannelMismatch(c: ChannelCond | null | undefined, channel: string | null | undefined, kind: string | null | undefined): string | null {
+  if (!c || (!c.channelKinds?.length && !c.channels?.length)) return null;
+  const code = (channel ?? '').trim().toUpperCase();
+  if (c.channelKinds?.length) {
+    if (kind !== 'online' && kind !== 'offline') return 'chương trình theo kênh bán — chưa xác định loại kênh (online / offline) của chứng từ';
+    if (!c.channelKinds.includes(kind)) return `chỉ áp kênh ${c.channelKinds.map((k) => (k === 'online' ? 'online' : 'tại cửa hàng (offline)')).join(', ')}`;
+  }
+  if (c.channels?.length) {
+    if (!code) return 'chương trình theo kênh bán — chứng từ chưa có mã kênh';
+    if (!c.channels.some((x) => x.trim().toUpperCase() === code)) return `chỉ áp kênh ${c.channels.join(', ')}`;
+  }
+  return null;
+}
+export type PromoChannelIssue = { key: string; channel: string; kind: string | null; why: string };
+/**
+ * Các chương trình trên chứng từ (`keys`) có điều kiện kênh không khớp kênh của chứng từ. `conds` = điều kiện theo mã chương trình (đọc ở
+ * `core.policy.list`); chương trình không có trong danh sách (đã ngừng / khác ngày) → bỏ qua (cửa nạp Core kiểm bản chính sách).
+ */
+export function promoChannelIssues(keys: readonly string[], conds: ReadonlyMap<string, ChannelCond | null>, channel: string, kind: string | null): PromoChannelIssue[] {
+  return [...new Set(keys)].sort().flatMap((key) => {
+    const why = promoChannelMismatch(conds.get(key), channel, kind);
+    return why ? [{ key, channel, kind, why }] : [];
+  });
+}
+export const promoChannelMessage = (xs: readonly PromoChannelIssue[]) =>
+  `Khuyến mại không áp được cho kênh bán ${xs[0]!.channel}: ${xs.map((x) => `${x.key} — ${x.why}`).join('; ')} — đổi kênh bán hoặc bấm Áp khuyến mại lại theo kênh đang chọn`;
 
 /**
  * Tính lại phiếu ở máy chủ. Tên / ĐVT / mã thuế lấy theo danh mục khi dòng để trống; tiền dòng = SL × đơn giá − chiết khấu (làm tròn
@@ -116,6 +164,8 @@ export function computeDoc(input: DocInput, ctx: {
       lineKey: l.lineKey, sku: l.sku, name: l.name || item?.name || '', unit: l.unit || item?.unit || '', qty: l.qty, unitPrice, discount,
       amountBeforeTax: Math.max(0, amountBeforeTax), taxCode, taxAmount: roundMoney(Math.max(0, amountBeforeTax) * (rate ?? 0) / 100), isGift,
       ...(policyRef ? { policyRef } : {}),
+      ...(l.originalLineKey ? { originalLineKey: l.originalLineKey } : {}),
+      ...(l.note ? { note: l.note } : {}),
     };
   });
   // Dòng mang chương trình phải có căn cứ: chương trình + bản ở dòng và ở policyRefs của phiếu (kèm băm) — như máy bán (NT-BH-003).
@@ -151,6 +201,7 @@ export function computeDoc(input: DocInput, ctx: {
     ...(input.vouchers?.length ? { voucherCodes: [...new Set(input.vouchers.map((c) => c.trim().toUpperCase()))] } : {}),
     // NT-BH-031: kênh đã kiểm ở máy chủ (service.withChannel) — tên đi kèm mã; duyệt lại giữ nguyên kênh của nháp.
     ...(input.saleChannel ? { saleChannel: input.saleChannel, ...((input as { saleChannelName?: string }).saleChannelName ? { saleChannelName: (input as { saleChannelName?: string }).saleChannelName } : {}) } : {}),
+    ...saleTypeField(input.saleType),
   };
   return { body, problems };
 }
@@ -178,10 +229,79 @@ export function overReturn(lines: readonly Pick<Line, 'sku' | 'qty'>[], left: Ma
   return [...want].filter(([sku, q]) => q > (left.get(sku) ?? 0) + 1e-9).map(([sku, q]) => `${sku}: trả ${q}, còn trả được ${Math.max(0, left.get(sku) ?? 0)}`);
 }
 
+// [2026-11-26 07:45 PM Võ Hoàng] NGHIEM-THU — NT-BH-046: trả theo DÒNG của phiếu gốc — còn trả từng dòng, giá / thuế khoá theo dòng gốc (đóng góp)
+export type OriginalLine = Pick<Line, 'lineKey' | 'sku' | 'name' | 'unit' | 'qty' | 'unitPrice' | 'discount' | 'taxCode' | 'isGift'>;
+export type ReturnedLine = Pick<Line, 'sku' | 'qty' | 'discount'> & { originalLineKey?: string };
+/** Còn trả của một dòng gốc: số lượng và phần chiết khấu chưa trả (để lần trả cuối lấy phần còn lại, tổng khớp từng đồng). */
+export type LineLeft = { qty: number; discount: number };
+
+/**
+ * Còn trả được theo từng dòng của phiếu gốc. Dòng trả có `originalLineKey` trừ đúng dòng đó; dòng trả cũ (lập trước NT-BH-046, không có
+ * khoá dòng) trừ theo mã hàng vào các dòng cùng mã, dòng trước trước. Số âm (trả cũ vượt) giữ 0.
+ */
+export function returnableByLine(original: readonly OriginalLine[], returned: readonly ReturnedLine[]): Map<string, LineLeft> {
+  const left = new Map<string, LineLeft>(original.map((l) => [l.lineKey, { qty: l.qty, discount: l.discount }]));
+  for (const r of returned) {
+    if (r.originalLineKey && left.has(r.originalLineKey)) {
+      const x = left.get(r.originalLineKey)!;
+      x.qty = r4(x.qty - r.qty); x.discount = Math.max(0, x.discount - (r.discount || 0));
+      continue;
+    }
+    let need = r.qty;
+    let disc = r.discount || 0;
+    for (const o of original) {
+      if (need <= 1e-9) break;
+      if (o.sku !== r.sku) continue;
+      const x = left.get(o.lineKey)!;
+      const take = Math.min(need, Math.max(0, x.qty));
+      if (take <= 0) continue;
+      const d = Math.min(disc, x.discount);
+      x.qty = r4(x.qty - take); x.discount -= d; disc -= d; need = r4(need - take);
+    }
+  }
+  for (const x of left.values()) if (x.qty < 0) x.qty = 0;
+  return left;
+}
+const r4 = (n: number) => Math.round(n * 10_000) / 10_000;
+
+/**
+ * Khoá dòng trả theo dòng gốc: mã, tên, ĐVT, đơn giá, thuế lấy đúng dòng gốc (máy chủ không tin số của màn); chiết khấu = chiết khấu
+ * dòng gốc × SL trả ÷ SL gốc (tròn đồng), trả hết phần còn lại của dòng thì lấy đúng phần chiết khấu còn lại. Trả lỗi theo dòng:
+ * thiếu khoá dòng gốc, dòng gốc không có, sai mã, trả quá số còn trả (cộng các dòng cùng trỏ một dòng gốc).
+ */
+export function lockReturnLines<L extends { lineKey: string; sku: string; qty: number; originalLineKey?: string }>(
+  lines: readonly L[], original: readonly OriginalLine[], left: ReadonlyMap<string, LineLeft>, originalNo: string,
+): { lines: (L & Partial<OriginalLine>)[]; problems: string[] } {
+  const problems: string[] = [];
+  const byKey = new Map(original.map((o, i) => [o.lineKey, { o, i }]));
+  const want = new Map<string, number>();
+  const out = lines.map((l, i) => {
+    const at = `Dòng ${i + 1} (${l.sku})`;
+    const hit = l.originalLineKey ? byKey.get(l.originalLineKey) : undefined;
+    if (!l.originalLineKey) { problems.push(`${at}: chưa chọn từ phiếu gốc ${originalNo} — bấm Chọn phiếu gốc, tích dòng cần trả`); return l; }
+    if (!hit) { problems.push(`${at}: không có trên phiếu gốc ${originalNo}`); return l; }
+    if (hit.o.sku !== l.sku) { problems.push(`${at}: khác mã hàng của dòng ${hit.i + 1} phiếu gốc (${hit.o.sku})`); return l; }
+    want.set(hit.o.lineKey, r4((want.get(hit.o.lineKey) ?? 0) + l.qty));
+    const lf = left.get(hit.o.lineKey) ?? { qty: 0, discount: 0 };
+    const all = Math.abs(l.qty - lf.qty) <= 1e-9;
+    const discount = hit.o.isGift ? 0 : all ? lf.discount : Math.min(lf.discount, roundMoney((hit.o.discount * l.qty) / (hit.o.qty || 1)));
+    const { policyRef: _p, ...rest } = l as L & { policyRef?: unknown };
+    return { ...rest, name: hit.o.name, unit: hit.o.unit, unitPrice: hit.o.unitPrice, taxCode: hit.o.taxCode, isGift: hit.o.isGift, discount } as L & Partial<OriginalLine>;
+  });
+  for (const [key, q] of want) {
+    const { o, i } = byKey.get(key)!;
+    const lf = left.get(key)?.qty ?? 0;
+    if (q > lf + 1e-9) problems.push(`Dòng ${i + 1} phiếu gốc (${o.sku}): trả ${q}, còn trả được ${Math.max(0, lf)}`);
+  }
+  return { lines: out, problems };
+}
+
 export const docKeyOf = (docId: string) => `phieu-ban:${docId}`;
 
 /** Chứng từ nộp sổ (bizcity_ledger_intake@1) từ phiếu đã tính. Phiếu trả mang originalDocKey của phiếu bán gốc khi có. */
-export function toLedgerDoc(d: { docId: string; kind: Kind; branchCode: string; docNo: string; docDate: string; body: Body; version: number; originalDocId?: string | null; catalog: Map<string, CatalogItem> }) {
+export function toLedgerDoc(d: { docId: string; kind: Kind; branchCode: string; docNo: string; docDate: string; body: Body; version: number; originalDocId?: string | null; catalog: Map<string, CatalogItem>;
+  /** NT-BH-079: lý do xuất của chứng từ (phiếu bán Bán buôn — mã lý do đã khai ở cài đặt); vắng = lý do mặc định của loại chứng từ. */
+  reasonCode?: string | null }) {
   const b = d.body;
   return {
     docType: d.kind,
@@ -192,6 +312,7 @@ export function toLedgerDoc(d: { docId: string; kind: Kind; branchCode: string; 
     docDate: d.docDate,
     description: b.note || `${d.kind === 'sale' ? 'Phiếu bán hàng' : 'Hàng bán trả lại'} ${d.docNo}`,
     sourceRef: { type: 'phieu-ban.doc', id: d.docId, label: d.docNo },
+    ...(d.reasonCode ? { reasonCode: d.reasonCode } : {}),
     ...(b.partner ? { partner: { code: b.partner.code, name: b.partner.name, ...(b.partner.taxCode ? { taxCode: b.partner.taxCode } : {}) } } : {}),
     ...(b.invoice ? { invoice: { no: b.invoice.no, serial: b.invoice.serial ?? '', date: b.invoice.date } } : {}),
     ...(b.dueDate ? { dueDate: b.dueDate } : {}),

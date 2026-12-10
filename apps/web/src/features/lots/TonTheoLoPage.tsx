@@ -9,6 +9,8 @@
  *   Hoá đơn vẫn theo dòng bán như bill.
  */
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { HanDungLo } from './BaoCaoLoHanPage';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
@@ -18,6 +20,8 @@ import { BranchSelect, DateRange } from '@/components/filters';
 import { DataGrid } from '@/components/DataGrid';
 import { ErrorBox, Loading, Modal } from '@/components/ui';
 import './ton-theo-lo.css';
+import { BangDong } from '@/components/khung/BangDong';
+// [2026-12-08 kiennt] NT-KHO-009 — thẻ lô và lô theo từng phiếu: bảng tự dựng chuyển sang BangDong (đóng góp)
 
 interface LotRow {
   id: string; sku: string; skuAtLot: string; name: string; lotNo: string; expDate: string | null; daysLeft: number | null; purchaseName: string; purchaseUnit: string;
@@ -32,8 +36,8 @@ interface DocRow { docKey: string; docNo: string; docType: string; docDate: stri
 const num = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 4 });
 const viDate = (d: string | null) => (d ? d.split('-').reverse().join('/') : '');
 const HOW: Record<string, string> = { line: 'theo số lô trên phiếu', fifo: 'tự động: hạn sớm trước', return: 'trả về lô đã bán', transfer: 'theo lô bên xuất', shortage: 'thiếu tồn lô', nolot: 'không số lô' };
-const KIND: Record<string, string> = { purchase: 'Nhập mua', purchase_return: 'Trả NCC', sale: 'Bán', sale_return: 'Khách trả', transfer_out: 'Xuất chuyển', transfer_in: 'Nhận chuyển', adjust_in: 'Nhập điều chỉnh', adjust_out: 'Xuất điều chỉnh' };
-const DOC_TYPE: Record<string, string> = { purchase: 'Phiếu nhập mua', purchase_return: 'Trả hàng NCC', sale: 'Phiếu bán', sale_return: 'Khách trả hàng', transfer: 'Chuyển kho', stock_adjustment: 'Điều chỉnh kho' };
+const KIND: Record<string, string> = { purchase: 'Nhập mua', purchase_return: 'Trả lại hàng mua', sale: 'Bán', sale_return: 'Khách trả', transfer_out: 'Xuất chuyển', transfer_in: 'Nhận chuyển', adjust_in: 'Nhập điều chỉnh', adjust_out: 'Xuất điều chỉnh' };
+const DOC_TYPE: Record<string, string> = { purchase: 'Phiếu nhập mua', purchase_return: 'Trả lại hàng mua', sale: 'Phiếu bán', sale_return: 'Khách trả hàng', transfer: 'Chuyển kho', stock_adjustment: 'Điều chỉnh kho' };
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const monthStart = () => { const d = new Date(); return ymd(new Date(d.getFullYear(), d.getMonth(), 1)); };
 const place = (branch: string, wh: string) => `${branch}${wh ? ` · ${wh}` : ''}`;
@@ -71,15 +75,15 @@ function TheLo({ lot, onClose, onOpenDoc }: { lot: LotRow; onClose: () => void; 
       </div>
       <ErrorBox error={q.error ? errorText(q.error) : null} />
       {q.isLoading ? <Loading /> : (
-        <div className="table-wrap full" style={{ maxHeight: 420, overflow: 'auto' }}><table className="grid">
-          <thead><tr><th title="Ngày chứng từ">Ngày</th><th title="Số phiếu — bấm để xem phiếu lấy lô nào">Phiếu</th><th title="Loại hàng vào / ra">Loại</th><th title="Chi nhánh · kho">Nơi</th><th className="num" title="Vào (+) / ra (−)">SL</th><th className="num" title="Tồn lô cộng dồn (trong phạm vi đang xem)">Tồn</th><th title="Cách chọn lô">Cách chọn lô</th></tr></thead>
-          <tbody>{(q.data ?? []).map((m, i) => { run += m.qty; return (
-            <tr key={i}><td>{viDate(m.doc_date)}</td>
-              <td className="mono"><button type="button" className="ttl-link" title="Xem phiếu này lấy lô nào" onClick={() => onOpenDoc(m.doc_key, m.doc_no)}>{m.doc_no}</button></td>
-              <td>{KIND[m.kind] ?? m.kind}</td><td className="mono">{place(m.branch, m.warehouse_code)}</td>
-              <td className={`num ${m.qty < 0 ? 'neg' : ''}`}>{num(m.qty)}</td><td className="num">{num(Math.round(run * 10000) / 10000)}</td><td className="muted">{HOW[m.how] ?? m.how}</td></tr>
-          ); })}</tbody>
-        </table></div>
+        <BangDong<Move & { ton: number }> className="full" style={{ maxHeight: 420, overflow: 'auto' }} rows={(q.data ?? []).map((m) => ({ ...m, ton: Math.round((run += m.qty) * 10000) / 10000 }))} rowKey={(_, i) => String(i)} cot={[
+          { key: 'date', ten: 'Ngày', title: 'Ngày chứng từ', o: (m) => viDate(m.doc_date) },
+          { key: 'doc', ten: 'Số chứng từ', title: 'Bấm để xem phiếu lấy lô nào', oClass: () => 'mono', o: (m) => <button type="button" className="ttl-link" title="Xem phiếu này lấy lô nào" onClick={() => onOpenDoc(m.doc_key, m.doc_no)}>{m.doc_no}</button> },
+          { key: 'kind', ten: 'Loại', title: 'Loại hàng vào / ra', o: (m) => KIND[m.kind] ?? m.kind },
+          { key: 'place', ten: 'Nơi', title: 'Chi nhánh · kho', oClass: () => 'mono', o: (m) => place(m.branch, m.warehouse_code) },
+          { key: 'qty', ten: 'Số lượng', so: true, title: 'Vào (+) / ra (−)', o: (m) => num(m.qty) },
+          { key: 'ton', ten: 'Tồn', so: true, title: 'Tồn lô cộng dồn (trong phạm vi đang xem)', o: (m) => num(m.ton) },
+          { key: 'how', ten: 'Cách chọn lô', oClass: () => 'muted', o: (m) => HOW[m.how] ?? m.how },
+        ]} />
       )}
     </Modal>
   );
@@ -163,22 +167,19 @@ function ChiTietPhieu({ docKey }: { docKey: string }) {
   if (q.error) return <ErrorBox error={errorText(q.error)} />;
   if (!d) return <Loading />;
   return (
-    <div className="table-wrap"><table className="grid">
-      <thead><tr><th title="Dòng phiếu">#</th><th title="Mã hàng">Mã</th><th title="Tên trên phiếu">Tên trên phiếu</th><th className="num" title="Số lượng">SL</th><th title="Lô đã lấy, ở chi nhánh · kho nào, cách chọn lô">Lô · kho</th><th title="Tên hàng lúc mua của các lô dòng này lấy (tra cứu)">Tên lúc mua của lô</th></tr></thead>
-      <tbody>{d.lines.map((l) => (
-        <tr key={l.lineNo} className={l.nameDiffers ? 'is-warn' : ''}>
-          <td>{l.lineNo}</td><td className="mono">{l.sku}</td><td>{l.name}</td><td className="num">{num(l.qty)}</td>
-          <td>{l.lots.map((x, i) => (
-            <div key={i}>
-              {x.lotNo || 'không số'} {x.expDate ? `(HSD ${viDate(x.expDate)})` : ''}: <b>{num(x.qty)}</b>{' '}
-              <span className="mono ttl-place" title={x.dir === 'out' ? 'Lấy ra từ kho này' : 'Vào kho này'}>{x.dir === 'out' ? 'từ' : 'vào'} {place(x.branch, x.warehouse)}</span>{' '}
-              <span className="muted">· {HOW[x.how] ?? x.how}</span>
-            </div>
-          ))}</td>
-          <td>{l.lotNames.map((n) => <div key={n}>{n}</div>)}{l.nameDiffers && <span className="ttl-flag" title="Tên lúc mua khác tên trên dòng bán">khác tên</span>}</td>
-        </tr>
-      ))}</tbody>
-    </table></div>
+    <BangDong<DocLots['lines'][number]> rows={d.lines} rowKey={(l) => String(l.lineNo)} rowClass={(l) => (l.nameDiffers ? 'is-warn' : undefined)} cot={[
+      { key: 'no', ten: '#', title: 'Dòng phiếu', o: (l) => l.lineNo },
+      { key: 'sku', ten: 'Mã hàng', oClass: () => 'mono', o: (l) => l.sku },
+      { key: 'name', ten: 'Tên trên phiếu', o: (l) => l.name },
+      { key: 'qty', ten: 'Số lượng', so: true, o: (l) => num(l.qty) },
+      { key: 'lots', ten: 'Lô · kho', title: 'Lô đã lấy, ở chi nhánh · kho nào, cách chọn lô', o: (l) => l.lots.map((x, i) => (
+        <div key={i}>
+          {x.lotNo || 'không số'} {x.expDate ? `(HSD ${viDate(x.expDate)})` : ''}: <b>{num(x.qty)}</b>{' '}
+          <span className="mono ttl-place" title={x.dir === 'out' ? 'Lấy ra từ kho này' : 'Vào kho này'}>{x.dir === 'out' ? 'từ' : 'vào'} {place(x.branch, x.warehouse)}</span>{' '}
+          <span className="muted">· {HOW[x.how] ?? x.how}</span>
+        </div>)) },
+      { key: 'lotNames', ten: 'Tên lúc mua của lô', title: 'Tên hàng lúc mua của các lô dòng này lấy (tra cứu)', o: (l) => <>{l.lotNames.map((n) => <div key={n}>{n}</div>)}{l.nameDiffers && <span className="ttl-flag" title="Tên lúc mua khác tên trên dòng bán">khác tên</span>}</> },
+    ]} />
   );
 }
 
@@ -221,8 +222,8 @@ function LoTheoPhieu({ initial }: { initial?: { docKey: string; docNo: string } 
             onRowClick={(r) => setPicked(r.docKey)}
             emptyText="Không có phiếu nào. Đổi ngày hoặc bỏ bớt điều kiện lọc."
             columns={[
-              { key: 'docDate', header: 'Ngày', title: 'Ngày chứng từ', render: (r) => viDate(r.docDate) },
-              { key: 'docNo', header: 'Số phiếu', title: 'Số phiếu', type: 'code' },
+              { key: 'docDate', header: 'Ngày chứng từ', title: 'Ngày chứng từ', render: (r) => viDate(r.docDate) },
+              { key: 'docNo', header: 'Số chứng từ', title: 'Số chứng từ', type: 'code' },
               { key: 'docType', header: 'Loại', title: 'Loại phiếu', value: (r) => DOC_TYPE[r.docType] ?? r.docType },
               { key: 'places', header: 'Chi nhánh · kho', title: 'Nơi hàng của phiếu vào / ra lô', type: 'code', value: (r) => r.places.join(', ') },
               { key: 'lines', header: 'Dòng', title: 'Số dòng hàng có theo dõi lô', type: 'number' },
@@ -245,7 +246,9 @@ function LoTheoPhieu({ initial }: { initial?: { docKey: string; docNo: string } 
 }
 
 export function TonTheoLoPage() {
-  const [tab, setTab] = useState<'ton' | 'phieu'>('ton');
+  // [2026-11-27 01:20 PM Nguyễn Văn Thủy] KHO05 — thẻ Hạn dùng (báo cáo lô và hạn dùng) gộp vào đây, không tách màn riêng; ?the=han-dung mở thẳng thẻ (đóng góp)
+  const [sp] = useSearchParams();
+  const [tab, setTab] = useState<'ton' | 'han' | 'phieu'>(sp.get('the') === 'han-dung' ? 'han' : 'ton');
   const [doc, setDoc] = useState<{ docKey: string; docNo: string } | null>(null);
   return (
     <div className="page">
@@ -253,10 +256,12 @@ export function TonTheoLoPage() {
         subtitle="Lô theo số lô + hạn dùng của nhà cung cấp, quản lý theo từng phân kho, giữ tên hàng lúc mua; hàng ra tự lấy lô hạn sớm trước; khách trả về đúng lô; giá vốn vẫn bình quân" />
       <div className="tabs" role="tablist" style={{ marginBottom: 8 }}>
         <button role="tab" className={`tab ${tab === 'ton' ? 'active' : ''}`} onClick={() => setTab('ton')}>Tồn theo lô</button>
+        <button role="tab" className={`tab ${tab === 'han' ? 'active' : ''}`} onClick={() => setTab('han')} title="Lô còn tồn xếp hạn dùng gần trước; hết hạn / cận date 7 – 15 – 30 ngày">Hạn dùng</button>
         <button role="tab" className={`tab ${tab === 'phieu' ? 'active' : ''}`} onClick={() => { setDoc(null); setTab('phieu'); }} title="Phiếu lấy hàng từ lô nào, ở kho nào">Lô theo phiếu</button>
       </div>
       {tab === 'ton'
         ? <TonLo onOpenDoc={(docKey, docNo) => { setDoc({ docKey, docNo }); setTab('phieu'); }} />
+        : tab === 'han' ? <HanDungLo />
         : <LoTheoPhieu key={doc?.docKey ?? 'all'} initial={doc} />}
     </div>
   );

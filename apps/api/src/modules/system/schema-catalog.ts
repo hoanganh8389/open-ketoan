@@ -39,7 +39,7 @@ export interface SchemaTableInfo {
 }
 
 export const SCHEMA_GROUPS: SchemaGroup[] = [
-  // [2026-11-19 Nguyễn Văn Thủy] xếp lại theo sơ đồ Document Kernel → phân hệ → Accounting Kernel (0166, docs/nghiep-vu/26) (đóng góp)
+  // [2026-11-19 12:00 AM Nguyễn Văn Thủy] DB — xếp lại theo sơ đồ Document Kernel → phân hệ → Accounting Kernel (0166, docs/nghiep-vu/26) (đóng góp)
   { key: 'documents', label: '① Sổ chứng từ chung (Document Kernel)', summary: 'Mọi chứng từ ERP, kể cả chưa ghi sổ (hợp đồng, chính sách giá, đơn đặt, đề nghị thanh toán…): đầu phiếu, vòng đời Nháp → Chờ duyệt → Đã duyệt → Đang thực hiện → Hoàn tất, phiên bản, liên kết, đính kèm, số phiếu. Ghi bằng trigger từ bảng phân hệ.' },
   { key: 'modules', label: '② Chứng từ phân hệ (nội dung chuyên môn)', summary: 'Dòng hàng, điều khoản, số liệu riêng của từng loại phiếu (mua hàng, hoá đơn NCC, chuyển kho, đề nghị thanh toán…). Đầu phiếu tự vào ①; duyệt / ghi sổ mới sinh ③.' },
   { key: 'events', label: '③ Sự kiện kế toán (Accounting Kernel, đầu vào)', summary: 'Chỉ chứng từ có sự việc kế toán (đã duyệt / ghi sổ, số dư đầu kỳ, bút toán nhập trong ERP): lưu nguyên bản, có phiên bản, có cờ chờ định khoản. Mọi bút toán đều trỏ về đây.' },
@@ -48,7 +48,7 @@ export const SCHEMA_GROUPS: SchemaGroup[] = [
   { key: 'tax', label: '⑥ Sổ hoá đơn và thuế', summary: 'Danh sách hoá đơn bán ra / mua vào tách theo thuế suất; thông tin thuế kế toán bổ sung (kỳ kê khai, khấu trừ); tờ khai GTGT (lần đầu, bổ sung), quyết toán TNDN, thông tin người nộp thuế.' },
   { key: 'sales', label: '⑦ Số liệu bán hàng và kho', summary: 'Mọi lần hàng vào / ra kho (số lượng), giá vốn bình quân; dòng hàng và tiền thu của phiếu bán / trả lại đọc qua bảng ảo từ chứng từ đã định khoản. Dựng lại được từ sự kiện.' },
   { key: 'periods', label: '⑧ Kỳ và khoá sổ', summary: 'Kỳ kế toán theo tháng; khoá theo chi nhánh × loại chứng từ. Kỳ đã khoá thì không ghi, không sửa.' },
-  { key: 'assets', label: '⑨ Tài sản và báo cáo năm', summary: 'Thẻ tài sản cố định, công cụ dụng cụ, chi phí trả trước và số trích từng tháng; phần dài hạn khai cho Báo cáo tình hình tài chính.' },
+  { key: 'assets', label: '⑨ Tài sản và báo cáo năm', summary: 'Thẻ tài sản cố định, công cụ dụng cụ, chi phí chờ phân bổ và số trích từng tháng; phần dài hạn khai cho Báo cáo tình hình tài chính.' },
   { key: 'catalog', label: 'Danh mục', summary: 'Đối tượng mà định khoản nhắc tới: tài khoản, khách hàng / nhà cung cấp, hàng hoá, thuế, hình thức thanh toán, chiều phân tích.' },
   { key: 'platform', label: 'Nền tảng', summary: 'Đơn vị sử dụng, người dùng, khoá API, chi nhánh, nhật ký thao tác.' },
   { key: 'other', label: 'Khác', summary: 'Bảng kỹ thuật hoặc chưa khai báo nhóm.' },
@@ -58,7 +58,6 @@ export const SCHEMA_TABLES: Record<string, SchemaTableInfo> = {
   // ① Sự kiện
   accounting_events: { group: 'events', label: 'Sự kiện kế toán', term: 'Chứng từ gốc', module: 'documents', purpose: 'Mỗi phiếu nguồn (bán, hoàn, thanh toán khách hàng, nhập, chuyển kho…) là một dòng; payload giữ nguyên JSON đã gửi. doc_key chống trùng khi gửi lại. Cờ: status = pending và posted_version rỗng → mới, chờ định khoản; version > posted_version → đã sửa, chờ định khoản lại; posted / error / cancelled.' },
   accounting_event_versions: { group: 'events', label: 'Phiên bản cũ của sự kiện', term: 'Lịch sử chứng từ', module: 'documents', purpose: 'Bên gửi sửa phiếu thì gửi phiên bản mới; bản trước được cất ở đây để tra lại.' },
-  cash_transfer_confirmations: { group: 'events', label: 'Xác nhận nhận tiền chuyển tiền', term: 'Kế toán xác nhận đã nhận tiền', module: 'documents', purpose: 'Kế toán xác nhận nơi nhận đã nhận tiền của phiếu chuyển tiền (gửi ở trạng thái đã chuyển), thay bước duyệt của HTsoft. Áp mỗi lần định khoản: ghi thêm bút toán nơi nhận nếu số tiền, chi nhánh nhận, ngân hàng nhận còn khớp lúc xác nhận.' },
   posting_log: { group: 'events', label: 'Nhật ký định khoản', term: 'Nhật ký định khoản', module: 'documents', purpose: 'Mỗi lần nhận, định khoản, định khoản lại, lỗi, huỷ một chứng từ ghi một dòng (bút toán ghi, số bút toán đảo, người làm). Chỉ ghi thêm, không sửa, không xoá.' },
 
   // ② Quy tắc
@@ -86,18 +85,25 @@ export const SCHEMA_TABLES: Record<string, SchemaTableInfo> = {
   // ③ Sổ cái
   ledger_entries: { group: 'ledger', label: 'Bút toán', term: 'Bút toán (journal entry)', module: 'ledger', purpose: 'Phiếu cha của bút toán: số liên tục, ngày ghi sổ, chi nhánh, loại chứng từ, số phiếu, trỏ về sự kiện. Một sự kiện sinh một hoặc vài bút toán; content_hash (dấu vân tay) để khi định khoản lại chỉ đảo bút toán có thay đổi.' },
   ledger_lines: { group: 'ledger', label: 'Dòng bút toán', term: 'Định khoản Nợ / Có', module: 'ledger', purpose: 'Mỗi dòng ghi một bên Nợ hoặc Có của một tài khoản. Tổng Nợ = tổng Có trong mỗi bút toán (cơ sở dữ liệu tự kiểm). Chỉ thêm.' },
-  // [2026-11-13 Nguyễn Văn Thủy] lớp trung gian bút toán gộp theo tài khoản (0134) (đóng góp)
+  // [2026-11-13 12:00 AM Nguyễn Văn Thủy] DB — lớp trung gian bút toán gộp theo tài khoản (0134) (đóng góp)
   ledger_entry_accounts: { group: 'ledger', label: 'Bút toán gộp theo tài khoản', term: 'Cộng gộp bút toán', module: 'ledger', purpose: 'Mỗi bút toán × tài khoản × TK đối ứng × đối tượng × bên một dòng (cộng các dòng mã hàng giống nhau), để Nhật ký chung, Sổ cái, sổ chi tiết chế độ Cộng gộp khỏi quét từng dòng mã hàng. Trigger trên dòng sổ giữ đồng bộ.' },
   ledger_balances_daily: { group: 'ledger', label: 'Số phát sinh theo ngày', term: 'Số dư / phát sinh', module: 'ledger', purpose: 'Cộng dồn Nợ / Có theo chi nhánh × tài khoản × ngày × đối tượng, để báo cáo tổng hợp khỏi quét toàn bộ dòng sổ.' },
   document_sequences: { group: 'documents', label: 'Bộ đếm số chứng từ', term: 'Đánh số chứng từ', module: 'documents', purpose: 'Cấp số cho chứng từ lập trong ERP: phiếu kế toán tay, đề nghị thanh toán, phiếu mua hàng, chứng từ của module (ctx.documents.nextNumber). Chỉ Kernel ghi (documentNumbers).' },
 
   // ④ Thuế
   ledger_links: { group: 'ledger', label: 'Liên kết bút toán', term: 'Bút toán đảo, trả hàng ↔ bút toán gốc', module: 'ledger', purpose: 'Mỗi dòng nối một bút toán mới (đảo, trả hàng, điều chỉnh, quà tặng, thay thế) với bút toán gốc. Chỉ thêm, không sửa, không xoá; mỗi bút toán chỉ bị đảo một lần.' },
+  // [2026-12-02 09:00 PM Nguyễn Văn Thủy] HD — khai nhóm các bảng còn thiếu trong danh mục (AI nhận diện 0197, phụ lục / đăng ký hợp đồng, khoá bí mật) (đóng góp)
+  contract_appendices: { group: 'catalog', label: 'Phụ lục hợp đồng', term: 'Phụ lục, điều chỉnh hợp đồng', module: 'mua-hang', purpose: 'Điều chỉnh hợp đồng đã duyệt: các dòng thay đổi (trường, cũ → mới), ngày hiệu lực, lý do; Nháp → Chờ duyệt → Đã duyệt (áp vào hợp đồng). Vào sổ chứng từ contract.appendix, liên kết adjusts → hợp đồng (0188).' },
+  contract_applications: { group: 'catalog', label: 'Đăng ký thực hiện hợp đồng', term: 'Đăng ký áp dụng hợp đồng theo đơn vị', module: 'mua-hang', purpose: 'Chi nhánh / đơn vị đăng ký thực hiện hợp đồng mua (phạm vi, hạn mức, giá riêng), có duyệt.' },
+  ai_cau_hinh: { group: 'platform', label: 'Cấu hình AI', term: 'Cấu hình AI nhận diện', module: 'mua-hang', purpose: 'Bật / tắt AI, nhà cung cấp, mô hình, giới hạn lượt / dung lượng theo đơn vị (0197). Khoá API không ở đây (tenant_secrets, tên ai.api-key).' },
+  ai_mau_hoc: { group: 'platform', label: 'Mẫu học AI', term: 'Mẫu học nhận diện văn bản', module: 'mua-hang', purpose: 'Gợi ý cho AI đọc đúng văn bản quen theo phạm vi (MST, đối tác, loại văn bản, từ khoá) kèm các lần người dùng sửa; đếm số lần dùng (0197).' },
+  tenant_secrets: { group: 'platform', label: 'Bí mật của đơn vị', term: 'Khoá kết nối mã hoá', module: 'platform', purpose: 'Khoá API / mật khẩu kết nối của đơn vị, mã hoá bằng khoá của máy chủ (BIZCITY_SECRETS_KEY); không đọc lại được bản rõ qua API.' },
+  tenant_secret_keys: { group: 'platform', label: 'Khoá mã hoá bí mật', term: 'Khoá dữ liệu của đơn vị', module: 'platform', purpose: 'Khoá dữ liệu (đã bọc bằng khoá chủ) dùng mã hoá tenant_secrets của từng đơn vị.' },
   contract_schedules: { group: 'catalog', label: 'Lịch thanh toán hợp đồng', term: 'Kỳ thanh toán', module: 'dimensions', purpose: 'Các kỳ thanh toán theo hợp đồng (thuê nhà, tín dụng, mua tài sản…): ngày đến hạn, số tiền, thuế nộp thay, đã trả hay chưa. Dùng để nhắc hạn.' },
-  // [2026-11-13 Nguyễn Văn Thủy] bảng mới 0113–0121 (đóng góp)
+  // [2026-11-13 12:00 AM Nguyễn Văn Thủy] DB — bảng mới 0113–0121 (đóng góp)
   stock_counts: { group: 'catalog', label: 'Phiếu kiểm kê kho', term: 'Kiểm kê kho', module: 'warehouses', purpose: 'Phiếu kiểm kê: số sổ sách, số thực đếm, chênh lệch theo kho (0110).' },
   warehouse_types: { group: 'catalog', label: 'Loại kho', term: 'KHH, KKM, KTL…: được bán, thuộc sở hữu, hạn dùng, TK kho', module: 'warehouses', purpose: 'Danh mục loại kho (12 loại gốc, thêm được); kho chọn một loại (0128).' },
-  stock_purposes: { group: 'rules', label: 'Mục đích xuất', term: 'Hủy, mất, dùng cho bộ phận, tặng… → TK đối ứng', module: 'posting', purpose: 'Phiếu xuất kho không bán / điều chỉnh kho ghi mục đích nào thì lấy tài khoản đối ứng của mục đích đó (0140, màn Quy tắc hạch toán ACC41).' },
+  stock_purposes: { group: 'rules', label: 'Mục đích', term: 'Mua vào dùng vào việc gì; xuất hủy, dùng, tặng… → TK đối ứng', module: 'posting', purpose: 'Dòng mua chọn mục đích mua vào (hàng để bán, CCDC, TSCĐ, dịch vụ…) thì Nợ tài khoản của mục đích (0201); phiếu xuất kho không bán / điều chỉnh kho ghi mục đích nào thì lấy tài khoản đối ứng của mục đích đó (0140). Màn Quy tắc hạch toán ACC41.' },
   warehouse_type_ops: { group: 'catalog', label: 'Nghiệp vụ dùng loại kho', term: 'Nhập mua, bán, khách trả… dùng loại kho nào, theo thứ tự ưu tiên', module: 'warehouses', purpose: 'Màn hình tự chọn kho theo loại đứng đầu; kho loại không có trong danh sách bị chặn (0128).' },
   tax_id_versions: { group: 'catalog', label: 'Phiên bản MST', term: 'MST theo ngày hiệu lực', module: 'warehouses', purpose: 'MST đặt ở phân kho / đơn vị, mỗi lần đổi là một phiên bản từ ngày; dòng sổ lấy MST theo ngày chứng từ (0121).' },
   org_link_versions: { group: 'catalog', label: 'Phiên bản cơ cấu', term: 'Đơn vị thuộc đơn vị cha nào từ ngày nào', module: 'co-cau', purpose: 'Đơn vị cha theo ngày hiệu lực (unit_parent) và kho tổng mua hàng (branch_parent) — để tính MST / cơ cấu tại một ngày (0121, 0174).' },
@@ -123,7 +129,7 @@ export const SCHEMA_TABLES: Record<string, SchemaTableInfo> = {
   supplier_invoice_lines: { group: 'modules', label: 'Dòng hàng hoá đơn NCC', term: 'Dòng hoá đơn NCC', module: 'mua-hang', purpose: 'Dòng theo cách NCC ghi (mã / tên / ĐVT bên NCC, SL, giá chưa thuế, thuế suất) + mã, ĐVT bên mình đã nhận diện.' },
   supplier_item_aliases: { group: 'rules', label: 'Nhận diện mã hàng NCC', term: 'Mã hàng NCC đã học', module: 'mua-hang', purpose: 'Dữ liệu học: NCC × mã / tên / ĐVT bên NCC → mã + ĐVT bên mình; ghi khi người dùng chọn mã cho dòng hoá đơn, lần sau tự nhận.' },
   payment_requests: { group: 'modules', label: 'Yêu cầu thanh toán', term: 'Đề nghị chi', module: 'payment-requests', purpose: 'Đề nghị chi tiền cho một đối tượng (từ khoản phải trả đang mở, kỳ thanh toán hợp đồng, hoặc khoản chưa ghi công nợ): nháp → chờ duyệt → duyệt một / hai cấp → lập phiếu chi. Giữ người lập, người duyệt, thời điểm.' },
-  business_documents: { group: 'documents', label: 'Sổ chứng từ chung', term: 'Danh sách mọi chứng từ', module: 'documents', purpose: 'Đầu phiếu của mọi chứng từ nghiệp vụ, kể cả chưa ghi sổ: hợp đồng (purchase.contract), chính sách giá (pricing.policy), đơn đặt (purchase.order), phiếu nhập / xuất (inventory.receipt / issue), chuyển kho (inventory.transfer), trả tiền / đề nghị thanh toán (finance.*). Có loại, số, ngày, chi nhánh, đối tượng, tổng tiền, trạng thái chuẩn (nháp → chờ duyệt → đã duyệt → đang thực hiện → hoàn tất / huỷ), phiên bản, người duyệt; tự đồng bộ từ phân hệ bằng trigger (0158, 0166). Quy chuẩn: docs/nghiep-vu/26.' },
+  business_documents: { group: 'documents', label: 'Sổ chứng từ chung', term: 'Danh sách mọi chứng từ', module: 'documents', purpose: 'Đầu phiếu của mọi chứng từ nghiệp vụ, kể cả chưa ghi sổ: hợp đồng (purchase.contract), chính sách giá (pricing.policy), bảng giá mua có phiên bản (pricing.price_list, 0198), đơn đặt (purchase.order), phiếu nhập / xuất (inventory.receipt / issue), chuyển kho (inventory.transfer), trả tiền / đề nghị thanh toán (finance.*). Có loại, số, ngày, chi nhánh, đối tượng, tổng tiền, trạng thái chuẩn (nháp → chờ duyệt → đã duyệt → đang thực hiện → hoàn tất / huỷ), phiên bản, người duyệt; tự đồng bộ từ phân hệ bằng trigger (0158, 0166). Quy chuẩn: docs/nghiep-vu/26.' },
   document_versions: { group: 'documents', label: 'Phiên bản chứng từ', term: 'Lịch sử sửa chứng từ', module: 'documents', purpose: 'Ảnh chụp nội dung mỗi phiên bản chứng từ nghiệp vụ (docRef); chỉ thêm, có băm nội dung.' },
   document_links: { group: 'documents', label: 'Liên kết chứng từ', term: 'Chứng từ liên quan', module: 'documents', purpose: 'Chứng từ này lập từ (source), áp chính sách / thuộc hợp đồng (applies), dùng lô (uses), thanh toán cho (settles), đảo / thay chứng từ kia; hoặc sinh ra sự việc kế toán nào (ledger).' },
   document_attachments: { group: 'documents', label: 'Tệp đính kèm chứng từ', term: 'Đính kèm', module: 'documents', purpose: 'Tệp (scan hợp đồng, hoá đơn, báo giá…) đính vào chứng từ; nội dung trên ổ dữ liệu, ở đây siêu dữ liệu và băm sha256. Gỡ tệp = lưu trữ, không xoá cứng.' },
@@ -142,7 +148,7 @@ export const SCHEMA_TABLES: Record<string, SchemaTableInfo> = {
   sales_lines: { group: 'sales', label: 'Dòng hàng bán (bảng ảo)', term: 'Chi tiết bán hàng', module: 'reports', purpose: 'Bảng ảo (view): dòng hàng của phiếu bán / trả lại, đọc thẳng từ payload phiên bản đã định khoản. Không lưu trùng dữ liệu.' },
   sales_payments: { group: 'sales', label: 'Tiền thu bán hàng (bảng ảo)', term: 'Thanh toán theo hình thức', module: 'reports', purpose: 'Bảng ảo (view): tiền thu / trả khách của phiếu bán, hoàn — kèm phiếu, phiếu thanh toán khách hàng trỏ về phiếu (invoiceDocKey), phần đối trừ đổi trả (DOITRU).' },
   posted_event_payloads: { group: 'events', label: 'Nội dung phiếu đã định khoản (bảng ảo)', module: 'documents', purpose: 'Bảng ảo (view): payload đúng phiên bản đã định khoản của mỗi sự kiện chưa huỷ; nguồn của sales_lines, sales_payments.' },
-  // [2026-11-18 Nguyễn Văn Thủy] bảng giá vốn theo cơ cấu (0150–0153) và thùng rác chung (0146, 0157, 0160) (đóng góp)
+  // [2026-11-18 12:00 AM Nguyễn Văn Thủy] DB — bảng giá vốn theo cơ cấu (0150–0153) và thùng rác chung (0146, 0157, 0160) (đóng góp)
   costing_runs: { group: 'sales', label: 'Lần tính giá vốn', term: 'Lịch sử tính giá vốn', module: 'inventory', purpose: 'Mỗi lần bấm tính giá vốn của một chi nhánh trên Cơ cấu tổ chức: kỳ, khoảng ngày, mốc cơ cấu, công thức dùng, loại kho tính riêng, người chạy.' },
   costing_run_lines: { group: 'sales', label: 'Đơn giá của một lần tính giá vốn', module: 'inventory', purpose: 'Bảng đơn giá từng mã hàng (theo loại kho tính riêng nếu có) tại một lần tính giá vốn — để xem lại đúng số đã tính.' },
   costing_formulas: { group: 'rules', label: 'Công thức giá vốn', term: 'Công thức tính giá xuất kho', module: 'inventory', purpose: 'Công thức người dùng đặt: giá nhập, chi phí / thưởng phân bổ, hàng trả NCC, hàng tặng… tính vào hay không, theo hiệu lực.' },
@@ -151,14 +157,13 @@ export const SCHEMA_TABLES: Record<string, SchemaTableInfo> = {
 
   // ⑦ Tài sản, tờ khai, báo cáo năm
   asset_categories: { group: 'assets', label: 'Loại tài sản', module: 'assets', purpose: 'Tài khoản nguyên giá, tài khoản hao mòn / chờ phân bổ, tài khoản chi phí và số tháng ngầm định của một nhóm tài sản.' },
-  assets: { group: 'assets', label: 'Thẻ tài sản', term: 'TSCĐ, CCDC, chi phí trả trước', module: 'assets', purpose: 'Mỗi tài sản cố định, công cụ dụng cụ đã xuất dùng hoặc khoản chi phí trả trước cần phân bổ: nguyên giá, ngày bắt đầu, số tháng, luỹ kế đầu, tài khoản, chi nhánh, khoản mục.' },
+  assets: { group: 'assets', label: 'Thẻ tài sản', term: 'TSCĐ, CCDC, chi phí chờ phân bổ', module: 'assets', purpose: 'Mỗi tài sản cố định, công cụ dụng cụ đã xuất dùng hoặc khoản chi phí chờ phân bổ cần phân bổ: nguyên giá, ngày bắt đầu, số tháng, luỹ kế đầu, tài khoản, chi nhánh, khoản mục.' },
   asset_depreciations: { group: 'assets', label: 'Khấu hao, phân bổ từng tháng', term: 'Trích khấu hao', module: 'assets', purpose: 'Số trích của từng thẻ theo tháng và chứng từ "Khấu hao, phân bổ" đã ghi sổ. Tính lại tháng thì dòng của tháng đó được tính lại, bút toán cũ ghi số âm.' },
   asset_allocations: { group: 'assets', label: 'Phân bổ chi phí tài sản', module: 'assets', purpose: 'Chia số trích hằng tháng của một tài sản cho nhiều chi nhánh, tài khoản chi phí, khoản mục, bộ phận theo tỷ lệ phần trăm.' },
   asset_events: { group: 'assets', label: 'Lịch sử tài sản', term: 'Đánh giá lại, điều chuyển, kiểm kê', module: 'assets', purpose: 'Đánh giá lại (chênh lệch nguyên giá, luỹ kế, thời gian còn lại), điều chuyển chi nhánh, kết quả kiểm kê. Không tự ghi sổ cái; khấu hao các tháng sau đọc theo các sự kiện này.' },
-  asset_depreciation_overrides: { group: 'assets', label: 'Sửa tay số trích', module: 'assets', purpose: 'Kế toán sửa số trích của một tài sản trong một tháng, kèm lý do và người sửa.' },
   cit_returns: { group: 'tax', label: 'Quyết toán thuế TNDN', term: 'Mẫu 03/TNDN', module: 'statements', purpose: 'Tờ khai quyết toán thuế thu nhập doanh nghiệp đã lưu theo năm: chỉ tiêu tính từ báo cáo kết quả kinh doanh và phần kế toán nhập tay (điều chỉnh tăng, giảm, lỗ chuyển, ưu đãi).' },
   taxpayer_profiles: { group: 'tax', label: 'Thông tin người nộp thuế', term: 'Người nộp thuế', module: 'statements', purpose: 'Tên, mã số thuế, địa chỉ, cơ quan thuế quản lý, đại lý thuế, người ký: in ở phần đầu các tờ khai.' },
-  // [2026-11-11 Nguyễn Văn Thủy] danh mục bảng: financial_statements (0106) (đóng góp)
+  // [2026-11-11 12:00 AM Nguyễn Văn Thủy] DB — danh mục bảng: financial_statements (0106) (đóng góp)
   financial_statements: { group: 'tax', label: 'Báo cáo tài chính đã lập', term: 'BCTC B01, B02, B03', module: 'statements', purpose: 'Bộ báo cáo tài chính đã lập theo kỳ: số từng chỉ tiêu (gồm số sửa tay), người lập, người đại diện theo pháp luật, ngày lập, đã kiểm toán.' },
   vat_returns: { group: 'tax', label: 'Tờ khai thuế GTGT', term: 'Mẫu 01/GTGT', module: 'statements', purpose: 'Tờ khai đã lưu theo kỳ (tháng / quý): toàn bộ chỉ tiêu, phần nhập tay; revision 0 là lần đầu, 1, 2… là các lần khai bổ sung (kèm giải trình 01/KHBS, tiền chậm nộp); kỳ sau lấy [43] của lần mới nhất làm [22].' },
   long_term_balances: { group: 'assets', label: 'Phân loại dài hạn', term: 'Ngắn hạn / dài hạn', module: 'statements', purpose: 'Phần dài hạn (còn trên 12 tháng) của số dư phải thu, phải trả, vay tại ngày lập báo cáo; Báo cáo tình hình tài chính chuyển số này sang chỉ tiêu dài hạn.' },
@@ -190,6 +195,10 @@ export const SCHEMA_TABLES: Record<string, SchemaTableInfo> = {
   // Nền tảng
   tenants: { group: 'platform', label: 'Đơn vị sử dụng', module: 'access', purpose: 'Mỗi công ty dùng phần mềm là một đơn vị; mọi dữ liệu đều có tenant_id.' },
   users: { group: 'platform', label: 'Người dùng', module: 'access', purpose: 'Tài khoản đăng nhập và vai trò.' },
+  // [2026-12-09 11:25 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-1: ba bảng của migration lõi 0021 / 0022 (đăng nhập của lõi; app chưa dùng tới bước 5d-2)
+  user_sessions: { group: 'platform', label: 'Phiên đăng nhập', term: 'Đăng nhập', module: 'access', purpose: 'Phiên đăng nhập của lõi (migration lõi 0021): mỗi lần đăng nhập một dòng, giữ bản băm vé làm mới, họ vé, hạn, lúc thu hồi và lý do. Dùng khi app gắn đăng nhập của lõi (S046-5d-2).' },
+  user_tokens: { group: 'platform', label: 'Mã dùng một lần của người dùng', term: 'Đăng nhập', module: 'access', purpose: 'Mã mời, đặt lại mật khẩu, xác nhận đăng ký (migration lõi 0022): chỉ giữ bản băm, có hạn, dùng một lần.' },
+  auth_throttle: { group: 'platform', label: 'Bộ hãm đăng nhập', term: 'Đăng nhập', module: 'access', purpose: 'Đếm số lần thử đăng nhập theo cửa sổ thời gian (migration lõi 0022) để chặn dò mật khẩu; khoá là bản băm, không giữ email / IP.' },
   // [2026-11-06 01:45 AM Johnny Chu - Chu Hoàng Anh] PHASE-029 — E2: danh mục bảng setting_values (0074)
   setting_values: { group: 'platform', label: 'Giá trị cấu hình có phiên bản', term: 'Cấu hình', module: 'system', purpose: 'Mỗi lần đổi cấu hình là một dòng mới: khoá, phạm vi (đơn vị / đơn vị hạch toán / chi nhánh / người dùng), giá trị, ngày hiệu lực, người ghi, lý do. Không sửa, không xoá — lịch sử cấu hình chính là bảng này (bizcity_settings@1 §2, ECP-03).' },
   // [2026-11-08 04:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-48: lượt dùng thư viện (0083); chỉ thêm khoá này (chủ dự án cho phép, tệp thuộc dòng giữ chỗ khác)
@@ -210,7 +219,7 @@ export const SCHEMA_TABLES: Record<string, SchemaTableInfo> = {
   // [2026-11-06 01:29 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — W2 đợt 1: danh mục bảng tenant_roles, tenant_role_rules (0075, ADR-0027 Phụ lục A)
   tenant_roles: { group: 'platform', label: 'Vai trò của đơn vị', term: 'Phân quyền', module: 'access', purpose: 'Vai trò tuỳ biến (vd Thủ kho): vai trò nền + luật Cho / Cấm riêng. Không xoá, vô hiệu bằng is_active; mã, loại, vai trò nền bất biến (ADR-0027 Phụ lục A).' },
   tenant_role_rules: { group: 'platform', label: 'Luật của vai trò của đơn vị', term: 'Phân quyền', module: 'access', purpose: 'Luật Cho (đích danh) / Cấm (được dùng *) của vai trò tuỳ biến; cấp quyền module cho nhóm người đi qua đây. Chỉ thêm, gỡ có lý do.' },
-  // [2026-11-11 Nguyễn Văn Thủy] danh mục bảng: print_profiles (0103) (đóng góp)
+  // [2026-11-11 12:00 AM Nguyễn Văn Thủy] DB — danh mục bảng: print_profiles (0103) (đóng góp)
   print_profiles: { group: 'platform', label: 'Hồ sơ in', term: 'Mẫu in', module: 'print-templates', purpose: 'Thông tin đơn vị in trên báo cáo, chứng từ (tên, địa chỉ, MST, liên hệ, logo), hiện / ẩn, ngày ký, người ký (chức danh, tiêu đề, tên) theo cả đơn vị hoặc từng chi nhánh (màn HT16). Chỉ lưu phần khác mặc định.' },
   print_template_settings: { group: 'platform', label: 'Cấu hình mẫu in', term: 'Mẫu in', module: 'print-templates', purpose: 'Bật / tắt mẫu in, mẫu mặc định, chỉnh tiêu đề, số liên, chức danh ký… theo đơn vị, chi nhánh hoặc người dùng (màn HT05). Chỉ lưu phần khác mặc định; bố cục mẫu nằm trong code giao diện.' },
   api_keys: { group: 'platform', label: 'Khoá API', module: 'access', purpose: 'Khoá cho hệ thống khác gửi sự kiện vào (chỉ lưu bản băm). Khoá có app_key là khoá của app ngoài tiến trình: quyền theo kết nối app.' },
@@ -230,6 +239,8 @@ export const SCHEMA_TABLES: Record<string, SchemaTableInfo> = {
   entity_attributes: { group: 'platform', label: 'Thuộc tính có hiệu lực của đối tượng / chi nhánh / kho', term: 'Master Data', module: 'catalog', purpose: 'Tên, MST, địa chỉ theo từng phiên bản và ngày hiệu lực — nguồn sự thật tại một ngày; chỉ thêm, đổi thuộc tính = đóng phiên bản cũ + thêm phiên bản mới. Sổ cái ghi partner_attr_id trỏ đúng phiên bản đã dùng.' },
   entity_codes: { group: 'platform', label: 'Mã có phiên bản của đối tượng / chi nhánh / kho', term: 'Master Data', module: 'catalog', purpose: 'Mã (chính, bí danh, mã ngoài) → đối tượng, chi nhánh hoặc kho, có ngày hiệu lực; chỉ thêm, đổi mã = đóng mã cũ + thêm mã mới. Cột code của bảng thực thể là ảnh chụp mã hiện hành, trigger giữ khớp.' },
   item_classification: { group: 'platform', label: 'Phân loại hạch toán theo ngày', term: 'Item Master', module: 'catalog', purpose: 'Loại, nhóm hạch toán, thuế, theo dõi của mặt hàng theo ngày hiệu lực; lịch sử không bị sửa. Chưa phân loại = loại để trống (R-ITEM-8).' },
+  // [2026-12-07 10:08 AM Johnny Chu - Chu Hoàng Anh] PHAT-HANH-0.3.0 — B-5: khai bảng supplier_items (0204, RLS 0211) — db-rules "mọi bảng đã khai nhóm"
+  supplier_items: { group: 'catalog', label: 'Hàng NCC chưa ghép mã', term: 'Mã tạm hàng NCC', module: 'mua-hang', purpose: 'Một dòng mỗi cặp (NCC, khoá hàng NCC): mã tạm + item_id cấp cho dòng hoá đơn / phiếu nhập chưa biết là mã nào bên mình, để nhập kho mà không sinh mặt hàng rác; phiếu ghép mã (có duyệt) ghi mã mình + tỉ lệ ĐVT, trạng thái cho_ghep → da_ghep.' },
   // [2026-11-07 05:40 PM Nguyễn Văn Thủy] PHASE-026 — mã số cha – con GĐ 1: danh mục biến thể, 0078 (đóng góp)
   item_variant_kinds: { group: 'platform', label: 'Biến thể mặt hàng', term: 'Item Master', module: 'catalog', purpose: 'Nghĩa của đuôi mã cũ; thay chữ cuối mã bằng một ô chọn. Biến thể tax_flow never (Nội bộ) làm ô Gửi lên thuế luôn tắt.' },
   catalog_rule_reviews: { group: 'platform', label: 'Duyệt luật nhắc danh mục', term: 'Quy định dữ liệu danh mục', module: 'system', purpose: 'Kế toán trưởng của đơn vị duyệt luật nhắc khung Vì sao: đồng ý, sửa câu chữ, hạ cảnh báo mềm xuống nhắc (D023-8). Lịch sử ở nhật ký thao tác.' },
@@ -254,7 +265,7 @@ export const TRIGGER_NOTES: Record<string, string> = {
   bizcity_entry_accounts_on_insert: 'Ghi dòng sổ mới → dựng dòng bút toán gộp theo tài khoản của bút toán đó (0134).',
   bizcity_entry_accounts_on_update: 'Điền giá vốn (đổi số tiền dòng sổ) → dựng lại dòng bút toán gộp theo tài khoản (0134).',
   bizcity_entry_accounts_on_delete: 'Dọn dòng sổ (việc dọn dữ liệu được phép) → dựng lại / bỏ dòng bút toán gộp (0134).',
-  // [2026-11-13 Nguyễn Văn Thủy] đối tượng cha – con (0132) (đóng góp)
+  // [2026-11-13 12:00 AM Nguyễn Văn Thủy] DB — đối tượng cha – con (0132) (đóng góp)
   bizcity_partner_parent_check: 'Đơn vị mẹ của đối tượng (0132): không tự làm mẹ của mình, không khác đơn vị, không tạo vòng mẹ – con.',
   bizcity_fill_partner_uid: 'Dòng bút toán có đối tượng tự điền định danh dt_ (partner_uid) để báo cáo gộp theo nhóm mẹ – chi nhánh (0132).',
   bizcity_purchase_partner_uid: 'Chứng từ mua tự điền định danh dt_ của nhà cung cấp (0132).',
@@ -296,7 +307,7 @@ export const TRIGGER_NOTES: Record<string, string> = {
   bizcity_items_parent_guard: 'Họ mặt hàng (R-ITEM-3): mặt hàng cha cùng đơn vị, không tự làm cha mình, không tạo vòng.',
   bizcity_items_sync_parent: 'Giữ items.parent_item_id khớp mã cha (products.parent_sku) theo ĐỊNH DANH: đổi mã cha / con không đứt họ; mặt hàng cha thêm sau con thì nhận các con đang chờ.',
   bizcity_set_item_id: 'Dòng mới (sổ cái, kho, giá vốn, đơn vị quy đổi, bảng giá) tự gắn item_id theo mã có hiệu lực tại ngày của dòng; mã chưa có trong danh mục → để rỗng, điền khi mặt hàng được tạo (bizcity_item_fill_refs).',
-  // [2026-11-13 Nguyễn Văn Thủy] 0121 — dòng nhỏ nhất, MST / cơ cấu theo phiên bản ngày (đóng góp)
+  // [2026-11-13 12:00 AM Nguyễn Văn Thủy] DB — 0121 — dòng nhỏ nhất, MST / cơ cấu theo phiên bản ngày (đóng góp)
   bizcity_fill_wh_tax: 'Dòng sổ / phiếu kho mới: không chọn kho thì lấy kho mặc định của chi nhánh; lưu định danh cn_ / kho_ và MST tại ngày chứng từ (kho → chi nhánh → nút cơ cấu → công ty) (0121).',
   bizcity_versions_warehouse: 'Đổi MST của kho → thêm phiên bản MST theo ngày hiệu lực (0121).',
   bizcity_versions_branch: 'Đổi MST / nút cơ cấu / chi nhánh cha của chi nhánh → thêm phiên bản theo ngày hiệu lực (0121).',
@@ -370,4 +381,8 @@ export const COLUMN_NOTES: Record<string, string> = {
   source: 'Nguồn tạo bản ghi.',
   ratio: 'Tỉ lệ quy đổi về ĐVT nhỏ nhất.',
   weight_kg: 'Khối lượng (kg).',
+  // [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng của mặt hàng (0194) (đóng góp)
+  shelf_life_value: 'Thời hạn sử dụng: số (> 0); trống = không khai.',
+  shelf_life_unit: 'Đơn vị thời hạn sử dụng: day / month (30 ngày) / year (365 ngày).',
+  shelf_life_basis: 'Mốc tính hạn dùng: mfg = ngày sản xuất, receipt = ngày nhập hàng.',
 };

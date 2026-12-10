@@ -1,3 +1,4 @@
+-- [2026-12-03 09:05 AM Johnny Chu - Chu Hoàng Anh] POS-W1 — duyệt migration 0102 khung nhìn đọc mặt hàng có Biến thể / Gửi lên thuế (giao quyền: Võ Hoàng đóng dấu thay)
 -- [2026-11-10 02:30 PM Võ Hoàng] POS-W1 — module pos: khung nhìn đọc mặt hàng có ô Biến thể và ô Gửi lên thuế cho module (đóng góp)
 -- =============================================================================
 -- 0102 Khung nhìn đọc mặt hàng: Biến thể, Gửi lên thuế.

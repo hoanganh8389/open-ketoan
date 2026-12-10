@@ -5,48 +5,68 @@
  * "Giao tại quầy" = Giao cũ (phiếu bán nháp xuất thẳng từ KCB); nút Copy đơn (đơn mới nháp, giá + khuyến mại tính lại).
  * NT-BH-037: khung phiếu `DocSheet` cùng mẫu phiếu mua — đầu phiếu, thẻ Hàng hoá / Giao hàng / Lịch sử, cột Trợ lý (Kiểm tra, Giữ hàng,
  * Tổng tiền). Chỉ đổi bố cục: nút, lời gọi API, dữ liệu gửi, quyền giữ nguyên.
+ * NT-BH-041: khung Giữ hàng — đơn Đã gửi thiếu hàng có nút "Lập chuyển kho" (hộp thoại chọn kho có hàng → phiếu KHO01 về kho bán) và
+ * "Giữ lại hàng" (cân giữ lại theo tồn kho bán hiện tại); danh sách phiếu chuyển của đơn với trạng thái đọc ở KHO01.
  */
 // [2026-11-17 Võ Hoàng] NGHIEM-THU — NT-BH-023: màn Đơn đặt hàng (đóng góp)
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-032: thông tin giao, chuyến giao, copy đơn (đóng góp)
 // [2026-11-22 Võ Hoàng] NGHIEM-THU — NT-BH-037: hộp Lập / sửa đơn dựng lại bằng DocSheet cùng mẫu phiếu mua (đóng góp)
+// [2026-11-25 Võ Hoàng] NGHIEM-THU — NT-BH-041: nút Lập chuyển kho + Giữ lại hàng ở khung Giữ hàng (đóng góp)
 import { useEffect, useState } from 'react';
-import { BranchPicker, DocSheet, DocSheetPanel, ErrorBox, Field, ItemPicker, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient } from '@bizcity/ui-kit';
-import { ACTION, M, SELF_CARRIER, SHIP_NEXT, SHIP_STATUS, STATUS, fmt, printQuote, remaining, time, today, vnd, type HistoryEvent, type Order, type ShipStatus } from '../lib';
+import { BranchPicker, DocSheet, DocSheetPanel, ErrorBox, Field, ItemPicker, Loading, Modal, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, NgayInput } from '@bizcity/ui-kit';
+import { ACTION, KHO01_PATH, KHO_STATUS, KHO_TRANSFERS, M, SELF_CARRIER, SHIP_NEXT, SHIP_STATUS, STATUS, fmt, printQuote, remaining, time, today, vnd, type HistoryEvent, type Order, type PolicyRef, type ShipStatus } from '../lib';
+import { LapChuyenKhoDialog } from './LapChuyenKhoDialog';
 
-type DraftLine = { lineKey: string; sku: string; qty: string; unitPrice: string; discount: string; isGift: boolean };
+// [2026-11-24 Võ Hoàng] NGHIEM-THU — thử thật BH20 24/11: lý do đóng đơn (closeReason của máy chủ) bằng tiếng Việt (đóng góp)
+const CLOSE_REASON: Record<string, string> = { delivered: 'đã giao đủ', manual: 'đóng tay — thôi giữ phần chưa giao' };
+
+// [2026-11-25 khanhtd] NGHIEM-THU — BH20: giữ căn cứ khuyến mại (policyRef dòng, policyRefs đơn) khi Ghi — trước đây form bỏ mất, đơn có
+//   khuyến mại (vd đơn Copy) Ghi lại là mất căn cứ chương trình; sửa tay chiết khấu / giá / mã / quà của dòng khuyến mại → thành dòng gõ tay
+type DraftLine = { lineKey: string; sku: string; qty: string; unitPrice: string; discount: string; isGift: boolean; policyRef?: PolicyRef };
 type Draft = {
   orderDate: string; validUntil: string; branchCode: string; warehouseCode: string; partnerCode: string; customerName: string; phone: string;
-  source: 'manual' | 'livestream'; note: string; lines: DraftLine[];
+  source: 'manual' | 'livestream'; note: string; lines: DraftLine[]; policyRefs: NonNullable<Order['policyRefs']>;
+  // [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067 (C2): ô Kênh bán như BH10 — khuyến mại máy chủ tính theo kênh của đơn (đóng góp)
+  saleChannel: string;
+  // [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079: ô Loại bán — Bán buôn thì khuyến mại tính theo loại đơn "bán sỉ", phiếu bán khi giao kế thừa (đóng góp)
+  saleType: 'retail' | 'wholesale';
   receiver: string; shipPhone: string; address: string; fee: string; carrier: string; trackingNo: string; cod: string;
 };
 
 const fromOrder = (o: Order): Draft => ({
   orderDate: o.orderDate, validUntil: o.validUntil ?? '', branchCode: o.branchCode, warehouseCode: o.warehouseCode, partnerCode: o.partner?.code ?? '',
-  customerName: o.customer?.name ?? '', phone: o.customer?.phone ?? o.phone ?? '', source: o.source, note: o.note ?? '',
-  lines: o.lines.map((l) => ({ lineKey: l.lineKey, sku: l.sku, qty: String(l.qty), unitPrice: String(l.unitPrice), discount: l.discount ? String(l.discount) : '', isGift: l.isGift })),
+  customerName: o.customer?.name ?? '', phone: o.customer?.phone ?? o.phone ?? '', source: o.source, note: o.note ?? '', policyRefs: o.policyRefs ?? [], saleChannel: o.saleChannel ?? '',
+  saleType: o.saleType === 'wholesale' ? 'wholesale' : 'retail',
+  lines: o.lines.map((l) => ({ lineKey: l.lineKey, sku: l.sku, qty: String(l.qty), unitPrice: String(l.unitPrice), discount: l.discount ? String(l.discount) : '', isGift: l.isGift,
+    ...(l.policyRef ? { policyRef: l.policyRef } : {}) })),
   receiver: o.shipping?.receiver ?? '', shipPhone: o.shipping?.phone ?? '', address: o.shipping?.address ?? '', fee: o.shipping?.fee ? String(o.shipping.fee) : '',
   carrier: o.shipping?.carrier ?? '', trackingNo: o.shipping?.trackingNo ?? '', cod: o.shipping?.cod ? String(o.shipping.cod) : '',
 });
 const blank = (): Draft => ({
-  orderDate: today(), validUntil: today(3), branchCode: '', warehouseCode: '', partnerCode: '', customerName: '', phone: '', source: 'manual', note: '',
+  orderDate: today(), validUntil: today(3), branchCode: '', warehouseCode: '', partnerCode: '', customerName: '', phone: '', source: 'manual', note: '', policyRefs: [], saleChannel: '', saleType: 'retail',
   lines: [{ lineKey: 'L1', sku: '', qty: '1', unitPrice: '', discount: '', isGift: false }],
   receiver: '', shipPhone: '', address: '', fee: '', carrier: '', trackingNo: '', cod: '',
 });
 const n = (s: string) => (s.trim() === '' ? undefined : Number(s.replace(/\./g, '').replace(',', '.')));
 
 function toInput(d: Draft) {
+  const lines = d.lines.filter((l) => l.sku);
+  const used = new Set(lines.flatMap((l) => (l.policyRef ? [l.policyRef.key] : [])));
+  const policyRefs = d.policyRefs.filter((p) => used.has(p.key));
   return {
+    ...(policyRefs.length ? { policyRefs } : {}),
     orderDate: d.orderDate, validUntil: d.validUntil, branchCode: d.branchCode, ...(d.warehouseCode ? { warehouseCode: d.warehouseCode } : {}), source: d.source,
     ...(d.partnerCode ? { partner: { code: d.partnerCode } } : {}),
     ...(d.customerName || d.phone ? { customer: { ...(d.customerName ? { name: d.customerName } : {}), ...(d.phone ? { phone: d.phone } : {}) } } : {}),
-    ...(d.note ? { note: d.note } : {}),
+    ...(d.note ? { note: d.note } : {}), ...(d.saleChannel ? { saleChannel: d.saleChannel } : {}),
+    ...(d.saleType === 'wholesale' ? { saleType: 'wholesale' } : {}),
     ...(d.receiver || d.shipPhone || d.address || d.carrier || d.trackingNo || n(d.fee) || n(d.cod) ? { shipping: {
       ...(d.receiver ? { receiver: d.receiver } : {}), ...(d.shipPhone ? { phone: d.shipPhone } : {}), ...(d.address ? { address: d.address } : {}),
       ...(d.carrier ? { carrier: d.carrier } : {}), ...(d.trackingNo ? { trackingNo: d.trackingNo } : {}), fee: n(d.fee) ?? 0, cod: n(d.cod) ?? 0,
     } } : {}),
-    lines: d.lines.filter((l) => l.sku).map((l) => ({
+    lines: lines.map((l) => ({
       lineKey: l.lineKey, sku: l.sku, qty: n(l.qty) ?? 0, ...(n(l.unitPrice) !== undefined ? { unitPrice: n(l.unitPrice) } : {}),
-      ...(n(l.discount) ? { discount: n(l.discount) } : {}), ...(l.isGift ? { isGift: true } : {}),
+      ...(n(l.discount) ? { discount: n(l.discount) } : {}), ...(l.isGift ? { isGift: true } : {}), ...(l.policyRef ? { policyRef: l.policyRef } : {}),
     })),
   };
 }
@@ -67,11 +87,16 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
   const editable = !cur || ['draft', 'pending', 'open'].includes(status);
   const write = can('phieu-ban:write');
   const approver = can('phieu-ban:order-approve');
+  const canWholesale = can('phieu-ban:ban-buon');
   const shipLap = can('phieu-ban:giao-hang-lap');
   const shipSua = can('phieu-ban:giao-hang-sua');
   // Danh sách không kèm chuyến giao — mở đơn thì đọc chi tiết (có chuyến giao).
   const detail = useQuery({ queryKey: ['phieu-ban', 'order', order?.id], enabled: Boolean(order), queryFn: () => api.get<Order>(`${M}/orders/${order!.id}`) });
   useEffect(() => { if (detail.data) setCur(detail.data); }, [detail.data]);
+  // [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067 (C2): danh mục Kênh bán hàng (module pos) cho ô Kênh bán (đóng góp)
+  const channels = useQuery({ queryKey: ['pos-channels'], staleTime: 300_000,
+    // nuot-loi: module pos chưa bật → ô Kênh bán chỉ còn "Mặc định", máy chủ vẫn kiểm kênh khi Ghi
+    queryFn: () => api.get<{ items: { code: string; name: string; active: boolean; kind: 'online' | 'offline' }[] }>('/api/v1/m/pos/channels').then((r) => r.items).catch(() => []) }).data ?? [];
   const history = useQuery({ queryKey: ['phieu-ban', 'order-history', cur?.id], enabled: Boolean(cur) && tab === 'history',
     queryFn: () => api.get<{ events: HistoryEvent[] }>(`${M}/orders/${cur!.id}/history`) });
 
@@ -100,17 +125,29 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
           : sh ? `Chuyến ${sh.seq}: ${SHIP_STATUS[sh.status].label}` : 'Xong' };
       }
       if (what.act === 'shipments') return { o: r, text: 'Đã lập chuyến giao (Chờ lấy hàng)' };
+      // NT-BH-041: Giữ lại hàng — không giữ thêm được thì nói kho bán chưa có hàng, kèm phiếu chuyển còn chưa nhận (trạng thái ở KHO01).
+      if (what.act === 'hold') {
+        const sum = (o: Order) => o.lines.reduce((a, l) => a + l.held, 0);
+        const more = Math.round((sum(r) - sum(cur!)) * 10_000) / 10_000;
+        const wait = (r.transfers ?? []).filter((t) => (live.data?.[t.id] ?? t.status) === 'shipped').map((t) => t.docNo);
+        return { o: r, text: more > 0 ? `Đã giữ thêm ${vnd(more)} (${r.warehouseCode} → ${r.holdWarehouseCode})`
+          : `Kho bán ${r.warehouseCode} chưa có thêm hàng${wait.length ? ` (phiếu ${wait.join(', ')} chưa nhận)` : ''}` };
+      }
       return { o: r, text: r.status === 'pending' ? `Chờ duyệt: ${r.pendingReasons.join(' · ')}` : 'Xong' };
     },
     onSuccess: (r) => { if (r) done(r.o, r.text); },
   });
   const act = (a: string, body?: unknown) => run.mutate({ act: a, body });
-  const ask = (a: string, label: string, required = false) => {
-    const note = window.prompt(`${label} — ghi chú / lý do${required ? ' (bắt buộc)' : ''}`) ?? null;
-    if (note === null || (required && !note.trim())) return;
-    act(a, { note });
-  };
-  const setLine = (i: number, patch: Partial<DraftLine>) => setD({ ...d, lines: d.lines.map((l, k) => (k === i ? { ...l, ...patch } : l)) });
+  // [2026-11-24 Võ Hoàng] NGHIEM-THU — thử thật BH20 24/11: hỏi ghi chú / mã vận đơn bằng hộp thoại trong màn, thay hộp nhập của trình duyệt (window.prompt) (đóng góp)
+  const [hoi, setHoi] = useState<{ title: string; noteLabel: string; required: boolean; tracking: boolean; ok: (note: string, tracking: string) => void } | null>(null);
+  const ask = (a: string, label: string, required = false) =>
+    setHoi({ title: label, noteLabel: required ? 'Lý do (bắt buộc)' : 'Ghi chú / lý do (tuỳ chọn)', required, tracking: false, ok: (note) => act(a, { note }) });
+  // Sửa mã / giá / chiết khấu / quà của dòng khuyến mại → dòng gõ tay (bỏ policyRef); đổi số lượng thì giữ — máy chủ tính lại khi Ghi.
+  const setLine = (i: number, patch: Partial<DraftLine>) => setD({ ...d, lines: d.lines.map((l, k) => {
+    if (k !== i) return l;
+    const manual = ['sku', 'unitPrice', 'discount', 'isGift'].some((f) => f in patch);
+    return manual ? { ...l, ...patch, policyRef: undefined } : { ...l, ...patch };
+  }) });
   const addLine = () => {
     let k = d.lines.length + 1;
     while (d.lines.some((l) => l.lineKey === `L${k}`)) k++;
@@ -119,17 +156,24 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
   const line = (key: string) => cur?.lines.find((l) => l.lineKey === key);
   const giveLines = () => Object.entries(give).map(([lineKey, v]) => ({ lineKey, qty: Number(v) || 0 })).filter((x) => x.qty > 0);
   const hasGive = giveLines().length > 0;
-  const shipTo = (sid: string, to: ShipStatus, label: string) => {
-    const note = window.prompt(`${label} — ghi chú${to === 'returned' ? ' / lý do hoàn' : ''} (tuỳ chọn)`);
-    if (note === null) return;
-    const tracking = to === 'shipping' ? window.prompt('Mã vận đơn (để trống = giữ như chuyến)') ?? '' : '';
-    act(`shipments/${sid}/status`, { status: to, ...(note ? { note } : {}), ...(tracking ? { trackingNo: tracking } : {}) });
-  };
+  const shipTo = (sid: string, to: ShipStatus, label: string) =>
+    setHoi({ title: label, noteLabel: `Ghi chú${to === 'returned' ? ' / lý do hoàn' : ''} (tuỳ chọn)`, required: false, tracking: to === 'shipping',
+      ok: (note, tracking) => act(`shipments/${sid}/status`, { status: to, ...(note ? { note } : {}), ...(tracking ? { trackingNo: tracking } : {}) }) });
   const noShipLap = shipLap ? '' : 'Cần quyền phieu-ban:giao-hang-lap';
   const noShipSua = shipSua ? '' : 'Cần quyền phieu-ban:giao-hang-sua (cập nhật chuyến giao)';
   const lockedHead = status === 'open';
   const noWrite = write ? '' : 'Cần quyền phieu-ban:write (kế toán, kế toán trưởng, chủ đơn vị)';
   const noApprove = approver ? '' : 'Chỉ kế toán trưởng / chủ đơn vị duyệt (quyền phieu-ban:order-approve)';
+  // NT-BH-041 Q7: không có quyền KHO01 → nút mờ kèm câu nói quyền thiếu (máy chủ vẫn chặn 403).
+  const khoLap = can('kho:chuyen-kho-lap');
+  const noKhoLap = !write ? noWrite : khoLap ? '' : 'Cần quyền Lập phiếu chuyển kho (KHO01)';
+  const [lapCk, setLapCk] = useState(false);
+  const transfers = cur?.transfers ?? [];
+  // Trạng thái hiện tại của các phiếu chuyển (KHO01); không có quyền xem KHO01 / lỗi → dùng trạng thái lúc lập.
+  const live = useQuery({
+    queryKey: ['phieu-ban', 'order-transfers', cur?.id, transfers.map((t) => t.id).join(',')], enabled: transfers.length > 0 && can('kho:chuyen-kho-xem'), retry: false,
+    queryFn: async () => Object.fromEntries(await Promise.all(transfers.map(async (t) => [t.id, (await api.get<{ status: string }>(`${KHO_TRANSFERS}/${t.id}`)).status] as const))) as Record<string, string>,
+  });
 
   // Trợ lý — chỉ nhắc (máy chủ vẫn kiểm khi Ghi / Gửi; nút Ghi không khoá theo các dòng này, như trước).
   const filled = d.lines.filter((l) => l.sku);
@@ -141,7 +185,8 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
     ...(d.validUntil && d.orderDate && d.validUntil < d.orderDate ? ['Hiệu lực đến trước ngày đơn'] : []),
   ] : [];
   const giu = (cur?.lines ?? []).map((l) => ({ l, can: remaining(l), held: l.held }));
-  const thieu = status === 'open' ? giu.filter((x) => x.can > x.held) : [];
+  // NT-BH-041: máy chủ trả mã còn thiếu (bỏ dòng dịch vụ); bản cũ chưa có thì tính theo dòng như trước.
+  const thieu = status !== 'open' ? [] : cur?.holdShort ?? giu.filter((x) => x.can > x.held);
   const shipments = cur?.shipments ?? [];
   const tabs: ['hang' | 'giao' | 'history', string][] = [
     ['hang', `Hàng hoá (${filled.length})`],
@@ -187,12 +232,13 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
           {cur?.status === 'pending' && <div className="mh-check warn">⚠ Chờ duyệt: {cur.pendingReasons.join(' · ')}</div>}
           {cur?.rejection && status === 'draft' && <div className="mh-check warn">⚠ Bị từ chối bởi {cur.rejection.by} lúc {time(cur.rejection.at)}: {cur.rejection.note}</div>}
           {cur?.copiedFrom && <div className="muted" style={{ fontSize: 12, marginBottom: 3 }}>Copy từ {cur.copiedFrom.slice(cur.copiedFrom.indexOf(':') + 1)}</div>}
-          {!editable ? <div className="mh-check ok">✓ Đơn {STATUS[status].label.toLowerCase()} — chỉ xem{cur?.closeReason ? `: ${cur.closeReason}` : ''}</div>
+          {/* // [2026-11-24 Võ Hoàng] NGHIEM-THU — thử thật BH20 24/11: lý do đóng bằng tiếng Việt; câu "ổn" theo trạng thái đơn (đóng góp) */}
+          {!editable ? <div className="mh-check ok">✓ Đơn {STATUS[status].label.toLowerCase()} — chỉ xem{cur?.closeReason ? `: ${CLOSE_REASON[cur.closeReason] ?? cur.closeReason}` : ''}</div>
             : checks.length ? checks.map((c) => <div key={c} className="mh-check warn">⚠ {c}</div>)
-            : <div className="mh-check ok">✓ Đủ thông tin — bấm Ghi để lưu đơn</div>}
+            : <div className="mh-check ok">✓ {!cur ? 'Đủ thông tin — bấm Ghi để lưu đơn' : status === 'draft' ? 'Đủ thông tin — bấm Gửi để giữ hàng' : status === 'open' ? 'Đơn đang mở — nhập "Giao lần này" rồi Lập chuyến giao / Giao tại quầy' : 'Đủ thông tin'}</div>}
           {editable && (
             <ol className="mh-guide" style={{ marginTop: 6 }}>
-              <li className={cur ? 'done' : ''}><b>Ghi</b> lưu đơn nháp — máy chủ tính lại giá, khuyến mại, tiền</li>
+              <li className={cur ? 'done' : ''}><b>Ghi</b> lưu đơn nháp — máy chủ tính lại giá, áp khuyến mại đang hiệu lực theo ngày đơn (đơn Nháp / Chờ duyệt), tiền</li>
               <li className={status !== 'draft' ? 'done' : ''}><b>Gửi</b>: kiểm hạn mức, nợ quá hạn; vướng thì chờ duyệt, không vướng thì giữ hàng ngay</li>
               <li><b>Lập chuyến giao</b> / <b>Giao tại quầy</b> theo số &quot;Giao lần này&quot; (đơn Đã gửi)</li>
             </ol>
@@ -211,6 +257,28 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
                 ])}
               </div>
               {thieu.length > 0 && <div className="mh-check warn" style={{ marginTop: 4 }}>⚠ {thieu.length} dòng giữ chưa đủ số còn phải giao (thiếu tồn lúc giữ)</div>}
+              {status === 'open' && thieu.length > 0 && (
+                <div className="row" style={{ gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
+                  <button className="btn btn-sm" disabled={Boolean(noKhoLap) || run.isPending} title={noKhoLap || 'Chọn kho có hàng → phiếu chuyển kho KHO01 về kho bán của đơn'}
+                    onClick={() => setLapCk(true)}>Lập chuyển kho</button>
+                  <button className="btn btn-sm" disabled={!write || run.isPending} title={noWrite || 'Kho bán đã có thêm hàng (phiếu chuyển đã nhận): giữ phần còn thiếu sang kho KCB'}
+                    onClick={() => act('hold')}>Giữ lại hàng</button>
+                </div>
+              )}
+              {transfers.length > 0 && (
+                <div style={{ marginTop: 6, fontSize: 12 }}>
+                  <div className="muted">Phiếu chuyển kho của đơn</div>
+                  {transfers.map((t) => {
+                    const st = live.data?.[t.id] ?? t.status;
+                    return (
+                      <div key={t.id}>
+                        <a href={KHO01_PATH} title={`Mở KHO01 Phiếu chuyển kho — tìm số ${t.docNo}`}>{t.docNo}</a> · {t.fromWarehouse} → {t.toWarehouse} · {t.lines.map((l) => `${l.sku} × ${vnd(l.qty)}`).join(', ')}{' '}
+                        <span className={`badge badge-${KHO_STATUS[st]?.tone ?? 'gray'}`} title={live.data?.[t.id] ? 'Trạng thái hiện tại ở KHO01' : 'Trạng thái lúc lập'}>{st === 'shipped' ? 'Đang chuyển' : KHO_STATUS[st]?.label ?? st}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </>)}
         </DocSheetPanel>
         <DocSheetPanel title="Tổng tiền">
@@ -221,7 +289,9 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
             {(n(d.fee) ?? 0) > 0 && <><span>Phí ship thu khách</span><span>{vnd(n(d.fee))}</span></>}
             {(n(d.cod) ?? 0) > 0 && <><span>Tiền COD</span><span>{vnd(n(d.cod))}</span></>}
           </div>
-          {editable && <div className="muted" style={{ fontSize: 11.5, marginTop: 4 }}>Máy chủ tính lại giá, khuyến mại, tiền khi Ghi.</div>}
+          {editable && <div className="muted" style={{ fontSize: 11.5, marginTop: 4 }}>{status === 'open'
+            ? 'Máy chủ tính lại tiền khi Ghi; đơn đã gửi giữ nguyên khuyến mại đã áp.'
+            : 'Máy chủ tính lại giá, áp khuyến mại đang hiệu lực, tính tiền khi Ghi. Dòng có chiết khấu gõ tay thì không áp chiết khấu chương trình.'}</div>}
         </DocSheetPanel>
       </>}>
       {dups.length > 0 && (
@@ -239,11 +309,27 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
       <div className="mh-head">
         <div className="span2"><Field label="Cửa hàng"><BranchPicker value={d.branchCode} onChange={(v) => setD({ ...d, branchCode: v })} disabled={!editable || lockedHead} /></Field></div>
         <Field label="Kho bán" hint="Trống = kho mặc định"><input className="input" value={d.warehouseCode} disabled={!editable || lockedHead} title={lockedHead ? 'Đơn đang giữ hàng — không đổi kho' : ''} onChange={on('warehouseCode')} /></Field>
-        <Field label="Ngày đơn"><input className="input" type="date" value={d.orderDate} disabled={!editable} onChange={on('orderDate')} /></Field>
-        <Field label="Hiệu lực đến" hint="Báo giá có hạn"><input className="input" type="date" value={d.validUntil} disabled={!editable} onChange={on('validUntil')} /></Field>
+        <Field label="Ngày đơn"><NgayInput className="input" value={d.orderDate} disabled={!editable} onChange={on('orderDate')} /></Field>
+        <Field label="Hiệu lực đến" hint="Báo giá có hạn"><NgayInput className="input" value={d.validUntil} disabled={!editable} onChange={on('validUntil')} /></Field>
         <Field label="Nguồn">
           <select className="input" value={d.source} disabled={Boolean(cur)} title={cur ? 'Nguồn chọn lúc lập đơn' : ''} onChange={(e) => setD({ ...d, source: e.target.value as Draft['source'] })}>
             <option value="manual">Lập tay</option><option value="livestream">Livestream</option>
+          </select>
+        </Field>
+        <Field label="Kênh bán" hint="Trống = kênh mặc định (Gần shop). Khuyến mại theo kênh tính khi Ghi">
+          <select className="input" value={d.saleChannel} disabled={!editable} title="Chương trình khuyến mại có điều kiện Kênh bán (Chỉ online / Chỉ offline / chọn kênh) áp theo kênh này"
+            onChange={(e) => setD({ ...d, saleChannel: e.target.value })}>
+            <option value="">— Mặc định (Gần shop) —</option>
+            {channels.filter((c) => c.active || c.code === d.saleChannel).map((c) => <option key={c.code} value={c.code}>{c.name} ({c.kind === 'online' ? 'online' : 'offline'}){c.active ? '' : ' (đã ngừng)'}</option>)}
+            {d.saleChannel && !channels.some((c) => c.code === d.saleChannel) && <option value={d.saleChannel}>{cur?.saleChannelName ?? d.saleChannel}</option>}
+          </select>
+        </Field>
+        {/* NT-BH-079 §2.1, §2.5: Loại bán — chọn Bán buôn cần quyền phieu-ban:ban-buon; đơn Đã gửi (đang giữ hàng) không đổi */}
+        <Field label="Loại bán" hint={d.saleType === 'wholesale' ? 'Khuyến mại tính theo loại đơn "bán sỉ"; phiếu bán khi giao là Bán buôn' : 'Khuyến mại tính theo loại đơn "đặt hàng"'}>
+          <select className="input" value={d.saleType} disabled={!editable || lockedHead || !canWholesale}
+            title={lockedHead ? 'Đơn đang giữ hàng — không đổi loại bán; đóng đơn rồi lập đơn mới' : !canWholesale ? 'Cần quyền Lập phiếu bán buôn (phieu-ban:ban-buon) — nhờ quản trị gán ở HT12' : 'Bán lẻ / Bán buôn: khuyến mại "chỉ đơn bán sỉ", lý do xuất bán buôn, ký hiệu hoá đơn bán buôn'}
+            onChange={(e) => setD({ ...d, saleType: e.target.value as Draft['saleType'] })}>
+            <option value="retail">Bán lẻ</option><option value="wholesale">Bán buôn</option>
           </select>
         </Field>
         <Field label="Mã khách"><input className="input" value={d.partnerCode} disabled={!editable || lockedHead} title={lockedHead ? 'Đơn đang giữ hàng — không đổi khách' : ''} onChange={on('partnerCode')} /></Field>
@@ -264,18 +350,19 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
           </div>
         )}
         <div className="kp-lines-box">
-          <table className="grid">
+          {/* // [2026-11-24 Võ Hoàng] NGHIEM-THU — thử thật BH20 24/11: cột gọn lại + bảng có bề rộng tối thiểu (thiếu chỗ thì cuộn ngang) để cột Tên không bị ép, chữ không đè ô SL (đóng góp) */}
+          <table className="grid" style={{ minWidth: status === 'open' ? 1040 : 950 }}>
             <thead><tr>
-              <th style={{ width: 200 }}>Mã hàng</th><th>Tên</th><th style={{ width: 80 }}>SL</th><th style={{ width: 120 }}>Đơn giá</th><th style={{ width: 100 }}>Chiết khấu</th>
-              <th style={{ width: 46 }}>Quà</th><th style={{ width: 110 }}>Thành tiền</th><th style={{ width: 72 }}>Đã giao</th><th style={{ width: 80 }}>Đang giao</th><th style={{ width: 78 }}>Đang giữ</th>
-              {status === 'open' && <th style={{ width: 100 }}>Giao lần này</th>}<th style={{ width: 52 }} />
+              <th style={{ width: 150 }}>Mã hàng</th><th style={{ minWidth: 120 }}>Tên</th><th style={{ width: 80 }}>SL</th><th style={{ width: 105 }}>Đơn giá</th><th style={{ width: 90 }}>Chiết khấu</th>
+              <th style={{ width: 46 }}>Quà</th><th style={{ width: 100 }}>Thành tiền</th><th style={{ width: 66 }}>Đã giao</th><th style={{ width: 70 }}>Đang giao</th><th style={{ width: 70 }}>Đang giữ</th>
+              {status === 'open' && <th style={{ width: 90 }}>Giao lần này</th>}<th style={{ width: 52 }} />
             </tr></thead>
             <tbody>{d.lines.map((l, i) => {
               const s = line(l.lineKey);
               return (
                 <tr key={l.lineKey}>
                   <td><ItemPicker value={l.sku} onChange={(v) => setLine(i, { sku: v })} disabled={!editable || Boolean(s?.delivered)} /></td>
-                  <td>{s?.name ?? ''}</td>
+                  <td>{s?.name ?? ''}{l.policyRef && <span className="badge badge-info" style={{ marginLeft: 4 }} title={`Khuyến mại: chương trình ${l.policyRef.key} (bản ${l.policyRef.version}) — máy chủ áp khi Ghi; sửa tay giá / chiết khấu / quà thì thành dòng gõ tay`}>KM</span>}</td>
                   <td><input className="input" value={l.qty} disabled={!editable} onChange={(e) => setLine(i, { qty: e.target.value })} /></td>
                   <td><input className="input" value={l.unitPrice} placeholder="giá cửa hàng" disabled={!editable || l.isGift} title={l.isGift ? 'Dòng quà: giá 0' : ''} onChange={(e) => setLine(i, { unitPrice: e.target.value })} /></td>
                   <td><input className="input" value={l.discount} disabled={!editable || l.isGift} title={l.isGift ? 'Dòng quà: không chiết khấu' : ''} onChange={(e) => setLine(i, { discount: e.target.value })} /></td>
@@ -346,6 +433,24 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
           </table>
         )
       )}
+          {hoi && <HoiGhiChu {...hoi} onClose={() => setHoi(null)} />}
+          {lapCk && cur && <LapChuyenKhoDialog order={cur} live={live.data ?? {}} onClose={() => setLapCk(false)}
+            onDone={(o, text) => { done(o, text); qc.invalidateQueries({ queryKey: ['phieu-ban', 'order-transfers'] }); }} />}
     </DocSheet>
+  );
+}
+
+// [2026-11-24 Võ Hoàng] NGHIEM-THU — thử thật BH20 24/11: hộp thoại nhỏ hỏi ghi chú / lý do (và mã vận đơn khi Đi giao) — thay window.prompt (đóng góp)
+function HoiGhiChu({ title, noteLabel, required, tracking, ok, onClose }: { title: string; noteLabel: string; required: boolean; tracking: boolean; ok: (note: string, tracking: string) => void; onClose: () => void }) {
+  const [note, setNote] = useState('');
+  const [ma, setMa] = useState('');
+  const thieu = required && !note.trim();
+  const xong = () => { if (thieu) return; ok(note.trim(), ma.trim()); onClose(); };
+  return (
+    <Modal title={title} onClose={onClose}
+      footer={<><button className="btn btn-primary" disabled={thieu} title={thieu ? 'Nhập lý do trước' : ''} onClick={xong}>Đồng ý</button><button className="btn" onClick={onClose}>Thôi</button></>}>
+      <Field label={noteLabel} full><input className="input" autoFocus value={note} onChange={(e) => setNote(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') xong(); }} /></Field>
+      {tracking && <Field label="Mã vận đơn (để trống = giữ như chuyến)" full><input className="input" value={ma} onChange={(e) => setMa(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') xong(); }} /></Field>}
+    </Modal>
   );
 }

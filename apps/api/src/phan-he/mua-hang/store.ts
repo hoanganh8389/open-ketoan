@@ -28,25 +28,43 @@ export const lineSchema = z.object({
   price: z.number().finite().min(0).default(0),
   discountPct: z.number().finite().min(0).max(100).optional(),
   discountAmt: z.number().finite().min(0).optional(),
+  // [2026-12-01 11:15 AM kiennt] NT-MH-037 — đơn đặt: đơn giá sửa tay, giao diện không tự đưa về giá hợp đồng (đóng góp)
+  priceManual: z.boolean().optional(),
   taxCode: z.string().trim().min(1).max(16).default('V08'),
   lineType: z.enum(['buy', 'gift_seller', 'gift_consumer']).default('buy'),
   lotNo: z.string().trim().max(64).optional(),
+  /** [2026-12-07 Nguyễn Văn Thủy] VD — Mua dịch vụ: TK chi phí của dòng (đóng góp) */
+  /** [2026-12-08 10:00 PM Nguyễn Văn Thủy] TS — mã thẻ CCDC / TSCĐ / chờ phân bổ khai trên dòng (đóng góp) */
+  assetCodes: z.array(z.string().trim().min(1).max(64)).max(1000).optional(),
+  account: z.string().trim().regex(/^[0-9]{3,10}$/, 'TK Nợ phải là số tài khoản').optional().or(z.literal('')).transform((x) => x || undefined),
+  /** [2026-12-09 09:00 AM Nguyễn Văn Thủy] HT — cột TK trên lưới phiếu mua (như mẫu): TK công nợ (Có) và TK thuế GTGT của dòng kế toán chọn; trống = theo ACC41 (đóng góp) */
+  accounts: z.object({
+    payable: z.string().trim().regex(/^[0-9]{3,10}$/, 'TK công nợ phải là số tài khoản').optional().or(z.literal('')).transform((x) => x || undefined),
+    tax: z.string().trim().regex(/^[0-9]{3,10}$/, 'TK thuế GTGT phải là số tài khoản').optional().or(z.literal('')).transform((x) => x || undefined),
+  }).optional().transform((x) => (x?.payable || x?.tax ? { ...(x.payable ? { payable: x.payable } : {}), ...(x.tax ? { tax: x.tax } : {}) } : undefined)),
+  /** [2026-12-07 Nguyễn Văn Thủy] Mua dịch vụ: hoá đơn của dòng; số trống = không có hoá đơn (đóng góp) */
+  invoice: z.object({ no: z.string().trim().max(32), serial: z.string().trim().max(32).optional(), date: day.optional() }).optional()
+    .transform((x) => (x?.no ? { no: x.no, ...(x.serial ? { serial: x.serial } : {}), ...(x.date ? { date: x.date } : {}) } : undefined)),
   expDate: day.optional(),
   mfgDate: day.optional(),
   program: z.string().trim().max(64).optional(),
+  /** [2026-11-26 12:10 AM Nguyễn Văn Thủy] MH-KM — mã CTKM đang áp vào dòng, máy chủ ghi lúc lưu (đóng góp) */
+  ctkm: z.array(z.string().trim().max(64)).max(30).optional(),
   dir: z.enum(['out', 'in']).optional(),
   autoGift: z.boolean().optional(),
   /** Nhãn của mặt hàng — máy chủ ghi lại theo danh mục khi lưu (giá trị gửi lên chỉ dùng khi mã chưa có trong danh mục). */
   brandCode: z.string().trim().max(64).optional(),
   note: z.string().trim().max(500).optional(),
   pack: z.number().finite().positive().optional(),
+  // [2026-12-08 02:30 PM Nguyễn Văn Thủy] MH — bỏ mục đích từng dòng: chỉ một mục đích ở đầu phiếu (purposeCode của phiếu); dữ liệu cũ gửi lên thì bỏ qua (đóng góp)
   nccSku: z.string().trim().max(64).optional(),
   nccName: z.string().trim().max(500).optional(),
+  nccUnit: z.string().trim().max(50).optional(),
   barcode: z.string().trim().max(500).optional(),
   newItem: z.boolean().optional(),
   refLineKey: z.string().trim().max(64).optional(),
-  stockInfo: z.record(z.number().finite()).optional(),
-  // [2026-11-21 Nguyễn Văn Thủy] phân kho / chi nhánh nhận (đơn giao nhiều nơi) / khoản mục của từng dòng (đóng góp)
+  stockInfo: z.record(z.string(), z.number().finite()).optional(),
+  // [2026-11-21 12:00 AM Nguyễn Văn Thủy] MH — phân kho / chi nhánh nhận (đơn giao nhiều nơi) / khoản mục của từng dòng (đóng góp)
   warehouseCode: z.string().trim().max(64).optional().or(z.literal('')).transform((x) => x || undefined),
   branchCode: z.string().trim().max(64).optional().or(z.literal('')).transform((x) => x || undefined),
   costItem: z.string().trim().max(64).optional().or(z.literal('')).transform((x) => x || undefined),
@@ -78,17 +96,22 @@ export const docInputSchema = z.object({
   brandCode: z.string().trim().max(64).optional().nullable().transform((x) => x || undefined),
   priceIncludesVat: z.boolean().default(true),
   invoice: z.object({ no: z.string().trim().min(1).max(32), serial: z.string().trim().max(32).optional(), date: day, total: z.number().finite().optional() }).optional(),
-  // [2026-11-21 Nguyễn Văn Thủy] phiếu nhập nhiều hoá đơn (hoá đơn đầu = invoice) + đơn giao nhiều kho (tham chiếu) (đóng góp)
+  // [2026-11-21 12:00 AM Nguyễn Văn Thủy] MH — phiếu nhập nhiều hoá đơn (hoá đơn đầu = invoice) + đơn giao nhiều kho (tham chiếu) (đóng góp)
   invoices: z.array(z.object({ no: z.string().trim().min(1).max(32), serial: z.string().trim().max(32).optional().or(z.literal('')).transform((x) => x || undefined), date: day, total: z.number().finite().optional(),
     supplierInvoiceId: z.string().regex(/^[1-9][0-9]*$/).optional(), adjusts: z.string().trim().max(80).optional().or(z.literal('')).transform((x) => x || undefined), note: z.string().trim().max(300).optional(),
     by: z.string().max(120).optional(), at: z.string().max(40).optional() })).max(50).optional(),
   deliveryWarehouses: z.array(z.string().trim().min(1).max(64)).max(50).optional(),
+  receiveBranches: z.array(z.string().trim().min(1).max(64)).max(50).optional(),
   orderDiscount: z.object({ pct: z.number().min(0).max(100).optional(), amount: z.number().min(0).optional() }).optional(),
   term: termSchema.optional(),
   receivedDate: day.optional(),
   invoiceFix: z.object({ from: day, to: day }).optional(),
   /** Nhập ngoài đơn: chỉ nhận lý do từ người lập; người duyệt / rà soát do máy chủ ghi. */
   outsideOrder: z.object({ reason: z.string().trim().max(500) }).optional(),
+  // [2026-12-04 09:02 PM Nguyễn Văn Thủy] HD — mục đích mua của phiếu (tài liệu 40 B1) (đóng góp)
+  purposeCode: z.string().trim().max(32).optional(),
+  // [2026-12-09 kiennt] NT-MH-053 — cách ghi tăng của mục đích TSCĐ / CCDC / chờ phân bổ: 'cho' = Chờ ghi tăng; trống = Ghi tăng ngay (đóng góp)
+  cachGhiTang: z.enum(['cho']).optional(),
   /** Mã chính sách bỏ tích trên phiếu này (không áp). */
   skipPolicies: z.array(z.string().trim().min(1).max(64)).max(200).optional(),
   cktt: z.object({ pct: z.number().min(0).max(100) }).optional(),
@@ -98,6 +121,16 @@ export const docInputSchema = z.object({
   method: z.enum(['bank', 'cash']).optional(),
   moneyAccount: z.string().trim().max(20).regex(/^11[12]/, 'Tài khoản tiền phải là 111* (tiền mặt) hoặc 112* (ngân hàng)').optional().or(z.literal('')),
   ckttAmount: z.number().finite().min(0).optional(),
+  // [2026-12-07 Nguyễn Văn Thủy] VD bước 8 — phiếu nhập trả ngay (đóng góp)
+  purchaseCost: z.boolean().optional(),
+  buyMode: z.enum(['goods', 'service']).optional(),
+  rebateAs: z.enum(['goods', 'other_income']).optional(),
+  tenHienThi: z.enum(['minh', 'ncc']).optional(),
+  stockReceiptKey: z.string().regex(/^kho:nk:[A-Za-z0-9-]{8,64}$/, 'Phiếu nhập kho không hợp lệ').optional().or(z.literal('')).transform((x) => x || undefined),
+  discountMode: z.object({ mode: z.enum(['pct', 'amount']), value: z.number().min(0) }).optional(),
+  payNow: z.object({ method: z.enum(['bank', 'cash']), moneyAccount: z.string().trim().max(20).regex(/^11[12]/, 'Tài khoản tiền phải là 111* hoặc 112*').optional().or(z.literal('')).transform((x) => x || undefined),
+    receiver: z.string().trim().max(255).optional().or(z.literal('')).transform((x) => x || undefined), reason: z.string().trim().max(1000).optional().or(z.literal('')).transform((x) => x || undefined) }).optional(),
+  receiver: z.string().trim().max(255).optional().or(z.literal('')).transform((x) => x || undefined),
   taxCode: z.string().trim().max(16).optional(),
   costType: z.enum(['van_chuyen', 'boc_xep', 'luu_kho', 'bao_hiem', 'kiem_dinh', 'khac']).optional(),
   // [2026-11-20 khanhtd] MUA-HANG — phiếu chi phí mua: mã khoản mục (Danh mục khoản mục), kiểm có trong danh mục ở analysis (đóng góp)
@@ -117,13 +150,15 @@ export const docInputSchema = z.object({
   warehouseCode: z.string().trim().max(64).optional(),
   /** Thuộc hợp đồng mua (mã Danh mục hợp đồng) (0163). */
   contractCode: z.string().trim().max(64).optional(),
+  /** [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.1: phiên bản hợp đồng đã áp dụng (máy chủ ghi) (đóng góp) */
+  contractVersion: z.number().int().min(1).optional(),
   /** Kế hoạch hoá đơn đầu vào (đơn đặt khai, phiếu nhập kế thừa). */
   invoicePlan: z.object({ mode: z.enum(['with_goods', 'later', 'none']), days: z.number().int().min(0).max(365).optional(), from: z.enum(['order', 'receipt']).optional() }).optional(),
 });
 export type DocInput = z.infer<typeof docInputSchema>;
 
 /** Phần lưu ở cột data (jsonb). */
-const DATA_KEYS = ['priceIncludesVat', 'orderDiscount', 'term', 'cktt', 'lines', 'schedule', 'amount', 'method', 'moneyAccount', 'ckttAmount', 'taxCode', 'costType', 'costItem', 'basis', 'settle', 'reason', 'gift', 'rebate', 'allocation', 'override', 'note', 'checks', 'policyTrace', 'invoiceTotal', 'receivedDate', 'invoiceFix', 'budget', 'deliveryDate', 'deliveryWarehouse', 'warehouseCode', 'outsideOrder', 'skipPolicies', 'adjust', 'adjustments', 'contractCode', 'invoicePlan', 'workBranchCode', 'departmentCode', 'deliveryBranch', 'invoices', 'deliveryWarehouses'] as const;
+const DATA_KEYS = ['priceIncludesVat', 'orderDiscount', 'term', 'cktt', 'lines', 'schedule', 'amount', 'method', 'moneyAccount', 'ckttAmount', 'taxCode', 'costType', 'costItem', 'basis', 'settle', 'reason', 'gift', 'rebate', 'allocation', 'override', 'note', 'checks', 'policyTrace', 'invoiceTotal', 'receivedDate', 'invoiceFix', 'budget', 'deliveryDate', 'deliveryWarehouse', 'warehouseCode', 'outsideOrder', 'purposeCode', 'cachGhiTang', 'skipPolicies', 'adjust', 'adjustments', 'contractCode', 'contractVersion', 'invoicePlan', 'workBranchCode', 'departmentCode', 'deliveryBranch', 'invoices', 'deliveryWarehouses', 'receiveBranches', 'payNow', 'discountMode', 'purchaseCost', 'receiver', 'buyMode', 'stockReceiptKey', 'rebateAs', 'tenHienThi'] as const;
 
 type Row = Awaited<ReturnType<typeof selectDocs>>[number];
 function selectDocs(trx: Db, tenantId: string) {
@@ -200,10 +235,10 @@ export interface StoredDoc extends PDoc {
   /** Công nợ NCC (TK 331) phát sinh từ phiếu đã ghi sổ — danh sách chứng từ điền (withDebtStatus):
    *  owed / owedPaid  = phải trả NCC (bên Có) và số đã trả / đã đối trừ; advance / advanceUsed = NCC nợ lại mình (ứng trước, trả hàng, thưởng…) và số đã đối trừ. */
   debt?: { owed: number; owedPaid: number; advance: number; advanceUsed: number };
-  /** [2026-11-15 Nguyễn Văn Thủy] Trạng thái sổ (withLedgerStatus): none = loại không ghi sổ (đơn đặt); not_sent = chưa duyệt, chưa gửi
+  /** [2026-11-15 12:00 AM Nguyễn Văn Thủy] Trạng thái sổ (withLedgerStatus): none = loại không ghi sổ (đơn đặt); not_sent = chưa duyệt, chưa gửi
    *  vào cổng chờ; pending = đang chờ định khoản (kể cả có phiên bản mới, sổ còn theo bản cũ); posted; error; cancelled (đóng góp) */
   ledger?: LedgerStatus;
-  /** [2026-11-15 Nguyễn Văn Thủy] Đang điều chỉnh phiếu đã ghi sổ (bản nháp mới; sổ còn theo bản cũ cho tới khi duyệt) (đóng góp) */
+  /** [2026-11-15 12:00 AM Nguyễn Văn Thủy] Đang điều chỉnh phiếu đã ghi sổ (bản nháp mới; sổ còn theo bản cũ cho tới khi duyệt) (đóng góp) */
   adjust?: AdjustInfo;
   /** Các lần điều chỉnh đã duyệt (lịch sử phiên bản). */
   adjustments?: (AdjustInfo & { approvedBy: string; approvedAt: string; changes: string[] })[];
@@ -277,7 +312,7 @@ export function toDoc(r: Row): StoredDoc {
     invoice: r.invoice_no ? { no: r.invoice_no, serial: r.invoice_serial || undefined, date: String(r.invoice_date ?? r.doc_date).slice(0, 10), total: d.invoiceTotal } : undefined,
     orderDiscount: d.orderDiscount, term: d.term, cktt: d.cktt, lines: d.lines ?? [], schedule: d.schedule, amount: d.amount, method: d.method, moneyAccount: d.moneyAccount || undefined, ckttAmount: d.ckttAmount,
     taxCode: d.taxCode, costType: d.costType, costItem: d.costItem || undefined, basis: d.basis, refIds: (r.ref_ids ?? []).map(String), settle: d.settle, reason: d.reason, gift: d.gift, rebate: d.rebate, allocation: d.allocation,
-    override: d.override, adjust: d.adjust, adjustments: d.adjustments, note: d.note, checks: d.checks, policyTrace: d.policyTrace, receivedDate: d.receivedDate, invoiceFix: d.invoiceFix, budget: d.budget, deliveryDate: d.deliveryDate, deliveryWarehouse: d.deliveryWarehouse, deliveryBranch: d.deliveryBranch || undefined, deliveryWarehouses: d.deliveryWarehouses, invoices: d.invoices, warehouseCode: d.warehouseCode, outsideOrder: d.outsideOrder, skipPolicies: d.skipPolicies, contractCode: d.contractCode || undefined, invoicePlan: d.invoicePlan, workBranchCode: d.workBranchCode || undefined, departmentCode: d.departmentCode || undefined,
+    override: d.override, adjust: d.adjust, adjustments: d.adjustments, note: d.note, checks: d.checks, policyTrace: d.policyTrace, receivedDate: d.receivedDate, invoiceFix: d.invoiceFix, budget: d.budget, deliveryDate: d.deliveryDate, deliveryWarehouse: d.deliveryWarehouse, deliveryBranch: d.deliveryBranch || undefined, deliveryWarehouses: d.deliveryWarehouses, receiveBranches: d.receiveBranches?.length ? d.receiveBranches : undefined, invoices: d.invoices, warehouseCode: d.warehouseCode, outsideOrder: d.outsideOrder, purposeCode: d.purposeCode || undefined, cachGhiTang: d.cachGhiTang, skipPolicies: d.skipPolicies, contractCode: d.contractCode || undefined, contractVersion: d.contractVersion, invoicePlan: d.invoicePlan, payNow: d.payNow, receiver: d.receiver || undefined, discountMode: d.discountMode, purchaseCost: d.purchaseCost, buyMode: d.buyMode, rebateAs: d.rebateAs, tenHienThi: d.tenHienThi, stockReceiptKey: d.stockReceiptKey || undefined, workBranchCode: d.workBranchCode || undefined, departmentCode: d.departmentCode || undefined,
     revision: r.revision, links: (r.links ?? []) as StoredDoc['links'],
     totals: { beforeTax: toNumber(r.total_before_tax), tax: toNumber(r.total_tax), total: toNumber(r.total) },
     dueDate: r.due_date ? String(r.due_date).slice(0, 10) : undefined,
@@ -343,10 +378,25 @@ export async function getDoc(trx: Db, tenantId: string, id: string, lock = false
 }
 
 const PREFIX: Record<string, string> = { order: 'DH', receipt: 'NM', return: 'TN', exchange: 'DO', gift_in: 'QT', gift_out: 'XQ', cost: 'CP', rebate: 'TT', prepayment: 'UT', payment: 'UC' };
-/** Số phiếu tự cấp: <tiền tố><yy><mm><4 số>, bộ đếm của Kernel (documents.numbering) theo loại + năm, khoá dãy mh:<loại> như cũ. */
-export async function nextDocNo(trx: Db, tenantId: string, kind: string, docDate: string): Promise<string> {
-  const n = await documentNumbers.next(trx, tenantId, `mh:${kind}`, Number(docDate.slice(0, 4)));
-  return `${PREFIX[kind] ?? 'MH'}${docDate.slice(2, 4)}${docDate.slice(5, 7)}${String(n).padStart(4, '0')}`;
+
+/**
+ * Phiếu KHÔNG HOÁ ĐƠN (docs/nghiep-vu/38): chỉ hàng tặng — nhận quà NCC không hoá đơn, quà tự mua không VAT, xuất quà tặng khách.
+ * Hàng chính luôn có hoá đơn (nhập chưa có hoá đơn = chờ hoá đơn, không phải "không hoá đơn").
+ * [2026-12-04 Nguyễn Văn Thủy] HD — phiếu không hoá đơn số đuôi Z, dải riêng (đóng góp)
+ */
+export function khongHoaDon(doc: Pick<PDoc, 'kind' | 'gift'>): boolean {
+  if (doc.kind === 'gift_out') return true;
+  if (doc.kind === 'gift_in') return !doc.gift?.hasVat;
+  return doc.kind === 'receipt' && Boolean(doc.gift) && !doc.gift?.hasVat;
+}
+
+/**
+ * Số phiếu tự cấp: <tiền tố><yy><mm><4 số>, bộ đếm của Kernel (documents.numbering) theo loại + năm, khoá dãy mh:<loại> như cũ.
+ * Phiếu không hoá đơn: dải riêng mh:<loại>:z, thêm đuôi "Z" — không chiếm số của dải chính (dải chính liền mạch).
+ */
+export async function nextDocNo(trx: Db, tenantId: string, kind: string, docDate: string, noInvoice = false): Promise<string> {
+  const n = await documentNumbers.next(trx, tenantId, noInvoice ? `mh:${kind}:z` : `mh:${kind}`, Number(docDate.slice(0, 4)));
+  return `${PREFIX[kind] ?? 'MH'}${docDate.slice(2, 4)}${docDate.slice(5, 7)}${String(n).padStart(4, '0')}${noInvoice ? 'Z' : ''}`;
 }
 
 /** Ghi các cột + data từ chứng từ đã tính. */
@@ -372,7 +422,7 @@ export function rowValues(doc: PDoc & { invoiceTotal?: number }, calc: { beforeT
 export const POLICY_KINDS: PolicyKind[] = ['trade_discount', 'item_discount', 'qty_tier', 'payment_discount', 'promo_gift', 'period_rebate', 'target_rebate', 'stage_rebate', 'credit_limit', 'payment_term', 'supply_target', 'lot_tracking', 'gift_budget'];
 const num = z.number().finite().min(0);
 const pct = z.number().finite().min(0).max(100);
-// [2026-11-13 Nguyễn Văn Thủy] thưởng theo cha – con: tính doanh số trên cả nhóm, bên trả thưởng, chi nhánh mình nhận (đóng góp)
+// [2026-11-13 12:00 AM Nguyễn Văn Thủy] MH — thưởng theo cha – con: tính doanh số trên cả nhóm, bên trả thưởng, chi nhánh mình nhận (đóng góp)
 /**
  * Các bên của chính sách thưởng (ký với NCC = scope.partnerCode):
  *   family   — tính doanh số trên NCC ký và mọi đơn vị con của họ (vd ký với công ty mẹ, hàng do các chi nhánh giao);
@@ -408,9 +458,9 @@ export const RULE_SCHEMAS: Record<PolicyKind, z.ZodTypeAny> = {
   period_rebate: z.object({ period: z.enum(['month', 'quarter', 'year']), tiers: z.array(z.object({ from: num, pct })).min(1), vatPct: z.number().optional(), ...REBATE_PARTIES }),
   target_rebate: z.object({ period: z.enum(['month', 'quarter', 'year']), target: z.number().positive(), tiers: z.array(z.object({ fromPct: num, pct })).min(1), ...REBATE_PARTIES }),
   stage_rebate: z.object({ mode: z.enum(['stage', 'cumulative']), stages: z.array(z.object({ from: z.number().int().min(1).max(31), to: z.number().int().min(1).max(31), min: num, pct: pct.optional(), amount: num.optional() })).min(1), ...REBATE_PARTIES }),
-  credit_limit: z.object({ limit: z.number().positive(), warnPct: pct.default(90), branches: z.record(num).default({}) }),
+  credit_limit: z.object({ limit: z.number().positive(), warnPct: pct.default(90), branches: z.record(z.string(), num).prefault({}) }),
   payment_term: termSchema,
-  supply_target: z.object({ period: z.string().regex(/^\d{4}-\d{2}$/), branches: z.record(num) }),
+  supply_target: z.object({ period: z.string().regex(/^\d{4}-\d{2}$/), branches: z.record(z.string(), num) }),
   lot_tracking: z.object({ required: z.boolean().default(true) }),
   gift_budget: z.object({ program: z.string().trim().min(1), amount: z.number().positive() }),
 };
@@ -418,12 +468,12 @@ export const policyInputSchema = z.object({
   code: z.string().trim().min(1).max(64),
   kind: z.enum(POLICY_KINDS as [PolicyKind, ...PolicyKind[]]),
   name: z.string().trim().min(1).max(255),
-  scope: z.object({ partnerCode: z.string().optional(), brandCode: z.string().optional(), sku: z.string().optional(), branchCode: z.string().optional(), branchCodes: z.array(z.string().min(1).max(64)).max(2000).optional(), withChildren: z.boolean().optional(), contractCode: z.string().trim().max(64).optional() }).default({}),
+  scope: z.object({ partnerCode: z.string().optional(), brandCode: z.string().optional(), sku: z.string().optional(), branchCode: z.string().optional(), branchCodes: z.array(z.string().min(1).max(64)).max(2000).optional(), withChildren: z.boolean().optional(), contractCode: z.string().trim().max(64).optional() }).prefault({}),
   validFrom: day.optional().nullable(),
   validTo: day.optional().nullable(),
   priority: z.number().int().default(0),
   isActive: z.boolean().default(true),
-  rule: z.record(z.unknown()),
+  rule: z.record(z.string(), z.unknown()),
   // [2026-11-10 03:30 PM Nguyễn Văn Thủy] PHASE-026 — loại chương trình (program_kinds, 0096) để quy tắc định khoản phân biệt hàng tặng / giảm giá theo chương trình (đóng góp)
   /** Loại chương trình (KM-NCC…): quy tắc định khoản đặt điều kiện theo loại. Không thuộc nội dung chính sách (không sinh bản mới). */
   programKind: z.string().trim().max(32).nullish(),
@@ -436,7 +486,7 @@ export const policyInputSchema = z.object({
     if (rule.limit && sum > rule.limit) ctx.addIssue({ code: 'custom', path: ['rule'], message: `Tổng phân bổ chi nhánh ${sum.toLocaleString('vi-VN')} vượt hạn mức tổng ${rule.limit.toLocaleString('vi-VN')}` });
   }
   if (p.validFrom && p.validTo && p.validTo < p.validFrom) ctx.addIssue({ code: 'custom', path: ['validTo'], message: 'Ngày hết hiệu lực trước ngày bắt đầu' });
-  // [2026-11-21 Nguyễn Văn Thủy] điều kiện kích hoạt (tuỳ chọn) — docs/nghiep-vu/29 (đóng góp)
+  // [2026-11-21 12:00 AM Nguyễn Văn Thủy] MH — điều kiện kích hoạt (tuỳ chọn) — docs/nghiep-vu/29 (đóng góp)
   const act = (p.rule as { activation?: unknown }).activation;
   if (act !== undefined && act !== null) {
     const r = ACTIVATION_SCHEMA.safeParse(act);
@@ -458,7 +508,7 @@ export async function listPolicies(trx: Db, tenantId: string, opts: { exclude?: 
   if (opts.exclude?.length) q = q.where('kind', 'not in', opts.exclude);
   const rows = await q.orderBy('kind').orderBy('code').execute();
   const versions = rows.length ? await policyVersionsByPolicy(trx, tenantId) : new Map<string, PolicyVersion[]>();
-  // [2026-11-13 Nguyễn Văn Thủy] chính sách đơn vị mẹ áp cho đơn vị con: điền mã mọi cấp con (không lưu) (đóng góp)
+  // [2026-11-13 12:00 AM Nguyễn Văn Thủy] MH — chính sách đơn vị mẹ áp cho đơn vị con: điền mã mọi cấp con (không lưu) (đóng góp)
   const heads = [...new Set(rows.filter((r) => (r.scope as Policy['scope'] | null)?.withChildren && (r.scope as Policy['scope']).partnerCode).map((r) => (r.scope as Policy['scope']).partnerCode!))];
   const fam = new Map<string, string[]>();
   for (const h of heads) fam.set(h, await partnerDescendants(trx, tenantId, h));
@@ -504,7 +554,7 @@ export function policySnapshot(p: PolicyInput): PolicySnapshot {
 
 type VersionRow = { policy_id: string; version: number; effective_from: string | null; content_hash: string; snapshot: PolicySnapshot };
 async function policyVersionsByPolicy(trx: Db, tenantId: string, policyId?: string): Promise<Map<string, PolicyVersion[]>> {
-  // [2026-11-18 Nguyễn Văn Thủy] nội dung bản ở document_versions chung, ngày áp ở phong bì policy_registry (0158, bỏ purchase_policy_versions) (đóng góp)
+  // [2026-11-18 12:00 AM Nguyễn Văn Thủy] MH — nội dung bản ở document_versions chung, ngày áp ở phong bì policy_registry (0158, bỏ purchase_policy_versions) (đóng góp)
   const r = await sql<VersionRow>`
     SELECT substr(v.doc_ref, length('mua-hang.policy:') + 1) AS policy_id, v.version, g.effective_from::text AS effective_from, v.content_hash, v.snapshot
     FROM document_versions v

@@ -3,6 +3,8 @@
  * Đi từ NCC: ô Nhà cung cấp đứng đầu; mã tự đặt "<mã NCC>-<loại>" (ví dụ NC100227-HANMUC), tên tự đặt theo NCC + nội dung.
  * Mở từ hồ sơ NCC thì NCC khoá sẵn và chỉ chọn các loại thuộc thẻ đang mở.
  */
+import { ThemHopDongNhanh } from '../hop-dong/ChonHopDong';
+import { docThuTu, priorityOf, thuTuOf, thuTuText } from './thuTu';
 import { useEffect, useRef, useState } from 'react';
 import { ACTIVATION_KINDS, POLICY_LABEL, STACK_KINDS, activationOf, activationText, type Activation, type ActivationPeriod, apRiengChong, canRepeat, coApRieng, giftItemsOf, isRepeat, scopeBranches, uuTienDeThang, type ApRiengChong, type Policy, type PolicyKind } from '@bizcity/mua-hang-domain';
 import { Link } from 'react-router-dom';
@@ -17,6 +19,7 @@ import { BrandInput } from '../chung';
 import { LichSu } from '../thanh-phan/LichSu';
 import { PhienBan } from './PhienBan';
 import { useThaoTac } from '@/lib/manHinh';
+import { NgayInput } from '@/components/NgayInput';
 
 /** Loại chính sách lập được ở màn Chính sách (tồn min–max đã chuyển sang màn Tồn max MH16 — bảng stock_levels). */
 export const ALL_KINDS: PolicyKind[] = Object.keys(POLICY_LABEL) as PolicyKind[];
@@ -33,7 +36,7 @@ function toGiftTable(v: Policy): Policy {
   return { ...v, scope: { ...v.scope, sku: undefined }, rule: { splitIntoCost: Boolean(v.rule.splitIntoCost), items: giftItemsOf(v) } };
 }
 
-export function PolicyForm({ value, all, kinds = ALL_KINDS, lockPartner, lockContract, onClose, onSaved }: { value: Policy; all: Policy[]; kinds?: PolicyKind[]; lockPartner?: boolean; /** Mở từ khung hợp đồng: hợp đồng khoá sẵn (kể cả "không theo hợp đồng"). */ lockContract?: boolean; onClose: () => void; onSaved: (code: string, stay?: boolean) => void }) {
+export function PolicyForm({ value, all, kinds = ALL_KINDS, lockPartner, lockContract, onClose, onSaved }: { value: Policy; all: Policy[]; kinds?: PolicyKind[]; lockPartner?: boolean; /** Mở từ khung hợp đồng: hợp đồng khoá sẵn (kể cả "ngoài hợp đồng"). */ lockContract?: boolean; onClose: () => void; onSaved: (code: string, stay?: boolean) => void }) {
   const isNew = value.id.startsWith('new-');
   const tt = useThaoTac('mua-hang.chinh-sach'); // [2026-11-13 08:00 PM kiennt] NT-HT-003 — nút Ghi theo thao tác "them" / "sua" của màn MH04 (đóng góp)
   const names = useNames();
@@ -65,6 +68,7 @@ export function PolicyForm({ value, all, kinds = ALL_KINDS, lockPartner, lockCon
   const skuBrand = useQuery({ queryKey: ['mua-hang', 'lookup', p.scope.sku ?? ''], enabled: Boolean(p.scope.sku), staleTime: 60_000, queryFn: () => purchaseApi.lookupProducts([p.scope.sku!]) }).data?.[0]?.brandCode ?? '';
   // [2026-11-18 Nguyễn Văn Thủy] chính sách mới của NCC đang có hợp đồng hiệu lực: tự chọn hợp đồng đó (bỏ chọn được) (đóng góp)
   const hdTouched = useRef(false);
+  const [themHd, setThemHd] = useState(false);
   useEffect(() => {
     if (!isNew || lockContract || hdTouched.current || p.scope.contractCode || !contracts.length) return;
     const c = contractFor(contracts, today(), scopeBranches(p.scope)[0] ?? '');
@@ -103,13 +107,16 @@ export function PolicyForm({ value, all, kinds = ALL_KINDS, lockPartner, lockCon
       <Field label={REBATE_KINDS.includes(p.kind) ? 'Ký với nhà cung cấp (trống = mọi NCC)' : 'Nhà cung cấp (trống = áp cho mọi NCC)'} full>
         {lockPartner ? <div className="input" style={{ background: 'var(--surface-2, #f4f6f9)' }}><b className="mono">{p.scope.partnerCode}</b> {names.partnerName(p.scope.partnerCode ?? '')}</div> : <PartnerPicker kind="supplier" activeOnly value={p.scope.partnerCode ?? ''} onChange={(c) => setScope('partnerCode', c)} />}
       </Field>
-      {p.scope.partnerCode && lockContract && <Field full label="Thuộc hợp đồng"><div className="input" style={{ background: 'var(--surface-2, #f4f6f9)' }}>{p.scope.contractCode ? <b className="mono">{p.scope.contractCode}</b> : 'Không theo hợp đồng'}</div></Field>}
+      {p.scope.partnerCode && lockContract && <Field full label="Thuộc hợp đồng"><div className="input" style={{ background: 'var(--surface-2, #f4f6f9)' }}>{p.scope.contractCode ? <b className="mono">{p.scope.contractCode}</b> : 'Giao dịch ngoài hợp đồng'}</div></Field>}
       {p.scope.partnerCode && !lockContract && <Field full label="Thuộc hợp đồng" tip="Chính sách ghi trong hợp đồng mua nào (để xem cùng hợp đồng, đối chiếu, thanh lý). Trống = chính sách chung của NCC. Cách áp vào phiếu không đổi">
         <select className="select input" value={p.scope.contractCode ?? ''} onChange={(e) => { hdTouched.current = true; const c = contracts.find((x) => x.code === e.target.value); upd({ ...p, scope: { ...p.scope, contractCode: e.target.value || undefined }, ...(c && isNew ? { validFrom: c.startDate ?? p.validFrom, validTo: c.endDate ?? p.validTo } : {}) }); }}>
-          <option value="">— không theo hợp đồng —</option>
+          <option value="">— ngoài hợp đồng —</option>
           {contracts.filter((c) => c.status !== 'liquidated' || c.code === p.scope.contractCode).map((c) => <option key={c.code} value={c.code}>{c.code} · {c.statusText}</option>)}
         </select>
-        {isNew && p.scope.contractCode && !hdTouched.current && <div className="muted" style={{ fontSize: 11.5, marginTop: 2 }}>Tự chọn hợp đồng đang hiệu lực của NCC — chương trình ngoài hợp đồng thì chọn "không theo hợp đồng"</div>}
+        {/* [2026-11-25 Nguyễn Văn Thủy] nút + thêm hợp đồng ngay tại đây (cùng hộp với phiếu mua) (đóng góp) */}
+        <button type="button" className="btn btn-xs" style={{ marginTop: 3 }} title="Thêm hợp đồng mua mới với NCC này" onClick={() => setThemHd(true)}>+ Thêm hợp đồng</button>
+        {themHd && <ThemHopDongNhanh partnerCode={p.scope.partnerCode} onClose={() => setThemHd(false)} onSaved={(c) => { setThemHd(false); hdTouched.current = true; upd({ ...p, scope: { ...p.scope, contractCode: c } }); }} />}
+        {isNew && p.scope.contractCode && !hdTouched.current && <div className="muted" style={{ fontSize: 11.5, marginTop: 2 }}>Tự chọn hợp đồng đang hiệu lực của NCC — chương trình ngoài hợp đồng thì chọn "ngoài hợp đồng"</div>}
       </Field>}
       <Field label="Loại chính sách" full>
         <select className="select input" value={p.kind} onChange={(e) => { const k = e.target.value as PolicyKind; upd({ ...p, kind: k, rule: TEMPLATES[k]?.[0]?.rule ? { ...TEMPLATES[k][0]!.rule } : defaultRule(k) }); }}>{kinds.map((k) => <option key={k} value={k}>{POLICY_LABEL[k]}</option>)}</select>
@@ -124,8 +131,9 @@ export function PolicyForm({ value, all, kinds = ALL_KINDS, lockPartner, lockCon
       {REBATE_KINDS.includes(p.kind) && <CacBenThuong p={p} onChange={(rule) => upd({ ...p, rule })} />}
       {p.kind !== 'item_discount' && p.kind !== 'promo_gift' && <Field label="Mã hàng (trống = mọi mã)"><ItemPicker brands={limitBrands} skus={limitSkus} value={p.scope.sku ?? ''} onChange={pickSku} />{p.scope.sku && <div className="muted" style={{ fontSize: 11.5, marginTop: 2 }}>Nhãn của mã: {skuBrand ? `${brands.find((b) => b.code === skuBrand)?.name ?? skuBrand} (${skuBrand})` : 'chưa có nhãn ở danh mục mặt hàng'}</div>}</Field>}
       <BranchMultiSelect label="Chi nhánh áp dụng" emptyText="Mọi chi nhánh" branches={branchList} value={scopeBranches(p.scope).join(',')} onChange={(v) => upd({ ...p, scope: { ...p.scope, branchCode: undefined, branchCodes: v ? v.split(',') : undefined } })} />
+      {/* [2026-11-25 Nguyễn Văn Thủy] #12 tab Test: hợp đồng giới hạn nhãn mà mã đã chọn thuộc nhãn khác → vẫn hiện nhãn của mã (không báo "Không có nhãn khớp") (đóng góp) */}
       {<Field label="Nhãn hàng (trống = mọi nhãn của NCC)">
-        <BrandInput value={p.scope.brandCode ?? ''} brands={hdBrands.length ? brands.filter((b) => hdBrands.includes(b.code)) : brands} prefer={nccBrands} onChange={(b) => upd({ ...p, scope: { ...p.scope, brandCode: b || undefined, ...(b && p.scope.sku && skuBrand && skuBrand !== b ? { sku: undefined } : {}) } })} />
+        <BrandInput value={p.scope.brandCode ?? ''} brands={hdBrands.length ? brands.filter((b) => hdBrands.includes(b.code) || b.code === skuBrand || b.code === p.scope.brandCode) : brands} prefer={nccBrands} onChange={(b) => upd({ ...p, scope: { ...p.scope, brandCode: b || undefined, ...(b && p.scope.sku && skuBrand && skuBrand !== b ? { sku: undefined } : {}) } })} />
         <div className="muted" style={{ fontSize: 11.5, marginTop: 2 }}>Áp cho các dòng hàng có nhãn này (nhãn theo danh mục mặt hàng){p.scope.partnerCode && nccBrands.length ? ` · NCC đang bán: ${nccBrands.slice(0, 4).map((b) => b.name).join(', ')}` : ''}</div>
       </Field>}
       <div className="full" style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}>
@@ -140,16 +148,18 @@ export function PolicyForm({ value, all, kinds = ALL_KINDS, lockPartner, lockCon
       {STACK_KINDS.includes(p.kind) && <ChongApRieng p={p} all={all} onPriority={(n) => setP({ ...p, priority: n })} />}
       <Field label="Mã chính sách" tip="Tự đặt theo NCC + loại; sửa được"><input className="input mono" value={p.code} onChange={(e) => { setTouched({ ...touched, code: true }); setP({ ...p, code: e.target.value.trim() }); }} /></Field>
       <Field label="Tên chính sách" tip="Tự đặt theo NCC + nội dung; sửa được"><input className="input" value={p.name} onChange={(e) => { setTouched({ ...touched, name: true }); setP({ ...p, name: e.target.value }); }} /></Field>
-      <Field label="Hiệu lực từ"><input className="input" type="date" value={p.validFrom ?? ''} onChange={(e) => setP({ ...p, validFrom: e.target.value || undefined })} /></Field>
-      <Field label="Đến (trống = không thời hạn)"><input className="input" type="date" value={p.validTo ?? ''} onChange={(e) => setP({ ...p, validTo: e.target.value || undefined })} /></Field>
-      <Field label="Ưu tiên (2 chính sách cùng phạm vi, hoặc 2 chương trình áp riêng: số lớn thắng)"><input className="input num" value={p.priority ?? 0} onChange={(e) => setP({ ...p, priority: Number(e.target.value) || 0 })} /></Field>
+      <Field label="Hiệu lực từ"><NgayInput className="input" value={p.validFrom ?? ''} onChange={(e) => setP({ ...p, validFrom: e.target.value || undefined })} /></Field>
+      <Field label="Đến (trống = không thời hạn)"><NgayInput className="input" value={p.validTo ?? ''} onChange={(e) => setP({ ...p, validTo: e.target.value || undefined })} /></Field>
+      {/* [2026-11-25 Nguyễn Văn Thủy] #29 tab Test: "Thứ tự áp" 1, 2, 3… (1 = áp trước) thay cho số ưu tiên — cách tính giữ nguyên (đóng góp) */}
+      <Field full label="Thứ tự áp khi nhiều chương trình cùng khớp" tip="Chỉ dùng khi có từ 2 chương trình cùng khớp một đơn / một mã (cùng loại, cùng phạm vi; hoặc cùng tích Áp riêng). Phần mềm xét lần lượt 1 → 2 → 3…: chương trình đứng trước khớp thì lấy nó; không khớp (hết hạn, chưa đạt điều kiện…) mới xét chương trình kế tiếp. Không chương trình nào khớp thì theo giá hợp đồng / giá niêm yết.">
+        <ThuTuAp p={p} all={all} onChange={(priority) => setP({ ...p, priority })} /></Field>
       {/* [2026-11-10 05:00 PM Nguyễn Văn Thủy] PHASE-026 — loại chương trình (đóng góp) */}
       {!lockContract && <Field label="Loại chương trình"><select className="select input" value={(p as Policy & { programKind?: string | null }).programKind ?? ''} onChange={(e) => setP({ ...p, programKind: e.target.value || null } as Policy)}>
         <option value="">— không —</option>
         {(programKinds.data ?? []).filter((k) => k.side !== 'sale' && k.isActive).map((k) => <option key={k.code} value={k.code}>{k.code} — {k.name}</option>)}
       </select></Field>}
-      <Field label="Trạng thái"><select className="select input" value={p.isActive ? '1' : '0'} onChange={(e) => setP({ ...p, isActive: e.target.value === '1' })}><option value="1">Đang áp</option><option value="0">Tắt</option></select></Field>
-      {!isNew && <Field label="Nội dung đổi thì áp cho chứng từ từ ngày (phiếu trước ngày này giữ bản cũ)"><input className="input" type="date" value={effectiveFrom} onChange={(e) => setEffectiveFrom(e.target.value)} /></Field>}
+      <Field label="Trạng thái"><select className="select input" value={p.isActive ? '1' : '0'} onChange={(e) => setP({ ...p, isActive: e.target.value === '1' })}><option value="1">Đang áp dụng</option><option value="0">Tắt</option></select></Field>
+      {!isNew && <Field label="Nội dung đổi thì áp cho chứng từ từ ngày (phiếu trước ngày này giữ bản cũ)"><NgayInput className="input" value={effectiveFrom} onChange={(e) => setEffectiveFrom(e.target.value)} /></Field>}
       {!isNew && <Field label={`Lý do đổi${effectiveFrom && effectiveFrom < today() ? ' (bắt buộc khi áp lùi về trước hôm nay)' : ''}`}><input className="input" value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} /></Field>}
       {!isNew && <PhienBan id={value.id} />}
       {!isNew && <div className="full" style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}><LichSu docNo={value.code} title="Lịch sử thay đổi của chính sách (ai, lúc nào, đổi gì)" empty="Chưa có lần sửa nào được ghi (chính sách nạp từ dữ liệu cũ)." /></div>}
@@ -212,7 +222,7 @@ function CachAp({ p, onChange }: { p: Policy; onChange: (rule: Policy['rule']) =
         <span><b>Áp riêng</b> — mã hàng nhận chương trình này thì <u>không nhận</u> chương trình chiết khấu / khuyến mại nào khác (mã khác vẫn áp bình thường).
           {/* [2026-11-20 khanhtd] TRA-CUU — bảng CK theo mã: tích theo từng dòng (đóng góp) */}
           {p.kind === 'item_discount' && r.apply !== 'exclusive' && <span className="muted"> Muốn chỉ một số mã áp riêng: để trống ô này, tích cột <b>Áp riêng</b> ở các dòng đó trong bảng{(() => { const n = ((r.items ?? []) as { apply?: string }[]).filter((i) => i.apply === 'exclusive').length; return n ? ` (đang ${n} dòng áp riêng)` : ''; })()}.</span>}
-          <span className="muted"> Bỏ tích = áp đồng thời, cộng với các chương trình khác. Ví dụ: CK 7% riêng mã A tích "Áp riêng" + CK 2% chung → mã A chỉ 7%, mã B được 2%. Hai chương trình áp riêng cùng khớp một mã: lấy ưu tiên cao hơn, bằng nhau lấy cái lợi hơn.</span></span>
+          <span className="muted"> Bỏ tích = áp đồng thời, cộng với các chương trình khác. Ví dụ: CK 7% riêng mã A tích "Áp riêng" + CK 2% chung → mã A chỉ 7%, mã B được 2%. Hai chương trình áp riêng cùng khớp một mã: lấy chương trình có thứ tự áp nhỏ hơn (áp trước), cùng thứ tự lấy cái lợi hơn.</span></span>
       </label>
       <label className={`mh-tick ${repeatable ? '' : 'muted'}`} title={repeatable ? '' : why}>
         <input type="checkbox" disabled={!repeatable} checked={repeatable && isRepeat(p)} onChange={(e) => onChange({ ...r, repeat: e.target.checked })} />
@@ -227,9 +237,9 @@ function CachAp({ p, onChange }: { p: Policy; onChange: (rule: Policy['rule']) =
 
 // [2026-11-20 khanhtd] TRA-CUU — chồng áp riêng theo mã (apRiengChong ở @bizcity/mua-hang-domain): ai thắng theo ưu tiên, mã nào bị chặn (đóng góp)
 const KET_QUA: Record<ApRiengChong['result'], (mine: number, other: number) => string> = {
-  thua: (m, o) => `chính sách này THUA (ưu tiên ${m} < ${o})`,
-  thang: (m, o) => `chính sách này thắng (ưu tiên ${m} > ${o})`,
-  ngang: (m) => `cùng ưu tiên ${m}: phiếu nào lợi hơn thì thắng`,
+  thua: (m, o) => `chính sách này áp SAU (${thuTuText(m)}, bên kia ${thuTuText(o)})`,
+  thang: (m, o) => `chính sách này áp TRƯỚC (${thuTuText(m)}, bên kia ${thuTuText(o)})`,
+  ngang: (m) => `cùng ${thuTuText(m)}: phiếu nào lợi hơn thì áp`,
   'bi-chan': () => 'chính sách này BỊ CHẶN ở các mã này (nó không tích Áp riêng)',
 };
 /**
@@ -253,15 +263,15 @@ function ChongApRieng({ p, all, onPriority }: { p: Policy; all: Policy[]; onPrio
       <ul style={{ margin: '4px 0 0 16px', padding: 0 }}>
         {chong.slice(0, 8).map((c, k) => (
           <li key={`${c.other.id}-${k}`}>
-            <b className="mono">{c.other.code}</b> {c.other.name} — {KET_QUA[c.result](c.myPriority, c.otherPriority)}{c.myRowPriority ? ' — ưu tiên ở dòng bảng' : ''},{' '}
+            <b className="mono">{c.other.code}</b> {c.other.name} — {KET_QUA[c.result](c.myPriority, c.otherPriority)}{c.myRowPriority ? ' — thứ tự ghi ở dòng bảng' : ''},{' '}
             {c.skus === null ? 'trên cả phạm vi (hai bên không ghi mã cụ thể)' : <>ở {c.skus.length} mã: {c.skus.slice(0, 6).map((s, i) => <span key={s}>{i ? ', ' : ''}<Link to={`/app/tra-cuu/chinh-sach?sku=${encodeURIComponent(s)}`} className="mono">{s}</Link></span>)}{c.skus.length > 6 ? ` … và ${c.skus.length - 6} mã` : ''}</>}
           </li>
         ))}
         {chong.length > 8 && <li className="muted">… và {chong.length - 8} chương trình nữa</li>}
       </ul>
-      {chong.some((c) => c.myRowPriority && (c.result === 'thua' || c.result === 'ngang')) && <div className="muted" style={{ marginTop: 4 }}>Mã có ưu tiên ghi ở dòng bảng: sửa ô Ưu tiên của dòng đó (ô Ưu tiên của chính sách không áp cho các mã này).</div>}
-      {n !== undefined && <button type="button" className="btn btn-sm" style={{ marginTop: 6 }} title="Đặt ưu tiên lớn hơn mọi chương trình áp riêng đang thua / ngang — bấm Ghi để lưu" onClick={() => onPriority(n)}>Đặt ưu tiên = {n} để thắng</button>}
-      {!mine && <div className="muted" style={{ marginTop: 4 }}>Muốn chính sách này áp ở các mã đó: bỏ tích Áp riêng của chương trình kia, hoặc tích Áp riêng ở đây và đặt ưu tiên cao hơn.</div>}
+      {chong.some((c) => c.myRowPriority && (c.result === 'thua' || c.result === 'ngang')) && <div className="muted" style={{ marginTop: 4 }}>Mã có thứ tự ghi ở dòng bảng: sửa ô Thứ tự áp của dòng đó (ô Thứ tự áp của chính sách không áp cho các mã này).</div>}
+      {n !== undefined && <button type="button" className="btn btn-sm" style={{ marginTop: 6 }} title="Đưa chính sách này lên trước mọi chương trình áp riêng đang chồng — bấm Ghi để lưu" onClick={() => onPriority(n)}>Đặt thứ tự áp = {thuTuOf(n) ?? 1} để áp trước</button>}
+      {!mine && <div className="muted" style={{ marginTop: 4 }}>Muốn chính sách này áp ở các mã đó: bỏ tích Áp riêng của chương trình kia, hoặc tích Áp riêng ở đây và đặt thứ tự áp nhỏ hơn (áp trước).</div>}
     </div>
   );
 }
@@ -292,9 +302,44 @@ function DieuKienKichHoat({ p, onChange }: { p: Policy; onChange: (a: Activation
         </label>
         <label className="row" style={{ gap: 6, alignItems: 'center' }}><input type="checkbox" checked={Boolean(a.noOverdue)} onChange={(e) => set({ noOverdue: e.target.checked || undefined })} /> Không có nợ quá hạn tại thời điểm lên đơn / phiếu</label>
         <label className="row" style={{ gap: 6, alignItems: 'center' }}><input type="checkbox" checked={Boolean(a.withinCreditLimit)} onChange={(e) => set({ withinCreditLimit: e.target.checked || undefined })} /> Tổng dư nợ sau đơn / phiếu không vượt hạn mức công nợ</label>
+        {/* [2026-11-25 Nguyễn Văn Thủy] #49 tab Test: điều kiện thanh toán riêng của chương trình (vd mua X tặng Y phải trả ngay, khác điều khoản 30 ngày của hợp đồng) (đóng góp) */}
+        <label className="row" style={{ gap: 6, alignItems: 'center', flexWrap: 'wrap' }} title="So với hạn thanh toán của đơn / phiếu (ô Hạn TT trên phiếu; trống thì theo điều khoản thanh toán của hợp đồng / NCC). Phiếu chọn hạn dài hơn thì không áp chương trình này">
+          <input type="checkbox" checked={a.maxPayDays !== undefined} onChange={(e) => set({ maxPayDays: e.target.checked ? 0 : undefined })} />
+          Điều kiện thanh toán riêng: phiếu thanh toán trong tối đa
+          <input className="input num" style={{ width: 64 }} disabled={a.maxPayDays === undefined} inputMode="numeric" value={a.maxPayDays ?? 0}
+            onChange={(e) => set({ maxPayDays: Math.max(0, Math.min(365, Number(e.target.value.replace(/\D/g, '')) || 0)) })} />
+          ngày <span className="muted">(0 = trả ngay; khác điều khoản thanh toán chung của hợp đồng)</span>
+        </label>
       </div>
       {co && <div className="alert alert-info" style={{ fontSize: 12.5, marginTop: 6 }}>{activationText(activationOf(p))} — chưa đạt thì đơn đặt / phiếu nhập không áp chương trình này, Trợ lý ghi rõ còn thiếu gì.</div>}
     </div>
   );
 }
 
+
+// [2026-11-25 Nguyễn Văn Thủy] #29 tab Test: chọn thứ tự áp bằng danh sách có giải thích + thấy thứ tự của các chính sách cùng NCC / hợp đồng (đóng góp)
+/** Ô chọn thứ tự áp: 1 = xét đầu tiên, 2 = xét khi chương trình thứ tự 1 không khớp…; kèm danh sách thứ tự đang có của các chính sách cùng NCC, cùng hợp đồng, cùng loại. */
+function ThuTuAp({ p, all, onChange }: { p: Policy; all: Policy[]; onChange: (priority: number) => void }) {
+  const cur = thuTuOf(p.priority);
+  const cung = all.filter((x) => x.id !== p.id && x.isActive && x.kind === p.kind && (x.scope.partnerCode ?? '') === (p.scope.partnerCode ?? '') && (x.scope.contractCode ?? '') === (p.scope.contractCode ?? ''))
+    .map((x) => ({ x, t: thuTuOf(x.priority) })).sort((a, b) => (a.t ?? 999) - (b.t ?? 999));
+  const max = Math.max(5, cur ?? 0, ...cung.map((c) => c.t ?? 0)) + 1;
+  const nhan = (t: number) => (t === 1 ? 'xét đầu tiên' : `xét khi chương trình thứ tự ${t - 1} không khớp`);
+  return (
+    <div>
+      <select className="select input" value={cur ?? ''} onChange={(e) => onChange(priorityOf(e.target.value ? Number(e.target.value) : null))}>
+        <option value="">Không xếp — xét sau cùng (sau mọi chương trình có thứ tự)</option>
+        {Array.from({ length: max }, (_, k) => k + 1).map((t) => (
+          <option key={t} value={t}>{t} — {nhan(t)}{cung.some((c) => c.t === t) ? ` (đang có: ${cung.filter((c) => c.t === t).map((c) => c.x.code).join(', ')})` : ''}</option>
+        ))}
+      </select>
+      {cung.length > 0 && (
+        <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
+          Cùng loại, cùng {p.scope.contractCode ? `hợp đồng ${p.scope.contractCode}` : p.scope.partnerCode ? 'NCC' : 'phạm vi chung'}:{' '}
+          {cung.slice(0, 6).map((c, k) => <span key={c.x.id}>{k ? ' · ' : ''}<b>{c.t ?? '—'}</b> {c.x.code}</span>)}
+          {cung.length > 6 ? ` · và ${cung.length - 6} chính sách khác` : ''}
+        </div>
+      )}
+    </div>
+  );
+}

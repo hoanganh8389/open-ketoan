@@ -19,6 +19,14 @@
     ]
   },
   "actions": [
+    "kho.stock-receipt.create",
+    "kho.stock-receipt.cancel",
+    "kho.stock-issue.create",
+    "kho.stock-issue.cancel",
+    "kho.stock-receipt.approve",
+    "kho.stock-receipt.unapprove",
+    "kho.stock-issue.approve",
+    "kho.stock-issue.unapprove",
     "kho.transfer.create",
     "kho.transfer.update",
     "kho.transfer.receive",
@@ -43,11 +51,26 @@
     {
       "key": "kho:chuyen-kho-xem",
       "label": "Xem phiếu chuyển kho",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer",
+        "staff"
+      ],
       "risk": "low"
     },
     {
       "key": "kho:chuyen-kho-lap",
       "label": "Lập / sửa phiếu chuyển kho (cửa nạp chứng từ)",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "staff"
+      ],
       "risk": "low"
     },
     {
@@ -58,17 +81,42 @@
     {
       "key": "kho:dieu-chinh-xem",
       "label": "Xem phiếu điều chỉnh kho",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer",
+        "staff"
+      ],
       "risk": "low"
     },
     {
       "key": "kho:dieu-chinh-lap",
       "label": "Lập / sửa phiếu điều chỉnh kho (cửa nạp chứng từ)",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "staff"
+      ],
       "risk": "low"
     },
     {
       "key": "kho:dieu-chinh-huy",
       "label": "Huỷ phiếu điều chỉnh kho",
       "risk": "low"
+    },
+    {
+      "key": "kho:dieu-chinh-duyet",
+      "label": "Duyệt / bỏ duyệt phiếu nhập, xuất kho lập ở Kho",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant"
+      ],
+      "risk": "high"
     },
     {
       "key": "kho:chuyen-kho-sua",
@@ -86,7 +134,8 @@
       "roles": [
         "owner",
         "chief_accountant",
-        "accountant"
+        "accountant",
+        "staff"
       ],
       "risk": "low"
     },
@@ -98,7 +147,9 @@
         "chief_accountant",
         "accountant",
         "viewer",
-        "auditor"
+        "auditor",
+        "developer",
+        "staff"
       ],
       "risk": "low"
     },
@@ -108,7 +159,8 @@
       "roles": [
         "owner",
         "chief_accountant",
-        "accountant"
+        "accountant",
+        "staff"
       ],
       "risk": "low"
     },
@@ -118,7 +170,8 @@
       "roles": [
         "owner",
         "chief_accountant",
-        "accountant"
+        "accountant",
+        "staff"
       ],
       "risk": "low"
     },
@@ -130,7 +183,7 @@
         "chief_accountant",
         "accountant"
       ],
-      "risk": "low"
+      "risk": "high"
     },
     {
       "key": "kho:kiem-ke-bo-ghi-nhan",
@@ -139,7 +192,7 @@
         "owner",
         "chief_accountant"
       ],
-      "risk": "low"
+      "risk": "high"
     },
     {
       "key": "kho:kiem-ke-xac-minh",
@@ -158,7 +211,7 @@
         "owner",
         "chief_accountant"
       ],
-      "risk": "low"
+      "risk": "high"
     },
     {
       "key": "kho:kiem-ke-huy-quyet-dinh",
@@ -167,7 +220,7 @@
         "owner",
         "chief_accountant"
       ],
-      "risk": "low"
+      "risk": "high"
     }
   ],
   "ui": {

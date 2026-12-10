@@ -1,6 +1,7 @@
 # Sổ tay điều tra lỗi cho nhà phát triển
 <!-- [2026-11-01 07:47 PM Johnny Chu - Chu Hoàng Anh] PHASE-019 — Bàn điều tra cho nhà phát triển: sổ tay điều tra lỗi theo tình huống + thiết kế UI/UX dev trên Prometheus, Loki, Tempo, Grafana, Alertmanager -->
 
+> **Bản dev, cho kế toán + người quản trị:** [TRUY-LOI-BAN-DEV](TRUY-LOI-BAN-DEV.md) — kế toán sửa tại chỗ, gửi mã tra cứu; kiểm / bật bộ truy lỗi bằng scripts/kiem-giam-sat.sh. <!-- [2026-11-25 09:08 PM Johnny Chu - Chu Hoàng Anh] STD-12 -->
 > **Dành cho:** người đóng góp viết phân hệ / giao diện / add-in (vd Nguyễn Văn Thủy) và Nhóm Lõi khi trực.
 > **Đọc trước:** [OBSERVABILITY.md](OBSERVABILITY.md) (bốn nguồn, hai khoá nối) · **Cảnh báo:** [RUNBOOK-CANH-BAO.md](RUNBOOK-CANH-BAO.md) · **Bộ giám sát:** [`infrastructure/monitoring/`](../../infrastructure/monitoring/README.md) · **Đưa vào app:** [PHASE-019](../phases/PHASE-019-BAN-DIEU-TRA-NHA-PHAT-TRIEN/README.md)
 > © 2026 Johnny Chu (Chu Hoàng Anh) / BizCity — kiến trúc Bizcity Core Framework.
@@ -256,7 +257,7 @@ Trong app: màn **Nhà phát triển → Kịch bản** (DEV08) đọc chính t�
   2. Module chia bước bằng `ctx.trace.step('<tên>', fn)` thì span `step <module>.<tên>` chỉ thẳng bước hỏng.
   3. Module là subscriber → TH-06.
 - **Sửa ở đâu:** trong thư mục của module. **Không** vá Kernel trong PR phân hệ; thiếu năng lực Core → đề xuất bậc 4 (AGENTS.md "bậc thang mở rộng").
-- **Gợi ý cho người viết module:** bọc các bước dài (tính thuế, phân bổ, gọi ngoài) bằng `ctx.trace.step` — tên theo khuôn `chu-thuong.co-gach` ([module-sdk API](../../packages/module-sdk/API.md)). Không tự import `@opentelemetry/*` (SC-OBS-2 chặn).
+- **Gợi ý cho người viết module:** bọc các bước dài (tính thuế, phân bổ, gọi ngoài) bằng `ctx.trace.step` — tên theo khuôn `chu-thuong.co-gach` ([module-sdk API](https://github.com/hoanganh8389/open-silk/tree/release/0.7/packages/module-sdk)). Không tự import `@opentelemetry/*` (SC-OBS-2 chặn).
 
 ### TH-12 · AI / MCP gọi công cụ lỗi
 

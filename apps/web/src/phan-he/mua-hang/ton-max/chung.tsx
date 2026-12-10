@@ -3,10 +3,9 @@
  * Ô chọn chi nhánh / shop là ô gõ tìm (mã hoặc tên, không dấu); chi nhánh / shop đã ngừng ghi rõ "ngừng".
  */
 import { workBranch } from '@/lib/workBranch';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import { ListPicker } from '@/components/pickers';
-import { fold, lastParent, useHierarchy, type BranchNode } from './api';
+import { docSo, fold, lastParent, useHierarchy, type BranchNode } from './api';
 // [2026-11-03 10:39 AM Nguyễn Văn Thủy] SDTC — ô "Chi nhánh" theo sơ đồ tổ chức (PT · Chi nhánh Phú Thọ); giá trị vẫn là mã chi nhánh kho (08000)
 import { useOrgTree, usePurchaseUnits } from '@/lib/orgUnits';
 import './ton-max.css';
@@ -103,10 +102,11 @@ export function ChonShop({ parent, value, onChange, width = 300 }: { parent: str
     onChange={(v) => { if (v) onChange(v === KHO_CHA ? '' : v); }} />;
 }
 
-/** Chưa có sơ đồ tổ chức thì chỉ đường sang DM16. */
-export function ChuaPhanCap({ branches }: { branches: BranchNode[] | undefined }) {
-  if (!branches || branches.some((b) => b.level === 'branch')) return null;
-  return <div className="alert alert-warn" style={{ margin: 12 }}>Chưa có sơ đồ tổ chức. Mở <Link to="/danh-muc/so-do-to-chuc">Sơ đồ tổ chức (DM16)</Link> → bấm <b>Quay về dữ liệu gốc</b> hoặc <b>Nhập Excel</b>.</div>;
+// [2026-11-27 kiennt] NT-MH-027 — ẩn khung cảnh báo vàng "Chưa nhận được kho tổng…" ở mọi màn mua hàng (MH02, MH16, MH17, MH18, MH19) theo yêu cầu;
+// cây tổ chức thiếu kho tổng thì sửa ở Sơ đồ tổ chức (DM16). Giữ tên component để các màn không phải sửa (đóng góp)
+/** Trước NT-MH-027: báo đơn vị có cửa hàng chưa thuộc kho tổng nào. Nay không hiện gì. */
+export function ChuaPhanCap(_props: { branches: BranchNode[] | undefined }) {
+  return null;
 }
 
 /** Ô số liệu tóm tắt (khối màu) — bấm được để lọc. */
@@ -118,14 +118,82 @@ export function KhoiSo({ label, value, tone = 'blue', active, onClick, hint }: {
   );
 }
 
-// [2026-11-15 Nguyễn Văn Thủy] hai cách đặt tồn max, mỗi cách một tác nhân — hiện ở đầu MH16 và MH17 (đóng góp)
-/** Dải "Hai cách đặt tồn max": ① shop đăng ký → kế toán mua hàng duyệt; ② kế toán mua hàng sửa thẳng. `here` = màn đang mở. */
-export function HaiCachMax({ here }: { here: 'ton-max' | 'dang-ky' }) {
-  const step = (on: boolean, n: string, body: ReactNode) => <div className={`tm-cach${on ? ' on' : ''}`}><b>{n}</b><span>{body}</span></div>;
+// [2026-11-25 kiennt] NT-MH-006 — bỏ dải "Hai cách đặt tồn max" (mỗi màn một việc, đỡ chiếm chỗ) (đóng góp)
+
+// [2026-11-25 kiennt] NT-MH-009 — ô số gõ tay: giữ nguyên chữ đang gõ (gõ được "1,5" / "1.5" — trước mỗi phím đọc lại số nên dấu bị nuốt,
+// "1.5" thành 15); đọc như nhập Excel: "1.500" / "1,500" = nghìn, "1.5" / "1,5" = 1,5; chữ / số âm → viền đỏ, không đổi giá trị (đóng góp)
+/** Ô nhập số lượng (max, min, max đề nghị…). Rời ô thì hiện lại số đã nhận (thập phân dấu phẩy); value trống (undefined / null) = ô trống. Xoá hết chữ = 0. */
+export function OSo({ value, onChange, className, style, ...rest }: { value: number | undefined | null; onChange: (v: number) => void } & Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>) {
+  const [text, setText] = useState<string | null>(null);
+  const read = (t: string) => (t.trim() ? docSo(t.trim().replace(/[.,]$/, '')) : 0);
+  const bad = text !== null && !(read(text) >= 0);
+  const shown = text ?? (value === undefined || value === null ? '' : String(value).replace('.', ','));
   return (
-    <div className="tm-hai-cach" title="Max có hiệu lực ngay khi được duyệt (cách ①) hoặc khi lưu (cách ②); phân tích đặt hàng và chuyển hàng xuống shop dùng max mới">
-      {step(here === 'dang-ky', '①', <><b>Shop</b> lập phiếu đăng ký (2 lần / tháng, hoặc gửi từ máy POS) → <b>Kế toán mua hàng</b> duyệt → ghi vào tồn max{here !== 'dang-ky' && <> · <Link to="/mua-hang/dang-ky-max">Phiếu đăng ký</Link></>}</>)}
-      {step(here === 'ton-max', '②', <><b>Kế toán mua hàng</b> sửa thẳng max ở bảng tồn max (hàng mới, điều chỉnh gấp){here !== 'ton-max' && <> · <Link to="/mua-hang/ton-max">Bảng tồn max</Link></>}</>)}
-    </div>
+    <input {...rest} className={className} inputMode="decimal" value={shown} title={bad ? 'Không phải số ≥ 0 — giá trị chưa đổi' : rest.title}
+      style={bad ? { ...style, borderColor: '#d92d20', background: '#fff1f0' } : style}
+      onChange={(e) => { const t = e.target.value; setText(t); const v = read(t); if (v >= 0) onChange(v); }}
+      onBlur={(e) => { setText(null); rest.onBlur?.(e); }} />
   );
+}
+
+// [2026-11-26 kiennt] NT-MH-022 — ô Chi nhánh chung (thanh lọc chuẩn) ở các màn tồn max: chỉ MỘT chi nhánh một lúc (đóng góp)
+/** Giá trị "không chi nhánh nào" của ô Chi nhánh chung. */
+export const CN_NONE = '-';
+/**
+ * Giữ ô Chi nhánh chung (BranchSelect trong FilterLayout) ở MỘT chi nhánh: chi nhánh + các shop của nó.
+ *  - Tích mã thuộc chi nhánh khác → bỏ chi nhánh cũ; tích nút lớn (Miền…) → giữ chi nhánh đầu tiên bên dưới.
+ *  - caNhom: luôn cả chi nhánh (bỏ tích một shop không có tác dụng) — màn làm việc theo chi nhánh cha (MH02, MH16, MH19).
+ *    Không caNhom (MH17): bỏ tích shop được, để lọc riêng shop còn lại.
+ *  - Mở màn / lựa chọn nhớ từ lần trước nhiều chi nhánh → thu về chi nhánh đang làm việc, không thì chi nhánh đầu tiên.
+ * Trả `value` / `onChange` cho BranchSelect và `parent` = mã chi nhánh cha ('' nếu chưa rõ).
+ */
+export function useMotChiNhanh({ caNhom = false }: { caNhom?: boolean } = {}) {
+  const h = useHierarchy();
+  const nodes = h.data?.branches;
+  const [value, setValue] = useState('');
+  const nhomCua = useCallback((code: string) => {
+    const b = nodes?.find((x) => x.code === code);
+    return b?.level === 'branch' ? b.code : b?.level === 'shop' ? b.parentCode || code : code;
+  }, [nodes]);
+  const caChiNhanh = useCallback((g: string) => {
+    const codes = (nodes ?? []).filter((b) => (b.isActive || b.code === g) && nhomCua(b.code) === g).map((b) => b.code);
+    return codes.length ? codes : [g];
+  }, [nodes, nhomCua]);
+  const onChange = (v: string) => {
+    if (v === CN_NONE) { setValue(v); return; }
+    const tatCa = (nodes ?? []).map((b) => b.code);
+    const cu = new Set(!value ? tatCa : value === CN_NONE ? [] : value.split(','));
+    const moi = v ? v.split(',') : tatCa;
+    // Mã vừa tích thêm quyết định chi nhánh; chỉ bỏ tích thì giữ chi nhánh của mã còn lại đầu tiên.
+    const goc = moi.find((c) => !cu.has(c)) ?? moi[0];
+    if (!goc) { setValue(CN_NONE); return; }
+    const g = nhomCua(goc);
+    setValue((caNhom ? caChiNhanh(g) : moi.filter((c) => nhomCua(c) === g)).join(','));
+  };
+  useEffect(() => {
+    if (!nodes?.length || value === CN_NONE) return;
+    const codes = value ? value.split(',') : [];
+    const groups = new Set(codes.map(nhomCua));
+    let g = '';
+    if (codes.length && groups.size === 1) {
+      if (!caNhom) return;
+      g = [...groups][0] ?? '';
+      const du = caChiNhanh(g);
+      if (du.length === codes.length && du.every((c) => codes.includes(c))) return;
+    } else if (codes[0]) g = nhomCua(codes[0]);
+    else {
+      const wb = workBranch.get();
+      const gw = wb ? nhomCua(wb) : '';
+      g = nodes.some((b) => b.code === gw && b.level === 'branch') ? gw : nodes.find((b) => b.level === 'branch')?.code ?? '';
+    }
+    if (!g) return;
+    setValue((caNhom || !codes.length ? caChiNhanh(g) : codes.filter((c) => nhomCua(c) === g)).join(','));
+  }, [value, nodes, nhomCua, caChiNhanh, caNhom]);
+  const parent = useMemo(() => {
+    if (!value || value === CN_NONE) return '';
+    const groups = new Set(value.split(',').map(nhomCua));
+    const g = groups.size === 1 ? [...groups][0] ?? '' : '';
+    return nodes?.some((b) => b.code === g && b.level === 'branch') ? g : '';
+  }, [value, nodes, nhomCua]);
+  return { value, onChange, parent };
 }

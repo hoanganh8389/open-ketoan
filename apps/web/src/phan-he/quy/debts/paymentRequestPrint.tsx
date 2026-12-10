@@ -56,7 +56,7 @@ export const PAYMENT_REQUEST_TEMPLATES: PrintTemplate<PaymentRequestSheet>[] = [
   { id: 'dntt', name: 'Giấy đề nghị thanh toán 05-TT', paper: 'A5L', source: 'mẫu 05-TT', render: (r, c) => <RequestSheet r={r} ctx={c} /> },
   { id: 'dntt-a4', name: 'Giấy đề nghị thanh toán 05-TT khổ A4', paper: 'A4', source: 'mẫu 05-TT', render: (r, c) => <RequestSheet r={r} ctx={c} /> },
   {
-    id: 'unc', name: 'Ủy nhiệm chi', paper: 'A4', source: 'rptUNC001.rpt',
+    id: 'unc', name: 'Uỷ nhiệm chi', paper: 'A4', source: 'rptUNC001.rpt',
     render: (r, c) => (
       <UncForm u={{
         no: r.requestNo, date: r.requestDate, amount: r.amount, description: r.description || `Thanh toán cho ${r.partnerName}`,

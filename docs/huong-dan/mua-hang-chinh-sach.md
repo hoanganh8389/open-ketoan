@@ -189,6 +189,6 @@ Mỗi chính sách chiết khấu, bậc số lượng, CKTT, mua X tặng Y có
 
 Phạm vi tính đi theo hợp đồng:
 - chính sách trong hợp đồng X: chỉ tính các phiếu thuộc X;
-- chính sách ở thẻ *Không theo hợp đồng*: chỉ tính các phiếu không theo hợp đồng.
+- chính sách ở thẻ *Giao dịch ngoài hợp đồng*: chỉ tính các phiếu ngoài hợp đồng.
 
 Chưa đạt thì chương trình không áp. Trợ lý (khung *Khuyến mại & chiết khấu*) ghi "Chưa đủ điều kiện kích hoạt" kèm số đang có / cần / còn thiếu; Kiểm tra cũng ghi một dòng.

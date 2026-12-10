@@ -12,7 +12,8 @@ import { closeDb, db } from '../src/db/client.js';
 import { effectivePermissions, effectivePermissionsWithTenantRoles, ADMIN_ROLES } from '@bizcity/platform/core/auth';
 import { authorize } from '@bizcity/platform/core/authz/engine';
 import { buildCatalog, codePermissions } from '@bizcity/platform/core/authz/catalog';
-import { legacyAssignment, systemRoles, SYSTEM_ROLES } from '@bizcity/platform/core/authz/legacy';
+import { legacyAssignment, systemRoles } from '@bizcity/platform/core/authz/legacy';
+import { SYSTEM_ROLES } from '@ketoan/legacy/index'; // đổi nguồn lõi 0.7 (E-7)
 import { tenantRoleToAuthz, TENANT_ROLE_PREFIX } from '@bizcity/platform/core/authz/store';
 import { forgetShadowEnabled, resetShadowStats, shadowCompare, shadowStats } from '@bizcity/platform/core/authz/shadow';
 import { call, setupTenant, type TestCtx } from './helpers.js';

@@ -6,6 +6,7 @@
 /**
  * CHÍNH SÁCH NGHIỆP VỤ cho nguồn ngoài (bizcity_policy@1, ADR-0031):
  *   GET  /api/v1/policies               core.policy.list        bản đang hiệu lực tại ?at (mặc định hôm nay), lọc ?domain ?branch ?channel; có etag
+ *                                                               ?key=<mã> (NT-BH-096): chỉ mã đó, không lọc theo thời gian trong nội dung (BH18 mở chương trình đã ngừng)
  *   GET  /api/v1/rule-contracts         core.rule-contract.list khuôn luật có sẵn
  *   GET  /api/v1/rule-contracts/:id     core.rule-contract.get  tham số, spec (để plugin viết lại), vectors (để plugin tự kiểm)
  *   POST /api/v1/policies/evaluate      core.policy.evaluate    tính theo chính sách; trả policyRefs để gắn vào chứng từ nạp
@@ -37,7 +38,12 @@ const list = defineAction({
   description: 'Các bản chính sách đã phát hành phủ ngày at (mặc định hôm nay): mã, bản, Rule Contract, phạm vi, hiệu lực, băm nội dung, tham số. '
     + 'Nguồn ngoài lưu bản đã tải, gửi mã + bản + băm kèm chứng từ (policyRefs). etag đổi khi và chỉ khi có chính sách mới hoặc đổi bản — hỏi lại bằng cách so etag.',
   permission: 'catalog:read', effect: 'read', idempotency: 'none',
-  input: z.object({ at: date.optional(), domain: z.string().trim().max(16).optional(), branch: z.string().trim().max(32).optional(), channel: z.string().trim().max(32).optional() }),
+  // [2026-12-07 10:09 AM Võ Hoàng] NGHIEM-THU — NT-BH-096 (M1): tham số tuỳ chọn `key` — chỉ trả mã đó, bản phủ ngày at, không lọc theo thời gian
+  // trong nội dung (để BH18 mở chương trình đã ngừng / hết hạn); không có key thì như cũ (máy bán, plugin, etag không đổi) (đóng góp)
+  input: z.object({
+    at: date.optional(), domain: z.string().trim().max(16).optional(), branch: z.string().trim().max(32).optional(), channel: z.string().trim().max(32).optional(),
+    key: z.string().trim().min(1).max(128).optional(),
+  }),
   output: anyOut,
   expose: { http: { method: 'GET', path: '/api/v1/policies' }, mcp: false, ai: 'deny' },
   handler: async (ctx, input) => listPolicies(ctx.data.tx, ctx.tenant.id, input),
@@ -83,6 +89,11 @@ const evaluate = defineAction({
     at: z.object({ time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'HH:MM').optional(), weekday: z.number().int().min(1).max(7).optional() }).optional(),
     customer: z.object({ birthday: z.string().trim().max(10).optional(), memberLevel: z.string().trim().max(32).optional() }).optional(),
     coupons: z.array(z.string().trim().min(1).max(64)).max(20).optional(),
+    // [2026-11-27 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-049: quà lựa chọn theo chương trình (khuôn @2: chưa chọn → pendingChoices) và loại đơn (đóng góp)
+    giftChoice: z.record(code, z.array(code).max(20)).optional(),
+    orderType: z.enum(['retail', 'wholesale', 'so']).optional(),
+    // [2026-11-29 01:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-065: loại kênh bán của `channel` (online / offline) cho điều kiện kênh của chương trình (đóng góp)
+    channelKind: z.enum(['online', 'offline']).optional(),
   }),
   output: anyOut,
   expose: { http: { method: 'POST', path: '/api/v1/policies/evaluate' }, mcp: false, ai: 'deny' },

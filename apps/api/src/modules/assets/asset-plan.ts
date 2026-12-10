@@ -10,9 +10,9 @@
  *
  * Gợi ý định khoản (sửa được trước khi ghi):
  *   - Ghi tăng TSCĐ: Nợ TK nguyên giá / Có TK đối ứng (331, 112, 241…) = nguyên giá.
- *     Ghi tăng CCDC, chi phí trả trước: Nợ TK chờ phân bổ (242…) / Có TK đối ứng = giá trị phân bổ.
+ *     Ghi tăng CCDC, chi phí chờ phân bổ: Nợ TK chờ phân bổ (242…) / Có TK đối ứng = giá trị phân bổ.
  *   - Ghi giảm TSCĐ: Nợ TK hao mòn / Có TK nguyên giá = hao mòn luỹ kế; Nợ 8111 / Có TK nguyên giá = giá trị còn lại.
- *     Ghi giảm CCDC, chi phí trả trước: Nợ TK chi phí của thẻ / Có TK chờ phân bổ = phần chưa phân bổ.
+ *     Ghi giảm CCDC, chi phí chờ phân bổ: Nợ TK chi phí của thẻ / Có TK chờ phân bổ = phần chưa phân bổ.
  *   - Thanh lý, nhượng bán (thêm ở giao diện): Nợ 131 / Có 7111 giá bán (kèm thuế GTGT đầu ra); Nợ 8111 / Có 111… chi phí thanh lý.
  *
  *   GET  /api/v1/asset-events/:id/transfer-posting              gợi ý hạch toán một lần điều chuyển (FA-004)
@@ -21,7 +21,7 @@
  * Điều chuyển giữa hai chi nhánh KHÁC đơn vị hạch toán (mỗi bên tự ghi sổ), số liệu đến hết tháng trước tháng điều chuyển:
  *   - Bên giao TSCĐ: Nợ TK hao mòn / Có TK nguyên giá = hao mòn luỹ kế; Nợ phải thu nội bộ (13681, đối tượng chi nhánh nhận) / Có TK nguyên giá = giá trị còn lại.
  *     Bên nhận TSCĐ: Nợ TK nguyên giá / Có TK hao mòn = hao mòn luỹ kế; Nợ TK nguyên giá / Có phải trả nội bộ (33681, đối tượng chi nhánh giao) = giá trị còn lại.
- *   - CCDC, chi phí trả trước: bên giao Nợ 13681 / Có TK chờ phân bổ; bên nhận Nợ TK chờ phân bổ / Có 33681 = phần chưa phân bổ.
+ *   - CCDC, chi phí chờ phân bổ: bên giao Nợ 13681 / Có TK chờ phân bổ; bên nhận Nợ TK chờ phân bổ / Có 33681 = phần chưa phân bổ.
  *   Cùng đơn vị hạch toán: không ghi sổ (tài sản chỉ đổi nơi dùng, khấu hao tháng chia theo ngày như cũ).
  */
 import type { FastifyInstance } from 'fastify';
@@ -49,10 +49,10 @@ export interface PlanMonth { period: string; amount: number; status: 'posted' | 
 interface PlanAsset { code: string; name: string; kind: string; branchCode: string; depreciable: number; months: PlanMonth[] }
 
 /** Lịch khấu hao của các tài sản (xu → đồng ở kết quả). Tháng trước tháng hiện tại chưa ghi sổ = "missing". */
-export async function buildPlans(trx: Db, tenantId: string, filter: { code?: string; kind?: string }, today = new Date()): Promise<PlanAsset[]> {
+export async function buildPlans(trx: Db, tenantId: string, filter: { code?: string; kind?: string; /** Giả định thẻ ghi giảm ngày này (lập gợi ý ghi giảm). */ disposeAt?: string }, today = new Date()): Promise<PlanAsset[]> {
   const assets = await sql<CalcRow & { id: string; code: string; name: string; kind: string; branch_code: string; tax_monthly_amount: string | null }>`
     SELECT a.id, a.code, a.name, a.kind, b.code AS branch_code, a.start_date::text, a.original_cost, a.depreciable_amount, a.useful_life_months, a.monthly_amount, a.tax_monthly_amount,
-           a.opening_accumulated, a.opening_as_of::text, a.opening_remaining_months, a.status, a.disposed_date::text
+           a.opening_accumulated, a.opening_as_of::text, a.opening_remaining_months, a.status, a.disposed_date::text, a.allocation_method
       FROM assets a JOIN branches b ON b.id = a.branch_id
      WHERE a.tenant_id = ${tenantId}
        ${filter.code ? sql`AND a.code = ${filter.code}` : sql``}
@@ -61,9 +61,10 @@ export async function buildPlans(trx: Db, tenantId: string, filter: { code?: str
   const ids = assets.rows.map((a) => a.id);
   if (!ids.length) return [];
   const [posted, events, overrides] = await Promise.all([
-    trx.selectFrom('asset_depreciations').select(['asset_id', 'year', 'month', 'amount', 'covers_from']).where('asset_id', 'in', ids).execute(),
+    trx.selectFrom('asset_depreciations').select(['asset_id', 'year', 'month', 'amount', 'covers_from']).where('asset_id', 'in', ids).where('amount', 'is not', null).execute(),
     trx.selectFrom('asset_events').select(['asset_id', 'kind', 'event_date', 'payload']).where('asset_id', 'in', ids).where('kind', '=', 'revaluation').orderBy('event_date').orderBy('id').execute(),
-    trx.selectFrom('asset_depreciation_overrides').select(['asset_id', 'year', 'month', 'amount']).where('asset_id', 'in', ids).execute(),
+    // [2026-12-06 10:00 PM Nguyễn Văn Thủy] VD — số sửa tay là cột của asset_depreciations (0212) (đóng góp)
+    trx.selectFrom('asset_depreciations').select(['asset_id', 'year', 'month', 'override_amount as amount']).where('asset_id', 'in', ids).where('override_amount', 'is not', null).execute(),
   ]);
   const nowIdx = today.getFullYear() * 12 + today.getMonth();
   return assets.rows.map((a) => {
@@ -73,7 +74,7 @@ export async function buildPlans(trx: Db, tenantId: string, filter: { code?: str
     const covered = new Set<number>();
     for (const r of posted.filter((x) => x.asset_id === a.id && x.covers_from !== null)) for (let i = r.covers_from!; i < r.year * 12 + r.month - 1; i++) covered.add(i);
     const sumBefore = (i: number) => [...done.entries()].filter(([k]) => k < i).reduce((s, [, v]) => s + v, 0);
-    const calc = calcOf(a, buildRevaluations(a, events.filter((e) => e.asset_id === a.id), sumBefore));
+    const calc = calcOf(filter.disposeAt ? { ...a, disposed_date: filter.disposeAt } : a, buildRevaluations(a, events.filter((e) => e.asset_id === a.id), sumBefore));
     const taxMonthly: number | null = null;
     const first = monthIndex(firstChargePeriod(calc));
     const lastPosted = Math.max(-1, ...done.keys());
@@ -165,7 +166,14 @@ export async function assetPlanRoutes(app: FastifyInstance): Promise<void> {
         if (a.openingAccumulated > 0) warnings.push('Thẻ có luỹ kế chuyển sổ: tài sản đã có trên sổ trước khi dùng phần mềm, thường không cần hạch toán ghi tăng lại');
       } else {
         const depreciable = (a.depreciableAmount ?? a.originalCost) + (a.currentCost - a.originalCost);
-        const acc = a.accumulated;
+        // [2026-12-09 09:00 AM Nguyễn Văn Thủy] TS — luỹ kế dùng cho định khoản ghi giảm = đã trích + phần trích CÒN LẠI tới hết tháng ghi giảm (tháng ghi giảm chỉ
+        //   tính tới ngày trước ngày giảm). Trước đây chỉ lấy số đã trích tới tháng trước → sau khi chạy tháng ghi giảm thì phần trích tháng đó bị ghi trùng
+        //   (Có 242 / 214 vượt số dư). Nay phiếu ghi giảm + lần tính tháng ghi giảm cộng lại đúng bằng giá trị tính khấu hao (đóng góp)
+        const thangGiam = periodLabel(periodOf(q.date));
+        const [kh] = await buildPlans(db, auth.tenantId, { code: a.code, disposeAt: q.date });
+        const traThem = (kh?.months ?? []).filter((m) => m.status !== 'posted' && m.period <= thangGiam).reduce((s, m) => s + m.amount, 0);
+        const acc = a.accumulated + traThem;
+        if (traThem > 0) warnings.push(`Đã cộng ${traThem.toLocaleString('vi-VN')} đ ${fa ? 'khấu hao' : 'phân bổ'} các tháng chưa tính tới ngày ${q.date.split('-').reverse().join('/')} vào luỹ kế — sau khi ghi sổ phiếu này, tính ${fa ? "khấu hao" : "phân bổ"} các tháng còn thiếu tới tháng ${thangGiam.split("-").reverse().join("/")} để ghi phần đó`);
         if (fa) {
           if (acc > 0) lines.push({ debitAccount: a.depreciationAccount, creditAccount: a.assetAccount ?? '', amount: acc, description: 'Giá trị hao mòn luỹ kế' });
           const left = a.currentCost - acc;
@@ -174,8 +182,6 @@ export async function assetPlanRoutes(app: FastifyInstance): Promise<void> {
           const left = depreciable - acc;
           if (left > 0) lines.push({ debitAccount: a.expenseAccount, creditAccount: a.depreciationAccount, amount: left, description: `Phần chưa phân bổ của ${a.name}`, ...dims });
         }
-        const want = periodLabel(fromIndex(monthIndex(periodOf(q.date)) - 1));
-        if (!a.lastPeriod || a.lastPeriod < want) warnings.push(`Thẻ mới ${fa ? 'khấu hao' : 'phân bổ'} đến ${a.lastPeriod ? a.lastPeriod.split('-').reverse().join('/') : '(chưa tháng nào)'}: nên tính ${fa ? 'khấu hao' : 'phân bổ'} đến tháng trước tháng ghi giảm rồi mới hạch toán, để luỹ kế đúng`);
         if (a.status === 'disposed') warnings.push(`Thẻ đã ghi giảm từ ${a.disposedDate ? a.disposedDate.split('-').reverse().join('/') : ''}`);
       }
       const prior = await sql<{ event_date: string; doc_no: string; status: string | null }>`
@@ -213,7 +219,9 @@ async function transferSuggestion(trx: Db, tenantId: string, eventId: string) {
   const [plan] = await buildPlans(trx, tenantId, { code: a.code });
   const [card] = await assetService.list({ tenantId } as Parameters<typeof assetService.list>[0], { code: a.code });
   const warnings: string[] = [];
-  const prev = periodLabel(fromIndex(monthIndex(periodOf(date)) - 1));
+  // [2026-12-09 09:00 AM Nguyễn Văn Thủy] TS — CCDC / chi phí trả trước: tháng điều chuyển vẫn phân bổ ở nơi cũ (BR-08c.1) → số dư chuyển sang đơn vị nhận
+  //   tính đến hết tháng điều chuyển; TSCĐ giữ cách chia theo ngày (luỹ kế đến hết tháng trước) (đóng góp)
+  const prev = a.kind === 'fixed_asset' ? periodLabel(fromIndex(monthIndex(periodOf(date)) - 1)) : periodLabel(periodOf(date));
   const before = plan?.months.filter((m) => m.period <= prev).at(-1);
   const accumulated = before ? before.accumulated : card?.openingAccumulated ?? 0;
   if (card && (!card.lastPeriod || card.lastPeriod < prev)) warnings.push(`Thẻ mới trích đến ${card.lastPeriod ? card.lastPeriod.split('-').reverse().join('/') : '(chưa tháng nào)'}: số luỹ kế dưới đây tính theo kế hoạch đến hết ${prev.split('-').reverse().join('/')}; nên tính khấu hao các tháng còn thiếu trước khi hạch toán`);
@@ -249,7 +257,7 @@ async function transferSuggestion(trx: Db, tenantId: string, eventId: string) {
     if (d?.status === 'posted') posted.push({ branchCode: p.branchCode, docNo: p.docNo });
   }
   if (posted.length) warnings.push(`Đã hạch toán ở phiếu ${posted.map((p) => p.docNo).join(', ')}`);
-  const label = fa ? 'tài sản' : a.kind === 'tool' ? 'công cụ dụng cụ' : 'chi phí trả trước';
+  const label = fa ? 'tài sản' : a.kind === 'tool' ? 'công cụ dụng cụ' : 'chi phí chờ phân bổ';
   return {
     eventId: e.id, date, docNo: e.doc_no, sameUnit, posted, warnings, accumulated, remaining: left,
     asset: { code: a.code, name: a.name, kind: a.kind, cost },

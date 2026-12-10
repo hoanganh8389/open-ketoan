@@ -22,7 +22,8 @@ export function toTradeDoc(r: DocRow) {
   return {
     id: r.doc_id, docType: r.kind, status: r.status, docNo: r.doc_no, docDate: r.doc_date, branchCode: r.branch_code,
     ...r.body, warehouseCode: r.warehouse_code ?? undefined,
-    ledgerStatus: r.ledger_status, createdAt: r.created_at.toISOString(), updatedAt: r.updated_at.toISOString(),
+    // [2026-11-26 09:50 PM Võ Hoàng] NGHIEM-THU — NT-BH-047: người lập (mã người dùng) cho cột Người lập ở danh sách — không ghi vào thân phiếu (giữ phiên bản sổ chứng từ) (đóng góp)
+    ledgerStatus: r.ledger_status, createdAt: r.created_at.toISOString(), updatedAt: r.updated_at.toISOString(), createdBy: r.created_by,
     ...(r.approved_at ? { approvedAt: r.approved_at.toISOString(), approvedBy: r.approved_by } : {}),
   };
 }
@@ -34,9 +35,11 @@ export async function getDoc(tx: Tx, id: string, lock = false): Promise<DocRow> 
   return r;
 }
 
-export type ListFilter = { kind: Kind; from?: string; to?: string; branches: string[]; status?: string; search?: string; page: number; pageSize: number; channel?: string };
+export type ListFilter = { kind: Kind; from?: string; to?: string; branches: string[]; status?: string; search?: string; page: number; pageSize: number; channel?: string; saleType?: string };
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-031: mã kênh của phiếu (phiếu không chọn kênh = kênh mặc định) (đóng góp)
 const channelOf = (body: string) => sql`coalesce(nullif(${sql.ref(body)}->>'saleChannel', ''), ${DEFAULT_CHANNEL})`;
+// [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079: Loại bán của phiếu (phiếu cũ không có ô = Bán lẻ) — lọc danh sách (đóng góp)
+export const saleTypeSql = (body: string) => sql`coalesce(nullif(${sql.ref(body)}->>'saleType', ''), 'retail')`;
 export async function listDocs(tx: Tx, f: ListFilter): Promise<{ rows: DocRow[]; total: number }> {
   const q = f.search?.trim();
   const where = sql`kind = ${f.kind}
@@ -44,6 +47,7 @@ export async function listDocs(tx: Tx, f: ListFilter): Promise<{ rows: DocRow[];
     ${f.branches.length ? sql`AND branch_code IN (${sql.join(f.branches)})` : sql``}
     ${f.status ? sql`AND status = ${f.status}` : sql``}
     ${f.channel ? sql`AND ${channelOf('body')} = ${f.channel.trim().toUpperCase()}` : sql``}
+    ${f.saleType ? sql`AND ${saleTypeSql('body')} = ${f.saleType}` : sql``}
     ${q ? sql`AND (doc_no ILIKE ${`%${q}%`} OR coalesce(partner_code, '') ILIKE ${`%${q}%`} OR body->'partner'->>'name' ILIKE ${`%${q}%`}
               OR body->'invoice'->>'no' ILIKE ${`%${q}%`} OR coalesce(body->>'note', '') ILIKE ${`%${q}%`})` : sql``}`;
   const total = Number((await sql<{ n: string }>`SELECT count(*) AS n FROM mod_phieu_ban.docs WHERE ${where}`.execute(tx)).rows[0]!.n);
@@ -96,6 +100,18 @@ export async function deleteDoc(tx: Tx, id: string): Promise<void> {
 /** Phiếu bán của module theo số (cùng cửa hàng) — để nối phiếu trả với phiếu gốc. */
 export async function saleByNo(tx: Tx, branch: string, docNo: string): Promise<DocRow | null> {
   return (await sql<DocRow>`SELECT ${COLS} FROM mod_phieu_ban.docs WHERE branch_code = ${branch} AND kind = 'sale' AND doc_no = ${docNo}`.execute(tx)).rows[0] ?? null;
+}
+
+// [2026-11-26 07:45 PM Võ Hoàng] NGHIEM-THU — NT-BH-046: phiếu bán đã duyệt của cửa hàng để chọn làm phiếu gốc (theo khách / số phiếu) (đóng góp)
+/** Phiếu bán ĐÃ DUYỆT của một cửa hàng — theo khách (mã), tìm theo số phiếu, khoảng ngày; mới trước. */
+export async function approvedSales(tx: Tx, f: { branch: string; partnerCode?: string; search?: string; from?: string; to?: string; limit: number }): Promise<DocRow[]> {
+  const like = f.search?.trim() ? `%${f.search.trim()}%` : null;
+  return (await sql<DocRow>`SELECT ${COLS} FROM mod_phieu_ban.docs
+    WHERE kind = 'sale' AND status = 'approved' AND branch_code = ${f.branch}
+      ${f.partnerCode ? sql`AND partner_code = ${f.partnerCode}` : sql``}
+      ${like ? sql`AND doc_no ILIKE ${like}` : sql``}
+      ${f.from ? sql`AND doc_date >= ${f.from}::date` : sql``} ${f.to ? sql`AND doc_date <= ${f.to}::date` : sql``}
+    ORDER BY doc_date DESC, doc_no DESC LIMIT ${Math.min(Math.max(f.limit, 1), 200)}`.execute(tx)).rows;
 }
 
 /** Các phiếu trả ĐÃ DUYỆT nối phiếu bán gốc (trừ phiếu đang xét). */
@@ -212,10 +228,13 @@ export async function channelFacts(tx: Tx, f: { from: string; to: string; branch
 }
 
 // [2026-11-19 Võ Hoàng] NGHIEM-THU — NT-BH-034: phiếu bán / trả đã duyệt theo khách cho báo cáo khách hàng của module pos (đóng góp)
-export type CustomerDocLine = { sku: string; name: string; unit: string; qty: number; unitPrice: number; discount: number; amount: number; isGift: boolean; promo: string | null };
+// [2026-11-30 03:05 PM Võ Hoàng] NGHIEM-THU — NT-BH-075: thêm tiền chưa thuế của dòng (amountBeforeTax) cho lãi gộp theo kênh của BH16 (đóng góp)
+export type CustomerDocLine = { sku: string; name: string; unit: string; qty: number; unitPrice: number; discount: number; amount: number; amountBeforeTax: number; isGift: boolean; promo: string | null };
 export type CustomerDoc = {
   id: string; kind: Kind; docNo: string; docDate: string; branchCode: string; partnerCode: string; partnerName: string; channel: string; originalDocNo: string | null;
   total: number; goods: number; discount: number; lines: CustomerDocLine[]; vouchers: { code: string; campaignName: string; issuer: string; amount: number }[];
+  /** NT-BH-071: khuyến mại + voucher theo đúng cách tính của channelFacts (BH22) — để lọc BH22 theo khách ra cùng số. */
+  channelDiscount: number;
 };
 
 /**
@@ -241,13 +260,39 @@ export async function customerDocs(tx: Tx, f: { from: string; to: string; branch
       if (!l.isGift) { goods += gross; paid += amount; }
       return {
         sku: l.sku, name: l.name, unit: l.unit, qty: l.qty, unitPrice: roundMoney(l.unitPrice * (1 + rate)), discount: roundMoney(l.discount * (1 + rate)),
-        amount, isGift: Boolean(l.isGift), promo: l.policyRef?.key ?? null,
+        amount, amountBeforeTax: roundMoney(l.amountBeforeTax), isGift: Boolean(l.isGift), promo: l.policyRef?.key ?? null,
       };
     });
     const vouchers = (r.body.vouchers ?? []).map((v) => ({ code: v.code, campaignName: v.campaignName, issuer: v.issuer, amount: Number(v.amount) }));
     return {
       id: r.doc_id, kind: r.kind, docNo: r.doc_no, docDate: r.doc_date, branchCode: r.branch_code, partnerCode: r.partner_code ?? '', partnerName: r.body.partner?.name ?? '',
       channel: r.channel, originalDocNo: r.original_no, total: Number(r.total), goods: roundMoney(goods), discount: roundMoney(Math.max(0, goods - paid)), lines, vouchers,
+      channelDiscount: r.kind === 'sale' ? channelDiscountOf(r.body.lines) : 0,
     };
   });
+}
+
+// [2026-11-29 11:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-071: khuyến mại theo cách BH22, lần mua đầu / gần nhất theo khách cho báo cáo khách hàng của module pos (đóng góp)
+/** Khuyến mại (dòng có chương trình) + voucher của phiếu bán, gồm thuế — cùng công thức channelFacts. */
+function channelDiscountOf(lines: Body['lines']): number {
+  return roundMoney(lines.reduce((s, l) => {
+    const v = (l as { voucherDiscount?: number }).voucherDiscount ?? 0;
+    const part = (l.policyRef ? l.discount - v : 0) + v;
+    const rate = l.amountBeforeTax > 0 ? l.taxAmount / l.amountBeforeTax : 0;
+    return s + part * (1 + rate);
+  }, 0));
+}
+
+/** Ngày phiếu bán đã duyệt đầu tiên (mọi lúc) và gần nhất tới hết `to` của các khách — mọi chi nhánh (KH2: "toàn hệ thống"). */
+export async function customerFirstLast(tx: Tx, codes: readonly string[], to: string) {
+  const out: { partnerCode: string; first: string; last: string | null }[] = [];
+  for (let i = 0; i < codes.length; i += 1000) {
+    const part = codes.slice(i, i + 1000);
+    if (!part.length) continue;
+    const rows = (await sql<{ partner_code: string; first: string; last: string | null }>`
+      SELECT partner_code, min(doc_date)::text AS first, max(doc_date) FILTER (WHERE doc_date <= ${to}::date)::text AS last
+        FROM mod_phieu_ban.docs WHERE status = 'approved' AND kind = 'sale' AND partner_code IN (${sql.join(part)}) GROUP BY partner_code`.execute(tx)).rows;
+    for (const r of rows) out.push({ partnerCode: r.partner_code, first: r.first, last: r.last });
+  }
+  return out;
 }

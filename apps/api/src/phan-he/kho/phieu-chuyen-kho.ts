@@ -42,6 +42,7 @@ import { documentNumbers, documentService, documentStatusIn, postDocumentIn } fr
 import { documentLots } from '../../modules/lots/lots.service.js';
 import { quyenThaoTac } from '../../modules/access/man-hinh.js';
 import { writeAudit } from '../../core/audit.js';
+import { getSetting } from '@bizcity/platform/core/settings';
 import './man-hinh-kho.js'; // đăng ký màn KHO01 / KHO02 trước khi lệnh đọc quyền
 
 const tags = ['Kho — phiếu chuyển kho'];
@@ -207,6 +208,11 @@ async function validate(trx: Db, tenantId: string, d: TransferInput) {
   const fromWh = await warehouseOf(trx, tenantId, from.id, d.fromWarehouse, 'Kho xuất');
   const toWh = await warehouseOf(trx, tenantId, to.id, d.toWarehouse, 'Kho nhập');
   if (from.id === to.id && fromWh === toWh) throw Errors.validation('Cùng chi nhánh thì kho xuất và kho nhập phải khác nhau');
+  // [2026-12-05 12:30 AM Nguyễn Văn Thủy] HD — mã tạm hàng NCC (~) không xuống cửa hàng: máy bán chỉ biết mã mình — ghép mã trước (docs/nghiep-vu/39 GĐ4) (đóng góp)
+  const lv = (await sql<{ level: string }>`SELECT level FROM branches WHERE id = ${to.id}::bigint`.execute(trx)).rows[0]?.level;
+  const tam = lv === 'shop' ? d.lines.filter((l) => l.sku.startsWith('~')) : [];
+  if (tam.length) throw Errors.validation(`Hàng chưa ghép mã không chuyển xuống cửa hàng: ${tam.map((l) => l.sku).join(', ')} — ghép vào mã mình ở MH22 › Thiết lập › Hàng NCC chưa ghép mã`,
+    { findings: tam.map((l) => ({ code: 'VALIDATION_ERROR', field: `lines.${l.lineKey}.sku`, title: 'Mã tạm chưa ghép' })) });
   const keys = new Set<string>();
   for (const l of d.lines) {
     if (keys.has(l.lineKey)) throw Errors.validation(`Trùng khoá dòng ${l.lineKey}`);
@@ -231,7 +237,34 @@ async function ingest(trx: Db, auth: AuthContext, raw: Record<string, unknown>) 
 const head = (r: Row) => ({ docNo: r.doc_no, docDate: r.doc_date, reasonCode: r.reason_code ?? undefined, sourceSystem: 'erp', sourceRef: { type: 'stock_transfer', id: r.id, label: r.doc_no }, extra: { transferGroup: `erp:ck:${r.id}` } });
 
 /** Đầu XUẤT: chi nhánh + phân kho xuất, đúng số xuất; lô theo dòng (trống = lõi tự chọn hạn sớm trước). */
+// [2026-11-27 kiennt] NT-KHO-003 — chặn xuất quá số tồn ở phiếu chuyển kho lập trong kế toán (KHO01), theo công tắc
+// bizcity.kho.negative_stock (mặc định allow_warn = chỉ nhắc như cũ; đơn vị chọn block ở HT13). Kiểm ngay trước khi ghi sổ đầu xuất — mọi đường xuất đều qua đây:
+// Ghi và duyệt xuất, Duyệt xuất phiếu nháp, Duyệt điều chỉnh. Ghi nháp không trừ tồn nên không kiểm (đóng góp)
+export const XUAT_AM_KEY = 'bizcity.kho.negative_stock';
+/** Mã cần vượt tồn kho xuất tại ngày phiếu (cộng theo mã, không tính chính phiếu này). Rỗng = đủ. */
+export async function thieuTonXuat(trx: Db, tenantId: string, r: Pick<Row, 'id' | 'from_branch_code' | 'from_warehouse' | 'doc_date' | 'lines'>) {
+  const need = new Map<string, number>();
+  for (const l of r.lines) if (l.sku && l.qty > 0) need.set(l.sku, (need.get(l.sku) ?? 0) + l.qty);
+  if (!need.size) return [];
+  const s = await stockAt(trx, tenantId, { branchCode: r.from_branch_code, warehouse: r.from_warehouse, date: r.doc_date, skus: [...need.keys()], exceptId: r.id });
+  const have: Record<string, number> = ('stock' in s ? s.stock : undefined) ?? {};
+  const wh = ('warehouse' in s ? s.warehouse : undefined) ?? '';
+  return [...need].map(([sku, q]) => ({ sku, need: Math.round(q * 1e4) / 1e4, have: Math.round((have[sku] ?? 0) * 1e4) / 1e4, warehouse: wh }))
+    .filter((x) => x.need > x.have + 1e-9);
+}
+async function chanXuatAm(trx: Db, tenantId: string, r: Row) {
+  if ((await getSetting(trx, tenantId, XUAT_AM_KEY, { date: r.doc_date })).value !== 'block') return;
+  const short = await thieuTonXuat(trx, tenantId, r);
+  if (!short.length) return;
+  const ngay = r.doc_date.split('-').reverse().join('/');
+  throw Errors.validation(
+    `Xuất quá số tồn: ${short.map((x) => `${x.sku} cần ${x.need}, tồn ${x.have} ở ${x.warehouse || r.from_branch_code} ngày ${ngay}`).join('; ')}`
+    + ' — sửa số lượng, hoặc nhập / chuyển hàng vào kho xuất trước. Muốn cho xuất quá tồn: HT13 Cấu hình hệ thống → bizcity.kho.negative_stock = allow_warn',
+    { reason: 'KHO_STOCK_SHORT', items: short.map(({ sku, need, have }) => ({ sku, need, have })) });
+}
+
 async function postOut(trx: Db, auth: AuthContext, r: Row) {
+  await chanXuatAm(trx, auth.tenantId, r);
   await ingest(trx, auth, {
     ...head(r), docType: 'transfer', leg: 'out', docKey: r.out_doc_key, version: await nextVersion(trx, auth.tenantId, r.out_doc_key),
     branchCode: r.from_branch_code, toBranchCode: r.to_branch_code,
@@ -286,9 +319,23 @@ async function touch(trx: Db, auth: AuthContext, id: string, patch: Record<strin
   await sql`UPDATE stock_transfer_docs SET ${sql.join([...sets, sql`updated_by = ${auth.actorName || auth.actor}`, sql`updated_at = now()`])} WHERE tenant_id = ${auth.tenantId} AND id = ${id}::bigint`.execute(trx);
 }
 
+/** [2026-12-07 Nguyễn Văn Thủy] KHO — lý do chuyển kho do phần mềm suy theo chứng từ thực tế, người lập không chọn: mã hàng còn trong phiếu nhập
+ *  "Nhập mua chưa có chứng từ" của chi nhánh xuất mà chưa có chứng từ mua duyệt → KHONG-HD (Chuyển / Nhận kho không hoá đơn); hết thì bỏ nhãn (đóng góp) */
+async function lyDoTuSuy(trx: Db, tenantId: string, branchCode: string, skus: string[], given: string | undefined): Promise<string | undefined> {
+  const kept = given === 'KHONG-HD' ? undefined : given;
+  if (!skus.length) return kept;
+  const r = await sql<{ n: number }>`
+    SELECT count(*)::int AS n FROM accounting_events e JOIN branches b ON b.id = e.branch_id, jsonb_array_elements(e.payload->'lines') l
+     WHERE e.tenant_id = ${tenantId} AND b.code = ${branchCode} AND e.doc_key LIKE 'kho:nk:%' AND e.payload->>'purposeCode' = 'NHAP-CHO-MUA' AND e.status <> 'cancelled'
+       AND l->>'sku' = ANY(${skus}::text[])
+       AND NOT EXISTS (SELECT 1 FROM purchase_documents p WHERE p.tenant_id = e.tenant_id AND p.data->>'stockReceiptKey' = e.doc_key AND p.status = 'approved')`.execute(trx);
+  return (r.rows[0]?.n ?? 0) > 0 ? 'KHONG-HD' : kept;
+}
+
 /** Lập phiếu = xuất ngay; cùng chi nhánh (hoặc receiveNow) thì nhận luôn. */
 export async function createTransfer(trx: Db, auth: AuthContext, input: TransferInput) {
   const d = transferInputSchema.parse(input);
+  d.reasonCode = await lyDoTuSuy(trx, auth.tenantId, d.fromBranchCode, [...new Set(d.lines.map((l) => l.sku))], d.reasonCode);
   const { fromWh, toWh, sameBranch } = await validate(trx, auth.tenantId, d);
   let docNo = d.docNo;
   if (!docNo) docNo = `CK${d.docDate.slice(2, 4)}${String(await documentNumbers.next(trx, auth.tenantId, 'kho:transfer', Number(d.docDate.slice(0, 4)))).padStart(5, '0')}`;
@@ -349,7 +396,7 @@ export async function updateTransfer(trx: Db, auth: AuthContext, id: string, inp
   });
   await touch(trx, auth, id, {
     doc_no: docNo, doc_date: d.docDate, from_branch_code: d.fromBranchCode, from_warehouse: fromWh, to_branch_code: d.toBranchCode, to_warehouse: toWh,
-    reason_code: d.reasonCode ?? null, note: d.note, lines,
+    reason_code: (await lyDoTuSuy(trx, auth.tenantId, d.fromBranchCode, [...new Set(d.lines.map((l) => l.sku))], d.reasonCode)) ?? null, note: d.note, lines,
   });
   if (cur.status === 'received' && cur.received_date && cur.received_date < d.docDate) await touch(trx, auth, id, { received_date: d.docDate });
   if (cur.status === 'draft' && d.mode === 'ship') return shipTransfer(trx, auth, id, d.receiveNow);
@@ -581,9 +628,10 @@ export const transferActions: AnyActionDef[] = [
     handler: (ctx, i) => cancelTransfer(ctx.data.tx, ctx.legacyAuth, String(i.id), i.reason),
   }),
   // [2026-11-15 Nguyễn Văn Thủy] nháp → duyệt xuất; điều chỉnh sau duyệt (một đầu / hai đầu có bên nhận xác nhận); phiếu điện tử (đóng góp)
+  // [2026-12-02 06:50 PM Johnny Chu - Chu Hoàng Anh] AN-TOAN-807 — SC-ACT-2 (#807): duyệt xuất ghi sổ kho (trừ tồn) ⇒ khai sideEffects 'ledger'
   defineAction({
     id: 'kho.transfer.ship', title: 'Duyệt xuất phiếu chuyển kho nháp (trừ tồn bên chuyển)', tags,
-    get permission() { return quyenThaoTac('kho.chuyen-kho', 'sua'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    get permission() { return quyenThaoTac('kho.chuyen-kho', 'sua'); }, effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
     input: z.object({ receiveNow: z.boolean().optional() }).merge(idParamSchema), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/kho/transfers/:id/ship' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'stock_transfer', objectId: (i) => String(i.id) },

@@ -115,7 +115,7 @@ describe('Dữ liệu gốc', () => {
     const prod = await ok('products');
     expect(prod.added).toBe(seedCount.products);
     const item = (await call(ctx2, 'GET', '/api/v1/products?search=110051001M')).body.data[0];
-    expect(item).toMatchObject({ sku: '110051001M', postingGroupCode: 'NHT02' });
+    expect(item).toMatchObject({ sku: '110051001M' }); // [2026-12-04 11:40 AM Nguyễn Văn Thủy] DM10 — bỏ nhóm hạch toán: trường postingGroupCode nhận nhưng bỏ qua (đóng góp)
     expect(item.brandCode).toBeTruthy();
     expect((await ok('partner_groups')).added).toBeGreaterThan(0);
     const partners = await ok('partners');

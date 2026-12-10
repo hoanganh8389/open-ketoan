@@ -19,6 +19,7 @@ import { P, STATUS_LABEL, today, useMuaHang, useNames, vnd, type StoredDoc } fro
 import { dmy } from '../chung';
 import { STATE_LABEL, invoiceApi, type InvoiceRow } from '../hoa-don/api';
 import '../mua-hang.css';
+import { NgayInput } from '@/components/NgayInput';
 
 type Trang = 'qua-han' | 'thieu' | 'cho' | 'lech' | 'co' | 'khong' | 'hd-le';
 const TRANG: Record<Trang, [string, string, string]> = {
@@ -107,7 +108,7 @@ export function DoiChieuHoaDonPage() {
     { key: 'tt', header: 'Phiếu', width: 80, value: (r) => STATUS_LABEL[r.doc.status] },
     { key: 'hd', header: 'Hoá đơn', width: 360, value: (r) => (r.hds.length ? r.hds.map((h) => h.key).join(', ') : r.goiY[0] ? label(r.goiY[0]) : ''),
       render: (r) => {
-        const daCo = r.hds.length ? <span style={{ display: 'inline-flex', gap: 4, flexWrap: 'wrap', alignItems: 'center' }}>{r.hds.map((h) => <span key={h.key}>{h.key}{h.row ? <> <span className={`badge ${STATE_LABEL[h.row.state][1]}`} title={h.row.issues.join('\n') || STATE_LABEL[h.row.state][2]}>{STATE_LABEL[h.row.state][0]}</span></> : <span className="muted" title="Chưa nhập hoá đơn này ở MH22 Hoá đơn đầu vào của NCC"> (chưa có ở MH22)</span>}</span>)}
+        const daCo = r.hds.length ? <span style={{ display: 'inline-flex', gap: 4, flexWrap: 'wrap', alignItems: 'center' }}>{r.hds.map((h) => <span key={h.key}>{h.key}{h.row ? <> <span className={`badge ${STATE_LABEL[h.row.state][1]}`} title={h.row.issues.join('\n') || STATE_LABEL[h.row.state][2]}>{STATE_LABEL[h.row.state][0]}</span></> : <span className="muted" title="Chưa nhập hoá đơn này ở MH22 Hoá đơn đầu vào"> (chưa có ở MH22)</span>}</span>)}
           {r.lechText && <span className="mh-bad" style={{ fontSize: 11 }} title={r.lechText}>⚠ lệch SL</span>}</span> : null;
         if (r.trang === 'co' || r.trang === 'khong') return daCo;
         if (r.trang === 'lech' && !r.goiY.length) return daCo;
@@ -146,11 +147,11 @@ export function DoiChieuHoaDonPage() {
 
   return (
     <div className="page">
-      <PageHeader title="Đối chiếu hoá đơn" code="MH31" helpKey="mua-hang-doi-chieu-hoa-don" subtitle="Phiếu nhập theo tình trạng hoá đơn — gắn hoá đơn NCC nhận sau" />
+      <PageHeader title="Nhận hoá đơn" code="MH31" helpKey="mua-hang-doi-chieu-hoa-don" subtitle="Phiếu nhập theo tình trạng hoá đơn — gắn hoá đơn NCC nhận sau" />
       <div className="card">
         <div className="filters">
-          <span style={{ fontSize: 13 }}>Ngày nhận từ</span><input className="input" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-          <span style={{ fontSize: 13 }}>đến</span><input className="input" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+          <span style={{ fontSize: 13 }}>Ngày nhận từ</span><NgayInput className="input" value={from} onChange={(e) => setFrom(e.target.value)} />
+          <span style={{ fontSize: 13 }}>đến</span><NgayInput className="input" value={to} onChange={(e) => setTo(e.target.value)} />
           <PartnerPicker kind="supplier" value={ncc} onChange={setNcc} placeholder="Mọi nhà cung cấp" style={{ width: 280 }} />
           <BranchPicker value={cn} onChange={setCn} placeholder="Mọi chi nhánh nhận" style={{ width: 220 }} />
         </div>

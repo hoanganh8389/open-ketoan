@@ -19,14 +19,24 @@
  * Dòng đặc biệt (tiêu đề nhóm, dòng cộng nhóm) khai qua rowKind: khi đang lọc hoặc sắp xếp, các dòng này
  * được ẩn để bảng thành danh sách phẳng.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { isValidElement, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, ChevronRight, Columns3, FileSpreadsheet, Filter, FilterX, X } from 'lucide-react';
-import { date as fmtDate, money, price } from '@/lib/format';
+import { date as fmtDate, dateTime as fmtDateTime, money, ngayExcel, price } from '@/lib/format';
 import { Money } from './ui';
 
 /** price: đơn giá — như money nhưng giữ số lẻ (tới 4 chữ số); thành tiền vẫn dùng money (tròn đồng). */
-export type ColType = 'text' | 'code' | 'number' | 'money' | 'price' | 'qty' | 'date' | 'check';
+// [2026-12-07 11:25 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T3: kiểu cột `datetime` (thời điểm): hiện dd/mm/yyyy HH:mm giờ Việt Nam, sắp / lọc theo giá trị gốc, Excel ô ngày giờ thật (đóng góp)
+export type ColType = 'text' | 'code' | 'number' | 'money' | 'price' | 'qty' | 'date' | 'datetime' | 'check';
+
+// [2026-11-25 Nguyễn Văn Thủy] #4 tab Test: ô không có dữ liệu để trống — giá trị chỉ là "—", "-", "_" (hoặc thẻ chỉ chứa dấu đó) không hiện, không xuất Excel (đóng góp)
+const DAU_TRONG = new Set(['—', '–', '-', '_']);
+/** Ô "không có dữ liệu": chuỗi chỉ là gạch / gạch dưới, hoặc thẻ (span…) chỉ chứa đúng dấu đó. */
+function oTrong(x: unknown): boolean {
+  if (typeof x === 'string') return DAU_TRONG.has(x.trim());
+  if (isValidElement(x)) { const ch = (x.props as { children?: unknown }).children; return typeof ch === 'string' && DAU_TRONG.has(ch.trim()); }
+  return false;
+}
 
 export interface Column<T> {
   key: string;
@@ -61,6 +71,9 @@ export interface Column<T> {
   // [2026-11-17 09:10 PM kiennt] NT-DM-003 E4 — cột chỉ để thao tác trên màn (vd ô tích chọn) không đưa vào tệp xuất (đóng góp)
   /** Không đưa cột này vào tệp Xuất Excel. */
   noExport?: boolean;
+  // [2026-12-04 05:00 PM Nguyễn Văn Thủy] Bảng dùng chung — GHIM CỘT: cột luôn đứng yên ở mép phải (vd cột Chức năng) / mép trái khi cuộn ngang (đóng góp)
+  /** Ghim cột khi cuộn ngang: 'phai' = dính mép phải (cột Chức năng), 'trai' = dính mép trái. Nhiều cột ghim thì xếp sát nhau. */
+  ghim?: 'phai' | 'trai';
 }
 
 export type RowKind = 'data' | 'group' | 'subtotal';
@@ -85,6 +98,8 @@ export interface DataGridProps<T> {
   emptyText?: string;
   /** Chiều cao tối đa của vùng bảng (mặc định vừa màn hình). */
   maxHeight?: string;
+  /** [2026-12-03 08:10 PM Nguyễn Văn Thủy] Chiều cao thấp nhất khi tự vừa khung (mặc định 240) — màn có khối kéo chia chiều cao đặt thấp hơn (đóng góp) */
+  minFitHeight?: number;
   /** Ghi chú cạnh số dòng (ví dụ "lọc trong trang đang xem"). */
   note?: ReactNode;
   /** Tên tệp khi bấm "Xuất Excel" trên bảng (không cần đuôi). Mặc định theo storageKey. */
@@ -99,6 +114,8 @@ export interface DataGridProps<T> {
   onSelect?: (row: T | null) => void;
   /** Cho kéo cột vào ô nhóm để nhóm theo cột. */
   groupable?: boolean;
+  /** [2026-12-09 09:00 AM Nguyễn Văn Thủy] TS — nhóm sẵn theo các cột này khi mở bảng (màn tự bật, vd gom thẻ CCDC theo tên) (đóng góp) */
+  defaultGroups?: string[];
   /** Thanh nút ngoài bảng gọi "Xuất Excel". */
   exportRef?: { current: (() => void) | null };
   /** Các dòng dữ liệu đang hiện (sau lọc, sắp xếp) cho thao tác hàng loạt của trang. */
@@ -107,6 +124,14 @@ export interface DataGridProps<T> {
   compact?: boolean;
   /** [2026-11-17 kiennt] Báo khi ô lọc / phễu của bảng bật hoặc tắt — bảng dạng cây dùng để mở hết nhánh khi đang lọc (đóng góp) */
   onFilterChange?: (active: boolean) => void;
+  // [2026-12-02 11:06 AM kiennt] NT-MH-039 — kiểu gọn, màn tự bật (mặc định tắt: các màn khác không đổi) (đóng góp)
+  /** Danh sách gọn: không hàng "số dòng · Xuất Excel · Cột" (thanh nút của màn gọi qua exportRef / columnsRef); chân bảng "Tổng số". Hàng ô lọc vẫn giữ. */
+  gon?: boolean;
+  // [2026-12-04 kiennt] NT-MH-048 — bảng nhỏ trong phiếu: không chân "Tổng số" (vẫn hiện khi đang lọc để có nút Bỏ lọc) (đóng góp)
+  /** Kiểu gọn: ẩn chân "Tổng số" (trừ khi đang lọc). */
+  khongChan?: boolean;
+  /** Thanh nút ngoài bảng mở / đóng hộp ẩn hiện cột (nút gọi phải có thuộc tính data-dgrid-cot). */
+  columnsRef?: { current: (() => void) | null };
 }
 
 type Display<T> = { kind: 'g'; key: string; label: ReactNode; count: number; level: number; open: boolean } | { kind: 'r'; r: T; i: number; level: number };
@@ -128,8 +153,8 @@ function valueOf<T>(c: Column<T>, r: T): string | number | null | undefined {
   return v as string | number | null | undefined;
 }
 
-/** Điều kiện lọc của một ô lọc → hàm kiểm tra. */
-function matcher(text: string, type?: ColType): (v: string | number | null | undefined) => boolean {
+/** Điều kiện lọc của một ô lọc → hàm kiểm tra (dùng chung cho bảng tự dựng: cùng cú pháp >, <, =, a..b). */
+export function matcher(text: string, type?: ColType): (v: string | number | null | undefined) => boolean {
   const q = text.trim();
   if (!q) return () => true;
   if (isNumeric(type)) {
@@ -154,6 +179,7 @@ function matcher(text: string, type?: ColType): (v: string | number | null | und
     return () => true;
   }
   if (type === 'date') return (v) => fold(fmtDate(String(v ?? ''))).includes(f) || String(v ?? '').includes(q);
+  if (type === 'datetime') return (v) => fold(fmtDateTime(String(v ?? ''))).includes(f) || String(v ?? '').includes(q);
   return (v) => fold(String(v ?? '')).includes(f);
 }
 
@@ -163,6 +189,7 @@ function textOf<T>(c: Column<T>, r: T): string {
   if (c.type === 'check') return v ? 'Có' : 'Không';
   if (v === null || v === undefined || v === '') return '';
   if (c.type === 'date') return fmtDate(String(v));
+  if (c.type === 'datetime') return fmtDateTime(String(v));
   if (c.type === 'money') return money(Number(v));
   if (c.type === 'price') return price(Number(v));
   if (c.type === 'number') return Number(v).toLocaleString('vi-VN');
@@ -204,7 +231,7 @@ export function DataGrid<T>(p: DataGridProps<T>) {
   useEffect(() => { onFilterChange?.(coLoc); }, [coLoc, onFilterChange]);
   const [picker, setPicker] = useState<{ key: string; x: number; y: number } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
-  const [groups, setGroups] = useState<string[]>([]);
+  const [groups, setGroups] = useState<string[]>(p.defaultGroups ?? []);
   const [closed, setClosed] = useState<Set<string>>(new Set());
   const [dropping, setDropping] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -235,10 +262,17 @@ export function DataGrid<T>(p: DataGridProps<T>) {
       const top = wrap.getBoundingClientRect().top + (panel?.scrollTop ?? 0);
       // Phần sau bảng trong cùng thẻ: phân trang, ghi chú… cộng lề dưới.
       let after = 18;
+      // [2026-12-02 08:38 PM kiennt] NT-MH-039 — trừ cả phần nằm SAU vùng bảng trong khối bảng (chân "Tổng số" của kiểu gọn…): trước không trừ → trang tràn, hai thanh cuộn dọc (đóng góp)
+      for (let el: Element | null = wrap.nextElementSibling; el; el = el.nextElementSibling) after += (el as HTMLElement).offsetHeight;
       for (let el: Element | null = root.nextElementSibling; el; el = el.nextElementSibling) after += (el as HTMLElement).offsetHeight;
       const card = root.closest('.card');
       if (card) for (let el: Element | null = card.nextElementSibling; el; el = el.nextElementSibling) if (!(el as HTMLElement).classList.contains('modal-mask')) after += (el as HTMLElement).offsetHeight;
-      const h = Math.max(240, Math.floor(bottom - top - after));
+      let h = Math.max(p.minFitHeight ?? 240, Math.floor(bottom - top - after));
+      // [2026-12-02 08:38 PM kiennt] NT-MH-039 — kiểm lại: khung cuộn của trang (ws-panel / trang) vẫn tràn (lề, đệm của các lớp bọc ngoài) thì thu bảng đúng bằng phần tràn —
+      //   chỉ bảng cuộn dọc, trang không cuộn (đóng góp)
+      const cuon = panel && getComputedStyle(panel).overflowY === 'auto' ? panel : document.scrollingElement as HTMLElement | null;
+      const tran = cuon ? cuon.scrollHeight - cuon.clientHeight : 0;
+      if (tran > 0 && wrap.offsetHeight > 240) h = Math.max(p.minFitHeight ?? 240, Math.min(h, wrap.offsetHeight - tran));
       setFitHeight((old) => (old === h ? old : h));
     };
     fit();
@@ -246,7 +280,7 @@ export function DataGrid<T>(p: DataGridProps<T>) {
     if (rootRef.current?.parentElement) ro.observe(rootRef.current.parentElement);
     window.addEventListener('resize', fit);
     return () => { ro.disconnect(); window.removeEventListener('resize', fit); };
-  }, [p.maxHeight]);
+  }, [p.maxHeight, p.minFitHeight]);
 
   useEffect(() => {
     if (!p.storageKey) return;
@@ -254,7 +288,7 @@ export function DataGrid<T>(p: DataGridProps<T>) {
   }, [saved, p.storageKey]);
   useEffect(() => {
     if (!chooser) return;
-    const close = (e: MouseEvent) => { if (chooserRef.current && !chooserRef.current.contains(e.target as Node)) setChooser(false); };
+    const close = (e: MouseEvent) => { const t = e.target as HTMLElement; if (chooserRef.current && !chooserRef.current.contains(t) && !t.closest?.('[data-dgrid-cot]')) setChooser(false); };
     document.addEventListener('mousedown', close);
     return () => document.removeEventListener('mousedown', close);
   }, [chooser]);
@@ -324,14 +358,16 @@ export function DataGrid<T>(p: DataGridProps<T>) {
   const showFooter = p.footerLabel !== false && cols.some((c) => c.sum || c.footer !== undefined || c.footerValue);
 
   const cell = (c: Column<T>, r: T): ReactNode => {
-    if (c.render) return c.render(r);
+    if (c.render) { const x = c.render(r); return oTrong(x) ? null : x; }
     const v = valueOf(c, r);
+    if (oTrong(v)) return '';
     switch (c.type) {
       case 'money': return <Money value={Number(v ?? 0)} blankZero={!c.showZero} bold={typeof c.bold === 'function' ? c.bold(r) : c.bold} />;
       case 'price': return v === null || v === undefined || (v === 0 && !c.showZero) ? '' : price(Number(v));
       case 'number': return v === null || v === undefined || (v === 0 && !c.showZero) ? '' : Number(v).toLocaleString('vi-VN');
       case 'qty': return v || (v === 0 && c.showZero) ? qtyFmt.format(Number(v)) : '';
       case 'date': return fmtDate(v === null || v === undefined ? '' : String(v));
+      case 'datetime': return fmtDateTime(v === null || v === undefined ? '' : String(v));
       case 'check': return <input type="checkbox" className="dgrid-check" checked={Boolean(v)} readOnly tabIndex={-1} />;
       default: return v === null || v === undefined ? '' : String(v);
     }
@@ -343,16 +379,27 @@ export function DataGrid<T>(p: DataGridProps<T>) {
     const total = dataRows.reduce((s, r) => s + Math.round(Number(valueOf(c, r) ?? 0) * 100), 0) / 100;
     return c.type === 'qty' ? qtyFmt.format(total) : <Money value={total} />;
   };
-  const tdClass = (c: Column<T>) => [isNumeric(c.type) ? 'num' : '', c.type === 'code' ? 'mono' : '', c.type === 'check' ? 'center' : '', c.className ?? ''].join(' ').trim();
+  // Cột ghim: tính khoảng cách tới mép theo độ rộng các cột ghim đứng ngoài nó.
+  const rongCot = (c: Column<T>) => saved.widths[c.key] ?? c.width ?? (isNumeric(c.type) ? 110 : 140);
+  // [2026-12-09 kiennt] NT-MH-054 — cột cuối là cột thao tác (tiêu đề "Chức năng") mà màn chưa khai ghim → tự ghim mép phải, cuộn ngang vẫn thấy nút (đóng góp)
+  const cotCuoi = cols[cols.length - 1];
+  const ghimCua = (c: Column<T>): Column<T>['ghim'] => c.ghim ?? (c === cotCuoi && c.header === 'Chức năng' ? 'phai' : undefined);
+  const ghimViTri = new Map<string, { side: 'left' | 'right'; off: number; bien: boolean }>();
+  { let off = 0; const ds = cols.filter((c) => ghimCua(c) === 'phai'); for (let k = ds.length - 1; k >= 0; k--) { ghimViTri.set(ds[k]!.key, { side: 'right', off, bien: k === 0 }); off += rongCot(ds[k]!); } }
+  { let off = 0; const ds = cols.filter((c) => ghimCua(c) === 'trai'); ds.forEach((c, k) => { ghimViTri.set(c.key, { side: 'left', off, bien: k === ds.length - 1 }); off += rongCot(c); }); }
+  const ghimStyle = (c: Column<T>, them?: CSSProperties): CSSProperties | undefined => { const g = ghimViTri.get(c.key); return g ? { ...them, [g.side]: g.off } : them; };
+  const ghimClass = (c: Column<T>) => { const g = ghimViTri.get(c.key); return g ? `dgrid-ghim dgrid-ghim-${g.side === 'right' ? 'phai' : 'trai'}${g.bien ? ' dgrid-ghim-bien' : ''}` : ''; };
+  const tdClass = (c: Column<T>) => [isNumeric(c.type) ? 'num' : '', c.type === 'code' ? 'mono' : '', c.type === 'check' ? 'center' : '', c.className ?? '', ghimClass(c)].join(' ').trim();
 
   // Kéo giãn cột.
-  const startResize = (key: string, e: React.MouseEvent<HTMLSpanElement>) => {
+  // [2026-12-05 01:45 AM Nguyễn Văn Thủy] MH22 — cột ghim phải (Chức năng) kéo giãn ở mép TRÁI, kéo sang trái là rộng ra (mép phải dính khung nên không kéo được) (đóng góp)
+  const startResize = (key: string, e: React.MouseEvent<HTMLSpanElement>, chieu = 1) => {
     e.preventDefault();
     e.stopPropagation();
     const th = (e.target as HTMLElement).parentElement!;
     const startX = e.clientX;
     const startW = th.getBoundingClientRect().width;
-    const move = (ev: MouseEvent) => setSaved((s) => ({ ...s, widths: { ...s.widths, [key]: Math.max(32, Math.round(startW + ev.clientX - startX)) } }));
+    const move = (ev: MouseEvent) => setSaved((s) => ({ ...s, widths: { ...s.widths, [key]: Math.max(32, Math.round(startW + chieu * (ev.clientX - startX))) } }));
     const up = () => { document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); };
     document.addEventListener('mousemove', move);
     document.addEventListener('mouseup', up);
@@ -379,15 +426,17 @@ export function DataGrid<T>(p: DataGridProps<T>) {
   const exportExcel = async () => {
     const xcols = cols.filter((c) => !c.noExport);
     const { luuExcel } = await import('@/lib/excelChuan');
-    const cellValue = (c: Column<T>, r: T): string | number => {
+    // [2026-12-07 11:25 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T3: ô ngày / ngày giờ ra Excel là ngày thật (định dạng dd/mm/yyyy, dd/mm/yyyy hh:mm); chuỗi không phải ngày giữ nguyên chữ (đóng góp)
+    const cellValue = (c: Column<T>, r: T): string | number | Date => {
       const v = valueOf(c, r);
-      if (v === null || v === undefined) return '';
+      if (v === null || v === undefined || oTrong(v)) return '';
       if (isNumeric(c.type)) return Number(v);
       if (c.type === 'check') return v ? 'x' : '';
-      if (c.type === 'date') return fmtDate(String(v));
+      if (c.type === 'date') return ngayExcel(String(v)) ?? fmtDate(String(v));
+      if (c.type === 'datetime') return ngayExcel(String(v), true) ?? fmtDateTime(String(v));
       return String(v);
     };
-    const aoa: (string | number)[][] = [];
+    const aoa: (string | number | Date)[][] = [];
     const merges: [number, number, number, number][] = [];
     // Dòng đầu tệp: tiêu đề báo cáo (lấy theo tên màn đang mở nếu không truyền riêng).
     const title = p.exportTitle ?? rootRef.current?.closest('.ws-panel, .page')?.querySelector('.page-title h1')?.textContent ?? '';
@@ -406,30 +455,46 @@ export function DataGrid<T>(p: DataGridProps<T>) {
       }
     } else { headerRows.push(aoa.length); aoa.push(xcols.map((c) => headerTitle(c))); }
     for (const { r } of view) aoa.push(xcols.map((c) => cellValue(c, r)));
+    // [2026-12-02 09:30 PM kiennt] NT-MH-039 — bảng gọn: nhãn dòng tổng "Cộng" như bảng hàng của phiếu (đóng góp)
     if (showFooter) {
       aoa.push(xcols.map((c, i) => {
         if (c.footerValue) return c.footerValue(dataRows);
         if (c.sum) return dataRows.reduce((t, r) => t + Math.round(Number(valueOf(c, r) ?? 0) * 100), 0) / 100;
         if (typeof c.footer === 'string' || typeof c.footer === 'number') return c.footer;
-        return i === 0 ? `${p.footerLabel ?? 'Tổng cộng'}` : '';
+        return i === 0 ? `${p.footerLabel ?? (p.gon ? 'Cộng' : 'Tổng cộng')}` : '';
       }));
     }
     const numFmt: Record<number, string> = {};
-    xcols.forEach((c, ci) => { if (c.type === 'qty') numFmt[ci] = '#,##0.###;(#,##0.###)'; else if (c.type === 'price') numFmt[ci] = '#,##0.####;(#,##0.####)'; });
+    xcols.forEach((c, ci) => {
+      if (c.type === 'qty') numFmt[ci] = '#,##0.###;(#,##0.###)'; else if (c.type === 'price') numFmt[ci] = '#,##0.####;(#,##0.####)';
+      else if (c.type === 'date') numFmt[ci] = 'dd/mm/yyyy'; else if (c.type === 'datetime') numFmt[ci] = 'dd/mm/yyyy hh:mm';
+    });
     const widths = xcols.map((c) => Math.min(60, Math.max(8, Math.round((saved.widths[c.key] ?? c.width ?? (isNumeric(c.type) ? 110 : 140)) / 7))));
     const stamp = new Date().toISOString().slice(0, 10);
     await luuExcel(`${p.exportName ?? p.storageKey ?? 'bang'}-${stamp}.xlsx`, [{ name: (title || 'Bang').slice(0, 31), rows: aoa, headerRows, merges, numFmt, widths, plainBody: true }]);
   };
 
   if (p.exportRef) p.exportRef.current = () => void exportExcel();
+  if (p.columnsRef) p.columnsRef.current = () => setChooser((v) => !v);
   if (p.viewRef) p.viewRef.current = dataRows;
 
   // Danh sách giá trị của cột đang mở lọc nhanh (tính trên các dòng dữ liệu, bỏ qua lọc của chính cột đó).
   const pickerCol = picker ? p.columns.find((c) => c.key === picker.key) : undefined;
 
+  const chooserDrop = (
+    <div className="dgrid-chooser-drop">
+      {/* [2026-11-16 kiennt] Trả về mặc định lên đầu, dính trên khi cuộn danh sách cột (đóng góp) */}
+      <button className="btn btn-sm dgrid-chooser-reset" onClick={() => setSaved({ widths: {}, hidden: [] })}>Trả về mặc định</button>
+      {p.columns.map((c) => (
+        <label key={c.key} className="checkbox"><input type="checkbox" checked={!hiddenSet.has(c.key)} onChange={() => toggleCol(c)} /> {typeof c.header === 'string' ? c.header : headerTitle(c)}{c.band ? <span className="muted"> ({c.band})</span> : null}</label>
+      ))}
+    </div>
+  );
+
   return (
-    <div className={`dgrid ${p.compact ? 'compact' : ''}`} ref={rootRef}>
-      {!p.compact && <div className="dgrid-tools">
+    <div className={`dgrid ${p.compact ? 'compact' : ''}${p.gon ? ' gon' : ''}`} ref={rootRef}>
+      {p.gon && !p.compact && <div className="dgrid-chooser dgrid-chooser-gon" ref={chooserRef}>{chooser && chooserDrop}</div>}
+      {!p.compact && !p.gon && <div className="dgrid-tools">
         <span className="muted">
           {active ? `${dataRows.length.toLocaleString('vi-VN')} / ${p.rows.filter((r) => kindOf(r) === 'data').length.toLocaleString('vi-VN')} dòng` : `${dataRows.length.toLocaleString('vi-VN')} dòng`}
           {p.note ? <> · {p.note}</> : null}
@@ -446,15 +511,7 @@ export function DataGrid<T>(p: DataGridProps<T>) {
         )}
         <div className="dgrid-chooser" ref={chooserRef}>
           <button className="btn btn-sm btn-ghost" onClick={() => setChooser((v) => !v)} title="Ẩn / hiện cột"><Columns3 size={14} /> Cột</button>
-          {chooser && (
-            <div className="dgrid-chooser-drop">
-              {/* [2026-11-16 kiennt] Trả về mặc định lên đầu, dính trên khi cuộn danh sách cột (đóng góp) */}
-              <button className="btn btn-sm dgrid-chooser-reset" onClick={() => setSaved({ widths: {}, hidden: [] })}>Trả về mặc định</button>
-              {p.columns.map((c) => (
-                <label key={c.key} className="checkbox"><input type="checkbox" checked={!hiddenSet.has(c.key)} onChange={() => toggleCol(c)} /> {typeof c.header === 'string' ? c.header : headerTitle(c)}{c.band ? <span className="muted"> ({c.band})</span> : null}</label>
-              ))}
-            </div>
-          )}
+          {chooser && chooserDrop}
         </div>
       </div>}
       {p.groupable && (
@@ -504,7 +561,8 @@ export function DataGrid<T>(p: DataGridProps<T>) {
                     draggable={p.groupable && !c.noFilter}
                     onDragStart={(e) => { e.dataTransfer.setData('text/dgrid-col', c.key); e.dataTransfer.effectAllowed = 'copy'; }}
                     // [2026-11-12 Nguyễn Văn Thủy] bỏ bấm tiêu đề cột để sắp xếp (gây nhảy bảng); lọc vẫn ở ô lọc / phễu (đóng góp)
-                    className={`${isNumeric(c.type) ? 'num' : ''} ${c.type === 'check' ? 'center' : ''} ${c.className ?? ''}`}
+                    className={`${isNumeric(c.type) ? 'num' : ''} ${c.type === 'check' ? 'center' : ''} ${c.className ?? ''} ${ghimClass(c)}`}
+                    style={ghimStyle(c)}
                     title={c.title}
                   >
                     {c.header}
@@ -517,14 +575,14 @@ export function DataGrid<T>(p: DataGridProps<T>) {
                         <Filter size={11} />
                       </button>
                     )}
-                    <span className="dgrid-resize" onMouseDown={(e) => startResize(c.key, e)} onClick={(e) => e.stopPropagation()} />
+                    <span className={`dgrid-resize${ghimCua(c) === 'phai' ? ' dgrid-resize-trai' : ''}`} title="Kéo để đổi độ rộng cột" onMouseDown={(e) => startResize(c.key, e, ghimCua(c) === 'phai' ? -1 : 1)} onClick={(e) => e.stopPropagation()} />
                   </th>
                 );
               })}
             </tr>
             {!p.compact && <tr className="dgrid-filter">
               {cols.map((c) => (
-                <th key={c.key}>
+                <th key={c.key} className={ghimClass(c)} style={ghimStyle(c)}>
                   {!c.noFilter && (
                     <input
                       size={1}
@@ -541,7 +599,7 @@ export function DataGrid<T>(p: DataGridProps<T>) {
           <tbody>
             {!active && p.topRows?.map((t) => (
               <tr key={t.key} className={t.className ?? 'group-row'}>
-                {cols.map((c, i) => <td key={c.key} className={tdClass(c)}>{i === 0 && t.label !== undefined ? t.label : t.cells[c.key] ?? null}</td>)}
+                {cols.map((c, i) => <td key={c.key} className={tdClass(c)} style={ghimStyle(c)}>{i === 0 && t.label !== undefined ? t.label : t.cells[c.key] ?? null}</td>)}
               </tr>
             ))}
             {display.length === 0 && <tr><td colSpan={cols.length} className="muted" style={{ textAlign: 'center', padding: 20 }}>{p.emptyText ?? 'Không tìm thấy bản ghi nào thỏa mãn điều kiện'}</td></tr>}
@@ -572,7 +630,7 @@ export function DataGrid<T>(p: DataGridProps<T>) {
                   onClick={() => { setSelected(k); p.onSelect?.(kind === 'data' ? r : null); if (kind === 'data') p.onRowClick?.(r); }}
                   onDoubleClick={() => { if (kind === 'data') p.onRowDoubleClick?.(r); }}
                 >
-                  {kind === 'group' && p.groupLabel ? <td colSpan={cols.length}>{p.groupLabel(r)}</td> : cols.map((c) => <td key={c.key} data-col={c.key} className={tdClass(c)} style={(typeof c.bold === 'function' ? c.bold(r) : c.bold) ? { fontWeight: 700 } : undefined}>{cell(c, r)}</td>)}
+                  {kind === 'group' && p.groupLabel ? <td colSpan={cols.length}>{p.groupLabel(r)}</td> : cols.map((c) => <td key={c.key} data-col={c.key} className={tdClass(c)} style={ghimStyle(c, (typeof c.bold === 'function' ? c.bold(r) : c.bold) ? { fontWeight: 700 } : undefined)}>{cell(c, r)}</td>)}
                 </tr>
               );
             })}
@@ -582,18 +640,22 @@ export function DataGrid<T>(p: DataGridProps<T>) {
             <tfoot>
               {showFooter && (
                 <tr>
-                  {cols.map((c, i) => <td key={c.key} className={tdClass(c)}>{i === 0 && c.footer === undefined && !c.sum && !c.footerValue ? `${p.footerLabel ?? 'Tổng cộng'}${active ? ' (đang lọc)' : ''}` : footerCell(c)}</td>)}
+                  {cols.map((c, i) => <td key={c.key} className={tdClass(c)} style={ghimStyle(c)}>{i === 0 && c.footer === undefined && !c.sum && !c.footerValue ? `${p.footerLabel ?? (p.gon ? 'Cộng' : 'Tổng cộng')}${active ? ' (đang lọc)' : ''}` : footerCell(c)}</td>)}
                 </tr>
               )}
               {!active && p.bottomRows?.map((t) => (
                 <tr key={t.key}>
-                  {cols.map((c, i) => <td key={c.key} className={tdClass(c)}>{i === 0 && t.label !== undefined ? t.label : t.cells[c.key] ?? null}</td>)}
+                  {cols.map((c, i) => <td key={c.key} className={tdClass(c)} style={ghimStyle(c)}>{i === 0 && t.label !== undefined ? t.label : t.cells[c.key] ?? null}</td>)}
                 </tr>
               ))}
             </tfoot>
           )}
         </table>
       </div>
+      {p.gon && !p.compact && (!p.khongChan || active) && <div className="dgrid-chan">
+        <span>Tổng số: <b>{dataRows.length.toLocaleString('vi-VN')}</b>{active ? <span className="muted"> / {p.rows.filter((r) => kindOf(r) === 'data').length.toLocaleString('vi-VN')} (đang lọc)</span> : null}{p.note ? <span className="muted"> · {p.note}</span> : null}</span>
+        {active && <button className="btn btn-sm btn-ghost" onClick={() => { setFilters({}); setSort(null); setPicks({}); setGroups([]); }}><FilterX size={14} /> Bỏ lọc, sắp xếp</button>}
+      </div>}
       {picker && pickerCol && createPortal(
         <ValuePicker
           x={picker.x}

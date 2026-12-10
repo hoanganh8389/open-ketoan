@@ -1,13 +1,15 @@
 /**
  * Danh mục mặt hàng (DM10). Cây nhóm hàng (DM11) ở NhomHangPage.tsx.
  * DM10: cây nhóm hàng bên trái; lưới Mã hàng · Tên hàng · Ghi chú · Nhóm hàng · ĐVT · Ngành hàng · Nhãn hàng · Mã VAT ra ·
- * Mã VAT vào · Nhóm hạch toán · Theo dõi. Đây là danh mục hàng CHUẨN: thêm / sửa ở form trọn (ProductFullForm — thông tin,
+ * Mã VAT vào · Theo dõi. Đây là danh mục hàng CHUẨN: thêm / sửa ở form trọn (ProductFullForm — thông tin,
  * đơn vị tính + tỉ lệ, giá bảng giá công ty / chi nhánh, cờ trạng thái); hệ thống bán hàng kéo về qua /api/v1/catalog/feed.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Tag } from 'lucide-react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { SHELF_LIFE_UNITS, type ShelfLife } from '@bizcity/mua-hang-domain';
 import { api, errorText } from '@/lib/api';
+import { VAI_TRO_TAI_SAN } from '@/components/CayNhomHang';
 import { useAuth } from '@/lib/auth';
 import { useThemTuDiaChi } from '@/lib/themNhanh';
 import { NutQuyTac } from '@/components/QuyTacDanhMuc';
@@ -19,23 +21,25 @@ import { CatalogToolbar } from '@/components/CatalogToolbar';
 import { NutNhapExcel } from '@/components/NhapExcelWizard';
 import { nhapLoai } from '@/lib/nhapExcel';
 import { GroupTree } from './GroupTree';
-import { ProductFullForm } from './ProductFullForm';
+import { ProductFullForm, VAI_TRO, type GoiYThemHang } from './ProductFullForm';
 import { ThanhSuaThue, type KetQuaSuaThue } from './SuaThueHangLoat';
 // [2026-11-07 05:50 PM Nguyễn Văn Thủy] PHASE-026 — mã số cha – con GĐ 1: cột Biến thể cạnh mã, lọc theo biến thể, Loại hàng (đóng góp)
 import { PrintButton, resolveScreen, useEffectivePrintSettings } from '@/components/print';
 import { PRODUCT_LABEL_TEMPLATES, loadLabelItems, type LabelItem } from './productPrint';
 // [2026-11-03 11:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-024 — D024-3: dải báo cáo mặt hàng tự thêm, kích hoạt hàng loạt mặt hàng nháp
-import { AutoCreatedBanner, BulkActivateModal } from './autoCreate';
+import { AutoCreatedBanner } from './autoCreate';
 // [2026-11-03 09:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-025 — W1: nút Hành trình (truy vết vòng đời) cho mặt hàng đang chọn
 
 export type ClassKind = 'brand' | 'industry' | 'group' | 'type';
-interface ItemClass { code: string; name: string; parentCode: string | null; isActive: boolean; products: number; skuCode?: string }
+interface ItemClass { code: string; name: string; parentCode: string | null; isActive: boolean; products: number; skuCode?: string; flexibleCode?: boolean; isFixed?: boolean; role?: string | null }
 const trangThai = (p: { isActive: boolean; isDraft?: boolean }) => (!p.isActive ? 'Ngừng hoạt động' : p.isDraft ? 'Chờ duyệt' : 'Đang hoạt động');
 
 interface Product {
-  sku: string; name: string; unit: string; postingGroupCode: string | null; createdAt?: string; createdBy?: string; updatedAt?: string; updatedBy?: string;
+  sku: string; name: string; unit: string; createdAt?: string; createdBy?: string; updatedAt?: string; updatedBy?: string;
   brandCode: string | null; industryCode: string | null; groupCode: string | null; typeCode: string | null; isActive: boolean; sourceSystem: string;
   barcode?: string;
+  /** Thời hạn sử dụng (0194). [2026-11-30 11:17 AM kiennt] NT-DM-020 (đóng góp) */
+  shelfLife?: ShelfLife | null;
   /** Nháp (PHASE-024 S024-28): còn lỗi chặn, chưa dùng được trên chứng từ. */
   isDraft?: boolean; draftCodes?: string[];
   note: string; exciseRate: number | null; taxOutCode: string | null; taxInCode: string | null;
@@ -50,10 +54,10 @@ const SOURCE: Record<string, string> = { document: 'Tự thêm từ chứng từ
 
 /** Đường dẫn cây (cha / con / …) của một mã phân loại. */
 /** Form mặt hàng mở được từ bất kỳ màn nào (phiếu, bảng giá…): tự tải phân loại hàng. sku null = thêm mới. */
-export function ProductEditor({ sku, onClose, startTab, startEditing, initial, onSaved }: { sku: string | null; onClose: () => void; startTab?: string; startEditing?: boolean; initial?: { name?: string; groupCode?: string | null }; onSaved?: (sku: string) => void }) {
+export function ProductEditor({ sku, onClose, startTab, startEditing, initial, onSaved, goiY, khaiBanDau }: { sku: string | null; onClose: () => void; startTab?: string; startEditing?: boolean; khaiBanDau?: string; initial?: { name?: string; groupCode?: string | null; units?: { unit: string; ratio: number; isDefault: boolean; isPurchaseDefault?: boolean; weightKg: number | null; note: string }[] }; onSaved?: (sku: string) => void; goiY?: GoiYThemHang }) {
   const classes = { brand: useClasses('brand'), industry: useClasses('industry'), group: useClasses('group'), type: useClasses('type') };
   const groupPath = useMemo(() => pathOf(classes.group.data ?? []), [classes.group.data]);
-  return <ProductFullForm sku={sku} classes={{ brand: classes.brand.data ?? [], industry: classes.industry.data ?? [], group: classes.group.data ?? [], type: classes.type.data ?? [] }} groupPath={groupPath} onClose={onClose} startTab={startTab} startEditing={startEditing} initial={initial} onSaved={onSaved} />;
+  return <ProductFullForm sku={sku} classes={{ brand: classes.brand.data ?? [], industry: classes.industry.data ?? [], group: classes.group.data ?? [], type: classes.type.data ?? [] }} groupPath={groupPath} onClose={onClose} startTab={startTab} startEditing={startEditing} initial={initial} onSaved={onSaved} goiY={goiY} {...(khaiBanDau ? { khaiBanDau } : {})} />;
 }
 
 /** Đường dẫn trong cây: cấp 1 / cấp 2 / … — ghép theo tên (mặc định) hoặc theo mã. */
@@ -83,7 +87,7 @@ export function ProductsPage() {
   const canWrite = can('catalog:write');
   const [group, setGroup] = useState<string | null>(null);
   const [page, setPage] = useState(1);
-  const [editing, setEditing] = useState<(Partial<Product> & { isNew?: boolean }) | null>(null);
+  const [editing, setEditing] = useState<(Partial<Product> & { isNew?: boolean; khai?: string }) | null>(null);
   const [sel, setSel] = useState<Product | null>(null);
   useThemTuDiaChi(() => setEditing({ isNew: true, groupCode: group }), canWrite);
   const exportRef = useRef<(() => void) | null>(null);
@@ -99,10 +103,25 @@ export function ProductsPage() {
   };
   const classes = { brand: useClasses('brand'), industry: useClasses('industry'), group: useClasses('group'), type: useClasses('type') };
   // [2026-11-16 kiennt] bỏ thanh lọc trên (tìm, ngày thêm, trạng thái): lọc theo từng cột ở bảng (đóng góp)
-  const params = { page, pageSize: TRANG_MAT_HANG, group: group ?? undefined, status: 'all' };
+  const params = { page, pageSize: TRANG_MAT_HANG, group: group ?? undefined, status: 'all', anTaiSan: '1' };
   const q = useQuery({ queryKey: ['products', params], queryFn: () => api.getPage<Product[]>('/api/v1/products', params), placeholderData: keepPreviousData });
   const groupPath = useMemo(() => pathOf(classes.group.data ?? []), [classes.group.data]);
-  const nameOf = (k: ClassKind, c: string | null) => (c ? classes[k].data?.find((x) => x.code === c)?.name ?? c : '');
+  // [2026-12-08 09:30 AM Nguyễn Văn Thủy] DM — mũi tên ▾ nút Thêm: chọn thẳng kiểu khai báo (Hàng hoá, từng nhóm mã linh động cấp 1, Mã biến thể)
+  //   hoặc thêm vào nhóm đang chọn ở cây bên trái; bấm thẳng nút Thêm vẫn như cũ (đóng góp)
+  const menuThem = useMemo(() => {
+    const ds = classes.group.data ?? [];
+    const by = new Map(ds.map((c) => [c.code, c]));
+    const linhDongTren = (code: string | null) => { for (let x = code ? by.get(code) : undefined, n = 0; x && n < 50; x = x.parentCode ? by.get(x.parentCode) : undefined, n++) if (x.parentCode && by.get(x.parentCode)?.flexibleCode) return true; return false; };
+    const thuTu = (r?: string | null) => { const i = VAI_TRO.indexOf(r ?? ''); return i < 0 ? 99 : i; };
+    const goc = ds.filter((c) => c.flexibleCode && c.isActive && !linhDongTren(c.code) && !VAI_TRO_TAI_SAN.has(c.role ?? '')).sort((a, b) => thuTu(a.role) - thuTu(b.role) || a.name.localeCompare(b.name, 'vi'));
+    const m = [
+      ...(group && by.get(group) ? [{ key: 'nhom', label: <>Vào nhóm đang chọn: <b>{by.get(group)!.name}</b></>, onClick: () => setEditing({ isNew: true, groupCode: group }) }] : []),
+      { key: 'HH', label: 'Hàng hoá', onClick: () => setEditing({ isNew: true, khai: 'HH' }) },
+      ...goc.map((g) => ({ key: g.code, label: g.name, onClick: () => setEditing({ isNew: true, khai: g.code }) })),
+      { key: 'BT', label: 'Mã biến thể', onClick: () => setEditing({ isNew: true, khai: 'BT' }) },
+    ];
+    return m;
+  }, [classes.group.data, group]);
   const del = useMutation({ mutationFn: (sku: string) => api.delete(`/api/v1/products/${encodeURIComponent(sku)}`), onSuccess: () => { setSel(null); void qc.invalidateQueries({ queryKey: ['products'] }); } });
 
   // HỌ MÃ (1 cấp, mã cha lưu ở mặt hàng — quét theo mã hoặc chọn tay): mã con xếp ngay dưới mã cha, thụt vào; mã cha ghi số mã con.
@@ -142,12 +161,18 @@ export function ProductsPage() {
     { key: 'tinhTrang', header: 'Tình trạng', width: 95, hidden: true, title: 'Theo bộ quy tắc khai báo mặt hàng: Đủ / Thiếu N (rê chuột xem quy tắc chưa đạt và đã qua; mã lỗi tra ở HT19)', value: (p) => ((p.draftCodes ?? []).length ? `Thiếu ${(p.draftCodes ?? []).length}` : 'Đủ'), render: (p) => <TinhTrang codes={p.draftCodes ?? []} rules={quyTac} draft={p.isDraft} /> },
     // [2026-11-16 kiennt] dễ nhìn: Nhóm hàng hiện tên nhóm cuối (rê chuột xem đường dẫn; lọc vẫn theo cả đường dẫn); cột tạo ẩn, "Lúc" → "Ngày" (đóng góp)
     { key: 'groupCode', header: 'Nhóm hàng', width: 200, value: (p) => groupPath(p.groupCode), render: (p) => { const full = groupPath(p.groupCode); return <span title={full}>{full.split(' / ').pop()}</span>; } },
+    // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — bỏ cột Loại hàng: cột Phân loại = nhóm cấp 1 của danh mục hàng hoá, dịch vụ (ngành hàng / Dịch vụ / CCDC / TSCĐ…), lọc theo cột (đóng góp)
+    { key: 'phanLoai', header: 'Phân loại', width: 150, title: 'Nhóm cấp 1 của danh mục hàng hoá, dịch vụ (ngành hàng, Dịch vụ, CCDC, TSCĐ…)', value: (p) => { const x = groupPath(p.groupCode).split(' / '); return (/^nhóm hàng$/i.test(x[0] ?? '') ? x[1] : x[0]) ?? ''; } },
     { key: 'unit', header: 'ĐVT', width: 70 },
     // [2026-11-20 kiennt] NT-DM-014 — cột Barcode, ẩn sẵn (bật ở nút Cột; bật thì tệp Xuất có cột này, nhập lại được) (đóng góp)
     { key: 'barcode', header: 'Barcode', type: 'code', width: 140, hidden: true, value: (p) => p.barcode ?? '' },
+    // [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng, ẩn sẵn; bật thì tệp Xuất có 2 cột này, nhập lại được (đóng góp)
+    { key: 'shelfLife', header: 'Thời hạn sử dụng', width: 120, hidden: true, title: 'Khai ở form mặt hàng. Tháng = 30 ngày, năm = 365 ngày — phiếu nhập tự tính hạn dùng', value: (p) => (p.shelfLife ? `${p.shelfLife.value} ${SHELF_LIFE_UNITS[p.shelfLife.unit].label}` : '') },
+    { key: 'shelfLifeBasis', header: 'HSD tính từ', width: 100, hidden: true, title: 'Mốc tính hạn dùng: NSX (ngày sản xuất trên dòng phiếu) hoặc Ngày nhập (ngày phiếu nhập)', value: (p) => (p.shelfLife ? (p.shelfLife.basis === 'mfg' ? 'NSX' : 'Ngày nhập') : '') },
     // [2026-11-12 Nguyễn Văn Thủy] một cột Thuế GTGT (%) thay Mã VAT ra / vào, TTĐB (đóng góp)
-    { key: 'taxOutCode', header: 'Thuế GTGT (%)', width: 100, title: 'Loại thuế GTGT (dùng chung bán và mua — NT-DM-012)', value: (p) => ({ KCT: 'KCT', '0': '0%', '5': '5%', '8': '8%', '10': '10%', KKKN: 'KKKN', R00K: 'KCT', R00: '0%', R05: '5%', R08: '8%', R10: '10%' } as Record<string, string>)[p.taxOutCode ?? ''] ?? (p.taxOutCode ?? '') },
-    { key: 'postingGroupCode', header: 'Nhóm hạch toán (cũ)', type: 'code', width: 120, hidden: true, value: (p) => p.postingGroupCode ?? '(mặc định)' },
+    // [2026-11-30 04:20 PM kiennt] NT-DM-021 — mặt hàng chưa khai thuế hiện "Chưa khai" để lọc theo cột (đóng góp)
+    { key: 'taxOutCode', header: 'Thuế GTGT (%)', width: 100, title: 'Loại thuế GTGT (dùng chung bán và mua — NT-DM-012); "Chưa khai" = máy bán POS không bán được, chứng từ phải chọn thuế tay', value: (p) => !p.taxOutCode ? 'Chưa khai' : ({ KCT: 'KCT', '0': '0%', '5': '5%', '8': '8%', '10': '10%', KKKN: 'KKKN', R00K: 'KCT', R00: '0%', R05: '5%', R08: '8%', R10: '10%' } as Record<string, string>)[p.taxOutCode ?? ''] ?? (p.taxOutCode ?? '') },
+    // [2026-11-26 07:20 PM Nguyễn Văn Thủy] DM10 — bỏ hẳn cột 'Nhóm hạch toán (cũ)' khỏi danh sách và nút Cột (tài khoản theo Nhóm hàng / Quy tắc hạch toán ACC41), tránh bật nhầm gây khó hiểu (đóng góp)
     // [2026-11-12 Nguyễn Văn Thủy] Trạng thái sản phẩm thay ô Theo dõi: Đang hoạt động / Chờ duyệt / Ngừng hoạt động (đóng góp)
     // [2026-11-12 Nguyễn Văn Thủy] truy vết: người tạo, lúc tạo (0114) (đóng góp)
     { key: 'isActive', header: 'Trạng thái', width: 130, title: 'Đang hoạt động · Chờ duyệt (mặt hàng nháp, chưa dùng được trên chứng từ) · Ngừng hoạt động', value: (p) => trangThai(p), render: (p) => <span className={`badge ${!p.isActive ? 'badge-gray' : p.isDraft ? 'badge-warn' : 'badge-ok'}`}>{trangThai(p)}</span> },
@@ -172,7 +197,7 @@ export function ProductsPage() {
   };
   return (
     <>
-      <PageHeader title="Quản lý mặt hàng" code="DM10" subtitle="Danh mục hàng chuẩn: thông tin, đơn vị tính + tỉ lệ quy đổi, giá bán bảng giá công ty / chi nhánh, trạng thái bán — hệ thống bán hàng kéo về" helpKey="mat-hang"
+      <PageHeader title="Danh sách hàng hoá, dịch vụ" code="DM10" subtitle="Danh mục hàng chuẩn: thông tin, đơn vị tính + tỉ lệ quy đổi, giá bán bảng giá công ty / chi nhánh, trạng thái bán — hệ thống bán hàng kéo về" helpKey="mat-hang"
         actions={<NutQuyTac entity="item" logEntity="catalog/products" ten="mặt hàng" />} />
       {/* [2026-11-17 Nguyễn Văn Thủy] khung Nhóm hàng kéo giãn được (mép phải) và thu gọn / mở; nhớ theo trình duyệt (đóng góp) */}
       <div className="acc17" style={{ gridTemplateColumns: `${treeOpen ? treeW : 28}px minmax(0, 1fr)` }}>
@@ -182,7 +207,7 @@ export function ProductsPage() {
               <span>Nhóm hàng</span>
               <button type="button" className="btn btn-xs" style={{ marginLeft: 'auto' }} title="Thu gọn khung nhóm hàng" onClick={() => saveTree(false, treeW)}>«</button>
             </div>
-            {classes.group.isLoading ? <Loading /> : <GroupTree classes={classes.group.data ?? []} value={group} onChange={(g) => { setGroup(g); setPage(1); }} />}
+            {classes.group.isLoading ? <Loading /> : <GroupTree classes={(classes.group.data ?? []).filter((c) => !VAI_TRO_TAI_SAN.has(c.role ?? ''))} value={group} onChange={(g) => { setGroup(g); setPage(1); }} />}
             <div title="Kéo để giãn / co" onMouseDown={keoTree} style={{ position: 'absolute', top: 0, right: -6, width: 10, height: '100%', cursor: 'col-resize' }} />
           </div>
         ) : (
@@ -197,6 +222,7 @@ export function ProductsPage() {
             hasSelection={Boolean(sel)}
             busy={del.isPending}
             onAdd={() => setEditing({ isNew: true, groupCode: group })}
+            addMenu={menuThem}
             onEdit={() => sel && setEditing(sel)}
             onDelete={() => { if (sel && window.confirm(`Bạn có chắc chắn muốn xoá mặt hàng ${sel.sku} - ${sel.name}?`)) del.mutate(sel.sku); }}
             onRefresh={() => q.refetch()}
@@ -232,14 +258,14 @@ export function ProductsPage() {
               onRowDoubleClick={(p) => canWrite && setEditing(p)}
               rowClassName={(p) => (p.isActive ? '' : 'muted')}
               footerLabel={false}
-              emptyText="Chưa có mặt hàng. Bấm Quay về dữ liệu gốc để nạp danh mục mặt hàng chuẩn của công ty; mặt hàng mới cũng tự thêm khi chứng từ mang mã hàng mới hoặc hệ thống bán hàng đồng bộ qua API."
+              emptyText="Chưa có mặt hàng. Bấm Khôi phục dữ liệu chuẩn để nạp danh mục mặt hàng chuẩn của công ty; mặt hàng mới cũng tự thêm khi chứng từ mang mã hàng mới hoặc hệ thống bán hàng đồng bộ qua API."
               columns={suaThue ? [cotTich, ...columns] : columns}
             />
           )}
           {Number(q.data?.meta?.total ?? 0) > TRANG_MAT_HANG && <Pager page={page} pageSize={TRANG_MAT_HANG} total={Number(q.data?.meta?.total)} onPage={setPage} />}
         </div>
       </div>
-      {editing && <ProductFullForm sku={editing.isNew ? null : editing.sku ?? null} initial={editing.isNew ? { groupCode: editing.groupCode ?? null } : undefined} classes={{ brand: classes.brand.data ?? [], industry: classes.industry.data ?? [], group: classes.group.data ?? [], type: classes.type.data ?? [] }} groupPath={groupPath} onClose={() => setEditing(null)} />}
+      {editing && <ProductFullForm sku={editing.isNew ? null : editing.sku ?? null} initial={editing.isNew ? { groupCode: editing.groupCode ?? null } : undefined} {...(editing.isNew && editing.khai ? { khaiBanDau: editing.khai } : {})} classes={{ brand: classes.brand.data ?? [], industry: classes.industry.data ?? [], group: classes.group.data ?? [], type: classes.type.data ?? [] }} groupPath={groupPath} onClose={() => setEditing(null)} />}
     </>
   );
 }

@@ -60,10 +60,13 @@ const status = async () => Object.fromEntries((await q<{ slug: string; status: s
 const hasProbe = async (database: string) => (await q<{ t: string | null }>(database, "SELECT to_regclass('public.b3_probe')::text AS t"))[0]!.t !== null;
 
 /** Tệp 9999: lỗi cố ý ở database của site 2 (chỉ trong ca kiểm — migration thật không được đọc tên database, R-SITE-11). */
-const writeNext = (failOnSite2: boolean) => writeFileSync(path.join(tmpDir, NEXT), `
-${failOnSite2 ? `DO $$ BEGIN IF current_database() = '${siteDbNames('pvm-site2').dbName}' THEN RAISE EXCEPTION 'lỗi cố ý của ca kiểm'; END IF; END $$;` : ''}
+// [2026-12-04 06:07 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — lõi 0.8 (TE-1) cấm sửa nội dung migration đã áp (database mẫu đã áp 9999) ⇒ nội dung tệp CỐ ĐỊNH;
+//   lỗi cố ý bật / tắt bằng bảng đánh dấu b3_fail ở database site 2 (ca "sửa tệp lỗi" = gỡ nguyên nhân lỗi rồi chạy lại).
+const writeNext = () => writeFileSync(path.join(tmpDir, NEXT), `
+DO $$ BEGIN IF to_regclass('public.b3_fail') IS NOT NULL THEN RAISE EXCEPTION 'lỗi cố ý của ca kiểm'; END IF; END $$;
 CREATE TABLE b3_probe (x integer);
 `);
+const setFail = async (on: boolean) => q(siteDbNames('pvm-site2').dbName, on ? 'CREATE TABLE IF NOT EXISTS b3_fail (x integer)' : 'DROP TABLE IF EXISTS b3_fail');
 
 let tmpDir: string;
 let OLD: string;
@@ -82,7 +85,8 @@ beforeAll(async () => {
   tmpDir = mkdtempSync(path.join(os.tmpdir(), 'okt-b3-'));
   // [2026-11-22 12:35 PM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B6a: chép từng tệp, không fs.cpSync({ recursive }) — nghi làm chết worker vitest (thoát không báo lỗi) khi chạy song song trên Windows
   for (const f of readdirSync(MIGRATIONS_DIR)) copyFileSync(path.join(MIGRATIONS_DIR, f), path.join(tmpDir, f));
-  writeNext(true);
+  writeNext();
+  await setFail(true);
   OLD = requiredSchemaVersion();
 }, 240_000);
 
@@ -180,7 +184,7 @@ describe('PHASE-039 B3 — migration theo site, cổng lược đồ', () => {
   });
 
   it('sửa tệp lỗi, chạy lại: site 2 xong, site đã nâng "đã mới"', async () => {
-    writeNext(false);
+    await setFail(false);
     backups.length = 0;
     const r = await migrateSites({ dir: tmpDir, backup: fakeBackup, drainMs: 0 });
     expect(r.failed).toBe(0);

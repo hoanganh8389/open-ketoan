@@ -15,10 +15,19 @@ Menu trái → **Phần riêng** → **Bán lẻ máy POS**. Cần quyền *Xem 
 - **Kênh bán**: chọn một kênh của danh mục [Kênh bán hàng](pos-kenh-ban.md) (kênh đã ngừng ghi *(ngừng)*); đơn không mang kênh tính là *Gần shop*. Cột **Kênh** hiện tên kênh lúc bán. <!-- [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-031: lọc / cột kênh bán (đóng góp) -->
 
 ## Đọc màn
-- **Thẻ chỉ số** tính trên cả kết quả lọc: Số đơn, Doanh thu, Đã hoàn (tiền trả lại khách của các đơn này), Thuần = Doanh thu − Đã hoàn.
+- **Thẻ chỉ số** tính trên cả kết quả lọc: Số đơn, Doanh thu, Đã hoàn (tiền trả lại khách của các đơn này — **theo shop bán gốc**, gồm cả phiếu trả lập ở shop khác), Thuần = Doanh thu − Đã hoàn, **Trong đó trả ở shop khác**. <!-- [2026-11-29 03:50 PM Võ Hoàng] NGHIEM-THU — NT-BH-070 T4 (đóng góp) -->
+- Cột **Đã hoàn**: tiền đã trả lại khách của từng đơn; **Trả ở shop**: các cửa hàng đã nhận trả hàng của đơn (khác cột Chi nhánh = trả khác shop). Sổ ghi giảm doanh thu ở cửa hàng nhận trả; muốn xem theo shop nhận dùng BH14.
 - **Bấm một lần** vào đơn: nửa dưới hiện dòng hàng (mã, tên, ĐVT, số lượng, đơn giá, thành tiền, thuế).
 - Cột **Chứng từ sổ**: trạng thái chứng từ bán lúc máy gửi (Đã ghi sổ / Chờ duyệt…). Chứng từ chờ duyệt xử lý ở màn Chứng từ kế toán.
 - Lọc / sắp xếp / ẩn cột ngay trên tiêu đề cột; **Xuất Excel** theo định dạng chuẩn.
+
+## Đơn giao (máy bán)
+<!-- [2026-11-30 09:58 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: cột / lọc giao hàng, cảnh báo đơn giao treo (đóng góp) -->
+- **Đơn giao** = đơn bán lẻ máy bán có giao hàng: khách **trả trước đủ tiền** (tiền mặt / QR / nhiều hình thức), đơn ghi bán ngay như đơn tại quầy. Phí ship thu khách là một dòng dịch vụ (mã khai ở [BH17 khối ⑤](pos-cai-dat.md)). Phí ship **không** tính vào đơn tối thiểu của voucher, khuyến mại và điểm (voucher chỉ trừ trên tiền hàng). Đơn COD vẫn lập ở Đơn đặt hàng BH20.
+- Cột **Giao hàng**: trạng thái (*Chờ lấy hàng* → *Đang giao* → *Đã giao* | *Không thành*) · hãng · mã vận đơn; rê chuột xem người nhận, địa chỉ, phí ship, lý do không thành, số ngày ở trạng thái đó. Nhân viên shop đổi trạng thái ở màn **Đơn giao** trên máy bán; màn này chỉ xem.
+- Ô **Giao hàng** ở bảng tham số: Chỉ đơn giao / Chưa giao xong / từng trạng thái / **Treo quá N ngày** (lọc treo xét **mọi ngày bán**, bỏ kỳ đang chọn).
+- Ô cảnh báo vàng **"Đơn giao treo quá N ngày: X đơn"** (N ở BH17, mặc định 5): đơn còn Chờ lấy hàng / Đang giao quá N ngày của các chi nhánh đang lọc. Bấm để chỉ xem các đơn đó, bấm lại để bỏ.
+- **Không thành**: shop lập phiếu trả + hoàn tiền ở máy bán, **không tính hạn trả** (phiếu trả hiện ở BH14 như phiếu trả thường).
 
 ## Số bill
 <!-- [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-027: số bill theo dạng shop (đóng góp) -->

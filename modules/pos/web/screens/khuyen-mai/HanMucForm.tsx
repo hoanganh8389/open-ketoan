@@ -7,8 +7,11 @@
 // [2026-11-15 09:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-018: form chương trình có hạn mức trong module pos (đóng góp)
 // [2026-11-22 Võ Hoàng] NGHIEM-THU — NT-BH-037: form chương trình có hạn mức dựng lại bằng DocSheet cùng mẫu phiếu mua (đóng góp)
 import { useState, type ReactNode } from 'react';
-import { DocSheet, DocSheetPanel, Field, ItemPicker, errorText, useApi, useMutation, useQuery } from '@bizcity/ui-kit';
+import { DocSheet, DocSheetPanel, ErrorBox, Field, ItemPicker, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, NgayInput } from '@bizcity/ui-kit';
 import { QUOTA_KINDS, emptyProgramForm, fromProgram, toProgramBody, type Program, type ProgramForm, type ProgramKind } from './han-muc';
+import { budgetColor, limitFormOf, pickBranchGroup, toLimits, type BranchGroup, type LimitForm, type Limits } from './han-muc';
+// [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T4 (P9): hiệu lực dd/mm/yyyy, nhật ký hạn mức dd/mm/yyyy HH:mm giờ Việt Nam (đóng góp)
+import { GoiY, M, ngay, time } from '../../lib';
 
 type Branch = { code: string; name: string; isActive?: boolean };
 const Row = ({ children }: { children: ReactNode }) => <div className="row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>{children}</div>;
@@ -71,14 +74,14 @@ export function HanMucForm({ program, mode, today, writable, onClose, onDone }: 
           <div className="mh-kv">
             <span>Mặt hàng chính</span><span>{f.sku || '—'}</span>
             <span>Ưu đãi</span><span>{offer}</span>
-            <span>Hiệu lực</span><span>{f.validFrom || '…'} – {f.validTo || '…'}</span>
+            <span>Hiệu lực</span><span>{f.validFrom ? ngay(f.validFrom) : '…'} – {f.validTo ? ngay(f.validTo) : '…'}</span>
             <span>Cửa hàng có hạn mức</span><span>{branchCount}</span>
             <span className="total">Tổng hạn mức</span><span className="total">{money(total)}</span>
             {usedTotal > 0 && <><span>Đã dùng</span><span>{money(usedTotal)}</span></>}
           </div>
         </DocSheetPanel>
       </>}>
-      <p className="muted" style={{ margin: '0 0 8px' }}>Hàng tặng / giảm giá vẫn là <b>mặt hàng chính, không sinh mã mới</b>. Cửa hàng chỉ bán theo chương trình khi còn hạn và còn hạn mức; phiếu bán ghi sổ thì hạn mức tự trừ, huỷ thì tự trả.</p>
+      <div style={{ margin: '0 0 8px' }}><GoiY nhan="Lưu ý" text="Hàng tặng / giảm giá vẫn là mặt hàng chính, không sinh mã mới. Cửa hàng chỉ bán theo chương trình khi còn hạn và còn hạn mức; phiếu bán ghi sổ thì hạn mức tự trừ, huỷ thì tự trả." /></div>
       <div className="mh-head">
         <Field label="Mã chương trình (*)" hint="Không đổi được sau khi lưu"><input className="input mono" disabled={ro || Boolean(program)} value={f.code} placeholder="vd KM-T11-LY" onChange={(e) => set({ code: e.target.value.toUpperCase().trim() })} /></Field>
         <div className="span2"><Field label="Tên chương trình (*)"><input className="input" disabled={ro} value={f.name} placeholder="vd Mua sữa tặng ly tháng 11" onChange={(e) => set({ name: e.target.value })} /></Field></div>
@@ -89,8 +92,8 @@ export function HanMucForm({ program, mode, today, writable, onClose, onDone }: 
           </select>
         </Field></div>
         <Field label="Trạng thái"><label className="checkbox" title="Bỏ tích để ngừng sớm"><input type="checkbox" disabled={ro} checked={f.isActive} onChange={(e) => set({ isActive: e.target.checked })} /> Đang áp dụng</label></Field>
-        <Field label="Từ ngày (*)"><input type="date" className="input" disabled={ro} value={f.validFrom} onChange={(e) => set({ validFrom: e.target.value })} /></Field>
-        <Field label="Đến ngày (*)" hint="Gồm cả ngày này"><input type="date" className="input" disabled={ro} value={f.validTo} onChange={(e) => set({ validTo: e.target.value })} /></Field>
+        <Field label="Từ ngày (*)"><NgayInput className="input" disabled={ro} value={f.validFrom} onChange={(e) => set({ validFrom: e.target.value })} /></Field>
+        <Field label="Đến ngày (*)" hint="Gồm cả ngày này"><NgayInput className="input" disabled={ro} value={f.validTo} onChange={(e) => set({ validTo: e.target.value })} /></Field>
         <div style={{ gridColumn: 'span 4' }}><Field label="Ghi chú"><input className="input" disabled={ro} value={f.note} onChange={(e) => set({ note: e.target.value })} /></Field></div>
       </div>
       <div style={{ display: 'grid', gap: 10 }}>
@@ -146,5 +149,125 @@ export function HanMucForm({ program, mode, today, writable, onClose, onDone }: 
         </fieldset>
       </div>
     </DocSheet>
+  );
+}
+
+// ── NT-BH-088: hạn mức số lượng quà / hàng được giảm + ngân sách của chương trình khuyến mại BH18 ─────────────────────────────────────────
+// [2026-12-04 02:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-088 (D4, D7, D9): hộp sửa hạn mức SL / ngân sách — áp ngay khi chương trình đang chạy, không duyệt lại,
+// nhật ký ai / giờ / cũ → mới; ô ngân sách chỉ người có pos:report (số liệu chi phí); nút "Chọn cả chi nhánh" (đóng góp)
+type LimitView = {
+  items: { key: string; limits: Limits; used: { total: { gift: number; discountQty: number }; shops: { branch: string; unit: string; gift: number; discountQty: number }[] };
+    budget?: { budget: number; used: number; pct: number | null; level: 'near' | 'over' | null } }[];
+  log?: { source: string; note: string; actor: string; actorName: string; at: string }[];
+};
+
+/** Hạn mức SL quà / SL hàng được giảm (tổng + mỗi cửa hàng + riêng cửa hàng) và ngân sách của một chương trình; Lưu = áp ngay. */
+export function HanMucSoLuong({ policyKey, onSaved }: { policyKey: string; onSaved?: (msg: string) => void }) {
+  const api = useApi();
+  const can = useCan();
+  const qc = useQueryClient();
+  const writable = can('settings:write');
+  const key = policyKey.trim();
+  const q = useQuery({ queryKey: ['km', 'limits', key], enabled: Boolean(key), queryFn: () => api.getPage<LimitView>(`${M}/promo/limits/log`, { key }) });
+  const cost = Boolean(q.data?.meta?.cost);
+  const item = q.data?.data.items[0];
+  const [f, setF] = useState<LimitForm | null>(null);
+  const form = f ?? limitFormOf(item?.limits);
+  const set = (p: Partial<LimitForm>) => setF({ ...form, ...p });
+  const { limits, problems } = toLimits(form, cost);
+  const save = useMutation({
+    mutationFn: () => api.post<{ changes: string[] }>(`${M}/promo/limits/save`, { key, limits }),
+    onSuccess: (r) => {
+      setF(null);
+      void qc.invalidateQueries({ queryKey: ['km'] });
+      onSaved?.(r.changes.length ? `Đã áp hạn mức ${key}: ${r.changes.join('; ')}` : `Hạn mức ${key} không đổi`);
+    },
+  });
+  if (!key) return <div className="muted">Nhập mã chương trình trước khi đặt hạn mức số lượng / ngân sách.</div>;
+  if (q.isLoading) return <Loading />;
+  if (q.error) return <ErrorBox error={errorText(q.error)} />;
+  // [2026-12-08 12:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: hạn mức dạng bảng gọn — mỗi hàng một loại (quà / hàng được giảm / ngân sách), cột Tổng · Mỗi cửa hàng ·
+  // Riêng từng cửa hàng · Đã dùng thẳng hàng; ô trống = không giới hạn (ghi ở tiêu đề cột, thôi chữ mờ bị cắt trong ô); nút Lưu ở chân (đóng góp)
+  const inp = (v: string, on: (x: string) => void, ph = '—', title?: string) => (
+    <input className="input num" style={{ width: '100%' }} disabled={!writable} placeholder={ph} title={title} value={v} onChange={(e) => on(e.target.value)} />
+  );
+  const used = item?.used.total ?? { gift: 0, discountQty: 0 };
+  const log = q.data?.data.log ?? [];
+  const RIENG = 'Mã cửa hàng = số, cách dấu phẩy (vd CN01=50, CN02=20) — ghi đè "Mỗi cửa hàng" cho cửa hàng đó';
+  const nhan = (text: string, title: string) => <td style={{ fontWeight: 600, whiteSpace: 'nowrap' }} title={title}>{text}</td>;
+  return (
+    <div style={{ display: 'grid', gap: 8 }}>
+      <table className="grid" style={{ width: '100%', tableLayout: 'fixed', margin: 0 }}>
+        <colgroup><col style={{ width: 190 }} /><col style={{ width: 130 }} /><col style={{ width: 130 }} /><col /><col style={{ width: 210 }} /></colgroup>
+        <thead><tr>
+          <th>Hạn mức</th>
+          <th className="num" title="Cả chương trình, mọi cửa hàng — trống = không giới hạn">Tổng</th>
+          <th className="num" title="Mỗi cửa hàng — trống = không giới hạn">Mỗi cửa hàng</th>
+          <th title={RIENG}>Riêng từng cửa hàng</th>
+          <th title="Đơn máy bán + phiếu bán BH10 chưa trả, mọi kỳ">Đã dùng</th>
+        </tr></thead>
+        <tbody>
+          <tr>
+            {nhan('SL quà tặng', 'Số quà tặng theo chương trình, quy ĐVT nhỏ nhất. Hết thì máy bán dừng tặng; đơn được nhiều hơn phần còn lại chỉ tặng tới phần còn lại')}
+            <td>{inp(form.giftTotal, (v) => set({ giftTotal: v }))}</td>
+            <td>{inp(form.giftPerShop, (v) => set({ giftPerShop: v }))}</td>
+            <td>{inp(form.giftShops, (v) => set({ giftShops: v }), 'CN01=50, CN02=20', RIENG)}</td>
+            <td className="muted">đã tặng {money(used.gift)}</td>
+          </tr>
+          <tr>
+            {nhan('SL hàng được giảm', 'Số lượng hàng được giảm theo chương trình, quy ĐVT nhỏ nhất. Hết thì dừng giảm; phần vượt bán giá thường')}
+            <td>{inp(form.dqTotal, (v) => set({ dqTotal: v }))}</td>
+            <td>{inp(form.dqPerShop, (v) => set({ dqPerShop: v }))}</td>
+            <td>{inp(form.dqShops, (v) => set({ dqShops: v }), 'CN01=50, CN02=20', RIENG)}</td>
+            <td className="muted">đã giảm {money(used.discountQty)}</td>
+          </tr>
+          {cost && <tr>
+            {nhan('Ngân sách (đ)', 'Một số tiền cho cả chương trình. Đã dùng = tổng chi phí BH24 (tiền giảm + giá vốn quà). Chỉ cảnh báo: sắp hết ≥ 80 %, vượt > 100 %')}
+            <td>{inp(form.budget, (v) => set({ budget: v }))}</td>
+            <td colSpan={2} className="muted" style={{ fontSize: 12 }}>Chỉ cảnh báo: sắp hết ≥ 80 %, vượt &gt; 100 %</td>
+            <td style={{ color: item?.budget ? budgetColor(item.budget.level) : undefined }} title="Đã dùng = tổng chi phí BH24 của chương trình">
+              {item?.budget ? <>đã dùng {money(item.budget.used)}đ{item.budget.pct !== null ? ` (${item.budget.pct} %)` : ''}{item.budget.level === 'over' ? ' — vượt' : item.budget.level === 'near' ? ' — sắp hết' : ''}</> : <span className="muted">chưa đặt</span>}
+            </td>
+          </tr>}
+        </tbody>
+      </table>
+      <div className="row" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+        <span className="muted" title="Hạn mức lượt (số đơn) giữ nguyên ở ô riêng">Ô trống = không giới hạn. Lưu là áp ngay cho máy bán, không cần duyệt lại.</span>
+        {problems.length > 0 && <span className="mh-bad">{problems.join(' · ')}</span>}
+        {save.error && <span className="mh-bad">{errorText(save.error)}</span>}
+        <span style={{ flex: 1 }} />
+        {writable
+          ? <button type="button" className="btn btn-sm btn-primary" disabled={save.isPending || problems.length > 0 || f === null} title="Áp ngay cho máy bán, không cần duyệt lại; ghi nhật ký" onClick={() => save.mutate()}>{save.isPending ? 'Đang lưu…' : 'Lưu hạn mức'}</button>
+          : <span className="muted">Sửa cần quyền ghi cấu hình (settings:write).</span>}
+      </div>
+      {log.length > 0 && (
+        <details>
+          <summary>Nhật ký sửa hạn mức ({log.length})</summary>
+          <table className="grid-table" style={{ width: '100%' }}>
+            <thead><tr><th>Lúc</th><th>Người sửa</th><th>Cách</th><th>Cũ → mới</th></tr></thead>
+            <tbody>{log.map((l, i) => (
+              <tr key={i}><td>{time(l.at)}</td><td>{l.actorName || l.actor}</td><td>{l.source === 'approve' ? 'Theo bản duyệt' : 'Sửa ngay'}</td><td>{l.note}</td></tr>
+            ))}</tbody>
+          </table>
+        </details>
+      )}
+    </div>
+  );
+}
+
+/** "Chọn cả chi nhánh" (D9): chọn một chi nhánh → tick mọi cửa hàng đang có của chi nhánh (lưu danh sách cửa hàng). */
+export function ChonCaChiNhanh({ value, onChange, disabled }: { value: string[]; onChange: (codes: string[]) => void; disabled?: boolean }) {
+  const api = useApi();
+  const groups = useQuery({ queryKey: ['km', 'limit-groups'], queryFn: () => api.get<{ groups: BranchGroup[] }>(`${M}/promo/limits/log`, { only: 'groups' }), staleTime: 60_000 }).data?.groups ?? [];
+  const [g, setG] = useState('');
+  if (!groups.length) return null;
+  return (
+    <span className="row" style={{ gap: 6, alignItems: 'center' }} title="Nhóm cửa hàng theo đơn vị cấp trên của cơ cấu tổ chức (DM16). Lưu đúng danh sách cửa hàng đang có — cửa hàng mở sau không tự vào">
+      <select className="select input" disabled={disabled} value={g} onChange={(e) => setG(e.target.value)}>
+        <option value="">— chi nhánh —</option>
+        {groups.map((x) => <option key={x.code} value={x.code}>{x.code} — {x.name} ({x.shops.length} cửa hàng)</option>)}
+      </select>
+      <button type="button" className="btn btn-xs" disabled={disabled || !g} onClick={() => onChange(pickBranchGroup(value, groups.find((x) => x.code === g)))}>Chọn cả chi nhánh</button>
+    </span>
   );
 }

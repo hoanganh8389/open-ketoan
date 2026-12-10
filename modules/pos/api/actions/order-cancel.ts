@@ -1,19 +1,21 @@
 /**
  * POST /api/v1/m/pos/orders/:id/cancel — huỷ đơn chờ thanh toán (QR chưa về). Đơn đã hoàn tất không huỷ: khách trả thì lập
- * phiếu trả hàng (NT-BH-005, lệch chuẩn 11). Huỷ = ctx.ledger.cancel (đảo bút toán, hoặc "chờ huỷ" khi loại chứng từ đặt chờ
+ * phiếu trả hàng (NT-BH-005, lệch chuẩn 11). Huỷ = ctx.port(LEDGER).cancel (đảo bút toán, hoặc "chờ huỷ" khi loại chứng từ đặt chờ
  * duyệt — kế toán huỷ thật ở ACC14). Gọi lại với đơn đã huỷ thì trả đơn đó.
  */
 import { Errors, defineAction, sql, z } from '@bizcity/module-sdk';
 import { findOrder } from '../return-service.js';
 import { lockKey } from '../order-service.js';
 import { releaseUses } from '../promo.js';
+import { cancelPointVoucherJournal, type PointVoucherJournalState } from '../point-voucher.js';
+import { LEDGER } from '@ketoan/ledger-port';
 
 export default defineAction({
   id: 'pos.order.cancel', title: 'Huỷ đơn máy POS đang chờ thanh toán', tags: ['Máy bán POS'],
   permission: 'pos:cancel', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'required',
   errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'PERIOD_LOCKED', 'POSTING_FAILED'],
   input: z.object({ id: z.string().trim().min(1).max(64), reason: z.string().trim().max(500).optional() }).passthrough(),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/orders/:id/cancel' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'pos.order', objectId: (input) => input.id },
   handler: async (ctx, { id, reason }) => {
@@ -27,7 +29,9 @@ export default defineAction({
       throw Errors.conflict('Đơn đã thu tiền xong không huỷ được — khách trả hàng thì lập phiếu trả hàng', { reason: 'POS_CANCEL_COMPLETED', code: order.code });
     }
     const why = reason?.trim() || 'Huỷ đơn chờ thanh toán từ máy bán';
-    await ctx.ledger.cancel(order.doc_key, why);
+    await ctx.port(LEDGER).cancel(order.doc_key, why);
+    // [2026-11-28 05:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-060: huỷ đơn → huỷ luôn phiếu chiết khấu voucher đổi điểm (đóng góp)
+    await cancelPointVoucherJournal(ctx, (order.snapshot as { pointVoucherJournal?: PointVoucherJournalState }).pointVoucherJournal, why);
     const snapshot = { ...order.snapshot, status: 'cancelled' };
     const version = await ctx.data.module(async (tx) => {
       // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-025: huỷ đơn chờ thanh toán → trả lượt khuyến mại (đóng góp)

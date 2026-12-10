@@ -13,16 +13,20 @@ import { dongChungTu } from '@/lib/trangThai';
 import { useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { Copy, Download, Pencil, RefreshCw, Search, X } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
-import { defaultFrom, today } from '@/lib/format';
+import { dateTime, periodFrom, today } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
-import { BranchCheckList, ReportSideLayout, SideField, SideKy, branchesPicked } from '@/components/ReportPanel';
+import { BRANCH_NONE, BranchCheckList, KhoiGon, ReportSideLayout, SideField, SideKy, branchesPicked } from '@/components/ReportPanel';
+import { DangKyLoc } from '@/components/locChuan';
 import { Empty, ErrorBox, Loading, openNextInEdit } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
+import { NutTao } from '@/components/NutTao';
 import type { ToolButton } from './VoucherModal';
+import { useCaoBangKeo } from '@/components/BangXemNhanh';
 
 export interface ListFilter { from: string; to: string; branchCodes: string }
 
-export function useListFilter(from = defaultFrom()) {
+// [2026-12-07 Nguyễn Văn Thủy] VD bước 7 — kỳ mặc định đầu tháng (trước là hôm nay → danh sách thường trống) (đóng góp)
+export function useListFilter(from = periodFrom()) {
   const init: ListFilter = { from, to: today(), branchCodes: '' };
   const [draft, setDraft] = useState(init);
   const [f, setF] = useState(init);
@@ -70,6 +74,8 @@ export function VoucherListPage<R extends { id: string; docKey: string }>({
   const rows = query.data ?? [];
   const picked = rows.filter((r) => selected.has(r.id));
   const [dang, setDang] = useState<R | null>(null);
+  // [2026-12-09 11:00 AM Nguyễn Văn Thủy] Phiếu thu / chi (Quỹ): bảng có xem nhanh thì kéo thanh giữa đổi chiều cao bảng, nhớ theo trình duyệt (như MH22, MH11) (đóng góp)
+  const xemNhanh = useCaoBangKeo(`vl-${storageKey}`);
   // ?them=1 (nút Thêm nhanh): mở phiếu mới như bấm nút Thêm đầu tiên.
   useThemTuDiaChi(() => addButtons[0]?.onClick(), canWrite && addButtons.length > 0);
 
@@ -112,9 +118,14 @@ export function VoucherListPage<R extends { id: string; docKey: string }>({
 
   const panel = (
     <>
-      <SideKy from={draft.from} to={draft.to} onChange={(from, to) => setDraft((x) => ({ ...x, from, to }))} />
-      <span className="muted" style={{ fontSize: 12, marginTop: 2 }}>Chi nhánh</span>
+      {/* [2026-11-25 Nguyễn Văn Thủy] thanh lọc chuẩn ngoài màn: đọc kỳ / chi nhánh đang áp, đổi ở đó là áp ngay (cả bản nháp) (đóng góp) */}
+      <DangKyLoc
+        ky={{ from: f.from, to: f.to, onChange: (from, to) => { setDraft((x) => ({ ...x, from, to })); setF((x) => ({ ...x, from, to })); } }}
+        cn={{ value: f.branchCodes, onChange: (branchCodes) => { setDraft((x) => ({ ...x, branchCodes })); setF((x) => ({ ...x, branchCodes })); } }} />
+      <SideKy dangKy={false} from={draft.from} to={draft.to} onChange={(from, to) => setDraft((x) => ({ ...x, from, to }))} />
+      <KhoiGon nhan="Chi nhánh" tomTat={draft.branchCodes === BRANCH_NONE ? 'Chưa chọn chi nhánh' : draft.branchCodes ? `${draft.branchCodes.split(',').length} chi nhánh` : 'Tất cả chi nhánh'}>
       <BranchCheckList value={draft.branchCodes} onChange={(branchCodes) => setDraft((x) => ({ ...x, branchCodes }))} onRestore={(branchCodes) => { setDraft((x) => ({ ...x, branchCodes })); setF((x) => ({ ...x, branchCodes })); }} />
+      </KhoiGon>
       <div className="rp-actions">
         <button type="button" className="btn btn-primary" onClick={search} disabled={query.isFetching}><Search size={14} /> Tìm kiếm</button>
         {extraPanel?.(picked, run)}
@@ -129,24 +140,20 @@ export function VoucherListPage<R extends { id: string; docKey: string }>({
       <ReportSideLayout panel={panel}>
         <div className="card" style={{ padding: 0 }}>
           <div className="vf-toolbar">
-            {addButtons.map((b, i) => b.menu ? (
-              <span key={b.key} className="vf-split">
-                <button className={i === 0 ? 'vf-add' : 'vf-add2'} disabled={!canWrite || b.disabled} title={b.title} onClick={() => { setNotice(null); b.onClick(); }}>{b.icon}{b.label}</button>
-                <details className="vf-split-menu">
-                  <summary className={i === 0 ? 'vf-add' : 'vf-add2'} aria-label="Thêm lựa chọn">▾</summary>
-                  <div>{b.menu.map((m) => <button key={m.key} disabled={!canWrite} onClick={(e) => { (e.currentTarget.closest('details') as HTMLDetailsElement).open = false; setNotice(null); m.onClick(); }}>{m.label}</button>)}</div>
-                </details>
-              </span>
-            ) : <button key={b.key} className={i === 0 ? 'vf-add' : undefined} disabled={!canWrite || b.disabled} title={b.title} onClick={() => { setNotice(null); b.onClick(); }}>{b.icon}{b.label}</button>)}
+            {/* [2026-12-07 Nguyễn Văn Thủy] VD — nút tạo dùng chung NutTao: cùng màu, mũi tên liền nút (đóng góp) */}
+            {addButtons.map((b) => (
+              <NutTao key={b.key} disabled={!canWrite || b.disabled} title={b.title} onClick={() => { setNotice(null); b.onClick(); }}
+                menu={b.menu?.map((m) => ({ key: m.key, label: m.label, disabled: !canWrite, onClick: () => { setNotice(null); m.onClick(); } }))}>{b.label}</NutTao>
+            ))}
             <button disabled={busy} onClick={() => { const r = one(); if (r) run(async () => { openNextInEdit(); await onOpen(r); }); }}><Pencil size={15} /> Sửa</button>
             {onCopy && <button disabled={!canWrite || busy} onClick={() => { const r = one(); if (r) run(async () => { setNotice(null); await onCopy(r); }); }}><Copy size={15} /> Copy</button>}
-            <button onClick={() => void query.refetch()}><RefreshCw size={15} /> Nạp</button>
+            <button className="btn-nap" onClick={() => void query.refetch()}><RefreshCw size={15} /> Làm mới</button>
             <button disabled={!rows.length} onClick={() => exportRef.current?.()}><Download size={15} /> Xuất</button>
             {extraToolbar?.(picked, run)}
           </div>
           {notice && <div className="alert alert-ok" style={{ margin: 8 }}>{notice}</div>}
           <ErrorBox error={query.error ? errorText(query.error) : problem} />
-          {query.isLoading ? <Loading /> : rows.length === 0 ? <Empty text={emptyText ?? `Chưa có ${title.toLowerCase()} nào trong khoảng này`} actions={canWrite && addButtons[0] ? <button type="button" className="btn btn-primary" onClick={() => { setNotice(null); addButtons[0]!.onClick(); }}>+ {addButtons[0].label} {title.toLowerCase()}</button> : undefined} /> : (
+          {query.isLoading ? <Loading /> : rows.length === 0 ? <Empty text={emptyText ?? `Chưa có ${title.toLowerCase()} nào trong khoảng này`} actions={canWrite && addButtons[0] ? <button type="button" className="btn btn-primary" onClick={() => { setNotice(null); addButtons[0]!.onClick(); }}>+ {addButtons[0].label}</button> : undefined} /> : (
             <DataGrid
               storageKey={storageKey}
               rows={rows}
@@ -154,13 +161,14 @@ export function VoucherListPage<R extends { id: string; docKey: string }>({
               rowClassName={(r) => dongChungTu((r as { status?: string }).status)}
               onRowClick={chiTiet ? (r) => setDang(r) : (r) => run(async () => { await onOpen(r); })}
               onRowDoubleClick={chiTiet ? (r) => run(async () => { await onOpen(r); }) : undefined}
-              maxHeight={chiTiet ? 'calc(100vh - 470px)' : undefined}
+              maxHeight={chiTiet ? xemNhanh.maxHeight : undefined}
               exportRef={exportRef}
               exportName={`${code}-${f.from}-${f.to}`}
               columns={[pickCol, ...columns]}
             />
           )}
         </div>
+        {chiTiet && rows.length > 0 && xemNhanh.vach}
         {chiTiet && rows.length > 0 && <ChiTietChungTu id={dang && rows.some((r) => r.id === dang.id) ? dang.id : null} />}
       </ReportSideLayout>
       {children}
@@ -169,4 +177,5 @@ export function VoucherListPage<R extends { id: string; docKey: string }>({
 }
 
 /** Ngày giờ ngắn cho cột Ngày tạo / Ngày sửa. */
-export const dateTimeShort = (s: string | null) => (s ? new Date(s).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
+// [2026-12-07 11:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T2: dùng lại dateTime chung (dd/mm/yyyy HH:mm giờ Việt Nam), bỏ kiểu thứ ba (đóng góp)
+export const dateTimeShort = (s: string | null) => dateTime(s);

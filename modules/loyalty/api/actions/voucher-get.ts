@@ -7,7 +7,7 @@ export default defineAction({
   id: 'loyalty.voucher.get', title: 'Tra voucher đổi điểm', tags: ['Điểm thành viên'],
   permission: 'loyalty:read', effect: 'read', idempotency: 'none', errors: ['NOT_FOUND'],
   input: z.object({ code: z.string().trim().min(1).max(64) }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'GET', path: '/vouchers/:code' }, mcp: false, ai: 'read' },
   handler: async (ctx, { code }) => ctx.data.module(async (tx) => {
     const v = await voucherByCode(tx, code);

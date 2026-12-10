@@ -14,9 +14,10 @@
  *    D023-6) là `catalog.warn.ack`, không có lý do (API / plugin) là `catalog.warn.unacked`. Cảnh báo mềm không chặn lưu.
  */
 import { db, type Db } from '@bizcity/platform/db/client';
-import type { Account } from '@bizcity/platform/db/types';
+import type { Account } from '@ketoan/legacy/db-types';
 import { Errors } from '@bizcity/platform/core/errors';
 import { writeAudit } from '@bizcity/platform/core/audit';
+import { chuanQuyTacChiTiet } from '@ketoan/contracts';
 import type { AuthContext } from '@bizcity/platform/core/auth';
 import { accountRepository, toAccountDto } from './account.repository.js';
 import type { AccountCreate, AccountDto, AccountListQuery, AccountUpdate } from './account.schemas.js';
@@ -71,6 +72,7 @@ export const accountService = {
       track_capital_source: input.trackCapitalSource,
       track_cash_item: input.trackCashItem,
       track_cashflow: input.trackCashflow,
+      detail_rule: JSON.stringify(chuanQuyTacChiTiet(input.detailRule)) as never,
       is_foreign_currency: input.isForeignCurrency,
       track_product: input.trackProduct,
       track_internal_debt: input.trackInternalDebt,
@@ -133,6 +135,8 @@ export const accountService = {
     if (input.trackCapitalSource !== undefined) patch.track_capital_source = input.trackCapitalSource;
     if (input.trackCashItem !== undefined) patch.track_cash_item = input.trackCashItem;
     if (input.trackCashflow !== undefined) patch.track_cashflow = input.trackCashflow;
+    // [2026-12-03 05:00 PM Nguyễn Văn Thủy] HD — mức ràng buộc chiều chi tiết (0200) (đóng góp)
+    if (input.detailRule !== undefined) patch.detail_rule = JSON.stringify(chuanQuyTacChiTiet(input.detailRule));
     if (input.isForeignCurrency !== undefined) patch.is_foreign_currency = input.isForeignCurrency;
     if (input.trackProduct !== undefined) patch.track_product = input.trackProduct;
     if (input.trackInternalDebt !== undefined) patch.track_internal_debt = input.trackInternalDebt;

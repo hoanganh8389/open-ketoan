@@ -16,6 +16,7 @@ import { NccInfo } from '../thanh-phan/NccInfo';
 import { P, STATUS_LABEL, today, useNames } from '../du-lieu';
 import { dmy } from '../chung';
 import '../mua-hang.css';
+import { NgayInput } from '@/components/NgayInput';
 
 type State = 'du' | 'thieu' | 'thua' | 'ngoai_don' | 'doi_ma';
 interface Rec { id: string; docNo: string; docDate: string; status: string; sku: string; qty: number; unit: string; price: number }
@@ -51,8 +52,8 @@ export function DoiChieuDonPage() {
   const columns: Column<Row & { key: string }>[] = [
     { key: 'orderDate', header: 'Ngày đơn', width: 90, value: (r) => dmy(r.orderDate) },
     { key: 'orderNo', header: 'Đơn đặt', width: 110, value: (r) => r.orderNo || '(không có đơn)', render: (r) => (r.orderId ? open(r.orderId, r.orderNo) : <span className="badge badge-warn" title={r.outsideReason ? `Lý do: ${r.outsideReason}` : 'Phiếu nhập không theo đơn nào'}>Nhập ngoài đơn</span>) },
-    { key: 'partner', header: 'Mã NCC', type: 'code', width: 120, value: (r) => r.partnerCode, render: (r) => <span className="row" style={{ gap: 4, alignItems: 'center' }}>{r.partnerCode}<NccInfo code={r.partnerCode} showName={false} /></span> },
-    { key: 'partnerName', header: 'Tên NCC', width: 230, value: (r) => names.partnerName(r.partnerCode), render: (r) => <span title={names.partnerName(r.partnerCode)}>{names.partnerName(r.partnerCode)}</span> },
+    { key: 'partner', header: 'Mã nhà cung cấp', type: 'code', width: 120, value: (r) => r.partnerCode, render: (r) => <span className="row" style={{ gap: 4, alignItems: 'center' }}>{r.partnerCode}<NccInfo code={r.partnerCode} showName={false} /></span> },
+    { key: 'partnerName', header: 'Tên nhà cung cấp', width: 230, value: (r) => names.partnerName(r.partnerCode), render: (r) => <span title={names.partnerName(r.partnerCode)}>{names.partnerName(r.partnerCode)}</span> },
     { key: 'partnerTax', header: 'MST NCC', type: 'code', width: 110, value: (r) => names.partner(r.partnerCode)?.taxCode ?? '' },
     { key: 'partnerPhone', header: 'SĐT NCC', type: 'code', width: 110, value: (r) => names.partner(r.partnerCode)?.phone ?? '' },
     { key: 'partnerAddress', header: 'Địa chỉ NCC', width: 240, value: (r) => names.partner(r.partnerCode)?.address ?? '', render: (r) => <span title={names.partner(r.partnerCode)?.address ?? ''}>{names.partner(r.partnerCode)?.address}</span> },
@@ -77,12 +78,12 @@ export function DoiChieuDonPage() {
   const chip = (k: typeof state, label: string, n?: number) => <button type="button" className={`btn btn-sm ${state === k ? 'btn-primary' : ''}`} onClick={() => setState(state === k ? '' : k)}>{label}{n !== undefined ? ` (${n})` : ''}</button>;
   return (
     <>
-      <PageHeader title="Đối chiếu đơn đặt ↔ phiếu nhập" code="MH21" helpKey="mua-hang-doi-chieu"
+      <PageHeader title="Đối chiếu đơn đặt hàng và phiếu nhập kho" code="MH21" helpKey="mua-hang-doi-chieu"
         subtitle="Theo vết từng đơn đặt: đặt bao nhiêu, đã nhận / đang chờ, giao thiếu, thừa, mã ngoài đơn, đổi mã, lệch giá — kèm phiếu nhập ngoài đơn" />
       <div className="card">
         <div className="filters">
-          <span style={{ fontSize: 13 }}>Ngày đơn từ</span><input className="input" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-          <span style={{ fontSize: 13 }}>đến</span><input className="input" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+          <span style={{ fontSize: 13 }}>Ngày đơn từ</span><NgayInput className="input" value={from} onChange={(e) => setFrom(e.target.value)} />
+          <span style={{ fontSize: 13 }}>đến</span><NgayInput className="input" value={to} onChange={(e) => setTo(e.target.value)} />
           <div style={{ width: 240 }}><PartnerPicker kind="supplier" value={partner} onChange={setPartner} placeholder="Mọi nhà cung cấp" /></div>
           <label className="row" style={{ gap: 4, alignItems: 'center', fontSize: 13 }}><input type="checkbox" checked={onlyDiff} onChange={(e) => setOnlyDiff(e.target.checked)} /> Chỉ dòng lệch / chưa xong</label>
           <button className="btn btn-sm" onClick={() => exportRef.current?.()}>Xuất Excel</button>

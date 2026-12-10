@@ -10,6 +10,8 @@
  * Dữ liệu: GET /api/v1/lineage/* (bizcity_lineage@1, chỉ đọc). Làn Chính sách (0.4.0): `events[].policy`, `policies` — chính sách đã áp
  * trên hành trình, kết quả L4b; "Chính sách căn cứ" mở màn Chính sách, tab Truy vết.
  */
+// [2026-12-08 kiennt] NT-KHO-009 — 6 bảng tự dựng (thẻ đang dùng, lịch sử, dòng thời gian, giá vốn tháng, phiếu góp vào giá vốn, bút toán) chuyển sang BangDong;
+//   dòng nối với sự kiện đang chọn tô như dòng chọn; "Vì sao giá vốn này?" ở cột Chức năng (đóng góp)
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -18,6 +20,9 @@ import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Loading, Money } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
 import { dateTime } from '@/lib/format';
+import { NgayInput } from '@/components/NgayInput';
+import { BangDong } from '@/components/khung/BangDong';
+import { ChucNangDong } from '@/components/khung/NutMenu';
 
 interface SearchRow { sku: string; name: string; unit: string; barcode: string; isActive: boolean; isDraft: boolean }
 const LANES: { key: 'in' | 'out' | 'return' | 'move'; title: string }[] = [
@@ -45,6 +50,39 @@ function PolicyBadges({ e }: { e: LineageEvent }) {
       {policyText(t, e.isGift)}
     </span>
   ))}</>;
+}
+
+/* [2026-12-05 11:40 AM Nguyễn Văn Thủy] HD — Universal Item Master (DoD: truy vết tới người giữ): một mặt hàng có thể vừa là hàng tồn kho vừa là
+   CCDC / TSCĐ / chi phí chờ phân bổ đang dùng. Khối này liệt kê các thẻ trỏ về mặt hàng (assets.sku): loại, người giữ, nguyên giá, còn lại, tình trạng (đóng góp) */
+interface TheDangDung { code: string; name: string; kind: 'fixed_asset' | 'tool' | 'prepaid'; quantity: number; originalCost: number; remaining: number; status: string;
+  holderEmployeeCode?: string | null; holderDepartmentCode?: string | null; holderLocation?: string | null; branchCode: string; sourceDocNo?: string | null }
+const LOAI_THE: Record<TheDangDung['kind'], { ten: string; duong: string }> = {
+  tool: { ten: 'CCDC', duong: '/tai-san/cong-cu' }, fixed_asset: { ten: 'TSCĐ', duong: '/tai-san/tscd' }, prepaid: { ten: 'Chờ phân bổ', duong: '/tai-san/chi-phi-tra-truoc' },
+};
+function DangDung({ sku }: { sku: string }) {
+  const q = useQuery({ queryKey: ['the-cua-mat-hang', sku], queryFn: () => api.get<TheDangDung[]>(`/api/v1/assets?sku=${encodeURIComponent(sku)}`) });
+  const rows = q.data ?? [];
+  if (!rows.length) return null;
+  const dang = rows.filter((r) => r.status !== 'disposed');
+  const tong = (k: TheDangDung['kind']) => dang.filter((r) => r.kind === k).reduce((s, r) => s + r.quantity, 0);
+  return (
+    <div className="card card-body" style={{ margin: '6px 0' }}>
+      <div className="row" style={{ gap: 12, alignItems: 'center', flexWrap: 'wrap', marginBottom: 4 }}>
+        <b>Đang dùng</b>
+        {(['tool', 'fixed_asset', 'prepaid'] as const).filter((k) => tong(k) > 0).map((k) => <span key={k} className="badge badge-ok">{LOAI_THE[k].ten} {qty(tong(k))}</span>)}
+        {rows.length > dang.length && <span className="badge">Đã ghi giảm {rows.length - dang.length}</span>}
+      </div>
+      <BangDong<TheDangDung> rows={rows} rowKey={(r) => r.code} cot={[
+        { key: 'kind', ten: 'Loại', o: (r) => LOAI_THE[r.kind].ten },
+        { key: 'code', ten: 'Mã thẻ', o: (r) => <Link to={`${LOAI_THE[r.kind].duong}?the=${encodeURIComponent(r.code)}`}>{r.code}</Link> },
+        { key: 'name', ten: 'Tên thẻ', o: (r) => <>{r.name}{r.sourceDocNo ? <span className="muted"> · {r.sourceDocNo}</span> : null}</> },
+        { key: 'holder', ten: 'Người giữ', o: (r) => <>{[r.holderEmployeeCode, r.holderDepartmentCode].filter(Boolean).join(' · ') || <span className="muted">{r.branchCode}</span>}{r.holderLocation ? <span className="muted"> ({r.holderLocation})</span> : null}</> },
+        { key: 'cost', ten: 'Nguyên giá', so: true, o: (r) => <Money value={r.originalCost} /> },
+        { key: 'remain', ten: 'Còn lại', so: true, o: (r) => <Money value={r.remaining} blankZero={false} /> },
+        { key: 'status', ten: 'Tình trạng', o: (r) => (r.status === 'disposed' ? 'Đã ghi giảm' : r.status === 'stopped' ? 'Ngừng dùng' : r.remaining <= 0 ? 'Đang dùng · hết giá trị' : 'Đang dùng') },
+      ]} />
+    </div>
+  );
 }
 
 export function HanhTrinhMatHangPage() {
@@ -115,8 +153,8 @@ export function HanhTrinhMatHangPage() {
             {d.item.isDraft && <span className="badge badge-warn">Nháp</span>}
             {!d.item.isActive && <span className="badge">Ngừng</span>}
             <span className="spacer" />
-            <label className="muted">Từ <input className="input" type="date" value={from} onChange={(e) => setSp({ sku, ...(e.target.value ? { from: e.target.value } : {}), ...(to ? { to } : {}) })} /></label>
-            <label className="muted">Đến <input className="input" type="date" value={to} onChange={(e) => setSp({ sku, ...(from ? { from } : {}), ...(e.target.value ? { to: e.target.value } : {}) })} /></label>
+            <label className="muted">Từ <NgayInput className="input" value={from} onChange={(e) => setSp({ sku, ...(e.target.value ? { from: e.target.value } : {}), ...(to ? { to } : {}) })} /></label>
+            <label className="muted">Đến <NgayInput className="input" value={to} onChange={(e) => setSp({ sku, ...(from ? { from } : {}), ...(e.target.value ? { to: e.target.value } : {}) })} /></label>
             <button className="btn btn-sm" onClick={() => go('')}>Đổi mặt hàng</button>
             <Link className="btn btn-sm" to={`/bao-cao/so-chi-tiet-hang-hoa?sku=${encodeURIComponent(d.item.sku)}`}>Sổ chi tiết hàng hoá</Link>
           </div>
@@ -163,14 +201,17 @@ export function HanhTrinhMatHangPage() {
             {showHistory && (hist.isLoading ? <Loading /> : hist.error ? <ErrorBox error={errorText(hist.error)} /> : hist.data && (
               <div className="card card-body" style={{ marginTop: 6 }}>
                 <div className="muted" style={{ fontSize: 12, marginBottom: 4 }}>Mới nhất trước · nguồn: mã có phiên bản, phân loại theo ngày, nhật ký thao tác — không sửa được</div>
-                <table className="grid"><thead><tr><th style={{ width: 150 }}>Lúc</th><th style={{ width: 100 }}>Hiệu lực từ</th><th>Thay đổi</th><th style={{ width: 160 }}>Người</th></tr></thead>
-                  <tbody>{hist.data.entries.map((h, i) => (
-                    <tr key={i}><td>{dateTime(h.at)}</td><td>{h.effectiveFrom ?? '—'}</td><td>{h.text}</td><td className="muted">{h.by}</td></tr>
-                  ))}</tbody></table>
+                <BangDong<ItemHistory['entries'][number]> rows={hist.data.entries} rowKey={(_, i) => String(i)} cot={[
+                  { key: 'at', ten: 'Lúc', o: (h) => dateTime(h.at) },
+                  { key: 'eff', ten: 'Hiệu lực từ', o: (h) => h.effectiveFrom ?? '—' },
+                  { key: 'text', ten: 'Thay đổi', o: (h) => h.text },
+                  { key: 'by', ten: 'Người', oClass: () => 'muted', o: (h) => h.by },
+                ]} />
                 {hist.data.truncated && <div className="muted" style={{ fontSize: 12 }}>Danh sách bị cắt — xem nhật ký đầy đủ ở Bàn điều tra.</div>}
               </div>
             ))}
           </div>
+          <DangDung sku={d.item.sku} />
           {d.coverage.notes.map((n, i) => <div key={i} className={`alert ${i === 0 ? 'alert-info' : 'alert-warn'}`} style={{ margin: '4px 0' }}>{n}</div>)}
           {d.summary.truncated && <div className="alert alert-warn" style={{ margin: '4px 0' }}>Danh sách quá dài nên bị cắt — thu hẹp khoảng ngày để xem đủ.</div>}
 
@@ -243,33 +284,33 @@ export function HanhTrinhMatHangPage() {
               <h3 style={{ margin: 0 }}>Dòng thời gian</h3><span className="spacer" />
               <label className="muted"><input type="checkbox" checked={onlyAccounting} onChange={(e) => setOnlyAccounting(e.target.checked)} /> chỉ sự kiện đổi sổ</label>
             </div>
-            <div className="table-wrap" style={{ maxHeight: 320 }}>
-              <table className="grid"><thead><tr><th>Ngày</th><th>Sự kiện</th><th>Chứng từ</th><th>Chi nhánh / kho</th><th className="num">Số lượng</th><th className="num">Thành tiền</th><th>Ảnh hưởng</th><th>Trạng thái</th></tr></thead>
-                <tbody>{events.map((e, i) => (
-                  <tr key={i} onClick={() => setPicked(picked === e ? null : e)} style={{ cursor: 'pointer', background: related.has(e.docKey) ? 'var(--info-bg, #e8f0fc)' : undefined }}>
-                    <td>{e.at}</td><td>{e.label}<PolicyBadges e={e} /></td><td><Link to={docLink(e)} onClick={(ev) => ev.stopPropagation()}>{e.docNo}</Link>{e.version > 1 ? <span className="muted"> (v{e.version})</span> : null}{e.code && e.code !== d.item.sku ? <span className="badge" title="Mã hàng tại ngày chứng từ — cùng định danh"> mã cũ {e.code}</span> : null}</td>
-                    <td>{e.branch}{e.warehouse ? ` / ${e.warehouse}` : ''}{e.counterBranch ? ` ⇄ ${e.counterBranch}` : ''}</td>
-                    <td className="num">{qty(e.qty)}</td><td className="num">{e.amount === null ? <span className="muted">chờ giá vốn</span> : <Money value={e.amount} />}</td>
-                    <td><span className={`badge ${e.effect === 'accounting' ? 'badge-ok' : ''}`} title={e.effectWhy}>{e.effect === 'accounting' ? 'kế toán' : 'vận hành'}</span></td><td>{e.status}</td>
-                  </tr>))}
-                </tbody></table>
-            </div>
+            <BangDong<LineageEvent> rows={events} rowKey={(_, i) => String(i)} style={{ maxHeight: 320, overflow: 'auto' }}
+              rowClass={(e) => (related.has(e.docKey) ? 'sel' : undefined)} onRowClick={(e) => setPicked(picked === e ? null : e)} cot={[
+              { key: 'at', ten: 'Ngày', o: (e) => e.at },
+              { key: 'label', ten: 'Sự kiện', o: (e) => <>{e.label}<PolicyBadges e={e} /></> },
+              { key: 'doc', ten: 'Chứng từ', o: (e) => <><Link to={docLink(e)} onClick={(ev) => ev.stopPropagation()}>{e.docNo}</Link>{e.version > 1 ? <span className="muted"> (v{e.version})</span> : null}{e.code && e.code !== d.item.sku ? <span className="badge" title="Mã hàng tại ngày chứng từ — cùng định danh"> mã cũ {e.code}</span> : null}</> },
+              { key: 'branch', ten: 'Chi nhánh / kho', o: (e) => `${e.branch}${e.warehouse ? ` / ${e.warehouse}` : ''}${e.counterBranch ? ` ⇄ ${e.counterBranch}` : ''}` },
+              { key: 'qty', ten: 'Số lượng', so: true, o: (e) => qty(e.qty) },
+              { key: 'amount', ten: 'Thành tiền', so: true, o: (e) => (e.amount === null ? <span className="muted">chờ giá vốn</span> : <Money value={e.amount} />) },
+              { key: 'effect', ten: 'Ảnh hưởng', o: (e) => <span className={`badge ${e.effect === 'accounting' ? 'badge-ok' : ''}`} title={e.effectWhy}>{e.effect === 'accounting' ? 'kế toán' : 'vận hành'}</span> },
+              { key: 'status', ten: 'Trạng thái', o: (e) => e.status },
+            ]} />
           </div>
 
           <div className="card" style={{ marginBottom: 12 }}>
             <h3 style={{ marginTop: 0 }}>Giá vốn từng tháng</h3>
             {!d.costPeriods.length ? <div className="muted">Chưa có tháng nào được tính giá vốn.</div> : (
-              <div className="table-wrap" style={{ maxHeight: 260 }}>
-                <table className="grid"><thead><tr><th>Tháng</th><th>Nhóm tính giá</th><th className="num">Tồn đầu</th><th className="num">Nhập</th><th className="num">Đơn giá</th><th className="num">Xuất</th><th className="num">Tồn cuối</th><th /></tr></thead>
-                  <tbody>{d.costPeriods.map((c) => (
-                    <tr key={`${c.period}:${c.costGroup}`} style={{ background: period?.period === c.period && period.costGroup === c.costGroup ? 'var(--info-bg, #e8f0fc)' : undefined }}>
-                      <td>{c.period}</td><td>{c.costGroup}{c.costGroupName ? ` · ${c.costGroupName}` : ''}{c.source === 'import' ? ' · nhập Excel' : ''}</td>
-                      <td className="num">{qty(c.openingQty)}</td><td className="num">{qty(c.inQty)}</td><td className="num"><Money value={c.unitCost} blankZero={false} /></td>
-                      <td className="num">{qty(c.outQty)}</td><td className="num">{qty(c.closingQty)} · <Money value={c.closingValue} /></td>
-                      <td><button className="btn btn-xs" onClick={() => setPeriod({ period: c.period, costGroup: c.costGroup })}>Vì sao giá vốn này?</button></td>
-                    </tr>))}
-                  </tbody></table>
-              </div>
+              <BangDong<LineageItem['costPeriods'][number]> rows={d.costPeriods} rowKey={(c) => `${c.period}:${c.costGroup}`} style={{ maxHeight: 260, overflow: 'auto' }} dinhCotCuoi
+                rowClass={(c) => (period?.period === c.period && period.costGroup === c.costGroup ? 'sel' : undefined)} cot={[
+                { key: 'period', ten: 'Tháng', o: (c) => c.period },
+                { key: 'group', ten: 'Nhóm tính giá', o: (c) => `${c.costGroup}${c.costGroupName ? ` · ${c.costGroupName}` : ''}${c.source === 'import' ? ' · nhập Excel' : ''}` },
+                { key: 'open', ten: 'Tồn đầu', so: true, o: (c) => qty(c.openingQty) },
+                { key: 'in', ten: 'Nhập', so: true, o: (c) => qty(c.inQty) },
+                { key: 'unit', ten: 'Đơn giá', so: true, o: (c) => <Money value={c.unitCost} blankZero={false} /> },
+                { key: 'out', ten: 'Xuất', so: true, o: (c) => qty(c.outQty) },
+                { key: 'close', ten: 'Tồn cuối', so: true, o: (c) => <>{qty(c.closingQty)} · <Money value={c.closingValue} /></> },
+                { key: 'cn', ten: 'Chức năng', o: (c) => <ChucNangDong chinh="Vì sao giá vốn này?" onChinh={() => setPeriod({ period: c.period, costGroup: c.costGroup })} /> },
+              ]} />
             )}
             {period && (
               <div style={{ marginTop: 10 }}>
@@ -280,11 +321,14 @@ export function HanhTrinhMatHangPage() {
                     <b>Vì sao đơn giá {why.data.period.slice(5)}/{why.data.period.slice(0, 4)} là {why.data.row ? <Money value={why.data.row.unitCost} blankZero={false} /> : '—'}?</b>
                     <ol style={{ margin: '6px 0 6px 18px' }}>{why.data.sentences.map((s, i) => <li key={i}>{s}</li>)}</ol>
                     {why.data.contributions.length > 0 && (
-                      <table className="grid" style={{ background: 'var(--surface, #fff)' }}><thead><tr><th>Ngày</th><th>Chứng từ</th><th>Loại</th><th>Vai trong công thức</th><th className="num">Số lượng</th><th className="num">Thành tiền</th></tr></thead>
-                        <tbody>{why.data.contributions.map((c, i) => (
-                          <tr key={i}><td>{c.at}</td><td>{c.docNo}</td><td>{c.label}</td><td title={c.roleWhy}>{{ in: 'góp vào đơn giá', out: 'hàng xuất', gift: 'quà (không vào đơn giá)', internal: 'chuyển cùng nhóm', return: 'trả nhà cung cấp' }[c.role]}</td>
-                            <td className="num">{qty(c.qty)}</td><td className="num">{c.amount === null ? '—' : <Money value={c.amount} />}</td></tr>))}
-                        </tbody></table>
+                      <BangDong<CostExplain['contributions'][number]> rows={why.data.contributions} rowKey={(_, i) => String(i)} cot={[
+                        { key: 'at', ten: 'Ngày', o: (c) => c.at },
+                        { key: 'doc', ten: 'Chứng từ', o: (c) => c.docNo },
+                        { key: 'label', ten: 'Loại', o: (c) => c.label },
+                        { key: 'role', ten: 'Vai trong công thức', oTitle: (c) => c.roleWhy, o: (c) => ({ in: 'góp vào đơn giá', out: 'hàng xuất', gift: 'quà (không vào đơn giá)', internal: 'chuyển cùng nhóm', return: 'trả nhà cung cấp' }[c.role]) },
+                        { key: 'qty', ten: 'Số lượng', so: true, o: (c) => qty(c.qty) },
+                        { key: 'amount', ten: 'Thành tiền', so: true, o: (c) => (c.amount === null ? '—' : <Money value={c.amount} />) },
+                      ]} />
                     )}
                     <div className={why.data.reconcile.matchesStored === false ? 'alert alert-warn' : 'muted'} style={{ marginTop: 6, fontSize: 12 }}>{why.data.reconcile.note}</div>
                   </div>
@@ -296,16 +340,17 @@ export function HanhTrinhMatHangPage() {
           <div className="card">
             <h3 style={{ marginTop: 0 }}>Bút toán mang mã hàng</h3>
             {!d.entries.length ? <div className="muted">Chưa có dòng bút toán nào mang mã hàng này trong khoảng đã chọn.</div> : (
-              <div className="table-wrap" style={{ maxHeight: 320 }}>
-                <table className="grid"><thead><tr><th>Ngày</th><th>Bút toán</th><th>Tài khoản</th><th className="num">Nợ</th><th className="num">Có</th><th>Từ chứng từ</th><th>Loại dòng</th><th>Trạng thái</th></tr></thead>
-                  <tbody>{d.entries.map((l, i) => (
-                    <tr key={i} style={{ background: l.docKey && related.has(l.docKey) ? 'var(--info-bg, #e8f0fc)' : undefined }}>
-                      <td>{l.postingDate}</td><td>{l.entryNo}</td><td>{l.account}{l.accountName ? ` · ${l.accountName}` : ''}</td>
-                      <td className="num">{l.costFill && !l.debit && !l.credit ? <span className="muted">chờ tính giá</span> : <Money value={l.debit} />}</td><td className="num">{l.costFill && !l.debit && !l.credit ? '' : <Money value={l.credit} />}</td>
-                      <td>{l.docNo}</td><td>{l.part}</td><td>{l.status === 'reversed' ? 'đã đảo' : l.status === 'reversal' ? 'bút toán đảo' : 'ghi sổ'}</td>
-                    </tr>))}
-                  </tbody></table>
-              </div>
+              <BangDong<LineageItem['entries'][number]> rows={d.entries} rowKey={(_, i) => String(i)} style={{ maxHeight: 320, overflow: 'auto' }}
+                rowClass={(l) => (l.docKey && related.has(l.docKey) ? 'sel' : undefined)} cot={[
+                { key: 'date', ten: 'Ngày', o: (l) => l.postingDate },
+                { key: 'entry', ten: 'Bút toán', o: (l) => l.entryNo },
+                { key: 'acc', ten: 'Tài khoản', o: (l) => `${l.account}${l.accountName ? ` · ${l.accountName}` : ''}` },
+                { key: 'debit', ten: 'Nợ', so: true, o: (l) => (l.costFill && !l.debit && !l.credit ? <span className="muted">chờ tính giá</span> : <Money value={l.debit} />) },
+                { key: 'credit', ten: 'Có', so: true, o: (l) => (l.costFill && !l.debit && !l.credit ? '' : <Money value={l.credit} />) },
+                { key: 'doc', ten: 'Từ chứng từ', o: (l) => l.docNo },
+                { key: 'part', ten: 'Loại dòng', o: (l) => l.part },
+                { key: 'status', ten: 'Trạng thái', o: (l) => (l.status === 'reversed' ? 'đã đảo' : l.status === 'reversal' ? 'bút toán đảo' : 'ghi sổ') },
+              ]} />
             )}
           </div>
         </>

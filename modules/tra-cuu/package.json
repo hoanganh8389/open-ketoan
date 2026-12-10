@@ -10,8 +10,10 @@
     "test": "vitest run --root . test"
   },
   "dependencies": {
-    "@bizcity/module-sdk": "1.0.0",
     "@bizcity/ui-kit": "0.1.0"
+  },
+  "peerDependencies": {
+    "@bizcity/module-sdk": "*"
   },
   "devDependencies": {
     "@types/react": "18.3.12",

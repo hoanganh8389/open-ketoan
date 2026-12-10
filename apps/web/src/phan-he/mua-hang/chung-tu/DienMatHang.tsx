@@ -7,6 +7,8 @@
  *     đơn giá lần gần nhất (quy về loại giá của phiếu và ĐVT đang chọn).
  * Tích chọn / sửa số rồi "Thêm vào phiếu" — dòng SL 0 bỏ qua. Không tự động thì vẫn gõ tay từng dòng hoặc Nhập Excel.
  */
+import { maThueMoi } from '@/lib/thueGtgt';
+import { useCayDonVi } from '@/lib/cayDonVi';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -15,7 +17,6 @@ import { Modal, NumInput } from '@/components/ui';
 import { price as donGia, roundPrice } from '@/lib/format';
 import { purchaseApi, type MhData } from '../du-lieu';
 import { useNeedOf } from '../ton-max/api';
-import { thueMacDinh } from '@/lib/tradeDocs';
 
 const dmy = (iso?: string) => (iso ? iso.slice(0, 10).split('-').reverse().join('/') : '');
 
@@ -35,6 +36,7 @@ export function DienMatHang({ doc, data, onClose, onAdd, theoHopDong }: { doc: P
   const [unitPick, setUnitPick] = useState<Record<string, string>>({});
   const cat = useQuery({ queryKey: ['mua-hang', 'lookup', items.map((x) => x.sku).join(',')], queryFn: () => purchaseApi.lookupProducts(items.map((x) => x.sku)), enabled: items.length > 0 });
   const need = useNeedOf(doc.branchCode, true);
+  const cay = useCayDonVi();
   // Tồn theo phân tích đặt hàng (chi nhánh cha): mã cha = cộng dồn cả họ mã; mã con (đuôi Z / Q / K…) = số riêng của mã đó.
   const stockOf = (sku: string): { kho: number; shop: number; note: string } | undefined => {
     const r = need.rows.get(sku);
@@ -50,10 +52,12 @@ export function DienMatHang({ doc, data, onClose, onAdd, theoHopDong }: { doc: P
   const basis = (p: number, inc: boolean, taxCode: string) => { const r = TAX_RATE[taxCode] ?? 0; return inc === doc.priceIncludesVat ? p : inc ? roundPrice(p / (1 + r / 100)) : roundPrice(p * (1 + r / 100)); };
   const rows = items.filter((x) => !search || `${x.sku} ${x.nccSku ?? ''} ${catOf(x.sku)?.name ?? x.name ?? ''}`.toLowerCase().includes(search.toLowerCase())).map((x) => {
     const c = catOf(x.sku);
-    const tax = c?.taxInCode ?? thueMacDinh(doc.docDate);
     const us = unitsOf(x.sku);
     const unit = unitPick[x.sku] ?? defaultUnitFor(us, prices, doc.partnerCode, x.sku, x.unit || c?.unit || '');
-    const f = priceFor(prices, { date: doc.docDate, partnerCode: doc.partnerCode, sku: x.sku, unit, contractCode: theoHopDong?.code ?? doc.contractCode }, us);
+    const f = priceFor(prices, { date: doc.docDate, partnerCode: doc.partnerCode, sku: x.sku, unit, contractCode: theoHopDong?.code ?? doc.contractCode, branchCodes: cay.upOf(doc.workBranchCode || doc.branchCode) }, us);
+    // [2026-11-30 04:20 PM kiennt] NT-DM-021 — mặt hàng chưa khai thuế: dòng để trống thuế, chọn tay trên phiếu (đóng góp)
+    // [2026-12-01 09:44 AM kiennt] NT-MH-033 — có dòng giá (hợp đồng / NCC) thì lấy thuế của dòng giá trước, rồi thuế mặt hàng (đóng góp)
+    const tax = maThueMoi(f?.row.taxCode || c?.taxInCode || '');
     // Giá lần trước quy về ĐVT đang chọn (lần trước mua Thùng, giờ đặt Lốc → chia theo tỉ lệ).
     const last = x.lastPrice ? roundPrice((x.lastPrice / ratioOf(us, x.lastUnit)) * ratioOf(us, unit)) : 0;
     const suggestedPrice = f ? basis(f.price, f.row.priceIncludesVat, tax) : last ? basis(last, Boolean(x.lastIncludesVat), tax) : 0;
@@ -62,6 +66,12 @@ export function DienMatHang({ doc, data, onClose, onAdd, theoHopDong }: { doc: P
   });
   const q = (sku: string, suggest?: number) => qty[sku] ?? suggest ?? 0;
   const chosen = rows.filter((r) => (pick[r.sku] ?? q(r.sku, r.suggest) > 0) && q(r.sku, r.suggest) > 0);
+  // [2026-11-25 Nguyễn Văn Thủy] chọn hết / bỏ hết một lần: dòng chưa có SL thì lấy SL lần mua trước (không có thì 1) (đóng góp)
+  const hetChon = rows.length > 0 && rows.every((r) => (pick[r.sku] ?? q(r.sku, r.suggest) > 0) && q(r.sku, r.suggest) > 0);
+  const chonHet = (b: boolean) => {
+    setPick((x) => ({ ...x, ...Object.fromEntries(rows.map((r) => [r.sku, b])) }));
+    if (b) setQty((x) => ({ ...x, ...Object.fromEntries(rows.filter((r) => !q(r.sku, r.suggest)).map((r) => [r.sku, r.lastQtyU || 1])) }));
+  };
   const add = () => {
     onAdd(chosen.map((r, i) => ({ lineKey: `F${Date.now().toString(36)}${i}`, sku: r.sku, name: r.name, unit: r.unit, qty: q(r.sku, r.suggest), price: price[r.sku] ?? r.suggestedPrice, taxCode: r.tax, lineType: 'buy' })));
   };
@@ -69,10 +79,11 @@ export function DienMatHang({ doc, data, onClose, onAdd, theoHopDong }: { doc: P
     <Modal wide title={theoHopDong ? `Lấy mặt hàng từ hợp đồng ${theoHopDong.code}` : `Điền mặt hàng của NCC vào ${doc.kind === 'order' ? 'đơn đặt hàng' : 'phiếu'}`} onClose={onClose}
       footer={<><button className="btn btn-primary" disabled={!chosen.length} onClick={add}>Thêm {chosen.length} dòng vào phiếu</button><button className="btn" onClick={onClose}>Thoát</button></>}>
       {!items.length ? (
-        <div className="full empty">{theoHopDong ? `Hợp đồng ${theoHopDong.code} chưa ghi mặt hàng và chưa có giá mua — mở hợp đồng › bước 2 / bước 4. ` : ''}NCC này chưa có danh mục mặt hàng và chưa mua lần nào. Khai ở <Link to={`/mua-hang/nha-cung-cap/${encodeURIComponent(doc.partnerCode)}?the=mat-hang`}>Hồ sơ NCC → Hợp đồng & giá</Link> (chọn nhiều mã hoặc nhập Excel), hoặc gõ tay từng dòng / Nhập Excel.</div>
+        <div className="full empty">{theoHopDong ? `Hợp đồng ${theoHopDong.code} chưa ghi mặt hàng và chưa có giá mua — mở hợp đồng › bước 2 / bước 4. ` : ''}NCC này chưa có danh mục mặt hàng và chưa mua lần nào. Thiết lập giá mua tại <Link to="/mua-hang/hop-dong">Hợp đồng mua hàng</Link> (thẻ Giá và chính sách), hoặc nhập tay từng dòng / Nhập Excel.</div>
       ) : <>
         <div className="full row" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <input className="input" style={{ width: 240 }} placeholder="Tìm mã, tên, mã bên NCC" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <button className="btn btn-sm btn-primary" title="Chọn mọi mã đang hiện: mã chưa có số lượng lấy SL lần mua trước (chưa mua thì 1) — sửa lại được trước khi thêm" onClick={() => chonHet(true)}>Chọn hết ({rows.length} mã)</button>
           <button className="btn btn-sm" onClick={() => setQty(Object.fromEntries(rows.map((r) => [r.sku, r.lastQtyU ?? 0])))}>Điền SL lần mua trước</button>
           {doc.kind === 'order' && <button className="btn btn-sm" onClick={() => setQty(Object.fromEntries(rows.map((r) => [r.sku, r.suggest ?? 0])))}>Điền SL cần nhập (phân tích)</button>}
           <button className="btn btn-sm" onClick={() => { setQty({}); setPick({}); }}>Xoá số đã nhập</button>
@@ -80,7 +91,7 @@ export function DienMatHang({ doc, data, onClose, onAdd, theoHopDong }: { doc: P
         </div>
         <div className="full" style={{ maxHeight: 440, overflow: 'auto', marginTop: 6 }}>
           <table className="mh-mini">
-            <thead><tr><th /><th>Mã</th><th>Tên hàng</th><th>ĐVT</th><th className="num" title="Tồn kho chi nhánh cha · tồn các shop (ĐVT nhỏ nhất). Mã cha cộng dồn cả họ mã (mã con đuôi Z / Q / K…) — rê chuột xem chi tiết">Tồn (kho · shop)</th><th>Lần mua gần nhất</th>{doc.kind === 'order' && <th className="num">Đề xuất</th>}<th className="num">Số lượng</th><th className="num">Đơn giá</th><th>Giá lấy từ</th></tr></thead>
+            <thead><tr><th><input type="checkbox" title={hetChon ? 'Bỏ chọn hết' : 'Chọn hết'} checked={hetChon} onChange={(e) => chonHet(e.target.checked)} /></th><th>Mã</th><th>Tên hàng</th><th>ĐVT</th><th className="num" title="Tồn kho chi nhánh cha · tồn các shop (ĐVT nhỏ nhất). Mã cha cộng dồn cả họ mã (mã con đuôi Z / Q / K…) — rê chuột xem chi tiết">Tồn (kho · shop)</th><th>Lần mua gần nhất</th>{doc.kind === 'order' && <th className="num">Đề xuất</th>}<th className="num">Số lượng</th><th className="num">Đơn giá</th><th>Giá lấy từ</th></tr></thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.sku} className={q(r.sku, r.suggest) > 0 ? 'mh-row-pick' : ''}>

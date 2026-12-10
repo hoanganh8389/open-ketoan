@@ -18,9 +18,10 @@ Ghi (nháp) ──► Duyệt ──► ctx.ledger.submit(sale | sale_return, do
   - thuế theo mã thuế đầu ra của mặt hàng;
   - tên / ĐVT theo danh mục;
   - báo đủ lỗi một lần: mã lạ, chưa có thuế, hình thức thanh toán lạ, thu quá tổng, ghi nợ mà chưa chọn khách.
-- **Trả hàng:**
-  - Số phiếu gốc là phiếu bán của module (cùng cửa hàng) → nối `originalDocKey`, không trả quá số đã bán trừ các phiếu trả đã duyệt.
-  - Số gốc khác (đơn máy bán, phiếu website) → chỉ tham khảo.
+- **Trả hàng** (NT-BH-046): <!-- [2026-11-26 09:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-046: trả theo dòng phiếu gốc (đóng góp) -->
+  - **Bắt buộc** số phiếu gốc là phiếu bán ĐÃ DUYỆT của module (cùng cửa hàng) → nối `originalDocKey`. Số khác (đơn máy bán, phiếu website) bị từ chối.
+  - Mỗi dòng trả mang `originalLineKey` (khoá dòng gốc): máy chủ lấy mã, tên, ĐVT, đơn giá, thuế theo dòng gốc; chiết khấu = chiết khấu dòng gốc × SL trả ÷ SL gốc (trả nốt dòng lấy phần còn lại).
+  - Còn trả tính **theo dòng** (`returnableByLine`): SL dòng gốc − SL đã trả ở các phiếu trả đã duyệt; phiếu trả cũ không có khoá dòng trừ theo mã vào dòng cùng mã, dòng trước trước. Kiểm lúc Ghi và lúc Duyệt.
   - Phiếu bán còn phiếu trả đã duyệt → không bỏ duyệt được.
 - **Kho:** `warehouseCode` của phiếu ghi xuống từng dòng. Tồn theo sổ open-ketoan (kho gốc — chữ chốt §1).
 
@@ -30,6 +31,7 @@ Ghi (nháp) ──► Duyệt ──► ctx.ledger.submit(sale | sale_return, do
 |---|---|---|
 | GET | `/docs?docType=&from=&to=&branchCodes=&status=&search=&page=&pageSize=` | `phieu-ban:read` |
 | GET | `/docs/:id`, `/docs/:id/returnable` | `phieu-ban:read` |
+| GET | `/return-sources?branch=&partnerCode=&search=&from=&to=&open=1` (phiếu bán đã duyệt để chọn làm phiếu gốc, kèm còn trả từng dòng — NT-BH-046) | `phieu-ban:read` |
 | GET | `/quote?branch=&warehouse=&skus=` (giá theo cửa hàng, tồn sổ — cho form) | `phieu-ban:read` |
 | POST / PUT / DELETE | `/docs`, `/docs/:id` (nháp) | `phieu-ban:write` |
 | POST | `/docs/:id/approve`, `/docs/:id/unapprove` | `phieu-ban:write` |
@@ -67,6 +69,19 @@ Nháp (báo giá, hạn hiệu lực) ──Gửi──► hạn mức / nợ qu
 - Copy: `POST /orders/copy` (`from` = `order` / `sale` / `pos`). Đơn máy bán đọc qua action `pos.order.lines` của module pos (`ctx.actions.call`). Giá cửa hàng hôm nay; khuyến mại `core.policy.evaluate` (không gọi được → không áp, `meta.promoSkipped`).
 - Quyền `phieu-ban:giao-hang-lap` (lập chuyến), `phieu-ban:giao-hang-sua` (đổi trạng thái chuyến); copy dùng `phieu-ban:write`.
 - API: `POST /orders/:id/shipments`, `POST /orders/:id/shipments/:shipmentId/status`, `POST /orders/copy`; `GET /order-settings` kèm `ship`.
+
+## Chuyển kho cho đơn thiếu hàng (NT-BH-041) <!-- [2026-11-25 Võ Hoàng] NGHIEM-THU — NT-BH-041: Lập chuyển kho + Giữ lại hàng (đóng góp) -->
+
+```text
+Đã gửi, thiếu (holdShort) ──Lập chuyển kho──► prepare (module: kiểm, giữ chỗ "đang lập", khuôn phiếu)
+                                             → POST /api/v1/kho/transfers (KHO01, phiên người bấm, về kho bán, mode ship)
+                                             → record (body.transfers + lịch sử) | abort (KHO01 từ chối)
+   hàng về kho bán ──Giữ lại hàng──► cân giữ hàng lại: transfer kho bán → KCB (DH…-G<n>); không thêm được → meta.holdNothing
+```
+
+- Kho ứng viên: kho đang dùng cùng cửa hàng (trừ kho bán, KCB, KHG theo cài đặt) → chi nhánh cha (`bizcity_read.branches.parent_code`) → cửa hàng cùng cha; có tồn > 0 ít nhất một mã thiếu (`bizcity_read.stock_on_hand`).
+- Module không tự lập phiếu KHO01: `ctx.actions.call` chỉ gọi action đọc. Màn gọi action Kho trực tiếp; module kiểm trước (quyền `kho:chuyen-kho-lap`, SL ≤ tồn → findings `PHIEU_BAN_TRANSFER_OVER_STOCK` tại `lines[i].qty`, kho lạ → `PHIEU_BAN_TRANSFER_SOURCE`, người khác đang lập → `PHIEU_BAN_ORDER_STATE` `cause: transfer_busy`).
+- API: `GET /orders/:id/transfer-sources`, `POST /orders/:id/transfers` (`step` = `prepare` / `record` / `abort`), `POST /orders/:id/hold`. `GET /orders/:id` kèm `holdShort` (mã còn thiếu, bỏ dịch vụ).
 
 ## Chưa làm (đợt sau)
 

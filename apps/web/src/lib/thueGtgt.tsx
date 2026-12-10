@@ -22,9 +22,15 @@ const THU_TU = ['KCT', '0', '5', '8', '10', 'KKKN'];
 /** Danh sách loại thuế (đệm chung `['tax-codes']`); nạp thuế suất mọi mã vào TAX_RATES. */
 export function useLoaiThue(): LoaiThue[] {
   const q = useQuery({ queryKey: ['tax-codes'], queryFn: () => api.get<LoaiThue[]>('/api/v1/tax-codes'), staleTime: 60_000 });
-  useEffect(() => { for (const t of q.data ?? []) TAX_RATES[t.code] = Number(t.rate); }, [q.data]);
+  useEffect(() => { for (const t of q.data ?? []) { TAX_RATES[t.code] = Number(t.rate); if (t.isLegacy && t.replacedBy) THAY_THE[t.code] = t.replacedBy; } }, [q.data]);
   return q.data ?? [];
 }
+
+// [2026-12-04 09:30 AM Nguyễn Văn Thủy] MH22 — mã thuế cũ (V08, V13K…) khai trên mặt hàng / hoá đơn tự đổi sang loại đang dùng (8, KCT…) khi điền vào phiếu (đóng góp)
+/** Mã cũ → loại đang dùng: nạp từ danh mục (replacedBy) khi có; sẵn các mã hay gặp để dùng được cả trước khi danh mục tải xong. */
+const THAY_THE: Record<string, string> = { V00: '0', V05: '5', V08: '8', V10: '10', V13K: 'KCT', R00K: 'KCT', R00: '0', R05: '5', R08: '8', R10: '10' };
+/** Loại thuế đang dùng của một mã (mã cũ → mã thay thế; mã đang dùng / không biết giữ nguyên). */
+export const maThueMoi = (code: string | null | undefined): string => (code ? THAY_THE[code] ?? code : '');
 
 /** 6 loại cố định đang dùng, theo thứ tự KCT · 0 · 5 · 8 · 10 · KKKN. */
 export const loaiDangDung = (ds: readonly LoaiThue[]): LoaiThue[] =>
@@ -77,7 +83,8 @@ export function ChonThue({ value, onChange, ngay, trong, disabled, className = '
       {dung.map((t) => {
         const het = !conHieuLuc(t, ngay);
         const hl = ghiChuHieuLuc(t);
-        return <option key={t.code} value={t.code} disabled={het && t.code !== value}>{`${nhanLoai(t)}${hl ? ` (${hl})` : ''}${het ? ' — hết hiệu lực' : ''}`}</option>;
+        // [2026-11-25 Nguyễn Văn Thủy] #57 tab Test: ô thuế suất chỉ hiện số thuế suất, hiệu lực để ở chú thích rê chuột (đóng góp)
+        return <option key={t.code} value={t.code} disabled={het && t.code !== value} title={[hl && `Hiệu lực ${hl}`, het && 'hết hiệu lực ở ngày chứng từ'].filter(Boolean).join(' — ') || undefined}>{nhanLoai(t)}</option>;
       })}
     </select>
   );

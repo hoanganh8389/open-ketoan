@@ -11,6 +11,7 @@
  *   readOnlyReason  lý do phiếu chỉ xem (null = sửa được).
  * Sửa giao diện, lời báo, thứ tự nút ở đây là mọi phiếu đổi theo.
  */
+import { SuaNhanhLoi } from '@/components/SuaNhanhLoi';
 import { useKiemLoi } from '../useKiemLoi';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { DockScope, MinimizeButton, useDockWindow } from '@/layout/WindowDock';
@@ -37,7 +38,9 @@ export function readOnlyReason(existing: SavedVoucher | undefined, opts: { exter
 
 export interface ToolButton { key: string; label: ReactNode; icon?: ReactNode; onClick: () => void; disabled?: boolean; title?: string; /** Menu con (nút ▾): các lựa chọn của nút. */ menu?: { key: string; label: string; onClick: () => void }[] }
 
-export function VoucherModal({ title, titleExtra, existing, readOnly, saving, onSave, onSaveNew, onPrint, printSlot, onExport, onDelete, onClose, extraButtons, error, readOnlyText, advisories, total, children }: {
+export function VoucherModal({ title, titleExtra, existing, readOnly, saving, onSave, onSaveNew, onPrint, printSlot, onExport, onDelete, onClose, extraButtons, error, readOnlyText, advisories, total, children, giu }: {
+  /** Giữ phiếu đang mở qua tải lại trang / mất điện (bản nháp ở máy — xem WindowDock). */
+  giu?: { key: string; kind: string; dirty?: boolean; draft: () => unknown };
   title: string;
   /** Ô đứng ngay sau tiêu đề (vd ô Loại phiếu của phiếu thu / chi). */
   titleExtra?: ReactNode;
@@ -63,7 +66,7 @@ export function VoucherModal({ title, titleExtra, existing, readOnly, saving, on
   children: ReactNode;
 }) {
   const cancelled = existing?.status === 'cancelled';
-  const dock = useDockWindow(onClose);
+  const dock = useDockWindow(onClose, giu?.dirty ?? false, giu?.key, giu && { kind: giu.kind, draft: giu.draft });
   // Ctrl + S = Ghi (chỉ hộp thoại trên cùng).
   const mask = useRef<HTMLDivElement>(null);
   // [2026-11-11 Nguyễn Văn Thủy] báo lỗi tại ô: Ghi / Ctrl + S mà ô bắt buộc (nhãn đỏ) còn trống → tô đỏ, chặn (đóng góp)
@@ -99,7 +102,7 @@ export function VoucherModal({ title, titleExtra, existing, readOnly, saving, on
         <div className="vf-body" ref={kl.body} {...kl.bodyProps}>
           {/* [2026-11-11 Nguyễn Văn Thủy] bỏ dải cảnh báo kiểm chuẩn của NGÀY chứng từ khỏi form (không nói về phiếu đang lập; mẫu chuẩn không có) — vẫn ghi bằng chứng khi ghi phiếu (đóng góp) */}
           {children}
-          {error && <div className="alert alert-bad" style={{ margin: '6px 0 0' }}>{error}</div>}
+          {error && <div className="alert alert-bad" style={{ margin: '6px 0 0' }}>{error}<SuaNhanhLoi text={error} /></div>}
           {readOnlyText && !cancelled && <div className="alert alert-warn" style={{ margin: '6px 0 0' }}>{readOnlyText}</div>}
         </div>
         <div className="ct-keys">F9 - Thêm nhanh khách hàng, nhà cung cấp (khi đang ở ô chọn) · Ctrl + S - Ghi · Esc - Hủy</div>

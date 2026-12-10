@@ -1,6 +1,7 @@
 # Đơn đặt hàng (BH20)
 <!-- [2026-11-17 Võ Hoàng] NGHIEM-THU — NT-BH-023: hướng dẫn màn Đơn đặt hàng (đóng góp) -->
 <!-- [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-032: thông tin giao, chuyến giao qua kho KHG, phí ship, COD, copy đơn (đóng góp) -->
+<!-- [2026-11-25 Võ Hoàng] NGHIEM-THU — NT-BH-041: Lập chuyển kho + Giữ lại hàng khi kho bán thiếu (đóng góp) -->
 
 Lập đơn đặt hàng / báo giá cho khách buôn, khách nợ, đơn livestream; giữ hàng cho đơn; giao nhiều lần, mỗi lần sinh một **phiếu bán nháp (BH10)** để kế toán duyệt. Đơn đặt hàng **không** ghi doanh thu — doanh thu, giá vốn ghi khi duyệt phiếu bán. Phiếu nghiệm thu: [NT-BH-023](../nghiem-thu/ban-hang/NT-BH-023-don-dat-hang.md), giao hàng + copy đơn: [NT-BH-032](../nghiem-thu/ban-hang/NT-BH-032-giao-hang-copy-don.md).
 
@@ -24,6 +25,20 @@ Menu trái → **Phần riêng** → **Phiếu bán nhập tay** → **Đơn đ�
 4. Dòng hàng: mã, số lượng; **đơn giá** để trống = giá bán của cửa hàng; chiết khấu, quà như phiếu bán. Bấm **Ghi** — máy chủ tính lại tiền, thuế.
 5. **Thông tin giao** (tuỳ chọn): người nhận, SĐT, địa chỉ giao, **phí ship thu khách**, **hãng vận chuyển** (`SELF` = tự giao, hoặc mã hãng: GHN, GHTK…), mã vận đơn, **tiền COD**. Hiện trên đơn và trên phiếu **In báo giá**. Phí ship và COD là mặc định của chuyến giao đầu tiên.
 
+### Kênh bán (từ 29/11/2026, phiếu NT-BH-067)
+<!-- [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067: ô Kênh bán của đơn đặt hàng (đóng góp) -->
+- Ô **Kênh bán** chọn từ danh mục [Kênh bán hàng](pos-kenh-ban.md); trống = *Gần shop* (offline).
+- Khi Ghi, máy chủ tính khuyến mại theo kênh của đơn: chương trình *Chỉ online* chỉ áp cho đơn kênh online (vd Zalo, Livestream). Copy đơn giữ kênh của đơn gốc.
+- Giao hàng (tại quầy / chuyến giao) → phiếu bán nháp mang kênh của đơn; duyệt phiếu kiểm lại kênh với khuyến mại trên phiếu.
+
+### Loại bán: Bán lẻ / Bán buôn (từ 02/12/2026, phiếu NT-BH-079)
+<!-- [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079: ô Loại bán của đơn đặt hàng, lý do xuất bán buôn (đóng góp) -->
+- Ô **Loại bán**: *Bán lẻ* (mặc định) hoặc *Bán buôn*. Chọn *Bán buôn* cần quyền **Lập phiếu bán buôn** (mặc định chủ đơn vị, kế toán trưởng, kế toán; bỏ / gán ở Phân quyền HT12).
+- Khi Ghi, khuyến mại tính theo **Loại đơn** của BH18: đơn *Bán lẻ* = loại *đơn đặt hàng*, đơn *Bán buôn* = loại *bán sỉ*. Ví dụ chương trình "chỉ đơn bán sỉ, giảm 10 %" chỉ áp cho đơn Bán buôn.
+- Đơn **Đã gửi** (đang giữ hàng) không đổi Loại bán. Giao hàng → phiếu bán nháp mang Loại bán của đơn. Copy đơn giữ Loại bán của đơn gốc.
+- Danh sách có cột và ô lọc **Loại bán**.
+- Thẻ **Cài đặt** → **Lý do xuất bán buôn**: chọn lý do (DM18, ví dụ "Xuất bán buôn"). Phiếu bán Bán buôn ghi sổ mang lý do này — sổ chi tiết lọc theo lý do để xem riêng bán buôn. Tài khoản doanh thu hiện vẫn theo Quy tắc hạch toán (ACC41).
+
 ## Gửi, duyệt
 - **Gửi**: phần mềm kiểm
   - **hạn mức nợ** của khách (danh mục đối tượng): nợ hiện tại + các đơn đang mở chưa giao + đơn này > hạn mức → **Chờ duyệt** ("Vượt hạn mức …: nợ … + đơn mở … + đơn này …"); hạn mức trống / 0 = không giới hạn;
@@ -36,6 +51,13 @@ Menu trái → **Phần riêng** → **Phiếu bán nhập tay** → **Đơn đ�
 Đơn Đã gửi được giữ hàng bằng **phiếu chuyển kho nội bộ** từ kho bán sang kho loại **KCB "Kho hàng chờ bán"** của cửa hàng (số lượng chưa giao). Sổ kho và báo cáo tồn theo kho thấy rõ hàng đang giữ; **máy bán chỉ bán tồn kho mặc định** nên không bán lấn hàng đã giữ. Sửa số lượng đơn → phiếu chuyển bù; Đóng / Huỷ → chuyển phần còn giữ về kho bán.
 
 Loại chứng từ "Chuyển kho" đặt chế độ *chờ duyệt* (ACC14) thì phiếu giữ hàng nằm chờ kế toán duyệt rồi mới chuyển tồn.
+
+### Kho bán thiếu hàng: Lập chuyển kho, Giữ lại hàng
+Khung **Giữ hàng** (cột phải của form đơn) báo "thiếu N" khi đơn Đã gửi chưa giữ đủ. Khi đó có hai nút ([NT-BH-041](../nghiem-thu/ban-hang/NT-BH-041-nut-chuyen-kho-bh20.md)):
+1. **Lập chuyển kho** — hộp thoại liệt kê kho có hàng các mã thiếu: kho khác của cùng cửa hàng (không tính kho bán, KCB, KHG) → chi nhánh cha → cửa hàng cùng cha, kèm tồn từng mã. Chọn **một** kho xuất; số lượng điền sẵn = số thiếu (trừ phần đang chuyển của phiếu trước, nếu có), không quá tồn kho xuất — sửa được. Bấm **Lưu** → phiếu chuyển kho **KHO01** về **kho bán của đơn**, xuất luôn, ghi chú "Chuyển hàng cho đơn đặt hàng DH…". Cùng chi nhánh thì nhận luôn; khác chi nhánh thì chờ thủ kho cửa hàng nhận ở KHO01. Thiếu ở nhiều kho thì lập nhiều lần.
+2. **Giữ lại hàng** — khi hàng đã về kho bán (phiếu đã nhận): phần mềm giữ phần còn thiếu sang KCB như lúc gửi. Chưa có thêm hàng thì báo "Kho bán … chưa có thêm hàng (phiếu CK… chưa nhận)".
+
+Dưới hai nút là các phiếu chuyển của đơn với trạng thái đọc ở KHO01 (Đang chuyển / Đã nhận / Từ chối / Huỷ). Phiếu bị từ chối thì lập lại. Sửa / huỷ phiếu chuyển làm ở KHO01. Cần quyền **Lập phiếu chuyển kho (KHO01)** — không có thì nút Lập chuyển kho mờ, rê chuột thấy quyền thiếu.
 
 ## Giao hàng qua chuyến giao (hai bước qua kho KHG)
 Ở đơn Đã gửi, nhập **Giao lần này** ở từng dòng (≤ số còn lại) rồi bấm **Lập chuyến giao** → chuyến ở trạng thái **Chờ lấy hàng** (hàng còn ở KCB). Bảng **Chuyến giao** dưới dòng hàng có nút theo trạng thái; mỗi lần đổi ghi nhật ký ai đổi, lúc nào:
@@ -73,6 +95,6 @@ Thẻ **Nạp đơn livestream**: chọn cửa hàng, dán bảng từ Excel —
 Thẻ **Cài đặt**: chọn kho KCB giữ hàng cho từng cửa hàng (cần quyền ghi cấu hình). Cửa hàng chưa có kho KCB → khai ở Danh mục kho trước; chưa chọn thì gửi đơn báo "Cửa hàng … chưa có kho loại KCB". Kho KHG, mã phí ship, hình thức COD theo hãng: **Cài đặt bán hàng (BH17)** khối ⑤.
 
 ## Chưa có (đợt sau)
-- Nút "Lập chuyển kho" từ đơn khi cửa hàng thiếu hàng (Q12) — tạm lập tay ở KHO01.
+- Tự giữ hàng ngay khi thủ kho nhận phiếu chuyển ở KHO01 (hiện bấm Giữ lại hàng tay — NT-BH-041 Q5).
 - Đơn đặt hàng ở máy bán (Q9).
 - Nối API hãng vận chuyển (tự cập nhật trạng thái chuyến, mã vận đơn) — NT-BH-032 để người dùng cập nhật tay.

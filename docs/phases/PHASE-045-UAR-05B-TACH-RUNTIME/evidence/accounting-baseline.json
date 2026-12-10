@@ -1,0 +1,26 @@
+{
+ "schema": "phase-045-accounting-baseline@1",
+ "measured_on": "2026-12-05",
+ "status": "PARTIAL — mới có dấu vân tay lược đồ; số dư theo đơn vị / sổ cần fixture (S045-4, chờ Q045-2)",
+ "source_commit": "db6b5218abe98b282c5715e655a40262889282e6",
+ "schema_fingerprint_empty_db": {
+  "tables": 144, "tables_with_row_level_security": 136, "columns": 2118,
+  "columns_md5": "b69a6cf41887efe2f681082d78767840",
+  "rule": "md5 của chuỗi 'bảng:cột:kiểu' nối theo thứ tự (bảng, vị trí cột) trong schema public, DB vừa migrate, chưa có dữ liệu",
+  "migrations": { "app": 207, "platform": 6, "total": 213, "all_have_checksum": true }
+ },
+ "invariants_already_enforced_by_tests": {
+  "where": "apps/api/test/setup.ts → afterAll(assertLedgerInvariants) trong apps/api/test/helpers.ts",
+  "meaning": "sau mỗi tệp test, sổ của các đơn vị tệp đó tạo phải giữ bất biến; tệp vi phạm thì đỏ cả tệp",
+  "note": "đây là oracle kế toán có sẵn, B4 dùng lại, không viết oracle mới (đặc tả §12.3)"
+ },
+ "not_yet_measured": [
+  "số dư theo đơn vị / sổ / tài khoản",
+  "kỳ khoá, kết chuyển (TK 911)",
+  "tồn kho, lô, serial, giá vốn",
+  "công nợ phải thu / phải trả, thuế GTGT",
+  "outbox, idempotency, audit, sequence"
+ ],
+ "why": "B0 chạy trên DB rỗng vừa migrate; số dư có nghĩa chỉ khi có fixture định trước. Fixture dựng từ chính các tệp test hiện có (tạo đơn vị riêng, dữ liệu xác định) và chốt ở S045-4 sau khi chủ dự án phân người ký đối soát (Q045-2).",
+ "digest_rule_proposed": "chuẩn hoá: sắp theo (tenant, book, tài khoản), số tiền là chuỗi thập phân 2 chữ số, bỏ trace ID và timestamp kỹ thuật; sha256 của JSON gọn"
+}

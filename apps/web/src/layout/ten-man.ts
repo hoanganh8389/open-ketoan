@@ -1,4 +1,4 @@
-// [2026-11-11 Nguyễn Văn Thủy] TÊN MÀN — một nơi đặt tên hiển thị theo thói quen kế toán: menu, ô tìm, tiêu đề trang cùng đọc ở đây (đóng góp)
+// [2026-11-11 12:00 AM Nguyễn Văn Thủy] TÊN MÀN — một nơi đặt tên hiển thị theo thói quen kế toán: menu, ô tìm, tiêu đề trang cùng đọc ở đây (đóng góp)
 /**
  * TÊN HIỂN THỊ CỦA MÀN, theo đường dẫn. Menu (menu.ts), ô tìm chức năng (Ctrl + K) và tiêu đề trang (PageHeader) đều lấy tên ở đây,
  * nên đổi tên một màn chỉ sửa một dòng. Màn không có ở đây giữ tên khai ở menu.ts của phân hệ.
@@ -11,7 +11,7 @@ export const TEN_MAN: Record<string, TenMan> = {
   '/nghiep-vu/phieu-thu': { label: 'Thu tiền' },
   '/nghiep-vu/phieu-chi': { label: 'Chi tiền' },
   '/nghiep-vu/phieu-bao-co': { label: 'Thu tiền gửi' },
-  '/nghiep-vu/phieu-bao-no': { label: 'Chi tiền gửi' },
+  '/nghiep-vu/phieu-bao-no': { label: 'Uỷ nhiệm chi' },
   '/quy/phieu-chuyen-tien': { label: 'Chuyển tiền nội bộ' },
   '/quy/so-quy-tien-mat': { label: 'Sổ quỹ tiền mặt' },
   '/quy/so-tien-gui': { label: 'Sổ tiền gửi ngân hàng' },
@@ -20,8 +20,8 @@ export const TEN_MAN: Record<string, TenMan> = {
   '/quy/nhat-ky-chi-tien-khoan-muc': { label: 'Sổ nhật ký chi tiền theo khoản mục' },
   // Mua hàng
   '/mua-hang/tong-hop': { label: 'Chứng từ mua hàng' },
-  '/mua-hang/hoa-don-ncc': { label: 'Xử lý hóa đơn đầu vào' },
-  '/thue/hoa-don-co-quan-thue': { label: 'Hóa đơn từ cơ quan thuế' },
+  '/mua-hang/hoa-don-ncc': { label: 'Xử lý hoá đơn đầu vào' },
+  '/thue/hoa-don-co-quan-thue': { label: 'Hoá đơn từ cơ quan thuế' },
   '/mua-hang/bao-cao': { label: 'Sổ chi tiết mua hàng' },
   '/mua-hang/doi-chieu': { label: 'Tình hình thực hiện đơn mua hàng' },
   '/mua-hang/thuc-hien-chinh-sach': { label: 'Tình hình thực hiện chính sách mua hàng' },
@@ -29,7 +29,7 @@ export const TEN_MAN: Record<string, TenMan> = {
   '/mua-hang/doi-chieu-gia-hop-dong': { label: 'Đối chiếu giá mua theo hợp đồng' },
   '/mua-hang/thuc-hien-hop-dong': { label: 'Tình hình thực hiện hợp đồng mua hàng' },
   '/mua-hang/nhat-ky': { label: 'Nhật ký thao tác mua hàng' },
-  '/mua-hang/han-muc': { label: 'Công nợ NCC' }, // [2026-11-20 Nguyễn Văn Thủy] tên ngắn: hạn mức, khoản đến hạn, quá hạn (đóng góp)
+  '/mua-hang/han-muc': { label: 'Công nợ phải trả nhà cung cấp' }, // [2026-11-20 12:00 AM Nguyễn Văn Thủy] tên ngắn: hạn mức, khoản đến hạn, quá hạn (đóng góp)
   // Bán hàng
   '/ban-hang/phieu-ban': { label: 'Bán hàng' },
   '/ban-hang/tra-lai': { label: 'Trả lại hàng bán' },
@@ -40,27 +40,33 @@ export const TEN_MAN: Record<string, TenMan> = {
   // Kho
   '/kho/chuyen-kho': { label: 'Chuyển kho' },
   '/kho/kiem-ke': { label: 'Kiểm kê kho' },
-  '/ban-hang/xuat-dieu-chinh': { label: 'Xuất kho điều chỉnh' },
+  // [2026-11-26 03:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-044: BH06 nay ở /app/xuat-dieu-chinh (module) (đóng góp)
+  '/app/xuat-dieu-chinh': { label: 'Xuất kho điều chỉnh' },
+  // [2026-11-28 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-056: KHO04 (đóng góp)
+  '/app/de-nghi-dieu-chuyen': { label: 'Đề nghị điều chuyển' },
   '/nghiep-vu/tinh-gia-von': { label: 'Tính giá vốn' },
   '/bao-cao/nhap-xuat-ton': { label: 'Tổng hợp tồn kho' },
   '/bao-cao/so-chi-tiet-hang-hoa': { label: 'Sổ chi tiết vật tư hàng hóa' },
   '/bao-cao/chuyen-kho': { label: 'Sổ chuyển kho nội bộ' },
-  '/kho/ton-theo-lo': { label: 'Tổng hợp tồn kho theo lô' },
+  '/kho/ton-theo-lo': { label: 'Tổng hợp tồn kho theo lô, hạn dùng' },
+  '/kho/bao-cao-lo-han': { label: 'Tổng hợp tồn kho theo lô, hạn dùng' },
   // Công cụ dụng cụ, tài sản cố định
   '/tai-san/cong-cu': { label: 'Quản lý công cụ dụng cụ' },
-  '/tai-san/chi-phi-tra-truoc': { label: 'Chi phí trả trước' },
-  '/bao-cao/phan-bo-chi-phi': { label: 'Bảng tính phân bổ chi phí trả trước' },
+  '/tai-san/chi-phi-tra-truoc': { label: 'Chi phí chờ phân bổ' },
+  '/bao-cao/phan-bo-chi-phi': { label: 'Bảng tính phân bổ chi phí chờ phân bổ' },
   '/bao-cao/theo-doi-tscd-ccdc': { label: 'Sổ theo dõi tài sản, công cụ dụng cụ' },
   '/tai-san/tscd': { label: 'Ghi tăng tài sản cố định' },
   '/tai-san/ghi-giam': { label: 'Ghi giảm tài sản cố định' },
   '/tai-san/khau-hao': { label: 'Tính khấu hao' },
+  '/tai-san/ghi-giam-ccdc': { label: 'Ghi giảm công cụ dụng cụ' },
+  '/tai-san/ghi-giam-tra-truoc': { label: 'Ghi giảm chi phí chờ phân bổ' },
   '/tai-san/danh-gia-lai': { label: 'Đánh giá lại tài sản' },
   '/tai-san/dieu-chuyen': { label: 'Điều chuyển tài sản' },
   '/tai-san/kiem-ke': { label: 'Kiểm kê tài sản' },
   '/bao-cao/so-tai-san': { label: 'Sổ tài sản cố định' },
   '/bao-cao/tai-san': { label: 'Tổng hợp tài sản cố định' },
   // Thuế
-  '/thue/hoa-don-rui-ro': { label: 'Danh sách hóa đơn, NCC có rủi ro' },
+  '/thue/hoa-don-rui-ro': { label: 'Danh sách hoá đơn, NCC có rủi ro' },
   '/thue/tong-hop': { label: 'Bảng tổng hợp quyết toán thuế GTGT năm' },
   // Tổng hợp
   '/nghiep-vu/phieu-ke-toan': { label: 'Chứng từ nghiệp vụ khác' },
@@ -89,8 +95,8 @@ export const TEN_MAN: Record<string, TenMan> = {
   '/ke-hoach/dinh-muc': { label: 'Định mức chi phí' },
   '/bang-dieu-khien': { label: 'Phân tích tài chính' },
   // Danh mục
-  '/danh-muc/mat-hang': { label: 'Quản lý mặt hàng' },
-  '/danh-muc/phan-loai-hang': { label: 'Danh mục nhóm hàng' },
+  '/danh-muc/mat-hang': { label: 'Danh sách hàng hoá, dịch vụ' },
+  '/danh-muc/phan-loai-hang': { label: 'Danh mục hàng hoá, dịch vụ' },
   '/danh-muc/don-vi-tinh': { label: 'Đơn vị tính' },
   '/danh-muc/kho': { label: 'Kho', code: 'DM17' },
   '/danh-muc/loai-kho': { label: 'Loại kho', code: 'DM18' },
@@ -100,9 +106,11 @@ export const TEN_MAN: Record<string, TenMan> = {
   '/danh-muc/bo-phan': { label: 'Phòng ban' },
   '/danh-muc/khoan-muc': { label: 'Khoản mục chi phí' },
   '/danh-muc/hop-dong': { label: 'Hợp đồng' },
+  '/danh-muc/loai-hop-dong': { label: 'Loại hợp đồng' },
+  '/danh-muc/hop-dong/chi-tiet': { label: 'Hợp đồng · chi tiết' },
   '/danh-muc/vu-viec': { label: 'Vụ việc' },
   '/danh-muc/du-an': { label: 'Công trình, dự án' },
-  '/danh-muc/loai-tai-san': { label: 'Loại tài sản cố định' },
+  '/danh-muc/loai-tai-san': { label: 'Nhóm, loại tài sản' },
   '/danh-muc/nhom-ccdc': { label: 'Loại công cụ dụng cụ' },
   '/danh-muc/nguon-von': { label: 'Nguồn vốn' },
   '/danh-muc/muc-dich-su-dung': { label: 'Mục đích sử dụng' },

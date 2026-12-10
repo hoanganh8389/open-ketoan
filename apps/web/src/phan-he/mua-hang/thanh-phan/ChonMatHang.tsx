@@ -17,7 +17,9 @@ import { BrandInput } from '../chung';
 export type CatalogItem = { sku: string; name: string; unit: string; brandCode: string | null; taxInCode?: string | null };
 
 // [2026-11-19 Nguyễn Văn Thủy] đã chọn nhãn hàng (nhóm cấp 2) thì chỉ tìm / chọn được mặt hàng thuộc nhãn đó (đóng góp)
-export function ChonMatHang({ title = 'Thêm mặt hàng — bấm vào dòng để thêm', initial = '', existing, repeat, onPick, onPickAll, footer, prefer, onClose, brands: only, skus }: {
+export function ChonMatHang({ title = 'Thêm mặt hàng — bấm vào dòng để thêm', initial = '', existing, repeat, onPick, onPickAll, footer, prefer, onClose, brands: only, skus, group }: {
+  /** Chỉ mặt hàng thuộc nhóm này (cả nhóm con) — vd phiếu chi phí chỉ tìm trong nhóm Dịch vụ. */
+  group?: string;
   /** Chỉ mặt hàng thuộc các nhãn này (trống = mọi nhãn). */
   brands?: string[];
   /** Chỉ các mã này — hàng hoá của hợp đồng (trống = không khoanh). */
@@ -44,9 +46,9 @@ export function ChonMatHang({ title = 'Thêm mặt hàng — bấm vào dòng đ
   const [size, setSize] = useState(100);
   const [hi, setHi] = useState(0);
   const [added, setAdded] = useState(0);
-  const enabled = text.trim().length >= 2 || Boolean(brand) || Boolean(onlyKey) || Boolean(skuKey);
-  const q = useQuery({ queryKey: ['catalog', 'pick-products', text.trim(), brand, size, onlyKey, skuKey], enabled, staleTime: 30_000,
-    queryFn: async () => (await api.getPage<CatalogItem[]>('/api/v1/products', { search: text.trim() || undefined, brand: brand || undefined, brands: !brand && onlyKey ? onlyKey : undefined, skus: skuKey || undefined, status: 'active', pageSize: size })).data });
+  const enabled = text.trim().length >= 2 || Boolean(brand) || Boolean(onlyKey) || Boolean(skuKey) || Boolean(group);
+  const q = useQuery({ queryKey: ['catalog', 'pick-products', text.trim(), brand, size, onlyKey, skuKey, group], enabled, staleTime: 30_000,
+    queryFn: async () => (await api.getPage<CatalogItem[]>('/api/v1/products', { search: text.trim() || undefined, brand: brand || undefined, brands: !brand && onlyKey ? onlyKey : undefined, skus: skuKey || undefined, group: group || undefined, status: 'active', pageSize: size })).data });
   // Mã đúng tuyệt đối (gõ / quét) lên đầu để Enter là thêm đúng mã đó.
   const list = [...(q.data ?? [])].sort((a, b) => Number(b.sku.toLowerCase() === text.trim().toLowerCase()) - Number(a.sku.toLowerCase() === text.trim().toLowerCase()));
   const can = (p: CatalogItem) => repeat || !existing.has(p.sku);
@@ -58,7 +60,7 @@ export function ChonMatHang({ title = 'Thêm mặt hàng — bấm vào dòng đ
     const t = text.trim();
     if (!t) return;
     let p = list.find((x) => x.sku.toLowerCase() === t.toLowerCase());
-    if (!p && (q.isFetching || !q.data)) p = (await api.getPage<CatalogItem[]>('/api/v1/products', { search: t, brands: onlyKey || undefined, skus: skuKey || undefined, status: 'active', pageSize: 5 }).catch(() => ({ data: [] as CatalogItem[] }))).data.find((x) => x.sku.toLowerCase() === t.toLowerCase());
+    if (!p && (q.isFetching || !q.data)) p = (await api.getPage<CatalogItem[]>('/api/v1/products', { search: t, brands: onlyKey || undefined, skus: skuKey || undefined, group: group || undefined, status: 'active', pageSize: 5 }).catch(() => ({ data: [] as CatalogItem[] }))).data.find((x) => x.sku.toLowerCase() === t.toLowerCase());
     const target = p ?? list[hi];
     if (!target || !can(target)) return;
     pick(target);
@@ -87,7 +89,7 @@ export function ChonMatHang({ title = 'Thêm mặt hàng — bấm vào dòng đ
           <thead><tr><th style={{ width: 130 }}>Mã hàng</th><th>Tên hàng</th><th style={{ width: 80 }}>ĐVT</th><th style={{ width: 150 }}>Nhãn</th><th style={{ width: 120 }} /></tr></thead>
           <tbody>
             {list.map((p, k) => { const has = existing.get(p.sku); return (
-              <tr key={p.sku} className={`${has && !repeat ? 'is-added' : ''} ${k === hi ? 'is-hi' : ''}`} onClick={() => { setHi(k); pick(p); }} onMouseEnter={() => setHi(k)} title={has && !repeat ? 'Đã có trong bảng' : 'Bấm để thêm'}>
+              <tr key={p.sku} className={`${has && !repeat ? 'is-added' : ''} ${k === hi ? 'is-hi' : ''}`} onClick={() => { setHi(k); pick(p); }} onMouseEnter={() => setHi(k)} title={has && !repeat ? 'Đã có trong bảng' : 'Chọn để thêm'}>
                 <td className="mono">{p.sku}</td><td>{p.name}</td><td>{p.unit}</td><td>{brands.find((b) => b.code === p.brandCode)?.name ?? p.brandCode ?? ''}</td>
                 <td>{has ? <span className="mh-ok">✓ {has}</span> : null}{(!has || repeat) && <span className="ckma-add">{has ? ' + thêm' : '+ Thêm'}</span>}</td>
               </tr>); })}

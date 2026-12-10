@@ -7,7 +7,7 @@ export default defineAction({
   permission: 'pos:sell', effect: 'read', idempotency: 'none',
   errors: ['VALIDATION_ERROR'],
   input: z.object({ q: z.string().max(100).default(''), scope: z.enum(['branch', 'all']).optional() }),
-  output: z.array(z.record(z.unknown())),
+  output: z.array(z.record(z.string(), z.unknown())),
   expose: { http: { method: 'GET', path: '/customers' }, mcp: false, ai: 'read' },
   handler: async (ctx, { q }) => ctx.data.module(async (tx) => searchCustomers(tx, q)),
 });

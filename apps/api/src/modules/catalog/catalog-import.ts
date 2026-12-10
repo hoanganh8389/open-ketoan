@@ -9,8 +9,8 @@
  */
 import { inSavepoint, type ActionTx } from '@bizcity/platform/core/actions';
 import { writeAudit } from '../../core/audit.js';
-import { saveProduct, type ProductInput } from './catalog.service.js';
-import { parentFromSku } from './sku-rule.js';
+import { saveProduct, shelfLifeOf, type ProductInput, type ShelfLifeInput } from './catalog.service.js';
+import { laMaTienTo, parentFromSku } from './sku-rule.js';
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -20,6 +20,8 @@ export interface ImportRow {
   postingGroupCode?: string; taxOutCode?: string; taxInCode?: string; vatRate?: string; isActive?: string;
   // [2026-11-20 kiennt] NT-DM-014 — mã hoá từng cấp (như tệp Xuất DM11) và barcode (đóng góp)
   industrySku?: string; brandSku?: string; groupSku?: string; barcode?: string;
+  // [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng ("2 tháng", "3 ngày", "1 năm"; "Không" = bỏ khai) + mốc tính (NSX / Ngày nhập) (đóng góp)
+  shelfLife?: string; shelfLifeBasis?: string;
 }
 /** Thông tin hiển thị một mặt hàng (bước xem trước): cùng khoá với cột Excel, giá trị là chữ để hiện. */
 export type ShowValues = Partial<Record<Exclude<keyof ImportRow, 'row'>, string>>;
@@ -33,25 +35,45 @@ const NO = new Set(['không', 'khong', '0', 'false', 'no', 'ngừng', 'ngung', '
 // [2026-11-19 kiennt] NT-DM-012 — thuế suất → loại thuế cố định (một loại cho bán và mua); mã cũ đổi sang loại tương ứng, chưa xác định thì báo lỗi (đóng góp)
 const VAT: Record<string, string> = { kct: 'KCT', '0': '0', '5': '5', '8': '8', '10': '10', kkkn: 'KKKN' };
 const low = (s: string) => s.trim().toLowerCase();
+// [2026-11-30 11:17 AM kiennt] NT-DM-020 — đọc / hiện thời hạn sử dụng; tháng = 30 ngày, năm = 365 ngày (đóng góp)
+const DV_HSD: Record<string, ShelfLifeInput['unit']> = { 'ngày': 'day', ngay: 'day', day: 'day', days: 'day', d: 'day', 'tháng': 'month', thang: 'month', month: 'month', months: 'month', m: 'month', 'năm': 'year', nam: 'year', year: 'year', years: 'year', y: 'year' };
+const TEN_DV_HSD: Record<ShelfLifeInput['unit'], string> = { day: 'ngày', month: 'tháng', year: 'năm' };
+const MOC_HSD: Record<string, ShelfLifeInput['basis']> = { nsx: 'mfg', 'ngày sản xuất': 'mfg', 'ngay san xuat': 'mfg', 'sản xuất': 'mfg', mfg: 'mfg', 'ngày nhập': 'receipt', 'ngay nhap': 'receipt', 'ngày nhập hàng': 'receipt', 'ngay nhap hang': 'receipt', 'nhập hàng': 'receipt', 'nhập': 'receipt', receipt: 'receipt' };
+export const docThoiHan = (v: string): { value: number; unit: ShelfLifeInput['unit'] } | 'clear' | null => {
+  const t = low(v);
+  if (NO.has(t) || t === '-' || t === 'bỏ') return 'clear';
+  const m = /^(\d+)\s*([\p{L}]+)$/u.exec(t);
+  const unit = m ? DV_HSD[m[2]!] : undefined;
+  const value = m ? Number(m[1]) : NaN;
+  return unit && Number.isInteger(value) && value > 0 && value <= 36500 ? { value, unit } : null;
+};
+const hienThoiHan = (x: ShelfLifeInput | null) => (x ? `${x.value} ${TEN_DV_HSD[x.unit]}` : '');
+const hienMoc = (x: ShelfLifeInput | null) => (x ? (x.basis === 'mfg' ? 'NSX' : 'Ngày nhập') : '');
 
 // [2026-11-03 11:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 6 (action theo lô): cả tệp một giao dịch, mỗi dòng một SAVEPOINT
+// [2026-12-04 11:40 AM Nguyễn Văn Thủy] DM10 — bỏ nhóm hạch toán: cột / trường cũ nhận nhưng bỏ qua, không kiểm, không ghi (đóng góp)
 export async function importProducts(trx: ActionTx, tenantId: string, actor: string, rows: ImportRow[], dryRun: boolean, by?: string) {
-  const [products, classes, groups, taxes] = await Promise.all([
-    trx.selectFrom('products').select(['sku', 'name', 'unit', 'note', 'group_code', 'industry_code', 'brand_code', 'type_code', 'posting_group_code', 'tax_out_code', 'tax_in_code', 'is_active', 'barcode'])
+  const [products, classes, taxes] = await Promise.all([
+    trx.selectFrom('products').select(['sku', 'name', 'unit', 'note', 'group_code', 'industry_code', 'brand_code', 'type_code', 'tax_out_code', 'tax_in_code', 'is_active', 'barcode', 'shelf_life_value', 'shelf_life_unit', 'shelf_life_basis'])
       .where('tenant_id', '=', tenantId).execute(),
-    trx.selectFrom('item_classes').select(['kind', 'code', 'name', 'parent_code', 'sku_code']).where('tenant_id', '=', tenantId).execute(),
-    trx.selectFrom('product_posting_groups').select('code').where('tenant_id', '=', tenantId).execute(),
+    trx.selectFrom('item_classes').select(['kind', 'code', 'name', 'parent_code', 'sku_code', 'flexible_code']).where('tenant_id', '=', tenantId).execute(),
     trx.selectFrom('tax_codes').select(['code', 'direction', 'is_active', 'is_legacy', 'replaced_by']).where('tenant_id', '=', tenantId).execute(),
   ]);
   const existing = new Map(products.map((p) => [p.sku, p.unit]));
   const className = new Map(classes.map((c) => [`${c.kind}|${c.code}`, c.name]));
-  const showClass = (kind: string, c: string | null | undefined) => (c ? `${c} — ${className.get(`${kind}|${c}`) ?? ''}`.replace(/ — $/, '') : '');
+  // [2026-11-27 kiennt] NT-DM-019 — màn kiểm tra hiện MÃ NHƯ DM11 (mã ngành / nhãn / nhóm dùng ghép mã hàng — sku_code), không hiện mã nội bộ
+  // tự đánh số (vd "11 — Sữa bột" thay vì "2 — Sữa bột"). Ngành / nhãn lưu ở loại riêng thì lấy sku_code của nút cùng mã trên cây nhóm hàng;
+  // mục không có mã DM11 (mã tự đặt như NH-IMP) thì hiện mã như cũ (đóng góp)
+  const classSku = new Map(classes.filter((c) => c.sku_code).map((c) => [`${c.kind}|${c.code}`, c.sku_code!]));
+  const maHien = (kind: string, c: string) => classSku.get(`${kind}|${c}`) ?? classSku.get(`group|${c}`) ?? c;
+  const showClass = (kind: string, c: string | null | undefined) => (c ? `${maHien(kind, c)} — ${className.get(`${kind}|${c}`) ?? ''}`.replace(/ — $/, '') : '');
   const beforeOf = new Map(products.map((p) => [p.sku, {
     sku: p.sku, name: p.name, unit: p.unit, note: p.note, groupCode: showClass('group', p.group_code), industryCode: showClass('industry', p.industry_code),
-    brandCode: showClass('brand', p.brand_code), typeCode: showClass('type', p.type_code), postingGroupCode: p.posting_group_code ?? '',
+    brandCode: showClass('brand', p.brand_code), typeCode: showClass('type', p.type_code),
     taxOutCode: p.tax_out_code ?? '', taxInCode: p.tax_in_code ?? '', isActive: p.is_active ? 'Có' : 'Không', barcode: p.barcode ?? '',
+    shelfLife: hienThoiHan(shelfLifeOf(p)), shelfLifeBasis: hienMoc(shelfLifeOf(p)),
   } satisfies ShowValues]));
-  const groupSet = new Set(groups.map((g) => g.code));
+  const hsdCu = new Map(products.map((p) => [p.sku, shelfLifeOf(p)]));
   /** Mã (loại cố định hoặc mã cũ) → loại thuế cố định; mã cũ chưa xác định loại → lỗi. */
   const loaiThue = (raw: string): { code?: string; error?: string } => {
     const t = taxes.find((x) => x.code === raw);
@@ -92,9 +114,32 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
   const isKind = (kind: string, code: string | undefined) => Boolean(code && classes.some((c) => c.kind === kind && c.code === code));
   const inFile = new Set(rows.map((r) => (r.sku ?? '').trim().toUpperCase()).filter(Boolean));
   const seen = new Map<string, number>();
+  // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — nhóm MÃ LINH ĐỘNG (Dịch vụ, TSCĐ, CCDC… — 0222): mã = ghép tiền tố nhóm linh động + 6 số, để trống
+  //   mã thì tự cấp (chạy tiếp mã đang có + mã đã cấp trong tệp); không bắt nhóm tới cấp 3, không áp luật mã số ngành / nhãn / nhóm (đóng góp)
+  const tienTo = (g: string | undefined) => { if (!g) return null; const up: typeof classes = []; for (let x = groupBy.get(g), n = 0; x && n < 50; x = x.parent_code ? groupBy.get(x.parent_code) : undefined, n++) up.unshift(x); return up.filter((x) => x.flexible_code && x.sku_code).map((x) => x.sku_code).join('') || null; };
+  const soCuoi = new Map<string, number>();
+  const capMa = (prefix: string) => {
+    if (!soCuoi.has(prefix)) {
+      const re = new RegExp(`^${prefix}([0-9]{6})$`);
+      const ma = [...products.map((p) => p.sku), ...rows.map((x) => (x.sku ?? '').trim().toUpperCase())].map((x) => re.exec(x)?.[1]).filter(Boolean).map(Number);
+      soCuoi.set(prefix, ma.length ? Math.max(...ma) : 0);
+    }
+    const n = soCuoi.get(prefix)! + 1;
+    soCuoi.set(prefix, n);
+    return prefix + String(n).padStart(6, '0');
+  };
+  // Nhóm của dòng trước khi cấp mã: cột Nhóm hàng (tên / đường dẫn / mã), không có thì cột Ngành hàng (nhóm cấp 1, vd "Dịch vụ").
+  const nhomTruoc = (r: ImportRow) => {
+    const v = r.groupCode?.trim(); if (v) return findClass('group', v) ?? undefined;
+    const n = r.industryCode?.trim(); if (!n) return undefined;
+    const ds = [...groupBy.values()].filter((c) => low(c.name) === low(n) || c.code === n);
+    return ds.length === 1 ? ds[0]!.code : undefined;
+  };
   const checked = rows.map((r) => {
     const errors: string[] = [];
-    const sku = (r.sku ?? '').trim();
+    let sku = (r.sku ?? '').trim();
+    const tt0 = tienTo(nhomTruoc(r));
+    if (!sku && tt0 && r.name?.trim()) sku = capMa(tt0);
     const input: ProductInput & Record<string, unknown> = {};
     if (!sku) errors.push('Thiếu mã hàng');
     else if (/\s/.test(sku)) errors.push(`Mã hàng "${sku}" có khoảng trắng`);
@@ -106,10 +151,10 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
       if (ps) {
         if (!existing.has(ps) && !inFile.has(ps)) errors.push(`Mã cha ${ps} chưa có — khai mã cha trước (hoặc thêm dòng mã cha vào tệp)`);
         // [2026-11-20 kiennt] NT-DM-013 — phần cuối nhận cả chữ số: câu báo ghi "ký tự" (đóng góp)
-        if (sku.length - ps.length > 2) errors.push(`Mã biến thể chỉ thêm tối đa 2 ký tự quanh mã cha ${ps}`);
+        if (sku.length - ps.length > (laMaTienTo(ps) ? 3 : 2)) errors.push(`Mã biến thể chỉ thêm tối đa 2 ký tự quanh mã cha ${ps}`);
         // [2026-11-21 kiennt] NT-DM-018 — mã biến thể mới chỉ thêm ở cuối mã cha (đóng góp)
         if (!sku.toUpperCase().startsWith(ps)) errors.push(`Mã biến thể mới chỉ thêm ở cuối mã cha ${ps} (không thêm chữ ở đầu)`);
-      } else if (/[A-Z]$/i.test(sku) || (/^[A-Z]/i.test(sku) && !/^[A-Z][0-9]{8}$/i.test(sku))) {
+      } else if (!laMaTienTo(sku) && (/[A-Z]$/i.test(sku) || (/^[A-Z]/i.test(sku) && !/^[A-Z][0-9]{8}$/i.test(sku)))) {
         errors.push('Mã hàng mới không được có chữ ở đầu hoặc cuối (mã biến thể phải giữ nguyên mã cha đã có)');
       }
     }
@@ -127,7 +172,6 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
     if (r.barcode?.trim()) { if (r.barcode.trim().length > 500) errors.push('Barcode tối đa 500 ký tự'); else input.barcode = r.barcode.trim(); }
     // [2026-11-20 kiennt] NT-DM-014 L1 — ghép nhóm hàng theo cây Ngành → Nhãn → Nhóm của cùng dòng (tên, mã nội bộ hoặc mã hoá):
     //   nhãn tra dưới đúng ngành, nhóm tra dưới đúng nhãn; không thấy → lỗi, không tự gán sang nhánh khác (đóng góp)
-    { const v = r.typeCode?.trim(); if (v) { const c = findClass('type', v); if (c) input.typeCode = c; else errors.push(`Loại hàng "${v}" chưa có trong danh mục`); } }
     const iv = r.industryCode?.trim() ?? ''; const isku = r.industrySku?.trim() ?? '';
     const bv = r.brandCode?.trim() ?? ''; const bsku = r.brandSku?.trim() ?? '';
     const gv = r.groupCode?.trim() ?? ''; const gsku = r.groupSku?.trim() ?? '';
@@ -160,6 +204,9 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
       else if (cha && !ngoaiCay && (findClass('group', gv || gsku) || gsku)) {
         errors.push(`Nhóm hàng "${gv || gsku}" không có dưới ${nhan ? `nhãn ${ten(nhan)}${nganh ? ` (ngành ${ten(nganh)})` : ''}` : `ngành ${ten(nganh!)}`} — sửa cột Nhóm hàng / Ngành / Nhãn cho khớp danh mục`);
       } else errors.push(`Nhóm hàng "${gv || gsku}" chưa có trong danh mục`);
+    } else if (!errors.length && !ngoaiCay && tienTo(nhan ?? nganh)) {
+      // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — chỉ ghi ngành / nhãn thuộc cây MÃ LINH ĐỘNG (vd Ngành = Dịch vụ): nhóm = nút sâu nhất đã ghi (đóng góp)
+      input.groupCode = nhan ?? nganh;
     } else if (!errors.length && !ngoaiCay) {
       // Chỉ ghi ngành / nhãn (không nhóm): ghi ngành / nhãn theo cây cho mặt hàng đã có.
       if (nganh && isKind('industry', nganh)) input.industryCode = nganh;
@@ -168,10 +215,10 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
     const g = input.groupCode as string | undefined;
     if (!existing.has(sku) && !ps) {
       if (!g && !r.groupCode?.trim()) errors.push('Mặt hàng mới phải có Nhóm hàng (tới nhóm cấp 3)');
-      else if (g && levelOf(g) < 3) errors.push(`Nhóm hàng "${groupBy.get(g)?.name ?? g}" mới là nhóm cấp ${levelOf(g)} — phải chọn tới nhóm cấp 3`);
+      else if (g && !tienTo(g) && levelOf(g) < 3) errors.push(`Nhóm hàng "${groupBy.get(g)?.name ?? g}" mới là nhóm cấp ${levelOf(g)} — phải chọn tới nhóm cấp 3`);
     }
     // [2026-11-20 kiennt] NT-DM-014 L1 — mã mới 9 số: 6 số đầu (ngành 2 + nhãn 3 + nhóm 1) phải khớp đoạn mã đã khai của nhóm (đóng góp)
-    if (!existing.has(sku) && !ps && g && /^[0-9]{9}$/.test(sku)) {
+    if (!existing.has(sku) && !ps && g && !tienTo(g) && /^[0-9]{9}$/.test(sku)) {
       const segs = chainOfG(g).map((c) => groupBy.get(c)?.sku_code ?? '');
       const lens = [2, 3, 1];
       if (segs.length === 3 && segs.every((x, i) => new RegExp(`^[0-9]{${lens[i]}}$`).test(x)) && !sku.startsWith(segs.join(''))) {
@@ -192,22 +239,39 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
       if (k.error) errors.push(k.error);
       else { input.taxOutCode = k.code; input.taxInCode = k.code; }
     }
-    // [2026-11-17 09:11 PM kiennt] NT-DM-003 E3 — mặt hàng mới (mã chính) bắt buộc thuế suất GTGT như form; mã biến thể theo mã cha (đóng góp)
-    if (sku && isNew && !ps && !input.taxOutCode && !r.taxOutCode?.trim() && !vr) errors.push('Mặt hàng mới phải có Thuế suất GTGT (KCT, 0, 5, 8, 10 hoặc KKKN)');
-    const pg = r.postingGroupCode?.trim();
-    if (pg) { if (groupSet.has(pg)) input.postingGroupCode = pg; else errors.push(`Nhóm hạch toán "${pg}" chưa có`); }
+    // [2026-11-30 04:20 PM kiennt] NT-DM-021 — thuế suất GTGT không bắt buộc (bỏ lỗi NT-DM-003 E3); mã chính mới chưa khai thì cột hiện "Chưa khai" để kế toán thấy (đóng góp)
+    const chuaKhaiThue = Boolean(sku && isNew && !ps && !input.taxOutCode && !r.taxOutCode?.trim() && !vr);
     for (const [key, label] of [['taxOutCode', 'Mã VAT ra'], ['taxInCode', 'Mã VAT vào']] as const) {
       const v = r[key]?.trim();
       if (v) { const k = loaiThue(v); if (k.code) input[key] = k.code; else errors.push(`${label}: ${k.error}`); }
+    }
+    // [2026-11-30 11:17 AM kiennt] NT-DM-020 — Thời hạn sử dụng + HSD tính từ: trống = giữ nguyên; chỉ ghi mốc thì đổi mốc của thời hạn đang có (đóng góp)
+    {
+      const th = r.shelfLife?.trim() ?? ''; const mc = r.shelfLifeBasis?.trim() ?? '';
+      const cu = isNew ? null : hsdCu.get(sku) ?? null;
+      const moc = mc ? MOC_HSD[low(mc)] : undefined;
+      if (mc && !moc) errors.push(`HSD tính từ "${mc}" không hiểu — ghi NSX hoặc Ngày nhập`);
+      if (th) {
+        const x = docThoiHan(th);
+        if (x === null) errors.push(`Thời hạn sử dụng "${th}" không hiểu — ghi số + ngày / tháng / năm, vd "3 ngày", "2 tháng", "1 năm" (Không = bỏ khai)`);
+        else if (x === 'clear') input.shelfLife = null;
+        else input.shelfLife = { ...x, basis: moc ?? cu?.basis ?? 'mfg' };
+      } else if (moc) {
+        if (cu) input.shelfLife = { ...cu, basis: moc };
+        else errors.push('Có HSD tính từ nhưng chưa có Thời hạn sử dụng — ghi thêm cột Thời hạn sử dụng');
+      }
     }
     const act = r.isActive?.trim();
     if (act) { if (YES.has(low(act))) input.isActive = true; else if (NO.has(low(act))) input.isActive = false; else errors.push(`Theo dõi "${act}" không hiểu — ghi Có / Không`); }
     if (!isNew && !errors.length && Object.keys(input).length === 0) errors.push('Không có thông tin nào để cập nhật');
     // Hiển thị: giá trị đã tra được (phân loại "mã — tên"), không tra được thì giữ chữ trong tệp.
-    const values: ShowValues = { sku, name, unit, note: r.note?.trim() ?? '', postingGroupCode: pg ?? '', taxOutCode: (input.taxOutCode as string | undefined) ?? r.taxOutCode?.trim() ?? '', taxInCode: (input.taxInCode as string | undefined) ?? r.taxInCode?.trim() ?? '',
-      isActive: input.isActive === undefined ? act ?? '' : input.isActive ? 'Có' : 'Không', barcode: r.barcode?.trim() ?? '' };
+    const values: ShowValues = { sku, name, unit, note: r.note?.trim() ?? '', taxOutCode: (input.taxOutCode as string | undefined) ?? r.taxOutCode?.trim() ?? '', taxInCode: (input.taxInCode as string | undefined) ?? r.taxInCode?.trim() ?? '',
+      isActive: input.isActive === undefined ? act ?? '' : input.isActive ? 'Có' : 'Không', barcode: r.barcode?.trim() ?? '',
+      shelfLife: input.shelfLife === undefined ? r.shelfLife?.trim() ?? '' : input.shelfLife === null ? 'Không' : hienThoiHan(input.shelfLife),
+      shelfLifeBasis: input.shelfLife ? hienMoc(input.shelfLife) : r.shelfLifeBasis?.trim() ?? '' };
     for (const [key, kind] of CLASS) values[key] = input[key] ? showClass(kind, input[key] as string) : r[key]?.trim() ?? '';
     if (isNew && !errors.length && !values.isActive) values.isActive = 'Có';
+    if (chuaKhaiThue) values.vatRate = 'Chưa khai — POS không bán được; phiếu bán / mua phải chọn thuế tay';
     return { row: r.row, sku, isNew, isVariant: Boolean(ps), input, errors, values, before: isNew ? undefined : beforeOf.get(sku) };
   });
   // Mã cha trong tệp bị lỗi → mã biến thể của nó cũng không ghi được.

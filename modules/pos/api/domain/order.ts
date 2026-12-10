@@ -1,6 +1,6 @@
 /**
  * Nghiệp vụ thuần của đơn bán tại quầy (kế hoạch module POS đợt W1, phiếu NT-BH-004): tính tiền dòng, tách thuế, kiểm thanh toán, dựng bản
- * chụp đơn trả cho máy và chứng từ `sale` (bizcity_ledger_intake@1) nộp qua ctx.ledger.submit. Không I/O: action đọc danh mục
+ * chụp đơn trả cho máy và chứng từ `sale` (bizcity_ledger_intake@1) nộp qua ctx.port(LEDGER).submit. Không I/O: action đọc danh mục
  * rồi truyền vào đây, test thuần chạy được không cần CSDL.
  *
  * Tiền tính như máy bán và POS đang chạy (tgs_pos_react packages/pos-core: cart.ts lineNetExact / lineNet, tax.ts lineAmounts):
@@ -12,6 +12,9 @@ import type { ManualDiscount, OrderDraft, OrderLineDraft } from './schema.js';
 import { customerInvoiceInfoOf } from './schema.js';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-026: voucher TGS (chiết khấu) / hãng (dòng thanh toán) trên đơn (đóng góp)
 import { planDiscounts, planPayments, type QuotedVoucher, type VoucherUse } from './voucher.js';
+import { splitLineByLots } from './lot-split.js';
+// [2026-12-04 01:35 PM Võ Hoàng] NGHIEM-THU — NT-BH-087: quà tay (giftKey `tay:`) không cần căn cứ chương trình; lý do lên ghi chú dòng chứng từ (đóng góp)
+import { isManualGift, lineNote } from './manual-promo.js';
 
 /**
  * Mặt hàng đọc từ bizcity_read.products. `variant` (ô Biến thể) chỉ dùng cho giá 0đ của hàng Nội bộ; `sendTax` (ô Gửi lên thuế)
@@ -97,6 +100,8 @@ export type PricedLine = {
   money: LineMoney;
   /** Tiền giảm của voucher đổi điểm (NT-BH-020 bước 2) + voucher TGS (NT-BH-026) chia vào dòng (gồm thuế). */
   voucherDiscount?: number;
+  /** Phần CHƯA THUẾ của voucher đổi điểm trên dòng (NT-BH-060) — phiếu kế toán phân loại lại sang chiết khấu thương mại. */
+  pointVoucherNet?: number;
 };
 
 /** Dòng bill Z (NT-BH-019): mã không gửi thuế, 0đ. Trên chứng từ bán là dòng quà; máy bán in sang bill Z theo sendTax. */
@@ -115,6 +120,10 @@ export type ComputedOrder = {
   offsets: { docKey: string; amount: number }[];
   /** Phần trả bằng QR chuyển khoản (NT-BH-009): > 0 thì đơn chờ trả tiền tới khi tiền về / thu ngân xác nhận. */
   qrAmount: number;
+  // [2026-11-28 03:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-057: phần QR KHÔNG nằm trong `payments` (chưa nhận tiền) — công nợ 131 của phiếu bán còn mở; khi tiền về /
+  // thu ngân xác nhận, module gửi phiếu thu tiền khách (customer_payment) theo từng phần dưới đây (đóng góp)
+  /** Các phần QR chờ tiền (mã hình thức kế toán + số tiền) — ghi phiếu thu lúc xác nhận. */
+  qrParts: { methodCode: string; amount: number }[];
   change: number;
   customer: OrderCustomer;
   /** Voucher TGS / hãng đã trừ (NT-BH-026): số tiền thực trừ từng mã (≤ mệnh giá, phần dư mất). */
@@ -134,9 +143,12 @@ export type ComputeInput = {
    * thưởng (dòng quà giftKey `lp:<mã>` phải khớp mã hàng, số lượng). `voucher`: tiền giảm cả đơn, chia vào dòng theo thành tiền.
    * `lenient`: lần tính trước khi hỏi loyalty (chưa có báo giá) — nhận dòng quà `lp:`, chưa giảm voucher.
    */
-  loyalty?: { gifts?: ReadonlyMap<string, { sku: string; quantity: number }>; voucher?: { code: string; amount: number }; lenient?: boolean };
+  loyalty?: { gifts?: ReadonlyMap<string, { sku: string; quantity: number }>; voucher?: { code: string; amount: number }; lenient?: boolean; skipLines?: ReadonlySet<string> }; // [2026-11-30 11:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: skipLines = dòng phí ship đơn giao, không nhận tiền giảm voucher đổi điểm (đóng góp)
   /** Voucher TGS / hãng module voucher đã kiểm (voucher.order.quote) — NT-BH-026. Chưa áp ở lần tính thử (`loyalty.lenient`). */
   vouchers?: readonly QuotedVoucher[];
+  // [2026-12-01 12:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-077: đơn mất mạng gửi bù — không chặn vì thiếu căn cứ khuyến mại / tổng lệch; order-service ghi lý do chờ duyệt (đóng góp)
+  /** Đơn bán lúc mất mạng gửi bù (NT-BH-077): bỏ chặn POS_GIFT_WITHOUT_POLICY và tổng lệch (POS_PRICE_CHANGED) — người gọi ghi lý do chờ duyệt, ghi sổ theo tiền đã thu. */
+  offline?: boolean;
 };
 
 /** Mã phần thưởng của dòng quà đổi điểm (giftKey `lp:<mã>`), không phải thì null. */
@@ -189,8 +201,9 @@ export function computeOrder(input: ComputeInput): ComputedOrder | { problem: Or
   // [2026-11-12 10:35 PM Võ Hoàng] POS-KM — NT-BH-003 (đóng góp): quà 0đ / tiền giảm theo chương trình phải có căn cứ — chương trình nêu ở dòng và ở policyRefs (kèm băm).
   const refs = new Map((draft.policyRefs ?? []).filter((r) => r.hash).map((r) => [r.key, r]));
   // Quà đổi điểm (giftKey lp:…, NT-BH-020) có căn cứ là phần thưởng module loyalty báo giá — kiểm riêng ở dưới, không cần chương trình Core.
-  const noPolicy = draft.lines.filter((l) => !loyaltyGiftIndex(l) && (l.isGift || (l.promoDiscount ?? 0) > 0) && (!l.policyRef || !refs.has(l.policyRef.key) || refs.get(l.policyRef.key)!.version !== l.policyRef.version));
-  if (noPolicy.length) {
+  // NT-BH-087: quà tay (giftKey tay:…) căn cứ là danh sách nhân viên + lý do — order-service kiểm, không cần chương trình Core.
+  const noPolicy = draft.lines.filter((l) => !loyaltyGiftIndex(l) && !isManualGift(l) && (l.isGift || (l.promoDiscount ?? 0) > 0) && (!l.policyRef || !refs.has(l.policyRef.key) || refs.get(l.policyRef.key)!.version !== l.policyRef.version));
+  if (noPolicy.length && !input.offline) {
     return fail('validation', 'POS_GIFT_WITHOUT_POLICY', `Dòng quà / giảm theo chương trình thiếu căn cứ (chương trình + bản ở dòng và ở policyRefs kèm băm): ${noPolicy.map((l) => l.sku).join(', ')}`, noPolicy.map((l) => ({ lineId: l.lineId, sku: l.sku })));
   }
 
@@ -235,7 +248,7 @@ export function computeOrder(input: ComputeInput): ComputedOrder | { problem: Or
     }
     const v = loy?.voucher;
     if (v && v.amount > 0) {
-      const paid = lines.filter((l) => !l.draft.isGift && l.money.gross > 0);
+      const paid = lines.filter((l) => !l.draft.isGift && l.money.gross > 0 && !loy?.skipLines?.has(l.draft.lineId)); // NT-BH-073: không chia vào dòng phí ship
       const room = paid.reduce((t, l) => t + l.money.gross, 0);
       if (!paid.length || v.amount > room) {
         return fail('validation', 'POS_DISCOUNT_TOO_LARGE', `Voucher ${v.code} giảm ${v.amount} lớn hơn tiền hàng còn lại (${room})`, { field: 'promotionSelections' });
@@ -243,8 +256,11 @@ export function computeOrder(input: ComputeInput): ComputedOrder | { problem: Or
       // Chia tiền giảm theo thành tiền dòng (sau các giảm khác), tổng đúng bằng tiền voucher (allocate — chia không lệch đồng).
       const shares = allocate(v.amount, paid.map((l) => l.money.gross));
       paid.forEach((l, i) => {
+        const before = l.money.net;
         l.voucherDiscount = shares[i]!;
         l.money = lineMoney(l.draft.clientUnitPrice, l.draft.unitQty, l.item.taxRate, l.draft.manualDiscount, (l.draft.promoDiscount ?? 0) + shares[i]!);
+        // [2026-11-28 05:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-060: phần chưa thuế voucher đổi điểm giảm trên dòng (đóng góp)
+        l.pointVoucherNet = Math.max(0, before - l.money.net);
       });
     }
   }
@@ -279,9 +295,9 @@ export function computeOrder(input: ComputeInput): ComputedOrder | { problem: Or
   if (input.loyalty?.lenient) {
     const who = resolveCustomer(input);
     if ('problem' in who) return who;
-    return { lines, subtotal, taxTotal, total, payments: [], offsets: [], change: 0, customer: who.customer, qrAmount: 0, voucherUses: [] };
+    return { lines, subtotal, taxTotal, total, payments: [], offsets: [], change: 0, customer: who.customer, qrAmount: 0, qrParts: [], voucherUses: [] };
   }
-  if (total !== draft.clientTotal) {
+  if (total !== draft.clientTotal && !input.offline) {
     return fail('conflict', 'POS_PRICE_CHANGED', `Tổng máy tính ${draft.clientTotal} khác tổng máy chủ tính ${total} — tải lại giỏ`, { clientTotal: draft.clientTotal, total });
   }
 
@@ -308,6 +324,7 @@ export function computeOrder(input: ComputeInput): ComputedOrder | { problem: Or
   let offsetPaid = 0;
   let change = 0;
   let qrAmount = 0;
+  let qrParts: ComputedOrder['qrParts'] = [];
   const p = draft.payment;
   if (p.mode === 'cash') {
     const cash = paymentMethods.find((m) => paymentKind(m.code) === 'cash');
@@ -337,12 +354,16 @@ export function computeOrder(input: ComputeInput): ComputedOrder | { problem: Or
     if (ex && offsetPaid !== ex.credit) {
       return fail('validation', 'POS_SPLIT_MISMATCH', `Phần đối trừ ${offsetPaid} phải đúng bằng tiền hàng trả ${ex.credit}`, { credit: ex.credit, offset: offsetPaid });
     }
-    payments = [...voucherPays, ...p.parts.filter((x) => !isOffsetMethod(x.method)).map((x) => ({ methodCode: x.method, amount: x.amount }))];
+    // NT-BH-057: phần QR chưa nhận tiền — không ghi thu tiền lúc bán (ghi khi xác nhận)
+    qrParts = p.parts.filter((x) => !isOffsetMethod(x.method) && paymentKind(x.method) === 'qr' && x.amount > 0).map((x) => ({ methodCode: x.method, amount: x.amount }));
+    payments = [...voucherPays, ...p.parts.filter((x) => !isOffsetMethod(x.method) && paymentKind(x.method) !== 'qr').map((x) => ({ methodCode: x.method, amount: x.amount }))];
   } else if (p.mode === 'qr') {
     // Trả hết bằng QR chuyển khoản (NT-BH-009): ghi sổ theo hình thức QR của danh mục; đơn chờ trả tiền.
     const qr = paymentMethods.find((m) => paymentKind(m.code) === 'qr');
     if (!qr) return fail('validation', 'POS_UNKNOWN_METHOD', 'Danh mục hình thức thanh toán chưa có QR chuyển khoản', { method: 'QR' });
-    payments = [...voucherPays, ...(due > 0 ? [{ methodCode: qr.code, amount: due }] : [])];
+    // NT-BH-057: trả hết bằng QR — phiếu bán chỉ ghi doanh thu + công nợ; thu tiền ghi khi tiền về / thu ngân xác nhận
+    payments = [...voucherPays];
+    qrParts = due > 0 ? [{ methodCode: qr.code, amount: due }] : [];
     qrAmount = due;
   } else {
     return fail('validation', 'POS_NOT_SUPPORTED_YET', 'Hình thức thanh toán chưa nhận ở đợt này');
@@ -354,7 +375,7 @@ export function computeOrder(input: ComputeInput): ComputedOrder | { problem: Or
 
   if (ex && p.mode !== 'split') return fail('validation', 'POS_SPLIT_MISMATCH', 'Đổi hàng phải có phần đối trừ đúng bằng tiền hàng trả', { credit: ex.credit });
   const offsets = ex && ex.credit > 0 ? [{ docKey: ex.returnDocKey, amount: ex.credit }] : [];
-  return { lines, subtotal, taxTotal, total, payments, offsets, change, customer, qrAmount, voucherUses };
+  return { lines, subtotal, taxTotal, total, payments, offsets, change, customer, qrAmount, qrParts, voucherUses };
 }
 
 // ── Đầu ra ────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -377,6 +398,32 @@ export function saleDocKey(branchCode: string, orderId: string): string {
 }
 
 /** Chứng từ sale (bizcity_ledger_intake@1). Không số tài khoản, không reasonCode (mặc định của loại). */
+// [2026-11-29 02:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-064 (C2): dòng giảm theo lô → mỗi lô một dòng phiếu (lotNo / expDate), tiền giảm theo chương trình
+// chỉ ở phần lô được giảm; phần thiếu tồn lô không ghi lô. Không có kế hoạch lô → dòng như cũ (Kernel tự phân lô hạn gần trước) (đóng góp)
+type SaleDocLine = Record<string, unknown> & { lineKey: string; qty: number; unitQty: number; unitRatio: number; unitPrice: number; amountBeforeTax: number; discount: number; taxAmount: number };
+function lotLines(l: PricedLine, line: SaleDocLine): SaleDocLine[] {
+  if (l.draft.isGift || !l.draft.lotPlan?.length || !l.draft.promoLots?.length) return [line];
+  const parts = splitLineByLots({
+    qty: line.qty, base: roundMoney(l.draft.clientUnitPrice * l.draft.unitQty), promo: l.draft.promoDiscount ?? 0,
+    money: { gross: l.money.gross, net: l.money.net, tax: l.money.tax, discountNet: l.money.discountNet },
+    lotPlan: l.draft.lotPlan, promoLots: l.draft.promoLots,
+  });
+  if (!parts || parts.length < 1) return [line];
+  return parts.map((p, i) => {
+    const unitQty = p.qty / l.unitRatio;
+    const { policyRef, ...rest } = line as SaleDocLine & { policyRef?: unknown };
+    return {
+      ...rest,
+      lineKey: i === 0 ? line.lineKey : `${line.lineKey}~${i + 1}`,
+      qty: p.qty, unitQty,
+      unitPrice: roundMoney((p.money.net + p.money.discountNet) / unitQty),
+      amountBeforeTax: p.money.net, discount: p.money.discountNet, taxAmount: p.money.tax,
+      ...(p.lotNo || p.expDate ? { lotNo: p.lotNo, ...(p.expDate ? { expDate: p.expDate } : {}) } : {}),
+      ...(p.promoted && policyRef ? { policyRef } : {}),
+    };
+  });
+}
+
 export function toSaleDocument(o: ComputedOrder, meta: { draft: OrderDraft; branchCode: string; code: string; warehouses?: LineWarehouses }) {
   const { draft } = meta;
   return {
@@ -389,7 +436,7 @@ export function toSaleDocument(o: ComputedOrder, meta: { draft: OrderDraft; bran
     description: `Bán lẻ máy POS ${meta.code}`,
     sourceRef: { type: 'pos.order', id: draft.id, label: meta.code },
     ...(o.customer ? { partner: { code: o.customer.code, name: o.customer.name, ...(o.customer.phone ? { phone: o.customer.phone } : {}) } } : {}),
-    lines: o.lines.map((l) => ({
+    lines: o.lines.flatMap((l) => lotLines(l, {
       lineKey: l.draft.lineId,
       sku: l.item.sku,
       // Kế toán khớp dòng theo định danh, mã chỉ để đọc. Riêng dòng quà theo chương trình: chỉ gửi mã (NT-BH-003) — khuôn BH12 chỉ biết
@@ -411,7 +458,8 @@ export function toSaleDocument(o: ComputedOrder, meta: { draft: OrderDraft; bran
       ...(l.draft.isGift || isBillZLine(l) ? { isGift: true } : {}),
       ...(lineWarehouse(l.draft, meta.warehouses) ? { warehouseCode: lineWarehouse(l.draft, meta.warehouses) } : {}),
       ...(l.draft.policyRef ? { policyRef: { key: l.draft.policyRef.key, version: l.draft.policyRef.version, line: l.draft.policyRef.line ?? (l.draft.isGift ? 'gift' : 'discount') } } : {}),
-      ...(l.draft.note ? { note: l.draft.note } : {}),
+      // NT-BH-087 C8: quà tay / giảm tay mang lý do trên ghi chú dòng (Core chưa có lý do xuất theo dòng — giá vốn quà chung một tài khoản).
+      ...(lineNote(l.draft) ? { note: lineNote(l.draft) } : {}),
     })),
     // Bản chính sách đã áp (NT-BH-003): đúng mảng Core trả, chỉ các chương trình có dòng trên phiếu — cửa nạp kiểm lại (IN-POL-001..004).
     ...(usedRefs(o, draft).length ? { policyRefs: usedRefs(o, draft) } : {}),
@@ -468,6 +516,7 @@ export function toOrderSnapshot(o: ComputedOrder, meta: { draft: OrderDraft; cod
       // false = không lên hoá đơn thuế (máy bán và hoá đơn điện tử đọc cờ này).
       sendTax: l.item.sendTax,
       ...(l.voucherDiscount ? { voucherDiscount: l.voucherDiscount } : {}),
+      ...(l.pointVoucherNet ? { pointVoucherNet: l.pointVoucherNet } : {}),
       // NT-BH-028: kho của dòng — bản sao đơn về website ghi phân kho theo trường này. Trả hàng nguyên vẹn vẫn về kho bán (luật kho: khách trả nhận KHH / KTL, không nhận KKM).
       // Máy có thể gửi warehouseCode ở dòng (đọc từ bootstrap) — máy chủ quyết theo cài đặt; chưa khai kho quà thì bỏ (undefined).
       warehouseCode: lineWarehouse(l.draft, meta.warehouses),
@@ -479,7 +528,8 @@ export function toOrderSnapshot(o: ComputedOrder, meta: { draft: OrderDraft; cod
     code: meta.code,
     // Đơn có phần QR chờ tiền về / thu ngân xác nhận (NT-BH-009); hạn mã 5 phút, gia hạn trong ngày bán.
     status: (o.qrAmount > 0 ? 'awaiting_payment' : 'completed') as 'completed' | 'awaiting_payment',
-    ...(o.qrAmount > 0 ? { qr: { amount: o.qrAmount, status: 'waiting' as const, expiresAt: new Date(Date.parse(meta.createdAt) + QR_HOLD_MS).toISOString() } } : {}),
+    // NT-BH-057: `parts` = phần QR chưa ghi thu tiền — có trường này thì lúc xác nhận module gửi phiếu thu (đơn cũ không có: thu tiền đã ghi lúc bán).
+    ...(o.qrAmount > 0 ? { qr: { amount: o.qrAmount, status: 'waiting' as const, expiresAt: new Date(Date.parse(meta.createdAt) + QR_HOLD_MS).toISOString(), parts: o.qrParts } } : {}),
     businessDate: draft.businessDate,
     createdAt: meta.createdAt,
     // NT-BH-034: MST / email / địa chỉ / tên công ty thu ngân sửa tại chỗ — có thì lưu kèm để màn hoá đơn điền sẵn.

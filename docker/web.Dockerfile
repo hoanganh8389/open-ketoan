@@ -6,11 +6,11 @@
 # Giao diện: dựng bằng Vite → phục vụ bằng nginx, chuyển /api sang container api.
 FROM node:22-alpine AS build
 WORKDIR /app
+# [2026-12-01 09:41 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 — gói lõi (kể cả @bizcity/module-sdk/web, @ketoan/contracts) cài từ tgz Release bằng npm ci; bỏ COPY / build ba gói nền riêng
 COPY package.json package-lock.json ./
-COPY packages/contracts/package.json packages/contracts/
-COPY packages/platform/package.json packages/platform/
+COPY packages/accounting-contracts/package.json packages/accounting-contracts/
+COPY packages/ketoan-legacy/package.json packages/ketoan-legacy/
 COPY packages/kernel/package.json packages/kernel/
-COPY packages/module-sdk/package.json packages/module-sdk/
 COPY modules/mua-hang/domain/package.json modules/mua-hang/domain/
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
@@ -20,11 +20,11 @@ COPY packages/cli/package.json packages/cli/
 COPY modules modules
 RUN npm ci --no-audit --no-fund
 COPY tsconfig.base.json ./
-COPY packages/contracts packages/contracts
-COPY packages/module-sdk packages/module-sdk
 COPY modules/mua-hang/domain modules/mua-hang/domain
 COPY apps/web apps/web
 COPY docs docs
+# [2026-12-02 02:49 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — gói @ketoan/contracts (packages/accounting-contracts) nay ở repo này (đợt A bước 1): chép + dựng trước kernel
+COPY packages/accounting-contracts packages/accounting-contracts
 RUN npm run build -w @ketoan/contracts && npm run build -w @bizcity/mua-hang-domain && npm run build -w @ketoan/web
 
 FROM nginx:1.27-alpine

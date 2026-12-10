@@ -1,4 +1,4 @@
-// [2026-11-02 03:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-020 — S020-21: Posting Gate chỉ thông tin ở màn lập chứng từ và trước khoá kỳ (ADR-0012 T3 / T4) — cảnh báo, Vì sao, Việc cần làm; người tiếp tục thì ghi bằng chứng.
+// [2026-11-02 03:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-020 — S020-21: Posting Gate chỉ thông tin ở màn lập chứng từ và trước khoá kỳ (ADR-0012 T3 / T4) — cảnh báo, Vì sao, Nghiệp vụ cần xử lý; người tiếp tục thì ghi bằng chứng.
 // [2026-11-02 04:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-020 — S020-21b: useBatchGate cho định khoản hàng loạt (ACC14) — cảnh báo theo ngày sớm nhất + muộn nhất của lô; advisoryText cho hộp xác nhận.
 /**
  * POSTING GATE — CẢNH BÁO, KHÔNG CHẶN (ADR-0012 §3).
@@ -106,7 +106,7 @@ function AdvisoryItems({ advisories }: { advisories: Advisory[] }) {
           <div><b>{a.title}</b> <span className="muted">· {a.count} · <code>{a.code}</code></span></div>
           <div className="muted">Vì sao: {a.why}</div>
           {a.sample.length > 0 && <div>{a.sample.slice(0, 6).map((s) => <code key={s} className="dev-code-chip">{s}</code>)}{a.sample.length > 6 ? ` +${a.sample.length - 6}` : ''}</div>}
-          {a.remedy ? <RemedyView remedy={a.remedy} compact /> : (TODO_BY_CODE[a.code] ?? []).length > 0 && <div>Việc cần làm: {TODO_BY_CODE[a.code]!.map((t) => <Link key={t.path} className="cf-todo" to={t.path}>{t.label}</Link>)}</div>}
+          {a.remedy ? <RemedyView remedy={a.remedy} compact /> : (TODO_BY_CODE[a.code] ?? []).length > 0 && <div>Nghiệp vụ cần xử lý: {TODO_BY_CODE[a.code]!.map((t) => <Link key={t.path} className="cf-todo" to={t.path}>{t.label}</Link>)}</div>}
         </li>
       ))}
     </ul>

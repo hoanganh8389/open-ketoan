@@ -4,15 +4,16 @@
  */
 import { Errors, sql, z, type ActionContext } from '@bizcity/module-sdk';
 import { loyaltyGiftIndex } from './domain/order.js';
+import { isManualGift } from './domain/manual-promo.js';
 import {
-  buyerTaxCodeOf, computeReturn, daysOf, otherShopProblem, returnDeadline, returnDocKey, returnableLines, daysSince, taxInvoiceMessage, toSaleReturnDocument,
-  type ReturnedSoFar, type SoldLine,
+  buyerTaxCodeOf, computeReturn, daysOf, giftPolicyKeys, isCrossShopOff, policyMainSkus, otherShopProblem, returnDeadline, returnDocKey, returnableLines, daysSince, taxInvoiceMessage, toSaleReturnDocument,
+  type CrossShopPolicy, type PolicyListItem, type ReturnedSoFar, type SoldLine,
 } from './domain/returns.js';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-027: phiếu hoàn theo dạng của cửa hàng ({shop}.B{5 số} hoặc TH…) (đóng góp)
 import { issueCodes } from './codes.js';
 import { schemeOf } from './domain/codes.js';
-import { activePaymentMethods, branchTaxCodeOf, catalogFor, resolveBranch, sameTaxBranches, todayVn } from './read.js';
-import { giftWarehouses, returnBadWarehouses, returnDaysPolicy } from './settings.js';
+import { activePaymentMethods, branchNameOf, branchTaxCodeOf, catalogFor, resolveBranch, sameTaxBranches, todayVn } from './read.js';
+import { crossShopPolicy, giftWarehouses, returnBadWarehouses, returnDaysPolicy } from './settings.js';
 // [2026-11-21 Võ Hoàng] NGHIEM-THU — NT-BH-035 Q2: quà khách trả về kho quà KKM của cửa hàng nhận (đóng góp)
 import { warehousesFor } from './catalog.js';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-030: trả khác shop cùng MST, quá hạn theo yêu cầu đã duyệt, hạn trả theo shop (đóng góp)
@@ -20,6 +21,11 @@ import { approvalsOfOrder, markApprovalUsed, verifyApprovalForReturn } from './r
 import type { BranchRow } from './domain/order.js';
 import { isUniqueViolation, lockKey, raise } from './order-service.js';
 import { releaseUses } from './promo.js';
+import { pointVoucherReturnJournal, returnedPointVoucherNet } from './domain/point-voucher.js';
+import { submitPointVoucherJournal } from './point-voucher.js';
+// [2026-11-30 09:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-073 (G2): đơn giao Không thành → trả hàng không tính hạn trả (đóng góp)
+import { deliveryStatusOf, returnDaysFor } from './delivery.js'; import { shipFeeRefundOf } from './domain/delivery.js'; // [2026-11-30 02:22 PM Võ Hoàng] NGHIEM-THU — NT-BH-074: tiền dòng phí ship của phiếu trả cho sổ điểm (đóng góp)
+import { LEDGER } from '@ketoan/ledger-port';
 
 type Tx = Parameters<Parameters<ActionContext['data']['module']>[0]>[0];
 
@@ -63,7 +69,7 @@ export async function findOrder(tx: Tx, idOrCode: string, branch?: string): Prom
 
 /** Dòng bán của đơn: bản chụp đơn + dòng đơn đã lưu (mã thuế, định danh). Đơn trước khi có order_lines: mã thuế theo danh mục. */
 export async function soldLinesOf(tx: Tx, order: OrderRow): Promise<SoldLine[]> {
-  type SnapLine = { lineId: string; sku: string; name?: string; unitName: string; unitQty: number; unitRatio?: number; amount: number; taxAmount: number; taxRate: number; itemId?: string; isGift?: boolean; giftKey?: string; promotionId?: number };
+  type SnapLine = { lineId: string; sku: string; name?: string; unitName: string; unitQty: number; unitRatio?: number; amount: number; taxAmount: number; taxRate: number; itemId?: string; isGift?: boolean; giftKey?: string; promotionId?: number; policyRef?: { key?: string; version?: number } };
   // Dòng bill Z (NT-BH-019) nằm ở zBill của bản chụp nhưng vẫn là dòng của chứng từ bán: trả được như dòng quà.
   const snap = order.snapshot as { lines?: SnapLine[]; zBill?: { lines?: SnapLine[] } };
   const snapLines = [...(snap.lines ?? []), ...(snap.zBill?.lines ?? [])];
@@ -80,8 +86,13 @@ export async function soldLinesOf(tx: Tx, order: OrderRow): Promise<SoldLine[]> 
       taxCode: s?.tax_code ?? catalog.get(l.sku)?.taxCode ?? '', itemId: s?.item_id ?? l.itemId ?? null,
       // [2026-11-15 01:45 PM Võ Hoàng] POS-BILLZ — NT-BH-019 bước 2: dòng bill Z là dòng quà trên chứng từ bán → trả cũng là dòng quà (đóng góp)
       isGift: l.isGift === true || zIds.has(l.lineId), ...(l.promotionId !== undefined ? { promotionId: l.promotionId } : {}),
+      // [2026-11-25 Võ Hoàng] NGHIEM-THU — NT-BH-038: quà khuyến mại Core (không promotionId) mang mã chương trình để ghép hàng chính (đóng góp)
+      ...(l.isGift === true && l.promotionId === undefined && typeof l.policyRef?.key === 'string' && l.policyRef.key ? { policyKey: l.policyRef.key } : {}),
       // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-024 Q2: quà đổi điểm (giftKey lp:…) không trả được (đóng góp)
       ...(loyaltyGiftIndex(l) !== null ? { loyaltyGift: true } : {}),
+      // [2026-12-04 01:35 PM Võ Hoàng] NGHIEM-THU — NT-BH-087 C11: quà tay (giftKey tay:…) trả kèm khi trả hết hàng mua của đơn (đóng góp)
+      ...(isManualGift(l) ? { manualGift: true } : {}),
+      ...(l.isGift === true && l.giftKey ? { giftKey: l.giftKey } : {}),
     };
   });
 }
@@ -89,6 +100,7 @@ export async function soldLinesOf(tx: Tx, order: OrderRow): Promise<SoldLine[]> 
 /**
  * Đơn cho màn hoàn hàng (NT-BH-030 Q1): theo id; theo mã phiếu thì tìm ở cửa hàng đang trả trước, không có thì ở các cửa hàng cùng MST.
  * Cùng mã ở nhiều cửa hàng cùng MST → POS_BRANCH_REQUIRED (tra theo SĐT khách để chọn đúng đơn).
+ * NT-BH-070 (chọn tạm H1): cửa hàng không nhận trả hàng shop khác vẫn tra thấy đơn cùng MST — để màn hoàn hàng báo rõ shop bán gốc.
  */
 export async function findOrderForReturn(tx: Tx, idOrCode: string, here: string): Promise<OrderRow> {
   const byId = (await sql<OrderRow>`
@@ -133,24 +145,55 @@ export async function badWarehouseOf(tx: Tx, map: ReadonlyMap<string, string>, b
  * Màn hoàn hàng: phần còn trả được, hạn (của cửa hàng nhận), lý do không trả được ở cửa hàng này. NT-BH-030: khác cửa hàng cùng MST
  * trả được (OTHER_SHOP chỉ khi khác / chưa khai MST); `approvals` = yêu cầu trả quá hạn của đơn ở cửa hàng này (mới nhất trước).
  */
-export async function returnableOf(tx: Tx, order: OrderRow, here: Pick<BranchRow, 'code' | 'taxCode'>, days = RETURN_DAYS, today = todayVn(), badMap: ReadonlyMap<string, string> = new Map()) {
+// [2026-11-29 02:55 PM Võ Hoàng] NGHIEM-THU — NT-BH-070: còn trả được / lập phiếu trả / đổi hàng đọc công tắc trả khác shop (BH17) (đóng góp)
+export async function returnableOf(
+  tx: Tx, order: OrderRow, here: Pick<BranchRow, 'code' | 'taxCode'>, days = RETURN_DAYS, today = todayVn(), badMap: ReadonlyMap<string, string> = new Map(),
+  cross?: CrossShopPolicy,
+) {
   const branchCode = here.code;
   const lines = returnableLines(await soldLinesOf(tx, order), await returnedOf(tx, order.order_id));
   const blockers: { code: string; message: string }[] = [];
   if (order.status !== 'completed') blockers.push({ code: 'NOT_COMPLETED', message: 'Đơn chưa hoàn tất / đã huỷ: không trả hàng' });
-  const other = otherShopProblem(order.branch_code, order.branch_code === branchCode ? '' : await branchTaxCodeOf(tx, order.branch_code), branchCode, here.taxCode);
+  const orderName = order.branch_code === branchCode ? '' : await branchNameOf(tx, order.branch_code);
+  const other = otherShopProblem(order.branch_code, order.branch_code === branchCode ? '' : await branchTaxCodeOf(tx, order.branch_code), branchCode, here.taxCode, cross, orderName);
+  // NT-BH-070 H2: chặn vì công tắc → vẫn giữ blocker OTHER_SHOP (máy bán cũ chặn như trước); máy bán mới đọc `crossShop` để hiện nút gửi yêu cầu.
   if (other) blockers.push({ code: 'OTHER_SHOP', message: other.message });
+  const crossOff = isCrossShopOff(other);
   // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-024: cờ cho máy bán báo sớm — đơn có MST, kho hàng lỗi của cửa hàng (đóng góp)
   const taxCode = buyerTaxCodeOf(order.snapshot);
   if (taxCode) blockers.push({ code: 'TAX_INVOICE', message: taxInvoiceMessage(taxCode) });
   const bad = await badWarehouseOf(tx, badMap, branchCode);
+  // NT-BH-073: đơn giao Không thành → không tính hạn trả (máy bán hiện "Giao không thành — trả không tính hạn").
+  const delivery = await deliveryStatusOf(tx, order.order_id);
   return {
     order: order.snapshot, lines, warnings: [] as string[], deadline: returnDeadline(order.business_date, days),
-    late: daysSince(order.business_date, today) > days, blockers, promoSkus: {} as Record<string, string[]>,
+    late: delivery !== 'failed' && daysSince(order.business_date, today) > days, delivery: delivery ? { status: delivery, noDeadline: delivery === 'failed' } : null, blockers, promoSkus: {} as Record<string, string[]>,
     taxInvoice: taxCode ? { taxCode } : null,
     badWarehouse: bad.code,
     days, orderBranchCode: order.branch_code, approvals: await approvalsOfOrder(tx, order.order_id, branchCode),
+    // NT-BH-070 H2: cửa hàng này đang không nhận trả / đổi hàng shop khác → cần yêu cầu trả / đổi khác shop được duyệt (approvals kind cross_shop).
+    crossShop: crossOff ? { needApproval: true, orderBranchCode: order.branch_code, orderBranchName: orderName } : null,
   };
+}
+
+// [2026-11-25 Võ Hoàng] NGHIEM-THU — NT-BH-038 Q1: hàng chính của chương trình Core theo nội dung chương trình tại ngày bán (đóng góp)
+/**
+ * Mã hàng chính của các chương trình Core có quà trên đơn: đọc `core.policy.list` (action đọc của Core, ADR-0011 actions.call) tại ngày bán,
+ * cửa hàng bán. Không thấy chương trình / bản khác bản trên dòng quà → ghi log.warn; không thấy thì null (mọi dòng không phải quà).
+ */
+export async function policySkusOf(ctx: ActionContext, keys: readonly string[], versions: ReadonlyMap<string, number | undefined>, at: string, branch: string): Promise<Record<string, string[] | null>> {
+  const out: Record<string, string[] | null> = {};
+  if (!keys.length) return out;
+  const list = await ctx.actions.call<{ items?: PolicyListItem[] }>('core.policy.list', { at, branch, channel: 'pos', domain: 'sale' });
+  for (const key of keys) {
+    const item = (list.items ?? []).find((i) => i.policyKey === key);
+    const want = versions.get(key);
+    // Không thấy / lệch bản là tình huống nghiệp vụ đã lùi được (không phải lỗi hệ thống): ghi vào bằng chứng của action để tra lại.
+    if (!item) ctx.evidence.note(`giftPolicy.${key}`, { found: false, at, branch, fallback: 'mọi dòng không phải quà' });
+    else if (want !== undefined && item.version !== want) ctx.evidence.note(`giftPolicy.${key}`, { found: true, giftVersion: want, listVersion: item.version });
+    out[key] = policyMainSkus(item);
+  }
+  return out;
 }
 
 export type CreatedReturn = { snapshot: Record<string, unknown>; docKey: string; refundTotal: number; branchCode: string; replayed: boolean };
@@ -164,6 +207,16 @@ export async function createReturn(ctx: ActionContext, draft: ReturnDraft, opts:
   const badMap = await returnBadWarehouses(ctx);
   // NT-BH-035 Q2: kho quà KKM theo cửa hàng (BH17, khoá bizcity.pos.gift_warehouses — cùng khoá máy bán dùng khi bán quà).
   const giftMap = await giftWarehouses(ctx);
+  // NT-BH-070: công tắc trả / đổi hàng khác shop (một luật cho trả và đổi — exchange-create đi qua đây).
+  const cross = await crossShopPolicy(ctx);
+  // NT-BH-038: đơn có quà khuyến mại Core → đọc hàng chính của chương trình (ngoài giao dịch của module, trước khi khoá đơn).
+  const pre = await ctx.data.module(async (tx) => {
+    const o = await findOrder(tx, draft.orderId);
+    const sold = await soldLinesOf(tx, o);
+    const snap = (o.snapshot as { lines?: { isGift?: boolean; policyRef?: { key?: string; version?: number } }[] }).lines ?? [];
+    return { order: o, keys: giftPolicyKeys(sold), versions: new Map(snap.filter((l) => l.isGift && l.policyRef?.key).map((l) => [l.policyRef!.key!, l.policyRef!.version])) };
+  });
+  const policySkus = await policySkusOf(ctx, pre.keys, pre.versions, pre.order.business_date, pre.order.branch_code);
   const prepared = await ctx.data.module(async (tx) => {
     await lockKey(tx, `pos:return:${draft.id}`);
     const old = (await sql<{ snapshot: Record<string, unknown>; same: boolean; doc_key: string; refund_total: string; branch_code: string }>`
@@ -178,7 +231,8 @@ export async function createReturn(ctx: ActionContext, draft: ReturnDraft, opts:
     const lines = await soldLinesOf(tx, order);
     const done = await returnedOf(tx, order.order_id);
     const today = todayVn();
-    const days = daysOf(policy, branch.code);
+    // NT-BH-073: đơn giao Không thành → không tính hạn trả.
+    const days = await returnDaysFor(tx, order.order_id, daysOf(policy, branch.code));
     const bad = draft.lines.some((l) => l.condition === 'bad') ? await badWarehouseOf(tx, badMap, branch.code) : { code: null };
     // NT-BH-035 Q2: phiếu có dòng quà nguyên vẹn → kho quà của cửa hàng nhận. Chưa khai → như cũ (kho bán). Khai sai → POS_GIFT_WAREHOUSE
     // (như lúc bán quà, NT-BH-028) để kế toán sửa cài đặt, không để quà lặng lẽ về kho bán.
@@ -189,14 +243,29 @@ export async function createReturn(ctx: ActionContext, draft: ReturnDraft, opts:
         { reason: 'POS_GIFT_WAREHOUSE', branchCode: branch.code });
     }
     const orderTax = order.branch_code === branch.code ? branch.taxCode : await branchTaxCodeOf(tx, order.branch_code);
-    const computed = computeReturn({
-      draft, order: { status: order.status, branchCode: order.branch_code, businessDate: order.business_date, buyerTaxCode: buyerTaxCodeOf(order.snapshot), branchTaxCode: orderTax },
-      lines, done, branchCode: branch.code, branchTaxCode: branch.taxCode, today, days, approved: Boolean(draft.approvalId), paymentMethods: await activePaymentMethods(tx), exchange,
-      badWarehouse: bad.code, ...(bad.issue ? { badWarehouseIssue: bad.issue } : {}), giftWarehouse: whs?.gift ?? null,
-    });
+    const base = {
+      draft, order: {
+        status: order.status, branchCode: order.branch_code, businessDate: order.business_date, buyerTaxCode: buyerTaxCodeOf(order.snapshot), branchTaxCode: orderTax,
+        ...(order.branch_code === branch.code ? {} : { branchName: await branchNameOf(tx, order.branch_code) }),
+      },
+      lines, done, branchCode: branch.code, branchTaxCode: branch.taxCode, crossShop: cross, today, days, approved: Boolean(draft.approvalId), paymentMethods: await activePaymentMethods(tx), exchange,
+      badWarehouse: bad.code, ...(bad.issue ? { badWarehouseIssue: bad.issue } : {}), giftWarehouse: whs?.gift ?? null, policySkus,
+    };
+    let computed = computeReturn(base);
+    // [2026-11-29 05:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-070 H2: bị công tắc chặn mà phiếu kèm yêu cầu trả / đổi khác shop đã duyệt (đúng đơn, cửa hàng, dòng) → lập được, một lần (đóng góp)
+    let approval: Awaited<ReturnType<typeof verifyApprovalForReturn>> | null = null;
+    if ('problem' in computed && isCrossShopOff(computed.problem) && draft.approvalId) {
+      approval = await verifyApprovalForReturn(tx, draft.approvalId, { orderId: order.order_id, branchCode: branch.code, lines: draft.lines });
+      if (!approval.snapshot.crossShop) {
+        throw Errors.validation('Yêu cầu đã duyệt là yêu cầu trả quá hạn, không phải yêu cầu trả / đổi khác shop — gửi yêu cầu trả / đổi khác shop',
+          { reason: 'POS_RETURN_APPROVAL_MISMATCH', approvalId: draft.approvalId });
+      }
+      computed = computeReturn({ ...base, crossApproved: true });
+    }
     if ('problem' in computed) raise(computed.problem);
     // NT-BH-030 Q2: quá hạn → yêu cầu trả quá hạn phải đã duyệt, cùng đơn, cùng cửa hàng nhận, đúng dòng / SL / tình trạng.
-    const approval = computed.late ? await verifyApprovalForReturn(tx, draft.approvalId!, { orderId: order.order_id, branchCode: branch.code, lines: draft.lines }) : null;
+    // (NT-BH-070: yêu cầu trả / đổi khác shop đã duyệt cũng phủ phần quá hạn — kế toán trưởng đã duyệt đúng các dòng đó.)
+    if (!approval && computed.late) approval = await verifyApprovalForReturn(tx, draft.approvalId!, { orderId: order.order_id, branchCode: branch.code, lines: draft.lines });
     // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-027 (18/11 anh chốt): phiếu hoàn {shop}.B{5 số} mặc định, mã chi nhánh lạ giữ TH (đóng góp)
     const code = (await issueCodes(tx, ctx.tenant.id, branch.code, 'return', today, 1, schemeOf(branch.code)))[0]!;
     return { kind: 'new', order, branch, computed, code, today, approval } as const;
@@ -211,7 +280,7 @@ export async function createReturn(ctx: ActionContext, draft: ReturnDraft, opts:
     id: draft.id, branchCode: branch.code, code, businessDate: today, reason: draft.reason, originalDocKey: order.doc_key,
     partner: customer.id ? { code: customer.id, name: customer.name, ...(customer.phone ? { phone: customer.phone } : {}) } : null,
   });
-  const submitted = await ctx.ledger.submit(doc);
+  const submitted = await ctx.port(LEDGER).submit(doc);
   const snapshot = {
     id: draft.id, code, orderId: order.order_id, orderCode: order.code, createdAt: new Date().toISOString(), businessDate: today,
     // NT-BH-024: tình trạng + kho nhận của từng dòng (BH14 hiện cột Tình trạng / Kho nhận; nguyên vẹn = kho bán mặc định).
@@ -219,7 +288,7 @@ export async function createReturn(ctx: ActionContext, draft: ReturnDraft, opts:
       lineId: l.lineId, sku: l.sku, name: l.name, unitName: l.unitName, unitRatio: l.unitRatio, qty: l.qty, isGift: l.isGift, refund: l.refund,
       condition: l.condition, ...(l.warehouseCode ? { warehouseCode: l.warehouseCode } : {}),
     })),
-    refundTotal: computed.refundTotal, refundMethod: draft.refundMethod, reason: draft.reason, ...(draft.note ? { note: draft.note } : {}),
+    refundTotal: computed.refundTotal, ...shipFeeRefundOf(order.snapshot, computed.lines), refundMethod: draft.refundMethod, reason: draft.reason, ...(draft.note ? { note: draft.note } : {}), // NT-BH-074: shipFeeRefund — module loyalty không hoàn điểm phần phí ship
     flags: { promoReview: false, loyaltyReview: false }, warnings: [] as string[],
     ...(approval ? { approval: {
       id: approval.approval_id, by: approval.decided_by_name ?? approval.decided_by ?? '', at: approval.decided_at?.toISOString() ?? null, note: approval.decision_note ?? '',
@@ -230,6 +299,11 @@ export async function createReturn(ctx: ActionContext, draft: ReturnDraft, opts:
     ...(order.branch_code !== branch.code ? { orderBranchCode: order.branch_code } : {}),
     ...(opts.exchangeOrderId ? { exchangeOrderId: opts.exchangeOrderId } : {}),
   };
+  // [2026-11-28 05:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-060: trả hàng → đảo phần chiết khấu voucher đổi điểm của các dòng trả (Có chiết khấu thương mại, Nợ theo lý do POS-VOUCHER-DIEM-TRA) (đóng góp)
+  const orderSnap = order.snapshot as { lines?: { lineId?: string; unitQty?: number; pointVoucherNet?: number }[]; zBill?: { lines?: { lineId?: string; unitQty?: number; pointVoucherNet?: number }[] } };
+  const pvBack = returnedPointVoucherNet([...(orderSnap.lines ?? []), ...(orderSnap.zBill?.lines ?? [])], computed.lines.map((l) => ({ lineId: l.lineId, qty: l.qty })));
+  const pvDoc = pointVoucherReturnJournal({ branchCode: branch.code, returnId: draft.id, returnCode: code, orderCode: order.code, businessDate: today, amountNet: pvBack });
+  if (pvDoc) Object.assign(snapshot, { pointVoucherJournal: await submitPointVoucherJournal(ctx, pvDoc) });
   let orderFullyReturned = false;
   try {
     orderFullyReturned = await ctx.data.module(async (tx) => {

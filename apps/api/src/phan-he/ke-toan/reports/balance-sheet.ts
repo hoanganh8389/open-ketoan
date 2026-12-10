@@ -16,7 +16,7 @@
  *  - Lãi lỗ CHƯA kết chuyển (số dư các tài khoản đầu 5–9) được cộng vào chỉ tiêu 420b để bảng vẫn cân
  *    khi xem giữa kỳ; báo cáo trả riêng con số này để giao diện nhắc người dùng.
  *  - Ngắn hạn / dài hạn (xem cả bảng TERM_MAP):
- *      * 242: 2421 lên chỉ tiêu 161, 2422 lên 271; phần chờ phân bổ theo dõi trên thẻ công cụ / chi phí trả trước
+ *      * 242: 2421 lên chỉ tiêu 161, 2422 lên 271; phần chờ phân bổ theo dõi trên thẻ công cụ / chi phí chờ phân bổ
  *        được tách lại theo lịch phân bổ: phần phân bổ trong 12 tháng tới là ngắn hạn, phần sau đó là dài hạn.
  *      * Phải thu, phải trả, vay…: số dư mặc định là ngắn hạn; phần dài hạn kế toán khai ở màn "Phân loại dài hạn"
  *        (bảng long_term_balances, theo ngày lập báo cáo) được chuyển từ chỉ tiêu ngắn hạn sang dài hạn tương ứng.
@@ -266,7 +266,7 @@ function evaluate(bals: Bal[], moves: TermMove[] = []) {
 
 /**
  * Các lần chuyển ngắn hạn → dài hạn tại một ngày: phần kế toán khai (long_term_balances) và lịch phân bổ của thẻ
- * công cụ dụng cụ, chi phí trả trước. Số chuyển không vượt số dư thực tế của tài khoản / đối tượng.
+ * công cụ dụng cụ, chi phí chờ phân bổ. Số chuyển không vượt số dư thực tế của tài khoản / đối tượng.
  */
 export async function termMoves(trx: Db, a: { tenantId: string; date: string; bals: Bal[]; prepaid?: Map<string, { short: number; long: number }> }): Promise<TermMove[]> {
   const moves: TermMove[] = [];

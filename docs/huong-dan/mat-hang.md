@@ -19,6 +19,7 @@ Bấm **Thêm**, hoặc bấm đúp một dòng. Bấm **Ghi** một lần là l
 | Nhóm hàng | Chọn tới **nhóm cấp 3** (vd Sữa bột / ABBOTT / Sữa công thức trẻ em). Nhóm quyết định mã hàng; ngành, nhãn tự điền. |
 | Mã hàng | Chọn nhóm là **tự sinh** mã kế tiếp; nút **Sinh mã** để sinh lại. Sửa mã đã lưu: gõ thẳng mã mới vào ô này, bấm Ghi. |
 | Tên hàng | Tên in trên hoá đơn, hiện ở màn bán hàng. Không trùng mặt hàng khác. |
+| Loại hàng | Theo Danh mục Loại hàng (DM20); quyết định mục đích mua mặc định. Thêm mới: chọn loại ở bước đầu (mặc định Hàng bán). <!-- [2026-12-04 Nguyễn Văn Thủy] HD — A5 (đóng góp) --> |
 | Barcode | Nhiều mã cách nhau dấu `/`. |
 | Ảnh, mô tả, xuất xứ, khối lượng, ghi chú | Thông tin thêm. |
 
@@ -57,7 +58,8 @@ Thẻ này **chỉ** khai đơn vị tính và quy đổi. Giá bán ở thẻ *
 |---|---|
 | Thuế suất GTGT | Chọn **8% / 10% / 5% / 0% (xuất khẩu) / Không chịu thuế (KCT)**. Máy tự đặt mã VAT ra / vào chuẩn (vd 8% → R08 / V08, KCT → KCT / V13K), hiện ngay dưới ô. |
 | Mã thuế chi tiết | Bấm để mở khi cần mã đặc biệt (vd R08A giá có thuế, V051…) hoặc **thuế tiêu thụ đặc biệt** (chỉ rượu, bia, nước ngọt có đường…; sữa, bỉm để trống). Mã riêng thì ô Thuế suất hiện "Mã riêng: …". |
-| Nhóm hạch toán | Tài khoản kho, giá vốn, doanh thu; trống = nhóm mặc định. Sửa từng tài khoản của mặt hàng ở ACC17. |
+
+> Mặt hàng không khai tài khoản (đã bỏ nhóm hạch toán, 04/12/2026): tài khoản kho theo **loại kho**, giá vốn / doanh thu theo **Tài khoản ngầm định**, hàng mua dùng vào việc khác theo **mục đích**.
 
 > Không chịu thuế (KCT) khác thuế suất 0%: KCT không kê thuế, 0% là hàng xuất khẩu. Chọn đúng ở ô Thuế suất là đủ, không có ô tích riêng.
 

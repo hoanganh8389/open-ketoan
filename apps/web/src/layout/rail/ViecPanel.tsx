@@ -1,4 +1,4 @@
-// [2026-11-06 01:30 AM Nguyễn Văn Thủy] MENU — bảng Việc cần làm: việc của nhóm đang làm trước, nhóm khác sau (đóng góp)
+// [2026-11-06 01:30 AM Nguyễn Văn Thủy] MENU — bảng Nghiệp vụ cần xử lý: việc của nhóm đang làm trước, nhóm khác sau (đóng góp)
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, RefreshCw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { money } from '@/lib/format';
@@ -7,7 +7,7 @@ import { GROUPS_WITH_SOURCE, viecOf, type Viec, type ViecLevel } from './useViec
 
 const ICON: Record<ViecLevel, typeof Info> = { error: AlertCircle, warn: AlertTriangle, info: Info };
 
-/** Một dòng việc, dùng chung cho bảng Việc cần làm và bảng Trợ lý. */
+/** Một dòng việc, dùng chung cho bảng Nghiệp vụ cần xử lý và bảng Trợ lý. */
 export function ViecRow({ v, onGo }: { v: Viec; onGo: () => void }) {
   const navigate = useNavigate();
   const Icon = ICON[v.level];

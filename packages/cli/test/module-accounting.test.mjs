@@ -70,6 +70,14 @@ test('module sạch (đọc qua bizcity_read, ghi bảng riêng, trường cost 
   assert.deepEqual(statusOf(r), { 'AC-1': 'PASS', 'AC-2': 'PASS', 'AC-3': 'N/A', 'AC-4': 'N/A', 'AC-5': 'N/A', 'AC-6': 'N/A' });
 });
 
+// [2026-12-05 10:36 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — module dùng cổng ctx.port(LEDGER) (không còn ctx.ledger) vẫn được coi là có gửi chứng từ: kiểm giá vốn như cũ, không rơi về N/A
+test('module dùng ctx.port(LEDGER).submit: kiểm giá vốn như ctx.ledger.submit (không rơi về N/A)', async () => {
+  writeModule('hoa-hong', { 'api/actions/a.ts': `import { LEDGER } from '@ketoan/ledger-port';\nexport default defineAction({ id: 'c', handler: async (ctx) => {\n  await ctx.port(LEDGER).submit({ docType: 'manual_journal', docKey: 'hoa-hong:1', lines: [{ unitCost: 12345 }] });\n} });\n` });
+  const r = await cli(['module', 'accounting-check', 'hoa-hong', '--json']);
+  const st = statusOf(r);
+  assert.notEqual(st['AC-3'], 'N/A', r.stdout); // trước khi nhận dạng mới: coi module không gửi chứng từ ⇒ N/A
+  assert.equal(st['AC-3'], 'WARN', r.stdout); // unitCost tự điền
+});
 test('chú thích nhắc ledger_lines, số tài khoản, giá vốn → không báo nhầm', async () => {
   writeModule('hoa-hong', { 'api/actions/a.ts': `// KHÔNG ghi ledger_lines, không debitAccount: '6421'\n/* unitCost: 5 */\n${GOOD}` });
   const r = await cli(['module', 'accounting-check', 'hoa-hong', '--static']);

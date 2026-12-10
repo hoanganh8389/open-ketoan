@@ -5,7 +5,7 @@
  * `selfcheck --module` chỉ chạy 15 luật về manifest, dữ liệu, bảo mật; nó KHÔNG thấy một module tự ghi bảng sổ,
  * tự điền số tài khoản hay tự tính giá vốn (đã thử: module làm cả ba vẫn ra "ĐẠT"). Lệnh này bù đúng khoảng đó.
  *
- *   AC-1  không đụng bảng sổ / kho của Core (ledger_*, inventory_*, accounting_events); đọc chỉ qua bizcity_read.* / ctx.ledger.query
+ *   AC-1  không đụng bảng sổ / kho của Core (ledger_*, inventory_*, accounting_events); đọc chỉ qua bizcity_read.* / ctx.port(LEDGER).query (hoặc ctx.ledger.query cũ)
  *   AC-2  không viết số tài khoản (module `ke-toan` là ngoại lệ duy nhất, ADR-0015)
  *   AC-3  cảnh báo: tự điền giá vốn (cost, unitCost, cogs) — chỉ hợp lệ khi kế toán trưởng chọn hệ thống gửi là nguồn giá vốn
  *   AC-4  docType gửi vào sổ phải thuộc bizcity_ledger_intake@1 (APPROVABLE_DOC_TYPES của hợp đồng); tên của cổng chờ → chỉ sang skill mở cổng
@@ -102,7 +102,7 @@ export async function checkModuleAccounting(key, { server, key: apiKey, staticOn
   // Mỗi dòng nguồn chỉ kể một lần dù khớp nhiều mẫu.
   const lines = (list) => [...new Map(list.map((h) => [`${h.file}:${h.line}`, h])).values()];
   const show = (list) => lines(list).slice(0, 5).map((h) => `${h.file}:${h.line}  ${h.text}`);
-  const submitting = sources.filter(({ text }) => /\bledger\s*\.\s*submit\b|\bsubmitDocument/.test(text));
+  const submitting = sources.filter(({ text }) => /\bledger\s*\.\s*submit\b|\bport\s*\(\s*LEDGER\s*\)\s*\.\s*submit\b|\bsubmitDocument/.test(text)); // [2026-12-05 10:36 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — nhận cả ctx.ledger.submit (cũ) và ctx.port(LEDGER).submit (cổng @ketoan/ledger-port; lõi 0.8 bỏ ctx.ledger)
 
   // AC-1: bảng sổ / kho của Core
   const coreRe = new RegExp(`\\b(bizcity_read\\.|public\\.)?(${CORE_TABLES})\\b`, 'g');
@@ -114,7 +114,7 @@ export async function checkModuleAccounting(key, { server, key: apiKey, staticOn
   rows.push(ac1.length
     ? row('AC-1', 'Không đụng bảng sổ / kho của Core', 'FAIL', `${lines(ac1).length} chỗ: ${[...new Set(ac1.map((h) => h.match[2]))].join(', ')}`, {
       hits: show(ac1),
-      fix: 'Module không thấy và không ghi bảng sổ. Tiền vào sổ: ctx.ledger.submit(chứng từ). Đọc số liệu: ctx.ledger.query hoặc khung nhìn bizcity_read.* (chỉ đọc).',
+      fix: 'Module không thấy và không ghi bảng sổ. Tiền vào sổ: ctx.port(LEDGER).submit(chứng từ). Đọc số liệu: ctx.port(LEDGER).query hoặc khung nhìn bizcity_read.* (chỉ đọc).',
       rule: 'ADR-0015 · docs/contracts/BIZCITY-DATA-v1.md §7 · R-LEDGER-1 (sổ chỉ thêm)',
     })
     : row('AC-1', 'Không đụng bảng sổ / kho của Core', 'PASS', `${sources.length} tệp đã quét`));
@@ -196,7 +196,7 @@ export async function checkModuleAccounting(key, { server, key: apiKey, staticOn
     : badKeys.length
       ? row('AC-5', 'docKey ổn định, mang tiền tố module', 'FAIL', `${lines(badKeys).length} chỗ: ${[...new Set(badKeys.map((h) => h.why))].join('; ')}`, {
         hits: show(badKeys),
-        fix: `docKey = "${key}:<mã nghiệp vụ ổn định>" (vd ${key}:CN01:2026-11:HD01). Sửa chứng từ = cùng docKey, version + 1; huỷ qua ctx.ledger.cancel.`,
+        fix: `docKey = "${key}:<mã nghiệp vụ ổn định>" (vd ${key}:CN01:2026-11:HD01). Sửa chứng từ = cùng docKey, version + 1; huỷ qua ctx.port(LEDGER).cancel.`,
         rule: 'IN-BIZ-003 (cửa nạp chặn docKey không bắt đầu bằng mã nguồn gửi) · R-EVENT-13 · ADR-0011 D5',
       })
       : row('AC-5', 'docKey ổn định, mang tiền tố module', 'PASS', `${dkHits.length} chỗ`));

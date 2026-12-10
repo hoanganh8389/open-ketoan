@@ -23,7 +23,7 @@
  */
 import type { IngestDocument } from '@ketoan/contracts';
 import type { Db } from '@bizcity/platform/db/client';
-import { defaultWarehouseCache } from '@bizcity/platform/masterdata/default-warehouse';
+import { defaultWarehouseCache } from '@ketoan/legacy/masterdata/default-warehouse';
 import { sql } from 'kysely';
 import { allocateLots, type LotDoc } from './lot.service.js';
 

@@ -34,6 +34,16 @@ export const promoConditions = z.object({
   couponCodes: z.array(z.string().trim().min(1).max(64)).min(1).max(500).optional(),
   birthdayMonth: z.boolean().optional(),
   memberLevels: z.array(z.string().trim().min(1).max(32)).min(1).max(50).optional(),
+  // [2026-11-27 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-049 (K9): thêm tuỳ chọn, không đổi nghĩa ô cũ — sinh nhật theo ngày / tuần, loại đơn (đóng góp)
+  /** Sinh nhật theo ngày (đúng ngày sinh) / tuần (cùng tuần thứ Hai–Chủ nhật với ngày sinh năm nay); tháng dùng birthdayMonth. */
+  birthdayScope: z.enum(['day', 'week', 'month']).optional(),
+  /** Loại đơn được áp: retail (bán lẻ), wholesale (bán sỉ), so (đơn đặt hàng). Nguồn không gửi loại đơn = bán lẻ. */
+  orderTypes: z.array(z.enum(['retail', 'wholesale', 'so'])).min(1).max(3).optional(),
+  // [2026-11-29 01:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-065: điều kiện kênh bán (online / offline theo loại kênh khai ở Kênh bán hàng, hoặc mã kênh cụ thể) (đóng góp)
+  /** Loại kênh được áp (online / offline — loại của kênh bán, NT-BH-031). Vắng = mọi kênh. */
+  channelKinds: z.array(z.enum(['online', 'offline'])).min(1).max(2).optional(),
+  /** Mã kênh bán cụ thể được áp (vd GAN_SHOP, ZALO). Vắng = mọi kênh (trong loại `channelKinds` nếu có). */
+  channels: z.array(z.string().trim().min(1).max(32)).min(1).max(50).optional(),
 }).strict();
 
 const common = {
@@ -54,6 +64,11 @@ export interface PromoContext {
   at?: { time?: string; weekday?: number };
   customer?: { birthday?: string; memberLevel?: string };
   coupons?: string[];
+  /** Loại đơn (NT-BH-049): retail / wholesale / so; vắng = retail. */
+  orderType?: string;
+  /** NT-BH-065: mã kênh bán của đơn (vd GAN_SHOP) và loại kênh (online / offline) do nguồn bán tra ở danh mục kênh. */
+  channel?: string;
+  channelKind?: string;
   /** Cửa nạp tính lại: điều kiện không biết được coi như đạt. */
   lenient?: boolean;
 }
@@ -112,7 +127,10 @@ export function conditionsBlock(c: z.infer<typeof promoConditions> | undefined, 
   if (c.timeFrom || c.timeTo) {
     const t = ctx?.at?.time;
     if (!t) return 'chương trình theo khung giờ — cần at.time';
-    if ((c.timeFrom && t < c.timeFrom) || (c.timeTo && t > c.timeTo)) return `chỉ áp ${c.timeFrom ?? '00:00'}–${c.timeTo ?? '23:59'}`;
+    // NT-BH-049 (K9): giờ bắt đầu sau giờ kết thúc = khung qua đêm (22:00–02:00).
+    const overnight = Boolean(c.timeFrom && c.timeTo && c.timeTo < c.timeFrom);
+    const ok = overnight ? t >= c.timeFrom! || t <= c.timeTo! : !((c.timeFrom && t < c.timeFrom) || (c.timeTo && t > c.timeTo));
+    if (!ok) return `chỉ áp ${c.timeFrom ?? '00:00'}–${c.timeTo ?? '23:59'}${overnight ? ' (qua đêm)' : ''}`;
   }
   if (c.couponCodes) {
     const have = new Set((ctx?.coupons ?? []).map((x) => x.trim().toUpperCase()));
@@ -123,9 +141,46 @@ export function conditionsBlock(c: z.infer<typeof promoConditions> | undefined, 
     if (!b) return 'chương trình sinh nhật — cần ngày sinh của khách';
     if (!d || b.slice(-5, -3) !== d.slice(5, 7)) return 'không phải tháng sinh nhật của khách';
   }
+  if (c.birthdayScope && c.birthdayScope !== 'month') {
+    const b = ctx?.customer?.birthday; const d = ctx?.docDate;
+    if (!b) return 'chương trình sinh nhật — cần ngày sinh của khách';
+    if (!d) return 'chương trình sinh nhật — cần ngày chứng từ';
+    const md = b.slice(-5);
+    if (c.birthdayScope === 'day' && md !== d.slice(5)) return 'không phải ngày sinh nhật của khách';
+    if (c.birthdayScope === 'week') {
+      const ms = (x: string) => Date.parse(`${x}T00:00:00Z`);
+      const thisYear = `${d.slice(0, 4)}-${md}`;
+      const wk = (x: string) => { const t = ms(x); const wd = (new Date(t).getUTCDay() + 6) % 7; return t - wd * 86_400_000; };
+      if (Number.isNaN(ms(thisYear)) || wk(thisYear) !== wk(d)) return 'không phải tuần sinh nhật của khách';
+    }
+  }
+  if (c.orderTypes) {
+    const ot = ctx?.orderType ?? 'retail';
+    if (!c.orderTypes.includes(ot as 'retail')) return `chỉ áp đơn ${c.orderTypes.map((x) => ({ retail: 'bán lẻ', wholesale: 'bán sỉ', so: 'đặt hàng' })[x]).join(', ')}`;
+  }
+  const ch = channelBlock(c, ctx);
+  if (ch) return ch;
   if (c.memberLevels) {
     const lv = ctx?.customer?.memberLevel;
     if (!lv || !c.memberLevels.includes(lv)) return `chỉ áp hạng ${c.memberLevels.join(', ')}`;
+  }
+  return null;
+}
+
+// [2026-11-29 01:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-065: chương trình có điều kiện kênh mà đơn không mang kênh (máy bán mất mạng, nguồn chưa gửi) → KHÔNG áp (Hoàng chốt C7 29/11) (đóng góp)
+/** Điều kiện kênh bán (NT-BH-065). Trả lý do không đạt, hoặc null. Gọi sau nhánh `lenient` (cửa nạp tính lại coi như đạt). */
+export function channelBlock(c: { channelKinds?: string[]; channels?: string[] } | undefined, ctx: PromoContext | undefined): string | null {
+  if (!c || (!c.channelKinds?.length && !c.channels?.length)) return null;
+  const code = ctx?.channel?.trim().toUpperCase();
+  const kind = ctx?.channelKind;
+  const kindLabel = (k: string) => (k === 'online' ? 'online' : 'tại cửa hàng (offline)');
+  if (c.channelKinds?.length) {
+    if (kind !== 'online' && kind !== 'offline') return 'chương trình theo kênh bán — đơn chưa xác định kênh (online / offline)';
+    if (!c.channelKinds.includes(kind)) return `chỉ áp kênh ${c.channelKinds.map(kindLabel).join(', ')}`;
+  }
+  if (c.channels?.length) {
+    if (!code) return 'chương trình theo kênh bán — đơn chưa có mã kênh';
+    if (!c.channels.some((x) => x.trim().toUpperCase() === code)) return `chỉ áp kênh ${c.channels.join(', ')}`;
   }
   return null;
 }
@@ -342,11 +397,12 @@ const commonDocs = [
   { name: 'validFrom / validTo', type: 'YYYY-MM-DD', required: false, doc: 'Thời gian chương trình' },
   { name: 'priority', type: 'số nguyên', required: false, doc: 'Mặc định 0; lớn tính trước' },
   { name: 'exclusive', type: 'boolean', required: false, doc: 'Áp riêng: dòng đã dùng thì chương trình sau không áp' },
-  { name: 'conditions', type: 'object', required: false, doc: 'weekdays[1..7], timeFrom / timeTo (HH:MM), minOrderAmount, couponCodes[], birthdayMonth, memberLevels[]' },
+  { name: 'conditions', type: 'object', required: false, doc: 'weekdays[1..7], timeFrom / timeTo (HH:MM; bắt đầu sau kết thúc = qua đêm), minOrderAmount, couponCodes[], birthdayMonth, birthdayScope (day|week|month), orderTypes[retail|wholesale|so], channelKinds[online|offline], channels[mã kênh], memberLevels[]' },
   { name: 'legalCapPct', type: 'số 0–100 | null', required: false, doc: 'Trần NĐ81 (mặc định 50 % tiền dòng); null = miễn' },
 ];
 const dateIssues = (p: { validFrom?: string; validTo?: string }) => (p.validFrom && p.validTo && p.validTo < p.validFrom ? [{ path: 'validTo', message: 'Ngày kết thúc trước ngày bắt đầu' }] : []);
-const timeIssues = (p: { conditions?: { timeFrom?: string; timeTo?: string } }) => (p.conditions?.timeFrom && p.conditions.timeTo && p.conditions.timeTo < p.conditions.timeFrom ? [{ path: 'conditions.timeTo', message: 'Giờ kết thúc trước giờ bắt đầu' }] : []);
+// NT-BH-049 (K9): giờ kết thúc trước giờ bắt đầu = khung qua đêm, không còn là lỗi; chỉ chặn hai giờ trùng nhau (khung rỗng).
+const timeIssues = (p: { conditions?: { timeFrom?: string; timeTo?: string } }) => (p.conditions?.timeFrom && p.conditions.timeTo && p.conditions.timeTo === p.conditions.timeFrom ? [{ path: 'conditions.timeTo', message: 'Giờ kết thúc trùng giờ bắt đầu' }] : []);
 const treat = (o: PromoOutput): Treatment[] => [
   ...(o.gifts.length ? [{ on: 'gift', reasonCode: 'XTA1.4', confirmed: false }] : []),
   ...(o.total > 0 ? [{ on: 'discount', reasonCode: 'GGHB', confirmed: false }] : []),

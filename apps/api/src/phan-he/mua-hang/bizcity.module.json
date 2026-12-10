@@ -245,6 +245,18 @@
       "risk": "low"
     },
     {
+      "key": "mua-hang:doi-chieu-hoa-don-xem",
+      "label": "Xem đối chiếu hoá đơn (MH31): phiếu nhập theo tình trạng hoá đơn NCC",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor"
+      ],
+      "risk": "low"
+    },
+    {
       "key": "mua-hang:so-kho-xem",
       "label": "Xem sổ kho theo mặt hàng",
       "roles": [
@@ -511,6 +523,15 @@
       "risk": "low"
     },
     {
+      "key": "mua-hang:hop-dong-duyet",
+      "label": "Duyệt / từ chối hợp đồng",
+      "roles": [
+        "owner",
+        "chief_accountant"
+      ],
+      "risk": "low"
+    },
+    {
       "key": "mua-hang:cai-dat-sua",
       "label": "Lưu cài đặt mua hàng (còn cần quyền cấu hình)",
       "roles": [
@@ -531,6 +552,35 @@
     {
       "key": "mua-hang:khoi-dau-nhap",
       "label": "Ghi dữ liệu khởi đầu: giá mua, cân tồn, tồn max (còn cần quyền danh mục)",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:ai-xem",
+      "label": "Xem cấu hình AI, lịch sử nhận diện, mẫu học (HT21)",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:ai-cau-hinh",
+      "label": "Sửa cấu hình AI, đặt khoá API, mẫu học (HT21)",
+      "roles": [
+        "owner",
+        "chief_accountant"
+      ],
+      "risk": "high"
+    },
+    {
+      "key": "mua-hang:ai-nhan-dien",
+      "label": "Nhận diện văn bản (hợp đồng…) từ bản scan bằng AI",
       "roles": [
         "owner",
         "chief_accountant",
@@ -596,12 +646,14 @@
     "mua-hang.purchase.supplier-product-delete",
     "mua-hang.purchase.contract-save",
     "mua-hang.purchase.settings",
+    "mua-hang.purchase.settings.simple-receipt",
     "mua-hang.purchase.variants",
     "mua-hang.invoice.create",
     "mua-hang.invoice.update",
     "mua-hang.invoice.cancel",
     "mua-hang.invoice.prepare",
     "mua-hang.invoice.import",
+    "mua-hang.invoice.map-lines",
     "mua-hang.invoice-alias.delete",
     "mua-hang.purchase.document-create",
     "mua-hang.policy.transfer-limit",
@@ -626,7 +678,6 @@
     "mua-hang.purchase.documents-unapprove",
     "mua-hang.purchase.documents-adjust",
     "mua-hang.purchase.documents-adjust-cancel",
-    "mua-hang.invoice.scan",
     "mua-hang.invoice.bridge-heartbeat",
     "mua-hang.invoice.buyer-tax-codes-save",
     "mua-hang.purchase.documents-attach-invoice",
@@ -637,7 +688,46 @@
     "mua-hang.transfer-request.reopen",
     "mua-hang.attachment.add",
     "mua-hang.policy.create",
-    "mua-hang.policy.update"
+    "mua-hang.policy.update",
+    "mua-hang.ai.ap-dung",
+    "mua-hang.ai.cau-hinh",
+    "mua-hang.ai.gan-hop-dong",
+    "mua-hang.ai.mau-hoc",
+    "mua-hang.ai.nhan-dien-hop-dong",
+    "mua-hang.ai.thu-ket-noi",
+    "mua-hang.purchase.contract-adopt-prices",
+    "mua-hang.purchase.contract-appendix-save",
+    "mua-hang.purchase.contract-application-cancel-drafts",
+    "mua-hang.purchase.contract-application-generate",
+    "mua-hang.purchase.contract-application-save",
+    "mua-hang.purchase.contract-retail",
+    "mua-hang.purchase.line-columns-log",
+    "mua-hang.purchase.policy-branch-share",
+    "mua-hang.purchase.save-failed",
+    "mua-hang.purchase.save-failed-done",
+    "mua-hang.purchase.contract-application-submit",
+    "mua-hang.purchase.contract-application-approve",
+    "mua-hang.purchase.contract-application-reject",
+    "mua-hang.purchase.contract-application-cancel",
+    "mua-hang.purchase.contract-appendix-submit",
+    "mua-hang.purchase.contract-appendix-approve",
+    "mua-hang.purchase.contract-appendix-reject",
+    "mua-hang.purchase.contract-appendix-cancel",
+    "mua-hang.purchase.contract-submit",
+    "mua-hang.purchase.contract-approve",
+    "mua-hang.purchase.contract-reject",
+    "mua-hang.purchase.contract-cancel",
+    "mua-hang.provisional-item.propose",
+    "mua-hang.provisional-item.approve",
+    "mua-hang.provisional-item.reject",
+    "mua-hang.invoice.provisional-items",
+    "mua-hang.invoice.mark",
+    "mua-hang.invoice.posting-options",
+    "mua-hang.invoice.prepare-mst",
+    "mua-hang.invoice.import-mst",
+    "mua-hang.invoice.ai-doc",
+    "mua-hang.invoice.ai-ghi",
+    "mua-hang.invoice.ai-gan-tep"
   ],
   "ui": {
     "icon": "Truck",
@@ -651,5 +741,13 @@
       "adr": "ADR-0005",
       "expires": "2027-03-31"
     }
-  ]
+  ],
+  "events": {
+    "emits": [
+      {
+        "type": "mua-hang.receipt.asset-cards-posted",
+        "version": 1
+      }
+    ]
+  }
 }

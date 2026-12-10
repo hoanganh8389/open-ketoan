@@ -14,7 +14,7 @@ import { SEEDS_DIR } from '@bizcity/platform/db/paths';
 import type { Db } from '@bizcity/platform/db/client';
 import { parseCsv } from '../../db/seed.js';
 import { accountRepository } from './account.repository.js';
-import { reviewFindings } from '@bizcity/platform/core/catalog-warn';
+import { reviewFindings } from '@ketoan/legacy/catalog-warn';
 
 export interface AccountDraft {
   code: string;

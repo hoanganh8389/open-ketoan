@@ -18,7 +18,7 @@ import { Fragment, useMemo, useState, type ClipboardEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2 } from 'lucide-react';
 import { useBankAccounts } from '../catalog/BankAccountsPage';
-import { VOUCHER_MONEY, fillPeriodText, isMoneyAccountFor, type VoucherInput, type VoucherTemplateInput, type VoucherType } from '@ketoan/contracts';
+import { VOUCHER_MONEY, fillPeriodText, isMoneyAccountFor, type VoucherInput, type VoucherTemplateInput, type VoucherType, CHIEU_CHI_TIET, kiemChiTietDong, type TaiKhoanChiTiet } from '@ketoan/contracts';
 import { api, errorText } from '@/lib/api';
 import { ChonThue } from '@/lib/thueGtgt';
 import { date as showDate, money, today } from '@/lib/format';
@@ -30,16 +30,17 @@ import { VOUCHER_SCREEN, VOUCHER_TEMPLATES, signRolesOf, type PrintSheet } from 
 import { PrintButton } from '@/components/print';
 import { SignaturePanel, useSignatures } from './Signatures';
 import { AccountPicker, ListPicker, PartnerPicker } from '@/components/pickers';
+import { NgayInput } from '@/components/NgayInput';
 
 export const VOUCHER_META: Record<VoucherType, { title: string; code: string; path: string; helpKey: string; party: string; moneyLabel: string; counterLabel: string }> = {
   receipt: { title: 'Phiếu thu', code: 'ACC51', path: '/nghiep-vu/phieu-thu', helpKey: 'phieu-thu-chi', party: 'Người nộp tiền', moneyLabel: 'Thu vào quỹ tiền mặt (TK Nợ)', counterLabel: 'TK ghi Có' },
   payment: { title: 'Phiếu chi', code: 'ACC52', path: '/nghiep-vu/phieu-chi', helpKey: 'phieu-thu-chi', party: 'Người nhận tiền', moneyLabel: 'Chi từ quỹ tiền mặt (TK Có)', counterLabel: 'TK ghi Nợ' },
-  bank_payment: { title: 'Chi tiền gửi', code: 'ACC53', path: '/nghiep-vu/phieu-bao-no', helpKey: 'phieu-bao-no-bao-co', party: 'Đơn vị nhận tiền', moneyLabel: 'Chi từ tài khoản ngân hàng (TK Có)', counterLabel: 'TK ghi Nợ' },
+  bank_payment: { title: 'Uỷ nhiệm chi', code: 'ACC53', path: '/nghiep-vu/phieu-bao-no', helpKey: 'phieu-bao-no-bao-co', party: 'Đơn vị nhận tiền', moneyLabel: 'Chi từ tài khoản ngân hàng (TK Có)', counterLabel: 'TK ghi Nợ' },
   bank_receipt: { title: 'Thu tiền gửi', code: 'ACC54', path: '/nghiep-vu/phieu-bao-co', helpKey: 'phieu-bao-no-bao-co', party: 'Đơn vị chuyển tiền', moneyLabel: 'Thu vào tài khoản ngân hàng (TK Nợ)', counterLabel: 'TK ghi Có' },
   manual: { title: 'Chứng từ nghiệp vụ khác', code: 'ACC16', path: '/nghiep-vu/phieu-ke-toan', helpKey: 'phieu-ke-toan', party: 'Người liên quan', moneyLabel: '', counterLabel: '' },
 };
 
-interface Account { code: string; name: string; isPosting: boolean; trackPartner: boolean; isDebt?: boolean; normalSide: string; trackCostItem: boolean; trackDepartment: boolean; trackContract: boolean; trackEmployee: boolean; trackCase: boolean; trackProject: boolean; trackCapitalSource: boolean }
+interface Account { code: string; name: string; isPosting: boolean; trackPartner: boolean; isDebt?: boolean; normalSide: string; trackCostItem: boolean; trackDepartment: boolean; trackContract: boolean; trackEmployee: boolean; trackCase: boolean; trackProject: boolean; trackCapitalSource: boolean; [k: string]: unknown }
 interface Dimension { code: string; name: string; isActive: boolean }
 interface TaxCode { code: string; name: string; rate: number; direction: string; isActive: boolean }
 interface OpenItem { id: string; docNo: string; docDate: string; dueDate: string; accountCode: string; remaining: number; overdueDays: number }
@@ -181,8 +182,14 @@ export function VoucherForm({ type, existing, initial, template, onClose, onSave
   const total = subtotal + taxTotal;
   const needsPartner = filled.some((l) => accountsOf(l).some((a) => a?.trackPartner || a?.isDebt));
   // Chiều phân tích chỉ bắt buộc khi đơn vị đã khai danh mục của chiều đó.
-  const need = (l: LineDraft, flag: 'trackCostItem' | 'trackDepartment' | 'trackContract' | 'trackEmployee' | 'trackCase' | 'trackProject' | 'trackCapitalSource', list: Dimension[]) => list.length > 0 && accountsOf(l).some((a) => a?.[flag]);
-  const dimsVisible = showDims || filled.some((l) => need(l, 'trackCostItem', costItems) || need(l, 'trackDepartment', departments) || need(l, 'trackContract', contracts) || need(l, 'trackEmployee', employees) || need(l, 'trackCase', cases) || need(l, 'trackProject', projects) || need(l, 'trackCapitalSource', capitalSources));
+  // [2026-12-03 05:00 PM Nguyễn Văn Thủy] HD — đánh dấu bắt buộc theo mức ràng buộc của tài khoản (quy tắc dùng chung @ketoan/contracts): chiều "không bắt buộc"
+  // vẫn hiện ô nhưng không gắn dấu bắt buộc; nhóm "ít nhất một" gắn dấu khi chưa chọn mục nào trong nhóm (đóng góp)
+  const need = (l: LineDraft, flag: 'trackCostItem' | 'trackDepartment' | 'trackContract' | 'trackEmployee' | 'trackCase' | 'trackProject' | 'trackCapitalSource', list: Dimension[]) => {
+    const key = CHIEU_CHI_TIET.find((c) => c.flag === flag)!.key;
+    return list.length > 0 && kiemChiTietDong(accountsOf(l) as TaiKhoanChiTiet[], (k) => Boolean((l as unknown as Record<string, string>)[k]), () => true).some((x) => x.thieu.includes(key) || x.thieuMotTrong.includes(key));
+  };
+  const theoDoi = (l: LineDraft, flag: 'trackCostItem' | 'trackDepartment' | 'trackContract' | 'trackEmployee' | 'trackCase' | 'trackProject' | 'trackCapitalSource', list: Dimension[]) => list.length > 0 && accountsOf(l).some((a) => a?.[flag]);
+  const dimsVisible = showDims || filled.some((l) => theoDoi(l, 'trackCostItem', costItems) || theoDoi(l, 'trackDepartment', departments) || theoDoi(l, 'trackContract', contracts) || theoDoi(l, 'trackEmployee', employees) || theoDoi(l, 'trackCase', cases) || theoDoi(l, 'trackProject', projects) || theoDoi(l, 'trackCapitalSource', capitalSources));
 
   /** Chọn loại thuế: tự tính tiền thuế theo thuế suất nếu ô tiền thuế đang trống. */
   const pickTax = (i: number, code: string) => {
@@ -291,7 +298,7 @@ export function VoucherForm({ type, existing, initial, template, onClose, onSave
       <Field label="Chi nhánh lập chứng từ">
         <BranchPicker activeOnly value={template ? h.branchCode : branchCode} disabled={readOnly} onChange={(c) => set({ branchCode: c })} placeholder={template ? '(Chọn khi lập phiếu)' : 'Gõ mã hoặc tên chi nhánh'} />
       </Field>
-      {!template && <Field label="Ngày phiếu"><input type="date" className="input" value={h.docDate} disabled={readOnly} onChange={(e) => set({ docDate: e.target.value })} /></Field>}
+      {!template && <Field label="Ngày phiếu"><NgayInput className="input" value={h.docDate} disabled={readOnly} onChange={(e) => set({ docDate: e.target.value })} /></Field>}
       <Field label={meta.party}><input className="input" value={h.counterparty} disabled={readOnly} onChange={(e) => set({ counterparty: e.target.value })} /></Field>
       <Field label="Chứng từ kèm theo"><input className="input" value={h.reference} disabled={readOnly} onChange={(e) => set({ reference: e.target.value })} placeholder="Số hoá đơn, giấy báo…" /></Field>
 
@@ -302,7 +309,7 @@ export function VoucherForm({ type, existing, initial, template, onClose, onSave
       <Field label={`Đối tượng công nợ${needsPartner ? ' (bắt buộc)' : ''}`} hint={partnerName ?? (h.partnerCode ? 'Gõ mã hoặc tên rồi chọn trong danh sách' : undefined)}>
         <PartnerPicker activeOnly={!existing} addKind="customer" value={h.partnerCode} disabled={readOnly} onChange={(partnerCode) => set({ partnerCode })} placeholder="Gõ mã, tên hoặc mã số thuế" />
       </Field>
-      {!template && (needsPartner || dueDate) && <Field label="Hạn thanh toán" hint="Trống = ngày phiếu + hạn của đối tượng"><input type="date" className="input" value={dueDate} disabled={readOnly} onChange={(e) => setDueDate(e.target.value)} /></Field>}
+      {!template && (needsPartner || dueDate) && <Field label="Hạn thanh toán" hint="Trống = ngày phiếu + hạn của đối tượng"><NgayInput className="input" value={dueDate} disabled={readOnly} onChange={(e) => setDueDate(e.target.value)} /></Field>}
 
       {cash && (
         <div className="field" style={{ gridColumn: 'span 2' }}>
@@ -384,7 +391,7 @@ export function VoucherForm({ type, existing, initial, template, onClose, onSave
                               <label className="sub-field"><span>Tiền thuế</span><input className="input num" inputMode="numeric" value={l.taxAmount} disabled={readOnly || !l.taxCode} onChange={(e) => setLine(i, { taxAmount: e.target.value })} onBlur={() => setLine(i, { taxAmount: showAmount(l.taxAmount) })} /></label>
                               <label className="sub-field"><span>Ký hiệu HĐ</span><input className="input mono" value={l.invoiceSerial} disabled={readOnly || !l.taxCode} onChange={(e) => setLine(i, { invoiceSerial: e.target.value })} /></label>
                               <label className="sub-field"><span>Số hoá đơn</span><input className="input mono" value={l.invoiceNo} disabled={readOnly || !l.taxCode} onChange={(e) => setLine(i, { invoiceNo: e.target.value })} /></label>
-                              <label className="sub-field"><span>Ngày hoá đơn</span><input type="date" className="input" value={l.invoiceDate} disabled={readOnly || !l.taxCode} onChange={(e) => setLine(i, { invoiceDate: e.target.value })} /></label>
+                              <label className="sub-field"><span>Ngày hoá đơn</span><NgayInput className="input" value={l.invoiceDate} disabled={readOnly || !l.taxCode} onChange={(e) => setLine(i, { invoiceDate: e.target.value })} /></label>
                               <label className="sub-field wide"><span>Đơn vị trên hoá đơn</span><input className="input" value={l.invoicePartnerName} disabled={readOnly || !l.taxCode} onChange={(e) => setLine(i, { invoicePartnerName: e.target.value })} placeholder={h.counterparty || 'Tên người bán'} /></label>
                               <label className="sub-field"><span>Mã số thuế</span><input className="input mono" value={l.invoicePartnerTaxCode} disabled={readOnly || !l.taxCode} onChange={(e) => setLine(i, { invoicePartnerTaxCode: e.target.value })} /></label>
                             </>

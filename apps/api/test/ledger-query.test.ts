@@ -1,5 +1,5 @@
 /**
- * ledger.query (PHASES 3.7): đọc sổ theo mã qua Kernel, khung nhìn chỉ đọc bizcity_read.*, ctx.ledger.query trong action.
+ * ledger.query (PHASES 3.7): đọc sổ theo mã qua Kernel, khung nhìn chỉ đọc bizcity_read.*, ctx.port(LEDGER).query trong action.
  * Kịch bản khách KH-LQ (131; bộ khởi tạo ghi vào tài khoản con 1311):
  *   10/09  bán S1 (NV01) 100.000 + thuế 8.000 = 108.000, chưa trả  → đầu tháng 10 nợ 108.000
  *   08/10  bán S2 (NV02)  50.000 + thuế 4.000 =  54.000, chưa trả
@@ -13,6 +13,7 @@ import { defineAction, runAction } from '../src/core/actions.js';
 import type { AuthContext, Permission } from '../src/core/auth.js';
 import { ledgerQuery } from '../src/kernel/public.js';
 import { call, setupTenant, type TestCtx } from './helpers.js';
+import { LEDGER } from '@ketoan/ledger-port';
 
 let ctx: TestCtx;
 let tenantId: string;
@@ -80,12 +81,12 @@ describe('bizcity_read.* — khung nhìn chỉ đọc', () => {
   });
 });
 
-describe('ctx.ledger.query trong action', () => {
+describe('ctx.port(LEDGER).query trong action', () => {
   it('module đọc số dư theo mã qua ctx, trong giao dịch của action', async () => {
     const def = defineAction({
       id: 'ke-toan.so-du-lq.xem', title: 'Số dư theo đối tượng (test)', permission: 'ledger:read', effect: 'read', idempotency: 'none',
       input: z.object({ partnerCode: z.string() }), output: z.array(z.any()), expose: {},
-      handler: (ctx, input) => ctx.ledger.query({ to: '2026-10-31', accounts: ['131'], partnerCode: input.partnerCode }),
+      handler: (ctx, input) => ctx.port(LEDGER).query({ to: '2026-10-31', accounts: ['131'], partnerCode: input.partnerCode }),
     });
     const auth: AuthContext = { tenantId, actor: 'user:test', actorName: 'Test', kind: 'user', role: null, permissions: new Set<Permission>(['ledger:read']) };
     const res = await runAction(def, { partnerCode: 'KH-LQ' }, { auth, requestId: 'lq-1' });

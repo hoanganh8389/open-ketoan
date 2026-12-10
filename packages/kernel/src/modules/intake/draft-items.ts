@@ -14,7 +14,7 @@ import { catalogFinding, intakeFinding, skusOf, type IngestDocument, type Intake
 import { sql } from 'kysely';
 import { Errors } from '@bizcity/platform/core/errors';
 import { notifyFinding } from '@bizcity/platform/core/notify';
-import { reviewFindings } from '@bizcity/platform/core/catalog-warn';
+import { reviewFindings } from '@ketoan/legacy/catalog-warn';
 import type { Db } from '@bizcity/platform/db/client';
 
 export async function draftSkus(trx: Db, tenantId: string, skus: readonly string[]): Promise<Map<string, string[]>> {
@@ -52,6 +52,9 @@ export async function itemAutoCreate(trx: Db, tenantId: string): Promise<ItemAut
 export async function unknownSkus(trx: Db, tenantId: string, skus: readonly string[]): Promise<string[]> {
   if (!skus.length) return [];
   const have = new Set((await trx.selectFrom('products').select('sku').where('tenant_id', '=', tenantId).where('sku', 'in', [...skus]).execute()).map((p) => p.sku));
+  // [2026-12-04 07:40 PM Nguyễn Văn Thủy] HD — mã tạm hàng NCC chưa ghép (0204) là mã đã biết (đóng góp)
+  const tam = await sql<{ code: string }>`SELECT code FROM unnest(${skus.filter((s) => !have.has(s))}::text[]) AS code WHERE bizcity_is_provisional_code(${tenantId}::bigint, code)`.execute(trx);
+  for (const t of tam.rows) have.add(t.code);
   return skus.filter((s) => !have.has(s));
 }
 
@@ -88,13 +91,12 @@ export async function createDraftItemsFromLines(trx: Db, tenantId: string, raw: 
 // [2026-11-03 01:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-024 — R-GATE-9 mặc định cho phép, nhắc khi sai
 /**
  * Mặt hàng vừa tự thêm từ chứng từ (chế độ on): cho vào sổ như cũ, nhưng NHẮC kế toán — mỗi chứng từ một thông báo, liệt kê mặt hàng
- * và điều cần kiểm (thiếu đơn vị tính; chưa có nhóm hạch toán nên ghi theo nhóm mặc định — R-ITEM-8). Gửi lại cùng phiên bản không nhắc lại.
+ * và điều cần kiểm (thiếu đơn vị tính, loại hàng). Gửi lại cùng phiên bản không nhắc lại.
+ * [2026-12-04 11:40 AM Nguyễn Văn Thủy] DM10 — bỏ nhóm hạch toán: tài khoản dòng hàng theo ACC41 + loại kho, không nhắc nhóm (đóng góp)
  */
 export async function remindAutoCreated(trx: Db, tenantId: string, doc: { docKey: string; docNo: string; version: number }, items: readonly { sku: string; unit: string }[]): Promise<void> {
   if (!items.length) return;
-  const def = await trx.selectFrom('product_posting_groups').select('code').where('tenant_id', '=', tenantId).where('is_default', '=', true).executeTakeFirst();
-  const group = def ? `ghi theo nhóm mặc định ${def.code}` : 'chưa có nhóm hạch toán, đơn vị chưa có nhóm mặc định';
-  const lines = items.map((i) => `${i.sku} (${[i.unit.trim() ? '' : 'thiếu đơn vị tính', group].filter(Boolean).join('; ')})`);
+  const lines = items.map((i) => (i.unit.trim() ? i.sku : `${i.sku} (thiếu đơn vị tính)`));
   const list = `${lines.slice(0, 10).join(' · ')}${lines.length > 10 ? ` · và ${lines.length - 10} mặt hàng khác` : ''}`;
   // [2026-11-03 02:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-024 — ADR-0020 / R-GATE-10: câu chữ từ mã ITEM-HINT-002 (đơn vị sửa được ở HT09), không viết tay
   const [f] = await reviewFindings(trx, tenantId, [catalogFinding('ITEM-HINT-002', { docNo: doc.docNo, count: items.length, items: list })]);

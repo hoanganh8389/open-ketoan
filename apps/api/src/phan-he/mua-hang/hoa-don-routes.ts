@@ -3,12 +3,14 @@
  * API Hoá đơn đầu vào của NCC (MH22) — hợp đồng: docs/api/14-mua-hang.md § Hoá đơn NCC.
  *   GET    /api/v1/purchase/invoices                 danh sách + tình trạng (chưa nhận diện / chưa có phiếu / lệch / khớp)
  *   GET    /api/v1/purchase/invoices/:id             một hoá đơn + gợi ý mã + phiếu nhập cùng số + đối soát
+ *   GET    /api/v1/purchase/invoices/:id/related     chuỗi hoá đơn liên quan: gốc → thay thế / điều chỉnh (truy vết)
  *   POST   /api/v1/purchase/invoices                 thêm (trùng NCC × ký hiệu × số → 409)
  *   PUT    /api/v1/purchase/invoices/:id             sửa (đã huỷ → 409)
  *   POST   /api/v1/purchase/invoices/:id/cancel      huỷ (bắt buộc lý do) — chứng từ không xoá
  *   POST   /api/v1/purchase/invoices/prepare         hoá đơn đọc được (Excel / API) → chuẩn hoá + nhận diện + báo trùng (không lưu)
  *   POST   /api/v1/purchase/invoices/import          ghi nhiều hoá đơn (trùng bỏ qua)
- *   GET    /api/v1/purchase/invoices/scan/config     đã cấu hình dịch vụ đọc hoá đơn (AI) chưa
+ *   GET    /api/v1/purchase/invoices/scan/config     đọc hoá đơn bằng AI dùng được chưa (Cấu hình AI HT21)
+ *   POST   /api/v1/purchase/invoices/ai/doc · ai/ghi · ai/gan-tep   đọc PDF / ảnh bằng AI → xem lại → ghi / đính tệp
  *   POST   /api/v1/purchase/invoices/scan            gửi ảnh / PDF sang dịch vụ đọc hoá đơn → xem trước như prepare
  *   POST   /api/v1/purchase/invoices/ingest-xml      nhận hoá đơn điện tử XML kèm tệp gốc (màn MH22, cầu nối)
  *   GET    /api/v1/purchase/invoices/bridge/whoami   khoá API này thuộc đơn vị nào (cầu nối kiểm trước khi đẩy)
@@ -16,6 +18,9 @@
  *   GET    /api/v1/purchase/invoices/bridge/status   tình trạng cầu nối mới nhất (MH22)
  *   GET    /api/v1/purchase/invoices/buyer-tax-codes danh sách MST nhận hoá đơn + gợi ý (MH22)
  *   PUT    /api/v1/purchase/invoices/buyer-tax-codes lưu danh sách MST nhận hoá đơn
+ *   GET    /api/v1/purchase/invoices/posting-options tuỳ chọn lập chứng từ từ hoá đơn (MH22)
+ *   PUT    /api/v1/purchase/invoices/posting-options lưu tuỳ chọn lập chứng từ
+ *   POST   /api/v1/purchase/invoices/:id/mark        đánh dấu đã hạch toán / đổi phân loại mua hàng – dịch vụ
  *   GET    /api/v1/purchase/invoice-aliases          bảng nhận diện mã NCC (dữ liệu học)
  *   DELETE /api/v1/purchase/invoice-aliases/:id      xoá một cách ghi đã học (nhật ký ghi đủ nội dung)
  */
@@ -29,26 +34,37 @@ import { idParamSchema, ok } from '../../core/http.js';
 import { listDocs } from './store.js';
 import { listPolicies } from './store.js';
 import {
-  cancelInvoice, deleteAlias, getInvoice, importInvoices, invoiceInputSchema, listAliases, listInvoices, parsedInvoiceSchema, prepareInvoices, saveInvoice, scanConfigured, scanInvoice,
+  cancelInvoice, deleteAlias, getInvoice, importInvoices, invoiceInputSchema, listAliases, listInvoices, parsedInvoiceSchema, prepareInvoices, saveInvoice,
 } from './hoa-don.js';
 import { ingestInvoiceXml, ingestXmlSchema } from './hoa-don-xml.js';
+import { lienQuanHoaDon } from './lien-quan-hoa-don.js';
 import { bridgeStatus, heartbeatSchema, recordHeartbeat, whoami } from './cau-noi.js';
 import { chuanDanhSach, goiYMst, luuMstNhan, MAX_MST_NHAN, mstNhan } from './mst-nhan-hoa-don.js';
 import { logEvents } from './log.js';
+import { capMaTamHoaDon, danhDauHoaDon, danhDauSchema, docTuyChon, luuTuyChon, tuyChonSchema } from './xu-ly-hoa-don.js';
+import { danhSach as dsHangNcc, deNghi, deNghiSchema, duyet as duyetGhep, ghepDongHoaDon, ghepDongSchema, tuChoi, tuChoiSchema } from './ghep-ma.js';
 import { Errors } from '../../core/errors.js';
+import { docCauHinh, trangThaiKhoa } from './ai/cau-hinh.js';
+import { chuanBiTheoMst, docHoaDonAi, docHoaDonInput, ganTepHoaDon, ganTepInput, ghiHoaDonAi, ghiHoaDonAiInput, ghiTheoMst, ghiTheoMstInput } from './ai/hoa-don-ai.js';
 import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/platform/core/actions';
 
 const tags = ['Mua hàng — Hoá đơn NCC'];
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 // [2026-11-03 04:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 3 (SC-ACT-1): trợ giúp dời ra cấp tệp để action dùng chung
-const invoiceCtx = async (tenantId: string, partnerCode?: string) => ({ docs: await listDocs(db, tenantId, { kind: 'receipt', partnerCode }), policies: await listPolicies(db, tenantId) });
+// [2026-12-07 Nguyễn Văn Thủy] thêm chứng từ Mua dịch vụ: hoá đơn dịch vụ đã lập chứng từ hiện "Đã lập" (tài liệu 43 bước A) (đóng góp)
+const invoiceCtx = async (tenantId: string, partnerCode?: string) => ({
+  docs: [...await listDocs(db, tenantId, { kind: 'receipt', partnerCode }), ...await listDocs(db, tenantId, { kind: 'cost', partnerCode })], policies: await listPolicies(db, tenantId),
+});
 
 export async function invoiceRoutes(app: FastifyInstance): Promise<void> {
   const r = app.withTypeProvider<ZodTypeProvider>();
   const read = requirePermission('documents:read');
   const write = requirePermission('documents:write');
 
+  // [2026-12-04 11:00 PM Nguyễn Văn Thủy] HD — hàng NCC chưa ghép / chờ duyệt / đã ghép + tồn còn dưới mã tạm (đóng góp)
+  r.get('/api/v1/purchase/provisional-items', { preHandler: read, schema: { tags, summary: 'Hàng NCC chưa ghép mã (mã tạm) — tồn, đề nghị ghép, đã ghép', querystring: z.object({ status: z.enum(['cho_ghep', 'cho_duyet', 'da_ghep']).optional() }) },
+    handler: async (req) => ok(await dsHangNcc(db, authOf(req).tenantId, req.query.status)) });
   r.get('/api/v1/purchase/invoices', { preHandler: read, schema: { tags, summary: 'Hoá đơn NCC + tình trạng đối soát', querystring: z.object({ partnerCode: z.string().optional(), from: day.optional(), to: day.optional(), status: z.enum(['active', 'cancelled']).optional() }) },
     handler: async (req) => { const a = authOf(req); const c = await invoiceCtx(a.tenantId, req.query.partnerCode); return ok(await listInvoices(db, a.tenantId, c.docs, c.policies, req.query)); } });
   // [2026-11-23 11:20 AM Nguyễn Văn Thủy] MH22 — cầu nối hoá đơn hỏi khoá thuộc công ty nào, MH22 đọc tình trạng cầu nối (đóng góp)
@@ -59,7 +75,19 @@ export async function invoiceRoutes(app: FastifyInstance): Promise<void> {
     handler: async (req) => { const a = authOf(req); return ok({ ...(await mstNhan(db, a.tenantId)), suggestions: await goiYMst(db, a.tenantId) }); } });
   r.get('/api/v1/purchase/invoices/bridge/status', { preHandler: read, schema: { tags, summary: 'Tình trạng cầu nối hoá đơn mới nhất theo máy × công ty × kết nối' },
     handler: async (req) => ok(await bridgeStatus(authOf(req).tenantId)) });
-  r.get('/api/v1/purchase/invoices/scan/config', { preHandler: read, schema: { tags, summary: 'Dịch vụ đọc hoá đơn (AI) đã cấu hình chưa' }, handler: async () => ok({ configured: scanConfigured() }) });
+  // [2026-12-03 06:30 PM Nguyễn Văn Thủy] MH22 — đọc hoá đơn bằng AI dùng chung Cấu hình AI (HT21): đã bật + đã đặt khoá thì dùng được (đóng góp)
+  r.get('/api/v1/purchase/invoices/scan/config', { preHandler: read, schema: { tags, summary: 'Đọc hoá đơn bằng AI dùng được chưa (theo Cấu hình AI HT21)' },
+    handler: async (req) => { const a = authOf(req); const cfg = await docCauHinh(db, a.tenantId); const khoa = await trangThaiKhoa(db, a.tenantId, a.actorName);
+      return ok({ configured: cfg.batDat && khoa.set, lyDo: !cfg.batDat ? 'Chưa bật AI ở Hệ thống › Cấu hình AI (HT21)' : !khoa.set ? 'Chưa đặt khoá API ở Hệ thống › Cấu hình AI (HT21)' : '' }); } });
+  // [2026-12-02 04:10 PM Nguyễn Văn Thủy] MH22 — truy vết hoá đơn thay thế / điều chỉnh (đóng góp)
+  // [2026-12-03 06:30 PM Nguyễn Văn Thủy] MH22 — tuỳ chọn lập chứng từ từ hoá đơn (đóng góp)
+  r.get('/api/v1/purchase/invoices/posting-options', { preHandler: read, schema: { tags, summary: 'Tuỳ chọn lập chứng từ từ hoá đơn đầu vào' }, handler: async (req) => ok(await docTuyChon(db, authOf(req).tenantId)) });
+  // [2026-12-03 06:00 PM Nguyễn Văn Thủy] MH22 — ngày hoá đơn mới nhất: màn mở lần đầu tự chọn kỳ có hoá đơn, không mở ra bảng trống (đóng góp)
+  r.get('/api/v1/purchase/invoices/latest-date', { preHandler: read, schema: { tags, summary: 'Ngày hoá đơn đầu vào mới nhất (để chọn kỳ mặc định)' },
+    handler: async (req) => { const x = await db.selectFrom('supplier_invoices').select((eb) => eb.fn.max('invoice_date').as('d')).where('tenant_id', '=', authOf(req).tenantId).executeTakeFirst();
+      const d = x?.d as unknown; return ok({ date: d instanceof Date ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : d ? String(d).slice(0, 10) : null }); } });
+  r.get('/api/v1/purchase/invoices/:id/related', { preHandler: read, schema: { tags, summary: 'Chuỗi hoá đơn liên quan: gốc → thay thế / điều chỉnh, kể cả hoá đơn gốc chưa có trên phần mềm', params: idParamSchema },
+    handler: async (req) => ok(await lienQuanHoaDon(db, authOf(req).tenantId, req.params.id)) });
   r.get('/api/v1/purchase/invoices/:id', { preHandler: read, schema: { tags, summary: 'Một hoá đơn NCC + gợi ý mã + đối soát phiếu nhập', params: idParamSchema },
     handler: async (req) => { const a = authOf(req); const inv = await db.selectFrom('supplier_invoices').select('partner_code').where('tenant_id', '=', a.tenantId).where('id', '=', req.params.id).executeTakeFirst(); const c = await invoiceCtx(a.tenantId, inv?.partner_code ?? '-'); return ok(await getInvoice(db, a.tenantId, req.params.id, c.docs, c.policies)); } });
 
@@ -103,6 +131,70 @@ export const hoaDonRoutesWriteActions: AnyActionDef[] = [
       const { id: _id, ...reqBody } = input;
       const trx = ctx.data.tx; const a = ctx.legacyAuth; await sameTx(trx, (trx) => cancelInvoice(trx, a.tenantId, a.actorName, input.id, reqBody.reason)); return { id: input.id }; },
   }),
+  // [2026-12-04 11:00 PM Nguyễn Văn Thủy] HD — phiếu ghép mã hàng NCC: đề nghị → người khác duyệt (chuyển tồn mã tạm sang mã mình) / từ chối (docs/nghiep-vu/39 GĐ3, 0207–0208) (đóng góp)
+  defineAction({
+    id: 'mua-hang.provisional-item.propose', title: 'Đề nghị ghép hàng NCC chưa ghép vào mã mình', tags,
+    permission: 'documents:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    input: deNghiSchema.merge(idParamSchema), output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/provisional-items/:id/propose' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'item_mapping', objectId: (i) => String(i.id) },
+    handler: async (ctx, input) => { const { id, ...b } = input; const a = ctx.legacyAuth; return await sameTx(ctx.data.tx, (trx) => deNghi(trx, a.tenantId, a.actor, String(id), b)); },
+  }),
+  defineAction({
+    id: 'mua-hang.provisional-item.approve', title: 'Duyệt ghép mã hàng NCC: ghi đã học, chuyển tồn mã tạm sang mã mình', tags,
+    permission: 'documents:write', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
+    input: idParamSchema, output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/provisional-items/:id/approve' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'item_mapping', objectId: (i) => String(i.id) },
+    handler: async (ctx, input) => await sameTx(ctx.data.tx, (trx) => duyetGhep(trx, ctx.legacyAuth, String(input.id))),
+  }),
+  defineAction({
+    id: 'mua-hang.provisional-item.reject', title: 'Từ chối đề nghị ghép mã hàng NCC', tags,
+    permission: 'documents:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    input: tuChoiSchema.merge(idParamSchema), output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/provisional-items/:id/reject' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'item_mapping', objectId: (i) => String(i.id) },
+    handler: async (ctx, input) => { const { id, ...b } = input; const a = ctx.legacyAuth; return await sameTx(ctx.data.tx, (trx) => tuChoi(trx, a.tenantId, a.actor, String(id), b)); },
+  }),
+  // [2026-12-07 Nguyễn Văn Thủy] VD — màn rà soát lập chứng từ: ghép mã các dòng hoá đơn (phiếu ghép mã, tạm tự duyệt) (đóng góp)
+  defineAction({
+    id: 'mua-hang.invoice.map-lines', title: 'Ghép mã mình cho các dòng hoá đơn NCC (phiếu ghép mã, duyệt)', tags,
+    permission: 'documents:write', effect: 'write', sideEffects: ['documents', 'masterdata', 'ledger'], idempotency: 'natural',
+    input: ghepDongSchema.merge(idParamSchema), output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/invoices/:id/ghep-dong' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'invoice', objectId: (i) => String(i.id) },
+    handler: async (ctx, input) => { const { id, ...b } = input; return await sameTx(ctx.data.tx, (trx) => ghepDongHoaDon(trx, ctx.legacyAuth, String(id), b)); },
+  }),
+  // [2026-12-04 07:45 PM Nguyễn Văn Thủy] HD — cấp mã tạm hàng NCC cho dòng chưa ghép mã trước khi lập phiếu nhập (docs/nghiep-vu/39) (đóng góp)
+  defineAction({
+    id: 'mua-hang.invoice.provisional-items', title: 'Cấp mã tạm hàng NCC cho dòng hoá đơn chưa ghép mã', tags,
+    permission: 'documents:write', effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
+    input: idParamSchema, output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/invoices/:id/ma-tam' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'invoice', objectId: (i) => String(i.id) },
+    handler: async (ctx, input) => {
+      const trx = ctx.data.tx; const a = ctx.legacyAuth; return await sameTx(trx, (trx) => capMaTamHoaDon(trx, a.tenantId, a.actorName, String(input.id))); },
+  }),
+  // [2026-12-03 06:30 PM Nguyễn Văn Thủy] MH22 — đánh dấu đã hạch toán / phân loại; lưu tuỳ chọn lập chứng từ (đóng góp)
+  defineAction({
+    id: 'mua-hang.invoice.mark', title: 'Đánh dấu hoá đơn đã hạch toán / đổi phân loại mua hàng – dịch vụ', tags,
+    permission: 'documents:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    input: danhDauSchema.merge(idParamSchema), output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/invoices/:id/mark' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'invoice', objectId: (i) => String(i.id) },
+    handler: async (ctx, input) => {
+      const { id, ...body } = input;
+      const trx = ctx.data.tx; const a = ctx.legacyAuth; return await sameTx(trx, (trx) => danhDauHoaDon(trx, a.tenantId, a.actorName, String(id), body)); },
+  }),
+  defineAction({
+    id: 'mua-hang.invoice.posting-options', title: 'Lưu tuỳ chọn lập chứng từ từ hoá đơn đầu vào', tags,
+    permission: 'documents:write', effect: 'write', sideEffects: ['settings'], idempotency: 'natural',
+    input: tuyChonSchema, output: anyOut,
+    expose: { http: { method: 'PUT', path: '/api/v1/purchase/invoices/posting-options' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'settings' },
+    handler: async (ctx, input) => {
+      const trx = ctx.data.tx; const a = ctx.legacyAuth; return await sameTx(trx, (trx) => luuTuyChon(trx, a.tenantId, a.actorName, input)); },
+  }),
   defineAction({
     id: 'mua-hang.invoice.prepare', title: 'Chuẩn hoá + nhận diện mã + báo trùng (không lưu)', tags,
     permission: 'documents:read', effect: 'read', idempotency: 'none',
@@ -121,6 +213,23 @@ export const hoaDonRoutesWriteActions: AnyActionDef[] = [
     evidence: { objectType: 'invoice' },
     handler: async (ctx, input) => {
       const trx = ctx.data.tx; const a = ctx.legacyAuth; return await sameTx(trx, (trx) => importInvoices(trx, a.tenantId, a.actorName, input.invoices)); },
+  }),
+  // [2026-12-03 07:30 PM Nguyễn Văn Thủy] MH22 — Excel không chọn NCC: tìm / tạo NCC theo MST người bán từng hoá đơn (đóng góp)
+  defineAction({
+    id: 'mua-hang.invoice.prepare-mst', title: 'Chuẩn hoá hoá đơn Excel, tìm NCC theo MST người bán từng hoá đơn (không lưu)', tags,
+    permission: 'documents:read', effect: 'read', idempotency: 'none',
+    input: z.object({ invoices: z.array(parsedInvoiceSchema).min(1).max(500) }), output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/invoices/prepare-mst' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'invoice' },
+    handler: async (ctx, input) => chuanBiTheoMst(ctx.data.tx, ctx.legacyAuth.tenantId, input.invoices as never),
+  }),
+  defineAction({
+    id: 'mua-hang.invoice.import-mst', title: 'Ghi hoá đơn Excel theo MST người bán: tạo NCC còn thiếu, trùng bỏ qua', tags,
+    permission: 'documents:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    input: ghiTheoMstInput, output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/invoices/import-mst' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'invoice' },
+    handler: async (ctx, input) => { const a = ctx.legacyAuth; return sameTx(ctx.data.tx, (trx) => ghiTheoMst(trx, a.tenantId, a.actorName, input)); },
   }),
   defineAction({
     id: 'mua-hang.invoice-alias.delete', title: 'Xoá một cách ghi đã học', tags,
@@ -175,13 +284,29 @@ export const hoaDonRoutesMoreWriteActions: AnyActionDef[] = [
     handler: async (ctx, input) => {
       const trx = ctx.data.tx; const a = ctx.legacyAuth; return await sameTx(trx, (trx) => ingestInvoiceXml(trx, a.tenantId, a.actor, a.actorName, input)); },
   }),
+  // [2026-12-03 06:30 PM Nguyễn Văn Thủy] MH22 — đọc PDF / ảnh hoá đơn bằng AI → đề xuất; ghi (tạo NCC nếu cần, đính tệp gốc, lưu bản AI đọc); đính tệp vào hoá đơn đã có (đóng góp)
   defineAction({
-    id: 'mua-hang.invoice.scan', title: 'Đọc ảnh / PDF hoá đơn bằng dịch vụ ngoài (AI) → xem trước', tags,
+    id: 'mua-hang.invoice.ai-doc', title: 'Đọc PDF / ảnh hoá đơn đầu vào bằng AI → đề xuất (chưa ghi)', tags,
     permission: 'documents:write', effect: 'write', sideEffects: ['external'], idempotency: 'natural',
-    input: z.object({ partnerCode: z.string().min(1), fileName: z.string().min(1).max(200), mime: z.string().max(120).default(''), dataBase64: z.string().min(1) }), output: anyOut,
-    expose: { http: { method: 'POST', path: '/api/v1/purchase/invoices/scan', bodyLimit: 30 * 1024 * 1024 }, mcp: false, ai: 'deny' },
+    input: docHoaDonInput, output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/invoices/ai/doc', bodyLimit: 30 * 1024 * 1024 }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'invoice' },
-    handler: async (ctx, input) => {
-      const trx = ctx.data.tx; const a = ctx.legacyAuth; return await scanInvoice(trx, a.tenantId, a.actorName, input); },
+    handler: async (ctx, input) => { const a = ctx.legacyAuth; return docHoaDonAi(ctx.data.tx, a.tenantId, { id: a.actor, name: a.actorName }, input); },
+  }),
+  defineAction({
+    id: 'mua-hang.invoice.ai-ghi', title: 'Ghi hoá đơn đầu vào AI đọc (sau khi xem lại): tạo NCC nếu cần, đính tệp gốc', tags,
+    permission: 'documents:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    input: ghiHoaDonAiInput, output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/invoices/ai/ghi', bodyLimit: 30 * 1024 * 1024 }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'invoice' },
+    handler: async (ctx, input) => { const a = ctx.legacyAuth; return sameTx(ctx.data.tx, (trx) => ghiHoaDonAi(trx, a.tenantId, { id: a.actor, name: a.actorName }, input)); },
+  }),
+  defineAction({
+    id: 'mua-hang.invoice.ai-gan-tep', title: 'Đính tệp PDF / ảnh vào hoá đơn đầu vào đã có', tags,
+    permission: 'documents:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    input: ganTepInput, output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/invoices/ai/gan-tep', bodyLimit: 30 * 1024 * 1024 }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'invoice' },
+    handler: async (ctx, input) => { const a = ctx.legacyAuth; return sameTx(ctx.data.tx, (trx) => ganTepHoaDon(trx, a.tenantId, { id: a.actor, name: a.actorName }, input)); },
   }),
 ];

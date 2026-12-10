@@ -3,7 +3,7 @@
  * Chạy trong ctx.data.module (RLS lọc theo đơn vị).
  */
 import { randomUUID } from 'node:crypto';
-import { Errors, sql, type ActionContext } from '@bizcity/module-sdk';
+import { Errors, roundMoney, sql, type ActionContext } from '@bizcity/module-sdk';
 import { paymentKind } from './domain/order.js';
 import { dashboard, shiftNumbers, type OrderSnap, type ReturnSnap } from './domain/shifts.js';
 import { lockKey } from './order-service.js';
@@ -90,15 +90,38 @@ export async function closeShift(tx: Tx, input: { shiftId: string; countedCash: 
   return report;
 }
 
+// [2026-12-05 08:39 AM Võ Hoàng] NGHIEM-THU — NT-BH-094 S3: "Giảm KM" của bảng điều hành = tổng tiền giảm khuyến mại thật của đơn trong kỳ (trước: gán cứng 0) (đóng góp)
+type PromoLine = { isGift?: boolean; policyRef?: { key?: string } | null; promoDiscount?: number | string | null };
+type PromoOrder = { status: string; lines?: readonly PromoLine[] | null; zBill?: { lines?: readonly PromoLine[] | null } | null };
+/**
+ * Tiền giảm khuyến mại (VND, gồm thuế) của các đơn hoàn tất: Σ `promoDiscount` dòng có chương trình (`policyRef`, BH18 / BH12), không tính
+ * dòng quà — cùng cách cộng "Giảm theo CT" của BH18 thẻ Kiểm soát; gồm dòng bill Z. Đơn chưa hoàn tất / đã huỷ không tính (như "Doanh thu").
+ */
+export function promoDiscountOf(orders: readonly PromoOrder[]): number {
+  let t = 0;
+  for (const o of orders) {
+    if (o.status !== 'completed') continue;
+    for (const l of [...(o.lines ?? []), ...(o.zBill?.lines ?? [])]) {
+      if (!l.policyRef?.key || l.isGift) continue;
+      t += Number(l.promoDiscount ?? 0) || 0;
+    }
+  }
+  return roundMoney(t);
+}
 
 export async function salesDashboard(tx: Tx, branch: string, from: string, to: string, saleSourceNames: Record<string, string>) {
   const orders = (await sql<{ snapshot: OrderSnap; status: string }>`
     SELECT snapshot, status FROM mod_pos.orders WHERE branch_code = ${branch} AND business_date BETWEEN ${from} AND ${to}`.execute(tx))
     .rows.map((r) => ({ ...r.snapshot, status: r.status }));
-  const returns = (await sql<{ refund_method: string; refund_total: string }>`
-    SELECT refund_method, refund_total FROM mod_pos.returns WHERE branch_code = ${branch} AND business_date BETWEEN ${from} AND ${to}`.execute(tx))
-    .rows.map((r) => ({ refundMethod: r.refund_method, refundTotal: Number(r.refund_total) }));
-  return dashboard({ from, to, orders, returns, ...(await methodsOf(tx)), saleSourceNames });
+  // [2026-11-30 03:50 PM Võ Hoàng] NGHIEM-THU — NT-BH-075 T6: phiếu trả mang kênh của đơn gốc để máy bán hiện thuần theo kênh (đóng góp)
+  const returns = (await sql<{ refund_method: string; refund_total: string; channel: string }>`
+    SELECT r.refund_method, r.refund_total, ${orderChannelSql('o.snapshot')} AS channel
+      FROM mod_pos.returns r JOIN mod_pos.orders o ON o.order_id = r.order_id
+     WHERE r.branch_code = ${branch} AND r.business_date BETWEEN ${from} AND ${to}`.execute(tx))
+    .rows.map((r) => ({ refundMethod: r.refund_method, refundTotal: Number(r.refund_total), saleSource: r.channel }));
+  const d = dashboard({ from, to, orders, returns, ...(await methodsOf(tx)), saleSourceNames });
+  // NT-BH-094 S3: hàm thuần dashboard (domain/shifts.ts) còn để 0 — lớp đọc điền tiền giảm khuyến mại thật của kỳ.
+  return { ...d, promoDiscount: promoDiscountOf(orders as readonly PromoOrder[]) };
 }
 
 export type OrderFilter = { from: string; to: string; q?: string; status?: string; saleSource?: string; page: number; pageSize: number };

@@ -233,6 +233,7 @@ Module thêm mã chi tiết của mình ở mục này (tiền tố = key module
 | **Chặn bán quá tồn** (1.12.0-draft) <!-- [2026-11-16 06:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-021 chặn bán quá tồn (đóng góp) --> | | | |
 | `POS_STOCK_SHORT` | `VALIDATION_ERROR` | Máy bán bán quá tồn của cửa hàng (chặn cứng; cộng theo mã, quy ĐVT nhỏ nhất, gồm quà / bill Z); kèm `items: [{ sku, need, have }]` | module `pos` (đề xuất, chưa gộp) |
 | `PHIEU_BAN_STOCK_SHORT` | `VALIDATION_ERROR` | Phiếu bán nhập tay (BH10) xuất quá tồn của kho trên phiếu khi bật công tắc `bizcity.phieu_ban.block_negative_stock`; kèm `items: [{ sku, need, have }]` | module `phieu-ban` (đề xuất, chưa gộp) |
+| `KHO_STOCK_SHORT` | `VALIDATION_ERROR` | Phiếu chuyển kho lập trong kế toán (KHO01) xuất quá tồn của kho xuất tại ngày phiếu khi công tắc `bizcity.kho.negative_stock` = `block` (cộng theo mã, không tính chính phiếu đang sửa; ghi nháp không kiểm); kèm `items: [{ sku, need, have }]` <!-- [2026-11-27 kiennt] NGHIEM-THU — NT-KHO-003 (đóng góp) --> | phân hệ `kho` (đề xuất, chưa gộp) |
 | **Đơn đặt hàng** (1.14.0-draft) <!-- [2026-11-17 01:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-023 đơn đặt hàng (đóng góp) --> | | | |
 | `PHIEU_BAN_ORDER_EXPIRED` | `VALIDATION_ERROR` | Gửi đơn đặt hàng nháp (báo giá) đã quá hạn hiệu lực — gia hạn hoặc lập đơn mới; kèm `validUntil` | module `phieu-ban` (đề xuất, chưa gộp) |
 | `PHIEU_BAN_NO_HOLD_WAREHOUSE` | `VALIDATION_ERROR` | Cửa hàng chưa khai kho KCB (hàng chờ bán) giữ hàng cho đơn đặt hàng (`bizcity.phieu_ban.hold_warehouses`); kèm `branchCode` | module `phieu-ban` (đề xuất, chưa gộp) |
@@ -286,6 +287,40 @@ Module thêm mã chi tiết của mình ở mục này (tiền tố = key module
 | **Máy bán bán đúng bảng giá** (1.13.0-draft) <!-- [2026-11-17 Võ Hoàng] NGHIEM-THU — NT-BH-022 (đóng góp) --> | | | |
 | `POS_MANUAL_DISCOUNT` | `VALIDATION_ERROR` | Dòng có giảm tay: thu ngân không giảm tay, chỉ giảm theo chương trình khuyến mại; kèm `items: [{ lineId, sku }]` | module `pos` (đề xuất, chưa gộp) |
 | `POS_NO_PRICE` | `VALIDATION_ERROR` | Mã × ĐVT chưa có giá ở bảng giá cửa hàng (trừ quà, hàng Nội bộ, bill Z 0đ); kèm `items: [{ sku, unit }]` | module `pos` (đề xuất, chưa gộp) |
+| **Lõi open-silk 0.7** (đồng bộ xuyên bản cài, chủ dữ liệu theo trục) <!-- [2026-12-01 09:58 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 — reason của lõi có trong ERROR_REASONS sau đổi nguồn; câu nghĩa lấy từ ERROR_REASONS của gói, nơi ném tìm trong src của gói --> | | | |
+| `AXIS_READ_ONLY` | `CONFLICT` | Trục danh mục này là bản sao (chủ ở app khác): gửi đề xuất cho chủ, không ghi thẳng; kèm axis, owner | `@bizcity/platform/src/core/master-data.ts` |
+| `AXIS_TRANSFERRING` | `CONFLICT` | Trục danh mục đang chuyển chủ (đóng băng ghi): chờ chuyển xong hoặc huỷ chuyển; kèm axis | `@bizcity/platform/src/core/master-data.ts` |
+| `SECRETS_KEY_MISSING` | `NOT_READY` | Bản cài chưa đặt khoá gốc BIZCITY_SECRETS_KEY: chưa lưu / đọc được bí mật (phần còn lại chạy bình thường) | `@bizcity/platform/src/core/secrets.ts` |
+| `SECRETS_KEY_INVALID` | `NOT_READY` | Khoá gốc bí mật sai khuôn: cần hex hoặc base64 giải ra ít nhất 32 byte | `@bizcity/platform/src/core/secrets.ts` |
+| `SECRETS_KEY_MISMATCH` | `NOT_READY` | Khoá gốc BIZCITY_SECRETS_KEY khác khoá đã mã bí mật của đơn vị (đổi khoá mà chưa chạy scripts/doi-khoa-bi-mat.mjs) | `@bizcity/platform/src/core/secrets.ts` |
+| `SECRETS_KEY_CREATE` | `CONFLICT` | Không tạo được khoá dữ liệu bí mật của đơn vị (ghi đồng thời) — thử lại | `@bizcity/platform/src/core/secrets.ts` |
+| `SECRETS_CORRUPT` | `NOT_READY` | Bản mã bí mật bị sửa hoặc chép từ dòng khác nên không giải được — nhập lại bí mật | `@bizcity/platform/src/core/secrets.ts` |
+| `SYNC_ENVELOPE_INVALID` | `—` | Phong bì gửi sang không đúng bizcity_sync@1 (thiếu / sai trường) — sửa ở bản cài gửi; kèm field | `@bizcity/platform/src/core/sync-inbox.ts` |
+| `SYNC_SCHEMA_UNSUPPORTED` | `—` | Bản cài nhận chưa hiểu loại sự kiện / phiên bản này — nâng bản cài nhận hoặc gửi phiên bản cũ | `@bizcity/platform/src/core/sync-inbox.ts` |
+| `SYNC_TOO_LARGE` | `—` | Gói gửi sang vượt trần kích thước của điểm nhận — chia nhỏ hoặc gửi tham chiếu chứng từ | lõi open-silk |
+| `SYNC_SIGNATURE_INVALID` | `—` | Chữ ký giữa hai bản cài không khớp (sai khoá hoặc nội dung bị sửa trên đường) — kiểm khoá ghép cặp | lõi open-silk |
+| `SYNC_SIGNATURE_EXPIRED` | `—` | Chữ ký quá cửa sổ thời gian (lệch đồng hồ hoặc gửi lại gói cũ) — chỉnh giờ máy gửi | lõi open-silk |
+| `SYNC_KEY_REVOKED` | `—` | Khoá ghép cặp đã bị thu hồi — cấp khoá mới cho cặp bản cài | lõi open-silk |
+| `SYNC_PEER_NOT_ALLOWED` | `—` | Bản cài gửi chưa được phép gửi loại sự kiện này tới bản cài nhận — ghép cặp / cấp quyền trước | lõi open-silk |
+| `SYNC_TARGET_UNKNOWN` | `—` | Bản cài hoặc đơn vị đích không có ở điểm nhận này — kiểm danh bạ kết nối | lõi open-silk |
+| `SYNC_CONTENT_MISMATCH` | `—` | Cùng mã gói nhưng nội dung khác bản đã nhận — gói mới đã vào cách ly, bản cũ giữ nguyên; bên gửi phải gửi mã mới | `@bizcity/platform/src/core/sync-inbound.ts` |
+| `SYNC_BUSY` | `—` | Điểm nhận đang quá tải — chờ theo Retry-After rồi gửi lại | lõi open-silk |
+| `SYNC_NOT_RETRYABLE` | `VALIDATION_ERROR` | Gói không ở trạng thái thử lại được: gói đến phải đang lỗi xử lý; gói đi phải hết lượt vì lỗi tạm — lỗi vĩnh viễn sửa ở nguồn | `@bizcity/platform/src/core/sync-mailbox.ts` |
+| `SYNC_NOT_QUARANTINED` | `NOT_FOUND` | Gói không ở cách ly nên không mở lại được | `@bizcity/platform/src/core/sync-mailbox.ts` |
+| **Đăng nhập, phiên, người dùng (lõi open-silk 0.8, USERS-CORE)** <!-- [2026-12-05 10:02 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — SC-ERR-2: 13 reason mới của lõi 0.8.0-beta.3 --> | | | |
+| `AUTH_INVALID_CREDENTIALS` | `UNAUTHORIZED` | Email / mật khẩu sai, đơn vị không có, chưa đặt mật khẩu — một câu cho mọi trường hợp (không lộ tài khoản có hay không) | `core/security/auth-policy.ts` |
+| `AUTH_ACCOUNT_DISABLED` | `UNAUTHORIZED` | Đúng mật khẩu nhưng tài khoản đã khoá hoặc đang chờ duyệt | `core/security/auth-policy.ts` |
+| `AUTH_TEMPORARILY_LOCKED` | `RATE_LIMITED` | Tạm khoá do sai mật khẩu liên tiếp; kèm `retryAfter` (giây) + header `Retry-After` | `core/security/auth-policy.ts` |
+| `AUTH_THROTTLED` | `RATE_LIMITED` | Vượt bộ hãm theo IP / theo email; kèm `retryAfter` + header `Retry-After` | `core/security/auth-policy.ts` |
+| `AUTH_SESSION_REVOKED` | `UNAUTHORIZED` | Phiên / vé làm mới không có, hết hạn hoặc đã thu hồi (kể cả người dùng đổi trạng thái / đổi mật khẩu) | `core/security/auth-policy.ts` |
+| `AUTH_REFRESH_REUSED` | `UNAUTHORIZED` | Vé làm mới đã xoay bị dùng lại ⇒ cả họ phiên đã bị thu hồi | `core/auth-actions.ts` |
+| `AUTH_TOKEN_INVALID` | `VALIDATION_ERROR` | Mã mời / đặt lại / xác nhận sai, hết hạn, đã dùng, bị huỷ hoặc sai loại — một câu cho mọi trường hợp | `core/security/auth-policy.ts` |
+| `AUTH_PASSWORD_WEAK` | `VALIDATION_ERROR` | Mật khẩu mới không đạt chính sách; kèm `rule`, `minLength` | `core/auth-session.ts` |
+| `AUTH_PASSWORD_CHANGE_REQUIRED` | `FORBIDDEN` | Đang dùng mật khẩu tạm: chỉ được gọi `me`, đổi mật khẩu, đăng xuất | `core/auth.ts` |
+| `AUTH_STEP_UP_REQUIRED` | `FORBIDDEN` | Cần nhập lại mật khẩu (trong 10 phút) trước việc rủi ro cao | `core/step-up.ts` |
+| `AUTH_SIGNUP_DISABLED` | `NOT_FOUND` | Đơn vị tắt tự đăng ký (trả 404 để không lộ trạng thái cấu hình) | `core/auth-token-actions.ts` |
+| `USER_EMAIL_TAKEN` | `CONFLICT` | Email đã có trong đơn vị; kèm `status` của dòng cũ | `core/auth-token-actions.ts`, `core/users-admin-actions.ts` |
+| `EMAIL_CHANNEL_MISSING` | `VALIDATION_ERROR` | Đơn vị chưa cấu hình bộ gửi email — dùng "mật khẩu tạm" hoặc cấu hình bộ gửi | `core/auth-token-actions.ts` |
 
 **Thứ tự làm:** (1) duyệt (2026-11-09); (2) S022-21: thêm các mã vào `ERROR_REASONS` + SC-ERR-2 (một PR, chỉ hằng số và check); (3) nối từng vùng ở PR của chủ tệp — phân quyền (PHASE-028), thư viện (PHASE-030), chính sách (PHASE-031), chứng từ / sổ cái / định khoản (PHASE-029 / 004) — mỗi chỗ ném thêm `{ reason }`, không đổi `code` / HTTP / câu chữ.
 
@@ -347,6 +382,7 @@ Quy tắc đọc bảng §5 (chữ chốt S029-33, 1.3.0-draft):
 - **1.13.0-draft (2026-11-17, máy bán bán đúng bảng giá):** §4c thêm `POS_MANUAL_DISCOUNT`, `POS_NO_PRICE` (phiếu NT-BH-022); `POS_PRICE_CHANGED` nay cũng dùng khi giá dòng khác bảng giá cửa hàng (`items: [{ sku, unit, price, ratio, clientPrice, clientRatio }]`). Không thêm `code`, không đổi HTTP.
 <!-- [2026-11-16 06:00 PM Võ Hoàng] NGHIEM-THU — 1.12.0-draft (đóng góp, chờ chủ dự án duyệt) -->
 - **1.12.0-draft (2026-11-16, chặn bán quá tồn):** §4c thêm `POS_STOCK_SHORT` (module pos), `PHIEU_BAN_STOCK_SHORT` (module phieu-ban) (phiếu NT-BH-021). Không thêm `code`, không đổi HTTP.
+- **1.12.0-draft bổ sung (2026-11-27, chặn xuất âm phiếu chuyển kho):** §4c thêm `KHO_STOCK_SHORT` (phân hệ kho, phiếu NT-KHO-003). Không thêm `code`, không đổi HTTP.
 <!-- [2026-11-12 08:50 PM Võ Hoàng] POS-KM — 1.11.0-draft (đóng góp, chờ chủ dự án duyệt) -->
 - **1.11.0-draft (2026-11-12, module pos — khuyến mại):** §4c thêm `POS_GIFT_WITHOUT_POLICY` (phiếu NT-BH-003). Không thêm `code`, không đổi HTTP.
 <!-- [2026-11-12 11:55 PM Võ Hoàng] POS-QR — 1.10.0-draft (đóng góp, chờ chủ dự án duyệt) -->

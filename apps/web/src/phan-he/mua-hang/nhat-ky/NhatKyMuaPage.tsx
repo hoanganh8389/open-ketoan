@@ -4,6 +4,7 @@
  * DATA_DIR/mua-hang/<tenant>/<yyyy-mm>.jsonl (không cần bảng); nút "Tải file nhật ký" xuất đúng khuôn đó.
  */
 import { Fragment, useMemo, useState } from 'react';
+import { RefreshCw } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import { PageHeader } from '@/components/PageHeader';
@@ -12,6 +13,7 @@ import { PrintButton } from '@/components/print';
 import { LOG_TEMPLATES } from '../mauIn/baoCaoMua';
 import { P, toJsonl, type LogRow } from '../du-lieu';
 import '../mua-hang.css';
+import { NgayInput } from '@/components/NgayInput';
 
 const EVENT: Record<string, [string, string]> = {
   price_check: ['Lệch giá mua', 'badge-warn'], limit_check: ['Kiểm hạn mức', 'badge-warn'], invoice_mismatch: ['Đối soát hoá đơn', 'badge-warn'], lot_check: ['Lô / hạn dùng', 'badge-warn'], gift_check: ['Đối chiếu quà', 'badge-warn'],
@@ -78,11 +80,11 @@ export function NhatKyMuaPage() {
         subtitle="Ai làm gì, lúc nào: cảnh báo, chính sách đã áp, duyệt ngoại lệ, chuyển hạn mức, tính thưởng — tra lại được" />
       <div className="card">
         <div className="filters">
-          <label className="row" style={{ gap: 4, alignItems: 'center' }}>Từ ngày <input className="input" type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} /></label>
-          <label className="row" style={{ gap: 4, alignItems: 'center' }}>đến <input className="input" type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} /></label>
+          <label className="row" style={{ gap: 4, alignItems: 'center' }}>Từ ngày <NgayInput className="input" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} /></label>
+          <label className="row" style={{ gap: 4, alignItems: 'center' }}>đến <NgayInput className="input" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} /></label>
           {(from || to) && <button className="btn btn-sm" onClick={() => { setFrom(''); setTo(''); }} title="Bỏ lọc ngày">× Bỏ lọc ngày</button>}
           <select className="select input" style={{ width: 220 }} value={event} onChange={(e) => setEvent(e.target.value)}><option value="">Mọi sự kiện</option>{events.map((e) => <option key={e} value={e}>{EVENT[e]?.[0] ?? e}</option>)}</select>
-          <button className="btn btn-sm" onClick={() => void q.refetch()}>Nạp</button>
+          <button className="btn btn-sm btn-nap" onClick={() => void q.refetch()} title="Làm mới dữ liệu từ máy chủ"><RefreshCw size={14} /> Làm mới</button>
           <button className="btn btn-sm" onClick={download} title="Tải toàn bộ nhật ký đang lọc thành một file (mỗi dòng một sự kiện)">Tải file nhật ký</button>
           <span className="muted" style={{ fontSize: 12 }}>{rows.length} dòng · bấm một dòng để xem chi tiết</span>
         </div>

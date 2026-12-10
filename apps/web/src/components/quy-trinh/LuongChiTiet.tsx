@@ -4,9 +4,10 @@
  *   Tầng trên  — khai báo (làm một lần, sửa khi cần), ô nằm trên đúng bước dùng nó;
  *   Tầng giữa  — luồng chính theo thời gian; mỗi bước ghi phần mềm TỰ LÀM gì;
  *   Tầng dưới  — phát sinh, treo dưới bước sinh ra nó.
- * Khung "Việc cần làm" ở trên (tuỳ chọn). Trang của phân hệ chỉ KHAI DỮ LIỆU (bước, ô) và gắn thêm huy hiệu / cảnh báo / nút qua
+ * Khung "Nghiệp vụ cần xử lý" ở trên (tuỳ chọn). Trang của phân hệ chỉ KHAI DỮ LIỆU (bước, ô) và gắn thêm huy hiệu / cảnh báo / nút qua
  * `badge` / `extra`; không tự vẽ khung. Ô không có `path` (hoặc `soon`) hiện mờ "đang phát triển".
  */
+import { AN_DANG_PHAT_TRIEN } from '@/layout/menu-gon';
 import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import * as Icons from 'lucide-react';
@@ -41,7 +42,7 @@ export interface LuongChiTietProps {
   badge?: (n: LuongNode) => ReactNode;
   /** Phần gắn thêm dưới nội dung ô (cảnh báo, mẫu in, nút lập mới). */
   extra?: (n: LuongNode, place: 'stage' | 'cfg' | 'side') => ReactNode;
-  /** Khung "Việc cần làm"; bỏ trống = không có khung. */
+  /** Khung "Nghiệp vụ cần xử lý"; bỏ trống = không có khung. */
   todo?: { items: ViecCanLam[]; loading?: boolean; fetching?: boolean; error?: boolean; retry?: () => void; okText?: string; money?: (n: number) => string };
   /** Dòng chân sơ đồ (vòng lặp nghiệp vụ, lối tắt). */
   loop?: ReactNode;
@@ -59,7 +60,8 @@ const isSoon = (n: LuongNode) => n.soon === true || !n.path;
 export function LuongChiTiet({ title, stages, lanes, column, badge, extra, todo, loop, soonLabel = 'đang phát triển' }: LuongChiTietProps) {
   const navigate = useNavigate();
   const open = (n: LuongNode) => { if (!isSoon(n)) navigate(n.path!); };
-  const soonBadge = <span className="mf-badge info">{soonLabel}</span>;
+  // [2026-11-25 Nguyễn Văn Thủy] ô chưa có màn chỉ mờ, không ghi chữ "đang phát triển" (xem trang Đang phát triển) (đóng góp)
+  const soonBadge = AN_DANG_PHAT_TRIEN ? null : <span className="mf-badge info">{soonLabel}</span>;
   const L = {
     cfg: lanes?.cfg ?? ['Khai báo', 'làm một lần, sửa khi cần'],
     main: lanes?.main ?? ['Luồng chính', 'theo thứ tự thời gian'],
@@ -83,7 +85,7 @@ export function LuongChiTiet({ title, stages, lanes, column, badge, extra, todo,
     <div className="mf">
       {todo && (
         <div className="mf-card">
-          <div className="mf-head">Việc cần làm {todo.fetching && <span className="muted" style={{ fontWeight: 400 }}>· đang cập nhật…</span>}</div>
+          <div className="mf-head">Nghiệp vụ cần xử lý {todo.fetching && <span className="muted" style={{ fontWeight: 400 }}>· đang cập nhật…</span>}</div>
           {todo.error ? (
             <div className="mf-todo-ok" role="alert">Chưa tải được việc cần làm. {todo.retry && <button type="button" className="btn btn-xs" onClick={todo.retry}>Thử lại</button>}</div>
           ) : todo.items.length ? (
@@ -105,7 +107,7 @@ export function LuongChiTiet({ title, stages, lanes, column, badge, extra, todo,
             {stages.map((s, i) => (
               <div key={i} className={`mf-cell main ${i < stages.length - 1 ? 'next' : ''}`}>
                 <div className={`mf-stage${isSoon(s.node) ? ' soon' : ''}`} role="button" tabIndex={isSoon(s.node) ? -1 : 0}
-                  title={isSoon(s.node) ? `${s.node.label} — ${soonLabel}` : 'Bấm để mở'} aria-disabled={isSoon(s.node) || undefined}
+                  title={isSoon(s.node) ? `${s.node.label} — ${soonLabel}` : 'Chọn để mở'} aria-disabled={isSoon(s.node) || undefined}
                   style={{ ['--c' as string]: s.node.color }} onClick={() => open(s.node)} onKeyDown={(e) => e.key === 'Enter' && open(s.node)}>
                   <div className="mf-stage-top">
                     <span className="mf-num">{i + 1}</span>

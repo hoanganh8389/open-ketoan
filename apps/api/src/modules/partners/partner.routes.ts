@@ -43,7 +43,7 @@ import { catalogFinding } from '@ketoan/contracts';
 // [2026-11-03 12:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W5 (SC-LAYER-2): adapter tra MST qua cổng
 import { corePort } from '@bizcity/platform/core/ports';
 import { partnerHints } from './partner.hints.js';
-import { recordWarnAck } from '@bizcity/platform/core/catalog-warn';
+import { recordWarnAck } from '@ketoan/legacy/catalog-warn';
 import { WARN_ACK_MIN_REASON } from '@ketoan/contracts';
 import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/platform/core/actions';
 import { quyTac } from '@bizcity/platform/core/quy-tac';

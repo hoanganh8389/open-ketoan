@@ -24,7 +24,8 @@
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { db } from '../../db/client.js';
+import { db, type Db } from '../../db/client.js';
+import { sql } from 'kysely';
 import { authOf, requirePermission } from '../../core/auth.js';
 import { ok, queryBool } from '../../core/http.js';
 import { mountActions, defineAction, type AnyActionDef, sameTx } from '../../core/actions.js';
@@ -33,10 +34,10 @@ import { checkToolPassword } from '@bizcity/platform/core/security/tool-password
 import {
   deletePriceList, deleteProduct, feedMeta, feedPrices, feedProducts, getProduct, importCatalog, listPriceLists, listPriceRows, sameNameProduct, saveProduct, savePriceList, savePriceRows, setPriceListBranches,
 } from './catalog.service.js';
-import { inferSkuCodes, nextSku, SKU_RULE } from './sku-rule.js';
+import { inferSkuCodes, nextPrefixSku, nextSku, SKU_RULE, tienToNhom } from './sku-rule.js';
 import { importProducts } from './catalog-import.js';
 import { itemHints } from '../products/item.hints.js';
-import { recordWarnAck } from '@bizcity/platform/core/catalog-warn';
+import { recordWarnAck } from '@ketoan/legacy/catalog-warn';
 import { ghiKiem } from '@bizcity/platform/core/nhat-ky-kiem';
 import type { CatalogFinding } from '@ketoan/contracts';
 
@@ -73,6 +74,8 @@ const productSchema = z.object({
   parentSku: z.string().trim().max(64).nullable().optional(),
   sendToTax: z.boolean().optional(), // nhận để không vỡ client cũ, bỏ qua: suy theo mã (0111)
   variantCode: z.string().trim().min(1).max(32).optional(), // nhận để không vỡ client cũ, bỏ qua: suy theo mã (0111)
+  // [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng; null = bỏ khai (đóng góp)
+  shelfLife: z.object({ value: z.coerce.number().int().min(1).max(36500), unit: z.enum(['day', 'month', 'year']), basis: z.enum(['mfg', 'receipt']).default('mfg') }).nullish(),
   units: z.array(unitSchema).max(50).optional(),
   prices: z.array(priceSchema).max(2000).optional(),
 });
@@ -94,7 +97,13 @@ export async function catalogRoutes(app: FastifyInstance): Promise<void> {
   r.get('/api/v1/catalog/next-sku', {
     preHandler: requirePermission('catalog:read'),
     schema: { tags, summary: 'Mã hàng kế tiếp theo nhóm hàng', querystring: z.object({ groupCode: code.min(1) }) },
-    handler: async (req) => ok({ ...(await db.transaction().execute((trx) => nextSku(trx, authOf(req).tenantId, req.query.groupCode))), rule: SKU_RULE }),
+    handler: async (req) => {
+      const tenantId = authOf(req).tenantId;
+      // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — nhóm MÃ LINH ĐỘNG (Dịch vụ, TSCĐ, CCDC…): mã = ghép tiền tố các nhóm linh động + 6 số, không bắt tới cấp 3 (0222) (đóng góp)
+      const tt = await tienToNhom(db, tenantId, req.query.groupCode);
+      if (tt) return ok({ ...(await nextPrefixSku(db, tenantId, tt)), rule: SKU_RULE, flexible: true });
+      return ok({ ...(await db.transaction().execute((trx) => nextSku(trx, tenantId, req.query.groupCode))), rule: SKU_RULE });
+    },
   });
 
   // [2026-11-10 03:00 PM Nguyễn Văn Thủy] PHASE-026 — tên mặt hàng không trùng: form báo ngay khi gõ (đóng góp)
@@ -233,7 +242,7 @@ export const catalogMoreWriteActions: AnyActionDef[] = [
       const pick = (f: CatalogFinding) => ({ code: f.code, level: f.level, title: f.title, ...(f.field ? { field: f.field } : {}) });
       // Lượt bị từ chối: bộ xử lý lỗi chung ghi (mọi danh mục); ở đây ghi lượt đạt / lưu nháp.
       const product = (await saveProduct(trx, auth.tenantId, auth.actor, input.sku, reqBody, { isNew: input.new, checkName: true, by: auth.actorName }))!;
-      const findings = await itemHints(trx, auth.tenantId, { sku: input.sku, unit: product.unit, postingGroupCode: product.postingGroupCode, taxOutCode: product.taxOutCode ?? null, barcode: product.barcode ?? '' });
+      const findings = await itemHints(trx, auth.tenantId, { sku: input.sku, unit: product.unit, taxOutCode: product.taxOutCode ?? null, barcode: product.barcode ?? '' });
       await ghiKiem(auth.tenantId, { entity: 'catalog/products', key: input.sku, action: input.new ? 'create' : 'update', ok: true, draft: Boolean(product.isDraft), failed: findings.map(pick), user: auth.actorName ?? auth.actor, requestId: ctx.requestId });
       await recordWarnAck(trx, auth, 'product', input.sku, findings, warnAck);
       Object.assign(ctx.meta, { gate: 'A', findings, ...(product.isDraft ? { held: { kind: 'draft', id: input.sku } } : {}) });
@@ -288,6 +297,7 @@ export const catalogBatchActions: AnyActionDef[] = [
           postingGroupCode: cell, taxOutCode: cell, taxInCode: cell, vatRate: cell, isActive: cell,
           // [2026-11-20 kiennt] NT-DM-014 — mã hoá từng cấp nhóm hàng + barcode (đóng góp)
           industrySku: cell, brandSku: cell, groupSku: cell, barcode: cell,
+          shelfLife: cell, shelfLifeBasis: cell, // [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng (đóng góp)
         })).min(1).max(5000),
       }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/catalog/products/import' }, mcp: false, ai: 'deny' },

@@ -14,6 +14,7 @@ import { Empty, ErrorBox, Field, Loading, Modal, Money } from '@/components/ui';
 import { useBranches, BranchPicker } from '@/components/filters';
 import { AccountPicker } from '@/components/pickers';
 import { DataGrid, type Column } from '@/components/DataGrid';
+import { NgayInput } from '@/components/NgayInput';
 
 interface Row {
   id: string; contractCode: string; contractName: string; contractType: string; partnerCode: string; partnerName: string;
@@ -51,7 +52,7 @@ export function ContractSchedulesPage() {
       </div>
       <div className="card">
         <div className="filters">
-          <div className="field"><label>Đến hạn tới ngày</label><input type="date" className="input" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value || plusDays(60) })} /></div>
+          <div className="field"><label>Đến hạn tới ngày</label><NgayInput className="input" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value || plusDays(60) })} /></div>
           <div className="field">
             <label>Trạng thái</label>
             <select className="select input" value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })}>
@@ -107,7 +108,9 @@ export function ContractSchedulesPage() {
 }
 
 /** Lập yêu cầu thanh toán từ một kỳ hợp đồng (DM-012): điền sẵn đối tượng, số tiền, nội dung; khoản chi chưa ghi công nợ ghi Nợ TK chọn. */
-function RequestDialog({ row, onClose }: { row: Row; onClose: () => void }) {
+// [2026-11-29 09:00 PM Nguyễn Văn Thủy] HD — GĐ9: dùng lại ở bước Kỳ thanh toán của hợp đồng (đóng góp)
+export type ScheduleRequestRow = Pick<Row, 'id' | 'contractCode' | 'partnerCode' | 'partnerName' | 'seq' | 'dueDate' | 'amount' | 'taxAmount' | 'description'>;
+export function RequestDialog({ row, onClose }: { row: ScheduleRequestRow; onClose: () => void }) {
   const qc = useQueryClient();
   const { data: branches } = useBranches();
   const [v, setV] = useState({
@@ -133,7 +136,7 @@ function RequestDialog({ row, onClose }: { row: Row; onClose: () => void }) {
       </>}>
       <Field label="Đối tượng nhận tiền"><input className="input" disabled value={`${row.partnerCode} — ${row.partnerName}`} /></Field>
       <Field label="Số tiền" hint={row.taxAmount ? `Gồm thuế nộp thay ${money(row.taxAmount)}` : undefined}><input className="input num" disabled value={money(amount)} /></Field>
-      <Field label="Ngày yêu cầu"><input type="date" className="input" value={v.requestDate} onChange={(e) => setV({ ...v, requestDate: e.target.value })} /></Field>
+      <Field label="Ngày yêu cầu"><NgayInput className="input" value={v.requestDate} onChange={(e) => setV({ ...v, requestDate: e.target.value })} /></Field>
       <Field label="Hạn chi"><input className="input" disabled value={date(row.dueDate)} /></Field>
       <Field label="Chi nhánh">
         <BranchPicker activeOnly value={branchCode} onChange={(c) => setV({ ...v, branchCode: c })} />

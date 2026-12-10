@@ -3,7 +3,7 @@
   "id": "bizcity.pos",
   "key": "pos",
   "kind": "module",
-  "version": "0.4.1",
+  "version": "0.11.0",
   "label": "Máy bán POS",
   "description": "Phía máy chủ của máy bán POS (hợp đồng /pos/*): khởi động màn bán, cấp số phiếu, nhận đơn bán tại quầy và nộp chứng từ sale vào sổ qua cửa nạp (kế hoạch module POS).",
   "owners": [
@@ -25,7 +25,8 @@
       "actions.call",
       "events.subscribe",
       "documents.versions",
-      "documents.links"
+      "documents.links",
+      "ledger.query"
     ]
   },
   "permissions": [
@@ -74,6 +75,44 @@
       "risk": "high"
     },
     {
+      "key": "pos:offline-approve",
+      "label": "Duyệt đơn bán lúc mất mạng bị lệch (NT-BH-077: bản khuyến mại cũ, tính lại khác, giá / tổng khác, hết lượt, sai kênh, quá tồn) — xác nhận đã xem, chấp nhận số đã thu",
+      "roles": [
+        "owner",
+        "chief_accountant"
+      ],
+      "risk": "high"
+    },
+    {
+      "key": "pos:manual-promo-grant",
+      "label": "Chọn nhân viên máy bán được tặng quà / giảm ngoài CTKM (NT-BH-087, BH18 thẻ Kiểm soát) — người được chọn giảm tay / thêm quà tay trên máy bán, bắt lý do",
+      "roles": [
+        "owner",
+        "chief_accountant"
+      ],
+      "risk": "high"
+    },
+    {
+      "key": "pos:promo-control",
+      "label": "Xem kiểm soát chương trình khuyến mại (BH18 thẻ Kiểm soát, NT-BH-085): chương trình sắp hết hạn, hạn mức lượt sắp hết, đơn lệch phạm vi chương trình, chiết khấu tay, tặng thiếu quà — người bị giới hạn cửa hàng chỉ thấy cửa hàng mình",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "pos:promo-alert-handle",
+      "label": "Xử lý cảnh báo khuyến mại (BH18 thẻ Kiểm soát, NT-BH-092): đánh dấu Đã xem / Đã xử lý / Bỏ qua (bắt ghi chú), chọn nhiều dòng — chỉ có pos:promo-control thì chỉ xem trạng thái / lịch sử; người bị giới hạn cửa hàng chỉ xử lý cảnh báo của cửa hàng mình",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant"
+      ],
+      "risk": "low"
+    },
+    {
       "key": "pos:kenh-ban-lap",
       "label": "Kênh bán hàng — thêm kênh (NT-BH-031)",
       "roles": [
@@ -120,7 +159,14 @@
       "code_reservations",
       "return_approvals",
       "return_approval_log",
-      "sale_channels"
+      "sale_channels",
+      "deliveries",
+      "offline_reviews",
+      "manual_promo_staff",
+      "promo_limits",
+      "promo_limit_log",
+      "promo_alerts",
+      "promo_alert_log"
     ],
     "reads": [
       "bizcity_read.branches",
@@ -131,7 +177,10 @@
       "bizcity_read.branch_prices",
       "bizcity_read.stock_on_hand",
       "bizcity_read.warehouses",
-      "bizcity_read.item_kinds"
+      "bizcity_read.item_kinds",
+      "bizcity_read.item_groups",
+      "bizcity_read.document_lots",
+      "bizcity_read.monthly_unit_costs"
     ]
   },
   "actions": [
@@ -168,6 +217,8 @@
     "pos.order.qr-renew",
     "pos.order.invoice-buyer",
     "pos.order.move-to-z",
+    "pos.delivery.list",
+    "pos.delivery.update",
     "pos.stock.all",
     "pos.promo.draft.list",
     "pos.promo.draft.get",
@@ -197,7 +248,28 @@
     "pos.channel.resume",
     "pos.report.channels",
     "pos.report.customers",
-    "pos.report.customer-detail"
+    "pos.report.customer-detail",
+    "pos.report.customer-items",
+    "pos.report.sales-lines",
+    "pos.report.sales-summary",
+    "pos.report.collections",
+    "pos.report.by-category",
+    "pos.report.daily",
+    "pos.report.promo-cost",
+    "pos.report.gift-settlement",
+    "pos.report.store-alerts",
+    "pos.report.promo-control",
+    "pos.offline-review.list",
+    "pos.offline-review.approve",
+    "pos.manual-promo.staff",
+    "pos.manual-promo.staff-save",
+    "pos.promo.limits",
+    "pos.promo.limits.save",
+    "pos.promo.limits.log",
+    "pos.promo-alert.update",
+    "pos.promo-alert.log",
+    "pos.promo.gift-check",
+    "pos.report.promo-changes"
   ],
   "ledger": {
     "submits": [
@@ -211,7 +283,8 @@
       },
       {
         "docType": "manual_journal",
-        "contract": "bizcity_ledger_intake@1"
+        "contract": "bizcity_ledger_intake@1",
+        "reasonCodes": ["POS-THIEU-KET", "POS-THUA-KET", "POS-VOUCHER-DIEM", "POS-VOUCHER-DIEM-TRA"]
       }
     ]
   },
@@ -256,6 +329,13 @@
     "bizcity.pos.cash_over_reason",
     "bizcity.pos.return_bad_warehouses",
     "bizcity.pos.gift_warehouses",
-    "bizcity.pos.return_days_by_shop"
+    "bizcity.pos.delivery_fee_sku",
+    "bizcity.pos.delivery_stale_days",
+    "bizcity.pos.return_days_by_shop",
+    "bizcity.pos.return_cross_shop",
+    "bizcity.pos.return_cross_shop_off_shops",
+    "bizcity.pos.alert_thresholds",
+    "bizcity.pos.promo_expiry_days",
+    "bizcity.pos.alert_cost_accounts"
   ]
 }

@@ -2,11 +2,16 @@
 // [2026-11-17 Võ Hoàng] NGHIEM-THU — NT-BH-023: màn Đơn đặt hàng (đóng góp)
 export const M = '/api/v1/m/phieu-ban';
 export const HOLD_KEY = 'bizcity.phieu_ban.hold_warehouses';
+// [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079: lý do xuất của phiếu bán Bán buôn; phiếu in báo giá ghi (BÁN BUÔN) (đóng góp)
+export const WHOLESALE_KEY = 'bizcity.phieu_ban.wholesale_reason';
 
 export type OrderLine = {
   lineKey: string; sku: string; name: string; unit: string; qty: number; unitPrice: number; discount: number; amountBeforeTax: number; taxAmount: number;
   isGift: boolean; delivered: number; held: number; shipping?: number;
+  /** [2026-11-25 khanhtd] Chương trình khuyến mại sinh dòng này (quà / chiết khấu) — máy chủ áp khi Ghi (đơn Nháp / Chờ duyệt). */
+  policyRef?: PolicyRef;
 };
+export type PolicyRef = { key: string; version: number; line?: 'gift' | 'discount' };
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-032: thông tin giao, chuyến giao, copy đơn (đóng góp)
 export type Shipping = { receiver?: string; phone?: string; address?: string; fee: number; carrier?: string; trackingNo?: string; cod: number };
 export type ShipStatus = 'waiting' | 'shipping' | 'delivered' | 'returned';
@@ -32,7 +37,39 @@ export type Order = {
   closeReason: string | null; deliveries: { docId: string; docNo: string; at: string; by: string; returned?: boolean; lines: { sku: string; qty: number }[] }[];
   rejection?: { by: string; at: string; note: string }; createdBy: string; createdAt: string; approvedBy?: string; approvedAt?: string;
   shipping?: Shipping | null; copiedFrom?: string | null; shipments?: Shipment[];
+  /** Bản chương trình khuyến mại đã áp (kèm băm) — căn cứ của các dòng có policyRef. */
+  policyRefs?: { key: string; version: number; hash: string }[];
+  // [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067 (C2): kênh bán của đơn (đóng góp)
+  /** Mã + tên kênh bán (danh mục Kênh bán hàng); vắng = kênh mặc định (Gần shop). */
+  saleChannel?: string; saleChannelName?: string;
+  // [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079: Loại bán của đơn (vắng = Bán lẻ) (đóng góp)
+  saleType?: 'wholesale';
+  // [2026-11-25 Võ Hoàng] NGHIEM-THU — NT-BH-041: phiếu chuyển kho lập từ đơn, mã còn thiếu để giữ (đóng góp)
+  /** Phiếu chuyển kho KHO01 lập từ đơn (trạng thái lúc lập — trạng thái hiện tại đọc ở KHO01). */
+  transfers?: OrderTransfer[];
+  /** Mã còn thiếu để giữ (đơn Đã gửi; bỏ dòng dịch vụ) — máy chủ tính. */
+  holdShort?: ShortSku[];
 };
+export type ShortSku = { sku: string; name: string; unit: string; need: number };
+export type OrderTransfer = {
+  id: string; docNo: string; from: string; fromBranchCode: string; fromWarehouse: string; toWarehouse: string;
+  lines: { sku: string; qty: number }[]; qty: number; status: string; at: string; by: string;
+};
+/** Kho ứng viên cho Lập chuyển kho (NT-BH-041). */
+export type TransferSource = { group: 'same' | 'parent' | 'sibling'; branchCode: string; warehouseCode: string; name: string; stock: Record<string, number>; full: number };
+export type TransferSources = {
+  orderNo: string; branchCode: string; toWarehouse: string; holdWarehouse: string | null; short: ShortSku[]; sources: TransferSource[];
+  transfers: OrderTransfer[]; canCreate: boolean;
+};
+export const SOURCE_GROUP: Record<TransferSource['group'], string> = { same: 'Cùng cửa hàng', parent: 'Chi nhánh cha', sibling: 'Cửa hàng cùng cha' };
+/** Trạng thái phiếu chuyển kho KHO01 (đọc ở /api/v1/kho/transfers/:id). */
+export const KHO_STATUS: Record<string, { label: string; tone: string }> = {
+  draft: { label: 'Nháp', tone: 'gray' }, shipped: { label: 'Đã xuất', tone: 'info' }, received: { label: 'Đã nhận', tone: 'ok' },
+  rejected: { label: 'Từ chối', tone: 'bad' }, cancelled: { label: 'Huỷ', tone: 'bad' },
+};
+/** Đường mở màn KHO01 Phiếu chuyển kho. */
+export const KHO01_PATH = '/kho/chuyen-kho';
+export const KHO_TRANSFERS = '/api/v1/kho/transfers';
 export type Status = 'draft' | 'pending' | 'open' | 'closed' | 'cancelled';
 export type HistoryEvent = { id: string; at: string; actor: string; actorName: string | null; action: string; changes: { field: string; from: unknown; to: unknown }[]; note: string | null };
 
@@ -43,7 +80,7 @@ export const STATUS: Record<Status, { label: string; tone: string }> = {
 export const ACTION: Record<string, string> = {
   create: 'Lập đơn', update: 'Sửa', merge: 'Gộp đơn livestream', send: 'Gửi', approve: 'Duyệt', reject: 'Từ chối', hold: 'Giữ hàng', release: 'Trả hàng giữ',
   deliver: 'Giao tại quầy', update_delivery: 'Sửa phiếu giao', delivery_returned: 'Xoá phiếu giao', close: 'Đóng đơn', cancel: 'Huỷ đơn',
-  copy: 'Copy đơn', ship_create: 'Lập chuyến giao', ship_status: 'Cập nhật chuyến giao',
+  copy: 'Copy đơn', ship_create: 'Lập chuyến giao', ship_status: 'Cập nhật chuyến giao', transfer: 'Lập chuyển kho',
 };
 
 export const vnd = (n: number | null | undefined) => (n === null || n === undefined ? '' : new Intl.NumberFormat('vi-VN').format(n));
@@ -93,7 +130,7 @@ export function printQuote(o: Order) {
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Báo giá ${esc(o.orderNo)}</title><style>
     body{font-family:Arial,sans-serif;font-size:13px;margin:24px}h1{font-size:20px;text-align:center;margin:0 0 4px}table{width:100%;border-collapse:collapse;margin-top:12px}
     td,th{border:1px solid #999;padding:4px 6px}.n{text-align:right}.muted{color:#555;text-align:center}</style></head><body>
-    <h1>BÁO GIÁ / ĐƠN ĐẶT HÀNG</h1><div class="muted">Số ${esc(o.orderNo)} · ngày ${esc(o.orderDate)}${o.validUntil ? ` · hiệu lực đến hết ${esc(o.validUntil)}` : ''}</div>
+    <h1>BÁO GIÁ / ĐƠN ĐẶT HÀNG${o.saleType === 'wholesale' ? ' (BÁN BUÔN)' : ''}</h1><div class="muted">Số ${esc(o.orderNo)} · ngày ${esc(o.orderDate)}${o.validUntil ? ` · hiệu lực đến hết ${esc(o.validUntil)}` : ''}</div>
     <p>Khách hàng: <b>${esc(who)}</b><br/>Cửa hàng: ${esc(o.branchCode)}${o.note ? `<br/>Ghi chú: ${esc(o.note)}` : ''}${shipText(o, esc)}</p>
     <table><thead><tr><th>#</th><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th><th>SL</th><th>Đơn giá</th><th>Chiết khấu</th><th>Thành tiền</th></tr></thead>
     <tbody>${rows}</tbody><tfoot><tr><td colspan="7" class="n"><b>Tổng cộng</b></td><td class="n"><b>${vnd(o.totals.total)}</b></td></tr></tfoot></table>

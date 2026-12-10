@@ -110,7 +110,7 @@ export function NutChiNhanh() {
   }, [fixed]);
   return (
     <>
-      <button type="button" className={`cnlv-btn${code ? '' : ' empty'}`} onClick={() => !fixed && setOpen(true)} style={fixed ? { cursor: 'default' } : undefined} title={`${code ? `Đang làm việc: ${code} ${name}` : 'Chưa chọn chi nhánh làm việc'} — phiếu mới tự điền chi nhánh này. ${fixed ? 'Bạn chỉ làm việc ở chi nhánh này' : 'Bấm để chuyển (Alt + B)'}`}>
+      <button type="button" className={`cnlv-btn${code ? '' : ' empty'}`} onClick={() => !fixed && setOpen(true)} style={fixed ? { cursor: 'default' } : undefined} title={`${code ? `Đang làm việc: ${code} ${name}` : 'Chưa chọn chi nhánh làm việc'} — phiếu mới tự điền chi nhánh này. ${fixed ? 'Bạn chỉ làm việc ở chi nhánh này' : 'Chọn để chuyển (Alt + B)'}`}>
         <MapPin size={15} /> <span>{code ? <><b>{code}</b><span className="cnlv-name"> {name}</span></> : <>Chọn chi nhánh<span className="cnlv-name"> làm việc</span></>}</span>
       </button>
       {open && <Modal title="Chuyển chi nhánh làm việc" onClose={() => setOpen(false)} footer={<button className="btn" onClick={() => setOpen(false)}>Đóng</button>}>
