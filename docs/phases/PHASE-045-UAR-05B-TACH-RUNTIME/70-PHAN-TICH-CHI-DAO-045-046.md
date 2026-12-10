@@ -299,8 +299,8 @@ Luồng lõi (E1, E2) và luồng đo (D1–D6) chạy từ M0, không chờ m�
 | Q-70-5 | Bốn nhóm test đỏ có sẵn ở cả hai đường có chặn G4 không? | theo cách Q045-7: bảo mật chặn, nghiệp vụ ghi nợ có chủ |
 | Q-70-6 | Chấp nhận quy tắc "cửa sổ đối soát" (PR migration / fixture / đường ghi sổ chờ trong lúc chạy B4b, B5)? | chấp nhận; cửa sổ ngắn, báo trước ở CLAIMS |
 | Q-70-7 | Khi nào chủ dự án dump bản thật cho B5? | ngay sau M3, để B5 không chờ |
-| Q-70-8 | "Đạt 80% mục tiêu" tính trên lượng phải giảm (≤ 88 089 dòng) hay trên con số cuối (≤ 100 000)? | trên lượng phải giảm (§10.2) |
-| Q-70-9 | `item_serials`: chọn phương án A (lõi cấp ID, `assets` giữ hồ sơ tài sản, K1…K5) hay B (giữ ở open-ketoan tạm thời)? | A (§10.3) |
+| Q-70-8 | "Đạt 80% mục tiêu" tính trên lượng phải giảm (≤ 88 089 dòng) hay trên con số cuối (≤ 100 000)? | trên lượng phải giảm (§10.2) · **chốt 10/12: đồng ý** |
+| Q-70-9 | `item_serials`: chọn phương án A (lõi cấp ID, `assets` giữ hồ sơ tài sản, K1…K5) hay B (giữ ở open-ketoan tạm thời)? | A (§10.3) · **chốt 10/12: đồng ý** |
 
 ## 10. Bổ sung 10/12 sáng — chỉ đạo thêm của chủ dự án
 
@@ -327,7 +327,7 @@ Bảng E (§6) vì thế đổi: **E1 xong** (đặc tả có đường dẫn), 
 
 **Mục đích thật của KPI**, theo lời chủ dự án: (1) UAR thành runtime chính thức; (2) web dùng web-shell và UI framework của lõi thay cho bản tự viết. LOC là thước đo phụ cho hai việc đó, không phải mục tiêu riêng.
 
-**Cách tính "đạt 80%"** (đề xuất, chờ chủ dự án xác nhận ở Q-70-8): tính trên **lượng phải giảm**, không trên con số cuối.
+**Cách tính "đạt 80%"** — **đã chốt 10/12 (Q-70-8)** <!-- [2026-12-10 08:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — chủ dự án 2026-12-10 "đồng ý đề xuất": chốt Q-70-8, Q-70-9 -->: tính trên **lượng phải giảm**, không trên con số cuối.
 
 | | Dòng |
 |---|---:|
@@ -376,7 +376,7 @@ Nghĩa là định danh vật lý hiện nằm trong **bảng nghiệp vụ tài
 | Việc phải làm ở open-ketoan | K1…K5, nhỏ: 784 thẻ chép 1:1, giữ nguyên ID | không làm gì bây giờ; trả nợ sau | lớn |
 | Cổng G-SERIAL1 của đặc tả (0 ID cạnh tranh) | đạt sau K3 | đỏ mãi | — |
 
-**Đề xuất: phương án A.** "Để ở open-ketoan cũng được" đúng về mặt nghiệp vụ hôm nay, nhưng từ lúc open-ketoan nâng ghim lên beta.15 thì bảng `item_serials` của lõi **đã có trên CSDL app** (migration lõi chạy cho mọi app). Giữ `assets` làm nơi cấp ID khi đó nghĩa là hai bảng cùng định danh một chiếc máy — đúng điều đặc tả và ADR-0017 cấm. Chi phí của A thấp vì dữ liệu thật đơn giản (thẻ nào cũng một cái, chưa thẻ nào gắn mặt hàng).
+**Đã chốt 10/12: phương án A (Q-70-9).** "Để ở open-ketoan cũng được" đúng về mặt nghiệp vụ hôm nay, nhưng từ lúc open-ketoan nâng ghim lên beta.15 thì bảng `item_serials` của lõi **đã có trên CSDL app** (migration lõi chạy cho mọi app). Giữ `assets` làm nơi cấp ID khi đó nghĩa là hai bảng cùng định danh một chiếc máy — đúng điều đặc tả và ADR-0017 cấm. Chi phí của A thấp vì dữ liệu thật đơn giản (thẻ nào cũng một cái, chưa thẻ nào gắn mặt hàng).
 
 **Phần ở lại open-ketoan (không chuyển):** bảng `assets` và ba bảng con, nguyên giá, TK, khấu hao, phân bổ, `asset_categories`, hàm `bizcity_doc_put_asset`, `track_mode` ở mặt hàng (`products`), quyết định khi nào sinh đơn vị (lúc nhập kho / nghiệm thu, Q-SER-1). Lõi chỉ giữ định danh + truy vết.
 
@@ -398,3 +398,4 @@ Tài liệu 48 §3, §5 cần một dòng ghi "phương án đổi tên đã đ�
 
 - 2026-12-10 00:38: <!-- [2026-12-10 12:38 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — tài liệu 70: phân tích chỉ đạo 10/12 --> lập tài liệu. Đã kiểm: SHA ba repo, lõi ghim, lối khởi động, B4-PARITY §2, CLAIMS, sổ nợ UIF, số đo LOC trên `dev` `e1c71170`. Chưa kiểm: chạy test, benchmark, bảng điểm Trust, nguyên nhân +816 dòng.
 - 2026-12-10 08:40: <!-- [2026-12-10 08:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — bổ sung §10 --> thêm §10 theo chỉ đạo thêm của chủ dự án: lưu đặc tả v1.1 (tệp 66), KPI LOC "đạt 80%" (ngưỡng ≤ 88 089), phân tích `item_serials` (open-ketoan có `assets.seri_item_id` 0223 / 0225, chưa có bảng riêng; lõi đã có 0025 ở beta.15) và đề xuất phương án A. Đánh dấu "đã cũ" ở §1, §4.3, §4.4, §6 E, §8. Đã kiểm: open-silk `main` `f48a51d2`, open-ketoan `main` `a0c76a66` / `dev` `c3e0c04e`. Chưa chạy test.
+- 2026-12-10 08:50: <!-- [2026-12-10 08:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — chủ dự án 2026-12-10 "đồng ý đề xuất": chốt Q-70-8, Q-70-9 --> chủ dự án "đồng ý đề xuất" ⇒ Q-70-8: ngưỡng đạt KPI LOC ≤ 88 089 dòng (80% lượng phải giảm từ mốc 120 443); Q-70-9: phương án A — `seri_item_id` do lõi cấp (`item_serials` 0025), `assets` giữ hồ sơ tài sản, chuyển theo K1…K5 của ADR-0017. Mỗi bước K vẫn đi bằng dòng giữ chỗ riêng (R-FLOW), ngoài cửa sổ đối soát. Chưa mở việc nào.
