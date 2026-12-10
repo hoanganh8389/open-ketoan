@@ -22,7 +22,8 @@
 | [S045-12-BAO-TRI-SO-DU-DAU-KY](S045-12-BAO-TRI-SO-DU-DAU-KY.md) | thiết kế đề xuất: đưa sửa số dư đầu kỳ khỏi lúc khởi động thành lệnh bảo trì có dry-run / duyệt / audit (S045-12, chờ chốt) |
 | [60-PHAN-TICH-NANG-LUC-LOI-CHUA-DUNG](60-PHAN-TICH-NANG-LUC-LOI-CHUA-DUNG.md) | <!-- [2026-12-07 11:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — phân tích năng lực lõi chưa dùng --> phân tích: lõi có gì mà app chưa dùng (23 migration lõi nhận 5, hoãn 18); so đăng nhập / người dùng từng điểm; UIF và danh mục; thứ tự đề xuất, 5 câu hỏi chờ chốt |
 | [65-CHI-DAO-DUONG-GANG-LEAN-KPI](65-CHI-DAO-DUONG-GANG-LEAN-KPI.md) | <!-- [2026-12-10 12:38 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — chỉ đạo 10/12 (tệp 65) và phân tích (tệp 70) --> chỉ đạo của chủ dự án 10/12 (nguyên văn): giữ đường găng UAR, app mỏng bằng chuyển giao thật, KPI LOC và runtime, Document / UIF / Item Serial về lõi |
-| [70-PHAN-TICH-CHI-DAO-045-046](70-PHAN-TICH-CHI-DAO-045-046.md) | phân tích chỉ đạo 10/12: trạng thái đã kiểm, phương án ba luồng có khoá, checklist hành động, roadmap M0…M7, câu hỏi Q-70-1…7 |
+| [66-DAC-TA-CHUYEN-GIAO-DOCUMENT-UIF-v1.1](66-DAC-TA-CHUYEN-GIAO-DOCUMENT-UIF-v1.1.md) | <!-- [2026-12-10 08:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — tệp 66 + §10 tệp 70 --> đặc tả chuyển giao Document × UIF về lõi, bản 1.1 (nguyên văn, chủ dự án gửi 10/12) |
+| [70-PHAN-TICH-CHI-DAO-045-046](70-PHAN-TICH-CHI-DAO-045-046.md) | phân tích chỉ đạo 10/12: trạng thái đã kiểm, phương án ba luồng có khoá, checklist hành động, roadmap M0…M7, câu hỏi Q-70-1…9; §10 bổ sung 10/12 sáng: KPI "đạt 80%" (≤ 88 089 dòng), `item_serials` nên ở lõi hay open-ketoan |
 
 ## Đề bài (chủ dự án, 2026-12-05)
 
