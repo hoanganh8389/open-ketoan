@@ -137,11 +137,12 @@ export async function listOrders(tx: Tx, branch: string, f: OrderFilter) {
     SELECT count(*) AS n, sum(total) FILTER (WHERE status = 'completed') AS total,
            (SELECT sum(r.refund_total) FROM mod_pos.returns r WHERE r.order_id IN (SELECT order_id FROM mod_pos.orders WHERE ${where})) AS returned
       FROM mod_pos.orders WHERE ${where}`.execute(tx)).rows[0]!;
-  const rows = (await sql<{ snapshot: Record<string, unknown>; status: string }>`
-    SELECT snapshot, status FROM mod_pos.orders WHERE ${where}
+  // NT-BH-105: kèm thu ngân lập đơn (cột Nhân viên màn Đơn hàng máy bán); đơn cũ chưa ghi tên thì trống
+  const rows = (await sql<{ snapshot: Record<string, unknown>; status: string; created_by: string | null; cashier_name: string | null }>`
+    SELECT snapshot, status, created_by, cashier_name FROM mod_pos.orders WHERE ${where}
      ORDER BY created_at DESC LIMIT ${f.pageSize} OFFSET ${(f.page - 1) * f.pageSize}`.execute(tx)).rows;
   return {
-    items: rows.map((r) => ({ ...r.snapshot, status: r.status })),
+    items: rows.map((r) => ({ ...r.snapshot, status: r.status, cashier: r.cashier_name ?? '', cashierId: r.created_by ?? '' })),
     meta: { page: f.page, pageSize: f.pageSize, total: Number(agg.n), sums: { total: Number(agg.total ?? 0), promoDiscount: 0, returnedAmount: Number(agg.returned ?? 0) } },
   };
 }

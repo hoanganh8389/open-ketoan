@@ -452,6 +452,7 @@ export function returnDocKey(branchCode: string, returnId: string): string {
 export function toSaleReturnDocument(r: ComputedReturn, meta: {
   id: string; branchCode: string; code: string; businessDate: string; reason: string; originalDocKey: string;
   partner: { code: string; name: string; phone?: string } | null;
+  employee?: { code: string; name: string }; // NT-BH-105: nhân viên lập phiếu trả (khối Nhân viên ở chứng từ trả)
 }) {
   return {
     docType: 'sale_return',
@@ -462,6 +463,7 @@ export function toSaleReturnDocument(r: ComputedReturn, meta: {
     docDate: meta.businessDate,
     description: `Khách trả hàng máy POS ${meta.code}: ${meta.reason}`.slice(0, 500),
     sourceRef: { type: 'pos.return', id: meta.id, label: meta.code },
+    ...(meta.employee ? { employee: meta.employee } : {}),
     originalDocKey: meta.originalDocKey,
     ...(meta.partner ? { partner: meta.partner } : {}),
     lines: r.lines.map((l) => ({

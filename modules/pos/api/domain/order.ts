@@ -424,7 +424,15 @@ function lotLines(l: PricedLine, line: SaleDocLine): SaleDocLine[] {
   });
 }
 
-export function toSaleDocument(o: ComputedOrder, meta: { draft: OrderDraft; branchCode: string; code: string; warehouses?: LineWarehouses }) {
+// [2026-12-08 08:28 PM Võ Hoàng] NGHIEM-THU — NT-BH-105: nhân viên lập phiếu đi cùng chứng từ (khối Nhân viên ở hoá đơn bán lẻ; sổ tự thêm vào DM04). Mã NV = định danh tài
+// khoản (user:…), tên = tên hiển thị (Hoàng chốt 08/12); khoá API / AI không phải nhân viên → không gửi (đóng góp)
+export type NhanVienLap = { code: string; name: string };
+export function nhanVienLap(actor: { id: string; name?: string | null; kind?: string }): NhanVienLap | undefined {
+  if (!actor.id || (actor.kind && actor.kind !== 'user')) return undefined;
+  return { code: actor.id.slice(0, 64), name: (actor.name ?? '').trim().slice(0, 255) };
+}
+
+export function toSaleDocument(o: ComputedOrder, meta: { draft: OrderDraft; branchCode: string; code: string; warehouses?: LineWarehouses; employee?: NhanVienLap }) {
   const { draft } = meta;
   return {
     docType: 'sale',
@@ -435,6 +443,7 @@ export function toSaleDocument(o: ComputedOrder, meta: { draft: OrderDraft; bran
     docDate: draft.businessDate,
     description: `Bán lẻ máy POS ${meta.code}`,
     sourceRef: { type: 'pos.order', id: draft.id, label: meta.code },
+    ...(meta.employee ? { employee: meta.employee } : {}),
     ...(o.customer ? { partner: { code: o.customer.code, name: o.customer.name, ...(o.customer.phone ? { phone: o.customer.phone } : {}) } } : {}),
     lines: o.lines.flatMap((l) => lotLines(l, {
       lineKey: l.draft.lineId,
