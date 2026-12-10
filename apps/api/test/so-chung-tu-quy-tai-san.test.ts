@@ -67,8 +67,11 @@ describe('Chuyển tiền nội bộ: xác nhận nhận tiền là bước vòn
 
 describe('Phiếu tài sản (0213)', () => {
   async function asset(code: string): Promise<string> {
-    const r = await sql<{ id: string }>`INSERT INTO assets (tenant_id, code, name, kind, branch_id, start_date, original_cost, useful_life_months, depreciation_account, expense_account, asset_account)
-      SELECT ${t}, ${code}, ${'Máy ' + code}, 'fixed_asset', b.id, '2026-07-01', 12000000, 24, '2141', '6424', '2112' FROM branches b WHERE b.tenant_id = ${t} AND b.code = 'CN01' RETURNING id`.execute(db);
+    // [2026-12-10 04:20 PM Johnny Chu - Chu Hoàng Anh] ADR-0017 — K2: thẻ unit phải có đơn vị ở lõi (khoá ngoại 0229) ⇒ cùng câu lệnh đăng ký item_serials (cách ly, chưa gắn mặt hàng)
+    const r = await sql<{ id: string }>`WITH a AS (INSERT INTO assets (tenant_id, code, name, kind, branch_id, start_date, original_cost, useful_life_months, depreciation_account, expense_account, asset_account)
+      SELECT ${t}, ${code}, ${'Máy ' + code}, 'fixed_asset', b.id, '2026-07-01', 12000000, 24, '2141', '6424', '2112' FROM branches b WHERE b.tenant_id = ${t} AND b.code = 'CN01' RETURNING id, tenant_id, seri_item_id),
+      s AS (INSERT INTO item_serials (seri_item_id, tenant_id, created_by) SELECT seri_item_id, tenant_id, 'test:so-chung-tu' FROM a)
+      SELECT id FROM a`.execute(db);
     return String(r.rows[0]!.id);
   }
   const event = async (assetId: string, kind: string, no: string) => String((await sql<{ id: string }>`INSERT INTO asset_events (tenant_id, asset_id, kind, event_date, doc_no, payload)
