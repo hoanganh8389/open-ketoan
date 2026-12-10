@@ -1,0 +1,45 @@
+{
+  "schema": "phase-045-fixture@1",
+  "id": "s045-4-lo-han-dung",
+  "stamp": "[2026-12-10 11:47 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 7: lô và hạn dùng — xuất theo hạn gần nhất trước (FEFO), trả lại về đúng lô; số mong đợi tính tay",
+  "status": "CHỜ KÝ — người ký đối soát @Thuy2k (Q045-2) xác nhận phần expected",
+  "about": "Một đơn vị mới, chi nhánh CN01, tháng 10/2026: mua một mặt hàng hai lô (A01 hạn 31/01/2027, B02 hạn 31/12/2026), bán 12 hộp không ghi lô, khách trả lại 3 hộp. Serial cho hàng hoá: app chưa có bảng (docs/nghiep-vu/47 §4.4) ⇒ không đo.",
+  "documents": [
+    {
+      "docType": "purchase", "docKey": "s0454l:MUA1", "branchCode": "CN01", "docNo": "MUA1", "docDate": "2026-10-01",
+      "partner": { "code": "NCC-A", "name": "Nhà cung cấp A", "taxCode": "0300588569" },
+      "lines": [
+        { "lineKey": "l1", "sku": "SUA01", "name": "Sữa bột 900g", "unit": "Hộp", "qty": 10, "amountBeforeTax": 700000, "taxCode": "V08", "taxAmount": 56000, "lotNo": "A01", "expDate": "2027-01-31" },
+        { "lineKey": "l2", "sku": "SUA01", "name": "Sữa bột 900g", "unit": "Hộp", "qty": 10, "amountBeforeTax": 700000, "taxCode": "V08", "taxAmount": 56000, "lotNo": "B02", "expDate": "2026-12-31" }
+      ],
+      "totals": { "beforeTax": 1400000, "tax": 112000, "total": 1512000 }
+    },
+    {
+      "docType": "sale", "docKey": "s0454l:BAN1", "branchCode": "CN01", "docNo": "BAN1", "docDate": "2026-10-05",
+      "partner": { "code": "KH-A", "name": "Khách hàng A" },
+      "lines": [{ "lineKey": "l1", "sku": "SUA01", "name": "Sữa bột 900g", "unit": "Hộp", "qty": 12, "amountBeforeTax": 1200000, "taxCode": "R08", "taxAmount": 96000 }],
+      "payments": [],
+      "totals": { "beforeTax": 1200000, "tax": 96000, "total": 1296000 }
+    },
+    {
+      "docType": "sale_return", "docKey": "s0454l:TRA1", "originalDocKey": "s0454l:BAN1", "branchCode": "CN01", "docNo": "TRA1", "docDate": "2026-10-10",
+      "partner": { "code": "KH-A" }, "payments": [],
+      "lines": [{ "lineKey": "l1", "sku": "SUA01", "qty": 3, "amountBeforeTax": 300000, "taxCode": "R08", "taxAmount": 24000 }],
+      "totals": { "beforeTax": 300000, "tax": 24000, "total": 324000 }
+    }
+  ],
+  "derivation": [
+    "Mua: lô A01 (hạn 31/01/2027) +10; lô B02 (hạn 31/12/2026) +10",
+    "Bán 12 không ghi lô ⇒ lấy lô hạn gần nhất trước: B02 −10 (hết), rồi A01 −2",
+    "Khách trả 3 hộp của phiếu BAN1 ⇒ trả về lô đã xuất, lô hạn gần nhất trước: B02 +3",
+    "Tồn theo lô: A01 = 10 − 2 = 8; B02 = 10 − 10 + 3 = 3; tổng 11 = tổng biến động kho (20 − 12 + 3)",
+    "Không có dòng lô 'thiếu hàng' (shortage) vì đủ tồn"
+  ],
+  "expected": {
+    "sale_split": [["B02", -10], ["A01", -2]],
+    "return_split": [["B02", 3]],
+    "remaining_by_lot": { "A01": 8, "B02": 3 },
+    "total_equals_inventory_movements": 11,
+    "shortage_moves": 0
+  }
+}
