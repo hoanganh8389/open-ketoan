@@ -1,5 +1,5 @@
 # PHASE-045 · 72 — S045-25: đối chiếu sổ nợ UIF (8 hay 18) và kết quả cổng UIF trên `dev`
-<!-- [2026-12-10 04:18 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 S045-25 — chủ dự án 2026-12-10 "làm luôn a, b, c": việc b = đối chiếu sổ nợ UIF, chỉ đo và lập tài liệu -->
+<!-- [2026-12-10 04:18 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-25: chủ dự án 2026-12-10 "làm luôn a, b, c": việc b = đối chiếu sổ nợ UIF, chỉ đo và lập tài liệu -->
 
 > **Người đọc:** chủ dự án, nhóm nghiệp vụ tài sản / mua hàng (Thủy), phiên ADR-0017 · K2 + K3, lane T open-silk (người giữ bộ kiểm UIF).
 > **Phạm vi:** chỉ đo và phân loại. Không sửa mã, không sửa `bizcity.uif-no.json`, không đổi bộ kiểm. Mỗi việc đề xuất ở §5 cần dòng giữ chỗ riêng (R-FLOW-1).

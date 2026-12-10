@@ -24,7 +24,7 @@
 | [65-CHI-DAO-DUONG-GANG-LEAN-KPI](65-CHI-DAO-DUONG-GANG-LEAN-KPI.md) | <!-- [2026-12-10 12:38 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — chỉ đạo 10/12 (tệp 65) và phân tích (tệp 70) --> chỉ đạo của chủ dự án 10/12 (nguyên văn): giữ đường găng UAR, app mỏng bằng chuyển giao thật, KPI LOC và runtime, Document / UIF / Item Serial về lõi |
 | [66-DAC-TA-CHUYEN-GIAO-DOCUMENT-UIF-v1.1](66-DAC-TA-CHUYEN-GIAO-DOCUMENT-UIF-v1.1.md) | <!-- [2026-12-10 08:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — tệp 66 + §10 tệp 70 --> đặc tả chuyển giao Document × UIF về lõi, bản 1.1 (nguyên văn, chủ dự án gửi 10/12) |
 | [70-PHAN-TICH-CHI-DAO-045-046](70-PHAN-TICH-CHI-DAO-045-046.md) | phân tích chỉ đạo 10/12: trạng thái đã kiểm, phương án ba luồng có khoá, checklist hành động, roadmap M0…M7, câu hỏi Q-70-1…9; §10 bổ sung 10/12 sáng: KPI "đạt 80%" (≤ 88 089 dòng), `item_serials` nên ở lõi hay open-ketoan |
-| [72-DOI-CHIEU-SO-NO-UIF](72-DOI-CHIEU-SO-NO-UIF.md) | <!-- [2026-12-10 04:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 S045-25 — đối chiếu sổ nợ UIF (tệp 72) --> S045-25: đối chiếu sổ nợ UIF (8 / 18 / 9), kết quả cổng UIF trên `dev`, chín chỗ AC-3 từng dòng, việc U1…U6 |
+| [72-DOI-CHIEU-SO-NO-UIF](72-DOI-CHIEU-SO-NO-UIF.md) | <!-- [2026-12-10 04:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-25: đối chiếu sổ nợ UIF (tệp 72) --> S045-25: đối chiếu sổ nợ UIF (8 / 18 / 9), kết quả cổng UIF trên `dev`, chín chỗ AC-3 từng dòng, việc U1…U6 |
 
 ## Đề bài (chủ dự án, 2026-12-05)
 
