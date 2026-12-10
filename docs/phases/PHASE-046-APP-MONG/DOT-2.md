@@ -33,7 +33,7 @@ Thuộc [S046-5](40-MASTER-CHECKLIST.md). Đối chiếu ngày 2026-12-09: open-
 | 5b | Thông báo: gắn `core.notify.mine/read` (bí danh `core.notification.list/read`), gỡ `notify.actions.ts` | bản lõi có #525; Q046-11 | — |
 | 5c | Cài đặt: gắn `SETTINGS_ACTIONS`, gỡ hai tệp route | open-silk thêm `core.settings.impact`, tham số `accountingUnitId`, móc nhóm tổng quan; ra bản | — |
 | 5d | Đăng nhập, người dùng, vai | Q046-12; màn lõi của S046-9; đổi một lần cả web lẫn API | — |
-| 5e | Năm màn web | `apps/web` dùng web-shell (S046-9) | — |
+| 5e | Năm màn web — đo lại 10/12 (§5e): chỉ Thông báo đổi được trong 5e; KpiCards chờ Q046-17; Tra mã sang S046-15; Nhập Excel sau đợt 4; ConfigCenter cùng 5c <!-- [2026-12-10 05:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5e kế hoạch --> | S046-9a xong (#1257); Q046-16, Q046-17 | — |
 
 
 ## 5d. Đăng nhập / người dùng / vai: chạy migration lõi (Q046-12 = a) <!-- [2026-12-09 10:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d chốt thiết kế -->
@@ -162,9 +162,39 @@ Bật lại vai: lõi chỉ có `archive` (một chiều); app còn `isActive` b
 
 **Test** (`apps/api/test/vai-tro-loi.test.ts` mới): đọc / sửa / thêm, gỡ luật theo mã (vai cũ mã không tiền tố vẫn trỏ được); tạo `r-…`; gán / thu hồi theo lõi; khuôn cũ còn chạy và có `Deprecation`. 23 tệp test dùng `/roles` theo số **không đổi** ở bước này.
 
+## 5e. Phân tích năm màn web: chỗ nào đổi được, chỗ nào không <!-- [2026-12-10 05:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5e kế hoạch: đo từng màn trước khi đổi (chủ dự án: "kế hoạch tài liệu trước, để phân tích rõ, tránh nhầm") -->
+
+**Đo trên:** open-ketoan `origin/dev` sau #1257 (S046-9a, đã nạp CSS + token của web-shell); lõi `0.8.0-beta.15`.
+
+Bảng phân loại web ([PHAN-LOAI-WEB.md](PHAN-LOAI-WEB.md), 06/12) xếp năm màn này vào "L?": lõi đã có, chỉ chờ đổi API phía máy chủ. **Đo tận nơi thì chỉ một màn đúng như vậy.** Bốn màn còn lại khác về khái niệm hoặc nguồn dữ liệu, không phải chỗ đổi một-một.
+
+| Màn app | Dòng | Bản lõi | Máy chủ đã gắn action lõi chưa | Kết luận |
+|---|---|---|---|---|
+| `layout/ThongBao.tsx` (bảng ở thanh mép phải) | 42 | `notify-bell` · `NotificationBell` | ✅ `core.notify.mine` / `core.notify.read` (5b, #1172) | **Đổi được.** Cùng khuôn dữ liệu (`NotifyItem` = `Item` của app). Khác chỗ đặt, xem Q046-16 |
+| `components/KpiCards.tsx` (hàng thẻ số đầu danh sách) | 40 | `dashboard` · `KpiCard` | — | **Không phải bản thay.** Thẻ lõi là *định nghĩa* thẻ gắn một action (`action`, `value(d)`), tự gọi máy chủ. Thẻ app là *thành phần vẽ*: nhận số sẵn, có màu theo mức, bấm mở màn / lọc, thu gọn nhớ theo máy. Xem Q046-17 |
+| `phan-he/dev/tra-ma/TraMaPage.tsx` (DEV02) | 265 | `inspector-bar` · `InspectorBar` | ✅ `core.inspect.*` (Bàn soi) | **Không phải bản thay.** Tra mã đọc `core.devtools.trace` / `core.devtools.request` (Tempo + Loki, có lọc theo đơn vị, "Chép cho AI"). Bàn soi đọc vết trong tiến trình (`core.inspect.*`). App đã gắn cả hai: Bàn soi ở chân màn (#1189), `MaTraCuu` mở Bàn soi. ⇒ chuyển Tra mã cùng devtools ở **S046-15** (lõi D1 đã có `core.devtools.*`), không ở 5e |
+| `components/NhapExcelWizard.tsx` + `lib/nhapExcel.ts` | 304 + 801 | `import-sheet` · `ImportSheet` | ❌ `core.imports.*`, `core.meta.screens` chưa gắn | **Không phải bản thay.** Trình của app đọc Excel ở trình duyệt, ghép cột, rồi gọi REST từng loại danh mục (`/warehouses`, `/branches`, `/item-classes/group`… 19 tệp dùng `NutNhapExcel`). `ImportSheet` của lõi là việc nhập ở máy chủ (`core.imports.*`), lấy khuôn cột từ `core.meta.screens`. Đổi = máy chủ nhận việc nhập theo thực thể cho từng danh mục ⇒ việc riêng, sau đợt 4 (danh mục theo lõi). `lib/nhapExcel.ts` đang trong giữ chỗ NT-DM-021 |
+| `features/system/ConfigCenterPage.tsx` + `ConfigChangeForm.tsx` | 243 + 110 | `settings-screen` · `SettingsScreen` | ❌ chờ open-silk #580 (5c) | **Chờ 5c.** Đổi màn sau khi máy chủ gắn `core.settings.*` |
+
+### Việc 5e còn lại sau khi đo
+
+1. **5e-1 — Thông báo theo lõi** (sau Q046-16):
+   - Thay `ThongBaoPanel` / `useThongBao` bằng `NotificationBell` của lõi, qua bộ chuyển `call` như `banSoiCall.ts`: `core.notify.mine` → `GET /api/v1/notifications`, `core.notify.read` → `POST /api/v1/notifications/read`.
+   - Mở đường dẫn bằng `onOpenLink` → `navigate(link)`.
+   - Theo lõi: đọc lại mỗi 60 giây (app hiện 120 giây); mỗi lần đánh dấu tối đa 100 mã (Q046-11 đã nhận); máy chủ chưa gắn ⇒ không vẽ.
+   - Tệp: `layout/ThongBao.tsx` (xoá hoặc còn bộ chuyển), `layout/rail/RightRail.tsx` (kiennt sửa 09/12) hoặc thanh trên cùng, tuỳ Q046-16; test vẽ bằng `react-dom/server` với `initial`.
+2. **KpiCards** (sau Q046-17): (a) xếp lại là N/T, giữ ở app; hoặc (b) đề nghị lõi thêm thành phần vẽ (`KpiStrip`: nhãn, số, mức màu, bấm, thu gọn), rồi app đổi nguồn cung. `uiKitHost` (S046-17 giữ) đang cấp `KpiCards` cho module, nên đổi nguồn cung phải chờ S046-17.
+3. **Tra mã** → ghi sang S046-15 (bước 5 ở app: gắn mount devtools của lõi). Không làm trong 5e.
+4. **Nhập Excel** → việc mới sau đợt 4. Không làm trong 5e. Đề xuất ghi một dòng checklist khi đợt 4 có kế hoạch danh mục theo lõi.
+5. **ConfigCenter** → làm cùng 5c (chờ #580).
+
+Sửa bảng phân loại: `PHAN-LOAI-WEB.md` ghi KpiCards, TraMa, NhapExcelWizard là "L?" (chờ API). Đo lại: KpiCards là T (thành phần vẽ, lõi không có bản tương ứng), TraMa thuộc S046-15, NhapExcelWizard là C cần máy chủ đổi trước (đợt 4).
+
 ## 4. Câu hỏi
 
 - **Q046-11** — Thông báo theo lõi có ba thay đổi hành vi: mở MCP (`mcp: true`), khoá API gọi `core.notify.mine` bị 403 thay vì hộp rỗng, tối đa 100 mã mỗi lần đánh dấu. Nhận theo lõi? Đề xuất: nhận cả ba (chuông là của người dùng, khoá API không có hộp thư; MCP chỉ đọc hộp của chính người gọi).
+- **Q046-16** — Thông báo theo lõi (5e-1): `NotificationBell` của lõi là chuông + bảng thả xuống, lõi đặt ở đầu khung (`shell:header:trailing`); app đang để bảng thông báo ở thanh mép phải (số chưa đọc trên biểu tượng). Đặt ở đâu? (a) chuông lõi trên thanh trên cùng, bỏ mục Thông báo ở thanh mép phải; (b) giữ mục ở thanh mép phải, nhúng chuông lõi vào bảng; (c) đề nghị lõi tách phần danh sách (`NotifyList`) để app giữ thanh mép phải. Đề xuất: (a) — một chuẩn cho mọi app, ít mã keo nhất. <!-- [2026-12-10 05:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5e kế hoạch -->
+- **Q046-17** — `KpiCards` (hàng thẻ số đầu danh sách, 14 tệp dùng, cả màn app và module qua `uiKitHost`) không có bản lõi tương ứng (`KpiCard` của lõi là thẻ gắn action). (a) giữ ở app, xếp lại T; (b) đề nghị lõi thêm thành phần vẽ `KpiStrip`, app đổi nguồn cung sau S046-17. Đề xuất: (b) — thẻ số đầu danh sách là thứ mọi app quản lý cần. <!-- [2026-12-10 05:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5e kế hoạch -->
 - **Q046-12** — Đưa bảng người dùng của lõi vào CSDL open-ketoan bằng cách nào? (a) app khai nguồn migration lõi (`registerMigrationSources([{ name: 'platform', dir: PLATFORM_MIGRATIONS_DIR }, …])`): đúng hướng "lõi giữ bảng nền" nhưng chạm điểm chặn 1 (đảo chủ 26 bảng nền, đợt 4) vì mọi migration nền của lõi sẽ chạy trên CSDL app. (b) app viết một migration riêng sao phần `users` / `user_sessions` / `auth_throttle` của 0021 + 0022: nhanh, nhưng hai bên giữ hai bản. Đề xuất: (b) ngay cho 5d, ghi nợ trả ở đợt 4.
 
 ## Nhật ký
