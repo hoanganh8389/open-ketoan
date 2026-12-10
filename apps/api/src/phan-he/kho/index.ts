@@ -15,5 +15,7 @@ import './man-hinh-kho.js';
 // [2026-12-10 12:41 AM Johnny Chu - Chu Hoàng Anh] CAT-0.4.1 — kiểm kê và phiếu kho lập ở Kho là việc riêng của Kho (quyền kho:kiem-ke-* / kho:dieu-chinh-* khai ở manifest Kho): lắp ở đây, không ở GOODS dùng chung với Mua hàng
 import { stockCountRoutes } from './kiem-ke.js';
 import { phieuKhoRoutes } from './phieu-kho.js';
+// [2026-12-10 kiennt] NT-KHO-015 — KHO11 Vận hành kho (chỉ đọc) (đóng góp)
+import { vanHanhKhoRoutes } from './van-hanh-kho.js';
 
-export const kho: ApiModule = { key: 'kho', label: 'Kho', routes: [...LEDGER, ...GOODS, stockCountRoutes, phieuKhoRoutes] };
+export const kho: ApiModule = { key: 'kho', label: 'Kho', routes: [...LEDGER, ...GOODS, stockCountRoutes, phieuKhoRoutes, vanHanhKhoRoutes] };

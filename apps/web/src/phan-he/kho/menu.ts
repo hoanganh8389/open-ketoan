@@ -36,6 +36,8 @@ export const khoMenu: MenuItem[] = [
       { key: 'kho-ton-theo-lo', label: 'Tồn theo lô', path: '/kho/ton-theo-lo', code: 'KHO05' },
       // [2026-12-07 Nguyễn Văn Thủy] KHO10 chứng từ mua / bán chưa nhập / xuất đủ, phiếu kho chờ chứng từ (đóng góp)
       { key: 'kho-cho-nhap-xuat', label: 'Chờ nhập / chờ xuất', path: '/kho/cho-nhap-xuat', code: 'KHO10' },
+      // [2026-12-10 kiennt] NT-KHO-015 — vận hành kho: cận date theo lô, điều chuyển trong kỳ, lệch điều chuyển (đóng góp)
+      { key: 'kho-van-hanh', label: 'Vận hành kho', path: '/kho/van-hanh', code: 'KHO11' },
       { key: 'kho-the-kho', label: 'Thẻ kho', path: '/kho/the-kho', code: 'KHO06' },
       { key: 'kho-doi-chieu', label: 'Đối chiếu kho và sổ cái', path: '/kho/doi-chieu-so-cai', code: 'KHO07' },
     ],

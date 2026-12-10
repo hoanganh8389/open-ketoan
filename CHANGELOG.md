@@ -11,6 +11,13 @@ Mỗi bản ghi đủ sáu mục:
 - **Bảo mật**
 
 ## [Chưa phát hành]
+<!-- [2026-12-10 kiennt] NT-KHO-015 — KHO11 Vận hành kho (đóng góp) -->
+### Thêm
+- **KHO11 Vận hành kho** (NT-KHO-015), menu Báo cáo kho, chỉ xem:
+  - **Cận date**: lô còn tồn theo chi nhánh · phân kho, hạn ≤ 30 / 15 / 7 ngày hoặc đã hết hạn;
+  - **Điều chuyển trong kỳ** (mặc định hôm nay): từng dòng kèm lô / hạn dùng đã xuất, SL xuất / nhận, trạng thái;
+  - **Lệch điều chuyển**: nhận thiếu (kèm phiếu trả), từ chối nhận, hàng đi đường quá N ngày.
+  - API chỉ đọc `GET /api/v1/kho/van-hanh/dieu-chuyen`, `/lech`. Không migration.
 <!-- [2026-12-10 kiennt] NT-MH-055 — sửa thành tiền / thuế dòng mua theo hoá đơn (đóng góp) -->
 ### Thêm
 - **Phiếu mua: sửa tay Thành tiền chưa thuế và Tiền thuế của dòng** cho khớp hoá đơn GTGT khi lệch làm tròn (NT-MH-055).

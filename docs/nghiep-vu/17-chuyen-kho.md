@@ -68,6 +68,14 @@ Không có sổ riêng. Mỗi phiếu thành **hai chứng từ `transfer` một
 
 Action tương ứng: `kho.transfer.create / update / receive / unreceive / reject / cancel` (quyền `documents:write`).
 
+<!-- [2026-12-10 kiennt] NT-KHO-015 — API chỉ đọc cho KHO11 Vận hành kho (đóng góp) -->
+Báo cáo vận hành (KHO11, `apps/api/src/phan-he/kho/van-hanh-kho.ts`, quyền xem KHO01):
+
+| Lệnh | Đường dẫn |
+|---|---|
+| GET | `/api/v1/kho/van-hanh/dieu-chuyen?from=&to=&branchCodes=&warehouses=`: từng dòng phiếu trong kỳ (trừ phiếu huỷ), kèm lô / hạn dùng đầu xuất |
+| GET | `/api/v1/kho/van-hanh/lech?from=&to=&branchCodes=&warehouses=&quaNgay=`: nhận thiếu (kèm phiếu trả), từ chối nhận theo kỳ; đi đường quá `quaNgay` ngày (không theo kỳ) |
+
 ## Kiểm thử
 
 `apps/api/test/phieu-chuyen-kho.test.ts` kiểm các tình huống:
