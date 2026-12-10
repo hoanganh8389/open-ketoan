@@ -171,3 +171,66 @@ describe(`S045-4 lát 2 — kết chuyển, khoá kỳ (đường ${testRuntime(
     expect(await soDu(), 'sổ không đổi').toEqual(truoc);
   });
 });
+
+// [2026-12-10 10:57 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 3: huỷ chứng từ — đảo bút toán, truy ngược bút toán gốc, nhật ký ghi sổ / nghiệp vụ, sự kiện đảo; số tính tay
+const FIXTURE3 = fileURLToPath(new URL('../../../docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/evidence/fixtures/s045-4-thang-10-huy.json', import.meta.url));
+const fx3 = JSON.parse(readFileSync(FIXTURE3, 'utf8')) as { cancel: { docKey: string; reason: string }; expected: Record<string, any> };
+
+describe(`S045-4 lát 3 — huỷ chứng từ (đường ${testRuntime()})`, () => {
+  let ctx3: TestCtx;
+  let tid = '';
+  const soDu = async () => Object.fromEntries((await sql<{ account: string; v: string }>`
+    SELECT account_code AS account, SUM(debit - credit) AS v FROM ledger_lines WHERE tenant_id = ${tid}
+     GROUP BY account_code HAVING SUM(debit) <> 0 OR SUM(credit) <> 0 ORDER BY account_code`.execute(db)).rows.map((r) => [r.account, Number(r.v)]));
+
+  beforeAll(async () => {
+    ctx3 = await setupTenant();
+    tid = String((await db.selectFrom('tenants').select('id').where('code', '=', ctx3.tenantCode).executeTakeFirstOrThrow()).id);
+    for (const d of fx.documents) {
+      const r = await call(ctx3, 'POST', '/api/v1/documents', d);
+      expect(r.body.data?.status, `${d.docKey}: ${JSON.stringify(r.body)}`).toBe('posted');
+    }
+    expect((await call(ctx3, 'POST', '/api/v1/inventory/costing', fx.costing)).status).toBe(200);
+  });
+  afterAll(async () => { await ctx3?.app.close(); });
+
+  it('huỷ phiếu chi: số dư, truy ngược, nhật ký, sự kiện bằng số tính tay; huỷ lần nữa không đổi gì', async () => {
+    const { docKey, reason } = fx3.cancel;
+    const e = fx3.expected;
+    const r = await call(ctx3, 'POST', '/api/v1/documents/cancel', { docKey, reason });
+    expect(r.status, JSON.stringify(r.body)).toBeLessThan(300);
+
+    const sd = await soDu();
+    expect(sd, 'số dư sau huỷ').toEqual(e.balances_debit_minus_credit);
+    const ncc = Object.fromEntries((await sql<{ code: string; v: string }>`
+      SELECT p.code, SUM(l.debit - l.credit) AS v FROM ledger_lines l JOIN partners p ON p.id = l.partner_id
+       WHERE l.tenant_id = ${tid} AND l.account_code = '3312' GROUP BY p.code ORDER BY 1`.execute(db)).rows.map((x) => [x.code, Number(x.v)]));
+    expect(ncc, 'công nợ NCC sau huỷ').toEqual(e.by_partner_3312);
+
+    const c = e.cancelled_document;
+    const doc = await db.selectFrom('accounting_events').select(['id', 'status']).where('tenant_id', '=', tid).where('doc_key', '=', docKey).executeTakeFirstOrThrow();
+    expect(doc.status).toBe(c.status);
+    const entries = await db.selectFrom('ledger_entries').select(['id', 'is_reversal', 'reverses_entry_id']).where('event_id', '=', doc.id).execute();
+    const goc = entries.filter((x) => !x.is_reversal);
+    const dao = entries.filter((x) => x.is_reversal);
+    expect(goc.length, 'bút toán gốc').toBe(c.entries_original);
+    expect(dao.length, 'bút toán đảo').toBe(c.entries_reversal);
+    expect(dao.every((x) => goc.some((g) => g.id === x.reverses_entry_id)), 'bút toán đảo trỏ về bút toán gốc').toBe(c.reversal_points_to_original);
+    const rong = (await sql<{ account: string; v: string }>`
+      SELECT l.account_code AS account, SUM(l.debit - l.credit) AS v FROM ledger_lines l JOIN ledger_entries le ON le.id = l.entry_id
+       WHERE le.event_id = ${doc.id} GROUP BY l.account_code`.execute(db)).rows;
+    expect(rong.every((x) => Number(x.v) === c.net_lines_per_account), JSON.stringify(rong)).toBe(true);
+    const log = (await sql<{ n: string }>`SELECT count(*) AS n FROM posting_log WHERE event_id = ${doc.id} AND action = 'cancel'`.execute(db)).rows[0]!;
+    expect(Number(log.n), 'nhật ký ghi sổ cancel').toBe(c.posting_log_cancel);
+    const nk = await auditRows(tid, 'document.cancel', docKey);
+    expect(nk.length, 'nhật ký nghiệp vụ document.cancel').toBe(c.audit_document_cancel);
+    expect(JSON.stringify(nk[0]?.after ?? {})).toContain(reason);
+    const ev = (await sql<{ n: string }>`SELECT count(*) AS n FROM event_outbox WHERE tenant_id = ${tid} AND subject = ${docKey} AND type = 'bizcity.ledger.entry.reversed'`.execute(db)).rows[0]!;
+    expect(Number(ev.n), 'sự kiện đảo').toBe(c.outbox_reversed);
+
+    const lai = await call(ctx3, 'POST', '/api/v1/documents/cancel', { docKey, reason });
+    expect(lai.status, JSON.stringify(lai.body)).toBeLessThan(300);
+    expect(lai.body.data?.reversed ?? 0, JSON.stringify(lai.body)).toBe(e.second_cancel.reversed);
+    expect(await soDu(), 'huỷ lần nữa ⇒ sổ không đổi').toEqual(sd);
+  });
+});
