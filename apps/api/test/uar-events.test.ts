@@ -30,9 +30,10 @@ const probe = defineSubscriber({
 });
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const waitFor = async (pred: () => boolean, ms: number) => {
+// [2026-12-10 05:19 PM Johnny Chu - Chu Hoàng Anh] TEST-UAR-EVENTS — điều kiện chờ được là hàm async (đọc CSDL), không chỉ mảng trong bộ nhớ
+const waitFor = async (pred: () => boolean | Promise<boolean>, ms: number) => {
   const end = Date.now() + ms;
-  while (Date.now() < end) { if (pred()) return true; await sleep(100); }
+  while (Date.now() < end) { if (await pred()) return true; await sleep(100); }
   return pred();
 };
 const emit = (subject: string) =>
@@ -78,7 +79,11 @@ describe('S045-22 · sự kiện chạy thật trên đường UAR', () => {
     await on.start({ port: 0, host: '127.0.0.1' });
     const fresh = `uar-on-${Date.now()}`;
     await emit(fresh);
-    expect(await waitFor(() => [queued, fresh].every((x) => seen.some((s) => s.subject === x)), 15_000)).toBe(true);
+    // [2026-12-10 05:19 PM Johnny Chu - Chu Hoàng Anh] TEST-UAR-EVENTS — chập chờn ở 0.4.0 / 0.4.1: dispatcher lõi gọi handle() TRONG giao dịch và đặt
+    //   `done` khi giao dịch đó commit; `seen` có phần tử TRƯỚC commit ⇒ máy nặng đọc ngay thấy `pending`. Chờ trạng thái trong CSDL; trần 60 giây cho máy nặng.
+    const allDone = async () => (await Promise.all([queued, fresh].map(delivery))).every((d) => d.status === 'done');
+    expect(await waitFor(allDone, 60_000)).toBe(true);
+    expect([queued, fresh].every((x) => seen.some((s) => s.subject === x))).toBe(true);
     for (const x of [queued, fresh]) expect(await delivery(x)).toMatchObject({ status: 'done', attempts: 1 });
   }, 120_000);
 

@@ -10956,10 +10956,10 @@
       "status": "partial",
       "column": "doing",
       "claim": {
-        "who": "@Thuy2k (Nguyễn Văn Thủy) — chờ xác nhận (Q045-2)",
-        "branch": "docs/phase-045-s045-4-fixture",
+        "who": "Johnny Chu - Chu Hoàng Anh (lane R, phiên Claude, b4c); người ký đối soát @Thuy2k (Q045-2)",
+        "branch": "feat/s045-4-fixture",
         "state": "đang làm",
-        "since": "2026-12-06",
+        "since": "2026-12-10",
         "dot": "PHASE-045 · S045-4 — UAR-05B: fixture số dư + accounting-baseline.json (số dư theo tenant / book / …"
       },
       "modules": [
@@ -11447,11 +11447,11 @@
       "status": "partial",
       "column": "doing",
       "claim": {
-        "who": "hoanganh8389 (phiên Claude, s046-5)",
-        "branch": "feat/s046-9a-token",
+        "who": "Johnny Chu - Chu Hoàng Anh (lane R, phiên Claude, s046-9)",
+        "branch": "feat/s046-9h2b-tien-do-chung",
         "state": "đang làm",
         "since": "2026-12-10",
-        "dot": "PHASE-046 · đợt 3e lượt 9a — web lên gói UI lõi: lát 0 nối token bz- vào màu app, lát 1 Loading / E…"
+        "dot": "PHASE-046 · S046-9h-2b — tien-do-phase dùng bản chung bizcity-platform (Q046-20 = b, DOT-3F §6): vỏ…"
       },
       "modules": [
         "he-thong",

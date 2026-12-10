@@ -2,6 +2,7 @@
  * Thành phần giao diện nhỏ, dùng chung ở mọi màn hình.
  */
 import { SuaNhanhLoi } from './SuaNhanhLoi';
+import { Loading as CoreLoading, ErrorBox as CoreErrorBox, Empty as CoreEmpty, type UiError } from '@bizcity/web-shell/ui-kit';
 import { useKiemLoi } from './useKiemLoi';
 import { Children, Fragment, isValidElement, lazy, Suspense, useCallback, useEffect, useRef, useState, type InputHTMLAttributes, type ReactElement, type ReactNode, type SyntheticEvent } from 'react';
 import { DockScope, MinimizeButton, useDockWindow } from '@/layout/WindowDock';
@@ -77,36 +78,24 @@ export function StatusBadge({ status }: { status: string }) {
   return <span className={`badge ${s.cls}`}>{s.label}</span>;
 }
 
+// [2026-12-10 01:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 S046-9a — lát 1: Loading / ErrorBox / Empty vẽ bằng @bizcity/web-shell (State của lõi); giữ tên, tham số, câu mặc định của app (DOT-3E §3). Trước: bản riêng của app (div.empty, div.alert-bad + SuaNhanhLoi, hình trống tô --brand-*)
 export function Loading({ text = 'Đang tải…' }: { text?: string }) {
-  return <div className="empty">{text}</div>;
+  return <CoreLoading text={text} />;
 }
-
-export function ErrorBox({ error }: { error: string | null | undefined }) {
-  if (!error) return null;
+/** Lỗi rỗng ⇒ không vẽ. Lỗi do cấu hình danh mục ⇒ kèm nút mở đúng chỗ cấu hình để sửa (SuaNhanhLoi, chỗ cắm `fix` của lõi). */
+export function ErrorBox({ error }: { error: unknown }) {
   // [2026-12-03 06:30 PM Nguyễn Văn Thủy] HD — lỗi do cấu hình danh mục thì kèm nút mở đúng chỗ cấu hình để sửa (SuaNhanhLoi) (đóng góp)
-  return <div className="alert alert-bad" style={{ margin: 12 }}>{error}<SuaNhanhLoi text={error} /></div>;
+  return <CoreErrorBox error={error} fix={suaNhanh} />;
 }
-
+function suaNhanh(e: UiError): ReactNode {
+  return <SuaNhanhLoi text={e.message} />;
+}
 /**
  * Trạng thái trống: hình nhỏ + một câu + nút hành động (vd "+ Thêm", "Nhập từ Excel") để người dùng biết bước tiếp theo.
  * [2026-11-11 Nguyễn Văn Thủy] thêm hình và `actions` (đóng góp).
  */
 export function Empty({ text = 'Không tìm thấy bản ghi nào thỏa mãn điều kiện', actions }: { text?: string; actions?: ReactNode }) {
-  return (
-    <div className="empty empty-state">
-      <svg className="empty-art" width="72" height="60" viewBox="0 0 72 60" aria-hidden="true">
-        <rect x="10" y="14" width="52" height="40" rx="5" fill="var(--brand-50)" stroke="var(--brand-500)" strokeWidth="1.5" />
-        <path d="M10 22h52" stroke="var(--brand-500)" strokeWidth="1.5" />
-        <rect x="18" y="29" width="22" height="3" rx="1.5" fill="var(--brand-100)" />
-        <rect x="18" y="36" width="34" height="3" rx="1.5" fill="var(--brand-100)" />
-        <rect x="18" y="43" width="16" height="3" rx="1.5" fill="var(--brand-100)" />
-        <circle cx="56" cy="14" r="9" fill="#fff" stroke="var(--brand-500)" strokeWidth="1.5" />
-        <path d="M56 10v8M52 14h8" stroke="var(--brand-600)" strokeWidth="1.8" strokeLinecap="round" />
-      </svg>
-      <div>{text}</div>
-      {actions && <div className="empty-actions">{actions}</div>}
-    </div>
-  );
+  return <CoreEmpty text={text} actions={actions} />;
 }
 
 /** Ngăn trượt bên phải (xem chi tiết, hướng dẫn). Esc để đóng. */

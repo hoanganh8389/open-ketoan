@@ -8,6 +8,7 @@ import { paymentKind } from './domain/order.js';
 import { dashboard, shiftNumbers, type OrderSnap, type ReturnSnap } from './domain/shifts.js';
 import { lockKey } from './order-service.js';
 import { activePaymentMethods } from './read.js';
+import { withDebtState } from './debt.js';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-031: lọc đơn theo kênh của danh mục (đơn không mang kênh = kênh mặc định) (đóng góp)
 import { orderChannelSql } from './channels.js';
 import { channelKey } from './domain/channels.js';
@@ -30,7 +31,7 @@ export async function openShiftOf(tx: Tx, branch: string): Promise<ShiftRow | nu
       FROM mod_pos.shifts WHERE branch_code = ${branch} AND status = 'open'`.execute(tx)).rows[0] ?? null;
 }
 
-async function windowData(tx: Tx, branch: string, from: Date, to: Date | null): Promise<{ orders: OrderSnap[]; returns: ReturnSnap[] }> {
+async function windowData(tx: Tx, branch: string, from: Date, to: Date | null): Promise<{ orders: OrderSnap[]; returns: ReturnSnap[]; collections: { method: string; amount: number }[] }> {
   const until = to ?? new Date('9999-12-31T00:00:00Z');
   const orders = (await sql<{ snapshot: OrderSnap; status: string }>`
     SELECT snapshot, status FROM mod_pos.orders WHERE branch_code = ${branch} AND created_at >= ${from} AND created_at <= ${until} ORDER BY created_at`.execute(tx))
@@ -38,7 +39,11 @@ async function windowData(tx: Tx, branch: string, from: Date, to: Date | null): 
   const returns = (await sql<{ refund_method: string; refund_total: string }>`
     SELECT refund_method, refund_total FROM mod_pos.returns WHERE branch_code = ${branch} AND created_at >= ${from} AND created_at <= ${until}`.execute(tx))
     .rows.map((r) => ({ refundMethod: r.refund_method, refundTotal: Number(r.refund_total) }));
-  return { orders, returns };
+  // [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-108: thu nợ tại quầy trong ca (tiền mặt vào két) (đóng góp)
+  const collections = (await sql<{ method_code: string; amount: string }>`
+    SELECT method_code, amount FROM mod_pos.debt_collections WHERE branch_code = ${branch} AND created_at >= ${from} AND created_at <= ${until}`.execute(tx))
+    .rows.map((r) => ({ method: r.method_code, amount: Number(r.amount) }));
+  return { orders, returns, collections };
 }
 
 export async function summaryOf(tx: Tx, s: ShiftRow) {
@@ -137,11 +142,13 @@ export async function listOrders(tx: Tx, branch: string, f: OrderFilter) {
     SELECT count(*) AS n, sum(total) FILTER (WHERE status = 'completed') AS total,
            (SELECT sum(r.refund_total) FROM mod_pos.returns r WHERE r.order_id IN (SELECT order_id FROM mod_pos.orders WHERE ${where})) AS returned
       FROM mod_pos.orders WHERE ${where}`.execute(tx)).rows[0]!;
-  const rows = (await sql<{ snapshot: Record<string, unknown>; status: string }>`
-    SELECT snapshot, status FROM mod_pos.orders WHERE ${where}
+  // NT-BH-105: kèm thu ngân lập đơn (cột Nhân viên màn Đơn hàng máy bán); đơn cũ chưa ghi tên thì trống
+  const rows = (await sql<{ snapshot: Record<string, unknown>; status: string; created_by: string | null; cashier_name: string | null }>`
+    SELECT snapshot, status, created_by, cashier_name FROM mod_pos.orders WHERE ${where}
      ORDER BY created_at DESC LIMIT ${f.pageSize} OFFSET ${(f.page - 1) * f.pageSize}`.execute(tx)).rows;
   return {
-    items: rows.map((r) => ({ ...r.snapshot, status: r.status })),
+    // NT-BH-108: kèm nợ còn lại của đơn ghi nợ (đơn huỷ không tính nợ); NT-BH-105: kèm thu ngân lập đơn
+    items: await withDebtState(tx, rows.map((r) => ({ ...r.snapshot, status: r.status, cashier: r.cashier_name ?? '', cashierId: r.created_by ?? '', ...(r.status === 'cancelled' ? { debt: undefined } : {}) }))),
     meta: { page: f.page, pageSize: f.pageSize, total: Number(agg.n), sums: { total: Number(agg.total ?? 0), promoDiscount: 0, returnedAmount: Number(agg.returned ?? 0) } },
   };
 }

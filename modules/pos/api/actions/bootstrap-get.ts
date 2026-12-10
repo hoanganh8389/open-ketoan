@@ -5,7 +5,7 @@
 import { defineAction, z } from '@bizcity/module-sdk';
 import { paymentKind } from '../domain/order.js';
 import { activePaymentMethods, resolveBranch, todayVn } from '../read.js';
-import { giftWarehouses, posSettings } from '../settings.js';
+import { giftWarehouses, posSettings, receiptSettings } from '../settings.js';
 import { openShiftOf } from '../shifts.js';
 import { catalogVersionOf, warehousesFor } from '../catalog.js';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-027 dạng số bill, NT-BH-028 kho bán / kho quà của cửa hàng cho máy bán (đóng góp)
@@ -68,10 +68,16 @@ export default defineAction({
      * "Thêm quà ngoài CTKM" và ô CK(%) / CK(VNĐ), nhớ cùng vé để dùng lúc mất mạng; máy chủ kiểm lại khi nhận đơn.
      */
     manualPromo: z.boolean(),
+    /** NT-BH-106: tính năng máy bán bật ở BH17 (mặc định tắt): sửa thông tin khách, xem tồn cửa hàng cùng chi nhánh / vùng. */
+    features: z.object({ customerEdit: z.boolean(), stockOthers: z.boolean(), sellOnCredit: z.boolean(), onlineOrders: z.boolean() }),
+    /** NT-BH-113: logo + website / Facebook in trên bill (BH17, chung cả công ty); '' = không in. */
+    receipt: z.object({ logoUrl: z.string(), website: z.string() }),
   }),
   expose: { http: { method: 'GET', path: '/bootstrap' }, mcp: false, ai: 'read' },
   handler: async (ctx, input) => {
     const settings = await posSettings(ctx);
+    // NT-BH-113: đọc ngoài giao dịch module (vai trò module không đọc bảng tenants)
+    const receiptT = await receiptSettings(ctx);
     const giftMap = await giftWarehouses(ctx);
     const ds = await deliverySettings(ctx);
     return ctx.data.module(async (tx) => {
@@ -112,7 +118,10 @@ export default defineAction({
         const fee = ds.feeSku ? (await catalogFor(tx, [ds.feeSku])).get(ds.feeSku) : undefined;
         return { feeSku: fee ? fee.sku : null, feeName: fee?.name ?? 'Phí ship', feeUnit: fee?.unit ?? '', staleDays: ds.staleDays };
       })(),
-      manualPromo: await hasManualRight(tx, ctx.actor.id),
+      manualPromo: await hasManualRight(tx, ctx.actor.id, settings.featureManualPromoAll),
+      features: { customerEdit: settings.featureCustomerEdit, stockOthers: settings.featureStockOthers, sellOnCredit: settings.featureSellOnCredit, onlineOrders: settings.featureOnlineOrders }, // NT-BH-106, NT-BH-108, NT-BH-109
+      // NT-BH-113: logo + website / Facebook in trên bill (BH17, chung cả công ty)
+      receipt: receiptT,
     };
     });
   },
