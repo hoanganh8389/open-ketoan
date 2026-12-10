@@ -1,0 +1,130 @@
+{
+  "$comment": "[2026-12-10 09:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-9h-1 (Q046-18 = a): cấu hình bảng việc chế độ B cho bộ sinh chung bizcity-platform tools/bang-viec.mjs (R-STD-DLV-6c). Mọi chữ nghiệp vụ của bảng nằm ở đây.",
+  "checklist": "^docs\\/phases\\/(PHASE-\\d{3})[^/]*\\/40-MASTER-CHECKLIST\\.md$",
+  "readme": "^docs\\/phases\\/(PHASE-\\d{3})[^/]*\\/README\\.md$",
+  "taskId": "^S\\d{3}-\\d+[a-z]?$",
+  "claims": {
+    "file": "docs/phases/CLAIMS.md"
+  },
+  "status": {
+    "☐": "todo",
+    "🟡": "partial",
+    "✅": "done",
+    "⛔": "blocked",
+    "⏸": "paused"
+  },
+  "columns": [
+    {
+      "key": "doing",
+      "label": "Đang làm"
+    },
+    {
+      "key": "merging",
+      "label": "Chờ merge"
+    },
+    {
+      "key": "blocked",
+      "label": "Bị chặn"
+    },
+    {
+      "key": "todo",
+      "label": "Chưa ai nhận"
+    },
+    {
+      "key": "partial",
+      "label": "Chờ đủ tín hiệu"
+    },
+    {
+      "key": "paused",
+      "label": "Hoãn"
+    },
+    {
+      "key": "done",
+      "label": "Xong"
+    }
+  ],
+  "out": {
+    "md": "docs/phases/BANG-VIEC.md",
+    "json": "docs/phases/bang-viec.json"
+  },
+  "modules": {
+    "keys": [
+      "danh-muc",
+      "mua-hang",
+      "kho",
+      "ban-hang",
+      "quy",
+      "chung-tu",
+      "cong-no",
+      "tong-hop",
+      "thue",
+      "tai-san",
+      "bao-cao",
+      "he-thong"
+    ]
+  },
+  "facets": {
+    "labels": {
+      "F1": "Chứng từ & nghiệp vụ",
+      "F2": "Danh mục & cấu hình",
+      "F3": "Lõi tính (engine)",
+      "F4": "Báo cáo & sổ",
+      "F5": "Bộ kiểm",
+      "F6": "Bàn làm việc & dashboard",
+      "F7": "Tài liệu & hướng dẫn",
+      "F8": "API / SDK / module hoá"
+    },
+    "rules": [
+      {
+        "facet": "F5",
+        "pattern": "\\bsc-|\\bdg-|\\bct-|\\bin-|\\bpc-\\d|kiểm|chẩn đoán|cổng|validator|diagnos|selfcheck|golden|parity|bất biến"
+      },
+      {
+        "facet": "F6",
+        "pattern": "\\bthẻ\\b|bàn làm việc|dashboard|việc hôm nay|bàn điều hành|bảng điểm|scoreboard|ht08|ht10|ht11|bàn đánh giá"
+      },
+      {
+        "facet": "F7",
+        "pattern": "hướng dẫn|tài liệu|\\badr\\b|\\bluật\\b|readme|chữ chốt|bản mẫu|mockup|docs\\/|changelog|canon"
+      },
+      {
+        "facet": "F8",
+        "pattern": "\\bapi\\b|\\bsdk\\b|hợp đồng|\\bmodule\\b|plugin|\\bcli\\b|\\bmcp\\b|bizcity_\\w+@|manifest|add-in|phân hệ|tách gói|cổng công khai"
+      },
+      {
+        "facet": "F3",
+        "pattern": "engine|tính giá|giá vốn|kết chuyển|khấu hao|phân bổ|\\blớp\\b|fifo|fefo|costing|phân lô|chính sách|policy|quy tắc định khoản|định khoản tự động|posting"
+      },
+      {
+        "facet": "F4",
+        "pattern": "báo cáo|\\bsổ\\b|bảng kê|\\bin\\b|xuất excel|tờ khai|bảng cân đối|lưu chuyển|thuyết minh"
+      },
+      {
+        "facet": "F2",
+        "pattern": "danh mục|cấu hình|phân loại|định danh|mã hàng|\\bitem\\b|catalog|chế độ|đơn vị tính|tài khoản|đối tượng|nhóm hàng|biến thể"
+      }
+    ],
+    "default": "F1"
+  },
+  "text": {
+    "cmd": "node scripts/bang-viec.mjs --write",
+    "title": "# Bảng việc",
+    "head": [
+      "<!-- [2026-11-03 11:52 PM Johnny Chu - Chu Hoàng Anh] FLOW — tệp sinh (R-FLOW-8): node scripts/bang-viec.mjs --write; không sửa tay -->"
+    ],
+    "intro": "> **Tệp sinh tự động** từ `docs/phases/*/40-MASTER-CHECKLIST.md` và [CLAIMS.md](CLAIMS.md) — **không sửa tay**. Đổi trạng thái: sửa checklist / CLAIMS rồi chạy `node scripts/bang-viec.mjs --write` trong cùng PR (SC-FLOW-3). Luật: [R-FLOW-8](../rules/RULE-FLOW.md). Màn kanban chỉ đọc: GitHub Pages của repo.",
+    "colColumn": "Cột",
+    "colCount": "Số việc",
+    "total": "Tổng",
+    "modules": {
+      "heading": "## Theo phân hệ (R-FLOW-10)",
+      "tableHead": "| Phân hệ | Xong | Chờ đủ tín hiệu | Đang làm | Còn lại | Tổng |",
+      "tableSep": "|---|---|---|---|---|---|",
+      "none": "*(chưa gắn phân hệ)*"
+    },
+    "doneOnly": "Chỉ đếm; xem từng việc ở checklist của phase.",
+    "itemHead": "| Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |",
+    "itemSep": "|---|---|---|---|---|---|",
+    "note": "Sinh bằng `node scripts/bang-viec.mjs --write` từ docs/phases/*/40-MASTER-CHECKLIST.md và docs/phases/CLAIMS.md trên main. Không sửa tay (R-FLOW-8)."
+  }
+}
