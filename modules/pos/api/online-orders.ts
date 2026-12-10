@@ -147,8 +147,8 @@ export type LoadedFile = { fileName: string; contentType: string; bytes: Buffer 
 export async function loadFile(f: FileInput): Promise<LoadedFile> {
   if (f.dataBase64) {
     const bytes = Buffer.from(f.dataBase64.replace(/^data:[^;]+;base64,/, ''), 'base64');
-    if (!bytes.length) throw Errors.validation(`Ảnh ${f.fileName}: dataBase64 rỗng / sai`, { reason: 'POS_ONLINE_FILE_BAD', field: 'dataBase64' });
-    if (bytes.length > MAX_FILE_BYTES) throw Errors.validation(`Ảnh ${f.fileName} quá 3 MB`, { reason: 'POS_ONLINE_FILE_TOO_BIG', field: 'dataBase64' });
+    if (!bytes.length) throw Errors.validation(`Ảnh ${f.fileName}: dataBase64 rỗng / sai`, { field: 'dataBase64' });
+    if (bytes.length > MAX_FILE_BYTES) throw Errors.validation(`Ảnh ${f.fileName} quá 3 MB`, { field: 'dataBase64' });
     return { fileName: f.fileName, contentType: f.contentType, bytes, sourceUrl: f.url ?? null };
   }
   try {
@@ -222,7 +222,7 @@ async function branchExists(tx: Tx, code: string): Promise<void> {
 export async function getOnline(tx: Tx, ref: string): Promise<OnlineOrder> {
   const rows = (await sql<Row>`${SELECT} WHERE o.online_id = ${ref} OR o.code = ${ref} OR o.external_ref = ${ref} LIMIT 2`.execute(tx)).rows;
   if (!rows.length) throw Errors.notFound(`Không có đơn online ${ref}`);
-  if (rows.length > 1) throw Errors.conflict(`Mã ${ref} trùng nhiều đơn online — gửi mã OL… của đơn`, { reason: 'POS_ONLINE_AMBIGUOUS' });
+  if (rows.length > 1) throw Errors.conflict(`Mã ${ref} trùng nhiều đơn online — gửi mã OL… của đơn`);
   return toOnline(rows[0]!);
 }
 
@@ -326,7 +326,7 @@ export async function createOnline(tx: Tx, ctx: ActionContext, input: Omit<Onlin
 
 const closed = (o: OnlineOrder) => o.status === 'done' || o.status === 'cancelled';
 const closedError = (o: OnlineOrder) => Errors.conflict(`Đơn online ${o.code} đã ${STATUS_LABEL[o.status].toLowerCase()}${o.status === 'done' ? ' — gửi khiếu nại nếu có vấn đề' : ''}`,
-  { reason: 'POS_ONLINE_CLOSED', code: o.code, status: o.status });
+  { code: o.code, status: o.status });
 
 async function applyPatch(tx: Tx, o: OnlineOrder, p: OnlinePatch): Promise<Record<string, { from: unknown; to: unknown }>> {
   const next = {
@@ -386,7 +386,7 @@ export async function cancelOnline(tx: Tx, ctx: ActionContext, ref: string, kind
     return { order: await getOnline(tx, o.id), applied: false, requestId, message: 'Đơn đang giao — đã chuyển yêu cầu huỷ cho shop xử lý' };
   }
   const why = cancelProblem(o, kind);
-  if (why) throw Errors.validation(why, { reason: 'POS_ONLINE_CANCEL_KIND', status: o.status, kind });
+  if (why) throw Errors.validation(why, { status: o.status, kind });
   await sql`UPDATE mod_pos.online_orders SET status = 'cancelled', cancel_kind = ${kind}, cancel_reason = ${reason}, cancelled_by = ${ctx.actor.id},
             cancelled_at = now(), status_at = now(), updated_at = now() WHERE online_id = ${o.id}`.execute(tx);
   await sql`UPDATE mod_pos.online_requests SET status = 'rejected', note = 'Đơn đã huỷ', resolved_by = ${ctx.actor.id}, resolved_at = now()
@@ -401,7 +401,7 @@ export async function setOnlineStatus(tx: Tx, ctx: ActionContext, ref: string, t
   await lockKey(tx, `pos:online:${o.id}`);
   const ok = to === 'confirmed' ? o.status === 'new' : o.status === 'new' || o.status === 'confirmed';
   if (o.status === to) return o;
-  if (!ok) throw Errors.conflict(`Đơn ${o.code} đang ${STATUS_LABEL[o.status].toLowerCase()} — không chuyển sang ${STATUS_LABEL[to].toLowerCase()}`, { reason: 'POS_ONLINE_STEP', status: o.status, to });
+  if (!ok) throw Errors.conflict(`Đơn ${o.code} đang ${STATUS_LABEL[o.status].toLowerCase()} — không chuyển sang ${STATUS_LABEL[to].toLowerCase()}`, { status: o.status, to });
   await sql`UPDATE mod_pos.online_orders SET status = ${to}, status_at = now(), updated_at = now() WHERE online_id = ${o.id}`.execute(tx);
   await logEvent(tx, ctx, o.id, to, 'shop', { from: o.status, ...(note ? { note } : {}) });
   return getOnline(tx, o.id);
@@ -454,7 +454,7 @@ export async function addComplaint(tx: Tx, ctx: ActionContext, ref: string, c: {
 export async function updateComplaint(tx: Tx, ctx: ActionContext, complaintId: string, status: (typeof COMPLAINT_STATUSES)[number], result?: string) {
   const c = (await sql<{ online_id: string; status: string }>`SELECT online_id, status FROM mod_pos.online_complaints WHERE complaint_id = ${complaintId}`.execute(tx)).rows[0];
   if (!c) throw Errors.notFound(`Không có khiếu nại ${complaintId}`);
-  if (status === 'resolved' && !result?.trim()) throw Errors.validation('Ghi kết quả xử lý trước khi đóng khiếu nại', { reason: 'POS_ONLINE_COMPLAINT_RESULT', field: 'result' });
+  if (status === 'resolved' && !result?.trim()) throw Errors.validation('Ghi kết quả xử lý trước khi đóng khiếu nại', { field: 'result' });
   await sql`UPDATE mod_pos.online_complaints SET status = ${status}, result = ${result?.trim() || null}, updated_by = ${ctx.actor.id}, updated_at = now()
              WHERE complaint_id = ${complaintId}`.execute(tx);
   await logEvent(tx, ctx, c.online_id, 'complaint_updated', 'shop', { complaintId, status, ...(result ? { result } : {}) });
@@ -467,7 +467,7 @@ export async function resolveRequest(tx: Tx, ctx: ActionContext, requestId: stri
     SELECT online_id, kind, payload, status FROM mod_pos.online_requests WHERE request_id = ${requestId}`.execute(tx)).rows[0];
   if (!r) throw Errors.notFound(`Không có yêu cầu ${requestId}`);
   await lockKey(tx, `pos:online:${r.online_id}`);
-  if (r.status !== 'open') throw Errors.conflict('Yêu cầu đã xử lý', { reason: 'POS_ONLINE_REQUEST_DONE' });
+  if (r.status !== 'open') throw Errors.conflict('Yêu cầu đã xử lý');
   const o = await getOnline(tx, r.online_id);
   if (accept) {
     if (closed(o)) throw closedError(o);
@@ -508,9 +508,9 @@ export async function updatesSince(tx: Tx, since: number, limit: number, side: S
 /** Trước khi nhận đơn máy bán mang `onlineOrderId`: đơn online còn mở (Mới / Đã xác nhận / Đang giao), đúng cửa hàng. */
 export async function checkOnlineOpen(tx: Tx, onlineId: string, branch: string): Promise<void> {
   const r = (await sql<{ code: string; status: OnlineStatus; branch_code: string }>`SELECT code, status, branch_code FROM mod_pos.online_orders WHERE online_id = ${onlineId}`.execute(tx)).rows[0];
-  if (!r) throw Errors.validation(`Không có đơn online ${onlineId}`, { reason: 'POS_ONLINE_UNKNOWN', field: 'onlineOrderId' });
-  if (r.branch_code !== branch) throw Errors.validation(`Đơn online ${r.code} của cửa hàng ${r.branch_code}, không hoàn tất ở ${branch}`, { reason: 'POS_ONLINE_BRANCH', code: r.code });
-  if (!OPEN_STATUSES.includes(r.status)) throw Errors.conflict(`Đơn online ${r.code} đã ${STATUS_LABEL[r.status].toLowerCase()} — không hoàn tất lần nữa`, { reason: 'POS_ONLINE_CLOSED', code: r.code });
+  if (!r) throw Errors.validation(`Không có đơn online ${onlineId}`, { field: 'onlineOrderId' });
+  if (r.branch_code !== branch) throw Errors.validation(`Đơn online ${r.code} của cửa hàng ${r.branch_code}, không hoàn tất ở ${branch}`, { code: r.code });
+  if (!OPEN_STATUSES.includes(r.status)) throw Errors.conflict(`Đơn online ${r.code} đã ${STATUS_LABEL[r.status].toLowerCase()} — không hoàn tất lần nữa`, { code: r.code });
 }
 
 /** Cùng giao dịch ghi đơn máy bán: đơn online → Hoàn tất (nối đơn), ghi nhật ký. */

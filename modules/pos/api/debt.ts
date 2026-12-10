@@ -102,8 +102,8 @@ export async function collectDebt(ctx: ActionContext, i: CollectInput) {
   if (old) return { id: i.id, docKey, amount: Number(old.amount), allocations: old.allocations, replayed: true, balance: Math.max(0, await ledgerBalance(ctx, i.partnerCode)) };
 
   const balance = Math.max(0, await ledgerBalance(ctx, i.partnerCode));
-  if (balance <= 0) throw Errors.conflict(`Khách ${i.partnerCode} không còn nợ trên sổ`, { reason: 'POS_DEBT_NONE', balance });
-  if (i.amount > balance) throw Errors.validation(`Thu ${i.amount} lớn hơn số khách còn nợ ${balance}`, { reason: 'POS_DEBT_OVER', balance, amount: i.amount });
+  if (balance <= 0) throw Errors.conflict(`Khách ${i.partnerCode} không còn nợ trên sổ`, { balance });
+  if (i.amount > balance) throw Errors.validation(`Thu ${i.amount} lớn hơn số khách còn nợ ${balance}`, { reason: 'POS_PAYMENT_MISMATCH', expected: balance, balance, amount: i.amount });
 
   const prep = await ctx.data.module(async (tx) => {
     const methods = await activePaymentMethods(tx);

@@ -72,7 +72,7 @@ Test tích hợp `apps/api/test/nt-bh-109-don-online.test.ts` có 7 ca, chạy q
 
 | Ca | Nội dung | Kết quả |
 |---|---|---|
-| T1 | Bot đọc shop, tìm hàng, catalog, tính thử 5 hộp khi tồn 3 + mã lạ (báo LOW_STOCK, UNKNOWN_SKU), khách mới. Khoá bot lập đơn bán / xem màn shop bị 403 | Qua |
+| T1 | Bot đọc shop, tìm hàng, catalog, tính thử 5 hộp khi tồn 3 + mã lạ (báo `POS_STOCK_SHORT`, `POS_UNKNOWN_SKU` trong `problems`), khách mới. Khoá bot lập đơn bán / xem màn shop bị 403 | Qua |
 | T2 | Bot chốt đơn kèm 3 tin (1 ảnh); gửi lại cùng mã bot không tạo đơn thứ hai; tab đếm 1; shop đọc lại hội thoại, tải ảnh; bot thêm tin | Qua |
 | T3 | Shop ghi bom đơn Mới bị chặn. Khách huỷ trước giao: "khách huỷ", không bút toán, không tính bom; gửi lại eventId không làm lại | Qua |
 | T4 | Đã xác nhận: bot sửa địa chỉ áp ngay. Đang giao: bot sửa + huỷ thành 2 yêu cầu, lọc "cần xử lý" thấy đơn; duyệt → "khách bom", đếm bom 1; duyệt lần hai 409 | Qua |

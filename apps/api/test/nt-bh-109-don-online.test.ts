@@ -91,11 +91,11 @@ describe.skipIf(!HAS)('NT-BH-109 — đơn online + cổng API bot', () => {
     const found = ok<{ sku: string; price: number; available: number }[]>(await bot('GET', `/online/bot/products?branch=CN01&q=${encodeURIComponent('sữa 400')}`));
     expect(found[0]).toMatchObject({ sku: 'SUA400', price: 324_000, available: 3 });
     expect(ok<{ items: { sku: string }[] }>(await bot('GET', '/online/bot/catalog?branch=CN01')).items.map((i) => i.sku)).toContain('SUA400');
-    const q = ok<{ total: number; subtotal: number; lines: { unitPrice: number; total: number }[]; problems: { reason: string }[]; estimate: boolean }>(
+    const q = ok<{ total: number; subtotal: number; lines: { unitPrice: number; total: number }[]; problems: { reason?: string }[]; estimate: boolean }>(
       await bot('POST', '/online/bot/quote', { branch: 'CN01', lines: [{ sku: 'SUA400', qty: 5 }, { sku: 'KHONGCO', qty: 1 }] }));
     expect(q).toMatchObject({ subtotal: 1_620_000, total: 1_620_000, estimate: true });
     expect(q.lines[0]).toMatchObject({ unitPrice: 324_000, total: 1_620_000 });
-    expect(q.problems.map((p) => p.reason).sort()).toEqual(['LOW_STOCK', 'UNKNOWN_SKU']);
+    expect(q.problems.map((p) => p.reason).sort()).toEqual(['POS_STOCK_SHORT', 'POS_UNKNOWN_SKU']);
     expect(ok(await bot('GET', '/online/bot/customers/0912345678'))).toMatchObject({ exists: false, onlineOrders: 0, bomCount: 0 });
     expect((await bot('POST', '/orders', order(uuid()))).statusCode).toBe(403);
     expect((await bot('GET', '/online-orders?branch=CN01')).statusCode).toBe(403);

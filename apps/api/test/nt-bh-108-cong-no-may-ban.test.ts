@@ -106,7 +106,7 @@ describe.skipIf(!HAS)('NT-BH-108 — bán ghi nợ tại máy bán', () => {
     expect(again.json().data).toMatchObject({ replayed: true });
     expect(await acc('131')).toBe(190_000);
     const over = await post(`/customers/${PHONE}/debt/collect`, { ...body, collectionId: COL(2), amount: 200_000 });
-    expect(reason(over)).toBe('POS_DEBT_OVER');
+    expect(reason(over)).toBe('POS_PAYMENT_MISMATCH');
     const d = (await get(`/customers/${PHONE}/debt`)).json().data;
     expect(d.orders).toEqual([expect.objectContaining({ orderId: ID(5), remaining: 190_000 })]);
   });

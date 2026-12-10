@@ -3,7 +3,7 @@
  * không ghi gì), kiểm voucher (module voucher, không tiêu mã), tra khách theo SĐT (trường tối thiểu). Bot tự chọn shop theo bản đồ của bot.
  */
 // [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-109 (chốt 10/12): cổng đọc cho bot — shop, tìm hàng, tính thử, voucher, khách (đóng góp)
-import { Errors, sql, z, type ActionContext } from '@bizcity/module-sdk';
+import { Errors, roundMoney, sql, z, type ActionContext } from '@bizcity/module-sdk';
 import { catalogSnapshot, searchCatalog, stockOf } from './catalog.js';
 import { customerByPhone } from './customers.js';
 import { bomCountOf } from './online-orders.js';
@@ -61,15 +61,15 @@ export async function quoteForBot(ctx: ActionContext, input: QuoteInput) {
     const stock = new Map((await stockOf(tx, code, [...want])).map((s) => [s.sku, s.available]));
     return { code, products, stock };
   });
-  const problems: { reason: string; message: string; sku?: string }[] = [];
+  const problems: { reason?: string; message: string; sku?: string }[] = [];
   const lines = input.lines.flatMap((l, i) => {
     const p = base.products.get(l.sku);
-    if (!p) { problems.push({ reason: 'UNKNOWN_SKU', sku: l.sku, message: `Mã ${l.sku} không bán ở shop ${base.code}` }); return []; }
+    if (!p) { problems.push({ reason: 'POS_UNKNOWN_SKU', sku: l.sku, message: `Mã ${l.sku} không bán ở shop ${base.code}` }); return []; }
     const unit = (l.unitName ? p.units.find((u) => u.unit.toLowerCase() === l.unitName!.toLowerCase()) : undefined) ?? p.units.find((u) => u.ratio === 1) ?? p.units[0];
-    if (!unit || unit.price === null) { problems.push({ reason: 'NO_PRICE', sku: l.sku, message: `Mã ${l.sku} chưa có giá ĐVT ${l.unitName ?? p.unitName}` }); return []; }
+    if (!unit || unit.price === null) { problems.push({ reason: 'POS_NO_PRICE', sku: l.sku, message: `Mã ${l.sku} chưa có giá ĐVT ${l.unitName ?? p.unitName}` }); return []; }
     const smallest = l.qty * unit.ratio;
     const available = base.stock.get(l.sku) ?? 0;
-    if (available < smallest) problems.push({ reason: 'LOW_STOCK', sku: l.sku, message: `Mã ${l.sku} còn ${available} ${p.unitName} — đơn cần ${smallest}` });
+    if (available < smallest) problems.push({ reason: 'POS_STOCK_SHORT', sku: l.sku, message: `Mã ${l.sku} còn ${available} ${p.unitName} — đơn cần ${smallest}` });
     return [{ lineKey: `l${i + 1}`, sku: p.sku, name: p.name, unitName: unit.unit, ratio: unit.ratio, qty: l.qty, unitPrice: unit.price, amount: unit.price * l.qty, available, discount: 0 }];
   });
   let evaluated: Evaluated = {};
@@ -81,12 +81,12 @@ export async function quoteForBot(ctx: ActionContext, input: QuoteInput) {
         ...(input.coupons.length ? { coupons: input.coupons } : {}),
       });
     } catch (e) {
-      problems.push({ reason: 'PROMO_UNAVAILABLE', message: `Chưa tính được khuyến mại: ${(e as Error).message}` }); // nuot-loi: vẫn trả giá gốc cho bot
+      problems.push({ message: `Chưa tính được khuyến mại: ${(e as Error).message}` }); // nuot-loi: vẫn trả giá gốc cho bot
     }
   }
   for (const d of evaluated.discounts ?? []) {
     const l = lines.find((x) => x.lineKey === d.lineKey);
-    if (l) l.discount += Math.round(d.amount);
+    if (l) l.discount += roundMoney(d.amount);
   }
   const subtotal = lines.reduce((s, l) => s + l.amount, 0);
   const discount = lines.reduce((s, l) => s + l.discount, 0);
@@ -116,7 +116,7 @@ export async function checkVouchers(ctx: ActionContext, v: { branch: string; pho
     });
     return { vouchers: r.vouchers ?? [], problems: r.problems ?? [] };
   } catch (e) {
-    throw Errors.conflict(`Chưa kiểm được voucher: ${(e as Error).message}`, { reason: 'POS_ONLINE_VOUCHER_UNAVAILABLE' });
+    throw Errors.conflict(`Chưa kiểm được voucher: ${(e as Error).message}`, { reason: 'VOUCHER_UNAVAILABLE' });
   }
 }
 

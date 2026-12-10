@@ -25,7 +25,7 @@ Ví dụ: chị Lan mua 500.000đ, đưa 115.000đ, hẹn tuần sau trả.
    - Không cho ghi nợ ở: đơn giao hàng, đổi hàng, chế độ dự phòng (mất mạng).
    - Đơn vẫn "Hoàn tất"; phần thu ghi hình thức tiền mặt 115.000, phần nợ để 131 mở theo khách. Bill in "Còn nợ 385.000", không in tiền thối.
 3. **Xem nợ**: gắn khách vào hoá đơn → chân màn bán hiện chip **Đang nợ 385.000 · Thu nợ** (số dư 131 của khách trên sổ — kế toán thu ở chỗ khác cũng trừ). `GET /api/v1/m/pos/customers/:id/debt` trả số dư + các đơn máy bán còn nợ.
-4. **Thu nợ tại quầy**: bấm chip → hộp Thu nợ: số tiền (≤ số đang nợ), hình thức tiền mặt / chuyển khoản / thẻ. `POST /api/v1/m/pos/customers/:id/debt/collect` lập một phiếu thu tiền khách đối trừ đơn còn nợ, **cũ trước**; `collectionId` do máy sinh — gửi lại không ghi hai lần (`POS_DEBT_NONE` / `POS_DEBT_OVER` khi không nợ / thu quá).
+4. **Thu nợ tại quầy**: bấm chip → hộp Thu nợ: số tiền (≤ số đang nợ), hình thức tiền mặt / chuyển khoản / thẻ. `POST /api/v1/m/pos/customers/:id/debt/collect` lập một phiếu thu tiền khách đối trừ đơn còn nợ, **cũ trước**; `collectionId` do máy sinh — gửi lại không ghi hai lần (khách không còn nợ → từ chối CONFLICT; thu quá số nợ → `POS_PAYMENT_MISMATCH` kèm `expected` = số đang nợ).
 5. **Chốt ca**: tách **Ghi nợ (n đơn)** và **Thu nợ** theo hình thức; thu nợ tiền mặt cộng vào "Két phải có". Phiếu chốt ca in cả hai.
 
 ## 3. Kiểm thử nghiệm thu
