@@ -37,5 +37,7 @@ export function ketoanAuthzPreset(): void {
     'documents:write': ['catalog:read'],
     'reports:read': ['ledger:read', 'catalog:read'],
     'catalog:write': ['catalog:write', 'catalog:read'],
+    // [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-109: khoá riêng của bot Facebook — đọc tồn / giá / CTKM (catalog:read cho core.policy.evaluate), kiểm voucher (voucher:use), đẩy / cập nhật đơn online (đóng góp)
+    'pos:online': ['pos:online', 'catalog:read', 'voucher:use'],
   });
 }

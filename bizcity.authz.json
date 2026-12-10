@@ -1205,6 +1205,12 @@
       "module": "pos"
     },
     {
+      "key": "pos:online",
+      "label": "Bot bán hàng online (khoá API riêng, NT-BH-109): đọc tồn / giá / CTKM của cửa hàng, đẩy đơn online chờ vào máy bán — không bán, không ghi sổ",
+      "risk": "low",
+      "module": "pos"
+    },
+    {
       "key": "pos:promo-alert-handle",
       "label": "Xử lý cảnh báo khuyến mại (BH18 thẻ Kiểm soát, NT-BH-092): đánh dấu Đã xem / Đã xử lý / Bỏ qua (bắt ghi chú), chọn nhiều dòng — chỉ có pos:promo-control thì chỉ xem trạng thái / lịch sử; người bị giới hạn cửa hàng chỉ xử lý cảnh báo của cửa hàng mình",
       "risk": "low",

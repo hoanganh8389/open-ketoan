@@ -108,6 +108,20 @@ import promoAlertLog from './actions/promo-alert-log.js';
 // [2026-12-07 11:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-100: kiểm tặng thừa / dòng giá 0 của phiếu bán (BH10 form + lúc duyệt), nhật ký thay đổi CTKM (đóng góp)
 import promoGiftCheck from './actions/promo-gift-check.js';
 import promoChangeLog from './actions/promo-change-log.js';
+// [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-109: đơn online chờ ở máy bán + khoá bot (đóng góp)
+import onlineList from './actions/online-list.js';
+import onlineCreate from './actions/online-create.js';
+import onlineBom from './actions/online-bom.js';
+import onlineBotCatalog from './actions/online-bot-catalog.js';
+import onlineShop from './actions/online-shop.js';
+import onlineBotApi from './actions/online-bot-api.js';
+import { requireOnlineOrders } from './settings.js';
+
+/** NT-BH-109: mọi action đơn online chạy khi BH17 bật "Đơn online" (open-ketoan một nhánh cho mọi đơn vị — đơn vị không dùng thì tắt). */
+function onlineGate<A extends { handler: (ctx: never, input: never) => unknown }>(a: A): A {
+  const run = a.handler as unknown as (ctx: Parameters<typeof requireOnlineOrders>[0], input: unknown) => Promise<unknown>;
+  return { ...a, handler: async (ctx: Parameters<typeof requireOnlineOrders>[0], input: unknown) => { await requireOnlineOrders(ctx); return run(ctx, input); } } as unknown as A;
+}
 
 export default defineModule({
   manifest,
@@ -128,6 +142,7 @@ export default defineModule({
     reportPromoCost, reportGiftSettlement, reportStoreAlerts,
     adminOfflineReviews, offlineReviewApprove, reportPromoControl, manualPromoStaff, manualPromoStaffSave,
     promoLimits, promoLimitsSave, promoLimitsLog, promoAlertUpdate, promoAlertLog, promoGiftCheck, promoChangeLog,
+    ...[onlineList, onlineCreate, onlineBom, onlineBotCatalog, ...onlineShop, ...onlineBotApi].map(onlineGate),
   ],
   subscribers: [phieuBanPromoUse],
 });

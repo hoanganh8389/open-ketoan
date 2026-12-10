@@ -49,6 +49,7 @@ import { checkGifts, type GiftCheck } from './gift-check.js';
 import { checkLinesOfDraft, giftCheckAlerts } from './domain/gift-check-pos.js';
 import { vnClock } from './domain/offline-review.js';
 import { LEDGER } from '@ketoan/ledger-port';
+import { checkOnlineOpen, closeOnline } from './online-orders.js';
 
 export const EINVOICE_NONE = { required: false, lines: [] as unknown[], warnings: [] as string[] };
 
@@ -209,7 +210,7 @@ export async function checkStock(tx: Parameters<Parameters<ActionContext['data']
 export type CreatedOrder = { order: Record<string, unknown>; nextReservedCodes: string[]; einvoiceReview: typeof EINVOICE_NONE; replayed: boolean };
 
 export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: { exchange?: { credit: number; returnDocKey: string } } = {}): Promise<CreatedOrder> {
-  const { requireOpenShift, featureManualPromoAll, featureSellOnCredit } = await posSettings(ctx);
+  const { requireOpenShift, featureManualPromoAll, featureSellOnCredit, featureOnlineOrders } = await posSettings(ctx);
   // Cài đặt đọc ngoài giao dịch của module: kho quà theo cửa hàng (NT-BH-028).
   const giftMap = await giftWarehouses(ctx);
   // [2026-11-30 11:04 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: mã phí ship (BH17), chỉ đơn giao đọc; chốt 30/11 câu 3: hỏi voucher / điểm và trừ voucher bỏ dòng phí ship (đóng góp)
@@ -230,6 +231,11 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
     }
     // NT-BH-031: mã kênh (máy bán cũ gửi tên) phải có trong danh mục và đang dùng; không gửi → kênh mặc định (Gần shop).
     const saleSource = await resolveSaleSource(tx, ctx.tenant.id, draft.saleSource, Boolean(draft.offlineCreatedAt));
+    // [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-109: đơn ra từ đơn online chờ — đơn chờ còn chờ, đúng cửa hàng (đóng góp)
+    if (draft.onlineOrderId) {
+      if (!featureOnlineOrders) throw Errors.forbidden('Tính năng Đơn online đang tắt (BH17 Cài đặt bán hàng) — bỏ liên kết đơn online rồi bán như đơn thường (POS_ONLINE_OFF)');
+      await checkOnlineOpen(tx, draft.onlineOrderId, branch.code);
+    }
     const catalog = await catalogFor(tx, draft.lines.map((l) => l.sku));
     // [2026-11-17 Võ Hoàng] NGHIEM-THU — NT-BH-022 (đóng góp): bán đúng bảng giá cửa hàng, không giảm tay, chưa có giá thì không bán.
     // Đơn bán dự phòng lúc mất mạng gửi bù mà giá đã đổi / chưa có giá: hàng đã giao, tiền đã thu → nhận, đánh dấu cho kế toán xem.
@@ -411,6 +417,8 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
       const uses = usesOf(computed.lines.map((l) => ({ policyRef: l.draft.policyRef, isGift: l.draft.isGift, qty: l.draft.unitQty, discount: l.draft.promoDiscount, ratio: l.unitRatio, promoQty: l.draft.promoQty })));
       // NT-BH-073: dòng đơn giao (Chờ lấy hàng) cùng giao dịch với đơn.
       if (draft.delivery) await recordDelivery(tx, ctx, { orderId: draft.id, orderCode: code, branchCode: branch.code, businessDate: draft.businessDate, delivery: draft.delivery });
+      // NT-BH-109: đóng đơn online chờ cùng giao dịch với đơn.
+      if (draft.onlineOrderId) await closeOnline(tx, ctx, draft.onlineOrderId, draft.id, code);
       // NT-BH-077: dòng chờ duyệt cùng giao dịch với đơn (chỉ khi có lý do).
       await recordReview(tx, ctx, { orderId: draft.id, orderCode: code, branchCode: branch.code, businessDate: draft.businessDate, offlineCreatedAt: draft.offlineCreatedAt,
         total: computed.total, clientTotal: draft.clientTotal, reasons: offlineReasons });
