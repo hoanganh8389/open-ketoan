@@ -132,7 +132,7 @@
     },
     {
       "key": "de-nghi-dieu-chuyen:duyet",
-      "label": "Đề nghị điều chuyển — duyệt (lập phiếu chuyển kho KHO01), từ chối",
+      "label": "Đề nghị điều chuyển — duyệt, lập phiếu chuyển kho KHO01 nháp, từ chối",
       "risk": "low",
       "module": "de-nghi-dieu-chuyen"
     },
