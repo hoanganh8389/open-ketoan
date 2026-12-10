@@ -89,3 +89,5 @@ Cách làm `ky-dau` (như 9h-1):
 1. bizcity-platform: `tools/ky-dau.mjs <MÃ> "<mô tả>" [--file] [--author] [--tz] [--now]`, `--self-test` (giờ cố định, đủ cú pháp chú thích, chặn tên agent, thiếu người thì báo lỗi), ghi vào APP-SKELETON.
 2. App: `scripts/ky-dau.mjs` thành vỏ gọi, truyền người mặc định của repo; không có platform thì chạy logic cũ trong tệp (lệnh mà AGENTS.md, mẫu PR, người đóng góp đang gõ không đổi). Kết quả của hai đường phải giống nhau với cùng giờ (`--now`).
 3. open-kiot chuyển sang vỏ gọi là việc của repo đó, ghi vào sổ nợ của nó, không làm ở đây.
+
+Kết quả lượt 9h-2 <!-- [2026-12-10 05:47 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-9h-2 ky-dau xong -->: `ky-dau` xong — bizcity-platform [#106](https://github.com/hoanganh8389/bizcity-platform/pull/106), app #1292 vào `dev`. `tien-do-phase` chờ Q046-20. Giờ trên các dấu của DOT này ghi ngày 10/12 sau 17:00 là giờ đoán; giờ thật ở [SUA-GIO-DAU.md](SUA-GIO-DAU.md).
