@@ -4,5 +4,9 @@
 import '@ketoan/legacy/db-types';
 import '@ketoan/contracts'; // S004-W2-8: gói kế toán (= @bizcity/accounting-contracts) đăng ký luật nhắc / mã đầu vào / căn cứ VN vào lõi TRƯỚC mọi mã khác
 import { installKetoanLegacy } from '@ketoan/legacy/index';
+import { napLoaiVatPham } from './uif/loai-vat-pham.js';
 
 installKetoanLegacy(); // vai / quyền, khoá open-pos okti_, cổng MASTERDATA, BOOK_MODE, bậc accounting_unit…
+
+// [2026-12-10 04:49 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — UIF-KT-2 / U5: nạp loại vật phẩm (bizcity.item-lifecycle.json) + khai `ketoan.item.stepped` — mọi đường khởi động (main, main-uar, cli, test) đi qua tệp này
+napLoaiVatPham();
