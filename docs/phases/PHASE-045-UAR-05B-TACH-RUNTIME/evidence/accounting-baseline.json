@@ -74,10 +74,26 @@
     "UAR": "đạt"
    },
    "sign_off": "chờ @Thuy2k (Q045-2)"
+  },
+  {
+   "stamp": "[2026-12-10 11:03 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 4: hai chi nhánh, chuyển kho",
+   "file": "fixtures/s045-4-hai-chi-nhanh.json",
+   "test": "apps/api/test/s045-4-fixture.test.ts (describe \"lát 4\")",
+   "covers": [
+    "hai chi nhánh, hai nhóm tính giá; chuyển kho định giá theo nhóm gửi",
+    "giá vốn từng nhóm (nhập / xuất / tồn / đơn giá)",
+    "số dư theo chi nhánh (1111, 1561, 51111, 6321)",
+    "hàng đang chuyển 1579 và phải thu nội bộ 13681 về 0 trên cả đơn vị"
+   ],
+   "oracle": "expected tính tay (mục derivation); đột biến giá trị tồn nhóm nhận ⇒ test đỏ",
+   "result": {
+    "đường cũ": "đạt",
+    "UAR": "đạt"
+   },
+   "sign_off": "chờ @Thuy2k (Q045-2)"
   }
  ],
  "not_yet_measured": [
-  "nhiều chi nhánh, chuyển kho giữa nhóm giá",
   "lô, serial",
   "audit ngoài kết chuyển / huỷ (sửa, bỏ ghi, khoá / mở kỳ)",
   "idempotency, sequence"
