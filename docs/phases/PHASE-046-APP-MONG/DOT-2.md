@@ -180,6 +180,8 @@ Bảng phân loại web ([PHAN-LOAI-WEB.md](PHAN-LOAI-WEB.md), 06/12) xếp năm
 
 ### Việc 5e còn lại sau khi đo
 
+**5e-1 xong (#1270 vào `dev`):** chuông lõi trên thanh trên cùng, bỏ mục Thông báo ở thanh mép phải; `ScreenStyles` nạp ở gốc (chỉ lớp `bz-*`). <!-- [2026-12-10 07:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5e-1 xong -->
+
 1. **5e-1 — Thông báo theo lõi** (sau Q046-16):
    - Thay `ThongBaoPanel` / `useThongBao` bằng `NotificationBell` của lõi, qua bộ chuyển `call` như `banSoiCall.ts`: `core.notify.mine` → `GET /api/v1/notifications`, `core.notify.read` → `POST /api/v1/notifications/read`.
    - Mở đường dẫn bằng `onOpenLink` → `navigate(link)`.
