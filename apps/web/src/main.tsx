@@ -5,6 +5,9 @@ import './styles/theme.css';
 import './styles/giao-dien-xanh.css';
 // [2026-11-29 Nguyễn Văn Thủy] UI — chuẩn chữ một font Inter (nạp sau cùng) (đóng góp)
 import './styles/font-chu.css';
+// [2026-12-10 01:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 S046-9a — lát 0: token bz-* của @bizcity/web-shell nối vào biến màu / chữ của app (nạp sau ba tệp trên); CSS thành phần lõi nạp không kèm bảng màu lõi
+import './styles/bz-cau-noi.css';
+import { UiKitStyles } from '@bizcity/web-shell/ui-kit';
 import { giaoDien } from './lib/giaoDien';
 import { setAdminUrl } from './lib/sourceDoc';
 import { installColumnResize } from './lib/colResize';
@@ -39,6 +42,7 @@ function render() {
   installPrintCatalog();
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
+      <UiKitStyles tokens={false} />
       <LoiManHinh man="(khung ứng dụng)">
         <App />
       </LoiManHinh>
