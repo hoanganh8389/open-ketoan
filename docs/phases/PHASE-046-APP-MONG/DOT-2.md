@@ -176,6 +176,8 @@ Bảng phân loại web ([PHAN-LOAI-WEB.md](PHAN-LOAI-WEB.md), 06/12) xếp năm
 | `components/NhapExcelWizard.tsx` + `lib/nhapExcel.ts` | 304 + 801 | `import-sheet` · `ImportSheet` | ❌ `core.imports.*`, `core.meta.screens` chưa gắn | **Không phải bản thay.** Trình của app đọc Excel ở trình duyệt, ghép cột, rồi gọi REST từng loại danh mục (`/warehouses`, `/branches`, `/item-classes/group`… 19 tệp dùng `NutNhapExcel`). `ImportSheet` của lõi là việc nhập ở máy chủ (`core.imports.*`), lấy khuôn cột từ `core.meta.screens`. Đổi = máy chủ nhận việc nhập theo thực thể cho từng danh mục ⇒ việc riêng, sau đợt 4 (danh mục theo lõi). `lib/nhapExcel.ts` đang trong giữ chỗ NT-DM-021 |
 | `features/system/ConfigCenterPage.tsx` + `ConfigChangeForm.tsx` | 243 + 110 | `settings-screen` · `SettingsScreen` | ❌ chờ open-silk #580 (5c) | **Chờ 5c.** Đổi màn sau khi máy chủ gắn `core.settings.*` |
 
+**Đã quyết (2026-12-10, chủ dự án "đồng ý đề xuất"):** Q046-16 = (a), Q046-17 = (b) — open-silk #597. <!-- [2026-12-10 06:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — Q046-16, Q046-17 đã quyết -->
+
 ### Việc 5e còn lại sau khi đo
 
 1. **5e-1 — Thông báo theo lõi** (sau Q046-16):
