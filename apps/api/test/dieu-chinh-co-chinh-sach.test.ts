@@ -5,7 +5,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, khaiKho, setupTenant, type TestCtx } from './helpers.js';
 
 let t: TestCtx;
 const NCC = 'NCC-DCCS';
@@ -17,6 +17,7 @@ const body = (qty: number) => ({
 
 beforeAll(async () => {
   t = await setupTenant();
+  await khaiKho(t);
   await db.selectFrom('tenants').select('id').where('code', '=', t.tenantCode).executeTakeFirstOrThrow();
   await call(t, 'PUT', `/api/v1/partners/${NCC}`, { name: 'NCC điều chỉnh có chính sách', kind: 'supplier' });
   await call(t, 'PUT', `/api/v1/catalog/products/${SKU}?new=true`, { name: 'Hàng chính sách', unit: 'Hộp', taxInCode: 'V08', units: [{ unit: 'Hộp', ratio: 1, isDefault: true }, { unit: 'Thùng', ratio: 48, isPurchaseDefault: true }] });

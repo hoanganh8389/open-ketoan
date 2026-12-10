@@ -7,7 +7,7 @@
  * 4. Hợp đồng chưa khai điều khoản: phiếu không mượn điều khoản ngoài hợp đồng, Kiểm tra nhắc contract_no_term.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, khaiKho, setupTenant, type TestCtx } from './helpers.js';
 
 let t: TestCtx;
 const NCC = 'NCC-CNHD';
@@ -25,6 +25,7 @@ const pol = (code: string, kind: string, rule: Record<string, unknown>, contract
 
 beforeAll(async () => {
   t = await setupTenant();
+  await khaiKho(t);
   await call(t, 'PUT', `/api/v1/partners/${NCC}`, { name: 'NCC công nợ theo hợp đồng', kind: 'supplier' });
   await call(t, 'PUT', `/api/v1/catalog/products/${SKU}?new=true`, { name: 'Hàng A', unit: 'Hộp', taxInCode: 'V08', units: [{ unit: 'Hộp', ratio: 1, isDefault: true }] });
   const hd = await call(t, 'PUT', '/api/v1/purchase/contracts', { code: HD, isNew: true, contract: { partnerCode: NCC, signedDate: '2026-11-01', startDate: '2026-11-01', endDate: '2027-10-31', skus: [SKU] } });
