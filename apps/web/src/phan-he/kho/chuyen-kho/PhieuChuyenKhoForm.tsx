@@ -35,11 +35,13 @@ interface ItemRow { sku: string; name: string; unit: string }
 
 const round4 = (n: number) => Math.round(n * 10000) / 10000;
 
-export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onReceive, onAction }: {
+export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onReceive, onAction, batDauSua }: {
   value: CkDoc; saving: boolean; error: unknown;
   onSave: (d: CkInput, close: boolean) => void; onClose: () => void; onReceive?: () => void;
   /** Thao tác trên phiếu đã ghi (duyệt xuất, điều chỉnh, xác nhận, phiếu điện tử). */
   onAction?: (fn: () => Promise<CkDoc>) => void;
+  /** [2026-12-10 kiennt] NT-KHO-013 — mở thẳng chế độ sửa (phiếu nháp lập từ đề nghị điều chuyển) (đóng góp) */
+  batDauSua?: boolean;
 }) {
   const isNew = !value.id;
   // [2026-11-15 Nguyễn Văn Thủy] đã duyệt xuất / đã nhận: chỉ sửa khi đang điều chỉnh (đóng góp)
@@ -175,7 +177,7 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
   const totalQty = round4(v.lines.reduce((s, l) => s + (l.qty || 0), 0));
   const totalRec = round4(v.lines.reduce((s, l) => s + (l.receivedQty ?? l.qty ?? 0), 0));
   const showRec = value.status === 'received';
-  const coXem = !isNew && !adj && value.status !== 'cancelled' && value.status !== 'rejected';
+  const coXem = !isNew && !adj && value.status !== 'cancelled' && value.status !== 'rejected' && !(batDauSua && value.status === 'draft');
   const tomTatTrangThai = draftLike ? '' : value.status === 'shipped' ? `Đã xuất ${viDate(value.docDate)}, chờ nhận` : value.status === 'received' ? `Đã nhận ${viDate(value.receivedDate)}${value.receivedBy ? ` · ${value.receivedBy}` : ''}${value.receivedNote ? ` · ${value.receivedNote}` : ''}` : value.receivedNote || '';
   const lapDieuChinh = async () => { const r = await ask(value.status === 'received' ? 'Đề nghị điều chỉnh hai đầu' : 'Lập điều chỉnh'); if (r) doAct(() => ckApi.adjust(value.id, r)); };
   const duyetDieuChinh = async () => {

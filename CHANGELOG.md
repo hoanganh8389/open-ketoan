@@ -11,6 +11,14 @@ Mỗi bản ghi đủ sáu mục:
 - **Bảo mật**
 
 ## [Chưa phát hành]
+<!-- [2026-12-10 kiennt] NT-KHO-012, NT-KHO-013 — KHO04 theo khung giao diện chung; Duyệt tách khỏi lập phiếu chuyển kho, phiếu lập nháp, kho nhập (đóng góp) -->
+### Đổi
+- **KHO04 Đề nghị điều chuyển theo khung giao diện chung** (NT-KHO-012): thanh nút một hàng, bảng gọn, phiếu toàn màn mở ở chế độ xem như KHO01. Cùng đường dẫn, cùng quyền.
+- **Đề nghị điều chuyển: Duyệt tách khỏi lập phiếu chuyển kho** (NT-KHO-013):
+  - Trạng thái mới **Đã duyệt**.
+  - Nút Duyệt · Duyệt kiêm tạo phiếu chuyển kho · Tạo phiếu chuyển kho.
+  - Phiếu KHO01 lập từ đề nghị là **nháp**, mở ở Chuyển kho để sửa rồi mới duyệt xuất.
+  - Đề nghị có thêm ô **Kho nhập**; module có migration `0002`.
 
 ## [0.4.1] - 2026-12-10
 <!-- [2026-12-10 12:56 AM Johnny Chu - Chu Hoàng Anh] CAT-0.4.1 — bản vá từ v0.4.0: sửa đỏ của bộ test đầy đủ chạy xong sau khi gắn thẻ 0.4.0; cắt từ main, không lấy việc mới trên dev -->
