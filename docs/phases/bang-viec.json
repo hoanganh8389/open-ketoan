@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 7
+      "count": 6
     },
     {
       "key": "merging",
@@ -25,7 +25,7 @@
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 87
+      "count": 88
     },
     {
       "key": "paused",
@@ -11445,14 +11445,8 @@
       "title": "Đợt 3e/f: gói UI web qua web-shell, công cụ quy trình, công cụ đo tiết kiệm (devtools và site provisioning tách sang S046-15, Q046-8)",
       "priority": "P2",
       "status": "partial",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude, s046-5)",
-        "branch": "feat/s046-9a-token",
-        "state": "đang làm",
-        "since": "2026-12-10",
-        "dot": "PHASE-046 · đợt 3e lượt 9a — web lên gói UI lõi: lát 0 nối token bz- vào màu app, lát 1 Loading / E…"
-      },
+      "column": "partial",
+      "claim": null,
       "modules": [
         "he-thong",
         "tong-hop"
