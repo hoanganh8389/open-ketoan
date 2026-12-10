@@ -8,6 +8,8 @@ import './styles/font-chu.css';
 // [2026-12-10 01:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 S046-9a — lát 0: token bz-* của @bizcity/web-shell nối vào biến màu / chữ của app (nạp sau ba tệp trên); CSS thành phần lõi nạp không kèm bảng màu lõi
 import './styles/bz-cau-noi.css';
 import { UiKitStyles } from '@bizcity/web-shell/ui-kit';
+// [2026-12-10 06:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 S046-5e-1 — kiểu bz-* của màn lõi (chuông thông báo; chỉ lớp bz-*, không đụng khung app)
+import { ScreenStyles } from '@bizcity/web-shell/screen-css';
 import { giaoDien } from './lib/giaoDien';
 import { setAdminUrl } from './lib/sourceDoc';
 import { installColumnResize } from './lib/colResize';
@@ -43,6 +45,7 @@ function render() {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <UiKitStyles tokens={false} />
+      <ScreenStyles />
       <LoiManHinh man="(khung ứng dụng)">
         <App />
       </LoiManHinh>

@@ -14,7 +14,8 @@
   "permissions": [
     { "key": "de-nghi-dieu-chuyen:xem", "label": "Đề nghị điều chuyển — xem, in", "roles": ["owner", "chief_accountant", "accountant", "staff"], "risk": "low" },
     { "key": "de-nghi-dieu-chuyen:lap", "label": "Đề nghị điều chuyển — lập, sửa, huỷ đề nghị đang chờ", "roles": ["owner", "chief_accountant", "accountant", "staff"], "risk": "low" },
-    { "key": "de-nghi-dieu-chuyen:duyet", "label": "Đề nghị điều chuyển — duyệt, lập phiếu chuyển kho KHO01 nháp, từ chối", "roles": ["owner", "chief_accountant", "accountant"], "risk": "low" }
+    { "key": "de-nghi-dieu-chuyen:duyet", "label": "Đề nghị điều chuyển — duyệt, lập phiếu chuyển kho KHO01 nháp, từ chối", "roles": ["owner", "chief_accountant", "accountant"], "risk": "low" },
+    { "key": "de-nghi-dieu-chuyen:duyet-nhan", "label": "Đề nghị điều chuyển — shop nhận duyệt / từ chối đề nghị chuyển về chi nhánh mình (máy bán)", "roles": ["owner", "chief_accountant", "accountant", "staff"], "risk": "low" }
   ],
   "data": {
     "schema": "mod_de_nghi_dieu_chuyen",
@@ -28,6 +29,8 @@
     "de-nghi-dieu-chuyen.phieu.cancel",
     "de-nghi-dieu-chuyen.phieu.reject",
     "de-nghi-dieu-chuyen.phieu.approve",
+    "de-nghi-dieu-chuyen.phieu.reject-nhan",
+    "de-nghi-dieu-chuyen.phieu.approve-nhan",
     "de-nghi-dieu-chuyen.danh-muc.get",
     "de-nghi-dieu-chuyen.hang.get"
   ],
@@ -37,7 +40,8 @@
         "operations": {
           "xem": { "permission": "de-nghi-dieu-chuyen:xem", "label": "Xem, in", "kind": "xem" },
           "them": { "permission": "de-nghi-dieu-chuyen:lap", "label": "Lập, sửa, huỷ đề nghị đang chờ", "kind": "ghi" },
-          "duyet": { "permission": "de-nghi-dieu-chuyen:duyet", "label": "Duyệt, lập phiếu chuyển kho KHO01 nháp, từ chối", "kind": "ghi" } } }
+          "duyet": { "permission": "de-nghi-dieu-chuyen:duyet", "label": "Duyệt, lập phiếu chuyển kho KHO01 nháp, từ chối", "kind": "ghi" },
+          "nhan": { "permission": "de-nghi-dieu-chuyen:duyet-nhan", "label": "Shop nhận duyệt / từ chối đề nghị chuyển về mình", "kind": "ghi" } } }
     ]
   },
   "ui": { "icon": "ArrowLeftRight", "color": "#7b1fa2", "order": 33 }

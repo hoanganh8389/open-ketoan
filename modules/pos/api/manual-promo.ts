@@ -8,8 +8,14 @@ import { Errors, sql, type ActionContext } from '@bizcity/module-sdk';
 import { mergeCandidates, normalizeUserIds, unknownUserIds, type Candidate, type StaffRow } from './domain/manual-promo.js';
 import type { Tx } from './promo.js';
 
-/** Người đang gửi có trong danh sách không (C3 — máy chủ kiểm lại khi nhận đơn). */
-export async function hasManualRight(tx: Tx, userId: string): Promise<boolean> {
+/**
+ * Người đang gửi được quà tay / giảm tay không (C3 — máy chủ kiểm lại khi nhận đơn): có tên trong danh sách, hoặc BH17 bật
+ * "Mọi nhân viên máy bán được tặng quà / giảm ngoài CTKM" (NT-BH-106, chốt 09/12 — vẫn bắt lý do, vẫn lên báo cáo kiểm soát).
+ */
+// [2026-12-09 Võ Hoàng] NGHIEM-THU — NT-BH-106: công tắc quà tay / giảm tay cho mọi nhân viên máy bán (đóng góp)
+// `all` = giá trị công tắc, đọc NGOÀI giao dịch của module (posSettings) — trong giao dịch module không đọc được cài đặt tenant.
+export async function hasManualRight(tx: Tx, userId: string, all: boolean): Promise<boolean> {
+  if (all) return true;
   return (await sql<{ n: number }>`SELECT 1 AS n FROM mod_pos.manual_promo_staff WHERE user_id = ${userId}`.execute(tx)).rows.length > 0;
 }
 
