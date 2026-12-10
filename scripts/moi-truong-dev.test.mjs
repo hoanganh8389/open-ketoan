@@ -1,7 +1,7 @@
 // [2026-11-25 08:41 PM Johnny Chu - Chu Hoàng Anh] FLOW — STD-12: thử phần thuần của moi-truong-dev — so đỏ mới với main, phiên bản Node, gói cũ
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { aiAttributionLines, findAiCommits, installStale, newReds, nodeOk, stripAiAttribution, tomTatLeanCode } from './moi-truong-dev.mjs';
+import { AI_SKIP_ENV, aiAttributionLines, aiSkipRequested, findAiCommits, installStale, newReds, nodeOk, stripAiAttribution, tomTatLeanCode } from './moi-truong-dev.mjs';
 
 const sc = (...rs) => ({ results: rs });
 const r = (id, status, fps) => ({ id, title: id, status, findings: fps.map((fp) => ({ fp, file: fp.split('|')[1], message: fp })) });
@@ -81,4 +81,14 @@ test('Lean Code ở hook: ĐẠT, nợ mới thành cảnh báo, BỊ CHẶN / h
   assert.match(b.message, /bị chặn — R-STD-LCQ-8: chưa có sổ nợ/);
   assert.equal(tomTatLeanCode('lỗi gì đó').status, 'skip');
   assert.equal(tomTatLeanCode('  ℹ dòng trước\n' + j('PASS')).status, 'pass');
+});
+
+// [2026-12-11 12:13 AM Johnny Chu - Chu Hoàng Anh] NO-AI-TRAILER-SKIP — chỉ đúng '1' mới bỏ qua kiểm dòng ghi công AI
+test('bỏ qua kiểm dòng AI: chỉ BO_QUA_KIEM_DONG_AI=1', () => {
+  assert.equal(AI_SKIP_ENV, 'BO_QUA_KIEM_DONG_AI');
+  assert.equal(aiSkipRequested({ BO_QUA_KIEM_DONG_AI: '1' }), true);
+  assert.equal(aiSkipRequested({ BO_QUA_KIEM_DONG_AI: ' 1 ' }), true);
+  for (const v of [undefined, '', '0', 'true', 'yes', '11']) assert.equal(aiSkipRequested({ BO_QUA_KIEM_DONG_AI: v }), false, String(v));
+  assert.equal(aiSkipRequested({}), false);
+  assert.equal(aiSkipRequested(undefined), false);
 });
