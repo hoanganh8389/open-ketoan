@@ -60,11 +60,13 @@ Bộ kiểm chỉ in số đếm theo tệp; danh sách dưới dựng lại b�
 
 | # | Việc | Ai (đề xuất) | Ghi chú |
 |---|---|---|---|
-| U1 | Sửa mẫu AC-3 ở open-silk: không khớp `supplier_items` (bảng ánh xạ), và tách trạng thái danh mục `items.status` khỏi bước vòng đời; thêm ca vào `tools/fixtures/uif-ung-dung` | lane T open-silk | **không** hạ sổ nợ bằng cách sửa mẫu cho vừa — mỗi ca loại trừ phải có fixture chứng minh |
-| U2 | Chạy `kiem-uif-ung-dung` (so sổ nợ) trong hook trước khi đẩy / selfcheck của open-ketoan, để chỗ tăng bị chặn như #9 | người giữ `scripts/moi-truong-dev.mjs` / selfcheck | cần `BIZCITY_PLATFORM_DIR` hoặc chuẩn chép theo bản ghim; thiếu thì SKIP, không PASS |
+| U1 | Sửa mẫu AC-3 ở open-silk: không khớp `supplier_items` (bảng ánh xạ), và tách trạng thái danh mục `items.status` khỏi bước vòng đời; thêm ca vào `tools/fixtures/uif-ung-dung` | lane T open-silk | **không** hạ sổ nợ bằng cách sửa mẫu cho vừa — mỗi ca loại trừ phải có fixture chứng minh — **✅ xong 10/12: open-silk #595** <!-- [2026-12-10 04:43 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — U1, U2 xong --> |
+| U2 | Chạy `kiem-uif-ung-dung` (so sổ nợ) trong hook trước khi đẩy / selfcheck của open-ketoan, để chỗ tăng bị chặn như #9 | người giữ `scripts/moi-truong-dev.mjs` / selfcheck | cần `BIZCITY_PLATFORM_DIR` hoặc chuẩn chép theo bản ghim; thiếu thì SKIP, không PASS — **✅ xong 10/12: #1265, đặt ở hook (`scripts/kiem-so-no-uif.mjs`), không ở selfcheck vì `selfcheck.mjs` thuộc S046-17** <!-- [2026-12-10 04:43 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — U1, U2 xong --> |
 | U3 | Bốn chỗ nợ thật (#1–#4) qua cổng ghi của lõi | dòng **ADR-0017 · K2 + K3** (đã giữ `asset.service.ts`) | `asset-plan.ts` chưa có trong phạm vi dòng đó — cần mở phạm vi hoặc dòng riêng |
 | U4 | AC-1.strict: khai loại `raw_material` tới bước xuất dùng (open-silk Q-DU-3 đề xuất khai tới `xuat_san_xuat`; open-ketoan chưa có sản xuất) | nhóm nghiệp vụ | hoặc chủ dự án chốt N/A có căn cứ — không tự đánh dấu đạt |
 | U5 | AC-6: nạp `bizcity.item-lifecycle.json` lúc khởi động (`loadItemTypesFile` của SDK beta.15) + `registerItemStepEvent` | chưa ai giữ | cùng lúc là KT-2 của UIF-KT |
 | U6 | AC-5: sáu test đường vàng chạy qua cổng ghi thật | nhóm nghiệp vụ + kiểm thử | sau U5; `raw_material` theo U4 |
+
+> **Cập nhật 10/12 sau U1:** bộ kiểm open-silk `1992c212` đo `dev` còn 4 chỗ AC-3 (đúng 4 nợ thật), mới / tăng 0 — sổ nợ 8 vẫn đúng mức trần, không cần ghi lại. <!-- [2026-12-10 04:43 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — U1, U2 xong -->
 
 Cho tới khi U1 xong, sổ nợ `bizcity.uif-no.json` **không** nên ghi lại (`--ghi`) để "nuốt" chỗ #9: ghi lại sẽ hợp thức hoá một đo sai. Lần chạy so sổ nợ sẽ tiếp tục báo "tăng 1" ở `ghep-ma.ts` — đó là tín hiệu đúng, chờ U1.
