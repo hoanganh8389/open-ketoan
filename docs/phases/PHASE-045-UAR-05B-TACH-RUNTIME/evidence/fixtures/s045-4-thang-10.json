@@ -7,52 +7,205 @@
   "accounts_from": "db/packs/vn-tt99-nen.posting-pack.json (phải thu 1311, phải trả 3312, doanh thu 51111, hàng bán bị trả lại 52131, giá vốn 6321, hàng tồn 1561, thuế đầu ra 33311, thuế đầu vào 1331); hình thức TM ⇒ 1111 (db/seeds/hinh-thuc-thanh-toan.jsonl)",
   "documents": [
     {
-      "docType": "purchase", "docKey": "s0454:MUA1", "branchCode": "CN01", "docNo": "MUA1", "docDate": "2026-10-01",
-      "partner": { "code": "NCC-A", "name": "Nhà cung cấp A", "taxCode": "0300588569" },
-      "invoice": { "no": "0000101", "serial": "C26TAB", "form": "1", "date": "2026-10-01" },
-      "lines": [{ "lineKey": "l1", "sku": "SUA01", "name": "Sữa bột 900g", "unit": "Hộp", "qty": 10, "amountBeforeTax": 700000, "taxCode": "V08", "taxAmount": 56000 }],
-      "totals": { "beforeTax": 700000, "tax": 56000, "total": 756000 }
+      "docType": "purchase",
+      "docKey": "s0454:MUA1",
+      "branchCode": "CN01",
+      "docNo": "MUA1",
+      "docDate": "2026-10-01",
+      "partner": {
+        "code": "NCC-A",
+        "name": "Nhà cung cấp A",
+        "taxCode": "0300588569"
+      },
+      "invoice": {
+        "no": "0000101",
+        "serial": "C26TAB",
+        "form": "1",
+        "date": "2026-10-01"
+      },
+      "lines": [
+        {
+          "lineKey": "l1",
+          "sku": "SUA01",
+          "name": "Sữa bột 900g",
+          "unit": "Hộp",
+          "qty": 10,
+          "amountBeforeTax": 700000,
+          "taxCode": "V08",
+          "taxAmount": 56000
+        }
+      ],
+      "totals": {
+        "beforeTax": 700000,
+        "tax": 56000,
+        "total": 756000
+      }
     },
     {
-      "docType": "purchase", "docKey": "s0454:MUA2", "branchCode": "CN01", "docNo": "MUA2", "docDate": "2026-10-02",
-      "partner": { "code": "NCC-B", "name": "Nhà cung cấp B", "taxCode": "0100109106" },
-      "invoice": { "no": "0000202", "serial": "C26TBB", "form": "1", "date": "2026-10-02" },
-      "lines": [{ "lineKey": "l1", "sku": "SUA01", "name": "Sữa bột 900g", "unit": "Hộp", "qty": 10, "amountBeforeTax": 760000, "taxCode": "V08", "taxAmount": 60800 }],
-      "totals": { "beforeTax": 760000, "tax": 60800, "total": 820800 }
+      "docType": "purchase",
+      "docKey": "s0454:MUA2",
+      "branchCode": "CN01",
+      "docNo": "MUA2",
+      "docDate": "2026-10-02",
+      "partner": {
+        "code": "NCC-B",
+        "name": "Nhà cung cấp B",
+        "taxCode": "0100109106"
+      },
+      "invoice": {
+        "no": "0000202",
+        "serial": "C26TBB",
+        "form": "1",
+        "date": "2026-10-02"
+      },
+      "lines": [
+        {
+          "lineKey": "l1",
+          "sku": "SUA01",
+          "name": "Sữa bột 900g",
+          "unit": "Hộp",
+          "qty": 10,
+          "amountBeforeTax": 760000,
+          "taxCode": "V08",
+          "taxAmount": 60800
+        }
+      ],
+      "totals": {
+        "beforeTax": 760000,
+        "tax": 60800,
+        "total": 820800
+      }
     },
     {
-      "docType": "sale", "docKey": "s0454:BAN1", "branchCode": "CN01", "docNo": "BAN1", "docDate": "2026-10-05",
-      "partner": { "code": "KH-A", "name": "Khách hàng A" },
-      "lines": [{ "lineKey": "l1", "sku": "SUA01", "name": "Sữa bột 900g", "unit": "Hộp", "qty": 2, "amountBeforeTax": 200000, "taxCode": "R08", "taxAmount": 16000 }],
-      "payments": [{ "methodCode": "TM", "amount": 216000 }],
-      "totals": { "beforeTax": 200000, "tax": 16000, "total": 216000 }
+      "docType": "sale",
+      "docKey": "s0454:BAN1",
+      "branchCode": "CN01",
+      "docNo": "BAN1",
+      "docDate": "2026-10-05",
+      "partner": {
+        "code": "KH-A",
+        "name": "Khách hàng A"
+      },
+      "lines": [
+        {
+          "lineKey": "l1",
+          "sku": "SUA01",
+          "name": "Sữa bột 900g",
+          "unit": "Hộp",
+          "qty": 2,
+          "amountBeforeTax": 200000,
+          "taxCode": "R08",
+          "taxAmount": 16000
+        }
+      ],
+      "payments": [
+        {
+          "methodCode": "TM",
+          "amount": 216000
+        }
+      ],
+      "totals": {
+        "beforeTax": 200000,
+        "tax": 16000,
+        "total": 216000
+      }
     },
     {
-      "docType": "sale", "docKey": "s0454:BAN2", "branchCode": "CN01", "docNo": "BAN2", "docDate": "2026-10-06",
-      "partner": { "code": "KH-B", "name": "Khách hàng B" },
-      "lines": [{ "lineKey": "l1", "sku": "SUA01", "name": "Sữa bột 900g", "unit": "Hộp", "qty": 3, "amountBeforeTax": 300000, "taxCode": "R08", "taxAmount": 24000 }],
+      "docType": "sale",
+      "docKey": "s0454:BAN2",
+      "branchCode": "CN01",
+      "docNo": "BAN2",
+      "docDate": "2026-10-06",
+      "partner": {
+        "code": "KH-B",
+        "name": "Khách hàng B"
+      },
+      "lines": [
+        {
+          "lineKey": "l1",
+          "sku": "SUA01",
+          "name": "Sữa bột 900g",
+          "unit": "Hộp",
+          "qty": 3,
+          "amountBeforeTax": 300000,
+          "taxCode": "R08",
+          "taxAmount": 24000
+        }
+      ],
       "payments": [],
-      "totals": { "beforeTax": 300000, "tax": 24000, "total": 324000 }
+      "totals": {
+        "beforeTax": 300000,
+        "tax": 24000,
+        "total": 324000
+      }
     },
     {
-      "docType": "customer_payment", "docKey": "s0454:THU1", "branchCode": "CN01", "docNo": "THU1", "docDate": "2026-10-10",
-      "partner": { "code": "KH-B", "name": "Khách hàng B" }, "methodCode": "TM",
-      "totals": { "total": 100000 }
+      "docType": "customer_payment",
+      "docKey": "s0454:THU1",
+      "branchCode": "CN01",
+      "docNo": "THU1",
+      "docDate": "2026-10-10",
+      "partner": {
+        "code": "KH-B",
+        "name": "Khách hàng B"
+      },
+      "methodCode": "TM",
+      "totals": {
+        "total": 100000
+      }
     },
     {
-      "docType": "supplier_payment", "docKey": "s0454:CHI1", "branchCode": "CN01", "docNo": "CHI1", "docDate": "2026-10-15",
-      "partner": { "code": "NCC-A", "name": "Nhà cung cấp A" }, "methodCode": "TM",
-      "lines": [{ "lineKey": "1", "amount": 300000 }],
-      "totals": { "total": 300000 }
+      "docType": "supplier_payment",
+      "docKey": "s0454:CHI1",
+      "branchCode": "CN01",
+      "docNo": "CHI1",
+      "docDate": "2026-10-15",
+      "partner": {
+        "code": "NCC-A",
+        "name": "Nhà cung cấp A"
+      },
+      "methodCode": "TM",
+      "lines": [
+        {
+          "lineKey": "1",
+          "amount": 300000
+        }
+      ],
+      "totals": {
+        "total": 300000
+      }
     },
     {
-      "docType": "sale_return", "docKey": "s0454:TRA1", "originalDocKey": "s0454:BAN2", "branchCode": "CN01", "docNo": "TRA1", "docDate": "2026-10-20",
-      "partner": { "code": "KH-B" }, "payments": [],
-      "lines": [{ "lineKey": "l1", "sku": "SUA01", "qty": 1, "amountBeforeTax": 100000, "taxCode": "R08", "taxAmount": 8000 }],
-      "totals": { "beforeTax": 100000, "tax": 8000, "total": 108000 }
+      "docType": "sale_return",
+      "docKey": "s0454:TRA1",
+      "originalDocKey": "s0454:BAN2",
+      "branchCode": "CN01",
+      "docNo": "TRA1",
+      "docDate": "2026-10-20",
+      "partner": {
+        "code": "KH-B"
+      },
+      "payments": [],
+      "lines": [
+        {
+          "lineKey": "l1",
+          "sku": "SUA01",
+          "qty": 1,
+          "amountBeforeTax": 100000,
+          "taxCode": "R08",
+          "taxAmount": 8000
+        }
+      ],
+      "totals": {
+        "beforeTax": 100000,
+        "tax": 8000,
+        "total": 108000
+      }
     }
   ],
-  "costing": { "period": "2026-10" },
+  "costing": {
+    "period": "2026-10"
+  },
   "derivation": [
     "MUA1: Nợ 1561 700.000; Nợ 1331 56.000 / Có 3312[NCC-A] 756.000",
     "MUA2: Nợ 1561 760.000; Nợ 1331 60.800 / Có 3312[NCC-B] 820.800",
@@ -72,22 +225,69 @@
       "1331": 116800,
       "1561": 1168000,
       "3312": -1276800,
+      "6321": 292000,
       "33311": -32000,
       "51111": -500000,
-      "52131": 100000,
-      "6321": 292000
+      "52131": 100000
     },
     "balances_check": "tổng các số dư = 0 (Nợ = Có)",
     "by_partner_debit_minus_credit": {
-      "1311": { "KH-A": 0, "KH-B": 116000 },
-      "3312": { "NCC-A": -456000, "NCC-B": -820800 }
+      "1311": {
+        "KH-A": 0,
+        "KH-B": 116000
+      },
+      "3312": {
+        "NCC-A": -456000,
+        "NCC-B": -820800
+      }
     },
-    "stock": { "SUA01": { "qty": 16, "value": 1168000, "unit_cost": 73000 } },
-    "vat": { "output_33311_net": 32000, "input_1331": 116800 },
-    "cogs": { "docKey": "cogs:CN01:2026-10", "net_6321": 292000 },
+    "stock": {
+      "SUA01": {
+        "qty": 16,
+        "value": 1168000,
+        "unit_cost": 73000
+      }
+    },
+    "vat": {
+      "output_33311_net": 32000,
+      "input_1331": 116800
+    },
+    "cogs": {
+      "docKey": "cogs:CN01:2026-10",
+      "net_6321": 292000
+    },
     "posted_documents": 8,
     "outbox_ledger_entry_posted": 8,
     "audit": "không đo: ghi chứng từ thường không ghi audit_logs (chỉ huỷ / bỏ ghi / xác nhận chuyển tiền — document.service.ts); để cho kịch bản có huỷ ở bản sau"
   },
-  "digest_rule": "đối tượng {balances, by_partner, stock, vat, cogs, posted_documents, outbox} đo từ CSDL; số tiền số nguyên đồng; khoá sắp theo chữ; sha256 của JSON gọn. Bỏ id, thời điểm, trace. Hai đường chạy (cũ, UAR) phải cho cùng digest và bằng expected."
+  "digest_rule": "đối tượng {balances, by_partner, stock, vat, cogs, posted_documents, outbox} đo từ CSDL; số tiền số nguyên đồng; khoá sắp theo chữ; sha256 của JSON gọn. Bỏ id, thời điểm, trace. Hai đường chạy (cũ, UAR) phải cho cùng digest và bằng expected.",
+  "parity": {
+    "note": "B4b (S045-13): digest tác động CSDL đã chuẩn hoá — bỏ cột id / *_id / *_at / uid / trace / payload / data / seq / dedupe / actor; ngày cắt về YYYY-MM-DD; dòng sắp theo JSON. Digest GHI TỪ ĐƯỜNG CŨ, đường UAR phải bằng. Đây là so hai đường, không phải oracle kế toán (oracle là expected ở trên).",
+    "tables": [
+      "accounting_events",
+      "ledger_entries",
+      "ledger_lines",
+      "ledger_balances_daily",
+      "inventory_movements",
+      "inventory_costs",
+      "debt_items",
+      "tax_invoices",
+      "event_outbox",
+      "posting_log"
+    ],
+    "digest": "5cbdd6d24dafa40e3ea586650e846506f886ff1fb9e5255dd6a4310eeeb9e9b7",
+    "by_table": {
+      "accounting_events": "8 dòng 69bd77d06740",
+      "ledger_entries": "9 dòng 3f1f46b6fb67",
+      "ledger_lines": "30 dòng 534b8d128759",
+      "ledger_balances_daily": "22 dòng c7fac528381a",
+      "inventory_movements": "5 dòng 5d8ba1e7eec8",
+      "inventory_costs": "1 dòng 42f7a82d431b",
+      "debt_items": "6 dòng f4a8a4b3aef8",
+      "tax_invoices": "2 dòng 54608efbeb27",
+      "event_outbox": "8 dòng d3212847d0ec",
+      "posting_log": "8 dòng bf4e0e928b42"
+    },
+    "recorded": "[2026-12-10 05:55 PM Johnny Chu - Chu Hoàng Anh] ghi từ đường cũ (vitest.config.ts), chạy lại hai lần cùng digest; đường UAR cho cùng digest"
+  }
 }

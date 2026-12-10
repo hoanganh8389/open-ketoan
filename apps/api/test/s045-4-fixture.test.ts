@@ -18,6 +18,7 @@ const fx = JSON.parse(readFileSync(FIXTURE, 'utf8')) as {
   documents: Array<Record<string, unknown> & { docKey: string }>;
   costing: { period: string };
   expected: Record<string, any>;
+  parity: { tables: string[]; digest: string; by_table: Record<string, string> };
 };
 
 let ctx: TestCtx;
@@ -84,5 +85,22 @@ describe(`S045-4 — fixture số dư tháng 10, số mong đợi tính tay (đ�
     console.info(`[S045-4] đường ${testRuntime()} digest ${digest(do_)}`);
     expect(Object.values(do_.balances_debit_minus_credit).reduce((s, v) => s + v, 0), 'Nợ = Có').toBe(0);
     expect(do_).toEqual(mongDoi);
+  });
+
+  // [2026-12-10 05:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-13 B4b: tác động CSDL đã chuẩn hoá của cùng fixture phải như nhau trên hai đường
+  it('B4b — tác động CSDL đã chuẩn hoá (bỏ id, thời điểm, trace) bằng digest ghi từ đường cũ', async () => {
+    const BO = /(^id$|_id$|_ids$|_at$|uid$|^trace|_hash$|^payload$|^data$|^seq$|^dedupe_key$|^correlation|^causation|^created_by$|^updated_by$|^actor)/;
+    const chuan = (r: Record<string, unknown>) =>
+      JSON.stringify(gon(Object.fromEntries(Object.entries(r).filter(([k]) => !BO.test(k)).map(([k, v]) => [k, v instanceof Date ? v.toISOString().slice(0, 10) : v]))));
+    const bang = async (ten: string) => {
+      const rows = (await sql<Record<string, unknown>>`SELECT * FROM ${sql.table(ten)} WHERE tenant_id = ${tenantId}`.execute(db)).rows;
+      return rows.map(chuan).sort();
+    };
+    const tacDong: Record<string, string[]> = {};
+    for (const t of fx.parity.tables) tacDong[t] = await bang(t);
+    const theoBang = Object.fromEntries(Object.entries(tacDong).map(([t, rows]) => [t, `${rows.length} dòng ${digest(rows).slice(0, 12)}`]));
+    console.info(`[B4b] đường ${testRuntime()} ${digest(tacDong)} ${JSON.stringify(theoBang)}`);
+    expect(theoBang, 'từng bảng').toEqual(fx.parity.by_table);
+    expect(digest(tacDong)).toBe(fx.parity.digest);
   });
 });
