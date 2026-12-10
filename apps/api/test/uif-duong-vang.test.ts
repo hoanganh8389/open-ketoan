@@ -17,7 +17,7 @@ import type { AuthContext } from '../src/core/auth.js';
 import { clearItemTypes, getItemType, listItemProfiles } from '@bizcity/platform/core/item-types';
 import { clearItemStepEvents, listItemStepEventTypes } from '@bizcity/platform/core/item-events';
 import { recordItemSteps } from '@bizcity/platform/core/item-record';
-import { KHAI_BAO_LOAI, napLoaiVatPham, UIF_MODULE } from '../src/uif/loai-vat-pham.js';
+import { KHAI_BAO_LOAI, napLoaiVatPham, UIF_MODULE } from '../src/ketoan-legacy-nap.js';
 import { readFileSync } from 'node:fs';
 import { setupTenant, type TestCtx } from './helpers.js';
 
@@ -51,6 +51,12 @@ describe('UIF — khai báo loại vật phẩm của open-ketoan (U5)', () => {
   it('nạp đủ các loại đã khai, mỗi loại trỏ đúng hồ sơ vàng, khai loại sự kiện ketoan.item.stepped', () => {
     for (const t of khai.types) expect(getItemType(t.key)?.profileId, t.key).toBe(t.extends);
     expect(listItemStepEventTypes()).toEqual([`${UIF_MODULE}.item.stepped`]);
+  });
+
+  it('thiếu tệp khai báo: không nạp gì, không dừng khởi động (cảnh báo stderr) — ảnh Docker chưa chép tệp', () => {
+    clearItemTypes(); clearItemStepEvents();
+    expect(napLoaiVatPham('khong-co/bizcity.item-lifecycle.json')).toEqual([]);
+    expect(listItemStepEventTypes()).toEqual([]);
   });
 });
 
