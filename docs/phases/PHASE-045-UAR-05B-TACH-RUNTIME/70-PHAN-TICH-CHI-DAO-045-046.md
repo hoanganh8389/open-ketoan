@@ -3,7 +3,7 @@
 
 > **Người đọc:** chủ dự án, lane R, lane T, lane I, nhóm nghiệp vụ open-ketoan (Thủy, Hoàng), nhóm kiểm thử.
 > **Tài liệu này chỉ phân tích và đề xuất.** Không mở phase mới, không thêm mã việc, không đổi thứ tự cổng G0…G6 và NT-UAR-1…5. Mỗi việc đi bằng dòng giữ chỗ riêng (R-FLOW). Trạng thái việc vẫn chỉ nằm ở [40 checklist 045](40-MASTER-CHECKLIST.md), [40 checklist 046](../PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md) và [CLAIMS](../CLAIMS.md).
-> **Chỉ đạo gốc (nguyên văn):** [65-CHI-DAO-DUONG-GANG-LEAN-KPI](65-CHI-DAO-DUONG-GANG-LEAN-KPI.md).
+> **Chỉ đạo gốc (nguyên văn):** [65-CHI-DAO-DUONG-GANG-LEAN-KPI](65-CHI-DAO-DUONG-GANG-LEAN-KPI.md). **Đặc tả Document × UIF v1.1 (nguyên văn):** [66](66-DAC-TA-CHUYEN-GIAO-DOCUMENT-UIF-v1.1.md). **Bổ sung 10/12 sáng** (KPI 80%, `item_serials`): [§10](#10-bổ-sung-1012-sáng--chỉ-đạo-thêm-của-chủ-dự-án).
 > **Liên quan:** [B4-PARITY](B4-PARITY.md) · [60 phân tích năng lực lõi chưa dùng](60-PHAN-TICH-NANG-LUC-LOI-CHUA-DUNG.md) · [PHASE-046 README](../PHASE-046-APP-MONG/README.md) · [KE-HOACH-TACH-C-API](../PHASE-046-APP-MONG/KE-HOACH-TACH-C-API.md).
 
 ## 1. Kết luận ngắn
@@ -12,8 +12,8 @@
 2. **Điểm nghẽn số một không phải kỹ thuật: fixture số dư (S045-4) chưa có người nhận xác nhận.** Dòng giữ chỗ ghi `@Thuy2k — chờ xác nhận` từ 2026-12-06, chưa có commit, đã quá 3 ngày (R-FLOW-6). B4b, B4d, cổng G4 và NT-UAR-3 đều đứng sau việc này.
 3. **Điểm nghẽn số hai là bản sao CSDL đã che dữ liệu cho B5.** Script ẩn danh đã có (#1037). Còn bước chủ dự án chạy `pg_dump` bản thật theo `docs/ops/BAN-SAO-AN-DANH.md`.
 4. **Runtime mặc định vẫn là đường cũ.** Trên `dev` `e1c71170`: `apps/api` `start` gọi `dist/main.js`, `dev` gọi `src/main.ts`; `start:uar` có sẵn. NT-UAR-1 vẫn 0 / 4.
-5. **LOC đang tăng, chưa giảm.** Đo lại 10/12 trên `dev` `e1c71170`: 121 259 dòng (mốc 08/12: 120 443, tăng 816). N = 52 406 (43,22%). Còn 1 052 dòng chưa phân loại và 19 595 dòng phân loại "chưa chắc" (mốc: 18 326). Tới 80 000 còn phải giảm 41 259 dòng (34,0%).
-6. **Hai đầu vào của chỉ đạo đã đổi sau khi chỉ đạo viết.** Chuẩn `bizcity_item_lifecycle@1` đã lên 1.4.0 có phần Item Serial (bizcity-platform #103, `080402e`). Lõi open-silk `main` `6985928f` chưa có mã `item_serials`. Đặc tả `BIZCITY-DOCUMENT-UIF-CORE-TRANSFER-v1.1.md` mà chỉ đạo dẫn **không có trên `main` của cả ba repo** ⇒ phần Document / UIF / Serial chỉ phân tích được ở mức hướng, chưa chia việc chi tiết được.
+5. **LOC đang tăng, chưa giảm.** Đo lại 10/12 trên `dev` `e1c71170`: 121 259 dòng (mốc 08/12: 120 443, tăng 816). N = 52 406 (43,22%). Còn 1 052 dòng chưa phân loại và 19 595 dòng phân loại "chưa chắc" (mốc: 18 326). Tới 80 000 còn phải giảm 41 259 dòng (34,0%). *(Chủ dự án 10/12: 80 000 là tượng trưng, ngưỡng đạt ≤ 88 089 — xem §10.2.)*
+6. **Hai đầu vào của chỉ đạo đã đổi sau khi chỉ đạo viết.** Chuẩn `bizcity_item_lifecycle@1` đã lên 1.4.0 có phần Item Serial (bizcity-platform #103, `080402e`). Lõi open-silk `main` `6985928f` chưa có mã `item_serials`. Đặc tả `BIZCITY-DOCUMENT-UIF-CORE-TRANSFER-v1.1.md` mà chỉ đạo dẫn **không có trên `main` của cả ba repo** ⇒ phần Document / UIF / Serial chỉ phân tích được ở mức hướng, chưa chia việc chi tiết được. *(Đã cũ: lõi có `item_serials` ở beta.15, đặc tả có ở tệp 66 — xem §10.1.)*
 7. **Phương án đề xuất: ba luồng có khoá** (§5). Luồng 1 đường găng 045 đi trước. Luồng 2 app mỏng 046 chạy song song nhưng đóng băng migration và fixture trong "cửa sổ đối soát". Luồng 3 chuẩn và lõi (Document / UIF / Serial) làm core-first ở bizcity-platform và open-silk, app chỉ nhận sau cửa sổ đối soát.
 
 ## 2. Trạng thái thật đã kiểm (2026-12-10 00:30)
@@ -140,14 +140,14 @@ Nhận định:
 ### 4.3. Document × UIF × Item Serial
 
 - **Chuẩn:** Item Serial đã có ở chuẩn UIF 1.4.0 (`seri_item_id` do lõi cấp, bảng con của Item Master, không mang tiền). Tài liệu nghiệp vụ phía app đã có: `docs/nghiep-vu/47`, `48` (một định danh `seri_item_id`), `50`.
-- **Lõi:** open-silk `main` chưa có `item_serials`. Theo "core release trước adoption", việc đầu tiên nằm ở open-silk (lane T / R), không ở open-ketoan.
+- **Lõi:** open-silk `main` chưa có `item_serials`. Theo "core release trước adoption", việc đầu tiên nằm ở open-silk (lane T / R), không ở open-ketoan. *(Đã cũ: lane R làm xong, beta.15 — §10.1.)*
 - **App:** serial đang ở `modules/assets` (migration 0223 / 0225). Chuyển chủ định danh cần: bảng ánh xạ, backfill giữ nguyên mã, báo cáo ngoại lệ cho thẻ thiếu `item_id`, không tự xoá hay tự gán.
 - **Rủi ro với đường găng:** backfill serial và chuyển đường ghi sang `recordItemSteps` đổi dữ liệu mà B4b so. Vì vậy phần app của mảng này **không được merge giữa hai lượt đối soát**.
-- **Thiếu đầu vào:** đặc tả v1.1 (ma trận chủ sở hữu chi tiết, kiểm `bizcity_doc_put` / `bizcity_doc_link`, trigger 0225 / 0227) chưa có trên `main`. Chưa chia lát dọc được.
+- **Thiếu đầu vào:** đặc tả v1.1 (ma trận chủ sở hữu chi tiết, kiểm `bizcity_doc_put` / `bizcity_doc_link`, trigger 0225 / 0227) chưa có trên `main`. Chưa chia lát dọc được. *(Đã có: tệp 66; lát dọc theo K1…K5, §10.3.)*
 
 ### 4.4. KPI LOC
 
-- Kịch bản 80 679 dòng dựa vào **giảm C 85%** (27 501 dòng). Hiện C = 31 512, trong đó web 21 264, gói 7 998, API 2 250. API đã gần hết phần dễ (S046-12…16). **Con số 80 000 phụ thuộc gần như hoàn toàn vào S046-9 (web) và gói UI của lõi** — việc đang ⛔ chờ open-silk.
+- Kịch bản 80 679 dòng dựa vào **giảm C 85%** (27 501 dòng). Hiện C = 31 512, trong đó web 21 264, gói 7 998, API 2 250. API đã gần hết phần dễ (S046-12…16). **Con số 80 000 phụ thuộc gần như hoàn toàn vào S046-9 (web) và gói UI của lõi** — việc đang ⛔ chờ open-silk. *(Chủ dự án 10/12: đạt 80% là đạt, ngưỡng ≤ 88 089 — §10.2.)*
 - Nhóm "chưa chắc" 19 595 dòng lớn hơn nửa lượng phải giảm. Chưa làm rõ thì mục tiêu chưa có căn cứ.
 - 1 052 dòng chưa phân loại làm sai tỷ lệ N. Phải phân loại trước lần báo cáo đầu.
 - Tổng tăng 816 dòng trong hai ngày dù đã xoá ở S046-5a / 13 / 14 ⇒ cần cột like-for-like, nếu không KPI sẽ luôn "xấu đi" khi nghiệp vụ lớn lên.
@@ -234,12 +234,12 @@ Bảng này **không phải** bảng việc. Mỗi dòng trỏ về mã việc �
 
 | # | Việc | Repo | Ai | Điều kiện |
 |---|---|---|---|---|
-| E1 | Đặc tả v1.1 vào `main`; ma trận chủ sở hữu lõi / app | bizcity-platform | chủ dự án, lane T | — |
-| E2 | Lõi: `item_serials`, bộ phân giải, kiểm duy nhất, phạm vi tenant, sáu hồ sơ vàng; phát hành | open-silk | lane T, lane R phát hành | E1 |
+| E1 | Đặc tả v1.1 vào `main`; ma trận chủ sở hữu lõi / app — **xong, §10.1** | bizcity-platform | chủ dự án, lane T | — |
+| E2 | Lõi: `item_serials`, bộ phân giải, kiểm duy nhất, phạm vi tenant, sáu hồ sơ vàng; phát hành — **xong ở lõi (beta.15), §10.1** | open-silk | lane T, lane R phát hành | E1 |
 | E3 | Đối chiếu sổ nợ UIF (8 so với 18) | open-ketoan | nhóm nghiệp vụ | S045-25 |
 | E4 | Sáu test đường vàng trên lõi đã nâng; N/A có lý do cho `raw_material` | open-ketoan | nhóm nghiệp vụ | S045-25 |
 | E5 | Chuyển 8 chỗ ghi thẳng sang `recordItemSteps` | open-ketoan | nhóm nghiệp vụ | ngoài cửa sổ đối soát; chạy lại B4b phần bị ảnh hưởng |
-| E6 | Backfill serial 0223 / 0225 có bảng ánh xạ; báo cáo thẻ thiếu `item_id` | open-ketoan | nhóm nghiệp vụ | E2 phát hành; diễn tập trên bản sao |
+| E6 | Backfill serial 0223 / 0225 có bảng ánh xạ; báo cáo thẻ thiếu `item_id` — **thay bằng K1…K5, §10.3** | open-ketoan | nhóm nghiệp vụ | E2 phát hành; diễn tập trên bản sao |
 | E7 | Kiểm `bizcity_doc_put` / `bizcity_doc_link`, trigger 0225 / 0227: tách phần chung và phần miền | open-ketoan | lane T (tài liệu) | E1 |
 
 ## 7. Roadmap
@@ -285,21 +285,116 @@ Luồng lõi (E1, E2) và luồng đo (D1–D6) chạy từ M0, không chờ m�
 | 5 | Làm đẹp số LOC bằng đổi nhóm, đổi tên | tổng giảm nhưng không có dòng xoá thật | bảng D3 tách năm loại |
 | 6 | Serial / UIF chen vào giữa hai lượt đối soát | PR migration hoặc backfill vào `dev` trong cửa sổ | quy tắc A3 |
 | 7 | Hai chủ migration khi đảo chủ 26 bảng | cùng bảng có ở hai nguồn | S046-10 sau G6; cơ chế "đã có" như Q046-7 |
-| 8 | Mục tiêu 80 000 không tới vì gói UI lõi chưa có | S046-9 vẫn ⛔ | báo sớm; mốc bảo thủ 90 000 của chỉ đạo |
+| 8 | Mục tiêu 80 000 không tới vì gói UI lõi chưa có | S046-9 vẫn ⛔ | báo sớm; mốc bảo thủ 90 000 của chỉ đạo; ngưỡng đạt ≤ 88 089 (§10.2) |
 | 9 | Hai lane cùng làm một việc điều phối | hai PR cùng sửa checklist | Q-70-2; một lane giữ A1 |
 
 ## 9. Câu hỏi cho chủ dự án
 
 | ID | Câu hỏi | Đề xuất |
 |---|---|---|
-| Q-70-1 | Đặc tả `BIZCITY-DOCUMENT-UIF-CORE-TRANSFER-v1.1.md` đặt ở repo nào? | bizcity-platform `docs/standard/` (chuẩn), open-ketoan chỉ trỏ tới |
+| Q-70-1 | Đặc tả `BIZCITY-DOCUMENT-UIF-CORE-TRANSFER-v1.1.md` đặt ở repo nào? | bizcity-platform `docs/standard/` (chuẩn), open-ketoan chỉ trỏ tới · **đã lưu tạm ở tệp 66** |
 | Q-70-2 | Lane nào giữ vai điều phối 045–046 (cập nhật checklist, báo cáo §8)? | lane R, vì đang giữ S045-13…15 và là người phát hành |
 | Q-70-3 | S045-4: @Thuy2k nhận, hay giao người khác? Lane R có được làm trước phần chụp MCP / sự kiện / job không? | giữ người ký là @Thuy2k (Q045-2); lane R làm phần chụp bề mặt |
 | Q-70-4 | Chốt các ngưỡng runtime ngoài Q045-3 (CPU, ảnh Docker, phụ thuộc, thông lượng, build) và mục tiêu 100 000 đơn / ngày? | để là mục tiêu đo sau G6, không là điều kiện B6 |
 | Q-70-5 | Bốn nhóm test đỏ có sẵn ở cả hai đường có chặn G4 không? | theo cách Q045-7: bảo mật chặn, nghiệp vụ ghi nợ có chủ |
 | Q-70-6 | Chấp nhận quy tắc "cửa sổ đối soát" (PR migration / fixture / đường ghi sổ chờ trong lúc chạy B4b, B5)? | chấp nhận; cửa sổ ngắn, báo trước ở CLAIMS |
 | Q-70-7 | Khi nào chủ dự án dump bản thật cho B5? | ngay sau M3, để B5 không chờ |
+| Q-70-8 | "Đạt 80% mục tiêu" tính trên lượng phải giảm (≤ 88 089 dòng) hay trên con số cuối (≤ 100 000)? | trên lượng phải giảm (§10.2) |
+| Q-70-9 | `item_serials`: chọn phương án A (lõi cấp ID, `assets` giữ hồ sơ tài sản, K1…K5) hay B (giữ ở open-ketoan tạm thời)? | A (§10.3) |
+
+## 10. Bổ sung 10/12 sáng — chỉ đạo thêm của chủ dự án
+
+<!-- [2026-12-10 08:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — chủ dự án 2026-12-10: gửi đặc tả v1.1; "mục tiêu 80 000 chỉ là tượng trưng, mục đích để UAR chính thức runtime, tối ưu được chỗ web-shell và UI framework. Đạt 80% mục tiêu là ok"; "lõi open-silk chưa có item_serials, kiểm tra open-ketoan có chưa? Có rồi thì phân tích nên để ở open-ketoan hay về open-core. Để ở open-ketoan cũng được" -->
+
+Ba điều chủ dự án chốt hoặc hỏi thêm sau khi tài liệu này merge (#1216). Mục này **đè lên** các chỗ tương ứng ở §1, §3.2, §4.3, §4.4, §6 E và §8 rủi ro 8; các chỗ đó đã có dòng trỏ về đây.
+
+### 10.1. Đặc tả v1.1 đã có trên `main`
+
+Bản chủ dự án gửi được lưu nguyên văn ở [66-DAC-TA-CHUYEN-GIAO-DOCUMENT-UIF-v1.1](66-DAC-TA-CHUYEN-GIAO-DOCUMENT-UIF-v1.1.md). Q-70-1 coi như xong ở mức "có đường dẫn để trỏ"; việc chuyển bản chủ sang `bizcity-platform/docs/standard/` vẫn là đề xuất, chủ dự án quyết.
+
+Lane R open-silk đã làm theo đặc tả này từ đêm 09/12, **trước** khi tài liệu 70 được viết xong, nên §1 điểm 6 và §4.3 của bản đầu đã cũ:
+
+| Việc trong đặc tả | Đã có ở open-silk `main` `f48a51d2` | Bằng chứng |
+|---|---|---|
+| DU-00 ma trận sở hữu, số đo mốc, lộ trình sáu bước | `docs/phases/PHASE-005-KHUNG-UNG-DUNG-KHAI-BAO/33-CHUYEN-GIAO-DOCUMENT-UIF.md` | tài liệu, chưa đo lại ma trận Phase 040 |
+| DU-I5 Item Serial ở lõi | migration lõi `0025_platform_item_serials.sql` (`item_serials` + `item_serial_lines`), SDK `itemSerials`, `recordSerialSteps`, `validateUnitTracking`, ADR-0017 | commit `0e9314d6`; Evidence Ledger ghi PASS bộ test `item-serials` |
+| DU-I1 nạp `bizcity.item-lifecycle.json` ở lõi | `loadItemTypes`, `loadItemTypesFile`, SDK xuất hàm UIF | #582, #583 |
+| Phát hành | `v0.8.0-beta.15` | #584, `b8caff10` |
+
+Bảng E (§6) vì thế đổi: **E1 xong** (đặc tả có đường dẫn), **E2 xong ở lõi** (bảng, SDK, chống trùng, chặn bán hai lần, phạm vi tenant; còn sáu hồ sơ vàng chạy thật trên app). E6 thay bằng K1…K5 ở §10.3.
+
+### 10.2. KPI LOC: 80 000 là mục tiêu tượng trưng, đạt 80% là đạt
+
+**Mục đích thật của KPI**, theo lời chủ dự án: (1) UAR thành runtime chính thức; (2) web dùng web-shell và UI framework của lõi thay cho bản tự viết. LOC là thước đo phụ cho hai việc đó, không phải mục tiêu riêng.
+
+**Cách tính "đạt 80%"** (đề xuất, chờ chủ dự án xác nhận ở Q-70-8): tính trên **lượng phải giảm**, không trên con số cuối.
+
+| | Dòng |
+|---|---:|
+| Mốc 08/12 | 120 443 |
+| Mục tiêu tượng trưng | 80 000 |
+| Lượng phải giảm | 40 443 |
+| 80% lượng phải giảm | 32 354 |
+| **Ngưỡng đạt** (mốc − 80%) | **≤ 88 089** |
+| Đo 10/12 trên `dev` `e1c71170` | 121 259 |
+| Còn phải giảm để chạm ngưỡng | 33 170 |
+
+Ngưỡng 88 089 gần với mốc bảo thủ 90 000 mà chỉ đạo đã nêu, nên không đổi hướng đi; chỉ đổi cách chấm. Cách đọc khác ("80 000 ÷ 0,8 = 100 000") dễ hơn nhiều và gần như đạt chỉ bằng S046 còn lại; tôi không chọn vì nó không buộc phải làm web-shell.
+
+**Hệ quả cho checklist:**
+
+- Thứ tự ưu tiên giữ nguyên: đường găng 045 (UAR chính thức, G6) trước; trong 046, **S046-9 (web lên web-shell / UI framework của lõi) là việc mang KPI**, vì C ở web 21 264 dòng là khối lớn nhất còn lại (§4.4).
+- Báo cáo sau mỗi PR (§8 của chỉ đạo) ghi thêm hai cột: "tỷ lệ đạt = lượng đã giảm ÷ 40 443" và "đã qua web-shell: số màn / tổng màn". Chưa có số màn thì ghi "chưa đo", không ước.
+- Rủi ro 8 (§8) giảm: thiếu gói UI lõi vẫn chặn S046-9, nhưng ngưỡng đạt thấp hơn 8 089 dòng so với bản đầu.
+- §3.2 giữ nguyên: KPI LOC không chặn đóng PHASE-045; ngược lại `start:uar` chạy được không đủ để đóng.
+
+### 10.3. `item_serials`: open-ketoan có gì, nên để ở đâu
+
+**Open-ketoan có định danh từng chiếc, nhưng không có bảng `item_serials` riêng.** Đọc trên `main` `a0c76a66` và `dev` `c3e0c04e` (hai nhánh giống nhau ở phần này):
+
+| Thứ | Ở đâu | Ghi chú |
+|---|---|---|
+| `assets.seri_item_id` | migration 0223 | ULID, `DEFAULT bizcity_ulid()`, `NOT NULL`, duy nhất; sinh lại cho mọi thẻ cũ |
+| `assets.track_mode` | 0223 | `unit` / `quantity`; `quantity` không sinh mã từng cái |
+| `seri_item_id` ở `asset_events`, `asset_depreciations`, `asset_allocations` | 0223 | điền từ thẻ cha bằng trigger `bizcity_asset_child_seri` |
+| Phiếu tài sản ở sổ chứng từ chung mang `seri` từng dòng | 0225 (`bizcity_doc_put_asset`) | |
+| Mua hàng khai mã thẻ trên dòng | `modules/mua-hang/domain/src/engine.ts` | |
+| Lô hàng | `item_lots`, `inventory_lot_moves` (0098) | theo lô, không theo chiếc |
+| Kế hoạch đổi tên `assets` thành `item_serials` + `item_serial_events` | `docs/nghiep-vu/48` §3 | **chưa làm**; ADR-0017 của lõi đã loại phương án này |
+
+Nghĩa là định danh vật lý hiện nằm trong **bảng nghiệp vụ tài sản có cột kế toán** (nguyên giá, TK, khấu hao). Dữ liệu chạy thử 08/12 (tài liệu 48 §2): 784 thẻ, mọi thẻ `quantity = 1`, 0 thẻ gắn `item_id`.
+
+**Ba phương án:**
+
+| | A. Theo ADR-0017: lõi cấp ID, `assets` giữ hồ sơ tài sản (đề xuất) | B. Giữ ở open-ketoan: `assets` tiếp tục cấp ID | C. Đổi tên `assets` thành `item_serials` (tài liệu 48 §5) |
+|---|---|---|---|
+| Đúng đặc tả v1.1 §I5, §11 | có | không ("do OpenSilk sở hữu") | không (§I5.4 cấm "bê `assets` sang core bằng đổi tên") |
+| Số nơi cấp ID sau khi nâng ghim beta.15 | 1 (sau K3) | **2**: 0025 của lõi luôn chạy trên CSDL app, bảng có sẵn dù app không dùng | 1 nhưng bảng lõi mang cột kế toán |
+| Hàng hoá trong kho, app khác (kiot, cake…) dùng lại | được, qua SDK | không; mỗi app tự dựng | không |
+| Chặn bán / cấp hai lần, chống trùng số hãng, truy đơn vị ↔ dòng | có sẵn ở lõi (`recordSerialSteps`, `item_serial_lines`) | phải tự viết ở app | phải viết lại |
+| Đổi số liệu kế toán | không (K1…K4 chỉ thêm; K5 đối soát) | không | rủi ro cao |
+| Việc phải làm ở open-ketoan | K1…K5, nhỏ: 784 thẻ chép 1:1, giữ nguyên ID | không làm gì bây giờ; trả nợ sau | lớn |
+| Cổng G-SERIAL1 của đặc tả (0 ID cạnh tranh) | đạt sau K3 | đỏ mãi | — |
+
+**Đề xuất: phương án A.** "Để ở open-ketoan cũng được" đúng về mặt nghiệp vụ hôm nay, nhưng từ lúc open-ketoan nâng ghim lên beta.15 thì bảng `item_serials` của lõi **đã có trên CSDL app** (migration lõi chạy cho mọi app). Giữ `assets` làm nơi cấp ID khi đó nghĩa là hai bảng cùng định danh một chiếc máy — đúng điều đặc tả và ADR-0017 cấm. Chi phí của A thấp vì dữ liệu thật đơn giản (thẻ nào cũng một cái, chưa thẻ nào gắn mặt hàng).
+
+**Phần ở lại open-ketoan (không chuyển):** bảng `assets` và ba bảng con, nguyên giá, TK, khấu hao, phân bổ, `asset_categories`, hàm `bizcity_doc_put_asset`, `track_mode` ở mặt hàng (`products`), quyết định khi nào sinh đơn vị (lúc nhập kho / nghiệm thu, Q-SER-1). Lõi chỉ giữ định danh + truy vết.
+
+**Nếu chủ dự án vẫn chọn B:** chấp nhận được **tạm thời**, với ba điều kiện: không nâng ghim lên beta.15 hoặc ghi rõ `item_serials` lõi bỏ trống ở open-ketoan; ghi G-SERIAL1 là nợ có chủ; không viết thêm mã chặn bán hai lần / chống trùng ở app (sẽ phải xoá khi chuyển).
+
+**Các bước (từ ADR-0017 §3, mỗi bước một PR open-ketoan theo R-FLOW):**
+
+| Bước | Việc | Ai làm (đề xuất) | Khoá với đường găng 045 |
+|---|---|---|---|
+| K1 | Nâng ghim lõi `dev` lên beta.15; 0025 chạy (chỉ thêm bảng) | lane R (phát hành, đang giữ việc nâng ghim) | sau khi chốt bản lõi dùng cho B4b; không đổi ghim giữa hai lượt đối soát |
+| K2 | Migration app: chép `assets.seri_item_id` sang `item_serials` giữ nguyên ID; thẻ chưa gắn mặt hàng để `item_id` trống (cách ly); `quantity` không chép; khoá ngoài `NOT VALID` | nhóm nghiệp vụ tài sản (Thủy) | ngoài cửa sổ đối soát (Q-70-6); diễn tập trên bản sao CSDL |
+| K3 | Bỏ `DEFAULT bizcity_ulid()` ở `assets.seri_item_id`; thẻ mới lấy ID từ `itemSerials.register` | nhóm nghiệp vụ tài sản | như K2 |
+| K4 | Phiếu tài sản / mua / kho ghi bước qua `recordSerialSteps`; `asset_events` giữ payload tài sản | nhóm nghiệp vụ tài sản | ngoài cửa sổ; chạy lại B4b phần tài sản |
+| K5 | Đối soát trước / sau: số thẻ, tổng nguyên giá, khấu hao từng kỳ, phân bổ, phiếu `tai-san.*` ở HT18 khớp tuyệt đối; 0 thẻ `unit` thiếu dòng `item_serials` | nhóm kiểm thử | là bằng chứng G-SERIAL1 |
+
+Tài liệu 48 §3, §5 cần một dòng ghi "phương án đổi tên đã được thay bằng ADR-0017" — việc của người giữ tài liệu 48, không sửa ở PR này. Tài liệu này **không** cấp phép xoá dữ liệu tài sản nào (đặc tả §I5.4).
 
 ## Nhật ký
 
 - 2026-12-10 00:38: <!-- [2026-12-10 12:38 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — tài liệu 70: phân tích chỉ đạo 10/12 --> lập tài liệu. Đã kiểm: SHA ba repo, lõi ghim, lối khởi động, B4-PARITY §2, CLAIMS, sổ nợ UIF, số đo LOC trên `dev` `e1c71170`. Chưa kiểm: chạy test, benchmark, bảng điểm Trust, nguyên nhân +816 dòng.
+- 2026-12-10 08:40: <!-- [2026-12-10 08:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — bổ sung §10 --> thêm §10 theo chỉ đạo thêm của chủ dự án: lưu đặc tả v1.1 (tệp 66), KPI LOC "đạt 80%" (ngưỡng ≤ 88 089), phân tích `item_serials` (open-ketoan có `assets.seri_item_id` 0223 / 0225, chưa có bảng riêng; lõi đã có 0025 ở beta.15) và đề xuất phương án A. Đánh dấu "đã cũ" ở §1, §4.3, §4.4, §6 E, §8. Đã kiểm: open-silk `main` `f48a51d2`, open-ketoan `main` `a0c76a66` / `dev` `c3e0c04e`. Chưa chạy test.
