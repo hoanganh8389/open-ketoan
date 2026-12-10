@@ -91,6 +91,22 @@
     "UAR": "đạt"
    },
    "sign_off": "chờ @Thuy2k (Q045-2)"
+  },
+  {
+   "stamp": "[2026-12-10 11:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 5: đối trừ công nợ",
+   "file": "fixtures/s045-4-doi-tru.json",
+   "test": "apps/api/test/s045-4-fixture.test.ts (describe \"lát 5\")",
+   "covers": [
+    "khoản công nợ theo chứng từ (bán ghi nợ, thu, trả lại, mua chịu, chi trả)",
+    "đối trừ tự động từng đối tượng",
+    "bất biến: phần còn lại ghi Nợ − ghi Có = số dư công nợ theo đối tượng"
+   ],
+   "oracle": "expected tính tay (mục derivation); đột biến phần còn lại KH-B ⇒ test đỏ",
+   "result": {
+    "đường cũ": "đạt",
+    "UAR": "đạt"
+   },
+   "sign_off": "chờ @Thuy2k (Q045-2)"
   }
  ],
  "not_yet_measured": [

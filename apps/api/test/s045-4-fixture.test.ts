@@ -291,3 +291,39 @@ describe(`S045-4 lát 4 — hai chi nhánh, chuyển kho (đường ${testRuntim
     expect(thuc, 'giá vốn từng nhóm').toEqual(e.cost_groups);
   });
 });
+
+// [2026-12-10 11:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 5: khoản công nợ theo chứng từ, đối trừ tự động, khớp số dư theo đối tượng; số tính tay
+const FIXTURE5 = fileURLToPath(new URL('../../../docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/evidence/fixtures/s045-4-doi-tru.json', import.meta.url));
+const fx5 = JSON.parse(readFileSync(FIXTURE5, 'utf8')) as { partners: string[]; expected: Record<string, any> };
+
+describe(`S045-4 lát 5 — đối trừ công nợ (đường ${testRuntime()})`, () => {
+  let ctx5: TestCtx;
+  let tid = '';
+
+  beforeAll(async () => {
+    ctx5 = await setupTenant();
+    tid = String((await db.selectFrom('tenants').select('id').where('code', '=', ctx5.tenantCode).executeTakeFirstOrThrow()).id);
+    for (const d of fx.documents) {
+      const r = await call(ctx5, 'POST', '/api/v1/documents', d);
+      expect(r.body.data?.status, `${d.docKey}: ${JSON.stringify(r.body)}`).toBe('posted');
+    }
+  });
+  afterAll(async () => { await ctx5?.app.close(); });
+
+  it('đối trừ tự động từng đối tượng: phần còn lại bằng số tính tay và bằng số dư công nợ theo đối tượng', async () => {
+    const e = fx5.expected;
+    const so = Object.fromEntries((await sql<{ code: string; v: string }>`
+      SELECT p.code, SUM(l.debit - l.credit) AS v FROM ledger_lines l JOIN partners p ON p.id = l.partner_id
+       WHERE l.tenant_id = ${tid} AND l.account_code IN ('1311', '3312') GROUP BY p.code`.execute(db)).rows.map((r) => [r.code, Number(r.v)]));
+    const conLai: Record<string, { debitRemaining: number; creditRemaining: number }> = {};
+    for (const p of fx5.partners) {
+      const a = await call(ctx5, 'POST', '/api/v1/debt-allocations/auto', { partnerCode: p });
+      expect(a.status, `${p}: ${JSON.stringify(a.body)}`).toBeLessThan(300);
+      const m = (await call(ctx5, 'GET', `/api/v1/debt-items?partnerCode=${encodeURIComponent(p)}&status=open`)).body.meta ?? {};
+      conLai[p] = { debitRemaining: Number(m.debitRemaining ?? 0), creditRemaining: Number(m.creditRemaining ?? 0) };
+      expect(conLai[p].debitRemaining - conLai[p].creditRemaining, `${p}: còn lại = số dư công nợ`).toBe(so[p] ?? 0);
+    }
+    expect(conLai, 'phần còn lại sau đối trừ').toEqual(e.open_remaining_after_auto);
+    expect(Object.fromEntries(fx5.partners.map((p) => [p, so[p] ?? 0])), 'số dư theo đối tượng').toEqual(e.ledger_by_partner);
+  });
+});

@@ -1,0 +1,25 @@
+{
+  "schema": "phase-045-fixture@1",
+  "id": "s045-4-doi-tru",
+  "stamp": "[2026-12-10 11:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 5: khoản công nợ theo chứng từ và đối trừ tự động; số mong đợi tính tay",
+  "status": "CHỜ KÝ — người ký đối soát @Thuy2k (Q045-2) xác nhận phần expected",
+  "about": "Nối tiếp lát 1 (s045-4-thang-10.json): cùng chứng từ tháng 10/2026; rồi đối trừ tự động cho từng đối tượng (khoản cũ trước). Đo phần còn lại ghi Nợ / ghi Có của khoản công nợ mở và so với số dư tài khoản công nợ theo đối tượng.",
+  "base": "s045-4-thang-10.json",
+  "partners": ["KH-A", "KH-B", "NCC-A", "NCC-B"],
+  "derivation": [
+    "KH-A: BAN1 thu đủ tiền mặt ngay ⇒ không sinh khoản công nợ mở",
+    "KH-B: BAN2 ghi Nợ 324.000; THU1 ghi Có 100.000; TRA1 (trả lại) ghi Có 108.000 ⇒ sau đối trừ còn Nợ 324.000 − 100.000 − 108.000 = 116.000, Có 0 (= số dư 1311 của KH-B)",
+    "NCC-A: MUA1 ghi Có 756.000 (phải trả); CHI1 ghi Nợ 300.000 ⇒ sau đối trừ còn Có 456.000, Nợ 0 (= số dư 3312 của NCC-A: −456.000)",
+    "NCC-B: MUA2 ghi Có 820.800, chưa trả ⇒ còn Có 820.800",
+    "Bất biến: với mỗi đối tượng, phần còn lại ghi Nợ − phần còn lại ghi Có = số dư Nợ − Có tài khoản công nợ của đối tượng đó"
+  ],
+  "expected": {
+    "open_remaining_after_auto": {
+      "KH-A": { "debitRemaining": 0, "creditRemaining": 0 },
+      "KH-B": { "debitRemaining": 116000, "creditRemaining": 0 },
+      "NCC-A": { "debitRemaining": 0, "creditRemaining": 456000 },
+      "NCC-B": { "debitRemaining": 0, "creditRemaining": 820800 }
+    },
+    "ledger_by_partner": { "KH-A": 0, "KH-B": 116000, "NCC-A": -456000, "NCC-B": -820800 }
+  }
+}
