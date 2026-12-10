@@ -20,7 +20,7 @@ import { registerSettingImpactSource, registerSettingScopes } from '@bizcity/pla
 import { registerBackupRequiredTables } from '@bizcity/platform/db/site-backup';
 import { registerMigrationDefaults, type MigrationHooks } from '@bizcity/platform/db/migrate';
 // [2026-12-06 11:45 PM Nguyễn Văn Thủy] VD — gộp main vào dev: móc lấy từ bản sao của app (LOI-0.8, lõi bỏ tệp gốc ở beta.6) + giữ ketoanMigrationHooks của S045-16 (đóng góp)
-import { ketoanLegacyHooks, CORE_COVERED_BY_KETOAN } from './migrate-hooks.js';
+import { ketoanLegacyHooks, CORE_COVERED_BY_KETOAN, APP_AFTER_CORE } from './migrate-hooks.js';
 import { MIGRATIONS_DIR, PLATFORM_MIGRATIONS_DIR } from '@bizcity/platform/db/paths';
 import { resolveInstallation } from './pos-installation-auth.js';
 
@@ -109,5 +109,6 @@ const isRunFile = (file: string): boolean => CORE_COVERED_BY_KETOAN[file]?.start
  */
 export const ketoanMigrationHooks: MigrationHooks = {
   ...ketoanLegacyHooks,
-  runLast: (file, source) => CORE_MIGRATION_SOURCES.includes(source) && isRunFile(file),
+  // [2026-12-10 04:11 PM Johnny Chu - Chu Hoàng Anh] ADR-0017 — K2: migration app cần bảng của tệp lõi "chạy" (0229 → item_serials của 0025) áp sau cùng; nhãn app là 'app' ở cả hai đường
+  runLast: (file, source) => (CORE_MIGRATION_SOURCES.includes(source) && isRunFile(file)) || (source === 'app' && APP_AFTER_CORE.has(file)),
 };

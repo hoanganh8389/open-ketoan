@@ -34,6 +34,7 @@ import {
   type DepreciableAsset, type Period, type Revaluation,
 } from './depreciation.js';
 import { sameTx, type ActionTx } from '@bizcity/platform/core/actions';
+import { assignSerialItemTx, registerSerialsTx, serialsByIdTx } from '@bizcity/platform/core/item-serials';
 import { defineSubscriber } from '../../core/events.js';
 import { MAX_TEN_HANG, saveProduct, sameNameProduct } from '../catalog/catalog.service.js';
 import { nextPrefixSku, nextSku, tienToNhom } from '../catalog/sku-rule.js';
@@ -366,8 +367,11 @@ export const assetService = {
         ghiTang = { docKey: ct.docKey, docNo: ct.docNo, id: String(ct.id) };
       }
       const cotNguon = cho && ghiTang ? { ...nguon, source_event_id: ghiTang.id, source_line_no: null, source_doc_no: cho.docNo } : nguon;
-      const r = await trx.insertInto('assets').values({ tenant_id: auth.tenantId, ...b.row, ...cotNguon }).returning('id').executeTakeFirstOrThrow();
+      // [2026-12-10 03:59 PM Johnny Chu - Chu Hoàng Anh] ADR-0017 — K3: thẻ theo dõi từng cái = một chiếc ở lõi; có mặt hàng ⇒ lõi cấp seri_item_id (khoá ngoại 0229 bắt buộc)
+      const seri = await capDonViLoi(trx, auth.tenantId, auth.actor, b.row.track_mode, nguon.item_id);
+      const r = await trx.insertInto('assets').values({ tenant_id: auth.tenantId, ...b.row, ...cotNguon, ...seri }).returning('id').executeTakeFirstOrThrow();
       await saveAllocations(trx, r.id, b.allocRows);
+      await dongBoDonViLoi(trx, auth.tenantId, auth.actor, r.id);
       // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — tài sản THAM CHIẾU nhóm cố định của danh mục hàng hoá, dịch vụ (0222 group_role): thẻ CCDC / TSCĐ /
       //   chờ phân bổ trỏ mặt hàng CHƯA có nhóm → gắn nhóm cố định cùng vai trò (TK 213 → TSCĐ vô hình); đã có nhóm giữ nguyên (đóng góp)
       if (nguon.sku) {
@@ -416,6 +420,7 @@ export const assetService = {
       // [2026-12-04 09:55 PM Nguyễn Văn Thủy] HD — sửa thẻ: đổi / bỏ mặt hàng (DM10) của thẻ; nguồn chứng từ không đổi (đóng góp)
       const hang = input.sku === undefined ? {} : input.sku ? await nguonThe(trx, auth.tenantId, { ...input, source: null }) : { sku: null, item_id: null };
       await trx.updateTable('assets').set({ ...b.row, ...hang, updated_at: new Date() }).where('id', '=', cur.id).execute();
+      await dongBoDonViLoi(trx, auth.tenantId, auth.actor, cur.id); // [2026-12-10 03:59 PM Johnny Chu - Chu Hoàng Anh] ADR-0017 — K3: đổi / bỏ mặt hàng, đổi cách theo dõi ⇒ đơn vị ở lõi theo thẻ
       await saveAllocations(trx, cur.id, b.allocRows);
       await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'asset.update', objectType: 'asset', objectId: code, before: cur, after: input });
       return { code, warnings: b.warnings };
@@ -485,11 +490,13 @@ export const assetService = {
         const id = existing.get(b.row.code);
         if (id) {
           await trx.updateTable('assets').set({ ...b.row, updated_at: new Date() }).where('id', '=', id).execute();
+          await dongBoDonViLoi(trx, auth.tenantId, auth.actor, id); // [2026-12-10 03:59 PM Johnny Chu - Chu Hoàng Anh] ADR-0017 — K3: nhập đè đổi số lượng ⇒ cách theo dõi đổi
           await saveAllocations(trx, id, b.allocRows);
           updated += 1;
         } else {
           const r = await trx.insertInto('assets').values({ tenant_id: auth.tenantId, ...b.row }).returning('id').executeTakeFirstOrThrow();
           await saveAllocations(trx, r.id, b.allocRows);
+          await dongBoDonViLoi(trx, auth.tenantId, auth.actor, r.id); // [2026-12-10 04:18 PM Johnny Chu - Chu Hoàng Anh] ADR-0017 — K3: thẻ unit nhập mới vào lõi
           created += 1;
         }
       }
@@ -976,6 +983,33 @@ export async function soDuChoGhiTang(trx: Db, tenantId: string, q: { to: string;
 }
 
 /** Cột nguồn của thẻ mới: kiểm dòng sổ còn là ứng viên (đã ghi sổ, đúng TK theo loại thẻ, chưa có thẻ); mặt hàng (nếu có) phải có trong DM10. */
+/** trx của app luôn là giao dịch đang mở (sameTx) — lõi nhận Transaction theo kiểu CSDL của lõi. */
+const coreTx = (trx: Db) => trx as unknown as Parameters<typeof registerSerialsTx>[0];
+
+/**
+ * [2026-12-10 04:18 PM Johnny Chu - Chu Hoàng Anh] ADR-0017 — K3 (open-silk ADR-0017 §3, Q-70-9 phương án A): thẻ theo dõi từng cái (`unit`) là MỘT chiếc ⇒ định danh ở lõi (`item_serials`, cùng
+ *   `seri_item_id`); khoá ngoại 0229 (`assets.core_serial_id`, kiểm cuối giao dịch) chặn thẻ unit thiếu dòng lõi. Thẻ theo số lượng không vào lõi.
+ *   Lập thẻ unit có mặt hàng: lõi cấp ID (trả `seri_item_id` để ghi vào thẻ). Thẻ chưa gắn mặt hàng: ID mặc định của cột, `dongBoDonViLoi` đăng ký sau.
+ */
+async function capDonViLoi(trx: Db, tenantId: string, actor: string, trackMode: string | undefined, itemId: string | null | undefined): Promise<{ seri_item_id?: string }> {
+  if ((trackMode ?? 'unit') !== 'unit' || !itemId) return {};
+  const [s] = await registerSerialsTx(coreTx(trx), tenantId, actor, [{ item_id: itemId }]);
+  return { seri_item_id: s!.seriItemId };
+}
+
+/**
+ * [2026-12-10 04:18 PM Johnny Chu - Chu Hoàng Anh] ADR-0017 — K3: sau mỗi lần ghi thẻ, đơn vị ở lõi khớp thẻ. Chưa có dòng lõi ⇒ đăng ký giữ ID thẻ (chưa gắn / mặt hàng đã mất ⇒ cách ly, như 0229).
+ *   Có rồi ⇒ mặt hàng ở lõi theo thẻ: đổi / bỏ mặt hàng ở thẻ là điều chỉnh có chủ đích của người sửa thẻ (reassign).
+ */
+async function dongBoDonViLoi(trx: Db, tenantId: string, actor: string, assetId: string) {
+  const a = await trx.selectFrom('assets').select(['seri_item_id', 'track_mode', 'item_id']).where('id', '=', assetId).executeTakeFirstOrThrow();
+  if (a.track_mode !== 'unit') return;
+  const hang = a.item_id && (await sql<{ ok: number }>`SELECT 1 AS ok FROM items WHERE tenant_id = ${tenantId} AND item_id = ${a.item_id}`.execute(trx)).rows.length ? a.item_id : null;
+  const cur = (await serialsByIdTx(coreTx(trx), tenantId, [a.seri_item_id])).get(a.seri_item_id);
+  if (!cur) await registerSerialsTx(coreTx(trx), tenantId, actor, [hang ? { seri_item_id: a.seri_item_id, item_id: hang } : { seri_item_id: a.seri_item_id }], { adoptExisting: true, allowMissingItem: !hang });
+  else if (cur.itemId !== hang) await assignSerialItemTx(coreTx(trx), tenantId, actor, a.seri_item_id, hang, { reassign: true });
+}
+
 async function nguonThe(trx: Db, tenantId: string, input: AssetInput, actor?: string) {
   const out: { source_event_id?: string; source_line_no?: number; source_doc_no?: string; sku?: string; item_id?: string | null } = {};
   if (input.source) {
