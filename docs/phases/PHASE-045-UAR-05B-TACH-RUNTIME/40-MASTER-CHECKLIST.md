@@ -81,7 +81,7 @@ Chủ dự án đặt ngày 2026-12-06. PHASE-045 chỉ được coi là **xong*
 
 Lane R viết fixture S045-4 thay (chủ dự án 10/12). Thủy chưa được nhờ ký; khi cần (trước G4 / NT-UAR-3), hỏi Thủy các mục sau:
 
-1. **Số mong đợi của fixture tháng 10** — [evidence/fixtures/s045-4-thang-10.json](evidence/fixtures/s045-4-thang-10.json) mục `derivation` và `expected`: định khoản từng chứng từ (mua chịu, bán thu tiền mặt, bán ghi nợ, thu nợ, trả NCC, khách trả lại), số dư 9 tài khoản, công nợ theo đối tượng, tồn 16 hộp × 73.000. Đúng theo nghiệp vụ chưa?
+1. **Số mong đợi của fixture tháng 10** — `evidence/fixtures/s045-4-thang-10.json` (trên `dev`) mục `derivation` và `expected`: định khoản từng chứng từ (mua chịu, bán thu tiền mặt, bán ghi nợ, thu nợ, trả NCC, khách trả lại), số dư 9 tài khoản, công nợ theo đối tượng, tồn 16 hộp × 73.000. Đúng theo nghiệp vụ chưa?
 2. **Khách trả lại tính theo giá vốn tháng bán** (Nợ 1561 / Có 6321 73.000) — đúng chính sách đơn vị chưa?
 3. **Phạm vi lát sau** — fixture còn thiếu kỳ khoá / kết chuyển 911, nhiều chi nhánh + chuyển kho, lô / serial, huỷ chứng từ (để đo audit). Thủy muốn ưu tiên mục nào, có kịch bản thật (ẩn danh) nào nên đưa vào?
 4. **Digest B4b** — 10 bảng bỏ cột kỹ thuật (id, *_id, *_at, uid, trace, payload, data, seq, dedupe, actor). Có cột nghiệp vụ nào Thủy cần giữ mà đang bị bỏ không?
