@@ -657,9 +657,9 @@
     },
     {
       "mau": "scripts/{do-bang-chung-core,uoc-tinh-tiet-kiem}.mjs",
-      "nhom": "C",
+      "nhom": "N",
       "dot": 3,
-      "ghi": "→ opensilk-benchmarks"
+      "ghi": "ở lại app (Q046-19 = a, 2026-12-10): đếm Core của open-ketoan + mô hình giả định; xoá mô hình khi opensilk-benchmarks có báo cáo đủ 5 lượt mỗi nhánh"
     },
     {
       "mau": "scripts/{bang-viec,nhan-viec,so-tiep-theo,ky-dau,tien-do-phase}.mjs",

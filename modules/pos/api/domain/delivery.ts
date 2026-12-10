@@ -88,12 +88,12 @@ const vnd = (n: number) => n.toLocaleString('vi-VN');
 
 /**
  * Kiểm đơn giao trước khi tính tiền. Phí > 0: phải khai mã phí ship (BH17) và có dòng phí ship cộng đúng bằng phí. Đổi hàng không kèm giao.
- * Ghi nợ bị chặn chung ở `unsupported` (máy bán thu đủ tiền).
+ * [2026-12-10 Võ Hoàng] NT-BH-108 (chốt 10/12): bật bán ghi nợ (Ớt Chuông) thì đổi hàng được kèm giao (khách online đổi + giao + nợ phần chênh) — `exchangeDelivery`.
  */
-export function deliveryProblem(draft: Draft, feeSku: string, opts: { exchange?: boolean } = {}): OrderProblem | null {
+export function deliveryProblem(draft: Draft, feeSku: string, opts: { exchange?: boolean; exchangeDelivery?: boolean } = {}): OrderProblem | null {
   const d = draft.delivery;
   if (!d) return null;
-  if (opts.exchange) {
+  if (opts.exchange && !opts.exchangeDelivery) {
     return { kind: 'validation', reason: 'POS_NOT_SUPPORTED_YET', message: 'Đổi hàng không kèm giao hàng — lập đơn giao riêng', details: { field: 'delivery' } };
   }
   if (d.fee > 0 && !feeSku) {
