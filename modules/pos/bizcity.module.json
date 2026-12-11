@@ -321,7 +321,11 @@
       {
         "docType": "manual_journal",
         "contract": "bizcity_ledger_intake@1",
-        "reasonCodes": ["POS-THIEU-KET", "POS-THUA-KET", "POS-VOUCHER-DIEM", "POS-VOUCHER-DIEM-TRA"]
+        "reasonCodes": ["POS-THIEU-KET", "POS-THUA-KET", "POS-VOUCHER-DIEM", "POS-VOUCHER-DIEM-TRA", "POS-SHIP-THU-HO"]
+      },
+      {
+        "docType": "customer_payment",
+        "contract": "bizcity_ledger_intake@1"
       }
     ]
   },
@@ -382,6 +386,8 @@
     "bizcity.pos.feature_stock_others",
     "bizcity.pos.feature_manual_promo_all",
     "bizcity.pos.feature_sell_on_credit",
-    "bizcity.pos.feature_online_orders"
+    "bizcity.pos.feature_online_orders",
+    "bizcity.pos.feature_invoice_hold",
+    "bizcity.pos.feature_ship_collect"
   ]
 }

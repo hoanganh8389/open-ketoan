@@ -49,6 +49,7 @@ import { checkGifts, type GiftCheck } from './gift-check.js';
 import { checkLinesOfDraft, giftCheckAlerts } from './domain/gift-check-pos.js';
 import { vnClock } from './domain/offline-review.js';
 import { LEDGER } from '@ketoan/ledger-port';
+import { submitShipCollect } from './ship-collect.js';
 import { checkOnlineOpen, closeOnline } from './online-orders.js';
 
 export const EINVOICE_NONE = { required: false, lines: [] as unknown[], warnings: [] as string[] };
@@ -210,7 +211,7 @@ export async function checkStock(tx: Parameters<Parameters<ActionContext['data']
 export type CreatedOrder = { order: Record<string, unknown>; nextReservedCodes: string[]; einvoiceReview: typeof EINVOICE_NONE; replayed: boolean };
 
 export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: { exchange?: { credit: number; returnDocKey: string } } = {}): Promise<CreatedOrder> {
-  const { requireOpenShift, featureManualPromoAll, featureSellOnCredit, featureOnlineOrders } = await posSettings(ctx);
+  const { requireOpenShift, featureManualPromoAll, featureSellOnCredit, featureOnlineOrders, featureShipCollect } = await posSettings(ctx);
   // Cài đặt đọc ngoài giao dịch của module: kho quà theo cửa hàng (NT-BH-028).
   const giftMap = await giftWarehouses(ctx);
   // [2026-11-30 11:04 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: mã phí ship (BH17), chỉ đơn giao đọc; chốt 30/11 câu 3: hỏi voucher / điểm và trừ voucher bỏ dòng phí ship (đóng góp)
@@ -262,7 +263,7 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
     const offline = Boolean(draft.offlineCreatedAt);
     let work = offline ? await offlineCustomer(tx, draft) : draft;
     const partner = 'partnerId' in work.customer ? await partnerByCode(tx, work.customer.partnerId) : null;
-    const base = { catalog, paymentMethods, partner, ...(opts.exchange ? { exchange: opts.exchange } : {}), ...(offline ? { offline: true } : {}), allowDebt: featureSellOnCredit };
+    const base = { catalog, paymentMethods, partner, ...(opts.exchange ? { exchange: opts.exchange } : {}), ...(offline ? { offline: true } : {}), allowShipCollect: featureShipCollect, allowDebt: featureSellOnCredit };
     let lenient = computeOrder({ ...base, draft: work, loyalty: { lenient: true } });
     // NT-BH-077: tiền máy bán đã thu khác tổng tính từ dòng → ghi sổ theo tiền đã thu (chia phần chênh vào dòng), lý do TOTAL_MISMATCH.
     const offlineReasons: OfflineReason[] = [];
@@ -388,6 +389,10 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
   const pvNet = computed.lines.reduce((t, l) => t + (l.pointVoucherNet ?? 0), 0);
   const pvDoc = loyalty?.input.voucher ? pointVoucherJournal({ branchCode: branch.code, orderId: draft.id, orderCode: code, businessDate: draft.businessDate, voucherCode: loyalty.input.voucher.code, amountNet: pvNet }) : null;
   if (pvDoc) Object.assign(order, { pointVoucherJournal: await submitPointVoucherJournal(ctx, pvDoc) });
+  // [2026-12-11 11:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-111: tiền ship thu hộ — phiếu thu riêng (Có 33888), trạng thái vào đơn (đóng góp)
+  if (computed.shipPayments.length) {
+    Object.assign(order, { shipCollect: await submitShipCollect(ctx, { branchCode: branch.code, orderId: draft.id, orderCode: code, businessDate: draft.businessDate, customer: computed.customer }, computed.shipPayments) });
+  }
   // NT-BH-092 (E6): cảnh báo theo đơn (lệch phạm vi, chồng áp riêng, tặng thiếu quà, giảm tay, quà tay, vượt hạn mức khi mất mạng) — ghi cùng giao dịch với đơn.
   let alerts: AlertCandidate[] = [];
   try {

@@ -46,7 +46,7 @@ type Values = {
   featureSellOnCredit: boolean;
 };
 // [2026-12-08 09:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-106 T3: khối ⑦ Tính năng máy bán — mỗi công tắc ghi tên tính năng, mặc định tắt (đóng góp)
-const FEATURES: { key: 'featureCustomerEdit' | 'featureStockOthers' | 'featureManualPromoAll' | 'featureSellOnCredit' | 'featureOnlineOrders'; label: string; on: string; off: string }[] = [
+const FEATURES: { key: 'featureCustomerEdit' | 'featureStockOthers' | 'featureManualPromoAll' | 'featureSellOnCredit' | 'featureOnlineOrders' | 'featureInvoiceHold' | 'featureShipCollect'; label: string; on: string; off: string }[] = [
   { key: 'featureCustomerEdit', label: 'Sửa thông tin khách tại máy bán', on: 'Bật: thu ngân sửa được tên, email, địa chỉ, MST của khách (không đổi số điện thoại)', off: 'Tắt: máy bán chỉ xem và thêm khách mới' },
   { key: 'featureStockOthers', label: 'Xem tồn cửa hàng cùng chi nhánh / vùng', on: 'Bật: máy bán xem tồn các cửa hàng cùng cấp cha (chỉ số lượng)', off: 'Tắt: máy bán chỉ thấy tồn cửa hàng mình' },
   // [2026-12-09 Võ Hoàng] chốt 09/12 mục 8 (đóng góp)
@@ -55,6 +55,9 @@ const FEATURES: { key: 'featureCustomerEdit' | 'featureStockOthers' | 'featureMa
   { key: 'featureSellOnCredit', label: 'Bán ghi nợ tại máy bán', on: 'Bật: khách trả một phần, nợ phần còn lại (bắt tên + SĐT người nợ; công nợ 131 theo khách; thu nợ tại quầy hoặc ở kế toán; chốt ca tách Ghi nợ / Thu nợ)', off: 'Tắt: máy bán thu đủ tiền như cũ' },
   // [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-109: đơn online (đóng góp)
   { key: 'featureOnlineOrders', label: 'Đơn online (bot / lập tay) chờ ở máy bán', on: 'Bật: máy bán có tab Đơn online; bot chốt đơn bằng khoá API phạm vi pos:online; Xác nhận → Giao đi → Hoàn tất (lúc này mới ghi sổ) hoặc Huỷ (khách huỷ / khách bom / shop huỷ)', off: 'Tắt: không nhận đơn online, máy bán ẩn tab Đơn online' },
+  // [2026-12-11 11:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-110 / NT-BH-111: hoá đơn chờ kế toán phát hành + tiền ship thu hộ (đóng góp)
+  { key: 'featureInvoiceHold', label: 'Hoá đơn POS chờ kế toán phát hành', on: 'Bật: máy bán không phát hành hoá đơn; đơn vào màn BH27 Hoá đơn chờ phát hành, kế toán sửa (sổ sửa theo) rồi phát hành trong ngày bán', off: 'Tắt: máy bán phát hành hoá đơn ngay tại quầy' },
+  { key: 'featureShipCollect', label: 'Tiền ship thu hộ', on: 'Bật: ô Tiền ship ở chân màn bán (khách trả ship) — tiền giữ hộ bên ship (Có 33888), không doanh thu, không lên hoá đơn; shop trả ship thì để 0', off: 'Tắt: đơn không nhận tiền ship thu hộ' },
 ];
 type Wh = { code: string; name: string; branchCode: string; branchName: string; isActive: boolean; isDefault?: boolean; typeCode: string };
 /** So giá trị cài đặt (mảng so theo nội dung). */
