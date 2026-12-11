@@ -435,12 +435,13 @@
           ]
         },
         "SC-DEV-1": {
-          "findings": 4,
+          "findings": 5,
           "keys": [
             "tenant:apps/api/src/modules/system/devtools.sources.ts:noTenant",
             "interp:apps/api/src/modules/system/devtools.sources.ts:q",
             "promql:apps/api/src/modules/system/devtools.sources.ts",
-            "web:apps/web/src/phan-he/dev/bad.ts"
+            "web:apps/web/src/phan-he/dev/bad.ts",
+            "web:apps/web/src/phan-he/dev/cong.ts"
           ]
         },
         "SC-OBS-2": {
