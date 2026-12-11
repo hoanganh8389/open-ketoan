@@ -1787,72 +1787,6 @@
           "message": "<button disabled={!branch || all.isPending}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
         },
         {
-          "fp": "SC-UI-1|apps/web/src/components/BoThamSo.tsx|!ten.trim()#1",
-          "file": "apps/web/src/components/BoThamSo.tsx",
-          "message": "<button disabled={!ten.trim()}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/components/CayDonVi.tsx|!has#1",
-          "file": "apps/web/src/components/CayDonVi.tsx",
-          "message": "<button disabled={!has}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/components/CayDonVi.tsx|!pick#1",
-          "file": "apps/web/src/components/CayDonVi.tsx",
-          "message": "<button disabled={!pick}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/components/CayNhomHang.tsx|!ks.length#1",
-          "file": "apps/web/src/components/CayNhomHang.tsx",
-          "message": "<button disabled={!ks.length}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/components/DataGrid.tsx|sel.size === 0#1",
-          "file": "apps/web/src/components/DataGrid.tsx",
-          "message": "<button disabled={sel.size === 0}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/components/MaTraCuu.tsx|i >= ds.length - 1#1",
-          "file": "apps/web/src/components/MaTraCuu.tsx",
-          "message": "<button disabled={i >= ds.length - 1}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/components/MaTraCuu.tsx|i === 0#1",
-          "file": "apps/web/src/components/MaTraCuu.tsx",
-          "message": "<button disabled={i === 0}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/components/NhapExcelWizard.tsx|busy || !hop#1",
-          "file": "apps/web/src/components/NhapExcelWizard.tsx",
-          "message": "<button disabled={busy || !hop}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/components/RemedyView.tsx|rechecking#1",
-          "file": "apps/web/src/components/RemedyView.tsx",
-          "message": "<button disabled={rechecking}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/components/ReportPanel.tsx|!onExport#1",
-          "file": "apps/web/src/components/ReportPanel.tsx",
-          "message": "<button disabled={!onExport}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/components/ThungRacDanhMuc.tsx|!canWrite || busy#1",
-          "file": "apps/web/src/components/ThungRacDanhMuc.tsx",
-          "message": "<button disabled={!canWrite || busy}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/components/WhyPanel.tsx|!ack.valid#1",
-          "file": "apps/web/src/components/WhyPanel.tsx",
-          "message": "<button disabled={!ack.valid}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
           "fp": "SC-UI-1|apps/web/src/components/filters.tsx|disabled#1",
           "file": "apps/web/src/components/filters.tsx",
           "message": "<ListPicker disabled={disabled}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
@@ -1901,31 +1835,6 @@
           "message": "<ChonKho disabled={ro}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
           "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
           "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/components/ui.tsx|page <= 1#1",
-          "file": "apps/web/src/components/ui.tsx",
-          "message": "<button disabled={page <= 1}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/components/ui.tsx|page >= pages#1",
-          "file": "apps/web/src/components/ui.tsx",
-          "message": "<button disabled={page >= pages}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/components/voucher/VoucherListPage.tsx|!rows.length#1",
-          "file": "apps/web/src/components/voucher/VoucherListPage.tsx",
-          "message": "<button disabled={!rows.length}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/components/voucher/VoucherModal.tsx|!existing#1",
-          "file": "apps/web/src/components/voucher/VoucherModal.tsx",
-          "message": "<button disabled={!existing}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/components/voucher/VoucherModal.tsx|readOnly || saving#1",
-          "file": "apps/web/src/components/voucher/VoucherModal.tsx",
-          "message": "<button disabled={readOnly || saving}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
         },
         {
           "fp": "SC-UI-1|apps/web/src/features/access/ApiKeysPage.tsx|save.isPending || !name || !scopes.length#1",
