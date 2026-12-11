@@ -19,6 +19,11 @@ Mỗi bản ghi đủ sáu mục:
 <!-- [2026-12-11 08:00 AM kiennt] MH29 — thứ tự khai báo hợp đồng (đóng góp) -->
 - **Hợp đồng mua hàng (MH29):** thứ tự phần khai báo đổi thành 1 Thông tin hợp đồng → 2 **Phạm vi áp dụng** → 3 **Giá và chính sách** (chọn đơn vị thực hiện trước rồi mới khai giá / chính sách cho đơn vị). Hợp đồng mới: nút "Ghi hợp đồng" ở phần Phạm vi áp dụng, khai giá sau khi ghi.
 
+### Gói của app đổi sang `@ketoan/*`: `ui-kit`, `kernel`, `vn-rulepacks`, `cli` (PHASE-046 · S046-17, Q046-2) <!-- [2026-12-09 12:06 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-17 -->
+
+- **Đổi:** bốn gói cục bộ đổi tên `@bizcity/ui-kit` → `@ketoan/ui-kit`, `@bizcity/kernel` → `@ketoan/kernel`, `@bizcity/vn-rulepacks` → `@ketoan/vn-rulepacks`, `@bizcity/cli` → `@ketoan/cli` — scope `@bizcity/*` để cho gói lõi open-silk, tránh va tên khi lõi phát hành `@bizcity/cli` / gói UI. Chỉ đổi tên (import, `package.json`, `npm -w`, Dockerfile, CI, khung `templates/starter-module`), không đổi mã chạy. Bằng chứng kiểm chuẩn (Conformance Engine, `selfcheck --certify`) ghi `target.package: "@ketoan/kernel"`. Lệnh `bizcity` giữ tên. `@bizcity/mua-hang-domain` đổi sau (S045-7). Module nhân sự (`modules/nhan-su`, PHASE-044 đang làm) chưa đổi: tạm dùng gói chuyển tiếp `packages/ui-kit-chuyen-tiep` (tên `@bizcity/ui-kit`, chỉ `export *` từ `@ketoan/ui-kit`), xoá khi nhân sự đổi tên.
+- **Thêm:** — · **Sửa:** — · **Thay đổi định khoản:** — · **Nâng cấp cần làm:** `npm ci`; module ngoài repo import `@bizcity/ui-kit` / `@bizcity/kernel` đổi sang `@ketoan/*` · **Bảo mật:** —
+
 ## [0.5.0] - 2026-12-10
 <!-- [2026-12-10 07:27 PM Johnny Chu - Chu Hoàng Anh] CAT-0.5.0 — chuyển [Chưa phát hành] thành 0.5.0 (chủ dự án 2026-12-10, bước 5: cắt ngay, không chờ #1223); tóm theo PR / commit từ v0.4.1 -->
 Bản ổn định 0.5.0, cắt từ `dev` (gộp `main`) ngày 2026-12-10, **không qua bản thử rc** và **chưa gồm** đợt đổi tên bốn gói app sang `@ketoan/*` (#1223, còn mở). Ứng dụng chạy trên lõi open-silk **0.8.0-beta.16** (0.4.1: beta.13).

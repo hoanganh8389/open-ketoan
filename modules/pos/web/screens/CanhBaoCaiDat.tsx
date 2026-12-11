@@ -6,7 +6,7 @@
  */
 // [2026-11-30 03:39 PM Võ Hoàng] NGHIEM-THU — NT-BH-076: BH17 khai ngưỡng cảnh báo cửa hàng chung + riêng (đóng góp)
 import { useEffect, useMemo, useState } from 'react';
-import { ErrorBox, Field, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient } from '@bizcity/ui-kit';
+import { ErrorBox, Field, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient } from '@ketoan/ui-kit';
 
 const K = { t: 'bizcity.pos.alert_thresholds', acc: 'bizcity.pos.alert_cost_accounts' } as const;
 /** Mặc định của module (trùng THRESHOLD_DEFAULTS ở api/domain/store-alerts.ts). */

@@ -12,7 +12,7 @@ import { reviewFindings } from '@ketoan/legacy/catalog-warn';
 
 /**
  * Mặt hàng vừa kích hoạt → bể chờ kiểm lại (Gate B, Kernel). Danh mục (lớp M) không import Kernel: hàm do phần lắp ráp đăng ký
- * (app.ts → recheckInboxForSkus của @bizcity/kernel), chưa đăng ký thì không làm gì.
+ * (app.ts → recheckInboxForSkus của @ketoan/kernel), chưa đăng ký thì không làm gì.
  */
 // [2026-11-03 12:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-024 — S024-29: móc kích hoạt mặt hàng → bể chờ (đảo chiều phụ thuộc M → K)
 export type ItemsActivatedHook = (trx: Db, auth: AuthContext, skus: readonly string[]) => Promise<{ checked: number; cleared: number }>;

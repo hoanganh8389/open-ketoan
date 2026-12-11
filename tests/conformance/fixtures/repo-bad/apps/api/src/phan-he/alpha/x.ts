@@ -4,8 +4,8 @@ import { y } from '../beta/y.js';                                   // SC-MOD-1:
 import { appendFile } from 'node:fs/promises';
 import { LEDGER_DIAGNOSTICS } from '../../modules/ledger/ledger.diagnostics.js'; // SC-KERNEL-6: vào thẳng bên trong Kernel
 import { postDocumentIn } from '../../kernel/public.js';                       // KHÔNG tính: cổng công khai của Kernel
-import { ledgerService as ls } from '@bizcity/kernel/modules/ledger/ledger.service'; // SC-KERNEL-6: đường con của gói Kernel
-import { eventStore } from '@bizcity/kernel';                                  // KHÔNG tính: gốc gói Kernel
+import { ledgerService as ls } from '@ketoan/kernel/modules/ledger/ledger.service'; // SC-KERNEL-6: đường con của gói Kernel
+import { eventStore } from '@ketoan/kernel';                                  // KHÔNG tính: gốc gói Kernel
 import { context } from '@opentelemetry/api';                                    // SC-OBS-2: module import thẳng SDK truy vết
 import { withSpan } from '../../core/tracing.js';
 

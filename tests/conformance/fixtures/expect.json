@@ -186,8 +186,8 @@
         "SC-KERNEL-6": {
           "findings": 4,
           "keys": [
-            "@bizcity/kernel/modules/ledger/ledger.service",
-            "@bizcity/kernel/modules/periods/khoa-ky",
+            "@ketoan/kernel/modules/ledger/ledger.service",
+            "@ketoan/kernel/modules/periods/khoa-ky",
             "modules/ledger/ledger.diagnostics.ts",
             "modules/periods/period.repository.ts"
           ]

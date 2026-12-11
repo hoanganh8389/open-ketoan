@@ -3,7 +3,7 @@
  * hệ thống bổ sung hoặc vai trò của đơn vị. Quyền hiệu lực do máy chủ tính cùng công thức với đường yêu cầu.
  */
 import { useState } from 'react';
-import { Empty, ErrorBox, Field, Loading, errorText, useApi, useQuery, useQueryClient } from '@bizcity/ui-kit';
+import { Empty, ErrorBox, Field, Loading, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { FS, groupPermissions, ROLE_TEXT, type MatrixData } from '../lib/matrix';
 import { WriteDialog } from './WriteDialog';
 import { GioiHanChiNhanh } from './GioiHanChiNhanh'; // [2026-11-14 11:00 PM kiennt] NT-HT-003 — công tắc + bảng rà (đóng góp)

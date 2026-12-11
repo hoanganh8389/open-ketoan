@@ -380,7 +380,7 @@ async function certify({ args, mode, root, all, results, sb, where, db, baseline
   const gatesOk = gates.every((g) => g.ok || g.skipped);
   const gitSha = (() => { const r = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }); return /^[0-9a-f]{40}/.test(r.stdout ?? '') ? r.stdout.trim() : '0'.repeat(40); })();
   const manifest = mode === 'module' && createRepo(root).exists('bizcity.module.json') ? createRepo(root).json('bizcity.module.json') : null;
-  const target = mode === 'module' ? { kind: 'plugin', package: manifest?.id ?? path.basename(root), version: manifest?.version ?? '0.0.0' } : { kind: 'kernel', package: '@bizcity/kernel', version: core.json('packages/kernel/package.json')?.version ?? '0.0.0' };
+  const target = mode === 'module' ? { kind: 'plugin', package: manifest?.id ?? path.basename(root), version: manifest?.version ?? '0.0.0' } : { kind: 'kernel', package: '@ketoan/kernel', version: core.json('packages/kernel/package.json')?.version ?? '0.0.0' };
   const exclusions = [];
   if (!diagRan) exclusions.push({ scope: 'lane diagnostics', reason: `bỏ qua — ${db.reason ?? 'chưa chỉ CSDL'}; ca kind diagnostics ra NOT_TESTED` });
   if (!runtime.ran) exclusions.push({ scope: 'lane runtime', reason: `bỏ qua — ${runtime.reason}; ca dẫn test vitest ra NOT_TESTED` });

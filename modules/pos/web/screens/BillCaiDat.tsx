@@ -4,7 +4,7 @@
  */
 // [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-113: BH17 khai logo + website / Facebook in trên bill máy bán (đóng góp)
 import { useEffect, useState } from 'react';
-import { ErrorBox, Field, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient } from '@bizcity/ui-kit';
+import { ErrorBox, Field, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient } from '@ketoan/ui-kit';
 
 const K = { logo: 'bizcity.pos.receipt_logo_url', web: 'bizcity.pos.receipt_website' } as const;
 const LOGO_OK = /^(https?:\/\/|\/)\S+$/i;

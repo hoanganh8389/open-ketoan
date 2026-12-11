@@ -19,7 +19,7 @@ export const ROOT = process.env.BIZCITY_ROOT
   ? path.resolve(process.env.BIZCITY_ROOT)
   : path.resolve(fileURLToPath(new URL('../../../', import.meta.url)));
 
-export const BUILD_HINT = 'npm ci && npm run build -w @ketoan/contracts -w @bizcity/mua-hang-domain -w @bizcity/platform -w @bizcity/kernel';
+export const BUILD_HINT = 'npm ci && npm run build -w @ketoan/contracts -w @bizcity/mua-hang-domain -w @bizcity/platform -w @ketoan/kernel';
 
 const at = (rel) => path.join(ROOT, rel);
 

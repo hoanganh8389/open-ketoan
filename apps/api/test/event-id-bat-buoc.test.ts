@@ -9,7 +9,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
-import { ledgerService } from '@bizcity/kernel/modules/ledger/ledger.service';
+import { ledgerService } from '@ketoan/kernel/modules/ledger/ledger.service';
 import { db } from '../src/db/client.js';
 import { call, saleDoc, setupTenant, type TestCtx } from './helpers.js';
 
