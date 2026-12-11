@@ -11106,7 +11106,7 @@
       "column": "doing",
       "claim": {
         "who": "Johnny Chu - Chu Hoàng Anh (lane R, phiên Claude, b4c)",
-        "branch": "fix/s045-13-b4-bo-so",
+        "branch": "feat/s045-13-b4-beta19",
         "state": "đang làm",
         "since": "2026-12-10",
         "dot": "PHASE-045 · S045-13 B4c-2 — tiêm lỗi P12 trong giao dịch ghi sổ: huỷ câu lệnh (cùng mã 57014 với st…"
