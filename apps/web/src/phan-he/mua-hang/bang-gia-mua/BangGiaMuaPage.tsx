@@ -9,7 +9,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { FileSpreadsheet, SlidersHorizontal, Info, AlertTriangle, ShoppingCart, RotateCcw } from 'lucide-react';
+import { FileSpreadsheet, SlidersHorizontal, AlertTriangle, ShoppingCart, RotateCcw } from 'lucide-react';
 import { gomDonDat, oSoSanh, soSanhMotNcc, type BoiCanhSoSanh, type KetQuaGia, type PDoc, type Policy } from '@bizcity/mua-hang-domain';
 import { PageHeader } from '@/components/PageHeader';
 import { Modal } from '@/components/ui';
@@ -184,7 +184,7 @@ export function BangGiaMuaPage() {
       for (const [i, g] of nhom.entries()) {
         const doc = {
           id: `new-bgm-${Date.now()}-${i}`, kind: 'order', status: 'draft', docNo: '', docDate: from, branchCode: branch, partnerCode: g.partnerCode, contractCode: g.contractCode,
-          priceIncludesVat: false, note: `Lập từ Bảng giá mua${lyDo.trim() ? ` — Lý do chọn giá: ${lyDo.trim()}` : ''}`,
+          priceIncludesVat: false, note: `Lập từ Bảng giá mua${lyDo.trim() && g.dong.some((x) => x.net > x.min) ? ` — Lý do không chọn giá thấp nhất: ${lyDo.trim()}` : ''}`,
           lines: g.dong.map((x, j) => ({ lineKey: `l${j + 1}`, sku: x.sku, name: x.name, unit: x.unit, qty: x.qty, price: x.base, taxCode: x.taxCode ?? 'V08', lineType: 'buy' })),
         } as unknown as PDoc;
         const saved = await purchaseApi.save(doc);
@@ -220,11 +220,11 @@ export function BangGiaMuaPage() {
         {nutPhai}
       </div>
 
-      <div className="bgm-box bgm-loc">
+      <div className={`bgm-box bgm-loc${che === 'ct' ? ' ct' : ''}`}>
         {che === 'tong' ? (
           <label>Mặt hàng<input className="input" placeholder="Tìm theo mã hoặc tên hàng" value={tim} onChange={(e) => setTim(e.target.value)} /></label>
         ) : (
-          <label>Mặt hàng <b>*</b>
+          <label><span>Mặt hàng <b>*</b></span>
             <select className={`select${!sku ? ' thieu' : ''}`} value={sku} onChange={(e) => setSku(e.target.value)}>
               <option value="">— Chọn mặt hàng —</option>
               {hangs.map((h) => <option key={h.sku} value={h.sku}>{h.sku} — {h.name}</option>)}
@@ -237,19 +237,27 @@ export function BangGiaMuaPage() {
             {nccAll.map((n) => <option key={n} value={n}>{names.partnerName(n)}</option>)}
           </select>
         </label>
-        <label>Chi nhánh thực hiện <b>*</b>
+        <label><span>Chi nhánh thực hiện <b>*</b></span>
           <select className={`select${!branch ? ' thieu' : ''}`} value={branch} onChange={(e) => { setBranch(e.target.value); setChon({}); }}>
             <option value="">— Chọn chi nhánh —</option>
             {cay.list.filter((u) => u.isActive).map((u) => <option key={u.code} value={u.code}>{'  '.repeat(u.depth)}{u.name}</option>)}
           </select>
         </label>
-        <label>Thời gian áp dụng giá <b>*</b>
+        <label><span>Thời gian áp dụng giá <b>*</b></span>
           <span className="bgm-ngay">
             <input type="date" className={`input${!from ? ' thieu' : ''}`} value={from} onChange={(e) => { setFrom(e.target.value); if (to < e.target.value) setTo(e.target.value); }} />
             <span>–</span>
             <input type="date" className="input" value={to} min={from} onChange={(e) => setTo(e.target.value)} title="Giá so sánh tại ngày bắt đầu; ngày kết thúc để kiểm tra hợp đồng còn hiệu lực" />
           </span>
         </label>
+        {che === 'ct' && (
+          <label>Số hợp đồng
+            <select className="select" value={hd} onChange={(e) => setHd(e.target.value)}>
+              <option value="">Tất cả</option>
+              {hdList.map((c) => <option key={c.code} value={c.code}>{c.code} — {c.partnerName}</option>)}
+            </select>
+          </label>
+        )}
         <div className="bgm-nangcao">
           <button className="btn" onClick={() => setNangCao((x) => !x)}><SlidersHorizontal size={15} /> Bộ lọc nâng cao</button>
           {nangCao && (
@@ -286,7 +294,7 @@ export function BangGiaMuaPage() {
         <div className="bgm-tt do"><AlertTriangle size={18} /><div><b>Không tải được bảng giá</b>{errorText(q.error)}
           <div className="nut"><button className="btn" onClick={() => void q.refetch()}><RotateCcw size={14} /> Thử lại</button></div></div></div>
       ) : thieu.length ? (
-        <div className="bgm-tt info"><Info size={18} /><div><b>Chưa đủ điều kiện để so sánh giá</b>Cần nhập: {thieu.join(', ')}.</div></div>
+        <div className="bgm-tt info"><div><b>Chưa đủ điều kiện để so sánh giá</b>Cần nhập: <b style={{ display: 'inline' }}>{thieu.join(', ')}</b>.</div></div>
       ) : !hangs.length ? (
         <KhongDuLieu text="Chưa có hợp đồng nào khai báo bảng giá mua." datLai={datLai} />
       ) : che === 'tong' ? (
@@ -338,7 +346,7 @@ export function BangGiaMuaPage() {
               </table>
             </div>
           </div>
-        ) : <KhongDuLieu text={`Không có mặt hàng nào có giá hợp lệ tại ${tenDv(branch)} ngày ${dmy(from)} với bộ lọc đang chọn.`} datLai={datLai} />
+        ) : <KhongDuLieu text={`Không có mặt hàng nào có giá hợp lệ tại ${tenDv(branch)} ngày ${dmy(from)}. Thử đổi chi nhánh, số lượng hoặc thời gian áp dụng.`} datLai={datLai} />
       ) : (
         <ChiTiet r={bang.find((x) => x.h.sku === sku)} sl={slCua(sku)} qtyText={qty[sku] ?? '1'} setQty={(v) => setQty((m) => ({ ...m, [sku]: v }))} chonK={chonCuaMa(sku)}
           onChon={(k) => setChon((m) => ({ ...m, [sku]: { sku, partnerCode: k.partnerCode, contractCode: k.contractCode } }))}
@@ -348,6 +356,7 @@ export function BangGiaMuaPage() {
       {xacNhan && (
         <Modal wide title="Xác nhận tạo đơn đặt hàng" onClose={() => !dangTao && setXacNhan(false)}
           footer={<>
+            <span style={{ marginRight: 'auto', color: 'var(--ink-500)' }}>Tổng cộng <b style={{ color: 'var(--ink-900)', fontSize: 15 }}>{f0(dongDon.reduce((t, x) => t + x.net * x.qty, 0))}</b></span>
             <button className="btn" onClick={() => setXacNhan(false)} disabled={dangTao} title={dangTao ? 'Đang tạo đơn' : ''}>Quay lại</button>
             <button className="btn btn-primary" onClick={() => void taoDon()} disabled={dangTao || !dongDon.length} title={dangTao ? 'Đang tạo đơn' : ''}>{dangTao ? 'Đang tạo…' : `Tạo ${gomDonDat(dongDon).length} đơn nháp`}</button>
           </>}>
@@ -369,7 +378,7 @@ export function BangGiaMuaPage() {
             ))}
             {canLyDo && (
               <div style={{ marginTop: 14 }}>
-                <label style={{ fontWeight: 600, fontSize: 13 }}>Lý do chọn giá cao hơn giá thấp nhất <b style={{ color: 'var(--bad)' }}>*</b></label>
+                <label style={{ fontWeight: 600, fontSize: 13 }}>Lý do không chọn giá thấp nhất <b style={{ color: 'var(--bad)' }}>*</b></label>
                 <textarea className={`input${loiLyDo && !lyDo.trim() ? ' thieu' : ''}`} value={lyDo} onChange={(e) => { setLyDo(e.target.value); setLoiLyDo(false); }} placeholder="VD: NCC giao nhanh hơn, còn hạn mức công nợ…" />
                 {loiLyDo && !lyDo.trim() && <div style={{ color: 'var(--bad)', fontSize: 12 }}>Nhập lý do trước khi tạo đơn.</div>}
               </div>
@@ -394,7 +403,7 @@ function KhungTai() {
 
 function KhongDuLieu({ text, datLai }: { text: string; datLai: () => void }) {
   return (
-    <div className="bgm-tt xam"><Info size={18} /><div><b>Không có dữ liệu so sánh</b>{text}
+    <div className="bgm-tt xam"><div><b>Không có mức giá phù hợp</b>{text}
       <div className="nut"><button className="btn" onClick={datLai}>Đặt lại bộ lọc</button><Link className="btn" to="/mua-hang/hop-dong">Đến Hợp đồng mua hàng</Link></div></div></div>
   );
 }
@@ -430,7 +439,7 @@ function ChiTiet({ r, sl, qtyText, setQty, chonK, onChon, nccCot, tenNcc, tenDv,
         <div className="bgm-wrap" style={{ maxHeight: 'none' }}>
           <table className="bgm-tb" style={{ width: '100%' }}>
             <thead><tr>
-              <th className="c" style={{ width: 56 }}>Chọn</th><th>Nhà cung cấp</th><th>Số hợp đồng</th><th>Chi nhánh thực hiện</th><th>ĐVT</th>
+              <th className="c" style={{ width: 56 }}>Chọn</th><th>Nhà cung cấp</th><th>Số hợp đồng</th><th>Chi nhánh thực hiện</th><th>ĐVT</th><th className="r" title="Bậc số lượng của chính sách CK đang áp theo SL dự kiến">Khoảng SL</th>
               <th className="r">Đơn giá gốc</th><th className="r">CK</th><th className="r">Đơn giá sau CK</th><th className="r">SL dự kiến</th><th className="r">Tổng tiền sau CK</th><th>Trạng thái</th><th className="r">Chênh lệch tổng</th>
             </tr></thead>
             <tbody>
@@ -444,7 +453,7 @@ function ChiTiet({ r, sl, qtyText, setQty, chonK, onChon, nccCot, tenNcc, tenDv,
                     <td className="c"><input type="radio" checked={Boolean(laSel)} disabled={!ok} onChange={() => onChon(k)} title={ok ? 'Chọn NCC này' : k.fix} /></td>
                     <td className="ten" title={tenNcc(k.partnerCode)}>{tenNcc(k.partnerCode)}</td>
                     <td><Link className="hd" to={`/mua-hang/hop-dong/chi-tiet?so=${encodeURIComponent(k.contractCode)}`} onClick={(e) => e.stopPropagation()}>{k.contractCode}</Link></td>
-                    <td>{tenDv}</td><td>{r.h.unit}</td>
+                    <td>{tenDv}</td><td>{r.h.unit}</td><td className="r">{k.khoangSL || 'Mọi SL'}</td>
                     <td className="r">{k.base ? f0(k.base) : ''}</td>
                     <td className="r">{k.ckPct ? pct(k.ckPct) : '0%'}</td>
                     <td className={`r${laMin ? ' gmin' : ''}`}>{k.net ? f0(k.net) : ''}</td>
@@ -454,7 +463,7 @@ function ChiTiet({ r, sl, qtyText, setQty, chonK, onChon, nccCot, tenNcc, tenDv,
                     <td className="r">{!ok ? '' : dl > 0 ? <span className="up">+{f0(dl)} (+{pct((dl / (r.min * sl)) * 100)})</span> : <span className="gmin">Thấp nhất</span>}</td>
                   </tr>
                 );
-              }) : <tr><td colSpan={12} style={{ color: 'var(--ink-500)' }}>Không NCC nào có giá hợp lệ tại {tenDv}.</td></tr>}
+              }) : <tr><td colSpan={13} style={{ color: 'var(--ink-500)' }}>Không NCC nào có giá hợp lệ tại {tenDv}.</td></tr>}
             </tbody>
           </table>
         </div>

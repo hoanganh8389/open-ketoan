@@ -20,6 +20,8 @@ export interface KetQuaGia {
   partnerCode: string; contractCode: string;
   /** Có giá: đơn giá gốc chưa thuế, % CK, đơn giá sau CK (cùng ĐVT hỏi), hiệu lực dòng giá. */
   base?: number; ckPct?: number; net?: number; validFrom?: string; validTo?: string; priceRowId?: string; taxCode?: string;
+  /** Khoảng SL của bậc CK đang áp (vd "50 – 99", "≥ 200"); '' = không theo bậc. */
+  khoangSL?: string;
 }
 export interface BoiCanhSoSanh {
   rows: SupplierProduct[]; contracts: HopDongSoSanh[]; policies: Policy[]; units: Record<string, ProductUnit[]>;
@@ -76,14 +78,21 @@ export function soSanhMotNcc(ctx: BoiCanhSoSanh, sku: string, partnerCode: strin
     const doc: PDoc = { id: 'so-sanh', kind: 'order', status: 'draft', docNo: '', docDate: ctx.date, branchCode: ctx.branch, partnerCode, contractCode: code, priceIncludesVat: false,
       lines: [{ lineKey: 'x', sku, name: '', unit, qty, price: goc, taxCode: tax, lineType: 'buy' }] } as PDoc;
     let ck = 0;
+    let khoangSL = '';
     try {
-      const l = computeDoc(doc, ctx.policies, { units: ctx.units }).lines[0];
+      const kq = computeDoc(doc, ctx.policies, { units: ctx.units });
+      const l = kq.lines[0];
       if (l && l.gross > 0) ck = (l.lineDiscount + (l.orderDiscount ?? 0)) / l.gross;
+      // Khoảng SL: bậc số lượng chính sách đã áp cho đơn giả định (bậc hiện tại → trước bậc kế tiếp).
+      const bac = kq.trace.find((t) => t.kind === 'qty_tier');
+      const tiers = (ctx.policies.find((p) => p.code === bac?.policy)?.rule.tiers as { from: number }[] | undefined) ?? [];
+      const tu = [...tiers].map((t) => t.from).sort((a, b) => a - b).filter((x) => x <= qty).pop();
+      if (bac && tu !== undefined) { const ke = tiers.map((t) => t.from).filter((x) => x > tu).sort((a, b) => a - b)[0]; khoangSL = ke !== undefined ? `${tu.toLocaleString('vi-VN')} – ${(ke - 1).toLocaleString('vi-VN')}` : `≥ ${tu.toLocaleString('vi-VN')}`; }
     } catch {
       // nuot-loi: chính sách lỗi khuôn không làm hỏng cả bảng — so sánh theo giá gốc (CK 0)
     }
     const net = Math.round(goc * (1 - ck));
-    return { ...base, code: 'ok', msg: '', fix: '', base: goc, ckPct: Math.round(ck * 10000) / 100, net, validFrom: f.row.validFrom, validTo: f.row.validTo, priceRowId: f.row.id, taxCode: tax };
+    return { ...base, code: 'ok', msg: '', fix: '', base: goc, ckPct: Math.round(ck * 10000) / 100, net, validFrom: f.row.validFrom, validTo: f.row.validTo, priceRowId: f.row.id, taxCode: tax, khoangSL };
   });
   const ok = out.filter((x) => x.code === 'ok');
   if (ok.length > 1) {
