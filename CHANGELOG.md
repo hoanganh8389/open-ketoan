@@ -12,6 +12,10 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+### Đổi
+<!-- [2026-12-11 08:00 AM kiennt] MH29 — thứ tự khai báo hợp đồng (đóng góp) -->
+- **Hợp đồng mua hàng (MH29):** thứ tự phần khai báo đổi thành 1 Thông tin hợp đồng → 2 **Phạm vi áp dụng** → 3 **Giá và chính sách** (chọn đơn vị thực hiện trước rồi mới khai giá / chính sách cho đơn vị). Hợp đồng mới: nút "Ghi hợp đồng" ở phần Phạm vi áp dụng, khai giá sau khi ghi.
+
 ## [0.5.0] - 2026-12-10
 <!-- [2026-12-10 07:27 PM Johnny Chu - Chu Hoàng Anh] CAT-0.5.0 — chuyển [Chưa phát hành] thành 0.5.0 (chủ dự án 2026-12-10, bước 5: cắt ngay, không chờ #1223); tóm theo PR / commit từ v0.4.1 -->
 Bản ổn định 0.5.0, cắt từ `dev` (gộp `main`) ngày 2026-12-10, **không qua bản thử rc** và **chưa gồm** đợt đổi tên bốn gói app sang `@ketoan/*` (#1223, còn mở). Ứng dụng chạy trên lõi open-silk **0.8.0-beta.16** (0.4.1: beta.13).
