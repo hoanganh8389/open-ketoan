@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 6
+      "count": 5
     },
     {
       "key": "merging",
@@ -25,7 +25,7 @@
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 88
+      "count": 89
     },
     {
       "key": "paused",
@@ -11573,14 +11573,8 @@
       "title": "Bước 6: đổi bốn gói app @bizcity/ui-kit, @bizcity/kernel, @bizcity/vn-rulepacks, @bizcity/cli sang @ketoan/ (Q046-2) — tránh va tên khi lõi phát hành @bizcity/…",
       "priority": "P1",
       "status": "partial",
-      "column": "doing",
-      "claim": {
-        "who": "Johnny Chu - Chu Hoàng Anh (lane R, phiên Claude, s046-17)",
-        "branch": "feat/s046-17-doi-ten-ketoan",
-        "state": "đang làm",
-        "since": "2026-12-08",
-        "dot": "PHASE-046 · S046-17 — bước 6 lộ trình: đổi bốn gói app @bizcity/ui-kit, @bizcity/kernel, @bizcity/v…"
-      },
+      "column": "partial",
+      "claim": null,
       "modules": [
         "he-thong",
         "tong-hop"
