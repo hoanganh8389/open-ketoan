@@ -25,8 +25,8 @@ describe('MH39 so sánh chính sách giữa các chi nhánh', () => {
     const tid = (await db.selectFrom('tenants').select('id').where('code', '=', t.tenantCode).executeTakeFirstOrThrow()).id;
     for (const b of ['SS1', 'SS2']) await sql`INSERT INTO branches (tenant_id, code, name) VALUES (${tid}, ${b}, ${'Chi nhánh ' + b}) ON CONFLICT DO NOTHING`.execute(db);
     await sql`INSERT INTO item_classes (tenant_id, kind, code, name) VALUES (${tid}, 'brand', 'NB1', 'Nhãn 1'), (${tid}, 'brand', 'NB2', 'Nhãn 2')`.execute(db);
-    for (const [p, n] of [['NSS1', 'NCC 1'], ['NSS2', 'NCC 2']]) expect((await call(t, 'PUT', `/api/v1/partners/${p}`, { name: n, kind: 'supplier' })).status).toBeLessThan(300);
-    for (const [s, b] of [['910000001', 'NB1'], ['910000002', 'NB2']]) {
+    for (const [p, n] of [['NSS1', 'NCC 1'], ['NSS2', 'NCC 2']] as const) expect((await call(t, 'PUT', `/api/v1/partners/${p}`, { name: n, kind: 'supplier' })).status).toBeLessThan(300);
+    for (const [s, b] of [['910000001', 'NB1'], ['910000002', 'NB2']] as const) {
       expect((await call(t, 'PUT', `/api/v1/catalog/products/${s}?new=1`, { name: `Hàng ${s}`, unit: 'Hộp', units: [{ unit: 'Hộp', ratio: 1, isDefault: true }] })).status).toBe(200);
       await db.updateTable('products').set({ brand_code: b }).where('tenant_id', '=', tid).where('sku', '=', s).execute();
     }

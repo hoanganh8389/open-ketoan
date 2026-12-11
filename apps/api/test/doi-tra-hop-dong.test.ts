@@ -98,4 +98,37 @@ describe('Kiểm soát đổi trả theo hợp đồng', () => {
     const kq = kiemDoiTra(p, [nhap(10_000_000), p], { returnPct: 20 });
     expect(kq.tomTat).toContain('10%');
   });
+
+  // [2026-12-12 02:00 AM Nguyễn Văn Thủy] DOITRA — % riêng từng nhãn, giới hạn số lượng từng mã (đóng góp)
+  it('TH20: % riêng nhãn — A khai 30% (trả 24% không vượt), B theo mức chung 20% (trả 25% vượt)', () => {
+    const kq = kiemDoiTra(phieu('return', [dong({ price: 1_200_000, brandCode: 'A' }), dong({ price: 1_250_000, brandCode: 'B' })], { status: 'draft', docDate: '2026-12-10' }),
+      [nhap(5_000_000, 'A'), nhap(5_000_000, 'B')], { returnPct: 20, returnBrandPct: { A: 30 } });
+    expect(kq.vuot).toHaveLength(1);
+    expect(kq.vuot[0]).toContain('B');
+    expect(kq.vuot[0]).toContain('25%');
+  });
+
+  it('TH21: % riêng nhãn khi không có mức chung — nhãn không khai thì không giới hạn', () => {
+    const kq = kiemDoiTra(phieu('return', [dong({ price: 1_000_000, brandCode: 'A' }), dong({ price: 4_000_000, brandCode: 'B' })], { status: 'draft', docDate: '2026-12-10' }),
+      [nhap(5_000_000, 'A'), nhap(5_000_000, 'B')], { returnBrandPct: { A: 10 } });
+    expect(kq.vuot).toHaveLength(1);
+    expect(kq.vuot[0]).toContain('A');
+    expect(kq.tomTat).toContain('không giới hạn');
+  });
+
+  it('TH22: số lượng trả tối đa 10% từng mã — quy Thùng → Lon (1 thùng = 24 lon)', () => {
+    const tiLe = (_s: string, u: string) => (u === 'Thùng' ? 24 : 1);
+    const vao = phieu('receipt', [dong({ sku: 'S1', unit: 'Thùng', qty: 10, price: 240_000 })]);
+    const ok = kiemDoiTra(phieu('return', [dong({ sku: 'S1', unit: 'Lon', qty: 24, price: 10_000 })], { status: 'draft', docDate: '2026-12-10' }), [vao], { returnQtyPct: 10 }, { tiLe, dvtGoc: () => 'Lon' });
+    expect(ok.vuot).toEqual([]);
+    const qua = kiemDoiTra(phieu('return', [dong({ sku: 'S1', unit: 'Thùng', qty: 1, price: 240_000 }), dong({ sku: 'S1', unit: 'Lon', qty: 1, price: 10_000 })], { status: 'draft', docDate: '2026-12-10' }), [vao], { returnQtyPct: 10 }, { tiLe, dvtGoc: () => 'Lon' });
+    expect(qua.vuot).toHaveLength(1);
+    expect(qua.vuot[0]).toContain('S1');
+    expect(qua.vuot[0]).toContain('24 Lon');
+  });
+
+  it('TH23: số lượng — mã chưa nhập theo hợp đồng thì báo', () => {
+    const kq = kiemDoiTra(phieu('return', [dong({ sku: 'S9', qty: 1, price: 10_000 })], { status: 'draft', docDate: '2026-12-10' }), [nhap(1_000_000)], { returnQtyPct: 10 });
+    expect(kq.vuot.join(' ')).toContain('S9');
+  });
 });
