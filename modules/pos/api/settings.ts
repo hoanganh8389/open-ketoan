@@ -182,6 +182,13 @@ export async function receiptSettings(ctx: Pick<ActionContext, 'settings'>): Pro
 }
 
 /** NT-BH-109: cổng đơn online (màn shop + khoá bot + đơn máy bán mang onlineOrderId) chỉ chạy khi BH17 bật "Đơn online". Đọc ngoài giao dịch module. */
+// [2026-12-11 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-110: khoá công tắc hoá đơn chờ phát hành (đóng góp)
+export async function requireInvoiceHold(ctx: Pick<ActionContext, 'settings'>): Promise<void> {
+  if ((await ctx.settings.get<unknown>(POS_SETTING_KEYS.featureInvoiceHold)) !== true) {
+    throw Errors.forbidden('Tính năng Hoá đơn POS chờ kế toán phát hành đang tắt (BH17 Cài đặt bán hàng, khối Tính năng máy bán) (POS_EINVOICE_HOLD_OFF)');
+  }
+}
+
 export async function requireOnlineOrders(ctx: Pick<ActionContext, 'settings'>): Promise<void> {
   if ((await ctx.settings.get<unknown>(POS_SETTING_KEYS.featureOnlineOrders)) !== true) {
     throw Errors.forbidden('Tính năng Đơn online đang tắt (BH17 Cài đặt bán hàng, khối Tính năng máy bán) (POS_ONLINE_OFF)');

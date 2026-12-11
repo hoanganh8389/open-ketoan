@@ -44,6 +44,8 @@ type Values = {
   featureStockOthers: boolean;
   featureManualPromoAll: boolean;
   featureSellOnCredit: boolean;
+  // [2026-12-11 05:55 PM Võ Hoàng] NGHIEM-THU — NT-BH-109 / 110 / 111: khoá công tắc khối ⑦ còn thiếu trong kiểu (lỗi kiểu có sẵn với featureOnlineOrders) (đóng góp)
+  featureOnlineOrders: boolean; featureInvoiceHold: boolean; featureShipCollect: boolean;
 };
 // [2026-12-08 09:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-106 T3: khối ⑦ Tính năng máy bán — mỗi công tắc ghi tên tính năng, mặc định tắt (đóng góp)
 const FEATURES: { key: 'featureCustomerEdit' | 'featureStockOthers' | 'featureManualPromoAll' | 'featureSellOnCredit' | 'featureOnlineOrders' | 'featureInvoiceHold' | 'featureShipCollect'; label: string; on: string; off: string }[] = [
