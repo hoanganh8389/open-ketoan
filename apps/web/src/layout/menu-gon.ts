@@ -76,7 +76,7 @@ export const GON_DEFS: GonDef[] = [
     sections: [
       // [2026-12-08 09:10 AM Nguyễn Văn Thủy] VD — thêm lối Trả tiền nhà cung cấp (phiếu mua thanh toán sau) vào Hằng ngày (đóng góp)
       { label: 'Hằng ngày', paths: ['/mua-hang/tong-hop', '/mua-hang/hoa-don-ncc', '/mua-hang/doi-chieu-hoa-don', '/mua-hang/han-muc', '/mua-hang/tong-hop?loai=payment'] },
-      { label: 'Đặt hàng', paths: ['/mua-hang/dang-ky-max', '/mua-hang/ton-max', '/mua-hang/cong-thuc', '/mua-hang/dat-hang', '/mua-hang/chuyen-shop'] },
+      { label: 'Đặt hàng', paths: ['/mua-hang/dang-ky-max', '/mua-hang/ton-max', '/mua-hang/cong-thuc', '/mua-hang/dat-hang', '/mua-hang/bang-gia-mua', '/mua-hang/chuyen-shop'] }, // [2026-12-11 08:30 PM Nguyễn Văn Thủy] BGM (đóng góp)
       { label: 'Định kỳ', paths: ['/mua-hang/thuong', '/mua-hang/phan-bo', '/mua-hang/lo-han', '/mua-hang/qua-tang'] },
       { label: 'Công nợ phải trả', paths: ['/cong-no/phai-tra', '/cong-no/dat-coc', '/cong-no/yeu-cau-thanh-toan', '/nghiep-vu/can-tru-cong-no'] },
       // [2026-11-21 kiennt] NT-MH-005 — nhóm Khai báo của Mua hàng đổi tên thành Danh mục (đóng góp)

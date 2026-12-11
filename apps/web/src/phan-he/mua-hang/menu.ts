@@ -30,6 +30,8 @@ export const muaHangMenu: MenuItem[] = [
       { key: 'mh-ton-max', label: 'Định mức tồn kho tối đa', path: '/mua-hang/ton-max', code: 'MH16' },
       { key: 'mh-cong-thuc', label: 'Công thức đặt hàng', path: '/mua-hang/cong-thuc', code: 'MH18' },
       { key: 'mh-dat-hang', label: 'Phân tích đặt hàng', path: '/mua-hang/dat-hang', code: 'MH02' },
+      // [2026-12-11 08:30 PM Nguyễn Văn Thủy] BGM — Bảng giá mua (đóng góp)
+      { key: 'mh-bang-gia-mua', label: 'Bảng giá mua', path: '/mua-hang/bang-gia-mua', code: 'MH38' },
       { key: 'mh-chuyen-shop', label: 'Điều chuyển hàng về cửa hàng', path: '/mua-hang/chuyen-shop', code: 'MH19' },
     ],
   },
