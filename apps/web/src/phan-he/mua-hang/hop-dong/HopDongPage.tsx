@@ -188,7 +188,7 @@ const ghiChuCu = (c: ContractRow): { title: string; content: string }[] => ([
   ['Lãi chậm thanh toán', c.lateInterestPct ? `${c.lateInterestPct}%/năm` : ''], ['Đổi trả', c.returnTerms],
 ] as [string, string][]).filter(([, x]) => x && x.trim()).filter(([t]) => !c.otherTerms.some((o) => o.title === t)).map(([title, content]) => ({ title, content }));
 const fromRow = (c: ContractRow): ContractInput & { code: string } => ({ code: c.code, type: c.type, signingUnit: c.signingUnit, owner: c.owner, valueMode: c.valueMode, otherTerms: [...c.otherTerms, ...ghiChuCu(c)], autoRenew: c.autoRenew, custom: c.custom,
-  returnPct: c.returnPct, returnDays: c.returnDays, deposit: c.deposit, branchCreditMax: c.branchCreditMax, txLimit: c.txLimit, renewNoticeDays: c.renewNoticeDays, name: c.name, partnerCode: c.partnerCode, status: c.status, branchCodes: c.branchCodes, brandCodes: c.brandCodes, skus: c.skus, note: c.note,
+  returnPct: c.returnPct, returnDays: c.returnDays, returnDateMin: c.returnDateMin, returnDateMax: c.returnDateMax, deposit: c.deposit, branchCreditMax: c.branchCreditMax, txLimit: c.txLimit, renewNoticeDays: c.renewNoticeDays, name: c.name, partnerCode: c.partnerCode, status: c.status, branchCodes: c.branchCodes, brandCodes: c.brandCodes, skus: c.skus, note: c.note,
   signedDate: c.signedDate, startDate: c.startDate, endDate: c.endDate, value: c.value, pricesIncludeVat: c.pricesIncludeVat, vatRate: c.vatRate, signerSeller: c.signerSeller, signerBuyer: c.signerBuyer, deliveryPlace: c.deliveryPlace, freightBy: c.freightBy as ContractInput['freightBy'],
   // ô cũ giữ nguyên giá trị (hợp đồng đã duyệt không cho đổi các ô này ngoài phụ lục) — chỉ không hiện trên form, nội dung hiện ở Điều khoản bổ sung
   returnTerms: c.returnTerms, penaltyPct: c.penaltyPct, lateInterestPct: c.lateInterestPct, liquidatedDate: c.liquidatedDate, liquidationNote: c.liquidationNote });
@@ -209,8 +209,8 @@ const THE_PHU = new Set<string>(['lich-su', 'nhat-ky', 'thanh-ly']);
 const THE_TU_BUOC: Record<Buoc, The> = { 'thong-tin': 'hop-dong', 'dieu-khoan': 'hop-dong', scan: 'hop-dong', 'hang-hoa': 'gia', gia: 'gia', 'ky-tt': 'gia', 'dang-ky': 'chi-nhanh', 'phu-luc': 'lich-su', 'chung-tu': 'thuc-hien' };
 /** Điều khoản trên form chỉ đổi bằng phụ lục sau khi duyệt (máy chủ: LOCKED_AFTER_APPROVAL). */
 // [2026-11-30 08:00 AM Nguyễn Văn Thủy] hợp đồng đã duyệt: MỌI nội dung đổi qua phụ lục (không sửa đè), gồm tên, mô tả, điều khoản bổ sung, hàng hoá, phạm vi (đóng góp)
-const KHOA_DUYET = ['endDate', 'value', 'valueMode', 'returnPct', 'returnDays', 'deposit', 'txLimit', 'autoRenew', 'renewNoticeDays', 'name', 'note', 'otherTerms', 'brandCodes', 'skus', 'branchCodes', 'pricesIncludeVat', 'vatRate'] as const;
-const NHAN_KHOA: Record<string, string> = { endDate: 'Hiệu lực đến', value: 'Giá trị hợp đồng', valueMode: 'Kiểu giá trị', returnPct: 'Đổi trả tối đa %', returnDays: 'Đổi trả trong (ngày)', deposit: 'Tiền đặt cọc', txLimit: 'Hạn mức mỗi giao dịch', autoRenew: 'Tự gia hạn', renewNoticeDays: 'Báo trước gia hạn (ngày)', name: 'Tên hợp đồng', note: 'Mô tả hợp đồng', otherTerms: 'Điều khoản bổ sung', brandCodes: 'Nhãn hàng theo hợp đồng', skus: 'Mặt hàng theo hợp đồng', branchCodes: 'Phạm vi áp dụng (đơn vị)', pricesIncludeVat: 'Giá ghi trên hợp đồng gồm thuế', vatRate: 'Thuế suất quy đổi %' };
+const KHOA_DUYET = ['endDate', 'value', 'valueMode', 'returnPct', 'returnDays', 'returnDateMin', 'returnDateMax', 'deposit', 'txLimit', 'autoRenew', 'renewNoticeDays', 'name', 'note', 'otherTerms', 'brandCodes', 'skus', 'branchCodes', 'pricesIncludeVat', 'vatRate'] as const;
+const NHAN_KHOA: Record<string, string> = { endDate: 'Hiệu lực đến', value: 'Giá trị hợp đồng', valueMode: 'Kiểu giá trị', returnPct: 'Đổi trả tối đa %', returnDays: 'Đổi trả trong (ngày)', returnDateMin: 'Date hàng trả còn từ (ngày)', returnDateMax: 'Date hàng trả còn đến (ngày)', deposit: 'Tiền đặt cọc', txLimit: 'Hạn mức mỗi giao dịch', autoRenew: 'Tự gia hạn', renewNoticeDays: 'Báo trước gia hạn (ngày)', name: 'Tên hợp đồng', note: 'Mô tả hợp đồng', otherTerms: 'Điều khoản bổ sung', brandCodes: 'Nhãn hàng theo hợp đồng', skus: 'Mặt hàng theo hợp đồng', branchCodes: 'Phạm vi áp dụng (đơn vị)', pricesIncludeVat: 'Giá ghi trên hợp đồng gồm thuế', vatRate: 'Thuế suất quy đổi %' };
 
 // [2026-11-19 12:00 AM Nguyễn Văn Thủy] trang một hợp đồng mua — menu bước bên trái, mỗi bước một việc; thay hộp thoại nhiều thẻ (đóng góp)
 /**
@@ -386,11 +386,13 @@ function ChiTietHopDong() {
           : <DieuKhoanMoi value={dkMoi} onChange={setDkMoi} partnerCode={v.partnerCode} />}
       </>}
       {!xem && khungSua(<>
-        <details className="hd-nhom" open={Boolean(v.returnPct || v.returnDays || v.deposit || v.txLimit || v.autoRenew)}>
+        <details className="hd-nhom" open={Boolean(v.returnPct || v.returnDays || v.returnDateMin || v.returnDateMax || v.deposit || v.txLimit || v.autoRenew)}>
           <summary className="mh-h4" title="Căn cứ kiểm soát chứng từ trả lại hàng, theo dõi tiền đặt cọc, cảnh báo gia hạn">{laMua ? 'Điều kiện đổi trả' : 'Điều khoản khác của loại hợp đồng'}{v.returnPct || v.returnDays ? <span className="muted" style={{ fontWeight: 400 }}> · đã thiết lập</span> : null}</summary>
           <div className="hd-grid">
             {laMua && <Field label="Đổi trả tối đa (% giá trị)" tip="Phiếu trả hàng làm tổng trả vượt % này trên giá trị đã nhập theo hợp đồng → cảnh báo / chặn duyệt (mức ở Cài đặt mua hàng MH12)"><NumInput value={v.returnPct ?? 0} decimals={2} onChange={(n) => set({ returnPct: n || null })} /></Field>}
             {laMua && <Field label="Đổi trả trong (ngày)" tip="Phiếu trả hàng lập quá số ngày này kể từ phiếu nhập gốc → cảnh báo / chặn duyệt"><NumInput value={v.returnDays ?? 0} decimals={0} onChange={(n) => set({ returnDays: n || null })} /></Field>}
+            {/* [2026-12-12 09:00 AM Nguyễn Văn Thủy] DOITRA — date hàng trả còn từ … đến … ngày (đóng góp) */}
+            {laMua && <Field label="Date hàng trả còn (ngày)" tip="Hạn dùng còn lại của hàng trả tại ngày trả phải nằm trong khoảng này (NCC chỉ nhận hàng còn date dài: khai Từ; chỉ nhận hàng cận date: khai Đến). Trống = không kiểm"><span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><NumInput value={v.returnDateMin ?? 0} decimals={0} onChange={(n) => set({ returnDateMin: n || null })} placeholder="từ" /><span className="muted">–</span><NumInput value={v.returnDateMax ?? 0} decimals={0} onChange={(n) => set({ returnDateMax: n || null })} placeholder="đến" /></span></Field>}
             {v.type === 'retail' && <Field label="Hạn mức mỗi giao dịch" tip="Đơn đặt / phiếu nhập (chưa thuế) vượt số này phải duyệt ngoại lệ (bỏ trống = không giới hạn)"><NumInput value={v.txLimit ?? 0} decimals={0} onChange={(n) => set({ txLimit: n || null })} /></Field>}
             {co?.hasDeposit && <Field label="Tiền đặt cọc" tip="Số tiền cọc theo hợp đồng — kỳ đặt cọc ở thẻ Kỳ thanh toán"><NumInput value={v.deposit ?? 0} decimals={0} onChange={(n) => set({ deposit: n || null })} /></Field>}
             {co?.hasRenewal && <>
@@ -566,7 +568,7 @@ function XemThongTin({ c, v, laMua, coDoiTra }: { c: ContractRow; v: ContractInp
   const dk = v.otherTerms.filter((t) => t.title.trim() && t.content.trim());
   const chuan = dk.filter((t) => DK_CHUAN.includes(t.title));
   const bs = dk.filter((t) => !DK_CHUAN.includes(t.title));
-  const doiTra = c.returnPct || c.returnDays ? [c.returnPct ? `tối đa ${c.returnPct}% giá trị` : '', c.returnDays ? `trong ${c.returnDays} ngày` : ''].filter(Boolean).join(', ') : null;
+  const doiTra = c.returnPct || c.returnDays || c.returnDateMin || c.returnDateMax ? [c.returnPct ? `tối đa ${c.returnPct}% giá trị` : '', c.returnDays ? `trong ${c.returnDays} ngày` : '', c.returnDateMin || c.returnDateMax ? `date còn ${c.returnDateMin && c.returnDateMax ? `${c.returnDateMin}–${c.returnDateMax}` : c.returnDateMin ? `≥ ${c.returnDateMin}` : `≤ ${c.returnDateMax}`} ngày` : ''].filter(Boolean).join(', ') : null;
   const dieuKhoan: DongXem[] = [
     ['Thời hạn thanh toán', tt ? ruleText(tt) : null], ['Hạn mức công nợ', hm ? `${vnd(Number((hm.rule as { limit?: number }).limit ?? 0))} đ` : null],
     ...chuan.map((t) => [t.title === 'Địa điểm giao hàng' ? 'Điều kiện giao nhận' : t.title, t.content] as DongXem),

@@ -1,7 +1,7 @@
 /** BH16 thẻ Tổng quan (NT-BH-083 C2): khung thẻ biểu đồ có "Xem bảng", thanh ngang, cột theo giờ — tự vẽ bằng HTML, không thêm thư viện. */
 // [2026-12-03 05:50 PM Võ Hoàng] NGHIEM-THU — NT-BH-083: thẻ biểu đồ BH16 (đóng góp)
 import { useState, type ReactNode } from 'react';
-import { Modal } from '@bizcity/ui-kit';
+import { Modal } from '@ketoan/ui-kit';
 import { gioText, type Gio, type Thanh } from './bieu-do';
 
 const MAU = 'var(--brand-600, #1f66a3)';

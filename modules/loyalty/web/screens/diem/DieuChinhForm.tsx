@@ -4,7 +4,7 @@
  * (đọc điểm của khách), thiếu lý do, số 0. Máy chủ kiểm lại và trả mọi lỗi một lần theo ô.
  */
 import { useState } from 'react';
-import { BranchPicker, ErrorBox, Modal, errorText, useApi, useMutation, useQuery } from '@bizcity/ui-kit';
+import { BranchPicker, ErrorBox, Modal, errorText, useApi, useMutation, useQuery } from '@ketoan/ui-kit';
 import { Err, Lbl, NumIn, TextIn } from './parts';
 import { M, fieldErrorsOf, useLeaveGuard } from './model';
 

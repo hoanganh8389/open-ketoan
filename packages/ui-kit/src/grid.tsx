@@ -1,7 +1,7 @@
 // @bizcity-layer P ui-kit
 // [2026-11-12 10:00 PM Võ Hoàng] POS-UIKIT — BIZCITY-EXTENSION 1.4.0-draft §3b: bảng lưới, thẻ chỉ số, bộ tham số kỳ / chi nhánh, ô chọn cho màn module (đóng góp)
 /**
- * Phần mở rộng 1.4.0-draft của @bizcity/ui-kit (BIZCITY-EXTENSION §3b). Như các thành phần cũ: ở đây chỉ có CHỮ KÝ (hợp đồng) và
+ * Phần mở rộng 1.4.0-draft của @ketoan/ui-kit (BIZCITY-EXTENSION §3b). Như các thành phần cũ: ở đây chỉ có CHỮ KÝ (hợp đồng) và
  * hàm chuyển; bản thật là chính thành phần Core (DataGrid, KpiCards, FilterLayout…) do khung giao diện đăng ký bằng provideUiKit.
  * Props là TẬP CON của thành phần Core — Core thêm props mới không làm vỡ module; muốn dùng thêm props thì thêm vào hợp đồng.
  */

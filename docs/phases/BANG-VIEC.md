@@ -7,11 +7,11 @@
 |---|---|
 | Đang làm | 4 |
 | Chờ merge | 0 |
-| Bị chặn | 38 |
+| Bị chặn | 37 |
 | Chưa ai nhận | 220 |
 | Chờ đủ tín hiệu | 90 |
 | Hoãn | 3 |
-| Xong | 393 |
+| Xong | 394 |
 | **Tổng** | **748** |
 
 ## Theo phân hệ (R-FLOW-10)
@@ -25,9 +25,9 @@
 | quy | 0 | 0 | 0 | 1 | 1 |
 | chung-tu | 74 | 5 | 0 | 29 | 108 |
 | cong-no | 0 | 0 | 3 | 10 | 13 |
-| tong-hop | 51 | 18 | 4 | 50 | 123 |
+| tong-hop | 52 | 18 | 4 | 49 | 123 |
 | thue | 14 | 2 | 0 | 12 | 28 |
-| he-thong | 199 | 41 | 1 | 74 | 315 |
+| he-thong | 200 | 41 | 1 | 73 | 315 |
 | *(chưa gắn phân hệ)* | 15 | 0 | 0 | 1 | 16 |
 
 ## Đang làm (4)
@@ -43,7 +43,7 @@
 
 —
 
-## Bị chặn (38)
+## Bị chặn (37)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -80,7 +80,6 @@
 | [S040-20](PHASE-040-DOCUMENT-CONTINUITY-TIEN-DO-TRU-COT/40-MASTER-CHECKLIST.md#L29) | PHASE-040 | he-thong | Chủ tài khoản: mở lại GitHub Actions (Q040-3); bật bảo vệ main — PR + 1 người duyệt, check bắt buộc sau khi C… | P0 | — |
 | [S044-2](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L12) | PHASE-044 | tong-hop · cong-no | Chủ dự án duyệt D044-1..8; Nhóm Lõi trả Q044-1, Q044-2 | P2 | — |
 | [S045-10](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L19) | PHASE-045 | he-thong · tong-hop | UAR-05A: open-cake chạy qua Runner, đạt parity | P0 | — |
-| [S045-14](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L23) | PHASE-045 | he-thong · tong-hop | B5: diễn tập cài mới + nâng cấp trên bản sao DB, sao lưu / khôi phục, lùi / tiến; AT-28 — lane R làm thay lan… | P0 | — |
 | [S046-3](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L14) | PHASE-046 | he-thong · tong-hop | Đợt 1: xoá runtime cũ cùng PHASE-045 B6 (S045-15): main.ts, observability, metrics.routes, module.actions, db… | P0 | — |
 | [S046-6](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L17) | PHASE-046 | he-thong · tong-hop | Đợt 3a: khung selfcheck lên lõi (packages/conformance), app giữ check N làm plugin + baseline.json | P2 | — |
 | [S046-7](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L18) | PHASE-046 | he-thong · tong-hop | Đợt 3b: @bizcity/cli ở lõi; app đăng ký lệnh kế toán | P2 | — |
@@ -414,6 +413,6 @@
 | [S019-19](PHASE-019-BAN-DIEU-TRA-NHA-PHAT-TRIEN/40-MASTER-CHECKLIST.md#L28) | PHASE-019 | he-thong | Công cụ MCP chỉ đọc cho máy dev — agent tự tra trace (D019-8 (2)) | P3 | — |
 | [S029-34](PHASE-029-CHUAN-HOA-CHUNG-TU-GOC-TRUY-VET/40-MASTER-CHECKLIST.md#L43) | PHASE-029 | chung-tu | RV-R1-08: cửa nạp từ chối cùng phiên bản khác nội dung (409 CONFLICT + VERSIONCONTENTMISMATCH); force kèm lý … | P1 | — |
 
-## Xong (393)
+## Xong (394)
 
 Chỉ đếm; xem từng việc ở checklist của phase.

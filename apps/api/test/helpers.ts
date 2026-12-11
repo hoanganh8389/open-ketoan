@@ -12,7 +12,7 @@ import pg from 'pg';
 import { env } from '../src/config/env.js';
 import type { Database } from '../src/db/types.js';
 import { registerDiagnostics, runDiagnostics } from '../src/modules/system/diagnostics.js';
-import { LEDGER_DIAGNOSTICS } from '@bizcity/kernel/modules/ledger/ledger.diagnostics';
+import { LEDGER_DIAGNOSTICS } from '@ketoan/kernel/modules/ledger/ledger.diagnostics';
 import { inject } from 'vitest';
 
 // [2026-12-08 06:50 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-13 B4a (B4-PARITY §1): một chỗ dựng app cho test, chọn đường chạy.

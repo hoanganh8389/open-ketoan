@@ -8,7 +8,7 @@
  * Máy chủ trả mọi lỗi một lần, tô đỏ đúng ô (đường dẫn policies.0.…, target).
  */
 import { useMemo, useState, type ReactNode } from 'react';
-import { FormPage, errorText, useApi, useCan, useMutation, useQuery, NgayInput } from '@bizcity/ui-kit';
+import { FormPage, errorText, useApi, useCan, useMutation, useQuery, NgayInput } from '@ketoan/ui-kit';
 import { ApDungCho } from './ApDungCho';
 import { Err } from './parts';
 import {

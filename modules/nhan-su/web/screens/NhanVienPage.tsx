@@ -1,7 +1,7 @@
 /** NSU02 Hồ sơ nhân viên (PHASE-044 B1) — danh sách + form. Danh sách không hiện CCCD / MST / tài khoản: chỉ mở hồ sơ mới thấy. */
 // [2026-12-07 08:28 AM khanhtd] PHASE-044 — B1 (S044-3): màn hồ sơ nhân viên (đóng góp)
 import { useState } from 'react';
-import { BranchCheckList, DataGrid, ErrorBox, FilterLayout, PageHeader, errorText, useApi, useCan, useQuery, type GridColumn } from '@bizcity/ui-kit';
+import { BranchCheckList, DataGrid, ErrorBox, FilterLayout, PageHeader, errorText, useApi, useCan, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import { EMP_STATUS, M, P, REGION, type DanhMuc, type Employee } from '../lib';
 import { NhanVienForm } from './NhanVienForm';
 
