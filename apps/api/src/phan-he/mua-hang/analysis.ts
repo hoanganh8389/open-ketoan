@@ -671,19 +671,18 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
     else {
       const { terms } = await contractTermsAt(trx, tenantId, doc.contractCode, doc.docDate.slice(0, 10));
       issues.push(...await contractScopeIssues(trx, tenantId, doc, terms, isObligationDoc(doc.kind, doc.refIds)));
-      const pct = Number(terms.returnPct ?? 0);
-      if (doc.kind === 'return' && pct > 0) {
-        const cuaHd = (d: StoredDoc) => (d.contractCode ?? '') === doc.contractCode && d.id !== doc.id && d.status === 'approved';
-        const nhap = docs.filter((d) => cuaHd(d) && (d.kind === 'receipt' || d.kind === 'exchange')).reduce((t, d) => t + (d.totals?.beforeTax ?? 0), 0);
-        const tra = docs.filter((d) => cuaHd(d) && d.kind === 'return').reduce((t, d) => t + (d.totals?.beforeTax ?? 0), 0) + calc.beforeTax;
-        if (nhap > 0 && (tra / nhap) * 100 > pct) issues.push({ rule: 'doi-tra', text: `Trả hàng theo hợp đồng ${doc.contractCode} lên ${((tra / nhap) * 100).toFixed(1)}% giá trị đã nhập — vượt tỷ lệ đổi trả ${pct}% của hợp đồng` });
-      }
-      // [2026-11-30 12:30 AM Nguyễn Văn Thủy] HD — GĐ11 "khai là dùng": Đổi trả trong N ngày — phiếu trả quá N ngày kể từ phiếu nhập gốc (đóng góp)
-      const soNgay = Number(terms.returnDays ?? 0);
-      if (doc.kind === 'return' && soNgay > 0 && doc.refIds?.length) {
-        const goc = docs.filter((d) => doc.refIds!.includes(d.id) && (d.kind === 'receipt' || d.kind === 'exchange')).map((d) => d.docDate.slice(0, 10)).sort()[0];
-        const qua = goc ? Math.round((Date.parse(doc.docDate.slice(0, 10)) - Date.parse(goc)) / 86_400_000) : 0;
-        if (goc && qua > soNgay) issues.push({ rule: 'doi-tra', text: `Trả hàng sau ${qua} ngày kể từ phiếu nhập ${goc.split('-').reverse().join('/')} — hợp đồng ${doc.contractCode} chỉ cho đổi trả trong ${soNgay} ngày` });
+      // [2026-12-12 09:00 AM Nguyễn Văn Thủy] DOITRA — đổi trả: tỷ lệ cả hợp đồng + từng nhãn hàng, trong N ngày, date hàng trả; luôn hiện
+      //   mức đã dùng / còn được trả cho người lập (thông tin), điểm vượt theo quy tắc kiểm soát "doi-tra" (đóng góp)
+      if (doc.kind === 'return' || doc.kind === 'exchange') {
+        const { kiemDoiTra } = await import('@bizcity/mua-hang-domain');
+        const coNhan = await withBrands(trx, tenantId, doc);
+        const maNhan = [...new Set(coNhan.lines.map((l) => l.brandCode).filter((x): x is string => Boolean(x)))];
+        const tenNhan = new Map(maNhan.length ? (await trx.selectFrom('item_classes').select(['code', 'name']).where('tenant_id', '=', tenantId).where('code', 'in', maNhan).execute()).map((r) => [r.code, r.name]) : []);
+        const num = (v: unknown) => (v === null || v === undefined || v === '' ? null : Number(v));
+        const kq = kiemDoiTra({ ...coNhan, id: (doc as { id?: string }).id }, docs, { returnPct: num(terms.returnPct), returnDays: num(terms.returnDays), returnDateMin: num(terms.returnDateMin), returnDateMax: num(terms.returnDateMax) },
+          { tenNhan: (c) => tenNhan.get(c) ?? c });
+        if (kq.tomTat) checks.push({ level: 'info', code: 'return_usage', text: kq.tomTat });
+        for (const t of kq.vuot) issues.push({ rule: 'doi-tra', text: t });
       }
     }
   }

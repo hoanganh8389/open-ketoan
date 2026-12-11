@@ -128,3 +128,35 @@ export function gomDonDat<T extends { partnerCode: string; contractCode: string 
   }
   return [...m.values()];
 }
+
+// [2026-12-12 10:00 AM Nguyễn Văn Thủy] BGM — giá mua nội bộ so với NCC (yêu cầu 20) (đóng góp)
+/** Giá nhập gần nhất từ đơn vị nội bộ (API /purchase/internal-prices). */
+export interface LanNhapNoiBo { sku: string; partnerCode: string; branchCode: string; unit: string; price: number; docNo: string; docDate: string }
+export interface GiaNoiBo {
+  /** Đơn giá chưa thuế theo ĐVT hỏi. */
+  gia: number;
+  /** Nguồn: bảng giá của đơn vị nội bộ, hay giá trên phiếu nhập nội bộ gần nhất. */
+  nguon: 'bang_gia' | 'phieu_nhap';
+  partnerCode: string; docNo?: string; docDate?: string; branchCode?: string;
+}
+/**
+ * Giá mua nội bộ của một mã tại đơn vị / ngày đang so sánh: bảng giá của đơn vị nội bộ (thấp nhất, giá riêng đơn vị → cấp trên → Công ty)
+ * trước; chưa có thì giá trên phiếu nhập nội bộ gần nhất (≤ ngày áp dụng; chi nhánh nhận gần đơn vị đang xem trước, không có thì mọi chi nhánh).
+ * Không có → null. Giá nội bộ là THAM KHẢO để so — không vào "giá thấp nhất" của NCC, không lập đơn đặt.
+ */
+export function giaNoiBo(ctx: Pick<BoiCanhSoSanh, 'units' | 'branchUp' | 'date' | 'taxOf'>, sku: string, unit: string,
+  nb: { partners: string[]; rows: SupplierProduct[]; last: LanNhapNoiBo[] }): GiaNoiBo | null {
+  const units = ctx.units[sku] ?? [];
+  const tuBang = nb.partners.flatMap((p): GiaNoiBo[] => {
+    const f = priceFor(nb.rows.filter((r) => r.partnerCode === p), { date: ctx.date, partnerCode: p, sku, unit, branchCodes: ctx.branchUp }, units);
+    if (!f) return [];
+    return [{ gia: giaGoc(f.row, f.price, f.row.taxCode || ctx.taxOf?.(sku) || 'V08'), nguon: 'bang_gia', partnerCode: p, branchCode: f.row.branchCode }];
+  }).sort((a, b) => a.gia - b.gia)[0];
+  if (tuBang) return tuBang;
+  const ds = nb.last.filter((x) => x.sku === sku && nb.partners.includes(x.partnerCode) && x.docDate <= ctx.date);
+  const gan = (x: LanNhapNoiBo) => { const i = ctx.branchUp.indexOf(x.branchCode); return i < 0 ? 999 : i; };
+  const x = ds.sort((a, b) => gan(a) - gan(b) || b.docDate.localeCompare(a.docDate))[0];
+  if (!x) return null;
+  const gia = roundMoney((x.price / ratioOf(units, x.unit)) * ratioOf(units, unit));
+  return { gia, nguon: 'phieu_nhap', partnerCode: x.partnerCode, docNo: x.docNo, docDate: x.docDate, branchCode: x.branchCode };
+}

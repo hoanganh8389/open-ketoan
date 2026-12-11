@@ -75,6 +75,9 @@ export const contractInput = z.object({
   /** Đổi trả: tối đa % giá trị hàng đã mua, trong số ngày kể từ ngày nhận. */
   returnPct: z.number().min(0).max(100).nullish(),
   returnDays: z.number().int().min(0).max(3650).nullish(),
+  // [2026-12-12 09:00 AM Nguyễn Văn Thủy] DOITRA — date hàng trả còn từ … đến … ngày (đóng góp)
+  returnDateMin: z.number().int().min(0).max(3650).nullish(),
+  returnDateMax: z.number().int().min(0).max(3650).nullish(),
   /** Tiền đặt cọc (thuê, dịch vụ…). */
   deposit: z.number().min(0).nullish(),
   // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ5: khung HO — hạn mức công nợ tối đa một đơn vị được đăng ký (đóng góp)
@@ -98,7 +101,7 @@ export interface ContractRow {
   appApproved: number; appPending: number; appScope: number;
   /** Duyệt: người gửi / duyệt / từ chối, lúc nào, lý do từ chối / huỷ. */
   submittedBy: string; submittedAt: string | null; approvedBy: string; approvedAt: string | null; rejectReason: string; cancelReason: string;
-  signingUnit: string; owner: string; valueMode: 'estimate' | 'cap'; otherTerms: { title: string; content: string }[]; returnPct: number | null; returnDays: number | null;
+  signingUnit: string; owner: string; valueMode: 'estimate' | 'cap'; otherTerms: { title: string; content: string }[]; returnPct: number | null; returnDays: number | null; returnDateMin: number | null; returnDateMax: number | null;
   deposit: number | null; branchCreditMax: number | null; txLimit: number | null; autoRenew: boolean; renewNoticeDays: number | null; custom: Record<string, string>;
   code: string; name: string; partnerCode: string; partnerName: string; signedDate: string | null; startDate: string | null; endDate: string | null;
   status: (typeof CONTRACT_STATUS)[number]; statusText: string; branchCodes: string[]; brandCodes: string[]; skus: string[];
@@ -161,7 +164,7 @@ export async function listContracts(trx: Db, tenantId: string, f: { partnerCode?
       submittedBy: String(x.submittedBy ?? ''), submittedAt: typeof x.submittedAt === 'string' ? x.submittedAt : null, approvedBy: String(x.approvedBy ?? ''), approvedAt: typeof x.approvedAt === 'string' ? x.approvedAt : null,
       rejectReason: String(x.rejectReason ?? ''), cancelReason: String(x.cancelReason ?? ''),
       type: String(x.type || 'other'), signingUnit: String(x.signingUnit ?? ''), owner: String(x.owner ?? ''), valueMode: x.valueMode === 'cap' ? 'cap' : 'estimate',
-      otherTerms: Array.isArray(x.otherTerms) ? (x.otherTerms as { title: string; content: string }[]) : [], returnPct: num('returnPct'), returnDays: num('returnDays'),
+      otherTerms: Array.isArray(x.otherTerms) ? (x.otherTerms as { title: string; content: string }[]) : [], returnPct: num('returnPct'), returnDays: num('returnDays'), returnDateMin: num('returnDateMin'), returnDateMax: num('returnDateMax'),
       deposit: num('deposit'), branchCreditMax: num('branchCreditMax'), txLimit: num('txLimit'), autoRenew: x.autoRenew === true, renewNoticeDays: num('renewNoticeDays'),
       custom: x.custom && typeof x.custom === 'object' && !Array.isArray(x.custom) ? (x.custom as Record<string, string>) : {},
       code: r.code, name: r.name, partnerCode: String(x.partnerCode ?? ''), partnerName: pName.get(String(x.partnerCode ?? '')) ?? '',
@@ -312,7 +315,7 @@ export async function saveContract(trx: Db, tenantId: string, actorName: string,
     penaltyPct: b.penaltyPct ?? undefined, lateInterestPct: b.lateInterestPct ?? undefined,
     liquidatedDate: b.status === 'liquidated' ? (b.liquidatedDate ?? undefined) : undefined, liquidationNote: b.status === 'liquidated' ? b.liquidationNote : undefined,
     signingUnit: b.signingUnit, owner: b.owner, valueMode: b.valueMode === 'cap' ? 'cap' : undefined, otherTerms: b.otherTerms.length ? b.otherTerms : undefined,
-    returnPct: b.returnPct ?? undefined, returnDays: b.returnDays ?? undefined, deposit: b.deposit ?? undefined, branchCreditMax: b.branchCreditMax ?? undefined, txLimit: b.txLimit ?? undefined, autoRenew: b.autoRenew || undefined, renewNoticeDays: b.renewNoticeDays ?? undefined,
+    returnPct: b.returnPct ?? undefined, returnDays: b.returnDays ?? undefined, returnDateMin: b.returnDateMin ?? undefined, returnDateMax: b.returnDateMax ?? undefined, deposit: b.deposit ?? undefined, branchCreditMax: b.branchCreditMax ?? undefined, txLimit: b.txLimit ?? undefined, autoRenew: b.autoRenew || undefined, renewNoticeDays: b.renewNoticeDays ?? undefined,
     custom: Object.keys(b.custom).filter((k) => b.custom[k]?.trim()).length ? Object.fromEntries(Object.entries(b.custom).filter(([, v]) => v?.trim())) : undefined,
     aiScan: b.aiScan ?? old.aiScan ?? undefined,
     createdBy: (old.createdBy as string | undefined) ?? actorName,
@@ -337,7 +340,7 @@ const LABEL: Record<string, string> = {
   name: 'Tên', note: 'Ghi chú', partnerCode: 'NCC', signedDate: 'Ngày ký', startDate: 'Hiệu lực từ', endDate: 'Hiệu lực đến', status: 'Trạng thái', branchCodes: 'Chi nhánh', brandCodes: 'Nhãn hàng',
   skus: 'Mặt hàng', value: 'Giá trị (chưa thuế)', pricesIncludeVat: 'Giá ghi gồm thuế', vatRate: 'Thuế suất quy đổi %', signerSeller: 'Người ký bên bán', signerBuyer: 'Người ký bên mua', deliveryPlace: 'Địa điểm giao', freightBy: 'Chi phí vận chuyển', returnTerms: 'Đổi trả',
   penaltyPct: 'Phạt vi phạm %', lateInterestPct: 'Lãi chậm trả %', liquidatedDate: 'Ngày thanh lý', liquidationNote: 'Ghi chú thanh lý',
-  signingUnit: 'Đơn vị ký', owner: 'Người phụ trách', valueMode: 'Kiểu giá trị', otherTerms: 'Điều khoản khác', returnPct: 'Đổi trả tối đa %', returnDays: 'Đổi trả trong (ngày)',
+  signingUnit: 'Đơn vị ký', owner: 'Người phụ trách', valueMode: 'Kiểu giá trị', otherTerms: 'Điều khoản khác', returnPct: 'Đổi trả tối đa %', returnDays: 'Đổi trả trong (ngày)', returnDateMin: 'Date hàng trả còn từ (ngày)', returnDateMax: 'Date hàng trả còn đến (ngày)',
   deposit: 'Tiền cọc', branchCreditMax: 'Hạn mức tối đa mỗi đơn vị', txLimit: 'Hạn mức mỗi giao dịch', autoRenew: 'Tự gia hạn', renewNoticeDays: 'Báo trước gia hạn (ngày)', custom: 'Thông tin riêng',
 };
 const text = (k: string, v: unknown) => (v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length) ? '—'

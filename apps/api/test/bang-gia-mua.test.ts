@@ -6,7 +6,7 @@
  * quy đổi ĐVT, gom đơn theo NCC + hợp đồng.
  */
 import { describe, expect, it } from 'vitest';
-import { gomDonDat, oSoSanh, soSanhMotNcc, type BoiCanhSoSanh, type HopDongSoSanh, type Policy, type SupplierProduct } from '@bizcity/mua-hang-domain';
+import { giaNoiBo, gomDonDat, oSoSanh, soSanhMotNcc, type BoiCanhSoSanh, type HopDongSoSanh, type Policy, type SupplierProduct } from '@bizcity/mua-hang-domain';
 
 const gia = (o: Partial<SupplierProduct>): SupplierProduct => ({ sku: 'SUA1', unit: 'Hộp', price: 100_000, priceIncludesVat: false, warnPct: 0, isActive: true, validFrom: '2026-01-01', taxCode: 'V08', ...o });
 const hd = (o: Partial<HopDongSoSanh>): HopDongSoSanh => ({ code: 'HD1', partnerCode: 'N1', status: 'active', startDate: '2026-01-01', endDate: '2026-12-31', branchCodes: [], ...o });
@@ -135,5 +135,25 @@ describe('Bảng giá mua — so sánh giá NCC theo hợp đồng', () => {
       { sku: 'C', partnerCode: 'N1', contractCode: 'HD9' }, { sku: 'D', partnerCode: 'N2', contractCode: 'HD2' },
     ]);
     expect(g.map((x) => `${x.partnerCode}|${x.contractCode}:${x.dong.map((d) => d.sku).join('')}`)).toEqual(['N1|HD1:AB', 'N1|HD9:C', 'N2|HD2:D']);
+  });
+
+  // ---- Giá mua nội bộ so với NCC (yêu cầu 20)
+  const nb = (o: Partial<Parameters<typeof giaNoiBo>[3]> = {}) => ({ partners: ['NB1', 'NB2'], rows: [], last: [], ...o });
+  const lan = (o: Partial<{ sku: string; partnerCode: string; branchCode: string; unit: string; price: number; docNo: string; docDate: string }>) =>
+    ({ sku: 'SUA1', partnerCode: 'NB1', branchCode: 'CN1', unit: 'Hộp', price: 90_000, docNo: 'NM1', docDate: '2026-12-01', ...o });
+
+  it('TH16: giá nội bộ — ưu tiên bảng giá của đơn vị nội bộ (lấy mức thấp nhất, quy về chưa thuế)', () => {
+    const k = giaNoiBo(ctx({}), 'SUA1', 'Hộp', nb({ rows: [gia({ partnerCode: 'NB1', price: 97_200, priceIncludesVat: true }), gia({ partnerCode: 'NB2', price: 95_000 })], last: [lan({ price: 50_000 })] }));
+    expect(k).toMatchObject({ gia: 90_000, nguon: 'bang_gia', partnerCode: 'NB1' });
+  });
+
+  it('TH17: chưa có bảng giá nội bộ → giá phiếu nhập nội bộ gần nhất, chi nhánh đang xem trước, quy đổi ĐVT', () => {
+    const k = giaNoiBo(ctx({}), 'SUA1', 'Thùng', nb({ last: [lan({ branchCode: 'CN9', price: 80_000, docDate: '2026-12-05', docNo: 'NM9' }), lan({ price: 90_000, docNo: 'NM1' })] }));
+    expect(k).toMatchObject({ gia: 2_160_000, nguon: 'phieu_nhap', docNo: 'NM1' });
+  });
+
+  it('TH18: phiếu nhập nội bộ sau ngày áp dụng không tính; không có nguồn → không có giá nội bộ', () => {
+    expect(giaNoiBo(ctx({}), 'SUA1', 'Hộp', nb({ last: [lan({ docDate: '2026-12-20' })] }))).toBeNull();
+    expect(giaNoiBo(ctx({}), 'SUA1', 'Hộp', nb({ partners: [] , last: [lan({})] }))).toBeNull();
   });
 });

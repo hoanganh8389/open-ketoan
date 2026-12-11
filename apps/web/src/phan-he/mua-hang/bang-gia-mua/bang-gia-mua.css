@@ -134,3 +134,14 @@
 .bgm-o-ly { font-size: 12px; color: var(--ink-400); }
 .bgm-vat { display: block; font-size: 11px; color: var(--ink-400); line-height: 1.1; }
 .bgm-an { padding: 8px 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-500); background: #fafbfd; }
+
+/* [2026-12-12 10:00 AM Nguyễn Văn Thủy] BGM — giá mua nội bộ so với NCC (đóng góp) */
+.bgm-tb th.bgm-nb-h { background: #f3f0fb; color: #5b3fb0; }
+.bgm-tb td.bgm-nb { background: #fbfaff; line-height: 1.15; }
+.bgm-tb td.bgm-nb b { font-weight: 600; }
+.bgm-nb-so { display: block; font-size: 11px; color: var(--ink-400); }
+.tot-hon { color: var(--ok); }
+.kem-hon { color: #9a4a00; }
+.bgm-tag.nb { background: #f1edfb; color: #5b3fb0; }
+.bgm-nb-dong { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 14px; font-size: 13px; border-color: #ddd4f5; background: #fbfaff; }
+.bgm-nb-dong .bgm-nb-nguon { margin-left: auto; font-size: 12px; }

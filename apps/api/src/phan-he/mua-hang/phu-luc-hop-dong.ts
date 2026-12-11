@@ -20,6 +20,9 @@ export const APPENDIX_FIELDS: Record<string, { label: string; kieu: Kieu; max?: 
   paymentTermDays: { label: 'Hạn thanh toán (ngày)', kieu: 'int' },
   returnPct: { label: 'Đổi trả tối đa %', kieu: 'pct', max: 100 },
   returnDays: { label: 'Đổi trả trong (ngày)', kieu: 'int' },
+  // [2026-12-12 09:00 AM Nguyễn Văn Thủy] DOITRA — date hàng trả còn từ … đến … ngày (đóng góp)
+  returnDateMin: { label: 'Date hàng trả còn từ (ngày)', kieu: 'int' },
+  returnDateMax: { label: 'Date hàng trả còn đến (ngày)', kieu: 'int' },
   returnTerms: { label: 'Điều kiện đổi trả', kieu: 'text' },
   deposit: { label: 'Tiền đặt cọc', kieu: 'number' },
   branchCreditMax: { label: 'Hạn mức công nợ tối đa mỗi đơn vị', kieu: 'number' },
