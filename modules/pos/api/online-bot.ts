@@ -4,11 +4,12 @@
  */
 // [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-109 (chốt 10/12): cổng đọc cho bot — shop, tìm hàng, tính thử, voucher, khách (đóng góp)
 import { Errors, roundMoney, sql, z, type ActionContext } from '@bizcity/module-sdk';
-import { catalogSnapshot, searchCatalog, stockOf } from './catalog.js';
+import { catalogSnapshot, saleWarehouseFilter, saleWarehouseOf, searchCatalog, stockOf } from './catalog.js';
 import { customerByPhone } from './customers.js';
 import { bomCountOf } from './online-orders.js';
 import { resolveBranch, todayVn } from './read.js';
 import type { PosProduct } from './domain/catalog.js';
+import { LOT_STATE_LABEL, shelfLifeOf, summarizeLots, type LotQty } from './domain/expiry.js';
 
 type Tx = Parameters<Parameters<ActionContext['data']['module']>[0]>[0];
 
@@ -130,4 +131,47 @@ export async function customerForBot(tx: Tx, phone: string) {
     onlineOrders: Number(stats.total), onlineDone: Number(stats.done), lastOnlineAt: stats.last_at ? new Date(stats.last_at).toISOString() : null,
     bomCount: await bomCountOf(tx, phone),
   };
+}
+
+// [2026-12-11 11:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-115: hạn dùng theo shop cho bot — tổng theo % thời hạn còn lại + danh sách lô của một mã (đóng góp)
+/** Core chưa có khung nhìn 0231 / module chưa chạy lại "module migrate" (chưa được cấp) → không đọc lô, báo cho bot thay vì lỗi. */
+async function canReadLots(tx: Tx): Promise<boolean> {
+  return (await sql<{ ok: boolean }>`
+    SELECT CASE WHEN to_regclass('bizcity_read.lot_on_hand') IS NULL THEN false ELSE has_table_privilege('bizcity_read.lot_on_hand', 'SELECT') END AS ok`.execute(tx)).rows[0]?.ok === true;
+}
+
+type ExpiryProduct = { sku: string; name: string; shelf_life_value: number | null; shelf_life_unit: string | null };
+
+/**
+ * Hạn dùng hàng ở kho bán của shop (cùng kho với tồn bot đọc). `skus` trống → mọi mã có lô ở shop (tối đa 500).
+ * Mỗi mã: tổng lô, còn tốt / cần đẩy bán (theo % thời hạn còn lại, mốc `pushPct`), quá hạn, không hạn, hạn gần nhất, số ngày còn lại.
+ */
+export async function expiryForBot(tx: Tx, branch: string, skus: readonly string[], pushPct: number, detail = false) {
+  const code = (await resolveBranch(tx, branch)).code;
+  const today = todayVn();
+  const base = { branch: code, date: today, pushPct, rule: `Cần đẩy bán = lô còn dưới ${pushPct}% thời hạn sử dụng của mặt hàng (1 tháng = 30 ngày, 1 năm = 365 ngày)` };
+  if (!(await canReadLots(tx))) return { ...base, items: [], problems: [{ message: 'Kế toán chưa mở khung nhìn tồn theo lô (lõi 0231) — chưa đọc được hạn dùng' }] };
+  const list = [...new Set(skus.map((x) => x.trim()).filter(Boolean))].slice(0, 500);
+  const wh = await saleWarehouseOf(tx, code);
+  const rows = (await sql<{ sku: string; lot_no: string; exp_date: string | null; qty: string }>`
+    SELECT sku, lot_no, exp_date::text AS exp_date, sum(qty) AS qty FROM bizcity_read.lot_on_hand
+     WHERE branch_code = ${code} ${list.length ? sql`AND sku IN (${sql.join(list)})` : sql``} ${saleWarehouseFilter(wh)}
+     GROUP BY sku, lot_no, exp_date`.execute(tx)).rows;
+  const bySku = new Map<string, LotQty[]>();
+  for (const r of rows) bySku.set(r.sku, [...(bySku.get(r.sku) ?? []), { lotNo: r.lot_no, expDate: r.exp_date, qty: Number(r.qty) }]);
+  const want = list.length ? list : [...bySku.keys()].sort().slice(0, 500);
+  const products = want.length ? new Map((await sql<ExpiryProduct>`
+    SELECT sku, name, shelf_life_value, shelf_life_unit FROM bizcity_read.products WHERE sku IN (${sql.join(want)})`.execute(tx)).rows.map((p) => [p.sku, p])) : new Map<string, ExpiryProduct>();
+  const problems: { reason?: string; sku: string; message: string }[] = [];
+  const items = want.flatMap((sku) => {
+    const p = products.get(sku);
+    if (!p) { problems.push({ reason: 'POS_UNKNOWN_SKU', sku, message: `Không có mã ${sku} trong danh mục` }); return []; }
+    const shelfLife = shelfLifeOf(p.shelf_life_value, p.shelf_life_unit);
+    const { summary, lots } = summarizeLots(bySku.get(sku) ?? [], shelfLife, today, pushPct);
+    return [{
+      sku, name: p.name, shelfLife, ...summary,
+      ...(detail ? { lots: lots.map((l) => ({ ...l, stateLabel: LOT_STATE_LABEL[l.state] })) } : {}),
+    }];
+  });
+  return { ...base, items, problems };
 }

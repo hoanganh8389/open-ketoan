@@ -118,6 +118,8 @@ import onlineBotApi from './actions/online-bot-api.js';
 import { requireOnlineOrders } from './settings.js';
 // [2026-12-11 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-110: hàng chờ phát hành hoá đơn (BH27) — khoá công tắc trong từng action (đóng góp)
 import einvoiceHold from './actions/einvoice-hold.js';
+// [2026-12-11 11:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-116: màn Điều chuyển cho đơn tạm (BH28) — cùng cổng công tắc Đơn online (đóng góp)
+import transferSuggest from './actions/transfer-suggest.js';
 
 /** NT-BH-109: mọi action đơn online chạy khi BH17 bật "Đơn online" (open-ketoan một nhánh cho mọi đơn vị — đơn vị không dùng thì tắt). */
 function onlineGate<A extends { handler: (ctx: never, input: never) => unknown }>(a: A): A {
@@ -144,7 +146,7 @@ export default defineModule({
     reportPromoCost, reportGiftSettlement, reportStoreAlerts,
     adminOfflineReviews, offlineReviewApprove, reportPromoControl, manualPromoStaff, manualPromoStaffSave,
     promoLimits, promoLimitsSave, promoLimitsLog, promoAlertUpdate, promoAlertLog, promoGiftCheck, promoChangeLog,
-    ...[onlineList, onlineCreate, onlineBom, onlineBotCatalog, ...onlineShop, ...onlineBotApi].map(onlineGate),
+    ...[onlineList, onlineCreate, onlineBom, onlineBotCatalog, ...onlineShop, ...onlineBotApi, transferSuggest].map(onlineGate),
     ...einvoiceHold,
   ],
   subscribers: [phieuBanPromoUse],

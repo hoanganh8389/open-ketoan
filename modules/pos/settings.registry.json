@@ -360,6 +360,23 @@
       "affectsPosting": true
     },
     {
+      "key": "bizcity.pos.expiry_push_pct",
+      "class": "B",
+      "owner": "pos",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.pos.expiry_push_pct",
+      "schema": "số 1–99 (NT-BH-115, chốt 11/12 câu C4): lô còn dưới số % này của thời hạn sử dụng mặt hàng (NT-DM-020) → cổng bot báo \"cần đẩy bán\"; ví dụ 30 = dâu 4 ngày còn 1 ngày (25%) cần đẩy, kẹo 12 tháng còn 6 tháng (50%) còn tốt",
+      "valueType": "integer[1..99]",
+      "default": "30",
+      "readBy": "modules/pos/api/settings.ts (cổng bot GET /online/bot/expiry)",
+      "writeBy": "PUT /api/v1/settings/values/:key (đường chung của Core)",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": false
+    },
+    {
       "key": "bizcity.pos.promo_expiry_days",
       "class": "B",
       "owner": "pos",

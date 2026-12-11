@@ -50,6 +50,9 @@ export const POS_SETTING_KEYS = {
   // [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-113: logo + website / Facebook in trên bill máy bán, chung cả công ty (đóng góp)
   receiptLogoUrl: 'bizcity.pos.receipt_logo_url',
   receiptWebsite: 'bizcity.pos.receipt_website',
+  // [2026-12-11 11:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-115: mốc % thời hạn còn lại để báo bot "cần đẩy bán" (đóng góp)
+  /** NT-BH-115: lô còn dưới số % này của thời hạn sử dụng → bot thấy "cần đẩy bán". */
+  expiryPushPct: 'bizcity.pos.expiry_push_pct',
 } as const;
 
 /** Mặc định khi đọc lỗi / giá trị lạ (trùng mặc định của registry). */
@@ -179,6 +182,11 @@ export async function receiptSettings(ctx: Pick<ActionContext, 'settings'>): Pro
   const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
   const url = text(logo, 500);
   return { logoUrl: /^(https?:\/\/|\/)\S+$/i.test(url) ? url : '', website: text(web, 200) };
+}
+
+/** NT-BH-115: mốc % thời hạn còn lại (1–99, mặc định 30); giá trị lạ → 30. */
+export async function expiryPushPct(ctx: Pick<ActionContext, 'settings'>): Promise<number> {
+  return int(await ctx.settings.get<unknown>(POS_SETTING_KEYS.expiryPushPct), 30, 1, 99);
 }
 
 /** NT-BH-109: cổng đơn online (màn shop + khoá bot + đơn máy bán mang onlineOrderId) chỉ chạy khi BH17 bật "Đơn online". Đọc ngoài giao dịch module. */
