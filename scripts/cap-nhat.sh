@@ -20,7 +20,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 YES=0
-# [2026-12-11 Nguyễn Văn Thủy] VD — máy dev dựng lại nhiều lần mỗi ngày: sao lưu mỗi lượt làm nặng máy, đầy đĩa → cho bỏ (cờ hoặc .env) (đóng góp)
+# [2026-12-11 04:30 PM Nguyễn Văn Thủy] VD — máy dev dựng lại nhiều lần mỗi ngày: sao lưu mỗi lượt làm nặng máy, đầy đĩa → cho bỏ (cờ hoặc .env) (đóng góp)
 SAO_LUU=1
 for a in "$@"; do
   case "$a" in
