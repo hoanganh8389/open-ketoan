@@ -111,7 +111,7 @@ Dọn sau phần 1: xoá site blog 8 (Mạng → Sites) và cửa hàng OC06 (DM
 
 | | Hiện trạng cũ (main) | Sau thay đổi |
 |---|---|---|
-| SC-AUTH-03 | **Lỗi**: `route-giu.json` còn `POST /api/v1/posting-rules/simulate` (route đã bỏ) | Đạt 100 |
+| SC-AUTH-03 | **Lỗi**: `route-giu.json` còn route mô phỏng định khoản `posting-rules/simulate` (route đã bỏ khỏi mã) <!-- [2026-12-11 08:20 PM Johnny Chu - Chu Hoàng Anh] DOC-NO-HE-THONG — ghi route đã bỏ không kèm phương thức + /api/v1 để SC-DOC-5 không coi là route còn hiệu lực --> | Đạt 100 |
 | Số luật SC-AUTH | 3 / 12 (03, 04, 11) | **12 / 12** — thêm 01, 02, 05–10, 12 (mức cảnh báo, có ca tự kiểm) |
 | Bản chụp sổ quyền | Không có | `docs/standard/quyen.json` (18 quyền Core, **225** quyền module) — đổi cây quyền thành diff khi duyệt PR |
 | Phát hiện trên main | — | Key menu Kho trùng → đã sửa; chế độ Vận hành theo `ADMIN_ROLES`; 26 quyền chưa có test → đã thêm test |
