@@ -17,3 +17,4 @@ export * from './han-dung.js'; // [2026-11-30 11:17 AM kiennt] NT-DM-020 — th�
 export * from './so-sanh-gia.js'; // [2026-12-11 07:30 PM Nguyễn Văn Thủy] BGM — so sánh giá mua giữa NCC theo hợp đồng (đóng góp)
 export * from './doi-tra.js'; // [2026-12-12 09:00 AM Nguyễn Văn Thủy] DOITRA — kiểm soát đổi trả theo hợp đồng (đóng góp)
 export * from './ke-hoach-hop-dong.js'; // [2026-12-11 02:00 PM Nguyễn Văn Thủy] HDKH — kế hoạch giá trị hợp đồng theo tháng / quý (đóng góp)
+export * from './han-muc-tuan.js'; // [2026-12-11 04:00 PM Nguyễn Văn Thủy] HMTUAN — hạn mức nhãn phân bổ chi nhánh theo tuần (đóng góp)

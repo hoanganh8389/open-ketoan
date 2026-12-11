@@ -84,8 +84,8 @@ dangKyManHinh({
   thaoTac: {
     xem: xem('chinh-sach'),
     them: { quyen: 'mua-hang:chinh-sach-lap', nhan: 'Thêm', loai: 'ghi', lenh: [L('POST', '/api/v1/purchase/policies')] },
-    sua: { quyen: 'mua-hang:chinh-sach-sua', nhan: 'Sửa / điều chuyển hạn mức', loai: 'ghi',
-      lenh: [L('PUT', '/api/v1/purchase/policies/:id'), L('POST', '/api/v1/purchase/policies/:id/transfer-limit')] },
+    sua: { quyen: 'mua-hang:chinh-sach-sua', nhan: 'Sửa', loai: 'ghi',
+      lenh: [L('PUT', '/api/v1/purchase/policies/:id')] }, // HMTUAN: điều chuyển hạn mức chuyển sang quyền Điều chỉnh hạn mức (MH05)
     huy: { quyen: 'mua-hang:chinh-sach-xoa', nhan: 'Xoá', loai: 'huy', lenh: [L('DELETE', '/api/v1/purchase/policies/:id')] },
   },
 });
@@ -136,7 +136,9 @@ dangKyManHinh({
 // ---------------- Báo cáo chỉ xem (lệnh đọc riêng của màn đổi quyền tại chỗ sang "xem")
 const baoCao = (key: string, ma: string, nhan: string, duongDan: string) =>
   dangKyManHinh({ key: `mua-hang.${key}`, ma, nhom, nhan, duongDan, thaoTac: { xem: xem(key) } });
-baoCao('han-muc', 'MH05', 'Hạn mức & công nợ đến hạn', '/mua-hang/han-muc');
+// [2026-12-11 04:00 PM Nguyễn Văn Thủy] HMTUAN — MH05 thêm thao tác Điều chỉnh hạn mức (quyền riêng): phân bổ tuần, điều chuyển (đóng góp)
+dangKyManHinh({ key: 'mua-hang.han-muc', ma: 'MH05', nhom, nhan: 'Hạn mức & công nợ đến hạn', duongDan: '/mua-hang/han-muc', thaoTac: { xem: xem('han-muc'),
+  dieuChinh: { quyen: 'mua-hang:han-muc-dieu-chinh', nhan: 'Điều chỉnh hạn mức (phân bổ tuần, điều chuyển)', loai: 'ghi', lenh: [L('PUT', '/api/v1/purchase/policies/:id/week-limit'), L('POST', '/api/v1/purchase/policies/:id/transfer-limit')] } } });
 baoCao('thuong', 'MH06', 'Tính chiết khấu, thưởng cuối kỳ', '/mua-hang/thuong');
 baoCao('lo-han', 'MH08', 'Lô và hạn sử dụng', '/mua-hang/lo-han');
 baoCao('qua-tang', 'MH09', 'Quà tặng', '/mua-hang/qua-tang');

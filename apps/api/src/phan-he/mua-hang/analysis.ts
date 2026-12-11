@@ -14,7 +14,7 @@ import { sql } from 'kysely';
 import {
   ACC, brandMix, brandShare, checkDoc, codeSwaps, computeDoc, creditStatus, docBrand, fefoCheck, findPolicy, termFromRule, orderProgress, postingFor, ratioIn, receiptsOfOrder, scheduleStatus, type OrderLineProgress,
   type Accounts, type Check, type CreditStatus, type ProductUnit, type SupplierProduct, type DocCalc, type Entry, type PDoc, type Policy, type PriceRow, type Product, deliveryBranches, invoicesOf, invoiceQtyBySku, invoiceGrossBySku,
-  TAX_RATE, coDongDichVu, activationOf, activationResult, activationText, contractApplies, periodRange, scopeBranches } from '@bizcity/mua-hang-domain';
+  TAX_RATE, coDongDichVu, activationOf, activationResult, activationText, contractApplies, periodRange, scopeBranches, phanBoTheoTuan, type RuleHanMucNhan } from '@bizcity/mua-hang-domain';
 import { toNumber, type Db } from '../../db/client.js';
 import { FREEZE_KINDS, FREEZE_VERSION, freezeOf, listPolicies, noDueDate, receiptsWithSku, toDoc, type StoredDoc } from './store.js';
 import { listSupplierProducts, unitsOf } from './gia-mua.js';
@@ -434,14 +434,17 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
     }
     // Hạn mức toàn nhãn phân bổ chi nhánh: mỗi nhãn có trong phiếu tính theo PHẦN của nhãn (phiếu nhiều nhãn chia đúng phần).
     for (const { brandCode: brand, share } of brandMix(doc)) {
-      const bp = findPolicy(policies.filter((p) => !p.scope.partnerCode), 'credit_limit', { date: doc.docDate, brandCode: brand, branchCode: doc.branchCode });
-      const lim = (bp?.rule.branches as Record<string, number> | undefined)?.[doc.branchCode];
+      const bp0 = findPolicy(policies.filter((p) => !p.scope.partnerCode), 'credit_limit', { date: doc.docDate, brandCode: brand, branchCode: doc.branchCode });
+      // [2026-12-11 04:00 PM Nguyễn Văn Thủy] HMTUAN — phân bổ chi nhánh theo TUẦN của ngày phiếu (tuần chưa chỉnh giữ tuần gần nhất trước đó / mặc định) (đóng góp)
+      const pbTuan = bp0 ? phanBoTheoTuan(bp0.rule as unknown as RuleHanMucNhan, doc.docDate) : undefined;
+      const bp = bp0 && pbTuan ? { ...bp0, rule: { ...bp0.rule, branches: pbTuan.branches } } : bp0;
+      const lim = pbTuan?.branches[doc.branchCode];
       if (bp && lim !== undefined) {
         const brandDocs = docs.filter((d) => d.branchCode === doc.branchCode && d.status === 'approved' && d.id !== doc.id && ['receipt', 'return', 'exchange', 'cost'].includes(d.kind));
         const current = (settings.brandOpening[brand]?.[doc.branchCode] ?? 0) + (await openOfBrand(trx, tenantId, brandDocs, brand));
         const pend = pendingOf(docs, (d) => d.branchCode === doc.branchCode, doc.docDate, doc, (d) => brandShare(d, brand));
         const bs = creditStatus(bp, current, pend, Math.round(calc.payable * share), doc.branchCode);
-        if (bs) credit.push({ ...bs, scope: `Nhãn ${brand} — chi nhánh ${doc.branchCode}${share < 0.999 ? ` (phần nhãn ${Math.round(share * 100)}% của phiếu)` : ''}` });
+        if (bs) credit.push({ ...bs, scope: `Nhãn ${brand} — chi nhánh ${doc.branchCode}${pbTuan && pbTuan.nguon !== 'mac-dinh' ? `, phân bổ tuần ${Number(pbTuan.tuan.slice(6))}${pbTuan.nguon === 'tuan-truoc' ? ` (giữ từ tuần ${Number(pbTuan.tuanGoc!.slice(6))})` : ''}` : ''}${share < 0.999 ? ` (phần nhãn ${Math.round(share * 100)}% của phiếu)` : ''}` });
       }
     }
   }

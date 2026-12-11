@@ -16,7 +16,7 @@ import { sql } from 'kysely';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { runScenarios, toShelfLife } from '@bizcity/mua-hang-domain';
+import { runScenarios, toShelfLife, kiemPhanBoTuan, maTuan, ngayCuaTuan, nhanTuan, phanBoTheoTuan, type RuleHanMucNhan } from '@bizcity/mua-hang-domain';
 import { db } from '../../db/client.js';
 import { authOf, requirePermission } from '../../core/auth.js';
 import { Errors } from '../../core/errors.js';
@@ -816,7 +816,8 @@ export const routesWriteActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'mua-hang.policy.transfer-limit', title: 'Điều chuyển hạn mức nhãn giữa chi nhánh', tags,
-    permission: 'catalog:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    // [2026-12-11 04:00 PM Nguyễn Văn Thủy] HMTUAN — điều chỉnh hạn mức dùng quyền riêng "Điều chỉnh hạn mức" (MH05), không dùng quyền sửa danh mục (đóng góp)
+    permission: 'mua-hang:han-muc-dieu-chinh', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
     input: (z.object({ from: z.string().default(''), to: z.string().min(1), amount: z.number().positive() })).merge(idParamSchema), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/policies/:id/transfer-limit' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'policy', objectId: (i) => String(i.id) },
@@ -826,8 +827,11 @@ export const routesWriteActions: AnyActionDef[] = [
       const auth = ctx.legacyAuth;
       const p = (await listPolicies(trx, auth.tenantId)).find((x) => x.id === input.id && x.kind === 'credit_limit');
       if (!p) throw Errors.notFound('chính sách hạn mức');
-      const rule = p.rule as { limit: number; warnPct?: number; branches?: Record<string, number> };
-      const branches = { ...(rule.branches ?? {}) };
+      const rule = p.rule as unknown as RuleHanMucNhan;
+      // HMTUAN: tuần này đã có phân bổ theo tuần (đúng tuần / giữ từ tuần trước) → điều chuyển ghi vào phân bổ TUẦN NÀY; chưa có → phân bổ mặc định như cũ
+      const pbNay = phanBoTheoTuan(rule, today());
+      const theoTuan = pbNay.nguon !== 'mac-dinh';
+      const branches = { ...pbNay.branches };
       const { from, to, amount } = reqBody;
       if (from === to) throw Errors.validation('Nơi chuyển và nơi nhận trùng nhau');
       const pool = from ? branches[from] ?? 0 : rule.limit - Object.values(branches).reduce((a, b) => a + b, 0);
@@ -839,9 +843,52 @@ export const routesWriteActions: AnyActionDef[] = [
         : `Số chuyển vượt hạn mức chưa phân bổ (${pool.toLocaleString('vi-VN')})`);
       if (from) branches[from] = pool - amount;
       branches[to] = (branches[to] ?? 0) + amount;
-      await sameTx(trx, (trx) => savePolicy(trx, auth.tenantId, auth.actor, policyInputSchema.parse({ ...p, rule: { ...rule, branches }, validFrom: p.validFrom ?? null, validTo: p.validTo ?? null }), p.id));
-      await logEvents(auth.tenantId, [{ event: 'limit_transfer', docNo: '', user: auth.actorName, data: { policy: p.code, brand: p.scope.brandCode, from: from || 'Chưa phân bổ', to, amount, before: rule.branches ?? {}, after: branches } }]);
+      const ruleMoi = theoTuan ? { ...rule, weeks: { ...(rule.weeks ?? {}), [pbNay.tuan]: branches } } : { ...rule, branches };
+      await sameTx(trx, (trx) => savePolicy(trx, auth.tenantId, auth.actor, policyInputSchema.parse({ ...p, rule: ruleMoi, validFrom: p.validFrom ?? null, validTo: p.validTo ?? null }), p.id));
+      await logEvents(auth.tenantId, [{ event: 'limit_transfer', docNo: '', user: auth.actorName, data: { policy: p.code, brand: p.scope.brandCode, from: from || 'Chưa phân bổ', to, amount, week: theoTuan ? pbNay.tuan : '', before: pbNay.branches, after: branches } }]);
       return { branches };
+    },
+  }),
+  // [2026-12-11 04:00 PM Nguyễn Văn Thủy] HMTUAN — mục 8: ghi phân bổ hạn mức nhãn cho MỘT TUẦN (tuần này trở đi; tuần đã qua giữ nguyên làm lịch sử); bỏ phân bổ
+  // riêng của tuần → tuần đó quay về giữ tuần trước / mặc định. Tổng không vượt hạn mức nhãn; chi nhánh bị hạ dưới số đang nợ → cảnh báo (không chặn) (đóng góp)
+  defineAction({
+    id: 'mua-hang.policy.week-limit', title: 'Phân bổ hạn mức nhãn cho chi nhánh theo tuần', tags,
+    permission: 'mua-hang:han-muc-dieu-chinh', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    input: z.object({ week: z.string().regex(/^\d{4}-W\d{2}$/, 'Mã tuần dạng 2026-W50'), branches: z.record(z.string().min(1).max(64), z.number()).nullable(), note: z.string().trim().max(500).default('') }).merge(idParamSchema), output: anyOut,
+    expose: { http: { method: 'PUT', path: '/api/v1/purchase/policies/:id/week-limit' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'policy', objectId: (i) => String(i.id) },
+    handler: async (ctx, input) => {
+      const trx = ctx.data.tx;
+      const auth = ctx.legacyAuth;
+      const p = (await listPolicies(trx, auth.tenantId)).find((x) => x.id === input.id && x.kind === 'credit_limit' && x.scope.brandCode && !x.scope.partnerCode);
+      if (!p) throw Errors.notFound('hạn mức nhãn');
+      const rule = p.rule as unknown as RuleHanMucNhan;
+      try { ngayCuaTuan(input.week); } catch (e) { throw Errors.validation((e as Error).message); }
+      const nay = maTuan(today());
+      if (input.week < nay) throw Errors.validation(`${nhanTuan(input.week)} đã qua — phân bổ tuần cũ giữ làm lịch sử, chỉ điều chỉnh tuần này (${nhanTuan(nay)}) trở đi`);
+      const truoc = phanBoTheoTuan(rule, ngayCuaTuan(input.week).tu);
+      const weeks = { ...(rule.weeks ?? {}) };
+      const canhBao: string[] = [];
+      if (input.branches === null) delete weeks[input.week];
+      else {
+        const loi = kiemPhanBoTuan(rule.limit, input.branches);
+        if (loi.length) throw Errors.validation(loi.join('; '));
+        const cnCo = new Set((await trx.selectFrom('branches').select('code').where('tenant_id', '=', auth.tenantId).execute()).map((b) => b.code));
+        const la = Object.keys(input.branches).filter((c) => !cnCo.has(c));
+        if (la.length) throw Errors.validation(`Chi nhánh không có trong cơ cấu tổ chức: ${la.join(', ')}`);
+        // Tuần này: hạ phân bổ thấp hơn số nhãn đang nợ + chờ duyệt → phiếu mới của chi nhánh đó sẽ vượt hạn mức (báo cho người điều chỉnh)
+        if (input.week === nay) {
+          const c = await ctxOf(auth.tenantId);
+          for (const [cn, v] of Object.entries(input.branches)) {
+            const u = await brandBranchUsage(trx, auth.tenantId, c, p.scope.brandCode!, cn);
+            if (u.current + u.pending > v) canhBao.push(`${cn}: phân bổ ${v.toLocaleString('vi-VN')} thấp hơn số đang nợ + chờ duyệt ${(u.current + u.pending).toLocaleString('vi-VN')} — phiếu mới của chi nhánh sẽ vượt hạn mức`);
+          }
+        }
+        weeks[input.week] = Object.fromEntries(Object.entries(input.branches).filter(([, v]) => v > 0));
+      }
+      await sameTx(trx, (trx) => savePolicy(trx, auth.tenantId, auth.actor, policyInputSchema.parse({ ...p, rule: { ...rule, weeks }, validFrom: p.validFrom ?? null, validTo: p.validTo ?? null }), p.id));
+      await logEvents(auth.tenantId, [{ event: 'limit_week', docNo: '', user: auth.actorName, data: { policy: p.code, brand: p.scope.brandCode, week: input.week, note: input.note, before: truoc.branches, beforeSource: truoc.nguon, after: input.branches === null ? 'bỏ phân bổ riêng của tuần' : weeks[input.week] } }]);
+      return { week: input.week, branches: weeks[input.week] ?? null, warnings: canhBao };
     },
   }),
   defineAction({

@@ -14,7 +14,7 @@ import { sql } from 'kysely';
 import {
   type TraceItem, TAX_RATE, priceFor, AGING_BUCKETS, agingBucket, allocate, baseUnitOf, ratioOf, brandMix, brandShare, computeDoc, creditStatus, daysBetween, expiryState, invoiceDueDate, orderInvoice, orderProgress, orderReconcile, rebateFor, sameInvoice, scheduleStatus,
   type LotStock, type Policy,
-  scopeBranches, deliveryBranches, contractApplies } from '@bizcity/mua-hang-domain';
+  scopeBranches, deliveryBranches, contractApplies, phanBoTheoTuan, type RuleHanMucNhan } from '@bizcity/mua-hang-domain';
 import { toNumber, type Db } from '../../db/client.js';
 import { Errors } from '../../core/errors.js';
 import { apBalance, contractUsage, looseDebt, openOf, soleContract, openOfBrand, pendingOf, type Ctx } from './analysis.js';
@@ -54,14 +54,17 @@ export async function creditOverview(trx: Db, tenantId: string, ctx: Ctx, asOf =
   const brands = [];
   for (const p of limits.filter((x) => x.scope.brandCode && !x.scope.partnerCode)) {
     const brand = p.scope.brandCode!;
-    const rule = p.rule as { limit: number; branches?: Record<string, number> };
+    const rule = p.rule as unknown as RuleHanMucNhan;
+    // [2026-12-11 04:00 PM Nguyễn Văn Thủy] HMTUAN — phân bổ của tuần chứa ngày xem (tuần chưa chỉnh giữ tuần trước / mặc định) + lịch sử các tuần đã chỉnh (đóng góp)
+    const pb = phanBoTheoTuan(rule, asOf);
     const rows = [];
-    for (const [branch, lim] of Object.entries(rule.branches ?? {})) {
+    for (const [branch, lim] of Object.entries(pb.branches)) {
       const u = await brandBranchUsage(trx, tenantId, ctx, brand, branch, asOf);
       rows.push({ branchCode: branch, ...creditStatus({ ...p, rule: { ...rule, limit: lim, branches: {} } }, u.current, u.pending, 0)! });
     }
-    const allocated = Object.values(rule.branches ?? {}).reduce((a, b) => a + b, 0);
-    brands.push({ policy: p.code, id: p.id, brandCode: brand, limit: rule.limit, allocated, unallocated: rule.limit - allocated, branches: rows });
+    const allocated = Object.values(pb.branches).reduce((a, b) => a + b, 0);
+    brands.push({ policy: p.code, id: p.id, brandCode: brand, limit: rule.limit, allocated, unallocated: rule.limit - allocated, branches: rows,
+      week: pb.tuan, weekSource: pb.nguon, weekFrom: pb.tuanGoc ?? '', defaultBranches: rule.branches ?? {}, weeks: rule.weeks ?? {} });
   }
   const supply = ctx.policies.filter((p) => p.kind === 'supply_target' && p.isActive).map((p) => {
     const period = String(p.rule.period);
