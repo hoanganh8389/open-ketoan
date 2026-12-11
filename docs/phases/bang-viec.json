@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 5
+      "count": 4
     },
     {
       "key": "merging",
@@ -15,7 +15,7 @@
     {
       "key": "blocked",
       "label": "Bị chặn",
-      "count": 36
+      "count": 37
     },
     {
       "key": "todo",
@@ -11391,14 +11391,8 @@
       "title": "Đợt 3a: khung selfcheck lên lõi (packages/conformance), app giữ check N làm plugin + baseline.json",
       "priority": "P2",
       "status": "blocked",
-      "column": "doing",
-      "claim": {
-        "who": "Johnny Chu - Chu Hoàng Anh (lane R, phiên Claude, s046-6-app)",
-        "branch": "feat/s046-6-khung-loi",
-        "state": "đang làm",
-        "since": "2026-12-11",
-        "dot": "PHASE-046 · S046-6 phía app — selfcheck.mjs dùng khung lõi @bizcity/testing/conformance (lõi beta.2…"
-      },
+      "column": "blocked",
+      "claim": null,
       "modules": [
         "he-thong",
         "tong-hop"
