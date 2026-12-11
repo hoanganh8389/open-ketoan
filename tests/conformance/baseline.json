@@ -724,39 +724,6 @@
         }
       ]
     },
-    "SC-DEV-1": {
-      "title": "Bàn điều tra: LogQL / TraceQL chỉ từ mẫu đóng gắn đơn vị, giá trị qua quote(); PromQL cố định; trình duyệt không gọi nguồn quan sát",
-      "debts": [
-        {
-          "fp": "SC-DEV-1|apps/web/src/features/system/CongCuGiamSat.tsx|web:apps/web/src/features/system/CongCuGiamSat.tsx",
-          "file": "apps/web/src/features/system/CongCuGiamSat.tsx",
-          "message": "trình duyệt gọi thẳng nguồn quan sát (Tempo / Loki / Prometheus / Alertmanager) — đọc qua /api/v1/system/devtools/* (N1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-DEV-1|apps/web/src/features/system/CongCuGiamSat.tsx|web:apps/web/src/features/system/CongCuGiamSat.tsx",
-          "file": "apps/web/src/features/system/CongCuGiamSat.tsx",
-          "message": "trình duyệt gọi thẳng nguồn quan sát (Tempo / Loki / Prometheus / Alertmanager) — đọc qua /api/v1/system/devtools/* (N1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-DEV-1|apps/web/src/features/system/CongCuGiamSat.tsx|web:apps/web/src/features/system/CongCuGiamSat.tsx",
-          "file": "apps/web/src/features/system/CongCuGiamSat.tsx",
-          "message": "trình duyệt gọi thẳng nguồn quan sát (Tempo / Loki / Prometheus / Alertmanager) — đọc qua /api/v1/system/devtools/* (N1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-DEV-1|apps/web/src/features/system/CongCuGiamSat.tsx|web:apps/web/src/features/system/CongCuGiamSat.tsx",
-          "file": "apps/web/src/features/system/CongCuGiamSat.tsx",
-          "message": "trình duyệt gọi thẳng nguồn quan sát (Tempo / Loki / Prometheus / Alertmanager) — đọc qua /api/v1/system/devtools/* (N1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        }
-      ]
-    },
     "SC-DOC-4": {
       "title": "Đường dẫn `trong dấu huyền` ở tài liệu còn hiệu lực đều tồn tại (trừ nhật ký, kế hoạch, dòng ghi rõ \"chưa tách / đề xuất\")",
       "debts": [
@@ -785,30 +752,6 @@
           "fp": "SC-DOC-4|docs/nghiep-vu/14-ma-so-bien-the-xuyen-suot.md|apps/web/src/features/catalog/ThemSanPhamCon.tsx",
           "file": "docs/nghiep-vu/14-ma-so-bien-the-xuyen-suot.md",
           "message": "đường dẫn không có: apps/web/src/features/catalog/ThemSanPhamCon.tsx — sửa về vị trí thật, hoặc ghi rõ \"chưa tách\" / \"đề xuất\" nếu là đích lộ trình",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        }
-      ]
-    },
-    "SC-DOC-5": {
-      "title": "Route \"GET|POST|… /api/v1/…\" nhắc trong tài liệu có trong mã (route thường hoặc expose.http của action)",
-      "debts": [
-        {
-          "fp": "SC-DOC-5|docs/kiem-thu/tich-hop-phan-quyen-thu.md|POST /api/v1/posting-rules/simulate",
-          "file": "docs/kiem-thu/tich-hop-phan-quyen-thu.md",
-          "message": "POST /api/v1/posting-rules/simulate: không có route này trong mã — sửa đường, hoặc ghi \"(đề xuất, chưa có trong mã)\"",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        }
-      ]
-    },
-    "SC-DOC-6": {
-      "title": "Mỗi helpKey / guideKey viết trên màn có docs/huong-dan/<khoá>.md (nút Hướng dẫn của màn)",
-      "debts": [
-        {
-          "fp": "SC-DOC-6|apps/web/src/features/system/LoiHeThongPage.tsx|guide:loi-he-thong",
-          "file": "apps/web/src/features/system/LoiHeThongPage.tsx",
-          "message": "màn trỏ nút Hướng dẫn tới \"loi-he-thong\" nhưng chưa có docs/huong-dan/loi-he-thong.md — nút hiện \"Chưa có hướng dẫn\"",
           "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
           "ref": "#807 · trả trước 0.3.0"
         }
@@ -1517,54 +1460,6 @@
           "fp": "SC-MOD-2|apps/api/src/phan-he/mua-hang/pham-vi-hop-dong.ts|core:dimensions",
           "file": "apps/api/src/phan-he/mua-hang/pham-vi-hop-dong.ts",
           "message": "ghi bảng lõi dimensions — đi qua API / service danh mục (A-17)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        }
-      ]
-    },
-    "SC-SIG-1": {
-      "title": "Mọi tệp framework (Kernel, Platform, hợp đồng, hạ tầng, kiến trúc, luật, phase) có chữ ký Johnny Chu - Chu Hoàng Anh (R-SIG-1)",
-      "ref": "R-SIG-1",
-      "debts": [
-        {
-          "fp": "SC-SIG-1|apps/api/src/modules/access/man-hinh.ts|apps/api/src/modules/access/man-hinh.ts",
-          "file": "apps/api/src/modules/access/man-hinh.ts",
-          "message": "tệp framework chưa có dấu [YYYY-MM-DD HH:MM AM/PM Johnny Chu - Chu Hoàng Anh] <MÃ> — <mô tả> (RULE-SIGNATURE §1)",
-          "why": "Tệp nằm trong dòng giữ chỗ của người khác (NT-HT-003 / PHASE-026) — đóng dấu khi dòng đó đóng (R-FLOW-3).",
-          "ref": "PHASE-040 · B10f (S040-26), 35-MAIN-SACH-SELFCHECK.md"
-        },
-        {
-          "fp": "SC-SIG-1|apps/api/src/modules/access/quyen-chi-nhanh.ts|apps/api/src/modules/access/quyen-chi-nhanh.ts",
-          "file": "apps/api/src/modules/access/quyen-chi-nhanh.ts",
-          "message": "tệp framework chưa có dấu [YYYY-MM-DD HH:MM AM/PM Johnny Chu - Chu Hoàng Anh] <MÃ> — <mô tả> (RULE-SIGNATURE §1)",
-          "why": "Tệp nằm trong dòng giữ chỗ của người khác (NT-HT-003 / PHASE-026) — đóng dấu khi dòng đó đóng (R-FLOW-3).",
-          "ref": "PHASE-040 · B10f (S040-26), 35-MAIN-SACH-SELFCHECK.md"
-        },
-        {
-          "fp": "SC-SIG-1|apps/api/src/modules/system/cong-cu.routes.ts|apps/api/src/modules/system/cong-cu.routes.ts",
-          "file": "apps/api/src/modules/system/cong-cu.routes.ts",
-          "message": "tệp framework chưa có dấu [YYYY-MM-DD HH:MM AM/PM Johnny Chu - Chu Hoàng Anh] <MÃ> — <mô tả> (RULE-SIGNATURE §1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-SIG-1|apps/api/src/modules/system/rule-contracts/sale-promo-v2.ts|apps/api/src/modules/system/rule-contracts/sale-promo-v2.ts",
-          "file": "apps/api/src/modules/system/rule-contracts/sale-promo-v2.ts",
-          "message": "tệp framework chưa có dấu [YYYY-MM-DD HH:MM AM/PM Johnny Chu - Chu Hoàng Anh] <MÃ> — <mô tả> (RULE-SIGNATURE §1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-SIG-1|docs/ops/TU-DONG-SUA-LOI.md|docs/ops/TU-DONG-SUA-LOI.md",
-          "file": "docs/ops/TU-DONG-SUA-LOI.md",
-          "message": "tệp framework chưa có dấu [YYYY-MM-DD HH:MM AM/PM Johnny Chu - Chu Hoàng Anh] <MÃ> — <mô tả> (RULE-SIGNATURE §1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-SIG-1|scripts/doi-khoa-bi-mat.mjs|scripts/doi-khoa-bi-mat.mjs",
-          "file": "scripts/doi-khoa-bi-mat.mjs",
-          "message": "tệp framework chưa có dấu [YYYY-MM-DD HH:MM AM/PM Johnny Chu - Chu Hoàng Anh] <MÃ> — <mô tả> (RULE-SIGNATURE §1)",
           "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
           "ref": "#807 · trả trước 0.3.0"
         }
