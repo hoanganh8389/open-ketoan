@@ -9,11 +9,12 @@ import { DataGrid, ErrorBox, Field, ItemPicker, Loading, Modal, PageHeader, erro
 import { Badge, M, RangeLayout, usePage, useRange, vnd } from '../lib';
 
 type Status = 'waiting' | 'issuing' | 'issued' | 'error';
-type Buyer = { name?: string; taxCode?: string; address?: string; email?: string; noInvoice?: boolean };
+// [2026-12-11 03:27 PM Võ Hoàng] NGHIEM-THU — NT-BH-118: người mua nháp từ máy bán (tên công ty, SĐT), cảnh báo ô thiếu trước khi phát hành (đóng góp)
+type Buyer = { name?: string; companyName?: string; taxCode?: string; address?: string; email?: string; phone?: string; noInvoice?: boolean };
 type Row = {
   orderId: string; code: string; branchCode: string; businessDate: string; status: Status; kind: 'sale' | 'exchange'; total: number; paidTotal: number;
   editCount: number; invoiceNo: string | null; lookupCode: string | null; error: string | null; createdAt: string | null; issuedAt: string | null;
-  customer: { name?: string; phone?: string } | null; buyer: Buyer | null; editable?: boolean; orderStatus?: string;
+  customer: { name?: string; phone?: string } | null; buyer: Buyer | null; buyerProblem?: { field: string; message: string } | null; editable?: boolean; orderStatus?: string;
 };
 type Line = { lineKey: string; sku: string; name: string; unitName: string; unitQty: number; unitPrice: number; amount: number; isGift: boolean };
 type Edit = { at: string; byName: string; reason: string; before: { total: number }; after: { total: number }; settle?: { kind: 'collect' | 'refund'; methodCode: string; amount: number; docNo: string } };
@@ -55,7 +56,10 @@ export function HoaDonChoPage() {
     { key: 'branchCode', header: 'Cửa hàng', type: 'code', width: 90 },
     { key: 'businessDate', header: 'Ngày bán', type: 'date', width: 95 },
     { key: 'createdAt', header: 'Lúc bán', type: 'datetime', width: 130 },
-    { key: 'customer', header: 'Khách', width: 170, value: (x) => x.buyer?.name || x.customer?.name || 'Khách lẻ' },
+    { key: 'customer', header: 'Khách', width: 170, value: (x) => x.buyer?.companyName || x.buyer?.name || x.customer?.name || 'Khách lẻ' },
+    { key: 'buyerTax', header: 'MST', type: 'code', width: 120, value: (x) => x.buyer?.taxCode ?? '' },
+    { key: 'buyerProblem', header: 'Người mua (nháp)', width: 220, value: (x) => x.buyerProblem?.message ?? (x.buyer ? 'Đủ để phát hành' : ''),
+      render: (x) => (x.buyerProblem ? <span className="text-danger" title="Sửa người mua ở hộp Sửa rồi phát hành">⚠ {x.buyerProblem.message}</span> : <span>{x.buyer ? 'Đủ để phát hành' : ''}</span>) },
     { key: 'total', header: 'Tổng tiền', type: 'money', sum: true, width: 115 },
     { key: 'editCount', header: 'Lần sửa', type: 'number', width: 75 },
     { key: 'invoiceNo', header: 'Số hoá đơn', type: 'code', width: 140 },
@@ -169,9 +173,11 @@ function EditDialog({ orderId, onClose, onSaved }: { orderId: string; onClose: (
                 <select className="input" value={method} onChange={(e) => setMethod(e.target.value)}>{METHODS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
               </Field>
             )}
-            <Field label="Người mua trên hoá đơn" hint="Để trống = theo đơn (khách lẻ: Người mua không lấy hoá đơn)">
+            <Field label="Người mua trên hoá đơn" hint="Ô để trống giữ theo nháp máy bán (khách lẻ: Người mua không lấy hoá đơn); ô gõ mới đè lên nháp">
+              {h.buyerProblem && <p className="text-danger" style={{ margin: '0 0 6px' }}>⚠ {h.buyerProblem.message}</p>}
               <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
-                <input className="input" placeholder={h.buyer?.name || h.customer?.name || 'Tên / công ty'} value={buyer.name ?? ''} onChange={(e) => setBuyer({ ...buyer, name: e.target.value })} />
+                <input className="input" placeholder={h.buyer?.name || h.customer?.name || 'Tên người mua'} value={buyer.name ?? ''} onChange={(e) => setBuyer({ ...buyer, name: e.target.value })} />
+                <input className="input" style={{ width: 240 }} placeholder={h.buyer?.companyName || 'Tên công ty'} value={buyer.companyName ?? ''} onChange={(e) => setBuyer({ ...buyer, companyName: e.target.value })} />
                 <input className="input" style={{ width: 130 }} placeholder={h.buyer?.taxCode || 'MST'} value={buyer.taxCode ?? ''} onChange={(e) => setBuyer({ ...buyer, taxCode: e.target.value })} />
                 <input className="input" style={{ width: 260 }} placeholder={h.buyer?.address || 'Địa chỉ'} value={buyer.address ?? ''} onChange={(e) => setBuyer({ ...buyer, address: e.target.value })} />
                 <input className="input" placeholder={h.buyer?.email || 'Email nhận hoá đơn'} value={buyer.email ?? ''} onChange={(e) => setBuyer({ ...buyer, email: e.target.value })} />

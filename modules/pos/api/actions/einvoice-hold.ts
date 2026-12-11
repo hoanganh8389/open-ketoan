@@ -25,9 +25,11 @@ async function scope(ctx: ActionContext, tx: Tx, asked: string | undefined): Pro
   return allowedBranch(ctx, tx, asked);
 }
 
+// [2026-12-11 03:27 PM Võ Hoàng] NGHIEM-THU — NT-BH-118: thêm tên công ty / SĐT người mua (nháp từ máy bán gửi kèm đơn); sửa ở BH27 gộp vào người mua đang có (đóng góp)
 const buyer = z.object({
-  name: z.string().trim().max(255).optional(), taxCode: z.string().trim().max(20).optional(), address: z.string().trim().max(500).optional(),
-  email: z.string().trim().max(255).optional(), noInvoice: z.boolean().optional(),
+  name: z.string().trim().max(255).optional(), companyName: z.string().trim().max(300).optional(), taxCode: z.string().trim().max(20).optional(),
+  address: z.string().trim().max(500).optional(), email: z.string().trim().max(255).optional(), phone: z.string().trim().max(20).optional(),
+  noInvoice: z.boolean().optional(),
 });
 
 const list = defineAction({
