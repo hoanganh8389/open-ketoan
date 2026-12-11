@@ -284,7 +284,7 @@ export function DataGrid<T>(p: DataGridProps<T>) {
 
   useEffect(() => {
     if (!p.storageKey) return;
-    try { localStorage.setItem(`ketoan.grid.${p.storageKey}`, JSON.stringify(saved)); } catch { /* bỏ qua */ }
+    try { localStorage.setItem(`ketoan.grid.${p.storageKey}`, JSON.stringify(saved)); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ }
   }, [saved, p.storageKey]);
   useEffect(() => {
     if (!chooser) return;

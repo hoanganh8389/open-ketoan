@@ -24,7 +24,7 @@ import { khoMaTraCuu, loaiLoi, moTaLyDo, noiDungBaoLoi, noiDungChep, tomTatMa, t
 async function chep(text: string): Promise<boolean> {
   try {
     if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); return true; }
-  } catch { /* rơi xuống cách cũ */ }
+  } catch { /* nuot-loi: không chép được qua clipboard API — rơi xuống cách cũ */ }
   const ta = document.createElement('textarea');
   ta.value = text;
   ta.setAttribute('readonly', '');

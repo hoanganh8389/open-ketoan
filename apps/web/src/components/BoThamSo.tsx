@@ -24,11 +24,11 @@ export const BranchBridgeCtx = createContext<((b: BranchBridge | null) => void) 
 interface BoCN { name: string; codes: string[] }
 const CN_KEY = 'ketoan.cn.presets';
 const docCN = (): BoCN[] => { try { const v = JSON.parse(localStorage.getItem(CN_KEY) ?? '[]') as BoCN[]; return Array.isArray(v) ? v.filter((p) => p && typeof p.name === 'string' && Array.isArray(p.codes)) : []; } catch { return []; } };
-const ghiCN = (list: BoCN[]) => { try { localStorage.setItem(CN_KEY, JSON.stringify(list)); } catch { /* bỏ qua */ } };
+const ghiCN = (list: BoCN[]) => { try { localStorage.setItem(CN_KEY, JSON.stringify(list)); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ } };
 
 const keyOf = (user: string, id: string) => `ketoan.bo-tham-so.${user}.${id}`;
 const doc = (key: string): Bo[] => { try { return JSON.parse(localStorage.getItem(key) ?? '[]') as Bo[]; } catch { return []; } };
-const ghi = (key: string, list: Bo[]) => { try { localStorage.setItem(key, JSON.stringify(list)); } catch { /* chế độ riêng tư */ } };
+const ghi = (key: string, list: Bo[]) => { try { localStorage.setItem(key, JSON.stringify(list)); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ } };
 const kyLabel = (k?: string) => PERIOD_PRESETS.find((p) => p.key === k)?.label;
 
 /** Giá trị áp: tham số đang có + bộ đã lưu (trường mới thêm sau giữ nguyên); kỳ chọn nhanh tính lại theo hôm nay. */
