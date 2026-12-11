@@ -103,7 +103,7 @@ export function PrintProfilePage() {
                               title={r.tenant ? 'Để trống = theo Thông tin đơn vị (HT03)' : undefined} onChange={(e) => setCompany(r.field!, e.target.value)} />
                           : <span className="muted">{tenant?.logo ? 'Theo logo ở Thông tin đơn vị (HT03)' : 'Chưa có logo — thêm ở Thông tin đơn vị (HT03)'}</span>}</td>
                         <td className="c">{r.show
-                          ? <input type="checkbox" checked={eff.show[r.show] as boolean} disabled={!editable} onChange={(e) => setShow(r.show!, e.target.checked as never)} />
+                          ? <input type="checkbox" checked={eff.show[r.show] as boolean} disabled={!editable} title={editable ? undefined : 'Cần quyền Cấu hình hệ thống (settings:write) để sửa — nhờ chủ đơn vị cấp quyền'} onChange={(e) => setShow(r.show!, e.target.checked as never)} />
                           : <span className="muted" title="Hiện / ẩn cùng tên đơn vị">↑</span>}</td>
                       </tr>
                     );
@@ -112,12 +112,12 @@ export function PrintProfilePage() {
               </table>
               <div className="row" style={{ gap: 18, marginTop: 8 }}>
                 <label className="row" style={{ gap: 6 }}>Căn lề
-                  <select className="input" value={eff.show.align} disabled={!editable} onChange={(e) => setShow('align', e.target.value as Show['align'])} style={{ width: 110 }}>
+                  <select className="input" value={eff.show.align} disabled={!editable} title={editable ? undefined : 'Cần quyền Cấu hình hệ thống (settings:write) để sửa — nhờ chủ đơn vị cấp quyền'} onChange={(e) => setShow('align', e.target.value as Show['align'])} style={{ width: 110 }}>
                     <option value="left">Trái</option><option value="center">Giữa</option>
                   </select>
                 </label>
                 {multi && <label className="row" style={{ gap: 6 }} title="In tên chi nhánh dưới tên đơn vị khi báo cáo, chứng từ thuộc một chi nhánh">
-                  <input type="checkbox" checked={eff.show.branchLine} disabled={!editable} onChange={(e) => setShow('branchLine', e.target.checked)} /> In dòng chi nhánh</label>}
+                  <input type="checkbox" checked={eff.show.branchLine} disabled={!editable} title={editable ? undefined : 'Cần quyền Cấu hình hệ thống (settings:write) để sửa — nhờ chủ đơn vị cấp quyền'} onChange={(e) => setShow('branchLine', e.target.checked)} /> In dòng chi nhánh</label>}
               </div>
             </section>
             <section>
@@ -130,8 +130,8 @@ export function PrintProfilePage() {
                     return (
                       <tr key={r.role}>
                         <td>{r.label}</td>
-                        <td><input className="input" value={own(r.role)?.title ?? ''} placeholder={b.title} disabled={!editable} onChange={(e) => setSigner(r.role, 'title', e.target.value)} /></td>
-                        <td><input className="input" value={own(r.role)?.name ?? ''} placeholder={b.name || 'Để trống = ký tay'} disabled={!editable} onChange={(e) => setSigner(r.role, 'name', e.target.value)} /></td>
+                        <td><input className="input" value={own(r.role)?.title ?? ''} placeholder={b.title} disabled={!editable} title={editable ? undefined : 'Cần quyền Cấu hình hệ thống (settings:write) để sửa — nhờ chủ đơn vị cấp quyền'} onChange={(e) => setSigner(r.role, 'title', e.target.value)} /></td>
+                        <td><input className="input" value={own(r.role)?.name ?? ''} placeholder={b.name || 'Để trống = ký tay'} disabled={!editable} title={editable ? undefined : 'Cần quyền Cấu hình hệ thống (settings:write) để sửa — nhờ chủ đơn vị cấp quyền'} onChange={(e) => setSigner(r.role, 'name', e.target.value)} /></td>
                       </tr>
                     );
                   })}
@@ -157,3 +157,4 @@ export function PrintProfilePage() {
     </>
   );
 }
+// [2026-12-11 11:19 PM Johnny Chu - Chu Hoàng Anh] UI-1-HE-THONG — R-BLOCK-1: nút / ô bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)

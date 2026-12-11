@@ -103,10 +103,13 @@ async function sampleTenant(tenantsBefore: number, adminPassword: string): Promi
   const d = sampleDecision(process.env.BIZCITY_SAMPLE, tenantsBefore, has);
   if (!d.run) { if ((process.env.BIZCITY_SAMPLE ?? '').trim()) console.log(`Công ty mẫu: bỏ qua — ${d.why}`); return; }
   // Đăng ký action Core (bộ chạy gói gọi lại action) bằng cách dựng app, không mở cổng.
-  const { buildApp } = await import('../app.js');
-  const app = await buildApp();
+  // [2026-12-11 11:24 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-15 B6-3: dựng qua createKetoanServer (UAR) thay buildApp đường cũ;
+  //   không dispatcher nền (events: false — job chỉ cần action đã đăng ký). Dựng trong try: lỗi (vd lock lệch ở production) chỉ bỏ Công ty mẫu, job cài vẫn xong như cũ.
+  let handle: Awaited<ReturnType<typeof import('../main-uar.js')['createKetoanServer']>> | undefined;
   try {
-    await app.ready();
+    const { createKetoanServer } = await import('../main-uar.js');
+    handle = await createKetoanServer({ logger: false, events: false });
+    await handle.app.ready();
     const code = (process.env.SAMPLE_TENANT_CODE ?? '').trim() || 'mau';
     const r = await createSampleTenant({ presetId: process.env.BIZCITY_SAMPLE!.trim(), code, adminPassword }, seed);
     for (const st of r.run?.steps ?? []) console.log(`  ${st.failed ? '✘' : '✔'} ${st.label}: ghi ${st.written}, đã có ${st.skipped}, lỗi ${st.failed}`);
@@ -114,7 +117,7 @@ async function sampleTenant(tenantsBefore: number, adminPassword: string): Promi
   } catch (err) {
     console.warn('Công ty mẫu: không nạp được —', err instanceof Error ? err.message : err, '(job cài vẫn xong; vào TI15 của đơn vị mẫu để chạy lại)');
   } finally {
-    await app.close();
+    await handle?.close();
   }
 }
 

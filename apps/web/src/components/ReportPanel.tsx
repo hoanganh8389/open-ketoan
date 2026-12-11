@@ -464,7 +464,7 @@ export function SideActions({ onSearch, onExport, busy, print }: { onSearch: () 
     <div className="rp-actions">
       <button type="button" className="btn btn-primary" onClick={search} disabled={busy}><Search size={14} /> Tìm kiếm</button>
       <div className="rp-actions-row">
-        <button type="button" className="btn" onClick={onExport} disabled={!onExport}><FileSpreadsheet size={14} /> Xuất</button>
+        <button type="button" className="btn" onClick={onExport} disabled={!onExport} title={onExport ? undefined : 'Báo cáo này chưa có xuất Excel'}><FileSpreadsheet size={14} /> Xuất</button>
         {print ?? <button type="button" className="btn nut-in-thanh" onClick={() => window.print()}><Printer size={14} /> In</button>}
       </div>
     </div>
@@ -698,3 +698,4 @@ export function WarehouseCheckList({ branches, value, onChange }: { branches: st
     </div>
   );
 }
+// [2026-12-11 11:54 PM Johnny Chu - Chu Hoàng Anh] UI-1-THANH-PHAN — R-BLOCK-1: nút bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)

@@ -72,7 +72,7 @@ export function LoginPage() {
           <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
         </div>
         {error && <div className="alert alert-bad">{error}</div>}
-        <button className="btn btn-primary" style={{ justifyContent: 'center', height: 38 }} disabled={busy || redirecting}>
+        <button className="btn btn-primary" style={{ justifyContent: 'center', height: 38 }} disabled={busy || redirecting} title={redirecting ? 'Đang chuyển sang trang quản trị — chờ trong giây lát' : undefined}>
           {busy ? 'Đang đăng nhập…' : 'Đăng nhập'}
         </button>
         {(ssoUrl || inFrame) && (
@@ -90,3 +90,4 @@ export function LoginPage() {
     </div>
   );
 }
+// [2026-12-11 11:19 PM Johnny Chu - Chu Hoàng Anh] UI-1-HE-THONG — R-BLOCK-1: nút / ô bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)
