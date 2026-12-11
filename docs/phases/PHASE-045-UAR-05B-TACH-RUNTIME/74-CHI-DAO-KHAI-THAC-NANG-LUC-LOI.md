@@ -1,4 +1,5 @@
 # CHỈ ĐẠO HOÀN THIỆN KHAI THÁC NĂNG LỰC LÕI — PHASE 045 & 046
+<!-- [2026-12-11 11:59 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — chỉ đạo của chủ dự án 11/12, chép nguyên văn; riêng hai mã luật của bizcity-platform ở §2 viết thành chữ vì repo này không khai hai mã đó (SC-CON-5) -->
 
 **UAR · UIF · Documents · Identity & Access · Views · Web Shell · Trust · Deployment**
 
@@ -30,7 +31,7 @@ Bốn kết quả đồng thời:
 - Phân biệt bản merged, released, adopted, verified và operated. PR claim hoặc checklist đánh dấu không chứng minh đã chuyển giao. Kiểm tra implementation và caller thực tế trước khi sửa trạng thái.
 - Ưu tiên hoàn thành đường găng G4/G6. Trong cửa sổ parity, cố định ref, dependency, fixture, cấu hình và không trộn thay đổi nghiệp vụ. UI/metadata có thể chạy song song nếu không chạm vùng giữ chỗ; thay đổi bootstrap, migration, auth, dữ liệu phải vào đúng lát và đo lại các cổng ảnh hưởng.
 - Bảo toàn dữ liệu, quyền, lịch sử, số sổ. Không tự thao tác production, không chạy migration trên DB khách thật, không xóa dữ liệu, không bỏ backup. Diễn tập trên DB riêng/bản sao đã ẩn danh. Không nới timeout, bỏ test hoặc đổi expected để tạo PASS giả.
-- Các quy tắc Lean Dual Trust, Core Admission, R-CORE-10, R-PLAT-4, R-SIG, LCQ, Library First, Evidence, Failure Ledger, CLL và quy trình release hiện hành có quyền ưu tiên. Không ghi tên AI/model vào commit/PR/credit; dấu giờ theo đồng hồ thật và người chịu trách nhiệm theo quy định repo, không giả mạo tác giả/phê duyệt.
+- Các quy tắc Lean Dual Trust, Core Admission, luật Core số 10 và luật Platform số 4 của bizcity-platform, R-SIG, LCQ, Library First, Evidence, Failure Ledger, CLL và quy trình release hiện hành có quyền ưu tiên. Không ghi tên AI/model vào commit/PR/credit; dấu giờ theo đồng hồ thật và người chịu trách nhiệm theo quy định repo, không giả mạo tác giả/phê duyệt.
 
 ## 3. Snapshot tham chiếu — phải tái xác minh lúc bắt đầu
 
