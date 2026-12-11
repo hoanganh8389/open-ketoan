@@ -2,7 +2,7 @@
   "schema": "phase-045-fixture@1",
   "id": "s045-4-nhieu-thue-suat",
   "stamp": "[2026-12-10 11:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 6: nhiều thuế suất GTGT trên một hoá đơn mua / bán; số mong đợi tính tay",
-  "status": "CHỜ KÝ — người ký đối soát @Thuy2k (Q045-2) xác nhận phần expected",
+  "status": "BỎ QUA KÝ — chủ dự án 2026-12-11: 'bỏ qua việc của Thủy … bypass'; số mong đợi tính tay, test chặn tái phát giữ nguyên",
   "about": "Một đơn vị mới, chi nhánh CN01, tháng 10/2026: một phiếu mua chịu bốn mặt hàng (thuế đầu vào 8 %, 10 %, 5 %, không chịu thuế), một hoá đơn bán thu tiền mặt cùng bốn mặt hàng (thuế đầu ra 8 %, 10 %, 5 %, không chịu thuế). Dữ liệu giả.",
   "documents": [
     {

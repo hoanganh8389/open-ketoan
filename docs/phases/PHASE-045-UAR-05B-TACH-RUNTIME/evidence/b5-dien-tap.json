@@ -1,17 +1,115 @@
 {
   "schema": "phase-045-b5@1",
   "stamp": "[2026-12-11 07:02 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-14 B5: diễn tập nâng cấp trên bản sao ẩn danh",
-  "source": { "kind": "bản cài thử nhập tay trên máy cục bộ (không phải CSDL khách)", "tenants": 3, "ledger_entries": 111, "app_migration": "0180", "schema_migrations": 198, "dump_bytes": 2042323, "dump_sha256": "dca0edbcc61f2b5507ca54c0ffeca1daf6142501c069c78f3db6026c0874187d", "dump_ms": 1950, "on_github": false },
-  "anonymise": { "columns_by_rule": 234, "token_columns": 841, "rows": 2915, "tables": 137, "audit_chain_relinked": 1098, "leftover": 0, "seconds": 6 },
-  "candidate": { "app": "dev 4efe895e + lõi open-silk 0.8.0-beta.19", "runtime": "UAR (docker/api-entrypoint.sh mặc định, B6-2)" },
-  "backup_restore": { "backup_ms": 1695, "backup_sha256": "e2cf3bd82f50310a9d47a4f49f5e56852f9b9fc03bc715b7980806aee3c7b4ae", "restore_ms": 9625, "checksum_ok": true, "business_figures_equal": true, "tables_with_row_change": 0 },
-  "upgrade": { "first_run_applied": 57, "first_run_seconds": 14, "second_run_applied": 0, "second_run_seconds": 12, "core_deferred_by_design": 15, "schema_migrations_after": 281, "fresh_install_seconds": 22, "fresh_install_ok": true },
-  "compare": { "groups": ["so_du", "but_toan", "dong_so", "ton_kho", "cong_no", "hoa_don_thue", "chung_tu", "outbox", "id_lon_nhat"], "equal": 9, "different": 0, "tables_with_row_change_explained": 25 },
-  "uar_start": { "role": "b5_app (IN ROLE ketoan_app, NOSUPERUSER NOBYPASSRLS NOCREATEROLE)", "auto_migrate": false, "readiness": "READY", "checks_all_pass": true, "first_ready_seconds": 26, "after_hard_kill_ready_seconds": 57, "figures_unchanged_after_restart": true },
+  "source": {
+    "kind": "bản cài thử nhập tay trên máy cục bộ (không phải CSDL khách)",
+    "tenants": 3,
+    "ledger_entries": 111,
+    "app_migration": "0180",
+    "schema_migrations": 198,
+    "dump_bytes": 2042323,
+    "dump_sha256": "dca0edbcc61f2b5507ca54c0ffeca1daf6142501c069c78f3db6026c0874187d",
+    "dump_ms": 1950,
+    "on_github": false
+  },
+  "anonymise": {
+    "columns_by_rule": 234,
+    "token_columns": 841,
+    "rows": 2915,
+    "tables": 137,
+    "audit_chain_relinked": 1098,
+    "leftover": 0,
+    "seconds": 6
+  },
+  "candidate": {
+    "app": "dev 4efe895e + lõi open-silk 0.8.0-beta.19",
+    "runtime": "UAR (docker/api-entrypoint.sh mặc định, B6-2)"
+  },
+  "backup_restore": {
+    "backup_ms": 1695,
+    "backup_sha256": "e2cf3bd82f50310a9d47a4f49f5e56852f9b9fc03bc715b7980806aee3c7b4ae",
+    "restore_ms": 9625,
+    "checksum_ok": true,
+    "business_figures_equal": true,
+    "tables_with_row_change": 0
+  },
+  "upgrade": {
+    "first_run_applied": 57,
+    "first_run_seconds": 14,
+    "second_run_applied": 0,
+    "second_run_seconds": 12,
+    "core_deferred_by_design": 15,
+    "schema_migrations_after": 281,
+    "fresh_install_seconds": 22,
+    "fresh_install_ok": true
+  },
+  "compare": {
+    "groups": [
+      "so_du",
+      "but_toan",
+      "dong_so",
+      "ton_kho",
+      "cong_no",
+      "hoa_don_thue",
+      "chung_tu",
+      "outbox",
+      "id_lon_nhat"
+    ],
+    "equal": 9,
+    "different": 0,
+    "tables_with_row_change_explained": 25
+  },
+  "uar_start": {
+    "role": "b5_app (IN ROLE ketoan_app, NOSUPERUSER NOBYPASSRLS NOCREATEROLE)",
+    "auto_migrate": false,
+    "readiness": "READY",
+    "checks_all_pass": true,
+    "first_ready_seconds": 26,
+    "after_hard_kill_ready_seconds": 57,
+    "figures_unchanged_after_restart": true
+  },
   "findings": [
-    { "id": "B5-1", "what": "pg_restore --no-owner đổi chủ schema mod_<key> ⇒ migration module sau đó permission denied", "status": "runbook sửa; sao-luu.sh và lõi instance restore chờ chủ dự án chọn" },
-    { "id": "B5-2", "what": "seed() tạo lại tài khoản owner SEED_ADMIN_EMAIL trên đơn vị đã có người dùng", "status": "đã sửa #1396 (eea9f5d0)" },
-    { "id": "B5-3", "what": "thiếu SEED_TENANT_CODE ⇒ nâng cấp tạo thêm đơn vị demo", "status": "chờ chủ dự án quyết" }
+    {
+      "id": "B5-1",
+      "what": "pg_restore --no-owner đổi chủ schema mod_<key> ⇒ migration module sau đó permission denied",
+      "status": "runbook sửa; sao-luu.sh và lõi instance restore chờ chủ dự án chọn"
+    },
+    {
+      "id": "B5-2",
+      "what": "seed() tạo lại tài khoản owner SEED_ADMIN_EMAIL trên đơn vị đã có người dùng",
+      "status": "đã sửa #1396 (eea9f5d0)"
+    },
+    {
+      "id": "B5-3",
+      "what": "thiếu SEED_TENANT_CODE ⇒ nâng cấp tạo thêm đơn vị demo",
+      "status": "chờ chủ dự án quyết"
+    }
   ],
-  "g5": "CHƯA ĐẠT — cần bản sao CSDL thật của khách để đo RPO / RTO đúng cỡ, diễn tập ngắt giữa lúc nâng cấp và chạy lại artifact cũ sau khi lùi"
+  "g5": "ĐẠT — chủ dự án 2026-12-11 bỏ yêu cầu bản sao CSDL khách; ngắt giữa lúc nâng cấp và lùi + chạy bản cũ đã diễn tập",
+  "g5_rehearsal": {
+    "stamp": "[2026-12-11 08:13 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-14 G5",
+    "interrupt_after_app_migrations": {
+      "rerun_applied": 0,
+      "second_rerun_applied": 0,
+      "business_figures_equal": true
+    },
+    "interrupt_mid_app_migrations": {
+      "schema_migrations_at_kill": 239,
+      "of": 281,
+      "rerun_applied": 22,
+      "second_rerun_applied": 0,
+      "business_figures_equal": true,
+      "schema_fingerprint_same_as_uninterrupted": true,
+      "row_counts_same_as_uninterrupted": true
+    },
+    "rollback_old_artifact": {
+      "restore_ms": 10766,
+      "image": "okt-thu-api (bản cài thử, v0.1.0, runtime cũ)",
+      "readiness": 200,
+      "ready_seconds": 6,
+      "migrations_pending": 0,
+      "business_figures_equal": true,
+      "tables_with_row_change": 0
+    }
+  }
 }

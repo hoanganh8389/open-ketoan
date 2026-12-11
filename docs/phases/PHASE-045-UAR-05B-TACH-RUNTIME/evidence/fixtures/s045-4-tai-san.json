@@ -2,7 +2,7 @@
   "schema": "phase-045-fixture@1",
   "id": "s045-4-tai-san",
   "stamp": "[2026-12-11 06:03 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 8: tài sản cố định (khấu hao theo ngày dùng) và công cụ dụng cụ (phân bổ 242); số mong đợi tính tay",
-  "status": "CHỜ KÝ — người ký đối soát @Thuy2k (Q045-2) xác nhận phần expected",
+  "status": "BỎ QUA KÝ — chủ dự án 2026-12-11: 'bỏ qua việc của Thủy … bypass'; số mong đợi tính tay, test chặn tái phát giữ nguyên",
   "about": "Một đơn vị mới, chi nhánh CN01: mua chịu một máy (TSCĐ) đưa vào dùng 11/10/2026 và một kệ (CCDC) đưa vào dùng 01/10/2026; trích khấu hao / phân bổ tháng 10, 11, 12/2026 và chạy thử tháng 1/2027. Phương pháp đường thẳng, tháng đầu tính theo số ngày dùng (TT 45/2013/TT-BTC).",
   "partners": [{ "code": "NCC-TS", "name": "Công ty thiết bị", "kind": "supplier" }],
   "assets": [

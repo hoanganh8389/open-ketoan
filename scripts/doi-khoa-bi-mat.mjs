@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// [2026-12-11 08:26 PM Johnny Chu - Chu Hoàng Anh] SIG-1-KY — chữ ký kiến trúc (R-SIG-1, SC-SIG-1); tệp do người đóng góp viết, chủ dự án ký nhận vào framework 11/12
 // [2026-11-25 11:32 PM Võ Hoàng] FLOW — platform.secrets (BIZCITY-SECRETS-v1 §4): lệnh đổi khoá gốc BIZCITY_SECRETS_KEY — mã lại khoá dữ liệu của mọi đơn vị, giá trị bí mật không đụng; --dry-run chạy trong giao dịch rồi huỷ (đóng góp)
 /**
  * Đổi khoá gốc của bí mật (platform.secrets):
