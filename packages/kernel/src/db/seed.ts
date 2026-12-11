@@ -143,7 +143,7 @@ export async function seed(opts: SeedOptions = {}): Promise<SeedResult> {
     if (opts.isSample) await sql`UPDATE tenants SET is_sample = true WHERE id = ${tid}`.execute(trx);
 
     // Người dùng quản trị
-    // [2026-12-11 06:41 PM Johnny Chu - Chu Hoàng Anh] SEED-ADMIN (PHASE-045 B5): chỉ tạo khi đơn vị vừa tạo ở lượt này hoặc chưa có người dùng nào. Trước đây job db-migrate chạy seed mỗi lần nâng cấp
+    // [2026-12-11 06:41 PM Johnny Chu - Chu Hoàng Anh] SEED-ADMIN — (PHASE-045 B5) chỉ tạo khi đơn vị vừa tạo ở lượt này hoặc chưa có người dùng nào. Trước đây job db-migrate chạy seed mỗi lần nâng cấp
     //   ⇒ đơn vị đã đổi / xoá email quản trị ban đầu được tạo LẠI tài khoản owner SEED_ADMIN_EMAIL với mật khẩu trong .env (bản cài nhanh: mật khẩu công khai).
     const user = await trx.selectFrom('users').select('id').where('tenant_id', '=', tid).where('email', '=', adminEmail).executeTakeFirst();
     const hasUsers = !tenantCreated && Boolean(await trx.selectFrom('users').select('id').where('tenant_id', '=', tid).executeTakeFirst());

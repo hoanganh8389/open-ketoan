@@ -1,4 +1,4 @@
-// [2026-12-11 06:41 PM Johnny Chu - Chu Hoàng Anh] SEED-ADMIN (PHASE-045 B5): job db-migrate chạy seed() mỗi lần nâng cấp — không được tạo lại tài khoản quản trị trên đơn vị đã có người dùng.
+// [2026-12-11 06:41 PM Johnny Chu - Chu Hoàng Anh] SEED-ADMIN — (PHASE-045 B5) job db-migrate chạy seed() mỗi lần nâng cấp — không được tạo lại tài khoản quản trị trên đơn vị đã có người dùng.
 /**
  * B5 tìm thấy trên bản sao ẩn danh: email quản trị ban đầu đã đổi ⇒ lần nâng cấp tạo LẠI owner SEED_ADMIN_EMAIL với mật khẩu trong .env.
  *   1. đơn vị đã có người dùng, email quản trị ban đầu đã đổi ⇒ seed() không tạo ai, email / mật khẩu cũ không đăng nhập được;
