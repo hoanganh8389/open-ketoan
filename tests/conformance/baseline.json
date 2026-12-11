@@ -1697,7 +1697,7 @@
           "ref": "#807 · trả trước 0.3.0"
         },
         {
-          "fp": "SC-SIG-2|packages/kernel/src/db/seed.ts|format:packages/kernel/src/db/seed.ts:217",
+          "fp": "SC-SIG-2|packages/kernel/src/db/seed.ts|format:packages/kernel/src/db/seed.ts:223",
           "file": "packages/kernel/src/db/seed.ts",
           "message": "dấu sai khuôn (cần [YYYY-MM-DD HH:MM AM/PM <người>] <MÃ> — <mô tả>): // [2026-11-19 kiennt] NT-DM-012 — loại thuế cố định (hiệu lực, căn cứ), đánh dấu mã cũ, khoá TK thuế TSCĐ (đóng góp)",
           "why": "Dấu cũ của người đóng góp sai khuôn (thường thiếu giờ). R-SIG-3 cấm sửa dấu cũ; dấu mới dùng scripts/ky-dau.mjs.",
