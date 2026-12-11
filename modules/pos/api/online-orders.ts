@@ -109,6 +109,8 @@ export type OnlineOrder = {
   bomCount: number;
   /** Yêu cầu của khách chưa xử lý / khiếu nại chưa xong. */
   openRequests: number; openComplaints: number;
+  /** NT-BH-114: giờ hẹn lại với khách + ghi chú (trống = chưa hẹn). */
+  appointmentAt: string | null; appointmentNote: string | null;
 };
 
 type Row = {
@@ -117,6 +119,7 @@ type Row = {
   cancel_kind: CancelKind | null; cancel_reason: string | null; cancelled_at: Date | string | null; order_id: string | null; order_code: string | null;
   payment_notice: Record<string, unknown> | null; created_by: string; created_by_name: string | null; created_at: Date | string;
   bom_count?: string | number | null; open_requests?: string | number | null; open_complaints?: string | number | null;
+  appointment_at?: Date | string | null; appointment_note?: string | null;
 };
 
 const iso = (v: Date | string | null) => (v === null ? null : new Date(v).toISOString());
@@ -129,6 +132,7 @@ const toOnline = (r: Row): OnlineOrder => ({
   orderId: r.order_id, orderCode: r.order_code, paymentNotice: r.payment_notice,
   createdBy: r.created_by, createdByName: r.created_by_name, createdAt: iso(r.created_at)!,
   bomCount: Number(r.bom_count ?? 0), openRequests: Number(r.open_requests ?? 0), openComplaints: Number(r.open_complaints ?? 0),
+  appointmentAt: iso(r.appointment_at ?? null), appointmentNote: r.appointment_note ?? null,
 });
 
 const SELECT = sql`
@@ -404,6 +408,23 @@ export async function setOnlineStatus(tx: Tx, ctx: ActionContext, ref: string, t
   if (!ok) throw Errors.conflict(`Đơn ${o.code} đang ${STATUS_LABEL[o.status].toLowerCase()} — không chuyển sang ${STATUS_LABEL[to].toLowerCase()}`, { status: o.status, to });
   await sql`UPDATE mod_pos.online_orders SET status = ${to}, status_at = now(), updated_at = now() WHERE online_id = ${o.id}`.execute(tx);
   await logEvent(tx, ctx, o.id, to, 'shop', { from: o.status, ...(note ? { note } : {}) });
+  return getOnline(tx, o.id);
+}
+
+// [2026-12-11 11:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-114: Hẹn lại — giờ hẹn + ghi chú, đơn giữ trạng thái, không tính bom; bot nhận việc "rescheduled" (đóng góp)
+/**
+ * Hẹn lại (shop): đơn Mới / Đã xác nhận ghi giờ hẹn + ghi chú, GIỮ trạng thái, không tính bom. Ghi nhật ký `rescheduled` (phía shop) —
+ * bot thấy trong "có gì mới từ mốc X" / webhook để nhắn khách. Không gọi được khách thì nhân viên ghi chú, gọi lại hoặc huỷ "khách huỷ".
+ */
+export async function rescheduleOnline(tx: Tx, ctx: ActionContext, ref: string, at: string, note: string): Promise<OnlineOrder> {
+  const o0 = await getOnline(tx, ref);
+  await lockKey(tx, `pos:online:${o0.id}`);
+  const o = await getOnline(tx, o0.id);
+  if (o.status !== 'new' && o.status !== 'confirmed') {
+    throw Errors.conflict(`Đơn ${o.code} đang ${STATUS_LABEL[o.status].toLowerCase()} — chỉ hẹn lại đơn Mới / Đã xác nhận`, { code: o.code, status: o.status });
+  }
+  await sql`UPDATE mod_pos.online_orders SET appointment_at = ${at}, appointment_note = ${note || null}, updated_at = now() WHERE online_id = ${o.id}`.execute(tx);
+  await logEvent(tx, ctx, o.id, 'rescheduled', 'shop', { at: new Date(at).toISOString(), note, ...(o.appointmentAt ? { previousAt: o.appointmentAt } : {}) });
   return getOnline(tx, o.id);
 }
 

@@ -50,6 +50,12 @@ export const POS_SETTING_KEYS = {
   // [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-113: logo + website / Facebook in trên bill máy bán, chung cả công ty (đóng góp)
   receiptLogoUrl: 'bizcity.pos.receipt_logo_url',
   receiptWebsite: 'bizcity.pos.receipt_website',
+  // [2026-12-11 11:41 AM Võ Hoàng] NGHIEM-THU — NT-BH-115: mốc % thời hạn còn lại để báo bot "cần đẩy bán" (đóng góp)
+  /** NT-BH-115: lô còn dưới số % này của thời hạn sử dụng → bot thấy "cần đẩy bán". */
+  expiryPushPct: 'bizcity.pos.expiry_push_pct',
+  // [2026-12-11 02:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-116: số ngày dự trữ khi gợi ý điều chuyển (Hoàng chốt 11/12) (đóng góp)
+  /** NT-BH-116: dự trữ = bán bình quân 1 ngày (7 ngày) × số ngày này; BH28 dùng khi không truyền coverDays. */
+  transferReserveDays: 'bizcity.pos.transfer_reserve_days',
 } as const;
 
 /** Mặc định khi đọc lỗi / giá trị lạ (trùng mặc định của registry). */
@@ -68,6 +74,9 @@ export const POS_SETTING_DEFAULTS = {
   featureOnlineOrders: false,
   featureInvoiceHold: false,
   featureShipCollect: false,
+  // [2026-12-11 02:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-115 / NT-BH-116: hai ô số ở BH17 cạnh công tắc Đơn online (đóng góp)
+  expiryPushPct: 30,
+  transferReserveDays: 5,
 };
 
 export type PosSettings = typeof POS_SETTING_DEFAULTS;
@@ -80,7 +89,7 @@ const code = (v: unknown, d: string) => (typeof v === 'string' && /^\S{1,32}$/.t
 const int = (v: unknown, d: number, lo: number, hi: number) => (Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi ? (v as number) : d);
 
 export async function posSettings(ctx: Pick<ActionContext, 'settings'>): Promise<PosSettings> {
-  const [r, o, s, c, j, sr, or, bw, gw, rd, xs, xo, fc, fs, fm, fd, fo, fh, fsc] = await Promise.all([
+  const [r, o, s, c, j, sr, or, bw, gw, rd, xs, xo, fc, fs, fm, fd, fo, fh, fsc, ep, tr] = await Promise.all([
     ctx.settings.get<unknown>(POS_SETTING_KEYS.returnDays),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.requireOpenShift),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.shiftScope),
@@ -100,6 +109,8 @@ export async function posSettings(ctx: Pick<ActionContext, 'settings'>): Promise
     ctx.settings.get<unknown>(POS_SETTING_KEYS.featureOnlineOrders),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.featureInvoiceHold),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.featureShipCollect),
+    ctx.settings.get<unknown>(POS_SETTING_KEYS.expiryPushPct),
+    ctx.settings.get<unknown>(POS_SETTING_KEYS.transferReserveDays),
   ]);
   return {
     returnDays: int(r, POS_SETTING_DEFAULTS.returnDays, 0, 60),
@@ -121,6 +132,8 @@ export async function posSettings(ctx: Pick<ActionContext, 'settings'>): Promise
     featureOnlineOrders: fo === true,
     featureInvoiceHold: fh === true,
     featureShipCollect: fsc === true,
+    expiryPushPct: int(ep, POS_SETTING_DEFAULTS.expiryPushPct, 1, 99),
+    transferReserveDays: int(tr, POS_SETTING_DEFAULTS.transferReserveDays, 0, 30),
   };
 }
 
@@ -179,6 +192,17 @@ export async function receiptSettings(ctx: Pick<ActionContext, 'settings'>): Pro
   const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
   const url = text(logo, 500);
   return { logoUrl: /^(https?:\/\/|\/)\S+$/i.test(url) ? url : '', website: text(web, 200) };
+}
+
+/** NT-BH-115: mốc % thời hạn còn lại (1–99, mặc định 30); giá trị lạ → 30. */
+export async function expiryPushPct(ctx: Pick<ActionContext, 'settings'>): Promise<number> {
+  return int(await ctx.settings.get<unknown>(POS_SETTING_KEYS.expiryPushPct), 30, 1, 99);
+}
+
+// [2026-12-11 02:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-116: đọc số ngày dự trữ điều chuyển (đóng góp)
+/** NT-BH-116: số ngày dự trữ khi gợi ý điều chuyển (0–30, mặc định 5); giá trị lạ → 5. */
+export async function transferReserveDays(ctx: Pick<ActionContext, 'settings'>): Promise<number> {
+  return int(await ctx.settings.get<unknown>(POS_SETTING_KEYS.transferReserveDays), 5, 0, 30);
 }
 
 /** NT-BH-109: cổng đơn online (màn shop + khoá bot + đơn máy bán mang onlineOrderId) chỉ chạy khi BH17 bật "Đơn online". Đọc ngoài giao dịch module. */
