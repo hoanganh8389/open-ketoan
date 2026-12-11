@@ -74,7 +74,7 @@ export function AccountingProfilePage() {
                 <Field label="Căn cứ / lý do (ít nhất 5 ký tự)" full><input className="input" value={v.note} onChange={(e) => setV({ ...v, note: e.target.value })} placeholder="vd Quyết định áp dụng TT99 từ năm tài chính 2026" /></Field>
               </div>
               <div className="row" style={{ gap: 8, alignItems: 'center', marginTop: 8 }}>
-                <button type="button" className="btn btn-primary" disabled={publish.isPending || v.note.trim().length < 5} onClick={() => publish.mutate()}>Phát hành, hiệu lực từ {effectiveFrom}</button>
+                <button type="button" className="btn btn-primary" disabled={publish.isPending || v.note.trim().length < 5} title={v.note.trim().length < 5 ? 'Ghi căn cứ / lý do (ít nhất 5 ký tự) để phát hành' : undefined} onClick={() => publish.mutate()}>Phát hành, hiệu lực từ {effectiveFrom}</button>
                 {publish.isSuccess && <span className="text-ok">Đã phát hành bản {publish.data.version}.</span>}
               </div>
               {publish.error && <ErrorBox error={errorText(publish.error)} />}
@@ -102,3 +102,4 @@ export function AccountingProfilePage() {
     </div>
   );
 }
+// [2026-12-11 11:19 PM Johnny Chu - Chu Hoàng Anh] UI-1-HE-THONG — R-BLOCK-1: nút / ô bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)

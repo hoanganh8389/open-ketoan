@@ -1948,11 +1948,6 @@
           "message": "<input disabled={!value.isNew}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
         },
         {
-          "fp": "SC-UI-1|apps/web/src/features/auth/LoginPage.tsx|busy || redirecting#1",
-          "file": "apps/web/src/features/auth/LoginPage.tsx",
-          "message": "<button disabled={busy || redirecting}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
           "fp": "SC-UI-1|apps/web/src/features/catalog/AccountsPage.tsx|!isNew#1",
           "file": "apps/web/src/features/catalog/AccountsPage.tsx",
           "message": "<input disabled={!isNew}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
@@ -2358,123 +2353,6 @@
           "fp": "SC-UI-1|apps/web/src/features/posting/PaymentMethodsPage.tsx|Boolean(v.bankAccountCode) && !v.partnerCode && !transit#1",
           "file": "apps/web/src/features/posting/PaymentMethodsPage.tsx",
           "message": "<AccountPicker disabled={Boolean(v.bankAccountCode) && !v.partnerCode && !transit}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/AccountingProfilePage.tsx|publish.isPending || v.note.trim().length < 5#1",
-          "file": "apps/web/src/features/system/AccountingProfilePage.tsx",
-          "message": "<button disabled={publish.isPending || v.note.trim().length < 5}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/CatalogRulesPage.tsx|reason.trim().length < WARN_ACK_MIN_REASON || save.isPending#1",
-          "file": "apps/web/src/features/system/CatalogRulesPage.tsx",
-          "message": "<button disabled={reason.trim().length < WARN_ACK_MIN_REASON || save.isPending}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/CatalogRulesPage.tsx|!t.title.trim() || !t.why.trim() || review.isPending#1",
-          "file": "apps/web/src/features/system/CatalogRulesPage.tsx",
-          "message": "<button disabled={!t.title.trim() || !t.why.trim() || review.isPending}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/CatalogRulesPage.tsx|t.note.trim().length < WARN_ACK_MIN_REASON || review.isPending#1",
-          "file": "apps/web/src/features/system/CatalogRulesPage.tsx",
-          "message": "<button disabled={t.note.trim().length < WARN_ACK_MIN_REASON || review.isPending}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/ConfigChangeForm.tsx|!dateOk || preview.isFetching#1",
-          "file": "apps/web/src/features/system/ConfigChangeForm.tsx",
-          "message": "<button disabled={!dateOk || preview.isFetching}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/ConformancePage.tsx|!ok || send.isPending#1",
-          "file": "apps/web/src/features/system/ConformancePage.tsx",
-          "message": "<button disabled={!ok || send.isPending}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/LoiHeThongPage.tsx|!quanTri || tuSua.isPending#1",
-          "file": "apps/web/src/features/system/LoiHeThongPage.tsx",
-          "message": "<input disabled={!quanTri || tuSua.isPending}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/PrintProfilePage.tsx|!editable#1",
-          "file": "apps/web/src/features/system/PrintProfilePage.tsx",
-          "message": "<input disabled={!editable}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/PrintProfilePage.tsx|!editable#2",
-          "file": "apps/web/src/features/system/PrintProfilePage.tsx",
-          "message": "<select disabled={!editable}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/PrintProfilePage.tsx|!editable#3",
-          "file": "apps/web/src/features/system/PrintProfilePage.tsx",
-          "message": "<input disabled={!editable}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/PrintProfilePage.tsx|!editable#4",
-          "file": "apps/web/src/features/system/PrintProfilePage.tsx",
-          "message": "<input disabled={!editable}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/PrintProfilePage.tsx|!editable#5",
-          "file": "apps/web/src/features/system/PrintProfilePage.tsx",
-          "message": "<input disabled={!editable}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/PrintTemplatesPage.tsx|save.isPending || !enabled || x.screen#1",
-          "file": "apps/web/src/features/system/PrintTemplatesPage.tsx",
-          "message": "<input disabled={save.isPending || !enabled || x.screen}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/PrintTemplatesPage.tsx|saving || signs.some((s) => !s.title.trim())#1",
-          "file": "apps/web/src/features/system/PrintTemplatesPage.tsx",
-          "message": "<button disabled={saving || signs.some((s) => !s.title.trim())}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/PrintTemplatesPage.tsx|v.formNote === ''#1",
-          "file": "apps/web/src/features/system/PrintTemplatesPage.tsx",
-          "message": "<input disabled={v.formNote === ''}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/ReviewBoardPage.tsx|!b#1",
-          "file": "apps/web/src/features/system/ReviewBoardPage.tsx",
-          "message": "<button disabled={!b}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/TenantPage.tsx|true#1",
-          "file": "apps/web/src/features/system/TenantPage.tsx",
-          "message": "<input disabled={true}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/TenantPage.tsx|!editable#1",
-          "file": "apps/web/src/features/system/TenantPage.tsx",
-          "message": "<input disabled={!editable}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/TenantPage.tsx|!editable#2",
-          "file": "apps/web/src/features/system/TenantPage.tsx",
-          "message": "<input disabled={!editable}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/TenantPage.tsx|!editable#3",
-          "file": "apps/web/src/features/system/TenantPage.tsx",
-          "message": "<input disabled={!editable}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/TenantPage.tsx|save.isPending || !v.name.trim()#1",
-          "file": "apps/web/src/features/system/TenantPage.tsx",
-          "message": "<button disabled={save.isPending || !v.name.trim()}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
         },
         {
           "fp": "SC-UI-1|apps/web/src/features/vouchers/CashVoucherForm.tsx|dis || isBank#1",
@@ -2886,11 +2764,6 @@
           "fp": "SC-UI-1|apps/web/src/features/vouchers/VoucherForm.tsx|readOnly#16",
           "file": "apps/web/src/features/vouchers/VoucherForm.tsx",
           "message": "<input disabled={readOnly}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/layout/MobileNav.tsx|true#1",
-          "file": "apps/web/src/layout/MobileNav.tsx",
-          "message": "<div disabled={true}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
         },
         {
           "fp": "SC-UI-1|apps/web/src/phan-he/ban-hang/sales/SalesDetailPage.tsx|!d#1",
