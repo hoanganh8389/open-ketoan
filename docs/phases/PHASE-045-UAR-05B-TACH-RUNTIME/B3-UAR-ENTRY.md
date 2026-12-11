@@ -196,9 +196,23 @@ Chủ dự án 2026-12-10: "chuyển runtime mặc định sang UAR, canary và 
 | Bước | Việc | Trạng thái |
 |---|---|---|
 | B6-1 | Lấp chỗ đường UAR còn thiếu so với `main.ts` / `app.ts`, chưa đổi lối khởi động nào | xong (dưới) |
-| B6-2 | Canary trên `dev`: `docker/api-entrypoint.sh`, `npm start`, `npm run dev` gọi `main-uar`; `main.ts` giữ làm đường lùi một bản (`start:cu`); bộ test mặc định chạy đường UAR | ☐ |
-| B6-3 | `buildApp()` của test và job `db-migrate` (`db/setup.ts`) dựng qua `createKetoanServer`; 93 tệp test gọi `buildApp` trực tiếp chạy trên UAR; cả bộ test đạt | ☐ |
+| B6-2 | Canary trên `dev`: `docker/api-entrypoint.sh`, `npm start`, `npm run dev` gọi `main-uar`; `main.ts` giữ làm đường lùi một bản (`KETOAN_RUNTIME=cu`, `start:cu`, `dev:cu`) <!-- [2026-12-11 01:37 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-15 B6-2: canary trên dev; đổi bộ test mặc định sang B6-3 --> | xong (dưới) |
+| B6-3 | `buildApp()` của test và job `db-migrate` (`db/setup.ts`) dựng qua `createKetoanServer`; 93 tệp test gọi `buildApp` trực tiếp chạy trên UAR; bộ test mặc định chạy đường UAR (chuyển từ B6-2: `helpers.ts` thuộc S046-17, và đổi mặc định trước khi 93 tệp chạy được trên UAR chỉ đổi một phần bộ test); cả bộ test đạt | ☐ chờ |
 | B6-4 | Gỡ `main.ts`, `buildApp` đường cũ, cờ `withAuth` / `coreHealth`, nhánh health cũ; `kiem-nang-cap.sh` khởi động bản này bằng `main-uar` (bản trước vẫn `main.ts`) | ☐ sau một bản phát hành có canary |
+
+**B6-2 — canary (runtime mặc định là UAR, runtime cũ còn một bản làm đường lùi):** <!-- [2026-12-11 01:37 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-15 B6-2: canary trên dev; đổi bộ test mặc định sang B6-3 -->
+
+| Lối khởi động | Trước | Sau B6-2 | Đường lùi |
+|---|---|---|---|
+| Docker (`docker/api-entrypoint.sh`) | `node dist/main.js` | `KETOAN_RUNTIME` trống / `uar` ⇒ `dist/main-uar.js`; dòng đầu log ghi runtime đang chạy | `KETOAN_RUNTIME=cu` trong `.env` rồi `docker compose up -d api` (không dựng lại ảnh); giá trị khác ⇒ dừng mã 64, nêu hai giá trị hợp lệ |
+| `npm start` (apps/api) | `dist/main.js` | `dist/main-uar.js` | `npm run start:cu` |
+| `npm run dev` (apps/api) | `tsx watch src/main.ts` | `tsx watch src/main-uar.ts` | `npm run dev:cu` |
+
+Chưa đổi: bộ test (B6-3), job `db-migrate` (B6-3), `scripts/kiem-nang-cap.sh` (khởi động bản trước bằng `main.ts` — đúng, vì bản trước chưa có canary; B6-4).
+
+Kiểm: test `apps/api/test/b6-uar-mac-dinh.test.ts` 10 / 10 — chạy đúng tệp entrypoint bằng `sh` với một lệnh `node` giả in ra tệp được khởi động; đột biến đổi mặc định về `cu` ⇒ đỏ đúng ca "không đặt KETOAN_RUNTIME". Khởi động thật qua entrypoint trên CSDL test (lõi beta.17, `AUTO_MIGRATE=1`): cả `uar` lẫn `cu` trả readiness 200; `npm run dev` (tsx `main-uar.ts`) trả 200. Trên máy dev, UAR báo `DEGRADED` vì API chạy bằng vai sở hữu CSDL (`role: warn`), như đã biết; trong Docker API chạy bằng `ketoan_app`. Chạy từ mã nguồn phải dựng module SDK trước (B-15 ở [PHAT-HANH-0.3.0](../../ops/PHAT-HANH-0.3.0.md)) — lỗi như nhau trên cả hai runtime.
+
+**Theo dõi canary trước B6-4:** một bản phát hành có B6-2 chạy ở nơi thật; lỗi chỉ có trên UAR ⇒ đặt `KETOAN_RUNTIME=cu`, ghi vào bảng B4-PARITY §5 và sửa trước khi gỡ `main.ts`.
 
 **B6-1 — ba chỗ thiếu (tìm khi đối chiếu `main.ts` với `main-uar.ts`):**
 

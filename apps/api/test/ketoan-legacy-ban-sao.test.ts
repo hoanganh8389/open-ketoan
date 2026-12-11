@@ -42,7 +42,8 @@ describe('preset vai / quyền kế toán (bản sao authz-ke-toan.ts)', () => {
     expect(sorted(auth.rolePermissions('chief_accountant'))).toEqual(sorted(OLD_CHIEF));
     expect(sorted(auth.rolePermissions('staff'))).toEqual(['catalog:read']);
     expect(sorted(auth.scopePermissions(['reports:read']))).toEqual(['catalog:read', 'conformance:read', 'ledger:read', 'reports:read']);
-    expect(sorted(auth.scopePermissions(['documents:write']))).toEqual(['catalog:read', 'documents:edit-all', 'documents:read', 'documents:write']);
+    // [2026-12-11 11:24 AM Võ Hoàng] NGHIEM-THU — NT-BH-110 / NT-BH-111: khoá documents:write (website) ghi được kết quả phát hành hoá đơn chờ — pos:einvoice-result (đóng góp)
+    expect(sorted(auth.scopePermissions(['documents:write']))).toEqual(['catalog:read', 'documents:edit-all', 'documents:read', 'documents:write', 'pos:einvoice-result']);
     expect(auth.isHighRiskPermission('periods:lock')).toBe(true);
   });
 

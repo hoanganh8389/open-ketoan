@@ -28,29 +28,6 @@ const vnDate = (offset = 0) => new Date(Date.now() + 7 * 3600_000 + offset * 86_
 const TODAY = vnDate();
 const NO_VERSION = `Không có bản hiệu lực của CT094 ngày ${TODAY}`;
 
-describe('NT-BH-094 S1 — webhook mặc định của app tgs-wp', () => {
-  it('khai báo tgs-wp: webhook mặc định tgs-acc/v1/ketoan-events; APP_WEBHOOK_URL_TGS_WP vẫn đè', async () => {
-    const file = fileURLToPath(new URL('../src/ung-dung/tgs-wp/bizcity.module.json', import.meta.url));
-    const m = JSON.parse(readFileSync(file, 'utf8')) as { app: { webhook: { url: string } } };
-    expect(m.app.webhook.url).toBe('http://localhost/wp-json/tgs-acc/v1/ketoan-events');
-    expect(m.app.webhook.url).not.toContain('tgs-pos/v1');
-    const before = process.env['APP_WEBHOOK_URL_TGS_WP'];
-    try {
-      delete process.env['APP_WEBHOOK_URL_TGS_WP'];
-      vi.resetModules();
-      let { APP_MANIFESTS } = await import('../src/ung-dung/index.js');
-      expect(APP_MANIFESTS.find((x) => x.key === 'tgs-wp')?.app?.webhook?.url).toBe('http://localhost/wp-json/tgs-acc/v1/ketoan-events');
-      process.env['APP_WEBHOOK_URL_TGS_WP'] = 'https://shop.example.test/wp-json/tgs-acc/v1/ketoan-events';
-      vi.resetModules();
-      ({ APP_MANIFESTS } = await import('../src/ung-dung/index.js'));
-      expect(APP_MANIFESTS.find((x) => x.key === 'tgs-wp')?.app?.webhook?.url).toBe('https://shop.example.test/wp-json/tgs-acc/v1/ketoan-events');
-    } finally {
-      if (before === undefined) delete process.env['APP_WEBHOOK_URL_TGS_WP']; else process.env['APP_WEBHOOK_URL_TGS_WP'] = before;
-      vi.resetModules();
-    }
-  });
-});
-
 describe.skipIf(!HAS)('NT-BH-094 S2 / S3 — thẻ Kiểm soát đọc chương trình BH12; Giảm KM bảng điều hành (máy chủ)', () => {
   let ctx: TestCtx;
   let app: FastifyInstance;
@@ -130,5 +107,30 @@ describe.skipIf(!HAS)('NT-BH-094 S2 / S3 — thẻ Kiểm soát đọc chương 
   it('§3 bước 3: đơn giảm KM 50.000đ → bảng điều hành máy bán "Giảm KM" = 50.000 (quà BH12 không cộng)', async () => {
     const { data: d } = await get(`/reports/dashboard?branch=CN01&from=${TODAY}&to=${TODAY}`);
     expect(d).toMatchObject({ orderCount: 2, total: 1_110_000, promoDiscount: 50_000 });
+  });
+});
+
+// [2026-12-11 01:23 PM Johnny Chu - Chu Hoàng Anh] TEST-094-UAR (#1186) — S1 gọi vi.resetModules() nên phải chạy SAU khi S2 / S3 dựng app: đường UAR nạp
+//   động cả đồ thị app, reset xong mà setupTenant() thì app đăng ký lại vào sổ của lõi (sổ theo tiến trình) ⇒ "tiền tố okti_ trùng". Chỉ đổi thứ tự khối.
+describe('NT-BH-094 S1 — webhook mặc định của app tgs-wp', () => {
+  it('khai báo tgs-wp: webhook mặc định tgs-acc/v1/ketoan-events; APP_WEBHOOK_URL_TGS_WP vẫn đè', async () => {
+    const file = fileURLToPath(new URL('../src/ung-dung/tgs-wp/bizcity.module.json', import.meta.url));
+    const m = JSON.parse(readFileSync(file, 'utf8')) as { app: { webhook: { url: string } } };
+    expect(m.app.webhook.url).toBe('http://localhost/wp-json/tgs-acc/v1/ketoan-events');
+    expect(m.app.webhook.url).not.toContain('tgs-pos/v1');
+    const before = process.env['APP_WEBHOOK_URL_TGS_WP'];
+    try {
+      delete process.env['APP_WEBHOOK_URL_TGS_WP'];
+      vi.resetModules();
+      let { APP_MANIFESTS } = await import('../src/ung-dung/index.js');
+      expect(APP_MANIFESTS.find((x) => x.key === 'tgs-wp')?.app?.webhook?.url).toBe('http://localhost/wp-json/tgs-acc/v1/ketoan-events');
+      process.env['APP_WEBHOOK_URL_TGS_WP'] = 'https://shop.example.test/wp-json/tgs-acc/v1/ketoan-events';
+      vi.resetModules();
+      ({ APP_MANIFESTS } = await import('../src/ung-dung/index.js'));
+      expect(APP_MANIFESTS.find((x) => x.key === 'tgs-wp')?.app?.webhook?.url).toBe('https://shop.example.test/wp-json/tgs-acc/v1/ketoan-events');
+    } finally {
+      if (before === undefined) delete process.env['APP_WEBHOOK_URL_TGS_WP']; else process.env['APP_WEBHOOK_URL_TGS_WP'] = before;
+      vi.resetModules();
+    }
   });
 });
