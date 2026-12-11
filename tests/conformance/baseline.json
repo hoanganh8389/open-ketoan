@@ -1765,21 +1765,6 @@
       "ref": "R-BLOCK (docs/rules/RULE-BLOCKED.md §4, chủ dự án 2026-11-10) · S022-22 — nợ đo 2026-11-10; chủ mỗi màn trả khi chạm tệp (bọc BlockedHint)",
       "debts": [
         {
-          "fp": "SC-UI-1|apps/web/src/addins/spreadsheet-ai/SpreadsheetAiPage.tsx|!ds.data#1",
-          "file": "apps/web/src/addins/spreadsheet-ai/SpreadsheetAiPage.tsx",
-          "message": "<button disabled={!ds.data}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/addins/tro-ly/TroLyPage.tsx|!branch || run.isPending#1",
-          "file": "apps/web/src/addins/tro-ly/TroLyPage.tsx",
-          "message": "<button disabled={!branch || run.isPending}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/addins/tro-ly/TroLyPage.tsx|!branch || all.isPending#1",
-          "file": "apps/web/src/addins/tro-ly/TroLyPage.tsx",
-          "message": "<button disabled={!branch || all.isPending}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
           "fp": "SC-UI-1|apps/web/src/components/filters.tsx|disabled#1",
           "file": "apps/web/src/components/filters.tsx",
           "message": "<ListPicker disabled={disabled}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
@@ -2206,45 +2191,9 @@
           "message": "<button disabled={reason.trim().length < 3 || m.isPending}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
         },
         {
-          "fp": "SC-UI-1|apps/web/src/features/help/HuongDanPage.tsx|busy || (!pkg.preview.counts.new && !pkg.preview.counts.update && !pkg.preview.counts.placesChanged)#1",
-          "file": "apps/web/src/features/help/HuongDanPage.tsx",
-          "message": "<button disabled={busy || (!pkg.preview.counts.new && !pkg.preview.counts.update && !pkg.preview.c}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/help/HuongDanPage.tsx|true#1",
-          "file": "apps/web/src/features/help/HuongDanPage.tsx",
-          "message": "<option disabled={true}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/help/HuongDanPage.tsx|true#2",
-          "file": "apps/web/src/features/help/HuongDanPage.tsx",
-          "message": "<option disabled={true}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
           "fp": "SC-UI-1|apps/web/src/features/ledger/AccountingVouchersPage.tsx|!rows.length#1",
           "file": "apps/web/src/features/ledger/AccountingVouchersPage.tsx",
           "message": "<button disabled={!rows.length}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/policy/LineageTab.tsx|!doc.trim()#1",
-          "file": "apps/web/src/features/policy/LineageTab.tsx",
-          "message": "<button disabled={!doc.trim()}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/policy/RegistryTab.tsx|!cursor.length#1",
-          "file": "apps/web/src/features/policy/RegistryTab.tsx",
-          "message": "<button disabled={!cursor.length}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/policy/RegistryTab.tsx|d.next == null#1",
-          "file": "apps/web/src/features/policy/RegistryTab.tsx",
-          "message": "<button disabled={d.next == null}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
         },
         {
           "fp": "SC-UI-1|apps/web/src/features/posting/PaymentMethodsPage.tsx|!value.isNew#1",
@@ -2686,11 +2635,6 @@
           "fp": "SC-UI-1|apps/web/src/phan-he/ban-hang/sales/SalesSummaryPage.tsx|!d#1",
           "file": "apps/web/src/phan-he/ban-hang/sales/SalesSummaryPage.tsx",
           "message": "<PrintButton disabled={!d}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/phan-he/dev/nhat-ky/NhatKyPage.tsx|!query#1",
-          "file": "apps/web/src/phan-he/dev/nhat-ky/NhatKyPage.tsx",
-          "message": "<button disabled={!query}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
         },
         {
           "fp": "SC-UI-1|apps/web/src/phan-he/ke-toan/closing/ClosingPage.tsx|r.status !== 'posted'#1",
