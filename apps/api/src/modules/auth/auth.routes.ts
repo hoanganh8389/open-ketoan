@@ -24,7 +24,8 @@ import { Errors } from '../../core/errors.js';
 // [2026-12-10 01:05 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a (Q046-13, DOT-2 §5d-2a)
 import { mountActions } from '@bizcity/platform/core/actions';
 import { authLoginAction, authLogoutAction, authMeAction, authRefreshAction } from '@bizcity/platform/core/auth-actions';
-import { markDeprecated, refreshTransport, runCoreAction } from './core-auth.js';
+import { actionHttpOf, markDeprecated, refreshTransport, runCoreAction } from './core-auth.js';
+import { wpTicketCoreSession } from './wp-sso.js';
 
 // [2026-11-09 02:05 PM kiennt] PHASE-028 — S028-14 (80 F9): giới hạn số lần đăng nhập SAI (mật khẩu, vé SSO) — chặn dò mật khẩu
 /**
@@ -80,11 +81,14 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
   // @bizcity-route: công khai — đăng nhập một lần từ WordPress (chữ ký HMAC), cấp vé phiên
   r.post('/api/v1/auth/wp-sso', {
     config: { public: true },
-    schema: { tags: ['Đăng nhập'], summary: 'Đăng nhập bằng vé của hệ thống quản trị', body: z.object({ ticket: z.string().min(10).max(8000) }), security: [] },
-    handler: async (req) => {
+    schema: { tags: ['Đăng nhập'], summary: 'Đăng nhập bằng vé của hệ thống quản trị: có refreshTransport ⇒ phiên lõi (accessToken + vé làm mới); không có ⇒ khuôn cũ { token } (ngừng dùng)', body: z.object({ ticket: z.string().min(10).max(8000), refreshTransport }), security: [] },
+    handler: async (req, reply) => {
       const ip = `sso-ip:${req.ip}`;
       assertNotThrottled([[ip, LOGIN_LIMITS.ssoPerIp]]);
       try {
+        // [2026-12-11 09:01 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-23 SSO: có refreshTransport ⇒ phiên lõi (đăng xuất thu hồi được); không có ⇒ khuôn cũ + Deprecation (gỡ ở bản phát hành sau, như /login)
+        if (req.body.refreshTransport) return ok(await wpTicketCoreSession(req.body.ticket, { http: actionHttpOf(req, reply), transport: req.body.refreshTransport, requestId: String(req.id) }));
+        markDeprecated(reply);
         return ok(await corePort('wpLogin')(req.body.ticket));
       } catch (e) {
         noteFailure([ip]);
