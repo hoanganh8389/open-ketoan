@@ -728,13 +728,6 @@
       "title": "Đường dẫn `trong dấu huyền` ở tài liệu còn hiệu lực đều tồn tại (trừ nhật ký, kế hoạch, dòng ghi rõ \"chưa tách / đề xuất\")",
       "debts": [
         {
-          "fp": "SC-DOC-4|docs/kiem-thu/tich-hop-phan-quyen-thu.md|docs/standard/quyen.json",
-          "file": "docs/kiem-thu/tich-hop-phan-quyen-thu.md",
-          "message": "đường dẫn không có: docs/standard/quyen.json — sửa về vị trí thật, hoặc ghi rõ \"chưa tách\" / \"đề xuất\" nếu là đích lộ trình",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
           "fp": "SC-DOC-4|docs/nghiem-thu/mua-hang/NT-MH-011-ban-do-loi-phieu-mua.md|apps/api/test/phieu-mua-ban-do-loi.test.ts",
           "file": "docs/nghiem-thu/mua-hang/NT-MH-011-ban-do-loi-phieu-mua.md",
           "message": "đường dẫn không có: apps/api/test/phieu-mua-ban-do-loi.test.ts — sửa về vị trí thật, hoặc ghi rõ \"chưa tách\" / \"đề xuất\" nếu là đích lộ trình",
@@ -3962,11 +3955,6 @@
           "fp": "SC-UI-2|apps/web/src/features/documents/SaleDocumentForm.tsx|apps/web/src/features/documents/SaleDocumentForm.tsx",
           "file": "apps/web/src/features/documents/SaleDocumentForm.tsx",
           "message": "form chưa có bản đồ lỗi SaleDocumentForm.failure-map.json — dựng khung: node ../bizcity-platform/tools/failure-check.mjs --repo . --scaffold apps/web/src/features/documents/SaleDocumentForm.tsx --code <MÃ MÀN> --flow <luồng> --write (AGENTS.md \"Màn có ghi dữ liệu\")"
-        },
-        {
-          "fp": "SC-UI-2|apps/web/src/features/system/ConfigChangeForm.tsx|apps/web/src/features/system/ConfigChangeForm.tsx",
-          "file": "apps/web/src/features/system/ConfigChangeForm.tsx",
-          "message": "form chưa có bản đồ lỗi ConfigChangeForm.failure-map.json — dựng khung: node ../bizcity-platform/tools/failure-check.mjs --repo . --scaffold apps/web/src/features/system/ConfigChangeForm.tsx --code <MÃ MÀN> --flow <luồng> --write (AGENTS.md \"Màn có ghi dữ liệu\")"
         },
         {
           "fp": "SC-UI-2|apps/web/src/features/vouchers/CashVoucherForm.tsx|apps/web/src/features/vouchers/CashVoucherForm.tsx",
