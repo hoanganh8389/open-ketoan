@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# [2026-12-11 Nguyễn Văn Thủy] VD — dọn dung lượng máy chủ: bản sao lưu cũ, nhật ký dựng lại, đệm build / ảnh Docker treo (đóng góp)
+# [2026-12-11 04:30 PM Nguyễn Văn Thủy] VD — dọn dung lượng máy chủ: bản sao lưu cũ, nhật ký dựng lại, đệm build / ảnh Docker treo (đóng góp)
 # =============================================================================
 # Đĩa máy chủ đầy dần vì: mỗi lần cập nhật sao lưu CSDL + tệp (backups/), mỗi lần dựng lại để lại đệm build và ảnh Docker cũ.
 #
-#   ./scripts/don-dung-luong.sh --xem        chỉ xem: cái gì chiếm chỗ, sẽ xoá gì (không xoá)
-#   ./scripts/don-dung-luong.sh              dọn: giữ 3 bản sao lưu mới nhất mỗi loại, xoá đệm build / ảnh Docker treo
-#   GIU=1 ./scripts/don-dung-luong.sh        chỉ giữ 1 bản mới nhất mỗi loại (GIU=0: xoá hết bản sao lưu)
+#   ./scripts/loi/don-dung-luong.sh --xem        chỉ xem: cái gì chiếm chỗ, sẽ xoá gì (không xoá)
+#   ./scripts/loi/don-dung-luong.sh              dọn: giữ 3 bản sao lưu mới nhất mỗi loại, xoá đệm build / ảnh Docker treo
+#   GIU=1 ./scripts/loi/don-dung-luong.sh        chỉ giữ 1 bản mới nhất mỗi loại (GIU=0: xoá hết bản sao lưu)
 #
 # Không đụng: dữ liệu đang chạy (volume CSDL, container đang chạy, ảnh đang dùng), mã nguồn, .env.
 # Đệm build / ảnh treo là của cả máy (mọi dự án Docker): xoá chỉ làm lần build sau chậm hơn, không mất dữ liệu.
@@ -13,13 +13,13 @@
 #   30 1 * * * cd /www/wwwroot/<thu-muc> && BACKUP_KEEP=3 ./scripts/sao-luu.sh >> backups/sao-luu.log 2>&1
 # =============================================================================
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 
 XEM=0
 for a in "$@"; do
   case "$a" in
     --xem) XEM=1 ;;
-    *) echo "Tham số lạ: $a (dùng: ./scripts/don-dung-luong.sh [--xem])" >&2; exit 2 ;;
+    *) echo "Tham số lạ: $a (dùng: ./scripts/loi/don-dung-luong.sh [--xem])" >&2; exit 2 ;;
   esac
 done
 GIU="${GIU:-3}"
@@ -57,7 +57,7 @@ echo "== Nhật ký dựng lại sẽ xoá: $(printf '%s' "$NK" | grep -c . || t
 echo
 
 if [ "$XEM" = 1 ]; then
-  echo "Chỉ xem — chưa xoá gì. Dọn thật: ./scripts/don-dung-luong.sh"
+  echo "Chỉ xem — chưa xoá gì. Dọn thật: ./scripts/loi/don-dung-luong.sh"
   exit 0
 fi
 
