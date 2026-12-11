@@ -86,7 +86,7 @@ export function ConfigChangeForm({ target, onClose }: { target: ChangeTarget; on
       </div>
 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '10px 0' }}>
-        <button type="button" className="btn" disabled={!dateOk || preview.isFetching} onClick={() => setPreviewed(validFrom)}>Xem tác động</button>
+        <button type="button" className="btn" disabled={!dateOk || preview.isFetching} title={dateOk ? undefined : 'Chọn Ngày hiệu lực trước để xem tác động'} onClick={() => setPreviewed(validFrom)}>Xem tác động</button>
         <button type="button" className="btn btn-primary" disabled={!reasonOk || !valueOk || !dateOk || !seen || save.isPending} title={seen ? undefined : 'Bấm "Xem tác động" trước khi lưu'} onClick={() => save.mutate()}>Lưu thay đổi</button>
         <button type="button" className="btn" onClick={onClose}>Huỷ</button>
       </div>
@@ -108,3 +108,4 @@ export function ConfigChangeForm({ target, onClose }: { target: ChangeTarget; on
     </div>
   );
 }
+// [2026-12-11 11:19 PM Johnny Chu - Chu Hoàng Anh] UI-1-HE-THONG — R-BLOCK-1: nút / ô bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)
