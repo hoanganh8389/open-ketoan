@@ -27,6 +27,7 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 | Từ ngày | `YYYY-MM-DD`; quá 3 ngày không có commit thì coi là nhả (R-FLOW-6) |
 
 ## Đang có
+<!-- [2026-12-12 02:22 AM Johnny Chu - Chu Hoàng Anh] NANG-LOI-BETA21 — trả chỗ (feat/nang-loi-beta21): #1477 vào dev (1b61aaae) — ghim lõi 0.8.0-beta.21 (package.json, lock, mẫu module); giữ chỗ #1476 (dấu giờ dòng giữ chỗ ghi 02:00, đúng là 01:59) -->
 <!-- [2026-12-11 10:07 PM Johnny Chu - Chu Hoàng Anh] NANG-LOI-BETA20 — trả chỗ mẫu module (feat/mau-module-beta20): #1446 vào dev — templates/starter-module ghim module-sdk beta.20; giữ chỗ #1445 -->
 <!-- [2026-12-11 09:54 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — trả chỗ S046-6 phía app (feat/s046-6-khung-loi): #1442 vào dev (6669ba7b) — selfcheck dùng khung lõi @bizcity/testing/conformance, bỏ lib pool / worker / baseline; 100/100 check y hệt; giữ chỗ #1440 -->
 <!-- [2026-12-11 09:27 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — trả chỗ S045-23 phần SSO (feat/s045-23-sso-phien-loi): #1435 vào dev (2990312f) — vé SSO cấp phiên lõi qua issueExternalSession, đăng xuất thu hồi được; giữ chỗ #1432, mở phạm vi #1433 -->
@@ -173,7 +174,6 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 <!-- [2026-12-10 08:01 PM Johnny Chu - Chu Hoàng Anh] CAT-0.5.0 — trả chỗ: v0.5.0 phát hành (dev → main #1313, PR phát hành #1314 `d6a4014f`, thẻ v0.5.0); năm tệp mượn về lại S046-17 -->
 | Đợt | Việc | Phạm vi | Người nhận | Nhánh | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|---|
-| NANG-LOI-BETA21 — ghim lõi open-silk 0.8.0-beta.21 (sao lưu dùng chung #656 + #664, L-206, META-2, BAS-08): `package.json` + lock (cả `@bizcity/testing`), mẫu module; mở lát S046-8 3c-2 <!-- [2026-12-12 02:00 AM Johnny Chu - Chu Hoàng Anh] NANG-LOI-BETA21 — giữ chỗ --> | — | `package.json`; `package-lock.json`; `templates/starter-module/package.json` | Johnny Chu - Chu Hoàng Anh (lane R, phiên Claude, nang-loi-beta21) | `feat/nang-loi-beta21` | đang làm | 2026-12-12 |
 <!-- [2026-12-12 01:27 AM Johnny Chu - Chu Hoàng Anh] UI-1-TIEN-ICH — trả chỗ: xong ở #1473 (10 nút bị chặn ở 6 màn tiện ích) -->
 <!-- [2026-12-12 01:25 AM Johnny Chu - Chu Hoàng Anh] DONG-BO-1212 — trả chỗ (sync/main-vao-dev-1212): #1469 vào dev — gộp main vào dev không xung đột; 3 tệp B4d trả về dòng S045-13; nhánh B6-3 dựng trên main, #1470 vào dev -->
 <!-- [2026-12-12 01:17 AM Johnny Chu - Chu Hoàng Anh] BAN-DO-LOI-HT13 — trả chỗ: xong ở #1464 (bản đồ lỗi HT13, đường dẫn tài liệu thử phân quyền) -->
