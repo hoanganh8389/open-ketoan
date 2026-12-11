@@ -9,6 +9,7 @@
  *   - Một NCC có từ 2 hợp đồng cùng cho giá hợp lệ → không tự chọn: tách ra "Nhiều hợp đồng cùng thoả mãn" (cần xác nhận).
  */
 import { computeDoc, TAX_RATE, type PDoc, type Policy } from './engine.js';
+import { roundMoney } from '@ketoan/contracts';
 import { priceFor, ratioOf, type ProductUnit, type SupplierProduct } from './gia-mua.js';
 
 export interface HopDongSoSanh { code: string; name?: string; partnerCode: string; status: string; startDate: string | null; endDate: string | null; branchCodes: string[] }
@@ -41,7 +42,7 @@ const ngay = (d?: string | null) => (d ?? '').slice(0, 10);
 /** Giá đơn vị gốc chưa thuế của một dòng giá, quy về ĐVT hỏi. */
 function giaGoc(r: SupplierProduct, price: number, tax: string): number {
   const rate = TAX_RATE[tax] ?? 0;
-  return r.priceIncludesVat ? Math.round(price / (1 + rate / 100)) : Math.round(price);
+  return r.priceIncludesVat ? roundMoney(price / (1 + rate / 100)) : roundMoney(price);
 }
 
 /** Kết quả từng hợp đồng của một NCC cho một mã (đơn vị, ngày, SL, ĐVT). */
@@ -91,8 +92,8 @@ export function soSanhMotNcc(ctx: BoiCanhSoSanh, sku: string, partnerCode: strin
     } catch {
       // nuot-loi: chính sách lỗi khuôn không làm hỏng cả bảng — so sánh theo giá gốc (CK 0)
     }
-    const net = Math.round(goc * (1 - ck));
-    return { ...base, code: 'ok', msg: '', fix: '', base: goc, ckPct: Math.round(ck * 10000) / 100, net, validFrom: f.row.validFrom, validTo: f.row.validTo, priceRowId: f.row.id, taxCode: tax, khoangSL };
+    const net = roundMoney(goc * (1 - ck));
+    return { ...base, code: 'ok', msg: '', fix: '', base: goc, ckPct: roundMoney(ck * 10000) / 100, net, validFrom: f.row.validFrom, validTo: f.row.validTo, priceRowId: f.row.id, taxCode: tax, khoangSL };
   });
   const ok = out.filter((x) => x.code === 'ok');
   if (ok.length > 1) {
