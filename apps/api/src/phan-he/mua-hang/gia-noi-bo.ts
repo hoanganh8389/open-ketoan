@@ -1,3 +1,4 @@
+// @bizcity-layer D modules/mua-hang
 // [2026-12-12 10:00 AM Nguyễn Văn Thủy] BGM — giá mua nội bộ (yêu cầu 20): đơn vị nội bộ + giá nhập nội bộ gần nhất, để so với giá NCC ở Bảng giá mua (đóng góp)
 /**
  * GIÁ MUA NỘI BỘ — nguồn so sánh "nội bộ vs NCC" của MH38:
