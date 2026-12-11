@@ -5,15 +5,21 @@
  *      mảnh đã dựng an toàn trong cùng tệp (`range` khung đóng, `t` / `o` / `cond.join(' && ')` ghép từ quote, `Math.trunc(…)` số).
  *   2. Mỗi hàm / mục dựng LogQL hoặc TraceQL phải gắn đơn vị: có `quote(tenant)` trong thân (bộ lọc đơn vị do máy chủ gắn — D019-5).
  *   3. PromQL của chế độ Vận hành là chuỗi CỐ ĐỊNH: dòng `expr:` là một chuỗi nháy đơn, không `${`, không nối chuỗi.
- *   4. Trình duyệt (apps/web/src) không chứa cổng / đường của Tempo, Loki, Prometheus, Alertmanager (`:3100`, `:3200`, `:9090`, `:9093`,
- *      `/loki/api/`, `/api/v2/alerts`, `/api/traces/`) — mọi màn đọc qua API trung gian (N1).
+ *   4. Trình duyệt (apps/web/src) không gọi Tempo, Loki, Prometheus, Alertmanager — mọi màn đọc qua API trung gian (N1). Đường
+ *      (`/loki/api/`, `/api/v2/alerts`, `/api/traces/`) tính mọi dòng; cổng (`:3100`, `:3200`, `:9090`, `:9093`) chỉ tính khi cùng dòng có
+ *      lời gọi mạng (fetch / axios / EventSource / WebSocket / XMLHttpRequest / baseURL) — địa chỉ mẫu trong ô cài đặt không tính.
  */
 const DIR = 'apps/api/src/modules/system';
 const QUERY_LINE = /\{service=|span\.bizcity\.|count_over_time|duration >|\| json/;
 const SAFE = /^(range|t|o|cond\.join\(' && '\)|Math\.trunc\([\w.]+\))$/;
 const INTERP = /\$\{((?:[^{}]|\{[^{}]*\})*)\}/g;
 const UNIT_START = /^(export |  [A-Za-z]+: \()/;
-const WEB_BAD = /:(3100|3200|9090|9093)\b|\/loki\/api\/|\/api\/v2\/alerts|\/api\/traces\//;
+// [2026-12-11 07:40 PM Johnny Chu - Chu Hoàng Anh] SC-DEV-1-GOI-Y — đường của nguồn quan sát tính mọi dòng; CỔNG chỉ tính khi cùng dòng có lời gọi mạng.
+// Địa chỉ mẫu trong ô cài đặt (gợi ý / placeholder, vd. 'http://loki:3100') là chữ cho quản trị đọc, trình duyệt không gọi tới (#807).
+const WEB_PATH = /\/loki\/api\/|\/api\/v2\/alerts|\/api\/traces\//;
+const WEB_PORT = /:(3100|3200|9090|9093)\b/;
+const WEB_CALL = /\bfetch\s*\(|\baxios\b|\bEventSource\s*\(|\bWebSocket\s*\(|\bXMLHttpRequest\b|\bbaseURL\b/;
+const webBad = (line) => WEB_PATH.test(line) || (WEB_PORT.test(line) && WEB_CALL.test(line));
 
 export default {
   id: 'SC-DEV-1',
@@ -59,7 +65,7 @@ export default {
     // 4. trình duyệt.
     for (const f of web) {
       (ctx.repo.read(f) ?? '').split('\n').forEach((line, i) => {
-        if (WEB_BAD.test(line)) findings.push(ctx.finding(f, i + 1, 'trình duyệt gọi thẳng nguồn quan sát (Tempo / Loki / Prometheus / Alertmanager) — đọc qua /api/v1/system/devtools/* (N1)', `web:${f}`));
+        if (webBad(line)) findings.push(ctx.finding(f, i + 1, 'trình duyệt gọi thẳng nguồn quan sát (Tempo / Loki / Prometheus / Alertmanager) — đọc qua /api/v1/system/devtools/* (N1)', `web:${f}`));
       });
     }
     return { examined: api.length + web.length, findings, ...(api.length ? {} : { notes: [`chưa có ${DIR}/devtools*.ts`] }) };
