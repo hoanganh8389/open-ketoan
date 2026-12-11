@@ -73,9 +73,9 @@ describe(`B5-3 — nâng cấp không tự tạo đơn vị mới (đường ${t
     expect(q.cau).toMatch(/Quản trị › Đơn vị/);
   });
 
-  it('mã đã có ⇒ chạy seed như cũ; CSDL chưa có đơn vị nào (cài mới) ⇒ tạo', async () => {
+  it("mã đã có (kể cả khi CSDL có nhiều hơn 6 đơn vị) ⇒ chạy seed như cũ; CSDL chưa có đơn vị nào (cài mới) ⇒ tạo", async () => {
     expect(await quyetTaoDonVi(c, ctx.tenantCode)).toEqual({ tao: true });
-    const trong: Queryable = { query: async () => ({ rows: [] }) } as Queryable;
+    const trong: Queryable = { query: async (q: string) => ({ rows: q.includes('EXISTS') ? [{ co: false }] : [] }) } as Queryable;
     expect(await quyetTaoDonVi(trong, 'demo')).toEqual({ tao: true });
   });
 });

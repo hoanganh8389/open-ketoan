@@ -75,8 +75,10 @@ export interface QuyetTaoDonVi { tao: boolean; cau?: string }
 
 /** Có chạy seed (tạo / bổ sung đơn vị SEED_TENANT_CODE) không. */
 export async function quyetTaoDonVi(c: Queryable, maDonVi: string): Promise<QuyetTaoDonVi> {
+  const coMa = (await c.query<{ co: boolean }>('SELECT EXISTS (SELECT 1 FROM tenants WHERE code = $1) AS co', [maDonVi])).rows[0]?.co === true;
+  if (coMa) return { tao: true };
   const ds = (await c.query<{ code: string }>('SELECT code FROM tenants ORDER BY id LIMIT 6')).rows.map((r) => r.code);
-  if (!ds.length || ds.includes(maDonVi)) return { tao: true };
+  if (!ds.length) return { tao: true };
   const ke = ds.slice(0, 5).join(', ') + (ds.length > 5 ? ', …' : '');
   return {
     tao: false,
