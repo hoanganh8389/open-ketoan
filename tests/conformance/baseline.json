@@ -724,39 +724,6 @@
         }
       ]
     },
-    "SC-DEV-1": {
-      "title": "Bàn điều tra: LogQL / TraceQL chỉ từ mẫu đóng gắn đơn vị, giá trị qua quote(); PromQL cố định; trình duyệt không gọi nguồn quan sát",
-      "debts": [
-        {
-          "fp": "SC-DEV-1|apps/web/src/features/system/CongCuGiamSat.tsx|web:apps/web/src/features/system/CongCuGiamSat.tsx",
-          "file": "apps/web/src/features/system/CongCuGiamSat.tsx",
-          "message": "trình duyệt gọi thẳng nguồn quan sát (Tempo / Loki / Prometheus / Alertmanager) — đọc qua /api/v1/system/devtools/* (N1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-DEV-1|apps/web/src/features/system/CongCuGiamSat.tsx|web:apps/web/src/features/system/CongCuGiamSat.tsx",
-          "file": "apps/web/src/features/system/CongCuGiamSat.tsx",
-          "message": "trình duyệt gọi thẳng nguồn quan sát (Tempo / Loki / Prometheus / Alertmanager) — đọc qua /api/v1/system/devtools/* (N1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-DEV-1|apps/web/src/features/system/CongCuGiamSat.tsx|web:apps/web/src/features/system/CongCuGiamSat.tsx",
-          "file": "apps/web/src/features/system/CongCuGiamSat.tsx",
-          "message": "trình duyệt gọi thẳng nguồn quan sát (Tempo / Loki / Prometheus / Alertmanager) — đọc qua /api/v1/system/devtools/* (N1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-DEV-1|apps/web/src/features/system/CongCuGiamSat.tsx|web:apps/web/src/features/system/CongCuGiamSat.tsx",
-          "file": "apps/web/src/features/system/CongCuGiamSat.tsx",
-          "message": "trình duyệt gọi thẳng nguồn quan sát (Tempo / Loki / Prometheus / Alertmanager) — đọc qua /api/v1/system/devtools/* (N1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        }
-      ]
-    },
     "SC-DOC-4": {
       "title": "Đường dẫn `trong dấu huyền` ở tài liệu còn hiệu lực đều tồn tại (trừ nhật ký, kế hoạch, dòng ghi rõ \"chưa tách / đề xuất\")",
       "debts": [
