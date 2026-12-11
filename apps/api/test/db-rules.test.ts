@@ -78,6 +78,19 @@ describe('Sổ cái chỉ được thêm (trigger)', () => {
       ['TRUNCATE accounting_events', 'TRUNCATE accounting_events CASCADE', /TRUNCATE|chỉ được thêm/i],
       ['TRUNCATE accounting_event_versions', 'TRUNCATE accounting_event_versions CASCADE', /TRUNCATE|chỉ được thêm/i],
     ];
+    // [2026-12-11 05:43 PM Johnny Chu - Chu Hoàng Anh] TEST-DB-RULES-DATA — trigger theo dòng chỉ chạy khi bảng có dòng: CSDL test tạo mới chỉ có
+    //   chứng từ bản 1 của beforeAll ⇒ ledger_links / accounting_event_versions trống ⇒ DELETE lọt (0 dòng) ⇒ ca đỏ mà sổ vẫn được bảo vệ. Tự gửi
+    //   một chứng từ bản 1 rồi bản 2 (ghi phiên bản cũ + bút toán đảo có liên kết), rồi kiểm mỗi bảng có dòng trước khi thử.
+    const k = { docKey: 'pos:CN01:HD0412', docNo: 'HD0412' };
+    for (const over of [k, { ...k, version: 2, lines: [{ lineKey: 'l1', sku: 'SUA01', name: 'Sữa bột 900g', unit: 'Hộp', qty: 1, amountBeforeTax: 277778, taxCode: 'R08', taxAmount: 22222 }],
+      payments: [{ methodCode: 'TM', amount: 300000 }], totals: { beforeTax: 277778, tax: 22222, total: 300000 } }]) {
+      const r = await ctx.app.inject({ method: 'POST', url: '/api/v1/documents', payload: saleDoc(over) as never, headers: { 'x-api-key': ctx.apiKey } });
+      expect(r.json().data?.status, r.body).toBe('posted');
+    }
+    for (const t of ['ledger_lines', 'ledger_entries', 'ledger_links', 'accounting_events', 'accounting_event_versions']) {
+      const n = Number((await sql<{ n: string }>`SELECT count(*) AS n FROM ${sql.table(t)}`.execute(db)).rows[0]!.n);
+      expect(n, `${t} phải có dòng để thử trigger theo dòng`).toBeGreaterThan(0);
+    }
     for (const [name, stmt, deny] of attempts) {
       await expect(withFlag((trx) => sql.raw(stmt).execute(trx)), name).rejects.toThrow(deny);
     }
