@@ -27,6 +27,8 @@ export interface ItemDraft {
   taxOutCode?: string | null;
   barcode?: string | null;
   unit?: string | null;
+  /** Nhóm hàng khi kiểm trước lúc ghi (mã dịch vụ không bắt ĐVT); không gửi = lấy nhóm đang lưu. */
+  groupCode?: string | null;
   postingGroupCode?: string | null;
   /** Đơn vị tính gốc TRƯỚC lần sửa này (để nhắc ITEM-HINT-003); không gửi = không so. */
   previousUnit?: string | null;
@@ -42,9 +44,26 @@ async function hasMovements(db: Db, tenantId: string, sku: string): Promise<bool
   return r.rows.length > 0;
 }
 
+/** Nhóm của mã (groupCode gửi kèm khi chưa ghi, không thì nhóm đang lưu) nằm trong cây vai trò Dịch vụ (group_role service). */
+async function laDichVu(db: Db, tenantId: string, sku: string, groupCode?: string | null): Promise<boolean> {
+  const r = await sql<{ x: number }>`
+    WITH RECURSIVE len AS (
+      SELECT g.code, g.parent_code, g.group_role, 0 AS d FROM item_classes g
+       WHERE g.tenant_id = ${tenantId} AND g.kind = 'group'
+         AND g.code = COALESCE(${groupCode ?? null}::text, (SELECT p.group_code FROM products p WHERE p.tenant_id = ${tenantId} AND p.sku = ${sku}))
+      UNION ALL
+      SELECT g.code, g.parent_code, g.group_role, l.d + 1 FROM len l
+        JOIN item_classes g ON g.tenant_id = ${tenantId} AND g.kind = 'group' AND g.code = l.parent_code
+       WHERE l.d < 20
+    )
+    SELECT 1 AS x FROM len WHERE group_role = 'service' LIMIT 1`.execute(db);
+  return r.rows.length > 0;
+}
+
 export async function itemHints(db: Db, tenantId: string, d: ItemDraft): Promise<CatalogFinding[]> {
   const out: CatalogFinding[] = [];
-  if (!d.unit?.trim()) out.push(catalogFinding('ITEM-BLOCK-001', { sku: d.sku }, { field: 'unit' }));
+  // [2026-12-11 11:30 PM Nguyễn Văn Thủy] DM10 — mã thuộc cây nhóm Dịch vụ không bắt ĐVT (không tồn kho) (đóng góp)
+  if (!d.unit?.trim() && !(await laDichVu(db, tenantId, d.sku, d.groupCode))) out.push(catalogFinding('ITEM-BLOCK-001', { sku: d.sku }, { field: 'unit' }));
   // [2026-11-04 03:10 AM Johnny Chu - Chu Hoàng Anh] PHASE-026 — S026-3 (R-ITEM-3): đổi ĐVT gốc của mặt hàng đã có nhập xuất → nhắc "biến thể khác = mặt hàng mới"
   const from = d.previousUnit?.trim() ?? '';
   const to = d.unit?.trim() ?? '';

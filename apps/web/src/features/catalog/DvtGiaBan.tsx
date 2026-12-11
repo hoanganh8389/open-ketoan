@@ -34,12 +34,14 @@ type Props = {
 };
 
 /** Thẻ "Đơn vị tính": ĐVT & quy đổi. */
-export function DvtQuyDoi({ units, onUnit, onAdd, onRemove }: Pick<Props, 'units' | 'onUnit' | 'onAdd' | 'onRemove'>) {
+// [2026-12-11 11:30 PM Nguyễn Văn Thủy] DM10 — tuyChon: mã dịch vụ, ĐVT không bắt buộc — chưa gõ ĐVT nào thì không báo đỏ (đóng góp)
+export function DvtQuyDoi({ units, onUnit, onAdd, onRemove, tuyChon }: Pick<Props, 'units' | 'onUnit' | 'onAdd' | 'onRemove'> & { tuyChon?: boolean }) {
   const names = useUnitNames().data ?? [];
   // ĐVT trung gian người dùng chọn cho từng dòng (chỉ để khai / hiển thị; lưu vẫn là tỉ lệ về ĐVT nhỏ nhất).
   const [refs, setRefs] = useState<Record<number, string>>({});
   const base = units.find((u) => Number(u.ratio) === 1);
-  const prob = unitProblems(units);
+  const trongHet = !units.some((u) => u.unit.trim());
+  const prob = tuyChon && trongHet ? { rows: {} as Record<number, string>, general: [] as string[] } : unitProblems(units);
   const sorted = sortUnits(units);
   const chain = chainText(units);
   const used = new Set(units.map((u) => u.unit.trim().toLowerCase()));
@@ -137,7 +139,7 @@ export function GiaBan({ units, prices, lists, shown: shownAll, setShown, setPri
       {/* Giá bán theo bảng giá */}
       <section className="blk blk-green">
         <header>
-          <div><b>Giá bán theo bảng giá</b><span>Giá đã gồm thuế. Bắt buộc giá ĐVT bán chính{main ? ` (${main.unit})` : ''} ở bảng giá công ty.</span></div>
+          <div><b>Giá bán theo bảng giá</b><span>Giá đã gồm thuế. Không bắt buộc — khai sau ở Bảng giá bán cũng được.</span></div>
         </header>
         {lai && company && sorted.length > 0 && (lai.ok ? (() => {
           const goi = sorted.map((u) => ({ unit: u.unit, gia: giaTheoLai(lai, Number(u.ratio) || 1) }));
@@ -156,7 +158,7 @@ export function GiaBan({ units, prices, lists, shown: shownAll, setShown, setPri
         {!sorted.length ?<div className="muted" style={{ padding: 8 }}>Khai ĐVT ở thẻ Đơn vị tính trước.</div> : !company ? <TaoBangGiaCongTy lists={lists} onDone={(c) => setShown((x) => [...new Set([c, ...x])])} /> : (
           <div style={{ overflowX: 'auto' }}>
             <table className="dvt-price">
-              <thead><tr><th>Bảng giá</th>{sorted.map((u) => <th key={u.unit} className="num" title={u === main ? 'ĐVT bán chính — bắt buộc có giá ở bảng giá công ty' : undefined}>{u.unit}{u === main && ' (*)'}{u.ratio !== 1 && <small> ×{fmt(u.ratio)}</small>}</th>)}<th /></tr></thead>
+              <thead><tr><th>Bảng giá</th>{sorted.map((u) => <th key={u.unit} className="num" title={u === main ? 'ĐVT bán chính' : undefined}>{u.unit}{u.ratio !== 1 && <small> ×{fmt(u.ratio)}</small>}</th>)}<th /></tr></thead>
               <tbody>
                 {shown.map((code, row) => {
                   const l = listName.get(code);
