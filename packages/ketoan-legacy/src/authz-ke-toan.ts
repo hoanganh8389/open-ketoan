@@ -34,7 +34,8 @@ export function ketoanAuthzPreset(): void {
     { key: 'staff', label: 'Nhân viên (theo chi nhánh)', permissions: ['catalog:read'] },
   ]);
   registerApiScopes('ketoan', {
-    'documents:write': ['catalog:read'],
+    // [2026-12-11 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-110: khoá cài đặt website (documents:write) báo kết quả phát hành hoá đơn đơn chờ (đóng góp)
+    'documents:write': ['catalog:read', 'pos:einvoice-result'],
     'reports:read': ['ledger:read', 'catalog:read'],
     'catalog:write': ['catalog:write', 'catalog:read'],
     // [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-109: khoá riêng của bot Facebook — đọc tồn / giá / CTKM (catalog:read cho core.policy.evaluate), kiểm voucher (voucher:use), đẩy / cập nhật đơn online (đóng góp)

@@ -8,6 +8,7 @@ import { findOrder } from '../return-service.js';
 import { lockKey } from '../order-service.js';
 import { releaseUses } from '../promo.js';
 import { cancelPointVoucherJournal, type PointVoucherJournalState } from '../point-voucher.js';
+import { cancelShipCollect, type ShipCollectState } from '../ship-collect.js';
 import { LEDGER } from '@ketoan/ledger-port';
 
 export default defineAction({
@@ -32,6 +33,7 @@ export default defineAction({
     await ctx.port(LEDGER).cancel(order.doc_key, why);
     // [2026-11-28 05:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-060: huỷ đơn → huỷ luôn phiếu chiết khấu voucher đổi điểm (đóng góp)
     await cancelPointVoucherJournal(ctx, (order.snapshot as { pointVoucherJournal?: PointVoucherJournalState }).pointVoucherJournal, why);
+    await cancelShipCollect(ctx, (order.snapshot as { shipCollect?: ShipCollectState }).shipCollect, why); // NT-BH-111
     const snapshot = { ...order.snapshot, status: 'cancelled' };
     const version = await ctx.data.module(async (tx) => {
       // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-025: huỷ đơn chờ thanh toán → trả lượt khuyến mại (đóng góp)

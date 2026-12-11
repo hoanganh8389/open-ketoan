@@ -42,6 +42,11 @@ export const POS_SETTING_KEYS = {
   // [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-109: công tắc Đơn online (bot / lập tay) — open-ketoan một nhánh cho mọi đơn vị, tắt thì cổng đơn online từ chối (đóng góp)
   /** NT-BH-109: đơn online (bot chốt với khách / nhân viên lập tay) chờ ở máy bán; Hoàn tất mới ghi sổ. */
   featureOnlineOrders: 'bizcity.pos.feature_online_orders',
+  // [2026-12-11 11:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-110 / NT-BH-111: công tắc hoá đơn chờ kế toán phát hành + tiền ship thu hộ (đóng góp)
+  /** NT-BH-110: máy bán không phát hành hoá đơn; đơn vào hàng chờ, kế toán sửa / phát hành ở BH27 trong ngày. */
+  featureInvoiceHold: 'bizcity.pos.feature_invoice_hold',
+  /** NT-BH-111: ô Tiền ship khách trả cùng đơn — tiền giữ hộ (Có 33888), không doanh thu, không lên hoá đơn. */
+  featureShipCollect: 'bizcity.pos.feature_ship_collect',
   // [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-113: logo + website / Facebook in trên bill máy bán, chung cả công ty (đóng góp)
   receiptLogoUrl: 'bizcity.pos.receipt_logo_url',
   receiptWebsite: 'bizcity.pos.receipt_website',
@@ -61,6 +66,8 @@ export const POS_SETTING_DEFAULTS = {
   featureManualPromoAll: false,
   featureSellOnCredit: false,
   featureOnlineOrders: false,
+  featureInvoiceHold: false,
+  featureShipCollect: false,
 };
 
 export type PosSettings = typeof POS_SETTING_DEFAULTS;
@@ -73,7 +80,7 @@ const code = (v: unknown, d: string) => (typeof v === 'string' && /^\S{1,32}$/.t
 const int = (v: unknown, d: number, lo: number, hi: number) => (Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi ? (v as number) : d);
 
 export async function posSettings(ctx: Pick<ActionContext, 'settings'>): Promise<PosSettings> {
-  const [r, o, s, c, j, sr, or, bw, gw, rd, xs, xo, fc, fs, fm, fd, fo] = await Promise.all([
+  const [r, o, s, c, j, sr, or, bw, gw, rd, xs, xo, fc, fs, fm, fd, fo, fh, fsc] = await Promise.all([
     ctx.settings.get<unknown>(POS_SETTING_KEYS.returnDays),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.requireOpenShift),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.shiftScope),
@@ -91,6 +98,8 @@ export async function posSettings(ctx: Pick<ActionContext, 'settings'>): Promise
     ctx.settings.get<unknown>(POS_SETTING_KEYS.featureManualPromoAll),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.featureSellOnCredit),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.featureOnlineOrders),
+    ctx.settings.get<unknown>(POS_SETTING_KEYS.featureInvoiceHold),
+    ctx.settings.get<unknown>(POS_SETTING_KEYS.featureShipCollect),
   ]);
   return {
     returnDays: int(r, POS_SETTING_DEFAULTS.returnDays, 0, 60),
@@ -110,19 +119,23 @@ export async function posSettings(ctx: Pick<ActionContext, 'settings'>): Promise
     featureManualPromoAll: fm === true,
     featureSellOnCredit: fd === true,
     featureOnlineOrders: fo === true,
+    featureInvoiceHold: fh === true,
+    featureShipCollect: fsc === true,
   };
 }
 
 /** NT-BH-106: tính năng máy bán đang bật (bootstrap gửi máy bán; action đọc kiểm lại). Giá trị lạ = tắt. */
-export async function posFeatures(ctx: Pick<ActionContext, 'settings'>): Promise<{ customerEdit: boolean; stockOthers: boolean; manualPromoAll: boolean; sellOnCredit: boolean; onlineOrders: boolean }> {
-  const [c, s, m, d, o] = await Promise.all([
+export async function posFeatures(ctx: Pick<ActionContext, 'settings'>): Promise<{ customerEdit: boolean; stockOthers: boolean; manualPromoAll: boolean; sellOnCredit: boolean; onlineOrders: boolean; invoiceHold: boolean; shipCollect: boolean }> {
+  const [c, s, m, d, o, h, sc] = await Promise.all([
     ctx.settings.get<unknown>(POS_SETTING_KEYS.featureCustomerEdit),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.featureStockOthers),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.featureManualPromoAll),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.featureSellOnCredit),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.featureOnlineOrders),
+    ctx.settings.get<unknown>(POS_SETTING_KEYS.featureInvoiceHold),
+    ctx.settings.get<unknown>(POS_SETTING_KEYS.featureShipCollect),
   ]);
-  return { customerEdit: c === true, stockOthers: s === true, manualPromoAll: m === true, sellOnCredit: d === true, onlineOrders: o === true };
+  return { customerEdit: c === true, stockOthers: s === true, manualPromoAll: m === true, sellOnCredit: d === true, onlineOrders: o === true, invoiceHold: h === true, shipCollect: sc === true };
 }
 
 /** Kho KTL nhận hàng trả lỗi / hết hạn theo cửa hàng (NT-BH-024): Map mã cửa hàng → mã kho; cửa hàng chưa khai thì không có. */
@@ -169,6 +182,13 @@ export async function receiptSettings(ctx: Pick<ActionContext, 'settings'>): Pro
 }
 
 /** NT-BH-109: cổng đơn online (màn shop + khoá bot + đơn máy bán mang onlineOrderId) chỉ chạy khi BH17 bật "Đơn online". Đọc ngoài giao dịch module. */
+// [2026-12-11 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-110: khoá công tắc hoá đơn chờ phát hành (đóng góp)
+export async function requireInvoiceHold(ctx: Pick<ActionContext, 'settings'>): Promise<void> {
+  if ((await ctx.settings.get<unknown>(POS_SETTING_KEYS.featureInvoiceHold)) !== true) {
+    throw Errors.forbidden('Tính năng Hoá đơn POS chờ kế toán phát hành đang tắt (BH17 Cài đặt bán hàng, khối Tính năng máy bán) (POS_EINVOICE_HOLD_OFF)');
+  }
+}
+
 export async function requireOnlineOrders(ctx: Pick<ActionContext, 'settings'>): Promise<void> {
   if ((await ctx.settings.get<unknown>(POS_SETTING_KEYS.featureOnlineOrders)) !== true) {
     throw Errors.forbidden('Tính năng Đơn online đang tắt (BH17 Cài đặt bán hàng, khối Tính năng máy bán) (POS_ONLINE_OFF)');

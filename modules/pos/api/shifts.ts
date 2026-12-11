@@ -7,7 +7,8 @@ import { Errors, roundMoney, sql, type ActionContext } from '@bizcity/module-sdk
 import { paymentKind } from './domain/order.js';
 import { dashboard, shiftNumbers, type OrderSnap, type ReturnSnap } from './domain/shifts.js';
 import { lockKey } from './order-service.js';
-import { activePaymentMethods } from './read.js';
+import { activePaymentMethods, todayVn } from './read.js';
+import { waitingCount } from './einvoice-holds.js';
 import { withDebtState } from './debt.js';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-031: lọc đơn theo kênh của danh mục (đơn không mang kênh = kênh mặc định) (đóng góp)
 import { orderChannelSql } from './channels.js';
@@ -49,7 +50,10 @@ async function windowData(tx: Tx, branch: string, from: Date, to: Date | null): 
 export async function summaryOf(tx: Tx, s: ShiftRow) {
   const data = await windowData(tx, s.branch_code, s.opened_at, s.closed_at);
   const n = shiftNumbers({ openingCash: Number(s.opening_cash), ...data, ...(await methodsOf(tx)) });
-  return { id: s.shift_id, openedAt: s.opened_at.toISOString(), cashier: s.opened_by_name, openingCash: Number(s.opening_cash), ...n };
+  // [2026-12-11 05:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-110: còn hoá đơn chờ kế toán phát hành → cảnh báo khi chốt ca, KHÔNG chặn (chốt 11/12 "chỉ cảnh báo") (đóng góp)
+  const waiting = await waitingCount(tx, s.branch_code, todayVn());
+  const warnings = waiting ? [{ kind: 'einvoice_waiting' as const, count: waiting, message: `Còn ${waiting} đơn chờ kế toán phát hành hoá đơn (BH27)` }] : [];
+  return { id: s.shift_id, openedAt: s.opened_at.toISOString(), cashier: s.opened_by_name, openingCash: Number(s.opening_cash), ...n, warnings };
 }
 
 export async function currentShift(tx: Tx, branch: string) {
