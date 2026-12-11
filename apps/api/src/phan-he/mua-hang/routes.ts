@@ -34,7 +34,7 @@ import { purchaseService } from './service.js';
 import { stockLedgerBySku, stockOnHandBySku } from './bao-cao-kho.js';
 import { saveVariantSeparate, variantOverview, variantSeparate } from './bien-the.js';
 import { skuInfoRows } from './thong-tin-ma.js';
-import { deletePolicy, listDocs, listPolicies, policyInputSchema, policyVersions, savePolicy } from './store.js';
+import { deletePolicy, listDocs, listPolicies, policyInputSchema, policyVersions, savePolicy, soDuKien } from './store.js';
 import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/platform/core/actions';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — chứng từ mua hàng gác theo thao tác màn MH11 (xem / them / sua / gửi duyệt / duyệt / bỏ duyệt / huỷ), báo cáo theo xem của màn; documents:read / write kéo theo (đóng góp)
 import { quyenThaoTac } from '../../modules/access/man-hinh.js';
@@ -90,6 +90,22 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
     handler: async (req) => { const a = authOf(req); return ok(await supplierProfile(db, a.tenantId, await ctxOf(a.tenantId), req.params.code)); } });
 
   // ---------------- Tệp đính kèm (hợp đồng, CO, CQ, báo giá, chứng từ) — lưu trên ổ dữ liệu ERP
+  // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — số phiếu dự kiến hiện trên form trước khi ghi (z=1: dải Z) (đóng góp)
+  r.get('/api/v1/purchase/so-du-kien', { preHandler: read, schema: { tags, summary: 'Số phiếu mua dự kiến (số kế tiếp của dãy, chưa cấp); z=1 = dải Z (không hoá đơn / chờ hoá đơn)',
+    querystring: z.object({ kind: z.string().max(32), docDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), z: z.enum(['0', '1']).optional() }) },
+    handler: async (req) => ok({ docNo: await soDuKien(db, authOf(req).tenantId, req.query.kind, req.query.docDate, req.query.z === '1') }) });
+  // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — tồn theo phân kho của các mã trên phiếu mua, tách có hoá đơn / Z (cờ dòng sổ kho 0231) (đóng góp)
+  r.get('/api/v1/purchase/ton-hoa-don', { preHandler: read, schema: { tags, summary: 'Tồn theo phân kho của các mã tại ngày: tổng và phần Z (chờ / không hoá đơn)',
+    querystring: z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), skus: z.string().max(20000) }) },
+    handler: async (req) => {
+      const skus = req.query.skus.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 2000);
+      if (!skus.length) return ok([]);
+      const r = await sql<{ sku: string; warehouse_code: string; ton: string; z: string }>`
+        SELECT m.sku, m.warehouse_code, sum(m.qty)::text AS ton, COALESCE(sum(m.qty) FILTER (WHERE m.hoa_don IN ('cho_hoa_don', 'khong_hoa_don')), 0)::text AS z
+          FROM inventory_movements m WHERE m.tenant_id = ${authOf(req).tenantId} AND m.sku = ANY(${skus}::text[]) AND m.doc_date <= ${req.query.date}::date
+         GROUP BY m.sku, m.warehouse_code`.execute(db);
+      return ok(r.rows.map((x) => ({ sku: x.sku, warehouseCode: x.warehouse_code, ton: Number(x.ton), tonZ: Number(x.z) })));
+    } });
   r.get('/api/v1/purchase/attachments', { preHandler: read, schema: { tags, summary: 'Tệp đính kèm của NCC / chứng từ / chính sách', querystring: attachmentOwner },
     handler: async (req) => ok({ files: await listAttachments(db, authOf(req).tenantId, req.query.ownerType, req.query.ownerId), kinds: ATTACHMENT_KINDS }) });
   r.get('/api/v1/purchase/attachments/:id/file', { preHandler: read, schema: { tags, summary: 'Tải nội dung tệp', params: idParamSchema },

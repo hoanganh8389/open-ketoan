@@ -9,6 +9,8 @@ export interface CkLine {
   name: string;
   unit: string;
   qty: number;
+  /** [2026-12-11 Nguyễn Văn Thủy] HOADONZ — dòng hàng quà (tặng); chuyển kho Z chỉ chuyển quà (đóng góp) */
+  isGift?: boolean;
   /** Số thực nhận; trống = nhận đủ. */
   receivedQty?: number;
   lotNo?: string;
@@ -67,7 +69,7 @@ export const STATUS_TEXT: Record<CkStatus, string> = { draft: 'Nháp', shipped: 
 export const statusText = (d: Pick<CkDoc, 'status' | 'short'> & { adjust?: CkAdjust }) => (d.adjust ? (d.adjust.both && !d.adjust.confirmedBy ? 'Điều chỉnh — chờ bên nhận xác nhận' : 'Đang điều chỉnh') : d.status === 'received' && d.short ? 'Nhận thiếu' : STATUS_TEXT[d.status] ?? d.status);
 export const statusClass = (d: Pick<CkDoc, 'status' | 'short'> & { adjust?: CkAdjust }) => (d.adjust ? 'badge-warn' : d.status === 'draft' ? 'badge-gray' : d.status === 'shipped' ? 'badge-warn' : d.status === 'received' ? (d.short ? 'badge-warn' : 'badge-ok') : 'badge-bad');
 
-const strip = (l: CkLine) => ({ lineKey: l.lineKey, sku: l.sku, name: l.name, unit: l.unit, qty: l.qty, receivedQty: l.receivedQty, lotNo: l.lotNo || undefined, expDate: l.expDate || undefined, note: l.note || undefined });
+const strip = (l: CkLine) => ({ lineKey: l.lineKey, sku: l.sku, name: l.name, unit: l.unit, qty: l.qty, receivedQty: l.receivedQty, lotNo: l.lotNo || undefined, expDate: l.expDate || undefined, note: l.note || undefined, isGift: l.isGift || undefined });
 const body = (d: CkInput) => ({ ...d, reasonCode: d.reasonCode || undefined, lines: d.lines.map(strip) });
 
 export const ckApi = {

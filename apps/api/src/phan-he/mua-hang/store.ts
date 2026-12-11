@@ -406,6 +406,12 @@ export const soTuCap = (kind: string, docNo: string) => new RegExp(`^${PREFIX[ki
  * Số phiếu tự cấp: <tiền tố><yy><mm><4 số>, bộ đếm của Kernel (documents.numbering) theo loại + năm, khoá dãy mh:<loại> như cũ.
  * Phiếu không hoá đơn: dải riêng mh:<loại>:z, thêm đuôi "Z" — không chiếm số của dải chính (dải chính liền mạch).
  */
+/** [2026-12-11 Nguyễn Văn Thủy] HOADONZ — số dự kiến (chưa cấp) để hiện trên form trước khi ghi; đổi ô Hoá đơn (Z ↔ dải chính) là đổi theo (đóng góp) */
+export async function soDuKien(trx: Db, tenantId: string, kind: string, docDate: string, noInvoice = false): Promise<string> {
+  const r = (await sql<{ n: number }>`SELECT last_no AS n FROM document_sequences WHERE tenant_id = ${tenantId} AND doc_type = ${noInvoice ? `mh:${kind}:z` : `mh:${kind}`} AND year = ${Number(docDate.slice(0, 4))}`.execute(trx)).rows[0];
+  return `${PREFIX[kind] ?? 'MH'}${docDate.slice(2, 4)}${docDate.slice(5, 7)}${String((r?.n ?? 0) + 1).padStart(4, '0')}${noInvoice ? 'Z' : ''}`;
+}
+
 export async function nextDocNo(trx: Db, tenantId: string, kind: string, docDate: string, noInvoice = false): Promise<string> {
   const n = await documentNumbers.next(trx, tenantId, noInvoice ? `mh:${kind}:z` : `mh:${kind}`, Number(docDate.slice(0, 4)));
   return `${PREFIX[kind] ?? 'MH'}${docDate.slice(2, 4)}${docDate.slice(5, 7)}${String(n).padStart(4, '0')}${noInvoice ? 'Z' : ''}`;

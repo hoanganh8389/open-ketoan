@@ -81,7 +81,16 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
     queryFn: () => ckApi.stock({ branchCode: v.fromBranchCode, warehouse: fromWh, date: v.docDate, skus, exceptId: value.id || undefined }),
   });
   const stock = stockQ.data?.stock ?? {};
+  // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — tồn Z (chờ hoá đơn + không hoá đơn) theo cờ dòng sổ kho của phân kho xuất; tồn có HĐ = tồn − tồn Z (đóng góp)
+  const stockZ = (stockQ.data as { stockZ?: Record<string, number> } | undefined)?.stockZ ?? {};
+  const zNay = v.reasonCode === 'KHONG-HD';
   const khongHdSkus = useMemo(() => { const cho = new Set((khongHd.data ?? []).flatMap((x) => x.lines.map((l) => l.sku))); return skus.filter((s) => cho.has(s)); }, [khongHd.data, skus]);
+  // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — số chứng từ dự kiến hiện ngay (đổi theo Chuyển kho Z) (đóng góp)
+  const laZCk = zNay || khongHdSkus.length > 0;
+  const doiDaiCk = /^CK[0-9]{7,}Z?$/.test(v.docNo) && v.docNo.endsWith('Z') !== laZCk && (value.reasonCode === 'KHONG-HD') !== laZCk;
+  const soDuKienQ = useQuery({ queryKey: ['kho', 'ck-so-du-kien', v.docDate, laZCk], enabled: Boolean(v.docDate) && (!v.docNo || doiDaiCk), staleTime: 10_000,
+    queryFn: () => api.get<{ docNo: string }>('/api/v1/kho/transfers/so-du-kien', { docDate: v.docDate, z: laZCk ? '1' : '0' }) });
+  const soDuKienCk = soDuKienQ.data?.docNo ?? '';
   const usedBySku = useMemo(() => { const m = new Map<string, number>(); for (const l of v.lines) m.set(l.sku, round4((m.get(l.sku) ?? 0) + (l.qty || 0))); return m; }, [v.lines]);
   const over = skus.filter((s) => stock[s] !== undefined && (usedBySku.get(s) ?? 0) > stock[s]!);
   // [2026-11-27 kiennt] NT-KHO-003 — công tắc bizcity.kho.negative_stock (HT13): block = không duyệt xuất được khi vượt tồn (máy chủ cũng
@@ -247,7 +256,7 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
                 checked={khongHdSkus.length > 0 || v.reasonCode === 'KHONG-HD'} onChange={(e) => set({ reasonCode: e.target.checked ? 'KHONG-HD' : undefined })} /> Chuyển kho Z (không hoá đơn)</label></div>
           </NhomThongTin>
           <NhomThongTin ten="Chứng từ" className="nhom-ct">
-            <div className="field"><label>Số chứng từ</label><input className="input mono" value={v.docNo} placeholder="Tự sinh" onChange={(e) => set({ docNo: e.target.value.trim() })} /></div>
+            <div className="field"><label title="Số kế tiếp của dãy (đuôi Z = chuyển kho Z, dải riêng). Số chính thức cấp lúc ghi">Số chứng từ{doiDaiCk && soDuKienCk ? <small className="muted"> → {soDuKienCk} khi ghi</small> : null}</label><input className="input mono" value={v.docNo} placeholder={soDuKienCk} onChange={(e) => set({ docNo: e.target.value.trim() })} /></div>
             <div className="field"><label title="Ngày xuất kho">Ngày chứng từ</label><NgayInput className="input" value={v.docDate} onChange={(e) => set({ docDate: e.target.value })} /></div>
             <div className="field"><label>Trạng thái</label><input className="input" readOnly title={tomTatTrangThai || undefined} value={isNew ? 'Mới' : statusText(value)} /></div>
             {value.einvoice && <div className="field"><label title="Phiếu xuất kho kiêm vận chuyển nội bộ điện tử đã phát hành">Phiếu điện tử</label><input className="input mono" readOnly value={`${value.einvoice.serial ? `${value.einvoice.serial} · ` : ''}${value.einvoice.no}`} /></div>}
@@ -272,9 +281,17 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
             { key: 'sku', ten: 'Mã hàng', oClass: () => 'mono', o: (l) => l.sku },
             { key: 'name', ten: 'Tên hàng', rong: 200, o: (l) => l.name },
             { key: 'unit', ten: 'ĐVT', o: (l) => l.unit },
+            // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — dòng hàng quà hay hàng chính (sổ kho ghi is_gift) (đóng góp)
+            { key: 'qua', ten: 'Quà', title: 'Dòng là hàng quà (tặng) hay hàng chính — sổ kho đánh dấu hàng quà để thống kê', o: (l, i) => <input type="checkbox" checked={Boolean(l.isGift)} disabled={readOnly || !l.sku}
+              title={readOnly ? 'Phiếu đã duyệt: không đổi' : !l.sku ? 'Chọn mã hàng trước' : l.isGift ? 'Hàng quà' : 'Hàng chính'} onChange={(e) => setLine(i, { isGift: e.target.checked || undefined })} /> },
             { key: 'ton', ten: 'Tồn', so: true, title: `Tồn ở ${v.fromBranchCode || 'chi nhánh xuất'}${fromWh ? ` · ${fromWh}` : ''} ngày ${viDate(v.docDate)} (không tính phiếu này). Đỏ = số chuyển của mã vượt tồn`,
               oClass: (l) => (over.includes(l.sku) ? 'ck-over' : undefined), oTitle: (l) => (over.includes(l.sku) ? `Cả phiếu chuyển ${qtyText(usedBySku.get(l.sku))}, tồn ${qtyText(stock[l.sku])}` : undefined),
               o: (l) => (stockQ.isFetching && stock[l.sku] === undefined ? '…' : qtyText(stock[l.sku])) },
+            { key: 'ton-hd', ten: 'Tồn có HĐ', so: true, title: 'Phần tồn có hoá đơn (gồm bảng kê) ở phân kho xuất',
+              o: (l) => (stock[l.sku] === undefined ? '' : qtyText((stock[l.sku] ?? 0) - (stockZ[l.sku] ?? 0))) },
+            { key: 'ton-z', ten: 'Tồn Z', so: true, title: 'Phần tồn không hoá đơn (Z — chờ hoá đơn / không hoá đơn) ở phân kho xuất. Chuyển kho Z mà số chuyển vượt tồn Z thì tô đỏ',
+              oClass: (l) => (zNay && (usedBySku.get(l.sku) ?? 0) > (stockZ[l.sku] ?? 0) ? 'ck-over' : undefined),
+              o: (l) => (stock[l.sku] === undefined ? '' : qtyText(stockZ[l.sku] ?? 0)) },
             { key: 'lot', ten: 'Số lô', title: 'Phần mềm gợi ý hạn sớm trước; trống thì khi ghi tự chọn', rong: 110, o: (l, i) => <input className={`input mono ${l.lotAuto && l.lotNo ? 'ck-auto' : ''}`} value={l.lotNo ?? ''} placeholder="tự chọn" title={l.lotAuto && l.lotNo ? 'Lô phần mềm gợi ý (hạn sớm trước) — sửa được' : undefined} onChange={(e) => setLine(i, { lotNo: e.target.value.trim() || undefined, lotAuto: false })} /> },
             { key: 'exp', ten: 'Hạn dùng', rong: 120, o: (l, i) => <NgayInput className="input" value={l.expDate ?? ''} onChange={(e) => setLine(i, { expDate: e.target.value || undefined, lotAuto: false })} /> },
             { key: 'qty', ten: 'Số lượng', so: true, title: 'Số lượng xuất (đơn vị tính tồn kho)', rong: 90, o: (l, i) => <NumInput value={l.qty} onChange={(n) => setLine(i, { qty: n ?? 0 })} onBlur={() => void reSuggestLine(i)} />, cong: qtyText(totalQty) },

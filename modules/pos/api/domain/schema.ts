@@ -29,6 +29,9 @@ export const orderLineDraftSchema = z.object({
   giftKey: z.string().optional(),
   giftSourceLineId: z.string().optional(),
   promotionId: z.number().int().optional(),
+  // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — dòng quà tách sang bill Z (không hoá đơn): nhân viên bấm "Tặng quà Z", hoặc chương trình khuyến mại bật
+  //   "Tách bill Z" cho quà của nó (máy bán gắn cờ). Chỉ dòng quà 0đ; bill chính phải có hàng mua (docs/nghiep-vu/54) (đóng góp)
+  zBill: z.boolean().optional(),
   // [2026-11-12 10:35 PM Võ Hoàng] POS-KM — NT-BH-003 (đóng góp): dòng sinh ra / được giảm theo chương trình bán (Core tính, POST /api/v1/policies/evaluate).
   /** Chương trình của dòng: dòng quà (`line: gift`) hoặc dòng được giảm (`line: discount`). Key phải có trong `policyRefs` của đơn. */
   policyRef: z.object({ key: z.string().trim().min(1).max(64), version: z.number().int().min(1), line: z.enum(['gift', 'discount']).optional() }).optional(),
