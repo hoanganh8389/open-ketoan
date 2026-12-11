@@ -757,30 +757,6 @@
         }
       ]
     },
-    "SC-DOC-5": {
-      "title": "Route \"GET|POST|… /api/v1/…\" nhắc trong tài liệu có trong mã (route thường hoặc expose.http của action)",
-      "debts": [
-        {
-          "fp": "SC-DOC-5|docs/kiem-thu/tich-hop-phan-quyen-thu.md|POST /api/v1/posting-rules/simulate",
-          "file": "docs/kiem-thu/tich-hop-phan-quyen-thu.md",
-          "message": "POST /api/v1/posting-rules/simulate: không có route này trong mã — sửa đường, hoặc ghi \"(đề xuất, chưa có trong mã)\"",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        }
-      ]
-    },
-    "SC-DOC-6": {
-      "title": "Mỗi helpKey / guideKey viết trên màn có docs/huong-dan/<khoá>.md (nút Hướng dẫn của màn)",
-      "debts": [
-        {
-          "fp": "SC-DOC-6|apps/web/src/features/system/LoiHeThongPage.tsx|guide:loi-he-thong",
-          "file": "apps/web/src/features/system/LoiHeThongPage.tsx",
-          "message": "màn trỏ nút Hướng dẫn tới \"loi-he-thong\" nhưng chưa có docs/huong-dan/loi-he-thong.md — nút hiện \"Chưa có hướng dẫn\"",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        }
-      ]
-    },
     "SC-DOC-7": {
       "title": "Lịch sử chứng từ: bảng phiên bản / liên kết chỉ ghi ở một chỗ; bút toán dựng với sourceDocumentId phải kèm sourceVersion",
       "debts": [
