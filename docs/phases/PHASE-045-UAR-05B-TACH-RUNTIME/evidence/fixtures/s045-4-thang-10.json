@@ -2,7 +2,7 @@
   "schema": "phase-045-fixture@1",
   "id": "s045-4-thang-10",
   "stamp": "[2026-12-10 05:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4: fixture số dư tháng 10/2026, một chi nhánh; số mong đợi tính tay theo quy tắc hạch toán, không chạy mã",
-  "status": "CHỜ KÝ — người ký đối soát @Thuy2k (Q045-2) xác nhận phần expected",
+  "status": "BỎ QUA KÝ — chủ dự án 2026-12-11: 'bỏ qua việc của Thủy … bypass'; số mong đợi tính tay, test chặn tái phát giữ nguyên",
   "about": "Một đơn vị mới (setupTenant), chi nhánh CN01, tháng 10/2026: mua hai lần (chịu nợ), bán hai lần (một thu tiền mặt, một ghi nợ), thu nợ, trả nợ NCC, khách trả lại một hộp, rồi tính giá vốn bình quân tháng. Dữ liệu giả, không có dữ liệu khách.",
   "accounts_from": "db/packs/vn-tt99-nen.posting-pack.json (phải thu 1311, phải trả 3312, doanh thu 51111, hàng bán bị trả lại 52131, giá vốn 6321, hàng tồn 1561, thuế đầu ra 33311, thuế đầu vào 1331); hình thức TM ⇒ 1111 (db/seeds/hinh-thuc-thanh-toan.jsonl)",
   "documents": [

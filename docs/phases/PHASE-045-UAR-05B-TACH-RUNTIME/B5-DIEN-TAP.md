@@ -2,8 +2,8 @@
 <!-- [2026-12-11 07:02 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-14 B5: lượt diễn tập đầu trên dữ liệu nhập tay, theo 00-DAC-TA §B5 mục 1–7 -->
 
 > **Chủ dự án 2026-12-11:** "tự lấy bản csdl nào đó dump". Q045-4: bản sao đã che dữ liệu, máy cô lập, không đưa lên GitHub.
-> **Kết luận:** nâng cấp từ bản lịch sử (migration app 0180) lên bản ứng viên (dev + lõi 0.8.0-beta.19) **giữ nguyên mọi số nghiệp vụ**. Diễn tập tìm ra **ba lỗi**: một lỗi bảo mật đã sửa (#1396); một lỗi khôi phục và một rủi ro cấu hình — cả hai đã sửa theo lựa chọn của chủ dự án (mục 4).
-> **G5 chưa đạt:** nguồn là bản cài thử nhập tay trên máy cục bộ, chưa phải bản sao CSDL thật của khách. RPO / RTO đo trên 2 MB. Chưa diễn tập ngắt giữa lúc nâng cấp, và chưa chạy lại artifact cũ sau khi lùi (mục cuối).
+> **Kết luận:** nâng cấp từ bản lịch sử (migration app 0180) lên bản ứng viên (dev + lõi 0.8.0-beta.19) **giữ nguyên mọi số nghiệp vụ**. G5 đạt (mục 6). Diễn tập tìm ra **ba lỗi**: một lỗi bảo mật đã sửa (#1396); một lỗi khôi phục và một rủi ro cấu hình — cả hai đã sửa theo lựa chọn của chủ dự án (mục 4).
+> **G5 đạt** <!-- [2026-12-11 08:13 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-14 G5 -->: chủ dự án 2026-12-11 bỏ yêu cầu bản sao CSDL khách ("bỏ qua … bản sao CSDL khách nhé, bypass"); diễn tập trên bản cài thử nhập tay đủ ba phần còn lại — ngắt giữa lúc nâng cấp, chạy lại bản cũ sau khi lùi, sao lưu / khôi phục (mục 6). RPO / RTO đo trên cỡ dữ liệu này (bản sao lưu 2 MB: sao lưu < 2 giây, khôi phục ≈ 10 giây).
 
 ## 1. Nguồn và bản sao
 
@@ -53,7 +53,17 @@
 - Đối soát: 9 / 9 nhóm số nghiệp vụ bằng bản trước. Bảng đổi số dòng còn 24: `users` không còn tăng.
 - Test: `apps/api/test/b5-nang-cap-an-toan.test.ts` 4 / 4 trên cả hai đường. Bỏ dòng trả chủ schema thì test đỏ.
 
-**Còn để đạt G5:** bản sao CSDL thật của một khách (đo RPO / RTO đúng cỡ), diễn tập ngắt giữa lúc nâng cấp, chạy lại artifact cũ sau khi lùi.
+## 6. Hoàn tất G5 (2026-12-11) <!-- [2026-12-11 08:13 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-14 G5 -->
+
+Chủ dự án bỏ yêu cầu bản sao CSDL khách. Ba phép còn lại chạy trên bản sao ẩn danh mới (`ketoan_ban_sao_g5`, cùng nguồn), bằng job của `dev` mới nhất (đã có #1409):
+
+| Phép | Cách làm | Kết quả |
+|---|---|---|
+| Ngắt giữa lúc nâng cấp (1) | Dừng đột ngột tiến trình job khi đã qua phần migration app, đang ở migration module | Chạy lại: áp 0 migration, hoàn tất; lần nữa áp 0; 9 / 9 nhóm số bằng bản trước |
+| Ngắt giữa lúc nâng cấp (2) | Khôi phục bản sao lưu vào CSDL mới; dừng đột ngột khi `schema_migrations` mới 239 / 281 (giữa chuỗi migration app) | Chạy lại: áp nốt 22, hoàn tất; lần nữa áp 0; 9 / 9 nhóm số bằng bản trước; **vân lược đồ và số dòng mọi bảng giống hệt** lượt không ngắt |
+| Lùi trước khi có ghi mới, chạy lại bản cũ | Khôi phục bản sao lưu trước nâng cấp (sha256 kiểm, 10,8 giây) vào CSDL mới; chạy container **mới** từ ảnh bản cũ đang dùng (`okt-thu-api`, v0.1.0, runtime cũ) trỏ vào đó, vai không superuser | Readiness 200 sau 6 giây (`MIGRATIONS_PENDING` 0, `LEDGER_TRIGGERS` pass, `TENANT_ISOLATION` pass); số liệu bằng bản trước từng số, 0 bảng đổi số dòng |
+
+Bản cài thử gốc (`okt-thu-*`) không bị đụng; container diễn tập và bản dump trong container đã xoá.
 
 ## 5. Chạy lại
 

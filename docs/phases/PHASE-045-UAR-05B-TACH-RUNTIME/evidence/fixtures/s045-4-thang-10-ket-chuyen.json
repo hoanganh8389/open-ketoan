@@ -2,7 +2,7 @@
   "schema": "phase-045-fixture@1",
   "id": "s045-4-thang-10-ket-chuyen",
   "stamp": "[2026-12-10 10:48 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 2: kết chuyển cuối tháng sang 911, xác định kết quả, khoá kỳ; số mong đợi tính tay theo quy tắc kết chuyển mặc định, không chạy mã",
-  "status": "CHỜ KÝ — người ký đối soát @Thuy2k (Q045-2) xác nhận phần expected",
+  "status": "BỎ QUA KÝ — chủ dự án 2026-12-11: 'bỏ qua việc của Thủy … bypass'; số mong đợi tính tay, test chặn tái phát giữ nguyên",
   "about": "Nối tiếp lát 1 (s045-4-thang-10.json): cùng đơn vị, cùng chứng từ và giá vốn tháng 10/2026, rồi kết chuyển tháng 10 chi nhánh CN01, khoá kỳ tháng 10, thử ghi một phiếu bán ngày 25/10 sau khi khoá.",
   "base": "s045-4-thang-10.json",
   "rules_from": "quy tắc kết chuyển mặc định của app (packages/kernel/src/modules/closing/closing.service.ts): giảm trừ doanh thu 5213 → 51111 trước, rồi 511 → 911, 632 → 911, 911 → 4212. Không khấu trừ thuế GTGT trong kết chuyển (không có nghiệp vụ đó ở bước này). Không có chi phí thuế TNDN (821) trong kịch bản.",
