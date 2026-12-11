@@ -410,6 +410,7 @@
     "bizcity.pos.feature_online_orders",
     "bizcity.pos.feature_invoice_hold",
     "bizcity.pos.feature_ship_collect",
-    "bizcity.pos.expiry_push_pct"
+    "bizcity.pos.expiry_push_pct",
+    "bizcity.pos.transfer_reserve_days"
   ]
 }

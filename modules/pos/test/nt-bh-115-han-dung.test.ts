@@ -1,4 +1,4 @@
-// [2026-12-11 11:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-115: test phân lô theo % thời hạn còn lại (đóng góp)
+// [2026-12-11 11:46 AM Võ Hoàng] NGHIEM-THU — NT-BH-115: test phân lô theo % thời hạn còn lại (đóng góp)
 import { describe, expect, it } from 'vitest';
 import { classifyLot, daysUntil, shelfDays, shelfLifeOf, summarizeLots } from '../api/domain/expiry.js';
 

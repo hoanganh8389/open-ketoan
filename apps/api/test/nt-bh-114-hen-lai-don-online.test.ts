@@ -1,4 +1,4 @@
-// [2026-12-11 11:40 AM Võ Hoàng] NGHIEM-THU — test tích hợp phiếu NT-BH-114 Hẹn lại đơn online (chốt 11/12 câu C5) (đóng góp)
+// [2026-12-11 11:47 AM Võ Hoàng] NGHIEM-THU — test tích hợp phiếu NT-BH-114 Hẹn lại đơn online (chốt 11/12 câu C5) (đóng góp)
 /**
  * NT-BH-114 — Hẹn lại (docs123/ot-chuong/06-RA-SOAT-BOT-09-12.md mục 3 câu C5):
  * - shop bấm Hẹn lại (giờ hẹn + ghi chú) trên đơn Mới / Đã xác nhận → đơn giữ trạng thái, không tính bom, ghi nhật ký `rescheduled`;

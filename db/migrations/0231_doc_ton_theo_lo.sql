@@ -1,5 +1,5 @@
--- [2026-12-11 11:40 AM Johnny Chu - Chu Hoàng Anh] NT-BH-115 — duyệt migration 0231 khung nhìn đọc tồn theo lô cho bot bán online (giao quyền: Võ Hoàng đóng dấu thay)
--- [2026-12-11 11:40 AM Võ Hoàng] NT-BH-115 — khung nhìn đọc tồn hiện có theo chi nhánh × kho × lô (số lô + hạn dùng) để module pos báo hạn dùng cho bot (đóng góp)
+-- [2026-12-11 11:41 AM Johnny Chu - Chu Hoàng Anh] NT-BH-115 — duyệt migration 0231 khung nhìn đọc tồn theo lô cho bot bán online (giao quyền: Võ Hoàng đóng dấu thay)
+-- [2026-12-11 11:41 AM Võ Hoàng] NT-BH-115 — khung nhìn đọc tồn hiện có theo chi nhánh × kho × lô (số lô + hạn dùng) để module pos báo hạn dùng cho bot (đóng góp)
 -- =============================================================================
 -- 0231 Tồn theo lô (docs/nghiem-thu/ban-hang/NT-BH-115-han-dung-cho-bot.md, chốt 11/12 câu C4).
 --   Module chỉ đọc được bizcity_read.* (data.read-views). Bot bán online cần biết hàng ở shop còn hạn bao lâu (hoa quả tính ngày, bánh kẹo

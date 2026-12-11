@@ -1,4 +1,4 @@
-// [2026-12-11 11:40 AM Võ Hoàng] NGHIEM-THU — test tích hợp phiếu NT-BH-116 điều chuyển cho đơn tạm (chốt 11/12 câu C3) (đóng góp)
+// [2026-12-11 11:50 AM Võ Hoàng] NGHIEM-THU — test tích hợp phiếu NT-BH-116 điều chuyển cho đơn tạm (chốt 11/12 câu C3) (đóng góp)
 /**
  * NT-BH-116 — BH28 Điều chuyển cho đơn tạm (docs123/ot-chuong/06-RA-SOAT-BOT-09-12.md mục 3 câu C3):
  * - theo cửa hàng × mã: đơn online còn mở tới hạn trong 3 · 5 · 7 · 10 giờ (giờ hẹn lại NT-BH-114, chưa hẹn thì giờ lập), quy đổi ĐVT;
@@ -28,7 +28,7 @@ const TODAY = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
 
 type Source = { branch: string; isHub: boolean; available: number; ownNeed: number; spare: number; suggest: number };
 type Row = { branch: string; sku: string; unit: string; orderQty: number; orderCodes: string[]; sold7: number; reserve: number; need: number; available: number; short: number; sources: Source[]; uncovered: number };
-type Data = { rows: Row[]; byHorizon: { hours: number; orders: number; shortRows: number }[]; problems: unknown[] };
+type Data = { coverDays: number; defaultCoverDays: number; rows: Row[]; byHorizon: { hours: number; orders: number; shortRows: number }[]; problems: unknown[] };
 
 describe.skipIf(!HAS)('NT-BH-116 — điều chuyển cho đơn tạm', () => {
   let ctx: TestCtx;
@@ -104,6 +104,16 @@ describe.skipIf(!HAS)('NT-BH-116 — điều chuyển cho đơn tạm', () => {
     const d10 = await suggest('hours=10&coverDays=0&branch=CH02');
     expect(d10.rows).toHaveLength(1);
     expect(d10.rows[0]).toMatchObject({ orderQty: 1350, reserve: 0, need: 1350, short: 1327, uncovered: 1327 - 500 - 180 });
+    // [2026-12-11 02:11 PM Võ Hoàng] NGHIEM-THU — NT-BH-116: không truyền coverDays → cài đặt bizcity.pos.transfer_reserve_days (mặc định 5; Hoàng chốt 11/12) (đóng góp)
+    const dDef = await suggest('hours=5&branch=CH02');
+    expect(dDef).toMatchObject({ coverDays: 5, defaultCoverDays: 5 });
+    expect(dDef.rows[0]).toMatchObject({ reserve: 5, need: 355 });
+    expect((await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.pos.transfer_reserve_days', { value: 0, reason: 'NT-BH-116' })).status).toBeLessThan(300);
+    const dZero = await suggest('hours=5&branch=CH02');
+    expect(dZero).toMatchObject({ coverDays: 0, defaultCoverDays: 0 });
+    expect(dZero.rows[0]).toMatchObject({ reserve: 0, need: 350, short: 327 });
+    expect(ok<{ values: { transferReserveDays: number; expiryPushPct: number } }>(await app.inject({ method: 'GET', url: `${M}/admin/settings`, headers: { authorization: `Bearer ${ctx.token}` } })).values)
+      .toMatchObject({ transferReserveDays: 0, expiryPushPct: 30 });
     expect((await app.inject({ method: 'GET', url: `${M}/transfer-suggest?hours=4`, headers: { authorization: `Bearer ${ctx.token}` } })).statusCode).toBe(400);
   });
 

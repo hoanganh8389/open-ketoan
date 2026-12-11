@@ -21,7 +21,7 @@ import { LichSuMuaTab } from './screens/lich-su-mua';
 import { CanhBaoPage } from './screens/CanhBaoPage';
 // [2026-12-11 05:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-110: màn Hoá đơn chờ phát hành (BH27) — quyền pos:einvoice-issue; API báo tắt khi công tắc BH17 tắt (đóng góp)
 import { HoaDonChoPage } from './screens/HoaDonChoPage';
-// [2026-12-11 11:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-116: màn Điều chuyển cho đơn tạm (BH28) — quyền pos:report; API báo tắt khi công tắc Đơn online tắt (đóng góp)
+// [2026-12-11 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-116: màn Điều chuyển cho đơn tạm (BH28) — quyền pos:report; API báo tắt khi công tắc Đơn online tắt (đóng góp)
 import { DieuChuyenDonTamPage } from './screens/DieuChuyenDonTamPage';
 
 const P = 'pos:report';

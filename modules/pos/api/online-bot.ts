@@ -133,7 +133,7 @@ export async function customerForBot(tx: Tx, phone: string) {
   };
 }
 
-// [2026-12-11 11:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-115: hạn dùng theo shop cho bot — tổng theo % thời hạn còn lại + danh sách lô của một mã (đóng góp)
+// [2026-12-11 11:42 AM Võ Hoàng] NGHIEM-THU — NT-BH-115: hạn dùng theo shop cho bot — tổng theo % thời hạn còn lại + danh sách lô của một mã (đóng góp)
 /** Core chưa có khung nhìn 0231 / module chưa chạy lại "module migrate" (chưa được cấp) → không đọc lô, báo cho bot thay vì lỗi. */
 async function canReadLots(tx: Tx): Promise<boolean> {
   return (await sql<{ ok: boolean }>`

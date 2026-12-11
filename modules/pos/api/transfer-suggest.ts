@@ -2,7 +2,7 @@
  * Đọc số liệu cho màn BH28 Điều chuyển cho đơn tạm (phiếu NT-BH-116, chốt 11/12 câu C3): đơn online còn mở, tồn kho bán từng chi nhánh,
  * bán 7 ngày gần nhất của máy bán → domain/transfer-suggest.ts tính thiếu / dư / gợi ý nguồn. Chỉ đọc; lập đề nghị điều chuyển ở KHO04.
  */
-// [2026-12-11 11:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-116: số liệu hàng thiếu cho đơn tạm theo shop × khung giờ (đóng góp)
+// [2026-12-11 11:43 AM Võ Hoàng] NGHIEM-THU — NT-BH-116: số liệu hàng thiếu cho đơn tạm theo shop × khung giờ (đóng góp)
 import { sql, type ActionContext } from '@bizcity/module-sdk';
 import { todayVn } from './read.js';
 import { DEFAULT_COVER_DAYS, HORIZONS, dueWithin, suggestTransfers, type SuggestOrder } from './domain/transfer-suggest.js';
@@ -28,7 +28,7 @@ async function saleWarehouses(tx: Tx): Promise<Map<string, string>> {
   return out;
 }
 
-export async function transferSuggest(tx: Tx, opts: { branch?: string | undefined; horizonHours: number; coverDays: number }) {
+export async function transferSuggest(tx: Tx, opts: { branch?: string | undefined; horizonHours: number; coverDays: number; defaultCoverDays?: number }) {
   const now = new Date().toISOString();
   const today = todayVn();
   const branches = (await sql<{ code: string; name: string; level: string | null }>`
@@ -36,7 +36,7 @@ export async function transferSuggest(tx: Tx, opts: { branch?: string | undefine
   const raw = (await sql<{ code: string; branch_code: string; lines: OnlineLine[]; due_at: Date }>`
     SELECT code, branch_code, lines, COALESCE(appointment_at, created_at) AS due_at FROM mod_pos.online_orders
      WHERE status IN ('new', 'confirmed', 'shipping') ORDER BY due_at`.execute(tx)).rows;
-  const base = { now, date: today, horizonHours: opts.horizonHours, coverDays: opts.coverDays, horizons: [...HORIZONS], defaultCoverDays: DEFAULT_COVER_DAYS };
+  const base = { now, date: today, horizonHours: opts.horizonHours, coverDays: opts.coverDays, horizons: [...HORIZONS], defaultCoverDays: opts.defaultCoverDays ?? DEFAULT_COVER_DAYS }; // [2026-12-11 02:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-116: mặc định theo cài đặt transfer_reserve_days (đóng góp)
   const skus = [...new Set(raw.flatMap((o) => o.lines.map((l) => l.sku)))];
   if (!skus.length) return { ...base, rows: [], byHorizon: HORIZONS.map((h) => ({ hours: h, orders: 0, shortRows: 0 })), problems: [] };
 

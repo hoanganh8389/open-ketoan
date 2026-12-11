@@ -3,7 +3,7 @@
  * tới hạn trong 3 · 5 · 7 · 10 giờ tới + dự trữ bán lẻ, so với tồn kho bán → thiếu; gợi ý nguồn (cửa hàng khác, kho tổng) còn dư. Bấm một dòng
  * để xem nguồn, sửa số lượng rồi lập: nguồn cửa hàng → đề nghị KHO04 (Chờ duyệt) như lập tay; nguồn kho tổng → mở KHO01 (KHO04 không đi xuống cấp dưới).
  */
-// [2026-12-11 11:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-116: màn Điều chuyển cho đơn tạm (đóng góp)
+// [2026-12-11 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-116: màn Điều chuyển cho đơn tạm (đóng góp)
 import { useMemo, useState } from 'react';
 import { DataGrid, ErrorBox, Loading, Modal, PageHeader, errorText, useApi, useMutation, useQuery, type GridColumn } from '@bizcity/ui-kit';
 import { M, vnd } from '../lib';
@@ -24,13 +24,14 @@ const nguon = (r: Row) => r.sources.filter((s) => s.suggest > 0).map((s) => `${s
 export function DieuChuyenDonTamPage() {
   const api = useApi();
   const [hours, setHours] = useState(5);
-  const [coverDays, setCoverDays] = useState(5);
+  // [2026-12-11 02:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-116: số ngày dự trữ mặc định lấy cài đặt BH17 (máy chủ trả coverDays); sửa trên màn chỉ cho lần xem này (đóng góp)
+  const [coverDays, setCoverDays] = useState<number | null>(null);
   const [branch, setBranch] = useState('');
   const [onlyShort, setOnlyShort] = useState(true);
   const [cur, setCur] = useState<Row | null>(null);
   const q = useQuery({
     queryKey: ['pos-transfer-suggest', hours, coverDays, branch],
-    queryFn: () => api.get<Data>(`${M}/transfer-suggest?hours=${hours}&coverDays=${coverDays}${branch ? `&branch=${encodeURIComponent(branch)}` : ''}`),
+    queryFn: () => api.get<Data>(`${M}/transfer-suggest?hours=${hours}${coverDays === null ? '' : `&coverDays=${coverDays}`}${branch ? `&branch=${encodeURIComponent(branch)}` : ''}`),
   });
   const d = q.data;
   const rows = (d?.rows ?? []).filter((r) => !onlyShort || r.short > 0);
@@ -72,9 +73,9 @@ export function DieuChuyenDonTamPage() {
             {[...new Set([...shops, branch].filter(Boolean))].map((b) => <option key={b} value={b}>{b}</option>)}
           </select>
         </label>
-        <label className="rp-field" title="Giữ đủ bán lẻ bao nhiêu ngày (cả nơi thiếu lẫn nơi xuất); 0 = chỉ tính đơn tạm">
+        <label className="rp-field" title="Giữ đủ bán lẻ bao nhiêu ngày (cả nơi thiếu lẫn nơi xuất); 0 = chỉ tính đơn tạm. Mặc định theo BH17 &quot;Số ngày dự trữ khi điều chuyển&quot;">
           <span>Dự trữ (ngày)</span>
-          <input className="input" type="number" min={0} max={30} style={{ width: 80 }} value={coverDays}
+          <input className="input" type="number" min={0} max={30} style={{ width: 80 }} value={coverDays ?? d?.coverDays ?? ''}
             onChange={(e) => setCoverDays(Math.min(30, Math.max(0, Number(e.target.value) || 0)))} />
         </label>
         <label className="row" style={{ gap: 4, alignItems: 'center' }} title="Bỏ chọn để xem cả dòng đủ hàng">

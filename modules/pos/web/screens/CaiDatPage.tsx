@@ -46,6 +46,8 @@ type Values = {
   featureSellOnCredit: boolean;
   // [2026-12-11 05:55 PM Võ Hoàng] NGHIEM-THU — NT-BH-109 / 110 / 111: khoá công tắc khối ⑦ còn thiếu trong kiểu (lỗi kiểu có sẵn với featureOnlineOrders) (đóng góp)
   featureOnlineOrders: boolean; featureInvoiceHold: boolean; featureShipCollect: boolean;
+  // [2026-12-11 02:11 PM Võ Hoàng] NGHIEM-THU — NT-BH-115 / NT-BH-116: số % thời hạn còn lại để đẩy bán (bizcity.pos.expiry_push_pct) + số ngày dự trữ khi điều chuyển (bizcity.pos.transfer_reserve_days) (đóng góp)
+  expiryPushPct: number; transferReserveDays: number;
 };
 // [2026-12-08 09:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-106 T3: khối ⑦ Tính năng máy bán — mỗi công tắc ghi tên tính năng, mặc định tắt (đóng góp)
 const FEATURES: { key: 'featureCustomerEdit' | 'featureStockOthers' | 'featureManualPromoAll' | 'featureSellOnCredit' | 'featureOnlineOrders' | 'featureInvoiceHold' | 'featureShipCollect'; label: string; on: string; off: string }[] = [
@@ -334,6 +336,21 @@ export function CaiDatPage() {
               <input type="checkbox" checked={v[f.key]} disabled={!writable} onChange={(e) => setV({ ...v, [f.key]: e.target.checked })} />
               <span>{v[f.key] ? f.on : f.off}</span>
             </label>
+            {/* [2026-12-11 02:11 PM Võ Hoàng] NGHIEM-THU — NT-BH-115 / NT-BH-116: hai ô số đi kèm công tắc Đơn online (đóng góp) */}
+            {f.key === 'featureOnlineOrders' && (
+              <div className="row" style={{ gap: 16, flexWrap: 'wrap', marginTop: 6 }}>
+                <label className="row" style={{ gap: 6, alignItems: 'center' }} title="Lô còn dưới số % này của thời hạn sử dụng mặt hàng → bot thấy &quot;cần đẩy bán&quot;. Ví dụ 30: dâu hạn 4 ngày còn 1 ngày (25%) cần đẩy; kẹo hạn 12 tháng còn 6 tháng (50%) còn tốt">
+                  <span>% thời hạn còn lại để đẩy bán</span>
+                  <input className="input" type="number" min={1} max={99} style={{ width: 80 }} value={v.expiryPushPct} disabled={!writable}
+                    onChange={(e) => setV({ ...v, expiryPushPct: Math.min(99, Math.max(1, Math.trunc(Number(e.target.value)) || 1)) })} />
+                </label>
+                <label className="row" style={{ gap: 6, alignItems: 'center' }} title="Màn Điều chuyển cho đơn tạm (BH28) giữ dự trữ = bán bình quân 1 ngày (7 ngày gần nhất) × số ngày này, cho cả cửa hàng nhận và nơi xuất; 0 = chỉ tính đơn tạm">
+                  <span>Số ngày dự trữ khi điều chuyển</span>
+                  <input className="input" type="number" min={0} max={30} style={{ width: 80 }} value={v.transferReserveDays} disabled={!writable}
+                    onChange={(e) => setV({ ...v, transferReserveDays: Math.min(30, Math.max(0, Math.trunc(Number(e.target.value)) || 0)) })} />
+                </label>
+              </div>
+            )}
           </Field>
         ))}
       </Block>

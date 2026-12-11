@@ -10,7 +10,7 @@
  * Ví dụ bản rà soát 09/12: trứng gà Tuệ Tĩnh cần thêm 390 — tồn lúc 16:30, bán 7 ngày, đủ bán 5 ngày → mặc định 5 ngày dự trữ.
  * Số lượng tính ở ĐVT nhỏ nhất.
  */
-// [2026-12-11 11:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-116: tính hàng thiếu cho đơn tạm + gợi ý nguồn điều chuyển (đóng góp)
+// [2026-12-11 11:43 AM Võ Hoàng] NGHIEM-THU — NT-BH-116: tính hàng thiếu cho đơn tạm + gợi ý nguồn điều chuyển (đóng góp)
 
 export const HORIZONS = [3, 5, 7, 10] as const;
 export const DEFAULT_COVER_DAYS = 5;

@@ -1,4 +1,4 @@
-// [2026-12-11 11:40 AM Võ Hoàng] NGHIEM-THU — test tích hợp phiếu NT-BH-115 hạn dùng cho bot (chốt 11/12 câu C4) (đóng góp)
+// [2026-12-11 11:48 AM Võ Hoàng] NGHIEM-THU — test tích hợp phiếu NT-BH-115 hạn dùng cho bot (chốt 11/12 câu C4) (đóng góp)
 /**
  * NT-BH-115 — bot đọc hạn dùng hàng ở shop (docs123/ot-chuong/06-RA-SOAT-BOT-09-12.md mục 3 câu C4):
  * - khung nhìn lõi bizcity_read.lot_on_hand (0231): tồn theo chi nhánh × kho × lô;

@@ -1,4 +1,4 @@
-// [2026-12-11 11:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-116: test tính hàng thiếu cho đơn tạm + gợi ý nguồn (đóng góp)
+// [2026-12-11 11:46 AM Võ Hoàng] NGHIEM-THU — NT-BH-116: test tính hàng thiếu cho đơn tạm + gợi ý nguồn (đóng góp)
 import { describe, expect, it } from 'vitest';
 import { dueWithin, reserveOf, suggestTransfers, type SuggestInput } from '../api/domain/transfer-suggest.js';
 

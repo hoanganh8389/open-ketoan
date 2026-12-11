@@ -1,5 +1,6 @@
 # NT-BH-115 · Hạn dùng cho bot (theo % thời hạn còn lại + danh sách lô)
-<!-- [2026-12-11 11:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-115: phiếu theo chốt C4 rà soát bot 09/12 (docs123/ot-chuong/06-RA-SOAT-BOT-09-12.md §3) (đóng góp) -->
+<!-- [2026-12-11 01:38 PM Võ Hoàng] NGHIEM-THU — NT-BH-115: phiếu theo chốt C4 rà soát bot 09/12 (docs123/ot-chuong/06-RA-SOAT-BOT-09-12.md §3) (đóng góp) -->
+<!-- [2026-12-11 02:12 PM Võ Hoàng] NGHIEM-THU — NT-BH-115: ô % đẩy bán ở BH17 (đóng góp) -->
 
 | | |
 |---|---|
@@ -33,4 +34,4 @@ Test `apps/api/test/nt-bh-115-han-dung-cho-bot.test.ts` 3/3; `modules/pos/test/n
 
 ## 4. Chờ chốt / còn lại
 
-- Ô `expiry_push_pct` trên màn BH17 chưa làm (file màn cài đặt nằm ngoài phạm vi phiếu); hiện khai qua API cài đặt.
+- Ô **"% thời hạn còn lại để đẩy bán"** ở BH17 khối ⑦, ngay dưới công tắc Đơn online (Hoàng chốt 11/12).

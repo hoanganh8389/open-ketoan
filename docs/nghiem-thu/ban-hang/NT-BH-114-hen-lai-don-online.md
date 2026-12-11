@@ -1,5 +1,5 @@
 # NT-BH-114 · Hẹn lại đơn online (bot)
-<!-- [2026-12-11 11:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-114: phiếu theo chốt C5 rà soát bot 09/12 (docs123/ot-chuong/06-RA-SOAT-BOT-09-12.md §3) (đóng góp) -->
+<!-- [2026-12-11 01:38 PM Võ Hoàng] NGHIEM-THU — NT-BH-114: phiếu theo chốt C5 rà soát bot 09/12 (docs123/ot-chuong/06-RA-SOAT-BOT-09-12.md §3) (đóng góp) -->
 
 | | |
 |---|---|

@@ -203,7 +203,7 @@ export const botUpdates = defineAction({
   handler: async (ctx, { since, limit, side }) => ctx.data.module((tx) => updatesSince(tx, since, limit, side)),
 });
 
-// [2026-12-11 11:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-115: bot đọc hạn dùng theo shop (tổng) và danh sách lô của một mã (đóng góp)
+// [2026-12-11 11:42 AM Võ Hoàng] NGHIEM-THU — NT-BH-115: bot đọc hạn dùng theo shop (tổng) và danh sách lô của một mã (đóng góp)
 export const botExpiry = defineAction({
   id: 'pos.online.bot.expiry', title: 'Bot: hạn dùng hàng ở shop — còn tốt / cần đẩy bán theo % thời hạn còn lại', tags, ...read, errors: ['VALIDATION_ERROR'],
   input: z.object({ branch: z.string().trim().min(1).max(32), skus: z.string().max(4000).default('') }), output: out,
