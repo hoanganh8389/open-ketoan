@@ -110,8 +110,6 @@ export const LAYER_MAP = [
   ['db/setup.ts', 'P', 'apps/api'],
   // [2026-11-22 10:43 AM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B4b: nối Site Provisioner với seed() (cùng lớp db/setup.ts)
   ['db/site-create.ts', 'P', 'apps/api'],
-  // [2026-12-11 07:24 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-14 B5-1 / B5-3: phần nâng cấp an toàn của job db-migrate (cùng lớp db/setup.ts)
-  ['db/nang-cap-an-toan.ts', 'P', 'apps/api'],
   ['db/seed.ts', 'K', 'kernel/seeds'],
   ['db/types.ts', 'P', 'data'],
 

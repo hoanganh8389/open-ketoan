@@ -9,7 +9,7 @@
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ensureModuleDb, moduleRoles } from '@bizcity/platform/db/module-db';
-import { cauTraChu, quyetTaoDonVi, traChuSoHuuModule, type Queryable } from '../src/db/nang-cap-an-toan.js';
+import { cauTraChu, quyetTaoDonVi, traChuSoHuuModule, type Queryable } from '../src/cli/nang-cap-an-toan.js';
 import { setupTenant, testRuntime, type TestCtx } from './helpers.js';
 
 const KEY = 'b5-thu-chu';

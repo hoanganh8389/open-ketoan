@@ -1,4 +1,4 @@
-// @bizcity-layer P apps/api
+// @bizcity-layer P cli
 // [2026-12-11 07:13 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-14 B5-1 / B5-3 (chủ dự án 11/12: "B5-1: (b)", "khi CSDL đã có đơn vị, job nâng cấp không tự tạo đơn vị mới nữa", dễ dùng cho cả người không rành kỹ thuật)
 /**
  * Hai việc job db-migrate (setup.ts) tự làm để nâng cấp an toàn — người vận hành không phải nhớ cờ hay lệnh nào:

@@ -136,7 +136,7 @@ async function main(): Promise<void> {
   // [2026-11-17 11:21 AM Johnny Chu - Chu Hoàng Anh] PHASE-036 — S036-7 (B5a, 00 §14): đếm đơn vị trước seed — 0 = CSDL vừa khởi tạo (điều kiện tạo Công ty mẫu)
   const tenantsBefore = Number((await pool.query<{ n: string }>('SELECT count(*) AS n FROM tenants')).rows[0]!.n);
   // [2026-12-11 07:14 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-14 B5-3: CSDL đã có đơn vị mà chưa có mã SEED_TENANT_CODE ⇒ không tạo đơn vị mới (trước: lần nâng cấp tạo thêm "Công ty Demo")
-  const { cauTraChu, quyetTaoDonVi, traChuSoHuuModule } = await import('./nang-cap-an-toan.js');
+  const { cauTraChu, quyetTaoDonVi, traChuSoHuuModule } = await import('../cli/nang-cap-an-toan.js');
   const taoDonVi = await quyetTaoDonVi(pool, (process.env.SEED_TENANT_CODE ?? 'demo').trim() || 'demo');
   if (taoDonVi.cau) console.log(taoDonVi.cau);
   const main = taoDonVi.tao ? await seed() : null;
