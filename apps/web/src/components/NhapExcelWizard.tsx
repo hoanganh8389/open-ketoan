@@ -136,7 +136,7 @@ export function NhapExcelWizard({ loai, onClose }: { loai: NhapLoai; onClose: ()
   }).filter((r): r is Record<string, string> => r !== null), [aoa, headRow, map, defaults, loai.fields]);
 
   const thieuBatBuoc = loai.fields.filter((f) => f.required === true && map[f.key] == null && !defaults[f.key]);
-  const nhoCach = () => { try { localStorage.setItem(memKey(loai.id), JSON.stringify({ map, headers, defaults, mode } satisfies Saved)); } catch { /* bỏ qua */ } };
+  const nhoCach = () => { try { localStorage.setItem(memKey(loai.id), JSON.stringify({ map, headers, defaults, mode } satisfies Saved)); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ } };
 
   const kiemTra = async () => {
     setBusy(true); setErr(null); setCheck(null);

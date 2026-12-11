@@ -17,11 +17,11 @@ const KEY = 'ketoan.mau-goc.v2'; // v2: đổi mặc định sang giao diện s�
 export const giaoDien = {
   get(): MauGoc {
     let id = '';
-    try { id = localStorage.getItem(KEY) ?? ''; } catch { /* chế độ riêng tư */ }
+    try { id = localStorage.getItem(KEY) ?? ''; } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — dùng mặc định */ }
     return MAU_GOC.find((m) => m.id === id) ?? MAU_GOC[0]!;
   },
   set(id: string) {
-    try { localStorage.setItem(KEY, id); } catch { /* chế độ riêng tư */ }
+    try { localStorage.setItem(KEY, id); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ }
     giaoDien.apply();
   },
   apply() {

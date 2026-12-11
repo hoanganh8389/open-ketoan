@@ -25,7 +25,7 @@ function readDefault(screen: string): string | null {
   try { return window.localStorage.getItem(KEY(screen)); } catch { return null; }
 }
 function writeDefault(screen: string, id: string) {
-  try { window.localStorage.setItem(KEY(screen), id); } catch { /* trình duyệt chặn lưu: chỉ không nhớ mặc định */ }
+  try { window.localStorage.setItem(KEY(screen), id); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện (trình duyệt chặn lưu: chỉ không nhớ mặc định) */ }
 }
 
 export function PrintButton<T>({ screen, memoryKey, templates, getDocs, disabled, label = 'In', bare, small, title, templateId }: {

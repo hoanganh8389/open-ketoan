@@ -32,7 +32,7 @@ export function useGon(menu: MenuItem[]) {
   const groups = useGonGroups(menu);
   const { pathname, search } = useLocation();
   const [current, setCurrent] = useState(read);
-  const choose = (key: string) => { setCurrent(key); try { localStorage.setItem(KEY, key); } catch { /* chế độ riêng tư */ } };
+  const choose = (key: string) => { setCurrent(key); try { localStorage.setItem(KEY, key); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ } };
   const active = groupOfPath(groups, pathname, search, current);
   useEffect(() => { if (active && active.key !== current) choose(active.key); }, [active?.key]); // eslint-disable-line react-hooks/exhaustive-deps
   return { groups, active, choose };

@@ -15,12 +15,12 @@
     {
       "key": "blocked",
       "label": "Bị chặn",
-      "count": 37
+      "count": 36
     },
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 219
+      "count": 220
     },
     {
       "key": "partial",
@@ -11263,14 +11263,8 @@
       "title": "Đăng nhập, người dùng, vai về lõi (việc B14 của open-silk thiết kế 50): gắn AUTHACTIONS / USERADMINACTIONS / ROLEACTIONS; nhận migration lõi 0021–0023 trên bản…",
       "priority": "P0",
       "status": "todo",
-      "column": "doing",
-      "claim": {
-        "who": "Johnny Chu - Chu Hoàng Anh (lane R, phiên Claude, s045-23-sso)",
-        "branch": "feat/s045-23-sso-phien-loi",
-        "state": "đang làm",
-        "since": "2026-12-11",
-        "dot": "PHASE-045 · S045-23 phần SSO — vé SSO của trang quản trị cấp phiên lõi qua issueExternalSession (lõ…"
-      },
+      "column": "todo",
+      "claim": null,
       "modules": [
         "he-thong",
         "tong-hop"
@@ -11397,8 +11391,14 @@
       "title": "Đợt 3a: khung selfcheck lên lõi (packages/conformance), app giữ check N làm plugin + baseline.json",
       "priority": "P2",
       "status": "blocked",
-      "column": "blocked",
-      "claim": null,
+      "column": "doing",
+      "claim": {
+        "who": "Johnny Chu - Chu Hoàng Anh (lane R, phiên Claude, s046-6-app)",
+        "branch": "feat/s046-6-khung-loi",
+        "state": "đang làm",
+        "since": "2026-12-11",
+        "dot": "PHASE-046 · S046-6 phía app — selfcheck.mjs dùng khung lõi @bizcity/testing/conformance (lõi beta.2…"
+      },
       "modules": [
         "he-thong",
         "tong-hop"
