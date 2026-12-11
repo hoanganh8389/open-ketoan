@@ -105,7 +105,9 @@ export type PricedLine = {
 };
 
 /** Dòng bill Z (NT-BH-019): mã không gửi thuế, 0đ. Trên chứng từ bán là dòng quà; máy bán in sang bill Z theo sendTax. */
-export const isBillZLine = (l: PricedLine) => !l.item.sendTax && l.money.gross === 0;
+export const isBillZLine = (l: PricedLine) => (!l.item.sendTax || Boolean(l.draft.zBill)) && l.money.gross === 0;
+/** [2026-12-11 Nguyễn Văn Thủy] HOADONZ — dòng đi bill Z: mã không gửi thuế 0đ (cũ) hoặc dòng quà gắn cờ zBill (tặng quà Z / chương trình tách bill Z) (đóng góp) */
+export const laDongZ = (l: PricedLine) => isBillZLine(l);
 
 export type OrderCustomer = { code: string; name: string; phone: string } | null;
 
@@ -297,6 +299,16 @@ export function computeOrder(input: ComputeInput): ComputedOrder | { problem: Or
   // Không nộp phiếu điều chỉnh giảm kho riêng: loại stock_adjustment ghi đối ứng "hàng thiếu chờ xử lý" (NT-BH-019 Q2).
   // Dòng không gửi thuế mà THU TIỀN: nhận như dòng bán (phiếu thu khớp phiếu bán), sendTax = false, không lên hoá đơn.
 
+  // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — luật bill Z (docs/nghiep-vu/54): bill Z chỉ có QUÀ 0đ (tặng quà Z / chương trình tách bill Z);
+  //   bill Z luôn đi kèm bill chính có hàng mua (cùng mã + "Z", cùng thời điểm, cùng khách). Đơn mất mạng gửi bù vẫn nhận (đã bán) (đóng góp)
+  for (const l of lines) {
+    if (!l.draft.zBill) continue;
+    const laQua = Boolean(l.draft.isGift || l.draft.policyRef?.line === 'gift' || l.draft.giftKey);
+    if (!input.offline && (!laQua || l.money.gross !== 0)) return fail('validation', 'POS_BILLZ_ONLY_GIFT', `Bill Z chỉ được tặng quà 0đ — dòng ${l.item.sku} ${laQua ? 'còn thu tiền' : 'không phải quà'}`, { lineId: l.draft.lineId });
+  }
+  if (!input.offline && lines.some((l) => laDongZ(l)) && !lines.some((l) => !laDongZ(l) && l.money.net > 0)) {
+    return fail('validation', 'POS_BILLZ_NEED_MAIN', 'Tặng quà Z phải đi kèm hàng mua ở bill chính — thêm hàng khách mua trước khi tặng quà Z', {});
+  }
   const subtotal = lines.reduce((s, l) => s + l.money.net, 0);
   const taxTotal = lines.reduce((s, l) => s + l.money.tax, 0);
   const total = subtotal + taxTotal;
@@ -528,6 +540,8 @@ export function toSaleDocument(o: ComputedOrder, meta: { draft: OrderDraft; bran
     ...(usedRefs(o, draft).length ? { policyRefs: usedRefs(o, draft) } : {}),
     payments: o.payments,
     ...(o.offsets.length ? { offsets: o.offsets } : {}),
+    // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — dòng bill Z: sổ kho ghi cờ không hoá đơn theo từng dòng (0232 đọc extra.zLines) (đóng góp)
+    ...(o.lines.some((l) => laDongZ(l)) ? { extra: { zLines: o.lines.filter((l) => laDongZ(l)).map((l) => l.draft.lineId) } } : {}),
     totals: { beforeTax: o.subtotal, tax: o.taxTotal, total: o.total },
   };
 }
@@ -577,7 +591,7 @@ export function toOrderSnapshot(o: ComputedOrder, meta: { draft: OrderDraft; cod
       promotions: [] as { promotionId: number; amount: number }[],
       ...(l.item.itemId ? { itemId: l.item.itemId } : {}),
       // false = không lên hoá đơn thuế (máy bán và hoá đơn điện tử đọc cờ này).
-      sendTax: l.item.sendTax,
+      sendTax: l.item.sendTax && !l.draft.zBill,
       ...(l.voucherDiscount ? { voucherDiscount: l.voucherDiscount } : {}),
       ...(l.pointVoucherNet ? { pointVoucherNet: l.pointVoucherNet } : {}),
       // NT-BH-028: kho của dòng — bản sao đơn về website ghi phân kho theo trường này. Trả hàng nguyên vẹn vẫn về kho bán (luật kho: khách trả nhận KHH / KTL, không nhận KKM).

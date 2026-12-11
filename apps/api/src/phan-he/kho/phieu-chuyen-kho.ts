@@ -63,6 +63,8 @@ export const transferLineSchema = z.object({
   lotNo: z.string().trim().max(64).optional().transform((x) => x || undefined),
   expDate: day.optional().or(z.literal('')).transform((x) => x || undefined),
   note: z.string().trim().max(500).optional().transform((x) => x || undefined),
+  // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — dòng là hàng QUÀ (tặng) hay hàng chính: sổ kho ghi is_gift (đóng góp)
+  isGift: z.boolean().optional().transform((x) => x || undefined),
 });
 export type TransferLine = z.infer<typeof transferLineSchema>;
 
@@ -205,16 +207,18 @@ export async function stockAt(trx: Db, tenantId: string, q: { branchCode: string
   const wh = q.warehouse?.trim() || def;
   const except = q.exceptId ? (await sql<{ k: string }>`SELECT out_doc_key AS k FROM stock_transfer_docs WHERE tenant_id = ${tenantId} AND id = ${q.exceptId}::bigint
                                                        UNION ALL SELECT in_doc_key FROM stock_transfer_docs WHERE tenant_id = ${tenantId} AND id = ${q.exceptId}::bigint`.execute(trx)).rows.map((x) => x.k) : [];
-  const rows = (await sql<{ sku: string; qty: string }>`
-    SELECT im.sku, sum(im.qty)::text AS qty
+  // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — tồn tách theo cờ hoá đơn dòng sổ kho (0231): Z = chờ hoá đơn + không hoá đơn (đóng góp)
+  const rows = (await sql<{ sku: string; qty: string; z: string }>`
+    SELECT im.sku, sum(im.qty)::text AS qty, COALESCE(sum(im.qty) FILTER (WHERE im.hoa_don IN ('cho_hoa_don', 'khong_hoa_don')), 0)::text AS z
       FROM inventory_movements im JOIN accounting_events e ON e.id = im.event_id
      WHERE im.tenant_id = ${tenantId} AND im.branch_id = ${b.id} AND ${wh === def ? sql`im.warehouse_code IN (${wh}, '')` : sql`im.warehouse_code = ${wh}`}
        AND im.sku = ANY(${q.skus}::text[]) ${q.date ? sql`AND im.doc_date <= ${q.date}::date` : sql``}
        ${except.length ? sql`AND NOT (e.doc_key = ANY(${except}::text[]))` : sql``}
      GROUP BY im.sku`.execute(trx)).rows;
   const out: Record<string, number> = Object.fromEntries(q.skus.map((s) => [s, 0]));
-  for (const r of rows) out[r.sku] = toNumber(r.qty);
-  return { warehouse: wh, stock: out };
+  const z: Record<string, number> = Object.fromEntries(q.skus.map((s) => [s, 0]));
+  for (const r of rows) { out[r.sku] = toNumber(r.qty); z[r.sku] = toNumber(r.z); }
+  return { warehouse: wh, stock: out, stockZ: z };
 }
 
 /* ------------------------------------------------------------------ kiểm tra + ghi sổ */
@@ -304,7 +308,7 @@ async function postOut(trx: Db, auth: AuthContext, r: Row) {
     ...head(r), docType: 'transfer', leg: 'out', docKey: r.out_doc_key, version: await nextVersion(trx, auth.tenantId, r.out_doc_key),
     branchCode: r.from_branch_code, toBranchCode: r.to_branch_code,
     description: r.note || `Xuất chuyển kho ${r.doc_no} → ${r.to_branch_code}${r.to_warehouse ? ` · ${r.to_warehouse}` : ''}`,
-    lines: r.lines.map((l) => ({ lineKey: l.lineKey, sku: l.sku, name: l.name, unit: l.unit, qty: l.qty, amount: 0, warehouseCode: r.from_warehouse || undefined, lotNo: l.lotNo, expDate: l.expDate })),
+    lines: r.lines.map((l) => ({ lineKey: l.lineKey, sku: l.sku, name: l.name, unit: l.unit, qty: l.qty, amount: 0, warehouseCode: r.from_warehouse || undefined, lotNo: l.lotNo, expDate: l.expDate, ...(l.isGift ? { isGift: true } : {}) })),
     totals: { total: 0 },
   });
 }
@@ -319,7 +323,7 @@ async function postIn(trx: Db, auth: AuthContext, r: Row) {
   r.lines.forEach((l, i) => {
     let left = l.receivedQty ?? l.qty;
     if (left <= 0) return;
-    const base = { sku: l.sku, name: l.name, unit: l.unit, amount: 0, warehouseCode: r.to_warehouse || undefined };
+    const base = { sku: l.sku, name: l.name, unit: l.unit, amount: 0, warehouseCode: r.to_warehouse || undefined, ...(l.isGift ? { isGift: true } : {}) };
     if (!l.lotNo) {
       const outLots = out?.lines.find((x) => x.lineNo === i + 1)?.lots.filter((x) => x.dir === 'out') ?? [];
       outLots.forEach((x, k) => {
@@ -370,6 +374,11 @@ async function lyDoTuSuy(trx: Db, tenantId: string, branchCode: string, skus: st
 
 /** [2026-12-11 Nguyễn Văn Thủy] HOADONZ — số phiếu chuyển kho: CK<yy><5 số>; chuyển kho Z (không hoá đơn) dải riêng, đuôi "Z" (đồng bộ thuế loại ra) (đóng góp) */
 const laSoTuCapCk = (no: string) => /^CK\d{7,}Z?$/.test(no);
+/** Số dự kiến (chưa cấp): số kế tiếp của dãy, hiện trên form trước khi ghi — đổi Z / dải chính là đổi theo. */
+export async function soChuyenKhoDuKien(trx: Db, tenantId: string, docDate: string, z: boolean): Promise<string> {
+  const r = (await sql<{ n: number }>`SELECT last_no AS n FROM document_sequences WHERE tenant_id = ${tenantId} AND doc_type = ${z ? 'kho:transfer:z' : 'kho:transfer'} AND year = ${Number(docDate.slice(0, 4))}`.execute(trx)).rows[0];
+  return `CK${docDate.slice(2, 4)}${String((r?.n ?? 0) + 1).padStart(5, '0')}${z ? 'Z' : ''}`;
+}
 async function soChuyenKho(trx: Db, tenantId: string, docDate: string, z: boolean): Promise<string> {
   const n = await documentNumbers.next(trx, tenantId, z ? 'kho:transfer:z' : 'kho:transfer', Number(docDate.slice(0, 4)));
   return `CK${docDate.slice(2, 4)}${String(n).padStart(5, '0')}${z ? 'Z' : ''}`;
@@ -606,7 +615,7 @@ async function lapPhieuTra(trx: Db, auth: AuthContext, r: Row, thieu: { l: Trans
     for (const x of con) {
       const take = round4(Math.min(left, x.qty));
       if (take <= 0) continue;
-      lines.push({ lineKey: `${l.lineKey}~${++k}`, sku: l.sku, name: l.name, unit: l.unit, qty: take, lotNo: x.lotNo, expDate: x.expDate, note: `Trả nhận thiếu ${r.doc_no}` });
+      lines.push({ lineKey: `${l.lineKey}~${++k}`, sku: l.sku, name: l.name, unit: l.unit, qty: take, lotNo: x.lotNo, expDate: x.expDate, note: `Trả nhận thiếu ${r.doc_no}`, isGift: l.isGift });
       left = round4(left - take);
       if (left <= 0) break;
     }
@@ -678,6 +687,11 @@ export async function transferDocRoutes(app: FastifyInstance): Promise<void> {
     preHandler: read,
     schema: { tags, summary: 'Tồn của các mã ở chi nhánh + phân kho tại ngày (trừ chính phiếu đang sửa)', querystring: z.object({ branchCode: z.string().min(1).max(32), warehouse: z.string().max(64).optional(), date: day.optional(), skus: z.string().max(20000), exceptId: z.string().regex(/^\d+$/).optional() }) },
     handler: async (req) => ok(await stockAt(db, authOf(req).tenantId, { ...req.query, skus: list(req.query.skus).slice(0, 2000) })),
+  });
+  r.get('/api/v1/kho/transfers/so-du-kien', {
+    preHandler: read,
+    schema: { tags, summary: 'Số phiếu chuyển kho dự kiến (số kế tiếp của dãy, chưa cấp); z=1 = chuyển kho Z', querystring: z.object({ docDate: day, z: z.enum(['0', '1']).optional() }) },
+    handler: async (req) => ok({ docNo: await soChuyenKhoDuKien(db, authOf(req).tenantId, req.query.docDate, req.query.z === '1') }),
   });
   r.get('/api/v1/kho/transfers/:id', {
     preHandler: read,
