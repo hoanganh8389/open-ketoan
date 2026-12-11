@@ -98,3 +98,22 @@ describe('Chuyển kho Z và tồn theo cờ hoá đơn', () => {
     for (const x of sau) expect(x.tonCoHoaDon + x.tonZ).toBe(x.ton);
   });
 });
+
+// [2026-12-11 Nguyễn Văn Thủy] HOADONZ — Cài đặt mua hàng: đơn vị không chờ hoá đơn nhận sau / không dùng bảng kê thì phiếu nhập không chọn được (đóng góp)
+describe('Cài đặt hoá đơn đầu vào (MH12)', () => {
+  it('tắt "Có chờ hoá đơn nhận sau" và "Có dùng bảng kê" → phiếu nhập chọn hai lựa chọn đó bị chặn duyệt; bật lại → duyệt được', async () => {
+    const cu = (await call(t, 'GET', '/api/v1/purchase/settings')).body.data;
+    expect(cu).toMatchObject({ invoiceLater: true, invoiceList: true, transferEInvoice: false });
+    const tat = await call(t, 'PUT', '/api/v1/purchase/settings', { holidays: [], warnDays: 3, invoiceLater: false, invoiceList: false, transferEInvoice: true });
+    expect(tat.status, JSON.stringify(tat.body)).toBe(200);
+    expect((await call(t, 'GET', '/api/v1/purchase/settings')).body.data).toMatchObject({ invoiceLater: false, invoiceList: false, transferEInvoice: true });
+    const sau = await phieuNhap({ invoicePlan: { mode: 'later', days: 7 }, docDate: '2026-10-26' });
+    const chan = await call(t, 'POST', `/api/v1/purchase/documents/${sau.id}/approve`);
+    expect(chan.status).not.toBe(200);
+    expect(JSON.stringify(chan.body)).toContain('Nhận hoá đơn sau');
+    const bk = await phieuNhap({ invoicePlan: { mode: 'list' }, docDate: '2026-10-26' });
+    expect(JSON.stringify((await call(t, 'POST', `/api/v1/purchase/documents/${bk.id}/approve`)).body)).toContain('bảng kê');
+    expect((await call(t, 'PUT', '/api/v1/purchase/settings', { holidays: [], warnDays: 3 })).status).toBe(200);
+    await duyet(sau.id);
+  });
+});
