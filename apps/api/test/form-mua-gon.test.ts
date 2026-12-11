@@ -43,7 +43,7 @@ describe('Form phiếu nhập gọn', () => {
     expect(b.find((x) => x.code === 'no_invoice')?.text).toMatch(/Nhận hoá đơn sau/);
     expect(c.some((x) => x.code === 'no_invoice_tax')).toBe(true);
     expect(d.some((x) => x.code === 'no_invoice_tax')).toBe(false);
-    expect(d.find((x) => x.code === 'no_invoice')?.text).toMatch(/Không có hoá đơn/);
+    expect(d.find((x) => x.code === 'no_invoice')?.text).toMatch(/Z — không hoá đơn/);
     void ma;
   });
 });

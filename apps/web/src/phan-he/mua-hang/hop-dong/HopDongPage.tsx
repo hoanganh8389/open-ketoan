@@ -453,13 +453,14 @@ function ChiTietHopDong() {
     </>,
   };
   // Smart accordion: xem hợp đồng đã ghi thì phần đã hoàn thành thu gọn sẵn (còn dòng tóm tắt), phần chưa xong đầu tiên mở; tất cả đã xong thì chỉ mở phần đầu
-  const khaiBaoDs = [phanThongTin, ...(phanGia ? [phanGia] : []), phanPhamVi];
+  // [2026-12-11 08:00 AM kiennt] MH29 — thứ tự khai báo: Thông tin → Phạm vi áp dụng → Giá và chính sách (chọn đơn vị trước rồi mới khai giá cho đơn vị) (đóng góp)
+  const khaiBaoDs = [phanThongTin, phanPhamVi, ...(phanGia ? [phanGia] : [])];
   const chuaXong = khaiBaoDs.find((p) => p.trangThai !== 'xong')?.id ?? khaiBaoDs[0]!.id;
   if (!isNew && !editing) for (const p of khaiBaoDs) p.thuGonSan = p.trangThai === 'xong' && p.id !== chuaXong && p.id !== denPhan?.id;
   const aiCanhBao = ((det.data?.aiScan?.ketQua.canh_bao ?? []) as { muc?: string }[]).length;
   const soTep = attQ.data?.files.length ?? 0;
   const nhomPhan: NhomPhan[] = [
-    { ten: 'Khai báo hợp đồng', khaiBao: true, phan: [phanThongTin, ...(phanGia ? [phanGia] : []), phanPhamVi] },
+    { ten: 'Khai báo hợp đồng', khaiBao: true, phan: khaiBaoDs },
     { ten: 'Theo dõi hợp đồng', phan: [
       { id: 'thuc-hien', ten: 'Thực hiện hợp đồng', phuDe: 'Chứng từ, tiến độ, công nợ theo hợp đồng', mo: isNew, luoi: true, moTa: det.data ? (det.data.documents.length ? `${det.data.documents.length} chứng từ` : 'chưa có chứng từ') : 'sau khi ghi hợp đồng',
         noiDung: det.data ? <ChungTuHopDong laMua={laMua} code={code} partnerCode={det.data.contract.partnerCode} active={det.data.contract.status === 'active'} docs={det.data.documents} start={det.data.contract.startDate ?? undefined} />

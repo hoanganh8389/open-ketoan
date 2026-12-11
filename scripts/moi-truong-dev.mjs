@@ -10,6 +10,7 @@
  *   node scripts/moi-truong-dev.mjs --nhanh         # kiểm nhanh (không mạng, không docker, không selfcheck) — hook SessionStart của agent
  *   node scripts/moi-truong-dev.mjs --truoc-khi-day # hook pre-push: nhan-viec kiem + selfcheck, CHỈ chặn kiểm đỏ MỚI so với origin/main
  *                                                   #   + chặn commit mới mang dòng attribution AI (R-NO-AI-ATTRIBUTION, NO-AI-TRAILER)
+ *                                                   #   + Lean Code CHỈ BÁO: nợ mới / tăng ở tệp đổi (bizcity_code_quality@1 §5a) — in ra, không chặn
  *   node scripts/moi-truong-dev.mjs --bo-dong-ai    # xoá dòng attribution AI khỏi các commit chưa đẩy của nhánh hiện tại
  *
  * So với origin/main: chạy selfcheck trên một worktree tạm của origin/main (đệm theo SHA ở .git/bizcity/), so tập dấu vân tay `fp` của các phát hiện
@@ -98,6 +99,20 @@ export function findAiCommits(logOutput) {
   }).filter((c) => c.sha && c.lines.length > 0);
 }
 
+// [2026-12-10 10:33 PM Johnny Chu - Chu Hoàng Anh] PHASE-005 — LCQ-04 bước 2 (giữ chỗ #1330; chủ chốt 2026-12-10: chế độ CHỈ BÁO, chạy thử khoảng một tuần trước khi bàn chặn — RULE-QUALITY-GATE).
+/** Tóm tắt kết quả `code-quality-check check --json` cho hook. Không bao giờ chặn: status 'pass' | 'warn' (có nợ mới / tăng) | 'skip' (chặn / chưa đo / đọc lỗi — không phải đạt). */
+export function tomTatLeanCode(out) {
+  let j;
+  try { j = JSON.parse(String(out ?? '').slice(String(out ?? '').indexOf('{'))); } catch { return { status: 'skip', message: 'không đọc được kết quả code-quality-check', lines: [] }; }
+  const d = j.delta ?? {};
+  const counts = `mới ${d.new ?? 0} · tăng ${d.worsened ?? 0} · dời ${d.moved ?? 0} · trả ${d.retired ?? 0}`;
+  const lines = (j.errors ?? []).slice(0, 10).map((e) => `${e.rule}: ${e.message}`);
+  if ((j.errors ?? []).length > 10) lines.push(`… còn ${j.errors.length - 10}`);
+  if (j.verdict === 'PASS') return { status: 'pass', message: `không có nợ mới ở tệp đổi (${counts})${d.retired ? ' — trả được nợ: chạy debt --shrink trên quét đủ' : ''}`, lines: [] };
+  if (j.verdict === 'FAIL') return { status: 'warn', message: `${(d.new ?? 0) + (d.worsened ?? 0)} nợ mới / tăng ở tệp đổi (${counts}) — sửa cho gọn, không sửa sổ nợ`, lines };
+  return { status: 'skip', message: `${j.verdict === 'BLOCKED' ? 'bị chặn' : 'chưa đo'} — ${lines[0] ?? 'không rõ lý do'}`, lines: lines.slice(1) };
+}
+
 // [2026-12-11 12:13 AM Johnny Chu - Chu Hoàng Anh] NO-AI-TRAILER-SKIP — máy nào --bo-dong-ai không tự sửa được: BO_QUA_KIEM_DONG_AI=1 git push
 // chỉ bỏ đúng kiểm dòng ghi công AI (vẫn in commit vi phạm thành cảnh báo), mọi kiểm khác vẫn chặn như cũ — khác git push --no-verify
 export const AI_SKIP_ENV = 'BO_QUA_KIEM_DONG_AI';
@@ -122,6 +137,19 @@ function newest(dir) {
   return t;
 }
 const platformDir = () => path.resolve(process.env.BIZCITY_PLATFORM_DIR ?? path.join(ROOT, '..', 'bizcity-platform'));
+
+/** Lean Code ở hook: repo có bizcity.code-quality.json ⇒ chạy bộ so nợ của bizcity-platform trên tệp đổi so với `base`. Thiếu gì thì BỎ QUA (không phải đạt). */
+function kiemLeanCode(base) {
+  const policyPath = path.join(ROOT, 'bizcity.code-quality.json');
+  if (!existsSync(policyPath)) return { status: 'skip', message: 'repo chưa có bizcity.code-quality.json', lines: [] };
+  const tool = path.join(platformDir(), 'tools', 'code-quality-check.mjs');
+  if (!existsSync(tool)) return { status: 'skip', message: `thiếu ${path.relative(ROOT, tool)} — node scripts/moi-truong-dev.mjs --sua`, lines: [] };
+  let toolsDir = 'tools/lean-code';
+  try { toolsDir = JSON.parse(readFileSync(policyPath, 'utf8')).tools_dir ?? toolsDir; } catch { /* chính sách hỏng: bộ so sẽ báo */ }
+  if (!existsSync(path.join(ROOT, toolsDir, 'node_modules', 'eslint'))) return { status: 'skip', message: `chưa cài công cụ — npm ci --prefix ${toolsDir} (hoặc --sua)`, lines: [] };
+  const r = run(process.execPath, [tool, 'check', '--repo', ROOT, '--changed', base, '--json'], { timeout: 180_000 });
+  return tomTatLeanCode(r.out);
+}
 
 /* ── các mục kiểm ── */
 const PKGS = [
@@ -183,6 +211,17 @@ function checks({ quick }) {
     add('E6', 'PostgreSQL (dịch vụ db của docker compose) đang chạy — cần cho npm test, không cần cho selfcheck', d.ok && /\bdb\b/.test(d.out),
       existing ? `docker start ${existing.slice(0, 12)} (container đã có — không tạo lại; test tự dùng CSDL ketoan_test, không bao giờ ketoan)` : 'docker compose up -d db (test tự dùng CSDL ketoan_test, không bao giờ ketoan)',
       () => (existing ? run('docker', ['start', existing], { inherit: true }) : run('docker', ['compose', 'up', '-d', 'db'], { inherit: true })), 'cảnh báo');
+  }
+
+  // [2026-12-10 10:33 PM Johnny Chu - Chu Hoàng Anh] PHASE-005 — LCQ-04 bước 2: công cụ Lean Code (chỉ dev, ngoài workspace — bizcity-platform ADR-0002) cho dòng chỉ báo ở hook trước khi đẩy
+  const lcqPolicy = path.join(ROOT, 'bizcity.code-quality.json');
+  if (existsSync(lcqPolicy)) {
+    let lcqDir = 'tools/lean-code';
+    try { lcqDir = JSON.parse(readFileSync(lcqPolicy, 'utf8')).tools_dir ?? lcqDir; } catch { /* để bộ so báo */ }
+    const lcqLock = mtime(path.join(ROOT, lcqDir, 'package-lock.json'));
+    const lcqInst = mtime(path.join(ROOT, lcqDir, 'node_modules', '.package-lock.json'));
+    add('E9', `Công cụ Lean Code ở ${lcqDir} đã cài và khớp lockfile (hook trước khi đẩy in nợ mới — chỉ báo)`, !installStale(lcqLock ?? 0, lcqInst),
+      `npm ci --prefix ${lcqDir}`, () => run('npm', ['ci', '--prefix', lcqDir, '--no-audit', '--no-fund'], { inherit: true }), 'cảnh báo');
   }
 
   const hooks = run('git', ['config', '--get', 'core.hooksPath']);
@@ -344,6 +383,10 @@ function main() {
       console.log(`      không tự sửa được trên máy này → ${AI_SKIP_ENV}=1 git push (chỉ bỏ kiểm này, các kiểm khác vẫn chặn)`);
       console.log('      chặn tận gốc: ~/.claude/settings.json có "attribution": { "commit": "", "pr": "" } (repo đã đặt sẵn trong .claude/settings.json)');
     }
+    // [2026-12-10 10:33 PM Johnny Chu - Chu Hoàng Anh] PHASE-005 — LCQ-04 bước 2: Lean Code CHỈ BÁO — không vào `ok` (chuyển sang chặn cần chữ chốt riêng, RULE-QUALITY-GATE)
+    const lcq = kiemLeanCode(choDev ? 'origin/dev' : 'origin/main');
+    console.log(`${{ pass: '✔', warn: '!', skip: '·' }[lcq.status]} Lean Code (chỉ báo, không chặn): ${lcq.status === 'skip' ? 'BỎ QUA (không phải đạt) — ' : ''}${lcq.message}`);
+    for (const l of lcq.lines) console.log(`      ${l.length > 150 ? `${l.slice(0, 149)}…` : l}`);
     const ok = k.ok && cmp.ok && ai.ok && !['fail', 'error'].includes(uif.status);
     console.log(ok ? 'ĐẠT — đẩy được. Dán khối bằng chứng vào PR: node scripts/cham-pr.mjs --mau-bang-chung' : 'CHẶN — sửa các mục ✘ rồi đẩy lại (R-FLOW-5, R-REV-17). Đỏ có sẵn trên main không tính.');
     process.exit(ok ? 0 : 1);

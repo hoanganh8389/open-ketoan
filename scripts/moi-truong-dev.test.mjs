@@ -1,7 +1,7 @@
 // [2026-11-25 08:41 PM Johnny Chu - Chu Hoàng Anh] FLOW — STD-12: thử phần thuần của moi-truong-dev — so đỏ mới với main, phiên bản Node, gói cũ
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AI_SKIP_ENV, aiAttributionLines, aiSkipRequested, findAiCommits, installStale, newReds, nodeOk, stripAiAttribution } from './moi-truong-dev.mjs';
+import { AI_SKIP_ENV, aiAttributionLines, aiSkipRequested, findAiCommits, installStale, newReds, nodeOk, stripAiAttribution, tomTatLeanCode } from './moi-truong-dev.mjs';
 
 const sc = (...rs) => ({ results: rs });
 const r = (id, status, fps) => ({ id, title: id, status, findings: fps.map((fp) => ({ fp, file: fp.split('|')[1], message: fp })) });
@@ -65,6 +65,22 @@ test('đọc git log: chỉ commit có dòng AI được trả về', () => {
   const log = 'aaa1\x1ffeat: một\x1ffeat: một\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\n\x1e\nbbb2\x1ffix: hai\x1ffix: hai\n\nSigned-off-by: A <a@x.vn>\n\x1e\n';
   assert.deepEqual(findAiCommits(log), [{ sha: 'aaa1', subject: 'feat: một', lines: ['Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>'] }]);
   assert.deepEqual(findAiCommits(''), []);
+});
+
+// [2026-12-10 10:33 PM Johnny Chu - Chu Hoàng Anh] PHASE-005 — LCQ-04 bước 2: tóm tắt Lean Code ở hook — chỉ báo, chặn / chưa đo / đọc lỗi thành BỎ QUA chứ không thành đạt
+test('Lean Code ở hook: ĐẠT, nợ mới thành cảnh báo, BỊ CHẶN / hỏng thành bỏ qua', () => {
+  const j = (verdict, errors = [], delta = {}) => JSON.stringify({ verdict, errors, delta: { new: 0, worsened: 0, moved: 0, retired: 0, excepted: 0, ...delta } });
+  assert.equal(tomTatLeanCode(j('PASS')).status, 'pass');
+  assert.match(tomTatLeanCode(j('PASS', [], { retired: 2 })).message, /debt --shrink/);
+  const w = tomTatLeanCode(j('FAIL', [{ rule: 'R-STD-LCQ-1', level: 'fail', message: 'nợ mới eslint:complexity a.ts:1 (12)' }], { new: 1 }));
+  assert.equal(w.status, 'warn');
+  assert.match(w.message, /^1 nợ mới/);
+  assert.deepEqual(w.lines, ['R-STD-LCQ-1: nợ mới eslint:complexity a.ts:1 (12)']);
+  const b = tomTatLeanCode(j('BLOCKED', [{ rule: 'R-STD-LCQ-8', level: 'blocked', message: 'chưa có sổ nợ' }]));
+  assert.equal(b.status, 'skip');
+  assert.match(b.message, /bị chặn — R-STD-LCQ-8: chưa có sổ nợ/);
+  assert.equal(tomTatLeanCode('lỗi gì đó').status, 'skip');
+  assert.equal(tomTatLeanCode('  ℹ dòng trước\n' + j('PASS')).status, 'pass');
 });
 
 // [2026-12-11 12:13 AM Johnny Chu - Chu Hoàng Anh] NO-AI-TRAILER-SKIP — chỉ đúng '1' mới bỏ qua kiểm dòng ghi công AI

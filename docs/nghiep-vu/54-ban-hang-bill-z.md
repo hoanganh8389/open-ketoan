@@ -1,0 +1,79 @@
+# 54. Bán hàng: bill Z (quà không hoá đơn) — quy tắc cho máy bán POS
+
+<!-- [2026-12-11 Nguyễn Văn Thủy] HOADONZ — quy tắc bill Z ở bán hàng, gửi đội POS multisite WordPress; phía ERP đã làm theo (đóng góp) -->
+
+Tài liệu dành cho đội làm máy bán POS (WordPress multisite). Phía phần mềm kế toán (ERP) đã nhận theo đúng quy tắc này. Liên quan: [53](53-hoa-don-z-bang-ke.md) (Z ở mua hàng, chuyển kho, tồn kho).
+
+## 1. Bill Z là gì
+
+- **Bill Z** = phần hàng **không hoá đơn** của một lần bán. Mã bill Z = **mã bill chính + "Z"** (ví dụ `CN01BT10000` → `CN01BT10000Z`).
+- Bill Z dùng chung **mọi thông tin** của bill chính: thời điểm, khách hàng, ca, nhân viên, chi nhánh, kho. Mục đích là theo dõi chung một đối tượng.
+- Bill Z **không lên hoá đơn điện tử, không gửi thuế**. Đồng bộ lên website thuế bỏ bill Z theo **cả hai dấu hiệu**:
+  - cờ trên dòng / bill là "không gửi thuế";
+  - mã bill có đuôi `Z`.
+
+## 2. Quy tắc bắt buộc
+
+1. **Bill Z chỉ có quà tặng.** Mọi dòng trong bill Z đều là quà **0đ**. Không có dòng thu tiền nào trong bill Z.
+2. **Bill Z luôn đi kèm bill chính có hàng mua.** Đơn phải có ít nhất **1 dòng hàng khách mua (có tiền)** ở bill chính. Đơn chỉ có quà Z thì **không cho thanh toán**.
+3. Một mặt hàng **không cần mã riêng** cho Z. Cùng một mã có thể nằm ở bill chính (hàng bán) và ở bill Z (quà).
+4. Đơn mất mạng gửi bù: hàng đã giao nên ERP vẫn nhận, chỉ ghi lại để rà soát.
+5. Toàn hệ thống: **chứng từ Z (không hoá đơn) chỉ dùng cho quà tặng**.
+
+## 3. Hai trường hợp sinh bill Z
+
+### Trường hợp 1 — chương trình khuyến mại do HO lên
+
+- Khi lên chương trình "mua X tặng Y", người quản trị có thêm ô **"Tách bill Z"** cho quà của chương trình.
+- Chương trình bật "Tách bill Z": khi chương trình áp vào đơn, **dòng quà Y** được tách sang bill Z.
+- Chương trình không bật: quà nằm ở bill chính như hiện nay (có xuất hoá đơn, giá 0đ).
+
+### Trường hợp 2 — nhân viên tự bấm "Tặng quà Z"
+
+- Trên dòng hàng có nút **"Tặng quà Z"**. Bấm vào thì dòng đó thành quà 0đ, chuyển sang bill Z.
+- Áp các quy tắc ở mục 2: phải có hàng mua ở bill chính, dòng Z phải 0đ.
+- Quà tay (ngoài chương trình) vẫn theo quyền "giảm tay / tặng quà ngoài chương trình" như hiện nay. Lý do bắt buộc (`manualReason`).
+
+## 4. Gửi đơn lên ERP (`POST /api/v1/m/pos/orders`)
+
+Mỗi dòng quà đi bill Z gắn thêm cờ:
+
+```json
+{ "lineId": "l2", "sku": "100021001", "unitName": "Lon", "unitQty": 1, "clientUnitPrice": 0,
+  "isGift": true, "policyRef": { "key": "CT-TANG", "version": 3, "line": "gift" }, "zBill": true }
+```
+
+- `zBill: true` — máy bán gắn trong hai trường hợp ở mục 3.
+- **Trường hợp 1:** máy đọc cờ "Tách bill Z" của chương trình, gắn `zBill: true` cho dòng quà có `policyRef` của chương trình đó.
+- **Trường hợp 2:** nút "Tặng quà Z" gắn `zBill: true`, `isGift: true`, giá 0.
+- Mã cũ không gửi thuế (đuôi Z, giá 0đ) vẫn tự sang bill Z như trước, không cần cờ.
+
+**ERP trả về:**
+- `order.lines`: bill chính.
+- `order.zBill = { code: "<mã>Z", lines: [...] }`: bill Z, mỗi dòng có `sendTax: false`.
+
+**Lỗi ERP chặn (400):**
+
+| reason | Khi nào | Máy bán làm gì |
+|---|---|---|
+| `POS_BILLZ_ONLY_GIFT` | Dòng gắn `zBill` không phải quà, hoặc còn thu tiền | Bỏ cờ Z, hoặc đưa dòng về giá 0đ quà |
+| `POS_BILLZ_NEED_MAIN` | Đơn chỉ có quà Z, không có hàng mua | Báo "Thêm hàng khách mua trước khi tặng quà Z" |
+
+## 5. In bill, bản sao website, hoá đơn
+
+- In **hai phiếu**: bill chính (mã gốc) và bill Z (mã + Z), cùng giờ.
+- Bản sao về website: bill Z vào `zsale` / `zexport` như hiện nay, mã + Z.
+- Hoá đơn điện tử: chỉ bill chính. Không đưa dòng `sendTax: false` lên hoá đơn.
+- Trả hàng: trả bill chính thì hỏi trả kèm quà của bill Z. Trả đúng dòng, đúng lô.
+
+## 6. Phía ERP đã làm (11/12/2026)
+
+- Nhận cờ `zBill` trên dòng. Chặn `POS_BILLZ_ONLY_GIFT` và `POS_BILLZ_NEED_MAIN`. Tách `zBill` mã + Z.
+- Chứng từ kế toán: một chứng từ bán, dòng quà Z là dòng quà 0đ (không doanh thu, không thuế).
+- Sổ kho: dòng quà bill Z mang **cờ không hoá đơn** (`inventory_movements.hoa_don = khong_hoa_don`). Nhờ đó tồn của mỗi mặt hàng tách được thành tồn có hoá đơn và tồn Z (tài liệu 53).
+
+## 7. Cần đội POS xác nhận
+
+1. Chỗ khai ô "Tách bill Z" của chương trình ở WordPress, và cách máy bán đọc cờ này.
+2. Nút "Tặng quà Z" đặt ở dòng hàng hay ở thanh công cụ giỏ.
+3. Chuyển dòng 0đ sang bill Z sau khi đã bán (`/orders/:id/lines/:lineId/move-to-z`, đã có): giữ như cũ.

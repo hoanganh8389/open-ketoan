@@ -3,12 +3,12 @@
    KHÔNG nạp TOKENS_CSS của lõi (bảng màu lõi đè :root của app). Ba tên trùng:
    - --radius, --shadow: không đặt ở đây ⇒ lõi dùng giá trị của app (giữ bo góc / bóng đang thấy);
    - --accent: app = màu nhấn đậm, lõi = nền nhạt ⇒ chỉ đặt lại TRONG phần tử lõi (lớp bz-*), không đè :root của app.
+   - --muted: app = màu chữ phụ (nhãn ô), lõi = nền nhạt ⇒ cũng chỉ đặt trong phần tử lõi (đè :root làm nhãn toàn app mờ như đường kẻ).
    Nạp sau theme.css / giao-dien-xanh.css / font-chu.css (main.tsx). */
 :root {
   --background: var(--bg);
   --card: var(--surface);
   --popover: var(--surface);
-  --muted: var(--line-soft);
   --border: var(--line);
   --input: var(--line);
   --border-strong: var(--line-strong, var(--ink-400));
@@ -53,4 +53,5 @@
 }
 :where([class^='bz-'], [class*=' bz-']) {
   --accent: var(--brand-50);
+  --muted: var(--line-soft); /* lõi: --muted là NỀN nhạt; app: --muted là CHỮ phụ (nhãn) ⇒ chỉ đặt trong phần tử lõi, không đè :root */
 }

@@ -29,6 +29,9 @@ export const orderLineDraftSchema = z.object({
   giftKey: z.string().optional(),
   giftSourceLineId: z.string().optional(),
   promotionId: z.number().int().optional(),
+  // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — dòng quà tách sang bill Z (không hoá đơn): nhân viên bấm "Tặng quà Z", hoặc chương trình khuyến mại bật
+  //   "Tách bill Z" cho quà của nó (máy bán gắn cờ). Chỉ dòng quà 0đ; bill chính phải có hàng mua (docs/nghiep-vu/54) (đóng góp)
+  zBill: z.boolean().optional(),
   // [2026-11-12 10:35 PM Võ Hoàng] POS-KM — NT-BH-003 (đóng góp): dòng sinh ra / được giảm theo chương trình bán (Core tính, POST /api/v1/policies/evaluate).
   /** Chương trình của dòng: dòng quà (`line: gift`) hoặc dòng được giảm (`line: discount`). Key phải có trong `policyRefs` của đơn. */
   policyRef: z.object({ key: z.string().trim().min(1).max(64), version: z.number().int().min(1), line: z.enum(['gift', 'discount']).optional() }).optional(),
@@ -117,6 +120,9 @@ export const orderDraftSchema = z.object({
   // [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-109: đơn máy bán ra từ đơn online chờ — nhận đơn thì đóng đơn chờ cùng giao dịch (đóng góp)
   /** Id đơn online chờ (màn Đơn online → Ra đơn). Đơn chờ phải còn chờ, đúng cửa hàng; ghi đơn xong đơn chờ thành "đã ra đơn". */
   onlineOrderId: z.string().trim().min(1).max(64).optional(),
+  // [2026-12-11 11:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-111: tiền ship khách trả cùng đơn (công tắc BH17) — tiền giữ hộ, không vào tổng đơn / hoá đơn (đóng góp)
+  /** Tiền ship thu hộ (khách trả ship). Shop trả ship thì không gửi. Phần thu của đơn cộng cả khoản này; không ghi nợ / QR / voucher. */
+  shipCollect: z.object({ amount: vnd.min(1, 'Tiền ship phải lớn hơn 0') }).optional(),
   // [2026-12-04 10:55 AM Võ Hoàng] NGHIEM-THU — NT-BH-085 K7: quà chương trình cho và số thực tặng (thu ngân hạ quà) — chỉ để BH18 thẻ Kiểm soát
   // báo tặng thiếu; không đổi tiền, không đổi khuyến mại, không kiểm với dòng quà (đóng góp)
   /** Quà theo chương trình máy bán tính (`entitled`) và số thực tặng (`given`, hạ về 0 vẫn gửi) — mỗi chương trình × mã quà một dòng. */

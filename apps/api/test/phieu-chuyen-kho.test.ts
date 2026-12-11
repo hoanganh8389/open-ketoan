@@ -64,7 +64,7 @@ describe('Phiếu chuyển kho KHO01', () => {
 
   it('tồn ở màn không tính chính phiếu đang sửa', async () => {
     const s = await call<{ data: { warehouse: string; stock: Record<string, number> } }>(ctx, 'GET', `/api/v1/kho/transfers/stock?branchCode=KHO&skus=CK-SUA&date=${D(5)}&exceptId=${id}`);
-    expect(s.body.data).toEqual({ warehouse: 'KT-HH', stock: { 'CK-SUA': 16 } });
+    expect(s.body.data).toEqual({ warehouse: 'KT-HH', stock: { 'CK-SUA': 16 }, stockZ: { 'CK-SUA': 0 } });
   });
 
   it('nhận thiếu (NT-KHO-014): bên nhận nhập đủ đúng lô bên xuất; phần lệch thành phiếu trả nháp chuyển ngược, đúng lô / hạn; huỷ phiếu trả thì về nhận đủ', async () => {

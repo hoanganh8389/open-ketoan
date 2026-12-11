@@ -12,7 +12,7 @@ import { dmy } from '../chung';
 
 /** Phiếu nhập của NCC còn chờ hoá đơn (không phải hàng không có hoá đơn). */
 export const phieuChoHoaDon = (docs: StoredDoc[], ncc: string) =>
-  docs.filter((d) => d.kind === 'receipt' && d.status !== 'cancelled' && d.partnerCode === ncc && !invoicesOf(d).length && d.invoicePlan?.mode !== 'none');
+  docs.filter((d) => d.kind === 'receipt' && d.status !== 'cancelled' && d.partnerCode === ncc && !invoicesOf(d).length && d.invoicePlan?.mode !== 'none' && d.invoicePlan?.mode !== 'list');
 
 export function NhanHoaDon({ inv, onClose, onSaved }: { inv: { id: string; no: string; series?: string; date: string; partnerCode: string; total: number }; onClose: () => void; onSaved: () => void }) {
   const mh = useMuaHang();

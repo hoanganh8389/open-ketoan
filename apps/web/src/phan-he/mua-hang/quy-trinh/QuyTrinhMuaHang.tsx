@@ -89,7 +89,7 @@ const STAGES: Stage[] = [
     node: { label: '5. Nhận hàng, nhập kho', icon: 'PackageCheck', color: '#27ae60', path: L('receipt'), newPath: N('receipt'), kinds: ['receipt'], print: ['receipt'],
       auto: ['Lập từ đơn: có sẵn phần hàng còn chờ giao, số hợp đồng, số đơn', 'Ghi số lô, hạn dùng; không nhập vượt đơn', 'Hàng tặng, hạn thanh toán điền sẵn'] },
     config: [
-      { label: 'Cài đặt mua hàng', code: 'MH12', icon: 'Settings', color: '#64748b', path: '/mua-hang/cai-dat', hint: 'Ngưỡng lệch giá, bắt buộc theo đơn' },
+      // [2026-12-11 Nguyễn Văn Thủy] MENU — Cài đặt mua hàng (MH12) mở ở Thiết lập › Cấu hình, không hiện ở sơ đồ phân hệ (đóng góp)
     ],
     side: [
       { label: 'Lô và hạn sử dụng', code: 'MH08', icon: 'CalendarClock', color: '#b7791f', path: '/mua-hang/lo-han', todo: ['expired', 'near'], hint: 'Tồn theo lô, nhắc cận date' },
@@ -102,7 +102,7 @@ const STAGES: Stage[] = [
       auto: ['Đối chiếu hợp đồng, đơn đặt với hoá đơn và phiếu nhập', 'Ghi nhận công nợ tự động, hạn trả theo hợp đồng', 'Công nợ theo từng hợp đồng'] },
     config: [],
     side: [
-      { label: 'Chi phí mua hàng', icon: 'Truck', color: '#2d9cdb', path: L('cost'), newPath: N('cost'), kinds: ['cost'], todo: ['costs'], print: ['cost'], hint: 'Vận chuyển, bốc xếp → phân bổ vào giá vốn' },
+      { label: 'Chi phí mua hàng', icon: 'Truck', color: '#2d9cdb', path: L('cost'), kinds: ['cost'], todo: ['costs'], print: ['cost'], hint: 'Vận chuyển, bốc xếp → phân bổ vào giá vốn' },
       { label: 'Đối chiếu đơn ↔ phiếu nhập', code: 'MH21', icon: 'GitCompareArrows', color: '#d35400', path: '/mua-hang/doi-chieu', todo: ['outside'], hint: 'Giao thiếu, thừa, lệch giá' },
       { label: 'Công nợ & hạn trả', code: 'MH05', icon: 'ShieldCheck', color: '#8e44ad', path: '/mua-hang/han-muc', hint: 'Hạn mức, khoản đến hạn, quá hạn' },
       { label: 'Công nợ phải trả theo hợp đồng', code: 'MH30', icon: 'BookOpenCheck', color: '#0f766e', path: '/mua-hang/cong-no-hop-dong', hint: 'Sổ tổng hợp / chi tiết theo hợp đồng' },

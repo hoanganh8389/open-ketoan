@@ -850,7 +850,8 @@ export function creditStatus(limitPolicy: Policy | undefined, current: number, o
 
 export type Level = 'info' | 'warn' | 'error';
 /** Kế hoạch hoá đơn đầu vào của đơn / phiếu nhập. */
-export interface InvoicePlan { mode: 'with_goods' | 'later' | 'none'; days?: number; /** Gửi sau N ngày tính từ: ngày đặt đơn / ngày nhận hàng (mặc định). */ from?: 'order' | 'receipt' }
+// [2026-12-11 Nguyễn Văn Thủy] HOADONZ — thêm 'list' = Kèm bảng kê (tương đương có hoá đơn, bắt đính kèm tệp, không theo dõi hoá đơn); 'none' = Z (không hoá đơn) (đóng góp)
+export interface InvoicePlan { mode: 'with_goods' | 'later' | 'list' | 'none'; days?: number; /** Gửi sau N ngày tính từ: ngày đặt đơn / ngày nhận hàng (mặc định). */ from?: 'order' | 'receipt' }
 /** Một hoá đơn của phiếu nhập. adjusts = số hoá đơn (ký hiệu-số) mà hoá đơn này điều chỉnh. */
 export interface DocInvoice { no: string; serial?: string; date: string; total?: number; supplierInvoiceId?: string; adjusts?: string; note?: string; by?: string; at?: string }
 /** Các hoá đơn của phiếu (dữ liệu cũ chỉ có `invoice`). */
@@ -861,14 +862,26 @@ export const invoiceKey = (i: { no: string; serial?: string }) => (i.serial ? `$
  *  Gửi sau N ngày: tính từ ngày nhận hàng, hoặc từ ngày đặt đơn khi kế hoạch chọn `from = 'order'` (truyền orderDate). */
 // receivedDate ở đây = ngày NHẬN HÀNG (ngày phiếu nhập), không phải PDoc.receivedDate (ngày nhận hoá đơn).
 export function invoiceDueDate(plan: InvoicePlan | undefined, receivedDate: string, orderDate?: string): string {
-  if (plan?.mode === 'none') return '';
+  if (plan?.mode === 'none' || plan?.mode === 'list') return '';
   if (plan?.mode !== 'later') return receivedDate;
   const goc = plan.from === 'order' && orderDate ? orderDate : receivedDate;
   const d = new Date(`${goc}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + (plan.days ?? 0));
   return d.toISOString().slice(0, 10);
 }
 /** Chữ ngắn của kế hoạch hoá đơn. */
-export const invoicePlanText = (plan?: InvoicePlan) => (plan?.mode === 'none' ? 'Hàng không có hoá đơn' : plan?.mode === 'later' ? `HĐ gửi sau ${plan.days ?? 0} ngày (từ ngày ${plan.from === 'order' ? 'đặt đơn' : 'nhận hàng'})` : 'HĐ giao kèm hàng');
+export const invoicePlanText = (plan?: InvoicePlan) => (plan?.mode === 'none' ? 'Z — không hoá đơn' : plan?.mode === 'list' ? 'Kèm bảng kê' : plan?.mode === 'later' ? `HĐ gửi sau ${plan.days ?? 0} ngày (từ ngày ${plan.from === 'order' ? 'đặt đơn' : 'nhận hàng'})` : 'HĐ giao kèm hàng');
+
+/**
+ * [2026-12-11 Nguyễn Văn Thủy] HOADONZ — phiếu nhập mang số dải Z (đuôi "Z", dải riêng — đồng bộ thuế loại ra): ô Hoá đơn = Z (không hoá đơn),
+ * hoặc Nhận hoá đơn sau mà chưa có hoá đơn. Có hoá đơn / kèm bảng kê → dải chính. Đánh dấu đã nhận hoá đơn / bảng kê → cấp lại số dải chính (đóng góp)
+ */
+export const phieuNhapZ = (d: Pick<PDoc, 'kind' | 'invoicePlan' | 'invoice' | 'invoices'>): boolean =>
+  d.kind === 'receipt' && (d.invoicePlan?.mode === 'none' || (d.invoicePlan?.mode === 'later' && !invoicesOf(d).length));
+/** Cờ hoá đơn của dòng hàng (sổ kho inventory_movements.hoa_don) theo ô Hoá đơn của phiếu nhập. */
+export type CoHoaDon = 'co_hoa_don' | 'bang_ke' | 'cho_hoa_don' | 'khong_hoa_don';
+export const coHoaDonPhieu = (d: Pick<PDoc, 'kind' | 'invoicePlan' | 'invoice' | 'invoices'>): CoHoaDon =>
+  d.invoicePlan?.mode === 'list' ? 'bang_ke' : d.invoicePlan?.mode === 'none' ? 'khong_hoa_don' : phieuNhapZ(d) ? 'cho_hoa_don' : 'co_hoa_don';
+export const CO_HOA_DON_TEXT: Record<CoHoaDon, string> = { co_hoa_don: 'Có hoá đơn', bang_ke: 'Bảng kê', cho_hoa_don: 'Chờ hoá đơn (Z)', khong_hoa_don: 'Không hoá đơn (Z)' };
 
 export interface Check { level: Level; code: string; text: string; lineKey?: string; blocking?: boolean }
 export interface PriceRow { date: string; partnerCode: string; docNo: string; unitPrice: number; includesVat: boolean; unit?: string; qty?: number }
@@ -1043,12 +1056,13 @@ export function checkDoc(doc: PDoc, calc: DocCalc, c: CheckCtx): Check[] {
   } else if (doc.kind === 'receipt') {
     // [2026-12-07 Nguyễn Văn Thủy] VD — lời kiểm tra theo ô Hoá đơn đầu phiếu: nhận kèm / nhận sau / không có hoá đơn (đóng góp)
     const mode = doc.invoicePlan?.mode ?? 'with_goods';
-    if (mode === 'none') {
+    if (mode === 'list') out.push({ level: 'info', code: 'no_invoice', text: 'Kèm bảng kê: đính kèm tệp bảng kê (Đính kèm) mới duyệt được; không theo dõi hoá đơn, không kê khai thuế đầu vào' });
+    else if (mode === 'none') {
       const coThue = doc.lines.filter((l) => l.lineType === 'buy' && l.sku && (TAX_RATE[l.taxCode] ?? 0) > 0).map((l) => l.sku);
       out.push(coThue.length
         ? { level: 'warn', code: 'no_invoice_tax', text: `Không có hoá đơn nhưng ${coThue.length} dòng còn thuế suất (${coThue.slice(0, 3).join(', ')}${coThue.length > 3 ? '…' : ''}) — thuế này không được khấu trừ: đổi thuế suất về "Không kê khai" hoặc chọn Nhận kèm hoá đơn` }
-        : { level: 'info', code: 'no_invoice', text: 'Không có hoá đơn: dùng bảng kê / chứng từ thay thế, không kê khai thuế đầu vào' });
-    } else if (mode === 'later') out.push({ level: 'info', code: 'no_invoice', text: 'Nhận hoá đơn sau: thuế đầu vào chưa khấu trừ — khi hoá đơn về, ghi ở thẻ Hoá đơn của phiếu hoặc nhận ở MH22' });
+        : { level: 'info', code: 'no_invoice', text: 'Z — không hoá đơn: số phiếu đuôi Z (dải riêng), không kê khai thuế đầu vào; có hoá đơn / bảng kê sau thì đánh dấu lại, phiếu được cấp số dải chính' });
+    } else if (mode === 'later') out.push({ level: 'info', code: 'no_invoice', text: 'Nhận hoá đơn sau: phiếu mang số đuôi Z, thuế đầu vào chưa khấu trừ — khi hoá đơn về, đánh dấu Đã nhận hoá đơn (hoặc nhận ở MH22), phiếu được cấp số dải chính' });
     else out.push({ level: 'warn', code: 'no_invoice', text: 'Nhận kèm hoá đơn nhưng chưa ghi số hoá đơn — ghi ở thẻ Hoá đơn (hoặc đổi ô Hoá đơn thành Nhận hoá đơn sau)' });
   }
   out.push(...taxPathChecks(doc, c));

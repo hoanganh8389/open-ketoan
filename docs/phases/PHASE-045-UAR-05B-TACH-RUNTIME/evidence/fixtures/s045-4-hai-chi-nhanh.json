@@ -1,0 +1,74 @@
+{
+  "schema": "phase-045-fixture@1",
+  "id": "s045-4-hai-chi-nhanh",
+  "stamp": "[2026-12-10 11:03 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 4: hai chi nhánh, hai nhóm tính giá, chuyển kho; số mong đợi tính tay",
+  "status": "CHỜ KÝ — người ký đối soát @Thuy2k (Q045-2) xác nhận phần expected",
+  "about": "Một đơn vị mới, hai chi nhánh CN01 (nhóm tính giá DV-A) và CN02 (nhóm DV-B), tháng 10/2026: CN01 mua hai lần chịu nợ, chuyển 8 hộp sang CN02, mỗi chi nhánh bán thu tiền mặt, rồi tính giá vốn bình quân tháng. Dựng nhóm tính giá như golden T026-G5 (apps/api/test/golden-chuyen-kho-doi-ma.test.ts). Dữ liệu giả.",
+  "setup": { "branches": [{ "code": "CN02", "name": "Cửa hàng 02" }], "cost_groups": { "CN01": "DV-A", "CN02": "DV-B" } },
+  "documents": [
+    {
+      "docType": "purchase", "docKey": "s0454b:MUA1", "branchCode": "CN01", "docNo": "MUA1", "docDate": "2026-10-01",
+      "partner": { "code": "NCC-A", "name": "Nhà cung cấp A", "taxCode": "0300588569" },
+      "invoice": { "no": "0000111", "serial": "C26TAB", "form": "1", "date": "2026-10-01" },
+      "lines": [{ "lineKey": "l1", "sku": "SUA01", "name": "Sữa bột 900g", "unit": "Hộp", "qty": 10, "amountBeforeTax": 700000, "taxCode": "V08", "taxAmount": 56000 }],
+      "totals": { "beforeTax": 700000, "tax": 56000, "total": 756000 }
+    },
+    {
+      "docType": "purchase", "docKey": "s0454b:MUA2", "branchCode": "CN01", "docNo": "MUA2", "docDate": "2026-10-02",
+      "partner": { "code": "NCC-B", "name": "Nhà cung cấp B", "taxCode": "0100109106" },
+      "invoice": { "no": "0000222", "serial": "C26TBB", "form": "1", "date": "2026-10-02" },
+      "lines": [{ "lineKey": "l1", "sku": "SUA01", "name": "Sữa bột 900g", "unit": "Hộp", "qty": 10, "amountBeforeTax": 760000, "taxCode": "V08", "taxAmount": 60800 }],
+      "totals": { "beforeTax": 760000, "tax": 60800, "total": 820800 }
+    },
+    {
+      "docType": "transfer", "docKey": "s0454b:CK1", "branchCode": "CN01", "toBranchCode": "CN02", "docNo": "CK1", "docDate": "2026-10-03", "status": "received",
+      "lines": [{ "lineKey": "l1", "sku": "SUA01", "qty": 8, "amount": 0 }],
+      "totals": { "total": 0 }
+    },
+    {
+      "docType": "sale", "docKey": "s0454b:BAN1", "branchCode": "CN01", "docNo": "BAN1", "docDate": "2026-10-05",
+      "partner": { "code": "KH-A", "name": "Khách hàng A" },
+      "lines": [{ "lineKey": "l1", "sku": "SUA01", "name": "Sữa bột 900g", "unit": "Hộp", "qty": 4, "amountBeforeTax": 400000, "taxCode": "R08", "taxAmount": 32000 }],
+      "payments": [{ "methodCode": "TM", "amount": 432000 }],
+      "totals": { "beforeTax": 400000, "tax": 32000, "total": 432000 }
+    },
+    {
+      "docType": "sale", "docKey": "s0454b:BAN2", "branchCode": "CN02", "docNo": "BAN2", "docDate": "2026-10-06",
+      "partner": { "code": "KH-B", "name": "Khách hàng B" },
+      "lines": [{ "lineKey": "l1", "sku": "SUA01", "name": "Sữa bột 900g", "unit": "Hộp", "qty": 3, "amountBeforeTax": 300000, "taxCode": "R08", "taxAmount": 24000 }],
+      "payments": [{ "methodCode": "TM", "amount": 324000 }],
+      "totals": { "beforeTax": 300000, "tax": 24000, "total": 324000 }
+    }
+  ],
+  "costing": { "period": "2026-10" },
+  "derivation": [
+    "Nhóm DV-A (CN01): nhập 10 × 70.000 + 10 × 76.000 = 20 hộp, 1.460.000 ⇒ đơn giá 73.000; xuất chuyển 8 + bán 4 = 12; tồn 8 hộp = 584.000",
+    "Nhóm DV-B (CN02): nhận 8 hộp theo giá nhóm gửi 73.000 = 584.000 ⇒ đơn giá 73.000; bán 3; tồn 5 hộp = 365.000",
+    "Giá vốn: CN01 4 × 73.000 = 292.000; CN02 3 × 73.000 = 219.000; cả đơn vị 6321 = 511.000",
+    "1561 theo chi nhánh: CN01 1.460.000 − 584.000 (chuyển đi) − 292.000 = 584.000; CN02 584.000 − 219.000 = 365.000; cả đơn vị 949.000 = 13 × 73.000",
+    "Hàng đang chuyển (1579) và phải thu nội bộ (13681) giữa hai nhóm: bên gửi và bên nhận triệt tiêu ⇒ 0 trên cả đơn vị",
+    "Doanh thu: CN01 400.000, CN02 300.000; thuế đầu ra 32.000 + 24.000 = 56.000; tiền mặt CN01 432.000, CN02 324.000",
+    "Mua chịu: 3312 −(756.000 + 820.800) = −1.576.800; thuế đầu vào 116.800",
+    "Tổng số dư = 0"
+  ],
+  "expected": {
+    "balances_debit_minus_credit": {
+      "1111": 756000,
+      "1331": 116800,
+      "1561": 949000,
+      "3312": -1576800,
+      "33311": -56000,
+      "51111": -700000,
+      "6321": 511000
+    },
+    "zero_accounts_prefix": ["1311", "1579", "13681"],
+    "by_branch_debit_minus_credit": {
+      "CN01": { "1111": 432000, "1561": 584000, "51111": -400000, "6321": 292000 },
+      "CN02": { "1111": 324000, "1561": 365000, "51111": -300000, "6321": 219000 }
+    },
+    "cost_groups": {
+      "DV-A": { "in_qty": 20, "in_value": 1460000, "unit_cost": 73000, "out_qty": 12, "closing_qty": 8, "closing_value": 584000 },
+      "DV-B": { "in_qty": 8, "in_value": 584000, "unit_cost": 73000, "out_qty": 3, "closing_qty": 5, "closing_value": 365000 }
+    }
+  }
+}
