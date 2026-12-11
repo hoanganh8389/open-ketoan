@@ -27,6 +27,7 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 | Từ ngày | `YYYY-MM-DD`; quá 3 ngày không có commit thì coi là nhả (R-FLOW-6) |
 
 ## Đang có
+<!-- [2026-12-11 10:07 PM Johnny Chu - Chu Hoàng Anh] NANG-LOI-BETA20 — trả chỗ mẫu module (feat/mau-module-beta20): #1446 vào dev — templates/starter-module ghim module-sdk beta.20; giữ chỗ #1445 -->
 <!-- [2026-12-11 09:54 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — trả chỗ S046-6 phía app (feat/s046-6-khung-loi): #1442 vào dev (6669ba7b) — selfcheck dùng khung lõi @bizcity/testing/conformance, bỏ lib pool / worker / baseline; 100/100 check y hệt; giữ chỗ #1440 -->
 <!-- [2026-12-11 09:27 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — trả chỗ S045-23 phần SSO (feat/s045-23-sso-phien-loi): #1435 vào dev (2990312f) — vé SSO cấp phiên lõi qua issueExternalSession, đăng xuất thu hồi được; giữ chỗ #1432, mở phạm vi #1433 -->
 <!-- [2026-12-11 09:27 PM Johnny Chu - Chu Hoàng Anh] NANG-LOI-BETA20 — trả chỗ (feat/nang-loi-beta20): #1431 vào dev (0a8da1fa) — ghim lõi 0.8.0-beta.20; templates/starter-module/package.json chưa nâng (xung đột dòng với S046-17, nâng khi main có thay đổi đổi tên); giữ chỗ #1411 -->
@@ -172,7 +173,6 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 <!-- [2026-12-10 08:01 PM Johnny Chu - Chu Hoàng Anh] CAT-0.5.0 — trả chỗ: v0.5.0 phát hành (dev → main #1313, PR phát hành #1314 `d6a4014f`, thẻ v0.5.0); năm tệp mượn về lại S046-17 -->
 | Đợt | Việc | Phạm vi | Người nhận | Nhánh | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|---|
-| NANG-LOI-BETA20 · mẫu module — `templates/starter-module/package.json` ghim `@bizcity/module-sdk` beta.17 → beta.20 (phần bỏ lại ở #1431 vì xung đột dòng với S046-17; main đã có dòng đổi tên) <!-- [2026-12-11 10:04 PM Johnny Chu - Chu Hoàng Anh] NANG-LOI-BETA20 — giữ chỗ mẫu module --> | — | `templates/starter-module/package.json` | Johnny Chu - Chu Hoàng Anh (lane R, phiên Claude, nang-loi-beta20) | `feat/mau-module-beta20` | đang làm | 2026-12-11 |
 <!-- [2026-12-11 08:38 PM Johnny Chu - Chu Hoàng Anh] DONG-BO-1211C — trả chỗ (sync/main-vao-dev-1211c): #1428 vào dev — main và dev chỉ xung đột ở bảng việc sinh tự động; 9 tệp main mang sang dev, không sửa -->
 <!-- [2026-12-11 09:34 PM Johnny Chu - Chu Hoàng Anh] LOG-2-WEB — trả chỗ (chore/log-2-web): #1438 vào main — ghi lý do nuot-loi 43 chỗ ở web dùng chung, baseline 784 → 741 (#807) -->
 <!-- [2026-12-11 08:29 PM Johnny Chu - Chu Hoàng Anh] SIG-1-KY — trả chỗ (chore/sig-1-ky): #1423 vào main — ký kiến trúc 6 tệp framework, trả 6 nợ SC-SIG-1 (#807) -->
