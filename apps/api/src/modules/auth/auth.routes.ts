@@ -24,8 +24,7 @@ import { Errors } from '../../core/errors.js';
 // [2026-12-10 01:05 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a (Q046-13, DOT-2 §5d-2a)
 import { mountActions } from '@bizcity/platform/core/actions';
 import { authLoginAction, authLogoutAction, authMeAction, authRefreshAction } from '@bizcity/platform/core/auth-actions';
-import { actionHttpOf, markDeprecated, refreshTransport, runCoreAction } from './core-auth.js';
-import { wpTicketCoreSession } from './wp-sso.js';
+import { actionHttpOf, markDeprecated, refreshTransport, runCoreAction, wpCoreSessionPort } from './core-auth.js';
 
 // [2026-11-09 02:05 PM kiennt] PHASE-028 — S028-14 (80 F9): giới hạn số lần đăng nhập SAI (mật khẩu, vé SSO) — chặn dò mật khẩu
 /**
@@ -87,7 +86,7 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
       assertNotThrottled([[ip, LOGIN_LIMITS.ssoPerIp]]);
       try {
         // [2026-12-11 09:01 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-23 SSO: có refreshTransport ⇒ phiên lõi (đăng xuất thu hồi được); không có ⇒ khuôn cũ + Deprecation (gỡ ở bản phát hành sau, như /login)
-        if (req.body.refreshTransport) return ok(await wpTicketCoreSession(req.body.ticket, { http: actionHttpOf(req, reply), transport: req.body.refreshTransport, requestId: String(req.id) }));
+        if (req.body.refreshTransport) return ok(await wpCoreSessionPort()(req.body.ticket, { http: actionHttpOf(req, reply), transport: req.body.refreshTransport, requestId: String(req.id) }));
         markDeprecated(reply);
         return ok(await corePort('wpLogin')(req.body.ticket));
       } catch (e) {
