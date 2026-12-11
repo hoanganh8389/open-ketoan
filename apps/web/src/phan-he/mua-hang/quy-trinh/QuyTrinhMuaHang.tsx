@@ -89,7 +89,7 @@ const STAGES: Stage[] = [
     node: { label: '5. Nhận hàng, nhập kho', icon: 'PackageCheck', color: '#27ae60', path: L('receipt'), newPath: N('receipt'), kinds: ['receipt'], print: ['receipt'],
       auto: ['Lập từ đơn: có sẵn phần hàng còn chờ giao, số hợp đồng, số đơn', 'Ghi số lô, hạn dùng; không nhập vượt đơn', 'Hàng tặng, hạn thanh toán điền sẵn'] },
     config: [
-      { label: 'Cài đặt mua hàng', code: 'MH12', icon: 'Settings', color: '#64748b', path: '/mua-hang/cai-dat', hint: 'Ngưỡng lệch giá, bắt buộc theo đơn' },
+      // [2026-12-11 Nguyễn Văn Thủy] MENU — Cài đặt mua hàng (MH12) mở ở Thiết lập › Cấu hình, không hiện ở sơ đồ phân hệ (đóng góp)
     ],
     side: [
       { label: 'Lô và hạn sử dụng', code: 'MH08', icon: 'CalendarClock', color: '#b7791f', path: '/mua-hang/lo-han', todo: ['expired', 'near'], hint: 'Tồn theo lô, nhắc cận date' },
