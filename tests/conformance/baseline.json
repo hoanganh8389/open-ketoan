@@ -1465,54 +1465,6 @@
         }
       ]
     },
-    "SC-SIG-1": {
-      "title": "Mọi tệp framework (Kernel, Platform, hợp đồng, hạ tầng, kiến trúc, luật, phase) có chữ ký Johnny Chu - Chu Hoàng Anh (R-SIG-1)",
-      "ref": "R-SIG-1",
-      "debts": [
-        {
-          "fp": "SC-SIG-1|apps/api/src/modules/access/man-hinh.ts|apps/api/src/modules/access/man-hinh.ts",
-          "file": "apps/api/src/modules/access/man-hinh.ts",
-          "message": "tệp framework chưa có dấu [YYYY-MM-DD HH:MM AM/PM Johnny Chu - Chu Hoàng Anh] <MÃ> — <mô tả> (RULE-SIGNATURE §1)",
-          "why": "Tệp nằm trong dòng giữ chỗ của người khác (NT-HT-003 / PHASE-026) — đóng dấu khi dòng đó đóng (R-FLOW-3).",
-          "ref": "PHASE-040 · B10f (S040-26), 35-MAIN-SACH-SELFCHECK.md"
-        },
-        {
-          "fp": "SC-SIG-1|apps/api/src/modules/access/quyen-chi-nhanh.ts|apps/api/src/modules/access/quyen-chi-nhanh.ts",
-          "file": "apps/api/src/modules/access/quyen-chi-nhanh.ts",
-          "message": "tệp framework chưa có dấu [YYYY-MM-DD HH:MM AM/PM Johnny Chu - Chu Hoàng Anh] <MÃ> — <mô tả> (RULE-SIGNATURE §1)",
-          "why": "Tệp nằm trong dòng giữ chỗ của người khác (NT-HT-003 / PHASE-026) — đóng dấu khi dòng đó đóng (R-FLOW-3).",
-          "ref": "PHASE-040 · B10f (S040-26), 35-MAIN-SACH-SELFCHECK.md"
-        },
-        {
-          "fp": "SC-SIG-1|apps/api/src/modules/system/cong-cu.routes.ts|apps/api/src/modules/system/cong-cu.routes.ts",
-          "file": "apps/api/src/modules/system/cong-cu.routes.ts",
-          "message": "tệp framework chưa có dấu [YYYY-MM-DD HH:MM AM/PM Johnny Chu - Chu Hoàng Anh] <MÃ> — <mô tả> (RULE-SIGNATURE §1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-SIG-1|apps/api/src/modules/system/rule-contracts/sale-promo-v2.ts|apps/api/src/modules/system/rule-contracts/sale-promo-v2.ts",
-          "file": "apps/api/src/modules/system/rule-contracts/sale-promo-v2.ts",
-          "message": "tệp framework chưa có dấu [YYYY-MM-DD HH:MM AM/PM Johnny Chu - Chu Hoàng Anh] <MÃ> — <mô tả> (RULE-SIGNATURE §1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-SIG-1|docs/ops/TU-DONG-SUA-LOI.md|docs/ops/TU-DONG-SUA-LOI.md",
-          "file": "docs/ops/TU-DONG-SUA-LOI.md",
-          "message": "tệp framework chưa có dấu [YYYY-MM-DD HH:MM AM/PM Johnny Chu - Chu Hoàng Anh] <MÃ> — <mô tả> (RULE-SIGNATURE §1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-SIG-1|scripts/doi-khoa-bi-mat.mjs|scripts/doi-khoa-bi-mat.mjs",
-          "file": "scripts/doi-khoa-bi-mat.mjs",
-          "message": "tệp framework chưa có dấu [YYYY-MM-DD HH:MM AM/PM Johnny Chu - Chu Hoàng Anh] <MÃ> — <mô tả> (RULE-SIGNATURE §1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        }
-      ]
-    },
     "SC-SIG-2": {
       "title": "Dấu thay đổi đúng khuôn, người là người chỉ đạo — không phải agent / model (R-SIG-4, R-SIG-5)",
       "ref": "R-SIG-3",
