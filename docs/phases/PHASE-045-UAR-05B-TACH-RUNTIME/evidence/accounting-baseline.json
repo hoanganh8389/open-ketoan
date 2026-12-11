@@ -1,152 +1,169 @@
 {
- "schema": "phase-045-accounting-baseline@1",
- "measured_on": "2026-12-05",
- "status": "PARTIAL — có fixture tháng 10 một chi nhánh (S045-4 lát 1, 2026-12-10): số dư theo tài khoản / đối tượng, tồn, giá vốn, thuế, outbox đo được và bằng số tính tay trên cả hai đường; CHỜ KÝ @Thuy2k (Q045-2). Lát 2 (cùng ngày): kết chuyển 911 + khoá kỳ đạt hai đường. Còn thiếu: nhiều chi nhánh, lô / serial, audit",
- "source_commit": "db6b5218abe98b282c5715e655a40262889282e6",
- "schema_fingerprint_empty_db": {
-  "tables": 144,
-  "tables_with_row_level_security": 136,
-  "columns": 2118,
-  "columns_md5": "b69a6cf41887efe2f681082d78767840",
-  "rule": "md5 của chuỗi 'bảng:cột:kiểu' nối theo thứ tự (bảng, vị trí cột) trong schema public, DB vừa migrate, chưa có dữ liệu",
-  "migrations": {
-   "app": 207,
-   "platform": 6,
-   "total": 213,
-   "all_have_checksum": true
-  }
- },
- "invariants_already_enforced_by_tests": {
-  "where": "apps/api/test/setup.ts → afterAll(assertLedgerInvariants) trong apps/api/test/helpers.ts",
-  "meaning": "sau mỗi tệp test, sổ của các đơn vị tệp đó tạo phải giữ bất biến; tệp vi phạm thì đỏ cả tệp",
-  "note": "đây là oracle kế toán có sẵn, B4 dùng lại, không viết oracle mới (đặc tả §12.3)"
- },
- "fixtures": [
-  {
-   "stamp": "[2026-12-10 05:41 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 1: fixture tháng 10, số mong đợi tính tay",
-   "file": "fixtures/s045-4-thang-10.json",
-   "test": "apps/api/test/s045-4-fixture.test.ts",
-   "covers": [
-    "số dư Nợ − Có 9 tài khoản (1111, 1311, 1331, 1561, 3312, 33311, 51111, 52131, 6321)",
-    "công nợ theo đối tượng 1311 / 3312",
-    "tồn, giá trị tồn, đơn giá bình quân tháng (inventory_costs)",
-    "thuế GTGT đầu ra / đầu vào",
-    "giá vốn tháng (phiếu cogs)",
-    "số chứng từ đã ghi, số sự kiện bizcity.ledger.entry.posted"
-   ],
-   "oracle": "expected trong tệp fixture tính tay theo quy tắc hạch toán (mục derivation), không chạy mã; đột biến một số (1561 = 1.168.001) ⇒ test đỏ",
-   "result": {
-    "đường cũ (vitest.config.ts)": "đạt, digest 9825efa7f5d44b18509385c1761b4b654fe2c3d1068a3eccddc68e44ee90241b",
-    "UAR (vitest.uar.config.ts)": "đạt, digest 9825efa7f5d44b18509385c1761b4b654fe2c3d1068a3eccddc68e44ee90241b"
-   },
-   "sign_off": "chờ @Thuy2k (Q045-2) ký phần expected"
+  "schema": "phase-045-accounting-baseline@1",
+  "measured_on": "2026-12-05",
+  "status": "PARTIAL — có fixture tháng 10 một chi nhánh (S045-4 lát 1, 2026-12-10): số dư theo tài khoản / đối tượng, tồn, giá vốn, thuế, outbox đo được và bằng số tính tay trên cả hai đường; CHỜ KÝ @Thuy2k (Q045-2). Lát 2 (cùng ngày): kết chuyển 911 + khoá kỳ đạt hai đường. Còn thiếu: nhiều chi nhánh, lô / serial, audit",
+  "source_commit": "db6b5218abe98b282c5715e655a40262889282e6",
+  "schema_fingerprint_empty_db": {
+    "tables": 144,
+    "tables_with_row_level_security": 136,
+    "columns": 2118,
+    "columns_md5": "b69a6cf41887efe2f681082d78767840",
+    "rule": "md5 của chuỗi 'bảng:cột:kiểu' nối theo thứ tự (bảng, vị trí cột) trong schema public, DB vừa migrate, chưa có dữ liệu",
+    "migrations": {
+      "app": 207,
+      "platform": 6,
+      "total": 213,
+      "all_have_checksum": true
+    }
   },
-  {
-   "stamp": "[2026-12-10 10:48 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 2: kết chuyển 911, khoá kỳ",
-   "file": "fixtures/s045-4-thang-10-ket-chuyen.json",
-   "test": "apps/api/test/s045-4-fixture.test.ts (describe \"lát 2\")",
-   "covers": [
-    "kết chuyển tháng: giảm trừ 52131 → 51111, 511 → 911, 632 → 911, 911 → 4212 (lãi 108.000)",
-    "số dư sau kết chuyển: 511 / 521 / 632 / 911 về 0, 4212 Có 108.000, tài khoản khác giữ nguyên",
-    "nhật ký closing.run (một dòng)",
-    "khoá kỳ tháng 10 ⇒ phiếu ngày 25/10 bị từ chối PERIOD_LOCKED, sổ không đổi"
-   ],
-   "oracle": "expected tính tay theo quy tắc kết chuyển mặc định (mục derivation); đột biến lãi 108.001 ⇒ test đỏ",
-   "result": {
-    "đường cũ": "đạt",
-    "UAR": "đạt"
-   },
-   "sign_off": "chờ @Thuy2k (Q045-2)"
+  "invariants_already_enforced_by_tests": {
+    "where": "apps/api/test/setup.ts → afterAll(assertLedgerInvariants) trong apps/api/test/helpers.ts",
+    "meaning": "sau mỗi tệp test, sổ của các đơn vị tệp đó tạo phải giữ bất biến; tệp vi phạm thì đỏ cả tệp",
+    "note": "đây là oracle kế toán có sẵn, B4 dùng lại, không viết oracle mới (đặc tả §12.3)"
   },
-  {
-   "stamp": "[2026-12-10 10:57 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 3: huỷ chứng từ",
-   "file": "fixtures/s045-4-thang-10-huy.json",
-   "test": "apps/api/test/s045-4-fixture.test.ts (describe \"lát 3\")",
-   "covers": [
-    "huỷ phiếu chi NCC: một bút toán đảo trỏ về bút toán gốc, phần ròng = 0",
-    "số dư + công nợ NCC sau huỷ",
-    "nhật ký ghi sổ cancel, nhật ký nghiệp vụ document.cancel có lý do, sự kiện bizcity.ledger.entry.reversed",
-    "huỷ lần nữa ⇒ không đảo thêm, sổ không đổi"
-   ],
-   "oracle": "expected tính tay (mục derivation); đột biến quỹ 1111 như chưa huỷ ⇒ test đỏ",
-   "result": {
-    "đường cũ": "đạt",
-    "UAR": "đạt"
-   },
-   "sign_off": "chờ @Thuy2k (Q045-2)"
-  },
-  {
-   "stamp": "[2026-12-10 11:03 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 4: hai chi nhánh, chuyển kho",
-   "file": "fixtures/s045-4-hai-chi-nhanh.json",
-   "test": "apps/api/test/s045-4-fixture.test.ts (describe \"lát 4\")",
-   "covers": [
-    "hai chi nhánh, hai nhóm tính giá; chuyển kho định giá theo nhóm gửi",
-    "giá vốn từng nhóm (nhập / xuất / tồn / đơn giá)",
-    "số dư theo chi nhánh (1111, 1561, 51111, 6321)",
-    "hàng đang chuyển 1579 và phải thu nội bộ 13681 về 0 trên cả đơn vị"
-   ],
-   "oracle": "expected tính tay (mục derivation); đột biến giá trị tồn nhóm nhận ⇒ test đỏ",
-   "result": {
-    "đường cũ": "đạt",
-    "UAR": "đạt"
-   },
-   "sign_off": "chờ @Thuy2k (Q045-2)"
-  },
-  {
-   "stamp": "[2026-12-10 11:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 5: đối trừ công nợ",
-   "file": "fixtures/s045-4-doi-tru.json",
-   "test": "apps/api/test/s045-4-fixture.test.ts (describe \"lát 5\")",
-   "covers": [
-    "khoản công nợ theo chứng từ (bán ghi nợ, thu, trả lại, mua chịu, chi trả)",
-    "đối trừ tự động từng đối tượng",
-    "bất biến: phần còn lại ghi Nợ − ghi Có = số dư công nợ theo đối tượng"
-   ],
-   "oracle": "expected tính tay (mục derivation); đột biến phần còn lại KH-B ⇒ test đỏ",
-   "result": {
-    "đường cũ": "đạt",
-    "UAR": "đạt"
-   },
-   "sign_off": "chờ @Thuy2k (Q045-2)"
-  },
-  {
-   "stamp": "[2026-12-10 11:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 6: nhiều thuế suất",
-   "file": "fixtures/s045-4-nhieu-thue-suat.json",
-   "test": "apps/api/test/s045-4-fixture.test.ts (describe \"lát 6\")",
-   "covers": [
-    "một hoá đơn mua và một hoá đơn bán bốn thuế suất (8 %, 10 %, 5 %, không chịu thuế)",
-    "thuế đầu ra 33311 / đầu vào 1331 theo mã thuế",
-    "tổng hoá đơn bán ra / mua vào (tax_invoices)"
-   ],
-   "oracle": "expected tính tay (mục derivation); đột biến thuế R10 ⇒ test đỏ",
-   "result": {
-    "đường cũ": "đạt",
-    "UAR": "đạt"
-   },
-   "sign_off": "chờ @Thuy2k (Q045-2)"
-  },
-  {
-   "stamp": "[2026-12-10 11:47 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 7: lô và hạn dùng",
-   "file": "fixtures/s045-4-lo-han-dung.json",
-   "test": "apps/api/test/s045-4-fixture.test.ts (describe \"lát 7\")",
-   "covers": [
-    "hai lô khác hạn dùng; bán không ghi lô lấy hạn gần nhất trước",
-    "trả lại về lô đã xuất",
-    "tồn theo lô; tổng lô = tổng biến động kho; không có dòng thiếu hàng"
-   ],
-   "oracle": "expected tính tay; đột biến tồn theo lô ⇒ test đỏ",
-   "result": {
-    "đường cũ": "đạt",
-    "UAR": "đạt"
-   },
-   "sign_off": "chờ @Thuy2k (Q045-2)"
-  }
- ],
- "not_yet_measured": [
-  "serial hàng hoá (app chưa có bảng); CCDC, TSCĐ, dịch vụ, nguyên vật liệu",
-  "audit ngoài kết chuyển / huỷ (sửa, bỏ ghi, khoá / mở kỳ)",
-  "idempotency, sequence"
- ],
- "why": "B0 chạy trên DB rỗng vừa migrate; số dư có nghĩa chỉ khi có fixture định trước. Fixture dựng từ chính các tệp test hiện có (tạo đơn vị riêng, dữ liệu xác định) và chốt ở S045-4 sau khi chủ dự án phân người ký đối soát (Q045-2).",
- "digest_rule_proposed": "chuẩn hoá: sắp theo (tenant, book, tài khoản), số tiền là chuỗi thập phân 2 chữ số, bỏ trace ID và timestamp kỹ thuật; sha256 của JSON gọn",
- "sign_off_sheet": "fixtures/KY-DOI-SOAT.md — phiếu để người ký Q045-2 xác nhận bảy lát"
+  "fixtures": [
+    {
+      "stamp": "[2026-12-10 05:41 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 1: fixture tháng 10, số mong đợi tính tay",
+      "file": "fixtures/s045-4-thang-10.json",
+      "test": "apps/api/test/s045-4-fixture.test.ts",
+      "covers": [
+        "số dư Nợ − Có 9 tài khoản (1111, 1311, 1331, 1561, 3312, 33311, 51111, 52131, 6321)",
+        "công nợ theo đối tượng 1311 / 3312",
+        "tồn, giá trị tồn, đơn giá bình quân tháng (inventory_costs)",
+        "thuế GTGT đầu ra / đầu vào",
+        "giá vốn tháng (phiếu cogs)",
+        "số chứng từ đã ghi, số sự kiện bizcity.ledger.entry.posted"
+      ],
+      "oracle": "expected trong tệp fixture tính tay theo quy tắc hạch toán (mục derivation), không chạy mã; đột biến một số (1561 = 1.168.001) ⇒ test đỏ",
+      "result": {
+        "đường cũ (vitest.config.ts)": "đạt, digest 9825efa7f5d44b18509385c1761b4b654fe2c3d1068a3eccddc68e44ee90241b",
+        "UAR (vitest.uar.config.ts)": "đạt, digest 9825efa7f5d44b18509385c1761b4b654fe2c3d1068a3eccddc68e44ee90241b"
+      },
+      "sign_off": "chờ @Thuy2k (Q045-2) ký phần expected"
+    },
+    {
+      "stamp": "[2026-12-10 10:48 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 2: kết chuyển 911, khoá kỳ",
+      "file": "fixtures/s045-4-thang-10-ket-chuyen.json",
+      "test": "apps/api/test/s045-4-fixture.test.ts (describe \"lát 2\")",
+      "covers": [
+        "kết chuyển tháng: giảm trừ 52131 → 51111, 511 → 911, 632 → 911, 911 → 4212 (lãi 108.000)",
+        "số dư sau kết chuyển: 511 / 521 / 632 / 911 về 0, 4212 Có 108.000, tài khoản khác giữ nguyên",
+        "nhật ký closing.run (một dòng)",
+        "khoá kỳ tháng 10 ⇒ phiếu ngày 25/10 bị từ chối PERIOD_LOCKED, sổ không đổi"
+      ],
+      "oracle": "expected tính tay theo quy tắc kết chuyển mặc định (mục derivation); đột biến lãi 108.001 ⇒ test đỏ",
+      "result": {
+        "đường cũ": "đạt",
+        "UAR": "đạt"
+      },
+      "sign_off": "chờ @Thuy2k (Q045-2)"
+    },
+    {
+      "stamp": "[2026-12-10 10:57 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 3: huỷ chứng từ",
+      "file": "fixtures/s045-4-thang-10-huy.json",
+      "test": "apps/api/test/s045-4-fixture.test.ts (describe \"lát 3\")",
+      "covers": [
+        "huỷ phiếu chi NCC: một bút toán đảo trỏ về bút toán gốc, phần ròng = 0",
+        "số dư + công nợ NCC sau huỷ",
+        "nhật ký ghi sổ cancel, nhật ký nghiệp vụ document.cancel có lý do, sự kiện bizcity.ledger.entry.reversed",
+        "huỷ lần nữa ⇒ không đảo thêm, sổ không đổi"
+      ],
+      "oracle": "expected tính tay (mục derivation); đột biến quỹ 1111 như chưa huỷ ⇒ test đỏ",
+      "result": {
+        "đường cũ": "đạt",
+        "UAR": "đạt"
+      },
+      "sign_off": "chờ @Thuy2k (Q045-2)"
+    },
+    {
+      "stamp": "[2026-12-10 11:03 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 4: hai chi nhánh, chuyển kho",
+      "file": "fixtures/s045-4-hai-chi-nhanh.json",
+      "test": "apps/api/test/s045-4-fixture.test.ts (describe \"lát 4\")",
+      "covers": [
+        "hai chi nhánh, hai nhóm tính giá; chuyển kho định giá theo nhóm gửi",
+        "giá vốn từng nhóm (nhập / xuất / tồn / đơn giá)",
+        "số dư theo chi nhánh (1111, 1561, 51111, 6321)",
+        "hàng đang chuyển 1579 và phải thu nội bộ 13681 về 0 trên cả đơn vị"
+      ],
+      "oracle": "expected tính tay (mục derivation); đột biến giá trị tồn nhóm nhận ⇒ test đỏ",
+      "result": {
+        "đường cũ": "đạt",
+        "UAR": "đạt"
+      },
+      "sign_off": "chờ @Thuy2k (Q045-2)"
+    },
+    {
+      "stamp": "[2026-12-10 11:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 5: đối trừ công nợ",
+      "file": "fixtures/s045-4-doi-tru.json",
+      "test": "apps/api/test/s045-4-fixture.test.ts (describe \"lát 5\")",
+      "covers": [
+        "khoản công nợ theo chứng từ (bán ghi nợ, thu, trả lại, mua chịu, chi trả)",
+        "đối trừ tự động từng đối tượng",
+        "bất biến: phần còn lại ghi Nợ − ghi Có = số dư công nợ theo đối tượng"
+      ],
+      "oracle": "expected tính tay (mục derivation); đột biến phần còn lại KH-B ⇒ test đỏ",
+      "result": {
+        "đường cũ": "đạt",
+        "UAR": "đạt"
+      },
+      "sign_off": "chờ @Thuy2k (Q045-2)"
+    },
+    {
+      "stamp": "[2026-12-10 11:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 6: nhiều thuế suất",
+      "file": "fixtures/s045-4-nhieu-thue-suat.json",
+      "test": "apps/api/test/s045-4-fixture.test.ts (describe \"lát 6\")",
+      "covers": [
+        "một hoá đơn mua và một hoá đơn bán bốn thuế suất (8 %, 10 %, 5 %, không chịu thuế)",
+        "thuế đầu ra 33311 / đầu vào 1331 theo mã thuế",
+        "tổng hoá đơn bán ra / mua vào (tax_invoices)"
+      ],
+      "oracle": "expected tính tay (mục derivation); đột biến thuế R10 ⇒ test đỏ",
+      "result": {
+        "đường cũ": "đạt",
+        "UAR": "đạt"
+      },
+      "sign_off": "chờ @Thuy2k (Q045-2)"
+    },
+    {
+      "stamp": "[2026-12-10 11:47 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 7: lô và hạn dùng",
+      "file": "fixtures/s045-4-lo-han-dung.json",
+      "test": "apps/api/test/s045-4-fixture.test.ts (describe \"lát 7\")",
+      "covers": [
+        "hai lô khác hạn dùng; bán không ghi lô lấy hạn gần nhất trước",
+        "trả lại về lô đã xuất",
+        "tồn theo lô; tổng lô = tổng biến động kho; không có dòng thiếu hàng"
+      ],
+      "oracle": "expected tính tay; đột biến tồn theo lô ⇒ test đỏ",
+      "result": {
+        "đường cũ": "đạt",
+        "UAR": "đạt"
+      },
+      "sign_off": "chờ @Thuy2k (Q045-2)"
+    },
+    {
+      "stamp": "[2026-12-11 06:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 8: tài sản cố định, công cụ dụng cụ",
+      "file": "fixtures/s045-4-tai-san.json",
+      "test": "apps/api/test/s045-4-fixture.test.ts (describe \"lát 8\")",
+      "covers": [
+        "ghi tăng TSCĐ (Nợ 2112) và CCDC (Nợ 24218) bằng phiếu kế toán gợi ý",
+        "khấu hao TSCĐ đường thẳng, tháng đầu theo số ngày dùng, tháng cuối nhận phần còn lại (kế hoạch 37 tháng)",
+        "phân bổ CCDC 3 tháng; hết phần chờ phân bổ thì tháng sau không trích",
+        "số dư 2112 / 2141 / 24218 / 6424 / 33111; chạy lại tháng đã trích không ghi thêm"
+      ],
+      "oracle": "expected tính tay theo TT 45/2013/TT-BTC (mục derivation); đột biến 2141 và số tháng cuối ⇒ hai ca đỏ",
+      "result": {
+        "đường cũ": "đạt",
+        "UAR": "đạt"
+      },
+      "sign_off": "chờ @Thuy2k (Q045-2)"
+    }
+  ],
+  "not_yet_measured": [
+    "serial hàng hoá (app chưa có bảng); dịch vụ, nguyên vật liệu; TSCĐ: đánh giá lại, điều chuyển giữa tháng, thanh lý (có test riêng asset-postings, chưa vào fixture)",
+    "audit ngoài kết chuyển / huỷ (sửa, bỏ ghi, khoá / mở kỳ)",
+    "idempotency, sequence"
+  ],
+  "why": "B0 chạy trên DB rỗng vừa migrate; số dư có nghĩa chỉ khi có fixture định trước. Fixture dựng từ chính các tệp test hiện có (tạo đơn vị riêng, dữ liệu xác định) và chốt ở S045-4 sau khi chủ dự án phân người ký đối soát (Q045-2).",
+  "digest_rule_proposed": "chuẩn hoá: sắp theo (tenant, book, tài khoản), số tiền là chuỗi thập phân 2 chữ số, bỏ trace ID và timestamp kỹ thuật; sha256 của JSON gọn",
+  "sign_off_sheet": "fixtures/KY-DOI-SOAT.md — phiếu để người ký Q045-2 xác nhận bảy lát"
 }

@@ -1,0 +1,40 @@
+{
+  "schema": "phase-045-fixture@1",
+  "id": "s045-4-tai-san",
+  "stamp": "[2026-12-11 06:03 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 8: tài sản cố định (khấu hao theo ngày dùng) và công cụ dụng cụ (phân bổ 242); số mong đợi tính tay",
+  "status": "CHỜ KÝ — người ký đối soát @Thuy2k (Q045-2) xác nhận phần expected",
+  "about": "Một đơn vị mới, chi nhánh CN01: mua chịu một máy (TSCĐ) đưa vào dùng 11/10/2026 và một kệ (CCDC) đưa vào dùng 01/10/2026; trích khấu hao / phân bổ tháng 10, 11, 12/2026 và chạy thử tháng 1/2027. Phương pháp đường thẳng, tháng đầu tính theo số ngày dùng (TT 45/2013/TT-BTC).",
+  "partners": [{ "code": "NCC-TS", "name": "Công ty thiết bị", "kind": "supplier" }],
+  "assets": [
+    {
+      "code": "MAY-TS", "name": "Máy tính tiền", "kind": "fixed_asset", "categoryCode": "TS-MAY", "branchCode": "CN01", "startDate": "2026-10-11",
+      "originalCost": 36000000, "usefulLifeMonths": 36, "assetAccount": "2112", "depreciationAccount": "2141", "expenseAccount": "6424"
+    },
+    {
+      "code": "KE-CC", "name": "Kệ trưng bày", "kind": "tool", "branchCode": "CN01", "startDate": "2026-10-01",
+      "originalCost": 3000000, "usefulLifeMonths": 3, "depreciationAccount": "24218", "expenseAccount": "6424"
+    }
+  ],
+  "increases": [
+    { "code": "MAY-TS", "docDate": "2026-10-11", "description": "Mua máy tính tiền", "partnerCode": "NCC-TS", "creditAccount": "33111" },
+    { "code": "KE-CC", "docDate": "2026-10-01", "description": "Mua kệ trưng bày", "partnerCode": "NCC-TS", "creditAccount": "33111" }
+  ],
+  "runs": ["2026-10", "2026-11", "2026-12", "2027-01"],
+  "derivation": [
+    "Ghi tăng TSCĐ: Nợ 2112 / Có 33111 36.000.000",
+    "Ghi tăng CCDC: Nợ 24218 / Có 33111 3.000.000",
+    "TSCĐ mức tháng = 36.000.000 ÷ 36 = 1.000.000",
+    "TSCĐ tháng 10: dùng từ 11/10 tới 31/10 = 21 ngày / 31 ⇒ 1.000.000 × 21 ÷ 31 = 677.419,35 ⇒ làm tròn đồng 677.419",
+    "TSCĐ tháng 11, 12, 1/2027: mỗi tháng 1.000.000",
+    "TSCĐ tháng cuối: ngày 11/10/2026 + 36 tháng − 1 ngày = 10/10/2029 ⇒ tháng 10/2029 nhận phần còn lại 36.000.000 − 677.419 − 35 × 1.000.000 = 322.581 (đối chiếu: 1.000.000 × 10 ÷ 31 = 322.580,6); kế hoạch 37 tháng, luỹ kế cuối 36.000.000",
+    "CCDC mức tháng = 3.000.000 ÷ 3 = 1.000.000; bắt đầu ngày 01 ⇒ tháng 10 trọn tháng; tháng 10, 11, 12 mỗi tháng 1.000.000; tháng 1/2027 hết phần chờ phân bổ ⇒ 0",
+    "Bút toán mỗi tháng: Nợ 6424 / Có 2141 (TSCĐ), Nợ 6424 / Có 24218 (CCDC)",
+    "Sau 4 lần chạy (10/2026 … 1/2027): 2141 Có = 677.419 + 3 × 1.000.000 = 3.677.419; 24218 = 3.000.000 − 3.000.000 = 0; 6424 Nợ = 3.677.419 + 3.000.000 = 6.677.419; 33111 Có 39.000.000"
+  ],
+  "expected": {
+    "balances_debit_minus_credit_2026_10_to_2027_01": { "2112": 36000000, "2141": -3677419, "24218": 0, "6424": 6677419, "33111": -39000000 },
+    "fixed_asset_plan": { "months": 37, "first": { "period": "2026-10", "amount": 677419 }, "second": { "period": "2026-11", "amount": 1000000 }, "last": { "period": "2029-10", "amount": 322581, "accumulated": 36000000 } },
+    "tool_plan": { "months": 3, "amounts": [1000000, 1000000, 1000000], "last_accumulated": 3000000 },
+    "rerun_same_period_changes_nothing": true
+  }
+}
