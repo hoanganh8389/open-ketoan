@@ -168,8 +168,8 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 <!-- [2026-12-10 08:01 PM Johnny Chu - Chu Hoàng Anh] CAT-0.5.0 — trả chỗ: v0.5.0 phát hành (dev → main #1313, PR phát hành #1314 `d6a4014f`, thẻ v0.5.0); năm tệp mượn về lại S046-17 -->
 | Đợt | Việc | Phạm vi | Người nhận | Nhánh | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|---|
-<!-- [2026-12-11 07:06 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — trả chỗ S045-14 (feat/s045-14-b5-dien-tap): #1398 vào dev (`3daad8fe`) — B5-DIEN-TAP.md: 9/9 nhóm số nghiệp vụ bằng nhau, ba lỗi (B5-1 runbook đã sửa, sao-luu.sh / lõi chờ chủ dự án chọn; B5-2 #1396; B5-3 chờ quyết); G5 chưa đạt (cần bản sao CSDL khách) — nhận lại bằng dòng mới -->
-<!-- [2026-12-11 07:06 PM Johnny Chu - Chu Hoàng Anh] SEED-ADMIN — trả chỗ (fix/seed-khong-tao-lai-quan-tri): #1396 vào dev (`eea9f5d0`) — seed chỉ tạo quản trị khi đơn vị mới / chưa có người dùng; baseline dời một dòng SC-SIG-2 -->
+<!-- [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — trả chỗ S045-14 (feat/s045-14-b5-dien-tap): #1398 vào dev (`3daad8fe`) — B5-DIEN-TAP.md: 9/9 nhóm số nghiệp vụ bằng nhau, ba lỗi (B5-1 runbook đã sửa, sao-luu.sh / lõi chờ chủ dự án chọn; B5-2 #1396; B5-3 chờ quyết); G5 chưa đạt (cần bản sao CSDL khách) — nhận lại bằng dòng mới -->
+<!-- [2026-12-11 07:04 PM Johnny Chu - Chu Hoàng Anh] SEED-ADMIN — trả chỗ (fix/seed-khong-tao-lai-quan-tri): #1396 vào dev (`eea9f5d0`) — seed chỉ tạo quản trị khi đơn vị mới / chưa có người dùng; baseline dời một dòng SC-SIG-2 -->
 <!-- [2026-12-09 07:49 PM Johnny Chu - Chu Hoàng Anh] PHASE-020 — nhả chỗ S020-25 (feat/phase-020-s020-25-kiem-so-gon): giữ từ 2026-11-10, không có commit quá 3 ngày (R-FLOW-6); chủ dự án đồng ý nhả 2026-12-08 để S046-17 đổi tên gói. Việc HT06 vẫn ☐ ở checklist PHASE-020, nhận lại bằng dòng mới -->
 <!-- [2026-11-21 02:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-038 — nhả dòng PHASE-018 W6 quá hạn (R-FLOW-6) để giữ chỗ docker-compose.yml cho B1 -->
 <!-- [2026-11-21 04:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-038 — mở rộng phạm vi B1: bảng lớp + ngoại lệ hẹp SC-EVD-1 cho logger.ts (lộ ra khi chạy selfcheck trên mã B1) -->
