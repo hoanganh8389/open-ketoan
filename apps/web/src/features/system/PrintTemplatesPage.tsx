@@ -125,7 +125,7 @@ export function PrintTemplatesPage() {
                               <div className="muted" style={{ fontSize: 11.5 }}>{code} · {PAPER_LABEL[x.paper]}{x.copies && x.copies > 1 ? ` · ${x.copies} liên` : ''}</div>
                             </td>
                             <td className="c"><input type="checkbox" checked={enabled} disabled={save.isPending} title={!r && inh ? 'Đang theo cấu hình cả đơn vị' : undefined} onChange={(e) => put(code, { isEnabled: e.target.checked, ...(e.target.checked ? {} : { isDefault: false }) })} /></td>
-                            <td className="c"><input type="radio" name={`def-${s.code}`} checked={Boolean(r?.isDefault)} disabled={save.isPending || !enabled || x.screen} onChange={() => put(code, { isDefault: true, isEnabled: true })} /></td>
+                            <td className="c"><input type="radio" name={`def-${s.code}`} checked={Boolean(r?.isDefault)} disabled={save.isPending || !enabled || x.screen} title={x.screen ? 'In bảng đang xem luôn in đúng bảng trên màn, không đặt làm mẫu mặc định' : !enabled ? 'Tích cột Dùng trước rồi mới chọn làm mặc định' : undefined} onChange={() => put(code, { isDefault: true, isEnabled: true })} /></td>
                             <td style={{ fontSize: 12.5 }}>
                               {r && summary(r.overrides) ? summary(r.overrides) : <span className="muted">{inh && summary(inh.overrides) ? `theo đơn vị: ${summary(inh.overrides)}` : '—'}</span>}
                               {r && <div className="muted" style={{ fontSize: 11 }}>Sửa {dateTime(r.updatedAt)} · {r.updatedBy}</div>}
@@ -165,7 +165,7 @@ function OverridesForm({ screen, tpl, value, saving, error, onClose, onSave }: {
   return (
     <Modal wide title={`Chỉnh nội dung — ${screen.code} · ${tpl.name}`} onClose={onClose}
       footer={<>
-        <button className="btn btn-primary" disabled={saving || signs.some((s) => !s.title.trim())} onClick={() => onSave(clean({ ...v, signs: signs.length ? signs : undefined }))}>Ghi</button>
+        <button className="btn btn-primary" disabled={saving || signs.some((s) => !s.title.trim())} title={signs.some((s) => !s.title.trim()) ? 'Điền chức danh cho mọi dòng ký tên (hoặc xoá dòng trống)' : undefined} onClick={() => onSave(clean({ ...v, signs: signs.length ? signs : undefined }))}>Ghi</button>
         <button className="btn" onClick={() => setV({})} title="Xoá mọi phần chỉnh (về như mẫu gốc)">Về mẫu gốc</button>
         <button className="btn" onClick={onClose}>Thoát</button>
       </>}>
@@ -180,7 +180,7 @@ function OverridesForm({ screen, tpl, value, saving, error, onClose, onSave }: {
       <Field label="Logo đơn vị"><label className="checkbox"><input type="checkbox" checked={v.showLogo !== false} onChange={(e) => set({ showLogo: e.target.checked ? undefined : false })} /> In logo (logo đặt ở Thông tin đơn vị, HT03)</label></Field>
       <Field label="Dòng căn cứ dưới mẫu số" full hint="Để trống = theo mẫu gốc; tích 'Không in' để bỏ hẳn dòng này">
         <div className="row" style={{ gap: 8 }}>
-          <input className="input" style={{ flex: 1 }} disabled={v.formNote === ''} value={v.formNote ?? ''} placeholder="(Ban hành theo Thông tư số …)" onChange={(e) => set({ formNote: e.target.value || undefined })} />
+          <input className="input" style={{ flex: 1 }} disabled={v.formNote === ''} title={v.formNote === '' ? 'Đang tích Không in — bỏ tích để nhập dòng căn cứ' : undefined} value={v.formNote ?? ''} placeholder="(Ban hành theo Thông tư số …)" onChange={(e) => set({ formNote: e.target.value || undefined })} />
           <label className="checkbox"><input type="checkbox" checked={v.formNote === ''} onChange={(e) => set({ formNote: e.target.checked ? '' : undefined })} /> Không in</label>
         </div>
       </Field>
@@ -204,3 +204,4 @@ function OverridesForm({ screen, tpl, value, saving, error, onClose, onSave }: {
     </Modal>
   );
 }
+// [2026-12-11 11:19 PM Johnny Chu - Chu Hoàng Anh] UI-1-HE-THONG — R-BLOCK-1: nút / ô bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)

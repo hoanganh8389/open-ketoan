@@ -106,9 +106,9 @@ export function MaTraCuu() {
           {daChep === 'loi' && <span className="mtc-note">Trình duyệt chặn chép — rê chuột lên mã để xem đủ</span>}
           {ds.length > 1 && (
             <span className="mtc-nav">
-              <button type="button" className="btn btn-xs btn-ghost" disabled={i >= ds.length - 1} onClick={() => setI(i + 1)} aria-label="Lỗi trước"><ChevronLeft size={12} /></button>
+              <button type="button" className="btn btn-xs btn-ghost" disabled={i >= ds.length - 1} title={i >= ds.length - 1 ? 'Đây là lỗi cũ nhất trong khay' : undefined} onClick={() => setI(i + 1)} aria-label="Lỗi trước"><ChevronLeft size={12} /></button>
               {i + 1}/{ds.length}
-              <button type="button" className="btn btn-xs btn-ghost" disabled={i === 0} onClick={() => setI(i - 1)} aria-label="Lỗi sau"><ChevronRight size={12} /></button>
+              <button type="button" className="btn btn-xs btn-ghost" disabled={i === 0} title={i === 0 ? 'Đây là lỗi mới nhất trong khay' : undefined} onClick={() => setI(i - 1)} aria-label="Lỗi sau"><ChevronRight size={12} /></button>
             </span>
           )}
         </div>
@@ -117,3 +117,4 @@ export function MaTraCuu() {
     </div>
   );
 }
+// [2026-12-11 11:54 PM Johnny Chu - Chu Hoàng Anh] UI-1-THANH-PHAN — R-BLOCK-1: nút bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)
