@@ -704,8 +704,9 @@ export function ValuePicker({ x, y, values, selected, onApply, onClose }: { x: n
         <button className="btn btn-sm" onClick={() => onApply(null)}>Bỏ lọc cột</button>
         <span className="spacer" />
         <button className="btn btn-sm" onClick={onClose}>Huỷ</button>
-        <button className="btn btn-sm btn-primary" disabled={sel.size === 0} onClick={() => onApply(sel.size === values.length ? null : sel)}>Đồng ý</button>
+        <button className="btn btn-sm btn-primary" disabled={sel.size === 0} title={sel.size === 0 ? 'Chọn ít nhất một giá trị' : undefined} onClick={() => onApply(sel.size === values.length ? null : sel)}>Đồng ý</button>
       </div>
     </div>
   );
 }
+// [2026-12-11 11:54 PM Johnny Chu - Chu Hoàng Anh] UI-1-THANH-PHAN — R-BLOCK-1: nút bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)

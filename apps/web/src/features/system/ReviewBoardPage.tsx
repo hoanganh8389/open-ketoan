@@ -76,7 +76,7 @@ function RaTheoVai() {
     <div>
       <div className="row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 8 }}>
         <span className="muted" style={{ flex: 1 }}>Checklist giả định lỗi theo vai — mọi cảnh báo kèm cách khắc phục cụ thể</span>
-        <><button type="button" className="btn" onClick={() => void q.refetch()} disabled={q.isFetching}>{q.isFetching ? 'Đang kiểm…' : 'Kiểm lại tất cả'}</button><button type="button" className="btn" onClick={() => window.print()} disabled={!b}>In biên bản</button></>
+        <><button type="button" className="btn" onClick={() => void q.refetch()} disabled={q.isFetching}>{q.isFetching ? 'Đang kiểm…' : 'Kiểm lại tất cả'}</button><button type="button" className="btn" onClick={() => window.print()} disabled={!b} title={b ? undefined : 'Chờ kiểm xong mới in được biên bản'}>In biên bản</button></>
       </div>
       <div className="card card-body rb-head">
         <div className="rb-personas" role="radiogroup" aria-label="Vai">
@@ -176,3 +176,4 @@ function CaseRow({ c }: { c: BoardCase }) {
     </div>
   );
 }
+// [2026-12-11 11:19 PM Johnny Chu - Chu Hoàng Anh] UI-1-HE-THONG — R-BLOCK-1: nút / ô bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)
