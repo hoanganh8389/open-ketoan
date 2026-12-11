@@ -97,9 +97,8 @@ export function PartnersPage({ fixedKind }: { fixedKind?: 'customer' | 'supplier
 
   // [2026-11-16 kiennt] mặc định chỉ hiện Mã, Tên, Thuộc đơn vị cha, Nhóm, Tên công ty, Người tạo (DM13 thêm MST, Giới hạn nợ, ẩn Tên công ty); cột khác bật ở nút Cột (đóng góp)
   const columns: Column<Partner>[] = [
-    // Mã NCC mở hồ sơ nhà cung cấp (hợp đồng, mặt hàng & giá mua, nhận hàng).
-    { key: 'code', header: `Mã ${abbr}`, type: 'code', width: 120, render: (p) => (p.kind === 'supplier' || p.alsoKinds?.includes('supplier')
-      ? <Link to={`/mua-hang/hop-dong`} onClick={(e) => e.stopPropagation()} title="Hợp đồng mua hàng của nhà cung cấp (giá mua, chính sách)">{p.code}</Link> : p.code) },
+    // [2026-12-11 06:10 PM Nguyễn Văn Thủy] BANG-LOI — bấm mã mở đúng hồ sơ của đối tượng đó (trước mở danh sách hợp đồng MH29); hợp đồng xem ở mục Hợp đồng trong hồ sơ (đóng góp)
+    { key: 'code', header: `Mã ${abbr}`, type: 'code', width: 120, render: (p) => <button type="button" className="mono" style={{ border: 0, background: 'none', padding: 0, color: 'var(--nav, #2457B3)', cursor: 'pointer', font: 'inherit' }} onClick={(e) => { e.stopPropagation(); setSel(p); setEditing(p); }} title={`Mở hồ sơ ${p.name}`}>{p.code}</button> },
     { key: 'name', header: `Tên ${abbr}`, width: 240 },
     // [2026-11-19 10:28 AM khanhtd] DM12/DM13 — đơn vị cha chưa có tên thì chỉ hiện mã, không thừa " - "
     { key: 'parentCode', header: 'Thuộc đơn vị cha', width: 200, title: 'Đơn vị mẹ của chi nhánh / đơn vị con; trống = đơn vị độc lập', value: (p) => [p.parentCode, p.parentName?.trim()].filter(Boolean).join(' - ') },

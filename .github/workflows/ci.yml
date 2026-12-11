@@ -37,7 +37,7 @@ jobs:
       - run: npm run build -w @ketoan/contracts && npm run build -w @bizcity/mua-hang-domain
       - run: npm run typecheck
       - name: Lệnh kế toán trên bản dựng thật (event check, explain)
-        run: npm run build -w @bizcity/platform && npm run build -w @bizcity/kernel && node --test packages/cli/test/accounting-cli.test.mjs packages/cli/test/module-accounting.test.mjs packages/cli/test/saving-model.test.mjs
+        run: npm run build -w @bizcity/platform && npm run build -w @ketoan/kernel && node --test packages/cli/test/accounting-cli.test.mjs packages/cli/test/module-accounting.test.mjs packages/cli/test/saving-model.test.mjs
 
   test:
     name: Test trên PostgreSQL 16

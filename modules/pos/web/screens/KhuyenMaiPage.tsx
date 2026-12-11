@@ -14,7 +14,7 @@
 // [2026-11-15 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-018: gộp BH12 vào BH18 thành một màn Chương trình khuyến mại (đóng góp)
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-025: Thêm / Sửa lưu nháp → duyệt → phát hành; thẻ Nháp / chờ duyệt, Báo cáo khuyến mại; ngừng ghi nhật ký (đóng góp)
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BranchPicker, CatalogToolbar, DataGrid, ErrorBox, Field, Loading, Modal, PageHeader, errorText, useApi, useCan, useFormParam, useMutation, useQuery, useQueryClient, type GridColumn, GioInput, NgayInput } from '@bizcity/ui-kit';
+import { BranchPicker, CatalogToolbar, DataGrid, ErrorBox, Field, Loading, Modal, PageHeader, errorText, useApi, useCan, useFormParam, useMutation, useQuery, useQueryClient, type GridColumn, GioInput, NgayInput } from '@ketoan/ui-kit';
 import { Badge, ChonMuc, GoiY, KIEU_NUT_DUNG, M, RangeLayout, ngay, useRange, vnd } from '../lib';
 // [2026-12-07 11:18 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G5: thẻ Khuyến mại / Nháp khung hai cột — lọc chi nhánh + kỳ hiệu lực chạm kỳ (mặc định trống), số tổng theo trạng thái bấm để lọc (đóng góp)
 import { demTrangThai, locChuongTrinh, locKyChiNhanh } from './khuyen-mai/loc-chuong-trinh';

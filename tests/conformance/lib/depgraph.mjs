@@ -21,9 +21,9 @@ export const ALLOW = {
 export const ASSEMBLY = new Set(['apps/api']);
 
 const IMPORT_RE = /(?:^|\n)\s*(?:import|export)\s+(?:type\s+)?(?:[^'";]*?\s+from\s+)?['"]((?:\.{1,2}\/|@bizcity\/(?:platform|kernel))[^'"]*)['"]|import\(\s*['"]((?:\.{1,2}\/|@bizcity\/(?:platform|kernel))[^'"]*)['"]\s*\)/g;
-/** Import gói workspace → tệp nguồn (D010-7): '@bizcity/platform/<đường>', '@bizcity/kernel' (gốc), '@bizcity/kernel/<đường>'. */
-const packageTarget = (spec) => (spec === '@bizcity/kernel' ? 'packages/kernel/src/index.ts'
-  : spec.startsWith('@bizcity/kernel/') ? 'packages/kernel/src/' + spec.slice('@bizcity/kernel/'.length) + '.ts'
+/** Import gói workspace → tệp nguồn (D010-7): '@bizcity/platform/<đường>', '@ketoan/kernel' (gốc), '@ketoan/kernel/<đường>'. */
+const packageTarget = (spec) => (spec === '@ketoan/kernel' ? 'packages/kernel/src/index.ts'
+  : spec.startsWith('@ketoan/kernel/') ? 'packages/kernel/src/' + spec.slice('@ketoan/kernel/'.length) + '.ts'
   : spec.startsWith('@bizcity/platform/') ? 'packages/platform/src/' + spec.slice('@bizcity/platform/'.length) + '.ts' : null);
 
 /** Nhóm: modules/<x>, phan-he/<x>, addins/<x>, core/security; tệp lẻ ở gốc / core / db là một nút. */

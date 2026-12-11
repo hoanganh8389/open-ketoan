@@ -795,7 +795,38 @@ const phieuTien = (docType: LoaiPhieu): NhapLoai => {
   };
 };
 
-export const NHAP_LOAI: NhapLoai[] = [doiTuong('customer'), doiTuong('supplier'), MAT_HANG, NHOM_HANG, DON_VI_TINH, CHI_NHANH, KHO, TAI_KHOAN, ...NHAP_DANH_MUC, SO_DU, TON_KHO, TON_MAX, ...(['receipt', 'payment', 'bank_receipt', 'bank_payment', 'manual'] as const).map(phieuTien)];
+/* ------------------------------------------------------------------ Hợp đồng mua (nhiều hợp đồng một lần) */
+// [2026-12-11 02:00 PM Nguyễn Văn Thủy] HDKH — nhập hàng loạt hợp đồng mua: máy chủ kiểm từng dòng bằng đúng quy tắc ghi hợp đồng; dòng mới là Nháp (đóng góp)
+const HOP_DONG_MUA: NhapLoai = {
+  id: 'hop-dong-mua', nhom: 'Danh mục', title: 'Hợp đồng mua', desc: 'Số hợp đồng, nhà cung cấp, hiệu lực, giá trị, kế hoạch tháng / quý, hạn thanh toán, gia hạn',
+  ghiChuNhap: 'Số hợp đồng đã có → cập nhật (ô trống giữ nguyên); chưa có → thêm mới ở trạng thái Nháp, rồi Gửi duyệt như hợp đồng lập tay. Hàng hoá, giá, chính sách khai sau ở từng hợp đồng.',
+  keyField: 'code', listPath: '/mua-hang/hop-dong', invalidate: ['mua-hang'],
+  fields: [
+    { key: 'code', header: 'Số hợp đồng', required: true, aliases: ['so hd', 'so hop dong', 'ma hop dong', 'ma hd'], example: 'HD-2027-001', note: 'Không có dấu cách (dùng - hoặc /).' },
+    { key: 'partnerCode', header: 'Nhà cung cấp', required: 'moi', aliases: ['ncc', 'ma ncc', 'ma nha cung cap', 'doi tac', 'ma doi tac', 'mst'], example: 'NCC001', note: 'Mã, mã số thuế hoặc tên NCC đúng như danh mục.' },
+    { key: 'name', header: 'Tên hợp đồng', aliases: ['ten', 'ten hd', 'trich yeu'], note: 'Trống: tự đặt "Hợp đồng + tên NCC".' },
+    { key: 'type', header: 'Loại hợp đồng', aliases: ['loai', 'loai hd'], defaultValue: 'goods_supplier', note: 'Mã hoặc tên trong Danh mục › Loại hợp đồng; trống = mua hàng hoá.' },
+    { key: 'signedDate', header: 'Ngày ký', required: 'moi', aliases: ['ngay ky hd'], example: '01/01/2027', note: 'dd/mm/yyyy.' },
+    { key: 'startDate', header: 'Hiệu lực từ', required: 'moi', aliases: ['tu ngay', 'ngay hieu luc', 'hieu luc tu ngay'], example: '01/01/2027' },
+    { key: 'endDate', header: 'Hiệu lực đến', aliases: ['den ngay', 'ngay het han', 'hieu luc den ngay'], example: '31/12/2027' },
+    { key: 'value', header: 'Giá trị (chưa thuế)', aliases: ['gia tri', 'gia tri hd', 'gia tri hop dong'], example: '1200000000', note: 'Số tiền chưa thuế GTGT.' },
+    { key: 'valueMode', header: 'Kiểu giá trị', aliases: ['kieu gia tri'], note: 'Dự kiến (cảnh báo khi vượt) hoặc Hạn mức cứng (chặn khi vượt). Trống = Dự kiến.' },
+    { key: 'planMode', header: 'Kế hoạch giá trị', aliases: ['ke hoach', 'phan bo', 'chia ke hoach'], example: 'Tháng', note: 'Tháng hoặc Quý — giá trị chia đều theo kỳ trong hiệu lực (MH35 › Tiến độ). Trống = Tháng.' },
+    { key: 'paymentTermDays', header: 'Hạn thanh toán (ngày)', aliases: ['han thanh toan', 'han tt', 'so ngay no'], example: '30' },
+    { key: 'autoRenew', header: 'Tự gia hạn', aliases: ['gia han'], note: 'Có / Không.' },
+    { key: 'renewNoticeDays', header: 'Báo trước gia hạn (ngày)', aliases: ['bao truoc', 'bao truoc gia han'], example: '30', note: 'Nhắc trước khi hết hạn bao nhiêu ngày; trống = 30.' },
+    { key: 'owner', header: 'Người phụ trách', aliases: ['phu trach', 'nguoi theo doi'] },
+    { key: 'signingUnit', header: 'Đơn vị ký', aliases: ['don vi', 'chi nhanh ky'], note: 'Mã chi nhánh / HO ký hợp đồng; trống = công ty.' },
+    { key: 'status', header: 'Trạng thái', aliases: ['tinh trang'], note: 'Nháp (mặc định) hoặc Đang hiệu lực (chỉ người có quyền duyệt hợp đồng).' },
+    { key: 'note', header: 'Mô tả', aliases: ['ghi chu', 'dien giai', 'mo ta hop dong'] },
+  ],
+  run: async (rows, { dryRun, mode }) => {
+    const o = await api.post<{ created: number; updated: number; failed: number; rows: (Omit<NhapDong, 'key'> & { code: string })[] }>('/api/v1/purchase/contracts/import', { dryRun, mode, rows: rowsOut(rows) });
+    return { ...o, rows: o.rows.map((r) => ({ ...r, key: r.code })) };
+  },
+};
+
+export const NHAP_LOAI: NhapLoai[] = [HOP_DONG_MUA, doiTuong('customer'), doiTuong('supplier'), MAT_HANG, NHOM_HANG, DON_VI_TINH, CHI_NHANH, KHO, TAI_KHOAN, ...NHAP_DANH_MUC, SO_DU, TON_KHO, TON_MAX, ...(['receipt', 'payment', 'bank_receipt', 'bank_payment', 'manual'] as const).map(phieuTien)];
 /** Loại nhập của một loại phiếu tiền / phiếu kế toán (nút Nhập Excel ở danh sách phiếu). */
 export const nhapPhieu = (docType: string) => NHAP_LOAI.find((l) => l.id === PHIEU[docType as LoaiPhieu]?.id);
 export const nhapLoai = (id: string) => NHAP_LOAI.find((l) => l.id === id);

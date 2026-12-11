@@ -12,7 +12,7 @@
  * này mang nhãn "Đạt theo duyệt của đơn vị", không bao giờ mang nhãn Bizcity.
  */
 import { sql } from 'kysely';
-import { localApproval, packHash, TAX_DOMAINS, type Approvals } from '@bizcity/vn-rulepacks/engine';
+import { localApproval, packHash, TAX_DOMAINS, type Approvals } from '@ketoan/vn-rulepacks/engine';
 import type { Db } from '@bizcity/platform/db/client';
 import { Errors } from '@bizcity/platform/core/errors';
 import { loadKit } from './conformance.service.js';

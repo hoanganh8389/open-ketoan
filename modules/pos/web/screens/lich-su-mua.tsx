@@ -4,7 +4,7 @@
  */
 // [2026-11-25 05:40 PM Võ Hoàng] NT-BH-034 — tách "từng lần mua" khỏi BH23, thêm thẻ Lịch sử mua trong hồ sơ khách (đóng góp)
 import { useMemo, useState } from 'react';
-import { DataGrid, ErrorBox, KpiCards, Loading, PeriodField, errorText, useApi, useQuery, type GridColumn } from '@bizcity/ui-kit';
+import { DataGrid, ErrorBox, KpiCards, Loading, PeriodField, errorText, useApi, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import { Badge, DOC_STATUS, GiftBadge, M, ORDER_STATUS, ky, time, vnd } from '../lib';
 
 // [2026-11-29 11:59 PM Võ Hoàng] NGHIEM-THU — NT-BH-071: thêm tên cửa hàng, kênh, loại quà (KM / Đổi điểm / Hàng 0đ) (đóng góp)

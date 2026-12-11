@@ -1,7 +1,7 @@
 // [2026-12-07 10:30 PM Võ Hoàng] O-NGAY — rào: không còn ô gốc type="date|time|datetime-local" ở apps/web/src và modules/*/web (đóng góp)
 /**
  * Ô gốc của trình duyệt hiện ngày / giờ theo ngôn ngữ máy (mm/dd/yyyy, AM/PM). Toàn app dùng NgayInput / GioInput / NgayGioInput
- * (apps/web: '@/components/NgayInput'; module: '@bizcity/ui-kit'). Test này đỏ khi có ô gốc mới — chỉ NgayInput.tsx được nhắc tới.
+ * (apps/web: '@/components/NgayInput'; module: '@ketoan/ui-kit'). Test này đỏ khi có ô gốc mới — chỉ NgayInput.tsx được nhắc tới.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';

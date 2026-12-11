@@ -1,7 +1,7 @@
 // [2026-11-02 09:33 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W2 (PHASES 3.8): khung giao diện cung cấp bản thật cho @bizcity/ui-kit — module dùng đúng thành phần, client API của Core
-/** Gọi một lần trước khi vẽ (main.tsx). Màn của module SDK lấy thành phần + client API qua @bizcity/ui-kit, không import src/*. */
+/** Gọi một lần trước khi vẽ (main.tsx). Màn của module SDK lấy thành phần + client API qua @ketoan/ui-kit, không import src/*. */
 import { Suspense, createElement, lazy } from 'react';
-import { provideUiKit } from '@bizcity/ui-kit';
+import { provideUiKit } from '@ketoan/ui-kit';
 import { PageHeader } from '@/components/PageHeader';
 // [2026-11-12 10:00 PM Võ Hoàng] POS-UIKIT — BIZCITY-EXTENSION 1.4.0-draft §3b: bản thật của bảng lưới, thẻ chỉ số, bộ tham số, ô chọn (đóng góp)
 import { DataGrid } from '@/components/DataGrid';

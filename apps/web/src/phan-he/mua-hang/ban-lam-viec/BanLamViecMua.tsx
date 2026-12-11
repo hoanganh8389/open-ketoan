@@ -23,7 +23,7 @@ interface Todo { items: TodoItem[] }
 /** Chữ ngắn của từng việc (câu đầy đủ ở chú thích rê chuột). */
 const NGAN: Record<string, string> = {
   ncc_no_tax: 'NCC chưa có MST', ncc_dup_tax: 'trùng MST',
-  contract_expiring: 'HĐ sắp hết hạn', contract_no_price: 'HĐ chưa có giá',
+  contract_expiring: 'HĐ sắp hết hạn', contract_auto_renew: 'HĐ sắp tự gia hạn', contract_no_price: 'HĐ chưa có giá', // [2026-12-11 02:00 PM Nguyễn Văn Thủy] HDKH (đóng góp)
   credit_over: 'vượt hạn mức', order_pending: 'chờ duyệt', order_no_contract: 'ngoài hợp đồng', price_diff: 'lệch giá hợp đồng', blocked: 'bị chặn duyệt',
   orders: 'chưa nhận đủ', outside: 'nhập ngoài đơn', expired: 'lô hết hạn', near: 'lô cận date',
   inv_late: 'quá hạn nhận HĐ', receipt_no_invoice: 'thiếu hoá đơn', inv_wait: 'chờ hoá đơn', inv_unmatched: 'HĐ chưa nhận mã', inv_no_receipt: 'HĐ chưa có phiếu nhập', bridge_stale: 'không đồng bộ với cơ quan thuế', costs: 'chi phí chưa phân bổ',

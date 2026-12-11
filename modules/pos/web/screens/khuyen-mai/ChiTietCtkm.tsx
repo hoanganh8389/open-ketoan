@@ -5,7 +5,7 @@
  */
 // [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-099 B3: chi tiết chương trình ở chế độ xem (đóng góp)
 import { useState, type ReactNode } from 'react';
-import { CatalogToolbar, DataGrid, ErrorBox, Loading, errorText, useApi, useCan, useQuery, type GridColumn } from '@bizcity/ui-kit';
+import { CatalogToolbar, DataGrid, ErrorBox, Loading, errorText, useApi, useCan, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import { M, ngay, vnd } from '../../lib';
 import { phamViCuaHang, phamViHang, thongTinChung, type DongXem } from './chi-tiet';
 import { HanMucSoLuong } from './HanMucForm';

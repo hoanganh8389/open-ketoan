@@ -1,7 +1,7 @@
 // @bizcity-layer P ui-kit
 // [2026-12-07 10:30 PM Võ Hoàng] O-NGAY — BIZCITY-EXTENSION 1.6.0-draft §3d: ô ngày / giờ / ngày giờ dd/mm/yyyy, 24 giờ cho màn của module (đóng góp)
 /**
- * Phần mở rộng 1.6.0-draft của @bizcity/ui-kit (BIZCITY-EXTENSION §3d). Chỉ có CHỮ KÝ (hợp đồng); bản thật là
+ * Phần mở rộng 1.6.0-draft của @ketoan/ui-kit (BIZCITY-EXTENSION §3d). Chỉ có CHỮ KÝ (hợp đồng); bản thật là
  * `apps/web/src/components/NgayInput` do khung giao diện đăng ký bằng provideUiKit.
  *
  *   NgayInput      thay `<input type="date">`            — value / onChange 'yyyy-mm-dd'
