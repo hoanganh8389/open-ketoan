@@ -44,13 +44,6 @@
       "ref": "R-API-5 · đổi sang queryBool",
       "debts": [
         {
-          "fp": "SC-API-2|apps/api/src/modules/system/catalog-rules.routes.ts|querystring:z.object({from:z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/).optional(),entity:z.string().max(1000).optional(),code:z.string().max(40).optional(),key:z.string().max(200).optional(),use",
-          "file": "apps/api/src/modules/system/catalog-rules.routes.ts",
-          "message": "querystring: z.object({ from: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/).optional(), entity: z.string().max(1000).optional(), code: z.string().max(40).optional(), key: z.string().max(200).optional(), use",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
           "fp": "SC-API-2|apps/api/src/phan-he/mua-hang/routes.ts|r.get('/api/v1/purchase/contract-debts',{preHandler:read,schema:{tags,summary:'Côngnợphảitrảtheohợpđồng(sổTK331cómãhợpđồng):tổnghợpđầukỳ/phátsinh/cuốikỳ;chitiếttừngb",
           "file": "apps/api/src/phan-he/mua-hang/routes.ts",
           "message": "r.get('/api/v1/purchase/contract-debts', { preHandler: read, schema: { tags, summary: 'Công nợ phải trả theo hợp đồng (sổ TK 331 có mã hợp đồng): tổng hợp đầu kỳ / phát sinh / cuối kỳ; chi tiết từng b",
@@ -61,18 +54,6 @@
           "fp": "SC-API-2|apps/api/src/phan-he/mua-hang/routes.ts|r.get('/api/v1/purchase/supplier-products',{preHandler:read,schema:{tags,summary:'Mặthàng&giámua:theoNCC(kèmgiáchungnếuwithGeneral=1)hoặctheomã;units=1trảkèmĐVTcácmã',quer",
           "file": "apps/api/src/phan-he/mua-hang/routes.ts",
           "message": "r.get('/api/v1/purchase/supplier-products', { preHandler: read, schema: { tags, summary: 'Mặt hàng & giá mua: theo NCC (kèm giá chung nếu withGeneral=1) hoặc theo mã; units=1 trả kèm ĐVT các mã', quer"
-        }
-      ]
-    },
-    "SC-CON-7": {
-      "title": "Biến môi trường đọc trong code có trong .env.example hoặc settings registry",
-      "debts": [
-        {
-          "fp": "SC-CON-7|apps/api/src/modules/system/loi-he-thong.ts|LOI_QUET",
-          "file": "apps/api/src/modules/system/loi-he-thong.ts",
-          "message": "LOI_QUET chưa khai ở .env.example, registry, docker-compose.yml hay docs/ops",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
         }
       ]
     },
@@ -973,18 +954,6 @@
           "message": "M modules/co-cau → data/masterdata import K index → kernel/public (1 chỗ) — ngược chiều lớp TARGET-LAYOUT §2",
           "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
           "ref": "#807 · trả trước 0.3.0"
-        }
-      ]
-    },
-    "SC-LOG-1": {
-      "title": "R-LOG-1 một đường ghi lỗi: log giữ đối tượng lỗi (không String(e) / e.message), không console.* trong mã chạy",
-      "ref": "PHASE-038 S038-14 · RULE-LOG · Nhóm Lõi duyệt khi merge B5",
-      "debts": [
-        {
-          "fp": "SC-LOG-1|apps/api/src/app.ts|mat-stack:await emitCatalogChanged(req.auth).catch((err: unknown) => req.log.warn({ err: String(err) }, 'Phát sự kiện danh mục đổi: lỗi (hệ thống bán hàng vẫn tự kéo theo lịch)'));",
-          "file": "apps/api/src/app.ts",
-          "message": "log mất stack: ghi chuỗi thay đối tượng lỗi — viết { err } hoặc logError(log, err, ctx) (R-LOG-1): await emitCatalogChanged(req.auth).catch((err: unknown) => req.log.warn({ err: String(err) }, 'Phát ",
-          "why": "Có trước luật R-LOG (2026-11-21). Tệp đang thuộc phạm vi giữ chỗ khác (NT-HT-003) — sửa khi người giữ chạm tệp, không sửa trong PR không liên quan (RULE-LOG \"Nhắc người đóng góp\" mục 4)."
         }
       ]
     },
