@@ -37,17 +37,13 @@ describe(`B6-1 — đường UAR ngang main.ts (đường ${testRuntime()})`, ()
   });
 
   it('thiếu migration mà không bật AUTO_MIGRATE ⇒ dừng, nêu tên tệp và cách xử lý', async () => {
-    // Gỡ dấu "đã áp" của migration mới nhất trong MỘT giao dịch rồi huỷ giao dịch — không đổi CSDL test.
-    const last = (await sql<{ name: string }>`SELECT name FROM schema_migrations ORDER BY name DESC LIMIT 1`.execute(db)).rows[0]!.name;
-    const row = (await sql<Record<string, unknown>>`SELECT * FROM schema_migrations WHERE name = ${last}`.execute(db)).rows[0]!;
-    await sql`DELETE FROM schema_migrations WHERE name = ${last}`.execute(db);
-    try {
-      await expect(prepareKetoanSchema({ autoMigrate: false })).rejects.toThrow(/chưa nâng cấp[\s\S]*db-migrate/);
-      await expect(prepareKetoanSchema({ autoMigrate: false })).rejects.toThrow(last);
-    } finally {
-      await sql`INSERT INTO schema_migrations (name, applied_at, source, module, checksum)
-                VALUES (${last}, ${row.applied_at as Date}, ${row.source as string}, ${row.module as string | null}, ${row.checksum as string | null})`.execute(db);
-    }
-    expect(await prepareKetoanSchema({ autoMigrate: false })).toEqual({ applied: 0 });
+    // [2026-12-11 08:27 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-13: trước đây xoá tạm dòng schema_migrations "mới nhất" — B4a beta.19 chọn nhầm migration module (xếp chữ sau số) và
+    //   đụng CSDL dùng chung với tệp test chạy song song ⇒ nay thay danh sách chưa áp qua tham số `pending`, không sửa CSDL.
+    const thieu = async () => ['0998_thu_a.sql', '0999_thu_b.sql'];
+    const loi = await prepareKetoanSchema({ autoMigrate: false, pending: thieu }).then(() => null, (e: Error) => e.message);
+    expect(loi).toContain('chưa nâng cấp (2 migration chưa áp, mới nhất 0999_thu_b.sql)');
+    expect(loi).toContain('db-migrate');
+    expect(await prepareKetoanSchema({ autoMigrate: false, pending: async () => [] })).toEqual({ applied: 0 });
+    expect(await prepareKetoanSchema({ autoMigrate: false })).toEqual({ applied: 0 }); // CSDL thật: đủ migration
   });
 });
