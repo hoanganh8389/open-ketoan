@@ -128,9 +128,12 @@ export const KETOAN_BODY_LIMIT = 20 * 1024 * 1024;
  * Cấu trúc CSDL trước khi lắp server, như main.ts: `AUTO_MIGRATE=1` (chạy dev) tự áp migration; còn lại (Docker: job db-migrate lo)
  * thiếu migration thì DỪNG, báo rõ — không khởi động rồi để readiness đỏ `UAR_SCHEMA_PENDING`. Trả số tệp vừa áp.
  */
-export async function prepareKetoanSchema(opts: { autoMigrate: boolean; log?: (m: string) => void }): Promise<{ applied: number }> {
+// [2026-12-11 08:27 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-13: `pending` chỉ để test thay danh sách migration chưa áp — test không phải xoá tạm dòng schema_migrations dùng chung (các tệp test chạy song song trên cùng CSDL).
+export async function prepareKetoanSchema(opts: { autoMigrate: boolean; log?: (m: string) => void; pending?: () => Promise<string[]> }): Promise<{ applied: number }> {
   await import('./ketoan-legacy-nap.js'); // hook migration của app (runLast / coveredBy) phải nạp trước khi tính kế hoạch
-  const { pendingMigrations, runMigrations } = await import('./db/migrate.js');
+  const m = await import('./db/migrate.js');
+  const pendingMigrations = opts.pending ?? m.pendingMigrations;
+  const { runMigrations } = m;
   if (opts.autoMigrate) {
     const before = (await pendingMigrations()).length;
     if (before) await runMigrations(opts.log ?? (() => undefined));
