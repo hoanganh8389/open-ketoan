@@ -39,7 +39,7 @@
 | [S044-4](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L14) | PHASE-044 | tong-hop · cong-no | B2 — bộ tính lương thuần modules/nhan-su/api/domain/luong.ts (thu nhập theo công, làm thêm / làm đêm, BH theo… | P2 | khanhtd (phiên Claude, nhan-su-luong) · `feat/phase-044-b1-ho-so-nhan-su` |
 | [S045-4](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L13) | PHASE-045 | he-thong · tong-hop | B0: api-surface.json (route, action, MCP, quyền, sự kiện, job) và accounting-baseline.json (số dư theo tenant… | P0 | Johnny Chu - Chu Hoàng Anh (lane R, phiên Claude, b4c); người ký đối soát @Thuy2k (Q045-2) · `feat/s045-4-fixture` |
 | [S045-13](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L22) | PHASE-045 | he-thong · tong-hop | B4: đối soát P01–P12 runtime cũ ↔ UAR, tiêm lỗi; AT-27 {tong-hop} — lane R làm thay lane I (chủ dự án 2026-12… | P0 | Johnny Chu - Chu Hoàng Anh (lane R, phiên Claude, b4c) · `feat/s045-13-b4-beta19` |
-| [S045-14](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L23) | PHASE-045 | he-thong · tong-hop | B5: diễn tập cài mới + nâng cấp trên bản sao DB, sao lưu / khôi phục, lùi / tiến; AT-28 — lane R làm thay lan… | P0 | Johnny Chu - Chu Hoàng Anh (lane R, phiên Claude, b4c) · `feat/s045-14-b5-dien-tap` |
+| [S045-14](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L23) | PHASE-045 | he-thong · tong-hop | B5: diễn tập cài mới + nâng cấp trên bản sao DB, sao lưu / khôi phục, lùi / tiến; AT-28 — lane R làm thay lan… | P0 | Johnny Chu - Chu Hoàng Anh (lane R, phiên Claude, b4c) · `fix/b5-tra-chu-so-huu` |
 
 ## Chờ merge (0)
 
