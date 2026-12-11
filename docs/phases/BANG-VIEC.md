@@ -7,12 +7,12 @@
 |---|---|
 | Đang làm | 4 |
 | Chờ merge | 0 |
-| Bị chặn | 36 |
+| Bị chặn | 37 |
 | Chưa ai nhận | 220 |
 | Chờ đủ tín hiệu | 90 |
 | Hoãn | 3 |
 | Xong | 394 |
-| **Tổng** | **747** |
+| **Tổng** | **748** |
 
 ## Theo phân hệ (R-FLOW-10)
 
@@ -25,9 +25,9 @@
 | quy | 0 | 0 | 0 | 1 | 1 |
 | chung-tu | 74 | 5 | 0 | 29 | 108 |
 | cong-no | 0 | 0 | 3 | 10 | 13 |
-| tong-hop | 52 | 18 | 4 | 48 | 122 |
+| tong-hop | 52 | 18 | 4 | 49 | 123 |
 | thue | 14 | 2 | 0 | 12 | 28 |
-| he-thong | 200 | 41 | 1 | 72 | 314 |
+| he-thong | 200 | 41 | 1 | 73 | 315 |
 | *(chưa gắn phân hệ)* | 15 | 0 | 0 | 1 | 16 |
 
 ## Đang làm (4)
@@ -43,7 +43,7 @@
 
 —
 
-## Bị chặn (36)
+## Bị chặn (37)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -83,6 +83,7 @@
 | [S046-3](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L14) | PHASE-046 | he-thong · tong-hop | Đợt 1: xoá runtime cũ cùng PHASE-045 B6 (S045-15): main.ts, observability, metrics.routes, module.actions, db… | P0 | — |
 | [S046-6](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L17) | PHASE-046 | he-thong · tong-hop | Đợt 3a: khung selfcheck lên lõi (packages/conformance), app giữ check N làm plugin + baseline.json | P2 | — |
 | [S046-7](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L18) | PHASE-046 | he-thong · tong-hop | Đợt 3b: @bizcity/cli ở lõi; app đăng ký lệnh kế toán | P2 | — |
+| [S046-8](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L19) | PHASE-046 | he-thong · tong-hop | Đợt 3c: bộ triển khai + sao lưu chung vào templates/ lõi; vỏ gọi ở đường cũ | P2 | — |
 
 ## Chưa ai nhận (220)
 
