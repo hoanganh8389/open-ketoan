@@ -18,6 +18,7 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 
 | Cột | Ghi gì |
 |---|---|
+| UI-1-HE-THONG — SC-UI-1 (R-BLOCK-1): nút / ô bị chặn ở các màn Hệ thống, Đăng nhập, menu điện thoại nói vì sao và cách gỡ (title theo đúng điều kiện chặn); không đổi hành vi; trả nợ baseline (#807) <!-- [2026-12-11 11:18 PM Johnny Chu - Chu Hoàng Anh] UI-1-HE-THONG — giữ chỗ --> | — | `apps/web/src/features/auth/LoginPage.tsx`; `apps/web/src/features/system/AccountingProfilePage.tsx`; `apps/web/src/features/system/CatalogRulesPage.tsx`; `apps/web/src/features/system/ConfigChangeForm.tsx`; `apps/web/src/features/system/ConformancePage.tsx`; `apps/web/src/features/system/LoiHeThongPage.tsx`; `apps/web/src/features/system/PrintProfilePage.tsx`; `apps/web/src/features/system/PrintTemplatesPage.tsx`; `apps/web/src/features/system/ReviewBoardPage.tsx`; `apps/web/src/features/system/TenantPage.tsx`; `apps/web/src/layout/MobileNav.tsx`; `tests/conformance/baseline.json` (mục SC-UI-1) | Johnny Chu - Chu Hoàng Anh (lane T, phiên Claude) | `feat/ui-1-he-thong` | đang làm | 2026-12-11 |
 | Đợt | Mã phase và đợt, vd `PHASE-014 · W6 đợt 8` |
 | Việc | Mã việc `S###-n` dòng này giữ, lấy từ `40-MASTER-CHECKLIST.md` của phase, cách nhau dấu phẩy; `—` khi đợt chưa có dòng checklist. Một mã chỉ ở một dòng (SC-FLOW-1). Bảng việc [BANG-VIEC.md](BANG-VIEC.md) đọc cột này <!-- [2026-11-03 11:52 PM Johnny Chu - Chu Hoàng Anh] FLOW — FLOW-2: cột Việc (R-FLOW-8) --> |
 | Phạm vi | Đường dẫn thư mục / tệp sẽ sửa, cách nhau dấu `;`; dùng `/**` cho cả thư mục |
