@@ -1,6 +1,8 @@
 // [2026-11-19 Nguyễn Văn Thủy] bộ quy tắc khai báo mặt hàng (docs/nghiep-vu/25): kiểm hết một lượt, mã + ô, tô đỏ, nhật ký kiểm JSONL (đóng góp)
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { call, setupTenant, type TestCtx } from './helpers.js';
+import { ghiKiem } from '@bizcity/platform/core/nhat-ky-kiem';
+import { db } from '../src/db/client.js';
 
 let ctx: TestCtx;
 beforeAll(async () => { ctx = await setupTenant(); });
@@ -58,5 +60,16 @@ describe('Quy tắc khai báo mặt hàng', () => {
     expect(log.find((x) => x.data.key === '990000009')).toMatchObject({ data: { source: 'form', failed: [{ code: 'FORM-CHAN' }] } });
     expect(log.some((x) => x.data.failed[0]?.code === 'FORM-THIEU')).toBe(true);
     expect(log.some((x) => x.data.source === 'server')).toBe(true);
+  });
+  // [2026-12-11 07:00 PM Johnny Chu - Chu Hoàng Anh] INFRA-DEBT-1 — onlyFailed=false phải là false: z.coerce.boolean() từng biến "false" thành true
+  //   ⇒ chỉ trả lượt bị chặn (SC-API-2, #807)
+  it('onlyFailed=false / 0 trả cả lượt sạch; onlyFailed=true / 1 chỉ lượt bị chặn hoặc có cảnh báo', async () => {
+    const q = async (v: string) => ((await call(ctx, 'GET', `/api/v1/validation-log?entity=catalog/products&onlyFailed=${v}`)).body.data as { data: { ok: boolean; failed: unknown[] } }[]);
+    const sach = (x: { data: { ok: boolean; failed: unknown[] } }) => x.data.ok && x.data.failed.length === 0;
+    // mặt hàng mẫu của tệp này đều còn cảnh báo ⇒ tự ghi một lượt sạch để hai giá trị cho kết quả khác nhau
+    const tenantId = String((await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id);
+    await ghiKiem(tenantId, { entity: 'catalog/products', key: 'SACH-807', action: 'update', ok: true, source: 'server', failed: [], user: 'test' });
+    for (const v of ['false', '0']) expect((await q(v)).some(sach), `onlyFailed=${v}`).toBe(true);
+    for (const v of ['true', '1']) expect((await q(v)).some(sach), `onlyFailed=${v}`).toBe(false);
   });
 });
