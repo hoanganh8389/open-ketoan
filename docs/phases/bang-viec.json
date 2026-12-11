@@ -15,7 +15,7 @@
     {
       "key": "blocked",
       "label": "Bị chặn",
-      "count": 37
+      "count": 36
     },
     {
       "key": "todo",
@@ -11416,22 +11416,6 @@
       "facet": "F8",
       "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
       "line": 18
-    },
-    {
-      "id": "S046-8",
-      "phase": "PHASE-046",
-      "title": "Đợt 3c: bộ triển khai + sao lưu chung vào templates/ lõi; vỏ gọi ở đường cũ",
-      "priority": "P2",
-      "status": "blocked",
-      "column": "blocked",
-      "claim": null,
-      "modules": [
-        "he-thong",
-        "tong-hop"
-      ],
-      "facet": "F1",
-      "file": "docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md",
-      "line": 19
     },
     {
       "id": "S046-9",
