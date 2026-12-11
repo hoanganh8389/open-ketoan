@@ -8,7 +8,7 @@
 // [2026-11-26 09:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-048: màn THUE03 (đóng góp)
 // [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079 §2.4: ô Ký hiệu bán buôn ở sổ và chi nhánh, cột ký hiệu bán buôn hiệu lực (đóng góp)
 import { useState, type ReactNode } from 'react';
-import { DataGrid, ErrorBox, Field, Loading, Modal, PageHeader, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
+import { DataGrid, ErrorBox, Field, Loading, Modal, PageHeader, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
 
 const M = '/api/v1/m/hoa-don-dien-tu';
 const P_SUA = 'hoa-don-dien-tu:cai-dat-sua';

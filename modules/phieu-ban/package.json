@@ -10,7 +10,7 @@
     "test": "vitest run --root . test"
   },
   "dependencies": {
-    "@bizcity/ui-kit": "0.1.0",
+    "@ketoan/ui-kit": "0.1.0",
     "@ketoan/ledger-port": "0.1.0"
   },
   "peerDependencies": {

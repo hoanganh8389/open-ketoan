@@ -1,5 +1,5 @@
 {
-  "name": "@bizcity/kernel",
+  "name": "@ketoan/kernel",
   "version": "0.1.0",
   "license": "GPL-2.0-or-later",
   "private": true,
@@ -22,7 +22,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@bizcity/vn-rulepacks": "0.3.0",
+    "@ketoan/vn-rulepacks": "0.3.0",
     "@ketoan/contracts": "0.1.0",
     "@ketoan/ledger-port": "0.1.0",
     "@ketoan/legacy": "0.1.0",

@@ -1,6 +1,6 @@
 /** Phân quyền (Role Editor, HT12): ba thẻ — Ma trận, Vai trò, Người dùng. API Core /api/v1/roles, /api/v1/users/:id/roles (ADR-0027). */
 import { useState } from 'react';
-import { PageHeader } from '@bizcity/ui-kit';
+import { PageHeader } from '@ketoan/ui-kit';
 import { MatrixTab } from './MatrixTab';
 import { RolesTab } from './RolesTab';
 import { UsersTab } from './UsersTab';

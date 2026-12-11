@@ -4,7 +4,7 @@
  * chương trình / mã quà / cửa hàng. Xuất Excel cả hai bản. Chỉ ở open-ketoan (quyền pos:report) — máy bán không có vì có giá vốn.
  */
 // [2026-11-29 01:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-069: màn Quyết toán quà (đóng góp)
-import { DataGrid, ErrorBox, Loading, PageHeader, errorText, useApi, useQuery, type GridColumn } from '@bizcity/ui-kit';
+import { DataGrid, ErrorBox, Loading, PageHeader, errorText, useApi, useQuery, type GridColumn } from '@ketoan/ui-kit';
 // [2026-12-07 11:58 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 H5 (P10): kỳ trong tiêu đề Excel dd/mm/yyyy (đóng góp)
 import { GoiY, M, RangeLayout, SideStats, ky, useRange } from '../lib';
 
