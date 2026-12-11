@@ -104,6 +104,8 @@ dangKyManHinh({
 });
 // [2026-11-21 12:00 AM Nguyễn Văn Thủy] báo cáo theo hợp đồng / chính sách (MH32–MH35) (đóng góp)
 dangKyManHinh({ key: 'mua-hang.thuc-hien-chinh-sach', ma: 'MH32', nhom, nhan: 'Tình hình thực hiện chính sách mua hàng', duongDan: '/mua-hang/thuc-hien-chinh-sach', thaoTac: { xem: { quyen: 'mua-hang:hop-dong-xem', nhan: 'Xem', loai: 'xem', lenh: [L('GET', '/api/v1/purchase/policy-execution')] } } });
+// [2026-12-12 12:30 AM Nguyễn Văn Thủy] SSCS — MH39 so sánh chính sách giữa các chi nhánh (đóng góp)
+dangKyManHinh({ key: 'mua-hang.so-sanh-chinh-sach', ma: 'MH39', nhom, nhan: 'So sánh chính sách giữa các chi nhánh', duongDan: '/mua-hang/so-sanh-chinh-sach', thaoTac: { xem: { quyen: 'mua-hang:chinh-sach-xem', nhan: 'Xem', loai: 'xem' } } });
 dangKyManHinh({ key: 'mua-hang.chinh-sach-hop-dong', ma: 'MH33', nhom, nhan: 'Tổng hợp chính sách theo hợp đồng', duongDan: '/mua-hang/chinh-sach-theo-hop-dong', thaoTac: { xem: { quyen: 'mua-hang:hop-dong-xem', nhan: 'Xem', loai: 'xem' } } });
 dangKyManHinh({ key: 'mua-hang.doi-chieu-gia-hop-dong', ma: 'MH34', nhom, nhan: 'Đối chiếu giá mua theo hợp đồng', duongDan: '/mua-hang/doi-chieu-gia-hop-dong', thaoTac: { xem: { quyen: 'mua-hang:hop-dong-xem', nhan: 'Xem', loai: 'xem', lenh: [L('GET', '/api/v1/purchase/contract-prices')] } } });
 // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.3: rà soát trước chuyển đổi hợp đồng (đóng góp)

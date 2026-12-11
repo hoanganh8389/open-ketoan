@@ -35,6 +35,7 @@ import { stockLedgerBySku, stockOnHandBySku } from './bao-cao-kho.js';
 import { saveVariantSeparate, variantOverview, variantSeparate } from './bien-the.js';
 import { skuInfoRows } from './thong-tin-ma.js';
 import { deletePolicy, listDocs, listPolicies, policyInputSchema, policyVersions, savePolicy, soDuKien } from './store.js';
+import { soSanhChinhSach } from './so-sanh-chinh-sach.js'; // [2026-12-12 12:30 AM Nguyễn Văn Thủy] SSCS (đóng góp)
 import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/platform/core/actions';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — chứng từ mua hàng gác theo thao tác màn MH11 (xem / them / sua / gửi duyệt / duyệt / bỏ duyệt / huỷ), báo cáo theo xem của màn; documents:read / write kéo theo (đóng góp)
 import { quyenThaoTac } from '../../modules/access/man-hinh.js';
@@ -117,6 +118,13 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
     } });
 
   // ---------------- Chính sách
+  // [2026-12-12 12:30 AM Nguyễn Văn Thủy] SSCS — MH39 so sánh chính sách mua / bán giữa các chi nhánh, lọc nhãn (đóng góp)
+  r.get('/api/v1/purchase/reports/policy-compare', {
+    preHandler: read,
+    schema: { tags, summary: 'So sánh chính sách mua / bán giữa các chi nhánh tại một ngày, lọc theo nhãn hàng',
+      querystring: z.object({ side: z.enum(['purchase', 'sale']).default('purchase'), brand: z.string().trim().max(64).optional(), at: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }) },
+    handler: async (req) => ok(await soSanhChinhSach(db, authOf(req).tenantId, { side: req.query.side, brand: req.query.brand || undefined, at: req.query.at ?? new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10) })),
+  });
   r.get('/api/v1/purchase/policies', { preHandler: read, schema: { tags, summary: 'Danh sách chính sách mua hàng' }, handler: async (req) => ok(await listPolicies(db, authOf(req).tenantId)) });
   // [2026-11-20 khanhtd] TRA-CUU — tra chính sách theo một mã (màn TC01 phân hệ Tra cứu): phiếu nhập giả một dòng, chạy đúng bộ máy phiếu nhập, chỉ đọc (đóng góp)
   r.get('/api/v1/purchase/policy-lookup', { preHandler: requirePermission(quyenThaoTac('mua-hang.chinh-sach', 'xem')), schema: { tags,

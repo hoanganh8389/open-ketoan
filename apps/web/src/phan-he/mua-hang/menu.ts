@@ -74,6 +74,8 @@ export const muaHangMenu: MenuItem[] = [
       // [2026-11-21 12:00 AM Nguyễn Văn Thủy] báo cáo theo hợp đồng / chính sách (đóng góp)
       { key: 'mh-thuc-hien-chinh-sach', label: 'Tình hình thực hiện chính sách mua hàng', path: '/mua-hang/thuc-hien-chinh-sach', code: 'MH32' },
       { key: 'mh-chinh-sach-hop-dong', label: 'Tổng hợp chính sách theo hợp đồng', path: '/mua-hang/chinh-sach-theo-hop-dong', code: 'MH33' },
+      // [2026-12-12 12:30 AM Nguyễn Văn Thủy] SSCS — MH39 so sánh chính sách mua / bán giữa các chi nhánh (đóng góp)
+      { key: 'mh-so-sanh-chinh-sach', label: 'So sánh chính sách giữa các chi nhánh', path: '/mua-hang/so-sanh-chinh-sach', code: 'MH39' },
       { key: 'mh-doi-chieu-gia-hop-dong', label: 'Đối chiếu giá mua theo hợp đồng', path: '/mua-hang/doi-chieu-gia-hop-dong', code: 'MH34' },
       { key: 'mh-thuc-hien-hop-dong', label: 'Tình hình thực hiện hợp đồng mua hàng', path: '/mua-hang/thuc-hien-hop-dong', code: 'MH35' },
       { key: 'mh-ra-soat-hop-dong', label: 'Rà soát chứng từ không đáp ứng điều kiện hợp đồng', path: '/mua-hang/ra-soat-hop-dong', code: 'MH36' },
