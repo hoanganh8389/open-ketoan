@@ -37,7 +37,7 @@ export function RightRail({ menu, groups, active, assistant }: { menu: MenuItem[
   const ganMo = Boolean(open?.startsWith('gan:'));
   // Bấm một việc, một màn: mở màn đó và thu bảng để nhường chỗ (đã ghim thì giữ).
   const onGo = () => { if (!pinned) close(); };
-  const togglePin = () => setPinned((v) => { try { localStorage.setItem(PIN_KEY, v ? '0' : '1'); } catch { /* chế độ riêng tư */ } return !v; });
+  const togglePin = () => setPinned((v) => { try { localStorage.setItem(PIN_KEY, v ? '0' : '1'); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ } return !v; });
 
   // Đang gõ dở trong bảng thì không tự thu kẻo mất chỗ đang gõ.
   const busy = () => { const el = document.activeElement; return el instanceof HTMLInputElement && Boolean(el.value) && Boolean(root.current?.contains(el)); };

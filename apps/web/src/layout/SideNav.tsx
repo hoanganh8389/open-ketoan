@@ -20,7 +20,7 @@ const COLLAPSED_KEY = 'ketoan.sidenav.collapsed';
 const read = <T,>(key: string, fallback: T): T => {
   try { return JSON.parse(localStorage.getItem(key) ?? 'null') ?? fallback; } catch { return fallback; }
 };
-const write = (key: string, v: unknown) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* chế độ riêng tư */ } };
+const write = (key: string, v: unknown) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ } };
 
 // [2026-11-20 khanhtd] TRA-CUU — biểu tượng kính lúp cho nhóm Tra cứu (đóng góp)
 const ICONS: Record<string, LucideIcon> = { Banknote, Building2, ChartLine, Hammer, Landmark, List, ListEnd, Network, Percent, PiggyBank, Puzzle, Search, Settings, ShoppingBag, ShoppingCart, Warehouse };

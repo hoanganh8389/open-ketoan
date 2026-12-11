@@ -149,7 +149,7 @@ function storedPeriod(): { from: string; to: string } | null {
 }
 /** Nhớ kỳ vừa chọn cho các màn mở sau. */
 export function rememberPeriod(from: string, to: string): void {
-  try { sessionStorage.setItem(PERIOD_KEY, JSON.stringify({ from, to })); } catch { /* chế độ riêng tư: bỏ qua */ }
+  try { sessionStorage.setItem(PERIOD_KEY, JSON.stringify({ from, to })); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện (chế độ riêng tư: bỏ qua) */ }
 }
 /**
  * Ngày bắt đầu mặc định của ô lọc: kỳ đã chọn gần nhất trong phiên, chưa chọn thì HÔM NAY — màn danh sách, nhật ký
