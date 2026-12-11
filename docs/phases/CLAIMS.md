@@ -172,6 +172,7 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 <!-- [2026-12-10 08:01 PM Johnny Chu - Chu Hoàng Anh] CAT-0.5.0 — trả chỗ: v0.5.0 phát hành (dev → main #1313, PR phát hành #1314 `d6a4014f`, thẻ v0.5.0); năm tệp mượn về lại S046-17 -->
 | Đợt | Việc | Phạm vi | Người nhận | Nhánh | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|---|
+| NANG-LOI-BETA20 · mẫu module — `templates/starter-module/package.json` ghim `@bizcity/module-sdk` beta.17 → beta.20 (phần bỏ lại ở #1431 vì xung đột dòng với S046-17; main đã có dòng đổi tên) <!-- [2026-12-11 10:04 PM Johnny Chu - Chu Hoàng Anh] NANG-LOI-BETA20 — giữ chỗ mẫu module --> | — | `templates/starter-module/package.json` | Johnny Chu - Chu Hoàng Anh (lane R, phiên Claude, nang-loi-beta20) | `feat/mau-module-beta20` | đang làm | 2026-12-11 |
 <!-- [2026-12-11 08:38 PM Johnny Chu - Chu Hoàng Anh] DONG-BO-1211C — trả chỗ (sync/main-vao-dev-1211c): #1428 vào dev — main và dev chỉ xung đột ở bảng việc sinh tự động; 9 tệp main mang sang dev, không sửa -->
 <!-- [2026-12-11 09:34 PM Johnny Chu - Chu Hoàng Anh] LOG-2-WEB — trả chỗ (chore/log-2-web): #1438 vào main — ghi lý do nuot-loi 43 chỗ ở web dùng chung, baseline 784 → 741 (#807) -->
 <!-- [2026-12-11 08:29 PM Johnny Chu - Chu Hoàng Anh] SIG-1-KY — trả chỗ (chore/sig-1-ky): #1423 vào main — ký kiến trúc 6 tệp framework, trả 6 nợ SC-SIG-1 (#807) -->
