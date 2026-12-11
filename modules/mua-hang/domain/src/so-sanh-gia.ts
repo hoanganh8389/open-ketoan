@@ -13,7 +13,7 @@ import { roundMoney } from '@ketoan/contracts';
 import { priceFor, ratioOf, type ProductUnit, type SupplierProduct } from './gia-mua.js';
 
 export interface HopDongSoSanh { code: string; name?: string; partnerCode: string; status: string; startDate: string | null; endDate: string | null; branchCodes: string[] }
-export type MaKetQua = 'ok' | 'chua_co_gia' | 'khong_ap_dung_dv' | 'het_hieu_luc' | 'chua_hieu_luc' | 'chua_duyet' | 'gia_khong_hieu_luc' | 'nhieu_hop_dong' | 'chua_quy_doi_dvt';
+export type MaKetQua = 'ok' | 'chua_co_gia' | 'khong_ap_dung_dv' | 'het_hieu_luc' | 'chua_hieu_luc' | 'chua_duyet' | 'gia_khong_hieu_luc' | 'nhieu_hop_dong' | 'chua_quy_doi_dvt' | 'khong_du_quyen';
 export interface KetQuaGia {
   code: MaKetQua;
   /** Thông báo ngắn (ô ma trận / cột lý do) và cách xử lý (dòng chi tiết). */
@@ -23,6 +23,10 @@ export interface KetQuaGia {
   base?: number; ckPct?: number; net?: number; validFrom?: string; validTo?: string; priceRowId?: string; taxCode?: string;
   /** Khoảng SL của bậc CK đang áp (vd "50 – 99", "≥ 200"); '' = không theo bậc. */
   khoangSL?: string;
+  /** Dòng giá khai gồm thuế (đã quy về chưa thuế để so sánh). */
+  gomThue?: boolean;
+  /** Không áp dụng tại đơn vị: các đơn vị hợp đồng có khai giá (gợi ý "Đổi sang …"). */
+  dvCo?: string[];
 }
 export interface BoiCanhSoSanh {
   rows: SupplierProduct[]; contracts: HopDongSoSanh[]; policies: Policy[]; units: Record<string, ProductUnit[]>;
@@ -56,14 +60,16 @@ export function soSanhMotNcc(ctx: BoiCanhSoSanh, sku: string, partnerCode: strin
     const base = { partnerCode, contractCode: code };
     const hd = ctx.contracts.find((c) => c.code === code);
     const rowsHd = ofNcc.filter((r) => r.contractCode === code);
-    if (hd && hd.status !== 'active' && hd.status !== 'liquidated') return { ...base, code: 'chua_duyet', msg: 'Hợp đồng chưa hiệu lực', fix: `Hợp đồng ${code} đang ở trạng thái chưa duyệt / đã huỷ — giá chưa dùng để đặt hàng.` };
-    if (hd?.endDate && ngay(hd.endDate) < ctx.date) return { ...base, code: 'het_hieu_luc', msg: 'Hợp đồng hết hiệu lực', fix: `Hợp đồng hết hiệu lực từ ${dmy(hd.endDate)}, trước ngày áp dụng ${dmy(ctx.date)}. Gia hạn hoặc ký phụ lục nếu tiếp tục mua.` };
-    if (hd?.startDate && ngay(hd.startDate) > ctx.date) return { ...base, code: 'chua_hieu_luc', msg: 'Hợp đồng chưa hiệu lực', fix: `Hợp đồng có hiệu lực từ ${dmy(hd.startDate)}. Chọn ngày áp dụng từ ngày này.` };
-    const hdDv = hd?.branchCodes ?? [];
+    // [2026-12-11 11:00 PM Nguyễn Văn Thủy] BGM — hợp đồng không có trong danh sách người xem được (không đủ quyền / đã gỡ): ẩn giá, không so sánh (đóng góp)
+    if (!hd) return { ...base, code: 'khong_du_quyen', msg: 'Không đủ quyền xem hợp đồng', fix: `Bạn chưa được cấp quyền xem hợp đồng ${code}. Giá thuộc hợp đồng này không hiển thị và không tham gia so sánh — liên hệ quản trị hệ thống để được cấp quyền.` };
+    if (hd.status !== 'active' && hd.status !== 'liquidated') return { ...base, code: 'chua_duyet', msg: 'Hợp đồng chưa hiệu lực', fix: `Hợp đồng ${code} đang ở trạng thái chưa duyệt / đã huỷ — giá chưa dùng để đặt hàng.` };
+    if (hd.endDate && ngay(hd.endDate) < ctx.date) return { ...base, code: 'het_hieu_luc', msg: 'Hợp đồng hết hiệu lực', fix: `Hợp đồng hết hiệu lực từ ${dmy(hd.endDate)}, trước ngày áp dụng ${dmy(ctx.date)}. Mức giá thuộc hợp đồng này vẫn tra cứu được nhưng không đưa vào so sánh.` };
+    if (hd.startDate && ngay(hd.startDate) > ctx.date) return { ...base, code: 'chua_hieu_luc', msg: 'Hợp đồng chưa hiệu lực', fix: `Hợp đồng có hiệu lực từ ${dmy(hd.startDate)}. Chọn ngày áp dụng từ ngày này.` };
+    const hdDv = hd.branchCodes ?? [];
     const rowsDv = rowsHd.filter((r) => !r.branchCode || ctx.branchUp.includes(r.branchCode));
     if ((hdDv.length && !hdDv.some((b) => ctx.branchUp.includes(b))) || !rowsDv.length) {
       const dvs = [...new Set((rowsDv.length ? hdDv : rowsHd.map((r) => r.branchCode ?? '')).filter(Boolean))];
-      return { ...base, code: 'khong_ap_dung_dv', msg: `Không áp dụng tại ${tenDv(ctx.branch)}`, fix: `Hợp đồng chỉ khai báo giá cho: ${dvs.map(tenDv).join(', ') || 'đơn vị khác'}. Giá giữa các đơn vị không dùng thay cho nhau — đổi đơn vị thực hiện để xem giá.` };
+      return { ...base, dvCo: dvs, code: 'khong_ap_dung_dv', msg: `Không áp dụng tại ${tenDv(ctx.branch)}`, fix: `Hợp đồng chỉ khai báo giá cho: ${dvs.map(tenDv).join(', ') || 'đơn vị khác'}. Giá giữa các đơn vị không dùng thay cho nhau — đổi đơn vị thực hiện để xem giá.` };
     }
     const f = priceFor(rowsDv, { date: ctx.date, partnerCode, sku, unit, contractCode: code, branchCodes: ctx.branchUp }, units);
     if (!f) {
@@ -93,7 +99,7 @@ export function soSanhMotNcc(ctx: BoiCanhSoSanh, sku: string, partnerCode: strin
       // nuot-loi: chính sách lỗi khuôn không làm hỏng cả bảng — so sánh theo giá gốc (CK 0)
     }
     const net = roundMoney(goc * (1 - ck));
-    return { ...base, code: 'ok', msg: '', fix: '', base: goc, ckPct: roundMoney(ck * 10000) / 100, net, validFrom: f.row.validFrom, validTo: f.row.validTo, priceRowId: f.row.id, taxCode: tax, khoangSL };
+    return { ...base, code: 'ok', msg: '', fix: '', base: goc, ckPct: roundMoney(ck * 10000) / 100, net, validFrom: f.row.validFrom, validTo: f.row.validTo, priceRowId: f.row.id, taxCode: tax, khoangSL, gomThue: Boolean(f.row.priceIncludesVat) };
   });
   const ok = out.filter((x) => x.code === 'ok');
   if (ok.length > 1) {
@@ -104,7 +110,7 @@ export function soSanhMotNcc(ctx: BoiCanhSoSanh, sku: string, partnerCode: strin
 }
 
 /** Thứ tự lý do khi một NCC không có giá nào (ô ma trận hiện lý do gần "có giá" nhất). */
-export const UU_TIEN_LY_DO: MaKetQua[] = ['nhieu_hop_dong', 'chua_quy_doi_dvt', 'gia_khong_hieu_luc', 'het_hieu_luc', 'chua_hieu_luc', 'chua_duyet', 'khong_ap_dung_dv', 'chua_co_gia'];
+export const UU_TIEN_LY_DO: MaKetQua[] = ['nhieu_hop_dong', 'khong_du_quyen', 'chua_quy_doi_dvt', 'gia_khong_hieu_luc', 'het_hieu_luc', 'chua_hieu_luc', 'chua_duyet', 'khong_ap_dung_dv', 'chua_co_gia'];
 /** Một ô (mã × NCC): giá hợp lệ duy nhất, hoặc lý do ưu tiên nhất. */
 export function oSoSanh(kq: KetQuaGia[]): KetQuaGia {
   return kq.find((x) => x.code === 'ok') ?? [...kq].sort((a, b) => UU_TIEN_LY_DO.indexOf(a.code) - UU_TIEN_LY_DO.indexOf(b.code))[0]!;

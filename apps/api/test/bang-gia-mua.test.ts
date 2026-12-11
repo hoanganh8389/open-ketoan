@@ -115,6 +115,20 @@ describe('Bảng giá mua — so sánh giá NCC theo hợp đồng', () => {
     expect(o1(khong, 'N1', 1, 'Hộp').code).not.toBe('ok');
   });
 
+  it('TH14: dòng giá thuộc hợp đồng người xem không có quyền (không có trong danh sách hợp đồng) → ẩn, không so sánh', () => {
+    const c = ctx({ rows: [gia({ partnerCode: 'N1', contractCode: 'HD-AN', price: 50_000 })], contracts: [] });
+    const k = o1(c, 'N1');
+    expect(k.code).toBe('khong_du_quyen');
+    expect(k.net).toBeUndefined();
+  });
+
+  it('TH15: không áp dụng tại đơn vị → gợi ý các đơn vị có giá; giá gồm thuế được đánh dấu đã quy đổi', () => {
+    const c = ctx({ rows: [gia({ partnerCode: 'N1', contractCode: 'HD1', branchCode: 'CN2' })], contracts: [hd({})] });
+    expect(o1(c, 'N1').dvCo).toEqual(['CN2']);
+    const v = ctx({ rows: [gia({ partnerCode: 'N1', contractCode: 'HD1', price: 108_000, priceIncludesVat: true })], contracts: [hd({})] });
+    expect(o1(v, 'N1').gomThue).toBe(true);
+  });
+
   it('TH13: gom đơn đặt — mỗi (NCC, hợp đồng) một đơn, cùng NCC khác hợp đồng tách đơn', () => {
     const g = gomDonDat([
       { sku: 'A', partnerCode: 'N1', contractCode: 'HD1' }, { sku: 'B', partnerCode: 'N1', contractCode: 'HD1' },

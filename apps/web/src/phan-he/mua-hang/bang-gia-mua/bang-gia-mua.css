@@ -9,8 +9,10 @@
 
 .bgm-box { border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
 .bgm-loc { padding: 12px 14px; display: grid; grid-template-columns: minmax(220px, 1.4fr) minmax(200px, 1fr) minmax(200px, 1fr) minmax(260px, 1.2fr) auto; gap: 12px; align-items: end; }
-.bgm-loc label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--ink-500); font-weight: 600; }
-.bgm-loc label b { color: var(--bad); }
+.bgm-loc label, .bgm-loc .bgm-f { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--ink-500); font-weight: 600; }
+.bgm-loc label b, .bgm-loc .bgm-f b { color: var(--bad); }
+.bgm-loc .bgm-f .picker, .bgm-pop .picker { display: block; width: 100%; }
+.bgm-loc .bgm-f .picker .input, .bgm-pop .picker .input { width: 100%; }
 .bgm-loc .input, .bgm-loc .select { height: 36px; }
 .bgm-loc .thieu { border-color: #e08a1e !important; box-shadow: 0 0 0 2px #fbe3c4; }
 .bgm-ngay { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
@@ -46,6 +48,7 @@
 .bgm-tb .ncc-h { max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
 .bgm-tb .sl { width: 96px; height: 30px; text-align: right; }
 .bgm-tb .sl.sai { border-color: #e08a1e; box-shadow: 0 0 0 2px #fbe3c4; }
+.bgm-tb th + th, .bgm-tb td + td { border-left: 1px solid color-mix(in srgb, var(--line) 70%, #fff); }
 .bgm-tb td.o { cursor: pointer; font-variant-numeric: tabular-nums; }
 .bgm-tb td.o:hover { background: color-mix(in srgb, var(--base) 5%, #fff); }
 .bgm-tb td.o.min { background: var(--bgm-min-bg); color: var(--bgm-min); font-weight: 700; }
@@ -107,3 +110,27 @@
 .bgm-toast { position: fixed; right: 20px; bottom: 56px; z-index: 60; max-width: 460px; padding: 12px 14px; border-radius: 6px; background: var(--nav); color: #fff; box-shadow: 0 8px 24px rgba(15, 34, 61, .25); font-size: 13px; display: flex; gap: 10px; align-items: flex-start; }
 .bgm-toast button { border: 0; background: none; color: #fff; cursor: pointer; font-size: 16px; line-height: 1; }
 .bgm-loc.ct { grid-template-columns: minmax(200px, 1.2fr) minmax(160px, .9fr) minmax(160px, .9fr) minmax(280px, 1.3fr) minmax(160px, .9fr) auto; }
+
+/* [2026-12-11 11:00 PM Nguyễn Văn Thủy] BGM — hộp trạng thái / ngoại lệ theo mẫu: biểu tượng, nguyên nhân, hướng xử lý (đóng góp) */
+.bgm-tt { align-items: flex-start; line-height: 1.45; }
+.bgm-tt .bgm-tt-i { flex-shrink: 0; margin-top: 1px; }
+.bgm-tt .bgm-tt-n { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.bgm-tt .bgm-tt-n > b { margin: 0; font-size: 14px; color: var(--ink-900); }
+.bgm-tt.info, .bgm-tt.xam { justify-content: flex-start; text-align: left; padding: 14px 16px; }
+.bgm-tt.info { background: color-mix(in srgb, var(--base) 8%, #fff); border: 1px solid color-mix(in srgb, var(--base) 28%, #fff); color: var(--ink-700); }
+.bgm-tt.info .bgm-tt-i { color: var(--base); }
+.bgm-tt.xam { background: #f7f8fc; border: 1px solid var(--line); color: var(--ink-700); }
+.bgm-tt.xam .bgm-tt-i { color: var(--ink-500); }
+.bgm-tt.vang { color: #3a4050; }
+.bgm-tt.vang .bgm-tt-i { color: #8a5300; }
+.bgm-tt.do { color: #3a4050; }
+.bgm-tt.do .bgm-tt-i { color: var(--bad); }
+.bgm-tt .nut { justify-content: flex-start !important; margin-top: 4px; flex-wrap: wrap; }
+.bgm-tt-ghi { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--ink-500); margin-top: 4px; }
+.bgm-ds { margin: 4px 0 0; padding-left: 18px; }
+.bgm-tag.het { background: #eef0f5; color: #4a5160; }
+.bgm-tag.gia { background: #f1edfb; color: #5b3fb0; border: 0; }
+.bgm-tb td.o .bgm-tag { font-size: 11px; height: 20px; }
+.bgm-o-ly { font-size: 12px; color: var(--ink-400); }
+.bgm-vat { display: block; font-size: 11px; color: var(--ink-400); line-height: 1.1; }
+.bgm-an { padding: 8px 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-500); background: #fafbfd; }
