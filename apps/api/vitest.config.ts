@@ -37,7 +37,8 @@ process.env.DATA_DIR = dataDir;
 //   'cu' (vitest.cu.config.ts): đường cũ buildApp(), giữ tới B6-4. Chọn đường bằng tệp cấu hình, không bằng biến môi trường (SC-CON-7).
 const TEST_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'test');
 const SHIM = path.join(TEST_DIR, 'app-uar.ts');
-const KHONG_DOI = new Set([SHIM, path.join(TEST_DIR, 'helpers.ts')]); // shim nạp app thật; helpers tự chọn đường (appForTest)
+// [2026-12-12 12:26 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-15 B6-3: uar-assemble.test.ts so CHÍNH buildApp() đường cũ với assembleApp lắp ngoài (B3a) ⇒ giữ buildApp thật; gỡ cùng B6-4
+const KHONG_DOI = new Set([SHIM, path.join(TEST_DIR, 'helpers.ts'), path.join(TEST_DIR, 'uar-assemble.test.ts')]); // shim nạp app thật; helpers tự chọn đường (appForTest)
 
 export function ketoanTestConfig(runtime: 'uar' | 'cu'): UserConfig {
   return {
