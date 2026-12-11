@@ -22,7 +22,7 @@ import {
 import { db } from '../../db/client.js';
 import { authOf, requirePermission, requireUser } from '../../core/auth.js';
 import { Errors } from '../../core/errors.js';
-import { ok } from '../../core/http.js';
+import { ok, queryBool } from '../../core/http.js';
 import { writeAudit } from '../../core/audit.js';
 import { docKiem, ghiKiem } from '@bizcity/platform/core/nhat-ky-kiem';
 import { defineAction, mountActions } from '../../core/actions.js';
@@ -184,9 +184,10 @@ export async function catalogRulesRoutes(app: FastifyInstance): Promise<void> {
   });
   // [2026-11-19 Nguyễn Văn Thủy] nhật ký kiểm khai báo (JSONL, docs/nghiep-vu/25 §3.5) (đóng góp)
   app.get('/api/v1/validation-log', {
+    // [2026-12-11 07:00 PM Johnny Chu - Chu Hoàng Anh] INFRA-DEBT-1 — onlyFailed bằng queryBool: z.coerce.boolean() biến "false" thành true (SC-API-2, #807)
     preHandler: requirePermission('catalog:read'),
     schema: { tags, summary: 'Nhật ký kiểm khai báo: mỗi lần lưu danh mục / chứng từ — đạt hay bị chặn, mã quy tắc chưa đạt, mã tra cứu',
-      querystring: z.object({ from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), entity: z.string().max(1000).optional(), code: z.string().max(40).optional(), key: z.string().max(200).optional(), user: z.string().max(200).optional(), onlyFailed: z.coerce.boolean().optional(), limit: z.coerce.number().int().min(1).max(5000).default(1000) }) },
+      querystring: z.object({ from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), entity: z.string().max(1000).optional(), code: z.string().max(40).optional(), key: z.string().max(200).optional(), user: z.string().max(200).optional(), onlyFailed: queryBool, limit: z.coerce.number().int().min(1).max(5000).default(1000) }) },
     handler: async (req) => {
       const q = req.query as { from?: string; entity?: string; code?: string; key?: string; user?: string; onlyFailed?: boolean; limit: number };
       return ok(await docKiem(authOf(req).tenantId, { since: q.from ? new Date(`${q.from}T00:00:00+07:00`) : undefined, entity: q.entity, code: q.code, key: q.key, user: q.user, onlyFailed: q.onlyFailed, limit: q.limit }));
