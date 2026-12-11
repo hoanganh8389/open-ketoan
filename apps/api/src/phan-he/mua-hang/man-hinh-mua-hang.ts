@@ -112,6 +112,8 @@ dangKyManHinh({ key: 'mua-hang.hop-dong-chi-nhanh', ma: 'MH37', nhom, nhan: 'H�
   xem: { quyen: 'mua-hang:hop-dong-xem', nhan: 'Xem', loai: 'xem', lenh: [L('GET', '/api/v1/purchase/branch-contracts')] },
   dungLai: { quyen: 'mua-hang:hop-dong-sua', nhan: 'Áp chung / sao chép chính sách chi nhánh khác', loai: 'ghi', lenh: [L('POST', '/api/v1/purchase/policies/branch-share')] },
 } });
+// [2026-12-11 08:30 PM Nguyễn Văn Thủy] BGM — Bảng giá mua: so sánh giá NCC theo hợp đồng, tạo đơn đặt nháp (lập đơn theo quyền chứng từ MH11) (đóng góp)
+dangKyManHinh({ key: 'mua-hang.bang-gia-mua', ma: 'MH38', nhom, nhan: 'Bảng giá mua', duongDan: '/mua-hang/bang-gia-mua', thaoTac: { xem: { quyen: 'mua-hang:hop-dong-xem', nhan: 'Xem', loai: 'xem' } } });
 dangKyManHinh({ key: 'mua-hang.ra-soat-hop-dong', ma: 'MH36', nhom, nhan: 'Rà soát chứng từ không đáp ứng điều kiện hợp đồng', duongDan: '/mua-hang/ra-soat-hop-dong', thaoTac: { xem: { quyen: 'mua-hang:hop-dong-xem', nhan: 'Xem', loai: 'xem', lenh: [L('GET', '/api/v1/purchase/contract-audit')] } } });
 dangKyManHinh({ key: 'mua-hang.thuc-hien-hop-dong', ma: 'MH35', nhom, nhan: 'Tình hình thực hiện hợp đồng mua hàng', duongDan: '/mua-hang/thuc-hien-hop-dong', thaoTac: { xem: { quyen: 'mua-hang:hop-dong-xem', nhan: 'Xem', loai: 'xem', lenh: [L('GET', '/api/v1/purchase/contract-execution'), L('GET', '/api/v1/purchase/contract-execution-units'), L('GET', '/api/v1/purchase/contract-pending')] } } });
 dangKyManHinh({
