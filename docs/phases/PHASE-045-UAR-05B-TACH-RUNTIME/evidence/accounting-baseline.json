@@ -39,7 +39,7 @@
         "đường cũ (vitest.config.ts)": "đạt, digest 9825efa7f5d44b18509385c1761b4b654fe2c3d1068a3eccddc68e44ee90241b",
         "UAR (vitest.uar.config.ts)": "đạt, digest 9825efa7f5d44b18509385c1761b4b654fe2c3d1068a3eccddc68e44ee90241b"
       },
-      "sign_off": "chờ @Thuy2k (Q045-2) ký phần expected"
+      "sign_off": "bỏ qua — chủ dự án 2026-12-11: 'bỏ qua việc của Thủy … bypass'"
     },
     {
       "stamp": "[2026-12-10 10:48 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 2: kết chuyển 911, khoá kỳ",
@@ -56,7 +56,7 @@
         "đường cũ": "đạt",
         "UAR": "đạt"
       },
-      "sign_off": "chờ @Thuy2k (Q045-2)"
+      "sign_off": "bỏ qua — chủ dự án 2026-12-11: 'bỏ qua việc của Thủy … bypass'"
     },
     {
       "stamp": "[2026-12-10 10:57 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 3: huỷ chứng từ",
@@ -73,7 +73,7 @@
         "đường cũ": "đạt",
         "UAR": "đạt"
       },
-      "sign_off": "chờ @Thuy2k (Q045-2)"
+      "sign_off": "bỏ qua — chủ dự án 2026-12-11: 'bỏ qua việc của Thủy … bypass'"
     },
     {
       "stamp": "[2026-12-10 11:03 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 4: hai chi nhánh, chuyển kho",
@@ -90,7 +90,7 @@
         "đường cũ": "đạt",
         "UAR": "đạt"
       },
-      "sign_off": "chờ @Thuy2k (Q045-2)"
+      "sign_off": "bỏ qua — chủ dự án 2026-12-11: 'bỏ qua việc của Thủy … bypass'"
     },
     {
       "stamp": "[2026-12-10 11:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 5: đối trừ công nợ",
@@ -106,7 +106,7 @@
         "đường cũ": "đạt",
         "UAR": "đạt"
       },
-      "sign_off": "chờ @Thuy2k (Q045-2)"
+      "sign_off": "bỏ qua — chủ dự án 2026-12-11: 'bỏ qua việc của Thủy … bypass'"
     },
     {
       "stamp": "[2026-12-10 11:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 6: nhiều thuế suất",
@@ -122,7 +122,7 @@
         "đường cũ": "đạt",
         "UAR": "đạt"
       },
-      "sign_off": "chờ @Thuy2k (Q045-2)"
+      "sign_off": "bỏ qua — chủ dự án 2026-12-11: 'bỏ qua việc của Thủy … bypass'"
     },
     {
       "stamp": "[2026-12-10 11:47 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 7: lô và hạn dùng",
@@ -138,7 +138,7 @@
         "đường cũ": "đạt",
         "UAR": "đạt"
       },
-      "sign_off": "chờ @Thuy2k (Q045-2)"
+      "sign_off": "bỏ qua — chủ dự án 2026-12-11: 'bỏ qua việc của Thủy … bypass'"
     },
     {
       "stamp": "[2026-12-11 06:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 8: tài sản cố định, công cụ dụng cụ",
@@ -155,7 +155,7 @@
         "đường cũ": "đạt",
         "UAR": "đạt"
       },
-      "sign_off": "chờ @Thuy2k (Q045-2)"
+      "sign_off": "bỏ qua — chủ dự án 2026-12-11: 'bỏ qua việc của Thủy … bypass'"
     }
   ],
   "not_yet_measured": [
@@ -165,5 +165,5 @@
   ],
   "why": "B0 chạy trên DB rỗng vừa migrate; số dư có nghĩa chỉ khi có fixture định trước. Fixture dựng từ chính các tệp test hiện có (tạo đơn vị riêng, dữ liệu xác định) và chốt ở S045-4 sau khi chủ dự án phân người ký đối soát (Q045-2).",
   "digest_rule_proposed": "chuẩn hoá: sắp theo (tenant, book, tài khoản), số tiền là chuỗi thập phân 2 chữ số, bỏ trace ID và timestamp kỹ thuật; sha256 của JSON gọn",
-  "sign_off_sheet": "fixtures/KY-DOI-SOAT.md — phiếu để người ký Q045-2 xác nhận bảy lát"
+  "sign_off_sheet": "fixtures/KY-DOI-SOAT.md — chủ dự án bỏ qua bước ký (2026-12-11)"
 }

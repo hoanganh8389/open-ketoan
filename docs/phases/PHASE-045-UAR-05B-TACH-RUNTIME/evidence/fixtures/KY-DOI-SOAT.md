@@ -1,6 +1,8 @@
 # Phiếu ký đối soát số liệu fixture S045-4
 <!-- [2026-12-10 11:52 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4: phiếu để người ký đối soát (Q045-2) xác nhận số mong đợi của bảy lát fixture -->
 
+> **Bỏ qua bước ký** <!-- [2026-12-11 08:08 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 -->: chủ dự án 2026-12-11: "bỏ qua việc của Thủy … bypass". Số mong đợi vẫn tính tay theo mục `derivation`; test `apps/api/test/s045-4-fixture.test.ts` vẫn chặn tái phát. Phiếu này giữ lại để tra khi cần; không còn chặn G4 / NT-UAR-3.
+
 **Người ký:** Nguyễn Văn Thủy (Q045-2). **Người lập số:** lane R (chủ dự án giao 10/12).
 
 **Cần Thủy làm gì.** Với từng lát dưới đây, đọc mục `derivation` (cách tính) và `expected` (số mong đợi) trong tệp fixture, rồi ghi vào cột "Kết luận": **Đúng**, hoặc **Sai** kèm số đúng và căn cứ. Số trong tệp được tính tay theo quy tắc hạch toán, không lấy từ kết quả chạy phần mềm; phần mềm đang cho ra đúng các số này trên cả hai đường chạy (cũ và UAR). Nếu số tính tay sai nghiệp vụ thì cả tệp lẫn phần mềm cùng phải sửa, nên phần cần Thủy xem là **nghiệp vụ có đúng không**, không phải phần mềm có chạy không.

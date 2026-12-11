@@ -2,7 +2,7 @@
   "schema": "phase-045-fixture@1",
   "id": "s045-4-lo-han-dung",
   "stamp": "[2026-12-10 11:47 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 7: lô và hạn dùng — xuất theo hạn gần nhất trước (FEFO), trả lại về đúng lô; số mong đợi tính tay",
-  "status": "CHỜ KÝ — người ký đối soát @Thuy2k (Q045-2) xác nhận phần expected",
+  "status": "BỎ QUA KÝ — chủ dự án 2026-12-11: 'bỏ qua việc của Thủy … bypass'; số mong đợi tính tay, test chặn tái phát giữ nguyên",
   "about": "Một đơn vị mới, chi nhánh CN01, tháng 10/2026: mua một mặt hàng hai lô (A01 hạn 31/01/2027, B02 hạn 31/12/2026), bán 12 hộp không ghi lô, khách trả lại 3 hộp. Serial cho hàng hoá: app chưa có bảng (docs/nghiep-vu/47 §4.4) ⇒ không đo.",
   "documents": [
     {
