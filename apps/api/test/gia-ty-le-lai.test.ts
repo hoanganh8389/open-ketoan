@@ -125,4 +125,16 @@ describe('Giá bán theo tỷ lệ lãi (API)', () => {
     expect(ds.find((x) => x.code === 'TL-G1')?.pct).toBeNull();
     expect(ds.find((x) => x.code === 'TL-SUA')?.pct).toBe(20);
   });
+
+  it('TN8: lãi thực tế — nhãn B: P2 (12.000 gồm thuế 10%, vốn 7.777) 40,3%; P3 (20.000, vốn 10.000) 81,8%; nhóm G1 chưa khai → đang áp theo nhãn B 30%', async () => {
+    type Ket = { name: string; pct: number | null; applied: { pct: number; from: string } | null; rows: { sku: string; markup: number | null }[] };
+    const b = (await call<{ data: Ket }>(t, 'GET', '/api/v1/catalog/sale-markups/insight?kind=brand&code=TL-B')).body.data;
+    expect(b.rows.map((x) => [x.sku, x.markup])).toEqual([['TL-P2', 40.3], ['TL-P3', 81.8]]);
+    const g = (await call<{ data: Ket }>(t, 'GET', '/api/v1/catalog/sale-markups/insight?kind=group&code=TL-G1')).body.data;
+    expect(g).toMatchObject({ pct: null, applied: { pct: 30, from: 'nhãn Nhãn B' } });
+    const n = (await call<{ data: Ket }>(t, 'GET', '/api/v1/catalog/sale-markups/insight?kind=industry&code=TL-SUA')).body.data;
+    expect(n.rows.find((x) => x.sku === 'TL-P1')?.markup).toBe(27.3); // 14.000 áp dụng ở TN5
+    expect(n.rows.find((x) => x.sku === 'TL-P5')?.markup).toBeNull(); // chưa có giá vốn
+    expect((await call(t, 'GET', '/api/v1/catalog/sale-markups/insight?kind=group&code=KHONG-CO')).status).toBe(404);
+  });
 });

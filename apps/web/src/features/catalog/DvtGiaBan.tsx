@@ -15,6 +15,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import { Field, Modal } from '@/components/ui';
 import { giaTheoLai, type GoiYLai } from './GiaTheoTyLeLai';
+import { BieuDoLaiThuc } from './BieuDoLaiThuc';
+import { BarChart3 } from 'lucide-react';
 import { useBranches } from '@/components/filters';
 import './dvt-gia-ban.css';
 
@@ -116,6 +118,8 @@ export function GiaBan({ units, prices, lists, shown: shownAll, setShown, setPri
   const company = lists.find((l) => l.isCompany);
   const shown = onlyCompany ? shownAll.filter((c) => c === company?.code) : shownAll;
   const [adding, setAdding] = useState(false);
+  const [xemLai, setXemLai] = useState(false); // [2026-12-11 10:00 PM Nguyễn Văn Thủy] GIABAN — biểu đồ lãi thực tế của nhóm (đóng góp)
+  const nutLai = lai?.node ? <button type="button" data-view-ok className="btn btn-xs" title="Xem lãi thực tế các mã cùng nhóm (biểu đồ)" onClick={() => setXemLai(true)}><BarChart3 size={13} /> Lãi thực tế</button> : null;
   const listName = new Map(lists.map((l) => [l.code, l]));
   const hidden = lists.filter((l) => l.isActive && !shown.includes(l.code));
   /** Dán từ Excel: nhiều số cách nhau bằng Tab / xuống dòng → điền sang phải (ĐVT) và xuống dưới (bảng giá). */
@@ -145,8 +149,10 @@ export function GiaBan({ units, prices, lists, shown: shownAll, setShown, setPri
               </span>
               <button type="button" className="btn btn-xs" disabled={!trong.length} title={trong.length ? `Điền ${trong.length} ô trống của ${company.name}` : 'Các ô bảng giá công ty đã có giá — sửa tay nếu muốn đổi'}
                 onClick={() => trong.forEach((g) => setPrice(company.code, g.unit, g.gia))}>Điền giá công ty</button>
+              {nutLai}
             </div>);
-        })() : lai.why ? <div className="muted" style={{ fontSize: 12, padding: '6px 10px' }}>{lai.why}</div> : null)}
+        })() : lai.why ? <div className="muted" style={{ fontSize: 12, padding: '6px 10px', display: 'flex', gap: 8, alignItems: 'center' }}>{lai.why}{nutLai}</div> : null)}
+        {xemLai && lai?.node && <BieuDoLaiThuc kind={lai.node.kind} code={lai.node.code} onClose={() => setXemLai(false)} />}
         {!sorted.length ?<div className="muted" style={{ padding: 8 }}>Khai ĐVT ở thẻ Đơn vị tính trước.</div> : !company ? <TaoBangGiaCongTy lists={lists} onDone={(c) => setShown((x) => [...new Set([c, ...x])])} /> : (
           <div style={{ overflowX: 'auto' }}>
             <table className="dvt-price">

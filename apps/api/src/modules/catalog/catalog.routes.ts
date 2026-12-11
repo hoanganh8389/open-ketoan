@@ -36,7 +36,7 @@ import {
 } from './catalog.service.js';
 import { inferSkuCodes, nextPrefixSku, nextSku, SKU_RULE, tienToNhom } from './sku-rule.js';
 import { importProducts } from './catalog-import.js';
-import { listMarkups, previewMarkupPrices, saveMarkups, vonBinhQuan } from './gia-ty-le-lai.js'; // [2026-12-11 06:00 PM Nguyễn Văn Thủy] GIABAN (đóng góp)
+import { listMarkups, previewMarkupPrices, saveMarkups, vonBinhQuan, markupInsight } from './gia-ty-le-lai.js'; // [2026-12-11 06:00 PM Nguyễn Văn Thủy] GIABAN (đóng góp)
 import { itemHints } from '../products/item.hints.js';
 import { recordWarnAck } from '@ketoan/legacy/catalog-warn';
 import { ghiKiem } from '@bizcity/platform/core/nhat-ky-kiem';
@@ -133,6 +133,12 @@ export async function catalogRoutes(app: FastifyInstance): Promise<void> {
     handler: async (req) => ok(await listMarkups(db, authOf(req).tenantId)),
   });
   // [2026-12-11 08:30 PM Nguyễn Văn Thủy] GIABAN — giá vốn bình quân hiện tại của một mã (form khai mặt hàng, bước Bán hàng & giá gợi ý theo tỷ lệ lãi) (đóng góp)
+  // [2026-12-11 10:00 PM Nguyễn Văn Thủy] GIABAN — lãi thực tế các mã của một ngành / nhãn / nhóm (biểu đồ khi khai tỷ lệ lãi) (đóng góp)
+  r.get('/api/v1/catalog/sale-markups/insight', {
+    preHandler: requirePermission('catalog:read'),
+    schema: { tags, summary: 'Lãi thực tế (giá công ty chưa thuế ÷ giá vốn − 1) của các mã trong một ngành / nhãn / nhóm', querystring: z.object({ kind: z.enum(['industry', 'brand', 'group']), code: code.min(1) }) },
+    handler: async (req) => ok(await markupInsight(db, authOf(req).tenantId, req.query.kind, req.query.code)),
+  });
   r.get('/api/v1/catalog/sale-markups/cost', {
     preHandler: requirePermission('catalog:read'),
     schema: { tags, summary: 'Giá vốn bình quân (ĐVT gốc, chưa thuế) kỳ đã tính gần nhất của một mã; null = chưa có', querystring: z.object({ sku: code.min(1) }) },

@@ -6,6 +6,8 @@ import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import { ErrorBox, Loading, Modal, NumInput } from '@/components/ui';
+import { BarChart3 } from 'lucide-react';
+import { BieuDoLaiThuc } from './BieuDoLaiThuc';
 
 interface Markup { kind: 'industry' | 'brand' | 'group'; code: string; name: string; parentCode: string | null; isActive: boolean; pct: number | null }
 interface DongDeXuat { sku: string; name: string; unit: string; ratio: number; isDefault: boolean; cost: number | null; costPeriod: string; pct: number | null; pctFrom: string; taxRate: number;
@@ -14,7 +16,7 @@ const vnd = (n: number | null | undefined) => (n === null || n === undefined ? '
 const key = (m: { kind: string; code: string }) => `${m.kind}|${m.code}`;
 
 /** Gợi ý giá bán theo tỷ lệ lãi cho form khai mặt hàng (bước Bán hàng & giá). cost = giá vốn ĐVT gốc, chưa thuế. */
-export type GoiYLai = { ok: true; pct: number; from: string; tax: number; cost: number; costFrom: string } | { ok: false; why: string };
+export type GoiYLai = ({ ok: true; pct: number; from: string; tax: number; cost: number; costFrom: string } | { ok: false; why: string }) & { node?: { kind: string; code: string } };
 /** Làm tròn lên bội 1.000 đ (cùng công thức với máy chủ). */
 export const lenNghin = (v: number) => Math.ceil(Math.round(v) / 1000) * 1000;
 export const giaTheoLai = (g: Extract<GoiYLai, { ok: true }>, ratio: number) => lenNghin(Math.round(g.cost * ratio) * (1 + g.pct / 100) * (1 + g.tax / 100));
@@ -27,8 +29,9 @@ export function useGoiYLai(o: { sku: string; isNew: boolean; groupCode: string |
   const c = useQuery({ queryKey: ['sale-markup-cost', o.sku], enabled: !o.isNew && Boolean(o.sku), queryFn: () => api.get<{ cost: number; period: string } | null>('/api/v1/catalog/sale-markups/cost', { sku: o.sku }) });
   const ds = m.data ?? [];
   const lay = ([['group', o.groupCode, 'nhóm'], ['brand', o.brandCode, 'nhãn'], ['industry', o.industryCode, 'ngành']] as const)
-    .map(([k, code, ten]) => { const x = code ? ds.find((y) => y.kind === k && y.code === code) : undefined; return x && x.pct !== null ? { pct: x.pct, from: `${ten} ${x.name}` } : null; }).find(Boolean);
-  if (!lay) return { ok: false, why: m.isLoading ? '' : 'Nhóm / nhãn / ngành của mã chưa khai tỷ lệ lãi (Bảng giá bán › Tỷ lệ lãi theo nhóm hàng).' };
+    .map(([k, code, ten]) => { const x = code ? ds.find((y) => y.kind === k && y.code === code) : undefined; return x && x.pct !== null ? { pct: x.pct, from: `${ten} ${x.name}`, node: { kind: x.kind, code: x.code } } : null; }).find(Boolean);
+  const nhom = o.groupCode ? { kind: 'group', code: o.groupCode } : undefined;
+  if (!lay) return { ok: false, node: nhom, why: m.isLoading ? '' : 'Nhóm / nhãn / ngành của mã chưa khai tỷ lệ lãi (Bảng giá bán › Tỷ lệ lãi theo nhóm hàng).' };
   if (c.data) return { ok: true, ...lay, tax: o.taxRate, cost: c.data.cost, costFrom: `giá vốn bình quân kỳ ${c.data.period}` };
   const mua = o.ncc.find((r) => r.partnerCode && r.price);
   const ratio = mua ? o.units.find((u) => u.unit === mua.unit)?.ratio || 1 : 1;
@@ -36,7 +39,7 @@ export function useGoiYLai(o: { sku: string; isNew: boolean; groupCode: string |
     const thue = mua.taxCode ? o.rateOf(mua.taxCode) : o.taxRate;
     return { ok: true, ...lay, tax: o.taxRate, cost: (mua.incVat ? mua.price / (1 + thue / 100) : mua.price) / ratio, costFrom: `giá mua ${mua.partnerCode}` };
   }
-  return { ok: false, why: c.isLoading ? '' : 'Chưa có giá vốn — khai giá mua ở bước Khai báo giá mua để gợi ý theo tỷ lệ lãi.' };
+  return { ok: false, node: lay.node, why: c.isLoading ? '' : 'Chưa có giá vốn — khai giá mua ở bước Khai báo giá mua để gợi ý theo tỷ lệ lãi.' };
 }
 
 export function TyLeLaiNhom({ onClose }: { onClose: () => void }) {
@@ -44,6 +47,9 @@ export function TyLeLaiNhom({ onClose }: { onClose: () => void }) {
   const q = useQuery({ queryKey: ['sale-markups'], queryFn: () => api.get<Markup[]>('/api/v1/catalog/sale-markups') });
   const [sua, setSua] = useState<Map<string, number | null>>(new Map());
   const [tim, setTim] = useState('');
+  // [2026-12-11 10:00 PM Nguyễn Văn Thủy] GIABAN — bấm biểu đồ ở dòng: xem lãi thực tế của cấp đó, "Lấy trung vị" điền vào ô % (đóng góp)
+  const [xem, setXem] = useState<Markup | null>(null);
+  const datPct = (m: Markup, n: number | null) => setSua((x) => { const y = new Map(x); if (n === m.pct || (n === null && m.pct === null)) y.delete(key(m)); else y.set(key(m), n); return y; });
   const ghi = useMutation({
     mutationFn: () => api.put<{ changed: number }>('/api/v1/catalog/sale-markups', { rows: [...sua.entries()].map(([k, pct]) => { const [kind, ...c] = k.split('|'); return { kind, code: c.join('|'), pct }; }) }),
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ['sale-markups'] }); void qc.invalidateQueries({ queryKey: ['markup-preview'] }); onClose(); },
@@ -77,20 +83,22 @@ export function TyLeLaiNhom({ onClose }: { onClose: () => void }) {
       {q.isLoading ? <Loading /> : (
         <div style={{ maxHeight: '60vh', overflow: 'auto' }}>
           <table className="mh-mini tll-bang" style={{ width: '100%' }}>
-            <thead><tr><th>Ngành / nhãn / nhóm hàng</th><th className="num" style={{ width: 140 }}>% lãi</th><th style={{ width: 150 }}>Đang áp</th></tr></thead>
+            <thead><tr><th>Ngành / nhãn / nhóm hàng</th><th className="num" style={{ width: 140 }}>% lãi</th><th style={{ width: 150 }}>Đang áp</th><th style={{ width: 44 }} /></tr></thead>
             <tbody>{dong.map(({ m, cap, theo }) => {
               const v = pctOf(m);
               return (
                 <tr key={key(m)} className={cap === 0 ? 'tll-nganh' : ''}>
                   <td style={{ paddingLeft: 8 + cap * 18 }}>{m.name} <span className="muted mono" style={{ fontSize: 11 }}>{m.code}</span></td>
-                  <td className="num"><NumInput value={v} decimals={2} blankZero={false} onChange={(n) => setSua((x) => { const y = new Map(x); if (n === m.pct || (n === null && m.pct === null)) y.delete(key(m)); else y.set(key(m), n); return y; })} /></td>
+                  <td className="num"><NumInput value={v} decimals={2} blankZero={false} onChange={(n) => datPct(m, n)} /></td>
                   <td className="muted" style={{ fontSize: 12 }}>{v !== null ? <b className="mh-ok">{v}%</b> : theo ? `theo ${theo}` : 'chưa khai'}</td>
+                  <td><button type="button" className="btn btn-xs" title="Xem lãi thực tế các mã của cấp này (biểu đồ) trước khi khai %" onClick={() => setXem(m)}><BarChart3 size={14} /></button></td>
                 </tr>);
             })}
-              {!dong.length && <tr><td colSpan={3} className="muted">Không có nhóm hàng khớp.</td></tr>}</tbody>
+              {!dong.length && <tr><td colSpan={4} className="muted">Không có nhóm hàng khớp.</td></tr>}</tbody>
           </table>
         </div>)}
       </div>
+      {xem && <BieuDoLaiThuc kind={xem.kind} code={xem.code} onClose={() => setXem(null)} onPick={(n) => datPct(xem, n)} />}
     </Modal>
   );
 }

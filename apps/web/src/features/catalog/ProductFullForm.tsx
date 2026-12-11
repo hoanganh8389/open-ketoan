@@ -69,7 +69,8 @@ const EMPTY: FullProduct = {
   sku: '', name: '', unit: '', note: '', groupCode: null, industryCode: null, brandCode: null, typeCode: null,
   taxOutCode: null, taxInCode: null, exciseRate: null, isActive: true,
   barcode: '', imageUrl: '', description: '', weightKg: null, origin: '', shelfLife: null,
-  isMain: false, isUnder24m: false, noSale: false, exportAdjust: false, isKct: false, trackIdentifier: false,
+  // [2026-12-11 10:00 PM Nguyễn Văn Thủy] GIABAN — mặt hàng mới mặc định Hàng chính (bán theo giá công ty); người khai bỏ tích nếu cần giá chi nhánh (đóng góp)
+  isMain: true, isUnder24m: false, noSale: false, exportAdjust: false, isKct: false, trackIdentifier: false,
   units: [{ unit: '', ratio: 1, isDefault: true, weightKg: null, note: '' }], prices: [],
 };
 
@@ -560,7 +561,7 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
             {flag('isMain', 'Hàng chính', 'Bán theo giá bảng giá công ty, không lấy giá chi nhánh. Bỏ tích: ưu tiên giá chi nhánh rồi tới giá công ty.')}
             {flag('isUnder24m', 'Sữa cho trẻ dưới 24 tháng (Luật thuế)', 'Nghiêm cấm mọi chương trình khuyến mại cho mặt hàng này.')}
             {flag('noSale', 'Không được bán (vật tư chỉ nhập)', 'Không hiện ở màn bán hàng; chỉ nhập kho / dùng nội bộ.')}
-            {flag('exportAdjust', 'Được xuất điều chỉnh dù vẫn bán (BIT1)', 'Cho phép lập phiếu xuất điều chỉnh với mặt hàng đang bán.')}
+            {/* [2026-12-11 10:00 PM Nguyễn Văn Thủy] GIABAN — bỏ ô "Được xuất điều chỉnh dù vẫn bán (BIT1)": xuất điều chỉnh lấy ở chương trình khuyến mại riêng; giá trị cũ giữ nguyên khi ghi (đóng góp) */}
           </div>
         </fieldset>
       )}
@@ -675,7 +676,7 @@ const BaCotLazy = lazy(() => import('./NhomHangPage').then((m) => ({ default: m.
 // [2026-11-12 Nguyễn Văn Thủy] bước Xem lại khi thêm mặt hàng (đóng góp)
 function XemLai({ v, groupLabel, vatLabel, baseUnit, companyPrice, companyName, ncc }: { v: FullProduct; groupLabel: string; vatLabel: string; baseUnit: string; companyPrice?: number | null; companyName?: string; ncc: NccTam[] }) {
   const units = v.units.filter((u) => u.unit.trim());
-  const flags = [v.isMain && 'Hàng chính', v.isUnder24m && 'Sữa trẻ dưới 24 tháng', v.noSale && 'Không được bán', v.exportAdjust && 'Được xuất điều chỉnh'].filter(Boolean) as string[];
+  const flags = [v.isMain && 'Hàng chính', v.isUnder24m && 'Sữa trẻ dưới 24 tháng', v.noSale && 'Không được bán'].filter(Boolean) as string[];
   const row = (k: string, val: React.ReactNode) => <div className="xl-row"><span>{k}</span><b>{val || <span className="muted" style={{ fontWeight: 400 }}>—</span>}</b></div>;
   return (
     <div className="full xem-lai">

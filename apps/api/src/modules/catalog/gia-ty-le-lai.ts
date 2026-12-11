@@ -91,3 +91,36 @@ export async function previewMarkupPrices(trx: Db, tenantId: string, code: strin
   });
   return { code: list.code, isCompany: list.is_company, rows };
 }
+
+// [2026-12-11 10:00 PM Nguyễn Văn Thủy] GIABAN — lãi thực tế của một ngành / nhãn / nhóm để khai % có căn cứ: mỗi mã đang bán có giá công ty
+// (ĐVT bán chính) và giá vốn → lãi thực = giá bán chưa thuế ÷ giá vốn − 1. Biểu đồ phân bố + danh sách mã lãi thấp nhất ở màn Tỷ lệ lãi (đóng góp)
+export interface DongLaiThuc { sku: string; name: string; unit: string; cost: number | null; price: number | null; taxRate: number; markup: number | null }
+export async function markupInsight(trx: Db, tenantId: string, kind: Loai, code: string) {
+  const ds = await listMarkups(trx, tenantId);
+  const node = ds.find((x) => x.kind === kind && x.code === code);
+  if (!node) throw Errors.notFound(`${TEN_LOAI[kind]} ${code}`);
+  // % đang áp cho cấp này: tự khai, không thì lấy cấp trên (nhóm → nhãn → ngành).
+  const cha = (k: Loai, c: string | null) => (c ? ds.find((x) => x.kind === k && x.code === c) : undefined);
+  const chuoi = [node, ...(kind === 'group' ? [cha('brand', node.parentCode)] : []), ...(kind !== 'industry' ? [cha('industry', kind === 'group' ? cha('brand', node.parentCode)?.parentCode ?? null : node.parentCode)] : [])];
+  const ap = chuoi.find((x) => x && x.pct !== null);
+  const company = await trx.selectFrom('price_lists').select('code').where('tenant_id', '=', tenantId).where('is_company', '=', true).executeTakeFirst();
+  const thue = new Map((await trx.selectFrom('tax_codes').select(['code', 'rate']).where('tenant_id', '=', tenantId).execute()).map((x) => [x.code, toNumber(x.rate)]));
+  const von = await vonBinhQuan(trx, tenantId);
+  const cot = kind === 'group' ? sql.ref('p.group_code') : kind === 'brand' ? sql.ref('p.brand_code') : sql.ref('p.industry_code');
+  const r = await sql<{ sku: string; name: string; unit: string; ratio: string; tax_out_code: string | null; price: string | null }>`
+    SELECT p.sku, p.name, u.unit, u.ratio::text, p.tax_out_code, pp.price::text
+      FROM products p
+      JOIN product_units u ON u.tenant_id = p.tenant_id AND u.sku = p.sku AND u.is_default
+      LEFT JOIN product_prices pp ON pp.tenant_id = p.tenant_id AND pp.price_list_code = ${company?.code ?? ''} AND pp.sku = p.sku AND pp.unit = u.unit
+     WHERE p.tenant_id = ${tenantId} AND p.is_active AND NOT p.no_sale AND ${cot} = ${code}
+     ORDER BY p.sku`.execute(trx);
+  const rows = r.rows.map((x): DongLaiThuc => {
+    const v = von.get(x.sku);
+    const tax = x.tax_out_code ? (thue.get(x.tax_out_code) ?? 0) : 0;
+    const cost = v ? Math.round(v.cost * (toNumber(x.ratio) || 1)) : null;
+    const price = x.price === null ? null : toNumber(x.price);
+    const markup = cost && price ? Math.round(((price / (1 + tax / 100)) / cost - 1) * 1000) / 10 : null;
+    return { sku: x.sku, name: x.name, unit: x.unit, cost, price, taxRate: tax, markup };
+  });
+  return { kind, code, name: node.name, pct: node.pct, applied: ap ? { pct: ap.pct!, from: `${TEN_LOAI[ap.kind]} ${ap.name}` } : null, rows };
+}
