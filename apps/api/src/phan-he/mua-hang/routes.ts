@@ -732,6 +732,15 @@ export const routesWriteActions: AnyActionDef[] = [
     evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
     handler: (ctx, input) => purchaseService.attachInvoiceIn(ctx.data.tx, ctx.legacyAuth, input.id, input.invoiceId),
   }),
+  // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — đánh dấu lại ô Hoá đơn của phiếu nhập (Z ↔ có hoá đơn / bảng kê): số cấp lại đúng dải, sổ kho mang cờ mới (đóng góp)
+  defineAction({
+    id: 'mua-hang.purchase.documents-mark-invoice', title: 'Đánh dấu hoá đơn phiếu nhập: đã nhận hoá đơn / kèm bảng kê / nhận sau / Z — phiếu đã ghi sổ thì điều chỉnh + duyệt lại, số phiếu cấp lại đúng dải (body { mode, receivedDate? })', tags,
+    get permission() { return quyenThaoTac('mua-hang.chung-tu', 'duyet'); }, effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
+    input: idParamSchema.extend({ mode: z.enum(['with_goods', 'later', 'list', 'none']), receivedDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }), output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/documents/:id/mark-invoice' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
+    handler: (ctx, input) => purchaseService.danhDauHoaDonIn(ctx.data.tx, ctx.legacyAuth, input.id, input.mode, input.receivedDate),
+  }),
   // [2026-11-15 12:00 AM Nguyễn Văn Thủy] sửa phiếu đã ghi sổ bằng bản điều chỉnh: sổ giữ bản cũ tới khi duyệt bản mới (đóng góp)
   defineAction({
     id: 'mua-hang.purchase.documents-adjust', title: 'Lập điều chỉnh phiếu đã duyệt: về nháp để sửa, sổ giữ bản cũ tới khi duyệt bản điều chỉnh (body { reason })', tags,

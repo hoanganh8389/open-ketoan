@@ -529,6 +529,33 @@ export async function chuyenKhongHoaDon(trx: Db, tenantId: string, q: { branchCo
     .filter((t) => t.lines.some((l) => l.choHoaDon));
 }
 
+/**
+ * [2026-12-11 Nguyễn Văn Thủy] HOADONZ — tồn theo cờ hoá đơn của dòng sổ kho (inventory_movements.hoa_don, 0231): mỗi mã × chi nhánh × phân kho
+ * tồn có hoá đơn (có hoá đơn + bảng kê) và tồn Z (chờ hoá đơn + không hoá đơn) tại ngày; tổng hai phần = tồn (đóng góp)
+ */
+export async function tonTheoHoaDon(trx: Db, tenantId: string, q: { date?: string; branchCodes?: string; skus?: string; chiZ?: boolean }) {
+  const ngay = q.date || new Date().toISOString().slice(0, 10);
+  const cn = (q.branchCodes ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+  const ma = (q.skus ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+  const r = await sql<{ sku: string; name: string; unit: string; branch_code: string; warehouse_code: string; co_hoa_don: string; bang_ke: string; cho_hoa_don: string; khong_hoa_don: string }>`
+    SELECT m.sku, max(m.name) AS name, max(m.unit) AS unit, b.code AS branch_code, m.warehouse_code,
+           sum(m.qty) FILTER (WHERE m.hoa_don = 'co_hoa_don') AS co_hoa_don, sum(m.qty) FILTER (WHERE m.hoa_don = 'bang_ke') AS bang_ke,
+           sum(m.qty) FILTER (WHERE m.hoa_don = 'cho_hoa_don') AS cho_hoa_don, sum(m.qty) FILTER (WHERE m.hoa_don = 'khong_hoa_don') AS khong_hoa_don
+      FROM inventory_movements m JOIN branches b ON b.id = m.branch_id
+     WHERE m.tenant_id = ${tenantId} AND m.doc_date <= ${ngay}::date
+       ${cn.length ? sql`AND b.code = ANY(${cn}::text[])` : sql``} ${ma.length ? sql`AND m.sku = ANY(${ma}::text[])` : sql``}
+     GROUP BY m.sku, b.code, m.warehouse_code
+    HAVING sum(m.qty) <> 0 OR sum(m.qty) FILTER (WHERE m.hoa_don IN ('cho_hoa_don', 'khong_hoa_don')) <> 0
+     ORDER BY m.sku, b.code, m.warehouse_code`.execute(trx);
+  const n = (x: string | null) => Number(x ?? 0);
+  const rows = r.rows.map((x) => {
+    const co = n(x.co_hoa_don) + n(x.bang_ke), z = n(x.cho_hoa_don) + n(x.khong_hoa_don);
+    return { sku: x.sku, name: x.name, unit: x.unit, branchCode: x.branch_code, warehouseCode: x.warehouse_code,
+      coHoaDon: n(x.co_hoa_don), bangKe: n(x.bang_ke), choHoaDon: n(x.cho_hoa_don), khongHoaDon: n(x.khong_hoa_don), tonCoHoaDon: co, tonZ: z, ton: co + z };
+  });
+  return q.chiZ ? rows.filter((x) => x.tonZ !== 0) : rows;
+}
+
 export async function phieuKhoRoutes(app: FastifyInstance) {
   const r = app.withTypeProvider<ZodTypeProvider>();
   // [2026-12-09 kiennt] NT-KHO-011 — xem KHO08 / KHO09 theo quyền chi tiết (documents:read kéo theo) để vai Nhân viên (thủ kho) xem được (đóng góp)
@@ -553,6 +580,12 @@ export async function phieuKhoRoutes(app: FastifyInstance) {
     preHandler: read,
     schema: { tags, summary: 'Phiếu chuyển kho không hoá đơn còn hàng chờ hoá đơn mua', querystring: z.object({ branchCode: z.string().max(64).optional() }) },
     handler: async (req) => { const rows = await chuyenKhongHoaDon(db, authOf(req).tenantId, req.query); return ok(rows, { total: rows.length, page: 1, pageSize: rows.length }); },
+  });
+  r.get('/api/v1/kho/ton-theo-hoa-don', {
+    preHandler: read,
+    schema: { tags, summary: 'Tồn theo cờ hoá đơn của dòng sổ kho: tồn có hoá đơn (gồm bảng kê) và tồn Z (chờ / không hoá đơn) theo mã × chi nhánh × kho tại ngày',
+      querystring: z.object({ date: day.optional(), branchCodes: z.string().max(2000).optional(), skus: z.string().max(20000).optional(), chiZ: z.enum(['1', '0', 'true', 'false']).optional().transform((x) => x === '1' || x === 'true') }) },
+    handler: async (req) => { const rows = await tonTheoHoaDon(db, authOf(req).tenantId, req.query); return ok(rows, { total: rows.length, page: 1, pageSize: rows.length }); },
   });
   r.get('/api/v1/kho/truy-vet', {
     preHandler: read,

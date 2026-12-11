@@ -173,7 +173,7 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
     if (over.length && !chanXuatAm && !(await hoiXacNhan({ tieuDe: 'Vượt tồn ở kho xuất', noiDung: `${over.map((s) => `${s} (cần ${qtyText(usedBySku.get(s))}, tồn ${qtyText(stock[s])})`).join(', ')}. Vẫn ghi phiếu?`, dongY: 'Vẫn ghi' }))) return;
     onSave({
       docNo: v.docNo, docDate: v.docDate, fromBranchCode: v.fromBranchCode, fromWarehouse: v.fromWarehouse, toBranchCode: v.toBranchCode, toWarehouse: v.toWarehouse,
-      reasonCode: khongHdSkus.length ? 'KHONG-HD' : v.reasonCode === 'KHONG-HD' ? undefined : v.reasonCode, note: v.note, lines: v.lines, receiveNow: draftLike ? receiving : undefined, mode: draftLike ? mode ?? 'ship' : undefined,
+      reasonCode: khongHdSkus.length || v.reasonCode === 'KHONG-HD' ? 'KHONG-HD' : v.reasonCode, note: v.note, lines: v.lines, receiveNow: draftLike ? receiving : undefined, mode: draftLike ? mode ?? 'ship' : undefined,
     }, close);
   };
   const totalQty = round4(v.lines.reduce((s, l) => s + (l.qty || 0), 0));
@@ -240,7 +240,11 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
             {/* [2026-12-07 Nguyễn Văn Thủy] KHO — chuyển kho KHÔNG chọn lý do: hàng còn chờ hoá đơn mua (nhập trước) thì phần mềm tự đánh dấu
                 "Chuyển kho không hoá đơn" theo chứng từ thực tế, đầu nhận ghi "Nhận kho không hoá đơn", theo dõi ở KHO10 (đóng góp) */}
             {khongHdSkus.length > 0 && <div className="field span4"><label title="Tự nhận ra theo phiếu nhập kho chưa có hoá đơn mua của chi nhánh xuất">Hàng chưa hoá đơn</label>
-              <small className="muted" title={khongHdSkus.join(', ')}>{khongHdSkus.length} mã chưa có hoá đơn mua — phiếu ghi "Chuyển kho không hoá đơn", theo dõi ở KHO10</small></div>}
+              <small className="muted" title={khongHdSkus.join(', ')}>{khongHdSkus.length} mã chưa có hoá đơn mua — phiếu ghi "Chuyển kho Z (không hoá đơn)", theo dõi ở KHO10</small></div>}
+            {/* [2026-12-11 Nguyễn Văn Thủy] HOADONZ — người lập tự chọn chuyển kho Z: số phiếu đuôi Z (dải riêng), dòng hàng trong kho mang cờ không hoá đơn (đóng góp) */}
+            <div className="field span4"><label className="row" style={{ gap: 6, fontWeight: 400 }} title={'Chuyển kho Z = hàng không hoá đơn: số phiếu đuôi Z (dải riêng, đồng bộ thuế loại ra), dòng hàng hai đầu mang cờ không hoá đơn để tính tồn Z.\nHàng chưa có chứng từ mua thì phần mềm tự đánh dấu.'}>
+              <input type="checkbox" disabled={readOnly || khongHdSkus.length > 0} title={khongHdSkus.length > 0 ? 'Hàng chưa có hoá đơn mua — phần mềm tự đánh dấu chuyển kho Z' : readOnly ? 'Phiếu đã duyệt: không đổi' : 'Đánh dấu chuyển kho Z (không hoá đơn)'}
+                checked={khongHdSkus.length > 0 || v.reasonCode === 'KHONG-HD'} onChange={(e) => set({ reasonCode: e.target.checked ? 'KHONG-HD' : undefined })} /> Chuyển kho Z (không hoá đơn)</label></div>
           </NhomThongTin>
           <NhomThongTin ten="Chứng từ" className="nhom-ct">
             <div className="field"><label>Số chứng từ</label><input className="input mono" value={v.docNo} placeholder="Tự sinh" onChange={(e) => set({ docNo: e.target.value.trim() })} /></div>
