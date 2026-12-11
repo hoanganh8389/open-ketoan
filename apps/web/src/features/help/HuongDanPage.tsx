@@ -106,7 +106,7 @@ export function HuongDanPage() {
       </div>
       {pkg && (
         <Modal wide title={`Nhập thẻ hướng dẫn — ${pkg.name}`} onClose={() => setPkg(null)} footer={<>
-          <button className="btn btn-primary" disabled={busy || (!pkg.preview.counts.new && !pkg.preview.counts.update && !pkg.preview.counts.placesChanged)} onClick={() => void doImport()}>{busy ? 'Đang nhập…' : 'Nhập (ghi đè)'}</button>
+          <button className="btn btn-primary" disabled={busy || (!pkg.preview.counts.new && !pkg.preview.counts.update && !pkg.preview.counts.placesChanged)} title={!busy && !pkg.preview.counts.new && !pkg.preview.counts.update && !pkg.preview.counts.placesChanged ? 'Gói không có mục mới, mục sửa hay chỗ đặt đổi so với bản đang có — không có gì để nhập' : undefined} onClick={() => void doImport()}>{busy ? 'Đang nhập…' : 'Nhập (ghi đè)'}</button>
           <button className="btn" onClick={() => setPkg(null)}>Thoát</button>
         </>}>
           <div className="full">
@@ -214,10 +214,10 @@ function ThanhCongCu({ ed, onChange }: { ed: React.RefObject<HTMLDivElement>; on
   return (
     <div className="hd-tools">
       <select className="select input" defaultValue="" onChange={(e) => { ed.current?.focus(); cmd('formatBlock', e.target.value); e.target.value = ''; onChange(); }} title="Kiểu đoạn">
-        <option value="" disabled>Kiểu đoạn</option><option value="p">Đoạn thường</option><option value="h2">Tiêu đề lớn</option><option value="h3">Tiêu đề nhỏ</option><option value="blockquote">Khung ghi chú</option>
+        <option value="" disabled title="Nhãn của danh sách — chọn một kiểu đoạn bên dưới">Kiểu đoạn</option><option value="p">Đoạn thường</option><option value="h2">Tiêu đề lớn</option><option value="h3">Tiêu đề nhỏ</option><option value="blockquote">Khung ghi chú</option>
       </select>
       <select className="select input" defaultValue="" onChange={(e) => { ed.current?.focus(); cmd('fontSize', e.target.value); e.target.value = ''; onChange(); }} title="Cỡ chữ">
-        <option value="" disabled>Cỡ chữ</option><option value="2">Nhỏ</option><option value="3">Vừa</option><option value="4">Lớn</option><option value="5">Rất lớn</option><option value="6">Cực lớn</option>
+        <option value="" disabled title="Nhãn của danh sách — chọn một cỡ chữ bên dưới">Cỡ chữ</option><option value="2">Nhỏ</option><option value="3">Vừa</option><option value="4">Lớn</option><option value="5">Rất lớn</option><option value="6">Cực lớn</option>
       </select>
       <button className="btn btn-sm" onMouseDown={run(() => cmd('bold'))} title="Đậm (Ctrl+B)"><b>Đ</b></button>
       <button className="btn btn-sm" onMouseDown={run(() => cmd('italic'))} title="Nghiêng (Ctrl+I)"><i>N</i></button>
@@ -238,3 +238,4 @@ function ThanhCongCu({ ed, onChange }: { ed: React.RefObject<HTMLDivElement>; on
     </div>
   );
 }
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] UI-1-TIEN-ICH — R-BLOCK-1: nút / ô bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)
