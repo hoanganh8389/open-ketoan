@@ -118,7 +118,7 @@ export function BoThamSo({ value, onApply, id, bridge }: Partial<BoThamSoProps> 
             <span className="muted bo-ts-ky">{presetOf(cur.from, cur.to) ? `Kỳ lưu theo "${kyLabel(presetOf(cur.from, cur.to))}" — tự đổi theo ngày mở` : 'Kỳ lưu đúng ngày đang chọn'}</span>
           )}
           <div className="row" style={{ gap: 6 }}>
-            <button type="submit" className="btn btn-sm btn-primary" disabled={!ten.trim()}>Lưu</button>
+            <button type="submit" className="btn btn-sm btn-primary" disabled={!ten.trim()} title={ten.trim() ? undefined : 'Nhập tên bộ tham số để lưu'}>Lưu</button>
             <button type="button" className="btn btn-sm" onClick={() => setTen(null)}>Huỷ</button>
           </div>
         </form>
@@ -126,3 +126,4 @@ export function BoThamSo({ value, onApply, id, bridge }: Partial<BoThamSoProps> 
     </div>
   );
 }
+// [2026-12-11 11:54 PM Johnny Chu - Chu Hoàng Anh] UI-1-THANH-PHAN — R-BLOCK-1: nút bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)

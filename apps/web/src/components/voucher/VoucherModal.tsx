@@ -95,7 +95,7 @@ export function VoucherModal({ title, titleExtra, existing, readOnly, saving, on
           <button className="btn btn-sm btn-ghost" title="Đóng" onClick={onClose}><X size={16} /></button>
         </div>
         <div className="vf-toolbar">
-          {printSlot ?? (onPrint && <button disabled={!existing} onClick={onPrint}><Printer size={15} /> In</button>)}
+          {printSlot ?? (onPrint && <button disabled={!existing} title={existing ? undefined : 'Ghi chứng từ trước rồi mới in'} onClick={onPrint}><Printer size={15} /> In</button>)}
           {onExport && <button onClick={onExport}><Download size={15} /> Xuất</button>}
           {extraButtons?.map((b) => <button key={b.key} disabled={b.disabled} title={b.title} onClick={b.onClick}>{b.icon}{b.label}</button>)}
         </div>
@@ -110,7 +110,7 @@ export function VoucherModal({ title, titleExtra, existing, readOnly, saving, on
           {kl.banner}
           <button className="btn" onClick={onClose}>Hủy</button>
           <button className={onSaveNew ? 'btn' : 'btn btn-primary'} disabled={readOnly || saving} onClick={onSave} title="Ctrl + S"><Save size={15} /> Ghi</button>
-          {onSaveNew && <button className="btn btn-primary" disabled={readOnly || saving} onClick={onSaveNew}><Save size={15} /> Ghi và thêm</button>}
+          {onSaveNew && <button className="btn btn-primary" disabled={readOnly || saving} title={readOnly ? (readOnlyText ?? 'Chứng từ chỉ xem, không sửa được') : undefined} onClick={onSaveNew}><Save size={15} /> Ghi và thêm</button>}
         </div>
       </div>
     </div>
@@ -180,3 +180,4 @@ export function useVoucherSave<T extends { docNo: string; status?: string }>({ e
   const error = problem ?? (save.error ? errorText(save.error) : remove.error ? errorText(remove.error) : null);
   return { doSave, doDelete, saving: save.isPending || remove.isPending, error, setProblem, advisories: gate.advisories };
 }
+// [2026-12-11 11:54 PM Johnny Chu - Chu Hoàng Anh] UI-1-THANH-PHAN — R-BLOCK-1: nút bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)

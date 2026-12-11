@@ -148,7 +148,7 @@ export function VoucherListPage<R extends { id: string; docKey: string }>({
             <button disabled={busy} onClick={() => { const r = one(); if (r) run(async () => { openNextInEdit(); await onOpen(r); }); }}><Pencil size={15} /> Sửa</button>
             {onCopy && <button disabled={!canWrite || busy} onClick={() => { const r = one(); if (r) run(async () => { setNotice(null); await onCopy(r); }); }}><Copy size={15} /> Copy</button>}
             <button className="btn-nap" onClick={() => void query.refetch()}><RefreshCw size={15} /> Làm mới</button>
-            <button disabled={!rows.length} onClick={() => exportRef.current?.()}><Download size={15} /> Xuất</button>
+            <button disabled={!rows.length} title={rows.length ? undefined : 'Không có dòng nào để xuất'} onClick={() => exportRef.current?.()}><Download size={15} /> Xuất</button>
             {extraToolbar?.(picked, run)}
           </div>
           {notice && <div className="alert alert-ok" style={{ margin: 8 }}>{notice}</div>}
@@ -179,3 +179,4 @@ export function VoucherListPage<R extends { id: string; docKey: string }>({
 /** Ngày giờ ngắn cho cột Ngày tạo / Ngày sửa. */
 // [2026-12-07 11:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T2: dùng lại dateTime chung (dd/mm/yyyy HH:mm giờ Việt Nam), bỏ kiểu thứ ba (đóng góp)
 export const dateTimeShort = (s: string | null) => dateTime(s);
+// [2026-12-11 11:54 PM Johnny Chu - Chu Hoàng Anh] UI-1-THANH-PHAN — R-BLOCK-1: nút bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)
