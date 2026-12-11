@@ -1,7 +1,7 @@
--- [2026-12-11 11:41 AM Johnny Chu - Chu Hoàng Anh] NT-BH-115 — duyệt migration 0231 khung nhìn đọc tồn theo lô cho bot bán online (giao quyền: Võ Hoàng đóng dấu thay)
+-- [2026-12-11 11:41 AM Johnny Chu - Chu Hoàng Anh] NT-BH-115 — duyệt migration 0232 khung nhìn đọc tồn theo lô cho bot bán online (giao quyền: Võ Hoàng đóng dấu thay)
 -- [2026-12-11 11:41 AM Võ Hoàng] NT-BH-115 — khung nhìn đọc tồn hiện có theo chi nhánh × kho × lô (số lô + hạn dùng) để module pos báo hạn dùng cho bot (đóng góp)
 -- =============================================================================
--- 0231 Tồn theo lô (docs/nghiem-thu/ban-hang/NT-BH-115-han-dung-cho-bot.md, chốt 11/12 câu C4).
+-- 0232 Tồn theo lô (docs/nghiem-thu/ban-hang/NT-BH-115-han-dung-cho-bot.md, chốt 11/12 câu C4).
 --   Module chỉ đọc được bizcity_read.* (data.read-views). Bot bán online cần biết hàng ở shop còn hạn bao lâu (hoa quả tính ngày, bánh kẹo
 --   tính tháng) — phân lô của Kernel (0098 inventory_lot_moves × item_lots) đang chỉ có ở bảng lõi; 0186 document_lots chỉ gom theo chứng từ.
 --   Cùng khuôn 0044 / 0109 / 0186: security_invoker (RLS đơn vị của bảng gốc vẫn áp), trigger chặn ghi, COMMENT từng cột. Chỉ đọc bảng gốc,
@@ -21,7 +21,7 @@ SELECT lm.tenant_id, b.code AS branch_code, lm.warehouse_code, l.item_id,
  GROUP BY lm.tenant_id, b.code, lm.warehouse_code, l.id, l.item_id, l.sku, l.lot_no, l.exp_date
 HAVING sum(lm.qty) <> 0;
 
-COMMENT ON VIEW bizcity_read.lot_on_hand IS 'Tồn hiện có theo chi nhánh × kho × lô (số lô + hạn dùng), ĐVT nhỏ nhất (chỉ đọc, 0231). Đọc luôn lọc theo chi nhánh và mã.';
+COMMENT ON VIEW bizcity_read.lot_on_hand IS 'Tồn hiện có theo chi nhánh × kho × lô (số lô + hạn dùng), ĐVT nhỏ nhất (chỉ đọc, 0232). Đọc luôn lọc theo chi nhánh và mã.';
 COMMENT ON COLUMN bizcity_read.lot_on_hand.tenant_id IS 'Đơn vị (RLS của bảng gốc).';
 COMMENT ON COLUMN bizcity_read.lot_on_hand.branch_code IS 'Chi nhánh của dòng phân lô.';
 COMMENT ON COLUMN bizcity_read.lot_on_hand.warehouse_code IS 'Kho ('''' = kho mặc định / chưa ghi kho).';

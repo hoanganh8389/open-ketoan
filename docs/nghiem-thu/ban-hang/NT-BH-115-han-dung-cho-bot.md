@@ -9,7 +9,7 @@
 | Ngày tạo | 11/12/2026 |
 | Trạng thái | **Đang làm** (chưa đẩy, chờ gộp PR giữ chỗ) |
 | Liên quan | [NT-BH-109](NT-BH-109-don-online.md) |
-| Trụ cột / tiêu chí | Sau công tắc đơn online. Migration lõi `0231_doc_ton_theo_lo.sql`: view `bizcity_read.lot_on_hand` (security_invoker, chặn ghi). Một cài đặt mới `bizcity.pos.expiry_push_pct` (1–99, mặc định 30). Hai action đọc (quyền `pos:online`). Không thêm quyền |
+| Trụ cột / tiêu chí | Sau công tắc đơn online. Migration lõi `0232_doc_ton_theo_lo.sql`: view `bizcity_read.lot_on_hand` (security_invoker, chặn ghi). Một cài đặt mới `bizcity.pos.expiry_push_pct` (1–99, mặc định 30). Hai action đọc (quyền `pos:online`). Không thêm quyền |
 
 ## 1. Hiện trạng
 

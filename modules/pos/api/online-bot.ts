@@ -134,7 +134,7 @@ export async function customerForBot(tx: Tx, phone: string) {
 }
 
 // [2026-12-11 11:42 AM Võ Hoàng] NGHIEM-THU — NT-BH-115: hạn dùng theo shop cho bot — tổng theo % thời hạn còn lại + danh sách lô của một mã (đóng góp)
-/** Core chưa có khung nhìn 0231 / module chưa chạy lại "module migrate" (chưa được cấp) → không đọc lô, báo cho bot thay vì lỗi. */
+/** Core chưa có khung nhìn 0232 / module chưa chạy lại "module migrate" (chưa được cấp) → không đọc lô, báo cho bot thay vì lỗi. */
 async function canReadLots(tx: Tx): Promise<boolean> {
   return (await sql<{ ok: boolean }>`
     SELECT CASE WHEN to_regclass('bizcity_read.lot_on_hand') IS NULL THEN false ELSE has_table_privilege('bizcity_read.lot_on_hand', 'SELECT') END AS ok`.execute(tx)).rows[0]?.ok === true;
@@ -150,7 +150,7 @@ export async function expiryForBot(tx: Tx, branch: string, skus: readonly string
   const code = (await resolveBranch(tx, branch)).code;
   const today = todayVn();
   const base = { branch: code, date: today, pushPct, rule: `Cần đẩy bán = lô còn dưới ${pushPct}% thời hạn sử dụng của mặt hàng (1 tháng = 30 ngày, 1 năm = 365 ngày)` };
-  if (!(await canReadLots(tx))) return { ...base, items: [], problems: [{ message: 'Kế toán chưa mở khung nhìn tồn theo lô (lõi 0231) — chưa đọc được hạn dùng' }] };
+  if (!(await canReadLots(tx))) return { ...base, items: [], problems: [{ message: 'Kế toán chưa mở khung nhìn tồn theo lô (lõi 0232) — chưa đọc được hạn dùng' }] };
   const list = [...new Set(skus.map((x) => x.trim()).filter(Boolean))].slice(0, 500);
   const wh = await saleWarehouseOf(tx, code);
   const rows = (await sql<{ sku: string; lot_no: string; exp_date: string | null; qty: string }>`

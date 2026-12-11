@@ -1,7 +1,7 @@
 // [2026-12-11 11:48 AM Võ Hoàng] NGHIEM-THU — test tích hợp phiếu NT-BH-115 hạn dùng cho bot (chốt 11/12 câu C4) (đóng góp)
 /**
  * NT-BH-115 — bot đọc hạn dùng hàng ở shop (docs123/ot-chuong/06-RA-SOAT-BOT-09-12.md mục 3 câu C4):
- * - khung nhìn lõi bizcity_read.lot_on_hand (0231): tồn theo chi nhánh × kho × lô;
+ * - khung nhìn lõi bizcity_read.lot_on_hand (0232): tồn theo chi nhánh × kho × lô;
  * - tổng theo mã: còn tốt / cần đẩy bán theo % thời hạn còn lại (thời hạn sử dụng khai ở mặt hàng, mốc bizcity.pos.expiry_push_pct mặc định 30),
  *   quá hạn, không hạn, hạn gần nhất; mặt hàng chưa khai thời hạn thì chỉ hạn gần nhất; danh sách lô khi hỏi một mã;
  * - dùng chung hoa quả (ngày) và bánh kẹo (tháng); công tắc Đơn online tắt → 403; khoá không có pos:online → 403.
