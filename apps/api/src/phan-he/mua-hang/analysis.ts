@@ -14,7 +14,7 @@ import { sql } from 'kysely';
 import {
   ACC, brandMix, brandShare, checkDoc, codeSwaps, computeDoc, creditStatus, docBrand, fefoCheck, findPolicy, termFromRule, orderProgress, postingFor, ratioIn, receiptsOfOrder, scheduleStatus, type OrderLineProgress,
   type Accounts, type Check, type CreditStatus, type ProductUnit, type SupplierProduct, type DocCalc, type Entry, type PDoc, type Policy, type PriceRow, type Product, deliveryBranches, invoicesOf, invoiceQtyBySku, invoiceGrossBySku,
-  TAX_RATE, coDongDichVu, activationOf, activationResult, activationText, contractApplies, periodRange, scopeBranches, phanBoTheoTuan, type RuleHanMucNhan } from '@bizcity/mua-hang-domain';
+  TAX_RATE, coDongDichVu, activationOf, activationResult, activationText, contractApplies, periodRange, scopeBranches, layHanMucTuan, type RuleHanMucNhan } from '@bizcity/mua-hang-domain';
 import { toNumber, type Db } from '../../db/client.js';
 import { FREEZE_KINDS, FREEZE_VERSION, freezeOf, listPolicies, noDueDate, receiptsWithSku, toDoc, type StoredDoc } from './store.js';
 import { listSupplierProducts, unitsOf } from './gia-mua.js';
@@ -436,7 +436,7 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
     for (const { brandCode: brand, share } of brandMix(doc)) {
       const bp0 = findPolicy(policies.filter((p) => !p.scope.partnerCode), 'credit_limit', { date: doc.docDate, brandCode: brand, branchCode: doc.branchCode });
       // [2026-12-11 04:00 PM Nguyễn Văn Thủy] HMTUAN — phân bổ chi nhánh theo TUẦN của ngày phiếu (tuần chưa chỉnh giữ tuần gần nhất trước đó / mặc định) (đóng góp)
-      const pbTuan = bp0 ? phanBoTheoTuan(bp0.rule as unknown as RuleHanMucNhan, doc.docDate) : undefined;
+      const pbTuan = bp0 ? layHanMucTuan(bp0.rule as unknown as RuleHanMucNhan, doc.docDate) : undefined;
       const bp = bp0 && pbTuan ? { ...bp0, rule: { ...bp0.rule, branches: pbTuan.branches } } : bp0;
       const lim = pbTuan?.branches[doc.branchCode];
       if (bp && lim !== undefined) {

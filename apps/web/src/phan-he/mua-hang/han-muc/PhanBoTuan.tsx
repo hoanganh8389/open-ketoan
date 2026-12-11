@@ -2,7 +2,7 @@
 // thấy tổng / chưa phân bổ, đang nợ + chờ duyệt (tuần đang xem), so với tuần trước; Chép tuần trước, Bỏ phân bổ riêng. Tuần đã qua chỉ xem. Quyền riêng "Điều chỉnh hạn mức" (đóng góp)
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Plus, X } from 'lucide-react';
-import { kiemPhanBoTuan, maTuan, ngayCuaTuan, nhanTuan, phanBoTheoTuan, tuanKe, type CreditStatus } from '@bizcity/mua-hang-domain';
+import { kiemPhanBoTuan, maTuan, ngayCuaTuan, nhanTuan, layHanMucTuan, tuanKe, type CreditStatus } from '@bizcity/mua-hang-domain';
 import { NumInput } from '@/components/ui';
 import { BranchPicker } from '@/components/filters';
 import { api, errorText } from '@/lib/api';
@@ -18,12 +18,12 @@ export function PhanBoTuan({ b, coQuyen, onChanged }: { b: NhanHanMuc; coQuyen: 
   const nay = maTuan(today());
   const [tuan, setTuan] = useState(b.week);
   const rule = useMemo(() => ({ limit: b.limit, branches: b.defaultBranches, weeks: b.weeks }), [b]);
-  const pb = phanBoTheoTuan(rule, ngayCuaTuan(tuan).tu);
-  const pbTruoc = phanBoTheoTuan(rule, ngayCuaTuan(tuanKe(tuan, -1)).tu);
+  const pb = layHanMucTuan(rule, ngayCuaTuan(tuan).tu);
+  const pbTruoc = layHanMucTuan(rule, ngayCuaTuan(tuanKe(tuan, -1)).tu);
   const [so, setSo] = useState<Record<string, number>>(pb.branches);
   const [them, setThem] = useState('');
   const [loi, setLoi] = useState(''); const [bao, setBao] = useState<string[]>([]); const [dang, setDang] = useState(false);
-  useEffect(() => { setSo(phanBoTheoTuan(rule, ngayCuaTuan(tuan).tu).branches); setLoi(''); }, [tuan, rule]);
+  useEffect(() => { setSo(layHanMucTuan(rule, ngayCuaTuan(tuan).tu).branches); setLoi(''); }, [tuan, rule]);
   const sua = coQuyen && tuan >= nay;
   const doi = JSON.stringify(so) !== JSON.stringify(pb.branches);
   const tong = Object.values(so).reduce((s, v) => s + v, 0);
@@ -72,7 +72,7 @@ export function PhanBoTuan({ b, coQuyen, onChanged }: { b: NhanHanMuc; coQuyen: 
       <div className={`hmt-tong ${tong > b.limit ? 'mh-bad' : 'muted'}`}>Hạn mức nhãn {vnd(b.limit)} · {tong > b.limit ? `vượt ${vnd(tong - b.limit)}` : `chưa phân bổ ${vnd(b.limit - tong)}`}</div>
       {sua && <div className="row hmt-nut">
         <BranchPicker value={them} onChange={(c) => { setThem(''); if (c && so[c] === undefined) setSo({ ...so, [c]: 0 }); }} placeholder="+ Thêm chi nhánh" style={{ width: 220 }} />
-        <button type="button" className="btn btn-sm" disabled={JSON.stringify(so) === JSON.stringify(pbTruoc.branches)} onClick={() => setSo({ ...pbTruoc.branches })}><Plus size={12} /> Chép tuần trước</button>
+        <button type="button" className="btn btn-sm" disabled={JSON.stringify(so) === JSON.stringify(pbTruoc.branches)} title={JSON.stringify(so) === JSON.stringify(pbTruoc.branches) ? 'Số đang giống hệt tuần trước — không cần chép' : 'Điền lại bảng bằng phân bổ của tuần trước'} onClick={() => setSo({ ...pbTruoc.branches })}><Plus size={12} /> Chép tuần trước</button>
         <span style={{ flex: 1 }} />
         {pb.nguon === 'tuan' && <button type="button" className="btn btn-sm" disabled={dang} title="Tuần này quay về giữ phân bổ tuần trước" onClick={() => void ghi(null)}>Bỏ phân bổ riêng</button>}
         <button type="button" className="btn btn-sm btn-primary" disabled={dang || loiKiem.length > 0 || !doi} title={loiKiem.join('; ') || undefined} onClick={() => void ghi(so)}>Ghi phân bổ tuần</button>

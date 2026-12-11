@@ -6,7 +6,7 @@
  *   hạ dưới số đang nợ → cảnh báo; bỏ phân bổ riêng → quay về; điều chuyển khi đã có phân bổ tuần → ghi vào tuần này; nhật ký trước / sau.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { kiemPhanBoTuan, maTuan, ngayCuaTuan, phanBoTheoTuan, tuanKe } from '@bizcity/mua-hang-domain';
+import { kiemPhanBoTuan, maTuan, ngayCuaTuan, layHanMucTuan, tuanKe } from '@bizcity/mua-hang-domain';
 import { db } from '../src/db/client.js';
 import { call, setupTenant, type TestCtx } from './helpers.js';
 
@@ -22,10 +22,10 @@ describe('Tuần và phân bổ theo tuần (thuần)', () => {
 
   it('TH2: chưa chỉnh tuần nào → mặc định; đã chỉnh tuần 48 → tuần 48 dùng, tuần 50 giữ tuần 48, tuần 47 vẫn mặc định', () => {
     const rule = { limit: 4e9, branches: { A: 2e9, B: 2e9 }, weeks: { '2026-W48': { A: 3e9, B: 1e9 } } };
-    expect(phanBoTheoTuan({ limit: 4e9, branches: { A: 2e9 } }, '2026-12-11')).toMatchObject({ nguon: 'mac-dinh', branches: { A: 2e9 } });
-    expect(phanBoTheoTuan(rule, '2026-11-25')).toMatchObject({ nguon: 'tuan', tuan: '2026-W48', branches: { A: 3e9 } });
-    expect(phanBoTheoTuan(rule, '2026-12-11')).toMatchObject({ nguon: 'tuan-truoc', tuanGoc: '2026-W48', branches: { A: 3e9, B: 1e9 } });
-    expect(phanBoTheoTuan(rule, '2026-11-18').nguon).toBe('mac-dinh');
+    expect(layHanMucTuan({ limit: 4e9, branches: { A: 2e9 } }, '2026-12-11')).toMatchObject({ nguon: 'mac-dinh', branches: { A: 2e9 } });
+    expect(layHanMucTuan(rule, '2026-11-25')).toMatchObject({ nguon: 'tuan', tuan: '2026-W48', branches: { A: 3e9 } });
+    expect(layHanMucTuan(rule, '2026-12-11')).toMatchObject({ nguon: 'tuan-truoc', tuanGoc: '2026-W48', branches: { A: 3e9, B: 1e9 } });
+    expect(layHanMucTuan(rule, '2026-11-18').nguon).toBe('mac-dinh');
   });
 
   it('TH3: tổng 4,5 tỷ vượt hạn mức 4 tỷ → báo thừa 500 triệu; số âm → lỗi; vừa đủ → được', () => {

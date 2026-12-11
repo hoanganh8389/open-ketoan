@@ -14,7 +14,7 @@ import { sql } from 'kysely';
 import {
   type TraceItem, TAX_RATE, priceFor, AGING_BUCKETS, agingBucket, allocate, baseUnitOf, ratioOf, brandMix, brandShare, computeDoc, creditStatus, daysBetween, expiryState, invoiceDueDate, orderInvoice, orderProgress, orderReconcile, rebateFor, sameInvoice, scheduleStatus,
   type LotStock, type Policy,
-  scopeBranches, deliveryBranches, contractApplies, phanBoTheoTuan, type RuleHanMucNhan } from '@bizcity/mua-hang-domain';
+  scopeBranches, deliveryBranches, contractApplies, layHanMucTuan, type RuleHanMucNhan } from '@bizcity/mua-hang-domain';
 import { toNumber, type Db } from '../../db/client.js';
 import { Errors } from '../../core/errors.js';
 import { apBalance, contractUsage, looseDebt, openOf, soleContract, openOfBrand, pendingOf, type Ctx } from './analysis.js';
@@ -56,7 +56,7 @@ export async function creditOverview(trx: Db, tenantId: string, ctx: Ctx, asOf =
     const brand = p.scope.brandCode!;
     const rule = p.rule as unknown as RuleHanMucNhan;
     // [2026-12-11 04:00 PM Nguyễn Văn Thủy] HMTUAN — phân bổ của tuần chứa ngày xem (tuần chưa chỉnh giữ tuần trước / mặc định) + lịch sử các tuần đã chỉnh (đóng góp)
-    const pb = phanBoTheoTuan(rule, asOf);
+    const pb = layHanMucTuan(rule, asOf);
     const rows = [];
     for (const [branch, lim] of Object.entries(pb.branches)) {
       const u = await brandBranchUsage(trx, tenantId, ctx, brand, branch, asOf);

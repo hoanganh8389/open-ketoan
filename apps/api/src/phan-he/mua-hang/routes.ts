@@ -16,7 +16,7 @@ import { sql } from 'kysely';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { runScenarios, toShelfLife, kiemPhanBoTuan, maTuan, ngayCuaTuan, nhanTuan, phanBoTheoTuan, type RuleHanMucNhan } from '@bizcity/mua-hang-domain';
+import { runScenarios, toShelfLife, kiemPhanBoTuan, maTuan, ngayCuaTuan, nhanTuan, layHanMucTuan, type RuleHanMucNhan } from '@bizcity/mua-hang-domain';
 import { db } from '../../db/client.js';
 import { authOf, requirePermission } from '../../core/auth.js';
 import { Errors } from '../../core/errors.js';
@@ -829,7 +829,7 @@ export const routesWriteActions: AnyActionDef[] = [
       if (!p) throw Errors.notFound('chính sách hạn mức');
       const rule = p.rule as unknown as RuleHanMucNhan;
       // HMTUAN: tuần này đã có phân bổ theo tuần (đúng tuần / giữ từ tuần trước) → điều chuyển ghi vào phân bổ TUẦN NÀY; chưa có → phân bổ mặc định như cũ
-      const pbNay = phanBoTheoTuan(rule, today());
+      const pbNay = layHanMucTuan(rule, today());
       const theoTuan = pbNay.nguon !== 'mac-dinh';
       const branches = { ...pbNay.branches };
       const { from, to, amount } = reqBody;
@@ -866,7 +866,7 @@ export const routesWriteActions: AnyActionDef[] = [
       try { ngayCuaTuan(input.week); } catch (e) { throw Errors.validation((e as Error).message); }
       const nay = maTuan(today());
       if (input.week < nay) throw Errors.validation(`${nhanTuan(input.week)} đã qua — phân bổ tuần cũ giữ làm lịch sử, chỉ điều chỉnh tuần này (${nhanTuan(nay)}) trở đi`);
-      const truoc = phanBoTheoTuan(rule, ngayCuaTuan(input.week).tu);
+      const truoc = layHanMucTuan(rule, ngayCuaTuan(input.week).tu);
       const weeks = { ...(rule.weeks ?? {}) };
       const canhBao: string[] = [];
       if (input.branches === null) delete weeks[input.week];

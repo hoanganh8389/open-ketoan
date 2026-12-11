@@ -35,7 +35,7 @@ export const nhanTuan = (tuan: string) => { const { tu, den } = ngayCuaTuan(tuan
  * Phân bổ chi nhánh có hiệu lực ở một ngày: tuần đó đã chỉnh → dùng; chưa → tuần gần nhất trước đó đã chỉnh; chưa từng chỉnh → mặc định.
  * nguon: 'tuan' (đúng tuần), 'tuan-truoc' (giữ của tuần trước — ghi tuần gốc), 'mac-dinh'.
  */
-export function phanBoTheoTuan(rule: RuleHanMucNhan, ngay: string): { tuan: string; branches: Record<string, number>; nguon: 'tuan' | 'tuan-truoc' | 'mac-dinh'; tuanGoc?: string } {
+export function layHanMucTuan(rule: RuleHanMucNhan, ngay: string): { tuan: string; branches: Record<string, number>; nguon: 'tuan' | 'tuan-truoc' | 'mac-dinh'; tuanGoc?: string } {
   const tuan = maTuan(ngay);
   const truoc = Object.keys(rule.weeks ?? {}).filter((k) => k <= tuan).sort().at(-1);
   if (truoc) return { tuan, branches: { ...rule.weeks![truoc] }, nguon: truoc === tuan ? 'tuan' : 'tuan-truoc', tuanGoc: truoc };
