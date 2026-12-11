@@ -3,7 +3,8 @@
 # [2026-11-02 08:12 PM Johnny Chu - Chu Hoàng Anh] PHASE-010 — 2.8: build gói @bizcity/mua-hang-domain sau contracts
 # [2026-11-03 03:30 PM Johnny Chu - Chu Hoàng Anh] G3-01 — test lệnh kế toán của CLI (event check, explain, skills install, pos-mini) — không cần npm ci
 # Bộ kiểm chuẩn Bizcity Core — tests/conformance/README.md · docs/adr/ADR-0006
-# Hai lane: selfcheck (tĩnh, không cần npm ci) và diagnostics (PostgreSQL thật, chỉ đọc, sau khi chạy test).
+# Hai lane: selfcheck (tĩnh) và diagnostics (PostgreSQL thật, chỉ đọc, sau khi chạy test).
+# [2026-12-11 09:52 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-6 (Q046-3): selfcheck dùng khung lõi @bizcity/testing/conformance (devDependency) ⇒ npm ci trước
 # Thêm job monitoring: cấu hình bộ giám sát (infrastructure/monitoring) — luật cảnh báo bắn / hết bắn đúng, cấu hình nạp được.
 name: conformance
 
@@ -25,6 +26,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # S046-6 (Q046-3): khung chạy check của lõi (@bizcity/testing) là devDependency ⇒ cài trước
+      - run: npm ci --no-audit --no-fund
       # Bộ kiểm tự kiểm trước: bộ kiểm sai thì kết quả kiểm repo không đáng tin.
       - run: node tests/conformance/selfcheck.mjs --self-test
       # --strict: nợ đã hết phải dọn khỏi baseline (bánh cóc chỉ chặt thêm).

@@ -1,7 +1,7 @@
 # Bộ kiểm chuẩn Bizcity Core (`tests/conformance/`)
 
 > **Một chuẩn, một chỗ, một bảng điểm.** Mọi kiểm hợp đồng, luật và chuẩn module viết ở đây, theo khuôn `bizcity_check@1`. Không viết test hợp đồng rải rác nơi khác.
-> Không cần `npm install` (Node ≥ 22, không gói ngoài). Không sửa code ứng dụng: bộ kiểm chỉ **đọc**.
+> Cần `npm ci` trước (Node ≥ 22): phần chạy song song và baseline bánh cóc lấy từ khung lõi `@bizcity/testing/conformance` (devDependency, Q046-3); chỉ làn `--lane diagnostics` chạy được khi chưa cài. Không sửa code ứng dụng: bộ kiểm chỉ **đọc**. <!-- [2026-12-11 09:52 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-6: selfcheck dùng khung lõi -->
 > Luật: [docs/standard/CONFORMANCE.md](../../docs/standard/CONFORMANCE.md) · Quyết định: [ADR-0006](../../docs/adr/ADR-0006-bo-kiem-chuan-mot-cho.md)
 
 ## 1. Chạy

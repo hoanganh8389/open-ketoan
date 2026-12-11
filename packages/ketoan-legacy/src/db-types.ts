@@ -779,6 +779,8 @@ export interface ItemClassesTable {
   /** Nhóm hàng CỐ ĐỊNH do hệ thống sinh — không đổi, không xoá (0222). */
   is_fixed: Generated<boolean>;
   group_role: string | null;
+  /** [2026-12-11 06:00 PM Nguyễn Văn Thủy] GIABAN — tỷ lệ lãi (%) trên giá vốn để đề xuất giá bán; NULL = chưa khai (0234). */
+  sale_markup_pct: string | null;
 }
 
 /** Lịch sử thêm / sửa nhóm hàng (0116). */

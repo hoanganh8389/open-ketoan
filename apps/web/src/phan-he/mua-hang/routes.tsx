@@ -33,6 +33,7 @@ import { HopDongChiTietPage, HopDongMuaPage } from './hop-dong/HopDongPage';
 import { BangGiaMuaPage } from './bang-gia-mua/BangGiaMuaPage';
 import { CongNoHopDongPage } from './hop-dong/CongNoHopDongPage';
 import { ChiNhanhHopDongPage } from './hop-dong/ChiNhanhHopDongPage';
+import { SoSanhChinhSachPage } from './chinh-sach/SoSanhChinhSachPage'; // [2026-12-12 12:30 AM Nguyễn Văn Thủy] SSCS — MH39 (đóng góp)
 import { ChinhSachTheoHopDongPage, DoiChieuGiaHopDongPage, RaSoatHopDongPage, ThucHienChinhSachPage, ThucHienHopDongPage } from './hop-dong/BaoCaoHopDong';
 
 export const muaHangRoutes = (
@@ -48,6 +49,7 @@ export const muaHangRoutes = (
     <Route path="mua-hang/cong-no-hop-dong" element={<CongNoHopDongPage />} />
     <Route path="mua-hang/thuc-hien-chinh-sach" element={<ThucHienChinhSachPage />} />
     <Route path="mua-hang/chinh-sach-theo-hop-dong" element={<ChinhSachTheoHopDongPage />} />
+    <Route path="mua-hang/so-sanh-chinh-sach" element={<SoSanhChinhSachPage />} />
     <Route path="mua-hang/doi-chieu-gia-hop-dong" element={<DoiChieuGiaHopDongPage />} />
     <Route path="mua-hang/thuc-hien-hop-dong" element={<ThucHienHopDongPage />} />
     <Route path="mua-hang/ra-soat-hop-dong" element={<RaSoatHopDongPage />} />

@@ -2,13 +2,14 @@
 // [2026-12-08 06:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-13 B4a (B4-PARITY §1): chạy cả bộ test API trên đường cũ và đường UAR, so từng ca.
 /**
  * Hai lượt, cùng mã, mỗi lượt một CSDL test TẠO MỚI (tên phải chứa "_test_b4_"; bộ so xoá / tạo lại đúng hai CSDL đó, không chạm CSDL khác):
- *   cũ: apps/api/vitest.config.ts       — setupTenant() dựng app bằng buildApp()
+ *   cũ: apps/api/vitest.cu.config.ts    — setupTenant() dựng app bằng buildApp() (B6-3: vitest.config.ts nay mặc định UAR)
  *   UAR: apps/api/vitest.uar.config.ts  — setupTenant() dựng app bằng createKetoanServer() (test/helpers.ts › appForTest)
  * Cùng setup.ts (bất biến sổ sau mỗi tệp) ở cả hai lượt. So theo khoá `<tệp> › <tên đầy đủ của ca>`:
  *   hồi quy        = đạt ở đường cũ, không đạt (hỏng / thiếu) ở UAR  ⇒ thoát 1
  *   chỉ đạt ở UAR  = hỏng ở cũ, đạt ở UAR (ghi lại, không chặn)
  *   canh           = test/b4-duong-chay.test.ts phải đạt ở cả hai lượt, không thì lượt UAR không đi qua UAR ⇒ thoát 1
- *   chưa phủ       = tệp gọi buildApp() trực tiếp (không qua setupTenant) — lượt UAR vẫn chạy chúng trên đường cũ; liệt kê để B4 xử lý
+ *   chưa phủ       = tệp gọi buildApp(<tham số>) (vd modulesDir) — lượt UAR vẫn dựng đường cũ cho phần đó; buildApp() không tham số
+ *                    chạy UAR qua plugin ketoan-test-uar của vitest.config.ts (B6-3, apps/api/test/app-uar.ts)
  *
  *   node scripts/b4-parity.mjs                         # cả bộ; DATABASE_URL (máy chủ test) mặc định postgres://ketoan:ketoan@localhost:5434/
  *   node scripts/b4-parity.mjs --files test/a.test.ts test/b.test.ts   # một phần (thử nhanh)
@@ -46,7 +47,7 @@ async function freshDb(name) {
 
 function runVitest(which, db, tmp) {
   const json = path.join(tmp, `${which}.json`);
-  const cfg = which === 'uar' ? 'vitest.uar.config.ts' : 'vitest.config.ts';
+  const cfg = which === 'uar' ? 'vitest.uar.config.ts' : 'vitest.cu.config.ts'; // [2026-12-11 11:23 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-15 B6-3: đường cũ có tệp cấu hình riêng
   // [2026-12-09 01:40 AM Johnny Chu - Chu Hoàng Anh] S045-13 — mỗi lượt một DATA_DIR mới: nhật ký chạy của lõi (run-log, vd số đếm thư viện) ghi tệp theo mã đơn vị;
   //   CSDL mới cấp lại cùng mã đơn vị ⇒ dùng chung ./data thì lượt sau đọc cả dòng của lượt trước (lần chạy đầu: thu-vien-su-dung hồi quy giả).
   const dataDir = path.join(tmp, `${which}-data`); mkdirSync(dataDir, { recursive: true });
@@ -74,7 +75,7 @@ function parse(file) {
 
 function uncovered() {
   const dir = path.join(API, 'test');
-  return readdirSync(dir).filter((f) => f.endsWith('.test.ts')).filter((f) => /\bbuildApp\s*\(/.test(readFileSync(path.join(dir, f), 'utf8'))).map((f) => `test/${f}`).sort();
+  return readdirSync(dir).filter((f) => f.endsWith('.test.ts')).filter((f) => /\bbuildApp\s*\(\s*[^)\s]/.test(readFileSync(path.join(dir, f), 'utf8'))).map((f) => `test/${f}`).sort();
 }
 
 const tmp = mkdtempSync(path.join(os.tmpdir(), 'b4-parity-'));
@@ -107,7 +108,7 @@ const report = {
   runs: { cu: { config: 'apps/api/vitest.config.ts', db: DBS.cu, ...summary(runs.cu, cu) }, uar: { config: 'apps/api/vitest.uar.config.ts', db: DBS.uar, ...summary(runs.uar, uar) } },
   sentinel: { file: SENTINEL, ok: sentinelOk, cases: sentinelKeys.length },
   regressions, only_pass_on_uar: onlyUar,
-  uncovered_files: { rule: 'tệp test gọi buildApp() trực tiếp — lượt UAR vẫn dựng đường cũ cho phần đó', files: uncovered() },
+  uncovered_files: { rule: 'tệp test gọi buildApp(<tham số>) — lượt UAR vẫn dựng đường cũ cho phần đó (buildApp() không tham số chạy UAR từ B6-3)', files: uncovered() },
   verdict: sentinelOk && regressions.length === 0 ? 'PASS' : 'FAIL',
 };
 writeFileSync(OUT, `${JSON.stringify(report, null, 1)}\n`);
