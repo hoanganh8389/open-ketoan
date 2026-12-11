@@ -112,6 +112,8 @@ services:
       NODE_ENV: production
       PORT: 4100
       AUTO_MIGRATE: "0"
+      # [2026-12-11 01:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-15 B6-2: runtime của API — uar (mặc định, Universal App Runner) hoặc cu (runtime cũ, đường lùi trong một bản phát hành; docker/api-entrypoint.sh)
+      KETOAN_RUNTIME: ${KETOAN_RUNTIME:-uar}
       # [2026-11-01 10:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-001 — P0-3: mặc định ketoan_app (trước: vai trò sở hữu ketoan = superuser, vượt RLS, tắt được trigger sổ).
       # Vai trò CSDL của API (R-SEC-6): ketoan_app — không superuser, không sở hữu bảng → RLS có hiệu lực, không tắt được trigger
       # bảo vệ sổ. Job db-migrate vẫn dùng vai trò sở hữu. DB_APP_USER chỉ để đổi tên vai trò thường; không dùng để quay về ketoan.
