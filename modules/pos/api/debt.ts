@@ -8,6 +8,8 @@
  * - Thu nợ tại quầy: MỘT phiếu thu tiền khách (customer_payment, chiều in) — Nợ TK của hình thức thu / Có 131, đối trừ các phiếu bán
  *   còn nợ của khách, cũ trước (`lines[].invoiceDocKey`). Không thu quá số dư sổ. docKey cố định theo id lần thu → máy gửi lại không
  *   ghi hai lần. Lần thu ghi vào mod_pos.debt_collections để chốt ca tách "Thu nợ".
+ * - NT-BH-119 thu nợ từng đơn: gửi kèm `orderId` → cùng phiếu thu tiền khách, cùng tài khoản, nhưng chỉ một dòng đối trừ phiếu bán của
+ *   đơn đó; thu quá phần đơn còn nợ bị từ chối (POS_PAYMENT_MISMATCH). Đơn nằm trong `allocations` của dòng mod_pos.debt_collections.
  */
 // [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-108: công nợ khách ở máy bán — xem nợ, thu nợ tại quầy (đóng góp)
 import { Errors, roundMoney, sql, type ActionContext } from '@bizcity/module-sdk';
@@ -92,7 +94,8 @@ export function allocate(orders: readonly DebtOrder[], amount: number): { orderI
 
 export const debtReceiptDocKey = (branchCode: string, id: string) => `pos:${branchCode}:debt-receipt:${id}`;
 
-export type CollectInput = { id: string; branchCode: string; partnerCode: string; partnerName?: string; amount: number; method: string };
+// [2026-12-11 Võ Hoàng] NGHIEM-THU — NT-BH-119: thu nợ từng đơn — `orderId` có thì chỉ đối trừ phiếu bán của đơn đó, không quá nợ còn lại của đơn (đóng góp)
+export type CollectInput = { id: string; branchCode: string; partnerCode: string; partnerName?: string; amount: number; method: string; orderId?: string };
 
 export async function collectDebt(ctx: ActionContext, i: CollectInput) {
   const docKey = debtReceiptDocKey(i.branchCode, i.id);
@@ -113,7 +116,22 @@ export async function collectDebt(ctx: ActionContext, i: CollectInput) {
     if (kind !== 'cash' && kind !== 'transfer' && kind !== 'card') throw Errors.validation(`Thu nợ chỉ bằng tiền mặt / chuyển khoản / thẻ (không ${m.code})`, { reason: 'POS_UNKNOWN_METHOD', method: i.method });
     return { orders: await debtOrders(tx, i.partnerCode) };
   });
-  const parts = allocate(prep.orders, i.amount);
+  // NT-BH-119: thu nợ một đơn — chỉ đơn đó, tối đa phần còn nợ của đơn; không có orderId thì như cũ (chia đơn cũ trước).
+  let parts: ReturnType<typeof allocate>;
+  if (i.orderId) {
+    const target = prep.orders.find((o) => o.orderId === i.orderId);
+    if (!target || target.remaining <= 0) {
+      throw Errors.validation(`Đơn ${target?.code ?? i.orderId} không còn nợ của khách ${i.partnerCode}`, { reason: 'POS_DEBT_ORDER_NOT_OWED', orderId: i.orderId });
+    }
+    if (i.amount > target.remaining) {
+      throw Errors.validation(`Thu ${i.amount} lớn hơn số đơn ${target.code} còn nợ ${target.remaining}`, {
+        reason: 'POS_PAYMENT_MISMATCH', expected: target.remaining, remaining: target.remaining, amount: i.amount, orderId: i.orderId,
+      });
+    }
+    parts = [{ orderId: target.orderId, code: target.code, saleDocKey: target.saleDocKey, amount: roundMoney(i.amount) }];
+  } else {
+    parts = allocate(prep.orders, i.amount);
+  }
   const rest = roundMoney(i.amount - parts.reduce((s, p) => s + p.amount, 0));
   const doc = {
     docType: 'customer_payment' as const,
