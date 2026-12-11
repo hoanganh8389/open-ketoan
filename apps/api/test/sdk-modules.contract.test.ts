@@ -32,6 +32,26 @@ const asOwner = <T>(fn: (trx: typeof db) => Promise<T>) => db.transaction().exec
   return fn(trx as unknown as typeof db);
 });
 
+// [2026-12-10 10:50 PM Johnny Chu - Chu Hoàng Anh] TEST-C4-POS — action GET chỉ chạy khi công tắc tính năng của đơn vị bật (tắt thì 403 đúng
+// thiết kế): bật trước C-4 để C-4 vẫn kiểm action chạy được. Danh sách tường minh — action mới có công tắc phải thêm khoá vào đây, không bỏ qua chung.
+const FEATURE_KEYS_ON: Record<string, string[]> = {
+  // BH17 khối Tính năng máy bán (mặc định tắt cả): pos.stock.others (NT-BH-106), pos.online.* (NT-BH-109, POS_ONLINE_OFF), ghi nợ / thu nợ (NT-BH-108)
+  pos: ['bizcity.pos.feature_customer_edit', 'bizcity.pos.feature_stock_others', 'bizcity.pos.feature_manual_promo_all',
+    'bizcity.pos.feature_sell_on_credit', 'bizcity.pos.feature_online_orders',
+    // [2026-12-11 11:24 AM Võ Hoàng] NGHIEM-THU — NT-BH-110 / NT-BH-111: hoá đơn chờ phát hành (POS_EINVOICE_HOLD_OFF) + tiền ship thu hộ (đóng góp)
+    'bizcity.pos.feature_invoice_hold', 'bizcity.pos.feature_ship_collect'],
+};
+// Action GET cần tham số truy vấn mới chạy được (khuôn input cho phép trống nhưng handler đòi): truyền mẫu tường minh, không bỏ qua chung.
+const SAMPLE_QUERY: Record<string, string> = {
+  'pos.stock.others': 'skus=MC-SKU-1', // khuôn input bắt buộc ít nhất một mã hàng ("Chọn mã hàng để xem tồn", POS-SKUS)
+  // cổng đơn online cho bot (NT-BH-109): khuôn input bắt buộc chi nhánh / từ khoá / số điện thoại
+  'pos.online.bot.catalog': 'branch=CN01',
+  'pos.online.bot.products': 'branch=CN01&q=MC',
+  'pos.online.bot.orders': 'phone=0900000001',
+  // [2026-12-11 02:13 PM Võ Hoàng] NGHIEM-THU — NT-BH-115: hạn dùng cho bot bắt buộc chi nhánh (đóng góp)
+  'pos.online.bot.expiry': 'branch=CN01',
+};
+
 describe.skipIf(!targets.length)('Hợp đồng module SDK', () => {
   let ctx: TestCtx;
   let app: FastifyInstance;
@@ -99,14 +119,22 @@ describe.skipIf(!targets.length)('Hợp đồng module SDK', () => {
       });
 
       it('C-4: mọi action GET không tham số đường dẫn trả 200 cho chủ đơn vị', async () => {
+        // [2026-12-10 10:50 PM Johnny Chu - Chu Hoàng Anh] TEST-C4-POS — bật công tắc tính năng của module (cùng cửa API cài đặt như NT-BH-106)
+        for (const k of FEATURE_KEYS_ON[key] ?? []) {
+          const s = await app.inject({ method: 'PUT', url: `/api/v1/settings/values/${k}`, headers: { authorization: `Bearer ${ctx.token}`, 'idempotency-key': `mc-feature-${k}` }, payload: { key: k, value: true } });
+          expect(s.statusCode, `${k}: ${s.body}`).toBeLessThan(300);
+        }
+        const bad: string[] = []; // TEST-C4-POS — gom mọi action lỗi rồi báo một lần (trước đây dừng ở action đầu tiên, giấu các action sau)
         for (const a of defs.get(key)!.actions) {
           const h = a.expose.http;
           if (!h || h.method !== 'GET' || h.path.includes(':')) continue;
           // [2026-11-26 09:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-048: <key>.secrets.read (platform.secrets §6.2) chỉ cho khoá app — phiên người dùng, kể cả chủ đơn vị, luôn 403; test riêng ở secrets.test.ts (đóng góp)
           if (a.id === `${key}.secrets.read`) continue;
-          const r = await app.inject({ method: 'GET', url: `/api/v1/m/${key}${h.path}`, headers: { authorization: `Bearer ${ctx.token}` } });
-          expect(r.statusCode, `${a.id}: ${r.body}`).toBe(200);
+          const q = SAMPLE_QUERY[a.id]; // TEST-C4-POS
+          const r = await app.inject({ method: 'GET', url: `/api/v1/m/${key}${h.path}${q ? `?${q}` : ''}`, headers: { authorization: `Bearer ${ctx.token}` } });
+          if (r.statusCode !== 200) bad.push(`${a.id} → ${r.statusCode}: ${r.body.slice(0, 240)}`);
         }
+        expect(bad).toEqual([]);
       });
 
       it('C-5: vai trò viewer không có quyền ghi của module → action ghi bị từ chối (FORBIDDEN, trước khi kiểm input)', async () => {

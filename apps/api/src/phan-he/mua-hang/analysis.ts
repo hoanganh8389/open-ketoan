@@ -45,13 +45,20 @@ export interface PurchaseSettings { holidays: string[]; brandOpening: Record<str
   /** [2026-11-23 12:00 AM Nguyễn Văn Thủy] MST người mua nhận hoá đơn đầu vào (MH22, mst-nhan-hoa-don.ts) — lưu riêng ở MH22, MH12 lưu giữ nguyên (đóng góp) */
   invoiceBuyerTaxCodes?: string[];
   /** [2026-12-09 07:30 AM Nguyễn Văn Thủy] MH — chế độ NHẬP MUA TRỰC TIẾP: phiếu nhập không bắt hợp đồng, đơn đặt, lý do nhập ngoài đơn (đơn vị mua lẻ, không qua quy trình đặt hàng); bật / tắt ngay ở phiếu nhập (đóng góp) */
-  simpleReceipt?: boolean }
+  simpleReceipt?: boolean;
+  /** [2026-12-11 Nguyễn Văn Thủy] HOADONZ — đơn vị có chờ hoá đơn đầu vào nhận sau (tắt: phiếu nhập chỉ có / không hoá đơn ngay lúc nhập, ẩn "Nhận hoá đơn sau") (đóng góp) */
+  invoiceLater?: boolean;
+  /** Đơn vị dùng bảng kê thay hoá đơn (tắt: ẩn "Kèm bảng kê") */
+  invoiceList?: boolean;
+  /** Xuất kho chuyển kho kiêm phiếu xuất kho kiêm vận chuyển nội bộ điện tử gửi thuế (khai trước, xử lý sau) */
+  transferEInvoice?: boolean }
 
 export async function loadSettings(trx: Db, tenantId: string): Promise<PurchaseSettings> {
   const t = await trx.selectFrom('tenants').select('settings').where('id', '=', tenantId).executeTakeFirst();
   const p = ((t?.settings ?? {}) as Record<string, any>).purchase ?? {};
   return { holidays: p.holidays ?? [], brandOpening: p.brandOpening ?? {}, warnDays: Number(p.warnDays ?? 3), priceWarnPct: Number(p.priceWarnPct ?? 2), requireOrder: Boolean(p.requireOrder), blockOverOrder: Boolean(p.blockOverOrder), requireContract: Boolean(p.requireContract), contractOwnerApproveFrom: Number(p.contractOwnerApproveFrom ?? 0) || 0, controls: controlsOf(p), ...(Array.isArray(p.variantSeparate) ? { variantSeparate: p.variantSeparate } : {}),
-    ...(Array.isArray(p.invoiceBuyerTaxCodes) ? { invoiceBuyerTaxCodes: p.invoiceBuyerTaxCodes.map(String) } : {}), ...(p.simpleReceipt ? { simpleReceipt: true } : {}) };
+    ...(Array.isArray(p.invoiceBuyerTaxCodes) ? { invoiceBuyerTaxCodes: p.invoiceBuyerTaxCodes.map(String) } : {}), ...(p.simpleReceipt ? { simpleReceipt: true } : {}),
+    invoiceLater: p.invoiceLater !== false, invoiceList: p.invoiceList !== false, transferEInvoice: Boolean(p.transferEInvoice) };
 }
 
 // [2026-11-03 12:10 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W5 (SC-MOD-2): ghi qua writeTenantSection của Platform
@@ -492,6 +499,9 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
     }
   }
   const nhapTrucTiep = Boolean(settings.simpleReceipt) && doc.kind === 'receipt';
+  // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — ô Hoá đơn theo cài đặt đơn vị (MH12): không dùng nhận hoá đơn sau / bảng kê thì chặn lựa chọn đó (đóng góp)
+  if (doc.kind === 'receipt' && doc.invoicePlan?.mode === 'later' && settings.invoiceLater === false) orderChecks.push({ level: 'error', code: 'cai_dat_hd_sau', blocking: true, text: 'Đơn vị không dùng "Nhận hoá đơn sau" (Cài đặt mua hàng) — chọn Nhận kèm hoá đơn hoặc Z — không hoá đơn' });
+  if (doc.kind === 'receipt' && doc.invoicePlan?.mode === 'list' && settings.invoiceList === false) orderChecks.push({ level: 'error', code: 'cai_dat_bang_ke', blocking: true, text: 'Đơn vị không dùng bảng kê thay hoá đơn (Cài đặt mua hàng) — chọn Nhận kèm hoá đơn hoặc Z — không hoá đơn' });
   if (nhapTrucTiep && isOutsideOrder(doc, refOrder)) {
     orderChecks.push({ level: 'info', code: 'simple_receipt', text: 'Chế độ "Nhập mua trực tiếp" đang bật: không kiểm đơn đặt hàng, hợp đồng, lý do nhập ngoài đơn — bỏ tích ô "Nhập mua trực tiếp" ở đầu phiếu khi cần kiểm' });
   } else if (isOutsideOrder(doc, refOrder)) {

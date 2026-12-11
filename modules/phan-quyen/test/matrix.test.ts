@@ -1,7 +1,7 @@
 /** Logic thuần của ma trận Role Editor (PHASE-028 W4). Dữ liệu giả. Chạy: `npm test -w @bizcity-module/phan-quyen`. */
 import { describe, expect, it } from 'vitest';
 import {
-  cellOf, columnSummary, explainCell, groupPermissions, matchPattern, needsPassword, roleDbId, validReason,
+  cellOf, columnSummary, explainCell, fromCoreRole, groupPermissions, matchPattern, needsPassword, roleDbId, rolePath, TENANT_KEY_RE, toTenantKey, validReason,
   type MatrixData, type MatrixRole, type RoleDetail,
 } from '../web/lib/matrix';
 
@@ -106,5 +106,24 @@ describe('tiện ích', () => {
   it('validReason cần ≥ 3 ký tự sau khi cắt khoảng trắng', () => {
     expect(validReason('  ab ')).toBe(false);
     expect(validReason(' abc ')).toBe(true);
+  });
+});
+
+// [2026-12-10 09:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c-web (DOT-2 §5d-2c)
+describe('vai theo lõi (mã r-<slug>, khuôn core.roles.get)', () => {
+  it('toTenantKey: thêm tiền tố r-, đổi _ và ký tự lạ thành -, giữ nguyên mã đã có r-', () => {
+    expect(toTenantKey('thu_kho')).toBe('r-thu-kho');
+    expect(toTenantKey('  Kế Toán Đội Kho ')).toBe('r-ke-toan-doi-kho');
+    expect(toTenantKey('r-thu-quy')).toBe('r-thu-quy');
+    expect(TENANT_KEY_RE.test(toTenantKey('a'.repeat(60)))).toBe(true);
+    expect(TENANT_KEY_RE.test(toTenantKey(''))).toBe(false);
+  });
+  it('fromCoreRole: id = mã, luật đều đang hiệu lực, version null ⇒ 0', () => {
+    const d = fromCoreRole({ key: 'thu_kho_cu', label: 'Thủ kho', kind: 'job', baseRole: 'staff', isActive: true, version: null, rules: [{ id: '7', permission: 'catalog:write', effect: 'allow', note: null }] });
+    expect(d).toMatchObject({ id: 'thu_kho_cu', code: 'thu_kho_cu', version: 0, rules: [{ id: '7', active: true }] });
+  });
+  it('rolePath mã hoá mã vai; needsPassword nhận câu xác thực lại của lõi', () => {
+    expect(rolePath('r-thu-quy')).toBe('/api/v1/roles/r-thu-quy');
+    expect(needsPassword('Vai này có quyền rủi ro cao — nhập lại mật khẩu của bạn (trong 10 phút) rồi gán lại')).toBe(true);
   });
 });

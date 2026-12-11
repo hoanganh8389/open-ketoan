@@ -124,13 +124,16 @@ export function BranchPicker({ value, onChange, placeholder = 'Gõ mã hoặc t�
 const ThemDonViTheoCay = lazy(() => import('@/components/phieu-hang/ThemTheoCoCau').then((m) => ({ default: m.ThemDonViTheoCay })));
 
 // [2026-11-19 12:00 AM Nguyễn Văn Thủy] MH — thẻ "Cây": tích nút cơ cấu tổ chức = chọn mọi chi nhánh (shop) bên dưới; không tới kho (đóng góp)
-export function BranchMultiSelect({ value, onChange, label, branches, emptyText = 'Tất cả chi nhánh' }: { value: string; onChange: (v: string) => void; label: string; branches: BranchOption[]; /** Chữ khi chưa chọn chi nhánh nào. */ emptyText?: string }) {
+export function BranchMultiSelect({ value, onChange, label, branches: tatCa, emptyText = 'Tất cả chi nhánh', chiGom = null }: { value: string; onChange: (v: string) => void; label: string; branches: BranchOption[]; /** Chữ khi chưa chọn chi nhánh nào. */ emptyText?: string;
+  /** [2026-12-10 kiennt] NT-MH-056 — chỉ cho chọn các chi nhánh này (phạm vi hợp đồng); chi nhánh đã chọn từ trước vẫn hiện để bỏ. null = mọi chi nhánh (đóng góp) */
+  chiGom?: string[] | null }) {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<'cay' | 'ds'>('cay');
   const tree = useOrgTree();
   const [text, setText] = useState('');
   const box = useRef<HTMLDivElement>(null);
   const picked = useMemo(() => (value ? value.split(',') : []), [value]);
+  const branches = useMemo(() => (chiGom ? tatCa.filter((b) => chiGom.includes(b.code) || picked.includes(b.code)) : tatCa), [tatCa, chiGom, picked]);
 
   useEffect(() => {
     if (!open) return;
@@ -159,7 +162,7 @@ export function BranchMultiSelect({ value, onChange, label, branches, emptyText 
             <button type="button" className={`tab ${view === 'ds' ? 'active' : ''}`} onClick={() => setView('ds')}>Danh sách</button>
           </div>
           {view === 'cay' ? <div style={{ padding: 8 }}>
-            <CayDonVi tree={tree.data} showBranches checkable picked={picked} onPick={(b) => onChange(b.join(','))} height={340} openLevel={2} />
+            <CayDonVi tree={tree.data} showBranches checkable picked={picked} onPick={(b) => onChange(b.join(','))} height={340} openLevel={2} chiGom={chiGom} />
             <div className="row" style={{ gap: 6, marginTop: 6, justifyContent: 'flex-end' }}><button type="button" className="btn btn-sm" onClick={() => onChange('')}>{emptyText}</button><button type="button" className="btn btn-sm btn-primary" onClick={() => setOpen(false)}>Xong</button></div>
           </div> : <>
           <div className="multi-tools">

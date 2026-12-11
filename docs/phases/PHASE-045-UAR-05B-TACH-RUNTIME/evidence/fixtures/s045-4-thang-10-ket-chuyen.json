@@ -1,0 +1,52 @@
+{
+  "schema": "phase-045-fixture@1",
+  "id": "s045-4-thang-10-ket-chuyen",
+  "stamp": "[2026-12-10 10:48 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 2: kết chuyển cuối tháng sang 911, xác định kết quả, khoá kỳ; số mong đợi tính tay theo quy tắc kết chuyển mặc định, không chạy mã",
+  "status": "CHỜ KÝ — người ký đối soát @Thuy2k (Q045-2) xác nhận phần expected",
+  "about": "Nối tiếp lát 1 (s045-4-thang-10.json): cùng đơn vị, cùng chứng từ và giá vốn tháng 10/2026, rồi kết chuyển tháng 10 chi nhánh CN01, khoá kỳ tháng 10, thử ghi một phiếu bán ngày 25/10 sau khi khoá.",
+  "base": "s045-4-thang-10.json",
+  "rules_from": "quy tắc kết chuyển mặc định của app (packages/kernel/src/modules/closing/closing.service.ts): giảm trừ doanh thu 5213 → 51111 trước, rồi 511 → 911, 632 → 911, 911 → 4212. Không khấu trừ thuế GTGT trong kết chuyển (không có nghiệp vụ đó ở bước này). Không có chi phí thuế TNDN (821) trong kịch bản.",
+  "closing": { "period": "2026-10", "branchCodes": ["CN01"] },
+  "lock": { "year": 2026, "month": 10 },
+  "after_lock_document": {
+    "docType": "sale", "docKey": "s0454:BAN-SAU-KHOA", "branchCode": "CN01", "docNo": "BAN3", "docDate": "2026-10-25",
+    "partner": { "code": "KH-A", "name": "Khách hàng A" },
+    "lines": [{ "lineKey": "l1", "sku": "SUA01", "name": "Sữa bột 900g", "unit": "Hộp", "qty": 1, "amountBeforeTax": 100000, "taxCode": "R08", "taxAmount": 8000 }],
+    "payments": [{ "methodCode": "TM", "amount": 108000 }],
+    "totals": { "beforeTax": 100000, "tax": 8000, "total": 108000 }
+  },
+  "derivation": [
+    "Trước kết chuyển (lát 1): 51111 Có 500.000; 52131 Nợ 100.000; 6321 Nợ 292.000 (365.000 − 73.000)",
+    "Kết chuyển giảm trừ doanh thu: Nợ 51111 100.000 / Có 52131 100.000 ⇒ doanh thu thuần 400.000",
+    "Kết chuyển doanh thu thuần: Nợ 51111 400.000 / Có 911 400.000",
+    "Kết chuyển giá vốn: Nợ 911 292.000 / Có 6321 292.000",
+    "Xác định kết quả: 911 còn Có 400.000 − 292.000 = 108.000 (lãi) ⇒ Nợ 911 108.000 / Có 4212 108.000",
+    "Sau kết chuyển: 51111, 52131, 6321, 911 về 0; 4212 Có 108.000; các tài khoản khác giữ nguyên số dư lát 1; tổng số dư vẫn = 0",
+    "Khoá kỳ tháng 10 rồi ghi phiếu bán ngày 25/10 ⇒ bị từ chối PERIOD_LOCKED, sổ không đổi"
+  ],
+  "expected": {
+    "closing": {
+      "docKey": "closing:CN01:2026-10",
+      "status": "posted",
+      "profit": 108000,
+      "lines_debit_credit": [
+        ["51111", "52131", 100000],
+        ["51111", "911", 400000],
+        ["911", "6321", 292000],
+        ["911", "4212", 108000]
+      ]
+    },
+    "balances_debit_minus_credit_after_closing": {
+      "1111": 16000,
+      "1311": 116000,
+      "1331": 116800,
+      "1561": 1168000,
+      "3312": -1276800,
+      "33311": -32000,
+      "4212": -108000
+    },
+    "zero_after_closing": ["51111", "52131", "6321", "911"],
+    "audit_closing_run": 1,
+    "after_lock_document": { "status": "error", "code": "PERIOD_LOCKED", "ledger_unchanged": true }
+  }
+}

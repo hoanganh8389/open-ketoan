@@ -65,6 +65,7 @@ export function DoiChieuHoaDonPage() {
       // [2026-11-21 Nguyễn Văn Thủy] một phiếu nhập nhiều hoá đơn; hạn tính từ ngày đặt đơn nếu kế hoạch chọn; lệch SL ↔ hoá đơn thành ô riêng (đóng góp)
       const don = d.refIds?.[0] ? byId.get(d.refIds[0]) : undefined;
       const plan = d.invoicePlan ?? (don as PDoc | undefined)?.invoicePlan;
+      if (plan?.mode === 'list') continue; // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — kèm bảng kê: không theo dõi hoá đơn (đóng góp)
       const han = invoiceDueDate(plan, ngay, don?.docDate);
       const ds = invoicesOf(d);
       const lech = !d.override ? (d.checks ?? []).find((c) => c.code === 'inv_qty_diff') : undefined;

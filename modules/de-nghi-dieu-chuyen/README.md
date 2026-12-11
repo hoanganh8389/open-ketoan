@@ -25,6 +25,8 @@ Chi nhánh lập đề nghị chuyển hàng cho chi nhánh cấp trên / cùng 
 | `de-nghi-dieu-chuyen.phieu.cancel` | `POST /phieu/:id/cancel` | `de-nghi-dieu-chuyen:lap` |
 | `de-nghi-dieu-chuyen.phieu.reject` | `POST /phieu/:id/reject` | `de-nghi-dieu-chuyen:duyet` |
 | `de-nghi-dieu-chuyen.phieu.approve` | `POST /phieu/:id/approve` (`prepare` / `record` / `abort`) | `de-nghi-dieu-chuyen:duyet` |
+| `de-nghi-dieu-chuyen.phieu.reject-nhan` | `POST /phieu/:id/tu-choi-nhan` | `de-nghi-dieu-chuyen:duyet-nhan` (phạm vi = chi nhánh nhận, NT-BH-107) |
+| `de-nghi-dieu-chuyen.phieu.approve-nhan` | `POST /phieu/:id/duyet-nhan` (`prepare` / `record` / `abort`) | `de-nghi-dieu-chuyen:duyet-nhan` (phạm vi = chi nhánh nhận, NT-BH-107) |
 | `de-nghi-dieu-chuyen.danh-muc.get` | `GET /danh-muc` | `de-nghi-dieu-chuyen:xem` |
 | `de-nghi-dieu-chuyen.hang.get` | `GET /hang` | `de-nghi-dieu-chuyen:xem` |
 

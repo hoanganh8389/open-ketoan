@@ -5,7 +5,7 @@
  * Phải: mọi chính sách (PolicyBlock + PolicyForm khoá NCC, khoá hợp đồng; hiệu lực mặc định theo hợp đồng).
  * Không viết lại bảng hay form: chỉ ghép các thành phần có sẵn.
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import { POLICY_LABEL, scopeBranches, type Policy, type PolicyKind } from '@bizcity/mua-hang-domain';
@@ -53,13 +53,15 @@ export function DuaGiaVaoHd({ partnerCode, contractCode, onDone }: { partnerCode
   );
 }
 
-export function GiaVaChinhSach({ partnerCode, contractCode, brands, skus, start, end, readOnly, gomThue, dau }: {
+export function GiaVaChinhSach({ partnerCode, contractCode, brands, skus, start, end, readOnly, gomThue, dau, phamVi }: {
   /** Dải tóm tắt hàng hoá (trang hợp đồng). */ dau?: ReactNode;
   partnerCode: string; contractCode: string; /** Hợp đồng ghi giá gồm thuế. */ gomThue?: boolean; brands?: string[]; start?: string; end?: string;
   /** Hàng hoá của hợp đồng: bảng giá / chính sách chỉ chọn được các mã này. */
   skus?: string[];
   /** Hợp đồng đã thanh lý: chỉ xem. */
   readOnly?: boolean;
+  /** [2026-12-10 kiennt] NT-MH-056 — Phạm vi áp dụng của hợp đồng (mã đơn vị đã chọn; trống = mọi đơn vị): ô chọn đơn vị chỉ hiện đơn vị trong phạm vi (đóng góp) */
+  phamVi?: string[];
 }) {
   const qc = useQueryClient();
   const { data: mh, refresh } = useMuaHang();
@@ -72,7 +74,8 @@ export function GiaVaChinhSach({ partnerCode, contractCode, brands, skus, start,
   const work = useWorkBranch();
   const [donVi, setDonVi] = useState(() => new URLSearchParams(window.location.search).get('donvi') ?? '');
   const daDat = useRef(Boolean(new URLSearchParams(window.location.search).get('donvi')));
-  useEffect(() => { if (daDat.current || !cay.ready || !work) return; daDat.current = true; if (cay.index.get(work)?.parentCode) setDonVi(work); }, [cay.ready, work]); // eslint-disable-line react-hooks/exhaustive-deps
+  const chiGom = useMemo(() => cay.phamVi(phamVi), [cay, phamVi]);
+  useEffect(() => { if (daDat.current || !cay.ready || !work) return; daDat.current = true; if (cay.index.get(work)?.parentCode && (!chiGom || chiGom.includes(work))) setDonVi(work); }, [cay.ready, work]); // eslint-disable-line react-hooks/exhaustive-deps
   const tenDv = (c: string) => cay.index.get(c)?.name ?? '';
   const [moChon, setMoChon] = useState(0);
   const [moKhoi, setMoKhoi] = useState({ gia: true, cs: true });
@@ -90,7 +93,7 @@ export function GiaVaChinhSach({ partnerCode, contractCode, brands, skus, start,
       {dau}
       <div className="tlc hd-khai-dv">
         <ChipLoc moNgoai={moChon} icon={<Building2 size={14} />} nhan="Khai giá và chính sách cho" giaTri={nhanDv} rong={380} title="Đơn vị đang khai giá mua và chính sách của hợp đồng. Công ty = áp mọi đơn vị; chi nhánh khai riêng thì phiếu của chi nhánh (và đơn vị cấp dưới) ưu tiên giá, chính sách đó">
-          {(dong) => <DanhSachDonViCay value={donVi} dauDs={{ nhan: 'Công ty (áp mọi đơn vị)', onClick: () => { setDonVi(''); dong(); } }} onPick={(c) => { setDonVi(c); dong(); }} />}
+          {(dong) => <DanhSachDonViCay value={donVi} allowed={chiGom} dauDs={{ nhan: 'Công ty (áp mọi đơn vị)', onClick: () => { setDonVi(''); dong(); } }} onPick={(c) => { setDonVi(c); dong(); }} />}
         </ChipLoc>
         {!readOnly && <button type="button" className="btn btn-sm btn-primary" title="Chọn chi nhánh / đơn vị để khai giá mua, chính sách riêng của đơn vị đó" onClick={() => setMoChon((n) => n + 1)}><Building2 size={13} /> {donVi ? 'Chuyển sang đơn vị khác' : 'Chuyển sang khai cho đơn vị'}</button>}
         {donVi && <button type="button" className="btn btn-sm" title="Khai giá, chính sách chung của Công ty (áp mọi đơn vị)" onClick={() => setDonVi('')}>Về khai giá Công ty</button>}
@@ -112,7 +115,7 @@ export function GiaVaChinhSach({ partnerCode, contractCode, brands, skus, start,
         <BangChinhSachGon policies={csHd} donVi={donVi} tenDv={tenDv} onMo={(p) => setPol(p)} />
       </KhungDong>
       {suaGia && <Modal wide title={`Giá mua — hợp đồng ${contractCode} · khai cho ${nhanDv}`} onClose={() => { setSuaGia(null); reload(); }} footer={<button type="button" className="btn" onClick={() => { setSuaGia(null); reload(); }}>Đóng</button>}>
-        <div style={{ gridColumn: '1 / -1', minWidth: 0 }}><BangGiaMua partnerCode={partnerCode} contractCode={contractCode} gomThue={gomThue} brands={brands} skus={skus} data={mh} onChanged={reload} batDauSua={suaGia.them} moExcel={suaGia.excel} timSan={suaGia.sku} donVi={donVi} tenDv={tenDv} /></div>
+        <div style={{ gridColumn: '1 / -1', minWidth: 0 }}><BangGiaMua partnerCode={partnerCode} contractCode={contractCode} gomThue={gomThue} brands={brands} skus={skus} data={mh} onChanged={reload} batDauSua={suaGia.them} moExcel={suaGia.excel} timSan={suaGia.sku} donVi={donVi} tenDv={tenDv} chiGom={chiGom} /></div>
       </Modal>}
       {pol && <PolicyForm value={pol} all={mh.policies} kinds={KINDS} lockPartner lockContract onClose={() => setPol(null)} onSaved={(_c, stay) => { if (!stay) setPol(null); reload(); }} />}
     </div>

@@ -24,7 +24,7 @@
 | Màn Nhập kho / Xuất kho | **Thiếu**: nút Nhập kho mở Mua hàng; Xuất kho mở BH06 | **KHO08 / KHO09** một màn hai hướng: mọi phiếu (lập ở Kho + sinh từ phân hệ khác), xem dòng / lô / nguồn / hành trình / truy vết |
 | Nhập kho độc lập có lý do | **Thiếu** | Phiếu nhập kho khác: lý do = danh mục **Mục đích nhập xuất** (`stock_purposes`, tài khoản khai ở Quy tắc hạch toán, không fix cứng); chống trùng bằng khoá form |
 | Xuất kho độc lập có lý do | **Có**: BH06 (module xuat-dieu-chinh) | KHO09 lập phiếu xuất khác → mở BH06 (một khung, khác lý do) |
-| Chuyển kho hai đầu | **Có** (KHO01): xuất trước, bên nhận xác nhận số thực nhận, nhận thiếu còn trên TK hàng đang chuyển, biên bản chênh lệch, từ chối nhận, điều chỉnh | mỗi đầu nay là phiếu xuất / phiếu nhập riêng trong HT18 |
+| Chuyển kho hai đầu | **Có** (KHO01): xuất trước, bên nhận xác nhận số thực nhận, nhận thiếu nhập đủ + phiếu chuyển trả nháp đúng lô (NT-KHO-014), biên bản chênh lệch, từ chối nhận, điều chỉnh | mỗi đầu nay là phiếu xuất / phiếu nhập riêng trong HT18 |
 | Kiểm kê | **Có** (KHO02): chênh lệch → chứng từ điều chỉnh `mixed` | sinh phiếu nhập (thừa) / phiếu xuất (thiếu) ở HT18. **Còn thiếu**: biên bản kiểm kê chưa vào HT18 nên phiếu chưa có cha → việc tiếp |
 | Bán hàng POS (cầu nối) | Chứng từ bán từ website không có đầu phiếu ở HT18 | phiếu xuất kho nối `ledger` về bút toán; cha nối khi module bán đưa phiếu vào HT18 |
 | Ghi tăng tài sản từ chứng từ mua | Thẻ lập được nhưng không có phiếu ghi tăng ở HT18 | đã sửa (asset_events increase theo chứng từ nguồn) |

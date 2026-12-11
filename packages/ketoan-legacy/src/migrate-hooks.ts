@@ -101,7 +101,13 @@ export const CORE_COVERED_BY_KETOAN: Readonly<Record<string, string>> = {
   //   lõi nhận chủ (open-silk #516, 0.8.0-beta.12) — CSDL kế toán ĐÃ CÓ từ 0028 / 0103 / 0113 (RLS bằng bizcity_tenant_visible(bigint) của 0041).
   //   Chạy 0024 trên CSDL kế toán: cài mới thì lỗi (hàm của 0041 chưa có lúc lõi chạy trước), cài cũ thì trùng bảng ⇒ ghi sổ "đã có", không chạy.
   '0024_platform_huong_dan_mau_in.sql': '0028_cau_hinh_mau_in.sql + 0103_ho_so_in.sql + 0113_the_huong_dan.sql (bốn bảng hướng dẫn / mẫu in, lõi nhận chủ — Q046-7)',
+  // [2026-12-10 09:20 AM Johnny Chu - Chu Hoàng Anh] NANG-LOI-BETA15 — open-silk 0.8.0-beta.15 (ADR-0017 bước K1): lõi 0025 tạo item_serials + item_serial_lines (bảng MỚI, CSDL kế toán chưa có),
+  //   RLS bằng bizcity_tenant_visible(bigint) — trên CSDL kế toán hàm này do migration app 0041 tạo ⇒ chạy theo số thì hỏng (đo: "function bizcity_tenant_visible(bigint) does not exist"); "chạy" ⇒ runLast, áp sau migration app.
+  '0025_platform_item_serials.sql': 'chạy — Item Serial của lõi (item_serials, item_serial_lines; chỉ thêm bảng); áp sau migration app vì RLS cần bizcity_tenant_visible của 0041 (ADR-0017 K1)',
 };
+
+/** [2026-12-10 03:58 PM Johnny Chu - Chu Hoàng Anh] ADR-0017 — K2: migration app cần bảng của tệp lõi "chạy" (áp sau dãy app) ⇒ áp sau cùng, sau tệp lõi đó. */
+export const APP_AFTER_CORE: ReadonlySet<string> = new Set(['0229_don_vi_tai_san_vao_loi.sql']);
 
 /** [2026-11-29 04:01 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8 (G-1) — mục bắt đầu bằng "chờ" = hoãn (không ghi sổ); còn lại = đã có bản tương đương (ghi sổ, không chạy). */
 const isWaiting = (file: string) => CORE_COVERED_BY_KETOAN[file]?.startsWith('chờ') ?? false;
@@ -134,7 +140,9 @@ export const ketoanLegacyHooks: MigrationHooks = {
   coveredBy: (file) => (isWaiting(file) || isRun(file) ? null : CORE_COVERED_BY_KETOAN[file] ?? null),
   deferred: (file) => (isWaiting(file) ? CORE_COVERED_BY_KETOAN[file]! : null),
   // [2026-12-01 07:56 PM Johnny Chu - Chu Hoàng Anh] K-12b (0.7.7) — tệp lõi "chạy" sửa bảng do migration của open-ketoan tạo (0012 → event_deliveries): CSDL mới chạy theo số thì bảng chưa có ⇒ áp sau cùng
-  runLast: (file, source) => source === 'platform' && isRun(file),
+  // [2026-12-10 03:58 PM Johnny Chu - Chu Hoàng Anh] ADR-0017 — K2: migration app đọc / ràng buộc bảng do lõi "chạy" tạo (0229 → item_serials của 0025) cũng áp sau
+  //   dãy chính; trong nhóm áp sau vẫn theo số tệp nên 0025 (lõi) trước 0229 (app)
+  runLast: (file, source) => (source === 'platform' && isRun(file)) || (source === 'app' && APP_AFTER_CORE.has(file)),
   isApplied(file, done) {
     if (done.has(LAST_OLD) && BASELINE.includes(file)) return true;
     return RENAMED[file] !== undefined && done.has(RENAMED[file]!);

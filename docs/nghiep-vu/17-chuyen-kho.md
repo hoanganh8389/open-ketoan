@@ -29,7 +29,14 @@ Không có sổ riêng. Mỗi phiếu thành **hai chứng từ `transfer` một
 | Từ chối | Huỷ đầu xuất | Bên chuyển trả lại | Đảo |
 | Huỷ phiếu | Huỷ cả hai đầu | Như chưa chuyển | Đảo |
 
-- **Nhận thiếu**: số dư 1579 còn lại bằng phần chênh. Kế toán xử lý tiếp bằng phiếu điều chỉnh / phiếu kế toán.
+- **Nhận thiếu** (NT-KHO-014, từ 10/12/2026):
+  - Đầu nhập ghi **đủ số xuất**, vào đúng các lô đã xuất.
+  - Phần mềm lập **phiếu chuyển trả nháp** chuyển ngược phần lệch: chi nhánh + kho nhập → chi nhánh + kho xuất của phiếu gốc, nối qua `return_of_id` (0228).
+  - Dòng phiếu trả là `<dòng gốc>~<n>`, đúng mã và hạn dùng. Lô xuất sau cùng trả trước.
+  - Duyệt xuất phiếu trả và bên chuyển nhận thì 1579 / 13681 về 0.
+  - Số nhận hiển thị = số xuất − số đang trả.
+  - Bỏ nhận / huỷ phiếu gốc: phiếu trả nháp huỷ theo; phiếu trả đã xuất thì chặn. Điều chỉnh phiếu gốc khi còn phiếu trả: chặn.
+  <!-- [2026-12-10 kiennt] NT-KHO-014 — thay cách cũ "số dư 1579 còn lại bằng phần chênh, kế toán xử lý tay" (đóng góp) -->
 - Cùng chi nhánh (hai kho): mặc định ghi luôn đầu nhập khi lưu (`receiveNow`).
 - Giá trị dòng gửi 0: giá vốn tháng tự định giá như mọi phiếu chuyển.
 
@@ -65,7 +72,7 @@ Action tương ứng: `kho.transfer.create / update / receive / unreceive / reje
 
 `apps/api/test/phieu-chuyen-kho.test.ts` kiểm các tình huống:
 - xuất xong thì trừ tồn ngay;
-- nhận thiếu đúng lô;
+- nhận thiếu: nhập đủ, lập phiếu trả nháp đúng lô / hạn dùng (`nt-kho-014-tra-phan-nhan-thieu.test.ts`);
 - sửa phiếu đã nhận;
 - bỏ nhận, từ chối, huỷ;
 - cùng chi nhánh thì nhận luôn, trùng kho thì chặn;

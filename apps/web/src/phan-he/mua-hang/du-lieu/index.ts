@@ -137,6 +137,8 @@ export const purchaseApi = {
   /** Lập bản điều chỉnh cho phiếu đã ghi sổ (sổ giữ bản cũ tới khi duyệt bản điều chỉnh). */
   adjust: (id: string, reason: string) => api.post<StoredDoc>(`${P}/documents/${id}/adjust`, { reason }),
   adjustCancel: (id: string) => api.post<StoredDoc>(`${P}/documents/${id}/adjust-cancel`),
+  // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — đánh dấu lại ô Hoá đơn phiếu nhập (Z ↔ đã nhận hoá đơn / bảng kê): số cấp lại đúng dải (đóng góp)
+  markInvoice: (id: string, mode: 'with_goods' | 'later' | 'list' | 'none', receivedDate?: string) => api.post<StoredDoc>(`${P}/documents/${id}/mark-invoice`, { mode, ...(receivedDate ? { receivedDate } : {}) }),
   cancel: (id: string) => api.post<StoredDoc>(`${P}/documents/${id}/cancel`),
   deletePolicy: (id: string) => api.delete(`${P}/policies/${id}`),
   deleteSupplierProduct: (id: string) => api.delete(`${P}/supplier-products/${id}`),

@@ -17,7 +17,7 @@ import { NhapExcelChung, docNgay, xuatExcel } from '../thanh-phan/NhapExcelChung
 import '../mua-hang.css';
 import { NgayInput } from '@/components/NgayInput';
 
-interface Settings { holidays: string[]; warnDays: number; priceWarnPct?: number; requireOrder?: boolean; blockOverOrder?: boolean; requireContract?: boolean; contractOwnerApproveFrom?: number; controls?: Record<string, string>; controlRules?: Record<string, string>; controlLevels?: Record<string, string>; brandOpening: Record<string, Record<string, number>>; resolvedAccounts: Record<string, string> }
+interface Settings { holidays: string[]; warnDays: number; priceWarnPct?: number; requireOrder?: boolean; blockOverOrder?: boolean; requireContract?: boolean; invoiceLater?: boolean; invoiceList?: boolean; transferEInvoice?: boolean; contractOwnerApproveFrom?: number; controls?: Record<string, string>; controlRules?: Record<string, string>; controlLevels?: Record<string, string>; brandOpening: Record<string, Record<string, number>>; resolvedAccounts: Record<string, string> }
 const ACC_LABEL: Record<string, string> = { stock: 'Hàng hoá (kho)', vatIn: 'Thuế GTGT đầu vào', payable: 'Phải trả nhà cung cấp', bank: 'Tiền gửi ngân hàng (trả chuyển khoản)', cash: 'Tiền mặt', giftIncome: 'Thu nhập từ quà tặng không hoá đơn', giftExpense: 'Chi phí xuất quà tặng khách', finIncome: 'Chiết khấu thanh toán được hưởng', otherIncome: 'Hỗ trợ NCC không gắn hàng (thu nhập khác)' };
 const THU = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
 const LE_CO_DINH: [string, string][] = [['01-01', 'Tết Dương lịch'], ['04-30', 'Giải phóng miền Nam'], ['05-01', 'Quốc tế Lao động'], ['09-02', 'Quốc khánh']];
@@ -43,7 +43,7 @@ export function CaiDatMuaPage() {
   const addDays = (list: string[]) => upd({ holidays: [...new Set([...s.holidays, ...list])].sort() });
   const save = async () => {
     setMsg(null);
-    try { await api.put(`${P}/settings`, { holidays: s.holidays, warnDays: s.warnDays, priceWarnPct: s.priceWarnPct ?? 2, requireOrder: Boolean(s.requireOrder), blockOverOrder: Boolean(s.blockOverOrder), controls: s.controls, contractOwnerApproveFrom: Number(s.contractOwnerApproveFrom ?? 0) || 0, brandOpening: s.brandOpening }); setMsg({ ok: true, text: 'Đã lưu cài đặt' }); void q.refetch(); }
+    try { await api.put(`${P}/settings`, { holidays: s.holidays, warnDays: s.warnDays, priceWarnPct: s.priceWarnPct ?? 2, requireOrder: Boolean(s.requireOrder), blockOverOrder: Boolean(s.blockOverOrder), invoiceLater: s.invoiceLater !== false, invoiceList: s.invoiceList !== false, transferEInvoice: Boolean(s.transferEInvoice), controls: s.controls, contractOwnerApproveFrom: Number(s.contractOwnerApproveFrom ?? 0) || 0, brandOpening: s.brandOpening }); setMsg({ ok: true, text: 'Đã lưu cài đặt' }); void q.refetch(); }
     catch (e) { setMsg({ ok: false, text: errorText(e) }); }
   };
   const days = s.holidays.filter((h) => h.startsWith(year));
@@ -56,6 +56,15 @@ export function CaiDatMuaPage() {
     <>
       <PageHeader title="Cài đặt mua hàng" code="MH12" helpKey="mua-hang-cai-dat" subtitle="Ngày nghỉ lễ (tính hạn theo ngày làm việc), số dư nợ nhãn đầu kỳ, cảnh báo trước hạn, tài khoản hạch toán" />
       <div className="blk-stack">
+        {/* [2026-12-11 Nguyễn Văn Thủy] HOADONZ — hoá đơn đầu vào theo cách đơn vị làm: có / không chờ hoá đơn nhận sau, có / không bảng kê thay hoá đơn; xuất kho kiêm hoá đơn nội bộ (khai trước) (đóng góp) */}
+        <section className="blk blk-blue" style={{ marginBottom: 12 }}>
+          <header><div><b>Hoá đơn đầu vào</b><span>Theo cách đơn vị làm: có chờ hoá đơn nhận sau không, có dùng bảng kê thay hoá đơn không. Tắt mục nào thì phiếu nhập mua không còn lựa chọn đó.</span></div></header>
+          <div className="blk-body">
+            <label className="row" style={{ gap: 6, alignItems: 'center', marginTop: 6 }} title="Tắt: hoá đơn xác định ngay lúc nhập mua (có hoá đơn hoặc Z — không hoá đơn), phiếu nhập không còn lựa chọn Nhận hoá đơn sau / theo dõi hạn hoá đơn"><input type="checkbox" checked={s.invoiceLater !== false} onChange={(e) => upd({ invoiceLater: e.target.checked })} /> Có chờ hoá đơn đầu vào nhận sau (phiếu nhập có lựa chọn "Nhận hoá đơn sau", hạn sau N ngày)</label>
+            <label className="row" style={{ gap: 6, alignItems: 'center', marginTop: 6 }} title="Bảng kê thay hoá đơn (vd 01/TNDN) — phiếu nhập chọn Kèm bảng kê phải đính kèm tệp mới duyệt"><input type="checkbox" checked={s.invoiceList !== false} onChange={(e) => upd({ invoiceList: e.target.checked })} /> Có dùng bảng kê thay hoá đơn (phiếu nhập có lựa chọn "Kèm bảng kê")</label>
+            <label className="row" style={{ gap: 6, alignItems: 'center', marginTop: 6 }} title="Khai trước — phần gửi thuế xử lý sau"><input type="checkbox" checked={Boolean(s.transferEInvoice)} onChange={(e) => upd({ transferEInvoice: e.target.checked })} /> Xuất kho chuyển kho kiêm phiếu xuất kho kiêm vận chuyển nội bộ điện tử (gửi thuế)</label>
+          </div>
+        </section>
         <div className="mh-grid2">
           <section className="blk blk-orange">
             <header><div><b>① Ngày nghỉ, lễ</b><span>Không tính vào hạn "ngày làm việc". Thứ 7, chủ nhật luôn được bỏ qua.</span></div></header>

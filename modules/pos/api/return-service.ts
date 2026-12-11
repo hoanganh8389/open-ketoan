@@ -3,7 +3,7 @@
  * `sale_return` nối đơn gốc (originalDocKey). Dùng chung cho POST /returns và phiếu trả của POST /exchanges.
  */
 import { Errors, sql, z, type ActionContext } from '@bizcity/module-sdk';
-import { loyaltyGiftIndex } from './domain/order.js';
+import { loyaltyGiftIndex, nhanVienLap } from './domain/order.js';
 import { isManualGift } from './domain/manual-promo.js';
 import {
   buyerTaxCodeOf, computeReturn, daysOf, giftPolicyKeys, isCrossShopOff, policyMainSkus, otherShopProblem, returnDeadline, returnDocKey, returnableLines, daysSince, taxInvoiceMessage, toSaleReturnDocument,
@@ -279,6 +279,7 @@ export async function createReturn(ctx: ActionContext, draft: ReturnDraft, opts:
   const doc = toSaleReturnDocument(computed, {
     id: draft.id, branchCode: branch.code, code, businessDate: today, reason: draft.reason, originalDocKey: order.doc_key,
     partner: customer.id ? { code: customer.id, name: customer.name, ...(customer.phone ? { phone: customer.phone } : {}) } : null,
+    ...(nhanVienLap(ctx.actor) ? { employee: nhanVienLap(ctx.actor) } : {}), // NT-BH-105
   });
   const submitted = await ctx.port(LEDGER).submit(doc);
   const snapshot = {

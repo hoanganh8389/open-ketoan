@@ -31,7 +31,7 @@ import { db } from '../../db/client.js';
 import { roleAssignmentService } from './role-assignment.service.js';
 import { coreRoleActions, tenantRoleActions, tenantRoleReadRoutes } from './tenant-role.routes.js';
 // [2026-12-10 05:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c (Q046-15, DOT-2 §5d-2c)
-import { rolesAssignAction, TENANT_ROLE_CODE_RE } from '@bizcity/platform/core/role-actions';
+import { registerRoleScopeCheck, rolesAssignAction, rolesRevokeAction, TENANT_ROLE_CODE_RE } from '@bizcity/platform/core/role-actions';
 import { signSession, verifySession } from '../../core/security/tokens.js';
 import { Errors } from '../../core/errors.js';
 import type { FastifyRequest } from 'fastify';
@@ -128,11 +128,21 @@ export async function accessRoutes(app: FastifyInstance): Promise<void> {
       return runCoreAction(rolesAssignAction, input, req, reply);
     },
   });
-  registerActions([roleAssignLegacy, rolesAssignAction]);
+  registerActions([roleAssignLegacy, roleRevokeLegacy, rolesAssignAction]);
+  // [2026-12-10 09:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c-web (DOT-2 §5d-2c): bộ kiểm phạm vi cho core.roles.assign — không đăng ký thì lõi nhận MỌI id số dương (gán được theo chi nhánh / kho của đơn vị khác).
+  //   Cùng luật với bản app (role-assignment.service): chi nhánh thuộc đơn vị; kho, nút sơ đồ tổ chức thuộc đơn vị và đang dùng.
+  registerRoleScopeCheck(async (tx, tenantId, type, id) => {
+    if (type === 'warehouse') {
+      const w = await tx.selectFrom('warehouses').select('is_active').where('tenant_id', '=', tenantId).where('id', '=', id).executeTakeFirst();
+      return !!w?.is_active;
+    }
+    const b = await tx.selectFrom('branches').select('is_active').where('tenant_id', '=', tenantId).where('id', '=', id).executeTakeFirst();
+    return type === 'branch' ? !!b : !!b?.is_active;
+  });
 
   await tenantRoleReadRoutes(app);
   mountActions(app, [
-    ...API_KEY_ACTIONS, ...tenantRoleActions, ...coreRoleActions, roleRevokeLegacy, // [2026-12-10 06:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c: thu hồi giữ bản app (lõi trả 200 khi thu hồi lần hai, app 409; cùng đường cùng thân nên không phân luồng được) — đổi sang core.roles.revoke cùng 5d-2c-web. Trước: [2026-12-10 05:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c (Q046-15, DOT-2 §5d-2c): thu hồi vai theo lõi (cùng đường, cùng thân)
+    ...API_KEY_ACTIONS, ...tenantRoleActions, ...coreRoleActions, rolesRevokeAction, // [2026-12-10 09:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c-web (DOT-2 §5d-2c): thu hồi chuyển sang core.roles.revoke (thu hồi lần hai: 200 + alreadyRevoked thay vì 409). Trước: [2026-12-10 06:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c: thu hồi giữ bản app (lõi trả 200 khi thu hồi lần hai, app 409; cùng đường cùng thân nên không phân luồng được) — đổi sang core.roles.revoke cùng 5d-2c-web. Trước: [2026-12-10 05:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c (Q046-15, DOT-2 §5d-2c): thu hồi vai theo lõi (cùng đường, cùng thân)
     usersGetAction, usersLockAction, usersUnlockAction, usersClearLockoutAction, usersResetPasswordAction, usersSessionsRevokeAction, usersInviteResendAction, usersInviteRevokeAction, // [2026-12-10 03:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2b (Q046-14, DOT-2 §5d-2b)
   ]);
 }

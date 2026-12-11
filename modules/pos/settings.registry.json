@@ -6,7 +6,9 @@
       "key": "bizcity.pos.return_days",
       "class": "B",
       "owner": "pos",
-      "scopes": ["tenant"],
+      "scopes": [
+        "tenant"
+      ],
       "storage": "tenants.settings.pos.return_days",
       "schema": "số ngày 0–60 kể từ ngày bán",
       "valueType": "integer[0..60]",
@@ -21,7 +23,9 @@
       "key": "bizcity.pos.require_open_shift",
       "class": "B",
       "owner": "pos",
-      "scopes": ["tenant"],
+      "scopes": [
+        "tenant"
+      ],
       "storage": "tenants.settings.pos.require_open_shift",
       "schema": "bắt buộc mở ca trước khi bán (NT-BH-007 Q2)",
       "valueType": "boolean",
@@ -36,7 +40,9 @@
       "key": "bizcity.pos.shift_scope",
       "class": "B",
       "owner": "pos",
-      "scopes": ["tenant"],
+      "scopes": [
+        "tenant"
+      ],
       "storage": "tenants.settings.pos.shift_scope",
       "schema": "một ca chung / chi nhánh (branch) hay mỗi máy một ca (device) — NT-BH-007 Q3; đợt này chỉ thi hành branch",
       "valueType": "enum(branch,device)",
@@ -51,7 +57,9 @@
       "key": "bizcity.pos.cash_diff_alert",
       "class": "B",
       "owner": "pos",
-      "scopes": ["tenant"],
+      "scopes": [
+        "tenant"
+      ],
       "storage": "tenants.settings.pos.cash_diff_alert",
       "schema": "ngưỡng chênh lệch két (đồng) để Sổ ca tô đỏ; 0 = mọi chênh lệch",
       "valueType": "integer[0..1000000000]",
@@ -66,7 +74,9 @@
       "key": "bizcity.pos.cash_diff_journal",
       "class": "B",
       "owner": "pos",
-      "scopes": ["tenant"],
+      "scopes": [
+        "tenant"
+      ],
       "writeBy": "màn BH17 Cài đặt bán hàng → PUT /api/v1/settings/values/:key",
       "permission": "settings:write",
       "audit": "có",
@@ -81,7 +91,9 @@
       "key": "bizcity.pos.cash_short_reason",
       "class": "B",
       "owner": "pos",
-      "scopes": ["tenant"],
+      "scopes": [
+        "tenant"
+      ],
       "writeBy": "PUT /api/v1/settings/values/:key (không hiện ở BH17 — NT-BH-042 Q4, đổi mã lý do là việc hiếm)",
       "permission": "settings:write",
       "audit": "có",
@@ -96,7 +108,9 @@
       "key": "bizcity.pos.cash_over_reason",
       "class": "B",
       "owner": "pos",
-      "scopes": ["tenant"],
+      "scopes": [
+        "tenant"
+      ],
       "writeBy": "PUT /api/v1/settings/values/:key (không hiện ở BH17 — NT-BH-042 Q4, đổi mã lý do là việc hiếm)",
       "permission": "settings:write",
       "audit": "có",
@@ -111,7 +125,9 @@
       "key": "bizcity.pos.return_bad_warehouses",
       "class": "B",
       "owner": "pos",
-      "scopes": ["tenant"],
+      "scopes": [
+        "tenant"
+      ],
       "storage": "tenants.settings.pos.return_bad_warehouses",
       "schema": "kho loại KTL (hàng trả lại, DM18) nhận hàng khách trả bị lỗi / hết hạn của từng cửa hàng (NT-BH-024 Q3): mảng \"<mã cửa hàng>=<mã kho>\"; cửa hàng chưa khai mà thu ngân chọn Lỗi thì phiếu trả báo POS_RETURN_NO_BAD_WAREHOUSE",
       "valueType": "string[]",
@@ -126,7 +142,9 @@
       "key": "bizcity.pos.gift_warehouses",
       "class": "B",
       "owner": "pos",
-      "scopes": ["tenant"],
+      "scopes": [
+        "tenant"
+      ],
       "storage": "tenants.settings.pos.gift_warehouses",
       "schema": "kho quà loại KKM (kho hàng khuyến mại) của từng cửa hàng (NT-BH-028 Q1): mảng \"<mã cửa hàng>=<mã kho>\"; dòng quà (isGift) của máy bán và phiếu bán BH10 trừ tồn ở kho này, dòng bán trừ kho bán; kiểm tồn theo mặt hàng × kho. Cửa hàng chưa khai: quà trừ kho bán như cũ. Kho khai phải thuộc cửa hàng, đang dùng, là kho khuyến mại (KKM) — sai thì đơn có quà báo POS_GIFT_WAREHOUSE. Không đổi thuế / bill Z (vẫn theo mã)",
       "valueType": "string[]",
@@ -141,7 +159,9 @@
       "key": "bizcity.pos.delivery_fee_sku",
       "class": "B",
       "owner": "pos",
-      "scopes": ["tenant"],
+      "scopes": [
+        "tenant"
+      ],
       "storage": "tenants.settings.pos.delivery_fee_sku",
       "schema": "mã dịch vụ (danh mục mặt hàng) của dòng \"Phí ship thu khách\" trên đơn giao của máy bán (NT-BH-073 G4); BH17 khối Giao hàng ghi cùng giá trị với bizcity.phieu_ban.ship_fee_sku (một ô). Trống mà đơn giao có phí ship → PHIEU_BAN_NO_SHIP_FEE_ITEM; dòng phí ship lấy giá theo phí nhập, không theo bảng giá",
       "valueType": "string",
@@ -156,7 +176,9 @@
       "key": "bizcity.pos.delivery_stale_days",
       "class": "B",
       "owner": "pos",
-      "scopes": ["tenant"],
+      "scopes": [
+        "tenant"
+      ],
       "storage": "tenants.settings.pos.delivery_stale_days",
       "schema": "số ngày đơn giao máy bán được nằm ở Chờ lấy hàng / Đang giao trước khi bị cảnh báo treo (NT-BH-073 G6): 1–60; BH13 ô cảnh báo + lọc Treo, màn Đơn giao tô đỏ",
       "valueType": "integer[1..60]",
@@ -171,7 +193,9 @@
       "key": "bizcity.pos.return_days_by_shop",
       "class": "B",
       "owner": "pos",
-      "scopes": ["tenant"],
+      "scopes": [
+        "tenant"
+      ],
       "storage": "tenants.settings.pos.return_days_by_shop",
       "schema": "hạn trả hàng không cần duyệt riêng của từng cửa hàng (NT-BH-030 Q3): mảng \"<mã cửa hàng>=<số ngày 0–60>\"; cửa hàng chưa khai lấy bizcity.pos.return_days của công ty; hạn tính theo cửa hàng nhận trả",
       "valueType": "string[]",
@@ -186,7 +210,9 @@
       "key": "bizcity.pos.return_cross_shop",
       "class": "B",
       "owner": "pos",
-      "scopes": ["tenant"],
+      "scopes": [
+        "tenant"
+      ],
       "storage": "tenants.settings.pos.return_cross_shop",
       "schema": "cho trả / đổi hàng của cửa hàng khác cùng MST chi nhánh ở máy bán (NT-BH-070 T1, T2): true = cho (như NT-BH-030), false = không cửa hàng nào nhận; khác MST luôn chặn",
       "valueType": "boolean",
@@ -201,7 +227,9 @@
       "key": "bizcity.pos.return_cross_shop_off_shops",
       "class": "B",
       "owner": "pos",
-      "scopes": ["tenant"],
+      "scopes": [
+        "tenant"
+      ],
       "storage": "tenants.settings.pos.return_cross_shop_off_shops",
       "schema": "mã các cửa hàng KHÔNG nhận trả / đổi hàng của cửa hàng khác khi bizcity.pos.return_cross_shop bật (NT-BH-070 T1); cửa hàng khác vẫn nhận; shop bị chặn gửi yêu cầu trả / đổi khác shop, kế toán trưởng duyệt thì trả / đổi được đúng đơn đó, một lần (H2)",
       "valueType": "string[]",
@@ -213,10 +241,165 @@
       "affectsPosting": false
     },
     {
+      "key": "bizcity.pos.feature_customer_edit",
+      "class": "B",
+      "owner": "pos",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.pos.feature_customer_edit",
+      "schema": "tính năng máy bán (NT-BH-106): true = thu ngân sửa được thông tin khách (tên, email, địa chỉ, MST; không đổi SĐT) ở máy bán; false (mặc định) = chỉ xem",
+      "valueType": "boolean",
+      "default": "false",
+      "readBy": "modules/pos/api/settings.ts (bootstrap features.customerEdit)",
+      "writeBy": "màn BH17 Cài đặt bán hàng (khối Tính năng máy bán) → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": false
+    },
+    {
+      "key": "bizcity.pos.feature_stock_others",
+      "class": "B",
+      "owner": "pos",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.pos.feature_stock_others",
+      "schema": "tính năng máy bán (NT-BH-106): true = máy bán xem tồn của các cửa hàng cùng chi nhánh / vùng (chỉ số lượng); false (mặc định) = chỉ tồn shop mình (NT-BH-055)",
+      "valueType": "boolean",
+      "default": "false",
+      "readBy": "modules/pos/api/settings.ts (bootstrap features.stockOthers, action pos.stock.others)",
+      "writeBy": "màn BH17 Cài đặt bán hàng (khối Tính năng máy bán) → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": false
+    },
+    {
+      "key": "bizcity.pos.feature_manual_promo_all",
+      "class": "B",
+      "owner": "pos",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.pos.feature_manual_promo_all",
+      "schema": "tính năng máy bán (NT-BH-106, chốt 09/12): true = mọi nhân viên máy bán được tặng quà / giảm ngoài CTKM (vẫn bắt lý do, vẫn lên báo cáo kiểm soát); false (mặc định) = chỉ người trong danh sách BH18 thẻ Kiểm soát (NT-BH-087)",
+      "valueType": "boolean",
+      "default": "false",
+      "readBy": "modules/pos/api/manual-promo.ts (hasManualRight: bootstrap manualPromo, nhận đơn)",
+      "writeBy": "màn BH17 Cài đặt bán hàng (khối Tính năng máy bán) → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": false
+    },
+    {
+      "key": "bizcity.pos.feature_sell_on_credit",
+      "class": "B",
+      "owner": "pos",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.pos.feature_sell_on_credit",
+      "schema": "tính năng máy bán (NT-BH-108, chốt 08/12 mục 1): true = khách được trả một phần, nợ phần còn lại (phiếu bán để công nợ 131 mở; bắt tên + SĐT người nợ; thu nợ ở quầy hoặc kế toán); false (mặc định) = máy bán thu đủ như cũ",
+      "valueType": "boolean",
+      "default": "false",
+      "readBy": "modules/pos/api/order-service.ts (nhận đơn có payment.debt), modules/pos/api/settings.ts (posFeatures → bootstrap máy bán)",
+      "writeBy": "màn BH17 Cài đặt bán hàng (khối Tính năng máy bán) → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
+      "key": "bizcity.pos.feature_online_orders",
+      "class": "B",
+      "owner": "pos",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.pos.feature_online_orders",
+      "schema": "tính năng máy bán (NT-BH-109, chốt 10/12): true = đơn online (bot chốt với khách qua khoá API pos:online, nhân viên lập tay) chờ ở máy bán, vòng đời Mới → Đã xác nhận → Đang giao → Hoàn tất (ghi sổ lúc Hoàn tất) | Huỷ; false (mặc định) = mọi cổng đơn online từ chối POS_ONLINE_OFF, máy bán ẩn tab Đơn online",
+      "valueType": "boolean",
+      "default": "false",
+      "readBy": "modules/pos/api/settings.ts (requireOnlineOrders: mọi action pos.online.*, order-service khi đơn mang onlineOrderId; posFeatures → bootstrap features.onlineOrders)",
+      "writeBy": "màn BH17 Cài đặt bán hàng (khối Tính năng máy bán) → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": false
+    },
+    {
+      "key": "bizcity.pos.feature_invoice_hold",
+      "class": "B",
+      "owner": "pos",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.pos.feature_invoice_hold",
+      "schema": "tính năng máy bán (NT-BH-110, chốt 08/12 + 11/12): true = máy bán không phát hành hoá đơn; đơn vào hàng chờ mod_pos.einvoice_holds, kế toán sửa (sổ sửa theo) / phát hành ở BH27 trong ngày (website phát hành qua sự kiện pos.einvoice.requested), cuối ngày chỉ cảnh báo; false (mặc định) = máy bán phát hành ngay tại quầy (NT-BH-010)",
+      "valueType": "boolean",
+      "default": "false",
+      "readBy": "modules/pos/api/settings.ts (order-service: đơn vào hàng chờ; action pos.einvoice-hold.*; posFeatures → bootstrap features.invoiceHold)",
+      "writeBy": "màn BH17 Cài đặt bán hàng (khối Tính năng máy bán) → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": false
+    },
+    {
+      "key": "bizcity.pos.feature_ship_collect",
+      "class": "B",
+      "owner": "pos",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.pos.feature_ship_collect",
+      "schema": "tính năng máy bán (NT-BH-111, chốt 09/12 + 11/12): true = đơn nhận shipCollect.amount (khách trả ship) — phiếu thu tiền ship lý do POS-SHIP-THU-HO (Có 33888), không vào tổng đơn / hoá đơn / doanh thu; false (mặc định) = đơn có shipCollect bị từ chối POS_SHIP_COLLECT_OFF",
+      "valueType": "boolean",
+      "default": "false",
+      "readBy": "modules/pos/api/settings.ts (order-service: shipCollect; posFeatures → bootstrap features.shipCollect)",
+      "writeBy": "màn BH17 Cài đặt bán hàng (khối Tính năng máy bán) → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
+      "key": "bizcity.pos.expiry_push_pct",
+      "class": "B",
+      "owner": "pos",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.pos.expiry_push_pct",
+      "schema": "số 1–99 (NT-BH-115, chốt 11/12 câu C4): lô còn dưới số % này của thời hạn sử dụng mặt hàng (NT-DM-020) → cổng bot báo \"cần đẩy bán\"; ví dụ 30 = dâu 4 ngày còn 1 ngày (25%) cần đẩy, kẹo 12 tháng còn 6 tháng (50%) còn tốt",
+      "valueType": "integer[1..99]",
+      "default": "30",
+      "readBy": "modules/pos/api/settings.ts (cổng bot GET /online/bot/expiry)",
+      "writeBy": "PUT /api/v1/settings/values/:key (đường chung của Core)",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": false
+    },
+    {
+      "key": "bizcity.pos.transfer_reserve_days",
+      "class": "B",
+      "owner": "pos",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.pos.transfer_reserve_days",
+      "schema": "số ngày 0–30 (NT-BH-116, Hoàng chốt 11/12): BH28 Điều chuyển cho đơn tạm giữ dự trữ = bán bình quân 1 ngày (7 ngày gần nhất) × số ngày này, áp cho cửa hàng nhận và nguồn; 0 = không giữ dự trữ, chỉ tính đơn tạm",
+      "valueType": "integer[0..30]",
+      "default": "5",
+      "readBy": "modules/pos/api/settings.ts (GET /transfer-suggest khi không truyền coverDays)",
+      "writeBy": "PUT /api/v1/settings/values/:key (đường chung của Core)",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": false
+    },
+    {
       "key": "bizcity.pos.promo_expiry_days",
       "class": "B",
       "owner": "pos",
-      "scopes": ["tenant"],
+      "scopes": [
+        "tenant"
+      ],
       "storage": "tenants.settings.pos.promo_expiry_days",
       "schema": "số ngày 0–60: chương trình khuyến mại còn ≤ số ngày này đến ngày kết thúc thì BH18 thẻ Kiểm soát báo Sắp hết hạn (NT-BH-085 K5); 0 = chỉ báo chương trình kết thúc hôm nay",
       "valueType": "integer[0..60]",
@@ -231,7 +414,9 @@
       "key": "bizcity.pos.alert_thresholds",
       "class": "B",
       "owner": "pos",
-      "scopes": ["tenant"],
+      "scopes": [
+        "tenant"
+      ],
       "storage": "tenants.settings.pos.alert_thresholds",
       "schema": "ngưỡng cảnh báo cửa hàng BH26 (NT-BH-076 CB2): mảng \"<chỉ tiêu>=<số>\" (bộ chung) và \"<mã cửa hàng>:<chỉ tiêu>=<số>\" (riêng một cửa hàng, ô trống = theo chung); chỉ tiêu: revenue_drop_*, negative_stock_*, high_stock_days_*, slow_days_*, expiry_days_*, cost_ratio_*, cost_growth_*, return_ratio_*, cash_diff_*, qr_pending_*, open_shift_*, over_max_pct_* (_yellow / _red); 0 = tắt mức đó; chỉ tiêu không khai lấy mặc định của module",
       "valueType": "string[]",
@@ -246,13 +431,49 @@
       "key": "bizcity.pos.alert_cost_accounts",
       "class": "B",
       "owner": "pos",
-      "scopes": ["tenant"],
+      "scopes": [
+        "tenant"
+      ],
       "storage": "tenants.settings.pos.alert_cost_accounts",
       "schema": "đầu số tài khoản chi phí của ô Chi phí cao BH26 (NT-BH-076 CB4): chỉ tính phát sinh Nợ − Có có ghi chi nhánh; trống = không xét chi phí",
       "valueType": "string[]",
       "default": "[\"641\", \"642\"]",
       "readBy": "modules/pos/api/store-alerts.ts (BH26 Cảnh báo cửa hàng)",
       "writeBy": "màn BH17 Cài đặt bán hàng (khối Ngưỡng cảnh báo cửa hàng) → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": false
+    },
+    {
+      "key": "bizcity.pos.receipt_logo_url",
+      "class": "B",
+      "owner": "pos",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.pos.receipt_logo_url",
+      "schema": "logo in trên đầu bill máy bán (URL http/https hoặc đường dẫn /…), chung cả công ty (NT-BH-113); trống = không in logo",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/pos/api/settings.ts (bootstrap receipt → bill máy bán)",
+      "writeBy": "màn BH17 Cài đặt bán hàng → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": false
+    },
+    {
+      "key": "bizcity.pos.receipt_website",
+      "class": "B",
+      "owner": "pos",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.pos.receipt_website",
+      "schema": "website / trang Facebook in trên bill máy bán, chung cả công ty (NT-BH-113); tên shop + SĐT mỗi shop khai ở máy bán",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/pos/api/settings.ts (bootstrap receipt → bill máy bán)",
+      "writeBy": "màn BH17 Cài đặt bán hàng → PUT /api/v1/settings/values/:key",
       "permission": "settings:write",
       "audit": "có",
       "affectsPosting": false

@@ -50,8 +50,9 @@ import { HopDongMuaPage, hopDongMoiPath } from '../hop-dong/HopDongPage';
 import { NgayInput } from '@/components/NgayInput';
 
 /** Hoá đơn của phiếu nhập theo kế hoạch của đơn. */
-type HdPhieu = 'co' | 'thieu' | 'cho' | 'qua-han' | 'khong';
-const HD_PHIEU: Record<HdPhieu, string> = { co: 'Đã có HĐ', thieu: 'Thiếu HĐ', cho: 'Chờ HĐ', 'qua-han': 'Quá hạn HĐ', khong: 'Hàng không có HĐ' };
+// [2026-12-11 Nguyễn Văn Thủy] HOADONZ — thêm Bảng kê; không hoá đơn gọi là Z (đóng góp)
+type HdPhieu = 'co' | 'bang-ke' | 'thieu' | 'cho' | 'qua-han' | 'khong';
+const HD_PHIEU: Record<HdPhieu, string> = { co: 'Đã có HĐ', 'bang-ke': 'Bảng kê', thieu: 'Thiếu HĐ', cho: 'Chờ HĐ (Z)', 'qua-han': 'Quá hạn HĐ (Z)', khong: 'Z — không HĐ' };
 // [2026-12-07 Nguyễn Văn Thủy] gọn theo mẫu: chỉ lập 5 loại chứng từ mua (đổi hàng = trả lại + mua; quà ngoài HĐ = mua hàng; ứng trước / trả tiền NCC ở Quỹ;
 //   xuất quà sau này là chuyển kho theo mục đích). Chứng từ cũ các loại đã bỏ vẫn xem ở Tất cả / thẻ gần nghĩa (đóng góp)
 const GROUPS: [string, string, PDoc['kind'][]][] = [
@@ -95,6 +96,9 @@ const NCC_COLS = ['partner', 'partnerFull', 'partnerTax', 'partnerPhone', 'partn
 const dt = (iso: string) => { const d = new Date(iso); return `${d.toLocaleTimeString('vi-VN', { hour12: false })} ${d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })}`; };
 // [2026-12-08 12:10 AM Nguyễn Văn Thủy] VD — trả lại lối 'Trả tiền nhà cung cấp' ở Mua hàng (trả theo công nợ từng phiếu, như mẫu); phiếu chi lẻ vẫn ở Quỹ (đóng góp)
 export const NEW_KINDS: PDoc['kind'][] = ['order', 'receipt', 'return', 'rebate', 'payment'];
+// [2026-12-11 Nguyễn Văn Thủy] HOADONZ — bỏ lập Mua dịch vụ / Nhận hàng khuyến mại ngoài hợp đồng / Đổi hàng mua: phiếu nhập mua đã đủ
+//   (mục đích Chi phí, dòng quà, ô Hoá đơn "Không có hoá đơn"; đổi hàng = trả lại + nhập mới). Phiếu cũ các loại này vẫn hiện ở thẻ Mua hàng để xem (đóng góp)
+const lapDuoc = (ks: PDoc['kind'][]) => ks.filter((k) => NEW_KINDS.includes(k));
 
 /** Tên ngắn của từng loại kiểm tra (cột "Cần xử lý" — thay ký hiệu ⛔ / ⚠ bằng chữ). */
 const CHECK_SHORT: Record<string, string> = {
@@ -247,6 +251,7 @@ export function ChungTuPage({ embedPartner, embedGroup, command, report, formsOn
       const don = d.refIds?.[0] ? byId.get(d.refIds[0]) : undefined;
       const plan = d.invoicePlan ?? don?.invoicePlan;
       const han = invoiceDueDate(plan, d.docDate, don?.docDate);
+      if (plan?.mode === 'list') return { state: 'bang-ke', han, plan };
       if (invoicesOf(d).length) return { state: 'co', han, plan };
       if (plan?.mode === 'none') return { state: 'khong', han, plan };
       if (plan?.mode === 'later') return { state: han < homNay ? 'qua-han' : 'cho', han, plan };
@@ -330,7 +335,7 @@ export function ChungTuPage({ embedPartner, embedGroup, command, report, formsOn
   }, [params, navKey]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const k = params.get('moi') as PDoc['kind'] | null;
-    if (!k || opened.current === `moi-${k}-${navKey}`) return;
+    if (!k || !NEW_KINDS.includes(k) || opened.current === `moi-${k}-${navKey}`) return;
     opened.current = `moi-${k}-${navKey}`;
     fromLink();
     // NCC theo liên kết vừa bấm (?ncc=) — thẻ đang mở sẵn thì ô lọc NCC cũng đổi theo.
@@ -389,7 +394,7 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
     { key: 'invPlan', header: 'Hoá đơn', width: 130, title: 'Kế hoạch hoá đơn đầu vào khai ở đơn đặt (cùng hàng / nhận sau N ngày / không lấy) và tình trạng của phiếu nhập',
       value: (r) => { const x = hdPhieu(r); return x ? `${HD_PHIEU[x.state]}${x.state === 'cho' || x.state === 'qua-han' ? ` ${dmy(x.han)}` : ''}` : r.kind === 'order' ? invoicePlanText(r.invoicePlan) : ''; },
       render: (r) => { const x = hdPhieu(r); if (!x) return r.kind === 'order' ? <span className="muted">{invoicePlanText(r.invoicePlan)}</span> : null;
-        const cls = { co: 'badge-ok', khong: 'badge-gray', cho: 'badge-info', 'qua-han': 'badge-bad', thieu: 'badge-warn' }[x.state];
+        const cls = { co: 'badge-ok', 'bang-ke': 'badge-ok', khong: 'badge-gray', cho: 'badge-info', 'qua-han': 'badge-bad', thieu: 'badge-warn' }[x.state];
         return <span className={`badge ${cls}`} title={x.plan ? invoicePlanText(x.plan) : 'HĐ giao kèm hàng'}>{HD_PHIEU[x.state]}{x.state === 'cho' || x.state === 'qua-han' ? ` ${dmy(x.han)}` : ''}</span>; } },
     { key: 'invoiceDate', header: 'Ngày HĐ', width: 90, value: (r) => (r.invoice ? dmy(r.invoice.date) : '') },
     { key: 'grossEx', header: 'Tiền hàng trước CK (chưa thuế)', type: 'money', width: 150, sum: true, title: 'Σ SL × đơn giá dòng hàng mua, chưa trừ chiết khấu, chưa thuế (phiếu giá gồm thuế đã quy về chưa thuế). Chỉ đơn đặt / nhập mua / trả NCC', value: (r) => tienPhieu(r)?.grossEx ?? null },
@@ -501,7 +506,7 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
               const cuaThe = GROUPS.find((g) => g[0] === group)?.[2] ?? [];
               // [2026-12-09 kiennt] NT-MH-051 — giữ luật 09/12: mũi tên mỗi thẻ chỉ có nghiệp vụ con của thẻ đó; thẻ Tất cả đủ danh sách + Hợp đồng; thẻ Hợp đồng: nút chính lập hợp đồng (đóng góp)
               if (group === 'hop-dong') return { chinh: hdMoi, luaChon: [] };
-              const loai: LuaChonThem[] = (cuaThe.length ? cuaThe : NEW_KINDS).map((k) => ({ key: k, label: tenLoai(k), onClick: () => setEditing(newDoc(k)) }));
+              const loai: LuaChonThem[] = (cuaThe.length ? lapDuoc(cuaThe) : NEW_KINDS).map((k) => ({ key: k, label: tenLoai(k), onClick: () => setEditing(newDoc(k)) }));
               return cuaThe.length ? { chinh: loai[0], luaChon: loai.slice(1) } : { luaChon: [hdMoi, ...loai] };
             })() : undefined}
             lamMoi={() => void refresh()}
@@ -547,11 +552,11 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
           {/* [2026-12-07 Nguyễn Văn Thủy] VD — nút tạo chung NutTao: loại của thẻ đang mở là nút chính, loại khác ở mũi tên liền nút (thay hộp chọn) (đóng góp) */}
           {report !== 'bao-cao' && tt.them && (() => {
             const ten = (k: PDoc['kind']) => KIND_LABEL[k];
-            const cuaThe = GROUPS.find((g) => g[0] === group)?.[2] ?? [];
+            const cuaThe = lapDuoc(GROUPS.find((g) => g[0] === group)?.[2] ?? []);
             const chinh = group === 'hop-dong' && !embedded ? 'hop-dong' : cuaThe[0];
             const moHopDong = () => navigate(hopDongMoiPath(partner || undefined));
             // [2026-12-09 08:30 AM Nguyễn Văn Thủy] MH — lỗi 08/12: mũi tên của mỗi thẻ chỉ có nghiệp vụ con của thẻ đó (Mua hàng: Mua dịch vụ, Nhận hàng khuyến mại,
-            //   Đổi hàng mua); chức năng chính khác (Hợp đồng, Trả lại, Giảm giá, Trả tiền) mở ở thẻ riêng. Thẻ Tất cả giữ đủ danh sách (đóng góp)
+            //   [11/12 bỏ: phiếu nhập mua đủ]); chức năng chính khác (Hợp đồng, Trả lại, Giảm giá, Trả tiền) mở ở thẻ riêng. Thẻ Tất cả giữ đủ danh sách (đóng góp)
             const thuTu = chinh ? cuaThe : NEW_KINDS;
             const menu = [
               ...(!embedded && !chinh ? [{ key: 'hop-dong', label: 'Hợp đồng mua hàng', onClick: moHopDong }] : []),

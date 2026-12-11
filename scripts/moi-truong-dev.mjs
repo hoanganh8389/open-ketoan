@@ -9,6 +9,9 @@
  *                                                   #   docker compose up -d db, cài hook pre-push. Không bao giờ đụng CSDL `ketoan`, không xoá gì.
  *   node scripts/moi-truong-dev.mjs --nhanh         # kiểm nhanh (không mạng, không docker, không selfcheck) — hook SessionStart của agent
  *   node scripts/moi-truong-dev.mjs --truoc-khi-day # hook pre-push: nhan-viec kiem + selfcheck, CHỈ chặn kiểm đỏ MỚI so với origin/main
+ *                                                   #   + chặn commit mới mang dòng attribution AI (R-NO-AI-ATTRIBUTION, NO-AI-TRAILER)
+ *                                                   #   + Lean Code CHỈ BÁO: nợ mới / tăng ở tệp đổi (bizcity_code_quality@1 §5a) — in ra, không chặn
+ *   node scripts/moi-truong-dev.mjs --bo-dong-ai    # xoá dòng attribution AI khỏi các commit chưa đẩy của nhánh hiện tại
  *
  * So với origin/main: chạy selfcheck trên một worktree tạm của origin/main (đệm theo SHA ở .git/bizcity/), so tập dấu vân tay `fp` của các phát hiện
  * thuộc kiểm đỏ. Đỏ có sẵn trên main không chặn — chỉ phần nhánh này làm thêm. `git push --no-verify` vẫn bỏ qua được: người duyệt đòi khối bằng chứng (R-REV-17).
@@ -19,6 +22,7 @@ import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { kiemSoNoUif } from './kiem-so-no-uif.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WIN = process.platform === 'win32';
@@ -69,6 +73,54 @@ export function installStale(lockMtime, installedMtime) {
   return installedMtime == null || lockMtime > installedMtime + 1000;
 }
 
+// [2026-12-10 08:37 PM Johnny Chu - Chu Hoàng Anh] NO-AI-TRAILER — R-NO-AI-ATTRIBUTION (CLAUDE.md): dòng ghi công của trợ lý AI trong commit.
+// Người thật làm đồng tác giả thì giữ được; Signed-off-by (DCO) không tính.
+const AI_NAME = /\b(claude|anthropic|copilot|codex|cursor|chatgpt|openai|gpt-?\d|gemini|devin|aider|windsurf|codeium)\b/i;
+/** Các dòng attribution AI trong thông điệp commit: `Co-Authored-By:` mang tên / email trợ lý AI, hoặc dòng "Generated with / by …" của agent. */
+export function aiAttributionLines(message) {
+  return String(message ?? '').split(/\r?\n/).map((l) => l.trim()).filter((l) =>
+    (/^co-authored-by:/i.test(l) && AI_NAME.test(l))
+    || /^(🤖\s*)?generated (with|by) .*(claude|ai\b|copilot|codex|cursor|chatgpt|gemini)/i.test(l));
+}
+
+/** Thông điệp commit bỏ các dòng attribution AI (giữ mọi dòng khác, kể cả Signed-off-by), không để dòng trống thừa ở cuối. */
+export function stripAiAttribution(message) {
+  const bad = new Set(aiAttributionLines(message));
+  const kept = String(message ?? '').split(/\r?\n/).filter((l) => !bad.has(l.trim()));
+  while (kept.length && kept[kept.length - 1].trim() === '') kept.pop();
+  return `${kept.join('\n')}\n`;
+}
+
+/** Đầu ra `git log --format=%H%x1f%s%x1f%B%x1e` → các commit có dòng attribution AI: [{ sha, subject, lines }]. */
+export function findAiCommits(logOutput) {
+  return String(logOutput ?? '').split('\x1e').map((rec) => rec.replace(/^\s+/, '')).filter(Boolean).map((rec) => {
+    const [sha = '', subject = '', body = ''] = rec.split('\x1f');
+    return { sha: sha.trim(), subject: subject.trim(), lines: aiAttributionLines(body) };
+  }).filter((c) => c.sha && c.lines.length > 0);
+}
+
+// [2026-12-10 10:33 PM Johnny Chu - Chu Hoàng Anh] PHASE-005 — LCQ-04 bước 2 (giữ chỗ #1330; chủ chốt 2026-12-10: chế độ CHỈ BÁO, chạy thử khoảng một tuần trước khi bàn chặn — RULE-QUALITY-GATE).
+/** Tóm tắt kết quả `code-quality-check check --json` cho hook. Không bao giờ chặn: status 'pass' | 'warn' (có nợ mới / tăng) | 'skip' (chặn / chưa đo / đọc lỗi — không phải đạt). */
+export function tomTatLeanCode(out) {
+  let j;
+  try { j = JSON.parse(String(out ?? '').slice(String(out ?? '').indexOf('{'))); } catch { return { status: 'skip', message: 'không đọc được kết quả code-quality-check', lines: [] }; }
+  const d = j.delta ?? {};
+  const counts = `mới ${d.new ?? 0} · tăng ${d.worsened ?? 0} · dời ${d.moved ?? 0} · trả ${d.retired ?? 0}`;
+  const lines = (j.errors ?? []).slice(0, 10).map((e) => `${e.rule}: ${e.message}`);
+  if ((j.errors ?? []).length > 10) lines.push(`… còn ${j.errors.length - 10}`);
+  if (j.verdict === 'PASS') return { status: 'pass', message: `không có nợ mới ở tệp đổi (${counts})${d.retired ? ' — trả được nợ: chạy debt --shrink trên quét đủ' : ''}`, lines: [] };
+  if (j.verdict === 'FAIL') return { status: 'warn', message: `${(d.new ?? 0) + (d.worsened ?? 0)} nợ mới / tăng ở tệp đổi (${counts}) — sửa cho gọn, không sửa sổ nợ`, lines };
+  return { status: 'skip', message: `${j.verdict === 'BLOCKED' ? 'bị chặn' : 'chưa đo'} — ${lines[0] ?? 'không rõ lý do'}`, lines: lines.slice(1) };
+}
+
+// [2026-12-11 12:13 AM Johnny Chu - Chu Hoàng Anh] NO-AI-TRAILER-SKIP — máy nào --bo-dong-ai không tự sửa được: BO_QUA_KIEM_DONG_AI=1 git push
+// chỉ bỏ đúng kiểm dòng ghi công AI (vẫn in commit vi phạm thành cảnh báo), mọi kiểm khác vẫn chặn như cũ — khác git push --no-verify
+export const AI_SKIP_ENV = 'BO_QUA_KIEM_DONG_AI';
+/** Người đẩy có xin bỏ qua kiểm dòng ghi công AI không: chỉ đúng giá trị '1'. */
+export function aiSkipRequested(env = process.env) {
+  return String(env?.[AI_SKIP_ENV] ?? '').trim() === '1';
+}
+
 /* ── chạy lệnh ── */
 function run(cmd, args, opts = {}) {
   const r = spawnSync(cmd, args, { cwd: opts.cwd ?? ROOT, encoding: 'utf8', shell: WIN && /^(npm|npx|docker)$/.test(cmd), timeout: opts.timeout ?? 600_000, stdio: opts.inherit ? 'inherit' : 'pipe' });
@@ -85,6 +137,19 @@ function newest(dir) {
   return t;
 }
 const platformDir = () => path.resolve(process.env.BIZCITY_PLATFORM_DIR ?? path.join(ROOT, '..', 'bizcity-platform'));
+
+/** Lean Code ở hook: repo có bizcity.code-quality.json ⇒ chạy bộ so nợ của bizcity-platform trên tệp đổi so với `base`. Thiếu gì thì BỎ QUA (không phải đạt). */
+function kiemLeanCode(base) {
+  const policyPath = path.join(ROOT, 'bizcity.code-quality.json');
+  if (!existsSync(policyPath)) return { status: 'skip', message: 'repo chưa có bizcity.code-quality.json', lines: [] };
+  const tool = path.join(platformDir(), 'tools', 'code-quality-check.mjs');
+  if (!existsSync(tool)) return { status: 'skip', message: `thiếu ${path.relative(ROOT, tool)} — node scripts/moi-truong-dev.mjs --sua`, lines: [] };
+  let toolsDir = 'tools/lean-code';
+  try { toolsDir = JSON.parse(readFileSync(policyPath, 'utf8')).tools_dir ?? toolsDir; } catch { /* chính sách hỏng: bộ so sẽ báo */ }
+  if (!existsSync(path.join(ROOT, toolsDir, 'node_modules', 'eslint'))) return { status: 'skip', message: `chưa cài công cụ — npm ci --prefix ${toolsDir} (hoặc --sua)`, lines: [] };
+  const r = run(process.execPath, [tool, 'check', '--repo', ROOT, '--changed', base, '--json'], { timeout: 180_000 });
+  return tomTatLeanCode(r.out);
+}
 
 /* ── các mục kiểm ── */
 const PKGS = [
@@ -146,6 +211,17 @@ function checks({ quick }) {
     add('E6', 'PostgreSQL (dịch vụ db của docker compose) đang chạy — cần cho npm test, không cần cho selfcheck', d.ok && /\bdb\b/.test(d.out),
       existing ? `docker start ${existing.slice(0, 12)} (container đã có — không tạo lại; test tự dùng CSDL ketoan_test, không bao giờ ketoan)` : 'docker compose up -d db (test tự dùng CSDL ketoan_test, không bao giờ ketoan)',
       () => (existing ? run('docker', ['start', existing], { inherit: true }) : run('docker', ['compose', 'up', '-d', 'db'], { inherit: true })), 'cảnh báo');
+  }
+
+  // [2026-12-10 10:33 PM Johnny Chu - Chu Hoàng Anh] PHASE-005 — LCQ-04 bước 2: công cụ Lean Code (chỉ dev, ngoài workspace — bizcity-platform ADR-0002) cho dòng chỉ báo ở hook trước khi đẩy
+  const lcqPolicy = path.join(ROOT, 'bizcity.code-quality.json');
+  if (existsSync(lcqPolicy)) {
+    let lcqDir = 'tools/lean-code';
+    try { lcqDir = JSON.parse(readFileSync(lcqPolicy, 'utf8')).tools_dir ?? lcqDir; } catch { /* để bộ so báo */ }
+    const lcqLock = mtime(path.join(ROOT, lcqDir, 'package-lock.json'));
+    const lcqInst = mtime(path.join(ROOT, lcqDir, 'node_modules', '.package-lock.json'));
+    add('E9', `Công cụ Lean Code ở ${lcqDir} đã cài và khớp lockfile (hook trước khi đẩy in nợ mới — chỉ báo)`, !installStale(lcqLock ?? 0, lcqInst),
+      `npm ci --prefix ${lcqDir}`, () => run('npm', ['ci', '--prefix', lcqDir, '--no-audit', '--no-fund'], { inherit: true }), 'cảnh báo');
   }
 
   const hooks = run('git', ['config', '--get', 'core.hooksPath']);
@@ -211,12 +287,30 @@ function compareWithMain(base = 'main') {
 
 /** Hook pre-push: git đưa các dòng "<ref máy> <sha máy> <ref xa> <sha xa>" vào stdin. Chỉ đẩy vào refs/heads/dev (không xoá nhánh) → true.
  *  Chạy tay (không có stdin) → false: kiểm đủ như đẩy main. [2026-11-25 10:12 PM Nguyễn Văn Thủy] FLOW — DAY-DEV (đóng góp) */
-function dayChiVaoDev() {
-  if (process.stdin.isTTY) return false;
+// [2026-12-10 08:37 PM Johnny Chu - Chu Hoàng Anh] NO-AI-TRAILER — stdin của hook chỉ đọc được một lần: đọc một chỗ, dùng cho cả DAY-DEV lẫn kiểm commit
+let pushRefsCache = null;
+function pushRefs() {
+  if (pushRefsCache) return pushRefsCache;
+  pushRefsCache = [];
+  if (process.stdin.isTTY) return pushRefsCache;
   let raw = '';
-  try { raw = readFileSync(0, 'utf8'); } catch { return false; } // nuot-loi: không đọc được stdin → coi như chạy tay, kiểm đủ
-  const refs = raw.split('\n').map((l) => l.trim().split(/\s+/)).filter((x) => x.length === 4);
+  try { raw = readFileSync(0, 'utf8'); } catch { return pushRefsCache; } // nuot-loi: không đọc được stdin → coi như chạy tay, kiểm đủ
+  pushRefsCache = raw.split('\n').map((l) => l.trim().split(/\s+/)).filter((x) => x.length === 4);
+  return pushRefsCache;
+}
+function dayChiVaoDev() {
+  const refs = pushRefs();
   return refs.length > 0 && refs.every(([lr, ls, rr]) => rr === 'refs/heads/dev' && lr !== '(delete)' && !/^0+$/.test(ls));
+}
+
+/** [2026-12-10 08:37 PM Johnny Chu - Chu Hoàng Anh] NO-AI-TRAILER — commit sắp đẩy (chưa có trên nhánh nào của origin) mang dòng attribution AI → chặn.
+ *  Chỉ xét commit MỚI: gộp main vào nhánh không bị chặn vì lịch sử cũ đã có trên origin. Chạy tay (không stdin) → xét HEAD. */
+function kiemCommitAi() {
+  const tips = pushRefs().filter(([lr, ls]) => lr !== '(delete)' && !/^0+$/.test(ls)).map(([, ls]) => ls);
+  const r = run('git', ['log', '--format=%H%x1f%s%x1f%B%x1e', ...(tips.length ? tips : ['HEAD']), '--not', '--remotes=origin'], { timeout: 60_000 });
+  if (!r.ok) return { ok: true, skip: true, message: `không đọc được git log (${r.out.split('\n')[0]})` };
+  const bad = findAiCommits(r.out);
+  return { ok: bad.length === 0, bad };
 }
 
 function printChecks(list) {
@@ -225,6 +319,24 @@ function printChecks(list) {
 
 function main() {
   const args = process.argv.slice(2);
+  // [2026-12-10 08:37 PM Johnny Chu - Chu Hoàng Anh] NO-AI-TRAILER — --loc-dong-ai: bộ lọc thông điệp (stdin → stdout) cho git filter-branch
+  if (args.includes('--loc-dong-ai')) { process.stdout.write(stripAiAttribution(readFileSync(0, 'utf8'))); return; }
+  // --bo-dong-ai: xoá dòng attribution AI khỏi các commit CHƯA có trên origin của nhánh hiện tại (không đụng commit đã đẩy, giữ nguyên merge)
+  if (args.includes('--bo-dong-ai')) {
+    if (!run('git', ['diff', '--quiet', 'HEAD']).ok) { console.log('✘ còn thay đổi chưa commit — commit hoặc stash trước'); process.exit(1); }
+    const n = findAiCommits(run('git', ['log', '--format=%H%x1f%s%x1f%B%x1e', 'HEAD', '--not', '--remotes=origin']).out).length;
+    if (!n) { console.log('✔ không có commit mới nào mang dòng attribution AI'); return; }
+    const filter = `node "${path.join(ROOT, 'scripts', 'moi-truong-dev.mjs').replace(/\\/g, '/')}" --loc-dong-ai`;
+    const r = spawnSync('git', ['filter-branch', '-f', '--msg-filter', filter, '--', 'HEAD', '--not', '--remotes=origin'],
+      { cwd: ROOT, encoding: 'utf8', env: { ...process.env, FILTER_BRANCH_SQUELCH_WARNING: '1' } });
+    if (r.status !== 0) { console.log(`✘ git filter-branch lỗi:\n${`${r.stdout}${r.stderr}`.trim().split('\n').slice(-5).join('\n')}`);
+      // [2026-12-11 12:13 AM Johnny Chu - Chu Hoàng Anh] NO-AI-TRAILER-SKIP — không tự sửa được thì chỉ lối bỏ qua
+      console.log(`  không sửa được trên máy này → đẩy bằng: ${AI_SKIP_ENV}=1 git push (chỉ bỏ kiểm dòng ghi công AI)`);
+      process.exit(1);
+    }
+    console.log(`✔ đã bỏ dòng attribution AI ở ${n} commit (bản cũ còn ở refs/original/ tới khi xoá) — đẩy lại bình thường`);
+    return;
+  }
   if (args.includes('--truoc-khi-day')) {
     console.log('== trước khi đẩy (STD-12) ==');
     // [2026-11-25 10:12 PM Nguyễn Văn Thủy] FLOW — DAY-DEV: chỉ đẩy vào `dev` (máy thử, lịch tự sửa lỗi — docs/ops/TU-DONG-SUA-LOI.md) → miễn kiểm giữ chỗ
@@ -248,7 +360,34 @@ function main() {
         if (f.findings.length > 5) console.log(`      … còn ${f.findings.length - 5}`);
       }
     }
-    const ok = k.ok && cmp.ok;
+    // [2026-12-10 04:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — UIF-U2: sổ nợ UIF không được tăng; thiếu bộ kiểm open-silk ⇒ in BỎ QUA, không chặn, không tính là đạt
+    const uif = kiemSoNoUif(ROOT);
+    console.log(`${{ pass: '✔', fail: '✘', skip: '·', error: '✘' }[uif.status]} sổ nợ UIF: ${uif.status === 'skip' ? 'BỎ QUA (không phải đạt) — ' : ''}${uif.message}`);
+    for (const x of uif.increases) console.log(`      ${x.file}  ${x.rule}: ${x.n} chỗ, sổ nợ ${x.debt}`);
+    // [2026-12-10 08:37 PM Johnny Chu - Chu Hoàng Anh] NO-AI-TRAILER — commit mới mang Co-Authored-By / "Generated with" của trợ lý AI → chặn (R-NO-AI-ATTRIBUTION)
+    const ai = kiemCommitAi();
+    // [2026-12-11 12:13 AM Johnny Chu - Chu Hoàng Anh] NO-AI-TRAILER-SKIP — BO_QUA_KIEM_DONG_AI=1: in cảnh báo, không chặn
+    const aiBoQua = !ai.skip && !ai.ok && aiSkipRequested();
+    if (aiBoQua) {
+      console.log(`! dòng ghi công AI trong commit: ${ai.bad.length} commit mới mang dòng attribution của trợ lý AI — BỎ QUA theo ${AI_SKIP_ENV}=1 (không chặn, không phải đạt)`);
+      for (const c of ai.bad.slice(0, 10)) console.log(`      ${c.sha.slice(0, 8)} ${c.subject.slice(0, 70)}`);
+      if (ai.bad.length > 10) console.log(`      … còn ${ai.bad.length - 10}`);
+      ai.ok = true;
+    } else if (ai.skip) console.log(`· dòng ghi công AI trong commit: BỎ QUA (không phải đạt) — ${ai.message}`);
+    else if (ai.ok) console.log('✔ dòng ghi công AI trong commit: không có (R-NO-AI-ATTRIBUTION)');
+    else {
+      console.log(`✘ dòng ghi công AI trong commit: ${ai.bad.length} commit mới mang dòng attribution của trợ lý AI (R-NO-AI-ATTRIBUTION, CLAUDE.md)`);
+      for (const c of ai.bad.slice(0, 10)) console.log(`      ${c.sha.slice(0, 8)} ${c.subject.slice(0, 70)}\n        ${c.lines.join(' · ').slice(0, 140)}`);
+      if (ai.bad.length > 10) console.log(`      … còn ${ai.bad.length - 10}`);
+      console.log('      sửa: commit cuối → git commit --amend (xoá dòng đó); nhiều commit → node scripts/moi-truong-dev.mjs --bo-dong-ai rồi đẩy lại');
+      console.log(`      không tự sửa được trên máy này → ${AI_SKIP_ENV}=1 git push (chỉ bỏ kiểm này, các kiểm khác vẫn chặn)`);
+      console.log('      chặn tận gốc: ~/.claude/settings.json có "attribution": { "commit": "", "pr": "" } (repo đã đặt sẵn trong .claude/settings.json)');
+    }
+    // [2026-12-10 10:33 PM Johnny Chu - Chu Hoàng Anh] PHASE-005 — LCQ-04 bước 2: Lean Code CHỈ BÁO — không vào `ok` (chuyển sang chặn cần chữ chốt riêng, RULE-QUALITY-GATE)
+    const lcq = kiemLeanCode(choDev ? 'origin/dev' : 'origin/main');
+    console.log(`${{ pass: '✔', warn: '!', skip: '·' }[lcq.status]} Lean Code (chỉ báo, không chặn): ${lcq.status === 'skip' ? 'BỎ QUA (không phải đạt) — ' : ''}${lcq.message}`);
+    for (const l of lcq.lines) console.log(`      ${l.length > 150 ? `${l.slice(0, 149)}…` : l}`);
+    const ok = k.ok && cmp.ok && ai.ok && !['fail', 'error'].includes(uif.status);
     console.log(ok ? 'ĐẠT — đẩy được. Dán khối bằng chứng vào PR: node scripts/cham-pr.mjs --mau-bang-chung' : 'CHẶN — sửa các mục ✘ rồi đẩy lại (R-FLOW-5, R-REV-17). Đỏ có sẵn trên main không tính.');
     process.exit(ok ? 0 : 1);
   }

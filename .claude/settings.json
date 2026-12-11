@@ -1,11 +1,18 @@
 {
-  "$comment": "[2026-11-25 08:41 PM Johnny Chu - Chu Hoàng Anh] FLOW — STD-12: đầu mỗi phiên Claude Code kiểm nhanh môi trường dev (không mạng, không docker, vài giây); agent thấy mục ✘ thì chạy node scripts/moi-truong-dev.mjs --sua (AGENTS.md).",
+  "$comment": "[2026-11-25 08:41 PM Johnny Chu - Chu Hoàng Anh] FLOW — STD-12: đầu mỗi phiên Claude Code kiểm nhanh môi trường dev (không mạng, không docker, vài giây); agent thấy mục ✘ thì chạy node scripts/moi-truong-dev.mjs --sua (AGENTS.md). [2026-12-10 08:37 PM Johnny Chu - Chu Hoàng Anh] NO-AI-TRAILER — R-NO-AI-ATTRIBUTION (CLAUDE.md): Claude Code không thêm Co-Authored-By / Generated with vào commit và PR của repo này, dù cài đặt riêng của người dùng thế nào.",
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  },
   "hooks": {
     "SessionStart": [
       {
         "matcher": "startup",
         "hooks": [
-          { "type": "command", "command": "node scripts/moi-truong-dev.mjs --nhanh" }
+          {
+            "type": "command",
+            "command": "node scripts/moi-truong-dev.mjs --nhanh"
+          }
         ]
       }
     ]

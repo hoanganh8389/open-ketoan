@@ -17,7 +17,7 @@ import { analyze, isOutsideOrder, loadCtx, loadSettings, withBrands, type Analys
 import { payableLeft, postPurchase, refReceipts, spreadOverMany } from './posting.js';
 import { ROLE_NHAP_TRUOC, kiemNhapTruoc, traTamTinhPhieuNhap } from './nhap-truoc.js';
 import { logEvents, type LogRow } from './log.js';
-import { dependentsOf, docInputSchema, FREEZE_KINDS, freezeOf, getDoc, khongHoaDon, listDocs, listDocsFor, nextDocNo, withUserLabels, withDebtStatus, withLedgerStatus, rowValues, ADJUST_KINDS, type AdjustInfo, type DocInput, type StoredDoc } from './store.js';
+import { dependentsOf, docInputSchema, FREEZE_KINDS, freezeOf, getDoc, khongHoaDon, listDocs, listDocsFor, nextDocNo, soTuCap, withUserLabels, withDebtStatus, withLedgerStatus, rowValues, ADJUST_KINDS, type AdjustInfo, type DocInput, type StoredDoc } from './store.js';
 import { checkContract } from './hop-dong.js';
 import { loadInvoices } from './hoa-don.js';
 import { resolveWarehouse } from '../../modules/warehouses/default-warehouse.js';
@@ -82,6 +82,13 @@ async function nhanhConCuaKho(trx: Db, tenantId: string, branchCode: string, whC
 }
 
 /** Phiếu mua có hàng ra / vào kho (đơn đặt chưa vào kho; chi phí, thưởng chỉ điều chỉnh giá trị). */
+/** [2026-12-11 Nguyễn Văn Thủy] HOADONZ — số tệp đính kèm (chưa gỡ) của phiếu mua, đính kèm chung doc_ref mua-hang.document:<id> (đóng góp) */
+async function soTepPhieu(trx: Db, tenantId: string, id: string): Promise<number> {
+  const r = await trx.selectFrom('document_attachments').select(sql<string>`COUNT(*)`.as('n')).where('tenant_id', '=', tenantId)
+    .where('doc_ref', '=', `mua-hang.document:${id}`).where('archived_at', 'is', null).executeTakeFirst();
+  return Number(r?.n ?? 0);
+}
+
 const STOCK_KINDS: string[] = ['receipt', 'return', 'exchange', 'gift_in', 'gift_out'];
 
 /** Máy trạng thái khai báo của chứng từ mua hàng. */
@@ -187,6 +194,7 @@ export const purchaseService = {
   // [2026-11-03 04:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 3 (SC-ACT-1): bản *In chạy trong giao dịch của action (defineAction); bản cũ giữ chữ ký, tự mở giao dịch
   async saveIn(trx: ActionTx, auth: AuthContext, raw: unknown, id?: string): Promise<StoredDoc> {
     const parsed = docInputSchema.parse(thueTrongDong(raw));
+    let doiSo: { from: string; to: string } | undefined;
     const saved = await sameTx(trx, async (trx) => {
       const input = await withBrands(trx, auth.tenantId, parsed);
       // Chỉ đọc chứng từ liên quan (cùng NCC / nhãn / phiếu gắn) — trùng số phiếu khác NCC do ràng buộc CSDL chặn.
@@ -318,7 +326,13 @@ export const purchaseService = {
         if (STOCK_KINDS.includes(doc.kind) && l.warehouseCode === doc.warehouseCode) delete l.warehouseCode;
       }
       // [2026-12-04 Nguyễn Văn Thủy] HD — phiếu không hoá đơn (quà) lấy số dải riêng đuôi Z; số đã cấp không đổi (đóng góp)
-      doc.docNo = input.docNo || cur?.docNo || (await nextDocNo(trx, auth.tenantId, input.kind, input.docDate, khongHoaDon(doc)));
+      // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — số tự cấp lệch dải với ô Hoá đơn (đuôi Z ↔ dải chính) thì cấp lại số đúng dải: đánh dấu đã nhận hoá đơn /
+      //   bảng kê → số mới chạy nối tiếp dải chính; số gõ tay giữ nguyên (đóng góp)
+      const soCu = input.docNo || cur?.docNo || '';
+      //   Chỉ khi lượt lưu này đổi trạng thái hoá đơn (phiếu cũ sửa việc khác không bị đổi số).
+      const capLai = Boolean(soCu) && soTuCap(input.kind, soCu) && soCu.endsWith('Z') !== khongHoaDon(doc) && (!cur || khongHoaDon(cur) !== khongHoaDon(doc));
+      doc.docNo = (capLai ? '' : soCu) || (await nextDocNo(trx, auth.tenantId, input.kind, input.docDate, khongHoaDon(doc)));
+      if (capLai) doiSo = { from: soCu, to: doc.docNo };
       const ctx = await loadCtx(trx, auth.tenantId, docs);
       const a = await analyze(trx, auth.tenantId, doc, ctx);
       // [2026-11-26 12:10 AM Nguyễn Văn Thủy] MH-KM — ghi mã CTKM đang áp vào từng dòng (nhiều chương trình chồng nhau → đủ mã), cùng bộ chính sách đã tính
@@ -357,6 +371,7 @@ export const purchaseService = {
     const vp = saved.a.checks.filter((c) => CONTROL_CHECK_CODES.has(c.code) && c.level !== 'info');
     if (vp.length) await ghiKiem(auth.tenantId, { entity: 'purchase/documents', key: saved.doc.docNo, action: saved.before ? 'update' : 'create', ok: true, draft: vp.some((c) => c.blocking), source: 'server',
       failed: vp.map((c) => ({ code: c.code, level: c.blocking ? 'block' : 'warn', title: c.text })), user: auth.actorName || auth.actor });
+    if (doiSo) await logEvents(auth.tenantId, [{ event: 'doc_renumbered', docNo: doiSo.to, user: auth.actorName, data: { from: doiSo.from, to: doiSo.to, hoaDon: saved.doc.invoicePlan?.mode ?? 'with_goods' } }]);
     await logEvents(auth.tenantId, [{ event: saved.before ? 'doc_saved' : 'doc_created', docNo: saved.doc.docNo, user: auth.actorName, data: { kind: saved.doc.kind, partnerCode: saved.doc.partnerCode, payable: saved.doc.totals.total, errors: saved.a.checks.filter((c) => c.level === 'error').length, warnings: saved.a.checks.filter((c) => c.level === 'warn').length, changes: saved.before ? docChanges(saved.before, saved.doc) : [] } }]);
     return saved.doc;
   },
@@ -396,6 +411,8 @@ export const purchaseService = {
       const ctx = await loadCtx(trx, auth.tenantId, docs);
       const a = await analyze(trx, auth.tenantId, d, ctx);
       // Được duyệt ngoại lệ (có lý do, người có quyền): vượt hạn mức, nhập đổi mã so với đơn đặt.
+      // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — Kèm bảng kê: phải có tệp đính kèm của phiếu mới duyệt (đóng góp)
+      if (d.kind === 'receipt' && d.invoicePlan?.mode === 'list' && !(await soTepPhieu(trx, auth.tenantId, d.id))) throw Errors.validation('Kèm bảng kê: đính kèm tệp bảng kê (nút Đính kèm) rồi mới duyệt được');
       const creditOnly = a.blocking.length > 0 && a.blocking.every((c) => OVERRIDABLE.has(c.code));
       if (a.blocking.length && !(override && creditOnly)) {
         throw Errors.conflict(a.blocking.map((c) => c.text).join('; '), { checks: checksOf(a), canOverride: creditOnly });
@@ -505,13 +522,38 @@ export const purchaseService = {
     if (approved) await purchaseService.startAdjustIn(trx, auth, id, `Gắn hoá đơn ${label} nhận sau hàng`);
     const cur = await getDoc(trx, auth.tenantId, id);
     // Gắn = THÊM vào danh sách hoá đơn của phiếu (một phiếu nhiều hoá đơn), không thay hoá đơn cũ.
-    await purchaseService.saveIn(trx, auth, { ...cur, invoices: [...invoicesOf(cur), invoice] }, id);
+    // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — phiếu Z / chờ hoá đơn có hoá đơn → thành Nhận kèm hoá đơn, số cấp lại ở dải chính (đóng góp)
+    const zSang = cur.invoicePlan?.mode === 'none' || cur.invoicePlan?.mode === 'later' ? { invoicePlan: undefined, receivedDate: cur.receivedDate || inv.date } : {};
+    await purchaseService.saveIn(trx, auth, { ...cur, ...zSang, invoices: [...invoicesOf(cur), invoice] }, id);
     if (approved) {
       try { await purchaseService.approveIn(trx, auth, id); }
       catch (e) { throw Errors.conflict(`Không duyệt lại được phiếu ${d.docNo} sau khi gắn hoá đơn: ${(e as Error).message} — mở phiếu, Lập điều chỉnh để xử lý`); }
     }
     await logEvents(auth.tenantId, [{ event: 'invoice_attached', docNo: d.docNo, user: auth.actorName, data: { invoice: label, invoiceId, reposted: approved } }]);
     return getDoc(trx, auth.tenantId, id);
+  },
+
+  // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — đánh dấu lại ô Hoá đơn của phiếu nhập (Z / chờ hoá đơn → đã nhận hoá đơn / kèm bảng kê, hoặc ngược lại):
+  //   phiếu đã ghi sổ thì lập điều chỉnh, lưu, duyệt lại ngay — số phiếu cấp lại đúng dải (bỏ / thêm đuôi Z), dòng sổ kho mang cờ hoá đơn mới (đóng góp)
+  async danhDauHoaDonIn(trx: ActionTx, auth: AuthContext, id: string, mode: NonNullable<PDoc['invoicePlan']>['mode'], receivedDate?: string): Promise<StoredDoc> {
+    const d = await getDoc(trx, auth.tenantId, id);
+    if (d.kind !== 'receipt') throw Errors.conflict('Chỉ đánh dấu hoá đơn trên phiếu nhập mua');
+    if (d.status === 'cancelled') throw Errors.conflict('Phiếu đã huỷ');
+    if (d.adjust) throw Errors.conflict('Phiếu đang điều chỉnh — đổi ô Hoá đơn trên phiếu rồi duyệt');
+    if ((d.invoicePlan?.mode ?? 'with_goods') === mode) return d;
+    const approved = d.status === 'approved';
+    const nhan = { with_goods: 'Đã nhận hoá đơn', list: 'Kèm bảng kê', later: 'Nhận hoá đơn sau', none: 'Z — không hoá đơn' }[mode];
+    if (approved) await purchaseService.startAdjustIn(trx, auth, id, `Đánh dấu hoá đơn: ${nhan}`);
+    const cur = await getDoc(trx, auth.tenantId, id);
+    await purchaseService.saveIn(trx, auth, { ...cur, invoicePlan: mode === 'with_goods' ? undefined : { ...(cur.invoicePlan ?? {}), mode },
+      receivedDate: mode === 'with_goods' || mode === 'list' ? receivedDate || cur.receivedDate || cur.docDate : mode === 'none' ? undefined : cur.receivedDate }, id);
+    if (approved) {
+      try { await purchaseService.approveIn(trx, auth, id); }
+      catch (e) { throw Errors.conflict(`Không duyệt lại được phiếu ${d.docNo} sau khi đánh dấu hoá đơn: ${(e as Error).message}`); }
+    }
+    const out = await getDoc(trx, auth.tenantId, id);
+    await logEvents(auth.tenantId, [{ event: 'invoice_marked', docNo: out.docNo, user: auth.actorName, data: { from: d.invoicePlan?.mode ?? 'with_goods', to: mode, docNoBefore: d.docNo, reposted: approved } }]);
+    return out;
   },
 
   /** Huỷ điều chỉnh: trả phiếu về bản đã duyệt (bản chụp lúc lập điều chỉnh); sổ không đổi. */

@@ -43,11 +43,13 @@ export interface CayDonViProps {
   nhanChonTat?: string;
   /** [2026-11-17 Nguyễn Văn Thủy] ẩn ô "Đang dùng" (luôn chỉ hiện chi nhánh đang dùng) (đóng góp) */
   hideActiveToggle?: boolean;
+  /** [2026-12-10 kiennt] NT-MH-056 — chỉ hiện các chi nhánh này (vd phạm vi áp dụng của hợp đồng); nút không còn chi nhánh nào bên dưới thì ẩn. Chi nhánh đang tích vẫn hiện để bỏ được. null = mọi chi nhánh (đóng góp) */
+  chiGom?: string[] | null;
 }
 
 export function CayDonVi({
   tree, showBranches = false, showWarehouses = false, checkable = false, picked = [], pickedWarehouses = [], onPick,
-  selected, onSelect, onSelectBranch, nodeExtra, height = 420, openLevel = 1, hideActiveToggle = false, moSan, nhanChonTat = 'Chọn tất',
+  selected, onSelect, onSelectBranch, nodeExtra, height = 420, openLevel = 1, hideActiveToggle = false, moSan, nhanChonTat = 'Chọn tất', chiGom = null,
 }: CayDonViProps) {
   const ix = useMemo(() => indexOrg(tree), [tree]);
   const [q, setQ] = useState('');
@@ -66,7 +68,8 @@ export function CayDonVi({
   // [2026-11-25 Nguyễn Văn Thủy] tên kho kèm (loại kho) cho dễ chọn (đóng góp)
   const khoDs = useQuery({ queryKey: ['warehouses'], queryFn: () => api.get<{ code: string; typeName?: string }[]>('/api/v1/warehouses'), staleTime: 60_000, enabled: showWarehouses });
   const loaiKho = useMemo(() => new Map((khoDs.data ?? []).map((k) => [k.code, k.typeName ?? ''])), [khoDs.data]);
-  const visibleBranch = (b: OrgBranch) => !onlyActive || !branchOff(b) || pickedSet.has(b.code);
+  const gom = useMemo(() => (chiGom ? new Set(chiGom) : null), [chiGom]);
+  const visibleBranch = (b: OrgBranch) => (!gom || gom.has(b.code) || pickedSet.has(b.code)) && (!onlyActive || !branchOff(b) || pickedSet.has(b.code));
 
   // Tìm: nút khớp → hiện cả nhánh; chi nhánh / kho khớp → hiện chi nhánh + đường cha.
   const searching = q.trim().length > 0;
@@ -151,6 +154,7 @@ export function CayDonVi({
 
   const renderNode = (n: OrgNode, depth: number): ReactNode => {
     if (shown && !shown.nodes.has(n.code)) return null;
+    if (gom && !ix.branchesUnder(n.code).some(visibleBranch)) return null;
     const children = ix.kids.get(n.code) ?? [];
     const branches = showBranches ? ix.branchesAt.get(n.code) ?? [] : [];
     const has = children.length > 0 || branches.length > 0;

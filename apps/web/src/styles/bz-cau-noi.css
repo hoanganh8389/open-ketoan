@@ -1,0 +1,57 @@
+/* [2026-12-10 01:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 S046-9a — lát 0: nối token bz-* của @bizcity/web-shell vào biến màu / chữ của app
+   (DOT-3E §2). Thành phần lõi vẽ bằng màu, cỡ chữ đang thấy; đổi tông gd-xanh / màu gốc giaoDien là thành phần lõi đổi theo.
+   KHÔNG nạp TOKENS_CSS của lõi (bảng màu lõi đè :root của app). Ba tên trùng:
+   - --radius, --shadow: không đặt ở đây ⇒ lõi dùng giá trị của app (giữ bo góc / bóng đang thấy);
+   - --accent: app = màu nhấn đậm, lõi = nền nhạt ⇒ chỉ đặt lại TRONG phần tử lõi (lớp bz-*), không đè :root của app.
+   - --muted: app = màu chữ phụ (nhãn ô), lõi = nền nhạt ⇒ cũng chỉ đặt trong phần tử lõi (đè :root làm nhãn toàn app mờ như đường kẻ).
+   Nạp sau theme.css / giao-dien-xanh.css / font-chu.css (main.tsx). */
+:root {
+  --background: var(--bg);
+  --card: var(--surface);
+  --popover: var(--surface);
+  --border: var(--line);
+  --input: var(--line);
+  --border-strong: var(--line-strong, var(--ink-400));
+  --foreground: var(--ink-900);
+  --muted-foreground: var(--ink-500);
+  --subtle-foreground: var(--ink-400);
+  --primary: var(--brand-600);
+  --primary-hover: var(--brand-700);
+  --primary-soft: var(--brand-50);
+  --primary-foreground: #ffffff;
+  --brand: var(--brand-600);
+  --brand-ink: var(--ink-900);
+  --success: var(--ok);
+  --success-soft: var(--ok-bg);
+  --warning: var(--warn);
+  --warning-soft: var(--warn-bg);
+  --destructive: var(--bad);
+  --destructive-soft: var(--bad-bg);
+  --info: var(--brand-600);
+  --selected: var(--brand-100);
+  --overlay: rgba(16, 33, 54, 0.28);
+  --font-sans: var(--font);
+  --font-mono: var(--mono);
+  --fs-xs: var(--fs-note);
+  --fs-sm: var(--fs-label);
+  --fs-md: var(--fs-body);
+  --fs-lg: var(--fs-section);
+  --fs-xl: var(--fs-title);
+  --fs-2xl: 22px;
+  --radius-sm: var(--radius);
+  --radius-lg: calc(var(--radius) * 2);
+  --control: 30px;
+  --control-sm: 26px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+}
+:where([class^='bz-'], [class*=' bz-']) {
+  --accent: var(--brand-50);
+  --muted: var(--line-soft); /* lõi: --muted là NỀN nhạt; app: --muted là CHỮ phụ (nhãn) ⇒ chỉ đặt trong phần tử lõi, không đè :root */
+}
