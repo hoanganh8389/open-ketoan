@@ -43,6 +43,8 @@ import { APPENDIX_FIELDS, APPENDIX_KINDS, appendixInput, listAppendices, saveApp
 import { PURCHASE_PERIODS, applicationInput, generateApplications, listApplications, saveApplication, transitionApplication } from './dang-ky-ap-dung.js';
 import { writeAudit } from '../../core/audit.js';
 import { today } from './reports.js';
+import { contractProgress } from './tien-do-hop-dong.js';
+import { CONTRACT_IMPORT_KEYS, importContracts } from './nhap-hop-dong.js'; // [2026-12-11 02:00 PM Nguyễn Văn Thủy] HDKH — nhập hàng loạt hợp đồng (đóng góp) // [2026-12-11 02:00 PM Nguyễn Văn Thủy] HDKH — tiến độ hợp đồng (đóng góp)
 import { traChinhSachTheoMa } from './tra-chinh-sach.js';
 import { CONTROL_LEVELS, CONTROL_RULES, contractAudit, controlsOf, internalPartners, type ControlRule } from './kiem-soat-hop-dong.js';
 import type { PurchaseSettings } from './analysis.js';
@@ -158,6 +160,9 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
     handler: async (req) => ok(await (await import('./gia-noi-bo.js')).giaMuaNoiBo(db, authOf(req).tenantId)) });
   r.get('/api/v1/purchase/contract-execution-units', { preHandler: requirePermission(quyenThaoTac('mua-hang.thuc-hien-hop-dong', 'xem')), schema: { tags, summary: 'Thực hiện hợp đồng theo đơn vị đăng ký: khung đăng ký (phân bổ, hạn mức, hạn TT, chính sách) và số thực hiện (đã đặt / nhận / trả, còn nợ) — so sánh giữa chi nhánh', querystring: kyBc },
     handler: async (req) => { const a = authOf(req); return ok(await contractExecutionByUnit(db, a.tenantId, await ctxOf(a.tenantId), req.query)); } });
+  // [2026-12-11 02:00 PM Nguyễn Văn Thủy] HDKH — tiến độ hợp đồng theo kế hoạch tháng / quý: năm = năm của ngày "đến", kế hoạch đến ngày đó, tách theo đơn vị (đóng góp)
+  r.get('/api/v1/purchase/contract-progress', { preHandler: requirePermission(quyenThaoTac('mua-hang.thuc-hien-hop-dong', 'xem')), schema: { tags, summary: 'Tiến độ hợp đồng mua: kế hoạch năm theo kỳ, kế hoạch đến ngày, thực hiện (nhập − trả, chưa thuế), đánh giá chậm / đúng / vượt, theo đơn vị', querystring: kyBc },
+    handler: async (req) => { const a = authOf(req); const q = req.query; return ok(await contractProgress(db, a.tenantId, await ctxOf(a.tenantId), { nam: Number(q.to.slice(0, 4)), asOf: q.to, partnerCode: q.partnerCode, contractCode: q.contractCode, branchCodes: q.branchCodes })); } });
   r.get('/api/v1/purchase/contract-pending', { preHandler: requirePermission(quyenThaoTac('mua-hang.thuc-hien-hop-dong', 'xem')), schema: { tags, summary: 'Hợp đồng, phụ lục, đăng ký áp dụng đang chờ duyệt' },
     handler: async (req) => ok(await contractPendingList(db, authOf(req).tenantId)) });
   r.get('/api/v1/purchase/contract-execution', { preHandler: requirePermission(quyenThaoTac('mua-hang.thuc-hien-hop-dong', 'xem')), schema: { tags, summary: 'Tình hình thực hiện hợp đồng mua: đã đặt (đơn) · đã nhận (phiếu nhập − trả) · đã nhận hoá đơn (hoá đơn NCC đính vào phiếu) · đã thanh toán · còn phải trả (sổ công nợ); dòng không theo hợp đồng theo NCC', querystring: kyBc },
@@ -555,6 +560,21 @@ export const routesTsWriteActions: AnyActionDef[] = [
       });
       await logEvents(a.tenantId, [{ event: 'contract_saved', docNo: input.code, user: a.actorName, data: { partnerCode: input.contract.partnerCode, contractCode: input.code, isNew: input.isNew, changes: out.changes, before: out.before, after: out.after } }]);
       return { code: out.code };
+    },
+  }),
+  // [2026-12-11 02:00 PM Nguyễn Văn Thủy] HDKH — nhập hàng loạt hợp đồng mua từ Excel: kiểm thử (dryRun) không ghi; ghi thật chỉ giữ dòng đúng (đóng góp)
+  defineAction({
+    id: 'mua-hang.purchase.contract-import', title: 'Nhập hàng loạt hợp đồng mua từ Excel (mỗi dòng một hợp đồng; dòng mới là Nháp)', tags,
+    get permission() { return quyenThaoTac('mua-hang.hop-dong', 'sua'); }, effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
+    input: z.object({ dryRun: z.boolean().default(true), mode: z.enum(['create', 'update', 'both']).default('both'),
+      rows: z.array(z.object({ row: z.number().int(), ...Object.fromEntries(CONTRACT_IMPORT_KEYS.map((k) => [k, z.string().max(5000).optional()])) })).min(1).max(2000) }), output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/contracts/import' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'contract' },
+    handler: async (ctx, input) => {
+      const a = ctx.legacyAuth;
+      const kq = await importContracts(ctx.data.tx, a.tenantId, a.actorName, await ctxOf(a.tenantId), input.rows as never, input.dryRun, input.mode, (a.permissions as ReadonlySet<string>).has('mua-hang:hop-dong-duyet'));
+      if (!input.dryRun && (kq.created || kq.updated)) await logEvents(a.tenantId, [{ event: 'contract_imported', docNo: '', user: a.actorName, data: { created: kq.created, updated: kq.updated, codes: kq.rows.filter((r) => r.action !== 'error').map((r) => r.code) } }]);
+      return kq;
     },
   }),
   // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6 tài liệu 30: hồ sơ mua lẻ — phiếu không có hợp đồng khung lấy / tự lập hồ sơ mua lẻ của NCC trong năm (đóng góp)

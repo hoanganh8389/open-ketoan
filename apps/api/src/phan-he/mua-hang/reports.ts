@@ -584,7 +584,10 @@ export async function purchaseTodo(trx: Db, tenantId: string, ctx: Ctx, asOf = t
   const hanNhac = (c: { x: Record<string, unknown> }) => { const n = Number(c.x.renewNoticeDays ?? 0); return n > 0 ? new Date(Date.parse(asOf) + n * 86400000).toISOString().slice(0, 10) : in30; };
   const expiring = activeC.filter((c) => endOf(c) && endOf(c) >= asOf && endOf(c) <= hanNhac(c));
   if (expired.length) items.push({ key: 'contract_expired', level: 'warn', text: 'Hợp đồng đã hết hạn chưa thanh lý', count: expired.length, path: '/mua-hang/hop-dong' });
-  if (expiring.length) items.push({ key: 'contract_expiring', level: 'info', text: 'Hợp đồng sắp hết hạn (trong số ngày báo trước, mặc định 30)', count: expiring.length, path: '/mua-hang/hop-dong' });
+  // [2026-12-11 02:00 PM Nguyễn Văn Thủy] HDKH — mục 7: tách hợp đồng tự gia hạn (xem lại điều khoản trước ngày gia hạn) với hợp đồng phải gia hạn / thanh lý (đóng góp)
+  const tuGiaHan = expiring.filter((c) => c.x.autoRenew === true), phaiGiaHan = expiring.filter((c) => c.x.autoRenew !== true);
+  if (phaiGiaHan.length) items.push({ key: 'contract_expiring', level: 'warn', text: 'Hợp đồng sắp hết hạn — gia hạn (phụ lục) hoặc thanh lý', count: phaiGiaHan.length, path: '/mua-hang/hop-dong' });
+  if (tuGiaHan.length) items.push({ key: 'contract_auto_renew', level: 'info', text: 'Hợp đồng sắp tự gia hạn — xem lại giá, điều khoản trước ngày gia hạn', count: tuGiaHan.length, path: '/mua-hang/hop-dong' });
   // [2026-11-29 08:30 PM Nguyễn Văn Thủy] HD — GĐ7 tài liệu 30: kỳ thanh toán hợp đồng đến / quá hạn; hợp đồng, phụ lục, đăng ký áp dụng chờ duyệt (đóng góp)
   {
     const soonTo = new Date(Date.parse(asOf) + ctx.settings.warnDays * 86400000).toISOString().slice(0, 10);
