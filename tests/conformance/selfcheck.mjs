@@ -16,13 +16,11 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { applyBaseline, buildBaseline } from './lib/baseline.mjs';
 import { createContext } from './lib/context.mjs';
 import { ruleCoverage } from './lib/coverage.mjs';
 import { openDb } from './lib/db.mjs';
 import { discover, SUITE_DIR } from './lib/discover.mjs';
 import { validate } from './lib/jsonschema.mjs';
-import { runPool } from './lib/pool.mjs';
 import { renderConsole, renderEvidence, renderHtml, renderMarkdown } from './lib/render.mjs';
 import { createRepo, moduleOf } from './lib/repo.mjs';
 import { evaluateRoadmap, ROADMAP_FILE } from './lib/roadmap.mjs';
@@ -31,6 +29,20 @@ import { buildScoreboard } from './lib/scoreboard.mjs';
 import { spawnSync } from 'node:child_process';
 import { buildReport, evaluate, loadKit, PROFILE_DEFAULT, PROFILE_SCHEMA, renderCertificate, renderJUnit, REPORT_SCHEMA, today } from './lib/certify.mjs';
 import { runVitest } from './lib/runtime.mjs';
+
+// [2026-12-11 09:50 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-6: worker song song + baseline bánh cóc lấy từ khung lõi `@bizcity/testing/conformance` (open-silk #643, Q046-3); app giữ check,
+//   baseline, ngữ cảnh (lib/ngu-canh-loi.mjs), phán, bảng điểm, certify. Nạp lười: chỉ làn diagnostics thì không cần gói dev (máy vận hành).
+let loi = null;
+async function napLoi() {
+  if (loi) return loi;
+  try {
+    loi = await import('@bizcity/testing/conformance');
+  } catch (e) {
+    throw new Error(`Bộ kiểm cần khung của lõi (@bizcity/testing, devDependency) — chạy npm ci trước (Q046-3). ${e?.message ?? e}`);
+  }
+  return loi;
+}
+const NGU_CANH_LOI = new URL('./lib/ngu-canh-loi.mjs', import.meta.url).href;
 
 const ROOT = path.resolve(SUITE_DIR, '../..');
 const BASELINE = path.join(SUITE_DIR, 'baseline.json');
@@ -93,7 +105,9 @@ async function runChecks(checks, { root, core, mode, args, db }) {
   const self = checks.filter((c) => c.lane === 'selfcheck');
   const diag = checks.filter((c) => c.lane === 'diagnostics');
 
-  const selfP = runPool(self.map((c) => ({ file: c.file, id: c.id, root, core, mode, args: { strict: !!args.strict } })), { size: args.jobs })
+  // [2026-12-11 09:50 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-6: worker của lõi dựng ngữ cảnh app qua NGU_CANH_LOI (gốc Core đi trong args.core)
+  const { runPool } = self.length ? await napLoi() : { runPool: async () => [] };
+  const selfP = runPool(self.map((c) => ({ file: c.file, id: c.id, root, mode, args: { strict: !!args.strict, core }, contextModule: NGU_CANH_LOI })), { size: args.jobs })
     .then((rs) => rs.map((r, i) => ({ check: self[i], ...r })));
 
   const diagP = (async () => {
@@ -122,7 +136,7 @@ function judge(raw, baseline, { useBaseline }) {
     Object.assign(r, { examined: result.examined ?? 0, findings: result.findings ?? [], metrics: result.metrics, notes: result.notes ?? [], readiness: result.readiness, unitBy: result.unitBy, affected: result.affected });
     for (const f of r.findings) f.module = moduleOf(f.file);
     if (check.enforce === 'planned') return { ...r, status: 'planned' };
-    const { fixed } = r.lane === 'selfcheck' && useBaseline ? applyBaseline(r.id, r.findings, baseline) : { fixed: [] };
+    const { fixed } = r.lane === 'selfcheck' && useBaseline ? loi.applyBaseline(r.id, r.findings, baseline) : { fixed: [] }; // [2026-12-11 09:50 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-6: baseline của lõi (đã nạp khi có check selfcheck)
     if (r.lane !== 'selfcheck' || !useBaseline) for (const f of r.findings) f.known = false;
     r.fixed = fixed;
     if (r.lane === 'diagnostics' && !r.examined && !r.findings.length) r.notes.push('CSDL không có dòng nào để xét — đạt rỗng, chưa chứng minh gì');
@@ -265,7 +279,7 @@ async function main() {
 
   if (args.updateBaseline) {
     if (args.only || args.lane !== 'all') { console.error('--update-baseline cần chạy đủ mọi check (bỏ --only / --lane).'); return 2; }
-    const next = buildBaseline(results, baseline);
+    const next = (await napLoi()).buildBaseline(results, baseline); // [2026-12-11 09:50 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-6
     const before = Object.values(baseline?.checks ?? {}).reduce((a, c) => a + c.debts.length, 0);
     const after = Object.values(next.checks).reduce((a, c) => a + c.debts.length, 0);
     write(BASELINE, next);
