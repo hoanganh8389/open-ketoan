@@ -356,8 +356,9 @@ async function touch(trx: Db, auth: AuthContext, id: string, patch: Record<strin
 
 /** [2026-12-07 Nguyễn Văn Thủy] KHO — lý do chuyển kho do phần mềm suy theo chứng từ thực tế, người lập không chọn: mã hàng còn trong phiếu nhập
  *  "Nhập mua chưa có chứng từ" của chi nhánh xuất mà chưa có chứng từ mua duyệt → KHONG-HD (Chuyển / Nhận kho không hoá đơn); hết thì bỏ nhãn (đóng góp) */
+// [2026-12-11 Nguyễn Văn Thủy] HOADONZ — người lập được tự chọn "Chuyển kho Z" (KHONG-HD): giữ lựa chọn, phần mềm chỉ tự bật thêm khi hàng chưa có chứng từ mua (đóng góp)
 async function lyDoTuSuy(trx: Db, tenantId: string, branchCode: string, skus: string[], given: string | undefined): Promise<string | undefined> {
-  const kept = given === 'KHONG-HD' ? undefined : given;
+  const kept = given;
   if (!skus.length) return kept;
   const r = await sql<{ n: number }>`
     SELECT count(*)::int AS n FROM accounting_events e JOIN branches b ON b.id = e.branch_id, jsonb_array_elements(e.payload->'lines') l
@@ -367,13 +368,20 @@ async function lyDoTuSuy(trx: Db, tenantId: string, branchCode: string, skus: st
   return (r.rows[0]?.n ?? 0) > 0 ? 'KHONG-HD' : kept;
 }
 
+/** [2026-12-11 Nguyễn Văn Thủy] HOADONZ — số phiếu chuyển kho: CK<yy><5 số>; chuyển kho Z (không hoá đơn) dải riêng, đuôi "Z" (đồng bộ thuế loại ra) (đóng góp) */
+const laSoTuCapCk = (no: string) => /^CK\d{7,}Z?$/.test(no);
+async function soChuyenKho(trx: Db, tenantId: string, docDate: string, z: boolean): Promise<string> {
+  const n = await documentNumbers.next(trx, tenantId, z ? 'kho:transfer:z' : 'kho:transfer', Number(docDate.slice(0, 4)));
+  return `CK${docDate.slice(2, 4)}${String(n).padStart(5, '0')}${z ? 'Z' : ''}`;
+}
+
 /** Lập phiếu = xuất ngay; cùng chi nhánh (hoặc receiveNow) thì nhận luôn. */
 export async function createTransfer(trx: Db, auth: AuthContext, input: TransferInput) {
   const d = transferInputSchema.parse(input);
   d.reasonCode = await lyDoTuSuy(trx, auth.tenantId, d.fromBranchCode, [...new Set(d.lines.map((l) => l.sku))], d.reasonCode);
   const { fromWh, toWh, sameBranch } = await validate(trx, auth.tenantId, d);
   let docNo = d.docNo;
-  if (!docNo) docNo = `CK${d.docDate.slice(2, 4)}${String(await documentNumbers.next(trx, auth.tenantId, 'kho:transfer', Number(d.docDate.slice(0, 4)))).padStart(5, '0')}`;
+  if (!docNo) docNo = await soChuyenKho(trx, auth.tenantId, d.docDate, d.reasonCode === 'KHONG-HD');
   const dup = (await sql<{ id: string }>`SELECT id::text FROM stock_transfer_docs WHERE tenant_id = ${auth.tenantId} AND doc_no = ${docNo}`.execute(trx)).rows[0];
   if (dup) throw Errors.conflict(`Số phiếu ${docNo} đã có`);
   const draft = d.mode === 'draft';
@@ -418,7 +426,10 @@ export async function updateTransfer(trx: Db, auth: AuthContext, id: string, inp
   if (cur.status === 'received' && !cur.adjust) throw Errors.conflict('Đầu nhận đã nhận: lệch số nhận thì lập biên bản chênh lệch; sai phiếu thì đề nghị điều chỉnh hai đầu (bên nhận xác nhận)');
   const d = transferInputSchema.parse(input);
   const { fromWh, toWh } = await validate(trx, auth.tenantId, d);
-  const docNo = d.docNo || cur.doc_no;
+  const lyDo = (await lyDoTuSuy(trx, auth.tenantId, d.fromBranchCode, [...new Set(d.lines.map((l) => l.sku))], d.reasonCode)) ?? null;
+  let docNo = d.docNo || cur.doc_no;
+  // Số tự cấp lệch dải với chuyển kho Z (đuôi Z ↔ dải chính) thì cấp lại số đúng dải.
+  if (laSoTuCapCk(docNo) && docNo.endsWith('Z') !== (lyDo === 'KHONG-HD')) docNo = await soChuyenKho(trx, auth.tenantId, d.docDate, lyDo === 'KHONG-HD');
   if (docNo !== cur.doc_no) {
     const dup = (await sql<{ id: string }>`SELECT id::text FROM stock_transfer_docs WHERE tenant_id = ${auth.tenantId} AND doc_no = ${docNo} AND id <> ${id}::bigint`.execute(trx)).rows[0];
     if (dup) throw Errors.conflict(`Số phiếu ${docNo} đã có`);
@@ -431,7 +442,7 @@ export async function updateTransfer(trx: Db, auth: AuthContext, id: string, inp
   });
   await touch(trx, auth, id, {
     doc_no: docNo, doc_date: d.docDate, from_branch_code: d.fromBranchCode, from_warehouse: fromWh, to_branch_code: d.toBranchCode, to_warehouse: toWh,
-    reason_code: (await lyDoTuSuy(trx, auth.tenantId, d.fromBranchCode, [...new Set(d.lines.map((l) => l.sku))], d.reasonCode)) ?? null, note: d.note, lines,
+    reason_code: lyDo, note: d.note, lines,
   });
   if (cur.status === 'received' && cur.received_date && cur.received_date < d.docDate) await touch(trx, auth, id, { received_date: d.docDate });
   if (cur.status === 'draft' && d.mode === 'ship') return shipTransfer(trx, auth, id, d.receiveNow);

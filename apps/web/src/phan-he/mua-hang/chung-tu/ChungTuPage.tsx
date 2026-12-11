@@ -50,8 +50,9 @@ import { HopDongMuaPage, hopDongMoiPath } from '../hop-dong/HopDongPage';
 import { NgayInput } from '@/components/NgayInput';
 
 /** Hoá đơn của phiếu nhập theo kế hoạch của đơn. */
-type HdPhieu = 'co' | 'thieu' | 'cho' | 'qua-han' | 'khong';
-const HD_PHIEU: Record<HdPhieu, string> = { co: 'Đã có HĐ', thieu: 'Thiếu HĐ', cho: 'Chờ HĐ', 'qua-han': 'Quá hạn HĐ', khong: 'Hàng không có HĐ' };
+// [2026-12-11 Nguyễn Văn Thủy] HOADONZ — thêm Bảng kê; không hoá đơn gọi là Z (đóng góp)
+type HdPhieu = 'co' | 'bang-ke' | 'thieu' | 'cho' | 'qua-han' | 'khong';
+const HD_PHIEU: Record<HdPhieu, string> = { co: 'Đã có HĐ', 'bang-ke': 'Bảng kê', thieu: 'Thiếu HĐ', cho: 'Chờ HĐ (Z)', 'qua-han': 'Quá hạn HĐ (Z)', khong: 'Z — không HĐ' };
 // [2026-12-07 Nguyễn Văn Thủy] gọn theo mẫu: chỉ lập 5 loại chứng từ mua (đổi hàng = trả lại + mua; quà ngoài HĐ = mua hàng; ứng trước / trả tiền NCC ở Quỹ;
 //   xuất quà sau này là chuyển kho theo mục đích). Chứng từ cũ các loại đã bỏ vẫn xem ở Tất cả / thẻ gần nghĩa (đóng góp)
 const GROUPS: [string, string, PDoc['kind'][]][] = [
@@ -250,6 +251,7 @@ export function ChungTuPage({ embedPartner, embedGroup, command, report, formsOn
       const don = d.refIds?.[0] ? byId.get(d.refIds[0]) : undefined;
       const plan = d.invoicePlan ?? don?.invoicePlan;
       const han = invoiceDueDate(plan, d.docDate, don?.docDate);
+      if (plan?.mode === 'list') return { state: 'bang-ke', han, plan };
       if (invoicesOf(d).length) return { state: 'co', han, plan };
       if (plan?.mode === 'none') return { state: 'khong', han, plan };
       if (plan?.mode === 'later') return { state: han < homNay ? 'qua-han' : 'cho', han, plan };
@@ -392,7 +394,7 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
     { key: 'invPlan', header: 'Hoá đơn', width: 130, title: 'Kế hoạch hoá đơn đầu vào khai ở đơn đặt (cùng hàng / nhận sau N ngày / không lấy) và tình trạng của phiếu nhập',
       value: (r) => { const x = hdPhieu(r); return x ? `${HD_PHIEU[x.state]}${x.state === 'cho' || x.state === 'qua-han' ? ` ${dmy(x.han)}` : ''}` : r.kind === 'order' ? invoicePlanText(r.invoicePlan) : ''; },
       render: (r) => { const x = hdPhieu(r); if (!x) return r.kind === 'order' ? <span className="muted">{invoicePlanText(r.invoicePlan)}</span> : null;
-        const cls = { co: 'badge-ok', khong: 'badge-gray', cho: 'badge-info', 'qua-han': 'badge-bad', thieu: 'badge-warn' }[x.state];
+        const cls = { co: 'badge-ok', 'bang-ke': 'badge-ok', khong: 'badge-gray', cho: 'badge-info', 'qua-han': 'badge-bad', thieu: 'badge-warn' }[x.state];
         return <span className={`badge ${cls}`} title={x.plan ? invoicePlanText(x.plan) : 'HĐ giao kèm hàng'}>{HD_PHIEU[x.state]}{x.state === 'cho' || x.state === 'qua-han' ? ` ${dmy(x.han)}` : ''}</span>; } },
     { key: 'invoiceDate', header: 'Ngày HĐ', width: 90, value: (r) => (r.invoice ? dmy(r.invoice.date) : '') },
     { key: 'grossEx', header: 'Tiền hàng trước CK (chưa thuế)', type: 'money', width: 150, sum: true, title: 'Σ SL × đơn giá dòng hàng mua, chưa trừ chiết khấu, chưa thuế (phiếu giá gồm thuế đã quy về chưa thuế). Chỉ đơn đặt / nhập mua / trả NCC', value: (r) => tienPhieu(r)?.grossEx ?? null },
