@@ -48,6 +48,8 @@ const SAMPLE_QUERY: Record<string, string> = {
   'pos.online.bot.catalog': 'branch=CN01',
   'pos.online.bot.products': 'branch=CN01&q=MC',
   'pos.online.bot.orders': 'phone=0900000001',
+  // [2026-12-11 02:13 PM Võ Hoàng] NGHIEM-THU — NT-BH-115: hạn dùng cho bot bắt buộc chi nhánh (đóng góp)
+  'pos.online.bot.expiry': 'branch=CN01',
 };
 
 describe.skipIf(!targets.length)('Hợp đồng module SDK', () => {

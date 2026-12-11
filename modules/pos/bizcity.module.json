@@ -196,7 +196,8 @@
       "bizcity_read.item_kinds",
       "bizcity_read.item_groups",
       "bizcity_read.document_lots",
-      "bizcity_read.monthly_unit_costs"
+      "bizcity_read.monthly_unit_costs",
+      "bizcity_read.lot_on_hand"
     ]
   },
   "actions": [
@@ -254,6 +255,7 @@
     "pos.online.complaint.update",
     "pos.online.request.resolve",
     "pos.online.file",
+    "pos.online.reschedule",
     "pos.online.bot.shops",
     "pos.online.bot.products",
     "pos.online.bot.quote",
@@ -270,6 +272,9 @@
     "pos.online.bot.payment",
     "pos.online.bot.messages",
     "pos.online.bot.updates",
+    "pos.online.bot.expiry",
+    "pos.online.bot.expiry-lots",
+    "pos.transfer.suggest",
     "pos.delivery.update",
     "pos.stock.all",
     "pos.stock.others",
@@ -404,6 +409,8 @@
     "bizcity.pos.feature_sell_on_credit",
     "bizcity.pos.feature_online_orders",
     "bizcity.pos.feature_invoice_hold",
-    "bizcity.pos.feature_ship_collect"
+    "bizcity.pos.feature_ship_collect",
+    "bizcity.pos.expiry_push_pct",
+    "bizcity.pos.transfer_reserve_days"
   ]
 }

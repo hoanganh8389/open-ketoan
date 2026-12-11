@@ -6,7 +6,8 @@
  */
 // [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-109 (chốt 10/12): cổng API đầy đủ cho bot (đóng góp)
 import { defineAction, sql, z } from '@bizcity/module-sdk';
-import { checkVouchers, customerForBot, quoteForBot, quoteSchema, searchForBot, shopList } from '../online-bot.js';
+import { checkVouchers, customerForBot, expiryForBot, quoteForBot, quoteSchema, searchForBot, shopList } from '../online-bot.js';
+import { expiryPushPct } from '../settings.js';
 import {
   COMPLAINT_KINDS, MANUAL_SOURCE, addComplaint, addMessages, addNote, botActions, cancelOnline, createOnline, fileInputSchema, getOnline, loadFile,
   loadMessages, messageSchema, notePayment, onlineCreateSchema, onlineDetail, onlinePatchSchema, paymentNoticeSchema, updateOnline, updatesSince,
@@ -202,5 +203,28 @@ export const botUpdates = defineAction({
   handler: async (ctx, { since, limit, side }) => ctx.data.module((tx) => updatesSince(tx, since, limit, side)),
 });
 
+// [2026-12-11 11:42 AM Võ Hoàng] NGHIEM-THU — NT-BH-115: bot đọc hạn dùng theo shop (tổng) và danh sách lô của một mã (đóng góp)
+export const botExpiry = defineAction({
+  id: 'pos.online.bot.expiry', title: 'Bot: hạn dùng hàng ở shop — còn tốt / cần đẩy bán theo % thời hạn còn lại', tags, ...read, errors: ['VALIDATION_ERROR'],
+  input: z.object({ branch: z.string().trim().min(1).max(32), skus: z.string().max(4000).default('') }), output: out,
+  expose: { http: { method: 'GET', path: '/online/bot/expiry' }, mcp: false, ai: 'deny' },
+  branchOf: async (_ctx, i) => i.branch,
+  handler: async (ctx, { branch, skus }) => {
+    const pct = await expiryPushPct(ctx);
+    return ctx.data.module((tx) => expiryForBot(tx, branch, skus.split(','), pct));
+  },
+});
+
+export const botExpiryLots = defineAction({
+  id: 'pos.online.bot.expiry-lots', title: 'Bot: các lô (số lô, hạn dùng, số ngày còn, số lượng) của một mã ở shop', tags, ...read, errors: ['VALIDATION_ERROR'],
+  input: z.object({ sku: z.string().trim().min(1).max(64), branch: z.string().trim().min(1).max(32) }), output: out,
+  expose: { http: { method: 'GET', path: '/online/bot/expiry/:sku' }, mcp: false, ai: 'deny' },
+  branchOf: async (_ctx, i) => i.branch,
+  handler: async (ctx, { sku, branch }) => {
+    const pct = await expiryPushPct(ctx);
+    return ctx.data.module((tx) => expiryForBot(tx, branch, [sku], pct, true));
+  },
+});
+
 export default [botShops, botProducts, botQuote, botVoucherCheck, botCustomer, botCreate, botOrders, botOrderGet, botActionsGet,
-  botUpdate, botCancel, botComplaint, botNote, botPayment, botMessages, botUpdates];
+  botUpdate, botCancel, botComplaint, botNote, botPayment, botMessages, botUpdates, botExpiry, botExpiryLots];
