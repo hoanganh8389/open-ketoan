@@ -104,6 +104,9 @@ export const CORE_COVERED_BY_KETOAN: Readonly<Record<string, string>> = {
   // [2026-12-10 09:20 AM Johnny Chu - Chu Hoàng Anh] NANG-LOI-BETA15 — open-silk 0.8.0-beta.15 (ADR-0017 bước K1): lõi 0025 tạo item_serials + item_serial_lines (bảng MỚI, CSDL kế toán chưa có),
   //   RLS bằng bizcity_tenant_visible(bigint) — trên CSDL kế toán hàm này do migration app 0041 tạo ⇒ chạy theo số thì hỏng (đo: "function bizcity_tenant_visible(bigint) does not exist"); "chạy" ⇒ runLast, áp sau migration app.
   '0025_platform_item_serials.sql': 'chạy — Item Serial của lõi (item_serials, item_serial_lines; chỉ thêm bảng); áp sau migration app vì RLS cần bizcity_tenant_visible của 0041 (ADR-0017 K1)',
+  // [2026-12-11 07:11 PM Johnny Chu - Chu Hoàng Anh] NANG-LOI-BETA20 — open-silk 0.8.0-beta.20 (SSO-CORE-1 #639): lõi 0026 thêm cột user_sessions.granted_perms. Trên CSDL kế toán
+  //   user_sessions do lõi 0021 tạo ở nhóm áp sau ("chạy") ⇒ 0026 theo số thì hỏng (cổng L-203 đo: relation "user_sessions" does not exist); "chạy" ⇒ runLast, theo số tệp nên sau 0021.
+  '0026_platform_phien_quyen_cap_ngoai.sql': 'chạy — quyền SSO lưu theo phiên (user_sessions.granted_perms, chỉ thêm cột); áp sau 0021 vì user_sessions do 0021 tạo ở nhóm áp sau (SSO-CORE-1)',
 };
 
 /** [2026-12-10 03:58 PM Johnny Chu - Chu Hoàng Anh] ADR-0017 — K2: migration app cần bảng của tệp lõi "chạy" (áp sau dãy app) ⇒ áp sau cùng, sau tệp lõi đó. */
