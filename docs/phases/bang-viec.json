@@ -11105,7 +11105,7 @@
       "status": "partial",
       "column": "doing",
       "claim": {
-        "who": "Johnny Chu - Chu Hoàng Anh (lane R, phiên Claude, b4c)",
+        "who": "Johnny Chu - Chu Hoàng Anh (lane R, phiên Claude, b4c) <!-- [2026-12-11 07:33 PM Johnny Chu - Chu Hoàng Anh] NANG-LOI-BETA20 — chủ dự án 11/12 \"nhận nâng\": nhánh chưa đẩy, chưa có PR sau 1 ngày (R-FLOW-6) ⇒ `package.json`, `package-lock.json`, `templates/starter-module/package.json` chuyển sang dòng NANG-LOI-BETA20 (nâng thẳng lên beta.20); phần tiêm lỗi P12 giữ nguyên -->",
         "branch": "feat/s045-13-b4-beta19",
         "state": "đang làm",
         "since": "2026-12-10",
