@@ -2,7 +2,7 @@
 <!-- [2026-12-11 07:02 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-14 B5: lượt diễn tập đầu trên dữ liệu nhập tay, theo 00-DAC-TA §B5 mục 1–7 -->
 
 > **Chủ dự án 2026-12-11:** "tự lấy bản csdl nào đó dump". Q045-4: bản sao đã che dữ liệu, máy cô lập, không đưa lên GitHub.
-> **Kết luận:** nâng cấp từ bản lịch sử (migration app 0180) lên bản ứng viên (dev + lõi 0.8.0-beta.19) **giữ nguyên mọi số nghiệp vụ**. Diễn tập tìm ra **ba lỗi**: một lỗi bảo mật đã sửa (#1396); một lỗi khôi phục đã sửa ở runbook, còn ở script sao lưu và lõi; một rủi ro cấu hình chờ chủ dự án quyết.
+> **Kết luận:** nâng cấp từ bản lịch sử (migration app 0180) lên bản ứng viên (dev + lõi 0.8.0-beta.19) **giữ nguyên mọi số nghiệp vụ**. Diễn tập tìm ra **ba lỗi**: một lỗi bảo mật đã sửa (#1396); một lỗi khôi phục và một rủi ro cấu hình — cả hai đã sửa theo lựa chọn của chủ dự án (mục 4).
 > **G5 chưa đạt:** nguồn là bản cài thử nhập tay trên máy cục bộ, chưa phải bản sao CSDL thật của khách. RPO / RTO đo trên 2 MB. Chưa diễn tập ngắt giữa lúc nâng cấp, và chưa chạy lại artifact cũ sau khi lùi (mục cuối).
 
 ## 1. Nguồn và bản sao
@@ -37,19 +37,23 @@
 
 | Mã | Lỗi | Hệ quả | Trạng thái |
 |---|---|---|---|
-| **B5-1** | Nạp bản sao lưu bằng `pg_restore --no-owner` làm schema `mod_<key>` và bảng của module SDK đổi chủ sang người nạp. Migration module tiếp theo chạy bằng `mod_<key>_owner` thì dừng: `Migration module loyalty/0004_khai_chinh_sach.sql lỗi: permission denied for schema public` | Bản cài khôi phục từ bản sao lưu loại đó **không nâng cấp được** lần kế tiếp có migration module mới. Cùng dạng: `scripts/sao-luu.sh` (dump `--no-owner`), `scripts/kiem-khoi-phuc.sh`, `scripts/dien-tap-pitr.sh`; lõi `bizcity instance restore` (UAR-06a, `--no-owner --no-acl`). Khôi phục site của lõi (`db/site-backup`) giữ chủ sở hữu ⇒ không bị | Runbook `docs/ops/BAN-SAO-AN-DANH.md` đã sửa: nạp giữ chủ sở hữu. **Chưa sửa:** script sao lưu của app và lệnh khôi phục của lõi — chờ chủ dự án chọn (mục 4) |
+| **B5-1** | Nạp bản sao lưu bằng `pg_restore --no-owner` làm schema `mod_<key>` và bảng của module SDK đổi chủ sang người nạp. Migration module tiếp theo chạy bằng `mod_<key>_owner` thì dừng: `Migration module loyalty/0004_khai_chinh_sach.sql lỗi: permission denied for schema public` | Bản cài khôi phục từ bản sao lưu loại đó **không nâng cấp được** lần kế tiếp có migration module mới. Cùng dạng: `scripts/sao-luu.sh` (dump `--no-owner`), `scripts/kiem-khoi-phuc.sh`, `scripts/dien-tap-pitr.sh`; lõi `bizcity instance restore` (UAR-06a, `--no-owner --no-acl`). Khôi phục site của lõi (`db/site-backup`) giữ chủ sở hữu ⇒ không bị | **Đã sửa theo (b)** <!-- [2026-12-11 07:22 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-14: chủ dự án 11/12 chọn B5-1 (b), B5-3 không tự tạo đơn vị; đã sửa -->: job db-migrate tự trả schema / bảng / sequence / hàm / kiểu của mỗi module về `mod_<key>_owner` trước khi migrate (`apps/api/src/db/nang-cap-an-toan.ts`), đúng với mọi cách khôi phục; in một dòng "đã tự sửa … không cần làm gì thêm". Runbook bản sao vẫn nạp giữ chủ sở hữu. Còn ở lõi: `bizcity migrate apply` / `instance restore` cho app khác dùng CLI lõi — đưa vào open-silk (LOI-DA-GAP) |
 | **B5-2** | Job `db-migrate` (`seed()`) **tạo lại** tài khoản vai owner `SEED_ADMIN_EMAIL` trên đơn vị đã có người dùng, khi email quản trị ban đầu đã đổi hoặc đã xoá. Bản cài nhanh dùng mật khẩu `Admin@123` trong `.env` | Mỗi lần nâng cấp mở một tài khoản owner với mật khẩu công khai (lỗi bảo mật) | **Đã sửa** #1396 (`eea9f5d0`): chỉ tạo quản trị khi đơn vị mới hoặc chưa có người dùng; test 3 ca, đột biến đỏ |
-| **B5-3** | `.env` thiếu `SEED_TENANT_CODE` (mặc định `demo`) mà bản cài dùng mã khác ⇒ lần nâng cấp tạo thêm đơn vị "Công ty Demo" trống cùng quản trị theo `.env` | Thêm một đơn vị lạ; có tài khoản đăng nhập bằng mật khẩu trong `.env` | Chờ chủ dự án quyết (mục 4) |
+| **B5-3** | `.env` thiếu `SEED_TENANT_CODE` (mặc định `demo`) mà bản cài dùng mã khác ⇒ lần nâng cấp tạo thêm đơn vị "Công ty Demo" trống cùng quản trị theo `.env` | Thêm một đơn vị lạ; có tài khoản đăng nhập bằng mật khẩu trong `.env` | **Đã sửa theo chủ dự án**: CSDL đã có đơn vị mà chưa có mã đó ⇒ job không tạo đơn vị, in một dòng nói rõ không cần làm gì, cách thêm đơn vị; cài mới (CSDL trống) giữ như cũ |
 
-## 4. Cần chủ dự án quyết
+## 4. Chủ dự án đã quyết (2026-12-11) <!-- [2026-12-11 07:22 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-14: chủ dự án 11/12 chọn B5-1 (b), B5-3 không tự tạo đơn vị; đã sửa -->
 
-1. **B5-1, sao lưu / khôi phục.** Hai cách:
-   - (a) Script sao lưu bỏ `--no-owner`; runbook khôi phục yêu cầu tạo vai trước (`pg_dumpall --roles-only`).
-   - (b) Job `db-migrate` tự trả schema `mod_<key>` (và bảng, sequence trong đó) về `mod_<key>_owner` trước khi chạy migration module, đúng cho mọi cách khôi phục. Nếu chọn (b), lõi sửa thêm `instance restore` (open-silk), ghi vào LOI-DA-GAP.
+- B5-1: cách (b) — job tự sửa quyền sở hữu, người vận hành không phải nhớ cờ khi sao lưu / khôi phục.
+- B5-3: CSDL đã có đơn vị thì job nâng cấp không tự tạo đơn vị mới.
+- "Dễ dùng, quickwin cho cả người low tech": hai dòng báo tiếng Việt, đều kết thúc bằng việc cần làm (thường là không). Sổ tay [SAO-LUU-KHOI-PHUC](../../ops/SAO-LUU-KHOI-PHUC.md) § "Lần cập nhật đầu tiên sau khi khôi phục" giải thích từng dòng.
 
-   Đề xuất (b), vì nó không phụ thuộc người vận hành nhớ đúng cờ.
-2. **B5-3:** job `db-migrate` **không** tạo đơn vị mới khi CSDL đã có đơn vị, tạo đơn vị chỉ qua lệnh riêng — hay giữ như cũ?
-3. **G5:** cần bản sao CSDL thật của một khách (đã ẩn danh theo runbook) để đo RPO / RTO đúng cỡ dữ liệu, rồi diễn tập ngắt giữa lúc nâng cấp và chạy lại artifact cũ sau khi lùi.
+**Kiểm lại trên chính kịch bản đã lỗi:** nạp bản cài thử bằng `--no-owner` (schema module thuộc `ketoan`), ẩn danh, chạy job của bản sửa, KHÔNG đặt `SEED_TENANT_CODE`.
+- Lần 1: áp 57 migration; 8 module "đã tự sửa quyền sở hữu" (1–20 mục mỗi module); "bỏ qua bước tạo đơn vị demo"; vẫn 3 đơn vị, 3 người dùng.
+- Lần 2: áp 0, không phải sửa gì thêm.
+- Đối soát: 9 / 9 nhóm số nghiệp vụ bằng bản trước. Bảng đổi số dòng còn 24: `users` không còn tăng.
+- Test: `apps/api/test/b5-nang-cap-an-toan.test.ts` 4 / 4 trên cả hai đường. Bỏ dòng trả chủ schema thì test đỏ.
+
+**Còn để đạt G5:** bản sao CSDL thật của một khách (đo RPO / RTO đúng cỡ), diễn tập ngắt giữa lúc nâng cấp, chạy lại artifact cũ sau khi lùi.
 
 ## 5. Chạy lại
 

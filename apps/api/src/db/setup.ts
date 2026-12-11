@@ -135,19 +135,26 @@ async function main(): Promise<void> {
   await enableMonitorRole();
   // [2026-11-17 11:21 AM Johnny Chu - Chu Hoàng Anh] PHASE-036 — S036-7 (B5a, 00 §14): đếm đơn vị trước seed — 0 = CSDL vừa khởi tạo (điều kiện tạo Công ty mẫu)
   const tenantsBefore = Number((await pool.query<{ n: string }>('SELECT count(*) AS n FROM tenants')).rows[0]!.n);
-  const main = await seed();
+  // [2026-12-11 07:14 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-14 B5-3: CSDL đã có đơn vị mà chưa có mã SEED_TENANT_CODE ⇒ không tạo đơn vị mới (trước: lần nâng cấp tạo thêm "Công ty Demo")
+  const { cauTraChu, quyetTaoDonVi, traChuSoHuuModule } = await import('./nang-cap-an-toan.js');
+  const taoDonVi = await quyetTaoDonVi(pool, (process.env.SEED_TENANT_CODE ?? 'demo').trim() || 'demo');
+  if (taoDonVi.cau) console.log(taoDonVi.cau);
+  const main = taoDonVi.tao ? await seed() : null;
   // Phiếu mua hàng đã duyệt từ trước: chốt chiết khấu tự áp từ chính sách vào phiếu (một lần, chạy lại bỏ qua).
   const fz = await freezeApproved(db);
   if (fz.frozen || fz.skipped.length) console.log(`Mua hàng: chốt chiết khấu ${fz.frozen} phiếu đã duyệt${fz.skipped.length ? `; lệch tổng, bỏ qua: ${fz.skipped.join(', ')}` : ''}`);
   // [2026-11-02 04:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-011 — 3.13 (ADR-0011 D2): đồng bộ registry module đi kèm bản dựng này (cài / nâng cấp / băm lại) — API chỉ nạp module đúng hash
   // [2026-11-02 09:33 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W3: migration của module SDK (modules/<key>/migrations, vai trò mod_<key>_owner) trước khi ghi registry
+  // [2026-12-11 07:14 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-14 B5-1: CSDL khôi phục bằng --no-owner ⇒ schema module đổi chủ, migration module dừng "permission denied" — tự trả chủ trước khi chạy
+  const { moduleRoles } = await import('@bizcity/platform/db/module-db');
+  for (const r of await traChuSoHuuModule(pool, discoverSdkModules().map((m) => ({ key: m.key, ...moduleRoles(m.key) })))) console.log(cauTraChu(r));
   for (const m of discoverSdkModules()) {
     const done = await runModuleMigrations(m.key, `${m.dir}/migrations`, { reads: (m.manifest.data as { reads?: string[] } | undefined)?.reads ?? [], log: (s) => console.log(s) });
     if (done.length) console.log(`Module ${m.key}: áp ${done.length} migration`);
   }
   const changes = await syncBundled('setup');
   console.log(changes.length ? `Registry module: ${changes.map((c) => `${c.action} ${c.key}`).join(', ')}` : 'Registry module: đã khớp bản dựng');
-  await sampleTenant(tenantsBefore, main.adminPassword);
+  if (main) await sampleTenant(tenantsBefore, main.adminPassword);
   await pool.end();
   writeSync('info', { evt: 'bizcity.system.migrate_done', msg: `Job cơ sở dữ liệu xong: áp ${applied.length} migration`, applied }, { service: SERVICE, thuMuc: THU_MUC });
 }
