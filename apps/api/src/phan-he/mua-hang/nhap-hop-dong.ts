@@ -83,7 +83,7 @@ export async function importContracts(trx: Db, tenantId: string, actorName: stri
         await sql`SAVEPOINT nhap_hd`.execute(trx);
         try {
           await saveContract(trx, tenantId, actorName, code, !cu, parsed.data, { canApprove });
-          await sql`${sql.raw(dryRun ? 'ROLLBACK TO SAVEPOINT nhap_hd' : 'RELEASE SAVEPOINT nhap_hd')}`.execute(trx);
+          if (dryRun) await sql`ROLLBACK TO SAVEPOINT nhap_hd`.execute(trx); else await sql`RELEASE SAVEPOINT nhap_hd`.execute(trx);
         } catch (e) {
           await sql`ROLLBACK TO SAVEPOINT nhap_hd`.execute(trx);
           errors.push(e instanceof Error ? e.message : String(e));
