@@ -86,6 +86,17 @@ docker compose exec -T api sh -c 'tar xzf - -C /app/apps/api/data' < backups/tep
 
 Sau khi khôi phục: chạy tự chẩn đoán sổ (GET /api/v1/system/diagnostics, `docs/ops/DIAGNOSTICS.md`), đăng nhập thử, xem bảng cân đối số phát sinh.
 
+### Lần cập nhật đầu tiên sau khi khôi phục <!-- [2026-12-11 07:22 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-14 B5-1 / B5-3: hai dòng báo mới của job db-migrate, viết cho người vận hành -->
+
+Cứ chạy `./scripts/cap-nhat.sh` như mọi lần. **Không cần làm gì thêm.** Trong log (`docker compose logs db-migrate`) có thể thấy hai loại dòng dưới đây. Cả hai đều bình thường:
+
+| Dòng trong log | Nghĩa là | Cần làm gì |
+|---|---|---|
+| `Module pos: đã tự sửa quyền sở hữu 20 mục về mod_pos_owner (thường gặp sau khi khôi phục bản sao lưu) — không cần làm gì thêm.` | Bản sao lưu không giữ "ai là chủ" của bảng module. Job tự trả lại đúng chủ trước khi nâng cấp module. Trước đây lần cập nhật này dừng với lỗi `permission denied`. | Không |
+| `Đơn vị: bỏ qua bước tạo đơn vị "demo" — CSDL đã có đơn vị (…); nâng cấp không tự tạo đơn vị mới.` | `.env` không có `SEED_TENANT_CODE`, hoặc ghi mã khác mã đơn vị đang dùng. Cập nhật không tạo thêm đơn vị nào. | Không. Muốn hết dòng này: sửa `SEED_TENANT_CODE` trong `.env` thành mã đơn vị đang dùng. Muốn thêm đơn vị: màn Quản trị › Đơn vị. |
+
+Job cũng **không tạo lại** tài khoản quản trị ban đầu (`SEED_ADMIN_EMAIL`) cho đơn vị đã có người dùng. Đã đổi email quản trị hay xoá tài khoản đó thì cập nhật không mở lại tài khoản cũ.
+
 ## 7. Những gì KHÔNG nằm trong bản sao lưu CSDL
 
 | Thứ | Ở đâu | Cách giữ |
