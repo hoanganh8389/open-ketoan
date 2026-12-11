@@ -33,8 +33,8 @@ function Applications({ policyId, version }: { policyId: string; version: number
         </table>
       )}
       <div className="row" style={{ gap: 6, marginTop: 6 }}>
-        <button type="button" className="btn btn-sm" disabled={!cursor.length} onClick={() => setCursor(cursor.slice(0, -1))}>Trang trước</button>
-        <button type="button" className="btn btn-sm" disabled={d.next == null} onClick={() => setCursor([...cursor, d.next!])}>Trang sau</button>
+        <button type="button" className="btn btn-sm" disabled={!cursor.length} title={cursor.length ? undefined : 'Đang ở trang đầu'} onClick={() => setCursor(cursor.slice(0, -1))}>Trang trước</button>
+        <button type="button" className="btn btn-sm" disabled={d.next == null} title={d.next == null ? 'Đang ở trang cuối' : undefined} onClick={() => setCursor([...cursor, d.next!])}>Trang sau</button>
       </div>
     </div>
   );
@@ -85,3 +85,4 @@ export function RegistryTab() {
     </div>
   );
 }
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] UI-1-TIEN-ICH — R-BLOCK-1: nút / ô bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)
