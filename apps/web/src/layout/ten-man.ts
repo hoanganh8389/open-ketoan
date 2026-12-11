@@ -26,6 +26,7 @@ export const TEN_MAN: Record<string, TenMan> = {
   '/mua-hang/doi-chieu': { label: 'Tình hình thực hiện đơn mua hàng' },
   '/mua-hang/thuc-hien-chinh-sach': { label: 'Tình hình thực hiện chính sách mua hàng' },
   '/mua-hang/chinh-sach-theo-hop-dong': { label: 'Tổng hợp chính sách theo hợp đồng' },
+  '/mua-hang/so-sanh-chinh-sach': { label: 'So sánh chính sách giữa các chi nhánh' }, // [2026-12-12 01:30 AM Nguyễn Văn Thủy] SSCS (đóng góp)
   '/mua-hang/doi-chieu-gia-hop-dong': { label: 'Đối chiếu giá mua theo hợp đồng' },
   '/mua-hang/thuc-hien-hop-dong': { label: 'Tình hình thực hiện hợp đồng mua hàng' },
   '/mua-hang/nhat-ky': { label: 'Nhật ký thao tác mua hàng' },
