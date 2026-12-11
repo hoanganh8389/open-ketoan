@@ -1,7 +1,7 @@
 // [2026-11-27 Võ Hoàng] NGHIEM-THU — NT-BH-051: thẻ Thành viên như admin-views/members.php của plugin cũ — tìm, lọc hạng, điểm hiện tại /
 // tổng tích / tổng đổi, Cộng / Trừ điểm (lập yêu cầu điều chỉnh, người khác duyệt), Lịch sử điểm có cột Trước / Sau (đóng góp)
 import { useState } from 'react';
-import { DataGrid, ErrorBox, Loading, Modal, errorText, useApi, useCan, useQuery, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
+import { DataGrid, ErrorBox, Loading, Modal, errorText, useApi, useCan, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
 import { DieuChinhForm } from './DieuChinhForm';
 import { M, PERM } from './model';
 

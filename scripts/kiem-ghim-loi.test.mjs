@@ -8,7 +8,7 @@ const goc = (v = '0.8.0-beta.11') => ({ tep: 'package.json', pkg: { name: 'r', d
 
 test('ghimLoi: chỉ nhận URL phát hành open-silk, ở cả dependencies / devDependencies', () => {
   assert.deepEqual(ghimLoi({ dependencies: { '@bizcity/platform': U('1'), zod: '4.6.7' }, devDependencies: { '@bizcity/x': U('1') } }), { '@bizcity/platform': U('1'), '@bizcity/x': U('1') });
-  assert.deepEqual(ghimLoi({ dependencies: { '@bizcity/vn-rulepacks': '0.3.0' } }), {});
+  assert.deepEqual(ghimLoi({ dependencies: { '@ketoan/vn-rulepacks': '0.3.0' } }), {});
 });
 
 test('kiemTinh: module khai peer "*" và gốc ghim ⇒ đạt', () => {
@@ -26,10 +26,10 @@ test('kiemTinh: module còn ghim URL lõi ⇒ lỗi; templates/** được miễ
 });
 
 test('kiemTinh: peer @bizcity/* không có ghim ở gốc ⇒ lỗi; trừ gói là workspace trong repo', () => {
-  const loi = kiemTinh([goc(), { tep: 'packages/kernel/package.json', pkg: { name: '@bizcity/kernel', peerDependencies: { '@bizcity/server': '*' } } }]);
+  const loi = kiemTinh([goc(), { tep: 'packages/kernel/package.json', pkg: { name: '@ketoan/kernel', peerDependencies: { '@bizcity/server': '*' } } }]);
   assert.equal(loi.length, 1);
   assert.match(loi[0], /peer @bizcity\/server không có ghim/);
-  assert.deepEqual(kiemTinh([goc(), { tep: 'packages/kernel/package.json', pkg: { name: '@bizcity/kernel' } }, { tep: 'apps/api/package.json', pkg: { peerDependencies: { '@bizcity/kernel': '*' } } }]), []);
+  assert.deepEqual(kiemTinh([goc(), { tep: 'packages/kernel/package.json', pkg: { name: '@ketoan/kernel' } }, { tep: 'apps/api/package.json', pkg: { peerDependencies: { '@ketoan/kernel': '*' } } }]), []);
 });
 
 test('kiemPrNangLoi: ghim gốc đổi ⇒ đếm tệp nghiệp vụ; ghim không đổi ⇒ không áp', () => {

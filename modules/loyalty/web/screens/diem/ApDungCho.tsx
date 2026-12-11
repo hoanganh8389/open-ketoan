@@ -5,7 +5,7 @@
  * Target gửi đi như cũ: { all: true, branchCodes: [] } = mọi cửa hàng đang hoạt động lúc ghi (cửa hàng mở sau phải áp lại);
  * { all: false, branchCodes } = đúng các cửa hàng đang tích.
  */
-import { ChonCuaHang } from '@bizcity/ui-kit';
+import { ChonCuaHang } from '@ketoan/ui-kit';
 import { Err } from './parts';
 import type { Branch, FieldErrors, Target } from './model';
 

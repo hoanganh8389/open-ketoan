@@ -1,7 +1,7 @@
 /** NSU03 Hợp đồng lao động (PHASE-044 B1) — danh sách (cờ sắp hết hạn) + form lập / duyệt / huỷ / chấm dứt. */
 // [2026-12-07 08:28 AM khanhtd] PHASE-044 — B1 (S044-3): màn hợp đồng lao động (đóng góp)
 import { useState } from 'react';
-import { BranchCheckList, DataGrid, ErrorBox, FilterLayout, PageHeader, errorText, useApi, useCan, useQuery, type GridColumn } from '@bizcity/ui-kit';
+import { BranchCheckList, DataGrid, ErrorBox, FilterLayout, PageHeader, errorText, useApi, useCan, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import { C_STATUS, KIND, M, P, money, type CStatus, type Contract, type DanhMuc } from '../lib';
 import { HopDongForm } from './HopDongForm';
 

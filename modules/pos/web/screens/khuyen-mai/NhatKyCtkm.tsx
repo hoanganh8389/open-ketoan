@@ -5,7 +5,7 @@
  */
 // [2026-12-07 11:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-100 (D4): báo cáo nhật ký thay đổi chương trình khuyến mại (đóng góp)
 import { useMemo, useState } from 'react';
-import { DataGrid, ErrorBox, Loading, Modal, errorText, useApi, useQuery, type GridColumn } from '@bizcity/ui-kit';
+import { DataGrid, ErrorBox, Loading, Modal, errorText, useApi, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import { M, RangeLayout, SideStats, ngay, useRange } from '../../lib';
 
 type FieldChange = { field: string; label: string; from: string; to: string };

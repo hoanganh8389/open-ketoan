@@ -3,7 +3,7 @@
  * Bảng module dùng thư viện (core.library.modules). Kết luận ở đây là phần THỜI GIAN CHẠY (manifest + cấu hình đơn vị + số đếm 30 ngày);
  * phần tĩnh — mã cứng trùng thư viện, khai mà không dùng — do SC-LIB-2 kiểm khi `npx bizcity module check <key>`.
  */
-import { Empty, ErrorBox, Loading, errorText, useApi, useQuery } from '@bizcity/ui-kit';
+import { Empty, ErrorBox, Loading, errorText, useApi, useQuery } from '@ketoan/ui-kit';
 import { MODULE_VERDICT_LABEL, usagePct, type ModulesReport } from '../lib/thu-vien';
 
 export function ModulesPanel({ onOpen }: { onOpen: (id: string) => void }) {

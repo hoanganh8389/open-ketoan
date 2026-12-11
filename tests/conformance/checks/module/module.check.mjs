@@ -35,7 +35,7 @@ export const checks = [
             const target = path.posix.normalize(path.posix.join(path.posix.dirname(file), spec));
             if (target.startsWith('..')) findings.push(ctx.finding(file, line, `import ra ngoài thư mục module: ${spec}`, `escape:${spec}`));
           } else if (!MODULE_ALLOWED_IMPORTS.test(spec)) {
-            findings.push(ctx.finding(file, line, `import ngoài danh sách cho phép (@bizcity/module-sdk, @bizcity/ui-kit, zod, react): ${spec}`, `import:${spec}`));
+            findings.push(ctx.finding(file, line, `import ngoài danh sách cho phép (@bizcity/module-sdk, @ketoan/ui-kit, zod, react): ${spec}`, `import:${spec}`));
           }
         }
         return { examined: files.length, findings };

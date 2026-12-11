@@ -5,7 +5,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
-import { returnValue, returnValueCapped } from '@bizcity/kernel/modules/inventory/costing.service';
+import { returnValue, returnValueCapped } from '@ketoan/kernel/modules/inventory/costing.service';
 import { env } from '@bizcity/platform/config/env';
 import { call, setupTenant, type TestCtx } from './helpers.js';
 
