@@ -7,7 +7,7 @@
 import { defineAction, sql, z, type ActionContext } from '@bizcity/module-sdk';
 import {
   CANCEL_KINDS, COMPLAINT_KINDS, COMPLAINT_STATUSES, addComplaint, addNote, cancelOnline, getFile, getOnline, onlineDetail, onlinePatchSchema,
-  resolveRequest, setOnlineStatus, updateComplaint, updateOnline,
+  rescheduleOnline, resolveRequest, setOnlineStatus, updateComplaint, updateOnline,
 } from '../online-orders.js';
 import { allowedBranch } from '../sales-report.js';
 
@@ -115,6 +115,16 @@ export const onlineRequestResolve = defineAction({
   handler: async (ctx, { id, accept, note }) => emitUpdated(ctx, await ctx.data.module(async (tx) => { await ownByTable(ctx, tx, 'requests', id); return resolveRequest(tx, ctx, id, accept, note); })),
 });
 
+// [2026-12-11 11:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-114: nút Hẹn lại của shop (đóng góp)
+export const onlineReschedule = defineAction({
+  id: 'pos.online.reschedule', title: 'Hẹn lại đơn online (giờ hẹn + ghi chú, giữ trạng thái)', tags: ['Máy bán POS'], ...write,
+  errors: ['VALIDATION_ERROR', 'FORBIDDEN', 'NOT_FOUND', 'CONFLICT'],
+  input: z.object({ id: idIn, at: z.string().datetime({ offset: true }), note: z.string().trim().max(500).default('') }), output: out,
+  expose: { http: { method: 'POST', path: '/online-orders/:id/reschedule' }, mcp: false, ai: 'deny' },
+  evidence: { objectType: 'pos.online-order', objectId: (i) => i.id },
+  handler: async (ctx, { id, at, note }) => emitUpdated(ctx, await ctx.data.module(async (tx) => { await own(ctx, tx, id); await rescheduleOnline(tx, ctx, id, at, note); return onlineDetail(tx, id); })),
+});
+
 export const onlineFile = defineAction({
   id: 'pos.online.file', title: 'Ảnh kèm đơn online (base64)', tags: ['Máy bán POS'],
   permission: 'pos:sell', effect: 'read', idempotency: 'none', errors: ['FORBIDDEN', 'NOT_FOUND'],
@@ -123,4 +133,4 @@ export const onlineFile = defineAction({
   handler: async (ctx, { id, fileId }) => ctx.data.module(async (tx) => { const o = await own(ctx, tx, id); return getFile(tx, o.id, fileId); }),
 });
 
-export default [onlineGet, onlineStatus, onlineCancel, onlineUpdate, onlineNotice, onlineComplaintCreate, onlineComplaintUpdate, onlineRequestResolve, onlineFile];
+export default [onlineGet, onlineStatus, onlineCancel, onlineUpdate, onlineNotice, onlineComplaintCreate, onlineComplaintUpdate, onlineRequestResolve, onlineReschedule, onlineFile];

@@ -133,3 +133,12 @@ Nút *Quay về dữ liệu gốc* (màn TI08, nút ở đầu các màn danh m�
 ## 10. Xoá Công ty Mẫu <!-- [2026-11-17 09:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-036 — S036-7 B5b (ADR-0034) -->
 
 `./scripts/xoa-cong-ty-mau.sh [mã]` (mặc định `SAMPLE_TENANT_CODE` / `mau`) xoá **cả đơn vị** Công ty Mẫu — chỉ đơn vị `is_sample`; đơn vị thật bị từ chối, không xoá dòng nào. Script sao lưu trước (`sao-luu.sh`), hỏi câu xác nhận `XOA CONG TY MAU <mã>`, xoá trong một giao dịch (cơ chế E3 của RULE-LEDGER), ghi một dòng `backups/xoa-cong-ty-mau.log`. Lấy lại: khôi phục bản sao lưu vừa tạo (§6), hoặc bật `BIZCITY_SAMPLE_ON_DEMAND=1` rồi tạo lại ở Thiết lập nhanh (TI15).
+
+## Máy dev: không sao lưu mỗi lần cập nhật, sao lưu định kỳ, dọn đĩa
+
+<!-- [2026-12-11 04:30 PM Nguyễn Văn Thủy] VD — máy dev dựng lại nhiều lần mỗi ngày: tắt sao lưu theo lượt cập nhật, sao lưu bằng cron, công cụ dọn đĩa (đóng góp) -->
+
+- Tắt sao lưu khi cập nhật (chỉ máy dev / thử nghiệm): thêm `CAP_NHAT_SAO_LUU=0` vào `.env`. Từ đó `./scripts/cap-nhat.sh` (kể cả lượt dựng lại theo yêu cầu HT20) bỏ bước sao lưu. Chạy một lần mà vẫn muốn bỏ: `./scripts/cap-nhat.sh --khong-sao-luu`.
+- Sao lưu định kỳ (cron aaPanel, 01:30 hằng đêm, giữ 3 bản): `cd /www/wwwroot/<thu-muc> && BACKUP_KEEP=3 ./scripts/sao-luu.sh >> backups/sao-luu.log 2>&1`
+- Sao lưu tay khi cần: `BACKUP_KEEP=3 ./scripts/sao-luu.sh`
+- Dọn đĩa: `./scripts/loi/don-dung-luong.sh --xem` (chỉ xem) → `./scripts/loi/don-dung-luong.sh` (giữ 3 bản mới nhất mỗi loại, xoá đệm build / ảnh Docker treo, nhật ký dựng lại cũ). Bản sao lưu từng site (`backups/sites`) không xoá bằng công cụ này.

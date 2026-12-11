@@ -9,7 +9,7 @@ import { documentNumbers } from '../../kernel/public.js';
 import { z } from 'zod';
 import { unitsOf } from './gia-mua.js';
 import { checkContractItems } from './pham-vi-hop-dong.js';
-import { ACTIVATION_KINDS, PURCHASE_KINDS, amountTax, termFromRule, type DocCalc, type PDoc, type Policy, type PolicyKind, type PolicySnapshot, type PolicyVersion } from '@bizcity/mua-hang-domain';
+import { phieuNhapZ, ACTIVATION_KINDS, PURCHASE_KINDS, amountTax, termFromRule, type DocCalc, type PDoc, type Policy, type PolicyKind, type PolicySnapshot, type PolicyVersion } from '@bizcity/mua-hang-domain';
 import { contentHash } from '@bizcity/platform/core/documents';
 import { listPolicyVersions, registerPolicyVersion, retirePolicy } from '@bizcity/platform/core/policies';
 import { settingsToday } from '@bizcity/platform/core/settings';
@@ -160,7 +160,7 @@ export const docInputSchema = z.object({
   /** [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.1: phiên bản hợp đồng đã áp dụng (máy chủ ghi) (đóng góp) */
   contractVersion: z.number().int().min(1).optional(),
   /** Kế hoạch hoá đơn đầu vào (đơn đặt khai, phiếu nhập kế thừa). */
-  invoicePlan: z.object({ mode: z.enum(['with_goods', 'later', 'none']), days: z.number().int().min(0).max(365).optional(), from: z.enum(['order', 'receipt']).optional() }).optional(),
+  invoicePlan: z.object({ mode: z.enum(['with_goods', 'later', 'list', 'none']), days: z.number().int().min(0).max(365).optional(), from: z.enum(['order', 'receipt']).optional() }).optional(),
 });
 export type DocInput = z.infer<typeof docInputSchema>;
 
@@ -391,16 +391,27 @@ const PREFIX: Record<string, string> = { order: 'DH', receipt: 'NM', return: 'TN
  * Hàng chính luôn có hoá đơn (nhập chưa có hoá đơn = chờ hoá đơn, không phải "không hoá đơn").
  * [2026-12-04 Nguyễn Văn Thủy] HD — phiếu không hoá đơn số đuôi Z, dải riêng (đóng góp)
  */
-export function khongHoaDon(doc: Pick<PDoc, 'kind' | 'gift'>): boolean {
+// [2026-12-11 Nguyễn Văn Thủy] HOADONZ — thêm phiếu nhập ô Hoá đơn = Z (không hoá đơn) / Nhận hoá đơn sau chưa có hoá đơn: số đuôi Z, dải riêng (đóng góp)
+export function khongHoaDon(doc: Pick<PDoc, 'kind' | 'gift' | 'invoicePlan' | 'invoice' | 'invoices'>): boolean {
+  if (phieuNhapZ(doc)) return true;
   if (doc.kind === 'gift_out') return true;
   if (doc.kind === 'gift_in') return !doc.gift?.hasVat;
   return doc.kind === 'receipt' && Boolean(doc.gift) && !doc.gift?.hasVat;
 }
 
+/** Số do phần mềm tự cấp (<tiền tố><yy><mm><số>[Z]) — số gõ tay không bị cấp lại. */
+export const soTuCap = (kind: string, docNo: string) => new RegExp(`^${PREFIX[kind] ?? 'MH'}\\d{8,}Z?$`).test(docNo);
+
 /**
  * Số phiếu tự cấp: <tiền tố><yy><mm><4 số>, bộ đếm của Kernel (documents.numbering) theo loại + năm, khoá dãy mh:<loại> như cũ.
  * Phiếu không hoá đơn: dải riêng mh:<loại>:z, thêm đuôi "Z" — không chiếm số của dải chính (dải chính liền mạch).
  */
+/** [2026-12-11 Nguyễn Văn Thủy] HOADONZ — số dự kiến (chưa cấp) để hiện trên form trước khi ghi; đổi ô Hoá đơn (Z ↔ dải chính) là đổi theo (đóng góp) */
+export async function soDuKien(trx: Db, tenantId: string, kind: string, docDate: string, noInvoice = false): Promise<string> {
+  const r = (await sql<{ n: number }>`SELECT last_no AS n FROM document_sequences WHERE tenant_id = ${tenantId} AND doc_type = ${noInvoice ? `mh:${kind}:z` : `mh:${kind}`} AND year = ${Number(docDate.slice(0, 4))}`.execute(trx)).rows[0];
+  return `${PREFIX[kind] ?? 'MH'}${docDate.slice(2, 4)}${docDate.slice(5, 7)}${String((r?.n ?? 0) + 1).padStart(4, '0')}${noInvoice ? 'Z' : ''}`;
+}
+
 export async function nextDocNo(trx: Db, tenantId: string, kind: string, docDate: string, noInvoice = false): Promise<string> {
   const n = await documentNumbers.next(trx, tenantId, noInvoice ? `mh:${kind}:z` : `mh:${kind}`, Number(docDate.slice(0, 4)));
   return `${PREFIX[kind] ?? 'MH'}${docDate.slice(2, 4)}${docDate.slice(5, 7)}${String(n).padStart(4, '0')}${noInvoice ? 'Z' : ''}`;

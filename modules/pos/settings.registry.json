@@ -312,13 +312,83 @@
       "key": "bizcity.pos.feature_online_orders",
       "class": "B",
       "owner": "pos",
-      "scopes": ["tenant"],
+      "scopes": [
+        "tenant"
+      ],
       "storage": "tenants.settings.pos.feature_online_orders",
       "schema": "tính năng máy bán (NT-BH-109, chốt 10/12): true = đơn online (bot chốt với khách qua khoá API pos:online, nhân viên lập tay) chờ ở máy bán, vòng đời Mới → Đã xác nhận → Đang giao → Hoàn tất (ghi sổ lúc Hoàn tất) | Huỷ; false (mặc định) = mọi cổng đơn online từ chối POS_ONLINE_OFF, máy bán ẩn tab Đơn online",
       "valueType": "boolean",
       "default": "false",
       "readBy": "modules/pos/api/settings.ts (requireOnlineOrders: mọi action pos.online.*, order-service khi đơn mang onlineOrderId; posFeatures → bootstrap features.onlineOrders)",
       "writeBy": "màn BH17 Cài đặt bán hàng (khối Tính năng máy bán) → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": false
+    },
+    {
+      "key": "bizcity.pos.feature_invoice_hold",
+      "class": "B",
+      "owner": "pos",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.pos.feature_invoice_hold",
+      "schema": "tính năng máy bán (NT-BH-110, chốt 08/12 + 11/12): true = máy bán không phát hành hoá đơn; đơn vào hàng chờ mod_pos.einvoice_holds, kế toán sửa (sổ sửa theo) / phát hành ở BH27 trong ngày (website phát hành qua sự kiện pos.einvoice.requested), cuối ngày chỉ cảnh báo; false (mặc định) = máy bán phát hành ngay tại quầy (NT-BH-010)",
+      "valueType": "boolean",
+      "default": "false",
+      "readBy": "modules/pos/api/settings.ts (order-service: đơn vào hàng chờ; action pos.einvoice-hold.*; posFeatures → bootstrap features.invoiceHold)",
+      "writeBy": "màn BH17 Cài đặt bán hàng (khối Tính năng máy bán) → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": false
+    },
+    {
+      "key": "bizcity.pos.feature_ship_collect",
+      "class": "B",
+      "owner": "pos",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.pos.feature_ship_collect",
+      "schema": "tính năng máy bán (NT-BH-111, chốt 09/12 + 11/12): true = đơn nhận shipCollect.amount (khách trả ship) — phiếu thu tiền ship lý do POS-SHIP-THU-HO (Có 33888), không vào tổng đơn / hoá đơn / doanh thu; false (mặc định) = đơn có shipCollect bị từ chối POS_SHIP_COLLECT_OFF",
+      "valueType": "boolean",
+      "default": "false",
+      "readBy": "modules/pos/api/settings.ts (order-service: shipCollect; posFeatures → bootstrap features.shipCollect)",
+      "writeBy": "màn BH17 Cài đặt bán hàng (khối Tính năng máy bán) → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
+      "key": "bizcity.pos.expiry_push_pct",
+      "class": "B",
+      "owner": "pos",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.pos.expiry_push_pct",
+      "schema": "số 1–99 (NT-BH-115, chốt 11/12 câu C4): lô còn dưới số % này của thời hạn sử dụng mặt hàng (NT-DM-020) → cổng bot báo \"cần đẩy bán\"; ví dụ 30 = dâu 4 ngày còn 1 ngày (25%) cần đẩy, kẹo 12 tháng còn 6 tháng (50%) còn tốt",
+      "valueType": "integer[1..99]",
+      "default": "30",
+      "readBy": "modules/pos/api/settings.ts (cổng bot GET /online/bot/expiry)",
+      "writeBy": "PUT /api/v1/settings/values/:key (đường chung của Core)",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": false
+    },
+    {
+      "key": "bizcity.pos.transfer_reserve_days",
+      "class": "B",
+      "owner": "pos",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.pos.transfer_reserve_days",
+      "schema": "số ngày 0–30 (NT-BH-116, Hoàng chốt 11/12): BH28 Điều chuyển cho đơn tạm giữ dự trữ = bán bình quân 1 ngày (7 ngày gần nhất) × số ngày này, áp cho cửa hàng nhận và nguồn; 0 = không giữ dự trữ, chỉ tính đơn tạm",
+      "valueType": "integer[0..30]",
+      "default": "5",
+      "readBy": "modules/pos/api/settings.ts (GET /transfer-suggest khi không truyền coverDays)",
+      "writeBy": "PUT /api/v1/settings/values/:key (đường chung của Core)",
       "permission": "settings:write",
       "audit": "có",
       "affectsPosting": false

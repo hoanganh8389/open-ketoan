@@ -158,6 +158,15 @@ export function SideNav({ menu, groups, active, onChoose, collapsed, onCollapse,
                 ))}
               </div>
             ))}
+            {/* [2026-12-11 Nguyễn Văn Thủy] MENU — mục Báo cáo cuối menu mỗi phân hệ: mở trang báo cáo lọc sẵn đúng phân hệ (mọi nhóm báo cáo của nó) (đóng góp) */}
+            {openGroup.reports.length > 0 && (
+              <div className="gon-fly-sec">
+                <Link className={`gon-fly-item${pathname === REPORT_PAGE && new URLSearchParams(search).get('nhom') === openGroup.key ? ' active' : ''}`} to={`${REPORT_PAGE}?nhom=${openGroup.key}`} onClick={() => onChoose(openGroup.key)}
+                  title={`Mọi báo cáo của ${openGroup.label}`}>
+                  <span className="row" style={{ gap: 6, alignItems: 'center' }}><BarChart3 size={14} /> <b>Báo cáo {openGroup.label}</b></span>
+                </Link>
+              </div>
+            )}
           </div>
         </div>,
         document.body,

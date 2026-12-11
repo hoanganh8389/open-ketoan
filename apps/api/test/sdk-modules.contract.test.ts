@@ -37,7 +37,9 @@ const asOwner = <T>(fn: (trx: typeof db) => Promise<T>) => db.transaction().exec
 const FEATURE_KEYS_ON: Record<string, string[]> = {
   // BH17 khối Tính năng máy bán (mặc định tắt cả): pos.stock.others (NT-BH-106), pos.online.* (NT-BH-109, POS_ONLINE_OFF), ghi nợ / thu nợ (NT-BH-108)
   pos: ['bizcity.pos.feature_customer_edit', 'bizcity.pos.feature_stock_others', 'bizcity.pos.feature_manual_promo_all',
-    'bizcity.pos.feature_sell_on_credit', 'bizcity.pos.feature_online_orders'],
+    'bizcity.pos.feature_sell_on_credit', 'bizcity.pos.feature_online_orders',
+    // [2026-12-11 11:24 AM Võ Hoàng] NGHIEM-THU — NT-BH-110 / NT-BH-111: hoá đơn chờ phát hành (POS_EINVOICE_HOLD_OFF) + tiền ship thu hộ (đóng góp)
+    'bizcity.pos.feature_invoice_hold', 'bizcity.pos.feature_ship_collect'],
 };
 // Action GET cần tham số truy vấn mới chạy được (khuôn input cho phép trống nhưng handler đòi): truyền mẫu tường minh, không bỏ qua chung.
 const SAMPLE_QUERY: Record<string, string> = {
@@ -46,6 +48,8 @@ const SAMPLE_QUERY: Record<string, string> = {
   'pos.online.bot.catalog': 'branch=CN01',
   'pos.online.bot.products': 'branch=CN01&q=MC',
   'pos.online.bot.orders': 'phone=0900000001',
+  // [2026-12-11 02:13 PM Võ Hoàng] NGHIEM-THU — NT-BH-115: hạn dùng cho bot bắt buộc chi nhánh (đóng góp)
+  'pos.online.bot.expiry': 'branch=CN01',
 };
 
 describe.skipIf(!targets.length)('Hợp đồng module SDK', () => {
