@@ -178,6 +178,7 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 <!-- [2026-12-10 08:01 PM Johnny Chu - Chu Hoàng Anh] CAT-0.5.0 — trả chỗ: v0.5.0 phát hành (dev → main #1313, PR phát hành #1314 `d6a4014f`, thẻ v0.5.0); năm tệp mượn về lại S046-17 -->
 | Đợt | Việc | Phạm vi | Người nhận | Nhánh | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|---|
+| TEST-DB-RULES-EV — test db-rules chập chờn khi chạy đủ bộ: chọn sự kiện không có bản cất phiên bản cũ (lỗi do S004-12 #1392) <!-- [2026-12-12 06:01 PM Johnny Chu - Chu Hoàng Anh] TEST-DB-RULES-EV — giữ chỗ --> | — | `apps/api/test/db-rules.test.ts` | Johnny Chu - Chu Hoàng Anh (lane T, phiên Claude) | `fix/db-rules-ev` | đang làm | 2026-12-12 |
 <!-- [2026-12-12 03:18 PM Johnny Chu - Chu Hoàng Anh] NODE-CI — trả chỗ: xong ở #1502 (.nvmrc, cảnh báo E1b) -->
 <!-- [2026-12-12 02:08 PM Johnny Chu - Chu Hoàng Anh] DATA-3-SU-KIEN — trả chỗ: xong ở #1499 (0238 chú thích 53 cột) -->
 <!-- [2026-12-12 02:02 PM Johnny Chu - Chu Hoàng Anh] DATA-3-SO-CAI — trả chỗ: xong ở #1496 (0237 chú thích 52 cột sổ cái / công nợ) -->
