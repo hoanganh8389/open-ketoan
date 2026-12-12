@@ -33,7 +33,7 @@ export const buyXGetYParams = z.object({
   /** Cửa sổ chiến dịch: chứng từ ngoài khoảng này không áp. */
   validFrom: day.optional(),
   validTo: day.optional(),
-  // [2026-12-12 Võ Hoàng] NT-BH-121: mã quà tách sang bill Z (chỉ QUÀ); khuôn không đọc, bộ tính gắn cờ `z` cho quà (đóng góp)
+  // [2026-12-12 10:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-121: mã quà tách sang bill Z (chỉ QUÀ); khuôn không đọc, bộ tính gắn cờ `z` cho quà (đóng góp)
   /** Mã quà tách sang bill Z (không xuất hoá đơn). Vắng / rỗng = quà lên hoá đơn như thường. */
   zGifts: z.array(z.string().trim().min(1).max(64)).max(50).optional(),
 }).strict();

@@ -37,7 +37,7 @@ const common = {
   exclusive: z.boolean().default(false),
   conditions: promoConditions.optional(),
   legalCapPct: z.number().min(0).max(100).nullable().default(50),
-  // [2026-12-12 Võ Hoàng] NT-BH-121: mã quà tách sang bill Z (chỉ QUÀ — hàng bán luôn lên thuế); khuôn không đọc, bộ tính gắn cờ `z` cho quà (đóng góp)
+  // [2026-12-12 10:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-121: mã quà tách sang bill Z (chỉ QUÀ — hàng bán luôn lên thuế); khuôn không đọc, bộ tính gắn cờ `z` cho quà (đóng góp)
   /** Mã quà tách sang bill Z (không xuất hoá đơn). Vắng / rỗng = quà lên hoá đơn như thường. */
   zGifts: z.array(sku).max(50).optional(),
 };

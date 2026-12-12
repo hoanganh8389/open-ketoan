@@ -167,7 +167,7 @@ export async function evaluatePolicies(trx: Db, tenantId: string, req: EvaluateR
   const wanted = req.policies?.length ? req.policies : null;
   const applied: { policyRef: PolicyRefOut; ruleContract: string; result: unknown; explain: string; treatment: Treatment[]; quota?: unknown }[] = [];
   const skipped: { key: string; version?: number; reason: string }[] = [];
-  // [2026-12-12 Võ Hoàng] NT-BH-121: `z: true` = quà tách sang bill Z (mã nằm trong `zGifts` của chương trình); vắng = quà lên hoá đơn (đóng góp)
+  // [2026-12-12 10:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-121: `z: true` = quà tách sang bill Z (mã nằm trong `zGifts` của chương trình); vắng = quà lên hoá đơn (đóng góp)
   const gifts: { sku: string; itemId?: string; qty: number; isGift: true; z?: true; policyRef: { key: string; version: number; line: 'gift' } }[] = [];
   const discounts: { lineKey: string; sku: string; qty: number; amount: number; lots?: { lotNo: string; expDate: string | null; qty: number }[]; plan?: { lotNo: string; expDate: string | null; qty: number }[]; policyRef: { key: string; version: number; line: 'discount' } }[] = [];
   const envelopes = new Map((await listPublishedPolicies(trx, tenantId, { at: req.docDate, ruleContractPrefix: 'sale.' })).map((e) => [`${e.policyId}@${e.version}`, e]));
