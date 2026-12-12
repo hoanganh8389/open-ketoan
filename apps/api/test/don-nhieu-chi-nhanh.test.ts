@@ -53,7 +53,8 @@ describe('Kế hoạch hoá đơn — gửi sau N ngày tính từ ngày đặt 
     expect(invoiceDueDate({ mode: 'later', days: 7, from: 'order' }, '2026-11-10', '2026-11-01')).toBe('2026-11-08');
     expect(invoiceDueDate({ mode: 'with_goods' }, '2026-11-10')).toBe('2026-11-10');
     expect(invoiceDueDate({ mode: 'none' }, '2026-11-10')).toBe('');
-    expect(invoicePlanText({ mode: 'none' })).toBe('Hàng không có hoá đơn');
+    // [2026-12-12 05:00 PM Johnny Chu - Chu Hoàng Anh] TEST-DO-SAN — nhãn theo HOADONZ (80c3fb31): chế độ none hiện "Z — không hoá đơn"
+    expect(invoicePlanText({ mode: 'none' })).toBe('Z — không hoá đơn');
     expect(invoicePlanText({ mode: 'later', days: 5, from: 'order' })).toBe('HĐ gửi sau 5 ngày (từ ngày đặt đơn)');
   });
 });
