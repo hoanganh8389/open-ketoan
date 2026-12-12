@@ -76,7 +76,7 @@ const productSchema = z.object({
   sendToTax: z.boolean().optional(), // nhận để không vỡ client cũ, bỏ qua: suy theo mã (0111)
   variantCode: z.string().trim().min(1).max(32).optional(), // nhận để không vỡ client cũ, bỏ qua: suy theo mã (0111)
   // [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng; null = bỏ khai (đóng góp)
-  saleMarkupPct: z.number().min(0, 'Tỷ lệ lãi không âm').max(1000, 'Tỷ lệ lãi tối đa 1.000%').nullish(), // [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN (0240) (đóng góp)
+  saleMarkupPct: z.number().min(0, 'Tỷ lệ lãi không âm').max(1000, 'Tỷ lệ lãi tối đa 1.000%').nullish(), // [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN (0242) (đóng góp)
   shelfLife: z.object({ value: z.coerce.number().int().min(1).max(36500), unit: z.enum(['day', 'month', 'year']), basis: z.enum(['mfg', 'receipt']).default('mfg') }).nullish(),
   units: z.array(unitSchema).max(50).optional(),
   prices: z.array(priceSchema).max(2000).optional(),
@@ -289,7 +289,7 @@ export const catalogMoreWriteActions: AnyActionDef[] = [
       const pick = (f: CatalogFinding) => ({ code: f.code, level: f.level, title: f.title, ...(f.field ? { field: f.field } : {}) });
       // Lượt bị từ chối: bộ xử lý lỗi chung ghi (mọi danh mục); ở đây ghi lượt đạt / lưu nháp.
       await saveProduct(trx, auth.tenantId, auth.actor, input.sku, reqBody, { isNew: input.new, checkName: true, by: auth.actorName });
-      // [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN — lưu mặt hàng thì ghi lại giá của mã ở bảng giá tự động (0240) rồi đọc lại (đóng góp)
+      // [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN — lưu mặt hàng thì ghi lại giá của mã ở bảng giá tự động (0242) rồi đọc lại (đóng góp)
       await capNhatGiaTuDong(trx, auth.tenantId, auth.actor, [input.sku]);
       const product = (await getProduct(trx, auth.tenantId, input.sku))!;
       const findings = await itemHints(trx, auth.tenantId, { sku: input.sku, unit: product.unit, taxOutCode: product.taxOutCode ?? null, barcode: product.barcode ?? '' });

@@ -3,7 +3,7 @@
  * Chọn một bảng giá → phần dưới (PriceRowsPanel) là lưới giá mọi mặt hàng × ĐVT, sửa ngay trên ô. Giá cũng sửa được ở
  * form mặt hàng (DM10, thẻ ĐVT & giá bán). Chi nhánh chưa gán bảng giá = theo bảng giá công ty.
  * Luật lấy giá khi bán: hàng chính chỉ lấy giá công ty; hàng thường: giá chi nhánh → giá tự động (tỷ lệ lãi × giá vốn) → giá công ty.
- * [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN — bảng giá tự động (0240): phần mềm tự ghi, xem được không gõ tay; nút Cập nhật giá tự động sau khi tính giá vốn (đóng góp)
+ * [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN — bảng giá tự động (0242): phần mềm tự ghi, xem được không gõ tay; nút Cập nhật giá tự động sau khi tính giá vốn (đóng góp)
  */
 import { useMaTrung } from '@/lib/maTrung';
 import { useEffect, useMemo, useRef, useState } from 'react';
