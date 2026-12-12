@@ -9,6 +9,10 @@ export interface CkLine {
   name: string;
   unit: string;
   qty: number;
+  /** [2026-12-11 Nguyễn Văn Thủy] HOADONZ — dòng hàng quà (tặng); chuyển kho Z chỉ chuyển quà (đóng góp) */
+  isGift?: boolean;
+  /** [2026-12-12 03:30 PM Nguyễn Văn Thủy] TACHZ — dòng không hoá đơn: ghi xong tách sang phiếu chuyển kho Z (số + "Z") (đóng góp) */
+  z?: boolean;
   /** Số thực nhận; trống = nhận đủ. */
   receivedQty?: number;
   lotNo?: string;
@@ -61,14 +65,16 @@ export interface CkInput {
   reasonCode?: string; note: string; lines: CkLine[]; receiveNow?: boolean;
   /** draft = ghi nháp (chưa trừ tồn); ship = ghi và duyệt xuất. */
   mode?: 'draft' | 'ship';
+  /** Chỉ ở giao diện: người dùng đồng ý tách các dòng tích Z sang phiếu chuyển kho Z. */
+  tachZ?: boolean;
 }
 
 export const STATUS_TEXT: Record<CkStatus, string> = { draft: 'Nháp', shipped: 'Đã xuất, chờ nhận', received: 'Đã nhận', rejected: 'Bên nhận từ chối', cancelled: 'Đã huỷ' };
 export const statusText = (d: Pick<CkDoc, 'status' | 'short'> & { adjust?: CkAdjust }) => (d.adjust ? (d.adjust.both && !d.adjust.confirmedBy ? 'Điều chỉnh — chờ bên nhận xác nhận' : 'Đang điều chỉnh') : d.status === 'received' && d.short ? 'Nhận thiếu' : STATUS_TEXT[d.status] ?? d.status);
 export const statusClass = (d: Pick<CkDoc, 'status' | 'short'> & { adjust?: CkAdjust }) => (d.adjust ? 'badge-warn' : d.status === 'draft' ? 'badge-gray' : d.status === 'shipped' ? 'badge-warn' : d.status === 'received' ? (d.short ? 'badge-warn' : 'badge-ok') : 'badge-bad');
 
-const strip = (l: CkLine) => ({ lineKey: l.lineKey, sku: l.sku, name: l.name, unit: l.unit, qty: l.qty, receivedQty: l.receivedQty, lotNo: l.lotNo || undefined, expDate: l.expDate || undefined, note: l.note || undefined });
-const body = (d: CkInput) => ({ ...d, reasonCode: d.reasonCode || undefined, lines: d.lines.map(strip) });
+const strip = (l: CkLine) => ({ lineKey: l.lineKey, sku: l.sku, name: l.name, unit: l.unit, qty: l.qty, receivedQty: l.receivedQty, lotNo: l.lotNo || undefined, expDate: l.expDate || undefined, note: l.note || undefined, isGift: l.isGift || undefined, z: l.z || undefined });
+const body = ({ tachZ: _t, ...d }: CkInput) => ({ ...d, reasonCode: d.reasonCode || undefined, lines: d.lines.map(strip) });
 
 export const ckApi = {
   list: (q: Record<string, string>) => api.get<CkDoc[]>('/api/v1/kho/transfers', q),
@@ -79,6 +85,7 @@ export const ckApi = {
   unreceive: (id: string) => api.post<CkDoc>(`/api/v1/kho/transfers/${id}/unreceive`, {}),
   reject: (id: string, reason: string) => api.post<CkDoc>(`/api/v1/kho/transfers/${id}/reject`, { reason }),
   cancel: (id: string, reason: string) => api.post<CkDoc>(`/api/v1/kho/transfers/${id}/cancel`, { reason }),
+  splitZ: (id: string) => api.post<{ main: CkDoc | null; z: CkDoc }>(`/api/v1/kho/transfers/${id}/split-z`, {}),
   ship: (id: string, receiveNow?: boolean) => api.post<CkDoc>(`/api/v1/kho/transfers/${id}/ship`, receiveNow === undefined ? {} : { receiveNow }),
   adjust: (id: string, reason: string) => api.post<CkDoc>(`/api/v1/kho/transfers/${id}/adjust`, { reason }),
   adjustConfirm: (id: string) => api.post<CkDoc>(`/api/v1/kho/transfers/${id}/adjust-confirm`, {}),
@@ -86,7 +93,7 @@ export const ckApi = {
   adjustCancel: (id: string) => api.post<CkDoc>(`/api/v1/kho/transfers/${id}/adjust-cancel`, {}),
   einvoice: (id: string, e: CkEInvoice) => api.put<CkDoc>(`/api/v1/kho/transfers/${id}/einvoice`, e),
   stock: (q: { branchCode: string; warehouse?: string; date: string; skus: string[]; exceptId?: string }) =>
-    api.get<{ warehouse: string; stock: Record<string, number> }>('/api/v1/kho/transfers/stock', { branchCode: q.branchCode, warehouse: q.warehouse ?? '', date: q.date, skus: q.skus.join(','), ...(q.exceptId ? { exceptId: q.exceptId } : {}) }),
+    api.get<{ warehouse: string; stock: Record<string, number>; stockZ?: Record<string, number> }>('/api/v1/kho/transfers/stock', { branchCode: q.branchCode, warehouse: q.warehouse ?? '', date: q.date, skus: q.skus.join(','), ...(q.exceptId ? { exceptId: q.exceptId } : {}) }),
   suggest: (q: { branchCode: string; warehouse: string; date: string; items: { sku: string; qty: number }[]; except?: string[] }) =>
     api.get<{ sku: string; qty: number; lots: { lotNo: string; expDate: string | null; purchaseName: string; warehouse: string; available: number; take: number }[]; shortage: number }[]>('/api/v1/lots/suggest', {
       branchCode: q.branchCode, warehouse: q.warehouse, date: q.date, items: q.items.map((x) => `${x.sku}*${x.qty}`).join(','), ...(q.except?.length ? { except: q.except.join(',') } : {}),

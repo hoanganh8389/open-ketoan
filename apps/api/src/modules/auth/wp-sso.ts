@@ -16,6 +16,9 @@ import { Errors } from '../../core/errors.js';
 import { isKnownPermission } from '../../core/auth.js';
 import { hashPassword } from '../../core/security/password.js';
 import { signSession } from '../../core/security/tokens.js';
+// [2026-12-11 09:01 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-23 SSO: vé SSO cấp phiên lõi (lõi open-silk beta.20, SSO-CORE-1 #639) — có dòng user_sessions, đăng xuất thu hồi được
+import { issueExternalSession, type LoginResult } from '@bizcity/platform/core/auth-actions';
+import type { ActionHttp } from '@bizcity/platform/core/actions';
 import { authRepository } from './auth.repository.js';
 import type { SessionUser } from './auth.schemas.js';
 
@@ -71,7 +74,9 @@ async function findTenant(code: string | undefined) {
   return all.length === 1 ? all[0] : undefined;
 }
 
-export async function loginWithWpTicket(raw: string): Promise<{ token: string; user: SessionUser }> {
+// [2026-12-11 09:01 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-23 SSO: phần kiểm vé + khớp / tạo người dùng tách ra để khuôn cũ (vé không phiên) và phiên lõi dùng chung
+/** Kiểm vé, tìm đơn vị, khớp người dùng (sub trước, email sau; chưa có thì tạo viewer), lọc quyền. Không cấp vé. */
+async function matchWpTicket(raw: string) {
   const t = verifyTicket(raw);
   const tenant = await findTenant(t.tenant);
   if (!tenant || !tenant.is_active) throw Errors.unauthorized('Không xác định được đơn vị kế toán (WP_SSO_TENANT)');
@@ -108,10 +113,30 @@ export async function loginWithWpTicket(raw: string): Promise<{ token: string; u
 
   // Quyền Core + quyền module đang bật (registerModulePermissions). Quyền lạ vẫn bị bỏ; đọc phiên (resolveAuth) lọc cùng cách.
   const perms = (t.perms ?? []).filter(isKnownPermission);
+  return { tenant, user, email, fullName, perms };
+}
+
+/** Khuôn cũ: vé không phiên (ngừng dùng — route gắn `Deprecation`). Đăng xuất không thu hồi được vé này. */
+export async function loginWithWpTicket(raw: string): Promise<{ token: string; user: SessionUser }> {
+  const { tenant, user, email, fullName, perms } = await matchWpTicket(raw);
   await authRepository.touchLogin(db, user.id);
   const token = await signSession({ sub: user.id, tid: tenant.id, role: user.role, name: fullName, perms, sv: Number(user.session_version) });
   return {
     token,
     user: { id: user.id, email, fullName, role: user.role, tenant: { id: tenant.id, code: tenant.code, name: tenant.name }, permissions: perms },
   };
+}
+
+// [2026-12-11 09:01 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-23 SSO
+/**
+ * Phiên lõi cho vé SSO: cùng phần kiểm vé + khớp người dùng, rồi `issueExternalSession` của lõi mở phiên (dòng user_sessions,
+ * vé truy cập 30 phút có ssn, vé làm mới xoay). Quyền SSO lưu ở phiên, mỗi lần làm mới lõi ký lại đúng danh sách đó.
+ * Lõi ghi last_login_at + bằng chứng `core.auth.external` (không email / vé / danh sách quyền).
+ */
+export async function wpTicketCoreSession(raw: string, o: { http?: ActionHttp; transport?: 'cookie' | 'body'; requestId?: string } = {}): Promise<LoginResult> {
+  const { tenant, user, perms } = await matchWpTicket(raw);
+  return issueExternalSession({
+    tenantId: tenant.id, userId: user.id, source: 'wp-sso', perms,
+    ...(o.http ? { http: o.http } : {}), ...(o.transport ? { transport: o.transport } : {}), ...(o.requestId ? { requestId: o.requestId } : {}),
+  });
 }

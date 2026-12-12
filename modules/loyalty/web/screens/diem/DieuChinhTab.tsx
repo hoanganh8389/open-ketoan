@@ -1,6 +1,6 @@
 // [2026-11-25 09:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-039: thẻ Điều chỉnh (L4) — danh sách yêu cầu, lập, duyệt / từ chối (đóng góp)
 import { useState } from 'react';
-import { DataGrid, ErrorBox, Loading, errorText, useApi, useCan, useQuery, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
+import { DataGrid, ErrorBox, Loading, errorText, useApi, useCan, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
 import { DieuChinhForm } from './DieuChinhForm';
 import { DuyetModal } from './DuyetModal';
 import { M, PERM, STATUS_LABEL, type Adjustment } from './model';

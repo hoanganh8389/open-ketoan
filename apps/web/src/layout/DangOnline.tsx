@@ -80,7 +80,7 @@ export function DangOnline({ menu }: { menu: MenuItem[] }) {
   // Đổi màn: báo ngay để danh sách quản trị thấy đúng màn đang làm.
   useEffect(() => {
     if (document.visibilityState !== 'visible' || ketNoi.dangMat()) return; // PHASE-038 B4
-    void api.post('/api/v1/presence/ping', { deviceId: DEVICE_ID, tabId: TAB_ID, path: loc.pathname, screen }).catch(() => undefined);
+    void api.post('/api/v1/presence/ping', { deviceId: DEVICE_ID, tabId: TAB_ID, path: loc.pathname, screen }).catch(() => undefined); // nuot-loi: nhịp báo đang online là gửi nền; nhịp sau gửi lại
   }, [loc.pathname, screen]);
 
   const q = useQuery({ queryKey: ['presence'], queryFn: () => api.get<Presence>('/api/v1/presence'), refetchInterval: open ? 30_000 : false, staleTime: 20_000 });

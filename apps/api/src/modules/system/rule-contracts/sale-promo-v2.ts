@@ -1,4 +1,5 @@
 // @bizcity-layer P module-sdk
+// [2026-12-11 08:26 PM Johnny Chu - Chu Hoàng Anh] SIG-1-KY — chữ ký kiến trúc (R-SIG-1, SC-SIG-1); tệp do người đóng góp viết, chủ dự án ký nhận vào framework 11/12
 // [2026-11-25 10:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-040 §2: ba khuôn khuyến mại @2 — giá riêng từng dòng, mua nhiều mã / quà lựa chọn, quà nhân bội số; phạm vi nhóm / nhãn (đóng góp)
 /**
  * KHUYẾN MẠI @2 (phiếu NT-BH-040) — ba Rule Contract nội tuyến, phiên bản mới cạnh `@1` (khuôn `@1` giữ nguyên, chương trình cũ không chuyển):

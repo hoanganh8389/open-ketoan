@@ -11,20 +11,84 @@ Mỗi bản ghi đủ sáu mục:
 - **Bảo mật**
 
 ## [Chưa phát hành]
-<!-- [2026-12-10 kiennt] NT-KHO-015 — KHO11 Vận hành kho (đóng góp) -->
+<!-- [2026-12-10 kiennt] NT-KHO-015 — KHO12 Kiểm soát nội bộ (đóng góp) -->
 ### Thêm
-- **KHO11 Vận hành kho** (NT-KHO-015), menu Báo cáo kho, chỉ xem:
+- **KHO12 Kiểm soát nội bộ** (NT-KHO-015), menu Báo cáo kho, chỉ xem:
   - **Cận date**: lô còn tồn theo chi nhánh · phân kho, hạn ≤ 30 / 15 / 7 ngày hoặc đã hết hạn;
   - **Điều chuyển trong kỳ** (mặc định hôm nay): từng dòng kèm lô / hạn dùng đã xuất, SL xuất / nhận, trạng thái;
   - **Lệch điều chuyển**: nhận thiếu (kèm phiếu trả), từ chối nhận, hàng đi đường quá N ngày.
   - API chỉ đọc `GET /api/v1/kho/van-hanh/dieu-chuyen`, `/lech`. Không migration.
+
+<!-- [2026-12-11 08:00 AM kiennt] NT-MH-059 — cột Đơn giá theo hợp đồng trên đơn đặt / phiếu nhập (đóng góp) -->
+- **Đơn đặt hàng / phiếu nhập mua theo hợp đồng (NT-MH-059):** cột **Đơn giá theo hợp đồng** ngay sau Đơn giá chưa thuế — giá của đúng hợp đồng đang chọn (giá đơn vị → đơn vị cấp trên → giá Công ty), quy ĐVT và loại giá của dòng; lệch đơn giá thì ô đổi màu, di chuột thấy chênh lệch; hợp đồng chưa khai giá thì "—". Phiếu không theo hợp đồng không hiện cột.
+
+### Đổi
+<!-- [2026-12-11 08:00 AM kiennt] MH29 — thứ tự khai báo hợp đồng (đóng góp) -->
+- **Hợp đồng mua hàng (MH29):** thứ tự phần khai báo đổi thành 1 Thông tin hợp đồng → 2 **Phạm vi áp dụng** → 3 **Giá và chính sách** (chọn đơn vị thực hiện trước rồi mới khai giá / chính sách cho đơn vị). Hợp đồng mới: nút "Ghi hợp đồng" ở phần Phạm vi áp dụng, khai giá sau khi ghi.
+
+### Gói của app đổi sang `@ketoan/*`: `ui-kit`, `kernel`, `vn-rulepacks`, `cli` (PHASE-046 · S046-17, Q046-2) <!-- [2026-12-09 12:06 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-17 -->
+
+- **Đổi:** bốn gói cục bộ đổi tên `@bizcity/ui-kit` → `@ketoan/ui-kit`, `@bizcity/kernel` → `@ketoan/kernel`, `@bizcity/vn-rulepacks` → `@ketoan/vn-rulepacks`, `@bizcity/cli` → `@ketoan/cli` — scope `@bizcity/*` để cho gói lõi open-silk, tránh va tên khi lõi phát hành `@bizcity/cli` / gói UI. Chỉ đổi tên (import, `package.json`, `npm -w`, Dockerfile, CI, khung `templates/starter-module`), không đổi mã chạy. Bằng chứng kiểm chuẩn (Conformance Engine, `selfcheck --certify`) ghi `target.package: "@ketoan/kernel"`. Lệnh `bizcity` giữ tên. `@bizcity/mua-hang-domain` đổi sau (S045-7). Module nhân sự (`modules/nhan-su`, PHASE-044 đang làm) chưa đổi: tạm dùng gói chuyển tiếp `packages/ui-kit-chuyen-tiep` (tên `@bizcity/ui-kit`, chỉ `export *` từ `@ketoan/ui-kit`), xoá khi nhân sự đổi tên.
+- **Thêm:** — · **Sửa:** — · **Thay đổi định khoản:** — · **Nâng cấp cần làm:** `npm ci`; module ngoài repo import `@bizcity/ui-kit` / `@bizcity/kernel` đổi sang `@ketoan/*` · **Bảo mật:** —
+
+## [0.5.0] - 2026-12-10
+<!-- [2026-12-10 07:27 PM Johnny Chu - Chu Hoàng Anh] CAT-0.5.0 — chuyển [Chưa phát hành] thành 0.5.0 (chủ dự án 2026-12-10, bước 5: cắt ngay, không chờ #1223); tóm theo PR / commit từ v0.4.1 -->
+Bản ổn định 0.5.0, cắt từ `dev` (gộp `main`) ngày 2026-12-10, **không qua bản thử rc** và **chưa gồm** đợt đổi tên bốn gói app sang `@ketoan/*` (#1223, còn mở). Ứng dụng chạy trên lõi open-silk **0.8.0-beta.16** (0.4.1: beta.13).
+
+### Thêm · Đổi · Sửa
+- Mục chi tiết của người đóng góp ở phần **Chi tiết theo tính năng** bên dưới. Nhiều thay đổi máy bán / kho / lõi vào `dev` bằng commit thẳng; phần tóm ghi theo PR, commit và migration. Các nhóm chính:
+  - **Máy bán (module `pos`):** nhân viên lập đơn — chứng từ bán / trả gửi sổ kèm nhân viên (NT-BH-105); BH17 khối Tính năng máy bán — sửa khách, xem tồn cửa hàng cùng chi nhánh / vùng, quà tay / giảm tay (NT-BH-106); shop nhận duyệt / từ chối đề nghị điều chuyển trên máy bán (NT-BH-107); **bán ghi nợ tại máy bán** — công tắc BH17, thu nợ tại quầy, chốt ca tách Ghi nợ / Thu nợ (NT-BH-108, `pos` `0020`); **đơn online** — cổng API cho bot (khoá `pos:online`), vòng đời Mới → Đã xác nhận → Đang giao → Hoàn tất / Huỷ, hội thoại, khiếu nại (NT-BH-109, `pos` `0021`, `0022`); bill có logo + website / Facebook (NT-BH-113) — #1267.
+  - **Kho:** KHO04 Đề nghị điều chuyển theo khung chung, Duyệt tách khỏi lập phiếu chuyển kho, phiếu lập nháp, ô Kho nhập (NT-KHO-012, NT-KHO-013, `de-nghi-dieu-chuyen` `0002`, #1237); chuyển kho nhận thiếu — phiếu chuyển trả nháp đúng lô / hạn dùng (NT-KHO-014, `0228`, #1238).
+  - **Mua hàng:** sửa tay Thành tiền / Tiền thuế của dòng cho khớp hoá đơn GTGT (NT-MH-055, #1240); ô chọn đơn vị giới hạn theo Phạm vi áp dụng của hợp đồng (NT-MH-056, #1289).
+  - **Đăng nhập, người dùng, vai trò qua lõi (PHASE-046 S046-5d-2):** `/auth/*` chạy `core.auth.*` — phiên 30 phút + vé làm mới trong cookie HttpOnly khi trình duyệt ở ngữ cảnh an toàn (https / localhost), http qua LAN giữ khuôn cũ (#1195); `/users` chạy `core.users.*` — mật khẩu tạm một lần, khoá / mở khoá có lý do (#1203); `/roles` và gán vai chạy `core.roles.*`, bộ kiểm phạm vi cho gán vai (#1210, #1231). Khuôn cũ giữ một bản, trả header `Deprecation`.
+  - **Giao diện lõi:** chuông thông báo của lõi trên thanh trên cùng, bỏ mục Thông báo ở thanh mép phải (S046-5e-1, #1270); Loading / ErrorBox / Empty vẽ bằng gói UI lõi, nối token `bz-*` với màu của app (S046-9a, #1257).
+  - **UIF:** nạp bảy loại vật phẩm lúc khởi động, đường vàng qua cổng ghi lõi (UIF-KT-2, #1279); khai `ketoan.nguyen_lieu` (raw_material) ở tầng UIF (UIF-U4, #1297).
+  - **Lõi:** open-silk beta.13 → beta.16 — beta.14 (L-200: `last_used_at` khoá API không còn unhandled rejection, #1208), beta.15 (Item Serial, migration lõi `0025` áp sau migration app, #1239), beta.16 (L-202, #1232).
+  - **Công cụ:** bảng việc, `ky-dau`, `tien-do-phase` dùng bản chung của bizcity-platform (S046-9h-1, 9h-2, 9h-2b — #1280, #1292, #1301); hook trước khi đẩy chặn sổ nợ UIF tăng; đo nợ chuẩn theo PR / phần mã / người (PHASE-040 B14, #615).
+  - **Test:** tiêm lỗi P12 lúc khởi động và giữa giao dịch ghi sổ, hai đường (B4c-1, B4c-2 — #1218, #1232); fixture số dư tháng 10 và digest tác động CSDL, hai đường cùng digest (S045-4, B4b — #1295, #1300); `uar-events` hết chập chờn (#1284).
+
+### Thay đổi định khoản (K2+) — áp cho chứng từ ghi sau khi cập nhật; bút toán cũ không đổi
+- **Bán ghi nợ tại máy bán (NT-BH-108, khi bật công tắc BH17):** phần khách chưa trả để Nợ 131 mở theo khách thay vì thu đủ tại quầy; thu nợ tại quầy là một phiếu thu tiền khách đối trừ các phiếu bán còn nợ, cũ trước.
+- **Đơn online (NT-BH-109):** ghi sổ lúc đơn **Hoàn tất**; đơn Mới / Đã xác nhận / Đang giao / Huỷ không lên sổ.
+- **Phiếu mua sửa tay Thành tiền / Tiền thuế dòng (NT-MH-055):** bút toán và công nợ theo số sau sửa.
+- **Chuyển kho nhận thiếu (NT-KHO-014):** bên nhận nhập đủ số xuất, phần lệch đi bằng phiếu chuyển trả về bên chuyển; hàng đang chuyển (1579 / 13681) không còn treo phần lệch.
+
+### Nâng cấp cần làm
+- **Chung:** sao lưu rồi chạy `scripts/cap-nhat.sh`; `npm ci` (gói lõi beta.16); dựng lại ảnh api + web.
+- **Migration của app:** `0228_chuyen_kho_tra_nhan_thieu.sql` (thêm cột `stock_transfer_docs.return_of_id`).
+- **Migration của module:** `pos` `0020_debt_collections.sql`, `0021_online_orders.sql`, `0022_online_orders_flow.sql`; `de-nghi-dieu-chuyen` `0002_kho_nhap_va_da_duyet.sql` (đề nghị trạng thái "approved" nay đọc là **Đã duyệt**, chưa lập phiếu chuyển kho).
+- **Migration của lõi:** `0025_platform_item_serials.sql` (beta.15), áp sau migration của app.
+- **Đăng nhập:** trình duyệt ở https / localhost chuyển sang phiên lõi (vé làm mới trong cookie `bizcity_rt`). Ứng dụng gọi API theo khuôn cũ vẫn chạy, nhận header `Deprecation`.
+- **Máy bán:** "Bán ghi nợ tại máy bán" mặc định tắt (`bizcity.pos.feature_sell_on_credit`); đơn online nằm sau công tắc BH17 khối ⑦; bật ở BH17. Bot đơn online dùng khoá API quyền `pos:online`.
+
+### Bảo mật
+- **Phiên đăng nhập của lõi:** vé truy cập 30 phút, vé làm mới trong cookie HttpOnly, đăng xuất thu hồi phiên; người dùng tạo mới nhận mật khẩu tạm một lần và phải đổi khi đăng nhập lần đầu (#1195, #1203).
+- **Gán vai:** bộ kiểm phạm vi — chi nhánh / kho / vùng được gán phải thuộc đơn vị (#1231).
+- **Đơn online:** cổng API cho bot cần khoá riêng quyền `pos:online`.
+
+### Lỗi đã biết
+- **Migration `0228` đổi dấu vân sau khi đã chạy ở CSDL dev:** dấu duyệt của chủ dự án thêm vào đầu tệp ở `b658b046` (chỉ chú thích, câu lệnh SQL không đổi). CSDL nào đã áp `0228` trước commit đó (chỉ CSDL dev / thử; `0228` chưa từng có trong bản phát hành) dừng khi khởi động: "Migration đã áp bị sửa nội dung: 0228_chuyen_kho_tra_nhan_thieu.sql". Cách xử lý: dựng lại CSDL đó. Bản cài từ 0.4.1 không bị.
+- **Không qua bản thử rc** (`docs/ops/RELEASE.md` §3 bước 4); chủ dự án chọn ngày 2026-12-10.
+- **Chưa gồm đổi tên bốn gói app sang `@ketoan/*`** (#1223, S046-17).
+- **Như 0.4.x:** chưa chạy diagnostics trên bản sao ẩn danh dữ liệu thật (cổng 2); `unzipper` qua `exceljs` ở gói web (không khai thác được, xem 0.4.0); CI GitHub không chạy (tài khoản khoá vì thanh toán) — mọi cổng đo trên máy cục bộ, kết quả trong `evidence.txt`.
+- **Đường khởi động UAR** (chưa mặc định): Bàn soi trên đường UAR vẫn ẩn lượt bị từ chối ở bước kiểm dữ liệu (open-silk#561).
+- **Bộ test đầy đủ:** "Worker exited unexpectedly" (4 lần) khi chạy cả bộ trên máy nặng, không gắn với tệp test đỏ nào; nguyên nhân chưa rõ.
+- **Commit có dòng attribution AI:** một số commit máy bán vào `dev` bằng commit thẳng có dòng `Co-Authored-By` của trợ lý AI, trái R-NO-AI-ATTRIBUTION (#709); không viết lại lịch sử nhánh chung.
+
+### Chi tiết theo tính năng
+<!-- [2026-12-10 kiennt] NT-MH-056 — ô chọn đơn vị giới hạn theo phạm vi hợp đồng mua (đóng góp) -->
+#### Đổi
+- **Hợp đồng mua hàng: ô chọn đơn vị chỉ hiện đơn vị trong Phạm vi áp dụng** (NT-MH-056).
+  - Áp ở Giá và chính sách, ô Chi nhánh áp dụng của form chính sách, ô chi nhánh lập / nhận của phiếu đặt hàng chọn hợp đồng.
+  - Cấp cha ngoài phạm vi hiện mờ; đơn vị đã chọn từ trước vẫn hiện để bỏ chọn.
+  - Đổi phạm vi mà giá / chính sách đã khai cho đơn vị ngoài phạm vi: cảnh báo, vẫn ghi. Không migration, không đổi API.
 <!-- [2026-12-10 kiennt] NT-MH-055 — sửa thành tiền / thuế dòng mua theo hoá đơn (đóng góp) -->
-### Thêm
+#### Thêm
 - **Phiếu mua: sửa tay Thành tiền chưa thuế và Tiền thuế của dòng** cho khớp hoá đơn GTGT khi lệch làm tròn (NT-MH-055).
   - Đổi SL / giá / CK / thuế suất thì về số tính. Lệch quá SL của dòng chỉ cảnh báo.
   - Không migration; bút toán, công nợ theo số sau sửa.
 <!-- [2026-12-10 kiennt] NT-KHO-012, NT-KHO-013 — KHO04 theo khung giao diện chung; Duyệt tách khỏi lập phiếu chuyển kho, phiếu lập nháp, kho nhập (đóng góp) -->
-### Đổi
+#### Đổi
 - **KHO04 Đề nghị điều chuyển theo khung giao diện chung** (NT-KHO-012): thanh nút một hàng, bảng gọn, phiếu toàn màn mở ở chế độ xem như KHO01. Cùng đường dẫn, cùng quyền.
 - **Đề nghị điều chuyển: Duyệt tách khỏi lập phiếu chuyển kho** (NT-KHO-013):
   - Trạng thái mới **Đã duyệt**.

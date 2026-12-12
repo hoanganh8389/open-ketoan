@@ -197,6 +197,15 @@
       "risk": "low"
     },
     {
+      "key": "mua-hang:han-muc-dieu-chinh",
+      "label": "Điều chỉnh hạn mức công nợ nhãn: phân bổ theo tuần, điều chuyển giữa chi nhánh",
+      "roles": [
+        "owner",
+        "chief_accountant"
+      ],
+      "risk": "low"
+    },
+    {
       "key": "mua-hang:thuong-xem",
       "label": "Xem tính thưởng cuối kỳ",
       "roles": [
@@ -681,6 +690,7 @@
     "mua-hang.invoice.bridge-heartbeat",
     "mua-hang.invoice.buyer-tax-codes-save",
     "mua-hang.purchase.documents-attach-invoice",
+    "mua-hang.purchase.documents-mark-invoice",
     "mua-hang.invoice.ingest-xml",
     "mua-hang.sku-info.lookup",
     "mua-hang.transfer-request.done",

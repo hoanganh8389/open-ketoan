@@ -1,7 +1,7 @@
 // @bizcity-layer P ui-kit
 // [2026-11-02 09:33 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W2 (PHASES 3.8): @bizcity/ui-kit — mặt tiền giao diện cho module; bản thật do apps/web cung cấp (provideUiKit)
 /**
- * @bizcity/ui-kit (BIZCITY-EXTENSION §3, STD-EXT): phần web của module chỉ import gói này, không import `apps/web/src/*`.
+ * @ketoan/ui-kit (BIZCITY-EXTENSION §3, STD-EXT): phần web của module chỉ import gói này, không import `apps/web/src/*`.
  *
  *   Thành phần   PageHeader · Loading · ErrorBox · Empty · Field · Modal · Money · StatusBadge · LibraryPicker (ô chọn theo thư viện) · Steps (thanh bước)
  *   Dữ liệu      useApi() — client API có phiên đăng nhập, lệnh ghi tự gắn Idempotency-Key; errorText(err)
@@ -75,7 +75,7 @@ export function provideUiKit(i: UiKitImpl): void {
 }
 
 function kit(): UiKitImpl {
-  if (!impl) throw new Error('@bizcity/ui-kit: khung giao diện chưa gọi provideUiKit');
+  if (!impl) throw new Error('@ketoan/ui-kit: khung giao diện chưa gọi provideUiKit');
   return impl;
 }
 

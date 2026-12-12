@@ -1,4 +1,4 @@
-# Vận hành kho (KHO11)
+# Kiểm soát nội bộ (KHO12)
 <!-- [2026-12-10 kiennt] NT-KHO-015 — màn xem nhanh trong ngày của quản lý kho (đóng góp) -->
 
 Một màn xem nhanh việc trong ngày của kho. Mặc định chi nhánh đang làm việc; ô **Chi nhánh** chọn thêm chi nhánh và phân kho. Màn chỉ xem, không ghi sổ.

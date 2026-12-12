@@ -17,10 +17,9 @@ import type { FastifyInstance } from 'fastify';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { runModuleMigrations } from '@bizcity/platform/db/module-db';
-import { buildApp } from '../src/app.js';
 import { syncBundled } from '../src/core/module-lifecycle.js';
 import { db } from '../src/db/client.js';
-import { setupTenant, type TestCtx } from './helpers.js';
+import { appForTest, setupTenant, type TestCtx } from './helpers.js';
 import { khaiGia, nhapTon } from './pos-nhap-ton.js';
 
 const DIR = fileURLToPath(new URL('../../../modules/pos/', import.meta.url));
@@ -74,7 +73,8 @@ describe.skipIf(!HAS)('FL-AT14 (tổng hợp) — retry sau commit mất ACK: s�
     tenantId = (await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id;
     await runModuleMigrations('pos', path.join(DIR, 'migrations'), { reads: READS });
     await db.transaction().execute(async (trx) => { await sql`SET LOCAL ROLE NONE`.execute(trx); await syncBundled('test:fl-at14', trx as never); });
-    app = await buildApp();
+    // [2026-12-10 05:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-13 B4c-3: dựng app theo đường chạy của lượt test (đường cũ / UAR), không gọi buildApp thẳng
+    app = await appForTest();
     const hdr = (n: string) => ({ authorization: `Bearer ${ctx.token}`, 'idempotency-key': `fl-at14-${n}-${Date.now()}` });
     const put = await app.inject({ method: 'PUT', url: '/api/v1/products', headers: hdr('sp'),
       payload: { products: [{ sku: 'SUA400', name: 'Sữa bột 400g', unit: 'Hộp', taxOutCode: 'R08' }] } });

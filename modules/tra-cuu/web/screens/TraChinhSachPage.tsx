@@ -4,7 +4,7 @@
  * giả một dòng, chạy đúng bộ máy phiếu nhập thật (GET /api/v1/purchase/policy-lookup) — chỉ đọc, không lưu.
  */
 import { useState, type KeyboardEvent } from 'react';
-import { BranchPicker, DataGrid, ErrorBox, Field, ItemPicker, KpiCards, Loading, Money, PageHeader, errorText, useApi, useQuery, type GridColumn, NgayInput } from '@bizcity/ui-kit';
+import { BranchPicker, DataGrid, ErrorBox, Field, ItemPicker, KpiCards, Loading, Money, PageHeader, errorText, useApi, useQuery, type GridColumn, NgayInput } from '@ketoan/ui-kit';
 import { EMPTY_FORM, STATUS_TEXT, countBy, lookupQuery, priceNote, summaryText, type TraForm, type TraResult, type TraRow } from '../lib/tra-chinh-sach';
 
 const dmy = (d: string | null) => (d ? d.split('-').reverse().join('/') : '');

@@ -1,0 +1,42 @@
+{
+  "schema": "phase-045-fixture@1",
+  "id": "s045-4-thang-10-huy",
+  "stamp": "[2026-12-10 10:57 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 3: huỷ chứng từ — đảo bút toán, truy ngược, nhật ký; số mong đợi tính tay",
+  "status": "BỎ QUA KÝ — chủ dự án 2026-12-11: 'bỏ qua việc của Thủy … bypass'; số mong đợi tính tay, test chặn tái phát giữ nguyên",
+  "about": "Nối tiếp lát 1 (s045-4-thang-10.json): cùng chứng từ và giá vốn tháng 10/2026, rồi huỷ phiếu chi trả NCC CHI1 (300.000, tiền mặt) có lý do; huỷ lần nữa không đổi gì. Chọn CHI1 vì huỷ phiếu thu (BAN1 thu ngay, THU1) sẽ làm quỹ âm — CHI1 đã chi sau đó.",
+  "base": "s045-4-thang-10.json",
+  "cancel": { "docKey": "s0454:CHI1", "reason": "Chi nhầm — kiểm thử S045-4 lát 3" },
+  "derivation": [
+    "CHI1 đã ghi: Nợ 3312[NCC-A] 300.000 / Có 1111 300.000",
+    "Huỷ CHI1 ⇒ một bút toán đảo (số ngược lại, trỏ về bút toán gốc): Nợ 1111 300.000 / Có 3312[NCC-A] 300.000; phần ròng của CHI1 = 0",
+    "1111: 16.000 + 300.000 = 316.000; 3312: −1.276.800 − 300.000 = −1.576.800 (NCC-A −456.000 − 300.000 = −756.000; NCC-B −820.800 giữ nguyên)",
+    "Tài khoản khác giữ số dư lát 1; tổng số dư vẫn = 0",
+    "Chứng từ CHI1 chuyển 'cancelled'; nhật ký ghi sổ có một dòng 'cancel'; nhật ký nghiệp vụ có một 'document.cancel' kèm lý do; phát một sự kiện bizcity.ledger.entry.reversed cho CHI1",
+    "Huỷ lần nữa ⇒ không đảo thêm (đã huỷ), sổ không đổi"
+  ],
+  "expected": {
+    "balances_debit_minus_credit": {
+      "1111": 316000,
+      "1311": 116000,
+      "1331": 116800,
+      "1561": 1168000,
+      "3312": -1576800,
+      "33311": -32000,
+      "51111": -500000,
+      "52131": 100000,
+      "6321": 292000
+    },
+    "by_partner_3312": { "NCC-A": -756000, "NCC-B": -820800 },
+    "cancelled_document": {
+      "status": "cancelled",
+      "entries_original": 1,
+      "entries_reversal": 1,
+      "reversal_points_to_original": true,
+      "net_lines_per_account": 0,
+      "posting_log_cancel": 1,
+      "audit_document_cancel": 1,
+      "outbox_reversed": 1
+    },
+    "second_cancel": { "reversed": 0, "ledger_unchanged": true }
+  }
+}

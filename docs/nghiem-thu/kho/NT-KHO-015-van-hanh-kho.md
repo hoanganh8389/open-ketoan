@@ -1,10 +1,10 @@
-# NT-KHO-015 · Vận hành kho (KHO11): cận date theo lô, điều chuyển trong kỳ, lệch điều chuyển
+# NT-KHO-015 · Kiểm soát nội bộ (KHO12): cận date theo lô, điều chuyển trong kỳ, lệch điều chuyển
 <!-- [2026-12-10 kiennt] NGHIEM-THU — NT-KHO-015: tạo phiếu theo yêu cầu người dùng 10/12/2026 ("màn hình quản lý vận hành thông báo tồn cận date, lô, số lượng điều chuyển trong ngày, lệch điều chuyển"); chốt qua câu trả lời 10/12: 3 thẻ + đi đường quá hạn; ngưỡng 30 / 15 / 7 ngày + hết hạn; dữ liệu thử trên bản sao + test tự động. -->
 
 | | |
 |---|---|
 | Phân hệ | Kho |
-| Màn hình | KHO11 Vận hành kho (`/kho/van-hanh`) — menu Báo cáo kho |
+| Màn hình | KHO12 Kiểm soát nội bộ (`/kho/kiem-soat-noi-bo`) — menu Báo cáo kho |
 | Bộ phận yêu cầu | Phòng kế toán / quản lý kho |
 | Ngày tạo | 10/12/2026 |
 | Trạng thái | Chờ nghiệm thu |
@@ -45,7 +45,7 @@ Quản lý kho cần một màn xem nhanh trong ngày, khỏi phải mở từng
 - Không migration.
 
 ## 3. Các bước thao tác
-1. Kho → Báo cáo kho → **Vận hành kho (KHO11)**.
+1. Kho → Báo cáo kho → **Kiểm soát nội bộ (KHO12)**.
 2. Thẻ Cận date: chọn chi nhánh / phân kho, chọn mức hạn ở chip.
 3. Thẻ Điều chuyển trong kỳ: mặc định hôm nay. Đổi kỳ, lọc trạng thái, bấm **Xem** để mở phiếu ở KHO01.
 4. Thẻ Lệch điều chuyển: lọc loại lệch; đổi ngưỡng "Quá N ngày" của hàng đi đường. Bấm **Xem** mở phiếu gốc, bấm số phiếu trả để mở phiếu trả.

@@ -31,6 +31,22 @@
   },
   "permissions": [
     {
+      "key": "pos:einvoice-issue",
+      "label": "Hoá đơn POS chờ phát hành (BH27, NT-BH-110 — công tắc BH17): xem, sửa đơn chờ (sổ sửa theo, phiếu thu thêm / chi trả lại phần chênh), bấm phát hành sang website",
+      "roles": ["owner", "chief_accountant", "accountant"],
+      "risk": "high"
+    },
+    {
+      "key": "pos:einvoice-result",
+      "label": "Website báo kết quả phát hành hoá đơn đơn chờ (NT-BH-110) — khoá cài đặt website, phạm vi documents:write; không gán cho người dùng",
+      "risk": "low"
+    },
+    {
+      "key": "pos:online",
+      "label": "Bot bán hàng online (khoá API riêng, NT-BH-109): đọc tồn / giá / CTKM của cửa hàng, đẩy đơn online chờ vào máy bán — không bán, không ghi sổ",
+      "risk": "low"
+    },
+    {
       "key": "pos:sell",
       "label": "Bán hàng trên máy POS: khởi động màn bán, xin số phiếu, gửi đơn, xem / tra đơn, tìm khách",
       "risk": "low"
@@ -180,7 +196,8 @@
       "bizcity_read.item_kinds",
       "bizcity_read.item_groups",
       "bizcity_read.document_lots",
-      "bizcity_read.monthly_unit_costs"
+      "bizcity_read.monthly_unit_costs",
+      "bizcity_read.lot_on_hand"
     ]
   },
   "actions": [
@@ -198,6 +215,8 @@
     "pos.customer.search",
     "pos.customer.lookup",
     "pos.customer.orders",
+    "pos.customer.debt",
+    "pos.customer.debt-collect",
     "pos.catalog.snapshot",
     "pos.catalog.search",
     "pos.catalog.barcode",
@@ -218,8 +237,47 @@
     "pos.order.invoice-buyer",
     "pos.order.move-to-z",
     "pos.delivery.list",
+    "pos.einvoice-hold.list",
+    "pos.einvoice-hold.get",
+    "pos.einvoice-hold.edit",
+    "pos.einvoice-hold.issue",
+    "pos.einvoice-hold.result",
+    "pos.online.list",
+    "pos.online.create",
+    "pos.online.bom",
+    "pos.online.bot.catalog",
+    "pos.online.get",
+    "pos.online.status",
+    "pos.online.cancel",
+    "pos.online.update",
+    "pos.online.notice",
+    "pos.online.complaint.create",
+    "pos.online.complaint.update",
+    "pos.online.request.resolve",
+    "pos.online.file",
+    "pos.online.reschedule",
+    "pos.online.bot.shops",
+    "pos.online.bot.products",
+    "pos.online.bot.quote",
+    "pos.online.bot.voucher-check",
+    "pos.online.bot.customer",
+    "pos.online.bot.create",
+    "pos.online.bot.orders",
+    "pos.online.bot.order",
+    "pos.online.bot.actions",
+    "pos.online.bot.update",
+    "pos.online.bot.cancel",
+    "pos.online.bot.complaint",
+    "pos.online.bot.note",
+    "pos.online.bot.payment",
+    "pos.online.bot.messages",
+    "pos.online.bot.updates",
+    "pos.online.bot.expiry",
+    "pos.online.bot.expiry-lots",
+    "pos.transfer.suggest",
     "pos.delivery.update",
     "pos.stock.all",
+    "pos.stock.others",
     "pos.promo.draft.list",
     "pos.promo.draft.get",
     "pos.promo.draft.create",
@@ -235,6 +293,7 @@
     "pos.promo.report-orders",
     "pos.report.missing-codes",
     "pos.gift-warehouse.get",
+    "pos.bill-z-mode.get",
     "pos.customer.check",
     "pos.return.approval.create",
     "pos.return.approval.get",
@@ -284,7 +343,11 @@
       {
         "docType": "manual_journal",
         "contract": "bizcity_ledger_intake@1",
-        "reasonCodes": ["POS-THIEU-KET", "POS-THUA-KET", "POS-VOUCHER-DIEM", "POS-VOUCHER-DIEM-TRA"]
+        "reasonCodes": ["POS-THIEU-KET", "POS-THUA-KET", "POS-VOUCHER-DIEM", "POS-VOUCHER-DIEM-TRA", "POS-SHIP-THU-HO"]
+      },
+      {
+        "docType": "customer_payment",
+        "contract": "bizcity_ledger_intake@1"
       }
     ]
   },
@@ -306,7 +369,11 @@
       {
         "type": "pos.order.cancelled",
         "version": 1
-      }
+      },
+      {
+        "type": "pos.online.updated",
+        "version": 1
+      }, { "type": "pos.einvoice.requested", "version": 1 }
     ],
     "subscribes": [
       {
@@ -333,9 +400,19 @@
     "bizcity.pos.delivery_stale_days",
     "bizcity.pos.return_days_by_shop",
     "bizcity.pos.return_cross_shop",
-    "bizcity.pos.return_cross_shop_off_shops",
+    "bizcity.pos.return_cross_shop_off_shops", "bizcity.pos.receipt_logo_url", "bizcity.pos.receipt_website",
     "bizcity.pos.alert_thresholds",
     "bizcity.pos.promo_expiry_days",
-    "bizcity.pos.alert_cost_accounts"
+    "bizcity.pos.alert_cost_accounts",
+    "bizcity.pos.feature_customer_edit",
+    "bizcity.pos.feature_stock_others",
+    "bizcity.pos.feature_manual_promo_all",
+    "bizcity.pos.feature_sell_on_credit",
+    "bizcity.pos.feature_online_orders",
+    "bizcity.pos.feature_invoice_hold",
+    "bizcity.pos.feature_ship_collect",
+    "bizcity.pos.expiry_push_pct",
+    "bizcity.pos.transfer_reserve_days",
+    "bizcity.pos.bill_z_mode"
   ]
 }

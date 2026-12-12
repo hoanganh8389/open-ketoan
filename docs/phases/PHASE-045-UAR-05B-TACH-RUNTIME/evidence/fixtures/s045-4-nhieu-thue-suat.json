@@ -1,0 +1,54 @@
+{
+  "schema": "phase-045-fixture@1",
+  "id": "s045-4-nhieu-thue-suat",
+  "stamp": "[2026-12-10 11:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 6: nhiều thuế suất GTGT trên một hoá đơn mua / bán; số mong đợi tính tay",
+  "status": "BỎ QUA KÝ — chủ dự án 2026-12-11: 'bỏ qua việc của Thủy … bypass'; số mong đợi tính tay, test chặn tái phát giữ nguyên",
+  "about": "Một đơn vị mới, chi nhánh CN01, tháng 10/2026: một phiếu mua chịu bốn mặt hàng (thuế đầu vào 8 %, 10 %, 5 %, không chịu thuế), một hoá đơn bán thu tiền mặt cùng bốn mặt hàng (thuế đầu ra 8 %, 10 %, 5 %, không chịu thuế). Dữ liệu giả.",
+  "documents": [
+    {
+      "docType": "purchase", "docKey": "s0454t:MUA1", "branchCode": "CN01", "docNo": "MUA1", "docDate": "2026-10-01",
+      "partner": { "code": "NCC-A", "name": "Nhà cung cấp A", "taxCode": "0300588569" },
+      "invoice": { "no": "0000301", "serial": "C26TAB", "form": "1", "date": "2026-10-01" },
+      "lines": [
+        { "lineKey": "l1", "sku": "SUA01", "name": "Sữa bột 900g", "unit": "Hộp", "qty": 2, "amountBeforeTax": 140000, "taxCode": "V08", "taxAmount": 11200 },
+        { "lineKey": "l2", "sku": "TPCN01", "name": "Thực phẩm chức năng", "unit": "Hộp", "qty": 2, "amountBeforeTax": 300000, "taxCode": "V10", "taxAmount": 30000 },
+        { "lineKey": "l3", "sku": "GAO01", "name": "Gạo 5kg", "unit": "Túi", "qty": 2, "amountBeforeTax": 80000, "taxCode": "V05", "taxAmount": 4000 },
+        { "lineKey": "l4", "sku": "SACH01", "name": "Sách giáo khoa", "unit": "Cuốn", "qty": 2, "amountBeforeTax": 40000, "taxCode": "KCT", "taxAmount": 0 }
+      ],
+      "totals": { "beforeTax": 560000, "tax": 45200, "total": 605200 }
+    },
+    {
+      "docType": "sale", "docKey": "s0454t:BAN1", "branchCode": "CN01", "docNo": "BAN1", "docDate": "2026-10-05",
+      "partner": { "code": "KH-A", "name": "Khách hàng A" },
+      "invoice": { "no": "0000401", "serial": "C26TAA", "form": "1", "date": "2026-10-05" },
+      "lines": [
+        { "lineKey": "l1", "sku": "SUA01", "name": "Sữa bột 900g", "unit": "Hộp", "qty": 1, "amountBeforeTax": 200000, "taxCode": "R08", "taxAmount": 16000 },
+        { "lineKey": "l2", "sku": "TPCN01", "name": "Thực phẩm chức năng", "unit": "Hộp", "qty": 1, "amountBeforeTax": 300000, "taxCode": "R10", "taxAmount": 30000 },
+        { "lineKey": "l3", "sku": "GAO01", "name": "Gạo 5kg", "unit": "Túi", "qty": 1, "amountBeforeTax": 100000, "taxCode": "R05", "taxAmount": 5000 },
+        { "lineKey": "l4", "sku": "SACH01", "name": "Sách giáo khoa", "unit": "Cuốn", "qty": 1, "amountBeforeTax": 50000, "taxCode": "KCT", "taxAmount": 0 }
+      ],
+      "payments": [{ "methodCode": "TM", "amount": 701000 }],
+      "totals": { "beforeTax": 650000, "tax": 51000, "total": 701000 }
+    }
+  ],
+  "derivation": [
+    "Mua: Nợ 1561 560.000 (140.000 + 300.000 + 80.000 + 40.000); Nợ 1331 45.200 (11.200 + 30.000 + 4.000 + 0) / Có 3312[NCC-A] 605.200",
+    "Bán: Nợ 1311[KH-A] 701.000 / Có 51111 650.000; Có 33311 51.000 (16.000 + 30.000 + 5.000 + 0); thu ngay: Nợ 1111 701.000 / Có 1311 701.000",
+    "Thuế đầu ra theo mã: R08 16.000 (8 % × 200.000), R10 30.000 (10 % × 300.000), R05 5.000 (5 % × 100.000); KCT không có dòng thuế",
+    "Thuế đầu vào theo mã: V08 11.200 (8 % × 140.000), V10 30.000 (10 % × 300.000), V05 4.000 (5 % × 80.000)",
+    "Hoá đơn: bán ra 650.000 + 51.000; mua vào 560.000 + 45.200",
+    "Chưa tính giá vốn (không chạy tính giá); tổng số dư = 0"
+  ],
+  "expected": {
+    "balances_debit_minus_credit": { "1111": 701000, "1331": 45200, "1561": 560000, "3312": -605200, "33311": -51000, "51111": -650000 },
+    "zero_accounts": ["1311"],
+    "tax_lines_by_code": {
+      "33311": { "R05": -5000, "R08": -16000, "R10": -30000 },
+      "1331": { "V05": 4000, "V08": 11200, "V10": 30000 }
+    },
+    "tax_invoices": {
+      "sale": { "total_before_tax": 650000, "total_tax": 51000 },
+      "purchase": { "total_before_tax": 560000, "total_tax": 45200 }
+    }
+  }
+}

@@ -29,8 +29,11 @@ import { CongThucPage } from './ton-max/CongThucPage';
 import { ChuyenShopPage } from './ton-max/ChuyenShopPage';
 import { HoaDonNccPage } from './hoa-don/HoaDonNccPage';
 import { HopDongChiTietPage, HopDongMuaPage } from './hop-dong/HopDongPage';
+// [2026-12-11 08:30 PM Nguyễn Văn Thủy] BGM — Bảng giá mua MH38 (đóng góp)
+import { BangGiaMuaPage } from './bang-gia-mua/BangGiaMuaPage';
 import { CongNoHopDongPage } from './hop-dong/CongNoHopDongPage';
 import { ChiNhanhHopDongPage } from './hop-dong/ChiNhanhHopDongPage';
+import { SoSanhChinhSachPage } from './chinh-sach/SoSanhChinhSachPage'; // [2026-12-12 12:30 AM Nguyễn Văn Thủy] SSCS — MH39 (đóng góp)
 import { ChinhSachTheoHopDongPage, DoiChieuGiaHopDongPage, RaSoatHopDongPage, ThucHienChinhSachPage, ThucHienHopDongPage } from './hop-dong/BaoCaoHopDong';
 
 export const muaHangRoutes = (
@@ -40,11 +43,13 @@ export const muaHangRoutes = (
     <Route path="mua-hang/nha-cung-cap/:code" element={<HoSoNccCu />} />
     {/* [2026-11-19 12:00 AM Nguyễn Văn Thủy] Hợp đồng mua hàng = thẻ "Hợp đồng" của MH11 Chứng từ mua hàng (đóng góp) */}
     {/* [2026-11-20 12:00 AM Nguyễn Văn Thủy] mở thẳng màn Hợp đồng (MH29); chuyển hướng sang MH11 bị trắng trang khi mở trong thẻ (đóng góp) */}
+    <Route path="mua-hang/bang-gia-mua" element={<BangGiaMuaPage />} />
     <Route path="mua-hang/hop-dong" element={<HopDongMuaPage />} />
     <Route path="mua-hang/hop-dong/chi-tiet" element={<HopDongChiTietPage />} />
     <Route path="mua-hang/cong-no-hop-dong" element={<CongNoHopDongPage />} />
     <Route path="mua-hang/thuc-hien-chinh-sach" element={<ThucHienChinhSachPage />} />
     <Route path="mua-hang/chinh-sach-theo-hop-dong" element={<ChinhSachTheoHopDongPage />} />
+    <Route path="mua-hang/so-sanh-chinh-sach" element={<SoSanhChinhSachPage />} />
     <Route path="mua-hang/doi-chieu-gia-hop-dong" element={<DoiChieuGiaHopDongPage />} />
     <Route path="mua-hang/thuc-hien-hop-dong" element={<ThucHienHopDongPage />} />
     <Route path="mua-hang/ra-soat-hop-dong" element={<RaSoatHopDongPage />} />

@@ -1,7 +1,7 @@
 {
   "contract": "bizcity_check_baseline@1",
   "note": "Nợ đã biết. Chỉ được BỚT khi đã sửa (chạy --update-baseline). Thêm nợ mới cần người duyệt nhóm Lõi (CODEOWNERS) và trường \"why\"/\"ref\" (ADR, mã audit).",
-  "updatedAt": "2026-12-09",
+  "updatedAt": "2026-12-11",
   "checks": {
     "SC-ACT-2": {
       "title": "Action ghi sổ khai sideEffects ledger và errors có PERIOD_LOCKED (STD-ACT-9)",
@@ -44,13 +44,6 @@
       "ref": "R-API-5 · đổi sang queryBool",
       "debts": [
         {
-          "fp": "SC-API-2|apps/api/src/modules/system/catalog-rules.routes.ts|querystring:z.object({from:z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/).optional(),entity:z.string().max(1000).optional(),code:z.string().max(40).optional(),key:z.string().max(200).optional(),use",
-          "file": "apps/api/src/modules/system/catalog-rules.routes.ts",
-          "message": "querystring: z.object({ from: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/).optional(), entity: z.string().max(1000).optional(), code: z.string().max(40).optional(), key: z.string().max(200).optional(), use",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
           "fp": "SC-API-2|apps/api/src/phan-he/mua-hang/routes.ts|r.get('/api/v1/purchase/contract-debts',{preHandler:read,schema:{tags,summary:'Côngnợphảitrảtheohợpđồng(sổTK331cómãhợpđồng):tổnghợpđầukỳ/phátsinh/cuốikỳ;chitiếttừngb",
           "file": "apps/api/src/phan-he/mua-hang/routes.ts",
           "message": "r.get('/api/v1/purchase/contract-debts', { preHandler: read, schema: { tags, summary: 'Công nợ phải trả theo hợp đồng (sổ TK 331 có mã hợp đồng): tổng hợp đầu kỳ / phát sinh / cuối kỳ; chi tiết từng b",
@@ -61,18 +54,6 @@
           "fp": "SC-API-2|apps/api/src/phan-he/mua-hang/routes.ts|r.get('/api/v1/purchase/supplier-products',{preHandler:read,schema:{tags,summary:'Mặthàng&giámua:theoNCC(kèmgiáchungnếuwithGeneral=1)hoặctheomã;units=1trảkèmĐVTcácmã',quer",
           "file": "apps/api/src/phan-he/mua-hang/routes.ts",
           "message": "r.get('/api/v1/purchase/supplier-products', { preHandler: read, schema: { tags, summary: 'Mặt hàng & giá mua: theo NCC (kèm giá chung nếu withGeneral=1) hoặc theo mã; units=1 trả kèm ĐVT các mã', quer"
-        }
-      ]
-    },
-    "SC-CON-7": {
-      "title": "Biến môi trường đọc trong code có trong .env.example hoặc settings registry",
-      "debts": [
-        {
-          "fp": "SC-CON-7|apps/api/src/modules/system/loi-he-thong.ts|LOI_QUET",
-          "file": "apps/api/src/modules/system/loi-he-thong.ts",
-          "message": "LOI_QUET chưa khai ở .env.example, registry, docker-compose.yml hay docs/ops",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
         }
       ]
     },
@@ -743,49 +724,9 @@
         }
       ]
     },
-    "SC-DEV-1": {
-      "title": "Bàn điều tra: LogQL / TraceQL chỉ từ mẫu đóng gắn đơn vị, giá trị qua quote(); PromQL cố định; trình duyệt không gọi nguồn quan sát",
-      "debts": [
-        {
-          "fp": "SC-DEV-1|apps/web/src/features/system/CongCuGiamSat.tsx|web:apps/web/src/features/system/CongCuGiamSat.tsx",
-          "file": "apps/web/src/features/system/CongCuGiamSat.tsx",
-          "message": "trình duyệt gọi thẳng nguồn quan sát (Tempo / Loki / Prometheus / Alertmanager) — đọc qua /api/v1/system/devtools/* (N1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-DEV-1|apps/web/src/features/system/CongCuGiamSat.tsx|web:apps/web/src/features/system/CongCuGiamSat.tsx",
-          "file": "apps/web/src/features/system/CongCuGiamSat.tsx",
-          "message": "trình duyệt gọi thẳng nguồn quan sát (Tempo / Loki / Prometheus / Alertmanager) — đọc qua /api/v1/system/devtools/* (N1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-DEV-1|apps/web/src/features/system/CongCuGiamSat.tsx|web:apps/web/src/features/system/CongCuGiamSat.tsx",
-          "file": "apps/web/src/features/system/CongCuGiamSat.tsx",
-          "message": "trình duyệt gọi thẳng nguồn quan sát (Tempo / Loki / Prometheus / Alertmanager) — đọc qua /api/v1/system/devtools/* (N1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-DEV-1|apps/web/src/features/system/CongCuGiamSat.tsx|web:apps/web/src/features/system/CongCuGiamSat.tsx",
-          "file": "apps/web/src/features/system/CongCuGiamSat.tsx",
-          "message": "trình duyệt gọi thẳng nguồn quan sát (Tempo / Loki / Prometheus / Alertmanager) — đọc qua /api/v1/system/devtools/* (N1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        }
-      ]
-    },
     "SC-DOC-4": {
       "title": "Đường dẫn `trong dấu huyền` ở tài liệu còn hiệu lực đều tồn tại (trừ nhật ký, kế hoạch, dòng ghi rõ \"chưa tách / đề xuất\")",
       "debts": [
-        {
-          "fp": "SC-DOC-4|docs/kiem-thu/tich-hop-phan-quyen-thu.md|docs/standard/quyen.json",
-          "file": "docs/kiem-thu/tich-hop-phan-quyen-thu.md",
-          "message": "đường dẫn không có: docs/standard/quyen.json — sửa về vị trí thật, hoặc ghi rõ \"chưa tách\" / \"đề xuất\" nếu là đích lộ trình",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
         {
           "fp": "SC-DOC-4|docs/nghiem-thu/mua-hang/NT-MH-011-ban-do-loi-phieu-mua.md|apps/api/test/phieu-mua-ban-do-loi.test.ts",
           "file": "docs/nghiem-thu/mua-hang/NT-MH-011-ban-do-loi-phieu-mua.md",
@@ -804,30 +745,6 @@
           "fp": "SC-DOC-4|docs/nghiep-vu/14-ma-so-bien-the-xuyen-suot.md|apps/web/src/features/catalog/ThemSanPhamCon.tsx",
           "file": "docs/nghiep-vu/14-ma-so-bien-the-xuyen-suot.md",
           "message": "đường dẫn không có: apps/web/src/features/catalog/ThemSanPhamCon.tsx — sửa về vị trí thật, hoặc ghi rõ \"chưa tách\" / \"đề xuất\" nếu là đích lộ trình",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        }
-      ]
-    },
-    "SC-DOC-5": {
-      "title": "Route \"GET|POST|… /api/v1/…\" nhắc trong tài liệu có trong mã (route thường hoặc expose.http của action)",
-      "debts": [
-        {
-          "fp": "SC-DOC-5|docs/kiem-thu/tich-hop-phan-quyen-thu.md|POST /api/v1/posting-rules/simulate",
-          "file": "docs/kiem-thu/tich-hop-phan-quyen-thu.md",
-          "message": "POST /api/v1/posting-rules/simulate: không có route này trong mã — sửa đường, hoặc ghi \"(đề xuất, chưa có trong mã)\"",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        }
-      ]
-    },
-    "SC-DOC-6": {
-      "title": "Mỗi helpKey / guideKey viết trên màn có docs/huong-dan/<khoá>.md (nút Hướng dẫn của màn)",
-      "debts": [
-        {
-          "fp": "SC-DOC-6|apps/web/src/features/system/LoiHeThongPage.tsx|guide:loi-he-thong",
-          "file": "apps/web/src/features/system/LoiHeThongPage.tsx",
-          "message": "màn trỏ nút Hướng dẫn tới \"loi-he-thong\" nhưng chưa có docs/huong-dan/loi-he-thong.md — nút hiện \"Chưa có hướng dẫn\"",
           "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
           "ref": "#807 · trả trước 0.3.0"
         }
@@ -976,28 +893,10 @@
         }
       ]
     },
-    "SC-LOG-1": {
-      "title": "R-LOG-1 một đường ghi lỗi: log giữ đối tượng lỗi (không String(e) / e.message), không console.* trong mã chạy",
-      "ref": "PHASE-038 S038-14 · RULE-LOG · Nhóm Lõi duyệt khi merge B5",
-      "debts": [
-        {
-          "fp": "SC-LOG-1|apps/api/src/app.ts|mat-stack:await emitCatalogChanged(req.auth).catch((err: unknown) => req.log.warn({ err: String(err) }, 'Phát sự kiện danh mục đổi: lỗi (hệ thống bán hàng vẫn tự kéo theo lịch)'));",
-          "file": "apps/api/src/app.ts",
-          "message": "log mất stack: ghi chuỗi thay đối tượng lỗi — viết { err } hoặc logError(log, err, ctx) (R-LOG-1): await emitCatalogChanged(req.auth).catch((err: unknown) => req.log.warn({ err: String(err) }, 'Phát ",
-          "why": "Có trước luật R-LOG (2026-11-21). Tệp đang thuộc phạm vi giữ chỗ khác (NT-HT-003) — sửa khi người giữ chạm tệp, không sửa trong PR không liên quan (RULE-LOG \"Nhắc người đóng góp\" mục 4)."
-        }
-      ]
-    },
     "SC-LOG-2": {
       "title": "R-LOG-2 không nuốt lỗi im lặng: catch rỗng / .catch(() => undefined) phải có chú thích \"nuot-loi: <lý do>\"",
       "ref": "PHASE-038 S038-14 · RULE-LOG · Nhóm Lõi duyệt khi merge B5",
       "debts": [
-        {
-          "fp": "SC-LOG-2|apps/api/src/modules/sites/provisioning.service.ts|nuot:await c.end().catch(() => undefined);",
-          "file": "apps/api/src/modules/sites/provisioning.service.ts",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): await c.end().catch(() => undefined);",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
         {
           "fp": "SC-LOG-2|apps/api/src/modules/sites/provisioning.service.ts|nuot:await c.end().catch(() => undefined);",
           "file": "apps/api/src/modules/sites/provisioning.service.ts",
@@ -1020,96 +919,6 @@
           "fp": "SC-LOG-2|apps/api/src/phan-he/mua-hang/demo.ts|nuot:for (const o of openings) await documentService.cancel(auth, o.doc_key, 'Xoá dữ liệu mẫu mua hàng').catch(() => undefined);",
           "file": "apps/api/src/phan-he/mua-hang/demo.ts",
           "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): for (const o of openings) await documentService.cancel(auth, o.doc_key, 'Xoá dữ liệu mẫu mua hàng').",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/components/BoThamSo.tsx|nuot:const ghiCN = (list: BoCN[]) => { try { localStorage.setItem(CN_KEY, JSON.stringify(list)); } catch { /* bỏ qua */ } };",
-          "file": "apps/web/src/components/BoThamSo.tsx",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): const ghiCN = (list: BoCN[]) => { try { localStorage.setItem(CN_KEY, JSON.stringify(list)); } catch ",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/components/BoThamSo.tsx|nuot:const ghi = (key: string, list: Bo[]) => { try { localStorage.setItem(key, JSON.stringify(list)); } catch { /* chế độ riêng tư */ } };",
-          "file": "apps/web/src/components/BoThamSo.tsx",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): const ghi = (key: string, list: Bo[]) => { try { localStorage.setItem(key, JSON.stringify(list)); } ",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/components/DataGrid.tsx|nuot:try { localStorage.setItem(`ketoan.grid.${p.storageKey}`, JSON.stringify(saved)); } catch { /* bỏ qua */ }",
-          "file": "apps/web/src/components/DataGrid.tsx",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): try { localStorage.setItem(`ketoan.grid.${p.storageKey}`, JSON.stringify(saved)); } catch { /* bỏ qu",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/components/KpiCards.tsx|nuot:const flip = () => setGon((v) => { try { localStorage.setItem(KEY, v ? '0' : '1'); } catch { /* bỏ qua */ } return !v; });",
-          "file": "apps/web/src/components/KpiCards.tsx",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): const flip = () => setGon((v) => { try { localStorage.setItem(KEY, v ? '0' : '1'); } catch { /* bỏ q",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/components/MaTraCuu.tsx|nuot:} catch { /* rơi xuống cách cũ */ }",
-          "file": "apps/web/src/components/MaTraCuu.tsx",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): } catch { /* rơi xuống cách cũ */ }",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/components/NhapExcelWizard.tsx|nuot:const nhoCach = () => { try { localStorage.setItem(memKey(loai.id), JSON.stringify({ map, headers, defaults, mode } satisfies Saved)); } catch { /* bỏ qua */ } };",
-          "file": "apps/web/src/components/NhapExcelWizard.tsx",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): const nhoCach = () => { try { localStorage.setItem(memKey(loai.id), JSON.stringify({ map, headers, d",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/components/PostingGate.tsx|nuot:void api.post('/api/v1/conformance/advisories/ack', { context: { kind: 'document', ...ref }, codes: advisories.map((a) => a.code) }).catch(() => undefined);",
-          "file": "apps/web/src/components/PostingGate.tsx",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): void api.post('/api/v1/conformance/advisories/ack', { context: { kind: 'document', ...ref }, codes: ",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/components/PostingGate.tsx|nuot:}).catch(() => undefined);",
-          "file": "apps/web/src/components/PostingGate.tsx",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): }).catch(() => undefined);",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/components/ReportPanel.tsx|nuot:const saveWidth = (w: number) => { try { localStorage.setItem(WIDTH_KEY, String(w)); } catch { /* bỏ qua */ } };",
-          "file": "apps/web/src/components/ReportPanel.tsx",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): const saveWidth = (w: number) => { try { localStorage.setItem(WIDTH_KEY, String(w)); } catch { /* bỏ",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/components/ReportPanel.tsx|nuot:const doiGhim = () => { const g = !ghim; setGhim(g); setMo(false); try { localStorage.setItem(GHIM_KEY, g ? '1' : '0'); } catch { /* bỏ qua */ } };",
-          "file": "apps/web/src/components/ReportPanel.tsx",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): const doiGhim = () => { const g = !ghim; setGhim(g); setMo(false); try { localStorage.setItem(GHIM_K",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/components/ReportPanel.tsx|nuot:} catch { /* bỏ qua */ }",
-          "file": "apps/web/src/components/ReportPanel.tsx",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): } catch { /* bỏ qua */ }",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/components/ReportPanel.tsx|nuot:try { if (value) localStorage.setItem(keyRef.current, value); else localStorage.removeItem(keyRef.current); } catch { /* bỏ qua */ }",
-          "file": "apps/web/src/components/ReportPanel.tsx",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): try { if (value) localStorage.setItem(keyRef.current, value); else localStorage.removeItem(keyRef.cu",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/components/ReportPanel.tsx|nuot:try { const v = localStorage.getItem(whKey(pathname)); if (v) { setWhDraft(v); whChange(v); } } catch { /* bỏ qua */ }",
-          "file": "apps/web/src/components/ReportPanel.tsx",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): try { const v = localStorage.getItem(whKey(pathname)); if (v) { setWhDraft(v); whChange(v); } } catc",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/components/ReportPanel.tsx|nuot:try { if (whDraft) localStorage.setItem(whKey(pathname), whDraft); else localStorage.removeItem(whKey(pathname)); } catch { /* bỏ qua */ }",
-          "file": "apps/web/src/components/ReportPanel.tsx",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): try { if (whDraft) localStorage.setItem(whKey(pathname), whDraft); else localStorage.removeItem(whKe",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/components/ReportPanel.tsx|nuot:try { if (draft) localStorage.setItem(pickedKey(pathname), draft); else localStorage.removeItem(pickedKey(pathname)); } catch { /* bỏ qua */ }",
-          "file": "apps/web/src/components/ReportPanel.tsx",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): try { if (draft) localStorage.setItem(pickedKey(pathname), draft); else localStorage.removeItem(pick",
           "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
         },
         {
@@ -1146,18 +955,6 @@
           "fp": "SC-LOG-2|apps/web/src/components/phieu-hang/PhieuHangPage.tsx|nuot:void api.get<{ code: string; name: string; taxCode?: string | null }[]>('/api/v1/partners', { search: kh, pageSize: 5 }).catch(() => [])",
           "file": "apps/web/src/components/phieu-hang/PhieuHangPage.tsx",
           "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): void api.get<{ code: string; name: string; taxCode?: string | null }[]>('/api/v1/partners', { search",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/components/print/PrintButton.tsx|nuot:try { window.localStorage.setItem(KEY(screen), id); } catch { /* trình duyệt chặn lưu: chỉ không nhớ mặc định */ }",
-          "file": "apps/web/src/components/print/PrintButton.tsx",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): try { window.localStorage.setItem(KEY(screen), id); } catch { /* trình duyệt chặn lưu: chỉ không nhớ",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/components/voucher/ChiTietChungTu.tsx|nuot:const flip = () => setGon((v) => { try { localStorage.setItem(KEY, v ? '0' : '1'); } catch { /* bỏ qua */ } return !v; });",
-          "file": "apps/web/src/components/voucher/ChiTietChungTu.tsx",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): const flip = () => setGon((v) => { try { localStorage.setItem(KEY, v ? '0' : '1'); } catch { /* bỏ q",
           "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
         },
         {
@@ -1251,159 +1048,9 @@
           "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
         },
         {
-          "fp": "SC-LOG-2|apps/web/src/layout/DangOnline.tsx|nuot:void api.post('/api/v1/presence/ping', { deviceId: DEVICE_ID, tabId: TAB_ID, path: loc.pathname, screen }).catch(() => undefined);",
-          "file": "apps/web/src/layout/DangOnline.tsx",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): void api.post('/api/v1/presence/ping', { deviceId: DEVICE_ID, tabId: TAB_ID, path: loc.pathname, scr",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/layout/ModuleBar.tsx|nuot:const choose = (key: string) => { setActive(key); try { localStorage.setItem(KEY, key); } catch { /* bỏ qua */ } };",
-          "file": "apps/web/src/layout/ModuleBar.tsx",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): const choose = (key: string) => { setActive(key); try { localStorage.setItem(KEY, key); } catch { /*",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/layout/SideNav.tsx|nuot:const write = (key: string, v: unknown) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* chế độ riêng tư */ } };",
-          "file": "apps/web/src/layout/SideNav.tsx",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): const write = (key: string, v: unknown) => { try { localStorage.setItem(key, JSON.stringify(v)); } c",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/layout/ThemNhanh.tsx|nuot:const flip = () => setOpen((v) => { try { localStorage.setItem(OPEN_KEY, v ? '0' : '1'); } catch { /* bỏ qua */ } return !v; });",
-          "file": "apps/web/src/layout/ThemNhanh.tsx",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): const flip = () => setOpen((v) => { try { localStorage.setItem(OPEN_KEY, v ? '0' : '1'); } catch { /",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/layout/ThongBao.tsx|nuot:await api.post('/api/v1/notifications/read', { ids }).catch(() => undefined);",
-          "file": "apps/web/src/layout/ThongBao.tsx",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): await api.post('/api/v1/notifications/read', { ids }).catch(() => undefined);",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/layout/hay-dung.ts|nuot:try { localStorage.setItem(key, JSON.stringify(counts)); } catch { /* chế độ riêng tư */ }",
-          "file": "apps/web/src/layout/hay-dung.ts",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): try { localStorage.setItem(key, JSON.stringify(counts)); } catch { /* chế độ riêng tư */ }",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/layout/pins.ts|nuot:try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* chế độ riêng tư */ }",
-          "file": "apps/web/src/layout/pins.ts",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* chế độ riêng tư */ }",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/layout/rail/RightRail.tsx|nuot:const togglePin = () => setPinned((v) => { try { localStorage.setItem(PIN_KEY, v ? '0' : '1'); } catch { /* chế độ riêng tư */ } return !v; });",
-          "file": "apps/web/src/layout/rail/RightRail.tsx",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): const togglePin = () => setPinned((v) => { try { localStorage.setItem(PIN_KEY, v ? '0' : '1'); } cat",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/layout/rail/TroLyPanel.tsx|nuot:useEffect(() => { try { sessionStorage.setItem(STORE, JSON.stringify(msgs.slice(-40))); } catch { /* chế độ riêng tư */ } }, [msgs]);",
-          "file": "apps/web/src/layout/rail/TroLyPanel.tsx",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): useEffect(() => { try { sessionStorage.setItem(STORE, JSON.stringify(msgs.slice(-40))); } catch { /*",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/layout/useGon.ts|nuot:const choose = (key: string) => { setCurrent(key); try { localStorage.setItem(KEY, key); } catch { /* chế độ riêng tư */ } };",
-          "file": "apps/web/src/layout/useGon.ts",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): const choose = (key: string) => { setCurrent(key); try { localStorage.setItem(KEY, key); } catch { /",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/lib/api.ts|nuot:set: (t: string) => { try { localStorage.setItem(TOKEN_KEY, t); } catch { /* chế độ riêng tư */ } },",
-          "file": "apps/web/src/lib/api.ts",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): set: (t: string) => { try { localStorage.setItem(TOKEN_KEY, t); } catch { /* chế độ riêng tư */ } },",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/lib/api.ts|nuot:clear: () => { try { localStorage.removeItem(TOKEN_KEY); } catch { /* bỏ qua */ } },",
-          "file": "apps/web/src/lib/api.ts",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): clear: () => { try { localStorage.removeItem(TOKEN_KEY); } catch { /* bỏ qua */ } },",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/lib/api.ts|nuot:const json = (await res.json().catch(() => null)) as ApiFailure | null;",
-          "file": "apps/web/src/lib/api.ts",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): const json = (await res.json().catch(() => null)) as ApiFailure | null;",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/lib/auth.tsx|nuot:const q = await api.get<{ branches: string[] | null; theoChiNhanh: Record<string, string[]>; camTheoChiNhanh?: Record<string, string[]> }>('/api/v1/quyen-chi-nhanh').catch(() => null);",
-          "file": "apps/web/src/lib/auth.tsx",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): const q = await api.get<{ branches: string[] | null; theoChiNhanh: Record<string, string[]>; camTheo",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
           "fp": "SC-LOG-2|apps/web/src/lib/auth.tsx|nuot:try { localStorage.setItem('ketoan.tenant', tenantCode); } catch { /* bỏ qua */ }",
           "file": "apps/web/src/lib/auth.tsx",
           "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): try { localStorage.setItem('ketoan.tenant', tenantCode); } catch { /* bỏ qua */ }",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/lib/colResize.ts|nuot:try { localStorage.setItem(keyOf(cells), JSON.stringify(cells.map((c) => Math.round(c.getBoundingClientRect().width)))); } catch { /* trình duyệt chặn lưu: bỏ qua */ }",
-          "file": "apps/web/src/lib/colResize.ts",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): try { localStorage.setItem(keyOf(cells), JSON.stringify(cells.map((c) => Math.round(c.getBoundingCli",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/lib/colResize.ts|nuot:if (t.cells) try { localStorage.removeItem(keyOf(t.cells)); } catch { /* bỏ qua */ }",
-          "file": "apps/web/src/lib/colResize.ts",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): if (t.cells) try { localStorage.removeItem(keyOf(t.cells)); } catch { /* bỏ qua */ }",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/lib/excelChuan.ts|nuot:for (const [r1, c1, r2, c2] of sh.merges ?? []) { try { ws.mergeCells(r1 + 1, c1 + 1, r2 + 1, c2 + 1); } catch { /* trùng ô gộp: bỏ qua */ } }",
-          "file": "apps/web/src/lib/excelChuan.ts",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): for (const [r1, c1, r2, c2] of sh.merges ?? []) { try { ws.mergeCells(r1 + 1, c1 + 1, r2 + 1, c2 + 1",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/lib/format.ts|nuot:try { sessionStorage.setItem(PERIOD_KEY, JSON.stringify({ from, to })); } catch { /* chế độ riêng tư: bỏ qua */ }",
-          "file": "apps/web/src/lib/format.ts",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): try { sessionStorage.setItem(PERIOD_KEY, JSON.stringify({ from, to })); } catch { /* chế độ riêng tư",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/lib/giaoDien.ts|nuot:try { id = localStorage.getItem(KEY) ?? ''; } catch { /* chế độ riêng tư */ }",
-          "file": "apps/web/src/lib/giaoDien.ts",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): try { id = localStorage.getItem(KEY) ?? ''; } catch { /* chế độ riêng tư */ }",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/lib/giaoDien.ts|nuot:try { localStorage.setItem(KEY, id); } catch { /* chế độ riêng tư */ }",
-          "file": "apps/web/src/lib/giaoDien.ts",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): try { localStorage.setItem(KEY, id); } catch { /* chế độ riêng tư */ }",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/lib/kiemForm.ts|nuot:try { if (on) localStorage.setItem(KHOA, '1'); else localStorage.removeItem(KHOA); } catch { /* trình duyệt chặn lưu */ }",
-          "file": "apps/web/src/lib/kiemForm.ts",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): try { if (on) localStorage.setItem(KHOA, '1'); else localStorage.removeItem(KHOA); } catch { /* trìn",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/lib/kiemForm.ts|nuot:void api.post('/api/v1/validation-log/form', { entity, key: opt.key ?? '', screen: window.location.pathname, failed: msgs.map((title) => ({ code: opt.code ?? 'FORM-CHAN', title })) }).catch(() => undefined);",
-          "file": "apps/web/src/lib/kiemForm.ts",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): void api.post('/api/v1/validation-log/form', { entity, key: opt.key ?? '', screen: window.location.p",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/lib/mockStore.ts|nuot:} catch { /* bỏ qua: chế độ riêng tư / dữ liệu hỏng → dùng mẫu */ }",
-          "file": "apps/web/src/lib/mockStore.ts",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): } catch { /* bỏ qua: chế độ riêng tư / dữ liệu hỏng → dùng mẫu */ }",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/lib/mockStore.ts|nuot:const write = (rows: T[]) => { try { localStorage.setItem(key, JSON.stringify(rows)); } catch { /* bỏ qua */ } };",
-          "file": "apps/web/src/lib/mockStore.ts",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): const write = (rows: T[]) => { try { localStorage.setItem(key, JSON.stringify(rows)); } catch { /* b",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/lib/mockStore.ts|nuot:reset() { try { localStorage.removeItem(key); } catch { /* bỏ qua */ } },",
-          "file": "apps/web/src/lib/mockStore.ts",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): reset() { try { localStorage.removeItem(key); } catch { /* bỏ qua */ } },",
           "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
         },
         {
@@ -1416,18 +1063,6 @@
           "fp": "SC-LOG-2|apps/web/src/lib/tradeDocs.ts|nuot:try { localStorage.setItem(SRC_KEY + kind, s); } catch { /* bỏ qua */ }",
           "file": "apps/web/src/lib/tradeDocs.ts",
           "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): try { localStorage.setItem(SRC_KEY + kind, s); } catch { /* bỏ qua */ }",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/lib/workBranch.ts|nuot:try { localStorage.setItem(KEY, JSON.stringify(m)); } catch { /* trình duyệt chặn lưu */ }",
-          "file": "apps/web/src/lib/workBranch.ts",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): try { localStorage.setItem(KEY, JSON.stringify(m)); } catch { /* trình duyệt chặn lưu */ }",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
-          "fp": "SC-LOG-2|apps/web/src/main.tsx|nuot:} catch { /* máy chủ không trả lời: chạy như cũ */ }",
-          "file": "apps/web/src/main.tsx",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): } catch { /* máy chủ không trả lời: chạy như cũ */ }",
           "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
         },
         {
@@ -1565,54 +1200,6 @@
         }
       ]
     },
-    "SC-SIG-1": {
-      "title": "Mọi tệp framework (Kernel, Platform, hợp đồng, hạ tầng, kiến trúc, luật, phase) có chữ ký Johnny Chu - Chu Hoàng Anh (R-SIG-1)",
-      "ref": "R-SIG-1",
-      "debts": [
-        {
-          "fp": "SC-SIG-1|apps/api/src/modules/access/man-hinh.ts|apps/api/src/modules/access/man-hinh.ts",
-          "file": "apps/api/src/modules/access/man-hinh.ts",
-          "message": "tệp framework chưa có dấu [YYYY-MM-DD HH:MM AM/PM Johnny Chu - Chu Hoàng Anh] <MÃ> — <mô tả> (RULE-SIGNATURE §1)",
-          "why": "Tệp nằm trong dòng giữ chỗ của người khác (NT-HT-003 / PHASE-026) — đóng dấu khi dòng đó đóng (R-FLOW-3).",
-          "ref": "PHASE-040 · B10f (S040-26), 35-MAIN-SACH-SELFCHECK.md"
-        },
-        {
-          "fp": "SC-SIG-1|apps/api/src/modules/access/quyen-chi-nhanh.ts|apps/api/src/modules/access/quyen-chi-nhanh.ts",
-          "file": "apps/api/src/modules/access/quyen-chi-nhanh.ts",
-          "message": "tệp framework chưa có dấu [YYYY-MM-DD HH:MM AM/PM Johnny Chu - Chu Hoàng Anh] <MÃ> — <mô tả> (RULE-SIGNATURE §1)",
-          "why": "Tệp nằm trong dòng giữ chỗ của người khác (NT-HT-003 / PHASE-026) — đóng dấu khi dòng đó đóng (R-FLOW-3).",
-          "ref": "PHASE-040 · B10f (S040-26), 35-MAIN-SACH-SELFCHECK.md"
-        },
-        {
-          "fp": "SC-SIG-1|apps/api/src/modules/system/cong-cu.routes.ts|apps/api/src/modules/system/cong-cu.routes.ts",
-          "file": "apps/api/src/modules/system/cong-cu.routes.ts",
-          "message": "tệp framework chưa có dấu [YYYY-MM-DD HH:MM AM/PM Johnny Chu - Chu Hoàng Anh] <MÃ> — <mô tả> (RULE-SIGNATURE §1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-SIG-1|apps/api/src/modules/system/rule-contracts/sale-promo-v2.ts|apps/api/src/modules/system/rule-contracts/sale-promo-v2.ts",
-          "file": "apps/api/src/modules/system/rule-contracts/sale-promo-v2.ts",
-          "message": "tệp framework chưa có dấu [YYYY-MM-DD HH:MM AM/PM Johnny Chu - Chu Hoàng Anh] <MÃ> — <mô tả> (RULE-SIGNATURE §1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-SIG-1|docs/ops/TU-DONG-SUA-LOI.md|docs/ops/TU-DONG-SUA-LOI.md",
-          "file": "docs/ops/TU-DONG-SUA-LOI.md",
-          "message": "tệp framework chưa có dấu [YYYY-MM-DD HH:MM AM/PM Johnny Chu - Chu Hoàng Anh] <MÃ> — <mô tả> (RULE-SIGNATURE §1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-SIG-1|scripts/doi-khoa-bi-mat.mjs|scripts/doi-khoa-bi-mat.mjs",
-          "file": "scripts/doi-khoa-bi-mat.mjs",
-          "message": "tệp framework chưa có dấu [YYYY-MM-DD HH:MM AM/PM Johnny Chu - Chu Hoàng Anh] <MÃ> — <mô tả> (RULE-SIGNATURE §1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        }
-      ]
-    },
     "SC-SIG-2": {
       "title": "Dấu thay đổi đúng khuôn, người là người chỉ đạo — không phải agent / model (R-SIG-4, R-SIG-5)",
       "ref": "R-SIG-3",
@@ -1709,7 +1296,7 @@
           "ref": "#807 · trả trước 0.3.0"
         },
         {
-          "fp": "SC-SIG-2|packages/kernel/src/db/seed.ts|format:packages/kernel/src/db/seed.ts:217",
+          "fp": "SC-SIG-2|packages/kernel/src/db/seed.ts|format:packages/kernel/src/db/seed.ts:223",
           "file": "packages/kernel/src/db/seed.ts",
           "message": "dấu sai khuôn (cần [YYYY-MM-DD HH:MM AM/PM <người>] <MÃ> — <mô tả>): // [2026-11-19 kiennt] NT-DM-012 — loại thuế cố định (hiệu lực, căn cứ), đánh dấu mã cũ, khoá TK thuế TSCĐ (đóng góp)",
           "why": "Dấu cũ của người đóng góp sai khuôn (thường thiếu giờ). R-SIG-3 cấm sửa dấu cũ; dấu mới dùng scripts/ky-dau.mjs.",
@@ -2178,87 +1765,6 @@
       "ref": "R-BLOCK (docs/rules/RULE-BLOCKED.md §4, chủ dự án 2026-11-10) · S022-22 — nợ đo 2026-11-10; chủ mỗi màn trả khi chạm tệp (bọc BlockedHint)",
       "debts": [
         {
-          "fp": "SC-UI-1|apps/web/src/addins/spreadsheet-ai/SpreadsheetAiPage.tsx|!ds.data#1",
-          "file": "apps/web/src/addins/spreadsheet-ai/SpreadsheetAiPage.tsx",
-          "message": "<button disabled={!ds.data}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/addins/tro-ly/TroLyPage.tsx|!branch || run.isPending#1",
-          "file": "apps/web/src/addins/tro-ly/TroLyPage.tsx",
-          "message": "<button disabled={!branch || run.isPending}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/addins/tro-ly/TroLyPage.tsx|!branch || all.isPending#1",
-          "file": "apps/web/src/addins/tro-ly/TroLyPage.tsx",
-          "message": "<button disabled={!branch || all.isPending}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/components/BoThamSo.tsx|!ten.trim()#1",
-          "file": "apps/web/src/components/BoThamSo.tsx",
-          "message": "<button disabled={!ten.trim()}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/components/CayDonVi.tsx|!has#1",
-          "file": "apps/web/src/components/CayDonVi.tsx",
-          "message": "<button disabled={!has}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/components/CayDonVi.tsx|!pick#1",
-          "file": "apps/web/src/components/CayDonVi.tsx",
-          "message": "<button disabled={!pick}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/components/CayNhomHang.tsx|!ks.length#1",
-          "file": "apps/web/src/components/CayNhomHang.tsx",
-          "message": "<button disabled={!ks.length}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/components/DataGrid.tsx|sel.size === 0#1",
-          "file": "apps/web/src/components/DataGrid.tsx",
-          "message": "<button disabled={sel.size === 0}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/components/MaTraCuu.tsx|i >= ds.length - 1#1",
-          "file": "apps/web/src/components/MaTraCuu.tsx",
-          "message": "<button disabled={i >= ds.length - 1}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/components/MaTraCuu.tsx|i === 0#1",
-          "file": "apps/web/src/components/MaTraCuu.tsx",
-          "message": "<button disabled={i === 0}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/components/NhapExcelWizard.tsx|busy || !hop#1",
-          "file": "apps/web/src/components/NhapExcelWizard.tsx",
-          "message": "<button disabled={busy || !hop}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/components/RemedyView.tsx|rechecking#1",
-          "file": "apps/web/src/components/RemedyView.tsx",
-          "message": "<button disabled={rechecking}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/components/ReportPanel.tsx|!onExport#1",
-          "file": "apps/web/src/components/ReportPanel.tsx",
-          "message": "<button disabled={!onExport}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/components/ThungRacDanhMuc.tsx|!canWrite || busy#1",
-          "file": "apps/web/src/components/ThungRacDanhMuc.tsx",
-          "message": "<button disabled={!canWrite || busy}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/components/WhyPanel.tsx|!ack.valid#1",
-          "file": "apps/web/src/components/WhyPanel.tsx",
-          "message": "<button disabled={!ack.valid}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
           "fp": "SC-UI-1|apps/web/src/components/filters.tsx|disabled#1",
           "file": "apps/web/src/components/filters.tsx",
           "message": "<ListPicker disabled={disabled}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
@@ -2309,31 +1815,6 @@
           "ref": "#807 · trả trước 0.3.0"
         },
         {
-          "fp": "SC-UI-1|apps/web/src/components/ui.tsx|page <= 1#1",
-          "file": "apps/web/src/components/ui.tsx",
-          "message": "<button disabled={page <= 1}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/components/ui.tsx|page >= pages#1",
-          "file": "apps/web/src/components/ui.tsx",
-          "message": "<button disabled={page >= pages}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/components/voucher/VoucherListPage.tsx|!rows.length#1",
-          "file": "apps/web/src/components/voucher/VoucherListPage.tsx",
-          "message": "<button disabled={!rows.length}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/components/voucher/VoucherModal.tsx|!existing#1",
-          "file": "apps/web/src/components/voucher/VoucherModal.tsx",
-          "message": "<button disabled={!existing}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/components/voucher/VoucherModal.tsx|readOnly || saving#1",
-          "file": "apps/web/src/components/voucher/VoucherModal.tsx",
-          "message": "<button disabled={readOnly || saving}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
           "fp": "SC-UI-1|apps/web/src/features/access/ApiKeysPage.tsx|save.isPending || !name || !scopes.length#1",
           "file": "apps/web/src/features/access/ApiKeysPage.tsx",
           "message": "<button disabled={save.isPending || !name || !scopes.length}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
@@ -2352,11 +1833,6 @@
           "fp": "SC-UI-1|apps/web/src/features/access/UsersPage.tsx|!value.isNew#1",
           "file": "apps/web/src/features/access/UsersPage.tsx",
           "message": "<input disabled={!value.isNew}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/auth/LoginPage.tsx|busy || redirecting#1",
-          "file": "apps/web/src/features/auth/LoginPage.tsx",
-          "message": "<button disabled={busy || redirecting}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
         },
         {
           "fp": "SC-UI-1|apps/web/src/features/catalog/AccountsPage.tsx|!isNew#1",
@@ -2715,45 +2191,9 @@
           "message": "<button disabled={reason.trim().length < 3 || m.isPending}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
         },
         {
-          "fp": "SC-UI-1|apps/web/src/features/help/HuongDanPage.tsx|busy || (!pkg.preview.counts.new && !pkg.preview.counts.update && !pkg.preview.counts.placesChanged)#1",
-          "file": "apps/web/src/features/help/HuongDanPage.tsx",
-          "message": "<button disabled={busy || (!pkg.preview.counts.new && !pkg.preview.counts.update && !pkg.preview.c}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/help/HuongDanPage.tsx|true#1",
-          "file": "apps/web/src/features/help/HuongDanPage.tsx",
-          "message": "<option disabled={true}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/help/HuongDanPage.tsx|true#2",
-          "file": "apps/web/src/features/help/HuongDanPage.tsx",
-          "message": "<option disabled={true}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
           "fp": "SC-UI-1|apps/web/src/features/ledger/AccountingVouchersPage.tsx|!rows.length#1",
           "file": "apps/web/src/features/ledger/AccountingVouchersPage.tsx",
           "message": "<button disabled={!rows.length}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/policy/LineageTab.tsx|!doc.trim()#1",
-          "file": "apps/web/src/features/policy/LineageTab.tsx",
-          "message": "<button disabled={!doc.trim()}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/policy/RegistryTab.tsx|!cursor.length#1",
-          "file": "apps/web/src/features/policy/RegistryTab.tsx",
-          "message": "<button disabled={!cursor.length}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/policy/RegistryTab.tsx|d.next == null#1",
-          "file": "apps/web/src/features/policy/RegistryTab.tsx",
-          "message": "<button disabled={d.next == null}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
         },
         {
           "fp": "SC-UI-1|apps/web/src/features/posting/PaymentMethodsPage.tsx|!value.isNew#1",
@@ -2764,123 +2204,6 @@
           "fp": "SC-UI-1|apps/web/src/features/posting/PaymentMethodsPage.tsx|Boolean(v.bankAccountCode) && !v.partnerCode && !transit#1",
           "file": "apps/web/src/features/posting/PaymentMethodsPage.tsx",
           "message": "<AccountPicker disabled={Boolean(v.bankAccountCode) && !v.partnerCode && !transit}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/AccountingProfilePage.tsx|publish.isPending || v.note.trim().length < 5#1",
-          "file": "apps/web/src/features/system/AccountingProfilePage.tsx",
-          "message": "<button disabled={publish.isPending || v.note.trim().length < 5}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/CatalogRulesPage.tsx|reason.trim().length < WARN_ACK_MIN_REASON || save.isPending#1",
-          "file": "apps/web/src/features/system/CatalogRulesPage.tsx",
-          "message": "<button disabled={reason.trim().length < WARN_ACK_MIN_REASON || save.isPending}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/CatalogRulesPage.tsx|!t.title.trim() || !t.why.trim() || review.isPending#1",
-          "file": "apps/web/src/features/system/CatalogRulesPage.tsx",
-          "message": "<button disabled={!t.title.trim() || !t.why.trim() || review.isPending}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/CatalogRulesPage.tsx|t.note.trim().length < WARN_ACK_MIN_REASON || review.isPending#1",
-          "file": "apps/web/src/features/system/CatalogRulesPage.tsx",
-          "message": "<button disabled={t.note.trim().length < WARN_ACK_MIN_REASON || review.isPending}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/ConfigChangeForm.tsx|!dateOk || preview.isFetching#1",
-          "file": "apps/web/src/features/system/ConfigChangeForm.tsx",
-          "message": "<button disabled={!dateOk || preview.isFetching}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/ConformancePage.tsx|!ok || send.isPending#1",
-          "file": "apps/web/src/features/system/ConformancePage.tsx",
-          "message": "<button disabled={!ok || send.isPending}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/LoiHeThongPage.tsx|!quanTri || tuSua.isPending#1",
-          "file": "apps/web/src/features/system/LoiHeThongPage.tsx",
-          "message": "<input disabled={!quanTri || tuSua.isPending}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/PrintProfilePage.tsx|!editable#1",
-          "file": "apps/web/src/features/system/PrintProfilePage.tsx",
-          "message": "<input disabled={!editable}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/PrintProfilePage.tsx|!editable#2",
-          "file": "apps/web/src/features/system/PrintProfilePage.tsx",
-          "message": "<select disabled={!editable}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/PrintProfilePage.tsx|!editable#3",
-          "file": "apps/web/src/features/system/PrintProfilePage.tsx",
-          "message": "<input disabled={!editable}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/PrintProfilePage.tsx|!editable#4",
-          "file": "apps/web/src/features/system/PrintProfilePage.tsx",
-          "message": "<input disabled={!editable}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/PrintProfilePage.tsx|!editable#5",
-          "file": "apps/web/src/features/system/PrintProfilePage.tsx",
-          "message": "<input disabled={!editable}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
-          "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
-          "ref": "#807 · trả trước 0.3.0"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/PrintTemplatesPage.tsx|save.isPending || !enabled || x.screen#1",
-          "file": "apps/web/src/features/system/PrintTemplatesPage.tsx",
-          "message": "<input disabled={save.isPending || !enabled || x.screen}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/PrintTemplatesPage.tsx|saving || signs.some((s) => !s.title.trim())#1",
-          "file": "apps/web/src/features/system/PrintTemplatesPage.tsx",
-          "message": "<button disabled={saving || signs.some((s) => !s.title.trim())}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/PrintTemplatesPage.tsx|v.formNote === ''#1",
-          "file": "apps/web/src/features/system/PrintTemplatesPage.tsx",
-          "message": "<input disabled={v.formNote === ''}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/ReviewBoardPage.tsx|!b#1",
-          "file": "apps/web/src/features/system/ReviewBoardPage.tsx",
-          "message": "<button disabled={!b}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/TenantPage.tsx|true#1",
-          "file": "apps/web/src/features/system/TenantPage.tsx",
-          "message": "<input disabled={true}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/TenantPage.tsx|!editable#1",
-          "file": "apps/web/src/features/system/TenantPage.tsx",
-          "message": "<input disabled={!editable}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/TenantPage.tsx|!editable#2",
-          "file": "apps/web/src/features/system/TenantPage.tsx",
-          "message": "<input disabled={!editable}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/TenantPage.tsx|!editable#3",
-          "file": "apps/web/src/features/system/TenantPage.tsx",
-          "message": "<input disabled={!editable}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/features/system/TenantPage.tsx|save.isPending || !v.name.trim()#1",
-          "file": "apps/web/src/features/system/TenantPage.tsx",
-          "message": "<button disabled={save.isPending || !v.name.trim()}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
         },
         {
           "fp": "SC-UI-1|apps/web/src/features/vouchers/CashVoucherForm.tsx|dis || isBank#1",
@@ -3294,11 +2617,6 @@
           "message": "<input disabled={readOnly}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
         },
         {
-          "fp": "SC-UI-1|apps/web/src/layout/MobileNav.tsx|true#1",
-          "file": "apps/web/src/layout/MobileNav.tsx",
-          "message": "<div disabled={true}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
           "fp": "SC-UI-1|apps/web/src/phan-he/ban-hang/sales/SalesDetailPage.tsx|!d#1",
           "file": "apps/web/src/phan-he/ban-hang/sales/SalesDetailPage.tsx",
           "message": "<PrintButton disabled={!d}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
@@ -3317,11 +2635,6 @@
           "fp": "SC-UI-1|apps/web/src/phan-he/ban-hang/sales/SalesSummaryPage.tsx|!d#1",
           "file": "apps/web/src/phan-he/ban-hang/sales/SalesSummaryPage.tsx",
           "message": "<PrintButton disabled={!d}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
-        },
-        {
-          "fp": "SC-UI-1|apps/web/src/phan-he/dev/nhat-ky/NhatKyPage.tsx|!query#1",
-          "file": "apps/web/src/phan-he/dev/nhat-ky/NhatKyPage.tsx",
-          "message": "<button disabled={!query}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
         },
         {
           "fp": "SC-UI-1|apps/web/src/phan-he/ke-toan/closing/ClosingPage.tsx|r.status !== 'posted'#1",
@@ -4586,11 +3899,6 @@
           "fp": "SC-UI-2|apps/web/src/features/documents/SaleDocumentForm.tsx|apps/web/src/features/documents/SaleDocumentForm.tsx",
           "file": "apps/web/src/features/documents/SaleDocumentForm.tsx",
           "message": "form chưa có bản đồ lỗi SaleDocumentForm.failure-map.json — dựng khung: node ../bizcity-platform/tools/failure-check.mjs --repo . --scaffold apps/web/src/features/documents/SaleDocumentForm.tsx --code <MÃ MÀN> --flow <luồng> --write (AGENTS.md \"Màn có ghi dữ liệu\")"
-        },
-        {
-          "fp": "SC-UI-2|apps/web/src/features/system/ConfigChangeForm.tsx|apps/web/src/features/system/ConfigChangeForm.tsx",
-          "file": "apps/web/src/features/system/ConfigChangeForm.tsx",
-          "message": "form chưa có bản đồ lỗi ConfigChangeForm.failure-map.json — dựng khung: node ../bizcity-platform/tools/failure-check.mjs --repo . --scaffold apps/web/src/features/system/ConfigChangeForm.tsx --code <MÃ MÀN> --flow <luồng> --write (AGENTS.md \"Màn có ghi dữ liệu\")"
         },
         {
           "fp": "SC-UI-2|apps/web/src/features/vouchers/CashVoucherForm.tsx|apps/web/src/features/vouchers/CashVoucherForm.tsx",

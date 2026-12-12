@@ -1,4 +1,5 @@
 # Tự động phát hiện – sửa – dựng lại lỗi (con dev)
+<!-- [2026-12-11 08:26 PM Johnny Chu - Chu Hoàng Anh] SIG-1-KY — chữ ký kiến trúc (R-SIG-1, SC-SIG-1); tệp do người đóng góp viết, chủ dự án ký nhận vào framework 11/12 -->
 
 > Viết 25/11/2026. Mục tiêu: lỗi xảy ra trên **con dev** (tester đang test, hoặc lúc demo) được **phát hiện ngay**, **gom theo phân hệ**,
 > **sửa tự động hoặc bấm sửa**, đẩy code lên nhánh **`dev`**, rồi **dựng lại** con dev — không phải ai ngồi canh.

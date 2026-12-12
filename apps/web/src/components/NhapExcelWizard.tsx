@@ -136,7 +136,7 @@ export function NhapExcelWizard({ loai, onClose }: { loai: NhapLoai; onClose: ()
   }).filter((r): r is Record<string, string> => r !== null), [aoa, headRow, map, defaults, loai.fields]);
 
   const thieuBatBuoc = loai.fields.filter((f) => f.required === true && map[f.key] == null && !defaults[f.key]);
-  const nhoCach = () => { try { localStorage.setItem(memKey(loai.id), JSON.stringify({ map, headers, defaults, mode } satisfies Saved)); } catch { /* bỏ qua */ } };
+  const nhoCach = () => { try { localStorage.setItem(memKey(loai.id), JSON.stringify({ map, headers, defaults, mode } satisfies Saved)); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ } };
 
   const kiemTra = async () => {
     setBusy(true); setErr(null); setCheck(null);
@@ -163,7 +163,7 @@ export function NhapExcelWizard({ loai, onClose }: { loai: NhapLoai; onClose: ()
       {step > 0 && step < 3 && <button className="btn" disabled={busy} onClick={() => { setStep(step - 1); setOnly(''); }}>Quay lại</button>}
       {step === 0 && <button className="btn btn-primary" disabled={!book || !rows.length} onClick={() => setStep(1)} title={!book ? 'Chọn tệp trước' : !rows.length ? 'Sheet không có dòng dữ liệu' : ''}>Tiếp tục</button>}
       {step === 1 && <button className="btn btn-primary" disabled={busy || thieuBatBuoc.length > 0} title={thieuBatBuoc.length ? `Chưa ghép cột bắt buộc: ${thieuBatBuoc.map((f) => f.header).join(', ')}` : ''} onClick={() => void kiemTra()}>{busy ? 'Đang kiểm tra…' : 'Kiểm tra dữ liệu'}</button>}
-      {step === 2 && <button className="btn btn-primary" disabled={busy || !hop} onClick={() => void ghi()}>{busy ? 'Đang nhập…' : `Nhập ${hop.toLocaleString('vi-VN')} dòng hợp lệ`}</button>}
+      {step === 2 && <button className="btn btn-primary" disabled={busy || !hop} title={!busy && !hop ? 'Không có dòng hợp lệ để nhập — quay lại sửa các dòng lỗi' : undefined} onClick={() => void ghi()}>{busy ? 'Đang nhập…' : `Nhập ${hop.toLocaleString('vi-VN')} dòng hợp lệ`}</button>}
       {step === 3 && <Link className="btn btn-primary" to={loai.listPath} onClick={onClose}>Mở danh sách {loai.title.toLowerCase()}</Link>}
       <button className="btn" onClick={onClose}>{step === 3 ? 'Đóng' : 'Huỷ bỏ'}</button>
     </>
@@ -302,3 +302,4 @@ export function NutNhapExcel({ loai, disabled, label = 'Nhập Excel' }: { loai:
     </>
   );
 }
+// [2026-12-11 11:54 PM Johnny Chu - Chu Hoàng Anh] UI-1-THANH-PHAN — R-BLOCK-1: nút bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)

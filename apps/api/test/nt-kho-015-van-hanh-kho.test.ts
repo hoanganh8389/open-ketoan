@@ -1,4 +1,4 @@
-// [2026-12-10 kiennt] NGHIEM-THU — test phiếu NT-KHO-015: KHO11 Vận hành kho — cận date, điều chuyển trong kỳ, lệch điều chuyển (đóng góp)
+// [2026-12-10 kiennt] NGHIEM-THU — test phiếu NT-KHO-015: KHO12 Kiểm soát nội bộ — cận date, điều chuyển trong kỳ, lệch điều chuyển (đóng góp)
 /**
  * Kho TK nhập 3 lô của mã VH-SUA: LA hạn hôm nay + 5 ngày (10 lon), LB hạn + 60 ngày (10 lon), LC đã hết hạn 2 ngày (2 lon).
  *  - Cận date (/api/v1/lots expWithin=30): có LA, LC; không có LB.
@@ -51,7 +51,7 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(async () => { await ctx.app.close(); });
 
-describe('NT-KHO-015 — Vận hành kho (KHO11)', () => {
+describe('NT-KHO-015 — Kiểm soát nội bộ (KHO12)', () => {
   it('cận date: lô còn ≤ 30 ngày và lô hết hạn còn tồn; lô còn 60 ngày không có', async () => {
     const ds = ok<{ lotNo: string; daysLeft: number; stock: number; branch: string }[]>(await call(ctx, 'GET', `/api/v1/lots${qs({ split: '1', stock: '1', expWithin: '30', branchCodes: 'TK' })}`));
     const m = Object.fromEntries(ds.filter((l) => l.stock > 0).map((l) => [l.lotNo, [l.daysLeft, l.stock]]));

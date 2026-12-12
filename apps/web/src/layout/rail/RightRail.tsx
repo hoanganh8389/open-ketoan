@@ -6,10 +6,9 @@
  *  - Nội dung đi theo nhóm đang làm (`active`), đổi nhóm là việc và lối tắt đổi theo.
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Bell, ClipboardCheck, ListChecks, PanelRightClose, Pin, PinOff, Sparkles, type LucideIcon } from 'lucide-react';
+import { ClipboardCheck, ListChecks, PanelRightClose, Pin, PinOff, Sparkles, type LucideIcon } from 'lucide-react';
 import { datChoChua, useOGanThemHien } from './oGanThem';
 import type { MenuItem } from '@ketoan/contracts';
-import { ThongBaoPanel, useThongBao } from '../ThongBao';
 import type { GonGroup } from '../menu-gon';
 import { TroLyPanel } from './TroLyPanel';
 import { ViecPanel } from './ViecPanel';
@@ -32,14 +31,13 @@ export function RightRail({ menu, groups, active, assistant }: { menu: MenuItem[
   const root = useRef<HTMLDivElement>(null);
   const timer = useRef<number | undefined>(undefined);
   const viec = useViec();
-  const tb = useThongBao(open === 'thong-bao');
 
   const close = () => setOpen(null);
   const [rong, setRong] = useState(readRong);
   const ganMo = Boolean(open?.startsWith('gan:'));
   // Bấm một việc, một màn: mở màn đó và thu bảng để nhường chỗ (đã ghim thì giữ).
   const onGo = () => { if (!pinned) close(); };
-  const togglePin = () => setPinned((v) => { try { localStorage.setItem(PIN_KEY, v ? '0' : '1'); } catch { /* chế độ riêng tư */ } return !v; });
+  const togglePin = () => setPinned((v) => { try { localStorage.setItem(PIN_KEY, v ? '0' : '1'); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ } return !v; });
 
   // Đang gõ dở trong bảng thì không tự thu kẻo mất chỗ đang gõ.
   const busy = () => { const el = document.activeElement; return el instanceof HTMLInputElement && Boolean(el.value) && Boolean(root.current?.contains(el)); };
@@ -112,11 +110,7 @@ export function RightRail({ menu, groups, active, assistant }: { menu: MenuItem[
       key: 'tro-ly', label: 'Trợ lý', icon: Sparkles, ai: true, hint: 'Trợ lý: việc nên làm, lối tắt, tìm màn và hướng dẫn',
       body: <TroLyPanel menu={menu} items={viec.items} group={active} onShowViec={() => setOpen('viec')} onGo={onGo} />,
     }] : []),
-    {
-      key: 'thong-bao', label: 'Thông báo', icon: Bell, hint: tb.unread ? `Thông báo: ${tb.unread} chưa đọc` : 'Thông báo',
-      badge: tb.unread ? { text: String(tb.unread), tone: 'info' } : null,
-      body: <ThongBaoPanel tb={tb} onGo={onGo} />,
-    },
+    // [2026-12-10 06:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 S046-5e-1 — Q046-16 = a: Thông báo chuyển sang chuông của lõi trên thanh trên cùng (layout/ThongBao.tsx); thanh mép phải còn Việc cần làm, Trợ lý
   ];
   const cur = panels.find((p) => p.key === open);
 

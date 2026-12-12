@@ -132,7 +132,13 @@
     },
     {
       "key": "de-nghi-dieu-chuyen:duyet",
-      "label": "Đề nghị điều chuyển — duyệt (lập phiếu chuyển kho KHO01), từ chối",
+      "label": "Đề nghị điều chuyển — duyệt, lập phiếu chuyển kho KHO01 nháp, từ chối",
+      "risk": "low",
+      "module": "de-nghi-dieu-chuyen"
+    },
+    {
+      "key": "de-nghi-dieu-chuyen:duyet-nhan",
+      "label": "Đề nghị điều chuyển — shop nhận duyệt / từ chối đề nghị chuyển về chi nhánh mình (máy bán)",
       "risk": "low",
       "module": "de-nghi-dieu-chuyen"
     },
@@ -1169,6 +1175,18 @@
       "module": "pos"
     },
     {
+      "key": "pos:einvoice-issue",
+      "label": "Hoá đơn POS chờ phát hành (BH27, NT-BH-110 — công tắc BH17): xem, sửa đơn chờ (sổ sửa theo, phiếu thu thêm / chi trả lại phần chênh), bấm phát hành sang website",
+      "risk": "high",
+      "module": "pos"
+    },
+    {
+      "key": "pos:einvoice-result",
+      "label": "Website báo kết quả phát hành hoá đơn đơn chờ (NT-BH-110) — khoá cài đặt website, phạm vi documents:write; không gán cho người dùng",
+      "risk": "low",
+      "module": "pos"
+    },
+    {
       "key": "pos:kenh-ban-lap",
       "label": "Kênh bán hàng — thêm kênh (NT-BH-031)",
       "risk": "low",
@@ -1196,6 +1214,12 @@
       "key": "pos:offline-approve",
       "label": "Duyệt đơn bán lúc mất mạng bị lệch (NT-BH-077: bản khuyến mại cũ, tính lại khác, giá / tổng khác, hết lượt, sai kênh, quá tồn) — xác nhận đã xem, chấp nhận số đã thu",
       "risk": "high",
+      "module": "pos"
+    },
+    {
+      "key": "pos:online",
+      "label": "Bot bán hàng online (khoá API riêng, NT-BH-109): đọc tồn / giá / CTKM của cửa hàng, đẩy đơn online chờ vào máy bán — không bán, không ghi sổ",
+      "risk": "low",
       "module": "pos"
     },
     {
@@ -1694,6 +1718,7 @@
         "conformance:read",
         "conformance:run",
         "de-nghi-dieu-chuyen:duyet",
+        "de-nghi-dieu-chuyen:duyet-nhan",
         "de-nghi-dieu-chuyen:lap",
         "de-nghi-dieu-chuyen:xem",
         "documents:read",
@@ -1851,6 +1876,7 @@
         "phieu-ban:giao-hang-sua",
         "phieu-ban:read",
         "phieu-ban:write",
+        "pos:einvoice-issue",
         "pos:kenh-ban-lap",
         "pos:kenh-ban-sua",
         "pos:promo-alert-handle",
@@ -2029,6 +2055,7 @@
         "conformance:read",
         "conformance:run",
         "de-nghi-dieu-chuyen:duyet",
+        "de-nghi-dieu-chuyen:duyet-nhan",
         "de-nghi-dieu-chuyen:lap",
         "de-nghi-dieu-chuyen:xem",
         "documents:bypass-date-lock",
@@ -2203,6 +2230,7 @@
         "phieu-ban:order-approve",
         "phieu-ban:read",
         "phieu-ban:write",
+        "pos:einvoice-issue",
         "pos:kenh-ban-lap",
         "pos:kenh-ban-sua",
         "pos:kenh-ban-xoa",
@@ -2365,6 +2393,7 @@
       "admin": false,
       "permissions": [
         "catalog:read",
+        "de-nghi-dieu-chuyen:duyet-nhan",
         "de-nghi-dieu-chuyen:lap",
         "de-nghi-dieu-chuyen:xem",
         "kho:chuyen-kho-lap",
@@ -2609,6 +2638,7 @@
       "mua-hang:tra-ncc-huy",
       "mua-hang:tra-ncc-lap",
       "mua-hang:tra-ncc-xem",
+      "pos:einvoice-result",
       "quy:bao-co-duyet",
       "quy:bao-co-huy",
       "quy:bao-co-lap",

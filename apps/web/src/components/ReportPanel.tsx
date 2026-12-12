@@ -40,7 +40,7 @@ const MIN_W = 160;
 const readWidth = () => {
   try { const v = localStorage.getItem(WIDTH_KEY); const w = Number(v); return v !== null && (w === 0 || (w >= MIN_W && w <= 600)) ? w : DEFAULT_W; } catch { return DEFAULT_W; }
 };
-const saveWidth = (w: number) => { try { localStorage.setItem(WIDTH_KEY, String(w)); } catch { /* bỏ qua */ } };
+const saveWidth = (w: number) => { try { localStorage.setItem(WIDTH_KEY, String(w)); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ } };
 // [2026-12-07 03:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8: cột trái (`cotTrai`) theo khung Nhóm hàng của DM10 — thẻ riêng, nút « thu gọn ở đầu cột,
 // thu gọn còn nút dọc "» …" để mở lại, kéo mép phải để giãn / co; nhớ theo máy, mọi khung đang mở cùng đổi (đóng góp)
 const COT_MO_KEY = 'ketoan.rp.cot-mo';
@@ -139,7 +139,7 @@ export function ReportSideLayout({ panel, children, boThamSo, ghim: ghimCo, cotT
   const reg = useCallback((b: BranchBridge | null) => { bridge.current = b; setCoCN(Boolean(b)); }, []);
   const khoiBo = boThamSo || coCN ? <BoThamSo {...(boThamSo ?? {})} bridge={bridge} /> : null;
   panel = <BranchBridgeCtx.Provider value={reg}>{panel}</BranchBridgeCtx.Provider>;
-  const doiGhim = () => { const g = !ghim; setGhim(g); setMo(false); try { localStorage.setItem(GHIM_KEY, g ? '1' : '0'); } catch { /* bỏ qua */ } };
+  const doiGhim = () => { const g = !ghim; setGhim(g); setMo(false); try { localStorage.setItem(GHIM_KEY, g ? '1' : '0'); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ } };
   // Tóm tắt tham số: đọc lại sau khi vẽ và khi đóng ngăn kéo.
   useEffect(() => { if (ghim) return; const t = setTimeout(() => setTt(doc()), 300); return () => clearTimeout(t); }, [ghim, mo, bo.ky, bo.cn]);
   // [2026-11-11 Nguyễn Văn Thủy] màn đổi tham số bằng mã (bấm tờ khai đã lưu, mở từ danh sách…): đọc lại tóm tắt khi bảng tham số vẽ lại (đóng góp)
@@ -377,12 +377,12 @@ export function BranchCheckList({ value, onChange, onRestore }: { value: string;
     try {
       const v = localStorage.getItem(keyRef.current);
       if (v && v !== BRANCH_NONE && v !== value) (onRestore ?? onChange)(v);
-    } catch { /* bỏ qua */ }
+    } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — dùng mặc định */ }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
     if (!restored.current || value === BRANCH_NONE) return;
-    try { if (value) localStorage.setItem(keyRef.current, value); else localStorage.removeItem(keyRef.current); } catch { /* bỏ qua */ }
+    try { if (value) localStorage.setItem(keyRef.current, value); else localStorage.removeItem(keyRef.current); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ }
   }, [value]);
 
   const q = text.trim().toLowerCase();
@@ -464,7 +464,7 @@ export function SideActions({ onSearch, onExport, busy, print }: { onSearch: () 
     <div className="rp-actions">
       <button type="button" className="btn btn-primary" onClick={search} disabled={busy}><Search size={14} /> Tìm kiếm</button>
       <div className="rp-actions-row">
-        <button type="button" className="btn" onClick={onExport} disabled={!onExport}><FileSpreadsheet size={14} /> Xuất</button>
+        <button type="button" className="btn" onClick={onExport} disabled={!onExport} title={onExport ? undefined : 'Báo cáo này chưa có xuất Excel'}><FileSpreadsheet size={14} /> Xuất</button>
         {print ?? <button type="button" className="btn nut-in-thanh" onClick={() => window.print()}><Printer size={14} /> In</button>}
       </div>
     </div>
@@ -545,12 +545,12 @@ export function PanelBranchList({ value, onChange, warehouses }: { value: string
     if (whRestored.current || !whChange) return;
     whRestored.current = true;
     if (whValue) return;
-    try { const v = localStorage.getItem(whKey(pathname)); if (v) { setWhDraft(v); whChange(v); } } catch { /* bỏ qua */ }
+    try { const v = localStorage.getItem(whKey(pathname)); if (v) { setWhDraft(v); whChange(v); } } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — dùng mặc định */ }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
     if (!whRestored.current || !whChange) return;
-    try { if (whDraft) localStorage.setItem(whKey(pathname), whDraft); else localStorage.removeItem(whKey(pathname)); } catch { /* bỏ qua */ }
+    try { if (whDraft) localStorage.setItem(whKey(pathname), whDraft); else localStorage.removeItem(whKey(pathname)); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ }
   }, [whDraft, pathname, whChange]);
   // Bỏ chi nhánh (ở thẻ nào cũng vậy) thì kho của chi nhánh đó rời khỏi danh sách kho đã chọn.
   const khoDs = useKhoLoc();
@@ -571,7 +571,7 @@ export function PanelBranchList({ value, onChange, warehouses }: { value: string
   // Thẻ Danh sách tự nhớ chi nhánh đã tích (BranchCheckList); đang ở thẻ Cây thì nhớ ở đây, cùng một chỗ lưu.
   useEffect(() => {
     if (tab !== 'tree' || draft === BRANCH_NONE) return;
-    try { if (draft) localStorage.setItem(pickedKey(pathname), draft); else localStorage.removeItem(pickedKey(pathname)); } catch { /* bỏ qua */ }
+    try { if (draft) localStorage.setItem(pickedKey(pathname), draft); else localStorage.removeItem(pickedKey(pathname)); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ }
   }, [tab, draft, pathname]);
   // [2026-11-25 Nguyễn Văn Thủy] bảng bộ lọc gọn: chi nhánh chỉ hiện một dòng tóm tắt, bấm mới mở cây / danh sách / kho (đóng góp)
   const { data: dsCN = [] } = useBranches();
@@ -698,3 +698,4 @@ export function WarehouseCheckList({ branches, value, onChange }: { branches: st
     </div>
   );
 }
+// [2026-12-11 11:54 PM Johnny Chu - Chu Hoàng Anh] UI-1-THANH-PHAN — R-BLOCK-1: nút bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)

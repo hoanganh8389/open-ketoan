@@ -28,6 +28,8 @@ export interface TradeLine {
   taxCode?: string;
   taxAmount?: number;
   isGift?: boolean;
+  /** Phiếu bán: dòng không xuất hoá đơn — Ghi xong tách sang bill Z (số + "Z", cùng khách). */
+  z?: boolean;
   /** Chuyển kho: số lô, hạn dùng, số thực nhận (in phiếu). */
   lotNo?: string;
   expDate?: string;

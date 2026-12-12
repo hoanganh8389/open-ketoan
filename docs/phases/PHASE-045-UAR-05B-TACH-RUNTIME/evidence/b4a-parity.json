@@ -1,32 +1,32 @@
 {
  "schema": "phase-045-b4a-parity@1",
- "commit": "910d726843a68584cffb350b1122192706dde635",
- "source_dirty": true,
- "started": "2026-12-08T18:41:05.485Z",
- "finished": "2026-12-08T21:34:31.995Z",
+ "commit": "4efe895eec680e25822fd5d273054332a1c4697f",
+ "source_dirty": false,
+ "started": "2026-12-11T10:40:35.887Z",
+ "finished": "2026-12-11T15:49:59.858Z",
  "scope": "full",
  "runs": {
   "cu": {
    "config": "apps/api/vitest.config.ts",
    "db": "ketoan_test_b4_cu",
-   "total": 3590,
-   "passed": 3500,
-   "failed": 9,
-   "skipped": 81,
+   "total": 3760,
+   "passed": 3726,
+   "failed": 4,
+   "skipped": 30,
    "file_errors": [],
    "exit_code": 1,
-   "duration_ms": 5643460
+   "duration_ms": 7745282
   },
   "uar": {
    "config": "apps/api/vitest.uar.config.ts",
    "db": "ketoan_test_b4_uar",
-   "total": 3590,
-   "passed": 3540,
-   "failed": 11,
-   "skipped": 39,
+   "total": 3760,
+   "passed": 3708,
+   "failed": 4,
+   "skipped": 48,
    "file_errors": [],
    "exit_code": 1,
-   "duration_ms": 4761169
+   "duration_ms": 10817362
   }
  },
  "sentinel": {
@@ -36,126 +36,103 @@
  },
  "regressions": [
   {
-   "case": "test/diagnostics.test.ts › Tự chẩn đoán health/ready (L1): công khai, migration đủ, trigger bảo vệ sổ còn, CSDL ghi được",
-   "uar": "failed"
-  },
-  {
-   "case": "test/nt-bh-050-voucher-du-nhu-cu.test.ts › NT-BH-050 — voucher đủ như phần mềm cũ §3 dòng 1 (V1): voucher TGS giảm 10% tối đa 20.000 — đơn 300.000 trừ 20.000 (trần), đơn 100.000 trừ 10.000; màn thấy \"Giảm 10%, tối đa 20.000đ\"",
+   "case": "test/hang-viec.test.ts › T030-QUEUE-1 · ánh xạ trạng thái bốn nguồn đúng nhóm và cờ theo PHASE-030 · 23 §1.2; chứng từ đã xong không có mặt",
    "uar": "pending"
   },
   {
-   "case": "test/nt-bh-050-voucher-du-nhu-cu.test.ts › NT-BH-050 — voucher đủ như phần mềm cũ §3 dòng 2 (V2): sinh lô 20 mã không gắn SĐT (tiền tố HE) — mỗi khách tối đa 1 mã: khách A dùng mã 1 được, mã 2 bị chặn; khách B dùng mã 2 được",
+   "case": "test/hang-viec.test.ts › T030-QUEUE-2 · tổng hợp và tuổi summary: đếm đúng, các bucket tuổi cộng lại bằng tổng của từng nguồn",
    "uar": "pending"
   },
   {
-   "case": "test/nt-bh-050-voucher-du-nhu-cu.test.ts › NT-BH-050 — voucher đủ như phần mềm cũ §3 dòng 3: cửa hàng áp dụng — đợt chỉ cho CN02, dùng ở CN01 → VOUCHER_NOT_APPLICABLE",
+   "case": "test/hang-viec.test.ts › T030-QUEUE-2 · tổng hợp và tuổi mốc tuổi: 2 ngày → d3; 6 ngày → d7; 9 ngày → over7; việc cũ nhất",
    "uar": "pending"
   },
   {
-   "case": "test/nt-bh-050-voucher-du-nhu-cu.test.ts › NT-BH-050 — voucher đủ như phần mềm cũ §3 dòng 4 (V5): mua 3 Biomil (ngưỡng 2) phát voucher lần mua sau; trả 1 → còn 2, giữ; trả thêm 1 → còn 1, thu hồi; giao lại sự kiện không cộng hai lần",
+   "case": "test/hang-viec.test.ts › T030-QUEUE-2 · tổng hợp và tuổi lọc theo nguồn và chi nhánh",
    "uar": "pending"
   },
   {
-   "case": "test/nt-bh-050-voucher-du-nhu-cu.test.ts › NT-BH-050 — voucher đủ như phần mềm cũ lệch chuẩn: đợt đã phát mã không đổi % / trần; tiền tố sai bị chặn; khuôn % thiếu phần trăm bị chặn",
+   "case": "test/hang-viec.test.ts › T030-QUEUE-3 · việc của tôi người lập (kế toán): thấy nháp, bị trả lại, chờ duyệt của mình; việc cần quyền ghi",
    "uar": "pending"
   },
   {
-   "case": "test/nt-bh-094-sua-loi-kiem-thu-pos.test.ts › NT-BH-094 S2 / S3 — thẻ Kiểm soát đọc chương trình BH12; Giảm KM bảng điều hành (máy chủ) §3 bước 2: đơn có quà theo BH12 → CT094 trong \"đang chạy\" (và sắp hết hạn), không có \"Không có bản hiệu lực\"",
+   "case": "test/hang-viec.test.ts › T030-QUEUE-3 · việc của tôi kế toán trưởng: thấy việc cấp 1 của người khác, không thấy việc do chính mình lập",
+   "uar": "pending"
+  },
+  {
+   "case": "test/hang-viec.test.ts › T030-QUEUE-3 · việc của tôi người xem (documents:read): không có việc cần quyền ghi, không thấy việc của người khác",
+   "uar": "pending"
+  },
+  {
+   "case": "test/hang-viec.test.ts › T030-QUEUE-3 · việc của tôi chủ đơn vị: thấy cả hai cấp duyệt",
+   "uar": "pending"
+  },
+  {
+   "case": "test/hang-viec.test.ts › T030-QUEUE-3 · việc của tôi buildMine (hàm thuần): cờ blocked / held chỉ hiện cho người có documents:write",
+   "uar": "pending"
+  },
+  {
+   "case": "test/hang-viec.test.ts › T030-QUEUE-4 · cô lập đơn vị đơn vị này không thấy việc của đơn vị kia, và ngược lại",
+   "uar": "pending"
+  },
+  {
+   "case": "test/hang-viec.test.ts › T030-QUEUE-5 · view chỉ đọc INSERT / UPDATE / DELETE vào bizcity_read.document_queue bị từ chối",
+   "uar": "pending"
+  },
+  {
+   "case": "test/hang-viec.test.ts › T030-QUEUE-6 · phân trang theo con trỏ không lặp, không sót kể cả khi nhiều dòng cùng thời điểm; thứ tự cũ nhất trước",
+   "uar": "pending"
+  },
+  {
+   "case": "test/hang-viec.test.ts › T030-QUEUE-6 · phân trang theo con trỏ limit > 100 và con trỏ sai bị từ chối",
+   "uar": "pending"
+  },
+  {
+   "case": "test/hang-viec.test.ts › T030-QUEUE-6 · phân trang theo con trỏ lọc: nhóm, cờ, tuổi, chữ trong số chứng từ",
+   "uar": "pending"
+  },
+  {
+   "case": "test/hang-viec.test.ts › T030-QUEUE-7 · quy mô và chỉ mục 3.000 phiếu mua đã duyệt + 40 nháp: summary trong ngân sách, nhánh phiếu mua dùng chỉ mục trạng thái",
+   "uar": "pending"
+  },
+  {
+   "case": "test/preset.test.ts › Preset cài nhanh --list và --dry-run (xem trước ở máy chủ) không ghi gì",
    "uar": "skipped"
   },
   {
-   "case": "test/nt-bh-094-sua-loi-kiem-thu-pos.test.ts › NT-BH-094 S2 / S3 — thẻ Kiểm soát đọc chương trình BH12; Giảm KM bảng điều hành (máy chủ) cảnh báo nhầm cũ tự Đã xử lý \"Hết điều kiện\" (có lịch sử), không đếm vào chưa xử lý; mở lại không đóng lần nữa",
+   "case": "test/preset.test.ts › Preset cài nhanh cài: chi nhánh, đối tượng, mặt hàng, chứng từ ghi sổ; chạy lại → đã có / unchanged, không trùng",
    "uar": "skipped"
   },
   {
-   "case": "test/nt-bh-094-sua-loi-kiem-thu-pos.test.ts › NT-BH-094 S2 / S3 — thẻ Kiểm soát đọc chương trình BH12; Giảm KM bảng điều hành (máy chủ) §3 bước 3: đơn giảm KM 50.000đ → bảng điều hành máy bán \"Giảm KM\" = 50.000 (quà BH12 không cộng)",
-   "uar": "skipped"
-  },
-  {
-   "case": "test/self-service.test.ts › Phiên bản ở /system/health trả version, kernel, standard",
-   "uar": "failed"
-  },
-  {
-   "case": "test/so-hop-dong-dau-cach.test.ts › Danh mục hợp đồng — số hợp đồng có dấu cách thêm mới số có dấu cách → 400; số dùng - hoặc / → được",
+   "case": "test/uar-events.test.ts › S045-22 · sự kiện chạy thật trên đường UAR events: false ⇒ tiến trình UAR không giao; sự kiện còn pending (bộ đối soát B4 chỉ một dispatcher)",
    "uar": "pending"
   },
   {
-   "case": "test/so-hop-dong-dau-cach.test.ts › Danh mục hợp đồng — số hợp đồng có dấu cách hợp đồng cũ đã có số chứa dấu cách vẫn sửa được",
+   "case": "test/uar-events.test.ts › S045-22 · sự kiện chạy thật trên đường UAR subscriber của app trên đường UAR trùng đường cũ",
    "uar": "pending"
   },
   {
-   "case": "test/so-hop-dong-dau-cach.test.ts › Danh mục hợp đồng — số hợp đồng có dấu cách danh mục khác không đổi luật (khoản mục có dấu cách vẫn thêm được)",
+   "case": "test/uar-events.test.ts › S045-22 · sự kiện chạy thật trên đường UAR mặc định: dispatcher của tiến trình UAR giao — sự kiện mới và sự kiện đang chờ — không gọi dispatchOnce bằng tay",
    "uar": "pending"
   },
   {
-   "case": "test/uar-readiness.test.ts › PHASE-045 B3b phần 1 — coreHealth và kiểm L1 dùng chung route ready của đường cũ và ketoanReadinessL1() cho cùng kết luận",
+   "case": "test/uar-events.test.ts › S045-22 · sự kiện chạy thật trên đường UAR close(): dừng vòng sự kiện rồi đóng, trạng thái STOPPED",
    "uar": "pending"
   }
  ],
  "only_pass_on_uar": [
-  "test/cash-internal.test.ts › Chuyển tiền đã chuyển: nơi chuyển Nợ 11319 / Có 1111",
-  "test/cash-internal.test.ts › Chuyển tiền nơi nhận xác nhận (phiên bản 2): Nợ tiền gửi / Có 11319, tiền đang chuyển về 0",
-  "test/cash-internal.test.ts › Chuyển tiền cùng chi nhánh, nộp tiền quỹ vào ngân hàng: một bút toán Nợ 112 / Có 1111",
-  "test/cash-internal.test.ts › Chuyển tiền khác đơn vị hạch toán (cấp tiền): nơi chuyển Nợ 13681, nơi nhận Có 33681, đối tượng là chi nhánh bên kia",
-  "test/cash-internal.test.ts › Chuyển tiền khác đơn vị hạch toán (lý do thu TBNH chỉ là nhãn): nơi chuyển Nợ 13681, nơi nhận Có 33681",
-  "test/cash-internal.test.ts › Chuyển tiền lý do chi CPCT, lý do thu TPCT (không ghi sổ, chép từ HTsoft): vẫn qua 11319 như mặc định",
-  "test/cash-internal.test.ts › Chuyển tiền có mã tài khoản ngân hàng: tiền lấy theo tài khoản của ngân hàng (rút NH nơi chuyển, nộp NH nơi nhận)",
-  "test/cash-internal.test.ts › Chuyển tiền kế toán xác nhận đã nhận tiền (phiếu sent): thêm bút toán nơi nhận; khoá API không xác nhận được",
-  "test/cash-internal.test.ts › Chuyển tiền nguồn gửi bản mới đổi số tiền sau khi xác nhận: xác nhận hết hiệu lực, bút toán nơi nhận bị đảo; bỏ xác nhận",
-  "test/cash-internal.test.ts › Chuyển tiền màn Q2: danh sách phiếu chuyển tiền theo trạng thái nhận tiền, xác nhận nhiều phiếu một lần",
-  "test/cash-internal.test.ts › Chuyển tiền mã tài khoản ngân hàng chưa khai báo: lỗi định khoản, không ghi sổ",
-  "test/cash-internal.test.ts › Thu hộ, trả hộ thu tiền khách tại CN01 cho công nợ CN01 và CN02 (thu hộ), thu thừa ghi vào công nợ",
-  "test/cash-internal.test.ts › Thu hộ, trả hộ trả tiền NCC tại CN02 cho công nợ của CN01 (trả hộ)",
-  "test/cash-internal.test.ts › Thu hộ, trả hộ tổng phân bổ lớn hơn tổng phiếu bị từ chối",
-  "test/cash-internal.test.ts › Thu hộ, trả hộ sổ vẫn cân",
-  "test/cash-internal.test.ts › Bán nội bộ theo giá bán (XCN) và giá vốn Nợ 13681 / Có 51116; giá vốn nội bộ 6326 = giá bán, ghi ngay",
-  "test/cash-internal.test.ts › Bán nội bộ theo giá bán (XCN) và giá vốn trả NCC định giá theo tồn đầu; hàng bán theo giá bán bị trừ khỏi công thức đơn giá",
-  "test/cash-internal.test.ts › Bán nội bộ theo giá bán (XCN) và giá vốn sổ thuế: mọi phiếu trả NCC định giá theo tồn đầu, không theo lý do; nhập điều chỉnh vào công thức",
-  "test/cash-internal.test.ts › Bán nội bộ theo giá bán (XCN) và giá vốn sổ nội bộ: phiếu trả NCC lấy thành tiền − thuế trên phiếu",
-  "test/cash-internal.test.ts › Bán nội bộ theo giá bán (XCN) và giá vốn sổ nội bộ: trả NCC theo phiếu có trần giá trị đang có; trả hết thì lấy hết giá trị",
-  "test/cash-internal.test.ts › Bán nội bộ theo giá bán (XCN) và giá vốn năm trường hợp định giá hàng trả nhà cung cấp",
-  "test/db-rules.test.ts › Mã id id là số tự tăng (chuỗi số), không dùng UUID",
-  "test/db-rules.test.ts › Mã id bút toán hiện đúng người lập (tra theo id số của khoá API / người dùng)",
-  "test/db-rules.test.ts › Mã id mã id không phải số bị từ chối (400), không lọt xuống cơ sở dữ liệu",
-  "test/db-rules.test.ts › Sổ cái chỉ được thêm (trigger) không sửa được dòng sổ đã ghi",
-  "test/db-rules.test.ts › Sổ cái chỉ được thêm (trigger) không xoá được dòng sổ đã ghi",
-  "test/db-rules.test.ts › Sổ cái chỉ được thêm (trigger) S004-12: đặt cờ allow_ledger_purge cũng KHÔNG xoá / sửa / TRUNCATE được sổ (cờ đã gỡ khỏi trigger, 0086)",
-  "test/db-rules.test.ts › Sổ cái chỉ được thêm (trigger) S004-12: chẩn đoán LEDGER_TRIGGERS xanh khi sạch, và ĐỎ nếu một trigger bị đưa lại mệnh đề cờ allow_ledger_purge",
-  "test/db-rules.test.ts › Sổ cái chỉ được thêm (trigger) không xoá được đầu bút toán, không đổi tiền / ngày / trạng thái ngoài ba lối của Kernel",
-  "test/db-rules.test.ts › Sổ cái chỉ được thêm (trigger) ba lối của Kernel vẫn chạy: thông tin đầu (E2), điền giá vốn (E1), đảo posted → reversed",
-  "test/db-rules.test.ts › Sổ cái chỉ được thêm (trigger) sự việc kế toán không xoá được, không đổi doc_key, không lùi phiên bản; bản cất phiên bản cũ chỉ thêm",
-  "test/db-rules.test.ts › Sổ cái chỉ được thêm (trigger) số âm chỉ được ghi trong bút toán đảo",
-  "test/db-rules.test.ts › Sổ cái chỉ được thêm (trigger) không TRUNCATE được sổ cái",
-  "test/db-rules.test.ts › Sổ cái chỉ được thêm (trigger) một bút toán chỉ bị đảo (ghi số âm) một lần",
-  "test/db-rules.test.ts › Sổ cái chỉ được thêm (trigger) dòng sổ phải có đúng một bên Nợ hoặc Có (CHECK)",
-  "test/db-rules.test.ts › Sổ cái chỉ được thêm (trigger) dòng số 0 chỉ được khi gắn mặt hàng (hàng khuyến mãi, thuế 0%) hoặc chờ giá vốn; dòng tiền không mặt hàng thì không",
-  "test/db-rules.test.ts › Bút toán phải cân (trigger hoãn tới cuối giao dịch) thêm một dòng lẻ làm lệch Nợ / Có thì giao dịch bị huỷ",
-  "test/db-rules.test.ts › Tên bảng chuẩn hoá (migration 0010) không còn bảng, chỉ mục, trigger mang tên cũ",
-  "test/db-rules.test.ts › Tên bảng chuẩn hoá (migration 0010) API cấu trúc dữ liệu trả bảng kèm giải thích, khoá ngoại, trigger",
-  "test/db-rules.test.ts › Số dư theo ngày khớp sổ cái tổng Nợ = tổng Có, và bằng tổng dòng sổ",
-  "test/nt-bh-015-phieu-ban-nhap-tay.test.ts › NT-BH-015 — phiếu bán / trả nhập tay vào sổ thật §5 dòng 1–2: lưu nháp ở máy chủ, số theo cửa hàng × tháng; chi nhánh khác dãy riêng; gõ số đã có → chặn",
-  "test/nt-bh-015-phieu-ban-nhap-tay.test.ts › NT-BH-015 — phiếu bán / trả nhập tay vào sổ thật §6: thiếu khách khi ghi nợ, mã hàng lạ, tiền thu quá tổng → báo đủ lỗi, không lưu",
-  "test/nt-bh-015-phieu-ban-nhap-tay.test.ts › NT-BH-015 — phiếu bán / trả nhập tay vào sổ thật §5 dòng 5: duyệt → chứng từ sale vào sổ, Nợ phải thu khách 648.000, cân Nợ / Có; phiếu đã duyệt không sửa / xoá được",
-  "test/nt-bh-015-phieu-ban-nhap-tay.test.ts › NT-BH-015 — phiếu bán / trả nhập tay vào sổ thật §5 dòng 6: bỏ duyệt → đảo bút toán (số dư về 0), phiếu về nháp; sửa rồi duyệt lại → phiên bản 2",
-  "test/nt-bh-015-phieu-ban-nhap-tay.test.ts › NT-BH-015 — phiếu bán / trả nhập tay vào sổ thật §5 dòng 7, §6 dòng 6: trả nối phiếu gốc (originalDocKey), không trả quá số còn trả; bỏ duyệt phiếu bán còn phiếu trả → chặn",
-  "test/nt-bh-015-phieu-ban-nhap-tay.test.ts › NT-BH-015 — phiếu bán / trả nhập tay vào sổ thật bước 2: quote — mặt hàng, mã thuế, tồn theo sổ của chi nhánh (sau bán 3 trả 1 → −2); mã lạ không có; thiếu chi nhánh → rỗng",
-  "test/nt-bh-015-phieu-ban-nhap-tay.test.ts › NT-BH-015 — phiếu bán / trả nhập tay vào sổ thật §5 dòng 4: Core tính khuyến mại (giảm bậc + mua X tặng Y) → phiếu mang mã chương trình; tiền giảm gồm thuế quy về chiết khấu trước thuế; sổ khớp",
-  "test/nt-bh-015-phieu-ban-nhap-tay.test.ts › NT-BH-015 — phiếu bán / trả nhập tay vào sổ thật §5 dòng 8: hoá đơn ghi tay (số, ký hiệu) → duyệt thì vào sổ hoá đơn — nguồn bảng kê bán ra",
-  "test/nt-bh-015-phieu-ban-nhap-tay.test.ts › NT-BH-015 — phiếu bán / trả nhập tay vào sổ thật §5 dòng 9: danh sách lọc cửa hàng, trạng thái; tìm theo số hoá đơn / mã khách; mỗi dòng có cửa hàng cạnh số phiếu",
-  "test/nt-bh-015-phieu-ban-nhap-tay.test.ts › NT-BH-015 — phiếu bán / trả nhập tay vào sổ thật §6 dòng 4: kỳ đã khoá → duyệt bị chặn, phiếu vẫn nháp",
-  "test/site-lifecycle.test.ts › PHASE-039 B6b — vòng đời site khoá: xem / đăng nhập / xem trước chạy, ghi khác → 423 không chạy route; mở lại → ghi được (Q039-1)",
-  "test/site-lifecycle.test.ts › PHASE-039 B6b — vòng đời site xoá mềm bị từ chối: chưa khoá, không có bản sao lưu, bản sao lưu quá 24 giờ (T039-12)",
-  "test/site-lifecycle.test.ts › PHASE-039 B6b — vòng đời site xoá mềm hợp lệ: database đổi tên, tên miền 404, vai trò ứng dụng không vào được; lấy lại → về tên cũ, site khoá",
-  "test/site-lifecycle.test.ts › PHASE-039 B6b — vòng đời site dọn: _cu_ > 7 ngày, _kp_ > 1 ngày, xoá mềm > 30 ngày; bản mới hơn và database lạ không chạm"
+  "test/so-cai-ten-theo-ngay.test.ts › T029-LED — sổ chi tiết và nhật ký chung hiện tên lúc ghi T029-LED-1 sổ chi tiết 511 (dòng không gắn đối tượng): tên lúc ghi của đầu bút toán",
+  "test/so-cai-ten-theo-ngay.test.ts › T029-LED — sổ chi tiết và nhật ký chung hiện tên lúc ghi T029-LED-2 sổ chi tiết 111 (dòng gắn đối tượng): tên lúc ghi của dòng",
+  "test/so-cai-ten-theo-ngay.test.ts › T029-LED — sổ chi tiết và nhật ký chung hiện tên lúc ghi T029-LED-3 nhật ký chung: cùng quy tắc"
  ],
  "uncovered_files": {
   "rule": "tệp test gọi buildApp() trực tiếp — lượt UAR vẫn dựng đường cũ cho phần đó",
   "files": [
    "test/authz-manifest.test.ts",
    "test/don-ke-toan-tren-pos.test.ts",
-   "test/fl-retry-sau-commit-mat-ack.test.ts",
    "test/golden-hop-dong.test.ts",
    "test/ledger-port.test.ts",
+   "test/nhan-su-b1.test.ts",
    "test/nt-bh-003-pos-khuyen-mai.test.ts",
    "test/nt-bh-004-pos-don-ban.test.ts",
    "test/nt-bh-005-pos-hoan-doi.test.ts",
@@ -221,6 +198,17 @@
    "test/nt-bh-095-xdc-kho-goi-y.test.ts",
    "test/nt-bh-099-pham-vi-khuyen-mai.test.ts",
    "test/nt-bh-100-qua-vuot.test.ts",
+   "test/nt-bh-105-nhan-vien-don-pos.test.ts",
+   "test/nt-bh-106-tinh-nang-may-ban.test.ts",
+   "test/nt-bh-107-duyet-de-nghi-shop-nhan.test.ts",
+   "test/nt-bh-108-cong-no-may-ban.test.ts",
+   "test/nt-bh-109-don-online.test.ts",
+   "test/nt-bh-110-hoa-don-cho-phat-hanh.test.ts",
+   "test/nt-bh-111-tien-ship-thu-ho.test.ts",
+   "test/nt-bh-113-bill-logo-website.test.ts",
+   "test/nt-bh-114-hen-lai-don-online.test.ts",
+   "test/nt-bh-115-han-dung-cho-bot.test.ts",
+   "test/nt-bh-116-dieu-chuyen-cho-don-tam.test.ts",
    "test/phan-he.test.ts",
    "test/phan-quyen-dang-ky.test.ts",
    "test/phan-quyen-pham-vi-chi-nhanh.test.ts",

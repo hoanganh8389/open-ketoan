@@ -6,8 +6,8 @@
 # của bản trước, và sổ sau nâng cấp vẫn đúng. Bổ sung cho job CI "test" (migration trên CSDL sạch).
 #
 #   1. Lấy mã nguồn bản trước bằng git worktree (mặc định: tag v* mới nhất; chưa có tag thì origin/main, rồi main).
-#   2. CSDL tạm ketoan_nang_cap: chạy migration + dữ liệu khởi tạo CỦA BẢN TRƯỚC.
-#   3. Chạy migration CỦA BẢN NÀY lên trên (runner packages/platform/src/db/migrate.ts: tệp đổi tên, tệp nền… — R-DB-3).
+#   2. CSDL tạm ketoan_nang_cap: chạy job setup CỦA BẢN TRƯỚC (migration app + lõi + module, dữ liệu khởi tạo), nạp preset chứng từ mẫu.
+#   3. Chạy job setup CỦA BẢN NÀY lên trên (apps/api/src/db/setup.ts = job db-migrate của máy khách: app + lõi + module), rồi chạy lần 2 phải không áp thêm gì.
 #   4. Lane diagnostics của bộ kiểm chuẩn trên CSDL đã nâng cấp (migration đủ, trigger bảo vệ, Nợ = Có, chuỗi bằng chứng…).
 #   5. Xoá worktree và CSDL tạm.
 #
@@ -40,11 +40,16 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# [2026-12-10 08:20 PM Johnny Chu - Chu Hoàng Anh] UPG-MODULE — job db-migrate thật (apps/api/src/db/setup.ts): migration app + lõi,
+# seed, migration từng module SDK. Không truyền DB_APP_PASSWORD (bước đó đổi mật khẩu vai trò ketoan_app của cả máy chủ PostgreSQL).
+run_setup() { (cd "$1" && env -u DB_APP_PASSWORD -u PG_EXPORTER_PASSWORD -u BIZCITY_SAMPLE DATABASE_URL="$URL" \
+  SEED_TENANT_CODE=nangcap SEED_ADMIN_PASSWORD='NangCap@123' npx tsx --conditions=development src/db/setup.ts > "$2" 2>&1); }
+
 echo "== Kiểm nâng cấp: $(git rev-parse --short "$REF") ($REF) → $(git rev-parse --short HEAD) (đang làm)"
 admin "DROP DATABASE IF EXISTS $DB"
 admin "CREATE DATABASE $DB"
 
-echo "-- 1. Bản trước: cài thư viện, migration + dữ liệu khởi tạo"
+echo "-- 1. Bản trước: cài thư viện, job setup (migration app + lõi + module, dữ liệu khởi tạo)"
 git worktree add --detach "$WT" "$REF" >/dev/null
 (
   cd "$WT"
@@ -52,7 +57,13 @@ git worktree add --detach "$WT" "$REF" >/dev/null
   # [2026-12-07 06:31 PM Johnny Chu - Chu Hoàng Anh] CAT-RC1 — B-14: build cả repo của bản trước (v0.2.0 cần @ketoan/legacy/dist,
   # chỉ build contracts + mua-hang-domain thì API cũ không khởi động, cổng báo nhầm "không nạp được dữ liệu mẫu")
   npm run build >/dev/null
-  DATABASE_URL="$URL" SEED_TENANT_CODE=nangcap SEED_ADMIN_PASSWORD='NangCap@123' npm run db:seed >/dev/null
+  # [2026-12-10 08:20 PM Johnny Chu - Chu Hoàng Anh] UPG-MODULE — bản trước cũng chạy job setup thật (app + lõi + module + seed) như máy
+  # khách đang chạy; bản cũ chưa có setup.ts thì lùi về db:seed
+  if [ -f apps/api/src/db/setup.ts ]; then
+    run_setup "$WT/apps/api" "$WT/setup-cu.log" || { echo "✘ Job setup của bản trước ($REF) lỗi:" >&2; tail -20 "$WT/setup-cu.log" >&2; exit 1; }
+  else
+    DATABASE_URL="$URL" SEED_TENANT_CODE=nangcap SEED_ADMIN_PASSWORD='NangCap@123' npm run db:seed >/dev/null
+  fi
 )
 OLD="$(cd "$WT" && git ls-files db/migrations | grep -c '\.sql$' || true)"
 echo "   bản trước có $OLD tệp migration"
@@ -75,8 +86,23 @@ if [ "$LOADED" != 0 ]; then
   exit 1
 fi
 
-echo "-- 2. Bản này: migration lên trên dữ liệu cũ"
-DATABASE_URL="$URL" npm run db:migrate -w @ketoan/api 2>&1 | grep -E "Áp|áp|mới nhất|ghi nhận|LỖI|Error" || true
+echo "-- 2. Bản này: job setup (migration app + lõi + module) lên trên dữ liệu cũ"
+# [2026-12-10 08:20 PM Johnny Chu - Chu Hoàng Anh] UPG-MODULE — trước đây chỉ db:migrate (app + lõi): migration module (vd. pos 0020–0022
+# ở 0.5.0) chưa từng được kiểm khi nâng cấp, và "| grep … || true" nuốt mã lỗi. Nay chạy đúng job db-migrate của máy khách
+# (src/db/setup.ts), lỗi thì dừng; chạy lần 2 phải không áp thêm gì.
+if ! run_setup "$ROOT/apps/api" "$WT/setup-moi.log"; then
+  echo "✘ Job setup của bản này lỗi trên dữ liệu $REF:" >&2
+  tail -20 "$WT/setup-moi.log" >&2
+  exit 1
+fi
+grep -E "Áp migration|Module .*: áp|Đã áp" "$WT/setup-moi.log" || echo "   (không có migration mới)"
+run_setup "$ROOT/apps/api" "$WT/setup-lan-2.log" || { echo "✘ Job setup chạy lần 2 lỗi:" >&2; tail -20 "$WT/setup-lan-2.log" >&2; exit 1; }
+if grep -qE "Áp migration|Module .*: áp " "$WT/setup-lan-2.log"; then
+  echo "✘ Job setup chạy lần 2 vẫn áp migration (không idempotent):" >&2
+  grep -E "Áp migration|Module .*: áp " "$WT/setup-lan-2.log" >&2
+  exit 1
+fi
+echo "   chạy lần 2: không áp thêm gì"
 
 echo "-- 3. Toàn vẹn sau nâng cấp (lane diagnostics)"
 node tests/conformance/selfcheck.mjs --lane diagnostics --psql "$PSQL" --out "$WT/.kiem-nang-cap-output"

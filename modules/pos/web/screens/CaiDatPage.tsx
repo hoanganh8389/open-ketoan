@@ -18,12 +18,13 @@
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-027 (18/11 anh chốt): bỏ mục "Số bill theo dạng shop" — dạng shop mặc định, website tự báo số cuối (đóng góp)
 // [2026-11-25 11:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-042: khối ③ bỏ ô Nợ / Có + gọi ghi lý do; dòng chỉ đọc + nút "Khai ở Quy tắc hạch toán" (đóng góp)
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ErrorBox, Field, Loading, PageHeader, errorText, useApi, useCan, useMutation, useQuery, useQueryClient } from '@bizcity/ui-kit';
+import { ErrorBox, Field, Loading, PageHeader, errorText, useApi, useCan, useMutation, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { M } from '../lib';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-032: khối ⑤ Giao hàng đơn đặt hàng (đóng góp)
 import { GiaoHangCaiDat } from './GiaoHangCaiDat';
 // [2026-11-30 03:39 PM Võ Hoàng] NGHIEM-THU — NT-BH-076: khối ⑥ ngưỡng cảnh báo cửa hàng (đóng góp)
 import { CanhBaoCaiDat } from './CanhBaoCaiDat';
+import { BillCaiDat } from './BillCaiDat';
 
 type Values = {
   returnDays: number; requireOpenShift: boolean; shiftScope: 'branch' | 'device'; cashDiffAlert: number;
@@ -38,7 +39,32 @@ type Values = {
   returnCrossShop: boolean;
   /** NT-BH-070: mã cửa hàng không nhận trả / đổi hàng shop khác (khoá bizcity.pos.return_cross_shop_off_shops). */
   returnCrossShopOffShops: string[];
+  /** NT-BH-106: tính năng máy bán (mặc định tắt) — sửa thông tin khách, xem tồn cửa hàng cùng chi nhánh / vùng. */
+  featureCustomerEdit: boolean;
+  featureStockOthers: boolean;
+  featureManualPromoAll: boolean;
+  featureSellOnCredit: boolean;
+  // [2026-12-11 05:55 PM Võ Hoàng] NGHIEM-THU — NT-BH-109 / 110 / 111: khoá công tắc khối ⑦ còn thiếu trong kiểu (lỗi kiểu có sẵn với featureOnlineOrders) (đóng góp)
+  featureOnlineOrders: boolean; featureInvoiceHold: boolean; featureShipCollect: boolean;
+  // [2026-12-11 02:11 PM Võ Hoàng] NGHIEM-THU — NT-BH-115 / NT-BH-116: số % thời hạn còn lại để đẩy bán (bizcity.pos.expiry_push_pct) + số ngày dự trữ khi điều chuyển (bizcity.pos.transfer_reserve_days) (đóng góp)
+  expiryPushPct: number; transferReserveDays: number;
+  /** TACHZ: bill Z nhận gì (bizcity.pos.bill_z_mode) — chỉ quà 0đ / cả dòng có tiền. */
+  billZMode: 'gift_only' | 'any';
 };
+// [2026-12-08 09:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-106 T3: khối ⑦ Tính năng máy bán — mỗi công tắc ghi tên tính năng, mặc định tắt (đóng góp)
+const FEATURES: { key: 'featureCustomerEdit' | 'featureStockOthers' | 'featureManualPromoAll' | 'featureSellOnCredit' | 'featureOnlineOrders' | 'featureInvoiceHold' | 'featureShipCollect'; label: string; on: string; off: string }[] = [
+  { key: 'featureCustomerEdit', label: 'Sửa thông tin khách tại máy bán', on: 'Bật: thu ngân sửa được tên, email, địa chỉ, MST của khách (không đổi số điện thoại)', off: 'Tắt: máy bán chỉ xem và thêm khách mới' },
+  { key: 'featureStockOthers', label: 'Xem tồn cửa hàng cùng chi nhánh / vùng', on: 'Bật: máy bán xem tồn các cửa hàng cùng cấp cha (chỉ số lượng)', off: 'Tắt: máy bán chỉ thấy tồn cửa hàng mình' },
+  // [2026-12-09 Võ Hoàng] chốt 09/12 mục 8 (đóng góp)
+  { key: 'featureManualPromoAll', label: 'Mọi nhân viên máy bán được tặng quà / giảm ngoài CTKM', on: 'Bật: mọi nhân viên máy bán tặng quà tay và giảm giá trên dòng được, vẫn bắt lý do và lên báo cáo kiểm soát (BH18 thẻ Kiểm soát)', off: 'Tắt: chỉ người có tên trong danh sách ở BH18 thẻ Kiểm soát' },
+  // [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-108: bán ghi nợ tại máy bán (đóng góp)
+  { key: 'featureSellOnCredit', label: 'Bán ghi nợ tại máy bán', on: 'Bật: khách trả một phần, nợ phần còn lại (bắt tên + SĐT người nợ; công nợ 131 theo khách; thu nợ tại quầy hoặc ở kế toán; chốt ca tách Ghi nợ / Thu nợ)', off: 'Tắt: máy bán thu đủ tiền như cũ' },
+  // [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-109: đơn online (đóng góp)
+  { key: 'featureOnlineOrders', label: 'Đơn online (bot / lập tay) chờ ở máy bán', on: 'Bật: máy bán có tab Đơn online; bot chốt đơn bằng khoá API phạm vi pos:online; Xác nhận → Giao đi → Hoàn tất (lúc này mới ghi sổ) hoặc Huỷ (khách huỷ / khách bom / shop huỷ)', off: 'Tắt: không nhận đơn online, máy bán ẩn tab Đơn online' },
+  // [2026-12-11 11:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-110 / NT-BH-111: hoá đơn chờ kế toán phát hành + tiền ship thu hộ (đóng góp)
+  { key: 'featureInvoiceHold', label: 'Hoá đơn POS chờ kế toán phát hành', on: 'Bật: máy bán không phát hành hoá đơn; đơn vào màn BH27 Hoá đơn chờ phát hành, kế toán sửa (sổ sửa theo) rồi phát hành trong ngày bán', off: 'Tắt: máy bán phát hành hoá đơn ngay tại quầy' },
+  { key: 'featureShipCollect', label: 'Tiền ship thu hộ', on: 'Bật: ô Tiền ship ở chân màn bán (khách trả ship) — tiền giữ hộ bên ship (Có 33888), không doanh thu, không lên hoá đơn; shop trả ship thì để 0', off: 'Tắt: đơn không nhận tiền ship thu hộ' },
+];
 type Wh = { code: string; name: string; branchCode: string; branchName: string; isActive: boolean; isDefault?: boolean; typeCode: string };
 /** So giá trị cài đặt (mảng so theo nội dung). */
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -303,6 +329,52 @@ export function CaiDatPage() {
 
       <Block title="⑥ Ngưỡng cảnh báo cửa hàng" hint="Ngưỡng đỏ / vàng của màn Cảnh báo cửa hàng (BH26): một bộ chung, sửa riêng được từng cửa hàng. Ghi riêng bằng nút của khối này.">
         <CanhBaoCaiDat />
+      </Block>
+
+      <Block title="⑦ Tính năng máy bán" hint="Bật / tắt từng tính năng cho mọi cửa hàng của đơn vị. Mặc định tắt: máy bán chạy như cũ.">
+        {FEATURES.map((f) => (
+          <Field key={f.key} label={f.label}>
+            <label className="row" style={{ gap: 6, alignItems: 'center' }}>
+              <input type="checkbox" checked={v[f.key]} disabled={!writable} onChange={(e) => setV({ ...v, [f.key]: e.target.checked })} />
+              <span>{v[f.key] ? f.on : f.off}</span>
+            </label>
+            {/* [2026-12-11 02:11 PM Võ Hoàng] NGHIEM-THU — NT-BH-115 / NT-BH-116: hai ô số đi kèm công tắc Đơn online (đóng góp) */}
+            {f.key === 'featureOnlineOrders' && (
+              <div className="row" style={{ gap: 16, flexWrap: 'wrap', marginTop: 6 }}>
+                <label className="row" style={{ gap: 6, alignItems: 'center' }} title="Lô còn dưới số % này của thời hạn sử dụng mặt hàng → bot thấy &quot;cần đẩy bán&quot;. Ví dụ 30: dâu hạn 4 ngày còn 1 ngày (25%) cần đẩy; kẹo hạn 12 tháng còn 6 tháng (50%) còn tốt">
+                  <span>% thời hạn còn lại để đẩy bán</span>
+                  <input className="input" type="number" min={1} max={99} style={{ width: 80 }} value={v.expiryPushPct} disabled={!writable}
+                    onChange={(e) => setV({ ...v, expiryPushPct: Math.min(99, Math.max(1, Math.trunc(Number(e.target.value)) || 1)) })} />
+                </label>
+                <label className="row" style={{ gap: 6, alignItems: 'center' }} title="Màn Điều chuyển cho đơn tạm (BH28) giữ dự trữ = bán bình quân 1 ngày (7 ngày gần nhất) × số ngày này, cho cả cửa hàng nhận và nơi xuất; 0 = chỉ tính đơn tạm">
+                  <span>Số ngày dự trữ khi điều chuyển</span>
+                  <input className="input" type="number" min={0} max={30} style={{ width: 80 }} value={v.transferReserveDays} disabled={!writable}
+                    onChange={(e) => setV({ ...v, transferReserveDays: Math.min(30, Math.max(0, Math.trunc(Number(e.target.value)) || 0)) })} />
+                </label>
+              </div>
+            )}
+          </Field>
+        ))}
+      </Block>
+
+      {/* [2026-12-12 Nguyễn Văn Thủy] TACHZ — bill Z nhận gì, áp cả máy bán và phiếu bán BH10 (đóng góp) */}
+      <Block title="Bill Z (không xuất hoá đơn)" hint="Dòng tích Z tách sang bill Z cùng số + &quot;Z&quot;, cùng khách, không lên hoá đơn. Áp cho máy bán và phiếu bán.">
+        <Field label="Bill Z nhận">
+          <div className="row" style={{ gap: 16, flexWrap: 'wrap' }}>
+            <label className="row" style={{ gap: 6, alignItems: 'center' }}>
+              <input type="radio" name="billZMode" checked={v.billZMode !== 'any'} disabled={!writable} onChange={() => setV({ ...v, billZMode: 'gift_only' })} />
+              <span>Chỉ quà 0đ</span>
+            </label>
+            <label className="row" style={{ gap: 6, alignItems: 'center' }}>
+              <input type="radio" name="billZMode" checked={v.billZMode === 'any'} disabled={!writable} onChange={() => setV({ ...v, billZMode: 'any' })} />
+              <span>Cả dòng có tiền</span>
+            </label>
+          </div>
+        </Field>
+      </Block>
+
+      <Block title="⑧ Bill máy bán" hint="Logo + website / Facebook in trên bill của mọi cửa hàng. Tên shop + số điện thoại do từng shop khai ở màn Cài đặt trên máy bán. Ghi riêng bằng nút của khối này.">
+        <BillCaiDat />
       </Block>
 
       {save.error && <ErrorBox error={errorText(save.error)} />}

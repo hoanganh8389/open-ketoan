@@ -65,7 +65,7 @@ export function LoiHeThongPage() {
       {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : d && <>
         <div className="card card-body" style={{ marginTop: 0, marginBottom: 10, display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>
           <label className="checkbox" style={{ fontWeight: 600 }} title="Bật: lịch tự sửa (máy local / đám mây) được kéo lỗi về, sửa, kiểm chuẩn, đẩy nhánh dev, yêu cầu dựng lại. Tắt khi muốn 'đóng băng' (vd trước buổi demo)">
-            <input type="checkbox" checked={d.tuSua} disabled={!quanTri || tuSua.isPending} onChange={(e) => tuSua.mutate(e.target.checked)} /> Tự sửa {d.tuSua ? <span className="badge badge-ok">đang bật</span> : <span className="badge badge-gray">đang tắt</span>}
+            <input type="checkbox" checked={d.tuSua} disabled={!quanTri || tuSua.isPending} title={quanTri ? undefined : 'Cần quyền Cấu hình hệ thống (settings:write) để bật / tắt Tự sửa'} onChange={(e) => tuSua.mutate(e.target.checked)} /> Tự sửa {d.tuSua ? <span className="badge badge-ok">đang bật</span> : <span className="badge badge-gray">đang tắt</span>}
           </label>
           <span className="muted" style={{ fontSize: 12.5 }}>
             Quét lỗi: {d.lanQuet ? <>{truoc(d.lanQuet.luc)}{d.lanQuet.loi ? <span className="mh-bad" title={d.lanQuet.loi}> — lỗi khi đọc Loki (khai địa chỉ Loki ở HT13)</span> : ` · ${d.lanQuet.moi} lần lỗi mới`}</> : 'chưa chạy (máy chủ vừa khởi động)'}
@@ -168,3 +168,4 @@ Lúc ${luc(m.luc)}`}>
     </div>
   );
 }
+// [2026-12-11 11:19 PM Johnny Chu - Chu Hoàng Anh] UI-1-HE-THONG — R-BLOCK-1: nút / ô bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)

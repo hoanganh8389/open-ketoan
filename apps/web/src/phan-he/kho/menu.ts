@@ -34,10 +34,12 @@ export const khoMenu: MenuItem[] = [
       { key: 'kho-chuyen-kho', label: 'Bảng kê chuyển kho', path: '/bao-cao/chuyen-kho', code: 'HH01' },
       // [2026-11-10 06:30 PM Nguyễn Văn Thủy] PHASE-026 — tồn theo lô (0098) (đóng góp)
       { key: 'kho-ton-theo-lo', label: 'Tồn theo lô', path: '/kho/ton-theo-lo', code: 'KHO05' },
+      { key: 'kho-ton-theo-hoa-don', label: 'Tồn có hoá đơn / không hoá đơn', path: '/kho/ton-theo-hoa-don', code: 'KHO11' }, // [2026-12-12 12:00 PM Nguyễn Văn Thủy] HOADONZ (đóng góp)
       // [2026-12-07 Nguyễn Văn Thủy] KHO10 chứng từ mua / bán chưa nhập / xuất đủ, phiếu kho chờ chứng từ (đóng góp)
       { key: 'kho-cho-nhap-xuat', label: 'Chờ nhập / chờ xuất', path: '/kho/cho-nhap-xuat', code: 'KHO10' },
       // [2026-12-10 kiennt] NT-KHO-015 — vận hành kho: cận date theo lô, điều chuyển trong kỳ, lệch điều chuyển (đóng góp)
-      { key: 'kho-van-hanh', label: 'Vận hành kho', path: '/kho/van-hanh', code: 'KHO11' },
+      // [2026-12-12 kiennt] NT-KHO-015 — đổi tên thành Kiểm soát nội bộ, mã KHO12 (KHO11 đã dùng cho Tồn có hoá đơn) (đóng góp)
+      { key: 'kho-kiem-soat-noi-bo', label: 'Kiểm soát nội bộ', path: '/kho/kiem-soat-noi-bo', code: 'KHO12' },
       { key: 'kho-the-kho', label: 'Thẻ kho', path: '/kho/the-kho', code: 'KHO06' },
       { key: 'kho-doi-chieu', label: 'Đối chiếu kho và sổ cái', path: '/kho/doi-chieu-so-cai', code: 'KHO07' },
     ],

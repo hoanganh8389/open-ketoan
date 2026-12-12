@@ -11,6 +11,10 @@ import { channelKey } from './channels.js';
 export type OrderSnap = {
   code: string; status: string; total: number; createdAt: string; saleSource?: string;
   payment: { mode: string; parts?: { method: string; amount: number }[] };
+  // [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-108: phần khách nợ lại — không phải tiền thu (đóng góp)
+  debt?: { amount: number };
+  // [2026-12-11 12:20 PM Võ Hoàng] NGHIEM-THU — NT-BH-111: tiền ship thu hộ — tiền thu thật (vào két nếu tiền mặt), không vào tổng đơn (đóng góp)
+  shipCollect?: { amount: number };
   lines?: { sku: string; name: string; unitQty: number; unitRatio?: number; amount: number; taxAmount: number }[];
 };
 // [2026-11-30 03:50 PM Võ Hoàng] NGHIEM-THU — NT-BH-075 T6: trả hàng theo kênh (kênh của đơn gốc) + thuần theo kênh cho khối "Theo kênh" máy bán (đóng góp)
@@ -18,11 +22,11 @@ export type OrderSnap = {
 export type ReturnSnap = { refundMethod: string; refundTotal: number; saleSource?: string };
 export type MethodAmount = { method: string; name: string; amount: number };
 
-export function orderPayments(o: Pick<OrderSnap, 'payment' | 'total'>, cashCode: string, qrCode = 'QR'): MethodAmount[] {
+export function orderPayments(o: Pick<OrderSnap, 'payment' | 'total' | 'debt' | 'shipCollect'>, cashCode: string, qrCode = 'QR'): MethodAmount[] {
   if (o.payment.mode === 'split') {
     return (o.payment.parts ?? []).filter((p) => !isOffsetMethod(p.method) && p.amount > 0).map((p) => ({ method: p.method, name: p.method, amount: p.amount }));
   }
-  if (o.payment.mode === 'cash') return o.total > 0 ? [{ method: cashCode, name: cashCode, amount: o.total }] : [];
+  if (o.payment.mode === 'cash') { const paid = o.total + (o.shipCollect?.amount ?? 0) - (o.debt?.amount ?? 0); return paid > 0 ? [{ method: cashCode, name: cashCode, amount: paid }] : []; }
   if (o.payment.mode === 'qr') return o.total > 0 ? [{ method: qrCode, name: qrCode, amount: o.total }] : [];
   return o.total > 0 ? [{ method: o.payment.mode, name: o.payment.mode, amount: o.total }] : [];
 }
@@ -33,16 +37,24 @@ const sorted = (m: Map<string, number>, names: Record<string, string> = {}): Met
 
 export type ShiftNumbers = {
   orderCount: number; total: number; byPayment: MethodAmount[]; cashSales: number; returnCount: number; cashRefunds: number; expectedCash: number;
+  // [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-108: Ghi nợ = phần nợ của đơn trong ca (không vào két); Thu nợ = tiền thu nợ tại quầy trong ca (tiền mặt vào két) (đóng góp)
+  debtSales: number; debtOrderCount: number; debtCollected: MethodAmount[]; cashDebtCollected: number;
+  /** NT-BH-111: tiền ship thu hộ trong ca (đã nằm trong byPayment / két theo hình thức; không vào doanh thu ca). */
+  shipCollected: number;
   blockers: { kind: 'awaiting_payment'; ref: string; message: string }[];
 };
 
 /** Số liệu ca: chỉ đơn hoàn tất tính doanh thu; đơn chờ trả tiền là việc dở chặn chốt ca thường. */
-export function shiftNumbers(input: { openingCash: number; orders: readonly OrderSnap[]; returns: readonly ReturnSnap[]; cashCode: string; methodNames?: Record<string, string> }): ShiftNumbers {
+export function shiftNumbers(input: { openingCash: number; orders: readonly OrderSnap[]; returns: readonly ReturnSnap[]; cashCode: string; methodNames?: Record<string, string>; collections?: readonly { method: string; amount: number }[] }): ShiftNumbers {
   const done = input.orders.filter((o) => o.status === 'completed');
   const by = new Map<string, number>();
   for (const o of done) for (const p of orderPayments(o, input.cashCode)) addTo(by, p.method, p.amount);
   const cashSales = [...by].filter(([m]) => paymentKind(m) === 'cash' || m === input.cashCode).reduce((s, [, v]) => s + v, 0);
   const cashRefunds = input.returns.filter((r) => paymentKind(r.refundMethod) === 'cash' || r.refundMethod === input.cashCode).reduce((s, r) => s + r.refundTotal, 0);
+  const indebted = done.filter((o) => (o.debt?.amount ?? 0) > 0);
+  const coll = new Map<string, number>();
+  for (const c of input.collections ?? []) if (c.amount > 0) addTo(coll, c.method, c.amount);
+  const cashDebtCollected = [...coll].filter(([m]) => paymentKind(m) === 'cash' || m === input.cashCode).reduce((s, [, v]) => s + v, 0);
   return {
     orderCount: done.length,
     total: done.reduce((s, o) => s + o.total, 0),
@@ -50,7 +62,12 @@ export function shiftNumbers(input: { openingCash: number; orders: readonly Orde
     cashSales,
     returnCount: input.returns.length,
     cashRefunds,
-    expectedCash: input.openingCash + cashSales - cashRefunds,
+    expectedCash: input.openingCash + cashSales + cashDebtCollected - cashRefunds,
+    debtSales: indebted.reduce((s, o) => s + (o.debt?.amount ?? 0), 0),
+    debtOrderCount: indebted.length,
+    debtCollected: sorted(coll, input.methodNames),
+    cashDebtCollected,
+    shipCollected: done.reduce((s, o) => s + (o.shipCollect?.amount ?? 0), 0),
     blockers: input.orders.filter((o) => o.status === 'awaiting_payment')
       .map((o) => ({ kind: 'awaiting_payment' as const, ref: o.code, message: `Đơn ${o.code} còn chờ trả tiền` })),
   };

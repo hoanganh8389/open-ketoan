@@ -1,7 +1,7 @@
 // @bizcity-layer D modules/kho
-// [2026-12-10 kiennt] NT-KHO-015 — KHO11 Vận hành kho: dòng điều chuyển trong kỳ kèm lô / hạn dùng, lệch điều chuyển (nhận thiếu, từ chối, đi đường quá hạn) (đóng góp)
+// [2026-12-10 kiennt] NT-KHO-015 — KHO12 Kiểm soát nội bộ: dòng điều chuyển trong kỳ kèm lô / hạn dùng, lệch điều chuyển (nhận thiếu, từ chối, đi đường quá hạn) (đóng góp)
 /**
- * Chỉ đọc. Thẻ Cận date của KHO11 dùng GET /api/v1/lots (split, stock, expWithin) sẵn có.
+ * Chỉ đọc. Thẻ Cận date của KHO12 dùng GET /api/v1/lots (split, stock, expWithin) sẵn có.
  *   GET /api/v1/kho/van-hanh/dieu-chuyen?from=&to=&branchCodes=&warehouses=
  *       mỗi dòng hàng của phiếu chuyển kho (trừ phiếu huỷ) có ngày chứng từ trong kỳ: SL xuất / nhận, lô + hạn dùng đầu xuất đã xuất
  *       (phiếu nháp: lô ghi trên dòng).
@@ -119,12 +119,12 @@ export async function vanHanhKhoRoutes(app: FastifyInstance): Promise<void> {
   const loc = { branchCodes: z.string().max(20000).optional(), warehouses: z.string().max(20000).optional() };
   r.get('/api/v1/kho/van-hanh/dieu-chuyen', {
     preHandler: read,
-    schema: { tags, summary: 'Dòng điều chuyển trong kỳ kèm lô / hạn dùng đã xuất (KHO11)', querystring: z.object({ from: day, to: day, ...loc }) },
+    schema: { tags, summary: 'Dòng điều chuyển trong kỳ kèm lô / hạn dùng đã xuất (KHO12)', querystring: z.object({ from: day, to: day, ...loc }) },
     handler: async (req) => ok(await dieuChuyenTrongKy(db, authOf(req).tenantId, req.query)),
   });
   r.get('/api/v1/kho/van-hanh/lech', {
     preHandler: read,
-    schema: { tags, summary: 'Lệch điều chuyển: nhận thiếu, từ chối nhận (theo kỳ), đi đường quá hạn (KHO11)', querystring: z.object({ from: day, to: day, quaNgay: z.coerce.number().int().min(0).max(365).default(1), ...loc }) },
+    schema: { tags, summary: 'Lệch điều chuyển: nhận thiếu, từ chối nhận (theo kỳ), đi đường quá hạn (KHO12)', querystring: z.object({ from: day, to: day, quaNgay: z.coerce.number().int().min(0).max(365).default(1), ...loc }) },
     handler: async (req) => ok(await lechDieuChuyen(db, authOf(req).tenantId, req.query)),
   });
 }

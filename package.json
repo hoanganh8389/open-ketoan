@@ -1,7 +1,7 @@
 {
   "name": "tgs-ketoan",
   "private": true,
-  "version": "0.4.1",
+  "version": "0.5.0",
   "license": "GPL-2.0-or-later",
   "description": "Phần mềm kế toán doanh nghiệp: sổ cái trung tâm, nhiều đơn vị, nhận chứng từ qua API, mở rộng bằng add-in.",
   "workspaces": [
@@ -11,14 +11,17 @@
     "apps/*"
   ],
   "dependencies": {
-    "@bizcity/contracts": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.14/bizcity-contracts-0.8.0-beta.14.tgz",
-    "@bizcity/module-sdk": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.14/bizcity-module-sdk-0.8.0-beta.14.tgz",
-    "@bizcity/platform": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.14/bizcity-platform-0.8.0-beta.14.tgz",
-    "@bizcity/server": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.14/bizcity-server-0.8.0-beta.14.tgz",
-    "@bizcity/web-shell": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.14/bizcity-web-shell-0.8.0-beta.14.tgz"
+    "@bizcity/contracts": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.21/bizcity-contracts-0.8.0-beta.21.tgz",
+    "@bizcity/module-sdk": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.21/bizcity-module-sdk-0.8.0-beta.21.tgz",
+    "@bizcity/platform": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.21/bizcity-platform-0.8.0-beta.21.tgz",
+    "@bizcity/server": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.21/bizcity-server-0.8.0-beta.21.tgz",
+    "@bizcity/web-shell": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.21/bizcity-web-shell-0.8.0-beta.21.tgz"
+  },
+  "devDependencies": {
+    "@bizcity/testing": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.21/bizcity-testing-0.8.0-beta.21.tgz"
   },
   "scripts": {
-    "build": "npm run build -w @ketoan/contracts && npm run build -w @bizcity/mua-hang-domain && npm run build -w @ketoan/legacy && npm run build -w @ketoan/ledger-port && npm run build -w @bizcity/kernel && npm run build -w @ketoan/api && npm run build -w @ketoan/web",
+    "build": "npm run build -w @ketoan/contracts && npm run build -w @bizcity/mua-hang-domain && npm run build -w @ketoan/legacy && npm run build -w @ketoan/ledger-port && npm run build -w @ketoan/kernel && npm run build -w @ketoan/api && npm run build -w @ketoan/web",
     "dev": "node scripts/dev.mjs",
     "dev:ke-toan": "node scripts/dev.mjs ke-toan",
     "dev:quy": "node scripts/dev.mjs quy",

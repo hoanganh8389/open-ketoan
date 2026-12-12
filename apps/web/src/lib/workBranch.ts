@@ -19,7 +19,7 @@ export const workBranch = {
     if (!scope) return;
     const m = readMap();
     if (code) m[scope] = code; else delete m[scope];
-    try { localStorage.setItem(KEY, JSON.stringify(m)); } catch { /* trình duyệt chặn lưu */ }
+    try { localStorage.setItem(KEY, JSON.stringify(m)); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ }
     listeners.forEach((l) => l());
   },
   subscribe(l: () => void) { listeners.add(l); return () => { listeners.delete(l); }; },

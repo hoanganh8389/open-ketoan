@@ -13,6 +13,9 @@ import catalogSearch from './actions/catalog-search.js';
 import catalogSnapshot from './actions/catalog-snapshot.js';
 import customerLookup from './actions/customer-lookup.js';
 import customerOrders from './actions/customer-orders.js';
+// [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-108: công nợ khách ở máy bán (đóng góp)
+import customerDebt from './actions/customer-debt.js';
+import customerDebtCollect from './actions/customer-debt-collect.js';
 import customerSearch from './actions/customer-search.js';
 import exchangeCreate from './actions/exchange-create.js';
 import orderCancel from './actions/order-cancel.js';
@@ -37,6 +40,7 @@ import shiftCurrent from './actions/shift-current.js';
 import shiftOpen from './actions/shift-open.js';
 import stockAll from './actions/stock-all.js';
 import stockGet from './actions/stock-get.js';
+import stockOthers from './actions/stock-others.js'; // NT-BH-106
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-025: nháp / duyệt / hạn mức / báo cáo khuyến mại (đóng góp)
 import promoDraftList from './actions/promo-draft-list.js';
 import promoDraftGet from './actions/promo-draft-get.js';
@@ -55,6 +59,7 @@ import phieuBanPromoUse from './subscribers/phieu-ban-promo-use.js';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-027 số bill thiếu, NT-BH-028 kho quà, NT-BH-029 kiểm khách mới (đóng góp)
 import reportMissingCodes from './actions/report-missing-codes.js';
 import giftWarehouseGet from './actions/gift-warehouse-get.js';
+import billZModeGet from './actions/bill-z-mode-get.js';
 import customerCheck from './actions/customer-check.js';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-030: yêu cầu trả quá hạn — gửi, xem, duyệt, từ chối, danh sách quản trị (đóng góp)
 import returnApprovalCreate from './actions/return-approval-create.js';
@@ -104,6 +109,24 @@ import promoAlertLog from './actions/promo-alert-log.js';
 // [2026-12-07 11:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-100: kiểm tặng thừa / dòng giá 0 của phiếu bán (BH10 form + lúc duyệt), nhật ký thay đổi CTKM (đóng góp)
 import promoGiftCheck from './actions/promo-gift-check.js';
 import promoChangeLog from './actions/promo-change-log.js';
+// [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-109: đơn online chờ ở máy bán + khoá bot (đóng góp)
+import onlineList from './actions/online-list.js';
+import onlineCreate from './actions/online-create.js';
+import onlineBom from './actions/online-bom.js';
+import onlineBotCatalog from './actions/online-bot-catalog.js';
+import onlineShop from './actions/online-shop.js';
+import onlineBotApi from './actions/online-bot-api.js';
+import { requireOnlineOrders } from './settings.js';
+// [2026-12-11 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-110: hàng chờ phát hành hoá đơn (BH27) — khoá công tắc trong từng action (đóng góp)
+import einvoiceHold from './actions/einvoice-hold.js';
+// [2026-12-11 11:44 AM Võ Hoàng] NGHIEM-THU — NT-BH-116: màn Điều chuyển cho đơn tạm (BH28) — cùng cổng công tắc Đơn online (đóng góp)
+import transferSuggest from './actions/transfer-suggest.js';
+
+/** NT-BH-109: mọi action đơn online chạy khi BH17 bật "Đơn online" (open-ketoan một nhánh cho mọi đơn vị — đơn vị không dùng thì tắt). */
+function onlineGate<A extends { handler: (ctx: never, input: never) => unknown }>(a: A): A {
+  const run = a.handler as unknown as (ctx: Parameters<typeof requireOnlineOrders>[0], input: unknown) => Promise<unknown>;
+  return { ...a, handler: async (ctx: Parameters<typeof requireOnlineOrders>[0], input: unknown) => { await requireOnlineOrders(ctx); return run(ctx, input); } } as unknown as A;
+}
 
 export default defineModule({
   manifest,
@@ -113,10 +136,10 @@ export default defineModule({
     catalogSnapshot, catalogSearch, catalogBarcode, stockGet,
     shiftCurrent, shiftOpen, shiftClose, reportOrders, reportDashboard,
     adminOrders, adminReturns, adminShifts, adminDashboard, adminSettings, adminShiftJournal,
-    orderQrConfirm, orderQrRenew, orderInvoiceBuyer, orderMoveToZ, stockAll,
+    orderQrConfirm, orderQrRenew, customerDebt, customerDebtCollect, orderInvoiceBuyer, orderMoveToZ, stockAll, stockOthers,
     deliveryList, deliveryUpdate,
     promoDraftList, promoDraftGet, promoDraftCreate, promoDraftUpdate, promoDraftOverlaps, promoDraftApprove, promoDraftPublished, promoDraftReject, promoDraftImport, promoStopLog, promoQuota, promoReport, promoReportOrders,
-    reportMissingCodes, giftWarehouseGet, customerCheck,
+    reportMissingCodes, giftWarehouseGet, billZModeGet, customerCheck,
     returnApprovalCreate, returnApprovalGet, returnApprovalApprove, returnApprovalReject, adminReturnApprovals,
     channelList, channelCreate, channelUpdate, channelStop, channelResume, reportChannels, orderLines,
     reportCustomers, reportCustomerDetail, reportCustomerItems,
@@ -124,6 +147,8 @@ export default defineModule({
     reportPromoCost, reportGiftSettlement, reportStoreAlerts,
     adminOfflineReviews, offlineReviewApprove, reportPromoControl, manualPromoStaff, manualPromoStaffSave,
     promoLimits, promoLimitsSave, promoLimitsLog, promoAlertUpdate, promoAlertLog, promoGiftCheck, promoChangeLog,
+    ...[onlineList, onlineCreate, onlineBom, onlineBotCatalog, ...onlineShop, ...onlineBotApi, transferSuggest].map(onlineGate),
+    ...einvoiceHold,
   ],
   subscribers: [phieuBanPromoUse],
 });

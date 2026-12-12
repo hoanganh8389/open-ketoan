@@ -10,7 +10,7 @@ Bạn đang làm trong **một module** của Bizcity Core. Phạm vi sửa: **c
 2. [docs/standard/GOLDEN-CASE-HOP-DONG.md](../../docs/standard/GOLDEN-CASE-HOP-DONG.md) — một module mẫu đầy đủ: yêu cầu → quyết định → tệp.
 3. Hợp đồng cần cho việc đang làm: `docs/contracts/BIZCITY-{MODULE,DATA,DOCUMENT,ACTION,EVENT,EVIDENCE,EXTENSION}-v1.md`.
 4. Năng lực Core: [docs/standard/bizcity-standard.json](../../docs/standard/bizcity-standard.json) (`planned` = chưa dùng được). Năng lực dùng đến phải khai ở `requires.capabilities`.
-5. SDK: [packages/module-sdk/API.md](https://github.com/hoanganh8389/open-silk/tree/release/0.7/packages/module-sdk). Giao diện: `@bizcity/ui-kit` (chú thích đầu `packages/ui-kit/src/index.tsx`).
+5. SDK: [packages/module-sdk/API.md](https://github.com/hoanganh8389/open-silk/tree/release/0.7/packages/module-sdk). Giao diện: `@ketoan/ui-kit` (chú thích đầu `packages/ui-kit/src/index.tsx`).
 
 ## Tệp của module
 
@@ -25,7 +25,7 @@ Bạn đang làm trong **một module** của Bizcity Core. Phạm vi sửa: **c
 | `api/subscribers/*.ts` | `defineSubscriber`: id `loyalty.<việc>`, `module: 'loyalty'`; lịch chạy = nghe `bizcity.clock.daily`, không `setInterval` |
 | `api/index.ts` | `export default defineModule({ manifest, actions, subscribers })` |
 | `web/index.tsx` | `export default defineWebModule({ key, label, menu, routes })` — đường dẫn dưới `/app/loyalty/` |
-| `web/screens/*.tsx` | Màn — chỉ import `@bizcity/ui-kit`, `react`. Gọi API `/api/v1/m/loyalty/…` bằng `useApi()` |
+| `web/screens/*.tsx` | Màn — chỉ import `@ketoan/ui-kit`, `react`. Gọi API `/api/v1/m/loyalty/…` bằng `useApi()` |
 | `README.md` | Nghiệp vụ, luồng, sự kiện (STD-MOD-7) |
 
 ## Không làm
@@ -34,7 +34,7 @@ Bạn đang làm trong **một module** của Bizcity Core. Phạm vi sửa: **c
 - Không ghi bảng sổ / số tài khoản: tiền vào sổ là `ctx.ledger.submit({ docType, docKey: 'loyalty:…', … })` với docType có sẵn.
 - Không tự đếm số chứng từ (`ctx.documents.nextNumber`), không bảng đính kèm riêng (`ctx.documents.attach`), không ghi log ra tệp, không `writeAudit`.
 - Không viết số tài khoản, không tự điền giá vốn, không chạm bảng `ledger_*` / `inventory_*`: `npx bizcity module accounting-check loyalty` báo FAIL (trụ cột I, V trong `docs/standard/tru-cot.json` của open-ketoan).
-- Không import `apps/*`, `packages/*/src`, module khác. Chỉ `@bizcity/module-sdk`, `@bizcity/module-sdk/web`, `@bizcity/ui-kit`, `react`.
+- Không import `apps/*`, `packages/*/src`, module khác. Chỉ `@bizcity/module-sdk`, `@bizcity/module-sdk/web`, `@ketoan/ui-kit`, `react`.
 
 ## Lệnh
 

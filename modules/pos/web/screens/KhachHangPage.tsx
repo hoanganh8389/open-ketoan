@@ -7,7 +7,7 @@
 // [2026-11-29 11:57 PM Võ Hoàng] NGHIEM-THU — NT-BH-071: thẻ Theo khách thêm quà 3 loại, mới / cũ, đơn TB, lần đầu / gần nhất, số ngày chưa mua, điểm cuối kỳ,
 //   hạng, voucher 4 cột, tên cửa hàng, cửa hàng / kênh mua nhiều nhất, gộp cửa hàng; thẻ mới Khách × mặt hàng; lọc nhóm / loại khách; nối Quyết toán quà (đóng góp)
 import { useState, type ReactNode } from 'react';
-import { DataGrid, ErrorBox, KpiCards, Loading, PageHeader, errorText, useApi, useCan, useQuery, type GridColumn } from '@bizcity/ui-kit';
+import { DataGrid, ErrorBox, KpiCards, Loading, PageHeader, errorText, useApi, useCan, useQuery, type GridColumn } from '@ketoan/ui-kit';
 // [2026-12-07 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T4: kỳ trong tiêu đề Excel dd/mm/yyyy (đóng góp)
 import { GoiY, M, RangeLayout, ky, useRange } from '../lib';
 import { TungLanMua } from './lich-su-mua';

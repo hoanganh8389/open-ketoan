@@ -64,7 +64,7 @@ man('tk-ngan-hang', 'DM09', 'Tài khoản ngân hàng', '/danh-muc/ngan-hang', {
   xoa: ['Xoá', 'huy', [['DELETE', '/api/v1/bank-accounts/:code']]],
 });
 man('bang-gia', 'DM14', 'Bảng giá', '/danh-muc/bang-gia', {
-  sua: ['Thêm / sửa', 'ghi', [['PUT', '/api/v1/catalog/price-lists/:code'], ['PUT', '/api/v1/catalog/price-lists/:code/branches'], ['PUT', '/api/v1/catalog/price-lists/:code/prices']]],
+  sua: ['Thêm / sửa', 'ghi', [['PUT', '/api/v1/catalog/price-lists/:code'], ['PUT', '/api/v1/catalog/price-lists/:code/branches'], ['PUT', '/api/v1/catalog/price-lists/:code/prices'], ['PUT', '/api/v1/catalog/sale-markups']]], // GIABAN: + tỷ lệ lãi theo nhóm hàng
   xoa: ['Xoá', 'huy', [['DELETE', '/api/v1/catalog/price-lists/:code']]],
 });
 man('don-vi', 'HT03', 'Thông tin đơn vị, cài đặt', '/cau-hinh/don-vi', {

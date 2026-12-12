@@ -1,4 +1,4 @@
-// [2026-12-10 kiennt] NT-KHO-015 — KHO11 Vận hành kho: cận date theo lô, điều chuyển trong kỳ, lệch điều chuyển; khung như KHO10 (đóng góp)
+// [2026-12-10 kiennt] NT-KHO-015 — KHO12 Kiểm soát nội bộ (trước là KHO11 Vận hành kho): cận date theo lô, điều chuyển trong kỳ, lệch điều chuyển; khung như KHO10 (đóng góp)
 /**
  * Ba thẻ (TheDanhSach), mỗi thẻ một DataGrid gọn; thanh nút một hàng (ThanhDanhSach): Chi nhánh (kèm phân kho) · Kỳ · chip lọc ‖ Làm mới · Xuất Excel · In ·
  * Thiết lập cột · Hướng dẫn. Chỉ đọc.
@@ -144,7 +144,7 @@ export function VanHanhKhoPage() {
 
   return (
     <>
-      <PageHeader title="Vận hành kho" code="KHO11" helpKey="kho-van-hanh" />
+      <PageHeader title="Kiểm soát nội bộ" code="KHO12" helpKey="kho-van-hanh" />
       <div className="card">
         <TheDanhSach chon={the} onChon={setThe} ds={[
           ['date', <span title="Lô còn tồn, hạn dùng còn ≤ 30 ngày hoặc đã hết hạn">Cận date ({dsDate.length})</span>],
