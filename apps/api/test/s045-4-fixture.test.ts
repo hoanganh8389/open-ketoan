@@ -403,3 +403,70 @@ describe(`S045-4 lát 7 — lô và hạn dùng (đường ${testRuntime()})`, (
     expect(Number(thieu.n), 'dòng lô thiếu hàng').toBe(e.shortage_moves);
   });
 });
+
+// [2026-12-11 06:05 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 8: tài sản cố định (khấu hao theo ngày dùng) và CCDC (phân bổ 242); số mong đợi tính tay ở tệp fixture
+const FIXTURE8 = fileURLToPath(new URL('../../../docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/evidence/fixtures/s045-4-tai-san.json', import.meta.url));
+const fx8 = JSON.parse(readFileSync(FIXTURE8, 'utf8')) as {
+  partners: Array<{ code: string; name: string; kind: string }>;
+  assets: Array<Record<string, unknown> & { code: string }>;
+  increases: Array<{ code: string; docDate: string; description: string; partnerCode: string; creditAccount: string }>;
+  runs: string[];
+  expected: Record<string, any>;
+};
+
+describe(`S045-4 lát 8 — tài sản cố định, công cụ dụng cụ (đường ${testRuntime()})`, () => {
+  let ctx8: TestCtx;
+  const soDu = async () => {
+    const tb = (await call(ctx8, 'GET', '/api/v1/reports/trial-balance?from=2026-10-01&to=2027-01-31')).body.data;
+    const rows = (tb.rows ?? tb) as Array<{ code: string; closingDebit?: number; closingCredit?: number }>;
+    return Object.fromEntries(Object.keys(fx8.expected.balances_debit_minus_credit_2026_10_to_2027_01).map((tk) => {
+      const r = rows.find((x) => x.code === tk);
+      return [tk, r ? (r.closingDebit ?? 0) - (r.closingCredit ?? 0) : 0];
+    }));
+  };
+
+  beforeAll(async () => {
+    ctx8 = await setupTenant();
+    for (const p of fx8.partners) expect((await call(ctx8, 'PUT', `/api/v1/partners/${p.code}`, { name: p.name, kind: p.kind })).status).toBeLessThan(300);
+    for (const a of fx8.assets) {
+      const r = await call(ctx8, 'POST', '/api/v1/assets', a);
+      expect(r.status, `${a.code}: ${JSON.stringify(r.body)}`).toBe(201);
+    }
+    for (const g of fx8.increases) {
+      const sug = (await call(ctx8, 'GET', `/api/v1/assets/${g.code}/posting-suggestion?kind=increase&date=${g.docDate}`)).body.data;
+      const r = await call(ctx8, 'POST', `/api/v1/assets/${g.code}/postings`, {
+        kind: 'increase', docDate: g.docDate, description: g.description, partnerCode: g.partnerCode,
+        lines: [{ ...sug.lines[0], creditAccount: g.creditAccount }],
+      });
+      expect(r.status, `ghi tăng ${g.code}: ${JSON.stringify(r.body)}`).toBe(201);
+    }
+    for (const period of fx8.runs) {
+      const r = await call(ctx8, 'POST', '/api/v1/assets/depreciation', { period });
+      expect(r.status, `trích ${period}: ${JSON.stringify(r.body)}`).toBe(200);
+    }
+  });
+  afterAll(async () => { await ctx8?.app.close(); });
+
+  it('số dư 2112 / 2141 / 24218 / 6424 / 33111 sau bốn tháng trích bằng số tính tay', async () => {
+    expect(await soDu()).toEqual(fx8.expected.balances_debit_minus_credit_2026_10_to_2027_01);
+  });
+
+  it('kế hoạch TSCĐ: tháng đầu theo ngày dùng, tháng cuối nhận phần còn lại; CCDC hết sau 3 tháng', async () => {
+    const e = fx8.expected;
+    const ts = (await call(ctx8, 'GET', '/api/v1/assets/MAY-TS/plan?')).body.data;
+    expect(ts.months).toHaveLength(e.fixed_asset_plan.months);
+    expect(ts.months[0]).toMatchObject(e.fixed_asset_plan.first);
+    expect(ts.months[1]).toMatchObject(e.fixed_asset_plan.second);
+    expect(ts.months.at(-1)).toMatchObject(e.fixed_asset_plan.last);
+    const cc = (await call(ctx8, 'GET', '/api/v1/assets/KE-CC/plan?')).body.data;
+    expect(cc.months).toHaveLength(e.tool_plan.months);
+    expect(cc.months.map((m: { amount: number }) => m.amount)).toEqual(e.tool_plan.amounts);
+    expect(cc.months.at(-1).accumulated).toBe(e.tool_plan.last_accumulated);
+  });
+
+  it('chạy lại một tháng đã trích không ghi thêm', async () => {
+    const truoc = await soDu();
+    expect((await call(ctx8, 'POST', '/api/v1/assets/depreciation', { period: '2026-12' })).status).toBe(200);
+    expect(await soDu()).toEqual(truoc);
+  });
+});

@@ -186,8 +186,8 @@
         "SC-KERNEL-6": {
           "findings": 4,
           "keys": [
-            "@bizcity/kernel/modules/ledger/ledger.service",
-            "@bizcity/kernel/modules/periods/khoa-ky",
+            "@ketoan/kernel/modules/ledger/ledger.service",
+            "@ketoan/kernel/modules/periods/khoa-ky",
             "modules/ledger/ledger.diagnostics.ts",
             "modules/periods/period.repository.ts"
           ]
@@ -435,12 +435,13 @@
           ]
         },
         "SC-DEV-1": {
-          "findings": 4,
+          "findings": 5,
           "keys": [
             "tenant:apps/api/src/modules/system/devtools.sources.ts:noTenant",
             "interp:apps/api/src/modules/system/devtools.sources.ts:q",
             "promql:apps/api/src/modules/system/devtools.sources.ts",
-            "web:apps/web/src/phan-he/dev/bad.ts"
+            "web:apps/web/src/phan-he/dev/bad.ts",
+            "web:apps/web/src/phan-he/dev/cong.ts"
           ]
         },
         "SC-OBS-2": {

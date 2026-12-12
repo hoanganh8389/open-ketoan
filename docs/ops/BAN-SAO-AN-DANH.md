@@ -11,10 +11,11 @@
 2. **Nạp bảng và dữ liệu, CHƯA nạp trigger / RLS / khoá ngoại.** Làm trên một máy chủ PostgreSQL khác, không phải máy chủ đang chạy bản thật. Tên CSDL **phải** chứa `ban_sao` (hoặc `test`):
    ```bash
    createdb ketoan_ban_sao
-   pg_restore -d ketoan_ban_sao --no-owner --section=pre-data --section=data ketoan-<ngày>.dump
+   pg_restore -d ketoan_ban_sao --section=pre-data --section=data ketoan-<ngày>.dump
    psql -d ketoan_ban_sao -c "ALTER DATABASE ketoan_ban_sao SET timezone = 'Asia/Ho_Chi_Minh'"
    ```
    - `pg_dump` xếp mọi trigger, RLS, policy và khoá ngoại vào pha `post-data`. Script chỉ chạy khi CSDL **chưa có trigger / RLS nào**, nên không phải tắt trigger bảo vệ sổ (R-LEDGER-1; ngoại lệ E3 giữ nguyên). CSDL đang chạy luôn có trigger, nên luôn bị từ chối, kể cả khi tên khớp.
+   - **Giữ chủ sở hữu** (không dùng `--no-owner`) <!-- [2026-12-11 07:02 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-14 B5: nạp GIỮ chủ sở hữu (bỏ --no-owner) — B5-1 -->. Schema của module SDK (`mod_<key>`) thuộc vai `mod_<key>_owner`; nạp bằng `--no-owner` thì schema và bảng đổi chủ sang người nạp, migration module tiếp theo (chạy bằng `mod_<key>_owner`) dừng với `permission denied` — B5 gặp đúng lỗi này ([B5-DIEN-TAP](../phases/PHASE-045-UAR-05B-TACH-RUNTIME/B5-DIEN-TAP.md) B5-1). Máy chủ bản sao phải có sẵn các vai (`ketoan_app`, `mod_*_owner`, `mod_*_rw`…): tạo bằng `pg_dumpall --roles-only` từ máy chủ gốc (bỏ dòng mật khẩu), hoặc chạy job db-migrate của bản đang dùng một lần trên CSDL trống cùng máy chủ.
    - `pg_dump` không mang theo `ALTER DATABASE … SET timezone`. Thiếu dòng cuối thì DG-DB-3 báo "TimeZone = UTC", và các ngày hạch toán quanh nửa đêm bị lệch.
 3. **Xem trước** những cột sẽ đổi (không sửa gì):
    ```bash
@@ -30,7 +31,7 @@
    - Xong, CSDL được ghi chú "Bản sao ĐÃ ẨN DANH …". Kiểm bằng: `psql -d ketoan_ban_sao -c "\l+ ketoan_ban_sao"`.
 5. **Nạp phần còn lại** (trigger, RLS, khoá ngoại, chỉ mục):
    ```bash
-   pg_restore -d ketoan_ban_sao --no-owner --section=post-data ketoan-<ngày>.dump
+   pg_restore -d ketoan_ban_sao --section=post-data ketoan-<ngày>.dump
    ```
    Bước này phải không lỗi. Khoá ngoại được kiểm lại trên dữ liệu đã đổi, nên mã đối tác / MST vẫn phải khớp giữa các bảng.
 6. **Chạy cổng 2:**

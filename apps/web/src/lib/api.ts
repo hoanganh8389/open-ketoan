@@ -47,8 +47,8 @@ export const tokenStore = {
   get: () => {
     try { return localStorage.getItem(TOKEN_KEY); } catch { return null; }
   },
-  set: (t: string) => { try { localStorage.setItem(TOKEN_KEY, t); } catch { /* chế độ riêng tư */ } },
-  clear: () => { try { localStorage.removeItem(TOKEN_KEY); } catch { /* bỏ qua */ } },
+  set: (t: string) => { try { localStorage.setItem(TOKEN_KEY, t); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ } },
+  clear: () => { try { localStorage.removeItem(TOKEN_KEY); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ } },
 };
 
 // [2026-12-10 01:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a (Q046-13, DOT-2 §5d-2a): phiên đăng nhập của lõi (vé truy cập 30 phút + vé làm mới ở cookie HttpOnly bizcity_rt, cờ Secure).
@@ -145,7 +145,7 @@ async function request<T>(method: string, path: string, opts: { query?: Query; b
 
 /** Tải tệp hỏng: thân lỗi vẫn là JSON của API thì lấy mã tra cứu từ đó. */
 async function downloadFailure(res: Response, path: string): Promise<ApiError> {
-  const json = (await res.json().catch(() => null)) as ApiFailure | null;
+  const json = (await res.json().catch(() => null)) as ApiFailure | null; // nuot-loi: thân trả về không phải JSON — dựng lỗi từ mã HTTP ở dưới
   return failure(res, 'GET', path, 'DOWNLOAD_FAILED', 'Không tải được tệp', json?.error ?? null);
 }
 

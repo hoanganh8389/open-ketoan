@@ -14,7 +14,7 @@ import { sql } from 'kysely';
 import {
   type TraceItem, TAX_RATE, priceFor, AGING_BUCKETS, agingBucket, allocate, baseUnitOf, ratioOf, brandMix, brandShare, computeDoc, creditStatus, daysBetween, expiryState, invoiceDueDate, orderInvoice, orderProgress, orderReconcile, rebateFor, sameInvoice, scheduleStatus,
   type LotStock, type Policy,
-  scopeBranches, deliveryBranches, contractApplies } from '@bizcity/mua-hang-domain';
+  scopeBranches, deliveryBranches, contractApplies, layHanMucTuan, type RuleHanMucNhan } from '@bizcity/mua-hang-domain';
 import { toNumber, type Db } from '../../db/client.js';
 import { Errors } from '../../core/errors.js';
 import { apBalance, contractUsage, looseDebt, openOf, soleContract, openOfBrand, pendingOf, type Ctx } from './analysis.js';
@@ -54,14 +54,17 @@ export async function creditOverview(trx: Db, tenantId: string, ctx: Ctx, asOf =
   const brands = [];
   for (const p of limits.filter((x) => x.scope.brandCode && !x.scope.partnerCode)) {
     const brand = p.scope.brandCode!;
-    const rule = p.rule as { limit: number; branches?: Record<string, number> };
+    const rule = p.rule as unknown as RuleHanMucNhan;
+    // [2026-12-11 04:00 PM Nguyễn Văn Thủy] HMTUAN — phân bổ của tuần chứa ngày xem (tuần chưa chỉnh giữ tuần trước / mặc định) + lịch sử các tuần đã chỉnh (đóng góp)
+    const pb = layHanMucTuan(rule, asOf);
     const rows = [];
-    for (const [branch, lim] of Object.entries(rule.branches ?? {})) {
+    for (const [branch, lim] of Object.entries(pb.branches)) {
       const u = await brandBranchUsage(trx, tenantId, ctx, brand, branch, asOf);
       rows.push({ branchCode: branch, ...creditStatus({ ...p, rule: { ...rule, limit: lim, branches: {} } }, u.current, u.pending, 0)! });
     }
-    const allocated = Object.values(rule.branches ?? {}).reduce((a, b) => a + b, 0);
-    brands.push({ policy: p.code, id: p.id, brandCode: brand, limit: rule.limit, allocated, unallocated: rule.limit - allocated, branches: rows });
+    const allocated = Object.values(pb.branches).reduce((a, b) => a + b, 0);
+    brands.push({ policy: p.code, id: p.id, brandCode: brand, limit: rule.limit, allocated, unallocated: rule.limit - allocated, branches: rows,
+      week: pb.tuan, weekSource: pb.nguon, weekFrom: pb.tuanGoc ?? '', defaultBranches: rule.branches ?? {}, weeks: rule.weeks ?? {} });
   }
   const supply = ctx.policies.filter((p) => p.kind === 'supply_target' && p.isActive).map((p) => {
     const period = String(p.rule.period);
@@ -584,7 +587,10 @@ export async function purchaseTodo(trx: Db, tenantId: string, ctx: Ctx, asOf = t
   const hanNhac = (c: { x: Record<string, unknown> }) => { const n = Number(c.x.renewNoticeDays ?? 0); return n > 0 ? new Date(Date.parse(asOf) + n * 86400000).toISOString().slice(0, 10) : in30; };
   const expiring = activeC.filter((c) => endOf(c) && endOf(c) >= asOf && endOf(c) <= hanNhac(c));
   if (expired.length) items.push({ key: 'contract_expired', level: 'warn', text: 'Hợp đồng đã hết hạn chưa thanh lý', count: expired.length, path: '/mua-hang/hop-dong' });
-  if (expiring.length) items.push({ key: 'contract_expiring', level: 'info', text: 'Hợp đồng sắp hết hạn (trong số ngày báo trước, mặc định 30)', count: expiring.length, path: '/mua-hang/hop-dong' });
+  // [2026-12-11 02:00 PM Nguyễn Văn Thủy] HDKH — mục 7: tách hợp đồng tự gia hạn (xem lại điều khoản trước ngày gia hạn) với hợp đồng phải gia hạn / thanh lý (đóng góp)
+  const tuGiaHan = expiring.filter((c) => c.x.autoRenew === true), phaiGiaHan = expiring.filter((c) => c.x.autoRenew !== true);
+  if (phaiGiaHan.length) items.push({ key: 'contract_expiring', level: 'warn', text: 'Hợp đồng sắp hết hạn — gia hạn (phụ lục) hoặc thanh lý', count: phaiGiaHan.length, path: '/mua-hang/hop-dong' });
+  if (tuGiaHan.length) items.push({ key: 'contract_auto_renew', level: 'info', text: 'Hợp đồng sắp tự gia hạn — xem lại giá, điều khoản trước ngày gia hạn', count: tuGiaHan.length, path: '/mua-hang/hop-dong' });
   // [2026-11-29 08:30 PM Nguyễn Văn Thủy] HD — GĐ7 tài liệu 30: kỳ thanh toán hợp đồng đến / quá hạn; hợp đồng, phụ lục, đăng ký áp dụng chờ duyệt (đóng góp)
   {
     const soonTo = new Date(Date.parse(asOf) + ctx.settings.warnDays * 86400000).toISOString().slice(0, 10);

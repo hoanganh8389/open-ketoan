@@ -11,7 +11,7 @@ import { Errors } from '../../core/errors.js';
 import { writeContractExtra } from './hop-dong.js';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
-type Kieu = 'date' | 'number' | 'int' | 'pct' | 'text' | 'bool' | 'enum' | 'terms' | 'codes';
+type Kieu = 'date' | 'number' | 'int' | 'pct' | 'text' | 'bool' | 'enum' | 'terms' | 'codes' | 'pctMap';
 /** Trường hợp đồng điều chỉnh được bằng phụ lục. */
 export const APPENDIX_FIELDS: Record<string, { label: string; kieu: Kieu; max?: number; options?: Record<string, string> }> = {
   endDate: { label: 'Hiệu lực đến', kieu: 'date' },
@@ -20,6 +20,12 @@ export const APPENDIX_FIELDS: Record<string, { label: string; kieu: Kieu; max?: 
   paymentTermDays: { label: 'Hạn thanh toán (ngày)', kieu: 'int' },
   returnPct: { label: 'Đổi trả tối đa %', kieu: 'pct', max: 100 },
   returnDays: { label: 'Đổi trả trong (ngày)', kieu: 'int' },
+  // [2026-12-12 09:00 AM Nguyễn Văn Thủy] DOITRA — date hàng trả còn từ … đến … ngày (đóng góp)
+  returnDateMin: { label: 'Date hàng trả còn từ (ngày)', kieu: 'int' },
+  returnDateMax: { label: 'Date hàng trả còn đến (ngày)', kieu: 'int' },
+  // [2026-12-12 02:00 AM Nguyễn Văn Thủy] DOITRA — % đổi trả theo nhãn, số lượng trả tối đa % từng mã (đóng góp)
+  returnBrandPct: { label: 'Đổi trả tối đa % theo nhãn', kieu: 'pctMap', max: 100 },
+  returnQtyPct: { label: 'Số lượng trả tối đa % từng mã', kieu: 'pct', max: 100 },
   returnTerms: { label: 'Điều kiện đổi trả', kieu: 'text' },
   deposit: { label: 'Tiền đặt cọc', kieu: 'number' },
   branchCreditMax: { label: 'Hạn mức công nợ tối đa mỗi đơn vị', kieu: 'number' },
@@ -53,7 +59,7 @@ export const appendixInput = z.object({
   contractCode: z.string().trim().min(1).max(64),
   kind: z.enum(Object.keys(APPENDIX_KINDS) as [keyof typeof APPENDIX_KINDS, ...(keyof typeof APPENDIX_KINDS)[]]).default('dieu-khoan'),
   effectiveDate: day,
-  changes: z.array(z.object({ field: z.string().min(1).max(40), value: z.union([z.string().max(5000), z.number(), z.boolean(), z.null(), z.array(z.string().max(200)).max(20000), z.array(z.object({ title: z.string().max(200), content: z.string().max(2000) })).max(100)]) })).min(1, 'Phụ lục cần ít nhất một thay đổi').max(30),
+  changes: z.array(z.object({ field: z.string().min(1).max(40), value: z.union([z.string().max(5000), z.number(), z.boolean(), z.null(), z.array(z.string().max(200)).max(20000), z.array(z.object({ title: z.string().max(200), content: z.string().max(2000) })).max(100), z.record(z.string().max(64), z.number())]) })).min(1, 'Phụ lục cần ít nhất một thay đổi').max(30),
   reason: z.string().trim().min(1, 'Nhập lý do điều chỉnh').max(1000),
 });
 export type AppendixInput = z.infer<typeof appendixInput>;
@@ -81,11 +87,22 @@ export async function listAppendices(trx: Db, tenantId: string, contractCode: st
 function chuanGiaTri(field: string, v: unknown): unknown {
   const f = APPENDIX_FIELDS[field];
   if (!f) throw Errors.validation(`Trường "${field}" không điều chỉnh bằng phụ lục được`);
-  if (v === null || v === '') { if (f.kieu === 'text' || f.kieu === 'enum') return ''; if (f.kieu === 'terms' || f.kieu === 'codes') return []; return null; }
+  if (v === null || v === '') { if (f.kieu === 'text' || f.kieu === 'enum') return ''; if (f.kieu === 'terms' || f.kieu === 'codes') return []; if (f.kieu === 'pctMap') return {}; return null; }
   switch (f.kieu) {
     case 'terms': {
       if (!Array.isArray(v)) throw Errors.validation(`${f.label}: danh sách điều khoản`);
       return (v as { title?: unknown; content?: unknown }[]).map((t) => ({ title: String(t?.title ?? '').trim(), content: String(t?.content ?? '').trim() })).filter((t) => t.title || t.content);
+    }
+    case 'pctMap': {
+      if (typeof v !== 'object' || Array.isArray(v)) throw Errors.validation(`${f.label}: bảng mã → %`);
+      const out: Record<string, number> = {};
+      for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+        const n = Number(x);
+        if (!k.trim() || !Number.isFinite(n) || n <= 0) continue;
+        if (n > (f.max ?? 100)) throw Errors.validation(`${f.label}: ${k} tối đa ${f.max ?? 100}%`);
+        out[k.trim()] = n;
+      }
+      return out;
     }
     case 'codes': {
       if (!Array.isArray(v)) throw Errors.validation(`${f.label}: danh sách mã`);
@@ -120,7 +137,7 @@ export async function saveAppendix(trx: Db, tenantId: string, actor: { id: strin
     seen.add(c.field);
     const moi = chuanGiaTri(c.field, c.value);
     const kieu = APPENDIX_FIELDS[c.field]!.kieu;
-    const cu = x[c.field] ?? (kieu === 'bool' ? false : kieu === 'terms' || kieu === 'codes' ? [] : null);
+    const cu = x[c.field] ?? (kieu === 'bool' ? false : kieu === 'terms' || kieu === 'codes' ? [] : kieu === 'pctMap' ? {} : null);
     if (JSON.stringify(cu ?? null) === JSON.stringify(moi ?? null) || ((cu ?? '') === '' && (moi ?? '') === '')) throw Errors.validation(`${APPENDIX_FIELDS[c.field]!.label}: giá trị mới giống giá trị đang có`);
     return { field: c.field, label: APPENDIX_FIELDS[c.field]!.label, old: cu ?? null, new: moi };
   });
@@ -162,11 +179,11 @@ export async function transitionAppendix(trx: Db, tenantId: string, actor: { id:
     if ((x.status ?? 'active') !== 'active') throw Errors.conflict(`Hợp đồng ${a.contract_code} không còn Đang hiệu lực — không áp phụ lục`);
     const changes = (Array.isArray(a.changes) ? a.changes : []) as AppendixRow['changes'];
     // Giá trị hợp đồng đã đổi kể từ lúc lập phụ lục → không áp đè (người lập lập lại phụ lục theo số mới).
-    const rong = (f: string) => { const k = APPENDIX_FIELDS[f]?.kieu; return k === 'bool' ? false : k === 'terms' || k === 'codes' ? [] : null; };
+    const rong = (f: string) => { const k = APPENDIX_FIELDS[f]?.kieu; return k === 'bool' ? false : k === 'terms' || k === 'codes' ? [] : k === 'pctMap' ? {} : null; };
     const lech = changes.filter((c) => JSON.stringify(x[c.field] ?? rong(c.field)) !== JSON.stringify(c.old ?? rong(c.field)));
     if (lech.length) throw Errors.conflict(`Hợp đồng đã đổi ${lech.map((c) => c.label).join(', ')} sau khi lập phụ lục — từ chối rồi lập lại phụ lục theo số hiện tại`);
     const next: Record<string, unknown> = { ...x };
-    for (const c of changes) { if (c.new === null || c.new === '' || c.new === false || (Array.isArray(c.new) && !c.new.length)) delete next[c.field]; else next[c.field] = c.new; }
+    for (const c of changes) { if (c.new === null || c.new === '' || c.new === false || (Array.isArray(c.new) && !c.new.length) || (typeof c.new === 'object' && !Array.isArray(c.new) && !Object.keys(c.new).length)) delete next[c.field]; else next[c.field] = c.new; }
     const cot = Object.fromEntries(COT_RIENG.filter((f) => changes.some((c) => c.field === f)).map((f) => [f, String(next[f] ?? '')]));
     for (const f of COT_RIENG) delete next[f];
     const hist = Array.isArray(x.appendices) ? (x.appendices as unknown[]) : [];

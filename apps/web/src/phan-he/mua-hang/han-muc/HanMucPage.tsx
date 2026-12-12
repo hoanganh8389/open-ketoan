@@ -16,11 +16,13 @@ import { ErrorBox, Loading } from '@/components/ui';
 import { P, purchaseApi, today, useNames, vnd } from '../du-lieu';
 import { UsageBar, dmy } from '../chung';
 import { NgayInput } from '@/components/NgayInput';
+import { useThaoTac } from '@/lib/manHinh';
+import { PhanBoTuan, type NhanHanMuc } from './PhanBoTuan'; // [2026-12-11 04:00 PM Nguyễn Văn Thủy] HMTUAN — phân bổ hạn mức nhãn theo tuần (đóng góp)
 
 interface Credit {
   asOf: string;
   partners: (CreditStatus & { partnerCode: string; contractCode?: string })[];
-  brands: { policy: string; id: string; brandCode: string; limit: number; allocated: number; unallocated: number; branches: (CreditStatus & { branchCode: string })[] }[];
+  brands: (NhanHanMuc & { policy: string; allocated: number; unallocated: number })[];
   supply: { policy: string; name: string; brandCode?: string; period: string; branches: { branchCode: string; target: number; done: number; pct: number }[] }[];
 }
 interface Due { asOf: string; buckets: { label: string; amount: number; count: number }[]; rows: { partnerCode: string; partnerName: string; branchCode: string; docNo: string; contractCode?: string; seq?: number; docDate: string; dueDate: string; amount: number; paid: number; remaining: number; bucket: number; daysOverdue: number; daysToDue: number }[] }
@@ -87,6 +89,7 @@ function Limits({ asOf }: { asOf: string }) {
 
 function BrandLimit({ b, onChanged }: { b: Credit['brands'][number]; onChanged: () => void }) {
   const names = useNames();
+  const tt = useThaoTac('mua-hang.han-muc');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState(b.branches[0]?.branchCode ?? '');
   const [amount, setAmount] = useState(50_000_000);
@@ -103,7 +106,8 @@ function BrandLimit({ b, onChanged }: { b: Credit['brands'][number]; onChanged: 
     <div className="mh-panel" style={{ marginTop: 10 }}>
       <h4>Hạn mức toàn nhãn {b.brandCode}: {vnd(b.limit)} <span className="badge badge-info">đã phân bổ {vnd(b.allocated)} · chưa phân bổ {vnd(b.unallocated)}</span></h4>
       <div className="mh-grid2">{b.branches.map((s) => <UsageBar key={s.branchCode} s={{ ...s, scope: names.branchName(s.branchCode) }} />)}</div>
-      <div className="row" style={{ gap: 6, alignItems: 'flex-end', marginTop: 6, flexWrap: 'wrap' }}>
+      <PhanBoTuan b={b} coQuyen={Boolean(tt.dieuChinh)} onChanged={onChanged} />
+      {tt.dieuChinh && <div className="row" style={{ gap: 6, alignItems: 'flex-end', marginTop: 6, flexWrap: 'wrap' }}>
         <b style={{ fontSize: 12 }}>Điều chuyển hạn mức:</b>
         <select className="select input" value={from} onChange={(e) => setFrom(e.target.value)}><option value="">Phần chưa phân bổ</option>{b.branches.map((x) => <option key={x.branchCode} value={x.branchCode}>{names.branchName(x.branchCode)}</option>)}</select>
         <span>→</span>
@@ -111,8 +115,8 @@ function BrandLimit({ b, onChanged }: { b: Credit['brands'][number]; onChanged: 
         <input className="input num" style={{ width: 130 }} value={amount.toLocaleString('vi-VN')} onChange={(e) => setAmount(Number(e.target.value.replace(/\./g, '')) || 0)} />
         <button className="btn btn-sm btn-primary" disabled={amount <= 0 || amount > max} onClick={() => void transfer()}>Chuyển</button>
         <span className="muted" style={{ fontSize: 11 }}>Tối đa {vnd(max)}{from ? ' (phần còn trống = hạn mức − nợ đã ghi − đang chờ)' : ''}</span>
-        <span className="muted" style={{ fontSize: 11 }}>Theo phân quyền; mỗi lần chuyển ghi nhật ký trước / sau (MH10)</span>
-      </div>
+        <span className="muted" style={{ fontSize: 11 }}>{b.weekSource === 'mac-dinh' ? 'Sửa phân bổ mặc định' : 'Sửa phân bổ tuần này'}; ghi nhật ký trước / sau (MH10)</span>
+      </div>}
       {err && <div className="alert alert-bad" style={{ marginTop: 6 }}>{err}</div>}
       {msg && <div className="alert alert-ok" style={{ marginTop: 6 }}>{msg}</div>}
     </div>

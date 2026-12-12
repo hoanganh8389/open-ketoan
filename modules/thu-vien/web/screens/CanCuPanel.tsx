@@ -4,7 +4,7 @@
  * mỗi lần là một bằng chứng (core.library.attest). Không đổi thư viện gốc.
  */
 import { useState } from 'react';
-import { ErrorBox, Field, Loading, Modal, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type LibraryItemsResult } from '@bizcity/ui-kit';
+import { ErrorBox, Field, Loading, Modal, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type LibraryItemsResult } from '@ketoan/ui-kit';
 import { attestationState, basisList, type Attestation, type LibraryEnvelope } from '../lib/thu-vien';
 
 export function CanCuPanel({ lib }: { lib: LibraryEnvelope }) {

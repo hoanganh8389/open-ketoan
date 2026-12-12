@@ -3,7 +3,7 @@
  * chặn theo thư viện, theo nguồn, mã phát hiện nhiều nhất, mã lạ). Kết luận ĐẠT / KHÔNG ĐẠT theo module cần độ phủ trường khai
  * trong manifest — có ở B5; ở đây chỉ hiện điều số liệu chứng minh được.
  */
-import { Empty, ErrorBox, Loading, errorText, useApi, useQuery } from '@bizcity/ui-kit';
+import { Empty, ErrorBox, Loading, errorText, useApi, useQuery } from '@ketoan/ui-kit';
 import { ModulesPanel } from './ModulesPanel';
 import {
   KIND_LABEL, attention, freshnessDays, healthSummary, sourceStatus, usagePct, usageTotal,

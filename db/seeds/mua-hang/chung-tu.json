@@ -168,7 +168,7 @@
     "orderDiscount": {
       "amount": 2000000
     },
-    "note": "TH2 — CK 2.000.000đ trên tổng đơn; quà 5 thùng ngoài hợp đồng nhập ở phiếu QT2610001",
+    "note": "TH2 — CK 2.000.000đ trên tổng đơn; quà 5 thùng ngoài hợp đồng nhập ở phiếu Mua hàng riêng, ô Hoá đơn = Z",
     "refIds": [
       "th2-dh"
     ]
@@ -190,8 +190,8 @@
       }
     ],
     "id": "th2q",
-    "kind": "gift_in",
-    "docNo": "QT2610001",
+    "kind": "receipt",
+    "docNo": "",
     "docDate": "2026-10-03",
     "partnerCode": "NCC-TRUNGHAU",
     "brandCode": "ANLENE",
@@ -202,7 +202,14 @@
       "source": "ncc_extra",
       "hasVat": false
     },
-    "note": "TH2 — quà tặng ngoài hợp đồng, không hoá đơn: chứng từ riêng, ghi 711 theo giá trị hợp lý"
+    "note": "TH2 — quà 5 thùng ngoài hợp đồng, không hoá đơn: Mua hàng ô Hoá đơn = Z (số đuôi Z), ghi 711 theo giá trị hợp lý",
+    "invoicePlan": {
+      "mode": "none"
+    },
+    "orderDiscount": {},
+    "outsideOrder": {
+      "reason": "Quà NCC tặng, không qua đơn đặt"
+    }
   },
   {
     "branchCode": "CN-NA",
@@ -912,10 +919,27 @@
         "price": 488889,
         "taxCode": "V08",
         "lineType": "buy",
-        "dir": "out",
         "lotNo": "AG2608A",
         "expDate": "2028-02-28"
-      },
+      }
+    ],
+    "id": "ex23a-tra",
+    "kind": "return",
+    "docNo": "",
+    "docDate": "2026-10-16",
+    "partnerCode": "NCC-TRUNGHAU",
+    "brandCode": "ANLENE",
+    "refIds": [
+      "th2"
+    ],
+    "orderDiscount": {},
+    "note": "TH23.1a — trả hàng lỗi 3 lon (đổi cùng mã): Trả lại hàng mua gắn phiếu gốc"
+  },
+  {
+    "status": "draft",
+    "branchCode": "CN-NA",
+    "priceIncludesVat": false,
+    "lines": [
       {
         "lineKey": "o2",
         "sku": "110154035",
@@ -925,24 +949,29 @@
         "price": 488889,
         "taxCode": "V08",
         "lineType": "buy",
-        "dir": "in",
         "lotNo": "AG2609C",
         "expDate": "2028-03-31"
       }
     ],
-    "id": "ex23a",
-    "kind": "exchange",
-    "docNo": "DO2610001",
+    "id": "ex23a-moi",
+    "kind": "receipt",
+    "docNo": "",
     "docDate": "2026-10-16",
     "partnerCode": "NCC-TRUNGHAU",
     "brandCode": "ANLENE",
     "refIds": [
-      "th2"
+      "ex23a-tra"
     ],
-    "reason": "Đổi hàng lỗi cùng mã",
     "orderDiscount": {},
-    "settle": "offset",
-    "note": "TH23.1 — đổi cùng mã, cùng SL, cùng giá trị: chênh lệch 0"
+    "note": "TH23.1b — nhận hàng mới 3 lon cùng mã thay hàng lỗi: chênh lệch 0: Mua hàng",
+    "outsideOrder": {
+      "reason": "Nhận hàng đổi của NCC"
+    },
+    "invoice": {
+      "no": "3190",
+      "serial": "TH/26E",
+      "date": "2026-10-16"
+    }
   },
   {
     "status": "draft",
@@ -958,10 +987,27 @@
         "price": 500000,
         "taxCode": "V08",
         "lineType": "buy",
-        "dir": "out",
         "lotNo": "AV2609D",
         "expDate": "2028-03-15"
-      },
+      }
+    ],
+    "id": "ex23b-tra",
+    "kind": "return",
+    "docNo": "",
+    "docDate": "2026-10-17",
+    "partnerCode": "NCC-TRUNGHAU",
+    "brandCode": "ANLENE",
+    "refIds": [
+      "th3"
+    ],
+    "orderDiscount": {},
+    "note": "TH23.3a — trả hàng mã A 5.000.000đ (đổi sang mã B): Trả lại hàng mua gắn phiếu gốc"
+  },
+  {
+    "status": "draft",
+    "branchCode": "CN-NA",
+    "priceIncludesVat": false,
+    "lines": [
       {
         "lineKey": "p2",
         "sku": "110154035",
@@ -971,24 +1017,29 @@
         "price": 500000,
         "taxCode": "V08",
         "lineType": "buy",
-        "dir": "in",
         "lotNo": "AG2609C",
         "expDate": "2028-03-31"
       }
     ],
-    "id": "ex23b",
-    "kind": "exchange",
-    "docNo": "DO2610002",
+    "id": "ex23b-moi",
+    "kind": "receipt",
+    "docNo": "",
     "docDate": "2026-10-17",
     "partnerCode": "NCC-TRUNGHAU",
     "brandCode": "ANLENE",
     "refIds": [
-      "th3"
+      "ex23b-tra"
     ],
-    "reason": "Đổi khác mã",
     "orderDiscount": {},
-    "settle": "pay",
-    "note": "TH23.3 — trả mã A 5.000.000đ, nhận mã B 6.000.000đ, chênh lệch 1.000.000đ (+VAT) thanh toán bổ sung"
+    "note": "TH23.3b — nhận hàng mã B 6.000.000đ: chênh lệch 1.000.000đ (+VAT) trả thêm: Mua hàng",
+    "outsideOrder": {
+      "reason": "Nhận hàng đổi của NCC"
+    },
+    "invoice": {
+      "no": "3191",
+      "serial": "TH/26E",
+      "date": "2026-10-17"
+    }
   },
   {
     "branchCode": "CN-ND",
@@ -1117,8 +1168,8 @@
       }
     ],
     "id": "gq1",
-    "kind": "gift_in",
-    "docNo": "QT2610002",
+    "kind": "receipt",
+    "docNo": "",
     "docDate": "2026-10-12",
     "partnerCode": "NCC-ANLENE",
     "brandCode": "ANLENE",
@@ -1130,7 +1181,14 @@
       "program": "ANL-T10-BINH",
       "hasVat": false
     },
-    "note": "TH20 — 100 sản phẩm được tặng theo chương trình mua hàng"
+    "note": "TH20 — 100 sản phẩm được tặng theo chương trình mua hàng: Mua hàng ô Hoá đơn = Z",
+    "invoicePlan": {
+      "mode": "none"
+    },
+    "orderDiscount": {},
+    "outsideOrder": {
+      "reason": "Quà NCC tặng, không qua đơn đặt"
+    }
   },
   {
     "branchCode": "CN-ND",
@@ -1249,7 +1307,7 @@
     ],
     "id": "gq3",
     "kind": "receipt",
-    "docNo": "NM2610031",
+    "docNo": "",
     "docDate": "2026-10-13",
     "partnerCode": "NCC-QUATANG",
     "brandCode": "TGS",
@@ -1259,10 +1317,13 @@
       "program": "TGS-TRI-AN",
       "hasVat": false
     },
-    "note": "TH20 — TGS tự mua 30 bộ quà không có hoá đơn VAT",
+    "note": "TH20 — TGS tự mua 30 bộ quà không có hoá đơn VAT: ô Hoá đơn = Z (số đuôi Z, tồn Z)",
     "refIds": [
       "gq3-dh"
-    ]
+    ],
+    "invoicePlan": {
+      "mode": "none"
+    }
   },
   {
     "partnerCode": "NCC-HOABINH",

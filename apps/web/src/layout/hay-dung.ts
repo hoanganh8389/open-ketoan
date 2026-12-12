@@ -24,7 +24,7 @@ export function useGhiHayDung(menu: MenuItem[]) {
     const key = keyOf(user?.id);
     const counts = read(key);
     counts[pathname] = (counts[pathname] ?? 0) + 1;
-    try { localStorage.setItem(key, JSON.stringify(counts)); } catch { /* chế độ riêng tư */ }
+    try { localStorage.setItem(key, JSON.stringify(counts)); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ }
   }, [pathname, paths, user?.id]);
 }
 

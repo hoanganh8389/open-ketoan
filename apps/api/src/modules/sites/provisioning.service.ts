@@ -388,7 +388,7 @@ async function dbSizes(names: string[]): Promise<Map<string, number>> {
   } catch {
     return new Map();
   } finally {
-    await c.end().catch(() => undefined);
+    await c.end().catch(() => undefined); // nuot-loi: đóng kết nối hỏng không đổi kết quả
   }
 }
 

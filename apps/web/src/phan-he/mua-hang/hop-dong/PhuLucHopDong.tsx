@@ -10,7 +10,7 @@ import { ghiLoiForm } from '@/lib/kiemForm';
 import { useHoiLyDo } from '@/components/HopLyDo';
 import { NgayInput } from '@/components/NgayInput';
 
-interface Truong { label: string; kieu: 'date' | 'number' | 'int' | 'pct' | 'text' | 'bool' | 'enum'; max?: number; options?: Record<string, string> }
+interface Truong { label: string; kieu: 'date' | 'number' | 'int' | 'pct' | 'text' | 'bool' | 'enum' | 'pctMap'; max?: number; options?: Record<string, string> }
 interface PhuLuc {
   id: string; appendixNo: string; kind: string; effectiveDate: string; reason: string; status: string;
   changes: { field: string; label: string; old: unknown; new: unknown }[];
@@ -23,6 +23,8 @@ const dmy = (d: string | null | undefined) => (d ? d.slice(0, 10).split('-').rev
 function hien(t: Truong | undefined, v: unknown): string {
   if (v === null || v === undefined || v === '') return '—';
   if (Array.isArray(v)) return !v.length ? '—' : typeof v[0] === 'object' ? (v as { title: string; content: string }[]).map((x) => `${x.title}: ${x.content}`).join('; ') : v.length > 12 ? `${v.length} mã` : v.join(', ');
+  // [2026-12-12 02:00 AM Nguyễn Văn Thủy] DOITRA — % theo nhãn: "nhãn x%" (đóng góp)
+  if (typeof v === 'object') { const e = Object.entries(v as Record<string, number>); return e.length ? e.map(([k, n]) => `${k} ${n}%`).join(', ') : '—'; }
   if (!t) return String(v);
   if (t.kieu === 'date') return dmy(String(v));
   if (t.kieu === 'bool') return v ? 'Có' : 'Không';
@@ -108,6 +110,12 @@ function PhuLucForm({ contract, fields, kinds, value, onClose }: { contract: Con
     if (f.kieu === 'date') return <NgayInput className="input" value={String(v ?? '')} onChange={(e) => set(i, { value: e.target.value })} />;
     if (f.kieu === 'bool') return <label className="checkbox"><input type="checkbox" checked={Boolean(v)} onChange={(e) => set(i, { value: e.target.checked })} /> Có</label>;
     if (f.kieu === 'enum') return <select className="select input" value={String(v ?? '')} onChange={(e) => set(i, { value: e.target.value })}>{Object.entries(f.options ?? {}).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>;
+    if (f.kieu === 'pctMap') {
+      const m = v && typeof v === 'object' ? (v as Record<string, number>) : {};
+      const ds = [...new Set([...contract.brandCodes, ...Object.keys(m)])];
+      if (!ds.length) return <span className="muted">Hợp đồng chưa có nhãn — khai nhãn trước</span>;
+      return <span style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{ds.map((b) => <span key={b} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><span className="mono">{b}</span><span style={{ width: 64 }}><NumInput value={m[b] ?? null} decimals={2} onChange={(n) => { const x = { ...m }; if (n) x[b] = n; else delete x[b]; set(i, { value: x }); }} /></span>%</span>)}</span>;
+    }
     if (f.kieu === 'text') return <input className="input" value={String(v ?? '')} onChange={(e) => set(i, { value: e.target.value })} />;
     return <NumInput value={v === null || v === '' || v === undefined ? null : Number(v)} decimals={f.kieu === 'pct' ? 2 : 0} onChange={(n) => set(i, { value: n })} />;
   };

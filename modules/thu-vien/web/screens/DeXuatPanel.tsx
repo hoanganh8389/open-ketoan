@@ -3,7 +3,7 @@
  * Trạng thái gửi → nhận → đã vào bản | từ chối; người gửi rút được. Không đổi thư viện gốc; cần giá trị ngay thì ghi đè ở thẻ Cấu hình.
  */
 import { useState } from 'react';
-import { ErrorBox, Field, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient } from '@bizcity/ui-kit';
+import { ErrorBox, Field, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { PROPOSAL_KIND_LABEL, PROPOSAL_STATUS_LABEL, type LibraryEnvelope, type Proposal } from '../lib/thu-vien';
 
 export function DeXuatPanel({ lib }: { lib: LibraryEnvelope }) {

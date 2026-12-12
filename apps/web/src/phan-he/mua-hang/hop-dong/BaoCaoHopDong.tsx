@@ -26,6 +26,7 @@ import { P, purchaseApi, today, useMuaHang, useNames, vnd, type ContractRow } fr
 import { ruleText } from '../chinh-sach/quyTac';
 import { dmy } from '../chung';
 import '../mua-hang.css';
+import { TienDoHopDong } from './TienDoHopDong'; // [2026-12-11 02:00 PM Nguyễn Văn Thủy] HDKH — tiến độ theo kế hoạch (đóng góp)
 
 /** Giá trị ô hợp đồng: '' = mọi hợp đồng, '-' = ngoài hợp đồng, còn lại = số hợp đồng. */
 const KHONG_HD = '-';
@@ -270,7 +271,7 @@ export function ThucHienHopDongPage() {
   const f = useBoLoc();
   // [2026-11-29 08:30 PM Nguyễn Văn Thủy] HD — GĐ7 tài liệu 30: ba góc nhìn một màn — theo hợp đồng · theo đơn vị đăng ký (so sánh khung giữa chi nhánh) · chờ duyệt (đóng góp)
   const [sp, setSp] = useSearchParams();
-  const xem = (sp.get('xem') ?? 'hop-dong') as 'hop-dong' | 'don-vi' | 'cho-duyet';
+  const xem = (sp.get('xem') ?? 'hop-dong') as 'hop-dong' | 'tien-do' | 'don-vi' | 'cho-duyet';
   const doiXem = (x: string) => { const n = new URLSearchParams(sp); if (x === 'hop-dong') n.delete('xem'); else n.set('xem', x); setSp(n, { replace: true }); };
   const q = useQuery({ queryKey: ['mua-hang', 'contract-execution', f.thamSo], queryFn: () => api.get<HdRow[]>(`${P}/contract-execution`, f.thamSo) });
   const ten = (r: HdRow) => f.contracts.find((c) => c.code === r.code)?.statusText ?? '';
@@ -298,8 +299,8 @@ export function ThucHienHopDongPage() {
       <PageHeader title="Tình hình thực hiện hợp đồng mua hàng" code="MH35" helpKey="mua-hang-bao-cao-hop-dong" subtitle="Giá trị hợp đồng · đã đặt (đơn) · đã nhận (phiếu nhập) · đã nhận hoá đơn — tiền hàng chưa thuế; đã thanh toán · còn phải trả (sổ công nợ) — tiền thực trả — kèm phần ngoài hợp đồng của từng NCC" />
       {f.khung({}, <div className="card">
         {f.bar()}
-        <div className="tabs" style={{ marginBottom: 8 }}>{([['hop-dong', 'Theo hợp đồng'], ['don-vi', 'Theo đơn vị đăng ký'], ['cho-duyet', 'Chờ duyệt']] as const).map(([k, l]) => <button key={k} type="button" className={`tab ${xem === k ? 'active' : ''}`} onClick={() => doiXem(k)}>{l}</button>)}</div>
-        {xem === 'don-vi' ? <TheoDonVi thamSo={f.thamSo} /> : xem === 'cho-duyet' ? <ChoDuyetHopDong /> : <>
+        <div className="tabs" style={{ marginBottom: 8 }}>{([['hop-dong', 'Theo hợp đồng'], ['tien-do', 'Tiến độ kế hoạch'], ['don-vi', 'Theo đơn vị đăng ký'], ['cho-duyet', 'Chờ duyệt']] as const).map(([k, l]) => <button key={k} type="button" className={`tab ${xem === k ? 'active' : ''}`} onClick={() => doiXem(k)}>{l}</button>)}</div>
+        {xem === 'tien-do' ? <TienDoHopDong thamSo={f.thamSo} /> : xem === 'don-vi' ? <TheoDonVi thamSo={f.thamSo} /> : xem === 'cho-duyet' ? <ChoDuyetHopDong /> : <>
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : <DataGrid storageKey="mh35" rows={q.data ?? []} rowKey={(r) => `${r.code}|${r.partnerCode}`} columns={cols} footerLabel="Cộng" exportName="thuc-hien-hop-dong-mua" exportTitle="TÌNH HÌNH THỰC HIỆN HỢP ĐỒNG MUA HÀNG" emptyText="Chưa có hợp đồng / chứng từ khớp bộ lọc trong kỳ" />}
         </>}

@@ -71,8 +71,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const ticket = takeSsoTicket();
     if (ticket) {
       try {
-        const res = await api.post<{ token: string }>('/api/v1/auth/wp-sso', { ticket });
-        tokenStore.set(res.token);
+        // [2026-12-11 09:01 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-23 SSO: ngữ cảnh an toàn ⇒ phiên lõi (accessToken + cookie làm mới, đăng xuất thu hồi được); http thường ⇒ khuôn cũ
+        const res = await api.post<{ accessToken?: string; token?: string }>('/api/v1/auth/wp-sso', { ticket, ...theoPhienLoi() });
+        const ve = veTu(res);
+        if (ve) tokenStore.set(ve); else tokenStore.clear();
       } catch {
         tokenStore.clear();
       }

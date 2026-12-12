@@ -1026,12 +1026,15 @@ Vẫn ${viec}?`);
   const outside = v.kind === 'receipt' && !(v.refIds ?? []).length;
   // [2026-12-08 10:00 AM Nguyễn Văn Thủy] MH — nhập ngoài đơn: điền sẵn lý do mặc định (bớt một bước), người dùng sửa / xoá được (đóng góp)
   // [2026-12-08 04:10 PM Nguyễn Văn Thủy] MH — lý do điền sẵn theo nhóm mục đích mua (vẫn sửa được); đổi mục đích mà lý do còn là câu mặc định thì đổi theo (đóng góp)
-  const LY_DO_MAC_DINH = ['Mua hàng phát sinh, không qua đơn đặt hàng', 'Mua dùng ngay (CCDC, tài sản…), không qua đơn đặt hàng', 'Mua dịch vụ, chi phí trực tiếp, không qua đơn đặt hàng'];
+  // [2026-12-11 06:20 PM Nguyễn Văn Thủy] BANG-LOI — câu điền sẵn không dùng chữ 'Mua hàng phát sinh' (trùng tên hồ sơ ở ô Hợp đồng, kế toán tưởng hai thứ là một);
+  //   câu cũ vẫn coi là câu mặc định để phiếu nháp cũ đổi theo mục đích như trước (đóng góp)
+  const LY_DO_CU = ['Mua hàng phát sinh, không qua đơn đặt hàng'];
+  const LY_DO_MAC_DINH = ['Mua hàng hoá không qua đơn đặt hàng', 'Mua dùng ngay (CCDC, tài sản…), không qua đơn đặt hàng', 'Mua dịch vụ, chi phí trực tiếp, không qua đơn đặt hàng'];
   const LY_DO_NGOAI_DON = !khongQuaKho ? LY_DO_MAC_DINH[0]! : mdPhieu?.followUp && mdPhieu.followUp !== 'none' ? LY_DO_MAC_DINH[1]! : LY_DO_MAC_DINH[2]!;
   useEffect(() => {
     if (!outside || readOnly) return;
     const cu = v.outsideOrder?.reason ?? '';
-    if (!cu || (LY_DO_MAC_DINH.includes(cu) && cu !== LY_DO_NGOAI_DON)) setV((x) => ({ ...x, outsideOrder: { ...x.outsideOrder, reason: LY_DO_NGOAI_DON } }));
+    if (!cu || ([...LY_DO_MAC_DINH, ...LY_DO_CU].includes(cu) && cu !== LY_DO_NGOAI_DON)) setV((x) => ({ ...x, outsideOrder: { ...x.outsideOrder, reason: LY_DO_NGOAI_DON } }));
   }, [outside, readOnly, LY_DO_NGOAI_DON]); // eslint-disable-line react-hooks/exhaustive-deps
   // [2026-11-30 04:20 PM kiennt] NT-DM-021 — dòng hàng mua chưa có thuế (mặt hàng chưa khai thuế): phải chọn tay trước khi ghi (đóng góp)
   const thieuThue = isGoods ? v.lines.flatMap((l, i) => (l.sku && l.lineType === 'buy' && l.qty > 0 && !l.taxCode ? [`${i + 1} (${l.sku})`] : [])) : [];
@@ -1048,7 +1051,8 @@ Vẫn ${viec}?`);
     // [2026-12-01 10:19 AM kiennt] NT-MH-035 — đơn đặt: dòng hàng mua chưa có giá (NCC chưa báo giá) không khoá Ghi — hỏi xác nhận lúc ghi / duyệt (đóng góp)
     // NT-MH-035 (bổ sung): phiếu nhập mua cũng vậy — giá 0 không khoá Ghi, hỏi xác nhận; trả / đổi hàng vẫn khoá
     isGoods && !isGiftDoc && !isOrder && v.kind !== 'receipt' && v.lines.some((l) => l.lineType === 'buy' && l.qty > 0 && !coGia(l)) && 'Có dòng hàng mua chưa nhập đơn giá (hàng tặng thì chọn loại hàng tặng)',
-    (v.kind === 'order' || v.kind === 'receipt') && v.lines.length > 0 && !v.lines.some((l) => l.lineType === 'buy' && l.qty > 0) && `${isOrder ? 'Đơn đặt' : 'Phiếu nhập'} chỉ có quà / hàng tặng — đổi loại dòng thành Hàng mua (chưa có giá vẫn lập được), hoặc lập phiếu Nhận quà`,
+    // [2026-12-12 12:30 PM Nguyễn Văn Thủy] RA25 — quà NCC tặng không hoá đơn: phiếu chỉ có quà hợp lệ khi ô Hoá đơn = Z (đã bỏ phiếu Nhận quà) (đóng góp)
+    (v.kind === 'order' || v.kind === 'receipt') && !(v.kind === 'receipt' && v.invoicePlan?.mode === 'none') && v.lines.length > 0 && !v.lines.some((l) => l.lineType === 'buy' && l.qty > 0) && `${isOrder ? 'Đơn đặt' : 'Phiếu nhập'} chỉ có quà / hàng tặng — đổi loại dòng thành Hàng mua (chưa có giá vẫn lập được)${isOrder ? '' : '; quà NCC tặng không hoá đơn thì chọn ô Hoá đơn = Z — không hoá đơn'}`,
     !isGoods && v.kind !== 'payment' && !(v.kind === 'cost' ? calc.beforeTax > 0 : (v.amount && v.amount > 0)) && 'Chưa nhập số tiền',
     ((v.kind === 'cost' && v.purchaseCost) || (v.kind === 'rebate' && !v.rebate && v.rebateAs !== 'other_income')) && !(v.refIds ?? []).length && 'Chưa chọn phiếu nhập',
     v.kind === 'payment' && !((v.amount ?? 0) + (v.ckttAmount ?? 0) > 0) && 'Chưa nhập số tiền',
@@ -1731,6 +1735,14 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                         if (v.kind === 'payment') return refList.length ? `${refList.length} phiếu: ${refList.map((d) => `${d.docNo} (CN ${d.branchCode})`).join(', ')} · còn nợ ${vnd(debtRef)}` : undefined;
                         const d = receipts.find((x) => x.id === v.refIds?.[0]); return d ? `${d.docNo} · CN ${d.branchCode} · ${dmy(d.docDate)} · ${vnd(d.totals.total)}${d.invoice?.no ? ` · HĐ ${d.invoice.no}` : ''}` : undefined; })()}
                       placeholder={`— ${v.kind === 'payment' ? 'trừ theo hạn sớm trước' : 'không'} —`} />
+                    {/* [2026-12-12 10:30 AM Nguyễn Văn Thủy] DOITRA — mức đổi trả đã dùng / còn được trả theo hợp đồng, thấy ngay khi lập phiếu trả (đóng góp) */}
+                    {(v.kind === 'return' || v.kind === 'exchange') && (() => {
+                      const u = checks.find((c) => c.code === 'return_usage');
+                      if (!u) return null;
+                      const vuot = checks.filter((c) => c.code === 'return_ratio');
+                      return <div style={{ marginTop: 4, fontSize: 12, color: vuot.length ? '#9a4a00' : 'var(--ok)' }} title={vuot.map((c) => c.text).join('\n') || 'Trong mức đổi trả của hợp đồng'}>
+                        {vuot.length ? '⚠ ' : '✓ '}{u.text}{vuot.length ? ` · ${vuot.length} điểm vượt điều kiện (xem Trợ lý)` : ''}</div>;
+                    })()}
                   </div>
                 )}
                 {((v.kind === 'cost' && v.purchaseCost) || (v.kind === 'rebate' && !v.rebate && v.rebateAs !== 'other_income')) && (

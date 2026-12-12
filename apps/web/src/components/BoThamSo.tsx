@@ -24,11 +24,11 @@ export const BranchBridgeCtx = createContext<((b: BranchBridge | null) => void) 
 interface BoCN { name: string; codes: string[] }
 const CN_KEY = 'ketoan.cn.presets';
 const docCN = (): BoCN[] => { try { const v = JSON.parse(localStorage.getItem(CN_KEY) ?? '[]') as BoCN[]; return Array.isArray(v) ? v.filter((p) => p && typeof p.name === 'string' && Array.isArray(p.codes)) : []; } catch { return []; } };
-const ghiCN = (list: BoCN[]) => { try { localStorage.setItem(CN_KEY, JSON.stringify(list)); } catch { /* bỏ qua */ } };
+const ghiCN = (list: BoCN[]) => { try { localStorage.setItem(CN_KEY, JSON.stringify(list)); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ } };
 
 const keyOf = (user: string, id: string) => `ketoan.bo-tham-so.${user}.${id}`;
 const doc = (key: string): Bo[] => { try { return JSON.parse(localStorage.getItem(key) ?? '[]') as Bo[]; } catch { return []; } };
-const ghi = (key: string, list: Bo[]) => { try { localStorage.setItem(key, JSON.stringify(list)); } catch { /* chế độ riêng tư */ } };
+const ghi = (key: string, list: Bo[]) => { try { localStorage.setItem(key, JSON.stringify(list)); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ } };
 const kyLabel = (k?: string) => PERIOD_PRESETS.find((p) => p.key === k)?.label;
 
 /** Giá trị áp: tham số đang có + bộ đã lưu (trường mới thêm sau giữ nguyên); kỳ chọn nhanh tính lại theo hôm nay. */
@@ -118,7 +118,7 @@ export function BoThamSo({ value, onApply, id, bridge }: Partial<BoThamSoProps> 
             <span className="muted bo-ts-ky">{presetOf(cur.from, cur.to) ? `Kỳ lưu theo "${kyLabel(presetOf(cur.from, cur.to))}" — tự đổi theo ngày mở` : 'Kỳ lưu đúng ngày đang chọn'}</span>
           )}
           <div className="row" style={{ gap: 6 }}>
-            <button type="submit" className="btn btn-sm btn-primary" disabled={!ten.trim()}>Lưu</button>
+            <button type="submit" className="btn btn-sm btn-primary" disabled={!ten.trim()} title={ten.trim() ? undefined : 'Nhập tên bộ tham số để lưu'}>Lưu</button>
             <button type="button" className="btn btn-sm" onClick={() => setTen(null)}>Huỷ</button>
           </div>
         </form>
@@ -126,3 +126,4 @@ export function BoThamSo({ value, onApply, id, bridge }: Partial<BoThamSoProps> 
     </div>
   );
 }
+// [2026-12-11 11:54 PM Johnny Chu - Chu Hoàng Anh] UI-1-THANH-PHAN — R-BLOCK-1: nút bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)

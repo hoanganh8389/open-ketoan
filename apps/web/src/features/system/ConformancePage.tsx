@@ -216,7 +216,7 @@ function ApproveDialog({ kind, pack, onClose }: { kind: 'approve' | 'revoke'; pa
     : v.agree && v.accountingReviewer.trim().length >= 3 && v.note.trim().length >= 10 && (!pack.needsTaxReviewer || v.taxReviewer.trim().length >= 3);
   return (
     <Modal title={`${kind === 'approve' ? 'Duyệt tại đơn vị' : 'Thu hồi duyệt'} — ${pack.id}@${pack.version}`} onClose={onClose}
-      footer={<><button className="btn" onClick={onClose}>Đóng</button><button className="btn btn-primary" disabled={!ok || send.isPending} onClick={() => send.mutate()}>{kind === 'approve' ? 'Duyệt' : 'Thu hồi'}</button></>}>
+      footer={<><button className="btn" onClick={onClose}>Đóng</button><button className="btn btn-primary" disabled={!ok || send.isPending} title={ok ? undefined : kind === 'revoke' ? 'Ghi lý do thu hồi (ít nhất 10 ký tự)' : `Điền người duyệt kế toán (ít nhất 3 ký tự)${pack.needsTaxReviewer ? ', người duyệt thuế' : ''}, ghi chú (ít nhất 10 ký tự) và tích xác nhận`} onClick={() => send.mutate()}>{kind === 'approve' ? 'Duyệt' : 'Thu hồi'}</button></>}>
       {kind === 'approve' && (
         <>
           <div className="full muted">Duyệt áp cho đúng phiên bản và nội dung đang nạp ({pack.cases} ca). Lần kiểm chuẩn sau, ca của rulepack này được kết luận theo bằng chứng thay vì "Chờ duyệt".</div>
@@ -232,3 +232,4 @@ function ApproveDialog({ kind, pack, onClose }: { kind: 'approve' | 'revoke'; pa
     </Modal>
   );
 }
+// [2026-12-11 11:19 PM Johnny Chu - Chu Hoàng Anh] UI-1-HE-THONG — R-BLOCK-1: nút / ô bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)

@@ -84,8 +84,8 @@ dangKyManHinh({
   thaoTac: {
     xem: xem('chinh-sach'),
     them: { quyen: 'mua-hang:chinh-sach-lap', nhan: 'Thêm', loai: 'ghi', lenh: [L('POST', '/api/v1/purchase/policies')] },
-    sua: { quyen: 'mua-hang:chinh-sach-sua', nhan: 'Sửa / điều chuyển hạn mức', loai: 'ghi',
-      lenh: [L('PUT', '/api/v1/purchase/policies/:id'), L('POST', '/api/v1/purchase/policies/:id/transfer-limit')] },
+    sua: { quyen: 'mua-hang:chinh-sach-sua', nhan: 'Sửa', loai: 'ghi',
+      lenh: [L('PUT', '/api/v1/purchase/policies/:id')] }, // HMTUAN: điều chuyển hạn mức chuyển sang quyền Điều chỉnh hạn mức (MH05)
     huy: { quyen: 'mua-hang:chinh-sach-xoa', nhan: 'Xoá', loai: 'huy', lenh: [L('DELETE', '/api/v1/purchase/policies/:id')] },
   },
 });
@@ -94,7 +94,7 @@ dangKyManHinh({
   key: 'mua-hang.hop-dong', ma: 'MH29', nhom, nhan: 'Hợp đồng mua hàng', duongDan: '/mua-hang/hop-dong',
   thaoTac: {
     giaMua: { quyen: 'mua-hang:gia-mua-sua', nhan: 'Thêm / sửa / xoá mặt hàng & giá mua NCC', loai: 'ghi',
-      lenh: [L('POST', '/api/v1/purchase/supplier-products'), L('POST', '/api/v1/purchase/contracts/adopt-prices'), L('DELETE', '/api/v1/purchase/supplier-products/:id')] }, xem: xem('hop-dong'), sua: { quyen: 'mua-hang:hop-dong-sua', nhan: 'Thêm / sửa / gửi duyệt / huỷ / thanh lý', loai: 'ghi', lenh: [L('PUT', '/api/v1/purchase/contracts'), L('POST', '/api/v1/purchase/contracts/submit'), L('POST', '/api/v1/purchase/contracts/cancel'), L('PUT', '/api/v1/purchase/contracts/appendices'), L('POST', '/api/v1/purchase/contracts/appendices/submit'), L('POST', '/api/v1/purchase/contracts/appendices/cancel'), L('PUT', '/api/v1/purchase/contract-applications'), L('POST', '/api/v1/purchase/contract-applications/:id/submit'), L('POST', '/api/v1/purchase/contract-applications/:id/cancel'), L('POST', '/api/v1/purchase/contract-applications/cancel-drafts')] },
+      lenh: [L('POST', '/api/v1/purchase/supplier-products'), L('POST', '/api/v1/purchase/contracts/adopt-prices'), L('DELETE', '/api/v1/purchase/supplier-products/:id')] }, xem: xem('hop-dong'), sua: { quyen: 'mua-hang:hop-dong-sua', nhan: 'Thêm / sửa / gửi duyệt / huỷ / thanh lý', loai: 'ghi', lenh: [L('PUT', '/api/v1/purchase/contracts'), L('POST', '/api/v1/purchase/contracts/import'), L('POST', '/api/v1/purchase/contracts/submit'), L('POST', '/api/v1/purchase/contracts/cancel'), L('PUT', '/api/v1/purchase/contracts/appendices'), L('POST', '/api/v1/purchase/contracts/appendices/submit'), L('POST', '/api/v1/purchase/contracts/appendices/cancel'), L('PUT', '/api/v1/purchase/contract-applications'), L('POST', '/api/v1/purchase/contract-applications/:id/submit'), L('POST', '/api/v1/purchase/contract-applications/:id/cancel'), L('POST', '/api/v1/purchase/contract-applications/cancel-drafts')] },
     // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ3 tài liệu 30: duyệt / từ chối hợp đồng (đóng góp)
     duyet: { quyen: 'mua-hang:hop-dong-duyet', nhan: 'Duyệt / từ chối hợp đồng', loai: 'ghi', lenh: [L('POST', '/api/v1/purchase/contracts/approve'), L('POST', '/api/v1/purchase/contracts/reject'), L('POST', '/api/v1/purchase/contracts/appendices/approve'), L('POST', '/api/v1/purchase/contracts/appendices/reject'), L('POST', '/api/v1/purchase/contract-applications/:id/approve'), L('POST', '/api/v1/purchase/contract-applications/:id/reject')] } },
 });
@@ -104,6 +104,8 @@ dangKyManHinh({
 });
 // [2026-11-21 12:00 AM Nguyễn Văn Thủy] báo cáo theo hợp đồng / chính sách (MH32–MH35) (đóng góp)
 dangKyManHinh({ key: 'mua-hang.thuc-hien-chinh-sach', ma: 'MH32', nhom, nhan: 'Tình hình thực hiện chính sách mua hàng', duongDan: '/mua-hang/thuc-hien-chinh-sach', thaoTac: { xem: { quyen: 'mua-hang:hop-dong-xem', nhan: 'Xem', loai: 'xem', lenh: [L('GET', '/api/v1/purchase/policy-execution')] } } });
+// [2026-12-12 12:30 AM Nguyễn Văn Thủy] SSCS — MH39 so sánh chính sách giữa các chi nhánh (đóng góp)
+dangKyManHinh({ key: 'mua-hang.so-sanh-chinh-sach', ma: 'MH39', nhom, nhan: 'So sánh chính sách giữa các chi nhánh', duongDan: '/mua-hang/so-sanh-chinh-sach', thaoTac: { xem: { quyen: 'mua-hang:chinh-sach-xem', nhan: 'Xem', loai: 'xem' } } });
 dangKyManHinh({ key: 'mua-hang.chinh-sach-hop-dong', ma: 'MH33', nhom, nhan: 'Tổng hợp chính sách theo hợp đồng', duongDan: '/mua-hang/chinh-sach-theo-hop-dong', thaoTac: { xem: { quyen: 'mua-hang:hop-dong-xem', nhan: 'Xem', loai: 'xem' } } });
 dangKyManHinh({ key: 'mua-hang.doi-chieu-gia-hop-dong', ma: 'MH34', nhom, nhan: 'Đối chiếu giá mua theo hợp đồng', duongDan: '/mua-hang/doi-chieu-gia-hop-dong', thaoTac: { xem: { quyen: 'mua-hang:hop-dong-xem', nhan: 'Xem', loai: 'xem', lenh: [L('GET', '/api/v1/purchase/contract-prices')] } } });
 // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6.3: rà soát trước chuyển đổi hợp đồng (đóng góp)
@@ -112,8 +114,10 @@ dangKyManHinh({ key: 'mua-hang.hop-dong-chi-nhanh', ma: 'MH37', nhom, nhan: 'H�
   xem: { quyen: 'mua-hang:hop-dong-xem', nhan: 'Xem', loai: 'xem', lenh: [L('GET', '/api/v1/purchase/branch-contracts')] },
   dungLai: { quyen: 'mua-hang:hop-dong-sua', nhan: 'Áp chung / sao chép chính sách chi nhánh khác', loai: 'ghi', lenh: [L('POST', '/api/v1/purchase/policies/branch-share')] },
 } });
+// [2026-12-11 08:30 PM Nguyễn Văn Thủy] BGM — Bảng giá mua: so sánh giá NCC theo hợp đồng, tạo đơn đặt nháp (lập đơn theo quyền chứng từ MH11) (đóng góp)
+dangKyManHinh({ key: 'mua-hang.bang-gia-mua', ma: 'MH38', nhom, nhan: 'Bảng giá mua', duongDan: '/mua-hang/bang-gia-mua', thaoTac: { xem: { quyen: 'mua-hang:hop-dong-xem', nhan: 'Xem', loai: 'xem' } } });
 dangKyManHinh({ key: 'mua-hang.ra-soat-hop-dong', ma: 'MH36', nhom, nhan: 'Rà soát chứng từ không đáp ứng điều kiện hợp đồng', duongDan: '/mua-hang/ra-soat-hop-dong', thaoTac: { xem: { quyen: 'mua-hang:hop-dong-xem', nhan: 'Xem', loai: 'xem', lenh: [L('GET', '/api/v1/purchase/contract-audit')] } } });
-dangKyManHinh({ key: 'mua-hang.thuc-hien-hop-dong', ma: 'MH35', nhom, nhan: 'Tình hình thực hiện hợp đồng mua hàng', duongDan: '/mua-hang/thuc-hien-hop-dong', thaoTac: { xem: { quyen: 'mua-hang:hop-dong-xem', nhan: 'Xem', loai: 'xem', lenh: [L('GET', '/api/v1/purchase/contract-execution'), L('GET', '/api/v1/purchase/contract-execution-units'), L('GET', '/api/v1/purchase/contract-pending')] } } });
+dangKyManHinh({ key: 'mua-hang.thuc-hien-hop-dong', ma: 'MH35', nhom, nhan: 'Tình hình thực hiện hợp đồng mua hàng', duongDan: '/mua-hang/thuc-hien-hop-dong', thaoTac: { xem: { quyen: 'mua-hang:hop-dong-xem', nhan: 'Xem', loai: 'xem', lenh: [L('GET', '/api/v1/purchase/contract-execution'), L('GET', '/api/v1/purchase/contract-execution-units'), L('GET', '/api/v1/purchase/contract-progress'), L('GET', '/api/v1/purchase/contract-pending')] } } });
 dangKyManHinh({
   key: 'mua-hang.cai-dat', ma: 'MH12', nhom, nhan: 'Cài đặt mua hàng', duongDan: '/mua-hang/cai-dat',
   thaoTac: { xem: xem('cai-dat'), sua: { quyen: 'mua-hang:cai-dat-sua', nhan: 'Lưu cài đặt', loai: 'ghi', lenh: [L('PUT', '/api/v1/purchase/settings')], goc: 'settings:write' } }, // [2026-11-14 07:30 PM kiennt] PHAN-QUYEN — goc (đóng góp)
@@ -134,7 +138,9 @@ dangKyManHinh({
 // ---------------- Báo cáo chỉ xem (lệnh đọc riêng của màn đổi quyền tại chỗ sang "xem")
 const baoCao = (key: string, ma: string, nhan: string, duongDan: string) =>
   dangKyManHinh({ key: `mua-hang.${key}`, ma, nhom, nhan, duongDan, thaoTac: { xem: xem(key) } });
-baoCao('han-muc', 'MH05', 'Hạn mức & công nợ đến hạn', '/mua-hang/han-muc');
+// [2026-12-11 04:00 PM Nguyễn Văn Thủy] HMTUAN — MH05 thêm thao tác Điều chỉnh hạn mức (quyền riêng): phân bổ tuần, điều chuyển (đóng góp)
+dangKyManHinh({ key: 'mua-hang.han-muc', ma: 'MH05', nhom, nhan: 'Hạn mức & công nợ đến hạn', duongDan: '/mua-hang/han-muc', thaoTac: { xem: xem('han-muc'),
+  dieuChinh: { quyen: 'mua-hang:han-muc-dieu-chinh', nhan: 'Điều chỉnh hạn mức (phân bổ tuần, điều chuyển)', loai: 'ghi', lenh: [L('PUT', '/api/v1/purchase/policies/:id/week-limit'), L('POST', '/api/v1/purchase/policies/:id/transfer-limit')] } } });
 baoCao('thuong', 'MH06', 'Tính chiết khấu, thưởng cuối kỳ', '/mua-hang/thuong');
 baoCao('lo-han', 'MH08', 'Lô và hạn sử dụng', '/mua-hang/lo-han');
 baoCao('qua-tang', 'MH09', 'Quà tặng', '/mua-hang/qua-tang');

@@ -2,7 +2,7 @@
   "schema": "phase-045-fixture@1",
   "id": "s045-4-thang-10",
   "stamp": "[2026-12-10 05:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4: fixture số dư tháng 10/2026, một chi nhánh; số mong đợi tính tay theo quy tắc hạch toán, không chạy mã",
-  "status": "CHỜ KÝ — người ký đối soát @Thuy2k (Q045-2) xác nhận phần expected",
+  "status": "BỎ QUA KÝ — chủ dự án 2026-12-11: 'bỏ qua việc của Thủy … bypass'; số mong đợi tính tay, test chặn tái phát giữ nguyên",
   "about": "Một đơn vị mới (setupTenant), chi nhánh CN01, tháng 10/2026: mua hai lần (chịu nợ), bán hai lần (một thu tiền mặt, một ghi nợ), thu nợ, trả nợ NCC, khách trả lại một hộp, rồi tính giá vốn bình quân tháng. Dữ liệu giả, không có dữ liệu khách.",
   "accounts_from": "db/packs/vn-tt99-nen.posting-pack.json (phải thu 1311, phải trả 3312, doanh thu 51111, hàng bán bị trả lại 52131, giá vốn 6321, hàng tồn 1561, thuế đầu ra 33311, thuế đầu vào 1331); hình thức TM ⇒ 1111 (db/seeds/hinh-thuc-thanh-toan.jsonl)",
   "documents": [
@@ -275,19 +275,26 @@
       "event_outbox",
       "posting_log"
     ],
-    "digest": "5cbdd6d24dafa40e3ea586650e846506f886ff1fb9e5255dd6a4310eeeb9e9b7",
+    "digest": "c793a330a11d3d1aa359c5540d462aa09e95b4fd1c5c8af5cfcee1bb4c35e862",
     "by_table": {
       "accounting_events": "8 dòng 69bd77d06740",
       "ledger_entries": "9 dòng 3f1f46b6fb67",
       "ledger_lines": "30 dòng 534b8d128759",
       "ledger_balances_daily": "22 dòng c7fac528381a",
-      "inventory_movements": "5 dòng 5d8ba1e7eec8",
+      "inventory_movements": "5 dòng 5a91d83c15da",
       "inventory_costs": "1 dòng 42f7a82d431b",
       "debt_items": "6 dòng f4a8a4b3aef8",
       "tax_invoices": "2 dòng 54608efbeb27",
       "event_outbox": "8 dòng d3212847d0ec",
       "posting_log": "8 dòng bf4e0e928b42"
     },
-    "recorded": "[2026-12-10 05:55 PM Johnny Chu - Chu Hoàng Anh] ghi từ đường cũ (vitest.config.ts), chạy lại hai lần cùng digest; đường UAR cho cùng digest"
+    "recorded": "[2026-12-11 06:17 PM Johnny Chu - Chu Hoàng Anh] ghi lại từ đường cũ sau migration 0231 (cột hoa_don); đường UAR cho cùng digest; số dòng mọi bảng không đổi",
+    "history": [
+      {
+        "digest": "5cbdd6d24dafa40e3ea586650e846506f886ff1fb9e5255dd6a4310eeeb9e9b7",
+        "inventory_movements": "5 dòng 5d8ba1e7eec8",
+        "until": "[2026-12-11 06:17 PM Johnny Chu - Chu Hoàng Anh] ghi lại: migration 0231 (hoá đơn Z) thêm cột inventory_movements.hoa_don mặc định co_hoa_don — đổi lược đồ, không đổi số liệu; 9 bảng còn lại giữ nguyên digest"
+      }
+    ]
   }
 }

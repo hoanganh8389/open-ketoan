@@ -291,6 +291,15 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
   switch (d.kind) {
     case 'order': break;
     case 'receipt': {
+      // [2026-12-12 08:30 AM Nguyễn Văn Thủy] RA25 — TH2 theo luồng hiện tại (đã bỏ phiếu Nhận quà): Mua hàng chỉ có quà + ô Hoá đơn = Z → ghi như nhận quà
+      //   không hoá đơn: nhập kho theo giá trị hợp lý (đơn giá ghi trên dòng quà), Có TK thu nhập quà (711), không công nợ; số phiếu đuôi Z → sổ kho cờ không hoá đơn (đóng góp)
+      if (d.invoicePlan?.mode === 'none' && !d.lines.some((l) => l.lineType === 'buy' && l.qty > 0)) {
+        await ensureReason(trx, auth.tenantId, 'NQUA', 'Nhận quà / hàng tặng không hoá đơn (phân hệ Mua hàng)', 'in', A.giftIncome);
+        await ensureGiftPurpose(trx, auth.tenantId, 'NQUA', 'Nhận quà NCC (Mua hàng)', true, A.giftIncome);
+        const lines = d.lines.filter((l) => l.sku && l.qty > 0).map((l) => { const b = toBase(units, l.sku, l.unit, l.qty); return { lineKey: l.lineKey, sku: l.sku, name: l.name, unit: b.unit, qty: b.qty, amount: giftLineValue(l), ...(l.lotNo ? { lotNo: l.lotNo } : {}), ...(l.expDate ? { expDate: l.expDate } : {}) }; });
+        links.push(await ingest(trx, auth, { ...base(d, partner, key, version), docType: 'stock_adjustment', direction: 'increase', reasonCode: 'NQUA', purposeCode: 'NQUA', lines, totals: { total: lines.reduce((s, l) => s + l.amount, 0) } }, 'Nhận quà', d.warehouseCode));
+        break;
+      }
       // [2026-12-07 Nguyễn Văn Thủy] KHO — nhập trước, mua sau: hàng đã vào kho ở phiếu nhập kho có sẵn → ghi lại phiếu nhập theo giá thực,
       // chứng từ mua chỉ ghi công nợ + thuế + hoá đơn (Nợ TK của mục đích nhập / Có phải trả NCC) — không ghi kho lần hai (nhap-truoc.ts) (đóng góp)
       // [2026-12-07 Nguyễn Văn Thủy] VD — mục đích từng dòng: dòng không nhập kho (CCDC dùng ngay, TSCĐ, chi phí) tách khỏi phần vào kho (muc-dich-dong.ts) (đóng góp)
