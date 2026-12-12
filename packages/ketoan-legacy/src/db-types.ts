@@ -445,6 +445,8 @@ export interface ProductsTable {
   weight_kg: string | null;
   origin: Generated<string>;
   is_main: Generated<boolean>;
+  /** [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN — tỷ lệ lãi yêu cầu (%) của mặt hàng; NULL = lấy nhóm → nhãn → ngành (0240). */
+  sale_markup_pct: string | null;
   is_under_24m: Generated<boolean>;
   no_sale: Generated<boolean>;
   export_adjust: Generated<boolean>;
@@ -721,6 +723,8 @@ export interface PriceListsTable {
   name: Generated<string>;
   is_company: Generated<boolean>;
   is_active: Generated<boolean>;
+  /** [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN — bảng giá tự động theo tỷ lệ lãi, phần mềm tự ghi (0240). */
+  is_auto: Generated<boolean>;
   note: Generated<string>;
   updated_at: TimestampDefault;
 }

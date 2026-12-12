@@ -2,7 +2,8 @@
  * Bảng giá bán (DM14): một bảng giá công ty + các bảng giá chi nhánh, và chi nhánh nào áp bảng giá nào.
  * Chọn một bảng giá → phần dưới (PriceRowsPanel) là lưới giá mọi mặt hàng × ĐVT, sửa ngay trên ô. Giá cũng sửa được ở
  * form mặt hàng (DM10, thẻ ĐVT & giá bán). Chi nhánh chưa gán bảng giá = theo bảng giá công ty.
- * Luật lấy giá khi bán: hàng chính chỉ lấy giá công ty; hàng thường ưu tiên giá bảng giá chi nhánh, thiếu mới lấy giá công ty.
+ * Luật lấy giá khi bán: hàng chính chỉ lấy giá công ty; hàng thường: giá chi nhánh → giá tự động (tỷ lệ lãi × giá vốn) → giá công ty.
+ * [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN — bảng giá tự động (0240): phần mềm tự ghi, xem được không gõ tay; nút Cập nhật giá tự động sau khi tính giá vốn (đóng góp)
  */
 import { useMaTrung } from '@/lib/maTrung';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -23,7 +24,7 @@ import { PriceRowsPanel } from './PriceRowsPanel';
 import { PrintButton } from '@/components/print';
 import { PRICE_LIST_TEMPLATES, loadQuote } from './priceListPrint';
 
-interface PriceList { code: string; name: string; isCompany: boolean; isActive: boolean; note: string; branchCodes: string[]; pricedRows: number }
+interface PriceList { code: string; name: string; isCompany: boolean; isAuto?: boolean; isActive: boolean; note: string; branchCodes: string[]; pricedRows: number }
 type Editing = Partial<PriceList> & { isNew?: boolean };
 /** Nút ảo gom chi nhánh chưa gắn sơ đồ tổ chức vào cùng cây chọn chi nhánh. */
 const CHUA_GAN = '__chua_gan__';
@@ -47,11 +48,16 @@ export function PriceListsPage() {
     mutationFn: (code: string) => api.delete(`/api/v1/catalog/price-lists/${encodeURIComponent(code)}`),
     onSuccess: () => { setSel(null); void qc.invalidateQueries({ queryKey: ['price-lists'] }); },
   });
+  const tuDong = useMutation({
+    mutationFn: () => api.post<{ saved: number; removed: number }>('/api/v1/catalog/price-lists/auto-refresh', {}),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['price-lists'] }); void qc.invalidateQueries({ queryKey: ['price-rows'] }); },
+  });
 
   const columns: Column<PriceList>[] = [
     { key: 'code', header: 'Mã bảng giá', type: 'code', width: 130 },
     { key: 'name', header: 'Tên bảng giá', width: 260 },
     { key: 'isCompany', header: 'Bảng giá công ty', type: 'check', width: 110 },
+    { key: 'isAuto', header: <span title="Bảng giá tự động: giá = giá vốn × (1 + tỷ lệ lãi) × (1 + thuế), làm tròn lên 1.000 đ, phần mềm tự ghi">Tự động</span>, title: 'Tự động', type: 'check', width: 80 },
     // [2026-11-17 11:32 AM kiennt] DM14 — chi nhánh chưa gán bảng giá hiện luôn ở dòng bảng giá công ty, kèm "(chưa gán)", thay dòng chữ riêng dưới bảng (đóng góp)
     { key: 'branches', header: 'Chi nhánh áp dụng', width: 420, value: (l) => [...l.branchCodes.map((c) => `${c} ${branchName.get(c) ?? ''}`.trim()), ...(l.isCompany ? unassigned.map((b) => `${b.code} (chưa gán)`) : [])].join(', ') },
     { key: 'pricedRows', header: 'Số ô giá', type: 'number', width: 90 },
@@ -77,9 +83,9 @@ export function PriceListsPage() {
           onRefresh={() => q.refetch()}
           onExport={() => exportRef.current?.()}
           // [2026-11-18 10:40 AM kiennt] NT-DM-005 — nút Nhập Excel (khứ hồi với tệp Xuất) (đóng góp)
-          extra={<>{canWrite && <NutNhapExcel loai={nhapLoai('bang-gia')!} />}<PrintButton screen="DM14" label="In bảng giá" templates={PRICE_LIST_TEMPLATES} disabled={!sel} title="In bảng giá đang chọn (mọi mặt hàng có giá) — mũi tên để chọn mẫu báo giá" getDocs={async () => (sel ? [await loadQuote(qc, sel)] : [])} /></>}
+          extra={<>{canWrite && <button className="btn" disabled={tuDong.isPending} title="Ghi lại bảng giá tự động theo tỷ lệ lãi × giá vốn kỳ mới nhất (bấm sau khi tính giá vốn)" onClick={() => tuDong.mutate()}>{tuDong.isPending ? 'Đang cập nhật…' : tuDong.data ? `Cập nhật giá tự động (${tuDong.data.saved} đổi)` : 'Cập nhật giá tự động'}</button>}{canWrite && <NutNhapExcel loai={nhapLoai('bang-gia')!} />}<PrintButton screen="DM14" label="In bảng giá" templates={PRICE_LIST_TEMPLATES} disabled={!sel} title="In bảng giá đang chọn (mọi mặt hàng có giá) — mũi tên để chọn mẫu báo giá" getDocs={async () => (sel ? [await loadQuote(qc, sel)] : [])} /></>}
         />
-        <ErrorBox error={q.error ? errorText(q.error) : del.error ? errorText(del.error) : null} />
+        <ErrorBox error={q.error ? errorText(q.error) : del.error ? errorText(del.error) : tuDong.error ? errorText(tuDong.error) : null} />
         {q.isLoading ? <Loading /> : (
           <DataGrid storageKey="dm14-v1" exportName="bang-gia" exportRef={exportRef} rows={q.data ?? []} rowKey={(l) => l.code} maxHeight="240px"
             onSelect={setSel} onRowDoubleClick={(l) => canWrite && setEditing(l)} rowClassName={(l) => (l.isActive ? '' : 'muted')} footerLabel={false}
@@ -87,7 +93,7 @@ export function PriceListsPage() {
         )}
       </div>
       {/* [2026-11-17 11:32 AM kiennt] DM14 — chưa chọn dòng nào thì hiện giá của bảng giá công ty (thay ô "Bấm chọn một bảng giá…") (đóng góp) */}
-      {shown && <PriceRowsPanel key={shown.code} code={shown.code} name={shown.name} canWrite={canWrite} />}
+      {shown && <PriceRowsPanel key={shown.code} code={shown.code} name={shown.name} canWrite={canWrite && !shown.isAuto} />}
       {editing && <PriceListForm value={editing} lists={q.data ?? []} onClose={() => setEditing(null)} />}
     </>
   );
