@@ -612,7 +612,8 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
       // Đã duyệt ngoại lệ: dòng chặn cũ (vượt hạn mức) không còn là lỗi — hạ về cảnh báo, ghi rõ, không hiện ⛔ nữa.
       ...(stored?.override && c.level === 'error' ? { level: 'warn' as const, text: `${c.text} (đã duyệt ngoại lệ)` } : {}) }))]
     : a?.checks ?? [];
-  const blocking = closed ? [] : a?.blocking ?? [];
+  // TACHZ: dòng Z chưa tách không chặn nút Duyệt / Gửi duyệt ở màn — bấm là tự tách rồi xử lý cả hai phiếu (máy chủ vẫn chặn nếu gọi thẳng).
+  const blocking = closed ? [] : (a?.blocking ?? []).filter((c) => c.code !== 'z_chua_tach');
   /** Bấm Gửi duyệt / Duyệt: còn lỗi hoặc cảnh báo thì mở Trợ lý cho thấy; trả true khi còn lỗi chặn (dừng duyệt). */
   const moTroLyNeuCanhBao = () => {
     if (blocking.length || checks.some((c) => c.level === 'error' || c.level === 'warn')) doiTroLy(false);
@@ -1017,6 +1018,19 @@ Chưa tách thì phiếu không duyệt được.`)) return s;
     window.alert(r.main ? `Đã tách ${zs.length} dòng sang phiếu ${r.z.docNo}. Phiếu ${r.main.docNo} còn các dòng có hoá đơn.` : `Phiếu đã thành phiếu Z ${r.z.docNo}.`);
     return r.main ?? r.z;
   };
+  // [2026-12-12 Nguyễn Văn Thủy] TACHZ — Duyệt / Gửi duyệt phiếu còn dòng Z: tách sang phiếu Z rồi làm cùng việc cho cả hai (hai phiếu cùng trạng thái) (đóng góp)
+  const coZChuaTach = v.kind === 'receipt' && v.invoicePlan?.mode !== 'none' && v.lines.some((l) => l.z && l.sku);
+  const hoiTachTruoc = (viec: string) => !coZChuaTach || window.confirm(`Phiếu có ${v.lines.filter((l) => l.z && l.sku).length} dòng tích Z (không hoá đơn).
+
+Tách sang phiếu ${v.docNo || '(số phiếu)'}Z rồi ${viec} cả hai phiếu?`);
+  const quaZ = (fn: (id: string) => Promise<StoredDoc>) => async (id: string): Promise<StoredDoc> => {
+    if (!coZChuaTach) return fn(id);
+    const r = await purchaseApi.splitZ(id);
+    if (r.main) await fn(r.z.id);
+    const out = await fn((r.main ?? r.z).id);
+    window.alert(r.main ? `Đã tách: phiếu ${r.main.docNo} (có hoá đơn) và phiếu ${r.z.docNo} (không hoá đơn) — cùng trạng thái.` : `Mọi dòng không hoá đơn — phiếu thành phiếu Z ${r.z.docNo}.`);
+    return out;
+  };
   const save = () => { if ((dirty || v.id.startsWith('new-')) && !xacNhanGia0('ghi')) return; return act(async () => { const s = await purchaseApi.save(withSnapshot(v, true)); return hoiTachZ(s); }, false, true); };
   // Thoát khi phiếu đang sửa dở (hoặc vừa lỗi lưu): hỏi lưu nháp để theo dõi lại.
   const [hoiThoat, setHoiThoat] = useState(false);
@@ -1225,8 +1239,10 @@ Chưa tách thì phiếu không duyệt được.`)) return s;
   // [2026-11-21 12:00 AM Nguyễn Văn Thủy] MH — CỘT BẢNG HÀNG: cột tuỳ chọn ẩn / hiện theo người dùng; dòng có chi nhánh nhận (đơn), phân kho, khoản mục riêng (đóng góp)
   const coKhoDong = !isOrder && showKho;
   // [2026-12-12 02:00 PM Nguyễn Văn Thủy] TACHZ — cột Z: dòng không hoá đơn, ghi xong tách sang phiếu Z (số + "Z"); phiếu đã chọn Hoá đơn = Z thì không cần cột (đóng góp)
-  const coCotZ = v.kind === 'receipt' && (v.invoicePlan?.mode ?? 'with_goods') !== 'none';
-  const soDongZ = coCotZ ? v.lines.filter((l) => l.z && l.sku).length : 0;
+  // Cột Z có ở mọi phiếu nhập; phiếu Z (ô Hoá đơn = Z) thì mọi dòng tích sẵn, khoá.
+  const coCotZ = v.kind === 'receipt';
+  const phieuZ = (v.invoicePlan?.mode ?? 'with_goods') === 'none';
+  const soDongZ = coCotZ && !phieuZ ? v.lines.filter((l) => l.z && l.sku).length : 0;
   const coKmDong = isGoods && !isGiftDoc;
   const COT_TUY: [string, string, boolean][] = [
     ['loai', 'Loại hàng', !isGiftDoc], ['cn', 'Chi nhánh nhận', isOrder], ['kho', isOrder ? 'Giao tại kho' : 'Kho', coKhoDong], ['tonkho', 'Tồn kho (có HĐ / Z)', coKhoDong], ['km', 'Khoản mục', coKmDong], ['ton', 'Phân tích tồn', isOrder], ['conlai', 'Còn phải nhập theo đơn (chi nhánh này)', v.kind === 'receipt' && Boolean(donGoc)], ['theohd', 'SL theo hoá đơn', v.kind === 'receipt' && invs.length > 0],
@@ -2044,7 +2060,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                     <thead><tr>{xepCot([
                       ['#', <th data-minw="56">#</th>],
                       ['chieu', v.kind === 'exchange' && <th>Chiều</th>],
-                      ['z', coCotZ && <th className="center" style={{ width: 34 }} title={'Tích Z = dòng KHÔNG hoá đơn: ghi phiếu xong phần mềm hỏi tách các dòng này sang phiếu Z (số phiếu + "Z", cùng NCC, ngày) — theo dõi cùng phiếu này. Không tích = dòng có hoá đơn'}>Z{!readOnly && v.lines.length > 0 && <input type="checkbox" style={{ display: 'block', margin: '2px auto 0' }} title="Tích / bỏ tích Z mọi dòng" checked={soDongZ > 0 && soDongZ === v.lines.filter((l) => l.sku).length} onChange={(e) => set({ lines: v.lines.map((l) => ({ ...l, z: e.target.checked || undefined })) })} />}</th>],
+                      ['z', coCotZ && <th className="center" style={{ width: 34 }} title={'Tích Z = dòng KHÔNG hoá đơn: ghi phiếu xong phần mềm hỏi tách các dòng này sang phiếu Z (số phiếu + "Z", cùng NCC, ngày) — theo dõi cùng phiếu này. Không tích = dòng có hoá đơn'}>Z{phieuZ ? <input type="checkbox" style={{ display: 'block', margin: '2px auto 0' }} checked disabled title="Phiếu Z — mọi dòng không hoá đơn" /> : !readOnly && v.lines.length > 0 && <input type="checkbox" style={{ display: 'block', margin: '2px auto 0' }} title="Tích / bỏ tích Z mọi dòng" checked={soDongZ > 0 && soDongZ === v.lines.filter((l) => l.sku).length} onChange={(e) => set({ lines: v.lines.map((l) => ({ ...l, z: e.target.checked || undefined })) })} />}</th>],
                       ['loai', co('loai') && <th title="Tự nhận theo mã hàng (quy tắc mã hàng) và đơn giá: giá 0 = hàng tặng">Loại hàng</th>],
                       ['ma', <th>{v.tenHienThi === 'ncc' ? 'Mã hàng NCC' : 'Mã hàng'}</th>],
                       ['ten', <th>{v.tenHienThi === 'ncc' ? 'Tên hàng NCC' : 'Tên hàng'}</th>],
@@ -2106,7 +2122,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                           ['chieu', <>
                           {v.kind === 'exchange' && <td><select className="select input" value={l.dir ?? 'in'} onChange={(e) => setLine(l.lineKey, { dir: e.target.value as 'in' | 'out' })}><option value="out">Trả đi</option><option value="in">Nhận về</option></select></td>}
                           </>],
-                          ['z', coCotZ && <td className="center" title={l.z ? 'Dòng không hoá đơn — ghi xong tách sang phiếu Z' : 'Dòng có hoá đơn — tích để tách sang phiếu Z'}><input type="checkbox" disabled={readOnly} checked={Boolean(l.z)} onChange={(e) => setLine(l.lineKey, { z: e.target.checked || undefined })} /></td>],
+                          ['z', coCotZ && <td className="center" title={phieuZ ? 'Phiếu Z — dòng không hoá đơn (cố định)' : l.z ? 'Dòng không hoá đơn — ghi xong tách sang phiếu Z' : 'Dòng có hoá đơn — tích để tách sang phiếu Z'}><input type="checkbox" disabled={readOnly || phieuZ} checked={phieuZ || Boolean(l.z)} onChange={(e) => setLine(l.lineKey, { z: e.target.checked || undefined })} /></td>],
                           ['loai', <>
                           {co('loai') && <td style={{ width: 150 }}>{(() => {
                             const info = skuInfo(l.sku);
@@ -2752,10 +2768,10 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
             getDocs={() => layPhieuIn(v.id, { names, docs: data.docs }).then((p) => [p])} /></span>}
           {!readOnly && <button className="btn" disabled={busy || problems.length > 0} onClick={() => void save()}>Ghi</button>}
           {viewing && !frozen && <button className="btn btn-primary" onClick={() => setViewing(false)}>Sửa</button>}
-          {!frozen && v.status === 'draft' && !stored?.adjust && <button className="btn" disabled={busy || problems.length > 0} onClick={() => { moTroLyNeuCanhBao(); if (xacNhanGia0('gửi duyệt')) void act((id) => purchaseApi.submit(id)); }}>Gửi duyệt</button>}
+          {!frozen && v.status === 'draft' && !stored?.adjust && <button className="btn" disabled={busy || problems.length > 0} onClick={() => { moTroLyNeuCanhBao(); if (xacNhanGia0('gửi duyệt') && hoiTachTruoc('gửi duyệt')) void act(quaZ((id) => purchaseApi.submit(id))); }}>Gửi duyệt</button>}
           {!frozen && <button className={`btn ${viewing ? '' : 'btn-primary'}`} disabled={busy || problems.length > 0 || !a}
             title={blocking.length ? `Còn cảnh báo chặn duyệt — bấm để xem ở Trợ lý:\n${blocking.map((c) => c.text).join('\n')}` : busy ? 'Đang xử lý — chờ xong' : problems.length ? `Chưa ghi được: ${problems.join(' · ')}` : !a ? 'Đang kiểm tra phiếu — chờ xong' : 'Duyệt và ghi sổ phiếu'}
-            onClick={() => { if (moTroLyNeuCanhBao()) return; if (xacNhanGia0('duyệt')) void act((id) => purchaseApi.approve(id)); }}>{stored?.adjust ? 'Duyệt điều chỉnh (đảo bản cũ, ghi bản mới)' : v.kind === 'order' ? 'Duyệt đơn' : 'Duyệt (ghi sổ)'}</button>}
+            onClick={() => { if (moTroLyNeuCanhBao()) return; if (xacNhanGia0('duyệt') && hoiTachTruoc('duyệt')) void act(quaZ((id) => purchaseApi.approve(id))); }}>{stored?.adjust ? 'Duyệt điều chỉnh (đảo bản cũ, ghi bản mới)' : v.kind === 'order' ? 'Duyệt đơn' : 'Duyệt (ghi sổ)'}</button>}
           {!frozen && creditOnly && <button className="btn btn-danger" disabled={busy || problems.length > 0} onClick={duyetNgoaiLe}>Duyệt ngoại lệ</button>}
           {v.status === 'approved' && v.outsideOrder?.by && !v.outsideOrder.reviewedBy && <button className="btn" disabled={busy} title="Kế toán đã kiểm phiếu nhập ngoài đơn này (đối chiếu biên bản giao hàng, hoá đơn…) — bỏ khỏi việc cần làm" onClick={() => {
             const note = window.prompt('Rà soát phiếu nhập ngoài đơn — ghi chú (tuỳ chọn):', '');

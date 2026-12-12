@@ -285,7 +285,8 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
   const isRet = v.docType === 'sale_return';
   // TACHZ: phiếu bán số đuôi Z đã là bill Z (mọi dòng không hoá đơn) — không cần cột Z.
   const laBillZ = /Z$/.test(v.docNo ?? '');
-  const coCotZ = isSale && !laBillZ && (!ro || v.lines.some((l) => l.z));
+  // Cột Z có ở mọi phiếu bán; bill Z thì mọi dòng tích sẵn, khoá.
+  const coCotZ = isSale;
   const laZ = (l: TradeLine) => laBillZ || Boolean(l.z);
   const tonLoai = (l: TradeLine) => { const q = quotes[l.sku]; if (!q) return 0; const z = q.stockZ ?? 0; return laZ(l) ? z : q.stock - z; };
   const [chonGoc, setChonGoc] = useState<string | null>(null);
@@ -612,8 +613,8 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
               // [2026-12-12 Nguyễn Văn Thủy] TACHZ — cột Z: dòng không xuất hoá đơn, Ghi xong hỏi tách bill Z (đóng góp)
               ...(coCotZ ? [{
                 k: 'z', w: 34, title: 'Tích = dòng không xuất hoá đơn: Ghi xong tách sang bill Z (số phiếu + "Z", cùng khách); dòng không tích là có hoá đơn',
-                th: <label title="Tích / bỏ tích cả phiếu" style={{ display: 'block', textAlign: 'center' }}>Z{!ro && <><br /><input type="checkbox" checked={v.lines.length > 0 && v.lines.every((l) => l.z)} onChange={(e) => set({ lines: v.lines.map((l) => ({ ...l, z: e.target.checked || undefined })) })} /></>}</label>,
-                td: (l: TradeLine, i: number) => <input type="checkbox" style={{ display: 'block', margin: '0 auto' }} checked={Boolean(l.z)} disabled={ro} title={l.z ? 'Dòng không hoá đơn — tách sang bill Z' : 'Dòng có hoá đơn'} onChange={(e) => setLine(i, { z: e.target.checked || undefined })} />,
+                th: <label title={laBillZ ? 'Bill Z — mọi dòng không hoá đơn' : 'Tích / bỏ tích cả phiếu'} style={{ display: 'block', textAlign: 'center' }}>Z{laBillZ ? <><br /><input type="checkbox" checked disabled /></> : !ro && <><br /><input type="checkbox" checked={v.lines.length > 0 && v.lines.every((l) => l.z)} onChange={(e) => set({ lines: v.lines.map((l) => ({ ...l, z: e.target.checked || undefined })) })} /></>}</label>,
+                td: (l: TradeLine, i: number) => <input type="checkbox" style={{ display: 'block', margin: '0 auto' }} checked={laZ(l)} disabled={ro || laBillZ} title={laBillZ ? 'Bill Z — dòng không hoá đơn (cố định)' : l.z ? 'Dòng không hoá đơn — tách sang bill Z' : 'Dòng có hoá đơn'} onChange={(e) => setLine(i, { z: e.target.checked || undefined })} />,
               }] : []),
               { k: 'stt', th: '#', w: 34, td: (_l, i) => <span style={{ display: 'block', textAlign: 'center' }}>{i + 1}</span> },
               { k: 'ma', th: 'Mã hàng', w: 120, td: (l, i) => (ro || isRet ? <span className="mono" title={l.originalLineKey ? 'Dòng lấy từ phiếu gốc' : undefined}>{l.sku}</span> : <ItemPicker value={l.sku} onChange={(c) => void pickItem(i, c)} hideName canAdd stockBranch={v.branchCode ?? ''} stockWarehouse={khoCodeOf(khoAll, v.branchCode, v.warehouseCode)} />) },
