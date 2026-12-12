@@ -181,7 +181,7 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 <!-- [2026-12-10 08:01 PM Johnny Chu - Chu Hoàng Anh] CAT-0.5.0 — trả chỗ: v0.5.0 phát hành (dev → main #1313, PR phát hành #1314 `d6a4014f`, thẻ v0.5.0); năm tệp mượn về lại S046-17 -->
 | Đợt | Việc | Phạm vi | Người nhận | Nhánh | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|---|
-| DATA-3-CORE — SC-DATA-3 (R-DB-5): COMMENT ON COLUMN cho bảng nền chứng từ, kho, thuế, tài sản, đơn vị tính, mẫu in (0005, 0007, 0008, 0009, 0014, 0028); chỉ chú thích; không đụng bảng mua hàng; migration 0241 đẩy vào dev (chủ cho phép đường này) (#807) <!-- [2026-12-12 10:32 PM Johnny Chu - Chu Hoàng Anh] DATA-3-CORE — giữ chỗ --> | — | `db/migrations/0241_chu_thich_cot_chung_tu_kho_thue_tai_san.sql`; `tests/conformance/baseline.json` (mục SC-DATA-3) | Johnny Chu - Chu Hoàng Anh (lane T, phiên Claude) | `chore/data-3-core` | đang làm | 2026-12-12 |
+<!-- [2026-12-12 10:36 PM Johnny Chu - Chu Hoàng Anh] DATA-3-CORE — trả chỗ: migration 0241 đã vào dev (1c99dfb7); lên main theo đợt dev → main; SC-DATA-3 83 → 57 (#807) -->
 <!-- [2026-12-12 10:27 PM Johnny Chu - Chu Hoàng Anh] DATA-3-DANH-MUC — trả chỗ: migration 0240 đẩy thẳng vào dev (67410c19, chủ cho phép) vì 0239 mới có trên dev; lên main theo đợt dev → main; SC-DATA-3 99 → 83 (#807) -->
 <!-- [2026-12-12 06:28 PM Johnny Chu - Chu Hoàng Anh] CONF-TEN-GOI — trả chỗ: xong ở #1516 -->
 <!-- [2026-12-12 06:09 PM Johnny Chu - Chu Hoàng Anh] TEST-DB-RULES-EV — trả chỗ: xong ở #1513 -->
