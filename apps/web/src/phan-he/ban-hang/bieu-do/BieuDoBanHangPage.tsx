@@ -1,15 +1,16 @@
 // [2026-12-12 Nguyễn Văn Thủy] BIEU-DO — BH29 Biểu đồ bán hàng: "Tốc độ bán hàng toàn hệ thống" theo bản thiết kế, số lấy từ API /api/v1/bieu-do/ban-hang;
 //   bộ lọc theo cây cơ cấu (DM16) + nhãn + nhóm hàng (DM11); mở màn tự thu gọn menu trái (đóng góp)
 import { useMemo, useState } from 'react';
-import '../bieu-do.css';
+import '@/components/bieu-do/bieu-do.css';
 import { HelpDrawer } from '@/components/HelpDrawer';
+import { BlockedHint } from '@/components/BlockedHint';
 import { errorText } from '@/lib/api';
 import { luuExcel, type O } from '@/lib/excelChuan';
-import { KY, useBoLoc, useKhoiBanHang, type ChiSo, type KhoiBanHang, type KyMa, type Loc, type TheoLuanChuyen } from '../api';
-import { BoLocCoCau, donViChon, LOC_TRONG, type ChonLocCoCau } from '../khung/bo-loc';
-import { DuongXuHuong } from '../khung/DuongXuHuong';
-import { tien, so, ngayVN, ngayTon } from '../khung/dinh-dang';
-import { ChipSoSanh, NhanMau, PhanDoan, TheSo } from '../khung/nho';
+import { KY, useBoLoc, useKhoiBanHang, type ChiSo, type KhoiBanHang, type KyMa, type Loc, type TheoLuanChuyen } from './api';
+import { BoLocCoCau, donViChon, LOC_TRONG, type ChonLocCoCau } from '@/components/bieu-do/bo-loc';
+import { DuongXuHuong } from '@/components/bieu-do/DuongXuHuong';
+import { tien, so, ngayVN, ngayTon } from '@/components/bieu-do/dinh-dang';
+import { ChipSoSanh, NhanMau, PhanDoan, TheSo } from '@/components/bieu-do/nho';
 import { manThuGon } from '@/layout/thuGonMenu';
 import { TheCuaHang, TheHoanThanh, TheKenhBan, TheLuanChuyen, TheNhanHang, TheTomTat, TheVung } from './the';
 
@@ -56,7 +57,9 @@ export function BieuDoBanHangPage() {
         <div className="dau-phai">
           <PhanDoan ds={KY} chon={ky} onChon={doiKy} />
           <button type="button" className={`btn${hienLoc ? ' on' : ''}`} onClick={() => setHienLoc((v) => !v)} aria-expanded={hienLoc}>Bộ lọc{phamVi.length ? ` (${phamVi.length})` : ''}</button>
-          <button type="button" className="btn btn-primary" onClick={xuat} disabled={!chinh.data}>Xuất báo cáo</button>
+          <BlockedHint blocked={chinh.data ? null : { why: 'Số liệu đang tải', fix: 'Chờ biểu đồ hiện xong rồi bấm lại' }}>
+            <button type="button" className="btn btn-primary" onClick={xuat} disabled={!chinh.data}>Xuất báo cáo</button>
+          </BlockedHint>
         </div>
       </div>
 

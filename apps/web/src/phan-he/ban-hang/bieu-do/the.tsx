@@ -1,8 +1,8 @@
 // [2026-12-12 Nguyễn Văn Thủy] BIEU-DO — các thẻ của BH29 Biểu đồ bán hàng, mỗi thẻ một khối dữ liệu của API (đóng góp)
 import { Link } from 'react-router-dom';
-import type { KhoiBanHang, ChiSo, TheoLuanChuyen, OLuanChuyen } from '../api';
-import { chuDau, MAU, ngayTon, ngayVN, phanTram, so, tien, tienTach } from '../khung/dinh-dang';
-import { ChipSoSanh, NhanMau, PhanDoan, ThanhTyLe, VongTyLe } from '../khung/nho';
+import type { KhoiBanHang, ChiSo, TheoLuanChuyen, OLuanChuyen } from './api';
+import { chuDau, MAU, ngayTon, ngayVN, phanTram, so, tien, tienTach } from '@/components/bieu-do/dinh-dang';
+import { ChipSoSanh, NhanMau, PhanDoan, ThanhTyLe, VongTyLe } from '@/components/bieu-do/nho';
 
 const Tien = ({ v, co = 30, dv = 16 }: { v: number; co?: number; dv?: number }) => {
   const t = tienTach(v);
