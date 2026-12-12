@@ -1,7 +1,7 @@
 // [2026-11-25 08:41 PM Johnny Chu - Chu Hoàng Anh] FLOW — STD-12: thử phần thuần của moi-truong-dev — so đỏ mới với main, phiên bản Node, gói cũ
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AI_SKIP_ENV, aiAttributionLines, aiSkipRequested, findAiCommits, installStale, newReds, nodeOk, stripAiAttribution, tomTatLeanCode } from './moi-truong-dev.mjs';
+import { AI_SKIP_ENV, aiAttributionLines, aiSkipRequested, cungBanCi, findAiCommits, installStale, newReds, nodeOk, stripAiAttribution, tomTatLeanCode } from './moi-truong-dev.mjs';
 
 const sc = (...rs) => ({ results: rs });
 const r = (id, status, fps) => ({ id, title: id, status, findings: fps.map((fp) => ({ fp, file: fp.split('|')[1], message: fp })) });
@@ -35,6 +35,14 @@ test('phiên bản Node theo engines', () => {
   assert.equal(nodeOk('v24.1.0', '>=22.12'), true);
   assert.equal(nodeOk('v22.11.9', '>=22.12'), false);
   assert.equal(nodeOk('v20.18.0', '>=22.12'), false);
+});
+
+// [2026-12-12 03:16 PM Johnny Chu - Chu Hoàng Anh] NODE-CI — test so bản chính của Node với .nvmrc
+test('Node cùng bản chính với CI (.nvmrc)', () => {
+  assert.equal(cungBanCi('v22.24.0', '22'), true);
+  assert.equal(cungBanCi('v24.15.0', '22'), false);
+  assert.equal(cungBanCi('v22.12.0', 'v22.12.0\n'), true);
+  assert.equal(cungBanCi('v24.15.0', ''), true);
 });
 
 test('gói cài cũ hơn package-lock thì cần npm install', () => {
