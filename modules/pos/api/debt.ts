@@ -121,7 +121,7 @@ export async function collectDebt(ctx: ActionContext, i: CollectInput) {
   if (i.orderId) {
     const target = prep.orders.find((o) => o.orderId === i.orderId);
     if (!target || target.remaining <= 0) {
-      throw Errors.validation(`Đơn ${target?.code ?? i.orderId} không còn nợ của khách ${i.partnerCode}`, { reason: 'POS_DEBT_ORDER_NOT_OWED', orderId: i.orderId });
+      throw Errors.validation(`Đơn ${target?.code ?? i.orderId} không còn nợ của khách ${i.partnerCode}`, { reason: 'POS_PAYMENT_MISMATCH', expected: 0, remaining: 0, amount: i.amount, orderId: i.orderId });
     }
     if (i.amount > target.remaining) {
       throw Errors.validation(`Thu ${i.amount} lớn hơn số đơn ${target.code} còn nợ ${target.remaining}`, {

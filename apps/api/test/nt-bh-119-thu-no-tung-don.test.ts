@@ -97,7 +97,7 @@ describe.skipIf(!HAS)('NT-BH-119 — thu nợ từng đơn tại máy bán', () 
     expect(rest.statusCode, rest.body).toBe(200);
     expect(await debtOf(ID(2))).toEqual({ amount: 230_000, collected: 230_000, remaining: 0 });
     const again = await collect(4, 10_000, ID(2));
-    expect(reason(again)).toBe('POS_DEBT_ORDER_NOT_OWED');
+    expect(reason(again)).toBe('POS_PAYMENT_MISMATCH');
     expect(await acc('131')).toBe(460_000);
   });
 

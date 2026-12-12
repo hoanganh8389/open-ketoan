@@ -20,7 +20,7 @@
 Ví dụ: chị Lan còn nợ đơn A 460.000 và đơn B 230.000, hôm nay muốn trả riêng đơn B.
 
 1. **Thu nợ một đơn**: `POST /api/v1/m/pos/customers/:id/debt/collect` nhận thêm `orderId` (tuỳ chọn).
-   - Có `orderId` → phiếu thu chỉ đối trừ chứng từ bán của đơn đó; số thu tối đa = số đơn còn nợ. Thu quá → từ chối `POS_PAYMENT_MISMATCH` ("Thu … lớn hơn số đơn … còn nợ …", kèm `expected` = số đơn còn nợ). Đơn không còn nợ / không phải của khách → `POS_DEBT_ORDER_NOT_OWED`.
+   - Có `orderId` → phiếu thu chỉ đối trừ chứng từ bán của đơn đó; số thu tối đa = số đơn còn nợ. Thu quá → từ chối `POS_PAYMENT_MISMATCH` ("Thu … lớn hơn số đơn … còn nợ …", kèm `expected` = số đơn còn nợ). Đơn không còn nợ / không phải của khách → cũng `POS_PAYMENT_MISMATCH` (`expected` = 0, câu báo "Đơn … không còn nợ của khách …"; dùng lại mã có sẵn, không thêm mã lỗi mới).
    - Không có `orderId` → như cũ (chia cũ trước).
    - Bút toán như NT-BH-108: Nợ 111/112/… theo hình thức / Có 131. Dòng `mod_pos.debt_collections` như cũ; mã đơn nằm trong `allocations` (một dòng duy nhất là đơn được chọn) nên không thêm cột.
 2. **Lịch sử khách**: `GET /api/v1/m/pos/customers/:id/orders` trả trạng thái nợ từng đơn (`debt: { amount, collected, remaining }`); máy bán hiện cột **Còn nợ**.
