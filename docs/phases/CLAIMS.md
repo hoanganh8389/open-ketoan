@@ -181,6 +181,7 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 <!-- [2026-12-10 08:01 PM Johnny Chu - Chu Hoàng Anh] CAT-0.5.0 — trả chỗ: v0.5.0 phát hành (dev → main #1313, PR phát hành #1314 `d6a4014f`, thẻ v0.5.0); năm tệp mượn về lại S046-17 -->
 | Đợt | Việc | Phạm vi | Người nhận | Nhánh | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|---|
+| DATA-3-DANH-MUC — SC-DATA-3 (R-DB-5): COMMENT ON COLUMN cho 16 bảng nền danh mục (file 0002); chỉ chú thích, không đổi cấu trúc / dữ liệu; migration số 0240 (sau 0239 của NT-BH-053 đã có trên dev) nên PR mã vào dev (#807) <!-- [2026-12-12 10:05 PM Johnny Chu - Chu Hoàng Anh] DATA-3-DANH-MUC — giữ chỗ --> | — | `db/migrations/0240_chu_thich_cot_danh_muc.sql`; `tests/conformance/baseline.json` (mục SC-DATA-3) | Johnny Chu - Chu Hoàng Anh (lane T, phiên Claude) | `chore/data-3-danh-muc` | đang làm | 2026-12-12 |
 <!-- [2026-12-12 06:28 PM Johnny Chu - Chu Hoàng Anh] CONF-TEN-GOI — trả chỗ: xong ở #1516 -->
 <!-- [2026-12-12 06:09 PM Johnny Chu - Chu Hoàng Anh] TEST-DB-RULES-EV — trả chỗ: xong ở #1513 -->
 <!-- [2026-12-12 03:18 PM Johnny Chu - Chu Hoàng Anh] NODE-CI — trả chỗ: xong ở #1502 (.nvmrc, cảnh báo E1b) -->
