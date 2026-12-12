@@ -1,6 +1,6 @@
 // [2026-12-09 10:40 AM khanhtd] PHASE-044 — B2 (S044-4): golden bộ tính lương theo ví dụ §8, §10.3, §11.3 của bản mô tả nghiệp vụ (00 §8.2); tham số là giá trị thư viện 2026 truyền vào (đóng góp)
 import { describe, expect, it } from 'vitest';
-import { computePay, pitAnnual, pitProgressive, type PayInput, type PayParams } from '../api/domain/luong.js';
+import { buildPayParams, checkRunInput, computePay, periodEnd, pitAnnual, pitProgressive, type PayInput, type PayParamCode, type PayParams } from '../api/domain/luong.js';
 
 // Giá trị thư viện vn.tham-so-phap-ly tại 2026-11 (lương cơ sở 2.530.000 từ 2026-07-01); đoàn phí, ăn ca: cấu hình đơn vị.
 const P: PayParams = {
@@ -119,5 +119,34 @@ describe('PHASE-044 B2 — trường hợp biên', () => {
     expect(codes({ advance: 29_000_000 })).toEqual(['NS_LUONG_ADVANCE_OVER']);
     expect(codes({ otherDeductions: 40_000_000, advance: 0 })).toEqual(['NS_LUONG_NET_NEGATIVE']);
     expect(codes({ paidDays: 27 })).toContain('NS_LUONG_PAID_DAYS');
+  });
+});
+
+// [2026-12-09 11:45 AM khanhtd] PHASE-044 — B2 (S044-4): ghép tham số từ mã thư viện + chính sách đơn vị; kiểm đầu vào bảng lương (đóng góp)
+describe('PHASE-044 B2 — ghép tham số kỳ lương từ thư viện', () => {
+  const lib: Record<PayParamCode, number> = {
+    GIO_LAM_VIEC_NGAY: 8, LAM_THEM_NGAY_THUONG: 150, LAM_THEM_NGHI_TUAN: 200, LAM_THEM_LE_TET: 300, LAM_DEM_THEM: 30, LAM_THEM_DEM_THEM: 20,
+    GIOI_HAN_LAM_THEM_THANG: 40, BHXH_NLD: 8, BHYT_NLD: 1.5, BHTN_NLD: 1, BHXH_DN_HUU_TRI_TU_TUAT: 14, BHXH_DN_OM_DAU_THAI_SAN: 3, BHXH_DN_TNLD_BNN: 0.5,
+    BHYT_DN: 3, BHTN_DN: 1, TY_LE_KPCD: 2, LUONG_CO_SO: P.baseRef, HE_SO_TRAN_BHXH: 20, HE_SO_TRAN_BHTN: 20,
+    LUONG_TOI_THIEU_VUNG_I: P.minWage, LUONG_TOI_THIEU_VUNG_II: 1, LUONG_TOI_THIEU_VUNG_III: 2, LUONG_TOI_THIEU_VUNG_IV: 3,
+    TNCN_BAC_1_DEN: 10_000_000, TNCN_BAC_2_DEN: 30_000_000, TNCN_BAC_3_DEN: 60_000_000, TNCN_BAC_4_DEN: 100_000_000,
+    TNCN_THUE_SUAT_1: 5, TNCN_THUE_SUAT_2: 10, TNCN_THUE_SUAT_3: 20, TNCN_THUE_SUAT_4: 30, TNCN_THUE_SUAT_5: 35,
+    TNCN_GIAM_TRU_BAN_THAN: P.pit.selfDeduction, TNCN_GIAM_TRU_NPT: P.pit.dependentDeduction, TNCN_MIEN_LAM_THEM_BAN_DEM: 0,
+  };
+  const policy = { unionFeePct: 1, unionFeeCapPctOfBaseRef: 10, noContribDays: 14, mealExemptMax: 730_000, recoveryMaxPct: 30 };
+  it('mã thư viện + chính sách → đúng bộ tham số của golden (BHXH doanh nghiệp = tổng ba quỹ)', () => {
+    expect(buildPayParams(lib, 1, policy)).toEqual(P);
+  });
+  it('vùng lương chọn đúng lương tối thiểu; TNCN_MIEN_LAM_THEM_BAN_DEM = 1 → miễn toàn bộ', () => {
+    expect(buildPayParams(lib, 3, policy).minWage).toBe(2);
+    expect(buildPayParams({ ...lib, TNCN_MIEN_LAM_THEM_BAN_DEM: 1 }, 1, policy).pit.otExemptFull).toBe(true);
+  });
+  it('ngày cuối kỳ: tháng 2 năm nhuận / không nhuận, tháng 12', () => {
+    expect([periodEnd('2028-02'), periodEnd('2026-02'), periodEnd('2026-12')]).toEqual(['2028-02-29', '2026-02-28', '2026-12-31']);
+  });
+  it('checkRunInput: kỳ sai dạng, công chuẩn ngoài 1–31, chính sách ngoài khoảng', () => {
+    expect(checkRunInput({ period: '2026-11', standardDays: 26, policy })).toEqual([]);
+    expect(checkRunInput({ period: '2026-13', standardDays: 32, policy: { ...policy, noContribDays: 0, mealExemptMax: -1, recoveryMaxPct: 101 } }).map((f) => f.field))
+      .toEqual(['period', 'standardDays', 'policy.noContribDays', 'policy.mealExemptMax', 'policy.recoveryMaxPct']);
   });
 });

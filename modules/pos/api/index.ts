@@ -87,6 +87,8 @@ import reportSalesSummary from './actions/report-sales-summary.js';
 import reportCollections from './actions/report-collections.js';
 import reportByCategory from './actions/report-by-category.js';
 import reportDaily from './actions/report-daily.js';
+// [2026-12-12 05:20 PM Võ Hoàng] NGHIEM-THU — NT-BH-053: thẻ kho máy POS đọc sổ kho kế toán (đóng góp)
+import reportStockCard from './actions/report-stock-card.js';
 // [2026-11-29 01:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-068 / NT-BH-069: chi phí khuyến mại theo chương trình, quyết toán quà (đóng góp)
 import reportPromoCost from './actions/report-promo-cost.js';
 import reportGiftSettlement from './actions/report-gift-settlement.js';
@@ -143,7 +145,7 @@ export default defineModule({
     returnApprovalCreate, returnApprovalGet, returnApprovalApprove, returnApprovalReject, adminReturnApprovals,
     channelList, channelCreate, channelUpdate, channelStop, channelResume, reportChannels, orderLines,
     reportCustomers, reportCustomerDetail, reportCustomerItems,
-    reportSalesLines, reportSalesSummary, reportCollections, reportByCategory, reportDaily,
+    reportSalesLines, reportSalesSummary, reportCollections, reportByCategory, reportDaily, reportStockCard,
     reportPromoCost, reportGiftSettlement, reportStoreAlerts,
     adminOfflineReviews, offlineReviewApprove, reportPromoControl, manualPromoStaff, manualPromoStaffSave,
     promoLimits, promoLimitsSave, promoLimitsLog, promoAlertUpdate, promoAlertLog, promoGiftCheck, promoChangeLog,
