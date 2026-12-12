@@ -264,6 +264,11 @@ export function ChungTuPage({ embedPartner, embedGroup, command, report, formsOn
   };
   /** Chi nhánh nhận của chứng từ: đơn đặt = chi nhánh nhận ở đầu đơn (đơn cũ nhiều nơi: cả các chi nhánh dòng); còn lại = chi nhánh của phiếu. */
   const nhanCua = (d: PDoc) => (d.kind === 'order' ? [...new Set([d.deliveryBranch || d.branchCode, ...d.lines.map((l) => l.branchCode ?? '')].filter(Boolean))] : [d.branchCode]);
+  // [2026-12-13 Nguyễn Văn Thủy] MH — phiếu SỬA trong kỳ đang xem (bỏ ghi sổ, sửa, ghi sổ lại, huỷ…) mà ngày hạch toán ở kỳ trước vẫn hiện trong danh sách,
+  //   gắn nhãn "Sửa dd/mm" — NCC phát hiện sai, xuất hoá đơn thay thế / điều chỉnh hôm nay thì kế toán thấy ngay phiếu vừa sửa (đóng góp)
+  const ngayCua = (iso?: string) => { if (!iso) return ''; const t = new Date(iso); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
+  const suaTrongKy = (d: StoredDoc) => Boolean(from || to) && !((!from || d.docDate >= from) && (!to || d.docDate <= to))
+    && ((n) => Boolean(n) && (!from || n >= from) && (!to || n <= to))(ngayCua(d.updatedAt)) && ngayCua(d.updatedAt) !== ngayCua(d.createdAt);
   const rows = useMemo(() => {
     if (!data) return [];
     const kinds = GROUPS.find((g) => g[0] === group)?.[2] ?? [];
@@ -272,7 +277,7 @@ export function ChungTuPage({ embedPartner, embedGroup, command, report, formsOn
       && (!hd || hdMatch(d)) && (!km || (d.kind === 'cost' && (km === '-' ? !d.costItem : d.costItem === km)))
       && (!outside || (outside === 'lech' ? lechDon(d).length > 0 : nhapNgoaiDon(d) && (outside !== 'cho' || (d.status === 'approved' && !d.outsideOrder?.reviewedBy))))
       && (!onlyErr || ((d.status === 'draft' || d.status === 'pending_approval') && (d.checks ?? []).some((c) => c.level === 'error')))
-      && (!from || d.docDate >= from) && (!to || d.docDate <= to)
+      && ((!from || d.docDate >= from) && (!to || d.docDate <= to) || suaTrongKy(d))
       && (matchKho(khoFilter, d.branchCode, khoOf(d.branchCode, d.kind === 'order' ? d.deliveryWarehouse : d.warehouseCode)) || (!whCodes && nhanCua(d).some((b) => b !== d.branchCode && matchKho(khoFilter, b, khoOf(b, d.deliveryWarehouse)))))
       && (!s || [d.docNo, d.note, ...invoicesOf(d).map(invoiceKey), d.partnerCode, names.partnerName(d.partnerCode), names.partner(d.partnerCode)?.taxCode, names.partner(d.partnerCode)?.phone, names.partner(d.partnerCode)?.address].some((x) => x?.toLowerCase().includes(s))));
   }, [data, group, status, onlyErr, outside, partner, from, to, search, names, khoOf, branchCodes, whCodes, hd, km, invOf]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -436,7 +441,7 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
     // [2026-12-02 11:06 AM kiennt] NT-MH-039 — MH11 gọn: Trạng thái = cột Phiếu + Sổ gộp một ô có màu; Chức năng: Xem / Sửa + In phiếu (thay nút Mở / sửa, In trên thanh) (đóng góp)
     ...(gon ? [
       { key: 'trangThai', header: 'Trạng thái', width: 130, title: 'Nháp · Chờ duyệt · Đã duyệt (đơn đặt không ghi sổ) · Đã ghi sổ / Chờ định khoản / Lỗi định khoản · Đã huỷ · Đang điều chỉnh',
-        value: (r: StoredDoc) => trangThaiGon(r).text, render: (r: StoredDoc) => { const x = trangThaiGon(r); return <span className={`badge ${x.cls}`} title={x.title}>{x.text}</span>; } },
+        value: (r: StoredDoc) => trangThaiGon(r).text, render: (r: StoredDoc) => { const x = trangThaiGon(r); return <><span className={`badge ${x.cls}`} title={x.title}>{x.text}</span>{suaTrongKy(r) && <span className="badge badge-warn" style={{ marginLeft: 4 }} title={`Ngày hạch toán ${dmy(r.docDate)} (ngoài kỳ đang xem) — phiếu sửa lúc ${new Date(r.updatedAt).toLocaleString('vi-VN')}${r.boGhiSo?.length ? `; đã bỏ ghi sổ ${r.boGhiSo.length} lần: ${r.boGhiSo[r.boGhiSo.length - 1]!.reason}` : ''}`}>Sửa {dmy(ngayCua(r.updatedAt)).slice(0, 5)}</span>}</>; } },
       // [2026-12-04 kiennt] NT-MH-048 — thao tác chính theo trạng thái: đơn đặt đã duyệt còn hàng chưa nhập → "Lập phiếu nhập" (chép phần còn lại của đơn),
       //   Xem đơn chuyển vào ▾; đơn còn nhiều chi nhánh chưa nhận đủ: bấm mở menu chọn chi nhánh (mỗi chi nhánh một phiếu nhập);
       //   nháp / chờ duyệt / đang điều chỉnh → Sửa; còn lại → Xem (đóng góp)
