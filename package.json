@@ -1,7 +1,7 @@
 {
   "name": "tgs-ketoan",
   "private": true,
-  "version": "0.5.0",
+  "version": "0.6.0-rc.1",
   "license": "GPL-2.0-or-later",
   "description": "Phần mềm kế toán doanh nghiệp: sổ cái trung tâm, nhiều đơn vị, nhận chứng từ qua API, mở rộng bằng add-in.",
   "workspaces": [
@@ -43,5 +43,8 @@
   },
   "bizcity": {
     "cli": "./bizcity.cli.mjs"
+  },
+  "overrides": {
+    "unzipper": "0.12.5"
   }
 }
